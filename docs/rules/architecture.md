@@ -1,0 +1,46 @@
+# Architecture rules
+
+Read before working on simulation, state, commands, save/load or workers.
+
+## Layers (dependencies point down only)
+
+```
+games/*                  composition: data tables + system list + view + UI
+ui / devtools / input    read state, issue commands
+render / */view          read state, consume events, draw
+*/sim (rts/sim, ...)     generic simulation systems
+core                     no three, no DOM
+```
+
+Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so it provably runs in Node and Workers.
+
+## Data flow: input → command → simulation → state / events → presentation
+
+- **Command**: the only way anything (player, AI, UI, tests, replays) changes game state. Plain serializable data,
+  e.g. `{ t: 'build', key, x, z }`. Each command type defines `validate` and `apply` in one place.
+- **System**: the simulation is an ordered list of `(world, dt) => void`. Each system owns its data.
+  New gameplay = new system; do not edit unrelated systems.
+- **Event**: things that happen (hit, death, built, fired) go into the per-step event queue. Effects, sounds and UI
+  messages are produced by the presentation layer from events. Simulation code never calls fx, audio or UI.
+- **Entities**: large homogeneous sets (zombies, projectiles, particles) use SoA TypedArrays + free list; few complex
+  entities (buildings, heroes) use plain objects. Entities reference each other by integer id only.
+  If an ECS (e.g. bitecs) is adopted, use it everywhere.
+
+## Determinism
+
+- Fixed step (default 20 Hz); time comes from the step counter. No `Math.random`, `Date.now`, `performance.now` in sim.
+- Seeded RNG from `core`, one stream per subsystem, so adding a random call doesn't shift other systems.
+- Same seed + same commands ⇒ same state hash. Tested by replay tests; basis for save/load and bug repro.
+- Rendering runs at display rate and interpolates positions / headings between two sim steps.
+
+## Workers
+
+- Heavy simulation runs in a Worker; the main thread does input, rendering and UI.
+- Snapshots go over `postMessage` with Transferables (double buffered). No `SharedArrayBuffer`: single-file /
+  Artifact hosting cannot set COOP/COEP headers.
+
+## Resource lifetime
+
+- Whoever creates a three object (geometry, material, texture, render target) disposes it. Views keep an
+  id → object map and return objects to pools when entities disappear.
+- Restart / level change leaks nothing: tests check `renderer.info` geometry and texture counts return to baseline.

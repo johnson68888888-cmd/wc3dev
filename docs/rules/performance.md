@@ -1,0 +1,41 @@
+# Performance rules
+
+Read before working on rendering, hot paths or anything performance-related.
+
+## Budgets
+
+| | Desktop (integrated GPU) | Mid-range phone |
+|---|---|---|
+| Frame rate | 60 fps | 30 fps |
+| Main-thread JS per frame | ≤ 6 ms | ≤ 12 ms |
+| Sim per step (20 Hz) | ≤ 4 ms | ≤ 8 ms |
+| Draw calls | ≤ 300 | ≤ 150 |
+| JS allocation per frame | ≈ 0 (no periodic GC in the profile) | same |
+| Open to playable | ≤ 3 s | ≤ 5 s |
+
+Each game states its scale target in `DESIGN.md` (e.g. bastion3d: 3000 zombies sieging the camp within budget)
+and has a matching `@perf` test.
+
+## Hot paths (per frame / per step)
+
+- No allocation: no new objects, arrays, closures or strings; no `map/filter/forEach`, spread, or destructured
+  returns. Plain `for` loops, preallocated buffers, module-level scratch vectors, `core` object pools.
+- No O(n²): range queries via `core` spatial hash / grid; many units share flow fields instead of per-unit A*.
+- No recomputation: update on change (dirty flags / events); split heavy work across frames or move it to a Worker.
+- Modern iterator helpers etc. are for non-hot code only.
+
+## Rendering
+
+- Repeated objects: InstancedMesh / BatchedMesh. Merge static geometry. Share materials from the material library;
+  never clone per instance.
+- Large-scale animation and particles on the GPU (TSL compute + storage buffers); CPU uploads only what changed.
+- Frustum culling + LOD; lower animation update rate for distant units.
+- Adaptive quality: adjust render scale, shadows, post-processing from measured frame time
+  (a performance control, not a compatibility fallback).
+- `renderer.compileAsync` before the game starts so first appearances don't stutter.
+
+## Measuring
+
+- `devtools` perf HUD (`?perf`): frame time split (sim / render / UI), draw calls, triangles, entity counts, JS heap.
+- Sim hot spots: `vitest bench`. Frame performance: Playwright `@perf` tests (GPU machines only).
+- A regression of more than 10% versus the last recorded result is a bug. Optimization commits include before/after numbers.

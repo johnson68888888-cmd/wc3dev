@@ -1,0 +1,4 @@
+# Keep generated / bulky files out of search results
+**/dist/
+package-lock.json
+.snaps/
