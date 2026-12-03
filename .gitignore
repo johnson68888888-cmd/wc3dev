@@ -1,0 +1,3 @@
+.snaps/
+node_modules/
+*.log
