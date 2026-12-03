@@ -18,7 +18,7 @@ renderer.setSize(innerWidth, innerHeight, false);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 export const scene = new THREE.Scene();
 const FOG = new THREE.Color(0.03, 0.04, 0.055);
 scene.fog = new THREE.FogExp2(FOG, 0.0068);
