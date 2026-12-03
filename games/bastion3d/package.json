@@ -14,6 +14,7 @@
     "@wc3dev/figure": "*",
     "@wc3dev/rts": "*",
     "@wc3dev/devtools": "*",
+    "@wc3dev/input": "*",
     "three": "*"
   }
 }

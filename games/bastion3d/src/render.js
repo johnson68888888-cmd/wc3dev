@@ -8,7 +8,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { clamp, lerp, noise3, smooth } from '@wc3dev/core';
+import { createInput } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
+import { BINDINGS } from './data/bindings.ts';
 import { GU, NOISE, REDUCED } from './util.js';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -126,26 +128,11 @@ export const CAM = {
   shake: 0,
   shakeOff: new V3(),
   orbit: true,
+  /** Middle-button rotation in progress (no edge panning). */
+  rotating: false,
 };
-export const KEYS = new Set();
-export const MOUSE = { x: innerWidth / 2, y: innerHeight / 2, inside: false, mid: false, lx: 0, ly: 0 };
-addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT') return;
-  KEYS.add(e.code);
-});
-addEventListener('keyup', (e) => KEYS.delete(e.code));
-addEventListener('blur', () => KEYS.clear());
-document.addEventListener('mouseleave', () => {
-  MOUSE.inside = false;
-});
-canvas.addEventListener(
-  'wheel',
-  (e) => {
-    e.preventDefault();
-    CAM.tdist = clamp(CAM.tdist * 1.12 ** (e.deltaY / 100), 14, 110);
-  },
-  { passive: false },
-);
+// handlers are attached in controls.js; the camera reads held keys and the mouse position here
+export const input = createInput(canvas, BINDINGS);
 export function camShake(a) {
   if (!REDUCED) CAM.shake = Math.max(CAM.shake, a);
 }
@@ -155,19 +142,20 @@ export function camUpdate(dt) {
   }
   let fx = 0,
     fz = 0;
-  if (KEYS.has('KeyW') || KEYS.has('ArrowUp')) fz -= 1;
-  if (KEYS.has('KeyS') || KEYS.has('ArrowDown')) fz += 1;
-  if (KEYS.has('KeyA') || KEYS.has('ArrowLeft')) fx -= 1;
-  if (KEYS.has('KeyD') || KEYS.has('ArrowRight')) fx += 1;
-  if (MOUSE.inside && !MOUSE.mid && !CAM.orbit) {
+  if (input.held('camUp')) fz -= 1;
+  if (input.held('camDown')) fz += 1;
+  if (input.held('camLeft')) fx -= 1;
+  if (input.held('camRight')) fx += 1;
+  const p = input.pointer;
+  if (p.inside && !p.touch && !CAM.rotating && !CAM.orbit) {
     const m = 6;
-    if (MOUSE.x <= m) fx -= 1;
-    if (MOUSE.x >= innerWidth - m) fx += 1;
-    if (MOUSE.y <= m) fz -= 1;
-    if (MOUSE.y >= innerHeight - m) fz += 1;
+    if (p.x <= m) fx -= 1;
+    if (p.x >= innerWidth - m) fx += 1;
+    if (p.y <= m) fz -= 1;
+    if (p.y >= innerHeight - m) fz += 1;
   }
-  if (KEYS.has('KeyQ')) CAM.tyaw += dt * 1.6;
-  if (KEYS.has('KeyE')) CAM.tyaw -= dt * 1.6;
+  if (input.held('camRotLeft')) CAM.tyaw += dt * 1.6;
+  if (input.held('camRotRight')) CAM.tyaw -= dt * 1.6;
   const sp = CAM.dist * 1.1 * dt,
     sy = Math.sin(CAM.yaw),
     cy = Math.cos(CAM.yaw);

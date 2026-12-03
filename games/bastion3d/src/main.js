@@ -10,7 +10,7 @@ import {
   canvas,
   composer,
   groundAt,
-  MOUSE,
+  input,
   onResize,
   renderer,
   scene,
@@ -24,8 +24,8 @@ import { damagedBuildings, repairCmd, setLevel, upgradeBuilding } from './upgrad
 import { sel, SOL, uRender, uSpawn, uUpdate } from './units.js';
 import { boss, bossRender, callWaveNow, G, gameUpdate, newGame } from './game.js';
 import { $, miniBaseDraw, msg, setSpeed, uiUpdate } from './ui.js';
-import { place, placeUpdate, startPlace } from './input.js';
-import { TOUCH, touchUiUpdate } from './touch.js';
+import { place, placeUpdate, startPlace } from './place.js';
+import { controlsUiUpdate } from './controls.js';
 import { fpsHook, runTests } from './selftest.js';
 export function simStep(dt) {
   G.time += dt;
@@ -114,7 +114,7 @@ export function renderFrame(rdt) {
   bossRender(G.speed > 0 ? rdt * G.speed : 0);
   vignettePass.uniforms.uHurt.value = Math.max(0, vignettePass.uniforms.uHurt.value - rdt);
   uiUpdate(rdt);
-  touchUiUpdate();
+  controlsUiUpdate();
   renderer.info.reset();
   composer.render();
 }
@@ -145,10 +145,9 @@ window.__dbg = {
   upgradeBuilding,
   repairCmd,
   damagedBuildings,
-  TOUCH,
   callWaveNow,
   startPlace,
   place,
-  MOUSE,
+  input,
   snap: (name) => devSnap(renderer.domElement, name),
 };

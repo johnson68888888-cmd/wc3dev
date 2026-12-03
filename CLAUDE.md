@@ -90,7 +90,7 @@ docs/      STATUS.md  rules/  notes/  CODEMAP.md
 现有 `lib/`、`bastion3d/src/` 是旧的「拼接进同一作用域」写法。新功能直接写在新结构里，旧代码按顺序改造，每步保持可玩、测试通过：
 
 1. Vite + TS + workspaces + Biome + CI 骨架，`.ignore`、`STATUS.md`、`CODEMAP.md`；`lib/*` → `packages/*`，bastion3d 改显式 import（先 `allowJs`）。
-2. 升级 three；`packages/input` 用 Pointer Events 替换 `11_input.js` 和 `11b_touch.js`。
+2. 升级 three；`packages/input` 用 Pointer Events 替换旧的 `input.js` 和 `touch.js`。
 3. 模拟渲染分离：命令 / 事件 / 系统 / SoA 存储落地；数值表抽成 `data/*.ts`；测试迁到 Vitest，加回放和存档。
 4. WebGPURenderer + TSL：群体动画、地面、贴图烘焙改 TSL，僵尸用 compute；自适应画质、性能 HUD。
 5. HUD 和菜单改 Preact。

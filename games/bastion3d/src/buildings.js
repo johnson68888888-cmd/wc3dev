@@ -13,7 +13,7 @@ import { repairStep } from './upgrade.js';
 import { sel } from './units.js';
 import { G, gameOver } from './game.js';
 import { msg } from './ui.js';
-import { selectNone } from './input.js';
+import { selectNone } from './place.js';
 export const BDEF = {
   cc: {
     key: 'cc',

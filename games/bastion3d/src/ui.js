@@ -1,9 +1,11 @@
 // HUD: resources, wave timer, build bar, selection panel, minimap, messages, end screen.
 import './game.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { clamp } from '@wc3dev/core';
+import { createInput } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
 import { TEST } from './util.js';
-import { camFocus, canvas, groundAt } from './render.js';
+import { camFocus, canvas, groundAt, input } from './render.js';
+import { MINIMAP_BINDINGS } from './data/bindings.ts';
 import { gBlock, HALF, N, NN, terrData } from './world.js';
 import { fxDust, Snd } from './fx.js';
 import { Z, ZS } from './zombies.js';
@@ -21,8 +23,7 @@ import {
 } from './upgrade.js';
 import { popUsed, sel, SOL, trainUnit, UDEF, uOrder } from './units.js';
 import { callWaveNow, G, WAVES } from './game.js';
-import { place, selectNone, startPlace } from './input.js';
-import { TOUCH } from './touch.js';
+import { place, selectNone, startPlace } from './place.js';
 export const $ = (id) => document.getElementById(id);
 const fmtT = (s) => {
   s = Math.max(0, Math.ceil(s));
@@ -63,10 +64,10 @@ for (const key of BUILD_ORDER) {
     startPlace(key);
     canvas.focus();
   });
-  el.addEventListener('mouseenter', () =>
-    showTip(el, `<b>${d.name}</b>（${d.hk}）<br>${costText(d, true)}<br>${d.desc}`),
-  );
-  el.addEventListener('mouseleave', hideTip);
+  el.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'mouse') showTip(el, `<b>${d.name}</b>（${d.hk}）<br>${costText(d, true)}<br>${d.desc}`);
+  });
+  el.addEventListener('pointerleave', hideTip);
   $('build').appendChild(el);
   bbEls[key] = el;
 }
@@ -162,7 +163,7 @@ function selPanel() {
       hp += s.hp;
       mhp += s.def.hp;
     }
-    sig = 'u' + units.length + '|' + Math.round(hp) + '|' + TOUCH.on;
+    sig = 'u' + units.length + '|' + Math.round(hp) + '|' + input.pointer.touch;
     if (sig === selSig) return;
     selSig = sig;
     const one = units.length === 1 ? units[0] : null;
@@ -170,15 +171,17 @@ function selPanel() {
       .map(([k, v]) => `${k} ×${v}`)
       .join(
         '　',
-      )}</div><div class="hp"><i style="width:${((hp / mhp) * 100).toFixed(0)}%"></i></div><div class="sub">${one ? one.def.desc : TOUCH.on ? '长按地面：攻击移动（遇到僵尸停下射击）' : '右键地面：攻击移动（遇到僵尸停下射击）'}</div>`;
+      )}</div><div class="hp"><i style="width:${((hp / mhp) * 100).toFixed(0)}%"></i></div><div class="sub">${one ? one.def.desc : input.pointer.touch ? '长按地面：攻击移动（遇到僵尸停下射击）' : '右键地面：攻击移动（遇到僵尸停下射击）'}</div>`;
   } else {
     const dmg = damagedBuildings(),
       q = repairQuote(dmg);
-    sig = 'none|' + q.n + '|' + q.gold + '|' + q.wood + '|' + TOUCH.on;
+    sig = 'none|' + q.n + '|' + q.gold + '|' + q.wood + '|' + input.pointer.touch;
     if (sig === selSig) return;
     selSig = sig;
-    html = `<h3>尸潮孤城</h3><div class="sub">${TOUCH.on ? '点选单位或建筑，单指拖动平移，双指缩放 / 旋转，长按地面下令。' : '左键选择单位或建筑，拖动框选士兵，右键下令。数字键 1–7 建造。'}</div>`;
-    html += '<div class="acts">' + (TOUCH.on ? `<button type="button" data-act="allsol">选中全部士兵</button>` : '');
+    html = `<h3>尸潮孤城</h3><div class="sub">${input.pointer.touch ? '点选单位或建筑，单指拖动平移，双指缩放 / 旋转，长按地面下令。' : '左键选择单位或建筑，拖动框选士兵，右键下令。数字键 1–7 建造。'}</div>`;
+    html +=
+      '<div class="acts">' +
+      (input.pointer.touch ? `<button type="button" data-act="allsol">选中全部士兵</button>` : '');
     if (q.n)
       html += `<button type="button" data-act="repairall" ${G.gold < q.gold || G.wood < q.wood ? 'class="short"' : ''}>全部修理 ${q.n} 处<span class="hk">（R）</span>${costText(q)}</button>`;
     html += '</div>';
@@ -299,27 +302,25 @@ function miniDraw() {
     m.stroke();
   }
 }
-let miniDrag = false;
-function miniGo(e) {
+// screen point -> world x / z under that point of the minimap
+function miniWorld(g, out) {
   const r = mini.getBoundingClientRect();
-  camFocus(((e.clientX - r.left) / r.width) * N - HALF, ((e.clientY - r.top) / r.height) * N - HALF);
+  out.x = ((g.x - r.left) / r.width) * N - HALF;
+  out.z = ((g.y - r.top) / r.height) * N - HALF;
+  return out;
 }
-mini.addEventListener('mousedown', (e) => {
-  if (e.button === 0) {
-    miniDrag = true;
-    miniGo(e);
-  } else if (e.button === 2 && sel.units.size) {
-    const r = mini.getBoundingClientRect();
-    uOrder(sel.units, ((e.clientX - r.left) / r.width) * N - HALF, ((e.clientY - r.top) / r.height) * N - HALF);
-  }
+const _mw = { x: 0, z: 0 };
+createInput(mini, MINIMAP_BINDINGS).on({
+  look: (g) => {
+    miniWorld(g, _mw);
+    camFocus(_mw.x, _mw.z);
+  },
+  order: (g) => {
+    if (!sel.units.size) return;
+    miniWorld(g, _mw);
+    uOrder(sel.units, _mw.x, _mw.z);
+  },
 });
-addEventListener('mousemove', (e) => {
-  if (miniDrag) miniGo(e);
-});
-addEventListener('mouseup', () => {
-  miniDrag = false;
-});
-mini.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // top bar
 let uiT = 0;

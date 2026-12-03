@@ -19,6 +19,12 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/devtools/src/snap.js` dev helper: save what the WebGL canvas shows to <repo>/.snaps/<name>.png through the dev server (POST /__snap)
 - `packages/devtools/vite.js` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
 - `packages/figure/src/index.js` parametric humanoid builder for GPU-animated crowds.
+- `packages/input/src/index.ts` @wc3dev/input public API.
+- `packages/input/src/gestures.ts` Pure gesture recognizer: pointer samples in, press / tap / drag / longpress / pinch out. No DOM.
+- `packages/input/src/gestures.test.ts` Tests: gesture recognizer.
+- `packages/input/src/bindings.ts` Action map: action name -> triggers from any device (key / mouse / touch / wheel).
+- `packages/input/src/bindings.test.ts` Tests: action map indexing.
+- `packages/input/src/input.ts` DOM side: Pointer Events, keyboard and wheel on one element, routed to action handlers.
 - `packages/kit/src/index.js` procedural building / prop kit. Collects geometry per material and merges it into one mesh per material.
 - `packages/procgeo/src/index.js` procedural geometry: tubes, blobs, rough boxes, roofs, beams, rags, crowd tagging, rig helpers.
 - `packages/procgeo/src/procgeo.test.js` Tests: procedural geometry builders.
@@ -29,17 +35,19 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/index.html` page: CSS, HUD markup, error overlay, loads `src/main.js`
 - `games/bastion3d/DESIGN.md` gameplay, numbers, controls, tech notes (Chinese)
 - `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
+- `games/bastion3d/e2e/controls.spec.ts` Playwright: real mouse / keyboard / touch drive selection, orders, camera, building.
 - `games/bastion3d/src/bake.js` procedural texture baking on the GPU (albedo + height + roughness -> albedo / normal maps)
+- `games/bastion3d/src/controls.js` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
+- `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/buildings.js` building definitions, procedural models, placement, construction, towers, destruction, territory.
 - `games/bastion3d/src/flow.js` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
 - `games/bastion3d/src/fx.js` particles, shock rings, debris, projectiles, health bars, flames, synthesized sound.
 - `games/bastion3d/src/game.js` game state, economy, dormant clusters, waves, boss AI, win / lose, new game.
-- `games/bastion3d/src/input.js` mouse / keyboard: selection, box select, orders, building placement with ghost preview.
 - `games/bastion3d/src/main.js` init, menu, main loop.
 - `games/bastion3d/src/models.js` instanced crowd models (zombies, soldiers) and the procedural boss.
+- `games/bastion3d/src/place.js` building placement (ghost preview, wall lines, commit) and click selection.
 - `games/bastion3d/src/render.js` renderer, lights, sky, post-processing, RTS camera.
 - `games/bastion3d/src/selftest.js` automated checks (open the page with #test). Results: window.__TEST and the on-screen panel.
-- `games/bastion3d/src/touch.js` touch controls (phones / tablets).
 - `games/bastion3d/src/ui.js` HUD: resources, wave timer, build bar, selection panel, minimap, messages, end screen.
 - `games/bastion3d/src/units.js` soldiers: orders, A* movement, shooting, death and infection, barracks training.
 - `games/bastion3d/src/upgrade.js` building upgrades (tower 1-3, ballista 1-2, palisade -> stone wall) and repairs.

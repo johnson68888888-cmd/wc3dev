@@ -1,16 +1,15 @@
-// mouse / keyboard: selection, box select, orders, building placement with ghost preview.
+// building placement (ghost preview, wall lines, commit) and click selection; driven by controls.js.
 import './ui.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import * as THREE from 'three';
 import { V3 } from '@wc3dev/procgeo';
 import { PlacementGhost } from '@wc3dev/rts';
 import { GU } from './util.js';
-import { CAM, camFocus, canvas, groundAt, KEYS, MOUSE, scene, toScreen } from './render.js';
+import { groundAt, input, scene, toScreen } from './render.js';
 import { cellIdx, gBld, gBlock, HALF, N, terrData } from './world.js';
 import { Snd } from './fx.js';
 import {
   BDEF,
   BLD,
-  BUILD_ORDER,
   footprint,
   modelFor,
   placeBuilding,
@@ -20,20 +19,9 @@ import {
   wallGeos,
   wallLine,
 } from './buildings.js';
-import { fxMarker, sel, SOL, trainUnit, uOrder } from './units.js';
-import { callWaveNow, G } from './game.js';
-import {
-  $,
-  costText,
-  demolishSelected,
-  hideTip,
-  invalidateSel,
-  msg,
-  repairSelected,
-  setSpeed,
-  upgradeSelected,
-} from './ui.js';
-import { TOUCH } from './touch.js';
+import { sel, SOL } from './units.js';
+import { G } from './game.js';
+import { $, costText, hideTip, invalidateSel, msg } from './ui.js';
 export const place = { key: null, drag: null, ok: false, reason: '' };
 const ghost = PlacementGhost(scene, { time: GU.uTime });
 const ghostModel = (key) => {
@@ -68,10 +56,11 @@ export function startPlace(key) {
   place.key = key;
   place.drag = null;
   selectNone();
-  if (TOUCH.on) {
-    MOUSE.x = innerWidth / 2;
-    MOUSE.y = innerHeight * 0.45;
-  } // touch: preview starts mid-screen
+  if (input.pointer.touch) {
+    // touch: preview starts mid-screen
+    input.pointer.x = innerWidth / 2;
+    input.pointer.y = innerHeight * 0.45;
+  }
 }
 export function cancelPlace() {
   place.key = null;
@@ -89,7 +78,7 @@ export function selectNone() {
 function placeCells() {
   // list of {fp, def} under the cursor (or along the drag line for walls)
   const def = BDEF[place.key];
-  if (!groundAt(MOUSE.x, MOUSE.y, _gp)) return [];
+  if (!groundAt(input.pointer.x, input.pointer.y, _gp)) return [];
   if (def.wall && place.drag) {
     const [ax, az] = place.drag,
       bx = Math.floor(_gp.x + HALF),
@@ -165,8 +154,8 @@ export function placeUpdate() {
   const t = $('tip');
   t.innerHTML = tip;
   t.hidden = false;
-  t.style.left = Math.min(innerWidth - 270, MOUSE.x + 18) + 'px';
-  t.style.top = MOUSE.y + 18 + 'px';
+  t.style.left = Math.min(innerWidth - 270, input.pointer.x + 18) + 'px';
+  t.style.top = input.pointer.y + 18 + 'px';
 }
 export function placeCommit() {
   const def = BDEF[place.key],
@@ -186,95 +175,9 @@ export function placeCommit() {
   }
   if (!built && why) msg(why);
   else if (built) Snd.thump(0.2);
-  if (built && !def.wall && !KEYS.has('ShiftLeft') && !KEYS.has('ShiftRight')) cancelPlace();
+  if (built && !def.wall && !input.held('multi')) cancelPlace();
 }
 
-// ---------------------------------------------------------------- mouse
-let down = null; // {x, y, button}
-canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-canvas.addEventListener('mousemove', (e) => {
-  MOUSE.x = e.clientX;
-  MOUSE.y = e.clientY;
-  MOUSE.inside = true;
-  if (MOUSE.mid) {
-    CAM.tyaw -= (e.clientX - MOUSE.lx) * 0.006;
-    MOUSE.lx = e.clientX;
-  }
-});
-addEventListener('mousemove', (e) => {
-  MOUSE.x = e.clientX;
-  MOUSE.y = e.clientY;
-  MOUSE.inside = true;
-});
-canvas.addEventListener('mousedown', (e) => {
-  canvas.focus();
-  if (!G.started) return;
-  if (e.button === 1) {
-    MOUSE.mid = true;
-    MOUSE.lx = e.clientX;
-    e.preventDefault();
-    return;
-  }
-  if (e.button === 2) {
-    if (place.key) {
-      cancelPlace();
-      return;
-    }
-    if (!groundAt(e.clientX, e.clientY, _gp)) return;
-    if (sel.units.size) uOrder(sel.units, _gp.x, _gp.z);
-    else if (sel.b && sel.b.def.key === 'barracks') {
-      sel.b.rally = [_gp.x, _gp.z];
-      fxMarker(_gp.x, _gp.z);
-    }
-    return;
-  }
-  if (e.button !== 0) return;
-  if (place.key) {
-    const def = BDEF[place.key];
-    if (def.wall) {
-      if (groundAt(e.clientX, e.clientY, _gp)) place.drag = [Math.floor(_gp.x + HALF), Math.floor(_gp.z + HALF)];
-    } else {
-      placeUpdate();
-      placeCommit();
-    }
-    return;
-  }
-  down = { x: e.clientX, y: e.clientY };
-});
-addEventListener('mouseup', (e) => {
-  if (e.button === 1) {
-    MOUSE.mid = false;
-    return;
-  }
-  if (e.button !== 0) return;
-  if (place.key && place.drag) {
-    placeUpdate();
-    placeCommit();
-    place.drag = null;
-    return;
-  }
-  if (!down) return;
-  const box = $('box');
-  box.hidden = true;
-  const add = e.shiftKey,
-    dx = Math.abs(e.clientX - down.x),
-    dy = Math.abs(e.clientY - down.y);
-  if (dx > 6 || dy > 6) {
-    const x0 = Math.min(down.x, e.clientX),
-      x1 = Math.max(down.x, e.clientX),
-      y0 = Math.min(down.y, e.clientY),
-      y1 = Math.max(down.y, e.clientY);
-    if (!add) selectNone();
-    for (const s of SOL) {
-      if (!s.alive) continue;
-      const [sx, sy] = toScreen(s.x, 1, s.z);
-      if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) sel.units.add(s);
-    }
-    sel.b = null;
-  } else clickSelect(e.clientX, e.clientY, add);
-  invalidateSel();
-  down = null;
-});
 export function clickSelect(x, y, add) {
   // nearest soldier on screen
   let best = null,
@@ -308,55 +211,3 @@ export function clickSelect(x, y, add) {
   }
   if (!add) selectNone();
 }
-canvas.addEventListener('mousemove', (e) => {
-  if (!down || place.key) return;
-  const box = $('box');
-  const x0 = Math.min(down.x, e.clientX),
-    y0 = Math.min(down.y, e.clientY),
-    w = Math.abs(e.clientX - down.x),
-    h = Math.abs(e.clientY - down.y);
-  if (w > 6 || h > 6) {
-    box.hidden = false;
-    Object.assign(box.style, { left: x0 + 'px', top: y0 + 'px', width: w + 'px', height: h + 'px' });
-  }
-});
-
-// ---------------------------------------------------------------- keyboard
-addEventListener('keydown', (e) => {
-  if (!G.started) return;
-  const k = e.code;
-  const bi = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7'].indexOf(k);
-  if (bi >= 0) {
-    startPlace(BUILD_ORDER[bi]);
-    return;
-  }
-  if (k === 'Escape') {
-    if (place.key) cancelPlace();
-    else selectNone();
-  } else if (k === 'Delete' || k === 'Backspace') demolishSelected();
-  else if (k === 'KeyZ' || k === 'KeyX') {
-    if (sel.b && sel.b.def.key === 'barracks') {
-      const r = trainUnit(sel.b, k === 'KeyZ' ? 'ranger' : 'sniper');
-      if (r) msg(r);
-      invalidateSel();
-    }
-  } else if (k === 'KeyR') repairSelected();
-  else if (k === 'KeyU') upgradeSelected();
-  else if (k === 'KeyN') callWaveNow();
-  else if (k === 'KeyP') {
-    if (G.speed !== 0) G.lastSpeed = G.speed;
-    setSpeed(G.speed === 0 ? G.lastSpeed || 1 : 0);
-  } else if (k === 'Space') {
-    const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
-    if (cc) camFocus(cc.x, cc.z);
-    e.preventDefault();
-  } else if (k === 'KeyF' && sel.units.size) {
-    let x = 0,
-      z = 0;
-    for (const s of sel.units) {
-      x += s.x;
-      z += s.z;
-    }
-    camFocus(x / sel.units.size, z / sel.units.size);
-  }
-});

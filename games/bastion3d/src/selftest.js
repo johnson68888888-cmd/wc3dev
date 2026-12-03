@@ -1,5 +1,5 @@
 // automated checks (open the page with #test). Results: window.__TEST and the on-screen panel.
-import './touch.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
+import './controls.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { TAU } from '@wc3dev/core';
 import { devSnap } from '@wc3dev/devtools';
 import { TEST_QUICK } from './util.js';

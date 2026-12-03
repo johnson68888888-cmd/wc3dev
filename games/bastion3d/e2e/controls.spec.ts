@@ -1,0 +1,198 @@
+// Playwright interaction tests: real mouse, keyboard and touch input drive selection, orders, camera and building.
+import { type Browser, type CDPSession, devices, expect, type Page, test } from '@playwright/test';
+import { distUrl, watchErrors } from '../../../e2e-utils.ts';
+
+type Pt = [number, number];
+const ev = <T>(page: Page, js: string): Promise<T> => page.evaluate(js) as Promise<T>;
+const frames = (page: Page) =>
+  page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+/** Opens the game with GPU drawing skipped (logic, camera and DOM still run), starts it paused, camera settled. */
+async function open(page: Page, start: (sel: string) => Promise<void>): Promise<string[]> {
+  const errors = await watchErrors(page);
+  await page.goto(distUrl('bastion3d'));
+  await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
+  await ev(page, '__dbg.renderer.render = () => {}');
+  await start('#b-start');
+  await ev(page, '__dbg.setSpeed(0); __dbg.camFocus(0, 6); __dbg.CAM.dist = __dbg.CAM.tdist = 40');
+  await ev(page, '__dbg.CAM.yaw = __dbg.CAM.tyaw');
+  await frames(page);
+  return errors;
+}
+
+const soldierPoints = (page: Page) =>
+  ev<Pt[]>(
+    page,
+    `__dbg.SOL.filter((s) => s.alive).map((s) => {
+      const v = new (__dbg.camera.position.constructor)(s.x, 1, s.z).project(__dbg.camera);
+      return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight];
+    })`,
+  );
+const buildings = (page: Page, filter = 'true') =>
+  ev<number>(page, `__dbg.BLD.filter((b) => b.alive && ${filter}).length`);
+
+/** Moves the placement preview over a grid of screen points until the placement is valid. */
+async function findSpot(page: Page, moveTo: (p: Pt) => Promise<void>): Promise<Pt> {
+  const vw = await ev<number>(page, 'innerWidth');
+  const vh = await ev<number>(page, 'innerHeight');
+  for (let y = vh * 0.3; y < vh * 0.7; y += 30) {
+    for (let x = vw * 0.25; x < vw * 0.75; x += 30) {
+      await moveTo([x, y]);
+      await frames(page);
+      if (await ev<boolean>(page, '__dbg.place.ok')) return [x, y];
+    }
+  }
+  throw new Error('no valid building spot on screen');
+}
+
+test('mouse and keyboard: select, box select, order, camera, build', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  const m = page.mouse;
+  const sol = await soldierPoints(page);
+  const [s0x, s0y] = sol[0] as Pt;
+  await m.click(s0x, s0y);
+  expect(await ev(page, '__dbg.sel.units.size')).toBe(1);
+
+  const xs = sol.map((p) => p[0]);
+  const ys = sol.map((p) => p[1]);
+  await m.move(Math.min(...xs) - 30, Math.min(...ys) - 30);
+  await m.down();
+  await m.move(Math.max(...xs) + 30, Math.max(...ys) + 30, { steps: 5 });
+  await expect(page.locator('#box')).toBeVisible();
+  await m.up();
+  await expect(page.locator('#box')).toBeHidden();
+  expect(await ev(page, '__dbg.sel.units.size')).toBe(sol.length);
+
+  await m.click(640, 300, { button: 'right' });
+  expect(await ev(page, '[...__dbg.sel.units].filter((s) => s.path).length')).toBeGreaterThan(0);
+
+  const d0 = await ev<number>(page, '__dbg.CAM.tdist');
+  await m.move(640, 400);
+  await m.wheel(0, 300);
+  await expect.poll(() => ev<number>(page, '__dbg.CAM.tdist')).toBeGreaterThan(d0);
+
+  const yaw0 = await ev<number>(page, '__dbg.CAM.tyaw');
+  await m.down({ button: 'middle' });
+  await m.move(740, 400, { steps: 5 });
+  expect(await ev(page, '__dbg.CAM.rotating')).toBe(true);
+  await m.up({ button: 'middle' });
+  expect(await ev<number>(page, '__dbg.CAM.tyaw')).not.toBeCloseTo(yaw0);
+  expect(await ev(page, '__dbg.CAM.rotating')).toBe(false);
+
+  await page.keyboard.press('KeyP');
+  expect(await ev(page, '__dbg.G.speed')).toBe(1);
+  await page.keyboard.press('KeyP');
+  expect(await ev(page, '__dbg.G.speed')).toBe(0);
+
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Digit5');
+  expect(await ev(page, '__dbg.place.key')).toBe('tower');
+  const b0 = await buildings(page);
+  const spot = await findSpot(page, ([x, y]) => m.move(x, y));
+  await m.click(...spot);
+  expect(await buildings(page)).toBe(b0 + 1);
+  expect(await ev(page, '__dbg.place.key')).toBe(null);
+
+  await page.keyboard.press('Digit3');
+  const w0 = await buildings(page, 'b.def.wall');
+  const [wx, wy] = await findSpot(page, ([x, y]) => m.move(x, y));
+  await m.down();
+  await m.move(wx + 90, wy, { steps: 6 });
+  await m.up();
+  expect(await buildings(page, 'b.def.wall')).toBeGreaterThan(w0 + 1);
+  await page.keyboard.press('Escape');
+  expect(await ev(page, '__dbg.place.key')).toBe(null);
+  expect(errors).toEqual([]);
+});
+
+async function phone(browser: Browser) {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const cdp = await ctx.newCDPSession(page);
+  return { ctx, page, cdp };
+}
+const touch = (cdp: CDPSession, type: string, pts: Pt[]) =>
+  cdp.send('Input.dispatchTouchEvent', {
+    type: type as 'touchStart',
+    touchPoints: pts.map(([x, y], id) => ({ x, y, id })),
+  });
+async function tap(page: Page, cdp: CDPSession, p: Pt, holdMs = 40) {
+  await touch(cdp, 'touchStart', [p]);
+  await page.waitForTimeout(holdMs);
+  await touch(cdp, 'touchEnd', []);
+  await frames(page);
+}
+async function drag(page: Page, cdp: CDPSession, from: Pt[], to: Pt[], steps = 6) {
+  await touch(cdp, 'touchStart', from);
+  for (let k = 1; k <= steps; k++) {
+    const t = k / steps;
+    await touch(
+      cdp,
+      'touchMove',
+      from.map(([x, y], i) => [x + ((to[i] as Pt)[0] - x) * t, y + ((to[i] as Pt)[1] - y) * t]),
+    );
+  }
+  await touch(cdp, 'touchEnd', []);
+  await frames(page);
+}
+const tapEl = async (page: Page, cdp: CDPSession, sel: string) => {
+  const r = await page.locator(sel).boundingBox();
+  if (!r) throw new Error(`${sel} not visible`);
+  await tap(page, cdp, [r.x + r.width / 2, r.y + r.height / 2]);
+};
+
+test('touch: pan, pinch, tap select, long press order, build with confirm bar', async ({ browser }) => {
+  const { ctx, page, cdp } = await phone(browser);
+  const errors = await open(page, (s) => tapEl(page, cdp, s));
+  expect(await ev(page, 'document.body.classList.contains("touch")')).toBe(true);
+
+  const c0 = await ev<Pt>(page, '[__dbg.CAM.tx, __dbg.CAM.tz]');
+  await drag(page, cdp, [[200, 300]], [[110, 360]]);
+  const c1 = await ev<Pt>(page, '[__dbg.CAM.tx, __dbg.CAM.tz]');
+  expect(Math.hypot(c1[0] - c0[0], c1[1] - c0[1])).toBeGreaterThan(1);
+
+  const d0 = await ev<number>(page, '__dbg.CAM.tdist');
+  const apart: Pt[] = [
+    [150, 300],
+    [250, 300],
+  ];
+  const close: Pt[] = [
+    [190, 300],
+    [210, 300],
+  ];
+  await drag(page, cdp, apart, close, 5);
+  expect(await ev<number>(page, '__dbg.CAM.tdist')).toBeGreaterThan(d0 * 1.5);
+
+  await ev(page, '__dbg.camFocus(0, 6); __dbg.CAM.dist = __dbg.CAM.tdist = 40');
+  await frames(page);
+  const [sp] = await soldierPoints(page);
+  await tap(page, cdp, sp as Pt);
+  expect(await ev(page, '__dbg.sel.units.size')).toBe(1);
+
+  await ev(page, '__dbg.sel.units.clear()'); // the "all soldiers" button shows when nothing is selected
+  await tapEl(page, cdp, '[data-act="allsol"]');
+  expect(await ev<number>(page, '__dbg.sel.units.size')).toBeGreaterThan(1);
+  await tap(page, cdp, [300, 250], 700);
+  expect(await ev(page, '[...__dbg.sel.units].filter((s) => s.path).length')).toBeGreaterThan(0);
+
+  await ev(page, '__dbg.sel.units.clear()');
+  await tapEl(page, cdp, '.bb:nth-child(5)');
+  expect(await ev(page, '__dbg.place.key')).toBe('tower');
+  await expect(page.locator('#tconf')).toBeVisible();
+  const b0 = await buildings(page);
+  await findSpot(page, (p) => tap(page, cdp, p));
+  await tapEl(page, cdp, '#t-ok');
+  expect(await buildings(page)).toBe(b0 + 1);
+  await expect(page.locator('#tconf')).toBeHidden();
+
+  await tapEl(page, cdp, '.bb:nth-child(3)');
+  const w0 = await buildings(page, 'b.def.wall');
+  const [wx, wy] = await findSpot(page, (p) => tap(page, cdp, p));
+  await drag(page, cdp, [[wx, wy]], [[wx + 90, wy]]);
+  await tapEl(page, cdp, '#t-ok');
+  expect(await buildings(page, 'b.def.wall')).toBeGreaterThan(w0 + 1);
+  await tapEl(page, cdp, '#t-no');
+  expect(await ev(page, '__dbg.place.key')).toBe(null);
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
