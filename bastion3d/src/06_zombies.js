@@ -60,10 +60,11 @@ function zEach(x, z, r, fn) {
   }
 }
 // nearest living zombie within range (prefers awake ones by treating dormant as 30% farther)
-function zNearest(x, z, range) {
+function zNearest(x, z, range) { return zNearestExcept(x, z, range, -1); }
+function zNearestExcept(x, z, range, skip) {
   let best = -1, bd = Infinity;
   zEach(x, z, range + 1.6, (i, d2) => {
-    if (Z.state[i] === 2) return; const d = Math.sqrt(d2) - ZT[Z.type[i]].rad; if (d > range) return;
+    if (Z.state[i] === 2 || i === skip) return; const d = Math.sqrt(d2) - ZT[Z.type[i]].rad; if (d > range) return;
     const s = Z.state[i] === 0 ? d * 1.3 + 2 : d; if (s < bd) { bd = s; best = i; }
   });
   return best;

@@ -80,9 +80,20 @@ const MODELS = {
     k.cyl('bark', 0.24, 0.27, 0.42, [1.1, 0.21, 1.15], [0, 0, 0], 9);
     k.beam('wood', [1.05, 0.42, 1.15], [0.85, 0.95, 1.2], 0.04, 0.04); k.box('metal', 0.04, 0.16, 0.2, [1.1, 0.46, 1.17], [0, 0.2, 0.3], 0.005);
   },
-  tower(k) {
+  tower(k) { MODELS._tower(k, 1); },
+  tower2(k) { MODELS._tower(k, 2); },
+  tower3(k) { MODELS._tower(k, 3); },
+  ballista2(k) { // reinforced: iron bands round the plinth, corner braziers, banner, more bolts
+    MODELS.ballista(k);
+    for (const y of [0.3, 0.75]) k.box('metal', 3.0, 0.06, 3.0, [0, y, 0], [0, 0, 0], 0);
+    for (const [x, z] of [[1.25, 1.25], [-1.25, 1.25]]) { k.cyl('metal', 0.22, 0.12, 0.18, [x, 1.5, z], [0, 0, 0], 10); k.cyl('glow', 0.17, 0.17, 0.02, [x, 1.58, z], [0, 0, 0], 10); k.box('rock', 0.3, 0.1, 0.3, [x, 1.43, z], [0, 0, 0], 0.02); }
+    k.banner({ p: [-1.25, 1.42, -1.25], h: 2.2, w: 0.45, len: 0.7, ry: Math.PI * 0.75 });
+    for (let i = 0; i < 3; i++) { k.beam('wood', [1.05, 1.12 + i * 0.07, -0.2 + i * 0.05], [1.05, 1.12 + i * 0.07, 0.9 + i * 0.05], 0.05, 0.05); k.cone('metal', 0.04, 0.14, [1.05, 1.12 + i * 0.07, 0.98 + i * 0.05], 6, [Math.PI / 2, 0, 0]); }
+  },
+  _tower(k, lvl = 1) { // lvl 2: stone plinth, iron-banded parapet, shields; lvl 3: + tiled roof, finial, second banner, braziers
+    if (lvl >= 2) k.foundation({ w: 2.25, d: 2.25, h: 0.65, block: 0.5, seed: 12 });
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
-      k.box('rock', 0.42, 0.3, 0.42, [x * 0.78, 0.15, z * 0.78], [0, 0, 0], 0.04);
+      if (lvl < 2) k.box('rock', 0.42, 0.3, 0.42, [x * 0.78, 0.15, z * 0.78], [0, 0, 0], 0.04);
       k.beam('wood', [x * 0.78, 0.2, z * 0.78], [x * 0.66, 4.55, z * 0.66], 0.2, 0.2);
     }
     // horizontal rings and X braces between levels
@@ -96,9 +107,22 @@ const MODELS = {
     k.box('planks', 2.0, 0.14, 2.0, [0, 4.6, 0], [0, 0, 0], 0.01);
     for (const s of [-1, 1]) { k.box('planks', 2.0, 0.7, 0.07, [0, 5.0, s * 0.96], [0, 0, 0], 0.012); k.box('planks', 0.07, 0.7, 2.0, [s * 0.96, 5.0, 0], [0, 0, 0], 0.012); k.box('wood', 2.1, 0.08, 0.12, [0, 5.38, s * 0.97], [0, 0, 0], 0); k.box('wood', 0.12, 0.08, 2.1, [s * 0.97, 5.38, 0], [0, 0, 0], 0); }
     for (const x of [-1, 1]) for (const z of [-1, 1]) k.box('wood', 0.12, 1.5, 0.12, [x * 0.9, 5.4, z * 0.9], [0, 0, 0], 0.008);
-    k.hip({ w: 1.9, h: 1.15, y: 6.15, mat: 'thatch', over: 0.28, thick: 0.15 });
+    k.hip({ w: 1.9, h: lvl >= 3 ? 1.35 : 1.15, y: 6.15, mat: lvl >= 3 ? 'roof' : 'thatch', over: 0.28, thick: 0.15 });
     k.cyl('metal', 0.15, 0.09, 0.16, [0.75, 5.55, 0.75], [0, 0, 0], 8);
     k.banner({ p: [-0.9, 6.1, -0.9], h: 1.6, w: 0.38, len: 0.6, ry: Math.PI * 0.75 });
+    if (lvl >= 2) {
+      for (const s of [-1, 1]) for (const y of [4.75, 5.25]) { k.box('metal', 2.06, 0.05, 0.03, [0, y, s * 1.0], [0, 0, 0], 0); k.box('metal', 0.03, 0.05, 2.06, [s * 1.0, y, 0], [0, 0, 0], 0); }
+      // round shields hung on the parapet, two per side
+      for (let i = 0; i < 4; i++) for (const o of [-0.45, 0.45]) {
+        const a = i * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), p = [sa * 1.03 + ca * o, 5.0, ca * 1.03 - sa * o];
+        k.cyl('wood', 0.2, 0.2, 0.04, p, Math.abs(ca) > 0.5 ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2], 12); k.put('metal', xf(new THREE.SphereGeometry(0.05, 8, 6), [p[0] + sa * 0.03, p[1], p[2] + ca * 0.03]));
+      }
+    }
+    if (lvl >= 3) {
+      k.cone('metal', 0.07, 0.7, [0, 7.85, 0], 6); k.put('metal', xf(new THREE.SphereGeometry(0.09, 8, 6), [0, 7.55, 0]));
+      k.banner({ p: [0.9, 6.1, 0.9], h: 1.6, w: 0.38, len: 0.6, ry: -Math.PI * 0.25 });
+      for (const s of [-1, 1]) { k.box('rock', 0.36, 0.5, 0.36, [s * 1.35, 0.25, 1.35], [0, 0, 0], 0.03); k.cyl('metal', 0.26, 0.14, 0.2, [s * 1.35, 0.6, 1.35], [0, 0, 0], 10); k.cyl('glow', 0.2, 0.2, 0.02, [s * 1.35, 0.69, 1.35], [0, 0, 0], 10); }
+    }
   },
   ballista(k) {
     k.foundation({ w: 2.9, d: 2.9, h: 1.0, block: 0.62, seed: 5 });
@@ -177,7 +201,7 @@ function wallsRebuild() {
   const cnt = { wall: 0, swall: 0 };
   for (const b of BLD) {
     if (!b.alive || !b.def.wall) continue; const im = wallMeshes[b.def.key], i = cnt[b.def.key]++;
-    const prog = b.done ? 1 : b.prog, f = b.hp / b.def.hp;
+    const prog = b.done ? 1 : b.prog, f = b.hp / b.mhp;
     _dummy.position.set(b.x, -(1 - prog) * 1.6, b.z); _dummy.rotation.set(0, (b.cells[0] % 4) * Math.PI / 2, 0); _dummy.scale.set(1, 1, 1); _dummy.updateMatrix();
     im.setMatrixAt(i, _dummy.matrix);
     const dk = (0.45 + 0.55 * f) * (b.def.key === 'wall' ? 1.7 : 1.1); im.instanceColor.setXYZ(i, dk, dk * (0.9 + 0.1 * f), dk * (0.85 + 0.15 * f));
@@ -210,7 +234,7 @@ function placeCheck(def, fp, ignoreCost = false) {
 }
 function placeBuilding(key, x, z, instant = false) {
   const def = BDEF[key], fp = footprint(def, x, z);
-  const b = { id: BLD.length, def, x: fp.cx, z: fp.cz, cells: fp.cells, hp: instant ? def.hp : Math.max(1, def.hp * 0.1), alive: true, done: instant, prog: instant ? 1 : 0, cd: 0, hitT: -99, group: null, top: null, fire: null, smokeT: 0, trees: [], woodRate: 0, queue: [], qt: 0, rally: null, aimYaw: 0 };
+  const b = { id: BLD.length, def, x: fp.cx, z: fp.cz, cells: fp.cells, hp: instant ? def.hp : Math.max(1, def.hp * 0.1), mhp: def.hp, lv: 1, st: def, rep: 0, alive: true, done: instant, prog: instant ? 1 : 0, cd: 0, hitT: -99, group: null, top: null, fire: null, smokeT: 0, trees: [], woodRate: 0, queue: [], qt: 0, rally: null, aimYaw: 0 };
   BLD.push(b);
   for (const c of fp.cells) { gBlock[c] = 2; gBld[c] = b.id; }
   siteDirty = true;
@@ -227,7 +251,7 @@ function placeBuilding(key, x, z, instant = false) {
   return b;
 }
 function onBuildingDone(b) {
-  b.done = true; b.prog = 1; b.hp = Math.max(b.hp, b.def.hp * (b.hpAtDone ?? 1));
+  b.done = true; b.prog = 1; b.hp = Math.max(b.hp, b.mhp * (b.hpAtDone ?? 1));
   if (b.group) b.group.position.y = 0;
   if (b.def.wall) wallsDirty = true;
   if (b.def.key === 'saw') sawClaim(b);
@@ -269,7 +293,7 @@ function bDamage(b, dmg) {
   if (b.def.wall) wallsDirty = true;
   if (R() < 0.35) { fxDust(b.x + (R() - 0.5) * b.def.w, b.z + (R() - 0.5) * b.def.w, 2, 1, 0.5); }
   if (dmg >= 40) { fxDebris(b.x, b.z, 2, 3, 0.1); Snd.thump(0.25); }
-  if (b.def.wall && b.def.hp - b.hp > 0) flowDirtySoft = true; // wall cost depends on hp
+  if (b.def.wall && b.mhp - b.hp > 0) flowDirtySoft = true; // wall cost depends on hp
   if (b.hp <= 0) bDestroy(b);
 }
 let flowDirtySoft = false;
@@ -306,28 +330,33 @@ function bUpdate(dt) {
     if (!b.alive) continue;
     const def = b.def;
     if (!b.done) {
-      b.prog = Math.min(1, b.prog + dt / def.bt); b.hp = Math.min(def.hp, b.hp + def.hp * 0.9 * dt / def.bt);
+      b.prog = Math.min(1, b.prog + dt / def.bt); b.hp = Math.min(b.mhp, b.hp + b.mhp * 0.9 * dt / def.bt);
       if (b.group) b.group.position.y = -def.h * (1 - b.prog) * 0.85;
       if (def.wall) wallsDirty = true;
       if (!def.wall && R() < dt * 6) fxDust(b.x + (R() - 0.5) * def.w, b.z + (R() - 0.5) * def.w, 1, 0.6, 0.6);
-      if (b.prog >= 1) { b.hpAtDone = b.hp / def.hp; onBuildingDone(b); }
+      if (b.prog >= 1) { b.hpAtDone = b.hp / b.mhp; onBuildingDone(b); }
       continue;
     }
-    // weapons
-    if (def.range) {
+    if (b.rep > 0) repairStep(b, dt);
+    // weapons (b.st = stats of the current upgrade level, see 07b_upgrade.js)
+    const st = b.st;
+    if (st.range) {
       b.cd -= dt;
       if (b.cd <= 0) {
-        const zi = zNearest(b.x, b.z, def.range);
+        const zi = zNearest(b.x, b.z, st.range);
         if (zi >= 0) {
-          b.cd = def.rate;
-          if (def.key === 'tower') fireProj(b.x, 5.4, b.z, zi, def.dmg, { spd: 40 });
-          else { b.aimYaw = Math.atan2(Z.x[zi] - b.x, Z.z[zi] - b.z); fireProj(b.x + Math.sin(b.aimYaw) * 1.3, 2.1, b.z + Math.cos(b.aimYaw) * 1.3, zi, def.dmg, { spd: 30, splash: def.splash, scale: 2.4, arc: 1.2 }); b.recoil = 1; }
+          b.cd = st.rate;
+          if (def.key === 'tower') {
+            fireProj(b.x, 5.4, b.z, zi, st.dmg, { spd: 40 });
+            if (st.multi > 1) { const z2 = zNearestExcept(b.x, b.z, st.range, zi); if (z2 >= 0) fireProj(b.x + 0.3, 5.4, b.z - 0.3, z2, st.dmg, { spd: 40 }); }
+          }
+          else { b.aimYaw = Math.atan2(Z.x[zi] - b.x, Z.z[zi] - b.z); fireProj(b.x + Math.sin(b.aimYaw) * 1.3, 2.1, b.z + Math.cos(b.aimYaw) * 1.3, zi, st.dmg, { spd: 30, splash: st.splash, scale: 2.4, arc: 1.2 }); b.recoil = 1; }
         } else b.cd = 0.15;
       }
       if (b.top) { b.top.rotation.y += angDiff(b.top.rotation.y, b.aimYaw) * Math.min(1, dt * 6); b.recoil = Math.max(0, (b.recoil || 0) - dt * 3); b.top.position.z = 0; b.top.position.y = 1.1 - 0.05 * b.recoil; }
     }
     // smoke and fire when damaged
-    const f = b.hp / def.hp;
+    const f = b.hp / b.mhp;
     if (!def.wall && f < 0.6) {
       b.smokeT -= dt; if (b.smokeT <= 0) { b.smokeT = 0.12 + f * 0.4; emit(FX.smoke, b.x + (R() - 0.5) * def.w * 0.6, def.h * 0.6, b.z + (R() - 0.5) * def.w * 0.6, (R() - 0.5) * 0.3, 1.2 + R(), (R() - 0.5) * 0.3, 3 + R() * 2, 1.2 + R()); }
       if (f < 0.3 && !b.fire) b.fire = addFlame(b.group, (R() - 0.5) * def.w * 0.4, def.h * 0.45, (R() - 0.5) * def.w * 0.4, 0.9 + def.w * 0.15);
@@ -342,7 +371,7 @@ let flowSoftT = 0;
 function bRenderBars() {
   for (const b of BLD) {
     if (!b.alive) continue;
-    if ((b.hp < b.def.hp && (G.time - b.hitT < 5 || !b.done)) || sel.b === b) hpPush(b.x, b.def.h + 0.6, b.z, Math.min(3, 0.8 + b.def.w * 0.45), b.hp / b.def.hp);
+    if ((b.hp < b.mhp && (G.time - b.hitT < 5 || !b.done || b.rep > 0)) || sel.b === b) hpPush(b.x, b.def.h + 0.6, b.z, Math.min(3, 0.8 + b.def.w * 0.45), b.hp / b.mhp);
   }
 }
 // wall cells along a 4-connected line from a to b (cells)

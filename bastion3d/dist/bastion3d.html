@@ -76,6 +76,14 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
 #tip{position:fixed;z-index:4;max-width:260px;padding:8px 10px;background:var(--panel-solid);border:1px solid var(--line);border-radius:6px;font-size:12px;line-height:1.55;pointer-events:none}
 #tip b{font-size:13px}
 #box{position:fixed;z-index:3;border:1px solid #9fd36b;background:rgba(159,211,107,.08);pointer-events:none}
+#sel h3 .lv{font-size:12px;font-weight:400;color:var(--ember);margin-left:4px}
+#sel .acts button.short{color:var(--blood)}
+#tconf{left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));display:flex;gap:10px}
+#tconf button{min-width:110px;padding:12px 18px;font-size:16px;border-radius:10px;background:var(--panel-solid);border:1px solid var(--line)}
+#tconf #t-ok{background:var(--ember);color:#1a0d04;font-weight:600}
+#tconf #t-ok:disabled{background:#4a3226;color:#9a7a66}
+#c{touch-action:none}
+body.touch .keys-mouse,body.touch .hk,body.touch .bb .k{display:none} body:not(.touch) .keys-touch{display:none}
 
 /* overlays */
 .ov{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(7,9,12,.55),rgba(7,9,12,.92));padding:16px}
@@ -93,8 +101,18 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
 #loading{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:var(--ground);color:var(--bone-dim);letter-spacing:.3em;font-size:15px;transition:opacity .8s}
 #err{position:fixed;left:16px;right:16px;top:30%;z-index:10;padding:14px;background:#2a0f0a;color:var(--bone);border:1px solid #803020;border-radius:8px;font:13px/1.5 var(--f-mono);white-space:pre-wrap}
 #testp{position:fixed;right:12px;top:60px;z-index:8;width:380px;max-height:70vh;overflow:auto;background:rgba(5,8,6,.9);border:1px solid #2d5a2a;border-radius:8px;padding:8px 10px;font:11px/1.45 var(--f-mono);white-space:pre-wrap}
-@media (max-width:900px){#sel{display:none}#mini{width:140px;height:140px}.bb{width:62px}}
-@media (max-width:600px){#mini{display:none}.chip small{display:none}}
+@media (max-width:900px){
+  #bottom{flex-wrap:wrap;gap:6px}
+  #sel{order:-1;flex:1 1 100%;width:auto;min-height:0;padding:6px 10px;font-size:12px;line-height:1.4}
+  #sel h3{font-size:14px}
+  #sel .acts{margin-top:4px}
+  #sel .acts button{padding:8px 10px}
+  #build{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .bb{flex:0 0 auto;width:62px}
+  #mini{width:120px;height:120px}
+  #tconf{bottom:calc(210px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:600px){#mini{display:none}.chip small{display:none}.chip{padding:4px 7px;font-size:12px}#c-wave{min-width:0}#top{gap:4px}.tbtn,.speed button{padding:4px 7px}#sel .sub+.hp+.sub{display:none}}
 </style>
 
 <canvas id="c" tabindex="0" aria-label="战场。左键选择，右键下令，WASD 平移"></canvas>
@@ -123,6 +141,7 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
   <div id="build" role="toolbar" aria-label="建造"></div>
   <canvas id="mini" width="200" height="200" aria-label="小地图，点击移动视角"></canvas>
 </div>
+<div id="tconf" class="hud" hidden><button type="button" id="t-no">取消</button><button type="button" id="t-ok">建造</button></div>
 <div id="tip" hidden></div>
 <div id="box" hidden></div>
 
@@ -139,7 +158,8 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
       <button type="button" data-diff="2.2">噩梦<small>尸潮 ×2.2</small></button>
     </div>
     <button type="button" class="go" id="b-start">开始</button>
-    <div class="keys">WASD / 方向键 / 屏幕边缘 平移 · 滚轮缩放 · Q/E 旋转 · 空格 回到指挥中心<br>1–7 建造 · 右键 / Esc 取消 · Delete 拆除 · 兵营：Z 游侠 X 狙击手 · N 提前来袭 · P 暂停</div>
+    <div class="keys keys-mouse">WASD / 方向键 / 屏幕边缘 平移 · 滚轮缩放 · Q/E 旋转 · 空格 回到指挥中心<br>1–7 建造 · 右键 / Esc 取消 · R 修理 · U 升级 · Delete 拆除 · 兵营：Z 游侠 X 狙击手 · N 提前来袭 · P 暂停</div>
+    <div class="keys keys-touch">单指拖动 平移 · 双指 缩放 / 旋转 · 点选单位或建筑 · 长按地面 让选中的士兵攻击移动<br>建造：点底栏按钮，拖动预览到位置后点「建造」；木栅栏 / 石墙 用单指画线</div>
   </div>
 </div>
 <div id="end" class="ov" hidden>
@@ -845,7 +865,7 @@ function devSnap(canvas, name = 'snap') {
 // ===== src/00_util.js =====
 // 00_util.js - game globals, shared shaders and materials.
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TEST = location.hash === '#test';
+const TEST = location.hash.startsWith('#test'), TEST_QUICK = location.hash === '#test-quick'; // #test-quick skips the performance checks (slow software GL)
 // ---------------------------------------------------------------- shared GLSL
 const GU = {
   uTime: { value: 0 }, uRage: { value: 0 },
@@ -2798,10 +2818,11 @@ function zEach(x, z, r, fn) {
   }
 }
 // nearest living zombie within range (prefers awake ones by treating dormant as 30% farther)
-function zNearest(x, z, range) {
+function zNearest(x, z, range) { return zNearestExcept(x, z, range, -1); }
+function zNearestExcept(x, z, range, skip) {
   let best = -1, bd = Infinity;
   zEach(x, z, range + 1.6, (i, d2) => {
-    if (Z.state[i] === 2) return; const d = Math.sqrt(d2) - ZT[Z.type[i]].rad; if (d > range) return;
+    if (Z.state[i] === 2 || i === skip) return; const d = Math.sqrt(d2) - ZT[Z.type[i]].rad; if (d > range) return;
     const s = Z.state[i] === 0 ? d * 1.3 + 2 : d; if (s < bd) { bd = s; best = i; }
   });
   return best;
@@ -3049,9 +3070,20 @@ const MODELS = {
     k.cyl('bark', 0.24, 0.27, 0.42, [1.1, 0.21, 1.15], [0, 0, 0], 9);
     k.beam('wood', [1.05, 0.42, 1.15], [0.85, 0.95, 1.2], 0.04, 0.04); k.box('metal', 0.04, 0.16, 0.2, [1.1, 0.46, 1.17], [0, 0.2, 0.3], 0.005);
   },
-  tower(k) {
+  tower(k) { MODELS._tower(k, 1); },
+  tower2(k) { MODELS._tower(k, 2); },
+  tower3(k) { MODELS._tower(k, 3); },
+  ballista2(k) { // reinforced: iron bands round the plinth, corner braziers, banner, more bolts
+    MODELS.ballista(k);
+    for (const y of [0.3, 0.75]) k.box('metal', 3.0, 0.06, 3.0, [0, y, 0], [0, 0, 0], 0);
+    for (const [x, z] of [[1.25, 1.25], [-1.25, 1.25]]) { k.cyl('metal', 0.22, 0.12, 0.18, [x, 1.5, z], [0, 0, 0], 10); k.cyl('glow', 0.17, 0.17, 0.02, [x, 1.58, z], [0, 0, 0], 10); k.box('rock', 0.3, 0.1, 0.3, [x, 1.43, z], [0, 0, 0], 0.02); }
+    k.banner({ p: [-1.25, 1.42, -1.25], h: 2.2, w: 0.45, len: 0.7, ry: Math.PI * 0.75 });
+    for (let i = 0; i < 3; i++) { k.beam('wood', [1.05, 1.12 + i * 0.07, -0.2 + i * 0.05], [1.05, 1.12 + i * 0.07, 0.9 + i * 0.05], 0.05, 0.05); k.cone('metal', 0.04, 0.14, [1.05, 1.12 + i * 0.07, 0.98 + i * 0.05], 6, [Math.PI / 2, 0, 0]); }
+  },
+  _tower(k, lvl = 1) { // lvl 2: stone plinth, iron-banded parapet, shields; lvl 3: + tiled roof, finial, second banner, braziers
+    if (lvl >= 2) k.foundation({ w: 2.25, d: 2.25, h: 0.65, block: 0.5, seed: 12 });
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
-      k.box('rock', 0.42, 0.3, 0.42, [x * 0.78, 0.15, z * 0.78], [0, 0, 0], 0.04);
+      if (lvl < 2) k.box('rock', 0.42, 0.3, 0.42, [x * 0.78, 0.15, z * 0.78], [0, 0, 0], 0.04);
       k.beam('wood', [x * 0.78, 0.2, z * 0.78], [x * 0.66, 4.55, z * 0.66], 0.2, 0.2);
     }
     // horizontal rings and X braces between levels
@@ -3065,9 +3097,22 @@ const MODELS = {
     k.box('planks', 2.0, 0.14, 2.0, [0, 4.6, 0], [0, 0, 0], 0.01);
     for (const s of [-1, 1]) { k.box('planks', 2.0, 0.7, 0.07, [0, 5.0, s * 0.96], [0, 0, 0], 0.012); k.box('planks', 0.07, 0.7, 2.0, [s * 0.96, 5.0, 0], [0, 0, 0], 0.012); k.box('wood', 2.1, 0.08, 0.12, [0, 5.38, s * 0.97], [0, 0, 0], 0); k.box('wood', 0.12, 0.08, 2.1, [s * 0.97, 5.38, 0], [0, 0, 0], 0); }
     for (const x of [-1, 1]) for (const z of [-1, 1]) k.box('wood', 0.12, 1.5, 0.12, [x * 0.9, 5.4, z * 0.9], [0, 0, 0], 0.008);
-    k.hip({ w: 1.9, h: 1.15, y: 6.15, mat: 'thatch', over: 0.28, thick: 0.15 });
+    k.hip({ w: 1.9, h: lvl >= 3 ? 1.35 : 1.15, y: 6.15, mat: lvl >= 3 ? 'roof' : 'thatch', over: 0.28, thick: 0.15 });
     k.cyl('metal', 0.15, 0.09, 0.16, [0.75, 5.55, 0.75], [0, 0, 0], 8);
     k.banner({ p: [-0.9, 6.1, -0.9], h: 1.6, w: 0.38, len: 0.6, ry: Math.PI * 0.75 });
+    if (lvl >= 2) {
+      for (const s of [-1, 1]) for (const y of [4.75, 5.25]) { k.box('metal', 2.06, 0.05, 0.03, [0, y, s * 1.0], [0, 0, 0], 0); k.box('metal', 0.03, 0.05, 2.06, [s * 1.0, y, 0], [0, 0, 0], 0); }
+      // round shields hung on the parapet, two per side
+      for (let i = 0; i < 4; i++) for (const o of [-0.45, 0.45]) {
+        const a = i * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), p = [sa * 1.03 + ca * o, 5.0, ca * 1.03 - sa * o];
+        k.cyl('wood', 0.2, 0.2, 0.04, p, Math.abs(ca) > 0.5 ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2], 12); k.put('metal', xf(new THREE.SphereGeometry(0.05, 8, 6), [p[0] + sa * 0.03, p[1], p[2] + ca * 0.03]));
+      }
+    }
+    if (lvl >= 3) {
+      k.cone('metal', 0.07, 0.7, [0, 7.85, 0], 6); k.put('metal', xf(new THREE.SphereGeometry(0.09, 8, 6), [0, 7.55, 0]));
+      k.banner({ p: [0.9, 6.1, 0.9], h: 1.6, w: 0.38, len: 0.6, ry: -Math.PI * 0.25 });
+      for (const s of [-1, 1]) { k.box('rock', 0.36, 0.5, 0.36, [s * 1.35, 0.25, 1.35], [0, 0, 0], 0.03); k.cyl('metal', 0.26, 0.14, 0.2, [s * 1.35, 0.6, 1.35], [0, 0, 0], 10); k.cyl('glow', 0.2, 0.2, 0.02, [s * 1.35, 0.69, 1.35], [0, 0, 0], 10); }
+    }
   },
   ballista(k) {
     k.foundation({ w: 2.9, d: 2.9, h: 1.0, block: 0.62, seed: 5 });
@@ -3146,7 +3191,7 @@ function wallsRebuild() {
   const cnt = { wall: 0, swall: 0 };
   for (const b of BLD) {
     if (!b.alive || !b.def.wall) continue; const im = wallMeshes[b.def.key], i = cnt[b.def.key]++;
-    const prog = b.done ? 1 : b.prog, f = b.hp / b.def.hp;
+    const prog = b.done ? 1 : b.prog, f = b.hp / b.mhp;
     _dummy.position.set(b.x, -(1 - prog) * 1.6, b.z); _dummy.rotation.set(0, (b.cells[0] % 4) * Math.PI / 2, 0); _dummy.scale.set(1, 1, 1); _dummy.updateMatrix();
     im.setMatrixAt(i, _dummy.matrix);
     const dk = (0.45 + 0.55 * f) * (b.def.key === 'wall' ? 1.7 : 1.1); im.instanceColor.setXYZ(i, dk, dk * (0.9 + 0.1 * f), dk * (0.85 + 0.15 * f));
@@ -3179,7 +3224,7 @@ function placeCheck(def, fp, ignoreCost = false) {
 }
 function placeBuilding(key, x, z, instant = false) {
   const def = BDEF[key], fp = footprint(def, x, z);
-  const b = { id: BLD.length, def, x: fp.cx, z: fp.cz, cells: fp.cells, hp: instant ? def.hp : Math.max(1, def.hp * 0.1), alive: true, done: instant, prog: instant ? 1 : 0, cd: 0, hitT: -99, group: null, top: null, fire: null, smokeT: 0, trees: [], woodRate: 0, queue: [], qt: 0, rally: null, aimYaw: 0 };
+  const b = { id: BLD.length, def, x: fp.cx, z: fp.cz, cells: fp.cells, hp: instant ? def.hp : Math.max(1, def.hp * 0.1), mhp: def.hp, lv: 1, st: def, rep: 0, alive: true, done: instant, prog: instant ? 1 : 0, cd: 0, hitT: -99, group: null, top: null, fire: null, smokeT: 0, trees: [], woodRate: 0, queue: [], qt: 0, rally: null, aimYaw: 0 };
   BLD.push(b);
   for (const c of fp.cells) { gBlock[c] = 2; gBld[c] = b.id; }
   siteDirty = true;
@@ -3196,7 +3241,7 @@ function placeBuilding(key, x, z, instant = false) {
   return b;
 }
 function onBuildingDone(b) {
-  b.done = true; b.prog = 1; b.hp = Math.max(b.hp, b.def.hp * (b.hpAtDone ?? 1));
+  b.done = true; b.prog = 1; b.hp = Math.max(b.hp, b.mhp * (b.hpAtDone ?? 1));
   if (b.group) b.group.position.y = 0;
   if (b.def.wall) wallsDirty = true;
   if (b.def.key === 'saw') sawClaim(b);
@@ -3238,7 +3283,7 @@ function bDamage(b, dmg) {
   if (b.def.wall) wallsDirty = true;
   if (R() < 0.35) { fxDust(b.x + (R() - 0.5) * b.def.w, b.z + (R() - 0.5) * b.def.w, 2, 1, 0.5); }
   if (dmg >= 40) { fxDebris(b.x, b.z, 2, 3, 0.1); Snd.thump(0.25); }
-  if (b.def.wall && b.def.hp - b.hp > 0) flowDirtySoft = true; // wall cost depends on hp
+  if (b.def.wall && b.mhp - b.hp > 0) flowDirtySoft = true; // wall cost depends on hp
   if (b.hp <= 0) bDestroy(b);
 }
 let flowDirtySoft = false;
@@ -3275,28 +3320,33 @@ function bUpdate(dt) {
     if (!b.alive) continue;
     const def = b.def;
     if (!b.done) {
-      b.prog = Math.min(1, b.prog + dt / def.bt); b.hp = Math.min(def.hp, b.hp + def.hp * 0.9 * dt / def.bt);
+      b.prog = Math.min(1, b.prog + dt / def.bt); b.hp = Math.min(b.mhp, b.hp + b.mhp * 0.9 * dt / def.bt);
       if (b.group) b.group.position.y = -def.h * (1 - b.prog) * 0.85;
       if (def.wall) wallsDirty = true;
       if (!def.wall && R() < dt * 6) fxDust(b.x + (R() - 0.5) * def.w, b.z + (R() - 0.5) * def.w, 1, 0.6, 0.6);
-      if (b.prog >= 1) { b.hpAtDone = b.hp / def.hp; onBuildingDone(b); }
+      if (b.prog >= 1) { b.hpAtDone = b.hp / b.mhp; onBuildingDone(b); }
       continue;
     }
-    // weapons
-    if (def.range) {
+    if (b.rep > 0) repairStep(b, dt);
+    // weapons (b.st = stats of the current upgrade level, see 07b_upgrade.js)
+    const st = b.st;
+    if (st.range) {
       b.cd -= dt;
       if (b.cd <= 0) {
-        const zi = zNearest(b.x, b.z, def.range);
+        const zi = zNearest(b.x, b.z, st.range);
         if (zi >= 0) {
-          b.cd = def.rate;
-          if (def.key === 'tower') fireProj(b.x, 5.4, b.z, zi, def.dmg, { spd: 40 });
-          else { b.aimYaw = Math.atan2(Z.x[zi] - b.x, Z.z[zi] - b.z); fireProj(b.x + Math.sin(b.aimYaw) * 1.3, 2.1, b.z + Math.cos(b.aimYaw) * 1.3, zi, def.dmg, { spd: 30, splash: def.splash, scale: 2.4, arc: 1.2 }); b.recoil = 1; }
+          b.cd = st.rate;
+          if (def.key === 'tower') {
+            fireProj(b.x, 5.4, b.z, zi, st.dmg, { spd: 40 });
+            if (st.multi > 1) { const z2 = zNearestExcept(b.x, b.z, st.range, zi); if (z2 >= 0) fireProj(b.x + 0.3, 5.4, b.z - 0.3, z2, st.dmg, { spd: 40 }); }
+          }
+          else { b.aimYaw = Math.atan2(Z.x[zi] - b.x, Z.z[zi] - b.z); fireProj(b.x + Math.sin(b.aimYaw) * 1.3, 2.1, b.z + Math.cos(b.aimYaw) * 1.3, zi, st.dmg, { spd: 30, splash: st.splash, scale: 2.4, arc: 1.2 }); b.recoil = 1; }
         } else b.cd = 0.15;
       }
       if (b.top) { b.top.rotation.y += angDiff(b.top.rotation.y, b.aimYaw) * Math.min(1, dt * 6); b.recoil = Math.max(0, (b.recoil || 0) - dt * 3); b.top.position.z = 0; b.top.position.y = 1.1 - 0.05 * b.recoil; }
     }
     // smoke and fire when damaged
-    const f = b.hp / def.hp;
+    const f = b.hp / b.mhp;
     if (!def.wall && f < 0.6) {
       b.smokeT -= dt; if (b.smokeT <= 0) { b.smokeT = 0.12 + f * 0.4; emit(FX.smoke, b.x + (R() - 0.5) * def.w * 0.6, def.h * 0.6, b.z + (R() - 0.5) * def.w * 0.6, (R() - 0.5) * 0.3, 1.2 + R(), (R() - 0.5) * 0.3, 3 + R() * 2, 1.2 + R()); }
       if (f < 0.3 && !b.fire) b.fire = addFlame(b.group, (R() - 0.5) * def.w * 0.4, def.h * 0.45, (R() - 0.5) * def.w * 0.4, 0.9 + def.w * 0.15);
@@ -3311,7 +3361,7 @@ let flowSoftT = 0;
 function bRenderBars() {
   for (const b of BLD) {
     if (!b.alive) continue;
-    if ((b.hp < b.def.hp && (G.time - b.hitT < 5 || !b.done)) || sel.b === b) hpPush(b.x, b.def.h + 0.6, b.z, Math.min(3, 0.8 + b.def.w * 0.45), b.hp / b.def.hp);
+    if ((b.hp < b.mhp && (G.time - b.hitT < 5 || !b.done || b.rep > 0)) || sel.b === b) hpPush(b.x, b.def.h + 0.6, b.z, Math.min(3, 0.8 + b.def.w * 0.45), b.hp / b.mhp);
   }
 }
 // wall cells along a 4-connected line from a to b (cells)
@@ -3323,6 +3373,141 @@ function wallLine(ax, az, bx, bz) {
     out.push([x, z]);
   }
   return out;
+}
+
+// ===== src/07b_upgrade.js =====
+// 07b_upgrade.js - building upgrades (tower 1-3, ballista 1-2, palisade -> stone wall) and repairs.
+// A building keeps b.lv, b.st (stats of its level: range / dmg / rate / splash / multi) and b.mhp (max hp).
+
+// levels 2.. of each upgradable building; cost is what that step costs
+const UPG = {
+  tower: [
+    { gold: 70, wood: 40, hp: 650, range: 17, dmg: 20, rate: 0.62, model: 'tower2' },
+    { gold: 120, wood: 60, hp: 850, range: 19, dmg: 26, rate: 0.5, multi: 2, model: 'tower3' },
+  ],
+  ballista: [
+    { gold: 160, wood: 80, hp: 900, range: 21, dmg: 50, rate: 1.8, splash: 3.3, model: 'ballista2' },
+  ],
+};
+const REPAIR_BASE = { cc: { gold: 150, wood: 100 } }; // buildings with no build cost
+const WALL_UP = { gold: BDEF.swall.gold - BDEF.wall.gold, wood: BDEF.swall.wood - BDEF.wall.wood };
+
+function maxLevel(key) { return 1 + (UPG[key] ? UPG[key].length : 0); }
+function levelStats(key, lv) { const d = BDEF[key]; return lv <= 1 ? d : Object.assign({}, d, UPG[key][lv - 2]); }
+function statLine(st) {
+  return `射程 ${st.range}，伤害 ${st.dmg}${st.multi > 1 ? ` ×${st.multi} 目标` : ''}${st.splash ? `，溅射 ${st.splash} 米` : ''}，每 ${st.rate} 秒`;
+}
+
+// ---------------------------------------------------------------- upgrades
+// what the U key / upgrade button would do for b, or null
+function upgradeInfo(b) {
+  if (!b || !b.alive || !b.done) return null;
+  if (b.def.key === 'wall') {
+    const run = wallRun(b, w => w.def.key === 'wall' && w.done), n = run.length;
+    return { wall: true, run, gold: WALL_UP.gold, wood: WALL_UP.wood, label: `升级为石墙（${n} 段）`, tip: `相连的 ${n} 段木栅栏升级为石墙，每段 ${costText(WALL_UP, true)}；血量 ${BDEF.wall.hp} → ${BDEF.swall.hp}` };
+  }
+  const L = UPG[b.def.key]; if (!L || b.lv >= maxLevel(b.def.key)) return null;
+  const nx = L[b.lv - 1];
+  return { gold: nx.gold, wood: nx.wood, label: `升到 ${b.lv + 1} 级`, tip: `${b.def.name} ${b.lv + 1} 级：${statLine(levelStats(b.def.key, b.lv + 1))}，血量 ${nx.hp}` };
+}
+// returns '' on success, else the reason
+function upgradeBuilding(b) {
+  const u = upgradeInfo(b); if (!u) return '无法升级';
+  if (u.wall) {
+    let n = 0;
+    for (const w of u.run) {
+      if (G.gold < u.gold || G.wood < u.wood) break;
+      G.gold -= u.gold; G.wood -= u.wood; n++;
+      const f = w.hp / w.mhp; w.def = BDEF.swall; w.st = w.def; w.mhp = w.def.hp; w.hp = w.mhp * f;
+      if (n <= 40 && inView(w.x, 1, w.z, 2)) fxDust(w.x, w.z, 3, 0.8, 0.45);
+    }
+    if (!n) return '资源不足';
+    wallsDirty = true; flowDirty = true; Snd.thump(0.25);
+    if (n < u.run.length) msg(`资源不足，只升级了 ${n} / ${u.run.length} 段`);
+    return '';
+  }
+  if (G.gold < u.gold || G.wood < u.wood) return '资源不足';
+  G.gold -= u.gold; G.wood -= u.wood;
+  setLevel(b, b.lv + 1);
+  fxDust(b.x, b.z, 16, 1.4, 0.9); fxSparks(b.x, b.def.h * 0.8, b.z, 24, 5); Snd.thump(0.35);
+  return '';
+}
+function setLevel(b, lv) {
+  const key = b.def.key, f = b.hp / b.mhp, nx = levelStats(key, lv);
+  b.lv = lv; b.st = nx; b.mhp = nx.hp; b.hp = b.mhp * f; // keeps the damage fraction
+  if (b.group && nx.model) { // swap the model, keep the turret and flames
+    const g = modelFor(nx.model); g.position.copy(b.group.position);
+    if (b.top) g.add(b.top);
+    scene.remove(b.group); b.group = g; scene.add(g); b.fire = null;
+    if (key === 'tower') addFlame(g, 0.75, 5.7, 0.75, 0.45, false);
+  }
+  if (b.rep > 0) b.rep = Math.max(0, b.mhp - b.hp);
+}
+
+// connected (4-neighbour) wall segments starting at b, breadth first, filtered by pred
+function wallRun(b, pred, cap = 400) {
+  const out = [], seen = new Set([b.id]), q = [b];
+  while (q.length && out.length < cap) {
+    const w = q.shift(); if (pred(w)) out.push(w);
+    const c = w.cells[0], x = c % N, z = (c / N) | 0;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!inMap(x + dx, z + dz)) continue; const id = gBld[(z + dz) * N + x + dx];
+      if (id < 0 || seen.has(id)) continue; const o = BLD[id];
+      if (!o.alive || !o.def.wall) continue; seen.add(id); q.push(o);
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- repairs
+// cost to bring b back to full: half the (build + upgrade) cost, scaled by missing hp
+function investedCost(b) {
+  const base = REPAIR_BASE[b.def.key] || b.def; let gold = base.gold, wood = base.wood;
+  for (let l = 2; l <= b.lv; l++) { gold += UPG[b.def.key][l - 2].gold; wood += UPG[b.def.key][l - 2].wood; }
+  return { gold, wood };
+}
+function repairCost(b) {
+  if (!b || !b.alive || !b.done || b.rep > 0) return null;
+  const miss = 1 - b.hp / b.mhp; if (miss < 0.01) return null;
+  const c = investedCost(b), gold = Math.ceil(c.gold * 0.5 * miss), wood = Math.ceil(c.wood * 0.5 * miss);
+  return { gold, wood: gold + wood ? wood : 1 };
+}
+// repair targets for one command: a wall repairs its whole connected run, anything else itself
+function repairTargets(b) { return b.def.wall ? wallRun(b, w => !!repairCost(w)) : (repairCost(b) ? [b] : []); }
+function repairQuote(list) { let gold = 0, wood = 0; for (const b of list) { const c = repairCost(b); gold += c.gold; wood += c.wood; } return { gold, wood, n: list.length }; }
+// pay and start repairs, most damaged first, as far as the money goes. Returns how many started.
+function startRepairs(list) {
+  list = list.slice().sort((a, b) => a.hp / a.mhp - b.hp / b.mhp);
+  let n = 0;
+  for (const b of list) {
+    const c = repairCost(b); if (!c) continue;
+    if (G.gold < c.gold || G.wood < c.wood) continue;
+    G.gold -= c.gold; G.wood -= c.wood; b.rep = b.mhp - b.hp; n++;
+  }
+  if (n) Snd.thump(0.2);
+  return n;
+}
+function damagedBuildings() { return BLD.filter(b => repairCost(b)); }
+function repairCmd(list) {
+  if (!list.length) return '没有需要修理的建筑';
+  const q = repairQuote(list), n = startRepairs(list);
+  if (!n) return `资源不足（需要 ${costText(q, true)}）`;
+  if (n < list.length) msg(`资源不足，先修理了 ${n} / ${list.length} 处`);
+  return '';
+}
+// per frame while b.rep > 0 (called from bUpdate). Full repair takes max(5, build time) seconds; half speed while under attack.
+function repairStep(b, dt) {
+  const rate = b.mhp / Math.max(5, b.def.bt) * (G.time - b.hitT < 1.5 ? 0.5 : 1), amt = Math.min(b.rep, rate * dt);
+  b.hp = Math.min(b.mhp, b.hp + amt); b.rep -= amt;
+  if (b.hp >= b.mhp - 1e-3 || b.rep <= 1e-3) { b.hp = Math.min(b.mhp, b.hp); b.rep = 0; }
+  if (b.def.wall) { wallsDirty = true; flowDirtySoft = true; }
+  if (b.fire && b.hp / b.mhp > 0.45) { // put the fire out
+    b.fire.mesh.removeFromParent(); if (b.fire.light) b.fire.light.removeFromParent(); b.fire = null;
+  }
+  if (R() < dt * (b.def.wall ? 1.5 : 5) && inView(b.x, 1, b.z, b.def.w)) {
+    const h = b.def.wall ? 1.4 : b.def.h * (0.3 + R() * 0.5);
+    fxSparks(b.x + (R() - 0.5) * b.def.w * 0.8, h, b.z + (R() - 0.5) * b.def.w * 0.8, 3, 2.5);
+  }
 }
 
 // ===== src/08_units.js =====
@@ -3710,24 +3895,35 @@ function selPanel() {
   const units = [...sel.units].filter(s => s.alive);
   if (sel.b && sel.b.alive) {
     const b = sel.b, d = b.def, f = b.hp / d.hp;
-    sig = 'b' + b.id + '|' + Math.round(b.hp) + '|' + b.queue.join() + '|' + Math.floor(b.qt) + '|' + b.done + '|' + Math.floor(b.prog * 20) + '|' + G.gold + '|' + G.wood;
+    sig = 'b' + b.id + '|' + b.def.key + b.lv + '|' + (b.rep > 0) + '|' + Math.round(b.hp) + '|' + b.queue.join() + '|' + Math.floor(b.qt) + '|' + b.done + '|' + Math.floor(b.prog * 20) + '|' + G.gold + '|' + G.wood;
     if (sig === selSig) return; selSig = sig;
     let extra = d.desc;
     if (!b.done) extra = `建造中 ${Math.floor(b.prog * 100)}%`;
+    else if (b.st.range) extra = statLine(b.st) + '。';
     else if (d.key === 'saw') extra = `范围内树木 ${b.trees.length} 棵 → 每 5 秒 +${b.woodRate} 木`;
     else if (d.key === 'barracks') extra = b.queue.length ? `训练中：${b.queue.map(q => UDEF[q].name).join('、')}（${Math.floor(b.qt)}/${UDEF[b.queue[0]].bt} 秒）` : '右键地面设置集结点';
-    html = `<h3>${d.name}</h3><div class="sub num">${Math.ceil(b.hp)} / ${d.hp}</div><div class="hp"><i style="width:${(f * 100).toFixed(0)}%;background:${f > 0.5 ? '#58c255' : f > 0.25 ? '#e0a83a' : '#e2452a'}"></i></div><div class="sub">${extra}</div><div class="acts">`;
-    if (d.key === 'barracks' && b.done) for (const k of ['ranger', 'sniper']) { const u = UDEF[k]; html += `<button type="button" data-train="${k}" ${G.gold < u.gold || G.wood < u.wood ? 'disabled' : ''}>${u.name}（${u.hk}）${costText(u)}</button>`; }
-    if (d.key !== 'cc') html += `<button type="button" data-act="demolish">拆除（Del）</button>`;
+    if (b.done && b.rep > 0) extra = `修理中… ` + extra;
+    const lvTxt = maxLevel(d.key) > 1 ? ` <small class="lv">${b.lv} / ${maxLevel(d.key)} 级</small>` : '';
+    html = `<h3>${d.name}${lvTxt}</h3><div class="sub num">${Math.ceil(b.hp)} / ${b.mhp}</div><div class="hp"><i style="width:${(f * 100).toFixed(0)}%;background:${f > 0.5 ? '#58c255' : f > 0.25 ? '#e0a83a' : '#e2452a'}"></i></div><div class="sub">${extra}</div><div class="acts">`;
+    if (d.key === 'barracks' && b.done) for (const k of ['ranger', 'sniper']) { const u = UDEF[k]; html += `<button type="button" data-train="${k}" ${G.gold < u.gold || G.wood < u.wood ? 'disabled' : ''}>${u.name}<span class="hk">（${u.hk}）</span>${costText(u)}</button>`; }
+    const rl = b.done ? repairTargets(b) : [];
+    if (rl.length) { const q = repairQuote(rl); html += `<button type="button" data-act="repair" title="${d.wall ? `修理相连的 ${q.n} 段墙` : '修复到满血'}" ${G.gold < q.gold || G.wood < q.wood ? 'class="short"' : ''}>修理${d.wall && q.n > 1 ? ` ${q.n} 段` : ''}<span class="hk">（R）</span>${costText(q)}</button>`; }
+    const up = upgradeInfo(b);
+    if (up) html += `<button type="button" data-act="upgrade" title="${up.tip}" ${G.gold < up.gold || G.wood < up.wood ? 'disabled' : ''}>${up.label}<span class="hk">（U）</span>${costText(up)}${up.wall ? '/段' : ''}</button>`;
+    if (d.key !== 'cc') html += `<button type="button" data-act="demolish">拆除<span class="hk">（Del）</span></button>`;
     html += '</div>';
   } else if (units.length) {
     const cnt = {}; let hp = 0, mhp = 0; for (const s of units) { cnt[s.def.name] = (cnt[s.def.name] || 0) + 1; hp += s.hp; mhp += s.def.hp; }
-    sig = 'u' + units.length + '|' + Math.round(hp); if (sig === selSig) return; selSig = sig;
+    sig = 'u' + units.length + '|' + Math.round(hp) + '|' + TOUCH.on; if (sig === selSig) return; selSig = sig;
     const one = units.length === 1 ? units[0] : null;
-    html = `<h3>${one ? one.def.name : `已选 ${units.length} 名士兵`}</h3><div class="sub">${Object.entries(cnt).map(([k, v]) => `${k} ×${v}`).join('　')}</div><div class="hp"><i style="width:${(hp / mhp * 100).toFixed(0)}%"></i></div><div class="sub">${one ? one.def.desc : '右键地面：攻击移动（遇到僵尸停下射击）'}</div>`;
+    html = `<h3>${one ? one.def.name : `已选 ${units.length} 名士兵`}</h3><div class="sub">${Object.entries(cnt).map(([k, v]) => `${k} ×${v}`).join('　')}</div><div class="hp"><i style="width:${(hp / mhp * 100).toFixed(0)}%"></i></div><div class="sub">${one ? one.def.desc : TOUCH.on ? '长按地面：攻击移动（遇到僵尸停下射击）' : '右键地面：攻击移动（遇到僵尸停下射击）'}</div>`;
   } else {
-    sig = 'none'; if (sig === selSig) return; selSig = sig;
-    html = `<h3>尸潮孤城</h3><div class="sub">左键选择单位或建筑，拖动框选士兵，右键下令。数字键 1–7 建造。</div>`;
+    const dmg = damagedBuildings(), q = repairQuote(dmg);
+    sig = 'none|' + q.n + '|' + q.gold + '|' + q.wood + '|' + TOUCH.on; if (sig === selSig) return; selSig = sig;
+    html = `<h3>尸潮孤城</h3><div class="sub">${TOUCH.on ? '点选单位或建筑，单指拖动平移，双指缩放 / 旋转，长按地面下令。' : '左键选择单位或建筑，拖动框选士兵，右键下令。数字键 1–7 建造。'}</div>`;
+    html += '<div class="acts">' + (TOUCH.on ? `<button type="button" data-act="allsol">选中全部士兵</button>` : '');
+    if (q.n) html += `<button type="button" data-act="repairall" ${G.gold < q.gold || G.wood < q.wood ? 'class="short"' : ''}>全部修理 ${q.n} 处<span class="hk">（R）</span>${costText(q)}</button>`;
+    html += '</div>';
   }
   el.innerHTML = html;
 }
@@ -3735,11 +3931,20 @@ $('sel').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.train) { const r = trainUnit(sel.b, t.dataset.train); if (r) msg(r); selSig = ''; }
   if (t.dataset.act === 'demolish') demolishSelected();
-  canvas.focus();
+  if (t.dataset.act === 'repair' || t.dataset.act === 'repairall') repairSelected();
+  if (t.dataset.act === 'upgrade') upgradeSelected();
+  if (t.dataset.act === 'allsol') selectAllSoldiers();
+  selSig = ''; canvas.focus();
 });
+function repairSelected() {
+  const list = sel.b && sel.b.alive ? (sel.b.done ? repairTargets(sel.b) : []) : sel.units.size ? [] : damagedBuildings();
+  const r = repairCmd(list); if (r) msg(r); selSig = '';
+}
+function upgradeSelected() { if (!sel.b) return; const r = upgradeBuilding(sel.b); if (r) msg(r); selSig = ''; }
+function selectAllSoldiers() { selectNone(); for (const s of SOL) if (s.alive) sel.units.add(s); selSig = ''; }
 function demolishSelected() {
   const b = sel.b; if (!b || !b.alive || b.def.key === 'cc') return;
-  G.gold += Math.floor(b.def.gold / 2); G.wood += Math.floor(b.def.wood / 2);
+  const c = investedCost(b); G.gold += Math.floor(c.gold / 2); G.wood += Math.floor(c.wood / 2);
   bDestroy(b, true); fxDust(b.x, b.z, 14, 1.5, 0.9); Snd.crash(); selectNone();
 }
 
@@ -3833,6 +4038,7 @@ function startPlace(key) {
   if (!G.started || G.over) return;
   if (place.key === key) { cancelPlace(); return; }
   place.key = key; place.drag = null; selectNone();
+  if (TOUCH.on) { MOUSE.x = innerWidth / 2; MOUSE.y = innerHeight * 0.45; } // touch: preview starts mid-screen
 }
 function cancelPlace() { place.key = null; place.drag = null; ghost.hide(); rangeRing.visible = false; hideTip(); }
 function selectNone() { sel.units.clear(); sel.b = null; selSig = ''; }
@@ -3846,7 +4052,11 @@ function placeCells() { // list of {fp, def} under the cursor (or along the drag
   return [footprint(def, _gp.x, _gp.z)];
 }
 function placeUpdate() {
-  if (!place.key) return;
+  if (!place.key) { // selected tower / ballista: show its current range
+    const b = sel.b, r = b && b.alive && b.done && b.st.range;
+    rangeRing.visible = !!r; if (r) { rangeRing.position.set(b.x, 0.07, b.z); rangeRing.scale.setScalar(r); }
+    return;
+  }
   const def = BDEF[place.key], fps = placeCells(); let n = 0, okAll = true, reason = '';
   let gold = G.gold, wood = G.wood;
   ghost.begin();
@@ -3952,11 +4162,110 @@ addEventListener('keydown', e => {
   if (k === 'Escape') { if (place.key) cancelPlace(); else selectNone(); }
   else if (k === 'Delete' || k === 'Backspace') demolishSelected();
   else if (k === 'KeyZ' || k === 'KeyX') { if (sel.b && sel.b.def.key === 'barracks') { const r = trainUnit(sel.b, k === 'KeyZ' ? 'ranger' : 'sniper'); if (r) msg(r); selSig = ''; } }
+  else if (k === 'KeyR') repairSelected();
+  else if (k === 'KeyU') upgradeSelected();
   else if (k === 'KeyN') callWaveNow();
   else if (k === 'KeyP') setSpeed(G.speed === 0 ? (G.lastSpeed || 1) : (G.lastSpeed = G.speed, 0));
   else if (k === 'Space') { const cc = BLD.find(b => b.alive && b.def.key === 'cc'); if (cc) camFocus(cc.x, cc.z); e.preventDefault(); }
   else if (k === 'KeyF' && sel.units.size) { let x = 0, z = 0; for (const s of sel.units) { x += s.x; z += s.z; } camFocus(x / sel.units.size, z / sel.units.size); }
 });
+
+// ===== src/11b_touch.js =====
+// 11b_touch.js - touch controls (phones / tablets).
+// One finger: tap selects, drag pans the map, long press orders selected soldiers (attack-move) or sets the barracks rally point.
+// Two fingers: pinch zooms, twist rotates, drag pans. While placing a building, a drag moves the preview (walls: draws the
+// line) and the confirm bar commits it.
+const TOUCH = { on: matchMedia('(pointer: coarse)').matches, g: null, lpT: 0 };
+const LONG_MS = 450, TAP_PX = 12;
+const _ta = new V3(), _tb = new V3();
+function touchMode(on) { if (TOUCH.on === on) return; TOUCH.on = on; document.body.classList.toggle('touch', on); selSig = ''; }
+document.body.classList.toggle('touch', TOUCH.on);
+addEventListener('mousemove', e => { if (TOUCH.on && !e.sourceCapabilities?.firesTouchEvents && e.movementX ** 2 + e.movementY ** 2 > 4) touchMode(false); }, { passive: true });
+
+// keep the ground point under screen point (sx0, sy0) under (sx1, sy1)
+function dragGround(sx0, sy0, sx1, sy1) {
+  if (!groundAt(sx0, sy0, _ta) || !groundAt(sx1, sy1, _tb)) return;
+  CAM.tx = clamp(CAM.tx + _ta.x - _tb.x, -96, 96); CAM.tz = clamp(CAM.tz + _ta.z - _tb.z, -96, 96);
+}
+function touchPts(e) { return [...e.touches].map(t => ({ id: t.identifier, x: t.clientX, y: t.clientY })); }
+
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault(); touchMode(true); hideTip();
+  if (!G.started) return;
+  CAM.orbit = false;
+  const p = touchPts(e);
+  clearTimeout(TOUCH.lpT);
+  if (p.length === 1) {
+    const t = p[0];
+    TOUCH.g = { mode: 'pending', x0: t.x, y0: t.y, x: t.x, y: t.y, t0: performance.now() };
+    if (place.key) { // the preview jumps to the finger
+      MOUSE.x = t.x; MOUSE.y = t.y;
+      if (BDEF[place.key].wall && groundAt(t.x, t.y, _gp)) { place.drag = [Math.floor(_gp.x + HALF), Math.floor(_gp.z + HALF)]; TOUCH.g.mode = 'place'; }
+    } else TOUCH.lpT = setTimeout(touchLongPress, LONG_MS);
+  } else if (p.length >= 2) {
+    const [a, b] = p;
+    TOUCH.g = { mode: 'pinch', d0: Math.hypot(b.x - a.x, b.y - a.y) || 1, a0: Math.atan2(b.y - a.y, b.x - a.x), dist0: CAM.tdist, yaw0: CAM.tyaw, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault(); const g = TOUCH.g; if (!g || !G.started) return;
+  const p = touchPts(e);
+  if (g.mode === 'pinch' && p.length >= 2) {
+    const [a, b] = p, d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ang = Math.atan2(b.y - a.y, b.x - a.x), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    CAM.tdist = clamp(g.dist0 * g.d0 / d, 14, 110);
+    CAM.tyaw = g.yaw0 + angDiff(g.a0, ang);
+    dragGround(g.mx, g.my, mx, my); g.mx = mx; g.my = my;
+    return;
+  }
+  if (p.length !== 1) return;
+  const t = p[0];
+  if (g.mode === 'pending' && Math.hypot(t.x - g.x0, t.y - g.y0) > TAP_PX) { clearTimeout(TOUCH.lpT); g.mode = place.key ? 'place' : 'pan'; }
+  if (g.mode === 'place') { MOUSE.x = t.x; MOUSE.y = t.y; }
+  else if (g.mode === 'pan') dragGround(g.x, g.y, t.x, t.y);
+  g.x = t.x; g.y = t.y;
+}, { passive: false });
+
+function touchEnd(e) {
+  e.preventDefault(); clearTimeout(TOUCH.lpT);
+  const g = TOUCH.g; if (!g) return;
+  if (e.touches.length) { // pinch -> one finger left: continue as a pan from there
+    if (g.mode === 'pinch') { const t = e.touches[0]; TOUCH.g = { mode: 'pan', x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, t0: 0 }; }
+    return;
+  }
+  TOUCH.g = null;
+  if (!G.started || g.mode !== 'pending') return;
+  // tap
+  if (place.key) { MOUSE.x = g.x0; MOUSE.y = g.y0; return; } // preview moves there; confirm bar builds it
+  clickSelect(g.x0, g.y0, false); selSig = '';
+}
+canvas.addEventListener('touchend', touchEnd, { passive: false });
+canvas.addEventListener('touchcancel', e => { clearTimeout(TOUCH.lpT); TOUCH.g = null; }, { passive: false });
+
+function touchLongPress() {
+  const g = TOUCH.g; if (!g || g.mode !== 'pending') return;
+  g.mode = 'done';
+  if (!groundAt(g.x0, g.y0, _gp)) return;
+  if (sel.units.size) { uOrder(sel.units, _gp.x, _gp.z); fxMarker(_gp.x, _gp.z); }
+  else if (sel.b && sel.b.def.key === 'barracks') { sel.b.rally = [_gp.x, _gp.z]; fxMarker(_gp.x, _gp.z); }
+  else { // nothing selected: long press on a building selects it, else nothing
+    clickSelect(g.x0, g.y0, false); selSig = ''; return;
+  }
+  if (navigator.vibrate) navigator.vibrate(15);
+}
+
+// confirm bar while placing
+const tconf = $('tconf');
+$('t-ok').addEventListener('click', () => {
+  if (!place.key) return;
+  placeUpdate(); placeCommit(); place.drag = null; canvas.focus();
+});
+$('t-no').addEventListener('click', () => { cancelPlace(); canvas.focus(); });
+function touchUiUpdate() {
+  const show = TOUCH.on && !!place.key;
+  if (tconf.hidden === show) tconf.hidden = !show;
+  if (show) { const ok = $('t-ok'); ok.disabled = !place.ok; ok.textContent = place.fps && place.fps.length > 1 ? `建造 ×${place.fps.filter(f => f.ok).length}` : '建造'; }
+}
 
 // ===== src/12_test.js =====
 // 12_test.js - automated checks (open the page with #test). Results: window.__TEST and the on-screen panel.
@@ -4076,22 +4385,61 @@ async function runTests() {
     check('尸王：被击杀', G.bossDead);
     for (let i = 0; i < Z.n; i++) if (Z.state[i] < 2) zKill(i);
     runSim(0.2); check('胜利：尸王死亡且尸潮清空', G.over && G.won);
-    // 15 lose
+    // 15 upgrades
+    freshGame();
+    { const tw = placeBuilding('tower', ...freeNearFp('tower', 6, -6), true), g0 = G.gold, w0 = G.wood;
+      check('升级：箭塔 1→2 级扣费 70 金 40 木', upgradeBuilding(tw) === '' && tw.lv === 2 && G.gold === g0 - 70 && G.wood === w0 - 40, `${tw.lv} ${g0 - G.gold}/${w0 - G.wood}`);
+      check('升级：2 级箭塔属性与血量', tw.st.dmg === 20 && tw.st.range === 17 && tw.mhp === 650 && tw.hp === 650 && tw.group.parent === scene, `${tw.st.dmg} ${tw.st.range} ${tw.hp}/${tw.mhp}`);
+      upgradeBuilding(tw);
+      check('升级：3 级箭塔双目标，满级后不能再升', tw.lv === 3 && tw.st.multi === 2 && upgradeBuilding(tw) !== '' && !upgradeInfo(tw), tw.lv);
+      Z.n = 0; for (let k = 0; k < 2; k++) zSpawn(0, ...freeNear(tw.x + 7 + k * 3, tw.z + 1), true);
+      const k0 = G.kills; runSim(1.3); check('升级：3 级箭塔同时射击两个目标', G.kills - k0 === 2, G.kills - k0);
+      G.gold = G.wood = 5000; sel.b = tw; demolishSelected();
+      check('拆除：返还含升级花费的一半', G.gold - 5000 === Math.floor((60 + 70 + 120) / 2) && G.wood - 5000 === Math.floor((40 + 40 + 60) / 2), `${G.gold - 5000}/${G.wood - 5000}`);
+    }
+    { const run = []; for (let k = 0; k < 6; k++) run.push(placeBuilding('wall', 6.5 + k, -12.5, true));
+      placeBuilding('swall', 12.5, -12.5, true); const lone = placeBuilding('wall', 14.5, -12.5, true); // stone wall ends the run; a palisade after a gap stays
+      bDamage(run[2], 125); const g0 = G.gold, w0 = G.wood;
+      check('升级：整段木栅栏升级为石墙', upgradeBuilding(run[0]) === '' && run.every(w => w.def.key === 'swall') && lone.def.key === 'wall' && G.gold === g0 - 6 * WALL_UP.gold && G.wood === w0 - 6 * WALL_UP.wood, run.map(w => w.def.key).join());
+      check('升级：墙升级保持受损比例', Math.abs(run[2].hp - 450) < 1e-6 && run[2].mhp === 900, run[2].hp);
+      runSim(0.1); check('升级：石墙实例数量', wallMeshes.swall.count === 7 && wallMeshes.wall.count === 1, `${wallMeshes.swall.count}/${wallMeshes.wall.count}`);
+    }
+    // 16 repairs
+    freshGame();
+    { const h = placeBuilding('house', ...freeNearFp('house', -7, 5), true); bDamage(h, h.mhp * 0.75);
+      runSim(0.1); check('修理：受损建筑起火', !!h.fire);
+      const c = repairCost(h), w0 = G.wood;
+      check('修理：费用 = 造价一半 × 缺损比例', c.gold === 0 && c.wood === 15, `${c.gold}/${c.wood}`);
+      check('修理：开始修理扣费', repairCmd(repairTargets(h)) === '' && G.wood === w0 - 15 && h.rep > 0 && !repairCost(h));
+      runSim(7.5); check('修理：7 秒内修满并灭火', h.hp === h.mhp && h.rep === 0 && !h.fire, `${h.hp.toFixed(0)}/${h.mhp}`);
+      G.gold = 0; G.wood = 0; bDamage(h, 100); check('修理：资源不足时不开始', repairCmd([h]).startsWith('资源不足') && h.rep === 0);
+      G.gold = G.wood = 5000;
+      const ws = []; for (let k = 0; k < 4; k++) ws.push(placeBuilding('swall', -12.5, 8.5 + k, true));
+      for (const w of ws) bDamage(w, 300);
+      check('修理：点一段墙修理整段相连的墙', repairTargets(ws[0]).length === 4 && repairCmd(repairTargets(ws[0])) === '' && ws.every(w => w.rep > 0));
+      bDamage(BLD[0], 500); runSim(0.1);
+      check('修理：全部修理包含指挥中心', damagedBuildings().includes(BLD[0]) && repairCmd(damagedBuildings()) === '' && BLD[0].rep > 0);
+      runSim(12); check('修理：墙和指挥中心修满', ws.every(w => w.hp === w.mhp) && BLD[0].hp === BLD[0].mhp, ws.map(w => w.hp.toFixed(0)).join());
+    }
+    // 17 lose
     freshGame(); bDestroy(BLD[0]); check('失败：指挥中心被毁', G.over && !G.won);
   } catch (e) { check('异常', false, e.stack || e.message); }
   const simMs = performance.now() - t0;
-  // 16 performance: 3000 zombies attacking the camp
-  freshGame(); G.gold = 600; G.wood = 600;
-  wallRing('wall', 86, 86, 106, 106, (x, z) => (x + z) % 9 === 0); computeFlow();
-  for (let k = 0; k < 3000; k++) { const a = R() * TAU, r = 28 + R() * 50, [x, z] = freeNear(Math.cos(a) * r, Math.sin(a) * r); zSpawn(R() < 0.12 ? 1 : R() < 0.05 ? 2 : 0, x, z, true); }
-  for (let k = 0; k < 8; k++) uSpawn(k % 3 ? 'ranger' : 'sniper', -3 + k, 6);
-  G.started = true; CAM.orbit = false; camFocus(0, 0); CAM.tdist = CAM.dist = 70;
-  let simT = 0; for (let k = 0; k < 30; k++) { const a = performance.now(); simStep(1 / 60); simT += performance.now() - a; }
-  check('性能：3000 只僵尸模拟 < 8 毫秒/帧', simT / 30 < 8, (simT / 30).toFixed(2) + ' ms');
-  await new Promise(r => setTimeout(r, 300));
-  const fc = measureFrameCost(40);
-  check('性能：3000 只僵尸每帧渲染耗时（含 GPU）< 33 毫秒', fc.ms < 33, `平均 ${fc.ms.toFixed(1)} ms（约 ${(1000 / fc.ms).toFixed(0)} fps），最慢 ${fc.max.toFixed(1)} ms，${(fc.tris / 1e6).toFixed(1)} 百万三角面，${fc.calls} 次绘制，画布 ${renderer.domElement.width}×${renderer.domElement.height}`);
-  const fps = fc;
+  // performance: 3000 zombies attacking the camp
+  let fps = null;
+  if (!TEST_QUICK) {
+    freshGame(); G.gold = 600; G.wood = 600;
+    wallRing('wall', 86, 86, 106, 106, (x, z) => (x + z) % 9 === 0); computeFlow();
+    for (let k = 0; k < 3000; k++) { const a = R() * TAU, r = 28 + R() * 50, [x, z] = freeNear(Math.cos(a) * r, Math.sin(a) * r); zSpawn(R() < 0.12 ? 1 : R() < 0.05 ? 2 : 0, x, z, true); }
+    for (let k = 0; k < 8; k++) uSpawn(k % 3 ? 'ranger' : 'sniper', -3 + k, 6);
+    G.started = true; CAM.orbit = false; camFocus(0, 0); CAM.tdist = CAM.dist = 70;
+    let simT = 0; for (let k = 0; k < 30; k++) { const a = performance.now(); simStep(1 / 60); simT += performance.now() - a; }
+    check('性能：3000 只僵尸模拟 < 8 毫秒/帧', simT / 30 < 8, (simT / 30).toFixed(2) + ' ms');
+    await new Promise(r => setTimeout(r, 300));
+    const fc = measureFrameCost(40);
+    check('性能：3000 只僵尸每帧渲染耗时（含 GPU）< 33 毫秒', fc.ms < 33, `平均 ${fc.ms.toFixed(1)} ms（约 ${(1000 / fc.ms).toFixed(0)} fps），最慢 ${fc.max.toFixed(1)} ms，${(fc.tris / 1e6).toFixed(1)} 百万三角面，${fc.calls} 次绘制，画布 ${renderer.domElement.width}×${renderer.domElement.height}`);
+    fps = fc;
+  }
   const pass = TR.filter(t => t.ok).length, fail = TR.length - pass;
   window.__TEST = { pass, fail, results: TR, simMs, fps };
   const p = document.createElement('div'); p.id = 'testp';
@@ -4173,13 +4521,13 @@ function renderFrame(rdt) {
   hpBegin(); blobBegin(); zRender(); uRender(); bRenderBars(); hpEnd(); blobEnd();
   bossRender(G.speed > 0 ? rdt * G.speed : 0);
   vignettePass.uniforms.uHurt.value = Math.max(0, vignettePass.uniforms.uHurt.value - rdt);
-  uiUpdate(rdt);
+  uiUpdate(rdt); touchUiUpdate();
   renderer.info.reset();
   composer.render();
 }
 renderer.info.autoReset = false;
 requestAnimationFrame(frame);
 // debugging handle (console): __dbg.G, __dbg.CAM ...
-window.__dbg = { G, Z, ZS, CAM, BLD, SOL, sel, scene, camera, renderer, camFocus, simStep, newGame, zSpawn, uSpawn, placeBuilding, groundAt, boss, setSpeed, callWaveNow, startPlace, place, MOUSE, snap: name => devSnap(renderer.domElement, name) };
+window.__dbg = { G, Z, ZS, CAM, BLD, SOL, sel, scene, camera, renderer, camFocus, simStep, newGame, zSpawn, uSpawn, placeBuilding, groundAt, boss, setSpeed, setLevel, upgradeBuilding, repairCmd, damagedBuildings, TOUCH, callWaveNow, startPlace, place, MOUSE, snap: name => devSnap(renderer.domElement, name) };
 
 </script>

@@ -1,6 +1,6 @@
 // 00_util.js - game globals, shared shaders and materials.
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TEST = location.hash === '#test';
+const TEST = location.hash.startsWith('#test'), TEST_QUICK = location.hash === '#test-quick'; // #test-quick skips the performance checks (slow software GL)
 // ---------------------------------------------------------------- shared GLSL
 const GU = {
   uTime: { value: 0 }, uRage: { value: 0 },

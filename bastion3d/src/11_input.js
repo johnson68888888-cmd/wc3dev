@@ -10,6 +10,7 @@ function startPlace(key) {
   if (!G.started || G.over) return;
   if (place.key === key) { cancelPlace(); return; }
   place.key = key; place.drag = null; selectNone();
+  if (TOUCH.on) { MOUSE.x = innerWidth / 2; MOUSE.y = innerHeight * 0.45; } // touch: preview starts mid-screen
 }
 function cancelPlace() { place.key = null; place.drag = null; ghost.hide(); rangeRing.visible = false; hideTip(); }
 function selectNone() { sel.units.clear(); sel.b = null; selSig = ''; }
@@ -23,7 +24,11 @@ function placeCells() { // list of {fp, def} under the cursor (or along the drag
   return [footprint(def, _gp.x, _gp.z)];
 }
 function placeUpdate() {
-  if (!place.key) return;
+  if (!place.key) { // selected tower / ballista: show its current range
+    const b = sel.b, r = b && b.alive && b.done && b.st.range;
+    rangeRing.visible = !!r; if (r) { rangeRing.position.set(b.x, 0.07, b.z); rangeRing.scale.setScalar(r); }
+    return;
+  }
   const def = BDEF[place.key], fps = placeCells(); let n = 0, okAll = true, reason = '';
   let gold = G.gold, wood = G.wood;
   ghost.begin();
@@ -129,6 +134,8 @@ addEventListener('keydown', e => {
   if (k === 'Escape') { if (place.key) cancelPlace(); else selectNone(); }
   else if (k === 'Delete' || k === 'Backspace') demolishSelected();
   else if (k === 'KeyZ' || k === 'KeyX') { if (sel.b && sel.b.def.key === 'barracks') { const r = trainUnit(sel.b, k === 'KeyZ' ? 'ranger' : 'sniper'); if (r) msg(r); selSig = ''; } }
+  else if (k === 'KeyR') repairSelected();
+  else if (k === 'KeyU') upgradeSelected();
   else if (k === 'KeyN') callWaveNow();
   else if (k === 'KeyP') setSpeed(G.speed === 0 ? (G.lastSpeed || 1) : (G.lastSpeed = G.speed, 0));
   else if (k === 'Space') { const cc = BLD.find(b => b.alive && b.def.key === 'cc'); if (cc) camFocus(cc.x, cc.z); e.preventDefault(); }

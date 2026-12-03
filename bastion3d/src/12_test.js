@@ -115,22 +115,61 @@ async function runTests() {
     check('尸王：被击杀', G.bossDead);
     for (let i = 0; i < Z.n; i++) if (Z.state[i] < 2) zKill(i);
     runSim(0.2); check('胜利：尸王死亡且尸潮清空', G.over && G.won);
-    // 15 lose
+    // 15 upgrades
+    freshGame();
+    { const tw = placeBuilding('tower', ...freeNearFp('tower', 6, -6), true), g0 = G.gold, w0 = G.wood;
+      check('升级：箭塔 1→2 级扣费 70 金 40 木', upgradeBuilding(tw) === '' && tw.lv === 2 && G.gold === g0 - 70 && G.wood === w0 - 40, `${tw.lv} ${g0 - G.gold}/${w0 - G.wood}`);
+      check('升级：2 级箭塔属性与血量', tw.st.dmg === 20 && tw.st.range === 17 && tw.mhp === 650 && tw.hp === 650 && tw.group.parent === scene, `${tw.st.dmg} ${tw.st.range} ${tw.hp}/${tw.mhp}`);
+      upgradeBuilding(tw);
+      check('升级：3 级箭塔双目标，满级后不能再升', tw.lv === 3 && tw.st.multi === 2 && upgradeBuilding(tw) !== '' && !upgradeInfo(tw), tw.lv);
+      Z.n = 0; for (let k = 0; k < 2; k++) zSpawn(0, ...freeNear(tw.x + 7 + k * 3, tw.z + 1), true);
+      const k0 = G.kills; runSim(1.3); check('升级：3 级箭塔同时射击两个目标', G.kills - k0 === 2, G.kills - k0);
+      G.gold = G.wood = 5000; sel.b = tw; demolishSelected();
+      check('拆除：返还含升级花费的一半', G.gold - 5000 === Math.floor((60 + 70 + 120) / 2) && G.wood - 5000 === Math.floor((40 + 40 + 60) / 2), `${G.gold - 5000}/${G.wood - 5000}`);
+    }
+    { const run = []; for (let k = 0; k < 6; k++) run.push(placeBuilding('wall', 6.5 + k, -12.5, true));
+      placeBuilding('swall', 12.5, -12.5, true); const lone = placeBuilding('wall', 14.5, -12.5, true); // stone wall ends the run; a palisade after a gap stays
+      bDamage(run[2], 125); const g0 = G.gold, w0 = G.wood;
+      check('升级：整段木栅栏升级为石墙', upgradeBuilding(run[0]) === '' && run.every(w => w.def.key === 'swall') && lone.def.key === 'wall' && G.gold === g0 - 6 * WALL_UP.gold && G.wood === w0 - 6 * WALL_UP.wood, run.map(w => w.def.key).join());
+      check('升级：墙升级保持受损比例', Math.abs(run[2].hp - 450) < 1e-6 && run[2].mhp === 900, run[2].hp);
+      runSim(0.1); check('升级：石墙实例数量', wallMeshes.swall.count === 7 && wallMeshes.wall.count === 1, `${wallMeshes.swall.count}/${wallMeshes.wall.count}`);
+    }
+    // 16 repairs
+    freshGame();
+    { const h = placeBuilding('house', ...freeNearFp('house', -7, 5), true); bDamage(h, h.mhp * 0.75);
+      runSim(0.1); check('修理：受损建筑起火', !!h.fire);
+      const c = repairCost(h), w0 = G.wood;
+      check('修理：费用 = 造价一半 × 缺损比例', c.gold === 0 && c.wood === 15, `${c.gold}/${c.wood}`);
+      check('修理：开始修理扣费', repairCmd(repairTargets(h)) === '' && G.wood === w0 - 15 && h.rep > 0 && !repairCost(h));
+      runSim(7.5); check('修理：7 秒内修满并灭火', h.hp === h.mhp && h.rep === 0 && !h.fire, `${h.hp.toFixed(0)}/${h.mhp}`);
+      G.gold = 0; G.wood = 0; bDamage(h, 100); check('修理：资源不足时不开始', repairCmd([h]).startsWith('资源不足') && h.rep === 0);
+      G.gold = G.wood = 5000;
+      const ws = []; for (let k = 0; k < 4; k++) ws.push(placeBuilding('swall', -12.5, 8.5 + k, true));
+      for (const w of ws) bDamage(w, 300);
+      check('修理：点一段墙修理整段相连的墙', repairTargets(ws[0]).length === 4 && repairCmd(repairTargets(ws[0])) === '' && ws.every(w => w.rep > 0));
+      bDamage(BLD[0], 500); runSim(0.1);
+      check('修理：全部修理包含指挥中心', damagedBuildings().includes(BLD[0]) && repairCmd(damagedBuildings()) === '' && BLD[0].rep > 0);
+      runSim(12); check('修理：墙和指挥中心修满', ws.every(w => w.hp === w.mhp) && BLD[0].hp === BLD[0].mhp, ws.map(w => w.hp.toFixed(0)).join());
+    }
+    // 17 lose
     freshGame(); bDestroy(BLD[0]); check('失败：指挥中心被毁', G.over && !G.won);
   } catch (e) { check('异常', false, e.stack || e.message); }
   const simMs = performance.now() - t0;
-  // 16 performance: 3000 zombies attacking the camp
-  freshGame(); G.gold = 600; G.wood = 600;
-  wallRing('wall', 86, 86, 106, 106, (x, z) => (x + z) % 9 === 0); computeFlow();
-  for (let k = 0; k < 3000; k++) { const a = R() * TAU, r = 28 + R() * 50, [x, z] = freeNear(Math.cos(a) * r, Math.sin(a) * r); zSpawn(R() < 0.12 ? 1 : R() < 0.05 ? 2 : 0, x, z, true); }
-  for (let k = 0; k < 8; k++) uSpawn(k % 3 ? 'ranger' : 'sniper', -3 + k, 6);
-  G.started = true; CAM.orbit = false; camFocus(0, 0); CAM.tdist = CAM.dist = 70;
-  let simT = 0; for (let k = 0; k < 30; k++) { const a = performance.now(); simStep(1 / 60); simT += performance.now() - a; }
-  check('性能：3000 只僵尸模拟 < 8 毫秒/帧', simT / 30 < 8, (simT / 30).toFixed(2) + ' ms');
-  await new Promise(r => setTimeout(r, 300));
-  const fc = measureFrameCost(40);
-  check('性能：3000 只僵尸每帧渲染耗时（含 GPU）< 33 毫秒', fc.ms < 33, `平均 ${fc.ms.toFixed(1)} ms（约 ${(1000 / fc.ms).toFixed(0)} fps），最慢 ${fc.max.toFixed(1)} ms，${(fc.tris / 1e6).toFixed(1)} 百万三角面，${fc.calls} 次绘制，画布 ${renderer.domElement.width}×${renderer.domElement.height}`);
-  const fps = fc;
+  // performance: 3000 zombies attacking the camp
+  let fps = null;
+  if (!TEST_QUICK) {
+    freshGame(); G.gold = 600; G.wood = 600;
+    wallRing('wall', 86, 86, 106, 106, (x, z) => (x + z) % 9 === 0); computeFlow();
+    for (let k = 0; k < 3000; k++) { const a = R() * TAU, r = 28 + R() * 50, [x, z] = freeNear(Math.cos(a) * r, Math.sin(a) * r); zSpawn(R() < 0.12 ? 1 : R() < 0.05 ? 2 : 0, x, z, true); }
+    for (let k = 0; k < 8; k++) uSpawn(k % 3 ? 'ranger' : 'sniper', -3 + k, 6);
+    G.started = true; CAM.orbit = false; camFocus(0, 0); CAM.tdist = CAM.dist = 70;
+    let simT = 0; for (let k = 0; k < 30; k++) { const a = performance.now(); simStep(1 / 60); simT += performance.now() - a; }
+    check('性能：3000 只僵尸模拟 < 8 毫秒/帧', simT / 30 < 8, (simT / 30).toFixed(2) + ' ms');
+    await new Promise(r => setTimeout(r, 300));
+    const fc = measureFrameCost(40);
+    check('性能：3000 只僵尸每帧渲染耗时（含 GPU）< 33 毫秒', fc.ms < 33, `平均 ${fc.ms.toFixed(1)} ms（约 ${(1000 / fc.ms).toFixed(0)} fps），最慢 ${fc.max.toFixed(1)} ms，${(fc.tris / 1e6).toFixed(1)} 百万三角面，${fc.calls} 次绘制，画布 ${renderer.domElement.width}×${renderer.domElement.height}`);
+    fps = fc;
+  }
   const pass = TR.filter(t => t.ok).length, fail = TR.length - pass;
   window.__TEST = { pass, fail, results: TR, simMs, fps };
   const p = document.createElement('div'); p.id = 'testp';

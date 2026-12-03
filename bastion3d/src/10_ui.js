@@ -37,24 +37,35 @@ function selPanel() {
   const units = [...sel.units].filter(s => s.alive);
   if (sel.b && sel.b.alive) {
     const b = sel.b, d = b.def, f = b.hp / d.hp;
-    sig = 'b' + b.id + '|' + Math.round(b.hp) + '|' + b.queue.join() + '|' + Math.floor(b.qt) + '|' + b.done + '|' + Math.floor(b.prog * 20) + '|' + G.gold + '|' + G.wood;
+    sig = 'b' + b.id + '|' + b.def.key + b.lv + '|' + (b.rep > 0) + '|' + Math.round(b.hp) + '|' + b.queue.join() + '|' + Math.floor(b.qt) + '|' + b.done + '|' + Math.floor(b.prog * 20) + '|' + G.gold + '|' + G.wood;
     if (sig === selSig) return; selSig = sig;
     let extra = d.desc;
     if (!b.done) extra = `建造中 ${Math.floor(b.prog * 100)}%`;
+    else if (b.st.range) extra = statLine(b.st) + '。';
     else if (d.key === 'saw') extra = `范围内树木 ${b.trees.length} 棵 → 每 5 秒 +${b.woodRate} 木`;
     else if (d.key === 'barracks') extra = b.queue.length ? `训练中：${b.queue.map(q => UDEF[q].name).join('、')}（${Math.floor(b.qt)}/${UDEF[b.queue[0]].bt} 秒）` : '右键地面设置集结点';
-    html = `<h3>${d.name}</h3><div class="sub num">${Math.ceil(b.hp)} / ${d.hp}</div><div class="hp"><i style="width:${(f * 100).toFixed(0)}%;background:${f > 0.5 ? '#58c255' : f > 0.25 ? '#e0a83a' : '#e2452a'}"></i></div><div class="sub">${extra}</div><div class="acts">`;
-    if (d.key === 'barracks' && b.done) for (const k of ['ranger', 'sniper']) { const u = UDEF[k]; html += `<button type="button" data-train="${k}" ${G.gold < u.gold || G.wood < u.wood ? 'disabled' : ''}>${u.name}（${u.hk}）${costText(u)}</button>`; }
-    if (d.key !== 'cc') html += `<button type="button" data-act="demolish">拆除（Del）</button>`;
+    if (b.done && b.rep > 0) extra = `修理中… ` + extra;
+    const lvTxt = maxLevel(d.key) > 1 ? ` <small class="lv">${b.lv} / ${maxLevel(d.key)} 级</small>` : '';
+    html = `<h3>${d.name}${lvTxt}</h3><div class="sub num">${Math.ceil(b.hp)} / ${b.mhp}</div><div class="hp"><i style="width:${(f * 100).toFixed(0)}%;background:${f > 0.5 ? '#58c255' : f > 0.25 ? '#e0a83a' : '#e2452a'}"></i></div><div class="sub">${extra}</div><div class="acts">`;
+    if (d.key === 'barracks' && b.done) for (const k of ['ranger', 'sniper']) { const u = UDEF[k]; html += `<button type="button" data-train="${k}" ${G.gold < u.gold || G.wood < u.wood ? 'disabled' : ''}>${u.name}<span class="hk">（${u.hk}）</span>${costText(u)}</button>`; }
+    const rl = b.done ? repairTargets(b) : [];
+    if (rl.length) { const q = repairQuote(rl); html += `<button type="button" data-act="repair" title="${d.wall ? `修理相连的 ${q.n} 段墙` : '修复到满血'}" ${G.gold < q.gold || G.wood < q.wood ? 'class="short"' : ''}>修理${d.wall && q.n > 1 ? ` ${q.n} 段` : ''}<span class="hk">（R）</span>${costText(q)}</button>`; }
+    const up = upgradeInfo(b);
+    if (up) html += `<button type="button" data-act="upgrade" title="${up.tip}" ${G.gold < up.gold || G.wood < up.wood ? 'disabled' : ''}>${up.label}<span class="hk">（U）</span>${costText(up)}${up.wall ? '/段' : ''}</button>`;
+    if (d.key !== 'cc') html += `<button type="button" data-act="demolish">拆除<span class="hk">（Del）</span></button>`;
     html += '</div>';
   } else if (units.length) {
     const cnt = {}; let hp = 0, mhp = 0; for (const s of units) { cnt[s.def.name] = (cnt[s.def.name] || 0) + 1; hp += s.hp; mhp += s.def.hp; }
-    sig = 'u' + units.length + '|' + Math.round(hp); if (sig === selSig) return; selSig = sig;
+    sig = 'u' + units.length + '|' + Math.round(hp) + '|' + TOUCH.on; if (sig === selSig) return; selSig = sig;
     const one = units.length === 1 ? units[0] : null;
-    html = `<h3>${one ? one.def.name : `已选 ${units.length} 名士兵`}</h3><div class="sub">${Object.entries(cnt).map(([k, v]) => `${k} ×${v}`).join('　')}</div><div class="hp"><i style="width:${(hp / mhp * 100).toFixed(0)}%"></i></div><div class="sub">${one ? one.def.desc : '右键地面：攻击移动（遇到僵尸停下射击）'}</div>`;
+    html = `<h3>${one ? one.def.name : `已选 ${units.length} 名士兵`}</h3><div class="sub">${Object.entries(cnt).map(([k, v]) => `${k} ×${v}`).join('　')}</div><div class="hp"><i style="width:${(hp / mhp * 100).toFixed(0)}%"></i></div><div class="sub">${one ? one.def.desc : TOUCH.on ? '长按地面：攻击移动（遇到僵尸停下射击）' : '右键地面：攻击移动（遇到僵尸停下射击）'}</div>`;
   } else {
-    sig = 'none'; if (sig === selSig) return; selSig = sig;
-    html = `<h3>尸潮孤城</h3><div class="sub">左键选择单位或建筑，拖动框选士兵，右键下令。数字键 1–7 建造。</div>`;
+    const dmg = damagedBuildings(), q = repairQuote(dmg);
+    sig = 'none|' + q.n + '|' + q.gold + '|' + q.wood + '|' + TOUCH.on; if (sig === selSig) return; selSig = sig;
+    html = `<h3>尸潮孤城</h3><div class="sub">${TOUCH.on ? '点选单位或建筑，单指拖动平移，双指缩放 / 旋转，长按地面下令。' : '左键选择单位或建筑，拖动框选士兵，右键下令。数字键 1–7 建造。'}</div>`;
+    html += '<div class="acts">' + (TOUCH.on ? `<button type="button" data-act="allsol">选中全部士兵</button>` : '');
+    if (q.n) html += `<button type="button" data-act="repairall" ${G.gold < q.gold || G.wood < q.wood ? 'class="short"' : ''}>全部修理 ${q.n} 处<span class="hk">（R）</span>${costText(q)}</button>`;
+    html += '</div>';
   }
   el.innerHTML = html;
 }
@@ -62,11 +73,20 @@ $('sel').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.train) { const r = trainUnit(sel.b, t.dataset.train); if (r) msg(r); selSig = ''; }
   if (t.dataset.act === 'demolish') demolishSelected();
-  canvas.focus();
+  if (t.dataset.act === 'repair' || t.dataset.act === 'repairall') repairSelected();
+  if (t.dataset.act === 'upgrade') upgradeSelected();
+  if (t.dataset.act === 'allsol') selectAllSoldiers();
+  selSig = ''; canvas.focus();
 });
+function repairSelected() {
+  const list = sel.b && sel.b.alive ? (sel.b.done ? repairTargets(sel.b) : []) : sel.units.size ? [] : damagedBuildings();
+  const r = repairCmd(list); if (r) msg(r); selSig = '';
+}
+function upgradeSelected() { if (!sel.b) return; const r = upgradeBuilding(sel.b); if (r) msg(r); selSig = ''; }
+function selectAllSoldiers() { selectNone(); for (const s of SOL) if (s.alive) sel.units.add(s); selSig = ''; }
 function demolishSelected() {
   const b = sel.b; if (!b || !b.alive || b.def.key === 'cc') return;
-  G.gold += Math.floor(b.def.gold / 2); G.wood += Math.floor(b.def.wood / 2);
+  const c = investedCost(b); G.gold += Math.floor(c.gold / 2); G.wood += Math.floor(c.wood / 2);
   bDestroy(b, true); fxDust(b.x, b.z, 14, 1.5, 0.9); Snd.crash(); selectNone();
 }
 

@@ -45,11 +45,11 @@ function renderFrame(rdt) {
   hpBegin(); blobBegin(); zRender(); uRender(); bRenderBars(); hpEnd(); blobEnd();
   bossRender(G.speed > 0 ? rdt * G.speed : 0);
   vignettePass.uniforms.uHurt.value = Math.max(0, vignettePass.uniforms.uHurt.value - rdt);
-  uiUpdate(rdt);
+  uiUpdate(rdt); touchUiUpdate();
   renderer.info.reset();
   composer.render();
 }
 renderer.info.autoReset = false;
 requestAnimationFrame(frame);
 // debugging handle (console): __dbg.G, __dbg.CAM ...
-window.__dbg = { G, Z, ZS, CAM, BLD, SOL, sel, scene, camera, renderer, camFocus, simStep, newGame, zSpawn, uSpawn, placeBuilding, groundAt, boss, setSpeed, callWaveNow, startPlace, place, MOUSE, snap: name => devSnap(renderer.domElement, name) };
+window.__dbg = { G, Z, ZS, CAM, BLD, SOL, sel, scene, camera, renderer, camFocus, simStep, newGame, zSpawn, uSpawn, placeBuilding, groundAt, boss, setSpeed, setLevel, upgradeBuilding, repairCmd, damagedBuildings, TOUCH, callWaveNow, startPlace, place, MOUSE, snap: name => devSnap(renderer.domElement, name) };

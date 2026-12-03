@@ -76,6 +76,14 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
 #tip{position:fixed;z-index:4;max-width:260px;padding:8px 10px;background:var(--panel-solid);border:1px solid var(--line);border-radius:6px;font-size:12px;line-height:1.55;pointer-events:none}
 #tip b{font-size:13px}
 #box{position:fixed;z-index:3;border:1px solid #9fd36b;background:rgba(159,211,107,.08);pointer-events:none}
+#sel h3 .lv{font-size:12px;font-weight:400;color:var(--ember);margin-left:4px}
+#sel .acts button.short{color:var(--blood)}
+#tconf{left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));display:flex;gap:10px}
+#tconf button{min-width:110px;padding:12px 18px;font-size:16px;border-radius:10px;background:var(--panel-solid);border:1px solid var(--line)}
+#tconf #t-ok{background:var(--ember);color:#1a0d04;font-weight:600}
+#tconf #t-ok:disabled{background:#4a3226;color:#9a7a66}
+#c{touch-action:none}
+body.touch .keys-mouse,body.touch .hk,body.touch .bb .k{display:none} body:not(.touch) .keys-touch{display:none}
 
 /* overlays */
 .ov{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(7,9,12,.55),rgba(7,9,12,.92));padding:16px}
@@ -93,8 +101,18 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
 #loading{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:var(--ground);color:var(--bone-dim);letter-spacing:.3em;font-size:15px;transition:opacity .8s}
 #err{position:fixed;left:16px;right:16px;top:30%;z-index:10;padding:14px;background:#2a0f0a;color:var(--bone);border:1px solid #803020;border-radius:8px;font:13px/1.5 var(--f-mono);white-space:pre-wrap}
 #testp{position:fixed;right:12px;top:60px;z-index:8;width:380px;max-height:70vh;overflow:auto;background:rgba(5,8,6,.9);border:1px solid #2d5a2a;border-radius:8px;padding:8px 10px;font:11px/1.45 var(--f-mono);white-space:pre-wrap}
-@media (max-width:900px){#sel{display:none}#mini{width:140px;height:140px}.bb{width:62px}}
-@media (max-width:600px){#mini{display:none}.chip small{display:none}}
+@media (max-width:900px){
+  #bottom{flex-wrap:wrap;gap:6px}
+  #sel{order:-1;flex:1 1 100%;width:auto;min-height:0;padding:6px 10px;font-size:12px;line-height:1.4}
+  #sel h3{font-size:14px}
+  #sel .acts{margin-top:4px}
+  #sel .acts button{padding:8px 10px}
+  #build{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .bb{flex:0 0 auto;width:62px}
+  #mini{width:120px;height:120px}
+  #tconf{bottom:calc(210px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:600px){#mini{display:none}.chip small{display:none}.chip{padding:4px 7px;font-size:12px}#c-wave{min-width:0}#top{gap:4px}.tbtn,.speed button{padding:4px 7px}#sel .sub+.hp+.sub{display:none}}
 </style>
 
 <canvas id="c" tabindex="0" aria-label="战场。左键选择，右键下令，WASD 平移"></canvas>
@@ -123,6 +141,7 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
   <div id="build" role="toolbar" aria-label="建造"></div>
   <canvas id="mini" width="200" height="200" aria-label="小地图，点击移动视角"></canvas>
 </div>
+<div id="tconf" class="hud" hidden><button type="button" id="t-no">取消</button><button type="button" id="t-ok">建造</button></div>
 <div id="tip" hidden></div>
 <div id="box" hidden></div>
 
@@ -139,7 +158,8 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
       <button type="button" data-diff="2.2">噩梦<small>尸潮 ×2.2</small></button>
     </div>
     <button type="button" class="go" id="b-start">开始</button>
-    <div class="keys">WASD / 方向键 / 屏幕边缘 平移 · 滚轮缩放 · Q/E 旋转 · 空格 回到指挥中心<br>1–7 建造 · 右键 / Esc 取消 · Delete 拆除 · 兵营：Z 游侠 X 狙击手 · N 提前来袭 · P 暂停</div>
+    <div class="keys keys-mouse">WASD / 方向键 / 屏幕边缘 平移 · 滚轮缩放 · Q/E 旋转 · 空格 回到指挥中心<br>1–7 建造 · 右键 / Esc 取消 · R 修理 · U 升级 · Delete 拆除 · 兵营：Z 游侠 X 狙击手 · N 提前来袭 · P 暂停</div>
+    <div class="keys keys-touch">单指拖动 平移 · 双指 缩放 / 旋转 · 点选单位或建筑 · 长按地面 让选中的士兵攻击移动<br>建造：点底栏按钮，拖动预览到位置后点「建造」；木栅栏 / 石墙 用单指画线</div>
   </div>
 </div>
 <div id="end" class="ov" hidden>
