@@ -115,7 +115,7 @@ const wallGeos = {
 };
 const wallMeshes = {};
 for (const key of ['wall', 'swall']) {
-  const im = new THREE.InstancedMesh(wallGeos[key], key === 'wall' ? M.wood : M.stone, WALL_MAX);
+  const im = new THREE.InstancedMesh(wallGeos[key], key === 'wall' ? M.bark : M.stone, WALL_MAX);
   im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(WALL_MAX * 3).fill(1), 3);
   im.castShadow = true; im.receiveShadow = true; im.count = 0; im.frustumCulled = false; scene.add(im); wallMeshes[key] = im;
 }
@@ -127,7 +127,7 @@ function wallsRebuild() {
     const prog = b.done ? 1 : b.prog, f = b.hp / b.def.hp;
     _dummy.position.set(b.x, -(1 - prog) * 1.6, b.z); _dummy.rotation.set(0, (b.cells[0] % 4) * Math.PI / 2, 0); _dummy.scale.set(1, 1, 1); _dummy.updateMatrix();
     im.setMatrixAt(i, _dummy.matrix);
-    const dk = 0.45 + 0.55 * f; im.instanceColor.setXYZ(i, dk, dk * (0.9 + 0.1 * f), dk * (0.85 + 0.15 * f));
+    const dk = (0.45 + 0.55 * f) * (b.def.key === 'wall' ? 1.7 : 1.1); im.instanceColor.setXYZ(i, dk, dk * (0.9 + 0.1 * f), dk * (0.85 + 0.15 * f));
     b.wi = i;
   }
   for (const key in wallMeshes) { const im = wallMeshes[key]; im.count = cnt[key]; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
@@ -160,6 +160,7 @@ function placeBuilding(key, x, z, instant = false) {
   const b = { id: BLD.length, def, x: fp.cx, z: fp.cz, cells: fp.cells, hp: instant ? def.hp : Math.max(1, def.hp * 0.1), alive: true, done: instant, prog: instant ? 1 : 0, cd: 0, hitT: -99, group: null, top: null, fire: null, smokeT: 0, trees: [], woodRate: 0, queue: [], qt: 0, rally: null, aimYaw: 0 };
   BLD.push(b);
   for (const c of fp.cells) { gBlock[c] = 2; gBld[c] = b.id; }
+  siteDirty = true;
   if (def.wall) wallsDirty = true;
   else {
     b.group = modelFor(key); b.group.position.set(b.x, instant ? 0 : -def.h, b.z); scene.add(b.group);
@@ -223,6 +224,7 @@ function bDestroy(b, quiet = false) {
   if (!b.alive) return;
   b.alive = false; b.hp = 0;
   for (const c of b.cells) { gBlock[c] = 0; gBld[c] = -1; }
+  siteDirty = true;
   for (const c of b.trees) if (gClaim[c] === b.id) gClaim[c] = -1;
   b.trees = [];
   if (b.group) { scene.remove(b.group); b.group.traverse(o => { if (o.isMesh && o.geometry) o.geometry.dispose(); }); }
@@ -280,7 +282,9 @@ function bUpdate(dt) {
   }
   if (flowDirtySoft) { flowSoftT = (flowSoftT || 0) + dt; if (flowSoftT > 2) { flowSoftT = 0; flowDirtySoft = false; flowDirty = true; } }
   if (wallsDirty) wallsRebuild();
+  if (siteDirty) { siteDirty = false; siteUpdate(BLD); }
 }
+let siteDirty = true;
 let flowSoftT = 0;
 function bRenderBars() {
   for (const b of BLD) {

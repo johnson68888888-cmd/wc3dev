@@ -9,16 +9,16 @@ renderer.toneMappingExposure = 1.25;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-const FOG = new THREE.Color(0.02, 0.027, 0.036);
-scene.fog = new THREE.FogExp2(FOG, 0.0085);
+const FOG = new THREE.Color(0.03, 0.04, 0.055);
+scene.fog = new THREE.FogExp2(FOG, 0.0068);
 scene.background = FOG.clone();
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.14; }
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.5, 900);
 
-const hemi = new THREE.HemisphereLight(new THREE.Color(0.3, 0.38, 0.52), new THREE.Color(0.06, 0.045, 0.03), 1.25);
+const hemi = new THREE.HemisphereLight(new THREE.Color(0.34, 0.42, 0.6), new THREE.Color(0.08, 0.06, 0.04), 1.45);
 scene.add(hemi);
 const MOON_DIR = new V3(-0.45, 0.62, -0.62).normalize();
-const moon = new THREE.DirectionalLight(new THREE.Color(0.62, 0.72, 0.95), 2.6);
+const moon = new THREE.DirectionalLight(new THREE.Color(0.66, 0.76, 1.0), 3.0);
 moon.castShadow = true; moon.shadow.mapSize.set(4096, 4096);
 Object.assign(moon.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 220 });
 moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.04;
@@ -58,7 +58,10 @@ composer.addPass(new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uTime: GU.uTime, uHurt: { value: 0 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uHurt; varying vec2 vUv;
-    void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 q = vUv - 0.5; float r = length(q*vec2(1.15,1.0)); float v = smoothstep(0.9, 0.25, r);
+    void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 q = vUv - 0.5;
+      float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      c.rgb = max(mix(vec3(lum), c.rgb, 1.12), 0.0);
+      c.rgb *= mix(vec3(0.9, 1.0, 1.14), vec3(1.1, 1.0, 0.88), smoothstep(0.02, 0.7, lum)); float r = length(q*vec2(1.15,1.0)); float v = smoothstep(0.9, 0.25, r);
       c.rgb *= mix(0.4, 1.0, v); c.rgb += vec3(0.5,0.02,0.0) * uHurt * smoothstep(0.35, 0.8, r);
       float g = fract(sin(dot(vUv*vec2(1913.0,1087.0) + fract(uTime)*61.0, vec2(12.9898,78.233)))*43758.5453);
       c.rgb = max(c.rgb + (g-0.5)*0.008, 0.0); gl_FragColor = c; }`,

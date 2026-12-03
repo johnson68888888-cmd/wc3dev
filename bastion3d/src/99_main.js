@@ -29,7 +29,7 @@ function frame(now) {
   camera.updateMatrixWorld(); frustumUpdate();
   placeUpdate();
   GU.uShowTerr.value += ((place.key ? 1 : 0) - GU.uShowTerr.value) * Math.min(1, rdt * 8);
-  hpBegin(); zRender(); uRender(); bRenderBars(); hpEnd();
+  hpBegin(); blobBegin(); zRender(); uRender(); bRenderBars(); hpEnd(); blobEnd();
   bossRender(G.speed > 0 ? rdt * G.speed : 0);
   vignettePass.uniforms.uHurt.value = Math.max(0, vignettePass.uniforms.uHurt.value - rdt);
   uiUpdate(rdt);
@@ -55,7 +55,7 @@ function renderFrame(rdt) {
   camera.updateMatrixWorld(); frustumUpdate();
   placeUpdate();
   GU.uShowTerr.value += ((place.key ? 1 : 0) - GU.uShowTerr.value) * Math.min(1, rdt * 8);
-  hpBegin(); zRender(); uRender(); bRenderBars(); hpEnd();
+  hpBegin(); blobBegin(); zRender(); uRender(); bRenderBars(); hpEnd(); blobEnd();
   bossRender(G.speed > 0 ? rdt * G.speed : 0);
   vignettePass.uniforms.uHurt.value = Math.max(0, vignettePass.uniforms.uHurt.value - rdt);
   uiUpdate(rdt);

@@ -135,6 +135,48 @@ function hpBegin() { hpN = 0; camera.matrixWorld.extractBasis(hpMat.uniforms.uRi
 function hpPush(x, y, z, w, f) { if (hpN >= HPB_MAX) return; _dummy.position.set(x, y, z); _dummy.rotation.set(0, 0, 0); _dummy.scale.set(w, 1, 1); _dummy.updateMatrix(); hpMesh.setMatrixAt(hpN, _dummy.matrix); hpFill.array[hpN++] = f; }
 function hpEnd() { hpMesh.count = hpN; hpMesh.instanceMatrix.needsUpdate = true; hpFill.needsUpdate = true; }
 
+// soft blob shadows under units (grounds them even where the shadow map is coarse)
+const BLOB_MAX = 5000;
+const blobMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `varying vec2 vUv; void main(){ float d = length(vUv - 0.5)*2.0; gl_FragColor = vec4(0.0, 0.0, 0.0, (1.0 - smoothstep(0.15, 1.0, d))*0.55); }`,
+}), BLOB_MAX);
+blobMesh.frustumCulled = false; blobMesh.count = 0; blobMesh.renderOrder = 1; scene.add(blobMesh);
+let blobN = 0; const blobArr = blobMesh.instanceMatrix.array;
+function blobBegin() { blobN = 0; }
+function blobPush(x, z, r) { if (blobN >= BLOB_MAX) return; const o = blobN++ * 16; blobArr.fill(0, o, o + 16); blobArr[o] = r * 2; blobArr[o + 5] = 1; blobArr[o + 10] = r * 2; blobArr[o + 12] = x; blobArr[o + 13] = 0.04; blobArr[o + 14] = z; blobArr[o + 15] = 1; }
+function blobEnd() { blobMesh.count = blobN; blobMesh.instanceMatrix.clearUpdateRanges(); blobMesh.instanceMatrix.addUpdateRange(0, blobN * 16); blobMesh.instanceMatrix.needsUpdate = true; }
+
+// blood decals on the ground (ring buffer, fade out over a minute and a half)
+const DECAL_MAX = 900;
+const decalBorn = new THREE.InstancedBufferAttribute(new Float32Array(DECAL_MAX).fill(-999), 1);
+const decalGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); decalGeo.setAttribute('aBorn', decalBorn);
+const decalMesh = new THREE.InstancedMesh(decalGeo, new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, fog: true,
+  uniforms: { tA: { value: TX.blood.alb }, uTime: GU.uTime, ...THREE.UniformsLib.fog },
+  vertexShader: `attribute float aBorn; uniform float uTime; varying vec2 vUv; varying float vA;
+#include <fog_pars_vertex>
+
+    void main(){ vUv = uv; float age = uTime - aBorn; vA = smoothstep(0.0, 0.25, age) * (1.0 - smoothstep(60.0, 90.0, age));
+      vec4 mvPosition = viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+ }`,
+  fragmentShader: `uniform sampler2D tA; varying vec2 vUv; varying float vA;
+#include <fog_pars_fragment>
+
+    void main(){ vec4 t = texture2D(tA, vUv); float a = smoothstep(0.3, 0.6, t.a) * vA * 0.85; if (a < 0.01) discard; gl_FragColor = vec4(t.rgb*t.rgb*0.6, a);
+#include <fog_fragment>
+ }`,
+}), DECAL_MAX);
+decalMesh.frustumCulled = false; decalMesh.count = DECAL_MAX; decalMesh.renderOrder = 1; scene.add(decalMesh);
+{ const m = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < DECAL_MAX; i++) decalMesh.setMatrixAt(i, m); }
+let decalI = 0;
+function fxDecal(x, z, s) {
+  const i = decalI++ % DECAL_MAX; _dummy.position.set(x, 0.03, z); _dummy.rotation.set(0, R() * TAU, 0); _dummy.scale.set(s, 1, s * (0.8 + R() * 0.4)); _dummy.updateMatrix();
+  decalMesh.setMatrixAt(i, _dummy.matrix); decalMesh.instanceMatrix.needsUpdate = true; decalBorn.array[i] = GU.uTime.value; decalBorn.needsUpdate = true;
+}
+
 // flames (billboards) used by torches and burning buildings
 const flameMats = [];
 function flameMat(seed) {

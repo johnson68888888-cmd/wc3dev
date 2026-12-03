@@ -373,7 +373,7 @@ void crowdPose(inout vec3 p, inout vec3 n){
 }
 `;
 const CROWD_FRAG_PARS = /* glsl */`
-uniform float uTime; uniform float uNS; uniform float uBump; uniform vec3 uGlow; uniform vec3 uEye;
+uniform float uTime; uniform float uNS; uniform float uBump; uniform vec3 uGlow; uniform vec3 uEye; uniform vec3 uRim;
 varying vec3 vObj; varying float vSkin;
 float gH=0.0; float gCrev=0.0; float gVein=0.0;
 ${NOISE}
@@ -384,7 +384,7 @@ function crowdMat(o = {}) {
   const U = {
     uPiv: { value: (o.piv || [[0, 1, 0], [0, 1.5, 0], [0.2, 1.4, 0], [-0.2, 1.4, 0], [0.1, 0.95, 0], [-0.1, 0.95, 0]]).map(a => new V3(...a)) },
     uKind: { value: o.kind ?? 0 }, uAtk: { value: o.atk ?? 1.3 }, uNS: { value: o.ns ?? 6 }, uBump: { value: o.bump ?? 0.006 },
-    uGlow: { value: new THREE.Color(...(o.glow ?? [0.3, 0.9, 0.2])) }, uEye: { value: new THREE.Color(...(o.eye ?? [4, 1.2, 0.2])) },
+    uGlow: { value: new THREE.Color(...(o.glow ?? [0.3, 0.9, 0.2])) }, uRim: { value: new THREE.Color(...(o.rim ?? [0, 0, 0])) }, uEye: { value: new THREE.Color(...(o.eye ?? [4, 1.2, 0.2])) },
   };
   m.userData.U = U;
   const vertHook = sh => {
@@ -416,7 +416,8 @@ function crowdMat(o = {}) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = perturbH(-vViewPosition, normal, gH * uBump);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += uGlow * gVein * (0.5 + 0.5*sin(uTime*2.0 + vObj.y*5.0));
-        if (vSkin > 1.5) totalEmissiveRadiance += uEye;`);
+        if (vSkin > 1.5) totalEmissiveRadiance += uEye;
+        totalEmissiveRadiance += uRim * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);`);
   };
   m.customProgramCacheKey = () => 'crowd' + Object.keys(m.defines).join();
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });

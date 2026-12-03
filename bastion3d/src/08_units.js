@@ -124,7 +124,7 @@ function trainUnit(b, key) {
 }
 
 // ---------------------------------------------------------------- rendering
-const solMat = crowdMat({ kind: 1, piv: SPIV, atk: 0.9, ns: 9, bump: 0.005 });
+const solMat = crowdMat({ kind: 1, piv: SPIV, atk: 0.9, ns: 9, bump: 0.005, rim: [0.22, 0.17, 0.09] });
 const solCrowd = new Crowd(soldierGeo, solMat, 400);
 const ringMax = 400;
 const ringMesh = new THREE.InstancedMesh(new THREE.RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.0, 0.45), transparent: true, opacity: 0.85, depthWrite: false }), ringMax);
@@ -135,6 +135,7 @@ function uRender() {
     if (!s.alive && !s.dying) continue;
     if (!inView(s.x, 1, s.z, 2)) continue;
     const t = s.def.tint, mt = s.mode === 1 ? Math.min(s.shotT, 0.85) : s.mt;
+    blobPush(s.x, s.z, 0.5);
     solCrowd.push(s.x, 0, s.z, s.yaw, s.def.sc, s.ph, s.mode, mt, s.mode === 1 ? 0 : s.vr, t[0], t[1], t[2]);
     if (s.alive) {
       if (s.hp < s.def.hp) hpPush(s.x, 2.05, s.z, 0.8, s.hp / s.def.hp);

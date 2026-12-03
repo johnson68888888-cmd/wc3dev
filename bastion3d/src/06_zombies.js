@@ -93,6 +93,7 @@ function zDamageArea(x, z, r, dmg) {
   return k;
 }
 function zKill(i) {
+  fxDecal(Z.x[i], Z.z[i], Z.type[i] === 2 ? 2.6 : Z.type[i] === 3 ? 5 : 1.3 + R() * 0.6);
   Z.state[i] = 2; Z.mode[i] = 2; Z.mt[i] = 0; Z.hp[i] = 0; G.kills++;
   fxBlood(Z.x[i], 1.0, Z.z[i], Z.type[i] === 2 ? 26 : 10, Z.type[i] === 2 ? 3.5 : 2.2);
   if (Z.type[i] === 2) { fxDust(Z.x[i], Z.z[i], 10, 1.5, 0.8); Snd.thump(0.5); }
@@ -196,9 +197,9 @@ function zUpdate(dt) {
 
 // ---------------------------------------------------------------- rendering
 const zMats = [
-  crowdMat({ kind: 0, piv: ZPIV, atk: ZT[0].atk, ns: 7, bump: 0.008 }),
-  crowdMat({ kind: 2, piv: ZPIV, atk: ZT[1].atk, ns: 7, bump: 0.008 }),
-  crowdMat({ kind: 0, piv: FPIV, atk: ZT[2].atk, ns: 4, bump: 0.012 }),
+  crowdMat({ kind: 0, piv: ZPIV, atk: ZT[0].atk, ns: 7, bump: 0.008, rim: [0.1, 0.16, 0.07] }),
+  crowdMat({ kind: 2, piv: ZPIV, atk: ZT[1].atk, ns: 7, bump: 0.008, rim: [0.16, 0.1, 0.06] }),
+  crowdMat({ kind: 0, piv: FPIV, atk: ZT[2].atk, ns: 4, bump: 0.012, rim: [0.1, 0.18, 0.06] }),
 ];
 const zCrowds = [new Crowd(walkerGeo, zMats[0], 1500), new Crowd(walkerGeo, zMats[1], 800), new Crowd(fattyGeo, zMats[2], 400)];
 // far LOD: low-poly, no shadow casting
@@ -219,6 +220,7 @@ function zRender() {
     let y = 0; if (st === 2 && type === 2) y = -Math.max(0, Z.mt[i] - 2.4) * 0.3;
     const far = (x - cpx) ** 2 + cpy * cpy * 0.25 + (z - cpz) ** 2 > Z_LOD2;
     let cr = far ? zCrowdsLo[type] : zCrowds[type]; if (!far && cr.n >= cr.max) cr = zCrowdsLo[type];
+    if (st < 2 || Z.mt[i] < 2.4) blobPush(x, z, ZT[type].rad * 1.5 * Z.sc[i]);
     cr.push(x, y, z, Z.yaw[i], Z.sc[i], Z.ph[i], Z.mode[i], Z.mt[i], Z.vr[i], Z.tint[k], Z.tint[k + 1], Z.tint[k + 2]);
     if (st < 2 && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < 4) hpPush(x, (type === 2 ? 2.3 : 2.0) * Z.sc[i], z, type === 2 ? 1.1 : 0.7, Z.hp[i] / Z.mhp[i]);
   }
