@@ -24,20 +24,6 @@ $('b-again').addEventListener('click', startGame);
 // loop
 let lastT = performance.now(), firstFrame = true;
 function frame(now) {
-  function renderFrame(rdt) {
-  camUpdate(rdt);
-  camera.updateMatrixWorld(); frustumUpdate();
-  placeUpdate();
-  GU.uShowTerr.value += ((place.key ? 1 : 0) - GU.uShowTerr.value) * Math.min(1, rdt * 8);
-  hpBegin(); blobBegin(); zRender(); uRender(); bRenderBars(); hpEnd(); blobEnd();
-  bossRender(G.speed > 0 ? rdt * G.speed : 0);
-  vignettePass.uniforms.uHurt.value = Math.max(0, vignettePass.uniforms.uHurt.value - rdt);
-  uiUpdate(rdt);
-  renderer.info.reset();
-  composer.render();
-}
-renderer.info.autoReset = false;
-requestAnimationFrame(frame);
   const rdt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
   if (fpsHook) fpsHook(now);
   GU.uTime.value += rdt;
@@ -49,6 +35,7 @@ requestAnimationFrame(frame);
     const l = $('loading'); l.style.opacity = '0'; setTimeout(() => l.remove(), 900);
     if (TEST) { $('menu').hidden = true; setTimeout(runTests, 50); }
   }
+  requestAnimationFrame(frame);
 }
 function renderFrame(rdt) {
   camUpdate(rdt);
@@ -65,4 +52,4 @@ function renderFrame(rdt) {
 renderer.info.autoReset = false;
 requestAnimationFrame(frame);
 // debugging handle (console): __dbg.G, __dbg.CAM ...
-window.__dbg = { G, Z, ZS, CAM, BLD, SOL, sel, scene, camera, renderer, camFocus, simStep, newGame, zSpawn, uSpawn, placeBuilding, groundAt, boss, setSpeed, callWaveNow };
+window.__dbg = { G, Z, ZS, CAM, BLD, SOL, sel, scene, camera, renderer, camFocus, simStep, newGame, zSpawn, uSpawn, placeBuilding, groundAt, boss, setSpeed, callWaveNow, startPlace, place, MOUSE, snap: name => devSnap(renderer.domElement, name) };

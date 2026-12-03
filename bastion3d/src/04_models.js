@@ -1,76 +1,107 @@
 // 04_models.js - instanced crowd models (zombies, soldiers) and the procedural boss.
 
-// ---------------------------------------------------------------- crowd geometry
-const SKIN = [0.15, 0.18, 0.125], SHIRT = [0.13, 0.11, 0.085], PANTS = [0.055, 0.055, 0.065], DARK = [0.02, 0.018, 0.016];
-function humanGeo(o) {
-  const L = [], s = o.side ?? 1, lo = !!o.lod;
-  const T = (pts, r, part, col, skin = 0, opt = {}) => L.push(tag(tubeGeo(pts, typeof r === 'function' ? r : () => r, { tub: lo ? 3 : opt.tub ?? 8, rad: lo ? 5 : opt.rad ?? 8, lump: opt.lump ?? 0.12, freq: 6, sx: opt.sx ?? 1, sz: opt.sz ?? 1, cap0: opt.cap0 ?? true, cap1: opt.cap1 ?? true }), part, col, skin));
-  const B = (sc, p, part, col, skin = 0, amt = 0.12, res = [16, 12]) => { if (lo && skin === 2) return; L.push(tag(xf(blobGeo(lumpy(...sc, amt, 4, p[0] * 7 + p[1]), lo ? Math.min(res[0], 7) : res[0], lo ? Math.min(res[1], 5) : res[1]), p), part, col, skin)); }
-  const box = (w, h, d, p, part, col) => L.push(tag(xf(roughBox(w, h, d, 0.01, 2), p), part, col, 0));
-  o.build({ T, B, box, L });
-  return mergeGeometries(L);
-}
-const ZPIV = [[0, 1.0, 0], [0, 1.5, 0.03], [0.21, 1.42, 0], [-0.21, 1.42, 0], [0.1, 0.95, 0], [-0.1, 0.95, 0]];
-const walkerBuild = ({ T, B }) => {
-  B([0.2, 0.29, 0.13], [0, 1.22, 0], 0, SHIRT);
-  B([0.12, 0.1, 0.06], [0.05, 1.08, 0.08], 0, SKIN, 1, 0.2, [10, 8]);
-  B([0.18, 0.12, 0.12], [0, 0.97, 0], 0, PANTS);
-  T([[0, 1.43, 0], [0, 1.56, 0.03]], 0.055, 0, SKIN, 1);
-  B([0.105, 0.125, 0.115], [0, 1.63, 0.04], 1, SKIN, 1, 0.15);
-  B([0.075, 0.035, 0.07], [0, 1.535, 0.085], 1, SKIN, 1, 0.1, [10, 8]);
-  B([0.1, 0.05, 0.1], [0, 1.72, 0.02], 1, DARK, 0, 0.3, [10, 8]);
-  for (const sx of [-1, 1]) {
-    B([0.018, 0.018, 0.018], [sx * 0.042, 1.648, 0.142], 1, [1, 1, 1], 2, 0, [6, 5]);
-    const part = sx > 0 ? 2 : 3;
-    T([[sx * 0.21, 1.45, 0], [sx * 0.23, 1.15, 0.01]], 0.06, part, SHIRT, 0);
-    T([[sx * 0.23, 1.17, 0.01], [sx * 0.235, 0.85, 0.03]], 0.045, part, SKIN, 1);
-    B([0.04, 0.065, 0.03], [sx * 0.235, 0.8, 0.035], part, SKIN, 1, 0.2, [8, 6]);
-    const lp = sx > 0 ? 4 : 5;
-    T([[sx * 0.1, 0.98, 0], [sx * 0.1, 0.5, 0.02], [sx * 0.1, 0.09, 0]], t => 0.075 - 0.02 * t, lp, PANTS, 0, { tub: 10 });
-    B([0.055, 0.04, 0.11], [sx * 0.1, 0.04, 0.05], lp, DARK, 0, 0.1, [8, 6]);
-  }
+// ---------------------------------------------------------------- crowd geometry (lib/figure.js)
+const ZPIV = FIG_PIV, SPIV = FIG_PIV;
+const ZK = { shirt: [0.13, 0.11, 0.085], coat: [0.085, 0.07, 0.058], shirt2: [0.075, 0.085, 0.1], pants: [0.055, 0.055, 0.065], pants2: [0.09, 0.075, 0.05], hair: [0.03, 0.025, 0.02] };
+// walker A: torn shirt, one bare arm, a lost shoe
+const walkerA = F => {
+  const sk = FIG_COL.zskin, C = FIG_COL;
+  F.torso({ col: ZK.shirt, hunch: 0.15 });
+  F.skirt({ col: ZK.shirt, y0: 1.04, h: 0.1, r0: 0.18, r1: 0.2, jag: 0.09, seed: 1 });
+  F.fine(() => F.B([0.075, 0.09, 0.045], [0.09, 1.12, 0.105], 0, sk, 1, 0.15, [8, 6]));
+  F.hips({ col: ZK.pants }); F.belt({ buckle: null });
+  F.neck({ col: sk }); F.head({ col: sk, zombie: true, jaw: 0.02 }); F.hair({ col: ZK.hair, style: 'tufts', seed: 2 });
+  F.wound({ p: [0.1, 1.2, 0.12] }); F.wound({ p: [-0.06, 1.5, 0.08], s: 0.6 });
+  F.arm(1, { col: ZK.shirt, skin: sk, sleeve: 'torn', claw: true, seed: 3 });
+  F.arm(-1, { col: ZK.shirt, skin: sk, sleeve: 'none', claw: true, seed: 4 });
+  F.leg(1, { col: ZK.pants, skin: sk, pants: 'torn', boot: C.dark, bootH: 0, seed: 5 });
+  F.leg(-1, { col: ZK.pants, skin: sk, pants: 'long', boot: null, seed: 6 });
 };
-const walkerGeo = humanGeo({ build: walkerBuild }), walkerGeoLo = humanGeo({ build: walkerBuild, lod: true });
+// walker B: townsman in a ragged long coat
+const walkerB = F => {
+  const sk = FIG_COL.zskinPale, C = FIG_COL;
+  F.torso({ col: ZK.coat, hunch: 0.15, w: 0.205 });
+  F.fine(() => F.B([0.06, 0.2, 0.03], [0, 1.26, 0.115], 0, ZK.shirt2, 0, 0.08, [8, 8]));
+  F.skirt({ col: ZK.coat, y0: 1.02, h: 0.38, r0: 0.19, r1: 0.24, open: 0.9, jag: 0.12, seed: 8 });
+  F.hips({ col: ZK.pants2 });
+  F.neck({ col: sk }); F.head({ col: sk, zombie: true, jaw: 0.035 }); F.hair({ col: ZK.hair, style: 'short' });
+  F.collar({ col: ZK.coat, y: 1.45 });
+  F.wound({ p: [-0.14, 1.36, 0.08], s: 0.8 });
+  F.arm(1, { col: ZK.coat, skin: sk, sleeve: 'long', claw: true, seed: 9 });
+  F.arm(-1, { col: ZK.coat, skin: sk, sleeve: 'torn', claw: true, seed: 10 });
+  F.leg(1, { col: ZK.pants2, skin: sk, pants: 'long', boot: C.leather, bootH: 0.1, seed: 11 });
+  F.leg(-1, { col: ZK.pants2, skin: sk, pants: 'torn', boot: C.leather, bootH: 0.0, seed: 12 });
+};
+// runner: lean, shirtless, ribs showing, bare feet
+const runnerB = F => {
+  const sk = FIG_COL.zskinPale, rib = [0.1, 0.11, 0.08];
+  F.torso({ col: sk, skin: 1, w: 0.18, d: 0.115, chest: 0.05, lump: 0.09 });
+  F.fine(() => { for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) F.T([[sx * 0.05, 1.33 - i * 0.055, 0.115], [sx * 0.13, 1.3 - i * 0.055, 0.08], [sx * 0.17, 1.25 - i * 0.05, 0.0]], 0.009, 0, rib, 1, { tub: 4, rad: 4, lump: 0 }); });
+  F.hips({ col: ZK.pants2, w: 0.17 });
+  F.neck({ col: sk, r: 0.05 }); F.head({ col: sk, zombie: true, jaw: 0.05 }); F.hair({ col: ZK.hair, style: 'tufts', seed: 7 });
+  F.wound({ p: [-0.08, 1.15, 0.11], s: 1.2 }); F.wound({ p: [0.12, 1.35, -0.1], s: 0.9 });
+  F.arm(1, { col: sk, skin: sk, sleeve: 'none', claw: true, r: 0.9, seed: 13 });
+  F.arm(-1, { col: sk, skin: sk, sleeve: 'none', claw: true, r: 0.9, seed: 14 });
+  F.leg(1, { col: ZK.pants2, skin: sk, pants: 'shorts', boot: null, r: 0.92, seed: 15 });
+  F.leg(-1, { col: ZK.pants2, skin: sk, pants: 'torn', boot: null, r: 0.92, seed: 16 });
+};
 const FPIV = [[0, 1.05, 0], [0, 1.75, 0.15], [0.5, 1.6, 0], [-0.5, 1.6, 0], [0.21, 0.9, 0], [-0.21, 0.9, 0]];
-const fattyBuild = ({ T, B }) => {
-  B([0.5, 0.55, 0.45], [0, 1.28, 0.03], 0, SKIN, 1, 0.15, [24, 18]);
-  B([0.42, 0.38, 0.38], [0, 1.02, 0.17], 0, SKIN, 1, 0.12, [20, 14]);
-  B([0.46, 0.2, 0.4], [0, 0.88, 0.04], 0, PANTS, 0, 0.2, [16, 10]);
-  for (let k = 0; k < 6; k++) { const a = k * 1.1, y = 1.3 + 0.25 * Math.sin(k * 2.3); B([0.05, 0.05, 0.05], [Math.sin(a) * 0.38, y, -0.3 - 0.08 * Math.cos(k)], 0, [1, 1, 1], 2, 0.1, [8, 6]); }
-  B([0.15, 0.16, 0.15], [0, 1.86, 0.22], 1, SKIN, 1, 0.15);
+// fatty: bloated body with glowing pustules, torn overalls and straps, tiny head
+const fattyB = F => {
+  const sk = FIG_COL.zskin, C = FIG_COL, ov = [0.07, 0.08, 0.1], { B, T } = F;
+  B([0.5, 0.55, 0.45], [0, 1.28, 0.03], 0, sk, 1, 0.15, [22, 16]);
+  B([0.42, 0.38, 0.38], [0, 1.02, 0.17], 0, sk, 1, 0.12, [18, 12]);
+  F.rag(0.47, 0.5, 0.34, [0, 1.02, 0.04], 0, ov, { jag: 0.12, sz: 0.95, seed: 3, seg: 16 });
+  B([0.46, 0.2, 0.4], [0, 0.88, 0.04], 0, ov, 0, 0.2, [14, 9]);
+  F.fine(() => { for (const sx of [-1, 1]) T([[sx * 0.22, 1.0, 0.5], [sx * 0.28, 1.45, 0.42], [sx * 0.33, 1.72, 0.1], [sx * 0.3, 1.6, -0.35], [sx * 0.24, 1.1, -0.42]], 0.035, 0, C.leather, 0, { tub: 14, rad: 4, lump: 0, sz: 0.4 }); });
+  for (let k = 0; k < 7; k++) { const a = k * 1.1, y = 1.3 + 0.25 * Math.sin(k * 2.3); B([0.055, 0.055, 0.05], [Math.sin(a) * 0.4, y, -0.3 - 0.08 * Math.cos(k)], 0, C.white, 2, 0.1, [7, 5]); }
+  F.wound({ p: [0.25, 1.15, 0.42], s: 2 });
+  F.head({ col: sk, p: [0, 1.86, 0.24], s: 1.45, zombie: true, jaw: 0.03, ears: false });
   for (const sx of [-1, 1]) {
-    B([0.02, 0.02, 0.02], [sx * 0.055, 1.89, 0.355], 1, [1, 1, 1], 2, 0, [6, 5]);
     const part = sx > 0 ? 2 : 3;
-    T([[sx * 0.5, 1.64, 0], [sx * 0.56, 1.2, 0.02]], 0.16, part, SKIN, 1, { tub: 8, rad: 10 });
-    T([[sx * 0.56, 1.22, 0.02], [sx * 0.57, 0.75, 0.05]], 0.14, part, SKIN, 1, { tub: 8, rad: 10 });
-    B([0.12, 0.13, 0.1], [sx * 0.57, 0.66, 0.06], part, SKIN, 1, 0.2, [10, 8]);
+    B([0.2, 0.17, 0.19], [sx * 0.48, 1.66, 0], part, sk, 1, 0.15, [12, 9]);
+    T([[sx * 0.5, 1.64, 0], [sx * 0.56, 1.2, 0.02]], 0.16, part, sk, 1, { tub: 8, rad: 10 });
+    T([[sx * 0.56, 1.22, 0.02], [sx * 0.57, 0.75, 0.05]], 0.14, part, sk, 1, { tub: 8, rad: 10 });
+    F.fine(() => T([[sx * 0.565, 1.02, 0.03], [sx * 0.567, 0.9, 0.04]], 0.15, part, [0.3, 0.28, 0.22], 0, { tub: 3, rad: 10, lump: 0.25, cap0: false, cap1: false }));
+    B([0.12, 0.13, 0.1], [sx * 0.57, 0.66, 0.06], part, sk, 1, 0.2, [10, 8]);
+    F.fine(() => { for (let i = -1; i <= 1; i++) T([[sx * 0.57 + i * 0.05, 0.56, 0.08], [sx * 0.57 + i * 0.055, 0.47, 0.12], [sx * 0.57 + i * 0.056, 0.44, 0.17]], t => 0.025 * (1 - 0.5 * t), part, sk, 1, { tub: 3, rad: 5, lump: 0 }); });
     const lp = sx > 0 ? 4 : 5;
-    T([[sx * 0.21, 0.95, 0], [sx * 0.22, 0.5, 0.02], [sx * 0.21, 0.1, 0]], t => 0.17 - 0.04 * t, lp, PANTS, 0, { tub: 8, rad: 10 });
-    B([0.1, 0.06, 0.16], [sx * 0.21, 0.05, 0.06], lp, DARK, 0, 0.1, [8, 6]);
+    T([[sx * 0.21, 0.95, 0], [sx * 0.22, 0.5, 0.02], [sx * 0.21, 0.1, 0]], t => 0.17 - 0.04 * t, lp, ov, 0, { tub: 8, rad: 10 });
+    B([0.11, 0.065, 0.17], [sx * 0.21, 0.05, 0.06], lp, sx > 0 ? C.dark : sk, sx > 0 ? 0 : 1, 0.1, [8, 6]);
   }
 };
-const fattyGeo = humanGeo({ build: fattyBuild }), fattyGeoLo = humanGeo({ build: fattyBuild, lod: true });
-const SPIV = [[0, 1.0, 0], [0, 1.52, 0], [0.2, 1.42, 0], [-0.2, 1.42, 0], [0.1, 0.95, 0], [-0.1, 0.95, 0]];
-const CLOAK = [0.05, 0.085, 0.05], LEATHER = [0.12, 0.07, 0.035], STEEL = [0.3, 0.3, 0.32], FACE = [0.35, 0.24, 0.17];
-const soldierGeo = humanGeo({ build: ({ T, B, box }) => {
-  B([0.19, 0.28, 0.13], [0, 1.22, 0], 0, LEATHER, 0, 0.06);
-  T([[0, 1.47, -0.02], [0, 1.1, -0.06], [0, 0.78, -0.09]], t => 0.17 + 0.1 * t, 0, CLOAK, 0, { tub: 8, rad: 12, sz: 0.75, lump: 0.08, cap1: false });
-  B([0.2, 0.05, 0.14], [0, 1.0, 0], 0, DARK, 0, 0.05, [12, 6]);
-  B([0.095, 0.115, 0.105], [0, 1.62, 0.02], 1, FACE, 0, 0.05);
-  B([0.125, 0.135, 0.135], [0, 1.66, -0.035], 1, CLOAK, 0, 0.06);
-  for (const sx of [-1, 1]) {
-    const part = sx > 0 ? 2 : 3;
-    T([[sx * 0.2, 1.45, 0], [sx * 0.22, 1.15, 0.01]], 0.058, part, CLOAK, 0);
-    T([[sx * 0.22, 1.17, 0.01], [sx * 0.225, 0.86, 0.03]], 0.048, part, LEATHER, 0);
-    B([0.04, 0.06, 0.03], [sx * 0.225, 0.82, 0.035], part, FACE, 0, 0.1, [8, 6]);
-    const lp = sx > 0 ? 4 : 5;
-    T([[sx * 0.1, 0.98, 0], [sx * 0.1, 0.5, 0.02], [sx * 0.1, 0.12, 0]], t => 0.072 - 0.015 * t, lp, PANTS, 0, { tub: 10 });
-    B([0.06, 0.07, 0.12], [sx * 0.1, 0.06, 0.04], lp, LEATHER, 0, 0.08, [8, 6]);
+// soldiers: shared faction look = red scarf, brass, leather gloves and tall boots
+const SK = { navy: [0.06, 0.09, 0.18], trim: [0.32, 0.22, 0.07], pants: [0.13, 0.11, 0.085], scarf: [0.42, 0.05, 0.03], coat: [0.17, 0.12, 0.065], hat: [0.07, 0.05, 0.035], roll: [0.2, 0.18, 0.12] };
+const rangerB = F => {
+  const C = FIG_COL, sk = C.skin;
+  F.torso({ col: SK.navy, w: 0.19, h: 0.27, d: 0.125 });
+  F.skirt({ col: SK.navy, y0: 1.0, h: 0.28, r0: 0.18, r1: 0.23, open: 0.55, jag: 0.015, seed: 2 });
+  F.hips({ col: SK.pants }); F.belt({}); F.strap({ sx: 1 });
+  F.fine(() => { F.pouch({ p: [0.12, 0.97, 0.13] }); F.pouch({ p: [-0.17, 0.97, 0.07] }); });
+  F.neck({ col: sk }); F.scarf({ col: SK.scarf }); F.head({ col: sk }); F.hat('kettle', { col: C.steel, col2: C.brass });
+  F.quiver({});
+  for (const s of [1, -1]) {
+    F.arm(s, { col: SK.navy, skin: sk, glove: C.leather, cuff: SK.trim });
+    F.leg(s, { col: SK.pants, skin: sk, boot: C.leather, bootH: 0.27, cuff: SK.trim });
   }
-  box(0.05, 0.6, 0.07, [-0.16, 0.66, 0.06], 6, LEATHER);
-  box(0.66, 0.035, 0.05, [-0.16, 0.39, 0.06], 6, STEEL);
-  box(0.02, 0.02, 0.5, [-0.16, 0.39, 0.0], 6, [0.6, 0.6, 0.55]);
-} });
+  F.weapon('crossbow');
+};
+const sniperB = F => {
+  const C = FIG_COL, sk = C.skin;
+  F.torso({ col: SK.coat, w: 0.195, h: 0.27, d: 0.13 });
+  F.skirt({ col: SK.coat, y0: 1.02, h: 0.5, r0: 0.19, r1: 0.26, open: 0.7, jag: 0.03, seed: 4 });
+  F.hips({ col: SK.pants }); F.belt({}); F.strap({ sx: -1, col: C.leather });
+  F.collar({ col: SK.coat, y: 1.46 });
+  F.neck({ col: sk }); F.scarf({ col: SK.scarf }); F.head({ col: sk }); F.hat('brim', { col: SK.hat, col2: SK.scarf });
+  F.pack({ roll: SK.roll });
+  for (const s of [1, -1]) {
+    F.arm(s, { col: SK.coat, skin: sk, glove: C.leather });
+    F.leg(s, { col: SK.pants, skin: sk, boot: C.leather, bootH: 0.3 });
+  }
+  F.weapon('rifle');
+};
+const ZGEO = [[walkerA, walkerB], [runnerB], [fattyB]].map(vs => vs.map(b => ({ hi: figureGeo(b, { lump: 0.08 }), lo: figureGeo(b, { lod: true, lump: 0.08 }) })));
+const rangerGeo = figureGeo(rangerB), sniperGeo = figureGeo(sniperB);
 
 class Crowd {
   constructor(geo, mat, max) {

@@ -12,110 +12,163 @@ const BDEF = {
 const BUILD_ORDER = ['house', 'saw', 'wall', 'swall', 'tower', 'ballista', 'barracks'];
 const BLD = []; // index = building id; destroyed buildings stay as {alive:false}
 
-// ---------------------------------------------------------------- model kit: collect geometries per material, merge
-function Kit() {
-  const parts = new Map();
-  const k = {
-    put(mat, geo) { if (!parts.has(mat)) parts.set(mat, []); parts.get(mat).push(geo); return k; },
-    box(mat, w, h, d, p, r = [0, 0, 0], amt = 0.02) { return k.put(mat, xf(roughBox(w, h, d, amt, 2, p[0] * 3 + p[2]), p, r)); },
-    cyl(mat, r0, r1, h, p, r = [0, 0, 0], seg = 8) { return k.put(mat, xf(new THREE.CylinderGeometry(r0, r1, h, seg), p, r)); },
-    cone(mat, rr, h, p, seg = 10) { return k.put(mat, xf(new THREE.ConeGeometry(rr, h, seg), p)); },
-    roof(mat, w, h, d, p, r = [0, 0, 0], over = 0.3) { return k.put(mat, xf(prismGeo(w, h, d, over), p, r)); },
-    build(shadow = true) {
-      const g = new THREE.Group();
-      for (const [mat, geos] of parts) { const m = new THREE.Mesh(merge(geos), mat); m.castShadow = shadow; m.receiveShadow = true; g.add(m); }
-      return g;
-    },
-  };
-  return k;
-}
-function stakeGeo(h, r, seed) { const g = new THREE.CylinderGeometry(r * 0.9, r, h, 7, 2); g.translate(0, h / 2, 0); const tip = new THREE.ConeGeometry(r * 0.9, 0.35, 7); tip.translate(0, h + 0.175, 0); return merge([xf(g, [0, 0, 0], [0, seed, 0]), xf(tip)]); }
-
+// ---------------------------------------------------------------- procedural building models (lib/kit.js)
+const PAL = { wood: M.wood, planks: M.planks, stone: M.stone, rock: M.rock, plaster: M.plaster, roof: M.tiles, thatch: M.thatch, bark: M.bark, dark: M.dark, glow: M.window, metal: M.metalL, cloth: M.cloth, burlap: M.burlap };
 const MODELS = {
   cc(k) {
-    k.box(M.stone, 4.8, 0.7, 4.8, [0, 0.35, 0], [0, 0, 0], 0.05);
-    k.box(M.plaster, 3.8, 2.6, 3.4, [0, 2.0, 0.2]);
-    for (const x of [-1.9, 1.9]) for (const z of [-1.5, 1.9]) k.box(M.wood, 0.22, 2.7, 0.22, [x, 2.0, z]);
-    k.box(M.wood, 4.0, 0.18, 0.22, [0, 3.3, 1.9]); k.box(M.wood, 4.0, 0.18, 0.22, [0, 3.3, -1.5]);
-    k.roof(M.tiles, 3.9, 1.8, 3.6, [0, 3.3, 0.2]);
-    // keep tower
-    k.box(M.stone, 1.7, 5.2, 1.7, [-1.55, 3.0, -1.55], [0, 0, 0], 0.04);
-    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; k.box(M.stone, 0.5, 0.55, 0.5, [-1.55 + Math.cos(a) * 0.7, 5.85, -1.55 + Math.sin(a) * 0.7]); }
-    k.cone(M.tiles, 1.25, 1.8, [-1.55, 7.0, -1.55], 8);
-    k.cyl(M.wood, 0.04, 0.04, 2.0, [-1.55, 8.6, -1.55]);
-    k.box(M.cloth, 0.02, 0.55, 0.9, [-1.55, 9.2, -1.1]);
-    // door + windows
-    k.box(M.dark, 0.9, 1.5, 0.08, [0, 1.45, 1.92]);
-    for (const x of [-1.1, 1.1]) k.box(M.window, 0.42, 0.5, 0.06, [x, 2.4, 1.93]);
-    k.box(M.window, 0.3, 0.45, 0.06, [-1.55, 4.6, -0.69]);
-    // crates, barrels
-    k.box(M.planks, 0.6, 0.6, 0.6, [2.0, 1.0, 2.1]); k.box(M.planks, 0.5, 0.5, 0.5, [1.4, 0.95, 2.2]);
-    k.cyl(M.wood, 0.28, 0.25, 0.7, [-2.0, 1.05, 2.1]);
+    k.foundation({ w: 4.8, d: 4.4, h: 0.6, block: 0.75, seed: 3 });
+    // stone ground floor, jettied timber-framed upper floor, front-facing gable
+    k.walls({ w: 3.9, d: 3.3, h: 1.7, y: 0.6, mat: 'stone', frame: null });
+    k.box('wood', 4.3, 0.18, 3.7, [0, 2.38, 0], [0, 0, 0], 0.01);
+    for (const x of [-1.6, -0.55, 0.55, 1.6]) k.beam('wood', [x, 1.9, 1.66], [x, 2.3, 1.86], 0.12, 0.12);
+    k.walls({ w: 4.1, d: 3.5, h: 1.4, y: 2.47, mat: 'plaster', rail: false });
+    k.gable({ w: 4.1, d: 3.5, h: 1.9, y: 3.87, mat: 'roof', end: 'plaster', thick: 0.14, over: 0.4 });
+    k.window({ p: [0, 4.45, 1.76], w: 0.42, h: 0.5 });
+    k.door({ p: [0, 0.6, 1.66], w: 1.1, h: 1.5, arch: true, double: true, step: null });
+    for (const x of [-1.3, 1.3]) k.window({ p: [x, 1.6, 1.66], w: 0.4, h: 0.5, shutters: null });
+    for (const x of [-1.15, 1.15]) k.window({ p: [x, 3.15, 1.76], w: 0.5, h: 0.55 });
+    for (const s of [-1, 1]) { k.window({ p: [s * 2.06, 3.15, 0.5], ry: s * Math.PI / 2, w: 0.5, h: 0.55 }); k.window({ p: [s * 1.96, 1.6, -0.2], ry: s * Math.PI / 2, w: 0.4, h: 0.5, shutters: null }); }
+    for (let i = 0; i < 3; i++) k.box('rock', 1.6 - i * 0.2, 0.2, 0.35, [0, 0.1 + i * 0.2, 2.35 - i * 0.3], [0, 0, 0], 0.03);
+    // keep tower at the back-left corner
+    const tx = -1.55, tz = -1.45;
+    k.foundation({ w: 2.0, d: 2.0, h: 0.8, x: tx, z: tz, block: 0.6, seed: 9 });
+    k.box('stone', 1.75, 5.4, 1.75, [tx, 3.3, tz], [0, 0, 0], 0.03);
+    k.box('rock', 2.05, 0.2, 2.05, [tx, 6.05, tz], [0, 0, 0], 0.03);
+    k.crenels({ w: 2.05, d: 2.05, x: tx, z: tz, y: 6.15, h: 0.45, t: 0.26, mat: 'rock', step: 0.55 });
+    k.hip({ w: 1.5, h: 1.6, y: 6.3, x: tx, z: tz, over: 0.12 });
+    k.window({ p: [tx, 5.0, tz + 0.88], w: 0.28, h: 0.45, shutters: null, sill: false });
+    k.window({ p: [tx - 0.88, 4.0, tz], ry: -Math.PI / 2, w: 0.28, h: 0.45, shutters: null, sill: false });
+    k.banner({ p: [tx, 7.95, tz], h: 1.6, w: 0.5, len: 0.8 });
+    // braziers either side of the steps (flames are added at (+-1.2, 0.8, 2.6))
+    for (const x of [-1.2, 1.2]) { k.box('rock', 0.36, 0.55, 0.36, [x, 0.27, 2.6], [0, 0, 0], 0.03); k.cyl('metal', 0.3, 0.16, 0.22, [x, 0.66, 2.6], [0, 0, 0], 10); k.cyl('glow', 0.24, 0.24, 0.02, [x, 0.76, 2.6], [0, 0, 0], 10); }
+    // stores
+    k.crate({ p: [2.05, 0, 1.9], s: 0.55, ry: 0.3 }); k.crate({ p: [2.0, 0.55, 1.95], s: 0.42, ry: 0.9 }); k.barrel({ p: [2.15, 0, 1.15] });
+    k.barrel({ p: [-2.15, 0, 1.6] }); k.sack({ p: [-2.1, 0, 2.15], mat: 'burlap' }); k.sack({ p: [-1.8, 0, 2.3], mat: 'burlap', seed: 4 });
+    k.logs({ p: [2.05, 0, -0.6], n: 3, len: 1.3, r: 0.12, ry: Math.PI / 2 });
   },
   house(k) {
-    k.box(M.stone, 2.8, 0.4, 2.5, [0, 0.2, 0], [0, 0, 0], 0.04);
-    k.box(M.plaster, 2.4, 1.7, 2.1, [0, 1.25, 0]);
-    for (const x of [-1.2, 1.2]) for (const z of [-1.05, 1.05]) k.box(M.wood, 0.14, 1.8, 0.14, [x, 1.25, z]);
-    k.box(M.wood, 2.5, 0.12, 0.14, [0, 2.1, 1.06]); k.box(M.wood, 2.5, 0.12, 0.14, [0, 2.1, -1.06]);
-    k.box(M.wood, 0.1, 1.6, 0.1, [-0.5, 1.25, 1.07], [0, 0, 0.6]);
-    k.roof(M.thatch, 2.4, 1.5, 2.1, [0, 2.12, 0], [0, Math.PI / 2, 0], 0.35);
-    k.box(M.stone, 0.4, 1.3, 0.4, [0.7, 3.0, -0.4]);
-    k.box(M.dark, 0.6, 1.0, 0.06, [-0.4, 0.95, 1.08]);
-    k.box(M.window, 0.36, 0.36, 0.05, [0.55, 1.4, 1.08]);
+    k.foundation({ w: 2.8, d: 2.5, h: 0.4 });
+    k.walls({ w: 2.4, d: 2.1, h: 1.6, y: 0.4, mat: 'plaster' });
+    k.gable({ w: 2.4, d: 2.1, h: 1.55, y: 2.0, mat: 'thatch', end: 'plaster', thick: 0.2, over: 0.32, ridge: 'thatch', rafters: false });
+    k.chimney({ p: [0.7, 2.0, -0.45], w: 0.42, h: 2.1 });
+    k.door({ p: [-0.45, 0.4, 1.06], w: 0.68, h: 1.25, step: 'rock' });
+    k.window({ p: [0.55, 1.35, 1.06], w: 0.42, h: 0.45 });
+    k.window({ p: [0, 2.55, 1.06], w: 0.3, h: 0.35, shutters: null, sill: false });
+    k.window({ p: [1.21, 1.3, 0], ry: Math.PI / 2, w: 0.42, h: 0.45 });
+    k.window({ p: [-1.21, 1.3, 0.1], ry: -Math.PI / 2, w: 0.42, h: 0.45 });
+    k.lantern({ p: [-0.95, 1.55, 1.18] });
+    k.barrel({ p: [1.2, 0, 1.3], r: 0.24, h: 0.6 });
+    k.logs({ p: [-1.33, 0, -0.35], n: 3, len: 1.0, r: 0.085, ry: Math.PI / 2 });
+    k.cyl('bark', 0.2, 0.23, 0.4, [0.9, 0.2, -1.35], [0, 0, 0], 8);
   },
   saw(k) {
-    for (const x of [-1.2, 1.2]) for (const z of [-1.1, 1.1]) k.box(M.wood, 0.16, 2.4, 0.16, [x, 1.2, z]);
-    k.box(M.planks, 2.9, 0.1, 2.7, [0, 2.55, 0], [0.18, 0, 0]);
-    k.box(M.planks, 2.4, 0.08, 1.2, [0, 0.8, -0.3]);
-    for (let i = 0; i < 5; i++) k.cyl(M.wood, 0.17, 0.17, 2.2, [-0.9 + (i % 3) * 0.36 + (i > 2 ? 0.18 : 0), 0.17 + (i > 2 ? 0.3 : 0), 0.85], [0, 0, Math.PI / 2]);
-    k.put(M.metalL, xf(new THREE.CylinderGeometry(0.45, 0.45, 0.03, 24), [0.6, 1.25, -0.3], [Math.PI / 2, 0, 0]));
-    k.box(M.wood, 0.5, 0.5, 0.5, [-1.0, 0.25, -0.9]);
-    k.cyl(M.wood, 0.25, 0.25, 0.4, [1.0, 0.2, -1.0]);
+    k.box('planks', 2.7, 0.12, 2.5, [0, 0.06, -0.15], [0, 0, 0], 0.01);
+    // open shed: posts, plates, knee braces, gable roof
+    for (const x of [-1.2, 1.2]) for (const z of [-1.2, 0.9]) { k.box('wood', 0.17, 2.3, 0.17, [x, 1.2, z], [0, 0, 0], 0.01); k.box('rock', 0.3, 0.14, 0.3, [x, 0.07, z], [0, 0, 0], 0.02); }
+    for (const z of [-1.2, 0.9]) { k.box('wood', 2.6, 0.17, 0.17, [0, 2.38, z], [0, 0, 0], 0.01); for (const s of [-1, 1]) k.beam('wood', [s * 1.2, 1.85, z], [s * 0.75, 2.33, z], 0.1, 0.1); }
+    for (const x of [-1.2, 1.2]) k.box('wood', 0.17, 0.17, 2.3, [x, 2.38, -0.15], [0, 0, 0], 0.01);
+    k.gable({ w: 2.4, d: 2.1, h: 0.95, y: 2.46, z: -0.15, ry: Math.PI / 2, mat: 'roof', over: 0.3 });
+    // saw bench with a big circular blade and a log on the carriage
+    k.box('wood', 0.5, 0.75, 1.9, [0.35, 0.5, -0.3], [0, 0, 0], 0.015);
+    k.put('metal', xf(new THREE.CylinderGeometry(0.42, 0.42, 0.025, 28), [0.35, 0.95, 0.05], [0, 0, Math.PI / 2]));
+    k.cyl('metal', 0.06, 0.06, 0.2, [0.35, 0.95, 0.05], [0, 0, Math.PI / 2], 8);
+    k.cyl('bark', 0.16, 0.17, 1.4, [0.35, 1.05, -0.55], [Math.PI / 2, 0, 0], 9);
+    k.wheel({ p: [0.65, 0.65, -0.95], r: 0.3, ry: Math.PI / 2 });
+    // log pile, plank stack, chopping stump
+    k.logs({ p: [-0.75, 0.12, -0.35], n: 4, len: 1.6, r: 0.13, ry: Math.PI / 2 });
+    for (let i = 0; i < 5; i++) k.box('planks', 0.5, 0.05, 1.5, [-0.85 + (i % 2) * 0.02, 0.15 + i * 0.055, 1.05], [0, 0.02 * (i % 3), 0], 0.004);
+    k.cyl('bark', 0.24, 0.27, 0.42, [1.1, 0.21, 1.15], [0, 0, 0], 9);
+    k.beam('wood', [1.05, 0.42, 1.15], [0.85, 0.95, 1.2], 0.04, 0.04); k.box('metal', 0.04, 0.16, 0.2, [1.1, 0.46, 1.17], [0, 0.2, 0.3], 0.005);
   },
   tower(k) {
-    for (const x of [-0.7, 0.7]) for (const z of [-0.7, 0.7]) k.box(M.wood, 0.18, 4.6, 0.18, [x * 0.85, 2.3, z * 0.85], [z * 0.06, 0, -x * 0.06]);
-    for (const y of [1.3, 2.9]) { k.box(M.wood, 1.4, 0.1, 0.1, [0, y, 0.62], [0, 0, 0.5]); k.box(M.wood, 1.4, 0.1, 0.1, [0, y, -0.62], [0, 0, -0.5]); k.box(M.wood, 0.1, 0.1, 1.4, [0.62, y, 0], [0.5, 0, 0]); k.box(M.wood, 0.1, 0.1, 1.4, [-0.62, y, 0], [-0.5, 0, 0]); }
-    k.box(M.planks, 1.9, 0.14, 1.9, [0, 4.6, 0]);
-    for (const [x, z, w, d] of [[0, 0.92, 1.9, 0.08], [0, -0.92, 1.9, 0.08], [0.92, 0, 0.08, 1.9], [-0.92, 0, 0.08, 1.9]]) k.box(M.planks, w, 0.7, d, [x, 5.0, z]);
-    for (const x of [-0.85, 0.85]) for (const z of [-0.85, 0.85]) k.box(M.wood, 0.1, 1.3, 0.1, [x, 5.3, z]);
-    k.cone(M.thatch, 1.5, 1.2, [0, 6.5, 0], 4);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) {
+      k.box('rock', 0.42, 0.3, 0.42, [x * 0.78, 0.15, z * 0.78], [0, 0, 0], 0.04);
+      k.beam('wood', [x * 0.78, 0.2, z * 0.78], [x * 0.66, 4.55, z * 0.66], 0.2, 0.2);
+    }
+    // horizontal rings and X braces between levels
+    const lv = [0.5, 2.5, 4.4], at = (y, s) => 0.78 - 0.12 * (y - 0.2) / 4.35 + (s || 0);
+    for (const y of lv) for (const s of [-1, 1]) { const a = at(y); k.beam('wood', [-a, y, s * a], [a, y, s * a], 0.12, 0.12); k.beam('wood', [s * a, y, -a], [s * a, y, a], 0.12, 0.12); }
+    for (let i = 0; i < 2; i++) { const y0 = lv[i], y1 = lv[i + 1], a0 = at(y0), a1 = at(y1);
+      for (const s of [-1, 1]) { k.beam('wood', [-a0, y0, s * a0], [a1, y1, s * a1], 0.08, 0.08); k.beam('wood', [a0, y0, s * a0], [-a1, y1, s * a1], 0.08, 0.08);
+        k.beam('wood', [s * a0, y0, -a0], [s * a1, y1, a1], 0.08, 0.08); k.beam('wood', [s * a0, y0, a0], [s * a1, y1, -a1], 0.08, 0.08); } }
+    k.ladder({ p: [0.0, 0, 1.0], h: 4.55, lean: 0.075 });
+    // platform with plank parapet, corner posts and a hip roof
+    k.box('planks', 2.0, 0.14, 2.0, [0, 4.6, 0], [0, 0, 0], 0.01);
+    for (const s of [-1, 1]) { k.box('planks', 2.0, 0.7, 0.07, [0, 5.0, s * 0.96], [0, 0, 0], 0.012); k.box('planks', 0.07, 0.7, 2.0, [s * 0.96, 5.0, 0], [0, 0, 0], 0.012); k.box('wood', 2.1, 0.08, 0.12, [0, 5.38, s * 0.97], [0, 0, 0], 0); k.box('wood', 0.12, 0.08, 2.1, [s * 0.97, 5.38, 0], [0, 0, 0], 0); }
+    for (const x of [-1, 1]) for (const z of [-1, 1]) k.box('wood', 0.12, 1.5, 0.12, [x * 0.9, 5.4, z * 0.9], [0, 0, 0], 0.008);
+    k.hip({ w: 1.9, h: 1.15, y: 6.15, mat: 'thatch', over: 0.28, thick: 0.15 });
+    k.cyl('metal', 0.15, 0.09, 0.16, [0.75, 5.55, 0.75], [0, 0, 0], 8);
+    k.banner({ p: [-0.9, 6.1, -0.9], h: 1.6, w: 0.38, len: 0.6, ry: Math.PI * 0.75 });
   },
   ballista(k) {
-    k.box(M.stone, 2.8, 0.9, 2.8, [0, 0.45, 0], [0, 0, 0], 0.05);
-    k.cyl(M.wood, 0.9, 1.0, 0.25, [0, 1.0, 0], [0, 0, 0], 12);
+    k.foundation({ w: 2.9, d: 2.9, h: 1.0, block: 0.62, seed: 5 });
+    k.box('planks', 2.5, 0.06, 2.5, [0, 1.02, 0], [0, 0, 0], 0.005);
+    k.crenels({ w: 2.9, d: 2.9, y: 1.0, h: 0.42, t: 0.27, mat: 'rock', step: 0.6 });
+    k.cyl('wood', 0.62, 0.7, 0.1, [0, 1.07, 0], [0, 0, 0], 14);
+    k.put('metal', xf(new THREE.TorusGeometry(0.66, 0.025, 4, 24), [0, 1.1, 0], [Math.PI / 2, 0, 0]));
+    // spare bolts and a crate on the deck
+    for (let i = 0; i < 3; i++) { k.beam('wood', [-1.05, 1.12 + i * 0.07, -0.5 + i * 0.05], [-1.05, 1.12 + i * 0.07, 0.6 + i * 0.05], 0.05, 0.05); k.cone('metal', 0.04, 0.14, [-1.05, 1.12 + i * 0.07, 0.68 + i * 0.05], 6, [Math.PI / 2, 0, 0]); }
+    k.crate({ p: [0.95, 1.05, -0.95], s: 0.4, ry: 0.4 });
   },
   ballistaTop(k) {
-    k.box(M.wood, 0.35, 0.7, 0.35, [0, 0.35, 0]);
-    k.box(M.wood, 0.3, 0.25, 2.2, [0, 0.8, 0.3]);
-    for (const s of [-1, 1]) k.put(M.wood, xf(tubeGeo([[0, 0, 0], [s * 0.6, 0, -0.15], [s * 1.2, 0, -0.5]], t => 0.08 - 0.04 * t, { tub: 10, rad: 6, lump: 0.05 }), [0, 0.85, 1.1]));
-    k.put(M.dark, xf(new THREE.CylinderGeometry(0.012, 0.012, 2.3, 4), [0, 0.85, 0.45], [0, 0, Math.PI / 2]));
-    k.box(M.metalL, 0.06, 0.06, 1.4, [0, 0.98, 0.5]);
-    k.put(M.metalL, xf(new THREE.ConeGeometry(0.07, 0.25, 6), [0, 0.98, 1.3], [Math.PI / 2, 0, 0]));
+    k.cyl('wood', 0.16, 0.24, 0.55, [0, 0.27, 0], [0, 0, 0], 8);
+    for (const s of [-1, 1]) k.box('wood', 0.07, 0.45, 0.7, [s * 0.17, 0.65, -0.05], [0, 0, 0], 0.01);
+    k.box('wood', 0.26, 0.16, 2.3, [0, 0.82, 0.2], [-0.06, 0, 0], 0.01);
+    k.box('metal', 0.28, 0.04, 0.3, [0, 0.9, 1.15], [-0.06, 0, 0], 0.005);
+    // composite prod: arms sweep back, metal caps and bands
+    for (const s of [-1, 1]) {
+      k.put('wood', xf(tubeGeo([[0, 0, 0], [s * 0.55, 0, -0.12], [s * 1.15, 0.02, -0.45]], t => 0.085 - 0.04 * t, { tub: 10, rad: 7, lump: 0.04 }), [0, 0.88, 1.05]));
+      k.put('metal', xf(new THREE.SphereGeometry(0.05, 8, 6), [s * 1.15, 0.9, 0.6]));
+      k.put('metal', xf(new THREE.TorusGeometry(0.085, 0.015, 4, 10), [s * 0.3, 0.88, 1.0], [0, Math.PI / 2, 0]));
+      k.beam('dark', [s * 1.14, 0.9, 0.6], [0, 0.93, -0.55], 0.015, 0.015, 0);
+    }
+    k.beam('wood', [0, 0.97, -0.55], [0, 0.97, 1.25], 0.05, 0.05); k.cone('metal', 0.06, 0.24, [0, 0.97, 1.37], 6, [Math.PI / 2, 0, 0]);
+    k.cyl('wood', 0.07, 0.07, 0.55, [0, 0.62, -0.75], [0, 0, Math.PI / 2], 8);
+    for (const s of [-1, 1]) k.wheel({ p: [s * 0.3, 0.62, -0.75], r: 0.16, ry: Math.PI / 2 });
   },
   barracks(k) {
-    k.box(M.stone, 3.9, 0.35, 3.6, [0, 0.17, 0], [0, 0, 0], 0.04);
-    k.box(M.planks, 3.5, 2.2, 3.0, [0, 1.45, 0]);
-    for (const x of [-1.75, 0, 1.75]) for (const z of [-1.5, 1.5]) k.box(M.wood, 0.2, 2.4, 0.2, [x, 1.45, z]);
-    k.roof(M.tiles, 3.6, 1.6, 3.1, [0, 2.55, 0], [0, Math.PI / 2, 0], 0.35);
-    k.box(M.dark, 1.2, 1.7, 0.08, [0, 1.15, 1.52]);
-    for (const x of [-1.2, 1.2]) k.box(M.window, 0.4, 0.4, 0.05, [x, 1.7, 1.52]);
-    k.cyl(M.wood, 0.04, 0.04, 3.4, [1.95, 1.7, 1.8]);
-    k.box(M.cloth, 0.02, 1.1, 0.7, [1.95, 2.7, 2.18]);
-    k.box(M.wood, 1.2, 0.08, 0.08, [-1.2, 0.9, 1.9]); for (let i = 0; i < 4; i++) k.cyl(M.metalL, 0.015, 0.015, 1.2, [-1.6 + i * 0.27, 1.0, 1.95], [0.25, 0, 0], 4);
+    k.foundation({ w: 3.7, d: 3.3, h: 0.4 });
+    k.walls({ w: 3.3, d: 2.9, h: 1.9, y: 0.4, mat: 'planks', rail: false });
+    k.gable({ w: 2.9, d: 3.3, h: 1.45, y: 2.3, ry: Math.PI / 2, mat: 'roof', end: 'planks', over: 0.35 });
+    k.chimney({ p: [-0.9, 2.3, -0.6], w: 0.45, h: 1.9 });
+    k.door({ p: [0, 0.4, 1.46], w: 1.15, h: 1.5, double: true });
+    for (const x of [-1.05, 1.05]) k.window({ p: [x, 1.55, 1.46], w: 0.4, h: 0.45 });
+    for (const s of [-1, 1]) k.window({ p: [s * 1.66, 1.5, 0], ry: s * Math.PI / 2, w: 0.4, h: 0.45 });
+    k.banner({ p: [1.75, 0, 1.75], h: 3.8, w: 0.6, len: 1.2, ry: Math.PI });
+    // weapon rack with spears, target dummy
+    k.box('wood', 0.07, 1.0, 0.07, [-1.75, 0.5, 1.7], [0, 0, 0], 0.005); k.box('wood', 0.07, 1.0, 0.07, [-0.85, 0.5, 1.7], [0, 0, 0], 0.005);
+    k.box('wood', 1.0, 0.06, 0.08, [-1.3, 0.85, 1.7], [0, 0, 0], 0);
+    for (let i = 0; i < 4; i++) { const x = -1.65 + i * 0.23; k.beam('wood', [x, 0.05, 1.82], [x + 0.04, 1.55, 1.68], 0.03, 0.03, 0); k.cone('metal', 0.03, 0.16, [x + 0.045, 1.6, 1.675], 5); }
+    k.box('wood', 0.08, 1.4, 0.08, [1.75, 0.7, -1.7], [0, 0, 0], 0.005); k.box('wood', 0.7, 0.07, 0.07, [1.75, 1.15, -1.7], [0, 0, 0], 0);
+    k.sack({ p: [1.75, 0.75, -1.7], s: 0.2, mat: 'burlap', seed: 6 }); k.put('burlap', xf(new THREE.SphereGeometry(0.11, 8, 6), [1.75, 1.33, -1.7]));
   },
 };
 const MODEL_CACHE = {};
-function modelFor(key) { if (!MODEL_CACHE[key]) { const k = Kit(); MODELS[key](k); MODEL_CACHE[key] = k; } return MODEL_CACHE[key].build(); }
+function modelFor(key) { if (!MODEL_CACHE[key]) { const k = Kit(PAL); MODELS[key](k); MODEL_CACHE[key] = k.merged(); } const g = new THREE.Group(); for (const { mat, geo } of MODEL_CACHE[key]) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; g.add(m); } return g; }
 
 // walls: one instanced mesh per type
 const WALL_MAX = 2000;
 const wallGeos = {
-  wall: (() => { const L = []; let s = 1; for (const x of [-0.25, 0.25]) for (const z of [-0.25, 0.25]) L.push(xf(stakeGeo(1.55 + 0.25 * noise3(x * 7, z * 7, 1), 0.2, s++), [x, 0, z])); L.push(xf(new THREE.BoxGeometry(1.02, 0.1, 1.02), [0, 0.6, 0])); L.push(xf(new THREE.BoxGeometry(1.02, 0.1, 1.02), [0, 1.3, 0])); return merge(L); })(),
-  swall: (() => merge([xf(roughBox(1.02, 1.6, 1.02, 0.04, 3, 3), [0, 0.8, 0]), xf(roughBox(0.45, 0.4, 0.45, 0.03, 2, 5), [-0.22, 1.8, -0.22]), xf(roughBox(0.45, 0.4, 0.45, 0.03, 2, 8), [0.24, 1.8, 0.23])]))(),
+  wall: (() => { // palisade: five sharpened stakes, two crossing rails
+    const R = rng(4), L = [];
+    for (const [x, z] of [[-0.27, -0.27], [0.27, -0.27], [-0.27, 0.27], [0.27, 0.27], [0, 0]]) L.push(xf(stakeGeo(1.45 + 0.35 * R(), 0.15 + 0.05 * R(), R() * 6, 0.32), [x + (R() - 0.5) * 0.06, 0, z + (R() - 0.5) * 0.06], [(R() - 0.5) * 0.08, 0, (R() - 0.5) * 0.08]));
+    for (const y of [0.55, 1.2]) { L.push(beamGeo([-0.51, y, 0.02], [0.51, y, 0.02], 0.08, 0.1, 0)); L.push(beamGeo([0.02, y + 0.1, -0.51], [0.02, y + 0.1, 0.51], 0.08, 0.1, 0)); }
+    return merge(L);
+  })(),
+  swall: (() => { // three courses of interlocking rough blocks + two merlons
+    const R = rng(8), L = [], h = 0.5;
+    for (let r = 0; r < 3; r++) for (const o of [-0.25, 0.25]) {
+      const along = r % 2 === 0, p = along ? [0, r * h + h / 2, o] : [o, r * h + h / 2, 0];
+      L.push(xf(roughBox(along ? 1.0 : 0.48, h - 0.025, along ? 0.48 : 1.0, 0.03, 2, R() * 50), p, [0, (R() - 0.5) * 0.04, 0]));
+    }
+    L.push(xf(roughBox(0.45, 0.4, 0.45, 0.03, 2, 5), [-0.24, 1.7, -0.24]), xf(roughBox(0.45, 0.4, 0.45, 0.03, 2, 8), [0.25, 1.7, 0.24]));
+    return merge(L);
+  })(),
 };
+const WALL_MAT = { wall: M.bark, swall: M.rock };
 const wallMeshes = {};
 for (const key of ['wall', 'swall']) {
-  const im = new THREE.InstancedMesh(wallGeos[key], key === 'wall' ? M.bark : M.stone, WALL_MAX);
+  const im = new THREE.InstancedMesh(wallGeos[key], WALL_MAT[key], WALL_MAX);
   im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(WALL_MAX * 3).fill(1), 3);
   im.castShadow = true; im.receiveShadow = true; im.count = 0; im.frustumCulled = false; scene.add(im); wallMeshes[key] = im;
 }
@@ -227,7 +280,7 @@ function bDestroy(b, quiet = false) {
   siteDirty = true;
   for (const c of b.trees) if (gClaim[c] === b.id) gClaim[c] = -1;
   b.trees = [];
-  if (b.group) { scene.remove(b.group); b.group.traverse(o => { if (o.isMesh && o.geometry) o.geometry.dispose(); }); }
+  if (b.group) scene.remove(b.group); // geometry is shared through MODEL_CACHE: never dispose it
   if (b.fire) b.fire = null;
   if (b.def.wall) wallsDirty = true;
   flowDirty = true;

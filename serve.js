@@ -1,5 +1,6 @@
 // serve.js - tiny static server for web/ demos. Wraps artifact-style pages (no <html>) in a skeleton like the Artifact host does.
 // usage: node web/serve.js [port]   then open http://localhost:<port>/boss/boss.html
+// Dev snapshots: POST /__snap?name=<n> with a PNG data URL body -> web/.snaps/<n>.png (see lib/snap.js).
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -8,6 +9,14 @@ const port = Number(process.argv[2]) || 8765;
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
+  if (req.method === 'POST' && url === '/__snap') {
+    const name = (new URL(req.url, 'http://x').searchParams.get('name') || 'snap').replace(/[^\w.-]/g, '_');
+    const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', () => {
+      const b64 = Buffer.concat(chunks).toString().replace(/^data:image\/\w+;base64,/, '');
+      const dir = path.join(root, '.snaps'); fs.mkdirSync(dir, { recursive: true }); const out = path.join(dir, name + '.png');
+      fs.writeFileSync(out, Buffer.from(b64, 'base64')); res.writeHead(200); res.end(out);
+    }); return;
+  }
   if (url === '/bastion3d/' || url === '/bastion3d') {
     let html;
     try { delete require.cache[require.resolve('./bastion3d/build.js')]; html = require('./bastion3d/build.js').assemble(); }

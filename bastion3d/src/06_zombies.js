@@ -197,20 +197,20 @@ function zUpdate(dt) {
 
 // ---------------------------------------------------------------- rendering
 const zMats = [
-  crowdMat({ kind: 0, piv: ZPIV, atk: ZT[0].atk, ns: 7, bump: 0.008, rim: [0.1, 0.16, 0.07] }),
-  crowdMat({ kind: 2, piv: ZPIV, atk: ZT[1].atk, ns: 7, bump: 0.008, rim: [0.16, 0.1, 0.06] }),
-  crowdMat({ kind: 0, piv: FPIV, atk: ZT[2].atk, ns: 4, bump: 0.012, rim: [0.1, 0.18, 0.06] }),
+  crowdMat({ kind: 0, piv: ZPIV, atk: ZT[0].atk, ns: 7, bump: 0.008, rim: [0.06, 0.1, 0.045] }),
+  crowdMat({ kind: 2, piv: ZPIV, atk: ZT[1].atk, ns: 7, bump: 0.008, rim: [0.1, 0.065, 0.04] }),
+  crowdMat({ kind: 0, piv: FPIV, atk: ZT[2].atk, ns: 4, bump: 0.012, rim: [0.06, 0.11, 0.04] }),
 ];
-const zCrowds = [new Crowd(walkerGeo, zMats[0], 1500), new Crowd(walkerGeo, zMats[1], 800), new Crowd(fattyGeo, zMats[2], 400)];
+const zCrowds = ZGEO.map((vs, t) => vs.map(v => new Crowd(v.hi, zMats[t], [1000, 800, 400][t])));
 // far LOD: low-poly, no shadow casting
-const zCrowdsLo = [new Crowd(walkerGeoLo, zMats[0], MAXZ), new Crowd(walkerGeoLo, zMats[1], 2000), new Crowd(fattyGeoLo, zMats[2], 800)];
-for (const c of zCrowdsLo) c.mesh.castShadow = false;
+const zCrowdsLo = ZGEO.map((vs, t) => vs.map(v => new Crowd(v.lo, zMats[t], [MAXZ, 2000, 800][t])));
+for (const vs of zCrowdsLo) for (const c of vs) c.mesh.castShadow = false;
 const Z_LOD2 = 34 * 34;
 const _frus = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sph = new THREE.Sphere();
 function frustumUpdate() { _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _frus.setFromProjectionMatrix(_pm); }
 function inView(x, y, z, r) { _sph.center.set(x, y, z); _sph.radius = r; return _frus.intersectsSphere(_sph); }
 function zRender() {
-  for (const c of zCrowds) c.begin(); for (const c of zCrowdsLo) c.begin();
+  for (const vs of zCrowds) for (const c of vs) c.begin(); for (const vs of zCrowdsLo) for (const c of vs) c.begin();
   const cpx = camera.position.x, cpy = camera.position.y, cpz = camera.position.z;
   for (let i = 0; i < Z.n; i++) {
     const type = Z.type[i]; if (type === 3) continue;
@@ -219,10 +219,11 @@ function zRender() {
     const k = i * 3, st = Z.state[i];
     let y = 0; if (st === 2 && type === 2) y = -Math.max(0, Z.mt[i] - 2.4) * 0.3;
     const far = (x - cpx) ** 2 + cpy * cpy * 0.25 + (z - cpz) ** 2 > Z_LOD2;
-    let cr = far ? zCrowdsLo[type] : zCrowds[type]; if (!far && cr.n >= cr.max) cr = zCrowdsLo[type];
+    const v = ZGEO[type].length > 1 && Z.vr[i] > 0.5 ? 1 : 0;
+    let cr = far ? zCrowdsLo[type][v] : zCrowds[type][v]; if (!far && cr.n >= cr.max) cr = zCrowdsLo[type][v];
     if (st < 2 || Z.mt[i] < 2.4) blobPush(x, z, ZT[type].rad * 1.5 * Z.sc[i]);
     cr.push(x, y, z, Z.yaw[i], Z.sc[i], Z.ph[i], Z.mode[i], Z.mt[i], Z.vr[i], Z.tint[k], Z.tint[k + 1], Z.tint[k + 2]);
     if (st < 2 && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < 4) hpPush(x, (type === 2 ? 2.3 : 2.0) * Z.sc[i], z, type === 2 ? 1.1 : 0.7, Z.hp[i] / Z.mhp[i]);
   }
-  for (const c of zCrowds) c.end(); for (const c of zCrowdsLo) c.end();
+  for (const vs of zCrowds) for (const c of vs) c.end(); for (const vs of zCrowdsLo) for (const c of vs) c.end();
 }

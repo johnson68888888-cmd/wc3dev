@@ -1,20 +1,17 @@
 // 11_input.js - mouse / keyboard: selection, box select, orders, building placement with ghost preview.
 const place = { key: null, drag: null, ok: false, reason: '' };
-const ghostMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false });
-const ghost = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), ghostMat, 220);
-ghost.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(220 * 3), 3);
-ghost.frustumCulled = false; ghost.count = 0; ghost.renderOrder = 4; scene.add(ghost);
+const ghost = PlacementGhost(scene, { time: GU.uTime });
+const ghostModel = key => { const g = modelFor(key); if (key === 'ballista') { const t = modelFor('ballistaTop'); t.position.y = 1.1; g.add(t); } return g; };
 const rangeRing = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 128).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.9, 0.3), transparent: true, opacity: 0.7, depthWrite: false }));
 rangeRing.visible = false; rangeRing.renderOrder = 4; scene.add(rangeRing);
 const _gp = new V3();
-const GOOD = new THREE.Color(0.25, 1.4, 0.3), BAD = new THREE.Color(1.6, 0.2, 0.15);
 
 function startPlace(key) {
   if (!G.started || G.over) return;
   if (place.key === key) { cancelPlace(); return; }
   place.key = key; place.drag = null; selectNone();
 }
-function cancelPlace() { place.key = null; place.drag = null; ghost.count = 0; rangeRing.visible = false; hideTip(); }
+function cancelPlace() { place.key = null; place.drag = null; ghost.hide(); rangeRing.visible = false; hideTip(); }
 function selectNone() { sel.units.clear(); sel.b = null; selSig = ''; }
 
 function placeCells() { // list of {fp, def} under the cursor (or along the drag line for walls)
@@ -29,17 +26,24 @@ function placeUpdate() {
   if (!place.key) return;
   const def = BDEF[place.key], fps = placeCells(); let n = 0, okAll = true, reason = '';
   let gold = G.gold, wood = G.wood;
+  ghost.begin();
   for (const fp of fps) {
     let r = placeCheck(def, fp, true);
     if (!r) { if (gold < def.gold || wood < def.wood) r = '资源不足'; else { gold -= def.gold; wood -= def.wood; } }
     if (r) { okAll = false; reason = reason || r; }
     fp.ok = !r;
-    if (n < 220) {
-      _dummy.position.set(fp.cx, 0.02, fp.cz); _dummy.rotation.set(0, 0, 0); _dummy.scale.set(def.w * 0.98, def.wall ? 1.8 : def.h * 0.55, def.w * 0.98); _dummy.updateMatrix();
-      ghost.setMatrixAt(n, _dummy.matrix); ghost.setColorAt(n, r ? BAD : GOOD); n++;
+    if (n++ < 220) {
+      if (def.wall) ghost.inst(def.key, wallGeos[def.key], WALL_MAT[def.key], fp.cx, fp.cz, fp.ok);
+      else ghost.model(def.key, () => ghostModel(def.key), fp.cx, fp.cz, fp.ok);
+      // per-cell footprint: red where this cell itself is blocked, else the verdict of the whole placement
+      for (const c of fp.cells) {
+        const cellOk = c >= 0 && gBlock[c] === 0 && (def.key === 'cc' || terrData[c]);
+        const cx = c >= 0 ? c % N - HALF + 0.5 : 0, cz = c >= 0 ? Math.floor(c / N) - HALF + 0.5 : 0;
+        if (c >= 0) ghost.cell(cx, cz, 1, cellOk && fp.ok);
+      }
     }
   }
-  ghost.count = n; ghost.instanceMatrix.needsUpdate = true; ghost.instanceColor.needsUpdate = true;
+  ghost.end();
   place.ok = okAll; place.reason = reason; place.fps = fps;
   const fp = fps[0];
   if (fp && (def.range || def.key === 'saw')) { rangeRing.visible = true; rangeRing.position.set(fp.cx, 0.07, fp.cz); rangeRing.scale.setScalar(def.range || 9); } else rangeRing.visible = false;

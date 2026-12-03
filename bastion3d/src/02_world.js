@@ -26,6 +26,7 @@ const M = {
   thatch: triMat(TX.thatch, { scale: 0.55, rough: [0.8, 1.0], nstr: 1.5 }),
   tiles: triMat(TX.shingles, { scale: 0.55, rough: [0.4, 0.9], nstr: 1.4 }),
   cloth: surfMat({ a: [0.35, 0.05, 0.03], b: [0.22, 0.03, 0.02], c: [0.12, 0.05, 0.03], d: [0.04, 0.01, 0.005], ns: 5, bump: 0.006, rough: 0.9, cmix: 0.4, side: THREE.DoubleSide, world: true }),
+  burlap: surfMat({ a: [0.3, 0.24, 0.15], b: [0.22, 0.17, 0.1], c: [0.15, 0.11, 0.06], d: [0.05, 0.04, 0.02], ns: 9, bump: 0.008, rough: 0.95, cmix: 0.3 }),
   eye: new THREE.MeshBasicMaterial({ color: new THREE.Color(7.0, 2.4, 0.4) }),
   gem: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 4.0, 0.5) }),
   coal: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 0.8, 0.12) }),

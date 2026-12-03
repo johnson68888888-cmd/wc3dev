@@ -149,3 +149,17 @@ function measureFrameCost(frames) {
   const t = ts.slice(5); return { ms: t.reduce((x, y) => x + y, 0) / t.length, max: Math.max(...t), tris, calls };
 }
 let fpsHook = null;
+
+// ---------------------------------------------------------------- dev gallery (console): __gallery(); await __shot('name')
+// Lays every building, soldier and zombie variant out near the camp, pauses the game and fixes the camera.
+window.__view = (x, z, d = 22, yaw = 0.25, pitch = 0.75, y = 0.5) => { CAM.fix = { pos: [x + Math.sin(yaw) * Math.cos(pitch) * d, y + Math.sin(pitch) * d, z + Math.cos(yaw) * Math.cos(pitch) * d], at: [x, y, z] }; };
+window.__gallery = () => {
+  if (!G.started) $('b-start').click();
+  setSpeed(0);
+  [['house', -9, 6], ['saw', -5, 6], ['tower', -1.5, 6], ['ballista', 2, 6], ['barracks', 6, 6]].forEach(([k, x, z]) => placeBuilding(k, x, z, true));
+  for (let i = 0; i < 4; i++) { placeBuilding('wall', -9 + i, 10, true); placeBuilding('swall', -5 + i, 10, true); }
+  ['ranger', 'sniper', 'ranger', 'sniper'].forEach((k, i) => { const s = uSpawn(k, -0.5 + i * 1.1, 11); s.yaw = 0.25; });
+  [[0, 0.2], [0, 0.8], [1, 0.3], [2, 0.3], [0, 0.2], [1, 0.4]].forEach(([t, vr], i) => { zSpawn(t, 4.5 + i * 1.4, 11, false, 0); const j = Z.n - 1; Z.vr[j] = vr; Z.yaw[j] = 0.25; });
+  __view(-1, 7, 24);
+};
+window.__shot = name => devSnap(renderer.domElement, name);

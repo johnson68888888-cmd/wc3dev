@@ -177,15 +177,14 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-// ===== src/00_util.js =====
-// 00_util.js - math helpers, noise, procedural geometry, shared shaders and materials.
+// ===== lib/procgeo.js =====
+// procgeo.js - shared procedural geometry: math, noise, tubes, blobs, rough boxes, roofs, tagging. See lib/README.md.
+// Needs globals THREE, mergeGeometries, mergeVertices (three/addons/utils/BufferGeometryUtils.js).
 const V3 = THREE.Vector3;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2;
-const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TEST = location.hash === '#test';
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
@@ -295,6 +294,558 @@ function tag(geo, part, color, skin = 0) {
   return g;
 }
 
+
+// Copy of an indexed geometry with flipped winding, pushed inward along the normals: merge with the
+// original to make thin open shells (skirts, sleeves, cloth) visible from both sides with FrontSide materials.
+function twoSided(geo, inset = 0.008) {
+  const g = (geo.index ? geo : mergeVertices(geo)).clone(); if (!g.attributes.normal) g.computeVertexNormals();
+  const b = g.clone(), p = b.attributes.position, n = b.attributes.normal;
+  for (let i = 0; i < p.count; i++) { p.setXYZ(i, p.getX(i) - n.getX(i) * inset, p.getY(i) - n.getY(i) * inset, p.getZ(i) - n.getZ(i) * inset); n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); }
+  const ix = b.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
+  return mergeGeometries([g, b]);
+}
+// Open shell of revolution hanging down from y=0 to y=-h, radius r0 -> r1 (+ flare * t^2), centred on the y axis,
+// two-sided. o.jag: ragged bottom edge (random extra length), o.open: gap angle at the front (+z) for open coats,
+// o.sx / o.sz: ellipse scale, o.seg / o.rows: resolution, o.seed.
+function ragGeo(r0, r1, h, o = {}) {
+  const seg = o.seg ?? 14, rows = o.rows ?? 3, jag = o.jag ?? 0, open = o.open ?? 0, sx = o.sx ?? 1, sz = o.sz ?? 1, flare = o.flare ?? 0, R = rng(o.seed ?? 7);
+  const ring = open > 0 ? seg + 1 : seg, pos = [], idx = [], cut = [];
+  for (let j = 0; j < ring; j++) cut.push(jag * (0.25 + 0.75 * R()) * (j % 2 ? 1 : 0.45));
+  for (let i = 0; i <= rows; i++) {
+    const t = i / rows, r = lerp(r0, r1, t) + flare * t * t;
+    for (let j = 0; j < ring; j++) {
+      const a = open / 2 + j / seg * (TAU - open), y = -h * t - (i === rows ? cut[j] : cut[j] * t * t * 0.5);
+      pos.push(Math.sin(a) * r * sx, y, Math.cos(a) * r * sz);
+    }
+  }
+  for (let i = 0; i < rows; i++) for (let j = 0; j < seg; j++) {
+    const j1 = open > 0 ? j + 1 : (j + 1) % seg, a = i * ring + j, b = i * ring + j1, c = (i + 1) * ring + j, d = (i + 1) * ring + j1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return twoSided(g, o.inset ?? 0.006);
+}
+// Box of cross-section w x h stretched from point a to point b (beams, braces, rafters, straps, rails).
+function beamGeo(a, b, w = 0.12, h = w, amt = 0.01) {
+  const A = new V3(...a), B = new V3(...b), d = B.clone().sub(A), len = d.length();
+  const g = amt > 0 ? roughBox(w, h, len, amt, 2, a[0] * 5 + a[2] * 3) : new THREE.BoxGeometry(w, h, len);
+  const q = new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), d.normalize());
+  g.applyMatrix4(new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), q, new V3(1, 1, 1))); return g;
+}
+// Like tag(), but colour and skin flag come per vertex from fn(x, y, z) -> [r, g, b, skin]
+// (one continuous limb with a sleeve / skin / boot boundary painted on).
+function tagBy(geo, part, fn) {
+  const g = tag(geo, part, [1, 1, 1], 0), p = g.attributes.position, col = g.attributes.color.array, sk = g.attributes.aSkin.array;
+  for (let i = 0; i < p.count; i++) { const c = fn(p.getX(i), p.getY(i), p.getZ(i)); col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2]; sk[i] = c[3] ?? 0; }
+  return g;
+}
+
+// ===== lib/kit.js =====
+// kit.js - procedural building / prop kit. Collects geometry per material and merges it into one mesh per material.
+// Needs lib/procgeo.js. See lib/README.md for the part list.
+//
+//   const k = Kit({ wood, planks, stone, rock, plaster, roof, thatch, dark, glow, metal, cloth });   // palette
+//   k.foundation({ w: 3, d: 3 }); k.walls({ w: 2.6, d: 2.2, h: 1.8, y: 0.4 }); k.gable({ w: 2.6, d: 2.2, h: 1.4, y: 2.2 });
+//   const group = k.build();          // THREE.Group, one Mesh per material
+//
+// Every material argument (`mat`, `frame`, `glass` ...) is either a THREE.Material or a palette key string.
+// Coordinates: y up, building centred on x=z=0, front faces +z. `ry` rotates a part around y.
+function Kit(pal = {}) {
+  const parts = new Map();
+  const mat = m => { const r = typeof m === 'string' ? pal[m] : m; if (!r) throw new Error('Kit: no material ' + m); return r; };
+  const rot = (p, ry) => ry ? [p[0] * Math.cos(ry) + p[2] * Math.sin(ry), p[1], -p[0] * Math.sin(ry) + p[2] * Math.cos(ry)] : p;
+  const k = {
+    P: pal,
+    put(m, geo) { m = mat(m); if (!parts.has(m)) parts.set(m, []); parts.get(m).push(geo); return k; },
+    // ---- primitives
+    box(m, w, h, d, p, r = [0, 0, 0], amt = 0.02) { return k.put(m, xf(roughBox(w, h, d, amt, 2, p[0] * 3 + p[2]), p, r)); },
+    cyl(m, r0, r1, h, p, r = [0, 0, 0], seg = 8) { return k.put(m, xf(new THREE.CylinderGeometry(r0, r1, h, seg), p, r)); },
+    cone(m, rr, h, p, seg = 10, r = [0, 0, 0]) { return k.put(m, xf(new THREE.ConeGeometry(rr, h, seg), p, r)); },
+    roof(m, w, h, d, p, r = [0, 0, 0], over = 0.3) { return k.put(m, xf(prismGeo(w, h, d, over), p, r)); },
+    beam(m, a, b, w = 0.12, h = w, amt = 0.01) { return k.put(m, beamGeo(a, b, w, h, amt)); },
+    geo(m, g, p = [0, 0, 0], r = [0, 0, 0], s = 1) { return k.put(m, xf(g, p, r, s)); },
+    // ---- structure
+    // ring of irregular stone blocks under a w x d footprint, height h
+    foundation({ w, d, h = 0.4, y = 0, x = 0, z = 0, mat: m = 'rock', block = 0.55, seed = 1 } = {}) {
+      const R = rng(seed);
+      const run = (len, place) => { let s = -len / 2; while (s < len / 2 - 0.05) { const l = Math.min(len / 2 - s, block * (0.7 + 0.6 * R())); place(s + l / 2, l); s += l; } };
+      k.box(m, w - 0.3, h * 0.9, d - 0.3, [x, y + h * 0.45, z], [0, 0, 0], 0.01);
+      run(w, (c, l) => { for (const sz of [-1, 1]) k.box(m, l - 0.03, h * (0.9 + 0.2 * R()), 0.32, [x + c, y + h / 2, z + sz * (d / 2 - 0.14)], [0, (R() - 0.5) * 0.06, 0], 0.035); });
+      run(d - 0.56, (c, l) => { for (const sx of [-1, 1]) k.box(m, 0.32, h * (0.9 + 0.2 * R()), l - 0.03, [x + sx * (w / 2 - 0.14), y + h / 2, z + c], [0, (R() - 0.5) * 0.06, 0], 0.035); });
+      return k;
+    },
+    // infill walls (box) + timber frame: corner posts, sill and top plates, mid rail, diagonal braces on every face
+    walls({ w, d, h, y = 0, mat: m = 'plaster', frame = 'wood', post = 0.16, braces = true, rail = true } = {}) {
+      k.box(m, w - 0.04, h, d - 0.04, [0, y + h / 2, 0], [0, 0, 0], 0.012);
+      if (!frame) return k;
+      const hw = w / 2, hd = d / 2, t = post;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(frame, t, h + 0.04, t, [sx * hw, y + h / 2, sz * hd], [0, 0, 0], 0.01);
+      for (const yy of [y + t / 2, y + h - t / 2].concat(rail ? [y + h * 0.5] : [])) {
+        for (const sz of [-1, 1]) k.box(frame, w + t, t * 0.8, t * 0.7, [0, yy, sz * (hd + 0.01)], [0, 0, 0], 0.01);
+        for (const sx of [-1, 1]) k.box(frame, t * 0.7, t * 0.8, d + t, [sx * (hw + 0.01), yy, 0], [0, 0, 0], 0.01);
+      }
+      if (braces) {
+        const yb = y + (rail ? h * 0.5 : h - t);
+        for (const sz of [-1, 1]) for (const sx of [-1, 1]) k.beam(frame, [sx * (hw - t), y + t, sz * (hd + 0.02)], [sx * (hw - Math.min(w * 0.3, h * 0.45)), yb, sz * (hd + 0.02)], t * 0.6, t * 0.6);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.beam(frame, [sx * (hw + 0.02), y + t, sz * (hd - t)], [sx * (hw + 0.02), yb, sz * (hd - Math.min(d * 0.3, h * 0.45))], t * 0.6, t * 0.6);
+      }
+      return k;
+    },
+    // gable roof: two sloped slabs with thickness and overhang, ridge beam, gable-end triangles, optional rafter tails.
+    // Before ry the ridge runs along z: w = span across the two slopes (x), d = length along the ridge (z).
+    gable({ w, d, h, y, x = 0, z = 0, ry = 0, mat: m = 'roof', end = null, ridge = 'wood', thick = 0.12, over = 0.35, rafters = true } = {}) {
+      const half = w / 2 + over, len = Math.hypot(half, h * (half / (w / 2))), ang = Math.atan2(h, w / 2), L = d + over * 2;
+      for (const s of [-1, 1]) {
+        const cx = s * (half / 2), cy = y + h - (half / 2) * Math.tan(ang) + thick / 2;
+        k.box(m, len, thick, L, rot([cx, cy, 0], ry).map((v, i) => v + (i === 0 ? x : i === 2 ? z : 0)), [0, ry, -s * ang], 0.02);
+        if (rafters) for (let i = 0; i <= Math.round(L / 0.6); i++) {
+          const zz = -L / 2 + 0.08 + i * (L - 0.16) / Math.round(L / 0.6);
+          const a = rot([s * (w / 2 - 0.05), y + 0.04, zz], ry), b = rot([s * (half + 0.02), y + h - (half + 0.02) * Math.tan(ang) - 0.04, zz], ry);
+          k.beam('wood' in pal ? 'wood' : m, [a[0] + x, a[1], a[2] + z], [b[0] + x, b[1], b[2] + z], 0.07, 0.09, 0.005);
+        }
+      }
+      if (ridge) { const a = rot([0, y + h + 0.06, -L / 2 - 0.05], ry), b = rot([0, y + h + 0.06, L / 2 + 0.05], ry); k.beam(ridge, [a[0] + x, a[1], a[2] + z], [b[0] + x, b[1], b[2] + z], 0.16, 0.14); }
+      if (end) for (const s of [-1, 1]) { const g = prismGeo(w, h, 0.06, 0); k.geo(end, g, rot([0, y, s * (d / 2 - 0.03)], ry).map((v, i) => v + (i === 0 ? x : i === 2 ? z : 0)), [0, ry, 0]); }
+      return k;
+    },
+    // pyramid (hip) roof over a w x w square with overhang and thickness; optional finial
+    hip({ w, h, y, x = 0, z = 0, mat: m = 'roof', over = 0.3, thick = 0.1, finial = 'metal' } = {}) {
+      const r = (w / 2 + over) * Math.SQRT2;
+      const g = new THREE.ConeGeometry(r, h, 4).toNonIndexed(); g.computeVertexNormals();
+      k.geo(m, g, [x, y + h / 2, z], [0, Math.PI / 4, 0]); k.geo(m, xf(new THREE.BoxGeometry(w + over * 2, thick, w + over * 2), [0, 0, 0]), [x, y - thick / 2 + 0.01, z]);
+      if (finial) { k.cyl(finial, 0.03, 0.05, 0.5, [x, y + h + 0.2, z], [0, 0, 0], 6); k.put(finial, xf(new THREE.SphereGeometry(0.07, 8, 6), [x, y + h + 0.47, z])); }
+      return k;
+    },
+    // crenellated parapet around a w x d rectangle at height y
+    crenels({ w, d, y, x = 0, z = 0, h = 0.45, t = 0.3, mat: m = 'stone', step = 0.7 } = {}) {
+      const run = (len, f) => { const n = Math.max(2, Math.round(len / step)); for (let i = 0; i < n; i += 1) if (i % 2 === 0 || i === n - 1) f(-len / 2 + (i + 0.5) * len / n, len / n); };
+      run(w, (c, l) => { for (const s of [-1, 1]) k.box(m, l * 0.95, h, t, [x + c, y + h / 2, z + s * (d / 2 - t / 2)], [0, 0, 0], 0.03); });
+      run(d, (c, l) => { for (const s of [-1, 1]) k.box(m, t, h, l * 0.95, [x + s * (w / 2 - t / 2), y + h / 2, z + c], [0, 0, 0], 0.03); });
+      return k;
+    },
+    // ---- openings (p = point on the wall surface, ry = wall facing; 0 faces +z)
+    window({ p, ry = 0, w = 0.45, h = 0.55, frame = 'wood', glass = 'glow', shutters = 'planks', sill = true, bars = true } = {}) {
+      const at = (dx, dy, dz) => { const q = rot([dx, dy, dz], ry); return [p[0] + q[0], p[1] + q[1], p[2] + q[2]]; };
+      k.box(glass, w, h, 0.04, at(0, 0, -0.005), [0, ry, 0], 0.005);
+      const f = 0.07;
+      k.box(frame, w + f * 2, f, 0.09, at(0, h / 2 + f / 2, 0.02), [0, ry, 0], 0.008); k.box(frame, w + f * 2, f, 0.09, at(0, -h / 2 - f / 2, 0.02), [0, ry, 0], 0.008);
+      for (const s of [-1, 1]) k.box(frame, f, h, 0.09, at(s * (w / 2 + f / 2), 0, 0.02), [0, ry, 0], 0.008);
+      if (bars) { k.box(frame, 0.035, h, 0.05, at(0, 0, 0.01), [0, ry, 0], 0); k.box(frame, w, 0.035, 0.05, at(0, 0, 0.01), [0, ry, 0], 0); }
+      if (sill) k.box(frame, w + 0.24, 0.06, 0.16, at(0, -h / 2 - f - 0.02, 0.06), [0, ry, 0], 0.01);
+      if (shutters) for (const s of [-1, 1]) k.box(shutters, w / 2 + 0.02, h + 0.08, 0.04, at(s * (w * 0.75 + f + 0.03), 0, 0.05), [0, ry + s * 0.25, 0], 0.01);
+      return k;
+    },
+    door({ p, ry = 0, w = 0.8, h = 1.4, frame = 'wood', leaf = 'planks', step = 'rock', arch = false, double = false } = {}) {
+      const at = (dx, dy, dz) => { const q = rot([dx, dy, dz], ry); return [p[0] + q[0], p[1] + q[1], p[2] + q[2]]; };
+      if (double) for (const s of [-1, 1]) k.box(leaf, w / 2 - 0.01, h, 0.06, at(s * w / 4, h / 2, 0.0), [0, ry, 0], 0.01);
+      else k.box(leaf, w, h, 0.06, at(0, h / 2, 0.0), [0, ry, 0], 0.01);
+      for (const yy of [0.25, h - 0.3]) k.box('metal' in pal ? 'metal' : frame, w * 0.9, 0.05, 0.03, at(0, yy, 0.04), [0, ry, 0], 0);
+      const f = 0.12;
+      for (const s of [-1, 1]) k.box(frame, f, h + f, 0.14, at(s * (w / 2 + f / 2), (h + f) / 2, 0.02), [0, ry, 0], 0.01);
+      if (arch) k.geo(frame, new THREE.TorusGeometry(w / 2 + f / 2, f / 2, 6, 12, Math.PI), at(0, h, 0.02), [0, ry, 0]);
+      else k.box(frame, w + f * 2.6, f * 1.1, 0.16, at(0, h + f / 2, 0.03), [0, ry, 0], 0.01);
+      if (step) k.box(step, w + 0.5, 0.16, 0.45, at(0, -p[1] + Math.max(0.08, p[1] - 0.08), 0.24), [0, ry, 0], 0.03);
+      return k;
+    },
+    chimney({ p, w = 0.45, h = 1.6, mat: m = 'stone', cap = 'rock' } = {}) {
+      k.box(m, w, h, w, [p[0], p[1] + h / 2, p[2]], [0, 0, 0], 0.025);
+      k.box(cap, w + 0.12, 0.1, w + 0.12, [p[0], p[1] + h + 0.05, p[2]], [0, 0, 0], 0.02);
+      k.box('dark' in pal ? 'dark' : cap, w * 0.6, 0.02, w * 0.6, [p[0], p[1] + h + 0.105, p[2]], [0, 0, 0], 0);
+      return k;
+    },
+    ladder({ p, h, ry = 0, w = 0.4, mat: m = 'wood', lean = 0.15 } = {}) {
+      const top = rot([0, h, -h * lean], ry);
+      for (const s of [-1, 1]) { const o = rot([s * w / 2, 0, 0], ry); k.beam(m, [p[0] + o[0], p[1], p[2] + o[2]], [p[0] + o[0] + top[0], p[1] + h, p[2] + o[2] + top[2]], 0.06, 0.06); }
+      for (let y = 0.3; y < h - 0.1; y += 0.32) { const f = y / h, c = rot([0, 0, -h * lean * f], ry), a = rot([-w / 2, 0, 0], ry), b = rot([w / 2, 0, 0], ry); k.beam(m, [p[0] + c[0] + a[0], p[1] + y, p[2] + c[2] + a[2]], [p[0] + c[0] + b[0], p[1] + y, p[2] + c[2] + b[2]], 0.045, 0.045, 0); }
+      return k;
+    },
+    // ---- props
+    barrel({ p, r = 0.28, h = 0.75, mat: m = 'planks', hoop = 'metal' } = {}) {
+      k.put(m, xf(new THREE.LatheGeometry([0, 0.25, 0.5, 0.75, 1].map(t => new THREE.Vector2(r * (0.86 + 0.14 * Math.sin(Math.PI * t)), h * t - h / 2)), 12), [p[0], p[1] + h / 2, p[2]]));
+      k.cyl('dark' in pal ? 'dark' : m, r * 0.85, r * 0.85, 0.02, [p[0], p[1] + h - 0.005, p[2]], [0, 0, 0], 12);
+      for (const t of [0.15, 0.85]) k.put(hoop, xf(new THREE.TorusGeometry(r * (0.86 + 0.14 * Math.sin(Math.PI * t)) + 0.006, 0.014, 4, 16), [p[0], p[1] + h * t, p[2]], [Math.PI / 2, 0, 0]));
+      return k;
+    },
+    crate({ p, s = 0.6, ry = 0, mat: m = 'planks', frame = 'wood' } = {}) {
+      k.box(m, s, s, s, [p[0], p[1] + s / 2, p[2]], [0, ry, 0], 0.01);
+      const e = s / 2 + 0.01, t = 0.07;
+      for (const a of [-1, 1]) for (const b of [-1, 1]) {
+        k.box(frame, t, s + 0.02, t, xfp(p, [a * (e - t / 2), s / 2, b * (e - t / 2)], ry), [0, ry, 0], 0);
+        k.box(frame, s + 0.02, t, t, xfp(p, [0, s / 2 + a * (e - t / 2), b * (e - t / 2)], ry), [0, ry, 0], 0);
+        k.box(frame, t, t, s + 0.02, xfp(p, [a * (e - t / 2), s / 2 + b * (e - t / 2), 0], ry), [0, ry, 0], 0);
+      }
+      return k;
+    },
+    sack({ p, s = 0.3, mat: m = 'cloth', seed = 1 } = {}) { return k.put(m, xf(blobGeo(lumpy(s, s * 1.2, s * 0.8, 0.15, 3, seed), 10, 8), [p[0], p[1] + s * 1.1, p[2]])); },
+    // pile of logs lying along x (rotated by ry): rows of decreasing count
+    logs({ p, n = 4, len = 2, r = 0.16, ry = 0, mat: m = 'bark', ends = 'planks' } = {}) {
+      let row = 0, c = n;
+      while (c > 0) {
+        for (let i = 0; i < c; i++) {
+          const o = rot([0, r + row * r * 1.75, (i - (c - 1) / 2) * r * 2.02], ry), q = [p[0] + o[0], p[1] + o[1], p[2] + o[2]];
+          k.cyl(m, r, r * 1.05, len * (0.92 + 0.08 * Math.sin(i * 7 + row)), q, [0, ry, Math.PI / 2], 8);
+        }
+        row++; c--;
+      }
+      return k;
+    },
+    lantern({ p, glow = 'glow', frame = 'metal', post = 'wood', h = 0 } = {}) {
+      if (h) k.cyl(post, 0.05, 0.06, h, [p[0], p[1] + h / 2, p[2]], [0, 0, 0], 6);
+      const y = p[1] + h;
+      k.box(glow, 0.14, 0.18, 0.14, [p[0], y + 0.12, p[2]], [0, 0, 0], 0);
+      k.cone(frame, 0.13, 0.1, [p[0], y + 0.26, p[2]], 4, [0, Math.PI / 4, 0]); k.box(frame, 0.18, 0.03, 0.18, [p[0], y + 0.02, p[2]], [0, 0, 0], 0);
+      return k;
+    },
+    // flag on a pole; cloth hangs toward +x of the pole (ry rotates)
+    banner({ p, h = 3, w = 0.6, len = 1.1, ry = 0, pole = 'wood', cloth = 'cloth', top = 'metal' } = {}) {
+      k.cyl(pole, 0.04, 0.05, h, [p[0], p[1] + h / 2, p[2]], [0, 0, 0], 6);
+      k.put(top, xf(new THREE.ConeGeometry(0.05, 0.18, 6), [p[0], p[1] + h + 0.09, p[2]]));
+      const o = rot([w / 2 + 0.03, 0, 0], ry); k.box(pole, 0.03, 0.03, w + 0.1, [p[0] + rot([w / 2, 0, 0], ry)[0], p[1] + h - 0.08, p[2] + rot([w / 2, 0, 0], ry)[2]], [0, ry + Math.PI / 2, 0], 0);
+      const g = new THREE.PlaneGeometry(w, len, 4, 6), pp = g.attributes.position;
+      for (let i = 0; i < pp.count; i++) { const yy = pp.getY(i); pp.setZ(i, 0.05 * Math.sin(pp.getX(i) * 6 + yy * 3)); if (yy < -len / 2 + 0.01 && Math.abs(pp.getX(i)) < 0.01) pp.setY(i, yy + 0.18); }
+      g.computeVertexNormals();
+      k.put(cloth, twoSided(xf(g, [p[0] + o[0], p[1] + h - 0.1 - len / 2, p[2] + o[2]], [0, ry, 0]), 0.004));
+      return k;
+    },
+    wheel({ p, r = 0.45, ry = 0, mat: m = 'wood', rim = 'metal' } = {}) {
+      k.put(rim, xf(new THREE.TorusGeometry(r, 0.035, 5, 18), p, [0, ry, 0]));
+      k.put(m, xf(new THREE.TorusGeometry(r - 0.05, 0.03, 4, 18), p, [0, ry, 0]));
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI, d = rot([Math.cos(a) * (r - 0.05), Math.sin(a) * (r - 0.05), 0], ry); k.beam(m, [p[0] - d[0], p[1] - d[1], p[2] - d[2]], [p[0] + d[0], p[1] + d[1], p[2] + d[2]], 0.04, 0.03, 0); }
+      k.cyl(m, 0.07, 0.07, 0.14, p, [Math.PI / 2, ry, 0], 8);
+      return k;
+    },
+    // sharpened stake standing at p (palisades, fences)
+    stake({ p, h = 1.6, r = 0.12, mat: m = 'bark', tip = 0.35, seed = 0 } = {}) { return k.put(m, xf(stakeGeo(h, r, seed, tip), p)); },
+    // ---- output
+    build(shadow = true) {
+      const g = new THREE.Group();
+      for (const [m, geos] of parts) { const me = new THREE.Mesh(merge(geos), m); me.castShadow = shadow; me.receiveShadow = true; g.add(me); }
+      return g;
+    },
+    merged() { return [...parts].map(([m, geos]) => ({ mat: m, geo: merge(geos) })); }, // for InstancedMesh use
+  };
+  const xfp = (p, o, ry) => { const q = rot(o, ry); return [p[0] + q[0], p[1] + q[1], p[2] + q[2]]; };
+  return k;
+}
+// sharpened stake geometry, base at y=0
+function stakeGeo(h, r, seed, tip = 0.35) { const g = new THREE.CylinderGeometry(r * 0.9, r, h, 7, 2); g.translate(0, h / 2, 0); const t = new THREE.ConeGeometry(r * 0.9, tip, 7); t.translate(0, h + tip / 2, 0); return merge([xf(g, [0, 0, 0], [0, seed, 0]), xf(t, [0, 0, 0], [0, seed, 0])]); }
+
+// ===== lib/figure.js =====
+// figure.js - parametric humanoid builder for GPU-animated crowds. Needs lib/procgeo.js. See lib/README.md.
+//
+// Output: one merged, indexed BufferGeometry with attributes position, normal, color (vertex colour),
+// aPart (rig part id) and aSkin (0 cloth/gear, 1 skin, 2 glowing eyes). A vertex shader poses it per instance by part.
+// Rig parts: 0 torso+hips, 1 head, 2 left arm (+x), 3 right arm (-x), 4 left leg (+x), 5 right leg (-x),
+// 6 weapon (follows the right arm). Figures face +z, feet at y=0, about 1.75 tall. FIG_PIV = rotation pivots.
+//
+//   const geo = figureGeo(F => { F.torso({ col }); F.head({ col: skin }); F.arm(1, { sleeve: 'long', col }); ... }, { lod });
+//
+// Weapons are modelled in the rest pose: hanging down along the right arm with the muzzle at -y, so that rotating the
+// arm forward by ~1.5 rad aims them along +z. In rest pose +z of the weapon becomes "up" when aiming.
+const FIG_PIV = [[0, 1.0, 0], [0, 1.5, 0.03], [0.21, 1.42, 0], [-0.21, 1.42, 0], [0.1, 0.95, 0], [-0.1, 0.95, 0]];
+const FIG_COL = {
+  skin: [0.35, 0.24, 0.17], zskin: [0.15, 0.18, 0.125], zskinPale: [0.2, 0.21, 0.17], dark: [0.02, 0.018, 0.016],
+  blood: [0.16, 0.012, 0.01], bone: [0.42, 0.38, 0.3], leather: [0.12, 0.07, 0.035], steel: [0.15, 0.15, 0.17], brass: [0.4, 0.28, 0.08],
+  wood: [0.16, 0.09, 0.04], white: [1, 1, 1],
+};
+function figureGeo(build, opt = {}) {
+  const L = [], lo = !!opt.lod, C = FIG_COL, lump = opt.lump ?? 0.04;
+  // primitives -------------------------------------------------------------------------------------------------
+  const T = (pts, r, part, col, skin = 0, o = {}) => L.push(tag(tubeGeo(pts, typeof r === 'function' ? r : () => r, { tub: lo ? Math.min(3, o.tub ?? 6) : o.tub ?? 6, rad: lo ? 5 : o.rad ?? 8, lump: o.lump ?? lump, freq: o.freq ?? 6, sx: o.sx ?? 1, sz: o.sz ?? 1, cap0: o.cap0 ?? true, cap1: o.cap1 ?? true, seed: o.seed ?? 0 }), part, col, skin));
+  const TC = (pts, r, part, paint, o = {}) => L.push(tagBy(tubeGeo(pts, r, { tub: lo ? 5 : o.tub ?? 12, rad: lo ? 5 : o.rad ?? 9, lump: o.lump ?? lump, freq: 6, seed: o.seed ?? 0, e: o.e ?? 0.035, cap1: o.cap1 ?? true }), part, paint));
+  const B = (sc, p, part, col, skin = 0, amt = 0.1, res = [12, 9]) => { if (lo && skin === 2) return; L.push(tag(xf(blobGeo(lumpy(...sc, amt, 4, p[0] * 7 + p[1]), lo ? Math.min(res[0], 7) : res[0], lo ? Math.min(res[1], 5) : res[1]), p), part, col, skin)); };
+  const D = (fn, p, part, col, skin = 0, res = [16, 12], r = [0, 0, 0]) => L.push(tag(xf(blobGeo(fn, lo ? 8 : res[0], lo ? 6 : res[1]), p, r), part, col, skin));
+  const box = (w, h, d, p, part, col, r = [0, 0, 0]) => L.push(tag(xf(roughBox(w, h, d, 0.006, lo ? 1 : 2), p, r), part, col, 0));
+  const beam = (a, b, w, h, part, col) => L.push(tag(beamGeo(a, b, w, h, 0), part, col, 0));
+  const rag = (r0, r1, h, p, part, col, o = {}) => L.push(tag(xf(ragGeo(r0, r1, h, { ...o, seg: lo ? 7 : o.seg ?? 14, rows: lo ? 1 : o.rows ?? 3 }), p, o.rot ?? [0, 0, 0]), part, col, 0));
+  const fine = fn => { if (!lo) fn(); }; // details skipped in the low LOD
+  const S = sx => sx > 0 ? 2 : 3, LG = sx => sx > 0 ? 4 : 5;
+  // joints of the standard skeleton
+  const J = {
+    sh: sx => [sx * 0.21, 1.45, 0], el: sx => [sx * 0.23, 1.16, 0.01], wr: sx => [sx * 0.235, 0.86, 0.03], hand: sx => [sx * 0.235, 0.79, 0.035],
+    hip: sx => [sx * 0.1, 0.98, 0], kn: sx => [sx * 0.1, 0.53, 0.03], an: sx => [sx * 0.1, 0.11, 0],
+  };
+  const F = {
+    lo, C, J, T, TC, B, D, box, beam, rag, fine, L,
+    // ---- body
+    // torso from waist (~0.95) to shoulders (~1.5). w/d/h half extents; hunch tips the top forward; belly pushes the front.
+    torso({ col, skin = 0, y = 1.22, w = 0.2, h = 0.28, d = 0.13, hunch = 0, belly = 0, chest = 0.12, lump = 0.05 } = {}) {
+      D(v => {
+        const yy = v.y; let X = v.x, Y = v.y, Z = v.z;
+        const sh = smooth(-0.3, 0.6, yy);
+        X *= 0.74 + 0.34 * sh - 0.22 * smooth(0.7, 1, yy); Z *= 0.86 + 0.14 * sh;
+        if (Z > 0) Z += chest * Math.exp(-((yy - 0.35) ** 2) * 8) * Z + belly * Math.exp(-((yy + 0.45) ** 2) * 4) * Z;
+        if (Z < 0) Z -= 0.12 * Math.exp(-((yy - 0.4) ** 2) * 6) * Z;
+        const s = 1 + lump * fbm3(v.x * 3 + 1, v.y * 3, v.z * 3, 2);
+        X *= w * s; Y *= h * s; Z *= d * s;
+        Z += hunch * Math.max(0, yy) ** 1.5 * 0.18; Y -= hunch * Math.max(0, yy) ** 2 * 0.05;
+        v.set(X, Y, Z);
+      }, [0, y, 0], 0, col, skin, [18, 14]);
+    },
+    hips({ col, y = 0.95, w = 0.18, h = 0.12, d = 0.125 } = {}) { B([w, h, d], [0, y, 0], 0, col, 0, 0.08, [12, 8]); },
+    neck({ col, skin = 1, r = 0.055, top = [0, 1.57, 0.03] } = {}) { T([[0, 1.42, 0], top], r, 0, col, skin, { tub: 3 }); },
+    // head centred at p; zombie:true adds sunken sockets, glowing eyes and a hanging jaw
+    head({ col, p = [0, 1.63, 0.04], s = 1.08, zombie = false, nose = true, ears = true, jaw = 0, eyes = null } = {}) {
+      const r = 0.1 * s;
+      D(v => {
+        let X = v.x * 0.92, Y = v.y * 1.12, Z = v.z;
+        const low = smooth(-0.15, -0.95, v.y); X *= 1 - 0.3 * low; if (Z > 0) Z *= 1 - 0.1 * low;
+        if (Z < 0) Z *= 1.08; if (zombie) X *= 1 - 0.12 * Math.exp(-((v.y + 0.2) ** 2) * 10) * smooth(0.2, 0.8, v.z);
+        Z += 0.12 * Math.exp(-((v.y - 0.3) ** 2) * 20) * smooth(0.4, 0.9, v.z);
+        const k = 1 + 0.04 * fbm3(v.x * 3, v.y * 3 + 9, v.z * 3, 2); v.set(X * r * k, Y * r * k, Z * r * 1.02 * k);
+      }, p, 1, col, 1, [14, 11]);
+      const f = (x, y, z) => [p[0] + x * s, p[1] + y * s, p[2] + z * s];
+      if (nose) fine(() => B([0.017 * s, 0.026 * s, 0.02 * s], f(0, -0.01, 0.098), 1, col, 1, 0.05, [6, 5]));
+      if (ears) fine(() => { for (const sx of [-1, 1]) B([0.015 * s, 0.035 * s, 0.025 * s], f(sx * 0.09, 0.0, -0.005), 1, col, 1, 0.1, [6, 5]); });
+      if (zombie) {
+        for (const sx of [-1, 1]) {
+          B([0.03 * s, 0.024 * s, 0.02 * s], f(sx * 0.038, 0.028, 0.088), 1, C.dark, 0, 0.1, [7, 5]);
+          B([0.012 * s, 0.012 * s, 0.012 * s], f(sx * 0.038, 0.028, 0.098), 1, C.white, 2, 0, [6, 5]);
+        }
+        B([0.045 * s, 0.03 * s + jaw * 0.3, 0.03 * s], f(0, -0.065 - jaw * 0.3, 0.075), 1, C.dark, 0, 0.15, [8, 6]);
+        B([0.055 * s, 0.025 * s, 0.055 * s], f(0, -0.1 - jaw, 0.045), 1, col, 1, 0.12, [8, 6]);
+        fine(() => { for (let i = -2; i <= 2; i++) B([0.007 * s, 0.012 * s, 0.006 * s], f(i * 0.014, -0.05, 0.1), 1, C.bone, 0, 0, [4, 3]); });
+      } else if (eyes !== false) {
+        fine(() => { for (const sx of [-1, 1]) B([0.012 * s, 0.009 * s, 0.006 * s], f(sx * 0.035, 0.02, 0.092), 1, C.dark, 0, 0, [5, 4]); });
+      }
+    },
+    // hair: 'tufts' (patchy, zombies), 'short', 'long'
+    hair({ col, p = [0, 1.63, 0.04], style = 'short', seed = 0 } = {}) {
+      if (style === 'tufts') { const R = rng(seed + 3); for (let i = 0; i < (lo ? 2 : 5); i++) { const a = R() * TAU, e = 0.3 + R() * 0.9; B([0.045, 0.03, 0.045], [p[0] + Math.sin(a) * Math.cos(e) * 0.085, p[1] + Math.sin(e) * 0.1, p[2] - 0.01 + Math.cos(a) * Math.cos(e) * 0.085 - 0.02], 1, col, 0, 0.5, [7, 5]); } return; }
+      B([0.106, 0.075, 0.108], [p[0], p[1] + 0.05, p[2] - 0.015], 1, col, 0, style === 'long' ? 0.25 : 0.15, [12, 8]);
+      if (style === 'long') B([0.1, 0.12, 0.05], [p[0], p[1] - 0.04, p[2] - 0.08], 1, col, 0, 0.3, [10, 8]);
+    },
+    // arm from shoulder to hand: one continuous tube (shoulder - elbow - wrist), the sleeve / skin boundary is painted on.
+    // sleeve: 'long' | 'short' | 'none' | 'torn' (ragged edge at the elbow); col = sleeve colour, skin = skin colour,
+    // glove = colour or null, claw = zombie fingers, cuff = cuff colour, r = thickness scale
+    arm(sx, { col, skin, sleeve = 'long', glove = null, claw = false, r = 1, cuff = null, skinFlag = 1, seed = 0 } = {}) {
+      const P = S(sx), sh = J.sh(sx), el = J.el(sx), wr = J.wr(sx), sk = skinFlag;
+      const cut = sleeve === 'long' ? -9 : sleeve === 'none' ? 9 : sleeve === 'short' ? el[1] + 0.12 : el[1] + 0.01, jag = sleeve === 'torn' ? 0.04 : 0.008;
+      const paint = (x, y, z) => y + jag * noise3(x * 45 + seed, y * 45, z * 45) > cut ? [...col, 0] : [...skin, sk];
+      B([0.056 * r, 0.05 * r, 0.06 * r], [sh[0] * 0.9, sh[1] - 0.02, sh[2]], P, sleeve === 'none' ? skin : col, sleeve === 'none' ? sk : 0, 0.06, [10, 8]);
+      TC([[sh[0] * 0.98, sh[1] + 0.01, sh[2]], el, wr, [wr[0], wr[1] - 0.04, wr[2] + 0.004]], t => r * (t < 0.45 ? lerp(0.062, 0.046, t / 0.45) : 0.045 + 0.006 * Math.sin(Math.PI * Math.min(1, (t - 0.45) / 0.3)) - 0.012 * smooth(0.6, 1, t)), P, paint, { tub: 12, seed, cap1: false });
+      if (sleeve === 'short' || sleeve === 'torn') fine(() => rag(0.06 * r, 0.064 * r, sleeve === 'torn' ? 0.07 : 0.05, [el[0] * 0.99, cut + 0.04, el[2]], P, col, { jag: sleeve === 'torn' ? 0.06 : 0.01, seg: 9, rows: 2, seed: seed + 5, rot: [0.03, 0, sx * 0.06] }));
+      if (cuff) T([[wr[0], wr[1] + 0.07, wr[2]], [wr[0], wr[1] + 0.01, wr[2]]], 0.05 * r, P, cuff, 0, { tub: 2, cap0: false, cap1: false, lump: 0.03 });
+      F.hand(sx, { col: glove || skin, skin: glove ? 0 : sk, claw, r });
+    },
+    hand(sx, { col, skin = 1, claw = false, r = 1 } = {}) {
+      const P = S(sx), h = J.hand(sx);
+      B([0.042 * r, 0.064 * r, 0.027 * r], h, P, col, skin, 0.08, [9, 7]);
+      fine(() => {
+        B([0.016 * r, 0.038 * r, 0.016 * r], [h[0] - sx * 0.008, h[1] + 0.01, h[2] + 0.032], P, col, skin, 0.05, [5, 4]);
+        if (claw) for (let i = -1; i <= 1; i++) T([[h[0] + i * 0.024, h[1] - 0.04, h[2]], [h[0] + i * 0.027, h[1] - 0.1, h[2] + 0.02], [h[0] + i * 0.028, h[1] - 0.13, h[2] + 0.055]], t => 0.013 * (1 - 0.5 * t), P, col, skin, { tub: 4, rad: 5, lump: 0 });
+      });
+    },
+    // leg: one continuous tube hip - knee - ankle - into the foot; pants / skin boundary painted on.
+    // pants: 'long' | 'torn' | 'shorts' | 'none'; boot = colour | null (bare foot); bootH = boot shaft height above the ankle
+    leg(sx, { col, skin, pants = 'long', boot = C.dark, bootH = 0.12, r = 1, seed = 0, cuff = null } = {}) {
+      const P = LG(sx), hp = J.hip(sx), kn = J.kn(sx), an = J.an(sx);
+      const cut = pants === 'long' ? -9 : pants === 'none' ? 9 : pants === 'shorts' ? kn[1] + 0.14 : kn[1] - 0.07, jag = pants === 'torn' ? 0.05 : 0.008;
+      const paint = (x, y, z) => y + jag * noise3(x * 40 + seed, y * 40, z * 40) > cut ? [...col, 0] : [...skin, 1];
+      TC([[hp[0], hp[1] + 0.02, hp[2]], kn, an, [an[0], 0.035, an[2] + 0.015]], t => r * (t < 0.5 ? lerp(0.08, 0.056, t / 0.5) : 0.056 + 0.008 * Math.sin(Math.PI * Math.min(1, (t - 0.5) / 0.3)) - 0.014 * smooth(0.75, 1, t)), P, paint, { tub: 14, seed, cap1: false });
+      if (pants === 'torn' || pants === 'shorts') fine(() => rag(0.064 * r, 0.068 * r, pants === 'torn' ? 0.08 : 0.05, [kn[0], cut + 0.05, kn[2] + 0.005], P, col, { jag: pants === 'torn' ? 0.07 : 0.015, seg: 9, rows: 2, seed: seed + 9 }));
+      if (cuff) T([[an[0], an[1] + bootH + 0.05, an[2]], [an[0], an[1] + bootH - 0.02, an[2]]], 0.055 * r, P, cuff, 0, { tub: 2, lump: 0.03, cap0: false, cap1: false });
+      if (boot) {
+        if (bootH > 0.05) T([[an[0], an[1] + bootH, an[2]], [an[0], 0.05, an[2] + 0.008]], 0.051 * r, P, boot, 0, { tub: 3, lump: 0.03, cap0: false });
+        B([0.056 * r, 0.05, 0.122], [an[0], 0.05, an[2] + 0.045], P, boot, 0, 0.05, [10, 7]);
+        fine(() => box(0.11 * r, 0.024, 0.24, [an[0], 0.012, an[2] + 0.045], P, C.dark));
+      } else B([0.046 * r, 0.04, 0.11], [an[0], 0.04, an[2] + 0.045], P, skin, 1, 0.12, [8, 6]);
+    },
+    // ---- clothing / gear (all on the torso unless a part is given)
+    // hanging skirt / coat tails / ragged shirt hem from y0 down by h; open = front gap angle for open coats
+    skirt({ col, y0 = 1.0, h = 0.25, r0 = 0.19, r1 = 0.22, jag = 0, open = 0, sz = 0.72, seed = 0, flare = 0, part = 0 } = {}) {
+      rag(r0, r1, h, [0, y0, 0], part, col, { jag, open, sz, seed, flare });
+    },
+    belt({ col = C.leather, y = 0.99, buckle = C.brass, w = 0.19, d = 0.135 } = {}) {
+      T(Array.from({ length: 9 }, (_, i) => { const a = i / 8 * TAU; return [Math.sin(a) * w, y, Math.cos(a) * d]; }), 0.026, 0, col, 0, { tub: 16, rad: 4, lump: 0, cap0: false, cap1: false });
+      if (buckle) fine(() => box(0.05, 0.045, 0.02, [0, y, d + 0.012], 0, buckle));
+    },
+    // diagonal strap across the chest from the left shoulder to the right hip (sx flips)
+    strap({ col = C.leather, sx = 1, w = 0.03 } = {}) {
+      const pts = [[sx * 0.15, 1.46, 0.07], [sx * 0.02, 1.3, 0.155], [-sx * 0.12, 1.08, 0.15], [-sx * 0.19, 0.98, 0.02], [-sx * 0.05, 1.04, -0.13], [sx * 0.1, 1.3, -0.135], [sx * 0.15, 1.46, 0.07]];
+      T(pts, w * 0.5, 0, col, 0, { tub: 18, rad: 4, lump: 0, sz: 0.5 });
+    },
+    pouch({ p, col = C.leather, s = 1 } = {}) { box(0.08 * s, 0.09 * s, 0.05 * s, p, 0, col); },
+    collar({ col, y = 1.45, r = 0.1 } = {}) { T(Array.from({ length: 9 }, (_, i) => { const a = i / 8 * TAU; return [Math.sin(a) * r, y + 0.015 * Math.cos(a), Math.cos(a) * r * 0.85 + 0.02]; }), 0.035, 0, col, 0, { tub: 12, rad: 5, lump: 0.15, cap0: false, cap1: false }); },
+    // scarf: collar ring + a tail hanging at the back
+    scarf({ col, y = 1.46 } = {}) { F.collar({ col, y, r: 0.095 }); fine(() => T([[0.03, y - 0.02, -0.1], [0.05, y - 0.15, -0.14], [0.03, y - 0.3, -0.15]], 0.035, 0, col, 0, { tub: 4, rad: 5, sx: 1, sz: 0.4 })); },
+    // hats: 'kettle' (steel brimmed helmet), 'brim' (wide-brim hat), 'hood', 'cap'
+    hat(type, { col, col2 = col, p = [0, 1.63, 0.04] } = {}) {
+      const [x, y, z] = p;
+      if (type === 'kettle') {
+        B([0.115, 0.085, 0.12], [x, y + 0.055, z - 0.005], 1, col, 0, 0.02, [14, 8]);
+        L.push(tag(xf(new THREE.CylinderGeometry(0.15, 0.165, 0.022, lo ? 8 : 18), [x, y + 0.035, z], [-0.08, 0, 0]), 1, col, 0));
+        fine(() => T(Array.from({ length: 9 }, (_, i) => { const a = i / 8 * TAU; return [x + Math.sin(a) * 0.118, y + 0.04, z + Math.cos(a) * 0.123]; }), 0.012, 1, col2, 0, { tub: 12, rad: 4, lump: 0, cap0: false, cap1: false }));
+      } else if (type === 'brim') {
+        L.push(tag(xf(new THREE.CylinderGeometry(0.075, 0.1, 0.12, lo ? 7 : 12), [x, y + 0.11, z - 0.01], [-0.12, 0, 0]), 1, col, 0));
+        L.push(tag(xf(new THREE.CylinderGeometry(0.19, 0.2, 0.02, lo ? 8 : 18), [x, y + 0.055, z], [-0.12, 0, 0]), 1, col, 0));
+        fine(() => L.push(tag(xf(new THREE.CylinderGeometry(0.102, 0.104, 0.025, 12), [x, y + 0.075, z - 0.008], [-0.12, 0, 0]), 1, col2, 0)));
+      } else if (type === 'hood') {
+        D(v => { let Z = v.z; if (Z > 0.55) Z = 0.55 + (Z - 0.55) * 0.2; v.set(v.x * 0.125, v.y * 0.135, Z * 0.13); }, [x, y + 0.02, z - 0.02], 1, col, 0, [14, 10]);
+        rag(0.14, 0.21, 0.13, [x, y - 0.07, z - 0.04], 0, col, { open: 1.6, sz: 0.8, seg: 12, rows: 2 });
+      } else if (type === 'cap') {
+        B([0.108, 0.06, 0.11], [x, y + 0.055, z - 0.01], 1, col, 0, 0.05, [12, 8]);
+        box(0.12, 0.012, 0.08, [x, y + 0.045, z + 0.11], 1, col2, [-0.15, 0, 0]);
+      }
+    },
+    // back gear
+    quiver({ col = C.leather, fl = C.white } = {}) {
+      T([[0.09, 1.18, -0.16], [0.16, 1.62, -0.19]], 0.045, 0, col, 0, { tub: 3, lump: 0.04 });
+      fine(() => { for (let i = 0; i < 4; i++) T([[0.14 + i * 0.008, 1.55, -0.18 + i * 0.012], [0.17 + i * 0.01, 1.7, -0.2 + i * 0.015]], 0.008, 0, fl, 0, { tub: 1, rad: 3, lump: 0 }); });
+    },
+    pack({ col = C.leather, roll = null } = {}) {
+      box(0.26, 0.28, 0.12, [0, 1.25, -0.2], 0, col, [0.05, 0, 0]);
+      if (roll) T([[-0.17, 1.42, -0.2], [0.17, 1.42, -0.2]], 0.055, 0, roll, 0, { tub: 3, lump: 0.05 });
+    },
+    // weapons (part 6). hand at J.hand(-1)
+    weapon(type, { wood = C.wood, metal = C.steel, brass = C.brass } = {}) {
+      const x = -0.17, z = 0.06, h = J.hand(-1)[1];
+      if (type === 'crossbow') {
+        box(0.05, 0.62, 0.07, [x, h - 0.16, z], 6, wood);
+        box(0.035, 0.18, 0.06, [x, h + 0.15, z - 0.02], 6, wood, [0.25, 0, 0]);
+        T([[x - 0.32, h - 0.38, z + 0.01], [x - 0.15, h - 0.43, z + 0.01], [x, h - 0.45, z + 0.01], [x + 0.15, h - 0.43, z + 0.01], [x + 0.32, h - 0.38, z + 0.01]], t => 0.022 - 0.01 * Math.abs(t - 0.5), 6, metal, 0, { tub: 8, rad: 5, lump: 0, sz: 0.6 });
+        fine(() => { beam([x - 0.31, h - 0.38, z + 0.01], [x, h - 0.2, z + 0.02], 0.008, 0.008, 6, C.white); beam([x + 0.31, h - 0.38, z + 0.01], [x, h - 0.2, z + 0.02], 0.008, 0.008, 6, C.white); beam([x, h - 0.2, z + 0.045], [x, h - 0.56, z + 0.045], 0.014, 0.014, 6, brass); });
+      } else if (type === 'rifle') {
+        box(0.05, 0.34, 0.08, [x, h + 0.13, z - 0.01], 6, wood, [0.12, 0, 0]);
+        box(0.045, 0.3, 0.06, [x, h - 0.12, z], 6, wood);
+        T([[x, h - 0.05, z + 0.025], [x, h - 0.95, z + 0.025]], 0.013, 6, metal, 0, { tub: 2, rad: 6, lump: 0, cap0: false, cap1: false });
+        fine(() => { T([[x, h + 0.02, z + 0.07], [x, h - 0.26, z + 0.07]], 0.017, 6, C.dark, 0, { tub: 2, rad: 6, lump: 0 }); box(0.02, 0.04, 0.03, [x, h - 0.02, z + 0.05], 6, brass); box(0.02, 0.05, 0.02, [x, h - 0.93, z + 0.045], 6, metal); });
+      } else if (type === 'club') {
+        T([[x, h + 0.08, z], [x, h - 0.5, z + 0.02]], t => 0.025 + 0.03 * t, 6, wood, 0, { tub: 4, lump: 0.2 });
+      }
+    },
+    wound({ p, s = 1, part = 0 } = {}) { B([0.045 * s, 0.055 * s, 0.025 * s], p, part, C.blood, 0, 0.3, [8, 6]); },
+  };
+  build(F);
+  return mergeGeometries(L);
+}
+
+// ===== lib/ghost.js =====
+// ghost.js - RTS placement preview: the real model drawn in place with a green / red glowing overlay and a
+// footprint grid of cells under it. Needs THREE. See lib/README.md.
+//
+//   const ghost = PlacementGhost(scene, { time: uniforms.uTime });
+//   every frame:  ghost.begin();
+//                 ghost.model('house', () => buildHouseGroup(), x, z, ok);          // cached Object3D, real materials
+//                 ghost.inst('wall', wallGeo, wallMat, x, z, ok, ry);              // many copies (wall drag lines)
+//                 ghost.cell(cx, cz, 1, cellOk);                                   // one footprint square per cell
+//                 ghost.end();
+//   ghost.hide() hides everything.
+function ghostOverlayMat(time, col = [0.3, 1.5, 0.4]) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uTime: time, uCol: { value: new THREE.Color(...col) } },
+    vertexShader: /* glsl */`
+      uniform vec3 uCol; varying vec3 vN; varying vec3 vV; varying vec3 vC; varying float vY;
+      void main() {
+        vec4 p = vec4(position, 1.0); vec3 n = normal;
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+        #endif
+        vec4 w = modelMatrix * p; vY = w.y; vec4 mv = viewMatrix * w; vV = -mv.xyz;
+        vN = normalize(mat3(viewMatrix) * mat3(modelMatrix) * n);
+        vC = uCol;
+        #ifdef USE_INSTANCING_COLOR
+          vC = instanceColor;
+        #endif
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */`
+      uniform float uTime; varying vec3 vN; varying vec3 vV; varying vec3 vC; varying float vY;
+      void main() {
+        float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);
+        float scan = smoothstep(0.75, 1.0, sin(vY * 9.0 - uTime * 5.0));
+        gl_FragColor = vec4(vC * (0.16 + 0.75 * f + 0.25 * scan), 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+}
+function PlacementGhost(scene, o = {}) {
+  const time = o.time ?? { value: 0 }, maxCells = o.maxCells ?? 400;
+  const OK = new THREE.Color(...(o.ok ?? [0.3, 1.5, 0.4])), BAD = new THREE.Color(...(o.bad ?? [1.8, 0.25, 0.15]));
+  const dummy = new THREE.Object3D();
+  // footprint cells: square with a bright border, coloured per instance
+  const cellMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: time },
+    vertexShader: /* glsl */`varying vec2 vUv; varying vec3 vC;
+      void main() { vUv = uv; vC = vec3(1.0);
+        #ifdef USE_INSTANCING_COLOR
+          vC = instanceColor;
+        #endif
+        gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */`uniform float uTime; varying vec2 vUv; varying vec3 vC;
+      void main() { float e = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+        float line = 1.0 - smoothstep(0.035, 0.075, e);
+        gl_FragColor = vec4(vC * (0.12 + 0.05 * sin(uTime * 4.0) + 0.75 * line), 1.0); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const cells = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), cellMat, maxCells);
+  cells.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(maxCells * 3), 3);
+  cells.frustumCulled = false; cells.count = 0; cells.renderOrder = 5; scene.add(cells);
+  const overOK = ghostOverlayMat(time, o.ok), overBAD = ghostOverlayMat(time, o.bad ?? [1.8, 0.25, 0.15]);
+  const models = new Map(), insts = new Map();
+  let nCells = 0;
+  const api = {
+    begin() { nCells = 0; for (const m of models.values()) m.group.visible = false; for (const v of insts.values()) v.n = 0; },
+    cell(x, z, size, ok) {
+      if (nCells >= maxCells) return;
+      dummy.position.set(x, o.y ?? 0.05, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(size * 0.98, 1, size * 0.98); dummy.updateMatrix();
+      cells.setMatrixAt(nCells, dummy.matrix); cells.setColorAt(nCells, ok ? OK : BAD); nCells++;
+    },
+    // one cached model; make() is called once per key and must return an Object3D with meshes
+    model(key, make, x, z, ok, ry = 0) {
+      let m = models.get(key);
+      if (!m) {
+        const group = new THREE.Group(), base = make(), over = [];
+        base.traverse(c => { if (c.isMesh) { c.castShadow = false; c.receiveShadow = true; } });
+        group.add(base);
+        base.updateMatrixWorld(true);
+        base.traverse(c => { if (c.isMesh && !c.material.transparent) { const ov = new THREE.Mesh(c.geometry, overOK); ov.matrixAutoUpdate = false; ov.matrix.copy(c.matrixWorld); ov.renderOrder = 6; group.add(ov); over.push(ov); } });
+        m = { group, over }; models.set(key, m); scene.add(group);
+      }
+      m.group.visible = true; m.group.position.set(x, 0, z); m.group.rotation.y = ry;
+      for (const ov of m.over) ov.material = ok ? overOK : overBAD;
+      return m.group;
+    },
+    // instanced copies of one geometry (e.g. a row of wall segments while dragging)
+    inst(key, geo, mat, x, z, ok, ry = 0, max = 400) {
+      let v = insts.get(key);
+      if (!v) {
+        const base = new THREE.InstancedMesh(geo, mat, max), over = new THREE.InstancedMesh(geo, overOK, max);
+        over.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+        for (const im of [base, over]) { im.frustumCulled = false; im.count = 0; scene.add(im); }
+        over.renderOrder = 6; base.receiveShadow = true;
+        v = { base, over, n: 0, max }; insts.set(key, v);
+      }
+      if (v.n >= v.max) return;
+      dummy.position.set(x, 0, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(1); dummy.updateMatrix();
+      v.base.setMatrixAt(v.n, dummy.matrix); v.over.setMatrixAt(v.n, dummy.matrix); v.over.setColorAt(v.n, ok ? OK : BAD); v.n++;
+    },
+    end() {
+      cells.count = nCells; cells.instanceMatrix.needsUpdate = true; if (cells.instanceColor) cells.instanceColor.needsUpdate = true;
+      for (const v of insts.values()) for (const im of [v.base, v.over]) { im.count = v.n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    },
+    hide() { api.begin(); api.end(); },
+  };
+  return api;
+}
+
+// ===== lib/snap.js =====
+// snap.js - dev helper: save what the WebGL canvas shows to web/.snaps/<name>.png through serve.js (POST /__snap),
+// so the image can be opened from disk. Works with preserveDrawingBuffer:false because the read happens in a
+// requestAnimationFrame callback queued after the page's own render callback.
+//   await devSnap(renderer.domElement, 'houses')   -> resolves to the saved file path
+function devSnap(canvas, name = 'snap') {
+  return new Promise((res, rej) => requestAnimationFrame(() => {
+    const url = canvas.toDataURL('image/png');
+    fetch('/__snap?name=' + encodeURIComponent(name), { method: 'POST', body: url }).then(r => r.text()).then(res, rej);
+  }));
+}
+
+// ===== src/00_util.js =====
+// 00_util.js - game globals, shared shaders and materials.
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TEST = location.hash === '#test';
 // ---------------------------------------------------------------- shared GLSL
 const GU = {
   uTime: { value: 0 }, uRage: { value: 0 },
@@ -553,17 +1104,17 @@ void crowdPose(inout vec3 p, inout vec3 n){
 }
 `;
 const CROWD_FRAG_PARS = /* glsl */`
-uniform float uTime; uniform float uNS; uniform float uBump; uniform vec3 uGlow; uniform vec3 uEye; uniform vec3 uRim;
+uniform float uTime; uniform float uNS; uniform float uBump; uniform float uVary; uniform vec3 uGlow; uniform vec3 uEye; uniform vec3 uRim;
 varying vec3 vObj; varying float vSkin;
 float gH=0.0; float gCrev=0.0; float gVein=0.0;
 ${NOISE}
 `;
 function crowdMat(o = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? 0.75, metalness: 0 });
-  m.defines = {}; for (const d of (o.defs || [])) m.defines[d] = '';
+  m.defines = {}; for (const d of (o.defs || [])) m.defines[d] = ''; if (o.veins === false) m.defines.NOVEIN = '';
   const U = {
     uPiv: { value: (o.piv || [[0, 1, 0], [0, 1.5, 0], [0.2, 1.4, 0], [-0.2, 1.4, 0], [0.1, 0.95, 0], [-0.1, 0.95, 0]]).map(a => new V3(...a)) },
-    uKind: { value: o.kind ?? 0 }, uAtk: { value: o.atk ?? 1.3 }, uNS: { value: o.ns ?? 6 }, uBump: { value: o.bump ?? 0.006 },
+    uKind: { value: o.kind ?? 0 }, uAtk: { value: o.atk ?? 1.3 }, uNS: { value: o.ns ?? 6 }, uBump: { value: o.bump ?? 0.006 }, uVary: { value: o.vary ?? 1 },
     uGlow: { value: new THREE.Color(...(o.glow ?? [0.3, 0.9, 0.2])) }, uRim: { value: new THREE.Color(...(o.rim ?? [0, 0, 0])) }, uEye: { value: new THREE.Color(...(o.eye ?? [4, 1.2, 0.2])) },
   };
   m.userData.U = U;
@@ -583,9 +1134,9 @@ function crowdMat(o = {}) {
           vec3 P = vObj * uNS;
           float n1 = fbm(P); float n3 = snoise(P*6.0 + 2.0);
           gCrev = smoothstep(0.05, -0.5, n1);
-          vec3 col = diffuseColor.rgb * (0.82 + 0.3*n1 + 0.1*n3);
-          col = mix(col, col*0.3, gCrev*0.55);
-          #ifndef STATIC
+          vec3 col = diffuseColor.rgb * (1.0 + uVary*(-0.18 + 0.3*n1 + 0.1*n3));
+          col = mix(col, col*0.3, gCrev*0.55*uVary);
+          #if !defined(STATIC) && !defined(NOVEIN)
             float vn = abs(snoise(P*1.7 + 3.0));
             gVein = (1.0 - smoothstep(0.0, 0.07, vn)) * clamp(vSkin, 0.0, 1.0) * smoothstep(0.0, 0.5, snoise(P*0.6 + 2.0));
             col = mix(col, col*vec3(0.45,0.75,0.4), gVein);
@@ -723,6 +1274,7 @@ function camUpdate(dt) {
   const pitch = lerp(0.72, 1.08, smooth(14, 100, CAM.dist));
   camera.position.set(CAM.tx + Math.sin(CAM.yaw) * Math.cos(pitch) * CAM.dist, Math.sin(pitch) * CAM.dist, CAM.tz + Math.cos(CAM.yaw) * Math.cos(pitch) * CAM.dist);
   camera.lookAt(CAM.tx, 0.5, CAM.tz);
+  if (CAM.fix) { camera.position.set(...CAM.fix.pos); camera.lookAt(...CAM.fix.at); } // debug close-ups: __dbg.CAM.fix = { pos, at }
   CAM.shake *= Math.exp(-dt * 5);
   if (CAM.shake > 0.002) {
     const t = performance.now() * 0.02;
@@ -1083,6 +1635,7 @@ const M = {
   thatch: triMat(TX.thatch, { scale: 0.55, rough: [0.8, 1.0], nstr: 1.5 }),
   tiles: triMat(TX.shingles, { scale: 0.55, rough: [0.4, 0.9], nstr: 1.4 }),
   cloth: surfMat({ a: [0.35, 0.05, 0.03], b: [0.22, 0.03, 0.02], c: [0.12, 0.05, 0.03], d: [0.04, 0.01, 0.005], ns: 5, bump: 0.006, rough: 0.9, cmix: 0.4, side: THREE.DoubleSide, world: true }),
+  burlap: surfMat({ a: [0.3, 0.24, 0.15], b: [0.22, 0.17, 0.1], c: [0.15, 0.11, 0.06], d: [0.05, 0.04, 0.02], ns: 9, bump: 0.008, rough: 0.95, cmix: 0.3 }),
   eye: new THREE.MeshBasicMaterial({ color: new THREE.Color(7.0, 2.4, 0.4) }),
   gem: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 4.0, 0.5) }),
   coal: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 0.8, 0.12) }),
@@ -1495,77 +2048,108 @@ function nearestFree(c) {
 // ===== src/04_models.js =====
 // 04_models.js - instanced crowd models (zombies, soldiers) and the procedural boss.
 
-// ---------------------------------------------------------------- crowd geometry
-const SKIN = [0.15, 0.18, 0.125], SHIRT = [0.13, 0.11, 0.085], PANTS = [0.055, 0.055, 0.065], DARK = [0.02, 0.018, 0.016];
-function humanGeo(o) {
-  const L = [], s = o.side ?? 1, lo = !!o.lod;
-  const T = (pts, r, part, col, skin = 0, opt = {}) => L.push(tag(tubeGeo(pts, typeof r === 'function' ? r : () => r, { tub: lo ? 3 : opt.tub ?? 8, rad: lo ? 5 : opt.rad ?? 8, lump: opt.lump ?? 0.12, freq: 6, sx: opt.sx ?? 1, sz: opt.sz ?? 1, cap0: opt.cap0 ?? true, cap1: opt.cap1 ?? true }), part, col, skin));
-  const B = (sc, p, part, col, skin = 0, amt = 0.12, res = [16, 12]) => { if (lo && skin === 2) return; L.push(tag(xf(blobGeo(lumpy(...sc, amt, 4, p[0] * 7 + p[1]), lo ? Math.min(res[0], 7) : res[0], lo ? Math.min(res[1], 5) : res[1]), p), part, col, skin)); }
-  const box = (w, h, d, p, part, col) => L.push(tag(xf(roughBox(w, h, d, 0.01, 2), p), part, col, 0));
-  o.build({ T, B, box, L });
-  return mergeGeometries(L);
-}
-const ZPIV = [[0, 1.0, 0], [0, 1.5, 0.03], [0.21, 1.42, 0], [-0.21, 1.42, 0], [0.1, 0.95, 0], [-0.1, 0.95, 0]];
-const walkerBuild = ({ T, B }) => {
-  B([0.2, 0.29, 0.13], [0, 1.22, 0], 0, SHIRT);
-  B([0.12, 0.1, 0.06], [0.05, 1.08, 0.08], 0, SKIN, 1, 0.2, [10, 8]);
-  B([0.18, 0.12, 0.12], [0, 0.97, 0], 0, PANTS);
-  T([[0, 1.43, 0], [0, 1.56, 0.03]], 0.055, 0, SKIN, 1);
-  B([0.105, 0.125, 0.115], [0, 1.63, 0.04], 1, SKIN, 1, 0.15);
-  B([0.075, 0.035, 0.07], [0, 1.535, 0.085], 1, SKIN, 1, 0.1, [10, 8]);
-  B([0.1, 0.05, 0.1], [0, 1.72, 0.02], 1, DARK, 0, 0.3, [10, 8]);
-  for (const sx of [-1, 1]) {
-    B([0.018, 0.018, 0.018], [sx * 0.042, 1.648, 0.142], 1, [1, 1, 1], 2, 0, [6, 5]);
-    const part = sx > 0 ? 2 : 3;
-    T([[sx * 0.21, 1.45, 0], [sx * 0.23, 1.15, 0.01]], 0.06, part, SHIRT, 0);
-    T([[sx * 0.23, 1.17, 0.01], [sx * 0.235, 0.85, 0.03]], 0.045, part, SKIN, 1);
-    B([0.04, 0.065, 0.03], [sx * 0.235, 0.8, 0.035], part, SKIN, 1, 0.2, [8, 6]);
-    const lp = sx > 0 ? 4 : 5;
-    T([[sx * 0.1, 0.98, 0], [sx * 0.1, 0.5, 0.02], [sx * 0.1, 0.09, 0]], t => 0.075 - 0.02 * t, lp, PANTS, 0, { tub: 10 });
-    B([0.055, 0.04, 0.11], [sx * 0.1, 0.04, 0.05], lp, DARK, 0, 0.1, [8, 6]);
-  }
+// ---------------------------------------------------------------- crowd geometry (lib/figure.js)
+const ZPIV = FIG_PIV, SPIV = FIG_PIV;
+const ZK = { shirt: [0.13, 0.11, 0.085], coat: [0.085, 0.07, 0.058], shirt2: [0.075, 0.085, 0.1], pants: [0.055, 0.055, 0.065], pants2: [0.09, 0.075, 0.05], hair: [0.03, 0.025, 0.02] };
+// walker A: torn shirt, one bare arm, a lost shoe
+const walkerA = F => {
+  const sk = FIG_COL.zskin, C = FIG_COL;
+  F.torso({ col: ZK.shirt, hunch: 0.15 });
+  F.skirt({ col: ZK.shirt, y0: 1.04, h: 0.1, r0: 0.18, r1: 0.2, jag: 0.09, seed: 1 });
+  F.fine(() => F.B([0.075, 0.09, 0.045], [0.09, 1.12, 0.105], 0, sk, 1, 0.15, [8, 6]));
+  F.hips({ col: ZK.pants }); F.belt({ buckle: null });
+  F.neck({ col: sk }); F.head({ col: sk, zombie: true, jaw: 0.02 }); F.hair({ col: ZK.hair, style: 'tufts', seed: 2 });
+  F.wound({ p: [0.1, 1.2, 0.12] }); F.wound({ p: [-0.06, 1.5, 0.08], s: 0.6 });
+  F.arm(1, { col: ZK.shirt, skin: sk, sleeve: 'torn', claw: true, seed: 3 });
+  F.arm(-1, { col: ZK.shirt, skin: sk, sleeve: 'none', claw: true, seed: 4 });
+  F.leg(1, { col: ZK.pants, skin: sk, pants: 'torn', boot: C.dark, bootH: 0, seed: 5 });
+  F.leg(-1, { col: ZK.pants, skin: sk, pants: 'long', boot: null, seed: 6 });
 };
-const walkerGeo = humanGeo({ build: walkerBuild }), walkerGeoLo = humanGeo({ build: walkerBuild, lod: true });
+// walker B: townsman in a ragged long coat
+const walkerB = F => {
+  const sk = FIG_COL.zskinPale, C = FIG_COL;
+  F.torso({ col: ZK.coat, hunch: 0.15, w: 0.205 });
+  F.fine(() => F.B([0.06, 0.2, 0.03], [0, 1.26, 0.115], 0, ZK.shirt2, 0, 0.08, [8, 8]));
+  F.skirt({ col: ZK.coat, y0: 1.02, h: 0.38, r0: 0.19, r1: 0.24, open: 0.9, jag: 0.12, seed: 8 });
+  F.hips({ col: ZK.pants2 });
+  F.neck({ col: sk }); F.head({ col: sk, zombie: true, jaw: 0.035 }); F.hair({ col: ZK.hair, style: 'short' });
+  F.collar({ col: ZK.coat, y: 1.45 });
+  F.wound({ p: [-0.14, 1.36, 0.08], s: 0.8 });
+  F.arm(1, { col: ZK.coat, skin: sk, sleeve: 'long', claw: true, seed: 9 });
+  F.arm(-1, { col: ZK.coat, skin: sk, sleeve: 'torn', claw: true, seed: 10 });
+  F.leg(1, { col: ZK.pants2, skin: sk, pants: 'long', boot: C.leather, bootH: 0.1, seed: 11 });
+  F.leg(-1, { col: ZK.pants2, skin: sk, pants: 'torn', boot: C.leather, bootH: 0.0, seed: 12 });
+};
+// runner: lean, shirtless, ribs showing, bare feet
+const runnerB = F => {
+  const sk = FIG_COL.zskinPale, rib = [0.1, 0.11, 0.08];
+  F.torso({ col: sk, skin: 1, w: 0.18, d: 0.115, chest: 0.05, lump: 0.09 });
+  F.fine(() => { for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) F.T([[sx * 0.05, 1.33 - i * 0.055, 0.115], [sx * 0.13, 1.3 - i * 0.055, 0.08], [sx * 0.17, 1.25 - i * 0.05, 0.0]], 0.009, 0, rib, 1, { tub: 4, rad: 4, lump: 0 }); });
+  F.hips({ col: ZK.pants2, w: 0.17 });
+  F.neck({ col: sk, r: 0.05 }); F.head({ col: sk, zombie: true, jaw: 0.05 }); F.hair({ col: ZK.hair, style: 'tufts', seed: 7 });
+  F.wound({ p: [-0.08, 1.15, 0.11], s: 1.2 }); F.wound({ p: [0.12, 1.35, -0.1], s: 0.9 });
+  F.arm(1, { col: sk, skin: sk, sleeve: 'none', claw: true, r: 0.9, seed: 13 });
+  F.arm(-1, { col: sk, skin: sk, sleeve: 'none', claw: true, r: 0.9, seed: 14 });
+  F.leg(1, { col: ZK.pants2, skin: sk, pants: 'shorts', boot: null, r: 0.92, seed: 15 });
+  F.leg(-1, { col: ZK.pants2, skin: sk, pants: 'torn', boot: null, r: 0.92, seed: 16 });
+};
 const FPIV = [[0, 1.05, 0], [0, 1.75, 0.15], [0.5, 1.6, 0], [-0.5, 1.6, 0], [0.21, 0.9, 0], [-0.21, 0.9, 0]];
-const fattyBuild = ({ T, B }) => {
-  B([0.5, 0.55, 0.45], [0, 1.28, 0.03], 0, SKIN, 1, 0.15, [24, 18]);
-  B([0.42, 0.38, 0.38], [0, 1.02, 0.17], 0, SKIN, 1, 0.12, [20, 14]);
-  B([0.46, 0.2, 0.4], [0, 0.88, 0.04], 0, PANTS, 0, 0.2, [16, 10]);
-  for (let k = 0; k < 6; k++) { const a = k * 1.1, y = 1.3 + 0.25 * Math.sin(k * 2.3); B([0.05, 0.05, 0.05], [Math.sin(a) * 0.38, y, -0.3 - 0.08 * Math.cos(k)], 0, [1, 1, 1], 2, 0.1, [8, 6]); }
-  B([0.15, 0.16, 0.15], [0, 1.86, 0.22], 1, SKIN, 1, 0.15);
+// fatty: bloated body with glowing pustules, torn overalls and straps, tiny head
+const fattyB = F => {
+  const sk = FIG_COL.zskin, C = FIG_COL, ov = [0.07, 0.08, 0.1], { B, T } = F;
+  B([0.5, 0.55, 0.45], [0, 1.28, 0.03], 0, sk, 1, 0.15, [22, 16]);
+  B([0.42, 0.38, 0.38], [0, 1.02, 0.17], 0, sk, 1, 0.12, [18, 12]);
+  F.rag(0.47, 0.5, 0.34, [0, 1.02, 0.04], 0, ov, { jag: 0.12, sz: 0.95, seed: 3, seg: 16 });
+  B([0.46, 0.2, 0.4], [0, 0.88, 0.04], 0, ov, 0, 0.2, [14, 9]);
+  F.fine(() => { for (const sx of [-1, 1]) T([[sx * 0.22, 1.0, 0.5], [sx * 0.28, 1.45, 0.42], [sx * 0.33, 1.72, 0.1], [sx * 0.3, 1.6, -0.35], [sx * 0.24, 1.1, -0.42]], 0.035, 0, C.leather, 0, { tub: 14, rad: 4, lump: 0, sz: 0.4 }); });
+  for (let k = 0; k < 7; k++) { const a = k * 1.1, y = 1.3 + 0.25 * Math.sin(k * 2.3); B([0.055, 0.055, 0.05], [Math.sin(a) * 0.4, y, -0.3 - 0.08 * Math.cos(k)], 0, C.white, 2, 0.1, [7, 5]); }
+  F.wound({ p: [0.25, 1.15, 0.42], s: 2 });
+  F.head({ col: sk, p: [0, 1.86, 0.24], s: 1.45, zombie: true, jaw: 0.03, ears: false });
   for (const sx of [-1, 1]) {
-    B([0.02, 0.02, 0.02], [sx * 0.055, 1.89, 0.355], 1, [1, 1, 1], 2, 0, [6, 5]);
     const part = sx > 0 ? 2 : 3;
-    T([[sx * 0.5, 1.64, 0], [sx * 0.56, 1.2, 0.02]], 0.16, part, SKIN, 1, { tub: 8, rad: 10 });
-    T([[sx * 0.56, 1.22, 0.02], [sx * 0.57, 0.75, 0.05]], 0.14, part, SKIN, 1, { tub: 8, rad: 10 });
-    B([0.12, 0.13, 0.1], [sx * 0.57, 0.66, 0.06], part, SKIN, 1, 0.2, [10, 8]);
+    B([0.2, 0.17, 0.19], [sx * 0.48, 1.66, 0], part, sk, 1, 0.15, [12, 9]);
+    T([[sx * 0.5, 1.64, 0], [sx * 0.56, 1.2, 0.02]], 0.16, part, sk, 1, { tub: 8, rad: 10 });
+    T([[sx * 0.56, 1.22, 0.02], [sx * 0.57, 0.75, 0.05]], 0.14, part, sk, 1, { tub: 8, rad: 10 });
+    F.fine(() => T([[sx * 0.565, 1.02, 0.03], [sx * 0.567, 0.9, 0.04]], 0.15, part, [0.3, 0.28, 0.22], 0, { tub: 3, rad: 10, lump: 0.25, cap0: false, cap1: false }));
+    B([0.12, 0.13, 0.1], [sx * 0.57, 0.66, 0.06], part, sk, 1, 0.2, [10, 8]);
+    F.fine(() => { for (let i = -1; i <= 1; i++) T([[sx * 0.57 + i * 0.05, 0.56, 0.08], [sx * 0.57 + i * 0.055, 0.47, 0.12], [sx * 0.57 + i * 0.056, 0.44, 0.17]], t => 0.025 * (1 - 0.5 * t), part, sk, 1, { tub: 3, rad: 5, lump: 0 }); });
     const lp = sx > 0 ? 4 : 5;
-    T([[sx * 0.21, 0.95, 0], [sx * 0.22, 0.5, 0.02], [sx * 0.21, 0.1, 0]], t => 0.17 - 0.04 * t, lp, PANTS, 0, { tub: 8, rad: 10 });
-    B([0.1, 0.06, 0.16], [sx * 0.21, 0.05, 0.06], lp, DARK, 0, 0.1, [8, 6]);
+    T([[sx * 0.21, 0.95, 0], [sx * 0.22, 0.5, 0.02], [sx * 0.21, 0.1, 0]], t => 0.17 - 0.04 * t, lp, ov, 0, { tub: 8, rad: 10 });
+    B([0.11, 0.065, 0.17], [sx * 0.21, 0.05, 0.06], lp, sx > 0 ? C.dark : sk, sx > 0 ? 0 : 1, 0.1, [8, 6]);
   }
 };
-const fattyGeo = humanGeo({ build: fattyBuild }), fattyGeoLo = humanGeo({ build: fattyBuild, lod: true });
-const SPIV = [[0, 1.0, 0], [0, 1.52, 0], [0.2, 1.42, 0], [-0.2, 1.42, 0], [0.1, 0.95, 0], [-0.1, 0.95, 0]];
-const CLOAK = [0.05, 0.085, 0.05], LEATHER = [0.12, 0.07, 0.035], STEEL = [0.3, 0.3, 0.32], FACE = [0.35, 0.24, 0.17];
-const soldierGeo = humanGeo({ build: ({ T, B, box }) => {
-  B([0.19, 0.28, 0.13], [0, 1.22, 0], 0, LEATHER, 0, 0.06);
-  T([[0, 1.47, -0.02], [0, 1.1, -0.06], [0, 0.78, -0.09]], t => 0.17 + 0.1 * t, 0, CLOAK, 0, { tub: 8, rad: 12, sz: 0.75, lump: 0.08, cap1: false });
-  B([0.2, 0.05, 0.14], [0, 1.0, 0], 0, DARK, 0, 0.05, [12, 6]);
-  B([0.095, 0.115, 0.105], [0, 1.62, 0.02], 1, FACE, 0, 0.05);
-  B([0.125, 0.135, 0.135], [0, 1.66, -0.035], 1, CLOAK, 0, 0.06);
-  for (const sx of [-1, 1]) {
-    const part = sx > 0 ? 2 : 3;
-    T([[sx * 0.2, 1.45, 0], [sx * 0.22, 1.15, 0.01]], 0.058, part, CLOAK, 0);
-    T([[sx * 0.22, 1.17, 0.01], [sx * 0.225, 0.86, 0.03]], 0.048, part, LEATHER, 0);
-    B([0.04, 0.06, 0.03], [sx * 0.225, 0.82, 0.035], part, FACE, 0, 0.1, [8, 6]);
-    const lp = sx > 0 ? 4 : 5;
-    T([[sx * 0.1, 0.98, 0], [sx * 0.1, 0.5, 0.02], [sx * 0.1, 0.12, 0]], t => 0.072 - 0.015 * t, lp, PANTS, 0, { tub: 10 });
-    B([0.06, 0.07, 0.12], [sx * 0.1, 0.06, 0.04], lp, LEATHER, 0, 0.08, [8, 6]);
+// soldiers: shared faction look = red scarf, brass, leather gloves and tall boots
+const SK = { navy: [0.06, 0.09, 0.18], trim: [0.32, 0.22, 0.07], pants: [0.13, 0.11, 0.085], scarf: [0.42, 0.05, 0.03], coat: [0.17, 0.12, 0.065], hat: [0.07, 0.05, 0.035], roll: [0.2, 0.18, 0.12] };
+const rangerB = F => {
+  const C = FIG_COL, sk = C.skin;
+  F.torso({ col: SK.navy, w: 0.19, h: 0.27, d: 0.125 });
+  F.skirt({ col: SK.navy, y0: 1.0, h: 0.28, r0: 0.18, r1: 0.23, open: 0.55, jag: 0.015, seed: 2 });
+  F.hips({ col: SK.pants }); F.belt({}); F.strap({ sx: 1 });
+  F.fine(() => { F.pouch({ p: [0.12, 0.97, 0.13] }); F.pouch({ p: [-0.17, 0.97, 0.07] }); });
+  F.neck({ col: sk }); F.scarf({ col: SK.scarf }); F.head({ col: sk }); F.hat('kettle', { col: C.steel, col2: C.brass });
+  F.quiver({});
+  for (const s of [1, -1]) {
+    F.arm(s, { col: SK.navy, skin: sk, glove: C.leather, cuff: SK.trim });
+    F.leg(s, { col: SK.pants, skin: sk, boot: C.leather, bootH: 0.27, cuff: SK.trim });
   }
-  box(0.05, 0.6, 0.07, [-0.16, 0.66, 0.06], 6, LEATHER);
-  box(0.66, 0.035, 0.05, [-0.16, 0.39, 0.06], 6, STEEL);
-  box(0.02, 0.02, 0.5, [-0.16, 0.39, 0.0], 6, [0.6, 0.6, 0.55]);
-} });
+  F.weapon('crossbow');
+};
+const sniperB = F => {
+  const C = FIG_COL, sk = C.skin;
+  F.torso({ col: SK.coat, w: 0.195, h: 0.27, d: 0.13 });
+  F.skirt({ col: SK.coat, y0: 1.02, h: 0.5, r0: 0.19, r1: 0.26, open: 0.7, jag: 0.03, seed: 4 });
+  F.hips({ col: SK.pants }); F.belt({}); F.strap({ sx: -1, col: C.leather });
+  F.collar({ col: SK.coat, y: 1.46 });
+  F.neck({ col: sk }); F.scarf({ col: SK.scarf }); F.head({ col: sk }); F.hat('brim', { col: SK.hat, col2: SK.scarf });
+  F.pack({ roll: SK.roll });
+  for (const s of [1, -1]) {
+    F.arm(s, { col: SK.coat, skin: sk, glove: C.leather });
+    F.leg(s, { col: SK.pants, skin: sk, boot: C.leather, bootH: 0.3 });
+  }
+  F.weapon('rifle');
+};
+const ZGEO = [[walkerA, walkerB], [runnerB], [fattyB]].map(vs => vs.map(b => ({ hi: figureGeo(b, { lump: 0.08 }), lo: figureGeo(b, { lod: true, lump: 0.08 }) })));
+const rangerGeo = figureGeo(rangerB), sniperGeo = figureGeo(sniperB);
 
 class Crowd {
   constructor(geo, mat, max) {
@@ -2351,20 +2935,20 @@ function zUpdate(dt) {
 
 // ---------------------------------------------------------------- rendering
 const zMats = [
-  crowdMat({ kind: 0, piv: ZPIV, atk: ZT[0].atk, ns: 7, bump: 0.008, rim: [0.1, 0.16, 0.07] }),
-  crowdMat({ kind: 2, piv: ZPIV, atk: ZT[1].atk, ns: 7, bump: 0.008, rim: [0.16, 0.1, 0.06] }),
-  crowdMat({ kind: 0, piv: FPIV, atk: ZT[2].atk, ns: 4, bump: 0.012, rim: [0.1, 0.18, 0.06] }),
+  crowdMat({ kind: 0, piv: ZPIV, atk: ZT[0].atk, ns: 7, bump: 0.008, rim: [0.06, 0.1, 0.045] }),
+  crowdMat({ kind: 2, piv: ZPIV, atk: ZT[1].atk, ns: 7, bump: 0.008, rim: [0.1, 0.065, 0.04] }),
+  crowdMat({ kind: 0, piv: FPIV, atk: ZT[2].atk, ns: 4, bump: 0.012, rim: [0.06, 0.11, 0.04] }),
 ];
-const zCrowds = [new Crowd(walkerGeo, zMats[0], 1500), new Crowd(walkerGeo, zMats[1], 800), new Crowd(fattyGeo, zMats[2], 400)];
+const zCrowds = ZGEO.map((vs, t) => vs.map(v => new Crowd(v.hi, zMats[t], [1000, 800, 400][t])));
 // far LOD: low-poly, no shadow casting
-const zCrowdsLo = [new Crowd(walkerGeoLo, zMats[0], MAXZ), new Crowd(walkerGeoLo, zMats[1], 2000), new Crowd(fattyGeoLo, zMats[2], 800)];
-for (const c of zCrowdsLo) c.mesh.castShadow = false;
+const zCrowdsLo = ZGEO.map((vs, t) => vs.map(v => new Crowd(v.lo, zMats[t], [MAXZ, 2000, 800][t])));
+for (const vs of zCrowdsLo) for (const c of vs) c.mesh.castShadow = false;
 const Z_LOD2 = 34 * 34;
 const _frus = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sph = new THREE.Sphere();
 function frustumUpdate() { _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _frus.setFromProjectionMatrix(_pm); }
 function inView(x, y, z, r) { _sph.center.set(x, y, z); _sph.radius = r; return _frus.intersectsSphere(_sph); }
 function zRender() {
-  for (const c of zCrowds) c.begin(); for (const c of zCrowdsLo) c.begin();
+  for (const vs of zCrowds) for (const c of vs) c.begin(); for (const vs of zCrowdsLo) for (const c of vs) c.begin();
   const cpx = camera.position.x, cpy = camera.position.y, cpz = camera.position.z;
   for (let i = 0; i < Z.n; i++) {
     const type = Z.type[i]; if (type === 3) continue;
@@ -2373,12 +2957,13 @@ function zRender() {
     const k = i * 3, st = Z.state[i];
     let y = 0; if (st === 2 && type === 2) y = -Math.max(0, Z.mt[i] - 2.4) * 0.3;
     const far = (x - cpx) ** 2 + cpy * cpy * 0.25 + (z - cpz) ** 2 > Z_LOD2;
-    let cr = far ? zCrowdsLo[type] : zCrowds[type]; if (!far && cr.n >= cr.max) cr = zCrowdsLo[type];
+    const v = ZGEO[type].length > 1 && Z.vr[i] > 0.5 ? 1 : 0;
+    let cr = far ? zCrowdsLo[type][v] : zCrowds[type][v]; if (!far && cr.n >= cr.max) cr = zCrowdsLo[type][v];
     if (st < 2 || Z.mt[i] < 2.4) blobPush(x, z, ZT[type].rad * 1.5 * Z.sc[i]);
     cr.push(x, y, z, Z.yaw[i], Z.sc[i], Z.ph[i], Z.mode[i], Z.mt[i], Z.vr[i], Z.tint[k], Z.tint[k + 1], Z.tint[k + 2]);
     if (st < 2 && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < 4) hpPush(x, (type === 2 ? 2.3 : 2.0) * Z.sc[i], z, type === 2 ? 1.1 : 0.7, Z.hp[i] / Z.mhp[i]);
   }
-  for (const c of zCrowds) c.end(); for (const c of zCrowdsLo) c.end();
+  for (const vs of zCrowds) for (const c of vs) c.end(); for (const vs of zCrowdsLo) for (const c of vs) c.end();
 }
 
 // ===== src/07_buildings.js =====
@@ -2396,110 +2981,163 @@ const BDEF = {
 const BUILD_ORDER = ['house', 'saw', 'wall', 'swall', 'tower', 'ballista', 'barracks'];
 const BLD = []; // index = building id; destroyed buildings stay as {alive:false}
 
-// ---------------------------------------------------------------- model kit: collect geometries per material, merge
-function Kit() {
-  const parts = new Map();
-  const k = {
-    put(mat, geo) { if (!parts.has(mat)) parts.set(mat, []); parts.get(mat).push(geo); return k; },
-    box(mat, w, h, d, p, r = [0, 0, 0], amt = 0.02) { return k.put(mat, xf(roughBox(w, h, d, amt, 2, p[0] * 3 + p[2]), p, r)); },
-    cyl(mat, r0, r1, h, p, r = [0, 0, 0], seg = 8) { return k.put(mat, xf(new THREE.CylinderGeometry(r0, r1, h, seg), p, r)); },
-    cone(mat, rr, h, p, seg = 10) { return k.put(mat, xf(new THREE.ConeGeometry(rr, h, seg), p)); },
-    roof(mat, w, h, d, p, r = [0, 0, 0], over = 0.3) { return k.put(mat, xf(prismGeo(w, h, d, over), p, r)); },
-    build(shadow = true) {
-      const g = new THREE.Group();
-      for (const [mat, geos] of parts) { const m = new THREE.Mesh(merge(geos), mat); m.castShadow = shadow; m.receiveShadow = true; g.add(m); }
-      return g;
-    },
-  };
-  return k;
-}
-function stakeGeo(h, r, seed) { const g = new THREE.CylinderGeometry(r * 0.9, r, h, 7, 2); g.translate(0, h / 2, 0); const tip = new THREE.ConeGeometry(r * 0.9, 0.35, 7); tip.translate(0, h + 0.175, 0); return merge([xf(g, [0, 0, 0], [0, seed, 0]), xf(tip)]); }
-
+// ---------------------------------------------------------------- procedural building models (lib/kit.js)
+const PAL = { wood: M.wood, planks: M.planks, stone: M.stone, rock: M.rock, plaster: M.plaster, roof: M.tiles, thatch: M.thatch, bark: M.bark, dark: M.dark, glow: M.window, metal: M.metalL, cloth: M.cloth, burlap: M.burlap };
 const MODELS = {
   cc(k) {
-    k.box(M.stone, 4.8, 0.7, 4.8, [0, 0.35, 0], [0, 0, 0], 0.05);
-    k.box(M.plaster, 3.8, 2.6, 3.4, [0, 2.0, 0.2]);
-    for (const x of [-1.9, 1.9]) for (const z of [-1.5, 1.9]) k.box(M.wood, 0.22, 2.7, 0.22, [x, 2.0, z]);
-    k.box(M.wood, 4.0, 0.18, 0.22, [0, 3.3, 1.9]); k.box(M.wood, 4.0, 0.18, 0.22, [0, 3.3, -1.5]);
-    k.roof(M.tiles, 3.9, 1.8, 3.6, [0, 3.3, 0.2]);
-    // keep tower
-    k.box(M.stone, 1.7, 5.2, 1.7, [-1.55, 3.0, -1.55], [0, 0, 0], 0.04);
-    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; k.box(M.stone, 0.5, 0.55, 0.5, [-1.55 + Math.cos(a) * 0.7, 5.85, -1.55 + Math.sin(a) * 0.7]); }
-    k.cone(M.tiles, 1.25, 1.8, [-1.55, 7.0, -1.55], 8);
-    k.cyl(M.wood, 0.04, 0.04, 2.0, [-1.55, 8.6, -1.55]);
-    k.box(M.cloth, 0.02, 0.55, 0.9, [-1.55, 9.2, -1.1]);
-    // door + windows
-    k.box(M.dark, 0.9, 1.5, 0.08, [0, 1.45, 1.92]);
-    for (const x of [-1.1, 1.1]) k.box(M.window, 0.42, 0.5, 0.06, [x, 2.4, 1.93]);
-    k.box(M.window, 0.3, 0.45, 0.06, [-1.55, 4.6, -0.69]);
-    // crates, barrels
-    k.box(M.planks, 0.6, 0.6, 0.6, [2.0, 1.0, 2.1]); k.box(M.planks, 0.5, 0.5, 0.5, [1.4, 0.95, 2.2]);
-    k.cyl(M.wood, 0.28, 0.25, 0.7, [-2.0, 1.05, 2.1]);
+    k.foundation({ w: 4.8, d: 4.4, h: 0.6, block: 0.75, seed: 3 });
+    // stone ground floor, jettied timber-framed upper floor, front-facing gable
+    k.walls({ w: 3.9, d: 3.3, h: 1.7, y: 0.6, mat: 'stone', frame: null });
+    k.box('wood', 4.3, 0.18, 3.7, [0, 2.38, 0], [0, 0, 0], 0.01);
+    for (const x of [-1.6, -0.55, 0.55, 1.6]) k.beam('wood', [x, 1.9, 1.66], [x, 2.3, 1.86], 0.12, 0.12);
+    k.walls({ w: 4.1, d: 3.5, h: 1.4, y: 2.47, mat: 'plaster', rail: false });
+    k.gable({ w: 4.1, d: 3.5, h: 1.9, y: 3.87, mat: 'roof', end: 'plaster', thick: 0.14, over: 0.4 });
+    k.window({ p: [0, 4.45, 1.76], w: 0.42, h: 0.5 });
+    k.door({ p: [0, 0.6, 1.66], w: 1.1, h: 1.5, arch: true, double: true, step: null });
+    for (const x of [-1.3, 1.3]) k.window({ p: [x, 1.6, 1.66], w: 0.4, h: 0.5, shutters: null });
+    for (const x of [-1.15, 1.15]) k.window({ p: [x, 3.15, 1.76], w: 0.5, h: 0.55 });
+    for (const s of [-1, 1]) { k.window({ p: [s * 2.06, 3.15, 0.5], ry: s * Math.PI / 2, w: 0.5, h: 0.55 }); k.window({ p: [s * 1.96, 1.6, -0.2], ry: s * Math.PI / 2, w: 0.4, h: 0.5, shutters: null }); }
+    for (let i = 0; i < 3; i++) k.box('rock', 1.6 - i * 0.2, 0.2, 0.35, [0, 0.1 + i * 0.2, 2.35 - i * 0.3], [0, 0, 0], 0.03);
+    // keep tower at the back-left corner
+    const tx = -1.55, tz = -1.45;
+    k.foundation({ w: 2.0, d: 2.0, h: 0.8, x: tx, z: tz, block: 0.6, seed: 9 });
+    k.box('stone', 1.75, 5.4, 1.75, [tx, 3.3, tz], [0, 0, 0], 0.03);
+    k.box('rock', 2.05, 0.2, 2.05, [tx, 6.05, tz], [0, 0, 0], 0.03);
+    k.crenels({ w: 2.05, d: 2.05, x: tx, z: tz, y: 6.15, h: 0.45, t: 0.26, mat: 'rock', step: 0.55 });
+    k.hip({ w: 1.5, h: 1.6, y: 6.3, x: tx, z: tz, over: 0.12 });
+    k.window({ p: [tx, 5.0, tz + 0.88], w: 0.28, h: 0.45, shutters: null, sill: false });
+    k.window({ p: [tx - 0.88, 4.0, tz], ry: -Math.PI / 2, w: 0.28, h: 0.45, shutters: null, sill: false });
+    k.banner({ p: [tx, 7.95, tz], h: 1.6, w: 0.5, len: 0.8 });
+    // braziers either side of the steps (flames are added at (+-1.2, 0.8, 2.6))
+    for (const x of [-1.2, 1.2]) { k.box('rock', 0.36, 0.55, 0.36, [x, 0.27, 2.6], [0, 0, 0], 0.03); k.cyl('metal', 0.3, 0.16, 0.22, [x, 0.66, 2.6], [0, 0, 0], 10); k.cyl('glow', 0.24, 0.24, 0.02, [x, 0.76, 2.6], [0, 0, 0], 10); }
+    // stores
+    k.crate({ p: [2.05, 0, 1.9], s: 0.55, ry: 0.3 }); k.crate({ p: [2.0, 0.55, 1.95], s: 0.42, ry: 0.9 }); k.barrel({ p: [2.15, 0, 1.15] });
+    k.barrel({ p: [-2.15, 0, 1.6] }); k.sack({ p: [-2.1, 0, 2.15], mat: 'burlap' }); k.sack({ p: [-1.8, 0, 2.3], mat: 'burlap', seed: 4 });
+    k.logs({ p: [2.05, 0, -0.6], n: 3, len: 1.3, r: 0.12, ry: Math.PI / 2 });
   },
   house(k) {
-    k.box(M.stone, 2.8, 0.4, 2.5, [0, 0.2, 0], [0, 0, 0], 0.04);
-    k.box(M.plaster, 2.4, 1.7, 2.1, [0, 1.25, 0]);
-    for (const x of [-1.2, 1.2]) for (const z of [-1.05, 1.05]) k.box(M.wood, 0.14, 1.8, 0.14, [x, 1.25, z]);
-    k.box(M.wood, 2.5, 0.12, 0.14, [0, 2.1, 1.06]); k.box(M.wood, 2.5, 0.12, 0.14, [0, 2.1, -1.06]);
-    k.box(M.wood, 0.1, 1.6, 0.1, [-0.5, 1.25, 1.07], [0, 0, 0.6]);
-    k.roof(M.thatch, 2.4, 1.5, 2.1, [0, 2.12, 0], [0, Math.PI / 2, 0], 0.35);
-    k.box(M.stone, 0.4, 1.3, 0.4, [0.7, 3.0, -0.4]);
-    k.box(M.dark, 0.6, 1.0, 0.06, [-0.4, 0.95, 1.08]);
-    k.box(M.window, 0.36, 0.36, 0.05, [0.55, 1.4, 1.08]);
+    k.foundation({ w: 2.8, d: 2.5, h: 0.4 });
+    k.walls({ w: 2.4, d: 2.1, h: 1.6, y: 0.4, mat: 'plaster' });
+    k.gable({ w: 2.4, d: 2.1, h: 1.55, y: 2.0, mat: 'thatch', end: 'plaster', thick: 0.2, over: 0.32, ridge: 'thatch', rafters: false });
+    k.chimney({ p: [0.7, 2.0, -0.45], w: 0.42, h: 2.1 });
+    k.door({ p: [-0.45, 0.4, 1.06], w: 0.68, h: 1.25, step: 'rock' });
+    k.window({ p: [0.55, 1.35, 1.06], w: 0.42, h: 0.45 });
+    k.window({ p: [0, 2.55, 1.06], w: 0.3, h: 0.35, shutters: null, sill: false });
+    k.window({ p: [1.21, 1.3, 0], ry: Math.PI / 2, w: 0.42, h: 0.45 });
+    k.window({ p: [-1.21, 1.3, 0.1], ry: -Math.PI / 2, w: 0.42, h: 0.45 });
+    k.lantern({ p: [-0.95, 1.55, 1.18] });
+    k.barrel({ p: [1.2, 0, 1.3], r: 0.24, h: 0.6 });
+    k.logs({ p: [-1.33, 0, -0.35], n: 3, len: 1.0, r: 0.085, ry: Math.PI / 2 });
+    k.cyl('bark', 0.2, 0.23, 0.4, [0.9, 0.2, -1.35], [0, 0, 0], 8);
   },
   saw(k) {
-    for (const x of [-1.2, 1.2]) for (const z of [-1.1, 1.1]) k.box(M.wood, 0.16, 2.4, 0.16, [x, 1.2, z]);
-    k.box(M.planks, 2.9, 0.1, 2.7, [0, 2.55, 0], [0.18, 0, 0]);
-    k.box(M.planks, 2.4, 0.08, 1.2, [0, 0.8, -0.3]);
-    for (let i = 0; i < 5; i++) k.cyl(M.wood, 0.17, 0.17, 2.2, [-0.9 + (i % 3) * 0.36 + (i > 2 ? 0.18 : 0), 0.17 + (i > 2 ? 0.3 : 0), 0.85], [0, 0, Math.PI / 2]);
-    k.put(M.metalL, xf(new THREE.CylinderGeometry(0.45, 0.45, 0.03, 24), [0.6, 1.25, -0.3], [Math.PI / 2, 0, 0]));
-    k.box(M.wood, 0.5, 0.5, 0.5, [-1.0, 0.25, -0.9]);
-    k.cyl(M.wood, 0.25, 0.25, 0.4, [1.0, 0.2, -1.0]);
+    k.box('planks', 2.7, 0.12, 2.5, [0, 0.06, -0.15], [0, 0, 0], 0.01);
+    // open shed: posts, plates, knee braces, gable roof
+    for (const x of [-1.2, 1.2]) for (const z of [-1.2, 0.9]) { k.box('wood', 0.17, 2.3, 0.17, [x, 1.2, z], [0, 0, 0], 0.01); k.box('rock', 0.3, 0.14, 0.3, [x, 0.07, z], [0, 0, 0], 0.02); }
+    for (const z of [-1.2, 0.9]) { k.box('wood', 2.6, 0.17, 0.17, [0, 2.38, z], [0, 0, 0], 0.01); for (const s of [-1, 1]) k.beam('wood', [s * 1.2, 1.85, z], [s * 0.75, 2.33, z], 0.1, 0.1); }
+    for (const x of [-1.2, 1.2]) k.box('wood', 0.17, 0.17, 2.3, [x, 2.38, -0.15], [0, 0, 0], 0.01);
+    k.gable({ w: 2.4, d: 2.1, h: 0.95, y: 2.46, z: -0.15, ry: Math.PI / 2, mat: 'roof', over: 0.3 });
+    // saw bench with a big circular blade and a log on the carriage
+    k.box('wood', 0.5, 0.75, 1.9, [0.35, 0.5, -0.3], [0, 0, 0], 0.015);
+    k.put('metal', xf(new THREE.CylinderGeometry(0.42, 0.42, 0.025, 28), [0.35, 0.95, 0.05], [0, 0, Math.PI / 2]));
+    k.cyl('metal', 0.06, 0.06, 0.2, [0.35, 0.95, 0.05], [0, 0, Math.PI / 2], 8);
+    k.cyl('bark', 0.16, 0.17, 1.4, [0.35, 1.05, -0.55], [Math.PI / 2, 0, 0], 9);
+    k.wheel({ p: [0.65, 0.65, -0.95], r: 0.3, ry: Math.PI / 2 });
+    // log pile, plank stack, chopping stump
+    k.logs({ p: [-0.75, 0.12, -0.35], n: 4, len: 1.6, r: 0.13, ry: Math.PI / 2 });
+    for (let i = 0; i < 5; i++) k.box('planks', 0.5, 0.05, 1.5, [-0.85 + (i % 2) * 0.02, 0.15 + i * 0.055, 1.05], [0, 0.02 * (i % 3), 0], 0.004);
+    k.cyl('bark', 0.24, 0.27, 0.42, [1.1, 0.21, 1.15], [0, 0, 0], 9);
+    k.beam('wood', [1.05, 0.42, 1.15], [0.85, 0.95, 1.2], 0.04, 0.04); k.box('metal', 0.04, 0.16, 0.2, [1.1, 0.46, 1.17], [0, 0.2, 0.3], 0.005);
   },
   tower(k) {
-    for (const x of [-0.7, 0.7]) for (const z of [-0.7, 0.7]) k.box(M.wood, 0.18, 4.6, 0.18, [x * 0.85, 2.3, z * 0.85], [z * 0.06, 0, -x * 0.06]);
-    for (const y of [1.3, 2.9]) { k.box(M.wood, 1.4, 0.1, 0.1, [0, y, 0.62], [0, 0, 0.5]); k.box(M.wood, 1.4, 0.1, 0.1, [0, y, -0.62], [0, 0, -0.5]); k.box(M.wood, 0.1, 0.1, 1.4, [0.62, y, 0], [0.5, 0, 0]); k.box(M.wood, 0.1, 0.1, 1.4, [-0.62, y, 0], [-0.5, 0, 0]); }
-    k.box(M.planks, 1.9, 0.14, 1.9, [0, 4.6, 0]);
-    for (const [x, z, w, d] of [[0, 0.92, 1.9, 0.08], [0, -0.92, 1.9, 0.08], [0.92, 0, 0.08, 1.9], [-0.92, 0, 0.08, 1.9]]) k.box(M.planks, w, 0.7, d, [x, 5.0, z]);
-    for (const x of [-0.85, 0.85]) for (const z of [-0.85, 0.85]) k.box(M.wood, 0.1, 1.3, 0.1, [x, 5.3, z]);
-    k.cone(M.thatch, 1.5, 1.2, [0, 6.5, 0], 4);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) {
+      k.box('rock', 0.42, 0.3, 0.42, [x * 0.78, 0.15, z * 0.78], [0, 0, 0], 0.04);
+      k.beam('wood', [x * 0.78, 0.2, z * 0.78], [x * 0.66, 4.55, z * 0.66], 0.2, 0.2);
+    }
+    // horizontal rings and X braces between levels
+    const lv = [0.5, 2.5, 4.4], at = (y, s) => 0.78 - 0.12 * (y - 0.2) / 4.35 + (s || 0);
+    for (const y of lv) for (const s of [-1, 1]) { const a = at(y); k.beam('wood', [-a, y, s * a], [a, y, s * a], 0.12, 0.12); k.beam('wood', [s * a, y, -a], [s * a, y, a], 0.12, 0.12); }
+    for (let i = 0; i < 2; i++) { const y0 = lv[i], y1 = lv[i + 1], a0 = at(y0), a1 = at(y1);
+      for (const s of [-1, 1]) { k.beam('wood', [-a0, y0, s * a0], [a1, y1, s * a1], 0.08, 0.08); k.beam('wood', [a0, y0, s * a0], [-a1, y1, s * a1], 0.08, 0.08);
+        k.beam('wood', [s * a0, y0, -a0], [s * a1, y1, a1], 0.08, 0.08); k.beam('wood', [s * a0, y0, a0], [s * a1, y1, -a1], 0.08, 0.08); } }
+    k.ladder({ p: [0.0, 0, 1.0], h: 4.55, lean: 0.075 });
+    // platform with plank parapet, corner posts and a hip roof
+    k.box('planks', 2.0, 0.14, 2.0, [0, 4.6, 0], [0, 0, 0], 0.01);
+    for (const s of [-1, 1]) { k.box('planks', 2.0, 0.7, 0.07, [0, 5.0, s * 0.96], [0, 0, 0], 0.012); k.box('planks', 0.07, 0.7, 2.0, [s * 0.96, 5.0, 0], [0, 0, 0], 0.012); k.box('wood', 2.1, 0.08, 0.12, [0, 5.38, s * 0.97], [0, 0, 0], 0); k.box('wood', 0.12, 0.08, 2.1, [s * 0.97, 5.38, 0], [0, 0, 0], 0); }
+    for (const x of [-1, 1]) for (const z of [-1, 1]) k.box('wood', 0.12, 1.5, 0.12, [x * 0.9, 5.4, z * 0.9], [0, 0, 0], 0.008);
+    k.hip({ w: 1.9, h: 1.15, y: 6.15, mat: 'thatch', over: 0.28, thick: 0.15 });
+    k.cyl('metal', 0.15, 0.09, 0.16, [0.75, 5.55, 0.75], [0, 0, 0], 8);
+    k.banner({ p: [-0.9, 6.1, -0.9], h: 1.6, w: 0.38, len: 0.6, ry: Math.PI * 0.75 });
   },
   ballista(k) {
-    k.box(M.stone, 2.8, 0.9, 2.8, [0, 0.45, 0], [0, 0, 0], 0.05);
-    k.cyl(M.wood, 0.9, 1.0, 0.25, [0, 1.0, 0], [0, 0, 0], 12);
+    k.foundation({ w: 2.9, d: 2.9, h: 1.0, block: 0.62, seed: 5 });
+    k.box('planks', 2.5, 0.06, 2.5, [0, 1.02, 0], [0, 0, 0], 0.005);
+    k.crenels({ w: 2.9, d: 2.9, y: 1.0, h: 0.42, t: 0.27, mat: 'rock', step: 0.6 });
+    k.cyl('wood', 0.62, 0.7, 0.1, [0, 1.07, 0], [0, 0, 0], 14);
+    k.put('metal', xf(new THREE.TorusGeometry(0.66, 0.025, 4, 24), [0, 1.1, 0], [Math.PI / 2, 0, 0]));
+    // spare bolts and a crate on the deck
+    for (let i = 0; i < 3; i++) { k.beam('wood', [-1.05, 1.12 + i * 0.07, -0.5 + i * 0.05], [-1.05, 1.12 + i * 0.07, 0.6 + i * 0.05], 0.05, 0.05); k.cone('metal', 0.04, 0.14, [-1.05, 1.12 + i * 0.07, 0.68 + i * 0.05], 6, [Math.PI / 2, 0, 0]); }
+    k.crate({ p: [0.95, 1.05, -0.95], s: 0.4, ry: 0.4 });
   },
   ballistaTop(k) {
-    k.box(M.wood, 0.35, 0.7, 0.35, [0, 0.35, 0]);
-    k.box(M.wood, 0.3, 0.25, 2.2, [0, 0.8, 0.3]);
-    for (const s of [-1, 1]) k.put(M.wood, xf(tubeGeo([[0, 0, 0], [s * 0.6, 0, -0.15], [s * 1.2, 0, -0.5]], t => 0.08 - 0.04 * t, { tub: 10, rad: 6, lump: 0.05 }), [0, 0.85, 1.1]));
-    k.put(M.dark, xf(new THREE.CylinderGeometry(0.012, 0.012, 2.3, 4), [0, 0.85, 0.45], [0, 0, Math.PI / 2]));
-    k.box(M.metalL, 0.06, 0.06, 1.4, [0, 0.98, 0.5]);
-    k.put(M.metalL, xf(new THREE.ConeGeometry(0.07, 0.25, 6), [0, 0.98, 1.3], [Math.PI / 2, 0, 0]));
+    k.cyl('wood', 0.16, 0.24, 0.55, [0, 0.27, 0], [0, 0, 0], 8);
+    for (const s of [-1, 1]) k.box('wood', 0.07, 0.45, 0.7, [s * 0.17, 0.65, -0.05], [0, 0, 0], 0.01);
+    k.box('wood', 0.26, 0.16, 2.3, [0, 0.82, 0.2], [-0.06, 0, 0], 0.01);
+    k.box('metal', 0.28, 0.04, 0.3, [0, 0.9, 1.15], [-0.06, 0, 0], 0.005);
+    // composite prod: arms sweep back, metal caps and bands
+    for (const s of [-1, 1]) {
+      k.put('wood', xf(tubeGeo([[0, 0, 0], [s * 0.55, 0, -0.12], [s * 1.15, 0.02, -0.45]], t => 0.085 - 0.04 * t, { tub: 10, rad: 7, lump: 0.04 }), [0, 0.88, 1.05]));
+      k.put('metal', xf(new THREE.SphereGeometry(0.05, 8, 6), [s * 1.15, 0.9, 0.6]));
+      k.put('metal', xf(new THREE.TorusGeometry(0.085, 0.015, 4, 10), [s * 0.3, 0.88, 1.0], [0, Math.PI / 2, 0]));
+      k.beam('dark', [s * 1.14, 0.9, 0.6], [0, 0.93, -0.55], 0.015, 0.015, 0);
+    }
+    k.beam('wood', [0, 0.97, -0.55], [0, 0.97, 1.25], 0.05, 0.05); k.cone('metal', 0.06, 0.24, [0, 0.97, 1.37], 6, [Math.PI / 2, 0, 0]);
+    k.cyl('wood', 0.07, 0.07, 0.55, [0, 0.62, -0.75], [0, 0, Math.PI / 2], 8);
+    for (const s of [-1, 1]) k.wheel({ p: [s * 0.3, 0.62, -0.75], r: 0.16, ry: Math.PI / 2 });
   },
   barracks(k) {
-    k.box(M.stone, 3.9, 0.35, 3.6, [0, 0.17, 0], [0, 0, 0], 0.04);
-    k.box(M.planks, 3.5, 2.2, 3.0, [0, 1.45, 0]);
-    for (const x of [-1.75, 0, 1.75]) for (const z of [-1.5, 1.5]) k.box(M.wood, 0.2, 2.4, 0.2, [x, 1.45, z]);
-    k.roof(M.tiles, 3.6, 1.6, 3.1, [0, 2.55, 0], [0, Math.PI / 2, 0], 0.35);
-    k.box(M.dark, 1.2, 1.7, 0.08, [0, 1.15, 1.52]);
-    for (const x of [-1.2, 1.2]) k.box(M.window, 0.4, 0.4, 0.05, [x, 1.7, 1.52]);
-    k.cyl(M.wood, 0.04, 0.04, 3.4, [1.95, 1.7, 1.8]);
-    k.box(M.cloth, 0.02, 1.1, 0.7, [1.95, 2.7, 2.18]);
-    k.box(M.wood, 1.2, 0.08, 0.08, [-1.2, 0.9, 1.9]); for (let i = 0; i < 4; i++) k.cyl(M.metalL, 0.015, 0.015, 1.2, [-1.6 + i * 0.27, 1.0, 1.95], [0.25, 0, 0], 4);
+    k.foundation({ w: 3.7, d: 3.3, h: 0.4 });
+    k.walls({ w: 3.3, d: 2.9, h: 1.9, y: 0.4, mat: 'planks', rail: false });
+    k.gable({ w: 2.9, d: 3.3, h: 1.45, y: 2.3, ry: Math.PI / 2, mat: 'roof', end: 'planks', over: 0.35 });
+    k.chimney({ p: [-0.9, 2.3, -0.6], w: 0.45, h: 1.9 });
+    k.door({ p: [0, 0.4, 1.46], w: 1.15, h: 1.5, double: true });
+    for (const x of [-1.05, 1.05]) k.window({ p: [x, 1.55, 1.46], w: 0.4, h: 0.45 });
+    for (const s of [-1, 1]) k.window({ p: [s * 1.66, 1.5, 0], ry: s * Math.PI / 2, w: 0.4, h: 0.45 });
+    k.banner({ p: [1.75, 0, 1.75], h: 3.8, w: 0.6, len: 1.2, ry: Math.PI });
+    // weapon rack with spears, target dummy
+    k.box('wood', 0.07, 1.0, 0.07, [-1.75, 0.5, 1.7], [0, 0, 0], 0.005); k.box('wood', 0.07, 1.0, 0.07, [-0.85, 0.5, 1.7], [0, 0, 0], 0.005);
+    k.box('wood', 1.0, 0.06, 0.08, [-1.3, 0.85, 1.7], [0, 0, 0], 0);
+    for (let i = 0; i < 4; i++) { const x = -1.65 + i * 0.23; k.beam('wood', [x, 0.05, 1.82], [x + 0.04, 1.55, 1.68], 0.03, 0.03, 0); k.cone('metal', 0.03, 0.16, [x + 0.045, 1.6, 1.675], 5); }
+    k.box('wood', 0.08, 1.4, 0.08, [1.75, 0.7, -1.7], [0, 0, 0], 0.005); k.box('wood', 0.7, 0.07, 0.07, [1.75, 1.15, -1.7], [0, 0, 0], 0);
+    k.sack({ p: [1.75, 0.75, -1.7], s: 0.2, mat: 'burlap', seed: 6 }); k.put('burlap', xf(new THREE.SphereGeometry(0.11, 8, 6), [1.75, 1.33, -1.7]));
   },
 };
 const MODEL_CACHE = {};
-function modelFor(key) { if (!MODEL_CACHE[key]) { const k = Kit(); MODELS[key](k); MODEL_CACHE[key] = k; } return MODEL_CACHE[key].build(); }
+function modelFor(key) { if (!MODEL_CACHE[key]) { const k = Kit(PAL); MODELS[key](k); MODEL_CACHE[key] = k.merged(); } const g = new THREE.Group(); for (const { mat, geo } of MODEL_CACHE[key]) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; g.add(m); } return g; }
 
 // walls: one instanced mesh per type
 const WALL_MAX = 2000;
 const wallGeos = {
-  wall: (() => { const L = []; let s = 1; for (const x of [-0.25, 0.25]) for (const z of [-0.25, 0.25]) L.push(xf(stakeGeo(1.55 + 0.25 * noise3(x * 7, z * 7, 1), 0.2, s++), [x, 0, z])); L.push(xf(new THREE.BoxGeometry(1.02, 0.1, 1.02), [0, 0.6, 0])); L.push(xf(new THREE.BoxGeometry(1.02, 0.1, 1.02), [0, 1.3, 0])); return merge(L); })(),
-  swall: (() => merge([xf(roughBox(1.02, 1.6, 1.02, 0.04, 3, 3), [0, 0.8, 0]), xf(roughBox(0.45, 0.4, 0.45, 0.03, 2, 5), [-0.22, 1.8, -0.22]), xf(roughBox(0.45, 0.4, 0.45, 0.03, 2, 8), [0.24, 1.8, 0.23])]))(),
+  wall: (() => { // palisade: five sharpened stakes, two crossing rails
+    const R = rng(4), L = [];
+    for (const [x, z] of [[-0.27, -0.27], [0.27, -0.27], [-0.27, 0.27], [0.27, 0.27], [0, 0]]) L.push(xf(stakeGeo(1.45 + 0.35 * R(), 0.15 + 0.05 * R(), R() * 6, 0.32), [x + (R() - 0.5) * 0.06, 0, z + (R() - 0.5) * 0.06], [(R() - 0.5) * 0.08, 0, (R() - 0.5) * 0.08]));
+    for (const y of [0.55, 1.2]) { L.push(beamGeo([-0.51, y, 0.02], [0.51, y, 0.02], 0.08, 0.1, 0)); L.push(beamGeo([0.02, y + 0.1, -0.51], [0.02, y + 0.1, 0.51], 0.08, 0.1, 0)); }
+    return merge(L);
+  })(),
+  swall: (() => { // three courses of interlocking rough blocks + two merlons
+    const R = rng(8), L = [], h = 0.5;
+    for (let r = 0; r < 3; r++) for (const o of [-0.25, 0.25]) {
+      const along = r % 2 === 0, p = along ? [0, r * h + h / 2, o] : [o, r * h + h / 2, 0];
+      L.push(xf(roughBox(along ? 1.0 : 0.48, h - 0.025, along ? 0.48 : 1.0, 0.03, 2, R() * 50), p, [0, (R() - 0.5) * 0.04, 0]));
+    }
+    L.push(xf(roughBox(0.45, 0.4, 0.45, 0.03, 2, 5), [-0.24, 1.7, -0.24]), xf(roughBox(0.45, 0.4, 0.45, 0.03, 2, 8), [0.25, 1.7, 0.24]));
+    return merge(L);
+  })(),
 };
+const WALL_MAT = { wall: M.bark, swall: M.rock };
 const wallMeshes = {};
 for (const key of ['wall', 'swall']) {
-  const im = new THREE.InstancedMesh(wallGeos[key], key === 'wall' ? M.bark : M.stone, WALL_MAX);
+  const im = new THREE.InstancedMesh(wallGeos[key], WALL_MAT[key], WALL_MAX);
   im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(WALL_MAX * 3).fill(1), 3);
   im.castShadow = true; im.receiveShadow = true; im.count = 0; im.frustumCulled = false; scene.add(im); wallMeshes[key] = im;
 }
@@ -2611,7 +3249,7 @@ function bDestroy(b, quiet = false) {
   siteDirty = true;
   for (const c of b.trees) if (gClaim[c] === b.id) gClaim[c] = -1;
   b.trees = [];
-  if (b.group) { scene.remove(b.group); b.group.traverse(o => { if (o.isMesh && o.geometry) o.geometry.dispose(); }); }
+  if (b.group) scene.remove(b.group); // geometry is shared through MODEL_CACHE: never dispose it
   if (b.fire) b.fire = null;
   if (b.def.wall) wallsDirty = true;
   flowDirty = true;
@@ -2690,8 +3328,8 @@ function wallLine(ax, az, bx, bz) {
 // ===== src/08_units.js =====
 // 08_units.js - soldiers: orders, A* movement, shooting, death and infection, barracks training.
 const UDEF = {
-  ranger: { key: 'ranger', name: '游侠', hk: 'Z', gold: 40, wood: 0, pop: 1, hp: 120, range: 12, dmg: 10, rate: 0.9, spd: 3.6, bt: 6, desc: '射程 12，伤害 10，每 0.9 秒一箭。', tint: [1.25, 1.25, 1.2], sc: 1.15 },
-  sniper: { key: 'sniper', name: '狙击手', hk: 'X', gold: 80, wood: 20, pop: 2, hp: 90, range: 20, dmg: 45, rate: 2.2, spd: 3.2, bt: 9, desc: '射程 20，伤害 45，每 2.2 秒一发。', tint: [0.95, 1.0, 1.5], sc: 1.2 },
+  ranger: { key: 'ranger', name: '游侠', hk: 'Z', gold: 40, wood: 0, pop: 1, hp: 120, range: 12, dmg: 10, rate: 0.9, spd: 3.6, bt: 6, desc: '射程 12，伤害 10，每 0.9 秒一箭。', tint: [1.1, 1.1, 1.1], sc: 1.15 },
+  sniper: { key: 'sniper', name: '狙击手', hk: 'X', gold: 80, wood: 20, pop: 2, hp: 90, range: 20, dmg: 45, rate: 2.2, spd: 3.2, bt: 9, desc: '射程 20，伤害 45，每 2.2 秒一发。', tint: [1.1, 1.1, 1.1], sc: 1.18 },
 };
 const SOL = []; // slots are reused; zombies keep slot indices as targets
 let solNextId = 1;
@@ -2814,19 +3452,19 @@ function trainUnit(b, key) {
 }
 
 // ---------------------------------------------------------------- rendering
-const solMat = crowdMat({ kind: 1, piv: SPIV, atk: 0.9, ns: 9, bump: 0.005, rim: [0.22, 0.17, 0.09] });
-const solCrowd = new Crowd(soldierGeo, solMat, 400);
+const solMat = crowdMat({ kind: 1, piv: SPIV, atk: 0.9, ns: 9, bump: 0.002, vary: 0.4, veins: false, rim: [0.14, 0.11, 0.06] });
+const solCrowds = { ranger: new Crowd(rangerGeo, solMat, 400), sniper: new Crowd(sniperGeo, solMat, 400) };
 const ringMax = 400;
 const ringMesh = new THREE.InstancedMesh(new THREE.RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.0, 0.45), transparent: true, opacity: 0.85, depthWrite: false }), ringMax);
 ringMesh.frustumCulled = false; ringMesh.count = 0; ringMesh.renderOrder = 3; scene.add(ringMesh);
 function uRender() {
-  solCrowd.begin(); let rn = 0;
+  for (const k in solCrowds) solCrowds[k].begin(); let rn = 0;
   for (const s of SOL) {
     if (!s.alive && !s.dying) continue;
     if (!inView(s.x, 1, s.z, 2)) continue;
     const t = s.def.tint, mt = s.mode === 1 ? Math.min(s.shotT, 0.85) : s.mt;
     blobPush(s.x, s.z, 0.5);
-    solCrowd.push(s.x, 0, s.z, s.yaw, s.def.sc, s.ph, s.mode, mt, s.mode === 1 ? 0 : s.vr, t[0], t[1], t[2]);
+    solCrowds[s.def.key].push(s.x, 0, s.z, s.yaw, s.def.sc, s.ph, s.mode, mt, s.mode === 1 ? 0 : s.vr, t[0], t[1], t[2]);
     if (s.alive) {
       if (s.hp < s.def.hp) hpPush(s.x, 2.05, s.z, 0.8, s.hp / s.def.hp);
       if (sel.units.has(s) && rn < ringMax) { _dummy.position.set(s.x, 0.06, s.z); _dummy.rotation.set(0, 0, 0); _dummy.scale.setScalar(1); _dummy.updateMatrix(); ringMesh.setMatrixAt(rn++, _dummy.matrix); }
@@ -2834,7 +3472,7 @@ function uRender() {
   }
   if (sel.b && sel.b.alive && rn < ringMax) { const w = sel.b.def.w; _dummy.position.set(sel.b.x, 0.06, sel.b.z); _dummy.rotation.set(0, 0, 0); _dummy.scale.setScalar(w * 0.95 + 0.4); _dummy.updateMatrix(); ringMesh.setMatrixAt(rn++, _dummy.matrix); }
   ringMesh.count = rn; ringMesh.instanceMatrix.needsUpdate = true;
-  solCrowd.end();
+  for (const k in solCrowds) solCrowds[k].end();
 }
 
 // ===== src/09_game.js =====
@@ -3185,21 +3823,18 @@ function showEnd(win) {
 // ===== src/11_input.js =====
 // 11_input.js - mouse / keyboard: selection, box select, orders, building placement with ghost preview.
 const place = { key: null, drag: null, ok: false, reason: '' };
-const ghostMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false });
-const ghost = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), ghostMat, 220);
-ghost.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(220 * 3), 3);
-ghost.frustumCulled = false; ghost.count = 0; ghost.renderOrder = 4; scene.add(ghost);
+const ghost = PlacementGhost(scene, { time: GU.uTime });
+const ghostModel = key => { const g = modelFor(key); if (key === 'ballista') { const t = modelFor('ballistaTop'); t.position.y = 1.1; g.add(t); } return g; };
 const rangeRing = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 128).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.9, 0.3), transparent: true, opacity: 0.7, depthWrite: false }));
 rangeRing.visible = false; rangeRing.renderOrder = 4; scene.add(rangeRing);
 const _gp = new V3();
-const GOOD = new THREE.Color(0.25, 1.4, 0.3), BAD = new THREE.Color(1.6, 0.2, 0.15);
 
 function startPlace(key) {
   if (!G.started || G.over) return;
   if (place.key === key) { cancelPlace(); return; }
   place.key = key; place.drag = null; selectNone();
 }
-function cancelPlace() { place.key = null; place.drag = null; ghost.count = 0; rangeRing.visible = false; hideTip(); }
+function cancelPlace() { place.key = null; place.drag = null; ghost.hide(); rangeRing.visible = false; hideTip(); }
 function selectNone() { sel.units.clear(); sel.b = null; selSig = ''; }
 
 function placeCells() { // list of {fp, def} under the cursor (or along the drag line for walls)
@@ -3214,17 +3849,24 @@ function placeUpdate() {
   if (!place.key) return;
   const def = BDEF[place.key], fps = placeCells(); let n = 0, okAll = true, reason = '';
   let gold = G.gold, wood = G.wood;
+  ghost.begin();
   for (const fp of fps) {
     let r = placeCheck(def, fp, true);
     if (!r) { if (gold < def.gold || wood < def.wood) r = '资源不足'; else { gold -= def.gold; wood -= def.wood; } }
     if (r) { okAll = false; reason = reason || r; }
     fp.ok = !r;
-    if (n < 220) {
-      _dummy.position.set(fp.cx, 0.02, fp.cz); _dummy.rotation.set(0, 0, 0); _dummy.scale.set(def.w * 0.98, def.wall ? 1.8 : def.h * 0.55, def.w * 0.98); _dummy.updateMatrix();
-      ghost.setMatrixAt(n, _dummy.matrix); ghost.setColorAt(n, r ? BAD : GOOD); n++;
+    if (n++ < 220) {
+      if (def.wall) ghost.inst(def.key, wallGeos[def.key], WALL_MAT[def.key], fp.cx, fp.cz, fp.ok);
+      else ghost.model(def.key, () => ghostModel(def.key), fp.cx, fp.cz, fp.ok);
+      // per-cell footprint: red where this cell itself is blocked, else the verdict of the whole placement
+      for (const c of fp.cells) {
+        const cellOk = c >= 0 && gBlock[c] === 0 && (def.key === 'cc' || terrData[c]);
+        const cx = c >= 0 ? c % N - HALF + 0.5 : 0, cz = c >= 0 ? Math.floor(c / N) - HALF + 0.5 : 0;
+        if (c >= 0) ghost.cell(cx, cz, 1, cellOk && fp.ok);
+      }
     }
   }
-  ghost.count = n; ghost.instanceMatrix.needsUpdate = true; ghost.instanceColor.needsUpdate = true;
+  ghost.end();
   place.ok = okAll; place.reason = reason; place.fps = fps;
   const fp = fps[0];
   if (fp && (def.range || def.key === 'saw')) { rangeRing.visible = true; rangeRing.position.set(fp.cx, 0.07, fp.cz); rangeRing.scale.setScalar(def.range || 9); } else rangeRing.visible = false;
@@ -3469,6 +4111,20 @@ function measureFrameCost(frames) {
 }
 let fpsHook = null;
 
+// ---------------------------------------------------------------- dev gallery (console): __gallery(); await __shot('name')
+// Lays every building, soldier and zombie variant out near the camp, pauses the game and fixes the camera.
+window.__view = (x, z, d = 22, yaw = 0.25, pitch = 0.75, y = 0.5) => { CAM.fix = { pos: [x + Math.sin(yaw) * Math.cos(pitch) * d, y + Math.sin(pitch) * d, z + Math.cos(yaw) * Math.cos(pitch) * d], at: [x, y, z] }; };
+window.__gallery = () => {
+  if (!G.started) $('b-start').click();
+  setSpeed(0);
+  [['house', -9, 6], ['saw', -5, 6], ['tower', -1.5, 6], ['ballista', 2, 6], ['barracks', 6, 6]].forEach(([k, x, z]) => placeBuilding(k, x, z, true));
+  for (let i = 0; i < 4; i++) { placeBuilding('wall', -9 + i, 10, true); placeBuilding('swall', -5 + i, 10, true); }
+  ['ranger', 'sniper', 'ranger', 'sniper'].forEach((k, i) => { const s = uSpawn(k, -0.5 + i * 1.1, 11); s.yaw = 0.25; });
+  [[0, 0.2], [0, 0.8], [1, 0.3], [2, 0.3], [0, 0.2], [1, 0.4]].forEach(([t, vr], i) => { zSpawn(t, 4.5 + i * 1.4, 11, false, 0); const j = Z.n - 1; Z.vr[j] = vr; Z.yaw[j] = 0.25; });
+  __view(-1, 7, 24);
+};
+window.__shot = name => devSnap(renderer.domElement, name);
+
 // ===== src/99_main.js =====
 // 99_main.js - init, menu, main loop.
 function simStep(dt) {
@@ -3496,20 +4152,6 @@ $('b-again').addEventListener('click', startGame);
 // loop
 let lastT = performance.now(), firstFrame = true;
 function frame(now) {
-  function renderFrame(rdt) {
-  camUpdate(rdt);
-  camera.updateMatrixWorld(); frustumUpdate();
-  placeUpdate();
-  GU.uShowTerr.value += ((place.key ? 1 : 0) - GU.uShowTerr.value) * Math.min(1, rdt * 8);
-  hpBegin(); blobBegin(); zRender(); uRender(); bRenderBars(); hpEnd(); blobEnd();
-  bossRender(G.speed > 0 ? rdt * G.speed : 0);
-  vignettePass.uniforms.uHurt.value = Math.max(0, vignettePass.uniforms.uHurt.value - rdt);
-  uiUpdate(rdt);
-  renderer.info.reset();
-  composer.render();
-}
-renderer.info.autoReset = false;
-requestAnimationFrame(frame);
   const rdt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
   if (fpsHook) fpsHook(now);
   GU.uTime.value += rdt;
@@ -3521,6 +4163,7 @@ requestAnimationFrame(frame);
     const l = $('loading'); l.style.opacity = '0'; setTimeout(() => l.remove(), 900);
     if (TEST) { $('menu').hidden = true; setTimeout(runTests, 50); }
   }
+  requestAnimationFrame(frame);
 }
 function renderFrame(rdt) {
   camUpdate(rdt);
@@ -3537,6 +4180,6 @@ function renderFrame(rdt) {
 renderer.info.autoReset = false;
 requestAnimationFrame(frame);
 // debugging handle (console): __dbg.G, __dbg.CAM ...
-window.__dbg = { G, Z, ZS, CAM, BLD, SOL, sel, scene, camera, renderer, camFocus, simStep, newGame, zSpawn, uSpawn, placeBuilding, groundAt, boss, setSpeed, callWaveNow };
+window.__dbg = { G, Z, ZS, CAM, BLD, SOL, sel, scene, camera, renderer, camFocus, simStep, newGame, zSpawn, uSpawn, placeBuilding, groundAt, boss, setSpeed, callWaveNow, startPlace, place, MOUSE, snap: name => devSnap(renderer.domElement, name) };
 
 </script>

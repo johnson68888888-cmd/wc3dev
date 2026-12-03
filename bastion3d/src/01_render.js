@@ -109,6 +109,7 @@ function camUpdate(dt) {
   const pitch = lerp(0.72, 1.08, smooth(14, 100, CAM.dist));
   camera.position.set(CAM.tx + Math.sin(CAM.yaw) * Math.cos(pitch) * CAM.dist, Math.sin(pitch) * CAM.dist, CAM.tz + Math.cos(CAM.yaw) * Math.cos(pitch) * CAM.dist);
   camera.lookAt(CAM.tx, 0.5, CAM.tz);
+  if (CAM.fix) { camera.position.set(...CAM.fix.pos); camera.lookAt(...CAM.fix.at); } // debug close-ups: __dbg.CAM.fix = { pos, at }
   CAM.shake *= Math.exp(-dt * 5);
   if (CAM.shake > 0.002) {
     const t = performance.now() * 0.02;
