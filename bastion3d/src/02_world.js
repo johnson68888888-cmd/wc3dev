@@ -60,7 +60,7 @@ function genForests() {
     if (e > HALF - 3.5) tree = true;                  // map border forest
     if (tree) {
       const c = iz * N + ix; gBlock[c] = 1;
-      trees.push({ x: x + (r() - 0.5) * 0.5, z: z + (r() - 0.5) * 0.5, c, kind: r() < 0.82 ? 0 : 1, s: 0.75 + r() * 0.65, rot: r() * TAU });
+      trees.push({ x: x + (r() - 0.5) * 0.5, z: z + (r() - 0.5) * 0.5, c, kind: r() < 0.82 ? 0 : 1, s: 0.62 + r() * 0.48, rot: r() * TAU });
     }
   }
   // guaranteed wood near the camp: four groves 22-28 m out
@@ -69,7 +69,7 @@ function genForests() {
     for (let iz = -4; iz <= 4; iz++) for (let ix = -4; ix <= 4; ix++) {
       if (ix * ix + iz * iz > 14 + r() * 6) continue;
       const c = cellIdx(cx + ix, cz + iz); if (c < 0 || gBlock[c]) continue; gBlock[c] = 1;
-      trees.push({ x: cx2w(c % N) + (r() - 0.5) * 0.5, z: cx2w((c / N) | 0) + (r() - 0.5) * 0.5, c, kind: r() < 0.85 ? 0 : 1, s: 0.75 + r() * 0.6, rot: r() * TAU });
+      trees.push({ x: cx2w(c % N) + (r() - 0.5) * 0.5, z: cx2w((c / N) | 0) + (r() - 0.5) * 0.5, c, kind: r() < 0.85 ? 0 : 1, s: 0.62 + r() * 0.45, rot: r() * TAU });
     }
   }
 }

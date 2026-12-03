@@ -3,15 +3,15 @@
 // ---------------------------------------------------------------- crowd geometry
 const SKIN = [0.15, 0.18, 0.125], SHIRT = [0.13, 0.11, 0.085], PANTS = [0.055, 0.055, 0.065], DARK = [0.02, 0.018, 0.016];
 function humanGeo(o) {
-  const L = [], s = o.side ?? 1;
-  const T = (pts, r, part, col, skin = 0, opt = {}) => L.push(tag(tubeGeo(pts, typeof r === 'function' ? r : () => r, { tub: opt.tub ?? 8, rad: opt.rad ?? 8, lump: opt.lump ?? 0.12, freq: 6, sx: opt.sx ?? 1, sz: opt.sz ?? 1, cap0: opt.cap0 ?? true, cap1: opt.cap1 ?? true }), part, col, skin));
-  const B = (sc, p, part, col, skin = 0, amt = 0.12, res = [16, 12]) => L.push(tag(xf(blobGeo(lumpy(...sc, amt, 4, p[0] * 7 + p[1]), res[0], res[1]), p), part, col, skin));
+  const L = [], s = o.side ?? 1, lo = !!o.lod;
+  const T = (pts, r, part, col, skin = 0, opt = {}) => L.push(tag(tubeGeo(pts, typeof r === 'function' ? r : () => r, { tub: lo ? 3 : opt.tub ?? 8, rad: lo ? 5 : opt.rad ?? 8, lump: opt.lump ?? 0.12, freq: 6, sx: opt.sx ?? 1, sz: opt.sz ?? 1, cap0: opt.cap0 ?? true, cap1: opt.cap1 ?? true }), part, col, skin));
+  const B = (sc, p, part, col, skin = 0, amt = 0.12, res = [16, 12]) => { if (lo && skin === 2) return; L.push(tag(xf(blobGeo(lumpy(...sc, amt, 4, p[0] * 7 + p[1]), lo ? Math.min(res[0], 7) : res[0], lo ? Math.min(res[1], 5) : res[1]), p), part, col, skin)); }
   const box = (w, h, d, p, part, col) => L.push(tag(xf(roughBox(w, h, d, 0.01, 2), p), part, col, 0));
   o.build({ T, B, box, L });
   return mergeGeometries(L);
 }
 const ZPIV = [[0, 1.0, 0], [0, 1.5, 0.03], [0.21, 1.42, 0], [-0.21, 1.42, 0], [0.1, 0.95, 0], [-0.1, 0.95, 0]];
-const walkerGeo = humanGeo({ build: ({ T, B }) => {
+const walkerBuild = ({ T, B }) => {
   B([0.2, 0.29, 0.13], [0, 1.22, 0], 0, SHIRT);
   B([0.12, 0.1, 0.06], [0.05, 1.08, 0.08], 0, SKIN, 1, 0.2, [10, 8]);
   B([0.18, 0.12, 0.12], [0, 0.97, 0], 0, PANTS);
@@ -29,9 +29,10 @@ const walkerGeo = humanGeo({ build: ({ T, B }) => {
     T([[sx * 0.1, 0.98, 0], [sx * 0.1, 0.5, 0.02], [sx * 0.1, 0.09, 0]], t => 0.075 - 0.02 * t, lp, PANTS, 0, { tub: 10 });
     B([0.055, 0.04, 0.11], [sx * 0.1, 0.04, 0.05], lp, DARK, 0, 0.1, [8, 6]);
   }
-} });
+};
+const walkerGeo = humanGeo({ build: walkerBuild }), walkerGeoLo = humanGeo({ build: walkerBuild, lod: true });
 const FPIV = [[0, 1.05, 0], [0, 1.75, 0.15], [0.5, 1.6, 0], [-0.5, 1.6, 0], [0.21, 0.9, 0], [-0.21, 0.9, 0]];
-const fattyGeo = humanGeo({ build: ({ T, B }) => {
+const fattyBuild = ({ T, B }) => {
   B([0.5, 0.55, 0.45], [0, 1.28, 0.03], 0, SKIN, 1, 0.15, [24, 18]);
   B([0.42, 0.38, 0.38], [0, 1.02, 0.17], 0, SKIN, 1, 0.12, [20, 14]);
   B([0.46, 0.2, 0.4], [0, 0.88, 0.04], 0, PANTS, 0, 0.2, [16, 10]);
@@ -47,7 +48,8 @@ const fattyGeo = humanGeo({ build: ({ T, B }) => {
     T([[sx * 0.21, 0.95, 0], [sx * 0.22, 0.5, 0.02], [sx * 0.21, 0.1, 0]], t => 0.17 - 0.04 * t, lp, PANTS, 0, { tub: 8, rad: 10 });
     B([0.1, 0.06, 0.16], [sx * 0.21, 0.05, 0.06], lp, DARK, 0, 0.1, [8, 6]);
   }
-} });
+};
+const fattyGeo = humanGeo({ build: fattyBuild }), fattyGeoLo = humanGeo({ build: fattyBuild, lod: true });
 const SPIV = [[0, 1.0, 0], [0, 1.52, 0], [0.2, 1.42, 0], [-0.2, 1.42, 0], [0.1, 0.95, 0], [-0.1, 0.95, 0]];
 const CLOAK = [0.05, 0.085, 0.05], LEATHER = [0.12, 0.07, 0.035], STEEL = [0.3, 0.3, 0.32], FACE = [0.35, 0.24, 0.17];
 const soldierGeo = humanGeo({ build: ({ T, B, box }) => {

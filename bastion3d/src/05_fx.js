@@ -98,14 +98,14 @@ function stepProjs(dt) {
   let n = 0;
   for (let i = projs.length - 1; i >= 0; i--) {
     const p = projs[i];
-    if (Z.id[p.zi] === p.zid && Z.state[p.zi] === 1) { p.tx = Z.x[p.zi]; p.tz = Z.z[p.zi]; }
+    if (p.zi < Z.n && Z.id[p.zi] === p.zid && Z.state[p.zi] < 2) { p.tx = Z.x[p.zi]; p.tz = Z.z[p.zi]; }
     const d = Math.hypot(p.tx - p.sx, p.tz - p.sz) + 0.01;
     p.t += dt * p.spd / Math.max(d, 1);
     const t = Math.min(1, p.t), ox = p.x, oy = p.y, oz = p.z;
     p.x = lerp(p.sx, p.tx, t); p.z = lerp(p.sz, p.tz, t); p.y = lerp(p.sy, p.ty, t) + p.arc * Math.sin(Math.PI * t);
     if (p.t >= 1) {
       if (p.splash > 0) { zDamageArea(p.x, p.z, p.splash, p.dmg); fxDust(p.x, p.z, 10, 2.5, 0.7); fxSparks(p.x, 0.5, p.z, 12, 5); fxShock(p.x, p.z, p.splash * 1.6, true); fxFlash(p.x, 1, p.z, 25); Snd.thump(0.35); }
-      else if (Z.id[p.zi] === p.zid && Z.state[p.zi] === 1) zDamage(p.zi, p.dmg, p.x, p.z);
+      else if (p.zi < Z.n && Z.id[p.zi] === p.zid && Z.state[p.zi] < 2) zDamage(p.zi, p.dmg, p.x, p.z);
       projs.splice(i, 1); continue;
     }
     _dummy.position.set(p.x, p.y, p.z); _dummy.lookAt(p.x + (p.x - ox), p.y + (p.y - oy), p.z + (p.z - oz)); _dummy.scale.setScalar(p.scale); _dummy.updateMatrix();

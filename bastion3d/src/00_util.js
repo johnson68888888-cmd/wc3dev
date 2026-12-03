@@ -212,14 +212,14 @@ const SURF_COLOR = /* glsl */`
     col = mix(col, uColC, gRust);
   #endif
   #ifdef GROUND
-    float puddle = smoothstep(0.42, 0.5, fbm(vObj*0.09 + 11.0));
+    float puddle = smoothstep(0.4, 0.58, fbm(vObj*0.09 + 11.0));
     float grass = smoothstep(-0.1, 0.35, fbm(vObj*0.2 + 4.0)) * (1.0 - puddle);
     float stones = smoothstep(0.62, 0.75, snoise(vObj*1.7)) * (1.0 - puddle);
     col = mix(col, uColC * (0.8 + 0.4*snoise(vObj*6.0)), grass * 0.85);
     col = mix(col, vec3(0.06,0.06,0.058), stones);
-    col *= mix(1.0, 0.45, puddle);
+    col *= mix(1.0, 0.7, puddle);
     gPuddle = puddle;
-    gH += stones*0.7 - puddle*0.5 + grass*0.2*snoise(vObj*14.0);
+    gH += stones*0.7 - puddle*0.08 + grass*0.2*snoise(vObj*14.0);
     for (int i = 0; i < 4; i++) {
       vec4 im = uImp[i];
       float age = uTime - im.z;
@@ -289,7 +289,7 @@ function surfMat(o) {
           roughnessFactor = mix(roughnessFactor, 0.85, gRust);
         #endif
         #ifdef GROUND
-          roughnessFactor = mix(roughnessFactor, 0.05, gPuddle);
+          roughnessFactor = mix(roughnessFactor, 0.4, gPuddle);
         #endif`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         #ifdef METAL
