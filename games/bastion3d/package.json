@@ -1,0 +1,19 @@
+{
+  "name": "@wc3dev/bastion3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --logLevel warn",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@wc3dev/core": "*",
+    "@wc3dev/procgeo": "*",
+    "@wc3dev/kit": "*",
+    "@wc3dev/figure": "*",
+    "@wc3dev/rts": "*",
+    "@wc3dev/devtools": "*",
+    "three": "*"
+  }
+}

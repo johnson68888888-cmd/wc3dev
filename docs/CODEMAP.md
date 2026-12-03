@@ -1,0 +1,52 @@
+# Code map
+
+One line per file. Keep in sync when adding, removing or renaming files.
+
+## Root
+- `package.json` workspaces + scripts: `dev`, `build`, `check` (Biome + tsc + Vitest), `e2e` (Playwright), `fix`
+- `biome.json` lint / format · `tsconfig.json` (allowJs during migration) · `vitest.config.ts` · `playwright.config.ts`
+- `e2e-utils.ts` Playwright helpers: `distUrl(name, hash)`, `watchErrors(page)`
+- `.github/workflows/ci.yml` check + build + Playwright smoke on every push
+- `dist/<game>.html` built single-file games (committed so they can be opened directly)
+
+## packages
+- `packages/core/src/index.ts` @wc3dev/core public API: math, seeded random, noise. No three.js, no DOM.
+- `packages/core/src/math.test.ts` Tests: math helpers and seeded rng.
+- `packages/core/src/math.ts` Scalar math helpers and a seeded random number generator.
+- `packages/core/src/noise.test.ts` Tests: noise matches the legacy implementation (generated content depends on it).
+- `packages/core/src/noise.ts` 3D simplex noise and fractal sum, deterministic (fixed permutation seed).
+- `packages/devtools/src/index.js` @wc3dev/devtools public API (browser side).
+- `packages/devtools/src/snap.js` dev helper: save what the WebGL canvas shows to <repo>/.snaps/<name>.png through the dev server (POST /__snap)
+- `packages/devtools/vite.js` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
+- `packages/figure/src/index.js` parametric humanoid builder for GPU-animated crowds.
+- `packages/kit/src/index.js` procedural building / prop kit. Collects geometry per material and merges it into one mesh per material.
+- `packages/procgeo/src/index.js` procedural geometry: tubes, blobs, rough boxes, roofs, beams, rags, crowd tagging, rig helpers.
+- `packages/procgeo/src/procgeo.test.js` Tests: procedural geometry builders.
+- `packages/rts/src/ghost.js` RTS placement preview: the real model drawn in place with a green / red glowing overlay and a
+- `packages/rts/src/index.js` @wc3dev/rts public API.
+
+## games/bastion3d
+- `games/bastion3d/index.html` page: CSS, HUD markup, error overlay, loads `src/main.js`
+- `games/bastion3d/DESIGN.md` gameplay, numbers, controls, tech notes (Chinese)
+- `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
+- `games/bastion3d/src/bake.js` procedural texture baking on the GPU (albedo + height + roughness -> albedo / normal maps)
+- `games/bastion3d/src/buildings.js` building definitions, procedural models, placement, construction, towers, destruction, territory.
+- `games/bastion3d/src/flow.js` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
+- `games/bastion3d/src/fx.js` particles, shock rings, debris, projectiles, health bars, flames, synthesized sound.
+- `games/bastion3d/src/game.js` game state, economy, dormant clusters, waves, boss AI, win / lose, new game.
+- `games/bastion3d/src/input.js` mouse / keyboard: selection, box select, orders, building placement with ghost preview.
+- `games/bastion3d/src/main.js` init, menu, main loop.
+- `games/bastion3d/src/models.js` instanced crowd models (zombies, soldiers) and the procedural boss.
+- `games/bastion3d/src/render.js` renderer, lights, sky, post-processing, RTS camera.
+- `games/bastion3d/src/selftest.js` automated checks (open the page with #test). Results: window.__TEST and the on-screen panel.
+- `games/bastion3d/src/touch.js` touch controls (phones / tablets).
+- `games/bastion3d/src/ui.js` HUD: resources, wave timer, build bar, selection panel, minimap, messages, end screen.
+- `games/bastion3d/src/units.js` soldiers: orders, A* movement, shooting, death and infection, barracks training.
+- `games/bastion3d/src/upgrade.js` building upgrades (tower 1-3, ballista 1-2, palisade -> stone wall) and repairs.
+- `games/bastion3d/src/util.js` game globals, shared shaders and materials.
+- `games/bastion3d/src/world.js` grid, ground, forests, props, territory texture.
+- `games/bastion3d/src/zombies.js` zombie horde simulation (structure of arrays), spatial hash, steering, attacks, rendering.
+
+## games/boss
+- `games/boss/index.html` procedural boss viewer, one inline module (legacy, migration step 6)
+- `games/boss/e2e/smoke.spec.ts` Playwright smoke test

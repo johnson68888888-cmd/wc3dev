@@ -1,0 +1,11 @@
+{
+  "name": "@wc3dev/rts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "dependencies": {
+    "three": "*"
+  }
+}

@@ -1,0 +1,52 @@
+// Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
+import fs from 'node:fs';
+import path from 'node:path';
+import { viteSingleFile } from 'vite-plugin-singlefile';
+
+const ROOT = path.resolve(import.meta.dirname, '../..');
+
+/** Dev server: POST /__snap?name=<n> with a PNG data URL body -> <repo>/.snaps/<n>.png (see src/snap.js). */
+function snapEndpoint() {
+  return {
+    name: 'wc3dev-snap',
+    configureServer(server) {
+      server.middlewares.use('/__snap', (req, res) => {
+        const name = (new URL(req.url, 'http://x').searchParams.get('name') || 'snap').replace(/[^\w.-]/g, '_');
+        const chunks = [];
+        req.on('data', (c) => chunks.push(c));
+        req.on('end', () => {
+          const b64 = Buffer.concat(chunks)
+            .toString()
+            .replace(/^data:image\/\w+;base64,/, '');
+          const out = path.join(ROOT, '.snaps', `${name}.png`);
+          fs.mkdirSync(path.dirname(out), { recursive: true });
+          fs.writeFileSync(out, Buffer.from(b64, 'base64'));
+          res.end(out);
+        });
+      });
+    },
+  };
+}
+
+/** Renames the built index.html to <name>.html. */
+function rename(name) {
+  return {
+    name: 'wc3dev-rename',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const html = bundle['index.html'];
+      if (html) html.fileName = `${name}.html`;
+    },
+  };
+}
+
+/** Vite config for the game in `dir` (pass import.meta.dirname). */
+export function gameConfig(dir) {
+  const name = path.basename(dir);
+  return {
+    root: dir,
+    plugins: [viteSingleFile({ removeViteModuleLoader: true }), rename(name), snapEndpoint()],
+    build: { outDir: path.join(ROOT, 'dist'), emptyOutDir: false, target: 'esnext', reportCompressedSize: false },
+    server: { port: 5173 },
+  };
+}

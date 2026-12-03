@@ -1,0 +1,12 @@
+{
+  "name": "@wc3dev/procgeo",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "dependencies": {
+    "@wc3dev/core": "*",
+    "three": "*"
+  }
+}

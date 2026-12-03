@@ -1,0 +1,30 @@
+{
+  "name": "wc3dev",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "games/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @wc3dev/bastion3d",
+    "build": "npm run build --workspaces --if-present",
+    "check": "biome check --diagnostic-level=error --reporter=summary . && tsc -p . && vitest run --reporter=dot",
+    "fix": "biome check --write .",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@types/three": "^0.170.0",
+    "three": "^0.170.0"
+  }
+}

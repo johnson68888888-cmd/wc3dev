@@ -1,0 +1,13 @@
+{
+  "name": "@wc3dev/figure",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "dependencies": {
+    "@wc3dev/core": "*",
+    "@wc3dev/procgeo": "*",
+    "three": "*"
+  }
+}

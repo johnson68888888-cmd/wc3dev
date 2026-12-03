@@ -1,0 +1,24 @@
+// Tests: math helpers and seeded rng.
+import { describe, expect, it } from 'vitest';
+import { angDiff, clamp, lerp, rng, smooth, TAU } from './math.ts';
+
+describe('math', () => {
+  it('clamp / lerp / smooth', () => {
+    expect(clamp(5, 0, 1)).toBe(1);
+    expect(clamp(-5, 0, 1)).toBe(0);
+    expect(lerp(2, 4, 0.25)).toBe(2.5);
+    expect(smooth(0, 1, 0.5)).toBe(0.5);
+    expect(smooth(0, 1, 2)).toBe(1);
+  });
+  it('angDiff takes the short way round', () => {
+    expect(angDiff(0.1, TAU - 0.1)).toBeCloseTo(-0.2);
+    expect(angDiff(TAU - 0.1, 0.1)).toBeCloseTo(0.2);
+  });
+  it('rng is seeded and matches the legacy sequence', () => {
+    const r = rng(42);
+    expect([r(), r(), r()]).toEqual([0.6011037519201636, 0.44829055899754167, 0.8524657934904099]);
+    const a = rng(7);
+    const b = rng(7);
+    for (let i = 0; i < 100; i++) expect(a()).toBe(b());
+  });
+});

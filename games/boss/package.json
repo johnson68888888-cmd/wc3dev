@@ -1,0 +1,14 @@
+{
+  "name": "@wc3dev/boss",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --logLevel warn",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@wc3dev/devtools": "*",
+    "three": "*"
+  }
+}

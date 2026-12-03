@@ -1,3 +1,5 @@
-.snaps/
 node_modules/
+.snaps/
 *.log
+test-results/
+playwright-report/

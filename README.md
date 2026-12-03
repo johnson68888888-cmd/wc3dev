@@ -1,26 +1,24 @@
 # 浏览器 3D 游戏 demo（Three.js）
 
-全部画面由代码生成：没有贴图文件，也没有外部模型。Three.js r170 通过 import map 从 CDN 加载。
+全部画面由代码生成：没有贴图文件，也没有外部模型。
 
-开发规则见 [`CLAUDE.md`](CLAUDE.md)：只用最新浏览器特性和最新版依赖，代码复用优先，现有代码按其中的迁移计划逐步改造。
+开发规则见 [`CLAUDE.md`](CLAUDE.md)，当前进度见 [`docs/STATUS.md`](docs/STATUS.md)，文件索引见 [`docs/CODEMAP.md`](docs/CODEMAP.md)。
 
 | 目录 | 内容 |
 |---|---|
-| `bastion3d/` | 尸潮孤城 3D：殖民地生存 + 尸潮塔防，3000 只僵尸同屏。设计文档见 `bastion3d/DESIGN.md` |
-| `boss/` | 程序化 boss 模型展示 |
-| `lib/` | 共享库：程序化几何、建筑零件、人形群体模型、放置预览、开发截图（API 见 `lib/README.md`） |
-| `serve.js` | 本地静态服务器 + 开发截图接口 |
+| `games/bastion3d/` | 尸潮孤城 3D：殖民地生存 + 尸潮塔防，3000 只僵尸同屏。设计文档见 `games/bastion3d/DESIGN.md` |
+| `games/boss/` | 程序化 boss 模型展示 |
+| `packages/` | 共享包：core（数学 / 随机 / 噪声）、procgeo、kit、figure、rts、devtools，各自有 README |
+| `dist/` | 打包好的单文件游戏，可直接用浏览器打开 |
 
-## 运行
-```
-node serve.js 8765
-```
-然后打开：
-- http://localhost:8765/bastion3d/ 现场拼装，适合调试
-- http://localhost:8765/boss/boss.html
+## 命令
 
-## 打包
 ```
-node bastion3d/build.js
+npm install
+npm run dev      # bastion3d 开发服务器（热更新），打开终端里显示的地址
+npm run build    # 输出 dist/bastion3d.html、dist/boss.html
+npm run check    # Biome + TypeScript + Vitest
+npm run e2e      # Playwright 冒烟测试（先 build）
 ```
-输出 `bastion3d/dist/bastion3d.html`，单文件，可以直接用浏览器打开。
+
+浏览器内测试：打开 `dist/bastion3d.html#test`（含性能测试，需要 GPU）或 `#test-quick`。

@@ -1,0 +1,12 @@
+{
+  "name": "@wc3dev/devtools",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./vite": "./vite.js"
+  },
+  "dependencies": {
+    "vite-plugin-singlefile": "*"
+  }
+}
