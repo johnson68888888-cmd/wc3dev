@@ -22,3 +22,27 @@ export const ZT = [
   { name: '胖尸', hp: 320, spd: 1.2, dmg: 45, bdmg: 45, atk: 2.0, rad: 0.78, stride: 1.7, sc: [1.05, 1.22] },
   { name: '尸王', hp: 8000, spd: 1.6, dmg: 150, bdmg: 240, atk: 2.4, rad: 1.6, stride: 2.6, sc: [1, 1] },
 ] as const satisfies readonly ZombieType[];
+
+/** Boss behaviour. Timings match the boss animation (models.js): the view plays what the sim decides. */
+export const BOSS_DEF = {
+  /** model scale; the sim uses it for nothing but the view's step length */
+  scale: 1.35,
+  /** seconds: attack and roar length, impact / roar moment inside them */
+  attackDur: 2.4,
+  roarDur: 2.8,
+  impactAt: 1.1,
+  roarAt: 0.45,
+  /** impact centre in front of the boss, m, and its radius */
+  reach: 5.31,
+  impactR: 3.8,
+  /** soldiers closer than this get attacked; buildings within `bldReach` of the body */
+  solReach: 4.2,
+  bldReach: 3,
+  atkCd: 0.6,
+  /** roar every n seconds of walking; wakes dormant zombies within wakeR */
+  roarEvery: 22,
+  wakeR: 30,
+  /** body half-width for wall collision, m; small zombies within shoveR are pushed aside */
+  bodyR: 1.3,
+  shoveR: 2.2,
+} as const;

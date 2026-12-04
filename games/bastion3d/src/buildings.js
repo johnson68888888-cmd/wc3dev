@@ -1,5 +1,4 @@
 // Building sim: placement, construction, towers, sawmills, territory, damage, destruction. No three / DOM.
-import './zombies.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData } from './grid.ts';
 import { BDEF } from './data/buildings.ts';
 import { FLOW } from './flow.js';

@@ -15,7 +15,8 @@ import { wallMeshes } from './wall-models.js';
 import { damagedBuildings, repairCost, repairTargets, upgradeInfo } from './upgrade.js';
 import { popUsed, SOL, uSpawn } from './units.js';
 import { sel } from './selection.ts';
-import { boss, ecoRecalc, G, newGame, WAVES, waveSize } from './game.js';
+import { ecoRecalc, G, newGame, WAVES, waveSize } from './game.js';
+import { boss, bossView } from './boss-view.js';
 import { $, demolishSelected, setSpeed } from './ui.js';
 import { renderFrame } from './main.js';
 import { simStep } from './sim.ts';
@@ -36,6 +37,7 @@ function runSim(sec, until) {
     simStep(0.05);
     presentEvents();
     bView(0.05);
+    bossView(0.05);
     if (until && until()) return true;
   }
   return !!(until && until());

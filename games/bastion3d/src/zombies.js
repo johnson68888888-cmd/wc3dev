@@ -1,5 +1,4 @@
 // zombie horde simulation (structure of arrays), spatial hash, steering, attacks. No three / DOM.
-import './fx.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { angDiff, createGridHash, TAU } from '@wc3dev/core';
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, HALF, N } from './grid.ts';
 import { fDist, fNext } from './flow.js';
@@ -8,7 +7,8 @@ import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { bDamage, BLD } from './buildings.js';
 import { SOL, uDamage } from './units.js';
-import { bossStep, G, onBossDeath } from './game.js';
+import { G, onBossDeath } from './game.js';
+import { bossStep } from './boss.js';
 export const MAXZ = 4200;
 export const Z = {
   n: 0,

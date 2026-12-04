@@ -37,18 +37,14 @@ export const E = {
   /** v = number of the coming wave */
   waveWarn: 17,
   bossSpawn: 18,
-  /** x, z = foot */
-  bossStep: 19,
-  /** x, z = fist */
-  bossImpact: 20,
-  bossRoar: 21,
-  /** x, y, z = mouth, v = facing yaw */
-  bossBreath: 22,
-  bossDie: 23,
+  /** x, z = where both fists land */
+  bossImpact: 19,
+  bossRoar: 20,
+  bossDie: 21,
   /** v = 1 win, 0 loss */
-  gameOver: 24,
+  gameOver: 22,
   /** id = building id (torn down by the player) */
-  demolished: 25,
+  demolished: 23,
 } as const;
 export type EventKind = (typeof E)[keyof typeof E];
 

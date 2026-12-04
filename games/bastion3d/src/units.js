@@ -1,5 +1,4 @@
 // Soldier sim: orders, A* movement, shooting, death and infection, barracks training. No three / DOM.
-import './upgrade.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { angDiff, TAU } from '@wc3dev/core';
 import { blockedAt, cellIdx, cx2w, N } from './grid.ts';
 import { astar, nearestFree } from './flow.js';

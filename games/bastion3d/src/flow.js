@@ -1,5 +1,4 @@
 // zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
-import './world.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, inMap, N, NN } from './grid.ts';
 import { BLD } from './buildings.js';
 export const fDist = new Float32Array(NN).fill(Infinity);

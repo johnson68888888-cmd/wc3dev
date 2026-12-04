@@ -56,15 +56,17 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrade levels, repair base, wall upgrade cost.
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time.
-- `games/bastion3d/src/data/zombies.ts` zombie type numbers (ZT): hp, speed, damage, attack period, size.
+- `games/bastion3d/src/data/zombies.ts` zombie type numbers (ZT) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
+- `games/bastion3d/src/boss.js` boss sim: targets, attack / roar timing, flow-field walking.
+- `games/bastion3d/src/boss-view.js` boss animation following the sim, footstep / breath effects, death fall, health bar.
 - `games/bastion3d/src/building-models.js` procedural building models (Kit), cached per model key.
 - `games/bastion3d/src/building-view.js` one model per live building following sim state (construction, turret, smoke, fire); site / territory / wall redraw on LAYOUT changes.
 - `games/bastion3d/src/buildings.js` building sim: placement, construction, towers, sawmills, territory, damage, destruction.
 - `games/bastion3d/src/events.ts` sim event kinds and the shared event buffer (sim emits, present.js consumes).
 - `games/bastion3d/src/flow.js` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
 - `games/bastion3d/src/fx.js` particles, shock rings, debris, projectile arrows, health bars, flames, synthesized sound.
-- `games/bastion3d/src/game.js` game state, economy, dormant clusters, waves, boss AI, win / lose, new game.
+- `games/bastion3d/src/game.js` game sim: state, economy, dormant clusters, waves, boss spawn, win / lose, new game.
 - `games/bastion3d/src/grid.ts` map grid (cells, forest layout, territory, layout version); no three / DOM.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
 - `games/bastion3d/src/main.js` init, menu, frame loop (fixed steps + rendering), debug handle.
@@ -76,6 +78,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
 - `games/bastion3d/src/selection.ts` UI selection (units, building) and pruning of dead / replaced entries.
 - `games/bastion3d/src/selftest.js` automated checks (open the page with #test). Results: window.__TEST and the on-screen panel.
+- `games/bastion3d/src/sim.test.ts` Vitest: a seeded game runs headless in Node and is deterministic.
 - `games/bastion3d/src/sim-rng.ts` seeded random streams for the sim (waves, zombies, units, buildings).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
 - `games/bastion3d/src/ui.js` HUD: resources, wave timer, build bar, selection panel, minimap, messages, end screen.

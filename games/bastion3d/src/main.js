@@ -26,7 +26,8 @@ import { damagedBuildings, setLevel } from './upgrade.js';
 import { SOL, uSpawn } from './units.js';
 import { sel } from './selection.ts';
 import { uRender } from './unit-view.js';
-import { boss, bossRender, G, newGame } from './game.js';
+import { G, newGame } from './game.js';
+import { boss, bossView } from './boss-view.js';
 import { $, miniBaseDraw, msg, setSpeed, uiUpdate } from './ui.js';
 import { place, placeUpdate, startPlace } from './place.js';
 import { controlsUiUpdate } from './controls.js';
@@ -34,6 +35,7 @@ import { fpsHook, runTests } from './selftest.js';
 import { stateHash } from './state-hash.ts';
 import { CMD, command } from './commands.ts';
 import { presentEvents, presentReset } from './present.js';
+import { EV } from './events.ts';
 import { replayGame, SIM_HZ, simStep } from './sim.ts';
 const loop = createStepLoop(SIM_HZ, 12);
 function stepAndPresent(dt) {
@@ -113,7 +115,7 @@ export function renderFrame(rdt) {
   projView();
   hpEnd();
   blobEnd();
-  bossRender(G.speed > 0 ? rdt * G.speed : 0);
+  bossView(G.speed > 0 ? rdt * G.speed : 0);
   vignettePass.uniforms.uHurt.value = Math.max(0, vignettePass.uniforms.uHurt.value - rdt);
   uiUpdate(rdt);
   controlsUiUpdate();
@@ -139,6 +141,7 @@ window.__dbg = {
   replayGame,
   command,
   CMD,
+  EV,
   stateHash,
   newGame,
   zSpawn,

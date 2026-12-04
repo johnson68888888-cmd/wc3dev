@@ -1,7 +1,7 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages. The sim never calls these itself.
 import { TEST } from './util.js';
 import { camShake } from './render.js';
-import { emit, FX, fxBlood, fxCrack, fxDebris, fxDecal, fxDust, fxFlash, fxShock, fxSparks, R, Snd } from './fx.js';
+import { fxBlood, fxCrack, fxDebris, fxDecal, fxDust, fxFlash, fxShock, fxSparks, R, Snd } from './fx.js';
 import { inView } from './zombie-view.js';
 import { BLD } from './buildings.js';
 import { UNIT_KEYS } from './units.js';
@@ -111,11 +111,6 @@ ON[E.bossSpawn] = () => {
   $('bossbar').hidden = false;
   msg('尸王出现了！', 'warn');
 };
-ON[E.bossStep] = (x, _y, z) => {
-  fxDust(x, z, 8, 1.6, 0.9);
-  Snd.thump(0.5);
-  if (inView(x, 1, z, 3)) camShake(0.12);
-};
 ON[E.bossImpact] = (x, _y, z) => {
   fxCrack(x, z, 1);
   fxShock(x, z, 9, true);
@@ -129,12 +124,6 @@ ON[E.bossImpact] = (x, _y, z) => {
 ON[E.bossRoar] = () => {
   Snd.roar();
   camShake(0.4);
-};
-ON[E.bossBreath] = (x, y, z, yaw) => {
-  if (R() >= 0.6) return;
-  const fx = Math.sin(yaw) * 3;
-  const fz = Math.cos(yaw) * 3;
-  emit(FX.breath, x, y, z, fx + (R() - 0.5), -0.6 + R() * 0.5, fz + (R() - 0.5), 1 + R() * 0.6, 0.35 + R() * 0.3);
 };
 ON[E.bossDie] = () => {
   $('bossbar').hidden = true;

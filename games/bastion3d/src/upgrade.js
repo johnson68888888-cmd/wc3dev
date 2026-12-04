@@ -1,6 +1,5 @@
 // building upgrades (tower 1-3, ballista 1-2, palisade -> stone wall) and repairs.
 // A building keeps b.lv, b.st (stats of its level: range / dmg / rate / splash / multi) and b.mhp (max hp).
-import './buildings.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { gBld, inMap, LAYOUT, N } from './grid.ts';
 import { FLOW } from './flow.js';
 import { BLD } from './buildings.js';

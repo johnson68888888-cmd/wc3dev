@@ -1,19 +1,15 @@
-// game state, economy, dormant clusters, waves, boss AI, win / lose, new game.
-import './units.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
-import { angDiff, rng, smooth, TAU } from '@wc3dev/core';
-import { camShake } from './render.js';
-import { blockedAt, cellIdx, cx2w, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, NN, WORLD_SEED } from './grid.ts';
-import { computeFlow, fDist, FLOW, fNext } from './flow.js';
-import { makeBoss } from './models.js';
-import { fxDust, fxShock, R, Snd } from './fx.js';
+// Game sim: state, economy, dormant clusters, waves, boss spawn, win / lose, new game.
+import { rng, TAU } from '@wc3dev/core';
+import { blockedAt, cx2w, gBld, gBlock, gClaim, LAYOUT, N, NN, WORLD_SEED } from './grid.ts';
+import { computeFlow, fDist, FLOW } from './flow.js';
+import { bossDied, bossReset, bossSpawned } from './boss.js';
 import { projs } from './projectiles.ts';
 import { seedSim, SR } from './sim-rng.ts';
 import { E, EV } from './events.ts';
 import { CMD } from './commands.ts';
-import { distToCell, Z, zEach, zIndexOf, zClear, zSpawn } from './zombies.js';
-import { ZT } from './data/zombies.ts';
-import { bDamage, bDestroy, BLD, placeBuilding, territoryUpdate } from './buildings.js';
-import { SOL, uClear, uDamage, uSpawn } from './units.js';
+import { Z, zClear, zSpawn } from './zombies.js';
+import { bDestroy, BLD, placeBuilding, territoryUpdate } from './buildings.js';
+import { uClear, uSpawn } from './units.js';
 export const G = {
   started: false,
   over: false,
@@ -171,173 +167,14 @@ function spawnFromQueue() {
       c = cells[Math.floor(SR.waves() * cells.length)];
     const i = zSpawn(3, cx2w(c % N), cx2w((c / N) | 0), true, WAVES);
     G.bossId = Z.id[i];
-    boss.root.visible = true;
-    boss.play('roar');
-    bossS.roarT = 0;
-    bossS.sink = 0;
+    bossSpawned();
     EV.emit(E.bossSpawn, Z.x[i], 0, Z.z[i]);
   }
 }
 
-// ---------------------------------------------------------------- boss
-const bossS = { roarT: 0, sink: 0, atkCd: 0, x: 0, z: 0, deadT: 0 };
-export const boss = makeBoss({
-  step(p) {
-    EV.emit(E.bossStep, p.x, 0, p.z);
-  },
-  impact(p) {
-    EV.emit(E.bossImpact, p.x, 0, p.z);
-    const R2 = 3.8;
-    for (const b of BLD) {
-      if (!b.alive) continue;
-      const h = b.def.w / 2,
-        dx = Math.max(Math.abs(p.x - b.x) - h, 0),
-        dz = Math.max(Math.abs(p.z - b.z) - h, 0);
-      if (dx * dx + dz * dz <= R2 * R2) bDamage(b, ZT[3].bdmg);
-    }
-    for (const s of SOL) if (s.alive && Math.hypot(s.x - p.x, s.z - p.z) < R2) uDamage(s, ZT[3].dmg);
-  },
-  roar() {
-    EV.emit(E.bossRoar);
-    const i = zIndexOf(G.bossId);
-    if (i >= 0)
-      zEach(Z.x[i], Z.z[i], 30, (j) => {
-        if (Z.state[j] === 0) Z.wakeT[j] = 0.2 + SR.zombies();
-      });
-  },
-  breath(p, fwd) {
-    EV.emit(E.bossBreath, p.x, p.y, p.z, Math.atan2(fwd.x, fwd.z));
-  },
-});
-const BOSS_SCALE = 1.35;
-boss.root.scale.setScalar(BOSS_SCALE);
-export function bossStep(i, dt) {
-  const T = ZT[3];
-  const x = Z.x[i],
-    z = Z.z[i];
-  const busy = boss.st.cur.name === 'attack' || boss.st.cur.name === 'roar';
-  if (busy) {
-    const n = boss.st.cur.name;
-    if (boss.done(n)) boss.play('walk');
-    else {
-      boss.update(dt, 0);
-      return;
-    }
-  }
-  bossS.atkCd -= dt;
-  bossS.roarT += dt;
-  // find something to smash: soldier or building within reach
-  let tx = 0,
-    tz = 0,
-    target = false;
-  for (const s of SOL)
-    if (s.alive && Math.hypot(s.x - x, s.z - z) < 4.2) {
-      tx = s.x;
-      tz = s.z;
-      target = true;
-      break;
-    }
-  if (!target) {
-    const ix = Math.floor(x + HALF),
-      iz = Math.floor(z + HALF);
-    for (let dz = -3; dz <= 3 && !target; dz++)
-      for (let dx = -3; dx <= 3; dx++) {
-        if (!inMap(ix + dx, iz + dz)) continue;
-        const c = (iz + dz) * N + ix + dx;
-        if (gBlock[c] === 2 && distToCell(x, z, c) < 3.0) {
-          tx = cx2w(c % N);
-          tz = cx2w((c / N) | 0);
-          target = true;
-          break;
-        }
-      }
-  }
-  if (target && bossS.atkCd <= 0) {
-    Z.yaw[i] = Math.atan2(tx - x, tz - z);
-    bossS.atkCd = 0.6;
-    boss.play('attack');
-    boss.root.rotation.y = Z.yaw[i];
-    boss.update(dt, 0);
-    return;
-  }
-  if (bossS.roarT > 22) {
-    bossS.roarT = 0;
-    boss.play('roar');
-    boss.update(dt, 0);
-    return;
-  }
-  // follow the flow field
-  let dx = 0,
-    dz = 0;
-  const c = cellIdx(x, z);
-  if (c >= 0 && fNext[c] >= 0) {
-    let nx = fNext[c];
-    for (let k = 0; k < 2 && fNext[nx] >= 0 && gBlock[fNext[nx]] === 0; k++) nx = fNext[nx];
-    dx = cx2w(nx % N) - x;
-    dz = cx2w((nx / N) | 0) - z;
-  } else {
-    dx = -x;
-    dz = -z;
-  }
-  const d = Math.hypot(dx, dz) + 1e-6;
-  dx /= d;
-  dz /= d;
-  Z.yaw[i] += angDiff(Z.yaw[i], Math.atan2(dx, dz)) * Math.min(1, dt * 1.5);
-  const fx = Math.sin(Z.yaw[i]),
-    fz = Math.cos(Z.yaw[i]),
-    sp = T.spd * smooth(0.2, 1, Math.cos(angDiff(Z.yaw[i], Math.atan2(dx, dz))));
-  let nx = x + fx * sp * dt,
-    nz = z + fz * sp * dt;
-  const r = 1.3;
-  if (blockedAt(nx + Math.sign(fx) * r, z)) nx = x;
-  if (blockedAt(nx, nz + Math.sign(fz) * r)) nz = z;
-  // shove small zombies aside
-  zEach(nx, nz, 2.2, (j, d2) => {
-    if (j === i || Z.state[j] === 2) return;
-    const dd = Math.sqrt(d2) + 1e-3,
-      p = ((2.2 - dd) / dd) * 0.5;
-    Z.x[j] += (Z.x[j] - nx) * p;
-    Z.z[j] += (Z.z[j] - nz) * p;
-  });
-  const moved = Math.hypot(nx - x, nz - z);
-  Z.x[i] = nx;
-  Z.z[i] = nz;
-  boss.play('walk');
-  boss.root.rotation.y = Z.yaw[i];
-  boss.root.position.set(nx, 0, nz);
-  boss.update(dt, moved / BOSS_SCALE);
-}
-export function bossRender(dt) {
-  if (!boss.root.visible) return;
-  const i = zIndexOf(G.bossId);
-  if (i >= 0 && Z.state[i] !== 2) {
-    boss.root.position.set(Z.x[i], 0, Z.z[i]);
-    boss.root.rotation.y = Z.yaw[i];
-    boss.hurt = Math.max(0, boss.hurt - dt * 2);
-    if (G.time - Z.hitT[i] < 0.05) boss.hurt = 0.4;
-    document.getElementById('v-boss').style.width = ((100 * Z.hp[i]) / Z.mhp[i]).toFixed(1) + '%';
-  } else if (G.bossDead) {
-    bossS.deadT += dt;
-    const t = bossS.deadT;
-    boss.root.rotation.x = -Math.min(1.35, t * t * 0.9);
-    boss.root.position.y = -Math.max(0, t - 2) * 0.8;
-    if (t < 2 && R() < 0.5)
-      fxDust(boss.root.position.x + (R() - 0.5) * 3, boss.root.position.z + (R() - 0.5) * 3, 2, 2, 1.2);
-    if (t > 1.45 && !bossS.fell) {
-      bossS.fell = true;
-      fxShock(boss.root.position.x, boss.root.position.z - 2.5, 12, false);
-      fxDust(boss.root.position.x, boss.root.position.z - 2.5, 60, 5, 1.6, 2.5);
-      camShake(0.8);
-      Snd.slam();
-    }
-    if (t > 7) boss.root.visible = false;
-  }
-}
 export function onBossDeath(i) {
   G.bossDead = true;
-  bossS.deadT = 0;
-  bossS.fell = false;
-  boss.play('idle');
+  bossDied();
   EV.emit(E.bossDie, Z.x[i], 0, Z.z[i]);
 }
 
@@ -423,10 +260,7 @@ export function newGame(diff, seed = 1) {
     bossSpawnT: 0,
     waveLeft: 0,
   });
-  boss.root.visible = false;
-  boss.root.rotation.set(0, 0, 0);
-  boss.root.position.set(0, 0, 0);
-  boss.play('idle');
+  bossReset();
   placeBuilding('cc', 0, 0, true);
   territoryUpdate();
   LAYOUT.wallVer++;
