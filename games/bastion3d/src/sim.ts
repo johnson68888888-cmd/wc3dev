@@ -1,0 +1,43 @@
+// Fixed-step simulation entry points: one step, and replaying a recorded command log from a seed.
+import { type Recorded, replayer } from '@wc3dev/core';
+import { bUpdate } from './buildings.js';
+import { type Cmd, CMD } from './commands.ts';
+import { EV } from './events.ts';
+import { computeFlow, FLOW } from './flow.js';
+import { stepProjs } from './fx.js';
+import { G, gameUpdate, newGame } from './game.js';
+import { uUpdate } from './units.js';
+import { zUpdate } from './zombies.js';
+
+/** Fixed simulation rate; rendering runs at display rate (no interpolation yet, hence 60 Hz, not 20). */
+export const SIM_HZ = 60;
+
+/** One fixed simulation step. Emits events into EV; the caller presents or clears them. */
+export function simStep(dt: number): void {
+  G.step++;
+  G.time += dt;
+  if (FLOW.dirty && G.time - FLOW.last >= 0.4) {
+    computeFlow();
+    FLOW.last = G.time;
+  }
+  gameUpdate(dt);
+  bUpdate(dt);
+  uUpdate(dt);
+  zUpdate(dt);
+  stepProjs(dt);
+}
+
+/** Starts a new game and re-applies `log` (from CMD.log) for `steps` steps. Events are dropped, not presented. */
+export function replayGame(diff: number, seed: number, log: readonly Recorded<Cmd>[], steps: number): void {
+  newGame(diff, seed);
+  const feed = replayer(log);
+  const push = (c: Cmd) => CMD.push(c);
+  for (let i = 0; i < steps; i++) {
+    feed(G.step, push);
+    CMD.flush(G, G.step);
+    simStep(1 / SIM_HZ);
+    EV.clear();
+  }
+  feed(G.step, push);
+  CMD.flush(G, G.step);
+}

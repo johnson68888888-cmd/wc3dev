@@ -16,14 +16,13 @@ import {
   scene,
   vignettePass,
 } from './render.js';
-import { computeFlow, FLOW } from './flow.js';
 import { createStepLoop } from '@wc3dev/core';
-import { blobBegin, blobEnd, hpBegin, hpEnd, stepFx, stepProjs } from './fx.js';
-import { frustumUpdate, Z, zRender, ZS, zSpawn, zUpdate } from './zombies.js';
-import { BLD, bRenderBars, bUpdate, bView, placeBuilding } from './buildings.js';
+import { blobBegin, blobEnd, hpBegin, hpEnd, stepFx } from './fx.js';
+import { frustumUpdate, Z, zRender, ZS, zSpawn } from './zombies.js';
+import { BLD, bRenderBars, bView, placeBuilding } from './buildings.js';
 import { damagedBuildings, setLevel } from './upgrade.js';
-import { sel, SOL, uRender, uSpawn, uUpdate } from './units.js';
-import { boss, bossRender, G, gameUpdate, newGame } from './game.js';
+import { sel, SOL, uRender, uSpawn } from './units.js';
+import { boss, bossRender, G, newGame } from './game.js';
 import { $, miniBaseDraw, msg, setSpeed, uiUpdate } from './ui.js';
 import { place, placeUpdate, startPlace } from './place.js';
 import { controlsUiUpdate } from './controls.js';
@@ -31,26 +30,11 @@ import { fpsHook, runTests } from './selftest.js';
 import { stateHash } from './state-hash.ts';
 import { CMD, command } from './commands.ts';
 import { presentEvents, presentReset } from './present.js';
-/** Fixed simulation rate; rendering runs at display rate (no interpolation yet, hence 60 Hz, not 20). */
-export const SIM_HZ = 60;
+import { replayGame, SIM_HZ, simStep } from './sim.ts';
 const loop = createStepLoop(SIM_HZ, 12);
 function stepAndPresent(dt) {
   simStep(dt);
   presentEvents();
-}
-/** One fixed simulation step. Emits events into EV; the caller presents or clears them. */
-export function simStep(dt) {
-  G.step++;
-  G.time += dt;
-  if (FLOW.dirty && G.time - FLOW.last >= 0.4) {
-    computeFlow();
-    FLOW.last = G.time;
-  }
-  gameUpdate(dt);
-  bUpdate(dt);
-  uUpdate(dt);
-  zUpdate(dt);
-  stepProjs(dt);
 }
 miniBaseDraw();
 newGame(1);
@@ -147,6 +131,7 @@ window.__dbg = {
   renderer,
   camFocus,
   simStep,
+  replayGame,
   command,
   CMD,
   stateHash,

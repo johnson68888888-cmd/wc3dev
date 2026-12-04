@@ -49,7 +49,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/DESIGN.md` gameplay, numbers, controls, tech notes (Chinese)
 - `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
 - `games/bastion3d/e2e/controls.spec.ts` Playwright: real mouse / keyboard / touch drive selection, orders, camera, building.
-- `games/bastion3d/e2e/determinism.spec.ts` Playwright: same seed + same commands give the same state hash.
+- `games/bastion3d/e2e/determinism.spec.ts` Playwright: same seed + commands give the same state hash; replaying the command log reproduces a game.
 - `games/bastion3d/src/bake.js` procedural texture baking on the GPU (albedo + height + roughness -> albedo / normal maps)
 - `games/bastion3d/src/commands.ts` player command table (build, demolish, order, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.js` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
@@ -59,11 +59,12 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/flow.js` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
 - `games/bastion3d/src/fx.js` particles, shock rings, debris, projectiles, health bars, flames, synthesized sound.
 - `games/bastion3d/src/game.js` game state, economy, dormant clusters, waves, boss AI, win / lose, new game.
-- `games/bastion3d/src/main.js` init, menu, main loop.
+- `games/bastion3d/src/main.js` init, menu, frame loop (fixed steps + rendering), debug handle.
 - `games/bastion3d/src/models.js` instanced crowd models (zombies, soldiers) and the procedural boss.
 - `games/bastion3d/src/place.js` building placement (ghost preview, wall lines, commit) and click selection.
 - `games/bastion3d/src/present.js` turns sim events into effects, sounds, camera shake and messages.
 - `games/bastion3d/src/render.js` renderer, lights, sky, post-processing, RTS camera.
+- `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
 - `games/bastion3d/src/selftest.js` automated checks (open the page with #test). Results: window.__TEST and the on-screen panel.
 - `games/bastion3d/src/sim-rng.ts` seeded random streams for the sim (waves, zombies, units, buildings).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).

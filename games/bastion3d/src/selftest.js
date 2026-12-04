@@ -13,7 +13,8 @@ import { damagedBuildings, repairCost, repairTargets, upgradeInfo, WALL_UP } fro
 import { popUsed, sel, SOL, uSpawn } from './units.js';
 import { boss, ecoRecalc, G, newGame, WAVES, waveSize } from './game.js';
 import { $, demolishSelected, setSpeed } from './ui.js';
-import { renderFrame, simStep } from './main.js';
+import { renderFrame } from './main.js';
+import { simStep } from './sim.ts';
 import { presentEvents } from './present.js';
 import { command } from './commands.ts';
 const TR = [];
