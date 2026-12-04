@@ -85,7 +85,11 @@ Read at the start of every session; update before finishing.
    sim step goes over budget (`npm run bench`).
 2. Rest of step 4: zombie crowd via compute; tune `DETAIL` levels (bloom, shadow distance) on real phones.
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
-3. Draw calls (127 at the start view, budget 300): if a phone needs ≤ 150, try BatchedMesh for the forest on a real GPU.
+3. Draw calls: start view 127, a 60-building base 221 (desktop budget 300, phone 150). A big base on a phone is
+   likely over (not measured at the cheapest step): fewer materials per building model (Kit palette → one atlas
+   material) or BatchedMesh would help.
+   Scenario checks used for the numbers here are ad-hoc Playwright scripts; a `@perf` scenario test (base + 3000
+   zombies) on a GPU machine would keep them.
 
 ## Known issues / notes
 
