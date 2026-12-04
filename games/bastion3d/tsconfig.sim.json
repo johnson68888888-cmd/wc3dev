@@ -1,0 +1,11 @@
+{
+  "//": "The sim graph without DOM or three types: proves it runs in Node and Workers (docs/rules/architecture.md).",
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["esnext", "webworker"],
+    "types": [],
+    "allowJs": false
+  },
+  "include": [],
+  "files": ["src/sim.ts", "src/save.ts", "src/commands.ts", "src/state-hash.ts", "../../packages/core/src/index.ts"]
+}

@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "npm run dev -w @wc3dev/bastion3d",
     "build": "npm run build --workspaces --if-present",
-    "check": "biome check --diagnostic-level=error --reporter=summary . && tsc -p . && vitest run --reporter=dot",
+    "check": "biome check --diagnostic-level=error --reporter=summary . && tsc -p . && tsc -p games/bastion3d/tsconfig.sim.json && vitest run --reporter=dot",
     "fix": "biome check --write .",
     "test": "vitest run",
     "e2e": "playwright test"

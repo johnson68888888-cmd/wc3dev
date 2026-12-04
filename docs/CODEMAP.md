@@ -4,7 +4,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 
 ## Root
 - `package.json` workspaces + scripts: `dev`, `build`, `check` (Biome + tsc + Vitest), `e2e` (Playwright), `fix`
-- `biome.json` lint / format · `tsconfig.json` (allowJs during migration) · `vitest.config.ts` · `playwright.config.ts`
+- `biome.json` lint / format · `tsconfig.json` (allowJs during migration) · `games/bastion3d/tsconfig.sim.json` (sim graph, no DOM / three) · `vitest.config.ts` · `playwright.config.ts`
 - `e2e-utils.ts` Playwright helpers: `distUrl(name, hash)`, `watchErrors(page)`
 - `.github/workflows/ci.yml` check + build + Playwright smoke on every push
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
