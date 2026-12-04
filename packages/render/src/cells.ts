@@ -49,12 +49,15 @@ export class InstanceCells {
   readonly group = new Group();
   private readonly cells: Cell[] = [];
 
+  private readonly levels: readonly CellLevel[];
+
   constructor(
-    private readonly levels: readonly CellLevel[],
+    levels: readonly CellLevel[],
     matrices: readonly Matrix4[],
     colors: readonly Color[] | null,
     o: CellOpts,
   ) {
+    this.levels = levels;
     const key = (i: number): string => {
       const e = (matrices[i] as Matrix4).elements;
       return `${Math.floor((e[12] as number) / o.size)},${Math.floor((e[14] as number) / o.size)}`;

@@ -65,11 +65,12 @@ class DomInput<A extends string> implements Input<A> {
   private readonly ac = new AbortController();
   private lpTimer = 0;
 
-  constructor(
-    private readonly el: HTMLElement,
-    bindings: Bindings,
-    private readonly opts: InputOptions,
-  ) {
+  private readonly el: HTMLElement;
+  private readonly opts: InputOptions;
+
+  constructor(el: HTMLElement, bindings: Bindings, opts: InputOptions) {
+    this.el = el;
+    this.opts = opts;
     this.gopts = { ...GESTURE_DEFAULTS, ...opts };
     this.byTrigger = indexBindings(bindings);
     this.codes = keyCodes(bindings);

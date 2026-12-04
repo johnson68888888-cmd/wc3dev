@@ -25,10 +25,10 @@ class Hud implements PerfHud {
   private calls = 0;
   private tris = 0;
 
-  constructor(
-    private readonly src: PerfSource,
-    parent: HTMLElement,
-  ) {
+  private readonly src: PerfSource;
+
+  constructor(src: PerfSource, parent: HTMLElement) {
+    this.src = src;
     src.info.autoReset = false;
     this.el = document.createElement('pre');
     this.el.id = 'perf-hud';

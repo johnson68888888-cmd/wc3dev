@@ -56,10 +56,12 @@ export class BruteRig {
   /** walk-cycle weight of the last update, 0..1 */
   walkW = 0;
 
-  constructor(
-    private readonly ev: BossEvents,
-    private readonly o: BruteRigOpts,
-  ) {
+  private readonly ev: BossEvents;
+  private readonly o: BruteRigOpts;
+
+  constructor(ev: BossEvents, o: BruteRigOpts) {
+    this.ev = ev;
+    this.o = o;
     this.M = o.mats;
     const { J, eyeLight } = buildBossBody(this.M, this.root);
     this.J = J;

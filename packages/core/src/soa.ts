@@ -30,10 +30,10 @@ class Store<S extends Schema> implements SoA<S> {
   private freeList: Int32Array;
   private nFree = 0;
 
-  constructor(
-    private readonly schema: S,
-    capacity: number,
-  ) {
+  private readonly schema: S;
+
+  constructor(schema: S, capacity: number) {
+    this.schema = schema;
     this.capacity = capacity;
     for (const k in schema) this.cols[k] = new schema[k](capacity) as InstanceType<S[typeof k]>;
     this.alive = new Uint8Array(capacity);

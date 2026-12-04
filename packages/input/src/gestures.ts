@@ -105,10 +105,12 @@ class GestureRecognizer implements Recognizer {
   private cur: Track | null = null;
   private readonly pinch: Pinch = { a: null, b: null, d: 1, ang: 0, mx: 0, my: 0 };
 
-  constructor(
-    private readonly emit: (g: Gesture) => void,
-    private readonly opts: GestureOptions,
-  ) {
+  private readonly emit: (g: Gesture) => void;
+  private readonly opts: GestureOptions;
+
+  constructor(emit: (g: Gesture) => void, opts: GestureOptions) {
+    this.emit = emit;
+    this.opts = opts;
     this.g.stop = () => {
       if (this.cur) this.cur.state = 'done';
     };

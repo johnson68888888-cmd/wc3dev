@@ -10,10 +10,12 @@ class Cards {
   readonly uv: number[] = [];
   readonly idx: number[] = [];
   /** Card segments along / across the branch (the distant LOD uses fewer). */
-  constructor(
-    private readonly nu = 3,
-    private readonly nv = 2,
-  ) {}
+  private readonly nu: number;
+  private readonly nv: number;
+  constructor(nu = 3, nv = 2) {
+    this.nu = nu;
+    this.nv = nv;
+  }
   private vert(x: number, y: number, z: number, n: THREE.Vector3, u: number, v: number): void {
     this.pos.push(x, y, z);
     this.nrm.push(n.x, n.y, n.z);

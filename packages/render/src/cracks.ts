@@ -9,7 +9,10 @@ export class Impacts {
   readonly node: THREE.UniformArrayNode<'vec4'>;
   private next = 0;
 
-  constructor(readonly n: number) {
+  readonly n: number;
+
+  constructor(n: number) {
+    this.n = n;
     this.slots = Array.from({ length: n }, () => new THREE.Vector4(0, 0, -99, 0));
     this.node = uniformArray<'vec4'>(this.slots, 'vec4');
   }

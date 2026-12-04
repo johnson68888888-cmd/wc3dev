@@ -38,7 +38,10 @@ class Governor<T> implements Quality<T> {
   private bannedLevel = -1;
   private banLen: number;
 
-  constructor(private readonly o: Required<QualityOptions<T>>) {
+  private readonly o: Required<QualityOptions<T>>;
+
+  constructor(o: Required<QualityOptions<T>>) {
+    this.o = o;
     this.level = Math.min(Math.max(0, o.start), o.levels.length - 1);
     this.buf = new Float32Array(o.window);
     this.sorted = new Float32Array(o.window);
