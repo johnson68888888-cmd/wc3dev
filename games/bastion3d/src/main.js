@@ -1,7 +1,7 @@
 // init, menu, main loop.
 import './selftest.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { devSnap } from '@wc3dev/devtools';
-import { GU, TEST } from './util.js';
+import { GU, NO_DRAW, TEST } from './util.js';
 import {
   CAM,
   camera,
@@ -78,6 +78,7 @@ function frame(now) {
     window.__ready = true;
     const l = $('loading');
     l.style.opacity = '0';
+    l.style.pointerEvents = 'none'; // fading out: input already goes to the game
     setTimeout(() => l.remove(), 900);
     if (TEST) {
       $('menu').hidden = true;
@@ -106,7 +107,7 @@ export function renderFrame(rdt) {
   uiUpdate(rdt);
   controlsUiUpdate();
   renderer.info.reset();
-  composer.render();
+  if (!NO_DRAW) composer.render();
 }
 renderer.info.autoReset = false;
 requestAnimationFrame(frame);

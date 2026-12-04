@@ -7,12 +7,11 @@ const ev = <T>(page: Page, js: string): Promise<T> => page.evaluate(js) as Promi
 const frames = (page: Page) =>
   page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
-/** Opens the game with GPU drawing skipped (logic, camera and DOM still run), starts it paused, camera settled. */
+/** Opens the game with GPU drawing skipped (#nodraw: logic, camera and DOM still run), starts it paused, camera settled. */
 async function open(page: Page, start: (sel: string) => Promise<void>): Promise<string[]> {
   const errors = await watchErrors(page);
-  await page.goto(distUrl('bastion3d'));
+  await page.goto(distUrl('bastion3d', '#nodraw'));
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
-  await ev(page, '__dbg.renderer.render = () => {}');
   await start('#b-start');
   await ev(page, '__dbg.setSpeed(0); __dbg.camFocus(0, 6); __dbg.CAM.dist = __dbg.CAM.tdist = 40');
   await ev(page, '__dbg.CAM.yaw = __dbg.CAM.tyaw');

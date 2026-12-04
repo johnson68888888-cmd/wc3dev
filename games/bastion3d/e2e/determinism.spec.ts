@@ -4,11 +4,10 @@ import { distUrl, watchErrors } from '../../../e2e-utils.ts';
 
 test('same seed and inputs give the same state hash', async ({ page }) => {
   const errors = await watchErrors(page);
-  await page.goto(distUrl('bastion3d'));
+  await page.goto(distUrl('bastion3d', '#nodraw'));
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
   const hashes = await page.evaluate(`(() => {
     const d = __dbg;
-    d.renderer.render = () => {};
     const run = (seed) => {
       d.newGame(1, seed);
       d.G.speed = 0;
@@ -34,11 +33,10 @@ test('same seed and inputs give the same state hash', async ({ page }) => {
 
 test('replaying the command log from the seed reproduces the game', async ({ page }) => {
   const errors = await watchErrors(page);
-  await page.goto(distUrl('bastion3d'));
+  await page.goto(distUrl('bastion3d', '#nodraw'));
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
   const r = await page.evaluate(`(() => {
     const d = __dbg;
-    d.renderer.render = () => {};
     d.newGame(1, 11);
     d.G.speed = 0;
     const why = [];

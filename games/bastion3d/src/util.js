@@ -3,7 +3,9 @@ import { V3 } from '@wc3dev/procgeo';
 import * as THREE from 'three';
 export const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const TEST = location.hash.startsWith('#test'),
-  TEST_QUICK = location.hash === '#test-quick'; // #test-quick skips the performance checks (slow software GL)
+  TEST_QUICK = location.hash === '#test-quick', // #test-quick skips the performance checks (slow software GL)
+  // #nodraw (and #test-quick): frames run logic, camera and HUD but skip GPU drawing; e2e tests on software GL
+  NO_DRAW = TEST_QUICK || location.hash === '#nodraw';
 // ---------------------------------------------------------------- shared GLSL
 export const GU = {
   uTime: { value: 0 },
