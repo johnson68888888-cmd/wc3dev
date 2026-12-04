@@ -1,0 +1,65 @@
+/* Base: palette variables, page, canvas, HUD layer, buttons, numbers. Layout: full-bleed battlefield, resource strip on top, build bar + selection + minimap along the bottom. */
+:root {
+  --ground: #07090c;
+  --panel: rgba(14, 16, 18, 0.78);
+  --panel-solid: #101315;
+  --line: rgba(230, 220, 198, 0.16);
+  --bone: #e6dcc6;
+  --bone-dim: #9a9386;
+  --ember: #ff8a3d;
+  --gold: #f2c14e;
+  --wood: #9fd36b;
+  --blood: #ff5a4a;
+  --f-display: "Ma Shan Zheng", "STKaiti", "KaiTi", serif;
+  --f-body: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --f-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: hidden must beat every component's display rule */
+  display: none !important;
+}
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--bone);
+  font-family: var(--f-body);
+  user-select: none;
+  -webkit-user-select: none;
+}
+#c {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+}
+.hud {
+  position: fixed;
+  z-index: 2;
+}
+button {
+  font: inherit;
+  color: var(--bone);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
+}
+.num {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+}

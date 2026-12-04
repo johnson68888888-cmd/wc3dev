@@ -1,0 +1,189 @@
+/* Overlays: menu and end screen cards, loading and error screens, in-browser test panel. */
+.ov {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, rgba(7, 9, 12, 0.55), rgba(7, 9, 12, 0.92));
+  padding: 16px;
+}
+.card {
+  width: min(560px, 100%);
+  background: var(--panel-solid);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px 26px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.card h1 {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(46px, 9vw, 70px);
+  line-height: 1;
+  margin: 0;
+  letter-spacing: 0.06em;
+}
+.card .tag {
+  color: var(--ember);
+  letter-spacing: 0.24em;
+  font-size: 13px;
+  margin: 8px 0 16px;
+}
+.card p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--bone);
+  margin: 0 0 10px;
+}
+.card .keys {
+  font-size: 12px;
+  color: var(--bone-dim);
+  line-height: 1.8;
+  margin: 12px 0 0;
+}
+.diff {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.diff button {
+  flex: 1;
+  min-width: 90px;
+  padding: 9px 6px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 14px;
+}
+.diff button small {
+  display: block;
+  color: var(--bone-dim);
+  font-size: 11px;
+}
+.diff button[aria-pressed="true"] {
+  border-color: var(--ember);
+  background: rgba(255, 138, 61, 0.15);
+}
+.go {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--ember);
+  color: #1a0d04;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+}
+#end h1 {
+  color: var(--ember);
+}
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  background: var(--ground);
+  color: var(--bone-dim);
+  letter-spacing: 0.3em;
+  font-size: 15px;
+  transition: opacity 0.8s;
+}
+#err {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  top: 30%;
+  z-index: 10;
+  padding: 14px;
+  background: #2a0f0a;
+  color: var(--bone);
+  border: 1px solid #803020;
+  border-radius: 8px;
+  font: 13px / 1.5 var(--f-mono);
+  white-space: pre-wrap;
+}
+#testp {
+  position: fixed;
+  right: 12px;
+  top: 60px;
+  z-index: 8;
+  width: 380px;
+  max-height: 70vh;
+  overflow: auto;
+  background: rgba(5, 8, 6, 0.9);
+  border: 1px solid #2d5a2a;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: 11px / 1.45 var(--f-mono);
+  white-space: pre-wrap;
+}
+@media (max-width: 900px) {
+  #bottom {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #sel {
+    order: -1;
+    flex: 1 1 100%;
+    width: auto;
+    min-height: 0;
+    padding: 6px 10px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  #sel h3 {
+    font-size: 14px;
+  }
+  #sel .acts {
+    margin-top: 4px;
+  }
+  #sel .acts button {
+    padding: 8px 10px;
+  }
+  #build {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bb {
+    flex: 0 0 auto;
+    width: 62px;
+  }
+  #mini {
+    width: 120px;
+    height: 120px;
+  }
+  #tconf {
+    bottom: calc(210px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 600px) {
+  #mini {
+    display: none;
+  }
+  .chip small {
+    display: none;
+  }
+  .chip {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  #c-wave {
+    min-width: 0;
+  }
+  #top {
+    gap: 4px;
+  }
+  .tbtn,
+  .speed button {
+    padding: 4px 7px;
+  }
+  #sel .sub + .hp + .sub {
+    display: none;
+  }
+}

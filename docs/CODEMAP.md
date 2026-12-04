@@ -152,6 +152,10 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/sim.test.ts` Vitest: a seeded game runs headless in Node and is deterministic.
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
+- `games/bastion3d/src/style/base.css` palette variables, page, canvas, HUD layer, buttons.
+- `games/bastion3d/src/style/bottom.css` messages, selection panel, build bar, minimap, tooltip, box select, touch confirm bar.
+- `games/bastion3d/src/style/overlays.css` menu and end screen cards, loading / error screens, test panel.
+- `games/bastion3d/src/style/top-bar.css` resource strip, speed / sound controls, boss health bar.
 - `games/bastion3d/src/test-fixtures.ts` helpers for rule tests and selftest: freshGame, runSim, freeNear, findSpot, wallRing.
 - `games/bastion3d/src/unit-step.ts` soldier step: targeting, shooting, path following, crowd pushing, infection.
 - `games/bastion3d/src/unit-view.ts` soldier crowds, selection rings, move-order marker.

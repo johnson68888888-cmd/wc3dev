@@ -1,4 +1,8 @@
 // init, menu, main loop.
+import './style/base.css';
+import './style/top-bar.css';
+import './style/bottom.css';
+import './style/overlays.css';
 import { devSnap } from '@wc3dev/devtools';
 import { GU, NO_DRAW, TEST } from './util.js';
 import { CAM, camera, camFocus, camUpdate, composer, groundAt, input, onResize, renderer, scene } from './render.js';
