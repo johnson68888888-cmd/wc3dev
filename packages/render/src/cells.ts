@@ -1,5 +1,14 @@
 // Instances split into spatial cells: each cell is frustum-culled on its own (main and shadow passes) and picks a LOD.
-import { type BufferGeometry, type Color, Group, InstancedMesh, type Material, type Matrix4 } from 'three/webgpu';
+import {
+  Box3,
+  type BufferGeometry,
+  type Color,
+  type Frustum,
+  Group,
+  InstancedMesh,
+  type Material,
+  type Matrix4,
+} from 'three/webgpu';
 
 export interface CellPart {
   geo: BufferGeometry;
@@ -23,6 +32,9 @@ export interface CellOpts {
   layer?: number;
 }
 
+/** Meshes of the hidden state (shown = -1); shared so update() allocates nothing. */
+const NONE: readonly InstancedMesh[] = [];
+
 /** Layer seen only by shadow cameras that enable it (main cameras see layer 0). */
 export const SHADOW_LAYER = 1;
 
@@ -35,6 +47,8 @@ export interface Eye {
 
 /** Ground rectangle of the instance positions (centre + half extents) and the bounding-sphere centre height. */
 interface Cell {
+  /** World bounds of every part of every instance (tighter than three's per-mesh bounding sphere). */
+  box: Box3;
   x: number;
   y: number;
   z: number;
@@ -42,6 +56,7 @@ interface Cell {
   hz: number;
   /** Meshes per level. */
   meshes: InstancedMesh[][];
+  /** Shown level, -1 = hidden (outside the frustum). */
   shown: number;
 }
 
@@ -71,19 +86,29 @@ export class InstanceCells {
     return this.cells.length;
   }
 
-  /** Picks each cell's level from the eye distance; `lod` < 1 pulls every switch distance in. No allocation. */
-  update(eye: Eye, lod = 1): void {
+  /**
+   * Picks each cell's level from the eye distance; `lod` < 1 pulls every switch distance in. With `frustum`, cells
+   * whose box lies outside it are hidden: pass the camera of the only pass that draws these meshes (the main camera
+   * for cells that cast no shadow, the light's shadow camera for SHADOW_LAYER casters). No allocation.
+   */
+  update(eye: Eye, lod = 1, frustum?: Frustum): void {
     for (const c of this.cells) {
-      const dx = Math.max(0, Math.abs(eye.x - c.x) - c.hx);
-      const dz = Math.max(0, Math.abs(eye.z - c.z) - c.hz);
-      const d = Math.hypot(dx, eye.y - c.y, dz);
-      let lv = 0;
-      while (lv < this.levels.length - 1 && d >= (this.levels[lv] as CellLevel).until * lod) lv++;
+      let lv = -1;
+      if (!frustum || frustum.intersectsBox(c.box)) lv = this.level(c, eye, lod);
       if (lv === c.shown) continue;
-      for (const m of c.meshes[c.shown] as InstancedMesh[]) m.visible = false;
-      for (const m of c.meshes[lv] as InstancedMesh[]) m.visible = true;
+      for (const m of c.meshes[c.shown] ?? NONE) m.visible = false;
+      for (const m of c.meshes[lv] ?? NONE) m.visible = true;
       c.shown = lv;
     }
+  }
+
+  private level(c: Cell, eye: Eye, lod: number): number {
+    const dx = Math.max(0, Math.abs(eye.x - c.x) - c.hx);
+    const dz = Math.max(0, Math.abs(eye.z - c.z) - c.hz);
+    const d = Math.hypot(dx, eye.y - c.y, dz);
+    let lv = 0;
+    while (lv < this.levels.length - 1 && d >= (this.levels[lv] as CellLevel).until * lod) lv++;
+    return lv;
   }
 
   private build(ids: number[], matrices: readonly Matrix4[], colors: readonly Color[] | null, o: CellOpts): Cell {
@@ -113,6 +138,19 @@ export class InstanceCells {
     const zs = ids.map((id) => (matrices[id] as Matrix4).elements[14] as number);
     const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
     const rect = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
-    return { ...rect, y: s.center.y, meshes, shown: 0 };
+    return { ...rect, y: s.center.y, box: this.bounds(ids, matrices), meshes, shown: 0 };
+  }
+
+  private bounds(ids: number[], matrices: readonly Matrix4[]): Box3 {
+    const part = new Box3();
+    for (const lv of this.levels)
+      for (const p of lv.parts) {
+        if (!p.geo.boundingBox) p.geo.computeBoundingBox();
+        part.union(p.geo.boundingBox as Box3);
+      }
+    const box = new Box3();
+    const one = new Box3();
+    for (const id of ids) box.union(one.copy(part).applyMatrix4(matrices[id] as Matrix4));
+    return box;
   }
 }

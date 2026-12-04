@@ -24,7 +24,7 @@ import { FOREST } from './data/view.ts';
 import { groundH } from './ground.ts';
 import { trees, WORLD_SEED } from './grid.ts';
 import { M } from './materials.ts';
-import { camera, detail, scene } from './render.ts';
+import { camera, detail, scene, stage } from './render.ts';
 import { splatAt } from './splat.ts';
 import { deadTreeGeo, pineGeos } from './tree-geo.ts';
 import { GU } from './uniforms.ts';
@@ -91,8 +91,12 @@ interface ForestSet {
   size?: number;
 }
 
-function add(c: InstanceCells): InstanceCells {
+/** Cells drawn by the main camera only (no shadow casting) and shadow-only casters (moon shadow pass only). */
+const mainCells: InstanceCells[] = [];
+const shadowOnly: InstanceCells[] = [];
+function add(c: InstanceCells, list = mainCells): InstanceCells {
   scene.add(c.group);
+  list.push(c);
   return c;
 }
 /** Visible cells: near / far LOD by distance; they cast no shadows themselves. */
@@ -104,7 +108,7 @@ function visibleCells(m: THREE.Matrix4[], f: ForestSet): InstanceCells {
 /** Shadow-only casters: coarse parts on SHADOW_LAYER, on a larger grid (fewer shadow-pass draw calls). */
 function shadowCells(m: THREE.Matrix4[], parts: CellPart[]): InstanceCells {
   const levels = [{ parts, until: Infinity, castShadow: true }];
-  return add(new InstanceCells(levels, m, null, { size: FOREST.shadowCell, layer: SHADOW_LAYER }));
+  return add(new InstanceCells(levels, m, null, { size: FOREST.shadowCell, layer: SHADOW_LAYER }), shadowOnly);
 }
 
 /** Pines outside the playable map. */
@@ -123,37 +127,32 @@ function farRing(): TreeAt[] {
 }
 
 /** One pine variant: visible foliage (tinted) and trunk cells, plus coarse foliage shadow casters. */
-function pines(list: readonly TreeAt[], seed: number, whorls: number, fol: THREE.Material): InstanceCells[] {
+function pines(list: readonly TreeAt[], seed: number, whorls: number, fol: THREE.Material): void {
   const m = list.map(matrixOf);
   const near = pineGeos(seed, whorls);
   const far = pineGeos(seed, whorls, true);
   const folFar = { geo: far.fol, mat: fol };
-  return [
-    visibleCells(m, { near: { geo: near.fol, mat: fol }, far: folFar, tint: list.map(tintOf) }),
-    visibleCells(m, { near: { geo: near.trunk, mat: M.bark }, far: null }),
-    shadowCells(m, [folFar]),
-  ];
+  visibleCells(m, { near: { geo: near.fol, mat: fol }, far: folFar, tint: list.map(tintOf) });
+  visibleCells(m, { near: { geo: near.trunk, mat: M.bark }, far: null });
+  shadowCells(m, [folFar]);
 }
 
-function forest(): InstanceCells[] {
+function forest(): void {
   const folMat = foliageMat(TX.needles);
   const pineList = trees.filter((t) => t.kind === 0);
   const half = [pineList.filter((_, i) => i % 2 === 0), pineList.filter((_, i) => i % 2 === 1)];
   const dead = trees.filter((t) => t.kind === 1).map(matrixOf);
   const deadFar = { geo: deadTreeGeo(true), mat: M.bark };
-  const out = [
-    ...pines(half[0] as TreeAt[], 11, 9, folMat),
-    ...pines(half[1] as TreeAt[], 23, 8, folMat),
-    visibleCells(dead, { near: { geo: deadTreeGeo(), mat: M.bark }, far: deadFar }),
-    shadowCells(dead, [deadFar]),
-  ];
+  pines(half[0] as TreeAt[], 11, 9, folMat);
+  pines(half[1] as TreeAt[], 23, 8, folMat);
+  visibleCells(dead, { near: { geo: deadTreeGeo(), mat: M.bark }, far: deadFar });
+  shadowCells(dead, [deadFar]);
   // outside the map: always coarse foliage only, no shadows
   const ring = farRing();
   const rm = ring.map(matrixOf);
   const g = pineGeos(37, 7, true);
   const size = FOREST.ringCell;
-  out.push(visibleCells(rm, { far: { geo: g.fol, mat: folMat }, tint: ring.map(tintOf), size }));
-  return out;
+  visibleCells(rm, { far: { geo: g.fol, mat: folMat }, tint: ring.map(tintOf), size });
 }
 
 /** Decorative rocks off the roads. */
@@ -178,10 +177,16 @@ function rocks(): void {
   scene.add(im);
 }
 
-const forestCells = forest();
+forest();
 rocks();
 
-/** Per frame: each forest cell picks its LOD from the camera distance. */
+const _frus = new THREE.Frustum();
+const _pm = new THREE.Matrix4();
+/** Per frame, after the camera and the shadow box moved: each forest cell picks its LOD from the camera distance
+ *  and is hidden when its box is outside the only pass that draws it. */
 export function treesView(): void {
-  for (const c of forestCells) c.update(camera.position, detail.lod);
+  _frus.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  for (const c of mainCells) c.update(camera.position, detail.lod, _frus);
+  const sf = stage.shadowFrustum();
+  for (const c of shadowOnly) c.update(camera.position, detail.lod, sf);
 }

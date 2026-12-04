@@ -1,5 +1,13 @@
 // InstanceCells: grouping by cell, per-cell LOD switch by eye distance, colours and shadow flags carried over.
-import { BoxGeometry, Color, type InstancedMesh, Matrix4, MeshBasicMaterial } from 'three/webgpu';
+import {
+  BoxGeometry,
+  Color,
+  Frustum,
+  type InstancedMesh,
+  Matrix4,
+  MeshBasicMaterial,
+  OrthographicCamera,
+} from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { InstanceCells, SHADOW_LAYER } from './cells.ts';
 
@@ -8,12 +16,12 @@ const mat = new MeshBasicMaterial();
 const at = (x: number, z: number): Matrix4 => new Matrix4().makeTranslation(x, 0, z);
 const meshes = (c: InstanceCells): InstancedMesh[] => c.group.children as InstancedMesh[];
 
-describe('InstanceCells', () => {
-  const levels = [
-    { parts: [{ geo, mat }], until: 30, castShadow: true },
-    { parts: [{ geo, mat }], until: Infinity },
-  ];
+const levels = [
+  { parts: [{ geo, mat }], until: 30, castShadow: true },
+  { parts: [{ geo, mat }], until: Infinity },
+];
 
+describe('InstanceCells', () => {
   it('groups instances by cell, one mesh per level and part', () => {
     const m = [at(1, 1), at(2, 3), at(25, 1), at(-5, -5)];
     const c = new InstanceCells(levels, m, null, { size: 10 });
@@ -65,4 +73,20 @@ describe('InstanceCells', () => {
     (meshes(c)[0] as InstancedMesh).getColorAt(0, out);
     expect(out.equals(red)).toBe(true);
   });
+});
+
+it('hides cells whose box is outside the frustum and shows them again inside it', () => {
+  const c = new InstanceCells(levels, [at(0, 0), at(100, 0)], null, { size: 10 });
+  const cam = new OrthographicCamera(-20, 20, 20, -20, 1, 100);
+  cam.position.set(0, 50, 0);
+  cam.lookAt(0, 0, 0);
+  cam.updateMatrixWorld();
+  const f = new Frustum().setFromProjectionMatrix(
+    new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+  );
+  const vis = (): number[] => meshes(c).map((x) => (x.visible ? 1 : 0));
+  c.update({ x: 0, y: 5, z: 0 }, 1, f);
+  expect(vis()).toEqual([1, 0, 0, 0]);
+  c.update({ x: 0, y: 5, z: 0 });
+  expect(vis()).toEqual([1, 0, 0, 1]);
 });

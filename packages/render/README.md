@@ -4,8 +4,7 @@ WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / 
 
 ```ts
 createRenderer(canvas, { antialias?, allowWebGL? }): Promise<WebGPURenderer | null> // null: show「需要最新版浏览器」
-hasWebGPU(): Promise<boolean>                // a real adapter, not just navigator.gpu
-rendererOrStop(canvas, messageEl, opts?): Promise<WebGPURenderer> // else shows NO_WEBGPU_TEXT, never resolves
+rendererOrStop(canvas, messageEl, opts?): Promise<WebGPURenderer> // else shows NO_WEBGPU_TEXT; hasWebGPU()
 fitWindow(renderer, camera)                  // canvas at window size, camera aspect, on every resize
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all shown, unculled (compile all)
 release(root)                                // subtree left the scene for good: free per-object GPU state
@@ -16,7 +15,7 @@ impactCracks(col, xz, uTime, impacts): vec4 // slam cracks: (darkened colour, gl
 sstep(a, b, x): float                        // smoothstep that allows a > b (undefined in WGSL)
 surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise colour / crevices / veins / rust / glow
 nightSky({ fog, moonDir, time, radius? }): Mesh                   // follows the camera on the GPU
-nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z) }
+nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, fog, env, hemi, shadowed moon, key light, sky; all numbers in the game's STAGE data table
 gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline
 flameMat(time): Material; shockMat(color, blending, inner): { mat, uT }
@@ -26,7 +25,8 @@ autoQuality(renderer, { details?, detail?(level), targetMs?, maxRatio?, levels? 
   // adaptive render scale + game detail levels (detail(level) applies e.g. shadow map size); qualityLadder(dpr, details)
 createQuality<T>({ levels, targetMs, window?, upAfter? }): Quality<T>; pixelLevels(dpr, max?, min?): number[]
 new InstanceCells(levels: { parts: {geo, mat}[], until, castShadow? }[], matrices, colors | null, { size, layer? })
-  // .group into the scene; .update(camera.position, lod?) per frame: per-cell culling + distance LOD;
+  // .group into the scene; .update(eye, lod?, frustum?) per frame: distance LOD + per-cell box culling (pass the
+  // frustum of the one pass that draws them: main camera, or stage.shadowFrustum() for shadow-only casters);
   // layer SHADOW_LAYER + castShadow: shadow-only casters (light.shadow.camera.layers.enable(SHADOW_LAYER))
 ```
 

@@ -49,14 +49,17 @@ Read at the start of every session; update before finishing.
   devtools perf HUD (fps, frame ms, sim / cpu-render spans, draw calls, triangles, pixel ratio).
 - Forest in bastion3d is `InstanceCells` (`packages/render/cells.ts`): 32 m cells culled per pass, a coarse far LOD
   (foliage only: trunks hidden under the crowns) by distance to the cell rectangle (`data/view.ts`); shadows are
-  cast only by coarse proxies on a separate 64 m grid on `SHADOW_LAYER`. Start view: 36.6 M → 6.4 M triangles per
-  frame (main + shadow); draw calls 160 (shadow pass 52).
+  cast only by coarse proxies on a separate 64 m grid on `SHADOW_LAYER`. Each cell is culled by its box against
+  the one pass that draws it (main camera, or the moon's `stage.shadowFrustum()`; three's own per-mesh sphere test
+  is loose for flat 64 m cells). Start view: 36.6 M → 4.9 M triangles per frame (main + shadow); draw calls 127.
+  Lowest detail level: 3.9 M triangles, 119 calls (phone budget 3 M: the shadow pass is still 2.7 M; 40 m shadow
+  cells would save 0.5 M for +22 calls).
 - Draw-call / triangle budget is tested: every game's smoke test opens it with `#perf` and checks the desktop
   budget (`expectInBudget`, `e2e-utils.ts`). Boss viewer: arena props and rigid boss parts are merged with
   `bakeStatic` (procgeo), 475 → 171 calls.
 - Tests: `npm run check` green (30 files, 100 tests: rules, replay, save / load, restart without leaks, quality, cells);
-  Playwright 12/12 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
-  save / load; boss and template smoke; about 5.5 min).
+  Playwright 13/13 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
+  save / load, restart leak; boss and template smoke; about 7.5 min).
 - Every game draws one warm-up frame (`warmUp`, packages/render) before its loop: no shader / pipeline compiles
   during play (bastion3d compiled 19 pipelines at start / first wave before, boss 2 at the first slam).
 - GPU resource lifetime is tested (`e2e/leak.spec.ts`): rounds with buildings, soldiers and zombies, then restart;
@@ -73,7 +76,7 @@ Read at the start of every session; update before finishing.
    sim step goes over budget (`npm run bench`).
 2. Rest of step 4: zombie crowd via compute; tune `DETAIL` levels (bloom, shadow distance) on real phones.
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
-3. Draw calls (160 at the start view, budget 300): if a phone needs ≤ 150, try BatchedMesh for the forest on a real GPU.
+3. Draw calls (127 at the start view, budget 300): if a phone needs ≤ 150, try BatchedMesh for the forest on a real GPU.
 
 ## Known issues / notes
 

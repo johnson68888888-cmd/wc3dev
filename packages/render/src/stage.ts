@@ -30,6 +30,9 @@ export interface NightStage {
   moonDir: THREE.Vector3;
   /** Moves the moon (and its shadow box) and the key light onto a point. No allocation. */
   follow(x: number, y: number, z: number): void;
+  /** This frame's moon shadow-camera frustum (call after follow / shadow box changes), to cull shadow-only casters
+   *  (`InstanceCells.update`). The renderer recomputes the same matrices for the shadow pass. No allocation. */
+  shadowFrustum(): THREE.Frustum;
 }
 
 const rgb = (c: Rgb): THREE.Color => new THREE.Color(...c);
@@ -79,5 +82,11 @@ export function nightStage(renderer: THREE.WebGPURenderer, time: THREE.Node<'flo
     key.position.set(x + kx, y + ky, z + kz);
   };
   follow(0, 0, 0);
-  return { scene, camera, moon, key, fog, moonDir, follow };
+  const shadowFrustum = (): THREE.Frustum => {
+    moon.updateMatrixWorld();
+    moon.target.updateMatrixWorld();
+    moon.shadow.updateMatrices(moon);
+    return moon.shadow.getFrustum();
+  };
+  return { scene, camera, moon, key, fog, moonDir, follow, shadowFrustum };
 }
