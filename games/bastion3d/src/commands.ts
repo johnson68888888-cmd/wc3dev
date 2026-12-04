@@ -1,14 +1,13 @@
 // Player commands: every state change from input, UI, tests and replays goes through this table.
 import { type CommandTable, createCommands } from '@wc3dev/core';
 import { bDestroy, BLD, footprint, placeBuilding, placeCheck } from './buildings.js';
-import { BDEF } from './data/buildings.ts';
+import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { E, EV } from './events.ts';
 import { callWaveNow, G, WAVES } from './game.js';
-import { SOL, trainApply, trainCheck, UDEF, uOrder } from './units.js';
+import { SOL, trainApply, trainCheck, uOrder } from './units.js';
+import type { UnitKey } from './data/units.ts';
 import { investedCost, repairApply, repairCheck, upgradeApply, upgradeCheck } from './upgrade.js';
 
-type BuildingKey = keyof typeof BDEF;
-type UnitKey = keyof typeof UDEF;
 export type Cmd =
   | { t: 'build'; key: BuildingKey; x: number; z: number }
   | { t: 'demolish'; id: number }

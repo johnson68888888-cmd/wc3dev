@@ -11,7 +11,8 @@ import { BLD, footprint, placeCheck, sawPreview, wallLine } from './buildings.js
 import { BDEF } from './data/buildings.ts';
 import { modelFor } from './building-models.js';
 import { WALL_MAT, wallGeos } from './wall-models.js';
-import { sel, SOL } from './units.js';
+import { SOL } from './units.js';
+import { sel, selPrune } from './selection.ts';
 import { G } from './game.js';
 import { $, hideTip, invalidateSel, msg } from './ui.js';
 import { costText } from './cost-text.ts';
@@ -82,7 +83,7 @@ function placeCells() {
   return [footprint(def, _gp.x, _gp.z)];
 }
 export function placeUpdate() {
-  if (sel.b && !sel.b.alive) selectNone(); // the sim destroyed it
+  if (selPrune(SOL, BLD)) invalidateSel(); // the sim killed or destroyed something selected
   if (!place.key) {
     // selected tower / ballista: show its current range
     const b = sel.b,

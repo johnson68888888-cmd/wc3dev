@@ -1,25 +1,15 @@
-// zombie horde simulation (structure of arrays), spatial hash, steering, attacks, rendering.
+// zombie horde simulation (structure of arrays), spatial hash, steering, attacks. No three / DOM.
 import './fx.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
-import * as THREE from 'three';
 import { angDiff, createGridHash, TAU } from '@wc3dev/core';
-import { crowdMat } from './util.js';
-import { camera } from './render.js';
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, HALF, N } from './grid.ts';
 import { fDist, fNext } from './flow.js';
-import { Crowd, FPIV, ZGEO, ZPIV } from './models.js';
-import { blobPush, hpPush } from './fx.js';
 import { SR } from './sim-rng.ts';
+import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { bDamage, BLD } from './buildings.js';
 import { SOL, uDamage } from './units.js';
 import { bossStep, G, onBossDeath } from './game.js';
-const MAXZ = 4200;
-export const ZT = [
-  { name: '行尸', hp: 40, spd: 1.7, dmg: 8, bdmg: 8, atk: 1.3, rad: 0.34, stride: 1.7, sc: [1.02, 1.26] },
-  { name: '疾尸', hp: 25, spd: 4.6, dmg: 5, bdmg: 5, atk: 0.8, rad: 0.32, stride: 2.7, sc: [0.98, 1.12] },
-  { name: '胖尸', hp: 320, spd: 1.2, dmg: 45, bdmg: 45, atk: 2.0, rad: 0.78, stride: 1.7, sc: [1.05, 1.22] },
-  { name: '尸王', hp: 8000, spd: 1.6, dmg: 150, bdmg: 240, atk: 2.4, rad: 1.6, stride: 2.6, sc: [1, 1] },
-];
+export const MAXZ = 4200;
 export const Z = {
   n: 0,
   x: new Float32Array(MAXZ),
@@ -417,56 +407,4 @@ export function zUpdate(dt) {
     if (Z.mode[i] === 0) Z.ph[i] += (moved * TAU) / T.stride;
     else if (Z.mode[i] === 3) Z.mt[i] += dt;
   }
-}
-
-// ---------------------------------------------------------------- rendering
-const zMats = [
-  crowdMat({ kind: 0, piv: ZPIV, atk: ZT[0].atk, ns: 7, bump: 0.008, rim: [0.06, 0.1, 0.045] }),
-  crowdMat({ kind: 2, piv: ZPIV, atk: ZT[1].atk, ns: 7, bump: 0.008, rim: [0.1, 0.065, 0.04] }),
-  crowdMat({ kind: 0, piv: FPIV, atk: ZT[2].atk, ns: 4, bump: 0.012, rim: [0.06, 0.11, 0.04] }),
-];
-const zCrowds = ZGEO.map((vs, t) => vs.map((v) => new Crowd(v.hi, zMats[t], [1000, 800, 400][t])));
-// far LOD: low-poly, no shadow casting
-const zCrowdsLo = ZGEO.map((vs, t) => vs.map((v) => new Crowd(v.lo, zMats[t], [MAXZ, 2000, 800][t])));
-for (const vs of zCrowdsLo) for (const c of vs) c.mesh.castShadow = false;
-const Z_LOD2 = 34 * 34;
-const _frus = new THREE.Frustum(),
-  _pm = new THREE.Matrix4(),
-  _sph = new THREE.Sphere();
-export function frustumUpdate() {
-  _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  _frus.setFromProjectionMatrix(_pm);
-}
-export function inView(x, y, z, r) {
-  _sph.center.set(x, y, z);
-  _sph.radius = r;
-  return _frus.intersectsSphere(_sph);
-}
-export function zRender() {
-  for (const vs of zCrowds) for (const c of vs) c.begin();
-  for (const vs of zCrowdsLo) for (const c of vs) c.begin();
-  const cpx = camera.position.x,
-    cpy = camera.position.y,
-    cpz = camera.position.z;
-  for (let i = 0; i < Z.n; i++) {
-    const type = Z.type[i];
-    if (type === 3) continue;
-    const x = Z.x[i],
-      z = Z.z[i];
-    if (!inView(x, 1, z, 2.5)) continue;
-    const k = i * 3,
-      st = Z.state[i];
-    let y = 0;
-    if (st === 2 && type === 2) y = -Math.max(0, Z.mt[i] - 2.4) * 0.3;
-    const far = (x - cpx) ** 2 + cpy * cpy * 0.25 + (z - cpz) ** 2 > Z_LOD2;
-    const v = ZGEO[type].length > 1 && Z.vr[i] > 0.5 ? 1 : 0;
-    let cr = far ? zCrowdsLo[type][v] : zCrowds[type][v];
-    if (!far && cr.n >= cr.max) cr = zCrowdsLo[type][v];
-    if (st < 2 || Z.mt[i] < 2.4) blobPush(x, z, ZT[type].rad * 1.5 * Z.sc[i]);
-    cr.push(x, y, z, Z.yaw[i], Z.sc[i], Z.ph[i], Z.mode[i], Z.mt[i], Z.vr[i], Z.tint[k], Z.tint[k + 1], Z.tint[k + 2]);
-    if (st < 2 && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < 4)
-      hpPush(x, (type === 2 ? 2.3 : 2.0) * Z.sc[i], z, type === 2 ? 1.1 : 0.7, Z.hp[i] / Z.mhp[i]);
-  }
-  for (const vs of zCrowds) for (const c of vs) c.end();
-  for (const vs of zCrowdsLo) for (const c of vs) c.end();
 }

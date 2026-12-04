@@ -1,55 +1,16 @@
-// soldiers: orders, A* movement, shooting, death and infection, barracks training.
+// Soldier sim: orders, A* movement, shooting, death and infection, barracks training. No three / DOM.
 import './upgrade.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
-import * as THREE from 'three';
 import { angDiff, TAU } from '@wc3dev/core';
-import { crowdMat } from './util.js';
-import { scene } from './render.js';
 import { blockedAt, cellIdx, cx2w, N } from './grid.ts';
 import { astar, nearestFree } from './flow.js';
-import { Crowd, rangerGeo, sniperGeo, SPIV } from './models.js';
-import { _dummy, blobPush, hpPush } from './fx.js';
 import { fireProj } from './projectiles.ts';
 import { SR } from './sim-rng.ts';
+import { UDEF } from './data/units.ts';
 import { E, EV } from './events.ts';
-import { inView, Z, zEach, zNearest, zSpawn, ZT } from './zombies.js';
+import { Z, zEach, zNearest, zSpawn } from './zombies.js';
+import { ZT } from './data/zombies.ts';
 import { BLD } from './buildings.js';
 import { G } from './game.js';
-export const UDEF = {
-  ranger: {
-    key: 'ranger',
-    name: '游侠',
-    hk: 'Z',
-    gold: 40,
-    wood: 0,
-    pop: 1,
-    hp: 120,
-    range: 12,
-    dmg: 10,
-    rate: 0.9,
-    spd: 3.6,
-    bt: 6,
-    desc: '射程 12，伤害 10，每 0.9 秒一箭。',
-    tint: [1.1, 1.1, 1.1],
-    sc: 1.15,
-  },
-  sniper: {
-    key: 'sniper',
-    name: '狙击手',
-    hk: 'X',
-    gold: 80,
-    wood: 20,
-    pop: 2,
-    hp: 90,
-    range: 20,
-    dmg: 45,
-    rate: 2.2,
-    spd: 3.2,
-    bt: 9,
-    desc: '射程 20，伤害 45，每 2.2 秒一发。',
-    tint: [1.1, 1.1, 1.1],
-    sc: 1.18,
-  },
-};
 /** Unit kinds in UDEF order (event payloads carry the index). */
 export const UNIT_KEYS = Object.keys(UDEF);
 export const SOL = []; // slots are reused; zombies keep slot indices as targets
@@ -57,11 +18,8 @@ let solNextId = 1;
 /** Removes every soldier and restarts ids (new game). */
 export function uClear() {
   SOL.length = 0;
-  sel.units.clear();
-  sel.b = null;
   solNextId = 1;
 }
-export const sel = { units: new Set(), b: null };
 export function uSpawn(key, x, z) {
   let k = SOL.findIndex((s) => !s.alive && !s.dying);
   const def = UDEF[key];
@@ -114,7 +72,6 @@ export function uDamage(s, dmg) {
     s.dying = true;
     s.mt = 0;
     s.mode = 2;
-    sel.units.delete(s);
     G.deaths++;
   }
 }
@@ -165,19 +122,6 @@ export function uOrder(units, x, z) {
     s.stuck = 0;
   });
 }
-let markerT = 9;
-const marker = new THREE.Mesh(
-  new THREE.RingGeometry(0.55, 0.75, 40).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.2, 0.5), transparent: true, depthWrite: false }),
-);
-marker.visible = false;
-scene.add(marker);
-export function fxMarker(x, z) {
-  marker.position.set(x, 0.08, z);
-  markerT = 0;
-  marker.visible = true;
-}
-
 export function uUpdate(dt) {
   for (const s of SOL) {
     if (s.dying) {
@@ -340,11 +284,6 @@ export function uUpdate(dt) {
       EV.emit(E.trained, s.x, 0, s.z, 0, UNIT_KEYS.indexOf(def.key));
     }
   }
-  if (markerT < 1) {
-    markerT += dt * 1.6;
-    marker.scale.setScalar(1 + markerT * 0.6);
-    marker.material.opacity = 1 - markerT;
-  } else marker.visible = false;
 }
 /** Why barracks b can't train a `key` unit now, or ''. */
 export function trainCheck(b, key) {
@@ -360,78 +299,4 @@ export function trainApply(b, key) {
   G.gold -= def.gold;
   G.wood -= def.wood;
   b.queue.push(key);
-}
-
-// ---------------------------------------------------------------- rendering
-const solMat = crowdMat({
-  kind: 1,
-  piv: SPIV,
-  atk: 0.9,
-  ns: 9,
-  bump: 0.002,
-  vary: 0.4,
-  veins: false,
-  rim: [0.14, 0.11, 0.06],
-});
-const solCrowds = { ranger: new Crowd(rangerGeo, solMat, 400), sniper: new Crowd(sniperGeo, solMat, 400) };
-const ringMax = 400;
-const ringMesh = new THREE.InstancedMesh(
-  new THREE.RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({
-    color: new THREE.Color(0.5, 2.0, 0.45),
-    transparent: true,
-    opacity: 0.85,
-    depthWrite: false,
-  }),
-  ringMax,
-);
-ringMesh.frustumCulled = false;
-ringMesh.count = 0;
-ringMesh.renderOrder = 3;
-scene.add(ringMesh);
-export function uRender() {
-  for (const k in solCrowds) solCrowds[k].begin();
-  let rn = 0;
-  for (const s of SOL) {
-    if (!s.alive && !s.dying) continue;
-    if (!inView(s.x, 1, s.z, 2)) continue;
-    const t = s.def.tint,
-      mt = s.mode === 1 ? Math.min(s.shotT, 0.85) : s.mt;
-    blobPush(s.x, s.z, 0.5);
-    solCrowds[s.def.key].push(
-      s.x,
-      0,
-      s.z,
-      s.yaw,
-      s.def.sc,
-      s.ph,
-      s.mode,
-      mt,
-      s.mode === 1 ? 0 : s.vr,
-      t[0],
-      t[1],
-      t[2],
-    );
-    if (s.alive) {
-      if (s.hp < s.def.hp) hpPush(s.x, 2.05, s.z, 0.8, s.hp / s.def.hp);
-      if (sel.units.has(s) && rn < ringMax) {
-        _dummy.position.set(s.x, 0.06, s.z);
-        _dummy.rotation.set(0, 0, 0);
-        _dummy.scale.setScalar(1);
-        _dummy.updateMatrix();
-        ringMesh.setMatrixAt(rn++, _dummy.matrix);
-      }
-    }
-  }
-  if (sel.b && sel.b.alive && rn < ringMax) {
-    const w = sel.b.def.w;
-    _dummy.position.set(sel.b.x, 0.06, sel.b.z);
-    _dummy.rotation.set(0, 0, 0);
-    _dummy.scale.setScalar(w * 0.95 + 0.4);
-    _dummy.updateMatrix();
-    ringMesh.setMatrixAt(rn++, _dummy.matrix);
-  }
-  ringMesh.count = rn;
-  ringMesh.instanceMatrix.needsUpdate = true;
-  for (const k in solCrowds) solCrowds[k].end();
 }

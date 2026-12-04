@@ -18,11 +18,14 @@ import {
 } from './render.js';
 import { createStepLoop } from '@wc3dev/core';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView, stepFx } from './fx.js';
-import { frustumUpdate, Z, zRender, ZS, zSpawn } from './zombies.js';
+import { Z, ZS, zSpawn } from './zombies.js';
+import { frustumUpdate, zRender } from './zombie-view.js';
 import { BLD, placeBuilding } from './buildings.js';
 import { bRenderBars, bView } from './building-view.js';
 import { damagedBuildings, setLevel } from './upgrade.js';
-import { sel, SOL, uRender, uSpawn } from './units.js';
+import { SOL, uSpawn } from './units.js';
+import { sel } from './selection.ts';
+import { uRender } from './unit-view.js';
 import { boss, bossRender, G, newGame } from './game.js';
 import { $, miniBaseDraw, msg, setSpeed, uiUpdate } from './ui.js';
 import { place, placeUpdate, startPlace } from './place.js';
@@ -104,7 +107,7 @@ export function renderFrame(rdt) {
   hpBegin();
   blobBegin();
   zRender();
-  uRender();
+  uRender(rdt);
   bRenderBars();
   bView(G.speed > 0 ? rdt * G.speed : 0);
   projView();

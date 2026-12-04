@@ -10,7 +10,8 @@ import { projs } from './projectiles.ts';
 import { seedSim, SR } from './sim-rng.ts';
 import { E, EV } from './events.ts';
 import { CMD } from './commands.ts';
-import { distToCell, Z, zEach, zIndexOf, zClear, zSpawn, ZT } from './zombies.js';
+import { distToCell, Z, zEach, zIndexOf, zClear, zSpawn } from './zombies.js';
+import { ZT } from './data/zombies.ts';
 import { bDamage, bDestroy, BLD, placeBuilding, territoryUpdate } from './buildings.js';
 import { SOL, uClear, uDamage, uSpawn } from './units.js';
 export const G = {

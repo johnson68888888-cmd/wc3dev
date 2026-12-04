@@ -2,9 +2,10 @@
 import { TEST } from './util.js';
 import { camShake } from './render.js';
 import { emit, FX, fxBlood, fxCrack, fxDebris, fxDecal, fxDust, fxFlash, fxShock, fxSparks, R, Snd } from './fx.js';
-import { inView } from './zombies.js';
+import { inView } from './zombie-view.js';
 import { BLD } from './buildings.js';
-import { UDEF, UNIT_KEYS } from './units.js';
+import { UNIT_KEYS } from './units.js';
+import { UDEF } from './data/units.ts';
 import { G, WAVES } from './game.js';
 import { $, msg, showEnd } from './ui.js';
 import { E, EV } from './events.ts';

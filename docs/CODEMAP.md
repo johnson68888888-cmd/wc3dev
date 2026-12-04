@@ -55,6 +55,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/controls.js` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrade levels, repair base, wall upgrade cost.
+- `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time.
+- `games/bastion3d/src/data/zombies.ts` zombie type numbers (ZT): hp, speed, damage, attack period, size.
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/building-models.js` procedural building models (Kit), cached per model key.
 - `games/bastion3d/src/building-view.js` one model per live building following sim state (construction, turret, smoke, fire); site / territory / wall redraw on LAYOUT changes.
@@ -72,16 +74,19 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival.
 - `games/bastion3d/src/render.js` renderer, lights, sky, post-processing, RTS camera.
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
+- `games/bastion3d/src/selection.ts` UI selection (units, building) and pruning of dead / replaced entries.
 - `games/bastion3d/src/selftest.js` automated checks (open the page with #test). Results: window.__TEST and the on-screen panel.
 - `games/bastion3d/src/sim-rng.ts` seeded random streams for the sim (waves, zombies, units, buildings).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
 - `games/bastion3d/src/ui.js` HUD: resources, wave timer, build bar, selection panel, minimap, messages, end screen.
-- `games/bastion3d/src/units.js` soldiers: orders, A* movement, shooting, death and infection, barracks training.
+- `games/bastion3d/src/unit-view.js` soldier crowds, selection rings, move-order marker.
+- `games/bastion3d/src/units.js` soldier sim: orders, A* movement, shooting, death and infection, barracks training.
 - `games/bastion3d/src/upgrade.js` upgrade and repair rules (levels in data/buildings.ts).
 - `games/bastion3d/src/util.js` game globals, shared shaders and materials.
 - `games/bastion3d/src/wall-models.js` wall geometry and instanced meshes, rebuilt when walls change.
 - `games/bastion3d/src/world.js` ground, splat / site maps, tree meshes, props, territory texture (view of grid.ts).
-- `games/bastion3d/src/zombies.js` zombie horde simulation (structure of arrays), spatial hash, steering, attacks, rendering.
+- `games/bastion3d/src/zombie-view.js` zombie crowds (near / far LOD), frustum test (inView), blob shadows, health bars.
+- `games/bastion3d/src/zombies.js` zombie horde sim (structure of arrays), spatial hash, steering, attacks.
 
 ## games/boss
 - `games/boss/index.html` procedural boss viewer, one inline module (legacy, migration step 6)
