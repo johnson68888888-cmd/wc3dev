@@ -11,6 +11,8 @@ points / rotations are `Vec3 = readonly [x, y, z]`, scales `number | Vec3`.
   `beamGeo(a, b, w, h, amt)` box stretched between two points; `ragGeo(r0, r1, h, {jag, open, sz, flare, seed})`
   two-sided hanging shell (skirts, coat tails, torn sleeves); `twoSided(geo, inset)`.
 - `xf(geo, pos, rot, scale)` transformed copy (drops uv); `merge(geos)`.
+- `bakeStatic(root, stops?)` merges the visible plain meshes under `root` into one mesh per material + shadow flags
+  (skips `stops` subtrees: moving joints, bake each on its own). Static scenery / rigid rigs: fewer draw calls.
 - Crowd tagging: `tag(geo, part, rgb, skin)` and `tagBy(geo, part, (x, y, z) => [r, g, b, skin])` add
   `color`, `aPart`, `aSkin` attributes.
 - Scene helpers (boss style rigs): `add(parent, geo, mat, p, r, s)`, `joint(parent, p)`, `spike`, `cone`.

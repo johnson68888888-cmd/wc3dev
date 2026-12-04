@@ -3,6 +3,7 @@ import * as THREE from 'three';
 
 export const V3 = THREE.Vector3;
 export { blobGeo, type Deform, lumpy } from './blob.ts';
+export { bakeStatic } from './bake.ts';
 export { merge, tag, tagBy, twoSided, xf } from './mesh-ops.ts';
 export { add, cone, joint, spike, UP } from './rig.ts';
 export { beamGeo, prismGeo, type RagOpts, ragGeo, roughBox } from './shapes.ts';

@@ -70,6 +70,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/kit/src/structure.ts` foundations, timber-framed walls, gable / hip roofs, crenels, ladders.
 - `packages/kit/src/turn.ts` rotY and at: part offsets rotated around y.
 - `packages/kit/src/types.ts` MatRef, OptMat, Palette.
+- `packages/procgeo/src/bake.test.ts` Vitest: bakeStatic merge per material / shadow flag, world transforms, stops at moving joints.
+- `packages/procgeo/src/bake.ts` static batching: merges a subtree's meshes into one per material + shadow flags.
 - `packages/procgeo/src/blob.ts` deformed spheres: blobGeo, lumpy.
 - `packages/procgeo/src/index.ts` public API (re-exports) and `V3`.
 - `packages/procgeo/src/mesh-ops.ts` xf (transformed copy), merge, crowd tags (tag, tagBy), twoSided shells.

@@ -63,3 +63,5 @@ function ready(): void {
   }, 900);
 }
 renderer.setAnimationLoop(frame);
+// debugging handle (console / Playwright): __dbg.scene, __dbg.renderer
+Object.assign(window, { __dbg: { scene, renderer, rig } });
