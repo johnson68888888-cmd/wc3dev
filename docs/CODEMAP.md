@@ -76,6 +76,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/game.ts` game state (G), economy ticks, win / lose, new game.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
 - `games/bastion3d/src/grid.ts` map grid (cells, forest layout, territory, layout version); no three / DOM.
+- `games/bastion3d/src/interp.test.ts` Vitest: previous-step poses (render interpolation) follow their entity.
 - `games/bastion3d/src/main.js` init, menu wiring, frame loop (fixed steps + rendering), debug handle.
 - `games/bastion3d/src/models.js` instanced crowd models (zombies, soldiers) and the procedural boss.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.

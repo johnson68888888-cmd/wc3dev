@@ -15,7 +15,7 @@ import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.ts';
 import { MAXZ, Z } from './zombies.ts';
 
-export const SAVE_VERSION = 2; // 2: buildings carry hpAtDone
+export const SAVE_VERSION = 3; // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses
 
 type ZCol = Exclude<keyof typeof Z, 'n' | 'nextId'>;
 type ZArray = (typeof Z)[ZCol];

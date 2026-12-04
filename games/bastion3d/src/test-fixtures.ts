@@ -6,11 +6,11 @@ import { EV } from './events.ts';
 import { computeFlow, nearestFree } from './flow.ts';
 import { G, newGame } from './game.ts';
 import { cellIdx, cx2w, gBlock, HALF, N } from './grid.ts';
-import { simStep } from './sim.ts';
+import { SIM_HZ, simStep } from './sim.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
 
-const STEP = 0.05;
+const STEP = 1 / SIM_HZ;
 
 /** New game without dormant zombies or waves, rich enough to build anything. */
 export function freshGame(noSoldiers = false): void {

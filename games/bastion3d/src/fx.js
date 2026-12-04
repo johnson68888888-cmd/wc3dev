@@ -252,11 +252,12 @@ arrowMesh.frustumCulled = false;
 arrowMesh.count = 0;
 scene.add(arrowMesh);
 /** Draws every projectile as an arrow pointing along its last step. */
-export function projView() {
+/** Extrapolates by `a` (loop.alpha) so an arrow reaches its target when the hit is presented, not a step early. */
+export function projView(a) {
   let n = 0;
   for (const p of projs) {
-    _dummy.position.set(p.x, p.y, p.z);
-    _dummy.lookAt(p.x + (p.x - p.ox), p.y + (p.y - p.oy), p.z + (p.z - p.oz));
+    _dummy.position.set(p.x + (p.x - p.ox) * a, p.y + (p.y - p.oy) * a, p.z + (p.z - p.oz) * a);
+    _dummy.lookAt(p.x + (p.x - p.ox) * (a + 1), p.y + (p.y - p.oy) * (a + 1), p.z + (p.z - p.oz) * (a + 1));
     _dummy.scale.setScalar(p.scale);
     _dummy.updateMatrix();
     arrowMesh.setMatrixAt(n++, _dummy.matrix);

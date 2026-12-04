@@ -1,5 +1,6 @@
 // Zombie view: instanced crowds (near / far LOD), view frustum test, blob shadows and health bars.
 import * as THREE from 'three';
+import { lerp, lerpAngle } from '@wc3dev/core';
 import { crowdMat } from './util.js';
 import { camera } from './render.js';
 import { Crowd, FPIV, ZGEO, ZPIV } from './models.js';
@@ -7,6 +8,7 @@ import { blobPush, hpPush } from './fx.js';
 import { ZT } from './data/zombies.ts';
 import { MAXZ, Z } from './zombies.ts';
 import { G } from './game.ts';
+import { SIM_HZ } from './sim.ts';
 
 const zMats = [
   crowdMat({ kind: 0, piv: ZPIV, atk: ZT[0].atk, ns: 7, bump: 0.008, rim: [0.06, 0.1, 0.045] }),
@@ -30,7 +32,9 @@ export function inView(x, y, z, r) {
   _sph.radius = r;
   return _frus.intersectsSphere(_sph);
 }
-export function zRender() {
+/** `a` = loop.alpha: 0 shows the previous step, 1 the current one; timers lag by the same amount. */
+export function zRender(a) {
+  const lag = (1 - a) / SIM_HZ;
   for (const vs of zCrowds) for (const c of vs) c.begin();
   for (const vs of zCrowdsLo) for (const c of vs) c.begin();
   const cpx = camera.position.x,
@@ -39,19 +43,22 @@ export function zRender() {
   for (let i = 0; i < Z.n; i++) {
     const type = Z.type[i];
     if (type === 3) continue;
-    const x = Z.x[i],
-      z = Z.z[i];
+    const x = lerp(Z.px[i], Z.x[i], a),
+      z = lerp(Z.pz[i], Z.z[i], a),
+      mt = Math.max(0, Z.mt[i] - lag);
     if (!inView(x, 1, z, 2.5)) continue;
     const k = i * 3,
       st = Z.state[i];
     let y = 0;
-    if (st === 2 && type === 2) y = -Math.max(0, Z.mt[i] - 2.4) * 0.3;
+    if (st === 2 && type === 2) y = -Math.max(0, mt - 2.4) * 0.3;
     const far = (x - cpx) ** 2 + cpy * cpy * 0.25 + (z - cpz) ** 2 > Z_LOD2;
     const v = ZGEO[type].length > 1 && Z.vr[i] > 0.5 ? 1 : 0;
     let cr = far ? zCrowdsLo[type][v] : zCrowds[type][v];
     if (!far && cr.n >= cr.max) cr = zCrowdsLo[type][v];
-    if (st < 2 || Z.mt[i] < 2.4) blobPush(x, z, ZT[type].rad * 1.5 * Z.sc[i]);
-    cr.push(x, y, z, Z.yaw[i], Z.sc[i], Z.ph[i], Z.mode[i], Z.mt[i], Z.vr[i], Z.tint[k], Z.tint[k + 1], Z.tint[k + 2]);
+    if (st < 2 || mt < 2.4) blobPush(x, z, ZT[type].rad * 1.5 * Z.sc[i]);
+    const yaw = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
+    const ph = lerp(Z.pph[i], Z.ph[i], a);
+    cr.push(x, y, z, yaw, Z.sc[i], ph, Z.mode[i], mt, Z.vr[i], Z.tint[k], Z.tint[k + 1], Z.tint[k + 2]);
     if (st < 2 && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < 4)
       hpPush(x, (type === 2 ? 2.3 : 2.0) * Z.sc[i], z, type === 2 ? 1.1 : 0.7, Z.hp[i] / Z.mhp[i]);
   }

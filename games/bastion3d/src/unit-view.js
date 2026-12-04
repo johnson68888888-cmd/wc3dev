@@ -1,5 +1,6 @@
 // Soldier view: instanced crowds, selection rings, move-order marker.
 import * as THREE from 'three';
+import { lerp, lerpAngle } from '@wc3dev/core';
 import { crowdMat } from './util.js';
 import { scene } from './render.js';
 import { Crowd, rangerGeo, sniperGeo, SPIV } from './models.js';
@@ -7,6 +8,7 @@ import { _dummy, blobPush, hpPush } from './fx.js';
 import { inView } from './zombie-view.js';
 import { sel } from './selection.ts';
 import { SOL } from './units.ts';
+import { SIM_HZ } from './sim.ts';
 
 let markerT = 9;
 const marker = new THREE.Mesh(
@@ -55,24 +57,27 @@ ringMesh.frustumCulled = false;
 ringMesh.count = 0;
 ringMesh.renderOrder = 3;
 scene.add(ringMesh);
-/** Per display frame (dt real seconds): soldier crowds, selection rings, order marker. */
-export function uRender(dt) {
+/** Per display frame (dt real seconds, a = loop.alpha): soldier crowds, selection rings, order marker. */
+export function uRender(dt, a) {
+  const lag = (1 - a) / SIM_HZ;
   markerStep(dt);
   for (const k in solCrowds) solCrowds[k].begin();
   let rn = 0;
   for (const s of SOL) {
     if (!s.alive && !s.dying) continue;
-    if (!inView(s.x, 1, s.z, 2)) continue;
+    const x = lerp(s.px, s.x, a);
+    const z = lerp(s.pz, s.z, a);
+    if (!inView(x, 1, z, 2)) continue;
     const t = s.def.tint,
-      mt = s.mode === 1 ? Math.min(s.shotT, 0.85) : s.mt;
-    blobPush(s.x, s.z, 0.5);
+      mt = Math.max(0, (s.mode === 1 ? Math.min(s.shotT, 0.85) : s.mt) - lag);
+    blobPush(x, z, 0.5);
     solCrowds[s.def.key].push(
-      s.x,
+      x,
       0,
-      s.z,
-      s.yaw,
+      z,
+      lerpAngle(s.pyaw, s.yaw, a),
       s.def.sc,
-      s.ph,
+      lerp(s.pph, s.ph, a),
       s.mode,
       mt,
       s.mode === 1 ? 0 : s.vr,
@@ -81,9 +86,9 @@ export function uRender(dt) {
       t[2],
     );
     if (s.alive) {
-      if (s.hp < s.def.hp) hpPush(s.x, 2.05, s.z, 0.8, s.hp / s.def.hp);
+      if (s.hp < s.def.hp) hpPush(x, 2.05, z, 0.8, s.hp / s.def.hp);
       if (sel.units.has(s) && rn < ringMax) {
-        _dummy.position.set(s.x, 0.06, s.z);
+        _dummy.position.set(x, 0.06, z);
         _dummy.rotation.set(0, 0, 0);
         _dummy.scale.setScalar(1);
         _dummy.updateMatrix();

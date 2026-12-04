@@ -2,7 +2,7 @@
 import { placeBuilding } from './buildings.ts';
 import { computeFlow } from './flow.ts';
 import { G } from './game.ts';
-import { simStep } from './sim.ts';
+import { SIM_HZ, simStep } from './sim.ts';
 import { EV } from './events.ts';
 import { freshGame, wallRing } from './test-fixtures.ts';
 import { HALF } from './grid.ts';
@@ -35,6 +35,6 @@ export function siege(): void {
 
 /** One 60 Hz step with events drained, as the game loop does. */
 export function siegeStep(): void {
-  simStep(1 / 60);
+  simStep(1 / SIM_HZ);
   EV.clear();
 }

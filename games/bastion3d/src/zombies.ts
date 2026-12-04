@@ -34,6 +34,11 @@ export const Z = {
   wakeT: new Float32Array(MAXZ),
   hitT: new Float32Array(MAXZ),
   wave: new Uint8Array(MAXZ),
+  /** previous-step x / z / yaw / ph: the view interpolates between them and the current values */
+  px: new Float32Array(MAXZ),
+  pz: new Float32Array(MAXZ),
+  pyaw: new Float32Array(MAXZ),
+  pph: new Float32Array(MAXZ),
 };
 /** Per-zombie columns with one value each (tint has three and is moved separately). */
 const Z_ARR = [
@@ -57,6 +62,10 @@ const Z_ARR = [
   Z.wakeT,
   Z.hitT,
   Z.wave,
+  Z.px,
+  Z.pz,
+  Z.pyaw,
+  Z.pph,
 ];
 /** Counts, refreshed by zUpdate every step. */
 export const ZS = { live: 0, active: 0, dormant: 0, byType: [0, 0, 0, 0] };
@@ -93,7 +102,21 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.hitT[i] = -99;
   Z.wave[i] = wave;
   setTint(i * 3, type, 0.95 + SR.zombies() * 0.45);
+  Z.px[i] = x;
+  Z.pz[i] = z;
+  Z.pyaw[i] = Z.yaw[i];
+  Z.pph[i] = Z.ph[i];
   return i;
+}
+
+/** Remembers this step's pose for render interpolation; call at the start of every step. */
+export function zKeepPrev(): void {
+  for (let i = 0; i < Z.n; i++) {
+    Z.px[i] = Z.x[i];
+    Z.pz[i] = Z.z[i];
+    Z.pyaw[i] = Z.yaw[i];
+    Z.pph[i] = Z.ph[i];
+  }
 }
 
 function setTint(k: number, type: ZType, v: number): void {

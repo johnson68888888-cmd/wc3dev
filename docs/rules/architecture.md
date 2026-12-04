@@ -32,7 +32,10 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
 - Fixed step (default 20 Hz); time comes from the step counter. No `Math.random`, `Date.now`, `performance.now` in sim.
 - Seeded RNG from `core`, one stream per subsystem, so adding a random call doesn't shift other systems.
 - Same seed + same commands ⇒ same state hash. Tested by replay tests; basis for save/load and bug repro.
-- Rendering runs at display rate and interpolates positions / headings between two sim steps.
+- Rendering runs at display rate and interpolates positions / headings between two sim steps: the sim keeps a
+  previous-step copy (`px` / `pz` / `pyaw` ...) written at the start of each step; views lerp by `loop.alpha`.
+- Rules must not depend on the step rate: cooldowns carry their overshoot (`rearm` from `core`), events fire on
+  threshold crossings (`u0 < t && u1 >= t`), never on exact equality.
 
 ## Workers
 

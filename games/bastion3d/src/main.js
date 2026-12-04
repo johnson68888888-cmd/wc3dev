@@ -34,7 +34,7 @@ import { stateHash } from './state-hash.ts';
 import { CMD, command } from './commands.ts';
 import { presentEvents } from './present.js';
 import { EV } from './events.ts';
-import { replayGame, simStep } from './sim.ts';
+import { replayGame, SIM_HZ, simStep } from './sim.ts';
 import { loop, offerContinue, quickLoad, startGame } from './session.js';
 import { saveGame, loadGame } from './save.ts';
 function stepAndPresent(dt) {
@@ -88,6 +88,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 export function renderFrame(rdt) {
+  const a = G.started ? loop.alpha : 1;
   camUpdate(rdt);
   camera.updateMatrixWorld();
   frustumUpdate();
@@ -95,14 +96,14 @@ export function renderFrame(rdt) {
   GU.uShowTerr.value += ((place.key ? 1 : 0) - GU.uShowTerr.value) * Math.min(1, rdt * 8);
   hpBegin();
   blobBegin();
-  zRender();
-  uRender(rdt);
+  zRender(a);
+  uRender(rdt, a);
   bRenderBars();
   bView(G.speed > 0 ? rdt * G.speed : 0);
-  projView();
+  projView(a);
   hpEnd();
   blobEnd();
-  bossView(G.speed > 0 ? rdt * G.speed : 0);
+  bossView(G.speed > 0 ? rdt * G.speed : 0, a);
   vignettePass.uniforms.uHurt.value = Math.max(0, vignettePass.uniforms.uHurt.value - rdt);
   uiUpdate(rdt);
   controlsUiUpdate();
@@ -125,6 +126,7 @@ window.__dbg = {
   renderer,
   camFocus,
   simStep,
+  SIM_HZ,
   replayGame,
   saveGame,
   loadGame,

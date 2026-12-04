@@ -7,16 +7,19 @@ import { computeFlow, FLOW } from './flow.ts';
 import { stepProjs } from './projectiles.ts';
 import { G, gameUpdate, newGame } from './game.ts';
 import { uUpdate } from './unit-step.ts';
+import { uKeepPrev } from './units.ts';
 import { zUpdate } from './zombie-step.ts';
-import { zIndex } from './zombies.ts';
+import { zIndex, zKeepPrev } from './zombies.ts';
 
-/** Fixed simulation rate; rendering runs at display rate (no interpolation yet, hence 60 Hz, not 20). */
-export const SIM_HZ = 60;
+/** Fixed simulation rate; views interpolate between the previous and the current step (loop.alpha). */
+export const SIM_HZ = 20;
 
 /** One fixed simulation step. Emits events into EV; the caller presents or clears them. */
 export function simStep(dt: number): void {
   G.step++;
   G.time += dt;
+  zKeepPrev();
+  uKeepPrev();
   zIndex();
   if (FLOW.dirty && G.time - FLOW.last >= 0.4) {
     computeFlow();

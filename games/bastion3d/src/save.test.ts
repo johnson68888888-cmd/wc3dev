@@ -11,8 +11,10 @@ import { stateHash } from './state-hash.ts';
 import { SOL, uSpawn } from './units.ts';
 import { type ZType, zSpawn } from './zombies.ts';
 
-const SAVE_AT = 1500;
-const END = 2400;
+/** step number at `t` seconds of game time */
+const at = (t: number): number => t * SIM_HZ;
+const SAVE_AT = at(25);
+const END = at(40);
 
 /** Runs the scripted game to `end`; calls `save` once, at the first step from SAVE_AT with a shot in flight. */
 function stepTo(end: number, save?: (s: Save) => void): void {
@@ -23,8 +25,8 @@ function stepTo(end: number, save?: (s: Save) => void): void {
       command({ t: 'order', ids: SOL.map((s) => s.id), x: 14, z: -10 });
       for (let k = 0; k < 12; k++) zSpawn(0, 18 + k * 0.7, 12, true);
     }
-    if (G.step === 900) command({ t: 'callWave' });
-    if (G.step === 1440) for (let k = 0; k < 10; k++) zSpawn((k % 3) as ZType, 20 + k * 0.5, 8, true); // shots in flight at save
+    if (G.step === at(15)) command({ t: 'callWave' });
+    if (G.step === at(24)) for (let k = 0; k < 10; k++) zSpawn((k % 3) as ZType, 20 + k * 0.5, 8, true); // shots in flight at save
     simStep(1 / SIM_HZ);
     EV.clear();
     if (onSave && G.step >= SAVE_AT && projs.length) {
@@ -50,7 +52,7 @@ test('a loaded save continues exactly like the uninterrupted game', () => {
   newGame(2, 99); // a different game in between: other layout, flow field, soldier ids
   placeBuilding('tower', -9, -9, true);
   for (let k = 0; k < 3; k++) uSpawn('sniper', k, 3);
-  for (let i = 0; i < 300; i++) simStep(1 / SIM_HZ);
+  for (let i = 0; i < at(5); i++) simStep(1 / SIM_HZ);
   EV.clear();
   loadGame(structuredClone(s));
   expect(stateHash()).toBe(hashAtSave);

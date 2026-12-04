@@ -4,6 +4,6 @@ import { siege, siegeStep } from './siege-fixture.ts';
 
 test('siege, 3000 zombies', async ({ bench }) => {
   siege();
-  for (let i = 0; i < 120; i++) siegeStep(); // the horde reaches the walls
-  await bench('simStep (60 Hz)', siegeStep).run({ time: 3000 });
+  for (let i = 0; i < 40; i++) siegeStep(); // the horde reaches the walls
+  await bench('simStep (20 Hz)', siegeStep).run({ time: 3000 });
 }, 60_000);

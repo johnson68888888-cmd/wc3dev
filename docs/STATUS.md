@@ -14,20 +14,20 @@ Read at the start of every session; update before finishing.
   - Every state change goes through `command()` (`commands.ts`, recorded log); the sim emits events (`events.ts`)
     that `present.js` turns into fx / sound / UI. Views redraw on `LAYOUT` version bumps.
   - Numbers in `data/*.ts` (buildings, units, zombies, boss, waves / economy in `data/game.ts`).
-  - Determinism: seeded rng streams (`sim-rng.ts`), fixed 60 Hz step, `stateHash()`; replay from seed + command log.
+  - Determinism: seeded rng streams (`sim-rng.ts`), fixed 20 Hz step, `stateHash()`; replay from seed + command log.
   - Save / load: structured-clone snapshot (`save.ts`, version 2), IndexedDB slot, K / L, autosave on hide,
     menu offers to continue.
+  - Views interpolate zombies, soldiers and the boss between the previous and the current step (`px` / `pz` /
+    `pyaw` / `pph`, `loop.alpha`); timers lag by the same amount; arrows extrapolate so they land with the hit.
   - `#nodraw` hash mode runs the full game without `composer.render()` (fast e2e in the cloud).
 - Tests: `npm run check` green (22 files, 64 Vitest tests: rules, replay, save / load, restart without leaks);
   Playwright 7/7 (smoke, `#test-quick`, mouse+keyboard, touch, determinism, replay, save / load; about 3.2 min).
-- Perf: `npm run bench` — siege with 3000 active zombies costs about 1.9 ms per 60 Hz sim step in Node
-  (zombie steering ≈ 90 %; flow field and spatial index are small). Budget for the sim: ≤ 4 ms per step.
+- Perf: `npm run bench` — siege with 3000 active zombies costs about 1.5 ms per 20 Hz sim step in Node
+  (≈ 30 ms of sim per game second; zombie steering ≈ 90 %). Budget: ≤ 4 ms per step (`docs/rules/performance.md`).
 
 ## Next
 
-1. Sim at 20 Hz with render interpolation (cuts sim cost 3×): keep prev x / z / yaw columns for zombies,
-   soldiers, projectiles, boss; views lerp by `loop.alpha`. Then move the sim into a Worker (commands in,
-   events + SoA buffers out).
+1. Move the sim into a Worker (commands in, events + SoA buffers out); the view already only reads sim state.
 2. Migration step 4: WebGPURenderer + TSL (crowd animation, ground, baking; zombies via compute), adaptive quality,
    perf HUD.
 3. Migration step 5: HUD and menus in Preact (`ui.js`, `controls.js` UI parts).

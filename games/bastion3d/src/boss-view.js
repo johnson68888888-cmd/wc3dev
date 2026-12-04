@@ -1,4 +1,5 @@
 // Boss view: plays the animation the sim chose, footstep / breath effects, death fall, boss health bar.
+import { lerp, lerpAngle } from '@wc3dev/core';
 import { camShake } from './render.js';
 import { makeBoss } from './models.js';
 import { emit, FX, fxDust, fxShock, R, Snd } from './fx.js';
@@ -39,8 +40,8 @@ boss.root.scale.setScalar(BOSS_DEF.scale);
 boss.root.visible = false;
 const V = { seq: -1, deadT: 0, fell: false, x: 0, z: 0 };
 
-/** Per display frame; `dt` 0 while paused. */
-export function bossView(dt) {
+/** Per display frame; `dt` 0 while paused, `a` = loop.alpha. */
+export function bossView(dt, a) {
   const i = bossIndex();
   const alive = i >= 0 && Z.state[i] !== 2;
   if (G.bossId < 0) {
@@ -52,12 +53,12 @@ export function bossView(dt) {
     V.seq = BOSS.seq;
     boss.play(BOSS.act);
   }
-  if (alive) return follow(i, dt);
+  if (alive) return follow(i, dt, a);
   if (G.bossDead) fall(dt);
 }
-function follow(i, dt) {
-  const x = Z.x[i];
-  const z = Z.z[i];
+function follow(i, dt, a) {
+  const x = lerp(Z.px[i], Z.x[i], a);
+  const z = lerp(Z.pz[i], Z.z[i], a);
   if (!boss.root.visible) {
     boss.root.visible = true;
     boss.root.rotation.set(0, 0, 0);
@@ -70,7 +71,7 @@ function follow(i, dt) {
   V.x = x;
   V.z = z;
   boss.root.position.set(x, 0, z);
-  boss.root.rotation.y = Z.yaw[i];
+  boss.root.rotation.y = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
   boss.update(dt, moved / BOSS_DEF.scale);
   boss.hurt = Math.max(0, boss.hurt - dt * 2);
   if (G.time - Z.hitT[i] < 0.05) boss.hurt = 0.4;

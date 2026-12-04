@@ -41,6 +41,11 @@ export interface Soldier {
   /** order goal */
   gx: number;
   gz: number;
+  /** previous-step x / z / yaw / ph for render interpolation */
+  px: number;
+  pz: number;
+  pyaw: number;
+  pph: number;
 }
 
 /** Unit kinds in UDEF order (event payloads carry the index). */
@@ -58,6 +63,8 @@ export function uClear(): void {
 export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
   let k = SOL.findIndex((s) => !s.alive && !s.dying);
   const def = UDEF[key];
+  const cd = SR.units() * 0.5; // draw order matters for determinism: cd, ph, vr
+  const ph = SR.units() * TAU;
   const s: Soldier = {
     id: SOL_IDS.next++,
     slot: 0,
@@ -70,10 +77,10 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
     dying: false,
     path: null,
     pi: 0,
-    cd: SR.units() * 0.5,
+    cd,
     mode: 3,
     mt: 0,
-    ph: SR.units() * TAU,
+    ph,
     vr: SR.units(),
     shotT: 9,
     hitT: -99,
@@ -84,6 +91,10 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
     stuck: 0,
     gx: x,
     gz: z,
+    px: x,
+    pz: z,
+    pyaw: Math.PI,
+    pph: ph,
   };
   if (k < 0) {
     k = SOL.length;
@@ -91,6 +102,16 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
   } else SOL[k] = s;
   s.slot = k;
   return s;
+}
+
+/** Remembers this step's pose for render interpolation; call at the start of every step. */
+export function uKeepPrev(): void {
+  for (const s of SOL) {
+    s.px = s.x;
+    s.pz = s.z;
+    s.pyaw = s.yaw;
+    s.pph = s.ph;
+  }
 }
 
 /** Population used by living soldiers and training queues. */

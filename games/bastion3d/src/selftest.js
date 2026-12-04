@@ -19,7 +19,7 @@ import { boss, bossView } from './boss-view.js';
 import { $, setSpeed } from './ui.js';
 import { placeUpdate } from './place.js';
 import { renderFrame } from './main.js';
-import { simStep } from './sim.ts';
+import { SIM_HZ, simStep } from './sim.ts';
 import { presentEvents } from './present.js';
 import { command } from './commands.ts';
 import { freeNear, freeNearFp, freshGame, runSim as stepSim, wallRing } from './test-fixtures.ts';
@@ -30,7 +30,7 @@ function check(name, ok, info = '') {
 const views = (dt) => {
   presentEvents();
   bView(dt);
-  bossView(dt);
+  bossView(dt, 1);
 };
 const runSim = (sec, until) => stepSim(sec, until, views);
 /** The view shows `b` with model `key` once it has caught up with the sim. */
@@ -110,10 +110,10 @@ export async function runTests() {
     let simT = 0;
     for (let k = 0; k < 30; k++) {
       const a = performance.now();
-      simStep(1 / 60);
+      simStep(1 / SIM_HZ);
       simT += performance.now() - a;
     }
-    check('性能：3000 只僵尸模拟 < 8 毫秒/帧', simT / 30 < 8, (simT / 30).toFixed(2) + ' ms');
+    check('性能：3000 只僵尸模拟一步 < 8 毫秒', simT / 30 < 8, (simT / 30).toFixed(2) + ' ms');
     await new Promise((r) => setTimeout(r, 300));
     const fc = measureFrameCost(40);
     check(
@@ -193,7 +193,7 @@ window.__gallery = () => {
     zSpawn(t, 4.5 + i * 1.4, 11, false, 0);
     const j = Z.n - 1;
     Z.vr[j] = vr;
-    Z.yaw[j] = 0.25;
+    Z.yaw[j] = Z.pyaw[j] = 0.25;
   });
   window.__view(-1, 7, 24);
 };

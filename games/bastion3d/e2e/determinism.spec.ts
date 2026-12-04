@@ -18,7 +18,7 @@ test('same seed and inputs give the same state hash', async ({ page }) => {
       for (let k = 0; k < 25; k++) d.zSpawn(k % 3, 14 + (k % 5), 12 + ((k / 5) | 0), true);
       for (let i = 0; i < 1800; i++) {
         if (i === 300) d.command({ t: 'order', ids: d.SOL.filter((s) => s.alive).map((s) => s.id), x: 10, z: 10 });
-        d.simStep(1 / 60);
+        d.simStep(1 / d.SIM_HZ);
       }
       return d.stateHash() + ' k' + d.G.kills + ' z' + d.Z.n;
     };
@@ -46,7 +46,7 @@ test('replaying the command log from the seed reproduces the game', async ({ pag
       if (i === 300) why.push(d.command({ t: 'order', ids: d.SOL.filter((s) => s.alive).map((s) => s.id), x: 10, z: 10 }));
       if (i === 400) why.push(d.command({ t: 'callWave' }));
       if (i === 900) why.push(d.command({ t: 'demolish', id: d.BLD.findLast((b) => b.alive && b.def.key === 'house').id }));
-      d.simStep(1 / 60);
+      d.simStep(1 / d.SIM_HZ);
     }
     const log = structuredClone(d.CMD.log);
     const live = d.stateHash();
