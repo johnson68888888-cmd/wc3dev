@@ -105,9 +105,11 @@ function visibleCells(m: THREE.Matrix4[], f: ForestSet): InstanceCells {
   const levels = f.near ? [{ parts: [f.near], until: FOREST.farAt }, far] : [far];
   return add(new InstanceCells(levels, m, f.tint ?? null, { size: f.size ?? FOREST.cell, receiveShadow: true }));
 }
-/** Shadow-only casters: coarse parts on SHADOW_LAYER, on a larger grid (fewer shadow-pass draw calls). */
-function shadowCells(m: THREE.Matrix4[], parts: CellPart[]): InstanceCells {
-  const levels = [{ parts, until: Infinity, castShadow: true }];
+/** Shadow-only casters: coarse parts on SHADOW_LAYER, on a larger grid (fewer shadow-pass draw calls); `distant`
+ *  parts beyond FOREST.farAt (scaled by the detail level's lod, like the visible trees). */
+function shadowCells(m: THREE.Matrix4[], parts: CellPart[], distant?: CellPart[]): InstanceCells {
+  const near: CellLevel = { parts, until: distant ? FOREST.farAt : Infinity, castShadow: true };
+  const levels = distant ? [near, { parts: distant, until: Infinity, castShadow: true }] : [near];
   return add(new InstanceCells(levels, m, null, { size: FOREST.shadowCell, layer: SHADOW_LAYER }), shadowOnly);
 }
 
@@ -130,11 +132,12 @@ function farRing(): TreeAt[] {
 function pines(list: readonly TreeAt[], seed: number, whorls: number, fol: THREE.Material): void {
   const m = list.map(matrixOf);
   const near = pineGeos(seed, whorls);
-  const far = pineGeos(seed, whorls, true);
+  const far = pineGeos(seed, whorls, 1);
   const folFar = { geo: far.fol, mat: fol };
+  const folShadow = { geo: pineGeos(seed, whorls, 2).fol, mat: fol };
   visibleCells(m, { near: { geo: near.fol, mat: fol }, far: folFar, tint: list.map(tintOf) });
   visibleCells(m, { near: { geo: near.trunk, mat: M.bark }, far: null });
-  shadowCells(m, [folFar]);
+  shadowCells(m, [folFar], [folShadow]);
 }
 
 function forest(): void {
@@ -150,7 +153,7 @@ function forest(): void {
   // outside the map: always coarse foliage only, no shadows
   const ring = farRing();
   const rm = ring.map(matrixOf);
-  const g = pineGeos(37, 7, true);
+  const g = pineGeos(37, 7, 1);
   const size = FOREST.ringCell;
   visibleCells(rm, { far: { geo: g.fol, mat: folMat }, tint: ring.map(tintOf), size });
 }

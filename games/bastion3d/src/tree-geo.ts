@@ -72,10 +72,18 @@ export interface PineGeo {
   trunk: THREE.BufferGeometry;
   H: number;
 }
-/** `far`: distant foliage LOD from the same seed (same silhouette): coarse cards, no inner layer. */
-export function pineGeos(seed: number, whorls = 9, far = false): PineGeo {
+/** Card segments (along, across) per LOD: 0 near, 1 far, 2 distant shadow proxy (flat cards, half the triangles). */
+const CARD_SEGS = [
+  [3, 2],
+  [2, 1],
+  [1, 1],
+] as const;
+
+/** `lod` > 0: coarser foliage from the same seed (same silhouette): fewer card segments, no inner layer. */
+export function pineGeos(seed: number, whorls = 9, lod: 0 | 1 | 2 = 0): PineGeo {
   const r = rng(seed);
-  const C = far ? new Cards(2, 1) : new Cards();
+  const C = new Cards(...CARD_SEGS[lod]);
+  const far = lod > 0;
   const H = 0.75 + whorls * 0.56;
   for (let w = 0; w < whorls; w++) {
     const f = w / whorls;
