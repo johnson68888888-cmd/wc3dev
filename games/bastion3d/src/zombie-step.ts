@@ -1,0 +1,228 @@
+// Zombie step: dormant waking, target choice, flow-field steering, attacks, separation, sliding movement.
+import { angDiff, TAU } from '@wc3dev/core';
+import { BLD, bDamage } from './buildings.js';
+import { bossStep } from './boss.js';
+import { ZT } from './data/zombies.ts';
+import { fDist, fNext } from './flow.js';
+import { blockedAt, cellIdx, cx2w, gBld, gBlock, N } from './grid.ts';
+import { SR } from './sim-rng.ts';
+import { SOL, uDamage } from './units.js';
+import { distToCell, Z, ZS, zEach, zRemove, zWake } from './zombies.ts';
+
+type Building = (typeof BLD)[number];
+type Soldier = (typeof SOL)[number];
+type ZombieDef = (typeof ZT)[number];
+const Z_SOL_RANGE = 7;
+
+/** What zombie i does this step; one shared record, so the hot loop allocates nothing. */
+const steer = { dx: 0, dz: 0, atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
+
+/** Advances every zombie by dt; refreshes ZS counts and removes finished corpses. */
+export function zUpdate(dt: number): void {
+  ZS.live = 0;
+  ZS.active = 0;
+  ZS.dormant = 0;
+  ZS.byType.fill(0);
+  for (let i = Z.n - 1; i >= 0; i--) {
+    const st = Z.state[i];
+    const type = Z.type[i];
+    if (st === 2) {
+      Z.mt[i] += dt;
+      if (Z.mt[i] > (type === 3 ? 6 : 3.4)) zRemove(i);
+      continue;
+    }
+    ZS.live++;
+    ZS.byType[type]++;
+    if (st === 0) {
+      ZS.dormant++;
+      dormantStep(i, dt);
+      continue;
+    }
+    ZS.active++;
+    if (type === 3) bossStep(i, dt);
+    else activeStep(i, dt, ZT[type]);
+  }
+}
+
+/** Dormant: count down a staggered alarm, else now and then check for the flow field or soldiers nearby. */
+function dormantStep(i: number, dt: number): void {
+  Z.mt[i] += dt;
+  if (Z.wakeT[i] > 0) {
+    Z.wakeT[i] -= dt;
+    if (Z.wakeT[i] <= 0) zWake(i);
+    return;
+  }
+  Z.think[i] -= dt;
+  if (Z.think[i] > 0) return;
+  Z.think[i] = 0.5 + SR.zombies() * 0.5;
+  const c = cellIdx(Z.x[i], Z.z[i]);
+  if ((c >= 0 && fDist[c] < 14) || soldierNear(Z.x[i], Z.z[i], 11)) zWake(i);
+}
+
+function activeStep(i: number, dt: number, T: ZombieDef): void {
+  Z.think[i] -= dt;
+  if (Z.think[i] <= 0) {
+    Z.think[i] = 0.25 + SR.zombies() * 0.25;
+    Z.tgt[i] = nearestSoldier(Z.x[i], Z.z[i], Z_SOL_RANGE);
+  }
+  steer.dx = 0;
+  steer.dz = 0;
+  steer.atkB = null;
+  steer.atkU = null;
+  steer.idle = false;
+  const tg = Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : null;
+  if (tg?.alive) chaseSoldier(i, dt, T, tg);
+  else {
+    Z.tgt[i] = -1;
+    followFlow(i, T);
+    if (steer.atkB) turnTo(i, dt, steer.atkB.x - Z.x[i], steer.atkB.z - Z.z[i], 8);
+  }
+  if (steer.atkB || steer.atkU) attack(i, dt, T);
+  else walk(i, dt, T);
+  move(i, dt, T);
+}
+
+function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): void {
+  Z.yaw[i] += angDiff(Z.yaw[i], Math.atan2(dx, dz)) * Math.min(1, dt * rate);
+}
+
+function chaseSoldier(i: number, dt: number, T: ZombieDef, tg: Soldier): void {
+  const ex = tg.x - Z.x[i];
+  const ez = tg.z - Z.z[i];
+  const d = Math.hypot(ex, ez) + 1e-6;
+  if (d < T.rad + 0.75) steer.atkU = tg;
+  else {
+    steer.dx = ex / d;
+    steer.dz = ez / d;
+  }
+  turnTo(i, dt, ex, ez, 8);
+}
+
+/** Steers along the flow field toward the camp; a building in the way (or under the zombie) becomes the target. */
+function followFlow(i: number, T: ZombieDef): void {
+  const x = Z.x[i];
+  const z = Z.z[i];
+  const c = cellIdx(x, z);
+  if (c >= 0 && gBlock[c] === 2) {
+    steer.atkB = BLD[gBld[c]]; // standing on a building cell (placed on top of it)
+    return;
+  }
+  let dx = -x;
+  let dz = -z; // off the map: head for the middle
+  if (c >= 0) {
+    const nx = fNext[c];
+    if (nx < 0) {
+      steer.idle = true;
+      return;
+    }
+    if (gBlock[nx] === 2 && distToCell(x, z, nx) < T.rad + 0.3) {
+      steer.atkB = BLD[gBld[nx]];
+      return;
+    }
+    dx = cx2w(nx % N) - x;
+    dz = cx2w((nx / N) | 0) - z;
+    const n2 = fNext[nx];
+    if (gBlock[nx] !== 2 && n2 >= 0 && gBlock[n2] === 0) {
+      // look one more step ahead to cut zig-zags in open ground
+      dx = (cx2w(nx % N) + cx2w(n2 % N)) * 0.5 - x;
+      dz = (cx2w((nx / N) | 0) + cx2w((n2 / N) | 0)) * 0.5 - z;
+    }
+  }
+  const d = Math.hypot(dx, dz);
+  steer.dx = c < 0 ? dx / (d + 1e-6) : d > 1e-6 ? dx / d : dx;
+  steer.dz = c < 0 ? dz / (d + 1e-6) : d > 1e-6 ? dz / d : dz;
+}
+
+/** Hits at 55% of each attack cycle (the animation's impact frame). */
+function attack(i: number, dt: number, T: ZombieDef): void {
+  if (Z.mode[i] !== 1) {
+    Z.mode[i] = 1;
+    Z.mt[i] = 0;
+  }
+  const u0 = (Z.mt[i] / T.atk + Z.vr[i]) % 1;
+  Z.mt[i] += dt;
+  const u1 = (Z.mt[i] / T.atk + Z.vr[i]) % 1;
+  if (u0 < 0.55 && (u1 >= 0.55 || u1 < u0)) {
+    if (steer.atkU) uDamage(steer.atkU, T.dmg);
+    else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg);
+  }
+  Z.vx[i] *= 0.5;
+  Z.vz[i] *= 0.5;
+}
+
+function walk(i: number, dt: number, T: ZombieDef): void {
+  if (Z.mode[i] === 1) Z.mt[i] = 0;
+  Z.mode[i] = steer.idle ? 3 : 0;
+  const sp = steer.idle ? 0 : T.spd;
+  const a = Math.min(1, dt * 7);
+  Z.vx[i] += (steer.dx * sp - Z.vx[i]) * a;
+  Z.vz[i] += (steer.dz * sp - Z.vz[i]) * a;
+  if (Math.hypot(Z.vx[i], Z.vz[i]) > 0.2) turnTo(i, dt, Z.vx[i], Z.vz[i], 6);
+}
+
+// separation scratch: a module-level visitor instead of a closure per zombie (hot path)
+const sep = { i: 0, x: 0, z: 0, rad: 0, px: 0, pz: 0 };
+function sepVisit(j: number, d2: number): void {
+  if (j === sep.i || Z.state[j] === 2) return;
+  const rr = sep.rad + ZT[Z.type[j]].rad;
+  if (d2 >= rr * rr) return;
+  const d = Math.sqrt(d2) + 1e-4;
+  const push = ((rr - d) / d) * (Z.type[j] === 3 ? 1 : 0.5);
+  sep.px += (sep.x - Z.x[j]) * push;
+  sep.pz += (sep.z - Z.z[j]) * push;
+}
+
+/** Position-based separation, then integration with sliding collision against blocked cells. */
+function move(i: number, dt: number, T: ZombieDef): void {
+  const x = Z.x[i];
+  const z = Z.z[i];
+  const rad = T.rad;
+  sep.i = i;
+  sep.x = x;
+  sep.z = z;
+  sep.rad = rad;
+  sep.px = 0;
+  sep.pz = 0;
+  zEach(x, z, rad + 0.8, sepVisit);
+  const pl = Math.hypot(sep.px, sep.pz);
+  const pmax = 3 * dt + 0.02;
+  const k = pl > pmax ? pmax / pl : 1;
+  const mx = Z.vx[i] * dt + sep.px * k;
+  const mz = Z.vz[i] * dt + sep.pz * k;
+  let nx = x + mx;
+  let nz = z;
+  if (blockedAt(nx + Math.sign(mx) * rad, nz + rad * 0.7) || blockedAt(nx + Math.sign(mx) * rad, nz - rad * 0.7))
+    nx = x;
+  nz = z + mz;
+  if (blockedAt(nx + rad * 0.7, nz + Math.sign(mz) * rad) || blockedAt(nx - rad * 0.7, nz + Math.sign(mz) * rad))
+    nz = z;
+  if (blockedAt(nx, nz) && !blockedAt(x, z)) {
+    nx = x; // a building was placed on us: step out
+    nz = z;
+  }
+  Z.x[i] = nx;
+  Z.z[i] = nz;
+  if (Z.mode[i] === 0) Z.ph[i] += (Math.hypot(nx - x, nz - z) * TAU) / T.stride;
+  else if (Z.mode[i] === 3) Z.mt[i] += dt;
+}
+
+function soldierNear(x: number, z: number, r: number): boolean {
+  const rr = r * r;
+  for (const s of SOL) if (s.alive && (s.x - x) ** 2 + (s.z - z) ** 2 < rr) return true;
+  return false;
+}
+
+function nearestSoldier(x: number, z: number, r: number): number {
+  let best = -1;
+  let bd = r * r;
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k];
+    if (!s.alive) continue;
+    const d = (s.x - x) ** 2 + (s.z - z) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = k;
+    }
+  }
+  return best;
+}

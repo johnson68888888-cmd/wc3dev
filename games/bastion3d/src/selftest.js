@@ -6,7 +6,7 @@ import { TEST_QUICK } from './util.js';
 import { CAM, camFocus, renderer, scene } from './render.js';
 import { computeFlow } from './flow.js';
 import { R } from './fx.js';
-import { Z, zDamage, zSpawn } from './zombies.js';
+import { Z, zDamage, zSpawn } from './zombies.ts';
 import { bDamage, placeBuilding } from './buildings.js';
 import { bldView, bView } from './building-view.js';
 import { wallMeshes } from './wall-models.js';
@@ -76,7 +76,7 @@ function viewChecks() {
   bossSpawned();
   runSim(0.5);
   check('尸王：出现时显示模型', boss.root.visible && boss.root.position.x === Z.x[i]);
-  zDamage(i, 1e6, 0, 0);
+  zDamage(i, 1e6);
   runSim(4);
   check('尸王：死亡后倒下', G.bossDead && boss.root.rotation.x !== 0, boss.root.rotation.x.toFixed(2));
 }

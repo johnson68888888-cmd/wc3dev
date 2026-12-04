@@ -4,7 +4,7 @@ import { makeBoss } from './models.js';
 import { emit, FX, fxDust, fxShock, R, Snd } from './fx.js';
 import { inView } from './zombie-view.js';
 import { BOSS_DEF } from './data/zombies.ts';
-import { Z } from './zombies.js';
+import { Z } from './zombies.ts';
 import { BOSS, bossIndex } from './boss.js';
 import { G } from './game.js';
 

@@ -5,7 +5,7 @@ import { command } from './commands.ts';
 import { G } from './game.js';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
 import { popUsed, SOL } from './units.js';
-import { Z, zDamage, zSpawn } from './zombies.js';
+import { Z, zDamage, zSpawn } from './zombies.ts';
 
 test('tower: shoots a walker in range', () => {
   freshGame();
@@ -19,7 +19,7 @@ test('dormant: a far pack sleeps; hitting one wakes the rest', () => {
   for (let k = 0; k < 5; k++) zSpawn(0, ...freeNear(40 + k * 0.6, 40), false);
   runSim(2);
   expect([...Z.state.slice(0, 5)]).toEqual([0, 0, 0, 0, 0]);
-  zDamage(0, 1, 0, 0);
+  zDamage(0, 1);
   runSim(2.5);
   expect([...Z.state.slice(0, 5)]).toEqual([1, 1, 1, 1, 1]);
 });

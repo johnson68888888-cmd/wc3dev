@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { G, WAVES, waveSize } from './game.js';
 import { freshGame, runSim } from './test-fixtures.ts';
-import { Z, zDamage, zIndexOf, zKill } from './zombies.js';
+import { Z, zDamage, zIndexOf, zKill } from './zombies.ts';
 
 test('wave 1: 75 walkers from the map edge', () => {
   freshGame();
@@ -31,7 +31,7 @@ test('final wave: 1200 walkers and the boss; killing everything wins', () => {
   for (const q of G.spawnQ) q.t = 0;
   runSim(0.1);
   expect(Z.n).toBeGreaterThanOrEqual(1150);
-  zDamage(zIndexOf(G.bossId), 1e6, 0, 0);
+  zDamage(zIndexOf(G.bossId), 1e6);
   expect(G.bossDead).toBe(true);
   for (let i = 0; i < Z.n; i++) if (Z.state[i] < 2) zKill(i);
   runSim(0.2);

@@ -4,7 +4,7 @@ import { BLD } from './buildings.js';
 import { G } from './game.js';
 import { rngStates } from './sim-rng.ts';
 import { SOL } from './units.js';
-import { Z } from './zombies.js';
+import { Z } from './zombies.ts';
 
 const Z_COLS = ['x', 'z', 'hp', 'type', 'state', 'mode', 'id', 'tgt', 'think', 'wakeT'] as const;
 const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd'] as const;

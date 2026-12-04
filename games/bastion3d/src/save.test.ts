@@ -9,7 +9,7 @@ import { loadGame, type Save, saveGame } from './save.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
 import { SOL, uSpawn } from './units.js';
-import { zSpawn } from './zombies.js';
+import { type ZType, zSpawn } from './zombies.ts';
 
 const SAVE_AT = 1500;
 const END = 2400;
@@ -24,7 +24,7 @@ function stepTo(end: number, save?: (s: Save) => void): void {
       for (let k = 0; k < 12; k++) zSpawn(0, 18 + k * 0.7, 12, true);
     }
     if (G.step === 900) command({ t: 'callWave' });
-    if (G.step === 1440) for (let k = 0; k < 10; k++) zSpawn(k % 3, 20 + k * 0.5, 8, true); // shots in flight at save
+    if (G.step === 1440) for (let k = 0; k < 10; k++) zSpawn((k % 3) as ZType, 20 + k * 0.5, 8, true); // shots in flight at save
     simStep(1 / SIM_HZ);
     EV.clear();
     if (onSave && G.step >= SAVE_AT && projs.length) {

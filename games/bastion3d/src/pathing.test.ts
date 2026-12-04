@@ -4,7 +4,7 @@ import { BLD } from './buildings.js';
 import { computeFlow, fDist, fNext } from './flow.js';
 import { cellIdx, gBld, gBlock } from './grid.ts';
 import { freeNear, freshGame, runSim, wallRing } from './test-fixtures.ts';
-import { Z, zSpawn } from './zombies.js';
+import { Z, zSpawn } from './zombies.ts';
 
 test('a walker 40 m out reaches the camp and attacks', () => {
   freshGame(true);

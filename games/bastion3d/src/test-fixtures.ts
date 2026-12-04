@@ -1,6 +1,6 @@
 // Helpers for the Node rule tests: a quiet fresh game, stepping, free spots near a point, wall rings.
 import { TAU } from '@wc3dev/core';
-import { BLD, footprint, placeBuilding, placeCheck } from './buildings.js';
+import { type BLD, footprint, placeBuilding, placeCheck } from './buildings.js';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { EV } from './events.ts';
 import { computeFlow, nearestFree } from './flow.js';
@@ -8,7 +8,7 @@ import { G, newGame } from './game.js';
 import { cellIdx, cx2w, gBlock, HALF, N } from './grid.ts';
 import { simStep } from './sim.ts';
 import { SOL } from './units.js';
-import { Z } from './zombies.js';
+import { Z } from './zombies.ts';
 
 export type Building = (typeof BLD)[number];
 const STEP = 0.05;

@@ -13,7 +13,7 @@ import { type Proj, projs } from './projectiles.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
 import { SOL, SOL_IDS } from './units.js';
 import { levelStats } from './upgrade.js';
-import { MAXZ, Z } from './zombies.js';
+import { MAXZ, Z } from './zombies.ts';
 
 export const SAVE_VERSION = 1;
 

@@ -5,7 +5,7 @@ import { camera } from './render.js';
 import { Crowd, FPIV, ZGEO, ZPIV } from './models.js';
 import { blobPush, hpPush } from './fx.js';
 import { ZT } from './data/zombies.ts';
-import { MAXZ, Z } from './zombies.js';
+import { MAXZ, Z } from './zombies.ts';
 import { G } from './game.js';
 
 const zMats = [

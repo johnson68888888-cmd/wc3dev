@@ -6,7 +6,7 @@ import { fireProj } from './projectiles.ts';
 import { SR } from './sim-rng.ts';
 import { UDEF } from './data/units.ts';
 import { E, EV } from './events.ts';
-import { Z, zEach, zNearest, zSpawn } from './zombies.js';
+import { Z, zEach, zNearest, zSpawn } from './zombies.ts';
 import { ZT } from './data/zombies.ts';
 import { BLD } from './buildings.js';
 import { G } from './game.js';

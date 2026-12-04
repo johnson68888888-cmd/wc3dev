@@ -5,7 +5,7 @@ import { fNext } from './flow.js';
 import { SR } from './sim-rng.ts';
 import { E, EV } from './events.ts';
 import { BOSS_DEF as D, ZT } from './data/zombies.ts';
-import { distToCell, Z, zEach, zIndexOf } from './zombies.js';
+import { distToCell, Z, zEach, zIndexOf } from './zombies.ts';
 import { bDamage, BLD } from './buildings.js';
 import { SOL, uDamage } from './units.js';
 import { G } from './game.js';

@@ -101,7 +101,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/waves.test.ts` Vitest: wave size and edge spawn, final wave, boss, victory.
 - `games/bastion3d/src/world.js` ground, splat / site maps, tree meshes, props, territory texture (view of grid.ts).
 - `games/bastion3d/src/zombie-view.js` zombie crowds (near / far LOD), frustum test (inView), blob shadows, health bars.
-- `games/bastion3d/src/zombies.js` zombie horde sim (structure of arrays), spatial hash, steering, attacks.
+- `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, attacks, separation, sliding movement.
+- `games/bastion3d/src/zombies.ts` zombie store (structure of arrays), spatial queries, damage and waking.
 
 ## games/boss
 - `games/boss/index.html` procedural boss viewer, one inline module (legacy, migration step 6)

@@ -5,7 +5,7 @@ import { FLOW } from './flow.js';
 import { fireProj } from './projectiles.ts';
 import { SR } from './sim-rng.ts';
 import { E, EV } from './events.ts';
-import { Z, zEach, zNearest, zNearestExcept, zSpawn } from './zombies.js';
+import { Z, zEach, zNearest, zNearestExcept, zSpawn } from './zombies.ts';
 import { repairStep } from './upgrade.js';
 import { G, gameOver } from './game.js';
 export const BLD = []; // index = building id; destroyed buildings stay as {alive:false}

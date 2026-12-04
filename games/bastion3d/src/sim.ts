@@ -7,7 +7,8 @@ import { computeFlow, FLOW } from './flow.js';
 import { stepProjs } from './projectiles.ts';
 import { G, gameUpdate, newGame } from './game.js';
 import { uUpdate } from './units.js';
-import { zIndex, zUpdate } from './zombies.js';
+import { zUpdate } from './zombie-step.ts';
+import { zIndex } from './zombies.ts';
 
 /** Fixed simulation rate; rendering runs at display rate (no interpolation yet, hence 60 Hz, not 20). */
 export const SIM_HZ = 60;

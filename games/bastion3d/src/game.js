@@ -7,7 +7,7 @@ import { projs } from './projectiles.ts';
 import { seedSim, SR } from './sim-rng.ts';
 import { E, EV } from './events.ts';
 import { CMD } from './commands.ts';
-import { Z, zClear, zSpawn } from './zombies.js';
+import { Z, zClear, zSpawn } from './zombies.ts';
 import { bDestroy, BLD, placeBuilding, territoryUpdate } from './buildings.js';
 import { uClear, uSpawn } from './units.js';
 export const G = {

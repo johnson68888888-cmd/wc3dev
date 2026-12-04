@@ -9,7 +9,7 @@ import { MINIMAP_BINDINGS } from './data/bindings.ts';
 import { command } from './commands.ts';
 import { gBlock, HALF, N, NN, terrData } from './grid.ts';
 import { Snd } from './fx.js';
-import { Z, ZS } from './zombies.js';
+import { Z, ZS } from './zombies.ts';
 import { BLD, canAfford } from './buildings.js';
 import { BDEF, BUILD_ORDER } from './data/buildings.ts';
 import { costText } from './cost-text.ts';

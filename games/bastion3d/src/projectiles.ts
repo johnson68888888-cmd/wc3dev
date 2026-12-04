@@ -1,7 +1,7 @@
 // Projectiles (arrows, ballista bolts): flight toward a zombie, hit or splash on arrival. Sim only.
 import { lerp } from '@wc3dev/core';
 import { E, EV } from './events.ts';
-import { Z, zDamage, zDamageArea } from './zombies.js';
+import { Z, zDamage, zDamageArea } from './zombies.ts';
 
 export const PROJ_MAX = 600;
 export interface Proj {
@@ -92,7 +92,7 @@ export function stepProjs(dt: number): void {
     if (p.splash > 0) {
       zDamageArea(p.x, p.z, p.splash, p.dmg);
       EV.emit(E.splash, p.x, 0, p.z, p.splash);
-    } else if (targetAlive(p)) zDamage(p.zi, p.dmg, p.x, p.z);
+    } else if (targetAlive(p)) zDamage(p.zi, p.dmg);
     projs[i] = projs[projs.length - 1] as Proj;
     projs.pop();
   }
