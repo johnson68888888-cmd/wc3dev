@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { blobPush, hpPush } from './bars.ts';
 import { crowdMat } from './crowd-mat.ts';
-import { camera } from './render.ts';
+import { camera, detail } from './render.ts';
 import { Crowd } from './crowd.ts';
 import { FPIV, ZGEO, ZPIV } from './crowd-models.ts';
+import { CROWD_LOD } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
 import { MAXZ, Z } from './zombies.ts';
 import { G } from './game.ts';
@@ -20,7 +21,6 @@ const zCrowds = ZGEO.map((vs, t) => vs.map((v) => new Crowd(v.hi, zMats[t], [100
 // far LOD: low-poly, no shadow casting
 const zCrowdsLo = ZGEO.map((vs, t) => vs.map((v) => new Crowd(v.lo, zMats[t], [MAXZ, 2000, 800][t])));
 for (const vs of zCrowdsLo) for (const c of vs) c.mesh.castShadow = false;
-const Z_LOD2 = 34 * 34;
 const _frus = new THREE.Frustum(),
   _pm = new THREE.Matrix4(),
   _sph = new THREE.Sphere();
@@ -38,6 +38,8 @@ export function zRender(a: number): void {
   const lag = (1 - a) / SIM_HZ;
   for (const vs of zCrowds) for (const c of vs) c.begin();
   for (const vs of zCrowdsLo) for (const c of vs) c.begin();
+  // near (detailed, shadow-casting) radius shrinks with the detail level, like the forest LOD
+  const lod2 = (CROWD_LOD.zombieNear * detail.lod) ** 2;
   const cpx = camera.position.x,
     cpy = camera.position.y,
     cpz = camera.position.z;
@@ -52,7 +54,7 @@ export function zRender(a: number): void {
       st = Z.state[i];
     let y = 0;
     if (st === 2 && type === 2) y = -Math.max(0, mt - 2.4) * 0.3;
-    const far = (x - cpx) ** 2 + cpy * cpy * 0.25 + (z - cpz) ** 2 > Z_LOD2;
+    const far = (x - cpx) ** 2 + cpy * cpy * 0.25 + (z - cpz) ** 2 > lod2;
     const v = ZGEO[type].length > 1 && Z.vr[i] > 0.5 ? 1 : 0;
     let cr = far ? zCrowdsLo[type][v] : zCrowds[type][v];
     if (!far && cr.n >= cr.max) cr = zCrowdsLo[type][v];
