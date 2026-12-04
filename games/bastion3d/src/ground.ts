@@ -77,7 +77,7 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   const [acc, accN] = layers().map((n) => n.toVar());
   let col: V3 = acc.rgb.mul(acc.rgb).mul(sp.a.mul(0.36).add(0.82));
   col = col.mul(mix(1, 0.45, st.g.mul(inMapE)));
-  const hit = impactCracks(col, xz, GU, IMPACTS).toVar();
+  const hit = impactCracks(col, xz, GU.uTime, IMPACTS).toVar();
   const terr = texture(terrTex, xz.add(96).div(192)).r;
   const show = GU.uShowTerr;
   col = mix(hit.rgb, hit.rgb.mul(vec3(0.75, 1, 1.45)).add(vec3(0, 0.012, 0.03)), smoothstep(0.3, 0.55, terr).mul(show));

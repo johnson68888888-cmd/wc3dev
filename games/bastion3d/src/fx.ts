@@ -9,7 +9,7 @@ import { _dummy } from './bars.ts';
 import { M } from './materials.ts';
 import { emit, FX, R, stepParticles } from './particles.ts';
 import { camera, scene } from './render.ts';
-import { GU, IMP_SLOTS, IMPACTS } from './uniforms.ts';
+import { GU, IMPACTS } from './uniforms.ts';
 
 interface Shock {
   m: THREE.Mesh;
@@ -123,11 +123,9 @@ function stepDebris(dt: number): void {
   debrisMesh.instanceMatrix.needsUpdate = true;
 }
 
-let impI = 0;
 /** Ground cracks at (x, z): cycles through the ground shader's impact slots. */
 export function fxCrack(x: number, z: number, strength = 1): void {
-  IMP_SLOTS[impI].set(x, z, GU.uTime.value, strength);
-  impI = (impI + 1) % IMPACTS;
+  IMPACTS.add(x, z, GU.uTime.value, strength);
 }
 
 const DECAL_MAX = 900;

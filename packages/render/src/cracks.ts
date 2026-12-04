@@ -1,30 +1,43 @@
 // Ground impact cracks (TSL): radial and cellular cracks around recent slam points that darken and glow, then fade.
-import { abs, atan, exp, float, Fn, If, length, max, min, mix, smoothstep, vec3, vec4 } from 'three/tsl';
-import type * as THREE from 'three/webgpu';
+import { abs, atan, exp, float, Fn, If, length, max, min, mix, smoothstep, uniformArray, vec3, vec4 } from 'three/tsl';
+import * as THREE from 'three/webgpu';
 import { snoise, voronoiEdge } from './noise.ts';
 
-/** Impact slots: each vec4 = (x, z, start time, strength); a start time far in the past means unused. */
-export interface CrackUniforms {
-  uTime: THREE.Node<'float'>;
-  uImp: THREE.UniformArrayNode<'vec4'>;
+/** Ring of impact slots: each vec4 = (x, z, start time, strength); a start time far in the past means unused. */
+export class Impacts {
+  readonly slots: THREE.Vector4[];
+  readonly node: THREE.UniformArrayNode<'vec4'>;
+  private next = 0;
+
+  constructor(readonly n: number) {
+    this.slots = Array.from({ length: n }, () => new THREE.Vector4(0, 0, -99, 0));
+    this.node = uniformArray<'vec4'>(this.slots, 'vec4');
+  }
+
+  /** Starts cracks at (x, z) at shader time `t`, overwriting the oldest slot. */
+  add(x: number, z: number, t: number, strength = 1): void {
+    (this.slots[this.next] as THREE.Vector4).set(x, z, t, strength);
+    this.next = (this.next + 1) % this.n;
+  }
 }
 
 /**
- * Applies the cracks of `n` impact slots at ground position `xz` to colour `col`.
+ * Applies the cracks of every impact slot at ground position `xz` to colour `col`; `uTime` is the shader clock
+ * the slots' start times were taken from.
  * Returns vec4(darkened colour, glow of fresh cracks); cracks spread in ~40 ms and fade between 9 and 14 s.
  */
 export function impactCracks(
   col0: THREE.Node<'vec3'>,
   xz: THREE.Node<'vec2'>,
-  U: CrackUniforms,
-  n: number,
+  uTime: THREE.Node<'float'>,
+  imp: Impacts,
 ): THREE.Node<'vec4'> {
   return Fn(() => {
     const col = col0.toVar();
     const glow = float(0).toVar();
-    for (let i = 0; i < n; i++) {
-      const im = U.uImp.element(i);
-      const age = U.uTime.sub(im.z);
+    for (let i = 0; i < imp.n; i++) {
+      const im = imp.node.element(i);
+      const age = uTime.sub(im.z);
       If(age.greaterThan(0).and(age.lessThan(14)), () => {
         const d2 = xz.sub(im.xy);
         const d = length(d2);

@@ -8,7 +8,7 @@ import { BREATH_PUFFS, DEBRIS, MOTION, POOLS, ROAR_SHAKE, SHOCKS, SLAM, STEP } f
 import { M } from './mats.ts';
 import { Snd } from './sound.ts';
 import { camera, scene } from './stage.ts';
-import { GU, IMP_SLOTS, IMPACTS } from './uniforms.ts';
+import { GU, IMPACTS } from './uniforms.ts';
 
 type PoolName = keyof typeof POOLS;
 const pool = (k: PoolName): Points => {
@@ -43,13 +43,13 @@ scene.add(debris);
 const V = THREE.Vector3;
 const deb = Array.from({ length: DEBRIS.n }, () => ({ p: new V(), v: new V(), r: new V(), w: new V(), s: 0, life: 0 }));
 const dummy = new THREE.Object3D();
-let impI = 0;
+/** Next debris piece to reuse (round robin over the pool). */
+let debAt = 0;
 const r = Math.random;
 
 /** Two-handed slam landing at `p` (ground level). */
 export function impact(p: THREE.Vector3): void {
-  IMP_SLOTS[impI].set(p.x, p.z, GU.uTime.value, 1);
-  impI = (impI + 1) % IMPACTS;
+  IMPACTS.add(p.x, p.z, GU.uTime.value);
   for (const s of shocks) {
     s.t = 0;
     s.m.position.set(p.x, s.def.y, p.z);
@@ -86,7 +86,7 @@ export function impact(p: THREE.Vector3): void {
 }
 function throwDebris(p: THREE.Vector3): void {
   for (let i = 0; i < SLAM.debris; i++) {
-    const d = deb[(impI * 20 + i) % DEBRIS.n];
+    const d = deb[(debAt + i) % DEBRIS.n];
     const a = r() * TAU;
     const sp = 2 + r() * 6;
     d.p.set(p.x + Math.cos(a) * 0.6, 0.2, p.z + Math.sin(a) * 0.6);
@@ -96,6 +96,7 @@ function throwDebris(p: THREE.Vector3): void {
     d.s = 0.05 + r() * r() * 0.22;
     d.life = 6 + r() * 2;
   }
+  debAt = (debAt + SLAM.debris) % DEBRIS.n;
 }
 
 /** Dust puff, camera shake (stronger when close) and thud for one boss footstep. */

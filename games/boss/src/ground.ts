@@ -30,7 +30,7 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   col = mix(col, grassCol, grass.mul(0.85));
   col = mix(col, vec3(0.06, 0.06, 0.058), stones);
   col = col.mul(mix(1, 0.4, puddle));
-  const hit = impactCracks(col, o.xz, GU, IMPACTS).toVar();
+  const hit = impactCracks(col, o.xz, GU.uTime, IMPACTS).toVar();
   m.colorNode = vec4(hit.rgb, 1);
   const h = n1
     .mul(0.55)
