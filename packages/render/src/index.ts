@@ -1,5 +1,6 @@
 // @wc3dev/render: WebGPU renderer start-up and shared TSL pieces (noise, materials, sky, particles, post).
 export { bumpNormal } from './bump.ts';
+export { type CellLevel, type CellOpts, type CellPart, type Eye, InstanceCells } from './cells.ts';
 export { type CrackUniforms, impactCracks } from './cracks.ts';
 export { flameMat, type ShockMat, shockMat } from './fx-mats.ts';
 export { createRenderer, hasWebGPU, type RendererOpts } from './gpu.ts';

@@ -9,29 +9,35 @@ class Cards {
   readonly nrm: number[] = [];
   readonly uv: number[] = [];
   readonly idx: number[] = [];
+  /** Card segments along / across the branch (the distant LOD uses fewer). */
+  constructor(
+    private readonly nu = 3,
+    private readonly nv = 2,
+  ) {}
   private vert(x: number, y: number, z: number, n: THREE.Vector3, u: number, v: number): void {
     this.pos.push(x, y, z);
     this.nrm.push(n.x, n.y, n.z);
     this.uv.push(u, v);
   }
-  /** Drooping horizontal branch card (4 x 3 vertices) from (ox, oy, oz) along angle `ang`. */
+  /** Drooping horizontal branch card ((nu + 1) x (nv + 1) vertices) from (ox, oy, oz) along angle `ang`. */
   card(ox: number, oy: number, oz: number, ang: number, L: number, W: number, droop: number, tilt = 0): void {
+    const { nu, nv } = this;
     const [dx, dz] = [Math.cos(ang), Math.sin(ang)];
     const base = this.pos.length / 3;
-    for (let i = 0; i <= 3; i++) {
-      const t = i / 3;
+    for (let i = 0; i <= nu; i++) {
+      const t = i / nu;
       const along = 0.05 + t * L;
       const y = oy - droop * t * t * L + tilt * t * L;
       const n = new V3(dx * (0.35 + t), 1.0, dz * (0.35 + t)).normalize();
-      for (let j = 0; j <= 2; j++) {
-        const s = (j / 2 - 0.5) * W;
-        this.vert(ox + dx * along - dz * s, y + Math.abs(s) * 0.28, oz + dz * along + dx * s, n, t, j / 2);
+      for (let j = 0; j <= nv; j++) {
+        const s = (j / nv - 0.5) * W;
+        this.vert(ox + dx * along - dz * s, y + Math.abs(s) * 0.28, oz + dz * along + dx * s, n, t, j / nv);
       }
     }
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j < 2; j++) {
-        const a = base + i * 3 + j;
-        this.idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4);
+    for (let i = 0; i < nu; i++)
+      for (let j = 0; j < nv; j++) {
+        const a = base + i * (nv + 1) + j;
+        this.idx.push(a, a + nv + 1, a + 1, a + 1, a + nv + 1, a + nv + 2);
       }
   }
   /** Vertical card for the top shoot. */
@@ -64,9 +70,10 @@ export interface PineGeo {
   trunk: THREE.BufferGeometry;
   H: number;
 }
-export function pineGeos(seed: number, whorls = 9): PineGeo {
+/** `far`: distant LOD from the same seed (same silhouette): coarse cards, no inner layer, thinner trunk mesh. */
+export function pineGeos(seed: number, whorls = 9, far = false): PineGeo {
   const r = rng(seed);
-  const C = new Cards();
+  const C = far ? new Cards(2, 1) : new Cards();
   const H = 0.75 + whorls * 0.56;
   for (let w = 0; w < whorls; w++) {
     const f = w / whorls;
@@ -78,7 +85,7 @@ export function pineGeos(seed: number, whorls = 9): PineGeo {
       const a = off + (i / k) * TAU + (r() - 0.5) * 0.4;
       const LL = L * (0.8 + r() * 0.35);
       C.card(0, y, 0, a, LL, LL * 0.72 + 0.2, 0.18 + r() * 0.16, 0.05);
-      if (w < whorls - 2) C.card(0, y + 0.22, 0, a + Math.PI / k, LL * 0.62, LL * 0.5 + 0.15, 0.35, 0.12);
+      if (w < whorls - 2 && !far) C.card(0, y + 0.22, 0, a + Math.PI / k, LL * 0.62, LL * 0.5 + 0.15, 0.35, 0.12);
     }
   }
   C.vcard(0.3, H - 0.25, 0.75, 0.5);
@@ -88,7 +95,11 @@ export function pineGeos(seed: number, whorls = 9): PineGeo {
     [0.04, H * 0.5, 0],
     [0, H + 0.2, 0],
   ];
-  const trunk = tubeGeo(spine, (t) => 0.2 * (1 - t) + 0.03, { tub: 5, rad: 7, lump: 0.08, cap0: false });
+  const trunk = tubeGeo(
+    spine,
+    (t) => 0.2 * (1 - t) + 0.03,
+    far ? { tub: 2, rad: 4, lump: 0, cap0: false } : { tub: 5, rad: 7, lump: 0.08, cap0: false },
+  );
   return { fol: C.geometry(), trunk, H };
 }
 

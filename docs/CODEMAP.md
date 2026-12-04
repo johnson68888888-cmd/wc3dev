@@ -81,6 +81,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/README.md` @wc3dev/render API and example.
 - `packages/render/package.json` @wc3dev/render package manifest.
 - `packages/render/src/bump.ts` bumpNormal: normal from a scalar height node via screen-space derivatives.
+- `packages/render/src/cells.test.ts` InstanceCells: grouping by cell, LOD switch by eye distance, instance colours.
+- `packages/render/src/cells.ts` InstanceCells: instances split into spatial cells (per-cell culling in main and shadow passes) with distance LOD.
 - `packages/render/src/cracks.ts` impactCracks: radial / cellular slam cracks from impact slots that darken, glow and fade.
 - `packages/render/src/fx-mats.ts` flameMat / shockMat: billboard flame and ground shock-ring materials.
 - `packages/render/src/gpu.ts` createRenderer / hasWebGPU: WebGPU start-up, WebGL 2 backend only when allowed.
@@ -151,6 +153,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrade levels, repair base, wall upgrade cost.
 - `games/bastion3d/src/data/game.ts` game numbers: start resources, economy tick, wave schedule and mix, dormant groups.
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time.
+- `games/bastion3d/src/data/view.ts` View-only tuning: forest cell size and LOD distance.
 - `games/bastion3d/src/data/zombies.ts` zombie type numbers (ZT) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).

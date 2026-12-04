@@ -45,7 +45,9 @@ Read at the start of every session; update before finishing.
   of 30 frames steps the pixel ratio down a ladder (device ratio … 0.6) when over budget × 1.2 and probes back up
   after 4 windows at the refresh rate; a level that fails again is banned for twice as long. `#perf` shows the
   devtools perf HUD (fps, frame ms, sim / cpu-render spans, draw calls, triangles, pixel ratio).
-- Tests: `npm run check` green (28 files, 95 tests: rules, replay, save / load, restart without leaks, quality);
+- Forest in bastion3d is `InstanceCells` (`packages/render/cells.ts`): 32 m cells culled per pass plus a coarse
+  far LOD (`data/view.ts`). Start view: 36.6 M → 11.9 M triangles per frame (main + shadow), 72 → 285 draw calls.
+- Tests: `npm run check` green (30 files, 98 tests: rules, replay, save / load, restart without leaks, quality, cells);
   Playwright 12/12 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
   save / load; boss and template smoke; about 5.5 min).
 - Perf: `npm run bench` — siege with 3000 active zombies costs about 1.5 ms per 20 Hz sim step in Node
@@ -56,6 +58,7 @@ Read at the start of every session; update before finishing.
 1. Move the sim into a Worker (commands in, events + SoA buffers out); the view already only reads sim state.
 2. Rest of step 4: zombie crowd via compute; quality levels beyond pixel ratio (shadow map size, bloom).
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
+3. Draw calls: forest cells cost ~200 calls; try BatchedMesh (per-instance culling, one call per material) on a real GPU.
 
 ## Known issues / notes
 

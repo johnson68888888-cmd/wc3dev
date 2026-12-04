@@ -10,7 +10,7 @@ import { NO_DRAW, TEST } from './env.ts';
 import { stepFx } from './fx.ts';
 import { camera, onResize, post, renderer, scale, scene } from './render.ts';
 import './ground.ts';
-import './trees.ts';
+import { treesView } from './trees.ts';
 import './grass.ts';
 import { GU } from './uniforms.ts';
 import { Z, ZS, zSpawn } from './zombies.ts';
@@ -100,6 +100,7 @@ export function renderFrame(rdt: number): void {
   camUpdate(rdt);
   camera.updateMatrixWorld();
   frustumUpdate();
+  treesView();
   placeUpdate();
   GU.uShowTerr.value += ((place.key ? 1 : 0) - GU.uShowTerr.value) * Math.min(1, rdt * 8);
   hpBegin();

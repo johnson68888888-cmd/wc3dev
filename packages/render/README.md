@@ -18,6 +18,8 @@ makePoints(n, color, blending): Points       // add points.sprite to the scene
 emit(ps, x, y, z, vx, vy, vz, life, size); stepPoints(ps, dt, motion({ grav, drag, grow, floor, ... }), t)
 autoPixelRatio(renderer, { targetMs?, maxRatio?, levels? }): { quality, frame(ms) } // adaptive render scale
 createQuality({ levels, targetMs, window?, upAfter? }): Quality; pixelLevels(dpr, max?, min?): number[]
+new InstanceCells(levels: { parts: {geo, mat}[], until, castShadow? }[], matrices, colors | null, { size })
+  // .group into the scene; .update(camera.position) per frame: per-cell culling + distance LOD
 ```
 
 ```ts

@@ -1,6 +1,7 @@
 // Forest and rocks: instanced fir / dead trees with swaying alpha-card foliage, a distant pine ring, scattered rocks.
 import { rng, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
+import { type CellLevel, InstanceCells } from '@wc3dev/render';
 import {
   clamp,
   cos,
@@ -19,10 +20,11 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { type Baked, TX } from './bake.ts';
+import { FOREST } from './data/view.ts';
 import { groundH } from './ground.ts';
 import { trees, WORLD_SEED } from './grid.ts';
 import { M } from './materials.ts';
-import { scene } from './render.ts';
+import { camera, scene } from './render.ts';
 import { splatAt } from './splat.ts';
 import { deadTreeGeo, pineGeos } from './tree-geo.ts';
 import { GU } from './uniforms.ts';
@@ -67,38 +69,35 @@ interface TreeAt {
   rot: number;
 }
 const _dummy = new THREE.Object3D();
-const _c = new THREE.Color();
-function instTrees(
-  geo: THREE.BufferGeometry,
-  mat: THREE.Material,
-  list: readonly TreeAt[],
-  shadow: boolean,
-  tint = false,
-): void {
-  const im = new THREE.InstancedMesh(geo, mat, list.length);
-  im.castShadow = shadow;
-  im.receiveShadow = true;
-  list.forEach((t, i) => {
-    _dummy.position.set(t.x, groundH(t.x, t.z), t.z);
-    _dummy.rotation.set(0, t.rot, 0);
-    _dummy.scale.setScalar(t.s);
-    _dummy.updateMatrix();
-    im.setMatrixAt(i, _dummy.matrix);
-    if (!tint) return;
-    const v = 0.8 + 0.4 * ((t.rot * 7.31) % 1);
-    im.setColorAt(i, _c.setRGB(v * (0.9 + 0.25 * ((t.rot * 3.7) % 1)), v, v * 0.9));
+const matrixOf = (t: TreeAt): THREE.Matrix4 => {
+  _dummy.position.set(t.x, groundH(t.x, t.z), t.z);
+  _dummy.rotation.set(0, t.rot, 0);
+  _dummy.scale.setScalar(t.s);
+  _dummy.updateMatrix();
+  return _dummy.matrix.clone();
+};
+const tintOf = (t: TreeAt): THREE.Color => {
+  const v = 0.8 + 0.4 * ((t.rot * 7.31) % 1);
+  return new THREE.Color(v * (0.9 + 0.25 * ((t.rot * 3.7) % 1)), v, v * 0.9);
+};
+
+/** Culled cells of instances; levels: [near parts, far parts]. */
+function cells(list: readonly TreeAt[], levels: CellLevel[], tint: boolean, size: number = FOREST.cell): InstanceCells {
+  const c = new InstanceCells(levels, list.map(matrixOf), tint ? list.map(tintOf) : null, {
+    size,
+    receiveShadow: true,
   });
-  im.computeBoundingSphere();
-  scene.add(im);
+  scene.add(c.group);
+  return c;
 }
 
 /** Pines outside the playable map (no shadows). */
 function ring(): TreeAt[] {
   const r = rng(99);
   const out: TreeAt[] = [];
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0; i < FOREST.ringTries; i++) {
     const a = r() * TAU;
-    const d = 100 + r() * 70;
+    const d = FOREST.ringMin + r() * FOREST.ringSpan;
     const x = Math.cos(a) * d * 1.15;
     const z = Math.sin(a) * d * 1.15;
     if (Math.max(Math.abs(x), Math.abs(z)) < 99) continue;
@@ -107,20 +106,39 @@ function ring(): TreeAt[] {
   return out;
 }
 
-function forest(): void {
+/** Pine LOD pair from one seed: foliage (tinted per instance) and trunk at both levels. */
+function pineLevels(seed: number, whorls: number, fol: THREE.Material, shadow: boolean): CellLevel[] {
+  const near = pineGeos(seed, whorls);
+  const far = pineGeos(seed, whorls, true);
+  return [
+    { parts: [{ geo: near.fol, mat: fol }], until: FOREST.farAt, castShadow: shadow },
+    { parts: [{ geo: far.fol, mat: fol }], until: Infinity, castShadow: shadow },
+  ];
+}
+const trunkLevels = (seed: number, whorls: number, shadow: boolean): CellLevel[] => [
+  { parts: [{ geo: pineGeos(seed, whorls).trunk, mat: M.bark }], until: FOREST.farAt, castShadow: shadow },
+  { parts: [{ geo: pineGeos(seed, whorls, true).trunk, mat: M.bark }], until: Infinity, castShadow: shadow },
+];
+
+function forest(): InstanceCells[] {
   const folMat = foliageMat(TX.needles);
   const pines = trees.filter((t) => t.kind === 0);
   const dead = trees.filter((t) => t.kind === 1);
   const half = [pines.filter((_, i) => i % 2 === 0), pines.filter((_, i) => i % 2 === 1)];
-  [pineGeos(11), pineGeos(23, 8)].forEach((G, k) => {
-    instTrees(G.fol, folMat, half[k], true, true);
-    instTrees(G.trunk, M.bark, half[k], true);
-  });
-  instTrees(deadTreeGeo(), M.bark, dead, true);
-  const G3 = pineGeos(37, 7);
+  const out = (
+    [
+      [11, 9],
+      [23, 8],
+    ] as const
+  ).flatMap(([seed, wh], k) => [
+    cells(half[k] as TreeAt[], pineLevels(seed, wh, folMat, true), true),
+    cells(half[k] as TreeAt[], trunkLevels(seed, wh, true), false),
+  ]);
+  out.push(cells(dead, [{ parts: [{ geo: deadTreeGeo(), mat: M.bark }], until: Infinity, castShadow: true }], false));
   const far = ring();
-  instTrees(G3.fol, folMat, far, false, true);
-  instTrees(G3.trunk, M.bark, far, false);
+  out.push(cells(far, pineLevels(37, 7, folMat, false).slice(1), true, FOREST.ringCell));
+  out.push(cells(far, trunkLevels(37, 7, false).slice(1), false, FOREST.ringCell));
+  return out;
 }
 
 /** Decorative rocks off the roads. */
@@ -145,5 +163,10 @@ function rocks(): void {
   scene.add(im);
 }
 
-forest();
+const forestCells = forest();
 rocks();
+
+/** Per frame: each forest cell picks its LOD from the camera distance. */
+export function treesView(): void {
+  for (const c of forestCells) c.update(camera.position);
+}
