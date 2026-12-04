@@ -19,7 +19,8 @@ import {
 import { createStepLoop } from '@wc3dev/core';
 import { blobBegin, blobEnd, hpBegin, hpEnd, stepFx } from './fx.js';
 import { frustumUpdate, Z, zRender, ZS, zSpawn } from './zombies.js';
-import { BLD, bRenderBars, bView, placeBuilding } from './buildings.js';
+import { BLD, placeBuilding } from './buildings.js';
+import { bRenderBars, bView } from './building-view.js';
 import { damagedBuildings, setLevel } from './upgrade.js';
 import { sel, SOL, uRender, uSpawn } from './units.js';
 import { boss, bossRender, G, newGame } from './game.js';

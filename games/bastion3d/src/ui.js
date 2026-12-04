@@ -10,7 +10,9 @@ import { command } from './commands.ts';
 import { gBlock, HALF, N, NN, terrData } from './grid.ts';
 import { Snd } from './fx.js';
 import { Z, ZS } from './zombies.js';
-import { BDEF, BLD, BUILD_ORDER, canAfford } from './buildings.js';
+import { BLD, canAfford } from './buildings.js';
+import { BDEF, BUILD_ORDER } from './data/buildings.ts';
+import { costText } from './cost-text.ts';
 import { damagedBuildings, maxLevel, repairQuote, repairTargets, statLine, upgradeInfo } from './upgrade.js';
 import { fxMarker, popUsed, sel, SOL, UDEF } from './units.js';
 import { G, WAVES } from './game.js';
@@ -61,12 +63,6 @@ for (const key of BUILD_ORDER) {
   el.addEventListener('pointerleave', hideTip);
   $('build').appendChild(el);
   bbEls[key] = el;
-}
-export function costText(d, long = false) {
-  const p = [];
-  if (d.gold) p.push(d.gold + (long ? ' 金' : '金'));
-  if (d.wood) p.push(d.wood + (long ? ' 木' : '木'));
-  return p.join(long ? ' ' : ' ') || '免费';
 }
 function showTip(el, html) {
   const t = $('tip');

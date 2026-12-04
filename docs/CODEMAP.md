@@ -53,8 +53,12 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/bake.js` procedural texture baking on the GPU (albedo + height + roughness -> albedo / normal maps)
 - `games/bastion3d/src/commands.ts` player command table (build, demolish, order, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.js` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
+- `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
+- `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrade levels, repair base, wall upgrade cost.
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
-- `games/bastion3d/src/buildings.js` building definitions, procedural models, placement, construction, towers, destruction, territory.
+- `games/bastion3d/src/building-models.js` procedural building models (Kit), cached per model key.
+- `games/bastion3d/src/building-view.js` one model per live building following sim state (construction, turret, smoke, fire); site / territory / wall redraw on LAYOUT changes.
+- `games/bastion3d/src/buildings.js` building sim: placement, construction, towers, sawmills, territory, damage, destruction.
 - `games/bastion3d/src/events.ts` sim event kinds and the shared event buffer (sim emits, present.js consumes).
 - `games/bastion3d/src/flow.js` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
 - `games/bastion3d/src/fx.js` particles, shock rings, debris, projectiles, health bars, flames, synthesized sound.
@@ -72,8 +76,9 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
 - `games/bastion3d/src/ui.js` HUD: resources, wave timer, build bar, selection panel, minimap, messages, end screen.
 - `games/bastion3d/src/units.js` soldiers: orders, A* movement, shooting, death and infection, barracks training.
-- `games/bastion3d/src/upgrade.js` building upgrades (tower 1-3, ballista 1-2, palisade -> stone wall) and repairs.
+- `games/bastion3d/src/upgrade.js` upgrade and repair rules (levels in data/buildings.ts).
 - `games/bastion3d/src/util.js` game globals, shared shaders and materials.
+- `games/bastion3d/src/wall-models.js` wall geometry and instanced meshes, rebuilt when walls change.
 - `games/bastion3d/src/world.js` ground, splat / site maps, tree meshes, props, territory texture (view of grid.ts).
 - `games/bastion3d/src/zombies.js` zombie horde simulation (structure of arrays), spatial hash, steering, attacks, rendering.
 

@@ -7,10 +7,14 @@ import { GU } from './util.js';
 import { groundAt, input, scene, toScreen } from './render.js';
 import { cellIdx, gBld, gBlock, HALF, N, terrData } from './grid.ts';
 import { Snd } from './fx.js';
-import { BDEF, BLD, footprint, modelFor, placeCheck, sawPreview, WALL_MAT, wallGeos, wallLine } from './buildings.js';
+import { BLD, footprint, placeCheck, sawPreview, wallLine } from './buildings.js';
+import { BDEF } from './data/buildings.ts';
+import { modelFor } from './building-models.js';
+import { WALL_MAT, wallGeos } from './wall-models.js';
 import { sel, SOL } from './units.js';
 import { G } from './game.js';
-import { $, costText, hideTip, invalidateSel, msg } from './ui.js';
+import { $, hideTip, invalidateSel, msg } from './ui.js';
+import { costText } from './cost-text.ts';
 import { command } from './commands.ts';
 export const place = { key: null, drag: null, ok: false, reason: '' };
 const ghost = PlacementGhost(scene, { time: GU.uTime });
@@ -78,6 +82,7 @@ function placeCells() {
   return [footprint(def, _gp.x, _gp.z)];
 }
 export function placeUpdate() {
+  if (sel.b && !sel.b.alive) selectNone(); // the sim destroyed it
   if (!place.key) {
     // selected tower / ballista: show its current range
     const b = sel.b,

@@ -1,6 +1,7 @@
 // Player commands: every state change from input, UI, tests and replays goes through this table.
 import { type CommandTable, createCommands } from '@wc3dev/core';
-import { BDEF, bDestroy, BLD, footprint, placeBuilding, placeCheck } from './buildings.js';
+import { bDestroy, BLD, footprint, placeBuilding, placeCheck } from './buildings.js';
+import { BDEF } from './data/buildings.ts';
 import { E, EV } from './events.ts';
 import { callWaveNow, G, WAVES } from './game.js';
 import { SOL, trainApply, trainCheck, UDEF, uOrder } from './units.js';

@@ -1,0 +1,183 @@
+// Building numbers: cost, hp, build time, economy, weapons, upgrade levels. Balance changes go here.
+
+export interface Cost {
+  gold: number;
+  wood: number;
+}
+export interface WeaponStats {
+  range?: number;
+  dmg?: number;
+  rate?: number;
+  splash?: number;
+  multi?: number;
+}
+export interface BuildingDef extends Cost, WeaponStats {
+  key: string;
+  name: string;
+  /** hotkey shown on the build bar */
+  hk?: string;
+  /** footprint size in cells */
+  w: number;
+  hp: number;
+  /** build time, seconds */
+  bt: number;
+  pop?: number;
+  /** income per economy tick */
+  ig?: number;
+  iw?: number;
+  /** territory radius in cells beyond the footprint */
+  terr: number;
+  /** model height, m */
+  h: number;
+  wall?: boolean;
+  desc: string;
+}
+export interface LevelDef extends Cost, WeaponStats {
+  hp: number;
+  /** model key of this level */
+  model: string;
+}
+
+export const BDEF = {
+  cc: {
+    key: 'cc',
+    name: '指挥中心',
+    w: 5,
+    hp: 2500,
+    gold: 0,
+    wood: 0,
+    bt: 0,
+    pop: 10,
+    ig: 10,
+    iw: 5,
+    terr: 16,
+    h: 7,
+    desc: '营地核心。被摧毁即失败。每 5 秒 +10 金 +5 木。',
+  },
+  house: {
+    key: 'house',
+    name: '民居',
+    hk: '1',
+    w: 3,
+    hp: 350,
+    gold: 0,
+    wood: 40,
+    bt: 7,
+    pop: 6,
+    ig: 4,
+    terr: 6,
+    h: 4,
+    desc: '+6 人口，每 5 秒 +4 金。被攻破时涌出 4 只行尸。',
+  },
+  saw: {
+    key: 'saw',
+    name: '伐木场',
+    hk: '2',
+    w: 3,
+    hp: 400,
+    gold: 40,
+    wood: 20,
+    bt: 8,
+    terr: 6,
+    h: 3.5,
+    desc: '9 米内每 4 棵树每 5 秒 +1 木（最多 +8）。树不能被两个伐木场共用。',
+  },
+  wall: {
+    key: 'wall',
+    name: '木栅栏',
+    hk: '3',
+    w: 1,
+    hp: 250,
+    gold: 0,
+    wood: 4,
+    bt: 1.2,
+    wall: true,
+    terr: 0,
+    h: 2,
+    desc: '可拖拽成排建造。僵尸会砸墙。',
+  },
+  swall: {
+    key: 'swall',
+    name: '石墙',
+    hk: '4',
+    w: 1,
+    hp: 900,
+    gold: 8,
+    wood: 6,
+    bt: 2.5,
+    wall: true,
+    terr: 0,
+    h: 2,
+    desc: '更坚固的墙，可拖拽成排建造。',
+  },
+  tower: {
+    key: 'tower',
+    name: '箭塔',
+    hk: '5',
+    w: 2,
+    hp: 450,
+    gold: 60,
+    wood: 40,
+    bt: 8,
+    terr: 5,
+    h: 6,
+    range: 15,
+    dmg: 14,
+    rate: 0.75,
+    desc: '射程 15，伤害 14，每 0.75 秒一箭。',
+  },
+  ballista: {
+    key: 'ballista',
+    name: '弩炮',
+    hk: '6',
+    w: 3,
+    hp: 600,
+    gold: 150,
+    wood: 80,
+    bt: 12,
+    terr: 5,
+    h: 3.5,
+    range: 19,
+    dmg: 32,
+    rate: 2,
+    splash: 2.6,
+    desc: '射程 19，伤害 32，溅射 2.6 米，每 2 秒一发。',
+  },
+  barracks: {
+    key: 'barracks',
+    name: '兵营',
+    hk: '7',
+    w: 4,
+    hp: 800,
+    gold: 120,
+    wood: 60,
+    bt: 12,
+    terr: 7,
+    h: 5,
+    desc: '训练游侠（Z）和狙击手（X）。',
+  },
+} as const satisfies Record<string, BuildingDef>;
+export type BuildingKey = keyof typeof BDEF;
+/** Build bar order; hotkey n builds BUILD_ORDER[n - 1]. */
+export const BUILD_ORDER = [
+  'house',
+  'saw',
+  'wall',
+  'swall',
+  'tower',
+  'ballista',
+  'barracks',
+] as const satisfies readonly BuildingKey[];
+
+/** Levels 2.. of each upgradable building; the cost is what that step costs. */
+export const UPG: Partial<Record<BuildingKey, readonly LevelDef[]>> = {
+  tower: [
+    { gold: 70, wood: 40, hp: 650, range: 17, dmg: 20, rate: 0.62, model: 'tower2' },
+    { gold: 120, wood: 60, hp: 850, range: 19, dmg: 26, rate: 0.5, multi: 2, model: 'tower3' },
+  ],
+  ballista: [{ gold: 160, wood: 80, hp: 900, range: 21, dmg: 50, rate: 1.8, splash: 3.3, model: 'ballista2' }],
+};
+/** Repair cost base for buildings with no build cost. */
+export const REPAIR_BASE: Partial<Record<BuildingKey, Cost>> = { cc: { gold: 150, wood: 100 } };
+/** Cost of upgrading one palisade segment to stone wall. */
+export const WALL_UP: Cost = { gold: BDEF.swall.gold - BDEF.wall.gold, wood: BDEF.swall.wood - BDEF.wall.wood };

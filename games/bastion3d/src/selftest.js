@@ -8,8 +8,11 @@ import { cellIdx, cx2w, gBld, gBlock, gClaim, HALF, N } from './grid.ts';
 import { computeFlow, fDist, fNext, nearestFree } from './flow.js';
 import { R } from './fx.js';
 import { Z, zDamage, zIndexOf, zKill, zSpawn } from './zombies.js';
-import { bDamage, BDEF, bDestroy, BLD, bView, footprint, placeBuilding, placeCheck, wallMeshes } from './buildings.js';
-import { damagedBuildings, repairCost, repairTargets, upgradeInfo, WALL_UP } from './upgrade.js';
+import { bDamage, bDestroy, BLD, footprint, placeBuilding, placeCheck } from './buildings.js';
+import { BDEF, WALL_UP } from './data/buildings.ts';
+import { bldView, bView } from './building-view.js';
+import { wallMeshes } from './wall-models.js';
+import { damagedBuildings, repairCost, repairTargets, upgradeInfo } from './upgrade.js';
 import { popUsed, sel, SOL, uSpawn } from './units.js';
 import { boss, ecoRecalc, G, newGame, WAVES, waveSize } from './game.js';
 import { $, demolishSelected, setSpeed } from './ui.js';
@@ -18,6 +21,12 @@ import { simStep } from './sim.ts';
 import { presentEvents } from './present.js';
 import { command } from './commands.ts';
 const TR = [];
+/** The view shows `b` with model `key` once it has caught up with the sim. */
+function modelShown(b, key) {
+  bView(0);
+  const v = bldView(b);
+  return v?.key === key && v.group.parent === scene;
+}
 function check(name, ok, info = '') {
   TR.push({ name, ok: !!ok, info: String(info) });
 }
@@ -251,7 +260,7 @@ export async function runTests() {
       );
       check(
         '升级：2 级箭塔属性与血量',
-        tw.st.dmg === 20 && tw.st.range === 17 && tw.mhp === 650 && tw.hp === 650 && tw.group.parent === scene,
+        tw.st.dmg === 20 && tw.st.range === 17 && tw.mhp === 650 && tw.hp === 650 && modelShown(tw, 'tower2'),
         `${tw.st.dmg} ${tw.st.range} ${tw.hp}/${tw.mhp}`,
       );
       command({ t: 'upgrade', id: tw.id });
@@ -305,7 +314,7 @@ export async function runTests() {
       const h = placeBuilding('house', ...freeNearFp('house', -7, 5), true);
       bDamage(h, h.mhp * 0.75);
       runSim(0.1);
-      check('修理：受损建筑起火', !!h.fire);
+      check('修理：受损建筑起火', !!bldView(h)?.fire);
       const c = repairCost(h),
         w0 = G.wood;
       check('修理：费用 = 造价一半 × 缺损比例', c.gold === 0 && c.wood === 15, `${c.gold}/${c.wood}`);
@@ -317,7 +326,11 @@ export async function runTests() {
           !repairCost(h),
       );
       runSim(7.5);
-      check('修理：7 秒内修满并灭火', h.hp === h.mhp && h.rep === 0 && !h.fire, `${h.hp.toFixed(0)}/${h.mhp}`);
+      check(
+        '修理：7 秒内修满并灭火',
+        h.hp === h.mhp && h.rep === 0 && !bldView(h)?.fire,
+        `${h.hp.toFixed(0)}/${h.mhp}`,
+      );
       G.gold = 0;
       G.wood = 0;
       bDamage(h, 100);

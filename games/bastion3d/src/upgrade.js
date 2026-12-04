@@ -1,25 +1,13 @@
 // building upgrades (tower 1-3, ballista 1-2, palisade -> stone wall) and repairs.
 // A building keeps b.lv, b.st (stats of its level: range / dmg / rate / splash / multi) and b.mhp (max hp).
 import './buildings.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
-import { scene } from './render.js';
-import { gBld, inMap, N } from './grid.ts';
+import { gBld, inMap, LAYOUT, N } from './grid.ts';
 import { FLOW } from './flow.js';
-import { addFlame } from './fx.js';
-import { BDEF, BLD, modelFor, WALLS } from './buildings.js';
+import { BLD } from './buildings.js';
+import { BDEF, REPAIR_BASE, UPG, WALL_UP } from './data/buildings.ts';
 import { G } from './game.js';
-import { costText } from './ui.js';
+import { costText } from './cost-text.ts';
 import { E, EV } from './events.ts';
-
-// levels 2.. of each upgradable building; cost is what that step costs
-const UPG = {
-  tower: [
-    { gold: 70, wood: 40, hp: 650, range: 17, dmg: 20, rate: 0.62, model: 'tower2' },
-    { gold: 120, wood: 60, hp: 850, range: 19, dmg: 26, rate: 0.5, multi: 2, model: 'tower3' },
-  ],
-  ballista: [{ gold: 160, wood: 80, hp: 900, range: 21, dmg: 50, rate: 1.8, splash: 3.3, model: 'ballista2' }],
-};
-const REPAIR_BASE = { cc: { gold: 150, wood: 100 } }; // buildings with no build cost
-export const WALL_UP = { gold: BDEF.swall.gold - BDEF.wall.gold, wood: BDEF.swall.wood - BDEF.wall.wood };
 
 export function maxLevel(key) {
   return 1 + (UPG[key] ? UPG[key].length : 0);
@@ -82,7 +70,7 @@ export function upgradeApply(b) {
       w.hp = w.mhp * f;
       EV.emit(E.upgraded, w.x, 0, w.z, 0, w.id);
     }
-    WALLS.dirty = true;
+    LAYOUT.wallVer++;
     FLOW.dirty = true;
     EV.emit(E.wallsUpgraded, 0, 0, 0, n, u.run.length);
     return;
@@ -100,17 +88,6 @@ export function setLevel(b, lv) {
   b.st = nx;
   b.mhp = nx.hp;
   b.hp = b.mhp * f; // keeps the damage fraction
-  if (b.group && nx.model) {
-    // swap the model, keep the turret and flames
-    const g = modelFor(nx.model);
-    g.position.copy(b.group.position);
-    if (b.top) g.add(b.top);
-    scene.remove(b.group);
-    b.group = g;
-    scene.add(g);
-    b.fire = null;
-    if (key === 'tower') addFlame(g, 0.75, 5.7, 0.75, 0.45, false);
-  }
   if (b.rep > 0) b.rep = Math.max(0, b.mhp - b.hp);
 }
 
@@ -222,7 +199,7 @@ export function repairStep(b, dt) {
     b.rep = 0;
   }
   if (b.def.wall) {
-    WALLS.dirty = true;
+    LAYOUT.wallVer++;
     FLOW.soft = true;
   }
 }

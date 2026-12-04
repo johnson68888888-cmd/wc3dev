@@ -12,8 +12,8 @@ export const gBld = new Int32Array(NN).fill(-1);
 export const gClaim = new Int32Array(NN).fill(-1);
 /** 255 where the player may build */
 export const terrData = new Uint8Array(NN);
-/** Bumped by the sim when buildings or territory change; views compare against the last version they drew. */
-export const LAYOUT = { ver: 0, terrVer: 0 };
+/** Bumped by the sim: ver on footprint changes, terrVer on territory, wallVer on any wall change. Views redraw on change. */
+export const LAYOUT = { ver: 0, terrVer: 0, wallVer: 0 };
 
 export const cellIdx = (x: number, z: number): number => {
   const ix = Math.floor(x + HALF);
