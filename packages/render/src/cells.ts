@@ -18,9 +18,9 @@ export interface CellOpts {
   /** Cell edge length on the ground (x / z), m. */
   size: number;
   receiveShadow?: boolean;
-  /** Shadow casters for every cell (usually the coarse parts), drawn only on SHADOW_LAYER: the shadow pass then
-   *  never needs the detailed level. Enable SHADOW_LAYER on the light's shadow camera. */
-  shadow?: readonly CellPart[];
+  /** Put every mesh on this layer only. SHADOW_LAYER + a castShadow level = coarse shadow-only casters (on their
+   *  own, usually larger grid), so the shadow pass never draws the detailed level. */
+  layer?: number;
 }
 
 /** Layer seen only by shadow cameras that enable it (main cameras see layer 0). */
@@ -91,6 +91,7 @@ export class InstanceCells {
         if (colors) im.setColorAt(i, colors[id] as Color);
       });
       im.receiveShadow = o.receiveShadow ?? false;
+      if (o.layer !== undefined) im.layers.set(o.layer);
       im.computeBoundingSphere();
       this.group.add(im);
       return im;
@@ -103,11 +104,6 @@ export class InstanceCells {
         return im;
       }),
     );
-    for (const p of o.shadow ?? []) {
-      const im = mesh(p);
-      im.castShadow = true;
-      im.layers.set(SHADOW_LAYER);
-    }
     const s = meshes[0]?.[0]?.boundingSphere;
     if (!s) throw new Error('InstanceCells: no bounding sphere');
     const xs = ids.map((id) => (matrices[id] as Matrix4).elements[12] as number);

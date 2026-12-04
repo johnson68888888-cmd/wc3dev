@@ -46,8 +46,9 @@ Read at the start of every session; update before finishing.
   after 4 windows at the refresh rate; a level that fails again is banned for twice as long. `#perf` shows the
   devtools perf HUD (fps, frame ms, sim / cpu-render spans, draw calls, triangles, pixel ratio).
 - Forest in bastion3d is `InstanceCells` (`packages/render/cells.ts`): 32 m cells culled per pass, a coarse far LOD
-  by distance to the cell rectangle (`data/view.ts`), and shadows cast only by the coarse parts on `SHADOW_LAYER`.
-  Start view: 36.6 M → 6.1 M triangles per frame (main + shadow), 72 → 285 draw calls.
+  (foliage only: trunks hidden under the crowns) by distance to the cell rectangle (`data/view.ts`); shadows are
+  cast only by coarse proxies on a separate 64 m grid on `SHADOW_LAYER`. Start view: 36.6 M → 6.4 M triangles per
+  frame (main + shadow); draw calls 160 (shadow pass 52).
 - Tests: `npm run check` green (30 files, 100 tests: rules, replay, save / load, restart without leaks, quality, cells);
   Playwright 12/12 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
   save / load; boss and template smoke; about 5.5 min).
@@ -61,7 +62,7 @@ Read at the start of every session; update before finishing.
    sim step goes over budget (`npm run bench`).
 2. Rest of step 4: zombie crowd via compute; quality levels beyond pixel ratio (shadow map size, bloom).
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
-3. Draw calls: forest cells cost ~200 calls; try BatchedMesh (per-instance culling, one call per material) on a real GPU.
+3. Draw calls (160 at the start view, budget 300): if a phone needs ≤ 150, try BatchedMesh for the forest on a real GPU.
 
 ## Known issues / notes
 

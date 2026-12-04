@@ -41,12 +41,13 @@ describe('InstanceCells', () => {
     expect(meshes(c)[0]?.visible).toBe(false);
   });
 
-  it('adds always-visible shadow casters on the shadow layer only', () => {
-    const c = new InstanceCells(levels, [at(0, 0), at(50, 0)], null, { size: 10, shadow: [{ geo, mat }] });
+  it('puts every mesh on the given layer only (shadow-only casters)', () => {
+    const casterLevel = [{ parts: [{ geo, mat }], until: Infinity, castShadow: true }];
+    const c = new InstanceCells(casterLevel, [at(0, 0), at(50, 0)], null, { size: 10, layer: SHADOW_LAYER });
     c.update({ x: 0, y: 0, z: 0 });
-    const casters = meshes(c).filter((m) => m.layers.isEnabled(SHADOW_LAYER));
-    expect(casters).toHaveLength(2);
-    expect(casters.every((m) => m.castShadow && m.visible && !m.layers.isEnabled(0))).toBe(true);
+    expect(meshes(c)).toHaveLength(2);
+    expect(meshes(c).every((m) => m.castShadow && m.visible && m.layers.isEnabled(SHADOW_LAYER))).toBe(true);
+    expect(meshes(c).some((m) => m.layers.isEnabled(0))).toBe(false);
   });
 
   it('carries instance colours', () => {

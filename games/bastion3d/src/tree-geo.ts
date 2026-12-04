@@ -70,7 +70,7 @@ export interface PineGeo {
   trunk: THREE.BufferGeometry;
   H: number;
 }
-/** `far`: distant LOD from the same seed (same silhouette): coarse cards, no inner layer, thinner trunk mesh. */
+/** `far`: distant foliage LOD from the same seed (same silhouette): coarse cards, no inner layer. */
 export function pineGeos(seed: number, whorls = 9, far = false): PineGeo {
   const r = rng(seed);
   const C = far ? new Cards(2, 1) : new Cards();
@@ -95,11 +95,7 @@ export function pineGeos(seed: number, whorls = 9, far = false): PineGeo {
     [0.04, H * 0.5, 0],
     [0, H + 0.2, 0],
   ];
-  const trunk = tubeGeo(
-    spine,
-    (t) => 0.2 * (1 - t) + 0.03,
-    far ? { tub: 2, rad: 4, lump: 0, cap0: false } : { tub: 5, rad: 7, lump: 0.08, cap0: false },
-  );
+  const trunk = tubeGeo(spine, (t) => 0.2 * (1 - t) + 0.03, { tub: 5, rad: 7, lump: 0.08, cap0: false });
   return { fol: C.geometry(), trunk, H };
 }
 
