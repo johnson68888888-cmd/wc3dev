@@ -217,5 +217,20 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/zombies.ts` zombie store (structure of arrays), spatial queries, damage and waking.
 
 ## games/boss
-- `games/boss/index.html` procedural boss viewer, one inline module on `core` / `procgeo` (legacy, migration step 6)
-- `games/boss/e2e/smoke.spec.ts` Playwright smoke test
+- `games/boss/index.html` page: CSS, title card, `#hud` root, loading / error overlay; loads `src/main.ts`.
+- `games/boss/e2e/smoke.spec.ts` Playwright smoke: load, act buttons, sound toggle, no-WebGPU message.
+- `games/boss/src/cam.ts` orbit camera: follows the boss, glides to a three-quarter view when idle, shake.
+- `games/boss/src/data/demo.ts` demo numbers: walk cycle, path radius, act lengths, auto sequence, camera.
+- `games/boss/src/data/fx.ts` effect numbers: particle pools and motion, shock rings, slam / footstep bursts, torches.
+- `games/boss/src/demo.ts` director: BruteRig on a circle path, auto sequence, button choices, slam / roar cues.
+- `games/boss/src/env.ts` page flags: reduced motion, `#webgl`.
+- `games/boss/src/fx.ts` slam / footstep / breath effects: particle pools, shock rings, flash light, rock debris.
+- `games/boss/src/ground.ts` arena ground mesh and TSL material (puddles, grass, stones, slam cracks); groundH.
+- `games/boss/src/hud.tsx` Preact controls (acts, auto demo, sound) and triangle / FPS readout.
+- `games/boss/src/main.ts` entry: arena, then the frame loop (director, effects, torches, camera, post).
+- `games/boss/src/mats.ts` materials: brute set plus iron, rock, bark, wood, stone, coal.
+- `games/boss/src/props.ts` arena props: dead trees, rocks, graveyard, stakes, bones, skulls.
+- `games/boss/src/sound.ts` the page's Sfx instance.
+- `games/boss/src/stage.ts` WebGPU renderer, scene, fog, lights, night sky, graded post, resize.
+- `games/boss/src/torches.ts` brazier torches: flames, flickering lights, embers.
+- `games/boss/src/uniforms.ts` shared TSL uniforms: time, rage, impact slots.

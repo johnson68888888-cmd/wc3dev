@@ -37,6 +37,9 @@ Read at the start of every session; update before finishing.
 - `games/_template` (step 6): small coin game with the target stack — sim / commands / events in TS (no DOM),
   WebGPURenderer + TSL view, Preact HUD, `@wc3dev/input`. `npm run new-game <name>` copies it. Every
   `games/*/tsconfig.sim.json` is type-checked by `npm run check` (`scripts/tsc-sims.mjs`).
+- `games/boss` (step 6) ported from one inline WebGL / GLSL page to TS modules on WebGPURenderer + TSL: the boss
+  model and rig are `packages/brute`, sound is `packages/sfx`, sky / particles / flame / shock / surface materials /
+  slam cracks / graded post are `packages/render` (shared with bastion3d); controls are Preact.
 - Tests: `npm run check` green (28 files, 86 Vitest tests: rules, replay, save / load, restart without leaks);
   Playwright 8/8 (smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay, save / load; about 3.2 min).
 - Perf: `npm run bench` — siege with 3000 active zombies costs about 1.5 ms per 20 Hz sim step in Node
@@ -47,7 +50,6 @@ Read at the start of every session; update before finishing.
 1. Move the sim into a Worker (commands in, events + SoA buffers out); the view already only reads sim state.
 2. Rest of step 4: zombie crowd via compute, adaptive quality (pixel ratio / shadow size from frame time), perf HUD.
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
-3. `boss/` on WebGPURenderer + TSL with the shared bastion3d modules.
 
 ## Known issues / notes
 
