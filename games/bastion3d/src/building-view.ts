@@ -1,6 +1,6 @@
 // Building view: one model per live building, following sim state (construction, turret, smoke, fire, repairs).
 import { angDiff } from '@wc3dev/core';
-import { ModelInstances, type ModelSlot, release } from '@wc3dev/render';
+import { ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { hpPush } from './bars.ts';
 import { addFlame, type Flame, removeFlame } from './flames.ts';
@@ -27,8 +27,9 @@ interface BuildingView {
   smokeT: number;
 }
 const views = new Map<Building, BuildingView>();
-/** Every building model instanced per (model, material): a built-up base costs a few draw calls per model kind. */
-const models = new ModelInstances(new Map(MODEL_KEYS.map((k) => [k, modelParts(k)])));
+/** Every building model instanced per (model, material), its shadow cast by one merged proxy per model (on the
+ *  moon's SHADOW_LAYER): a built-up base costs a few draw calls per model kind. */
+const models = new ModelInstances(new Map(MODEL_KEYS.map((k) => [k, modelParts(k)])), { shadowLayer: SHADOW_LAYER });
 scene.add(models.group);
 const _m = new THREE.Matrix4();
 const seen = { ver: -1, terrVer: -1, wallVer: -1 };

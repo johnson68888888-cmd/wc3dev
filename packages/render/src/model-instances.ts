@@ -1,4 +1,5 @@
 // Instanced models: many copies of a few multi-material models, one InstancedMesh per (model, part), growing slots.
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 
 /** Handle of one placed copy; stays valid until removed (other copies may move inside the buffers). */
@@ -12,10 +13,18 @@ export interface ModelInstancesOpts {
   capacity?: number;
   castShadow?: boolean;
   receiveShadow?: boolean;
+  /** Cast each model's shadow with one merged proxy on this layer (enable it on the light's shadow camera) instead
+   *  of its parts: one shadow-pass draw call per model kind. */
+  shadowLayer?: number;
 }
 
+/** A part as drawn: visible parts on the default layer, the shadow proxy on `shadowLayer`. */
+interface DrawPart extends ModelPart {
+  readonly castShadow?: boolean;
+  readonly layer?: number;
+}
 interface Batch {
-  readonly parts: readonly ModelPart[];
+  readonly parts: readonly DrawPart[];
   meshes: THREE.InstancedMesh[];
   /** Slot of each instance index. */
   owner: Int32Array;
@@ -24,6 +33,14 @@ interface Batch {
 }
 
 const _m = new THREE.Matrix4();
+
+function positionOnly(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', g.getAttribute('position'));
+  const index = g.getIndex();
+  if (index) out.setIndex(index);
+  return out;
+}
 
 /**
  * One InstancedMesh per (model, part) in `group`, all created up front (so `warmUp` compiles them). Each frame:
@@ -35,12 +52,12 @@ export class ModelInstances {
   private readonly slotBatch: (Batch | null)[] = [];
   private readonly slotIndex: number[] = [];
   private readonly freeSlots: ModelSlot[] = [];
-  private readonly opts: Required<ModelInstancesOpts>;
+  private readonly opts: Required<Omit<ModelInstancesOpts, 'shadowLayer'>> & ModelInstancesOpts;
 
   constructor(models: ReadonlyMap<string, readonly ModelPart[]>, opts: ModelInstancesOpts = {}) {
     this.opts = { capacity: 8, castShadow: true, receiveShadow: true, ...opts };
     for (const [key, parts] of models) {
-      const b: Batch = { parts, meshes: [], owner: new Int32Array(0), count: 0, dirty: false };
+      const b: Batch = { parts: this.drawParts(parts), meshes: [], owner: new Int32Array(0), count: 0, dirty: false };
       this.alloc(b, this.opts.capacity);
       this.batches.set(key, b);
     }
@@ -102,6 +119,19 @@ export class ModelInstances {
     }
   }
 
+  /** With `shadowLayer`: the parts without shadows plus one shadow-casting proxy merging them all. */
+  private drawParts(parts: readonly ModelPart[]): DrawPart[] {
+    const { shadowLayer: layer, castShadow } = this.opts;
+    if (layer === undefined) return [...parts];
+    const out: DrawPart[] = parts.map((p) => ({ ...p, castShadow: false }));
+    if (!castShadow || parts.length === 0) return out;
+    // position only: the depth pass of opaque materials reads nothing else
+    const geo = mergeGeometries(parts.map((p) => positionOnly(p.geo)));
+    if (!geo) throw new Error('ModelInstances: shadow proxy could not be merged');
+    out.push({ geo, mat: (parts[0] as ModelPart).mat, castShadow: true, layer });
+    return out;
+  }
+
   private batch(key: string): Batch {
     const b = this.batches.get(key);
     if (!b) throw new Error(`ModelInstances: no model '${key}'`);
@@ -125,8 +155,9 @@ export class ModelInstances {
     const old = b.meshes;
     b.meshes = b.parts.map((p, k) => {
       const m = new THREE.InstancedMesh(p.geo, p.mat, cap);
-      m.castShadow = this.opts.castShadow;
-      m.receiveShadow = this.opts.receiveShadow;
+      m.castShadow = p.castShadow ?? this.opts.castShadow;
+      m.receiveShadow = p.layer === undefined && this.opts.receiveShadow;
+      if (p.layer !== undefined) m.layers.set(p.layer);
       const prev = old[k];
       if (prev) m.instanceMatrix.array.set(prev.instanceMatrix.array.subarray(0, b.count * 16));
       this.group.add(m);

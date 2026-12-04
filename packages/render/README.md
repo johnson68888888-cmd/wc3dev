@@ -18,8 +18,9 @@ nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, fol
   // tone mapping, fog, env, hemi, shadowed moon, key light, sky; all numbers in the game's STAGE data table
 gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline
 flameMat(time); shockMat(color, blending, inner): { mat, uT }; makePoints(n, color, blending): Points // .sprite
-new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow? }) // .group; add(key) → slot, set(slot, m4),
-  // remove(slot), update() per frame: one InstancedMesh per (model, part), all created up front (warmUp sees them)
+new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow?, shadowLayer? }) // .group; add(key)
+  // → slot, set(slot, m4), remove(slot), update() per frame; one InstancedMesh per (model, part), created up front;
+  // shadowLayer: one merged shadow proxy per model on that layer
 emit(ps, x, y, z, vx, vy, vz, life, size); stepPoints(ps, dt, motion({ grav, drag, grow, floor, ... }), t)
 autoQuality(renderer, { details?, detail?(lv), targetMs?, maxRatio?, levels? }): { quality, frame(ms), pin(i?) }
   // adaptive render scale + game detail levels (detail(lv): e.g. shadow map size); pin(null) resumes; qualityLadder
@@ -28,9 +29,7 @@ new InstanceCells(levels: { parts: {geo, mat}[], until, castShadow? }[], matrice
   // .group into the scene; .update(eye, lod?, frustum?) per frame: distance LOD + per-cell box culling (pass the
   // frustum of the one pass that draws them: main camera, or stage.shadowFrustum() for shadow-only casters);
   // layer SHADOW_LAYER + castShadow: shadow-only casters (light.shadow.camera.layers.enable(SHADOW_LAYER))
-```
 
-```ts
 import { fitWindow, gradedPipeline, nightStage, rendererOrStop } from '@wc3dev/render';
 const renderer = await rendererOrStop(canvas, loadingEl, { allowWebGL: location.hash.includes('webgl') });
 const { scene, camera, follow } = nightStage(renderer, uTime, STAGE);

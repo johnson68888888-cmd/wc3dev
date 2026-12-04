@@ -57,4 +57,17 @@ describe('ModelInstances', () => {
     expect([0, 1, 2, 3, 4].map((i) => xOf(towers[0] as InstancedMesh, i))).toEqual([0, 1, 2, 3, 4]);
     expect(towers[0]?.boundingSphere?.center.x).toBeCloseTo(2);
   });
+
+  it('casts each model shadow with one merged proxy on the shadow layer', () => {
+    const mi = new ModelInstances(models, { shadowLayer: 1 });
+    const meshes = mi.group.children as InstancedMesh[];
+    const proxies = meshes.filter((m) => m.castShadow);
+    expect(meshes).toHaveLength(5);
+    expect(proxies).toHaveLength(2);
+    expect(proxies[0]?.layers.mask).toBe(2);
+    expect(proxies[0]?.geometry.getAttribute('position').count).toBe(2 * geo.getAttribute('position').count);
+    expect(meshes.filter((m) => m.layers.mask === 1).every((m) => m.receiveShadow)).toBe(true);
+    mi.set(mi.add('house'), at(7));
+    expect(xOf(proxies[0] as InstancedMesh, 0)).toBe(7);
+  });
 });

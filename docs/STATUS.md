@@ -53,16 +53,17 @@ Read at the start of every session; update before finishing.
   the one pass that draws it (main camera, or the moon's `stage.shadowFrustum()`; three's own per-mesh sphere test
   is loose for flat 64 m cells). Shadow proxies switch to flat cards (half the triangles) beyond the visible far-LOD
   distance (dead trees also drop their twigs). Start view: 36.6 M → 4.1 M triangles per frame (main + shadow),
-  127 draw calls; lowest detail level 2.4 M, 119 calls (phone budget: 3 M, 150). 40 m shadow cells would save
-  another 0.5 M for +22 calls.
+  118 draw calls (127 before building shadow proxies); lowest detail level 2.4 M, 108 calls (phone budget: 3 M,
+  150). 40 m shadow cells would save another 0.5 M for +22 calls.
 - Draw-call / triangle budget is tested: every game's smoke test opens it with `#perf` and checks the desktop
   budget (`expectInBudget`, `e2e-utils.ts`); bastion3d also pins its cheapest quality step (`scale.pin`) and checks
   the phone budget (`PHONE_BUDGET`). Boss viewer: arena props are merged with `bakeStatic` and the boss rig with
   `bakeRigid` (procgeo: one skinned mesh per material, each part bound to its joint), 475 → 171 → 61 calls; its
   smoke test checks the phone budget at full detail. The bastion3d boss uses the same rig.
 - Buildings in bastion3d are `ModelInstances` (packages/render): one InstancedMesh per (model, material), slots
-  added / removed as buildings come and go, anchor groups keep position, turret and flames. A base of 60 buildings
-  with 30 soldiers and 300 zombies: 777 → 221 draw calls (same triangles); no late pipelines.
+  added / removed as buildings come and go, anchor groups keep position, turret and flames; each model's shadow is
+  one merged proxy on `SHADOW_LAYER` (`shadowLayer`). A base of 60 buildings with 30 soldiers and 300 zombies:
+  777 → 221 → 192 draw calls; at the cheapest step 209 → 179 (phone budget 150); no late pipelines.
 - Zombie crowds have three LODs (`figure` `lod` 0 / 1 / 2: about 4.5k / 1.2k / 0.6k triangles): detailed and
   shadow-casting within 34 m, coarsest beyond 70 m, both radii × the detail level's `lod` (`CROWD_LOD`). 3544 zombies
   around the start view: full detail 141 calls / 5.8 M triangles; cheapest step 4.13 M → 2.84 M (phone budget 3 M).
@@ -85,10 +86,9 @@ Read at the start of every session; update before finishing.
    sim step goes over budget (`npm run bench`).
 2. Rest of step 4: zombie crowd via compute; tune `DETAIL` levels (bloom, shadow distance) on real phones.
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
-3. Draw calls: start view 127, a 60-building base with 300 zombies 221 (desktop budget 300); at the cheapest step
-   209 calls / 3.08 M (phone 150 / 3 M): each building model has ~10 materials (Kit palette), drawn in the main
-   and the shadow pass. Next: one building material (texture array + per-vertex material index) → ~2 calls per
-   model kind; or no shadow casting for tiny parts (windows, cloth: about -16 calls).
+3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 179 calls / 3.07 M (phone 150 / 3 M).
+   Each building model still has ~10 materials (Kit palette) in the main pass. Next: one building material
+   (texture array + per-vertex material index) → 1 main-pass call per model kind.
    Scenario checks used for the numbers here are ad-hoc Playwright scripts; a `@perf` scenario test (base + 3000
    zombies) on a GPU machine would keep them.
 
