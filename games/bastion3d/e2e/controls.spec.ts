@@ -40,6 +40,8 @@ async function findSpot(page: Page, moveTo: (p: Pt) => Promise<void>): Promise<P
   const vh = await ev<number>(page, 'innerHeight');
   for (let y = vh * 0.3; y < vh * 0.7; y += 30) {
     for (let x = vw * 0.25; x < vw * 0.75; x += 30) {
+      // the cursor follows window pointermoves, but a press over a HUD panel never reaches the canvas
+      if (!(await ev<boolean>(page, `document.elementFromPoint(${x}, ${y}) instanceof HTMLCanvasElement`))) continue;
       await moveTo([x, y]);
       await frames(page);
       if (await ev<boolean>(page, '__dbg.place.ok')) return [x, y];
