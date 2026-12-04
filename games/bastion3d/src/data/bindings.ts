@@ -30,6 +30,8 @@ export const BINDINGS = {
   upgrade: ['key:KeyU'],
   callWave: ['key:KeyN'],
   pause: ['key:KeyP'],
+  quickSave: ['key:KeyK'],
+  quickLoad: ['key:KeyL'],
   home: ['key:Space'],
   focusSelection: ['key:KeyF'],
 } as const satisfies Bindings;

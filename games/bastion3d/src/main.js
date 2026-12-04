@@ -7,7 +7,6 @@ import {
   camera,
   camFocus,
   camUpdate,
-  canvas,
   composer,
   groundAt,
   input,
@@ -16,7 +15,6 @@ import {
   scene,
   vignettePass,
 } from './render.js';
-import { createStepLoop } from '@wc3dev/core';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView, stepFx } from './fx.js';
 import { Z, ZS, zSpawn } from './zombies.js';
 import { frustumUpdate, zRender } from './zombie-view.js';
@@ -28,16 +26,17 @@ import { sel } from './selection.ts';
 import { uRender } from './unit-view.js';
 import { G, newGame } from './game.js';
 import { boss, bossView } from './boss-view.js';
-import { $, miniBaseDraw, msg, setSpeed, uiUpdate } from './ui.js';
+import { $, miniBaseDraw, setSpeed, uiUpdate } from './ui.js';
 import { place, placeUpdate, startPlace } from './place.js';
 import { controlsUiUpdate } from './controls.js';
 import { fpsHook, runTests } from './selftest.js';
 import { stateHash } from './state-hash.ts';
 import { CMD, command } from './commands.ts';
-import { presentEvents, presentReset } from './present.js';
+import { presentEvents } from './present.js';
 import { EV } from './events.ts';
-import { replayGame, SIM_HZ, simStep } from './sim.ts';
-const loop = createStepLoop(SIM_HZ, 12);
+import { replayGame, simStep } from './sim.ts';
+import { loop, offerContinue, quickLoad, startGame } from './session.js';
+import { saveGame, loadGame } from './save.ts';
 function stepAndPresent(dt) {
   simStep(dt);
   presentEvents();
@@ -55,23 +54,10 @@ for (const b of diffButtons) {
     for (const o of diffButtons) o.setAttribute('aria-pressed', String(o === b));
   });
 }
-function startGame() {
-  newGame(chosenDiff, (Math.random() * 2 ** 31) | 0);
-  presentReset();
-  loop.reset();
-  G.started = true;
-  CAM.orbit = false;
-  camFocus(0, 5);
-  CAM.tdist = 42;
-  CAM.tyaw = 0.55;
-  $('menu').hidden = true;
-  $('end').hidden = true;
-  setSpeed(1);
-  canvas.focus();
-  msg('建造民居和伐木场发展经济，第一波尸潮 3 分钟后到来', 'good');
-}
-$('b-start').addEventListener('click', startGame);
-$('b-again').addEventListener('click', startGame);
+$('b-start').addEventListener('click', () => startGame(chosenDiff));
+$('b-again').addEventListener('click', () => startGame(chosenDiff));
+$('b-load').addEventListener('click', quickLoad);
+offerContinue();
 
 // loop
 let lastT = performance.now(),
@@ -139,6 +125,8 @@ window.__dbg = {
   camFocus,
   simStep,
   replayGame,
+  saveGame,
+  loadGame,
   command,
   CMD,
   EV,

@@ -50,6 +50,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
 - `games/bastion3d/e2e/controls.spec.ts` Playwright: real mouse / keyboard / touch drive selection, orders, camera, building.
 - `games/bastion3d/e2e/determinism.spec.ts` Playwright: same seed + commands give the same state hash; replaying the command log reproduces a game.
+- `games/bastion3d/e2e/save.spec.ts` Playwright: K saves to IndexedDB, L loads, the menu offers to continue after a reload.
 - `games/bastion3d/src/bake.js` procedural texture baking on the GPU (albedo + height + roughness -> albedo / normal maps)
 - `games/bastion3d/src/boss-view.js` boss animation following the sim, footstep / breath effects, death fall, health bar.
 - `games/bastion3d/src/boss.js` boss sim: targets, attack / roar timing, flow-field walking.
@@ -71,7 +72,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/game.js` game sim: state, economy, dormant clusters, waves, boss spawn, win / lose, new game.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
 - `games/bastion3d/src/grid.ts` map grid (cells, forest layout, territory, layout version); no three / DOM.
-- `games/bastion3d/src/main.js` init, menu, frame loop (fixed steps + rendering), debug handle.
+- `games/bastion3d/src/main.js` init, menu wiring, frame loop (fixed steps + rendering), debug handle.
 - `games/bastion3d/src/models.js` instanced crowd models (zombies, soldiers) and the procedural boss.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
 - `games/bastion3d/src/place.js` building placement (ghost preview, wall lines, commit) and click selection.
@@ -79,10 +80,12 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival.
 - `games/bastion3d/src/render.js` renderer, lights, sky, post-processing, RTS camera.
 - `games/bastion3d/src/repair.test.ts` Vitest: repair cost, timed repair, wall runs, repair-all.
+- `games/bastion3d/src/save-store.ts` IndexedDB slot store for saves (structured clone, no encoding).
 - `games/bastion3d/src/save.test.ts` Vitest: a loaded save continues exactly like the original game; version check.
 - `games/bastion3d/src/save.ts` save / load: structured-clone snapshot of the whole sim (IndexedDB / postMessage ready).
 - `games/bastion3d/src/selection.ts` UI selection (units, building) and pruning of dead / replaced entries.
 - `games/bastion3d/src/selftest.js` in-browser view and performance checks (#test / #test-quick); results in window.__TEST.
+- `games/bastion3d/src/session.js` session flow: new game, quick save / load (K / L), autosave when the page is hidden.
 - `games/bastion3d/src/sim-rng.ts` seeded random streams for the sim (waves, zombies, units, buildings).
 - `games/bastion3d/src/sim.test.ts` Vitest: a seeded game runs headless in Node and is deterministic.
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).

@@ -14,7 +14,7 @@ import { G } from './game.js';
 export const BOSS = { act: 'idle', t: 0, fired: false, seq: 0, atkCd: 0, roarT: 0 };
 
 export function bossReset() {
-  Object.assign(BOSS, { act: 'idle', t: 0, fired: false, seq: BOSS.seq + 1, atkCd: 0, roarT: 0 });
+  Object.assign(BOSS, { act: 'idle', t: 0, fired: false, seq: 0, atkCd: 0, roarT: 0 });
 }
 function play(act) {
   if (BOSS.act === act && (act === 'idle' || act === 'walk')) return;

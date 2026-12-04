@@ -15,6 +15,7 @@ import { sel } from './selection.ts';
 import { G } from './game.js';
 import { $, demolishSelected, hideTip, invalidateSel, msg, repairSelected, setSpeed, upgradeSelected } from './ui.js';
 import { command } from './commands.ts';
+import { quickLoad, quickSave } from './session.js';
 import { _gp, cancelPlace, clickSelect, place, placeCommit, placeUpdate, selectNone, startPlace } from './place.js';
 
 const _ta = new V3();
@@ -176,6 +177,8 @@ input.on({
   upgrade: live(upgradeSelected),
   callWave: live(() => command({ t: 'callWave' })),
   pause: live(togglePause),
+  quickSave: live(() => quickSave()),
+  quickLoad: () => quickLoad(),
   home: live(() => {
     const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
     if (cc) camFocus(cc.x, cc.z);

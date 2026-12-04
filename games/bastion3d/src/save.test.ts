@@ -66,3 +66,12 @@ test('a save keeps the command history and rejects other versions', () => {
   expect(s.log.map((r) => r.cmd.t)).toEqual(['build', 'order', 'callWave']);
   expect(() => loadGame({ ...s, v: s.v + 1 })).toThrow(/version/);
 });
+
+test('a new game after playing equals a new game in a fresh process (no leaks across restarts)', () => {
+  newGame(1, 7);
+  const fresh = saveGame();
+  newGame(1, 5);
+  stepTo(END);
+  newGame(1, 7);
+  expect(saveGame()).toEqual(fresh);
+});
