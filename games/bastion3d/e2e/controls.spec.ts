@@ -134,6 +134,8 @@ async function drag(page: Page, cdp: CDPSession, from: Pt[], to: Pt[], steps = 6
   }
   await touch(cdp, 'touchEnd', []);
   await frames(page);
+  // Chrome swallows the click of a tap that comes milliseconds after a drag; a person always pauses longer
+  await page.waitForTimeout(500);
 }
 const tapEl = async (page: Page, cdp: CDPSession, sel: string) => {
   const r = await page.locator(sel).boundingBox();
@@ -187,8 +189,9 @@ test('touch: pan, pinch, tap select, long press order, build with confirm bar', 
 
   await tapEl(page, cdp, '.bb:nth-child(3)');
   const w0 = await buildings(page, 'b.def.wall');
-  const [wx, wy] = await findSpot(page, (p) => tap(page, cdp, p));
-  await drag(page, cdp, [[wx, wy]], [[wx + 90, wy]]);
+  // touch builds only when the whole line is valid (the confirm button is disabled otherwise)
+  await findSpot(page, ([x, y]) => drag(page, cdp, [[x, y]], [[x + 90, y]]));
+  expect(await ev<number>(page, '__dbg.place.fps.length')).toBeGreaterThan(1);
   await tapEl(page, cdp, '#t-ok');
   expect(await buildings(page, 'b.def.wall')).toBeGreaterThan(w0 + 1);
   await tapEl(page, cdp, '#t-no');

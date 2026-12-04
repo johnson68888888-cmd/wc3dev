@@ -5,6 +5,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testMatch: 'games/*/e2e/*.spec.ts',
   timeout: 600_000,
+  // software WebGL is CPU-bound: parallel browsers only slow each other down until tests time out
+  workers: 1,
   reporter: process.env.CI ? 'github' : 'line',
   grepInvert: process.env.PERF ? undefined : /@perf/,
   use: {
