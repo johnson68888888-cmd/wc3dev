@@ -18,9 +18,10 @@ const zMats = [
   crowdMat({ kind: 'zombie', piv: FPIV, atk: ZT[2].atk, ns: 4, bump: 0.012, rim: [0.06, 0.11, 0.04] }),
 ];
 const zCrowds = ZGEO.map((vs, t) => vs.map((v) => new Crowd(v.hi, zMats[t], [1000, 800, 400][t])));
-// far LOD: low-poly, no shadow casting
+// far and distant LODs: low-poly, no shadow casting
 const zCrowdsLo = ZGEO.map((vs, t) => vs.map((v) => new Crowd(v.lo, zMats[t], [MAXZ, 2000, 800][t])));
-for (const vs of zCrowdsLo) for (const c of vs) c.mesh.castShadow = false;
+const zCrowdsLo2 = ZGEO.map((vs, t) => vs.map((v) => new Crowd(v.lo2, zMats[t], [MAXZ, 2000, 800][t])));
+for (const set of [zCrowdsLo, zCrowdsLo2]) for (const vs of set) for (const c of vs) c.mesh.castShadow = false;
 const _frus = new THREE.Frustum(),
   _pm = new THREE.Matrix4(),
   _sph = new THREE.Sphere();
@@ -38,8 +39,10 @@ export function zRender(a: number): void {
   const lag = (1 - a) / SIM_HZ;
   for (const vs of zCrowds) for (const c of vs) c.begin();
   for (const vs of zCrowdsLo) for (const c of vs) c.begin();
-  // near (detailed, shadow-casting) radius shrinks with the detail level, like the forest LOD
-  const lod2 = (CROWD_LOD.zombieNear * detail.lod) ** 2;
+  for (const vs of zCrowdsLo2) for (const c of vs) c.begin();
+  // LOD radii shrink with the detail level, like the forest LOD
+  const near2 = (CROWD_LOD.zombieNear * detail.lod) ** 2;
+  const far2 = (CROWD_LOD.zombieFar * detail.lod) ** 2;
   const cpx = camera.position.x,
     cpy = camera.position.y,
     cpz = camera.position.z;
@@ -54,9 +57,10 @@ export function zRender(a: number): void {
       st = Z.state[i];
     let y = 0;
     if (st === 2 && type === 2) y = -Math.max(0, mt - 2.4) * 0.3;
-    const far = (x - cpx) ** 2 + cpy * cpy * 0.25 + (z - cpz) ** 2 > lod2;
+    const d2 = (x - cpx) ** 2 + cpy * cpy * 0.25 + (z - cpz) ** 2;
     const v = ZGEO[type].length > 1 && Z.vr[i] > 0.5 ? 1 : 0;
-    let cr = far ? zCrowdsLo[type][v] : zCrowds[type][v];
+    const far = d2 > near2;
+    let cr = d2 > far2 ? zCrowdsLo2[type][v] : far ? zCrowdsLo[type][v] : zCrowds[type][v];
     if (!far && cr.n >= cr.max) cr = zCrowdsLo[type][v];
     if (st < 2 || mt < 2.4) blobPush(x, z, ZT[type].rad * 1.5 * Z.sc[i]);
     const yaw = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
@@ -67,4 +71,5 @@ export function zRender(a: number): void {
   }
   for (const vs of zCrowds) for (const c of vs) c.end();
   for (const vs of zCrowdsLo) for (const c of vs) c.end();
+  for (const vs of zCrowdsLo2) for (const c of vs) c.end();
 }

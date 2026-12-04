@@ -9,7 +9,7 @@ const geo = figureGeo(F => {
   F.hat('kettle', { col: FIG_COL.steel });
   for (const s of [1, -1]) { F.arm(s, { col, skin, sleeve: 'long', glove: FIG_COL.leather }); F.leg(s, { col, skin, boot: FIG_COL.leather, bootH: 0.27 }); }
   F.weapon('crossbow');
-}, { lod: false, lump: 0.04 });
+}, { lod: 0, lump: 0.04 }); // lod 1 / 2: distant crowds
 ```
 Rig parts 0 torso, 1 head, 2/3 left/right arm, 4/5 left/right leg, 6 weapon (follows the right arm);
 pivots `FIG_PIV`, joints `JOINT` (`F.J`), colours `FIG_COL` (`F.C`); facing +z, 1.75 m tall. `aSkin`: 0 cloth, 1 skin (veins), 2 glowing eyes.

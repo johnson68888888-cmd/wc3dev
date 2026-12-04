@@ -22,11 +22,14 @@ describe('figureGeo', () => {
     expect(values(g.getAttribute('aSkin').array)).toEqual(new Set([0, 1, 2]));
   });
 
-  it('the low LOD is much lighter and has no glowing eyes', () => {
+  it('the low LODs are much lighter and have no glowing eyes', () => {
     const hi = figureGeo(zombie).getAttribute('position').count;
-    const lo = figureGeo(zombie, { lod: true });
+    const lo = figureGeo(zombie, { lod: 1 });
+    const lo2 = figureGeo(zombie, { lod: 2 });
     expect(lo.getAttribute('position').count).toBeLessThan(hi / 2);
+    expect(lo2.getAttribute('position').count).toBeLessThan(lo.getAttribute('position').count * 0.75);
     expect(values(lo.getAttribute('aSkin').array).has(2)).toBe(false);
+    expect(values(lo2.getAttribute('aSkin').array).has(2)).toBe(false);
   });
 
   it('stands on the ground and is about 1.75 m tall', () => {

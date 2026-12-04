@@ -16,9 +16,9 @@ export const FOREST = {
   ringSpan: 70,
 } as const satisfies Record<string, number>;
 
-/** Crowd LOD: zombies within `zombieNear` m of the eye (× the detail level's lod) use the detailed, shadow-casting
- *  geometry. */
-export const CROWD_LOD = { zombieNear: 34 } as const;
+/** Crowd LOD, m from the eye (× the detail level's lod): detailed, shadow-casting zombies within `zombieNear`, the
+ *  coarsest geometry beyond `zombieFar`. */
+export const CROWD_LOD = { zombieNear: 34, zombieFar: 70 } as const;
 
 /** Adaptive detail levels (packages/render autoQuality), full detail first: shadow map edge, px; forest and crowd
  *  LOD distance factor. The governor interleaves them with render-scale steps. */

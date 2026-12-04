@@ -21,11 +21,24 @@ import { FIG_COL, JOINT } from './rig.ts';
 const ZERO: Vec3 = [0, 0, 0];
 
 export type FigureOpts = {
-  /** low level of detail: fewer segments, no `fine` details, no glowing eyes */
-  lod?: boolean;
+  /** level of detail: 0 full; 1 fewer segments, no `fine` details, no glowing eyes; 2 coarser still (distant crowds) */
+  lod?: 0 | 1 | 2;
   /** default lumpiness of tubes */
   lump?: number;
 };
+/** Segment counts of LOD levels 1 and 2: tube length / radial, painted limb length, blob and ball resolution, rags. */
+interface LowSeg {
+  tub: number;
+  rad: number;
+  limb: number;
+  blob: readonly [number, number];
+  ball: readonly [number, number];
+  rag: number;
+}
+const LOW: readonly LowSeg[] = [
+  { tub: 3, rad: 5, limb: 5, blob: [7, 5], ball: [8, 6], rag: 7 },
+  { tub: 2, rad: 4, limb: 3, blob: [5, 4], ball: [6, 4], rag: 5 },
+];
 /** Tube radius: constant or a profile over t in [0, 1]. */
 export type Radius = number | ((t: number) => number);
 /** Vertex paint for one-piece limbs: [r, g, b, skin]. */
@@ -38,13 +51,16 @@ export type FigRagOpts = RagOpts & { rot?: Vec3 };
  */
 export class Prims {
   readonly lo: boolean;
+  /** Segment counts of the low levels (level 0 uses each part's own). */
+  private readonly seg: LowSeg;
   readonly lump: number;
   readonly C = FIG_COL;
   readonly J = JOINT;
   readonly parts: THREE.BufferGeometry[] = [];
 
   constructor(opt: FigureOpts = {}) {
-    this.lo = !!opt.lod;
+    this.lo = (opt.lod ?? 0) > 0;
+    this.seg = LOW[opt.lod === 2 ? 1 : 0] as LowSeg;
     this.lump = opt.lump ?? 0.04;
   }
 
@@ -52,8 +68,8 @@ export class Prims {
   T = (pts: readonly Vec3[], r: Radius, part: number, col: Rgb, skin = 0, o: TubeOpts = {}): void => {
     const lo = this.lo;
     const geo = tubeGeo(pts, typeof r === 'function' ? r : () => r, {
-      tub: lo ? Math.min(3, o.tub ?? 6) : (o.tub ?? 6),
-      rad: lo ? 5 : (o.rad ?? 8),
+      tub: lo ? Math.min(this.seg.tub, o.tub ?? 6) : (o.tub ?? 6),
+      rad: lo ? this.seg.rad : (o.rad ?? 8),
       lump: o.lump ?? this.lump,
       freq: o.freq ?? 6,
       sx: o.sx ?? 1,
@@ -69,8 +85,8 @@ export class Prims {
   TC = (pts: readonly Vec3[], r: (t: number) => number, part: number, paint: Paint, o: TubeOpts = {}): void => {
     const lo = this.lo;
     const geo = tubeGeo(pts, r, {
-      tub: lo ? 5 : (o.tub ?? 12),
-      rad: lo ? 5 : (o.rad ?? 9),
+      tub: lo ? this.seg.limb : (o.tub ?? 12),
+      rad: lo ? this.seg.rad : (o.rad ?? 9),
       lump: o.lump ?? this.lump,
       freq: 6,
       seed: o.seed ?? 0,
@@ -94,8 +110,8 @@ export class Prims {
     if (lo && skin === 2) return;
     const blob = blobGeo(
       lumpy(sc[0], sc[1], sc[2], amt, 4, p[0] * 7 + p[1]),
-      lo ? Math.min(res[0], 7) : res[0],
-      lo ? Math.min(res[1], 5) : res[1],
+      lo ? Math.min(res[0], this.seg.blob[0]) : res[0],
+      lo ? Math.min(res[1], this.seg.blob[1]) : res[1],
     );
     this.parts.push(tag(xf(blob, p), part, col, skin));
   };
@@ -111,7 +127,9 @@ export class Prims {
     r: Vec3 = ZERO,
   ): void => {
     const lo = this.lo;
-    this.parts.push(tag(xf(blobGeo(fn, lo ? 8 : res[0], lo ? 6 : res[1]), p, r), part, col, skin));
+    this.parts.push(
+      tag(xf(blobGeo(fn, lo ? this.seg.ball[0] : res[0], lo ? this.seg.ball[1] : res[1]), p, r), part, col, skin),
+    );
   };
 
   box = (w: number, h: number, d: number, p: Vec3, part: number, col: Rgb, r: Vec3 = ZERO): void => {
@@ -125,7 +143,7 @@ export class Prims {
   /** Hanging shell of revolution (skirts, sleeve ends, hoods) from p down by h. */
   rag = (r0: number, r1: number, h: number, p: Vec3, part: number, col: Rgb, o: FigRagOpts = {}): void => {
     const lo = this.lo;
-    const g = ragGeo(r0, r1, h, { ...o, seg: lo ? 7 : (o.seg ?? 14), rows: lo ? 1 : (o.rows ?? 3) });
+    const g = ragGeo(r0, r1, h, { ...o, seg: lo ? this.seg.rag : (o.seg ?? 14), rows: lo ? 1 : (o.rows ?? 3) });
     this.parts.push(tag(xf(g, p, o.rot ?? ZERO), part, col, 0));
   };
 

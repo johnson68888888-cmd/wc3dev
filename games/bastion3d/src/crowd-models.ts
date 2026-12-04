@@ -265,11 +265,17 @@ const sniperB = (F: Figure): void => {
   }
   F.weapon('rifle');
 };
-/** Zombie variants per type (walker, runner, fatty): full and far-LOD geometry. */
-export const ZGEO: { hi: THREE.BufferGeometry; lo: THREE.BufferGeometry }[][] = [
+/** Zombie variants per type (walker, runner, fatty): full, far-LOD and distant-LOD geometry. */
+export const ZGEO: { hi: THREE.BufferGeometry; lo: THREE.BufferGeometry; lo2: THREE.BufferGeometry }[][] = [
   [walkerA, walkerB],
   [runnerB],
   [fattyB],
-].map((vs) => vs.map((b) => ({ hi: figureGeo(b, { lump: 0.08 }), lo: figureGeo(b, { lod: true, lump: 0.08 }) })));
+].map((vs) =>
+  vs.map((b) => ({
+    hi: figureGeo(b, { lump: 0.08 }),
+    lo: figureGeo(b, { lod: 1, lump: 0.08 }),
+    lo2: figureGeo(b, { lod: 2, lump: 0.08 }),
+  })),
+);
 export const rangerGeo = figureGeo(rangerB);
 export const sniperGeo = figureGeo(sniperB);

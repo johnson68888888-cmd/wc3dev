@@ -63,6 +63,9 @@ Read at the start of every session; update before finishing.
 - Buildings in bastion3d are `ModelInstances` (packages/render): one InstancedMesh per (model, material), slots
   added / removed as buildings come and go, anchor groups keep position, turret and flames. A base of 60 buildings
   with 30 soldiers and 300 zombies: 777 → 221 draw calls (same triangles); no late pipelines.
+- Zombie crowds have three LODs (`figure` `lod` 0 / 1 / 2: about 4.5k / 1.2k / 0.6k triangles): detailed and
+  shadow-casting within 34 m, coarsest beyond 70 m, both radii × the detail level's `lod` (`CROWD_LOD`). 3544 zombies
+  around the start view: full detail 141 calls / 5.8 M triangles; cheapest step 4.13 M → 2.84 M (phone budget 3 M).
 - Tests: `npm run check` green (39 files, 126 tests: rules, replay, save / load, restart without leaks, quality, cells);
   Playwright 13/13 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
   save / load, restart leak; boss and template smoke; about 7.5 min).
