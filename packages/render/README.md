@@ -4,12 +4,12 @@ WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / 
 
 ```ts
 createRenderer(canvas, { antialias?, allowWebGL? }): Promise<WebGPURenderer | null> // null: show「需要最新版浏览器」
+hasWebGPU(): Promise<boolean>                // a real adapter, not just navigator.gpu
 rendererOrStop(canvas, messageEl, opts?): Promise<WebGPURenderer> // else shows NO_WEBGPU_TEXT, never resolves
 fitWindow(renderer, camera)                  // canvas at window size, camera aspect, on every resize
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all shown, unculled (compile all)
-hasWebGPU(): Promise<boolean>                // a real adapter, not just navigator.gpu
-snoise(p: vec3): float; fbm(p: vec3): float  // gradient noise about [-1, 1]; 4 octaves
-hash22(p: vec2): vec2; voronoiEdge(p: vec2): float
+release(root)                                // subtree left the scene for good: free per-object GPU state
+snoise(p: vec3), fbm(p: vec3): float; hash22(p: vec2): vec2; voronoiEdge(p: vec2): float // TSL noise, about [-1, 1]
 bumpNormal(height: float, scale): vec3       // view-space normal for normalNode
 new Impacts(n): { add(x, z, t, strength?), node } // ring of slam slots for the ground shader
 impactCracks(col, xz, uTime, impacts): vec4 // slam cracks: (darkened colour, glow)

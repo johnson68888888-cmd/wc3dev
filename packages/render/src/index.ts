@@ -19,6 +19,7 @@ export {
   qualityLadder,
   type Step,
 } from './quality.ts';
+export { release } from './release.ts';
 export { type NightSkyOpts, nightSky } from './sky.ts';
 export { type NightStage, type NightStageOpts, nightStage } from './stage.ts';
 export { warmUp } from './warm.ts';

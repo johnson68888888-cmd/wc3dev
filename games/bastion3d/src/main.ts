@@ -37,7 +37,7 @@ import { CMD, command } from './commands.ts';
 import { presentEvents } from './present.ts';
 import { EV } from './events.ts';
 import { replayGame, SIM_HZ, simStep } from './sim.ts';
-import { loop, offerContinue } from './session.ts';
+import { loop, offerContinue, startGame } from './session.ts';
 import { saveGame, loadGame } from './save.ts';
 declare global {
   interface Window {
@@ -146,6 +146,7 @@ window.__dbg = {
   EV,
   stateHash,
   newGame,
+  startGame,
   zSpawn,
   uSpawn,
   placeBuilding,

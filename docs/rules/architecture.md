@@ -47,4 +47,8 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
 
 - Whoever creates a three object (geometry, material, texture, render target) disposes it. Views keep an
   id → object map and return objects to pools when entities disappear.
-- Restart / level change leaks nothing: tests check `renderer.info` geometry and texture counts return to baseline.
+- Meshes that leave the scene for good go through `release(root)` (packages/render): WebGPURenderer keeps per-object
+  uniform buffers until the object's `dispose` event, and shared cached geometry would otherwise keep them (and the
+  meshes) alive. Shared geometry / materials are not disposed.
+- Restart / level change leaks nothing: an e2e test (`bastion3d/e2e/leak.spec.ts`) plays rounds and checks that
+  `renderer.info.memory` (geometries, attributes, textures, uniform buffers, render targets) stays the same.

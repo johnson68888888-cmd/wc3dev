@@ -59,6 +59,9 @@ Read at the start of every session; update before finishing.
   save / load; boss and template smoke; about 5.5 min).
 - Every game draws one warm-up frame (`warmUp`, packages/render) before its loop: no shader / pipeline compiles
   during play (bastion3d compiled 19 pipelines at start / first wave before, boss 2 at the first slam).
+- GPU resource lifetime is tested (`e2e/leak.spec.ts`): rounds with buildings, soldiers and zombies, then restart;
+  `renderer.info.memory` must not grow. Fixed: a new flame geometry per fire, per-mesh uniform buffers of removed
+  building models (`release`). Flame lights are a fixed pool of 4 (no shader recompiles when fires start).
 - Per-frame JS allocation: `npm run alloc -- <game>` (heap sampling); bastion3d game code allocates nothing measurable.
 - Perf: `npm run bench` — siege with 3000 active zombies costs about 1.5 ms per 20 Hz sim step in Node
   (≈ 30 ms of sim per game second; zombie steering ≈ 90 %). Budget: ≤ 4 ms per step (`docs/rules/performance.md`).

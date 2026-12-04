@@ -98,6 +98,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/post.ts` gradedPipeline: MSAA scene pass, bloom, grade (saturation, tint, vignette, grain).
 - `packages/render/src/quality.test.ts` Quality governor: step down, median, probe up at vsync, ban doubling, renderer wiring.
 - `packages/render/src/quality.ts` createQuality / qualityLadder / autoQuality: median frame time steps render scale and detail down, probes back up.
+- `packages/render/src/release.test.ts` release reaches the whole subtree and leaves shared geometry / materials alone.
+- `packages/render/src/release.ts` release(root): dispose events so the renderer frees per-object state of dropped meshes.
 - `packages/render/src/sky.ts` nightSky: moon, stars, clouds and fog horizon dome that follows the camera.
 - `packages/render/src/stage.ts` nightStage: tone mapping, fog, env light, hemi, shadowed moon, key light, sky dome; follow().
 - `packages/render/src/surf-mat.ts` surfMat: procedural noise surfaces (veins, cracks, rust, glow) with time / rage uniforms.
@@ -133,6 +135,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 ## games/bastion3d
 - `games/bastion3d/index.html` page: canvas, `#hud` root, selection box, loading / error overlays, loads `src/main.ts`.
 - `games/bastion3d/DESIGN.md` gameplay, numbers, controls, tech notes (Chinese)
+- `games/bastion3d/e2e/leak.spec.ts` restart rounds must not grow renderer.info.memory (geometries, buffers, textures).
 - `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
 - `games/bastion3d/e2e/controls.spec.ts` Playwright: real mouse / keyboard / touch drive selection, orders, camera, building.
 - `games/bastion3d/e2e/determinism.spec.ts` Playwright: same seed + commands give the same state hash; replaying the command log reproduces a game.

@@ -1,6 +1,6 @@
 // Building flames: shared billboard geometry, embers, and a fixed pool of flickering lights on the nearest flames.
 import { noise3 } from '@wc3dev/core';
-import { flameMat } from '@wc3dev/render';
+import { flameMat, release } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { FLAMES } from './data/view.ts';
 import { emit, FX, R } from './particles.ts';
@@ -95,6 +95,7 @@ export function stepFlames(): void {
     const f = flames[i] as Flame;
     const parent = f.mesh.parent;
     if (!parent || !inScene(f.mesh)) {
+      release(f.mesh);
       flames.splice(i, 1);
       continue;
     }

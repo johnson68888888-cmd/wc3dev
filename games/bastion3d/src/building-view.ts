@@ -1,5 +1,6 @@
 // Building view: one model per live building, following sim state (construction, turret, smoke, fire, repairs).
 import { angDiff } from '@wc3dev/core';
+import { release } from '@wc3dev/render';
 import type * as THREE from 'three';
 import { hpPush } from './bars.ts';
 import { addFlame, type Flame, removeFlame } from './flames.ts';
@@ -55,6 +56,7 @@ function swapModel(b: Building, v: BuildingView): void {
   g.position.copy(v.group.position);
   if (v.top) g.add(v.top);
   scene.remove(v.group);
+  release(v.group); // the turret moved to the new model above
   v.group = g;
   v.key = modelKey(b);
   v.fire = null;
@@ -65,7 +67,7 @@ function prune(): void {
   for (const [b, v] of views) {
     if (b.alive && BLD[b.id] === b) continue;
     scene.remove(v.group);
-    // geometry is shared through the model cache: never dispose it
+    release(v.group); // per-mesh GPU state only: geometry is shared through the model cache
     views.delete(b);
   }
 }
