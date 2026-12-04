@@ -9,7 +9,7 @@ export interface CellPart {
 export interface CellLevel {
   /** Meshes drawn for each instance at this level (e.g. foliage + trunk). */
   parts: readonly CellPart[];
-  /** Used while the eye is nearer than this to the cell's bounding sphere, m. The last level is used beyond. */
+  /** Used while the eye is nearer than this to the cell's instance rectangle, m. The last level is used beyond. */
   until: number;
   castShadow?: boolean;
 }
@@ -18,7 +18,13 @@ export interface CellOpts {
   /** Cell edge length on the ground (x / z), m. */
   size: number;
   receiveShadow?: boolean;
+  /** Shadow casters for every cell (usually the coarse parts), drawn only on SHADOW_LAYER: the shadow pass then
+   *  never needs the detailed level. Enable SHADOW_LAYER on the light's shadow camera. */
+  shadow?: readonly CellPart[];
 }
+
+/** Layer seen only by shadow cameras that enable it (main cameras see layer 0). */
+export const SHADOW_LAYER = 1;
 
 /** Minimal eye position (a THREE.Vector3 works). */
 export interface Eye {
@@ -27,11 +33,13 @@ export interface Eye {
   z: number;
 }
 
+/** Ground rectangle of the instance positions (centre + half extents) and the bounding-sphere centre height. */
 interface Cell {
   x: number;
   y: number;
   z: number;
-  r: number;
+  hx: number;
+  hz: number;
   /** Meshes per level. */
   meshes: InstancedMesh[][];
   shown: number;
@@ -63,7 +71,9 @@ export class InstanceCells {
   /** Picks each cell's level from the eye distance. No allocation. */
   update(eye: Eye): void {
     for (const c of this.cells) {
-      const d = Math.max(0, Math.hypot(eye.x - c.x, eye.y - c.y, eye.z - c.z) - c.r);
+      const dx = Math.max(0, Math.abs(eye.x - c.x) - c.hx);
+      const dz = Math.max(0, Math.abs(eye.z - c.z) - c.hz);
+      const d = Math.hypot(dx, eye.y - c.y, dz);
       let lv = 0;
       while (lv < this.levels.length - 1 && d >= (this.levels[lv] as CellLevel).until) lv++;
       if (lv === c.shown) continue;
@@ -74,23 +84,36 @@ export class InstanceCells {
   }
 
   private build(ids: number[], matrices: readonly Matrix4[], colors: readonly Color[] | null, o: CellOpts): Cell {
+    const mesh = (p: CellPart): InstancedMesh => {
+      const im = new InstancedMesh(p.geo, p.mat, ids.length);
+      ids.forEach((id, i) => {
+        im.setMatrixAt(i, matrices[id] as Matrix4);
+        if (colors) im.setColorAt(i, colors[id] as Color);
+      });
+      im.receiveShadow = o.receiveShadow ?? false;
+      im.computeBoundingSphere();
+      this.group.add(im);
+      return im;
+    };
     const meshes = this.levels.map((lv, k) =>
       lv.parts.map((p) => {
-        const im = new InstancedMesh(p.geo, p.mat, ids.length);
-        ids.forEach((id, i) => {
-          im.setMatrixAt(i, matrices[id] as Matrix4);
-          if (colors) im.setColorAt(i, colors[id] as Color);
-        });
+        const im = mesh(p);
         im.castShadow = lv.castShadow ?? false;
-        im.receiveShadow = o.receiveShadow ?? false;
         im.visible = k === 0;
-        im.computeBoundingSphere();
-        this.group.add(im);
         return im;
       }),
     );
+    for (const p of o.shadow ?? []) {
+      const im = mesh(p);
+      im.castShadow = true;
+      im.layers.set(SHADOW_LAYER);
+    }
     const s = meshes[0]?.[0]?.boundingSphere;
     if (!s) throw new Error('InstanceCells: no bounding sphere');
-    return { x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius, meshes, shown: 0 };
+    const xs = ids.map((id) => (matrices[id] as Matrix4).elements[12] as number);
+    const zs = ids.map((id) => (matrices[id] as Matrix4).elements[14] as number);
+    const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    const rect = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
+    return { ...rect, y: s.center.y, meshes, shown: 0 };
   }
 }

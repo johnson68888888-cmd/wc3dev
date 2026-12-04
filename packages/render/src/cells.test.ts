@@ -1,7 +1,7 @@
 // InstanceCells: grouping by cell, per-cell LOD switch by eye distance, colours and shadow flags carried over.
 import { BoxGeometry, Color, type InstancedMesh, Matrix4, MeshBasicMaterial } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { InstanceCells } from './cells.ts';
+import { InstanceCells, SHADOW_LAYER } from './cells.ts';
 
 const geo = new BoxGeometry();
 const mat = new MeshBasicMaterial();
@@ -31,6 +31,22 @@ describe('InstanceCells', () => {
     expect(vis()).toEqual([1, 0, 0, 1]);
     c.update({ x: 100, y: 5, z: 0 });
     expect(vis()).toEqual([0, 1, 1, 0]);
+  });
+
+  it('measures LOD distance to the cell rectangle, not its centre', () => {
+    const c = new InstanceCells(levels, [at(0, 0), at(9, 9)], null, { size: 10 });
+    c.update({ x: 30, y: 0, z: 0 });
+    expect(meshes(c)[0]?.visible).toBe(true);
+    c.update({ x: 45, y: 0, z: 0 });
+    expect(meshes(c)[0]?.visible).toBe(false);
+  });
+
+  it('adds always-visible shadow casters on the shadow layer only', () => {
+    const c = new InstanceCells(levels, [at(0, 0), at(50, 0)], null, { size: 10, shadow: [{ geo, mat }] });
+    c.update({ x: 0, y: 0, z: 0 });
+    const casters = meshes(c).filter((m) => m.layers.isEnabled(SHADOW_LAYER));
+    expect(casters).toHaveLength(2);
+    expect(casters.every((m) => m.castShadow && m.visible && !m.layers.isEnabled(0))).toBe(true);
   });
 
   it('carries instance colours', () => {

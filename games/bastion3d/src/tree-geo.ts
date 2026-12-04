@@ -103,7 +103,8 @@ export function pineGeos(seed: number, whorls = 9, far = false): PineGeo {
   return { fol: C.geometry(), trunk, H };
 }
 
-export function deadTreeGeo(): THREE.BufferGeometry {
+/** `far`: distant LOD from the same seed (same branches, fewer tube segments). */
+export function deadTreeGeo(far = false): THREE.BufferGeometry {
   const r = rng(77);
   const parts: THREE.BufferGeometry[] = [];
   const jitter = (sx: number, sy: number, y0 = -0.5): THREE.Vector3 =>
@@ -118,7 +119,9 @@ export function deadTreeGeo(): THREE.BufferGeometry {
       pts.push(p);
     }
     const spine = pts.map((v) => [v.x, v.y, v.z] as const);
-    const o = { tub: 6, rad: depth === 0 ? 8 : 5, lump: 0.15, freq: 3, cap0: depth > 0 };
+    const o = far
+      ? { tub: 3, rad: depth === 0 ? 5 : 3, lump: 0.15, freq: 3, cap0: false }
+      : { tub: 6, rad: depth === 0 ? 8 : 5, lump: 0.15, freq: 3, cap0: depth > 0 };
     parts.push(tubeGeo(spine, (t) => rad * (1 - t * 0.75), o));
     if (depth >= 2) return;
     const c = new THREE.CatmullRomCurve3(pts);

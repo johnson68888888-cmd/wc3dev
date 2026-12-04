@@ -1,7 +1,7 @@
 // Forest and rocks: instanced fir / dead trees with swaying alpha-card foliage, a distant pine ring, scattered rocks.
 import { rng, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import { type CellLevel, InstanceCells } from '@wc3dev/render';
+import { type CellLevel, type CellPart, InstanceCells } from '@wc3dev/render';
 import {
   clamp,
   cos,
@@ -81,18 +81,31 @@ const tintOf = (t: TreeAt): THREE.Color => {
   return new THREE.Color(v * (0.9 + 0.25 * ((t.rot * 3.7) % 1)), v, v * 0.9);
 };
 
-/** Culled cells of instances; levels: [near parts, far parts]. */
-function cells(list: readonly TreeAt[], levels: CellLevel[], tint: boolean, size: number = FOREST.cell): InstanceCells {
-  const c = new InstanceCells(levels, list.map(matrixOf), tint ? list.map(tintOf) : null, {
-    size,
+interface ForestSet {
+  /** Detailed part near the eye; omitted: the far part everywhere. */
+  near?: CellPart;
+  far: CellPart;
+  tint: boolean;
+  /** Cast shadows through the far part (shadow layer only). */
+  shadow: boolean;
+  size?: number;
+}
+
+/** Culled cells of instances: near / far LOD, coarse shadow casters. */
+function cells(list: readonly TreeAt[], f: ForestSet): InstanceCells {
+  const far: CellLevel = { parts: [f.far], until: Infinity };
+  const levels = f.near ? [{ parts: [f.near], until: FOREST.farAt }, far] : [far];
+  const c = new InstanceCells(levels, list.map(matrixOf), f.tint ? list.map(tintOf) : null, {
+    size: f.size ?? FOREST.cell,
     receiveShadow: true,
+    ...(f.shadow && { shadow: [f.far] }),
   });
   scene.add(c.group);
   return c;
 }
 
-/** Pines outside the playable map (no shadows). */
-function ring(): TreeAt[] {
+/** Pines outside the playable map. */
+function farRing(): TreeAt[] {
   const r = rng(99);
   const out: TreeAt[] = [];
   for (let i = 0; i < FOREST.ringTries; i++) {
@@ -106,38 +119,36 @@ function ring(): TreeAt[] {
   return out;
 }
 
-/** Pine LOD pair from one seed: foliage (tinted per instance) and trunk at both levels. */
-function pineLevels(seed: number, whorls: number, fol: THREE.Material, shadow: boolean): CellLevel[] {
+/** Foliage (tinted per instance) and trunk sets for one pine variant. */
+function pineSets(seed: number, whorls: number, fol: THREE.Material, shadow: boolean, size?: number): ForestSet[] {
   const near = pineGeos(seed, whorls);
   const far = pineGeos(seed, whorls, true);
   return [
-    { parts: [{ geo: near.fol, mat: fol }], until: FOREST.farAt, castShadow: shadow },
-    { parts: [{ geo: far.fol, mat: fol }], until: Infinity, castShadow: shadow },
+    { near: { geo: near.fol, mat: fol }, far: { geo: far.fol, mat: fol }, tint: true, shadow, ...(size && { size }) },
+    {
+      near: { geo: near.trunk, mat: M.bark },
+      far: { geo: far.trunk, mat: M.bark },
+      tint: false,
+      shadow,
+      ...(size && { size }),
+    },
   ];
 }
-const trunkLevels = (seed: number, whorls: number, shadow: boolean): CellLevel[] => [
-  { parts: [{ geo: pineGeos(seed, whorls).trunk, mat: M.bark }], until: FOREST.farAt, castShadow: shadow },
-  { parts: [{ geo: pineGeos(seed, whorls, true).trunk, mat: M.bark }], until: Infinity, castShadow: shadow },
-];
 
 function forest(): InstanceCells[] {
   const folMat = foliageMat(TX.needles);
   const pines = trees.filter((t) => t.kind === 0);
   const dead = trees.filter((t) => t.kind === 1);
   const half = [pines.filter((_, i) => i % 2 === 0), pines.filter((_, i) => i % 2 === 1)];
-  const out = (
-    [
-      [11, 9],
-      [23, 8],
-    ] as const
-  ).flatMap(([seed, wh], k) => [
-    cells(half[k] as TreeAt[], pineLevels(seed, wh, folMat, true), true),
-    cells(half[k] as TreeAt[], trunkLevels(seed, wh, true), false),
-  ]);
-  out.push(cells(dead, [{ parts: [{ geo: deadTreeGeo(), mat: M.bark }], until: Infinity, castShadow: true }], false));
-  const far = ring();
-  out.push(cells(far, pineLevels(37, 7, folMat, false).slice(1), true, FOREST.ringCell));
-  out.push(cells(far, trunkLevels(37, 7, false).slice(1), false, FOREST.ringCell));
+  const out = [
+    ...pineSets(11, 9, folMat, true).map((f) => cells(half[0] as TreeAt[], f)),
+    ...pineSets(23, 8, folMat, true).map((f) => cells(half[1] as TreeAt[], f)),
+  ];
+  const deadSet = { near: { geo: deadTreeGeo(), mat: M.bark }, far: { geo: deadTreeGeo(true), mat: M.bark } };
+  out.push(cells(dead, { ...deadSet, tint: false, shadow: true }));
+  const ring = farRing();
+  // outside the map: always coarse, no shadows
+  for (const f of pineSets(37, 7, folMat, false, FOREST.ringCell)) out.push(cells(ring, { ...f, near: undefined }));
   return out;
 }
 

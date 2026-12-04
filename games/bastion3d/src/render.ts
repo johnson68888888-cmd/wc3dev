@@ -1,5 +1,5 @@
 // WebGPU renderer, scene, fog, lights, post-processing (bloom + colour grade, vignette, grain) and resize.
-import { autoPixelRatio, createRenderer, gradedPipeline, nightSky } from '@wc3dev/render';
+import { autoPixelRatio, createRenderer, gradedPipeline, nightSky, SHADOW_LAYER } from '@wc3dev/render';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as THREE from 'three/webgpu';
 import { ALLOW_WEBGL } from './env.ts';
@@ -46,6 +46,8 @@ moon.shadow.mapSize.set(4096, 4096);
 Object.assign(moon.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 220 });
 moon.shadow.bias = -0.0004;
 moon.shadow.normalBias = 0.04;
+/** Coarse shadow-only casters (forest) live on SHADOW_LAYER. */
+moon.shadow.camera.layers.enable(SHADOW_LAYER);
 scene.add(moon, moon.target);
 /** Warm fill light from the camp side. */
 export const keyL = new THREE.DirectionalLight(new THREE.Color(1.0, 0.62, 0.38), 0.45);
