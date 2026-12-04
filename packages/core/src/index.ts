@@ -7,7 +7,7 @@ export { createEvents } from './events.ts';
 export type { Hasher } from './hash.ts';
 export { createHasher } from './hash.ts';
 export type { Rng } from './math.ts';
-export { angDiff, clamp, lerp, rng, rngStream, smooth, TAU } from './math.ts';
+export { angDiff, clamp, lerp, lerpAngle, rearm, rng, rngStream, smooth, TAU } from './math.ts';
 export type { MinHeap } from './min-heap.ts';
 export { createMinHeap } from './min-heap.ts';
 export { fbm3, noise3 } from './noise.ts';

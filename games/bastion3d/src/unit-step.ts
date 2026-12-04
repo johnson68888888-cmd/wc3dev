@@ -1,5 +1,5 @@
 // Soldier step: targeting and shooting, path following, crowd pushing, sliding movement, infection, training.
-import { angDiff, TAU } from '@wc3dev/core';
+import { angDiff, rearm, TAU } from '@wc3dev/core';
 import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { astar, nearestFree } from './flow.ts';
@@ -76,7 +76,7 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   s.mode = 1;
   if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= 0.35) return;
   const sniper = s.def.key === 'sniper';
-  s.cd = s.def.rate;
+  s.cd = rearm(s.cd, s.def.rate, dt);
   s.shotT = 0;
   const sx = Math.sin(s.yaw);
   const sz = Math.cos(s.yaw);

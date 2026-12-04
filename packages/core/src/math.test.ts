@@ -1,6 +1,6 @@
 // Tests: math helpers and seeded rng.
 import { describe, expect, it } from 'vitest';
-import { angDiff, clamp, lerp, rng, rngStream, smooth, TAU } from './math.ts';
+import { angDiff, clamp, lerp, lerpAngle, rearm, rng, rngStream, smooth, TAU } from './math.ts';
 
 describe('math', () => {
   it('clamp / lerp / smooth', () => {
@@ -13,6 +13,7 @@ describe('math', () => {
   it('angDiff takes the short way round', () => {
     expect(angDiff(0.1, TAU - 0.1)).toBeCloseTo(-0.2);
     expect(angDiff(TAU - 0.1, 0.1)).toBeCloseTo(0.2);
+    expect(lerpAngle(TAU - 0.1, 0.1, 0.5)).toBeCloseTo(TAU);
   });
   it('rng is seeded and matches the legacy sequence', () => {
     const r = rng(42);
@@ -32,4 +33,19 @@ it('rng state can be saved and restored; streams are independent', () => {
   expect([r(), r()]).toEqual(a);
   expect(rngStream(1, 'zombies')()).not.toBe(rngStream(1, 'units')());
   expect(rngStream(1, 'zombies')()).toBe(rngStream(1, 'zombies')());
+});
+
+it('rearm keeps the average period at any step rate', () => {
+  for (const hz of [20, 60, 7]) {
+    let cd = 0;
+    let shots = 0;
+    for (let i = 0; i < hz * 100; i++) {
+      cd -= 1 / hz;
+      if (cd > 0) continue;
+      cd = rearm(cd, 0.6, 1 / hz);
+      shots++;
+    }
+    expect(Math.abs(shots - 100 / 0.6)).toBeLessThanOrEqual(1);
+  }
+  expect(rearm(-50, 1, 0.05)).toBeCloseTo(0.95);
 });

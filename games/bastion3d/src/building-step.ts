@@ -1,4 +1,5 @@
 // Building step: construction, repair, tower and mortar fire, deferred flow-field refresh after wall damage.
+import { rearm } from '@wc3dev/core';
 import { BLD, type Building, constructStep } from './buildings.ts';
 import { FLOW } from './flow.ts';
 import { G } from './game.ts';
@@ -38,7 +39,7 @@ function weaponStep(b: Building, dt: number): void {
     b.cd = 0.15;
     return;
   }
-  b.cd = st.rate ?? 1;
+  b.cd = rearm(b.cd, st.rate ?? 1, dt);
   if (b.def.key === 'tower') {
     fireProj(b.x, 5.4, b.z, zi, dmg, ARROW);
     if ((st.multi ?? 1) <= 1) return;

@@ -14,6 +14,15 @@ export const smooth = (a: number, b: number, x: number): number => {
 /** Signed shortest angle from a to b, in (-PI, PI]. */
 export const angDiff = (a: number, b: number): number => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
+/**
+ * Cooldown after firing (cd ≤ 0 when ready): keeps the overshoot of the last step, at most one step, so the
+ * average period is exact at any step rate and an idle weapon does not fire a burst.
+ */
+export const rearm = (cd: number, period: number, dt: number): number => Math.max(cd, -dt) + period;
+
+/** Interpolates angles the short way round. */
+export const lerpAngle = (a: number, b: number, t: number): number => a + angDiff(a, b) * t;
+
 /** Seeded PRNG (mulberry32): call it for numbers in [0, 1). `state` can be read and written (save / load). */
 export interface Rng {
   (): number;
