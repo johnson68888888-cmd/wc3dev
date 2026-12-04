@@ -4,7 +4,7 @@ import { TAU } from '@wc3dev/core';
 import { devSnap } from '@wc3dev/devtools';
 import { TEST_QUICK } from './util.js';
 import { CAM, camFocus, renderer, scene } from './render.js';
-import { computeFlow } from './flow.js';
+import { computeFlow } from './flow.ts';
 import { R } from './fx.js';
 import { Z, zDamage, zSpawn } from './zombies.ts';
 import { bDamage, placeBuilding } from './buildings.js';

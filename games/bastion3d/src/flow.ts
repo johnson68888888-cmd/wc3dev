@@ -1,9 +1,14 @@
-// zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
+// Zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
+import { createMinHeap } from '@wc3dev/core';
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, inMap, N, NN } from './grid.ts';
 import { BLD } from './buildings.js';
+
+/** A soldier path: world-space waypoints. */
+export type Path = [number, number][];
 export const fDist = new Float32Array(NN).fill(Infinity);
 export const fNext = new Int32Array(NN).fill(-1);
-const DIRS = [
+/** dx, dz, step length */
+const DIRS: readonly (readonly [number, number, number])[] = [
   [1, 0, 1],
   [-1, 0, 1],
   [0, 1, 1],
@@ -14,80 +19,27 @@ const DIRS = [
   [-1, -1, Math.SQRT2],
 ];
 export const FLOW = { dirty: true, last: -1, soft: false, softT: 0 }; // soft: wall hp changed, recompute the flow field soon
-// binary min-heap on (key, value)
-class Heap {
-  constructor(cap) {
-    this.k = new Float32Array(cap);
-    this.v = new Int32Array(cap);
-    this.n = 0;
-  }
-  push(key, val) {
-    if (this.n >= this.k.length) {
-      const k = new Float32Array(this.k.length * 2),
-        v = new Int32Array(this.k.length * 2);
-      k.set(this.k);
-      v.set(this.v);
-      this.k = k;
-      this.v = v;
-    }
-    let i = this.n++;
-    const K = this.k,
-      V = this.v;
-    while (i > 0) {
-      const p = (i - 1) >> 1;
-      if (K[p] <= key) break;
-      K[i] = K[p];
-      V[i] = V[p];
-      i = p;
-    }
-    K[i] = key;
-    V[i] = val;
-  }
-  pop() {
-    const K = this.k,
-      V = this.v,
-      top = V[0];
-    this.topKey = K[0];
-    const n = --this.n;
-    if (n === 0) return top;
-    const key = K[n],
-      val = V[n];
-    let i = 0;
-    for (;;) {
-      let c = 2 * i + 1;
-      if (c >= n) break;
-      if (c + 1 < n && K[c + 1] < K[c]) c++;
-      if (K[c] >= key) break;
-      K[i] = K[c];
-      V[i] = V[c];
-      i = c;
-    }
-    K[i] = key;
-    V[i] = val;
-    return top;
-  }
-}
-const flowHeap = new Heap(NN * 2);
+const flowHeap = createMinHeap(NN * 2);
 // Cost to step into cell c (Infinity = impassable). Walls are passable at a cost: zombies break through them.
-function stepCost(c) {
+function stepCost(c: number): number {
   const b = gBlock[c];
   if (b === 0) return 1;
   if (b === 1) return Infinity;
   const bl = BLD[gBld[c]];
   return bl && bl.def.wall ? 6 + bl.hp / 45 : 1;
 }
-export function computeFlow() {
+export function computeFlow(): void {
   fDist.fill(Infinity);
   fNext.fill(-1);
   const H = flowHeap;
-  H.n = 0;
+  H.clear();
   for (const b of BLD)
     if (b && b.alive && !b.def.wall)
       for (const c of b.cells) {
         fDist[c] = 0;
         H.push(0, c);
       }
-  while (H.n) {
+  while (H.size) {
     const c = H.pop(),
       d = H.topKey;
     if (d > fDist[c]) continue;
@@ -119,10 +71,10 @@ const aG = new Float32Array(NN),
   aFrom = new Int32Array(NN),
   aSeen = new Uint32Array(NN);
 let aStamp = 1;
-const aHeap = new Heap(4096);
-export function astar(sx, sz, tx, tz, maxIter = 40000) {
-  let s = cellIdx(sx, sz),
-    t = cellIdx(tx, tz);
+const aHeap = createMinHeap(4096);
+export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 40000): Path | null {
+  const s = cellIdx(sx, sz);
+  let t = cellIdx(tx, tz);
   if (s < 0 || t < 0) return null;
   if (gBlock[t] !== 0) {
     t = nearestFree(t);
@@ -130,10 +82,10 @@ export function astar(sx, sz, tx, tz, maxIter = 40000) {
   }
   aStamp++;
   const H = aHeap;
-  H.n = 0;
+  H.clear();
   const tix = t % N,
     tiz = (t / N) | 0;
-  const hf = (c) => {
+  const hf = (c: number): number => {
     const dx = Math.abs((c % N) - tix),
       dz = Math.abs(((c / N) | 0) - tiz);
     return Math.max(dx, dz) + 0.414 * Math.min(dx, dz);
@@ -144,7 +96,7 @@ export function astar(sx, sz, tx, tz, maxIter = 40000) {
   H.push(hf(s), s);
   let found = false,
     it = 0;
-  while (H.n && it++ < maxIter) {
+  while (H.size && it++ < maxIter) {
     const c = H.pop();
     if (c === t) {
       found = true;
@@ -171,11 +123,11 @@ export function astar(sx, sz, tx, tz, maxIter = 40000) {
     }
   }
   if (!found) return null;
-  const path = [];
+  const path: number[] = [];
   for (let c = t; c !== -1 && c !== s; c = aFrom[c]) path.push(c);
   path.reverse();
   // string-pull: drop waypoints that have line of sight from the previous kept one
-  const out = [];
+  const out: Path = [];
   let px = sx,
     pz = sz;
   for (let i = 0; i < path.length; i++) {
@@ -194,24 +146,20 @@ export function astar(sx, sz, tx, tz, maxIter = 40000) {
   }
   return out;
 }
-function losFree(x0, z0, x1, z1) {
+function losFree(x0: number, z0: number, x1: number, z1: number): boolean {
   const d = Math.hypot(x1 - x0, z1 - z0),
     n = Math.ceil(d / 0.35);
   for (let i = 1; i <= n; i++) {
     const t = i / n,
       x = x0 + (x1 - x0) * t,
       z = z0 + (z1 - z0) * t;
-    for (const [ox, oz] of [
-      [0.3, 0.3],
-      [-0.3, 0.3],
-      [0.3, -0.3],
-      [-0.3, -0.3],
-    ])
-      if (blockedAt(x + ox, z + oz)) return false;
+    if (blockedAt(x + 0.3, z + 0.3) || blockedAt(x - 0.3, z + 0.3)) return false;
+    if (blockedAt(x + 0.3, z - 0.3) || blockedAt(x - 0.3, z - 0.3)) return false;
   }
   return true;
 }
-export function nearestFree(c) {
+/** Nearest free cell to c within 11 rings, or -1. */
+export function nearestFree(c: number): number {
   const ix = c % N,
     iz = (c / N) | 0;
   for (let r = 1; r < 12; r++)

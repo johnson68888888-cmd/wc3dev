@@ -16,9 +16,11 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/events.ts` Per-step numeric event queue: sim emits, presentation drains.
 - `packages/core/src/hash.test.ts` Tests: hash.
 - `packages/core/src/hash.ts` State hashing (FNV-1a) for replay and save/load tests.
-- `packages/core/src/index.ts` @wc3dev/core public API: math, rng, noise, step loop, commands, events, SoA, hashes. No three.js, no DOM.
+- `packages/core/src/index.ts` @wc3dev/core public API: math, rng, noise, step loop, commands, events, SoA, heaps, hashes. No three.js, no DOM.
 - `packages/core/src/math.test.ts` Tests: math helpers and seeded rng.
 - `packages/core/src/math.ts` Scalar math helpers and a seeded random number generator.
+- `packages/core/src/min-heap.test.ts` Tests: min-heap.
+- `packages/core/src/min-heap.ts` Binary min-heap on typed arrays (float32 keys) for Dijkstra / A*.
 - `packages/core/src/noise.test.ts` Tests: noise matches the legacy implementation (generated content depends on it).
 - `packages/core/src/noise.ts` 3D simplex noise and fractal sum, deterministic (fixed permutation seed).
 - `packages/core/src/pool.ts` Object pool for hot paths.
@@ -67,7 +69,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/data/zombies.ts` zombie type numbers (ZT) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/events.ts` sim event kinds and the shared event buffer (sim emits, present.js consumes).
-- `games/bastion3d/src/flow.js` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
+- `games/bastion3d/src/flow.ts` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
 - `games/bastion3d/src/fx.js` particles, shock rings, debris, projectile arrows, health bars, flames, synthesized sound.
 - `games/bastion3d/src/game.js` game sim: state, economy, dormant clusters, waves, boss spawn, win / lose, new game.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
@@ -100,8 +102,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/wall-models.js` wall geometry and instanced meshes, rebuilt when walls change.
 - `games/bastion3d/src/waves.test.ts` Vitest: wave size and edge spawn, final wave, boss, victory.
 - `games/bastion3d/src/world.js` ground, splat / site maps, tree meshes, props, territory texture (view of grid.ts).
-- `games/bastion3d/src/zombie-view.js` zombie crowds (near / far LOD), frustum test (inView), blob shadows, health bars.
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, attacks, separation, sliding movement.
+- `games/bastion3d/src/zombie-view.js` zombie crowds (near / far LOD), frustum test (inView), blob shadows, health bars.
 - `games/bastion3d/src/zombies.ts` zombie store (structure of arrays), spatial queries, damage and waking.
 
 ## games/boss

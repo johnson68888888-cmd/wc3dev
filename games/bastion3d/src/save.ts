@@ -6,7 +6,7 @@ import { type Cmd, CMD } from './commands.ts';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { UDEF, type UnitKey } from './data/units.ts';
 import { EV } from './events.ts';
-import { FLOW, fDist, fNext } from './flow.js';
+import { FLOW, fDist, fNext } from './flow.ts';
 import { G } from './game.js';
 import { gBld, gBlock, gClaim, LAYOUT, terrData } from './grid.ts';
 import { type Proj, projs } from './projectiles.ts';

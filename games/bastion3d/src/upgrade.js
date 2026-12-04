@@ -1,7 +1,7 @@
 // building upgrades (tower 1-3, ballista 1-2, palisade -> stone wall) and repairs.
 // A building keeps b.lv, b.st (stats of its level: range / dmg / rate / splash / multi) and b.mhp (max hp).
 import { gBld, inMap, LAYOUT, N } from './grid.ts';
-import { FLOW } from './flow.js';
+import { FLOW } from './flow.ts';
 import { BLD } from './buildings.js';
 import { BDEF, REPAIR_BASE, UPG, WALL_UP } from './data/buildings.ts';
 import { G } from './game.js';

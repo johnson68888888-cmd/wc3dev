@@ -1,7 +1,7 @@
 // Boss sim: picks targets, times attacks and roars, walks the flow field. The view animates what it decides.
 import { angDiff, smooth } from '@wc3dev/core';
 import { blockedAt, cellIdx, cx2w, gBlock, HALF, inMap, N } from './grid.ts';
-import { fNext } from './flow.js';
+import { fNext } from './flow.ts';
 import { SR } from './sim-rng.ts';
 import { E, EV } from './events.ts';
 import { BOSS_DEF as D, ZT } from './data/zombies.ts';

@@ -3,7 +3,7 @@ import { type Recorded, replayer } from '@wc3dev/core';
 import { bUpdate } from './buildings.js';
 import { type Cmd, CMD } from './commands.ts';
 import { EV } from './events.ts';
-import { computeFlow, FLOW } from './flow.js';
+import { computeFlow, FLOW } from './flow.ts';
 import { stepProjs } from './projectiles.ts';
 import { G, gameUpdate, newGame } from './game.js';
 import { uUpdate } from './units.js';

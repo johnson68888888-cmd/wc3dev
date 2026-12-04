@@ -1,7 +1,7 @@
 // Building sim: placement, construction, towers, sawmills, territory, damage, destruction. No three / DOM.
 import { gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData } from './grid.ts';
 import { BDEF } from './data/buildings.ts';
-import { FLOW } from './flow.js';
+import { FLOW } from './flow.ts';
 import { fireProj } from './projectiles.ts';
 import { SR } from './sim-rng.ts';
 import { E, EV } from './events.ts';

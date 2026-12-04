@@ -1,4 +1,4 @@
-// @wc3dev/core public API: math, seeded random, noise, fixed-step loop, commands, events, SoA, pools, hashing.
+// @wc3dev/core public API: math, seeded random, noise, fixed-step loop, commands, events, SoA, pools, heaps, hashing.
 // No three.js, no DOM.
 export type { Command, CommandDef, Commands, CommandTable, Recorded } from './commands.ts';
 export { createCommands, replayer } from './commands.ts';
@@ -8,6 +8,8 @@ export type { Hasher } from './hash.ts';
 export { createHasher } from './hash.ts';
 export type { Rng } from './math.ts';
 export { angDiff, clamp, lerp, rng, rngStream, smooth, TAU } from './math.ts';
+export type { MinHeap } from './min-heap.ts';
+export { createMinHeap } from './min-heap.ts';
 export { fbm3, noise3 } from './noise.ts';
 export type { Pool } from './pool.ts';
 export { createPool } from './pool.ts';

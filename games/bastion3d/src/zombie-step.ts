@@ -3,7 +3,7 @@ import { angDiff, TAU } from '@wc3dev/core';
 import { BLD, bDamage } from './buildings.js';
 import { bossStep } from './boss.js';
 import { ZT } from './data/zombies.ts';
-import { fDist, fNext } from './flow.js';
+import { fDist, fNext } from './flow.ts';
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, uDamage } from './units.js';

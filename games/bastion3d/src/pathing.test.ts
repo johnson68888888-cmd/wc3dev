@@ -1,7 +1,7 @@
 // Flow-field rules: walkers reach the camp, detour through gaps, break walls when fully enclosed.
 import { expect, test } from 'vitest';
 import { BLD } from './buildings.js';
-import { computeFlow, fDist, fNext } from './flow.js';
+import { computeFlow, fDist, fNext } from './flow.ts';
 import { cellIdx, gBld, gBlock } from './grid.ts';
 import { freeNear, freshGame, runSim, wallRing } from './test-fixtures.ts';
 import { Z, zSpawn } from './zombies.ts';

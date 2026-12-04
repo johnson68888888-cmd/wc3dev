@@ -1,7 +1,7 @@
 // Game sim: state, economy, dormant clusters, waves, boss spawn, win / lose, new game.
 import { rng, TAU } from '@wc3dev/core';
 import { blockedAt, cx2w, gBld, gBlock, gClaim, LAYOUT, N, NN, WORLD_SEED } from './grid.ts';
-import { computeFlow, fDist, FLOW } from './flow.js';
+import { computeFlow, fDist, FLOW } from './flow.ts';
 import { bossDied, bossReset, bossSpawned } from './boss.js';
 import { projs } from './projectiles.ts';
 import { seedSim, SR } from './sim-rng.ts';

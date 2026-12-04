@@ -1,7 +1,7 @@
 // Soldier sim: orders, A* movement, shooting, death and infection, barracks training. No three / DOM.
 import { angDiff, TAU } from '@wc3dev/core';
 import { blockedAt, cellIdx, cx2w, N } from './grid.ts';
-import { astar, nearestFree } from './flow.js';
+import { astar, nearestFree } from './flow.ts';
 import { fireProj } from './projectiles.ts';
 import { SR } from './sim-rng.ts';
 import { UDEF } from './data/units.ts';
