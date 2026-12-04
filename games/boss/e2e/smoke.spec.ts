@@ -2,6 +2,9 @@
 import { expect, test } from '@playwright/test';
 import { distUrl, expectInBudget, PHONE_BUDGET, watchErrors } from '../../../e2e-utils.ts';
 
+// draw counts depend on the aspect ratio, not the size; fewer pixels to software-render
+test.use({ viewport: { width: 640, height: 400 } });
+
 test('boss viewer loads and the act buttons drive the boss', async ({ page }) => {
   const errors = await watchErrors(page);
   // cloud browsers have no WebGPU adapter: run the WebGPU renderer on its WebGL 2 backend
