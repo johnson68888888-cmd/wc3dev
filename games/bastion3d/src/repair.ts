@@ -25,7 +25,7 @@ export function investedCost(b: Building): Cost {
 
 /** Cost to bring b back to full: half the invested cost, scaled by missing hp; null if b needs no repair. */
 export function repairCost(b: Building | undefined): Cost | null {
-  if (!b || !b.alive || !b.done || b.rep > 0) return null;
+  if (!b?.alive || !b.done || b.rep > 0) return null;
   const miss = 1 - b.hp / b.mhp;
   if (miss < 0.01) return null;
   const c = investedCost(b);

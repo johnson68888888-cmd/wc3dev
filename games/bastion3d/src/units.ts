@@ -184,7 +184,7 @@ function freeGoal(tx: number, tz: number, fx: number, fz: number): [number, numb
 /** Why barracks b can't train a `key` unit now, or ''. */
 export function trainCheck(b: Building | undefined, key: string): string {
   const def = UDEF[key as UnitKey];
-  if (!def || !b || !b.alive || !b.done || b.def.key !== 'barracks') return '无法训练';
+  if (!def || !b?.alive || !b.done || b.def.key !== 'barracks') return '无法训练';
   if (b.queue.length >= 6) return '队列已满';
   if (G.gold < def.gold || G.wood < def.wood) return '资源不足';
   if (popUsed() + def.pop > G.popCap) return '人口不足，请建造民居';

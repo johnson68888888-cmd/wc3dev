@@ -26,7 +26,7 @@ function stepCost(c: number): number {
   if (b === 0) return 1;
   if (b === 1) return Infinity;
   const bl = BLD[gBld[c]];
-  return bl && bl.def.wall ? 6 + bl.hp / 45 : 1;
+  return bl?.def.wall ? 6 + bl.hp / 45 : 1;
 }
 export function computeFlow(): void {
   fDist.fill(Infinity);
@@ -34,7 +34,7 @@ export function computeFlow(): void {
   const H = flowHeap;
   H.clear();
   for (const b of BLD)
-    if (b && b.alive && !b.def.wall)
+    if (b?.alive && !b.def.wall)
       for (const c of b.cells) {
         fDist[c] = 0;
         H.push(0, c);

@@ -65,7 +65,8 @@ function viewChecks(): void {
   command({ t: 'upgrade', id: tw.id });
   check('模型：升级后换成 2 级箭塔', modelShown(tw, 'tower2'));
   command({ t: 'demolish', id: tw.id });
-  check('模型：拆除后移除', (bView(0), !bldView(tw)));
+  bView(0);
+  check('模型：拆除后移除', !bldView(tw));
   wallRing('wall', 100, 100, 102, 100);
   wallRing('swall', 100, 102, 101, 102);
   runSim(0.1);

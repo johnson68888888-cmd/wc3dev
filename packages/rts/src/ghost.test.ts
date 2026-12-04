@@ -27,7 +27,10 @@ describe('PlacementGhost', () => {
     const scene = new THREE.Scene();
     const ghost = new PlacementGhost(scene);
     let made = 0;
-    const make = (): THREE.Object3D => (made++, house());
+    const make = (): THREE.Object3D => {
+      made++;
+      return house();
+    };
     ghost.begin();
     const g = ghost.model('house', make, 2, 3, true);
     const overlay = g.children.filter((c) => c.renderOrder === 6) as THREE.Mesh[];

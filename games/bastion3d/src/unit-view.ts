@@ -99,7 +99,7 @@ export function uRender(dt: number, a: number): void {
       }
     }
   }
-  if (sel.b && sel.b.alive && rn < ringMax) {
+  if (sel.b?.alive && rn < ringMax) {
     const w = sel.b.def.w;
     _dummy.position.set(sel.b.x, 0.06, sel.b.z);
     _dummy.rotation.set(0, 0, 0);

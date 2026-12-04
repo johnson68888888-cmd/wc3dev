@@ -35,7 +35,7 @@ export interface UpgradeInfo {
 }
 
 export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
-  if (!b || !b.alive || !b.done) return null;
+  if (!b?.alive || !b.done) return null;
   if (b.def.key === 'wall') {
     const run = wallRun(b, (w) => w.def.key === 'wall' && w.done);
     const n = run.length;
