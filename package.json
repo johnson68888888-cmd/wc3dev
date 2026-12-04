@@ -9,11 +9,12 @@
   "scripts": {
     "dev": "npm run dev -w @wc3dev/bastion3d",
     "build": "npm run build --workspaces --if-present",
-    "check": "biome check --diagnostic-level=error --reporter=summary . && tsc -p . && tsc -p games/bastion3d/tsconfig.sim.json && vitest run --reporter=dot",
+    "check": "biome check --diagnostic-level=error --reporter=summary . && tsc -p . && node scripts/tsc-sims.mjs && vitest run --reporter=dot",
     "fix": "biome check --write .",
     "test": "vitest run",
     "bench": "vitest bench --run --config vitest.bench.config.ts --reporter=verbose",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "new-game": "node scripts/new-game.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
@@ -25,7 +26,9 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@preact/signals": "^2.11.4",
     "@types/three": "^0.187.0",
+    "preact": "^11.2.0",
     "three": "^0.187.0"
   }
 }

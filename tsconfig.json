@@ -14,7 +14,9 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noFallthroughCasesInSwitch": true,
-    "noImplicitOverride": true
+    "noImplicitOverride": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
   },
   "include": ["packages/*/src", "packages/*/*.js", "games/*/src", "games/*/*.js", "*.ts"]
 }

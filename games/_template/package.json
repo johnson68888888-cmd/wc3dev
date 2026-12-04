@@ -1,0 +1,18 @@
+{
+  "name": "@wc3dev/_template",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --logLevel warn",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@wc3dev/core": "*",
+    "@wc3dev/devtools": "*",
+    "@wc3dev/input": "*",
+    "@preact/signals": "*",
+    "preact": "*",
+    "three": "*"
+  }
+}

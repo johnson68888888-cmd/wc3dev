@@ -3,11 +3,13 @@
 One line per file. Keep in sync when adding, removing or renaming files.
 
 ## Root
-- `package.json` workspaces + scripts: `dev`, `build`, `check` (Biome + tsc + Vitest), `e2e` (Playwright), `fix`
-- `biome.json` lint / format · `tsconfig.json` (allowJs during migration) · `games/bastion3d/tsconfig.sim.json` (sim graph, no DOM / three) · `vitest.config.ts` · `vitest.bench.config.ts` (`npm run bench`, native import) · `playwright.config.ts`
+- `package.json` workspaces + scripts: `dev`, `build`, `check` (Biome + tsc + sim tsc + Vitest), `e2e` (Playwright), `fix`, `new-game <name>`
+- `biome.json` lint / format · `tsconfig.json` (allowJs during migration, Preact JSX) · `games/*/tsconfig.sim.json` (sim graph, no DOM / three) · `vitest.config.ts` · `vitest.bench.config.ts` (`npm run bench`, native import) · `playwright.config.ts`
 - `e2e-utils.ts` Playwright helpers: `distUrl(name, hash)`, `watchErrors(page)`
 - `.github/workflows/ci.yml` check + build + Playwright smoke on every push
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
+- `scripts/new-game.mjs` `npm run new-game <name>`: copies games/_template to games/<name>, renames, installs.
+- `scripts/tsc-sims.mjs` Type-checks every `games/*/tsconfig.sim.json` (sim must build without DOM).
 
 ## packages
 - `packages/core/src/commands.test.ts` Tests: commands.
@@ -67,6 +69,25 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.
 - `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
 - `packages/rts/src/index.ts` public API.
+
+## games/_template
+New-game template: tiny coin-collecting game showing the full stack (sim / commands / events / WebGPU view / Preact HUD / input).
+- `games/_template/DESIGN.md` 设计说明（中文）.
+- `games/_template/e2e/smoke.spec.ts` Playwright: unsupported-browser message; start, tap, player walks (`#webgl`).
+- `games/_template/index.html` Page shell: canvas, HUD root, CSS.
+- `games/_template/src/commands.ts` Command table: start, move.
+- `games/_template/src/data/bindings.ts` Input action bindings.
+- `games/_template/src/data/game.ts` All tuning numbers.
+- `games/_template/src/events.ts` Event kinds.
+- `games/_template/src/hud.tsx` Preact HUD (score, time, start dialog) and the unsupported-browser dialog.
+- `games/_template/src/main.ts` Entry: WebGPU check, wires sim, view, HUD, input; frame loop; `window.__game`.
+- `games/_template/src/sim.test.ts` Vitest: rules and determinism (replay, seeds, restart).
+- `games/_template/src/sim.ts` createSim: world + step loop + commands; no DOM / three.
+- `games/_template/src/systems.ts` Step systems: move, collect, spawn, clock.
+- `games/_template/src/view.ts` WebGPURenderer + TSL view: ground, player, coins, pickup rings; pointer picking.
+- `games/_template/src/world.ts` World state: player, coin SoA, rng, events; create / reset.
+- `games/_template/tsconfig.sim.json` Sim-only type check (worker libs).
+- `games/_template/vite.config.js` Shared single-file build config.
 
 ## games/bastion3d
 - `games/bastion3d/index.html` page: CSS, HUD markup, error overlay, loads `src/main.js`
