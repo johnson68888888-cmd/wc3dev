@@ -56,7 +56,9 @@ Read at the start of every session; update before finishing.
 
 ## Next
 
-1. Move the sim into a Worker (commands in, events + SoA buffers out); the view already only reads sim state.
+1. Sim in a Worker: deferred. Measured with 3500 zombies in `#nodraw` (CPU profile): the main thread is ~94 %
+   idle, sim + view JS ≈ 6 % of a core; a Worker would add snapshot copies for little gain. Revisit if a game's
+   sim step goes over budget (`npm run bench`).
 2. Rest of step 4: zombie crowd via compute; quality levels beyond pixel ratio (shadow map size, bloom).
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
 3. Draw calls: forest cells cost ~200 calls; try BatchedMesh (per-instance culling, one call per material) on a real GPU.

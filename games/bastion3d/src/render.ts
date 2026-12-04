@@ -1,26 +1,13 @@
 // WebGPU renderer, scene, fog, lights, post-processing (bloom + colour grade, vignette, grain) and resize.
-import { autoPixelRatio, createRenderer, gradedPipeline, nightSky, SHADOW_LAYER } from '@wc3dev/render';
+import { autoPixelRatio, gradedPipeline, nightSky, rendererOrStop, SHADOW_LAYER } from '@wc3dev/render';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as THREE from 'three/webgpu';
 import { ALLOW_WEBGL } from './env.ts';
 import { GU } from './uniforms.ts';
 
-declare global {
-  interface Window {
-    /** Set when the browser has no WebGPU: the page shows the message instead of the load timeout. */
-    __noWebGPU?: boolean;
-  }
-}
-
 export const canvas = document.getElementById('c') as HTMLCanvasElement;
-const created = await createRenderer(canvas, { allowWebGL: ALLOW_WEBGL });
-if (!created) {
-  window.__noWebGPU = true;
-  const el = document.getElementById('loading') as HTMLElement;
-  el.textContent = '需要最新版浏览器（支持 WebGPU 的 Chrome / Edge / Safari / Firefox）';
-  await new Promise<never>(() => {}); // stop here: nothing else can run without a renderer
-}
-export const renderer = created as THREE.WebGPURenderer;
+const loading = document.getElementById('loading') as HTMLElement;
+export const renderer = await rendererOrStop(canvas, loading, { allowWebGL: ALLOW_WEBGL });
 /** Render scale follows measured frame time (see packages/render quality.ts). */
 export const scale = autoPixelRatio(renderer);
 renderer.setSize(innerWidth, innerHeight, false);

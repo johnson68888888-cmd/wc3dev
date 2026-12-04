@@ -26,3 +26,25 @@ export async function createRenderer(
   await renderer.init();
   return renderer;
 }
+
+declare global {
+  interface Window {
+    /** Set when the browser has no WebGPU: pages show the message instead of their load timeout. */
+    __noWebGPU?: boolean;
+  }
+}
+
+export const NO_WEBGPU_TEXT = '需要最新版浏览器（支持 WebGPU 的 Chrome / Edge / Safari / Firefox）';
+
+/** createRenderer, or: show NO_WEBGPU_TEXT in `el`, set window.__noWebGPU and never resolve (nothing can run). */
+export async function rendererOrStop(
+  canvas: HTMLCanvasElement,
+  el: HTMLElement,
+  o?: RendererOpts,
+): Promise<WebGPURenderer> {
+  const r = await createRenderer(canvas, o);
+  if (r) return r;
+  window.__noWebGPU = true;
+  el.textContent = NO_WEBGPU_TEXT;
+  return new Promise<never>(() => {});
+}
