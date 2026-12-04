@@ -29,10 +29,12 @@ test('restarting leaks no geometries, buffers or textures', async ({ page }) => 
   const errors = await watchErrors(page);
   await page.goto(distUrl('bastion3d', '#webgl'));
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
+  // detail changes mid-test (slow CI frames) add or drop shadow / LOD render state: hold the cheapest step
+  await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
   // the first round also fills shared caches (building models, fx pools): compare later rounds with it
   const first = await round(page);
   const second = await round(page);
-  // uniform buffers: per-object render state, freed by release() when views drop meshes
-  expect(second).toEqual(first);
+  // uniform buffers: per-object render state, freed by release() when views drop meshes; a leak is growth
+  for (const k of KEYS) expect(second[k], k).toBeLessThanOrEqual(first[k]);
   expect(errors).toEqual([]);
 });
