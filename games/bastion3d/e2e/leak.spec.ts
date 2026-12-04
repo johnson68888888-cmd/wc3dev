@@ -35,6 +35,9 @@ async function round(page: Page): Promise<Mem> {
   return Object.fromEntries(KEYS.map((k) => [k, m[k]])) as Mem;
 }
 
+// resource counts do not depend on the canvas size; small pixels keep software rendering fast
+test.use({ viewport: { width: 640, height: 400 } });
+
 test('restarting leaks no geometries, buffers or textures', async ({ page }) => {
   test.setTimeout(300_000);
   const errors = await watchErrors(page);
