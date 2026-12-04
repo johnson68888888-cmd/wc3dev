@@ -1,7 +1,7 @@
 // Template entry: WebGPU check, sim + view + HUD wiring, input -> commands, frame loop, debug handle.
 import { perfHud } from '@wc3dev/devtools';
 import { createInput } from '@wc3dev/input';
-import { autoPixelRatio, createRenderer } from '@wc3dev/render';
+import { autoQuality, createRenderer } from '@wc3dev/render';
 import type { WebGPURenderer } from 'three/webgpu';
 import { BINDINGS } from './data/bindings.ts';
 import { hud, mountHud, mountUnsupported } from './hud.tsx';
@@ -18,7 +18,7 @@ else mountUnsupported(root);
 function start(renderer: WebGPURenderer): void {
   const sim = createSim(Date.now() % 100000);
   const view = createView(renderer, sim);
-  const scale = autoPixelRatio(renderer);
+  const scale = autoQuality(renderer);
   const perf = perfHud(renderer);
   mountHud(root, () => sim.cmds.push({ t: 'start' }));
   const input = createInput(canvas, BINDINGS);

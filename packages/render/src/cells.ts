@@ -68,14 +68,14 @@ export class InstanceCells {
     return this.cells.length;
   }
 
-  /** Picks each cell's level from the eye distance. No allocation. */
-  update(eye: Eye): void {
+  /** Picks each cell's level from the eye distance; `lod` < 1 pulls every switch distance in. No allocation. */
+  update(eye: Eye, lod = 1): void {
     for (const c of this.cells) {
       const dx = Math.max(0, Math.abs(eye.x - c.x) - c.hx);
       const dz = Math.max(0, Math.abs(eye.z - c.z) - c.hz);
       const d = Math.hypot(dx, eye.y - c.y, dz);
       let lv = 0;
-      while (lv < this.levels.length - 1 && d >= (this.levels[lv] as CellLevel).until) lv++;
+      while (lv < this.levels.length - 1 && d >= (this.levels[lv] as CellLevel).until * lod) lv++;
       if (lv === c.shown) continue;
       for (const m of c.meshes[c.shown] as InstancedMesh[]) m.visible = false;
       for (const m of c.meshes[lv] as InstancedMesh[]) m.visible = true;

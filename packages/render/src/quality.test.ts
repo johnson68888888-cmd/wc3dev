@@ -1,8 +1,8 @@
 // Adaptive quality: steps down when slow, back up after sustained headroom, does not flap.
 import { describe, expect, it } from 'vitest';
-import { autoPixelRatio, createQuality, pixelLevels } from './quality.ts';
+import { autoQuality, createQuality, pixelLevels, qualityLadder } from './quality.ts';
 
-const feed = (q: ReturnType<typeof createQuality>, ms: number, frames: number): number => {
+const feed = (q: ReturnType<typeof createQuality<number>>, ms: number, frames: number): number => {
   let changes = 0;
   for (let i = 0; i < frames; i++) if (q.sample(ms)) changes++;
   return changes;
@@ -64,10 +64,34 @@ describe('quality probing', () => {
     expect(upAfter()).toBeGreaterThan(first * 1.5);
   });
 
-  it('drives the renderer pixel ratio', () => {
+  it('drives the renderer pixel ratio and the detail level', () => {
     const set: number[] = [];
-    const a = autoPixelRatio({ setPixelRatio: (r) => set.push(r) }, { levels: [1.5, 1], window: 5 });
-    for (let i = 0; i < 5; i++) a.frame(40);
-    expect(set).toEqual([1.5, 1]);
+    const details: number[] = [];
+    const levels = [
+      { ratio: 1.5, detail: 0 },
+      { ratio: 1, detail: 0 },
+      { ratio: 1, detail: 1 },
+    ];
+    const a = autoQuality({ setPixelRatio: (r) => set.push(r) }, { levels, window: 5, detail: (d) => details.push(d) });
+    for (let i = 0; i < 10; i++) a.frame(40);
+    expect(set).toEqual([1.5, 1, 1]);
+    expect(details).toEqual([0, 1]);
+  });
+});
+
+describe('quality ladder', () => {
+  const show = (dpr: number, details: number): string[] =>
+    qualityLadder(dpr, details).map((s) => `${s.ratio}/${s.detail}`);
+
+  it('drops high pixel ratios first, then alternates detail and ratio from 1 down', () => {
+    expect(show(2, 2)).toEqual(['2/0', '1.5/0', '1.25/0', '1/0', '1/1', '0.85/1', '0.85/2', '0.7/2', '0.6/2']);
+  });
+
+  it('without detail levels it is the pixel ratio ladder', () => {
+    expect(show(1, 0).map((s) => Number(s.split('/')[0]))).toEqual(pixelLevels(1));
+  });
+
+  it('keeps stepping detail when the ratios run out', () => {
+    expect(show(0.6, 2)).toEqual(['0.6/0', '0.6/1', '0.6/2']);
   });
 });

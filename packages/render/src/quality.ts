@@ -1,8 +1,8 @@
-// Adaptive render scale: steps the pixel ratio down when frames run over budget, back up when there is headroom.
+// Adaptive quality: steps render scale / detail down when frames run over budget, back up when there is headroom.
 
-export interface QualityOptions {
-  /** Pixel ratios from best to cheapest. */
-  levels: readonly number[];
+export interface QualityOptions<T> {
+  /** Levels from best to cheapest (pixel ratios, ladder steps, ...). */
+  levels: readonly T[];
   /** Frame-time budget, ms (16.7 for 60 fps). */
   targetMs: number;
   /** Frames per measuring window (median of the window decides). */
@@ -12,11 +12,11 @@ export interface QualityOptions {
   start?: number;
 }
 
-export interface Quality {
+export interface Quality<T> {
   /** Index into levels (0 = best). */
   readonly level: number;
-  /** Current pixel ratio. */
-  readonly value: number;
+  /** Current level. */
+  readonly value: T;
   /** Feed one frame's duration; true when the level changed. No allocation. */
   sample(ms: number): boolean;
 }
@@ -27,7 +27,7 @@ const OVER = 1.2;
 const CALM = 1.05;
 const MAX_BAN = 1000;
 
-class Governor implements Quality {
+class Governor<T> implements Quality<T> {
   level: number;
   private readonly buf: Float32Array;
   private readonly sorted: Float32Array;
@@ -38,15 +38,15 @@ class Governor implements Quality {
   private bannedLevel = -1;
   private banLen: number;
 
-  constructor(private readonly o: Required<QualityOptions>) {
+  constructor(private readonly o: Required<QualityOptions<T>>) {
     this.level = Math.min(Math.max(0, o.start), o.levels.length - 1);
     this.buf = new Float32Array(o.window);
     this.sorted = new Float32Array(o.window);
     this.banLen = o.upAfter * 4;
   }
 
-  get value(): number {
-    return this.o.levels[this.level] as number;
+  get value(): T {
+    return this.o.levels[this.level] as T;
   }
 
   sample(ms: number): boolean {
@@ -74,8 +74,8 @@ class Governor implements Quality {
   }
 }
 
-export function createQuality(o: QualityOptions): Quality {
-  return new Governor({ window: 30, upAfter: 4, start: 0, ...o });
+export function createQuality<T>(o: QualityOptions<T>): Quality<T> {
+  return new Governor<T>({ window: 30, upAfter: 4, start: 0, ...o });
 }
 
 /** Pixel-ratio ladder for this screen: device ratio (capped at `max`) down to `min`. */
@@ -86,22 +86,60 @@ export function pixelLevels(dpr: number, max = 2, min = 0.6): number[] {
   return [...new Set(out)];
 }
 
+/** One rung of the quality ladder: render scale and a game-defined detail level (0 = full detail). */
+export interface Step {
+  ratio: number;
+  detail: number;
+}
+
+/**
+ * Ladder for this screen: pixel ratios above 1 go first (dense screens hide them), then from ratio 1 down detail
+ * levels and ratios alternate, so neither blur nor missing detail comes all at once.
+ */
+export function qualityLadder(dpr: number, details = 0, max = 2, min = 0.6): Step[] {
+  const ratios = pixelLevels(dpr, max, min);
+  const out = ratios.filter((r) => r > 1).map((ratio) => ({ ratio, detail: 0 }));
+  const lo = ratios.filter((r) => r <= 1);
+  let i = 0;
+  let d = 0;
+  out.push({ ratio: lo[0] as number, detail: 0 });
+  while (i < lo.length - 1 || d < details) {
+    if (d < details) out.push({ ratio: lo[i] as number, detail: ++d });
+    if (i < lo.length - 1) out.push({ ratio: lo[++i] as number, detail: d });
+  }
+  return out;
+}
+
 export interface PixelRatioTarget {
   setPixelRatio(r: number): void;
 }
 
-/** Wires a Quality to a renderer: call the returned function once per frame with the frame interval in ms. */
-export function autoPixelRatio(
+export interface AutoQualityOptions extends Partial<QualityOptions<Step>> {
+  maxRatio?: number;
+  /** Number of detail levels below full detail that `detail` understands. */
+  details?: number;
+  /** Applies a detail level (shadow map size, LOD distances, ...); called at start and on every change. */
+  detail?: (level: number) => void;
+}
+
+/** Wires a Quality ladder to a renderer: call `frame` once per frame with the frame interval in ms. */
+export function autoQuality(
   renderer: PixelRatioTarget,
-  o: Partial<QualityOptions> & { maxRatio?: number } = {},
-): { quality: Quality; frame(ms: number): void } {
-  const levels = o.levels ?? pixelLevels(globalThis.devicePixelRatio || 1, o.maxRatio);
+  o: AutoQualityOptions = {},
+): { quality: Quality<Step>; frame(ms: number): void } {
+  const levels = o.levels ?? qualityLadder(globalThis.devicePixelRatio || 1, o.details, o.maxRatio);
   const quality = createQuality({ targetMs: 1000 / 60, ...o, levels });
-  renderer.setPixelRatio(quality.value);
+  let detail = quality.value.detail;
+  renderer.setPixelRatio(quality.value.ratio);
+  o.detail?.(detail);
   return {
     quality,
     frame(ms: number): void {
-      if (quality.sample(ms)) renderer.setPixelRatio(quality.value);
+      if (!quality.sample(ms)) return;
+      renderer.setPixelRatio(quality.value.ratio);
+      if (quality.value.detail === detail) return;
+      detail = quality.value.detail;
+      o.detail?.(detail);
     },
   };
 }

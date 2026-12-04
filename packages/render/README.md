@@ -17,10 +17,11 @@ gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?,
 flameMat(time): Material; shockMat(color, blending, inner): { mat, uT }
 makePoints(n, color, blending): Points       // add points.sprite to the scene
 emit(ps, x, y, z, vx, vy, vz, life, size); stepPoints(ps, dt, motion({ grav, drag, grow, floor, ... }), t)
-autoPixelRatio(renderer, { targetMs?, maxRatio?, levels? }): { quality, frame(ms) } // adaptive render scale
-createQuality({ levels, targetMs, window?, upAfter? }): Quality; pixelLevels(dpr, max?, min?): number[]
+autoQuality(renderer, { details?, detail?(level), targetMs?, maxRatio?, levels? }): { quality, frame(ms) }
+  // adaptive render scale + game detail levels (detail(level) applies e.g. shadow map size); qualityLadder(dpr, details)
+createQuality<T>({ levels, targetMs, window?, upAfter? }): Quality<T>; pixelLevels(dpr, max?, min?): number[]
 new InstanceCells(levels: { parts: {geo, mat}[], until, castShadow? }[], matrices, colors | null, { size, layer? })
-  // .group into the scene; .update(camera.position) per frame: per-cell culling + distance LOD;
+  // .group into the scene; .update(camera.position, lod?) per frame: per-cell culling + distance LOD;
   // layer SHADOW_LAYER + castShadow: shadow-only casters (light.shadow.camera.layers.enable(SHADOW_LAYER))
 ```
 
@@ -30,5 +31,5 @@ const renderer = await createRenderer(canvas, { allowWebGL: location.hash.includ
 if (!renderer) showUnsupported();
 scene.add(nightSky({ fog, moonDir, time: uTime }));
 const post = gradedPipeline(renderer, scene, camera, { time: uTime });
-const scale = autoPixelRatio(renderer); // each frame: scale.frame(msSinceLastFrame); post.render();
+const scale = autoQuality(renderer); // each frame: scale.frame(msSinceLastFrame); post.render();
 ```

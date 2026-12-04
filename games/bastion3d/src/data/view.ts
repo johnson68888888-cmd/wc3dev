@@ -13,3 +13,11 @@ export const FOREST = {
   ringMin: 100,
   ringSpan: 70,
 } as const satisfies Record<string, number>;
+
+/** Adaptive detail levels (packages/render autoQuality), full detail first: shadow map edge, px; forest LOD
+ *  distance factor. The governor interleaves them with render-scale steps. */
+export const DETAIL = [
+  { shadowMap: 4096, lod: 1 },
+  { shadowMap: 2048, lod: 0.75 },
+  { shadowMap: 1024, lod: 0.5 },
+] as const satisfies readonly { shadowMap: number; lod: number }[];

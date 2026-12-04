@@ -9,12 +9,15 @@ export { fbm, hash22, snoise, voronoiEdge } from './noise.ts';
 export { emit, type Motion, makePoints, motion, type Points, stepPoints } from './particles.ts';
 export { type GradeOpts, gradedPipeline } from './post.ts';
 export {
-  autoPixelRatio,
+  type AutoQualityOptions,
+  autoQuality,
   createQuality,
   type PixelRatioTarget,
   pixelLevels,
   type Quality,
   type QualityOptions,
+  qualityLadder,
+  type Step,
 } from './quality.ts';
 export { type NightSkyOpts, nightSky } from './sky.ts';
 export { type SurfKind, type SurfOpts, type SurfUniforms, surfMat } from './surf-mat.ts';

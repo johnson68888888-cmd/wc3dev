@@ -8,7 +8,7 @@ import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
 import { CAM, camFocus, camUpdate, groundAt, input } from './camera.ts';
 import { NO_DRAW, TEST } from './env.ts';
 import { stepFx } from './fx.ts';
-import { camera, onResize, post, renderer, scale, scene } from './render.ts';
+import { applyDetail, camera, onResize, post, renderer, scale, scene } from './render.ts';
 import './ground.ts';
 import { treesView } from './trees.ts';
 import './grass.ts';
@@ -132,6 +132,7 @@ window.__dbg = {
   scene,
   camera,
   renderer,
+  applyDetail,
   camFocus,
   simStep,
   SIM_HZ,

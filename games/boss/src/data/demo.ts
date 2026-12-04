@@ -34,3 +34,8 @@ export const CAM = {
   /** yaw offset of the glide target from the boss heading */
   glideYaw: 0.75,
 } as const;
+
+/** Adaptive detail levels (packages/render autoQuality), full detail first: moon shadow map edge, px. */
+export const DETAIL = [{ shadowMap: 4096 }, { shadowMap: 2048 }, { shadowMap: 1024 }] as const satisfies readonly {
+  shadowMap: number;
+}[];

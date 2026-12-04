@@ -1,8 +1,8 @@
 // WebGPU renderer, scene, fog, lights, night sky, post (bloom + grade) and resize.
-import { autoPixelRatio, gradedPipeline, nightSky, rendererOrStop } from '@wc3dev/render';
+import { autoQuality, gradedPipeline, nightSky, rendererOrStop } from '@wc3dev/render';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as THREE from 'three/webgpu';
-import { CAM } from './data/demo.ts';
+import { CAM, DETAIL } from './data/demo.ts';
 import { ALLOW_WEBGL } from './env.ts';
 import { GU } from './uniforms.ts';
 
@@ -15,8 +15,6 @@ declare global {
 export const canvas = document.getElementById('c') as HTMLCanvasElement;
 const loading = document.getElementById('loading') as HTMLElement;
 export const renderer = await rendererOrStop(canvas, loading, { allowWebGL: ALLOW_WEBGL });
-/** Render scale follows measured frame time. */
-export const scale = autoPixelRatio(renderer);
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.2;
@@ -41,6 +39,11 @@ moon.shadow.bias = -0.0003;
 moon.shadow.normalBias = 0.035;
 const key = new THREE.DirectionalLight(new THREE.Color(1.0, 0.6, 0.36), 0.6);
 scene.add(moon, moon.target, key, key.target);
+/** Render scale and shadow-map detail follow measured frame time. */
+export const scale = autoQuality(renderer, {
+  details: DETAIL.length - 1,
+  detail: (level) => moon.shadow.mapSize.setScalar((DETAIL[level] ?? DETAIL[0]).shadowMap),
+});
 scene.add(nightSky({ fog: FOG, moonDir: MOON_DIR, time: GU.uTime, radius: 400 }));
 
 /** Keeps the moon's tight shadow box and the warm key light on the boss. */

@@ -31,8 +31,9 @@ and has a matching `@perf` test.
   never clone per instance.
 - Large-scale animation and particles on the GPU (TSL compute + storage buffers); CPU uploads only what changed.
 - Frustum culling + LOD; lower animation update rate for distant units.
-- Adaptive quality: `autoPixelRatio` (packages/render) steps render scale from the median frame interval; every
-  game wires it. Shadows / post-processing levels are next. A performance control, not a compatibility fallback.
+- Adaptive quality: `autoQuality` (packages/render) steps along one ladder from the median frame interval: pixel
+  ratios above 1 first, then game detail levels (`DETAIL` in data: shadow map size, LOD distance) alternating with
+  lower ratios. Every game wires it. A performance control, not a compatibility fallback.
 - `renderer.compileAsync` before the game starts so first appearances don't stutter.
 
 ## Measuring

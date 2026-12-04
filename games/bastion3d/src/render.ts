@@ -1,15 +1,14 @@
 // WebGPU renderer, scene, fog, lights, post-processing (bloom + colour grade, vignette, grain) and resize.
-import { autoPixelRatio, gradedPipeline, nightSky, rendererOrStop, SHADOW_LAYER } from '@wc3dev/render';
+import { autoQuality, gradedPipeline, nightSky, rendererOrStop, SHADOW_LAYER } from '@wc3dev/render';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as THREE from 'three/webgpu';
+import { DETAIL } from './data/view.ts';
 import { ALLOW_WEBGL } from './env.ts';
 import { GU } from './uniforms.ts';
 
 export const canvas = document.getElementById('c') as HTMLCanvasElement;
 const loading = document.getElementById('loading') as HTMLElement;
 export const renderer = await rendererOrStop(canvas, loading, { allowWebGL: ALLOW_WEBGL });
-/** Render scale follows measured frame time (see packages/render quality.ts). */
-export const scale = autoPixelRatio(renderer);
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
@@ -36,6 +35,17 @@ moon.shadow.normalBias = 0.04;
 /** Coarse shadow-only casters (forest) live on SHADOW_LAYER. */
 moon.shadow.camera.layers.enable(SHADOW_LAYER);
 scene.add(moon, moon.target);
+
+/** View settings of the current detail level; the forest reads `lod`. */
+export const detail = { level: 0, lod: 1 };
+export function applyDetail(level: number): void {
+  const d = DETAIL[level] ?? DETAIL[0];
+  detail.level = level;
+  detail.lod = d.lod;
+  moon.shadow.mapSize.setScalar(d.shadowMap);
+}
+/** Render scale and detail follow measured frame time (see packages/render quality.ts). */
+export const scale = autoQuality(renderer, { details: DETAIL.length - 1, detail: applyDetail });
 /** Warm fill light from the camp side. */
 export const keyL = new THREE.DirectionalLight(new THREE.Color(1.0, 0.62, 0.38), 0.45);
 keyL.position.set(30, 25, 40);

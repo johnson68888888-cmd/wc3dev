@@ -24,7 +24,7 @@ import { FOREST } from './data/view.ts';
 import { groundH } from './ground.ts';
 import { trees, WORLD_SEED } from './grid.ts';
 import { M } from './materials.ts';
-import { camera, scene } from './render.ts';
+import { camera, detail, scene } from './render.ts';
 import { splatAt } from './splat.ts';
 import { deadTreeGeo, pineGeos } from './tree-geo.ts';
 import { GU } from './uniforms.ts';
@@ -183,5 +183,5 @@ rocks();
 
 /** Per frame: each forest cell picks its LOD from the camera distance. */
 export function treesView(): void {
-  for (const c of forestCells) c.update(camera.position);
+  for (const c of forestCells) c.update(camera.position, detail.lod);
 }

@@ -41,8 +41,9 @@ Read at the start of every session; update before finishing.
   model and rig are `packages/brute`, sound is `packages/sfx`, sky / particles / flame / shock / surface materials /
   slam cracks / graded post are `packages/render` (shared with bastion3d); controls are Preact.
 - Size limits are enforced by Biome: functions ≤ 50 lines, files ≤ 300 lines (tests and e2e specs included).
-- Adaptive quality: every game drives `autoPixelRatio` (`packages/render/quality.ts`): the median frame interval
-  of 30 frames steps the pixel ratio down a ladder (device ratio … 0.6) when over budget × 1.2 and probes back up
+- Adaptive quality: every game drives `autoQuality` (`packages/render/quality.ts`): the median frame interval
+  of 30 frames steps down one ladder (pixel ratios above 1, then the game's `DETAIL` levels — shadow map 4096 →
+  1024, forest LOD distance × 0.5 — alternating with ratios 1 … 0.6) when over budget × 1.2 and probes back up
   after 4 windows at the refresh rate; a level that fails again is banned for twice as long. `#perf` shows the
   devtools perf HUD (fps, frame ms, sim / cpu-render spans, draw calls, triangles, pixel ratio).
 - Forest in bastion3d is `InstanceCells` (`packages/render/cells.ts`): 32 m cells culled per pass, a coarse far LOD
@@ -63,7 +64,7 @@ Read at the start of every session; update before finishing.
 1. Sim in a Worker: deferred. Measured with 3500 zombies in `#nodraw` (CPU profile): the main thread is ~94 %
    idle, sim + view JS ≈ 6 % of a core; a Worker would add snapshot copies for little gain. Revisit if a game's
    sim step goes over budget (`npm run bench`).
-2. Rest of step 4: zombie crowd via compute; quality levels beyond pixel ratio (shadow map size, bloom).
+2. Rest of step 4: zombie crowd via compute; tune `DETAIL` levels (bloom, shadow distance) on real phones.
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
 3. Draw calls (160 at the start view, budget 300): if a phone needs ≤ 150, try BatchedMesh for the forest on a real GPU.
 

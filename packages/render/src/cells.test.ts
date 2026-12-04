@@ -33,6 +33,14 @@ describe('InstanceCells', () => {
     expect(vis()).toEqual([0, 1, 1, 0]);
   });
 
+  it('pulls switch distances in with a lod factor below 1', () => {
+    const c = new InstanceCells(levels, [at(0, 0)], null, { size: 10 });
+    c.update({ x: 20, y: 0, z: 0 });
+    expect(meshes(c)[0]?.visible).toBe(true);
+    c.update({ x: 20, y: 0, z: 0 }, 0.5);
+    expect(meshes(c)[0]?.visible).toBe(false);
+  });
+
   it('measures LOD distance to the cell rectangle, not its centre', () => {
     const c = new InstanceCells(levels, [at(0, 0), at(9, 9)], null, { size: 10 });
     c.update({ x: 30, y: 0, z: 0 });
