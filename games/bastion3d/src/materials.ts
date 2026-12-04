@@ -1,12 +1,15 @@
 // Shared materials: procedural surfaces (flesh, bone, metal...), triplanar baked materials, emissive and pus.
+import { type SurfOpts, surfMat } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
-import { surfMat } from './surf-mat.ts';
 import { triMat } from './tri-mat.ts';
+import { GU } from './uniforms.ts';
+
+const surf = (o: SurfOpts): THREE.MeshPhysicalNodeMaterial => surfMat(o, GU);
 
 /** Named materials shared by models (Kit palette, boss, walls). */
 export const M = {
-  flesh: surfMat({
+  flesh: surf({
     a: [0.15, 0.17, 0.135],
     b: [0.11, 0.1, 0.11],
     c: [0.18, 0.14, 0.075],
@@ -24,7 +27,7 @@ export const M = {
     glowBase: 0.1,
     glowGain: 2.4,
   }),
-  bone: surfMat({
+  bone: surf({
     a: [0.5, 0.45, 0.35],
     b: [0.36, 0.31, 0.23],
     c: [0.24, 0.18, 0.11],
@@ -35,7 +38,7 @@ export const M = {
     kind: 'cracks',
     cmix: 0.5,
   }),
-  horn: surfMat({
+  horn: surf({
     a: [0.035, 0.03, 0.028],
     b: [0.07, 0.06, 0.05],
     c: [0.16, 0.13, 0.1],
@@ -47,7 +50,7 @@ export const M = {
     ccr: 0.25,
     cmix: 0.4,
   }),
-  metal: surfMat({
+  metal: surf({
     a: [0.3, 0.29, 0.28],
     b: [0.18, 0.17, 0.16],
     c: [0.26, 0.09, 0.03],
@@ -60,7 +63,7 @@ export const M = {
     cmix: 0,
     world: true,
   }),
-  metalL: surfMat({
+  metalL: surf({
     a: [0.3, 0.29, 0.28],
     b: [0.18, 0.17, 0.16],
     c: [0.26, 0.09, 0.03],
@@ -72,7 +75,7 @@ export const M = {
     kind: 'metal',
     cmix: 0,
   }),
-  mouth: surfMat({
+  mouth: surf({
     a: [0.2, 0.02, 0.025],
     b: [0.09, 0.005, 0.01],
     c: [0.28, 0.05, 0.04],
@@ -87,7 +90,7 @@ export const M = {
     glowBase: 0.0,
     glowGain: 0.6,
   }),
-  dark: surfMat({
+  dark: surf({
     a: [0.02, 0.018, 0.015],
     b: [0.01, 0.008, 0.007],
     c: [0.03, 0.02, 0.01],
@@ -104,7 +107,7 @@ export const M = {
   plaster: triMat(TX.plaster, { scale: 0.42, rough: [0.7, 1.0], nstr: 1.0 }),
   thatch: triMat(TX.thatch, { scale: 0.55, rough: [0.8, 1.0], nstr: 1.5 }),
   tiles: triMat(TX.shingles, { scale: 0.55, rough: [0.4, 0.9], nstr: 1.4 }),
-  cloth: surfMat({
+  cloth: surf({
     a: [0.35, 0.05, 0.03],
     b: [0.22, 0.03, 0.02],
     c: [0.12, 0.05, 0.03],
@@ -116,7 +119,7 @@ export const M = {
     side: THREE.DoubleSide,
     world: true,
   }),
-  burlap: surfMat({
+  burlap: surf({
     a: [0.3, 0.24, 0.15],
     b: [0.22, 0.17, 0.1],
     c: [0.15, 0.11, 0.06],

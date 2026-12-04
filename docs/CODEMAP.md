@@ -69,10 +69,15 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/README.md` @wc3dev/render API and example.
 - `packages/render/package.json` @wc3dev/render package manifest.
 - `packages/render/src/bump.ts` bumpNormal: normal from a scalar height node via screen-space derivatives.
+- `packages/render/src/fx-mats.ts` flameMat / shockMat: billboard flame and ground shock-ring materials.
 - `packages/render/src/gpu.ts` createRenderer / hasWebGPU: WebGPU start-up, WebGL 2 backend only when allowed.
 - `packages/render/src/index.ts` public API.
 - `packages/render/src/math.ts` sstep: smoothstep with falling edges (WGSL-safe).
 - `packages/render/src/noise.ts` TSL noise: snoise, fbm, hash22, voronoiEdge.
+- `packages/render/src/particles.ts` Points pools: instanced soft sprites, emit, stepPoints (no allocations), motion defaults.
+- `packages/render/src/post.ts` gradedPipeline: MSAA scene pass, bloom, grade (saturation, tint, vignette, grain).
+- `packages/render/src/sky.ts` nightSky: moon, stars, clouds and fog horizon dome that follows the camera.
+- `packages/render/src/surf-mat.ts` surfMat: procedural noise surfaces (veins, cracks, rust, glow) with time / rage uniforms.
 - `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.
 - `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
 - `packages/rts/src/index.ts` public API.
@@ -157,7 +162,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/main.ts` init, HUD mount, frame loop (fixed steps + rendering), debug handle.
 - `games/bastion3d/src/materials.ts` shared surface materials (M): flesh, bone, metal, wood, stone, thatch... (surfMat / triMat).
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
-- `games/bastion3d/src/particles.ts` CPU-stepped particle pools as instanced sprites (dust, smoke, blood, sparks, embers, breath); R.
+- `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst helpers; R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
 - `games/bastion3d/src/place.ts` building placement (ghost preview, wall lines, commit) and click selection.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages.
@@ -177,7 +182,6 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/sim.test.ts` Vitest: a seeded game runs headless in Node and is deterministic.
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
 - `games/bastion3d/src/site.ts` site map (trampled ground, contact AO, forest floor) and territory textures, updated on the CPU.
-- `games/bastion3d/src/sky.ts` night sky dome: gradient, moon, stars, clouds, fog horizon.
 - `games/bastion3d/src/sound.ts` synthesized sound effects (Web Audio): Snd.thump / twang / crash / slam / groan / horn / roar.
 - `games/bastion3d/src/splat.ts` ground splat map baked on the GPU and read back for prop placement (splatAt).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
@@ -185,7 +189,6 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/style/bottom.css` messages, selection panel, build bar, minimap, tooltip, box select, touch confirm bar.
 - `games/bastion3d/src/style/overlays.css` menu and end screen cards, loading / error screens, test panel.
 - `games/bastion3d/src/style/top-bar.css` resource strip, speed / sound controls, boss health bar.
-- `games/bastion3d/src/surf-mat.ts` procedural surface node material (noise layers, veins, cracks, metal, glow) for models.
 - `games/bastion3d/src/test-fixtures.ts` helpers for rule tests and selftest: freshGame, runSim, freeNear, findSpot, wallRing.
 - `games/bastion3d/src/tree-geo.ts` tree geometry: fir trunks with alpha-card branch whorls, bare dead tree.
 - `games/bastion3d/src/trees.ts` forest (instanced firs with swaying foliage, dead trees, distant pine ring) and rocks.

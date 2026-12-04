@@ -1,11 +1,18 @@
 // Procedural surface material (TSL): layered noise colour, crevices, veins / cracks / rust, bump and rage glow.
-import { bumpNormal, fbm, snoise, sstep } from '@wc3dev/render';
 import { abs, clamp, float, mix, positionGeometry, positionWorld, sin, smoothstep, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { GU } from './uniforms.ts';
+import { bumpNormal } from './bump.ts';
+import { sstep } from './math.ts';
+import { fbm, snoise } from './noise.ts';
 
 type F = THREE.Node<'float'>;
 type Rgb = readonly [number, number, number];
+
+/** Shared shader inputs: seconds for the glow pulse, 0..1+ rage scaling the glow. */
+export interface SurfUniforms {
+  uTime: THREE.Node<'float'>;
+  uRage: THREE.Node<'float'>;
+}
 
 /** Extra layer on top of the base noise colour. */
 export type SurfKind = 'plain' | 'veins' | 'cracks' | 'metal' | 'glowall';
@@ -70,7 +77,7 @@ function layers(o: SurfOpts) {
 }
 
 /** Physical material whose colour, roughness, normal and glow come from 3D noise (no textures, no UVs). */
-export function surfMat(o: SurfOpts): THREE.MeshPhysicalNodeMaterial {
+export function surfMat(o: SurfOpts, U: SurfUniforms): THREE.MeshPhysicalNodeMaterial {
   const m = new THREE.MeshPhysicalNodeMaterial({
     roughness: o.rough ?? 0.6,
     metalness: o.metal ?? 0,
@@ -97,10 +104,10 @@ export function surfMat(o: SurfOpts): THREE.MeshPhysicalNodeMaterial {
   m.roughnessNode = rough;
   m.normalNode = bumpNormal(L.h, o.bump ?? 0.01);
   if (o.kind === 'veins' || o.kind === 'glowall') {
-    const pulse = sin(GU.uTime.mul(2.6).add(L.pos.y.mul(3)))
+    const pulse = sin(U.uTime.mul(2.6).add(L.pos.y.mul(3)))
       .mul(0.35)
       .add(0.65);
-    const gl = GU.uRage.mul(o.glowGain ?? 0).add(o.glowBase ?? 0);
+    const gl = U.uRage.mul(o.glowGain ?? 0).add(o.glowBase ?? 0);
     const amount = o.kind === 'veins' ? L.vein.mul(pulse) : L.crev.mul(0.6).add(0.4);
     m.emissiveNode = v3(o.glow ?? [0, 0, 0])
       .mul(amount)

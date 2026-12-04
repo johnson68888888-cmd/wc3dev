@@ -1,21 +1,27 @@
 # @wc3dev/render
 
-WebGPU renderer start-up and shared TSL helpers. Depends on `three` only.
+WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / rage are passed in as nodes.
 
 ```ts
 createRenderer(canvas, { antialias?, allowWebGL? }): Promise<WebGPURenderer | null> // null: show「需要最新版浏览器」
 hasWebGPU(): Promise<boolean>                // a real adapter, not just navigator.gpu
-snoise(p: vec3): float                       // gradient noise, about [-1, 1]
-fbm(p: vec3): float                          // 4 octaves of snoise
-hash22(p: vec2): vec2                        // two hashes in [0, 1)
-voronoiEdge(p: vec2): float                  // distance to the nearest cell border
+snoise(p: vec3): float; fbm(p: vec3): float  // gradient noise about [-1, 1]; 4 octaves
+hash22(p: vec2): vec2; voronoiEdge(p: vec2): float
 bumpNormal(height: float, scale): vec3       // view-space normal for normalNode
-sstep(a: number, b: number, x): float        // smoothstep that allows a > b (undefined in WGSL)
+sstep(a, b, x): float                        // smoothstep that allows a > b (undefined in WGSL)
+surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise colour / crevices / veins / rust / glow
+nightSky({ fog, moonDir, time, radius? }): Mesh                   // follows the camera on the GPU
+gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, vignette?, grain? }): RenderPipeline
+flameMat(time): Material; shockMat(color, blending, inner): { mat, uT }
+makePoints(n, color, blending): Points       // add points.sprite to the scene
+emit(ps, x, y, z, vx, vy, vz, life, size); stepPoints(ps, dt, motion({ grav, drag, grow, floor, ... }), t)
 ```
 
 ```ts
-import { createRenderer, fbm, sstep } from '@wc3dev/render';
+import { createRenderer, gradedPipeline, nightSky } from '@wc3dev/render';
 const renderer = await createRenderer(canvas, { allowWebGL: location.hash.includes('webgl') });
 if (!renderer) showUnsupported();
-mat.colorNode = vec4(mix(dark, light, sstep(0.6, 0.2, fbm(positionWorld))), 1);
+scene.add(nightSky({ fog, moonDir, time: uTime }));
+const post = gradedPipeline(renderer, scene, camera, { time: uTime });
+post.render();
 ```

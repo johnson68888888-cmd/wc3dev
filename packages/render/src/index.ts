@@ -1,5 +1,10 @@
-// @wc3dev/render: WebGPU renderer start-up and shared TSL helpers (noise, bump, math).
+// @wc3dev/render: WebGPU renderer start-up and shared TSL pieces (noise, materials, sky, particles, post).
 export { bumpNormal } from './bump.ts';
+export { flameMat, type ShockMat, shockMat } from './fx-mats.ts';
 export { createRenderer, hasWebGPU, type RendererOpts } from './gpu.ts';
 export { sstep } from './math.ts';
 export { fbm, hash22, snoise, voronoiEdge } from './noise.ts';
+export { emit, type Motion, makePoints, motion, type Points, stepPoints } from './particles.ts';
+export { type GradeOpts, gradedPipeline } from './post.ts';
+export { type NightSkyOpts, nightSky } from './sky.ts';
+export { type SurfKind, type SurfOpts, type SurfUniforms, surfMat } from './surf-mat.ts';

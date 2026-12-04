@@ -1,23 +1,8 @@
 // One-shot effects: shock rings, impact flashes, flying debris, ground cracks, blood decals, flames; stepFx drives them.
 import { noise3, smooth, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy, V3 } from '@wc3dev/procgeo';
-import { fbm, snoise, sstep } from '@wc3dev/render';
-import {
-  abs,
-  attribute,
-  dot,
-  length,
-  mix,
-  modelPosition,
-  positionGeometry,
-  smoothstep,
-  texture,
-  uniform,
-  uv,
-  vec2,
-  vec3,
-  vec4,
-} from 'three/tsl';
+import { flameMat, shockMat } from '@wc3dev/render';
+import { attribute, smoothstep, texture, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { _dummy } from './bars.ts';
@@ -35,15 +20,7 @@ interface Shock {
 }
 /** Expanding ground ring with a noisy band; `inner` sets the band width. */
 function makeShock(color: THREE.Color, blending: THREE.Blending, inner: number): Shock {
-  const uT = uniform(1);
-  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending, fog: false });
-  const p = positionGeometry.xz;
-  const r = length(p);
-  const n = snoise(vec3(p.mul(5), uT.mul(3)))
-    .mul(0.5)
-    .add(0.5);
-  const band = smoothstep(inner, 0.93, r).mul(sstep(1, 0.94, r));
-  mat.colorNode = vec4(vec3(color.r, color.g, color.b), band.mul(uT.oneMinus()).mul(n.mul(0.45).add(0.55)));
+  const { mat, uT } = shockMat(color, blending, inner);
   const m = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2), mat);
   m.visible = false;
   m.renderOrder = 2;
@@ -189,25 +166,8 @@ export function fxDecal(x: number, z: number, s: number): void {
   decalBorn.needsUpdate = true;
 }
 
-/** Billboard flame shared by every torch / fire; the noise seed comes from the flame's world position. */
-function flameMat(): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  m.blending = THREE.AdditiveBlending;
-  m.side = THREE.DoubleSide;
-  const p = vec2(uv().x.mul(2).sub(1), uv().y);
-  const seed = dot(modelPosition, vec3(1.7, 0.31, 2.3));
-  const n = fbm(vec3(p.x.mul(2.2), p.y.mul(2.5).sub(GU.uTime.mul(2.8)), seed));
-  const w = p.y.oneMinus().mul(0.62).add(0.04);
-  const x = abs(p.x.add(n.mul(0.35).mul(p.y)));
-  const body = smoothstep(w.mul(0.25), w, x)
-    .oneMinus()
-    .mul(sstep(1, 0.2, p.y.add(n.mul(0.35))))
-    .mul(smoothstep(0, 0.12, p.y));
-  const col = mix(vec3(1, 0.18, 0.02), vec3(1, 0.75, 0.35), smoothstep(0.3, 0.9, body));
-  m.colorNode = vec4(col.mul(body).mul(5), body);
-  return m;
-}
-const FLAME_MAT = flameMat();
+/** Billboard flame shared by every torch / fire. */
+const FLAME_MAT = flameMat(GU.uTime);
 export interface Flame {
   mesh: THREE.Mesh;
   light: THREE.PointLight | null;

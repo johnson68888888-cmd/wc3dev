@@ -1,8 +1,6 @@
 // WebGPU renderer, scene, fog, lights, post-processing (bloom + colour grade, vignette, grain) and resize.
-import { createRenderer } from '@wc3dev/render';
-import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { createRenderer, gradedPipeline, nightSky } from '@wc3dev/render';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { dot, Fn, fract, length, max, mix, pass, screenUV, sin, smoothstep, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { ALLOW_WEBGL } from './env.ts';
 import { GU } from './uniforms.ts';
@@ -53,24 +51,10 @@ scene.add(moon, moon.target);
 export const keyL = new THREE.DirectionalLight(new THREE.Color(1.0, 0.62, 0.38), 0.45);
 keyL.position.set(30, 25, 40);
 scene.add(keyL, keyL.target);
+scene.add(nightSky({ fog: FOG, moonDir: MOON_DIR, time: GU.uTime }));
 
-/** Slight saturation, cool shadows / warm highlights, vignette, fine grain (linear HDR, before tone mapping). */
-const grade = Fn(([src]: [THREE.Node<'vec4'>]) => {
-  const lum = dot(src.rgb, vec3(0.2126, 0.7152, 0.0722));
-  const sat = max(mix(vec3(lum), src.rgb, 1.12), 0);
-  const tint = mix(vec3(0.9, 1.0, 1.14), vec3(1.1, 1.0, 0.88), smoothstep(0.02, 0.7, lum));
-  const r = length(screenUV.sub(0.5).mul(vec2(1.15, 1.0)));
-  const vig = mix(0.4, 1.0, smoothstep(0.9, 0.25, r));
-  const seed = screenUV.mul(vec2(1913, 1087)).add(fract(GU.uTime).mul(61));
-  const grain = fract(sin(dot(seed, vec2(12.9898, 78.233))).mul(43758.5453));
-  return vec4(max(sat.mul(tint).mul(vig).add(grain.sub(0.5).mul(0.008)), 0), src.a);
-});
-
-const scenePass = pass(scene, camera, { samples: 4 });
-const sceneColor = scenePass.getTextureNode('output');
-const glow = bloom(sceneColor, 0.5, 0.5, 0.92);
-/** Scene -> bloom -> grade -> tone mapping / sRGB (the pipeline's output transform). */
-export const post = new THREE.RenderPipeline(renderer, grade(sceneColor.add(glow)));
+/** Scene -> bloom -> grade -> tone mapping / sRGB. */
+export const post = gradedPipeline(renderer, scene, camera, { time: GU.uTime });
 
 export function onResize(): void {
   camera.aspect = innerWidth / innerHeight;

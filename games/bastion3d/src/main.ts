@@ -9,7 +9,6 @@ import { CAM, camFocus, camUpdate, groundAt, input } from './camera.ts';
 import { NO_DRAW, TEST } from './env.ts';
 import { stepFx } from './fx.ts';
 import { camera, onResize, post, renderer, scene } from './render.ts';
-import './sky.ts';
 import './ground.ts';
 import './trees.ts';
 import './grass.ts';
