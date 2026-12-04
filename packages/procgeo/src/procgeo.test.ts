@@ -1,6 +1,6 @@
 // Tests: procedural geometry builders.
 import { describe, expect, it } from 'vitest';
-import { roughBox, tag, tubeGeo } from './index.js';
+import { roughBox, tag, tubeGeo } from './index.ts';
 
 describe('procgeo', () => {
   it('tubeGeo builds an indexed geometry with finite positions', () => {

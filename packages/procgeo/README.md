@@ -1,6 +1,7 @@
 # @wc3dev/procgeo
 
-Procedural geometry on three.js. Math / noise come from `@wc3dev/core`; `V3` = `THREE.Vector3`.
+Procedural geometry on three.js (strict TS). Math / noise come from `@wc3dev/core`; `V3` = `THREE.Vector3`;
+points / rotations are `Vec3 = readonly [x, y, z]`, scales `number | Vec3`.
 
 - `tubeGeo(points, radiusFn(t), {tub, rad, lump, freq, sx, sz, cap0, cap1, e, ridge, rf, seed})` — tube along a
   Catmull-Rom spine; `e` = cap length as a fraction of the whole tube (keep small on long limbs, or `cap1:false`

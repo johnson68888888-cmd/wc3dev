@@ -41,8 +41,14 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/input/src/bindings.test.ts` Tests: action map indexing.
 - `packages/input/src/input.ts` DOM side: Pointer Events, keyboard and wheel on one element, routed to action handlers.
 - `packages/kit/src/index.js` procedural building / prop kit. Collects geometry per material and merges it into one mesh per material.
-- `packages/procgeo/src/index.js` procedural geometry: tubes, blobs, rough boxes, roofs, beams, rags, crowd tagging, rig helpers.
-- `packages/procgeo/src/procgeo.test.js` Tests: procedural geometry builders.
+- `packages/procgeo/src/blob.ts` deformed spheres: blobGeo, lumpy.
+- `packages/procgeo/src/index.ts` public API (re-exports) and `V3`.
+- `packages/procgeo/src/mesh-ops.ts` xf (transformed copy), merge, crowd tags (tag, tagBy), twoSided shells.
+- `packages/procgeo/src/procgeo.test.ts` Vitest: procedural geometry builders.
+- `packages/procgeo/src/rig.ts` rig helpers: add, joint, spike, cone.
+- `packages/procgeo/src/shapes.ts` roughBox, prismGeo, beamGeo, ragGeo.
+- `packages/procgeo/src/tube.ts` tubes along a spine (tubeGeo) and spikeGeo.
+- `packages/procgeo/src/types.ts` Vec3, Rgb, Scale, Mat.
 - `packages/rts/src/ghost.js` RTS placement preview: the real model drawn in place with a green / red glowing overlay and a
 - `packages/rts/src/index.js` @wc3dev/rts public API.
 

@@ -1,0 +1,10 @@
+// @wc3dev/procgeo public API: procedural geometry on three.js (tubes, blobs, shapes, merge / tag ops, rig helpers).
+import * as THREE from 'three';
+
+export const V3 = THREE.Vector3;
+export { blobGeo, type Deform, lumpy } from './blob.ts';
+export { merge, tag, tagBy, twoSided, xf } from './mesh-ops.ts';
+export { add, cone, joint, spike, UP } from './rig.ts';
+export { beamGeo, prismGeo, type RagOpts, ragGeo, roughBox } from './shapes.ts';
+export { spikeGeo, type TubeOpts, tubeGeo } from './tube.ts';
+export type { Mat, Rgb, Scale, Vec3 } from './types.ts';

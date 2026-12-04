@@ -1,0 +1,98 @@
+// Geometry operations for merged static models and crowds: transformed copies, merging, crowd tags, two-sided shells.
+import * as THREE from 'three';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { Rgb, Scale, Vec3 } from './types.ts';
+
+const indexed = (g: THREE.BufferGeometry): THREE.BufferGeometry => (g.index ? g : mergeVertices(g));
+const attr = (g: THREE.BufferGeometry, name: string): THREE.BufferAttribute =>
+  g.getAttribute(name) as THREE.BufferAttribute;
+
+/** Transformed copy (drops uv) for merging static models. */
+export function xf(
+  geo: THREE.BufferGeometry,
+  p: Vec3 = [0, 0, 0],
+  r: Vec3 = [0, 0, 0],
+  s: Scale = 1,
+): THREE.BufferGeometry {
+  const g = geo.index ? geo.clone() : mergeVertices(geo.clone());
+  if (g.attributes.uv) g.deleteAttribute('uv');
+  if (g.attributes.uv1) g.deleteAttribute('uv1');
+  const m = new THREE.Matrix4().compose(
+    new THREE.Vector3(...p),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)),
+    typeof s === 'number' ? new THREE.Vector3(s, s, s) : new THREE.Vector3(...s),
+  );
+  g.applyMatrix4(m);
+  if (!g.attributes.normal) g.computeVertexNormals();
+  return g;
+}
+
+/** One geometry from many (indexed, uv dropped; indexed inputs lose their uv in place). */
+export function merge(geos: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
+  return mergeGeometries(
+    geos.map((g) => {
+      const c = indexed(g);
+      if (c.attributes.uv) c.deleteAttribute('uv');
+      return c;
+    }),
+  );
+}
+
+/** Crowd / static instancing tags: vertex colour, rig part id, skin flag (other attributes dropped). */
+export function tag(geo: THREE.BufferGeometry, part: number, color: Rgb, skin = 0): THREE.BufferGeometry {
+  const g = indexed(geo).clone();
+  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const n = attr(g, 'position').count,
+    col = new Float32Array(n * 3),
+    pa = new Float32Array(n).fill(part),
+    sk = new Float32Array(n).fill(skin);
+  for (let i = 0; i < n; i++) col.set(color, i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('aPart', new THREE.BufferAttribute(pa, 1));
+  g.setAttribute('aSkin', new THREE.BufferAttribute(sk, 1));
+  return g;
+}
+
+/** Colour and skin flag per vertex from fn(x, y, z) -> [r, g, b, skin?] (one limb with painted-on boundaries). */
+export function tagBy(
+  geo: THREE.BufferGeometry,
+  part: number,
+  fn: (x: number, y: number, z: number) => readonly [number, number, number, number?],
+): THREE.BufferGeometry {
+  const g = tag(geo, part, [1, 1, 1], 0),
+    p = attr(g, 'position'),
+    col = attr(g, 'color').array,
+    sk = attr(g, 'aSkin').array;
+  for (let i = 0; i < p.count; i++) {
+    const c = fn(p.getX(i), p.getY(i), p.getZ(i));
+    col[i * 3] = c[0];
+    col[i * 3 + 1] = c[1];
+    col[i * 3 + 2] = c[2];
+    sk[i] = c[3] ?? 0;
+  }
+  return g;
+}
+
+/**
+ * The geometry plus a copy with flipped winding pushed inward along the normals: thin open shells (skirts,
+ * sleeves, cloth) become visible from both sides with FrontSide materials.
+ */
+export function twoSided(geo: THREE.BufferGeometry, inset = 0.008): THREE.BufferGeometry {
+  const g = indexed(geo).clone();
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const b = g.clone(),
+    p = attr(b, 'position'),
+    n = attr(b, 'normal');
+  for (let i = 0; i < p.count; i++) {
+    p.setXYZ(i, p.getX(i) - n.getX(i) * inset, p.getY(i) - n.getY(i) * inset, p.getZ(i) - n.getZ(i) * inset);
+    n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+  }
+  const ix = (b.index as THREE.BufferAttribute).array;
+  for (let i = 0; i < ix.length; i += 3) {
+    const t = ix[i + 1] as number;
+    ix[i + 1] = ix[i + 2] as number;
+    ix[i + 2] = t;
+  }
+  return mergeGeometries([g, b]);
+}
