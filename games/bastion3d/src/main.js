@@ -1,5 +1,4 @@
 // init, menu, main loop.
-import './selftest.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { devSnap } from '@wc3dev/devtools';
 import { GU, NO_DRAW, TEST } from './util.js';
 import {
