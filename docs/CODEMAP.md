@@ -30,8 +30,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/spatial-hash.ts` Uniform-grid spatial hash rebuilt per step by counting sort.
 - `packages/core/src/step-loop.test.ts` Tests: step-loop.
 - `packages/core/src/step-loop.ts` Fixed-step simulation clock with render interpolation alpha.
-- `packages/devtools/src/index.js` @wc3dev/devtools public API (browser side).
-- `packages/devtools/src/snap.js` dev helper: save what the WebGL canvas shows to <repo>/.snaps/<name>.png through the dev server (POST /__snap)
+- `packages/devtools/src/index.ts` public API (browser side).
+- `packages/devtools/src/snap.ts` devSnap: saves the canvas to <repo>/.snaps/<name>.png through the dev server (POST /__snap).
 - `packages/devtools/vite.js` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
 - `packages/figure/src/body.ts` torso, hips, neck, head (zombie face), hair.
 - `packages/figure/src/clothing.ts` skirts / coat tails, belts, straps, pouches, collars, scarves, hats, wounds.
@@ -64,8 +64,9 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/procgeo/src/shapes.ts` roughBox, prismGeo, beamGeo, ragGeo.
 - `packages/procgeo/src/tube.ts` tubes along a spine (tubeGeo) and spikeGeo.
 - `packages/procgeo/src/types.ts` Vec3, Rgb, Scale, Mat.
-- `packages/rts/src/ghost.js` RTS placement preview: the real model drawn in place with a green / red glowing overlay and a
-- `packages/rts/src/index.js` @wc3dev/rts public API.
+- `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.
+- `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
+- `packages/rts/src/index.ts` public API.
 
 ## games/bastion3d
 - `games/bastion3d/index.html` page: CSS, HUD markup, error overlay, loads `src/main.js`

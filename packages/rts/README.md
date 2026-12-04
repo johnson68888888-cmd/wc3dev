@@ -2,9 +2,9 @@
 
 RTS building blocks. So far: the placement preview (real model + green / red glow + footprint cells).
 
-```js
+```ts
 import { PlacementGhost } from '@wc3dev/rts';
-const ghost = PlacementGhost(scene, { time: uniforms.uTime }); // each frame while placing:
+const ghost = new PlacementGhost(scene, { time: uniforms.uTime }); // each frame while placing:
 ghost.begin();
 ghost.model(key, () => makeModel(key), x, z, ok); // cached real model + glowing overlay
 ghost.inst(key, geo, mat, x, z, ok, ry); // instanced copies (wall drag lines)

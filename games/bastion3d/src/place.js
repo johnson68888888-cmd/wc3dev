@@ -18,7 +18,7 @@ import { $, hideTip, invalidateSel, msg } from './ui.js';
 import { costText } from './cost-text.ts';
 import { command } from './commands.ts';
 export const place = { key: null, drag: null, ok: false, reason: '' };
-const ghost = PlacementGhost(scene, { time: GU.uTime });
+const ghost = new PlacementGhost(scene, { time: GU.uTime });
 const ghostModel = (key) => {
   const g = modelFor(key);
   if (key === 'ballista') {
