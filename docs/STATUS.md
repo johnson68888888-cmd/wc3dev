@@ -68,7 +68,7 @@ Read at the start of every session; update before finishing.
   around the start view: full detail 141 calls / 5.8 M triangles; cheapest step 4.13 M → 2.84 M (phone budget 3 M).
 - Tests: `npm run check` green (39 files, 126 tests: rules, replay, save / load, restart without leaks, quality, cells);
   Playwright 13/13 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
-  save / load, restart leak; boss and template smoke; about 7.5 min).
+  save / load, restart leak; boss and template smoke; about 6 min).
 - Every game draws one warm-up frame (`warmUp`, packages/render) before its loop: no shader / pipeline compiles
   during play (bastion3d compiled 19 pipelines at start / first wave before, boss 2 at the first slam).
 - GPU resource lifetime is tested (`e2e/leak.spec.ts`): rounds with buildings, soldiers and zombies, then restart;
@@ -85,9 +85,10 @@ Read at the start of every session; update before finishing.
    sim step goes over budget (`npm run bench`).
 2. Rest of step 4: zombie crowd via compute; tune `DETAIL` levels (bloom, shadow distance) on real phones.
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
-3. Draw calls: start view 127, a 60-building base 221 (desktop budget 300, phone 150). A big base on a phone is
-   likely over (not measured at the cheapest step): fewer materials per building model (Kit palette → one atlas
-   material) or BatchedMesh would help.
+3. Draw calls: start view 127, a 60-building base with 300 zombies 221 (desktop budget 300); at the cheapest step
+   209 calls / 3.08 M (phone 150 / 3 M): each building model has ~10 materials (Kit palette), drawn in the main
+   and the shadow pass. Next: one building material (texture array + per-vertex material index) → ~2 calls per
+   model kind; or no shadow casting for tiny parts (windows, cloth: about -16 calls).
    Scenario checks used for the numbers here are ad-hoc Playwright scripts; a `@perf` scenario test (base + 3000
    zombies) on a GPU machine would keep them.
 
