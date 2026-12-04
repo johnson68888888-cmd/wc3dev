@@ -7,6 +7,7 @@ import {
   type Gesture,
   type GestureOptions,
   newGesture,
+  type Recognizer,
 } from './gestures.ts';
 
 export interface InputOptions extends Partial<GestureOptions> {
@@ -44,164 +45,164 @@ const WHEEL_PAGE = 800;
 const isEditable = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
-export function createInput<const B extends Bindings>(
-  el: HTMLElement,
-  bindings: B,
-  opts: InputOptions = {},
-): Input<keyof B & string> {
-  const gopts: GestureOptions = { ...GESTURE_DEFAULTS, ...opts };
-  const byTrigger = indexBindings(bindings);
-  const codes = keyCodes(bindings);
-  const hs: Record<string, ((g: Gesture) => void) | undefined> = {};
-  const dispatch = (g: Gesture): void => {
-    for (const a of byTrigger.get(g.trigger as Trigger) ?? []) hs[a]?.(g);
-  };
-  const rec = createRecognizer(dispatch, gopts);
-  const pointer: PointerState = {
+const device = (e: PointerEvent): Device => (e.pointerType === 'mouse' ? 'mouse' : 'touch');
+const pointerKey = (e: PointerEvent): number => (e.pointerType === 'mouse' ? MOUSE_ID(e.button) : e.pointerId);
+
+class DomInput<A extends string> implements Input<A> {
+  readonly pointer: PointerState = {
     x: innerWidth / 2,
     y: innerHeight / 2,
     inside: false,
     touch: matchMedia('(pointer: coarse)').matches,
   };
-  const keysDown = new Set<string>();
-  const kg = newGesture();
-  const ac = new AbortController();
-  const on = { signal: ac.signal };
-  const active = { passive: false, signal: ac.signal };
-  let lpTimer = 0;
+  private readonly gopts: GestureOptions;
+  private readonly byTrigger: ReturnType<typeof indexBindings>;
+  private readonly codes: ReturnType<typeof keyCodes>;
+  private readonly hs: Record<string, ((g: Gesture) => void) | undefined> = {};
+  private readonly rec: Recognizer;
+  private readonly keysDown = new Set<string>();
+  private readonly kg = newGesture();
+  private readonly ac = new AbortController();
+  private lpTimer = 0;
 
-  const device = (e: PointerEvent): Device => (e.pointerType === 'mouse' ? 'mouse' : 'touch');
-  function setTouch(touch: boolean): void {
-    if (pointer.touch === touch) return;
-    pointer.touch = touch;
-    opts.onDevice?.(touch);
+  constructor(
+    private readonly el: HTMLElement,
+    bindings: Bindings,
+    private readonly opts: InputOptions,
+  ) {
+    this.gopts = { ...GESTURE_DEFAULTS, ...opts };
+    this.byTrigger = indexBindings(bindings);
+    this.codes = keyCodes(bindings);
+    this.rec = createRecognizer((g) => {
+      for (const a of this.byTrigger.get(g.trigger as Trigger) ?? []) this.hs[a]?.(g);
+    }, this.gopts);
+    el.style.touchAction = 'none';
+    this.bindPointer();
+    this.bindKeys();
   }
 
-  el.style.touchAction = 'none';
-  el.addEventListener(
-    'pointerdown',
-    (e) => {
-      const d = device(e);
-      setTouch(d === 'touch');
-      el.setPointerCapture(e.pointerId);
-      const id = d === 'mouse' ? MOUSE_ID(e.button) : e.pointerId;
-      if (d === 'mouse') {
-        pointer.x = e.clientX;
-        pointer.y = e.clientY;
-      } else {
-        clearTimeout(lpTimer);
-        lpTimer = window.setTimeout(() => rec.tick(performance.now()), gopts.longPressMs + 1);
-      }
-      rec.down(id, d, e.button, e.clientX, e.clientY, e.timeStamp, e.shiftKey);
-    },
-    on,
-  );
-  addEventListener(
-    'pointermove',
-    (e) => {
-      if (e.pointerType === 'mouse') {
-        pointer.x = e.clientX;
-        pointer.y = e.clientY;
-        pointer.inside = true;
-        if (e.movementX ** 2 + e.movementY ** 2 > 4) setTouch(false);
-        if (e.button >= 0 && rec.active) chord(e);
-        for (let b = 0; b < 3; b++) rec.move(MOUSE_ID(b), e.clientX, e.clientY, e.shiftKey);
-      } else rec.move(e.pointerId, e.clientX, e.clientY, e.shiftKey);
-    },
-    on,
-  );
-  // a second mouse button pressed or released while another is held arrives as pointermove
-  function chord(e: PointerEvent): void {
-    const pressed = (e.buttons & (BUTTON_BIT[e.button] ?? 0)) !== 0;
-    if (pressed) rec.down(MOUSE_ID(e.button), 'mouse', e.button, e.clientX, e.clientY, e.timeStamp, e.shiftKey);
-    else rec.up(MOUSE_ID(e.button), e.clientX, e.clientY, e.shiftKey);
+  held(action: A): boolean {
+    for (const c of this.codes.get(action) ?? []) if (this.keysDown.has(c)) return true;
+    return false;
   }
-  addEventListener(
-    'pointerup',
-    (e) => {
-      const id = e.pointerType === 'mouse' ? MOUSE_ID(e.button) : e.pointerId;
-      rec.up(id, e.clientX, e.clientY, e.shiftKey);
-    },
-    on,
-  );
-  addEventListener(
-    'pointercancel',
-    (e) => rec.cancel(e.pointerType === 'mouse' ? MOUSE_ID(e.button) : e.pointerId),
-    on,
-  );
-  addEventListener(
-    'pointerout',
-    (e) => {
-      if (e.pointerType === 'mouse' && !e.relatedTarget) pointer.inside = false;
-    },
-    on,
-  );
-  el.addEventListener('contextmenu', (e) => e.preventDefault(), on);
-  // middle-button autoscroll is a default action of the compatibility mousedown, not of pointerdown
-  el.addEventListener('mousedown', (e) => e.button === 1 && e.preventDefault(), on);
+  on(handlers: Handlers<A>): void {
+    Object.assign(this.hs, handlers);
+  }
+  destroy(): void {
+    clearTimeout(this.lpTimer);
+    this.ac.abort();
+  }
 
-  if (byTrigger.has('wheel')) {
-    el.addEventListener(
-      'wheel',
+  private bindPointer(): void {
+    const on = { signal: this.ac.signal };
+    const { el, rec } = this;
+    el.addEventListener('pointerdown', (e) => this.down(e), on);
+    addEventListener('pointermove', (e) => this.move(e), on);
+    addEventListener('pointerup', (e) => rec.up(pointerKey(e), e.clientX, e.clientY, e.shiftKey), on);
+    addEventListener('pointercancel', (e) => rec.cancel(pointerKey(e)), on);
+    addEventListener(
+      'pointerout',
       (e) => {
-        e.preventDefault();
-        const unit = e.deltaMode === 1 ? WHEEL_LINE : e.deltaMode === 2 ? WHEEL_PAGE : 1;
-        fireKeyLike('wheel', e.deltaY * unit, e.shiftKey);
+        if (e.pointerType === 'mouse' && !e.relatedTarget) this.pointer.inside = false;
       },
-      active,
+      on,
     );
+    el.addEventListener('contextmenu', (e) => e.preventDefault(), on);
+    // middle-button autoscroll is a default action of the compatibility mousedown, not of pointerdown
+    el.addEventListener('mousedown', (e) => e.button === 1 && e.preventDefault(), on);
+    if (!this.byTrigger.has('wheel')) return;
+    const wheel = (e: WheelEvent): void => {
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? WHEEL_LINE : e.deltaMode === 2 ? WHEEL_PAGE : 1;
+      this.fireKeyLike('wheel', e.deltaY * unit, e.shiftKey);
+    };
+    el.addEventListener('wheel', wheel, { passive: false, signal: this.ac.signal });
   }
 
-  function fireKeyLike(trigger: Gesture['trigger'], wheel: number, shift: boolean): boolean {
-    const actions = byTrigger.get(trigger as Trigger);
+  private down(e: PointerEvent): void {
+    const d = device(e);
+    this.setTouch(d === 'touch');
+    this.el.setPointerCapture(e.pointerId);
+    if (d === 'mouse') {
+      this.pointer.x = e.clientX;
+      this.pointer.y = e.clientY;
+    } else {
+      clearTimeout(this.lpTimer);
+      this.lpTimer = window.setTimeout(() => this.rec.tick(performance.now()), this.gopts.longPressMs + 1);
+    }
+    this.rec.down(pointerKey(e), d, e.button, e.clientX, e.clientY, e.timeStamp, e.shiftKey);
+  }
+
+  private move(e: PointerEvent): void {
+    const rec = this.rec;
+    if (e.pointerType !== 'mouse') {
+      rec.move(e.pointerId, e.clientX, e.clientY, e.shiftKey);
+      return;
+    }
+    this.pointer.x = e.clientX;
+    this.pointer.y = e.clientY;
+    this.pointer.inside = true;
+    if (e.movementX ** 2 + e.movementY ** 2 > 4) this.setTouch(false);
+    if (e.button >= 0 && rec.active) this.chord(e);
+    for (let b = 0; b < 3; b++) rec.move(MOUSE_ID(b), e.clientX, e.clientY, e.shiftKey);
+  }
+
+  /** A second mouse button pressed or released while another is held arrives as pointermove. */
+  private chord(e: PointerEvent): void {
+    const pressed = (e.buttons & (BUTTON_BIT[e.button] ?? 0)) !== 0;
+    const id = MOUSE_ID(e.button);
+    if (pressed) this.rec.down(id, 'mouse', e.button, e.clientX, e.clientY, e.timeStamp, e.shiftKey);
+    else this.rec.up(id, e.clientX, e.clientY, e.shiftKey);
+  }
+
+  private setTouch(touch: boolean): void {
+    if (this.pointer.touch === touch) return;
+    this.pointer.touch = touch;
+    this.opts.onDevice?.(touch);
+  }
+
+  private bindKeys(): void {
+    const on = { signal: this.ac.signal };
+    if (this.codes.size) {
+      addEventListener('keydown', (e) => this.key(e), on);
+      addEventListener('keyup', (e) => this.keysDown.delete(e.code), on);
+    }
+    const blur = (): void => {
+      this.keysDown.clear();
+      for (let b = 0; b < 3; b++) this.rec.cancel(MOUSE_ID(b));
+    };
+    addEventListener('blur', blur, on);
+  }
+
+  private key(e: KeyboardEvent): void {
+    if (isEditable(e.target)) return;
+    this.keysDown.add(e.code);
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (this.fireKeyLike(`key:${e.code}`, 0, e.shiftKey)) e.preventDefault();
+  }
+
+  private fireKeyLike(trigger: Gesture['trigger'], wheel: number, shift: boolean): boolean {
+    const actions = this.byTrigger.get(trigger as Trigger);
     if (!actions) return false;
+    const kg = this.kg;
     Object.assign(kg, { trigger, phase: 'once', wheel, shift, afterPinch: false });
-    kg.x = kg.px = kg.x0 = pointer.x;
-    kg.y = kg.py = kg.y0 = pointer.y;
+    kg.x = kg.px = kg.x0 = this.pointer.x;
+    kg.y = kg.py = kg.y0 = this.pointer.y;
     let handled = false;
     for (const a of actions) {
-      const h = hs[a];
+      const h = this.hs[a];
       if (!h) continue;
       h(kg);
       handled = true;
     }
     return handled;
   }
+}
 
-  if (codes.size) {
-    addEventListener(
-      'keydown',
-      (e) => {
-        if (isEditable(e.target)) return;
-        keysDown.add(e.code);
-        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-        if (fireKeyLike(`key:${e.code}`, 0, e.shiftKey)) e.preventDefault();
-      },
-      on,
-    );
-    addEventListener('keyup', (e) => keysDown.delete(e.code), on);
-  }
-  addEventListener(
-    'blur',
-    () => {
-      keysDown.clear();
-      for (let b = 0; b < 3; b++) rec.cancel(MOUSE_ID(b));
-    },
-    on,
-  );
-
-  return {
-    pointer,
-    held(action) {
-      for (const c of codes.get(action) ?? []) if (keysDown.has(c)) return true;
-      return false;
-    },
-    on(handlers) {
-      Object.assign(hs, handlers);
-    },
-    destroy() {
-      clearTimeout(lpTimer);
-      ac.abort();
-    },
-  };
+export function createInput<const B extends Bindings>(
+  el: HTMLElement,
+  bindings: B,
+  opts: InputOptions = {},
+): Input<keyof B & string> {
+  return new DomInput<keyof B & string>(el, bindings, opts);
 }

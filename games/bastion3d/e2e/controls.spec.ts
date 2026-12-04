@@ -44,8 +44,8 @@ async function findSpot(page: Page, moveTo: (p: Pt) => Promise<void>): Promise<P
   throw new Error('no valid building spot on screen');
 }
 
-test('mouse and keyboard: select, box select, order, camera, build', async ({ page }) => {
-  const errors = await open(page, (s) => page.click(s));
+/** Click select, box select, right-click order. */
+async function mouseSelect(page: Page): Promise<void> {
   const m = page.mouse;
   const sol = await soldierPoints(page);
   const [s0x, s0y] = sol[0] as Pt;
@@ -64,7 +64,10 @@ test('mouse and keyboard: select, box select, order, camera, build', async ({ pa
 
   await m.click(640, 300, { button: 'right' });
   expect(await ev(page, '[...__dbg.sel.units].filter((s) => s.path).length')).toBeGreaterThan(0);
-
+}
+/** Wheel zoom, middle-drag rotation, P pauses / resumes. */
+async function mouseCamera(page: Page): Promise<void> {
+  const m = page.mouse;
   const d0 = await ev<number>(page, '__dbg.CAM.tdist');
   await m.move(640, 400);
   await m.wheel(0, 300);
@@ -77,12 +80,14 @@ test('mouse and keyboard: select, box select, order, camera, build', async ({ pa
   await m.up({ button: 'middle' });
   expect(await ev<number>(page, '__dbg.CAM.tyaw')).not.toBeCloseTo(yaw0);
   expect(await ev(page, '__dbg.CAM.rotating')).toBe(false);
-
   await page.keyboard.press('KeyP');
   expect(await ev(page, '__dbg.G.speed')).toBe(1);
   await page.keyboard.press('KeyP');
   expect(await ev(page, '__dbg.G.speed')).toBe(0);
-
+}
+/** Hotkey 5 places a tower; hotkey 3 drags a wall line. */
+async function mouseBuild(page: Page): Promise<void> {
+  const m = page.mouse;
   await page.keyboard.press('Escape');
   await page.keyboard.press('Digit5');
   expect(await ev(page, '__dbg.place.key')).toBe('tower');
@@ -101,6 +106,13 @@ test('mouse and keyboard: select, box select, order, camera, build', async ({ pa
   expect(await buildings(page, 'b.def.wall')).toBeGreaterThan(w0 + 1);
   await page.keyboard.press('Escape');
   expect(await ev(page, '__dbg.place.key')).toBe(null);
+}
+
+test('mouse and keyboard: select, box select, order, camera, build', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  await mouseSelect(page);
+  await mouseCamera(page);
+  await mouseBuild(page);
   expect(errors).toEqual([]);
 });
 
@@ -142,11 +154,8 @@ const tapEl = async (page: Page, cdp: CDPSession, sel: string) => {
   await tap(page, cdp, [r.x + r.width / 2, r.y + r.height / 2]);
 };
 
-test('touch: pan, pinch, tap select, long press order, build with confirm bar', async ({ browser }) => {
-  const { ctx, page, cdp } = await phone(browser);
-  const errors = await open(page, (s) => tapEl(page, cdp, s));
-  expect(await ev(page, 'document.body.classList.contains("touch")')).toBe(true);
-
+/** One-finger pan and two-finger pinch zoom. */
+async function touchCamera(page: Page, cdp: CDPSession): Promise<void> {
   const c0 = await ev<Pt>(page, '[__dbg.CAM.tx, __dbg.CAM.tz]');
   await drag(page, cdp, [[200, 300]], [[110, 360]]);
   const c1 = await ev<Pt>(page, '[__dbg.CAM.tx, __dbg.CAM.tz]');
@@ -163,7 +172,9 @@ test('touch: pan, pinch, tap select, long press order, build with confirm bar', 
   ];
   await drag(page, cdp, apart, close, 5);
   expect(await ev<number>(page, '__dbg.CAM.tdist')).toBeGreaterThan(d0 * 1.5);
-
+}
+/** Tap select, the all-soldiers button, long-press order. */
+async function touchOrders(page: Page, cdp: CDPSession): Promise<void> {
   await ev(page, '__dbg.camFocus(0, 6); __dbg.CAM.dist = __dbg.CAM.tdist = 40');
   await frames(page);
   const [sp] = await soldierPoints(page);
@@ -175,7 +186,9 @@ test('touch: pan, pinch, tap select, long press order, build with confirm bar', 
   expect(await ev<number>(page, '__dbg.sel.units.size')).toBeGreaterThan(1);
   await tap(page, cdp, [300, 250], 700);
   expect(await ev(page, '[...__dbg.sel.units].filter((s) => s.path).length')).toBeGreaterThan(0);
-
+}
+/** Tower and wall line through the confirm bar. */
+async function touchBuild(page: Page, cdp: CDPSession): Promise<void> {
   await ev(page, '__dbg.sel.units.clear()');
   await tapEl(page, cdp, '.bb:nth-child(5)');
   expect(await ev(page, '__dbg.place.key')).toBe('tower');
@@ -195,6 +208,15 @@ test('touch: pan, pinch, tap select, long press order, build with confirm bar', 
   expect(await buildings(page, 'b.def.wall')).toBeGreaterThan(w0 + 1);
   await tapEl(page, cdp, '#t-no');
   expect(await ev(page, '__dbg.place.key')).toBe(null);
+}
+
+test('touch: pan, pinch, tap select, long press order, build with confirm bar', async ({ browser }) => {
+  const { ctx, page, cdp } = await phone(browser);
+  const errors = await open(page, (s) => tapEl(page, cdp, s));
+  expect(await ev(page, 'document.body.classList.contains("touch")')).toBe(true);
+  await touchCamera(page, cdp);
+  await touchOrders(page, cdp);
+  await touchBuild(page, cdp);
   expect(errors).toEqual([]);
   await ctx.close();
 });

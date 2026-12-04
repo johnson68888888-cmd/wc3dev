@@ -21,70 +21,72 @@ export interface SoA<S extends Schema> {
   clear(): void;
 }
 
-export function createSoA<S extends Schema>(schema: S, capacity = 64): SoA<S> {
-  let cap = capacity;
-  let cols = {} as Columns<S>;
-  for (const k in schema) cols[k] = new schema[k](cap) as InstanceType<S[typeof k]>;
-  let alive = new Uint8Array(cap);
-  let freeList = new Int32Array(cap);
-  let nFree = 0;
-  let end = 0;
-  let count = 0;
-  function grow(): void {
-    cap *= 2;
+class Store<S extends Schema> implements SoA<S> {
+  cols = {} as Columns<S>;
+  alive: Uint8Array;
+  count = 0;
+  end = 0;
+  capacity: number;
+  private freeList: Int32Array;
+  private nFree = 0;
+
+  constructor(
+    private readonly schema: S,
+    capacity: number,
+  ) {
+    this.capacity = capacity;
+    for (const k in schema) this.cols[k] = new schema[k](capacity) as InstanceType<S[typeof k]>;
+    this.alive = new Uint8Array(capacity);
+    this.freeList = new Int32Array(capacity);
+  }
+
+  alloc(): number {
+    let i: number;
+    if (this.nFree > 0) i = this.freeList[--this.nFree] as number;
+    else {
+      if (this.end === this.capacity) this.grow();
+      i = this.end++;
+    }
+    const cols = this.cols;
+    for (const k in cols) cols[k][i] = 0;
+    this.alive[i] = 1;
+    this.count++;
+    return i;
+  }
+
+  free(i: number): void {
+    if (!this.alive[i]) return;
+    this.alive[i] = 0;
+    this.freeList[this.nFree++] = i;
+    this.count--;
+  }
+
+  clear(): void {
+    this.alive.fill(0);
+    this.nFree = 0;
+    this.end = 0;
+    this.count = 0;
+  }
+
+  private grow(): void {
+    this.capacity *= 2;
+    const cap = this.capacity;
     const next = {} as Columns<S>;
-    for (const k in schema) {
-      const a = new schema[k](cap) as InstanceType<S[typeof k]>;
-      a.set(cols[k] as never);
+    for (const k in this.schema) {
+      const a = new this.schema[k](cap) as InstanceType<S[typeof k]>;
+      a.set(this.cols[k] as never);
       next[k] = a;
     }
-    cols = next;
+    this.cols = next;
     const al = new Uint8Array(cap);
-    al.set(alive);
-    alive = al;
+    al.set(this.alive);
+    this.alive = al;
     const fl = new Int32Array(cap);
-    fl.set(freeList);
-    freeList = fl;
+    fl.set(this.freeList);
+    this.freeList = fl;
   }
-  return {
-    get cols() {
-      return cols;
-    },
-    get alive() {
-      return alive;
-    },
-    get count() {
-      return count;
-    },
-    get end() {
-      return end;
-    },
-    get capacity() {
-      return cap;
-    },
-    alloc() {
-      let i: number;
-      if (nFree > 0) i = freeList[--nFree] as number;
-      else {
-        if (end === cap) grow();
-        i = end++;
-      }
-      for (const k in cols) cols[k][i] = 0;
-      alive[i] = 1;
-      count++;
-      return i;
-    },
-    free(i) {
-      if (!alive[i]) return;
-      alive[i] = 0;
-      freeList[nFree++] = i;
-      count--;
-    },
-    clear() {
-      alive.fill(0);
-      nFree = 0;
-      end = 0;
-      count = 0;
-    },
-  };
+}
+
+export function createSoA<S extends Schema>(schema: S, capacity = 64): SoA<S> {
+  return new Store(schema, capacity);
 }

@@ -91,7 +91,9 @@ describe('touch', () => {
     r.up(5, 80, 50, false);
     expect(log).toEqual(['touch:press:once', 'touch:drag:start', 'touch:drag:end']);
   });
+});
 
+describe('touch pinch', () => {
   it('second finger ends the drag and pinches: scale, rotate, midpoint', () => {
     const { r, log, last } = setup();
     r.down(1, 'touch', 0, 100, 100, 0, false);
@@ -132,7 +134,9 @@ describe('touch', () => {
     expect(last[3]?.afterPinch).toBe(true);
     expect(last[4]).toMatchObject({ x: 4, px: 0 });
   });
+});
 
+describe('touch pinch: extra fingers and cancel', () => {
   it('third finger is ignored; cancel ends the pinch', () => {
     const { r, log } = setup();
     r.down(1, 'touch', 0, 0, 0, 0, false);

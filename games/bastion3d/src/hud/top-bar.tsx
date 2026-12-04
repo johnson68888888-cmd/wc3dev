@@ -29,15 +29,15 @@ function waveChip(): { label: string; value: string; alarm: boolean } {
 
 const SPEEDS = [{ label: '暂停', title: '暂停（P）' }, { label: '1×' }, { label: '2×' }, { label: '3×' }];
 
-export function TopBar(): JSX.Element {
-  tick.value;
+const then = (f: () => void) => () => {
+  f();
+  focusGame();
+};
+
+function Stats(): JSX.Element {
   const w = waveChip();
-  const then = (f: () => void) => () => {
-    f();
-    focusGame();
-  };
   return (
-    <div id="top" class="hud">
+    <>
       <div class="chip" id="c-gold">
         <small>金币</small>
         <b class="num">{Math.floor(G.gold)}</b>
@@ -64,7 +64,13 @@ export function TopBar(): JSX.Element {
         <small>击杀</small>
         <b class="num">{G.kills}</b>
       </div>
-      <div class="spacer" />
+    </>
+  );
+}
+
+function Buttons(): JSX.Element {
+  return (
+    <>
       <button
         type="button"
         class="tbtn"
@@ -90,6 +96,17 @@ export function TopBar(): JSX.Element {
       <button type="button" class="tbtn" aria-pressed={pressed(Snd.on)} onClick={then(toggleSound)}>
         声音：{Snd.on ? '开' : '关'}
       </button>
+    </>
+  );
+}
+
+export function TopBar(): JSX.Element {
+  tick.value;
+  return (
+    <div id="top" class="hud">
+      <Stats />
+      <div class="spacer" />
+      <Buttons />
     </div>
   );
 }

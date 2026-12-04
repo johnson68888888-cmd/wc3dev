@@ -24,7 +24,7 @@ export type ArmOpts = {
 
 /** Arm on side sx (+1 left): shoulder - elbow - wrist, then the hand. */
 export function arm(F: Prims, sx: number, o: ArmOpts): void {
-  const { col, skin, sleeve = 'long', glove = null, claw = false, r = 1, cuff = null, skinFlag: sk = 1, seed = 0 } = o;
+  const { col, skin, sleeve = 'long', glove = null, claw = false, r = 1, skinFlag: sk = 1, seed = 0 } = o;
   const P = armPart(sx);
   const sh = F.J.sh(sx);
   const el = F.J.el(sx);
@@ -54,6 +54,16 @@ export function arm(F: Prims, sx: number, o: ArmOpts): void {
     paint,
     { tub: 12, seed, cap1: false },
   );
+  armTrim(F, sx, o, cut);
+  hand(F, sx, { col: glove || skin, skin: glove ? 0 : sk, claw, r });
+}
+
+/** Ragged sleeve edge (short / torn sleeves) and the wrist cuff. */
+function armTrim(F: Prims, sx: number, o: ArmOpts, cut: number): void {
+  const { col, sleeve = 'long', r = 1, cuff = null, seed = 0 } = o;
+  const P = armPart(sx);
+  const el = F.J.el(sx);
+  const wr = F.J.wr(sx);
   if (sleeve === 'short' || sleeve === 'torn') {
     const rag = {
       jag: sleeve === 'torn' ? 0.06 : 0.01,
@@ -80,7 +90,6 @@ export function arm(F: Prims, sx: number, o: ArmOpts): void {
       cuffOpts,
     );
   }
-  hand(F, sx, { col: glove || skin, skin: glove ? 0 : sk, claw, r });
 }
 
 export type HandOpts = { col: Rgb; skin?: number; claw?: boolean; r?: number };

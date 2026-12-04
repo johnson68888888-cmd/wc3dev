@@ -80,28 +80,31 @@ export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 
     t = nearestFree(t);
     if (t < 0) return null;
   }
+  if (!search(s, t, maxIter)) return null;
+  return stringPull(s, t, sx, sz, tx, tz);
+}
+/** Octile distance to the search target cell. */
+const aT = { ix: 0, iz: 0 };
+function hf(c: number): number {
+  const dx = Math.abs((c % N) - aT.ix),
+    dz = Math.abs(((c / N) | 0) - aT.iz);
+  return Math.max(dx, dz) + 0.414 * Math.min(dx, dz);
+}
+/** A* from cell s to cell t over unblocked cells (no corner cutting); fills aFrom. */
+function search(s: number, t: number, maxIter: number): boolean {
   aStamp++;
   const H = aHeap;
   H.clear();
-  const tix = t % N,
-    tiz = (t / N) | 0;
-  const hf = (c: number): number => {
-    const dx = Math.abs((c % N) - tix),
-      dz = Math.abs(((c / N) | 0) - tiz);
-    return Math.max(dx, dz) + 0.414 * Math.min(dx, dz);
-  };
+  aT.ix = t % N;
+  aT.iz = (t / N) | 0;
   aG[s] = 0;
   aFrom[s] = -1;
   aSeen[s] = aStamp;
   H.push(hf(s), s);
-  let found = false,
-    it = 0;
+  let it = 0;
   while (H.size && it++ < maxIter) {
     const c = H.pop();
-    if (c === t) {
-      found = true;
-      break;
-    }
+    if (c === t) return true;
     const ix = c % N,
       iz = (c / N) | 0,
       g = aG[c];
@@ -122,11 +125,13 @@ export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 
       }
     }
   }
-  if (!found) return null;
+  return false;
+}
+/** Waypoints along the found cells, dropping those visible from the previous kept one; ends at the target. */
+function stringPull(s: number, t: number, sx: number, sz: number, tx: number, tz: number): Path {
   const path: number[] = [];
   for (let c = t; c !== -1 && c !== s; c = aFrom[c]) path.push(c);
   path.reverse();
-  // string-pull: drop waypoints that have line of sight from the previous kept one
   const out: Path = [];
   let px = sx,
     pz = sz;

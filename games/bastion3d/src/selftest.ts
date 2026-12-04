@@ -108,50 +108,54 @@ export async function runTests(): Promise<void> {
     check('异常', false, e instanceof Error ? (e.stack ?? e.message) : e);
   }
   const simMs = performance.now() - t0;
-  // performance: 3000 zombies attacking the camp
-  let fps: FrameCost | null = null;
-  if (!TEST_QUICK) {
-    freshGame();
-    G.gold = 600;
-    G.wood = 600;
-    wallRing('wall', 86, 86, 106, 106, (x, z) => (x + z) % 9 === 0);
-    computeFlow();
-    for (let k = 0; k < 3000; k++) {
-      const a = R() * TAU,
-        r = 28 + R() * 50,
-        [x, z] = freeNear(Math.cos(a) * r, Math.sin(a) * r);
-      zSpawn(R() < 0.12 ? 1 : R() < 0.05 ? 2 : 0, x, z, true);
-    }
-    for (let k = 0; k < 8; k++) uSpawn(k % 3 ? 'ranger' : 'sniper', -3 + k, 6);
-    G.started = true;
-    CAM.orbit = false;
-    camFocus(0, 0);
-    CAM.tdist = CAM.dist = 70;
-    let simT = 0;
-    for (let k = 0; k < 30; k++) {
-      const a = performance.now();
-      simStep(1 / SIM_HZ);
-      simT += performance.now() - a;
-    }
-    check('性能：3000 只僵尸模拟一步 < 8 毫秒', simT / 30 < 8, `${(simT / 30).toFixed(2)} ms`);
-    await new Promise((r) => setTimeout(r, 300));
-    const fc = await measureFrameCost(40);
-    check(
-      '性能：3000 只僵尸每帧渲染耗时（含 GPU）< 33 毫秒',
-      fc.ms < 33,
-      `平均 ${fc.ms.toFixed(1)} ms（约 ${(1000 / fc.ms).toFixed(0)} fps），最慢 ${fc.max.toFixed(1)} ms，${(fc.tris / 1e6).toFixed(1)} 百万三角面，${fc.calls} 次绘制，画布 ${renderer.domElement.width}×${renderer.domElement.height}`,
-    );
-    fps = fc;
+  const fps = TEST_QUICK ? null : await perfChecks();
+  const pass = TR.filter((t) => t.ok).length;
+  window.__TEST = { pass, fail: TR.length - pass, results: TR, simMs, fps };
+  showResults(pass, simMs);
+}
+/** 3000 zombies attacking a walled camp: sim step cost, then frame cost with the GPU. */
+async function perfChecks(): Promise<FrameCost> {
+  freshGame();
+  G.gold = 600;
+  G.wood = 600;
+  wallRing('wall', 86, 86, 106, 106, (x, z) => (x + z) % 9 === 0);
+  computeFlow();
+  for (let k = 0; k < 3000; k++) {
+    const a = R() * TAU,
+      r = 28 + R() * 50,
+      [x, z] = freeNear(Math.cos(a) * r, Math.sin(a) * r);
+    zSpawn(R() < 0.12 ? 1 : R() < 0.05 ? 2 : 0, x, z, true);
   }
-  const pass = TR.filter((t) => t.ok).length,
-    fail = TR.length - pass;
-  window.__TEST = { pass, fail, results: TR, simMs, fps };
+  for (let k = 0; k < 8; k++) uSpawn(k % 3 ? 'ranger' : 'sniper', -3 + k, 6);
+  G.started = true;
+  CAM.orbit = false;
+  camFocus(0, 0);
+  CAM.tdist = CAM.dist = 70;
+  let simT = 0;
+  for (let k = 0; k < 30; k++) {
+    const a = performance.now();
+    simStep(1 / SIM_HZ);
+    simT += performance.now() - a;
+  }
+  check('性能：3000 只僵尸模拟一步 < 8 毫秒', simT / 30 < 8, `${(simT / 30).toFixed(2)} ms`);
+  await new Promise((r) => setTimeout(r, 300));
+  const fc = await measureFrameCost(40);
+  const canvas = `${renderer.domElement.width}×${renderer.domElement.height}`;
+  check(
+    '性能：3000 只僵尸每帧渲染耗时（含 GPU）< 33 毫秒',
+    fc.ms < 33,
+    `平均 ${fc.ms.toFixed(1)} ms（约 ${(1000 / fc.ms).toFixed(0)} fps），最慢 ${fc.max.toFixed(1)} ms，` +
+      `${(fc.tris / 1e6).toFixed(1)} 百万三角面，${fc.calls} 次绘制，画布 ${canvas}`,
+  );
+  return fc;
+}
+function showResults(pass: number, simMs: number): void {
   const p = document.createElement('div');
   p.id = 'testp';
   p.textContent =
     `测试 ${pass}/${TR.length} 通过（${(simMs / 1000).toFixed(1)} 秒）\n` +
-    TR.map((t) => (t.ok ? '✔ ' : '✘ ') + t.name + (t.info ? '  — ' + t.info : '')).join('\n');
-  p.style.borderColor = fail ? '#803020' : '#2d5a2a';
+    TR.map((t) => (t.ok ? '✔ ' : '✘ ') + t.name + (t.info ? `  — ${t.info}` : '')).join('\n');
+  p.style.borderColor = pass < TR.length ? '#803020' : '#2d5a2a';
   document.body.appendChild(p);
   console.log('TEST', pass, '/', TR.length, JSON.stringify(TR.filter((t) => !t.ok)));
 }

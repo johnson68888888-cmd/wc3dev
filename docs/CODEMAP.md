@@ -16,6 +16,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/brute/package.json` @wc3dev/brute package manifest.
 - `packages/brute/src/body.ts` boss body meshes: hips with trophy skulls, spiked torso and belly maw, neck, horned head, crown, jaw.
 - `packages/brute/src/data/anim.ts` boss animation numbers: rest pose and attack / roar keyframe tables.
+- `packages/brute/src/data/mats.ts` surface settings of the boss materials (colours, noise, bump, roughness, glow).
 - `packages/brute/src/index.ts` public API.
 - `packages/brute/src/limbs.ts` boss arms (fingers, thumb, wrist chains) and legs (feet with claws).
 - `packages/brute/src/mats.ts` bruteMats: flesh, bone, horn, metal, mouth, dark, eye, gem, pus materials.
@@ -200,6 +201,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/style/overlays.css` menu and end screen cards, loading / error screens, test panel.
 - `games/bastion3d/src/style/top-bar.css` resource strip, speed / sound controls, boss health bar.
 - `games/bastion3d/src/test-fixtures.ts` helpers for rule tests and selftest: freshGame, runSim, freeNear, findSpot, wallRing.
+- `games/bastion3d/src/tower-model.ts` watchtower model by level: timber frame, platform and roof, level 2 / 3 extras.
 - `games/bastion3d/src/tree-geo.ts` tree geometry: fir trunks with alpha-card branch whorls, bare dead tree.
 - `games/bastion3d/src/trees.ts` forest (instanced firs with swaying foliage, dead trees, distant pine ring) and rocks.
 - `games/bastion3d/src/tri-mat.ts` triplanar node material over a baked texture pair (albedo / normal), for buildings and rocks.
