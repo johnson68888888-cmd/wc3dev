@@ -90,7 +90,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/_template/vite.config.js` Shared single-file build config.
 
 ## games/bastion3d
-- `games/bastion3d/index.html` page: CSS, `#hud` root, selection box, loading / error overlays, loads `src/main.js`
+- `games/bastion3d/index.html` page: canvas, `#hud` root, selection box, loading / error overlays, loads `src/main.ts`.
 - `games/bastion3d/DESIGN.md` gameplay, numbers, controls, tech notes (Chinese)
 - `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
 - `games/bastion3d/e2e/controls.spec.ts` Playwright: real mouse / keyboard / touch drive selection, orders, camera, building.
