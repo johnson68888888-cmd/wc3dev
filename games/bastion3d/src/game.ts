@@ -1,5 +1,5 @@
 // Game state: resources, economy ticks, wave clock, win / lose, new game.
-import { bossDied, bossReset } from './boss.js';
+import { bossDied, bossReset } from './boss.ts';
 import { bDestroy, BLD, placeBuilding, territoryUpdate } from './buildings.ts';
 import { CMD } from './commands.ts';
 import { ECO_TICK, FIRST_WAVE, START, WAVES } from './data/game.ts';

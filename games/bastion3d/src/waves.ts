@@ -5,7 +5,7 @@ import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G } from './game.ts';
 import { blockedAt, cx2w, gBlock, N, NN, WORLD_SEED } from './grid.ts';
-import { bossSpawned } from './boss.js';
+import { bossSpawned } from './boss.ts';
 import { SR } from './sim-rng.ts';
 import { Z, zSpawn } from './zombies.ts';
 

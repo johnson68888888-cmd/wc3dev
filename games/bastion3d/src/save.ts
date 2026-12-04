@@ -1,7 +1,7 @@
 // Save / load: a structured-clone snapshot of the whole sim; a loaded game continues exactly like the original.
 import type { Recorded } from '@wc3dev/core';
 import { BLD, type Building } from './buildings.ts';
-import { BOSS } from './boss.js';
+import { BOSS } from './boss.ts';
 import { type Cmd, CMD } from './commands.ts';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { UDEF, type UnitKey } from './data/units.ts';

@@ -55,7 +55,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/e2e/save.spec.ts` Playwright: K saves to IndexedDB, L loads, the menu offers to continue after a reload.
 - `games/bastion3d/src/bake.js` procedural texture baking on the GPU (albedo + height + roughness -> albedo / normal maps)
 - `games/bastion3d/src/boss-view.js` boss animation following the sim, footstep / breath effects, death fall, health bar.
-- `games/bastion3d/src/boss.js` boss sim: targets, attack / roar timing, flow-field walking.
+- `games/bastion3d/src/boss.ts` boss sim: targets, attack / roar timing, flow-field walking.
 - `games/bastion3d/src/building-models.js` procedural building models (Kit), cached per model key.
 - `games/bastion3d/src/building-step.ts` building step: construction, repair, tower and mortar fire, deferred flow refresh.
 - `games/bastion3d/src/building-view.js` one model per live building following sim state (construction, turret, smoke, fire); site / territory / wall redraw on LAYOUT changes.

@@ -10,13 +10,15 @@ import { bDamage, BLD } from './buildings.ts';
 import { SOL, uDamage } from './units.ts';
 import { G } from './game.ts';
 
-/** act: 'idle' | 'walk' | 'attack' | 'roar'; t = seconds into it; seq bumps on every new act (the view replays it). */
-export const BOSS = { act: 'idle', t: 0, fired: false, seq: 0, atkCd: 0, roarT: 0 };
+export type BossAct = 'idle' | 'walk' | 'attack' | 'roar';
 
-export function bossReset() {
+/** act: 'idle' | 'walk' | 'attack' | 'roar'; t = seconds into it; seq bumps on every new act (the view replays it). */
+export const BOSS = { act: 'idle' as BossAct, t: 0, fired: false, seq: 0, atkCd: 0, roarT: 0 };
+
+export function bossReset(): void {
   Object.assign(BOSS, { act: 'idle', t: 0, fired: false, seq: 0, atkCd: 0, roarT: 0 });
 }
-function play(act) {
+function play(act: BossAct): void {
   if (BOSS.act === act && (act === 'idle' || act === 'walk')) return;
   BOSS.act = act;
   BOSS.t = 0;
@@ -24,15 +26,15 @@ function play(act) {
   BOSS.seq++;
 }
 /** Boss spawned: it enters roaring. */
-export function bossSpawned() {
+export function bossSpawned(): void {
   BOSS.roarT = 0;
   play('roar');
 }
-export function bossDied() {
+export function bossDied(): void {
   play('idle');
 }
 
-function impact(i) {
+function impact(i: number): void {
   const x = Z.x[i] + Math.sin(Z.yaw[i]) * D.reach;
   const z = Z.z[i] + Math.cos(Z.yaw[i]) * D.reach;
   EV.emit(E.bossImpact, x, 0, z);
@@ -46,14 +48,15 @@ function impact(i) {
   }
   for (const s of SOL) if (s.alive && Math.hypot(s.x - x, s.z - z) < D.impactR) uDamage(s, ZT[3].dmg);
 }
-function roar(i) {
+const alarm = (j: number): void => {
+  if (Z.state[j] === 0) Z.wakeT[j] = 0.2 + SR.zombies();
+};
+function roar(i: number): void {
   EV.emit(E.bossRoar);
-  zEach(Z.x[i], Z.z[i], D.wakeR, (j) => {
-    if (Z.state[j] === 0) Z.wakeT[j] = 0.2 + SR.zombies();
-  });
+  zEach(Z.x[i], Z.z[i], D.wakeR, alarm);
 }
 /** Advances the current act; attack and roar fire once at their moment. */
-function advance(i, dt) {
+function advance(i: number, dt: number): void {
   BOSS.t += dt;
   if (BOSS.fired) return;
   if (BOSS.act === 'attack' && BOSS.t >= D.impactAt) {
@@ -68,7 +71,7 @@ const busy = () => BOSS.act === 'attack' || BOSS.act === 'roar';
 const actDone = () => BOSS.t >= (BOSS.act === 'attack' ? D.attackDur : D.roarDur);
 
 /** Soldier in reach, else a building cell next to the body: [x, z] or null. */
-function findTarget(x, z) {
+function findTarget(x: number, z: number): [number, number] | null {
   for (const s of SOL) if (s.alive && Math.hypot(s.x - x, s.z - z) < D.solReach) return [s.x, s.z];
   const ix = Math.floor(x + HALF);
   const iz = Math.floor(z + HALF);
@@ -83,9 +86,12 @@ function findTarget(x, z) {
 }
 
 /** One sim step for the boss at zombie slot i (called from zUpdate). */
-export function bossStep(i, dt) {
+export function bossStep(i: number, dt: number): void {
   if (busy()) {
-    if (!actDone()) return advance(i, dt);
+    if (!actDone()) {
+      advance(i, dt);
+      return;
+    }
     play('walk');
   }
   BOSS.atkCd -= dt;
@@ -97,19 +103,30 @@ export function bossStep(i, dt) {
     Z.yaw[i] = Math.atan2(target[0] - x, target[1] - z);
     BOSS.atkCd = D.atkCd;
     play('attack');
-    return advance(i, dt);
+    advance(i, dt);
+    return;
   }
   if (BOSS.roarT > D.roarEvery) {
     BOSS.roarT = 0;
     play('roar');
-    return advance(i, dt);
+    advance(i, dt);
+    return;
   }
   play('walk');
   walk(i, dt);
 }
 
+const shove = { i: 0, x: 0, z: 0 };
+function shoveVisit(j: number, d2: number): void {
+  if (j === shove.i || Z.state[j] === 2) return;
+  const dd = Math.sqrt(d2) + 1e-3;
+  const p = ((D.shoveR - dd) / dd) * 0.5;
+  Z.x[j] += (Z.x[j] - shove.x) * p;
+  Z.z[j] += (Z.z[j] - shove.z) * p;
+}
+
 /** Heads along the flow field (toward the camp without one), turning smoothly, shoving small zombies aside. */
-function walk(i, dt) {
+function walk(i: number, dt: number): void {
   const x = Z.x[i];
   const z = Z.z[i];
   let dx = -x;
@@ -130,15 +147,12 @@ function walk(i, dt) {
   let nz = z + fz * sp * dt;
   if (blockedAt(nx + Math.sign(fx) * D.bodyR, z)) nx = x;
   if (blockedAt(nx, nz + Math.sign(fz) * D.bodyR)) nz = z;
-  zEach(nx, nz, D.shoveR, (j, d2) => {
-    if (j === i || Z.state[j] === 2) return;
-    const dd = Math.sqrt(d2) + 1e-3;
-    const p = ((D.shoveR - dd) / dd) * 0.5;
-    Z.x[j] += (Z.x[j] - nx) * p;
-    Z.z[j] += (Z.z[j] - nz) * p;
-  });
+  shove.i = i;
+  shove.x = nx;
+  shove.z = nz;
+  zEach(nx, nz, D.shoveR, shoveVisit);
   Z.x[i] = nx;
   Z.z[i] = nz;
 }
 /** Slot of the live boss, or -1. */
-export const bossIndex = () => (G.bossId < 0 ? -1 : zIndexOf(G.bossId));
+export const bossIndex = (): number => (G.bossId < 0 ? -1 : zIndexOf(G.bossId));

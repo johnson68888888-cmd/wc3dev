@@ -14,7 +14,7 @@ import { repairTargets } from './repair.ts';
 import { SOL, uSpawn } from './units.ts';
 import { sel } from './selection.ts';
 import { G } from './game.ts';
-import { bossSpawned } from './boss.js';
+import { bossSpawned } from './boss.ts';
 import { boss, bossView } from './boss-view.js';
 import { $, setSpeed } from './ui.js';
 import { placeUpdate } from './place.js';
