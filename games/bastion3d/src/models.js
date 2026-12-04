@@ -1,5 +1,4 @@
 // instanced crowd models (zombies, soldiers) and the procedural boss.
-import './flow.ts'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import * as THREE from 'three';
 import { clamp, fbm3, lerp, noise3, rng, smooth, TAU } from '@wc3dev/core';
 import { FIG_COL, FIG_PIV, figureGeo } from '@wc3dev/figure';

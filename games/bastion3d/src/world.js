@@ -1,5 +1,4 @@
 // grid, ground, forests, props, territory texture.
-import './bake.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, fbm3, rng, smooth, TAU } from '@wc3dev/core';

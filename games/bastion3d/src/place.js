@@ -1,5 +1,4 @@
 // building placement (ghost preview, wall lines, commit) and click selection; driven by controls.js.
-import './ui.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import * as THREE from 'three';
 import { V3 } from '@wc3dev/procgeo';
 import { PlacementGhost } from '@wc3dev/rts';

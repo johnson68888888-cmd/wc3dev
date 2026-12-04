@@ -2,7 +2,6 @@
 // Mouse: left click selects, left drag box-selects, right click orders, middle drag rotates, wheel zooms.
 // Touch: tap selects, drag pans, long press orders, two fingers pinch / twist / pan. While placing a building a drag
 // moves the preview (walls: draws the line) and the confirm bar builds it.
-import './place.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { clamp } from '@wc3dev/core';
 import { V3 } from '@wc3dev/procgeo';
 import { CAM, camFocus, canvas, groundAt, input, toScreen } from './render.js';

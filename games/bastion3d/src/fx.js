@@ -1,5 +1,4 @@
 // particles, shock rings, debris, projectile arrows, health bars, flames, synthesized sound.
-import './models.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import * as THREE from 'three';
 import { noise3, smooth, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy, merge, V3, xf } from '@wc3dev/procgeo';

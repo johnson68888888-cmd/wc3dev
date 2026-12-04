@@ -1,6 +1,5 @@
 // procedural texture baking on the GPU (albedo + height + roughness -> albedo / normal maps)
 // and the triplanar PBR material that uses them. Everything is generated at load time, no image files.
-import './render.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import * as THREE from 'three';
 import { NOISE } from './util.js';
 import { renderer } from './render.js';

@@ -1,5 +1,4 @@
 // In-browser view and performance checks (#test / #test-quick); gameplay rules are Node tests (*.test.ts).
-import './controls.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { TAU } from '@wc3dev/core';
 import { devSnap } from '@wc3dev/devtools';
 import { TEST_QUICK } from './util.js';

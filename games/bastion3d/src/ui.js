@@ -1,5 +1,4 @@
 // HUD: resources, wave timer, build bar, selection panel, minimap, messages, end screen.
-import './game.ts'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { clamp } from '@wc3dev/core';
 import { createInput } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
