@@ -115,5 +115,5 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/zombies.ts` zombie store (structure of arrays), spatial queries, damage and waking.
 
 ## games/boss
-- `games/boss/index.html` procedural boss viewer, one inline module (legacy, migration step 6)
+- `games/boss/index.html` procedural boss viewer, one inline module on `core` / `procgeo` (legacy, migration step 6)
 - `games/boss/e2e/smoke.spec.ts` Playwright smoke test

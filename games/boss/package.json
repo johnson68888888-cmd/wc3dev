@@ -8,7 +8,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@wc3dev/core": "*",
     "@wc3dev/devtools": "*",
+    "@wc3dev/procgeo": "*",
     "three": "*"
   }
 }
