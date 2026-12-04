@@ -1,0 +1,50 @@
+// Repair rules: cost from missing hp, timed repair, wall runs, repair-all includes the command centre.
+import { expect, test } from 'vitest';
+import { bDamage, BLD, placeBuilding } from './buildings.js';
+import { command } from './commands.ts';
+import { G } from './game.js';
+import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
+import { damagedBuildings, repairCost, repairTargets } from './upgrade.js';
+
+const ids = (list: { id: number }[]) => list.map((b) => b.id);
+
+test('repair: costs half the build cost times missing hp, finishes within 7 s', () => {
+  freshGame();
+  const h = placeBuilding('house', ...freeNearFp('house', -7, 5), true);
+  bDamage(h, h.mhp * 0.75);
+  expect(repairCost(h)).toEqual({ gold: 0, wood: 15 });
+  const w0 = G.wood;
+  expect(command({ t: 'repair', ids: ids(repairTargets(h)) })).toBe('');
+  expect(G.wood).toBe(w0 - 15);
+  expect(h.rep).toBeGreaterThan(0);
+  expect(repairCost(h)).toBeNull();
+  runSim(7.5);
+  expect([h.hp, h.rep]).toEqual([h.mhp, 0]);
+});
+
+test('repair: refused without money', () => {
+  freshGame();
+  const h = placeBuilding('house', ...freeNearFp('house', -7, 5), true);
+  G.gold = 0;
+  G.wood = 0;
+  bDamage(h, 100);
+  expect(command({ t: 'repair', ids: [h.id] })).toMatch(/^资源不足/);
+  expect(h.rep).toBe(0);
+});
+
+test('repair: one wall segment repairs its connected run; repair-all includes the command centre', () => {
+  freshGame();
+  const ws = [];
+  for (let k = 0; k < 4; k++) ws.push(placeBuilding('swall', -12.5, 8.5 + k, true));
+  for (const w of ws) bDamage(w, 300);
+  expect(repairTargets(ws[0]).length).toBe(4);
+  expect(command({ t: 'repair', ids: ids(repairTargets(ws[0])) })).toBe('');
+  expect(ws.every((w) => w.rep > 0)).toBe(true);
+  bDamage(BLD[0], 500);
+  expect(damagedBuildings()).toContain(BLD[0]);
+  expect(command({ t: 'repair', ids: ids(damagedBuildings()) })).toBe('');
+  expect(BLD[0].rep).toBeGreaterThan(0);
+  runSim(12);
+  expect(ws.every((w) => w.hp === w.mhp)).toBe(true);
+  expect(BLD[0].hp).toBe(BLD[0].mhp);
+});

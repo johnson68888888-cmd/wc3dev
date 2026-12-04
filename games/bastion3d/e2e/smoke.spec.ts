@@ -13,7 +13,7 @@ test('loads and starts a game', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('in-browser rule tests pass (#test-quick)', async ({ page }) => {
+test('in-browser view checks pass (#test-quick)', async ({ page }) => {
   const errors = await watchErrors(page);
   await page.goto(distUrl('bastion3d', '#test-quick'));
   const r = (await (
@@ -23,7 +23,7 @@ test('in-browser rule tests pass (#test-quick)', async ({ page }) => {
     })
   ).jsonValue()) as TestResult;
   expect(r.results.filter((t) => !t.ok)).toEqual([]);
-  expect(r.pass).toBeGreaterThan(40);
+  expect(r.pass).toBeGreaterThanOrEqual(9);
   expect(errors).toEqual([]);
 });
 

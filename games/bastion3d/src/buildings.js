@@ -61,7 +61,7 @@ export function placeBuilding(key, x, z, instant = false) {
     prog: instant ? 1 : 0,
     cd: 0,
     hitT: -99,
-    trees: [],
+    trees: /** @type {number[]} */ ([]), // claimed tree cells (sawmill)
     woodRate: 0,
     queue: [],
     qt: 0,

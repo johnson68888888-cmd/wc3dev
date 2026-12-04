@@ -33,7 +33,7 @@ export const G = {
   infected: 0,
   warned: false,
   lastInfMsg: -99,
-  spawnQ: [],
+  spawnQ: /** @type {{ side: number; type: number; t: number }[]} */ ([]),
   bossId: -1,
   bossDead: false,
   finalSpawned: false,

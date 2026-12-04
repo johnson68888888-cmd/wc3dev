@@ -1,0 +1,41 @@
+// Flow-field rules: walkers reach the camp, detour through gaps, break walls when fully enclosed.
+import { expect, test } from 'vitest';
+import { BLD } from './buildings.js';
+import { computeFlow, fDist, fNext } from './flow.js';
+import { cellIdx, gBld, gBlock } from './grid.ts';
+import { freeNear, freshGame, runSim, wallRing } from './test-fixtures.ts';
+import { Z, zSpawn } from './zombies.js';
+
+test('a walker 40 m out reaches the camp and attacks', () => {
+  freshGame(true);
+  zSpawn(0, ...freeNear(42, 8), true);
+  expect(runSim(60, () => Z.mode[0] === 1)).toBe(true);
+});
+
+test('the path detours through a gap in a stone wall instead of breaking it', () => {
+  freshGame();
+  wallRing('swall', 88, 88, 104, 104, (x, z) => x === 104 && z >= 95 && z <= 97);
+  computeFlow();
+  let c = cellIdx(...freeNear(0, 30));
+  let walls = 0;
+  for (let steps = 0; c >= 0 && fNext[c] >= 0 && steps < 500; steps++) {
+    c = fNext[c];
+    if (gBlock[c] === 2 && BLD[gBld[c]].def.wall) walls++;
+    if (fDist[c] === 0) break;
+  }
+  expect(walls).toBe(0);
+});
+
+test('a closed palisade ring stays reachable; walkers break in', () => {
+  freshGame(true);
+  const ring = wallRing('wall', 89, 89, 103, 103);
+  computeFlow();
+  expect(fDist[cellIdx(...freeNear(0, 30))]).toBeLessThan(Infinity);
+  for (let k = 0; k < 6; k++) zSpawn(0, ...freeNear(-1 + k * 0.5, 16), true);
+  expect(runSim(90, () => ring.some((b) => !b.alive))).toBe(true);
+  const inside = () => {
+    for (let i = 0; i < Z.n; i++) if (Math.abs(Z.x[i]) < 6.5 && Math.abs(Z.z[i]) < 6.5 && Z.state[i] === 1) return true;
+    return false;
+  };
+  expect(runSim(30, inside)).toBe(true);
+});
