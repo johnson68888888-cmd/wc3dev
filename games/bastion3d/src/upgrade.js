@@ -4,11 +4,11 @@ import './buildings.js'; // legacy: keeps the old file evaluation order until si
 import { scene } from './render.js';
 import { gBld, inMap, N } from './world.js';
 import { FLOW } from './flow.js';
-import { addFlame, fxDust, fxSparks, R, Snd } from './fx.js';
-import { inView } from './zombies.js';
+import { addFlame } from './fx.js';
 import { BDEF, BLD, modelFor, WALLS } from './buildings.js';
 import { G } from './game.js';
-import { costText, msg } from './ui.js';
+import { costText } from './ui.js';
+import { E, EV } from './events.ts';
 
 // levels 2.. of each upgradable building; cost is what that step costs
 const UPG = {
@@ -74,22 +74,19 @@ export function upgradeBuilding(b) {
       w.st = w.def;
       w.mhp = w.def.hp;
       w.hp = w.mhp * f;
-      if (n <= 40 && inView(w.x, 1, w.z, 2)) fxDust(w.x, w.z, 3, 0.8, 0.45);
+      EV.emit(E.upgraded, w.x, 0, w.z, 0, w.id);
     }
     if (!n) return '资源不足';
     WALLS.dirty = true;
     FLOW.dirty = true;
-    Snd.thump(0.25);
-    if (n < u.run.length) msg(`资源不足，只升级了 ${n} / ${u.run.length} 段`);
+    EV.emit(E.wallsUpgraded, 0, 0, 0, n, u.run.length);
     return '';
   }
   if (G.gold < u.gold || G.wood < u.wood) return '资源不足';
   G.gold -= u.gold;
   G.wood -= u.wood;
   setLevel(b, b.lv + 1);
-  fxDust(b.x, b.z, 16, 1.4, 0.9);
-  fxSparks(b.x, b.def.h * 0.8, b.z, 24, 5);
-  Snd.thump(0.35);
+  EV.emit(E.upgraded, b.x, 0, b.z, 0, b.id);
   return '';
 }
 export function setLevel(b, lv) {
@@ -191,7 +188,6 @@ function startRepairs(list) {
     b.rep = b.mhp - b.hp;
     n++;
   }
-  if (n) Snd.thump(0.2);
   return n;
 }
 export function damagedBuildings() {
@@ -202,7 +198,7 @@ export function repairCmd(list) {
   const q = repairQuote(list),
     n = startRepairs(list);
   if (!n) return `资源不足（需要 ${costText(q, true)}）`;
-  if (n < list.length) msg(`资源不足，先修理了 ${n} / ${list.length} 处`);
+  EV.emit(E.repairsStarted, 0, 0, 0, n, list.length);
   return '';
 }
 // per frame while b.rep > 0 (called from bUpdate). Full repair takes max(5, build time) seconds; half speed while under attack.
@@ -218,15 +214,5 @@ export function repairStep(b, dt) {
   if (b.def.wall) {
     WALLS.dirty = true;
     FLOW.soft = true;
-  }
-  if (b.fire && b.hp / b.mhp > 0.45) {
-    // put the fire out
-    b.fire.mesh.removeFromParent();
-    if (b.fire.light) b.fire.light.removeFromParent();
-    b.fire = null;
-  }
-  if (R() < dt * (b.def.wall ? 1.5 : 5) && inView(b.x, 1, b.z, b.def.w)) {
-    const h = b.def.wall ? 1.4 : b.def.h * (0.3 + R() * 0.5);
-    fxSparks(b.x + (R() - 0.5) * b.def.w * 0.8, h, b.z + (R() - 0.5) * b.def.w * 0.8, 3, 2.5);
   }
 }

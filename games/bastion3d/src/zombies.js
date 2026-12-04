@@ -1,14 +1,15 @@
 // zombie horde simulation (structure of arrays), spatial hash, steering, attacks, rendering.
 import './fx.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import * as THREE from 'three';
-import { angDiff, clamp, createGridHash, TAU } from '@wc3dev/core';
+import { angDiff, createGridHash, TAU } from '@wc3dev/core';
 import { crowdMat } from './util.js';
 import { camera } from './render.js';
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, HALF, N } from './world.js';
 import { fDist, fNext } from './flow.js';
 import { Crowd, FPIV, ZGEO, ZPIV } from './models.js';
-import { blobPush, fxBlood, fxDecal, fxDust, hpPush, R, Snd } from './fx.js';
+import { blobPush, hpPush } from './fx.js';
 import { SR } from './sim-rng.ts';
+import { E, EV } from './events.ts';
 import { bDamage, BLD } from './buildings.js';
 import { SOL, uDamage } from './units.js';
 import { bossStep, G, onBossDeath } from './game.js';
@@ -175,15 +176,14 @@ function zWake(i) {
   zEach(Z.x[i], Z.z[i], 8, (j) => {
     if (Z.state[j] === 0 && Z.wakeT[j] <= 0) Z.wakeT[j] = 0.25 + SR.zombies() * 1.2;
   });
-  if (R() < 0.3) Snd.groan();
+  EV.emit(E.zombieWake, Z.x[i], 0, Z.z[i]);
 }
 export function zDamage(i, dmg, sx, sz) {
   if (i < 0 || i >= Z.n || Z.state[i] === 2) return false;
   Z.hp[i] -= dmg;
   Z.hitT[i] = G.time;
   if (Z.state[i] === 0) zWake(i);
-  if (Z.type[i] !== 3) fxBlood(Z.x[i], 1.2 * Z.sc[i], Z.z[i], dmg > 30 ? 6 : 3, 1.5);
-  else fxBlood(Z.x[i], 3.2, Z.z[i], 4, 3);
+  EV.emit(E.zombieHit, Z.x[i], Z.type[i] === 3 ? 3.2 : 1.2 * Z.sc[i], Z.z[i], dmg, Z.type[i]);
   if (Z.hp[i] <= 0) {
     zKill(i);
     return true;
@@ -202,17 +202,12 @@ export function zDamageArea(x, z, r, dmg) {
   return k;
 }
 export function zKill(i) {
-  fxDecal(Z.x[i], Z.z[i], Z.type[i] === 2 ? 2.6 : Z.type[i] === 3 ? 5 : 1.3 + R() * 0.6);
+  EV.emit(E.zombieDie, Z.x[i], 0, Z.z[i], 0, Z.type[i]);
   Z.state[i] = 2;
   Z.mode[i] = 2;
   Z.mt[i] = 0;
   Z.hp[i] = 0;
   G.kills++;
-  fxBlood(Z.x[i], 1.0, Z.z[i], Z.type[i] === 2 ? 26 : 10, Z.type[i] === 2 ? 3.5 : 2.2);
-  if (Z.type[i] === 2) {
-    fxDust(Z.x[i], Z.z[i], 10, 1.5, 0.8);
-    Snd.thump(0.5);
-  }
   if (Z.type[i] === 3) onBossDeath(i);
 }
 

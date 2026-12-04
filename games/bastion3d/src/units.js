@@ -7,12 +7,12 @@ import { scene } from './render.js';
 import { blockedAt, cellIdx, cx2w, N } from './world.js';
 import { astar, nearestFree } from './flow.js';
 import { Crowd, rangerGeo, sniperGeo, SPIV } from './models.js';
-import { _dummy, blobPush, fireProj, fxBlood, fxSparks, hpPush } from './fx.js';
+import { _dummy, blobPush, fireProj, hpPush } from './fx.js';
 import { SR } from './sim-rng.ts';
+import { E, EV } from './events.ts';
 import { inView, Z, zEach, zNearest, zSpawn, ZT } from './zombies.js';
 import { BLD } from './buildings.js';
 import { G } from './game.js';
-import { msg } from './ui.js';
 export const UDEF = {
   ranger: {
     key: 'ranger',
@@ -49,6 +49,8 @@ export const UDEF = {
     sc: 1.18,
   },
 };
+/** Unit kinds in UDEF order (event payloads carry the index). */
+export const UNIT_KEYS = Object.keys(UDEF);
 export const SOL = []; // slots are reused; zombies keep slot indices as targets
 let solNextId = 1;
 /** Removes every soldier and restarts ids (new game). */
@@ -105,7 +107,7 @@ export function uDamage(s, dmg) {
   if (!s.alive) return;
   s.hp -= dmg;
   s.hitT = G.time;
-  fxBlood(s.x, 1.2, s.z, 3, 1.5);
+  EV.emit(E.soldierHit, s.x, 1.2, s.z);
   if (s.hp <= 0) {
     s.alive = false;
     s.dying = true;
@@ -161,7 +163,6 @@ export function uOrder(units, x, z) {
     s.tid = -1;
     s.stuck = 0;
   });
-  fxMarker(x, z);
 }
 let markerT = 9;
 const marker = new THREE.Mesh(
@@ -185,11 +186,7 @@ export function uUpdate(dt) {
         s.dying = false;
         zSpawn(0, s.x, s.z, true);
         G.infected++;
-        fxBlood(s.x, 0.5, s.z, 12, 2);
-        if (G.time - (G.lastInfMsg || -99) > 6) {
-          G.lastInfMsg = G.time;
-          msg('一名士兵倒下，化作了行尸', 'warn');
-        }
+        EV.emit(E.soldierRise, s.x, 0.5, s.z);
       }
       continue;
     }
@@ -228,7 +225,7 @@ export function uUpdate(dt) {
           def.dmg,
           def.key === 'sniper' ? { spd: 70, arc: 0.3, scale: 1.3 } : { spd: 45 },
         );
-        if (def.key === 'sniper') fxSparks(s.x + Math.sin(s.yaw) * 0.7, 1.35, s.z + Math.cos(s.yaw) * 0.7, 3, 2);
+        if (def.key === 'sniper') EV.emit(E.sniperShot, s.x + Math.sin(s.yaw) * 0.7, 1.35, s.z + Math.cos(s.yaw) * 0.7);
       }
       s.mode = 1;
     } else if (moving) {
@@ -339,7 +336,7 @@ export function uUpdate(dt) {
       s.pi = 0;
       s.gx = rx;
       s.gz = rz;
-      msg(`${def.name}训练完成`, 'good');
+      EV.emit(E.trained, s.x, 0, s.z, 0, UNIT_KEYS.indexOf(def.key));
     }
   }
   if (markerT < 1) {

@@ -4,16 +4,16 @@ import * as THREE from 'three';
 import { angDiff, rng } from '@wc3dev/core';
 import { Kit, stakeGeo } from '@wc3dev/kit';
 import { beamGeo, merge, roughBox, tubeGeo, V3, xf } from '@wc3dev/procgeo';
-import { camShake, scene } from './render.js';
+import { scene } from './render.js';
 import { gBld, gBlock, gClaim, HALF, inMap, M, N, siteUpdate, terrData, terrTex } from './world.js';
 import { FLOW } from './flow.js';
-import { _dummy, addFlame, emit, fireProj, FX, fxDebris, fxDust, fxFlash, fxShock, hpPush, R, Snd } from './fx.js';
+import { _dummy, addFlame, emit, fireProj, FX, fxDust, fxSparks, hpPush, R } from './fx.js';
 import { SR } from './sim-rng.ts';
+import { E, EV } from './events.ts';
 import { inView, Z, zEach, zNearest, zNearestExcept, zSpawn } from './zombies.js';
 import { repairStep } from './upgrade.js';
 import { sel } from './units.js';
 import { G, gameOver } from './game.js';
-import { msg } from './ui.js';
 import { selectNone } from './place.js';
 export const BDEF = {
   cc: {
@@ -586,6 +586,7 @@ export function placeBuilding(key, x, z, instant = false) {
     qt: 0,
     rally: null,
     aimYaw: 0,
+    shotT: -99,
   };
   BLD.push(b);
   for (const c of fp.cells) {
@@ -609,9 +610,8 @@ export function placeBuilding(key, x, z, instant = false) {
     }
     if (key === 'tower') addFlame(b.group, 0.75, 5.7, 0.75, 0.45, false);
   }
-  if (!instant) {
-    fxDust(b.x, b.z, def.wall ? 3 : 14, 1.2, def.wall ? 0.5 : 0.9);
-  } else onBuildingDone(b);
+  if (!instant) EV.emit(E.placed, b.x, 0, b.z, 0, b.id);
+  else onBuildingDone(b);
   FLOW.dirty = true;
   return b;
 }
@@ -619,7 +619,6 @@ function onBuildingDone(b) {
   b.done = true;
   b.prog = 1;
   b.hp = Math.max(b.hp, b.mhp * (b.hpAtDone ?? 1));
-  if (b.group) b.group.position.y = 0;
   if (b.def.wall) WALLS.dirty = true;
   if (b.def.key === 'saw') sawClaim(b);
   if (b.def.terr) territoryUpdate();
@@ -676,13 +675,7 @@ export function bDamage(b, dmg) {
   b.hp -= dmg;
   b.hitT = G.time;
   if (b.def.wall) WALLS.dirty = true;
-  if (R() < 0.35) {
-    fxDust(b.x + (R() - 0.5) * b.def.w, b.z + (R() - 0.5) * b.def.w, 2, 1, 0.5);
-  }
-  if (dmg >= 40) {
-    fxDebris(b.x, b.z, 2, 3, 0.1);
-    Snd.thump(0.25);
-  }
+  EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);
   if (b.def.wall && b.mhp - b.hp > 0) FLOW.soft = true; // wall cost depends on hp
   if (b.hp <= 0) bDestroy(b);
 }
@@ -705,22 +698,11 @@ export function bDestroy(b, quiet = false) {
   G.dirtyEco = true;
   if (sel.b === b) selectNone();
   if (quiet) return;
-  const big = b.def.w >= 3;
-  fxDebris(b.x, b.z, big ? 22 : 6, big ? 7 : 4, big ? 0.25 : 0.12);
-  fxDust(b.x, b.z, big ? 40 : 10, big ? 3 : 1.8, big ? 1.6 : 0.8, 2.2);
-  if (big) {
-    fxShock(b.x, b.z, b.def.w * 2.2, false);
-    fxFlash(b.x, 2, b.z, 40);
-  }
-  Snd.crash();
-  if (inView(b.x, 1, b.z, 4)) camShake(big ? 0.35 : 0.1);
+  EV.emit(E.bldDestroyed, b.x, 0, b.z, 0, b.id);
   if (b.def.key === 'house') {
     for (let k = 0; k < 4; k++) zSpawn(0, b.x + (SR.buildings() - 0.5) * 2.4, b.z + (SR.buildings() - 0.5) * 2.4, true);
     G.infected += 4;
-    msg(`民居被攻破，涌出 4 只行尸！`, 'warn');
-  } else if (b.def.key === 'cc') {
-    gameOver(false);
-  } else if (!b.def.wall) msg(`${b.def.name}被摧毁`, 'warn');
+  } else if (b.def.key === 'cc') gameOver(false);
 }
 
 // ---------------------------------------------------------------- per-frame update
@@ -732,9 +714,7 @@ export function bUpdate(dt) {
     if (!b.done) {
       b.prog = Math.min(1, b.prog + dt / def.bt);
       b.hp = Math.min(b.mhp, b.hp + (b.mhp * 0.9 * dt) / def.bt);
-      if (b.group) b.group.position.y = -def.h * (1 - b.prog) * 0.85;
       if (def.wall) WALLS.dirty = true;
-      if (!def.wall && R() < dt * 6) fxDust(b.x + (R() - 0.5) * def.w, b.z + (R() - 0.5) * def.w, 1, 0.6, 0.6);
       if (b.prog >= 1) {
         b.hpAtDone = b.hp / b.mhp;
         onBuildingDone(b);
@@ -764,61 +744,67 @@ export function bUpdate(dt) {
               scale: 2.4,
               arc: 1.2,
             });
-            b.recoil = 1;
+            b.shotT = G.time;
           }
         } else b.cd = 0.15;
       }
-      if (b.top) {
-        b.top.rotation.y += angDiff(b.top.rotation.y, b.aimYaw) * Math.min(1, dt * 6);
-        b.recoil = Math.max(0, (b.recoil || 0) - dt * 3);
-        b.top.position.z = 0;
-        b.top.position.y = 1.1 - 0.05 * b.recoil;
-      }
-    }
-    // smoke and fire when damaged
-    const f = b.hp / b.mhp;
-    if (!def.wall && f < 0.6) {
-      b.smokeT -= dt;
-      if (b.smokeT <= 0) {
-        b.smokeT = 0.12 + f * 0.4;
-        emit(
-          FX.smoke,
-          b.x + (R() - 0.5) * def.w * 0.6,
-          def.h * 0.6,
-          b.z + (R() - 0.5) * def.w * 0.6,
-          (R() - 0.5) * 0.3,
-          1.2 + R(),
-          (R() - 0.5) * 0.3,
-          3 + R() * 2,
-          1.2 + R(),
-        );
-      }
-      if (f < 0.3 && !b.fire)
-        b.fire = addFlame(
-          b.group,
-          (R() - 0.5) * def.w * 0.4,
-          def.h * 0.45,
-          (R() - 0.5) * def.w * 0.4,
-          0.9 + def.w * 0.15,
-        );
     }
   }
   if (FLOW.soft) {
-    flowSoftT = (flowSoftT || 0) + dt;
-    if (flowSoftT > 2) {
-      flowSoftT = 0;
+    FLOW.softT += dt;
+    if (FLOW.softT > 2) {
+      FLOW.softT = 0;
       FLOW.soft = false;
       FLOW.dirty = true;
     }
   }
+}
+let siteDirty = true;
+
+/** Per display frame: models follow building state (construction, turret, smoke, fire, repair sparks). */
+export function bView(dt) {
+  for (const b of BLD) if (b.alive) bViewOne(b, dt);
   if (WALLS.dirty) wallsRebuild();
   if (siteDirty) {
     siteDirty = false;
     siteUpdate(BLD);
   }
 }
-let siteDirty = true;
-let flowSoftT = 0;
+function bViewOne(b, dt) {
+  const def = b.def;
+  if (b.group) b.group.position.y = b.done ? 0 : -def.h * (1 - b.prog) * 0.85;
+  if (!b.done) {
+    if (!def.wall && R() < dt * 6) fxDust(b.x + (R() - 0.5) * def.w, b.z + (R() - 0.5) * def.w, 1, 0.6, 0.6);
+    return;
+  }
+  if (b.top) {
+    b.top.rotation.y += angDiff(b.top.rotation.y, b.aimYaw) * Math.min(1, dt * 6);
+    b.top.position.y = 1.1 - 0.05 * Math.max(0, 1 - (G.time - b.shotT) * 3);
+  }
+  const f = b.hp / b.mhp;
+  if (b.fire && f > 0.45) {
+    b.fire.mesh.removeFromParent();
+    if (b.fire.light) b.fire.light.removeFromParent();
+    b.fire = null;
+  }
+  if (b.rep > 0 && R() < dt * (def.wall ? 1.5 : 5) && inView(b.x, 1, b.z, def.w)) {
+    const h = def.wall ? 1.4 : def.h * (0.3 + R() * 0.5);
+    fxSparks(b.x + (R() - 0.5) * def.w * 0.8, h, b.z + (R() - 0.5) * def.w * 0.8, 3, 2.5);
+  }
+  if (def.wall || f >= 0.6) return;
+  b.smokeT -= dt;
+  if (b.smokeT <= 0) {
+    b.smokeT = 0.12 + f * 0.4;
+    const w = def.w;
+    const x = b.x + (R() - 0.5) * w * 0.6;
+    const z = b.z + (R() - 0.5) * w * 0.6;
+    emit(FX.smoke, x, def.h * 0.6, z, (R() - 0.5) * 0.3, 1.2 + R(), (R() - 0.5) * 0.3, 3 + R() * 2, 1.2 + R());
+  }
+  if (f < 0.3 && !b.fire) {
+    const w = def.w;
+    b.fire = addFlame(b.group, (R() - 0.5) * w * 0.4, def.h * 0.45, (R() - 0.5) * w * 0.4, 0.9 + w * 0.15);
+  }
+}
 export function bRenderBars() {
   for (const b of BLD) {
     if (!b.alive) continue;

@@ -20,7 +20,7 @@ import { computeFlow, FLOW } from './flow.js';
 import { createStepLoop } from '@wc3dev/core';
 import { blobBegin, blobEnd, hpBegin, hpEnd, stepFx, stepProjs } from './fx.js';
 import { frustumUpdate, Z, zRender, ZS, zSpawn, zUpdate } from './zombies.js';
-import { BLD, bRenderBars, bUpdate, placeBuilding } from './buildings.js';
+import { BLD, bRenderBars, bUpdate, bView, placeBuilding } from './buildings.js';
 import { damagedBuildings, repairCmd, setLevel, upgradeBuilding } from './upgrade.js';
 import { sel, SOL, uOrder, uRender, uSpawn, uUpdate } from './units.js';
 import { boss, bossRender, callWaveNow, G, gameUpdate, newGame } from './game.js';
@@ -29,9 +29,15 @@ import { place, placeUpdate, startPlace } from './place.js';
 import { controlsUiUpdate } from './controls.js';
 import { fpsHook, runTests } from './selftest.js';
 import { stateHash } from './state-hash.ts';
+import { presentEvents, presentReset } from './present.js';
 /** Fixed simulation rate; rendering runs at display rate (no interpolation yet, hence 60 Hz, not 20). */
 export const SIM_HZ = 60;
 const loop = createStepLoop(SIM_HZ, 12);
+function stepAndPresent(dt) {
+  simStep(dt);
+  presentEvents();
+}
+/** One fixed simulation step. Emits events into EV; the caller presents or clears them. */
 export function simStep(dt) {
   G.step++;
   G.time += dt;
@@ -60,6 +66,7 @@ for (const b of diffButtons) {
 }
 function startGame() {
   newGame(chosenDiff, (Math.random() * 2 ** 31) | 0);
+  presentReset();
   loop.reset();
   G.started = true;
   CAM.orbit = false;
@@ -84,7 +91,8 @@ function frame(now) {
   if (fpsHook) fpsHook(now);
   GU.uTime.value += rdt;
   if (G.started) {
-    loop.advance(rdt * G.speed, simStep);
+    loop.advance(rdt * G.speed, stepAndPresent);
+    presentEvents();
     stepFx(rdt * G.speed);
   } else stepFx(rdt);
   renderFrame(rdt);
@@ -112,6 +120,7 @@ export function renderFrame(rdt) {
   zRender();
   uRender();
   bRenderBars();
+  bView(G.speed > 0 ? rdt * G.speed : 0);
   hpEnd();
   blobEnd();
   bossRender(G.speed > 0 ? rdt * G.speed : 0);

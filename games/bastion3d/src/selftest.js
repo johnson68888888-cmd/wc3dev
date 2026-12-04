@@ -8,7 +8,7 @@ import { cellIdx, cx2w, gBld, gBlock, gClaim, HALF, N } from './world.js';
 import { computeFlow, fDist, fNext, nearestFree } from './flow.js';
 import { R } from './fx.js';
 import { Z, zDamage, zIndexOf, zKill, zSpawn } from './zombies.js';
-import { bDamage, BDEF, bDestroy, BLD, footprint, placeBuilding, placeCheck, wallMeshes } from './buildings.js';
+import { bDamage, BDEF, bDestroy, BLD, bView, footprint, placeBuilding, placeCheck, wallMeshes } from './buildings.js';
 import {
   damagedBuildings,
   repairCmd,
@@ -22,6 +22,7 @@ import { popUsed, sel, SOL, trainUnit, uSpawn } from './units.js';
 import { boss, ecoRecalc, G, newGame, WAVES, waveSize } from './game.js';
 import { $, demolishSelected, setSpeed } from './ui.js';
 import { renderFrame, simStep } from './main.js';
+import { presentEvents } from './present.js';
 const TR = [];
 function check(name, ok, info = '') {
   TR.push({ name, ok: !!ok, info: String(info) });
@@ -29,6 +30,8 @@ function check(name, ok, info = '') {
 function runSim(sec, until) {
   for (let t = 0; t < sec; t += 0.05) {
     simStep(0.05);
+    presentEvents();
+    bView(0.05);
     if (until && until()) return true;
   }
   return !!(until && until());
@@ -463,6 +466,6 @@ window.__gallery = () => {
     Z.vr[j] = vr;
     Z.yaw[j] = 0.25;
   });
-  __view(-1, 7, 24);
+  window.__view(-1, 7, 24);
 };
 window.__shot = (name) => devSnap(renderer.domElement, name);

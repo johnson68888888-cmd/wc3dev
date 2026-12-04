@@ -1,17 +1,16 @@
 // game state, economy, dormant clusters, waves, boss AI, win / lose, new game.
 import './units.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { angDiff, rng, smooth, TAU } from '@wc3dev/core';
-import { TEST } from './util.js';
 import { camShake } from './render.js';
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, gClaim, HALF, inMap, N, NN, WORLD_SEED } from './world.js';
 import { computeFlow, fDist, FLOW, fNext } from './flow.js';
 import { makeBoss } from './models.js';
-import { emit, FX, fxCrack, fxDebris, fxDust, fxFlash, fxShock, fxSparks, projs, R, Snd } from './fx.js';
+import { fxDust, fxShock, projs, R, Snd } from './fx.js';
 import { seedSim, SR } from './sim-rng.ts';
-import { distToCell, inView, Z, zEach, zIndexOf, zClear, zSpawn, ZT } from './zombies.js';
+import { E, EV } from './events.ts';
+import { distToCell, Z, zEach, zIndexOf, zClear, zSpawn, ZT } from './zombies.js';
 import { bDamage, bDestroy, BLD, placeBuilding, territoryUpdate, wallsRebuild } from './buildings.js';
 import { SOL, uClear, uDamage, uSpawn } from './units.js';
-import { msg, showEnd } from './ui.js';
 export const G = {
   started: false,
   over: false,
@@ -138,15 +137,14 @@ function startWave(k) {
     G.bossSpawnT = G.time + 8;
     G.bossSide = sides[Math.floor(SR.waves() * 4)];
   }
-  const names = ['东', '西', '南', '北'];
-  msg(
-    k >= WAVES
-      ? `最终尸潮！四面八方 ${total} 只僵尸，尸王亲临！`
-      : `第 ${k} 波尸潮从${sides.map((s) => names[s]).join('、')}面来袭（${total} 只）`,
-    'warn',
+  EV.emit(
+    E.waveStart,
+    total,
+    0,
+    0,
+    k,
+    sides.reduce((m, s) => m | (1 << s), 0),
   );
-  Snd.horn();
-  camShake(0.15);
 }
 function pickSides(n) {
   const a = [0, 1, 2, 3];
@@ -174,8 +172,7 @@ function spawnFromQueue() {
     boss.play('roar');
     bossS.roarT = 0;
     bossS.sink = 0;
-    document.getElementById('bossbar').hidden = false;
-    msg('尸王出现了！', 'warn');
+    EV.emit(E.bossSpawn, Z.x[i], 0, Z.z[i]);
   }
 }
 
@@ -183,19 +180,10 @@ function spawnFromQueue() {
 const bossS = { roarT: 0, sink: 0, atkCd: 0, x: 0, z: 0, deadT: 0 };
 export const boss = makeBoss({
   step(p) {
-    fxDust(p.x, p.z, 8, 1.6, 0.9);
-    Snd.thump(0.5);
-    if (inView(p.x, 1, p.z, 3)) camShake(0.12);
+    EV.emit(E.bossStep, p.x, 0, p.z);
   },
   impact(p) {
-    fxCrack(p.x, p.z, 1);
-    fxShock(p.x, p.z, 9, true);
-    fxDebris(p.x, p.z, 18, 7, 0.16);
-    fxDust(p.x, p.z, 50, 4, 1.3, 2);
-    fxSparks(p.x, 0.3, p.z, 30, 7);
-    fxFlash(p.x, 1.5, p.z, 60);
-    Snd.slam();
-    camShake(0.7);
+    EV.emit(E.bossImpact, p.x, 0, p.z);
     const R2 = 3.8;
     for (const b of BLD) {
       if (!b.alive) continue;
@@ -207,8 +195,7 @@ export const boss = makeBoss({
     for (const s of SOL) if (s.alive && Math.hypot(s.x - p.x, s.z - p.z) < R2) uDamage(s, ZT[3].dmg);
   },
   roar() {
-    Snd.roar();
-    camShake(0.4);
+    EV.emit(E.bossRoar);
     const i = zIndexOf(G.bossId);
     if (i >= 0)
       zEach(Z.x[i], Z.z[i], 30, (j) => {
@@ -216,18 +203,7 @@ export const boss = makeBoss({
       });
   },
   breath(p, fwd) {
-    if (R() < 0.6)
-      emit(
-        FX.breath,
-        p.x,
-        p.y,
-        p.z,
-        fwd.x * 3 + (R() - 0.5),
-        fwd.y * 3 + R() * 0.5,
-        fwd.z * 3 + (R() - 0.5),
-        1 + R() * 0.6,
-        0.35 + R() * 0.3,
-      );
+    EV.emit(E.bossBreath, p.x, p.y, p.z, Math.atan2(fwd.x, fwd.z));
   },
 });
 const BOSS_SCALE = 1.35;
@@ -358,10 +334,8 @@ export function onBossDeath(i) {
   G.bossDead = true;
   bossS.deadT = 0;
   bossS.fell = false;
-  document.getElementById('bossbar').hidden = true;
   boss.play('idle');
-  Snd.roar();
-  msg('尸王倒下了！清剿剩余的尸潮！', 'good');
+  EV.emit(E.bossDie, Z.x[i], 0, Z.z[i]);
 }
 
 // ---------------------------------------------------------------- main game update
@@ -378,7 +352,7 @@ export function gameUpdate(dt) {
     const left = G.nextWave - G.time;
     if (left <= 30 && !G.warned) {
       G.warned = true;
-      msg(G.wave + 1 >= WAVES ? '最终尸潮将在 30 秒后到来……' : `第 ${G.wave + 1} 波尸潮将在 30 秒后到来`, 'warn');
+      EV.emit(E.waveWarn, 0, 0, 0, G.wave + 1);
     }
     if (left <= 0) {
       G.wave++;
@@ -406,19 +380,12 @@ export function gameOver(win) {
   if (G.over) return;
   G.over = true;
   G.won = win;
-  if (!TEST) setTimeout(() => showEnd(win), win ? 1500 : 2500);
-  if (!win) {
-    const cc = BLD.find((b) => b.def.key === 'cc');
-    if (cc) {
-      fxShock(cc.x, cc.z, 14, true);
-      fxFlash(cc.x, 3, cc.z, 80);
-      camShake(1);
-    }
-  }
+  EV.emit(E.gameOver, 0, 0, 0, win ? 1 : 0);
 }
 
 export function newGame(diff, seed = 1) {
   seedSim(seed);
+  EV.clear();
   for (const b of BLD) if (b.alive) bDestroy(b, true);
   BLD.length = 0;
   gBld.fill(-1);
@@ -456,13 +423,14 @@ export function newGame(diff, seed = 1) {
   boss.root.rotation.set(0, 0, 0);
   boss.root.position.set(0, 0, 0);
   boss.play('idle');
-  document.getElementById('bossbar').hidden = true;
   placeBuilding('cc', 0, 0, true);
   territoryUpdate();
   wallsRebuild();
   for (let k = 0; k < 4; k++) uSpawn('ranger', -1.5 + k, 4.2);
   computeFlow();
   FLOW.last = 0;
+  FLOW.soft = false;
+  FLOW.softT = 0;
   spawnDormant(rng(WORLD_SEED + Math.floor(diff * 10)));
   ecoRecalc();
 }

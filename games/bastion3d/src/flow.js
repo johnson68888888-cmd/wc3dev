@@ -14,7 +14,7 @@ const DIRS = [
   [-1, 1, Math.SQRT2],
   [-1, -1, Math.SQRT2],
 ];
-export const FLOW = { dirty: true, last: -1, soft: false }; // soft: wall hp changed, recompute the flow field soon
+export const FLOW = { dirty: true, last: -1, soft: false, softT: 0 }; // soft: wall hp changed, recompute the flow field soon
 // binary min-heap on (key, value)
 class Heap {
   constructor(cap) {

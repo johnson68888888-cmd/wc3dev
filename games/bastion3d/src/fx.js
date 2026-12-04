@@ -8,6 +8,7 @@ import { _hit, camera, PU, scene } from './render.js';
 import { TX } from './bake.js';
 import { M } from './world.js';
 import { Z, zDamage, zDamageArea } from './zombies.js';
+import { E, EV } from './events.ts';
 function makePoints(n, color, blending) {
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(n * 3),
@@ -279,7 +280,7 @@ export function fireProj(sx, sy, sz, zi, dmg, o = {}) {
     y: sy,
     z: sz,
   });
-  if (o.sound !== false) Snd.twang(o.scale > 1.5 ? 1 : 0.35);
+  if (o.sound !== false) EV.emit(E.projFired, sx, sy, sz, o.scale ?? 1);
 }
 /** Projectiles are simulation (they deal damage); called from simStep, not from stepFx. */
 export function stepProjs(dt) {
@@ -302,11 +303,7 @@ export function stepProjs(dt) {
     if (p.t >= 1) {
       if (p.splash > 0) {
         zDamageArea(p.x, p.z, p.splash, p.dmg);
-        fxDust(p.x, p.z, 10, 2.5, 0.7);
-        fxSparks(p.x, 0.5, p.z, 12, 5);
-        fxShock(p.x, p.z, p.splash * 1.6, true);
-        fxFlash(p.x, 1, p.z, 25);
-        Snd.thump(0.35);
+        EV.emit(E.splash, p.x, 0, p.z, p.splash);
       } else if (p.zi < Z.n && Z.id[p.zi] === p.zid && Z.state[p.zi] < 2) zDamage(p.zi, p.dmg, p.x, p.z);
       projs.splice(i, 1);
       continue;

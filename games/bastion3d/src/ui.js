@@ -21,7 +21,7 @@ import {
   upgradeBuilding,
   upgradeInfo,
 } from './upgrade.js';
-import { popUsed, sel, SOL, trainUnit, UDEF, uOrder } from './units.js';
+import { fxMarker, popUsed, sel, SOL, trainUnit, UDEF, uOrder } from './units.js';
 import { callWaveNow, G, WAVES } from './game.js';
 import { place, selectNone, startPlace } from './place.js';
 export const $ = (id) => document.getElementById(id);
@@ -319,6 +319,7 @@ createInput(mini, MINIMAP_BINDINGS).on({
     if (!sel.units.size) return;
     miniWorld(g, _mw);
     uOrder(sel.units, _mw.x, _mw.z);
+    fxMarker(_mw.x, _mw.z);
   },
 });
 
