@@ -35,3 +35,12 @@ export const STAGE = {
   shadow: { map: 4096, half: 40, far: 220, bias: -0.0004, normalBias: 0.04 },
   key: { color: [1.0, 0.62, 0.38], intensity: 0.45, offset: [30, 25, 40] },
 } as const satisfies NightStageOpts;
+
+/** Building flames: a fixed pool of flickering point lights goes to the lit flames nearest the camera (a constant
+ *  light count, so lit shaders never recompile when a tower is built or a building catches fire). */
+export const FLAMES = {
+  lights: 4,
+  /** Light intensity and range per unit of flame size. */
+  intensity: 18,
+  range: 16,
+} as const satisfies Record<string, number>;

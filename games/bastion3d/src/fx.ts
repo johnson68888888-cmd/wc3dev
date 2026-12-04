@@ -1,14 +1,15 @@
-// One-shot effects: shock rings, impact flashes, flying debris, ground cracks, blood decals, flames; stepFx drives them.
-import { noise3, smooth, TAU } from '@wc3dev/core';
+// One-shot effects: shock rings, impact flashes, flying debris, ground cracks, blood decals; stepFx drives them.
+import { smooth, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy, V3 } from '@wc3dev/procgeo';
-import { flameMat, shockMat } from '@wc3dev/render';
+import { shockMat } from '@wc3dev/render';
 import { attribute, smoothstep, texture, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { _dummy } from './bars.ts';
 import { M } from './materials.ts';
-import { emit, FX, R, stepParticles } from './particles.ts';
-import { camera, scene } from './render.ts';
+import { stepFlames } from './flames.ts';
+import { R, stepParticles } from './particles.ts';
+import { scene } from './render.ts';
 import { GU, IMPACTS } from './uniforms.ts';
 
 interface Shock {
@@ -162,60 +163,6 @@ export function fxDecal(x: number, z: number, s: number): void {
   decalMesh.instanceMatrix.needsUpdate = true;
   (decalBorn.array as Float32Array)[i] = GU.uTime.value;
   decalBorn.needsUpdate = true;
-}
-
-/** Billboard flame shared by every torch / fire. */
-const FLAME_MAT = flameMat(GU.uTime);
-export interface Flame {
-  mesh: THREE.Mesh;
-  light: THREE.PointLight | null;
-  s: number;
-  seed: number;
-}
-const flames: Flame[] = [];
-/** Adds a flame (and a flickering light) to `parent`; it is dropped once removed from the scene graph. */
-export function addFlame(parent: THREE.Object3D, x: number, y: number, z: number, s = 1, light = true): Flame {
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.6 * s, 1.0 * s), FLAME_MAT);
-  fl.position.set(x, y + 0.45 * s, z);
-  parent.add(fl);
-  let L: THREE.PointLight | null = null;
-  if (light) {
-    L = new THREE.PointLight(0xff7a2e, 18 * s, 16 * s, 2);
-    L.position.set(x, y + 0.5 * s, z);
-    parent.add(L);
-  }
-  const f = { mesh: fl, light: L, s, seed: R() * 10 };
-  flames.push(f);
-  return f;
-}
-const _wp = new V3();
-function stepFlames(): void {
-  const t = GU.uTime.value;
-  for (let i = flames.length - 1; i >= 0; i--) {
-    const f = flames[i];
-    const parent = f.mesh.parent;
-    if (!parent) {
-      flames.splice(i, 1);
-      continue;
-    }
-    f.mesh.getWorldPosition(_wp);
-    f.mesh.rotation.y = Math.atan2(camera.position.x - _wp.x, camera.position.z - _wp.z) - parent.rotation.y;
-    if (f.light) f.light.intensity = 18 * f.s * (0.8 + 0.2 * noise3(t * 7, f.seed, 0));
-    if (R() >= 0.08) continue;
-    const ex = _wp.x + (R() - 0.5) * 0.3;
-    const ez = _wp.z + (R() - 0.5) * 0.3;
-    emit(
-      FX.embers,
-      ex,
-      _wp.y + 0.3,
-      ez,
-      (R() - 0.5) * 0.5,
-      1 + R() * 1.4,
-      (R() - 0.5) * 0.5,
-      1.5 + R() * 2,
-      0.04 + R() * 0.04,
-    );
-  }
 }
 
 export function stepFx(dt: number): void {

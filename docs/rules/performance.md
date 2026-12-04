@@ -27,6 +27,9 @@ and has a matching `@perf` test.
 
 ## Rendering
 
+- Constant light count: adding or removing a light recompiles every lit material (bastion3d: 13 pipelines, an 8 s
+  SwiftShader frame, when one building caught fire). Pool lights (always in the scene, intensity 0 when free) and
+  move them to where they matter (`flames.ts`: nearest flames).
 - Repeated objects: InstancedMesh / BatchedMesh. Merge static geometry. Share materials from the material library;
   never clone per instance.
 - Large-scale animation and particles on the GPU (TSL compute + storage buffers); CPU uploads only what changed.

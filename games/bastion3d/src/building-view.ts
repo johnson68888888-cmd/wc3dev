@@ -2,7 +2,7 @@
 import { angDiff } from '@wc3dev/core';
 import type * as THREE from 'three';
 import { hpPush } from './bars.ts';
-import { addFlame } from './fx.ts';
+import { addFlame, type Flame, removeFlame } from './flames.ts';
 import { emit, FX, fxDust, fxSparks, R } from './particles.ts';
 import { scene } from './render.ts';
 import { siteUpdate, terrTex } from './site.ts';
@@ -15,7 +15,6 @@ import { modelFor } from './building-models.ts';
 import { wallsRebuild } from './wall-models.ts';
 
 /** View state per building object: model group, ballista turret, fire, smoke timer, current model key. */
-type Flame = ReturnType<typeof addFlame>;
 interface BuildingView {
   key: string;
   group: THREE.Group;
@@ -65,7 +64,8 @@ function swapModel(b: Building, v: BuildingView): void {
 function prune(): void {
   for (const [b, v] of views) {
     if (b.alive && BLD[b.id] === b) continue;
-    scene.remove(v.group); // geometry is shared through the model cache: never dispose it
+    scene.remove(v.group);
+    // geometry is shared through the model cache: never dispose it
     views.delete(b);
   }
 }
@@ -109,8 +109,7 @@ function viewOne(b: Building, v: BuildingView, dt: number): void {
   }
   const f = b.hp / b.mhp;
   if (v.fire && f > 0.45) {
-    v.fire.mesh.removeFromParent();
-    if (v.fire.light) v.fire.light.removeFromParent();
+    removeFlame(v.fire);
     v.fire = null;
   }
   if (b.rep > 0 && R() < dt * 5 && inView(b.x, 1, b.z, def.w)) {

@@ -166,8 +166,9 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
 - `games/bastion3d/src/events.ts` sim event kinds and the shared event buffer (sim emits, present.ts consumes).
+- `games/bastion3d/src/flames.ts` building flames: shared quad, embers, a fixed light pool on the nearest lit flames.
 - `games/bastion3d/src/flow.ts` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
-- `games/bastion3d/src/fx.ts` one-shot effects: shock rings, flashes, debris, ground cracks, blood decals, flames; stepFx.
+- `games/bastion3d/src/fx.ts` one-shot effects: shock rings, flashes, debris, ground cracks, blood decals; stepFx.
 - `games/bastion3d/src/game.ts` game state (G), economy ticks, win / lose, new game.
 - `games/bastion3d/src/grass.ts` 60k instanced grass tufts that sway and collapse where buildings trample the ground.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
