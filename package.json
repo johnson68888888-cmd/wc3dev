@@ -12,6 +12,7 @@
     "check": "biome check --diagnostic-level=error --reporter=summary . && tsc -p . && tsc -p games/bastion3d/tsconfig.sim.json && vitest run --reporter=dot",
     "fix": "biome check --write .",
     "test": "vitest run",
+    "bench": "vitest bench --run --config vitest.bench.config.ts --reporter=verbose",
     "e2e": "playwright test"
   },
   "devDependencies": {

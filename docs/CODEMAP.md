@@ -4,7 +4,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 
 ## Root
 - `package.json` workspaces + scripts: `dev`, `build`, `check` (Biome + tsc + Vitest), `e2e` (Playwright), `fix`
-- `biome.json` lint / format · `tsconfig.json` (allowJs during migration) · `games/bastion3d/tsconfig.sim.json` (sim graph, no DOM / three) · `vitest.config.ts` · `playwright.config.ts`
+- `biome.json` lint / format · `tsconfig.json` (allowJs during migration) · `games/bastion3d/tsconfig.sim.json` (sim graph, no DOM / three) · `vitest.config.ts` · `vitest.bench.config.ts` (`npm run bench`, native import) · `playwright.config.ts`
 - `e2e-utils.ts` Playwright helpers: `distUrl(name, hash)`, `watchErrors(page)`
 - `.github/workflows/ci.yml` check + build + Playwright smoke on every push
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
@@ -91,7 +91,9 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/selection.ts` UI selection (units, building) and pruning of dead / replaced entries.
 - `games/bastion3d/src/selftest.js` in-browser view and performance checks (#test / #test-quick); results in window.__TEST.
 - `games/bastion3d/src/session.js` session flow: new game, quick save / load (K / L), autosave when the page is hidden.
+- `games/bastion3d/src/siege-fixture.ts` bench scenario: 3000 zombies closing in on a walled, defended camp.
 - `games/bastion3d/src/sim-rng.ts` seeded random streams for the sim (waves, zombies, units, buildings).
+- `games/bastion3d/src/sim.bench.ts` bench: simStep cost in the 3000-zombie siege.
 - `games/bastion3d/src/sim.test.ts` Vitest: a seeded game runs headless in Node and is deterministic.
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
