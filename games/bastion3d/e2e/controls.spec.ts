@@ -13,10 +13,15 @@ async function open(page: Page, start: (sel: string) => Promise<void>): Promise<
   await page.goto(distUrl('bastion3d', '#nodraw'));
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
   await start('#b-start');
-  await ev(page, '__dbg.setSpeed(0); __dbg.camFocus(0, 6); __dbg.CAM.dist = __dbg.CAM.tdist = 40');
-  await ev(page, '__dbg.CAM.yaw = __dbg.CAM.tyaw');
-  await frames(page);
+  await ev(page, '__dbg.setSpeed(0); __dbg.camFocus(0, 6); __dbg.CAM.tdist = 40');
+  await settle(page);
   return errors;
+}
+
+/** Ends camera easing (zoom / rotation), so a screen point stays on the same ground spot between checks. */
+async function settle(page: Page): Promise<void> {
+  await ev(page, '__dbg.CAM.dist = __dbg.CAM.tdist; __dbg.CAM.yaw = __dbg.CAM.tyaw');
+  await frames(page);
 }
 
 const soldierPoints = (page: Page) =>
@@ -88,6 +93,8 @@ async function mouseCamera(page: Page): Promise<void> {
 /** Hotkey 5 places a tower; hotkey 3 drags a wall line. */
 async function mouseBuild(page: Page): Promise<void> {
   const m = page.mouse;
+  // the camera test just zoomed and rotated: still easing, the spot under the cursor would drift before the click
+  await settle(page);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Digit5');
   expect(await ev(page, '__dbg.place.key')).toBe('tower');
@@ -175,8 +182,8 @@ async function touchCamera(page: Page, cdp: CDPSession): Promise<void> {
 }
 /** Tap select, the all-soldiers button, long-press order. */
 async function touchOrders(page: Page, cdp: CDPSession): Promise<void> {
-  await ev(page, '__dbg.camFocus(0, 6); __dbg.CAM.dist = __dbg.CAM.tdist = 40');
-  await frames(page);
+  await ev(page, '__dbg.camFocus(0, 6); __dbg.CAM.tdist = 40');
+  await settle(page);
   const [sp] = await soldierPoints(page);
   await tap(page, cdp, sp as Pt);
   expect(await ev(page, '__dbg.sel.units.size')).toBe(1);
