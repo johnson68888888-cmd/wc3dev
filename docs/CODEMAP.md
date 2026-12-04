@@ -79,6 +79,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/procgeo/src/mesh-ops.ts` xf (transformed copy), merge, crowd tags (tag, tagBy), twoSided shells.
 - `packages/procgeo/src/procgeo.test.ts` Vitest: procedural geometry builders.
 - `packages/procgeo/src/rig.ts` rig helpers: add, joint, spike, cone.
+- `packages/procgeo/src/rigid-skin.test.ts` bakeRigid: per-material merge, rest pose, parts follow joints.
+- `packages/procgeo/src/rigid-skin.ts` bakeRigid: jointed rig → one skinned mesh per material (rigid binding).
 - `packages/procgeo/src/shapes.ts` roughBox, prismGeo, beamGeo, ragGeo.
 - `packages/procgeo/src/tube.ts` tubes along a spine (tubeGeo) and spikeGeo.
 - `packages/procgeo/src/types.ts` Vec3, Rgb, Scale, Mat.

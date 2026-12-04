@@ -1,6 +1,6 @@
 // Boss rig: assembles body and limbs, blends poses (crossfade), leg IK, chain sway, footstep / breath hooks.
 import { clamp, lerp } from '@wc3dev/core';
-import { bakeStatic, V3 } from '@wc3dev/procgeo';
+import { bakeRigid, V3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 import { type BossJoints, buildBossBody } from './body.ts';
 import { B_L1, B_L2, type BossArm, type BossLeg, buildArm, buildLeg } from './limbs.ts';
@@ -74,12 +74,12 @@ export class BruteRig {
     this.update(0, 0);
   }
 
-  /** One mesh per material per moving joint (~160 parts -> ~40 draw calls per pass). */
+  /** One skinned mesh per material, each part bound to its joint (~160 parts -> ~9 draw calls per pass). */
   private bake(): void {
     const limbs = [this.armL, this.armR].flatMap((a) => [a.sh, a.el, a.wr, a.thumb, ...a.fingers]);
     const legs = [this.legL, this.legR].flatMap((l) => [l.th, l.kn, l.an]);
     const moving = new Set<THREE.Object3D>([...Object.values(this.J), ...limbs, ...legs, ...this.chains]);
-    for (const j of [this.root, ...moving]) bakeStatic(j, moving);
+    bakeRigid(this.root, moving);
   }
 
   /** Starts an action with a crossfade; repeating idle / walk keeps it running. */

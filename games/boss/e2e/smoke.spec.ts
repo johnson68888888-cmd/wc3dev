@@ -1,6 +1,6 @@
 // Playwright smoke tests for the boss viewer (dist/boss.html).
 import { expect, test } from '@playwright/test';
-import { distUrl, expectInBudget, watchErrors } from '../../../e2e-utils.ts';
+import { distUrl, expectInBudget, PHONE_BUDGET, watchErrors } from '../../../e2e-utils.ts';
 
 test('boss viewer loads and the act buttons drive the boss', async ({ page }) => {
   const errors = await watchErrors(page);
@@ -14,7 +14,8 @@ test('boss viewer loads and the act buttons drive the boss', async ({ page }) =>
   await page.click('#b-snd');
   await expect(page.locator('#b-snd')).toHaveText('声音：开');
   await expect(page.locator('#stats')).toContainText('FPS');
-  await expectInBudget(page);
+  // fits the phone budget at full detail (rigid-skinned boss: 61 calls, 1.1 M triangles)
+  await expectInBudget(page, PHONE_BUDGET);
   expect(errors).toEqual([]);
 });
 

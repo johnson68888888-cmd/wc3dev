@@ -3,13 +3,13 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Plain single-material meshes only: instanced / skinned meshes, points, lines and sprites are left alone. */
-function bakeable(o: THREE.Object3D): o is THREE.Mesh {
+export function bakeable(o: THREE.Object3D): o is THREE.Mesh {
   const m = o as THREE.Mesh & { isInstancedMesh?: boolean; isSkinnedMesh?: boolean };
   return !!m.isMesh && !m.isInstancedMesh && !m.isSkinnedMesh && !Array.isArray(m.material);
 }
 
 /** Indexed copy transformed by `mat`, keeping only `keep` attributes. */
-function copyIn(m: THREE.Mesh, mat: THREE.Matrix4, keep: ReadonlySet<string>): THREE.BufferGeometry {
+export function copyIn(m: THREE.Mesh, mat: THREE.Matrix4, keep: ReadonlySet<string>): THREE.BufferGeometry {
   const src = m.geometry.index ? m.geometry : mergeVertices(m.geometry);
   const g = new THREE.BufferGeometry();
   for (const k of keep) g.setAttribute(k, (src.getAttribute(k) as THREE.BufferAttribute).clone());
@@ -18,7 +18,7 @@ function copyIn(m: THREE.Mesh, mat: THREE.Matrix4, keep: ReadonlySet<string>): T
 }
 
 /** Attribute names every geometry in the bucket has (always includes position and normal). */
-function commonAttributes(meshes: readonly THREE.Mesh[]): Set<string> {
+export function commonAttributes(meshes: readonly THREE.Mesh[]): Set<string> {
   let keep = new Set(Object.keys((meshes[0] as THREE.Mesh).geometry.attributes));
   for (const m of meshes) keep = keep.intersection(new Set(Object.keys(m.geometry.attributes)));
   keep.delete('uv1');
@@ -26,7 +26,7 @@ function commonAttributes(meshes: readonly THREE.Mesh[]): Set<string> {
 }
 
 /** Visible plain meshes under `o`, not descending into `stops` (they move on their own). */
-function collect(o: THREE.Object3D, stops: ReadonlySet<THREE.Object3D>, out: THREE.Mesh[]): void {
+export function collect(o: THREE.Object3D, stops: ReadonlySet<THREE.Object3D>, out: THREE.Mesh[]): void {
   for (const c of o.children) {
     if (!c.visible || stops.has(c)) continue;
     if (bakeable(c)) out.push(c);

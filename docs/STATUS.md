@@ -57,9 +57,10 @@ Read at the start of every session; update before finishing.
   another 0.5 M for +22 calls.
 - Draw-call / triangle budget is tested: every game's smoke test opens it with `#perf` and checks the desktop
   budget (`expectInBudget`, `e2e-utils.ts`); bastion3d also pins its cheapest quality step (`scale.pin`) and checks
-  the phone budget (`PHONE_BUDGET`). Boss viewer: arena props and rigid boss parts are merged with
-  `bakeStatic` (procgeo), 475 → 171 calls.
-- Tests: `npm run check` green (30 files, 100 tests: rules, replay, save / load, restart without leaks, quality, cells);
+  the phone budget (`PHONE_BUDGET`). Boss viewer: arena props are merged with `bakeStatic` and the boss rig with
+  `bakeRigid` (procgeo: one skinned mesh per material, each part bound to its joint), 475 → 171 → 61 calls; its
+  smoke test checks the phone budget at full detail. The bastion3d boss uses the same rig.
+- Tests: `npm run check` green (38 files, 123 tests: rules, replay, save / load, restart without leaks, quality, cells);
   Playwright 13/13 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
   save / load, restart leak; boss and template smoke; about 7.5 min).
 - Every game draws one warm-up frame (`warmUp`, packages/render) before its loop: no shader / pipeline compiles
