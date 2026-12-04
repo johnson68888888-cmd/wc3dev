@@ -8,6 +8,7 @@ import { makeBoss } from './models.js';
 import { fxDust, fxShock, projs, R, Snd } from './fx.js';
 import { seedSim, SR } from './sim-rng.ts';
 import { E, EV } from './events.ts';
+import { CMD } from './commands.ts';
 import { distToCell, Z, zEach, zIndexOf, zClear, zSpawn, ZT } from './zombies.js';
 import { bDamage, bDestroy, BLD, placeBuilding, territoryUpdate, wallsRebuild } from './buildings.js';
 import { SOL, uClear, uDamage, uSpawn } from './units.js';
@@ -386,6 +387,7 @@ export function gameOver(win) {
 export function newGame(diff, seed = 1) {
   seedSim(seed);
   EV.clear();
+  CMD.clear();
   for (const b of BLD) if (b.alive) bDestroy(b, true);
   BLD.length = 0;
   gBld.fill(-1);

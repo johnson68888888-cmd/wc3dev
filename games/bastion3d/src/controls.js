@@ -8,9 +8,10 @@ import { V3 } from '@wc3dev/procgeo';
 import { CAM, camFocus, canvas, groundAt, input, toScreen } from './render.js';
 import { HALF } from './world.js';
 import { BDEF, BLD, BUILD_ORDER } from './buildings.js';
-import { fxMarker, sel, SOL, trainUnit, uOrder } from './units.js';
-import { callWaveNow, G } from './game.js';
+import { fxMarker, sel, SOL } from './units.js';
+import { G } from './game.js';
 import { $, demolishSelected, hideTip, invalidateSel, msg, repairSelected, setSpeed, upgradeSelected } from './ui.js';
+import { command } from './commands.ts';
 import { _gp, cancelPlace, clickSelect, place, placeCommit, placeUpdate, selectNone, startPlace } from './place.js';
 
 const _ta = new V3();
@@ -99,8 +100,8 @@ function order(g) {
     return;
   }
   if (!groundAt(g.x0, g.y0, _gp)) return;
-  if (sel.units.size) uOrder(sel.units, _gp.x, _gp.z);
-  else if (sel.b && sel.b.def.key === 'barracks') sel.b.rally = [_gp.x, _gp.z];
+  if (sel.units.size) command({ t: 'order', ids: [...sel.units].map((s) => s.id), x: _gp.x, z: _gp.z });
+  else if (sel.b && sel.b.def.key === 'barracks') command({ t: 'rally', id: sel.b.id, x: _gp.x, z: _gp.z });
   else {
     // touch, nothing selected: long press on a building selects it
     if (isTouch(g)) {
@@ -133,7 +134,7 @@ function togglePause() {
 
 function train(kind) {
   if (sel.b?.def.key !== 'barracks') return;
-  const r = trainUnit(sel.b, kind);
+  const r = command({ t: 'train', id: sel.b.id, unit: kind });
   if (r) msg(r);
   invalidateSel();
 }
@@ -170,7 +171,7 @@ input.on({
   trainSniper: live(() => train('sniper')),
   repair: live(repairSelected),
   upgrade: live(upgradeSelected),
-  callWave: live(callWaveNow),
+  callWave: live(() => command({ t: 'callWave' })),
   pause: live(togglePause),
   home: live(() => {
     const cc = BLD.find((b) => b.alive && b.def.key === 'cc');

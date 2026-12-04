@@ -9,20 +9,13 @@ import { computeFlow, fDist, fNext, nearestFree } from './flow.js';
 import { R } from './fx.js';
 import { Z, zDamage, zIndexOf, zKill, zSpawn } from './zombies.js';
 import { bDamage, BDEF, bDestroy, BLD, bView, footprint, placeBuilding, placeCheck, wallMeshes } from './buildings.js';
-import {
-  damagedBuildings,
-  repairCmd,
-  repairCost,
-  repairTargets,
-  upgradeBuilding,
-  upgradeInfo,
-  WALL_UP,
-} from './upgrade.js';
-import { popUsed, sel, SOL, trainUnit, uSpawn } from './units.js';
+import { damagedBuildings, repairCost, repairTargets, upgradeInfo, WALL_UP } from './upgrade.js';
+import { popUsed, sel, SOL, uSpawn } from './units.js';
 import { boss, ecoRecalc, G, newGame, WAVES, waveSize } from './game.js';
 import { $, demolishSelected, setSpeed } from './ui.js';
 import { renderFrame, simStep } from './main.js';
 import { presentEvents } from './present.js';
+import { command } from './commands.ts';
 const TR = [];
 function check(name, ok, info = '') {
   TR.push({ name, ok: !!ok, info: String(info) });
@@ -207,11 +200,15 @@ export async function runTests() {
     // 12 barracks training + pop limit
     freshGame();
     const br = placeBuilding('barracks', findSpot('barracks').cx, findSpot('barracks').cz, true);
-    check('兵营：可训练游侠', trainUnit(br, 'ranger') === '');
+    check('兵营：可训练游侠', command({ t: 'train', id: br.id, unit: 'ranger' }) === '');
     runSim(6.5);
     check('兵营：6 秒后出兵', SOL.filter((u) => u.alive).length === 5);
-    for (let k = 0; k < 5; k++) trainUnit(br, 'ranger');
-    check('兵营：人口上限 10', trainUnit(br, 'ranger') !== '' && popUsed() === 10, popUsed());
+    for (let k = 0; k < 5; k++) command({ t: 'train', id: br.id, unit: 'ranger' });
+    check(
+      '兵营：人口上限 10',
+      command({ t: 'train', id: br.id, unit: 'ranger' }) !== '' && popUsed() === 10,
+      popUsed(),
+    );
     // 13 wave size and spawn
     freshGame();
     G.nextWave = G.time;
@@ -248,7 +245,7 @@ export async function runTests() {
         w0 = G.wood;
       check(
         '升级：箭塔 1→2 级扣费 70 金 40 木',
-        upgradeBuilding(tw) === '' && tw.lv === 2 && G.gold === g0 - 70 && G.wood === w0 - 40,
+        command({ t: 'upgrade', id: tw.id }) === '' && tw.lv === 2 && G.gold === g0 - 70 && G.wood === w0 - 40,
         `${tw.lv} ${g0 - G.gold}/${w0 - G.wood}`,
       );
       check(
@@ -256,10 +253,10 @@ export async function runTests() {
         tw.st.dmg === 20 && tw.st.range === 17 && tw.mhp === 650 && tw.hp === 650 && tw.group.parent === scene,
         `${tw.st.dmg} ${tw.st.range} ${tw.hp}/${tw.mhp}`,
       );
-      upgradeBuilding(tw);
+      command({ t: 'upgrade', id: tw.id });
       check(
         '升级：3 级箭塔双目标，满级后不能再升',
-        tw.lv === 3 && tw.st.multi === 2 && upgradeBuilding(tw) !== '' && !upgradeInfo(tw),
+        tw.lv === 3 && tw.st.multi === 2 && command({ t: 'upgrade', id: tw.id }) !== '' && !upgradeInfo(tw),
         tw.lv,
       );
       Z.n = 0;
@@ -286,7 +283,7 @@ export async function runTests() {
         w0 = G.wood;
       check(
         '升级：整段木栅栏升级为石墙',
-        upgradeBuilding(run[0]) === '' &&
+        command({ t: 'upgrade', id: run[0].id }) === '' &&
           run.every((w) => w.def.key === 'swall') &&
           lone.def.key === 'wall' &&
           G.gold === g0 - 6 * WALL_UP.gold &&
@@ -313,27 +310,34 @@ export async function runTests() {
       check('修理：费用 = 造价一半 × 缺损比例', c.gold === 0 && c.wood === 15, `${c.gold}/${c.wood}`);
       check(
         '修理：开始修理扣费',
-        repairCmd(repairTargets(h)) === '' && G.wood === w0 - 15 && h.rep > 0 && !repairCost(h),
+        command({ t: 'repair', ids: repairTargets(h).map((b) => b.id) }) === '' &&
+          G.wood === w0 - 15 &&
+          h.rep > 0 &&
+          !repairCost(h),
       );
       runSim(7.5);
       check('修理：7 秒内修满并灭火', h.hp === h.mhp && h.rep === 0 && !h.fire, `${h.hp.toFixed(0)}/${h.mhp}`);
       G.gold = 0;
       G.wood = 0;
       bDamage(h, 100);
-      check('修理：资源不足时不开始', repairCmd([h]).startsWith('资源不足') && h.rep === 0);
+      check('修理：资源不足时不开始', command({ t: 'repair', ids: [h.id] }).startsWith('资源不足') && h.rep === 0);
       G.gold = G.wood = 5000;
       const ws = [];
       for (let k = 0; k < 4; k++) ws.push(placeBuilding('swall', -12.5, 8.5 + k, true));
       for (const w of ws) bDamage(w, 300);
       check(
         '修理：点一段墙修理整段相连的墙',
-        repairTargets(ws[0]).length === 4 && repairCmd(repairTargets(ws[0])) === '' && ws.every((w) => w.rep > 0),
+        repairTargets(ws[0]).length === 4 &&
+          command({ t: 'repair', ids: repairTargets(ws[0]).map((b) => b.id) }) === '' &&
+          ws.every((w) => w.rep > 0),
       );
       bDamage(BLD[0], 500);
       runSim(0.1);
       check(
         '修理：全部修理包含指挥中心',
-        damagedBuildings().includes(BLD[0]) && repairCmd(damagedBuildings()) === '' && BLD[0].rep > 0,
+        damagedBuildings().includes(BLD[0]) &&
+          command({ t: 'repair', ids: damagedBuildings().map((b) => b.id) }) === '' &&
+          BLD[0].rep > 0,
       );
       runSim(12);
       check(

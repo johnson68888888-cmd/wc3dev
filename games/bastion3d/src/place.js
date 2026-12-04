@@ -7,21 +7,11 @@ import { GU } from './util.js';
 import { groundAt, input, scene, toScreen } from './render.js';
 import { cellIdx, gBld, gBlock, HALF, N, terrData } from './world.js';
 import { Snd } from './fx.js';
-import {
-  BDEF,
-  BLD,
-  footprint,
-  modelFor,
-  placeBuilding,
-  placeCheck,
-  sawPreview,
-  WALL_MAT,
-  wallGeos,
-  wallLine,
-} from './buildings.js';
+import { BDEF, BLD, footprint, modelFor, placeCheck, sawPreview, WALL_MAT, wallGeos, wallLine } from './buildings.js';
 import { sel, SOL } from './units.js';
 import { G } from './game.js';
 import { $, costText, hideTip, invalidateSel, msg } from './ui.js';
+import { command } from './commands.ts';
 export const place = { key: null, drag: null, ok: false, reason: '' };
 const ghost = PlacementGhost(scene, { time: GU.uTime });
 const ghostModel = (key) => {
@@ -163,14 +153,11 @@ export function placeCommit() {
   let built = 0,
     why = '';
   for (const fp of fps) {
-    const r = placeCheck(def, fp);
+    const r = command({ t: 'build', key: def.key, x: fp.cx, z: fp.cz });
     if (r) {
       why = why || r;
       continue;
     }
-    G.gold -= def.gold;
-    G.wood -= def.wood;
-    placeBuilding(def.key, fp.cx, fp.cz);
     built++;
   }
   if (!built && why) msg(why);

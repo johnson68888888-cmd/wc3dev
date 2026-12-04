@@ -18,7 +18,7 @@ test('same seed and inputs give the same state hash', async ({ page }) => {
       d.placeBuilding('house', -8, 6);
       for (let k = 0; k < 25; k++) d.zSpawn(k % 3, 14 + (k % 5), 12 + ((k / 5) | 0), true);
       for (let i = 0; i < 1800; i++) {
-        if (i === 300) d.uOrder(new Set(d.SOL.filter((s) => s.alive)), 10, 10);
+        if (i === 300) d.command({ t: 'order', ids: d.SOL.filter((s) => s.alive).map((s) => s.id), x: 10, z: 10 });
         d.simStep(1 / 60);
       }
       return d.stateHash() + ' k' + d.G.kills + ' z' + d.Z.n;

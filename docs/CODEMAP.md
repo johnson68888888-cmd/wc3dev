@@ -49,18 +49,24 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/DESIGN.md` gameplay, numbers, controls, tech notes (Chinese)
 - `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
 - `games/bastion3d/e2e/controls.spec.ts` Playwright: real mouse / keyboard / touch drive selection, orders, camera, building.
+- `games/bastion3d/e2e/determinism.spec.ts` Playwright: same seed + same commands give the same state hash.
 - `games/bastion3d/src/bake.js` procedural texture baking on the GPU (albedo + height + roughness -> albedo / normal maps)
+- `games/bastion3d/src/commands.ts` player command table (build, demolish, order, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.js` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/buildings.js` building definitions, procedural models, placement, construction, towers, destruction, territory.
+- `games/bastion3d/src/events.ts` sim event kinds and the shared event buffer (sim emits, present.js consumes).
 - `games/bastion3d/src/flow.js` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
 - `games/bastion3d/src/fx.js` particles, shock rings, debris, projectiles, health bars, flames, synthesized sound.
 - `games/bastion3d/src/game.js` game state, economy, dormant clusters, waves, boss AI, win / lose, new game.
 - `games/bastion3d/src/main.js` init, menu, main loop.
 - `games/bastion3d/src/models.js` instanced crowd models (zombies, soldiers) and the procedural boss.
 - `games/bastion3d/src/place.js` building placement (ghost preview, wall lines, commit) and click selection.
+- `games/bastion3d/src/present.js` turns sim events into effects, sounds, camera shake and messages.
 - `games/bastion3d/src/render.js` renderer, lights, sky, post-processing, RTS camera.
 - `games/bastion3d/src/selftest.js` automated checks (open the page with #test). Results: window.__TEST and the on-screen panel.
+- `games/bastion3d/src/sim-rng.ts` seeded random streams for the sim (waves, zombies, units, buildings).
+- `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
 - `games/bastion3d/src/ui.js` HUD: resources, wave timer, build bar, selection panel, minimap, messages, end screen.
 - `games/bastion3d/src/units.js` soldiers: orders, A* movement, shooting, death and infection, barracks training.
 - `games/bastion3d/src/upgrade.js` building upgrades (tower 1-3, ballista 1-2, palisade -> stone wall) and repairs.

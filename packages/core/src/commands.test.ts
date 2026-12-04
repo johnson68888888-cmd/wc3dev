@@ -51,3 +51,12 @@ it('a recorded log replays to the same state', () => {
   expect(b.w).toEqual(a.w);
   expect(b.log).toEqual(a.log);
 });
+
+it('run applies immediately, returns the reason and logs like flush', () => {
+  const cmds = createCommands(TABLE);
+  const w: W = { gold: 5, built: [] };
+  expect(cmds.run(w, 3, { t: 'build', key: 'tower', cost: 8 })).toBe('not enough gold');
+  expect(cmds.run(w, 3, { t: 'build', key: 'wall', cost: 5 })).toBe(null);
+  expect(w).toEqual({ gold: 0, built: ['wall'] });
+  expect(cmds.log).toEqual([{ step: 3, cmd: { t: 'build', key: 'wall', cost: 5 } }]);
+});

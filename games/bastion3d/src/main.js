@@ -21,14 +21,15 @@ import { createStepLoop } from '@wc3dev/core';
 import { blobBegin, blobEnd, hpBegin, hpEnd, stepFx, stepProjs } from './fx.js';
 import { frustumUpdate, Z, zRender, ZS, zSpawn, zUpdate } from './zombies.js';
 import { BLD, bRenderBars, bUpdate, bView, placeBuilding } from './buildings.js';
-import { damagedBuildings, repairCmd, setLevel, upgradeBuilding } from './upgrade.js';
-import { sel, SOL, uOrder, uRender, uSpawn, uUpdate } from './units.js';
-import { boss, bossRender, callWaveNow, G, gameUpdate, newGame } from './game.js';
+import { damagedBuildings, setLevel } from './upgrade.js';
+import { sel, SOL, uRender, uSpawn, uUpdate } from './units.js';
+import { boss, bossRender, G, gameUpdate, newGame } from './game.js';
 import { $, miniBaseDraw, msg, setSpeed, uiUpdate } from './ui.js';
 import { place, placeUpdate, startPlace } from './place.js';
 import { controlsUiUpdate } from './controls.js';
 import { fpsHook, runTests } from './selftest.js';
 import { stateHash } from './state-hash.ts';
+import { CMD, command } from './commands.ts';
 import { presentEvents, presentReset } from './present.js';
 /** Fixed simulation rate; rendering runs at display rate (no interpolation yet, hence 60 Hz, not 20). */
 export const SIM_HZ = 60;
@@ -146,20 +147,18 @@ window.__dbg = {
   renderer,
   camFocus,
   simStep,
+  command,
+  CMD,
   stateHash,
   newGame,
   zSpawn,
   uSpawn,
-  uOrder,
   placeBuilding,
   groundAt,
   boss,
   setSpeed,
   setLevel,
-  upgradeBuilding,
-  repairCmd,
   damagedBuildings,
-  callWaveNow,
   startPlace,
   place,
   input,

@@ -58,10 +58,16 @@ export function upgradeInfo(b) {
     tip: `${b.def.name} ${b.lv + 1} 级：${statLine(levelStats(b.def.key, b.lv + 1))}，血量 ${nx.hp}`,
   };
 }
-// returns '' on success, else the reason
-export function upgradeBuilding(b) {
+/** Why b can't be upgraded now, or ''. Walls need money for at least one segment. */
+export function upgradeCheck(b) {
   const u = upgradeInfo(b);
   if (!u) return '无法升级';
+  if (G.gold < u.gold || G.wood < u.wood) return '资源不足';
+  return '';
+}
+/** Upgrade command (after upgradeCheck): pays and upgrades b, or as much of a wall run as the money covers. */
+export function upgradeApply(b) {
+  const u = upgradeInfo(b);
   if (u.wall) {
     let n = 0;
     for (const w of u.run) {
@@ -76,18 +82,15 @@ export function upgradeBuilding(b) {
       w.hp = w.mhp * f;
       EV.emit(E.upgraded, w.x, 0, w.z, 0, w.id);
     }
-    if (!n) return '资源不足';
     WALLS.dirty = true;
     FLOW.dirty = true;
     EV.emit(E.wallsUpgraded, 0, 0, 0, n, u.run.length);
-    return '';
+    return;
   }
-  if (G.gold < u.gold || G.wood < u.wood) return '资源不足';
   G.gold -= u.gold;
   G.wood -= u.wood;
   setLevel(b, b.lv + 1);
   EV.emit(E.upgraded, b.x, 0, b.z, 0, b.id);
-  return '';
 }
 export function setLevel(b, lv) {
   const key = b.def.key,
@@ -193,13 +196,20 @@ function startRepairs(list) {
 export function damagedBuildings() {
   return BLD.filter((b) => repairCost(b));
 }
-export function repairCmd(list) {
+/** Why none of `list` can be repaired now, or ''. */
+export function repairCheck(list) {
   if (!list.length) return '没有需要修理的建筑';
-  const q = repairQuote(list),
-    n = startRepairs(list);
-  if (!n) return `资源不足（需要 ${costText(q, true)}）`;
+  for (const b of list) {
+    const c = repairCost(b);
+    if (c && G.gold >= c.gold && G.wood >= c.wood) return '';
+  }
+  if (!list.every((b) => repairCost(b))) return '无法修理';
+  return `资源不足（需要 ${costText(repairQuote(list), true)}）`;
+}
+/** Repair command (after repairCheck): pays and starts repairs, most damaged first, as far as the money goes. */
+export function repairApply(list) {
+  const n = startRepairs(list);
   EV.emit(E.repairsStarted, 0, 0, 0, n, list.length);
-  return '';
 }
 // per frame while b.rep > 0 (called from bUpdate). Full repair takes max(5, build time) seconds; half speed while under attack.
 export function repairStep(b, dt) {

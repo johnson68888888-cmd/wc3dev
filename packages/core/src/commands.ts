@@ -25,6 +25,11 @@ export interface Commands<W, U extends Command> {
   check(world: W, cmd: U): string | null;
   /** Apply everything queued; rejected commands go to `onReject`. Call at the start of a step. */
   flush(world: W, step: number): void;
+  /**
+   * Validate and apply now, between steps (UI actions that need the result immediately). Logged with `step`, the
+   * last completed step, so a replay applies it before step + 1 like a queued command. Returns the reason or null.
+   */
+  run(world: W, step: number, cmd: U): string | null;
   /** Applied commands in order, for replays and bug reports. */
   readonly log: readonly Recorded<U>[];
   clear(): void;
@@ -42,6 +47,13 @@ export function createCommands<W, U extends Command>(
     if (!d) return `unknown command ${cmd.t}`;
     return d.validate?.(world, cmd) ?? null;
   };
+  const run = (world: W, step: number, cmd: U): string | null => {
+    const why = check(world, cmd);
+    if (why) return why;
+    def(cmd)?.apply(world, cmd);
+    log.push({ step, cmd });
+    return null;
+  };
   return {
     push(cmd) {
       queue.push(cmd);
@@ -50,16 +62,12 @@ export function createCommands<W, U extends Command>(
     flush(world, step) {
       for (let i = 0; i < queue.length; i++) {
         const cmd = queue[i] as U;
-        const why = check(world, cmd);
-        if (why) {
-          onReject(cmd, why);
-          continue;
-        }
-        def(cmd)?.apply(world, cmd);
-        log.push({ step, cmd });
+        const why = run(world, step, cmd);
+        if (why) onReject(cmd, why);
       }
       queue.length = 0;
     },
+    run,
     log,
     clear() {
       queue.length = 0;

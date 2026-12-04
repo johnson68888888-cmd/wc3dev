@@ -73,6 +73,10 @@ ON[E.bldDestroyed] = (x, _y, z, _v, id) => {
   if (def.key === 'house') msg('民居被攻破，涌出 4 只行尸！', 'warn');
   else if (!def.wall && def.key !== 'cc') msg(`${def.name}被摧毁`, 'warn');
 };
+ON[E.demolished] = (x, _y, z) => {
+  fxDust(x, z, 14, 1.5, 0.9);
+  Snd.crash();
+};
 ON[E.upgraded] = (x, _y, z, _v, id) => {
   const def = BLD[id].def;
   if (def.wall) {

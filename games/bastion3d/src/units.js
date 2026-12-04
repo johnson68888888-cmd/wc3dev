@@ -345,16 +345,20 @@ export function uUpdate(dt) {
     marker.material.opacity = 1 - markerT;
   } else marker.visible = false;
 }
-export function trainUnit(b, key) {
+/** Why barracks b can't train a `key` unit now, or ''. */
+export function trainCheck(b, key) {
   const def = UDEF[key];
-  if (!b || !b.alive || !b.done || b.def.key !== 'barracks') return '';
+  if (!def || !b || !b.alive || !b.done || b.def.key !== 'barracks') return '无法训练';
   if (b.queue.length >= 6) return '队列已满';
   if (G.gold < def.gold || G.wood < def.wood) return '资源不足';
   if (popUsed() + def.pop > G.popCap) return '人口不足，请建造民居';
+  return '';
+}
+export function trainApply(b, key) {
+  const def = UDEF[key];
   G.gold -= def.gold;
   G.wood -= def.wood;
   b.queue.push(key);
-  return '';
 }
 
 // ---------------------------------------------------------------- rendering

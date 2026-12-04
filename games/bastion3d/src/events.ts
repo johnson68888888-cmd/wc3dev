@@ -47,6 +47,8 @@ export const E = {
   bossDie: 23,
   /** v = 1 win, 0 loss */
   gameOver: 24,
+  /** id = building id (torn down by the player) */
+  demolished: 25,
 } as const;
 export type EventKind = (typeof E)[keyof typeof E];
 

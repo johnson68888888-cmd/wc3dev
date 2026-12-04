@@ -6,23 +6,14 @@ import { V3 } from '@wc3dev/procgeo';
 import { TEST } from './util.js';
 import { camFocus, canvas, groundAt, input } from './render.js';
 import { MINIMAP_BINDINGS } from './data/bindings.ts';
+import { command } from './commands.ts';
 import { gBlock, HALF, N, NN, terrData } from './world.js';
-import { fxDust, Snd } from './fx.js';
+import { Snd } from './fx.js';
 import { Z, ZS } from './zombies.js';
-import { BDEF, bDestroy, BLD, BUILD_ORDER, canAfford } from './buildings.js';
-import {
-  damagedBuildings,
-  investedCost,
-  maxLevel,
-  repairCmd,
-  repairQuote,
-  repairTargets,
-  statLine,
-  upgradeBuilding,
-  upgradeInfo,
-} from './upgrade.js';
-import { fxMarker, popUsed, sel, SOL, trainUnit, UDEF, uOrder } from './units.js';
-import { callWaveNow, G, WAVES } from './game.js';
+import { BDEF, BLD, BUILD_ORDER, canAfford } from './buildings.js';
+import { damagedBuildings, maxLevel, repairQuote, repairTargets, statLine, upgradeInfo } from './upgrade.js';
+import { fxMarker, popUsed, sel, SOL, UDEF } from './units.js';
+import { G, WAVES } from './game.js';
 import { place, selectNone, startPlace } from './place.js';
 export const $ = (id) => document.getElementById(id);
 const fmtT = (s) => {
@@ -192,7 +183,7 @@ $('sel').addEventListener('click', (e) => {
   const t = e.target.closest('button');
   if (!t) return;
   if (t.dataset.train) {
-    const r = trainUnit(sel.b, t.dataset.train);
+    const r = command({ t: 'train', id: sel.b.id, unit: t.dataset.train });
     if (r) msg(r);
     selSig = '';
   }
@@ -206,13 +197,13 @@ $('sel').addEventListener('click', (e) => {
 export function repairSelected() {
   const list =
     sel.b && sel.b.alive ? (sel.b.done ? repairTargets(sel.b) : []) : sel.units.size ? [] : damagedBuildings();
-  const r = repairCmd(list);
+  const r = command({ t: 'repair', ids: list.map((b) => b.id) });
   if (r) msg(r);
   selSig = '';
 }
 export function upgradeSelected() {
   if (!sel.b) return;
-  const r = upgradeBuilding(sel.b);
+  const r = command({ t: 'upgrade', id: sel.b.id });
   if (r) msg(r);
   selSig = '';
 }
@@ -222,14 +213,7 @@ function selectAllSoldiers() {
   selSig = '';
 }
 export function demolishSelected() {
-  const b = sel.b;
-  if (!b || !b.alive || b.def.key === 'cc') return;
-  const c = investedCost(b);
-  G.gold += Math.floor(c.gold / 2);
-  G.wood += Math.floor(c.wood / 2);
-  bDestroy(b, true);
-  fxDust(b.x, b.z, 14, 1.5, 0.9);
-  Snd.crash();
+  if (!sel.b || command({ t: 'demolish', id: sel.b.id })) return;
   selectNone();
 }
 
@@ -318,8 +302,7 @@ createInput(mini, MINIMAP_BINDINGS).on({
   order: (g) => {
     if (!sel.units.size) return;
     miniWorld(g, _mw);
-    uOrder(sel.units, _mw.x, _mw.z);
-    fxMarker(_mw.x, _mw.z);
+    if (!command({ t: 'order', ids: [...sel.units].map((s) => s.id), x: _mw.x, z: _mw.z })) fxMarker(_mw.x, _mw.z);
   },
 });
 
@@ -372,7 +355,7 @@ for (let k = 0; k < 4; k++)
     canvas.focus();
   });
 $('b-call').addEventListener('click', () => {
-  callWaveNow();
+  command({ t: 'callWave' });
   canvas.focus();
 });
 $('b-snd').addEventListener('click', () => {
