@@ -1,14 +1,13 @@
-// particles, shock rings, debris, projectiles, health bars, flames, synthesized sound.
+// particles, shock rings, debris, projectile arrows, health bars, flames, synthesized sound.
 import './models.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import * as THREE from 'three';
-import { lerp, noise3, smooth, TAU } from '@wc3dev/core';
+import { noise3, smooth, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy, merge, V3, xf } from '@wc3dev/procgeo';
 import { GU, NOISE } from './util.js';
 import { _hit, camera, PU, scene } from './render.js';
 import { TX } from './bake.js';
 import { M } from './world.js';
-import { Z, zDamage, zDamageArea } from './zombies.js';
-import { E, EV } from './events.ts';
+import { PROJ_MAX, projs } from './projectiles.ts';
 function makePoints(n, color, blending) {
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(n * 3),
@@ -234,8 +233,7 @@ export function fxCrack(x, z, strength = 1) {
   impI = (impI + 1) % 4;
 }
 
-// projectiles
-const PROJ_MAX = 600;
+// projectiles (sim in projectiles.ts)
 const arrowGeo = merge([
   xf(new THREE.CylinderGeometry(0.018, 0.018, 0.75, 5), [0, 0, 0], [Math.PI / 2, 0, 0]),
   xf(new THREE.ConeGeometry(0.04, 0.12, 5), [0, 0, 0.42], [Math.PI / 2, 0, 0]),
@@ -253,63 +251,12 @@ const arrowMesh = new THREE.InstancedMesh(
 arrowMesh.frustumCulled = false;
 arrowMesh.count = 0;
 scene.add(arrowMesh);
-export const projs = []; // {x,y,z, tx,ty,tz, zi, zid, spd, arc, t, dist, dmg, splash, sx,sy,sz, scale, src}
-export function fireProj(sx, sy, sz, zi, dmg, o = {}) {
-  if (projs.length >= PROJ_MAX) return;
-  const tx = Z.x[zi],
-    tz = Z.z[zi],
-    ty = 1.0,
-    dist = Math.hypot(tx - sx, tz - sz) + 0.01;
-  projs.push({
-    sx,
-    sy,
-    sz,
-    tx,
-    ty,
-    tz,
-    zi,
-    zid: Z.id[zi],
-    spd: o.spd ?? 38,
-    arc: o.arc ?? Math.min(2.5, dist * 0.08),
-    t: 0,
-    dist,
-    dmg,
-    splash: o.splash ?? 0,
-    scale: o.scale ?? 1,
-    x: sx,
-    y: sy,
-    z: sz,
-  });
-  if (o.sound !== false) EV.emit(E.projFired, sx, sy, sz, o.scale ?? 1);
-}
-/** Projectiles are simulation (they deal damage); called from simStep, not from stepFx. */
-export function stepProjs(dt) {
+/** Draws every projectile as an arrow pointing along its last step. */
+export function projView() {
   let n = 0;
-  for (let i = projs.length - 1; i >= 0; i--) {
-    const p = projs[i];
-    if (p.zi < Z.n && Z.id[p.zi] === p.zid && Z.state[p.zi] < 2) {
-      p.tx = Z.x[p.zi];
-      p.tz = Z.z[p.zi];
-    }
-    const d = Math.hypot(p.tx - p.sx, p.tz - p.sz) + 0.01;
-    p.t += (dt * p.spd) / Math.max(d, 1);
-    const t = Math.min(1, p.t),
-      ox = p.x,
-      oy = p.y,
-      oz = p.z;
-    p.x = lerp(p.sx, p.tx, t);
-    p.z = lerp(p.sz, p.tz, t);
-    p.y = lerp(p.sy, p.ty, t) + p.arc * Math.sin(Math.PI * t);
-    if (p.t >= 1) {
-      if (p.splash > 0) {
-        zDamageArea(p.x, p.z, p.splash, p.dmg);
-        EV.emit(E.splash, p.x, 0, p.z, p.splash);
-      } else if (p.zi < Z.n && Z.id[p.zi] === p.zid && Z.state[p.zi] < 2) zDamage(p.zi, p.dmg, p.x, p.z);
-      projs.splice(i, 1);
-      continue;
-    }
+  for (const p of projs) {
     _dummy.position.set(p.x, p.y, p.z);
-    _dummy.lookAt(p.x + (p.x - ox), p.y + (p.y - oy), p.z + (p.z - oz));
+    _dummy.lookAt(p.x + (p.x - p.ox), p.y + (p.y - p.oy), p.z + (p.z - p.oz));
     _dummy.scale.setScalar(p.scale);
     _dummy.updateMatrix();
     arrowMesh.setMatrixAt(n++, _dummy.matrix);

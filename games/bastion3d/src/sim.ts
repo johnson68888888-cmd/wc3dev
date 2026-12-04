@@ -4,7 +4,7 @@ import { bUpdate } from './buildings.js';
 import { type Cmd, CMD } from './commands.ts';
 import { EV } from './events.ts';
 import { computeFlow, FLOW } from './flow.js';
-import { stepProjs } from './fx.js';
+import { stepProjs } from './projectiles.ts';
 import { G, gameUpdate, newGame } from './game.js';
 import { uUpdate } from './units.js';
 import { zUpdate } from './zombies.js';

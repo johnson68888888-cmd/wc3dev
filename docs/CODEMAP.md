@@ -61,7 +61,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/buildings.js` building sim: placement, construction, towers, sawmills, territory, damage, destruction.
 - `games/bastion3d/src/events.ts` sim event kinds and the shared event buffer (sim emits, present.js consumes).
 - `games/bastion3d/src/flow.js` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
-- `games/bastion3d/src/fx.js` particles, shock rings, debris, projectiles, health bars, flames, synthesized sound.
+- `games/bastion3d/src/fx.js` particles, shock rings, debris, projectile arrows, health bars, flames, synthesized sound.
 - `games/bastion3d/src/game.js` game state, economy, dormant clusters, waves, boss AI, win / lose, new game.
 - `games/bastion3d/src/grid.ts` map grid (cells, forest layout, territory, layout version); no three / DOM.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
@@ -69,6 +69,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/models.js` instanced crowd models (zombies, soldiers) and the procedural boss.
 - `games/bastion3d/src/place.js` building placement (ghost preview, wall lines, commit) and click selection.
 - `games/bastion3d/src/present.js` turns sim events into effects, sounds, camera shake and messages.
+- `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival.
 - `games/bastion3d/src/render.js` renderer, lights, sky, post-processing, RTS camera.
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
 - `games/bastion3d/src/selftest.js` automated checks (open the page with #test). Results: window.__TEST and the on-screen panel.

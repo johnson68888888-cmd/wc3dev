@@ -17,7 +17,7 @@ import {
   vignettePass,
 } from './render.js';
 import { createStepLoop } from '@wc3dev/core';
-import { blobBegin, blobEnd, hpBegin, hpEnd, stepFx } from './fx.js';
+import { blobBegin, blobEnd, hpBegin, hpEnd, projView, stepFx } from './fx.js';
 import { frustumUpdate, Z, zRender, ZS, zSpawn } from './zombies.js';
 import { BLD, placeBuilding } from './buildings.js';
 import { bRenderBars, bView } from './building-view.js';
@@ -107,6 +107,7 @@ export function renderFrame(rdt) {
   uRender();
   bRenderBars();
   bView(G.speed > 0 ? rdt * G.speed : 0);
+  projView();
   hpEnd();
   blobEnd();
   bossRender(G.speed > 0 ? rdt * G.speed : 0);

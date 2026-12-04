@@ -3,7 +3,7 @@ import './zombies.js'; // legacy: keeps the old file evaluation order until sim 
 import { gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData } from './grid.ts';
 import { BDEF } from './data/buildings.ts';
 import { FLOW } from './flow.js';
-import { fireProj } from './fx.js';
+import { fireProj } from './projectiles.ts';
 import { SR } from './sim-rng.ts';
 import { E, EV } from './events.ts';
 import { Z, zEach, zNearest, zNearestExcept, zSpawn } from './zombies.js';
