@@ -1,0 +1,56 @@
+// Particle pools: emit ring wrap, gravity / drag / floor bounce, fade in and out, live count, no step when idle.
+import { AdditiveBlending, Color } from 'three/webgpu';
+import { describe, expect, it } from 'vitest';
+import { emit, makePoints, motion, stepPoints } from './particles.ts';
+
+const pool = (n = 4) => makePoints(n, new Color(1, 1, 1), AdditiveBlending);
+const y = (ps: ReturnType<typeof pool>, i: number): number => ps.xyzs[i * 4 + 1] as number;
+const size = (ps: ReturnType<typeof pool>, i: number): number => ps.xyzs[i * 4 + 3] as number;
+
+describe('particles', () => {
+  it('emits into a ring that overwrites the oldest slot', () => {
+    const ps = pool(2);
+    for (const x of [1, 2, 3]) emit(ps, x, 0, 0, 0, 0, 0, 1, 1);
+    expect([ps.xyzs[0], ps.xyzs[4]]).toEqual([3, 2]);
+    expect(ps.cur).toBe(1);
+  });
+
+  it('falls under gravity and bounces off the floor', () => {
+    const ps = pool();
+    emit(ps, 0, 1, 0, 0, 0, 0, 5, 1);
+    const m = motion({ grav: 10, floor: 0 });
+    stepPoints(ps, 0.1, m, 0);
+    expect(y(ps, 0)).toBeLessThan(1);
+    for (let k = 0; k < 10; k++) stepPoints(ps, 0.1, m, 0);
+    expect(y(ps, 0)).toBe(0);
+    expect(ps.vel[1]).toBeGreaterThan(0);
+  });
+
+  it('drag slows particles down', () => {
+    const ps = pool();
+    emit(ps, 0, 0, 0, 10, 0, 0, 5, 1);
+    stepPoints(ps, 0.5, motion({ drag: 2 }), 0);
+    expect(ps.vel[0]).toBeCloseTo(10 * Math.exp(-1));
+  });
+
+  it('fades in, grows, then hides when its life is over', () => {
+    const ps = pool();
+    emit(ps, 0, 0, 0, 0, 0, 0, 1, 2);
+    const m = motion({ fadeIn: 0.5, grow: 1 });
+    stepPoints(ps, 0.1, m, 0);
+    const a1 = ps.alpha[0] as number;
+    stepPoints(ps, 0.2, m, 0);
+    expect(ps.alpha[0]).toBeGreaterThan(a1);
+    expect(size(ps, 0)).toBeGreaterThan(2);
+    stepPoints(ps, 1, m, 0);
+    stepPoints(ps, 0.1, m, 0);
+    expect([ps.alpha[0], size(ps, 0), ps.live]).toEqual([0, 0, 0]);
+  });
+
+  it('does nothing while no particle lives', () => {
+    const ps = pool();
+    const v = ps.attrs[0]?.version;
+    stepPoints(ps, 0.1, motion({}), 0);
+    expect(ps.attrs[0]?.version).toBe(v);
+  });
+});
