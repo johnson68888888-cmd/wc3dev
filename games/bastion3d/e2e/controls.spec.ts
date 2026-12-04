@@ -100,7 +100,7 @@ async function mouseBuild(page: Page): Promise<void> {
   const b0 = await buildings(page);
   const spot = await findSpot(page, ([x, y]) => m.move(x, y));
   await m.click(...spot);
-  expect(await buildings(page)).toBe(b0 + 1);
+  await expect.poll(() => buildings(page)).toBe(b0 + 1);
   expect(await ev(page, '__dbg.place.key')).toBe(null);
 
   await page.keyboard.press('Digit3');
@@ -109,7 +109,7 @@ async function mouseBuild(page: Page): Promise<void> {
   await m.down();
   await m.move(wx + 90, wy, { steps: 6 });
   await m.up();
-  expect(await buildings(page, 'b.def.wall')).toBeGreaterThan(w0 + 1);
+  await expect.poll(() => buildings(page, 'b.def.wall')).toBeGreaterThan(w0 + 1);
   await page.keyboard.press('Escape');
   expect(await ev(page, '__dbg.place.key')).toBe(null);
 }
@@ -202,7 +202,7 @@ async function touchBuild(page: Page, cdp: CDPSession): Promise<void> {
   const b0 = await buildings(page);
   await findSpot(page, (p) => tap(page, cdp, p));
   await tapEl(page, cdp, '#t-ok');
-  expect(await buildings(page)).toBe(b0 + 1);
+  await expect.poll(() => buildings(page)).toBe(b0 + 1);
   await expect(page.locator('#tconf')).toBeHidden();
 
   await tapEl(page, cdp, '.bb:nth-child(3)');
@@ -211,7 +211,7 @@ async function touchBuild(page: Page, cdp: CDPSession): Promise<void> {
   await findSpot(page, ([x, y]) => drag(page, cdp, [[x, y]], [[x + 90, y]]));
   expect(await ev<number>(page, '__dbg.place.fps.length')).toBeGreaterThan(1);
   await tapEl(page, cdp, '#t-ok');
-  expect(await buildings(page, 'b.def.wall')).toBeGreaterThan(w0 + 1);
+  await expect.poll(() => buildings(page, 'b.def.wall')).toBeGreaterThan(w0 + 1);
   await tapEl(page, cdp, '#t-no');
   expect(await ev(page, '__dbg.place.key')).toBe(null);
 }
