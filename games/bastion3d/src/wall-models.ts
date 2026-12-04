@@ -68,7 +68,7 @@ for (const key of WALL_KEYS) {
   im.castShadow = true;
   im.receiveShadow = true;
   im.count = 0;
-  im.frustumCulled = false;
+  im.computeBoundingSphere(); // empty until walls are placed: culled, no draw call
   scene.add(im);
   wallMeshes[key] = im;
 }
@@ -95,5 +95,6 @@ export function wallsRebuild(): void {
     im.count = cnt[key];
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.computeBoundingSphere(); // culled per pass against all placed segments
   }
 }
