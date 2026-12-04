@@ -57,6 +57,8 @@ Read at the start of every session; update before finishing.
 - Tests: `npm run check` green (30 files, 100 tests: rules, replay, save / load, restart without leaks, quality, cells);
   Playwright 12/12 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
   save / load; boss and template smoke; about 5.5 min).
+- Every game draws one warm-up frame (`warmUp`, packages/render) before its loop: no shader / pipeline compiles
+  during play (bastion3d compiled 19 pipelines at start / first wave before, boss 2 at the first slam).
 - Per-frame JS allocation: `npm run alloc -- <game>` (heap sampling); bastion3d game code allocates nothing measurable.
 - Perf: `npm run bench` — siege with 3000 active zombies costs about 1.5 ms per 20 Hz sim step in Node
   (≈ 30 ms of sim per game second; zombie steering ≈ 90 %). Budget: ≤ 4 ms per step (`docs/rules/performance.md`).

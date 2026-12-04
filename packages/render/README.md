@@ -6,6 +6,7 @@ WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / 
 createRenderer(canvas, { antialias?, allowWebGL? }): Promise<WebGPURenderer | null> // null: show「需要最新版浏览器」
 rendererOrStop(canvas, messageEl, opts?): Promise<WebGPURenderer> // else shows NO_WEBGPU_TEXT, never resolves
 fitWindow(renderer, camera)                  // canvas at window size, camera aspect, on every resize
+warmUp(scene, () => post.render()): number  // before the loop: draw once with all shown, unculled (compile all)
 hasWebGPU(): Promise<boolean>                // a real adapter, not just navigator.gpu
 snoise(p: vec3): float; fbm(p: vec3): float  // gradient noise about [-1, 1]; 4 octaves
 hash22(p: vec2): vec2; voronoiEdge(p: vec2): float

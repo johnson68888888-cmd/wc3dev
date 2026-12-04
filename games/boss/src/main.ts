@@ -2,6 +2,7 @@
 import './ground.ts';
 import './props.ts';
 import { perfHud } from '@wc3dev/devtools';
+import { warmUp } from '@wc3dev/render';
 import type * as THREE from 'three/webgpu';
 import { stepCam } from './cam.ts';
 import { rig, stepDemo } from './demo.ts';
@@ -64,6 +65,8 @@ function ready(): void {
     l.hidden = true;
   }, 900);
 }
+// compile every pipeline (slam debris, shock rings, flames, shadows) now, not on the first slam
+warmUp(scene, () => post.render());
 renderer.setAnimationLoop(frame);
 // debugging handle (console / Playwright): __dbg.scene, __dbg.renderer
 Object.assign(window, { __dbg: { scene, renderer, rig } });

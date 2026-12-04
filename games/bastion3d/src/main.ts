@@ -4,6 +4,7 @@ import './style/top-bar.css';
 import './style/bottom.css';
 import './style/overlays.css';
 import { devSnap, perfHud } from '@wc3dev/devtools';
+import { warmUp } from '@wc3dev/render';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
 import { CAM, camFocus, camUpdate, groundAt, input } from './camera.ts';
 import { NO_DRAW, TEST } from './env.ts';
@@ -118,6 +119,8 @@ export function renderFrame(rdt: number): void {
   if (!NO_DRAW) post.render();
 }
 renderer.info.autoReset = false;
+// compile every pipeline (crowds, boss, fx, shadows) now, behind the loading screen, not when it first appears
+if (!NO_DRAW) warmUp(scene, () => post.render());
 requestAnimationFrame(frame);
 // debugging handle (console): __dbg.G, __dbg.CAM ...
 window.__dbg = {

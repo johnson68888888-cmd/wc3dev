@@ -34,7 +34,10 @@ and has a matching `@perf` test.
 - Adaptive quality: `autoQuality` (packages/render) steps along one ladder from the median frame interval: pixel
   ratios above 1 first, then game detail levels (`DETAIL` in data: shadow map size, LOD distance) alternating with
   lower ratios. Every game wires it. A performance control, not a compatibility fallback.
-- `renderer.compileAsync` before the game starts so first appearances don't stutter.
+- `warmUp(scene, () => post.render())` (packages/render) before the frame loop: one frame with every object shown
+  and unculled compiles all pipelines (main, shadow, post) behind the loading screen, so first appearances don't
+  stutter. Not `renderer.compileAsync`: it compiles for the screen target only. Check with
+  `renderer._pipelines.caches.size` at ready vs after play: no growth (bastion3d: 19 late pipelines → 0).
 
 ## Measuring
 

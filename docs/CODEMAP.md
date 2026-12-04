@@ -100,6 +100,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/sky.ts` nightSky: moon, stars, clouds and fog horizon dome that follows the camera.
 - `packages/render/src/stage.ts` nightStage: tone mapping, fog, env light, hemi, shadowed moon, key light, sky dome; follow().
 - `packages/render/src/surf-mat.ts` surfMat: procedural noise surfaces (veins, cracks, rust, glow) with time / rage uniforms.
+- `packages/render/src/warm.test.ts` warmUp shows / unculls everything for the draw and restores the flags.
+- `packages/render/src/warm.ts` warmUp: one frame with every object shown and unculled, so all pipelines compile at load.
 - `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.
 - `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
 - `packages/rts/src/index.ts` public API.
