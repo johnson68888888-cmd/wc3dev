@@ -1,11 +1,10 @@
 // Playwright interaction tests: real mouse, keyboard and touch input drive selection, orders, camera and building.
 import { type Browser, type CDPSession, devices, expect, type Page, test } from '@playwright/test';
-import { distUrl, watchErrors } from '../../../e2e-utils.ts';
+import { distUrl, nextFrames, watchErrors } from '../../../e2e-utils.ts';
 
 type Pt = [number, number];
 const ev = <T>(page: Page, js: string): Promise<T> => page.evaluate(js) as Promise<T>;
-const frames = (page: Page) =>
-  page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const frames = (page: Page): Promise<void> => nextFrames(page, 2);
 
 /** Opens the game with GPU drawing skipped (#nodraw: logic, camera and DOM still run), starts it paused, camera settled. */
 async function open(page: Page, start: (sel: string) => Promise<void>): Promise<string[]> {

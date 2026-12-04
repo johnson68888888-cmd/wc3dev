@@ -135,6 +135,7 @@ window.__dbg = {
   camera,
   renderer,
   applyDetail,
+  scale,
   camFocus,
   simStep,
   SIM_HZ,

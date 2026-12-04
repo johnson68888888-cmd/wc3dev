@@ -1,23 +1,9 @@
 // GPU resource lifetime: playing a round and restarting must not grow the renderer's resource counts.
 import { expect, type Page, test } from '@playwright/test';
-import { distUrl, watchErrors } from '../../../e2e-utils.ts';
+import { distUrl, nextFrames, watchErrors } from '../../../e2e-utils.ts';
 
 const KEYS = ['geometries', 'attributes', 'textures', 'uniformBuffers', 'renderTargets'] as const;
 type Mem = Record<(typeof KEYS)[number], number>;
-const frames = (page: Page, n: number) =>
-  page.evaluate(
-    (n) =>
-      new Promise<void>((r) => {
-        let k = 0;
-        const f = (): void => {
-          if (++k >= n) r();
-          else requestAnimationFrame(f);
-        };
-        requestAnimationFrame(f);
-      }),
-    n,
-  );
-
 /** One busy round: buildings, soldiers, a zombie crowd fighting at the walls, then a restart. */
 async function round(page: Page): Promise<Mem> {
   await page.evaluate(`
@@ -28,9 +14,9 @@ async function round(page: Page): Promise<Mem> {
     for (let i = 0; i < 60; i++) __dbg.zSpawn(i % 3, Math.cos(i) * 18, Math.sin(i) * 18, true);
     __dbg.setSpeed(3);
   `);
-  await frames(page, 6);
+  await nextFrames(page, 6);
   await page.evaluate('__dbg.startGame(1); __dbg.setSpeed(0)');
-  await frames(page, 3);
+  await nextFrames(page, 3);
   const m = (await page.evaluate('({ ...__dbg.renderer.info.memory })')) as Mem;
   return Object.fromEntries(KEYS.map((k) => [k, m[k]])) as Mem;
 }

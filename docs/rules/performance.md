@@ -47,7 +47,8 @@ and has a matching `@perf` test.
 - `devtools` perf HUD (`#perf` in the URL hash): fps, frame time (max), named spans (sim / cpu render), draw calls,
   triangles, pixel ratio.
 - Every game's smoke test opens it with `#perf` and checks the desktop draw-call / triangle budget
-  (`expectInBudget` in `e2e-utils.ts`; runs in the cloud too, counts don't need a GPU).
+  (`expectInBudget` in `e2e-utils.ts`; runs in the cloud too, counts don't need a GPU). Games with detail levels
+  also pin the cheapest quality step (`scale.pin(scale.quality.count - 1)`) and check `PHONE_BUDGET`.
 - JS allocation per frame: `npm run alloc -- <game> [--setup '<js>']` (heap sampling on an unminified build;
   `IDLE_EXTERNAL` is GPU buffer uploads, the rest is JS). bastion3d with 3000 zombies: game code allocates nothing
   measurable per frame; what remains is three internals (uniform / update-range bookkeeping) and HUD re-renders.

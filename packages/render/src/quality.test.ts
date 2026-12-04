@@ -79,6 +79,34 @@ describe('quality probing', () => {
   });
 });
 
+describe('quality pin', () => {
+  it('holds a pinned level whatever the frame times, and adapts again after unpinning', () => {
+    const q = createQuality({ levels: [0, 1, 2], targetMs: 16, window: 5, upAfter: 1 });
+    expect(q.count).toBe(3);
+    q.pin(9);
+    expect(q.level).toBe(2);
+    expect(feed(q, 5, 50)).toBe(0);
+    q.pin(0);
+    expect(feed(q, 40, 50)).toBe(0);
+    q.pin(null);
+    feed(q, 40, 5);
+    expect(q.level).toBe(1);
+  });
+
+  it('applies a pinned step to the renderer and the detail level at once', () => {
+    const details: number[] = [];
+    const levels = [
+      { ratio: 1.5, detail: 0 },
+      { ratio: 1, detail: 1 },
+    ];
+    let ratio = 0;
+    const a = autoQuality({ setPixelRatio: (r) => (ratio = r) }, { levels, detail: (d) => details.push(d) });
+    a.pin(a.quality.count - 1);
+    expect(ratio).toBe(1);
+    expect(details).toEqual([0, 1]);
+  });
+});
+
 describe('quality ladder', () => {
   const show = (dpr: number, details: number): string[] =>
     qualityLadder(dpr, details).map((s) => `${s.ratio}/${s.detail}`);

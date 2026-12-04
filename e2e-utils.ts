@@ -20,6 +20,23 @@ export async function watchErrors(page: Page): Promise<string[]> {
 
 /** Desktop budgets from docs/rules/performance.md, checked by every game's smoke test on its opening view. */
 export const BUDGET = { drawCalls: 300, triangles: 10_000_000 } as const;
+/** Mid-range phone budgets, checked at the cheapest quality step (counts need no GPU). */
+export const PHONE_BUDGET = { drawCalls: 150, triangles: 3_000_000 } as const;
+
+/** Resolves after `n` animation frames of the page. */
+export const nextFrames = (page: Page, n: number): Promise<void> =>
+  page.evaluate(
+    (n) =>
+      new Promise<void>((r) => {
+        let k = 0;
+        const f = (): void => {
+          if (++k >= n) r();
+          else requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+      }),
+    n,
+  );
 
 /** Draw calls and triangles of the last frame, from the perf HUD (the page must be opened with `#perf`). */
 export async function frameStats(page: Page): Promise<{ calls: number; tris: number }> {
@@ -28,10 +45,13 @@ export async function frameStats(page: Page): Promise<{ calls: number; tris: num
   return { calls: Number(await hud.getAttribute('data-calls')), tris: Number(await hud.getAttribute('data-tris')) };
 }
 
-/** Asserts the current frame is within BUDGET and draws something. */
-export async function expectInBudget(page: Page): Promise<void> {
+/** Asserts that a frame drawn after this call is within `budget` and draws something. */
+export async function expectInBudget(page: Page, budget: typeof BUDGET | typeof PHONE_BUDGET = BUDGET): Promise<void> {
+  await nextFrames(page, 2);
+  // drop the HUD's last counts: frameStats then waits for the next refresh
+  await page.evaluate(() => document.getElementById('perf-hud')?.removeAttribute('data-calls'));
   const s = await frameStats(page);
   expect(s.calls, 'draw calls').toBeGreaterThan(0);
-  expect(s.calls, 'draw calls').toBeLessThanOrEqual(BUDGET.drawCalls);
-  expect(s.tris, 'triangles').toBeLessThanOrEqual(BUDGET.triangles);
+  expect(s.calls, 'draw calls').toBeLessThanOrEqual(budget.drawCalls);
+  expect(s.tris, 'triangles').toBeLessThanOrEqual(budget.triangles);
 }

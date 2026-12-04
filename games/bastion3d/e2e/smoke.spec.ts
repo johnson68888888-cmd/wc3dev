@@ -1,6 +1,6 @@
 // Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
 import { expect, test } from '@playwright/test';
-import { distUrl, expectInBudget, watchErrors } from '../../../e2e-utils.ts';
+import { distUrl, expectInBudget, PHONE_BUDGET, watchErrors } from '../../../e2e-utils.ts';
 
 type TestResult = { pass: number; fail: number; results: { name: string; ok: boolean; info: string }[] };
 
@@ -12,6 +12,9 @@ test('loads and starts a game within the draw budget', async ({ page }) => {
   await page.click('#b-start');
   await expect(page.locator('#menu')).toBeHidden();
   await expectInBudget(page);
+  // the cheapest quality step (lowest detail, smallest render scale) must fit a mid-range phone
+  await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
+  await expectInBudget(page, PHONE_BUDGET);
   expect(errors).toEqual([]);
 });
 

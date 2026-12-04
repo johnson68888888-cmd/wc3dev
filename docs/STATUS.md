@@ -56,7 +56,8 @@ Read at the start of every session; update before finishing.
   127 draw calls; lowest detail level 2.4 M, 119 calls (phone budget: 3 M, 150). 40 m shadow cells would save
   another 0.5 M for +22 calls.
 - Draw-call / triangle budget is tested: every game's smoke test opens it with `#perf` and checks the desktop
-  budget (`expectInBudget`, `e2e-utils.ts`). Boss viewer: arena props and rigid boss parts are merged with
+  budget (`expectInBudget`, `e2e-utils.ts`); bastion3d also pins its cheapest quality step (`scale.pin`) and checks
+  the phone budget (`PHONE_BUDGET`). Boss viewer: arena props and rigid boss parts are merged with
   `bakeStatic` (procgeo), 475 → 171 calls.
 - Tests: `npm run check` green (30 files, 100 tests: rules, replay, save / load, restart without leaks, quality, cells);
   Playwright 13/13 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,

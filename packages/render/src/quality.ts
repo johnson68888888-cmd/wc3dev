@@ -17,8 +17,12 @@ export interface Quality<T> {
   readonly level: number;
   /** Current level. */
   readonly value: T;
+  /** Number of levels. */
+  readonly count: number;
   /** Feed one frame's duration; true when the level changed. No allocation. */
   sample(ms: number): boolean;
+  /** Holds a level (a manual quality setting, budget tests) and ignores samples; null resumes adapting. */
+  pin(level: number | null): void;
 }
 
 /** Over budget: median above target × OVER. Calm: median at most target × CALM (vsync caps the frame interval,
@@ -38,6 +42,8 @@ class Governor<T> implements Quality<T> {
   private bannedLevel = -1;
   private banLen: number;
 
+  private pinned = false;
+
   private readonly o: Required<QualityOptions<T>>;
 
   constructor(o: Required<QualityOptions<T>>) {
@@ -52,7 +58,19 @@ class Governor<T> implements Quality<T> {
     return this.o.levels[this.level] as T;
   }
 
+  get count(): number {
+    return this.o.levels.length;
+  }
+
+  pin(level: number | null): void {
+    this.pinned = level !== null;
+    if (level !== null) this.level = Math.min(Math.max(0, level), this.count - 1);
+    this.n = 0;
+    this.calm = 0;
+  }
+
   sample(ms: number): boolean {
+    if (this.pinned) return false;
     this.buf[this.n++] = ms;
     if (this.n < this.buf.length) return false;
     this.n = 0;
@@ -129,20 +147,27 @@ export interface AutoQualityOptions extends Partial<QualityOptions<Step>> {
 export function autoQuality(
   renderer: PixelRatioTarget,
   o: AutoQualityOptions = {},
-): { quality: Quality<Step>; frame(ms: number): void } {
+): { quality: Quality<Step>; frame(ms: number): void; pin(level: number | null): void } {
   const levels = o.levels ?? qualityLadder(globalThis.devicePixelRatio || 1, o.details, o.maxRatio);
   const quality = createQuality({ targetMs: 1000 / 60, ...o, levels });
   let detail = quality.value.detail;
   renderer.setPixelRatio(quality.value.ratio);
   o.detail?.(detail);
+  const apply = (): void => {
+    renderer.setPixelRatio(quality.value.ratio);
+    if (quality.value.detail === detail) return;
+    detail = quality.value.detail;
+    o.detail?.(detail);
+  };
   return {
     quality,
     frame(ms: number): void {
-      if (!quality.sample(ms)) return;
-      renderer.setPixelRatio(quality.value.ratio);
-      if (quality.value.detail === detail) return;
-      detail = quality.value.detail;
-      o.detail?.(detail);
+      if (quality.sample(ms)) apply();
+    },
+    /** Holds ladder step `level` (0 = best; quality.count - 1 = cheapest); null resumes adapting. */
+    pin(level: number | null): void {
+      quality.pin(level);
+      apply();
     },
   };
 }

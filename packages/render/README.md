@@ -21,8 +21,8 @@ gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?,
 flameMat(time): Material; shockMat(color, blending, inner): { mat, uT }
 makePoints(n, color, blending): Points       // add points.sprite to the scene
 emit(ps, x, y, z, vx, vy, vz, life, size); stepPoints(ps, dt, motion({ grav, drag, grow, floor, ... }), t)
-autoQuality(renderer, { details?, detail?(level), targetMs?, maxRatio?, levels? }): { quality, frame(ms) }
-  // adaptive render scale + game detail levels (detail(level) applies e.g. shadow map size); qualityLadder(dpr, details)
+autoQuality(renderer, { details?, detail?(lv), targetMs?, maxRatio?, levels? }): { quality, frame(ms), pin(i?) }
+  // adaptive render scale + game detail levels (detail(lv): e.g. shadow map size); pin(null) resumes; qualityLadder
 createQuality<T>({ levels, targetMs, window?, upAfter? }): Quality<T>; pixelLevels(dpr, max?, min?): number[]
 new InstanceCells(levels: { parts: {geo, mat}[], until, castShadow? }[], matrices, colors | null, { size, layer? })
   // .group into the scene; .update(eye, lod?, frustum?) per frame: distance LOD + per-cell box culling (pass the
