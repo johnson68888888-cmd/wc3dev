@@ -2,7 +2,7 @@
 // A building keeps b.lv, b.st (stats of its level: range / dmg / rate / splash / multi) and b.mhp (max hp).
 import { gBld, inMap, LAYOUT, N } from './grid.ts';
 import { FLOW } from './flow.ts';
-import { BLD } from './buildings.js';
+import { BLD } from './buildings.ts';
 import { BDEF, REPAIR_BASE, UPG, WALL_UP } from './data/buildings.ts';
 import { G } from './game.js';
 import { costText } from './cost-text.ts';

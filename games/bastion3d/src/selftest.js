@@ -7,7 +7,7 @@ import { CAM, camFocus, renderer, scene } from './render.js';
 import { computeFlow } from './flow.ts';
 import { R } from './fx.js';
 import { Z, zDamage, zSpawn } from './zombies.ts';
-import { bDamage, placeBuilding } from './buildings.js';
+import { bDamage, placeBuilding } from './buildings.ts';
 import { bldView, bView } from './building-view.js';
 import { wallMeshes } from './wall-models.js';
 import { repairTargets } from './upgrade.js';

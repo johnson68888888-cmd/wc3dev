@@ -6,7 +6,7 @@ import { beamGeo, merge, roughBox, xf } from '@wc3dev/procgeo';
 import { scene } from './render.js';
 import { M } from './world.js';
 import { _dummy } from './fx.js';
-import { BLD } from './buildings.js';
+import { BLD } from './buildings.ts';
 
 const WALL_MAX = 2000;
 export const wallGeos = {

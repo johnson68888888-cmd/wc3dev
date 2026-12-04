@@ -7,7 +7,7 @@ import { GU } from './util.js';
 import { groundAt, input, scene, toScreen } from './render.js';
 import { cellIdx, gBld, gBlock, HALF, N, terrData } from './grid.ts';
 import { Snd } from './fx.js';
-import { BLD, footprint, placeCheck, sawPreview, wallLine } from './buildings.js';
+import { BLD, footprint, placeCheck, sawPreview, wallLine } from './buildings.ts';
 import { BDEF } from './data/buildings.ts';
 import { modelFor } from './building-models.js';
 import { WALL_MAT, wallGeos } from './wall-models.js';

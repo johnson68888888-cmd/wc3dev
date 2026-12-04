@@ -1,6 +1,6 @@
 // Save / load: a structured-clone snapshot of the whole sim; a loaded game continues exactly like the original.
 import type { Recorded } from '@wc3dev/core';
-import { BLD } from './buildings.js';
+import { BLD, type Building } from './buildings.ts';
 import { BOSS } from './boss.js';
 import { type Cmd, CMD } from './commands.ts';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
@@ -11,14 +11,12 @@ import { G } from './game.js';
 import { gBld, gBlock, gClaim, LAYOUT, terrData } from './grid.ts';
 import { type Proj, projs } from './projectiles.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
-import { SOL, SOL_IDS } from './units.ts';
+import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.js';
 import { MAXZ, Z } from './zombies.ts';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2; // 2: buildings carry hpAtDone
 
-type Building = (typeof BLD)[number];
-type Soldier = (typeof SOL)[number];
 type ZCol = Exclude<keyof typeof Z, 'n' | 'nextId'>;
 type ZArray = (typeof Z)[ZCol];
 const Z_COLS = Object.keys(Z).filter((k) => k !== 'n' && k !== 'nextId') as ZCol[];

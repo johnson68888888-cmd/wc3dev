@@ -1,6 +1,6 @@
 // Repair rules: cost from missing hp, timed repair, wall runs, repair-all includes the command centre.
 import { expect, test } from 'vitest';
-import { bDamage, BLD, placeBuilding } from './buildings.js';
+import { bDamage, BLD, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { G } from './game.js';
 import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';

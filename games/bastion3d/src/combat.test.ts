@@ -1,6 +1,6 @@
 // Combat rules: towers and soldiers kill, dormant packs wake together, infection, training, defeat.
 import { expect, test } from 'vitest';
-import { bDestroy, BLD, placeBuilding } from './buildings.js';
+import { bDestroy, BLD, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { G } from './game.js';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';

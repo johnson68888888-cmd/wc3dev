@@ -5,7 +5,7 @@ import { siteUpdate, terrTex } from './world.js';
 import { LAYOUT } from './grid.ts';
 import { addFlame, emit, FX, fxDust, fxSparks, hpPush, R } from './fx.js';
 import { inView } from './zombie-view.js';
-import { BLD } from './buildings.js';
+import { BLD } from './buildings.ts';
 import { G } from './game.js';
 import { sel } from './selection.ts';
 import { modelFor } from './building-models.js';

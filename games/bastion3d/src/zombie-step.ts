@@ -1,16 +1,14 @@
 // Zombie step: dormant waking, target choice, flow-field steering, attacks, separation, sliding movement.
 import { angDiff, TAU } from '@wc3dev/core';
-import { BLD, bDamage } from './buildings.js';
+import { BLD, type Building, bDamage } from './buildings.ts';
 import { bossStep } from './boss.js';
 import { ZT } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
-import { SOL, uDamage } from './units.ts';
+import { SOL, type Soldier, uDamage } from './units.ts';
 import { distToCell, Z, ZS, zEach, zRemove, zWake } from './zombies.ts';
 
-type Building = (typeof BLD)[number];
-type Soldier = (typeof SOL)[number];
 type ZombieDef = (typeof ZT)[number];
 const Z_SOL_RANGE = 7;
 
@@ -65,11 +63,7 @@ function activeStep(i: number, dt: number, T: ZombieDef): void {
     Z.think[i] = 0.25 + SR.zombies() * 0.25;
     Z.tgt[i] = nearestSoldier(Z.x[i], Z.z[i], Z_SOL_RANGE);
   }
-  steer.dx = 0;
-  steer.dz = 0;
-  steer.atkB = null;
-  steer.atkU = null;
-  steer.idle = false;
+  resetSteer();
   const tg = Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : null;
   if (tg?.alive) chaseSoldier(i, dt, T, tg);
   else {
@@ -80,6 +74,14 @@ function activeStep(i: number, dt: number, T: ZombieDef): void {
   if (steer.atkB || steer.atkU) attack(i, dt, T);
   else walk(i, dt, T);
   move(i, dt, T);
+}
+
+function resetSteer(): void {
+  steer.dx = 0;
+  steer.dz = 0;
+  steer.atkB = null;
+  steer.atkU = null;
+  steer.idle = false;
 }
 
 function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): void {

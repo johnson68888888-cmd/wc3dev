@@ -10,7 +10,7 @@ import { command } from './commands.ts';
 import { gBlock, HALF, N, NN, terrData } from './grid.ts';
 import { Snd } from './fx.js';
 import { Z, ZS } from './zombies.ts';
-import { BLD, canAfford } from './buildings.js';
+import { BLD, canAfford } from './buildings.ts';
 import { BDEF, BUILD_ORDER } from './data/buildings.ts';
 import { costText } from './cost-text.ts';
 import { damagedBuildings, maxLevel, repairQuote, repairTargets, statLine, upgradeInfo } from './upgrade.js';

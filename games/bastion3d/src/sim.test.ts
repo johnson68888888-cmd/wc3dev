@@ -1,6 +1,6 @@
 // The whole sim runs in Node: a short game from a seed, driven only by commands.
 import { expect, test } from 'vitest';
-import { BLD } from './buildings.js';
+import { BLD } from './buildings.ts';
 import { command } from './commands.ts';
 import { EV } from './events.ts';
 import { G, newGame } from './game.js';

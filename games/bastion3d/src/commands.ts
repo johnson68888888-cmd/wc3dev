@@ -1,6 +1,6 @@
 // Player commands: every state change from input, UI, tests and replays goes through this table.
 import { type CommandTable, createCommands } from '@wc3dev/core';
-import { bDestroy, BLD, footprint, placeBuilding, placeCheck } from './buildings.js';
+import { type Building, bDestroy, BLD, footprint, placeBuilding, placeCheck } from './buildings.ts';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { E, EV } from './events.ts';
 import { callWaveNow, G, WAVES } from './game.js';
@@ -19,7 +19,6 @@ export type Cmd =
   | { t: 'callWave' };
 
 type World = typeof G;
-type Building = (typeof BLD)[number];
 const bld = (id: number): Building | undefined => BLD[id];
 const alive = (id: number): Building | undefined => (bld(id)?.alive ? bld(id) : undefined);
 const soldiers = (ids: readonly number[]) => SOL.filter((s) => s.alive && ids.includes(s.id));
@@ -39,7 +38,7 @@ const TABLE: CommandTable<World, Cmd> = {
   demolish: {
     validate: (_w, c) => (alive(c.id) && alive(c.id)?.def.key !== 'cc' ? null : '无法拆除'),
     apply: (w, c) => {
-      const b = BLD[c.id] as Building;
+      const b = BLD[c.id];
       const refund = investedCost(b);
       w.gold += Math.floor(refund.gold / 2);
       w.wood += Math.floor(refund.wood / 2);
@@ -54,7 +53,7 @@ const TABLE: CommandTable<World, Cmd> = {
   rally: {
     validate: (_w, c) => (alive(c.id)?.def.key === 'barracks' ? null : '无法设置集结点'),
     apply: (_w, c) => {
-      (BLD[c.id] as Building).rally = [c.x, c.z];
+      BLD[c.id].rally = [c.x, c.z];
     },
   },
   train: {

@@ -7,7 +7,7 @@ import { clamp } from '@wc3dev/core';
 import { V3 } from '@wc3dev/procgeo';
 import { CAM, camFocus, canvas, groundAt, input, toScreen } from './render.js';
 import { HALF } from './grid.ts';
-import { BLD } from './buildings.js';
+import { BLD } from './buildings.ts';
 import { BDEF, BUILD_ORDER } from './data/buildings.ts';
 import { SOL } from './units.ts';
 import { fxMarker } from './unit-view.js';

@@ -18,7 +18,7 @@ import {
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView, stepFx } from './fx.js';
 import { Z, ZS, zSpawn } from './zombies.ts';
 import { frustumUpdate, zRender } from './zombie-view.js';
-import { BLD, placeBuilding } from './buildings.js';
+import { BLD, placeBuilding } from './buildings.ts';
 import { bRenderBars, bView } from './building-view.js';
 import { damagedBuildings, setLevel } from './upgrade.js';
 import { SOL, uSpawn } from './units.ts';

@@ -8,7 +8,7 @@ import { seedSim, SR } from './sim-rng.ts';
 import { E, EV } from './events.ts';
 import { CMD } from './commands.ts';
 import { Z, zClear, zSpawn } from './zombies.ts';
-import { bDestroy, BLD, placeBuilding, territoryUpdate } from './buildings.js';
+import { bDestroy, BLD, placeBuilding, territoryUpdate } from './buildings.ts';
 import { uClear, uSpawn } from './units.ts';
 export const G = {
   started: false,

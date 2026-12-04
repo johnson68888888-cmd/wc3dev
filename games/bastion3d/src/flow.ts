@@ -1,7 +1,7 @@
 // Zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
 import { createMinHeap } from '@wc3dev/core';
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, inMap, N, NN } from './grid.ts';
-import { BLD } from './buildings.js';
+import { BLD } from './buildings.ts';
 
 /** A soldier path: world-space waypoints. */
 export type Path = [number, number][];

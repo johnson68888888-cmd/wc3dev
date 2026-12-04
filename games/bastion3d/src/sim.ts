@@ -1,6 +1,6 @@
 // Fixed-step simulation entry points: one step, and replaying a recorded command log from a seed.
 import { type Recorded, replayer } from '@wc3dev/core';
-import { bUpdate } from './buildings.js';
+import { bUpdate } from './building-step.ts';
 import { type Cmd, CMD } from './commands.ts';
 import { EV } from './events.ts';
 import { computeFlow, FLOW } from './flow.ts';

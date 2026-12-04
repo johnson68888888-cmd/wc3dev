@@ -1,6 +1,6 @@
 // Save / load: a loaded game continues step for step like the original (same full snapshot), and survives cloning.
 import { expect, test } from 'vitest';
-import { placeBuilding } from './buildings.js';
+import { placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { EV } from './events.ts';
 import { G, newGame } from './game.js';

@@ -1,6 +1,6 @@
 // Soldier store: spawning, damage, group orders in formation, barracks training rules. No three / DOM.
 import { TAU } from '@wc3dev/core';
-import { BLD } from './buildings.js';
+import { BLD, type Building } from './buildings.ts';
 import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { astar, nearestFree, type Path } from './flow.ts';
@@ -159,8 +159,6 @@ function freeGoal(tx: number, tz: number, fx: number, fz: number): [number, numb
   const f = c >= 0 ? nearestFree(c) : -1;
   return f >= 0 ? [cx2w(f % N), cx2w((f / N) | 0)] : [fx, fz];
 }
-
-type Building = (typeof BLD)[number];
 
 /** Why barracks b can't train a `key` unit now, or ''. */
 export function trainCheck(b: Building | undefined, key: string): string {

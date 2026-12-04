@@ -6,7 +6,7 @@ import { SR } from './sim-rng.ts';
 import { E, EV } from './events.ts';
 import { BOSS_DEF as D, ZT } from './data/zombies.ts';
 import { distToCell, Z, zEach, zIndexOf } from './zombies.ts';
-import { bDamage, BLD } from './buildings.js';
+import { bDamage, BLD } from './buildings.ts';
 import { SOL, uDamage } from './units.ts';
 import { G } from './game.js';
 

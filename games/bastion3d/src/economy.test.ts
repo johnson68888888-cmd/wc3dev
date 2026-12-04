@@ -1,6 +1,6 @@
 // Economy and building rules: income tick, houses, placement limits, sawmill trees.
 import { expect, test } from 'vitest';
-import { bDestroy, footprint, placeBuilding, placeCheck } from './buildings.js';
+import { bDestroy, footprint, placeBuilding, placeCheck } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF } from './data/buildings.ts';
 import { ecoRecalc, G } from './game.js';

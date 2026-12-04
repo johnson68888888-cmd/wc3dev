@@ -1,6 +1,6 @@
 // Upgrade and demolish rules: tower levels, wall runs to stone, refunds include upgrades.
 import { expect, test } from 'vitest';
-import { bDamage, placeBuilding } from './buildings.js';
+import { bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { WALL_UP } from './data/buildings.ts';
 import { G } from './game.js';
