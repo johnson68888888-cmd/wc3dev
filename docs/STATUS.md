@@ -60,7 +60,10 @@ Read at the start of every session; update before finishing.
   the phone budget (`PHONE_BUDGET`). Boss viewer: arena props are merged with `bakeStatic` and the boss rig with
   `bakeRigid` (procgeo: one skinned mesh per material, each part bound to its joint), 475 → 171 → 61 calls; its
   smoke test checks the phone budget at full detail. The bastion3d boss uses the same rig.
-- Tests: `npm run check` green (38 files, 123 tests: rules, replay, save / load, restart without leaks, quality, cells);
+- Buildings in bastion3d are `ModelInstances` (packages/render): one InstancedMesh per (model, material), slots
+  added / removed as buildings come and go, anchor groups keep position, turret and flames. A base of 60 buildings
+  with 30 soldiers and 300 zombies: 777 → 221 draw calls (same triangles); no late pipelines.
+- Tests: `npm run check` green (39 files, 126 tests: rules, replay, save / load, restart without leaks, quality, cells);
   Playwright 13/13 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
   save / load, restart leak; boss and template smoke; about 7.5 min).
 - Every game draws one warm-up frame (`warmUp`, packages/render) before its loop: no shader / pipeline compiles

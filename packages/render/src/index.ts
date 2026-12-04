@@ -5,6 +5,7 @@ export { Impacts, impactCracks } from './cracks.ts';
 export { flameMat, type ShockMat, shockMat } from './fx-mats.ts';
 export { createRenderer, fitWindow, hasWebGPU, NO_WEBGPU_TEXT, type RendererOpts, rendererOrStop } from './gpu.ts';
 export { sstep } from './math.ts';
+export { ModelInstances, type ModelInstancesOpts, type ModelPart, type ModelSlot } from './model-instances.ts';
 export { fbm, hash22, snoise, voronoiEdge } from './noise.ts';
 export { emit, type Motion, makePoints, motion, type Points, stepPoints } from './particles.ts';
 export { type GradeOpts, gradedPipeline } from './post.ts';

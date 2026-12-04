@@ -9,17 +9,17 @@ fitWindow(renderer, camera)                  // canvas at window size, camera as
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all shown, unculled (compile all)
 release(root)                                // subtree left the scene for good: free per-object GPU state
 snoise(p: vec3), fbm(p: vec3): float; hash22(p: vec2): vec2; voronoiEdge(p: vec2): float // TSL noise, about [-1, 1]
-bumpNormal(height: float, scale): vec3       // view-space normal for normalNode
 new Impacts(n): { add(x, z, t, strength?), node } // ring of slam slots for the ground shader
 impactCracks(col, xz, uTime, impacts): vec4 // slam cracks: (darkened colour, glow)
-sstep(a, b, x): float                        // smoothstep that allows a > b (undefined in WGSL)
+sstep(a, b, x): float // smoothstep allowing a > b (undefined in WGSL); bumpNormal(height, scale): vec3 normalNode
 surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise colour / crevices / veins / rust / glow
 nightSky({ fog, moonDir, time, radius? }): Mesh                   // follows the camera on the GPU
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, fog, env, hemi, shadowed moon, key light, sky; all numbers in the game's STAGE data table
 gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline
-flameMat(time): Material; shockMat(color, blending, inner): { mat, uT }
-makePoints(n, color, blending): Points       // add points.sprite to the scene
+flameMat(time); shockMat(color, blending, inner): { mat, uT }; makePoints(n, color, blending): Points // .sprite
+new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow? }) // .group; add(key) → slot, set(slot, m4),
+  // remove(slot), update() per frame: one InstancedMesh per (model, part), all created up front (warmUp sees them)
 emit(ps, x, y, z, vx, vy, vz, life, size); stepPoints(ps, dt, motion({ grav, drag, grow, floor, ... }), t)
 autoQuality(renderer, { details?, detail?(lv), targetMs?, maxRatio?, levels? }): { quality, frame(ms), pin(i?) }
   // adaptive render scale + game detail levels (detail(lv): e.g. shadow map size); pin(null) resumes; qualityLadder

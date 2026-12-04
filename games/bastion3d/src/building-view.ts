@@ -1,7 +1,7 @@
 // Building view: one model per live building, following sim state (construction, turret, smoke, fire, repairs).
 import { angDiff } from '@wc3dev/core';
-import { release } from '@wc3dev/render';
-import type * as THREE from 'three';
+import { ModelInstances, type ModelSlot, release } from '@wc3dev/render';
+import * as THREE from 'three/webgpu';
 import { hpPush } from './bars.ts';
 import { addFlame, type Flame, removeFlame } from './flames.ts';
 import { emit, FX, fxDust, fxSparks, R } from './particles.ts';
@@ -12,18 +12,25 @@ import { inView } from './zombie-view.ts';
 import { BLD, type Building } from './buildings.ts';
 import { G } from './game.ts';
 import { sel } from './selection.ts';
-import { modelFor } from './building-models.ts';
+import { MODEL_KEYS, modelParts } from './building-models.ts';
 import { wallsRebuild } from './wall-models.ts';
 
-/** View state per building object: model group, ballista turret, fire, smoke timer, current model key. */
+/** View state per building object: anchor group (position, flames), model instance slots, ballista turret anchor,
+ *  fire, smoke timer, current model key. */
 interface BuildingView {
   key: string;
   group: THREE.Group;
+  slot: ModelSlot;
   top: THREE.Group | null;
+  topSlot: ModelSlot | null;
   fire: Flame | null;
   smokeT: number;
 }
 const views = new Map<Building, BuildingView>();
+/** Every building model instanced per (model, material): a built-up base costs a few draw calls per model kind. */
+const models = new ModelInstances(new Map(MODEL_KEYS.map((k) => [k, modelParts(k)])));
+scene.add(models.group);
+const _m = new THREE.Matrix4();
 const seen = { ver: -1, terrVer: -1, wallVer: -1 };
 
 function modelKey(b: Building): string {
@@ -38,13 +45,21 @@ function addFlames(v: BuildingView, key: string): void {
 }
 function create(b: Building): BuildingView {
   const key = modelKey(b);
-  const v: BuildingView = { key, group: modelFor(key), top: null, fire: null, smokeT: 0 };
+  const v: BuildingView = {
+    key,
+    group: new THREE.Group(),
+    slot: models.add(key),
+    top: null,
+    topSlot: null,
+    fire: null,
+    smokeT: 0,
+  };
   scene.add(v.group);
   if (b.def.key === 'ballista') {
-    const top = modelFor('ballistaTop');
-    top.position.y = 1.1;
-    v.group.add(top);
-    v.top = top;
+    v.top = new THREE.Group();
+    v.top.position.y = 1.1;
+    v.group.add(v.top);
+    v.topSlot = models.add('ballistaTop');
   }
   addFlames(v, b.def.key);
   views.set(b, v);
@@ -52,22 +67,32 @@ function create(b: Building): BuildingView {
 }
 /** Upgrades swap the model and keep the turret; flames are rebuilt. */
 function swapModel(b: Building, v: BuildingView): void {
-  const g = modelFor(modelKey(b));
-  g.position.copy(v.group.position);
-  if (v.top) g.add(v.top);
-  scene.remove(v.group);
-  release(v.group); // the turret moved to the new model above
-  v.group = g;
+  models.remove(v.slot);
   v.key = modelKey(b);
+  v.slot = models.add(v.key);
+  for (const c of [...v.group.children]) {
+    if (c === v.top) continue;
+    c.removeFromParent();
+    release(c); // flames' per-mesh GPU state
+  }
   v.fire = null;
-  scene.add(g);
   if (b.def.key === 'tower') addFlames(v, 'tower');
+}
+/** Instance matrices follow the anchor and the turret. */
+function place(v: BuildingView): void {
+  v.group.updateMatrix();
+  models.set(v.slot, v.group.matrix);
+  if (!v.top || v.topSlot === null) return;
+  v.top.updateMatrix();
+  models.set(v.topSlot, _m.multiplyMatrices(v.group.matrix, v.top.matrix));
 }
 function prune(): void {
   for (const [b, v] of views) {
     if (b.alive && BLD[b.id] === b) continue;
     scene.remove(v.group);
-    release(v.group); // per-mesh GPU state only: geometry is shared through the model cache
+    release(v.group); // flames' per-mesh GPU state
+    models.remove(v.slot);
+    if (v.topSlot !== null) models.remove(v.topSlot);
     views.delete(b);
   }
 }
@@ -96,7 +121,9 @@ export function bView(dt: number): void {
     const v = views.get(b) ?? create(b);
     if (v.key !== modelKey(b)) swapModel(b, v);
     viewOne(b, v, dt);
+    place(v);
   }
+  models.update();
 }
 function viewOne(b: Building, v: BuildingView, dt: number): void {
   const def = b.def;

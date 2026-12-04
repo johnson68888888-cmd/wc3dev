@@ -1,0 +1,141 @@
+// Instanced models: many copies of a few multi-material models, one InstancedMesh per (model, part), growing slots.
+import * as THREE from 'three/webgpu';
+
+/** Handle of one placed copy; stays valid until removed (other copies may move inside the buffers). */
+export type ModelSlot = number & { readonly __modelSlot: unique symbol };
+export interface ModelPart {
+  readonly geo: THREE.BufferGeometry;
+  readonly mat: THREE.Material;
+}
+export interface ModelInstancesOpts {
+  /** Initial copies per model; buffers double when full. */
+  capacity?: number;
+  castShadow?: boolean;
+  receiveShadow?: boolean;
+}
+
+interface Batch {
+  readonly parts: readonly ModelPart[];
+  meshes: THREE.InstancedMesh[];
+  /** Slot of each instance index. */
+  owner: Int32Array;
+  count: number;
+  dirty: boolean;
+}
+
+const _m = new THREE.Matrix4();
+
+/**
+ * One InstancedMesh per (model, part) in `group`, all created up front (so `warmUp` compiles them). Each frame:
+ * `set` the moved copies, then `update()` (bounds of changed models, for culling).
+ */
+export class ModelInstances {
+  readonly group = new THREE.Group();
+  private readonly batches = new Map<string, Batch>();
+  private readonly slotBatch: (Batch | null)[] = [];
+  private readonly slotIndex: number[] = [];
+  private readonly freeSlots: ModelSlot[] = [];
+  private readonly opts: Required<ModelInstancesOpts>;
+
+  constructor(models: ReadonlyMap<string, readonly ModelPart[]>, opts: ModelInstancesOpts = {}) {
+    this.opts = { capacity: 8, castShadow: true, receiveShadow: true, ...opts };
+    for (const [key, parts] of models) {
+      const b: Batch = { parts, meshes: [], owner: new Int32Array(0), count: 0, dirty: false };
+      this.alloc(b, this.opts.capacity);
+      this.batches.set(key, b);
+    }
+  }
+
+  /** Copies of model `key` currently placed. */
+  count(key: string): number {
+    return this.batch(key).count;
+  }
+
+  /** Places a copy of model `key` (identity matrix until `set`). */
+  add(key: string): ModelSlot {
+    const b = this.batch(key);
+    if (b.count === b.owner.length) this.alloc(b, b.owner.length * 2);
+    const slot = this.freeSlots.pop() ?? (this.slotBatch.length as ModelSlot);
+    this.slotBatch[slot] = b;
+    this.slotIndex[slot] = b.count;
+    b.owner[b.count] = slot;
+    for (const m of b.meshes) m.setMatrixAt(b.count, _m.identity());
+    b.count++;
+    this.sync(b);
+    return slot;
+  }
+
+  /** Moves a copy; unchanged matrices cost a compare only. */
+  set(slot: ModelSlot, matrix: THREE.Matrix4): void {
+    const b = this.slotBatch[slot];
+    if (!b) throw new Error(`ModelInstances: slot ${slot} is not placed`);
+    const i = this.slotIndex[slot] as number;
+    const first = b.meshes[0] as THREE.InstancedMesh;
+    first.getMatrixAt(i, _m);
+    if (_m.equals(matrix)) return;
+    for (const m of b.meshes) m.setMatrixAt(i, matrix);
+    this.sync(b);
+  }
+
+  /** Removes a copy: the last copy of its model moves into its place. */
+  remove(slot: ModelSlot): void {
+    const b = this.slotBatch[slot];
+    if (!b) return;
+    const i = this.slotIndex[slot] as number;
+    const last = b.count - 1;
+    const moved = b.owner[last] as ModelSlot;
+    for (const m of b.meshes) m.instanceMatrix.array.copyWithin(i * 16, last * 16, last * 16 + 16);
+    b.owner[i] = moved;
+    this.slotIndex[moved] = i;
+    b.count = last;
+    this.slotBatch[slot] = null;
+    this.freeSlots.push(slot);
+    this.sync(b);
+  }
+
+  /** After this frame's `set` calls: refits the culling bounds of models that changed. */
+  update(): void {
+    for (const b of this.batches.values()) {
+      if (!b.dirty) continue;
+      b.dirty = false;
+      for (const m of b.meshes) m.computeBoundingSphere();
+    }
+  }
+
+  private batch(key: string): Batch {
+    const b = this.batches.get(key);
+    if (!b) throw new Error(`ModelInstances: no model '${key}'`);
+    return b;
+  }
+
+  private sync(b: Batch): void {
+    b.dirty = true;
+    for (const m of b.meshes) {
+      m.count = b.count;
+      m.visible = b.count > 0;
+      m.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  /** (Re)creates the batch's meshes with room for `cap` copies, keeping the placed ones. */
+  private alloc(b: Batch, cap: number): void {
+    const owner = new Int32Array(cap);
+    owner.set(b.owner.subarray(0, b.count));
+    b.owner = owner;
+    const old = b.meshes;
+    b.meshes = b.parts.map((p, k) => {
+      const m = new THREE.InstancedMesh(p.geo, p.mat, cap);
+      m.castShadow = this.opts.castShadow;
+      m.receiveShadow = this.opts.receiveShadow;
+      const prev = old[k];
+      if (prev) m.instanceMatrix.array.set(prev.instanceMatrix.array.subarray(0, b.count * 16));
+      this.group.add(m);
+      return m;
+    });
+    for (const m of old) {
+      m.removeFromParent();
+      m.dispose();
+    }
+    this.sync(b);
+  }
+}

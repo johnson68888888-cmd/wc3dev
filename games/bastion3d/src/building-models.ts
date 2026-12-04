@@ -1,4 +1,4 @@
-// Procedural building models (Kit), merged once per model key and instanced as groups.
+// Procedural building models (Kit), merged once per model key (instanced by the building view).
 import * as THREE from 'three';
 import { Kit } from '@wc3dev/kit';
 import { tubeGeo, xf } from '@wc3dev/procgeo';
@@ -204,8 +204,10 @@ function ballistaModel(k: Kit): void {
 }
 
 const MODEL_CACHE = new Map<string, ReturnType<Kit['merged']>>();
-/** A new group sharing the cached merged geometry of model `key` (a building key or a level's model key). */
-export function modelFor(key: string): THREE.Group {
+/** Every model key: building keys, level models and the ballista turret. */
+export const MODEL_KEYS: readonly string[] = Object.keys(MODELS);
+/** Merged parts of model `key`, built once (shared geometry). */
+export function modelParts(key: string): ReturnType<Kit['merged']> {
   let parts = MODEL_CACHE.get(key);
   if (!parts) {
     const build = MODELS[key];
@@ -215,8 +217,12 @@ export function modelFor(key: string): THREE.Group {
     parts = k.merged();
     MODEL_CACHE.set(key, parts);
   }
+  return parts;
+}
+/** A new group sharing the cached merged geometry of model `key` (placement ghost, geometry fingerprint). */
+export function modelFor(key: string): THREE.Group {
   const g = new THREE.Group();
-  for (const { mat, geo } of parts) {
+  for (const { mat, geo } of modelParts(key)) {
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = true;
     m.receiveShadow = true;

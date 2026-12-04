@@ -1,0 +1,60 @@
+// ModelInstances: one InstancedMesh per (model, part), slots survive removals of other copies, buffers grow.
+import { BoxGeometry, type InstancedMesh, Matrix4, MeshBasicMaterial } from 'three/webgpu';
+import { describe, expect, it } from 'vitest';
+import { ModelInstances } from './model-instances.ts';
+
+const geo = new BoxGeometry();
+const wood = new MeshBasicMaterial();
+const stone = new MeshBasicMaterial();
+const models = new Map([
+  [
+    'house',
+    [
+      { geo, mat: wood },
+      { geo, mat: stone },
+    ],
+  ],
+  ['tower', [{ geo, mat: stone }]],
+]);
+const at = (x: number): Matrix4 => new Matrix4().makeTranslation(x, 0, 0);
+const xOf = (m: InstancedMesh, i: number): number => m.instanceMatrix.array[i * 16 + 12] as number;
+const meshesOf = (mi: ModelInstances, mat: MeshBasicMaterial): InstancedMesh[] =>
+  mi.group.children.filter((c) => (c as InstancedMesh).material === mat) as InstancedMesh[];
+
+describe('ModelInstances', () => {
+  it('creates every (model, part) mesh up front, hidden while empty', () => {
+    const mi = new ModelInstances(models);
+    expect(mi.group.children).toHaveLength(3);
+    expect(mi.group.children.every((c) => !c.visible)).toBe(true);
+    const s = mi.add('tower');
+    mi.set(s, at(4));
+    const [tower] = meshesOf(mi, stone).filter((m) => m.visible);
+    expect(tower?.count).toBe(1);
+    expect(xOf(tower as InstancedMesh, 0)).toBe(4);
+  });
+
+  it('keeps other slots valid when a copy is removed', () => {
+    const mi = new ModelInstances(models);
+    const slots = [1, 2, 3].map((x) => {
+      const s = mi.add('house');
+      mi.set(s, at(x));
+      return s;
+    });
+    mi.remove(slots[0] as (typeof slots)[0]);
+    mi.set(slots[2] as (typeof slots)[0], at(9));
+    const [m] = meshesOf(mi, wood);
+    expect(mi.count('house')).toBe(2);
+    expect([xOf(m as InstancedMesh, 0), xOf(m as InstancedMesh, 1)]).toEqual([9, 2]);
+  });
+
+  it('grows past its capacity and keeps placed copies', () => {
+    const mi = new ModelInstances(models, { capacity: 2 });
+    for (let x = 0; x < 5; x++) mi.set(mi.add('tower'), at(x));
+    mi.update();
+    const towers = mi.group.children.filter((c) => c.visible) as InstancedMesh[];
+    expect(towers).toHaveLength(1);
+    expect(towers[0]?.count).toBe(5);
+    expect([0, 1, 2, 3, 4].map((i) => xOf(towers[0] as InstancedMesh, i))).toEqual([0, 1, 2, 3, 4]);
+    expect(towers[0]?.boundingSphere?.center.x).toBeCloseTo(2);
+  });
+});

@@ -95,6 +95,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/gpu.ts` createRenderer / hasWebGPU: WebGPU start-up, WebGL 2 backend only when allowed.
 - `packages/render/src/index.ts` public API.
 - `packages/render/src/math.ts` sstep: smoothstep with falling edges (WGSL-safe).
+- `packages/render/src/model-instances.test.ts` ModelInstances: up-front meshes, stable slots on removal, growth.
+- `packages/render/src/model-instances.ts` ModelInstances: many copies of multi-material models, one InstancedMesh per (model, part).
 - `packages/render/src/noise.ts` TSL noise: snoise, fbm, hash22, voronoiEdge.
 - `packages/render/src/particles.test.ts` particle pools: emit ring, gravity / drag / floor, fade, live count.
 - `packages/render/src/particles.ts` Points pools: instanced soft sprites, emit, stepPoints (no allocations), motion defaults.
@@ -154,7 +156,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/boss.ts` boss sim: targets, attack / roar timing, flow-field walking.
 - `games/bastion3d/src/building-models.ts` procedural building models (Kit), cached per model key.
 - `games/bastion3d/src/building-step.ts` building step: construction, repair, tower and mortar fire, deferred flow refresh.
-- `games/bastion3d/src/building-view.ts` one model per live building following sim state (construction, turret, smoke, fire); site / territory / wall redraw on LAYOUT changes.
+- `games/bastion3d/src/building-view.ts` instanced models (ModelInstances) per live building following sim state (construction, turret, smoke, fire); site / territory / wall redraw on LAYOUT changes.
 - `games/bastion3d/src/buildings.ts` building store: Building type, placement, sawmills, territory, damage, destruction.
 - `games/bastion3d/src/camera.ts` RTS camera (CAM, pan / zoom / rotate / shake / focus), input, ground picking, toScreen.
 - `games/bastion3d/src/combat.test.ts` Vitest: towers / soldiers kill, dormant waking, infection, training, defeat.
