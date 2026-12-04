@@ -79,6 +79,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival.
 - `games/bastion3d/src/render.js` renderer, lights, sky, post-processing, RTS camera.
 - `games/bastion3d/src/repair.test.ts` Vitest: repair cost, timed repair, wall runs, repair-all.
+- `games/bastion3d/src/save.test.ts` Vitest: a loaded save continues exactly like the original game; version check.
+- `games/bastion3d/src/save.ts` save / load: structured-clone snapshot of the whole sim (IndexedDB / postMessage ready).
 - `games/bastion3d/src/selection.ts` UI selection (units, building) and pruning of dead / replaced entries.
 - `games/bastion3d/src/selftest.js` in-browser view and performance checks (#test / #test-quick); results in window.__TEST.
 - `games/bastion3d/src/sim-rng.ts` seeded random streams for the sim (waves, zombies, units, buildings).

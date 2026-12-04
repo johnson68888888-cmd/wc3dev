@@ -11,7 +11,8 @@ import { E, EV } from './events.ts';
 export function maxLevel(key) {
   return 1 + (UPG[key] ? UPG[key].length : 0);
 }
-function levelStats(key, lv) {
+/** Stats of `key` at level `lv` (BDEF merged with its upgrade row). */
+export function levelStats(key, lv) {
   const d = BDEF[key];
   return lv <= 1 ? d : Object.assign({}, d, UPG[key][lv - 2]);
 }

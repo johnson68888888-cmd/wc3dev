@@ -7,7 +7,7 @@ import { computeFlow, FLOW } from './flow.js';
 import { stepProjs } from './projectiles.ts';
 import { G, gameUpdate, newGame } from './game.js';
 import { uUpdate } from './units.js';
-import { zUpdate } from './zombies.js';
+import { zIndex, zUpdate } from './zombies.js';
 
 /** Fixed simulation rate; rendering runs at display rate (no interpolation yet, hence 60 Hz, not 20). */
 export const SIM_HZ = 60;
@@ -16,6 +16,7 @@ export const SIM_HZ = 60;
 export function simStep(dt: number): void {
   G.step++;
   G.time += dt;
+  zIndex();
   if (FLOW.dirty && G.time - FLOW.last >= 0.4) {
     computeFlow();
     FLOW.last = G.time;

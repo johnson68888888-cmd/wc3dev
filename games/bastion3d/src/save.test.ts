@@ -1,0 +1,68 @@
+// Save / load: a loaded game continues step for step like the original (same full snapshot), and survives cloning.
+import { expect, test } from 'vitest';
+import { placeBuilding } from './buildings.js';
+import { command } from './commands.ts';
+import { EV } from './events.ts';
+import { G, newGame } from './game.js';
+import { projs } from './projectiles.ts';
+import { loadGame, type Save, saveGame } from './save.ts';
+import { SIM_HZ, simStep } from './sim.ts';
+import { stateHash } from './state-hash.ts';
+import { SOL, uSpawn } from './units.js';
+import { zSpawn } from './zombies.js';
+
+const SAVE_AT = 1500;
+const END = 2400;
+
+/** Runs the scripted game to `end`; calls `save` once, at the first step from SAVE_AT with a shot in flight. */
+function stepTo(end: number, save?: (s: Save) => void): void {
+  let onSave = save;
+  while (G.step < end) {
+    if (G.step === 0) {
+      command({ t: 'build', key: 'tower', x: 7, z: 7 });
+      command({ t: 'order', ids: SOL.map((s) => s.id), x: 14, z: -10 });
+      for (let k = 0; k < 12; k++) zSpawn(0, 18 + k * 0.7, 12, true);
+    }
+    if (G.step === 900) command({ t: 'callWave' });
+    if (G.step === 1440) for (let k = 0; k < 10; k++) zSpawn(k % 3, 20 + k * 0.5, 8, true); // shots in flight at save
+    simStep(1 / SIM_HZ);
+    EV.clear();
+    if (onSave && G.step >= SAVE_AT && projs.length) {
+      onSave(saveGame());
+      onSave = undefined;
+    }
+  }
+}
+
+test('a loaded save continues exactly like the uninterrupted game', () => {
+  let save: Save | undefined;
+  let hashAtSave = '';
+  newGame(1, 5);
+  stepTo(END, (s) => {
+    save = s;
+    hashAtSave = stateHash();
+  });
+  const uninterrupted = saveGame();
+  const s = save as Save;
+  expect(s.g.spawnQ.length).toBeGreaterThan(0);
+  expect(s.projs.length).toBeGreaterThan(0);
+
+  newGame(2, 99); // a different game in between: other layout, flow field, soldier ids
+  placeBuilding('tower', -9, -9, true);
+  for (let k = 0; k < 3; k++) uSpawn('sniper', k, 3);
+  for (let i = 0; i < 300; i++) simStep(1 / SIM_HZ);
+  EV.clear();
+  loadGame(structuredClone(s));
+  expect(stateHash()).toBe(hashAtSave);
+  expect(projs.length).toBe(s.projs.length);
+  stepTo(END);
+  expect(saveGame()).toEqual(uninterrupted); // every saved field, not just the hashed ones
+});
+
+test('a save keeps the command history and rejects other versions', () => {
+  newGame(1, 5);
+  stepTo(SAVE_AT);
+  const s = saveGame();
+  expect(s.log.map((r) => r.cmd.t)).toEqual(['build', 'order', 'callWave']);
+  expect(() => loadGame({ ...s, v: s.v + 1 })).toThrow(/version/);
+});

@@ -34,9 +34,13 @@ export const G = {
   warned: false,
   lastInfMsg: -99,
   spawnQ: /** @type {{ side: number; type: number; t: number }[]} */ ([]),
+  sideCells: /** @type {number[][]} */ ([]), // wave spawn cells per map side, fixed when a wave starts
   bossId: -1,
   bossDead: false,
   finalSpawned: false,
+  bossSpawnT: 0,
+  bossSide: 0,
+  waveLeft: 0,
 };
 export const WAVES = 9,
   FIRST_WAVE = 180,
@@ -106,9 +110,8 @@ const SIDES = [
   [0, 1],
   [0, -1],
 ];
-let sideCells = null;
 function computeSideCells() {
-  sideCells = SIDES.map(([sx, sz]) =>
+  const sideCells = SIDES.map(([sx, sz]) =>
     freeCellsWhere((x, z) => {
       const along = x * sx + z * sz,
         across = Math.abs(x * sz - z * sx);
@@ -117,6 +120,7 @@ function computeSideCells() {
   );
   for (let k = 0; k < 4; k++)
     if (!sideCells[k].length) sideCells[k] = freeCellsWhere((x, z) => Math.max(Math.abs(x), Math.abs(z)) > 70);
+  G.sideCells = sideCells;
 }
 function startWave(k) {
   computeSideCells();
@@ -156,14 +160,14 @@ function pickSides(n) {
 function spawnFromQueue() {
   while (G.spawnQ.length && G.spawnQ[0].t <= G.time) {
     const q = G.spawnQ.shift(),
-      cells = sideCells[q.side];
+      cells = G.sideCells[q.side];
     if (!cells.length) continue;
     const c = cells[Math.floor(SR.waves() * cells.length)];
     zSpawn(q.type, cx2w(c % N) + (SR.waves() - 0.5) * 0.8, cx2w((c / N) | 0) + (SR.waves() - 0.5) * 0.8, true, G.wave);
   }
   if (G.bossSpawnT && G.time >= G.bossSpawnT && G.bossId < 0) {
     G.bossSpawnT = 0;
-    const cells = sideCells[G.bossSide],
+    const cells = G.sideCells[G.bossSide],
       c = cells[Math.floor(SR.waves() * cells.length)];
     const i = zSpawn(3, cx2w(c % N), cx2w((c / N) | 0), true, WAVES);
     G.bossId = Z.id[i];
@@ -254,10 +258,12 @@ export function newGame(diff, seed = 1) {
     warned: false,
     lastInfMsg: -99,
     spawnQ: [],
+    sideCells: [],
     bossId: -1,
     bossDead: false,
     finalSpawned: false,
     bossSpawnT: 0,
+    bossSide: 0,
     waveLeft: 0,
   });
   bossReset();

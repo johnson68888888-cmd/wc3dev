@@ -5,7 +5,7 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
 - Math: `clamp`, `lerp`, `smooth`, `TAU`, `angDiff(a, b)`; `noise3(x, y, z)`, `fbm3(x, y, z, octaves = 4)`.
 - `rng(seed): Rng` mulberry32, `r()` in [0, 1), `r.state` read/write for save; `rngStream(seed, name)` per subsystem.
 - `createStepLoop(hz = 20, maxSteps = 8)` → `{ step, dt, alpha, advance(sec, run(dt, step)) → n, reset() }`.
-- `createCommands(table, onReject?)` → `{ push, check(world, cmd), flush(world, step), log, clear }`;
+- `createCommands(table, onReject?)` → `{ push, check(world, cmd), flush(world, step), run, log, clear, restore(log) }`;
   table entry `{ validate?(w, c) → string | null, apply(w, c) }`; `replayer(log)(step, push)` re-feeds a log.
 - `createEvents(cap)` → `{ kind, x, y, z, v, id, n, emit(kind, x, y, z, v, id), clear() }` numeric columns.
 - `createSoA(schema, cap)` → `{ cols, alive, end, count, alloc(), free(i), clear() }` (schema: column → TypedArray ctor).

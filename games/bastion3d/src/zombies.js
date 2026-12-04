@@ -12,6 +12,7 @@ import { bossStep } from './boss.js';
 export const MAXZ = 4200;
 export const Z = {
   n: 0,
+  nextId: 1, // next zombie id (ids are never reused)
   x: new Float32Array(MAXZ),
   z: new Float32Array(MAXZ),
   vx: new Float32Array(MAXZ),
@@ -56,12 +57,11 @@ const Z_ARR = [
   'hitT',
   'wave',
 ].map((k) => Z[k]);
-let zNextId = 1;
 /** Removes every zombie and restarts ids (new game). */
 export function zClear() {
   Z.n = 0;
-  zNextId = 1;
-  hashBuild();
+  Z.nextId = 1;
+  zIndex();
 }
 export const ZS = { live: 0, active: 0, dormant: 0, byType: [0, 0, 0, 0] }; // counts (updated every frame)
 // state: 0 dormant, 1 active, 2 dying.  mode (animation): 0 move, 1 attack, 2 die, 3 idle
@@ -82,7 +82,7 @@ export function zSpawn(type, x, z, active = true, wave = 0) {
   Z.mt[i] = 0;
   Z.vr[i] = SR.zombies();
   Z.sc[i] = T.sc[0] + SR.zombies() * (T.sc[1] - T.sc[0]);
-  Z.id[i] = zNextId++;
+  Z.id[i] = Z.nextId++;
   Z.tgt[i] = -1;
   Z.think[i] = SR.zombies() * 0.3;
   Z.wakeT[i] = 0;
@@ -121,8 +121,8 @@ export function zIndexOf(id) {
 
 // ---------------------------------------------------------------- spatial hash (2 m cells over the map)
 const grid = createGridHash({ cell: 2, minX: -HALF, minZ: -HALF, cols: N / 2, rows: N / 2 });
-/** Re-indexes zombie positions; zUpdate calls it every step, zClear so a new game never sees the old one. */
-function hashBuild() {
+/** Re-indexes zombie positions: at the start of every step (so a loaded save matches) and on zClear. */
+export function zIndex() {
   grid.build(Z.n, Z.x, Z.z);
 }
 // Calls fn(i, d2) for every zombie (any state) whose position is within r of (x,z). Skips indices >= Z.n (removed).
@@ -231,7 +231,6 @@ export function distToCell(x, z, c) {
 }
 const Z_SOL_RANGE = 7;
 export function zUpdate(dt) {
-  hashBuild();
   const t = G.time;
   ZS.live = 0;
   ZS.active = 0;

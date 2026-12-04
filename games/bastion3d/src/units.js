@@ -13,17 +13,17 @@ import { G } from './game.js';
 /** Unit kinds in UDEF order (event payloads carry the index). */
 export const UNIT_KEYS = Object.keys(UDEF);
 export const SOL = []; // slots are reused; zombies keep slot indices as targets
-let solNextId = 1;
+export const SOL_IDS = { next: 1 }; // next soldier id
 /** Removes every soldier and restarts ids (new game). */
 export function uClear() {
   SOL.length = 0;
-  solNextId = 1;
+  SOL_IDS.next = 1;
 }
 export function uSpawn(key, x, z) {
   let k = SOL.findIndex((s) => !s.alive && !s.dying);
   const def = UDEF[key];
   const s = {
-    id: solNextId++,
+    id: SOL_IDS.next++,
     def,
     x,
     z,

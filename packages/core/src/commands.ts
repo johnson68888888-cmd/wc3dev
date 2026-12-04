@@ -33,6 +33,8 @@ export interface Commands<W, U extends Command> {
   /** Applied commands in order, for replays and bug reports. */
   readonly log: readonly Recorded<U>[];
   clear(): void;
+  /** Clears the queue and replaces the log (loading a save that carries its history). */
+  restore(log: readonly Recorded<U>[]): void;
 }
 
 export function createCommands<W, U extends Command>(
@@ -72,6 +74,11 @@ export function createCommands<W, U extends Command>(
     clear() {
       queue.length = 0;
       log.length = 0;
+    },
+    restore(saved) {
+      queue.length = 0;
+      log.length = 0;
+      log.push(...saved);
     },
   };
 }
