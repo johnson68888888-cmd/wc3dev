@@ -14,7 +14,8 @@
     "test": "vitest run",
     "bench": "vitest bench --run --config vitest.bench.config.ts --reporter=verbose",
     "e2e": "playwright test",
-    "new-game": "node scripts/new-game.mjs"
+    "new-game": "node scripts/new-game.mjs",
+    "alloc": "node scripts/alloc.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

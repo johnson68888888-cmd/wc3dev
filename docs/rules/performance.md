@@ -42,5 +42,8 @@ and has a matching `@perf` test.
   triangles, pixel ratio.
 - Every game's smoke test opens it with `#perf` and checks the desktop draw-call / triangle budget
   (`expectInBudget` in `e2e-utils.ts`; runs in the cloud too, counts don't need a GPU).
+- JS allocation per frame: `npm run alloc -- <game> [--setup '<js>']` (heap sampling on an unminified build;
+  `IDLE_EXTERNAL` is GPU buffer uploads, the rest is JS). bastion3d with 3000 zombies: game code allocates nothing
+  measurable per frame; what remains is three internals (uniform / update-range bookkeeping) and HUD re-renders.
 - Sim hot spots: `vitest bench`. Frame performance: Playwright `@perf` tests (GPU machines only).
 - A regression of more than 10% versus the last recorded result is a bug. Optimization commits include before/after numbers.

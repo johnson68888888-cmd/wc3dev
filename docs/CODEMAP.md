@@ -8,6 +8,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `e2e-utils.ts` Playwright helpers: `distUrl(name, hash)`, `watchErrors(page)`
 - `.github/workflows/ci.yml` check + build + Playwright smoke on every push
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
+- `scripts/alloc.mjs` `npm run alloc -- <game>`: unminified build + Chromium heap sampling, top allocation sites per frame.
 - `scripts/new-game.mjs` `npm run new-game <name>`: copies games/_template to games/<name>, renames, installs.
 - `scripts/tsc-sims.mjs` Type-checks every `games/*/tsconfig.sim.json` (sim must build without DOM).
 
