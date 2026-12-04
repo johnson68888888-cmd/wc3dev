@@ -2,12 +2,21 @@
 
 Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
 
-- `clamp(x, a, b)`, `lerp(a, b, t)`, `smooth(a, b, x)` (smoothstep), `TAU`, `angDiff(a, b)` (signed shortest angle).
-- `rng(seed)` → `() => number` in [0, 1), deterministic (mulberry32).
-- `noise3(x, y, z)` simplex in about [-1, 1]; `fbm3(x, y, z, octaves = 4)`.
+- Math: `clamp`, `lerp`, `smooth`, `TAU`, `angDiff(a, b)`; `noise3(x, y, z)`, `fbm3(x, y, z, octaves = 4)`.
+- `rng(seed): Rng` mulberry32, `r()` in [0, 1), `r.state` read/write for save; `rngStream(seed, name)` per subsystem.
+- `createStepLoop(hz = 20, maxSteps = 8)` → `{ step, dt, alpha, advance(sec, run(dt, step)) → n, reset() }`.
+- `createCommands(table, onReject?)` → `{ push, check(world, cmd), flush(world, step), log, clear }`;
+  table entry `{ validate?(w, c) → string | null, apply(w, c) }`; `replayer(log)(step, push)` re-feeds a log.
+- `createEvents(cap)` → `{ kind, x, y, z, v, id, n, emit(kind, x, y, z, v, id), clear() }` numeric columns.
+- `createSoA(schema, cap)` → `{ cols, alive, end, count, alloc(), free(i), clear() }` (schema: column → TypedArray ctor).
+- `createGridHash({ cell, minX, minZ, cols, rows })` → `{ build(n, xs, zs), each(x, z, r, fn(i, d2)) }`.
+- `createPool(make, reset)` → `{ get(), release(o), used }`.
+- `createHasher()` → `{ num, str, arr(typed, n?), hex() }` FNV-1a state hash.
 
 ```ts
-import { fbm3, rng } from '@wc3dev/core';
-const r = rng(7);
-const h = fbm3(x * 0.1, 0, z * 0.1) + r() * 0.01;
+import { createCommands, createStepLoop, rngStream } from '@wc3dev/core';
+const loop = createStepLoop(20);
+const cmds = createCommands({ build: { validate: (w, c) => (w.gold < 10 ? 'gold' : null), apply: build } });
+const r = rngStream(seed, 'waves');
+loop.advance(frameSec, (dt, step) => { cmds.flush(world, step); simulate(world, dt, r); });
 ```

@@ -10,11 +10,24 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
 
 ## packages
-- `packages/core/src/index.ts` @wc3dev/core public API: math, seeded random, noise. No three.js, no DOM.
+- `packages/core/src/commands.test.ts` Tests: commands.
+- `packages/core/src/commands.ts` Commands: the only way state changes; validated, applied at step boundaries, recorded for replay.
+- `packages/core/src/events.test.ts` Tests: events.
+- `packages/core/src/events.ts` Per-step numeric event queue: sim emits, presentation drains.
+- `packages/core/src/hash.test.ts` Tests: hash.
+- `packages/core/src/hash.ts` State hashing (FNV-1a) for replay and save/load tests.
+- `packages/core/src/index.ts` @wc3dev/core public API: math, rng, noise, step loop, commands, events, SoA, hashes. No three.js, no DOM.
 - `packages/core/src/math.test.ts` Tests: math helpers and seeded rng.
 - `packages/core/src/math.ts` Scalar math helpers and a seeded random number generator.
 - `packages/core/src/noise.test.ts` Tests: noise matches the legacy implementation (generated content depends on it).
 - `packages/core/src/noise.ts` 3D simplex noise and fractal sum, deterministic (fixed permutation seed).
+- `packages/core/src/pool.ts` Object pool for hot paths.
+- `packages/core/src/soa.test.ts` Tests: soa.
+- `packages/core/src/soa.ts` Structure-of-arrays entity store with a free list, growable.
+- `packages/core/src/spatial-hash.test.ts` Tests: spatial-hash.
+- `packages/core/src/spatial-hash.ts` Uniform-grid spatial hash rebuilt per step by counting sort.
+- `packages/core/src/step-loop.test.ts` Tests: step-loop.
+- `packages/core/src/step-loop.ts` Fixed-step simulation clock with render interpolation alpha.
 - `packages/devtools/src/index.js` @wc3dev/devtools public API (browser side).
 - `packages/devtools/src/snap.js` dev helper: save what the WebGL canvas shows to <repo>/.snaps/<name>.png through the dev server (POST /__snap)
 - `packages/devtools/vite.js` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.

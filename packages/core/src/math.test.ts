@@ -1,6 +1,6 @@
 // Tests: math helpers and seeded rng.
 import { describe, expect, it } from 'vitest';
-import { angDiff, clamp, lerp, rng, smooth, TAU } from './math.ts';
+import { angDiff, clamp, lerp, rng, rngStream, smooth, TAU } from './math.ts';
 
 describe('math', () => {
   it('clamp / lerp / smooth', () => {
@@ -21,4 +21,15 @@ describe('math', () => {
     const b = rng(7);
     for (let i = 0; i < 100; i++) expect(a()).toBe(b());
   });
+});
+
+it('rng state can be saved and restored; streams are independent', () => {
+  const r = rng(5);
+  r();
+  const saved = r.state;
+  const a = [r(), r()];
+  r.state = saved;
+  expect([r(), r()]).toEqual(a);
+  expect(rngStream(1, 'zombies')()).not.toBe(rngStream(1, 'units')());
+  expect(rngStream(1, 'zombies')()).toBe(rngStream(1, 'zombies')());
 });

@@ -1,0 +1,77 @@
+// Commands: the only way state changes. Plain data, applied at step boundaries, recorded for replay.
+
+export interface Command {
+  t: string;
+}
+
+export interface CommandDef<W, C> {
+  /** Reason the command can't run now, or null. Checked again when applied (state may have changed). */
+  validate?: (world: W, cmd: C) => string | null;
+  apply: (world: W, cmd: C) => void;
+}
+
+/** One definition per command type: `{ build: { validate, apply }, ... }`. */
+export type CommandTable<W, U extends Command> = { [K in U['t']]: CommandDef<W, Extract<U, { t: K }>> };
+
+export interface Recorded<U extends Command> {
+  step: number;
+  cmd: U;
+}
+
+export interface Commands<W, U extends Command> {
+  /** Queue for the next step. */
+  push(cmd: U): void;
+  /** Validation without applying (UI previews, disabled buttons). */
+  check(world: W, cmd: U): string | null;
+  /** Apply everything queued; rejected commands go to `onReject`. Call at the start of a step. */
+  flush(world: W, step: number): void;
+  /** Applied commands in order, for replays and bug reports. */
+  readonly log: readonly Recorded<U>[];
+  clear(): void;
+}
+
+export function createCommands<W, U extends Command>(
+  table: CommandTable<W, U>,
+  onReject: (cmd: U, reason: string) => void = () => {},
+): Commands<W, U> {
+  const queue: U[] = [];
+  const log: Recorded<U>[] = [];
+  const def = (cmd: U) => (table as unknown as Record<string, CommandDef<W, U> | undefined>)[cmd.t];
+  const check = (world: W, cmd: U): string | null => {
+    const d = def(cmd);
+    if (!d) return `unknown command ${cmd.t}`;
+    return d.validate?.(world, cmd) ?? null;
+  };
+  return {
+    push(cmd) {
+      queue.push(cmd);
+    },
+    check,
+    flush(world, step) {
+      for (let i = 0; i < queue.length; i++) {
+        const cmd = queue[i] as U;
+        const why = check(world, cmd);
+        if (why) {
+          onReject(cmd, why);
+          continue;
+        }
+        def(cmd)?.apply(world, cmd);
+        log.push({ step, cmd });
+      }
+      queue.length = 0;
+    },
+    log,
+    clear() {
+      queue.length = 0;
+      log.length = 0;
+    },
+  };
+}
+
+/** Feeds a recorded log back step by step (replay tests, bug repro). */
+export function replayer<U extends Command>(log: readonly Recorded<U>[]): (step: number, push: (c: U) => void) => void {
+  let i = 0;
+  return (step, push) => {
+    while (i < log.length && (log[i] as Recorded<U>).step <= step) push((log[i++] as Recorded<U>).cmd);
+  };
+}
