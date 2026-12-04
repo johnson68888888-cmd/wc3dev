@@ -1,10 +1,11 @@
 // In-browser view and performance checks (#test / #test-quick); gameplay rules are Node tests (*.test.ts).
 import { TAU } from '@wc3dev/core';
 import { devSnap } from '@wc3dev/devtools';
-import { TEST_QUICK } from './util.js';
-import { CAM, camFocus, renderer, scene } from './render.js';
+import { CAM, camFocus } from './camera.ts';
+import { TEST_QUICK } from './env.ts';
+import { R } from './particles.ts';
+import { renderer, scene } from './render.ts';
 import { computeFlow } from './flow.ts';
-import { R } from './fx.js';
 import { Z, zDamage, zSpawn } from './zombies.ts';
 import { bDamage, type Building, placeBuilding } from './buildings.ts';
 import { bldView, bView } from './building-view.ts';
@@ -134,7 +135,7 @@ export async function runTests(): Promise<void> {
     }
     check('性能：3000 只僵尸模拟一步 < 8 毫秒', simT / 30 < 8, `${(simT / 30).toFixed(2)} ms`);
     await new Promise((r) => setTimeout(r, 300));
-    const fc = measureFrameCost(40);
+    const fc = await measureFrameCost(40);
     check(
       '性能：3000 只僵尸每帧渲染耗时（含 GPU）< 33 毫秒',
       fc.ms < 33,
@@ -154,17 +155,21 @@ export async function runTests(): Promise<void> {
   document.body.appendChild(p);
   console.log('TEST', pass, '/', TR.length, JSON.stringify(TR.filter((t) => !t.ok)));
 }
-// frame cost including GPU work: render, then read one pixel back (forces the GPU to finish)
-function measureFrameCost(frames: number): FrameCost {
-  const gl = renderer.getContext(),
-    px = new Uint8Array(4),
-    ts: number[] = [];
+/** Waits until the GPU has finished the submitted work (WebGPU queue, or gl.finish on the WebGL 2 backend). */
+async function gpuIdle(): Promise<void> {
+  const b = renderer.backend as { device?: GPUDevice; gl?: WebGL2RenderingContext };
+  if (b.device) await b.device.queue.onSubmittedWorkDone();
+  else b.gl?.finish();
+}
+/** Frame cost including GPU work: render, then wait for the GPU to finish. */
+async function measureFrameCost(frames: number): Promise<FrameCost> {
+  const ts: number[] = [];
   let tris = 0,
     calls = 0;
   for (let k = 0; k < frames; k++) {
     const a = performance.now();
     renderFrame(1 / 60);
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    await gpuIdle();
     ts.push(performance.now() - a);
     tris = renderer.info.render.triangles;
     calls = renderer.info.render.calls;

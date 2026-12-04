@@ -4,7 +4,7 @@ import type { Building } from '../buildings.ts';
 import { costText } from '../cost-text.ts';
 import { type UnitKey, UDEF } from '../data/units.ts';
 import { G } from '../game.ts';
-import { input } from '../render.js';
+import { input } from '../camera.ts';
 import { damagedBuildings, repairQuote, repairTargets } from '../repair.ts';
 import { sel } from '../selection.ts';
 import type { Soldier } from '../units.ts';

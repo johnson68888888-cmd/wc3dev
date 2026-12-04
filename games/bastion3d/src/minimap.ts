@@ -6,7 +6,7 @@ import { BLD } from './buildings.ts';
 import { command } from './commands.ts';
 import { MINIMAP_BINDINGS } from './data/bindings.ts';
 import { gBlock, HALF, N, NN, terrData } from './grid.ts';
-import { camFocus, groundAt } from './render.js';
+import { camFocus, groundAt } from './camera.ts';
 import { sel } from './selection.ts';
 import { fxMarker } from './unit-view.ts';
 import { SOL } from './units.ts';

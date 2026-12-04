@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { fbm3, noise3, rng, smooth, TAU } from '@wc3dev/core';
 import { add, blobGeo, cone, joint, lumpy, spike, tubeGeo, V3, type Vec3 } from '@wc3dev/procgeo';
-import { M } from './world.js';
+import { M } from './materials.ts';
 
 export interface BossJoints {
   hips: THREE.Group;

@@ -1,39 +1,38 @@
-// Instanced crowd: one InstancedMesh per figure geometry with per-instance matrix, animation and tint attributes.
-import * as THREE from 'three';
-import { scene } from './render.js';
+// Instanced crowd: one mesh per figure geometry; the GPU poses and places each instance from aXf / aAnim / aTint.
+import * as THREE from 'three/webgpu';
+import { scene } from './render.ts';
 
-/** One instanced mesh of a crowd figure; push() per visible member between begin() and end() each frame. */
+/** Per-instance attribute with a write view; only the used range is uploaded. */
+function inst(geo: THREE.InstancedBufferGeometry, name: string, max: number): THREE.InstancedBufferAttribute {
+  const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
+  a.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute(name, a);
+  return a;
+}
+
+/** One crowd mesh; push() per visible member between begin() and end() each frame. */
 export class Crowd {
-  readonly geo: THREE.BufferGeometry;
-  readonly anim: THREE.InstancedBufferAttribute;
-  readonly mesh: THREE.InstancedMesh;
+  readonly geo: THREE.InstancedBufferGeometry;
+  readonly mesh: THREE.Mesh;
   readonly max: number;
   n = 0;
-  private readonly m: Float32Array;
-  private readonly a: Float32Array;
-  private readonly c: Float32Array;
-  private readonly color: THREE.InstancedBufferAttribute;
+  private readonly attrs: THREE.InstancedBufferAttribute[];
+  private readonly xf: Float32Array;
+  private readonly an: Float32Array;
+  private readonly tn: Float32Array;
   constructor(geo: THREE.BufferGeometry, mat: THREE.Material, max: number) {
-    this.geo = geo.clone();
-    this.anim = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
-    this.anim.setUsage(THREE.DynamicDrawUsage);
-    this.geo.setAttribute('aAnim', this.anim);
-    const im = new THREE.InstancedMesh(this.geo, mat, max);
-    this.mesh = im;
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.color = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3);
-    this.color.setUsage(THREE.DynamicDrawUsage);
-    im.instanceColor = this.color;
-    im.customDepthMaterial = mat.userData.depth;
-    im.castShadow = true;
-    im.receiveShadow = true;
-    im.frustumCulled = false;
-    im.count = 0;
-    scene.add(im);
+    this.geo = new THREE.InstancedBufferGeometry().copy(geo as THREE.InstancedBufferGeometry);
+    this.geo.instanceCount = 0;
+    this.attrs = ['aXf', 'aAnim', 'aTint'].map((k) => inst(this.geo, k, max));
+    [this.xf, this.an, this.tn] = this.attrs.map((a) => a.array as Float32Array);
+    const m = new THREE.Mesh(this.geo, mat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.frustumCulled = false;
+    m.visible = false;
+    scene.add(m);
+    this.mesh = m;
     this.max = max;
-    this.m = im.instanceMatrix.array as Float32Array;
-    this.a = this.anim.array as Float32Array;
-    this.c = this.color.array as Float32Array;
   }
   begin(): void {
     this.n = 0;
@@ -54,48 +53,27 @@ export class Crowd {
     b: number,
   ): void {
     if (this.n >= this.max) return;
-    const i = this.n++,
-      o = i * 16,
-      m = this.m,
-      c = Math.cos(yaw) * s,
-      sn = Math.sin(yaw) * s;
-    m[o] = c;
-    m[o + 1] = 0;
-    m[o + 2] = -sn;
-    m[o + 3] = 0;
-    m[o + 4] = 0;
-    m[o + 5] = s;
-    m[o + 6] = 0;
-    m[o + 7] = 0;
-    m[o + 8] = sn;
-    m[o + 9] = 0;
-    m[o + 10] = c;
-    m[o + 11] = 0;
-    m[o + 12] = x;
-    m[o + 13] = y;
-    m[o + 14] = z;
-    m[o + 15] = 1;
-    const a = i * 4;
-    this.a[a] = ph;
-    this.a[a + 1] = mode;
-    this.a[a + 2] = mt;
-    this.a[a + 3] = vr;
-    const k = i * 3;
-    this.c[k] = r;
-    this.c[k + 1] = g;
-    this.c[k + 2] = b;
+    const o = this.n++ * 4;
+    this.xf[o] = x;
+    this.xf[o + 1] = y;
+    this.xf[o + 2] = z;
+    this.xf[o + 3] = yaw;
+    this.an[o] = ph;
+    this.an[o + 1] = mode;
+    this.an[o + 2] = mt;
+    this.an[o + 3] = vr;
+    this.tn[o] = r;
+    this.tn[o + 1] = g;
+    this.tn[o + 2] = b;
+    this.tn[o + 3] = s;
   }
   end(): void {
-    const im = this.mesh;
-    im.count = this.n;
-    im.instanceMatrix.clearUpdateRanges();
-    im.instanceMatrix.addUpdateRange(0, this.n * 16);
-    im.instanceMatrix.needsUpdate = true;
-    this.anim.clearUpdateRanges();
-    this.anim.addUpdateRange(0, this.n * 4);
-    this.anim.needsUpdate = true;
-    this.color.clearUpdateRanges();
-    this.color.addUpdateRange(0, this.n * 3);
-    this.color.needsUpdate = true;
+    this.geo.instanceCount = this.n;
+    this.mesh.visible = this.n > 0;
+    for (const a of this.attrs) {
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, this.n * 4);
+      a.needsUpdate = true;
+    }
   }
 }

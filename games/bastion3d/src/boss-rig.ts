@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '@wc3dev/core';
 import { V3 } from '@wc3dev/procgeo';
-import { GU } from './util.js';
-import { scene } from './render.js';
-import { M } from './world.js';
+import { M } from './materials.ts';
+import { scene } from './render.ts';
+import { GU } from './uniforms.ts';
 import type { BossAct } from './boss.ts';
 import { type BossJoints, buildBossBody } from './boss-body.ts';
 import { B_L1, B_L2, type BossArm, type BossLeg, buildArm, buildLeg } from './boss-limbs.ts';

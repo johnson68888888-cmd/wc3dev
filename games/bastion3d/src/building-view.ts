@@ -1,10 +1,12 @@
 // Building view: one model per live building, following sim state (construction, turret, smoke, fire, repairs).
 import { angDiff } from '@wc3dev/core';
 import type * as THREE from 'three';
-import { scene } from './render.js';
-import { siteUpdate, terrTex } from './world.js';
+import { hpPush } from './bars.ts';
+import { addFlame } from './fx.ts';
+import { emit, FX, fxDust, fxSparks, R } from './particles.ts';
+import { scene } from './render.ts';
+import { siteUpdate, terrTex } from './site.ts';
 import { LAYOUT } from './grid.ts';
-import { addFlame, emit, FX, fxDust, fxSparks, hpPush, R } from './fx.js';
 import { inView } from './zombie-view.ts';
 import { BLD, type Building } from './buildings.ts';
 import { G } from './game.ts';

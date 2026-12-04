@@ -1,72 +1,60 @@
 // RTS placement preview: the real model in place with a green / red glowing overlay, plus a footprint grid of cells.
-import * as THREE from 'three';
+import {
+  abs,
+  dot,
+  float,
+  min,
+  normalView,
+  positionViewDirection,
+  positionWorld,
+  sin,
+  smoothstep,
+  uniform,
+  uv,
+  vec3,
+  vec4,
+} from 'three/tsl';
+import * as THREE from 'three/webgpu';
 
 type Rgb = readonly [number, number, number];
-type TimeUniform = { value: number };
+type Time = THREE.Node<'float'>;
 type CachedModel = { group: THREE.Group; over: THREE.Mesh[] };
 type CachedInst = { base: THREE.InstancedMesh; over: THREE.InstancedMesh; n: number; max: number };
 
 const OK_RGB: Rgb = [0.3, 1.5, 0.4];
 const BAD_RGB: Rgb = [1.8, 0.25, 0.15];
+const WHITE: Rgb = [1, 1, 1];
 
-/** Additive fresnel + scan-line overlay, tinted by uCol or the instance colour. */
-export function ghostOverlayMat(time: TimeUniform, col: Rgb = OK_RGB): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: { uTime: time, uCol: { value: new THREE.Color(...col) } },
-    vertexShader: /* glsl */ `
-      uniform vec3 uCol; varying vec3 vN; varying vec3 vV; varying vec3 vC; varying float vY;
-      void main() {
-        vec4 p = vec4(position, 1.0); vec3 n = normal;
-        #ifdef USE_INSTANCING
-          p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
-        #endif
-        vec4 w = modelMatrix * p; vY = w.y; vec4 mv = viewMatrix * w; vV = -mv.xyz;
-        vN = normalize(mat3(viewMatrix) * mat3(modelMatrix) * n);
-        vC = uCol;
-        #ifdef USE_INSTANCING_COLOR
-          vC = instanceColor;
-        #endif
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform float uTime; varying vec3 vN; varying vec3 vV; varying vec3 vC; varying float vY;
-      void main() {
-        float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);
-        float scan = smoothstep(0.75, 1.0, sin(vY * 9.0 - uTime * 5.0));
-        gl_FragColor = vec4(vC * (0.16 + 0.75 * f + 0.25 * scan), 1.0);
-      }`,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-  });
+/** Additive fresnel + scan-line overlay in `col` (instanced meshes multiply in their instance colour). */
+export function ghostOverlayMat(time: Time, col: Rgb = OK_RGB): THREE.MeshBasicNodeMaterial {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+  m.blending = THREE.AdditiveBlending;
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -2;
+  m.polygonOffsetUnits = -2;
+  const f = abs(dot(normalView, positionViewDirection)).oneMinus().pow(2);
+  const scan = smoothstep(0.75, 1, sin(positionWorld.y.mul(9).sub(time.mul(5))));
+  m.colorNode = vec4(vec3(...col).mul(f.mul(0.75).add(0.16).add(scan.mul(0.25))), 1);
+  return m;
 }
 
 /** Footprint square with a bright border, coloured per instance. */
-function cellMaterial(time: TimeUniform): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: { uTime: time },
-    vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vC;
-      void main() { vUv = uv; vC = vec3(1.0);
-        #ifdef USE_INSTANCING_COLOR
-          vC = instanceColor;
-        #endif
-        gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */ `uniform float uTime; varying vec2 vUv; varying vec3 vC;
-      void main() { float e = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
-        float line = 1.0 - smoothstep(0.035, 0.075, e);
-        gl_FragColor = vec4(vC * (0.12 + 0.05 * sin(uTime * 4.0) + 0.75 * line), 1.0); }`,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
+function cellMaterial(time: Time): THREE.MeshBasicNodeMaterial {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+  m.blending = THREE.AdditiveBlending;
+  const u = uv();
+  const e = min(min(u.x, u.x.oneMinus()), min(u.y, u.y.oneMinus()));
+  const line = smoothstep(0.035, 0.075, e).oneMinus();
+  const k = float(0.12)
+    .add(sin(time.mul(4)).mul(0.05))
+    .add(line.mul(0.75));
+  m.colorNode = vec4(k, k, k, 1);
+  return m;
 }
 
 export type PlacementGhostOpts = {
-  /** shared time uniform for the scan lines */
-  time?: TimeUniform;
+  /** shared time (seconds) for the scan lines */
+  time?: Time;
   maxCells?: number;
   ok?: Rgb;
   bad?: Rgb;
@@ -84,8 +72,9 @@ export class PlacementGhost {
   readonly #maxCells: number;
   readonly #ok: THREE.Color;
   readonly #bad: THREE.Color;
-  readonly #overOk: THREE.ShaderMaterial;
-  readonly #overBad: THREE.ShaderMaterial;
+  readonly #overOk: THREE.MeshBasicNodeMaterial;
+  readonly #overBad: THREE.MeshBasicNodeMaterial;
+  readonly #overInst: THREE.MeshBasicNodeMaterial;
   readonly #cells: THREE.InstancedMesh;
   readonly #dummy = new THREE.Object3D();
   readonly #models = new Map<string, CachedModel>();
@@ -93,7 +82,7 @@ export class PlacementGhost {
   #nCells = 0;
 
   constructor(scene: THREE.Object3D, o: PlacementGhostOpts = {}) {
-    const time = o.time ?? { value: 0 };
+    const time = o.time ?? uniform(0);
     this.#scene = scene;
     this.#y = o.y ?? 0.05;
     this.#maxCells = o.maxCells ?? 400;
@@ -109,6 +98,7 @@ export class PlacementGhost {
     this.#cells = cells;
     this.#overOk = ghostOverlayMat(time, o.ok);
     this.#overBad = ghostOverlayMat(time, o.bad ?? BAD_RGB);
+    this.#overInst = ghostOverlayMat(time, WHITE);
   }
 
   begin(): void {
@@ -206,7 +196,7 @@ export class PlacementGhost {
 
   #buildInst(geo: THREE.BufferGeometry, mat: THREE.Material, max: number): CachedInst {
     const base = new THREE.InstancedMesh(geo, mat, max);
-    const over = new THREE.InstancedMesh(geo, this.#overOk, max);
+    const over = new THREE.InstancedMesh(geo, this.#overInst, max);
     over.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     for (const im of [base, over]) {
       im.frustumCulled = false;

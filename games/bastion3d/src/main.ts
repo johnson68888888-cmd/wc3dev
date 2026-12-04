@@ -4,9 +4,16 @@ import './style/top-bar.css';
 import './style/bottom.css';
 import './style/overlays.css';
 import { devSnap } from '@wc3dev/devtools';
-import { GU, NO_DRAW, TEST } from './util.js';
-import { CAM, camera, camFocus, camUpdate, composer, groundAt, input, onResize, renderer, scene } from './render.js';
-import { blobBegin, blobEnd, hpBegin, hpEnd, projView, stepFx } from './fx.js';
+import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
+import { CAM, camFocus, camUpdate, groundAt, input } from './camera.ts';
+import { NO_DRAW, TEST } from './env.ts';
+import { stepFx } from './fx.ts';
+import { camera, onResize, post, renderer, scene } from './render.ts';
+import './sky.ts';
+import './ground.ts';
+import './trees.ts';
+import './grass.ts';
+import { GU } from './uniforms.ts';
 import { Z, ZS, zSpawn } from './zombies.ts';
 import { frustumUpdate, zRender } from './zombie-view.ts';
 import { BLD, placeBuilding } from './buildings.ts';
@@ -101,7 +108,7 @@ export function renderFrame(rdt: number): void {
   hudUpdate(rdt);
   controlsUiUpdate();
   renderer.info.reset();
-  if (!NO_DRAW) composer.render();
+  if (!NO_DRAW) post.render();
 }
 renderer.info.autoReset = false;
 requestAnimationFrame(frame);

@@ -6,10 +6,21 @@ type TestResult = { pass: number; fail: number; results: { name: string; ok: boo
 
 test('loads and starts a game', async ({ page }) => {
   const errors = await watchErrors(page);
-  await page.goto(distUrl('bastion3d'));
+  // cloud browsers have no WebGPU adapter: run the WebGPU renderer on its WebGL 2 backend
+  await page.goto(distUrl('bastion3d', '#webgl'));
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
   await page.click('#b-start');
   await expect(page.locator('#menu')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('asks for a newer browser when WebGPU is missing', async ({ page }) => {
+  const errors = await watchErrors(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
+  await page.goto(distUrl('bastion3d'));
+  await expect(page.locator('#loading')).toContainText('需要最新版浏览器');
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as { __noWebGPU?: boolean }).__noWebGPU)).toBe(true);
   expect(errors).toEqual([]);
 });
 

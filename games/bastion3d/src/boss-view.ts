@@ -1,9 +1,11 @@
 // Boss view: plays the animation the sim chose, footstep / breath effects, death fall, boss health bar.
 import { lerp, lerpAngle } from '@wc3dev/core';
 import type * as THREE from 'three';
-import { camShake } from './render.js';
+import { camShake } from './camera.ts';
+import { fxShock } from './fx.ts';
+import { emit, FX, fxDust, R } from './particles.ts';
+import { Snd } from './sound.ts';
 import { BossRig } from './boss-rig.ts';
-import { emit, FX, fxDust, fxShock, R, Snd } from './fx.js';
 import { inView } from './zombie-view.ts';
 import { BOSS_DEF } from './data/zombies.ts';
 import { Z } from './zombies.ts';

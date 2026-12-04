@@ -1,7 +1,7 @@
 // HUD state: signals the game writes and the Preact HUD reads, plus messages and the tooltip.
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import { TEST } from '../util.js';
+import { TEST } from '../env.ts';
 
 /** Bumped a few times a second and after UI actions: components reading live game objects re-render. */
 export const tick = signal(0);

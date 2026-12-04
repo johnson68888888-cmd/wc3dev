@@ -1,0 +1,64 @@
+// Ground splat map (baked once on the GPU, read back for prop placement): r grass, g mud, b cobble / road, a macro.
+import { clamp } from '@wc3dev/core';
+import { fbm, sstep } from '@wc3dev/render';
+import { abs, dot, float, Fn, length, max, sin, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
+import * as THREE from 'three/webgpu';
+import { bakePass, bakeTarget } from './bake.ts';
+import { renderer } from './render.ts';
+
+type F = THREE.Node<'float'>;
+type V2 = THREE.Node<'vec2'>;
+
+const SPLAT_N = 1024;
+/** World size covered by the splat map (centred on the camp). */
+export const SPLAT_W = 480;
+
+const f3 = (p: V2, s: number, z: number): F => fbm(vec3(p.mul(s), z));
+
+/** Four winding roads from the camp out to the map edge. */
+function roads(p: V2): F {
+  let road: F = float(0);
+  for (let k = 0; k < 4; k++) {
+    const a = 0.6 + 0.785 + k * 1.5708;
+    const [dx, dz] = [Math.cos(a), Math.sin(a)];
+    const along = dot(p, vec2(dx, dz));
+    const perp = dot(p, vec2(-dz, dx)).add(sin(along.mul(0.055).add(k * 2)).mul(3));
+    const w = f3(p, 0.1, k).mul(0.4).add(1);
+    const on = smoothstep(w, w.add(1.4), abs(perp)).oneMinus();
+    road = max(road, on.mul(smoothstep(0, 4, along)).mul(sstep(98, 80, along)));
+  }
+  return road;
+}
+
+const splat = Fn(() => {
+  const p = uv()
+    .mul(SPLAT_W)
+    .sub(SPLAT_W / 2);
+  const g0 = smoothstep(-0.12, 0.28, f3(p, 0.03, 1).add(f3(p, 0.11, 4).mul(0.25)));
+  const mud0 = smoothstep(0.28, 0.5, fbm(vec3(p.mul(0.04).add(11), 2)).add(f3(p, 0.2, 6).mul(0.15)));
+  const d = length(p);
+  const road = roads(p);
+  const plaza = smoothstep(5, 7, d.add(f3(p, 0.25, 7).mul(1.5))).oneMinus();
+  const cob = max(plaza, road.mul(smoothstep(9, 20, d.add(f3(p, 0.2, 3).mul(4))).oneMinus()));
+  const g = g0.mul(road.mul(-0.95).add(1)).mul(plaza.oneMinus());
+  const mud = mud0.mul(cob.oneMinus()).mul(road.mul(-0.4).add(1));
+  return vec4(g, mud, cob, f3(p, 0.015, 9).mul(0.5).add(0.5));
+});
+
+const splatRT = bakeTarget(SPLAT_N, false);
+splatRT.texture.wrapS = splatRT.texture.wrapT = THREE.ClampToEdgeWrapping;
+bakePass(splatRT, splat());
+/** Splat texture; sample at (xz + SPLAT_W / 2) / SPLAT_W. */
+export const splatTex = splatRT.texture;
+
+const splatCPU = (await renderer.readRenderTargetPixelsAsync(splatRT, 0, 0, SPLAT_N, SPLAT_N)) as Uint8Array;
+// WebGPU reads rows top-down (row 0 = uv.y 0), WebGL bottom-up
+const flipRows = !(renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend;
+
+/** Splat channel (0 grass, 1 mud, 2 cobble, 3 macro) at a world position, in [0, 1]. */
+export function splatAt(x: number, z: number, ch: number): number {
+  const u = clamp(Math.floor(((x + SPLAT_W / 2) / SPLAT_W) * SPLAT_N), 0, SPLAT_N - 1);
+  const v = clamp(Math.floor(((z + SPLAT_W / 2) / SPLAT_W) * SPLAT_N), 0, SPLAT_N - 1);
+  const row = flipRows ? SPLAT_N - 1 - v : v;
+  return splatCPU[(row * SPLAT_N + u) * 4 + ch] / 255;
+}

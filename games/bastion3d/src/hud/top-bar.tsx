@@ -1,7 +1,7 @@
 // Top bar: resources, population, wave timer, zombie count, call-wave / speed / sound buttons.
 import type { JSX } from 'preact';
 import { WAVES } from '../data/game.ts';
-import { Snd } from '../fx.js';
+import { Snd } from '../sound.ts';
 import { G } from '../game.ts';
 import { popUsed } from '../units.ts';
 import { ZS } from '../zombies.ts';

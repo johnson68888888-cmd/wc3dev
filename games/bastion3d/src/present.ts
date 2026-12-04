@@ -1,7 +1,9 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages. The sim never calls these itself.
-import { TEST } from './util.js';
-import { camShake } from './render.js';
-import { fxBlood, fxCrack, fxDebris, fxDecal, fxDust, fxFlash, fxShock, fxSparks, R, Snd } from './fx.js';
+import { camShake } from './camera.ts';
+import { TEST } from './env.ts';
+import { fxCrack, fxDebris, fxDecal, fxFlash, fxShock } from './fx.ts';
+import { fxBlood, fxDust, fxSparks, R } from './particles.ts';
+import { Snd } from './sound.ts';
 import { inView } from './zombie-view.ts';
 import { BLD } from './buildings.ts';
 import { UNIT_KEYS } from './units.ts';

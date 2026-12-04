@@ -1,4 +1,4 @@
-// Seeded random streams for the simulation, one per subsystem; visual-only randomness uses fx.js R instead.
+// Seeded random streams for the simulation, one per subsystem; visual-only randomness uses particles.ts R instead.
 import { type Rng, rngStream } from '@wc3dev/core';
 
 const NAMES = ['waves', 'zombies', 'units', 'buildings'] as const;

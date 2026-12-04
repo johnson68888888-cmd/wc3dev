@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { rng } from '@wc3dev/core';
 import { stakeGeo } from '@wc3dev/kit';
 import { beamGeo, merge, roughBox, xf } from '@wc3dev/procgeo';
-import { scene } from './render.js';
-import { M } from './world.js';
-import { _dummy } from './fx.js';
+import { _dummy } from './bars.ts';
+import { M } from './materials.ts';
+import { scene } from './render.ts';
 import { BLD } from './buildings.ts';
 
 const WALL_MAX = 2000;

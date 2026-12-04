@@ -1,0 +1,28 @@
+// WebGPU renderer start-up: adapter check, WebGL 2 backend only when a test asks for it.
+import { WebGPURenderer } from 'three/webgpu';
+
+type GpuNavigator = Navigator & { gpu?: { requestAdapter(): Promise<unknown> } };
+
+/** True when the browser hands out a WebGPU adapter (headless cloud Chromium has `navigator.gpu` but no adapter). */
+export async function hasWebGPU(): Promise<boolean> {
+  const gpu = (navigator as GpuNavigator).gpu;
+  return !!gpu && !!(await gpu.requestAdapter());
+}
+
+export type RendererOpts = {
+  antialias?: boolean;
+  /** Use the WebGL 2 backend when there is no adapter (tests on software GL); otherwise return null. */
+  allowWebGL?: boolean;
+};
+
+/** Initialised WebGPURenderer, or null when WebGPU is missing and WebGL was not allowed (show「需要最新版浏览器」). */
+export async function createRenderer(
+  canvas: HTMLCanvasElement,
+  { antialias = false, allowWebGL = false }: RendererOpts = {},
+): Promise<WebGPURenderer | null> {
+  const gpu = await hasWebGPU();
+  if (!gpu && !allowWebGL) return null;
+  const renderer = new WebGPURenderer({ canvas, antialias, forceWebGL: !gpu, powerPreference: 'high-performance' });
+  await renderer.init();
+  return renderer;
+}

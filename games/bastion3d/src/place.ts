@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { V3 } from '@wc3dev/procgeo';
 import { PlacementGhost } from '@wc3dev/rts';
-import { GU } from './util.js';
-import { groundAt, input, scene, toScreen } from './render.js';
+import { groundAt, input, toScreen } from './camera.ts';
+import { scene } from './render.ts';
+import { Snd } from './sound.ts';
+import { GU } from './uniforms.ts';
 import { cellIdx, gBld, gBlock, HALF, N, terrData } from './grid.ts';
-import { Snd } from './fx.js';
 import { BLD, type Footprint, footprint, placeCheck, sawPreview, wallLine } from './buildings.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
 import { modelFor } from './building-models.ts';

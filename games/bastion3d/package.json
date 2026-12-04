@@ -15,6 +15,7 @@
     "@wc3dev/rts": "*",
     "@wc3dev/devtools": "*",
     "@wc3dev/input": "*",
+    "@wc3dev/render": "*",
     "three": "*"
   }
 }

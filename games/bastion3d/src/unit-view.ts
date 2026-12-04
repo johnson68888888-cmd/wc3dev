@@ -1,11 +1,11 @@
 // Soldier view: instanced crowds, selection rings, move-order marker.
 import * as THREE from 'three';
 import { lerp, lerpAngle } from '@wc3dev/core';
-import { crowdMat } from './util.js';
-import { scene } from './render.js';
+import { blobPush, _dummy, hpPush } from './bars.ts';
+import { crowdMat } from './crowd-mat.ts';
+import { scene } from './render.ts';
 import { Crowd } from './crowd.ts';
 import { rangerGeo, SPIV, sniperGeo } from './crowd-models.ts';
-import { _dummy, blobPush, hpPush } from './fx.js';
 import { inView } from './zombie-view.ts';
 import { sel } from './selection.ts';
 import { SOL } from './units.ts';
@@ -33,7 +33,7 @@ function markerStep(dt: number): void {
   marker.material.opacity = 1 - markerT;
 }
 const solMat = crowdMat({
-  kind: 1,
+  kind: 'soldier',
   piv: SPIV,
   atk: 0.9,
   ns: 9,

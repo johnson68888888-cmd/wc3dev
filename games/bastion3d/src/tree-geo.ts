@@ -1,0 +1,125 @@
+// Tree geometry: fir trunks with alpha-card branch whorls, and a bare dead tree.
+import { rng, TAU } from '@wc3dev/core';
+import { merge, tubeGeo, V3, type Vec3 } from '@wc3dev/procgeo';
+import * as THREE from 'three/webgpu';
+
+/** Growing index / attribute lists for the branch cards. */
+class Cards {
+  readonly pos: number[] = [];
+  readonly nrm: number[] = [];
+  readonly uv: number[] = [];
+  readonly idx: number[] = [];
+  private vert(x: number, y: number, z: number, n: THREE.Vector3, u: number, v: number): void {
+    this.pos.push(x, y, z);
+    this.nrm.push(n.x, n.y, n.z);
+    this.uv.push(u, v);
+  }
+  /** Drooping horizontal branch card (4 x 3 vertices) from (ox, oy, oz) along angle `ang`. */
+  card(ox: number, oy: number, oz: number, ang: number, L: number, W: number, droop: number, tilt = 0): void {
+    const [dx, dz] = [Math.cos(ang), Math.sin(ang)];
+    const base = this.pos.length / 3;
+    for (let i = 0; i <= 3; i++) {
+      const t = i / 3;
+      const along = 0.05 + t * L;
+      const y = oy - droop * t * t * L + tilt * t * L;
+      const n = new V3(dx * (0.35 + t), 1.0, dz * (0.35 + t)).normalize();
+      for (let j = 0; j <= 2; j++) {
+        const s = (j / 2 - 0.5) * W;
+        this.vert(ox + dx * along - dz * s, y + Math.abs(s) * 0.28, oz + dz * along + dx * s, n, t, j / 2);
+      }
+    }
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 2; j++) {
+        const a = base + i * 3 + j;
+        this.idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4);
+      }
+  }
+  /** Vertical card for the top shoot. */
+  vcard(ang: number, y0: number, h: number, W: number): void {
+    const [dx, dz] = [Math.cos(ang), Math.sin(ang)];
+    const base = this.pos.length / 3;
+    const n = new V3(dx * 0.4, 1.0, dz * 0.4).normalize();
+    for (let i = 0; i <= 2; i++)
+      for (let j = 0; j <= 1; j++) {
+        const s = (j - 0.5) * W * (1 - (i / 2) * 0.4);
+        this.vert(dx * s, y0 + (i / 2) * h, dz * s, n, 0.35 + (i / 2) * 0.6, j);
+      }
+    for (let i = 0; i < 2; i++) {
+      const a = base + i * 2;
+      this.idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  }
+  geometry(): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setIndex(this.idx);
+    return g;
+  }
+}
+
+export interface PineGeo {
+  fol: THREE.BufferGeometry;
+  trunk: THREE.BufferGeometry;
+  H: number;
+}
+export function pineGeos(seed: number, whorls = 9): PineGeo {
+  const r = rng(seed);
+  const C = new Cards();
+  const H = 0.75 + whorls * 0.56;
+  for (let w = 0; w < whorls; w++) {
+    const f = w / whorls;
+    const y = 0.75 + w * 0.56 + (r() - 0.5) * 0.12;
+    const L = 2.05 * (1 - f) ** 0.9 + 0.3;
+    const k = Math.max(4, 7 - Math.floor(w / 2));
+    const off = r() * TAU;
+    for (let i = 0; i < k; i++) {
+      const a = off + (i / k) * TAU + (r() - 0.5) * 0.4;
+      const LL = L * (0.8 + r() * 0.35);
+      C.card(0, y, 0, a, LL, LL * 0.72 + 0.2, 0.18 + r() * 0.16, 0.05);
+      if (w < whorls - 2) C.card(0, y + 0.22, 0, a + Math.PI / k, LL * 0.62, LL * 0.5 + 0.15, 0.35, 0.12);
+    }
+  }
+  C.vcard(0.3, H - 0.25, 0.75, 0.5);
+  C.vcard(0.3 + Math.PI / 2, H - 0.25, 0.75, 0.5);
+  const spine: Vec3[] = [
+    [0, -0.3, 0],
+    [0.04, H * 0.5, 0],
+    [0, H + 0.2, 0],
+  ];
+  const trunk = tubeGeo(spine, (t) => 0.2 * (1 - t) + 0.03, { tub: 5, rad: 7, lump: 0.08, cap0: false });
+  return { fol: C.geometry(), trunk, H };
+}
+
+export function deadTreeGeo(): THREE.BufferGeometry {
+  const r = rng(77);
+  const parts: THREE.BufferGeometry[] = [];
+  const jitter = (sx: number, sy: number, y0 = -0.5): THREE.Vector3 =>
+    new V3((r() - 0.5) * sx, (r() + y0) * sy, (r() - 0.5) * sx);
+  function br(base: THREE.Vector3, dir: THREE.Vector3, len: number, rad: number, depth: number): void {
+    const pts = [base.clone()];
+    let p = base.clone();
+    const d = dir.clone();
+    for (let i = 1; i <= 3; i++) {
+      d.add(jitter(0.6, 0.2)).normalize();
+      p = p.clone().addScaledVector(d, len / 3);
+      pts.push(p);
+    }
+    const spine = pts.map((v) => [v.x, v.y, v.z] as const);
+    const o = { tub: 6, rad: depth === 0 ? 8 : 5, lump: 0.15, freq: 3, cap0: depth > 0 };
+    parts.push(tubeGeo(spine, (t) => rad * (1 - t * 0.75), o));
+    if (depth >= 2) return;
+    const c = new THREE.CatmullRomCurve3(pts);
+    for (let i = 0; i < 3; i++) {
+      const t = 0.5 + r() * 0.45;
+      const side = d
+        .clone()
+        .add(jitter(1.8, 0.5, 0))
+        .normalize();
+      br(c.getPointAt(t), side, len * 0.55, rad * (1 - t * 0.7) * 0.7, depth + 1);
+    }
+  }
+  br(new V3(0, -0.3, 0), new V3(0, 1, 0), 4.5, 0.28, 0);
+  return merge(parts);
+}

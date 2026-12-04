@@ -66,6 +66,13 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/procgeo/src/shapes.ts` roughBox, prismGeo, beamGeo, ragGeo.
 - `packages/procgeo/src/tube.ts` tubes along a spine (tubeGeo) and spikeGeo.
 - `packages/procgeo/src/types.ts` Vec3, Rgb, Scale, Mat.
+- `packages/render/README.md` @wc3dev/render API and example.
+- `packages/render/package.json` @wc3dev/render package manifest.
+- `packages/render/src/bump.ts` bumpNormal: normal from a scalar height node via screen-space derivatives.
+- `packages/render/src/gpu.ts` createRenderer / hasWebGPU: WebGPU start-up, WebGL 2 backend only when allowed.
+- `packages/render/src/index.ts` public API.
+- `packages/render/src/math.ts` sstep: smoothstep with falling edges (WGSL-safe).
+- `packages/render/src/noise.ts` TSL noise: snoise, fbm, hash22, voronoiEdge.
 - `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.
 - `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
 - `packages/rts/src/index.ts` public API.
@@ -96,7 +103,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/e2e/controls.spec.ts` Playwright: real mouse / keyboard / touch drive selection, orders, camera, building.
 - `games/bastion3d/e2e/determinism.spec.ts` Playwright: same seed + commands give the same state hash; replaying the command log reproduces a game.
 - `games/bastion3d/e2e/save.spec.ts` Playwright: K saves to IndexedDB, L loads, the menu offers to continue after a reload.
-- `games/bastion3d/src/bake.js` procedural texture baking on the GPU (albedo + height + roughness -> albedo / normal maps)
+- `games/bastion3d/src/bake-alpha.ts` alpha-card patterns (TSL): fir needles, grass blades, blood splat.
+- `games/bastion3d/src/bake-build.ts` building surface patterns (TSL): planks, timber, bark, bricks, shingles, thatch, plaster.
+- `games/bastion3d/src/bake-ground.ts` ground / nature patterns (TSL): rock, dirt, grass, mud, cobble, forest floor.
+- `games/bastion3d/src/bake-lib.ts` TSL helpers for tileable patterns: hashes, periodic noise / fbm / voronoi, Texel / Pattern types.
+- `games/bastion3d/src/bake.ts` bakes every pattern once on the GPU into albedo+height and normal+roughness textures (TX).
+- `games/bastion3d/src/bars.ts` per-frame instanced overlays: projectile arrows, camera-facing health bars, blob shadows; `_dummy`.
 - `games/bastion3d/src/boss-body.ts` boss body parts: hips, torso, belly maw, neck, head (eye light), crown, jaw.
 - `games/bastion3d/src/boss-limbs.ts` boss arms (forearm, fingers, chains) and legs (feet) with bone lengths for IK.
 - `games/bastion3d/src/boss-poses.ts` boss poses: idle, walk (stride), attack / roar keyframes evaluated into a reused pose.
@@ -107,10 +119,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/building-step.ts` building step: construction, repair, tower and mortar fire, deferred flow refresh.
 - `games/bastion3d/src/building-view.ts` one model per live building following sim state (construction, turret, smoke, fire); site / territory / wall redraw on LAYOUT changes.
 - `games/bastion3d/src/buildings.ts` building store: Building type, placement, sawmills, territory, damage, destruction.
+- `games/bastion3d/src/camera.ts` RTS camera (CAM, pan / zoom / rotate / shake / focus), input, ground picking, toScreen.
 - `games/bastion3d/src/combat.test.ts` Vitest: towers / soldiers kill, dormant waking, infection, training, defeat.
 - `games/bastion3d/src/commands.ts` player command table (build, demolish, order, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
+- `games/bastion3d/src/crowd-mat.ts` crowd node material: per-instance pose / walk / attack / death animation, skin shading, veins, eyes, rim.
 - `games/bastion3d/src/crowd-models.ts` crowd geometry: zombie variants (near / far LOD), ranger, sniper, attack pivots.
 - `games/bastion3d/src/crowd.ts` Crowd: one instanced crowd mesh with per-instance pose / animation / colour attributes.
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
@@ -120,12 +134,15 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time.
 - `games/bastion3d/src/data/zombies.ts` zombie type numbers (ZT) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
-- `games/bastion3d/src/events.ts` sim event kinds and the shared event buffer (sim emits, present.js consumes).
+- `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
+- `games/bastion3d/src/events.ts` sim event kinds and the shared event buffer (sim emits, present.ts consumes).
 - `games/bastion3d/src/flow.ts` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
-- `games/bastion3d/src/fx.js` particles, shock rings, debris, projectile arrows, health bars, flames, synthesized sound.
+- `games/bastion3d/src/fx.ts` one-shot effects: shock rings, flashes, debris, ground cracks, blood decals, flames; stepFx.
 - `games/bastion3d/src/game.ts` game state (G), economy ticks, win / lose, new game.
+- `games/bastion3d/src/grass.ts` 60k instanced grass tufts that sway and collapse where buildings trample the ground.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
 - `games/bastion3d/src/grid.ts` map grid (cells, forest layout, territory, layout version); no three / DOM.
+- `games/bastion3d/src/ground.ts` ground mesh and TSL material: splat-blended baked layers, contact AO, boss cracks, territory; groundH.
 - `games/bastion3d/src/hud/actions.ts` HUD / hotkey actions: speed, sound, call wave, train, repair, upgrade, demolish, select all.
 - `games/bastion3d/src/hud/build-bar.tsx` Preact build bar: hotkey, icon, name, cost; hover description.
 - `games/bastion3d/src/hud/hud.tsx` HUD root: `mountHud(root)`, `hudUpdate(dt)` (minimap + periodic refresh).
@@ -138,12 +155,14 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/top-bar.tsx` top bar: resources, population, wave timer, kills, wave / speed / sound buttons.
 - `games/bastion3d/src/interp.test.ts` Vitest: previous-step poses (render interpolation) follow their entity.
 - `games/bastion3d/src/main.ts` init, HUD mount, frame loop (fixed steps + rendering), debug handle.
+- `games/bastion3d/src/materials.ts` shared surface materials (M): flesh, bone, metal, wood, stone, thatch... (surfMat / triMat).
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
+- `games/bastion3d/src/particles.ts` CPU-stepped particle pools as instanced sprites (dust, smoke, blood, sparks, embers, breath); R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
 - `games/bastion3d/src/place.ts` building placement (ghost preview, wall lines, commit) and click selection.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages.
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival.
-- `games/bastion3d/src/render.js` renderer, lights, sky, post-processing, RTS camera.
+- `games/bastion3d/src/render.ts` WebGPU renderer, scene, fog, lights, post (bloom, grade, vignette, grain), resize, unsupported message.
 - `games/bastion3d/src/repair.test.ts` Vitest: repair cost, timed repair, wall runs, repair-all.
 - `games/bastion3d/src/repair.ts` repairs: cost from invested cost and missing hp, wall runs, repair over time.
 - `games/bastion3d/src/save-store.ts` IndexedDB slot store for saves (structured clone, no encoding).
@@ -157,22 +176,29 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/sim.bench.ts` bench: simStep cost in the 3000-zombie siege.
 - `games/bastion3d/src/sim.test.ts` Vitest: a seeded game runs headless in Node and is deterministic.
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
+- `games/bastion3d/src/site.ts` site map (trampled ground, contact AO, forest floor) and territory textures, updated on the CPU.
+- `games/bastion3d/src/sky.ts` night sky dome: gradient, moon, stars, clouds, fog horizon.
+- `games/bastion3d/src/sound.ts` synthesized sound effects (Web Audio): Snd.thump / twang / crash / slam / groan / horn / roar.
+- `games/bastion3d/src/splat.ts` ground splat map baked on the GPU and read back for prop placement (splatAt).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
 - `games/bastion3d/src/style/base.css` palette variables, page, canvas, HUD layer, buttons.
 - `games/bastion3d/src/style/bottom.css` messages, selection panel, build bar, minimap, tooltip, box select, touch confirm bar.
 - `games/bastion3d/src/style/overlays.css` menu and end screen cards, loading / error screens, test panel.
 - `games/bastion3d/src/style/top-bar.css` resource strip, speed / sound controls, boss health bar.
+- `games/bastion3d/src/surf-mat.ts` procedural surface node material (noise layers, veins, cracks, metal, glow) for models.
 - `games/bastion3d/src/test-fixtures.ts` helpers for rule tests and selftest: freshGame, runSim, freeNear, findSpot, wallRing.
+- `games/bastion3d/src/tree-geo.ts` tree geometry: fir trunks with alpha-card branch whorls, bare dead tree.
+- `games/bastion3d/src/trees.ts` forest (instanced firs with swaying foliage, dead trees, distant pine ring) and rocks.
+- `games/bastion3d/src/tri-mat.ts` triplanar node material over a baked texture pair (albedo / normal), for buildings and rocks.
+- `games/bastion3d/src/uniforms.ts` shared TSL uniforms (GU): time, boss rage, ground impact slots, territory display.
 - `games/bastion3d/src/unit-step.ts` soldier step: targeting, shooting, path following, crowd pushing, infection.
 - `games/bastion3d/src/unit-view.ts` soldier crowds, selection rings, move-order marker.
 - `games/bastion3d/src/units.ts` soldier store: spawning, damage, formation orders, barracks training rules.
 - `games/bastion3d/src/upgrade.test.ts` Vitest: tower levels, wall runs to stone, demolish refunds.
 - `games/bastion3d/src/upgrade.ts` building levels and upgrades, palisade runs to stone (levels in data/buildings.ts).
-- `games/bastion3d/src/util.js` game globals, shared shaders and materials.
 - `games/bastion3d/src/wall-models.ts` wall geometry and instanced meshes, rebuilt when walls change.
 - `games/bastion3d/src/waves.test.ts` Vitest: wave size and edge spawn, final wave, boss, victory.
 - `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival.
-- `games/bastion3d/src/world.js` ground, splat / site maps, tree meshes, props, territory texture (view of grid.ts).
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, attacks, separation, sliding movement.
 - `games/bastion3d/src/zombie-view.ts` zombie crowds (near / far LOD), frustum test (inView), blob shadows, health bars.
 - `games/bastion3d/src/zombies.ts` zombie store (structure of arrays), spatial queries, damage and waking.

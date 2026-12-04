@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { fbm3 } from '@wc3dev/core';
 import { add, blobGeo, joint, lumpy, spike, tubeGeo, V3, type Vec3 } from '@wc3dev/procgeo';
-import { M } from './world.js';
+import { M } from './materials.ts';
 
 /** Thigh and shin length (the leg IK solves for these). */
 export const B_L1 = 1.15;

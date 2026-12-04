@@ -1,9 +1,9 @@
 // HUD and hotkey actions on the selection and the session (speed, sound, waves); results go to messages.
 import { command } from '../commands.ts';
-import { Snd } from '../fx.js';
+import { canvas } from '../render.ts';
+import { Snd } from '../sound.ts';
 import { G } from '../game.ts';
 import { selectNone } from '../place.ts';
-import { canvas } from '../render.js';
 import { damagedBuildings, repairTargets } from '../repair.ts';
 import { sel } from '../selection.ts';
 import { SOL } from '../units.ts';

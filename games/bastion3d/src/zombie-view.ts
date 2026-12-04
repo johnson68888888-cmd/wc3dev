@@ -1,20 +1,20 @@
 // Zombie view: instanced crowds (near / far LOD), view frustum test, blob shadows and health bars.
 import * as THREE from 'three';
 import { lerp, lerpAngle } from '@wc3dev/core';
-import { crowdMat } from './util.js';
-import { camera } from './render.js';
+import { blobPush, hpPush } from './bars.ts';
+import { crowdMat } from './crowd-mat.ts';
+import { camera } from './render.ts';
 import { Crowd } from './crowd.ts';
 import { FPIV, ZGEO, ZPIV } from './crowd-models.ts';
-import { blobPush, hpPush } from './fx.js';
 import { ZT } from './data/zombies.ts';
 import { MAXZ, Z } from './zombies.ts';
 import { G } from './game.ts';
 import { SIM_HZ } from './sim.ts';
 
 const zMats = [
-  crowdMat({ kind: 0, piv: ZPIV, atk: ZT[0].atk, ns: 7, bump: 0.008, rim: [0.06, 0.1, 0.045] }),
-  crowdMat({ kind: 2, piv: ZPIV, atk: ZT[1].atk, ns: 7, bump: 0.008, rim: [0.1, 0.065, 0.04] }),
-  crowdMat({ kind: 0, piv: FPIV, atk: ZT[2].atk, ns: 4, bump: 0.012, rim: [0.06, 0.11, 0.04] }),
+  crowdMat({ kind: 'zombie', piv: ZPIV, atk: ZT[0].atk, ns: 7, bump: 0.008, rim: [0.06, 0.1, 0.045] }),
+  crowdMat({ kind: 'runner', piv: ZPIV, atk: ZT[1].atk, ns: 7, bump: 0.008, rim: [0.1, 0.065, 0.04] }),
+  crowdMat({ kind: 'zombie', piv: FPIV, atk: ZT[2].atk, ns: 4, bump: 0.012, rim: [0.06, 0.11, 0.04] }),
 ];
 const zCrowds = ZGEO.map((vs, t) => vs.map((v) => new Crowd(v.hi, zMats[t], [1000, 800, 400][t])));
 // far LOD: low-poly, no shadow casting

@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="zh-CN">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>尸潮孤城 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap&text=%E5%B0%B8%E6%BD%AE%E5%AD%A4%E5%9F%8E%E8%83%9C%E5%88%A9%E5%A4%B1%E8%B4%A5%E7%8E%8B">
+</head>
 
 <canvas id="c" tabindex="0" aria-label="战场。左键选择，右键下令，WASD 平移"></canvas>
 
@@ -20,7 +22,7 @@
     window.__showErr = show;
     window.addEventListener('error', (ev) => { show('错误：' + (ev.message || ev.type) + (ev.filename ? '\n' + ev.filename + ':' + ev.lineno : '')); });
     window.addEventListener('unhandledrejection', (ev) => { show('错误：' + (ev.reason && (ev.reason.stack || ev.reason.message) || ev.reason)); });
-    setTimeout(() => { if (!window.__ready) show('加载超时，请刷新页面。'); }, 25000);
+    setTimeout(() => { if (!window.__ready && !window.__noWebGPU) show('加载超时，请刷新页面。'); }, 25000);
   })();
 </script>
 <script type="module" src="./src/main.ts"></script>

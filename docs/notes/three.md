@@ -15,3 +15,21 @@
 - `new WebGPURenderer({ forceWebGL: true })` uses the WebGL2 backend. Headless cloud Chromium has `navigator.gpu`
   but `requestAdapter()` resolves null, so e2e opens the page with `#webgl` to force this backend on SwiftShader.
 - Real users without an adapter get 「需要最新版浏览器」 (check `await navigator.gpu?.requestAdapter()`, not `'gpu' in navigator`).
+
+## TSL port of bastion3d (lessons)
+
+- Nested `Loop()` calls all name their index `i`, so the inner one shadows the outer (only the diagonal runs).
+  Use the two-range form `Loop(r, r, ({ i, j }) => …)` for 2D neighbourhoods.
+- WGSL `smoothstep(a, b, x)` with a ≥ b is undefined: use `sstep` from `@wc3dev/render` for falling edges.
+- The shadow pass reuses `positionNode` and reads `colorNode.a` with alphaTest: give every colorNode a vec4.
+- InstancedMesh instancing is applied before `positionNode`; `positionLocal` inside it is already instanced. For
+  custom per-instance data use `Mesh` + `InstancedBufferGeometry` (`instanceCount`) and `attribute('aX')`.
+- Camera-facing particles: `Sprite` + `SpriteNodeMaterial`, `sprite.count = n`, `positionNode` / `scaleNode` from
+  `instancedDynamicBufferAttribute` (WebGPU has no sized points).
+- Vertex-stage texture reads need `.level(float(0))`.
+- `uniformArray<'vec4'>(vectors, 'vec4')`: keep the Vector4 array and `.set()` its entries to update.
+- Bake to a texture: `RenderTarget` + `QuadMesh(material)` with `material.fragmentNode` (skips lighting / tone mapping).
+  `readRenderTargetPixelsAsync` returns rows top-down on WebGPU but bottom-up on the WebGL 2 backend.
+- `material.fog` defaults on for node materials; turn it off for unlit overlays that had no fog before.
+- Built single-file HTML: put `<meta charset>` inside an explicit `<head>`, or the inlined CSS pushes it past the
+  first 1024 bytes and the page may decode as Latin-1.

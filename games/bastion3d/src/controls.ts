@@ -5,7 +5,8 @@
 import { clamp } from '@wc3dev/core';
 import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
-import { CAM, camFocus, canvas, groundAt, input, toScreen } from './render.js';
+import { CAM, camFocus, groundAt, input, toScreen } from './camera.ts';
+import { canvas } from './render.ts';
 import { HALF } from './grid.ts';
 import { BLD } from './buildings.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef } from './data/buildings.ts';

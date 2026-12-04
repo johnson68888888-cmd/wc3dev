@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Kit } from '@wc3dev/kit';
 import { tubeGeo, xf } from '@wc3dev/procgeo';
-import { M } from './world.js';
+import { M } from './materials.ts';
 
 /** Kit palette: every material of M under its own name, plus the names the models use for a few of them. */
 const PAL = { ...M, roof: M.tiles, glow: M.window, metal: M.metalL };
