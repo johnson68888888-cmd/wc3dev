@@ -32,8 +32,9 @@ const perf = perfHud(renderer);
 
 function frame(): void {
   const now = performance.now() / 1000;
-  const ms = (now - F.last) * 1000;
-  const dt = Math.min(0.05, now - F.last);
+  const real = now - F.last;
+  const ms = real * 1000;
+  const dt = Math.min(0.05, real);
   F.last = now;
   scale.frame(ms);
   F.time += dt;
@@ -46,7 +47,8 @@ function frame(): void {
   post.render();
   perf?.frame(ms);
   F.n++;
-  F.acc += dt;
+  // real time, not the clamped step: slow frames must still refresh the FPS readout
+  F.acc += real;
   if (F.acc > 0.5) {
     stats.value = `尸王模型 ${bossTris}面\n全场景 ${sceneTris}面 · ${Math.round(F.n / F.acc)} FPS`;
     F.n = 0;
