@@ -23,7 +23,7 @@ export const ZT = [
   { name: '尸王', hp: 8000, spd: 1.6, dmg: 150, bdmg: 240, atk: 2.4, rad: 1.6, stride: 2.6, sc: [1, 1] },
 ] as const satisfies readonly ZombieType[];
 
-/** Boss behaviour. Timings match the boss animation (models.js): the view plays what the sim decides. */
+/** Boss behaviour. Timings match the boss animation (boss-poses.ts, data/boss-anim.ts): the view plays what the sim decides. */
 export const BOSS_DEF = {
   /** model scale; the sim uses it for nothing but the view's step length */
   scale: 1.35,

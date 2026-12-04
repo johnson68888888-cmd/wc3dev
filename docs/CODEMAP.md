@@ -97,6 +97,10 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/e2e/determinism.spec.ts` Playwright: same seed + commands give the same state hash; replaying the command log reproduces a game.
 - `games/bastion3d/e2e/save.spec.ts` Playwright: K saves to IndexedDB, L loads, the menu offers to continue after a reload.
 - `games/bastion3d/src/bake.js` procedural texture baking on the GPU (albedo + height + roughness -> albedo / normal maps)
+- `games/bastion3d/src/boss-body.ts` boss body parts: hips, torso, belly maw, neck, head (eye light), crown, jaw.
+- `games/bastion3d/src/boss-limbs.ts` boss arms (forearm, fingers, chains) and legs (feet) with bone lengths for IK.
+- `games/bastion3d/src/boss-poses.ts` boss poses: idle, walk (stride), attack / roar keyframes evaluated into a reused pose.
+- `games/bastion3d/src/boss-rig.ts` BossRig: assembles the boss, crossfades poses, leg IK, chain sway, footstep / breath hooks.
 - `games/bastion3d/src/boss-view.ts` boss animation following the sim, footstep / breath effects, death fall, health bar.
 - `games/bastion3d/src/boss.ts` boss sim: targets, attack / roar timing, flow-field walking.
 - `games/bastion3d/src/building-models.ts` procedural building models (Kit), cached per model key.
@@ -107,7 +111,10 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/commands.ts` player command table (build, demolish, order, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
+- `games/bastion3d/src/crowd-models.ts` crowd geometry: zombie variants (near / far LOD), ranger, sniper, attack pivots.
+- `games/bastion3d/src/crowd.ts` Crowd: one instanced crowd mesh with per-instance pose / animation / colour attributes.
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
+- `games/bastion3d/src/data/boss-anim.ts` boss rest pose and attack / roar keyframe tables.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrade levels, repair base, wall upgrade cost.
 - `games/bastion3d/src/data/game.ts` game numbers: start resources, economy tick, wave schedule and mix, dormant groups.
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time.
@@ -132,7 +139,6 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/interp.test.ts` Vitest: previous-step poses (render interpolation) follow their entity.
 - `games/bastion3d/src/main.ts` init, HUD mount, frame loop (fixed steps + rendering), debug handle.
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
-- `games/bastion3d/src/models.js` instanced crowd models (zombies, soldiers) and the procedural boss.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
 - `games/bastion3d/src/place.ts` building placement (ghost preview, wall lines, commit) and click selection.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages.
@@ -160,12 +166,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/unit-step.ts` soldier step: targeting, shooting, path following, crowd pushing, infection.
 - `games/bastion3d/src/unit-view.ts` soldier crowds, selection rings, move-order marker.
 - `games/bastion3d/src/units.ts` soldier store: spawning, damage, formation orders, barracks training rules.
-- `games/bastion3d/src/upgrade.ts` building levels and upgrades, palisade runs to stone (levels in data/buildings.ts).
 - `games/bastion3d/src/upgrade.test.ts` Vitest: tower levels, wall runs to stone, demolish refunds.
+- `games/bastion3d/src/upgrade.ts` building levels and upgrades, palisade runs to stone (levels in data/buildings.ts).
 - `games/bastion3d/src/util.js` game globals, shared shaders and materials.
 - `games/bastion3d/src/wall-models.ts` wall geometry and instanced meshes, rebuilt when walls change.
-- `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival.
 - `games/bastion3d/src/waves.test.ts` Vitest: wave size and edge spawn, final wave, boss, victory.
+- `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival.
 - `games/bastion3d/src/world.js` ground, splat / site maps, tree meshes, props, territory texture (view of grid.ts).
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, attacks, separation, sliding movement.
 - `games/bastion3d/src/zombie-view.ts` zombie crowds (near / far LOD), frustum test (inView), blob shadows, health bars.

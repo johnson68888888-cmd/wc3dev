@@ -2,7 +2,7 @@
 import { lerp, lerpAngle } from '@wc3dev/core';
 import type * as THREE from 'three';
 import { camShake } from './render.js';
-import { makeBoss } from './models.js';
+import { BossRig } from './boss-rig.ts';
 import { emit, FX, fxDust, fxShock, R, Snd } from './fx.js';
 import { inView } from './zombie-view.ts';
 import { BOSS_DEF } from './data/zombies.ts';
@@ -10,15 +10,12 @@ import { Z } from './zombies.ts';
 import { BOSS, bossIndex } from './boss.ts';
 import { G } from './game.ts';
 
-// gameplay moments (impact, roar) come from the sim as events; these callbacks are looks only
-export const boss = makeBoss({
+export const boss = new BossRig({
   step(p: THREE.Vector3): void {
     fxDust(p.x, p.z, 8, 1.6, 0.9);
     Snd.thump(0.5);
     if (inView(p.x, 1, p.z, 3)) camShake(0.12);
   },
-  impact(): void {},
-  roar(): void {},
   breath(p: THREE.Vector3, fwd: THREE.Vector3): void {
     if (R() >= 0.6) return;
     const h = Math.hypot(fwd.x, fwd.z) || 1;

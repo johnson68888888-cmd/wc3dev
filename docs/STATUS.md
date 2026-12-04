@@ -25,7 +25,8 @@ Read at the start of every session; update before finishing.
   checked with a geometry fingerprint (hash of every zombie / unit / boss / building / wall geometry, before vs after).
 - bastion3d view modules import what they use; the old evaluation-order imports are gone. Every view module
   without shaders is strict TS (views, controls, placement, session, selftest, main); still JS, because they hold
-  GLSL that the TSL port replaces: `util.js`, `fx.js`, `world.js`, `bake.js`, `render.js`, `models.js`.
+  GLSL that the TSL port replaces: `util.js`, `fx.js`, `world.js`, `bake.js`, `render.js`. The crowd and boss
+  models are strict TS (`crowd*.ts`, `boss-body` / `boss-limbs` / `boss-poses` / `boss-rig`, `data/boss-anim.ts`).
 - Migration step 5 done for bastion3d: HUD, menu and end screen are Preact components in `src/hud/` (signals in
   `hud/state.ts`; live parts re-render on a 0.15 s `tick`, the placement tooltip / confirm bar only on change);
   no `innerHTML` left. The minimap is `minimap.ts`.
@@ -42,11 +43,11 @@ Read at the start of every session; update before finishing.
 1. Move the sim into a Worker (commands in, events + SoA buffers out); the view already only reads sim state.
 2. Migration step 4: WebGPURenderer + TSL (crowd animation, ground, baking; zombies via compute), adaptive quality,
    perf HUD.
-3. The six GLSL view files to TS as they are ported to TSL (step 4).
+3. The five GLSL view files to TS as they are ported to TSL (step 4).
 
 ## Known issues / notes
 
-- Legacy view files over 300 lines: `models.js` 1175, `fx.js` 741, `world.js` 667, `util.js` 392, `bake.js` 392.
+- Legacy view files over 300 lines: `fx.js` 741, `world.js` 667, `util.js` 392, `bake.js` 392.
   Split them while porting to TSL (step 4), not before.
 - Behaviour-preserving sim refactors: before changing, add a temporary test that dumps `stateHash()` every 100
   steps of a long scripted game (both difficulties, waves called early) to a file; diff it after the change.
