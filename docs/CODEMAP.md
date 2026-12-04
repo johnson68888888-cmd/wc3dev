@@ -37,6 +37,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/min-heap.ts` Binary min-heap on typed arrays (float32 keys) for Dijkstra / A*.
 - `packages/core/src/noise.test.ts` Tests: noise matches the legacy implementation (generated content depends on it).
 - `packages/core/src/noise.ts` 3D simplex noise and fractal sum, deterministic (fixed permutation seed).
+- `packages/core/src/pool.test.ts` Pool reuse / reset / used count.
 - `packages/core/src/pool.ts` Object pool for hot paths.
 - `packages/core/src/soa.test.ts` Tests: soa.
 - `packages/core/src/soa.ts` Structure-of-arrays entity store with a free list, growable.
