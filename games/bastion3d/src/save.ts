@@ -12,7 +12,7 @@ import { gBld, gBlock, gClaim, LAYOUT, terrData } from './grid.ts';
 import { type Proj, projs } from './projectiles.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
 import { SOL, SOL_IDS, type Soldier } from './units.ts';
-import { levelStats } from './upgrade.js';
+import { levelStats } from './upgrade.ts';
 import { MAXZ, Z } from './zombies.ts';
 
 export const SAVE_VERSION = 2; // 2: buildings carry hpAtDone

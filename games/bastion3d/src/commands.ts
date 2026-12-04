@@ -7,7 +7,8 @@ import { WAVES } from './data/game.ts';
 import { callWaveNow, G } from './game.ts';
 import { SOL, trainApply, trainCheck, uOrder } from './units.ts';
 import type { UnitKey } from './data/units.ts';
-import { investedCost, repairApply, repairCheck, upgradeApply, upgradeCheck } from './upgrade.js';
+import { investedCost, repairApply, repairCheck } from './repair.ts';
+import { upgradeApply, upgradeCheck } from './upgrade.ts';
 
 export type Cmd =
   | { t: 'build'; key: BuildingKey; x: number; z: number }

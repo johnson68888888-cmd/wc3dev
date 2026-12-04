@@ -84,6 +84,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival.
 - `games/bastion3d/src/render.js` renderer, lights, sky, post-processing, RTS camera.
 - `games/bastion3d/src/repair.test.ts` Vitest: repair cost, timed repair, wall runs, repair-all.
+- `games/bastion3d/src/repair.ts` repairs: cost from invested cost and missing hp, wall runs, repair over time.
 - `games/bastion3d/src/save-store.ts` IndexedDB slot store for saves (structured clone, no encoding).
 - `games/bastion3d/src/save.test.ts` Vitest: a loaded save continues exactly like the original game; version check.
 - `games/bastion3d/src/save.ts` save / load: structured-clone snapshot of the whole sim (IndexedDB / postMessage ready).
@@ -99,7 +100,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/unit-step.ts` soldier step: targeting, shooting, path following, crowd pushing, infection.
 - `games/bastion3d/src/unit-view.js` soldier crowds, selection rings, move-order marker.
 - `games/bastion3d/src/units.ts` soldier store: spawning, damage, formation orders, barracks training rules.
-- `games/bastion3d/src/upgrade.js` upgrade and repair rules (levels in data/buildings.ts).
+- `games/bastion3d/src/upgrade.ts` building levels and upgrades, palisade runs to stone (levels in data/buildings.ts).
 - `games/bastion3d/src/upgrade.test.ts` Vitest: tower levels, wall runs to stone, demolish refunds.
 - `games/bastion3d/src/util.js` game globals, shared shaders and materials.
 - `games/bastion3d/src/wall-models.js` wall geometry and instanced meshes, rebuilt when walls change.

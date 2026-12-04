@@ -4,7 +4,7 @@ import { bDamage, BLD, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { G } from './game.ts';
 import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
-import { damagedBuildings, repairCost, repairTargets } from './upgrade.js';
+import { damagedBuildings, repairCost, repairTargets } from './repair.ts';
 
 const ids = (list: { id: number }[]) => list.map((b) => b.id);
 

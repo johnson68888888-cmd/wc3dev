@@ -1,0 +1,98 @@
+// Repairs: cost from what was invested and the missing hp, wall runs repaired together, repair over time.
+import type { Building } from './buildings.ts';
+import { BLD } from './buildings.ts';
+import { costText } from './cost-text.ts';
+import { type BuildingKey, type Cost, REPAIR_BASE, UPG } from './data/buildings.ts';
+import { E, EV } from './events.ts';
+import { FLOW } from './flow.ts';
+import { G } from './game.ts';
+import { LAYOUT } from './grid.ts';
+import { wallRun } from './upgrade.ts';
+
+/** Build plus upgrade cost of b at its level. */
+export function investedCost(b: Building): Cost {
+  const key = b.def.key as BuildingKey;
+  const base = REPAIR_BASE[key] || b.def;
+  let gold = base.gold;
+  let wood = base.wood;
+  const L = UPG[key] ?? [];
+  for (let l = 2; l <= b.lv; l++) {
+    gold += L[l - 2].gold;
+    wood += L[l - 2].wood;
+  }
+  return { gold, wood };
+}
+
+/** Cost to bring b back to full: half the invested cost, scaled by missing hp; null if b needs no repair. */
+export function repairCost(b: Building | undefined): Cost | null {
+  if (!b || !b.alive || !b.done || b.rep > 0) return null;
+  const miss = 1 - b.hp / b.mhp;
+  if (miss < 0.01) return null;
+  const c = investedCost(b);
+  const gold = Math.ceil(c.gold * 0.5 * miss);
+  const wood = Math.ceil(c.wood * 0.5 * miss);
+  return { gold, wood: gold + wood ? wood : 1 };
+}
+
+/** Repair targets for one command: a wall repairs its whole connected run, anything else itself. */
+export function repairTargets(b: Building): Building[] {
+  if (b.def.wall) return wallRun(b, (w) => !!repairCost(w));
+  return repairCost(b) ? [b] : [];
+}
+
+export function repairQuote(list: readonly Building[]): Cost & { n: number } {
+  let gold = 0;
+  let wood = 0;
+  for (const b of list) {
+    const c = repairCost(b);
+    gold += c?.gold ?? 0;
+    wood += c?.wood ?? 0;
+  }
+  return { gold, wood, n: list.length };
+}
+
+export function damagedBuildings(): Building[] {
+  return BLD.filter((b) => repairCost(b));
+}
+
+/** Why none of `list` can be repaired now, or ''. */
+export function repairCheck(list: readonly Building[]): string {
+  if (!list.length) return '没有需要修理的建筑';
+  for (const b of list) {
+    const c = repairCost(b);
+    if (c && G.gold >= c.gold && G.wood >= c.wood) return '';
+  }
+  if (!list.every((b) => repairCost(b))) return '无法修理';
+  return `资源不足（需要 ${costText(repairQuote(list), true)}）`;
+}
+
+/** Repair command (after repairCheck): pays and starts repairs, most damaged first, as far as the money goes. */
+export function repairApply(list: readonly Building[]): void {
+  const sorted = [...list].sort((a, b) => a.hp / a.mhp - b.hp / b.mhp);
+  let n = 0;
+  for (const b of sorted) {
+    const c = repairCost(b);
+    if (!c || G.gold < c.gold || G.wood < c.wood) continue;
+    G.gold -= c.gold;
+    G.wood -= c.wood;
+    b.rep = b.mhp - b.hp;
+    n++;
+  }
+  EV.emit(E.repairsStarted, 0, 0, 0, n, list.length);
+}
+
+/** Each step while b.rep > 0: full repair takes max(5, build time) s; half speed while under attack. */
+export function repairStep(b: Building, dt: number): void {
+  const rate = (b.mhp / Math.max(5, b.def.bt)) * (G.time - b.hitT < 1.5 ? 0.5 : 1);
+  const amt = Math.min(b.rep, rate * dt);
+  b.hp = Math.min(b.mhp, b.hp + amt);
+  b.rep -= amt;
+  if (b.hp >= b.mhp - 1e-3 || b.rep <= 1e-3) {
+    b.hp = Math.min(b.mhp, b.hp);
+    b.rep = 0;
+  }
+  if (b.def.wall) {
+    LAYOUT.wallVer++;
+    FLOW.soft = true;
+  }
+}

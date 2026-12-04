@@ -1,0 +1,144 @@
+// Building levels and upgrades (tower 1-3, ballista 1-2, palisade -> stone wall runs).
+// A building keeps b.lv, b.st (stats of its level: range / dmg / rate / splash / multi) and b.mhp (max hp).
+import { BLD, type Building, type Stats } from './buildings.ts';
+import { costText } from './cost-text.ts';
+import { BDEF, type BuildingKey, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
+import { E, EV } from './events.ts';
+import { FLOW } from './flow.ts';
+import { G } from './game.ts';
+import { gBld, inMap, LAYOUT, N } from './grid.ts';
+
+export function maxLevel(key: string): number {
+  return 1 + (UPG[key as BuildingKey]?.length ?? 0);
+}
+
+/** Stats of `key` at level `lv` (BDEF merged with its upgrade row). */
+export function levelStats(key: BuildingKey, lv: number): Stats {
+  const d = BDEF[key];
+  return lv <= 1 ? d : Object.assign({}, d, UPG[key]?.[lv - 2]);
+}
+
+export function statLine(st: WeaponStats): string {
+  const multi = (st.multi ?? 1) > 1 ? ` ×${st.multi} 目标` : '';
+  const splash = st.splash ? `，溅射 ${st.splash} 米` : '';
+  return `射程 ${st.range}，伤害 ${st.dmg}${multi}${splash}，每 ${st.rate} 秒`;
+}
+
+/** What the U key / upgrade button would do: one level, or a whole palisade run to stone (per-segment cost). */
+export interface UpgradeInfo {
+  gold: number;
+  wood: number;
+  label: string;
+  tip: string;
+  /** palisade segments to convert; null for a level upgrade */
+  run: Building[] | null;
+}
+
+export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
+  if (!b || !b.alive || !b.done) return null;
+  if (b.def.key === 'wall') {
+    const run = wallRun(b, (w) => w.def.key === 'wall' && w.done);
+    const n = run.length;
+    return {
+      run,
+      gold: WALL_UP.gold,
+      wood: WALL_UP.wood,
+      label: `升级为石墙（${n} 段）`,
+      tip: `相连的 ${n} 段木栅栏升级为石墙，每段 ${costText(WALL_UP, true)}；血量 ${BDEF.wall.hp} → ${BDEF.swall.hp}`,
+    };
+  }
+  const key = b.def.key as BuildingKey;
+  const L = UPG[key];
+  if (!L || b.lv >= maxLevel(key)) return null;
+  const nx = L[b.lv - 1];
+  return {
+    run: null,
+    gold: nx.gold,
+    wood: nx.wood,
+    label: `升到 ${b.lv + 1} 级`,
+    tip: `${b.def.name} ${b.lv + 1} 级：${statLine(levelStats(key, b.lv + 1))}，血量 ${nx.hp}`,
+  };
+}
+
+/** Why b can't be upgraded now, or ''. Walls need money for at least one segment. */
+export function upgradeCheck(b: Building | undefined): string {
+  const u = upgradeInfo(b);
+  if (!u) return '无法升级';
+  if (G.gold < u.gold || G.wood < u.wood) return '资源不足';
+  return '';
+}
+
+/** Upgrade command (after upgradeCheck): pays and upgrades b, or as much of a wall run as the money covers. */
+export function upgradeApply(b: Building): void {
+  const u = upgradeInfo(b);
+  if (!u) return;
+  if (u.run) {
+    upgradeWalls(u.run, u);
+    return;
+  }
+  G.gold -= u.gold;
+  G.wood -= u.wood;
+  setLevel(b, b.lv + 1);
+  EV.emit(E.upgraded, b.x, 0, b.z, 0, b.id);
+}
+
+function upgradeWalls(run: Building[], cost: UpgradeInfo): void {
+  let n = 0;
+  for (const w of run) {
+    if (G.gold < cost.gold || G.wood < cost.wood) break;
+    G.gold -= cost.gold;
+    G.wood -= cost.wood;
+    n++;
+    const f = w.hp / w.mhp;
+    w.def = BDEF.swall;
+    w.st = w.def;
+    w.mhp = w.def.hp;
+    w.hp = w.mhp * f;
+    EV.emit(E.upgraded, w.x, 0, w.z, 0, w.id);
+  }
+  LAYOUT.wallVer++;
+  FLOW.dirty = true;
+  EV.emit(E.wallsUpgraded, 0, 0, 0, n, run.length);
+}
+
+/** Sets b's level, keeping its damage fraction (and a running repair's remaining amount in range). */
+export function setLevel(b: Building, lv: number): void {
+  const f = b.hp / b.mhp;
+  const nx = levelStats(b.def.key as BuildingKey, lv);
+  b.lv = lv;
+  b.st = nx;
+  b.mhp = nx.hp;
+  b.hp = b.mhp * f;
+  if (b.rep > 0) b.rep = Math.max(0, b.mhp - b.hp);
+}
+
+const NEIGHBOURS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
+/** Connected (4-neighbour) wall segments starting at b, breadth first, filtered by pred. */
+export function wallRun(b: Building, pred: (w: Building) => boolean, cap = 400): Building[] {
+  const out: Building[] = [];
+  const seen = new Set([b.id]);
+  const q = [b];
+  for (let h = 0; h < q.length && out.length < cap; h++) {
+    const w = q[h];
+    if (pred(w)) out.push(w);
+    const c = w.cells[0];
+    const x = c % N;
+    const z = (c / N) | 0;
+    for (const [dx, dz] of NEIGHBOURS) {
+      if (!inMap(x + dx, z + dz)) continue;
+      const id = gBld[(z + dz) * N + x + dx];
+      if (id < 0 || seen.has(id)) continue;
+      const o = BLD[id];
+      if (!o.alive || !o.def.wall) continue;
+      seen.add(id);
+      q.push(o);
+    }
+  }
+  return out;
+}

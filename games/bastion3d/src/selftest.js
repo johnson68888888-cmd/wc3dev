@@ -10,7 +10,7 @@ import { Z, zDamage, zSpawn } from './zombies.ts';
 import { bDamage, placeBuilding } from './buildings.ts';
 import { bldView, bView } from './building-view.js';
 import { wallMeshes } from './wall-models.js';
-import { repairTargets } from './upgrade.js';
+import { repairTargets } from './repair.ts';
 import { SOL, uSpawn } from './units.ts';
 import { sel } from './selection.ts';
 import { G } from './game.ts';

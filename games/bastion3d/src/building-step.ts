@@ -3,7 +3,7 @@ import { BLD, type Building, constructStep } from './buildings.ts';
 import { FLOW } from './flow.ts';
 import { G } from './game.ts';
 import { fireProj } from './projectiles.ts';
-import { repairStep } from './upgrade.js';
+import { repairStep } from './repair.ts';
 import { Z, zNearest, zNearestExcept } from './zombies.ts';
 
 const ARROW = { spd: 40 };

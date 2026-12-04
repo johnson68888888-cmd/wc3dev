@@ -13,7 +13,8 @@ import { Z, ZS } from './zombies.ts';
 import { BLD, canAfford } from './buildings.ts';
 import { BDEF, BUILD_ORDER } from './data/buildings.ts';
 import { costText } from './cost-text.ts';
-import { damagedBuildings, maxLevel, repairQuote, repairTargets, statLine, upgradeInfo } from './upgrade.js';
+import { damagedBuildings, repairQuote, repairTargets } from './repair.ts';
+import { maxLevel, statLine, upgradeInfo } from './upgrade.ts';
 import { popUsed, SOL } from './units.ts';
 import { fxMarker } from './unit-view.js';
 import { sel } from './selection.ts';
@@ -141,7 +142,7 @@ function selPanel() {
     }
     const up = upgradeInfo(b);
     if (up)
-      html += `<button type="button" data-act="upgrade" title="${up.tip}" ${G.gold < up.gold || G.wood < up.wood ? 'disabled' : ''}>${up.label}<span class="hk">（U）</span>${costText(up)}${up.wall ? '/段' : ''}</button>`;
+      html += `<button type="button" data-act="upgrade" title="${up.tip}" ${G.gold < up.gold || G.wood < up.wood ? 'disabled' : ''}>${up.label}<span class="hk">（U）</span>${costText(up)}${up.run ? '/段' : ''}</button>`;
     if (d.key !== 'cc')
       html += `<button type="button" data-act="demolish">拆除<span class="hk">（Del）</span></button>`;
     html += '</div>';

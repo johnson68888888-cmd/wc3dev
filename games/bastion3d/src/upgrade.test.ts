@@ -5,7 +5,7 @@ import { command } from './commands.ts';
 import { WALL_UP } from './data/buildings.ts';
 import { G } from './game.ts';
 import { freeNear, freeNearFp, freshGame, runSim } from './test-fixtures.ts';
-import { upgradeInfo } from './upgrade.js';
+import { upgradeInfo } from './upgrade.ts';
 import { Z, zSpawn } from './zombies.ts';
 
 test('tower: level 2 costs 70 gold 40 wood and raises stats', () => {
