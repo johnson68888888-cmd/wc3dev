@@ -4,33 +4,44 @@ Read at the start of every session; update before finishing.
 
 ## Now
 
-- Migration step 1 done: npm workspaces, Vite 8 single-file builds (`dist/bastion3d.html`, `dist/boss.html`),
-  TypeScript 7 (`allowJs`), Biome 2, Vitest 5, Playwright, CI workflow.
-  - `lib/*` → `packages/{procgeo,kit,figure,rts,devtools}`; math / rng / noise → `packages/core` (TS, tested
-    against the legacy values).
-  - bastion3d sources are ES modules with explicit imports (`games/bastion3d/src/*.js`, still JS).
-  - Cross-file mutable globals became `FLOW` (flow.js), `WALLS` (buildings.js), `invalidateSel()` (ui.js).
-- Migration step 2 done: three 0.187 (notes: `docs/notes/three.md`); `packages/input` (Pointer Events gesture
-  recognizer + action map). bastion3d: `data/bindings.ts` (one table for keys / mouse / touch), `controls.js`
-  (handlers), `place.js` (placement + click selection, was `input.js`); `touch.js` removed. Minimap uses its own
-  `createInput`. No mouse* / touch* listeners left.
-- Checks: `npm run check` green (20 Vitest tests); Playwright 5/5 (serial, `workers: 1`): smoke, `#test-quick`
-  46/46, boss, mouse+keyboard and touch interaction tests (`controls.spec.ts`). Full `#test` perf checks not
-  verified (no GPU in the cloud; run `PERF=1 npm run e2e` locally).
+- Migration steps 1–2 done: npm workspaces, Vite 8 single-file builds (`dist/bastion3d.html`, `dist/boss.html`),
+  TypeScript 7, Biome 2, Vitest 5, Playwright, CI; `lib/*` → `packages/*`; three 0.187 (`docs/notes/three.md`);
+  `packages/input` (Pointer Events + action map, `data/bindings.ts`).
+- Migration step 3 done for bastion3d (sim / render split):
+  - The sim is strict TS with no DOM / three: `grid`, `flow`, `zombies` + `zombie-step`, `units` + `unit-step`,
+    `buildings` + `building-step`, `upgrade`, `repair`, `projectiles`, `boss`, `waves`, `game`, `sim`.
+    `tsconfig.sim.json` (part of `npm run check`) proves it compiles without DOM / three types.
+  - Every state change goes through `command()` (`commands.ts`, recorded log); the sim emits events (`events.ts`)
+    that `present.js` turns into fx / sound / UI. Views redraw on `LAYOUT` version bumps.
+  - Numbers in `data/*.ts` (buildings, units, zombies, boss, waves / economy in `data/game.ts`).
+  - Determinism: seeded rng streams (`sim-rng.ts`), fixed 60 Hz step, `stateHash()`; replay from seed + command log.
+  - Save / load: structured-clone snapshot (`save.ts`, version 2), IndexedDB slot, K / L, autosave on hide,
+    menu offers to continue.
+  - `#nodraw` hash mode runs the full game without `composer.render()` (fast e2e in the cloud).
+- Tests: `npm run check` green (22 files, 64 Vitest tests: rules, replay, save / load, restart without leaks);
+  Playwright 7/7 (smoke, `#test-quick`, mouse+keyboard, touch, determinism, replay, save / load; about 3.2 min).
+- Perf: `npm run bench` — siege with 3000 active zombies costs about 1.9 ms per 60 Hz sim step in Node
+  (zombie steering ≈ 90 %; flow field and spatial index are small). Budget for the sim: ≤ 4 ms per step.
 
 ## Next
 
-- Migration step 3: sim / render split — commands / events / systems / SoA storage; numbers into `data/*.ts`;
-  move the in-browser `#test` rules to Vitest; replay + save tests. Controls then issue commands instead of
-  mutating `sel` / `place` / `G` directly.
+1. Sim at 20 Hz with render interpolation (cuts sim cost 3×): keep prev x / z / yaw columns for zombies,
+   soldiers, projectiles, boss; views lerp by `loop.alpha`. Then move the sim into a Worker (commands in,
+   events + SoA buffers out).
+2. Migration step 4: WebGPURenderer + TSL (crowd animation, ground, baking; zombies via compute), adaptive quality,
+   perf HUD.
+3. Migration step 5: HUD and menus in Preact (`ui.js`, `controls.js` UI parts).
+4. Step 6: `boss/` onto shared packages; `games/_template`.
 
 ## Known issues / notes
 
-- Every bastion3d module starts with `import './<previous>.js'` (marked legacy) to keep the old evaluation order;
-  removed when sim / render are split (step 3). Don't reorder or remove those lines before that.
-- Legacy files exceed the 300-line limit after formatting; they get split during steps 2–5.
-- Biome warnings (optional chain, unused vars, template literals) remain in legacy code; errors are zero.
+- Legacy view files over 300 lines: `models.js` 1175, `fx.js` 741, `world.js` 667, `util.js` 392, `bake.js` 392,
+  `ui.js` 380. Split them while porting to TSL / Preact (steps 4–5), not before.
+- View code is still JS (`*.js`); 14 Biome warnings remain there, errors are zero.
+- Behaviour-preserving sim refactors: before changing, add a temporary test that dumps `stateHash()` every 100
+  steps of a long scripted game (both difficulties, waves called early) to a file; diff it after the change.
 - Playwright touch input via CDP: Chrome drops the click of a tap that follows a drag within milliseconds; the
   test helpers pause 500 ms after a drag. Tests run serially: parallel SwiftShader browsers time out in CI.
 - Cloud sessions: no GPU (SwiftShader, slow). Run Playwright with the preinstalled browser:
-  `PW_CHROMIUM=/opt/pw-browsers/chromium npm run e2e` (about 6 min; one test: `npx playwright test -g touch`). Google Fonts are blocked; tests stub them.
+  `PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test games/bastion3d --trace off`
+  (one test: `-g touch`). Google Fonts are blocked; tests stub them.
