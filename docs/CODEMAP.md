@@ -121,6 +121,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/_template/src/commands.ts` Command table: start, move.
 - `games/_template/src/data/bindings.ts` Input action bindings.
 - `games/_template/src/data/game.ts` All tuning numbers.
+- `games/_template/src/data/view.ts` View numbers: camera, lights, colours, effect sizes.
 - `games/_template/src/events.ts` Event kinds.
 - `games/_template/src/hud.tsx` Preact HUD (score, time, start dialog) and the unsupported-browser dialog.
 - `games/_template/src/main.ts` Entry: WebGPU check, wires sim, view, HUD, input; frame loop; `window.__game`.

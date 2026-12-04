@@ -2,10 +2,10 @@
 import { fitWindow, warmUp } from '@wc3dev/render';
 import { color, floor, mix, positionWorld, sin, time } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { VIEW } from './data/view.ts';
 import { GAME, type Sim } from './sim.ts';
 
-const RINGS = 8;
-const RING_LIFE = 0.5;
+const { camera: CAM, ring: RING } = VIEW;
 
 export type View = {
   readonly renderer: THREE.WebGPURenderer;
@@ -18,18 +18,21 @@ export type View = {
 
 export function createView(renderer: THREE.WebGPURenderer, sim: Sim): View {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x10161c);
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
-  camera.position.set(0, 26, 22);
+  scene.background = new THREE.Color(VIEW.background);
+  const camera = new THREE.PerspectiveCamera(CAM.fov, 1, CAM.near, CAM.far);
+  camera.position.set(CAM.x, CAM.y, CAM.z);
   camera.lookAt(0, 0, 0);
-  scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x203018, 1.2));
-  const sun = new THREE.DirectionalLight(0xffffff, 2);
-  sun.position.set(6, 12, 4);
+  const { hemi, sun: s } = VIEW;
+  scene.add(new THREE.HemisphereLight(hemi.sky, hemi.ground, hemi.intensity));
+  const sun = new THREE.DirectionalLight(s.color, s.intensity);
+  sun.position.set(s.x, s.y, s.z);
   scene.add(sun);
-  const ground = groundMesh();
-  scene.add(ground);
-  const player = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), new THREE.MeshStandardNodeMaterial());
-  player.material.colorNode = color(0x4fc3f7);
+  scene.add(groundMesh());
+  const player = new THREE.Mesh(
+    new THREE.SphereGeometry(VIEW.player.radius, 24, 16),
+    new THREE.MeshStandardNodeMaterial(),
+  );
+  player.material.colorNode = color(VIEW.player.color);
   scene.add(player);
   const coins = coinMesh();
   scene.add(coins);
@@ -52,7 +55,7 @@ export function createView(renderer: THREE.WebGPURenderer, sim: Sim): View {
     draw(dt) {
       const w = sim.world;
       const a = sim.loop.alpha;
-      player.position.set(w.px + (w.x - w.px) * a, 0.5, w.pz + (w.z - w.pz) * a);
+      player.position.set(w.px + (w.x - w.px) * a, VIEW.player.radius, w.pz + (w.z - w.pz) * a);
       placeCoins(coins, sim);
       rings.update(dt);
       renderer.render(scene, camera);
@@ -63,9 +66,10 @@ export function createView(renderer: THREE.WebGPURenderer, sim: Sim): View {
 /** Checkerboard ground in TSL: no textures. */
 function groundMesh(): THREE.Mesh {
   const size = GAME.arena * 2 + 2;
-  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.9 });
+  const g = VIEW.ground;
+  const mat = new THREE.MeshStandardNodeMaterial({ roughness: g.roughness });
   const checker = floor(positionWorld.x).add(floor(positionWorld.z)).mod(2);
-  mat.colorNode = mix(color(0x23392c), color(0x2d4a38), checker);
+  mat.colorNode = mix(color(g.dark), color(g.light), checker);
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
   mesh.rotation.x = -Math.PI / 2;
   return mesh;
@@ -73,10 +77,11 @@ function groundMesh(): THREE.Mesh {
 
 /** One instanced mesh for every coin slot; the glow pulses in the shader. */
 function coinMesh(): THREE.InstancedMesh {
-  const mat = new THREE.MeshStandardNodeMaterial({ metalness: 0.8, roughness: 0.3 });
-  mat.colorNode = color(0xffc640);
-  mat.emissiveNode = color(0x7a4a00).mul(sin(time.mul(5)).mul(0.4).add(0.8));
-  const geo = new THREE.CylinderGeometry(0.4, 0.4, 0.08, 20).rotateX(Math.PI / 2);
+  const c = VIEW.coin;
+  const mat = new THREE.MeshStandardNodeMaterial({ metalness: c.metalness, roughness: c.roughness });
+  mat.colorNode = color(c.color);
+  mat.emissiveNode = color(c.glow).mul(sin(time.mul(c.pulse)).mul(0.4).add(0.8));
+  const geo = new THREE.CylinderGeometry(c.radius, c.radius, c.depth, 20).rotateX(Math.PI / 2);
   const mesh = new THREE.InstancedMesh(geo, mat, GAME.coinsMax);
   mesh.frustumCulled = false;
   mesh.count = 0;
@@ -86,11 +91,11 @@ function coinMesh(): THREE.InstancedMesh {
 const tmp = new THREE.Object3D();
 function placeCoins(mesh: THREE.InstancedMesh, sim: Sim): void {
   const { coins } = sim.world;
-  const spin = performance.now() / 400;
+  const spin = performance.now() / VIEW.coin.spinMs;
   let n = 0;
   for (let i = 0; i < coins.end; i++) {
     if (!coins.alive[i]) continue;
-    tmp.position.set(coins.cols.x[i] as number, 0.6, coins.cols.z[i] as number);
+    tmp.position.set(coins.cols.x[i] as number, VIEW.coin.height, coins.cols.z[i] as number);
     tmp.rotation.set(0, spin + i, 0);
     tmp.updateMatrix();
     mesh.setMatrixAt(n++, tmp.matrix);
@@ -101,19 +106,19 @@ function placeCoins(mesh: THREE.InstancedMesh, sim: Sim): void {
 
 /** A fixed pool of expanding, fading rings (no allocation per pickup). */
 function ringPool(scene: THREE.Scene): { start(x: number, z: number): void; update(dt: number): void } {
-  const geo = new THREE.RingGeometry(0.5, 0.65, 32).rotateX(-Math.PI / 2);
-  const pool = Array.from({ length: RINGS }, () => {
-    const mat = new THREE.MeshBasicNodeMaterial({ color: 0xffe08a, transparent: true, depthWrite: false });
+  const geo = new THREE.RingGeometry(RING.inner, RING.outer, 32).rotateX(-Math.PI / 2);
+  const pool = Array.from({ length: RING.pool }, () => {
+    const mat = new THREE.MeshBasicNodeMaterial({ color: RING.color, transparent: true, depthWrite: false });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.visible = false;
     scene.add(mesh);
-    return { mesh, mat, age: RING_LIFE };
+    return { mesh, mat, age: RING.life as number };
   });
   let next = 0;
   return {
     start(x, z) {
       const r = pool[next] as (typeof pool)[number];
-      next = (next + 1) % RINGS;
+      next = (next + 1) % RING.pool;
       r.age = 0;
       r.mesh.position.set(x, 0.05, z);
       r.mesh.visible = true;
@@ -122,7 +127,7 @@ function ringPool(scene: THREE.Scene): { start(x: number, z: number): void; upda
       for (const r of pool) {
         if (!r.mesh.visible) continue;
         r.age += dt;
-        const k = r.age / RING_LIFE;
+        const k = r.age / RING.life;
         r.mesh.visible = k < 1;
         r.mesh.scale.setScalar(1 + k * 2);
         r.mat.opacity = 1 - k;
