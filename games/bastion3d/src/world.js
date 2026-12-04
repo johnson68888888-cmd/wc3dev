@@ -2,31 +2,12 @@
 import './bake.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { clamp, fbm3, noise3, rng, smooth, TAU } from '@wc3dev/core';
+import { clamp, fbm3, rng, smooth, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy, merge, tubeGeo, V3 } from '@wc3dev/procgeo';
 import { GU, NOISE, surfMat } from './util.js';
 import { renderer, scene } from './render.js';
+import { cellIdx, gBlock, HALF, inMap, N, NN, terrData, trees, WORLD_SEED } from './grid.ts';
 import { BAKE_LIB, bakePass, bakeTarget, triMat, TX } from './bake.js';
-export const N = 192,
-  HALF = 96,
-  NN = N * N;
-export const gBlock = new Uint8Array(NN); // 0 free, 1 tree, 2 building
-export const gBld = new Int32Array(NN).fill(-1); // building id on the cell
-export const gClaim = new Int32Array(NN).fill(-1); // tree cell claimed by sawmill id
-const cellX = (x) => Math.floor(x + HALF),
-  cellZ = (z) => Math.floor(z + HALF);
-export const cellIdx = (x, z) => {
-  const ix = Math.floor(x + HALF),
-    iz = Math.floor(z + HALF);
-  return ix < 0 || iz < 0 || ix >= N || iz >= N ? -1 : iz * N + ix;
-};
-export const cx2w = (i) => i - HALF + 0.5;
-export const inMap = (ix, iz) => ix >= 0 && iz >= 0 && ix < N && iz < N;
-export const blockedAt = (x, z) => {
-  const c = cellIdx(x, z);
-  return c < 0 || gBlock[c] !== 0;
-};
-
 export const M = {
   flesh: surfMat({
     a: [0.15, 0.17, 0.135],
@@ -371,68 +352,11 @@ const ground = new THREE.Mesh(groundGeo, groundMat);
 ground.receiveShadow = true;
 scene.add(ground);
 // territory texture (R8, 1 texel per cell)
-export const terrData = new Uint8Array(NN);
 export const terrTex = new THREE.DataTexture(terrData, N, N, THREE.RedFormat, THREE.UnsignedByteType);
 terrTex.magFilter = THREE.LinearFilter;
 terrTex.minFilter = THREE.LinearFilter;
 terrTex.needsUpdate = true;
 GU.uTerr.value = terrTex;
-
-// ---------------------------------------------------------------- forests
-export const WORLD_SEED = 2026;
-const trees = []; // {x, z, c, kind, s, rot}
-function genForests() {
-  const r = rng(WORLD_SEED);
-  for (let iz = 0; iz < N; iz++)
-    for (let ix = 0; ix < N; ix++) {
-      const x = cx2w(ix),
-        z = cx2w(iz),
-        d = Math.hypot(x, z),
-        e = Math.max(Math.abs(x), Math.abs(z));
-      const f = fbm3(x * 0.042 + 31, 0, z * 0.042 - 17, 4) + 0.12 * noise3(x * 0.15, 3, z * 0.15);
-      let th = 0.16 - 0.1 * smooth(30, 60, d); // a bit denser farther out
-      if (d < 21)
-        th = 9; // clear camp area
-      else if (d < 32) th += (32 - d) * 0.02;
-      let tree = f > th;
-      if (!tree && d > 24 && r() < 0.012) tree = true; // lone trees
-      if (e > HALF - 3.5) tree = true; // map border forest
-      if (tree) {
-        const c = iz * N + ix;
-        gBlock[c] = 1;
-        trees.push({
-          x: x + (r() - 0.5) * 0.5,
-          z: z + (r() - 0.5) * 0.5,
-          c,
-          kind: r() < 0.82 ? 0 : 1,
-          s: 0.62 + r() * 0.48,
-          rot: r() * TAU,
-        });
-      }
-    }
-  // guaranteed wood near the camp: four groves 22-28 m out
-  for (let k = 0; k < 4; k++) {
-    const a = (k * TAU) / 4 + 0.6,
-      cx = Math.cos(a) * 25,
-      cz = Math.sin(a) * 25;
-    for (let iz = -4; iz <= 4; iz++)
-      for (let ix = -4; ix <= 4; ix++) {
-        if (ix * ix + iz * iz > 14 + r() * 6) continue;
-        const c = cellIdx(cx + ix, cz + iz);
-        if (c < 0 || gBlock[c]) continue;
-        gBlock[c] = 1;
-        trees.push({
-          x: cx2w(c % N) + (r() - 0.5) * 0.5,
-          z: cx2w((c / N) | 0) + (r() - 0.5) * 0.5,
-          c,
-          kind: r() < 0.85 ? 0 : 1,
-          s: 0.62 + r() * 0.45,
-          rot: r() * TAU,
-        });
-      }
-  }
-}
-genForests();
 
 siteUpdate();
 // ---------------------------------------------------------------- trees: bark trunks + alpha-tested branch cards

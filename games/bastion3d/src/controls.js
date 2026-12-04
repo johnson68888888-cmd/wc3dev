@@ -6,7 +6,7 @@ import './place.js'; // legacy: keeps the old file evaluation order until sim / 
 import { clamp } from '@wc3dev/core';
 import { V3 } from '@wc3dev/procgeo';
 import { CAM, camFocus, canvas, groundAt, input, toScreen } from './render.js';
-import { HALF } from './world.js';
+import { HALF } from './grid.ts';
 import { BDEF, BLD, BUILD_ORDER } from './buildings.js';
 import { fxMarker, sel, SOL } from './units.js';
 import { G } from './game.js';

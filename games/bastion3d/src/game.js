@@ -2,7 +2,7 @@
 import './units.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { angDiff, rng, smooth, TAU } from '@wc3dev/core';
 import { camShake } from './render.js';
-import { blockedAt, cellIdx, cx2w, gBld, gBlock, gClaim, HALF, inMap, N, NN, WORLD_SEED } from './world.js';
+import { blockedAt, cellIdx, cx2w, gBld, gBlock, gClaim, HALF, inMap, N, NN, WORLD_SEED } from './grid.ts';
 import { computeFlow, fDist, FLOW, fNext } from './flow.js';
 import { makeBoss } from './models.js';
 import { fxDust, fxShock, projs, R, Snd } from './fx.js';

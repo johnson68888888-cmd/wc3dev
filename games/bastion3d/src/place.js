@@ -5,7 +5,7 @@ import { V3 } from '@wc3dev/procgeo';
 import { PlacementGhost } from '@wc3dev/rts';
 import { GU } from './util.js';
 import { groundAt, input, scene, toScreen } from './render.js';
-import { cellIdx, gBld, gBlock, HALF, N, terrData } from './world.js';
+import { cellIdx, gBld, gBlock, HALF, N, terrData } from './grid.ts';
 import { Snd } from './fx.js';
 import { BDEF, BLD, footprint, modelFor, placeCheck, sawPreview, WALL_MAT, wallGeos, wallLine } from './buildings.js';
 import { sel, SOL } from './units.js';

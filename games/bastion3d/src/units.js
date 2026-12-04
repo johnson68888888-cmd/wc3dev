@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { angDiff, TAU } from '@wc3dev/core';
 import { crowdMat } from './util.js';
 import { scene } from './render.js';
-import { blockedAt, cellIdx, cx2w, N } from './world.js';
+import { blockedAt, cellIdx, cx2w, N } from './grid.ts';
 import { astar, nearestFree } from './flow.js';
 import { Crowd, rangerGeo, sniperGeo, SPIV } from './models.js';
 import { _dummy, blobPush, fireProj, hpPush } from './fx.js';

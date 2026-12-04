@@ -2,7 +2,7 @@
 // A building keeps b.lv, b.st (stats of its level: range / dmg / rate / splash / multi) and b.mhp (max hp).
 import './buildings.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { scene } from './render.js';
-import { gBld, inMap, N } from './world.js';
+import { gBld, inMap, N } from './grid.ts';
 import { FLOW } from './flow.js';
 import { addFlame } from './fx.js';
 import { BDEF, BLD, modelFor, WALLS } from './buildings.js';

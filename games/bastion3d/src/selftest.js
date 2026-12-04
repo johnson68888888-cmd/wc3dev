@@ -4,7 +4,7 @@ import { TAU } from '@wc3dev/core';
 import { devSnap } from '@wc3dev/devtools';
 import { TEST_QUICK } from './util.js';
 import { CAM, camFocus, renderer, scene } from './render.js';
-import { cellIdx, cx2w, gBld, gBlock, gClaim, HALF, N } from './world.js';
+import { cellIdx, cx2w, gBld, gBlock, gClaim, HALF, N } from './grid.ts';
 import { computeFlow, fDist, fNext, nearestFree } from './flow.js';
 import { R } from './fx.js';
 import { Z, zDamage, zIndexOf, zKill, zSpawn } from './zombies.js';

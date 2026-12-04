@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { angDiff, createGridHash, TAU } from '@wc3dev/core';
 import { crowdMat } from './util.js';
 import { camera } from './render.js';
-import { blockedAt, cellIdx, cx2w, gBld, gBlock, HALF, N } from './world.js';
+import { blockedAt, cellIdx, cx2w, gBld, gBlock, HALF, N } from './grid.ts';
 import { fDist, fNext } from './flow.js';
 import { Crowd, FPIV, ZGEO, ZPIV } from './models.js';
 import { blobPush, hpPush } from './fx.js';

@@ -7,7 +7,7 @@ import { TEST } from './util.js';
 import { camFocus, canvas, groundAt, input } from './render.js';
 import { MINIMAP_BINDINGS } from './data/bindings.ts';
 import { command } from './commands.ts';
-import { gBlock, HALF, N, NN, terrData } from './world.js';
+import { gBlock, HALF, N, NN, terrData } from './grid.ts';
 import { Snd } from './fx.js';
 import { Z, ZS } from './zombies.js';
 import { BDEF, BLD, BUILD_ORDER, canAfford } from './buildings.js';

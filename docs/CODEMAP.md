@@ -59,6 +59,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/flow.js` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
 - `games/bastion3d/src/fx.js` particles, shock rings, debris, projectiles, health bars, flames, synthesized sound.
 - `games/bastion3d/src/game.js` game state, economy, dormant clusters, waves, boss AI, win / lose, new game.
+- `games/bastion3d/src/grid.ts` map grid (cells, forest layout, territory, layout version); no three / DOM.
+- `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
 - `games/bastion3d/src/main.js` init, menu, frame loop (fixed steps + rendering), debug handle.
 - `games/bastion3d/src/models.js` instanced crowd models (zombies, soldiers) and the procedural boss.
 - `games/bastion3d/src/place.js` building placement (ghost preview, wall lines, commit) and click selection.
@@ -72,7 +74,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/units.js` soldiers: orders, A* movement, shooting, death and infection, barracks training.
 - `games/bastion3d/src/upgrade.js` building upgrades (tower 1-3, ballista 1-2, palisade -> stone wall) and repairs.
 - `games/bastion3d/src/util.js` game globals, shared shaders and materials.
-- `games/bastion3d/src/world.js` grid, ground, forests, props, territory texture.
+- `games/bastion3d/src/world.js` ground, splat / site maps, tree meshes, props, territory texture (view of grid.ts).
 - `games/bastion3d/src/zombies.js` zombie horde simulation (structure of arrays), spatial hash, steering, attacks, rendering.
 
 ## games/boss

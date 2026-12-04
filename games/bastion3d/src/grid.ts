@@ -1,0 +1,90 @@
+// Map grid shared by sim and view: cell occupancy, forest layout, territory. No three / DOM.
+import { fbm3, noise3, rng, smooth, TAU } from '@wc3dev/core';
+
+export const N = 192;
+export const HALF = 96;
+export const NN = N * N;
+/** 0 free, 1 tree, 2 building */
+export const gBlock = new Uint8Array(NN);
+/** building id on the cell, -1 if none */
+export const gBld = new Int32Array(NN).fill(-1);
+/** tree cell claimed by sawmill id, -1 if none */
+export const gClaim = new Int32Array(NN).fill(-1);
+/** 255 where the player may build */
+export const terrData = new Uint8Array(NN);
+/** Bumped by the sim when buildings or territory change; views compare against the last version they drew. */
+export const LAYOUT = { ver: 0, terrVer: 0 };
+
+export const cellIdx = (x: number, z: number): number => {
+  const ix = Math.floor(x + HALF);
+  const iz = Math.floor(z + HALF);
+  return ix < 0 || iz < 0 || ix >= N || iz >= N ? -1 : iz * N + ix;
+};
+export const cx2w = (i: number): number => i - HALF + 0.5;
+export const inMap = (ix: number, iz: number): boolean => ix >= 0 && iz >= 0 && ix < N && iz < N;
+export const blockedAt = (x: number, z: number): boolean => {
+  const c = cellIdx(x, z);
+  return c < 0 || gBlock[c] !== 0;
+};
+
+export const WORLD_SEED = 2026;
+export interface Tree {
+  x: number;
+  z: number;
+  c: number;
+  kind: number;
+  s: number;
+  rot: number;
+}
+/** Forest layout, fixed by WORLD_SEED; the view instances meshes from it. */
+export const trees: Tree[] = [];
+
+/** Tree at (x, z)? Consumes `r` only for the lone-tree roll, exactly as the layout was first generated. */
+function forestAt(r: () => number, x: number, z: number): boolean {
+  const d = Math.hypot(x, z);
+  const e = Math.max(Math.abs(x), Math.abs(z));
+  const f = fbm3(x * 0.042 + 31, 0, z * 0.042 - 17, 4) + 0.12 * noise3(x * 0.15, 3, z * 0.15);
+  let th = 0.16 - 0.1 * smooth(30, 60, d); // a bit denser farther out
+  if (d < 21)
+    th = 9; // clear camp area
+  else if (d < 32) th += (32 - d) * 0.02;
+  let tree = f > th;
+  if (!tree && d > 24 && r() < 0.012) tree = true; // lone trees
+  return tree || e > HALF - 3.5; // map border forest
+}
+function addTree(r: () => number, c: number, x: number, z: number, deadOdds: number, sRange: number): void {
+  gBlock[c] = 1;
+  trees.push({
+    x: x + (r() - 0.5) * 0.5,
+    z: z + (r() - 0.5) * 0.5,
+    c,
+    kind: r() < deadOdds ? 0 : 1,
+    s: 0.62 + r() * sRange,
+    rot: r() * TAU,
+  });
+}
+function genForests(): void {
+  const r = rng(WORLD_SEED);
+  for (let iz = 0; iz < N; iz++) {
+    for (let ix = 0; ix < N; ix++) {
+      const x = cx2w(ix);
+      const z = cx2w(iz);
+      if (forestAt(r, x, z)) addTree(r, iz * N + ix, x, z, 0.82, 0.48);
+    }
+  }
+  // guaranteed wood near the camp: four groves 22-28 m out
+  for (let k = 0; k < 4; k++) {
+    const a = (k * TAU) / 4 + 0.6;
+    const gx = Math.cos(a) * 25;
+    const gz = Math.sin(a) * 25;
+    for (let iz = -4; iz <= 4; iz++) {
+      for (let ix = -4; ix <= 4; ix++) {
+        if (ix * ix + iz * iz > 14 + r() * 6) continue;
+        const c = cellIdx(gx + ix, gz + iz);
+        if (c < 0 || gBlock[c]) continue;
+        addTree(r, c, cx2w(c % N), cx2w((c / N) | 0), 0.85, 0.45);
+      }
+    }
+  }
+}
+genForests();
