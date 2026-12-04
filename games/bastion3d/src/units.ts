@@ -1,0 +1,197 @@
+// Soldier store: spawning, damage, group orders in formation, barracks training rules. No three / DOM.
+import { TAU } from '@wc3dev/core';
+import { BLD } from './buildings.js';
+import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
+import { E, EV } from './events.ts';
+import { astar, nearestFree, type Path } from './flow.ts';
+import { G } from './game.js';
+import { blockedAt, cellIdx, cx2w, N } from './grid.ts';
+import { SR } from './sim-rng.ts';
+
+export interface Soldier {
+  id: number;
+  /** index in SOL; zombies keep it as their target */
+  slot: number;
+  def: UnitDef;
+  x: number;
+  z: number;
+  yaw: number;
+  hp: number;
+  alive: boolean;
+  /** dead, body on the ground until it rises as a zombie */
+  dying: boolean;
+  path: Path | null;
+  /** next waypoint in path */
+  pi: number;
+  /** shot cooldown s */
+  cd: number;
+  /** animation: 0 move, 1 shoot, 2 die, 3 idle */
+  mode: number;
+  mt: number;
+  ph: number;
+  vr: number;
+  shotT: number;
+  hitT: number;
+  vx: number;
+  vz: number;
+  /** target zombie id and its last known index */
+  tid: number;
+  tzi: number;
+  stuck: number;
+  /** order goal */
+  gx: number;
+  gz: number;
+}
+
+/** Unit kinds in UDEF order (event payloads carry the index). */
+export const UNIT_KEYS = Object.keys(UDEF) as UnitKey[];
+export const SOL: Soldier[] = []; // slots are reused; zombies keep slot indices as targets
+export const SOL_IDS = { next: 1 }; // next soldier id
+
+/** Removes every soldier and restarts ids (new game). */
+export function uClear(): void {
+  SOL.length = 0;
+  SOL_IDS.next = 1;
+}
+
+/** Adds a soldier in the first free slot. */
+export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
+  let k = SOL.findIndex((s) => !s.alive && !s.dying);
+  const def = UDEF[key];
+  const s: Soldier = {
+    id: SOL_IDS.next++,
+    slot: 0,
+    def,
+    x,
+    z,
+    yaw: Math.PI,
+    hp: def.hp,
+    alive: true,
+    dying: false,
+    path: null,
+    pi: 0,
+    cd: SR.units() * 0.5,
+    mode: 3,
+    mt: 0,
+    ph: SR.units() * TAU,
+    vr: SR.units(),
+    shotT: 9,
+    hitT: -99,
+    vx: 0,
+    vz: 0,
+    tid: -1,
+    tzi: -1,
+    stuck: 0,
+    gx: x,
+    gz: z,
+  };
+  if (k < 0) {
+    k = SOL.length;
+    SOL.push(s);
+  } else SOL[k] = s;
+  s.slot = k;
+  return s;
+}
+
+/** Population used by living soldiers and training queues. */
+export function popUsed(): number {
+  let n = 0;
+  for (const s of SOL) if (s.alive) n += s.def.pop;
+  for (const b of BLD) if (b.alive) for (const q of b.queue as UnitKey[]) n += UDEF[q].pop;
+  return n;
+}
+
+export function uDamage(s: Soldier, dmg: number): void {
+  if (!s.alive) return;
+  s.hp -= dmg;
+  s.hitT = G.time;
+  EV.emit(E.soldierHit, s.x, 1.2, s.z);
+  if (s.hp > 0) return;
+  s.alive = false;
+  s.dying = true;
+  s.mt = 0;
+  s.mode = 2;
+  G.deaths++;
+}
+
+/** Sends soldiers on a new path to (x, z); the goal is remembered for re-pathing when stuck. */
+export function uGo(s: Soldier, x: number, z: number): void {
+  s.path = astar(s.x, s.z, x, z);
+  s.pi = 0;
+  s.gx = x;
+  s.gz = z;
+}
+
+/** Orders a group to attack-move to (x, z) in a loose grid formation facing the target. */
+export function uOrder(units: Iterable<Soldier>, x: number, z: number): void {
+  const list = [...units].filter((s) => s.alive);
+  if (!list.length) return;
+  const n = list.length;
+  const cols = Math.ceil(Math.sqrt(n));
+  const sp = 1.3;
+  let mx = 0;
+  let mz = 0;
+  for (const s of list) {
+    mx += s.x;
+    mz += s.z;
+  }
+  mx /= n;
+  mz /= n;
+  const a = Math.atan2(x - mx, z - mz);
+  const ca = Math.cos(a);
+  const sa = Math.sin(a);
+  // sort soldiers by their lateral position so paths cross less
+  list.sort((p, q) => (p.x - mx) * ca - (p.z - mz) * sa - ((q.x - mx) * ca - (q.z - mz) * sa));
+  for (const [i, s] of list.entries()) {
+    const ox = ((i % cols) - (cols - 1) / 2) * sp;
+    const oz = -Math.floor(i / cols) * sp;
+    const [tx, tz] = freeGoal(x + ox * ca + oz * sa, z - ox * sa + oz * ca, x, z);
+    uGo(s, tx, tz);
+    s.tid = -1;
+    s.stuck = 0;
+  }
+}
+
+/** (tx, tz), or the nearest free cell when it is blocked, or the fallback when none is near. */
+function freeGoal(tx: number, tz: number, fx: number, fz: number): [number, number] {
+  if (!blockedAt(tx, tz)) return [tx, tz];
+  const c = cellIdx(tx, tz);
+  const f = c >= 0 ? nearestFree(c) : -1;
+  return f >= 0 ? [cx2w(f % N), cx2w((f / N) | 0)] : [fx, fz];
+}
+
+type Building = (typeof BLD)[number];
+
+/** Why barracks b can't train a `key` unit now, or ''. */
+export function trainCheck(b: Building | undefined, key: string): string {
+  const def = UDEF[key as UnitKey];
+  if (!def || !b || !b.alive || !b.done || b.def.key !== 'barracks') return '无法训练';
+  if (b.queue.length >= 6) return '队列已满';
+  if (G.gold < def.gold || G.wood < def.wood) return '资源不足';
+  if (popUsed() + def.pop > G.popCap) return '人口不足，请建造民居';
+  return '';
+}
+
+export function trainApply(b: Building, key: UnitKey): void {
+  const def = UDEF[key];
+  G.gold -= def.gold;
+  G.wood -= def.wood;
+  b.queue.push(key);
+}
+
+/** Barracks training: the head of each queue comes out when done and walks to the rally point. */
+export function trainStep(dt: number): void {
+  for (const b of BLD) {
+    if (!b.alive || !b.done || !b.queue.length) continue;
+    const def = UDEF[b.queue[0] as UnitKey];
+    b.qt += dt;
+    if (b.qt < def.bt) continue;
+    b.qt = 0;
+    b.queue.shift();
+    const s = uSpawn(def.key, b.x, b.z + b.def.w / 2 + 0.8);
+    const rx = b.rally ? b.rally[0] : b.x + (SR.units() - 0.5) * 3;
+    const rz = b.rally ? b.rally[1] : b.z + b.def.w / 2 + 2.5 + SR.units() * 1.5;
+    uGo(s, rx, rz);
+    EV.emit(E.trained, s.x, 0, s.z, 0, UNIT_KEYS.indexOf(def.key));
+  }
+}

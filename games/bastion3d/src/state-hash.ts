@@ -3,7 +3,7 @@ import { createHasher } from '@wc3dev/core';
 import { BLD } from './buildings.js';
 import { G } from './game.js';
 import { rngStates } from './sim-rng.ts';
-import { SOL } from './units.js';
+import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
 
 const Z_COLS = ['x', 'z', 'hp', 'type', 'state', 'mode', 'id', 'tgt', 'think', 'wakeT'] as const;

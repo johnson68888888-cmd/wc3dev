@@ -6,7 +6,7 @@ import { EV } from './events.ts';
 import { computeFlow, FLOW } from './flow.ts';
 import { stepProjs } from './projectiles.ts';
 import { G, gameUpdate, newGame } from './game.js';
-import { uUpdate } from './units.js';
+import { uUpdate } from './unit-step.ts';
 import { zUpdate } from './zombie-step.ts';
 import { zIndex } from './zombies.ts';
 

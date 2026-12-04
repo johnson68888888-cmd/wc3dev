@@ -11,7 +11,7 @@ import { G } from './game.js';
 import { gBld, gBlock, gClaim, LAYOUT, terrData } from './grid.ts';
 import { type Proj, projs } from './projectiles.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
-import { SOL, SOL_IDS } from './units.js';
+import { SOL, SOL_IDS } from './units.ts';
 import { levelStats } from './upgrade.js';
 import { MAXZ, Z } from './zombies.ts';
 

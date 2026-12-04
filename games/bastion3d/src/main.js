@@ -21,7 +21,7 @@ import { frustumUpdate, zRender } from './zombie-view.js';
 import { BLD, placeBuilding } from './buildings.js';
 import { bRenderBars, bView } from './building-view.js';
 import { damagedBuildings, setLevel } from './upgrade.js';
-import { SOL, uSpawn } from './units.js';
+import { SOL, uSpawn } from './units.ts';
 import { sel } from './selection.ts';
 import { uRender } from './unit-view.js';
 import { G, newGame } from './game.js';

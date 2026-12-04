@@ -4,7 +4,7 @@ import { bDestroy, BLD, placeBuilding } from './buildings.js';
 import { command } from './commands.ts';
 import { G } from './game.js';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
-import { popUsed, SOL } from './units.js';
+import { popUsed, SOL } from './units.ts';
 import { Z, zDamage, zSpawn } from './zombies.ts';
 
 test('tower: shoots a walker in range', () => {

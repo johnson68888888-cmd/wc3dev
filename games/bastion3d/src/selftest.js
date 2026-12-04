@@ -11,7 +11,7 @@ import { bDamage, placeBuilding } from './buildings.js';
 import { bldView, bView } from './building-view.js';
 import { wallMeshes } from './wall-models.js';
 import { repairTargets } from './upgrade.js';
-import { SOL, uSpawn } from './units.js';
+import { SOL, uSpawn } from './units.ts';
 import { sel } from './selection.ts';
 import { G } from './game.js';
 import { bossSpawned } from './boss.js';

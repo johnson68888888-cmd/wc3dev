@@ -94,8 +94,9 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
 - `games/bastion3d/src/test-fixtures.ts` helpers for rule tests and selftest: freshGame, runSim, freeNear, findSpot, wallRing.
 - `games/bastion3d/src/ui.js` HUD: resources, wave timer, build bar, selection panel, minimap, messages, end screen.
+- `games/bastion3d/src/unit-step.ts` soldier step: targeting, shooting, path following, crowd pushing, infection.
 - `games/bastion3d/src/unit-view.js` soldier crowds, selection rings, move-order marker.
-- `games/bastion3d/src/units.js` soldier sim: orders, A* movement, shooting, death and infection, barracks training.
+- `games/bastion3d/src/units.ts` soldier store: spawning, damage, formation orders, barracks training rules.
 - `games/bastion3d/src/upgrade.js` upgrade and repair rules (levels in data/buildings.ts).
 - `games/bastion3d/src/upgrade.test.ts` Vitest: tower levels, wall runs to stone, demolish refunds.
 - `games/bastion3d/src/util.js` game globals, shared shaders and materials.

@@ -6,7 +6,7 @@ import { EV } from './events.ts';
 import { G, newGame } from './game.js';
 import { SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
-import { SOL } from './units.js';
+import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
 
 function play(seed: number, steps: number): string {

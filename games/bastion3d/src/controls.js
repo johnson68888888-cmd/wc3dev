@@ -9,7 +9,7 @@ import { CAM, camFocus, canvas, groundAt, input, toScreen } from './render.js';
 import { HALF } from './grid.ts';
 import { BLD } from './buildings.js';
 import { BDEF, BUILD_ORDER } from './data/buildings.ts';
-import { SOL } from './units.js';
+import { SOL } from './units.ts';
 import { fxMarker } from './unit-view.js';
 import { sel } from './selection.ts';
 import { G } from './game.js';

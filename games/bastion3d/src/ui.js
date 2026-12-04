@@ -14,7 +14,7 @@ import { BLD, canAfford } from './buildings.js';
 import { BDEF, BUILD_ORDER } from './data/buildings.ts';
 import { costText } from './cost-text.ts';
 import { damagedBuildings, maxLevel, repairQuote, repairTargets, statLine, upgradeInfo } from './upgrade.js';
-import { popUsed, SOL } from './units.js';
+import { popUsed, SOL } from './units.ts';
 import { fxMarker } from './unit-view.js';
 import { sel } from './selection.ts';
 import { UDEF } from './data/units.ts';

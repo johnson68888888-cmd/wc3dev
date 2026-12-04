@@ -6,7 +6,7 @@ import { Crowd, rangerGeo, sniperGeo, SPIV } from './models.js';
 import { _dummy, blobPush, hpPush } from './fx.js';
 import { inView } from './zombie-view.js';
 import { sel } from './selection.ts';
-import { SOL } from './units.js';
+import { SOL } from './units.ts';
 
 let markerT = 9;
 const marker = new THREE.Mesh(

@@ -7,7 +7,7 @@ import { computeFlow, nearestFree } from './flow.ts';
 import { G, newGame } from './game.js';
 import { cellIdx, cx2w, gBlock, HALF, N } from './grid.ts';
 import { simStep } from './sim.ts';
-import { SOL } from './units.js';
+import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
 
 export type Building = (typeof BLD)[number];

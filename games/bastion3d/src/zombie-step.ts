@@ -6,7 +6,7 @@ import { ZT } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
-import { SOL, uDamage } from './units.js';
+import { SOL, uDamage } from './units.ts';
 import { distToCell, Z, ZS, zEach, zRemove, zWake } from './zombies.ts';
 
 type Building = (typeof BLD)[number];

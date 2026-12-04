@@ -1,0 +1,178 @@
+// Soldier step: targeting and shooting, path following, crowd pushing, sliding movement, infection, training.
+import { angDiff, TAU } from '@wc3dev/core';
+import { ZT } from './data/zombies.ts';
+import { E, EV } from './events.ts';
+import { astar, nearestFree } from './flow.ts';
+import { G } from './game.js';
+import { blockedAt, cellIdx, cx2w, N } from './grid.ts';
+import { fireProj } from './projectiles.ts';
+import { SOL, type Soldier, trainStep } from './units.ts';
+import { Z, zEach, zNearest, zSpawn } from './zombies.ts';
+
+const SNIPER_SHOT = { spd: 70, arc: 0.3, scale: 1.3 };
+const ARROW = { spd: 45 };
+const RADIUS = 0.28;
+
+/** Advances every soldier by dt, then barracks training. */
+export function uUpdate(dt: number): void {
+  for (const s of SOL) {
+    if (s.dying) dyingStep(s, dt);
+    else if (s.alive) soldierStep(s, dt);
+  }
+  trainStep(dt);
+}
+
+/** Infection: the body rises as a walker. */
+function dyingStep(s: Soldier, dt: number): void {
+  s.mt += dt;
+  if (s.mt <= 2.2) return;
+  s.dying = false;
+  zSpawn(0, s.x, s.z, true);
+  G.infected++;
+  EV.emit(E.soldierRise, s.x, 0.5, s.z);
+}
+
+function soldierStep(s: Soldier, dt: number): void {
+  s.cd -= dt;
+  s.shotT += dt;
+  const zi = pickTarget(s);
+  const moving = !!s.path && s.pi < s.path.length;
+  if (zi >= 0) shoot(s, dt, zi);
+  else if (moving) followPath(s, dt);
+  else {
+    s.vx *= 0.5;
+    s.vz *= 0.5;
+    s.mode = 3;
+    s.path = null;
+  }
+  const ox = s.x;
+  const oz = s.z;
+  pushApart(s, dt);
+  const mv = Math.hypot(s.x - ox, s.z - oz);
+  s.ph += (mv * TAU) / 1.6;
+  if (moving && s.mode === 0) stuckCheck(s, dt, mv);
+}
+
+/** Keeps the current target while valid and in range, else (when ready or idle) the nearest in range; -1 if none. */
+function pickTarget(s: Soldier): number {
+  if (s.tid > 0) {
+    const i = s.tzi < Z.n && Z.id[s.tzi] === s.tid ? s.tzi : -1;
+    const reach = i >= 0 ? s.def.range + ZT[Z.type[i]].rad : 0;
+    if (i >= 0 && Z.state[i] < 2 && Math.hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= reach) return i;
+  }
+  if (s.cd > 0 && s.path) return -1;
+  const zi = zNearest(s.x, s.z, s.def.range);
+  s.tid = zi >= 0 ? Z.id[zi] : -1;
+  s.tzi = zi;
+  return zi;
+}
+
+/** Stop, turn and shoot (attack-move). */
+function shoot(s: Soldier, dt: number, zi: number): void {
+  const want = Math.atan2(Z.x[zi] - s.x, Z.z[zi] - s.z);
+  s.yaw += angDiff(s.yaw, want) * Math.min(1, dt * 10);
+  s.vx *= 0.6;
+  s.vz *= 0.6;
+  s.mode = 1;
+  if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= 0.35) return;
+  const sniper = s.def.key === 'sniper';
+  s.cd = s.def.rate;
+  s.shotT = 0;
+  const sx = Math.sin(s.yaw);
+  const sz = Math.cos(s.yaw);
+  fireProj(s.x + sx * 0.4, 1.35, s.z + sz * 0.4, zi, s.def.dmg, sniper ? SNIPER_SHOT : ARROW);
+  if (sniper) EV.emit(E.sniperShot, s.x + sx * 0.7, 1.35, s.z + sz * 0.7);
+}
+
+function followPath(s: Soldier, dt: number): void {
+  const path = s.path as NonNullable<Soldier['path']>;
+  const [wx, wz] = path[s.pi];
+  const dx = wx - s.x;
+  const dz = wz - s.z;
+  const d = Math.hypot(dx, dz);
+  s.mode = 0;
+  if (d < (s.pi === path.length - 1 ? 0.15 : 0.5)) {
+    s.pi++;
+    s.stuck = 0;
+    return;
+  }
+  const sp = Math.min(s.def.spd, d * 4 + 0.5);
+  const a = Math.min(1, dt * 10);
+  s.vx += ((dx / d) * sp - s.vx) * a;
+  s.vz += ((dz / d) * sp - s.vz) * a;
+  s.yaw += angDiff(s.yaw, Math.atan2(dx / d, dz / d)) * Math.min(1, dt * 10);
+}
+
+// zombie push scratch: a module-level visitor instead of a closure per soldier (hot path)
+const push = { x: 0, z: 0, px: 0, pz: 0 };
+function zombiePush(j: number, d2: number): void {
+  if (Z.state[j] === 2) return;
+  const rr = 0.3 + ZT[Z.type[j]].rad;
+  if (d2 >= rr * rr || d2 <= 1e-6) return;
+  const d = Math.sqrt(d2);
+  const p = ((rr - d) / d) * 0.5;
+  push.px += (push.x - Z.x[j]) * p;
+  push.pz += (push.z - Z.z[j]) * p;
+}
+
+/** Separation from other soldiers, zombies push soldiers a little (no walking through crowds), then move. */
+function pushApart(s: Soldier, dt: number): void {
+  push.x = s.x;
+  push.z = s.z;
+  push.px = 0;
+  push.pz = 0;
+  for (const o of SOL) {
+    if (o === s || !o.alive) continue;
+    const dx = s.x - o.x;
+    const dz = s.z - o.z;
+    const d2 = dx * dx + dz * dz;
+    if (d2 >= 0.49 || d2 <= 1e-6) continue;
+    const d = Math.sqrt(d2);
+    const p = ((0.7 - d) / d) * 0.5;
+    push.px += dx * p;
+    push.pz += dz * p;
+  }
+  zEach(s.x, s.z, 1.2, zombiePush);
+  const pl = Math.hypot(push.px, push.pz);
+  const pm = 2.5 * dt + 0.02;
+  const k = pl > pm ? pm / pl : 1;
+  slide(s, s.vx * dt + push.px * k, s.vz * dt + push.pz * k);
+}
+
+/** Moves by (mx, mz) with sliding collision; never ends inside a blocked cell. */
+function slide(s: Soldier, mx: number, mz: number): void {
+  const ox = s.x;
+  const oz = s.z;
+  const r = RADIUS;
+  let nx = ox + mx;
+  if (blockedAt(nx + Math.sign(mx) * r, oz + r * 0.7) || blockedAt(nx + Math.sign(mx) * r, oz - r * 0.7)) nx = ox;
+  let nz = oz + mz;
+  if (blockedAt(nx + r * 0.7, nz + Math.sign(mz) * r) || blockedAt(nx - r * 0.7, nz + Math.sign(mz) * r)) nz = oz;
+  if (blockedAt(nx, nz) && !blockedAt(ox, oz)) {
+    nx = ox;
+    nz = oz;
+  }
+  if (blockedAt(nx, nz)) {
+    const c = cellIdx(nx, nz);
+    const f = c >= 0 ? nearestFree(c) : -1;
+    if (f >= 0) {
+      nx = cx2w(f % N);
+      nz = cx2w((f / N) | 0);
+    }
+  }
+  s.x = nx;
+  s.z = nz;
+}
+
+/** Re-paths to the order goal after 1.5 s of barely moving. */
+function stuckCheck(s: Soldier, dt: number, moved: number): void {
+  if (moved >= s.def.spd * dt * 0.15) {
+    s.stuck = 0;
+    return;
+  }
+  s.stuck += dt;
+  if (s.stuck <= 1.5) return;
+  s.path = astar(s.x, s.z, s.gx, s.gz);
+  s.pi = 0;
+  s.stuck = 0;
+}

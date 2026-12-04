@@ -7,7 +7,7 @@ import { E, EV } from './events.ts';
 import { BOSS_DEF as D, ZT } from './data/zombies.ts';
 import { distToCell, Z, zEach, zIndexOf } from './zombies.ts';
 import { bDamage, BLD } from './buildings.js';
-import { SOL, uDamage } from './units.js';
+import { SOL, uDamage } from './units.ts';
 import { G } from './game.js';
 
 /** act: 'idle' | 'walk' | 'attack' | 'roar'; t = seconds into it; seq bumps on every new act (the view replays it). */

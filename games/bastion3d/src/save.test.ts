@@ -8,7 +8,7 @@ import { projs } from './projectiles.ts';
 import { loadGame, type Save, saveGame } from './save.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
-import { SOL, uSpawn } from './units.js';
+import { SOL, uSpawn } from './units.ts';
 import { type ZType, zSpawn } from './zombies.ts';
 
 const SAVE_AT = 1500;

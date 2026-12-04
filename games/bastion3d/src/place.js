@@ -11,7 +11,7 @@ import { BLD, footprint, placeCheck, sawPreview, wallLine } from './buildings.js
 import { BDEF } from './data/buildings.ts';
 import { modelFor } from './building-models.js';
 import { WALL_MAT, wallGeos } from './wall-models.js';
-import { SOL } from './units.js';
+import { SOL } from './units.ts';
 import { sel, selPrune } from './selection.ts';
 import { G } from './game.js';
 import { $, hideTip, invalidateSel, msg } from './ui.js';
