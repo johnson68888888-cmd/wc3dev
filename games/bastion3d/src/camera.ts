@@ -31,8 +31,9 @@ export function camFocus(x: number, z: number): void {
   CAM.tz = z;
 }
 
-/** Pan direction from held keys and (mouse only, not while rotating or orbiting) the screen edges. */
-function panInput(): [number, number] {
+const PAN = { x: 0, z: 0 };
+/** Pan direction from held keys and (mouse only, not while rotating or orbiting) the screen edges, into PAN. */
+function panInput(): void {
   let fx = 0;
   let fz = 0;
   if (input.held('camUp')) fz -= 1;
@@ -47,12 +48,15 @@ function panInput(): [number, number] {
     if (p.y <= m) fz -= 1;
     if (p.y >= innerHeight - m) fz += 1;
   }
-  return [fx, fz];
+  PAN.x = fx;
+  PAN.z = fz;
 }
 
 export function camUpdate(dt: number): void {
   if (CAM.orbit) CAM.tyaw += dt * 0.05;
-  const [fx, fz] = panInput();
+  panInput();
+  const fx = PAN.x;
+  const fz = PAN.z;
   if (input.held('camRotLeft')) CAM.tyaw += dt * 1.6;
   if (input.held('camRotRight')) CAM.tyaw -= dt * 1.6;
   const sp = CAM.dist * 1.1 * dt;
