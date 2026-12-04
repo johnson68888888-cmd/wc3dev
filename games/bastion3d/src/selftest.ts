@@ -100,10 +100,29 @@ function viewChecks(): void {
   runSim(4);
   check('尸王：死亡后倒下', G.bossDead && boss.root.rotation.x !== 0, boss.root.rotation.x.toFixed(2));
 }
+/** Meshes in the scene graph (instanced models count once, however many copies they draw). */
+function meshCount(): number {
+  let n = 0;
+  scene.traverse((o) => {
+    if ((o as { isMesh?: boolean }).isMesh) n++;
+  });
+  return n;
+}
+// buildings are instanced per (model, material): more houses add no meshes (draw calls)
+function instancingCheck(): void {
+  freshGame();
+  placeBuilding('house', ...freeNearFp('house', -7, 5), true);
+  bView(0);
+  const one = meshCount();
+  for (let i = 0; i < 3; i++) placeBuilding('house', ...freeNearFp('house', 8 * i - 8, -8), true);
+  bView(0);
+  check('模型：建筑按模型实例化', meshCount() === one, `${one} → ${meshCount()}`);
+}
 export async function runTests(): Promise<void> {
   const t0 = performance.now();
   try {
     viewChecks();
+    instancingCheck();
   } catch (e) {
     check('异常', false, e instanceof Error ? (e.stack ?? e.message) : e);
   }
