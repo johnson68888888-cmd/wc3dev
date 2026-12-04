@@ -13,7 +13,7 @@ import { modelFor } from './building-models.js';
 import { WALL_MAT, wallGeos } from './wall-models.js';
 import { SOL } from './units.ts';
 import { sel, selPrune } from './selection.ts';
-import { G } from './game.js';
+import { G } from './game.ts';
 import { $, hideTip, invalidateSel, msg } from './ui.js';
 import { costText } from './cost-text.ts';
 import { command } from './commands.ts';

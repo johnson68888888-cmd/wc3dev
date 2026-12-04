@@ -6,7 +6,7 @@ import { LAYOUT } from './grid.ts';
 import { addFlame, emit, FX, fxDust, fxSparks, hpPush, R } from './fx.js';
 import { inView } from './zombie-view.js';
 import { BLD } from './buildings.ts';
-import { G } from './game.js';
+import { G } from './game.ts';
 import { sel } from './selection.ts';
 import { modelFor } from './building-models.js';
 import { wallsRebuild } from './wall-models.js';

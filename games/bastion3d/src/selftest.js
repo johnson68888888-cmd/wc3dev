@@ -13,7 +13,7 @@ import { wallMeshes } from './wall-models.js';
 import { repairTargets } from './upgrade.js';
 import { SOL, uSpawn } from './units.ts';
 import { sel } from './selection.ts';
-import { G } from './game.js';
+import { G } from './game.ts';
 import { bossSpawned } from './boss.js';
 import { boss, bossView } from './boss-view.js';
 import { $, setSpeed } from './ui.js';

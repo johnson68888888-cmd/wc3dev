@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { BLD } from './buildings.ts';
 import { command } from './commands.ts';
 import { EV } from './events.ts';
-import { G, newGame } from './game.js';
+import { G, newGame } from './game.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
 import { SOL } from './units.ts';

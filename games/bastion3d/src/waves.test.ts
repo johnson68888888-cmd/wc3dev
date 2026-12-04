@@ -1,7 +1,9 @@
 // Wave rules: size and spawn edge, final wave with the boss, victory.
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
-import { G, WAVES, waveSize } from './game.js';
+import { WAVES } from './data/game.ts';
+import { G } from './game.ts';
+import { waveSize } from './waves.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { Z, zDamage, zIndexOf, zKill } from './zombies.ts';
 

@@ -4,7 +4,7 @@ import { gBld, inMap, LAYOUT, N } from './grid.ts';
 import { FLOW } from './flow.ts';
 import { BLD } from './buildings.ts';
 import { BDEF, REPAIR_BASE, UPG, WALL_UP } from './data/buildings.ts';
-import { G } from './game.js';
+import { G } from './game.ts';
 import { costText } from './cost-text.ts';
 import { E, EV } from './events.ts';
 

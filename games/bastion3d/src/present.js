@@ -6,7 +6,8 @@ import { inView } from './zombie-view.js';
 import { BLD } from './buildings.ts';
 import { UNIT_KEYS } from './units.ts';
 import { UDEF } from './data/units.ts';
-import { G, WAVES } from './game.js';
+import { WAVES } from './data/game.ts';
+import { G } from './game.ts';
 import { $, msg, showEnd } from './ui.js';
 import { E, EV } from './events.ts';
 

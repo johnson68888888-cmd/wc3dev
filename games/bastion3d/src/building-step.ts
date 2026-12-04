@@ -1,7 +1,7 @@
 // Building step: construction, repair, tower and mortar fire, deferred flow-field refresh after wall damage.
 import { BLD, type Building, constructStep } from './buildings.ts';
 import { FLOW } from './flow.ts';
-import { G } from './game.js';
+import { G } from './game.ts';
 import { fireProj } from './projectiles.ts';
 import { repairStep } from './upgrade.js';
 import { Z, zNearest, zNearestExcept } from './zombies.ts';

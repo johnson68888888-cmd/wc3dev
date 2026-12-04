@@ -4,7 +4,7 @@ import { type Building, footprint, placeBuilding, placeCheck } from './buildings
 import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { EV } from './events.ts';
 import { computeFlow, nearestFree } from './flow.ts';
-import { G, newGame } from './game.js';
+import { G, newGame } from './game.ts';
 import { cellIdx, cx2w, gBlock, HALF, N } from './grid.ts';
 import { simStep } from './sim.ts';
 import { SOL } from './units.ts';

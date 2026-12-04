@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { bDestroy, footprint, placeBuilding, placeCheck } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF } from './data/buildings.ts';
-import { ecoRecalc, G } from './game.js';
+import { ecoRecalc, G } from './game.ts';
 import { gClaim } from './grid.ts';
 import { findSpot, freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 

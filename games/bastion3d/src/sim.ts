@@ -5,7 +5,7 @@ import { type Cmd, CMD } from './commands.ts';
 import { EV } from './events.ts';
 import { computeFlow, FLOW } from './flow.ts';
 import { stepProjs } from './projectiles.ts';
-import { G, gameUpdate, newGame } from './game.js';
+import { G, gameUpdate, newGame } from './game.ts';
 import { uUpdate } from './unit-step.ts';
 import { zUpdate } from './zombie-step.ts';
 import { zIndex } from './zombies.ts';

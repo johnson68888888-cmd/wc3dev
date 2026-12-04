@@ -1,5 +1,5 @@
 // HUD: resources, wave timer, build bar, selection panel, minimap, messages, end screen.
-import './game.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
+import './game.ts'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import { clamp } from '@wc3dev/core';
 import { createInput } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
@@ -18,7 +18,8 @@ import { popUsed, SOL } from './units.ts';
 import { fxMarker } from './unit-view.js';
 import { sel } from './selection.ts';
 import { UDEF } from './data/units.ts';
-import { G, WAVES } from './game.js';
+import { WAVES } from './data/game.ts';
+import { G } from './game.ts';
 import { place, selectNone, startPlace } from './place.js';
 export const $ = (id) => document.getElementById(id);
 const fmtT = (s) => {

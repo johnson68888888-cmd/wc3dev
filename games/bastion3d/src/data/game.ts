@@ -1,0 +1,42 @@
+// Game-level numbers: starting resources, economy tick, wave schedule and mix, dormant clusters. Balance changes go here.
+
+export const START = { gold: 250, wood: 150 } as const;
+/** Seconds between income payouts. */
+export const ECO_TICK = 5;
+
+/** Number of waves; the last one (wave WAVES) is the final assault with the boss. */
+export const WAVES = 9;
+/** Seconds until the first wave, then between waves. */
+export const FIRST_WAVE = 180;
+export const WAVE_GAP = 150;
+
+/** Wave k: size = (base + perWave * k) * difficulty, final wave `final`; mixes grow from wave `from`. */
+export const WAVE_DEF = {
+  size: { base: 40, perWave: 35, final: 1200 },
+  runners: { from: 2, base: 0.12, perWave: 0.02 },
+  fats: { from: 4, base: 0.04, perWave: 0.012 },
+  /** seconds over which a wave's zombies arrive */
+  spread: { base: 12, perWave: 1.5, final: 35 },
+  /** waves from this one attack from two sides */
+  twoSidesFrom: 5,
+  /** warning this many seconds before a wave */
+  warnBefore: 30,
+  /** boss arrives this long after the final wave starts */
+  bossDelay: 8,
+} as const;
+
+/** Sleeping zombie groups placed at game start, `ring` metres from the camp. */
+export const DORMANT = {
+  ring: [38, 92],
+  groups: 45,
+  tries: 600,
+  /** minimum distance between group centres, m */
+  spacing: 11,
+  /** group size = (base + rand * u + perMetre * distance) * sqrt(difficulty) */
+  size: { base: 5, rand: 8, perMetre: 0.08 },
+  radius: 3.2,
+  /** fat zombies only beyond `fatFrom` metres */
+  fatFrom: 60,
+  fatChance: 0.08,
+  runnerChance: 0.1,
+} as const;

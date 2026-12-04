@@ -12,7 +12,7 @@ import { BDEF, BUILD_ORDER } from './data/buildings.ts';
 import { SOL } from './units.ts';
 import { fxMarker } from './unit-view.js';
 import { sel } from './selection.ts';
-import { G } from './game.js';
+import { G } from './game.ts';
 import { $, demolishSelected, hideTip, invalidateSel, msg, repairSelected, setSpeed, upgradeSelected } from './ui.js';
 import { command } from './commands.ts';
 import { quickLoad, quickSave } from './session.js';

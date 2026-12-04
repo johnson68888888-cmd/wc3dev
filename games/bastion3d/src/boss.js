@@ -8,7 +8,7 @@ import { BOSS_DEF as D, ZT } from './data/zombies.ts';
 import { distToCell, Z, zEach, zIndexOf } from './zombies.ts';
 import { bDamage, BLD } from './buildings.ts';
 import { SOL, uDamage } from './units.ts';
-import { G } from './game.js';
+import { G } from './game.ts';
 
 /** act: 'idle' | 'walk' | 'attack' | 'roar'; t = seconds into it; seq bumps on every new act (the view replays it). */
 export const BOSS = { act: 'idle', t: 0, fired: false, seq: 0, atkCd: 0, roarT: 0 };

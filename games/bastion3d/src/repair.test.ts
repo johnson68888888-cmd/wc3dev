@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { bDamage, BLD, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { G } from './game.js';
+import { G } from './game.ts';
 import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 import { damagedBuildings, repairCost, repairTargets } from './upgrade.js';
 

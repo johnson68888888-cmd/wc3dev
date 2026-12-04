@@ -24,7 +24,7 @@ import { damagedBuildings, setLevel } from './upgrade.js';
 import { SOL, uSpawn } from './units.ts';
 import { sel } from './selection.ts';
 import { uRender } from './unit-view.js';
-import { G, newGame } from './game.js';
+import { G, newGame } from './game.ts';
 import { boss, bossView } from './boss-view.js';
 import { $, miniBaseDraw, setSpeed, uiUpdate } from './ui.js';
 import { place, placeUpdate, startPlace } from './place.js';

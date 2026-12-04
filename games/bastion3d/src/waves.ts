@@ -1,0 +1,159 @@
+// Waves: sleeping groups at start, the wave clock, queued wave spawns from the map edges, boss arrival.
+import { rng, TAU } from '@wc3dev/core';
+import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
+import { E, EV } from './events.ts';
+import { fDist } from './flow.ts';
+import { G } from './game.ts';
+import { blockedAt, cx2w, gBlock, N, NN, WORLD_SEED } from './grid.ts';
+import { bossSpawned } from './boss.js';
+import { SR } from './sim-rng.ts';
+import { Z, zSpawn } from './zombies.ts';
+
+/** Zombies in wave k (difficulty applied). */
+export function waveSize(k: number): number {
+  return Math.round((k >= WAVES ? W.size.final : W.size.base + W.size.perWave * k) * G.diff);
+}
+
+/** Free cells reachable by the flow field whose centre satisfies pred. */
+function freeCellsWhere(pred: (x: number, z: number) => boolean): number[] {
+  const out: number[] = [];
+  for (let c = 0; c < NN; c++)
+    if (gBlock[c] === 0 && fDist[c] < Number.POSITIVE_INFINITY && pred(cx2w(c % N), cx2w((c / N) | 0))) out.push(c);
+  return out;
+}
+
+/** Places the sleeping groups of a new game (fixed per difficulty, independent of the sim seed). */
+export function spawnDormant(diff: number): number {
+  const r = rng(WORLD_SEED + Math.floor(diff * 10));
+  const [r0, r1] = DORMANT.ring;
+  const cand = freeCellsWhere((x, z) => {
+    const d = Math.hypot(x, z);
+    return d > r0 && d < r1;
+  });
+  const centers: [number, number][] = [];
+  for (let k = 0; k < DORMANT.tries && centers.length < DORMANT.groups; k++) {
+    const c = cand[Math.floor(r() * cand.length)];
+    if (c === undefined) break;
+    const x = cx2w(c % N);
+    const z = cx2w((c / N) | 0);
+    if (centers.some(([a, b]) => Math.hypot(a - x, b - z) < DORMANT.spacing)) continue;
+    centers.push([x, z]);
+  }
+  let n = 0;
+  for (const [x, z] of centers) n += spawnGroup(r, x, z);
+  return n;
+}
+
+function spawnGroup(r: () => number, x: number, z: number): number {
+  const S = DORMANT.size;
+  const d = Math.hypot(x, z);
+  const cnt = Math.round((S.base + r() * S.rand + d * S.perMetre) * Math.sqrt(G.diff));
+  let n = 0;
+  for (let i = 0; i < cnt; i++) {
+    const a = r() * TAU;
+    const rr = Math.sqrt(r()) * DORMANT.radius;
+    const px = x + Math.cos(a) * rr;
+    const pz = z + Math.sin(a) * rr;
+    if (blockedAt(px, pz)) continue;
+    const type = d > DORMANT.fatFrom && r() < DORMANT.fatChance ? 2 : r() < DORMANT.runnerChance ? 1 : 0;
+    zSpawn(type, px, pz, false);
+    n++;
+  }
+  return n;
+}
+
+/** Map sides as (x, z) directions: +x, -x, +z, -z. */
+const SIDES = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
+/** Spawn cells per map side, fixed when a wave starts (a band along each edge, else anywhere far out). */
+function computeSideCells(): void {
+  const sideCells = SIDES.map(([sx, sz]) =>
+    freeCellsWhere((x, z) => {
+      const along = x * sx + z * sz;
+      const across = Math.abs(x * sz - z * sx);
+      return along > 76 && along < 93 && across < 70;
+    }),
+  );
+  for (let k = 0; k < 4; k++)
+    if (!sideCells[k].length) sideCells[k] = freeCellsWhere((x, z) => Math.max(Math.abs(x), Math.abs(z)) > 70);
+  G.sideCells = sideCells;
+}
+
+/** Warns before the next wave and starts it on time. */
+export function waveClock(): void {
+  if (G.wave >= WAVES) return;
+  const left = G.nextWave - G.time;
+  if (left <= W.warnBefore && !G.warned) {
+    G.warned = true;
+    EV.emit(E.waveWarn, 0, 0, 0, G.wave + 1);
+  }
+  if (left > 0) return;
+  G.wave++;
+  G.warned = false;
+  startWave(G.wave);
+  G.nextWave = G.time + WAVE_GAP;
+}
+
+function startWave(k: number): void {
+  computeSideCells();
+  const final = k >= WAVES;
+  const total = waveSize(k);
+  const sides = final ? [0, 1, 2, 3] : k >= W.twoSidesFrom ? pickSides(2) : pickSides(1);
+  const runnerF = k >= W.runners.from ? W.runners.base + W.runners.perWave * k : 0;
+  const fatF = k >= W.fats.from ? W.fats.base + W.fats.perWave * k : 0;
+  const spread = final ? W.spread.final : W.spread.base + k * W.spread.perWave;
+  for (let i = 0; i < total; i++) {
+    const side = sides[i % sides.length];
+    const u = SR.waves();
+    const type = u < fatF ? 2 : u < fatF + runnerF ? 1 : 0;
+    G.spawnQ.push({ side, type, t: G.time + (i / total) * spread });
+  }
+  G.spawnQ.sort((a, b) => a.t - b.t);
+  if (final) {
+    G.finalSpawned = true;
+    G.bossSpawnT = G.time + W.bossDelay;
+    G.bossSide = sides[Math.floor(SR.waves() * 4)];
+  }
+  EV.emit(
+    E.waveStart,
+    total,
+    0,
+    0,
+    k,
+    sides.reduce((m, s) => m | (1 << s), 0),
+  );
+}
+
+/** n distinct random sides. */
+function pickSides(n: number): number[] {
+  const a = [0, 1, 2, 3];
+  for (let i = 3; i > 0; i--) {
+    const j = Math.floor(SR.waves() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, n);
+}
+
+/** Spawns queued wave zombies whose time has come, then the boss when due. */
+export function spawnFromQueue(): void {
+  while (G.spawnQ.length && G.spawnQ[0].t <= G.time) {
+    const q = G.spawnQ.shift() as (typeof G.spawnQ)[number];
+    const cells = G.sideCells[q.side];
+    if (!cells.length) continue;
+    const c = cells[Math.floor(SR.waves() * cells.length)];
+    zSpawn(q.type, cx2w(c % N) + (SR.waves() - 0.5) * 0.8, cx2w((c / N) | 0) + (SR.waves() - 0.5) * 0.8, true, G.wave);
+  }
+  if (!G.bossSpawnT || G.time < G.bossSpawnT || G.bossId >= 0) return;
+  G.bossSpawnT = 0;
+  const cells = G.sideCells[G.bossSide];
+  const c = cells[Math.floor(SR.waves() * cells.length)];
+  const i = zSpawn(3, cx2w(c % N), cx2w((c / N) | 0), true, WAVES);
+  G.bossId = Z.id[i];
+  bossSpawned();
+  EV.emit(E.bossSpawn, Z.x[i], 0, Z.z[i]);
+}

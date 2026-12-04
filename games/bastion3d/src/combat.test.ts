@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { bDestroy, BLD, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { G } from './game.js';
+import { G } from './game.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
 import { popUsed, SOL } from './units.ts';
 import { Z, zDamage, zSpawn } from './zombies.ts';

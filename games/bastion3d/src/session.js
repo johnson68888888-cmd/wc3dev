@@ -1,7 +1,7 @@
 // Session flow: start a new game, quick save / load (IndexedDB), autosave when the page is hidden.
 import { createStepLoop } from '@wc3dev/core';
 import { CAM, camFocus, canvas } from './render.js';
-import { G, newGame } from './game.js';
+import { G, newGame } from './game.ts';
 import { SIM_HZ } from './sim.ts';
 import { loadGame, saveGame } from './save.ts';
 import { readSave, storeSave } from './save-store.ts';

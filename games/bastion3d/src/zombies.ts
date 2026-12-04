@@ -2,7 +2,7 @@
 import { createGridHash, TAU } from '@wc3dev/core';
 import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
-import { G, onBossDeath } from './game.js';
+import { G, onBossDeath } from './game.ts';
 import { cx2w, HALF, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
 

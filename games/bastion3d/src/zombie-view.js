@@ -6,7 +6,7 @@ import { Crowd, FPIV, ZGEO, ZPIV } from './models.js';
 import { blobPush, hpPush } from './fx.js';
 import { ZT } from './data/zombies.ts';
 import { MAXZ, Z } from './zombies.ts';
-import { G } from './game.js';
+import { G } from './game.ts';
 
 const zMats = [
   crowdMat({ kind: 0, piv: ZPIV, atk: ZT[0].atk, ns: 7, bump: 0.008, rim: [0.06, 0.1, 0.045] }),

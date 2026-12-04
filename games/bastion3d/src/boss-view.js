@@ -6,7 +6,7 @@ import { inView } from './zombie-view.js';
 import { BOSS_DEF } from './data/zombies.ts';
 import { Z } from './zombies.ts';
 import { BOSS, bossIndex } from './boss.js';
-import { G } from './game.js';
+import { G } from './game.ts';
 
 // gameplay moments (impact, roar) come from the sim as events; these callbacks are looks only
 export const boss = makeBoss({
