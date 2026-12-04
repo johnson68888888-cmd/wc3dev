@@ -1,4 +1,5 @@
 // Template view: WebGPU scene drawn from the world (player interpolated between steps), TSL materials, pooled pickup rings.
+import { fitWindow } from '@wc3dev/render';
 import { color, floor, mix, positionWorld, sin, time } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { GAME, type Sim } from './sim.ts';
@@ -33,13 +34,7 @@ export function createView(renderer: THREE.WebGPURenderer, sim: Sim): View {
   const coins = coinMesh();
   scene.add(coins);
   const rings = ringPool(scene);
-  const resize = (): void => {
-    renderer.setSize(innerWidth, innerHeight, false);
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-  };
-  addEventListener('resize', resize);
-  resize();
+  fitWindow(renderer, camera);
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const hit = new THREE.Vector3();

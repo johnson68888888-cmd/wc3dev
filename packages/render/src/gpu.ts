@@ -1,5 +1,5 @@
-// WebGPU renderer start-up: adapter check, WebGL 2 backend only when a test asks for it.
-import { WebGPURenderer } from 'three/webgpu';
+// WebGPU renderer start-up: adapter check, WebGL 2 backend only when a test asks for it, window fitting.
+import { type PerspectiveCamera, WebGPURenderer } from 'three/webgpu';
 
 type GpuNavigator = Navigator & { gpu?: { requestAdapter(): Promise<unknown> } };
 
@@ -47,4 +47,15 @@ export async function rendererOrStop(
   window.__noWebGPU = true;
   el.textContent = NO_WEBGPU_TEXT;
   return new Promise<never>(() => {});
+}
+
+/** Keeps the canvas at window size and the camera aspect in step: sizes now and on every resize. */
+export function fitWindow(renderer: WebGPURenderer, camera: PerspectiveCamera): void {
+  const fit = (): void => {
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+  };
+  addEventListener('resize', fit);
+  fit();
 }

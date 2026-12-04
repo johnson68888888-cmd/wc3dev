@@ -1,5 +1,5 @@
 // WebGPU renderer, scene, fog, lights, post-processing (bloom + colour grade, vignette, grain) and resize.
-import { autoQuality, gradedPipeline, nightSky, rendererOrStop, SHADOW_LAYER } from '@wc3dev/render';
+import { autoQuality, fitWindow, gradedPipeline, nightSky, rendererOrStop, SHADOW_LAYER } from '@wc3dev/render';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as THREE from 'three/webgpu';
 import { DETAIL } from './data/view.ts';
@@ -9,7 +9,6 @@ import { GU } from './uniforms.ts';
 export const canvas = document.getElementById('c') as HTMLCanvasElement;
 const loading = document.getElementById('loading') as HTMLElement;
 export const renderer = await rendererOrStop(canvas, loading, { allowWebGL: ALLOW_WEBGL });
-renderer.setSize(innerWidth, innerHeight, false);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
 renderer.shadowMap.enabled = true;
@@ -22,6 +21,7 @@ scene.background = FOG.clone();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.14;
 export const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.5, 900);
+fitWindow(renderer, camera);
 
 scene.add(new THREE.HemisphereLight(new THREE.Color(0.34, 0.42, 0.6), new THREE.Color(0.08, 0.06, 0.04), 1.45));
 export const MOON_DIR = new THREE.Vector3(-0.45, 0.62, -0.62).normalize();
@@ -54,10 +54,3 @@ scene.add(nightSky({ fog: FOG, moonDir: MOON_DIR, time: GU.uTime }));
 
 /** Scene -> bloom -> grade -> tone mapping / sRGB. */
 export const post = gradedPipeline(renderer, scene, camera, { time: GU.uTime });
-
-export function onResize(): void {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight, false);
-}
-addEventListener('resize', onResize);

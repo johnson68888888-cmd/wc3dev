@@ -8,7 +8,7 @@ import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
 import { CAM, camFocus, camUpdate, groundAt, input } from './camera.ts';
 import { NO_DRAW, TEST } from './env.ts';
 import { stepFx } from './fx.ts';
-import { applyDetail, camera, onResize, post, renderer, scale, scene } from './render.ts';
+import { applyDetail, camera, post, renderer, scale, scene } from './render.ts';
 import './ground.ts';
 import { treesView } from './trees.ts';
 import './grass.ts';
@@ -53,7 +53,6 @@ function stepAndPresent(dt: number): void {
 mountHud(document.getElementById('hud') as HTMLElement);
 minimapBase();
 newGame(1);
-onResize();
 offerContinue();
 
 // loop
