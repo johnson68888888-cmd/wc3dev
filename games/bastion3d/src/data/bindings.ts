@@ -1,4 +1,4 @@
-// Action map: every action's keyboard, mouse and touch triggers in one table (handlers in controls.js).
+// Action map: every action's keyboard, mouse and touch triggers in one table (handlers in controls.ts).
 import type { Bindings } from '@wc3dev/input';
 
 export const BINDINGS = {

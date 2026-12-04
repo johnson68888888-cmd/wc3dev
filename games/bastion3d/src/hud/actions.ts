@@ -2,7 +2,7 @@
 import { command } from '../commands.ts';
 import { Snd } from '../fx.js';
 import { G } from '../game.ts';
-import { selectNone } from '../place.js';
+import { selectNone } from '../place.ts';
 import { canvas } from '../render.js';
 import { damagedBuildings, repairTargets } from '../repair.ts';
 import { sel } from '../selection.ts';
@@ -12,7 +12,7 @@ import { msg, refresh } from './state.ts';
 
 /** Keyboard focus back to the battlefield after a HUD click, so hotkeys keep working. */
 export function focusGame(): void {
-  canvas?.focus();
+  canvas.focus();
 }
 
 function report(reason: string): void {

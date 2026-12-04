@@ -6,40 +6,59 @@ import { CAM, camFocus, renderer, scene } from './render.js';
 import { computeFlow } from './flow.ts';
 import { R } from './fx.js';
 import { Z, zDamage, zSpawn } from './zombies.ts';
-import { bDamage, placeBuilding } from './buildings.ts';
-import { bldView, bView } from './building-view.js';
-import { wallMeshes } from './wall-models.js';
+import { bDamage, type Building, placeBuilding } from './buildings.ts';
+import { bldView, bView } from './building-view.ts';
+import { wallMeshes } from './wall-models.ts';
 import { repairTargets } from './repair.ts';
 import { SOL, uSpawn } from './units.ts';
 import { sel } from './selection.ts';
 import { G } from './game.ts';
 import { bossSpawned } from './boss.ts';
-import { boss, bossView } from './boss-view.js';
+import { boss, bossView } from './boss-view.ts';
 import { setSpeed } from './hud/actions.ts';
-import { placeUpdate } from './place.js';
-import { renderFrame } from './main.js';
+import { placeUpdate } from './place.ts';
+import { renderFrame } from './main.ts';
 import { SIM_HZ, simStep } from './sim.ts';
-import { presentEvents } from './present.js';
+import { presentEvents } from './present.ts';
 import { command } from './commands.ts';
 import { freeNear, freeNearFp, freshGame, runSim as stepSim, wallRing } from './test-fixtures.ts';
-const TR = [];
-function check(name, ok, info = '') {
+interface TestResult {
+  name: string;
+  ok: boolean;
+  info: string;
+}
+interface FrameCost {
+  ms: number;
+  max: number;
+  tris: number;
+  calls: number;
+}
+declare global {
+  interface Window {
+    __TEST?: { pass: number; fail: number; results: TestResult[]; simMs: number; fps: FrameCost | null };
+    __view: (x: number, z: number, d?: number, yaw?: number, pitch?: number, y?: number) => void;
+    __gallery: () => void;
+    __shot: (name: string) => Promise<string>;
+  }
+}
+const TR: TestResult[] = [];
+function check(name: string, ok: unknown, info: unknown = ''): void {
   TR.push({ name, ok: !!ok, info: String(info) });
 }
-const views = (dt) => {
+const views = (dt: number): void => {
   presentEvents();
   bView(dt);
   bossView(dt, 1);
 };
-const runSim = (sec, until) => stepSim(sec, until, views);
+const runSim = (sec: number, until?: () => boolean): boolean => stepSim(sec, until, views);
 /** The view shows `b` with model `key` once it has caught up with the sim. */
-function modelShown(b, key) {
+function modelShown(b: Building, key: string): boolean {
   bView(0);
   const v = bldView(b);
   return v?.key === key && v.group.parent === scene;
 }
 // the views follow the sim: models, wall instances, fire, boss rig, selection
-function viewChecks() {
+function viewChecks(): void {
   freshGame();
   const tw = placeBuilding('tower', ...freeNearFp('tower', 6, -6), true);
   check('模型：箭塔建成显示', modelShown(tw, 'tower'));
@@ -79,16 +98,16 @@ function viewChecks() {
   runSim(4);
   check('尸王：死亡后倒下', G.bossDead && boss.root.rotation.x !== 0, boss.root.rotation.x.toFixed(2));
 }
-export async function runTests() {
+export async function runTests(): Promise<void> {
   const t0 = performance.now();
   try {
     viewChecks();
   } catch (e) {
-    check('异常', false, e.stack || e.message);
+    check('异常', false, e instanceof Error ? (e.stack ?? e.message) : e);
   }
   const simMs = performance.now() - t0;
   // performance: 3000 zombies attacking the camp
-  let fps = null;
+  let fps: FrameCost | null = null;
   if (!TEST_QUICK) {
     freshGame();
     G.gold = 600;
@@ -112,7 +131,7 @@ export async function runTests() {
       simStep(1 / SIM_HZ);
       simT += performance.now() - a;
     }
-    check('性能：3000 只僵尸模拟一步 < 8 毫秒', simT / 30 < 8, (simT / 30).toFixed(2) + ' ms');
+    check('性能：3000 只僵尸模拟一步 < 8 毫秒', simT / 30 < 8, `${(simT / 30).toFixed(2)} ms`);
     await new Promise((r) => setTimeout(r, 300));
     const fc = measureFrameCost(40);
     check(
@@ -135,10 +154,10 @@ export async function runTests() {
   console.log('TEST', pass, '/', TR.length, JSON.stringify(TR.filter((t) => !t.ok)));
 }
 // frame cost including GPU work: render, then read one pixel back (forces the GPU to finish)
-function measureFrameCost(frames) {
+function measureFrameCost(frames: number): FrameCost {
   const gl = renderer.getContext(),
     px = new Uint8Array(4),
-    ts = [];
+    ts: number[] = [];
   let tris = 0,
     calls = 0;
   for (let k = 0; k < frames; k++) {
@@ -152,18 +171,17 @@ function measureFrameCost(frames) {
   const t = ts.slice(5);
   return { ms: t.reduce((x, y) => x + y, 0) / t.length, max: Math.max(...t), tris, calls };
 }
-export const fpsHook = null;
 
 // ---------------------------------------------------------------- dev gallery (console): __gallery(); await __shot('name')
 // Lays every building, soldier and zombie variant out near the camp, pauses the game and fixes the camera.
-window.__view = (x, z, d = 22, yaw = 0.25, pitch = 0.75, y = 0.5) => {
+window.__view = (x, z, d = 22, yaw = 0.25, pitch = 0.75, y = 0.5): void => {
   CAM.fix = {
     pos: [x + Math.sin(yaw) * Math.cos(pitch) * d, y + Math.sin(pitch) * d, z + Math.cos(yaw) * Math.cos(pitch) * d],
     at: [x, y, z],
   };
 };
-window.__gallery = () => {
-  if (!G.started) document.getElementById('b-start').click();
+window.__gallery = (): void => {
+  if (!G.started) document.getElementById('b-start')?.click();
   setSpeed(0);
   for (const [k, x, z] of [
     ['house', -9, 6],
@@ -171,13 +189,13 @@ window.__gallery = () => {
     ['tower', -1.5, 6],
     ['ballista', 2, 6],
     ['barracks', 6, 6],
-  ])
+  ] as const)
     placeBuilding(k, x, z, true);
   for (let i = 0; i < 4; i++) {
     placeBuilding('wall', -9 + i, 10, true);
     placeBuilding('swall', -5 + i, 10, true);
   }
-  ['ranger', 'sniper', 'ranger', 'sniper'].forEach((k, i) => {
+  (['ranger', 'sniper', 'ranger', 'sniper'] as const).forEach((k, i) => {
     const s = uSpawn(k, -0.5 + i * 1.1, 11);
     s.yaw = 0.25;
   });
@@ -189,6 +207,7 @@ window.__gallery = () => {
     [0, 0.2],
     [1, 0.4],
   ].forEach(([t, vr], i) => {
+    if (t !== 0 && t !== 1 && t !== 2) return;
     zSpawn(t, 4.5 + i * 1.4, 11, false, 0);
     const j = Z.n - 1;
     Z.vr[j] = vr;
@@ -196,4 +215,4 @@ window.__gallery = () => {
   });
   window.__view(-1, 7, 24);
 };
-window.__shot = (name) => devSnap(renderer.domElement, name);
+window.__shot = (name: string): Promise<string> => devSnap(renderer.domElement, name);

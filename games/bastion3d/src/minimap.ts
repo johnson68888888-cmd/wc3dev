@@ -8,7 +8,7 @@ import { MINIMAP_BINDINGS } from './data/bindings.ts';
 import { gBlock, HALF, N, NN, terrData } from './grid.ts';
 import { camFocus, groundAt } from './render.js';
 import { sel } from './selection.ts';
-import { fxMarker } from './unit-view.js';
+import { fxMarker } from './unit-view.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
 

@@ -9,11 +9,13 @@ import { _dummy } from './fx.js';
 import { BLD } from './buildings.ts';
 
 const WALL_MAX = 2000;
-export const wallGeos = {
+type WallKey = 'wall' | 'swall';
+const WALL_KEYS: WallKey[] = ['wall', 'swall'];
+export const wallGeos: Record<WallKey, THREE.BufferGeometry> = {
   wall: (() => {
     // palisade: five sharpened stakes, two crossing rails
     const R = rng(4),
-      L = [];
+      L: THREE.BufferGeometry[] = [];
     for (const [x, z] of [
       [-0.27, -0.27],
       [0.27, -0.27],
@@ -37,12 +39,12 @@ export const wallGeos = {
   swall: (() => {
     // three courses of interlocking rough blocks + two merlons
     const R = rng(8),
-      L = [],
+      L: THREE.BufferGeometry[] = [],
       h = 0.5;
     for (let r = 0; r < 3; r++)
       for (const o of [-0.25, 0.25]) {
         const along = r % 2 === 0,
-          p = along ? [0, r * h + h / 2, o] : [o, r * h + h / 2, 0];
+          p: [number, number, number] = along ? [0, r * h + h / 2, o] : [o, r * h + h / 2, 0];
         L.push(
           xf(roughBox(along ? 1.0 : 0.48, h - 0.025, along ? 0.48 : 1.0, 0.03, 2, R() * 50), p, [
             0,
@@ -58,9 +60,9 @@ export const wallGeos = {
     return merge(L);
   })(),
 };
-export const WALL_MAT = { wall: M.bark, swall: M.rock };
-export const wallMeshes = {};
-for (const key of ['wall', 'swall']) {
+export const WALL_MAT: Record<WallKey, THREE.Material> = { wall: M.bark, swall: M.rock };
+export const wallMeshes = {} as Record<WallKey, THREE.InstancedMesh>;
+for (const key of WALL_KEYS) {
   const im = new THREE.InstancedMesh(wallGeos[key], WALL_MAT[key], WALL_MAX);
   im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(WALL_MAX * 3).fill(1), 3);
   im.castShadow = true;
@@ -71,12 +73,13 @@ for (const key of ['wall', 'swall']) {
   wallMeshes[key] = im;
 }
 /** Re-places every wall instance: sinks unfinished segments, darkens damaged ones. */
-export function wallsRebuild() {
-  const cnt = { wall: 0, swall: 0 };
+export function wallsRebuild(): void {
+  const cnt: Record<WallKey, number> = { wall: 0, swall: 0 };
   for (const b of BLD) {
     if (!b.alive || !b.def.wall) continue;
-    const im = wallMeshes[b.def.key];
-    const i = cnt[b.def.key]++;
+    const key = b.def.key as WallKey;
+    const im = wallMeshes[key];
+    const i = cnt[key]++;
     const prog = b.done ? 1 : b.prog;
     const f = b.hp / b.mhp;
     _dummy.position.set(b.x, -(1 - prog) * 1.6, b.z);
@@ -85,12 +88,12 @@ export function wallsRebuild() {
     _dummy.updateMatrix();
     im.setMatrixAt(i, _dummy.matrix);
     const dk = (0.45 + 0.55 * f) * (b.def.key === 'wall' ? 1.7 : 1.1);
-    im.instanceColor.setXYZ(i, dk, dk * (0.9 + 0.1 * f), dk * (0.85 + 0.15 * f));
+    im.instanceColor?.setXYZ(i, dk, dk * (0.9 + 0.1 * f), dk * (0.85 + 0.15 * f));
   }
-  for (const key in wallMeshes) {
+  for (const key of WALL_KEYS) {
     const im = wallMeshes[key];
     im.count = cnt[key];
     im.instanceMatrix.needsUpdate = true;
-    im.instanceColor.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
   }
 }

@@ -23,17 +23,17 @@ const Z_LOD2 = 34 * 34;
 const _frus = new THREE.Frustum(),
   _pm = new THREE.Matrix4(),
   _sph = new THREE.Sphere();
-export function frustumUpdate() {
+export function frustumUpdate(): void {
   _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   _frus.setFromProjectionMatrix(_pm);
 }
-export function inView(x, y, z, r) {
+export function inView(x: number, y: number, z: number, r: number): boolean {
   _sph.center.set(x, y, z);
   _sph.radius = r;
   return _frus.intersectsSphere(_sph);
 }
 /** `a` = loop.alpha: 0 shows the previous step, 1 the current one; timers lag by the same amount. */
-export function zRender(a) {
+export function zRender(a: number): void {
   const lag = (1 - a) / SIM_HZ;
   for (const vs of zCrowds) for (const c of vs) c.begin();
   for (const vs of zCrowdsLo) for (const c of vs) c.begin();

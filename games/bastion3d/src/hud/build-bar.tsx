@@ -3,7 +3,7 @@ import type { JSX } from 'preact';
 import { canAfford } from '../buildings.ts';
 import { costText } from '../cost-text.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
-import { place, startPlace } from '../place.js';
+import { place, startPlace } from '../place.ts';
 import { focusGame } from './actions.ts';
 import { BuildingIcon } from './icons.tsx';
 import { hideTip, pressed, refresh, tick, tip } from './state.ts';

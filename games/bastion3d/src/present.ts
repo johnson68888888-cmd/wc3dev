@@ -2,7 +2,7 @@
 import { TEST } from './util.js';
 import { camShake } from './render.js';
 import { fxBlood, fxCrack, fxDebris, fxDecal, fxDust, fxFlash, fxShock, fxSparks, R, Snd } from './fx.js';
-import { inView } from './zombie-view.js';
+import { inView } from './zombie-view.ts';
 import { BLD } from './buildings.ts';
 import { UNIT_KEYS } from './units.ts';
 import { UDEF } from './data/units.ts';
@@ -16,8 +16,9 @@ const SIDE_NAMES = ['东', '西', '南', '北'];
 let lastRiseMsg = -99;
 let wallDust = 0;
 
-/** (x, y, z, v, id) => void per event kind */
-const ON = [];
+/** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
+type OnEvent = (x: number, y: number, z: number, v: number, id: number) => void;
+const ON: OnEvent[] = [];
 ON[E.zombieWake] = () => {
   if (R() < 0.3) Snd.groan();
 };
@@ -149,13 +150,13 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
 };
 
 /** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */
-export function presentEvents() {
+export function presentEvents(): void {
   wallDust = 0;
   for (let i = 0; i < EV.n; i++) ON[EV.kind[i]]?.(EV.x[i], EV.y[i], EV.z[i], EV.v[i], EV.id[i]);
   EV.clear();
 }
 /** New game: forget presentation state of the previous one. */
-export function presentReset() {
+export function presentReset(): void {
   EV.clear();
   lastRiseMsg = -99;
   bossShown.value = false;

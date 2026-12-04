@@ -2,7 +2,7 @@
 import type { JSX } from 'preact';
 import { WAVES } from '../data/game.ts';
 import { G } from '../game.ts';
-import { quickLoad, startGame } from '../session.js';
+import { quickLoad, startGame } from '../session.ts';
 import { canContinue, difficulty, endResult, menuOpen, pressed } from './state.ts';
 
 const DIFFS = [

@@ -5,15 +5,15 @@ import { G, newGame } from './game.ts';
 import { SIM_HZ } from './sim.ts';
 import { loadGame, saveGame } from './save.ts';
 import { readSave, storeSave } from './save-store.ts';
-import { presentReset } from './present.js';
-import { cancelPlace, selectNone } from './place.js';
+import { presentReset } from './present.ts';
+import { cancelPlace, selectNone } from './place.ts';
 import { setSpeed } from './hud/actions.ts';
 import { canContinue, endResult, menuOpen, msg } from './hud/state.ts';
 
 export const loop = createStepLoop(SIM_HZ, 12);
 const SLOT = 'quick';
 
-function enter() {
+function enter(): void {
   presentReset();
   loop.reset();
   cancelPlace();
@@ -25,7 +25,7 @@ function enter() {
   setSpeed(1);
   canvas.focus();
 }
-export function startGame(diff) {
+export function startGame(diff: number): void {
   newGame(diff, (Math.random() * 2 ** 31) | 0);
   enter();
   camFocus(0, 5);
@@ -33,12 +33,12 @@ export function startGame(diff) {
   CAM.tyaw = 0.55;
   msg('建造民居和伐木场发展经济，第一波尸潮 3 分钟后到来', 'good');
 }
-export async function quickSave(quiet = false) {
+export async function quickSave(quiet = false): Promise<void> {
   if (!G.started || G.over) return;
   await storeSave(SLOT, saveGame());
   if (!quiet) msg('已存档（L 读档）', 'good');
 }
-export async function quickLoad() {
+export async function quickLoad(): Promise<void> {
   const s = await readSave(SLOT);
   if (!s) return msg('没有存档');
   loadGame(s);
@@ -47,7 +47,7 @@ export async function quickLoad() {
   msg(`已读档：第 ${G.wave} 波`, 'good');
 }
 /** Shows the menu's continue button when a save exists. */
-export async function offerContinue() {
+export async function offerContinue(): Promise<void> {
   const s = await readSave(SLOT).catch(() => undefined);
   canContinue.value = !!s;
 }

@@ -5,7 +5,7 @@ import { crowdMat } from './util.js';
 import { scene } from './render.js';
 import { Crowd, rangerGeo, sniperGeo, SPIV } from './models.js';
 import { _dummy, blobPush, hpPush } from './fx.js';
-import { inView } from './zombie-view.js';
+import { inView } from './zombie-view.ts';
 import { sel } from './selection.ts';
 import { SOL } from './units.ts';
 import { SIM_HZ } from './sim.ts';
@@ -17,12 +17,12 @@ const marker = new THREE.Mesh(
 );
 marker.visible = false;
 scene.add(marker);
-export function fxMarker(x, z) {
+export function fxMarker(x: number, z: number): void {
   marker.position.set(x, 0.08, z);
   markerT = 0;
   marker.visible = true;
 }
-function markerStep(dt) {
+function markerStep(dt: number): void {
   if (markerT >= 1) {
     marker.visible = false;
     return;
@@ -41,7 +41,10 @@ const solMat = crowdMat({
   veins: false,
   rim: [0.14, 0.11, 0.06],
 });
-const solCrowds = { ranger: new Crowd(rangerGeo, solMat, 400), sniper: new Crowd(sniperGeo, solMat, 400) };
+const solCrowds: Record<string, Crowd> = {
+  ranger: new Crowd(rangerGeo, solMat, 400),
+  sniper: new Crowd(sniperGeo, solMat, 400),
+};
 const ringMax = 400;
 const ringMesh = new THREE.InstancedMesh(
   new THREE.RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2),
@@ -58,7 +61,7 @@ ringMesh.count = 0;
 ringMesh.renderOrder = 3;
 scene.add(ringMesh);
 /** Per display frame (dt real seconds, a = loop.alpha): soldier crowds, selection rings, order marker. */
-export function uRender(dt, a) {
+export function uRender(dt: number, a: number): void {
   const lag = (1 - a) / SIM_HZ;
   markerStep(dt);
   for (const k in solCrowds) solCrowds[k].begin();

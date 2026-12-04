@@ -11,7 +11,7 @@ import { createInput } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
 import { BINDINGS } from './data/bindings.ts';
 import { GU, NOISE, REDUCED } from './util.js';
-export const canvas = document.getElementById('c');
+export const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('c'));
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 const PR = Math.min(devicePixelRatio || 1, 2);
 renderer.setPixelRatio(PR);
@@ -89,19 +89,18 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.
 composer.addPass(bloom);
 composer.addPass(
   new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uTime: GU.uTime, uHurt: { value: 0 } },
+    uniforms: { tDiffuse: { value: null }, uTime: GU.uTime },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uHurt; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; varying vec2 vUv;
     void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 q = vUv - 0.5;
       float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
       c.rgb = max(mix(vec3(lum), c.rgb, 1.12), 0.0);
       c.rgb *= mix(vec3(0.9, 1.0, 1.14), vec3(1.1, 1.0, 0.88), smoothstep(0.02, 0.7, lum)); float r = length(q*vec2(1.15,1.0)); float v = smoothstep(0.9, 0.25, r);
-      c.rgb *= mix(0.4, 1.0, v); c.rgb += vec3(0.5,0.02,0.0) * uHurt * smoothstep(0.35, 0.8, r);
+      c.rgb *= mix(0.4, 1.0, v);
       float g = fract(sin(dot(vUv*vec2(1913.0,1087.0) + fract(uTime)*61.0, vec2(12.9898,78.233)))*43758.5453);
       c.rgb = max(c.rgb + (g-0.5)*0.008, 0.0); gl_FragColor = c; }`,
   }),
 );
-export const vignettePass = composer.passes[composer.passes.length - 1];
 composer.addPass(new OutputPass());
 export const PU = { uScale: { value: 1 } };
 export function onResize() {
@@ -129,8 +128,10 @@ export const CAM = {
   orbit: true,
   /** Middle-button rotation in progress (no edge panning). */
   rotating: false,
+  /** Debug close-up pose overriding the camera (`__view`, `__dbg.CAM.fix`). */
+  fix: /** @type {{ pos: [number, number, number], at: [number, number, number] } | null} */ (null),
 };
-// handlers are attached in controls.js; the camera reads held keys and the mouse position here
+// handlers are attached in controls.ts; the camera reads held keys and the mouse position here
 export const input = createInput(canvas, BINDINGS);
 export function camShake(a) {
   if (!REDUCED) CAM.shake = Math.max(CAM.shake, a);

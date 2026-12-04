@@ -1,50 +1,46 @@
 // init, menu, main loop.
 import { devSnap } from '@wc3dev/devtools';
 import { GU, NO_DRAW, TEST } from './util.js';
-import {
-  CAM,
-  camera,
-  camFocus,
-  camUpdate,
-  composer,
-  groundAt,
-  input,
-  onResize,
-  renderer,
-  scene,
-  vignettePass,
-} from './render.js';
+import { CAM, camera, camFocus, camUpdate, composer, groundAt, input, onResize, renderer, scene } from './render.js';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView, stepFx } from './fx.js';
 import { Z, ZS, zSpawn } from './zombies.ts';
-import { frustumUpdate, zRender } from './zombie-view.js';
+import { frustumUpdate, zRender } from './zombie-view.ts';
 import { BLD, placeBuilding } from './buildings.ts';
-import { bRenderBars, bView } from './building-view.js';
+import { bRenderBars, bView } from './building-view.ts';
 import { damagedBuildings } from './repair.ts';
 import { setLevel } from './upgrade.ts';
 import { SOL, uSpawn } from './units.ts';
 import { sel } from './selection.ts';
-import { uRender } from './unit-view.js';
+import { uRender } from './unit-view.ts';
 import { G, newGame } from './game.ts';
-import { boss, bossView } from './boss-view.js';
+import { boss, bossView } from './boss-view.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { setSpeed } from './hud/actions.ts';
 import { menuOpen } from './hud/state.ts';
 import { minimapBase } from './minimap.ts';
-import { place, placeUpdate, startPlace } from './place.js';
-import { controlsUiUpdate } from './controls.js';
-import { fpsHook, runTests } from './selftest.js';
+import { place, placeUpdate, startPlace } from './place.ts';
+import { controlsUiUpdate } from './controls.ts';
+import { runTests } from './selftest.ts';
 import { stateHash } from './state-hash.ts';
 import { CMD, command } from './commands.ts';
-import { presentEvents } from './present.js';
+import { presentEvents } from './present.ts';
 import { EV } from './events.ts';
 import { replayGame, SIM_HZ, simStep } from './sim.ts';
-import { loop, offerContinue } from './session.js';
+import { loop, offerContinue } from './session.ts';
 import { saveGame, loadGame } from './save.ts';
-function stepAndPresent(dt) {
+declare global {
+  interface Window {
+    /** first frame drawn (e2e waits for it) */
+    __ready?: boolean;
+    /** console / e2e debugging handle */
+    __dbg: Record<string, unknown>;
+  }
+}
+function stepAndPresent(dt: number): void {
   simStep(dt);
   presentEvents();
 }
-mountHud(document.getElementById('hud'));
+mountHud(document.getElementById('hud') as HTMLElement);
 minimapBase();
 newGame(1);
 onResize();
@@ -53,10 +49,9 @@ offerContinue();
 // loop
 let lastT = performance.now(),
   firstFrame = true;
-function frame(now) {
+function frame(now: number): void {
   const rdt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
-  if (fpsHook) fpsHook(now);
   GU.uTime.value += rdt;
   if (G.started) {
     loop.advance(rdt * G.speed, stepAndPresent);
@@ -67,10 +62,7 @@ function frame(now) {
   if (firstFrame) {
     firstFrame = false;
     window.__ready = true;
-    const l = document.getElementById('loading');
-    l.style.opacity = '0';
-    l.style.pointerEvents = 'none'; // fading out: input already goes to the game
-    setTimeout(() => l.remove(), 900);
+    hideLoading();
     if (TEST) {
       menuOpen.value = false;
       setTimeout(runTests, 50);
@@ -78,7 +70,14 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-export function renderFrame(rdt) {
+function hideLoading(): void {
+  const l = document.getElementById('loading');
+  if (!l) return;
+  l.style.opacity = '0';
+  l.style.pointerEvents = 'none'; // fading out: input already goes to the game
+  setTimeout(() => l.remove(), 900);
+}
+export function renderFrame(rdt: number): void {
   const a = G.started ? loop.alpha : 1;
   camUpdate(rdt);
   camera.updateMatrixWorld();
@@ -95,7 +94,6 @@ export function renderFrame(rdt) {
   hpEnd();
   blobEnd();
   bossView(G.speed > 0 ? rdt * G.speed : 0, a);
-  vignettePass.uniforms.uHurt.value = Math.max(0, vignettePass.uniforms.uHurt.value - rdt);
   hudUpdate(rdt);
   controlsUiUpdate();
   renderer.info.reset();
@@ -137,5 +135,5 @@ window.__dbg = {
   startPlace,
   place,
   input,
-  snap: (name) => devSnap(renderer.domElement, name),
+  snap: (name: string) => devSnap(renderer.domElement, name),
 };
