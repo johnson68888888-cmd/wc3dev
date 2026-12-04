@@ -10,6 +10,7 @@ Read before working on rendering, hot paths or anything performance-related.
 | Main-thread JS per frame | ≤ 6 ms | ≤ 12 ms |
 | Sim per step (20 Hz) | ≤ 4 ms | ≤ 8 ms |
 | Draw calls | ≤ 300 | ≤ 150 |
+| Triangles per frame (all passes) | ≤ 10 M | ≤ 3 M |
 | JS allocation per frame | ≈ 0 (no periodic GC in the profile) | same |
 | Open to playable | ≤ 3 s | ≤ 5 s |
 
@@ -38,5 +39,7 @@ and has a matching `@perf` test.
 
 - `devtools` perf HUD (`#perf` in the URL hash): fps, frame time (max), named spans (sim / cpu render), draw calls,
   triangles, pixel ratio.
+- Every game's smoke test opens it with `#perf` and checks the desktop draw-call / triangle budget
+  (`expectInBudget` in `e2e-utils.ts`; runs in the cloud too, counts don't need a GPU).
 - Sim hot spots: `vitest bench`. Frame performance: Playwright `@perf` tests (GPU machines only).
 - A regression of more than 10% versus the last recorded result is a bug. Optimization commits include before/after numbers.

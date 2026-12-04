@@ -1,6 +1,6 @@
 // Playwright smoke tests for the template (run against dist/_template.html).
 import { expect, test } from '@playwright/test';
-import { distUrl, watchErrors } from '../../../e2e-utils.ts';
+import { distUrl, expectInBudget, watchErrors } from '../../../e2e-utils.ts';
 
 type Handle = { __game?: { sim: { world: { phase: string; x: number; z: number; score: number } } } };
 
@@ -18,7 +18,7 @@ test('template: without WebGPU it asks for a current browser', async ({ page }) 
 
 test('template: start, tap the ground, the player walks there', async ({ page }) => {
   const errors = await watchErrors(page);
-  await page.goto(distUrl('_template', '#webgl'));
+  await page.goto(distUrl('_template', '#webgl#perf'));
   await page.click('#start');
   await page.waitForFunction(() => (window as Handle).__game?.sim.world.phase === 'play');
   await page.mouse.click(900, 600);
@@ -27,5 +27,6 @@ test('template: start, tap the ground, the player walks there', async ({ page })
     return !!w && Math.hypot(w.x, w.z) > 2;
   });
   await expect(page.locator('#start')).toBeHidden();
+  await expectInBudget(page);
   expect(errors).toEqual([]);
 });

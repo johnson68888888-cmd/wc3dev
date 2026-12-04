@@ -1,11 +1,11 @@
 // Playwright smoke tests for the boss viewer (dist/boss.html).
 import { expect, test } from '@playwright/test';
-import { distUrl, watchErrors } from '../../../e2e-utils.ts';
+import { distUrl, expectInBudget, watchErrors } from '../../../e2e-utils.ts';
 
 test('boss viewer loads and the act buttons drive the boss', async ({ page }) => {
   const errors = await watchErrors(page);
   // cloud browsers have no WebGPU adapter: run the WebGPU renderer on its WebGL 2 backend
-  await page.goto(distUrl('boss', '#webgl'));
+  await page.goto(distUrl('boss', '#webgl#perf'));
   await page.waitForFunction(() => (window as { __bossReady?: boolean }).__bossReady, null, { timeout: 120_000 });
   await expect(page.locator('#b-walk')).toHaveAttribute('aria-current', 'true');
   await page.click('#b-roar');
@@ -14,6 +14,7 @@ test('boss viewer loads and the act buttons drive the boss', async ({ page }) =>
   await page.click('#b-snd');
   await expect(page.locator('#b-snd')).toHaveText('声音：开');
   await expect(page.locator('#stats')).toContainText('FPS');
+  await expectInBudget(page);
   expect(errors).toEqual([]);
 });
 

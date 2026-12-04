@@ -63,13 +63,16 @@ class Hud implements PerfHud {
       `${Math.round(1000 / avg)} fps · ${avg.toFixed(1)} ms (max ${this.max.toFixed(1)})\n` +
       (parts ? `${parts} ms\n` : '') +
       `${this.calls} calls · ${(this.tris / 1000).toFixed(0)}k tris · ×${this.src.getPixelRatio().toFixed(2)}`;
+    this.el.dataset.calls = String(this.calls);
+    this.el.dataset.tris = String(this.tris);
     this.n = 0;
     this.sum = 0;
     this.max = 0;
   }
 }
 
-/** Mounts the HUD when the URL hash contains `perf`; otherwise returns null (call sites use `hud?.frame(ms)`). */
+/** Mounts the HUD when the URL hash contains `perf`; otherwise returns null (call sites use `hud?.frame(ms)`).
+ *  The element (`#perf-hud`) also carries `data-calls` / `data-tris` for e2e budget checks. */
 export function perfHud(src: PerfSource, parent: HTMLElement = document.body): PerfHud | null {
   return location.hash.includes('perf') ? new Hud(src, parent) : null;
 }

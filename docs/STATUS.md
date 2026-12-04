@@ -49,6 +49,9 @@ Read at the start of every session; update before finishing.
   (foliage only: trunks hidden under the crowns) by distance to the cell rectangle (`data/view.ts`); shadows are
   cast only by coarse proxies on a separate 64 m grid on `SHADOW_LAYER`. Start view: 36.6 M → 6.4 M triangles per
   frame (main + shadow); draw calls 160 (shadow pass 52).
+- Draw-call / triangle budget is tested: every game's smoke test opens it with `#perf` and checks the desktop
+  budget (`expectInBudget`, `e2e-utils.ts`). Boss viewer: arena props and rigid boss parts are merged with
+  `bakeStatic` (procgeo), 475 → 171 calls.
 - Tests: `npm run check` green (30 files, 100 tests: rules, replay, save / load, restart without leaks, quality, cells);
   Playwright 12/12 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
   save / load; boss and template smoke; about 5.5 min).

@@ -5,5 +5,6 @@
 - Browser: `const perf = perfHud(renderer)` returns a HUD only when the URL hash has `perf` (else null). Per frame:
   `perf?.span('sim', ms)` for named spans, then `perf?.frame(msSinceLastFrame)`; shows fps, frame ms (max), spans,
   draw calls, triangles and pixel ratio. It turns `renderer.info.autoReset` off and resets after reading.
+  `#perf-hud` carries `data-calls` / `data-tris` (last frame) for e2e budget checks (`frameStats` in e2e-utils).
 - Node: `import { gameConfig } from '@wc3dev/devtools/vite'`; a game's `vite.config.js` is
   `export default gameConfig(import.meta.dirname)` → single-file build to `<repo>/dist/<game>.html`, dev snapshot endpoint.
