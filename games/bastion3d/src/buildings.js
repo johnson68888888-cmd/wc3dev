@@ -8,6 +8,7 @@ import { camShake, scene } from './render.js';
 import { gBld, gBlock, gClaim, HALF, inMap, M, N, siteUpdate, terrData, terrTex } from './world.js';
 import { FLOW } from './flow.js';
 import { _dummy, addFlame, emit, fireProj, FX, fxDebris, fxDust, fxFlash, fxShock, hpPush, R, Snd } from './fx.js';
+import { SR } from './sim-rng.ts';
 import { inView, Z, zEach, zNearest, zNearestExcept, zSpawn } from './zombies.js';
 import { repairStep } from './upgrade.js';
 import { sel } from './units.js';
@@ -714,7 +715,7 @@ export function bDestroy(b, quiet = false) {
   Snd.crash();
   if (inView(b.x, 1, b.z, 4)) camShake(big ? 0.35 : 0.1);
   if (b.def.key === 'house') {
-    for (let k = 0; k < 4; k++) zSpawn(0, b.x + (R() - 0.5) * 2.4, b.z + (R() - 0.5) * 2.4, true);
+    for (let k = 0; k < 4; k++) zSpawn(0, b.x + (SR.buildings() - 0.5) * 2.4, b.z + (SR.buildings() - 0.5) * 2.4, true);
     G.infected += 4;
     msg(`民居被攻破，涌出 4 只行尸！`, 'warn');
   } else if (b.def.key === 'cc') {

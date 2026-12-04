@@ -7,7 +7,8 @@ import { scene } from './render.js';
 import { blockedAt, cellIdx, cx2w, N } from './world.js';
 import { astar, nearestFree } from './flow.js';
 import { Crowd, rangerGeo, sniperGeo, SPIV } from './models.js';
-import { _dummy, blobPush, fireProj, fxBlood, fxSparks, hpPush, R } from './fx.js';
+import { _dummy, blobPush, fireProj, fxBlood, fxSparks, hpPush } from './fx.js';
+import { SR } from './sim-rng.ts';
 import { inView, Z, zEach, zNearest, zSpawn, ZT } from './zombies.js';
 import { BLD } from './buildings.js';
 import { G } from './game.js';
@@ -50,6 +51,13 @@ export const UDEF = {
 };
 export const SOL = []; // slots are reused; zombies keep slot indices as targets
 let solNextId = 1;
+/** Removes every soldier and restarts ids (new game). */
+export function uClear() {
+  SOL.length = 0;
+  sel.units.clear();
+  sel.b = null;
+  solNextId = 1;
+}
 export const sel = { units: new Set(), b: null };
 export function uSpawn(key, x, z) {
   let k = SOL.findIndex((s) => !s.alive && !s.dying);
@@ -65,11 +73,11 @@ export function uSpawn(key, x, z) {
     dying: false,
     path: null,
     pi: 0,
-    cd: R() * 0.5,
+    cd: SR.units() * 0.5,
     mode: 3,
     mt: 0,
-    ph: R() * TAU,
-    vr: R(),
+    ph: SR.units() * TAU,
+    vr: SR.units(),
     shotT: 9,
     hitT: -99,
     vx: 0,
@@ -325,8 +333,8 @@ export function uUpdate(dt) {
       b.qt = 0;
       b.queue.shift();
       const s = uSpawn(def.key, b.x, b.z + b.def.w / 2 + 0.8);
-      const rx = b.rally ? b.rally[0] : b.x + (R() - 0.5) * 3,
-        rz = b.rally ? b.rally[1] : b.z + b.def.w / 2 + 2.5 + R() * 1.5;
+      const rx = b.rally ? b.rally[0] : b.x + (SR.units() - 0.5) * 3,
+        rz = b.rally ? b.rally[1] : b.z + b.def.w / 2 + 2.5 + SR.units() * 1.5;
       s.path = astar(s.x, s.z, rx, rz);
       s.pi = 0;
       s.gx = rx;

@@ -281,7 +281,8 @@ export function fireProj(sx, sy, sz, zi, dmg, o = {}) {
   });
   if (o.sound !== false) Snd.twang(o.scale > 1.5 ? 1 : 0.35);
 }
-function stepProjs(dt) {
+/** Projectiles are simulation (they deal damage); called from simStep, not from stepFx. */
+export function stepProjs(dt) {
   let n = 0;
   for (let i = projs.length - 1; i >= 0; i--) {
     const p = projs[i];
@@ -559,7 +560,6 @@ export function stepFx(dt) {
     debrisMesh.setMatrixAt(i, _dummy.matrix);
   }
   debrisMesh.instanceMatrix.needsUpdate = true;
-  stepProjs(dt);
   stepFlames();
 }
 

@@ -7,15 +7,18 @@ import { blockedAt, cellIdx, cx2w, gBld, gBlock, gClaim, HALF, inMap, N, NN, WOR
 import { computeFlow, fDist, FLOW, fNext } from './flow.js';
 import { makeBoss } from './models.js';
 import { emit, FX, fxCrack, fxDebris, fxDust, fxFlash, fxShock, fxSparks, projs, R, Snd } from './fx.js';
-import { distToCell, inView, Z, zEach, zIndexOf, zSpawn, ZT } from './zombies.js';
+import { seedSim, SR } from './sim-rng.ts';
+import { distToCell, inView, Z, zEach, zIndexOf, zClear, zSpawn, ZT } from './zombies.js';
 import { bDamage, bDestroy, BLD, placeBuilding, territoryUpdate, wallsRebuild } from './buildings.js';
-import { sel, SOL, uDamage, uSpawn } from './units.js';
+import { SOL, uClear, uDamage, uSpawn } from './units.js';
 import { msg, showEnd } from './ui.js';
 export const G = {
   started: false,
   over: false,
   won: false,
   time: 0,
+  step: 0,
+  seed: 1,
   speed: 1,
   diff: 1,
   gold: 0,
@@ -125,7 +128,7 @@ function startWave(k) {
     fatF = k >= 4 ? 0.04 + 0.012 * k : 0;
   for (let i = 0; i < total; i++) {
     const side = sides[i % sides.length],
-      u = R();
+      u = SR.waves();
     const type = u < fatF ? 2 : u < fatF + runnerF ? 1 : 0;
     G.spawnQ.push({ side, type, t: G.time + (i / total) * (k >= WAVES ? 35 : 12 + k * 1.5) });
   }
@@ -133,7 +136,7 @@ function startWave(k) {
   if (k >= WAVES) {
     G.finalSpawned = true;
     G.bossSpawnT = G.time + 8;
-    G.bossSide = sides[Math.floor(R() * 4)];
+    G.bossSide = sides[Math.floor(SR.waves() * 4)];
   }
   const names = ['东', '西', '南', '北'];
   msg(
@@ -148,7 +151,7 @@ function startWave(k) {
 function pickSides(n) {
   const a = [0, 1, 2, 3];
   for (let i = 3; i > 0; i--) {
-    const j = Math.floor(R() * (i + 1));
+    const j = Math.floor(SR.waves() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a.slice(0, n);
@@ -158,13 +161,13 @@ function spawnFromQueue() {
     const q = G.spawnQ.shift(),
       cells = sideCells[q.side];
     if (!cells.length) continue;
-    const c = cells[Math.floor(R() * cells.length)];
-    zSpawn(q.type, cx2w(c % N) + (R() - 0.5) * 0.8, cx2w((c / N) | 0) + (R() - 0.5) * 0.8, true, G.wave);
+    const c = cells[Math.floor(SR.waves() * cells.length)];
+    zSpawn(q.type, cx2w(c % N) + (SR.waves() - 0.5) * 0.8, cx2w((c / N) | 0) + (SR.waves() - 0.5) * 0.8, true, G.wave);
   }
   if (G.bossSpawnT && G.time >= G.bossSpawnT && G.bossId < 0) {
     G.bossSpawnT = 0;
     const cells = sideCells[G.bossSide],
-      c = cells[Math.floor(R() * cells.length)];
+      c = cells[Math.floor(SR.waves() * cells.length)];
     const i = zSpawn(3, cx2w(c % N), cx2w((c / N) | 0), true, WAVES);
     G.bossId = Z.id[i];
     boss.root.visible = true;
@@ -209,7 +212,7 @@ export const boss = makeBoss({
     const i = zIndexOf(G.bossId);
     if (i >= 0)
       zEach(Z.x[i], Z.z[i], 30, (j) => {
-        if (Z.state[j] === 0) Z.wakeT[j] = 0.2 + R();
+        if (Z.state[j] === 0) Z.wakeT[j] = 0.2 + SR.zombies();
       });
   },
   breath(p, fwd) {
@@ -414,21 +417,22 @@ export function gameOver(win) {
   }
 }
 
-export function newGame(diff) {
+export function newGame(diff, seed = 1) {
+  seedSim(seed);
   for (const b of BLD) if (b.alive) bDestroy(b, true);
   BLD.length = 0;
   gBld.fill(-1);
   gClaim.fill(-1);
   for (let c = 0; c < NN; c++) if (gBlock[c] === 2) gBlock[c] = 0;
-  Z.n = 0;
-  SOL.length = 0;
-  sel.units.clear();
-  sel.b = null;
+  zClear();
+  uClear();
   projs.length = 0;
   Object.assign(G, {
     over: false,
     won: false,
     time: 0,
+    step: 0,
+    seed,
     diff,
     gold: 250,
     wood: 150,

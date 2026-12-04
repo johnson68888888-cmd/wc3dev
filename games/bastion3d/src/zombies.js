@@ -1,13 +1,14 @@
 // zombie horde simulation (structure of arrays), spatial hash, steering, attacks, rendering.
 import './fx.js'; // legacy: keeps the old file evaluation order until sim / render are split (migration step 3)
 import * as THREE from 'three';
-import { angDiff, clamp, TAU } from '@wc3dev/core';
+import { angDiff, clamp, createGridHash, TAU } from '@wc3dev/core';
 import { crowdMat } from './util.js';
 import { camera } from './render.js';
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, HALF, N } from './world.js';
 import { fDist, fNext } from './flow.js';
 import { Crowd, FPIV, ZGEO, ZPIV } from './models.js';
 import { blobPush, fxBlood, fxDecal, fxDust, hpPush, R, Snd } from './fx.js';
+import { SR } from './sim-rng.ts';
 import { bDamage, BLD } from './buildings.js';
 import { SOL, uDamage } from './units.js';
 import { bossStep, G, onBossDeath } from './game.js';
@@ -65,6 +66,12 @@ const Z_ARR = [
   'wave',
 ].map((k) => Z[k]);
 let zNextId = 1;
+/** Removes every zombie and restarts ids (new game). */
+export function zClear() {
+  Z.n = 0;
+  zNextId = 1;
+  hashBuild();
+}
 export const ZS = { live: 0, active: 0, dormant: 0, byType: [0, 0, 0, 0] }; // counts (updated every frame)
 // state: 0 dormant, 1 active, 2 dying.  mode (animation): 0 move, 1 attack, 2 die, 3 idle
 export function zSpawn(type, x, z, active = true, wave = 0) {
@@ -75,23 +82,23 @@ export function zSpawn(type, x, z, active = true, wave = 0) {
   Z.z[i] = z;
   Z.vx[i] = 0;
   Z.vz[i] = 0;
-  Z.yaw[i] = R() * TAU;
+  Z.yaw[i] = SR.zombies() * TAU;
   Z.type[i] = type;
   Z.mhp[i] = Z.hp[i] = type === 3 ? T.hp * G.diff : T.hp;
   Z.state[i] = active ? 1 : 0;
   Z.mode[i] = active ? 0 : 3;
-  Z.ph[i] = R() * TAU;
+  Z.ph[i] = SR.zombies() * TAU;
   Z.mt[i] = 0;
-  Z.vr[i] = R();
-  Z.sc[i] = T.sc[0] + R() * (T.sc[1] - T.sc[0]);
+  Z.vr[i] = SR.zombies();
+  Z.sc[i] = T.sc[0] + SR.zombies() * (T.sc[1] - T.sc[0]);
   Z.id[i] = zNextId++;
   Z.tgt[i] = -1;
-  Z.think[i] = R() * 0.3;
+  Z.think[i] = SR.zombies() * 0.3;
   Z.wakeT[i] = 0;
   Z.hitT[i] = -99;
   Z.wave[i] = wave;
   const k = i * 3,
-    v = 0.95 + R() * 0.45;
+    v = 0.95 + SR.zombies() * 0.45;
   if (type === 1) {
     Z.tint[k] = v * 1.15;
     Z.tint[k + 1] = v * 0.92;
@@ -101,7 +108,7 @@ export function zSpawn(type, x, z, active = true, wave = 0) {
     Z.tint[k + 1] = v * 1.1;
     Z.tint[k + 2] = v * 0.85;
   } else {
-    const g = R() * 0.25;
+    const g = SR.zombies() * 0.25;
     Z.tint[k] = v * (0.95 + g * 0.3);
     Z.tint[k + 1] = v * (1 + g * 0.2);
     Z.tint[k + 2] = v * (0.95 - g * 0.3);
@@ -122,44 +129,14 @@ export function zIndexOf(id) {
 }
 
 // ---------------------------------------------------------------- spatial hash (2 m cells over the map)
-const HC = 2,
-  HN = N / HC,
-  HNN = HN * HN;
-const hStart = new Int32Array(HNN + 1),
-  hFill = new Int32Array(HNN),
-  hList = new Int32Array(MAXZ),
-  hKey = new Int32Array(MAXZ);
-const hk = (x, z) => clamp(Math.floor((x + HALF) / HC), 0, HN - 1) + clamp(Math.floor((z + HALF) / HC), 0, HN - 1) * HN;
+const grid = createGridHash({ cell: 2, minX: -HALF, minZ: -HALF, cols: N / 2, rows: N / 2 });
+/** Re-indexes zombie positions; zUpdate calls it every step, zClear so a new game never sees the old one. */
 function hashBuild() {
-  hStart.fill(0);
-  for (let i = 0; i < Z.n; i++) {
-    const k = hk(Z.x[i], Z.z[i]);
-    hKey[i] = k;
-    hStart[k + 1]++;
-  }
-  for (let k = 1; k <= HNN; k++) hStart[k] += hStart[k - 1];
-  hFill.set(hStart.subarray(0, HNN));
-  for (let i = 0; i < Z.n; i++) hList[hFill[hKey[i]]++] = i;
+  grid.build(Z.n, Z.x, Z.z);
 }
-// Calls fn(i, d2) for every zombie (any state) whose position is within r of (x,z). Indices may be stale (>= Z.n) after removals.
+// Calls fn(i, d2) for every zombie (any state) whose position is within r of (x,z). Skips indices >= Z.n (removed).
 export function zEach(x, z, r, fn) {
-  const x0 = clamp(Math.floor((x - r + HALF) / HC), 0, HN - 1),
-    x1 = clamp(Math.floor((x + r + HALF) / HC), 0, HN - 1);
-  const z0 = clamp(Math.floor((z - r + HALF) / HC), 0, HN - 1),
-    z1 = clamp(Math.floor((z + r + HALF) / HC), 0, HN - 1),
-    rr = r * r;
-  for (let cz = z0; cz <= z1; cz++)
-    for (let cx = x0; cx <= x1; cx++) {
-      const k = cz * HN + cx;
-      for (let q = hStart[k]; q < hStart[k + 1]; q++) {
-        const i = hList[q];
-        if (i >= Z.n) continue;
-        const dx = Z.x[i] - x,
-          dz = Z.z[i] - z,
-          d2 = dx * dx + dz * dz;
-        if (d2 <= rr) fn(i, d2);
-      }
-    }
+  grid.each(x, z, r, fn, Z.n);
 }
 // nearest living zombie within range (prefers awake ones by treating dormant as 30% farther)
 export function zNearest(x, z, range) {
@@ -196,7 +173,7 @@ function zWake(i) {
   Z.think[i] = 0;
   // alarm the rest of the group (staggered)
   zEach(Z.x[i], Z.z[i], 8, (j) => {
-    if (Z.state[j] === 0 && Z.wakeT[j] <= 0) Z.wakeT[j] = 0.25 + R() * 1.2;
+    if (Z.state[j] === 0 && Z.wakeT[j] <= 0) Z.wakeT[j] = 0.25 + SR.zombies() * 1.2;
   });
   if (R() < 0.3) Snd.groan();
 }
@@ -296,7 +273,7 @@ export function zUpdate(dt) {
       }
       Z.think[i] -= dt;
       if (Z.think[i] <= 0) {
-        Z.think[i] = 0.5 + R() * 0.5;
+        Z.think[i] = 0.5 + SR.zombies() * 0.5;
         const c = cellIdx(Z.x[i], Z.z[i]);
         if ((c >= 0 && fDist[c] < 14) || soldierNear(Z.x[i], Z.z[i], 11)) zWake(i);
       }
@@ -312,7 +289,7 @@ export function zUpdate(dt) {
     // --- choose what to do
     Z.think[i] -= dt;
     if (Z.think[i] <= 0) {
-      Z.think[i] = 0.25 + R() * 0.25;
+      Z.think[i] = 0.25 + SR.zombies() * 0.25;
       Z.tgt[i] = nearestSoldier(x, z, Z_SOL_RANGE);
     }
     let dx = 0,

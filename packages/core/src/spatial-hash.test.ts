@@ -21,3 +21,11 @@ it('matches brute force', () => {
     expect(got.sort((a, b) => a - b)).toEqual(want);
   }
 });
+
+it('skips indices at or above the limit', () => {
+  const g = createGridHash({ cell: 1, minX: 0, minZ: 0, cols: 4, rows: 4 });
+  g.build(3, [1, 1, 1], [1, 1, 1]);
+  const got: number[] = [];
+  g.each(1, 1, 1, (i) => got.push(i), 2);
+  expect(got.sort()).toEqual([0, 1]);
+});

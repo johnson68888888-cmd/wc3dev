@@ -13,8 +13,8 @@ export interface GridHashOptions {
 export interface GridHash {
   /** Index points 0..n-1 at (xs[i], zs[i]). Arrays are kept by reference for distance checks in `each`. */
   build(n: number, xs: ArrayLike<number>, zs: ArrayLike<number>): void;
-  /** Calls fn(i, d2) for each indexed point within r of (x, z). */
-  each(x: number, z: number, r: number, fn: (i: number, d2: number) => void): void;
+  /** Calls fn(i, d2) for each indexed point within r of (x, z); skips i >= limit (points removed since build). */
+  each(x: number, z: number, r: number, fn: (i: number, d2: number) => void, limit?: number): void;
 }
 
 export function createGridHash(o: GridHashOptions): GridHash {
@@ -48,7 +48,7 @@ export function createGridHash(o: GridHashOptions): GridHash {
         list[fill[k]++ as number] = i;
       }
     },
-    each(x, z, r, fn) {
+    each(x, z, r, fn, limit = Number.POSITIVE_INFINITY) {
       const x0 = cx(x - r);
       const x1 = cx(x + r);
       const z0 = cz(z - r);
@@ -59,6 +59,7 @@ export function createGridHash(o: GridHashOptions): GridHash {
           const k = gz * o.cols + gx;
           for (let q = start[k] as number; q < (start[k + 1] as number); q++) {
             const i = list[q] as number;
+            if (i >= limit) continue;
             const dx = (px[i] as number) - x;
             const dz = (pz[i] as number) - z;
             const d2 = dx * dx + dz * dz;

@@ -17,17 +17,23 @@ import {
   vignettePass,
 } from './render.js';
 import { computeFlow, FLOW } from './flow.js';
-import { blobBegin, blobEnd, hpBegin, hpEnd, stepFx } from './fx.js';
+import { createStepLoop } from '@wc3dev/core';
+import { blobBegin, blobEnd, hpBegin, hpEnd, stepFx, stepProjs } from './fx.js';
 import { frustumUpdate, Z, zRender, ZS, zSpawn, zUpdate } from './zombies.js';
 import { BLD, bRenderBars, bUpdate, placeBuilding } from './buildings.js';
 import { damagedBuildings, repairCmd, setLevel, upgradeBuilding } from './upgrade.js';
-import { sel, SOL, uRender, uSpawn, uUpdate } from './units.js';
+import { sel, SOL, uOrder, uRender, uSpawn, uUpdate } from './units.js';
 import { boss, bossRender, callWaveNow, G, gameUpdate, newGame } from './game.js';
 import { $, miniBaseDraw, msg, setSpeed, uiUpdate } from './ui.js';
 import { place, placeUpdate, startPlace } from './place.js';
 import { controlsUiUpdate } from './controls.js';
 import { fpsHook, runTests } from './selftest.js';
+import { stateHash } from './state-hash.ts';
+/** Fixed simulation rate; rendering runs at display rate (no interpolation yet, hence 60 Hz, not 20). */
+export const SIM_HZ = 60;
+const loop = createStepLoop(SIM_HZ, 12);
 export function simStep(dt) {
+  G.step++;
   G.time += dt;
   if (FLOW.dirty && G.time - FLOW.last >= 0.4) {
     computeFlow();
@@ -37,7 +43,7 @@ export function simStep(dt) {
   bUpdate(dt);
   uUpdate(dt);
   zUpdate(dt);
-  stepFx(dt);
+  stepProjs(dt);
 }
 miniBaseDraw();
 newGame(1);
@@ -53,7 +59,8 @@ for (const b of diffButtons) {
   });
 }
 function startGame() {
-  newGame(chosenDiff);
+  newGame(chosenDiff, (Math.random() * 2 ** 31) | 0);
+  loop.reset();
   G.started = true;
   CAM.orbit = false;
   camFocus(0, 5);
@@ -76,14 +83,10 @@ function frame(now) {
   lastT = now;
   if (fpsHook) fpsHook(now);
   GU.uTime.value += rdt;
-  if (G.started && G.speed > 0) {
-    let left = rdt * G.speed;
-    while (left > 1e-6) {
-      const d = Math.min(0.05, left);
-      simStep(d);
-      left -= d;
-    }
-  } else if (!G.started) stepFx(rdt);
+  if (G.started) {
+    loop.advance(rdt * G.speed, simStep);
+    stepFx(rdt * G.speed);
+  } else stepFx(rdt);
   renderFrame(rdt);
   if (firstFrame) {
     firstFrame = false;
@@ -134,9 +137,11 @@ window.__dbg = {
   renderer,
   camFocus,
   simStep,
+  stateHash,
   newGame,
   zSpawn,
   uSpawn,
+  uOrder,
   placeBuilding,
   groundAt,
   boss,
