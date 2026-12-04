@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "npm run dev -w @wc3dev/bastion3d",
     "build": "npm run build --workspaces --if-present",
-    "check": "biome check --diagnostic-level=warn --error-on-warnings --reporter=summary . && tsc -p . && node scripts/tsc-sims.mjs && vitest run --reporter=dot",
+    "check": "biome check --diagnostic-level=warn --error-on-warnings --reporter=summary . && tsc -p . && node scripts/tsc-sims.mjs && knip --no-progress && vitest run --reporter=dot",
     "fix": "biome check --write .",
     "test": "vitest run",
     "bench": "vitest bench --run --config vitest.bench.config.ts --reporter=verbose",
@@ -21,15 +21,11 @@
     "@biomejs/biome": "^2.6.10",
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "knip": "^6.51.1",
+    "preact": "^11.2.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
-    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
-  },
-  "dependencies": {
-    "@preact/signals": "^2.11.4",
-    "@types/three": "^0.187.0",
-    "preact": "^11.2.0",
-    "three": "^0.187.0"
   }
 }

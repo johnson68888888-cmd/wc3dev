@@ -42,6 +42,8 @@ Read at the start of every session; update before finishing.
   particles / flame / shock / surface materials / slam cracks / graded post are `packages/render` (shared with
   bastion3d; each game's lighting numbers are its `STAGE` data table); controls are Preact.
 - Size limits are enforced by Biome: functions ≤ 50 lines, files ≤ 300 lines (tests and e2e specs included).
+- Dead code is checked by knip in `npm run check`: unused files, exports (package entry points are the public API)
+  and dependencies fail the check.
 - Adaptive quality: every game drives `autoQuality` (`packages/render/quality.ts`): the median frame interval
   of 30 frames steps down one ladder (pixel ratios above 1, then the game's `DETAIL` levels — shadow map 4096 →
   1024, forest LOD distance × 0.5 — alternating with ratios 1 … 0.6) when over budget × 1.2 and probes back up

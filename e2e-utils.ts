@@ -39,7 +39,7 @@ export const nextFrames = (page: Page, n: number): Promise<void> =>
   );
 
 /** Draw calls and triangles of the last frame, from the perf HUD (the page must be opened with `#perf`). */
-export async function frameStats(page: Page): Promise<{ calls: number; tris: number }> {
+async function frameStats(page: Page): Promise<{ calls: number; tris: number }> {
   const hud = page.locator('#perf-hud[data-calls]');
   // the HUD refreshes on the next frame after 0.5 s; one software-rendered frame can take tens of seconds in CI
   await hud.waitFor({ timeout: 90_000 });

@@ -2,9 +2,9 @@
 import { angDiff } from '@wc3dev/core';
 
 export type Device = 'mouse' | 'touch';
-export type MouseButton = 'left' | 'middle' | 'right';
-export type MouseTrigger = `mouse:${MouseButton}:${'press' | 'tap' | 'drag'}`;
-export type TouchTrigger = `touch:${'press' | 'tap' | 'drag' | 'longpress' | 'pinch'}`;
+type MouseButton = 'left' | 'middle' | 'right';
+type MouseTrigger = `mouse:${MouseButton}:${'press' | 'tap' | 'drag'}`;
+type TouchTrigger = `touch:${'press' | 'tap' | 'drag' | 'longpress' | 'pinch'}`;
 export type GestureTrigger = MouseTrigger | TouchTrigger;
 export type Phase = 'once' | 'start' | 'move' | 'end';
 

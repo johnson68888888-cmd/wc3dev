@@ -104,7 +104,7 @@ export function vary(c: V3, id: F, amt: number): V3 {
 }
 
 /** One texel of a pattern: albedo (linear), height (or alpha) and roughness, all about [0, 1]. */
-export interface Texel {
+interface Texel {
   alb: V3;
   h: F;
   r: F;

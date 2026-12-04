@@ -25,7 +25,7 @@ export function fbm(p: Node<'vec3'>): Node<'float'> {
 }
 
 /** Two hashes in [0, 1) of a 2D point. */
-export function hash22(p: Node<'vec2'>): Node<'vec2'> {
+function hash22(p: Node<'vec2'>): Node<'vec2'> {
   const q = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
   return fract(sin(q).mul(43758.5453));
 }

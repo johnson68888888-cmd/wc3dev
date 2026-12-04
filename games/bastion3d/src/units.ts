@@ -136,7 +136,7 @@ export function uDamage(s: Soldier, dmg: number): void {
 }
 
 /** Sends soldiers on a new path to (x, z); the goal is remembered for re-pathing when stuck. */
-export function uGo(s: Soldier, x: number, z: number): void {
+function uGo(s: Soldier, x: number, z: number): void {
   s.path = astar(s.x, s.z, x, z);
   s.pi = 0;
   s.gx = x;

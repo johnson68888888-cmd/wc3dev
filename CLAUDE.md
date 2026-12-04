@@ -28,7 +28,7 @@
 | 3D | three 0.187 **WebGPURenderer + TSL**（不用 WebGLRenderer，不写 GLSL） |
 | UI | Preact 11 + @preact/signals（不用 innerHTML） |
 | 测试 | Vitest 5（逻辑 + `bench`，Node 里跑）；Playwright（冒烟、交互、截图、性能） |
-| 检查 / 格式化 | Biome 2 |
+| 检查 / 格式化 | Biome 2；knip（死代码 / 未用依赖，`npm run check` 里跑） |
 | 包管理 / CI | npm workspaces（提交 lockfile）；GitHub Actions 跑 check + build + 冒烟 |
 
 按需引入并登记：ECS（如 bitecs）、物理、寻路、音频等。

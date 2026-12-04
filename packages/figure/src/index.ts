@@ -5,4 +5,4 @@ export { Figure, figureGeo } from './figure.ts';
 export type { WeaponOpts, WeaponType } from './gear.ts';
 export type { ArmOpts, HandOpts, LegOpts } from './limbs.ts';
 export type { FigRagOpts, FigureOpts, Paint, Prims, Radius } from './prims.ts';
-export { armPart, FIG_COL, FIG_PIV, JOINT, legPart, WEAPON_PART } from './rig.ts';
+export { FIG_COL, FIG_PIV } from './rig.ts';

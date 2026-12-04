@@ -33,7 +33,7 @@ type F = THREE.Node<'float'>;
 type V = THREE.Node<'vec3'>;
 type Rgb = readonly [number, number, number];
 
-export type CrowdKind = 'zombie' | 'soldier' | 'runner';
+type CrowdKind = 'zombie' | 'soldier' | 'runner';
 export interface CrowdMatOpts {
   kind: CrowdKind;
   /** pivots: hips, neck, shoulder L / R, hip L / R */

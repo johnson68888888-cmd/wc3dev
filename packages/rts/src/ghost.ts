@@ -26,7 +26,7 @@ const BAD_RGB: Rgb = [1.8, 0.25, 0.15];
 const WHITE: Rgb = [1, 1, 1];
 
 /** Additive fresnel + scan-line overlay in `col` (instanced meshes multiply in their instance colour). */
-export function ghostOverlayMat(time: Time, col: Rgb = OK_RGB): THREE.MeshBasicNodeMaterial {
+function ghostOverlayMat(time: Time, col: Rgb = OK_RGB): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   m.blending = THREE.AdditiveBlending;
   m.polygonOffset = true;

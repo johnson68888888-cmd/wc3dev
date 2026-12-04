@@ -2,7 +2,7 @@
 import { createEvents, createSoA, type Events, type Rng, rngStream, type SoA } from '@wc3dev/core';
 import { GAME } from './data/game.ts';
 
-export const COIN = { x: Float32Array, z: Float32Array };
+const COIN = { x: Float32Array, z: Float32Array };
 
 export type Phase = 'ready' | 'play' | 'over';
 

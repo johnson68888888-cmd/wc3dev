@@ -12,7 +12,6 @@ key, mouse and touch triggers in one place. Pen counts as touch.
   `afterPinch`, `stop()` (ignore the rest of this pointer's gesture).
 - Press fires on down; then either tap (released within `tapPx`) or drag. Touch long press fires instead of tap.
   Two fingers: pinch (drag of the first finger ends); the finger left over continues as a drag (`afterPinch`).
-- `createRecognizer(emit, opts?)`: the DOM-free state machine, for tests.
 
 ```ts
 import { createInput, type Bindings } from '@wc3dev/input';

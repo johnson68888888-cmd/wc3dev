@@ -15,14 +15,14 @@ import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.ts';
 import { MAXZ, Z } from './zombies.ts';
 
-export const SAVE_VERSION = 3; // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses
+const SAVE_VERSION = 3; // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses
 
 type ZCol = Exclude<keyof typeof Z, 'n' | 'nextId'>;
 type ZArray = (typeof Z)[ZCol];
 const Z_COLS = Object.keys(Z).filter((k) => k !== 'n' && k !== 'nextId') as ZCol[];
 
-export type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
-export type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
+type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
+type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
 
 /** Plain data and typed arrays only: store it with IndexedDB or postMessage as is. */
 export interface Save {

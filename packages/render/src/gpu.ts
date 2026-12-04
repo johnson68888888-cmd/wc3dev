@@ -4,7 +4,7 @@ import { type PerspectiveCamera, WebGPURenderer } from 'three/webgpu';
 type GpuNavigator = Navigator & { gpu?: { requestAdapter(): Promise<unknown> } };
 
 /** True when the browser hands out a WebGPU adapter (headless cloud Chromium has `navigator.gpu` but no adapter). */
-export async function hasWebGPU(): Promise<boolean> {
+async function hasWebGPU(): Promise<boolean> {
   const gpu = (navigator as GpuNavigator).gpu;
   return !!gpu && !!(await gpu.requestAdapter());
 }
@@ -34,7 +34,7 @@ declare global {
   }
 }
 
-export const NO_WEBGPU_TEXT = '需要最新版浏览器（支持 WebGPU 的 Chrome / Edge / Safari / Firefox）';
+const NO_WEBGPU_TEXT = '需要最新版浏览器（支持 WebGPU 的 Chrome / Edge / Safari / Firefox）';
 
 /** createRenderer, or: show NO_WEBGPU_TEXT in `el`, set window.__noWebGPU and never resolve (nothing can run). */
 export async function rendererOrStop(

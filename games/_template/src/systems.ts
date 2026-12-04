@@ -6,7 +6,7 @@ import type { World } from './world.ts';
 
 export type System = (w: World, dt: number) => void;
 
-export function move(w: World, dt: number): void {
+function move(w: World, dt: number): void {
   w.px = w.x;
   w.pz = w.z;
   const dx = w.tx - w.x;
@@ -18,7 +18,7 @@ export function move(w: World, dt: number): void {
   w.z += (dz / d) * s;
 }
 
-export function collect(w: World): void {
+function collect(w: World): void {
   const { coins } = w;
   const { x, z } = coins.cols;
   const r2 = GAME.reach * GAME.reach;
@@ -45,14 +45,14 @@ export function spawnCoin(w: World): void {
   w.events.emit(EV.spawn, cx, 0, cz, 0, i);
 }
 
-export function spawn(w: World, dt: number): void {
+function spawn(w: World, dt: number): void {
   w.spawnCd -= dt;
   if (w.spawnCd > 0) return;
   w.spawnCd = rearm(w.spawnCd, GAME.spawnEvery, dt);
   spawnCoin(w);
 }
 
-export function clock(w: World, dt: number): void {
+function clock(w: World, dt: number): void {
   w.time = Math.max(0, w.time - dt);
   if (w.time > 0) return;
   w.phase = 'over';

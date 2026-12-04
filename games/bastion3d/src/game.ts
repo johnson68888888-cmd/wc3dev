@@ -13,7 +13,7 @@ import { spawnDormant, spawnFromQueue, waveClock } from './waves.ts';
 import { type ZType, Z, zClear } from './zombies.ts';
 
 /** A queued wave zombie: map side 0..3, zombie type, spawn time. */
-export interface Spawn {
+interface Spawn {
   side: number;
   type: ZType;
   t: number;

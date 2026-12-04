@@ -8,7 +8,7 @@ import { createWorld, type World } from './world.ts';
 export type { Cmd } from './commands.ts';
 export { GAME } from './data/game.ts';
 export { EV } from './events.ts';
-export type { Phase, World } from './world.ts';
+export type { Phase } from './world.ts';
 
 export type Sim = {
   readonly world: World;

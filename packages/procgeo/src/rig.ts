@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { spikeGeo } from './tube.ts';
 import type { Mat, Scale, Vec3 } from './types.ts';
 
-export const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0);
 
 export function add(
   parent: THREE.Object3D,

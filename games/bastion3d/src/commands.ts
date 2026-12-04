@@ -82,7 +82,3 @@ export const CMD = createCommands<World, Cmd>(TABLE);
 export function command(c: Cmd): string {
   return CMD.run(G, G.step, c) ?? '';
 }
-/** Would `c` be accepted now? '' if yes, else the reason (UI previews). */
-export function commandCheck(c: Cmd): string {
-  return CMD.check(G, c) ?? '';
-}

@@ -3,25 +3,22 @@ export { bumpNormal } from './bump.ts';
 export { type CellLevel, type CellOpts, type CellPart, type Eye, InstanceCells, SHADOW_LAYER } from './cells.ts';
 export { Impacts, impactCracks } from './cracks.ts';
 export { flameMat, type ShockMat, shockMat } from './fx-mats.ts';
-export { createRenderer, fitWindow, hasWebGPU, NO_WEBGPU_TEXT, type RendererOpts, rendererOrStop } from './gpu.ts';
+export { createRenderer, fitWindow, type RendererOpts, rendererOrStop } from './gpu.ts';
 export { sstep } from './math.ts';
 export { ModelInstances, type ModelInstancesOpts, type ModelPart, type ModelSlot } from './model-instances.ts';
-export { fbm, hash22, snoise, voronoiEdge } from './noise.ts';
+export { fbm, snoise } from './noise.ts';
 export { emit, type Motion, makePoints, motion, type Points, stepPoints } from './particles.ts';
 export { type GradeOpts, gradedPipeline } from './post.ts';
 export {
   type AutoQualityOptions,
   autoQuality,
-  createQuality,
   type PixelRatioTarget,
-  pixelLevels,
   type Quality,
   type QualityOptions,
-  qualityLadder,
   type Step,
 } from './quality.ts';
 export { release } from './release.ts';
-export { type NightSkyOpts, nightSky } from './sky.ts';
+export type { NightSkyOpts } from './sky.ts';
 export { type NightStage, type NightStageOpts, nightStage } from './stage.ts';
 export { warmUp } from './warm.ts';
 export { type SurfKind, type SurfOpts, type SurfUniforms, surfMat } from './surf-mat.ts';

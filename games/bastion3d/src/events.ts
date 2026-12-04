@@ -46,7 +46,6 @@ export const E = {
   /** id = building id (torn down by the player) */
   demolished: 23,
 } as const;
-export type EventKind = (typeof E)[keyof typeof E];
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */
 export const EV = createEvents(1024);

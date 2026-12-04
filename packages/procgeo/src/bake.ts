@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Plain single-material meshes only: instanced / skinned meshes, points, lines and sprites are left alone. */
-export function bakeable(o: THREE.Object3D): o is THREE.Mesh {
+function bakeable(o: THREE.Object3D): o is THREE.Mesh {
   const m = o as THREE.Mesh & { isInstancedMesh?: boolean; isSkinnedMesh?: boolean };
   return !!m.isMesh && !m.isInstancedMesh && !m.isSkinnedMesh && !Array.isArray(m.material);
 }

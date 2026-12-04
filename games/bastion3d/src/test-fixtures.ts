@@ -83,10 +83,3 @@ export function wallRing(
     }
   return out;
 }
-
-/** Zombies alive and not dead (state < 2). */
-export function liveZombies(): number {
-  let n = 0;
-  for (let i = 0; i < Z.n; i++) if (Z.state[i] < 2) n++;
-  return n;
-}

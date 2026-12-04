@@ -18,6 +18,8 @@
     "@wc3dev/render": "*",
     "@wc3dev/brute": "*",
     "@wc3dev/sfx": "*",
-    "three": "*"
+    "three": "*",
+    "@preact/signals": "*",
+    "preact": "*"
   }
 }

@@ -92,7 +92,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/cracks.test.ts` Vitest: Impacts slot ring.
 - `packages/render/src/cracks.ts` Impacts (slam slot ring) + impactCracks: radial / cellular slam cracks from impact slots that darken, glow and fade.
 - `packages/render/src/fx-mats.ts` flameMat / shockMat: billboard flame and ground shock-ring materials.
-- `packages/render/src/gpu.ts` createRenderer / hasWebGPU: WebGPU start-up, WebGL 2 backend only when allowed.
+- `packages/render/src/gpu.ts` createRenderer / rendererOrStop: WebGPU start-up, WebGL 2 backend only when allowed.
 - `packages/render/src/index.ts` public API.
 - `packages/render/src/math.ts` sstep: smoothstep with falling edges (WGSL-safe).
 - `packages/render/src/model-instances.test.ts` ModelInstances: up-front meshes, stable slots on removal, growth.
@@ -102,7 +102,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/particles.ts` Points pools: instanced soft sprites, emit, stepPoints (no allocations), motion defaults.
 - `packages/render/src/post.ts` gradedPipeline: MSAA scene pass, bloom, grade (saturation, tint, vignette, grain).
 - `packages/render/src/quality.test.ts` Quality governor: step down, median, probe up at vsync, ban doubling, renderer wiring.
-- `packages/render/src/quality.ts` createQuality / qualityLadder / autoQuality: median frame time steps render scale and detail down, probes back up.
+- `packages/render/src/quality.ts` autoQuality (createQuality, qualityLadder inside): median frame time steps render scale and detail down, probes back up.
 - `packages/render/src/release.test.ts` release reaches the whole subtree and leaves shared geometry / materials alone.
 - `packages/render/src/release.ts` release(root): dispose events so the renderer frees per-object state of dropped meshes.
 - `packages/render/src/sky.ts` nightSky: moon, stars, clouds and fog horizon dome that follows the camera.
