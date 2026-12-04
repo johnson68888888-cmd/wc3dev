@@ -1,9 +1,9 @@
 # @wc3dev/figure
 
-Parametric humanoids for GPU-animated instanced crowds (one merged geometry, rig part per vertex).
+Parametric humanoids for GPU-animated instanced crowds (one merged geometry, rig part per vertex). Strict TS;
+every part's option bag has an exported type.
 
-## figure.js
-```js
+```ts
 const geo = figureGeo(F => {
   F.torso({ col }); F.hips({ col }); F.belt({}); F.neck({ col: skin }); F.head({ col: skin });
   F.hat('kettle', { col: FIG_COL.steel });
@@ -12,12 +12,13 @@ const geo = figureGeo(F => {
 }, { lod: false, lump: 0.04 });
 ```
 Rig parts 0 torso, 1 head, 2/3 left/right arm, 4/5 left/right leg, 6 weapon (follows the right arm);
-pivots `FIG_PIV`; facing +z, 1.75 m tall. `aSkin`: 0 cloth, 1 skin (veins), 2 glowing eyes.
+pivots `FIG_PIV`, joints `JOINT` (`F.J`), colours `FIG_COL` (`F.C`); facing +z, 1.75 m tall. `aSkin`: 0 cloth, 1 skin (veins), 2 glowing eyes.
 - Body: `torso({w, h, d, hunch, belly, chest})`, `hips`, `neck`, `head({zombie, jaw, s, nose, ears})`,
   `hair({style: 'short'|'long'|'tufts'})`.
 - Limbs (one continuous tube each, boundary painted on): `arm(side, {sleeve: 'long'|'short'|'none'|'torn',
   glove, claw, cuff, r})`, `leg(side, {pants: 'long'|'torn'|'shorts'|'none', boot, bootH, cuff, r})`, `hand`.
 - Clothing / gear: `skirt({y0, h, r0, r1, jag, open})`, `belt`, `strap`, `pouch`, `collar`, `scarf`,
   `hat('kettle'|'brim'|'hood'|'cap')`, `quiver`, `pack({roll})`, `weapon('crossbow'|'rifle'|'club')`, `wound`.
-- Raw primitives for custom bodies: `F.T`, `F.TC`, `F.B`, `F.D`, `F.box`, `F.beam`, `F.rag`, `F.fine(fn)` (skipped in LOD).
+- Raw primitives for custom bodies (arrow properties, safe to destructure): `F.T`, `F.TC`, `F.B`, `F.D`, `F.box`,
+  `F.beam`, `F.rag`, `F.put`, `F.fine(fn)` (skipped in LOD).
 - Weapons are modelled hanging down the right arm (muzzle -y); rotating the arm forward ~1.5 rad aims them.

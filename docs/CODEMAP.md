@@ -33,7 +33,15 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/devtools/src/index.js` @wc3dev/devtools public API (browser side).
 - `packages/devtools/src/snap.js` dev helper: save what the WebGL canvas shows to <repo>/.snaps/<name>.png through the dev server (POST /__snap)
 - `packages/devtools/vite.js` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
-- `packages/figure/src/index.js` parametric humanoid builder for GPU-animated crowds.
+- `packages/figure/src/body.ts` torso, hips, neck, head (zombie face), hair.
+- `packages/figure/src/clothing.ts` skirts / coat tails, belts, straps, pouches, collars, scarves, hats, wounds.
+- `packages/figure/src/figure.test.ts` Vitest: figure attributes, rig parts, LOD, size.
+- `packages/figure/src/figure.ts` Figure builder (part methods) and figureGeo (merged crowd geometry).
+- `packages/figure/src/gear.ts` quiver, pack, weapons (crossbow, rifle, club).
+- `packages/figure/src/index.ts` public API (re-exports).
+- `packages/figure/src/limbs.ts` arms, hands, legs: one tube each with the clothing boundary painted on.
+- `packages/figure/src/prims.ts` Prims: tagged tube / blob / box / beam / rag primitives and the low LOD.
+- `packages/figure/src/rig.ts` FIG_PIV, FIG_COL, JOINT, part ids per side.
 - `packages/input/src/index.ts` @wc3dev/input public API.
 - `packages/input/src/gestures.ts` Pure gesture recognizer: pointer samples in, press / tap / drag / longpress / pinch out. No DOM.
 - `packages/input/src/gestures.test.ts` Tests: gesture recognizer.
