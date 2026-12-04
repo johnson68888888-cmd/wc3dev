@@ -145,11 +145,11 @@ function forest(): void {
   const pineList = trees.filter((t) => t.kind === 0);
   const half = [pineList.filter((_, i) => i % 2 === 0), pineList.filter((_, i) => i % 2 === 1)];
   const dead = trees.filter((t) => t.kind === 1).map(matrixOf);
-  const deadFar = { geo: deadTreeGeo(true), mat: M.bark };
+  const deadFar = { geo: deadTreeGeo(1), mat: M.bark };
   pines(half[0] as TreeAt[], 11, 9, folMat);
   pines(half[1] as TreeAt[], 23, 8, folMat);
   visibleCells(dead, { near: { geo: deadTreeGeo(), mat: M.bark }, far: deadFar });
-  shadowCells(dead, [deadFar]);
+  shadowCells(dead, [deadFar], [{ geo: deadTreeGeo(2), mat: M.bark }]);
   // outside the map: always coarse foliage only, no shadows
   const ring = farRing();
   const rm = ring.map(matrixOf);
@@ -161,7 +161,7 @@ function forest(): void {
 /** Decorative rocks off the roads. */
 function rocks(): void {
   const r = rng(WORLD_SEED + 5);
-  const im = new THREE.InstancedMesh(blobGeo(lumpy(1, 0.6, 0.9, 0.35, 1.3, 3), 20, 14), M.rock, 320);
+  const im = new THREE.InstancedMesh(blobGeo(lumpy(1, 0.6, 0.9, 0.35, 1.3, 3), 12, 8), M.rock, 320);
   im.castShadow = true;
   im.receiveShadow = true;
   let n = 0;

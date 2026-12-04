@@ -52,8 +52,9 @@ Read at the start of every session; update before finishing.
   cast only by coarse proxies on a separate 64 m grid on `SHADOW_LAYER`. Each cell is culled by its box against
   the one pass that draws it (main camera, or the moon's `stage.shadowFrustum()`; three's own per-mesh sphere test
   is loose for flat 64 m cells). Shadow proxies switch to flat cards (half the triangles) beyond the visible far-LOD
-  distance. Start view: 36.6 M → 4.5 M triangles per frame (main + shadow), 127 draw calls; lowest detail level
-  3.0 M, 119 calls (phone budget: 3 M, 150). 40 m shadow cells would save another 0.5 M for +22 calls.
+  distance (dead trees also drop their twigs). Start view: 36.6 M → 4.1 M triangles per frame (main + shadow),
+  127 draw calls; lowest detail level 2.4 M, 119 calls (phone budget: 3 M, 150). 40 m shadow cells would save
+  another 0.5 M for +22 calls.
 - Draw-call / triangle budget is tested: every game's smoke test opens it with `#perf` and checks the desktop
   budget (`expectInBudget`, `e2e-utils.ts`). Boss viewer: arena props and rigid boss parts are merged with
   `bakeStatic` (procgeo), 475 → 171 calls.

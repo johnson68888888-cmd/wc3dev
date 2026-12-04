@@ -109,8 +109,16 @@ export function pineGeos(seed: number, whorls = 9, lod: 0 | 1 | 2 = 0): PineGeo 
   return { fol: C.geometry(), trunk, H };
 }
 
-/** `far`: distant LOD from the same seed (same branches, fewer tube segments). */
-export function deadTreeGeo(far = false): THREE.BufferGeometry {
+/** Tube segments (along, around trunk, around branches) per LOD: 0 near, 1 far, 2 distant shadow proxy. */
+const DEAD_SEGS = [
+  [6, 8, 5],
+  [3, 5, 3],
+  [2, 4, 3],
+] as const;
+
+/** `lod` > 0: coarser tree from the same seed (same branches, fewer segments); 2 also drops the twigs. */
+export function deadTreeGeo(lod: 0 | 1 | 2 = 0): THREE.BufferGeometry {
+  const [tub, radTrunk, radBranch] = DEAD_SEGS[lod];
   const r = rng(77);
   const parts: THREE.BufferGeometry[] = [];
   const jitter = (sx: number, sy: number, y0 = -0.5): THREE.Vector3 =>
@@ -125,10 +133,8 @@ export function deadTreeGeo(far = false): THREE.BufferGeometry {
       pts.push(p);
     }
     const spine = pts.map((v) => [v.x, v.y, v.z] as const);
-    const o = far
-      ? { tub: 3, rad: depth === 0 ? 5 : 3, lump: 0.15, freq: 3, cap0: false }
-      : { tub: 6, rad: depth === 0 ? 8 : 5, lump: 0.15, freq: 3, cap0: depth > 0 };
-    parts.push(tubeGeo(spine, (t) => rad * (1 - t * 0.75), o));
+    const o = { tub, rad: depth === 0 ? radTrunk : radBranch, lump: 0.15, freq: 3, cap0: lod === 0 && depth > 0 };
+    if (lod < 2 || depth < 2) parts.push(tubeGeo(spine, (t) => rad * (1 - t * 0.75), o));
     if (depth >= 2) return;
     const c = new THREE.CatmullRomCurve3(pts);
     for (let i = 0; i < 3; i++) {
