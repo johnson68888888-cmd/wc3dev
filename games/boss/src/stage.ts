@@ -1,5 +1,5 @@
 // WebGPU renderer, scene, fog, lights, night sky, post (bloom + grade) and resize.
-import { createRenderer, gradedPipeline, nightSky } from '@wc3dev/render';
+import { autoPixelRatio, createRenderer, gradedPipeline, nightSky } from '@wc3dev/render';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as THREE from 'three/webgpu';
 import { CAM } from './data/demo.ts';
@@ -23,7 +23,8 @@ if (!created) {
   await new Promise<never>(() => {}); // nothing else can run without a renderer
 }
 export const renderer = created as THREE.WebGPURenderer;
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+/** Render scale follows measured frame time. */
+export const scale = autoPixelRatio(renderer);
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.2;

@@ -16,6 +16,8 @@ gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?,
 flameMat(time): Material; shockMat(color, blending, inner): { mat, uT }
 makePoints(n, color, blending): Points       // add points.sprite to the scene
 emit(ps, x, y, z, vx, vy, vz, life, size); stepPoints(ps, dt, motion({ grav, drag, grow, floor, ... }), t)
+autoPixelRatio(renderer, { targetMs?, maxRatio?, levels? }): { quality, frame(ms) } // adaptive render scale
+createQuality({ levels, targetMs, window?, upAfter? }): Quality; pixelLevels(dpr, max?, min?): number[]
 ```
 
 ```ts
@@ -24,5 +26,5 @@ const renderer = await createRenderer(canvas, { allowWebGL: location.hash.includ
 if (!renderer) showUnsupported();
 scene.add(nightSky({ fog, moonDir, time: uTime }));
 const post = gradedPipeline(renderer, scene, camera, { time: uTime });
-post.render();
+const scale = autoPixelRatio(renderer); // each frame: scale.frame(msSinceLastFrame); post.render();
 ```

@@ -44,6 +44,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/step-loop.test.ts` Tests: step-loop.
 - `packages/core/src/step-loop.ts` Fixed-step simulation clock with render interpolation alpha.
 - `packages/devtools/src/index.ts` public API (browser side).
+- `packages/devtools/src/perf-hud.ts` perfHud: on-screen HUD (#perf) with fps, frame ms, spans, draw calls, triangles, pixel ratio.
 - `packages/devtools/src/snap.ts` devSnap: saves the canvas to <repo>/.snaps/<name>.png through the dev server (POST /__snap).
 - `packages/devtools/vite.js` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
 - `packages/figure/src/body.ts` torso, hips, neck, head (zombie face), hair.
@@ -88,6 +89,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/noise.ts` TSL noise: snoise, fbm, hash22, voronoiEdge.
 - `packages/render/src/particles.ts` Points pools: instanced soft sprites, emit, stepPoints (no allocations), motion defaults.
 - `packages/render/src/post.ts` gradedPipeline: MSAA scene pass, bloom, grade (saturation, tint, vignette, grain).
+- `packages/render/src/quality.test.ts` Quality governor: step down, median, probe up at vsync, ban doubling, renderer wiring.
+- `packages/render/src/quality.ts` createQuality / autoPixelRatio: median frame time steps render scale down, probes back up.
 - `packages/render/src/sky.ts` nightSky: moon, stars, clouds and fog horizon dome that follows the camera.
 - `packages/render/src/surf-mat.ts` surfMat: procedural noise surfaces (veins, cracks, rust, glow) with time / rage uniforms.
 - `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.

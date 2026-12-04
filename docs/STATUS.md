@@ -40,15 +40,21 @@ Read at the start of every session; update before finishing.
 - `games/boss` (step 6) ported from one inline WebGL / GLSL page to TS modules on WebGPURenderer + TSL: the boss
   model and rig are `packages/brute`, sound is `packages/sfx`, sky / particles / flame / shock / surface materials /
   slam cracks / graded post are `packages/render` (shared with bastion3d); controls are Preact.
-- Tests: `npm run check` green (28 files, 86 Vitest tests: rules, replay, save / load, restart without leaks);
-  Playwright 8/8 (smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay, save / load; about 3.2 min).
+- Size limits are enforced by Biome: functions ≤ 50 lines, files ≤ 300 lines (tests and e2e specs included).
+- Adaptive quality: every game drives `autoPixelRatio` (`packages/render/quality.ts`): the median frame interval
+  of 30 frames steps the pixel ratio down a ladder (device ratio … 0.6) when over budget × 1.2 and probes back up
+  after 4 windows at the refresh rate; a level that fails again is banned for twice as long. `#perf` shows the
+  devtools perf HUD (fps, frame ms, sim / cpu-render spans, draw calls, triangles, pixel ratio).
+- Tests: `npm run check` green (28 files, 95 tests: rules, replay, save / load, restart without leaks, quality);
+  Playwright 12/12 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
+  save / load; boss and template smoke; about 5.5 min).
 - Perf: `npm run bench` — siege with 3000 active zombies costs about 1.5 ms per 20 Hz sim step in Node
   (≈ 30 ms of sim per game second; zombie steering ≈ 90 %). Budget: ≤ 4 ms per step (`docs/rules/performance.md`).
 
 ## Next
 
 1. Move the sim into a Worker (commands in, events + SoA buffers out); the view already only reads sim state.
-2. Rest of step 4: zombie crowd via compute, adaptive quality (pixel ratio / shadow size from frame time), perf HUD.
+2. Rest of step 4: zombie crowd via compute; quality levels beyond pixel ratio (shadow map size, bloom).
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
 
 ## Known issues / notes

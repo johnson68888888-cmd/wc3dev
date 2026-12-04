@@ -2,5 +2,8 @@
 
 - Browser: `await devSnap(renderer.domElement, 'name')` saves the canvas to `<repo>/.snaps/name.png` via the dev
   server (`POST /__snap`). Full canvas resolution, works while the browser pane is hidden.
+- Browser: `const perf = perfHud(renderer)` returns a HUD only when the URL hash has `perf` (else null). Per frame:
+  `perf?.span('sim', ms)` for named spans, then `perf?.frame(msSinceLastFrame)`; shows fps, frame ms (max), spans,
+  draw calls, triangles and pixel ratio. It turns `renderer.info.autoReset` off and resets after reading.
 - Node: `import { gameConfig } from '@wc3dev/devtools/vite'`; a game's `vite.config.js` is
   `export default gameConfig(import.meta.dirname)` → single-file build to `<repo>/dist/<game>.html`, dev snapshot endpoint.

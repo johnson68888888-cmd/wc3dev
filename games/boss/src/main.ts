@@ -1,12 +1,13 @@
 // Boss demo entry: builds the arena, then runs director, effects, camera and post every frame.
 import './ground.ts';
 import './props.ts';
+import { perfHud } from '@wc3dev/devtools';
 import type * as THREE from 'three/webgpu';
 import { stepCam } from './cam.ts';
 import { rig, stepDemo } from './demo.ts';
 import { stepFx } from './fx.ts';
 import { mountHud, stats } from './hud.tsx';
-import { lightsFollow, post, renderer, scene } from './stage.ts';
+import { lightsFollow, post, renderer, scale, scene } from './stage.ts';
 import { stepTorches } from './torches.ts';
 import { GU } from './uniforms.ts';
 
@@ -27,11 +28,14 @@ const sceneTris = wan(countTris(scene));
 
 mountHud(document.getElementById('hud') as HTMLElement);
 const F = { time: 0, last: performance.now() / 1000, n: 0, acc: 0 };
+const perf = perfHud(renderer);
 
 function frame(): void {
   const now = performance.now() / 1000;
+  const ms = (now - F.last) * 1000;
   const dt = Math.min(0.05, now - F.last);
   F.last = now;
+  scale.frame(ms);
   F.time += dt;
   GU.uTime.value = F.time;
   stepDemo(dt);
@@ -40,6 +44,7 @@ function frame(): void {
   stepCam(dt, F.time, rig.root.position, rig.root.rotation.y);
   lightsFollow(rig.root.position);
   post.render();
+  perf?.frame(ms);
   F.n++;
   F.acc += dt;
   if (F.acc > 0.5) {

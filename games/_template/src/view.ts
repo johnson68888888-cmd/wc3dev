@@ -15,10 +15,7 @@ export type View = {
   draw(dt: number): void;
 };
 
-export async function createView(canvas: HTMLCanvasElement, sim: Sim, forceWebGL: boolean): Promise<View> {
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL });
-  await renderer.init();
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+export function createView(renderer: THREE.WebGPURenderer, sim: Sim): View {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x10161c);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);

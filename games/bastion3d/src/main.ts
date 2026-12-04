@@ -3,12 +3,12 @@ import './style/base.css';
 import './style/top-bar.css';
 import './style/bottom.css';
 import './style/overlays.css';
-import { devSnap } from '@wc3dev/devtools';
+import { devSnap, perfHud } from '@wc3dev/devtools';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
 import { CAM, camFocus, camUpdate, groundAt, input } from './camera.ts';
 import { NO_DRAW, TEST } from './env.ts';
 import { stepFx } from './fx.ts';
-import { camera, onResize, post, renderer, scene } from './render.ts';
+import { camera, onResize, post, renderer, scale, scene } from './render.ts';
 import './ground.ts';
 import './trees.ts';
 import './grass.ts';
@@ -59,16 +59,24 @@ offerContinue();
 // loop
 let lastT = performance.now(),
   firstFrame = true;
+const perf = perfHud(renderer);
 function frame(now: number): void {
-  const rdt = Math.min(0.1, (now - lastT) / 1000);
+  const ms = now - lastT;
+  const rdt = Math.min(0.1, ms / 1000);
+  scale.frame(ms);
   lastT = now;
   GU.uTime.value += rdt;
+  const t0 = performance.now();
   if (G.started) {
     loop.advance(rdt * G.speed, stepAndPresent);
     presentEvents();
     stepFx(rdt * G.speed);
   } else stepFx(rdt);
+  const t1 = performance.now();
   renderFrame(rdt);
+  perf?.span('sim', t1 - t0);
+  perf?.span('cpu render', performance.now() - t1);
+  perf?.frame(ms);
   if (firstFrame) {
     firstFrame = false;
     window.__ready = true;

@@ -30,12 +30,13 @@ and has a matching `@perf` test.
   never clone per instance.
 - Large-scale animation and particles on the GPU (TSL compute + storage buffers); CPU uploads only what changed.
 - Frustum culling + LOD; lower animation update rate for distant units.
-- Adaptive quality: adjust render scale, shadows, post-processing from measured frame time
-  (a performance control, not a compatibility fallback).
+- Adaptive quality: `autoPixelRatio` (packages/render) steps render scale from the median frame interval; every
+  game wires it. Shadows / post-processing levels are next. A performance control, not a compatibility fallback.
 - `renderer.compileAsync` before the game starts so first appearances don't stutter.
 
 ## Measuring
 
-- `devtools` perf HUD (`?perf`): frame time split (sim / render / UI), draw calls, triangles, entity counts, JS heap.
+- `devtools` perf HUD (`#perf` in the URL hash): fps, frame time (max), named spans (sim / cpu render), draw calls,
+  triangles, pixel ratio.
 - Sim hot spots: `vitest bench`. Frame performance: Playwright `@perf` tests (GPU machines only).
 - A regression of more than 10% versus the last recorded result is a bug. Optimization commits include before/after numbers.

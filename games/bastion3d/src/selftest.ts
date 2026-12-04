@@ -176,7 +176,7 @@ async function measureFrameCost(frames: number): Promise<FrameCost> {
     await gpuIdle();
     ts.push(performance.now() - a);
     tris = renderer.info.render.triangles;
-    calls = renderer.info.render.calls;
+    calls = renderer.info.render.drawCalls;
   }
   const t = ts.slice(5);
   return { ms: t.reduce((x, y) => x + y, 0) / t.length, max: Math.max(...t), tris, calls };

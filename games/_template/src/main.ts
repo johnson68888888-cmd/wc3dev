@@ -1,26 +1,25 @@
 // Template entry: WebGPU check, sim + view + HUD wiring, input -> commands, frame loop, debug handle.
+import { perfHud } from '@wc3dev/devtools';
 import { createInput } from '@wc3dev/input';
+import { autoPixelRatio, createRenderer } from '@wc3dev/render';
+import type { WebGPURenderer } from 'three/webgpu';
 import { BINDINGS } from './data/bindings.ts';
 import { hud, mountHud, mountUnsupported } from './hud.tsx';
 import { createSim, EV, type Sim } from './sim.ts';
 import { createView, type View } from './view.ts';
 
-/** Test hook: cloud / CI browsers have no WebGPU, so `#webgl` runs the WebGPU renderer on its WebGL 2 backend. */
-const FORCE_WEBGL = location.hash.includes('webgl');
 const root = document.getElementById('hud') as HTMLElement;
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-
-if (FORCE_WEBGL || (await hasWebGPU())) await start();
+/** Test hook: cloud / CI browsers have no WebGPU adapter, so `#webgl` allows the WebGL 2 backend. */
+const renderer = await createRenderer(canvas, { antialias: true, allowWebGL: location.hash.includes('webgl') });
+if (renderer) start(renderer);
 else mountUnsupported(root);
 
-async function hasWebGPU(): Promise<boolean> {
-  const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
-  return !!gpu && !!(await gpu.requestAdapter());
-}
-
-async function start(): Promise<void> {
+function start(renderer: WebGPURenderer): void {
   const sim = createSim(Date.now() % 100000);
-  const view = await createView(canvas, sim, FORCE_WEBGL);
+  const view = createView(renderer, sim);
+  const scale = autoPixelRatio(renderer);
+  const perf = perfHud(renderer);
   mountHud(root, () => sim.cmds.push({ t: 'start' }));
   const input = createInput(canvas, BINDINGS);
   const moveTo = (x: number, y: number): void => {
@@ -30,11 +29,14 @@ async function start(): Promise<void> {
   input.on({ move: (g) => moveTo(g.x, g.y), start: () => sim.cmds.push({ t: 'start' }) });
   let last = performance.now();
   view.renderer.setAnimationLoop((now: number) => {
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const ms = now - last;
+    const dt = Math.min(0.1, ms / 1000);
+    scale.frame(ms);
     last = now;
     sim.advance(dt);
     present(sim, view);
     view.draw(dt);
+    perf?.frame(ms);
   });
   Object.assign(window, { __game: { sim, hash: () => sim.hash() } });
 }
