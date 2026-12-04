@@ -1,0 +1,14 @@
+{
+  "name": "@wc3dev/brute",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@wc3dev/core": "*",
+    "@wc3dev/procgeo": "*",
+    "@wc3dev/render": "*",
+    "three": "*"
+  }
+}

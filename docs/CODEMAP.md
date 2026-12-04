@@ -12,6 +12,16 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `scripts/tsc-sims.mjs` Type-checks every `games/*/tsconfig.sim.json` (sim must build without DOM).
 
 ## packages
+- `packages/brute/README.md` @wc3dev/brute API and example.
+- `packages/brute/package.json` @wc3dev/brute package manifest.
+- `packages/brute/src/body.ts` boss body meshes: hips with trophy skulls, spiked torso and belly maw, neck, horned head, crown, jaw.
+- `packages/brute/src/data/anim.ts` boss animation numbers: rest pose and attack / roar keyframe tables.
+- `packages/brute/src/index.ts` public API.
+- `packages/brute/src/limbs.ts` boss arms (fingers, thumb, wrist chains) and legs (feet with claws).
+- `packages/brute/src/mats.ts` bruteMats: flesh, bone, horn, metal, mouth, dark, eye, gem, pus materials.
+- `packages/brute/src/poses.ts` boss poses: idle, walk cycle, attack, roar evaluated into a reused Pose.
+- `packages/brute/src/rig.ts` BruteRig: crossfaded poses, leg IK, chain sway, footstep / breath callbacks.
+- `packages/brute/src/rig.test.ts` BruteRig tests: footsteps while walking, act clock, crossfade back to idle.
 - `packages/core/src/commands.test.ts` Tests: commands.
 - `packages/core/src/commands.ts` Commands: the only way state changes; validated, applied at step boundaries, recorded for replay.
 - `packages/core/src/events.test.ts` Tests: events.
@@ -81,6 +91,10 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.
 - `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
 - `packages/rts/src/index.ts` public API.
+- `packages/sfx/README.md` @wc3dev/sfx API and example.
+- `packages/sfx/package.json` @wc3dev/sfx package manifest.
+- `packages/sfx/src/index.ts` public API.
+- `packages/sfx/src/sfx.ts` Sfx: Web Audio synth (wind bed, thump, twang, crash, slam, groan, horn, roar), off until toggled.
 
 ## games/_template
 New-game template: tiny coin-collecting game showing the full stack (sim / commands / events / WebGPU view / Preact HUD / input).
@@ -114,10 +128,6 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/bake-lib.ts` TSL helpers for tileable patterns: hashes, periodic noise / fbm / voronoi, Texel / Pattern types.
 - `games/bastion3d/src/bake.ts` bakes every pattern once on the GPU into albedo+height and normal+roughness textures (TX).
 - `games/bastion3d/src/bars.ts` per-frame instanced overlays: projectile arrows, camera-facing health bars, blob shadows; `_dummy`.
-- `games/bastion3d/src/boss-body.ts` boss body parts: hips, torso, belly maw, neck, head (eye light), crown, jaw.
-- `games/bastion3d/src/boss-limbs.ts` boss arms (forearm, fingers, chains) and legs (feet) with bone lengths for IK.
-- `games/bastion3d/src/boss-poses.ts` boss poses: idle, walk (stride), attack / roar keyframes evaluated into a reused pose.
-- `games/bastion3d/src/boss-rig.ts` BossRig: assembles the boss, crossfades poses, leg IK, chain sway, footstep / breath hooks.
 - `games/bastion3d/src/boss-view.ts` boss animation following the sim, footstep / breath effects, death fall, health bar.
 - `games/bastion3d/src/boss.ts` boss sim: targets, attack / roar timing, flow-field walking.
 - `games/bastion3d/src/building-models.ts` procedural building models (Kit), cached per model key.
@@ -133,7 +143,6 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/crowd-models.ts` crowd geometry: zombie variants (near / far LOD), ranger, sniper, attack pivots.
 - `games/bastion3d/src/crowd.ts` Crowd: one instanced crowd mesh with per-instance pose / animation / colour attributes.
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
-- `games/bastion3d/src/data/boss-anim.ts` boss rest pose and attack / roar keyframe tables.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrade levels, repair base, wall upgrade cost.
 - `games/bastion3d/src/data/game.ts` game numbers: start resources, economy tick, wave schedule and mix, dormant groups.
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time.
@@ -182,7 +191,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/sim.test.ts` Vitest: a seeded game runs headless in Node and is deterministic.
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
 - `games/bastion3d/src/site.ts` site map (trampled ground, contact AO, forest floor) and territory textures, updated on the CPU.
-- `games/bastion3d/src/sound.ts` synthesized sound effects (Web Audio): Snd.thump / twang / crash / slam / groan / horn / roar.
+- `games/bastion3d/src/sound.ts` Snd: the game's Sfx instance.
 - `games/bastion3d/src/splat.ts` ground splat map baked on the GPU and read back for prop placement (splatAt).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
 - `games/bastion3d/src/style/base.css` palette variables, page, canvas, HUD layer, buttons.

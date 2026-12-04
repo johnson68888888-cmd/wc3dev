@@ -1,41 +1,48 @@
 // Boss view: plays the animation the sim chose, footstep / breath effects, death fall, boss health bar.
+import { BruteRig } from '@wc3dev/brute';
 import { lerp, lerpAngle } from '@wc3dev/core';
 import type * as THREE from 'three';
 import { camShake } from './camera.ts';
 import { fxShock } from './fx.ts';
+import { M } from './materials.ts';
 import { emit, FX, fxDust, R } from './particles.ts';
+import { scene } from './render.ts';
 import { Snd } from './sound.ts';
-import { BossRig } from './boss-rig.ts';
+import { GU } from './uniforms.ts';
 import { inView } from './zombie-view.ts';
 import { BOSS_DEF } from './data/zombies.ts';
 import { Z } from './zombies.ts';
 import { BOSS, bossIndex } from './boss.ts';
 import { G } from './game.ts';
 
-export const boss = new BossRig({
-  step(p: THREE.Vector3): void {
-    fxDust(p.x, p.z, 8, 1.6, 0.9);
-    Snd.thump(0.5);
-    if (inView(p.x, 1, p.z, 3)) camShake(0.12);
+export const boss = new BruteRig(
+  {
+    step(p: THREE.Vector3): void {
+      fxDust(p.x, p.z, 8, 1.6, 0.9);
+      Snd.thump(0.5);
+      if (inView(p.x, 1, p.z, 3)) camShake(0.12);
+    },
+    breath(p: THREE.Vector3, fwd: THREE.Vector3): void {
+      if (R() >= 0.6) return;
+      const h = Math.hypot(fwd.x, fwd.z) || 1;
+      const fx = (fwd.x / h) * 3;
+      const fz = (fwd.z / h) * 3;
+      emit(
+        FX.breath,
+        p.x,
+        p.y,
+        p.z,
+        fx + (R() - 0.5),
+        -0.6 + R() * 0.5,
+        fz + (R() - 0.5),
+        1 + R() * 0.6,
+        0.35 + R() * 0.3,
+      );
+    },
   },
-  breath(p: THREE.Vector3, fwd: THREE.Vector3): void {
-    if (R() >= 0.6) return;
-    const h = Math.hypot(fwd.x, fwd.z) || 1;
-    const fx = (fwd.x / h) * 3;
-    const fz = (fwd.z / h) * 3;
-    emit(
-      FX.breath,
-      p.x,
-      p.y,
-      p.z,
-      fx + (R() - 0.5),
-      -0.6 + R() * 0.5,
-      fz + (R() - 0.5),
-      1 + R() * 0.6,
-      0.35 + R() * 0.3,
-    );
-  },
-});
+  { mats: M, uTime: GU.uTime, uRage: GU.uRage },
+);
+scene.add(boss.root);
 boss.root.scale.setScalar(BOSS_DEF.scale);
 boss.root.visible = false;
 const V = { seq: -1, deadT: 0, fell: false, x: 0, z: 0 };

@@ -1,8 +1,8 @@
 // Boss limbs: arms (shoulder spikes, shackle chain, clawed hand) and digitigrade legs sized for the leg IK.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { fbm3 } from '@wc3dev/core';
 import { add, blobGeo, joint, lumpy, spike, tubeGeo, V3, type Vec3 } from '@wc3dev/procgeo';
-import { M } from './materials.ts';
+import type { BruteMats } from './mats.ts';
 
 /** Thigh and shin length (the leg IK solves for these). */
 export const B_L1 = 1.15;
@@ -22,7 +22,7 @@ export interface BossLeg {
 }
 
 /** Arm on side `s` (1 left, -1 right); its hanging chain joint is pushed to `chains`. */
-export function buildArm(spine: THREE.Group, s: number, chains: THREE.Group[]): BossArm {
+export function buildArm(M: BruteMats, spine: THREE.Group, s: number, chains: THREE.Group[]): BossArm {
   const sh = joint(spine, [s * 1.02, 1.92, 0.0]);
   add(sh, blobGeo(lumpy(0.5, 0.46, 0.52, 0.1, 2.6, s * 2), 56, 40), M.flesh, [s * 0.1, 0.02, 0]);
   const upper: Vec3[] = [
@@ -38,15 +38,15 @@ export function buildArm(spine: THREE.Group, s: number, chains: THREE.Group[]): 
     spike(sh, p, new V3(s * 0.8, 1, -0.2), 0.6 - 0.12 * k, 0.11, M.bone, 0.3);
   }
   const el = joint(sh, [0, -1.55, 0]);
-  buildForearm(el, s, chains);
+  buildForearm(M, el, s, chains);
   const wr = joint(el, [0, -1.42, 0.02]);
   const hand = joint(wr);
   hand.rotation.y = s * 1.2;
   add(hand, blobGeo(lumpy(0.3, 0.3, 0.17, 0.1, 3), 40, 30), M.flesh, [0, -0.24, 0.02]);
-  const fingers = [-0.17, -0.06, 0.05, 0.16].map((x, i) => buildFinger(hand, x, i));
-  return { sh, el, wr, fingers, thumb: buildThumb(hand) };
+  const fingers = [-0.17, -0.06, 0.05, 0.16].map((x, i) => buildFinger(M, hand, x, i));
+  return { sh, el, wr, fingers, thumb: buildThumb(M, hand) };
 }
-function buildForearm(el: THREE.Group, s: number, chains: THREE.Group[]): void {
+function buildForearm(M: BruteMats, el: THREE.Group, s: number, chains: THREE.Group[]): void {
   add(el, blobGeo(lumpy(0.27, 0.27, 0.27, 0.1), 32, 24), M.flesh, [0, 0, -0.04]);
   const pts: Vec3[] = [
     [0, 0, 0],
@@ -66,7 +66,7 @@ function buildForearm(el: THREE.Group, s: number, chains: THREE.Group[]): void {
   }
   chains.push(ch);
 }
-function buildFinger(hand: THREE.Group, x: number, i: number): THREE.Group {
+function buildFinger(M: BruteMats, hand: THREE.Group, x: number, i: number): THREE.Group {
   const f = joint(hand, [x, -0.46, 0.02]);
   f.rotation.z = x * 0.7;
   const flesh: Vec3[] = [
@@ -85,7 +85,7 @@ function buildFinger(hand: THREE.Group, x: number, i: number): THREE.Group {
   add(f, tubeGeo(claw, clawR, { tub: 24, rad: 12, lump: 0.02, cap1: false }), M.horn);
   return f;
 }
-function buildThumb(hand: THREE.Group): THREE.Group {
+function buildThumb(M: BruteMats, hand: THREE.Group): THREE.Group {
   const th = joint(hand, [0, -0.25, 0.16]);
   th.rotation.set(0.6, 0, 0);
   const flesh: Vec3[] = [
@@ -112,7 +112,7 @@ function buildThumb(hand: THREE.Group): THREE.Group {
 }
 
 /** Leg on side `s` (1 left, -1 right): thigh, knee and ankle joints with hoof-like foot and toe claws. */
-export function buildLeg(hips: THREE.Group, s: number): BossLeg {
+export function buildLeg(M: BruteMats, hips: THREE.Group, s: number): BossLeg {
   const th = joint(hips, [s * 0.55, -0.08, 0], 'ZYX');
   const thigh: Vec3[] = [
     [0, 0.1, 0],
@@ -134,10 +134,10 @@ export function buildLeg(hips: THREE.Group, s: number): BossLeg {
   const shinR = (t: number): number => 0.17 + 0.13 * Math.exp(-(((t - 0.3) / 0.25) ** 2)) + 0.06 * (1 - t);
   add(kn, tubeGeo(shin, shinR, { lump: 0.1, freq: 2.6, seed: s * 9, tub: 56, rad: 32 }), M.flesh);
   const an = joint(kn, [0, -B_L2, 0]);
-  buildFoot(an, s);
+  buildFoot(M, an, s);
   return { th, kn, an };
 }
-function buildFoot(an: THREE.Group, s: number): void {
+function buildFoot(M: BruteMats, an: THREE.Group, s: number): void {
   const foot = (v: THREE.Vector3): void => {
     let Y = v.y;
     if (Y < -0.5) Y = -0.5 + (Y + 0.5) * 0.3;

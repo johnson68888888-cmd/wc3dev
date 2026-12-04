@@ -1,0 +1,8 @@
+{
+  "name": "@wc3dev/sfx",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

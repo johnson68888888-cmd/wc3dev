@@ -1,6 +1,6 @@
 // Boss poses: idle, walk cycle, attack slam and roar as keyframe tables, evaluated into a reused Pose object.
 import { smooth, TAU } from '@wc3dev/core';
-import { ATTACK, BASE, type Key, ROAR } from './data/boss-anim.ts';
+import { ATTACK, BASE, type Key, ROAR } from './data/anim.ts';
 
 /** Stride length of the walk cycle, m (the rig advances the phase by distance moved). */
 export const B_STRIDE = 1.3;
