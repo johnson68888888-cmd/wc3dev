@@ -12,6 +12,8 @@ export interface GradeOpts {
   /** brightness left in the corners, 0..1 */
   vignette?: number;
   grain?: number;
+  /** cool shadows / warm highlights (default on) */
+  splitTint?: boolean;
   samples?: number;
 }
 
@@ -26,10 +28,12 @@ export function gradedPipeline(
   const sat = o.saturation ?? 1.12;
   const corner = o.vignette ?? 0.4;
   const grainAmt = o.grain ?? 0.008;
+  const tintOn = o.splitTint ?? true;
   const grade = Fn(([src]: [THREE.Node<'vec4'>]) => {
     const lum = dot(src.rgb, vec3(0.2126, 0.7152, 0.0722));
     const s = max(mix(vec3(lum), src.rgb, sat), 0);
-    const tint = mix(vec3(0.9, 1.0, 1.14), vec3(1.1, 1.0, 0.88), smoothstep(0.02, 0.7, lum));
+    const warm = mix(vec3(0.9, 1.0, 1.14), vec3(1.1, 1.0, 0.88), smoothstep(0.02, 0.7, lum));
+    const tint = tintOn ? warm : vec3(1);
     const r = length(screenUV.sub(0.5).mul(vec2(1.15, 1.0)));
     const vig = mix(corner, 1.0, smoothstep(0.9, 0.25, r));
     const seed = screenUV.mul(vec2(1913, 1087)).add(fract(o.time).mul(61));

@@ -8,10 +8,11 @@ hasWebGPU(): Promise<boolean>                // a real adapter, not just navigat
 snoise(p: vec3): float; fbm(p: vec3): float  // gradient noise about [-1, 1]; 4 octaves
 hash22(p: vec2): vec2; voronoiEdge(p: vec2): float
 bumpNormal(height: float, scale): vec3       // view-space normal for normalNode
+impactCracks(col, xz, { uTime, uImp }, n): vec4 // slam cracks: (darkened colour, glow)
 sstep(a, b, x): float                        // smoothstep that allows a > b (undefined in WGSL)
 surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise colour / crevices / veins / rust / glow
 nightSky({ fog, moonDir, time, radius? }): Mesh                   // follows the camera on the GPU
-gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, vignette?, grain? }): RenderPipeline
+gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline
 flameMat(time): Material; shockMat(color, blending, inner): { mat, uT }
 makePoints(n, color, blending): Points       // add points.sprite to the scene
 emit(ps, x, y, z, vx, vy, vz, life, size); stepPoints(ps, dt, motion({ grav, drag, grow, floor, ... }), t)

@@ -1,18 +1,11 @@
 // Ground mesh and material (TSL): splat-blended baked layers, contact AO, boss-slam cracks and territory tint.
 import { fbm3, smooth } from '@wc3dev/core';
-import { snoise, sstep, voronoiEdge } from '@wc3dev/render';
+import { impactCracks, sstep } from '@wc3dev/render';
 import {
   abs,
-  atan,
   cameraViewMatrix,
   clamp,
-  exp,
-  float,
-  Fn,
-  If,
-  length,
   max,
-  min,
   mix,
   normalize,
   normalWorldGeometry,
@@ -79,40 +72,12 @@ function dotXZ(a: number, b: number): F {
   return xz.x.mul(a).add(xz.y.mul(b));
 }
 
-/** Boss-slam cracks: darkens `col` and returns the glow of fresh cracks in `glow`. */
-const impacts = Fn(([col0]: [V3]) => {
-  const col = col0.toVar();
-  const glow = float(0).toVar();
-  for (let i = 0; i < IMPACTS; i++) {
-    const im = GU.uImp.element(i);
-    const age = GU.uTime.sub(im.z);
-    If(age.greaterThan(0).and(age.lessThan(14)), () => {
-      const d2 = xz.sub(im.xy);
-      const d = length(d2);
-      const R = min(age.mul(25), 1).mul(5.5).mul(im.w);
-      const mask = smoothstep(R.mul(0.55), R, d).oneMinus();
-      const rl = abs(snoise(vec3(atan(d2.y, d2.x).mul(2.2), d.mul(0.25), im.x.mul(3.1))));
-      const radial = smoothstep(0, d.mul(0.012).add(0.05), rl).oneMinus();
-      const vor = voronoiEdge(xz.mul(1.6).add(im.xy));
-      const cell = smoothstep(0, 0.07, vor)
-        .oneMinus()
-        .mul(smoothstep(0, 2.4, d).oneMinus());
-      const crk = max(radial, cell).mul(mask);
-      const fade = smoothstep(9, 14, age).oneMinus();
-      col.assign(mix(col, vec3(0.008, 0.006, 0.005), crk.mul(0.9).mul(fade)));
-      col.mulAssign(smoothstep(0, 2.2, d).oneMinus().mul(fade).mul(mask).mul(-0.4).add(1));
-      glow.addAssign(crk.mul(exp(age.mul(-0.7))).mul(fade));
-    });
-  }
-  return vec4(col, glow);
-});
-
 function groundMat(): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
   const [acc, accN] = layers().map((n) => n.toVar());
   let col: V3 = acc.rgb.mul(acc.rgb).mul(sp.a.mul(0.36).add(0.82));
   col = col.mul(mix(1, 0.45, st.g.mul(inMapE)));
-  const hit = impacts(col).toVar();
+  const hit = impactCracks(col, xz, GU, IMPACTS).toVar();
   const terr = texture(terrTex, xz.add(96).div(192)).r;
   const show = GU.uShowTerr;
   col = mix(hit.rgb, hit.rgb.mul(vec3(0.75, 1, 1.45)).add(vec3(0, 0.012, 0.03)), smoothstep(0.3, 0.55, terr).mul(show));

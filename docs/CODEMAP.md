@@ -79,6 +79,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/README.md` @wc3dev/render API and example.
 - `packages/render/package.json` @wc3dev/render package manifest.
 - `packages/render/src/bump.ts` bumpNormal: normal from a scalar height node via screen-space derivatives.
+- `packages/render/src/cracks.ts` impactCracks: radial / cellular slam cracks from impact slots that darken, glow and fade.
 - `packages/render/src/fx-mats.ts` flameMat / shockMat: billboard flame and ground shock-ring materials.
 - `packages/render/src/gpu.ts` createRenderer / hasWebGPU: WebGPU start-up, WebGL 2 backend only when allowed.
 - `packages/render/src/index.ts` public API.
