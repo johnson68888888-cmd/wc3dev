@@ -274,7 +274,7 @@ const MODELS = {
 const MODEL_CACHE = {};
 export function modelFor(key) {
   if (!MODEL_CACHE[key]) {
-    const k = Kit(PAL);
+    const k = new Kit(PAL);
     MODELS[key](k);
     MODEL_CACHE[key] = k.merged();
   }

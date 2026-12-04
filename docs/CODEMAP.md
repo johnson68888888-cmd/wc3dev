@@ -40,7 +40,14 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/input/src/bindings.ts` Action map: action name -> triggers from any device (key / mouse / touch / wheel).
 - `packages/input/src/bindings.test.ts` Tests: action map indexing.
 - `packages/input/src/input.ts` DOM side: Pointer Events, keyboard and wheel on one element, routed to action handlers.
-- `packages/kit/src/index.js` procedural building / prop kit. Collects geometry per material and merges it into one mesh per material.
+- `packages/kit/src/index.ts` public API (re-exports).
+- `packages/kit/src/kit.test.ts` Vitest: material resolution, per-material merging, stakeGeo.
+- `packages/kit/src/kit.ts` Kit class: primitives, part methods, merged output per material.
+- `packages/kit/src/openings.ts` windows, doors, chimneys.
+- `packages/kit/src/props.ts` barrels, crates, sacks, logs, lanterns, banners, wheels, stakes, stakeGeo.
+- `packages/kit/src/structure.ts` foundations, timber-framed walls, gable / hip roofs, crenels, ladders.
+- `packages/kit/src/turn.ts` rotY and at: part offsets rotated around y.
+- `packages/kit/src/types.ts` MatRef, OptMat, Palette.
 - `packages/procgeo/src/blob.ts` deformed spheres: blobGeo, lumpy.
 - `packages/procgeo/src/index.ts` public API (re-exports) and `V3`.
 - `packages/procgeo/src/mesh-ops.ts` xf (transformed copy), merge, crowd tags (tag, tagBy), twoSided shells.
