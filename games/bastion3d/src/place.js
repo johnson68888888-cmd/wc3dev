@@ -13,8 +13,8 @@ import { WALL_MAT, wallGeos } from './wall-models.js';
 import { SOL } from './units.ts';
 import { sel, selPrune } from './selection.ts';
 import { G } from './game.ts';
-import { $, hideTip, invalidateSel, msg } from './ui.js';
-import { costText } from './cost-text.ts';
+import { hideTip, msg, refresh } from './hud/state.ts';
+import { showPlaceTip } from './hud/place-tip.tsx';
 import { command } from './commands.ts';
 export const place = { key: null, drag: null, ok: false, reason: '' };
 const ghost = new PlacementGhost(scene, { time: GU.uTime });
@@ -66,7 +66,7 @@ export function cancelPlace() {
 export function selectNone() {
   sel.units.clear();
   sel.b = null;
-  invalidateSel();
+  refresh();
 }
 
 function placeCells() {
@@ -82,7 +82,7 @@ function placeCells() {
   return [footprint(def, _gp.x, _gp.z)];
 }
 export function placeUpdate() {
-  if (selPrune(SOL, BLD)) invalidateSel(); // the sim killed or destroyed something selected
+  if (selPrune(SOL, BLD)) refresh(); // the sim killed or destroyed something selected
   if (!place.key) {
     // selected tower / ballista: show its current range
     const b = sel.b,
@@ -139,18 +139,16 @@ export function placeUpdate() {
     rangeRing.scale.setScalar(def.range || 9);
   } else rangeRing.visible = false;
   // tooltip next to the cursor
-  let tip = `<b>${def.name}</b>　${costText(def, true)}${fps.length > 1 ? ` ×${fps.filter((f) => f.ok).length}` : ''}`;
-  if (def.key === 'saw' && fp) {
-    const t = sawPreview(fp.cx, fp.cz);
-    tip += `<br>可用树木 ${t} 棵 → 每 5 秒 +${Math.min(8, Math.floor(Math.min(32, t) / 4))} 木`;
-  }
-  if (reason) tip += `<br><span style="color:var(--blood)">${reason}</span>`;
-  else tip += `<br>${def.wall ? '左键拖动成排建造' : '左键放置'}，右键取消`;
-  const t = $('tip');
-  t.innerHTML = tip;
-  t.hidden = false;
-  t.style.left = Math.min(innerWidth - 270, input.pointer.x + 18) + 'px';
-  t.style.top = input.pointer.y + 18 + 'px';
+  let buildable = fps.length > 1 ? 0 : -1;
+  if (buildable === 0) for (const f of fps) buildable += f.ok ? 1 : 0;
+  const trees = def.key === 'saw' && fp ? sawPreview(fp.cx, fp.cz) : -1;
+  showPlaceTip(def, buildable, trees, reason, input.pointer.x, input.pointer.y);
+}
+/** Builds the current preview (all valid wall segments) and ends the wall drag. */
+export function commitPlace() {
+  placeUpdate();
+  placeCommit();
+  place.drag = null;
 }
 export function placeCommit() {
   const def = BDEF[place.key],

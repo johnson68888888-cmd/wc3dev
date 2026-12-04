@@ -1,0 +1,51 @@
+// Placement tooltip next to the cursor: cost, buildable count, sawmill yield, why it can't be built.
+import type { JSX } from 'preact';
+import { costText } from '../cost-text.ts';
+import type { BuildingDef } from '../data/buildings.ts';
+import { moveTip, type TipState, tip } from './state.ts';
+
+/** trees: sawmill preview (-1 otherwise); n: buildable footprints of a wall line (-1 for one building). */
+type PlaceTipProps = { def: BuildingDef; n: number; trees: number; reason: string };
+
+function PlaceTip({ def, n, trees, reason }: PlaceTipProps): JSX.Element {
+  return (
+    <>
+      <b>{def.name}</b>　{costText(def, true)}
+      {n >= 0 ? ` ×${n}` : ''}
+      {trees >= 0 && (
+        <>
+          <br />
+          可用树木 {trees} 棵 → 每 5 秒 +{Math.min(8, Math.floor(Math.min(32, trees) / 4))} 木
+        </>
+      )}
+      <br />
+      {reason ? (
+        <span style={{ color: 'var(--blood)' }}>{reason}</span>
+      ) : (
+        `${def.wall ? '左键拖动成排建造' : '左键放置'}，右键取消`
+      )}
+    </>
+  );
+}
+
+const last: PlaceTipProps & { shown: TipState | null } = {
+  def: null as never,
+  n: -2,
+  trees: -1,
+  reason: '',
+  shown: null,
+};
+
+/** Called every frame while placing: re-renders only when the content changed, then follows the pointer. */
+export function showPlaceTip(def: BuildingDef, n: number, trees: number, reason: string, x: number, y: number): void {
+  const same = last.def === def && last.n === n && last.trees === trees && last.reason === reason;
+  if (!same || tip.value !== last.shown) {
+    last.def = def;
+    last.n = n;
+    last.trees = trees;
+    last.reason = reason;
+    last.shown = { body: <PlaceTip def={def} n={n} trees={trees} reason={reason} />, anchor: null };
+    tip.value = last.shown;
+  }
+  moveTip(x, y);
+}

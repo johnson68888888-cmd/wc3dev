@@ -514,6 +514,13 @@ export const Snd = {
   master: null,
   buf: null,
   last: {},
+  /** Sound button: starts the audio context on first use (needs a user gesture). */
+  toggle() {
+    if (!this.ctx) this.init();
+    this.on = !this.on;
+    if (this.on) this.ctx.resume();
+    this.master.gain.value = this.on ? 0.7 : 0;
+  },
   init() {
     const c = new AudioContext();
     this.ctx = c;

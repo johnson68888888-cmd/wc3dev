@@ -24,6 +24,9 @@ Read at the start of every session; update before finishing.
   `figure`, `rts`, `devtools`); `boss/` uses `core` / `procgeo` instead of inline copies. Model refactors are
   checked with a geometry fingerprint (hash of every zombie / unit / boss / building / wall geometry, before vs after).
 - bastion3d view modules import what they use; the old evaluation-order imports are gone.
+- Migration step 5 done for bastion3d: HUD, menu and end screen are Preact components in `src/hud/` (signals in
+  `hud/state.ts`; live parts re-render on a 0.15 s `tick`, the placement tooltip / confirm bar only on change);
+  no `innerHTML` left. The minimap is `minimap.ts`.
 - `games/_template` (step 6): small coin game with the target stack — sim / commands / events in TS (no DOM),
   WebGPURenderer + TSL view, Preact HUD, `@wc3dev/input`. `npm run new-game <name>` copies it. Every
   `games/*/tsconfig.sim.json` is type-checked by `npm run check` (`scripts/tsc-sims.mjs`).
@@ -37,13 +40,12 @@ Read at the start of every session; update before finishing.
 1. Move the sim into a Worker (commands in, events + SoA buffers out); the view already only reads sim state.
 2. Migration step 4: WebGPURenderer + TSL (crowd animation, ground, baking; zombies via compute), adaptive quality,
    perf HUD.
-3. Migration step 5: HUD and menus in Preact (`ui.js`, `controls.js` UI parts); pattern in `games/_template/src/hud.tsx`.
-4. View code to TS (`*.js` under `games/bastion3d/src`), file by file while porting to TSL / Preact.
+3. View code to TS (`*.js` under `games/bastion3d/src`), file by file while porting to TSL / Preact.
 
 ## Known issues / notes
 
-- Legacy view files over 300 lines: `models.js` 1175, `fx.js` 741, `world.js` 667, `util.js` 392, `bake.js` 392,
-  `ui.js` 380. Split them while porting to TSL / Preact (steps 4–5), not before.
+- Legacy view files over 300 lines: `models.js` 1175, `fx.js` 741, `world.js` 667, `util.js` 392, `bake.js` 392.
+  Split them while porting to TSL (step 4), not before.
 - View code is still JS (`*.js`); 14 Biome warnings remain there, errors are zero.
 - Behaviour-preserving sim refactors: before changing, add a temporary test that dumps `stateHash()` every 100
   steps of a long scripted game (both difficulties, waves called early) to a file; diff it after the change.

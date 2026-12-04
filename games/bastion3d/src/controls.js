@@ -12,10 +12,21 @@ import { SOL } from './units.ts';
 import { fxMarker } from './unit-view.js';
 import { sel } from './selection.ts';
 import { G } from './game.ts';
-import { $, demolishSelected, hideTip, invalidateSel, msg, repairSelected, setSpeed, upgradeSelected } from './ui.js';
+import { callWave, demolishSelected, repairSelected, setSpeed, trainSelected, upgradeSelected } from './hud/actions.ts';
+import { hideTip, refresh, touchConfirm } from './hud/state.ts';
 import { command } from './commands.ts';
 import { quickLoad, quickSave } from './session.js';
-import { _gp, cancelPlace, clickSelect, place, placeCommit, placeUpdate, selectNone, startPlace } from './place.js';
+import {
+  _gp,
+  cancelPlace,
+  clickSelect,
+  commitPlace,
+  place,
+  placeCommit,
+  placeUpdate,
+  selectNone,
+  startPlace,
+} from './place.js';
 
 const _ta = new V3();
 const _tb = new V3();
@@ -37,11 +48,6 @@ function setCursor(x, y) {
 }
 function wallAnchor(x, y) {
   if (groundAt(x, y, _gp)) place.drag = [Math.floor(_gp.x + HALF), Math.floor(_gp.z + HALF)];
-}
-function commitPlace() {
-  placeUpdate();
-  placeCommit();
-  place.drag = null;
 }
 
 function point(g) {
@@ -68,7 +74,7 @@ function select(g) {
     return;
   }
   clickSelect(g.x0, g.y0, g.shift);
-  invalidateSel();
+  refresh();
 }
 
 function boxSelect(g) {
@@ -76,7 +82,7 @@ function boxSelect(g) {
     if (g.phase === 'end' && place.drag) commitPlace();
     return;
   }
-  const box = $('box');
+  const box = document.getElementById('box');
   const x0 = Math.min(g.x0, g.x);
   const y0 = Math.min(g.y0, g.y);
   const x1 = Math.max(g.x0, g.x);
@@ -94,7 +100,7 @@ function boxSelect(g) {
     if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) sel.units.add(s);
   }
   sel.b = null;
-  invalidateSel();
+  refresh();
 }
 
 function order(g) {
@@ -109,7 +115,7 @@ function order(g) {
     // touch, nothing selected: long press on a building selects it
     if (isTouch(g)) {
       clickSelect(g.x0, g.y0, false);
-      invalidateSel();
+      refresh();
     }
     return;
   }
@@ -136,10 +142,7 @@ function togglePause() {
 }
 
 function train(kind) {
-  if (sel.b?.def.key !== 'barracks') return;
-  const r = command({ t: 'train', id: sel.b.id, unit: kind });
-  if (r) msg(r);
-  invalidateSel();
+  if (sel.b?.def.key === 'barracks') trainSelected(kind);
 }
 
 function focusSelection() {
@@ -174,7 +177,7 @@ input.on({
   trainSniper: live(() => train('sniper')),
   repair: live(repairSelected),
   upgrade: live(upgradeSelected),
-  callWave: live(() => command({ t: 'callWave' })),
+  callWave: live(callWave),
   pause: live(togglePause),
   quickSave: live(() => quickSave()),
   quickLoad: () => quickLoad(),
@@ -191,17 +194,6 @@ function startPlaceKey(trigger) {
   if (key) startPlace(key);
 }
 
-// confirm bar while placing (touch)
-const tconf = $('tconf');
-$('t-ok').addEventListener('click', () => {
-  if (!place.key) return;
-  commitPlace();
-  canvas.focus();
-});
-$('t-no').addEventListener('click', () => {
-  cancelPlace();
-  canvas.focus();
-});
 let shownTouch = null;
 export function controlsUiUpdate() {
   const touch = input.pointer.touch;
@@ -209,11 +201,17 @@ export function controlsUiUpdate() {
     shownTouch = touch;
     document.body.classList.toggle('touch', touch);
   }
-  const show = touch && !!place.key;
-  if (tconf.hidden === show) tconf.hidden = !show;
-  if (show) {
-    const ok = $('t-ok');
-    ok.disabled = !place.ok;
-    ok.textContent = place.fps && place.fps.length > 1 ? `建造 ×${place.fps.filter((f) => f.ok).length}` : '建造';
+  confirmBarUpdate(touch && !!place.key);
+}
+/** Touch confirm bar while placing; a new signal value only when what it shows changed. */
+function confirmBarUpdate(show) {
+  const c = touchConfirm.value;
+  if (!show) {
+    if (c) touchConfirm.value = null;
+    return;
   }
+  const fps = place.fps || [];
+  let n = fps.length > 1 ? 0 : -1;
+  if (n === 0) for (const f of fps) n += f.ok ? 1 : 0;
+  if (!c || c.ok !== place.ok || c.n !== n) touchConfirm.value = { ok: place.ok, n };
 }

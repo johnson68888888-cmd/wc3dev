@@ -1,15 +1,8 @@
 // UI selection: selected soldiers and building. The sim never reads it.
+import type { Building } from './buildings.ts';
+import type { Soldier } from './units.ts';
 
-interface Selectable {
-  alive: boolean;
-}
-interface SelUnit extends Selectable {
-  slot: number;
-}
-interface SelBuilding extends Selectable {
-  id: number;
-}
-export const sel = { units: new Set<SelUnit>(), b: null as SelBuilding | null };
+export const sel = { units: new Set<Soldier>(), b: null as Building | null };
 
 /** Drops what died or was replaced by a new game (`units[s.slot] !== s`). True if the selection changed. */
 export function selPrune(units: readonly unknown[], buildings: readonly unknown[]): boolean {

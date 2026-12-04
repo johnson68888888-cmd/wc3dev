@@ -8,7 +8,7 @@ import { UNIT_KEYS } from './units.ts';
 import { UDEF } from './data/units.ts';
 import { WAVES } from './data/game.ts';
 import { G } from './game.ts';
-import { $, msg, showEnd } from './ui.js';
+import { bossShown, endResult, msg } from './hud/state.ts';
 import { E, EV } from './events.ts';
 
 const SIDE_NAMES = ['东', '西', '南', '北'];
@@ -109,7 +109,7 @@ ON[E.waveStart] = (total, _y, _z, k, sides) => {
 ON[E.waveWarn] = (_x, _y, _z, k) =>
   msg(k >= WAVES ? '最终尸潮将在 30 秒后到来……' : `第 ${k} 波尸潮将在 30 秒后到来`, 'warn');
 ON[E.bossSpawn] = () => {
-  $('bossbar').hidden = false;
+  bossShown.value = true;
   msg('尸王出现了！', 'warn');
 };
 ON[E.bossImpact] = (x, _y, z) => {
@@ -127,13 +127,19 @@ ON[E.bossRoar] = () => {
   camShake(0.4);
 };
 ON[E.bossDie] = () => {
-  $('bossbar').hidden = true;
+  bossShown.value = false;
   Snd.roar();
   msg('尸王倒下了！清剿剩余的尸潮！', 'good');
 };
 ON[E.gameOver] = (_x, _y, _z, won) => {
   const win = won === 1;
-  if (!TEST) setTimeout(() => showEnd(win), win ? 1500 : 2500);
+  if (!TEST)
+    setTimeout(
+      () => {
+        endResult.value = win;
+      },
+      win ? 1500 : 2500,
+    );
   if (win) return;
   const cc = BLD.find((b) => b.def.key === 'cc');
   if (!cc) return;
@@ -152,5 +158,5 @@ export function presentEvents() {
 export function presentReset() {
   EV.clear();
   lastRiseMsg = -99;
-  $('bossbar').hidden = true;
+  bossShown.value = false;
 }

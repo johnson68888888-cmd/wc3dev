@@ -26,7 +26,10 @@ import { sel } from './selection.ts';
 import { uRender } from './unit-view.js';
 import { G, newGame } from './game.ts';
 import { boss, bossView } from './boss-view.js';
-import { $, miniBaseDraw, setSpeed, uiUpdate } from './ui.js';
+import { hudUpdate, mountHud } from './hud/hud.tsx';
+import { setSpeed } from './hud/actions.ts';
+import { menuOpen } from './hud/state.ts';
+import { minimapBase } from './minimap.ts';
 import { place, placeUpdate, startPlace } from './place.js';
 import { controlsUiUpdate } from './controls.js';
 import { fpsHook, runTests } from './selftest.js';
@@ -35,28 +38,16 @@ import { CMD, command } from './commands.ts';
 import { presentEvents } from './present.js';
 import { EV } from './events.ts';
 import { replayGame, SIM_HZ, simStep } from './sim.ts';
-import { loop, offerContinue, quickLoad, startGame } from './session.js';
+import { loop, offerContinue } from './session.js';
 import { saveGame, loadGame } from './save.ts';
 function stepAndPresent(dt) {
   simStep(dt);
   presentEvents();
 }
-miniBaseDraw();
+mountHud(document.getElementById('hud'));
+minimapBase();
 newGame(1);
 onResize();
-
-// menu
-let chosenDiff = 1;
-const diffButtons = document.querySelectorAll('[data-diff]');
-for (const b of diffButtons) {
-  b.addEventListener('click', () => {
-    chosenDiff = +b.dataset.diff;
-    for (const o of diffButtons) o.setAttribute('aria-pressed', String(o === b));
-  });
-}
-$('b-start').addEventListener('click', () => startGame(chosenDiff));
-$('b-again').addEventListener('click', () => startGame(chosenDiff));
-$('b-load').addEventListener('click', quickLoad);
 offerContinue();
 
 // loop
@@ -76,12 +67,12 @@ function frame(now) {
   if (firstFrame) {
     firstFrame = false;
     window.__ready = true;
-    const l = $('loading');
+    const l = document.getElementById('loading');
     l.style.opacity = '0';
     l.style.pointerEvents = 'none'; // fading out: input already goes to the game
     setTimeout(() => l.remove(), 900);
     if (TEST) {
-      $('menu').hidden = true;
+      menuOpen.value = false;
       setTimeout(runTests, 50);
     }
   }
@@ -105,7 +96,7 @@ export function renderFrame(rdt) {
   blobEnd();
   bossView(G.speed > 0 ? rdt * G.speed : 0, a);
   vignettePass.uniforms.uHurt.value = Math.max(0, vignettePass.uniforms.uHurt.value - rdt);
-  uiUpdate(rdt);
+  hudUpdate(rdt);
   controlsUiUpdate();
   renderer.info.reset();
   if (!NO_DRAW) composer.render();

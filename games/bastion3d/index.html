@@ -122,60 +122,9 @@ body.touch .keys-mouse,body.touch .hk,body.touch .bb .k{display:none} body:not(.
 
 <canvas id="c" tabindex="0" aria-label="战场。左键选择，右键下令，WASD 平移"></canvas>
 
-<div id="top" class="hud">
-  <div class="chip" id="c-gold"><small>金币</small><b class="num" id="v-gold">0</b><small class="num" id="v-gi"></small></div>
-  <div class="chip" id="c-wood"><small>木材</small><b class="num" id="v-wood">0</b><small class="num" id="v-wi"></small></div>
-  <div class="chip"><small>人口</small><b class="num" id="v-pop">0/0</b></div>
-  <div class="chip" id="c-wave"><small id="v-wlabel">第 1 波</small><b class="num" id="v-wave">3:00</b></div>
-  <div class="chip"><small>存活僵尸</small><b class="num" id="v-zn">0</b><small>击杀</small><b class="num" id="v-kills">0</b></div>
-  <div class="spacer"></div>
-  <button type="button" class="tbtn" id="b-call" title="立即召唤下一波尸潮（N）">提前来袭</button>
-  <fieldset class="speed" aria-label="速度">
-    <button type="button" id="sp0" aria-pressed="false" title="暂停（P）">暂停</button>
-    <button type="button" id="sp1" aria-pressed="true">1×</button>
-    <button type="button" id="sp2" aria-pressed="false">2×</button>
-    <button type="button" id="sp3" aria-pressed="false">3×</button>
-  </fieldset>
-  <button type="button" class="tbtn" id="b-snd" aria-pressed="false">声音：关</button>
-</div>
-<div id="bossbar" class="hud" hidden><div class="name">尸王</div><div class="bar"><div class="fill" id="v-boss"></div></div></div>
-<div id="msgs" class="hud"></div>
-
-<div id="bottom" class="hud">
-  <div id="sel"><h3>尸潮孤城</h3><div class="sub">左键选择单位或建筑，拖动框选士兵，右键下令。</div></div>
-  <div id="build" role="toolbar" aria-label="建造"></div>
-  <canvas id="mini" width="200" height="200" aria-label="小地图，点击移动视角"></canvas>
-</div>
-<div id="tconf" class="hud" hidden><button type="button" id="t-no">取消</button><button type="button" id="t-ok">建造</button></div>
-<div id="tip" hidden></div>
+<div id="hud"></div>
 <div id="box" hidden></div>
 
-<div id="menu" class="ov">
-  <div class="card">
-    <h1>尸潮孤城</h1>
-    <div class="tag">荒野中最后的营地</div>
-    <p>在营地周围建民居收税、建伐木场产木，用木栅栏和石墙堵住路口，用箭塔、弩炮和士兵守住防线。</p>
-    <p>撑过九波尸潮。第九波，尸王会亲自前来。指挥中心被摧毁即失败。被僵尸杀死的士兵会变成僵尸，被攻破的民居会涌出僵尸。</p>
-    <fieldset class="diff" aria-label="难度">
-      <button type="button" data-diff="0.6">简单<small>尸潮 ×0.6</small></button>
-      <button type="button" data-diff="1" aria-pressed="true">普通<small>尸潮 ×1</small></button>
-      <button type="button" data-diff="1.5">困难<small>尸潮 ×1.5</small></button>
-      <button type="button" data-diff="2.2">噩梦<small>尸潮 ×2.2</small></button>
-    </fieldset>
-    <button type="button" class="go" id="b-start">开始</button>
-    <button type="button" class="go" id="b-load" hidden>继续存档</button>
-    <div class="keys keys-mouse">WASD / 方向键 / 屏幕边缘 平移 · 滚轮缩放 · Q/E 旋转 · 空格 回到指挥中心<br>1–7 建造 · 右键 / Esc 取消 · R 修理 · U 升级 · Delete 拆除 · 兵营：Z 游侠 X 狙击手 · N 提前来袭 · P 暂停 · K 存档 · L 读档</div>
-    <div class="keys keys-touch">单指拖动 平移 · 双指 缩放 / 旋转 · 点选单位或建筑 · 长按地面 让选中的士兵攻击移动<br>建造：点底栏按钮，拖动预览到位置后点「建造」；木栅栏 / 石墙 用单指画线</div>
-  </div>
-</div>
-<div id="end" class="ov" hidden>
-  <div class="card">
-    <h1 id="end-title">胜利</h1>
-    <div class="tag" id="end-tag"></div>
-    <p id="end-text"></p>
-    <button type="button" class="go" id="b-again">再来一局</button>
-  </div>
-</div>
 <div id="loading">正在生成世界…</div>
 <div id="err" hidden></div>
 

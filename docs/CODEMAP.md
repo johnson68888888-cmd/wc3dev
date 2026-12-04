@@ -90,7 +90,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/_template/vite.config.js` Shared single-file build config.
 
 ## games/bastion3d
-- `games/bastion3d/index.html` page: CSS, HUD markup, error overlay, loads `src/main.js`
+- `games/bastion3d/index.html` page: CSS, `#hud` root, selection box, loading / error overlays, loads `src/main.js`
 - `games/bastion3d/DESIGN.md` gameplay, numbers, controls, tech notes (Chinese)
 - `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
 - `games/bastion3d/e2e/controls.spec.ts` Playwright: real mouse / keyboard / touch drive selection, orders, camera, building.
@@ -119,8 +119,19 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/game.ts` game state (G), economy ticks, win / lose, new game.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
 - `games/bastion3d/src/grid.ts` map grid (cells, forest layout, territory, layout version); no three / DOM.
+- `games/bastion3d/src/hud/actions.ts` HUD / hotkey actions: speed, sound, call wave, train, repair, upgrade, demolish, select all.
+- `games/bastion3d/src/hud/build-bar.tsx` Preact build bar: hotkey, icon, name, cost; hover description.
+- `games/bastion3d/src/hud/hud.tsx` HUD root: `mountHud(root)`, `hudUpdate(dt)` (minimap + periodic refresh).
+- `games/bastion3d/src/hud/icons.tsx` build bar SVG icons.
+- `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, touch placement confirm bar.
+- `games/bastion3d/src/hud/place-tip.tsx` placement tooltip next to the cursor (re-renders only on change).
+- `games/bastion3d/src/hud/screens.tsx` start menu (difficulty, start, continue, keys) and end screen.
+- `games/bastion3d/src/hud/sel-panel.tsx` selection panel: building actions, soldiers, idle help.
+- `games/bastion3d/src/hud/state.ts` HUD signals (tick, menu, end, boss, confirm bar), `msg()`, tooltip state.
+- `games/bastion3d/src/hud/top-bar.tsx` top bar: resources, population, wave timer, kills, wave / speed / sound buttons.
 - `games/bastion3d/src/interp.test.ts` Vitest: previous-step poses (render interpolation) follow their entity.
-- `games/bastion3d/src/main.js` init, menu wiring, frame loop (fixed steps + rendering), debug handle.
+- `games/bastion3d/src/main.js` init, HUD mount, frame loop (fixed steps + rendering), debug handle.
+- `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
 - `games/bastion3d/src/models.js` instanced crowd models (zombies, soldiers) and the procedural boss.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
 - `games/bastion3d/src/place.js` building placement (ghost preview, wall lines, commit) and click selection.
@@ -142,7 +153,6 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
 - `games/bastion3d/src/test-fixtures.ts` helpers for rule tests and selftest: freshGame, runSim, freeNear, findSpot, wallRing.
-- `games/bastion3d/src/ui.js` HUD: resources, wave timer, build bar, selection panel, minimap, messages, end screen.
 - `games/bastion3d/src/unit-step.ts` soldier step: targeting, shooting, path following, crowd pushing, infection.
 - `games/bastion3d/src/unit-view.js` soldier crowds, selection rings, move-order marker.
 - `games/bastion3d/src/units.ts` soldier store: spawning, damage, formation orders, barracks training rules.

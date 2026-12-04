@@ -15,7 +15,7 @@ import { sel } from './selection.ts';
 import { G } from './game.ts';
 import { bossSpawned } from './boss.ts';
 import { boss, bossView } from './boss-view.js';
-import { $, setSpeed } from './ui.js';
+import { setSpeed } from './hud/actions.ts';
 import { placeUpdate } from './place.js';
 import { renderFrame } from './main.js';
 import { SIM_HZ, simStep } from './sim.ts';
@@ -163,7 +163,7 @@ window.__view = (x, z, d = 22, yaw = 0.25, pitch = 0.75, y = 0.5) => {
   };
 };
 window.__gallery = () => {
-  if (!G.started) $('b-start').click();
+  if (!G.started) document.getElementById('b-start').click();
   setSpeed(0);
   for (const [k, x, z] of [
     ['house', -9, 6],

@@ -7,7 +7,8 @@ import { loadGame, saveGame } from './save.ts';
 import { readSave, storeSave } from './save-store.ts';
 import { presentReset } from './present.js';
 import { cancelPlace, selectNone } from './place.js';
-import { $, msg, setSpeed } from './ui.js';
+import { setSpeed } from './hud/actions.ts';
+import { canContinue, endResult, menuOpen, msg } from './hud/state.ts';
 
 export const loop = createStepLoop(SIM_HZ, 12);
 const SLOT = 'quick';
@@ -19,8 +20,8 @@ function enter() {
   selectNone();
   G.started = true;
   CAM.orbit = false;
-  $('menu').hidden = true;
-  $('end').hidden = true;
+  menuOpen.value = false;
+  endResult.value = null;
   setSpeed(1);
   canvas.focus();
 }
@@ -48,7 +49,7 @@ export async function quickLoad() {
 /** Shows the menu's continue button when a save exists. */
 export async function offerContinue() {
   const s = await readSave(SLOT).catch(() => undefined);
-  $('b-load').hidden = !s;
+  canContinue.value = !!s;
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') quickSave(true);
