@@ -15,6 +15,8 @@ impactCracks(col, xz, uTime, impacts): vec4 // slam cracks: (darkened colour, gl
 sstep(a, b, x): float                        // smoothstep that allows a > b (undefined in WGSL)
 surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise colour / crevices / veins / rust / glow
 nightSky({ fog, moonDir, time, radius? }): Mesh                   // follows the camera on the GPU
+nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z) }
+  // tone mapping, fog, env, hemi, shadowed moon, key light, sky; all numbers in the game's STAGE data table
 gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline
 flameMat(time): Material; shockMat(color, blending, inner): { mat, uT }
 makePoints(n, color, blending): Points       // add points.sprite to the scene
@@ -28,10 +30,10 @@ new InstanceCells(levels: { parts: {geo, mat}[], until, castShadow? }[], matrice
 ```
 
 ```ts
-import { createRenderer, gradedPipeline, nightSky } from '@wc3dev/render';
-const renderer = await createRenderer(canvas, { allowWebGL: location.hash.includes('webgl') });
-if (!renderer) showUnsupported();
-scene.add(nightSky({ fog, moonDir, time: uTime }));
+import { fitWindow, gradedPipeline, nightStage, rendererOrStop } from '@wc3dev/render';
+const renderer = await rendererOrStop(canvas, loadingEl, { allowWebGL: location.hash.includes('webgl') });
+const { scene, camera, follow } = nightStage(renderer, uTime, STAGE);
+fitWindow(renderer, camera); // each frame: follow(target.x, 0, target.z)
 const post = gradedPipeline(renderer, scene, camera, { time: uTime });
 const scale = autoQuality(renderer); // each frame: scale.frame(msSinceLastFrame); post.render();
 ```

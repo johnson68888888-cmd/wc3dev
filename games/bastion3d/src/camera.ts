@@ -4,7 +4,7 @@ import { createInput } from '@wc3dev/input';
 import * as THREE from 'three/webgpu';
 import { BINDINGS } from './data/bindings.ts';
 import { REDUCED } from './env.ts';
-import { camera, canvas, keyL, MOON_DIR, moon } from './render.ts';
+import { camera, canvas, moon, stage } from './render.ts';
 
 export const CAM = {
   tx: 0,
@@ -98,10 +98,7 @@ function lightsFollow(): void {
     sc.bottom = -half;
     sc.updateProjectionMatrix();
   }
-  moon.target.position.set(CAM.tx, 0, CAM.tz);
-  moon.position.set(CAM.tx, 0, CAM.tz).addScaledVector(MOON_DIR, 110);
-  keyL.target.position.set(CAM.tx, 0, CAM.tz);
-  keyL.position.set(CAM.tx + 30, 25, CAM.tz + 40);
+  stage.follow(CAM.tx, 0, CAM.tz);
 }
 
 const _ray = new THREE.Raycaster();

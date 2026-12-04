@@ -1,4 +1,6 @@
-// View-only tuning: forest cell size and LOD distances.
+// View-only tuning: forest cell size and LOD distances, detail levels, night stage lighting.
+import type { NightStageOpts } from '@wc3dev/render';
+
 export const FOREST = {
   /** Cell edge, m: each cell is culled on its own in the main and shadow passes. */
   cell: 32,
@@ -21,3 +23,15 @@ export const DETAIL = [
   { shadowMap: 2048, lod: 0.75 },
   { shadowMap: 1024, lod: 0.5 },
 ] as const satisfies readonly { shadowMap: number; lod: number }[];
+
+/** Night stage (packages/render nightStage): colours are linear RGB; the shadow box grows with zoom (camera.ts). */
+export const STAGE = {
+  exposure: 1.25,
+  fog: { color: [0.03, 0.04, 0.055], density: 0.0068 },
+  envIntensity: 0.14,
+  hemi: { sky: [0.34, 0.42, 0.6], ground: [0.08, 0.06, 0.04], intensity: 1.45 },
+  camera: { fov: 40, near: 0.5, far: 900 },
+  moon: { dir: [-0.45, 0.62, -0.62], color: [0.66, 0.76, 1.0], intensity: 3.0, dist: 110 },
+  shadow: { map: 4096, half: 40, far: 220, bias: -0.0004, normalBias: 0.04 },
+  key: { color: [1.0, 0.62, 0.38], intensity: 0.45, offset: [30, 25, 40] },
+} as const satisfies NightStageOpts;

@@ -20,4 +20,5 @@ export {
   type Step,
 } from './quality.ts';
 export { type NightSkyOpts, nightSky } from './sky.ts';
+export { type NightStage, type NightStageOpts, nightStage } from './stage.ts';
 export { type SurfKind, type SurfOpts, type SurfUniforms, surfMat } from './surf-mat.ts';

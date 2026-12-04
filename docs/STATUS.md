@@ -38,8 +38,9 @@ Read at the start of every session; update before finishing.
   WebGPURenderer + TSL view, Preact HUD, `@wc3dev/input`. `npm run new-game <name>` copies it. Every
   `games/*/tsconfig.sim.json` is type-checked by `npm run check` (`scripts/tsc-sims.mjs`).
 - `games/boss` (step 6) ported from one inline WebGL / GLSL page to TS modules on WebGPURenderer + TSL: the boss
-  model and rig are `packages/brute`, sound is `packages/sfx`, sky / particles / flame / shock / surface materials /
-  slam cracks / graded post are `packages/render` (shared with bastion3d); controls are Preact.
+  model and rig are `packages/brute`, sound is `packages/sfx`, night stage (scene, fog, moon / key lights, sky),
+  particles / flame / shock / surface materials / slam cracks / graded post are `packages/render` (shared with
+  bastion3d; each game's lighting numbers are its `STAGE` data table); controls are Preact.
 - Size limits are enforced by Biome: functions ≤ 50 lines, files ≤ 300 lines (tests and e2e specs included).
 - Adaptive quality: every game drives `autoQuality` (`packages/render/quality.ts`): the median frame interval
   of 30 frames steps down one ladder (pixel ratios above 1, then the game's `DETAIL` levels — shadow map 4096 →
@@ -56,6 +57,7 @@ Read at the start of every session; update before finishing.
 - Tests: `npm run check` green (30 files, 100 tests: rules, replay, save / load, restart without leaks, quality, cells);
   Playwright 12/12 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
   save / load; boss and template smoke; about 5.5 min).
+- Per-frame JS allocation: `npm run alloc -- <game>` (heap sampling); bastion3d game code allocates nothing measurable.
 - Perf: `npm run bench` — siege with 3000 active zombies costs about 1.5 ms per 20 Hz sim step in Node
   (≈ 30 ms of sim per game second; zombie steering ≈ 90 %). Budget: ≤ 4 ms per step (`docs/rules/performance.md`).
 

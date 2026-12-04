@@ -98,6 +98,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/quality.test.ts` Quality governor: step down, median, probe up at vsync, ban doubling, renderer wiring.
 - `packages/render/src/quality.ts` createQuality / qualityLadder / autoQuality: median frame time steps render scale and detail down, probes back up.
 - `packages/render/src/sky.ts` nightSky: moon, stars, clouds and fog horizon dome that follows the camera.
+- `packages/render/src/stage.ts` nightStage: tone mapping, fog, env light, hemi, shadowed moon, key light, sky dome; follow().
 - `packages/render/src/surf-mat.ts` surfMat: procedural noise surfaces (veins, cracks, rust, glow) with time / rage uniforms.
 - `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.
 - `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
@@ -157,7 +158,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrade levels, repair base, wall upgrade cost.
 - `games/bastion3d/src/data/game.ts` game numbers: start resources, economy tick, wave schedule and mix, dormant groups.
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time.
-- `games/bastion3d/src/data/view.ts` View-only tuning: forest cell size and LOD distance.
+- `games/bastion3d/src/data/view.ts` View-only tuning: forest cells / LOD, detail levels, night stage numbers.
 - `games/bastion3d/src/data/zombies.ts` zombie type numbers (ZT) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
@@ -188,7 +189,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/place.ts` building placement (ghost preview, wall lines, commit) and click selection.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages.
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival.
-- `games/bastion3d/src/render.ts` WebGPU renderer, scene, fog, lights, post (bloom, grade, vignette, grain), resize, unsupported message.
+- `games/bastion3d/src/render.ts` renderer, night stage, detail levels / autoQuality, post (bloom, grade, vignette, grain).
 - `games/bastion3d/src/repair.test.ts` Vitest: repair cost, timed repair, wall runs, repair-all.
 - `games/bastion3d/src/repair.ts` repairs: cost from invested cost and missing hp, wall runs, repair over time.
 - `games/bastion3d/src/save-store.ts` IndexedDB slot store for saves (structured clone, no encoding).
@@ -232,7 +233,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/boss/index.html` page: CSS, title card, `#hud` root, loading / error overlay; loads `src/main.ts`.
 - `games/boss/e2e/smoke.spec.ts` Playwright smoke: load, act buttons, sound toggle, no-WebGPU message.
 - `games/boss/src/cam.ts` orbit camera: follows the boss, glides to a three-quarter view when idle, shake.
-- `games/boss/src/data/demo.ts` demo numbers: walk cycle, path radius, act lengths, auto sequence, camera.
+- `games/boss/src/data/demo.ts` demo numbers: walk cycle, path radius, act lengths, auto sequence, camera, night stage.
 - `games/boss/src/data/fx.ts` effect numbers: particle pools and motion, shock rings, slam / footstep bursts, torches.
 - `games/boss/src/demo.ts` director: BruteRig on a circle path, auto sequence, button choices, slam / roar cues.
 - `games/boss/src/env.ts` page flags: reduced motion, `#webgl`.
@@ -243,6 +244,6 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/boss/src/mats.ts` materials: brute set plus iron, rock, bark, wood, stone, coal.
 - `games/boss/src/props.ts` arena props: dead trees, rocks, graveyard, stakes, bones, skulls.
 - `games/boss/src/sound.ts` the page's Sfx instance.
-- `games/boss/src/stage.ts` WebGPU renderer, scene, fog, lights, night sky, graded post, resize.
+- `games/boss/src/stage.ts` renderer, night stage, autoQuality, lights following the boss, graded post.
 - `games/boss/src/torches.ts` brazier torches: flames, flickering lights, embers.
 - `games/boss/src/uniforms.ts` shared TSL uniforms: time, rage, impact slots.

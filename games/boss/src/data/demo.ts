@@ -1,5 +1,6 @@
-// Demo numbers: walk path, act lengths, auto sequence, camera framing.
+// Demo numbers: walk path, act lengths, auto sequence, camera framing, night stage lighting.
 import type { BruteAct } from '@wc3dev/brute';
+import type { NightStageOpts } from '@wc3dev/render';
 
 /** Seconds per walk cycle (two steps). */
 export const T_WALK = 1.7;
@@ -23,7 +24,6 @@ export const SEQ = [
   ['idle', 2],
 ] as const satisfies readonly (readonly [BruteAct, number])[];
 export const CAM = {
-  fov: 38,
   minDist: 5,
   maxDist: 32,
   focusY: 2.6,
@@ -39,3 +39,16 @@ export const CAM = {
 export const DETAIL = [{ shadowMap: 4096 }, { shadowMap: 2048 }, { shadowMap: 1024 }] as const satisfies readonly {
   shadowMap: number;
 }[];
+
+/** Night stage (packages/render nightStage): a tight shadow box on the boss; colours are linear RGB. */
+export const STAGE = {
+  exposure: 1.2,
+  fog: { color: [0.016, 0.022, 0.03], density: 0.019 },
+  envIntensity: 0.12,
+  hemi: { sky: [0.26, 0.33, 0.45], ground: [0.05, 0.035, 0.025], intensity: 0.9 },
+  camera: { fov: 38, near: 0.1, far: 700 },
+  moon: { dir: [-0.45, 0.55, -0.7], color: [0.62, 0.72, 0.95], intensity: 2.4, dist: 40 },
+  shadow: { map: 4096, half: 13, far: 90, bias: -0.0003, normalBias: 0.035 },
+  key: { color: [1.0, 0.6, 0.36], intensity: 0.6, offset: [8, 6, 10] },
+  skyRadius: 400,
+} as const satisfies NightStageOpts;

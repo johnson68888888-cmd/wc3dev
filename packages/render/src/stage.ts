@@ -1,0 +1,83 @@
+// Moonlit night stage: tone mapping, fog, dim environment, hemisphere fill, shadowed moon, warm key light, sky dome.
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as THREE from 'three/webgpu';
+import { nightSky } from './sky.ts';
+
+type Rgb = readonly [number, number, number];
+
+/** All numbers of a stage; games keep them in a data table. */
+export interface NightStageOpts {
+  exposure: number;
+  fog: { color: Rgb; density: number };
+  envIntensity: number;
+  hemi: { sky: Rgb; ground: Rgb; intensity: number };
+  camera: { fov: number; near: number; far: number };
+  /** Direction towards the moon (normalised here); `dist` = light distance from the followed point, m. */
+  moon: { dir: Rgb; color: Rgb; intensity: number; dist: number };
+  /** Half edge of the square shadow box, m; depth range; biases. */
+  shadow: { map: number; half: number; far: number; bias: number; normalBias: number };
+  /** Warm fill light (no shadow) at a fixed offset from the followed point. */
+  key: { color: Rgb; intensity: number; offset: Rgb };
+  skyRadius?: number;
+}
+
+export interface NightStage {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  moon: THREE.DirectionalLight;
+  key: THREE.DirectionalLight;
+  fog: THREE.Color;
+  moonDir: THREE.Vector3;
+  /** Moves the moon (and its shadow box) and the key light onto a point. No allocation. */
+  follow(x: number, y: number, z: number): void;
+}
+
+const rgb = (c: Rgb): THREE.Color => new THREE.Color(...c);
+
+function moonLight(o: NightStageOpts): THREE.DirectionalLight {
+  const moon = new THREE.DirectionalLight(rgb(o.moon.color), o.moon.intensity);
+  const s = o.shadow;
+  moon.castShadow = true;
+  moon.shadow.mapSize.setScalar(s.map);
+  Object.assign(moon.shadow.camera, {
+    left: -s.half,
+    right: s.half,
+    top: s.half,
+    bottom: -s.half,
+    near: 1,
+    far: s.far,
+  });
+  moon.shadow.bias = s.bias;
+  moon.shadow.normalBias = s.normalBias;
+  return moon;
+}
+
+/** Sets up the renderer's tone mapping and shadows and builds the scene; the caller fits the camera to the window. */
+export function nightStage(renderer: THREE.WebGPURenderer, time: THREE.Node<'float'>, o: NightStageOpts): NightStage {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = o.exposure;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  const scene = new THREE.Scene();
+  const fog = rgb(o.fog.color);
+  scene.fog = new THREE.FogExp2(fog, o.fog.density);
+  scene.background = fog.clone();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = o.envIntensity;
+  const camera = new THREE.PerspectiveCamera(o.camera.fov, innerWidth / innerHeight, o.camera.near, o.camera.far);
+  scene.add(new THREE.HemisphereLight(rgb(o.hemi.sky), rgb(o.hemi.ground), o.hemi.intensity));
+  const moonDir = new THREE.Vector3(...o.moon.dir).normalize();
+  const moon = moonLight(o);
+  const key = new THREE.DirectionalLight(rgb(o.key.color), o.key.intensity);
+  scene.add(moon, moon.target, key, key.target);
+  scene.add(nightSky({ fog, moonDir, time, radius: o.skyRadius }));
+  const [kx, ky, kz] = o.key.offset;
+  const follow = (x: number, y: number, z: number): void => {
+    moon.target.position.set(x, y, z);
+    moon.position.set(x, y, z).addScaledVector(moonDir, o.moon.dist);
+    key.target.position.set(x, y, z);
+    key.position.set(x + kx, y + ky, z + kz);
+  };
+  follow(0, 0, 0);
+  return { scene, camera, moon, key, fog, moonDir, follow };
+}
