@@ -2,6 +2,7 @@
 import { lerp, noise3, rng, TAU } from '@wc3dev/core';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { gridIndex, smoothGeo } from './grid-mesh.ts';
 import { twoSided } from './mesh-ops.ts';
 import type { Vec3 } from './types.ts';
 
@@ -71,17 +72,30 @@ export interface RagOpts {
 export function ragGeo(r0: number, r1: number, h: number, o: RagOpts = {}): THREE.BufferGeometry {
   const seg = o.seg ?? 14;
   const rows = o.rows ?? 3;
+  const open = o.open ?? 0;
+  const ring = open > 0 ? seg + 1 : seg;
+  const pos = ragPositions(r0, r1, h, o, seg, rows, ring);
+  return twoSided(smoothGeo(pos, gridIndex(rows, seg, ring, open <= 0)), o.inset ?? 0.006);
+}
+
+function ragPositions(
+  r0: number,
+  r1: number,
+  h: number,
+  o: RagOpts,
+  seg: number,
+  rows: number,
+  ring: number,
+): number[] {
   const jag = o.jag ?? 0;
   const open = o.open ?? 0;
   const sx = o.sx ?? 1;
   const sz = o.sz ?? 1;
   const flare = o.flare ?? 0;
   const R = rng(o.seed ?? 7);
-  const ring = open > 0 ? seg + 1 : seg;
+  // ragged hem: every other column hangs lower
+  const cut = Array.from({ length: ring }, (_, j) => jag * (0.25 + 0.75 * R()) * (j % 2 ? 1 : 0.45));
   const pos: number[] = [];
-  const idx: number[] = [];
-  const cut: number[] = [];
-  for (let j = 0; j < ring; j++) cut.push(jag * (0.25 + 0.75 * R()) * (j % 2 ? 1 : 0.45));
   for (let i = 0; i <= rows; i++) {
     const t = i / rows;
     const r = lerp(r0, r1, t) + flare * t * t;
@@ -92,18 +106,5 @@ export function ragGeo(r0: number, r1: number, h: number, o: RagOpts = {}): THRE
       pos.push(Math.sin(a) * r * sx, y, Math.cos(a) * r * sz);
     }
   }
-  for (let i = 0; i < rows; i++)
-    for (let j = 0; j < seg; j++) {
-      const j1 = open > 0 ? j + 1 : (j + 1) % seg;
-      const a = i * ring + j;
-      const b = i * ring + j1;
-      const c = (i + 1) * ring + j;
-      const d = (i + 1) * ring + j1;
-      idx.push(a, c, b, b, c, d);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return twoSided(g, o.inset ?? 0.006);
+  return pos;
 }

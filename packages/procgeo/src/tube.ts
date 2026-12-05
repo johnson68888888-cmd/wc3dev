@@ -1,6 +1,7 @@
 // Tubes along a Catmull-Rom spine (limbs, horns, spikes): radius profile, rounded caps, lumpy flesh. Seamless.
 import { fbm3, TAU } from '@wc3dev/core';
 import * as THREE from 'three';
+import { gridIndex, smoothGeo } from './grid-mesh.ts';
 import type { Vec3 } from './types.ts';
 
 export interface TubeOpts {
@@ -32,20 +33,7 @@ export function tubeGeo(pts: readonly Vec3[], rfn: (t: number) => number, o: Tub
     'centripetal',
   );
   const pos = ringPositions(curve, rfn, o, tub, rad);
-  const idx: number[] = [];
-  for (let i = 0; i < tub; i++)
-    for (let j = 0; j < rad; j++) {
-      const a = i * rad + j;
-      const a1 = i * rad + ((j + 1) % rad);
-      const b = (i + 1) * rad + j;
-      const b1 = (i + 1) * rad + ((j + 1) % rad);
-      idx.push(a, a1, b, b, a1, b1);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
+  return smoothGeo(pos, gridIndex(tub, rad, rad, true, true));
 }
 
 function ringPositions(
@@ -55,31 +43,34 @@ function ringPositions(
   tub: number,
   rad: number,
 ): Float32Array {
-  const sx = o.sx ?? 1;
-  const sz = o.sz ?? 1;
-  const lump = o.lump ?? 0.08;
-  const freq = o.freq ?? 2.5;
-  const seed = o.seed ?? 0;
   const ridge = o.ridge ?? 0;
   const rf = o.rf ?? 0;
   const cap0 = o.cap0 ?? true;
   const cap1 = o.cap1 ?? true;
   const e = o.e ?? 0.12;
   const fr = curve.computeFrenetFrames(tub, false);
-  const pos = new Float32Array((tub + 1) * rad * 3);
+  const ring = ringWriter(o, rad, new Float32Array((tub + 1) * rad * 3));
   const P = new THREE.Vector3();
-  const v = new THREE.Vector3();
-  let k = 0;
   for (let i = 0; i <= tub; i++) {
     const t = i / tub;
     curve.getPointAt(t, P);
-    const N = fr.normals[i] as THREE.Vector3;
-    const B = fr.binormals[i] as THREE.Vector3;
-    let cap = 1;
-    if (cap0 && t < e) cap = Math.sqrt(Math.max(0, 1 - (1 - t / e) ** 2));
-    if (cap1 && t > 1 - e) cap = Math.sqrt(Math.max(0, 1 - (1 - (1 - t) / e) ** 2));
-    let r = rfn(t) * cap;
-    if (ridge) r *= 1 + ridge * Math.sin(t * rf * Math.PI * 2);
+    const r = rfn(t) * capScale(t, cap0, cap1, e) * (1 + ridge * Math.sin(t * rf * Math.PI * 2));
+    ring.write(P, fr.normals[i] as THREE.Vector3, fr.binormals[i] as THREE.Vector3, r);
+  }
+  return ring.pos;
+}
+
+/** Writes successive rings of `rad` points (elliptic, lumpy cross-sections) into `pos`. */
+type RingWriter = { pos: Float32Array; write(P: THREE.Vector3, N: THREE.Vector3, B: THREE.Vector3, r: number): void };
+function ringWriter(o: TubeOpts, rad: number, pos: Float32Array): RingWriter {
+  const sx = o.sx ?? 1;
+  const sz = o.sz ?? 1;
+  const lump = o.lump ?? 0.08;
+  const freq = o.freq ?? 2.5;
+  const seed = o.seed ?? 0;
+  const v = new THREE.Vector3();
+  let k = 0;
+  const write = (P: THREE.Vector3, N: THREE.Vector3, B: THREE.Vector3, r: number): void => {
     for (let j = 0; j < rad; j++) {
       const a = (j / rad) * TAU;
       const ca = Math.cos(a) * sx;
@@ -91,8 +82,16 @@ function ringPositions(
       pos[k++] = P.y + v.y * rr;
       pos[k++] = P.z + v.z * rr;
     }
-  }
-  return pos;
+  };
+  return { pos, write };
+}
+
+/** Radius scale that rounds the ends: a quarter circle over the first / last `e` of the tube. */
+function capScale(t: number, cap0: boolean, cap1: boolean, e: number): number {
+  const round = (u: number): number => Math.sqrt(Math.max(0, 1 - (1 - u / e) ** 2));
+  if (cap1 && t > 1 - e) return round(1 - t);
+  if (cap0 && t < e) return round(t);
+  return 1;
 }
 
 /** Tapered, slightly bent spike pointing up +y (bend leans it toward +z). */

@@ -90,6 +90,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/procgeo/src/bake.test.ts` Vitest: bakeStatic merge per material / shadow flag, world transforms, stops at moving joints.
 - `packages/procgeo/src/bake.ts` static batching: merges a subtree's meshes into one per material + shadow flags.
 - `packages/procgeo/src/blob.ts` deformed spheres: blobGeo, lumpy.
+- `packages/procgeo/src/grid-mesh.ts` `gridIndex` (quad indices over a vertex grid, wrap / flip) and `smoothGeo` (indexed, smooth normals).
 - `packages/procgeo/src/height-field.test.ts` Vitest: heightField stops (symmetric, fine inside, coarser outside), heights, normals up.
 - `packages/procgeo/src/height-field.ts` heightField: terrain grid, fine within ±inner, coarsening to the edge; fieldStops.
 - `packages/procgeo/src/index.ts` public API (re-exports) and `V3`.

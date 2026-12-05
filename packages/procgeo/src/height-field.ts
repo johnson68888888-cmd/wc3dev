@@ -1,5 +1,6 @@
 // Height-field terrain: one indexed XZ grid, fine over the play area and coarsening towards the horizon.
-import * as THREE from 'three';
+import type * as THREE from 'three';
+import { gridIndex, smoothGeo } from './grid-mesh.ts';
 
 /** Grid extent and spacing, m: `step` within ±inner, growing linearly to `outerStep` at ±half. */
 export interface FieldGrid {
@@ -35,15 +36,5 @@ export function heightField(g: FieldGrid, h: (x: number, z: number) => number): 
   const n = s.length;
   const pos = new Float32Array(n * n * 3);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) pos.set([s[i], h(s[i], s[j]), s[j]], (j * n + i) * 3);
-  const idx: number[] = [];
-  for (let j = 0; j < n - 1; j++)
-    for (let i = 0; i < n - 1; i++) {
-      const a = j * n + i;
-      idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
-    }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
+  return smoothGeo(pos, gridIndex(n - 1, n - 1, n));
 }
