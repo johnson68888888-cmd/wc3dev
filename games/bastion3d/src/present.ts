@@ -2,7 +2,8 @@
 
 import { BLD } from './buildings.ts';
 import { camShake, inView } from './camera.ts';
-import { WAVES } from './data/game.ts';
+import { BLD_RULES } from './data/buildings.ts';
+import { WAVE_DEF, WAVES } from './data/game.ts';
 import { UDEF } from './data/units.ts';
 import { TEST } from './env.ts';
 import { E, EV } from './events.ts';
@@ -75,7 +76,7 @@ ON[E.bldDestroyed] = (x, _y, z, _v, id) => {
   }
   Snd.crash();
   if (inView(x, 1, z, 4)) camShake(big ? 0.35 : 0.1);
-  if (def.key === 'house') msg('民居被攻破，涌出 4 只行尸！', 'warn');
+  if (def.key === 'house') msg(`民居被攻破，涌出 ${BLD_RULES.houseZombies} 只行尸！`, 'warn');
   else if (!def.wall && def.key !== 'cc') msg(`${def.name}被摧毁`, 'warn');
 };
 ON[E.demolished] = (x, _y, z) => {
@@ -109,8 +110,10 @@ ON[E.waveStart] = (total, _y, _z, k, sides) => {
   Snd.horn();
   camShake(0.15);
 };
-ON[E.waveWarn] = (_x, _y, _z, k) =>
-  msg(k >= WAVES ? '最终尸潮将在 30 秒后到来……' : `第 ${k} 波尸潮将在 30 秒后到来`, 'warn');
+ON[E.waveWarn] = (_x, _y, _z, k) => {
+  const s = WAVE_DEF.warnBefore;
+  msg(k >= WAVES ? `最终尸潮将在 ${s} 秒后到来……` : `第 ${k} 波尸潮将在 ${s} 秒后到来`, 'warn');
+};
 ON[E.bossSpawn] = () => {
   bossShown.value = true;
   msg('尸王出现了！', 'warn');

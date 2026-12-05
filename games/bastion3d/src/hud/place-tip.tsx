@@ -1,7 +1,9 @@
 // Placement tooltip next to the cursor: cost, buildable count, sawmill yield, why it can't be built.
 import type { JSX } from 'preact';
+import { sawWoodRate } from '../buildings.ts';
 import { costText } from '../cost-text.ts';
 import type { BuildingDef } from '../data/buildings.ts';
+import { ECO_TICK } from '../data/game.ts';
 import { moveTip, type TipState, tip } from './state.ts';
 
 /** trees: sawmill preview (-1 otherwise); n: buildable footprints of a wall line (-1 for one building). */
@@ -15,7 +17,7 @@ function PlaceTip({ def, n, trees, reason }: PlaceTipProps): JSX.Element {
       {trees >= 0 && (
         <>
           <br />
-          可用树木 {trees} 棵 → 每 5 秒 +{Math.min(8, Math.floor(Math.min(32, trees) / 4))} 木
+          可用树木 {trees} 棵 → 每 {ECO_TICK} 秒 +{sawWoodRate(trees)} 木
         </>
       )}
       <br />

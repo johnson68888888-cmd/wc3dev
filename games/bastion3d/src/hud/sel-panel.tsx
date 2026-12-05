@@ -3,6 +3,7 @@ import type { ButtonHTMLAttributes, ComponentChildren, JSX } from 'preact';
 import type { Building } from '../buildings.ts';
 import { input } from '../camera.ts';
 import { costText } from '../cost-text.ts';
+import { ECO_TICK } from '../data/game.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
 import { G } from '../game-state.ts';
 import { damagedBuildings, repairQuote, repairTargets } from '../repair.ts';
@@ -53,7 +54,7 @@ function buildingText(b: Building): string {
   let text = d.desc;
   if (!b.done) return `建造中 ${Math.floor(b.prog * 100)}%`;
   if (b.st.range) text = `${statLine(b.st)}。`;
-  else if (d.key === 'saw') text = `范围内树木 ${b.trees.length} 棵 → 每 5 秒 +${b.woodRate} 木`;
+  else if (d.key === 'saw') text = `范围内树木 ${b.trees.length} 棵 → 每 ${ECO_TICK} 秒 +${b.woodRate} 木`;
   else if (d.key === 'barracks')
     text = b.queue.length
       ? `训练中：${b.queue.map((q) => UDEF[q].name).join('、')}（${Math.floor(b.qt)}/${UDEF[b.queue[0]].bt} 秒）`

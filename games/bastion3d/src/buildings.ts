@@ -184,7 +184,13 @@ function sawClaim(b: Building): void {
     gClaim[c] = b.id;
     b.trees.push(c);
   });
-  b.woodRate = Math.min(BLD_RULES.sawWood, Math.floor(b.trees.length / BLD_RULES.treesPerWood));
+  b.woodRate = sawWoodRate(b.trees.length);
+}
+
+/** Wood per economy tick of a sawmill with `trees` trees in reach (it claims at most sawTrees of them). */
+export function sawWoodRate(trees: number): number {
+  const R = BLD_RULES;
+  return Math.min(R.sawWood, Math.floor(Math.min(R.sawTrees, trees) / R.treesPerWood));
 }
 
 const claimTerritory = (c: number): void => {

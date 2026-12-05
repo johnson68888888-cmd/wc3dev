@@ -1,8 +1,8 @@
 // Economy and building rules: income tick, houses, placement limits, sawmill trees, wall lines, footprints.
 import { expect, test } from 'vitest';
-import { bDestroy, footprint, placeBuilding, placeCheck } from './buildings.ts';
+import { bDestroy, footprint, placeBuilding, placeCheck, sawWoodRate } from './buildings.ts';
 import { command } from './commands.ts';
-import { BDEF } from './data/buildings.ts';
+import { BDEF, BLD_RULES } from './data/buildings.ts';
 import { ecoRecalc } from './game.ts';
 import { G } from './game-state.ts';
 import { gClaim } from './grid.ts';
@@ -56,6 +56,13 @@ test('sawmill: produces wood near trees, two mills share no tree, demolish frees
   bDestroy(s1, true);
   expect(s1.trees.length).toBe(0);
   expect(gClaim.indexOf(s1.id)).toBe(-1);
+});
+
+test('sawmill yield: one wood per treesPerWood trees, trees beyond the cap and wood beyond sawWood do not count', () => {
+  const R = BLD_RULES;
+  expect(sawWoodRate(R.treesPerWood - 1)).toBe(0);
+  expect(sawWoodRate(R.treesPerWood * 2)).toBe(2);
+  expect(sawWoodRate(R.sawTrees * 3)).toBe(Math.min(R.sawWood, R.sawTrees / R.treesPerWood));
 });
 
 test('footprint: writes into `out`, replacing its cells', () => {
