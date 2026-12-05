@@ -75,6 +75,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/procgeo/src/bake.test.ts` Vitest: bakeStatic merge per material / shadow flag, world transforms, stops at moving joints.
 - `packages/procgeo/src/bake.ts` static batching: merges a subtree's meshes into one per material + shadow flags.
 - `packages/procgeo/src/blob.ts` deformed spheres: blobGeo, lumpy.
+- `packages/procgeo/src/height-field.test.ts` Vitest: heightField stops (symmetric, fine inside, coarser outside), heights, normals up.
+- `packages/procgeo/src/height-field.ts` heightField: terrain grid, fine within ±inner, coarsening to the edge; fieldStops.
 - `packages/procgeo/src/index.ts` public API (re-exports) and `V3`.
 - `packages/procgeo/src/mesh-ops.ts` xf (transformed copy), merge, crowd tags (tag, tagBy), twoSided shells.
 - `packages/procgeo/src/procgeo.test.ts` Vitest: procedural geometry builders.
@@ -177,7 +179,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrade levels, repair base, wall upgrade cost.
 - `games/bastion3d/src/data/game.ts` game numbers: start resources, economy tick, wave schedule and mix, dormant groups.
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time.
-- `games/bastion3d/src/data/view.ts` View-only tuning: forest cells / LOD, detail levels, night stage numbers.
+- `games/bastion3d/src/data/view.ts` View-only tuning: terrain grid, forest cells / LOD, detail levels, night stage numbers.
 - `games/bastion3d/src/data/zombies.ts` zombie type numbers (ZT) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
@@ -253,7 +255,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/boss/index.html` page: CSS, title card, `#hud` root, loading / error overlay; loads `src/main.ts`.
 - `games/boss/e2e/smoke.spec.ts` Playwright smoke: load, act buttons, sound toggle, no-WebGPU message.
 - `games/boss/src/cam.ts` orbit camera: follows the boss, glides to a three-quarter view when idle, shake.
-- `games/boss/src/data/demo.ts` demo numbers: walk cycle, path radius, act lengths, auto sequence, camera, night stage.
+- `games/boss/src/data/demo.ts` demo numbers: terrain grid, walk cycle, path radius, act lengths, auto sequence, camera, night stage.
 - `games/boss/src/data/fx.ts` effect numbers: particle pools and motion, shock rings, slam / footstep bursts, torches.
 - `games/boss/src/demo.ts` director: BruteRig on a circle path, auto sequence, button choices, slam / roar cues.
 - `games/boss/src/env.ts` page flags: reduced motion, `#webgl`.

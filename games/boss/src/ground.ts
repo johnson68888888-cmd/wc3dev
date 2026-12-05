@@ -1,8 +1,10 @@
 // Ground: a 240 m terrain plate rising into hills, with noise mud, grass, stones, puddles and slam cracks (TSL).
 import { fbm3, smooth } from '@wc3dev/core';
+import { heightField } from '@wc3dev/procgeo';
 import { bumpNormal, fbm, impactCracks, snoise, sstep } from '@wc3dev/render';
 import { clamp, mix, positionGeometry, smoothstep, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { GROUND } from './data/demo.ts';
 import { scene } from './stage.ts';
 import { GU, IMPACTS } from './uniforms.ts';
 
@@ -45,14 +47,6 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
-const geo = new THREE.PlaneGeometry(240, 240, 320, 320);
-geo.rotateX(-Math.PI / 2);
-{
-  const p = geo.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) p.setY(i, groundH(p.getX(i), p.getZ(i)));
-  geo.computeVertexNormals();
-  geo.deleteAttribute('uv');
-}
-const ground = new THREE.Mesh(geo, groundMat());
+const ground = new THREE.Mesh(heightField(GROUND, groundH), groundMat());
 ground.receiveShadow = true;
 scene.add(ground);

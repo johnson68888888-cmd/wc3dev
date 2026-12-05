@@ -8,5 +8,6 @@ export { bakeRigid } from './rigid-skin.ts';
 export { merge, tag, tagBy, twoSided, xf } from './mesh-ops.ts';
 export { add, cone, joint, spike } from './rig.ts';
 export { beamGeo, prismGeo, type RagOpts, ragGeo, roughBox } from './shapes.ts';
+export { type FieldGrid, fieldStops, heightField } from './height-field.ts';
 export { type TubeOpts, tubeGeo } from './tube.ts';
 export type { Mat, Rgb, Scale, Vec3 } from './types.ts';

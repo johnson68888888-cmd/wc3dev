@@ -1,5 +1,9 @@
-// View-only tuning: forest cell size and LOD distances, detail levels, night stage lighting.
+// View-only tuning: terrain grid, forest cell size and LOD distances, detail levels, night stage lighting.
+import type { FieldGrid } from '@wc3dev/procgeo';
 import type { NightStageOpts } from '@wc3dev/render';
+
+/** Terrain grid (procgeo heightField), m: fine over the map (bumps of a few cm), coarsening over the hills. */
+export const GROUND = { half: 240, inner: 100, step: 2, outerStep: 4 } as const satisfies FieldGrid;
 
 export const FOREST = {
   /** Cell edge, m: each cell is culled on its own in the main and shadow passes. */

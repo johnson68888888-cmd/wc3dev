@@ -1,5 +1,6 @@
 // Ground mesh and material (TSL): splat-blended baked layers, contact AO, boss-slam cracks and territory tint.
 import { fbm3, smooth } from '@wc3dev/core';
+import { heightField } from '@wc3dev/procgeo';
 import { impactCracks, sstep } from '@wc3dev/render';
 import {
   abs,
@@ -18,6 +19,7 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { GROUND } from './data/view.ts';
 import { TX } from './bake.ts';
 import { GU, IMPACTS } from './uniforms.ts';
 import { scene } from './render.ts';
@@ -96,14 +98,6 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
-const groundGeo = new THREE.PlaneGeometry(480, 480, 300, 300);
-groundGeo.rotateX(-Math.PI / 2);
-{
-  const p = groundGeo.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) p.setY(i, groundH(p.getX(i), p.getZ(i)));
-  groundGeo.computeVertexNormals();
-  groundGeo.deleteAttribute('uv');
-}
-const ground = new THREE.Mesh(groundGeo, groundMat());
+const ground = new THREE.Mesh(heightField(GROUND, groundH), groundMat());
 ground.receiveShadow = true;
 scene.add(ground);
