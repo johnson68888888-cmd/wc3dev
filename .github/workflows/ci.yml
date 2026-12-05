@@ -1,9 +1,11 @@
 name: ci
 on: [push, pull_request]
 # a newer push to the same branch supersedes the running check
+# one run at a time per branch; a newer push replaces the queued run but lets the running one finish,
+# so a burst of pushes still yields green commits to fast-forward main to
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   check:
     runs-on: ubuntu-latest
