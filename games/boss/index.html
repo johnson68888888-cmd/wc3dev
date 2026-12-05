@@ -59,7 +59,7 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
     function show(msg) { var e = document.getElementById('err'); e.hidden = false; e.textContent += msg + '\n'; }
     window.addEventListener('error', function (ev) { show('错误：' + (ev.message || ev.type) + (ev.filename ? '\n' + ev.filename + ':' + ev.lineno : '')); });
     window.addEventListener('unhandledrejection', function (ev) { show('错误：' + (ev.reason && ev.reason.message || ev.reason)); });
-    setTimeout(function () { if (!window.__bossReady && !window.__noWebGPU) show('加载超时，请刷新页面。'); }, 30000);
+    setTimeout(function () { if (!window.__ready && !window.__noWebGPU) show('加载超时，请刷新页面。'); }, 30000);
   })();
 </script>
 <script type="module" src="./src/main.ts"></script>

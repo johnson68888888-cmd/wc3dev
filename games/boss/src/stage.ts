@@ -5,14 +5,8 @@ import { DETAIL, STAGE } from './data/demo.ts';
 import { ALLOW_WEBGL } from './env.ts';
 import { GU } from './uniforms.ts';
 
-declare global {
-  interface Window {
-    __bossReady?: boolean;
-  }
-}
-
 export const canvas = document.getElementById('c') as HTMLCanvasElement;
-const loading = document.getElementById('loading') as HTMLElement;
+export const loading = document.getElementById('loading') as HTMLElement;
 export const renderer = await rendererOrStop(canvas, loading, { allowWebGL: ALLOW_WEBGL });
 const stage = nightStage(renderer, GU.uTime, STAGE);
 export const { scene, camera } = stage;

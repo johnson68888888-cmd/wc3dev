@@ -1,6 +1,6 @@
 // Playwright interaction tests: real mouse, keyboard and touch input drive selection, orders, camera and building.
 import { type Browser, type CDPSession, devices, expect, type Page, test } from '@playwright/test';
-import { distUrl, nextFrames, watchErrors } from '../../../e2e-utils.ts';
+import { nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
 
 type Pt = [number, number];
 const ev = <T>(page: Page, js: string): Promise<T> => page.evaluate(js) as Promise<T>;
@@ -9,8 +9,7 @@ const frames = (page: Page): Promise<void> => nextFrames(page, 2);
 /** Opens the game with GPU drawing skipped (#nodraw: logic, camera and DOM still run), starts it paused, camera settled. */
 async function open(page: Page, start: (sel: string) => Promise<void>): Promise<string[]> {
   const errors = await watchErrors(page);
-  await page.goto(distUrl('bastion3d', '#nodraw'));
-  await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
+  await openGame(page, 'bastion3d', '#nodraw');
   await start('#b-start');
   await ev(page, '__dbg.setSpeed(0); __dbg.camFocus(0, 6); __dbg.CAM.tdist = 40');
   await settle(page);

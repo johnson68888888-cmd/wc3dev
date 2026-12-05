@@ -1,6 +1,6 @@
 // GPU resource lifetime: playing a round and restarting must not grow the renderer's resource counts.
 import { expect, type Page, test } from '@playwright/test';
-import { distUrl, nextFrames, watchErrors } from '../../../e2e-utils.ts';
+import { nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
 
 const KEYS = ['geometries', 'attributes', 'textures', 'uniformBuffers', 'renderTargets'] as const;
 type Mem = Record<(typeof KEYS)[number], number>;
@@ -27,8 +27,7 @@ test.use({ viewport: { width: 640, height: 400 } });
 test('restarting leaks no geometries, buffers or textures', async ({ page }) => {
   test.setTimeout(300_000);
   const errors = await watchErrors(page);
-  await page.goto(distUrl('bastion3d', '#webgl'));
-  await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
+  await openGame(page, 'bastion3d', '#webgl');
   // detail changes mid-test (slow CI frames) add or drop shadow / LOD render state: hold the cheapest step
   await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
   // the first round also fills shared caches (building models, fx pools): compare later rounds with it

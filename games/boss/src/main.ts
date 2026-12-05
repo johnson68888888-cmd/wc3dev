@@ -2,13 +2,13 @@
 import './ground.ts';
 import './props.ts';
 import { perfHud } from '@wc3dev/devtools';
-import { fadeOut, runFrames, warmUp } from '@wc3dev/render';
+import { runFrames, warmUp } from '@wc3dev/render';
 import type * as THREE from 'three/webgpu';
 import { stepCam } from './cam.ts';
 import { rig, stepDemo } from './demo.ts';
 import { stepFx } from './fx.ts';
 import { mountHud, stats } from './hud.tsx';
-import { lightsFollow, post, renderer, scale, scene } from './stage.ts';
+import { lightsFollow, loading, post, renderer, scale, scene } from './stage.ts';
 import { stepTorches } from './torches.ts';
 import { GU } from './uniforms.ts';
 
@@ -48,12 +48,8 @@ function frame(dt: number, ms: number): void {
     F.acc = 0;
   }
 }
-function ready(): void {
-  window.__bossReady = true;
-  fadeOut(document.getElementById('loading'));
-}
 // compile every pipeline (slam debris, shock rings, flames, shadows) now, not on the first slam
 warmUp(scene, () => post.render());
-runFrames(renderer, frame, { maxDt: 0.05, scale, perf: perfHud(renderer), first: ready });
+runFrames(renderer, frame, { maxDt: 0.05, scale, perf: perfHud(renderer), loading });
 // debugging handle (console / Playwright): __dbg.scene, __dbg.renderer
 Object.assign(window, { __dbg: { scene, renderer, rig } });

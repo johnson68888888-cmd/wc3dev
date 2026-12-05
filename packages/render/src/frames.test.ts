@@ -10,8 +10,9 @@ function fakeRenderer(): { r: THREE.WebGPURenderer; tick(now: number): void } {
 }
 
 describe('runFrames', () => {
-  it('feeds real intervals, clamps dt and calls first once', () => {
+  it('feeds real intervals, clamps dt and sets __ready and calls first once', () => {
     vi.spyOn(performance, 'now').mockReturnValue(1000);
+    vi.stubGlobal('window', {});
     const { r, tick } = fakeRenderer();
     const steps: [number, number][] = [];
     const scaled: number[] = [];
@@ -32,7 +33,9 @@ describe('runFrames', () => {
     expect(scaled).toEqual([16, 300]);
     expect(perf).toEqual([16, 300]);
     expect(first).toHaveBeenCalledTimes(1);
+    expect(window.__ready).toBe(true);
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 });
 

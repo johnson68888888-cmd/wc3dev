@@ -4,7 +4,7 @@ import './style/top-bar.css';
 import './style/bottom.css';
 import './style/overlays.css';
 import { devSnap, perfHud } from '@wc3dev/devtools';
-import { fadeOut, runFrames, warmUp } from '@wc3dev/render';
+import { runFrames, warmUp } from '@wc3dev/render';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
 import { CAM, camFocus, camUpdate, groundAt, input } from './camera.ts';
 import { NO_DRAW, TEST } from './env.ts';
@@ -41,8 +41,6 @@ import { loop, offerContinue, startGame } from './session.ts';
 import { saveGame, loadGame } from './save.ts';
 declare global {
   interface Window {
-    /** first frame drawn (e2e waits for it) */
-    __ready?: boolean;
     /** console / e2e debugging handle */
     __dbg: Record<string, unknown>;
   }
@@ -70,10 +68,7 @@ function frame(rdt: number): void {
   perf?.span('sim', t1 - t0);
   perf?.span('cpu render', performance.now() - t1);
 }
-function ready(): void {
-  window.__ready = true;
-  fadeOut(document.getElementById('loading'));
-  if (!TEST) return;
+function startTests(): void {
   menuOpen.value = false;
   setTimeout(runTests, 50);
 }
@@ -103,7 +98,12 @@ export function renderFrame(rdt: number): void {
 renderer.info.autoReset = false;
 // compile every pipeline (crowds, boss, fx, shadows) now, behind the loading screen, not when it first appears
 if (!NO_DRAW) warmUp(scene, () => post.render());
-runFrames(renderer, frame, { scale, perf, first: ready });
+runFrames(renderer, frame, {
+  scale,
+  perf,
+  loading: document.getElementById('loading'),
+  first: TEST ? startTests : undefined,
+});
 // debugging handle (console): __dbg.G, __dbg.CAM ...
 window.__dbg = {
   G,

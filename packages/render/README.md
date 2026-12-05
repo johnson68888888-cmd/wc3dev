@@ -7,7 +7,7 @@ createRenderer(canvas, { antialias?, allowWebGL? }): Promise<WebGPURenderer | nu
 rendererOrStop(canvas, messageEl, opts?): Promise<WebGPURenderer> // else shows「需要最新版浏览器」and stops
 fitWindow(renderer, camera)                  // canvas at window size, camera aspect, on every resize
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all shown, unculled (compile all)
-runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, first? }); fadeOut(loadingEl) // frame loop
+runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready
 release(root)                                // subtree left the scene for good: free per-object GPU state
 snoise(p: vec3), fbm(p: vec3): float // TSL noise, about [-1, 1]
 new Impacts(n): { add(x, z, t, strength?), node } // ring of slam slots for the ground shader

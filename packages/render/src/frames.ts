@@ -1,6 +1,13 @@
 // Frame loop shared by the games: frame interval, clamped dt, adaptive quality and perf HUD feeds, loading fade.
 import type * as THREE from 'three/webgpu';
 
+declare global {
+  interface Window {
+    /** Set after a game's first frame (e2e waits for it). */
+    __ready?: boolean;
+  }
+}
+
 export interface FrameOpts {
   /** Longest simulated step, s (a stalled tab must not jump the game ahead). Default 0.1. */
   maxDt?: number;
@@ -8,11 +15,16 @@ export interface FrameOpts {
   scale?: { frame(ms: number): void } | null;
   /** Fed after the step (`perfHud`; null when the HUD is off). */
   perf?: { frame(ms: number): void } | null;
-  /** Called once after the first frame (ready flags, hide the loading screen). */
+  /** Faded out after the first frame. */
+  loading?: HTMLElement | null;
+  /** Called once after the first frame (after `window.__ready` is set). */
   first?: () => void;
 }
 
-/** Runs `step(dt, ms)` on the renderer's animation loop: `ms` is the real frame interval, `dt` it clamped, in s. */
+/**
+ * Runs `step(dt, ms)` on the renderer's animation loop: `ms` is the real frame interval, `dt` it clamped, in s.
+ * After the first frame: `window.__ready = true`, the loading element fades, `first()` runs.
+ */
 export function runFrames(
   renderer: THREE.WebGPURenderer,
   step: (dt: number, ms: number) => void,
@@ -29,6 +41,8 @@ export function runFrames(
     opts.perf?.frame(ms);
     if (!first) return;
     first = false;
+    window.__ready = true;
+    fadeOut(opts.loading ?? null);
     opts.first?.();
   });
 }

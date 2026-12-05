@@ -1,11 +1,10 @@
 // Determinism: same seed + same commands => same state hash (basis for replays and save/load).
 import { expect, test } from '@playwright/test';
-import { distUrl, watchErrors } from '../../../e2e-utils.ts';
+import { openGame, watchErrors } from '../../../e2e-utils.ts';
 
 test('same seed and inputs give the same state hash', async ({ page }) => {
   const errors = await watchErrors(page);
-  await page.goto(distUrl('bastion3d', '#nodraw'));
-  await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
+  await openGame(page, 'bastion3d', '#nodraw');
   const hashes = await page.evaluate(`(() => {
     const d = __dbg;
     const run = (seed) => {
@@ -33,8 +32,7 @@ test('same seed and inputs give the same state hash', async ({ page }) => {
 
 test('replaying the command log from the seed reproduces the game', async ({ page }) => {
   const errors = await watchErrors(page);
-  await page.goto(distUrl('bastion3d', '#nodraw'));
-  await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
+  await openGame(page, 'bastion3d', '#nodraw');
   const r = await page.evaluate(`(() => {
     const d = __dbg;
     d.newGame(1, 11);
