@@ -25,7 +25,8 @@
         "noUndeclaredVariables": "error"
       },
       "suspicious": {
-        "noImportCycles": "error"
+        "noImportCycles": "error",
+        "noEvolvingTypes": "error"
       },
       "complexity": {
         "noExcessiveLinesPerFunction": {
@@ -33,7 +34,8 @@
           "options": {
             "maxLines": 50
           }
-        }
+        },
+        "useWhile": "error"
       },
       "style": {
         "useSingleVarDeclarator": "error",
@@ -42,7 +44,9 @@
           "options": {
             "maxLines": 300
           }
-        }
+        },
+        "useShorthandAssign": "error",
+        "useObjectSpread": "error"
       }
     }
   },

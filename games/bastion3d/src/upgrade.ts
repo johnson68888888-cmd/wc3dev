@@ -14,7 +14,7 @@ export function maxLevel(key: string): number {
 /** Stats of `key` at level `lv` (BDEF merged with its upgrade row). */
 export function levelStats(key: BuildingKey, lv: number): Stats {
   const d = BDEF[key];
-  return lv <= 1 ? d : Object.assign({}, d, UPG[key]?.[lv - 2]);
+  return lv <= 1 ? d : { ...d, ...UPG[key]?.[lv - 2] };
 }
 
 export function statLine(st: WeaponStats): string {

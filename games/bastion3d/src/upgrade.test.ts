@@ -1,6 +1,6 @@
 // Upgrade and demolish rules: tower levels, wall runs to stone, refunds include upgrades.
 import { expect, test } from 'vitest';
-import { bDamage, placeBuilding } from './buildings.ts';
+import { type Building, bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { WALL_UP } from './data/buildings.ts';
 import { G } from './game-state.ts';
@@ -46,7 +46,7 @@ test('demolish: refunds half of build plus upgrade cost', () => {
 
 test('walls: a connected palisade run becomes stone, keeping the damage fraction', () => {
   freshGame();
-  const run = [];
+  const run: Building[] = [];
   for (let k = 0; k < 6; k++) run.push(placeBuilding('wall', 6.5 + k, -12.5, true));
   placeBuilding('swall', 12.5, -12.5, true);
   const lone = placeBuilding('wall', 14.5, -12.5, true); // the stone segment ends the run

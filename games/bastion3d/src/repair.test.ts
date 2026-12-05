@@ -1,6 +1,6 @@
 // Repair rules: cost from missing hp, timed repair, wall runs, repair-all includes the command centre.
 import { expect, test } from 'vitest';
-import { BLD, bDamage, placeBuilding } from './buildings.ts';
+import { BLD, type Building, bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { G } from './game-state.ts';
 import { damagedBuildings, repairCost, repairTargets } from './repair.ts';
@@ -34,7 +34,7 @@ test('repair: refused without money', () => {
 
 test('repair: one wall segment repairs its connected run; repair-all includes the command centre', () => {
   freshGame();
-  const ws = [];
+  const ws: Building[] = [];
   for (let k = 0; k < 4; k++) ws.push(placeBuilding('swall', -12.5, 8.5 + k, true));
   for (const w of ws) bDamage(w, 300);
   expect(repairTargets(ws[0]).length).toBe(4);

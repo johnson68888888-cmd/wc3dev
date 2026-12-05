@@ -53,7 +53,7 @@ export function createMinHeap(capacity = 64): MinHeap {
       const key = K[last];
       const val = V[last];
       let i = 0;
-      for (;;) {
+      while (true) {
         let c = 2 * i + 1;
         if (c >= last) break;
         if (c + 1 < last && K[c + 1] < K[c]) c++;
