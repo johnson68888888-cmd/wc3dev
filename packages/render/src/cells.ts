@@ -8,6 +8,8 @@ import {
   InstancedMesh,
   type Material,
   type Matrix4,
+  Sphere,
+  Vector3,
 } from 'three/webgpu';
 
 export interface CellPart {
@@ -109,13 +111,16 @@ export class InstanceCells {
   private level(c: Cell, eye: Eye, lod: number): number {
     const dx = Math.max(0, Math.abs(eye.x - c.x) - c.hx);
     const dz = Math.max(0, Math.abs(eye.z - c.z) - c.hz);
-    const d = Math.hypot(dx, eye.y - c.y, dz);
+    const dy = eye.y - c.y;
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     let lv = 0;
     while (lv < this.levels.length - 1 && d >= this.levels[lv].until * lod) lv++;
     return lv;
   }
 
   private build(ids: number[], matrices: readonly Matrix4[], colors: readonly Color[] | null, o: CellOpts): Cell {
+    const box = this.bounds(ids, matrices);
+    const sphere = box.getBoundingSphere(new Sphere());
     const mesh = (p: CellPart, lv: CellLevel, shown: boolean): InstancedMesh[] => {
       const own = p.variant === undefined ? ids : ids.filter((id) => o.variants?.[id] === p.variant);
       if (own.length === 0) return [];
@@ -128,12 +133,12 @@ export class InstanceCells {
       im.castShadow = lv.castShadow ?? false;
       im.visible = shown;
       if (o.layer !== undefined) im.layers.set(o.layer);
-      im.computeBoundingSphere();
+      // the cell's box encloses every part: no pass over the instances (computeBoundingSphere)
+      im.boundingSphere = sphere;
       this.group.add(im);
       return [im];
     };
     const meshes = this.levels.map((lv, k) => lv.parts.flatMap((p) => mesh(p, lv, k === 0)));
-    const box = this.bounds(ids, matrices);
     const xs = ids.map((id) => matrices[id].elements[12]);
     const zs = ids.map((id) => matrices[id].elements[14]);
     const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
@@ -148,9 +153,25 @@ export class InstanceCells {
         if (!p.geo.boundingBox) p.geo.computeBoundingBox();
         part.union(p.geo.boundingBox as Box3);
       }
-    const box = new Box3();
-    const one = new Box3();
-    for (const id of ids) box.union(one.copy(part).applyMatrix4(matrices[id]));
-    return box;
+    return instancesBox(part, ids, matrices);
   }
+}
+
+/** World box of `part` placed by each of `matrices[ids]`: Box3.applyMatrix4 per instance without its 8 corners. */
+export function instancesBox(part: Box3, ids: readonly number[], matrices: readonly Matrix4[]): Box3 {
+  const c = part.getCenter(new Vector3());
+  const h = part.getSize(new Vector3()).multiplyScalar(0.5);
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  for (const id of ids) {
+    const e = matrices[id].elements;
+    // centre moves with the matrix; the half extents through its absolute 3 x 3 part (exact for an affine matrix)
+    for (let r = 0; r < 3; r++) {
+      const m = e[r] * c.x + e[4 + r] * c.y + e[8 + r] * c.z + e[12 + r];
+      const x = Math.abs(e[r]) * h.x + Math.abs(e[4 + r]) * h.y + Math.abs(e[8 + r]) * h.z;
+      lo[r] = Math.min(lo[r], m - x);
+      hi[r] = Math.max(hi[r], m + x);
+    }
+  }
+  return new Box3(new Vector3().fromArray(lo), new Vector3().fromArray(hi));
 }

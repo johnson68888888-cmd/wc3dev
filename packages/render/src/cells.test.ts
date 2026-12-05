@@ -1,5 +1,6 @@
 // InstanceCells: grouping by cell, per-cell LOD switch by eye distance, colours and shadow flags carried over.
 import {
+  Box3,
   BoxGeometry,
   Color,
   Frustum,
@@ -7,9 +8,10 @@ import {
   Matrix4,
   MeshBasicMaterial,
   OrthographicCamera,
+  Vector3,
 } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { InstanceCells, SHADOW_LAYER } from './cells.ts';
+import { InstanceCells, instancesBox, SHADOW_LAYER } from './cells.ts';
 
 const geo = new BoxGeometry();
 const mat = new MeshBasicMaterial();
@@ -101,4 +103,18 @@ it('hides cells whose box is outside the frustum and shows them again inside it'
   expect(vis()).toEqual([1, 0, 0, 0]);
   c.update({ x: 0, y: 5, z: 0 });
   expect(vis()).toEqual([1, 0, 0, 1]);
+});
+
+it('bounds instances like Box3.applyMatrix4 per instance (turned, scaled, moved)', () => {
+  const part = new Box3(new Vector3(-1, 0, -0.5), new Vector3(1, 3, 0.5));
+  const ms = [
+    new Matrix4().makeRotationY(0.7).setPosition(5, 1, -2),
+    new Matrix4().makeRotationX(0.3).scale(new Vector3(2, 1, 0.5)),
+    new Matrix4().makeTranslation(-4, 0, 9),
+  ];
+  const want = new Box3();
+  for (const m of ms) want.union(part.clone().applyMatrix4(m));
+  const got = instancesBox(part, [0, 1, 2], ms);
+  for (const k of ['min', 'max'] as const)
+    for (const a of ['x', 'y', 'z'] as const) expect(got[k][a]).toBeCloseTo(want[k][a], 12);
 });
