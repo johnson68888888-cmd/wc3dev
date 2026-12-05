@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { Kit } from '@wc3dev/kit';
 import { tubeGeo, xf } from '@wc3dev/procgeo';
-import { M } from './materials.ts';
+import { mergeLayers, type ModelPart } from '@wc3dev/render';
+import { M, SURF_LAYER, SURF_MAT } from './materials.ts';
+import { LAYER_ATTR } from './tri-mat.ts';
 import { towerModel } from './tower-model.ts';
 
 /** Kit palette: every material of M under its own name, plus the names the models use for a few of them. */
@@ -203,18 +205,18 @@ function ballistaModel(k: Kit): void {
   k.crate({ p: [0.95, 1.05, -0.95], s: 0.4, ry: 0.4 });
 }
 
-const MODEL_CACHE = new Map<string, ReturnType<Kit['merged']>>();
+const MODEL_CACHE = new Map<string, ModelPart[]>();
 /** Every model key: building keys, level models and the ballista turret. */
 export const MODEL_KEYS: readonly string[] = Object.keys(MODELS);
-/** Merged parts of model `key`, built once (shared geometry). */
-export function modelParts(key: string): ReturnType<Kit['merged']> {
+/** Merged parts of model `key`, built once (shared geometry); every triplanar surface is one part (`SURF_MAT`). */
+export function modelParts(key: string): ModelPart[] {
   let parts = MODEL_CACHE.get(key);
   if (!parts) {
     const build = MODELS[key];
     if (!build) throw new Error(`no building model '${key}'`);
     const k = new Kit(PAL);
     build(k);
-    parts = k.merged();
+    parts = mergeLayers(k.merged(), SURF_LAYER, SURF_MAT, LAYER_ATTR);
     MODEL_CACHE.set(key, parts);
   }
   return parts;

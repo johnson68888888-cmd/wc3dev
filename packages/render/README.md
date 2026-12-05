@@ -21,6 +21,7 @@ flameMat(time); shockMat(color, blending, inner): { mat, uT }; makePoints(n, col
 new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow?, shadowLayer? }) // .group; add(key)
   // → slot, set(slot, m4), remove(slot), update() per frame; one InstancedMesh per (model, part), created up front;
   // shadowLayer: one merged shadow proxy per model on that layer
+mergeLayers(parts, Map<mat, layer>, layeredMat, attr): ModelPart[] // layered parts → one part, per-vertex layer
 emit(ps, x, y, z, vx, vy, vz, life, size); stepPoints(ps, dt, motion({ grav, drag, grow, floor, ... }), t)
 autoQuality(renderer, { details?, detail?(lv), targetMs?, maxRatio?, levels? }): { quality, frame(ms), pin(i?) }
   // adaptive render scale + game detail levels (detail(lv): e.g. shadow map size); pin(null) resumes

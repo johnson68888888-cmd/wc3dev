@@ -1,26 +1,31 @@
-// Triplanar PBR material (TSL): world-space mapping of baked albedo / normal maps, for instanced pieces without UVs.
+// Triplanar PBR material (TSL): world-space mapping of baked array-texture layers, for instanced pieces without UVs.
 import {
   abs,
+  attribute,
   cameraViewMatrix,
   clamp,
   dot,
   faceDirection,
+  int,
   mix,
   normalize,
   normalWorldGeometry,
   positionWorld,
   pow,
   texture,
+  uniformArray,
   vec3,
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { Baked } from './bake.ts';
 
+type F = THREE.Node<'float'>;
 type V3 = THREE.Node<'vec3'>;
 type V4 = THREE.Node<'vec4'>;
 
-export interface TriOpts {
+/** Numbers of one surface layer. */
+export interface TriLayer {
   /** texture repeats per world unit */
   scale?: number;
   /** roughness range mapped from the baked roughness */
@@ -28,48 +33,54 @@ export interface TriOpts {
   nstr?: number;
   ao?: number;
   tint?: readonly [number, number, number];
-  metal?: number;
-  side?: THREE.Side;
 }
 
+/** Vertex attribute holding the surface layer of merged multi-layer geometry. */
+export const LAYER_ATTR = 'layer';
+
 /** Tangent normal of one projection, re-oriented around the world normal (whiteout blend). */
-function axisNormal(t: V4, nstr: number, wn2: THREE.Node<'vec2'>, wz: THREE.Node<'float'>): V3 {
+function axisNormal(t: V4, nstr: F, wn2: THREE.Node<'vec2'>, wz: F): V3 {
   const n = t.xyz.mul(2).sub(1);
   return vec3(n.xy.mul(nstr).add(wn2), abs(n.z).mul(wz));
 }
 
-export function triMat(T: Baked, o: TriOpts = {}): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial({
-    metalness: o.metal ?? 0,
-    roughness: 1,
-    side: o.side ?? THREE.FrontSide,
-  });
+/** Per-layer numbers as two uniform arrays: (scale, rough0, rough1, nstr), (tint, ao). */
+function layerParams(layers: readonly TriLayer[], li: THREE.Node<'int'>): [V4, V4] {
+  const a = layers.map((l) => new THREE.Vector4(l.scale ?? 1, l.rough?.[0] ?? 0, l.rough?.[1] ?? 1, l.nstr ?? 1));
+  const b = layers.map((l) => new THREE.Vector4(...(l.tint ?? [1, 1, 1]), l.ao ?? 0.45));
+  return [uniformArray<'vec4'>(a, 'vec4').element(li), uniformArray<'vec4'>(b, 'vec4').element(li)];
+}
+
+/**
+ * Triplanar material over the array textures `T`: surface `layer` of `layers`, or null for the per-vertex
+ * `LAYER_ATTR` (one material, one draw call for geometry merged from several surfaces).
+ */
+export function triMat(T: Baked, layers: readonly TriLayer[], layer: number | null): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, roughness: 1 });
+  const li = layer === null ? attribute<'float'>(LAYER_ATTR).round().toInt() : int(layer);
+  const [pa, pb] = layerParams(layers, li);
   const wn = normalWorldGeometry;
   const bw0 = pow(abs(wn), vec3(4));
   const bw = bw0.div(dot(bw0, vec3(1)));
-  const P = positionWorld.mul(o.scale ?? 1);
+  const P = positionWorld.mul(pa.x);
   const [ux, uy, uz] = [P.zy, P.xz, P.xy];
   const blend = (tex: THREE.Texture): [V4, V4, V4, V4] => {
-    const [x, y, z] = [texture(tex, ux), texture(tex, uy), texture(tex, uz)];
+    const [x, y, z] = [texture(tex, ux).depth(li), texture(tex, uy).depth(li), texture(tex, uz).depth(li)];
     return [x, y, z, x.mul(bw.x).add(y.mul(bw.y)).add(z.mul(bw.z))];
   };
   const [, , , a] = blend(T.alb);
-  const tint = vec3(...(o.tint ?? [1, 1, 1]));
-  const ao = o.ao ?? 0.45;
   m.colorNode = vec4(
     a.rgb
       .mul(a.rgb)
-      .mul(mix(1 - ao, 1, a.a))
-      .mul(tint),
+      .mul(mix(pb.w.oneMinus(), 1, a.a))
+      .mul(pb.xyz),
     1,
   );
   const [nx, ny, nz, nb] = blend(T.nrm);
-  const [r0, r1] = o.rough ?? [0, 1];
-  m.roughnessNode = clamp(mix(r0, r1, nb.a), 0.04, 1);
-  const s = o.nstr ?? 1;
-  const tx = axisNormal(nx, s, wn.zy, wn.x);
-  const ty = axisNormal(ny, s, wn.xz, wn.y);
-  const tz = axisNormal(nz, s, wn.xy, wn.z);
+  m.roughnessNode = clamp(mix(pa.y, pa.z, nb.a), 0.04, 1);
+  const tx = axisNormal(nx, pa.w, wn.zy, wn.x);
+  const ty = axisNormal(ny, pa.w, wn.xz, wn.y);
+  const tz = axisNormal(nz, pa.w, wn.xy, wn.z);
   const nw = normalize(tx.zyx.mul(bw.x).add(ty.xzy.mul(bw.y)).add(tz.mul(bw.z)));
   m.normalNode = normalize(cameraViewMatrix.mul(vec4(nw, 0)).xyz).mul(faceDirection);
   return m;

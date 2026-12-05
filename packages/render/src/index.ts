@@ -6,6 +6,7 @@ export { type FrameOpts, fadeOut, runFrames } from './frames.ts';
 export { flameMat, type ShockMat, shockMat } from './fx-mats.ts';
 export { createRenderer, fitWindow, type RendererOpts, rendererOrStop } from './gpu.ts';
 export { sstep } from './math.ts';
+export { mergeLayers } from './merge-layers.ts';
 export { ModelInstances, type ModelInstancesOpts, type ModelPart, type ModelSlot } from './model-instances.ts';
 export { fbm, snoise } from './noise.ts';
 export { emit, type Motion, makePoints, motion, type Points, stepPoints } from './particles.ts';
