@@ -19,7 +19,7 @@ nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, fol
 gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline
 new ShockRings(n, color, blending, inner, segments?) // .group; fire(x, y, z, size, life), step(dt)
 new Debris(geo, mat, n, rng, grav?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
-new Flames(time, max, w, h) // .mesh; per frame push(x, y, z, s, seed, eye) each flame, then end(): one draw call
+new Flames(time, max, w, h) // .mesh; push(x, y, z, s, seed, eye) per flame, end(): 1 draw; SPARKS / EMBERS pool defs
 new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow?, shadowLayer? }) // .group; add(key)
   // → slot, set(slot, m4), remove(slot), update() per frame; shadowLayer: a merged shadow proxy per model there
 mergeLayers(parts, Map<mat, layer>, layeredMat, attr): ModelPart[] // layered parts → one part, per-vertex layer

@@ -2,6 +2,7 @@
 export { bumpNormal } from './bump.ts';
 export { type CellLevel, type CellOpts, type CellPart, type Eye, InstanceCells, SHADOW_LAYER } from './cells.ts';
 export { Impacts, impactCracks } from './cracks.ts';
+export { EMBERS, SPARKS } from './data/fire.ts';
 export { Debris } from './debris.ts';
 export { Flames } from './flames.ts';
 export { type FrameOpts, runFrames } from './frames.ts';

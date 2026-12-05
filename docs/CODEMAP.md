@@ -119,6 +119,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/cells.ts` InstanceCells: instances split into spatial cells (per-cell culling in main and shadow passes) with distance LOD.
 - `packages/render/src/cracks.test.ts` Vitest: Impacts slot ring.
 - `packages/render/src/cracks.ts` Impacts (slam slot ring) + impactCracks: radial / cellular slam cracks from impact slots that darken, glow and fade.
+- `packages/render/src/data/fire.ts` Fire particle pool defs without a size (sparks, embers), shared by every game.
 - `packages/render/src/debris.test.ts` Debris: flight, landing, idle pools stop uploading.
 - `packages/render/src/debris.ts` Debris: pooled tumbling chunks thrown radially, bouncing on the ground, one draw call.
 - `packages/render/src/flames.test.ts` Vitest: Flames batch fill, facing, overflow, reset.

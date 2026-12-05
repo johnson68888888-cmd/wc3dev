@@ -1,6 +1,6 @@
 // Effect numbers: particle pools and their motion, shock rings, slam / footstep bursts.
 import { BREATH_POOL } from '@wc3dev/brute';
-import type { BurstShape, PoolDef } from '@wc3dev/render';
+import { type BurstShape, EMBERS, type PoolDef, SPARKS } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 
 const add = THREE.AdditiveBlending;
@@ -12,13 +12,8 @@ export const POOLS = {
     blending: normal,
     motion: { grav: 0.6, drag: 1.6, grow: 2.5, floor: 0.05, fadeIn: 0.08, peak: 0.55 },
   },
-  sparks: { n: 500, color: [5, 1.6, 0.3], blending: add, motion: { grav: 14, drag: 0.6, floor: 0.03, fadeIn: 0.02 } },
-  embers: {
-    n: 500,
-    color: [3.2, 1.0, 0.18],
-    blending: add,
-    motion: { grav: -0.15, drag: 0.4, fadeIn: 0.05, swirl: 0.8 },
-  },
+  sparks: { ...SPARKS, n: 500 },
+  embers: { ...EMBERS, n: 500 },
   breath: BREATH_POOL,
 } as const satisfies Record<string, PoolDef>;
 /** Hot inner ring and the slower dust ring of a slam: scale m, life s, height m. */
