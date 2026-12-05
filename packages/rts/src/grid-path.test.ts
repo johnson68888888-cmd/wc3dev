@@ -118,6 +118,15 @@ describe('createGridAStar', () => {
     expect(createGridAStar(g).search(m.cell(0, 4), m.cell(4, 4), 3)).toBe(false);
   });
 
+  it('counts each cell once against maxIter, however often it was queued', () => {
+    // a long wall: the open side fills the heap with entries that later improve, each queued several times
+    const rows = Array.from({ length: 30 }, (_, z) => (z === 15 ? `${'#'.repeat(29)}.` : '.'.repeat(30)));
+    const w = map(rows);
+    const free = rows.join('').replaceAll('#', '').length;
+    const a = createGridAStar({ n: w.n, solid: w.rules.solid });
+    expect(a.search(w.cell(0, 0), w.cell(0, 29), free)).toBe(true);
+  });
+
   it('nearestOpen finds the closest free cell by rings', () => {
     expect(nearestOpen(g, m.cell(2, 1), 3)).toBe(m.cell(1, 0));
     expect(nearestOpen({ n: 3, solid: () => true }, 4, 2)).toBe(-1);
