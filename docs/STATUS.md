@@ -89,6 +89,9 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
 - three keys a mesh's lights by its `LightsNode`, whose hash changes when another material type first builds. An
   object first drawn mid-game can make others re-key and rebuild (one crowd vertex program recompiles once).
   Not fixable here; `warmUp` keeps it to one compile, and the pipeline e2e allows releases but no net growth.
-- CI (Chromium headless shell 159) timed out in the budget e2e waiting for the HUD after the siege at c7f19ae and
-  4277d59; local Chrome 158 passed. It went away when `nightStage` started freeing the PMREM generator and room
-  (d82f0ee). If it comes back, the timeout message lists frames drawn and page errors.
+- CI (Chromium headless shell 159) sometimes times out in the budget e2e waiting for the HUD after the siege
+  (c7f19ae, 4277d59, fd69656; about 1 run in 4). The page is busy (no answer in 10 s), and the job ends sooner than
+  passing runs, so it looks like a stall, not slow frames. Not reproduced locally (Chrome 158: siege frames ~1 s).
+  The sim is ruled out: 1500 seeds of the e2e siege in Node, no step over 20 ms. CI logs browser stderr
+  (`DEBUG=pw:browser`) and the timeout message lists the last console messages; read both when it next fails.
+  Note: CDP `Profiler.enable` waits for a busy main thread, so it cannot show where the page is stuck.

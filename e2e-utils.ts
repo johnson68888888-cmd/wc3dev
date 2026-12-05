@@ -13,15 +13,19 @@ export async function openGame(page: Page, name: string, hash = ''): Promise<voi
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
 }
 
-// what watchErrors collected per page, so a timeout can say what went wrong
+// what watchErrors collected per page (errors, and the last console messages of any kind), for timeout messages
 const pageErrors = new WeakMap<Page, string[]>();
+const pageConsole = new WeakMap<Page, string[]>();
 
 /** Collects page errors, console errors and three.js warnings; blocks web fonts so tests don't depend on the network. */
 export async function watchErrors(page: Page): Promise<string[]> {
   const errors: string[] = [];
+  const recent: string[] = [];
   pageErrors.set(page, errors);
+  pageConsole.set(page, recent);
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
+    if (recent.push(`${m.type()}: ${m.text()}`) > 10) recent.shift();
     if (m.type() === 'error') errors.push(`console: ${m.text()}`);
     // three.js warns about real mistakes (missing attributes, bad node types) and then renders something anyway
     else if (m.type() === 'warning' && m.text().startsWith('THREE.')) errors.push(`warning: ${m.text()}`);
@@ -88,7 +92,8 @@ async function frameStats(page: Page): Promise<{ calls: number; tris: number }> 
     type Dbg = { __dbg?: { renderer?: { info?: { frame?: number } } } };
     const busy = new Promise<string>((r) => setTimeout(() => r('? (page busy)'), 10_000));
     const frame = await Promise.race([page.evaluate(() => (window as Dbg).__dbg?.renderer?.info?.frame), busy]);
-    const info = `frames drawn: ${frame}; page errors: ${JSON.stringify(pageErrors.get(page))}`;
+    const logs = JSON.stringify({ errors: pageErrors.get(page), console: pageConsole.get(page) });
+    const info = `frames drawn: ${frame}; page log: ${logs}`;
     throw new Error(`${e.message}\n${info}`);
   });
   return { calls: Number(await hud.getAttribute('data-calls')), tris: Number(await hud.getAttribute('data-tris')) };

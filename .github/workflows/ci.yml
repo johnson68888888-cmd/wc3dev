@@ -29,5 +29,6 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      # pw:browser: browser stderr in the log (GPU process crashes and the like; quiet otherwise)
       - run: npm run e2e -- --shard=${{ matrix.shard }}/4
-        env: { CI: "1" }
+        env: { CI: "1", DEBUG: "pw:browser" }
