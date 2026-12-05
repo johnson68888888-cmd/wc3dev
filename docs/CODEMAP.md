@@ -102,7 +102,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/procgeo/src/height-field.test.ts` Vitest: heightField stops (symmetric, fine inside, coarser outside), heights, normals up.
 - `packages/procgeo/src/height-field.ts` heightField: terrain grid, fine within ±inner, coarsening to the edge; fieldStops.
 - `packages/procgeo/src/index.ts` public API (re-exports) and `V3`.
-- `packages/procgeo/src/mesh-ops.ts` xf (transformed copy), merge, crowd tags (tag, tagBy), twoSided shells.
+- `packages/procgeo/src/mesh-ops.test.ts` Tests: instancedGeo copy and instance count.
+- `packages/procgeo/src/mesh-ops.ts` xf (transformed copy), merge, instancedGeo, crowd tags (tag, tagBy), twoSided shells.
 - `packages/procgeo/src/rig.ts` rig helpers: add, joint, spike, cone.
 - `packages/procgeo/src/rigid-skin.test.ts` bakeRigid: per-material merge, rest pose, parts follow joints.
 - `packages/procgeo/src/rigid-skin.ts` bakeRigid: jointed rig → one skinned mesh per material (rigid binding).

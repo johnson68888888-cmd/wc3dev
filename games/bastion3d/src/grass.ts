@@ -1,5 +1,6 @@
 // Grass tufts: 60k instanced alpha cards that sway and vanish where buildings trample the ground (site map).
 import { rng, TAU } from '@wc3dev/core';
+import { instancedGeo } from '@wc3dev/procgeo';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   attribute,
@@ -99,7 +100,7 @@ function grassMat(): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
-const geo = new THREE.InstancedBufferGeometry().copy(tuftGeo() as THREE.InstancedBufferGeometry);
+const geo = instancedGeo(tuftGeo());
 tufts(geo);
 const tuftCount = geo.instanceCount;
 // tufts are in random order: any prefix is an even thinning

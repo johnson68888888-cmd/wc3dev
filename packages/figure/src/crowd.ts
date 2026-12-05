@@ -1,4 +1,5 @@
 // Instanced crowd: one mesh per figure geometry; the GPU poses and places each instance from aXf / aAnim / aTint.
+import { instancedGeo } from '@wc3dev/procgeo';
 import { SHADOW_LAYER, uploadFirst } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 
@@ -47,14 +48,13 @@ export class Crowd {
   private readonly tn: Float32Array;
   private readonly proxy: THREE.Mesh | null = null;
   constructor(geo: THREE.BufferGeometry, mat: THREE.Material, max: number, { shadow = true }: CrowdOpts = {}) {
-    this.geo = new THREE.InstancedBufferGeometry().copy(geo as THREE.InstancedBufferGeometry);
-    this.geo.instanceCount = 0;
+    this.geo = instancedGeo(geo);
     this.attrs = ['aXf', 'aAnim', 'aTint'].map((k) => inst(this.geo, k, max));
     [this.xf, this.an, this.tn] = this.attrs.map((a) => a.array as Float32Array);
     this.mesh = crowdMesh(this.group, this.geo, mat, shadow === true);
     this.max = max;
     if (typeof shadow === 'boolean') return;
-    const pg = new THREE.InstancedBufferGeometry().copy(shadow as THREE.InstancedBufferGeometry);
+    const pg = instancedGeo(shadow);
     for (const a of ['aXf', 'aAnim', 'aTint']) pg.setAttribute(a, this.geo.getAttribute(a));
     this.proxy = crowdMesh(this.group, pg, mat, true);
     this.proxy.layers.set(SHADOW_LAYER);

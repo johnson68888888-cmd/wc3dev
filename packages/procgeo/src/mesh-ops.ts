@@ -27,6 +27,17 @@ export function xf(
   return g;
 }
 
+/**
+ * An InstancedBufferGeometry with a copy of geo's attributes, index and groups, drawing `count` instances (set
+ * `instanceCount` as instances are added; a plain copy would leave it undefined).
+ */
+export function instancedGeo(geo: THREE.BufferGeometry, count = 0): THREE.InstancedBufferGeometry {
+  // copy() is typed for its own class but reads only the BufferGeometry part and instanceCount
+  const g = new THREE.InstancedBufferGeometry().copy(geo as THREE.InstancedBufferGeometry);
+  g.instanceCount = count;
+  return g;
+}
+
 /** One geometry from many (indexed, uv dropped; indexed inputs lose their uv in place). */
 export function merge(geos: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
   return mergeGeometries(

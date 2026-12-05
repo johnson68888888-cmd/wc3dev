@@ -14,7 +14,7 @@ points / rotations are `Vec3 = readonly [x, y, z]`, scales `number | Vec3`.
   tube(d) }, base, dir, len, rad)` bare branching tree → one tube per branch (merge them).
 - `heightField({ half, inner, step, outerStep }, (x, z) => y)` terrain grid on XZ: `step` spacing within ±inner,
   growing to `outerStep` at ±half (`fieldStops(grid)` gives the grid lines).
-- `xf(geo, pos, rot, scale)` transformed copy (drops uv); `merge(geos)`.
+- `xf(geo, pos, rot, scale)` transformed copy (drops uv); `merge(geos)`; `instancedGeo(geo, count = 0)` instanced copy.
 - `bakeStatic(root, stops?)` merges the visible plain meshes under `root` into one mesh per material + shadow flags
   (skips `stops` subtrees). Static scenery: fewer draw calls.
 - `bakeRigid(root, joints)` jointed rig → one `SkinnedMesh` per material + shadow flags, each part bound to its

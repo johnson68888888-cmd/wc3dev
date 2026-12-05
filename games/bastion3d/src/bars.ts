@@ -1,5 +1,5 @@
 // Per-frame instanced overlays: projectile arrows, unit health bars (camera-facing) and soft blob shadows.
-import { merge, xf } from '@wc3dev/procgeo';
+import { instancedGeo, merge, xf } from '@wc3dev/procgeo';
 import { setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import { attribute, length, mix, positionGeometry, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
@@ -66,9 +66,7 @@ function hpMat(): THREE.MeshBasicNodeMaterial {
   m.colorNode = vec4(col.mul(step(edge, 0)), 0.92);
   return m;
 }
-const hpGeo = new THREE.InstancedBufferGeometry().copy(
-  new THREE.PlaneGeometry(1, 1) as THREE.BufferGeometry as THREE.InstancedBufferGeometry,
-);
+const hpGeo = instancedGeo(new THREE.PlaneGeometry(1, 1));
 hpGeo.setAttribute('aBar', hpAt);
 hpGeo.setAttribute('aFill', hpFill);
 const hpMesh = new THREE.Mesh(hpGeo, hpMat());
