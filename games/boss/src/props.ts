@@ -1,7 +1,17 @@
 // Arena props: dead trees, rocks, a small graveyard, anti-horde stakes, scattered bones and skulls.
 import { trophySkull } from '@wc3dev/brute';
 import { noise3, rng, TAU } from '@wc3dev/core';
-import { add, type BranchShape, bakeStatic, blobGeo, branchGeos, lumpy, merge, tubeGeo } from '@wc3dev/procgeo';
+import {
+  add,
+  type BranchShape,
+  bakeStatic,
+  blobGeo,
+  branchGeos,
+  lumpy,
+  merge,
+  smoothNormals,
+  tubeGeo,
+} from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 import { groundH } from './ground.ts';
 import { M } from './mats.ts';
@@ -62,7 +72,7 @@ function headstone(i: number): THREE.BufferGeometry {
     const nz = vz * (1 + 0.15 * noise3(vx * 5, vy * 5, i + 3));
     p.setXYZ(k, nx, Math.min(vy, 0.3 + 0.3 * top), nz);
   }
-  g.computeVertexNormals();
+  smoothNormals(g);
   return g;
 }
 

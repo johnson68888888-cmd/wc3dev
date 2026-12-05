@@ -1,6 +1,6 @@
 // Structural kit parts: stone foundations, timber-framed walls, gable and hip roofs, crenels, ladders.
 import { hypot, rng } from '@wc3dev/core';
-import { prismGeo, type Vec3, xf } from '@wc3dev/procgeo';
+import { prismGeo, smoothNormals, type Vec3, xf } from '@wc3dev/procgeo';
 import * as THREE from 'three';
 import type { Kit } from './kit.ts';
 import { rotY } from './turn.ts';
@@ -158,7 +158,7 @@ export function hip(k: Kit, o: HipOpts): void {
   const { w, h, y, x = 0, z = 0, mat: m = 'roof', over = 0.3, thick = 0.1, finial = 'metal' } = o;
   const r = (w / 2 + over) * Math.SQRT2;
   const g = new THREE.ConeGeometry(r, h, 4).toNonIndexed();
-  g.computeVertexNormals();
+  smoothNormals(g);
   k.geo(m, g, [x, y + h / 2, z], [0, Math.PI / 4, 0]);
   k.geo(m, xf(new THREE.BoxGeometry(w + over * 2, thick, w + over * 2), ZERO), [x, y - thick / 2 + 0.01, z]);
   if (!finial) return;

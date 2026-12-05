@@ -19,6 +19,7 @@ points / rotations are `Vec3 = readonly [x, y, z]`, scales `number | Vec3`.
   (skips `stops` subtrees). Static scenery: fewer draw calls.
 - `bakeRigid(root, joints)` jointed rig → one `SkinnedMesh` per material + shadow flags, each part bound to its
   nearest joint (weight 1); animate the joints as before. Call once in the rest pose.
+- `smoothNormals(geo)` three's `computeVertexNormals` result bit for bit, ~7x faster: use it for built geometry.
 - Crowd tagging: `tag(geo, part, rgb, skin)` and `tagBy(geo, part, (x, y, z) => [r, g, b, skin])` add
   `color`, `aPart`, `aSkin` attributes.
 - Scene helpers (boss style rigs): `add(parent, geo, mat, p, r, s)`, `joint(parent, p)`, `spike`, `cone`.

@@ -1,6 +1,7 @@
 // Deformed spheres (seamless): blobGeo with any deform, lumpy as the ready-made one.
 import { fbm3 } from '@wc3dev/core';
 import * as THREE from 'three';
+import { smoothNormals } from './normals.ts';
 
 export type Deform = (v: THREE.Vector3) => void;
 
@@ -47,7 +48,7 @@ export function blobGeo(fn: Deform, w = 128, h = 96): THREE.BufferGeometry {
     fn(v);
     p.setXYZ(i, v.x, v.y, v.z);
   }
-  g.computeVertexNormals();
+  smoothNormals(g);
   return g;
 }
 

@@ -1,5 +1,5 @@
 // Props: barrels, crates, sacks, log piles, lanterns, banners, wheels, stakes. p is the point the prop stands on.
-import { blobGeo, lumpy, merge, twoSided, type Vec3, xf } from '@wc3dev/procgeo';
+import { blobGeo, lumpy, merge, smoothNormals, twoSided, type Vec3, xf } from '@wc3dev/procgeo';
 import * as THREE from 'three';
 import type { Kit } from './kit.ts';
 import { at, rotY } from './turn.ts';
@@ -100,7 +100,7 @@ function flagGeo(w: number, len: number): THREE.BufferGeometry {
     pp.setZ(i, 0.05 * Math.sin(pp.getX(i) * 6 + yy * 3));
     if (yy < -len / 2 + 0.01 && Math.abs(pp.getX(i)) < 0.01) pp.setY(i, yy + 0.18);
   }
-  g.computeVertexNormals();
+  smoothNormals(g);
   return g;
 }
 

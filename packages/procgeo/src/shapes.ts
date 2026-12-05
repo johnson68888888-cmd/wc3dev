@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { gridIndex, smoothGeo } from './grid-mesh.ts';
 import { twoSided } from './mesh-ops.ts';
+import { smoothNormals } from './normals.ts';
 import type { Vec3 } from './types.ts';
 
 /** Box with noisy, slightly irregular vertices (stone blocks, planks). */
@@ -23,7 +24,7 @@ export function roughBox(w: number, h: number, d: number, amt = 0.03, seg = 4, s
       z + amt * noise3(x * 3 + 5, y * 3, z * 3 + seed),
     );
   }
-  g.computeVertexNormals();
+  smoothNormals(g);
   return g;
 }
 

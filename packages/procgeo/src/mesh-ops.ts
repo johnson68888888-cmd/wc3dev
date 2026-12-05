@@ -1,6 +1,7 @@
 // Geometry operations for merged static models and crowds: transformed copies, merging, crowd tags, two-sided shells.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { smoothNormals } from './normals.ts';
 import type { Rgb, Scale, Vec3 } from './types.ts';
 
 const indexed = (g: THREE.BufferGeometry): THREE.BufferGeometry => (g.index ? g : mergeVertices(g));
@@ -23,7 +24,7 @@ export function xf(
     typeof s === 'number' ? new THREE.Vector3(s, s, s) : new THREE.Vector3(...s),
   );
   g.applyMatrix4(m);
-  if (!g.attributes.normal) g.computeVertexNormals();
+  if (!g.attributes.normal) smoothNormals(g);
   return g;
 }
 
@@ -53,7 +54,7 @@ export function merge(geos: readonly THREE.BufferGeometry[]): THREE.BufferGeomet
 export function tag(geo: THREE.BufferGeometry, part: number, color: Rgb, skin = 0): THREE.BufferGeometry {
   const g = indexed(geo).clone();
   for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-  if (!g.attributes.normal) g.computeVertexNormals();
+  if (!g.attributes.normal) smoothNormals(g);
   const n = attr(g, 'position').count;
   const col = new Float32Array(n * 3);
   const pa = new Float32Array(n).fill(part);
@@ -91,7 +92,7 @@ export function tagBy(
  */
 export function twoSided(geo: THREE.BufferGeometry, inset = 0.008): THREE.BufferGeometry {
   const g = indexed(geo).clone();
-  if (!g.attributes.normal) g.computeVertexNormals();
+  if (!g.attributes.normal) smoothNormals(g);
   const b = g.clone();
   const p = attr(b, 'position');
   const n = attr(b, 'normal');

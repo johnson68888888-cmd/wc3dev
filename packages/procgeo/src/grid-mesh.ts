@@ -1,5 +1,6 @@
 // Indexed meshes over vertex grids (tubes, shells of revolution, height fields): quad indices, smooth geometry.
 import * as THREE from 'three';
+import { smoothNormals } from './normals.ts';
 
 /**
  * Two triangles per cell of a vertex grid with `rows` × `cols` cells and `stride` vertices per row. Rows run
@@ -25,6 +26,6 @@ export function smoothGeo(pos: Float32Array | number[], idx: number[]): THREE.Bu
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
-  g.computeVertexNormals();
+  smoothNormals(g);
   return g;
 }
