@@ -158,6 +158,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
 - `packages/rts/src/index.ts` view entry (three).
 - `packages/rts/src/sim.ts` sim entry `@wc3dev/rts/sim` (no three / DOM).
+- `packages/rts/src/grid-shapes.test.ts` Vitest: line4 connectivity / cap, eachDiscCell order and clipping.
+- `packages/rts/src/grid-shapes.ts` cell sets: line4 (4-connected line between cells), eachDiscCell.
 - `packages/rts/src/grid8.ts` grid rules, 8-way steps without corner cutting, nearest open cell.
 - `packages/rts/src/flow-field.ts` multi-source Dijkstra flow field (distance and next cell to the nearest source).
 - `packages/rts/src/grid-astar.ts` grid A* over non-solid cells, octile heuristic.

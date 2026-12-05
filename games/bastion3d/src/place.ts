@@ -2,18 +2,10 @@
 
 import { V3 } from '@wc3dev/procgeo';
 import { PlacementGhost } from '@wc3dev/rts';
+import { line4 } from '@wc3dev/rts/sim';
 import * as THREE from 'three';
 import { modelFor } from './building-models.ts';
-import {
-  BLD,
-  type Building,
-  type Footprint,
-  footprint,
-  placeCheck,
-  sawPreview,
-  WALL_LINE_MAX,
-  wallLine,
-} from './buildings.ts';
+import { BLD, type Building, type Footprint, footprint, placeCheck, sawPreview } from './buildings.ts';
 import { groundAt, input, toScreen } from './camera.ts';
 import { command } from './commands.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
@@ -91,6 +83,8 @@ export function selectNone(): void {
 }
 
 const fpPool: PlaceFootprint[] = [];
+/** Longest wall line, in cells. */
+const WALL_LINE_MAX = 200;
 const lineCells = new Int32Array(WALL_LINE_MAX * 2);
 /** Appends the pooled footprint of `def` at (x, z) to place.fps. */
 function addFootprint(def: BuildingDef, x: number, z: number): void {
@@ -110,7 +104,7 @@ function placeCells(def: BuildingDef): void {
     return;
   }
   const [ax, az] = place.drag;
-  const n = wallLine(ax, az, Math.floor(_gp.x + HALF), Math.floor(_gp.z + HALF), lineCells);
+  const n = line4(ax, az, Math.floor(_gp.x + HALF), Math.floor(_gp.z + HALF), lineCells);
   for (let k = 0; k < n; k++) addFootprint(def, lineCells[2 * k] - HALF + 0.5, lineCells[2 * k + 1] - HALF + 0.5);
 }
 /** Buildable segments of a wall line, or -1 for a single footprint. */
