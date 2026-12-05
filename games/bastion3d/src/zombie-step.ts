@@ -168,7 +168,11 @@ function walk(i: number, dt: number, T: ZombieDef): void {
 // separation push, written by separate() (module scratch: no allocation per zombie)
 const sep = { px: 0, pz: 0 };
 /** Sums the push out of every overlapping living zombie; heavies (type 3) push twice as hard. */
-function separate(i: number, x: number, z: number, rad: number): void {
+// takes the index and def, not x / z / rad: doubles passed to a call that is not inlined are boxed (heap numbers)
+function separate(i: number, T: ZombieDef): void {
+  const x = Z.x[i];
+  const z = Z.z[i];
+  const rad = T.rad;
   let px = 0;
   let pz = 0;
   const n = zGather(x, z, rad + 0.8);
@@ -194,7 +198,7 @@ function move(i: number, dt: number, T: ZombieDef): void {
   const x = Z.x[i];
   const z = Z.z[i];
   const rad = T.rad;
-  separate(i, x, z, rad);
+  separate(i, T);
   const pl = hypot(sep.px, sep.pz);
   const pmax = 3 * dt + 0.02;
   const k = pl > pmax ? pmax / pl : 1;
