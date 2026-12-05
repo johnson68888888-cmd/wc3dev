@@ -84,7 +84,7 @@ Read at the start of every session; update before finishing.
   3544 zombies around the start view: full detail 128 calls / 5.8 M → 5.11 M → 4.71 M triangles; cheapest step
   112 calls, 4.13 M → 2.84 M → 2.43 M (phone budget 3 M).
 - Tests: `npm run check` green (46 files, 141 tests: rules, replay, save / load, restart without leaks, quality, cells);
-  Playwright 13/13 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
+  Playwright 14/14 (bastion3d: smoke, siege budget, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
   save / load, restart leak; boss and template smoke; about 6 min).
 - Every game runs its loop with `runFrames` (packages/render): clamped dt, quality / perf feeds, and after the first
   frame `window.__ready` (e2e `openGame` waits for it) and the loading fade.
@@ -106,8 +106,8 @@ Read at the start of every session; update before finishing.
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
 3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 124 calls / 2.40 M (phone 150 / 3 M).
    Each building model kind still draws its non-surface materials (metal, cloth, burlap, glow) separately.
-   Scenario checks used for the numbers here are ad-hoc Playwright scripts; a `@perf` scenario test (base + 3000
-   zombies) on a GPU machine would keep them.
+   The bastion3d smoke test keeps this base scenario within the phone budget (`budget › … siege`); the 3500-zombie
+   siege numbers are still from an ad-hoc script.
 
 ## Known issues / notes
 

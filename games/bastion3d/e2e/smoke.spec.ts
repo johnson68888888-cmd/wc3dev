@@ -19,7 +19,44 @@ test.describe('budget', () => {
     await expectInBudget(page, PHONE_BUDGET);
     expect(errors).toEqual([]);
   });
+
+  test('a built-up base under siege fits the phone budget at the cheapest step', async ({ page }) => {
+    const errors = await watchErrors(page);
+    await openGame(page, 'bastion3d', '#webgl#perf');
+    // 60 buildings in rings around the keep, 30 soldiers, 300 zombies closing in (about 124 calls / 2.4 M)
+    const built = await page.evaluate(() => {
+      const D = (window as unknown as { __dbg: SiegeDbg }).__dbg;
+      D.scale.pin(D.scale.quality.count - 1);
+      D.startGame(1);
+      const keys = ['tower', 'house', 'ballista', 'tower', 'house', 'wall', 'wall', 'wall'];
+      for (let i = 0; i < 60; i++) {
+        const [a, r] = [i * 2.4, 8 + (i % 6) * 3];
+        D.placeBuilding(
+          keys[i % keys.length] as string,
+          Math.round(Math.cos(a) * r),
+          Math.round(Math.sin(a) * r),
+          true,
+        );
+      }
+      for (let i = 0; i < 30; i++) D.uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 6) - 3, 2 + Math.floor(i / 6));
+      for (let i = 0; i < 300; i++) D.zSpawn(i % 3, Math.cos(i) * 30, Math.sin(i) * 30, true);
+      return D.BLD.length;
+    });
+    expect(built).toBeGreaterThan(50);
+    await expectInBudget(page, PHONE_BUDGET);
+    expect(errors).toEqual([]);
+  });
 });
+
+/** Debug handles the siege scenario uses (`window.__dbg`, main.ts). */
+interface SiegeDbg {
+  scale: { pin(i: number): void; quality: { count: number } };
+  startGame(difficulty: number): void;
+  placeBuilding(key: string, x: number, z: number, instant: boolean): void;
+  uSpawn(key: string, x: number, z: number): void;
+  zSpawn(type: number, x: number, z: number, active: boolean): void;
+  BLD: unknown[];
+}
 
 test('asks for a newer browser when WebGPU is missing', async ({ page }) => {
   const errors = await watchErrors(page);
