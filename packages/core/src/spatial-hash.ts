@@ -54,17 +54,19 @@ export function createGridHash(o: GridHashOptions): GridHash {
       const z0 = cz(z - r);
       const z1 = cz(z + r);
       const rr = r * r;
+      const cols = o.cols;
+      const xs = px;
+      const zs = pz;
+      // a row's cells are adjacent in the sorted list: scan cells x0..x1 of each row as one run
       for (let gz = z0; gz <= z1; gz++) {
-        for (let gx = x0; gx <= x1; gx++) {
-          const k = gz * o.cols + gx;
-          for (let q = start[k] as number; q < (start[k + 1] as number); q++) {
-            const i = list[q] as number;
-            if (i >= limit) continue;
-            const dx = (px[i] as number) - x;
-            const dz = (pz[i] as number) - z;
-            const d2 = dx * dx + dz * dz;
-            if (d2 <= rr) fn(i, d2);
-          }
+        const end = start[gz * cols + x1 + 1] as number;
+        for (let q = start[gz * cols + x0] as number; q < end; q++) {
+          const i = list[q] as number;
+          if (i >= limit) continue;
+          const dx = (xs[i] as number) - x;
+          const dz = (zs[i] as number) - z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 <= rr) fn(i, d2);
         }
       }
     },

@@ -101,8 +101,8 @@ Read at the start of every session; update before finishing.
   `renderer.info.memory` must not grow. Fixed: a new flame geometry per fire, per-mesh uniform buffers of removed
   building models (`release`). Flame lights are a fixed pool of 4 (no shader recompiles when fires start).
 - Per-frame JS allocation: `npm run alloc -- <game>` (heap sampling); bastion3d game code allocates nothing measurable.
-- Perf: `npm run bench` — siege with 3000 active zombies costs about 1.5 ms per 20 Hz sim step in Node
-  (≈ 30 ms of sim per game second; zombie steering ≈ 90 %). Budget: ≤ 4 ms per step (`docs/rules/performance.md`).
+- Perf: `npm run bench` — siege with 3000 active zombies costs about 1.25 ms per 20 Hz sim step in Node
+  (≈ 25 ms of sim per game second; zombie steering ≈ 90 %). Budget: ≤ 4 ms per step (`docs/rules/performance.md`).
 
 ## Next
 

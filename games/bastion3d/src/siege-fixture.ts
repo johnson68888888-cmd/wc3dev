@@ -33,7 +33,7 @@ export function siege(): void {
   G.gold = 0;
 }
 
-/** One 60 Hz step with events drained, as the game loop does. */
+/** One sim step with events drained, as the game loop does. */
 export function siegeStep(): void {
   simStep(1 / SIM_HZ);
   EV.clear();
