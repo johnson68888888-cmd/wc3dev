@@ -84,29 +84,63 @@ export const nextFrames = (page: Page, n: number): Promise<void> =>
     n,
   );
 
+const within = <T>(ms: number, p: Promise<T>, late: T): Promise<T> =>
+  Promise.race([p, new Promise<T>((r) => setTimeout(() => r(late), ms))]);
+
+type Frame = { functionName: string; location: { scriptId: string; lineNumber: number; columnNumber?: number } };
+/**
+ * Reads where a stuck page's main thread is. The debugger is enabled up front (a busy page never handles that), and
+ * a pause then interrupts running JS: a script loop shows its top frames (with the source there, as the page is
+ * minified); no pause means the thread is blocked outside JS, e.g. in a GPU call.
+ */
+async function stackProbe(page: Page): Promise<{ read(): Promise<string>; close(): Promise<void> }> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Debugger.enable');
+  const at = async ({ functionName, location: l }: Frame): Promise<string> => {
+    const { scriptSource } = await cdp.send('Debugger.getScriptSource', { scriptId: l.scriptId });
+    const line = scriptSource.split('\n')[l.lineNumber] ?? '';
+    const col = l.columnNumber ?? 0;
+    return `${functionName || '?'} @${l.lineNumber + 1}:${col} ${line.slice(Math.max(0, col - 40), col + 60)}`;
+  };
+  return {
+    async read(): Promise<string> {
+      const paused = new Promise<Frame[]>((r) => cdp.once('Debugger.paused', (e) => r(e.callFrames as Frame[])));
+      void cdp.send('Debugger.pause');
+      const frames = await within(10_000, paused, null);
+      if (!frames) return 'none (no pause within 10 s: blocked outside JS)';
+      return (await Promise.all(frames.slice(0, 6).map(at))).join(' <- ');
+    },
+    close: () => cdp.detach(),
+  };
+}
+
 /** Draw calls and triangles of the last frame, from the perf HUD (the page must be opened with `#perf`). */
-async function frameStats(page: Page): Promise<{ calls: number; tris: number }> {
+async function frameStats(page: Page, stack: () => Promise<string>): Promise<{ calls: number; tris: number }> {
   const hud = page.locator('#perf-hud[data-calls]');
   // the HUD refreshes on the next frame after 0.5 s; one software-rendered frame can take tens of seconds in CI
   await hud.waitFor({ timeout: 90_000 }).catch(async (e: Error) => {
     type Dbg = { __dbg?: { renderer?: { info?: { frame?: number } } } };
-    const busy = new Promise<string>((r) => setTimeout(() => r('? (page busy)'), 10_000));
-    const frame = await Promise.race([page.evaluate(() => (window as Dbg).__dbg?.renderer?.info?.frame), busy]);
+    const frame = await within<number | string | undefined>(
+      10_000,
+      page.evaluate(() => (window as Dbg).__dbg?.renderer?.info?.frame),
+      '? (busy)',
+    );
     const logs = JSON.stringify({ errors: pageErrors.get(page), console: pageConsole.get(page) });
-    const info = `frames drawn: ${frame}; page log: ${logs}`;
-    throw new Error(`${e.message}\n${info}`);
+    throw new Error(`${e.message}\nframes drawn: ${frame}; JS stack: ${await stack()}; page log: ${logs}`);
   });
   return { calls: Number(await hud.getAttribute('data-calls')), tris: Number(await hud.getAttribute('data-tris')) };
 }
 
 /** Asserts that a frame drawn after this call is within `budget` and draws something. */
 export async function expectInBudget(page: Page, budget: typeof BUDGET | typeof PHONE_BUDGET = BUDGET): Promise<void> {
+  const probe = await stackProbe(page);
   // one frame applies what the caller just changed (quality pin, spawns); the next HUD refresh then reports a frame
   // drawn with it. Each software frame costs seconds in CI, so no more than that.
   await nextFrames(page, 1);
   // drop the HUD's last counts: frameStats then waits for the next refresh
   await page.evaluate(() => document.getElementById('perf-hud')?.removeAttribute('data-calls'));
-  const s = await frameStats(page);
+  const s = await frameStats(page, probe.read);
+  await probe.close();
   expect(s.calls, 'draw calls').toBeGreaterThan(0);
   expect(s.calls, 'draw calls').toBeLessThanOrEqual(budget.drawCalls);
   expect(s.tris, 'triangles').toBeLessThanOrEqual(budget.triangles);
