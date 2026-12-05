@@ -49,7 +49,7 @@ Read at the start of every session; update before finishing.
   1024, forest LOD distance × 0.5, half the grass tufts — alternating with ratios 1 … 0.6) when over budget × 1.2
   and probes back up after 4 windows at the refresh rate; a level that fails again is banned for twice as long.
   `#perf` shows the devtools perf HUD (fps, frame ms, sim / cpu-render spans, draw calls, triangles, pixel ratio).
-- Forest in bastion3d is `InstanceCells` (`packages/render/cells.ts`): 32 m cells culled per pass, a coarse far LOD
+- Forest in bastion3d is `InstanceCells` (`packages/render/cells.ts`): 40 m cells culled per pass, a coarse far LOD
   (foliage only: trunks hidden under the crowns) by distance to the cell rectangle (`data/view.ts`); shadows are
   cast only by coarse proxies on a separate 64 m grid on `SHADOW_LAYER`. Each cell is culled by its box against
   the one pass that draws it (main camera, or the moon's `stage.shadowFrustum()`; three's own per-mesh sphere test
@@ -68,9 +68,11 @@ Read at the start of every session; update before finishing.
   one merged proxy on `SHADOW_LAYER` (`shadowLayer`). All triplanar surfaces of a model are one part: the eight
   surface patterns are layers of one array texture pair and `SURF_MAT` picks the layer per vertex (`mergeLayers`).
   Flames (bastion3d buildings, boss torches) are one `Flames` instanced batch. A base of 60 buildings with 30
-  soldiers and 300 zombies: 777 → 221 → 192 → 144 → 149 draw calls (5.0 M → 4.45 M triangles); at the cheapest
-  step 209 → 179 → 129 → 136 calls, 3.07 M → 2.84 M → 2.74 M → 2.67 M → 2.33 M triangles (phone budget 150 / 3 M); no late
-  pipelines.
+  soldiers and 300 zombies, full detail: 777 → 221 → 192 → 144 → 139 draw calls, 5.0 M → 4.46 M triangles; at the
+  cheapest step 209 → 179 → 129 → 128 calls, 3.07 M → 2.44 M triangles (phone budget 150 / 3 M); no late pipelines.
+  Triangle steps at the cheapest level: forest shadow cells 64 → 40 m with one pine shadow variant (3.07 → 2.84 M),
+  terrain grid (2.74 M), grass thinning (2.67 M), distant pine shadow cards (2.33 M); 32 → 40 m main forest cells
+  then traded 0.11 M back for 8 fewer calls.
 - Terrain in both games is a procgeo `heightField`: fine grid over the play area, spacing growing towards the
   horizon (`GROUND` tables). bastion3d ground 180 k → 78 k triangles, boss 205 k → 68 k.
 - Zombie crowds have three LODs (`figure` `lod` 0 / 1 / 2: about 4.5k / 1.2k / 0.6k triangles): detailed and
@@ -99,9 +101,8 @@ Read at the start of every session; update before finishing.
    sim step goes over budget (`npm run bench`).
 2. Rest of step 4: zombie crowd via compute; tune `DETAIL` levels (bloom, shadow distance) on real phones.
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
-3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 136 calls / 2.33 M (phone 150 / 3 M).
-   Calls are the tighter limit now (14 to spare). Each building model kind still draws its non-surface materials
-   (metal, cloth, burlap, glow) separately.
+3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 128 calls / 2.44 M (phone 150 / 3 M).
+   Each building model kind still draws its non-surface materials (metal, cloth, burlap, glow) separately.
    Scenario checks used for the numbers here are ad-hoc Playwright scripts; a `@perf` scenario test (base + 3000
    zombies) on a GPU machine would keep them.
 

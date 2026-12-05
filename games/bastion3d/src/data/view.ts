@@ -7,7 +7,7 @@ export const GROUND = { half: 240, inner: 100, step: 2, outerStep: 4 } as const 
 
 export const FOREST = {
   /** Cell edge, m: each cell is culled on its own in the main and shadow passes. */
-  cell: 32,
+  cell: 40,
   /** Cell edge for the coarse shadow-only casters (the shadow box is up to 160 m wide), m. */
   shadowCell: 40,
   /** Cell edge for the distant ring outside the map (always coarse and unshadowed), m. */
