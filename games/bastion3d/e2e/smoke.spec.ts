@@ -8,7 +8,9 @@ test.describe('budget', () => {
   // counts depend on the aspect ratio, not the size (1280 × 800 vs 640 × 400: ±1 call); fewer pixels to software-render
   test.use({ viewport: { width: 640, height: 400 } });
   // one page for both scenarios: software WebGL pays the cold shader compile once per page
-  test('the opening view and a built-up base under siege fit the draw budgets', async ({ page }) => {
+  test('the opening view, a built-up base under siege and a 3500-zombie horde fit the draw budgets', async ({
+    page,
+  }) => {
     const errors = await watchErrors(page);
     // cloud browsers have no WebGPU adapter: run the WebGPU renderer on its WebGL 2 backend
     await openGame(page, 'bastion3d', '#webgl#perf');
@@ -19,6 +21,8 @@ test.describe('budget', () => {
     await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
     await expectInBudget(page, PHONE_BUDGET);
     expect(await buildSiege(page)).toBeGreaterThan(50);
+    await expectInBudget(page, PHONE_BUDGET);
+    expect(await addHorde(page, 3200)).toBeGreaterThan(3400);
     await expectInBudget(page, PHONE_BUDGET);
     expect(errors).toEqual([]);
   });
@@ -40,6 +44,18 @@ function buildSiege(page: Page): Promise<number> {
   });
 }
 
+/** n more zombies in a 30–80 m ring around the camp, all in front of the camera at some distance (all three LODs). */
+function addHorde(page: Page, n: number): Promise<number> {
+  return page.evaluate((n) => {
+    const D = (window as unknown as { __dbg: SiegeDbg }).__dbg;
+    for (let i = 0; i < n; i++) {
+      const r = 30 + ((i * 0.618) % 1) * 50;
+      D.zSpawn(i % 7 ? 0 : 1 + (i % 2), Math.cos(i * 2.4) * r, Math.sin(i * 2.4) * r, true);
+    }
+    return D.Z.n;
+  }, n);
+}
+
 /** Debug handles the siege scenario uses (`window.__dbg`, main.ts). */
 interface SiegeDbg {
   startGame(difficulty: number): void;
@@ -47,6 +63,7 @@ interface SiegeDbg {
   uSpawn(key: string, x: number, z: number): void;
   zSpawn(type: number, x: number, z: number, active: boolean): void;
   BLD: unknown[];
+  Z: { n: number };
 }
 
 test('asks for a newer browser when WebGPU is missing', async ({ page }) => {

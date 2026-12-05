@@ -39,11 +39,14 @@ Migration steps 1–6 are done; no `lib/` or JS sources left (`docs/notes/typesc
 
 ## Numbers
 
+Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backend), one page in this order:
+
 | Scenario | Draw calls | Triangles | Budget |
 |---|---|---|---|
-| Start view, full / cheapest | 118 / 108 | 4.1 M / 2.4 M | phone 150 / 3 M |
-| 60 buildings, 30 soldiers, 300 zombies, cheapest (tested) | 100 | 2.40 M | phone 150 / 3 M |
-| 3544 zombies at the start view, full / cheapest (ad hoc) | 128 / 112 | 4.71 M / 2.43 M | phone 150 / 3 M |
+| Opening view, full detail | 82 | 3.65 M | desktop |
+| Opening view, cheapest step | 72 | 1.67 M | phone 150 / 3 M |
+| + 60 buildings, 30 soldiers, 300 zombies, cheapest | 100 | 2.40 M | phone 150 / 3 M |
+| + 3200 more zombies (≈ 3500), cheapest | 103 | 2.63 M | phone 150 / 3 M |
 
 Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 1.25 ms per 20 Hz step (zombie separation and
 movement ≈ 90 %, bound by crowd density, not the spatial hash cell size); full flow-field rebuild ≈ 3 ms.
@@ -54,7 +57,7 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
 
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, replay, save / load, restart without
   leaks, quality, cells, effects, model parts, sound graph, input, boss director).
-- Playwright 13 tests (~7 min): bastion3d smoke + siege budget, no-WebGPU message, `#test-quick`, mouse + keyboard,
+- Playwright 13 tests (~7 min): bastion3d smoke + siege + horde budget, no-WebGPU message, `#test-quick`, mouse + keyboard,
   touch, determinism, replay, save / load, GPU leak on restart; boss and template smoke.
 
 ## Next
@@ -63,7 +66,6 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
    snapshot copies for little gain. Revisit if a sim step goes over budget.
 2. Zombie crowd via compute; tune `DETAIL` levels on real phones; check the WebGPU backend on a real GPU
    (`#test`, `@perf`) — the cloud only runs the WebGL 2 backend.
-3. Turn the 3500-zombie siege numbers into a test (now from an ad-hoc script).
 
 ## Known issues / notes
 
