@@ -58,7 +58,8 @@ Read at the start of every session; update before finishing.
   is loose for flat 64 m cells). Shadow proxies switch to flat cards (half the triangles) beyond the visible far-LOD
   distance (dead trees also drop their twigs; pines keep every other branch card, twice as wide). Start view: 36.6 M → 4.1 M triangles per frame (main + shadow),
   118 draw calls (127 before building shadow proxies); lowest detail level 2.4 M, 108 calls (phone budget: 3 M,
-  150). One pine variant casts every pine's shadow (scaled to each variant's height): half the shadow cell sets,
+  150). One pine variant casts every pine's shadow and draws every far pine (scaled to each variant's height; detailed
+  variants are `variant` parts of the same `InstanceCells`): half the shadow and far cell sets,
   so the cells shrank from 64 m to 40 m (tighter culling) for about the same draw calls.
 - Draw-call / triangle budget is tested: every game's smoke test opens it with `#perf` and checks the desktop
   budget (`expectInBudget`, `e2e-utils.ts`); bastion3d also pins its cheapest quality step (`scale.pin`) and checks
@@ -72,7 +73,7 @@ Read at the start of every session; update before finishing.
   iron fittings and lit windows are two more layers (metalness / emissive per layer).
   Flames (bastion3d buildings, boss torches) are one `Flames` instanced batch. A base of 60 buildings with 30
   soldiers and 300 zombies, full detail: 777 → 221 → 192 → 144 → 139 draw calls, 5.0 M → 4.46 M triangles; at the
-  cheapest step 209 → 179 → 129 → 128 → 124 → 117 calls, 3.07 M → 2.44 M triangles (phone budget 150 / 3 M); no late pipelines.
+  cheapest step 209 → 179 → 129 → 128 → 124 → 117 → 110 calls, 3.07 M → 2.44 M triangles (phone budget 150 / 3 M); no late pipelines.
   Triangle steps at the cheapest level: forest shadow cells 64 → 40 m with one pine shadow variant (3.07 → 2.84 M),
   terrain grid (2.74 M), grass thinning (2.67 M), distant pine shadow cards (2.33 M); 32 → 40 m main forest cells
   then traded 0.11 M back for 8 fewer calls. Idle particle pools and debris hide (no draw call until the next burst).
@@ -105,7 +106,7 @@ Read at the start of every session; update before finishing.
    sim step goes over budget (`npm run bench`).
 2. Rest of step 4: zombie crowd via compute; tune `DETAIL` levels (bloom, shadow distance) on real phones.
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
-3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 117 calls / 2.40 M (phone 150 / 3 M).
+3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 110 calls / 2.38 M (phone 150 / 3 M).
    Building models still draw cloth (double-sided) and burlap (cc, barracks) apart from `SURF_MAT`.
    The bastion3d smoke test keeps this base scenario within the phone budget (`budget › … siege`); the 3500-zombie
    siege numbers are still from an ad-hoc script.

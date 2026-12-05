@@ -26,10 +26,10 @@ pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, f
   // → { pools, group, step(dt, t) }; emit(pools.k, x, y, z, vx, vy, vz, life, size): soft sprites, one draw each
 autoQuality(renderer, { details?, detail?(lv), targetMs?, maxRatio?, levels? }): { quality, frame(ms), pin(i?) }
   // adaptive render scale + game detail levels (detail(lv): e.g. shadow map size); pin(null) resumes
-new InstanceCells(levels: { parts: {geo, mat}[], until, castShadow? }[], matrices, colors | null, { size, layer? })
-  // .group into the scene; .update(eye, lod?, frustum?) per frame: distance LOD + per-cell box culling (pass the
-  // frustum of the one pass that draws them: main camera, or stage.shadowFrustum() for shadow-only casters);
-  // layer SHADOW_LAYER + castShadow: shadow-only casters (light.shadow.camera.layers.enable(SHADOW_LAYER))
+new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[], matrices, colors | null,
+  //   { size, layer?, variants? }) — variant parts draw only their instances (variants[i]), shared parts all
+  // .group; .update(eye, lod?, frustum?) per frame: distance LOD + per-cell culling (frustum of the one pass that
+  // draws them); SHADOW_LAYER + castShadow: shadow-only casters (light.shadow.camera.layers.enable(SHADOW_LAYER))
 
 import { autoQuality, fitWindow, gradedPipeline, nightStage, rendererOrStop, runFrames } from '@wc3dev/render';
 const renderer = await rendererOrStop(canvas, loadingEl, { allowWebGL: location.hash.includes('webgl') });

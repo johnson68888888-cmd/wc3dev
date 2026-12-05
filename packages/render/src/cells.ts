@@ -13,6 +13,8 @@ import {
 export interface CellPart {
   geo: BufferGeometry;
   mat: Material;
+  /** Draw only the instances of this variant (`CellOpts.variants`); omitted: every instance. */
+  variant?: number;
 }
 
 export interface CellLevel {
@@ -30,6 +32,8 @@ export interface CellOpts {
   /** Put every mesh on this layer only. SHADOW_LAYER + a castShadow level = coarse shadow-only casters (on their
    *  own, usually larger grid), so the shadow pass never draws the detailed level. */
   layer?: number;
+  /** Variant of each instance, for parts drawn for one variant only (e.g. detailed variants, one shared far part). */
+  variants?: readonly number[];
 }
 
 /** Meshes of the hidden state (shown = -1); shared so update() allocates nothing. */
@@ -112,33 +116,29 @@ export class InstanceCells {
   }
 
   private build(ids: number[], matrices: readonly Matrix4[], colors: readonly Color[] | null, o: CellOpts): Cell {
-    const mesh = (p: CellPart): InstancedMesh => {
-      const im = new InstancedMesh(p.geo, p.mat, ids.length);
-      ids.forEach((id, i) => {
+    const mesh = (p: CellPart, lv: CellLevel, shown: boolean): InstancedMesh[] => {
+      const own = p.variant === undefined ? ids : ids.filter((id) => o.variants?.[id] === p.variant);
+      if (own.length === 0) return [];
+      const im = new InstancedMesh(p.geo, p.mat, own.length);
+      own.forEach((id, i) => {
         im.setMatrixAt(i, matrices[id] as Matrix4);
         if (colors) im.setColorAt(i, colors[id] as Color);
       });
       im.receiveShadow = o.receiveShadow ?? false;
+      im.castShadow = lv.castShadow ?? false;
+      im.visible = shown;
       if (o.layer !== undefined) im.layers.set(o.layer);
       im.computeBoundingSphere();
       this.group.add(im);
-      return im;
+      return [im];
     };
-    const meshes = this.levels.map((lv, k) =>
-      lv.parts.map((p) => {
-        const im = mesh(p);
-        im.castShadow = lv.castShadow ?? false;
-        im.visible = k === 0;
-        return im;
-      }),
-    );
-    const s = meshes[0]?.[0]?.boundingSphere;
-    if (!s) throw new Error('InstanceCells: no bounding sphere');
+    const meshes = this.levels.map((lv, k) => lv.parts.flatMap((p) => mesh(p, lv, k === 0)));
+    const box = this.bounds(ids, matrices);
     const xs = ids.map((id) => (matrices[id] as Matrix4).elements[12] as number);
     const zs = ids.map((id) => (matrices[id] as Matrix4).elements[14] as number);
     const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
     const rect = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
-    return { ...rect, y: s.center.y, box: this.bounds(ids, matrices), meshes, shown: 0 };
+    return { ...rect, y: (box.min.y + box.max.y) / 2, box, meshes, shown: 0 };
   }
 
   private bounds(ids: number[], matrices: readonly Matrix4[]): Box3 {

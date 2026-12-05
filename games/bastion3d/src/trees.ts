@@ -26,7 +26,7 @@ import { trees, WORLD_SEED } from './grid.ts';
 import { M } from './materials.ts';
 import { camera, detail, scene, stage } from './render.ts';
 import { splatAt } from './splat.ts';
-import { deadTreeGeo, pineGeos } from './tree-geo.ts';
+import { deadTreeGeo, type PineGeo, pineGeos } from './tree-geo.ts';
 import { GU } from './uniforms.ts';
 
 /** Branches sway above 1 m (after instancing, so the phase also varies over the tree). */
@@ -128,34 +128,38 @@ function farRing(): TreeAt[] {
   return out;
 }
 
-/** Pine variants, each drawn for every other pine; the last one casts every pine's shadow (one set of shadow
- *  cells), scaled to the height of the variant it stands in for. */
+/** Pine variants near the eye, each drawn for every other pine; the last one's coarse geometry draws every pine
+ *  far away and casts every pine's shadow (one set of cells each), scaled to the height of the variant it stands
+ *  in for. */
 const PINE_VARIANTS = [
   { seed: 11, whorls: 9 },
   { seed: 23, whorls: 8 },
 ] as const;
 
-/** One pine variant: visible foliage (tinted) and trunk cells; returns its height. */
-function pines(list: readonly TreeAt[], seed: number, whorls: number, fol: THREE.Material): number {
-  const m = list.map(matrixOf);
-  const near = pineGeos(seed, whorls);
-  const far = { geo: pineGeos(seed, whorls, 1).fol, mat: fol };
-  visibleCells(m, { near: { geo: near.fol, mat: fol }, far, tint: list.map(tintOf) });
-  visibleCells(m, { near: { geo: near.trunk, mat: M.bark }, far: null });
-  return near.H;
-}
-
 function pineForest(list: readonly TreeAt[], fol: THREE.Material): void {
   const n = PINE_VARIANTS.length;
-  const { seed, whorls } = PINE_VARIANTS[n - 1];
-  const [near, far] = [pineGeos(seed, whorls, 1), pineGeos(seed, whorls, 2)];
-  const casters: TreeAt[] = [];
-  PINE_VARIANTS.forEach((v, i) => {
-    const part = list.filter((_, j) => j % n === i);
-    const k = pines(part, v.seed, v.whorls, fol) / far.H;
-    for (const t of part) casters.push({ ...t, s: t.s * k });
-  });
-  shadowCells(casters.map(matrixOf), [{ geo: near.fol, mat: fol }], [{ geo: far.fol, mat: fol }]);
+  const last = PINE_VARIANTS[n - 1];
+  const [far, distant] = [pineGeos(last.seed, last.whorls, 1), pineGeos(last.seed, last.whorls, 2)];
+  const detailed = PINE_VARIANTS.map((v) => pineGeos(v.seed, v.whorls));
+  const variants = list.map((_, j) => j % n);
+  // instances are scaled for the coarse geometry; each detailed variant is scaled back to its own height
+  const m = list.map((t, j) => matrixOf({ ...t, s: (t.s * (detailed[j % n] as PineGeo).H) / far.H }));
+  for (const g of detailed) for (const geo of [g.fol, g.trunk]) geo.scale(far.H / g.H, far.H / g.H, far.H / g.H);
+  const near = (part: 'fol' | 'trunk', mat: THREE.Material): CellPart[] =>
+    detailed.map((g, variant) => ({ geo: g[part], mat, variant }));
+  const opts = { size: FOREST.cell, receiveShadow: true, variants };
+  const fols = [
+    { parts: near('fol', fol), until: FOREST.farAt },
+    { parts: [{ geo: far.fol, mat: fol }], until: Infinity },
+  ];
+  add(new InstanceCells(fols, m, list.map(tintOf), opts));
+  // trunks are hidden under the canopy beyond FOREST.farAt
+  const trunks = [
+    { parts: near('trunk', M.bark), until: FOREST.farAt },
+    { parts: [], until: Infinity },
+  ];
+  add(new InstanceCells(trunks, m, null, opts));
+  shadowCells(m, [{ geo: far.fol, mat: fol }], [{ geo: distant.fol, mat: fol }]);
 }
 
 function forest(): void {

@@ -75,6 +75,18 @@ describe('InstanceCells', () => {
   });
 });
 
+it('draws variant parts for their own instances only, shared parts for all, and skips empty ones', () => {
+  const near = [0, 1, 2].map((variant) => ({ geo, mat, variant }));
+  const lv = [
+    { parts: near, until: 30 },
+    { parts: [{ geo, mat }], until: Infinity },
+  ];
+  const c = new InstanceCells(lv, [at(0, 0), at(1, 0), at(2, 0)], null, { size: 10, variants: [0, 1, 0] });
+  expect(meshes(c).map((x) => x.count)).toEqual([2, 1, 3]);
+  c.update({ x: 100, y: 0, z: 0 });
+  expect(meshes(c).map((x) => x.visible)).toEqual([false, false, true]);
+});
+
 it('hides cells whose box is outside the frustum and shows them again inside it', () => {
   const c = new InstanceCells(levels, [at(0, 0), at(100, 0)], null, { size: 10 });
   const cam = new OrthographicCamera(-20, 20, 20, -20, 1, 100);
