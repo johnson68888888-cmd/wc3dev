@@ -27,3 +27,28 @@ export function keyCodes(bindings: Bindings): Map<string, string[]> {
   }
   return out;
 }
+
+const KEY_NAMES: Readonly<Record<string, string>> = {
+  Escape: 'Esc',
+  Delete: 'Del',
+  Backspace: '⌫',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  ShiftLeft: 'Shift',
+  ShiftRight: 'Shift',
+};
+
+/** Short key-cap name of a KeyboardEvent.code: 'KeyR' → 'R', 'Digit3' → '3', 'Escape' → 'Esc'. */
+export function keyName(code: string): string {
+  if (code.startsWith('Key') || code.startsWith('Digit')) return code.replace(/^(Key|Digit)/, '');
+  return KEY_NAMES[code] ?? code;
+}
+
+/** Key-cap name of the nth key bound to `action` (for hotkey hints), or '' when it has none. */
+export function keyLabel(bindings: Bindings, action: string, nth = 0): string {
+  const keys = bindings[action]?.filter((t) => t.startsWith('key:')) ?? [];
+  const t = keys[nth];
+  return t ? keyName(t.slice(4)) : '';
+}

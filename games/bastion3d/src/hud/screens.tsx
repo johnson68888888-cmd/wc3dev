@@ -1,9 +1,9 @@
 // Start menu (difficulty, start, continue, key help) and the end screen.
 import type { JSX } from 'preact';
-import { BUILD_ORDER } from '../data/buildings.ts';
 import { DIFFICULTIES, WAVES } from '../data/game.ts';
 import { G } from '../game-state.ts';
 import { quickLoad, startGame } from '../session.ts';
+import { commandHelp } from './hotkeys.ts';
 import { canContinue, difficulty, endResult, menuOpen, pressed } from './state.ts';
 
 const start = (): void => startGame(difficulty.value);
@@ -44,8 +44,7 @@ export function Menu(): JSX.Element {
         <div class="keys keys-mouse">
           WASD / 方向键 / 屏幕边缘 平移 · 滚轮缩放 · Q/E 旋转 · 空格 回到指挥中心
           <br />
-          1–{BUILD_ORDER.length} 建造 · 右键 / Esc 取消 · R 修理 · U 升级 · Delete 拆除 · 兵营：Z 游侠 X 狙击手 · N
-          提前来袭 · P 暂停 · K 存档 · L 读档
+          {commandHelp}
         </div>
         <div class="keys keys-touch">
           单指拖动 平移 · 双指 缩放 / 旋转 · 点选单位或建筑 · 长按地面 让选中的士兵攻击移动

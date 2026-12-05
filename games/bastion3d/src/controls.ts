@@ -7,8 +7,9 @@ import { V3 } from '@wc3dev/procgeo';
 import { BLD } from './buildings.ts';
 import { CAM, camFocus, camPan, camZoomTo, groundAt, input, toScreen } from './camera.ts';
 import { command } from './commands.ts';
+import { BINDINGS } from './data/bindings.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef } from './data/buildings.ts';
-import type { UnitKey } from './data/units.ts';
+import { TRAIN_ORDER } from './data/units.ts';
 import { CAMERA } from './data/view.ts';
 import { G } from './game-state.ts';
 import { HALF } from './grid.ts';
@@ -148,10 +149,6 @@ function togglePause(): void {
   setSpeed(G.speed === 0 ? lastSpeed : 0);
 }
 
-function train(kind: UnitKey): void {
-  if (sel.b?.def.key === 'barracks') trainSelected(kind);
-}
-
 function focusSelection(): void {
   if (!sel.units.size) return;
   let x = 0;
@@ -177,11 +174,16 @@ input.on({
   zoom: (g) => {
     camZoomTo(CAM.tdist * CAMERA.wheel ** (g.wheel / 100));
   },
-  build: live((g) => startPlaceKey(g.trigger)),
+  build: live((g) => {
+    const key = BUILD_ORDER[keyIndex('build', g)];
+    if (key) startPlace(key);
+  }),
   cancel: live(() => (place.key ? cancelPlace() : selectNone())),
   demolish: live(demolishSelected),
-  trainRanger: live(() => train('ranger')),
-  trainSniper: live(() => train('sniper')),
+  train: live((g) => {
+    const kind = TRAIN_ORDER[keyIndex('train', g)];
+    if (kind && sel.b?.def.key === 'barracks') trainSelected(kind);
+  }),
   repair: live(repairSelected),
   upgrade: live(upgradeSelected),
   callWave: live(callWave),
@@ -195,11 +197,9 @@ input.on({
   focusSelection: live(focusSelection),
 });
 
-// 'key:Digit3' -> BUILD_ORDER[2]
-function startPlaceKey(trigger: string): void {
-  const key = BUILD_ORDER[Number(trigger.slice(-1)) - 1];
-  if (key) startPlace(key);
-}
+/** Which of the action's keys fired: picks the nth building / soldier. */
+const keyIndex = (action: 'build' | 'train', g: Gesture): number =>
+  (BINDINGS[action] as readonly string[]).indexOf(g.trigger);
 
 let shownTouch: boolean | null = null;
 /** Per frame: body.touch class (touch-only help texts) and the touch confirm bar. */

@@ -4,6 +4,7 @@ import { BDEF, BLD_RULES } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { UDEF } from '../data/units.ts';
 import { buildingInfo, unitInfo } from './describe.ts';
+import { trainKey } from './hotkeys.ts';
 
 test('building and soldier texts are built from the data tables', () => {
   const house = buildingInfo(BDEF.house);
@@ -14,7 +15,8 @@ test('building and soldier texts are built from the data tables', () => {
   expect(buildingInfo(BDEF.tower)).toContain(`射程 ${BDEF.tower.range}，伤害 ${BDEF.tower.dmg}`);
   expect(buildingInfo(BDEF.ballista)).toContain(`溅射 ${BDEF.ballista.splash} 米`);
   for (const u of Object.values(UDEF)) {
-    expect(buildingInfo(BDEF.barracks)).toContain(`${u.name}（${u.hk}）`);
+    expect(trainKey(u.key)).not.toBe('');
+    expect(buildingInfo(BDEF.barracks)).toContain(`${u.name}（${trainKey(u.key)}）`);
     expect(unitInfo(u)).toContain(`每 ${u.rate} 秒攻击一次`);
   }
   expect(buildingInfo(BDEF.wall)).toBe(BDEF.wall.note);

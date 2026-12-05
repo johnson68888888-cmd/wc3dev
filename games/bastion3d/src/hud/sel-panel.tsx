@@ -3,9 +3,8 @@ import type { ButtonHTMLAttributes, ComponentChildren, JSX } from 'preact';
 import type { Building } from '../buildings.ts';
 import { input } from '../camera.ts';
 import { costText } from '../cost-text.ts';
-import { BUILD_ORDER } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
-import { UDEF, type UnitKey } from '../data/units.ts';
+import { TRAIN_ORDER, UDEF } from '../data/units.ts';
 import { G } from '../game-state.ts';
 import { damagedBuildings, repairQuote, repairTargets } from '../repair.ts';
 import { sel } from '../selection.ts';
@@ -20,9 +19,9 @@ import {
   upgradeSelected,
 } from './actions.ts';
 import { buildingInfo, unitInfo } from './describe.ts';
+import { buildKeys, hotkey, trainKey } from './hotkeys.ts';
 import { tick } from './state.ts';
 
-const TRAINABLE: readonly UnitKey[] = ['ranger', 'sniper'];
 const short = (c: { gold: number; wood: number }): boolean => G.gold < c.gold || G.wood < c.wood;
 
 type ActProps = {
@@ -69,13 +68,13 @@ function BuildingActs({ b }: { b: Building }): JSX.Element {
   const repair = b.done ? repairTargets(b) : [];
   const q = repairQuote(repair);
   const up = upgradeInfo(b);
-  const train = d.key === 'barracks' && b.done ? TRAINABLE : [];
+  const train = d.key === 'barracks' && b.done ? TRAIN_ORDER : [];
   return (
     <div class="acts">
       {train.map((k) => (
         <Act key={k} act="train" data-train={k} disabled={short(UDEF[k])} onClick={() => trainSelected(k)}>
           {UDEF[k].name}
-          <span class="hk">（{UDEF[k].hk}）</span>
+          <span class="hk">（{trainKey(k)}）</span>
           {costText(UDEF[k])}
         </Act>
       ))}
@@ -87,21 +86,21 @@ function BuildingActs({ b }: { b: Building }): JSX.Element {
           onClick={repairSelected}
         >
           修理{d.wall && q.n > 1 ? ` ${q.n} 段` : ''}
-          <span class="hk">（R）</span>
+          <span class="hk">（{hotkey('repair')}）</span>
           {costText(q)}
         </Act>
       )}
       {up && (
         <Act act="upgrade" title={up.tip} disabled={short(up)} onClick={upgradeSelected}>
           {up.label}
-          <span class="hk">（U）</span>
+          <span class="hk">（{hotkey('upgrade')}）</span>
           {costText(up)}
           {up.run ? '/段' : ''}
         </Act>
       )}
       {d.key !== 'cc' && (
         <Act act="demolish" onClick={demolishSelected}>
-          拆除<span class="hk">（Del）</span>
+          拆除<span class="hk">（{hotkey('demolish')}）</span>
         </Act>
       )}
     </div>
@@ -161,7 +160,7 @@ function IdlePanel(): JSX.Element {
       <div class="sub">
         {touch
           ? '点选单位或建筑，单指拖动平移，双指缩放 / 旋转，长按地面下令。'
-          : `左键选择单位或建筑，拖动框选士兵，右键下令。数字键 1–${BUILD_ORDER.length} 建造。`}
+          : `左键选择单位或建筑，拖动框选士兵，右键下令。${buildKeys} 建造。`}
       </div>
       <div class="acts">
         {touch && (
@@ -171,7 +170,7 @@ function IdlePanel(): JSX.Element {
         )}
         {q.n > 0 && (
           <Act act="repairall" class={short(q) ? 'short' : undefined} onClick={repairSelected}>
-            全部修理 {q.n} 处<span class="hk">（R）</span>
+            全部修理 {q.n} 处<span class="hk">（{hotkey('repair')}）</span>
             {costText(q)}
           </Act>
         )}

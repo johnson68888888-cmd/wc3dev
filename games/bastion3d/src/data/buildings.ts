@@ -16,7 +16,6 @@ export interface BuildingDef extends Cost, WeaponStats {
   key: BuildingKey;
   name: string;
   /** hotkey shown on the build bar */
-  hk?: string;
   /** footprint size in cells */
   w: number;
   hp: number;
@@ -57,7 +56,6 @@ const TABLE = {
   },
   house: {
     name: '民居',
-    hk: '1',
     w: 3,
     hp: 350,
     gold: 0,
@@ -70,7 +68,6 @@ const TABLE = {
   },
   saw: {
     name: '伐木场',
-    hk: '2',
     w: 3,
     hp: 400,
     gold: 40,
@@ -82,7 +79,6 @@ const TABLE = {
   },
   wall: {
     name: '木栅栏',
-    hk: '3',
     w: 1,
     hp: 250,
     gold: 0,
@@ -95,7 +91,6 @@ const TABLE = {
   },
   swall: {
     name: '石墙',
-    hk: '4',
     w: 1,
     hp: 900,
     gold: 8,
@@ -108,7 +103,6 @@ const TABLE = {
   },
   tower: {
     name: '箭塔',
-    hk: '5',
     w: 2,
     hp: 450,
     gold: 60,
@@ -122,7 +116,6 @@ const TABLE = {
   },
   ballista: {
     name: '弩炮',
-    hk: '6',
     w: 3,
     hp: 600,
     gold: 150,
@@ -137,7 +130,6 @@ const TABLE = {
   },
   barracks: {
     name: '兵营',
-    hk: '7',
     w: 4,
     hp: 800,
     gold: 120,
@@ -149,7 +141,7 @@ const TABLE = {
 } as const satisfies Record<string, Omit<BuildingDef, 'key'>>;
 export type BuildingKey = keyof typeof TABLE;
 export const BDEF = withKeys(TABLE);
-/** Build bar order; hotkey n builds BUILD_ORDER[n - 1]. */
+/** Build bar order; the nth `build` key builds BUILD_ORDER[n]. */
 export const BUILD_ORDER = [
   'house',
   'saw',

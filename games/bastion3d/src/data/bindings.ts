@@ -20,12 +20,11 @@ export const BINDINGS = {
   camRotRight: ['key:KeyE'],
   /** Held while placing: keep placing after a building is put down. */
   multi: ['key:ShiftLeft', 'key:ShiftRight'],
-  // commands; build: Digit<n> builds BUILD_ORDER[n - 1]
+  // commands; the nth build key builds BUILD_ORDER[n], the nth train key trains TRAIN_ORDER[n]
   build: ['key:Digit1', 'key:Digit2', 'key:Digit3', 'key:Digit4', 'key:Digit5', 'key:Digit6', 'key:Digit7'],
   cancel: ['key:Escape'],
   demolish: ['key:Delete', 'key:Backspace'],
-  trainRanger: ['key:KeyZ'],
-  trainSniper: ['key:KeyX'],
+  train: ['key:KeyZ', 'key:KeyX'],
   repair: ['key:KeyR'],
   upgrade: ['key:KeyU'],
   callWave: ['key:KeyN'],

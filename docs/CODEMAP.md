@@ -249,6 +249,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/build-bar.tsx` Preact build bar: hotkey, icon, name, cost; hover description.
 - `games/bastion3d/src/hud/describe.test.ts` Vitest: building / soldier texts carry the table numbers.
 - `games/bastion3d/src/hud/describe.ts` building and soldier descriptions built from the data tables (buildingInfo, unitInfo).
+- `games/bastion3d/src/hud/hotkeys.test.ts` Vitest: every building / soldier has a hotkey; menu help names the keys.
+- `games/bastion3d/src/hud/hotkeys.ts` hotkey hints read from the action map (hotkey, buildKey, trainKey, menu key help).
 - `games/bastion3d/src/hud/hud.tsx` HUD root: `mountHud(root)`, `hudUpdate(dt)` (minimap + periodic refresh).
 - `games/bastion3d/src/hud/icons.tsx` build bar SVG icons.
 - `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, touch placement confirm bar.

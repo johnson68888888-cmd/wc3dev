@@ -4,7 +4,6 @@ import { withKeys } from '@wc3dev/core';
 export interface UnitDef {
   key: UnitKey;
   name: string;
-  hk: string;
   gold: number;
   wood: number;
   pop: number;
@@ -21,7 +20,6 @@ export interface UnitDef {
 const TABLE = {
   ranger: {
     name: '游侠',
-    hk: 'Z',
     gold: 40,
     wood: 0,
     pop: 1,
@@ -36,7 +34,6 @@ const TABLE = {
   },
   sniper: {
     name: '狙击手',
-    hk: 'X',
     gold: 80,
     wood: 20,
     pop: 2,
@@ -52,6 +49,8 @@ const TABLE = {
 } as const satisfies Record<string, Omit<UnitDef, 'key'>>;
 export type UnitKey = keyof typeof TABLE;
 export const UDEF = withKeys(TABLE);
+/** Barracks training order: the nth `train` key trains TRAIN_ORDER[n]. */
+export const TRAIN_ORDER: readonly UnitKey[] = ['ranger', 'sniper'];
 /** Behaviour every soldier shares. */
 export const SOLDIER = {
   /** body radius for wall collision, m */

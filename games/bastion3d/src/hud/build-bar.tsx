@@ -6,6 +6,7 @@ import { BDEF, BUILD_ORDER, type BuildingDef, type BuildingKey } from '../data/b
 import { place, startPlace } from '../place.ts';
 import { focusGame } from './actions.ts';
 import { buildingInfo } from './describe.ts';
+import { buildKey } from './hotkeys.ts';
 import { BuildingIcon } from './icons.tsx';
 import { hideTip, pressed, refresh, tick, tip } from './state.ts';
 
@@ -14,7 +15,7 @@ function showInfo(key: BuildingKey, e: PointerEvent): void {
   const d: BuildingDef = BDEF[key];
   const body = (
     <>
-      <b>{d.name}</b>（{d.hk}）<br />
+      <b>{d.name}</b>（{buildKey(key)}）<br />
       {costText(d, true)}
       <br />
       {buildingInfo(d)}
@@ -39,7 +40,7 @@ function BuildButton({ type }: { type: BuildingKey }): JSX.Element {
       onPointerEnter={(e) => showInfo(type, e)}
       onPointerLeave={hideTip}
     >
-      <span class="k">{d.hk}</span>
+      <span class="k">{buildKey(type)}</span>
       <BuildingIcon type={type} />
       {d.name}
       <span class="cost">{costText(d)}</span>
