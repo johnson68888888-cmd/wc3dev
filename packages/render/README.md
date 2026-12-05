@@ -3,8 +3,7 @@
 WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / rage are passed in as nodes.
 
 ```ts
-createRenderer(canvas, { antialias?, allowWebGL? }): Promise<WebGPURenderer | null> // null: show「需要最新版浏览器」
-rendererOrStop(canvas, messageEl, opts?): Promise<WebGPURenderer> // else shows「需要最新版浏览器」and stops
+rendererOrStop(canvas, messageEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // no WebGPU: message, stop
 fitWindow(renderer, camera)                  // canvas at window size, camera aspect, on every resize
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all shown, unculled (compile all)
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready

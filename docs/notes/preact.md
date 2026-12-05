@@ -4,7 +4,7 @@
 - Files with JSX are `.tsx`. Mount with `render(<App />, root)` from `preact`.
 - State: module-level `signal()`s; components that read `.value` re-render on change. Write signals from the
   frame loop only when the value changed (signals dedupe equal primitives anyway).
-- `<dialog open={cond}>` works as a non-modal overlay; e2e selects by id (`#start`, `#unsupported`).
+- `<dialog open={cond}>` works as a non-modal overlay; e2e selects by id (`#start`).
 - Live game objects (mutable, not signals): components read a shared `tick` signal and re-render when the game bumps
   it (bastion3d: every 0.15 s and after UI actions). Per-frame data (placement tooltip, confirm bar) is compared to
   the last shown value first, so a new signal value (and object) is made only on change.

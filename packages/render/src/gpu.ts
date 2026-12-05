@@ -15,8 +15,8 @@ export type RendererOpts = {
   allowWebGL?: boolean;
 };
 
-/** Initialised WebGPURenderer, or null when WebGPU is missing and WebGL was not allowed (show「需要最新版浏览器」). */
-export async function createRenderer(
+/** Initialised WebGPURenderer, or null when WebGPU is missing and WebGL was not allowed. */
+async function createRenderer(
   canvas: HTMLCanvasElement,
   { antialias = false, allowWebGL = false }: RendererOpts = {},
 ): Promise<WebGPURenderer | null> {

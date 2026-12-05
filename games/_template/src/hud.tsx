@@ -1,4 +1,4 @@
-// Template HUD in Preact: score and time bar, start / game-over dialog, unsupported-browser notice.
+// Template HUD in Preact: score and time bar, start / game-over dialog.
 import { signal } from '@preact/signals';
 import { render } from 'preact';
 import type { Phase } from './sim.ts';
@@ -38,16 +38,6 @@ export function mountHud(root: HTMLElement, onStart: () => void): void {
       <Bar />
       <Menu onStart={onStart} />
     </>,
-    root,
-  );
-}
-
-export function mountUnsupported(root: HTMLElement): void {
-  render(
-    <dialog open class="menu" id="unsupported">
-      <h1>需要最新版浏览器</h1>
-      <p>本游戏使用 WebGPU，请用最新版 Chrome、Edge、Safari 或 Firefox 打开。</p>
-    </dialog>,
     root,
   );
 }

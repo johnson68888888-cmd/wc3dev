@@ -147,7 +147,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 ## games/_template
 New-game template: tiny coin-collecting game showing the full stack (sim / commands / events / WebGPU view / Preact HUD / input).
 - `games/_template/DESIGN.md` 设计说明（中文）.
-- `games/_template/e2e/smoke.spec.ts` Playwright: unsupported-browser message; start, tap, player walks (`#webgl`).
+- `games/_template/e2e/smoke.spec.ts` Playwright: no-WebGPU message; start, tap, player walks (`#webgl`).
 - `games/_template/index.html` Page shell: canvas, HUD root, CSS.
 - `games/_template/src/commands.ts` Command table: start, move.
 - `games/_template/src/data/bindings.ts` Input action bindings.
@@ -155,8 +155,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/_template/src/data/view.ts` View numbers: camera, lights, colours, effect sizes.
 - `games/_template/src/errors.ts` first import of the entry: starts the devtools error overlay.
 - `games/_template/src/events.ts` Event kinds.
-- `games/_template/src/hud.tsx` Preact HUD (score, time, start dialog) and the unsupported-browser dialog.
-- `games/_template/src/main.ts` Entry: WebGPU check, wires sim, view, HUD, input; frame loop; `window.__game`.
+- `games/_template/src/hud.tsx` Preact HUD (score, time, start / game-over dialog).
+- `games/_template/src/main.ts` Entry: `rendererOrStop`, wires sim, view, HUD, input; frame loop; `window.__game`.
 - `games/_template/src/sim.test.ts` Vitest: rules and determinism (replay, seeds, restart).
 - `games/_template/src/sim.ts` createSim: world + step loop + commands; no DOM / three.
 - `games/_template/src/systems.ts` Step systems: move, collect, spawn, clock.

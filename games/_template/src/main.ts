@@ -2,19 +2,18 @@
 import './errors.ts';
 import { perfHud } from '@wc3dev/devtools';
 import { createInput } from '@wc3dev/input';
-import { autoQuality, createRenderer, runFrames } from '@wc3dev/render';
+import { autoQuality, rendererOrStop, runFrames } from '@wc3dev/render';
 import type { WebGPURenderer } from 'three/webgpu';
 import { BINDINGS } from './data/bindings.ts';
-import { hud, mountHud, mountUnsupported } from './hud.tsx';
+import { hud, mountHud } from './hud.tsx';
 import { createSim, EV, type Sim } from './sim.ts';
 import { createView, type View } from './view.ts';
 
 const root = document.getElementById('hud') as HTMLElement;
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 /** Test hook: cloud / CI browsers have no WebGPU adapter, so `#webgl` allows the WebGL 2 backend. */
-const renderer = await createRenderer(canvas, { antialias: true, allowWebGL: location.hash.includes('webgl') });
-if (renderer) start(renderer);
-else mountUnsupported(root);
+const loading = document.getElementById('loading') as HTMLElement;
+start(await rendererOrStop(canvas, loading, { antialias: true, allowWebGL: location.hash.includes('webgl') }));
 
 function start(renderer: WebGPURenderer): void {
   const sim = createSim(Date.now() % 100000);
@@ -35,7 +34,7 @@ function start(renderer: WebGPURenderer): void {
       present(sim, view);
       view.draw(dt);
     },
-    { scale, perf },
+    { scale, perf, loading },
   );
   Object.assign(window, { __game: { sim, hash: () => sim.hash() } });
 }

@@ -12,7 +12,8 @@ test('template: without WebGPU it asks for a current browser', async ({ page }) 
     return !!(await gpu?.requestAdapter());
   });
   test.skip(hasGpu, 'this browser has WebGPU');
-  await expect(page.locator('#unsupported')).toContainText('需要最新版浏览器');
+  await expect(page.locator('#loading')).toContainText('需要最新版浏览器');
+  expect(await page.evaluate(() => (window as { __noWebGPU?: boolean }).__noWebGPU)).toBe(true);
   expect(errors).toEqual([]);
 });
 
