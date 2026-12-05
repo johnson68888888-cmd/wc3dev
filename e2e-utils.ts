@@ -13,9 +13,13 @@ export async function openGame(page: Page, name: string, hash = ''): Promise<voi
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
 }
 
+// what watchErrors collected per page, so a timeout can say what went wrong
+const pageErrors = new WeakMap<Page, string[]>();
+
 /** Collects page errors, console errors and three.js warnings; blocks web fonts so tests don't depend on the network. */
 export async function watchErrors(page: Page): Promise<string[]> {
   const errors: string[] = [];
+  pageErrors.set(page, errors);
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(`console: ${m.text()}`);
@@ -80,7 +84,13 @@ export const nextFrames = (page: Page, n: number): Promise<void> =>
 async function frameStats(page: Page): Promise<{ calls: number; tris: number }> {
   const hud = page.locator('#perf-hud[data-calls]');
   // the HUD refreshes on the next frame after 0.5 s; one software-rendered frame can take tens of seconds in CI
-  await hud.waitFor({ timeout: 90_000 });
+  await hud.waitFor({ timeout: 90_000 }).catch(async (e: Error) => {
+    type Dbg = { __dbg?: { renderer?: { info?: { frame?: number } } } };
+    const busy = new Promise<string>((r) => setTimeout(() => r('? (page busy)'), 10_000));
+    const frame = await Promise.race([page.evaluate(() => (window as Dbg).__dbg?.renderer?.info?.frame), busy]);
+    const info = `frames drawn: ${frame}; page errors: ${JSON.stringify(pageErrors.get(page))}`;
+    throw new Error(`${e.message}\n${info}`);
+  });
   return { calls: Number(await hud.getAttribute('data-calls')), tris: Number(await hud.getAttribute('data-tris')) };
 }
 
