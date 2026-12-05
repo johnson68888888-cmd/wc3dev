@@ -1,4 +1,4 @@
-// Upgrade and demolish rules: tower levels keep the damage fraction, wall runs to stone, refunds include upgrades.
+// Upgrade and demolish rules: tower levels keep the damage fraction, wall runs to stone (as money allows), refunds.
 import { expect, test } from 'vitest';
 import { type Building, bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
@@ -66,4 +66,15 @@ test('walls: a connected palisade run becomes stone, keeping the damage fraction
   expect([g0 - G.gold, w0 - G.wood]).toEqual([6 * WALL_UP.gold, 6 * WALL_UP.wood]);
   expect(run[2].mhp).toBe(900);
   expect(run[2].hp).toBeCloseTo(450, 6);
+});
+
+test('walls: short of money, the run upgrades as many segments as it can pay for', () => {
+  freshGame();
+  const run: Building[] = [];
+  for (let k = 0; k < 5; k++) run.push(placeBuilding('wall', 6.5 + k, -12.5, true));
+  G.gold = WALL_UP.gold * 3;
+  G.wood = 5000;
+  expect(command({ t: 'upgrade', id: run[0].id })).toBe('');
+  expect(run.filter((w) => w.def.key === 'swall').length).toBe(3);
+  expect(G.gold).toBe(0);
 });

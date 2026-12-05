@@ -1,4 +1,4 @@
-// Repair rules: cost from missing hp, timed repair, half speed under attack, wall runs, repair-all incl. the keep.
+// Repair rules: cost from missing hp, timed repair, half speed under attack, wall runs, repair-all (worst first).
 import { expect, test } from 'vitest';
 import { BLD, type Building, bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
@@ -62,4 +62,18 @@ test('repair: half speed while the building is under attack', () => {
   // a scratch every step keeps `hit` under attack without costing it measurable hp
   runSim(2, undefined, () => bDamage(hit, 1e-9));
   expect((hit.hp - hp0) / (calm.hp - hp0)).toBeCloseTo(0.5, 1);
+});
+
+test('repair-all: most damaged first, as far as the money goes', () => {
+  freshGame();
+  const hs = [-7, 0, 7].map((x) => placeBuilding('house', ...freeNearFp('house', x, 9), true));
+  bDamage(hs[0], hs[0].mhp * 0.3);
+  bDamage(hs[1], hs[1].mhp * 0.8);
+  bDamage(hs[2], hs[2].mhp * 0.5);
+  const cost = (h: Building): number => repairCost(h)?.wood ?? 0;
+  G.gold = 0;
+  G.wood = cost(hs[1]) + cost(hs[2]);
+  expect(command({ t: 'repair', ids: ids(damagedBuildings()) })).toBe('');
+  expect(hs.map((h) => h.rep > 0)).toEqual([false, true, true]);
+  expect(G.wood).toBe(0);
 });
