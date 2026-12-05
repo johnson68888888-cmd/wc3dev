@@ -9,6 +9,9 @@ export default defineConfig({
   workers: 1,
   // tests are independent pages: CI shards (`--shard=i/4`) split by test, not by file
   fullyParallel: true,
+  // CI only: the software GPU process of headless_shell now and then hangs mid-test (main thread blocked, browser
+  // needs SIGKILL, no page error); a retry gets a fresh browser. Reported as flaky; real failures fail twice.
+  retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'line',
   grepInvert: process.env.PERF ? undefined : /@perf/,
   use: {
