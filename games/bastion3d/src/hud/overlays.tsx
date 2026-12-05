@@ -1,4 +1,5 @@
 // Small HUD pieces: messages, tooltip, boss bar, touch placement confirm bar.
+import { clamp } from '@wc3dev/core';
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { cancelPlace, commitPlace, place } from '../place.ts';
@@ -26,7 +27,7 @@ export function Tip(): JSX.Element {
     const el = ref.current;
     const r = t?.anchor;
     if (!el || !r) return;
-    el.style.left = `${Math.max(8, Math.min(innerWidth - 270, r.left))}px`;
+    el.style.left = `${clamp(r.left, 8, innerWidth - 270)}px`;
     el.style.top = `${r.top - el.offsetHeight - 8}px`;
   }, [t]);
   return (
