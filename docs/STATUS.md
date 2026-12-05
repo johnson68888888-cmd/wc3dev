@@ -44,6 +44,7 @@ Read at the start of every session; update before finishing.
 - Effects shared by both games (`packages/render`): `pointPools` (particle pools from one table: `data/fx.ts`),
   `Debris` (tumbling chunks), `ShockRings` (ground rings), `Flames`; idle pools and debris hide (no draw call).
 - Size limits are enforced by Biome: functions ≤ 50 lines, files ≤ 300 lines (tests and e2e specs included).
+  Import cycles fail the check too (`noImportCycles`); bastion3d's sim state moved to leaf modules for it.
 - Dead code is checked by knip in `npm run check`: unused files, exports (package entry points are the public API)
   and dependencies fail the check.
 - Adaptive quality: every game drives `autoQuality` (`packages/render/quality.ts`): the median frame interval

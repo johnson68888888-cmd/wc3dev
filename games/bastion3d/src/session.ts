@@ -2,7 +2,8 @@
 import { createStepLoop } from '@wc3dev/core';
 import { CAM, camFocus } from './camera.ts';
 import { canvas } from './render.ts';
-import { G, newGame } from './game.ts';
+import { newGame } from './game.ts';
+import { G } from './game-state.ts';
 import { SIM_HZ } from './sim.ts';
 import { loadGame, saveGame } from './save.ts';
 import { readSave, storeSave } from './save-store.ts';

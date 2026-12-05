@@ -1,7 +1,7 @@
 // Benchmark scenario: the DESIGN.md scale target, 3000 active zombies closing in on a walled, defended camp.
 import { placeBuilding } from './buildings.ts';
 import { computeFlow } from './flow.ts';
-import { G } from './game.ts';
+import { G } from './game-state.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { EV } from './events.ts';
 import { freshGame, wallRing } from './test-fixtures.ts';

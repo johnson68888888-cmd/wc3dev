@@ -13,12 +13,11 @@ import { wallMeshes } from './wall-models.ts';
 import { repairTargets } from './repair.ts';
 import { SOL, uSpawn } from './units.ts';
 import { sel } from './selection.ts';
-import { G } from './game.ts';
-import { bossSpawned } from './boss.ts';
+import { G } from './game-state.ts';
+import { bossSpawned } from './boss-state.ts';
 import { boss, bossView } from './boss-view.ts';
 import { setSpeed } from './hud/actions.ts';
 import { placeUpdate } from './place.ts';
-import { renderFrame } from './main.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { presentEvents } from './present.ts';
 import { command } from './commands.ts';
@@ -118,7 +117,8 @@ function instancingCheck(): void {
   bView(0);
   check('模型：建筑按模型实例化', meshCount() === one, `${one} → ${meshCount()}`);
 }
-export async function runTests(): Promise<void> {
+/** `draw` renders one frame (main.ts passes its renderFrame; the tests time it). */
+export async function runTests(draw: (rdt: number) => void): Promise<void> {
   const t0 = performance.now();
   try {
     viewChecks();
@@ -127,13 +127,13 @@ export async function runTests(): Promise<void> {
     check('异常', false, e instanceof Error ? (e.stack ?? e.message) : e);
   }
   const simMs = performance.now() - t0;
-  const fps = TEST_QUICK ? null : await perfChecks();
+  const fps = TEST_QUICK ? null : await perfChecks(draw);
   const pass = TR.filter((t) => t.ok).length;
   window.__TEST = { pass, fail: TR.length - pass, results: TR, simMs, fps };
   showResults(pass, simMs);
 }
 /** 3000 zombies attacking a walled camp: sim step cost, then frame cost with the GPU. */
-async function perfChecks(): Promise<FrameCost> {
+async function perfChecks(draw: (rdt: number) => void): Promise<FrameCost> {
   freshGame();
   G.gold = 600;
   G.wood = 600;
@@ -158,7 +158,7 @@ async function perfChecks(): Promise<FrameCost> {
   }
   check('性能：3000 只僵尸模拟一步 < 8 毫秒', simT / 30 < 8, `${(simT / 30).toFixed(2)} ms`);
   await new Promise((r) => setTimeout(r, 300));
-  const fc = await measureFrameCost(40);
+  const fc = await measureFrameCost(40, draw);
   const canvas = `${renderer.domElement.width}×${renderer.domElement.height}`;
   check(
     '性能：3000 只僵尸每帧渲染耗时（含 GPU）< 33 毫秒',
@@ -185,13 +185,13 @@ async function gpuIdle(): Promise<void> {
   else b.gl?.finish();
 }
 /** Frame cost including GPU work: render, then wait for the GPU to finish. */
-async function measureFrameCost(frames: number): Promise<FrameCost> {
+async function measureFrameCost(frames: number, draw: (rdt: number) => void): Promise<FrameCost> {
   const ts: number[] = [];
   let tris = 0;
   let calls = 0;
   for (let k = 0; k < frames; k++) {
     const a = performance.now();
-    renderFrame(1 / 60);
+    draw(1 / 60);
     await gpuIdle();
     ts.push(performance.now() - a);
     tris = renderer.info.render.triangles;

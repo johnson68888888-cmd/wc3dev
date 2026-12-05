@@ -4,7 +4,7 @@ import { BLD, type Building } from './buildings.ts';
 import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { astar, nearestFree, type Path } from './flow.ts';
-import { G } from './game.ts';
+import { G } from './game-state.ts';
 import { blockedAt, cellIdx, cx2w, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
 

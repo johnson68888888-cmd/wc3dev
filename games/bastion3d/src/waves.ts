@@ -3,9 +3,9 @@ import { rng, TAU } from '@wc3dev/core';
 import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
-import { G } from './game.ts';
+import { G } from './game-state.ts';
 import { blockedAt, cx2w, gBlock, N, NN, WORLD_SEED } from './grid.ts';
-import { bossSpawned } from './boss.ts';
+import { bossSpawned } from './boss-state.ts';
 import { SR } from './sim-rng.ts';
 import { Z, zSpawn } from './zombies.ts';
 

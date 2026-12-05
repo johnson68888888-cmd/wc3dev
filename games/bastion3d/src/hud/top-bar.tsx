@@ -2,7 +2,7 @@
 import type { JSX } from 'preact';
 import { WAVES } from '../data/game.ts';
 import { Snd } from '../sound.ts';
-import { G } from '../game.ts';
+import { G } from '../game-state.ts';
 import { popUsed } from '../units.ts';
 import { ZS } from '../zombies.ts';
 import { callWave, focusGame, setSpeed, toggleSound } from './actions.ts';

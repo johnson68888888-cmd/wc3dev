@@ -1,7 +1,7 @@
 // Hash of the whole simulation state: replay / determinism / save tests compare it.
 import { createHasher } from '@wc3dev/core';
 import { BLD } from './buildings.ts';
-import { G } from './game.ts';
+import { G } from './game-state.ts';
 import { rngStates } from './sim-rng.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';

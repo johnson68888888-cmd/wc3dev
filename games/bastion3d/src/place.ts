@@ -13,7 +13,7 @@ import { modelFor } from './building-models.ts';
 import { WALL_MAT, wallGeos } from './wall-models.ts';
 import { SOL, type Soldier } from './units.ts';
 import { sel, selPrune } from './selection.ts';
-import { G } from './game.ts';
+import { G } from './game-state.ts';
 import { hideTip, msg, refresh } from './hud/state.ts';
 import { showPlaceTip } from './hud/place-tip.tsx';
 import { command } from './commands.ts';

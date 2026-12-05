@@ -2,8 +2,8 @@
 import { BDEF, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
 import type { UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
-import { FLOW } from './flow.ts';
-import { G, gameOver } from './game.ts';
+import { FLOW } from './grid.ts';
+import { G, gameOver } from './game-state.ts';
 import { gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { Z, zEach, zSpawn } from './zombies.ts';

@@ -12,8 +12,9 @@ import { GU } from './uniforms.ts';
 import { inView } from './zombie-view.ts';
 import { BOSS_DEF } from './data/zombies.ts';
 import { Z } from './zombies.ts';
-import { BOSS, bossIndex } from './boss.ts';
-import { G } from './game.ts';
+import { bossIndex } from './boss.ts';
+import { BOSS } from './boss-state.ts';
+import { G } from './game-state.ts';
 
 export const boss = new BruteRig(
   {

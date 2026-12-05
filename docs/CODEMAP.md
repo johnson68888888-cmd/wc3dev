@@ -176,6 +176,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/boss-view.ts` boss animation following the sim, footstep / breath effects, death fall, health bar.
 - `games/bastion3d/src/boss.test.ts` Vitest: boss roar wakes dormant zombies within wakeR; slam kills soldiers, damages buildings.
 - `games/bastion3d/src/boss.ts` boss sim: targets, attack / roar timing, flow-field walking.
+- `games/bastion3d/src/boss-state.ts` boss act state (`BOSS`, the view replays it), spawn / death.
 - `games/bastion3d/src/building-models.ts` procedural building models (Kit), cached per model key.
 - `games/bastion3d/src/building-step.ts` building step: construction, repair, tower and mortar fire, deferred flow refresh.
 - `games/bastion3d/src/building-view.ts` instanced models (ModelInstances) per live building following sim state (construction, turret, smoke, fire); site / territory / wall redraw on LAYOUT changes.
@@ -201,10 +202,11 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/flames.ts` building flames: anchors on buildings drawn by one Flames batch, embers, a fixed light pool on the nearest lit flames.
 - `games/bastion3d/src/flow.ts` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
 - `games/bastion3d/src/fx.ts` one-shot effects: shock rings, flashes, debris, ground cracks, blood decals; stepFx.
-- `games/bastion3d/src/game.ts` game state (G), economy ticks, win / lose, new game.
+- `games/bastion3d/src/game.ts` game flow: economy ticks, win check, new game.
+- `games/bastion3d/src/game-state.ts` game state `G` (resources, wave clock, win / lose); a leaf every sim module imports.
 - `games/bastion3d/src/grass.ts` 60k instanced grass tufts that sway and collapse where buildings trample the ground.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
-- `games/bastion3d/src/grid.ts` map grid (cells, forest layout, territory, layout version); no three / DOM.
+- `games/bastion3d/src/grid.ts` map grid (cells, forest layout, territory, layout version, flow-field dirty flags); no three / DOM.
 - `games/bastion3d/src/ground.ts` ground mesh and TSL material: splat-blended baked layers, contact AO, boss cracks, territory; groundH.
 - `games/bastion3d/src/hud/actions.ts` HUD / hotkey actions: speed, sound, call wave, train, repair, upgrade, demolish, select all.
 - `games/bastion3d/src/hud/build-bar.tsx` Preact build bar: hotkey, icon, name, cost; hover description.

@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { WALL_UP } from './data/buildings.ts';
-import { G } from './game.ts';
+import { G } from './game-state.ts';
 import { freeNear, freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 import { upgradeInfo } from './upgrade.ts';
 import { Z, zSpawn } from './zombies.ts';

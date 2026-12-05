@@ -14,7 +14,7 @@ import type { UnitKey } from './data/units.ts';
 import { SOL } from './units.ts';
 import { fxMarker } from './unit-view.ts';
 import { sel } from './selection.ts';
-import { G } from './game.ts';
+import { G } from './game-state.ts';
 import { callWave, demolishSelected, repairSelected, setSpeed, trainSelected, upgradeSelected } from './hud/actions.ts';
 import { hideTip, refresh, touchConfirm } from './hud/state.ts';
 import { command } from './commands.ts';

@@ -4,7 +4,7 @@ import { type Building, bDestroy, BLD, footprint, placeBuilding, placeCheck } fr
 import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { E, EV } from './events.ts';
 import { WAVES } from './data/game.ts';
-import { callWaveNow, G } from './game.ts';
+import { callWaveNow, G } from './game-state.ts';
 import { SOL, trainApply, trainCheck, uOrder } from './units.ts';
 import type { UnitKey } from './data/units.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';

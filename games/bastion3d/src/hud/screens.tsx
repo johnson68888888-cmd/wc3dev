@@ -1,7 +1,7 @@
 // Start menu (difficulty, start, continue, key help) and the end screen.
 import type { JSX } from 'preact';
 import { WAVES } from '../data/game.ts';
-import { G } from '../game.ts';
+import { G } from '../game-state.ts';
 import { quickLoad, startGame } from '../session.ts';
 import { canContinue, difficulty, endResult, menuOpen, pressed } from './state.ts';
 

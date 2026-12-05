@@ -9,7 +9,7 @@ import { FPIV, ZGEO } from './crowd-models.ts';
 import { CROWD_LOD } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
 import { MAXZ, Z } from './zombies.ts';
-import { G } from './game.ts';
+import { G } from './game-state.ts';
 import { SIM_HZ } from './sim.ts';
 
 const zMats = [

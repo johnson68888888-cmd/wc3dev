@@ -10,7 +10,7 @@ import { siteUpdate, terrTex } from './site.ts';
 import { LAYOUT } from './grid.ts';
 import { inView } from './zombie-view.ts';
 import { BLD, type Building } from './buildings.ts';
-import { G } from './game.ts';
+import { G } from './game-state.ts';
 import { sel } from './selection.ts';
 import { MODEL_KEYS, modelParts } from './building-models.ts';
 import { wallsRebuild } from './wall-models.ts';

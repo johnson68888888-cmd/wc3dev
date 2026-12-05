@@ -24,7 +24,8 @@ import { setLevel } from './upgrade.ts';
 import { SOL, uSpawn } from './units.ts';
 import { sel } from './selection.ts';
 import { uRender } from './unit-view.ts';
-import { G, newGame } from './game.ts';
+import { newGame } from './game.ts';
+import { G } from './game-state.ts';
 import { boss, bossView } from './boss-view.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { setSpeed } from './hud/actions.ts';
@@ -71,9 +72,9 @@ function frame(rdt: number): void {
 }
 function startTests(): void {
   menuOpen.value = false;
-  setTimeout(runTests, 50);
+  setTimeout(() => runTests(renderFrame), 50);
 }
-export function renderFrame(rdt: number): void {
+function renderFrame(rdt: number): void {
   const a = G.started ? loop.alpha : 1;
   camUpdate(rdt);
   camera.updateMatrixWorld();

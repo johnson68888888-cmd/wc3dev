@@ -8,31 +8,8 @@ import { BOSS_DEF as D, ZT } from './data/zombies.ts';
 import { distToCell, Z, zEach, zIndexOf } from './zombies.ts';
 import { bDamage, BLD } from './buildings.ts';
 import { SOL, uDamage } from './units.ts';
-import { G } from './game.ts';
-
-export type BossAct = 'idle' | 'walk' | 'attack' | 'roar';
-
-/** act: 'idle' | 'walk' | 'attack' | 'roar'; t = seconds into it; seq bumps on every new act (the view replays it). */
-export const BOSS = { act: 'idle' as BossAct, t: 0, fired: false, seq: 0, atkCd: 0, roarT: 0 };
-
-export function bossReset(): void {
-  Object.assign(BOSS, { act: 'idle', t: 0, fired: false, seq: 0, atkCd: 0, roarT: 0 });
-}
-function play(act: BossAct): void {
-  if (BOSS.act === act && (act === 'idle' || act === 'walk')) return;
-  BOSS.act = act;
-  BOSS.t = 0;
-  BOSS.fired = false;
-  BOSS.seq++;
-}
-/** Boss spawned: it enters roaring. */
-export function bossSpawned(): void {
-  BOSS.roarT = 0;
-  play('roar');
-}
-export function bossDied(): void {
-  play('idle');
-}
+import { G } from './game-state.ts';
+import { BOSS, bossPlay } from './boss-state.ts';
 
 function impact(i: number): void {
   const x = Z.x[i] + Math.sin(Z.yaw[i]) * D.reach;
@@ -92,7 +69,7 @@ export function bossStep(i: number, dt: number): void {
       advance(i, dt);
       return;
     }
-    play('walk');
+    bossPlay('walk');
   }
   BOSS.atkCd -= dt;
   BOSS.roarT += dt;
@@ -102,17 +79,17 @@ export function bossStep(i: number, dt: number): void {
   if (target && BOSS.atkCd <= 0) {
     Z.yaw[i] = Math.atan2(target[0] - x, target[1] - z);
     BOSS.atkCd = D.atkCd;
-    play('attack');
+    bossPlay('attack');
     advance(i, dt);
     return;
   }
   if (BOSS.roarT > D.roarEvery) {
     BOSS.roarT = 0;
-    play('roar');
+    bossPlay('roar');
     advance(i, dt);
     return;
   }
-  play('walk');
+  bossPlay('walk');
   walk(i, dt);
 }
 

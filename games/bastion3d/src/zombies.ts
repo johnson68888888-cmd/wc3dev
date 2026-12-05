@@ -1,8 +1,9 @@
 // Zombie horde store (structure of arrays), spatial queries, damage and waking. No three / DOM.
 import { createGridHash, TAU } from '@wc3dev/core';
 import { ZT } from './data/zombies.ts';
+import { bossDied } from './boss-state.ts';
 import { E, EV } from './events.ts';
-import { G, onBossDeath } from './game.ts';
+import { G } from './game-state.ts';
 import { cx2w, HALF, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
 
@@ -240,5 +241,5 @@ export function zKill(i: number): void {
   Z.mt[i] = 0;
   Z.hp[i] = 0;
   G.kills++;
-  if (Z.type[i] === 3) onBossDeath(i);
+  if (Z.type[i] === 3) bossDied(Z.x[i], Z.z[i]);
 }

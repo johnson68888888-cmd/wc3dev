@@ -2,7 +2,7 @@
 import { command } from '../commands.ts';
 import { canvas } from '../render.ts';
 import { Snd } from '../sound.ts';
-import { G } from '../game.ts';
+import { G } from '../game-state.ts';
 import { selectNone } from '../place.ts';
 import { damagedBuildings, repairTargets } from '../repair.ts';
 import { sel } from '../selection.ts';

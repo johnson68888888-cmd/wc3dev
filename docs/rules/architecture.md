@@ -12,6 +12,10 @@ render / */view          read state, consume events, draw
 core                     no three, no DOM
 ```
 
+No import cycles between modules (Biome `noImportCycles`, part of `npm run check`): shared state lives in leaf
+modules (`game-state.ts`, `boss-state.ts`, `grid.ts` in bastion3d) that systems import; orchestration modules
+(`game.ts`, `sim.ts`) import systems, never the reverse.
+
 Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so it provably runs in Node and Workers:
 `games/<game>/tsconfig.sim.json` lists the sim entry files (`lib: esnext + webworker`) and is part of `npm run check`.
 

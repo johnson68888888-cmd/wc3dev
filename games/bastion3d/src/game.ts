@@ -1,62 +1,17 @@
-// Game state: resources, economy ticks, wave clock, win / lose, new game.
-import { bossDied, bossReset } from './boss.ts';
+// Game flow: economy ticks, win check, new game (the state itself is game-state.ts).
+import { bossReset } from './boss-state.ts';
 import { bDestroy, BLD, placeBuilding, territoryUpdate } from './buildings.ts';
 import { CMD } from './commands.ts';
-import { ECO_TICK, FIRST_WAVE, START, WAVES } from './data/game.ts';
-import { E, EV } from './events.ts';
-import { computeFlow, FLOW } from './flow.ts';
-import { gBld, gBlock, gClaim, LAYOUT, NN } from './grid.ts';
+import { ECO_TICK } from './data/game.ts';
+import { EV } from './events.ts';
+import { computeFlow } from './flow.ts';
+import { freshState, G, gameOver } from './game-state.ts';
+import { FLOW, gBld, gBlock, gClaim, LAYOUT, NN } from './grid.ts';
 import { projs } from './projectiles.ts';
 import { seedSim } from './sim-rng.ts';
 import { uClear, uSpawn } from './units.ts';
 import { spawnDormant, spawnFromQueue, waveClock } from './waves.ts';
-import { type ZType, Z, zClear } from './zombies.ts';
-
-/** A queued wave zombie: map side 0..3, zombie type, spawn time. */
-interface Spawn {
-  side: number;
-  type: ZType;
-  t: number;
-}
-
-/** Everything a new game resets. */
-function freshState(diff: number, seed: number) {
-  return {
-    over: false,
-    won: false,
-    time: 0,
-    step: 0,
-    seed,
-    diff,
-    gold: START.gold as number,
-    wood: START.wood as number,
-    popCap: 0,
-    incG: 0,
-    incW: 0,
-    ecoT: ECO_TICK as number,
-    dirtyEco: true,
-    wave: 0,
-    nextWave: FIRST_WAVE as number,
-    kills: 0,
-    deaths: 0,
-    infected: 0,
-    warned: false,
-    lastInfMsg: -99,
-    spawnQ: [] as Spawn[],
-    /** wave spawn cells per map side, fixed when a wave starts */
-    sideCells: [] as number[][],
-    bossId: -1,
-    bossDead: false,
-    finalSpawned: false,
-    bossSpawnT: 0,
-    bossSide: 0,
-    /** wave zombies still alive once the final wave and boss are out */
-    waveLeft: 0,
-  };
-}
-
-/** started and speed belong to the session; the rest is the game (saved, hashed, reset by newGame). */
-export const G = { started: false, speed: 1, ...freshState(1, 1) };
+import { Z, zClear } from './zombies.ts';
 
 export function ecoRecalc(): void {
   let g = 0;
@@ -95,26 +50,6 @@ function winCheck(): void {
   for (let i = 0; i < Z.n; i++) if (Z.wave[i] > 0 && Z.state[i] < 2) left++;
   G.waveLeft = left;
   if (left === 0) gameOver(true);
-}
-
-export function onBossDeath(i: number): void {
-  G.bossDead = true;
-  bossDied();
-  EV.emit(E.bossDie, Z.x[i], 0, Z.z[i]);
-}
-
-/** Starts the next wave now (the warning is skipped). */
-export function callWaveNow(): void {
-  if (G.wave >= WAVES || G.over) return;
-  G.nextWave = G.time;
-  G.warned = true;
-}
-
-export function gameOver(win: boolean): void {
-  if (G.over) return;
-  G.over = true;
-  G.won = win;
-  EV.emit(E.gameOver, 0, 0, 0, win ? 1 : 0);
 }
 
 /** Clears the map and starts over: command centre, four rangers, sleeping groups. Same seed, same game. */

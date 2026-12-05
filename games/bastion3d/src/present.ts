@@ -9,7 +9,7 @@ import { BLD } from './buildings.ts';
 import { UNIT_KEYS } from './units.ts';
 import { UDEF } from './data/units.ts';
 import { WAVES } from './data/game.ts';
-import { G } from './game.ts';
+import { G } from './game-state.ts';
 import { bossShown, endResult, msg } from './hud/state.ts';
 import { E, EV } from './events.ts';
 

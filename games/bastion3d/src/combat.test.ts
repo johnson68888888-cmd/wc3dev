@@ -5,7 +5,7 @@ import { command } from './commands.ts';
 import { BDEF } from './data/buildings.ts';
 import { UDEF } from './data/units.ts';
 import { ZT } from './data/zombies.ts';
-import { G } from './game.ts';
+import { G } from './game-state.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
 import { popUsed, SOL, uSpawn } from './units.ts';
 import { Z, zDamage, zSpawn } from './zombies.ts';

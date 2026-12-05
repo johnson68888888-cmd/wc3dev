@@ -1,9 +1,9 @@
 // Boss rules: it enters roaring and wakes dormant zombies within wakeR; its slam hits soldiers and buildings.
 import { expect, test } from 'vitest';
-import { BOSS, bossSpawned } from './boss.ts';
+import { BOSS, bossSpawned } from './boss-state.ts';
 import { placeBuilding } from './buildings.ts';
 import { BOSS_DEF, ZT } from './data/zombies.ts';
-import { G } from './game.ts';
+import { G } from './game-state.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
 import { Z, zSpawn } from './zombies.ts';

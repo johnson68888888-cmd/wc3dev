@@ -1,13 +1,14 @@
 // Save / load: a structured-clone snapshot of the whole sim; a loaded game continues exactly like the original.
 import type { Recorded } from '@wc3dev/core';
 import { BLD, type Building } from './buildings.ts';
-import { BOSS } from './boss.ts';
+import { BOSS } from './boss-state.ts';
 import { type Cmd, CMD } from './commands.ts';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { UDEF, type UnitKey } from './data/units.ts';
 import { EV } from './events.ts';
-import { FLOW, fDist, fNext } from './flow.ts';
-import { G } from './game.ts';
+import { fDist, fNext } from './flow.ts';
+import { FLOW } from './grid.ts';
+import { G } from './game-state.ts';
 import { gBld, gBlock, gClaim, LAYOUT, terrData } from './grid.ts';
 import { type Proj, projs } from './projectiles.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';

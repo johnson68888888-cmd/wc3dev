@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ComponentChildren, JSX } from 'preact';
 import type { Building } from '../buildings.ts';
 import { costText } from '../cost-text.ts';
 import { type UnitKey, UDEF } from '../data/units.ts';
-import { G } from '../game.ts';
+import { G } from '../game-state.ts';
 import { input } from '../camera.ts';
 import { damagedBuildings, repairQuote, repairTargets } from '../repair.ts';
 import { sel } from '../selection.ts';

@@ -24,6 +24,9 @@
       "correctness": {
         "noUndeclaredVariables": "error"
       },
+      "suspicious": {
+        "noImportCycles": "error"
+      },
       "complexity": {
         "noExcessiveLinesPerFunction": {
           "level": "error",

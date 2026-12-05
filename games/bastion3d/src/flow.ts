@@ -1,6 +1,6 @@
 // Zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
 import { createMinHeap } from '@wc3dev/core';
-import { blockedAt, cellIdx, cx2w, gBld, gBlock, inMap, N, NN } from './grid.ts';
+import { blockedAt, cellIdx, cx2w, FLOW, gBld, gBlock, inMap, N, NN } from './grid.ts';
 import { BLD } from './buildings.ts';
 
 /** A soldier path: world-space waypoints. */
@@ -18,7 +18,6 @@ const DIRS: readonly (readonly [number, number, number])[] = [
   [-1, 1, Math.SQRT2],
   [-1, -1, Math.SQRT2],
 ];
-export const FLOW = { dirty: true, last: -1, soft: false, softT: 0 }; // soft: wall hp changed, recompute the flow field soon
 const flowHeap = createMinHeap(NN * 2);
 // Cost to step into cell c (Infinity = impassable). Walls are passable at a cost: zombies break through them.
 function stepCost(c: number): number {
