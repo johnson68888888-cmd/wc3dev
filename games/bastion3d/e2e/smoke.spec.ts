@@ -6,6 +6,8 @@ import {
   expectNoWebGPUMessage,
   openGame,
   PHONE_BUDGET,
+  PIPELINE_BUDGET,
+  pipelineCount,
   watchErrors,
 } from '../../../e2e-utils.ts';
 
@@ -15,9 +17,7 @@ test.describe('budget', () => {
   // counts depend on the aspect ratio, not the size (1280 × 800 vs 640 × 400: ±1 call); fewer pixels to software-render
   test.use({ viewport: { width: 640, height: 400 } });
   // one page for both scenarios: software WebGL pays the cold shader compile once per page
-  test('the opening view, a built-up base under siege and a 3500-zombie horde fit the draw budgets', async ({
-    page,
-  }) => {
+  test('the opening view, a built-up base under siege and a 3500-zombie horde fit the budgets', async ({ page }) => {
     const errors = await watchErrors(page);
     // cloud browsers have no WebGPU adapter: run the WebGPU renderer on its WebGL 2 backend
     await openGame(page, 'bastion3d', '#webgl#perf');
@@ -25,6 +25,8 @@ test.describe('budget', () => {
     await page.locator('#b-start').dispatchEvent('click');
     await expect(page.locator('#menu')).toBeHidden();
     await expectInBudget(page);
+    const pipelines = await pipelineCount(page);
+    expect(pipelines).toBeLessThanOrEqual(PIPELINE_BUDGET);
     // the cheapest quality step (lowest detail, smallest render scale) must fit a mid-range phone
     await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
     await expectInBudget(page, PHONE_BUDGET);
@@ -32,6 +34,8 @@ test.describe('budget', () => {
     await expectInBudget(page, PHONE_BUDGET);
     expect(await addHorde(page, 3200)).toBeGreaterThan(3400);
     await expectInBudget(page, PHONE_BUDGET);
+    // warmUp compiled everything the siege shows: nothing compiles (stutters) during play
+    expect(await pipelineCount(page), 'pipelines compiled during play').toBe(pipelines);
     expect(errors).toEqual([]);
   });
 });

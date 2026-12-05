@@ -42,6 +42,14 @@ export async function expectNoWebGPUMessage(page: Page, name: string): Promise<v
 export const BUDGET = { drawCalls: 300, triangles: 10_000_000 } as const;
 /** Mid-range phone budgets, checked at the cheapest quality step (counts need no GPU). */
 export const PHONE_BUDGET = { drawCalls: 150, triangles: 3_000_000 } as const;
+/** Most render pipelines a game may compile (each is a shader compile at load, on every device). */
+export const PIPELINE_BUDGET = 80;
+
+/** Render pipelines compiled so far (`__dbg.renderer`; three internals, read by tests only). */
+export function pipelineCount(page: Page): Promise<number> {
+  type Dbg = { __dbg: { renderer: { _pipelines: { caches: Map<unknown, unknown> } } } };
+  return page.evaluate(() => (window as unknown as Dbg).__dbg.renderer._pipelines.caches.size);
+}
 
 /** Resolves after `n` animation frames of the page. */
 export const nextFrames = (page: Page, n: number): Promise<void> =>
