@@ -15,59 +15,52 @@ export interface Events {
   clear(): void;
 }
 
-export function createEvents(capacity = 256): Events {
-  let cap = capacity;
-  let n = 0;
-  const cols = {
-    kind: new Uint16Array(cap),
-    x: new Float32Array(cap),
-    y: new Float32Array(cap),
-    z: new Float32Array(cap),
-    v: new Float32Array(cap),
-    id: new Int32Array(cap),
-  };
-  function grow(): void {
-    cap *= 2;
-    for (const k of Object.keys(cols) as (keyof typeof cols)[]) {
-      const next = new (cols[k].constructor as new (n: number) => (typeof cols)[typeof k])(cap);
-      next.set(cols[k] as never);
-      (cols as Record<string, unknown>)[k] = next;
-    }
+class Queue implements Events {
+  n = 0;
+  kind: Uint16Array;
+  x: Float32Array;
+  y: Float32Array;
+  z: Float32Array;
+  v: Float32Array;
+  id: Int32Array;
+  constructor(cap: number) {
+    this.kind = new Uint16Array(cap);
+    this.x = new Float32Array(cap);
+    this.y = new Float32Array(cap);
+    this.z = new Float32Array(cap);
+    this.v = new Float32Array(cap);
+    this.id = new Int32Array(cap);
   }
-  return {
-    get n() {
-      return n;
-    },
-    get kind() {
-      return cols.kind;
-    },
-    get x() {
-      return cols.x;
-    },
-    get y() {
-      return cols.y;
-    },
-    get z() {
-      return cols.z;
-    },
-    get v() {
-      return cols.v;
-    },
-    get id() {
-      return cols.id;
-    },
-    emit(kind, x = 0, y = 0, z = 0, v = 0, id = -1) {
-      if (n === cap) grow();
-      cols.kind[n] = kind;
-      cols.x[n] = x;
-      cols.y[n] = y;
-      cols.z[n] = z;
-      cols.v[n] = v;
-      cols.id[n] = id;
-      n++;
-    },
-    clear() {
-      n = 0;
-    },
-  };
+  emit(kind: number, x = 0, y = 0, z = 0, v = 0, id = -1): void {
+    const i = this.n;
+    if (i === this.kind.length) this.grow();
+    this.kind[i] = kind;
+    this.x[i] = x;
+    this.y[i] = y;
+    this.z[i] = z;
+    this.v[i] = v;
+    this.id[i] = id;
+    this.n = i + 1;
+  }
+  clear(): void {
+    this.n = 0;
+  }
+  private grow(): void {
+    const cap = this.kind.length * 2;
+    this.kind = grown(this.kind, new Uint16Array(cap));
+    this.x = grown(this.x, new Float32Array(cap));
+    this.y = grown(this.y, new Float32Array(cap));
+    this.z = grown(this.z, new Float32Array(cap));
+    this.v = grown(this.v, new Float32Array(cap));
+    this.id = grown(this.id, new Int32Array(cap));
+  }
+}
+
+function grown<T extends Uint16Array | Float32Array | Int32Array>(from: T, to: T): T {
+  to.set(from);
+  return to;
+}
+
+export function createEvents(capacity = 256): Events {
+  return new Queue(capacity);
 }
