@@ -21,6 +21,15 @@
         height: 100%;
         touch-action: none;
       }
+      #err {
+        position: fixed;
+        inset: 30% 16px auto;
+        padding: 14px;
+        background: #2a0f0a;
+        border-radius: 8px;
+        white-space: pre-wrap;
+        z-index: 5;
+      }
       #hud {
         position: fixed;
         inset: 0;
@@ -59,6 +68,7 @@
   <body>
     <canvas id="view"></canvas>
     <div id="hud"></div>
+    <div id="err" hidden></div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

@@ -20,3 +20,5 @@ export const VIEW = {
   /** Pickup flash: pooled rings that grow to 3x and fade over `life` seconds. */
   ring: { pool: 8, life: 0.5, inner: 0.5, outer: 0.65, color: 0xffe08a },
 } as const;
+/** Without a first frame by then, the error overlay asks to reload, ms. */
+export const LOAD_TIMEOUT_MS = 20_000;

@@ -57,3 +57,5 @@ export const STAGE = {
   key: { color: [1.0, 0.6, 0.36], intensity: 0.6, offset: [8, 6, 10] },
   skyRadius: 400,
 } as const satisfies NightStageOpts;
+/** Without a first frame by then, the error overlay asks to reload, ms. */
+export const LOAD_TIMEOUT_MS = 30_000;

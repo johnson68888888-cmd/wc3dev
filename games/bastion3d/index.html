@@ -16,14 +16,5 @@
 <div id="loading">正在生成世界…</div>
 <div id="err" hidden></div>
 
-<script>
-  (() => {
-    function show(msg) { var e = document.getElementById('err'); e.hidden = false; e.textContent += msg + '\n'; }
-    window.__showErr = show;
-    window.addEventListener('error', (ev) => { show('错误：' + (ev.message || ev.type) + (ev.filename ? '\n' + ev.filename + ':' + ev.lineno : '')); });
-    window.addEventListener('unhandledrejection', (ev) => { show('错误：' + (ev.reason && (ev.reason.stack || ev.reason.message) || ev.reason)); });
-    setTimeout(() => { if (!window.__ready && !window.__noWebGPU) show('加载超时，请刷新页面。'); }, 25000);
-  })();
-</script>
 <script type="module" src="./src/main.ts"></script>
 </html>

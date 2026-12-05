@@ -1,4 +1,5 @@
 // init, menu, main loop.
+import './errors.ts';
 import './style/base.css';
 import './style/top-bar.css';
 import './style/bottom.css';

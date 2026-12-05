@@ -48,6 +48,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/spatial-hash.ts` Uniform-grid spatial hash rebuilt per step by counting sort.
 - `packages/core/src/step-loop.test.ts` Tests: step-loop.
 - `packages/core/src/step-loop.ts` Fixed-step simulation clock with render interpolation alpha.
+- `packages/devtools/src/error-overlay.ts` on-page error report: uncaught errors, rejections, load timeout (errorOverlay).
 - `packages/devtools/src/index.ts` public API (browser side).
 - `packages/devtools/src/perf-hud.ts` perfHud: on-screen HUD (#perf) with fps, frame ms, spans, draw calls, triangles, pixel ratio.
 - `packages/devtools/src/snap.ts` devSnap: saves the canvas to <repo>/.snaps/<name>.png through the dev server (POST /__snap).
@@ -144,6 +145,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/_template/src/data/bindings.ts` Input action bindings.
 - `games/_template/src/data/game.ts` All tuning numbers.
 - `games/_template/src/data/view.ts` View numbers: camera, lights, colours, effect sizes.
+- `games/_template/src/errors.ts` first import of the entry: starts the devtools error overlay.
 - `games/_template/src/events.ts` Event kinds.
 - `games/_template/src/hud.tsx` Preact HUD (score, time, start dialog) and the unsupported-browser dialog.
 - `games/_template/src/main.ts` Entry: WebGPU check, wires sim, view, HUD, input; frame loop; `window.__game`.
@@ -192,6 +194,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/zombies.ts` zombie type numbers (ZT) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
+- `games/bastion3d/src/errors.ts` first import of the entry: starts the devtools error overlay.
 - `games/bastion3d/src/events.ts` sim event kinds and the shared event buffer (sim emits, present.ts consumes).
 - `games/bastion3d/src/flames.ts` building flames: anchors on buildings drawn by one Flames batch, embers, a fixed light pool on the nearest lit flames.
 - `games/bastion3d/src/flow.ts` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
@@ -268,6 +271,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/boss/src/data/fx.ts` effect numbers: particle pools and motion, shock rings, slam / footstep bursts, torches.
 - `games/boss/src/demo.ts` director: BruteRig on a circle path, auto sequence, button choices, slam / roar cues.
 - `games/boss/src/env.ts` page flags: reduced motion, `#webgl`.
+- `games/boss/src/errors.ts` first import of the entry: starts the devtools error overlay.
 - `games/boss/src/fx.ts` slam / footstep / breath effects: particle pools, shock rings, flash light, rock debris.
 - `games/boss/src/ground.ts` arena ground mesh and TSL material (puddles, grass, stones, slam cracks); groundH.
 - `games/boss/src/hud.tsx` Preact controls (acts, auto demo, sound) and triangle / FPS readout.

@@ -53,14 +53,5 @@ button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
 <p class="hint">拖动旋转 · 滚轮缩放 · 右键平移</p>
 <div id="loading">正在生成尸王…</div>
 <div id="err" hidden></div>
-<script>
-  // Errors and the load timeout are shown on the page (no devtools on phones).
-  (function () {
-    function show(msg) { var e = document.getElementById('err'); e.hidden = false; e.textContent += msg + '\n'; }
-    window.addEventListener('error', function (ev) { show('错误：' + (ev.message || ev.type) + (ev.filename ? '\n' + ev.filename + ':' + ev.lineno : '')); });
-    window.addEventListener('unhandledrejection', function (ev) { show('错误：' + (ev.reason && ev.reason.message || ev.reason)); });
-    setTimeout(function () { if (!window.__ready && !window.__noWebGPU) show('加载超时，请刷新页面。'); }, 30000);
-  })();
-</script>
 <script type="module" src="./src/main.ts"></script>
 </html>

@@ -58,3 +58,5 @@ export const FLAMES = {
 } as const satisfies Record<string, number>;
 /** Camera shake (core createShake): decay 1/s, noise speed 1/s, offset m per unit amplitude. */
 export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
+/** Without a first frame by then, the error overlay asks to reload, ms. */
+export const LOAD_TIMEOUT_MS = 25_000;
