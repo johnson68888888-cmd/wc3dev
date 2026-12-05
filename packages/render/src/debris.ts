@@ -24,7 +24,7 @@ export class Debris {
   private readonly rng: () => number;
   private readonly grav: number;
   private next = 0;
-  /** Seconds until every chunk is gone and its slot zeroed: no matrix uploads after that. */
+  /** Seconds until every chunk is gone; then the mesh hides (no draw calls, no matrix uploads). */
   private busy = 0;
 
   /** `rng` in [0, 1); `grav`: m/s². */
@@ -35,9 +35,9 @@ export class Debris {
     this.mesh.castShadow = true;
     // chunks fly anywhere; the instanced bounds would go stale
     this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
     const V = THREE.Vector3;
     this.chunks = Array.from({ length: n }, () => ({ p: new V(), v: new V(), r: new V(), w: new V(), s: 0, life: 0 }));
-    this.step(0);
   }
 
   /** `n` chunks from a 0.6 m ring around (x, y, z): out at 2..2+`spd` m/s, up at 4..11, sizes `s0`..`s1`. */
@@ -56,12 +56,17 @@ export class Debris {
       d.life = life + r() * 2;
       this.busy = Math.max(this.busy, d.life + 1);
     }
+    this.mesh.visible = true;
   }
 
   /** Moves, bounces and shrinks the live chunks. */
   step(dt: number): void {
-    if (this.busy < 0) return;
+    if (!this.mesh.visible) return;
     this.busy -= dt;
+    if (this.busy < 0) {
+      this.mesh.visible = false;
+      return;
+    }
     for (let i = 0; i < this.chunks.length; i++) {
       const d = this.chunks[i] as Chunk;
       if (d.life > 0) this.move(d, dt);

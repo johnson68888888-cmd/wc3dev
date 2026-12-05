@@ -1,4 +1,4 @@
-// Particle pools: pointPools table, emit ring wrap, gravity / drag / floor bounce, fade in and out, live count, no step when idle.
+// Particle pools: pointPools table, emit ring wrap, gravity / drag / floor bounce, fade in and out, live count, hidden and idle when empty.
 import { AdditiveBlending, Color } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { emit, makePoints, motion, pointPools, stepPoints } from './particles.ts';
@@ -45,10 +45,12 @@ describe('particles', () => {
     stepPoints(ps, 1, m, 0);
     stepPoints(ps, 0.1, m, 0);
     expect([ps.alpha[0], size(ps, 0), ps.live]).toEqual([0, 0, 0]);
+    expect(ps.sprite.visible).toBe(false);
   });
 
-  it('does nothing while no particle lives', () => {
+  it('stays hidden and does nothing while no particle lives', () => {
     const ps = pool();
+    expect(ps.sprite.visible).toBe(false);
     const v = ps.attrs[0]?.version;
     stepPoints(ps, 0.1, motion({}), 0);
     expect(ps.attrs[0]?.version).toBe(v);

@@ -45,6 +45,8 @@ export function makePoints(n: number, color: THREE.Color, blending: THREE.Blendi
   const sp = new THREE.Sprite(m);
   sp.count = n;
   sp.frustumCulled = false;
+  // shown while any particle lives: an idle pool costs no draw call
+  sp.visible = false;
   const f = (k: number): Float32Array => new Float32Array(n * k);
   return { n, xyzs, alpha, vel: f(3), life: f(1), max: f(1), s0: f(1), cur: 0, live: 0, attrs: [a1, a2], sprite: sp };
 }
@@ -74,6 +76,7 @@ export function emit(
   ps.max[i] = life;
   ps.s0[i] = size;
   ps.live = ps.n;
+  ps.sprite.visible = true;
 }
 
 /** Integrates one live particle and updates its fade and size (size 0 once faded out). */
@@ -118,6 +121,7 @@ export function stepPoints(ps: Points, dt: number, o: Required<Motion>, t: numbe
     stepOne(ps, i, dt, o, t);
   }
   ps.live = live;
+  ps.sprite.visible = live > 0;
   for (const a of ps.attrs) a.needsUpdate = true;
 }
 

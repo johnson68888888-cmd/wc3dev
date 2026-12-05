@@ -69,10 +69,10 @@ Read at the start of every session; update before finishing.
   surface patterns are layers of one array texture pair and `SURF_MAT` picks the layer per vertex (`mergeLayers`).
   Flames (bastion3d buildings, boss torches) are one `Flames` instanced batch. A base of 60 buildings with 30
   soldiers and 300 zombies, full detail: 777 → 221 → 192 → 144 → 139 draw calls, 5.0 M → 4.46 M triangles; at the
-  cheapest step 209 → 179 → 129 → 128 calls, 3.07 M → 2.44 M triangles (phone budget 150 / 3 M); no late pipelines.
+  cheapest step 209 → 179 → 129 → 128 → 124 calls, 3.07 M → 2.44 M triangles (phone budget 150 / 3 M); no late pipelines.
   Triangle steps at the cheapest level: forest shadow cells 64 → 40 m with one pine shadow variant (3.07 → 2.84 M),
   terrain grid (2.74 M), grass thinning (2.67 M), distant pine shadow cards (2.33 M); 32 → 40 m main forest cells
-  then traded 0.11 M back for 8 fewer calls.
+  then traded 0.11 M back for 8 fewer calls. Idle particle pools and debris hide (no draw call until the next burst).
 - Terrain in both games is a procgeo `heightField`: fine grid over the play area, spacing growing towards the
   horizon (`GROUND` tables). bastion3d ground 180 k → 78 k triangles, boss 205 k → 68 k.
 - Zombie crowds have three LODs (`figure` `lod` 0 / 1 / 2: about 4.5k / 1.2k / 0.6k triangles): detailed and
@@ -80,7 +80,7 @@ Read at the start of every session; update before finishing.
   zombies cast with the 1.2k geometry (`Crowd` `shadow` proxy on `SHADOW_LAYER` sharing the instance buffers).
   3544 zombies around the start view: full detail 128 calls / 5.8 M → 5.11 M → 4.71 M triangles; cheapest step
   112 calls, 4.13 M → 2.84 M → 2.43 M (phone budget 3 M).
-- Tests: `npm run check` green (44 files, 138 tests: rules, replay, save / load, restart without leaks, quality, cells);
+- Tests: `npm run check` green (46 files, 141 tests: rules, replay, save / load, restart without leaks, quality, cells);
   Playwright 13/13 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
   save / load, restart leak; boss and template smoke; about 6 min).
 - Every game runs its loop with `runFrames` (packages/render): clamped dt, quality / perf feeds, and after the first
@@ -101,7 +101,7 @@ Read at the start of every session; update before finishing.
    sim step goes over budget (`npm run bench`).
 2. Rest of step 4: zombie crowd via compute; tune `DETAIL` levels (bloom, shadow distance) on real phones.
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
-3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 128 calls / 2.44 M (phone 150 / 3 M).
+3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 124 calls / 2.40 M (phone 150 / 3 M).
    Each building model kind still draws its non-surface materials (metal, cloth, burlap, glow) separately.
    Scenario checks used for the numbers here are ad-hoc Playwright scripts; a `@perf` scenario test (base + 3000
    zombies) on a GPU machine would keep them.
