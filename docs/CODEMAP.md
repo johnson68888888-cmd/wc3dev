@@ -75,6 +75,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/kit/src/kit.test.ts` Vitest: material resolution, per-material merging, stakeGeo.
 - `packages/kit/src/kit.ts` Kit class: primitives, part methods, merged output per material.
 - `packages/kit/src/openings.ts` windows, doors, chimneys.
+- `packages/kit/src/parts.test.ts` Vitest: every kit part is finite, reproducible and anchored; structures meet their extents.
 - `packages/kit/src/props.ts` barrels, crates, sacks, logs, lanterns, banners, wheels, stakes, stakeGeo.
 - `packages/kit/src/structure.ts` foundations, timber-framed walls, gable / hip roofs, crenels, ladders.
 - `packages/kit/src/turn.ts` rotY and at: part offsets rotated around y.
