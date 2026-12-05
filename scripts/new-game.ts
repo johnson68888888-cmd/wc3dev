@@ -12,7 +12,10 @@ if (existsSync(dir)) {
   console.error(`${dir} already exists`);
   process.exit(1);
 }
-cpSync('games/_template', dir, { recursive: true, filter: (src) => !/node_modules|[/\\]dist$/.test(src) });
+cpSync('games/_template', dir, {
+  recursive: true,
+  filter: (src: string): boolean => !/node_modules|[/\\]dist$/.test(src),
+});
 for (const file of ['package.json', 'index.html', 'DESIGN.md', 'e2e/smoke.spec.ts']) {
   const path = `${dir}/${file}`;
   if (existsSync(path)) writeFileSync(path, readFileSync(path, 'utf8').replaceAll('_template', name));

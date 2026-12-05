@@ -8,10 +8,10 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `e2e-utils.ts` Playwright helpers: `distUrl(name, hash)`, `openGame(page, name, hash)`, `watchErrors(page)`, budgets
 - `.github/workflows/ci.yml` on every push: check + bench, and build + Playwright in 4 shards (newer push cancels)
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
-- `scripts/alloc.mjs` `npm run alloc -- <game>`: unminified build + Chromium heap sampling, top allocation sites per frame.
+- `scripts/alloc.ts` `npm run alloc -- <game>`: unminified build + Chromium heap sampling, top allocation sites per frame.
 - `scripts/docs.test.ts` Vitest: purpose line atop each source file, CODEMAP complete and current, package READMEs ≤ 40 lines naming every exported value.
-- `scripts/new-game.mjs` `npm run new-game <name>`: copies games/_template to games/<name>, renames, installs.
-- `scripts/tsc-sims.mjs` Type-checks every `games/*/tsconfig.sim.json` (sim must build without DOM).
+- `scripts/new-game.ts` `npm run new-game <name>`: copies games/_template to games/<name>, renames, installs.
+- `scripts/tsc-sims.ts` Type-checks every `games/*/tsconfig.sim.json` (sim must build without DOM).
 
 ## packages
 - `packages/brute/README.md` @wc3dev/brute API and example.
@@ -57,7 +57,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/devtools/src/perf-hud.test.ts` perfHud: off without #perf, span averages, refresh text, data-calls / data-tris.
 - `packages/devtools/src/perf-hud.ts` perfHud: on-screen HUD (#perf) with fps, frame ms, spans, draw calls, triangles, pixel ratio.
 - `packages/devtools/src/snap.ts` devSnap: saves the canvas to <repo>/.snaps/<name>.png through the dev server (POST /__snap).
-- `packages/devtools/vite.js` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
+- `packages/devtools/vite.ts` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
 - `packages/figure/src/body.ts` torso, hips, neck, head (zombie face), hair.
 - `packages/figure/src/clothing.ts` skirts / coat tails, belts, straps, pouches, collars, scarves, hats, wounds.
 - `packages/figure/src/crowd-pose.ts` crowdPosition (TSL): game gaits set joint angles per instance; parts rotate about the pivots, then yaw / scale / place.
@@ -173,7 +173,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/_template/src/view.ts` WebGPURenderer + TSL view: ground, player, coins, pickup rings; pointer picking.
 - `games/_template/src/world.ts` World state: player, coin SoA, rng, events; create / reset.
 - `games/_template/tsconfig.sim.json` Sim-only type check (worker libs).
-- `games/_template/vite.config.js` Shared single-file build config.
+- `games/_template/vite.config.ts` Shared single-file build config.
 
 ## games/bastion3d
 - `games/bastion3d/index.html` page: canvas, `#hud` root, selection box, loading / error overlays, loads `src/main.ts`.
@@ -283,7 +283,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, attacks, separation, sliding movement.
 - `games/bastion3d/src/zombie-view.ts` zombie crowds (near / far LOD), frustum test (inView), blob shadows, health bars.
 - `games/bastion3d/src/zombies.ts` zombie store (structure of arrays), spatial queries, damage and waking.
-- `games/bastion3d/vite.config.js` Shared single-file build config.
+- `games/bastion3d/vite.config.ts` Shared single-file build config.
 
 ## games/boss
 - `games/boss/index.html` page: CSS, title card, `#hud` root, loading / error overlay; loads `src/main.ts`.
@@ -306,4 +306,4 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/boss/src/stage.ts` renderer, night stage, autoQuality, lights following the boss, graded post.
 - `games/boss/src/torches.ts` brazier torches: flames (one Flames batch), flickering lights, embers.
 - `games/boss/src/uniforms.ts` shared TSL uniforms: time, rage, impact slots.
-- `games/boss/vite.config.js` Shared single-file build config.
+- `games/boss/vite.config.ts` Shared single-file build config.

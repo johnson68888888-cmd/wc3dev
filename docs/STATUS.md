@@ -36,7 +36,7 @@ Read at the start of every session; update before finishing.
   no `innerHTML` left. The minimap is `minimap.ts`.
 - `games/_template` (step 6): small coin game with the target stack — sim / commands / events in TS (no DOM),
   WebGPURenderer + TSL view, Preact HUD, `@wc3dev/input`. `npm run new-game <name>` copies it. Every
-  `games/*/tsconfig.sim.json` is type-checked by `npm run check` (`scripts/tsc-sims.mjs`).
+  `games/*/tsconfig.sim.json` is type-checked by `npm run check` (`scripts/tsc-sims.ts`).
 - `games/boss` (step 6) ported from one inline WebGL / GLSL page to TS modules on WebGPURenderer + TSL: the boss
   model and rig are `packages/brute`, sound is `packages/sfx`, night stage (scene, fog, moon / key lights, sky),
   particles / flame / shock / surface materials / slam cracks / graded post are `packages/render` (shared with

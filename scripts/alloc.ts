@@ -18,10 +18,22 @@ const { values: o, positionals } = parseArgs({
   },
 });
 const game = positionals[0];
+
+/** The parts of a CDP sampling heap profile node read here. */
+interface ProfileNode {
+  callFrame: { functionName: string; lineNumber: number };
+  selfSize: number;
+  children: ProfileNode[];
+}
+declare global {
+  interface Window {
+    __frames?: number;
+  }
+}
 if (!game) throw new Error('usage: npm run alloc -- <game> [--hash] [--warm s] [--secs s] [--setup js]');
 
 /** Unminified single-file build, so the profile shows real function names. */
-function build() {
+function build(): string {
   const out = mkdtempSync(path.join(tmpdir(), 'alloc-'));
   const args = ['vite', 'build', `games/${game}`, '--minify', 'false', '--outDir', out, '--emptyOutDir'];
   execFileSync('npx', [...args, '--logLevel', 'warn'], { stdio: 'inherit' });
@@ -29,10 +41,10 @@ function build() {
 }
 
 /** Self bytes per "function:line <- caller" over the sampled profile. */
-function sites(profile) {
-  const self = new Map();
+function sites(profile: { head: ProfileNode }): { self: Map<string, number>; total: number } {
+  const self = new Map<string, number>();
   let total = 0;
-  const walk = (n, caller) => {
+  const walk = (n: ProfileNode, caller: string): void => {
     const k = `${n.callFrame.functionName || '(anon)'}:${n.callFrame.lineNumber + 1}`;
     if (n.callFrame.functionName === 'allocProbe') return;
     if (n.selfSize) {
@@ -46,7 +58,7 @@ function sites(profile) {
   return { self, total };
 }
 
-async function profile(file) {
+async function profile(file: string): Promise<{ p: { head: ProfileNode }; frames: number }> {
   const browser = await chromium.launch({
     executablePath: process.env.PW_CHROMIUM,
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
@@ -54,7 +66,7 @@ async function profile(file) {
   const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
   // frame counter; its own allocations are dropped from the report (allocProbe)
   await page.addInitScript(() => {
-    const allocProbe = () => {
+    const allocProbe = (): void => {
       window.__frames = (window.__frames ?? 0) + 1;
       requestAnimationFrame(allocProbe);
     };
@@ -66,11 +78,11 @@ async function profile(file) {
   await page.waitForTimeout(Number(o.warm) * 1000);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('HeapProfiler.enable');
-  const f0 = await page.evaluate(() => window.__frames);
+  const f0 = await page.evaluate(() => window.__frames ?? 0);
   await cdp.send('HeapProfiler.startSampling', { samplingInterval: 512 });
   await page.waitForTimeout(Number(o.secs) * 1000);
   const { profile: p } = await cdp.send('HeapProfiler.stopSampling');
-  const frames = (await page.evaluate(() => window.__frames)) - f0;
+  const frames = (await page.evaluate(() => window.__frames ?? 0)) - f0;
   await browser.close();
   return { p, frames };
 }

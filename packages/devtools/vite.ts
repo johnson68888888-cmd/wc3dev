@@ -1,19 +1,20 @@
 // Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
 import fs from 'node:fs';
 import path from 'node:path';
+import type { Plugin, UserConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 
-/** Dev server: POST /__snap?name=<n> with a PNG data URL body -> <repo>/.snaps/<n>.png (see src/snap.js). */
-function snapEndpoint() {
+/** Dev server: POST /__snap?name=<n> with a PNG data URL body -> <repo>/.snaps/<n>.png (see src/snap.ts). */
+function snapEndpoint(): Plugin {
   return {
     name: 'wc3dev-snap',
     configureServer(server) {
       server.middlewares.use('/__snap', (req, res) => {
-        const name = (new URL(req.url, 'http://x').searchParams.get('name') || 'snap').replace(/[^\w.-]/g, '_');
-        const chunks = [];
-        req.on('data', (c) => chunks.push(c));
+        const name = (new URL(req.url ?? '', 'http://x').searchParams.get('name') || 'snap').replace(/[^\w.-]/g, '_');
+        const chunks: Buffer[] = [];
+        req.on('data', (c: Buffer) => chunks.push(c));
         req.on('end', () => {
           const b64 = Buffer.concat(chunks)
             .toString()
@@ -29,7 +30,7 @@ function snapEndpoint() {
 }
 
 /** Renames the built index.html to <name>.html. */
-function rename(name) {
+function rename(name: string): Plugin {
   return {
     name: 'wc3dev-rename',
     enforce: 'post',
@@ -41,7 +42,7 @@ function rename(name) {
 }
 
 /** Vite config for the game in `dir` (pass import.meta.dirname). */
-export function gameConfig(dir) {
+export function gameConfig(dir: string): UserConfig {
   const name = path.basename(dir);
   return {
     root: dir,
