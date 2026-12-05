@@ -7,6 +7,7 @@ createRenderer(canvas, { antialias?, allowWebGL? }): Promise<WebGPURenderer | nu
 rendererOrStop(canvas, messageEl, opts?): Promise<WebGPURenderer> // else shows「需要最新版浏览器」and stops
 fitWindow(renderer, camera)                  // canvas at window size, camera aspect, on every resize
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all shown, unculled (compile all)
+runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, first? }); fadeOut(loadingEl) // frame loop
 release(root)                                // subtree left the scene for good: free per-object GPU state
 snoise(p: vec3), fbm(p: vec3): float // TSL noise, about [-1, 1]
 new Impacts(n): { add(x, z, t, strength?), node } // ring of slam slots for the ground shader
@@ -28,10 +29,10 @@ new InstanceCells(levels: { parts: {geo, mat}[], until, castShadow? }[], matrice
   // frustum of the one pass that draws them: main camera, or stage.shadowFrustum() for shadow-only casters);
   // layer SHADOW_LAYER + castShadow: shadow-only casters (light.shadow.camera.layers.enable(SHADOW_LAYER))
 
-import { fitWindow, gradedPipeline, nightStage, rendererOrStop } from '@wc3dev/render';
+import { autoQuality, fitWindow, gradedPipeline, nightStage, rendererOrStop, runFrames } from '@wc3dev/render';
 const renderer = await rendererOrStop(canvas, loadingEl, { allowWebGL: location.hash.includes('webgl') });
 const { scene, camera, follow } = nightStage(renderer, uTime, STAGE);
 fitWindow(renderer, camera); // each frame: follow(target.x, 0, target.z)
 const post = gradedPipeline(renderer, scene, camera, { time: uTime });
-const scale = autoQuality(renderer); // each frame: scale.frame(msSinceLastFrame); post.render();
+runFrames(renderer, () => post.render(), { scale: autoQuality(renderer) });
 ```

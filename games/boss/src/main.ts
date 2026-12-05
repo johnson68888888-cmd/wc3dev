@@ -2,7 +2,7 @@
 import './ground.ts';
 import './props.ts';
 import { perfHud } from '@wc3dev/devtools';
-import { warmUp } from '@wc3dev/render';
+import { fadeOut, runFrames, warmUp } from '@wc3dev/render';
 import type * as THREE from 'three/webgpu';
 import { stepCam } from './cam.ts';
 import { rig, stepDemo } from './demo.ts';
@@ -28,16 +28,9 @@ const bossTris = wan(countTris(rig.root));
 const sceneTris = wan(countTris(scene));
 
 mountHud(document.getElementById('hud') as HTMLElement);
-const F = { time: 0, last: performance.now() / 1000, n: 0, acc: 0 };
-const perf = perfHud(renderer);
+const F = { time: 0, n: 0, acc: 0 };
 
-function frame(): void {
-  const now = performance.now() / 1000;
-  const real = now - F.last;
-  const ms = real * 1000;
-  const dt = Math.min(0.05, real);
-  F.last = now;
-  scale.frame(ms);
+function frame(dt: number, ms: number): void {
   F.time += dt;
   GU.uTime.value = F.time;
   stepDemo(dt);
@@ -46,27 +39,21 @@ function frame(): void {
   stepCam(dt, F.time, rig.root.position, rig.root.rotation.y);
   lightsFollow(rig.root.position);
   post.render();
-  perf?.frame(ms);
   F.n++;
   // real time, not the clamped step: slow frames must still refresh the FPS readout
-  F.acc += real;
+  F.acc += ms / 1000;
   if (F.acc > 0.5) {
     stats.value = `尸王模型 ${bossTris}面\n全场景 ${sceneTris}面 · ${Math.round(F.n / F.acc)} FPS`;
     F.n = 0;
     F.acc = 0;
   }
-  if (!window.__bossReady) ready();
 }
 function ready(): void {
   window.__bossReady = true;
-  const l = document.getElementById('loading') as HTMLElement;
-  l.style.opacity = '0';
-  setTimeout(() => {
-    l.hidden = true;
-  }, 900);
+  fadeOut(document.getElementById('loading'));
 }
 // compile every pipeline (slam debris, shock rings, flames, shadows) now, not on the first slam
 warmUp(scene, () => post.render());
-renderer.setAnimationLoop(frame);
+runFrames(renderer, frame, { maxDt: 0.05, scale, perf: perfHud(renderer), first: ready });
 // debugging handle (console / Playwright): __dbg.scene, __dbg.renderer
 Object.assign(window, { __dbg: { scene, renderer, rig } });

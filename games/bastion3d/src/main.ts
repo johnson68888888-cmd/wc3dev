@@ -4,7 +4,7 @@ import './style/top-bar.css';
 import './style/bottom.css';
 import './style/overlays.css';
 import { devSnap, perfHud } from '@wc3dev/devtools';
-import { warmUp } from '@wc3dev/render';
+import { fadeOut, runFrames, warmUp } from '@wc3dev/render';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
 import { CAM, camFocus, camUpdate, groundAt, input } from './camera.ts';
 import { NO_DRAW, TEST } from './env.ts';
@@ -56,15 +56,8 @@ minimapBase();
 newGame(1);
 offerContinue();
 
-// loop
-let lastT = performance.now(),
-  firstFrame = true;
 const perf = perfHud(renderer);
-function frame(now: number): void {
-  const ms = now - lastT;
-  const rdt = Math.min(0.1, ms / 1000);
-  scale.frame(ms);
-  lastT = now;
+function frame(rdt: number): void {
   GU.uTime.value += rdt;
   const t0 = performance.now();
   if (G.started) {
@@ -76,24 +69,13 @@ function frame(now: number): void {
   renderFrame(rdt);
   perf?.span('sim', t1 - t0);
   perf?.span('cpu render', performance.now() - t1);
-  perf?.frame(ms);
-  if (firstFrame) {
-    firstFrame = false;
-    window.__ready = true;
-    hideLoading();
-    if (TEST) {
-      menuOpen.value = false;
-      setTimeout(runTests, 50);
-    }
-  }
-  requestAnimationFrame(frame);
 }
-function hideLoading(): void {
-  const l = document.getElementById('loading');
-  if (!l) return;
-  l.style.opacity = '0';
-  l.style.pointerEvents = 'none'; // fading out: input already goes to the game
-  setTimeout(() => l.remove(), 900);
+function ready(): void {
+  window.__ready = true;
+  fadeOut(document.getElementById('loading'));
+  if (!TEST) return;
+  menuOpen.value = false;
+  setTimeout(runTests, 50);
 }
 export function renderFrame(rdt: number): void {
   const a = G.started ? loop.alpha : 1;
@@ -121,7 +103,7 @@ export function renderFrame(rdt: number): void {
 renderer.info.autoReset = false;
 // compile every pipeline (crowds, boss, fx, shadows) now, behind the loading screen, not when it first appears
 if (!NO_DRAW) warmUp(scene, () => post.render());
-requestAnimationFrame(frame);
+runFrames(renderer, frame, { scale, perf, first: ready });
 // debugging handle (console): __dbg.G, __dbg.CAM ...
 window.__dbg = {
   G,

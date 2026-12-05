@@ -91,6 +91,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/cells.ts` InstanceCells: instances split into spatial cells (per-cell culling in main and shadow passes) with distance LOD.
 - `packages/render/src/cracks.test.ts` Vitest: Impacts slot ring.
 - `packages/render/src/cracks.ts` Impacts (slam slot ring) + impactCracks: radial / cellular slam cracks from impact slots that darken, glow and fade.
+- `packages/render/src/frames.test.ts` runFrames feeds / clamp / first hook; fadeOut.
+- `packages/render/src/frames.ts` runFrames (frame loop: interval, clamped dt, quality + perf feeds) and fadeOut (loading screen).
 - `packages/render/src/fx-mats.ts` flameMat / shockMat: billboard flame and ground shock-ring materials.
 - `packages/render/src/gpu.ts` createRenderer / rendererOrStop: WebGPU start-up, WebGL 2 backend only when allowed.
 - `packages/render/src/index.ts` public API.
