@@ -2,7 +2,7 @@
 
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, FIG_PIV } from '@wc3dev/figure';
-import { setInstance } from '@wc3dev/render';
+import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three';
 import { blobPush, hpPush } from './bars.ts';
 import { inView } from './camera.ts';
@@ -79,8 +79,7 @@ export function uRender(dt: number, a: number): void {
   ringN = 0;
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, a, lag);
   if (sel.b?.alive) ring(sel.b.x, sel.b.z, sel.b.def.w * 0.95 + 0.4);
-  ringMesh.count = ringN;
-  ringMesh.instanceMatrix.needsUpdate = true;
+  showInstances(ringMesh, ringN);
   for (const k in solCrowds) solCrowds[k].end();
 }
 

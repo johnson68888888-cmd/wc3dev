@@ -1,14 +1,9 @@
 // Flames: every camera-facing flame quad of a scene in one InstancedMesh (one draw call), refilled each frame.
 import { abs, attribute, dot, mix, modelPosition, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { setInstance, showInstances, uploadFirst } from './instance.ts';
 import { sstep } from './math.ts';
 import { fbm } from './noise.ts';
-
-const _m = new THREE.Matrix4();
-const _q = new THREE.Quaternion();
-const _p = new THREE.Vector3();
-const _s = new THREE.Vector3();
-const UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Additive flame for a camera-facing plane. Noise seed: `seed`, else the mesh position (one material serves every
@@ -54,16 +49,14 @@ export class Flames {
     const i = this.n;
     if (i >= this.seeds.count) return;
     this.n++;
-    _q.setFromAxisAngle(UP, Math.atan2(eye.x - x, eye.z - z));
-    this.mesh.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q, _s.setScalar(s)));
+    setInstance(this.mesh, i, x, y, z, Math.atan2(eye.x - x, eye.z - z), s);
     this.seeds.setX(i, seed);
   }
 
   /** Draws the flames pushed since the last `end()`. */
   end(): void {
-    this.mesh.count = this.n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.seeds.needsUpdate = true;
+    showInstances(this.mesh, this.n);
+    uploadFirst(this.seeds, this.n);
     this.n = 0;
   }
 }

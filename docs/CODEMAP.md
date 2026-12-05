@@ -122,8 +122,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/frames.ts` runFrames (frame loop: interval, clamped dt, quality + perf feeds; after the first frame `__ready` and loading fade).
 - `packages/render/src/gpu.ts` createRenderer / rendererOrStop: WebGPU start-up, WebGL 2 backend only when allowed.
 - `packages/render/src/index.ts` public API.
-- `packages/render/src/instance.test.ts` Vitest: yawMatrix equals three's compose; setInstance writes one slot.
-- `packages/render/src/instance.ts` setInstance / yawMatrix: yaw-only instance transforms written straight into matrix arrays.
+- `packages/render/src/instance.test.ts` Vitest: yawMatrix equals three's compose; setInstance writes one slot; showInstances uploads n.
+- `packages/render/src/instance.ts` per-frame instance lists: setInstance / yawMatrix (yaw-only transforms), showInstances / uploadFirst (upload only what is drawn).
 - `packages/render/src/math.ts` sstep: smoothstep with falling edges (WGSL-safe).
 - `packages/render/src/merge-layers.test.ts` Vitest: mergeLayers merge, layer tags, pass-through.
 - `packages/render/src/merge-layers.ts` mergeLayers: parts sharing one layered material folded into one part with a per-vertex layer attribute.

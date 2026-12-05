@@ -1,7 +1,6 @@
 # @wc3dev/render
 
 WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / rage are passed in as nodes.
-
 ```ts
 rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl: WebGL 2 ok
 fitWindow(renderer, camera)                  // canvas at window size, camera aspect, on every resize
@@ -10,6 +9,7 @@ warmUp(scene, () => post.render()): number  // before the loop: draw once with a
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready
 release(root)                                // subtree left the scene for good: free per-object GPU state
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same)
+showInstances(mesh, n) // draw + upload the first n; uploadFirst(attr, n): upload only the first n elements
 snoise(p: vec3), fbm(p: vec3): float // TSL noise, about [-1, 1]; surfNoise(P): { n1, n2, n3, crev, h } (surfMat's)
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, impacts): vec4 (colour, glow)
 sstep(a, b, x): float // smoothstep allowing a > b (undefined in WGSL); bumpNormal(height, scale): vec3 normalNode

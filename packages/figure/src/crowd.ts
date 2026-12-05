@@ -1,5 +1,5 @@
 // Instanced crowd: one mesh per figure geometry; the GPU poses and places each instance from aXf / aAnim / aTint.
-import { SHADOW_LAYER } from '@wc3dev/render';
+import { SHADOW_LAYER, uploadFirst } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 
 /** Per-instance attribute with a write view; only the used range is uploaded. */
@@ -99,10 +99,6 @@ export class Crowd {
       (this.proxy.geometry as THREE.InstancedBufferGeometry).instanceCount = this.n;
       this.proxy.visible = this.n > 0;
     }
-    for (const a of this.attrs) {
-      a.clearUpdateRanges();
-      a.addUpdateRange(0, this.n * 4);
-      a.needsUpdate = true;
-    }
+    for (const a of this.attrs) uploadFirst(a, this.n * 4);
   }
 }

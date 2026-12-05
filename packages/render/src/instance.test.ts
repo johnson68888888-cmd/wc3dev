@@ -1,7 +1,7 @@
-// Vitest: yawMatrix matches three's Object3D compose; setInstance writes the instance's slot.
+// Vitest: yawMatrix matches three's Object3D compose; setInstance writes one slot; showInstances uploads n.
 import { BoxGeometry, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Object3D } from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { setInstance, yawMatrix } from './instance.ts';
+import { setInstance, showInstances, yawMatrix } from './instance.ts';
 
 function composed(x: number, y: number, z: number, yaw: number, sx: number, sy: number, sz: number): number[] {
   const o = new Object3D();
@@ -29,4 +29,15 @@ test('setInstance writes instance i only; scale defaults to uniform', () => {
   for (let k = 0; k < 16; k++) expect(m.elements[k]).toBeCloseTo(want[k] as number, 6);
   mesh.getMatrixAt(0, m);
   expect(m.equals(new Matrix4())).toBe(true);
+});
+
+test('showInstances draws n and uploads only their matrices', () => {
+  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicNodeMaterial(), 8);
+  const v = mesh.instanceMatrix.version;
+  showInstances(mesh, 3);
+  expect(mesh.count).toBe(3);
+  expect(mesh.instanceMatrix.updateRanges).toEqual([{ start: 0, count: 48 }]);
+  expect(mesh.instanceMatrix.version).toBe(v + 1);
+  showInstances(mesh, 0);
+  expect(mesh.instanceMatrix.updateRanges).toEqual([{ start: 0, count: 0 }]);
 });

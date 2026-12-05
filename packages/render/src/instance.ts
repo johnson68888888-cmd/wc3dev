@@ -1,5 +1,6 @@
-// Yaw-only instance transforms written straight into matrix arrays (no scratch Object3D, no quaternion).
-import type { InstancedMesh } from 'three/webgpu';
+// Instance lists refilled per frame: yaw-only transforms written straight into the matrix array (no scratch
+// Object3D, no quaternion) and uploads of only the instances in use.
+import type { BufferAttribute, InstancedMesh } from 'three/webgpu';
 
 /** Column-major matrix at out[o..o+15]: scale (sx, sy, sz), then turn `yaw` about Y, then move to (x, y, z). */
 export function yawMatrix(
@@ -46,4 +47,17 @@ export function setInstance(
   sz = sx,
 ): void {
   yawMatrix(mesh.instanceMatrix.array as Float32Array, i * 16, x, y, z, yaw, sx, sy, sz);
+}
+
+/** Marks only the first n array elements of `attr` for upload (n = 0 uploads nothing). */
+export function uploadFirst(attr: BufferAttribute, n: number): void {
+  attr.clearUpdateRanges();
+  attr.addUpdateRange(0, n);
+  attr.needsUpdate = true;
+}
+
+/** Draws the first n instances of `mesh` and uploads only their matrices. */
+export function showInstances(mesh: InstancedMesh, n: number): void {
+  mesh.count = n;
+  uploadFirst(mesh.instanceMatrix, n * 16);
 }

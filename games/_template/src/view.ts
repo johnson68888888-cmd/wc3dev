@@ -1,5 +1,5 @@
 // Template view: WebGPU scene drawn from the world (player interpolated between steps), TSL materials, pooled pickup rings.
-import { fitWindow, groundPicker, setInstance, warmUp } from '@wc3dev/render';
+import { fitWindow, groundPicker, setInstance, showInstances, warmUp } from '@wc3dev/render';
 import { color, floor, mix, positionWorld, sin, time } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { VIEW } from './data/view.ts';
@@ -92,8 +92,7 @@ function placeCoins(mesh: THREE.InstancedMesh, sim: Sim): void {
     if (!coins.alive[i]) continue;
     setInstance(mesh, n++, coins.cols.x[i] as number, VIEW.coin.height, coins.cols.z[i] as number, spin + i);
   }
-  mesh.count = n;
-  mesh.instanceMatrix.needsUpdate = true;
+  showInstances(mesh, n);
 }
 
 /** A fixed pool of expanding, fading rings (no allocation per pickup). */

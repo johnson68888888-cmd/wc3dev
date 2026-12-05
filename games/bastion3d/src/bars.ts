@@ -1,5 +1,6 @@
 // Per-frame instanced overlays: projectile arrows, unit health bars (camera-facing) and soft blob shadows.
 import { merge, xf } from '@wc3dev/procgeo';
+import { setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import { attribute, length, mix, positionGeometry, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { PROJ_MAX, projs } from './projectiles.ts';
@@ -36,8 +37,7 @@ export function projView(a: number): void {
     _dummy.updateMatrix();
     arrowMesh.setMatrixAt(n++, _dummy.matrix);
   }
-  arrowMesh.count = n;
-  arrowMesh.instanceMatrix.needsUpdate = true;
+  showInstances(arrowMesh, n);
 }
 
 const HPB_MAX = 400;
@@ -92,13 +92,8 @@ export function hpPush(x: number, y: number, z: number, w: number, f: number): v
 export function hpEnd(): void {
   hpGeo.instanceCount = hpN;
   hpMesh.visible = hpN > 0;
-  upload(hpAt, hpN * 4);
-  upload(hpFill, hpN);
-}
-function upload(attr: THREE.BufferAttribute, n: number): void {
-  attr.clearUpdateRanges();
-  attr.addUpdateRange(0, n);
-  attr.needsUpdate = true;
+  uploadFirst(hpAt, hpN * 4);
+  uploadFirst(hpFill, hpN);
 }
 
 /** Soft blob shadows under units (ground them where the shadow map is coarse). */
@@ -115,25 +110,13 @@ blobMesh.count = 0;
 blobMesh.renderOrder = 1;
 scene.add(blobMesh);
 let blobN = 0;
-const blobArr = blobMesh.instanceMatrix.array as Float32Array;
 export function blobBegin(): void {
   blobN = 0;
 }
 export function blobPush(x: number, z: number, r: number): void {
   if (blobN >= BLOB_MAX) return;
-  const o = blobN++ * 16;
-  blobArr.fill(0, o, o + 16);
-  blobArr[o] = r * 2;
-  blobArr[o + 5] = 1;
-  blobArr[o + 10] = r * 2;
-  blobArr[o + 12] = x;
-  blobArr[o + 13] = 0.04;
-  blobArr[o + 14] = z;
-  blobArr[o + 15] = 1;
+  setInstance(blobMesh, blobN++, x, 0.04, z, 0, r * 2, 1, r * 2);
 }
 export function blobEnd(): void {
-  blobMesh.count = blobN;
-  blobMesh.instanceMatrix.clearUpdateRanges();
-  blobMesh.instanceMatrix.addUpdateRange(0, blobN * 16);
-  blobMesh.instanceMatrix.needsUpdate = true;
+  showInstances(blobMesh, blobN);
 }
