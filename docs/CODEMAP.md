@@ -49,8 +49,10 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/step-loop.test.ts` Tests: step-loop.
 - `packages/core/src/step-loop.ts` Fixed-step simulation clock with render interpolation alpha.
 - `packages/devtools/src/error-overlay.ts` on-page error report: uncaught errors, rejections, load timeout (errorOverlay).
+- `packages/devtools/src/frame-cost.test.ts` frameCost: GPU wait per frame (WebGPU / WebGL 2), warm-up frames dropped.
 - `packages/devtools/src/frame-cost.ts` `frameCost`: mean / worst frame time including GPU work, last frame's stats.
 - `packages/devtools/src/index.ts` public API (browser side).
+- `packages/devtools/src/perf-hud.test.ts` perfHud: off without #perf, span averages, refresh text, data-calls / data-tris.
 - `packages/devtools/src/perf-hud.ts` perfHud: on-screen HUD (#perf) with fps, frame ms, spans, draw calls, triangles, pixel ratio.
 - `packages/devtools/src/snap.ts` devSnap: saves the canvas to <repo>/.snaps/<name>.png through the dev server (POST /__snap).
 - `packages/devtools/vite.js` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
