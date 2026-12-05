@@ -15,7 +15,7 @@ export type { Pool } from './pool.ts';
 export { createPool } from './pool.ts';
 export type { Shake } from './shake.ts';
 export { createShake } from './shake.ts';
-export type { Columns, Schema, SoA } from './soa.ts';
+export type { Columns, Schema, SoA, SoASave } from './soa.ts';
 export { createSoA } from './soa.ts';
 export type { GridHash, GridHashOptions } from './spatial-hash.ts';
 export { createGridHash } from './spatial-hash.ts';

@@ -8,7 +8,8 @@ export interface StepLoop {
   readonly alpha: number;
   /** Adds real seconds (already scaled by game speed) and runs the due steps. Returns how many ran. */
   advance(seconds: number, run: (dt: number, step: number) => void): number;
-  reset(): void;
+  /** Back to `step` with nothing accumulated: 0 for a new game, the saved step when loading. */
+  reset(step?: number): void;
 }
 
 /** `maxSteps` caps catch-up after a stall so a slow frame can't snowball into a slower one. */
@@ -37,8 +38,8 @@ export function createStepLoop(hz = 20, maxSteps = 8): StepLoop {
       if (n === maxSteps) acc = Math.min(acc, dt * 0.999);
       return n;
     },
-    reset() {
-      step = 0;
+    reset(to = 0) {
+      step = to;
       acc = 0;
     },
   };

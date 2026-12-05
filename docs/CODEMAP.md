@@ -167,6 +167,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/_template/src/events.ts` Event kinds.
 - `games/_template/src/hud.tsx` Preact HUD (score, time, start / game-over dialog).
 - `games/_template/src/main.ts` Entry: `rendererOrStop`, wires sim, view, HUD, input; frame loop; `window.__game`.
+- `games/_template/src/save.test.ts` Vitest: a structured-clone save continues exactly like the original; old versions refused.
+- `games/_template/src/save.ts` saveSim / loadSim: plain-data save (world scalars, coin SoA, rng, command log).
 - `games/_template/src/sim.test.ts` Vitest: rules and determinism (replay, seeds, restart).
 - `games/_template/src/sim.ts` createSim: world + step loop + commands; no DOM / three.
 - `games/_template/src/style.css` Page look: full-window canvas, overlays, HUD bar, start menu.

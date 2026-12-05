@@ -19,6 +19,17 @@ export interface SoA<S extends Schema> {
   alloc(): number;
   free(i: number): void;
   clear(): void;
+  /** Copy of the used slots and the free list: plain data for structuredClone / IndexedDB. */
+  save(): SoASave<S>;
+  /** Back to a saved state; later allocs hand out the same slots in the same order as the original would. */
+  load(s: SoASave<S>): void;
+}
+
+export interface SoASave<S extends Schema> {
+  cols: Columns<S>;
+  alive: Uint8Array;
+  free: Int32Array;
+  count: number;
 }
 
 class Store<S extends Schema> implements SoA<S> {
@@ -66,6 +77,25 @@ class Store<S extends Schema> implements SoA<S> {
     this.nFree = 0;
     this.end = 0;
     this.count = 0;
+  }
+
+  save(): SoASave<S> {
+    const cols = {} as Columns<S>;
+    for (const k in this.cols) cols[k] = this.cols[k].slice(0, this.end) as InstanceType<S[typeof k]>;
+    const free = this.freeList.slice(0, this.nFree);
+    return { cols, alive: this.alive.slice(0, this.end), free, count: this.count };
+  }
+
+  load(s: SoASave<S>): void {
+    const end = s.alive.length;
+    while (this.capacity < end) this.grow();
+    for (const k in this.cols) this.cols[k].set(s.cols[k] as never);
+    this.alive.fill(0);
+    this.alive.set(s.alive);
+    this.freeList.set(s.free);
+    this.nFree = s.free.length;
+    this.end = end;
+    this.count = s.count;
   }
 
   private grow(): void {

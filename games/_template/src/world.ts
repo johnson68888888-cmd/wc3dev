@@ -3,6 +3,7 @@ import { createEvents, createSoA, type Events, type Rng, rngStream, type SoA } f
 import { GAME } from './data/game.ts';
 
 const COIN = { x: Float32Array, z: Float32Array };
+export type Coin = typeof COIN;
 
 export type Phase = 'ready' | 'play' | 'over';
 
@@ -20,7 +21,7 @@ export type World = {
   tx: number;
   tz: number;
   spawnCd: number;
-  readonly coins: SoA<typeof COIN>;
+  readonly coins: SoA<Coin>;
   /** coin placement stream (one stream per subsystem) */
   readonly rng: Rng;
   readonly events: Events;

@@ -4,11 +4,12 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
 
 - Math: `clamp`, `lerp`, `smooth`, `TAU`, `angDiff(a, b)`, `lerpAngle(a, b, t)`, `rearm(cd, period, dt)` (cooldown after firing); `noise3(x, y, z)`, `fbm3(x, y, z, octaves = 4)`.
 - `rng(seed): Rng` mulberry32, `r()` in [0, 1), `r.state` read/write for save; `rngStream(seed, name)` per subsystem.
-- `createStepLoop(hz = 20, maxSteps = 8)` → `{ step, dt, alpha, advance(sec, run(dt, step)) → n, reset() }`.
+- `createStepLoop(hz = 20, maxSteps = 8)` → `{ step, dt, alpha, advance(sec, run(dt, step)) → n, reset(step = 0) }`.
 - `createCommands(table, onReject?)` → `{ push, check(world, cmd), flush(world, step), run, log, clear, restore(log) }`;
   table entry `{ validate?(w, c) → string | null, apply(w, c) }`; `replayer(log)(step, push)` re-feeds a log.
 - `createEvents(cap)` → `{ kind, x, y, z, v, id, n, emit(kind, x, y, z, v, id), clear() }` numeric columns.
-- `createSoA(schema, cap)` → `{ cols, alive, end, count, alloc(), free(i), clear() }` (schema: column → TypedArray ctor).
+- `createSoA(schema, cap)` → `{ cols, alive, end, count, alloc(), free(i), clear(), save(), load(s) }` (schema: column →
+  TypedArray ctor); `save()` → `SoASave` plain copy of the used slots + free list, `load` keeps the alloc order.
 - `createGridHash({ cell, minX, minZ, cols, rows })` → `{ build(n, xs, zs), each(x, z, r, fn(i, d2)) }`.
 - `createMinHeap(cap = 64)` → `{ size, topKey, push(key, value), pop() → value, clear() }` float32 keys, int32 values.
 - `createPool(make, reset)` → `{ get(), release(o), used }`.
