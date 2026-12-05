@@ -1,4 +1,4 @@
-// Combat rules: towers, ballista splash and soldiers kill, dormant packs wake together, infection, training, defeat.
+// Combat rules: towers, ballista splash, soldiers, dormant packs wake together, infection, training, rally, defeat.
 import { expect, test } from 'vitest';
 import { bDestroy, BLD, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
@@ -63,6 +63,18 @@ test('barracks: trains a ranger in 6 s; population caps at 10', () => {
   for (let k = 0; k < 5; k++) command({ t: 'train', id: br.id, unit: 'ranger' });
   expect(command({ t: 'train', id: br.id, unit: 'ranger' })).not.toBe('');
   expect(popUsed()).toBe(10);
+});
+
+test('rally: a trained soldier walks to the barracks rally point; only barracks take one', () => {
+  freshGame();
+  const br = placeBuilding('barracks', ...findSpot('barracks'), true);
+  expect(command({ t: 'rally', id: BLD[0].id, x: 0, z: 0 })).not.toBe('');
+  const [rx, rz] = freeNear(br.x + 8, br.z);
+  expect(command({ t: 'rally', id: br.id, x: rx, z: rz })).toBe('');
+  command({ t: 'train', id: br.id, unit: 'ranger' });
+  runSim(16);
+  const u = SOL.at(-1);
+  expect(Math.hypot((u?.x ?? 0) - rx, (u?.z ?? 0) - rz)).toBeLessThan(1.5);
 });
 
 test('defeat: losing the command centre ends the game', () => {
