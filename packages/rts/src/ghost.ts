@@ -1,5 +1,5 @@
 // RTS placement preview: the real model in place with a green / red glowing overlay, plus a footprint grid of cells.
-import { setInstance } from '@wc3dev/render';
+import { setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import {
   abs,
   dot,
@@ -145,16 +145,11 @@ export class PlacementGhost {
   }
 
   end(): void {
-    const cells = this.#cells;
-    cells.count = this.#nCells;
-    cells.instanceMatrix.needsUpdate = true;
-    if (cells.instanceColor) cells.instanceColor.needsUpdate = true;
-    for (const v of this.#insts.values())
-      for (const im of [v.base, v.over]) {
-        im.count = v.n;
-        im.instanceMatrix.needsUpdate = true;
-        if (im.instanceColor) im.instanceColor.needsUpdate = true;
-      }
+    showTinted(this.#cells, this.#nCells);
+    for (const v of this.#insts.values()) {
+      showTinted(v.base, v.n);
+      showTinted(v.over, v.n);
+    }
   }
 
   hide(): void {
@@ -197,4 +192,10 @@ export class PlacementGhost {
     base.receiveShadow = true;
     return { base, over, n: 0, max };
   }
+}
+
+/** Draws the first n instances; uploads only their matrices and colours. */
+function showTinted(im: THREE.InstancedMesh, n: number): void {
+  showInstances(im, n);
+  if (im.instanceColor) uploadFirst(im.instanceColor, n * 3);
 }
