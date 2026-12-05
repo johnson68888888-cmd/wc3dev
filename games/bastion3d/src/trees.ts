@@ -128,26 +128,44 @@ function farRing(): TreeAt[] {
   return out;
 }
 
-/** One pine variant: visible foliage (tinted) and trunk cells, plus coarse foliage shadow casters. */
-function pines(list: readonly TreeAt[], seed: number, whorls: number, fol: THREE.Material): void {
+/** Pine variants, each drawn for every other pine; the last one casts every pine's shadow (one set of shadow
+ *  cells), scaled to the height of the variant it stands in for. */
+const PINE_VARIANTS = [
+  { seed: 11, whorls: 9 },
+  { seed: 23, whorls: 8 },
+] as const;
+
+/** One pine variant: visible foliage (tinted) and trunk cells; returns its height. */
+function pines(list: readonly TreeAt[], seed: number, whorls: number, fol: THREE.Material): number {
   const m = list.map(matrixOf);
   const near = pineGeos(seed, whorls);
-  const far = pineGeos(seed, whorls, 1);
-  const folFar = { geo: far.fol, mat: fol };
-  const folShadow = { geo: pineGeos(seed, whorls, 2).fol, mat: fol };
-  visibleCells(m, { near: { geo: near.fol, mat: fol }, far: folFar, tint: list.map(tintOf) });
+  const far = { geo: pineGeos(seed, whorls, 1).fol, mat: fol };
+  visibleCells(m, { near: { geo: near.fol, mat: fol }, far, tint: list.map(tintOf) });
   visibleCells(m, { near: { geo: near.trunk, mat: M.bark }, far: null });
-  shadowCells(m, [folFar], [folShadow]);
+  return near.H;
+}
+
+function pineForest(list: readonly TreeAt[], fol: THREE.Material): void {
+  const n = PINE_VARIANTS.length;
+  const { seed, whorls } = PINE_VARIANTS[n - 1];
+  const [near, far] = [pineGeos(seed, whorls, 1), pineGeos(seed, whorls, 2)];
+  const casters: TreeAt[] = [];
+  PINE_VARIANTS.forEach((v, i) => {
+    const part = list.filter((_, j) => j % n === i);
+    const k = pines(part, v.seed, v.whorls, fol) / far.H;
+    for (const t of part) casters.push({ ...t, s: t.s * k });
+  });
+  shadowCells(casters.map(matrixOf), [{ geo: near.fol, mat: fol }], [{ geo: far.fol, mat: fol }]);
 }
 
 function forest(): void {
   const folMat = foliageMat(TX.needles);
-  const pineList = trees.filter((t) => t.kind === 0);
-  const half = [pineList.filter((_, i) => i % 2 === 0), pineList.filter((_, i) => i % 2 === 1)];
+  pineForest(
+    trees.filter((t) => t.kind === 0),
+    folMat,
+  );
   const dead = trees.filter((t) => t.kind === 1).map(matrixOf);
   const deadFar = { geo: deadTreeGeo(1), mat: M.bark };
-  pines(half[0] as TreeAt[], 11, 9, folMat);
-  pines(half[1] as TreeAt[], 23, 8, folMat);
   visibleCells(dead, { near: { geo: deadTreeGeo(), mat: M.bark }, far: deadFar });
   shadowCells(dead, [deadFar], [{ geo: deadTreeGeo(2), mat: M.bark }]);
   // outside the map: always coarse foliage only, no shadows
