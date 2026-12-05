@@ -1,0 +1,138 @@
+// Vitest: the DOM side of createInput driven by synthetic events on stub window / element targets.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Bindings } from './bindings.ts';
+import type { Gesture } from './gestures.ts';
+import { createInput, type Input } from './input.ts';
+
+class FakeElement extends EventTarget {
+  tagName = 'CANVAS';
+  isContentEditable = false;
+  style = {};
+  setPointerCapture(): void {}
+}
+const BINDINGS = {
+  select: ['mouse:left:tap', 'touch:tap'],
+  pan: ['mouse:middle:drag', 'touch:drag'],
+  cancel: ['key:Escape', 'mouse:right:press'],
+  zoom: ['wheel'],
+  up: ['key:KeyW'],
+} as const satisfies Bindings;
+type Action = keyof typeof BINDINGS;
+
+let win: EventTarget;
+let el: FakeElement;
+let input: Input<Action>;
+let log: string[];
+const onDevice = vi.fn();
+
+/** An event of `type` carrying `props` (PointerEvent / KeyboardEvent / WheelEvent fields are plain values here). */
+function ev(type: string, props: Record<string, unknown> = {}): Event {
+  const e = new Event(type, { cancelable: true });
+  for (const [k, v] of Object.entries({ timeStamp: 0, shiftKey: false, ...props }))
+    Object.defineProperty(e, k, { value: v });
+  return e;
+}
+const mouse = (type: string, x: number, button = 0, buttons = 0): Event =>
+  ev(type, { pointerType: 'mouse', pointerId: 1, clientX: x, clientY: 0, button, buttons, movementX: 3, movementY: 0 });
+const finger = (type: string, x: number): Event =>
+  ev(type, { pointerType: 'touch', pointerId: 7, clientX: x, clientY: 0, button: 0, buttons: 1 });
+const key = (type: string, code: string, more: Record<string, unknown> = {}): Event =>
+  ev(type, { code, repeat: false, ctrlKey: false, metaKey: false, altKey: false, ...more });
+const record =
+  (name: string) =>
+  (g: Gesture): void => {
+    log.push(`${name}:${g.phase}@${g.x}`);
+  };
+
+beforeEach(() => {
+  win = new EventTarget();
+  vi.stubGlobal('addEventListener', win.addEventListener.bind(win));
+  vi.stubGlobal('window', globalThis);
+  vi.stubGlobal('innerWidth', 800);
+  vi.stubGlobal('innerHeight', 600);
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  vi.stubGlobal('HTMLElement', FakeElement);
+  el = new FakeElement();
+  log = [];
+  onDevice.mockClear();
+  input = createInput(el as unknown as HTMLElement, BINDINGS, { onDevice });
+  input.on({ select: record('select'), pan: record('pan'), cancel: record('cancel'), zoom: record('zoom') });
+});
+afterEach(() => {
+  input.destroy();
+  vi.unstubAllGlobals();
+});
+
+describe('createInput pointer', () => {
+  it('starts at the window centre and turns off browser touch gestures on the element', () => {
+    expect(input.pointer).toMatchObject({ x: 400, y: 300, inside: false, touch: false });
+    expect(el.style).toEqual({ touchAction: 'none' });
+  });
+
+  it('a mouse click is a tap at the release point; a middle-button drag runs start → move → end', () => {
+    el.dispatchEvent(mouse('pointerdown', 10));
+    win.dispatchEvent(mouse('pointerup', 12));
+    expect(log).toEqual(['select:once@12']);
+    expect(input.pointer).toMatchObject({ x: 10, inside: false });
+    log = [];
+    el.dispatchEvent(mouse('pointerdown', 10, 1));
+    win.dispatchEvent(mouse('pointermove', 40, -1, 4));
+    win.dispatchEvent(mouse('pointerup', 50, 1));
+    expect(log.map((l) => l.split('@')[0])).toEqual(['pan:start', 'pan:move', 'pan:end']);
+    expect(input.pointer).toMatchObject({ x: 40, inside: true });
+  });
+
+  it('a right button pressed while the left is held arrives as pointermove and still presses', () => {
+    el.dispatchEvent(mouse('pointerdown', 10));
+    win.dispatchEvent(mouse('pointermove', 10, 2, 1 | 2));
+    expect(log).toEqual(['cancel:once@10']);
+  });
+
+  it('touch taps report the device switch once; mouse movement switches back', () => {
+    el.dispatchEvent(finger('pointerdown', 5));
+    win.dispatchEvent(finger('pointerup', 5));
+    el.dispatchEvent(finger('pointerdown', 5));
+    win.dispatchEvent(finger('pointerup', 6));
+    expect(log).toEqual(['select:once@5', 'select:once@6']);
+    expect(onDevice.mock.calls).toEqual([[true]]);
+    win.dispatchEvent(mouse('pointermove', 5, -1));
+    expect(input.pointer.touch).toBe(false);
+    expect(onDevice.mock.calls).toEqual([[true], [false]]);
+  });
+});
+
+describe('createInput keys and wheel', () => {
+  it('keys fire their action once and stay held until keyup or blur; editable targets are ignored', () => {
+    const esc = key('keydown', 'Escape');
+    win.dispatchEvent(esc);
+    expect(log).toEqual(['cancel:once@400']);
+    expect(esc.defaultPrevented).toBe(true);
+    win.dispatchEvent(key('keydown', 'KeyW'));
+    win.dispatchEvent(key('keydown', 'KeyW', { repeat: true }));
+    expect(input.held('up')).toBe(true);
+    win.dispatchEvent(key('keyup', 'KeyW'));
+    expect(input.held('up')).toBe(false);
+    win.dispatchEvent(key('keydown', 'KeyW'));
+    win.dispatchEvent(ev('blur'));
+    expect(input.held('up')).toBe(false);
+    const field = Object.assign(new FakeElement(), { tagName: 'INPUT' });
+    win.dispatchEvent(key('keydown', 'Escape', { target: field }));
+    win.dispatchEvent(key('keydown', 'Escape', { ctrlKey: true }));
+    expect(log).toHaveLength(1);
+  });
+
+  it('wheel deltas are in pixels whatever the delta mode', () => {
+    const wheels: number[] = [];
+    input.on({ zoom: (g) => wheels.push(g.wheel) });
+    for (const deltaMode of [0, 1, 2]) el.dispatchEvent(ev('wheel', { deltaY: 3, deltaMode }));
+    expect(wheels).toEqual([3, 120, 2400]);
+  });
+
+  it('destroy removes every listener', () => {
+    input.destroy();
+    el.dispatchEvent(mouse('pointerdown', 10));
+    win.dispatchEvent(mouse('pointerup', 10));
+    win.dispatchEvent(key('keydown', 'Escape'));
+    expect(log).toEqual([]);
+  });
+});

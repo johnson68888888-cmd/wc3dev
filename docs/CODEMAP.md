@@ -76,6 +76,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/input/src/gestures.test.ts` Tests: gesture recognizer.
 - `packages/input/src/bindings.ts` Action map: action name -> triggers from any device (key / mouse / touch / wheel).
 - `packages/input/src/bindings.test.ts` Tests: action map indexing.
+- `packages/input/src/input.test.ts` createInput on stub DOM targets: taps, drags, chords, device switch, keys / held, wheel units, destroy.
 - `packages/input/src/input.ts` DOM side: Pointer Events, keyboard and wheel on one element, routed to action handlers.
 - `packages/kit/src/index.ts` public API (re-exports).
 - `packages/kit/src/kit.test.ts` Vitest: material resolution, per-material merging, stakeGeo.

@@ -92,7 +92,7 @@ Read at the start of every session; update before finishing.
   `Crowd` and the GPU posing (`crowdPosition`) live in packages/figure; the game supplies gaits and skin shading.
   3544 zombies around the start view: full detail 128 calls / 5.8 M → 5.11 M → 4.71 M triangles; cheapest step
   112 calls, 4.13 M → 2.84 M → 2.43 M (phone budget 3 M).
-- Tests: `npm run check` green (57 files, 224 tests: rules, replay, save / load, restart without leaks, quality, cells,
+- Tests: `npm run check` green (59 files, 238 tests: rules, replay, save / load, restart without leaks, quality, cells,
   effects, model parts, sound graph, boss director); Playwright 14/14 (bastion3d: smoke, siege budget, no-WebGPU message, `#test-quick`, mouse+keyboard,
   touch, determinism, replay, save / load, restart leak; boss and template smoke; about 7 min).
 - Every game runs its loop with `runFrames` (packages/render): clamped dt, quality / perf feeds, and after the first
