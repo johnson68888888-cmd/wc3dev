@@ -3,6 +3,7 @@ export { bumpNormal } from './bump.ts';
 export { type CellLevel, type CellOpts, type CellPart, type Eye, InstanceCells, SHADOW_LAYER } from './cells.ts';
 export { Impacts, impactCracks } from './cracks.ts';
 export { type FrameOpts, runFrames } from './frames.ts';
+export { Flames } from './flames.ts';
 export { flameMat, type ShockMat, shockMat } from './fx-mats.ts';
 export { createRenderer, fitWindow, type RendererOpts, rendererOrStop } from './gpu.ts';
 export { sstep } from './math.ts';

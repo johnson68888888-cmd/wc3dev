@@ -91,6 +91,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/cells.ts` InstanceCells: instances split into spatial cells (per-cell culling in main and shadow passes) with distance LOD.
 - `packages/render/src/cracks.test.ts` Vitest: Impacts slot ring.
 - `packages/render/src/cracks.ts` Impacts (slam slot ring) + impactCracks: radial / cellular slam cracks from impact slots that darken, glow and fade.
+- `packages/render/src/flames.test.ts` Vitest: Flames batch fill, facing, overflow, reset.
+- `packages/render/src/flames.ts` Flames: every camera-facing flame quad in one InstancedMesh, refilled each frame.
 - `packages/render/src/frames.test.ts` runFrames feeds / clamp / first hook; fadeOut.
 - `packages/render/src/frames.ts` runFrames (frame loop: interval, clamped dt, quality + perf feeds; after the first frame `__ready` and loading fade).
 - `packages/render/src/fx-mats.ts` flameMat / shockMat: billboard flame and ground shock-ring materials.
@@ -179,7 +181,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
 - `games/bastion3d/src/events.ts` sim event kinds and the shared event buffer (sim emits, present.ts consumes).
-- `games/bastion3d/src/flames.ts` building flames: shared quad, embers, a fixed light pool on the nearest lit flames.
+- `games/bastion3d/src/flames.ts` building flames: anchors on buildings drawn by one Flames batch, embers, a fixed light pool on the nearest lit flames.
 - `games/bastion3d/src/flow.ts` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
 - `games/bastion3d/src/fx.ts` one-shot effects: shock rings, flashes, debris, ground cracks, blood decals; stepFx.
 - `games/bastion3d/src/game.ts` game state (G), economy ticks, win / lose, new game.
@@ -262,5 +264,5 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/boss/src/props.ts` arena props: dead trees, rocks, graveyard, stakes, bones, skulls.
 - `games/boss/src/sound.ts` the page's Sfx instance.
 - `games/boss/src/stage.ts` renderer, night stage, autoQuality, lights following the boss, graded post.
-- `games/boss/src/torches.ts` brazier torches: flames, flickering lights, embers.
+- `games/boss/src/torches.ts` brazier torches: flames (one Flames batch), flickering lights, embers.
 - `games/boss/src/uniforms.ts` shared TSL uniforms: time, rage, impact slots.

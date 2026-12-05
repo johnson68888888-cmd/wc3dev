@@ -43,6 +43,8 @@ export const STAGE = {
 /** Building flames: a fixed pool of flickering point lights goes to the lit flames nearest the camera (a constant
  *  light count, so lit shaders never recompile when a tower is built or a building catches fire). */
 export const FLAMES = {
+  /** Flames drawn at most (torches, braziers, burning buildings). */
+  max: 256,
   lights: 4,
   /** Light intensity and range per unit of flame size. */
   intensity: 18,

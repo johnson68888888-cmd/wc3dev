@@ -17,7 +17,8 @@ surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise colour
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, fog, env, hemi, shadowed moon, key light, sky dome (follows the camera); numbers: STAGE table
 gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline
-flameMat(time); shockMat(color, blending, inner): { mat, uT }; makePoints(n, color, blending): Points // .sprite
+flameMat(time, seed?); shockMat(color, blending, inner): { mat, uT }; makePoints(n, color, blending): Points
+new Flames(time, max, w, h) // .mesh; per frame push(x, y, z, s, seed, eye) each flame, then end(): one draw call
 new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow?, shadowLayer? }) // .group; add(key)
   // → slot, set(slot, m4), remove(slot), update() per frame; one InstancedMesh per (model, part), created up front;
   // shadowLayer: one merged shadow proxy per model on that layer

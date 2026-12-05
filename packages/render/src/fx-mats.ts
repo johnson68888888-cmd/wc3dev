@@ -17,14 +17,17 @@ import * as THREE from 'three/webgpu';
 import { sstep } from './math.ts';
 import { fbm, snoise } from './noise.ts';
 
-/** Additive flame for a camera-facing plane; the noise seed comes from the mesh position, so one material serves all. */
-export function flameMat(time: THREE.Node<'float'>): THREE.MeshBasicNodeMaterial {
+/**
+ * Additive flame for a camera-facing plane. Noise seed: `seed`, else the mesh position (one material serves every
+ * flame mesh).
+ */
+export function flameMat(time: THREE.Node<'float'>, seed?: THREE.Node<'float'>): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   m.blending = THREE.AdditiveBlending;
   m.side = THREE.DoubleSide;
   const p = vec2(uv().x.mul(2).sub(1), uv().y);
-  const seed = dot(modelPosition, vec3(1.7, 0.31, 2.3));
-  const n = fbm(vec3(p.x.mul(2.2), p.y.mul(2.5).sub(time.mul(2.8)), seed));
+  const s = seed ?? dot(modelPosition, vec3(1.7, 0.31, 2.3));
+  const n = fbm(vec3(p.x.mul(2.2), p.y.mul(2.5).sub(time.mul(2.8)), s));
   const w = p.y.oneMinus().mul(0.62).add(0.04);
   const x = abs(p.x.add(n.mul(0.35).mul(p.y)));
   const body = smoothstep(w.mul(0.25), w, x)

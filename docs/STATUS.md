@@ -64,14 +64,19 @@ Read at the start of every session; update before finishing.
   smoke test checks the phone budget at full detail. The bastion3d boss uses the same rig.
 - Buildings in bastion3d are `ModelInstances` (packages/render): one InstancedMesh per (model, material), slots
   added / removed as buildings come and go, anchor groups keep position, turret and flames; each model's shadow is
-  one merged proxy on `SHADOW_LAYER` (`shadowLayer`). A base of 60 buildings with 30 soldiers and 300 zombies:
-  777 → 221 → 192 draw calls; at the cheapest step 209 → 179 (phone budget 150); no late pipelines.
+  one merged proxy on `SHADOW_LAYER` (`shadowLayer`). All triplanar surfaces of a model are one part: the eight
+  surface patterns are layers of one array texture pair and `SURF_MAT` picks the layer per vertex (`mergeLayers`).
+  Flames (bastion3d buildings, boss torches) are one `Flames` instanced batch. A base of 60 buildings with 30
+  soldiers and 300 zombies: 777 → 221 → 192 → 144 draw calls; at the cheapest step 209 → 179 → 129 (phone budget
+  150); no late pipelines.
 - Zombie crowds have three LODs (`figure` `lod` 0 / 1 / 2: about 4.5k / 1.2k / 0.6k triangles): detailed and
   shadow-casting within 34 m, coarsest beyond 70 m, both radii × the detail level's `lod` (`CROWD_LOD`). 3544 zombies
   around the start view: full detail 141 calls / 5.8 M triangles; cheapest step 4.13 M → 2.84 M (phone budget 3 M).
-- Tests: `npm run check` green (39 files, 126 tests: rules, replay, save / load, restart without leaks, quality, cells);
+- Tests: `npm run check` green (42 files, 132 tests: rules, replay, save / load, restart without leaks, quality, cells);
   Playwright 13/13 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
   save / load, restart leak; boss and template smoke; about 6 min).
+- Every game runs its loop with `runFrames` (packages/render): clamped dt, quality / perf feeds, and after the first
+  frame `window.__ready` (e2e `openGame` waits for it) and the loading fade.
 - Every game draws one warm-up frame (`warmUp`, packages/render) before its loop: no shader / pipeline compiles
   during play (bastion3d compiled 19 pipelines at start / first wave before, boss 2 at the first slam).
 - GPU resource lifetime is tested (`e2e/leak.spec.ts`): rounds with buildings, soldiers and zombies, then restart;
@@ -88,9 +93,9 @@ Read at the start of every session; update before finishing.
    sim step goes over budget (`npm run bench`).
 2. Rest of step 4: zombie crowd via compute; tune `DETAIL` levels (bloom, shadow distance) on real phones.
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
-3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 179 calls / 3.07 M (phone 150 / 3 M).
-   Each building model still has ~10 materials (Kit palette) in the main pass. Next: one building material
-   (texture array + per-vertex material index) → 1 main-pass call per model kind.
+3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 129 calls / 3.07 M (phone 150 / 3 M).
+   Triangles are the limit now (zombie crowds, forest). Each model kind still draws its non-surface materials
+   (metal, cloth, burlap, glow) separately.
    Scenario checks used for the numbers here are ad-hoc Playwright scripts; a `@perf` scenario test (base + 3000
    zombies) on a GPU machine would keep them.
 
