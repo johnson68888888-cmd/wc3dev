@@ -174,7 +174,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: per-instance pose / walk / attack / death animation, skin shading, veins, eyes, rim.
 - `games/bastion3d/src/crowd-models.ts` crowd geometry: zombie variants (near / far LOD), ranger, sniper, attack pivots.
-- `games/bastion3d/src/crowd.ts` Crowd: one instanced crowd mesh with per-instance pose / animation / colour attributes.
+- `games/bastion3d/src/crowd.ts` Crowd: one instanced crowd mesh with per-instance pose / animation / colour attributes; optional coarser shadow-only proxy.
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrade levels, repair base, wall upgrade cost.
 - `games/bastion3d/src/data/game.ts` game numbers: start resources, economy tick, wave schedule and mix, dormant groups.

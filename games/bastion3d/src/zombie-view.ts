@@ -17,11 +17,13 @@ const zMats = [
   crowdMat({ kind: 'runner', piv: ZPIV, atk: ZT[1].atk, ns: 7, bump: 0.008, rim: [0.1, 0.065, 0.04] }),
   crowdMat({ kind: 'zombie', piv: FPIV, atk: ZT[2].atk, ns: 4, bump: 0.012, rim: [0.06, 0.11, 0.04] }),
 ];
-const zCrowds = ZGEO.map((vs, t) => vs.map((v) => new Crowd(v.hi, zMats[t], [1000, 800, 400][t])));
+// near zombies cast shadows with the far LOD geometry
+const zCrowds = ZGEO.map((vs, t) => vs.map((v) => new Crowd(v.hi, zMats[t], [1000, 800, 400][t], { shadow: v.lo })));
 // far and distant LODs: low-poly, no shadow casting
-const zCrowdsLo = ZGEO.map((vs, t) => vs.map((v) => new Crowd(v.lo, zMats[t], [MAXZ, 2000, 800][t])));
-const zCrowdsLo2 = ZGEO.map((vs, t) => vs.map((v) => new Crowd(v.lo2, zMats[t], [MAXZ, 2000, 800][t])));
-for (const set of [zCrowdsLo, zCrowdsLo2]) for (const vs of set) for (const c of vs) c.mesh.castShadow = false;
+const lo = (key: 'lo' | 'lo2'): Crowd[][] =>
+  ZGEO.map((vs, t) => vs.map((v) => new Crowd(v[key], zMats[t], [MAXZ, 2000, 800][t], { shadow: false })));
+const zCrowdsLo = lo('lo');
+const zCrowdsLo2 = lo('lo2');
 const _frus = new THREE.Frustum(),
   _pm = new THREE.Matrix4(),
   _sph = new THREE.Sphere();
