@@ -15,7 +15,7 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
   rows 0..n-1 live, remove moves the last row in; schema value: ctor or `[ctor, perRow]`.
 - `createSaveSlots<T>(db)` → `{ put(slot, save), get(slot) → T | undefined, remove(slot) }` IndexedDB, structured clone.
 - `createGridHash({ cell, minX, minZ, cols, rows })` → `{ build(n, xs, zs), each(x, z, r, fn(i, d2), limit?),
-  gather(x, z, r, limit?) → count, hits, hitD2 }`; positions are copied at build. Hot callers use gather (inline loop).
+  gather(x, z, r, limit?) → count, hits, hitD2 }`; positions copied at build; each is re-entrant, gather is not.
 - `createMinHeap(cap = 64)` → `{ size, topKey, push(key, value), pop() → value, clear() }` float32 keys, int32 values.
 - `createPool(make, reset)` → `{ get(), release(o), used }`.
 - `createShake(decay, freq, scale)` → `{ off, add(a), step(dt, t) }` camera shake offset from noise.

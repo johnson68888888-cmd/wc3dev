@@ -23,11 +23,11 @@ export class GridHash {
   // positions copied in list order: scans read memory sequentially instead of xs[list[q]]
   private sx = new Float64Array(64);
   private sz = new Float64Array(64);
-  // query cell bounds, set by bounds()
-  private x0 = 0;
-  private x1 = 0;
-  private z0 = 0;
-  private z1 = 0;
+  // points indexed by the last build; `each` hits, stacked for nested calls
+  private count = 0;
+  private stackIdx = new Int32Array(64);
+  private stackD2 = new Float64Array(64);
+  private top = 0;
 
   constructor(o: GridHashOptions) {
     this.o = o;
@@ -38,6 +38,8 @@ export class GridHash {
   /** Index points 0..n-1 at (xs[i], zs[i]). Positions are copied: queries measure from where points were here. */
   build(n: number, xs: ArrayLike<number>, zs: ArrayLike<number>): void {
     if (this.list.length < n) this.grow(n * 2);
+    this.count = n;
+    this.top = 0;
     const { start, fill, key, list, sx, sz } = this;
     const cells = fill.length;
     start.fill(0);
@@ -58,22 +60,14 @@ export class GridHash {
 
   /** Calls fn(i, d2) for each indexed point within r of (x, z); skips i >= limit (points removed since build). */
   each(x: number, z: number, r: number, fn: (i: number, d2: number) => void, limit = Number.POSITIVE_INFINITY): void {
-    this.bounds(x, z, r);
-    const { start, list, sx, sz, x0, x1, z1 } = this;
-    const cols = this.o.cols;
-    const rr = r * r;
-    // a row's cells are adjacent in the sorted list: scan cells x0..x1 of each row as one run
-    for (let gz = this.z0; gz <= z1; gz++) {
-      const end = start[gz * cols + x1 + 1];
-      for (let q = start[gz * cols + x0]; q < end; q++) {
-        const dx = sx[q] - x;
-        const dz = sz[q] - z;
-        const d2 = dx * dx + dz * dz;
-        if (d2 > rr) continue;
-        const i = list[q];
-        if (i < limit) fn(i, d2);
-      }
-    }
+    // hits go on a stack past those of the calls in progress: fn may query again (nested each or gather)
+    const at = this.top;
+    if (this.stackIdx.length < at + this.count) this.growStack(at + this.count);
+    const { stackIdx, stackD2 } = this;
+    const end = at + this.scan(x, z, r, limit, stackIdx, stackD2, at);
+    this.top = end;
+    for (let k = at; k < end; k++) fn(stackIdx[k], stackD2[k]);
+    this.top = at;
   }
 
   /**
@@ -81,12 +75,20 @@ export class GridHash {
    * instead of through a shared (megamorphic, never inlined) callback. Not re-entrant: read before the next gather.
    */
   gather(x: number, z: number, r: number, limit = Number.POSITIVE_INFINITY): number {
-    this.bounds(x, z, r);
-    const { start, list, sx, sz, hits, hitD2, x0, x1, z1 } = this;
+    return this.scan(x, z, r, limit, this.hits, this.hitD2, 0);
+  }
+
+  /** Writes points within r of (x, z) and below limit to idx / d2s from `at`; returns how many. */
+  private scan(x: number, z: number, r: number, limit: number, idx: Int32Array, d2s: Float64Array, at: number): number {
+    const { start, list, sx, sz } = this;
     const cols = this.o.cols;
+    const x0 = this.cx(x - r);
+    const x1 = this.cx(x + r);
+    const z1 = this.cz(z + r);
     const rr = r * r;
-    let n = 0;
-    for (let gz = this.z0; gz <= z1; gz++) {
+    let n = at;
+    // a row's cells are adjacent in the sorted list: scan cells x0..x1 of each row as one run
+    for (let gz = this.cz(z - r); gz <= z1; gz++) {
       const end = start[gz * cols + x1 + 1];
       for (let q = start[gz * cols + x0]; q < end; q++) {
         const dx = sx[q] - x;
@@ -95,11 +97,20 @@ export class GridHash {
         if (d2 > rr) continue;
         const i = list[q];
         if (i >= limit) continue;
-        hits[n] = i;
-        hitD2[n++] = d2;
+        idx[n] = i;
+        d2s[n++] = d2;
       }
     }
-    return n;
+    return n - at;
+  }
+
+  private growStack(cap: number): void {
+    const idx = new Int32Array(cap * 2);
+    const d2 = new Float64Array(cap * 2);
+    idx.set(this.stackIdx);
+    d2.set(this.stackD2);
+    this.stackIdx = idx;
+    this.stackD2 = d2;
   }
 
   private grow(cap: number): void {
@@ -109,13 +120,6 @@ export class GridHash {
     this.sz = new Float64Array(cap);
     this.hits = new Int32Array(cap);
     this.hitD2 = new Float64Array(cap);
-  }
-
-  private bounds(x: number, z: number, r: number): void {
-    this.x0 = this.cx(x - r);
-    this.x1 = this.cx(x + r);
-    this.z0 = this.cz(z - r);
-    this.z1 = this.cz(z + r);
   }
 
   private cx(x: number): number {

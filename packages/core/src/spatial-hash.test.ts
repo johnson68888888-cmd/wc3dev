@@ -44,3 +44,14 @@ it('measures distances from the positions at build time', () => {
   xs[1] = 1;
   expect(g.gather(1, 1, 1)).toBe(1);
 });
+
+it('allows a query from inside an each visitor', () => {
+  const g = createGridHash({ cell: 1, minX: 0, minZ: 0, cols: 8, rows: 8 });
+  g.build(4, [1, 1.5, 6, 6.5], [1, 1, 6, 6]);
+  const pairs: string[] = [];
+  g.each(1, 1, 1, (i) => {
+    g.each(6, 6, 1, (j) => pairs.push(`${i}-${j}`));
+    g.gather(6, 6, 1);
+  });
+  expect(pairs.sort()).toEqual(['0-2', '0-3', '1-2', '1-3']);
+});
