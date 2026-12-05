@@ -44,18 +44,24 @@ export interface SurfOpts {
 
 const v3 = (c: Rgb): THREE.Node<'vec3'> => vec3(c[0], c[1], c[2]);
 
-/** Noise layers shared by colour, roughness, normal and glow. */
-function layers(o: SurfOpts) {
-  const pos = o.world ? positionWorld : positionGeometry;
-  const P = pos.mul(o.ns ?? 2);
+/** Three noise octaves at `P` (broad, medium, fine), crevices where the medium one dips, and a bump height. */
+export function surfNoise(P: THREE.Node<'vec3'>): { n1: F; n2: F; n3: F; crev: F; h: F } {
   const n1 = fbm(P);
   const n2 = fbm(P.mul(3.1).add(7.3));
   const n3 = snoise(P.mul(9).add(3.1));
   const crev = sstep(0.05, -0.45, n2);
+  return { n1, n2, n3, crev, h: n1.mul(0.55).add(n2.mul(0.35)).add(n3.mul(0.1)) };
+}
+
+/** Noise layers shared by colour, roughness, normal and glow. */
+function layers(o: SurfOpts) {
+  const pos = o.world ? positionWorld : positionGeometry;
+  const P = pos.mul(o.ns ?? 2);
+  const { n1, n2, n3, crev, h: h0 } = surfNoise(P);
   let col = mix(v3(o.a), v3(o.b), smoothstep(-0.35, 0.45, n1));
   col = mix(col, v3(o.c), smoothstep(0.25, 0.75, n2).mul(o.cmix ?? 0.6));
   col = mix(col.mul(n3.mul(0.2).add(0.9)), v3(o.d), crev.mul(o.dmix ?? 0.7));
-  let h: F = n1.mul(0.55).add(n2.mul(0.35)).add(n3.mul(0.1));
+  let h: F = h0;
   let vein: F = float(0);
   let rust: F = float(0);
   if (o.kind === 'veins') {

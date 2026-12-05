@@ -1,7 +1,7 @@
 // Ground: a 240 m terrain plate rising into hills, with noise mud, grass, stones, puddles and slam cracks (TSL).
 import { fbm3, smooth } from '@wc3dev/core';
 import { heightField } from '@wc3dev/procgeo';
-import { bumpNormal, fbm, impactCracks, snoise, sstep } from '@wc3dev/render';
+import { bumpNormal, fbm, impactCracks, snoise, surfNoise } from '@wc3dev/render';
 import { clamp, mix, positionGeometry, smoothstep, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { GROUND } from './data/demo.ts';
@@ -17,11 +17,7 @@ export function groundH(x: number, z: number): number {
 function groundMat(): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
   const o = positionGeometry;
-  const P = o.mul(0.55);
-  const n1 = fbm(P);
-  const n2 = fbm(P.mul(3.1).add(7.3));
-  const n3 = snoise(P.mul(9).add(3.1));
-  const crev = sstep(0.05, -0.45, n2);
+  const { n1, n3, crev, h: h0 } = surfNoise(o.mul(0.55));
   const base = mix(vec3(0.05, 0.042, 0.032), vec3(0.035, 0.03, 0.024), smoothstep(-0.35, 0.45, n1));
   let col = mix(base.mul(n3.mul(0.2).add(0.9)), vec3(0.012, 0.01, 0.008), crev.mul(0.7));
   const puddle = smoothstep(0.4, 0.48, fbm(o.mul(0.09).add(11)));
@@ -34,10 +30,7 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   col = col.mul(mix(1, 0.4, puddle));
   const hit = impactCracks(col, o.xz, GU.uTime, IMPACTS).toVar();
   m.colorNode = vec4(hit.rgb, 1);
-  const h = n1
-    .mul(0.55)
-    .add(n2.mul(0.35))
-    .add(n3.mul(0.1))
+  const h = h0
     .add(stones.mul(0.7))
     .sub(puddle.mul(0.5))
     .add(grass.mul(0.2).mul(snoise(o.mul(14))));

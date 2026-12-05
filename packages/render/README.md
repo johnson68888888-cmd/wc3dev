@@ -9,7 +9,7 @@ fitWindow(renderer, camera)                  // canvas at window size, camera as
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all shown, unculled (compile all)
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready
 release(root)                                // subtree left the scene for good: free per-object GPU state
-snoise(p: vec3), fbm(p: vec3): float // TSL noise, about [-1, 1]
+snoise(p: vec3), fbm(p: vec3): float // TSL noise, about [-1, 1]; surfNoise(P): { n1, n2, n3, crev, h } (surfMat's)
 new Impacts(n): { add(x, z, t, strength?), node } // ring of slam slots for the ground shader
 impactCracks(col, xz, uTime, impacts): vec4 // slam cracks: (darkened colour, glow)
 sstep(a, b, x): float // smoothstep allowing a > b (undefined in WGSL); bumpNormal(height, scale): vec3 normalNode
