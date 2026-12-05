@@ -9,6 +9,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `.github/workflows/ci.yml` check + build + Playwright smoke on every push
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
 - `scripts/alloc.mjs` `npm run alloc -- <game>`: unminified build + Chromium heap sampling, top allocation sites per frame.
+- `scripts/docs.test.ts` Vitest: purpose line atop each source file, CODEMAP complete and current, package READMEs ≤ 40 lines naming every exported value.
 - `scripts/new-game.mjs` `npm run new-game <name>`: copies games/_template to games/<name>, renames, installs.
 - `scripts/tsc-sims.mjs` Type-checks every `games/*/tsconfig.sim.json` (sim must build without DOM).
 
@@ -48,6 +49,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/spatial-hash.ts` Uniform-grid spatial hash rebuilt per step by counting sort.
 - `packages/core/src/step-loop.test.ts` Tests: step-loop.
 - `packages/core/src/step-loop.ts` Fixed-step simulation clock with render interpolation alpha.
+- `packages/devtools/src/error-overlay.test.ts` errorOverlay: error / rejection texts, load-timeout note only before __ready.
 - `packages/devtools/src/error-overlay.ts` on-page error report: uncaught errors, rejections, load timeout (errorOverlay).
 - `packages/devtools/src/frame-cost.test.ts` frameCost: GPU wait per frame (WebGPU / WebGL 2), warm-up frames dropped.
 - `packages/devtools/src/frame-cost.ts` `frameCost`: mean / worst frame time including GPU work, last frame's stats.
@@ -94,6 +96,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/procgeo/src/rig.ts` rig helpers: add, joint, spike, cone.
 - `packages/procgeo/src/rigid-skin.test.ts` bakeRigid: per-material merge, rest pose, parts follow joints.
 - `packages/procgeo/src/rigid-skin.ts` bakeRigid: jointed rig → one skinned mesh per material (rigid binding).
+- `packages/procgeo/src/shapes.test.ts` Shape builders and mesh ops: sizes, placement, seams, two-sided shells, xf, merge.
 - `packages/procgeo/src/shapes.ts` roughBox, prismGeo, beamGeo, ragGeo.
 - `packages/procgeo/src/tube.test.ts` Vitest: tube radius profile, caps and cross-section; spikes; crowd tags.
 - `packages/procgeo/src/tube.ts` tubes along a spine (tubeGeo) and spikeGeo.
@@ -276,6 +279,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, attacks, separation, sliding movement.
 - `games/bastion3d/src/zombie-view.ts` zombie crowds (near / far LOD), frustum test (inView), blob shadows, health bars.
 - `games/bastion3d/src/zombies.ts` zombie store (structure of arrays), spatial queries, damage and waking.
+- `games/bastion3d/vite.config.js` Shared single-file build config.
 
 ## games/boss
 - `games/boss/index.html` page: CSS, title card, `#hud` root, loading / error overlay; loads `src/main.ts`.
@@ -298,3 +302,4 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/boss/src/stage.ts` renderer, night stage, autoQuality, lights following the boss, graded post.
 - `games/boss/src/torches.ts` brazier torches: flames (one Flames batch), flickering lights, embers.
 - `games/boss/src/uniforms.ts` shared TSL uniforms: time, rage, impact slots.
+- `games/boss/vite.config.js` Shared single-file build config.

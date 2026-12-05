@@ -3,7 +3,7 @@ export type { HairOpts, HeadOpts, TorsoOpts } from './body.ts';
 export type { BeltOpts, HatOpts, HatType, SkirtOpts } from './clothing.ts';
 export { Crowd, type CrowdOpts } from './crowd.ts';
 export { type CrowdAnim, crowdPosition, type PoseAngles } from './crowd-pose.ts';
-export { Figure, figureGeo } from './figure.ts';
+export { type Figure, figureGeo } from './figure.ts';
 export type { WeaponOpts, WeaponType } from './gear.ts';
 export type { ArmOpts, HandOpts, LegOpts } from './limbs.ts';
 export type { FigRagOpts, FigureOpts, Paint, Prims, Radius } from './prims.ts';
