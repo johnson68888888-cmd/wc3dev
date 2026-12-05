@@ -4,7 +4,16 @@ import { V3 } from '@wc3dev/procgeo';
 import { PlacementGhost } from '@wc3dev/rts';
 import * as THREE from 'three';
 import { modelFor } from './building-models.ts';
-import { BLD, type Footprint, footprint, placeCheck, sawPreview, WALL_LINE_MAX, wallLine } from './buildings.ts';
+import {
+  BLD,
+  type Building,
+  type Footprint,
+  footprint,
+  placeCheck,
+  sawPreview,
+  WALL_LINE_MAX,
+  wallLine,
+} from './buildings.ts';
 import { groundAt, input, toScreen } from './camera.ts';
 import { command } from './commands.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
@@ -205,36 +214,36 @@ export function placeCommit(): void {
   if (built && !def.wall && !input.held('multi')) cancelPlace();
 }
 
-/** Selects the soldier nearest to screen point (x, y), else the building there; add toggles into the selection. */
-export function clickSelect(x: number, y: number, add: boolean): void {
+/** Live soldier drawn nearest to screen point (x, y), within 26 px. */
+function soldierAt(x: number, y: number): Soldier | null {
   let best: Soldier | null = null;
   let bd = 26 * 26;
   for (const s of SOL) {
     if (!s.alive) continue;
     const [sx, sy, sz] = toScreen(s.x, 1, s.z);
-    if (sz > 1) continue;
     const d = (sx - x) ** 2 + (sy - y) ** 2;
-    if (d < bd) {
+    if (sz <= 1 && d < bd) {
       bd = d;
       best = s;
     }
   }
-  if (best) {
-    if (!add) selectNone();
-    if (add && sel.units.has(best)) sel.units.delete(best);
-    else sel.units.add(best);
-    sel.b = null;
-    return;
-  }
-  if (!groundAt(x, y, _gp)) {
-    selectNone();
-    return;
-  }
-  const c = cellIdx(_gp.x, _gp.z);
-  if (c >= 0 && gBlock[c] === 2) {
-    selectNone();
-    sel.b = BLD[gBld[c]];
-    return;
-  }
-  if (!add) selectNone();
+  return best;
+}
+
+/** Building on the ground under screen point (x, y). */
+function buildingAt(x: number, y: number): Building | null {
+  const c = groundAt(x, y, _gp) ? cellIdx(_gp.x, _gp.z) : -1;
+  return c >= 0 && gBlock[c] === 2 ? BLD[gBld[c]] : null;
+}
+
+/** Selects the soldier nearest to screen point (x, y), else the building there; add toggles into the selection. */
+export function clickSelect(x: number, y: number, add: boolean): void {
+  const s = soldierAt(x, y);
+  const b = s ? null : buildingAt(x, y);
+  if (!add || b) selectNone();
+  if (b) sel.b = b;
+  if (!s) return;
+  if (add && sel.units.has(s)) sel.units.delete(s);
+  else sel.units.add(s);
+  sel.b = null;
 }

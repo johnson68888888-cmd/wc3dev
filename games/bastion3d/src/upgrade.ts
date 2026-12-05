@@ -118,6 +118,14 @@ const NEIGHBOURS = [
   [0, -1],
 ] as const;
 
+/** Live wall segment on cell (x, z), if any. */
+function wallAt(x: number, z: number): Building | null {
+  if (!inMap(x, z)) return null;
+  const id = gBld[z * N + x];
+  const o = id < 0 ? null : BLD[id];
+  return o?.alive && o.def.wall ? o : null;
+}
+
 /** Connected (4-neighbour) wall segments starting at b, breadth first, filtered by pred. */
 export function wallRun(b: Building, pred: (w: Building) => boolean, cap = 400): Building[] {
   const out: Building[] = [];
@@ -127,15 +135,10 @@ export function wallRun(b: Building, pred: (w: Building) => boolean, cap = 400):
     const w = q[h];
     if (pred(w)) out.push(w);
     const c = w.cells[0];
-    const x = c % N;
-    const z = (c / N) | 0;
     for (const [dx, dz] of NEIGHBOURS) {
-      if (!inMap(x + dx, z + dz)) continue;
-      const id = gBld[(z + dz) * N + x + dx];
-      if (id < 0 || seen.has(id)) continue;
-      const o = BLD[id];
-      if (!o.alive || !o.def.wall) continue;
-      seen.add(id);
+      const o = wallAt((c % N) + dx, ((c / N) | 0) + dz);
+      if (!o || seen.has(o.id)) continue;
+      seen.add(o.id);
       q.push(o);
     }
   }

@@ -42,20 +42,20 @@ function blurInto(src: Float32Array, dst: Float32Array, r: number): void {
 /** Building cells at 1 and a ring of 0.75 around non-wall buildings. */
 function trampled(blds: readonly Building[]): void {
   _sA.fill(0);
-  for (const b of blds) {
-    if (!b.alive) continue;
-    const r = b.def.wall ? 0 : 2;
-    const w = b.def.w;
-    const ix0 = Math.floor(b.x + HALF - w / 2);
-    const iz0 = Math.floor(b.z + HALF - w / 2);
-    for (let dz = -r; dz < w + r; dz++)
-      for (let dx = -r; dx < w + r; dx++) {
-        const x = ix0 + dx;
-        const z = iz0 + dz;
-        const v = dx >= 0 && dz >= 0 && dx < w && dz < w ? 1 : 0.75;
-        if (inMap(x, z)) _sA[z * N + x] = Math.max(_sA[z * N + x], v);
-      }
-  }
+  for (const b of blds) if (b.alive) stamp(b);
+}
+function stamp(b: Building): void {
+  const r = b.def.wall ? 0 : 2;
+  const w = b.def.w;
+  const ix0 = Math.floor(b.x + HALF - w / 2);
+  const iz0 = Math.floor(b.z + HALF - w / 2);
+  for (let dz = -r; dz < w + r; dz++)
+    for (let dx = -r; dx < w + r; dx++) {
+      const x = ix0 + dx;
+      const z = iz0 + dz;
+      const v = dx >= 0 && dz >= 0 && dx < w && dz < w ? 1 : 0.75;
+      if (inMap(x, z)) _sA[z * N + x] = Math.max(_sA[z * N + x], v);
+    }
 }
 
 const tramp = new Float32Array(NN);

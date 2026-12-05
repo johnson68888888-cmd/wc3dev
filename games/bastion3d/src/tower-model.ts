@@ -50,38 +50,37 @@ function towerTop(k: Kit, lvl: number): void {
   k.cyl('metal', 0.15, 0.09, 0.16, [0.75, 5.55, 0.75], [0, 0, 0], 8);
   k.banner({ p: [-0.9, 6.1, -0.9], h: 1.6, w: 0.38, len: 0.6, ry: Math.PI * 0.75 });
 }
-/** Level 2: iron bands and shields; level 3: finial, second banner, braziers. */
-function towerExtras(k: Kit, lvl: number): void {
-  if (lvl >= 2) {
-    for (const s of [-1, 1])
-      for (const y of [4.75, 5.25]) {
-        k.box('metal', 2.06, 0.05, 0.03, [0, y, s * 1.0], [0, 0, 0], 0);
-        k.box('metal', 0.03, 0.05, 2.06, [s * 1.0, y, 0], [0, 0, 0], 0);
-      }
-    // round shields hung on the parapet, two per side
-    for (let i = 0; i < 4; i++)
-      for (const o of [-0.45, 0.45]) {
-        const a = (i * Math.PI) / 2;
-        const ca = Math.cos(a);
-        const sa = Math.sin(a);
-        const p: [number, number, number] = [sa * 1.03 + ca * o, 5.0, ca * 1.03 - sa * o];
-        k.cyl('wood', 0.2, 0.2, 0.04, p, Math.abs(ca) > 0.5 ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2], 12);
-        k.put('metal', xf(new THREE.SphereGeometry(0.05, 8, 6), [p[0] + sa * 0.03, p[1], p[2] + ca * 0.03]));
-      }
-  }
-  if (lvl >= 3) {
-    k.cone('metal', 0.07, 0.7, [0, 7.85, 0], 6);
-    k.put('metal', xf(new THREE.SphereGeometry(0.09, 8, 6), [0, 7.55, 0]));
-    k.banner({ p: [0.9, 6.1, 0.9], h: 1.6, w: 0.38, len: 0.6, ry: -Math.PI * 0.25 });
-    for (const s of [-1, 1]) {
-      k.box('rock', 0.36, 0.5, 0.36, [s * 1.35, 0.25, 1.35], [0, 0, 0], 0.03);
-      k.cyl('metal', 0.26, 0.14, 0.2, [s * 1.35, 0.6, 1.35], [0, 0, 0], 10);
-      k.cyl('glow', 0.2, 0.2, 0.02, [s * 1.35, 0.69, 1.35], [0, 0, 0], 10);
+/** Level 2: iron bands and round shields hung on the parapet, two per side. */
+function towerIron(k: Kit): void {
+  for (const s of [-1, 1])
+    for (const y of [4.75, 5.25]) {
+      k.box('metal', 2.06, 0.05, 0.03, [0, y, s * 1.0], [0, 0, 0], 0);
+      k.box('metal', 0.03, 0.05, 2.06, [s * 1.0, y, 0], [0, 0, 0], 0);
     }
+  for (let i = 0; i < 4; i++)
+    for (const o of [-0.45, 0.45]) {
+      const a = (i * Math.PI) / 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const p: [number, number, number] = [sa * 1.03 + ca * o, 5.0, ca * 1.03 - sa * o];
+      k.cyl('wood', 0.2, 0.2, 0.04, p, Math.abs(ca) > 0.5 ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2], 12);
+      k.put('metal', xf(new THREE.SphereGeometry(0.05, 8, 6), [p[0] + sa * 0.03, p[1], p[2] + ca * 0.03]));
+    }
+}
+/** Level 3: finial, second banner, braziers. */
+function towerCrown(k: Kit): void {
+  k.cone('metal', 0.07, 0.7, [0, 7.85, 0], 6);
+  k.put('metal', xf(new THREE.SphereGeometry(0.09, 8, 6), [0, 7.55, 0]));
+  k.banner({ p: [0.9, 6.1, 0.9], h: 1.6, w: 0.38, len: 0.6, ry: -Math.PI * 0.25 });
+  for (const s of [-1, 1]) {
+    k.box('rock', 0.36, 0.5, 0.36, [s * 1.35, 0.25, 1.35], [0, 0, 0], 0.03);
+    k.cyl('metal', 0.26, 0.14, 0.2, [s * 1.35, 0.6, 1.35], [0, 0, 0], 10);
+    k.cyl('glow', 0.2, 0.2, 0.02, [s * 1.35, 0.69, 1.35], [0, 0, 0], 10);
   }
 }
 export function towerModel(k: Kit, lvl: number): void {
   towerFrame(k, lvl);
   towerTop(k, lvl);
-  towerExtras(k, lvl);
+  if (lvl >= 2) towerIron(k);
+  if (lvl >= 3) towerCrown(k);
 }

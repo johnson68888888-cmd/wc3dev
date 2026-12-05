@@ -42,42 +42,49 @@ export function inView(x: number, y: number, z: number, r: number): boolean {
   _sph.radius = r;
   return _frus.intersectsSphere(_sph);
 }
+const allCrowds = [zCrowds, zCrowdsLo, zCrowdsLo2].flat(2);
+/** Per-frame view numbers shared by the per-zombie draw (no closure per frame). */
+const fv = { a: 1, lag: 0, near2: 0, far2: 0, cx: 0, cy2: 0, cz: 0 };
+
 /** `a` = loop.alpha: 0 shows the previous step, 1 the current one; timers lag by the same amount. */
 export function zRender(a: number): void {
-  const lag = (1 - a) / SIM_HZ;
-  for (const vs of zCrowds) for (const c of vs) c.begin();
-  for (const vs of zCrowdsLo) for (const c of vs) c.begin();
-  for (const vs of zCrowdsLo2) for (const c of vs) c.begin();
+  fv.a = a;
+  fv.lag = (1 - a) / SIM_HZ;
   // LOD radii shrink with the detail level, like the forest LOD
-  const near2 = (CROWD_LOD.zombieNear * detail.lod) ** 2;
-  const far2 = (CROWD_LOD.zombieFar * detail.lod) ** 2;
-  const cpx = camera.position.x;
-  const cpy = camera.position.y;
-  const cpz = camera.position.z;
-  for (let i = 0; i < Z.n; i++) {
-    const type = Z.type[i];
-    if (type === 3) continue;
-    const x = lerp(Z.px[i], Z.x[i], a);
-    const z = lerp(Z.pz[i], Z.z[i], a);
-    const mt = Math.max(0, Z.mt[i] - lag);
-    if (!inView(x, 1, z, 2.5)) continue;
-    const k = i * 3;
-    const st = Z.state[i];
-    let y = 0;
-    if (st === 2 && type === 2) y = -Math.max(0, mt - 2.4) * 0.3;
-    const d2 = (x - cpx) ** 2 + cpy * cpy * 0.25 + (z - cpz) ** 2;
-    const v = ZGEO[type].length > 1 && Z.vr[i] > 0.5 ? 1 : 0;
-    const far = d2 > near2;
-    let cr = d2 > far2 ? zCrowdsLo2[type][v] : far ? zCrowdsLo[type][v] : zCrowds[type][v];
-    if (!far && cr.n >= cr.max) cr = zCrowdsLo[type][v];
-    if (st < 2 || mt < 2.4) blobPush(x, z, ZT[type].rad * 1.5 * Z.sc[i]);
-    const yaw = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
-    const ph = lerp(Z.pph[i], Z.ph[i], a);
-    cr.push(x, y, z, yaw, Z.sc[i], ph, Z.mode[i], mt, Z.vr[i], Z.tint[k], Z.tint[k + 1], Z.tint[k + 2]);
-    if (st < 2 && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < 4)
-      hpPush(x, (type === 2 ? 2.3 : 2.0) * Z.sc[i], z, type === 2 ? 1.1 : 0.7, Z.hp[i] / Z.mhp[i]);
-  }
-  for (const vs of zCrowds) for (const c of vs) c.end();
-  for (const vs of zCrowdsLo) for (const c of vs) c.end();
-  for (const vs of zCrowdsLo2) for (const c of vs) c.end();
+  fv.near2 = (CROWD_LOD.zombieNear * detail.lod) ** 2;
+  fv.far2 = (CROWD_LOD.zombieFar * detail.lod) ** 2;
+  fv.cx = camera.position.x;
+  fv.cy2 = camera.position.y ** 2 * 0.25;
+  fv.cz = camera.position.z;
+  for (const c of allCrowds) c.begin();
+  for (let i = 0; i < Z.n; i++) if (Z.type[i] !== 3) zDraw(i);
+  for (const c of allCrowds) c.end();
+}
+
+/** Near crowd while it has room, then far, then distant, by (height-weighted) distance to the camera. */
+function pickCrowd(type: number, v: number, d2: number): Crowd {
+  if (d2 > fv.far2) return zCrowdsLo2[type][v];
+  const near = zCrowds[type][v];
+  return d2 > fv.near2 || near.n >= near.max ? zCrowdsLo[type][v] : near;
+}
+
+function zDraw(i: number): void {
+  const a = fv.a;
+  const type = Z.type[i];
+  const x = lerp(Z.px[i], Z.x[i], a);
+  const z = lerp(Z.pz[i], Z.z[i], a);
+  if (!inView(x, 1, z, 2.5)) return;
+  const mt = Math.max(0, Z.mt[i] - fv.lag);
+  const dead = Z.state[i] === 2;
+  // big corpses sink into the ground after lying a while
+  const y = dead && type === 2 ? -Math.max(0, mt - 2.4) * 0.3 : 0;
+  const d2 = (x - fv.cx) ** 2 + fv.cy2 + (z - fv.cz) ** 2;
+  const cr = pickCrowd(type, ZGEO[type].length > 1 && Z.vr[i] > 0.5 ? 1 : 0, d2);
+  if (!dead || mt < 2.4) blobPush(x, z, ZT[type].rad * 1.5 * Z.sc[i]);
+  const yaw = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
+  const ph = lerp(Z.pph[i], Z.ph[i], a);
+  const k = i * 3;
+  cr.push(x, y, z, yaw, Z.sc[i], ph, Z.mode[i], mt, Z.vr[i], Z.tint[k], Z.tint[k + 1], Z.tint[k + 2]);
+  if (!dead && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < 4)
+    hpPush(x, (type === 2 ? 2.3 : 2.0) * Z.sc[i], z, type === 2 ? 1.1 : 0.7, Z.hp[i] / Z.mhp[i]);
 }

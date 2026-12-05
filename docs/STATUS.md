@@ -43,7 +43,8 @@ Read at the start of every session; update before finishing.
   bastion3d; each game's lighting numbers are its `STAGE` data table); controls are Preact.
 - Effects shared by both games (`packages/render`): `pointPools` (particle pools from one table: `data/fx.ts`),
   `Debris` (tumbling chunks), `ShockRings` (ground rings), `Flames`; idle pools and debris hide (no draw call).
-- Size limits are enforced by Biome: functions ≤ 50 lines, files ≤ 300 lines (tests and e2e specs included).
+- Size limits are enforced by Biome: functions ≤ 50 lines, files ≤ 300 lines (tests and e2e specs included),
+  cognitive complexity ≤ 15 per function (`noExcessiveCognitiveComplexity`).
   Import cycles fail the check too (`noImportCycles`); bastion3d's sim state moved to leaf modules for it.
   Imports are sorted by Biome (`organizeImports`; side-effect imports keep their place and split the sort).
 - Grid pathfinding is shared: `@wc3dev/rts/sim` (flow field, A*, nearest open cell; no three); bastion3d's
@@ -104,7 +105,7 @@ Read at the start of every session; update before finishing.
   building models (`release`). Flame lights are a fixed pool of 4 (no shader recompiles when fires start).
 - Per-frame JS allocation: `npm run alloc -- <game>` (heap sampling); bastion3d game code allocates nothing measurable.
 - Perf: `npm run bench` — siege with 3000 active zombies costs about 1.25 ms per 20 Hz sim step in Node
-  (≈ 25 ms of sim per game second; zombie steering ≈ 90 %). Budget: ≤ 4 ms per step (`docs/rules/performance.md`).
+  (≈ 25 ms of sim per game second; zombie steering ≈ 90 %); a full flow-field rebuild on that base ≈ 3 ms. Budget: ≤ 4 ms per step (`docs/rules/performance.md`).
 
 ## Next
 

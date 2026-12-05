@@ -35,7 +35,8 @@
             "maxLines": 50
           }
         },
-        "useWhile": "error"
+        "useWhile": "error",
+        "noExcessiveCognitiveComplexity": "error"
       },
       "style": {
         "useSingleVarDeclarator": "error",

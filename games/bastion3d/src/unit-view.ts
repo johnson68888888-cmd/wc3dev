@@ -9,7 +9,7 @@ import { rangerGeo, sniperGeo } from './crowd-models.ts';
 import { scene } from './render.ts';
 import { sel } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
-import { SOL } from './units.ts';
+import { SOL, type Soldier } from './units.ts';
 import { inView } from './zombie-view.ts';
 
 let markerT = 9;
@@ -48,7 +48,7 @@ const solCrowds: Record<string, Crowd> = {
   sniper: new Crowd(sniperGeo, solMat, 400),
 };
 for (const c of Object.values(solCrowds)) scene.add(c.group);
-const ringMax = 400;
+const RING_MAX = 400;
 const ringMesh = new THREE.InstancedMesh(
   new THREE.RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2),
   new THREE.MeshBasicMaterial({
@@ -57,60 +57,48 @@ const ringMesh = new THREE.InstancedMesh(
     opacity: 0.85,
     depthWrite: false,
   }),
-  ringMax,
+  RING_MAX,
 );
 ringMesh.frustumCulled = false;
 ringMesh.count = 0;
 ringMesh.renderOrder = 3;
 scene.add(ringMesh);
+let ringN = 0;
+/** Selection ring of radius scale `r` at (x, z), while the pool has room. */
+function ring(x: number, z: number, r: number): void {
+  if (ringN >= RING_MAX) return;
+  _dummy.position.set(x, 0.06, z);
+  _dummy.rotation.set(0, 0, 0);
+  _dummy.scale.setScalar(r);
+  _dummy.updateMatrix();
+  ringMesh.setMatrixAt(ringN++, _dummy.matrix);
+}
+
 /** Per display frame (dt real seconds, a = loop.alpha): soldier crowds, selection rings, order marker. */
 export function uRender(dt: number, a: number): void {
   const lag = (1 - a) / SIM_HZ;
   markerStep(dt);
   for (const k in solCrowds) solCrowds[k].begin();
-  let rn = 0;
-  for (const s of SOL) {
-    if (!s.alive && !s.dying) continue;
-    const x = lerp(s.px, s.x, a);
-    const z = lerp(s.pz, s.z, a);
-    if (!inView(x, 1, z, 2)) continue;
-    const t = s.def.tint;
-    const mt = Math.max(0, (s.mode === 1 ? Math.min(s.shotT, 0.85) : s.mt) - lag);
-    blobPush(x, z, 0.5);
-    solCrowds[s.def.key].push(
-      x,
-      0,
-      z,
-      lerpAngle(s.pyaw, s.yaw, a),
-      s.def.sc,
-      lerp(s.pph, s.ph, a),
-      s.mode,
-      mt,
-      s.mode === 1 ? 0 : s.vr,
-      t[0],
-      t[1],
-      t[2],
-    );
-    if (s.alive) {
-      if (s.hp < s.def.hp) hpPush(x, 2.05, z, 0.8, s.hp / s.def.hp);
-      if (sel.units.has(s) && rn < ringMax) {
-        _dummy.position.set(x, 0.06, z);
-        _dummy.rotation.set(0, 0, 0);
-        _dummy.scale.setScalar(1);
-        _dummy.updateMatrix();
-        ringMesh.setMatrixAt(rn++, _dummy.matrix);
-      }
-    }
-  }
-  if (sel.b?.alive && rn < ringMax) {
-    const w = sel.b.def.w;
-    _dummy.position.set(sel.b.x, 0.06, sel.b.z);
-    _dummy.rotation.set(0, 0, 0);
-    _dummy.scale.setScalar(w * 0.95 + 0.4);
-    _dummy.updateMatrix();
-    ringMesh.setMatrixAt(rn++, _dummy.matrix);
-  }
-  ringMesh.count = rn;
+  ringN = 0;
+  for (const s of SOL) if (s.alive || s.dying) uDraw(s, a, lag);
+  if (sel.b?.alive) ring(sel.b.x, sel.b.z, sel.b.def.w * 0.95 + 0.4);
+  ringMesh.count = ringN;
   ringMesh.instanceMatrix.needsUpdate = true;
   for (const k in solCrowds) solCrowds[k].end();
+}
+
+function uDraw(s: Soldier, a: number, lag: number): void {
+  const x = lerp(s.px, s.x, a);
+  const z = lerp(s.pz, s.z, a);
+  if (!inView(x, 1, z, 2)) return;
+  const t = s.def.tint;
+  const shooting = s.mode === 1;
+  const mt = Math.max(0, (shooting ? Math.min(s.shotT, 0.85) : s.mt) - lag);
+  const yaw = lerpAngle(s.pyaw, s.yaw, a);
+  const ph = lerp(s.pph, s.ph, a);
+  blobPush(x, z, 0.5);
+  solCrowds[s.def.key].push(x, 0, z, yaw, s.def.sc, ph, s.mode, mt, shooting ? 0 : s.vr, t[0], t[1], t[2]);
+  if (!s.alive) return;
+  if (s.hp < s.def.hp) hpPush(x, 2.05, z, 0.8, s.hp / s.def.hp);
+  if (sel.units.has(s)) ring(x, z, 1);
 }

@@ -17,17 +17,22 @@ const at = (t: number): number => t * SIM_HZ;
 const SAVE_AT = at(25);
 const END = at(40);
 
+/** The scripted player and spawns at step `step`. */
+function script(step: number): void {
+  if (step === 0) {
+    command({ t: 'build', key: 'tower', x: 7, z: 7 });
+    command({ t: 'order', ids: SOL.map((s) => s.id), x: 14, z: -10 });
+    for (let k = 0; k < 12; k++) zSpawn(0, 18 + k * 0.7, 12, true);
+  }
+  if (step === at(15)) command({ t: 'callWave' });
+  if (step === at(24)) for (let k = 0; k < 10; k++) zSpawn((k % 3) as ZType, 20 + k * 0.5, 8, true); // shots in flight at save
+}
+
 /** Runs the scripted game to `end`; calls `save` once, at the first step from SAVE_AT with a shot in flight. */
 function stepTo(end: number, save?: (s: Save) => void): void {
   let onSave = save;
   while (G.step < end) {
-    if (G.step === 0) {
-      command({ t: 'build', key: 'tower', x: 7, z: 7 });
-      command({ t: 'order', ids: SOL.map((s) => s.id), x: 14, z: -10 });
-      for (let k = 0; k < 12; k++) zSpawn(0, 18 + k * 0.7, 12, true);
-    }
-    if (G.step === at(15)) command({ t: 'callWave' });
-    if (G.step === at(24)) for (let k = 0; k < 10; k++) zSpawn((k % 3) as ZType, 20 + k * 0.5, 8, true); // shots in flight at save
+    script(G.step);
     simStep(1 / SIM_HZ);
     EV.clear();
     if (onSave && G.step >= SAVE_AT && projs.length) {

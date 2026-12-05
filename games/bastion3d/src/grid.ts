@@ -77,15 +77,17 @@ function genForests(): void {
   // guaranteed wood near the camp: four groves 22-28 m out
   for (let k = 0; k < 4; k++) {
     const a = (k * TAU) / 4 + 0.6;
-    const gx = Math.cos(a) * 25;
-    const gz = Math.sin(a) * 25;
-    for (let iz = -4; iz <= 4; iz++) {
-      for (let ix = -4; ix <= 4; ix++) {
-        if (ix * ix + iz * iz > 14 + r() * 6) continue;
-        const c = cellIdx(gx + ix, gz + iz);
-        if (c < 0 || gBlock[c]) continue;
-        addTree(r, c, cx2w(c % N), cx2w((c / N) | 0), 0.85, 0.45);
-      }
+    grove(r, Math.cos(a) * 25, Math.sin(a) * 25);
+  }
+}
+/** A roughly round clump of trees around (gx, gz) on the open cells. */
+function grove(r: () => number, gx: number, gz: number): void {
+  for (let iz = -4; iz <= 4; iz++) {
+    for (let ix = -4; ix <= 4; ix++) {
+      if (ix * ix + iz * iz > 14 + r() * 6) continue;
+      const c = cellIdx(gx + ix, gz + iz);
+      if (c < 0 || gBlock[c]) continue;
+      addTree(r, c, cx2w(c % N), cx2w((c / N) | 0), 0.85, 0.45);
     }
   }
 }

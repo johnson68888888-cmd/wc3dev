@@ -105,34 +105,38 @@ function followFlow(i: number, T: ZombieDef): void {
   const x = Z.x[i];
   const z = Z.z[i];
   const c = cellIdx(x, z);
-  if (c >= 0 && gBlock[c] === 2) {
+  if (c < 0) {
+    // off the map: head for the middle
+    const d = Math.hypot(x, z) + 1e-6;
+    steer.dx = -x / d;
+    steer.dz = -z / d;
+    return;
+  }
+  if (gBlock[c] === 2) {
     steer.atkB = BLD[gBld[c]]; // standing on a building cell (placed on top of it)
     return;
   }
-  let dx = -x;
-  let dz = -z; // off the map: head for the middle
-  if (c >= 0) {
-    const nx = fNext[c];
-    if (nx < 0) {
-      steer.idle = true;
-      return;
-    }
-    if (gBlock[nx] === 2 && distToCell(x, z, nx) < T.rad + 0.3) {
-      steer.atkB = BLD[gBld[nx]];
-      return;
-    }
-    dx = cx2w(nx % N) - x;
-    dz = cx2w((nx / N) | 0) - z;
-    const n2 = fNext[nx];
-    if (gBlock[nx] !== 2 && n2 >= 0 && gBlock[n2] === 0) {
-      // look one more step ahead to cut zig-zags in open ground
-      dx = (cx2w(nx % N) + cx2w(n2 % N)) * 0.5 - x;
-      dz = (cx2w((nx / N) | 0) + cx2w((n2 / N) | 0)) * 0.5 - z;
-    }
+  const nx = fNext[c];
+  if (nx < 0) steer.idle = true;
+  else if (gBlock[nx] === 2 && distToCell(x, z, nx) < T.rad + 0.3) steer.atkB = BLD[gBld[nx]];
+  else aimAt(x, z, nx);
+}
+
+/** Unit steer direction from (x, z) to flow cell nx, or halfway to the cell after it across open ground. */
+function aimAt(x: number, z: number, nx: number): void {
+  let tx = cx2w(nx % N);
+  let tz = cx2w((nx / N) | 0);
+  const n2 = fNext[nx];
+  if (gBlock[nx] !== 2 && n2 >= 0 && gBlock[n2] === 0) {
+    // look one more step ahead to cut zig-zags in open ground
+    tx = (tx + cx2w(n2 % N)) * 0.5;
+    tz = (tz + cx2w((n2 / N) | 0)) * 0.5;
   }
+  const dx = tx - x;
+  const dz = tz - z;
   const d = Math.hypot(dx, dz);
-  steer.dx = c < 0 ? dx / (d + 1e-6) : d > 1e-6 ? dx / d : dx;
-  steer.dz = c < 0 ? dz / (d + 1e-6) : d > 1e-6 ? dz / d : dz;
+  steer.dx = d > 1e-6 ? dx / d : dx;
+  steer.dz = d > 1e-6 ? dz / d : dz;
 }
 
 /** Hits at 55% of each attack cycle (the animation's impact frame). */

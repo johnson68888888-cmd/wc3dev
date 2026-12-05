@@ -82,9 +82,9 @@ function layers(o: SurfOpts) {
   return { pos, col, h, crev, vein, rust };
 }
 
-/** Physical material whose colour, roughness, normal and glow come from 3D noise (no textures, no UVs). */
-export function surfMat(o: SurfOpts, U: SurfUniforms): THREE.MeshPhysicalNodeMaterial {
-  const m = new THREE.MeshPhysicalNodeMaterial({
+/** The material's constant parameters (the noise layers drive the nodes on top). */
+function physical(o: SurfOpts): THREE.MeshPhysicalNodeMaterial {
+  return new THREE.MeshPhysicalNodeMaterial({
     roughness: o.rough ?? 0.6,
     metalness: o.metal ?? 0,
     clearcoat: o.cc ?? 0,
@@ -94,6 +94,23 @@ export function surfMat(o: SurfOpts, U: SurfUniforms): THREE.MeshPhysicalNodeMat
     sheenColor: new THREE.Color(o.sheenColor ?? 0x445533),
     side: o.side ?? THREE.FrontSide,
   });
+}
+
+/** Glow of 'veins' (pulsing along the veins) and 'glowall' (crevices brightest), scaled by rage. */
+function glow(o: SurfOpts, L: ReturnType<typeof layers>, U: SurfUniforms): THREE.Node<'vec3'> {
+  const pulse = sin(U.uTime.mul(2.6).add(L.pos.y.mul(3)))
+    .mul(0.35)
+    .add(0.65);
+  const gl = U.uRage.mul(o.glowGain ?? 0).add(o.glowBase ?? 0);
+  const amount = o.kind === 'veins' ? L.vein.mul(pulse) : L.crev.mul(0.6).add(0.4);
+  return v3(o.glow ?? [0, 0, 0])
+    .mul(amount)
+    .mul(gl);
+}
+
+/** Physical material whose colour, roughness, normal and glow come from 3D noise (no textures, no UVs). */
+export function surfMat(o: SurfOpts, U: SurfUniforms): THREE.MeshPhysicalNodeMaterial {
+  const m = physical(o);
   const L = layers(o);
   m.colorNode = vec4(L.col, 1);
   let rough = clamp(
@@ -109,15 +126,6 @@ export function surfMat(o: SurfOpts, U: SurfUniforms): THREE.MeshPhysicalNodeMat
   }
   m.roughnessNode = rough;
   m.normalNode = bumpNormal(L.h, o.bump ?? 0.01);
-  if (o.kind === 'veins' || o.kind === 'glowall') {
-    const pulse = sin(U.uTime.mul(2.6).add(L.pos.y.mul(3)))
-      .mul(0.35)
-      .add(0.65);
-    const gl = U.uRage.mul(o.glowGain ?? 0).add(o.glowBase ?? 0);
-    const amount = o.kind === 'veins' ? L.vein.mul(pulse) : L.crev.mul(0.6).add(0.4);
-    m.emissiveNode = v3(o.glow ?? [0, 0, 0])
-      .mul(amount)
-      .mul(gl);
-  }
+  if (o.kind === 'veins' || o.kind === 'glowall') m.emissiveNode = glow(o, L, U);
   return m;
 }

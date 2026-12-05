@@ -22,6 +22,20 @@ export interface FlowField {
 
 const SOLID = 1;
 const OPEN = 2;
+// module bindings: imported ones are checked on every access in the hot loop
+const DX = DX8;
+const DZ = DZ8;
+const LEN = LEN8;
+
+/** Neighbour k of cell (ix, iz) that a walker may step to (open, no corner cutting), or -1. */
+function stepTo(flags: Uint8Array, n: number, ix: number, iz: number, k: number): number {
+  const nx = ix + DX[k];
+  const nz = iz + DZ[k];
+  if (nx < 0 || nz < 0 || nx >= n || nz >= n) return -1;
+  if (k >= 4 && (flags[iz * n + nx] | flags[nz * n + ix]) & SOLID) return -1;
+  const nc = nz * n + nx;
+  return flags[nc] & OPEN ? nc : -1;
+}
 
 /** Allocates once for the grid; reset / source / spread never allocate. reset() reads the rules into arrays. */
 export function createFlowField(rules: FlowRules): FlowField {
@@ -33,29 +47,19 @@ export function createFlowField(rules: FlowRules): FlowField {
   // the rules cached per cell: the Dijkstra loop below reads only typed arrays
   const enter = new Float64Array(nn);
   const flags = new Uint8Array(nn);
-  // local bindings: imported ones are checked on every access in the loop
-  const DX = DX8;
-  const DZ = DZ8;
-  const LEN = LEN8;
   const relax = (c: number, d: number): void => {
-    const ix = c % n;
-    const iz = (c / n) | 0;
     // whatever stands on a neighbour pays the cost of entering c
     const e = enter[c];
     if (e === Number.POSITIVE_INFINITY) return;
+    const ix = c % n;
+    const iz = (c / n) | 0;
     for (let k = 0; k < 8; k++) {
-      const nx = ix + DX[k];
-      const nz = iz + DZ[k];
-      if (nx < 0 || nz < 0 || nx >= n || nz >= n) continue;
-      if (k >= 4 && (flags[iz * n + nx] | flags[nz * n + ix]) & SOLID) continue;
-      const nc = nz * n + nx;
-      if (!(flags[nc] & OPEN)) continue;
+      const nc = stepTo(flags, n, ix, iz, k);
       const nd = d + LEN[k] * e;
-      if (nd < dist[nc]) {
-        dist[nc] = nd;
-        next[nc] = c;
-        heap.push(nd, nc);
-      }
+      if (nc < 0 || nd >= dist[nc]) continue;
+      dist[nc] = nd;
+      next[nc] = c;
+      heap.push(nd, nc);
     }
   };
   return {
