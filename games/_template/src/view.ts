@@ -1,5 +1,5 @@
 // Template view: WebGPU scene drawn from the world (player interpolated between steps), TSL materials, pooled pickup rings.
-import { fitWindow, warmUp } from '@wc3dev/render';
+import { fitWindow, groundPicker, warmUp } from '@wc3dev/render';
 import { color, floor, mix, positionWorld, sin, time } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { VIEW } from './data/view.ts';
@@ -40,16 +40,12 @@ export function createView(renderer: THREE.WebGPURenderer, sim: Sim): View {
   fitWindow(renderer, camera);
   // compile every pipeline (pooled rings included) behind the loading screen, not on first use
   warmUp(scene, () => renderer.render(scene, camera));
-  const ray = new THREE.Raycaster();
-  const ndc = new THREE.Vector2();
+  const pickGround = groundPicker(camera);
   const hit = new THREE.Vector3();
-  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   return {
     renderer,
     pick(cx, cy) {
-      ndc.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1);
-      ray.setFromCamera(ndc, camera);
-      return ray.ray.intersectPlane(plane, hit) ? { x: hit.x, z: hit.z } : null;
+      return pickGround(cx, cy, hit) ? { x: hit.x, z: hit.z } : null;
     },
     ring: rings.start,
     draw(dt) {

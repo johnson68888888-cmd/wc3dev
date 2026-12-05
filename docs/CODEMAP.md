@@ -124,6 +124,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/noise.ts` TSL noise: snoise, fbm, hash22, voronoiEdge.
 - `packages/render/src/particles.test.ts` particle pools: emit ring, gravity / drag / floor, fade, live count.
 - `packages/render/src/particles.ts` Points pools: instanced soft sprites, emit, stepPoints (no allocations), motion defaults; pointPools from a table.
+- `packages/render/src/pick.test.ts` groundPicker: centre picks the looked-at point (raised plane too); misses return null.
+- `packages/render/src/pick.ts` `groundPicker(camera, y)`: point on a horizontal plane under a window point, no allocation.
 - `packages/render/src/post.ts` gradedPipeline: MSAA scene pass, bloom, grade (saturation, tint, vignette, grain).
 - `packages/render/src/quality.test.ts` Quality governor: step down, median, probe up at vsync, ban doubling, renderer wiring.
 - `packages/render/src/quality.ts` autoQuality (createQuality, qualityLadder inside): median frame time steps render scale and detail down, probes back up.

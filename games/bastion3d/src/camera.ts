@@ -1,6 +1,7 @@
 // RTS camera: pan (keys, screen edges), rotate, zoom, shake, debug pose; lights follow; screen <-> ground helpers.
 import { clamp, createShake, lerp, smooth } from '@wc3dev/core';
 import { createInput } from '@wc3dev/input';
+import { groundPicker } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { BINDINGS } from './data/bindings.ts';
 import { SHAKE } from './data/view.ts';
@@ -98,14 +99,10 @@ function lightsFollow(): void {
   stage.follow(CAM.tx, 0, CAM.tz);
 }
 
-const _ray = new THREE.Raycaster();
-const _ndc = new THREE.Vector2();
-const _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const pickGround = groundPicker(camera);
 /** Ground (y = 0) point under screen point (sx, sy), or null when the ray misses. */
 export function groundAt(sx: number, sy: number, out = new THREE.Vector3()): THREE.Vector3 | null {
-  _ndc.set((sx / innerWidth) * 2 - 1, -(sy / innerHeight) * 2 + 1);
-  _ray.setFromCamera(_ndc, camera);
-  return _ray.ray.intersectPlane(_plane, out) ? out : null;
+  return pickGround(sx, sy, out);
 }
 const _proj = new THREE.Vector3();
 const _screen: [number, number, number] = [0, 0, 0];

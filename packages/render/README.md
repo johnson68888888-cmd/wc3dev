@@ -5,6 +5,7 @@ WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / 
 ```ts
 rendererOrStop(canvas, messageEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // no WebGPU: message, stop
 fitWindow(renderer, camera)                  // canvas at window size, camera aspect, on every resize
+groundPicker(camera, y = 0)(clientX, clientY, out) // point on plane y under a window point, or null
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all shown, unculled (compile all)
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready
 release(root)                                // subtree left the scene for good: free per-object GPU state
