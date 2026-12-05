@@ -127,8 +127,11 @@ describe('createGridAStar', () => {
     expect(a.search(w.cell(0, 0), w.cell(0, 29), free)).toBe(true);
   });
 
-  it('nearestOpen finds the closest free cell by rings', () => {
-    expect(nearestOpen(g, m.cell(2, 1), 3)).toBe(m.cell(1, 0));
+  it('nearestOpen finds the closest free cell, not the first on its ring', () => {
+    expect(nearestOpen(g, m.cell(2, 1), 3)).toBe(m.cell(2, 0));
+    // (0, 0) is first on ring 2 around (2, 2) but (2, 0) is straight up, nearer; ring 1 is all solid
+    const ring = map(['.....', '.###.', '.###.', '.###.', '.....']);
+    expect(nearestOpen({ n: 5, solid: ring.rules.solid }, ring.cell(2, 2), 3)).toBe(ring.cell(2, 0));
     expect(nearestOpen({ n: 3, solid: () => true }, 4, 2)).toBe(-1);
   });
 });

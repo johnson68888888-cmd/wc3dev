@@ -28,9 +28,9 @@ it('relabels after an edit and nearestOpen can keep to one region', () => {
   r.update();
   const left = r.id[g.cell(0, 2)];
   expect(r.id[g.cell(2, 2)]).not.toBe(left);
-  // rings are scanned row by row; the filter skips the right side of the wall
-  expect(nearestOpen(g, g.cell(1, 2), 2)).toBe(g.cell(0, 1));
-  expect(nearestOpen(g, g.cell(2, 2), 2, (c) => r.id[c] === left)).toBe(g.cell(0, 0));
+  // ties go row by row; the filter skips the right side of the wall
+  expect(nearestOpen(g, g.cell(1, 2), 2)).toBe(g.cell(0, 2));
+  expect(nearestOpen(g, g.cell(2, 2), 2, (c) => r.id[c] === left)).toBe(g.cell(0, 2));
   expect(nearestOpen(g, g.cell(4, 2), 2, (c) => r.id[c] === left)).toBe(-1);
   g.block[g.cell(1, 4)] = 0;
   r.update();

@@ -36,27 +36,30 @@ export function step8(g: GridRules, ix: number, iz: number, k: number): number {
   return nz * n + nx;
 }
 
-/** Nearest non-solid cell to c that passes `ok`, by square rings up to `rings` away, or -1. */
+/**
+ * Nearest non-solid cell to c (by straight-line distance; ties: row by row) that passes `ok`, at most `rings`
+ * square rings away, or -1.
+ */
 export function nearestOpen(g: GridRules, c: number, rings: number, ok = (_c: number): boolean => true): number {
-  const ix = c % g.n;
-  const iz = (c / g.n) | 0;
-  for (let r = 1; r <= rings; r++) {
-    const nc = openOnRing(g, ix, iz, r, ok);
-    if (nc >= 0) return nc;
-  }
-  return -1;
+  const near = { c: -1, d2: Number.POSITIVE_INFINITY };
+  // ring r is at least r away: once a hit is nearer than that, no later ring can beat it
+  for (let r = 1; r <= rings && r * r < near.d2; r++) openOnRing(g, c, r, ok, near);
+  return near.c;
 }
 
-/** First non-solid cell passing ok (row by row) on the square ring r cells around (ix, iz), or -1. */
-function openOnRing(g: GridRules, ix: number, iz: number, r: number, ok: (c: number) => boolean): number {
+/** Keeps in `near` the nearest non-solid cell passing ok on the square ring r cells around c. */
+function openOnRing(g: GridRules, c: number, r: number, ok: (c: number) => boolean, near: { c: number; d2: number }) {
   const n = g.n;
+  const ix = c % n;
+  const iz = (c / n) | 0;
   for (let dz = -r; dz <= r; dz++)
-    for (let dx = -r; dx <= r; dx++) {
-      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+    for (let dx = -r; dx <= r; dx += Math.abs(dz) === r ? 1 : 2 * r) {
       const nx = ix + dx;
       const nz = iz + dz;
-      if (nx < 0 || nz < 0 || nx >= n || nz >= n) continue;
-      if (!g.solid(nz * n + nx) && ok(nz * n + nx)) return nz * n + nx;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= near.d2 || nx < 0 || nz < 0 || nx >= n || nz >= n) continue;
+      if (g.solid(nz * n + nx) || !ok(nz * n + nx)) continue;
+      near.c = nz * n + nx;
+      near.d2 = d2;
     }
-  return -1;
 }

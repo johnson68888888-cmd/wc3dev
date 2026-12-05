@@ -47,11 +47,11 @@ test('a soldier path crosses the map', () => {
   expect(path?.at(-1)).toEqual([tx, tz]);
 });
 
-test('an order past a closed wall ring ends inside it, by the wall', () => {
+test('an order past a closed wall ring ends at the nearest cell inside it', () => {
   freshGame();
   wallRing('swall', 89, 89, 103, 103);
   // the ring's east side is cell 103 (x 7.5): a target at x 10 is cut off from the camp
   const path = astar(...freeNear(3, 0), 10, 0.5);
-  expect(path?.at(-1)?.[0]).toBe(6.5);
+  expect(path?.at(-1)).toEqual([6.5, 0.5]);
   expect(astar(...freeNear(3, 0), 40, 0.5)).toBeNull();
 });
