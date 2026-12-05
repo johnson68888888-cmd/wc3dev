@@ -118,7 +118,7 @@ export function uKeepPrev(): void {
 export function popUsed(): number {
   let n = 0;
   for (const s of SOL) if (s.alive) n += s.def.pop;
-  for (const b of BLD) if (b.alive) for (const q of b.queue as UnitKey[]) n += UDEF[q].pop;
+  for (const b of BLD) if (b.alive) for (const q of b.queue) n += UDEF[q].pop;
   return n;
 }
 

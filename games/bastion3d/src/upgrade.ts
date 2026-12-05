@@ -7,8 +7,8 @@ import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { FLOW, gBld, inMap, LAYOUT, N } from './grid.ts';
 
-export function maxLevel(key: string): number {
-  return 1 + (UPG[key as BuildingKey]?.length ?? 0);
+export function maxLevel(key: BuildingKey): number {
+  return 1 + (UPG[key]?.length ?? 0);
 }
 
 /** Stats of `key` at level `lv` (BDEF merged with its upgrade row). */
@@ -46,7 +46,7 @@ export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
       tip: `相连的 ${n} 段木栅栏升级为石墙，每段 ${costText(WALL_UP, true)}；血量 ${BDEF.wall.hp} → ${BDEF.swall.hp}`,
     };
   }
-  const key = b.def.key as BuildingKey;
+  const key = b.def.key;
   const L = UPG[key];
   if (!L || b.lv >= maxLevel(key)) return null;
   const nx = L[b.lv - 1];
@@ -103,7 +103,7 @@ function upgradeWalls(run: Building[], cost: UpgradeInfo): void {
 /** Sets b's level, keeping its damage fraction (and a running repair's remaining amount in range). */
 export function setLevel(b: Building, lv: number): void {
   const f = b.hp / b.mhp;
-  const nx = levelStats(b.def.key as BuildingKey, lv);
+  const nx = levelStats(b.def.key, lv);
   b.lv = lv;
   b.st = nx;
   b.mhp = nx.hp;

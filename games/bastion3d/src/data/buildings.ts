@@ -1,4 +1,5 @@
 // Building numbers: cost, hp, build time, economy, weapons, upgrade levels. Balance changes go here.
+import { withKeys } from '@wc3dev/core';
 
 export interface Cost {
   gold: number;
@@ -12,7 +13,7 @@ export interface WeaponStats {
   multi?: number;
 }
 export interface BuildingDef extends Cost, WeaponStats {
-  key: string;
+  key: BuildingKey;
   name: string;
   /** hotkey shown on the build bar */
   hk?: string;
@@ -38,9 +39,8 @@ export interface LevelDef extends Cost, WeaponStats {
   model: string;
 }
 
-export const BDEF = {
+const TABLE = {
   cc: {
-    key: 'cc',
     name: '指挥中心',
     w: 5,
     hp: 2500,
@@ -55,7 +55,6 @@ export const BDEF = {
     desc: '营地核心。被摧毁即失败。每 5 秒 +10 金 +5 木。',
   },
   house: {
-    key: 'house',
     name: '民居',
     hk: '1',
     w: 3,
@@ -70,7 +69,6 @@ export const BDEF = {
     desc: '+6 人口，每 5 秒 +4 金。被攻破时涌出 4 只行尸。',
   },
   saw: {
-    key: 'saw',
     name: '伐木场',
     hk: '2',
     w: 3,
@@ -83,7 +81,6 @@ export const BDEF = {
     desc: '9 米内每 4 棵树每 5 秒 +1 木（最多 +8）。树不能被两个伐木场共用。',
   },
   wall: {
-    key: 'wall',
     name: '木栅栏',
     hk: '3',
     w: 1,
@@ -97,7 +94,6 @@ export const BDEF = {
     desc: '可拖拽成排建造。僵尸会砸墙。',
   },
   swall: {
-    key: 'swall',
     name: '石墙',
     hk: '4',
     w: 1,
@@ -111,7 +107,6 @@ export const BDEF = {
     desc: '更坚固的墙，可拖拽成排建造。',
   },
   tower: {
-    key: 'tower',
     name: '箭塔',
     hk: '5',
     w: 2,
@@ -127,7 +122,6 @@ export const BDEF = {
     desc: '射程 15，伤害 14，每 0.75 秒一箭。',
   },
   ballista: {
-    key: 'ballista',
     name: '弩炮',
     hk: '6',
     w: 3,
@@ -144,7 +138,6 @@ export const BDEF = {
     desc: '射程 19，伤害 32，溅射 2.6 米，每 2 秒一发。',
   },
   barracks: {
-    key: 'barracks',
     name: '兵营',
     hk: '7',
     w: 4,
@@ -156,8 +149,9 @@ export const BDEF = {
     h: 5,
     desc: '训练游侠（Z）和狙击手（X）。',
   },
-} as const satisfies Record<string, BuildingDef>;
-export type BuildingKey = keyof typeof BDEF;
+} as const satisfies Record<string, Omit<BuildingDef, 'key'>>;
+export type BuildingKey = keyof typeof TABLE;
+export const BDEF = withKeys(TABLE);
 /** Build bar order; hotkey n builds BUILD_ORDER[n - 1]. */
 export const BUILD_ORDER = [
   'house',

@@ -33,6 +33,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/hash.test.ts` Tests: hash.
 - `packages/core/src/hash.ts` State hashing (FNV-1a) for replay and save/load tests.
 - `packages/core/src/index.ts` @wc3dev/core public API: math, rng, noise, step loop, commands, events, SoA, heaps, hashes. No three.js, no DOM.
+- `packages/core/src/keyed.test.ts` Tests: withKeys keys, fields, order and types.
+- `packages/core/src/keyed.ts` withKeys: data table entries get their property name as a typed `key`.
 - `packages/core/src/math.test.ts` Tests: math helpers and seeded rng.
 - `packages/core/src/math.ts` Scalar math helpers and a seeded random number generator.
 - `packages/core/src/min-heap.test.ts` Tests: min-heap.

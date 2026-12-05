@@ -2,7 +2,7 @@
 import type { Building } from './buildings.ts';
 import { BLD } from './buildings.ts';
 import { costText } from './cost-text.ts';
-import { type BuildingKey, type Cost, REPAIR_BASE, UPG } from './data/buildings.ts';
+import { type Cost, REPAIR_BASE, UPG } from './data/buildings.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { FLOW, LAYOUT } from './grid.ts';
@@ -10,7 +10,7 @@ import { wallRun } from './upgrade.ts';
 
 /** Build plus upgrade cost of b at its level. */
 export function investedCost(b: Building): Cost {
-  const key = b.def.key as BuildingKey;
+  const key = b.def.key;
   const base = REPAIR_BASE[key] || b.def;
   let gold = base.gold;
   let wood = base.wood;

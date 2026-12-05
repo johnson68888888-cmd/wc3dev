@@ -152,7 +152,7 @@ function showSelectedRange(): void {
 
 /** Checks each footprint (cost adds up along a wall line), sets place.ok / reason and draws the ghosts. */
 function judge(def: BuildingDef, fps: PlaceFootprint[]): void {
-  const key = def.key as BuildingKey;
+  const key = def.key;
   let gold = G.gold;
   let wood = G.wood;
   place.ok = true;

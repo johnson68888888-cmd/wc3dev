@@ -1,7 +1,8 @@
 // Soldier numbers: cost, hp, weapon, training time. Balance changes go here.
+import { withKeys } from '@wc3dev/core';
 
 export interface UnitDef {
-  key: string;
+  key: UnitKey;
   name: string;
   hk: string;
   gold: number;
@@ -18,9 +19,8 @@ export interface UnitDef {
   sc: number;
 }
 /** Trainable soldiers. rate = seconds per shot, bt = train time s. */
-export const UDEF = {
+const TABLE = {
   ranger: {
-    key: 'ranger',
     name: '游侠',
     hk: 'Z',
     gold: 40,
@@ -37,7 +37,6 @@ export const UDEF = {
     sc: 1.15,
   },
   sniper: {
-    key: 'sniper',
     name: '狙击手',
     hk: 'X',
     gold: 80,
@@ -53,5 +52,6 @@ export const UDEF = {
     tint: [1.1, 1.1, 1.1],
     sc: 1.18,
   },
-} as const satisfies Record<string, UnitDef>;
-export type UnitKey = keyof typeof UDEF;
+} as const satisfies Record<string, Omit<UnitDef, 'key'>>;
+export type UnitKey = keyof typeof TABLE;
+export const UDEF = withKeys(TABLE);
