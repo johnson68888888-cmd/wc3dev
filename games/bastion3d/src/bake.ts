@@ -1,5 +1,5 @@
 // GPU texture baking: renders TSL patterns into tiling albedo / normal maps once at load (no image files).
-import { clamp, int, normalize, sqrt, texture, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { clamp, float, normalize, outputStruct, sqrt, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { ALPHA_PATTERNS } from './bake-alpha.ts';
 import { BUILD_PATTERNS } from './bake-build.ts';
@@ -9,9 +9,10 @@ import { renderer } from './render.ts';
 
 const quad = new THREE.QuadMesh(new THREE.MeshBasicNodeMaterial());
 
-/** A tiling bake target; `layers` > 1: an array texture (sample with `.depth(layer)`). */
-export function bakeTarget(size: number, mips = true, layers = 1): THREE.RenderTarget {
+/** A tiling bake target; `layers` > 1: array textures (sample with `.depth(layer)`); `count` > 1: MRT. */
+export function bakeTarget(size: number, mips = true, layers = 1, count = 1): THREE.RenderTarget {
   const t = new THREE.RenderTarget(size, size, {
+    count,
     depth: layers,
     type: THREE.UnsignedByteType,
     depthBuffer: false,
@@ -25,8 +26,8 @@ export function bakeTarget(size: number, mips = true, layers = 1): THREE.RenderT
   return t;
 }
 
-/** Renders `out` (a fragment colour node of uv()) into every texel of `target` (array layer `layer`). */
-export function bakePass(target: THREE.RenderTarget, out: THREE.Node<'vec4'>, layer = 0): void {
+/** Renders `out` (a colour node of uv(); an outputStruct for MRT targets) into every texel of `target` (layer `layer`). */
+export function bakePass(target: THREE.RenderTarget, out: THREE.Node, layer = 0): void {
   const m = new THREE.MeshBasicNodeMaterial({ fog: false, depthTest: false, depthWrite: false });
   m.fragmentNode = out;
   quad.material = m;
@@ -42,9 +43,9 @@ export interface Baked {
   nrm: THREE.Texture;
 }
 
-/** Bakes `pat` into layer `layer` of A (albedo + height) and N (normal + roughness); null: plain 2D targets. */
+/** Bakes `pat` into layer `layer` of T (albedo + height; `textures[1]`: roughness scratch) and N; null: 2D targets. */
 function bakeInto(
-  A: THREE.RenderTarget,
+  T: THREE.RenderTarget,
   N: THREE.RenderTarget,
   pat: Pattern,
   nstr: number,
@@ -52,30 +53,47 @@ function bakeInto(
 ): void {
   const p = pat(uv());
   const i = layer ?? 0;
-  bakePass(A, vec4(sqrt(clamp(p.alb, 0, 1)), clamp(p.h, 0, 1)), i);
-  const tx = 1 / A.width;
-  const k = (nstr * A.width) / 256;
-  const h = (dx: number, dy: number) => {
-    const t = texture(A.texture, uv().add(vec2(dx, dy)));
-    return (layer === null ? t : t.depth(int(layer))).a;
+  // one pass evaluates the pattern into both targets, so each pattern compiles once
+  bakePass(T, outputStruct(vec4(sqrt(clamp(p.alb, 0, 1)), clamp(p.h, 0, 1)), vec4(clamp(p.r, 0, 1))), i);
+  bakePass(N, normalPass(T, nstr, layer), i);
+}
+
+/** Normal (rgb) from the baked height's slopes, roughness (a) from the scratch; its inputs are uniforms, so every
+ * pattern shares this program. */
+function normalPass(T: THREE.RenderTarget, nstr: number, layer: number | null): THREE.Node<'vec4'> {
+  const tx = uniform(1 / T.width);
+  const k = uniform((nstr * T.width) / 256);
+  const li = uniform(layer ?? 0, 'int');
+  const at = (tex: THREE.Texture | undefined, d: THREE.Node<'vec2'>) => {
+    const t = texture(tex, uv().add(d));
+    return layer === null ? t : t.depth(li);
   };
-  const n = normalize(vec3(h(-tx, 0).sub(h(tx, 0)).mul(k), h(0, -tx).sub(h(0, tx)).mul(k), 1));
-  bakePass(N, vec4(n.mul(0.5).add(0.5), clamp(pat(uv()).r, 0, 1)), i);
+  const h = (dx: THREE.Node<'float'>, dy: THREE.Node<'float'>) => at(T.textures[0], vec2(dx, dy)).a;
+  const zero = float(0);
+  const n = normalize(
+    vec3(h(tx.negate(), zero).sub(h(tx, zero)).mul(k), h(zero, tx.negate()).sub(h(zero, tx)).mul(k), 1),
+  );
+  return vec4(n.mul(0.5).add(0.5), at(T.textures[1], vec2(0, 0)).r);
+}
+
+/** Albedo target with a roughness scratch texture, and the normal target. */
+function bakeTargets(size: number, layers: number): [THREE.RenderTarget, THREE.RenderTarget] {
+  return [bakeTarget(size, true, layers, 2), bakeTarget(size, true, layers)];
 }
 
 /** Bakes `pats` ([pattern, normal strength]) into the layers of one array texture pair (layer = index). */
 function bakeLayers(pats: readonly (readonly [Pattern, number])[], size: number): Baked {
-  const A = bakeTarget(size, true, pats.length);
-  const N = bakeTarget(size, true, pats.length);
-  for (const [i, [pat, nstr]] of pats.entries()) bakeInto(A, N, pat, nstr, i);
-  return { alb: A.texture, nrm: N.texture };
+  const [T, N] = bakeTargets(size, pats.length);
+  for (const [i, [pat, nstr]] of pats.entries()) bakeInto(T, N, pat, nstr, i);
+  T.textures[1]?.dispose();
+  return { alb: T.texture, nrm: N.texture };
 }
 
 function bakeTex(pat: Pattern, size: number, nstr: number): Baked {
-  const A = bakeTarget(size);
-  const N = bakeTarget(size);
-  bakeInto(A, N, pat, nstr, null);
-  return { alb: A.texture, nrm: N.texture };
+  const [T, N] = bakeTargets(size, 1);
+  bakeInto(T, N, pat, nstr, null);
+  T.textures[1]?.dispose();
+  return { alb: T.texture, nrm: N.texture };
 }
 
 const PATTERNS = { ...BUILD_PATTERNS, ...GROUND_PATTERNS, ...ALPHA_PATTERNS };
