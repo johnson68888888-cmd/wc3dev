@@ -12,9 +12,8 @@ import { createView, type View } from './view.ts';
 
 const root = document.getElementById('hud') as HTMLElement;
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-/** Test hook: cloud / CI browsers have no WebGPU adapter, so `#webgl` allows the WebGL 2 backend. */
 const loading = document.getElementById('loading') as HTMLElement;
-start(await rendererOrStop(canvas, loading, { antialias: true, allowWebGL: location.hash.includes('webgl') }));
+start(await rendererOrStop(canvas, loading, { antialias: true }));
 
 function start(renderer: WebGPURenderer): void {
   const sim = createSim(Date.now() % 100000);

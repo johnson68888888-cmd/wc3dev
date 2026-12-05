@@ -11,14 +11,17 @@ async function hasWebGPU(): Promise<boolean> {
 
 export type RendererOpts = {
   antialias?: boolean;
-  /** Use the WebGL 2 backend when there is no adapter (tests on software GL); otherwise return null. */
+  /**
+   * Use the WebGL 2 backend when there is no adapter (tests on software GL); otherwise return null.
+   * Default: the page hash contains `webgl` (the e2e tests open games with `#webgl`).
+   */
   allowWebGL?: boolean;
 };
 
 /** Initialised WebGPURenderer, or null when WebGPU is missing and WebGL was not allowed. */
 async function createRenderer(
   canvas: HTMLCanvasElement,
-  { antialias = false, allowWebGL = false }: RendererOpts = {},
+  { antialias = false, allowWebGL = location.hash.includes('webgl') }: RendererOpts = {},
 ): Promise<WebGPURenderer | null> {
   const gpu = await hasWebGPU();
   if (!gpu && !allowWebGL) return null;

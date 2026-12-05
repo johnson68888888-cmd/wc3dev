@@ -3,7 +3,7 @@
 WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / rage are passed in as nodes.
 
 ```ts
-rendererOrStop(canvas, messageEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // no WebGPU: message, stop
+rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl: WebGL 2 ok
 fitWindow(renderer, camera)                  // canvas at window size, camera aspect, on every resize
 groundPicker(camera, y = 0)(clientX, clientY, out) // point on plane y under a window point, or null
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all shown, unculled (compile all)
@@ -32,7 +32,7 @@ new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[
   // draws them); SHADOW_LAYER + castShadow: shadow-only casters (light.shadow.camera.layers.enable(SHADOW_LAYER))
 
 import { autoQuality, fitWindow, gradedPipeline, nightStage, rendererOrStop, runFrames } from '@wc3dev/render';
-const renderer = await rendererOrStop(canvas, loadingEl, { allowWebGL: location.hash.includes('webgl') });
+const renderer = await rendererOrStop(canvas, loadingEl);
 const { scene, camera, follow } = nightStage(renderer, uTime, STAGE);
 fitWindow(renderer, camera); // each frame: follow(target.x, 0, target.z)
 const post = gradedPipeline(renderer, scene, camera, { time: uTime });

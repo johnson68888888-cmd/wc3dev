@@ -2,12 +2,11 @@
 import { autoQuality, fitWindow, gradedPipeline, nightStage, rendererOrStop } from '@wc3dev/render';
 import type * as THREE from 'three/webgpu';
 import { DETAIL, STAGE } from './data/demo.ts';
-import { ALLOW_WEBGL } from './env.ts';
 import { GU } from './uniforms.ts';
 
 export const canvas = document.getElementById('c') as HTMLCanvasElement;
 export const loading = document.getElementById('loading') as HTMLElement;
-export const renderer = await rendererOrStop(canvas, loading, { allowWebGL: ALLOW_WEBGL });
+export const renderer = await rendererOrStop(canvas, loading);
 const stage = nightStage(renderer, GU.uTime, STAGE);
 export const { scene, camera } = stage;
 fitWindow(renderer, camera);
