@@ -89,3 +89,6 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
 - three keys a mesh's lights by its `LightsNode`, whose hash changes when another material type first builds. An
   object first drawn mid-game can make others re-key and rebuild (one crowd vertex program recompiles once).
   Not fixable here; `warmUp` keeps it to one compile, and the pipeline e2e allows releases but no net growth.
+- CI (Chromium headless shell 159) timed out in the budget e2e waiting for the HUD after the siege at c7f19ae and
+  4277d59; local Chrome 158 passed. It went away when `nightStage` started freeing the PMREM generator and room
+  (d82f0ee). If it comes back, the timeout message lists frames drawn and page errors.
