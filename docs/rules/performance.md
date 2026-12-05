@@ -45,6 +45,9 @@ and has a matching `@perf` test.
   and unculled compiles all pipelines (main, shadow, post) behind the loading screen, so first appearances don't
   stutter. Not `renderer.compileAsync`: it compiles for the screen target only. Check with
   `renderer._pipelines.caches.size` at ready vs after play: no growth (bastion3d: 19 late pipelines → 0).
+- Per-material numbers (colours, noise scale, bump, layer index) are uniforms (`uniform(x)`, `uRgb([r, g, b])`), not
+  constants in the node graph: materials of one kind then share a shader program, so fewer compiles at load (boss
+  viewer: 52 → 43 pipelines). Constants only where they change the structure (`kind` branches, features).
 
 ## Measuring
 
