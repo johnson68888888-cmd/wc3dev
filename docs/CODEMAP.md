@@ -9,9 +9,9 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `.github/workflows/ci.yml` on every push: check + bench, and build + Playwright in 4 shards (newer push cancels)
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
 - `scripts/alloc.ts` `npm run alloc -- <game>`: unminified build + Chromium heap sampling, top allocation sites per frame.
+- `scripts/check.ts` `npm run check`: Biome, tsc (+ each game's sim tsconfig), knip, Vitest in parallel; prints failures only.
 - `scripts/docs.test.ts` Vitest: purpose line atop each source file, CODEMAP complete and current, package READMEs ≤ 40 lines naming every exported value.
 - `scripts/new-game.ts` `npm run new-game <name>`: copies games/_template to games/<name>, renames, installs.
-- `scripts/tsc-sims.ts` Type-checks every `games/*/tsconfig.sim.json` (sim must build without DOM).
 
 ## packages
 - `packages/brute/README.md` @wc3dev/brute API and example.

@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "npm run dev -w @wc3dev/bastion3d",
     "build": "npm run build --workspaces --if-present",
-    "check": "biome check --diagnostic-level=warn --error-on-warnings --reporter=summary . && tsc -p . && node scripts/tsc-sims.ts && knip --no-progress && vitest run --reporter=dot",
+    "check": "node scripts/check.ts",
     "fix": "biome check --write .",
     "test": "vitest run",
     "bench": "vitest bench --run --config vitest.bench.config.ts --reporter=verbose",

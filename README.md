@@ -17,7 +17,7 @@
 npm install
 npm run dev      # bastion3d 开发服务器（热更新），打开终端里显示的地址
 npm run build    # 输出 dist/bastion3d.html、dist/boss.html
-npm run check    # Biome + TypeScript + Vitest
+npm run check    # Biome + TypeScript + knip + Vitest 并行；全部通过只输出一行
 npm run e2e      # Playwright 冒烟测试（先 build）
 ```
 
