@@ -1,10 +1,13 @@
-// Combat rules: towers and soldiers kill, dormant packs wake together, infection, training, defeat.
+// Combat rules: towers, ballista splash and soldiers kill, dormant packs wake together, infection, training, defeat.
 import { expect, test } from 'vitest';
 import { bDestroy, BLD, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
+import { BDEF } from './data/buildings.ts';
+import { UDEF } from './data/units.ts';
+import { ZT } from './data/zombies.ts';
 import { G } from './game.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
-import { popUsed, SOL } from './units.ts';
+import { popUsed, SOL, uSpawn } from './units.ts';
 import { Z, zDamage, zSpawn } from './zombies.ts';
 
 test('tower: shoots a walker in range', () => {
@@ -67,4 +70,21 @@ test('defeat: losing the command centre ends the game', () => {
   expect(command({ t: 'demolish', id: BLD[0].id })).not.toBe('');
   bDestroy(BLD[0]);
   expect([G.over, G.won]).toEqual([true, false]);
+});
+
+test('ballista: one bolt hurts every walker of a tight pack', () => {
+  freshGame(true);
+  placeBuilding('ballista', 0, 9, true);
+  const pack = [0, 1, 2].map((k) => zSpawn(0, ...freeNear(-0.6 + k * 0.6, 9 + 16), false));
+  const hurt = () => pack.filter((i) => (Z.hp[i] as number) < ZT[0].hp).length;
+  expect(runSim(BDEF.ballista.rate + 3, () => hurt() > 0)).toBe(true);
+  expect(hurt()).toBe(3);
+});
+
+test('sniper: one shot kills a walker', () => {
+  freshGame(true);
+  uSpawn('sniper', 0, 4);
+  const i = zSpawn(0, ...freeNear(0, 4 + UDEF.sniper.range - 2), false);
+  expect(runSim(UDEF.sniper.rate + 3, () => (Z.hp[i] as number) < ZT[0].hp)).toBe(true);
+  expect(G.kills).toBe(1);
 });

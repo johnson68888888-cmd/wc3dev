@@ -159,13 +159,14 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/bake.ts` bakes every pattern once on the GPU into albedo+height and normal+roughness textures (TX; surface patterns: one array texture pair, SURF).
 - `games/bastion3d/src/bars.ts` per-frame instanced overlays: projectile arrows, camera-facing health bars, blob shadows; `_dummy`.
 - `games/bastion3d/src/boss-view.ts` boss animation following the sim, footstep / breath effects, death fall, health bar.
+- `games/bastion3d/src/boss.test.ts` Vitest: boss roar wakes dormant zombies within wakeR; slam kills soldiers, damages buildings.
 - `games/bastion3d/src/boss.ts` boss sim: targets, attack / roar timing, flow-field walking.
 - `games/bastion3d/src/building-models.ts` procedural building models (Kit), cached per model key.
 - `games/bastion3d/src/building-step.ts` building step: construction, repair, tower and mortar fire, deferred flow refresh.
 - `games/bastion3d/src/building-view.ts` instanced models (ModelInstances) per live building following sim state (construction, turret, smoke, fire); site / territory / wall redraw on LAYOUT changes.
 - `games/bastion3d/src/buildings.ts` building store: Building type, placement, sawmills, territory, damage, destruction.
 - `games/bastion3d/src/camera.ts` RTS camera (CAM, pan / zoom / rotate / shake / focus), input, ground picking, toScreen.
-- `games/bastion3d/src/combat.test.ts` Vitest: towers / soldiers kill, dormant waking, infection, training, defeat.
+- `games/bastion3d/src/combat.test.ts` Vitest: towers / ballista splash / rangers / sniper kill, dormant waking, infection, training, defeat.
 - `games/bastion3d/src/commands.ts` player command table (build, demolish, order, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.

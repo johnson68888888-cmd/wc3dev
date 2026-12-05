@@ -72,7 +72,7 @@ Read at the start of every session; update before finishing.
 - Zombie crowds have three LODs (`figure` `lod` 0 / 1 / 2: about 4.5k / 1.2k / 0.6k triangles): detailed and
   shadow-casting within 34 m, coarsest beyond 70 m, both radii × the detail level's `lod` (`CROWD_LOD`). 3544 zombies
   around the start view: full detail 141 calls / 5.8 M triangles; cheapest step 4.13 M → 2.84 M (phone budget 3 M).
-- Tests: `npm run check` green (42 files, 132 tests: rules, replay, save / load, restart without leaks, quality, cells);
+- Tests: `npm run check` green (43 files, 136 tests: rules, replay, save / load, restart without leaks, quality, cells);
   Playwright 13/13 (bastion3d: smoke, no-WebGPU message, `#test-quick`, mouse+keyboard, touch, determinism, replay,
   save / load, restart leak; boss and template smoke; about 6 min).
 - Every game runs its loop with `runFrames` (packages/render): clamped dt, quality / perf feeds, and after the first
