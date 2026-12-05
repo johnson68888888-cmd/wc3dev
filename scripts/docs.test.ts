@@ -4,7 +4,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
 const SOURCE = /\.(ts|tsx|mjs|js|css)$/;
-const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' })
+// untracked files too: a new file must be listed before it is committed
+const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
   .split('\n')
   .filter((f) => SOURCE.test(f) && !f.startsWith('dist/') && existsSync(f));
 const codemap = readFileSync('docs/CODEMAP.md', 'utf8');
