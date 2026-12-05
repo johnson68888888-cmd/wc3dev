@@ -1,20 +1,10 @@
 // 3D simplex noise and fractal sum, deterministic (fixed permutation seed).
 import { rng } from './math.ts';
 
-const GRAD = [
-  [1, 1, 0],
-  [-1, 1, 0],
-  [1, -1, 0],
-  [-1, -1, 0],
-  [1, 0, 1],
-  [-1, 0, 1],
-  [1, 0, -1],
-  [-1, 0, -1],
-  [0, 1, 1],
-  [0, -1, 1],
-  [0, 1, -1],
-  [0, -1, -1],
-] as const;
+/** The 12 gradient directions (edge midpoints of a cube), one component per table. */
+const GX = Int8Array.of(1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0);
+const GY = Int8Array.of(1, 1, -1, -1, 0, 0, 0, 0, 1, -1, 1, -1);
+const GZ = Int8Array.of(0, 0, 0, 0, 1, 1, -1, -1, 1, 1, -1, -1);
 const PERM = (() => {
   const r = rng(1337);
   const p = [...Array(256).keys()];
@@ -26,15 +16,16 @@ const PERM = (() => {
   for (let i = 0; i < 512; i++) out[i] = p[i & 255];
   return out;
 })();
+/** Gradient index per permutation entry. */
+const PERM12 = PERM.map((v) => v % 12);
 const F3 = 1 / 3;
 const G3 = 1 / 6;
 
 function corner(gi: number, x: number, y: number, z: number): number {
   let t = 0.6 - x * x - y * y - z * z;
   if (t < 0) return 0;
-  const g = GRAD[gi] as readonly [number, number, number];
   t *= t;
-  return t * t * (g[0] * x + g[1] * y + g[2] * z);
+  return t * t * (GX[gi] * x + GY[gi] * y + GZ[gi] * z);
 }
 
 /** Offsets of the second and third simplex corners, (i1, j1, k1, i2, j2, k2) per order of x0, y0, z0. */
@@ -87,7 +78,6 @@ function simplexOrder(x: number, y: number, z: number): number {
 
 /** Simplex noise, roughly in [-1, 1]. */
 export function noise3(x: number, y: number, z: number): number {
-  const P = PERM;
   const s = (x + y + z) * F3;
   const i = Math.floor(x + s);
   const j = Math.floor(y + s);
@@ -97,18 +87,25 @@ export function noise3(x: number, y: number, z: number): number {
   const y0 = y - (j - t);
   const z0 = z - (k - t);
   const o = 6 * simplexOrder(x0, y0, z0);
-  const [i1, j1, k1] = [ORDER[o], ORDER[o + 1], ORDER[o + 2]];
-  const [i2, j2, k2] = [ORDER[o + 3], ORDER[o + 4], ORDER[o + 5]];
+  const i1 = ORDER[o];
+  const j1 = ORDER[o + 1];
+  const k1 = ORDER[o + 2];
+  const i2 = ORDER[o + 3];
+  const j2 = ORDER[o + 4];
+  const k2 = ORDER[o + 5];
   const ii = i & 255;
   const jj = j & 255;
   const kk = k & 255;
-  const g = (a: number, b: number, c: number) => P[ii + a + P[jj + b + P[kk + c]]] % 12;
+  const g0 = PERM12[ii + PERM[jj + PERM[kk]]];
+  const g1 = PERM12[ii + i1 + PERM[jj + j1 + PERM[kk + k1]]];
+  const g2 = PERM12[ii + i2 + PERM[jj + j2 + PERM[kk + k2]]];
+  const g3 = PERM12[ii + 1 + PERM[jj + 1 + PERM[kk + 1]]];
   return (
     32 *
-    (corner(g(0, 0, 0), x0, y0, z0) +
-      corner(g(i1, j1, k1), x0 - i1 + G3, y0 - j1 + G3, z0 - k1 + G3) +
-      corner(g(i2, j2, k2), x0 - i2 + 2 * G3, y0 - j2 + 2 * G3, z0 - k2 + 2 * G3) +
-      corner(g(1, 1, 1), x0 - 1 + 3 * G3, y0 - 1 + 3 * G3, z0 - 1 + 3 * G3))
+    (corner(g0, x0, y0, z0) +
+      corner(g1, x0 - i1 + G3, y0 - j1 + G3, z0 - k1 + G3) +
+      corner(g2, x0 - i2 + 2 * G3, y0 - j2 + 2 * G3, z0 - k2 + 2 * G3) +
+      corner(g3, x0 - 1 + 3 * G3, y0 - 1 + 3 * G3, z0 - 1 + 3 * G3))
   );
 }
 
