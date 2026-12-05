@@ -28,13 +28,17 @@ test('template: hiding the page autosaves the round; after a reload the menu con
   await page.click('#start');
   await page.waitForFunction(() => (window as Handle).__game?.sim.world.phase === 'play');
   await page.mouse.click(900, 600);
+  // the move command applies at the next sim step
+  await page.waitForFunction(() => {
+    const w = (window as Handle).__game?.sim.world;
+    return !!w && Math.hypot(w.tx, w.tz) > 2;
+  });
   const target = await page.evaluate(() => {
     const w = (window as Handle).__game?.sim.world as World;
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
     return [w.tx, w.tz];
   });
-  expect(Math.hypot(target[0] as number, target[1] as number)).toBeGreaterThan(2);
   // the put is asynchronous
   await page.waitForFunction(async () => !!(await (window as Handle).__game?.saves.get('auto')));
   await page.reload();
