@@ -21,7 +21,8 @@ test.describe('budget', () => {
     const errors = await watchErrors(page);
     // cloud browsers have no WebGPU adapter: run the WebGPU renderer on its WebGL 2 backend
     await openGame(page, 'bastion3d', '#webgl#perf');
-    await page.click('#b-start');
+    // a real click waits for the button to hold still over several frames, and software frames take seconds here
+    await page.locator('#b-start').dispatchEvent('click');
     await expect(page.locator('#menu')).toBeHidden();
     await expectInBudget(page);
     // the cheapest quality step (lowest detail, smallest render scale) must fit a mid-range phone
