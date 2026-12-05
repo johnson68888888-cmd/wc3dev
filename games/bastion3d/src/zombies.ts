@@ -12,7 +12,7 @@ import { bossDied } from './boss-state.ts';
 import { ZOMBIE, ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { cx2w, HALF, N } from './grid.ts';
+import { cellX, cellZ, HALF, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
 
 export const MAXZ = 4200;
@@ -176,8 +176,8 @@ export function zNearestExcept(x: number, z: number, range: number, skip: number
 
 /** Distance from a point to the square of cell c. */
 export function distToCell(x: number, z: number, c: number): number {
-  const dx = Math.max(Math.abs(x - cx2w(c % N)) - 0.5, 0);
-  const dz = Math.max(Math.abs(z - cx2w((c / N) | 0)) - 0.5, 0);
+  const dx = Math.max(Math.abs(x - cellX(c)) - 0.5, 0);
+  const dz = Math.max(Math.abs(z - cellZ(c)) - 0.5, 0);
   return hypot(dx, dz);
 }
 

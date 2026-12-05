@@ -4,7 +4,7 @@ import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
 import { ZOMBIE, ZT } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
-import { blockedAt, cellIdx, cx2w, gBld, gBlock, N } from './grid.ts';
+import { blockedAt, cellIdx, cellX, cellZ, gBld, gBlock } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, type Soldier, uDamage } from './units.ts';
 import { distToCell, Z, ZS, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
@@ -123,13 +123,13 @@ function followFlow(i: number, T: ZombieDef): void {
 
 /** Unit steer direction from (x, z) to flow cell nx, or halfway to the cell after it across open ground. */
 function aimAt(x: number, z: number, nx: number): void {
-  let tx = cx2w(nx % N);
-  let tz = cx2w((nx / N) | 0);
+  let tx = cellX(nx);
+  let tz = cellZ(nx);
   const n2 = fNext[nx];
   if (gBlock[nx] !== 2 && n2 >= 0 && gBlock[n2] === 0) {
     // look one more step ahead to cut zig-zags in open ground
-    tx = (tx + cx2w(n2 % N)) * 0.5;
-    tz = (tz + cx2w((n2 / N) | 0)) * 0.5;
+    tx = (tx + cellX(n2)) * 0.5;
+    tz = (tz + cellZ(n2)) * 0.5;
   }
   const dx = tx - x;
   const dz = tz - z;

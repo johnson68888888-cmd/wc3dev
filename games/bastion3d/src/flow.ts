@@ -2,7 +2,7 @@
 import { hypot } from '@wc3dev/core';
 import { createFlowField, createGridAStar, nearestOpen } from '@wc3dev/rts/sim';
 import { BLD } from './buildings.ts';
-import { blockedAt, cellIdx, cx2w, FLOW, gBld, gBlock, N } from './grid.ts';
+import { blockedAt, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, N } from './grid.ts';
 
 /** A soldier path: world-space waypoints. */
 export type Path = [number, number][];
@@ -55,16 +55,16 @@ function stringPull(path: readonly number[], t: number, sx: number, sz: number, 
   for (let i = 0; i < path.length; i++) {
     const c = path[i];
     const nxt = path[i + 1];
-    if (nxt !== undefined && losFree(px, pz, cx2w(nxt % N), cx2w((nxt / N) | 0))) continue;
-    const wx = cx2w(c % N);
-    const wz = cx2w((c / N) | 0);
+    if (nxt !== undefined && losFree(px, pz, cellX(nxt), cellZ(nxt))) continue;
+    const wx = cellX(c);
+    const wz = cellZ(c);
     out.push([wx, wz]);
     px = wx;
     pz = wz;
   }
   if (out.length) {
     out[out.length - 1] = [tx, tz];
-    if (gBlock[cellIdx(tx, tz)] !== 0) out[out.length - 1] = [cx2w(t % N), cx2w((t / N) | 0)];
+    if (gBlock[cellIdx(tx, tz)] !== 0) out[out.length - 1] = [cellX(t), cellZ(t)];
   }
   return out;
 }

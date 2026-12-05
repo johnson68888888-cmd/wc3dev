@@ -5,7 +5,7 @@ import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
-import { blockedAt, cx2w, gBlock, N, NN, WORLD_SEED } from './grid.ts';
+import { blockedAt, cellX, cellZ, gBlock, NN, WORLD_SEED } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { Z, zSpawn } from './zombies.ts';
 
@@ -18,7 +18,7 @@ export function waveSize(k: number): number {
 function freeCellsWhere(pred: (x: number, z: number) => boolean): number[] {
   const out: number[] = [];
   for (let c = 0; c < NN; c++)
-    if (gBlock[c] === 0 && fDist[c] < Number.POSITIVE_INFINITY && pred(cx2w(c % N), cx2w((c / N) | 0))) out.push(c);
+    if (gBlock[c] === 0 && fDist[c] < Number.POSITIVE_INFINITY && pred(cellX(c), cellZ(c))) out.push(c);
   return out;
 }
 
@@ -34,8 +34,8 @@ export function spawnDormant(diff: number): number {
   for (let k = 0; k < DORMANT.tries && centers.length < DORMANT.groups; k++) {
     const c = cand[Math.floor(r() * cand.length)];
     if (c === undefined) break;
-    const x = cx2w(c % N);
-    const z = cx2w((c / N) | 0);
+    const x = cellX(c);
+    const z = cellZ(c);
     if (centers.some(([a, b]) => hypot(a - x, b - z) < DORMANT.spacing)) continue;
     centers.push([x, z]);
   }
@@ -146,13 +146,13 @@ export function spawnFromQueue(): void {
     const cells = G.sideCells[q.side];
     if (!cells.length) continue;
     const c = cells[Math.floor(SR.waves() * cells.length)];
-    zSpawn(q.type, cx2w(c % N) + (SR.waves() - 0.5) * 0.8, cx2w((c / N) | 0) + (SR.waves() - 0.5) * 0.8, true, G.wave);
+    zSpawn(q.type, cellX(c) + (SR.waves() - 0.5) * 0.8, cellZ(c) + (SR.waves() - 0.5) * 0.8, true, G.wave);
   }
   if (!G.bossSpawnT || G.time < G.bossSpawnT || G.bossId >= 0) return;
   G.bossSpawnT = 0;
   const cells = G.sideCells[G.bossSide];
   const c = cells[Math.floor(SR.waves() * cells.length)];
-  const i = zSpawn(3, cx2w(c % N), cx2w((c / N) | 0), true, WAVES);
+  const i = zSpawn(3, cellX(c), cellZ(c), true, WAVES);
   G.bossId = Z.id[i];
   bossSpawned();
   EV.emit(E.bossSpawn, Z.x[i], 0, Z.z[i]);

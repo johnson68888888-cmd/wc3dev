@@ -6,7 +6,7 @@ import { BOSS_DEF as D, ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fNext } from './flow.ts';
 import { G } from './game-state.ts';
-import { blockedAt, cellIdx, cx2w, gBlock, HALF, inMap, N } from './grid.ts';
+import { blockedAt, cellIdx, cellX, cellZ, gBlock, HALF, inMap, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, uDamage } from './units.ts';
 import { distToCell, Z, zEach, zIndexOf } from './zombies.ts';
@@ -56,7 +56,7 @@ function findTarget(x: number, z: number): [number, number] | null {
     for (let dx = -3; dx <= 3; dx++) {
       if (!inMap(ix + dx, iz + dz)) continue;
       const c = (iz + dz) * N + ix + dx;
-      if (gBlock[c] === 2 && distToCell(x, z, c) < D.bldReach) return [cx2w(c % N), cx2w((c / N) | 0)];
+      if (gBlock[c] === 2 && distToCell(x, z, c) < D.bldReach) return [cellX(c), cellZ(c)];
     }
   }
   return null;
@@ -112,8 +112,8 @@ function walk(i: number, dt: number): void {
   if (c >= 0 && fNext[c] >= 0) {
     let nx = fNext[c];
     for (let k = 0; k < 2 && fNext[nx] >= 0 && gBlock[fNext[nx]] === 0; k++) nx = fNext[nx];
-    dx = cx2w(nx % N) - x;
-    dz = cx2w((nx / N) | 0) - z;
+    dx = cellX(nx) - x;
+    dz = cellZ(nx) - z;
   }
   const want = Math.atan2(dx, dz);
   Z.yaw[i] += angDiff(Z.yaw[i], want) * Math.min(1, dt * 1.5);

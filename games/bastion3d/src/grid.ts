@@ -22,7 +22,10 @@ export const cellIdx = (x: number, z: number): number => {
   const iz = Math.floor(z + HALF);
   return ix < 0 || iz < 0 || ix >= N || iz >= N ? -1 : iz * N + ix;
 };
-export const cx2w = (i: number): number => i - HALF + 0.5;
+const cx2w = (i: number): number => i - HALF + 0.5;
+/** World x / z of cell c's centre. */
+export const cellX = (c: number): number => cx2w(c % N);
+export const cellZ = (c: number): number => cx2w((c / N) | 0);
 export const inMap = (ix: number, iz: number): boolean => ix >= 0 && iz >= 0 && ix < N && iz < N;
 export const blockedAt = (x: number, z: number): boolean => {
   const c = cellIdx(x, z);
@@ -87,7 +90,7 @@ function grove(r: () => number, gx: number, gz: number): void {
       if (ix * ix + iz * iz > 14 + r() * 6) continue;
       const c = cellIdx(gx + ix, gz + iz);
       if (c < 0 || gBlock[c]) continue;
-      addTree(r, c, cx2w(c % N), cx2w((c / N) | 0), 0.85, 0.45);
+      addTree(r, c, cellX(c), cellZ(c), 0.85, 0.45);
     }
   }
 }

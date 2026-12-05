@@ -5,7 +5,7 @@ import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { astar, nearestFree } from './flow.ts';
 import { G } from './game-state.ts';
-import { blockedAt, cellIdx, cx2w, N } from './grid.ts';
+import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import { fireProj } from './projectiles.ts';
 import { SOL, type Soldier, trainStep } from './units.ts';
 import { Z, zGather, zHitD2, zHits, zNearest, zSpawn } from './zombies.ts';
@@ -163,8 +163,8 @@ function slide(s: Soldier, mx: number, mz: number): void {
     const c = cellIdx(nx, nz);
     const f = c >= 0 ? nearestFree(c) : -1;
     if (f >= 0) {
-      nx = cx2w(f % N);
-      nz = cx2w((f / N) | 0);
+      nx = cellX(f);
+      nz = cellZ(f);
     }
   }
   s.x = nx;

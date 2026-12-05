@@ -6,7 +6,7 @@ import { EV } from './events.ts';
 import { computeFlow, nearestFree } from './flow.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
-import { cellIdx, cx2w, gBlock, HALF, N } from './grid.ts';
+import { cellIdx, cellX, cellZ, gBlock, HALF, N } from './grid.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
@@ -40,7 +40,7 @@ export function freeNear(x: number, z: number): [number, number] {
   const c = cellIdx(x, z);
   if (c >= 0 && gBlock[c] === 0) return [x, z];
   const f = nearestFree(c);
-  return f >= 0 ? [cx2w(f % N), cx2w((f / N) | 0)] : [x, z];
+  return f >= 0 ? [cellX(f), cellZ(f)] : [x, z];
 }
 
 /** A footprint centre near (x, z) whose cells are all free (ignores territory). */

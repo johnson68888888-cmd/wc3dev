@@ -6,7 +6,7 @@ import { SOLDIER, UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { astar, nearestFree, type Path } from './flow.ts';
 import { G } from './game-state.ts';
-import { blockedAt, cellIdx, cx2w, N } from './grid.ts';
+import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import { SR } from './sim-rng.ts';
 
 export interface Soldier {
@@ -179,7 +179,7 @@ function freeGoal(tx: number, tz: number, fx: number, fz: number): [number, numb
   if (!blockedAt(tx, tz)) return [tx, tz];
   const c = cellIdx(tx, tz);
   const f = c >= 0 ? nearestFree(c) : -1;
-  return f >= 0 ? [cx2w(f % N), cx2w((f / N) | 0)] : [fx, fz];
+  return f >= 0 ? [cellX(f), cellZ(f)] : [fx, fz];
 }
 
 /** Why barracks b can't train a `key` unit now, or ''. */
