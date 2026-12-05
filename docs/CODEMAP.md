@@ -17,6 +17,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/brute/package.json` @wc3dev/brute package manifest.
 - `packages/brute/src/body.ts` boss body meshes: hips with trophy skulls, spiked torso and belly maw, neck, horned head, crown, jaw.
 - `packages/brute/src/data/anim.ts` boss animation numbers: rest pose and attack / roar keyframe tables.
+- `packages/brute/src/data/breath.ts` particle pool def of the boss breath (shared by both games).
 - `packages/brute/src/data/mats.ts` surface settings of the boss materials (colours, noise, bump, roughness, glow).
 - `packages/brute/src/index.ts` public API.
 - `packages/brute/src/limbs.ts` boss arms (fingers, thumb, wrist chains) and legs (feet with claws).

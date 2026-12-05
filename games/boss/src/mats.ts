@@ -1,5 +1,5 @@
 // Materials: the boss set from @wc3dev/brute plus procedural rock, bark, wood, stone, iron and glowing coal.
-import { bruteMats } from '@wc3dev/brute';
+import { BRUTE_SURF, bruteMats } from '@wc3dev/brute';
 import { type SurfOpts, surfMat } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { GU } from './uniforms.ts';
@@ -8,19 +8,7 @@ const S = (o: SurfOpts): THREE.MeshPhysicalNodeMaterial => surfMat(o, GU);
 
 export const M = {
   ...bruteMats(GU),
-  iron: S({
-    a: [0.3, 0.29, 0.28],
-    b: [0.18, 0.17, 0.16],
-    c: [0.26, 0.09, 0.03],
-    d: [0.03, 0.015, 0.01],
-    ns: 5.0,
-    bump: 0.008,
-    rough: 0.32,
-    metal: 1.0,
-    kind: 'metal',
-    cmix: 0,
-    side: THREE.DoubleSide,
-  }),
+  iron: S({ ...BRUTE_SURF.metalL, side: THREE.DoubleSide }),
   rock: S({
     a: [0.11, 0.11, 0.1],
     b: [0.07, 0.07, 0.068],
