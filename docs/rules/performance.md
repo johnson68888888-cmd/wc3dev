@@ -57,7 +57,8 @@ and has a matching `@perf` test.
   (`expectInBudget` in `e2e-utils.ts`; runs in the cloud too, counts don't need a GPU). Games with detail levels
   also pin the cheapest quality step (`scale.pin(scale.quality.count - 1)`) and check `PHONE_BUDGET`.
 - JS allocation per frame: `npm run alloc -- <game> [--setup '<js>']` (heap sampling on an unminified build;
-  `IDLE_EXTERNAL` is GPU buffer uploads, the rest is JS). bastion3d with 3000 zombies: game code allocates nothing
-  measurable per frame; what remains is three internals (uniform / update-range bookkeeping) and HUD re-renders.
+  `IDLE_EXTERNAL` is GPU buffer uploads, the rest is JS; collected garbage included). Doubles passed as arguments
+  to a call V8 does not inline are boxed (one heap number each): pass indices / objects, or fill a scratch object
+  (field stores of doubles do not allocate).
 - Sim hot spots: `vitest bench`. Frame performance: Playwright `@perf` tests (GPU machines only).
 - A regression of more than 10% versus the last recorded result is a bug. Optimization commits include before/after numbers.

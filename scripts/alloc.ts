@@ -79,7 +79,12 @@ async function profile(file: string): Promise<{ p: { head: ProfileNode }; frames
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('HeapProfiler.enable');
   const f0 = await page.evaluate(() => window.__frames ?? 0);
-  await cdp.send('HeapProfiler.startSampling', { samplingInterval: 512 });
+  // include collected objects: without them the profile shows only what is still alive at the end, not the garbage
+  await cdp.send('HeapProfiler.startSampling', {
+    samplingInterval: 512,
+    includeObjectsCollectedByMinorGC: true,
+    includeObjectsCollectedByMajorGC: true,
+  });
   await page.waitForTimeout(Number(o.secs) * 1000);
   const { profile: p } = await cdp.send('HeapProfiler.stopSampling');
   const frames = (await page.evaluate(() => window.__frames ?? 0)) - f0;
