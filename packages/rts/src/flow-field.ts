@@ -40,8 +40,7 @@ export function createFlowField(rules: FlowRules): FlowField {
   // flags on a grid padded by one empty ring: no neighbour step leaves it, so the loop needs no bounds checks
   const w = n + 2;
   const flags = new Uint8Array(w * w);
-  const off = Int32Array.from(DX, (dx, k) => dx + DZ[k] * n);
-  const pad = Int32Array.from(DX, (dx, k) => dx + DZ[k] * w);
+  const [off, pad] = [n, w].map((row) => Int32Array.from(DX, (dx, k) => dx + DZ[k] * row));
   /** Padded cell p's neighbour k is open, and a diagonal step there does not cut past a solid corner. */
   const canStep = (p: number, k: number): boolean =>
     (flags[p + pad[k]] & OPEN) !== 0 && (k < 4 || ((flags[p + DX[k]] | flags[p + DZ[k] * w]) & SOLID) === 0);
