@@ -20,6 +20,13 @@ const TRI: Record<SurfName, TriLayer> = {
   shingles: { scale: 0.55, rough: [0.4, 0.9], nstr: 1.4 },
 };
 const TRI_LAYERS = SURF_NAMES.map((n) => TRI[n]);
+/** Layers past the baked surfaces, for the merged building models: iron fittings and lit windows. */
+const EXTRA = {
+  iron: { tex: SURF_NAMES.indexOf('rock'), scale: 1.6, rough: [0.25, 0.6], metal: 1, tint: [1.2, 1.15, 1.1] },
+  glow: { tint: [0, 0, 0], glow: [2.4, 1.1, 0.35], rough: [1, 1], tex: 0 },
+} as const satisfies Record<string, TriLayer>;
+const ALL_LAYERS = [...TRI_LAYERS, ...Object.values(EXTRA)];
+const extraLayer = (k: keyof typeof EXTRA): number => TRI_LAYERS.length + Object.keys(EXTRA).indexOf(k);
 /** Triplanar material name → its surface layer. */
 const SURF_OF = {
   rock: 'rock',
@@ -33,7 +40,7 @@ const SURF_OF = {
 } as const satisfies Record<string, SurfName>;
 type SurfKey = keyof typeof SURF_OF;
 const SURFS = Object.fromEntries(
-  Object.entries(SURF_OF).map(([k, n]) => [k, triMat(SURF, TRI_LAYERS, SURF_NAMES.indexOf(n))]),
+  Object.entries(SURF_OF).map(([k, n]) => [k, triMat(SURF, ALL_LAYERS, SURF_NAMES.indexOf(n))]),
 ) as Record<SurfKey, THREE.MeshStandardNodeMaterial>;
 
 /** Named materials shared by models (Kit palette, boss, walls). */
@@ -66,7 +73,9 @@ export const M = {
 } as const;
 
 /** Every triplanar surface in one material (per-vertex `LAYER_ATTR`) and the layer of each surface material. */
-export const SURF_MAT = triMat(SURF, TRI_LAYERS, null);
-export const SURF_LAYER: ReadonlyMap<THREE.Material, number> = new Map(
-  Object.entries(SURF_OF).map(([k, n]) => [SURFS[k as SurfKey], SURF_NAMES.indexOf(n)]),
-);
+export const SURF_MAT = triMat(SURF, ALL_LAYERS, null);
+export const SURF_LAYER: ReadonlyMap<THREE.Material, number> = new Map<THREE.Material, number>([
+  ...Object.entries(SURF_OF).map(([k, n]) => [SURFS[k as SurfKey], SURF_NAMES.indexOf(n)] as const),
+  [M.metalL, extraLayer('iron')],
+  [M.window, extraLayer('glow')],
+]);

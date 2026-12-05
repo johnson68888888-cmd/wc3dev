@@ -212,7 +212,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/top-bar.tsx` top bar: resources, population, wave timer, kills, wave / speed / sound buttons.
 - `games/bastion3d/src/interp.test.ts` Vitest: previous-step poses (render interpolation) follow their entity.
 - `games/bastion3d/src/main.ts` init, HUD mount, frame loop (fixed steps + rendering), debug handle.
-- `games/bastion3d/src/materials.ts` shared surface materials (M): flesh, bone, metal, wood, stone, thatch... (surfMat / triMat); SURF_MAT: every triplanar surface in one.
+- `games/bastion3d/src/materials.ts` shared surface materials (M): flesh, bone, metal, wood, stone, thatch... (surfMat / triMat); SURF_MAT: every triplanar surface, iron and window glow in one.
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
 - `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst helpers; R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
@@ -245,7 +245,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/tower-model.ts` watchtower model by level: timber frame, platform and roof, level 2 / 3 extras.
 - `games/bastion3d/src/tree-geo.ts` tree geometry: fir trunks with alpha-card branch whorls, bare dead tree.
 - `games/bastion3d/src/trees.ts` forest (instanced firs with swaying foliage, dead trees, distant pine ring) and rocks.
-- `games/bastion3d/src/tri-mat.ts` triplanar node material over baked array-texture layers (fixed layer or per-vertex), for buildings and rocks.
+- `games/bastion3d/src/tri-mat.ts` triplanar node material over baked array-texture layers (fixed layer or per-vertex; per-layer metalness / glow), for buildings and rocks.
 - `games/bastion3d/src/uniforms.ts` shared TSL uniforms (GU): time, boss rage, ground impact slots, territory display.
 - `games/bastion3d/src/unit-step.ts` soldier step: targeting, shooting, path following, crowd pushing, infection.
 - `games/bastion3d/src/unit-view.ts` soldier crowds, selection rings, move-order marker.

@@ -33,6 +33,11 @@ export interface TriLayer {
   nstr?: number;
   ao?: number;
   tint?: readonly [number, number, number];
+  /** baked texture layer to sample; defaults to this layer's own index */
+  tex?: number;
+  metal?: number;
+  /** emissive colour (HDR) */
+  glow?: readonly [number, number, number];
 }
 
 /** Vertex attribute holding the surface layer of merged multi-layer geometry. */
@@ -44,11 +49,15 @@ function axisNormal(t: V4, nstr: F, wn2: THREE.Node<'vec2'>, wz: F): V3 {
   return vec3(n.xy.mul(nstr).add(wn2), abs(n.z).mul(wz));
 }
 
-/** Per-layer numbers as two uniform arrays: (scale, rough0, rough1, nstr), (tint, ao). */
-function layerParams(layers: readonly TriLayer[], li: THREE.Node<'int'>): [V4, V4] {
+/** Per-layer numbers as uniform arrays: (scale, rough0, rough1, nstr), (tint, ao), (glow, metal), texture layer. */
+function layerParams(layers: readonly TriLayer[], li: THREE.Node<'int'>): [V4, V4, V4, THREE.Node<'int'>] {
   const a = layers.map((l) => new THREE.Vector4(l.scale ?? 1, l.rough?.[0] ?? 0, l.rough?.[1] ?? 1, l.nstr ?? 1));
   const b = layers.map((l) => new THREE.Vector4(...(l.tint ?? [1, 1, 1]), l.ao ?? 0.45));
-  return [uniformArray<'vec4'>(a, 'vec4').element(li), uniformArray<'vec4'>(b, 'vec4').element(li)];
+  const c = layers.map((l) => new THREE.Vector4(...(l.glow ?? [0, 0, 0]), l.metal ?? 0));
+  const t = layers.map((l, i) => l.tex ?? i);
+  const at = <T extends 'vec4' | 'float'>(v: (T extends 'vec4' ? THREE.Vector4 : number)[], type: T) =>
+    uniformArray<T>(v, type).element(li);
+  return [at(a, 'vec4'), at(b, 'vec4'), at(c, 'vec4'), at(t, 'float').toInt()];
 }
 
 /**
@@ -58,14 +67,14 @@ function layerParams(layers: readonly TriLayer[], li: THREE.Node<'int'>): [V4, V
 export function triMat(T: Baked, layers: readonly TriLayer[], layer: number | null): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, roughness: 1 });
   const li = layer === null ? attribute<'float'>(LAYER_ATTR).round().toInt() : int(layer);
-  const [pa, pb] = layerParams(layers, li);
+  const [pa, pb, pc, ti] = layerParams(layers, li);
   const wn = normalWorldGeometry;
   const bw0 = pow(abs(wn), vec3(4));
   const bw = bw0.div(dot(bw0, vec3(1)));
   const P = positionWorld.mul(pa.x);
   const [ux, uy, uz] = [P.zy, P.xz, P.xy];
   const blend = (tex: THREE.Texture): [V4, V4, V4, V4] => {
-    const [x, y, z] = [texture(tex, ux).depth(li), texture(tex, uy).depth(li), texture(tex, uz).depth(li)];
+    const [x, y, z] = [texture(tex, ux).depth(ti), texture(tex, uy).depth(ti), texture(tex, uz).depth(ti)];
     return [x, y, z, x.mul(bw.x).add(y.mul(bw.y)).add(z.mul(bw.z))];
   };
   const [, , , a] = blend(T.alb);
@@ -76,6 +85,8 @@ export function triMat(T: Baked, layers: readonly TriLayer[], layer: number | nu
       .mul(pb.xyz),
     1,
   );
+  m.emissiveNode = pc.xyz;
+  m.metalnessNode = pc.w;
   const [nx, ny, nz, nb] = blend(T.nrm);
   m.roughnessNode = clamp(mix(pa.y, pa.z, nb.a), 0.04, 1);
   const tx = axisNormal(nx, pa.w, wn.zy, wn.x);
