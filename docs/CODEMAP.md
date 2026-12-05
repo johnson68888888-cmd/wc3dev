@@ -7,7 +7,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `biome.json` lint / format · `tsconfig.json` (strict, erasable syntax only, Preact JSX) · `games/*/tsconfig.sim.json` (sim graph, no DOM / three) · `vitest.config.ts` · `vitest.bench.config.ts` (`npm run bench`, native import) · `playwright.config.ts`
 - `e2e-utils.ts` Playwright helpers: `distUrl(name, hash)`, `openGame(page, name, hash)`, `watchErrors(page)`, budgets
   (`expectInBudget` prints the page's JS stack on a timeout)
-- `.github/workflows/ci.yml` on every push: check + bench, and build + Playwright in 4 shards (one run per branch; a newer push replaces the queued one)
+- `.github/workflows/ci.yml` on every push: check + bench, and build + Playwright on 4 machines (the budget test alone, the rest in 3 shards) (one run per branch; a newer push replaces the queued one)
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
 - `scripts/alloc.ts` `npm run alloc -- <game>`: unminified build + Chromium heap sampling, top allocation sites per frame.
 - `scripts/check.ts` `npm run check`: Biome, tsc (+ each game's sim tsconfig), knip, Vitest in parallel; prints failures only.

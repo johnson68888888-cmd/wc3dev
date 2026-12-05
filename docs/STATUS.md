@@ -7,7 +7,7 @@ Read at the start of every session; update before finishing. Current state only 
 The migration to this structure is done (no `lib/` or JS sources left); work now is optimisation and new content.
 
 - **Stack**: npm workspaces, Vite 8 single-file builds (`dist/<game>.html`), TypeScript 7 (native tsc), Biome 2,
-  Vitest 5, Playwright, knip, CI (check + 4 e2e shards). three 0.187 WebGPURenderer + TSL only, no GLSL
+  Vitest 5, Playwright, knip, CI (check + 4 e2e jobs). three 0.187 WebGPURenderer + TSL only, no GLSL
   (`docs/notes/three.md`). Without a WebGPU adapter pages show 「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
 - **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass.
 - **Size / shape rules** (Biome): functions ≤ 50 lines, files ≤ 300 lines (tests too), cognitive complexity ≤ 15,
