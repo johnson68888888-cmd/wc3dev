@@ -142,6 +142,12 @@ export function zIndex(): void {
 export function zEach(x: number, z: number, r: number, fn: (i: number, d2: number) => void): void {
   grid.each(x, z, r, fn, Z.n);
 }
+/** Gathers zombies within r of (x, z) into zHits() / zHitD2() and returns the count (hot callers loop inline). */
+export function zGather(x: number, z: number, r: number): number {
+  return grid.gather(x, z, r, Z.n);
+}
+export const zHits = (): Int32Array => grid.hits;
+export const zHitD2 = (): Float64Array => grid.hitD2;
 
 // zNearestExcept scratch: one module-level visitor instead of a closure per query (hot path)
 const near = { range: 0, skip: -1, best: -1, bd: 0 };

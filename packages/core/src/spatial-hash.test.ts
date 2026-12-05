@@ -1,4 +1,4 @@
-// Tests: grid hash finds exactly the points within the radius, same as brute force.
+// Tests: grid hash finds exactly the points within the radius (same as brute force), via each and gather.
 import { expect, it } from 'vitest';
 import { rng } from './math.ts';
 import { createGridHash } from './spatial-hash.ts';
@@ -19,6 +19,12 @@ it('matches brute force', () => {
     g.each(x, z, rad, (i) => got.push(i));
     const want = [...xs.keys()].filter((i) => (xs[i] - x) ** 2 + (zs[i] - z) ** 2 <= rad * rad);
     expect(got.sort((a, b) => a - b)).toEqual(want);
+    const n = g.gather(x, z, rad);
+    expect([...g.hits.subarray(0, n)].sort((a, b) => a - b)).toEqual(want);
+    for (let k = 0; k < n; k++) {
+      const i = g.hits[k];
+      expect(g.hitD2[k]).toBe((xs[i] - x) ** 2 + (zs[i] - z) ** 2);
+    }
   }
 });
 
@@ -28,4 +34,13 @@ it('skips indices at or above the limit', () => {
   const got: number[] = [];
   g.each(1, 1, 1, (i) => got.push(i), 2);
   expect(got.sort()).toEqual([0, 1]);
+  expect(g.gather(1, 1, 1, 2)).toBe(2);
+});
+
+it('measures distances from the positions at build time', () => {
+  const g = createGridHash({ cell: 1, minX: 0, minZ: 0, cols: 4, rows: 4 });
+  const xs = [1, 3];
+  g.build(2, xs, [1, 1]);
+  xs[1] = 1;
+  expect(g.gather(1, 1, 1)).toBe(1);
 });

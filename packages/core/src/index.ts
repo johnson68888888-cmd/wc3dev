@@ -24,7 +24,6 @@ export type { Shake } from './shake.ts';
 export { createShake } from './shake.ts';
 export type { Columns, Schema, SoA, SoASave } from './soa.ts';
 export { createSoA } from './soa.ts';
-export type { GridHash, GridHashOptions } from './spatial-hash.ts';
-export { createGridHash } from './spatial-hash.ts';
+export { createGridHash, type GridHash, type GridHashOptions } from './spatial-hash.ts';
 export type { StepLoop } from './step-loop.ts';
 export { createStepLoop } from './step-loop.ts';

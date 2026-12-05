@@ -7,7 +7,7 @@ import { fDist, fNext } from './flow.ts';
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, type Soldier, uDamage } from './units.ts';
-import { distToCell, Z, ZS, zEach, zRemove, zWake } from './zombies.ts';
+import { distToCell, Z, ZS, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
 
 type ZombieDef = (typeof ZT)[number];
 const Z_SOL_RANGE = 7;
@@ -166,16 +166,28 @@ function walk(i: number, dt: number, T: ZombieDef): void {
   if (hypot(Z.vx[i], Z.vz[i]) > 0.2) turnTo(i, dt, Z.vx[i], Z.vz[i], 6);
 }
 
-// separation scratch: a module-level visitor instead of a closure per zombie (hot path)
-const sep = { i: 0, x: 0, z: 0, rad: 0, px: 0, pz: 0 };
-function sepVisit(j: number, d2: number): void {
-  if (j === sep.i || Z.state[j] === 2) return;
-  const rr = sep.rad + ZT[Z.type[j]].rad;
-  if (d2 >= rr * rr) return;
-  const d = Math.sqrt(d2) + 1e-4;
-  const push = ((rr - d) / d) * (Z.type[j] === 3 ? 1 : 0.5);
-  sep.px += (sep.x - Z.x[j]) * push;
-  sep.pz += (sep.z - Z.z[j]) * push;
+// separation push, written by separate() (module scratch: no allocation per zombie)
+const sep = { px: 0, pz: 0 };
+/** Sums the push out of every overlapping living zombie; heavies (type 3) push twice as hard. */
+function separate(i: number, x: number, z: number, rad: number): void {
+  let px = 0;
+  let pz = 0;
+  const n = zGather(x, z, rad + 0.8);
+  const hits = zHits();
+  const hd2 = zHitD2();
+  for (let k = 0; k < n; k++) {
+    const j = hits[k];
+    if (j === i || Z.state[j] === 2) continue;
+    const rr = rad + ZT[Z.type[j]].rad;
+    const d2 = hd2[k];
+    if (d2 >= rr * rr) continue;
+    const d = Math.sqrt(d2) + 1e-4;
+    const push = ((rr - d) / d) * (Z.type[j] === 3 ? 1 : 0.5);
+    px += (x - Z.x[j]) * push;
+    pz += (z - Z.z[j]) * push;
+  }
+  sep.px = px;
+  sep.pz = pz;
 }
 
 /** Position-based separation, then integration with sliding collision against blocked cells. */
@@ -183,13 +195,7 @@ function move(i: number, dt: number, T: ZombieDef): void {
   const x = Z.x[i];
   const z = Z.z[i];
   const rad = T.rad;
-  sep.i = i;
-  sep.x = x;
-  sep.z = z;
-  sep.rad = rad;
-  sep.px = 0;
-  sep.pz = 0;
-  zEach(x, z, rad + 0.8, sepVisit);
+  separate(i, x, z, rad);
   const pl = hypot(sep.px, sep.pz);
   const pmax = 3 * dt + 0.02;
   const k = pl > pmax ? pmax / pl : 1;
