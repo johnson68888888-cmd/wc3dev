@@ -12,20 +12,20 @@ Migration steps 1–6 are done; no `lib/` or JS sources left (`docs/notes/typesc
 - **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass.
 - **Size / shape rules** (Biome): functions ≤ 50 lines, files ≤ 300 lines (tests too), cognitive complexity ≤ 15,
   no import cycles, sorted imports. `scripts/docs.test.ts` checks file headers, CODEMAP and README coverage.
-- **Packages**: `core` (loop, commands, events, SoA and packed stores with save / load, spatial hash, rng, state
-  hash, IndexedDB save slots), `input` (Pointer Events + action map), `procgeo` (incl. `branchGeos` bare trees,
-  `bakeStatic` / `bakeRigid`, `smoothNormals`), `kit`, `figure` (bodies + GPU-posed `Crowd`), `brute` (boss model / rig), `sfx`,
-  `rts` (`/sim`: flow field, A*, nearest open cell, `line4` / `eachDiscCell`; `/view`: ghost), `render` (renderer start-up, night stage,
-  graded post, `autoQuality`, `runFrames`, `warmUp`, `release`, `InstanceCells`, `ModelInstances`, `setInstance` /
-  `showInstances`, `Flames`, particles + `burst`, debris, shock rings, cracks, `groundPicker`, GPU texture baking `bakeTexture` / `bakeLayers` +
-  tileable TSL noise), `devtools` (perf
-  HUD, error overlay, Vite plugin, frame cost). No `ui` package yet (CLAUDE.md §3): the games' Preact HUDs share no
-  component; extract one when a second game needs it.
+- **Packages**: `core` (loop, commands, events, SoA and packed stores with save / load, spatial hash, min-heap and
+  bucket queue, rng, state hash, IndexedDB save slots), `input` (Pointer Events + action map, key labels for help),
+  `procgeo` (incl. `branchGeos` bare trees, `bakeStatic` / `bakeRigid`, `smoothNormals`), `kit`, `figure` (bodies +
+  GPU-posed `Crowd`, filled through `next` / `add()`), `brute` (boss model / rig), `sfx`, `rts` (`/sim`: flow field, A*,
+  nearest open cell, `line4` / `eachDiscCell`; `/view`: ghost), `render` (renderer start-up, night stage, graded post,
+  `autoQuality`, `runFrames`, `warmUp`, `release`, `InstanceCells`, `ModelInstances`, `setInstance` / `showInstances`,
+  `Flames`, particles + `burst`, debris, shock rings, cracks, `groundPicker`, GPU texture baking `bakeTexture` /
+  `bakeLayers` + tileable TSL noise), `devtools` (perf HUD, error overlay, Vite plugin, frame cost). No `ui` package yet
+  (CLAUDE.md §3): the games' Preact HUDs share no component; extract one when a second game needs it.
 - **bastion3d**: sim is strict TS without DOM / three (`tsconfig.sim.json`, checked); every change goes through
-  `command()` (recorded log), sim emits events that `present.ts` turns into fx / sound / UI; numbers in
-  `data/*.ts` (UI texts format them: `hud/describe.ts`); seeded rng streams, fixed 20 Hz step, `stateHash()`, replay from seed + commands; save / load
-  (structured clone, IndexedDB, autosave on hide); views interpolate between steps (`loop.alpha`). HUD and menus
-  are Preact (`src/hud/`). `#nodraw` runs the game without rendering.
+  `command()` (recorded log), sim emits events that `present.ts` turns into fx / sound / UI; numbers in `data/*.ts` (UI
+  texts format them: `hud/describe.ts`); seeded rng streams, fixed 20 Hz step, `stateHash()`, replay from seed +
+  commands; save / load (structured clone, IndexedDB, autosave on hide); views interpolate between steps (`loop.alpha`).
+  HUD and menus are Preact (`src/hud/`). `#nodraw` runs the game without rendering.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay and save / load tests, autosave on hide +
   「继续上一局」); `npm run new-game <name>` copies it.
@@ -56,8 +56,9 @@ Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backen
 | + 60 buildings, 30 soldiers, 300 zombies, cheapest | 100 | 2.40 M | phone 150 / 3 M |
 | + 3200 more zombies (≈ 3500), cheapest | 103 | 2.63 M | phone 150 / 3 M |
 
-Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.92 ms per 20 Hz step (zombie separation ≈ 55 %:
-~19 hash candidates per query at ~5 ns each; a 1 m cell or Float32 copies did not help); flow rebuild ≈ 2.3 ms.
+Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 Hz step (zombie separation ≈ 55 %:
+~19 hash candidates per query at ~5 ns each; a 1 m cell or Float32 copies did not help); flow rebuild ≈ 1.6 ms
+(bucket queue; ties broken by rule, so the field does not depend on queue order).
 Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates nothing measurable per frame
 (`npm run alloc -- <game>`).
 
