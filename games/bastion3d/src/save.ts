@@ -9,13 +9,13 @@ import { EV } from './events.ts';
 import { fDist, fNext } from './flow.ts';
 import { G } from './game-state.ts';
 import { FLOW, gBld, gBlock, gClaim, LAYOUT, terrData } from './grid.ts';
-import { type Proj, projs } from './projectiles.ts';
+import { P, type ProjSave } from './projectiles.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
 import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.ts';
 import { Z, type ZSave } from './zombies.ts';
 
-const SAVE_VERSION = 3; // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses
+const SAVE_VERSION = 4; // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses; 4: packed projectiles
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -29,7 +29,7 @@ export interface Save {
   z: ZSave & { nextId: number };
   sol: { next: number; list: SavedSoldier[] };
   bld: SavedBuilding[];
-  projs: Proj[];
+  projs: ProjSave;
   boss: typeof BOSS;
   flow: { state: typeof FLOW; dist: Float32Array; next: Int32Array };
   grid: { block: Uint8Array; bld: Int32Array; claim: Int32Array; terr: Uint8Array };
@@ -45,7 +45,7 @@ export function saveGame(): Save {
     z: { ...Z.save(), nextId: Z.nextId },
     sol: { next: SOL_IDS.next, list: SOL.map((s) => ({ ...s, def: s.def.key as UnitKey })) },
     bld: BLD.map(({ def, st: _st, ...b }) => ({ ...b, def: def.key as BuildingKey })),
-    projs,
+    projs: P.save(),
     boss: BOSS,
     flow: { state: FLOW, dist: fDist, next: fNext },
     grid: { block: gBlock, bld: gBld, claim: gClaim, terr: terrData },
@@ -67,8 +67,7 @@ export function loadGame(save: Save): void {
   SOL_IDS.next = s.sol.next;
   BLD.length = 0;
   for (const b of s.bld) BLD.push({ ...b, def: BDEF[b.def], st: levelStats(b.def, b.lv) });
-  projs.length = 0;
-  projs.push(...s.projs);
+  P.load(s.projs);
   Object.assign(BOSS, s.boss);
   Object.assign(FLOW, s.flow.state);
   fDist.set(s.flow.dist);

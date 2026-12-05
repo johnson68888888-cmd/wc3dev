@@ -3,7 +3,7 @@ import { merge, xf } from '@wc3dev/procgeo';
 import { setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import { attribute, length, mix, positionGeometry, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { PROJ_MAX, projs } from './projectiles.ts';
+import { P, PROJ_MAX } from './projectiles.ts';
 import { camera, scene } from './render.ts';
 
 /** Scratch transform for building instance matrices. */
@@ -26,18 +26,20 @@ scene.add(arrowMesh);
 
 /** Draws every projectile as an arrow along its last step, extrapolated by `a` (loop alpha) so it lands on time. */
 export function projView(a: number): void {
-  let n = 0;
-  for (const p of projs) {
-    const dx = p.x - p.ox;
-    const dy = p.y - p.oy;
-    const dz = p.z - p.oz;
-    _dummy.position.set(p.x + dx * a, p.y + dy * a, p.z + dz * a);
-    _dummy.lookAt(p.x + dx * (a + 1), p.y + dy * (a + 1), p.z + dz * (a + 1));
-    _dummy.scale.setScalar(p.scale);
+  for (let i = 0; i < P.n; i++) {
+    const x = P.x[i] as number;
+    const y = P.y[i] as number;
+    const z = P.z[i] as number;
+    const dx = x - (P.ox[i] as number);
+    const dy = y - (P.oy[i] as number);
+    const dz = z - (P.oz[i] as number);
+    _dummy.position.set(x + dx * a, y + dy * a, z + dz * a);
+    _dummy.lookAt(x + dx * (a + 1), y + dy * (a + 1), z + dz * (a + 1));
+    _dummy.scale.setScalar(P.scale[i] as number);
     _dummy.updateMatrix();
-    arrowMesh.setMatrixAt(n++, _dummy.matrix);
+    arrowMesh.setMatrixAt(i, _dummy.matrix);
   }
-  showInstances(arrowMesh, n);
+  showInstances(arrowMesh, P.n);
 }
 
 const HPB_MAX = 400;

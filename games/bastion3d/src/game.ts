@@ -7,7 +7,7 @@ import { EV } from './events.ts';
 import { computeFlow } from './flow.ts';
 import { freshState, G, gameOver } from './game-state.ts';
 import { FLOW, gBld, gBlock, gClaim, LAYOUT, NN } from './grid.ts';
-import { projs } from './projectiles.ts';
+import { P } from './projectiles.ts';
 import { seedSim } from './sim-rng.ts';
 import { uClear, uSpawn } from './units.ts';
 import { spawnDormant, spawnFromQueue, waveClock } from './waves.ts';
@@ -64,7 +64,7 @@ export function newGame(diff: number, seed = 1): void {
   for (let c = 0; c < NN; c++) if (gBlock[c] === 2) gBlock[c] = 0;
   zClear();
   uClear();
-  projs.length = 0;
+  P.clear();
   Object.assign(G, freshState(diff, seed));
   bossReset();
   placeBuilding('cc', 0, 0, true);

@@ -5,7 +5,7 @@ import { command } from './commands.ts';
 import { EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
-import { projs } from './projectiles.ts';
+import { P } from './projectiles.ts';
 import { loadGame, type Save, saveGame } from './save.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
@@ -35,7 +35,7 @@ function stepTo(end: number, save?: (s: Save) => void): void {
     script(G.step);
     simStep(1 / SIM_HZ);
     EV.clear();
-    if (onSave && G.step >= SAVE_AT && projs.length) {
+    if (onSave && G.step >= SAVE_AT && P.n) {
       onSave(saveGame());
       onSave = undefined;
     }
@@ -53,7 +53,7 @@ test('a loaded save continues exactly like the uninterrupted game', () => {
   const uninterrupted = saveGame();
   const s = save as Save;
   expect(s.g.spawnQ.length).toBeGreaterThan(0);
-  expect(s.projs.length).toBeGreaterThan(0);
+  expect(s.projs.n).toBeGreaterThan(0);
 
   newGame(2, 99); // a different game in between: other layout, flow field, soldier ids
   placeBuilding('tower', -9, -9, true);
@@ -62,7 +62,7 @@ test('a loaded save continues exactly like the uninterrupted game', () => {
   EV.clear();
   loadGame(structuredClone(s));
   expect(stateHash()).toBe(hashAtSave);
-  expect(projs.length).toBe(s.projs.length);
+  expect(P.n).toBe(s.projs.n);
   stepTo(END);
   expect(saveGame()).toEqual(uninterrupted); // every saved field, not just the hashed ones
 });
