@@ -25,12 +25,12 @@ export const FOREST = {
 export const CROWD_LOD = { zombieNear: 34, zombieFar: 70 } as const;
 
 /** Adaptive detail levels (packages/render autoQuality), full detail first: shadow map edge, px; forest and crowd
- *  LOD distance factor. The governor interleaves them with render-scale steps. */
+ *  LOD distance factor; share of the grass tufts drawn. The governor interleaves them with render-scale steps. */
 export const DETAIL = [
-  { shadowMap: 4096, lod: 1 },
-  { shadowMap: 2048, lod: 0.75 },
-  { shadowMap: 1024, lod: 0.5 },
-] as const satisfies readonly { shadowMap: number; lod: number }[];
+  { shadowMap: 4096, lod: 1, grass: 1 },
+  { shadowMap: 2048, lod: 0.75, grass: 0.75 },
+  { shadowMap: 1024, lod: 0.5, grass: 0.5 },
+] as const satisfies readonly { shadowMap: number; lod: number; grass: number }[];
 
 /** Night stage (packages/render nightStage): colours are linear RGB; the shadow box grows with zoom (camera.ts). */
 export const STAGE = {

@@ -14,13 +14,20 @@ fitWindow(renderer, camera);
 /** Coarse shadow-only casters (forest) live on SHADOW_LAYER. */
 moon.shadow.camera.layers.enable(SHADOW_LAYER);
 
-/** View settings of the current detail level; the forest reads `lod`. */
+/** View settings of the current detail level; the forest and crowds read `lod` per frame. */
 export const detail = { level: 0, lod: 1 };
+const detailHooks: ((d: (typeof DETAIL)[number]) => void)[] = [];
+/** Calls `fn` with the detail level's numbers now and on every change. */
+export function onDetail(fn: (d: (typeof DETAIL)[number]) => void): void {
+  detailHooks.push(fn);
+  fn(DETAIL[detail.level] ?? DETAIL[0]);
+}
 export function applyDetail(level: number): void {
   const d = DETAIL[level] ?? DETAIL[0];
   detail.level = level;
   detail.lod = d.lod;
   moon.shadow.mapSize.setScalar(d.shadowMap);
+  for (const fn of detailHooks) fn(d);
 }
 /** Render scale and detail follow measured frame time (see packages/render quality.ts). */
 export const scale = autoQuality(renderer, { details: DETAIL.length - 1, detail: applyDetail });

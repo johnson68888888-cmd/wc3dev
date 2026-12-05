@@ -20,7 +20,7 @@ import {
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { cellIdx, gBlock } from './grid.ts';
-import { scene } from './render.ts';
+import { onDetail, scene } from './render.ts';
 import { siteTex } from './site.ts';
 import { splatAt } from './splat.ts';
 import { GU } from './uniforms.ts';
@@ -101,6 +101,11 @@ function grassMat(): THREE.MeshStandardNodeMaterial {
 
 const geo = new THREE.InstancedBufferGeometry().copy(tuftGeo() as THREE.InstancedBufferGeometry);
 tufts(geo);
+const tuftCount = geo.instanceCount;
+// tufts are in random order: any prefix is an even thinning
+onDetail((d) => {
+  geo.instanceCount = Math.round(tuftCount * d.grass);
+});
 const grass = new THREE.Mesh(geo, grassMat());
 grass.receiveShadow = true;
 grass.frustumCulled = false;
