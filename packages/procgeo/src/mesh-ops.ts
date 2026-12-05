@@ -43,10 +43,10 @@ export function tag(geo: THREE.BufferGeometry, part: number, color: Rgb, skin = 
   const g = indexed(geo).clone();
   for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
   if (!g.attributes.normal) g.computeVertexNormals();
-  const n = attr(g, 'position').count,
-    col = new Float32Array(n * 3),
-    pa = new Float32Array(n).fill(part),
-    sk = new Float32Array(n).fill(skin);
+  const n = attr(g, 'position').count;
+  const col = new Float32Array(n * 3);
+  const pa = new Float32Array(n).fill(part);
+  const sk = new Float32Array(n).fill(skin);
   for (let i = 0; i < n; i++) col.set(color, i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('aPart', new THREE.BufferAttribute(pa, 1));
@@ -60,10 +60,10 @@ export function tagBy(
   part: number,
   fn: (x: number, y: number, z: number) => readonly [number, number, number, number?],
 ): THREE.BufferGeometry {
-  const g = tag(geo, part, [1, 1, 1], 0),
-    p = attr(g, 'position'),
-    col = attr(g, 'color').array,
-    sk = attr(g, 'aSkin').array;
+  const g = tag(geo, part, [1, 1, 1], 0);
+  const p = attr(g, 'position');
+  const col = attr(g, 'color').array;
+  const sk = attr(g, 'aSkin').array;
   for (let i = 0; i < p.count; i++) {
     const c = fn(p.getX(i), p.getY(i), p.getZ(i));
     col[i * 3] = c[0];
@@ -81,9 +81,9 @@ export function tagBy(
 export function twoSided(geo: THREE.BufferGeometry, inset = 0.008): THREE.BufferGeometry {
   const g = indexed(geo).clone();
   if (!g.attributes.normal) g.computeVertexNormals();
-  const b = g.clone(),
-    p = attr(b, 'position'),
-    n = attr(b, 'normal');
+  const b = g.clone();
+  const p = attr(b, 'position');
+  const n = attr(b, 'normal');
   for (let i = 0; i < p.count; i++) {
     p.setXYZ(i, p.getX(i) - n.getX(i) * inset, p.getY(i) - n.getY(i) * inset, p.getZ(i) - n.getZ(i) * inset);
     n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));

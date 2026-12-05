@@ -73,8 +73,8 @@ export function uRender(dt: number, a: number): void {
     const x = lerp(s.px, s.x, a);
     const z = lerp(s.pz, s.z, a);
     if (!inView(x, 1, z, 2)) continue;
-    const t = s.def.tint,
-      mt = Math.max(0, (s.mode === 1 ? Math.min(s.shotT, 0.85) : s.mt) - lag);
+    const t = s.def.tint;
+    const mt = Math.max(0, (s.mode === 1 ? Math.min(s.shotT, 0.85) : s.mt) - lag);
     blobPush(x, z, 0.5);
     solCrowds[s.def.key].push(
       x,

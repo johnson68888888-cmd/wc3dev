@@ -33,6 +33,7 @@
         }
       },
       "style": {
+        "useSingleVarDeclarator": "error",
         "noExcessiveLinesPerFile": {
           "level": "error",
           "options": {

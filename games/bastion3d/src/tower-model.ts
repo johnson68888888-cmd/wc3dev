@@ -13,8 +13,8 @@ function towerFrame(k: Kit, lvl: number): void {
       k.beam('wood', [x * 0.78, 0.2, z * 0.78], [x * 0.66, 4.55, z * 0.66], 0.2, 0.2);
     }
   // horizontal rings and X braces between levels
-  const lv = [0.5, 2.5, 4.4],
-    at = (y: number, s = 0): number => 0.78 - (0.12 * (y - 0.2)) / 4.35 + s;
+  const lv = [0.5, 2.5, 4.4];
+  const at = (y: number, s = 0): number => 0.78 - (0.12 * (y - 0.2)) / 4.35 + s;
   for (const y of lv)
     for (const s of [-1, 1]) {
       const a = at(y);
@@ -22,10 +22,10 @@ function towerFrame(k: Kit, lvl: number): void {
       k.beam('wood', [s * a, y, -a], [s * a, y, a], 0.12, 0.12);
     }
   for (let i = 0; i < 2; i++) {
-    const y0 = lv[i],
-      y1 = lv[i + 1],
-      a0 = at(y0),
-      a1 = at(y1);
+    const y0 = lv[i];
+    const y1 = lv[i + 1];
+    const a0 = at(y0);
+    const a1 = at(y1);
     for (const s of [-1, 1]) {
       k.beam('wood', [-a0, y0, s * a0], [a1, y1, s * a1], 0.08, 0.08);
       k.beam('wood', [a0, y0, s * a0], [-a1, y1, s * a1], 0.08, 0.08);
@@ -61,10 +61,10 @@ function towerExtras(k: Kit, lvl: number): void {
     // round shields hung on the parapet, two per side
     for (let i = 0; i < 4; i++)
       for (const o of [-0.45, 0.45]) {
-        const a = (i * Math.PI) / 2,
-          ca = Math.cos(a),
-          sa = Math.sin(a),
-          p: [number, number, number] = [sa * 1.03 + ca * o, 5.0, ca * 1.03 - sa * o];
+        const a = (i * Math.PI) / 2;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const p: [number, number, number] = [sa * 1.03 + ca * o, 5.0, ca * 1.03 - sa * o];
         k.cyl('wood', 0.2, 0.2, 0.04, p, Math.abs(ca) > 0.5 ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2], 12);
         k.put('metal', xf(new THREE.SphereGeometry(0.05, 8, 6), [p[0] + sa * 0.03, p[1], p[2] + ca * 0.03]));
       }

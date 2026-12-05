@@ -30,8 +30,8 @@ const MODELS: Record<string, (k: Kit) => void> = {
     for (let i = 0; i < 3; i++)
       k.box('rock', 1.6 - i * 0.2, 0.2, 0.35, [0, 0.1 + i * 0.2, 2.35 - i * 0.3], [0, 0, 0], 0.03);
     // keep tower at the back-left corner
-    const tx = -1.55,
-      tz = -1.45;
+    const tx = -1.55;
+    const tz = -1.45;
     k.foundation({ w: 2.0, d: 2.0, h: 0.8, x: tx, z: tz, block: 0.6, seed: 9 });
     k.box('stone', 1.75, 5.4, 1.75, [tx, 3.3, tz], [0, 0, 0], 0.03);
     k.box('rock', 2.05, 0.2, 2.05, [tx, 6.05, tz], [0, 0, 0], 0.03);

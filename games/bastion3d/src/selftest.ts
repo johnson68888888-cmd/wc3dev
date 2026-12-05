@@ -140,9 +140,9 @@ async function perfChecks(): Promise<FrameCost> {
   wallRing('wall', 86, 86, 106, 106, (x, z) => (x + z) % 9 === 0);
   computeFlow();
   for (let k = 0; k < 3000; k++) {
-    const a = R() * TAU,
-      r = 28 + R() * 50,
-      [x, z] = freeNear(Math.cos(a) * r, Math.sin(a) * r);
+    const a = R() * TAU;
+    const r = 28 + R() * 50;
+    const [x, z] = freeNear(Math.cos(a) * r, Math.sin(a) * r);
     zSpawn(R() < 0.12 ? 1 : R() < 0.05 ? 2 : 0, x, z, true);
   }
   for (let k = 0; k < 8; k++) uSpawn(k % 3 ? 'ranger' : 'sniper', -3 + k, 6);
@@ -187,8 +187,8 @@ async function gpuIdle(): Promise<void> {
 /** Frame cost including GPU work: render, then wait for the GPU to finish. */
 async function measureFrameCost(frames: number): Promise<FrameCost> {
   const ts: number[] = [];
-  let tris = 0,
-    calls = 0;
+  let tris = 0;
+  let calls = 0;
   for (let k = 0; k < frames; k++) {
     const a = performance.now();
     renderFrame(1 / 60);

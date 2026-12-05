@@ -84,9 +84,9 @@ export function selectNone(): void {
 function placeCells(def: BuildingDef): PlaceFootprint[] {
   if (!groundAt(input.pointer.x, input.pointer.y, _gp)) return [];
   if (def.wall && place.drag) {
-    const [ax, az] = place.drag,
-      bx = Math.floor(_gp.x + HALF),
-      bz = Math.floor(_gp.z + HALF);
+    const [ax, az] = place.drag;
+    const bx = Math.floor(_gp.x + HALF);
+    const bz = Math.floor(_gp.z + HALF);
     return wallLine(ax, az, bx, bz).map(([ix, iz]) => ({
       ...footprint(def, ix - HALF + 0.5, iz - HALF + 0.5),
       ok: false,
@@ -176,8 +176,8 @@ export function placeCommit(): void {
   const key = place.key;
   const def: BuildingDef = BDEF[key];
   const fps = place.fps;
-  let built = 0,
-    why = '';
+  let built = 0;
+  let why = '';
   for (const fp of fps) {
     const r = command({ t: 'build', key, x: fp.cx, z: fp.cz });
     if (r) {
@@ -193,8 +193,8 @@ export function placeCommit(): void {
 
 /** Selects the soldier nearest to screen point (x, y), else the building there; add toggles into the selection. */
 export function clickSelect(x: number, y: number, add: boolean): void {
-  let best: Soldier | null = null,
-    bd = 26 * 26;
+  let best: Soldier | null = null;
+  let bd = 26 * 26;
   for (const s of SOL) {
     if (!s.alive) continue;
     const [sx, sy, sz] = toScreen(s.x, 1, s.z);

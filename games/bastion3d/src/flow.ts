@@ -40,15 +40,15 @@ export function computeFlow(): void {
         H.push(0, c);
       }
   while (H.size) {
-    const c = H.pop(),
-      d = H.topKey;
+    const c = H.pop();
+    const d = H.topKey;
     if (d > fDist[c]) continue;
-    const ix = c % N,
-      iz = (c / N) | 0;
+    const ix = c % N;
+    const iz = (c / N) | 0;
     for (let k = 0; k < 8; k++) {
-      const [dx, dz, w] = DIRS[k],
-        nx = ix + dx,
-        nz = iz + dz;
+      const [dx, dz, w] = DIRS[k];
+      const nx = ix + dx;
+      const nz = iz + dz;
       if (!inMap(nx, nz)) continue;
       const nc = nz * N + nx;
       if (k >= 4 && (gBlock[iz * N + nx] !== 0 || gBlock[nz * N + ix] !== 0)) continue; // no corner cutting
@@ -67,9 +67,9 @@ export function computeFlow(): void {
 }
 
 // A* for soldiers (trees and buildings block). Returns array of [x,z] waypoints or null.
-const aG = new Float32Array(NN),
-  aFrom = new Int32Array(NN),
-  aSeen = new Uint32Array(NN);
+const aG = new Float32Array(NN);
+const aFrom = new Int32Array(NN);
+const aSeen = new Uint32Array(NN);
 let aStamp = 1;
 const aHeap = createMinHeap(4096);
 export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 40000): Path | null {
@@ -86,8 +86,8 @@ export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 
 /** Octile distance to the search target cell. */
 const aT = { ix: 0, iz: 0 };
 function hf(c: number): number {
-  const dx = Math.abs((c % N) - aT.ix),
-    dz = Math.abs(((c / N) | 0) - aT.iz);
+  const dx = Math.abs((c % N) - aT.ix);
+  const dz = Math.abs(((c / N) | 0) - aT.iz);
   return Math.max(dx, dz) + 0.414 * Math.min(dx, dz);
 }
 /** A* from cell s to cell t over unblocked cells (no corner cutting); fills aFrom. */
@@ -105,13 +105,13 @@ function search(s: number, t: number, maxIter: number): boolean {
   while (H.size && it++ < maxIter) {
     const c = H.pop();
     if (c === t) return true;
-    const ix = c % N,
-      iz = (c / N) | 0,
-      g = aG[c];
+    const ix = c % N;
+    const iz = (c / N) | 0;
+    const g = aG[c];
     for (let k = 0; k < 8; k++) {
-      const [dx, dz, w] = DIRS[k],
-        nx = ix + dx,
-        nz = iz + dz;
+      const [dx, dz, w] = DIRS[k];
+      const nx = ix + dx;
+      const nz = iz + dz;
       if (!inMap(nx, nz)) continue;
       const nc = nz * N + nx;
       if (gBlock[nc] !== 0 && nc !== s) continue;
@@ -133,14 +133,14 @@ function stringPull(s: number, t: number, sx: number, sz: number, tx: number, tz
   for (let c = t; c !== -1 && c !== s; c = aFrom[c]) path.push(c);
   path.reverse();
   const out: Path = [];
-  let px = sx,
-    pz = sz;
+  let px = sx;
+  let pz = sz;
   for (let i = 0; i < path.length; i++) {
-    const c = path[i],
-      nxt = path[i + 1];
+    const c = path[i];
+    const nxt = path[i + 1];
     if (nxt !== undefined && losFree(px, pz, cx2w(nxt % N), cx2w((nxt / N) | 0))) continue;
-    const wx = cx2w(c % N),
-      wz = cx2w((c / N) | 0);
+    const wx = cx2w(c % N);
+    const wz = cx2w((c / N) | 0);
     out.push([wx, wz]);
     px = wx;
     pz = wz;
@@ -152,12 +152,12 @@ function stringPull(s: number, t: number, sx: number, sz: number, tx: number, tz
   return out;
 }
 function losFree(x0: number, z0: number, x1: number, z1: number): boolean {
-  const d = Math.hypot(x1 - x0, z1 - z0),
-    n = Math.ceil(d / 0.35);
+  const d = Math.hypot(x1 - x0, z1 - z0);
+  const n = Math.ceil(d / 0.35);
   for (let i = 1; i <= n; i++) {
-    const t = i / n,
-      x = x0 + (x1 - x0) * t,
-      z = z0 + (z1 - z0) * t;
+    const t = i / n;
+    const x = x0 + (x1 - x0) * t;
+    const z = z0 + (z1 - z0) * t;
     if (blockedAt(x + 0.3, z + 0.3) || blockedAt(x - 0.3, z + 0.3)) return false;
     if (blockedAt(x + 0.3, z - 0.3) || blockedAt(x - 0.3, z - 0.3)) return false;
   }
@@ -165,14 +165,14 @@ function losFree(x0: number, z0: number, x1: number, z1: number): boolean {
 }
 /** Nearest free cell to c within 11 rings, or -1. */
 export function nearestFree(c: number): number {
-  const ix = c % N,
-    iz = (c / N) | 0;
+  const ix = c % N;
+  const iz = (c / N) | 0;
   for (let r = 1; r < 12; r++)
     for (let dz = -r; dz <= r; dz++)
       for (let dx = -r; dx <= r; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-        const nx = ix + dx,
-          nz = iz + dz;
+        const nx = ix + dx;
+        const nz = iz + dz;
         if (!inMap(nx, nz)) continue;
         const nc = nz * N + nx;
         if (gBlock[nc] === 0) return nc;

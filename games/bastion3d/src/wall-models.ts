@@ -14,8 +14,8 @@ const WALL_KEYS: WallKey[] = ['wall', 'swall'];
 export const wallGeos: Record<WallKey, THREE.BufferGeometry> = {
   wall: (() => {
     // palisade: five sharpened stakes, two crossing rails
-    const R = rng(4),
-      L: THREE.BufferGeometry[] = [];
+    const R = rng(4);
+    const L: THREE.BufferGeometry[] = [];
     for (const [x, z] of [
       [-0.27, -0.27],
       [0.27, -0.27],
@@ -38,13 +38,13 @@ export const wallGeos: Record<WallKey, THREE.BufferGeometry> = {
   })(),
   swall: (() => {
     // three courses of interlocking rough blocks + two merlons
-    const R = rng(8),
-      L: THREE.BufferGeometry[] = [],
-      h = 0.5;
+    const R = rng(8);
+    const L: THREE.BufferGeometry[] = [];
+    const h = 0.5;
     for (let r = 0; r < 3; r++)
       for (const o of [-0.25, 0.25]) {
-        const along = r % 2 === 0,
-          p: [number, number, number] = along ? [0, r * h + h / 2, o] : [o, r * h + h / 2, 0];
+        const along = r % 2 === 0;
+        const p: [number, number, number] = along ? [0, r * h + h / 2, o] : [o, r * h + h / 2, 0];
         L.push(
           xf(roughBox(along ? 1.0 : 0.48, h - 0.025, along ? 0.48 : 1.0, 0.03, 2, R() * 50), p, [
             0,

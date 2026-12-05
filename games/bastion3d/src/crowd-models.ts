@@ -13,8 +13,8 @@ const ZK: Record<string, Rgb> = {
 };
 // walker A: torn shirt, one bare arm, a lost shoe
 const walkerA = (F: Figure): void => {
-  const sk = FIG_COL.zskin,
-    C = FIG_COL;
+  const sk = FIG_COL.zskin;
+  const C = FIG_COL;
   F.torso({ col: ZK.shirt, hunch: 0.15 });
   F.skirt({ col: ZK.shirt, y0: 1.04, h: 0.1, r0: 0.18, r1: 0.2, jag: 0.09, seed: 1 });
   F.fine(() => F.B([0.075, 0.09, 0.045], [0.09, 1.12, 0.105], 0, sk, 1, 0.15, [8, 6]));
@@ -32,8 +32,8 @@ const walkerA = (F: Figure): void => {
 };
 // walker B: townsman in a ragged long coat
 const walkerB = (F: Figure): void => {
-  const sk = FIG_COL.zskinPale,
-    C = FIG_COL;
+  const sk = FIG_COL.zskinPale;
+  const C = FIG_COL;
   F.torso({ col: ZK.coat, hunch: 0.15, w: 0.205 });
   F.fine(() => F.B([0.06, 0.2, 0.03], [0, 1.26, 0.115], 0, ZK.shirt2, 0, 0.08, [8, 8]));
   F.skirt({ col: ZK.coat, y0: 1.02, h: 0.38, r0: 0.19, r1: 0.24, open: 0.9, jag: 0.12, seed: 8 });
@@ -50,8 +50,8 @@ const walkerB = (F: Figure): void => {
 };
 // runner: lean, shirtless, ribs showing, bare feet
 const runnerB = (F: Figure): void => {
-  const sk = FIG_COL.zskinPale,
-    rib: Rgb = [0.1, 0.11, 0.08];
+  const sk = FIG_COL.zskinPale;
+  const rib: Rgb = [0.1, 0.11, 0.08];
   F.torso({ col: sk, skin: 1, w: 0.18, d: 0.115, chest: 0.05, lump: 0.09 });
   F.fine(() => {
     for (let i = 0; i < 4; i++)
@@ -93,10 +93,10 @@ export const FPIV: Vec3[] = [
 const OVERALLS: Rgb = [0.07, 0.08, 0.1];
 // fatty: bloated body with glowing pustules, torn overalls and straps, tiny head
 const fattyBody = (F: Figure): void => {
-  const sk = FIG_COL.zskin,
-    C = FIG_COL,
-    ov = OVERALLS,
-    { B, T } = F;
+  const sk = FIG_COL.zskin;
+  const C = FIG_COL;
+  const ov = OVERALLS;
+  const { B, T } = F;
   B([0.5, 0.55, 0.45], [0, 1.28, 0.03], 0, sk, 1, 0.15, [22, 16]);
   B([0.42, 0.38, 0.38], [0, 1.02, 0.17], 0, sk, 1, 0.12, [18, 12]);
   F.rag(0.47, 0.5, 0.34, [0, 1.02, 0.04], 0, ov, { jag: 0.12, sz: 0.95, seed: 3, seg: 16 });
@@ -119,8 +119,8 @@ const fattyBody = (F: Figure): void => {
       );
   });
   for (let k = 0; k < 7; k++) {
-    const a = k * 1.1,
-      y = 1.3 + 0.25 * Math.sin(k * 2.3);
+    const a = k * 1.1;
+    const y = 1.3 + 0.25 * Math.sin(k * 2.3);
     B([0.055, 0.055, 0.05], [Math.sin(a) * 0.4, y, -0.3 - 0.08 * Math.cos(k)], 0, C.white, 2, 0.1, [7, 5]);
   }
   F.wound({ p: [0.25, 1.15, 0.42], s: 2 });
@@ -221,8 +221,8 @@ const SK: Record<string, Rgb> = {
   roll: [0.2, 0.18, 0.12],
 };
 const rangerB = (F: Figure): void => {
-  const C = FIG_COL,
-    sk = C.skin;
+  const C = FIG_COL;
+  const sk = C.skin;
   F.torso({ col: SK.navy, w: 0.19, h: 0.27, d: 0.125 });
   F.skirt({ col: SK.navy, y0: 1.0, h: 0.28, r0: 0.18, r1: 0.23, open: 0.55, jag: 0.015, seed: 2 });
   F.hips({ col: SK.pants });
@@ -244,8 +244,8 @@ const rangerB = (F: Figure): void => {
   F.weapon('crossbow');
 };
 const sniperB = (F: Figure): void => {
-  const C = FIG_COL,
-    sk = C.skin;
+  const C = FIG_COL;
+  const sk = C.skin;
   F.torso({ col: SK.coat, w: 0.195, h: 0.27, d: 0.13 });
   F.skirt({ col: SK.coat, y0: 1.02, h: 0.5, r0: 0.19, r1: 0.26, open: 0.7, jag: 0.03, seed: 4 });
   F.hips({ col: SK.pants });

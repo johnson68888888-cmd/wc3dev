@@ -29,9 +29,9 @@ const lo = (key: 'lo' | 'lo2'): Crowd[][] =>
   ZGEO.map((vs, t) => vs.map((v) => crowd(v[key], t, [MAXZ, 2000, 800][t], { shadow: false })));
 const zCrowdsLo = lo('lo');
 const zCrowdsLo2 = lo('lo2');
-const _frus = new THREE.Frustum(),
-  _pm = new THREE.Matrix4(),
-  _sph = new THREE.Sphere();
+const _frus = new THREE.Frustum();
+const _pm = new THREE.Matrix4();
+const _sph = new THREE.Sphere();
 export function frustumUpdate(): void {
   _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   _frus.setFromProjectionMatrix(_pm);
@@ -50,18 +50,18 @@ export function zRender(a: number): void {
   // LOD radii shrink with the detail level, like the forest LOD
   const near2 = (CROWD_LOD.zombieNear * detail.lod) ** 2;
   const far2 = (CROWD_LOD.zombieFar * detail.lod) ** 2;
-  const cpx = camera.position.x,
-    cpy = camera.position.y,
-    cpz = camera.position.z;
+  const cpx = camera.position.x;
+  const cpy = camera.position.y;
+  const cpz = camera.position.z;
   for (let i = 0; i < Z.n; i++) {
     const type = Z.type[i];
     if (type === 3) continue;
-    const x = lerp(Z.px[i], Z.x[i], a),
-      z = lerp(Z.pz[i], Z.z[i], a),
-      mt = Math.max(0, Z.mt[i] - lag);
+    const x = lerp(Z.px[i], Z.x[i], a);
+    const z = lerp(Z.pz[i], Z.z[i], a);
+    const mt = Math.max(0, Z.mt[i] - lag);
     if (!inView(x, 1, z, 2.5)) continue;
-    const k = i * 3,
-      st = Z.state[i];
+    const k = i * 3;
+    const st = Z.state[i];
     let y = 0;
     if (st === 2 && type === 2) y = -Math.max(0, mt - 2.4) * 0.3;
     const d2 = (x - cpx) ** 2 + cpy * cpy * 0.25 + (z - cpz) ** 2;

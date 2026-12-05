@@ -35,10 +35,10 @@ export function tubeGeo(pts: readonly Vec3[], rfn: (t: number) => number, o: Tub
   const idx: number[] = [];
   for (let i = 0; i < tub; i++)
     for (let j = 0; j < rad; j++) {
-      const a = i * rad + j,
-        a1 = i * rad + ((j + 1) % rad),
-        b = (i + 1) * rad + j,
-        b1 = (i + 1) * rad + ((j + 1) % rad);
+      const a = i * rad + j;
+      const a1 = i * rad + ((j + 1) % rad);
+      const b = (i + 1) * rad + j;
+      const b1 = (i + 1) * rad + ((j + 1) % rad);
       idx.push(a, a1, b, b, a1, b1);
     }
   const g = new THREE.BufferGeometry();
@@ -55,35 +55,35 @@ function ringPositions(
   tub: number,
   rad: number,
 ): Float32Array {
-  const sx = o.sx ?? 1,
-    sz = o.sz ?? 1,
-    lump = o.lump ?? 0.08,
-    freq = o.freq ?? 2.5,
-    seed = o.seed ?? 0;
-  const ridge = o.ridge ?? 0,
-    rf = o.rf ?? 0,
-    cap0 = o.cap0 ?? true,
-    cap1 = o.cap1 ?? true,
-    e = o.e ?? 0.12;
+  const sx = o.sx ?? 1;
+  const sz = o.sz ?? 1;
+  const lump = o.lump ?? 0.08;
+  const freq = o.freq ?? 2.5;
+  const seed = o.seed ?? 0;
+  const ridge = o.ridge ?? 0;
+  const rf = o.rf ?? 0;
+  const cap0 = o.cap0 ?? true;
+  const cap1 = o.cap1 ?? true;
+  const e = o.e ?? 0.12;
   const fr = curve.computeFrenetFrames(tub, false);
   const pos = new Float32Array((tub + 1) * rad * 3);
-  const P = new THREE.Vector3(),
-    v = new THREE.Vector3();
+  const P = new THREE.Vector3();
+  const v = new THREE.Vector3();
   let k = 0;
   for (let i = 0; i <= tub; i++) {
     const t = i / tub;
     curve.getPointAt(t, P);
-    const N = fr.normals[i] as THREE.Vector3,
-      B = fr.binormals[i] as THREE.Vector3;
+    const N = fr.normals[i] as THREE.Vector3;
+    const B = fr.binormals[i] as THREE.Vector3;
     let cap = 1;
     if (cap0 && t < e) cap = Math.sqrt(Math.max(0, 1 - (1 - t / e) ** 2));
     if (cap1 && t > 1 - e) cap = Math.sqrt(Math.max(0, 1 - (1 - (1 - t) / e) ** 2));
     let r = rfn(t) * cap;
     if (ridge) r *= 1 + ridge * Math.sin(t * rf * Math.PI * 2);
     for (let j = 0; j < rad; j++) {
-      const a = (j / rad) * TAU,
-        ca = Math.cos(a) * sx,
-        sa = Math.sin(a) * sz;
+      const a = (j / rad) * TAU;
+      const ca = Math.cos(a) * sx;
+      const sa = Math.sin(a) * sz;
       v.set(N.x * ca + B.x * sa, N.y * ca + B.y * sa, N.z * ca + B.z * sa);
       let rr = r;
       if (lump) rr *= 1 + lump * fbm3((P.x + v.x * r) * freq + seed, (P.y + v.y * r) * freq, (P.z + v.z * r) * freq, 3);

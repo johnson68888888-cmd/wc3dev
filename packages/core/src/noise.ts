@@ -37,6 +37,54 @@ function corner(gi: number, x: number, y: number, z: number): number {
   return t * t * (g[0] * x + g[1] * y + g[2] * z);
 }
 
+/** Offsets of the second and third simplex corners, (i1, j1, k1, i2, j2, k2) per order of x0, y0, z0. */
+const ORDER = Int8Array.of(
+  1,
+  0,
+  0,
+  1,
+  1,
+  0,
+  1,
+  0,
+  0,
+  1,
+  0,
+  1,
+  0,
+  0,
+  1,
+  1,
+  0,
+  1,
+  0,
+  0,
+  1,
+  0,
+  1,
+  1,
+  0,
+  1,
+  0,
+  0,
+  1,
+  1,
+  0,
+  1,
+  0,
+  1,
+  1,
+  0,
+);
+function simplexOrder(x: number, y: number, z: number): number {
+  if (x >= y) {
+    if (y >= z) return 0;
+    return x >= z ? 1 : 2;
+  }
+  if (y < z) return 3;
+  return x < z ? 4 : 5;
+}
+
 /** Simplex noise, roughly in [-1, 1]. */
 export function noise3(x: number, y: number, z: number): number {
   const P = PERM;
@@ -48,14 +96,9 @@ export function noise3(x: number, y: number, z: number): number {
   const x0 = x - (i - t);
   const y0 = y - (j - t);
   const z0 = z - (k - t);
-  let i1: number, j1: number, k1: number, i2: number, j2: number, k2: number;
-  if (x0 >= y0) {
-    if (y0 >= z0) [i1, j1, k1, i2, j2, k2] = [1, 0, 0, 1, 1, 0];
-    else if (x0 >= z0) [i1, j1, k1, i2, j2, k2] = [1, 0, 0, 1, 0, 1];
-    else [i1, j1, k1, i2, j2, k2] = [0, 0, 1, 1, 0, 1];
-  } else if (y0 < z0) [i1, j1, k1, i2, j2, k2] = [0, 0, 1, 0, 1, 1];
-  else if (x0 < z0) [i1, j1, k1, i2, j2, k2] = [0, 1, 0, 0, 1, 1];
-  else [i1, j1, k1, i2, j2, k2] = [0, 1, 0, 1, 1, 0];
+  const o = 6 * simplexOrder(x0, y0, z0);
+  const [i1, j1, k1] = [ORDER[o] as number, ORDER[o + 1] as number, ORDER[o + 2] as number];
+  const [i2, j2, k2] = [ORDER[o + 3] as number, ORDER[o + 4] as number, ORDER[o + 5] as number];
   const ii = i & 255;
   const jj = j & 255;
   const kk = k & 255;

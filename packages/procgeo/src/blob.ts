@@ -10,8 +10,8 @@ export function blobGeo(fn: Deform, w = 128, h = 96): THREE.BufferGeometry {
   g.deleteAttribute('normal');
   g.deleteAttribute('uv');
   g = mergeVertices(g);
-  const p = g.attributes.position as THREE.BufferAttribute,
-    v = new THREE.Vector3();
+  const p = g.attributes.position as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     fn(v);
