@@ -25,6 +25,7 @@ new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow?, shadowLayer
 mergeLayers(parts, Map<mat, layer>, layeredMat, attr): ModelPart[] // layered parts → one part, per-vertex layer
 pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, fadeIn?, peak?, swirl? } } })
   // → { pools, group, step(dt, t) }; emit(pools.k, x, y, z, vx, vy, vz, life, size): soft sprites, one draw each
+  // burst(pool, x, y, z, n, BurstShape { speed, up, life, size, spread?, rise? }, spd?, size?, life?): radial puff
 autoQuality(renderer, { details?, detail?(lv), targetMs?, maxRatio?, levels? }): { quality, frame(ms), pin(i?) }
   // adaptive render scale + game detail levels (detail(lv): e.g. shadow map size); pin(null) resumes
 new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[], matrices, colors | null,
@@ -33,8 +34,7 @@ new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[
   // draws them); SHADOW_LAYER + castShadow: shadow-only casters (light.shadow.camera.layers.enable(SHADOW_LAYER))
 
 const renderer = await rendererOrStop(canvas, loadingEl);
-const { scene, camera, follow } = nightStage(renderer, uTime, STAGE);
-fitWindow(renderer, camera); // each frame: follow(target.x, 0, target.z)
+const { scene, camera, follow } = nightStage(renderer, uTime, STAGE); // each frame: follow(x, 0, z)
 const post = gradedPipeline(renderer, scene, camera, { time: uTime });
 runFrames(renderer, () => post.render(), { scale: autoQuality(renderer) });
 ```

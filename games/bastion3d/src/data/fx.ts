@@ -1,6 +1,6 @@
-// Effect numbers: particle pools (size, colour, blending, motion).
+// Effect numbers: particle pools (size, colour, blending, motion) and burst shapes.
 import { BREATH_POOL } from '@wc3dev/brute';
-import type { PoolDef } from '@wc3dev/render';
+import type { BurstShape, PoolDef } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 
 const normal = THREE.NormalBlending;
@@ -38,3 +38,9 @@ export const POOLS = {
   },
   breath: BREATH_POOL,
 } as const satisfies Record<string, PoolDef>;
+/** Burst shapes at speed scale 1 (fxDust / fxBlood / fxSparks scale speed, dust also size and life). */
+export const BURSTS = {
+  dust: { speed: [0.4, 1.4], up: [0.2, 0.7], life: [0.6, 1.4], size: [0.6, 1.4], spread: 0.5, rise: 0.3 },
+  blood: { speed: [0.3, 1.3], up: [0.5, 1.5], life: [0.6, 1.2], size: [0.12, 0.27] },
+  sparks: { speed: [0.3, 1.3], up: [0.33, 1.33], life: [0.4, 1.1], size: [0.05, 0.12] },
+} as const satisfies Record<string, BurstShape>;

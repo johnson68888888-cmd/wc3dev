@@ -12,6 +12,8 @@ export { mergeLayers } from './merge-layers.ts';
 export { ModelInstances, type ModelInstancesOpts, type ModelPart, type ModelSlot } from './model-instances.ts';
 export { fbm, snoise } from './noise.ts';
 export {
+  type BurstShape,
+  burst,
   emit,
   type Motion,
   type PointPools,

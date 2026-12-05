@@ -1,7 +1,7 @@
-// Particle pools: pointPools table, emit ring wrap, gravity / drag / floor bounce, fade in and out, live count, hidden and idle when empty.
+// Particle pools: pointPools table, emit ring wrap, burst ranges, gravity / drag / floor bounce, fade in and out, live count, hidden and idle when empty.
 import { AdditiveBlending, Color } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { emit, makePoints, motion, pointPools, stepPoints } from './particles.ts';
+import { burst, emit, makePoints, motion, pointPools, stepPoints } from './particles.ts';
 
 const pool = (n = 4) => makePoints(n, new Color(1, 1, 1), AdditiveBlending);
 const y = (ps: ReturnType<typeof pool>, i: number): number => ps.xyzs[i * 4 + 1];
@@ -70,5 +70,24 @@ describe('pointPools', () => {
     fx.step(0.1, 0);
     expect(y(fx.pools.up, 0)).toBeGreaterThan(1);
     expect(y(fx.pools.down, 0)).toBeLessThan(1);
+  });
+});
+
+describe('burst', () => {
+  it('burst emits n particles inside the scaled shape ranges', () => {
+    const ps = pool(50);
+    const shape = { speed: [1, 2], up: [3, 4], life: [5, 6], size: [0.1, 0.2], spread: 0.5, rise: 0.3 } as const;
+    burst(ps, 10, 1, 20, 40, shape, 2, 3, 4);
+    expect(ps.cur).toBe(40);
+    for (let i = 0; i < 40; i++) {
+      const h = Math.hypot(ps.vel[i * 3], ps.vel[i * 3 + 2]);
+      expect(h).toBeGreaterThanOrEqual(2 - 1e-6);
+      expect(h).toBeLessThanOrEqual(4 + 1e-6);
+      expect(ps.vel[i * 3 + 1]).toBeGreaterThanOrEqual(6);
+      expect(ps.life[i]).toBeGreaterThanOrEqual(20);
+      expect(ps.xyzs[i * 4 + 3]).toBeLessThanOrEqual(0.6 + 1e-6);
+      expect(Math.hypot(ps.xyzs[i * 4] - 10, ps.xyzs[i * 4 + 2] - 20)).toBeLessThanOrEqual(0.5 + 1e-6);
+      expect(y(ps, i)).toBeLessThanOrEqual(1.3 + 1e-6);
+    }
   });
 });

@@ -1,10 +1,10 @@
 // Slam and footstep effects: dust / sparks / embers / breath pools, shock rings, flash light, rock debris.
-import { clamp, TAU } from '@wc3dev/core';
+import { clamp } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import { Debris, emit, pointPools, ShockRings } from '@wc3dev/render';
+import { burst, Debris, emit, pointPools, ShockRings } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { shake } from './cam.ts';
-import { BREATH_PUFFS, DEBRIS, POOLS, ROAR_SHAKE, SHOCKS, SLAM, STEP } from './data/fx.ts';
+import { BREATH_PUFFS, BURSTS, DEBRIS, POOLS, ROAR_SHAKE, SHOCKS, SLAM, STEP } from './data/fx.ts';
 import { M } from './mats.ts';
 import { Snd } from './sound.ts';
 import { camera, scene } from './stage.ts';
@@ -31,29 +31,8 @@ scene.add(debris.mesh);
 export function impact(p: THREE.Vector3): void {
   IMPACTS.add(p.x, p.z, GU.uTime.value);
   for (const { def, rings } of shocks) rings.fire(p.x, def.y, p.z, def.scale, def.life);
-  for (let i = 0; i < SLAM.dust; i++) {
-    const a = r() * TAU;
-    const sp = 2 + r() * 7;
-    const d = r() * 1.5;
-    const x = p.x + Math.cos(a) * d;
-    const z = p.z + Math.sin(a) * d;
-    emit(
-      FX.dust,
-      x,
-      0.15 + r() * 0.4,
-      z,
-      Math.cos(a) * sp,
-      0.5 + r() * 3,
-      Math.sin(a) * sp,
-      1.8 + r() * 1.8,
-      1.2 + r() * 1.6,
-    );
-  }
-  for (let i = 0; i < SLAM.sparks; i++) {
-    const a = r() * TAU;
-    const sp = 3 + r() * 9;
-    emit(FX.sparks, p.x, 0.2, p.z, Math.cos(a) * sp, 3 + r() * 8, Math.sin(a) * sp, 0.6 + r() * 0.9, 0.06 + r() * 0.08);
-  }
+  burst(FX.dust, p.x, 0.15, p.z, SLAM.dust, BURSTS.slamDust);
+  burst(FX.sparks, p.x, 0.2, p.z, SLAM.sparks, BURSTS.slamSparks);
   debris.burst(p.x, 0.2, p.z, SLAM.debris, DEBRIS.speed, DEBRIS.s0, DEBRIS.s1, DEBRIS.life);
   flash.position.set(p.x, 0.9, p.z);
   flash.intensity = SLAM.light;
@@ -63,11 +42,7 @@ export function impact(p: THREE.Vector3): void {
 
 /** Dust puff, camera shake (stronger when close) and thud for one boss footstep. */
 export function footstep(p: THREE.Vector3): void {
-  for (let i = 0; i < STEP.dust; i++) {
-    const a = r() * TAU;
-    const sp = 0.6 + r() * 1.6;
-    emit(FX.dust, p.x, 0.08, p.z, Math.cos(a) * sp, 0.25 + r() * 0.6, Math.sin(a) * sp, 1.2 + r(), 0.5 + r() * 0.6);
-  }
+  burst(FX.dust, p.x, 0.08, p.z, STEP.dust, BURSTS.stepDust);
   shake(STEP.shake * clamp(14 / camera.position.distanceTo(p), 0.3, 1.2));
   Snd.thump(STEP.sound);
 }

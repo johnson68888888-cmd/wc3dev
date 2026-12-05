@@ -79,6 +79,44 @@ export function emit(
   ps.sprite.visible = true;
 }
 
+/** Random [min, max] ranges of a radial burst (`burst`); speed / up at speed scale 1. */
+export interface BurstShape {
+  /** Horizontal speed, random direction. */
+  readonly speed: readonly [number, number];
+  readonly up: readonly [number, number];
+  readonly life: readonly [number, number];
+  readonly size: readonly [number, number];
+  /** Spawn up to this far out along the particle's direction. */
+  readonly spread?: number;
+  /** Spawn up to this far above y. */
+  readonly rise?: number;
+}
+
+const pick = (r: readonly [number, number], k: number): number => k * (r[0] + Math.random() * (r[1] - r[0]));
+
+/** Emits n particles flying out from (x, y, z); `spd`, `size`, `life` scale the shape. Visual randomness. */
+export function burst(
+  ps: Points,
+  x: number,
+  y: number,
+  z: number,
+  n: number,
+  b: BurstShape,
+  spd = 1,
+  size = 1,
+  life = 1,
+): void {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    const s = pick(b.speed, spd);
+    const d = Math.random() * (b.spread ?? 0);
+    const py = y + Math.random() * (b.rise ?? 0);
+    emit(ps, x + c * d, py, z + sn * d, c * s, pick(b.up, spd), sn * s, pick(b.life, life), pick(b.size, size));
+  }
+}
+
 /** Integrates one live particle and updates its fade and size (size 0 once faded out). */
 function stepOne(ps: Points, i: number, dt: number, o: Required<Motion>, t: number): void {
   ps.life[i] -= dt;
