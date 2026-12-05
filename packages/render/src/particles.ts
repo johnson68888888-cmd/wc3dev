@@ -1,5 +1,5 @@
 // CPU-stepped particle pools drawn as instanced camera-facing sprites (soft discs); no per-frame allocation.
-import { instancedDynamicBufferAttribute, length, uv, vec3, vec4 } from 'three/tsl';
+import { instancedDynamicBufferAttribute, length, uniform, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { sstep } from './math.ts';
 
@@ -41,7 +41,8 @@ export function makePoints(n: number, color: THREE.Color, blending: THREE.Blendi
   m.positionNode = p.xyz;
   m.scaleNode = p.w;
   const a = sstep(0.5, 0, length(uv().sub(0.5)));
-  m.colorNode = vec4(vec3(color.r, color.g, color.b), a.mul(a).mul(al));
+  // a uniform, not a constant: every pool then shares one shader program (fewer compiles at load)
+  m.colorNode = vec4(uniform(color), a.mul(a).mul(al));
   const sp = new THREE.Sprite(m);
   sp.count = n;
   sp.frustumCulled = false;

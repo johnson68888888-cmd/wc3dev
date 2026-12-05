@@ -12,7 +12,6 @@ import {
   smoothstep,
   uniform,
   uv,
-  vec3,
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
@@ -35,7 +34,8 @@ function ghostOverlayMat(time: Time, col: Rgb = OK_RGB): THREE.MeshBasicNodeMate
   m.polygonOffsetUnits = -2;
   const f = abs(dot(normalView, positionViewDirection)).oneMinus().pow(2);
   const scan = smoothstep(0.75, 1, sin(positionWorld.y.mul(9).sub(time.mul(5))));
-  m.colorNode = vec4(vec3(...col).mul(f.mul(0.75).add(0.16).add(scan.mul(0.25))), 1);
+  // colour as a uniform: the ok / bad / instanced overlays share one shader program
+  m.colorNode = vec4(uniform(new THREE.Color(...col)).mul(f.mul(0.75).add(0.16).add(scan.mul(0.25))), 1);
   return m;
 }
 

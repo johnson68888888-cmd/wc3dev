@@ -18,8 +18,9 @@ function shockMat(color: THREE.Color, blending: THREE.Blending, inner: number): 
   const n = snoise(vec3(p.mul(5), uT.mul(3)))
     .mul(0.5)
     .add(0.5);
-  const band = smoothstep(inner, 0.93, r).mul(sstep(1, 0.94, r));
-  mat.colorNode = vec4(vec3(color.r, color.g, color.b), band.mul(uT.oneMinus()).mul(n.mul(0.45).add(0.55)));
+  const band = smoothstep(uniform(inner), 0.93, r).mul(sstep(1, 0.94, r));
+  // colour and inner edge as uniforms: rings of every look share one shader program
+  mat.colorNode = vec4(uniform(color), band.mul(uT.oneMinus()).mul(n.mul(0.45).add(0.55)));
   return { mat, uT };
 }
 
