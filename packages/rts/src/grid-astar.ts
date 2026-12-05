@@ -1,6 +1,6 @@
 // A* on a grid over non-solid cells (8-way, no corner cutting, octile heuristic); allocation-free once created.
 import { createMinHeap } from '@wc3dev/core';
-import { DIRS8, type GridRules, step8 } from './grid8.ts';
+import { type GridRules, LEN8, step8 } from './grid8.ts';
 
 export interface GridAStar {
   /** Searches from cell s (which may be solid) to cell t; false when not reached within maxIter expansions. */
@@ -30,7 +30,7 @@ export function createGridAStar(rules: GridRules, heapCapacity = 4096): GridASta
     for (let k = 0; k < 8; k++) {
       const nc = step8(rules, ix, iz, k);
       if (nc < 0 || (rules.solid(nc) && nc !== s)) continue;
-      const ng = g[c] + DIRS8[k][2];
+      const ng = g[c] + LEN8[k];
       if (seen[nc] !== stamp || ng < g[nc]) {
         seen[nc] = stamp;
         g[nc] = ng;

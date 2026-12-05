@@ -1,6 +1,6 @@
 // Multi-source Dijkstra flow field on a grid: distance to the nearest source and the next cell toward it.
 import { createMinHeap } from '@wc3dev/core';
-import { DIRS8, type GridRules, step8 } from './grid8.ts';
+import { DX8, DZ8, type GridRules, LEN8 } from './grid8.ts';
 
 export interface FlowRules extends GridRules {
   /** Cost factor of stepping into cell c (Infinity: never); a step costs its length × enter(c). */
@@ -20,23 +20,37 @@ export interface FlowField {
   spread(): void;
 }
 
-/** Allocates once for the grid; reset / source / spread never allocate. */
+const SOLID = 1;
+const OPEN = 2;
+
+/** Allocates once for the grid; reset / source / spread never allocate. reset() reads the rules into arrays. */
 export function createFlowField(rules: FlowRules): FlowField {
-  const nn = rules.n * rules.n;
+  const n = rules.n;
+  const nn = n * n;
   const dist = new Float32Array(nn).fill(Number.POSITIVE_INFINITY);
   const next = new Int32Array(nn).fill(-1);
   const heap = createMinHeap(nn * 2);
+  // the rules cached per cell: the Dijkstra loop below reads only typed arrays
+  const enter = new Float64Array(nn);
+  const flags = new Uint8Array(nn);
+  // local bindings: imported ones are checked on every access in the loop
+  const DX = DX8;
+  const DZ = DZ8;
+  const LEN = LEN8;
   const relax = (c: number, d: number): void => {
-    const n = rules.n;
     const ix = c % n;
     const iz = (c / n) | 0;
     // whatever stands on a neighbour pays the cost of entering c
-    const e = rules.enter(c);
+    const e = enter[c];
     if (e === Number.POSITIVE_INFINITY) return;
     for (let k = 0; k < 8; k++) {
-      const nc = step8(rules, ix, iz, k);
-      if (nc < 0 || !rules.open(nc)) continue;
-      const nd = d + DIRS8[k][2] * e;
+      const nx = ix + DX[k];
+      const nz = iz + DZ[k];
+      if (nx < 0 || nz < 0 || nx >= n || nz >= n) continue;
+      if (k >= 4 && (flags[iz * n + nx] | flags[nz * n + ix]) & SOLID) continue;
+      const nc = nz * n + nx;
+      if (!(flags[nc] & OPEN)) continue;
+      const nd = d + LEN[k] * e;
       if (nd < dist[nc]) {
         dist[nc] = nd;
         next[nc] = c;
@@ -51,6 +65,10 @@ export function createFlowField(rules: FlowRules): FlowField {
       dist.fill(Number.POSITIVE_INFINITY);
       next.fill(-1);
       heap.clear();
+      for (let c = 0; c < nn; c++) {
+        enter[c] = rules.enter(c);
+        flags[c] = (rules.solid(c) ? SOLID : 0) | (rules.open(c) ? OPEN : 0);
+      }
     },
     source(c: number): void {
       dist[c] = 0;

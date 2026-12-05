@@ -8,7 +8,7 @@ export interface GridRules {
 }
 
 /** dx, dz, step length of the 8 neighbours; the first 4 are straight. */
-export const DIRS8: readonly (readonly [number, number, number])[] = [
+const DIRS8: readonly (readonly [number, number, number])[] = [
   [1, 0, 1],
   [-1, 0, 1],
   [0, 1, 1],
@@ -19,13 +19,17 @@ export const DIRS8: readonly (readonly [number, number, number])[] = [
   [-1, -1, Math.SQRT2],
 ];
 
+/** DIRS8 as columns for hot loops. */
+export const DX8 = Int8Array.from(DIRS8, (d) => d[0]);
+export const DZ8 = Int8Array.from(DIRS8, (d) => d[1]);
+export const LEN8 = Float64Array.from(DIRS8, (d) => d[2]);
+
 /**
  * Neighbour k of cell (ix, iz), or -1 when it is off the grid or a diagonal step would cut past a solid corner.
  */
 export function step8(g: GridRules, ix: number, iz: number, k: number): number {
-  const [dx, dz] = DIRS8[k];
-  const nx = ix + dx;
-  const nz = iz + dz;
+  const nx = ix + DX8[k];
+  const nz = iz + DZ8[k];
   const n = g.n;
   if (nx < 0 || nz < 0 || nx >= n || nz >= n) return -1;
   if (k >= 4 && (g.solid(iz * n + nx) || g.solid(nz * n + ix))) return -1;
