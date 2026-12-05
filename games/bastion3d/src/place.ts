@@ -4,7 +4,7 @@ import { V3 } from '@wc3dev/procgeo';
 import { PlacementGhost } from '@wc3dev/rts';
 import * as THREE from 'three';
 import { modelFor } from './building-models.ts';
-import { BLD, type Footprint, footprint, placeCheck, sawPreview, wallLine } from './buildings.ts';
+import { BLD, type Footprint, footprint, placeCheck, sawPreview, WALL_LINE_MAX, wallLine } from './buildings.ts';
 import { groundAt, input, toScreen } from './camera.ts';
 import { command } from './commands.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
@@ -81,19 +81,37 @@ export function selectNone(): void {
   refresh();
 }
 
-/** Footprints under the cursor (or along the drag line for walls). */
-function placeCells(def: BuildingDef): PlaceFootprint[] {
-  if (!groundAt(input.pointer.x, input.pointer.y, _gp)) return [];
-  if (def.wall && place.drag) {
-    const [ax, az] = place.drag;
-    const bx = Math.floor(_gp.x + HALF);
-    const bz = Math.floor(_gp.z + HALF);
-    return wallLine(ax, az, bx, bz).map(([ix, iz]) => ({
-      ...footprint(def, ix - HALF + 0.5, iz - HALF + 0.5),
-      ok: false,
-    }));
+const fpPool: PlaceFootprint[] = [];
+const lineCells = new Int32Array(WALL_LINE_MAX * 2);
+/** Appends the pooled footprint of `def` at (x, z) to place.fps. */
+function addFootprint(def: BuildingDef, x: number, z: number): void {
+  const n = place.fps.length;
+  fpPool[n] ??= { ix0: 0, iz0: 0, cells: [], cx: 0, cz: 0, ok: false };
+  const fp = fpPool[n];
+  footprint(def, x, z, fp);
+  fp.ok = false;
+  place.fps.push(fp);
+}
+/** place.fps = footprints under the cursor (or along the drag line for walls); reuses pooled objects. */
+function placeCells(def: BuildingDef): void {
+  place.fps.length = 0;
+  if (!groundAt(input.pointer.x, input.pointer.y, _gp)) return;
+  if (!def.wall || !place.drag) {
+    addFootprint(def, _gp.x, _gp.z);
+    return;
   }
-  return [{ ...footprint(def, _gp.x, _gp.z), ok: false }];
+  const [ax, az] = place.drag;
+  const n = wallLine(ax, az, Math.floor(_gp.x + HALF), Math.floor(_gp.z + HALF), lineCells);
+  for (let k = 0; k < n; k++)
+    addFootprint(def, (lineCells[2 * k] as number) - HALF + 0.5, (lineCells[2 * k + 1] as number) - HALF + 0.5);
+}
+/** Buildable segments of a wall line, or -1 for a single footprint. */
+export function buildableCount(): number {
+  const fps = place.fps;
+  if (fps.length <= 1) return -1;
+  let n = 0;
+  for (const f of fps) n += f.ok ? 1 : 0;
+  return n;
 }
 export function placeUpdate(): void {
   if (selPrune(SOL, BLD)) refresh(); // the sim killed or destroyed something selected
@@ -102,20 +120,16 @@ export function placeUpdate(): void {
     return;
   }
   const def: BuildingDef = BDEF[place.key];
-  const fps = placeCells(def);
-  judge(def, fps);
-  place.fps = fps;
-  const fp = fps[0];
+  placeCells(def);
+  judge(def, place.fps);
+  const fp = place.fps[0];
   if (fp && (def.range || def.key === 'saw')) {
     rangeRing.visible = true;
     rangeRing.position.set(fp.cx, 0.07, fp.cz);
     rangeRing.scale.setScalar(def.range || 9);
   } else rangeRing.visible = false;
-  // tooltip next to the cursor
-  let buildable = fps.length > 1 ? 0 : -1;
-  if (buildable === 0) for (const f of fps) buildable += f.ok ? 1 : 0;
   const trees = def.key === 'saw' && fp ? sawPreview(fp.cx, fp.cz) : -1;
-  showPlaceTip(def, buildable, trees, place.reason, input.pointer.x, input.pointer.y);
+  showPlaceTip(def, buildableCount(), trees, place.reason, input.pointer.x, input.pointer.y);
 }
 
 /** Selected tower / ballista: ring at its current range. */
@@ -136,8 +150,7 @@ function judge(def: BuildingDef, fps: PlaceFootprint[]): void {
   place.ok = true;
   place.reason = '';
   ghost.begin();
-  for (let n = 0; n < fps.length; n++) {
-    const fp = fps[n];
+  for (const fp of fps) {
     let r = placeCheck(def, fp, true);
     if (!r && (gold < def.gold || wood < def.wood)) r = '资源不足';
     else if (!r) {
@@ -149,7 +162,7 @@ function judge(def: BuildingDef, fps: PlaceFootprint[]): void {
       place.reason ||= r;
     }
     fp.ok = !r;
-    if (n < 220) ghostAt(def, key, fp);
+    ghostAt(def, key, fp);
   }
   ghost.end();
 }

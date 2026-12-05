@@ -56,15 +56,21 @@ export const BLD: Building[] = []; // index = building id; destroyed buildings s
 
 // ---------------------------------------------------------------- placement
 /** Footprint of `def` centred near world (x, z), snapped to cells. */
-export function footprint(def: BuildingDef, x: number, z: number): Footprint {
+/** Footprint of `def` centred near (x, z), written into `out` (reused by the per-frame placement preview). */
+export function footprint(def: BuildingDef, x: number, z: number, out: Footprint = emptyFootprint()): Footprint {
   const w = def.w;
   const ix0 = Math.round(x + HALF - w / 2);
   const iz0 = Math.round(z + HALF - w / 2);
-  const cells: number[] = [];
+  out.cells.length = 0;
   for (let dz = 0; dz < w; dz++)
-    for (let dx = 0; dx < w; dx++) cells.push(inMap(ix0 + dx, iz0 + dz) ? (iz0 + dz) * N + ix0 + dx : -1);
-  return { ix0, iz0, cells, cx: ix0 - HALF + w / 2, cz: iz0 - HALF + w / 2 };
+    for (let dx = 0; dx < w; dx++) out.cells.push(inMap(ix0 + dx, iz0 + dz) ? (iz0 + dz) * N + ix0 + dx : -1);
+  out.ix0 = ix0;
+  out.iz0 = iz0;
+  out.cx = ix0 - HALF + w / 2;
+  out.cz = iz0 - HALF + w / 2;
+  return out;
 }
+const emptyFootprint = (): Footprint => ({ ix0: 0, iz0: 0, cells: [], cx: 0, cz: 0 });
 
 export function canAfford(def: BuildingDef, n = 1): boolean {
   return G.gold >= def.gold * n && G.wood >= def.wood * n;
@@ -239,9 +245,11 @@ export function bDestroy(b: Building, quiet = false): void {
   } else if (b.def.key === 'cc') gameOver(false);
 }
 
-/** Cells of a straight wall line from cell (ax, az) to (bx, bz), at most 200. */
-export function wallLine(ax: number, az: number, bx: number, bz: number): [number, number][] {
-  const out: [number, number][] = [[ax, az]];
+/** Longest wall line, in cells. */
+export const WALL_LINE_MAX = 200;
+
+/** Cells of a straight wall line from cell (ax, az) to (bx, bz) as x, z pairs into `out`; returns the count. */
+export function wallLine(ax: number, az: number, bx: number, bz: number, out: Int32Array): number {
   const dx = Math.abs(bx - ax);
   const dz = Math.abs(bz - az);
   const sx = Math.sign(bx - ax);
@@ -250,7 +258,10 @@ export function wallLine(ax: number, az: number, bx: number, bz: number): [numbe
   let z = az;
   let ix = 0;
   let iz = 0;
-  while ((ix < dx || iz < dz) && out.length < 200) {
+  let n = 0;
+  out[n++] = x;
+  out[n++] = z;
+  while ((ix < dx || iz < dz) && n < WALL_LINE_MAX * 2) {
     if (iz >= dz || (ix < dx && (0.5 + ix) / dx < (0.5 + iz) / dz)) {
       x += sx;
       ix++;
@@ -258,7 +269,8 @@ export function wallLine(ax: number, az: number, bx: number, bz: number): [numbe
       z += sz;
       iz++;
     }
-    out.push([x, z]);
+    out[n++] = x;
+    out[n++] = z;
   }
-  return out;
+  return n / 2;
 }

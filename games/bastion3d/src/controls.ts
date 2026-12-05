@@ -16,6 +16,7 @@ import { callWave, demolishSelected, repairSelected, setSpeed, trainSelected, up
 import { hideTip, refresh, touchConfirm } from './hud/state.ts';
 import {
   _gp,
+  buildableCount,
   cancelPlace,
   clickSelect,
   commitPlace,
@@ -218,8 +219,6 @@ function confirmBarUpdate(show: boolean): void {
     if (c) touchConfirm.value = null;
     return;
   }
-  const fps = place.fps;
-  let n = fps.length > 1 ? 0 : -1;
-  if (n === 0) for (const f of fps) n += f.ok ? 1 : 0;
+  const n = buildableCount();
   if (!c || c.ok !== place.ok || c.n !== n) touchConfirm.value = { ok: place.ok, n };
 }

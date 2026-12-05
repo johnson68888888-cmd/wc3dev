@@ -1,6 +1,6 @@
-// Economy and building rules: income tick, houses, placement limits, sawmill trees.
+// Economy and building rules: income tick, houses, placement limits, sawmill trees, wall lines, footprints.
 import { expect, test } from 'vitest';
-import { bDestroy, footprint, placeBuilding, placeCheck } from './buildings.ts';
+import { bDestroy, footprint, placeBuilding, placeCheck, WALL_LINE_MAX, wallLine } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF } from './data/buildings.ts';
 import { ecoRecalc } from './game.ts';
@@ -56,4 +56,23 @@ test('sawmill: produces wood near trees, two mills share no tree, demolish frees
   bDestroy(s1, true);
   expect(s1.trees.length).toBe(0);
   expect(gClaim.indexOf(s1.id)).toBe(-1);
+});
+
+test('wall line: 4-connected cells from end to end, capped at WALL_LINE_MAX', () => {
+  const out = new Int32Array(WALL_LINE_MAX * 2);
+  const n = wallLine(10, 10, 13, 12, out);
+  const v = (i: number): number => out[i] as number;
+  expect(n).toBe(6);
+  expect([v(0), v(1), v(2 * n - 2), v(2 * n - 1)]).toEqual([10, 10, 13, 12]);
+  for (let k = 2; k < 2 * n; k += 2) expect(Math.abs(v(k) - v(k - 2)) + Math.abs(v(k + 1) - v(k - 1))).toBe(1);
+  expect(wallLine(0, 0, 500, 0, out)).toBe(WALL_LINE_MAX);
+});
+
+test('footprint: writes into `out`, replacing its cells', () => {
+  const out = footprint(BDEF.house, 0, 0);
+  const cells = out.cells;
+  expect(footprint(BDEF.wall, 3.5, 3.5, out)).toBe(out);
+  expect(out.cells).toBe(cells);
+  expect(out.cells).toHaveLength(1);
+  expect([out.cx, out.cz]).toEqual([3.5, 3.5]);
 });
