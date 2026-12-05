@@ -1,7 +1,6 @@
 // Instanced crowd: one mesh per figure geometry; the GPU poses and places each instance from aXf / aAnim / aTint.
 import { SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
-import { scene } from './render.ts';
 
 /** Per-instance attribute with a write view; only the used range is uploaded. */
 function inst(geo: THREE.InstancedBufferGeometry, name: string, max: number): THREE.InstancedBufferAttribute {
@@ -11,24 +10,33 @@ function inst(geo: THREE.InstancedBufferGeometry, name: string, max: number): TH
   return a;
 }
 
-function crowdMesh(geo: THREE.InstancedBufferGeometry, mat: THREE.Material, cast: boolean): THREE.Mesh {
+function crowdMesh(
+  parent: THREE.Group,
+  geo: THREE.InstancedBufferGeometry,
+  mat: THREE.Material,
+  cast: boolean,
+): THREE.Mesh {
   const m = new THREE.Mesh(geo, mat);
   m.castShadow = cast;
   m.receiveShadow = true;
   m.frustumCulled = false;
   m.visible = false;
-  scene.add(m);
+  parent.add(m);
   return m;
 }
 
 /** Crowd options: `shadow` false: casts no shadow; a geometry: casts with that (coarser) geometry from a
  *  shadow-only mesh on SHADOW_LAYER that shares the instance data. */
-interface CrowdOpts {
+export interface CrowdOpts {
   shadow?: THREE.BufferGeometry | boolean;
 }
 
-/** One crowd mesh; push() per visible member between begin() and end() each frame. */
+/**
+ * One crowd mesh (add `group` to the scene); push() per visible member between begin() and end() each frame.
+ * Its material places the instances: `crowdPosition` for `positionNode`.
+ */
 export class Crowd {
+  readonly group = new THREE.Group();
   readonly geo: THREE.InstancedBufferGeometry;
   readonly mesh: THREE.Mesh;
   readonly max: number;
@@ -43,12 +51,12 @@ export class Crowd {
     this.geo.instanceCount = 0;
     this.attrs = ['aXf', 'aAnim', 'aTint'].map((k) => inst(this.geo, k, max));
     [this.xf, this.an, this.tn] = this.attrs.map((a) => a.array as Float32Array);
-    this.mesh = crowdMesh(this.geo, mat, shadow === true);
+    this.mesh = crowdMesh(this.group, this.geo, mat, shadow === true);
     this.max = max;
     if (typeof shadow === 'boolean') return;
     const pg = new THREE.InstancedBufferGeometry().copy(shadow as THREE.InstancedBufferGeometry);
     for (const a of ['aXf', 'aAnim', 'aTint']) pg.setAttribute(a, this.geo.getAttribute(a));
-    this.proxy = crowdMesh(pg, mat, true);
+    this.proxy = crowdMesh(this.group, pg, mat, true);
     this.proxy.layers.set(SHADOW_LAYER);
   }
   begin(): void {

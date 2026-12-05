@@ -41,6 +41,8 @@ Read at the start of every session; update before finishing.
   model and rig are `packages/brute`, sound is `packages/sfx`, night stage (scene, fog, moon / key lights, sky),
   particles / flame / shock / surface materials / slam cracks / graded post are `packages/render` (shared with
   bastion3d; each game's lighting numbers are its `STAGE` data table); controls are Preact.
+- Effects shared by both games (`packages/render`): `pointPools` (particle pools from one table: `data/fx.ts`),
+  `Debris` (tumbling chunks), `ShockRings` (ground rings), `Flames`; idle pools and debris hide (no draw call).
 - Size limits are enforced by Biome: functions ≤ 50 lines, files ≤ 300 lines (tests and e2e specs included).
 - Dead code is checked by knip in `npm run check`: unused files, exports (package entry points are the public API)
   and dependencies fail the check.
@@ -78,6 +80,7 @@ Read at the start of every session; update before finishing.
 - Zombie crowds have three LODs (`figure` `lod` 0 / 1 / 2: about 4.5k / 1.2k / 0.6k triangles): detailed and
   shadow-casting within 34 m, coarsest beyond 70 m, both radii × the detail level's `lod` (`CROWD_LOD`). Near
   zombies cast with the 1.2k geometry (`Crowd` `shadow` proxy on `SHADOW_LAYER` sharing the instance buffers).
+  `Crowd` and the GPU posing (`crowdPosition`) live in packages/figure; the game supplies gaits and skin shading.
   3544 zombies around the start view: full detail 128 calls / 5.8 M → 5.11 M → 4.71 M triangles; cheapest step
   112 calls, 4.13 M → 2.84 M → 2.43 M (phone budget 3 M).
 - Tests: `npm run check` green (46 files, 141 tests: rules, replay, save / load, restart without leaks, quality, cells);

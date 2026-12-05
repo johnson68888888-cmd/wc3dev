@@ -1,11 +1,11 @@
 // Soldier view: instanced crowds, selection rings, move-order marker.
 import * as THREE from 'three';
 import { lerp, lerpAngle } from '@wc3dev/core';
+import { Crowd, FIG_PIV } from '@wc3dev/figure';
 import { blobPush, _dummy, hpPush } from './bars.ts';
 import { crowdMat } from './crowd-mat.ts';
 import { scene } from './render.ts';
-import { Crowd } from './crowd.ts';
-import { rangerGeo, SPIV, sniperGeo } from './crowd-models.ts';
+import { rangerGeo, sniperGeo } from './crowd-models.ts';
 import { inView } from './zombie-view.ts';
 import { sel } from './selection.ts';
 import { SOL } from './units.ts';
@@ -34,7 +34,7 @@ function markerStep(dt: number): void {
 }
 const solMat = crowdMat({
   kind: 'soldier',
-  piv: SPIV,
+  piv: FIG_PIV,
   atk: 0.9,
   ns: 9,
   bump: 0.002,
@@ -46,6 +46,7 @@ const solCrowds: Record<string, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, 400),
   sniper: new Crowd(sniperGeo, solMat, 400),
 };
+for (const c of Object.values(solCrowds)) scene.add(c.group);
 const ringMax = 400;
 const ringMesh = new THREE.InstancedMesh(
   new THREE.RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2),

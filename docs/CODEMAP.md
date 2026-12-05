@@ -51,6 +51,9 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/devtools/vite.js` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
 - `packages/figure/src/body.ts` torso, hips, neck, head (zombie face), hair.
 - `packages/figure/src/clothing.ts` skirts / coat tails, belts, straps, pouches, collars, scarves, hats, wounds.
+- `packages/figure/src/crowd-pose.ts` crowdPosition (TSL): game gaits set joint angles per instance; parts rotate about the pivots, then yaw / scale / place.
+- `packages/figure/src/crowd.test.ts` Crowd: per-frame fill, capacity, visibility, shared-attribute shadow proxy.
+- `packages/figure/src/crowd.ts` Crowd: one instanced crowd mesh with per-instance place / animation / colour attributes; optional coarser shadow-only proxy.
 - `packages/figure/src/figure.test.ts` Vitest: figure attributes, rig parts, LOD, size.
 - `packages/figure/src/figure.ts` Figure builder (part methods) and figureGeo (merged crowd geometry).
 - `packages/figure/src/gear.ts` quiver, pack, weapons (crossbow, rifle, club).
@@ -175,9 +178,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/commands.ts` player command table (build, demolish, order, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
-- `games/bastion3d/src/crowd-mat.ts` crowd node material: per-instance pose / walk / attack / death animation, skin shading, veins, eyes, rim.
+- `games/bastion3d/src/crowd-mat.ts` crowd node material: gaits per kind (walk / attack / death / idle) for crowdPosition, skin shading, veins, eyes, rim.
 - `games/bastion3d/src/crowd-models.ts` crowd geometry: zombie variants (near / far LOD), ranger, sniper, attack pivots.
-- `games/bastion3d/src/crowd.ts` Crowd: one instanced crowd mesh with per-instance pose / animation / colour attributes; optional coarser shadow-only proxy.
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrade levels, repair base, wall upgrade cost.
 - `games/bastion3d/src/data/fx.ts` effect numbers: particle pools (size, colour, blending, motion).

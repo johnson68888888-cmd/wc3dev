@@ -1,11 +1,11 @@
 // Zombie view: instanced crowds (near / far LOD), view frustum test, blob shadows and health bars.
 import * as THREE from 'three';
 import { lerp, lerpAngle } from '@wc3dev/core';
+import { Crowd, type CrowdOpts, FIG_PIV } from '@wc3dev/figure';
 import { blobPush, hpPush } from './bars.ts';
 import { crowdMat } from './crowd-mat.ts';
-import { camera, detail } from './render.ts';
-import { Crowd } from './crowd.ts';
-import { FPIV, ZGEO, ZPIV } from './crowd-models.ts';
+import { camera, detail, scene } from './render.ts';
+import { FPIV, ZGEO } from './crowd-models.ts';
 import { CROWD_LOD } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
 import { MAXZ, Z } from './zombies.ts';
@@ -13,15 +13,20 @@ import { G } from './game.ts';
 import { SIM_HZ } from './sim.ts';
 
 const zMats = [
-  crowdMat({ kind: 'zombie', piv: ZPIV, atk: ZT[0].atk, ns: 7, bump: 0.008, rim: [0.06, 0.1, 0.045] }),
-  crowdMat({ kind: 'runner', piv: ZPIV, atk: ZT[1].atk, ns: 7, bump: 0.008, rim: [0.1, 0.065, 0.04] }),
+  crowdMat({ kind: 'zombie', piv: FIG_PIV, atk: ZT[0].atk, ns: 7, bump: 0.008, rim: [0.06, 0.1, 0.045] }),
+  crowdMat({ kind: 'runner', piv: FIG_PIV, atk: ZT[1].atk, ns: 7, bump: 0.008, rim: [0.1, 0.065, 0.04] }),
   crowdMat({ kind: 'zombie', piv: FPIV, atk: ZT[2].atk, ns: 4, bump: 0.012, rim: [0.06, 0.11, 0.04] }),
 ];
+const crowd = (geo: THREE.BufferGeometry, t: number, max: number, opts: CrowdOpts): Crowd => {
+  const c = new Crowd(geo, zMats[t], max, opts);
+  scene.add(c.group);
+  return c;
+};
 // near zombies cast shadows with the far LOD geometry
-const zCrowds = ZGEO.map((vs, t) => vs.map((v) => new Crowd(v.hi, zMats[t], [1000, 800, 400][t], { shadow: v.lo })));
+const zCrowds = ZGEO.map((vs, t) => vs.map((v) => crowd(v.hi, t, [1000, 800, 400][t], { shadow: v.lo })));
 // far and distant LODs: low-poly, no shadow casting
 const lo = (key: 'lo' | 'lo2'): Crowd[][] =>
-  ZGEO.map((vs, t) => vs.map((v) => new Crowd(v[key], zMats[t], [MAXZ, 2000, 800][t], { shadow: false })));
+  ZGEO.map((vs, t) => vs.map((v) => crowd(v[key], t, [MAXZ, 2000, 800][t], { shadow: false })));
 const zCrowdsLo = lo('lo');
 const zCrowdsLo2 = lo('lo2');
 const _frus = new THREE.Frustum(),
