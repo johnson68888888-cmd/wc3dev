@@ -7,14 +7,14 @@ import type { Vec3 } from './types.ts';
 
 /** Box with noisy, slightly irregular vertices (stone blocks, planks). */
 export function roughBox(w: number, h: number, d: number, amt = 0.03, seg = 4, seed = 0): THREE.BufferGeometry {
+  // faces keep their own edge vertices (hard edges); coincident ones get the same noise, so no cracks
   const g = new THREE.BoxGeometry(w, h, d, seg, seg, seg);
   g.deleteAttribute('uv');
-  const g2 = mergeVertices(g, 1e-4);
-  const p = g2.attributes.position as THREE.BufferAttribute;
+  const p = g.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      y = p.getY(i),
-      z = p.getZ(i);
+    const x = p.getX(i);
+    const y = p.getY(i);
+    const z = p.getZ(i);
     p.setXYZ(
       i,
       x + amt * noise3(x * 3 + seed, y * 3, z * 3),
@@ -22,8 +22,8 @@ export function roughBox(w: number, h: number, d: number, amt = 0.03, seg = 4, s
       z + amt * noise3(x * 3 + 5, y * 3, z * 3 + seed),
     );
   }
-  g2.computeVertexNormals();
-  return g2;
+  g.computeVertexNormals();
+  return g;
 }
 
 /** Gable roof prism: width w (x), height h, depth d (z), centred, base at y = 0. */
@@ -41,10 +41,10 @@ export function prismGeo(w: number, h: number, d: number, over = 0.25): THREE.Bu
 
 /** Box of cross-section w x h stretched from a to b (beams, braces, rafters, straps, rails). */
 export function beamGeo(a: Vec3, b: Vec3, w = 0.12, h = w, amt = 0.01): THREE.BufferGeometry {
-  const A = new THREE.Vector3(...a),
-    B = new THREE.Vector3(...b),
-    d = B.clone().sub(A),
-    len = d.length();
+  const A = new THREE.Vector3(...a);
+  const B = new THREE.Vector3(...b);
+  const d = B.clone().sub(A);
+  const len = d.length();
   const g = amt > 0 ? roughBox(w, h, len, amt, 2, a[0] * 5 + a[2] * 3) : new THREE.BoxGeometry(w, h, len);
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize());
   g.applyMatrix4(new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)));
@@ -69,36 +69,36 @@ export interface RagOpts {
 
 /** Two-sided shell of revolution hanging from y = 0 to -h, radius r0 -> r1, centred on the y axis. */
 export function ragGeo(r0: number, r1: number, h: number, o: RagOpts = {}): THREE.BufferGeometry {
-  const seg = o.seg ?? 14,
-    rows = o.rows ?? 3,
-    jag = o.jag ?? 0,
-    open = o.open ?? 0,
-    sx = o.sx ?? 1,
-    sz = o.sz ?? 1,
-    flare = o.flare ?? 0,
-    R = rng(o.seed ?? 7);
-  const ring = open > 0 ? seg + 1 : seg,
-    pos: number[] = [],
-    idx: number[] = [],
-    cut: number[] = [];
+  const seg = o.seg ?? 14;
+  const rows = o.rows ?? 3;
+  const jag = o.jag ?? 0;
+  const open = o.open ?? 0;
+  const sx = o.sx ?? 1;
+  const sz = o.sz ?? 1;
+  const flare = o.flare ?? 0;
+  const R = rng(o.seed ?? 7);
+  const ring = open > 0 ? seg + 1 : seg;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const cut: number[] = [];
   for (let j = 0; j < ring; j++) cut.push(jag * (0.25 + 0.75 * R()) * (j % 2 ? 1 : 0.45));
   for (let i = 0; i <= rows; i++) {
-    const t = i / rows,
-      r = lerp(r0, r1, t) + flare * t * t;
+    const t = i / rows;
+    const r = lerp(r0, r1, t) + flare * t * t;
     for (let j = 0; j < ring; j++) {
-      const a = open / 2 + (j / seg) * (TAU - open),
-        c = cut[j] as number,
-        y = -h * t - (i === rows ? c : c * t * t * 0.5);
+      const a = open / 2 + (j / seg) * (TAU - open);
+      const c = cut[j] as number;
+      const y = -h * t - (i === rows ? c : c * t * t * 0.5);
       pos.push(Math.sin(a) * r * sx, y, Math.cos(a) * r * sz);
     }
   }
   for (let i = 0; i < rows; i++)
     for (let j = 0; j < seg; j++) {
-      const j1 = open > 0 ? j + 1 : (j + 1) % seg,
-        a = i * ring + j,
-        b = i * ring + j1,
-        c = (i + 1) * ring + j,
-        d = (i + 1) * ring + j1;
+      const j1 = open > 0 ? j + 1 : (j + 1) % seg;
+      const a = i * ring + j;
+      const b = i * ring + j1;
+      const c = (i + 1) * ring + j;
+      const d = (i + 1) * ring + j1;
       idx.push(a, c, b, b, c, d);
     }
   const g = new THREE.BufferGeometry();
