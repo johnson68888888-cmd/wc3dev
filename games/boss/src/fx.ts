@@ -1,29 +1,18 @@
 // Slam and footstep effects: dust / sparks / embers / breath pools, shock rings, flash light, rock debris.
 import { clamp, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import { Debris, emit, makePoints, motion, type Points, ShockRings, stepPoints } from '@wc3dev/render';
+import { Debris, emit, pointPools, ShockRings } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { shake } from './cam.ts';
-import { BREATH_PUFFS, DEBRIS, MOTION, POOLS, ROAR_SHAKE, SHOCKS, SLAM, STEP } from './data/fx.ts';
+import { BREATH_PUFFS, DEBRIS, POOLS, ROAR_SHAKE, SHOCKS, SLAM, STEP } from './data/fx.ts';
 import { M } from './mats.ts';
 import { Snd } from './sound.ts';
 import { camera, scene } from './stage.ts';
 import { GU, IMPACTS } from './uniforms.ts';
 
-type PoolName = keyof typeof POOLS;
-const pool = (k: PoolName): Points => {
-  const c = POOLS[k].color;
-  const ps = makePoints(POOLS[k].n, new THREE.Color(c[0], c[1], c[2]), POOLS[k].blending);
-  scene.add(ps.sprite);
-  return ps;
-};
-export const FX = { dust: pool('dust'), sparks: pool('sparks'), embers: pool('embers'), breath: pool('breath') };
-const MOT = {
-  dust: motion(MOTION.dust),
-  sparks: motion(MOTION.sparks),
-  embers: motion(MOTION.embers),
-  breath: motion(MOTION.breath),
-};
+const particles = pointPools(POOLS);
+scene.add(particles.group);
+export const FX = particles.pools;
 
 const shocks = SHOCKS.map((s) => {
   const rings = new ShockRings(1, new THREE.Color(...s.color), s.blending, s.inner, 128);
@@ -97,7 +86,7 @@ export function breath(p: THREE.Vector3, fwd: THREE.Vector3): void {
 
 /** Per frame: particles, rings, flash and debris. */
 export function stepFx(dt: number, t: number): void {
-  for (const k of ['dust', 'sparks', 'embers', 'breath'] as const) stepPoints(FX[k], dt, MOT[k], t);
+  particles.step(dt, t);
   for (const s of shocks) s.rings.step(dt);
   flash.intensity *= Math.exp(-dt * SLAM.lightDecay);
   debris.step(dt);

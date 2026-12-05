@@ -9,7 +9,14 @@ export { sstep } from './math.ts';
 export { mergeLayers } from './merge-layers.ts';
 export { ModelInstances, type ModelInstancesOpts, type ModelPart, type ModelSlot } from './model-instances.ts';
 export { fbm, snoise } from './noise.ts';
-export { emit, type Motion, makePoints, motion, type Points, stepPoints } from './particles.ts';
+export {
+  emit,
+  type Motion,
+  type PointPools,
+  type PoolDef,
+  type Points,
+  pointPools,
+} from './particles.ts';
 export { type GradeOpts, gradedPipeline } from './post.ts';
 export {
   type AutoQualityOptions,

@@ -22,8 +22,8 @@ new Flames(time, max, w, h) // .mesh; per frame push(x, y, z, s, seed, eye) each
 new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow?, shadowLayer? }) // .group; add(key)
   // → slot, set(slot, m4), remove(slot), update() per frame; shadowLayer: a merged shadow proxy per model there
 mergeLayers(parts, Map<mat, layer>, layeredMat, attr): ModelPart[] // layered parts → one part, per-vertex layer
-makePoints(n, color, blending): Points; emit(ps, x, y, z, vx, vy, vz, life, size)
-stepPoints(ps, dt, motion({ grav, drag, grow, floor, ... }), t)
+pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, fadeIn?, peak?, swirl? } } })
+  // → { pools, group, step(dt, t) }; emit(pools.k, x, y, z, vx, vy, vz, life, size): soft sprites, one draw each
 autoQuality(renderer, { details?, detail?(lv), targetMs?, maxRatio?, levels? }): { quality, frame(ms), pin(i?) }
   // adaptive render scale + game detail levels (detail(lv): e.g. shadow map size); pin(null) resumes
 new InstanceCells(levels: { parts: {geo, mat}[], until, castShadow? }[], matrices, colors | null, { size, layer? })

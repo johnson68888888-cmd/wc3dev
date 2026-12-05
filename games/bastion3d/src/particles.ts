@@ -1,39 +1,17 @@
 // Particle pools of the game (dust, smoke, blood, sparks, embers, breath) and helpers that emit bursts.
 import { TAU } from '@wc3dev/core';
-import { emit, makePoints, motion, type Motion, type Points, stepPoints } from '@wc3dev/render';
-import * as THREE from 'three/webgpu';
+import { emit, pointPools } from '@wc3dev/render';
+import { POOLS } from './data/fx.ts';
 import { scene } from './render.ts';
 import { GU } from './uniforms.ts';
 
-export { emit, type Points };
+export { emit };
 
-const pool = (n: number, color: THREE.Color, blending: THREE.Blending): Points => {
-  const ps = makePoints(n, color, blending);
-  scene.add(ps.sprite);
-  return ps;
-};
-const C = (r: number, g: number, b: number): THREE.Color => new THREE.Color(r, g, b);
-const N = THREE.NormalBlending;
-const A = THREE.AdditiveBlending;
-export const FX = {
-  dust: pool(2400, C(0.1, 0.09, 0.075), N),
-  smoke: pool(900, C(0.05, 0.048, 0.045), N),
-  blood: pool(2400, C(0.05, 0.09, 0.02), N),
-  sparks: pool(1200, C(5.0, 1.6, 0.3), A),
-  embers: pool(700, C(3.2, 1.0, 0.18), A),
-  breath: pool(900, C(0.35, 1.3, 0.25), A),
-};
-const MOTION: readonly [Points, Required<Motion>][] = [
-  [FX.dust, motion({ grav: 0.5, drag: 1.6, grow: 2.5, floor: 0.05, fadeIn: 0.08, peak: 0.55 })],
-  [FX.smoke, motion({ grav: -0.9, drag: 0.8, grow: 3, fadeIn: 0.15, peak: 0.45, swirl: 0.4 })],
-  [FX.blood, motion({ grav: 12, drag: 0.5, floor: 0.03, fadeIn: 0.02, peak: 0.9 })],
-  [FX.sparks, motion({ grav: 14, drag: 0.6, floor: 0.03, fadeIn: 0.02, peak: 1 })],
-  [FX.embers, motion({ grav: -0.15, drag: 0.4, fadeIn: 0.05, peak: 1, swirl: 0.8 })],
-  [FX.breath, motion({ grav: -0.4, drag: 2.2, grow: 5, fadeIn: 0.1, peak: 0.35 })],
-];
+const particles = pointPools(POOLS);
+scene.add(particles.group);
+export const FX = particles.pools;
 export function stepParticles(dt: number): void {
-  const t = GU.uTime.value;
-  for (const [ps, o] of MOTION) stepPoints(ps, dt, o, t);
+  particles.step(dt, GU.uTime.value);
 }
 
 /** Visual-only randomness (never used by the simulation). */
