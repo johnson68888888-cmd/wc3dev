@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!games/boss/index.html", "!**/package-lock.json", "!**/*.md"]
+    "includes": ["**", "!**/dist", "!**/package-lock.json", "!**/*.md"]
   },
   "formatter": {
     "indentStyle": "space",
