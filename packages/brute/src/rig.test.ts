@@ -1,4 +1,4 @@
-// BruteRig: builds without a renderer, walking fires footsteps, acts crossfade and report their time.
+// BruteRig: builds without a renderer, walking fires footsteps, acts crossfade and report their time, roars breathe.
 import { uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
@@ -29,4 +29,22 @@ test('attack runs its clock; idle swaps back in', () => {
   expect(Number.isFinite(hands.x + hands.y + hands.z)).toBe(true);
   rig.play('idle');
   expect(rig.act).toBe('idle');
+});
+
+test('roaring breathes from the jaw, forward and above the ground, and raises rage', () => {
+  const puffs: THREE.Vector3[] = [];
+  const U = { uTime: uniform(0), uRage: uniform(0) };
+  const ev = { step: () => {}, breath: (p: THREE.Vector3) => puffs.push(p.clone()) };
+  const rig = new BruteRig(ev, { mats: bruteMats(U), ...U });
+  rig.update(0.05, 0);
+  const calm = U.uRage.value;
+  rig.play('roar');
+  for (let i = 0; i < 10; i++) rig.update(0.05, 0);
+  expect(puffs).toHaveLength(0);
+  for (let i = 0; i < 30; i++) rig.update(0.05, 0);
+  expect(puffs.length).toBeGreaterThan(20);
+  expect(puffs.every((p) => p.y > 1 && p.z > 0)).toBe(true);
+  expect(U.uRage.value).toBeGreaterThan(calm);
+  rig.restart();
+  expect(rig.actT).toBe(0);
 });
