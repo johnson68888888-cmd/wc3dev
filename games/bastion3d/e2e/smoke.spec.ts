@@ -76,27 +76,25 @@ interface SiegeDbg {
 
 test('asks for a newer browser when WebGPU is missing', ({ page }) => expectNoWebGPUMessage(page, 'bastion3d'));
 
+/** Opens the page with an in-browser test hash and returns the report it publishes as `window.__TEST`. */
+async function inPageTests(page: Page, hash: string): Promise<TestResult> {
+  await page.goto(distUrl('bastion3d', hash));
+  const r = await page.waitForFunction(() => (window as { __TEST?: TestResult }).__TEST, null, {
+    timeout: 540_000,
+    polling: 1000,
+  });
+  return (await r.jsonValue()) as TestResult;
+}
+
 test('in-browser view checks pass (#test-quick)', async ({ page }) => {
   const errors = await watchErrors(page);
-  await page.goto(distUrl('bastion3d', '#test-quick'));
-  const r = (await (
-    await page.waitForFunction(() => (window as { __TEST?: TestResult }).__TEST, null, {
-      timeout: 540_000,
-      polling: 1000,
-    })
-  ).jsonValue()) as TestResult;
+  const r = await inPageTests(page, '#test-quick');
   expect(r.results.filter((t) => !t.ok)).toEqual([]);
   expect(r.pass).toBeGreaterThanOrEqual(9);
   expect(errors).toEqual([]);
 });
 
 test('performance checks pass (#test) @perf', async ({ page }) => {
-  await page.goto(distUrl('bastion3d', '#test'));
-  const r = (await (
-    await page.waitForFunction(() => (window as { __TEST?: TestResult }).__TEST, null, {
-      timeout: 540_000,
-      polling: 1000,
-    })
-  ).jsonValue()) as TestResult;
+  const r = await inPageTests(page, '#test');
   expect(r.results.filter((t) => !t.ok)).toEqual([]);
 });
