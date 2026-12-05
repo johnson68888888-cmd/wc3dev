@@ -9,6 +9,7 @@ Migration steps 1–6 are done; no `lib/` or JS sources left (`docs/notes/typesc
 - **Stack**: npm workspaces, Vite 8 single-file builds (`dist/<game>.html`), TypeScript 7 (native tsc), Biome 2,
   Vitest 5, Playwright, knip, CI (check + 4 e2e shards). three 0.187 WebGPURenderer + TSL only, no GLSL
   (`docs/notes/three.md`). Without a WebGPU adapter pages show 「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
+- **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass.
 - **Size / shape rules** (Biome): functions ≤ 50 lines, files ≤ 300 lines (tests too), cognitive complexity ≤ 15,
   no import cycles, sorted imports. `scripts/docs.test.ts` checks file headers, CODEMAP and README coverage.
 - **Packages**: `core` (loop, commands, events, SoA and packed stores with save / load, spatial hash, rng, state
@@ -40,6 +41,8 @@ Migration steps 1–6 are done; no `lib/` or JS sources left (`docs/notes/typesc
 - Terrain (both games): procgeo `heightField`, spacing grows toward the horizon.
 - Boss viewer: props merged with `bakeStatic`, rig with `bakeRigid`: 61 draw calls.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play.
+- Pipelines after load (software WebGL): bastion3d 65, boss viewer 43. Per-material numbers are uniforms, so
+  materials of one kind share a program; load time is shader compile, JS is under 0.5 s of it.
 
 ## Numbers
 
