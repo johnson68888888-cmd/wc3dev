@@ -14,7 +14,7 @@ export function createHasher(): Hasher {
   const f64 = new Float64Array(1);
   const b64 = new Uint8Array(f64.buffer);
   const bytes = (u: Uint8Array): void => {
-    for (let i = 0; i < u.length; i++) h = Math.imul(h ^ (u[i] as number), 0x01000193);
+    for (let i = 0; i < u.length; i++) h = Math.imul(h ^ u[i], 0x01000193);
   };
   const self: Hasher = {
     num(x) {

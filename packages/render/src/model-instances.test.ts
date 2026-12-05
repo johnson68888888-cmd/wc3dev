@@ -17,7 +17,7 @@ const models = new Map([
   ['tower', [{ geo, mat: stone }]],
 ]);
 const at = (x: number): Matrix4 => new Matrix4().makeTranslation(x, 0, 0);
-const xOf = (m: InstancedMesh, i: number): number => m.instanceMatrix.array[i * 16 + 12] as number;
+const xOf = (m: InstancedMesh, i: number): number => m.instanceMatrix.array[i * 16 + 12];
 const meshesOf = (mi: ModelInstances, mat: MeshBasicMaterial): InstancedMesh[] =>
   mi.group.children.filter((c) => (c as InstancedMesh).material === mat) as InstancedMesh[];
 

@@ -111,8 +111,7 @@ function placeCells(def: BuildingDef): void {
   }
   const [ax, az] = place.drag;
   const n = wallLine(ax, az, Math.floor(_gp.x + HALF), Math.floor(_gp.z + HALF), lineCells);
-  for (let k = 0; k < n; k++)
-    addFootprint(def, (lineCells[2 * k] as number) - HALF + 0.5, (lineCells[2 * k + 1] as number) - HALF + 0.5);
+  for (let k = 0; k < n; k++) addFootprint(def, lineCells[2 * k] - HALF + 0.5, lineCells[2 * k + 1] - HALF + 0.5);
 }
 /** Buildable segments of a wall line, or -1 for a single footprint. */
 export function buildableCount(): number {

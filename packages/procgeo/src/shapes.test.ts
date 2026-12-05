@@ -14,7 +14,7 @@ const finite = (g: THREE.BufferGeometry): boolean => g.getAttribute('position').
 describe('shapes', () => {
   it('roughBox keeps its size within the noise, has no uv and no cracks at the edges', () => {
     const g = roughBox(2, 1, 0.5, 0.03);
-    for (const [i, v] of size(g).entries()) expect(v).toBeCloseTo([2, 1, 0.5][i] as number, 0);
+    for (const [i, v] of size(g).entries()) expect(v).toBeCloseTo([2, 1, 0.5][i], 0);
     expect(g.getAttribute('uv')).toBeUndefined();
     expect(finite(g)).toBe(true);
     // the faces' shared edge vertices move together: as many distinct points as the grid has (5³ - 3³)
@@ -54,7 +54,7 @@ describe('shapes', () => {
 
   it('blobGeo with lumpy is a seamless, scaled ellipsoid', () => {
     const g = blobGeo(lumpy(2, 1, 1, 0), 16, 12);
-    for (const [i, v] of size(g).entries()) expect(v).toBeCloseTo([4, 2, 2][i] as number, 1);
+    for (const [i, v] of size(g).entries()) expect(v).toBeCloseTo([4, 2, 2][i], 1);
     expect(g.getAttribute('position').count).toBe(16 * 11 + 2);
   });
 });

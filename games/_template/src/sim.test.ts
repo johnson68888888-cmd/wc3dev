@@ -31,7 +31,7 @@ describe('template rules', () => {
     const sim = started();
     const w = sim.world;
     const i = w.coins.alive.indexOf(1);
-    sim.cmds.push({ t: 'move', x: w.coins.cols.x[i] as number, z: w.coins.cols.z[i] as number });
+    sim.cmds.push({ t: 'move', x: w.coins.cols.x[i], z: w.coins.cols.z[i] });
     const before = w.coins.count;
     while (w.score === 0) sim.steps(1);
     const e = w.events;

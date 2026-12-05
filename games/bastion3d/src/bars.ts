@@ -27,15 +27,15 @@ scene.add(arrowMesh);
 /** Draws every projectile as an arrow along its last step, extrapolated by `a` (loop alpha) so it lands on time. */
 export function projView(a: number): void {
   for (let i = 0; i < P.n; i++) {
-    const x = P.x[i] as number;
-    const y = P.y[i] as number;
-    const z = P.z[i] as number;
-    const dx = x - (P.ox[i] as number);
-    const dy = y - (P.oy[i] as number);
-    const dz = z - (P.oz[i] as number);
+    const x = P.x[i];
+    const y = P.y[i];
+    const z = P.z[i];
+    const dx = x - P.ox[i];
+    const dy = y - P.oy[i];
+    const dz = z - P.oz[i];
     _dummy.position.set(x + dx * a, y + dy * a, z + dz * a);
     _dummy.lookAt(x + dx * (a + 1), y + dy * (a + 1), z + dz * (a + 1));
-    _dummy.scale.setScalar(P.scale[i] as number);
+    _dummy.scale.setScalar(P.scale[i]);
     _dummy.updateMatrix();
     arrowMesh.setMatrixAt(i, _dummy.matrix);
   }

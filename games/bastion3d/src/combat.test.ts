@@ -88,7 +88,7 @@ test('ballista: one bolt hurts every walker of a tight pack', () => {
   freshGame(true);
   placeBuilding('ballista', 0, 9, true);
   const pack = [0, 1, 2].map((k) => zSpawn(0, ...freeNear(-0.6 + k * 0.6, 9 + 16), false));
-  const hurt = () => pack.filter((i) => (Z.hp[i] as number) < ZT[0].hp).length;
+  const hurt = () => pack.filter((i) => Z.hp[i] < ZT[0].hp).length;
   expect(runSim(BDEF.ballista.rate + 3, () => hurt() > 0)).toBe(true);
   expect(hurt()).toBe(3);
 });
@@ -97,6 +97,6 @@ test('sniper: one shot kills a walker', () => {
   freshGame(true);
   uSpawn('sniper', 0, 4);
   const i = zSpawn(0, ...freeNear(0, 4 + UDEF.sniper.range - 2), false);
-  expect(runSim(UDEF.sniper.rate + 3, () => (Z.hp[i] as number) < ZT[0].hp)).toBe(true);
+  expect(runSim(UDEF.sniper.rate + 3, () => Z.hp[i] < ZT[0].hp)).toBe(true);
   expect(G.kills).toBe(1);
 });

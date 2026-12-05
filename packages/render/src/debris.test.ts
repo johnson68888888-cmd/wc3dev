@@ -7,7 +7,7 @@ const m4 = new THREE.Matrix4();
 /** Height and uniform scale of chunk `i`. */
 function chunk(d: Debris, i: number): { y: number; s: number } {
   const e = d.mesh.getMatrixAt(i, m4).elements;
-  return { y: e[13] as number, s: Math.hypot(e[0] as number, e[1] as number, e[2] as number) };
+  return { y: e[13], s: Math.hypot(e[0], e[1], e[2]) };
 }
 
 describe('Debris', () => {

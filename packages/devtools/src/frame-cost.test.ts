@@ -8,7 +8,7 @@ afterEach(() => vi.restoreAllMocks());
 function clock(frames: number[]): void {
   const reads = frames.flatMap((ms, i) => [i * 1000, i * 1000 + ms]);
   let k = 0;
-  vi.spyOn(performance, 'now').mockImplementation(() => reads[k++] as number);
+  vi.spyOn(performance, 'now').mockImplementation(() => reads[k++]);
 }
 
 describe('frameCost', () => {

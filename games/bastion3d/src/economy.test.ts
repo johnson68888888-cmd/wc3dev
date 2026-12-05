@@ -61,7 +61,7 @@ test('sawmill: produces wood near trees, two mills share no tree, demolish frees
 test('wall line: 4-connected cells from end to end, capped at WALL_LINE_MAX', () => {
   const out = new Int32Array(WALL_LINE_MAX * 2);
   const n = wallLine(10, 10, 13, 12, out);
-  const v = (i: number): number => out[i] as number;
+  const v = (i: number): number => out[i];
   expect(n).toBe(6);
   expect([v(0), v(1), v(2 * n - 2), v(2 * n - 1)]).toEqual([10, 10, 13, 12]);
   for (let k = 2; k < 2 * n; k += 2) expect(Math.abs(v(k) - v(k - 2)) + Math.abs(v(k + 1) - v(k - 1))).toBe(1);

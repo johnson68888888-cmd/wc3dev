@@ -38,15 +38,15 @@ export function createGridHash(o: GridHashOptions): GridHash {
       }
       start.fill(0);
       for (let i = 0; i < n; i++) {
-        const k = cx(xs[i] as number) + cz(zs[i] as number) * o.cols;
+        const k = cx(xs[i]) + cz(zs[i]) * o.cols;
         key[i] = k;
         start[k + 1]++;
       }
-      for (let k = 1; k <= cells; k++) start[k] = (start[k] as number) + (start[k - 1] as number);
+      for (let k = 1; k <= cells; k++) start[k] += start[k - 1];
       fill.set(start.subarray(0, cells));
       for (let i = 0; i < n; i++) {
-        const k = key[i] as number;
-        list[fill[k]++ as number] = i;
+        const k = key[i];
+        list[fill[k]++] = i;
       }
     },
     each(x, z, r, fn, limit = Number.POSITIVE_INFINITY) {
@@ -60,12 +60,12 @@ export function createGridHash(o: GridHashOptions): GridHash {
       const zs = pz;
       // a row's cells are adjacent in the sorted list: scan cells x0..x1 of each row as one run
       for (let gz = z0; gz <= z1; gz++) {
-        const end = start[gz * cols + x1 + 1] as number;
-        for (let q = start[gz * cols + x0] as number; q < end; q++) {
-          const i = list[q] as number;
+        const end = start[gz * cols + x1 + 1];
+        for (let q = start[gz * cols + x0]; q < end; q++) {
+          const i = list[q];
           if (i >= limit) continue;
-          const dx = (xs[i] as number) - x;
-          const dz = (zs[i] as number) - z;
+          const dx = xs[i] - x;
+          const dz = zs[i] - z;
           const d2 = dx * dx + dz * dz;
           if (d2 <= rr) fn(i, d2);
         }

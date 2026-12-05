@@ -101,7 +101,7 @@ function ragPositions(
     const r = lerp(r0, r1, t) + flare * t * t;
     for (let j = 0; j < ring; j++) {
       const a = open / 2 + (j / seg) * (TAU - open);
-      const c = cut[j] as number;
+      const c = cut[j];
       const y = -h * t - (i === rows ? c : c * t * t * 0.5);
       pos.push(Math.sin(a) * r * sx, y, Math.cos(a) * r * sz);
     }

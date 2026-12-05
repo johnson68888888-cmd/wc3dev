@@ -53,7 +53,7 @@ class Store<S extends Schema> implements SoA<S> {
 
   alloc(): number {
     let i: number;
-    if (this.nFree > 0) i = this.freeList[--this.nFree] as number;
+    if (this.nFree > 0) i = this.freeList[--this.nFree];
     else {
       if (this.end === this.capacity) this.grow();
       i = this.end++;

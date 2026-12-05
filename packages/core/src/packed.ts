@@ -43,7 +43,7 @@ export function createPacked<S extends PackedSchema>(schema: S, cap: number): Pa
       const j = --p.n;
       if (i === j) return;
       for (const { arr, w } of cols)
-        if (w === 1) arr[i] = arr[j] as number;
+        if (w === 1) arr[i] = arr[j];
         else arr.copyWithin(i * w, j * w, j * w + w);
     },
     clear() {

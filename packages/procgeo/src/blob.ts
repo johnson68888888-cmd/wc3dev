@@ -23,7 +23,7 @@ function sphereGrid(w: number, h: number): THREE.BufferGeometry {
       pos.set([-ring * Math.cos(phi), y, ring * Math.sin(phi)], next * 3);
       remap[key] = next++;
     }
-    return remap[key] as number;
+    return remap[key];
   };
   const idx: number[] = [];
   for (let iy = 0; iy < h; iy++)

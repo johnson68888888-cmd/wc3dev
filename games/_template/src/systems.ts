@@ -24,8 +24,8 @@ function collect(w: World): void {
   const r2 = GAME.reach * GAME.reach;
   for (let i = 0; i < coins.end; i++) {
     if (!coins.alive[i]) continue;
-    const cx = x[i] as number;
-    const cz = z[i] as number;
+    const cx = x[i];
+    const cz = z[i];
     if ((cx - w.x) ** 2 + (cz - w.z) ** 2 > r2) continue;
     coins.free(i);
     w.score += GAME.coinScore;

@@ -79,7 +79,7 @@ export class InstanceCells {
     this.levels = levels;
     const key = (i: number): string => {
       const e = (matrices[i] as Matrix4).elements;
-      return `${Math.floor((e[12] as number) / o.size)},${Math.floor((e[14] as number) / o.size)}`;
+      return `${Math.floor(e[12] / o.size)},${Math.floor(e[14] / o.size)}`;
     };
     const groups = Object.groupBy(matrices.keys(), key);
     for (const ids of Object.values(groups)) if (ids) this.cells.push(this.build(ids, matrices, colors, o));
@@ -134,8 +134,8 @@ export class InstanceCells {
     };
     const meshes = this.levels.map((lv, k) => lv.parts.flatMap((p) => mesh(p, lv, k === 0)));
     const box = this.bounds(ids, matrices);
-    const xs = ids.map((id) => (matrices[id] as Matrix4).elements[12] as number);
-    const zs = ids.map((id) => (matrices[id] as Matrix4).elements[14] as number);
+    const xs = ids.map((id) => (matrices[id] as Matrix4).elements[12]);
+    const zs = ids.map((id) => (matrices[id] as Matrix4).elements[14]);
     const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
     const rect = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
     return { ...rect, y: (box.min.y + box.max.y) / 2, box, meshes, shown: 0 };

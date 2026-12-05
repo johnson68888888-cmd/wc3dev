@@ -44,15 +44,15 @@ export interface ProjOpts {
 }
 
 const targetAlive = (i: number): boolean => {
-  const zi = P.zi[i] as number;
-  return zi < Z.n && Z.id[zi] === P.zid[i] && (Z.state[zi] as number) < 2;
+  const zi = P.zi[i];
+  return zi < Z.n && Z.id[zi] === P.zid[i] && Z.state[zi] < 2;
 };
 
 export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: number, o: ProjOpts = {}): void {
   const i = P.add();
   if (i < 0) return;
-  const tx = Z.x[zi] as number;
-  const tz = Z.z[zi] as number;
+  const tx = Z.x[zi];
+  const tz = Z.z[zi];
   const dist = Math.hypot(tx - sx, tz - sz) + 0.01;
   const scale = o.scale ?? 1;
   P.sx[i] = sx;
@@ -67,7 +67,7 @@ export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: nu
   P.tx[i] = tx;
   P.tz[i] = tz;
   P.zi[i] = zi;
-  P.zid[i] = Z.id[zi] as number;
+  P.zid[i] = Z.id[zi];
   P.spd[i] = o.spd ?? 38;
   P.arc[i] = o.arc ?? Math.min(2.5, dist * 0.08);
   P.t[i] = 0;
@@ -80,23 +80,23 @@ export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: nu
 /** Moves projectile i one step; true when it arrived. */
 function fly(i: number, dt: number): boolean {
   if (targetAlive(i)) {
-    P.tx[i] = Z.x[P.zi[i] as number] as number;
-    P.tz[i] = Z.z[P.zi[i] as number] as number;
+    P.tx[i] = Z.x[P.zi[i]];
+    P.tz[i] = Z.z[P.zi[i]];
   }
-  const sx = P.sx[i] as number;
-  const sz = P.sz[i] as number;
-  const tx = P.tx[i] as number;
-  const tz = P.tz[i] as number;
+  const sx = P.sx[i];
+  const sz = P.sz[i];
+  const tx = P.tx[i];
+  const tz = P.tz[i];
   const d = Math.hypot(tx - sx, tz - sz) + 0.01;
-  const pt = (P.t[i] as number) + (dt * (P.spd[i] as number)) / Math.max(d, 1);
+  const pt = P.t[i] + (dt * P.spd[i]) / Math.max(d, 1);
   P.t[i] = pt;
   const t = Math.min(1, pt);
-  P.ox[i] = P.x[i] as number;
-  P.oy[i] = P.y[i] as number;
-  P.oz[i] = P.z[i] as number;
+  P.ox[i] = P.x[i];
+  P.oy[i] = P.y[i];
+  P.oz[i] = P.z[i];
   P.x[i] = lerp(sx, tx, t);
   P.z[i] = lerp(sz, tz, t);
-  P.y[i] = lerp(P.sy[i] as number, HIT_Y, t) + (P.arc[i] as number) * Math.sin(Math.PI * t);
+  P.y[i] = lerp(P.sy[i], HIT_Y, t) + P.arc[i] * Math.sin(Math.PI * t);
   return pt >= 1;
 }
 
@@ -104,13 +104,13 @@ function fly(i: number, dt: number): boolean {
 export function stepProjs(dt: number): void {
   for (let i = P.n - 1; i >= 0; i--) {
     if (!fly(i, dt)) continue;
-    const x = P.x[i] as number;
-    const z = P.z[i] as number;
-    const splash = P.splash[i] as number;
+    const x = P.x[i];
+    const z = P.z[i];
+    const splash = P.splash[i];
     if (splash > 0) {
-      zDamageArea(x, z, splash, P.dmg[i] as number);
+      zDamageArea(x, z, splash, P.dmg[i]);
       EV.emit(E.splash, x, 0, z, splash);
-    } else if (targetAlive(i)) zDamage(P.zi[i] as number, P.dmg[i] as number);
+    } else if (targetAlive(i)) zDamage(P.zi[i], P.dmg[i]);
     P.remove(i);
   }
 }

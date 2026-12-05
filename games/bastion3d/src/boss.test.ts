@@ -11,7 +11,7 @@ import { Z, zSpawn } from './zombies.ts';
 /** Spawns the boss at (x, z) facing +z, as the final wave does. */
 function spawnBoss(x: number, z: number): number {
   const i = zSpawn(3, x, z, true);
-  G.bossId = Z.id[i] as number;
+  G.bossId = Z.id[i];
   Z.yaw[i] = 0;
   bossSpawned();
   return i;

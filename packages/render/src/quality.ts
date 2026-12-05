@@ -77,7 +77,7 @@ class Governor<T> implements Quality<T> {
     if (this.ban > 0) this.ban--;
     this.sorted.set(this.buf);
     this.sorted.sort();
-    const med = this.sorted[this.sorted.length >> 1] as number;
+    const med = this.sorted[this.sorted.length >> 1];
     if (med > this.o.targetMs * OVER && this.level < this.o.levels.length - 1) {
       this.banLen = this.bannedLevel === this.level ? Math.min(this.banLen * 2, MAX_BAN) : this.o.upAfter * 4;
       this.bannedLevel = this.level;
@@ -123,10 +123,10 @@ export function qualityLadder(dpr: number, details = 0, max = 2, min = 0.6): Ste
   const lo = ratios.filter((r) => r <= 1);
   let i = 0;
   let d = 0;
-  out.push({ ratio: lo[0] as number, detail: 0 });
+  out.push({ ratio: lo[0], detail: 0 });
   while (i < lo.length - 1 || d < details) {
-    if (d < details) out.push({ ratio: lo[i] as number, detail: ++d });
-    if (i < lo.length - 1) out.push({ ratio: lo[++i] as number, detail: d });
+    if (d < details) out.push({ ratio: lo[i], detail: ++d });
+    if (i < lo.length - 1) out.push({ ratio: lo[++i], detail: d });
   }
   return out;
 }

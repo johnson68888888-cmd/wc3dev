@@ -17,7 +17,7 @@ it('matches brute force', () => {
   ] as const) {
     const got: number[] = [];
     g.each(x, z, rad, (i) => got.push(i));
-    const want = [...xs.keys()].filter((i) => ((xs[i] as number) - x) ** 2 + ((zs[i] as number) - z) ** 2 <= rad * rad);
+    const want = [...xs.keys()].filter((i) => (xs[i] - x) ** 2 + (zs[i] - z) ** 2 <= rad * rad);
     expect(got.sort((a, b) => a - b)).toEqual(want);
   }
 });

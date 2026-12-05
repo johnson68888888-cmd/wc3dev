@@ -90,7 +90,7 @@ function placeCoins(mesh: THREE.InstancedMesh, sim: Sim): void {
   let n = 0;
   for (let i = 0; i < coins.end; i++) {
     if (!coins.alive[i]) continue;
-    setInstance(mesh, n++, coins.cols.x[i] as number, VIEW.coin.height, coins.cols.z[i] as number, spin + i);
+    setInstance(mesh, n++, coins.cols.x[i], VIEW.coin.height, coins.cols.z[i], spin + i);
   }
   showInstances(mesh, n);
 }

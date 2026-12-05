@@ -13,7 +13,7 @@ function played(seed: number): Sim {
     sim.steps(GAME.hz * 2);
   }
   const i = w.coins.alive.indexOf(1);
-  sim.cmds.push({ t: 'move', x: w.coins.cols.x[i] as number, z: w.coins.cols.z[i] as number });
+  sim.cmds.push({ t: 'move', x: w.coins.cols.x[i], z: w.coins.cols.z[i] });
   const score = w.score;
   while (w.score === score) sim.steps(1);
   return sim;

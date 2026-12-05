@@ -55,7 +55,7 @@ function start(renderer: WebGPURenderer): void {
 function present(sim: Sim, view: View): void {
   const w = sim.world;
   const e = w.events;
-  for (let i = 0; i < e.n; i++) if (e.kind[i] === EV.pickup) view.ring(e.x[i] as number, e.z[i] as number);
+  for (let i = 0; i < e.n; i++) if (e.kind[i] === EV.pickup) view.ring(e.x[i], e.z[i]);
   e.clear();
   hud.phase.value = w.phase;
   hud.score.value = w.score;

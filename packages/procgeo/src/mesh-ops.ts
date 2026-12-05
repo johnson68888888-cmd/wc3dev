@@ -90,8 +90,8 @@ export function twoSided(geo: THREE.BufferGeometry, inset = 0.008): THREE.Buffer
   }
   const ix = (b.index as THREE.BufferAttribute).array;
   for (let i = 0; i < ix.length; i += 3) {
-    const t = ix[i + 1] as number;
-    ix[i + 1] = ix[i + 2] as number;
+    const t = ix[i + 1];
+    ix[i + 1] = ix[i + 2];
     ix[i + 2] = t;
   }
   return mergeGeometries([g, b]);

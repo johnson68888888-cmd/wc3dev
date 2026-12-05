@@ -72,7 +72,7 @@ describe('figure variants', () => {
     const v = VARIANTS[name] as (F: Figure) => void;
     for (const lod of LODS) {
       const g = figureGeo(withBase(v), { lod });
-      expect(count(g)).toBeGreaterThan(baseCount[lod] as number);
+      expect(count(g)).toBeGreaterThan(baseCount[lod]);
       expect(g.getAttribute('position').array.every(Number.isFinite)).toBe(true);
       g.computeBoundingBox();
       const b = g.boundingBox as THREE.Box3;
@@ -83,7 +83,7 @@ describe('figure variants', () => {
 
   it('hats and hair ride the head, weapons the weapon part', () => {
     const at = (v: string): Set<number> =>
-      addedParts(figureGeo(withBase(VARIANTS[v] as (F: Figure) => void)), baseCount[0] as number);
+      addedParts(figureGeo(withBase(VARIANTS[v] as (F: Figure) => void)), baseCount[0]);
     for (const v of ['hat kettle', 'hat brim', 'hair long']) expect(at(v)).toEqual(new Set([1]));
     for (const v of ['crossbow', 'rifle', 'club']) expect(at(v)).toEqual(new Set([6]));
     expect(at('legs long + boots')).toEqual(new Set([4, 5]));

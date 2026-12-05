@@ -14,10 +14,10 @@ const FBM = [-0.2416851803335097, -0.5811755902776572, 0.3305593806088058, -0.33
 
 describe('noise', () => {
   it('noise3 matches the legacy implementation', () => {
-    for (const [i, [x, y, z]] of PTS.entries()) expect(noise3(x, y, z)).toBeCloseTo(NOISE[i] as number, 12);
+    for (const [i, [x, y, z]] of PTS.entries()) expect(noise3(x, y, z)).toBeCloseTo(NOISE[i], 12);
   });
   it('fbm3 matches the legacy implementation', () => {
-    for (const [i, [x, y, z]] of PTS.entries()) expect(fbm3(x, y, z)).toBeCloseTo(FBM[i] as number, 12);
+    for (const [i, [x, y, z]] of PTS.entries()) expect(fbm3(x, y, z)).toBeCloseTo(FBM[i], 12);
     expect(fbm3(0.3, 0.6, 0.9, 6)).toBeCloseTo(0.3158067398566454, 12);
   });
   it('noise3 stays in [-1, 1]', () => {

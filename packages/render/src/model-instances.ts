@@ -87,7 +87,7 @@ export class ModelInstances {
   set(slot: ModelSlot, matrix: THREE.Matrix4): void {
     const b = this.slotBatch[slot];
     if (!b) throw new Error(`ModelInstances: slot ${slot} is not placed`);
-    const i = this.slotIndex[slot] as number;
+    const i = this.slotIndex[slot];
     const first = b.meshes[0] as THREE.InstancedMesh;
     first.getMatrixAt(i, _m);
     if (_m.equals(matrix)) return;
@@ -99,7 +99,7 @@ export class ModelInstances {
   remove(slot: ModelSlot): void {
     const b = this.slotBatch[slot];
     if (!b) return;
-    const i = this.slotIndex[slot] as number;
+    const i = this.slotIndex[slot];
     const last = b.count - 1;
     const moved = b.owner[last] as ModelSlot;
     for (const m of b.meshes) m.instanceMatrix.array.copyWithin(i * 16, last * 16, last * 16 + 16);

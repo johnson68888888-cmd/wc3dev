@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { emit, makePoints, motion, pointPools, stepPoints } from './particles.ts';
 
 const pool = (n = 4) => makePoints(n, new Color(1, 1, 1), AdditiveBlending);
-const y = (ps: ReturnType<typeof pool>, i: number): number => ps.xyzs[i * 4 + 1] as number;
-const size = (ps: ReturnType<typeof pool>, i: number): number => ps.xyzs[i * 4 + 3] as number;
+const y = (ps: ReturnType<typeof pool>, i: number): number => ps.xyzs[i * 4 + 1];
+const size = (ps: ReturnType<typeof pool>, i: number): number => ps.xyzs[i * 4 + 3];
 
 describe('particles', () => {
   it('emits into a ring that overwrites the oldest slot', () => {
@@ -38,7 +38,7 @@ describe('particles', () => {
     emit(ps, 0, 0, 0, 0, 0, 0, 1, 2);
     const m = motion({ fadeIn: 0.5, grow: 1 });
     stepPoints(ps, 0.1, m, 0);
-    const a1 = ps.alpha[0] as number;
+    const a1 = ps.alpha[0];
     stepPoints(ps, 0.2, m, 0);
     expect(ps.alpha[0]).toBeGreaterThan(a1);
     expect(size(ps, 0)).toBeGreaterThan(2);

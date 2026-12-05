@@ -20,10 +20,10 @@ const PERM = (() => {
   const p = [...Array(256).keys()];
   for (let i = 255; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));
-    [p[i], p[j]] = [p[j] as number, p[i] as number];
+    [p[i], p[j]] = [p[j], p[i]];
   }
   const out = new Uint8Array(512);
-  for (let i = 0; i < 512; i++) out[i] = p[i & 255] as number;
+  for (let i = 0; i < 512; i++) out[i] = p[i & 255];
   return out;
 })();
 const F3 = 1 / 3;
@@ -97,13 +97,12 @@ export function noise3(x: number, y: number, z: number): number {
   const y0 = y - (j - t);
   const z0 = z - (k - t);
   const o = 6 * simplexOrder(x0, y0, z0);
-  const [i1, j1, k1] = [ORDER[o] as number, ORDER[o + 1] as number, ORDER[o + 2] as number];
-  const [i2, j2, k2] = [ORDER[o + 3] as number, ORDER[o + 4] as number, ORDER[o + 5] as number];
+  const [i1, j1, k1] = [ORDER[o], ORDER[o + 1], ORDER[o + 2]];
+  const [i2, j2, k2] = [ORDER[o + 3], ORDER[o + 4], ORDER[o + 5]];
   const ii = i & 255;
   const jj = j & 255;
   const kk = k & 255;
-  const g = (a: number, b: number, c: number) =>
-    (P[ii + a + (P[jj + b + (P[kk + c] as number)] as number)] as number) % 12;
+  const g = (a: number, b: number, c: number) => P[ii + a + P[jj + b + P[kk + c]]] % 12;
   return (
     32 *
     (corner(g(0, 0, 0), x0, y0, z0) +
