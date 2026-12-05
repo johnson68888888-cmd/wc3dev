@@ -1,0 +1,62 @@
+// Dev gallery (console): __gallery() lays out every building, soldier and zombie variant; __view, __shot('name').
+import { devSnap } from '@wc3dev/devtools';
+import { placeBuilding } from './buildings.ts';
+import { CAM } from './camera.ts';
+import { G } from './game-state.ts';
+import { setSpeed } from './hud/actions.ts';
+import { renderer } from './render.ts';
+import { uSpawn } from './units.ts';
+import { Z, zSpawn } from './zombies.ts';
+
+declare global {
+  interface Window {
+    __view: (x: number, z: number, d?: number, yaw?: number, pitch?: number, y?: number) => void;
+    __gallery: () => void;
+    __shot: (name: string) => Promise<string>;
+  }
+}
+
+/** Fixes the camera `d` m from (x, y, z) at the given yaw and pitch. */
+window.__view = (x, z, d = 22, yaw = 0.25, pitch = 0.75, y = 0.5): void => {
+  CAM.fix = {
+    pos: [x + Math.sin(yaw) * Math.cos(pitch) * d, y + Math.sin(pitch) * d, z + Math.cos(yaw) * Math.cos(pitch) * d],
+    at: [x, y, z],
+  };
+};
+/** Pauses the game, lays every building, soldier and zombie variant out near the camp and frames them. */
+window.__gallery = (): void => {
+  if (!G.started) document.getElementById('b-start')?.click();
+  setSpeed(0);
+  for (const [k, x, z] of [
+    ['house', -9, 6],
+    ['saw', -5, 6],
+    ['tower', -1.5, 6],
+    ['ballista', 2, 6],
+    ['barracks', 6, 6],
+  ] as const)
+    placeBuilding(k, x, z, true);
+  for (let i = 0; i < 4; i++) {
+    placeBuilding('wall', -9 + i, 10, true);
+    placeBuilding('swall', -5 + i, 10, true);
+  }
+  (['ranger', 'sniper', 'ranger', 'sniper'] as const).forEach((k, i) => {
+    const s = uSpawn(k, -0.5 + i * 1.1, 11);
+    s.yaw = 0.25;
+  });
+  [
+    [0, 0.2],
+    [0, 0.8],
+    [1, 0.3],
+    [2, 0.3],
+    [0, 0.2],
+    [1, 0.4],
+  ].forEach(([t, vr], i) => {
+    if (t !== 0 && t !== 1 && t !== 2) return;
+    zSpawn(t, 4.5 + i * 1.4, 11, false, 0);
+    const j = Z.n - 1;
+    Z.vr[j] = vr;
+    Z.yaw[j] = Z.pyaw[j] = 0.25;
+  });
+  window.__view(-1, 7, 24);
+};
+window.__shot = (name: string): Promise<string> => devSnap(renderer.domElement, name);

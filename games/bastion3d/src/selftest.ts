@@ -1,6 +1,6 @@
 // In-browser view and performance checks (#test / #test-quick); gameplay rules are Node tests (*.test.ts).
 import { TAU } from '@wc3dev/core';
-import { devSnap } from '@wc3dev/devtools';
+import { type FrameCost, frameCost } from '@wc3dev/devtools';
 import { bossSpawned } from './boss-state.ts';
 import { boss, bossView } from './boss-view.ts';
 import { bldView, bView } from './building-view.ts';
@@ -10,7 +10,6 @@ import { command } from './commands.ts';
 import { TEST_QUICK } from './env.ts';
 import { computeFlow } from './flow.ts';
 import { G } from './game-state.ts';
-import { setSpeed } from './hud/actions.ts';
 import { R } from './particles.ts';
 import { placeUpdate } from './place.ts';
 import { presentEvents } from './present.ts';
@@ -28,18 +27,9 @@ interface TestResult {
   ok: boolean;
   info: string;
 }
-interface FrameCost {
-  ms: number;
-  max: number;
-  tris: number;
-  calls: number;
-}
 declare global {
   interface Window {
     __TEST?: { pass: number; fail: number; results: TestResult[]; simMs: number; fps: FrameCost | null };
-    __view: (x: number, z: number, d?: number, yaw?: number, pitch?: number, y?: number) => void;
-    __gallery: () => void;
-    __shot: (name: string) => Promise<string>;
   }
 }
 const TR: TestResult[] = [];
@@ -159,7 +149,7 @@ async function perfChecks(draw: (rdt: number) => void): Promise<FrameCost> {
   }
   check('性能：3000 只僵尸模拟一步 < 8 毫秒', simT / 30 < 8, `${(simT / 30).toFixed(2)} ms`);
   await new Promise((r) => setTimeout(r, 300));
-  const fc = await measureFrameCost(40, draw);
+  const fc = await frameCost(renderer, 40, () => draw(1 / 60));
   const canvas = `${renderer.domElement.width}×${renderer.domElement.height}`;
   check(
     '性能：3000 只僵尸每帧渲染耗时（含 GPU）< 33 毫秒',
@@ -179,70 +169,3 @@ function showResults(pass: number, simMs: number): void {
   document.body.appendChild(p);
   console.log('TEST', pass, '/', TR.length, JSON.stringify(TR.filter((t) => !t.ok)));
 }
-/** Waits until the GPU has finished the submitted work (WebGPU queue, or gl.finish on the WebGL 2 backend). */
-async function gpuIdle(): Promise<void> {
-  const b = renderer.backend as { device?: GPUDevice; gl?: WebGL2RenderingContext };
-  if (b.device) await b.device.queue.onSubmittedWorkDone();
-  else b.gl?.finish();
-}
-/** Frame cost including GPU work: render, then wait for the GPU to finish. */
-async function measureFrameCost(frames: number, draw: (rdt: number) => void): Promise<FrameCost> {
-  const ts: number[] = [];
-  let tris = 0;
-  let calls = 0;
-  for (let k = 0; k < frames; k++) {
-    const a = performance.now();
-    draw(1 / 60);
-    await gpuIdle();
-    ts.push(performance.now() - a);
-    tris = renderer.info.render.triangles;
-    calls = renderer.info.render.drawCalls;
-  }
-  const t = ts.slice(5);
-  return { ms: t.reduce((x, y) => x + y, 0) / t.length, max: Math.max(...t), tris, calls };
-}
-
-// ---------------------------------------------------------------- dev gallery (console): __gallery(); await __shot('name')
-// Lays every building, soldier and zombie variant out near the camp, pauses the game and fixes the camera.
-window.__view = (x, z, d = 22, yaw = 0.25, pitch = 0.75, y = 0.5): void => {
-  CAM.fix = {
-    pos: [x + Math.sin(yaw) * Math.cos(pitch) * d, y + Math.sin(pitch) * d, z + Math.cos(yaw) * Math.cos(pitch) * d],
-    at: [x, y, z],
-  };
-};
-window.__gallery = (): void => {
-  if (!G.started) document.getElementById('b-start')?.click();
-  setSpeed(0);
-  for (const [k, x, z] of [
-    ['house', -9, 6],
-    ['saw', -5, 6],
-    ['tower', -1.5, 6],
-    ['ballista', 2, 6],
-    ['barracks', 6, 6],
-  ] as const)
-    placeBuilding(k, x, z, true);
-  for (let i = 0; i < 4; i++) {
-    placeBuilding('wall', -9 + i, 10, true);
-    placeBuilding('swall', -5 + i, 10, true);
-  }
-  (['ranger', 'sniper', 'ranger', 'sniper'] as const).forEach((k, i) => {
-    const s = uSpawn(k, -0.5 + i * 1.1, 11);
-    s.yaw = 0.25;
-  });
-  [
-    [0, 0.2],
-    [0, 0.8],
-    [1, 0.3],
-    [2, 0.3],
-    [0, 0.2],
-    [1, 0.4],
-  ].forEach(([t, vr], i) => {
-    if (t !== 0 && t !== 1 && t !== 2) return;
-    zSpawn(t, 4.5 + i * 1.4, 11, false, 0);
-    const j = Z.n - 1;
-    Z.vr[j] = vr;
-    Z.yaw[j] = Z.pyaw[j] = 0.25;
-  });
-  window.__view(-1, 7, 24);
-};
-window.__shot = (name: string): Promise<string> => devSnap(renderer.domElement, name);

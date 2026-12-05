@@ -6,6 +6,8 @@
   `perf?.span('sim', ms)` for named spans, then `perf?.frame(msSinceLastFrame)`; shows fps, frame ms (max), spans,
   draw calls, triangles and pixel ratio. It turns `renderer.info.autoReset` off and resets after reading.
   `#perf-hud` carries `data-calls` / `data-tris` (last frame) for e2e budget checks (`frameStats` in e2e-utils).
+- Browser: `const { ms, max, tris, calls } = await frameCost(renderer, 40, () => draw())`: mean / worst frame time
+  including GPU work (waits for the queue after each draw; first 5 frames dropped), last frame's triangles and calls.
 - Browser: `errorOverlay(document.getElementById('err'), loadTimeoutMs)` from the entry's first import (a game's
   `errors.ts`): uncaught errors, rejections and a missing first frame (`window.__ready`) are shown in the element.
 - Node: `import { gameConfig } from '@wc3dev/devtools/vite'`; a game's `vite.config.js` is

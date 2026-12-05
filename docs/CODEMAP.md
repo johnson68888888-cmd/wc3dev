@@ -49,6 +49,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/step-loop.test.ts` Tests: step-loop.
 - `packages/core/src/step-loop.ts` Fixed-step simulation clock with render interpolation alpha.
 - `packages/devtools/src/error-overlay.ts` on-page error report: uncaught errors, rejections, load timeout (errorOverlay).
+- `packages/devtools/src/frame-cost.ts` `frameCost`: mean / worst frame time including GPU work, last frame's stats.
 - `packages/devtools/src/index.ts` public API (browser side).
 - `packages/devtools/src/perf-hud.ts` perfHud: on-screen HUD (#perf) with fps, frame ms, spans, draw calls, triangles, pixel ratio.
 - `packages/devtools/src/snap.ts` devSnap: saves the canvas to <repo>/.snaps/<name>.png through the dev server (POST /__snap).
@@ -208,6 +209,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/flames.ts` building flames: anchors on buildings drawn by one Flames batch, embers, a fixed light pool on the nearest lit flames.
 - `games/bastion3d/src/flow.ts` bastion's grid rules for the rts flow field (zombies) and A* (soldiers); string-pulled paths.
 - `games/bastion3d/src/fx.ts` one-shot effects: shock rings, flashes, debris, ground cracks, blood decals; stepFx.
+- `games/bastion3d/src/gallery.ts` Dev console: `__gallery()` lays out every model variant, `__view` fixes the camera, `__shot`.
 - `games/bastion3d/src/game.ts` game flow: economy ticks, win check, new game.
 - `games/bastion3d/src/game-state.ts` game state `G` (resources, wave clock, win / lose); a leaf every sim module imports.
 - `games/bastion3d/src/grass.ts` 60k instanced grass tufts that sway and collapse where buildings trample the ground.

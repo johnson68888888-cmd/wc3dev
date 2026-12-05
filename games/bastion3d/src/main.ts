@@ -31,6 +31,7 @@ import { presentEvents } from './present.ts';
 import { damagedBuildings } from './repair.ts';
 import { loadGame, saveGame } from './save.ts';
 import { sel } from './selection.ts';
+import './gallery.ts';
 import { runTests } from './selftest.ts';
 import { loop, offerContinue, startGame } from './session.ts';
 import { replayGame, SIM_HZ, simStep } from './sim.ts';
