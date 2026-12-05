@@ -1,7 +1,8 @@
-// Repair rules: cost from missing hp, timed repair, wall runs, repair-all includes the command centre.
+// Repair rules: cost from missing hp, timed repair, half speed under attack, wall runs, repair-all incl. the keep.
 import { expect, test } from 'vitest';
 import { BLD, type Building, bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
+import { BLD_RULES } from './data/buildings.ts';
 import { G } from './game-state.ts';
 import { damagedBuildings, repairCost, repairTargets } from './repair.ts';
 import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
@@ -47,4 +48,18 @@ test('repair: one wall segment repairs its connected run; repair-all includes th
   runSim(12);
   expect(ws.every((w) => w.hp === w.mhp)).toBe(true);
   expect(BLD[0].hp).toBe(BLD[0].mhp);
+});
+
+test('repair: half speed while the building is under attack', () => {
+  freshGame();
+  const calm = placeBuilding('house', ...freeNearFp('house', -7, 5), true);
+  const hit = placeBuilding('house', ...freeNearFp('house', 7, -5), true);
+  for (const h of [calm, hit]) bDamage(h, h.mhp * 0.75);
+  // let the half-speed window of that damage pass first
+  runSim(BLD_RULES.repairHitT);
+  const hp0 = calm.hp;
+  expect(command({ t: 'repair', ids: [calm.id, hit.id] })).toBe('');
+  // a scratch every step keeps `hit` under attack without costing it measurable hp
+  runSim(2, undefined, () => bDamage(hit, 1e-9));
+  expect((hit.hp - hp0) / (calm.hp - hp0)).toBeCloseTo(0.5, 1);
 });

@@ -1,10 +1,11 @@
-// Wave rules: size and spawn edge, final wave with the boss, victory.
+// Wave rules: size, mix and spawn edge, the warning, final wave with the boss, victory.
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
-import { WAVES } from './data/game.ts';
+import { WAVE_DEF, WAVES } from './data/game.ts';
+import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
-import { waveSize } from './waves.ts';
+import { waveClock, waveSize } from './waves.ts';
 import { Z, zDamage, zIndexOf, zKill } from './zombies.ts';
 
 test('wave 1: 75 walkers from the map edge', () => {
@@ -39,4 +40,37 @@ test('final wave: 1200 walkers and the boss; killing everything wins', () => {
   runSim(0.2);
   expect([G.over, G.won]).toEqual([true, true]);
   expect(command({ t: 'callWave' })).not.toBe('');
+});
+
+/** Zombie types queued by wave k, counted by type (0 walker, 1 runner, 2 fat). */
+function waveMix(k: number): number[] {
+  freshGame();
+  G.wave = k - 1;
+  G.nextWave = G.time;
+  waveClock();
+  const n = [0, 0, 0];
+  for (const q of G.spawnQ) n[q.type]++;
+  return n;
+}
+
+test('mix: runners join from wave 2, fats from wave 4', () => {
+  expect([WAVE_DEF.runners.from, WAVE_DEF.fats.from]).toEqual([2, 4]);
+  const [w1, w2, w4] = [waveMix(1), waveMix(2), waveMix(4)];
+  expect(w1.slice(1)).toEqual([0, 0]);
+  expect([w2[1] > 0, w2[2]]).toEqual([true, 0]);
+  expect([w4[1] > 0, w4[2] > 0]).toEqual([true, true]);
+});
+
+test('warning: once, 30 s before the wave', () => {
+  freshGame();
+  const t0 = G.time;
+  G.nextWave = t0 + 40;
+  const warned: number[] = [];
+  runSim(45, undefined, () => {
+    for (let i = 0; i < EV.n; i++) if (EV.kind[i] === E.waveWarn) warned.push(G.time - t0);
+  });
+  expect(WAVE_DEF.warnBefore).toBe(30);
+  expect(warned.length).toBe(1);
+  expect(warned[0]).toBeCloseTo(10, 1);
+  expect(G.wave).toBe(1);
 });

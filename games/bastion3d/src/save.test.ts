@@ -25,7 +25,8 @@ function script(step: number): void {
     for (let k = 0; k < 12; k++) zSpawn(0, 18 + k * 0.7, 12, true);
   }
   if (step === at(15)) command({ t: 'callWave' });
-  if (step === at(24)) for (let k = 0; k < 10; k++) zSpawn((k % 3) as ZType, 20 + k * 0.5, 8, true); // shots in flight at save
+  // shots in flight at save
+  if (step === at(24)) for (let k = 0; k < 10; k++) zSpawn((k % 3) as ZType, 20 + k * 0.5, 8, true);
 }
 
 /** Runs the scripted game to `end`; calls `save` once, at the first step from SAVE_AT with a shot in flight. */

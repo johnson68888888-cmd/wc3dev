@@ -1,11 +1,13 @@
-// Combat rules: towers, ballista splash, soldiers, dormant packs wake together, infection, training, rally, defeat.
+// Combat rules: towers, ballista, soldiers, dormant waking (path distance, alarm), infection, training, rally, defeat.
 import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF } from './data/buildings.ts';
 import { UDEF } from './data/units.ts';
-import { ZT } from './data/zombies.ts';
+import { ZOMBIE, ZT } from './data/zombies.ts';
+import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
+import { cellIdx } from './grid.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
 import { popUsed, SOL, uSpawn } from './units.ts';
 import { Z, zDamage, zSpawn } from './zombies.ts';
@@ -25,6 +27,24 @@ test('dormant: a far pack sleeps; hitting one wakes the rest', () => {
   zDamage(0, 1);
   runSim(2.5);
   expect([...Z.state.slice(0, 5)]).toEqual([1, 1, 1, 1, 1]);
+});
+
+test('dormant: a sleeper wakes when its path to a building gets shorter than wakeFlow', () => {
+  freshGame(true);
+  /** A free spot east (dir 1) or west (-1) of the command centre whose flow distance lies in (lo, hi). */
+  const spot = (dir: number, lo: number, hi: number): [number, number] => {
+    for (let dx = 2; dx < 60; dx += 0.5) {
+      const p = freeNear(dir * dx, 0);
+      const f = fDist[cellIdx(...p)];
+      if (f > lo && f < hi) return p;
+    }
+    throw new Error(`no spot with flow distance in (${lo}, ${hi})`);
+  };
+  // on opposite sides, beyond the alarm radius of each other
+  const near = zSpawn(0, ...spot(1, ZOMBIE.wakeFlow - 3, ZOMBIE.wakeFlow), false);
+  const far = zSpawn(0, ...spot(-1, ZOMBIE.wakeFlow + 1, ZOMBIE.wakeFlow + 4), false);
+  runSim(3);
+  expect([Z.state[near], Z.state[far]]).toEqual([1, 0]);
 });
 
 test('infection: a killed soldier rises as a walker', () => {

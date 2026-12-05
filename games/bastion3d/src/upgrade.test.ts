@@ -1,4 +1,4 @@
-// Upgrade and demolish rules: tower levels, wall runs to stone, refunds include upgrades.
+// Upgrade and demolish rules: tower levels keep the damage fraction, wall runs to stone, refunds include upgrades.
 import { expect, test } from 'vitest';
 import { type Building, bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
@@ -15,6 +15,14 @@ test('tower: level 2 costs 70 gold 40 wood and raises stats', () => {
   expect(command({ t: 'upgrade', id: tw.id })).toBe('');
   expect([tw.lv, g0 - G.gold, w0 - G.wood]).toEqual([2, 70, 40]);
   expect([tw.st.dmg, tw.st.range, tw.mhp, tw.hp, tw.st.model]).toEqual([20, 17, 650, 650, 'tower2']);
+});
+
+test('tower: an upgrade keeps the damage fraction', () => {
+  freshGame();
+  const tw = placeBuilding('tower', ...freeNearFp('tower', 6, -6), true);
+  bDamage(tw, tw.mhp / 2);
+  expect(command({ t: 'upgrade', id: tw.id })).toBe('');
+  expect([tw.mhp, tw.hp]).toEqual([650, 325]);
 });
 
 test('tower: level 3 hits two targets and is the max level', () => {
