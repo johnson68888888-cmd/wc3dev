@@ -8,6 +8,18 @@ const indexed = (g: THREE.BufferGeometry): THREE.BufferGeometry => (g.index ? g 
 const attr = (g: THREE.BufferGeometry, name: string): THREE.BufferAttribute =>
   g.getAttribute(name) as THREE.BufferAttribute;
 
+/**
+ * Copy of geo's index, groups and attributes but uv / uv1. clone() would first build a default shape for a
+ * parametric geometry (BoxGeometry, ...) and copy the uv only to drop it.
+ */
+function bare(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  if (geo.index) g.setIndex(geo.index.clone());
+  for (const [k, a] of Object.entries(geo.attributes)) if (k !== 'uv' && k !== 'uv1') g.setAttribute(k, a.clone());
+  for (const gr of geo.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
+  return g;
+}
+
 /** Transformed copy (drops uv) for merging static models. */
 export function xf(
   geo: THREE.BufferGeometry,
@@ -15,7 +27,7 @@ export function xf(
   r: Vec3 = [0, 0, 0],
   s: Scale = 1,
 ): THREE.BufferGeometry {
-  const g = geo.index ? geo.clone() : mergeVertices(geo.clone());
+  const g = geo.index ? bare(geo) : mergeVertices(geo);
   if (g.attributes.uv) g.deleteAttribute('uv');
   if (g.attributes.uv1) g.deleteAttribute('uv1');
   const m = new THREE.Matrix4().compose(
