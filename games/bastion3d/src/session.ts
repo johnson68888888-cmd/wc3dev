@@ -1,6 +1,7 @@
 // Session flow: start a new game, quick save / load (IndexedDB), autosave when the page is hidden.
 import { createSaveSlots, createStepLoop } from '@wc3dev/core';
-import { CAM, camFocus } from './camera.ts';
+import { CAM, camFocus, camStart } from './camera.ts';
+import { CAMERA } from './data/view.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
@@ -30,9 +31,7 @@ function enter(): void {
 export function startGame(diff: number): void {
   newGame(diff, (Math.random() * 2 ** 31) | 0);
   enter();
-  camFocus(0, 5);
-  CAM.tdist = 42;
-  CAM.tyaw = 0.55;
+  camStart();
   msg('建造民居和伐木场发展经济，第一波尸潮 3 分钟后到来', 'good');
 }
 export async function quickSave(quiet = false): Promise<void> {
@@ -45,7 +44,7 @@ export async function quickLoad(): Promise<void> {
   if (!s) return msg('没有存档');
   loadGame(s);
   enter();
-  camFocus(0, 5);
+  camFocus(CAMERA.startX, CAMERA.startZ);
   msg(`已读档：第 ${G.wave} 波`, 'good');
 }
 /** Shows the menu's continue button when a save exists. */

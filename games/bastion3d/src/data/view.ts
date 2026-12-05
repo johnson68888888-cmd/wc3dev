@@ -56,6 +56,33 @@ export const FLAMES = {
   intensity: 18,
   range: 16,
 } as const satisfies Record<string, number>;
+/** RTS camera: zoom (distance) range and pitch over it, pan bounds, speeds, menu orbit, start pose. */
+export const CAMERA = {
+  /** distance to the look-at point, m; pitch eases from near to far across [zoomNear, zoomFar] */
+  minDist: 14,
+  maxDist: 110,
+  pitchNear: 0.72,
+  pitchFar: 1.08,
+  zoomNear: 14,
+  zoomFar: 100,
+  /** look-at point stays within ±bound m */
+  bound: 96,
+  /** pan speed per m of distance, 1/s; key rotation rad/s; drag rotation rad per px; wheel zoom per 100 delta */
+  pan: 1.1,
+  rotKeys: 1.6,
+  rotDrag: 0.006,
+  wheel: 1.12,
+  /** distance / yaw easing rate, 1/s; menu orbit rad/s; edge pan margin px */
+  ease: 10,
+  orbit: 0.05,
+  edge: 6,
+  /** menu pose and the pose a new game starts from */
+  menuDist: 46,
+  startDist: 42,
+  startYaw: 0.55,
+  startX: 0,
+  startZ: 5,
+} as const satisfies Record<string, number>;
 /** Camera shake (core createShake): decay 1/s, noise speed 1/s, offset m per unit amplitude. */
 export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
 /** Without a first frame by then, the error overlay asks to reload, ms. */

@@ -229,7 +229,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/fx.ts` effect numbers: particle pools (size, colour, blending, motion).
 - `games/bastion3d/src/data/game.ts` game numbers: start resources, economy tick, wave schedule and mix, dormant groups.
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time.
-- `games/bastion3d/src/data/view.ts` View-only tuning: terrain grid, forest cells / LOD, detail levels, night stage numbers.
+- `games/bastion3d/src/data/view.ts` View-only tuning: terrain grid, forest cells / LOD, detail levels, night stage, RTS camera, shake.
 - `games/bastion3d/src/data/zombies.ts` zombie type numbers (ZT) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).

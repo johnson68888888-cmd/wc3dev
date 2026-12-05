@@ -2,14 +2,14 @@
 // Mouse: left click selects, left drag box-selects, right click orders, middle drag rotates, wheel zooms.
 // Touch: tap selects, drag pans, long press orders, two fingers pinch / twist / pan. While placing a building a drag
 // moves the preview (walls: draws the line) and the confirm bar builds it.
-import { clamp } from '@wc3dev/core';
 import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
 import { BLD } from './buildings.ts';
-import { CAM, camFocus, groundAt, input, toScreen } from './camera.ts';
+import { CAM, camFocus, camPan, camZoomTo, groundAt, input, toScreen } from './camera.ts';
 import { command } from './commands.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef } from './data/buildings.ts';
 import type { UnitKey } from './data/units.ts';
+import { CAMERA } from './data/view.ts';
 import { G } from './game-state.ts';
 import { HALF } from './grid.ts';
 import { callWave, demolishSelected, repairSelected, setSpeed, trainSelected, upgradeSelected } from './hud/actions.ts';
@@ -45,8 +45,7 @@ const live =
 // keep the ground point under screen point (sx0, sy0) under (sx1, sy1)
 function dragGround(sx0: number, sy0: number, sx1: number, sy1: number): void {
   if (!groundAt(sx0, sy0, _ta) || !groundAt(sx1, sy1, _tb)) return;
-  CAM.tx = clamp(CAM.tx + _ta.x - _tb.x, -96, 96);
-  CAM.tz = clamp(CAM.tz + _ta.z - _tb.z, -96, 96);
+  camPan(_ta.x - _tb.x, _ta.z - _tb.z);
 }
 function setCursor(x: number, y: number): void {
   input.pointer.x = x;
@@ -138,7 +137,7 @@ function pan(g: Gesture): void {
 
 function pinch(g: Gesture): void {
   CAM.orbit = false;
-  CAM.tdist = clamp(CAM.tdist / g.scale, 14, 110);
+  camZoomTo(CAM.tdist / g.scale);
   CAM.tyaw += g.rotate;
   dragGround(g.px, g.py, g.x, g.y);
 }
@@ -172,11 +171,11 @@ input.on({
   pan: live(pan),
   pinch: live(pinch),
   rotate: live((g) => {
-    CAM.tyaw -= (g.x - g.px) * 0.006;
+    CAM.tyaw -= (g.x - g.px) * CAMERA.rotDrag;
     CAM.rotating = g.phase !== 'end';
   }),
   zoom: (g) => {
-    CAM.tdist = clamp(CAM.tdist * 1.12 ** (g.wheel / 100), 14, 110);
+    camZoomTo(CAM.tdist * CAMERA.wheel ** (g.wheel / 100));
   },
   build: live((g) => startPlaceKey(g.trigger)),
   cancel: live(() => (place.key ? cancelPlace() : selectNone())),

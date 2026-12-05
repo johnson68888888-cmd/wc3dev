@@ -4,17 +4,17 @@ import { createInput } from '@wc3dev/input';
 import { groundPicker } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { BINDINGS } from './data/bindings.ts';
-import { SHAKE } from './data/view.ts';
+import { CAMERA, SHAKE } from './data/view.ts';
 import { REDUCED } from './env.ts';
 import { camera, canvas, moon, stage } from './render.ts';
 
 export const CAM = {
   tx: 0,
   tz: 6,
-  dist: 46,
-  tdist: 46,
-  yaw: 0.55,
-  tyaw: 0.55,
+  dist: CAMERA.menuDist as number,
+  tdist: CAMERA.menuDist as number,
+  yaw: CAMERA.startYaw as number,
+  tyaw: CAMERA.startYaw as number,
   orbit: true,
   /** Middle-button rotation in progress (no edge panning). */
   rotating: false,
@@ -32,6 +32,21 @@ export function camFocus(x: number, z: number): void {
   CAM.tx = x;
   CAM.tz = z;
 }
+/** Moves the look-at point by (dx, dz) m, kept within the pan bounds. */
+export function camPan(dx: number, dz: number): void {
+  CAM.tx = clamp(CAM.tx + dx, -CAMERA.bound, CAMERA.bound);
+  CAM.tz = clamp(CAM.tz + dz, -CAMERA.bound, CAMERA.bound);
+}
+/** Sets the zoom target, kept within the zoom range. */
+export function camZoomTo(dist: number): void {
+  CAM.tdist = clamp(dist, CAMERA.minDist, CAMERA.maxDist);
+}
+/** The pose a new game starts from. */
+export function camStart(): void {
+  camFocus(CAMERA.startX, CAMERA.startZ);
+  CAM.tdist = CAMERA.startDist;
+  CAM.tyaw = CAMERA.startYaw;
+}
 
 const PAN = { x: 0, z: 0 };
 /** Pan direction from held keys and (mouse only, not while rotating or orbiting) the screen edges, into PAN. */
@@ -44,7 +59,7 @@ function panInput(): void {
   if (input.held('camRight')) fx += 1;
   const p = input.pointer;
   if (p.inside && !p.touch && !CAM.rotating && !CAM.orbit) {
-    const m = 6;
+    const m = CAMERA.edge;
     if (p.x <= m) fx -= 1;
     if (p.x >= innerWidth - m) fx += 1;
     if (p.y <= m) fz -= 1;
@@ -55,21 +70,21 @@ function panInput(): void {
 }
 
 export function camUpdate(dt: number): void {
-  if (CAM.orbit) CAM.tyaw += dt * 0.05;
+  if (CAM.orbit) CAM.tyaw += dt * CAMERA.orbit;
   panInput();
   const fx = PAN.x;
   const fz = PAN.z;
-  if (input.held('camRotLeft')) CAM.tyaw += dt * 1.6;
-  if (input.held('camRotRight')) CAM.tyaw -= dt * 1.6;
-  const sp = CAM.dist * 1.1 * dt;
+  if (input.held('camRotLeft')) CAM.tyaw += dt * CAMERA.rotKeys;
+  if (input.held('camRotRight')) CAM.tyaw -= dt * CAMERA.rotKeys;
+  const sp = CAM.dist * CAMERA.pan * dt;
   const sy = Math.sin(CAM.yaw);
   const cy = Math.cos(CAM.yaw);
   // screen-up on the ground is -(sin yaw, cos yaw); screen-right is (cos yaw, -sin yaw)
-  CAM.tx = clamp(CAM.tx + (fx * cy + fz * sy) * sp, -96, 96);
-  CAM.tz = clamp(CAM.tz + (-fx * sy + fz * cy) * sp, -96, 96);
-  CAM.dist += (CAM.tdist - CAM.dist) * (1 - Math.exp(-dt * 10));
-  CAM.yaw += (CAM.tyaw - CAM.yaw) * (1 - Math.exp(-dt * 10));
-  const pitch = lerp(0.72, 1.08, smooth(14, 100, CAM.dist));
+  camPan((fx * cy + fz * sy) * sp, (-fx * sy + fz * cy) * sp);
+  const ease = 1 - Math.exp(-dt * CAMERA.ease);
+  CAM.dist += (CAM.tdist - CAM.dist) * ease;
+  CAM.yaw += (CAM.tyaw - CAM.yaw) * ease;
+  const pitch = lerp(CAMERA.pitchNear, CAMERA.pitchFar, smooth(CAMERA.zoomNear, CAMERA.zoomFar, CAM.dist));
   camera.position.set(
     CAM.tx + Math.sin(CAM.yaw) * Math.cos(pitch) * CAM.dist,
     Math.sin(pitch) * CAM.dist,
