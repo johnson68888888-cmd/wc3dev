@@ -4,7 +4,7 @@ Read at the start of every session; update before finishing. Current state only 
 
 ## Now
 
-Migration steps 1–6 are done; no `lib/` or JS sources left (`docs/notes/typescript.md`).
+The migration to this structure is done (no `lib/` or JS sources left); work now is optimisation and new content.
 
 - **Stack**: npm workspaces, Vite 8 single-file builds (`dist/<game>.html`), TypeScript 7 (native tsc), Biome 2,
   Vitest 5, Playwright, knip, CI (check + 4 e2e shards). three 0.187 WebGPURenderer + TSL only, no GLSL
@@ -73,8 +73,7 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
 
 ## Next
 
-1. Sim in a Worker: deferred. With 3500 zombies (`#nodraw`) the main thread is ~94 % idle; a Worker would add
-   snapshot copies for little gain. Revisit if a sim step goes over budget.
+1. Sim in a Worker: deferred until a step goes over budget (`docs/rules/architecture.md`, Workers).
 2. Zombie crowd via compute; tune `DETAIL` levels on real phones; check the WebGPU backend on a real GPU
    (`#test`, `@perf`) — the cloud only runs the WebGL 2 backend.
 
@@ -86,7 +85,8 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
 - Soldier orders: `astar` moves a target the soldier cannot reach to the nearest cell of its region
   (`createGridRegions`, relabelled on `LAYOUT.ver`), so no search runs to `maxIter` for nothing.
 - Behaviour-preserving sim refactors: before changing, add a temporary test that dumps `stateHash()` every 100
-  steps of a long scripted game (both difficulties, waves called early) to a file; diff it after the change.
+  steps of a long scripted game (both difficulties, waves called early) to a file; diff it after the change. Keep it
+  out of git (`.git/info/exclude`) and behind `test.skipIf(!process.env.GOLD)`, so `npm run check` stays fast.
 - Playwright touch input via CDP: Chrome drops the click of a tap that follows a drag within milliseconds; the
   test helpers pause 500 ms after a drag. Tests run serially: parallel SwiftShader browsers time out in CI.
 - Cloud sessions: no GPU (SwiftShader, slow). Headless Chromium has `navigator.gpu` but `requestAdapter()` is
@@ -96,8 +96,8 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
 - three keys a mesh's lights by its `LightsNode`, whose hash changes when another material type first builds. An
   object first drawn mid-game can make others re-key and rebuild (one crowd vertex program recompiles once).
   Not fixable here; `warmUp` keeps it to one compile, and the pipeline e2e allows releases but no net growth.
-- CI (Chromium headless shell 159) sometimes stalls in the budget e2e after the siege (c7f19ae, 4277d59, fd69656,
-  c638457; about 1 run in 4): the page stops answering, no page error, and closing the browser needs SIGKILL, so
-  the software GPU process hangs (the ANGLE "outsideRenderPass queueSerial" warnings it logs show up in green runs
-  too). Not reproduced locally (Chrome 158). The sim is ruled out (1500 seeds in Node). CI retries a failed test
-  once in a fresh browser (`playwright.config.ts`); a "flaky" result there means this hang.
+- CI (Chromium headless shell 159) stalls in the budget e2e in about 4 of 10 attempts, always on the first frame
+  after the siege is built: the page stops answering, no page error, and closing the browser needs SIGKILL. Both
+  attempts fail in about 1 run in 4. Not reproduced locally (Chrome 158). The sim is ruled out (1500 seeds in
+  Node). A timeout prints the page's JS stack (`expectInBudget`): a script loop shows where it spins, "none"
+  means the main thread is blocked outside JS (software GPU). Read the next failure's log before changing more.

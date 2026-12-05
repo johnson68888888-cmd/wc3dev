@@ -27,9 +27,9 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
   New gameplay = new system; do not edit unrelated systems.
 - **Event**: things that happen (hit, death, built, fired) go into the per-step event queue. Effects, sounds and UI
   messages are produced by the presentation layer from events. Simulation code never calls fx, audio or UI.
-- **Entities**: large homogeneous sets (zombies, projectiles, particles) use SoA TypedArrays + free list; few complex
-  entities (buildings, heroes) use plain objects. Entities reference each other by integer id only.
-  If an ECS (e.g. bitecs) is adopted, use it everywhere.
+- **Entities**: large homogeneous sets use `core` stores: `createPacked` (rows 0..n-1 all live, swap-remove: fastest
+  to scan; bastion3d zombies) or `createSoA` (stable slots + free list, growable). Few complex entities (buildings,
+  soldiers) are plain objects. Entities reference each other by integer id only.
 
 ## Determinism
 
@@ -43,9 +43,11 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
 
 ## Workers
 
-- Heavy simulation runs in a Worker; the main thread does input, rendering and UI.
-- Snapshots go over `postMessage` with Transferables (double buffered). No `SharedArrayBuffer`: single-file /
-  Artifact hosting cannot set COOP/COEP headers.
+- Sim code must be able to run in a Worker (the sim tsconfig above proves it), but runs on the main thread until a
+  step goes over budget: bastion3d's 3500-zombie siege leaves the main thread ~94 % idle, and a Worker would add
+  snapshot copies for little gain.
+- When moved: snapshots over `postMessage` with Transferables (double buffered). No `SharedArrayBuffer`: single-file
+  / Artifact hosting cannot set COOP/COEP headers.
 
 ## Resource lifetime
 

@@ -24,6 +24,8 @@ and has a matching `@perf` test.
 - No O(n²): range queries via `core` spatial hash / grid; many units share flow fields instead of per-unit A*.
 - No recomputation: update on change (dirty flags / events); split heavy work across frames or move it to a Worker.
 - Modern iterator helpers etc. are for non-hot code only.
+- Grid searches (`packages/rts`): Dijkstra with step costs ≥ 1 uses `createBucketQueue` (O(1) push / pop, not a
+  heap); before an A* to a target that may be cut off, check `createGridRegions` ids, so no search runs to its limit.
 - Tight loops read typed arrays, not callbacks: cache per-cell rules into arrays once per pass (`createFlowField`
   does, 4× faster), and bind imported tables to locals first (each access to an imported binding is checked).
 

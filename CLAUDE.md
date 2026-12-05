@@ -1,7 +1,7 @@
 # 开发规则
 
 本仓库**完全由 AI 开发，没有人工编程**。规则的目标：基础扎实、复用性高、性能架构好，并且让 AI 每次会话
-**读得少、改得准、验证快、省 token**。与旧代码冲突时以本文件为准，旧代码按迁移计划改造。
+**读得少、改得准、验证快、省 token**。与现有代码冲突时以本文件为准，改代码去符合它。
 
 本文件每次会话都会加载，只放必须常驻的规则；细则按需读：
 - 做模拟 / 状态 / 命令 / 存档 / Worker 相关工作前读 `docs/rules/architecture.md`
@@ -37,7 +37,8 @@
 
 ```
 packages/  core（无 three / DOM：数学、种子随机、循环、命令 / 事件、SoA 存储、对象池、空间哈希、存档）
-           render  procgeo  kit  figure  brute（尸王模型）  sfx（合成音效）  input  rts（sim / view 两个入口）  ui  devtools
+           render  procgeo  kit  figure  brute（尸王模型）  sfx（合成音效）  input  rts（sim / view 两个入口）  devtools
+           （`ui`：第二个游戏要共享 HUD 组件时再建）
 games/     bastion3d  boss  _template（新游戏模板）
 docs/      STATUS.md  rules/  notes/  CODEMAP.md
 ```
@@ -85,13 +86,9 @@ docs/      STATUS.md  rules/  notes/  CODEMAP.md
 - 每个游戏 `npm run build` 输出 `dist/<游戏>.html` 单文件，可直接打开或发布成 Claude Artifact。
 - 一次提交只做一件事，提交信息写清改了什么、为什么（以后的会话靠 `git log` 了解历史）。
 
-## 6. 迁移计划
+## 6. 文档
 
-现有 `lib/`、`bastion3d/src/` 是旧的「拼接进同一作用域」写法。新功能直接写在新结构里，旧代码按顺序改造，每步保持可玩、测试通过：
-
-1. Vite + TS + workspaces + Biome + CI 骨架，`.ignore`、`STATUS.md`、`CODEMAP.md`；`lib/*` → `packages/*`，bastion3d 改显式 import（先 `allowJs`）。
-2. 升级 three；`packages/input` 用 Pointer Events 替换旧的 `input.js` 和 `touch.js`。
-3. 模拟渲染分离：命令 / 事件 / 系统 / SoA 存储落地；数值表抽成 `data/*.ts`；测试迁到 Vitest，加回放和存档。
-4. WebGPURenderer + TSL：群体动画、地面、贴图烘焙改 TSL，僵尸用 compute；自适应画质、性能 HUD。
-5. HUD 和菜单改 Preact。
-6. `boss/` 改用共享包，删除重复代码；做 `games/_template`。
+- 文档和代码同一次提交更新：改了 API、规则、流程、数字，就同时改 README / `docs/rules` / `docs/notes` / `STATUS.md` /
+  `CODEMAP.md`，以及本文件。
+- 只写现状，不写历史（历史在 `git log`）；过时、重复、已完成的内容直接删，常驻文件越短越好。
+- 规则写成可检查的形式，能自动检查的放进 `npm run check`（如 `scripts/docs.test.ts`）。
