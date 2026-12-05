@@ -11,12 +11,13 @@ Migration steps 1–6 are done; no `lib/` or JS sources left (`docs/notes/typesc
   (`docs/notes/three.md`). Without a WebGPU adapter pages show 「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
 - **Size / shape rules** (Biome): functions ≤ 50 lines, files ≤ 300 lines (tests too), cognitive complexity ≤ 15,
   no import cycles, sorted imports. `scripts/docs.test.ts` checks file headers, CODEMAP and README coverage.
-- **Packages**: `core` (loop, commands, events, SoA with save / load, spatial hash, rng, state hash, IndexedDB save
-  slots), `input` (Pointer Events +
-  action map), `procgeo`, `kit`, `figure` (bodies + GPU-posed `Crowd`), `brute` (boss model / rig), `sfx`, `rts`
-  (`/sim`: flow field, A*, nearest open cell; `/view`: ghost), `render` (renderer start-up, night stage, graded post,
-  `autoQuality`, `runFrames`, `warmUp`, `release`, `InstanceCells`, `ModelInstances`, `Flames`, particles, debris,
-  shock rings, cracks, `groundPicker`), `ui`, `devtools` (perf HUD, error overlay, Vite plugin, frame cost).
+- **Packages**: `core` (loop, commands, events, SoA and packed stores with save / load, spatial hash, rng, state
+  hash, IndexedDB save slots), `input` (Pointer Events + action map), `procgeo`, `kit`, `figure` (bodies + GPU-posed
+  `Crowd`), `brute` (boss model / rig), `sfx`, `rts` (`/sim`: flow field, A*, nearest open cell; `/view`: ghost),
+  `render` (renderer start-up, night stage, graded post, `autoQuality`, `runFrames`, `warmUp`, `release`,
+  `InstanceCells`, `ModelInstances`, `Flames`, particles, debris, shock rings, cracks, `groundPicker`), `devtools`
+  (perf HUD, error overlay, Vite plugin, frame cost). No `ui` package yet (CLAUDE.md §3): the games' Preact HUDs
+  share no component; extract one when a second game needs it.
 - **bastion3d**: sim is strict TS without DOM / three (`tsconfig.sim.json`, checked); every change goes through
   `command()` (recorded log), sim emits events that `present.ts` turns into fx / sound / UI; numbers in
   `data/*.ts`; seeded rng streams, fixed 20 Hz step, `stateHash()`, replay from seed + commands; save / load
