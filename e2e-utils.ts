@@ -45,20 +45,20 @@ export const PHONE_BUDGET = { drawCalls: 150, triangles: 3_000_000 } as const;
 /** Most render pipelines a game may compile (each is a shader compile at load, on every device). */
 const PIPELINE_BUDGET = 80;
 
-/** Render pipelines compiled so far (`__dbg.renderer`; three internals, read by tests only). */
+/** Render pipelines alive now (`__dbg.renderer`; three internals, read by tests only). */
 function pipelineCount(page: Page): Promise<number> {
   type Dbg = { __dbg: { renderer: { _pipelines: { caches: Map<unknown, unknown> } } } };
   return page.evaluate(() => (window as unknown as Dbg).__dbg.renderer._pipelines.caches.size);
 }
 
 /**
- * Expects the pipelines compiled at load to fit PIPELINE_BUDGET; the returned check fails if any compiled since
- * (warmUp missed one, so play stutters when it first shows).
+ * Expects the pipelines compiled at load to fit PIPELINE_BUDGET; the returned check fails if play has more (warmUp
+ * missed a variant: play stutters when it first shows). Fewer is fine: three releases pipelines of disposed objects.
  */
 export async function expectPipelines(page: Page): Promise<() => Promise<void>> {
   const atLoad = await pipelineCount(page);
   expect(atLoad, 'pipelines after load').toBeLessThanOrEqual(PIPELINE_BUDGET);
-  return async () => expect(await pipelineCount(page), 'pipelines compiled during play').toBe(atLoad);
+  return async () => expect(await pipelineCount(page), 'pipelines during play').toBeLessThanOrEqual(atLoad);
 }
 
 /** Resolves after `n` animation frames of the page. */

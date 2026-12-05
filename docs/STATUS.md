@@ -65,7 +65,7 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, replay, save / load, restart without
   leaks, quality, cells, effects, model parts, sound graph, input, boss director).
 - Playwright 14 tests (~7 min; page errors, console errors and `THREE.*` warnings fail them): bastion3d smoke +
-  siege + horde budget (≤ 80 pipelines, none compiled during play; boss too), no-WebGPU message, `#test-quick`,
+  siege + horde budget (≤ 80 pipelines at load, no more during play; boss too), no-WebGPU message, `#test-quick`,
   mouse + keyboard, touch, determinism, replay, save / load, GPU leak on restart; boss smoke; template smoke +
   autosave / continue.
 
@@ -86,3 +86,6 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
   null: open games with `#webgl`. Run Playwright with the preinstalled browser:
   `PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test games/bastion3d --trace off` (one test: `-g touch`).
   Google Fonts are blocked; tests stub them.
+- three keys a mesh's lights by its `LightsNode`, whose hash changes when another material type first builds. An
+  object first drawn mid-game can make others re-key and rebuild (one crowd vertex program recompiles once).
+  Not fixable here; `warmUp` keeps it to one compile, and the pipeline e2e allows releases but no net growth.
