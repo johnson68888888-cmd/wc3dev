@@ -3,6 +3,7 @@ import type { ButtonHTMLAttributes, ComponentChildren, JSX } from 'preact';
 import type { Building } from '../buildings.ts';
 import { input } from '../camera.ts';
 import { costText } from '../cost-text.ts';
+import { BUILD_ORDER } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
 import { G } from '../game-state.ts';
@@ -160,7 +161,7 @@ function IdlePanel(): JSX.Element {
       <div class="sub">
         {touch
           ? '点选单位或建筑，单指拖动平移，双指缩放 / 旋转，长按地面下令。'
-          : '左键选择单位或建筑，拖动框选士兵，右键下令。数字键 1–7 建造。'}
+          : `左键选择单位或建筑，拖动框选士兵，右键下令。数字键 1–${BUILD_ORDER.length} 建造。`}
       </div>
       <div class="acts">
         {touch && (
