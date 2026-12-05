@@ -10,6 +10,8 @@ points / rotations are `Vec3 = readonly [x, y, z]`, scales `number | Vec3`.
 - `roughBox(w, h, d, amt, seg, seed)` noisy box; `prismGeo(w, h, d, over)` solid gable prism;
   `beamGeo(a, b, w, h, amt)` box stretched between two points; `ragGeo(r0, r1, h, {jag, open, sz, flare, seed})`
   two-sided hanging shell (skirts, coat tails, torn sleeves); `twoSided(geo, inset)`.
+- `branchGeos(rng, BranchShape { segs, bend, maxDepth, children(d), at, spread, shorten(), taper, childRad(t),
+  tube(d) }, base, dir, len, rad)` bare branching tree → one tube per branch (merge them).
 - `heightField({ half, inner, step, outerStep }, (x, z) => y)` terrain grid on XZ: `step` spacing within ±inner,
   growing to `outerStep` at ±half (`fieldStops(grid)` gives the grid lines).
 - `xf(geo, pos, rot, scale)` transformed copy (drops uv); `merge(geos)`.

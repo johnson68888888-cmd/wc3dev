@@ -1,7 +1,7 @@
 // Arena props: dead trees, rocks, a small graveyard, anti-horde stakes, scattered bones and skulls.
 import { trophySkull } from '@wc3dev/brute';
 import { noise3, rng, TAU } from '@wc3dev/core';
-import { add, bakeStatic, blobGeo, lumpy, merge, tubeGeo, V3 } from '@wc3dev/procgeo';
+import { add, type BranchShape, bakeStatic, blobGeo, branchGeos, lumpy, merge, tubeGeo } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 import { groundH } from './ground.ts';
 import { M } from './mats.ts';
@@ -12,43 +12,22 @@ type Rnd = () => number;
 /** All props, baked into one mesh per material once built (they never move). */
 const props = new THREE.Group();
 
-/** Bare branching tree: each branch is a lumpy tube with 2-4 children down to depth 3. */
+/** Bare branching tree: each branch a lumpy tube with 2-4 children down to depth 3. */
 function treeGeo(seed: number): THREE.BufferGeometry {
   const r = rng(seed);
-  const geos: THREE.BufferGeometry[] = [];
-  const jit = (sx: number, sy: number, y0: number): THREE.Vector3 =>
-    new V3((r() - 0.5) * sx, (r() + y0) * sy, (r() - 0.5) * sx);
-  function branch(base: THREE.Vector3, dir: THREE.Vector3, len: number, rad: number, depth: number): void {
-    const pts = [base.clone()];
-    let p = base.clone();
-    const d = dir.clone();
-    for (let i = 1; i <= 4; i++) {
-      d.add(jit(0.55, 0.2, -0.5)).normalize();
-      p = p.clone().addScaledVector(d, len / 4);
-      pts.push(p);
-    }
-    const o = { tub: 10 + 8 * (3 - depth), rad: depth === 0 ? 16 : 8, lump: 0.15, freq: 3, cap0: depth > 0 };
-    geos.push(
-      tubeGeo(
-        pts.map((v) => [v.x, v.y, v.z] as const),
-        (t) => rad * (1 - t * 0.75),
-        o,
-      ),
-    );
-    if (depth >= 3) return;
-    const c = new THREE.CatmullRomCurve3(pts);
-    const k = depth === 0 ? 4 : 2 + Math.floor(r() * 2);
-    for (let i = 0; i < k; i++) {
-      const t = 0.45 + r() * 0.5;
-      const nd = d
-        .clone()
-        .add(jit(1.8, 0.6, 0))
-        .normalize();
-      branch(c.getPointAt(t), nd, len * (0.5 + r() * 0.2), rad * (1 - t * 0.75) * 0.7, depth + 1);
-    }
-  }
-  branch(new V3(0, -0.4, 0), new V3(0, 1, 0), 5 + r() * 3, 0.38, 0);
-  return merge(geos);
+  const shape: BranchShape = {
+    segs: 4,
+    bend: [0.55, 0.2],
+    maxDepth: 3,
+    children: (depth) => (depth === 0 ? 4 : 2 + Math.floor(r() * 2)),
+    at: [0.45, 0.95],
+    spread: [1.8, 0.6],
+    shorten: () => 0.5 + r() * 0.2,
+    taper: 0.75,
+    childRad: (t) => (1 - t * 0.75) * 0.7,
+    tube: (depth) => ({ tub: 10 + 8 * (3 - depth), rad: depth === 0 ? 16 : 8, lump: 0.15, freq: 3, cap0: depth > 0 }),
+  };
+  return merge(branchGeos(r, shape, [0, -0.4, 0], [0, 1, 0], 5 + r() * 3, 0.38));
 }
 
 /** Point on a ring around the arena centre. */

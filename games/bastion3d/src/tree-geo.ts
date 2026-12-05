@@ -1,6 +1,6 @@
 // Tree geometry: fir trunks with alpha-card branch whorls, and a bare dead tree.
 import { rng, TAU } from '@wc3dev/core';
-import { merge, tubeGeo, V3, type Vec3 } from '@wc3dev/procgeo';
+import { type BranchShape, branchGeos, merge, tubeGeo, V3, type Vec3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 
 /** Growing index / attribute lists for the branch cards. */
@@ -121,36 +121,28 @@ const DEAD_SEGS = [
   [2, 4, 3],
 ] as const;
 
+/** Dead tree branching: three children per branch, two levels deep. */
+const DEAD_BRANCHES = {
+  segs: 3,
+  bend: [0.6, 0.2],
+  maxDepth: 2,
+  children: () => 3,
+  at: [0.5, 0.95],
+  spread: [1.8, 0.5],
+  shorten: () => 0.55,
+  taper: 0.75,
+  childRad: (t: number) => (1 - t * 0.7) * 0.7,
+} as const;
+
 /** `lod` > 0: coarser tree from the same seed (same branches, fewer segments); 2 also drops the twigs. */
 export function deadTreeGeo(lod: 0 | 1 | 2 = 0): THREE.BufferGeometry {
   const [tub, radTrunk, radBranch] = DEAD_SEGS[lod];
-  const r = rng(77);
-  const parts: THREE.BufferGeometry[] = [];
-  const jitter = (sx: number, sy: number, y0 = -0.5): THREE.Vector3 =>
-    new V3((r() - 0.5) * sx, (r() + y0) * sy, (r() - 0.5) * sx);
-  function br(base: THREE.Vector3, dir: THREE.Vector3, len: number, rad: number, depth: number): void {
-    const pts = [base.clone()];
-    let p = base.clone();
-    const d = dir.clone();
-    for (let i = 1; i <= 3; i++) {
-      d.add(jitter(0.6, 0.2)).normalize();
-      p = p.clone().addScaledVector(d, len / 3);
-      pts.push(p);
-    }
-    const spine = pts.map((v) => [v.x, v.y, v.z] as const);
-    const o = { tub, rad: depth === 0 ? radTrunk : radBranch, lump: 0.15, freq: 3, cap0: lod === 0 && depth > 0 };
-    if (lod < 2 || depth < 2) parts.push(tubeGeo(spine, (t) => rad * (1 - t * 0.75), o));
-    if (depth >= 2) return;
-    const c = new THREE.CatmullRomCurve3(pts);
-    for (let i = 0; i < 3; i++) {
-      const t = 0.5 + r() * 0.45;
-      const side = d
-        .clone()
-        .add(jitter(1.8, 0.5, 0))
-        .normalize();
-      br(c.getPointAt(t), side, len * 0.55, rad * (1 - t * 0.7) * 0.7, depth + 1);
-    }
-  }
-  br(new V3(0, -0.3, 0), new V3(0, 1, 0), 4.5, 0.28, 0);
-  return merge(parts);
+  const shape: BranchShape = {
+    ...DEAD_BRANCHES,
+    tube: (depth) =>
+      lod === 2 && depth === 2
+        ? null
+        : { tub, rad: depth === 0 ? radTrunk : radBranch, lump: 0.15, freq: 3, cap0: lod === 0 && depth > 0 },
+  };
+  return merge(branchGeos(rng(77), shape, [0, -0.3, 0], [0, 1, 0], 4.5, 0.28));
 }
