@@ -33,3 +33,5 @@
 - `material.fog` defaults on for node materials; turn it off for unlit overlays that had no fog before.
 - Built single-file HTML: put `<meta charset>` inside an explicit `<head>`, or the inlined CSS pushes it past the
   first 1024 bytes and the page may decode as Latin-1.
+- Bundle: three is ~870 KB of bastion3d's 1.1 MB (webgpu 400, core 250, tsl 215; the WebGL 2 fallback backend is
+  ~90 KB of that and is needed). Aliasing `three` / `three/webgpu` / `three/tsl` to `three/src/*` saves only ~21 KB.
