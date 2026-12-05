@@ -141,6 +141,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/sfx/README.md` @wc3dev/sfx API and example.
 - `packages/sfx/package.json` @wc3dev/sfx package manifest.
 - `packages/sfx/src/index.ts` public API.
+- `packages/sfx/src/sfx.test.ts` Fake AudioContext: silent until toggled, rate limits, every effect's voices start and stop.
 - `packages/sfx/src/sfx.ts` Sfx: Web Audio synth (wind bed, thump, twang, crash, slam, groan, horn, roar), off until toggled.
 
 ## games/_template

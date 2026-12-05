@@ -1,5 +1,7 @@
 // Synthesized sound effects (Web Audio): thumps, bow twangs, crashes, groans, horn, boss slam and roar. Off by default.
 type Wave = OscillatorType;
+/** Envelope: attack seconds, peak gain, decay seconds. */
+type Env = readonly [a: number, peak: number, dec: number];
 
 /** One per page; every effect is a no-op until toggle() turns sound on (needs a user gesture). */
 export class Sfx {
@@ -75,32 +77,40 @@ export class Sfx {
     return f;
   }
 
+  /** Attack `a` seconds up to `peak`, then exponential decay over `dec` seconds. */
   private env(g: GainNode, t: number, a: number, peak: number, dec: number): void {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(peak, t + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
   }
 
-  /** Filtered noise burst through `f` with an attack / decay envelope. */
-  private burst(c: AudioContext, f: BiquadFilterNode, t: number, peak: number, dec: number, dur: number): void {
-    const n = this.noise(c);
+  /** Plays `src` from t to t + dur through `via` (if any) and gain `g` into the master. */
+  private route(src: AudioScheduledSourceNode, g: GainNode, t: number, dur: number, via?: AudioNode): void {
+    (via ? src.connect(via) : src).connect(g).connect(this.out());
+    src.start(t);
+    src.stop(t + dur);
+  }
+
+  /** `route` with an attack `a` / decay `dec` envelope peaking at `peak`. */
+  private voice(
+    c: AudioContext,
+    src: AudioScheduledSourceNode,
+    t: number,
+    dur: number,
+    env: Env,
+    via?: AudioNode,
+  ): void {
     const g = c.createGain();
-    this.env(g, t, 0.01, peak, dec);
-    n.connect(f).connect(g).connect(this.out());
-    n.start(t);
-    n.stop(t + dur);
+    this.env(g, t, ...env);
+    this.route(src, g, t, dur, via);
   }
 
   /** Sine with an attack / decay envelope (and optional pitch drop to `f1`). */
   private tone(c: AudioContext, t: number, f0: number, f1: number, peak: number, dec: number, dur: number): void {
     const o = c.createOscillator();
-    const g = c.createGain();
     o.frequency.setValueAtTime(f0, t);
     if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + 0.35);
-    this.env(g, t, 0.008, peak, dec);
-    o.connect(g).connect(this.out());
-    o.start(t);
-    o.stop(t + dur);
+    this.voice(c, o, t, dur, [0.008, peak, dec]);
   }
 
   thump(v = 1): void {
@@ -108,28 +118,14 @@ export class Sfx {
     if (!c) return;
     const t = c.currentTime;
     this.tone(c, t, 95, 28, 0.9 * v, 0.5, 0.7);
-    const n = this.noise(c);
-    const g = c.createGain();
-    this.env(g, t, 0.005, 0.45 * v, 0.25);
-    n.connect(this.filter(c, 'lowpass', 420))
-      .connect(g)
-      .connect(this.out());
-    n.start(t);
-    n.stop(t + 0.4);
+    this.voice(c, this.noise(c), t, 0.4, [0.005, 0.45 * v, 0.25], this.filter(c, 'lowpass', 420));
   }
 
   twang(v = 0.4): void {
     const c = this.ready('twang', 45);
     if (!c) return;
-    const t = c.currentTime;
-    const n = this.noise(c);
-    const g = c.createGain();
-    this.env(g, t, 0.003, 0.25 * v, 0.12);
-    n.connect(this.filter(c, 'bandpass', 1800 + Math.random() * 600, 6))
-      .connect(g)
-      .connect(this.out());
-    n.start(t);
-    n.stop(t + 0.2);
+    const f = this.filter(c, 'bandpass', 1800 + Math.random() * 600, 6);
+    this.voice(c, this.noise(c), c.currentTime, 0.2, [0.003, 0.25 * v, 0.12], f);
   }
 
   /** Low-passed noise sweeping from `f0` down to `f1` over `sweep` seconds. */
@@ -138,7 +134,7 @@ export class Sfx {
     const f = this.filter(c, 'lowpass', f0);
     f.frequency.setValueAtTime(f0, t);
     f.frequency.exponentialRampToValueAtTime(f1, t + sweep);
-    this.burst(c, f, t, peak, dec, dec + 0.2);
+    this.voice(c, this.noise(c), t, dec + 0.2, [0.01, peak, dec], f);
   }
 
   crash(): void {
@@ -153,14 +149,9 @@ export class Sfx {
     if (!c) return;
     this.thump(1.8);
     this.rumble(c, 2200, 200, 1.4, 0.9, 1.6);
-    const t = c.currentTime;
     const o = c.createOscillator();
-    const g = c.createGain();
     o.frequency.value = 38;
-    this.env(g, t, 0.02, 0.7, 1.5);
-    o.connect(g).connect(this.out());
-    o.start(t);
-    o.stop(t + 1.7);
+    this.voice(c, o, c.currentTime, 1.7, [0.02, 0.7, 1.5]);
   }
 
   groan(): void {
@@ -170,18 +161,10 @@ export class Sfx {
     const dur = 0.9 + Math.random() * 0.8;
     const f0 = 70 + Math.random() * 60;
     const o = c.createOscillator();
-    const g = c.createGain();
     o.type = 'sawtooth';
     o.frequency.setValueAtTime(f0, t);
     o.frequency.linearRampToValueAtTime(f0 * 0.7, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.08, t + 0.2);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(this.filter(c, 'bandpass', 500 + Math.random() * 300, 3))
-      .connect(g)
-      .connect(this.out());
-    o.start(t);
-    o.stop(t + dur);
+    this.voice(c, o, t, dur, [0.2, 0.08, dur - 0.2], this.filter(c, 'bandpass', 500 + Math.random() * 300, 3));
   }
 
   horn(): void {
@@ -198,11 +181,7 @@ export class Sfx {
       g.gain.exponentialRampToValueAtTime(v, t + 0.3);
       g.gain.setValueAtTime(v, t + 1.8);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
-      o.connect(this.filter(c, 'lowpass', 900))
-        .connect(g)
-        .connect(this.out());
-      o.start(t);
-      o.stop(t + 2.7);
+      this.route(o, g, t, 2.7, this.filter(c, 'lowpass', 900));
     }
   }
 
