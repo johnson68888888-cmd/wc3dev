@@ -68,7 +68,9 @@ async function frameStats(page: Page): Promise<{ calls: number; tris: number }> 
 
 /** Asserts that a frame drawn after this call is within `budget` and draws something. */
 export async function expectInBudget(page: Page, budget: typeof BUDGET | typeof PHONE_BUDGET = BUDGET): Promise<void> {
-  await nextFrames(page, 2);
+  // one frame applies what the caller just changed (quality pin, spawns); the next HUD refresh then reports a frame
+  // drawn with it. Each software frame costs seconds in CI, so no more than that.
+  await nextFrames(page, 1);
   // drop the HUD's last counts: frameStats then waits for the next refresh
   await page.evaluate(() => document.getElementById('perf-hud')?.removeAttribute('data-calls'));
   const s = await frameStats(page);
