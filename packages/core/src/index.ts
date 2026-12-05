@@ -11,6 +11,8 @@ export { angDiff, clamp, lerp, lerpAngle, rearm, rng, rngStream, smooth, TAU } f
 export type { MinHeap } from './min-heap.ts';
 export { createMinHeap } from './min-heap.ts';
 export { fbm3, noise3 } from './noise.ts';
+export type { Shake } from './shake.ts';
+export { createShake } from './shake.ts';
 export type { Pool } from './pool.ts';
 export { createPool } from './pool.ts';
 export type { Columns, Schema, SoA } from './soa.ts';

@@ -1,5 +1,5 @@
 // Orbit camera that follows the boss, glides to a three-quarter view when left alone, and shakes on impacts.
-import { noise3 } from '@wc3dev/core';
+import { createShake } from '@wc3dev/core';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as THREE from 'three/webgpu';
 import { CAM, PATH_R } from './data/demo.ts';
@@ -17,7 +17,8 @@ const lastFocus = focus.clone();
 controls.target.copy(focus);
 camera.position.set(PATH_R + 7.5, 3.4, 9.5);
 
-const S = { amp: 0, off: new THREE.Vector3(), lastInteract: -99, time: 0 };
+const S = { off: new THREE.Vector3(), lastInteract: -99, time: 0 };
+const shakes = createShake(CAM.shake.decay, CAM.shake.freq, CAM.shake.scale);
 controls.addEventListener('start', () => {
   S.lastInteract = Number.POSITIVE_INFINITY;
 });
@@ -27,7 +28,7 @@ controls.addEventListener('end', () => {
 
 /** Raises the shake amplitude (ignored with reduced motion). */
 export function shake(a: number): void {
-  if (!REDUCED) S.amp = Math.max(S.amp, a);
+  if (!REDUCED) shakes.add(a);
 }
 
 const _a = new THREE.Vector3();
@@ -45,8 +46,8 @@ export function stepCam(dt: number, t: number, at: THREE.Vector3, yaw: number): 
   lastFocus.copy(focus);
   if (t - S.lastInteract > CAM.idle) glide(dt, yaw);
   controls.update();
-  S.amp *= Math.exp(-dt * 4.5);
-  S.off.set(noise3(t * 23, 0, 0), noise3(0, t * 23, 5), noise3(9, 0, t * 23)).multiplyScalar(S.amp * 0.5);
+  shakes.step(dt, t);
+  S.off.set(...shakes.off);
   camera.position.add(S.off);
 }
 function glide(dt: number, yaw: number): void {

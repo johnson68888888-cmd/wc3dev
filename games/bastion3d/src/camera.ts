@@ -1,8 +1,9 @@
 // RTS camera: pan (keys, screen edges), rotate, zoom, shake, debug pose; lights follow; screen <-> ground helpers.
-import { clamp, lerp, noise3, smooth } from '@wc3dev/core';
+import { clamp, createShake, lerp, smooth } from '@wc3dev/core';
 import { createInput } from '@wc3dev/input';
 import * as THREE from 'three/webgpu';
 import { BINDINGS } from './data/bindings.ts';
+import { SHAKE } from './data/view.ts';
 import { REDUCED } from './env.ts';
 import { camera, canvas, moon, stage } from './render.ts';
 
@@ -13,8 +14,6 @@ export const CAM = {
   tdist: 46,
   yaw: 0.55,
   tyaw: 0.55,
-  shake: 0,
-  shakeOff: new THREE.Vector3(),
   orbit: true,
   /** Middle-button rotation in progress (no edge panning). */
   rotating: false,
@@ -23,8 +22,10 @@ export const CAM = {
 };
 // handlers are attached in controls.ts; the camera reads held keys and the mouse position here
 export const input = createInput(canvas, BINDINGS);
+const _off = new THREE.Vector3();
+const shake = createShake(SHAKE.decay, SHAKE.freq, SHAKE.scale);
 export function camShake(a: number): void {
-  if (!REDUCED) CAM.shake = Math.max(CAM.shake, a);
+  if (!REDUCED) shake.add(a);
 }
 export function camFocus(x: number, z: number): void {
   CAM.tx = x;
@@ -78,12 +79,8 @@ export function camUpdate(dt: number): void {
     camera.position.set(...CAM.fix.pos);
     camera.lookAt(...CAM.fix.at);
   }
-  CAM.shake *= Math.exp(-dt * 5);
-  if (CAM.shake > 0.002) {
-    const t = performance.now() * 0.02;
-    CAM.shakeOff.set(noise3(t, 0, 0), noise3(0, t, 5), noise3(9, 0, t)).multiplyScalar(CAM.shake * 0.6);
-    camera.position.add(CAM.shakeOff);
-  }
+  shake.step(dt, performance.now() / 1000);
+  camera.position.add(_off.set(...shake.off));
   lightsFollow();
 }
 

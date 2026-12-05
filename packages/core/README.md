@@ -12,6 +12,7 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
 - `createGridHash({ cell, minX, minZ, cols, rows })` → `{ build(n, xs, zs), each(x, z, r, fn(i, d2)) }`.
 - `createMinHeap(cap = 64)` → `{ size, topKey, push(key, value), pop() → value, clear() }` float32 keys, int32 values.
 - `createPool(make, reset)` → `{ get(), release(o), used }`.
+- `createShake(decay, freq, scale)` → `{ off, add(a), step(dt, t) }` camera shake offset from noise.
 - `createHasher()` → `{ num, str, arr(typed, n?), hex() }` FNV-1a state hash.
 
 ```ts

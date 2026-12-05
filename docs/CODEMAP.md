@@ -39,6 +39,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/noise.ts` 3D simplex noise and fractal sum, deterministic (fixed permutation seed).
 - `packages/core/src/pool.test.ts` Pool reuse / reset / used count.
 - `packages/core/src/pool.ts` Object pool for hot paths.
+- `packages/core/src/shake.test.ts` Shake: offset scales with amplitude, decays to rest.
+- `packages/core/src/shake.ts` createShake: decaying camera-shake amplitude as a smooth noise offset.
 - `packages/core/src/soa.test.ts` Tests: soa.
 - `packages/core/src/soa.ts` Structure-of-arrays entity store with a free list, growable.
 - `packages/core/src/spatial-hash.test.ts` Tests: spatial-hash.

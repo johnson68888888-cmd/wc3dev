@@ -36,6 +36,8 @@ export const CAM = {
   glideDist: 13,
   /** yaw offset of the glide target from the boss heading */
   glideYaw: 0.75,
+  /** shake (core createShake): decay 1/s, noise speed 1/s, offset m per unit amplitude */
+  shake: { decay: 4.5, freq: 23, scale: 0.5 },
 } as const;
 
 /** Adaptive detail levels (packages/render autoQuality), full detail first: moon shadow map edge, px. */
