@@ -55,6 +55,16 @@ function moonLight(o: NightStageOpts): THREE.DirectionalLight {
   return moon;
 }
 
+/** Prefiltered RoomEnvironment map; the generator and the room are freed (their pipelines and buffers with them). */
+function roomEnvironment(renderer: THREE.WebGPURenderer): THREE.Texture {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  const tex = pmrem.fromScene(room, 0.04).texture;
+  room.dispose();
+  pmrem.dispose();
+  return tex;
+}
+
 /** Sets up the renderer's tone mapping and shadows and builds the scene; the caller fits the camera to the window. */
 export function nightStage(renderer: THREE.WebGPURenderer, time: THREE.Node<'float'>, o: NightStageOpts): NightStage {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -65,7 +75,7 @@ export function nightStage(renderer: THREE.WebGPURenderer, time: THREE.Node<'flo
   const fog = rgb(o.fog.color);
   scene.fog = new THREE.FogExp2(fog, o.fog.density);
   scene.background = fog.clone();
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = roomEnvironment(renderer);
   scene.environmentIntensity = o.envIntensity;
   const camera = new THREE.PerspectiveCamera(o.camera.fov, innerWidth / innerHeight, o.camera.near, o.camera.far);
   scene.add(new THREE.HemisphereLight(rgb(o.hemi.sky), rgb(o.hemi.ground), o.hemi.intensity));
