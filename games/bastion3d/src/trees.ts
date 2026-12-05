@@ -1,7 +1,7 @@
 // Forest and rocks: instanced fir / dead trees with swaying alpha-card foliage, a distant pine ring, scattered rocks.
 import { rng, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import { type CellLevel, type CellPart, InstanceCells, SHADOW_LAYER } from '@wc3dev/render';
+import { type CellLevel, type CellPart, InstanceCells, SHADOW_LAYER, yawMatrix } from '@wc3dev/render';
 import {
   clamp,
   cos,
@@ -71,11 +71,9 @@ interface TreeAt {
 }
 const _dummy = new THREE.Object3D();
 const matrixOf = (t: TreeAt): THREE.Matrix4 => {
-  _dummy.position.set(t.x, groundH(t.x, t.z), t.z);
-  _dummy.rotation.set(0, t.rot, 0);
-  _dummy.scale.setScalar(t.s);
-  _dummy.updateMatrix();
-  return _dummy.matrix.clone();
+  const m = new THREE.Matrix4();
+  yawMatrix(m.elements, 0, t.x, groundH(t.x, t.z), t.z, t.rot, t.s);
+  return m;
 };
 const tintOf = (t: TreeAt): THREE.Color => {
   const v = 0.8 + 0.4 * ((t.rot * 7.31) % 1);

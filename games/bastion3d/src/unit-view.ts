@@ -2,8 +2,9 @@
 
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, FIG_PIV } from '@wc3dev/figure';
+import { setInstance } from '@wc3dev/render';
 import * as THREE from 'three';
-import { _dummy, blobPush, hpPush } from './bars.ts';
+import { blobPush, hpPush } from './bars.ts';
 import { inView } from './camera.ts';
 import { crowdMat } from './crowd-mat.ts';
 import { rangerGeo, sniperGeo } from './crowd-models.ts';
@@ -67,11 +68,7 @@ let ringN = 0;
 /** Selection ring of radius scale `r` at (x, z), while the pool has room. */
 function ring(x: number, z: number, r: number): void {
   if (ringN >= RING_MAX) return;
-  _dummy.position.set(x, 0.06, z);
-  _dummy.rotation.set(0, 0, 0);
-  _dummy.scale.setScalar(r);
-  _dummy.updateMatrix();
-  ringMesh.setMatrixAt(ringN++, _dummy.matrix);
+  setInstance(ringMesh, ringN++, x, 0.06, z, 0, r);
 }
 
 /** Per display frame (dt real seconds, a = loop.alpha): soldier crowds, selection rings, order marker. */

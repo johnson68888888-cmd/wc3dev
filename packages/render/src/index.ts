@@ -6,6 +6,7 @@ export { Debris } from './debris.ts';
 export { Flames } from './flames.ts';
 export { type FrameOpts, runFrames } from './frames.ts';
 export { fitWindow, type RendererOpts, rendererOrStop } from './gpu.ts';
+export { setInstance, yawMatrix } from './instance.ts';
 export { sstep } from './math.ts';
 export { mergeLayers } from './merge-layers.ts';
 export { ModelInstances, type ModelInstancesOpts, type ModelPart, type ModelSlot } from './model-instances.ts';

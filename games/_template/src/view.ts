@@ -1,5 +1,5 @@
 // Template view: WebGPU scene drawn from the world (player interpolated between steps), TSL materials, pooled pickup rings.
-import { fitWindow, groundPicker, warmUp } from '@wc3dev/render';
+import { fitWindow, groundPicker, setInstance, warmUp } from '@wc3dev/render';
 import { color, floor, mix, positionWorld, sin, time } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { VIEW } from './data/view.ts';
@@ -84,17 +84,13 @@ function coinMesh(): THREE.InstancedMesh {
   return mesh;
 }
 
-const tmp = new THREE.Object3D();
 function placeCoins(mesh: THREE.InstancedMesh, sim: Sim): void {
   const { coins } = sim.world;
   const spin = performance.now() / VIEW.coin.spinMs;
   let n = 0;
   for (let i = 0; i < coins.end; i++) {
     if (!coins.alive[i]) continue;
-    tmp.position.set(coins.cols.x[i] as number, VIEW.coin.height, coins.cols.z[i] as number);
-    tmp.rotation.set(0, spin + i, 0);
-    tmp.updateMatrix();
-    mesh.setMatrixAt(n++, tmp.matrix);
+    setInstance(mesh, n++, coins.cols.x[i] as number, VIEW.coin.height, coins.cols.z[i] as number, spin + i);
   }
   mesh.count = n;
   mesh.instanceMatrix.needsUpdate = true;

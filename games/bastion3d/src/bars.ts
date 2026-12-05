@@ -6,7 +6,7 @@ import { PROJ_MAX, projs } from './projectiles.ts';
 import { camera, scene } from './render.ts';
 
 /** Scratch transform for building instance matrices. */
-export const _dummy = new THREE.Object3D();
+const _dummy = new THREE.Object3D();
 
 const arrowGeo = merge([
   xf(new THREE.CylinderGeometry(0.018, 0.018, 0.75, 5), [0, 0, 0], [Math.PI / 2, 0, 0]),

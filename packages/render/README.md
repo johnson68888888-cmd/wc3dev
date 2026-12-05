@@ -9,6 +9,7 @@ groundPicker(camera, y = 0)(clientX, clientY, out) // point on plane y under a w
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all shown, unculled (compile all)
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready
 release(root)                                // subtree left the scene for good: free per-object GPU state
+setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same)
 snoise(p: vec3), fbm(p: vec3): float // TSL noise, about [-1, 1]; surfNoise(P): { n1, n2, n3, crev, h } (surfMat's)
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, impacts): vec4 (colour, glow)
 sstep(a, b, x): float // smoothstep allowing a > b (undefined in WGSL); bumpNormal(height, scale): vec3 normalNode
@@ -31,7 +32,6 @@ new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[
   // .group; .update(eye, lod?, frustum?) per frame: distance LOD + per-cell culling (frustum of the one pass that
   // draws them); SHADOW_LAYER + castShadow: shadow-only casters (light.shadow.camera.layers.enable(SHADOW_LAYER))
 
-import { autoQuality, fitWindow, gradedPipeline, nightStage, rendererOrStop, runFrames } from '@wc3dev/render';
 const renderer = await rendererOrStop(canvas, loadingEl);
 const { scene, camera, follow } = nightStage(renderer, uTime, STAGE);
 fitWindow(renderer, camera); // each frame: follow(target.x, 0, target.z)

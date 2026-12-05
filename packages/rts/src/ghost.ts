@@ -1,4 +1,5 @@
 // RTS placement preview: the real model in place with a green / red glowing overlay, plus a footprint grid of cells.
+import { setInstance } from '@wc3dev/render';
 import {
   abs,
   dot,
@@ -76,7 +77,6 @@ export class PlacementGhost {
   readonly #overBad: THREE.MeshBasicNodeMaterial;
   readonly #overInst: THREE.MeshBasicNodeMaterial;
   readonly #cells: THREE.InstancedMesh;
-  readonly #dummy = new THREE.Object3D();
   readonly #models = new Map<string, CachedModel>();
   readonly #insts = new Map<string, CachedInst>();
   #nCells = 0;
@@ -110,12 +110,7 @@ export class PlacementGhost {
   /** One footprint square of the given size centred on (x, z). */
   cell(x: number, z: number, size: number, ok: boolean): void {
     if (this.#nCells >= this.#maxCells) return;
-    const d = this.#dummy;
-    d.position.set(x, this.#y, z);
-    d.rotation.set(0, 0, 0);
-    d.scale.set(size * 0.98, 1, size * 0.98);
-    d.updateMatrix();
-    this.#cells.setMatrixAt(this.#nCells, d.matrix);
+    setInstance(this.#cells, this.#nCells, x, this.#y, z, 0, size * 0.98, 1, size * 0.98);
     this.#cells.setColorAt(this.#nCells, ok ? this.#ok : this.#bad);
     this.#nCells++;
   }
@@ -143,13 +138,8 @@ export class PlacementGhost {
       this.#insts.set(key, v);
     }
     if (v.n >= v.max) return;
-    const d = this.#dummy;
-    d.position.set(x, 0, z);
-    d.rotation.set(0, ry, 0);
-    d.scale.setScalar(1);
-    d.updateMatrix();
-    v.base.setMatrixAt(v.n, d.matrix);
-    v.over.setMatrixAt(v.n, d.matrix);
+    setInstance(v.base, v.n, x, 0, z, ry);
+    setInstance(v.over, v.n, x, 0, z, ry);
     v.over.setColorAt(v.n, ok ? this.#ok : this.#bad);
     v.n++;
   }

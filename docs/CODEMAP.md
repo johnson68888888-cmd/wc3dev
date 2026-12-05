@@ -122,6 +122,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/frames.ts` runFrames (frame loop: interval, clamped dt, quality + perf feeds; after the first frame `__ready` and loading fade).
 - `packages/render/src/gpu.ts` createRenderer / rendererOrStop: WebGPU start-up, WebGL 2 backend only when allowed.
 - `packages/render/src/index.ts` public API.
+- `packages/render/src/instance.test.ts` Vitest: yawMatrix equals three's compose; setInstance writes one slot.
+- `packages/render/src/instance.ts` setInstance / yawMatrix: yaw-only instance transforms written straight into matrix arrays.
 - `packages/render/src/math.ts` sstep: smoothstep with falling edges (WGSL-safe).
 - `packages/render/src/merge-layers.test.ts` Vitest: mergeLayers merge, layer tags, pass-through.
 - `packages/render/src/merge-layers.ts` mergeLayers: parts sharing one layered material folded into one part with a per-vertex layer attribute.
@@ -195,7 +197,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/bake-ground.ts` ground / nature patterns (TSL): rock, dirt, grass, mud, cobble, forest floor.
 - `games/bastion3d/src/bake-lib.ts` TSL helpers for tileable patterns: hashes, periodic noise / fbm / voronoi, Texel / Pattern types.
 - `games/bastion3d/src/bake.ts` bakes every pattern once on the GPU into albedo+height and normal+roughness textures (TX; surface patterns: one array texture pair, SURF).
-- `games/bastion3d/src/bars.ts` per-frame instanced overlays: projectile arrows, camera-facing health bars, blob shadows; `_dummy`.
+- `games/bastion3d/src/bars.ts` per-frame instanced overlays: projectile arrows, camera-facing health bars, blob shadows.
 - `games/bastion3d/src/boss-view.ts` boss animation following the sim, footstep / breath effects, death fall, health bar.
 - `games/bastion3d/src/boss.test.ts` Vitest: boss roar wakes dormant zombies within wakeR; slam kills soldiers, damages buildings.
 - `games/bastion3d/src/boss.ts` boss sim: targets, attack / roar timing, flow-field walking.

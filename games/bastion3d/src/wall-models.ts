@@ -3,8 +3,8 @@
 import { rng } from '@wc3dev/core';
 import { stakeGeo } from '@wc3dev/kit';
 import { beamGeo, merge, roughBox, xf } from '@wc3dev/procgeo';
+import { setInstance } from '@wc3dev/render';
 import * as THREE from 'three';
-import { _dummy } from './bars.ts';
 import { BLD } from './buildings.ts';
 import { M } from './materials.ts';
 import { scene } from './render.ts';
@@ -83,11 +83,7 @@ export function wallsRebuild(): void {
     const i = cnt[key]++;
     const prog = b.done ? 1 : b.prog;
     const f = b.hp / b.mhp;
-    _dummy.position.set(b.x, -(1 - prog) * 1.6, b.z);
-    _dummy.rotation.set(0, ((b.cells[0] % 4) * Math.PI) / 2, 0);
-    _dummy.scale.set(1, 1, 1);
-    _dummy.updateMatrix();
-    im.setMatrixAt(i, _dummy.matrix);
+    setInstance(im, i, b.x, -(1 - prog) * 1.6, b.z, ((b.cells[0] % 4) * Math.PI) / 2);
     const dk = (0.45 + 0.55 * f) * (b.def.key === 'wall' ? 1.7 : 1.1);
     im.instanceColor?.setXYZ(i, dk, dk * (0.9 + 0.1 * f), dk * (0.85 + 0.15 * f));
   }
