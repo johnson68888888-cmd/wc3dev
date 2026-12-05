@@ -72,16 +72,22 @@ const SIDES = [
 
 /** Spawn cells per map side, fixed when a wave starts (a band along each edge, else anywhere far out). */
 function computeSideCells(): void {
-  const sideCells = SIDES.map(([sx, sz]) =>
-    freeCellsWhere((x, z) => {
-      const along = x * sx + z * sz;
-      const across = Math.abs(x * sz - z * sx);
-      return along > 76 && along < 93 && across < 70;
-    }),
-  );
-  for (let k = 0; k < 4; k++)
-    if (!sideCells[k].length) sideCells[k] = freeCellsWhere((x, z) => Math.max(Math.abs(x), Math.abs(z)) > 70);
-  G.sideCells = sideCells;
+  const sideCells: number[][] = SIDES.map(() => []);
+  const far: number[] = [];
+  for (let c = 0; c < NN; c++) {
+    if (gBlock[c] !== 0 || fDist[c] === Number.POSITIVE_INFINITY) continue;
+    const x = cellX(c);
+    const z = cellZ(c);
+    for (let k = 0; k < 4; k++) if (inSideBand(k, x, z)) sideCells[k].push(c);
+    if (Math.max(Math.abs(x), Math.abs(z)) > 70) far.push(c);
+  }
+  G.sideCells = sideCells.map((cells) => (cells.length ? cells : [...far]));
+}
+
+function inSideBand(k: number, x: number, z: number): boolean {
+  const [sx, sz] = SIDES[k];
+  const along = x * sx + z * sz;
+  return along > 76 && along < 93 && Math.abs(x * sz - z * sx) < 70;
 }
 
 /** Warns before the next wave and starts it on time. */
