@@ -1,6 +1,6 @@
 // Playwright smoke tests for the boss viewer (dist/boss.html).
 import { expect, test } from '@playwright/test';
-import { distUrl, expectInBudget, openGame, PHONE_BUDGET, watchErrors } from '../../../e2e-utils.ts';
+import { expectInBudget, expectNoWebGPUMessage, openGame, PHONE_BUDGET, watchErrors } from '../../../e2e-utils.ts';
 
 // draw counts depend on the aspect ratio, not the size; fewer pixels to software-render
 test.use({ viewport: { width: 640, height: 400 } });
@@ -21,11 +21,4 @@ test('boss viewer loads and the act buttons drive the boss', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-test('boss viewer asks for a newer browser when WebGPU is missing', async ({ page }) => {
-  const errors = await watchErrors(page);
-  await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
-  await page.goto(distUrl('boss'));
-  await expect(page.locator('#loading')).toContainText('需要最新版浏览器');
-  expect(await page.evaluate(() => (window as { __noWebGPU?: boolean }).__noWebGPU)).toBe(true);
-  expect(errors).toEqual([]);
-});
+test('boss viewer asks for a newer browser when WebGPU is missing', ({ page }) => expectNoWebGPUMessage(page, 'boss'));

@@ -24,6 +24,18 @@ export async function watchErrors(page: Page): Promise<string[]> {
   return errors;
 }
 
+/** With `navigator.gpu` removed the game shows 「需要最新版浏览器」, sets `__noWebGPU` and reports no error. */
+export async function expectNoWebGPUMessage(page: Page, name: string): Promise<void> {
+  const errors = await watchErrors(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
+  await page.goto(distUrl(name));
+  await expect(page.locator('#loading')).toContainText('需要最新版浏览器');
+  // a little longer: no load-timeout or late error may follow the message
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as { __noWebGPU?: boolean }).__noWebGPU)).toBe(true);
+  expect(errors).toEqual([]);
+}
+
 /** Desktop budgets from docs/rules/performance.md, checked by every game's smoke test on its opening view. */
 export const BUDGET = { drawCalls: 300, triangles: 10_000_000 } as const;
 /** Mid-range phone budgets, checked at the cheapest quality step (counts need no GPU). */
