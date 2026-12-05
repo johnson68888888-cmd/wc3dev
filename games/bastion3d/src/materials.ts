@@ -1,4 +1,4 @@
-// Shared materials: procedural surfaces (flesh, bone, metal...), triplanar baked materials, emissive and pus.
+// Shared materials: the boss surfaces (flesh, bone, metal...), triplanar baked surfaces, cloth, burlap and window glow.
 import { bruteMats } from '@wc3dev/brute';
 import { type SurfOpts, surfMat } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
@@ -39,19 +39,6 @@ const SURFS = Object.fromEntries(
 /** Named materials shared by models (Kit palette, boss, walls). */
 export const M = {
   ...bruteMats(GU),
-  metal: surf({
-    a: [0.3, 0.29, 0.28],
-    b: [0.18, 0.17, 0.16],
-    c: [0.26, 0.09, 0.03],
-    d: [0.03, 0.015, 0.01],
-    ns: 5.0,
-    bump: 0.008,
-    rough: 0.32,
-    metal: 1.0,
-    kind: 'metal',
-    cmix: 0,
-    world: true,
-  }),
   ...SURFS,
   cloth: surf({
     a: [0.35, 0.05, 0.03],
@@ -75,7 +62,6 @@ export const M = {
     rough: 0.95,
     cmix: 0.3,
   }),
-  coal: new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(3.0, 0.8, 0.12) }),
   window: new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(2.4, 1.1, 0.35) }),
 } as const;
 

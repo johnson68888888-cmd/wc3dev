@@ -7,7 +7,8 @@ import { M, SURF_LAYER, SURF_MAT } from './materials.ts';
 import { LAYER_ATTR } from './tri-mat.ts';
 import { towerModel } from './tower-model.ts';
 
-/** Kit palette: every material of M under its own name, plus the names the models use for a few of them. */
+/** Kit palette: every material of M under its own name, plus the names the models use for a few of them (Kit's
+ *  `metal` is the boss's light metal). */
 const PAL = { ...M, roof: M.tiles, glow: M.window, metal: M.metalL };
 const MODELS: Record<string, (k: Kit) => void> = {
   cc(k: Kit): void {
