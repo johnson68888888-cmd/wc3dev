@@ -76,10 +76,11 @@ Read at the start of every session; update before finishing.
   added / removed as buildings come and go, anchor groups keep position, turret and flames; each model's shadow is
   one merged proxy on `SHADOW_LAYER` (`shadowLayer`). All triplanar surfaces of a model are one part: the eight
   surface patterns are layers of one array texture pair and `SURF_MAT` picks the layer per vertex (`mergeLayers`);
-  iron fittings and lit windows are two more layers (metalness / emissive per layer).
+  iron fittings, lit windows and burlap are more layers (metalness / emissive / tint per layer; banners are
+  two-sided geometry, so the cloth layer needs no double-sided material).
   Flames (bastion3d buildings, boss torches) are one `Flames` instanced batch. A base of 60 buildings with 30
   soldiers and 300 zombies, full detail: 777 → 221 → 192 → 144 → 139 draw calls, 5.0 M → 4.46 M triangles; at the
-  cheapest step 209 → 179 → 129 → 128 → 124 → 117 → 110 → 103 calls, 3.07 M → 2.44 M triangles (phone budget 150 / 3 M); no late pipelines.
+  cheapest step 209 → 179 → 129 → 128 → 124 → 117 → 110 → 103 → 100 calls, 3.07 M → 2.40 M triangles (phone budget 150 / 3 M); no late pipelines.
   Triangle steps at the cheapest level: forest shadow cells 64 → 40 m with one pine shadow variant (3.07 → 2.84 M),
   terrain grid (2.74 M), grass thinning (2.67 M), distant pine shadow cards (2.33 M); 32 → 40 m main forest cells
   then traded 0.11 M back for 8 fewer calls. Idle particle pools and debris hide (no draw call until the next burst).
@@ -112,8 +113,8 @@ Read at the start of every session; update before finishing.
    sim step goes over budget (`npm run bench`).
 2. Rest of step 4: zombie crowd via compute; tune `DETAIL` levels (bloom, shadow distance) on real phones.
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
-3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 103 calls / 2.40 M (phone 150 / 3 M).
-   Building models still draw cloth (double-sided) and burlap (cc, barracks) apart from `SURF_MAT`.
+3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 100 calls / 2.40 M (phone 150 / 3 M).
+   Banner cloth and burlap are `SURF_MAT` layers now (a baked woven `cloth` pattern, tinted per layer).
    The bastion3d smoke test keeps this base scenario within the phone budget (`budget › … siege`); the 3500-zombie
    siege numbers are still from an ad-hoc script.
 

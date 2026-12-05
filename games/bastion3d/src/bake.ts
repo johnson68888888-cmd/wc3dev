@@ -80,7 +80,17 @@ function bakeTex(pat: Pattern, size: number, nstr: number): Baked {
 
 const PATTERNS = { ...BUILD_PATTERNS, ...GROUND_PATTERNS, ...ALPHA_PATTERNS };
 /** Patterns of the triplanar surface materials: one 512² array texture pair, layer = index here. */
-export const SURF_NAMES = ['rock', 'timber', 'bark', 'planks', 'bricks', 'plaster', 'thatch', 'shingles'] as const;
+export const SURF_NAMES = [
+  'rock',
+  'timber',
+  'bark',
+  'planks',
+  'bricks',
+  'plaster',
+  'thatch',
+  'shingles',
+  'cloth',
+] as const;
 export type SurfName = (typeof SURF_NAMES)[number];
 type TexName = Exclude<keyof typeof PATTERNS, SurfName>;
 /** Normal strength of each surface layer. */
@@ -93,6 +103,7 @@ const SURF_NSTR: Record<SurfName, number> = {
   plaster: 2.5,
   thatch: 3,
   shingles: 4,
+  cloth: 1.5,
 };
 /** Texture size and normal strength per pattern. */
 const SPEC: Record<TexName, readonly [number, number]> = {

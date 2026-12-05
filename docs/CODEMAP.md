@@ -174,7 +174,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/e2e/determinism.spec.ts` Playwright: same seed + commands give the same state hash; replaying the command log reproduces a game.
 - `games/bastion3d/e2e/save.spec.ts` Playwright: K saves to IndexedDB, L loads, the menu offers to continue after a reload.
 - `games/bastion3d/src/bake-alpha.ts` alpha-card patterns (TSL): fir needles, grass blades, blood splat.
-- `games/bastion3d/src/bake-build.ts` building surface patterns (TSL): planks, timber, bark, bricks, shingles, thatch, plaster.
+- `games/bastion3d/src/bake-build.ts` building surface patterns (TSL): planks, timber, bark, bricks, shingles, thatch, plaster, woven cloth.
 - `games/bastion3d/src/bake-ground.ts` ground / nature patterns (TSL): rock, dirt, grass, mud, cobble, forest floor.
 - `games/bastion3d/src/bake-lib.ts` TSL helpers for tileable patterns: hashes, periodic noise / fbm / voronoi, Texel / Pattern types.
 - `games/bastion3d/src/bake.ts` bakes every pattern once on the GPU into albedo+height and normal+roughness textures (TX; surface patterns: one array texture pair, SURF).
@@ -226,7 +226,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/top-bar.tsx` top bar: resources, population, wave timer, kills, wave / speed / sound buttons.
 - `games/bastion3d/src/interp.test.ts` Vitest: previous-step poses (render interpolation) follow their entity.
 - `games/bastion3d/src/main.ts` init, HUD mount, frame loop (fixed steps + rendering), debug handle.
-- `games/bastion3d/src/materials.ts` shared surface materials (M): flesh, bone, metal, wood, stone, thatch... (surfMat / triMat); SURF_MAT: every triplanar surface, iron and window glow in one.
+- `games/bastion3d/src/materials.ts` shared materials (M): boss surfaces (bruteMats), triplanar surfaces incl. cloth and burlap (triMat); SURF_MAT: every triplanar surface, iron and window glow in one.
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
 - `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst helpers; R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.

@@ -1,6 +1,6 @@
-// Tileable building-material patterns (TSL): planks, timber, bark, bricks, shingles, thatch, plaster.
+// Tileable building-material patterns (TSL): planks, timber, bark, bricks, shingles, thatch, plaster, cloth.
 import { sstep } from '@wc3dev/render';
-import { abs, float, floor, fract, length, max, min, mix, mod, smoothstep, step, vec2, vec3 } from 'three/tsl';
+import { abs, float, floor, fract, length, max, min, mix, mod, sin, smoothstep, step, vec2, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { hash1, type Pattern, pfbm, pn, pvor, vary } from './bake-lib.ts';
 
@@ -148,4 +148,23 @@ const plaster: Pattern = (uv: V2) => {
   };
 };
 
-export const BUILD_PATTERNS = { planks, timber, bark, bricks, shingles, thatch, plaster } as const;
+/** Plain weave in a light neutral colour: the material layer's tint makes it banner cloth or burlap. */
+const cloth: Pattern = (uv: V2) => {
+  const threads = 48;
+  const w = uv.mul(threads);
+  const cell = floor(w);
+  const f = fract(w);
+  // each crossing shows the warp or the weft on top, alternating like a checkerboard
+  const warpUp = mod(cell.x.add(cell.y), 2);
+  const warp = sin(f.x.mul(Math.PI)).mul(sin(f.y.mul(Math.PI)).mul(0.3).add(0.7));
+  const weft = sin(f.y.mul(Math.PI)).mul(sin(f.x.mul(Math.PI)).mul(0.3).add(0.7));
+  const h = mix(weft, warp, warpUp);
+  const slub = pn(vec2(uv.x.mul(6), uv.y.mul(threads)), vec2(6, threads));
+  const n = pfbm(uv.mul(5), 5, 4);
+  const c = vec3(0.62, 0.6, 0.56)
+    .mul(h.mul(0.25).add(0.75))
+    .mul(n.mul(0.45).add(slub.mul(0.12)).add(0.75));
+  return { alb: c, h: h.mul(0.6).add(n.mul(0.15)), r: float(0.95) };
+};
+
+export const BUILD_PATTERNS = { planks, timber, bark, bricks, shingles, thatch, plaster, cloth } as const;
