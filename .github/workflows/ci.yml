@@ -14,7 +14,18 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run bench
+  # software WebGL is CPU-bound and runs one browser at a time, so the suite is split across machines
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: latest, cache: npm }
+      - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/4
         env: { CI: "1" }

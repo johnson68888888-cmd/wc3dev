@@ -7,6 +7,8 @@ export default defineConfig({
   timeout: 600_000,
   // software WebGL is CPU-bound: parallel browsers only slow each other down until tests time out
   workers: 1,
+  // tests are independent pages: CI shards (`--shard=i/4`) split by test, not by file
+  fullyParallel: true,
   reporter: process.env.CI ? 'github' : 'line',
   grepInvert: process.env.PERF ? undefined : /@perf/,
   use: {
