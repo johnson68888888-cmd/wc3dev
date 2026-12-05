@@ -52,7 +52,7 @@ Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backen
 | + 3200 more zombies (≈ 3500), cheapest | 103 | 2.63 M | phone 150 / 3 M |
 
 Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 1.25 ms per 20 Hz step (zombie separation and
-movement ≈ 90 %, bound by crowd density, not the spatial hash cell size); full flow-field rebuild ≈ 3 ms.
+movement ≈ 90 %, bound by crowd density, not the spatial hash cell size); full flow-field rebuild ≈ 2.6 ms.
 Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates nothing measurable per frame
 (`npm run alloc -- <game>`).
 

@@ -11,63 +11,65 @@ export interface MinHeap {
   clear(): void;
 }
 
+class Heap implements MinHeap {
+  size = 0;
+  topKey = 0;
+  private K: Float32Array;
+  private V: Int32Array;
+  constructor(capacity: number) {
+    this.K = new Float32Array(capacity);
+    this.V = new Int32Array(capacity);
+  }
+  push(key: number, value: number): void {
+    if (this.size >= this.K.length) this.grow();
+    const { K, V } = this;
+    let i = this.size++;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (K[p] <= key) break;
+      K[i] = K[p];
+      V[i] = V[p];
+      i = p;
+    }
+    K[i] = key;
+    V[i] = value;
+  }
+  pop(): number {
+    const { K, V } = this;
+    const top = V[0];
+    this.topKey = K[0];
+    const last = --this.size;
+    if (last === 0) return top;
+    const key = K[last];
+    const val = V[last];
+    let i = 0;
+    while (true) {
+      let c = 2 * i + 1;
+      if (c >= last) break;
+      if (c + 1 < last && K[c + 1] < K[c]) c++;
+      if (K[c] >= key) break;
+      K[i] = K[c];
+      V[i] = V[c];
+      i = c;
+    }
+    K[i] = key;
+    V[i] = val;
+    return top;
+  }
+  clear(): void {
+    this.size = 0;
+  }
+  private grow(): void {
+    const k = new Float32Array(this.K.length * 2);
+    const v = new Int32Array(this.K.length * 2);
+    k.set(this.K);
+    v.set(this.V);
+    this.K = k;
+    this.V = v;
+  }
+}
+
 /** Keys are stored as float32, so equal-looking keys order the same on every run and platform. */
 export function createMinHeap(capacity = 64): MinHeap {
-  let K = new Float32Array(capacity);
-  let V = new Int32Array(capacity);
-  let n = 0;
-  let topKey = 0;
-  function grow(): void {
-    const k = new Float32Array(K.length * 2);
-    const v = new Int32Array(K.length * 2);
-    k.set(K);
-    v.set(V);
-    K = k;
-    V = v;
-  }
-  return {
-    get size() {
-      return n;
-    },
-    get topKey() {
-      return topKey;
-    },
-    push(key, value) {
-      if (n >= K.length) grow();
-      let i = n++;
-      while (i > 0) {
-        const p = (i - 1) >> 1;
-        if (K[p] <= key) break;
-        K[i] = K[p];
-        V[i] = V[p];
-        i = p;
-      }
-      K[i] = key;
-      V[i] = value;
-    },
-    pop() {
-      const top = V[0];
-      topKey = K[0];
-      const last = --n;
-      if (last === 0) return top;
-      const key = K[last];
-      const val = V[last];
-      let i = 0;
-      while (true) {
-        let c = 2 * i + 1;
-        if (c >= last) break;
-        if (c + 1 < last && K[c + 1] < K[c]) c++;
-        if (K[c] >= key) break;
-        K[i] = K[c];
-        V[i] = V[c];
-        i = c;
-      }
-      K[i] = key;
-      V[i] = val;
-      return top;
-    },
-    clear() {
-      n = 0;
-    },
-  };
+  return new Heap(capacity);
 }
