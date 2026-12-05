@@ -1,4 +1,4 @@
-// Wave rules: size, mix and spawn edge, the warning, final wave with the boss, victory.
+// Wave rules: size, mix, sides and spawn edge, the warning, final wave with the boss, victory.
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
@@ -42,16 +42,27 @@ test('final wave: 1200 walkers and the boss; killing everything wins', () => {
   expect(command({ t: 'callWave' })).not.toBe('');
 });
 
-/** Zombie types queued by wave k, counted by type (0 walker, 1 runner, 2 fat). */
-function waveMix(k: number): number[] {
+/** Starts wave k in a fresh game; its spawns are in G.spawnQ. */
+function startWave(k: number): typeof G.spawnQ {
   freshGame();
   G.wave = k - 1;
   G.nextWave = G.time;
   waveClock();
+  return G.spawnQ;
+}
+
+/** Zombie types queued by wave k, counted by type (0 walker, 1 runner, 2 fat). */
+function waveMix(k: number): number[] {
   const n = [0, 0, 0];
-  for (const q of G.spawnQ) n[q.type]++;
+  for (const q of startWave(k)) n[q.type]++;
   return n;
 }
+
+test('sides: one map side until wave 5, then two; the final wave all four', () => {
+  const sides = (k: number): number => new Set(startWave(k).map((q) => q.side)).size;
+  expect(WAVE_DEF.twoSidesFrom).toBe(5);
+  expect([sides(1), sides(4), sides(5), sides(8), sides(WAVES)]).toEqual([1, 1, 2, 2, 4]);
+});
 
 test('mix: runners join from wave 2, fats from wave 4', () => {
   expect([WAVE_DEF.runners.from, WAVE_DEF.fats.from]).toEqual([2, 4]);

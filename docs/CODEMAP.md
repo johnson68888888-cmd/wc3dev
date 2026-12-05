@@ -308,7 +308,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/upgrade.test.ts` Vitest: tower levels (keeping the damage fraction), wall runs to stone (as money allows), demolish refunds.
 - `games/bastion3d/src/upgrade.ts` building levels and upgrades, palisade runs to stone (levels in data/buildings.ts).
 - `games/bastion3d/src/wall-models.ts` wall geometry and instanced meshes, rebuilt when walls change.
-- `games/bastion3d/src/waves.test.ts` Wave rules: size, mix and spawn edge, the warning, final wave with the boss, victory.
+- `games/bastion3d/src/waves.test.ts` Wave rules: size, mix, sides and spawn edge, the warning, final wave with the boss, victory.
 - `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival.
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, attacks, separation, sliding movement.
 - `games/bastion3d/src/zombie-view.ts` zombie crowds (near / far LOD), blob shadows, health bars.
