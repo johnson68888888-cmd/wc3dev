@@ -6,10 +6,13 @@ import { Crowd } from './crowd.ts';
 
 const geo = (): THREE.BufferGeometry => new THREE.BoxGeometry();
 const mat = new THREE.MeshBasicNodeMaterial();
-const push = (c: Crowd, x: number): void => c.push(x, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1);
+const push = (c: Crowd, x: number): void => {
+  c.next.x = x;
+  c.add();
+};
 
 describe('Crowd', () => {
-  it('draws the members pushed this frame, up to max, hidden when empty', () => {
+  it('draws the members added this frame, up to max, hidden when empty', () => {
     const c = new Crowd(geo(), mat, 2);
     expect(c.mesh.visible).toBe(false);
     c.begin();
@@ -17,6 +20,7 @@ describe('Crowd', () => {
     c.end();
     expect([c.n, c.geo.instanceCount, c.mesh.visible, c.mesh.castShadow]).toEqual([2, 2, true, true]);
     expect((c.geo.getAttribute('aXf').array as Float32Array)[4]).toBe(2);
+    expect((c.geo.getAttribute('aTint').array as Float32Array)[7]).toBe(1); // scale
     c.begin();
     c.end();
     expect(c.mesh.visible).toBe(false);

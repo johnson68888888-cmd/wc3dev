@@ -70,10 +70,21 @@ function zDraw(i: number): void {
   const d2 = (x - fv.cx) ** 2 + fv.cy2 + (z - fv.cz) ** 2;
   const cr = pickCrowd(type, ZGEO[type].length > 1 && Z.vr[i] > 0.5 ? 1 : 0, d2);
   if (!dead || mt < 2.4) blobPush(x, z, ZT[type].rad * 1.5 * Z.sc[i]);
-  const yaw = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
-  const ph = lerp(Z.pph[i], Z.ph[i], a);
   const k = i * 3;
-  cr.push(x, y, z, yaw, Z.sc[i], ph, Z.mode[i], mt, Z.vr[i], Z.tint[k], Z.tint[k + 1], Z.tint[k + 2]);
+  const m = cr.next;
+  m.x = x;
+  m.y = y;
+  m.z = z;
+  m.yaw = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
+  m.s = Z.sc[i];
+  m.ph = lerp(Z.pph[i], Z.ph[i], a);
+  m.mode = Z.mode[i];
+  m.mt = mt;
+  m.vr = Z.vr[i];
+  m.r = Z.tint[k];
+  m.g = Z.tint[k + 1];
+  m.b = Z.tint[k + 2];
+  cr.add();
   if (!dead && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < 4)
     hpPush(x, (type === 2 ? 2.3 : 2.0) * Z.sc[i], z, type === 2 ? 1.1 : 0.7, Z.hp[i] / Z.mhp[i]);
 }

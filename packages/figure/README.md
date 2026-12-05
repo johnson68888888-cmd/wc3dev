@@ -24,6 +24,6 @@ pivots `FIG_PIV`, joint positions `F.J`, colours `FIG_COL` (`F.C`); facing +z, 1
 - Weapons are modelled hanging down the right arm (muzzle -y); rotating the arm forward ~1.5 rad aims them.
 
 GPU crowds: `new Crowd(geo, mat, max, { shadow?: false | lowGeo })` (`.group` into the scene); per frame
-`begin()`, `push(x, y, z, yaw, scale, phase, mode, modeTime, vary, r, g, b)` per member, `end()`: one draw call.
+`begin()`, per member fill `next` (x, y, z, yaw, s, ph, mode, mt, vr, r, g, b) and `add()`, `end()`: one draw call.
 Its material's `positionNode = crowdPosition(pivots, (A, { ph, mode, mt, vr }) => A.legL.assign(sin(ph)) …)`:
-the game's gaits assign `PoseAngles` (legs, arms, lean, roll, head, fall, sink) from the pushed inputs.
+the game's gaits assign `PoseAngles` (legs, arms, lean, roll, head, fall, sink) from the members' inputs.

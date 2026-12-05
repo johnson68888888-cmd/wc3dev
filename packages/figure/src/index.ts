@@ -1,7 +1,7 @@
 // Public API of @wc3dev/figure: parametric humanoids for GPU-animated instanced crowds.
 export type { HairOpts, HeadOpts, TorsoOpts } from './body.ts';
 export type { BeltOpts, HatOpts, HatType, SkirtOpts } from './clothing.ts';
-export { Crowd, type CrowdOpts } from './crowd.ts';
+export { Crowd, type CrowdMember, type CrowdOpts } from './crowd.ts';
 export { type CrowdAnim, crowdPosition, type PoseAngles } from './crowd-pose.ts';
 export { type Figure, figureGeo } from './figure.ts';
 export type { WeaponOpts, WeaponType } from './gear.ts';

@@ -32,8 +32,24 @@ export interface CrowdOpts {
   shadow?: THREE.BufferGeometry | boolean;
 }
 
+/** One crowd member: position, yaw, scale, anim phase / mode / mode time / variation, tint. */
+export interface CrowdMember {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  s: number;
+  ph: number;
+  mode: number;
+  mt: number;
+  vr: number;
+  r: number;
+  g: number;
+  b: number;
+}
+
 /**
- * One crowd mesh (add `group` to the scene); push() per visible member between begin() and end() each frame.
+ * One crowd mesh (add `group` to the scene); fill `next` and add() per visible member between begin() and end() each frame.
  * Its material places the instances: `crowdPosition` for `positionNode`.
  */
 export class Crowd {
@@ -62,35 +78,29 @@ export class Crowd {
   begin(): void {
     this.n = 0;
   }
-  /** Position, yaw, scale, anim phase / mode / mode time / variation, tint. */
-  push(
-    x: number,
-    y: number,
-    z: number,
-    yaw: number,
-    s: number,
-    ph: number,
-    mode: number,
-    mt: number,
-    vr: number,
-    r: number,
-    g: number,
-    b: number,
-  ): void {
+  /**
+   * The next member: set its fields, then add(). Field stores of doubles do not allocate; doubles passed as
+   * arguments to a call that is not inlined would (one heap number each, a dozen per member per frame).
+   */
+  readonly next: CrowdMember = { x: 0, y: 0, z: 0, yaw: 0, s: 1, ph: 0, mode: 0, mt: 0, vr: 0, r: 1, g: 1, b: 1 };
+  /** Appends `next` (dropped past max). */
+  add(): void {
     if (this.n >= this.max) return;
+    const m = this.next;
     const o = this.n++ * 4;
-    this.xf[o] = x;
-    this.xf[o + 1] = y;
-    this.xf[o + 2] = z;
-    this.xf[o + 3] = yaw;
-    this.an[o] = ph;
-    this.an[o + 1] = mode;
-    this.an[o + 2] = mt;
-    this.an[o + 3] = vr;
-    this.tn[o] = r;
-    this.tn[o + 1] = g;
-    this.tn[o + 2] = b;
-    this.tn[o + 3] = s;
+    const { xf, an, tn } = this;
+    xf[o] = m.x;
+    xf[o + 1] = m.y;
+    xf[o + 2] = m.z;
+    xf[o + 3] = m.yaw;
+    an[o] = m.ph;
+    an[o + 1] = m.mode;
+    an[o + 2] = m.mt;
+    an[o + 3] = m.vr;
+    tn[o] = m.r;
+    tn[o + 1] = m.g;
+    tn[o + 2] = m.b;
+    tn[o + 3] = m.s;
   }
   end(): void {
     this.geo.instanceCount = this.n;
