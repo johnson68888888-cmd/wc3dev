@@ -5,7 +5,7 @@
 原创设计。画面全部由代码生成（Three.js r170，无贴图、无外部模型）。
 
 ## 技术
-- Vite 构建：`index.html` 加载 `src/main.js`，各文件用 ES module 显式 import，共享包在 `packages/`。
+- Vite 构建：`index.html` 加载 `src/main.ts`，各文件用 ES module 显式 import，共享包在 `packages/`。
   `npm run dev` 开发服务器，`npm run build` 输出单文件 `dist/bastion3d.html`（three 等依赖全部内联）。
 - 地图 192×192 格，1 格 = 1 米，中心 (0,0)。格子状态：空地 / 树（不可通行）/ 建筑。
 - 僵尸寻路：从所有非墙建筑出发的 Dijkstra 流场（8 方向、不切角），墙格可"穿过"但代价高 = 僵尸会砸墙。
@@ -41,7 +41,7 @@
 | 兵营 | 4×4 | 120 金 60 木 | | 训练游侠、狙击手 |
 只能在领地内建造（已完工的非墙建筑周围）。
 
-## 升级与修理（`src/upgrade.js`）
+## 升级与修理（`src/upgrade.ts`）
 | 升级 | 费用 | 效果 |
 |---|---|---|
 | 箭塔 → 2 级 | 70 金 40 木 | 650 血，射程 17，伤害 20，0.62 秒；石基、铁箍护栏、挂盾 |
@@ -80,7 +80,7 @@
 WASD / 方向键 / 屏幕边缘 平移，滚轮缩放，Q/E 旋转，空格回到指挥中心。
 建造 1 民居 2 伐木场 3 木栅栏 4 石墙 5 箭塔 6 弩炮 7 兵营；右键或 Esc 取消；Delete 拆除（返还一半）。
 兵营选中时 Z 训练游侠、X 训练狙击手。R 修理（没有选中时修理全部），U 升级。
-所有按键、鼠标、触屏操作在 `src/data/bindings.ts` 一张表里定义，处理函数在 `src/controls.js`（基于 `packages/input`，Pointer Events）。
+所有按键、鼠标、触屏操作在 `src/data/bindings.ts` 一张表里定义，处理函数在 `src/controls.ts`（基于 `packages/input`，Pointer Events）。
 
 触屏（手机 / 平板）：单指拖动平移，双指捏合缩放、扭转旋转、拖动平移；点选单位或建筑；
 长按地面让选中的士兵攻击移动（选中兵营时设集结点）。建造：点底栏按钮，预览出现在屏幕中间，单指拖到位置（墙：单指画线），
