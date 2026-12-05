@@ -13,12 +13,14 @@ export async function openGame(page: Page, name: string, hash = ''): Promise<voi
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
 }
 
-/** Collects page errors and console errors; blocks web fonts so tests don't depend on the network. */
+/** Collects page errors, console errors and three.js warnings; blocks web fonts so tests don't depend on the network. */
 export async function watchErrors(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+    // three.js warns about real mistakes (missing attributes, bad node types) and then renders something anyway
+    else if (m.type() === 'warning' && m.text().startsWith('THREE.')) errors.push(`warning: ${m.text()}`);
   });
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: '', contentType: 'text/css' }));
   return errors;
