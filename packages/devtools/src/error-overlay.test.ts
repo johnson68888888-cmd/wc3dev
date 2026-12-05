@@ -1,6 +1,6 @@
-// errorOverlay: error / rejection texts appended to its box, load-timeout note only while nothing started.
+// errorOverlay: error / rejection texts appended to its box, a slow-load note only until the first frame.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { errorOverlay, errorText, rejectionText } from './error-overlay.ts';
+import { errorOverlay, errorText, rejectionText, SLOW_LOAD_NOTE } from './error-overlay.ts';
 
 type Listener = (ev: unknown) => void;
 
@@ -11,11 +11,16 @@ function fakeWindow(): { win: Record<string, unknown>; fire(type: string, ev: un
 }
 
 /** A stubbed document: the overlay box it creates, or null before the first report. */
-function fakeDocument(): { box(): { id: string; textContent: string; style: { cssText: string } } | null } {
-  let made: { id: string; textContent: string; style: { cssText: string } } | null = null;
+type FakeBox = { id: string; textContent: string; style: { cssText: string }; removed: boolean; remove(): void };
+function fakeDocument(): { box(): FakeBox | null } {
+  let made: FakeBox | null = null;
   vi.stubGlobal('document', {
     createElement: () => {
-      made = { id: '', textContent: '', style: { cssText: '' } };
+      const box: FakeBox = { id: '', textContent: '', style: { cssText: '' }, removed: false, remove: () => {} };
+      box.remove = () => {
+        box.removed = true;
+      };
+      made = box;
       return made;
     },
     body: { append: vi.fn() },
@@ -37,7 +42,7 @@ describe('errorOverlay', () => {
     expect(rejectionText(null)).toBe('错误：null');
   });
 
-  it('creates one styled box on the first report and appends each one; the timeout note only without __ready', () => {
+  it('creates one styled box on the first report and appends each one; the slow-load note only without __ready', () => {
     vi.useFakeTimers();
     const { win, fire } = fakeWindow();
     vi.stubGlobal('window', win);
@@ -52,7 +57,24 @@ describe('errorOverlay', () => {
     expect(box?.style.cssText).toContain('position:fixed');
     expect(box?.textContent).toBe('错误：boom\n错误：nope\n');
     vi.advanceTimersByTime(1000);
-    expect(box?.textContent).toContain('加载超时');
+    expect(box?.textContent).toContain(SLOW_LOAD_NOTE);
+    win.__ready = true;
+    vi.advanceTimersByTime(500);
+    expect(box?.textContent).toBe('错误：boom\n错误：nope\n');
+    expect(box?.removed).toBe(false);
+  });
+
+  it('removes the slow-load note, and its box, when the load finishes late', () => {
+    vi.useFakeTimers();
+    const { win } = fakeWindow();
+    vi.stubGlobal('window', win);
+    const doc = fakeDocument();
+    errorOverlay(1000);
+    vi.advanceTimersByTime(1500);
+    expect(doc.box()?.textContent).toBe(`${SLOW_LOAD_NOTE}\n`);
+    win.__ready = true;
+    vi.advanceTimersByTime(500);
+    expect(doc.box()?.removed).toBe(true);
   });
 
   it('stays quiet at the timeout once the first frame ran', () => {

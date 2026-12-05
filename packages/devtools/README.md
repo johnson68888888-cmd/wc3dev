@@ -9,6 +9,6 @@
 - Browser: `const { ms, max, tris, calls } = await frameCost(renderer, 40, () => draw())`: mean / worst frame time
   including GPU work (waits for the queue after each draw; first 5 frames dropped), last frame's triangles and calls.
 - Browser: `errorOverlay(loadTimeoutMs)` from the entry's first import (a game's `errors.ts`): uncaught errors,
-  rejections and a missing first frame (`window.__ready`) are shown in a styled `<pre id="err">` it adds on demand.
+  rejections and a slow load (no `window.__ready` yet; removed when it comes) are shown in a styled `<pre id="err">`.
 - Node: `import { gameConfig } from '@wc3dev/devtools/vite'`; a game's `vite.config.ts` is
   `export default gameConfig(import.meta.dirname)` → single-file build to `<repo>/dist/<game>.html`, dev snapshot endpoint.

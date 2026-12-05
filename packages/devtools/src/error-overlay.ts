@@ -23,9 +23,12 @@ const STYLE =
   'position:fixed;inset:30% 16px auto;z-index:10;margin:0;padding:14px;background:#2a0f0a;color:#f0e4d8;' +
   'border:1px solid #803020;border-radius:8px;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap';
 
+/** Shown when the load runs long; removed again if the first frame comes after all (slow phones, software GL). */
+export const SLOW_LOAD_NOTE = '加载较慢，仍在继续；长时间无响应请刷新页面。';
+
 /**
- * Appends each uncaught error / rejection to a `<pre id="err">` box (created on the first report), and a timeout note
- * when `window.__ready` is not set after `loadTimeoutMs` (unless WebGPU is missing: that message is shown elsewhere).
+ * Appends each uncaught error / rejection to a `<pre id="err">` box (created on the first report), and a slow-load
+ * note while `window.__ready` is not set after `loadTimeoutMs` (unless WebGPU is missing: shown elsewhere).
  * Call it from the first module the entry imports, so errors while the other modules build the world are caught too.
  */
 export function errorOverlay(loadTimeoutMs: number): void {
@@ -39,9 +42,22 @@ export function errorOverlay(loadTimeoutMs: number): void {
     }
     el.textContent += `${msg}\n`;
   };
+  const unshow = (msg: string): void => {
+    if (!el) return;
+    el.textContent = (el.textContent ?? '').replace(`${msg}\n`, '');
+    if (el.textContent) return;
+    el.remove();
+    el = null;
+  };
   window.addEventListener('error', (ev) => show(errorText(ev)));
   window.addEventListener('unhandledrejection', (ev) => show(rejectionText(ev.reason)));
   setTimeout(() => {
-    if (!window.__ready && !window.__noWebGPU) show('加载超时，请刷新页面。');
+    if (window.__ready || window.__noWebGPU) return;
+    show(SLOW_LOAD_NOTE);
+    const poll = setInterval(() => {
+      if (!window.__ready) return;
+      clearInterval(poll);
+      unshow(SLOW_LOAD_NOTE);
+    }, 500);
   }, loadTimeoutMs);
 }
