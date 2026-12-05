@@ -114,3 +114,17 @@ export function toScreen(x: number, y: number, z: number): [number, number, numb
   _screen[2] = _proj.z;
   return _screen;
 }
+
+/** The camera's view frustum, updated once per frame after the camera moved. */
+export const viewFrustum = new THREE.Frustum();
+const _pm = new THREE.Matrix4();
+export function frustumUpdate(): void {
+  viewFrustum.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+}
+const _sph = new THREE.Sphere();
+/** Whether a sphere is (partly) on screen this frame. */
+export function inView(x: number, y: number, z: number, r: number): boolean {
+  _sph.center.set(x, y, z);
+  _sph.radius = r;
+  return viewFrustum.intersectsSphere(_sph);
+}

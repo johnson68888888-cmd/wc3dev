@@ -204,7 +204,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/building-step.ts` building step: construction, repair, tower and mortar fire, deferred flow refresh.
 - `games/bastion3d/src/building-view.ts` instanced models (ModelInstances) per live building following sim state (construction, turret, smoke, fire); site / territory / wall redraw on LAYOUT changes.
 - `games/bastion3d/src/buildings.ts` building store: Building type, placement, sawmills, territory, damage, destruction.
-- `games/bastion3d/src/camera.ts` RTS camera (CAM, pan / zoom / rotate / shake / focus), input, ground picking, toScreen.
+- `games/bastion3d/src/camera.ts` RTS camera (CAM, pan / zoom / rotate / shake / focus), input, ground picking, toScreen, view frustum (viewFrustum, inView).
 - `games/bastion3d/src/combat.test.ts` Vitest: towers / ballista splash / rangers / sniper kill, dormant waking, infection, training, defeat.
 - `games/bastion3d/src/commands.ts` player command table (build, demolish, order, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
@@ -287,7 +287,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/waves.test.ts` Vitest: wave size and edge spawn, final wave, boss, victory.
 - `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival.
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, attacks, separation, sliding movement.
-- `games/bastion3d/src/zombie-view.ts` zombie crowds (near / far LOD), frustum test (inView), blob shadows, health bars.
+- `games/bastion3d/src/zombie-view.ts` zombie crowds (near / far LOD), blob shadows, health bars.
 - `games/bastion3d/src/zombies.ts` zombie store (core packed SoA), spatial queries, damage and waking.
 - `games/bastion3d/vite.config.ts` Shared single-file build config.
 

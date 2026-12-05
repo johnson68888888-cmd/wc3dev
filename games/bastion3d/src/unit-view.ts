@@ -4,13 +4,13 @@ import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, FIG_PIV } from '@wc3dev/figure';
 import * as THREE from 'three';
 import { _dummy, blobPush, hpPush } from './bars.ts';
+import { inView } from './camera.ts';
 import { crowdMat } from './crowd-mat.ts';
 import { rangerGeo, sniperGeo } from './crowd-models.ts';
 import { scene } from './render.ts';
 import { sel } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
 import { SOL, type Soldier } from './units.ts';
-import { inView } from './zombie-view.ts';
 
 let markerT = 9;
 const marker = new THREE.Mesh(

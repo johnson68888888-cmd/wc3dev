@@ -4,7 +4,7 @@ import { lerp, lerpAngle } from '@wc3dev/core';
 import type * as THREE from 'three';
 import { bossIndex } from './boss.ts';
 import { BOSS } from './boss-state.ts';
-import { camShake } from './camera.ts';
+import { camShake, inView } from './camera.ts';
 import { BOSS_DEF } from './data/zombies.ts';
 import { fxShock } from './fx.ts';
 import { G } from './game-state.ts';
@@ -13,7 +13,6 @@ import { emit, FX, fxDust, R } from './particles.ts';
 import { scene } from './render.ts';
 import { Snd } from './sound.ts';
 import { GU } from './uniforms.ts';
-import { inView } from './zombie-view.ts';
 import { Z } from './zombies.ts';
 
 export const boss = new BruteRig(

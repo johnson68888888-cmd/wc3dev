@@ -20,6 +20,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { type Baked, TX } from './bake.ts';
+import { viewFrustum } from './camera.ts';
 import { FOREST } from './data/view.ts';
 import { trees, WORLD_SEED } from './grid.ts';
 import { groundH } from './ground.ts';
@@ -207,13 +208,10 @@ function rocks(): void {
 forest();
 rocks();
 
-const _frus = new THREE.Frustum();
-const _pm = new THREE.Matrix4();
 /** Per frame, after the camera and the shadow box moved: each forest cell picks its LOD from the camera distance
  *  and is hidden when its box is outside the only pass that draws it. */
 export function treesView(): void {
-  _frus.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  for (const c of mainCells) c.update(camera.position, detail.lod, _frus);
+  for (const c of mainCells) c.update(camera.position, detail.lod, viewFrustum);
   const sf = stage.shadowFrustum();
   for (const c of shadowOnly) c.update(camera.position, detail.lod, sf);
 }

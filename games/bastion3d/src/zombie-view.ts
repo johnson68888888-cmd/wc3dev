@@ -1,9 +1,10 @@
-// Zombie view: instanced crowds (near / far LOD), view frustum test, blob shadows and health bars.
+// Zombie view: instanced crowds (near / far LOD), blob shadows and health bars.
 
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, type CrowdOpts, FIG_PIV } from '@wc3dev/figure';
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import { blobPush, hpPush } from './bars.ts';
+import { inView } from './camera.ts';
 import { crowdMat } from './crowd-mat.ts';
 import { FPIV, ZGEO } from './crowd-models.ts';
 import { CROWD_LOD } from './data/view.ts';
@@ -30,18 +31,6 @@ const lo = (key: 'lo' | 'lo2'): Crowd[][] =>
   ZGEO.map((vs, t) => vs.map((v) => crowd(v[key], t, [MAXZ, 2000, 800][t], { shadow: false })));
 const zCrowdsLo = lo('lo');
 const zCrowdsLo2 = lo('lo2');
-const _frus = new THREE.Frustum();
-const _pm = new THREE.Matrix4();
-const _sph = new THREE.Sphere();
-export function frustumUpdate(): void {
-  _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  _frus.setFromProjectionMatrix(_pm);
-}
-export function inView(x: number, y: number, z: number, r: number): boolean {
-  _sph.center.set(x, y, z);
-  _sph.radius = r;
-  return _frus.intersectsSphere(_sph);
-}
 const allCrowds = [zCrowds, zCrowdsLo, zCrowdsLo2].flat(2);
 /** Per-frame view numbers shared by the per-zombie draw (no closure per frame). */
 const fv = { a: 1, lag: 0, near2: 0, far2: 0, cx: 0, cy2: 0, cz: 0 };

@@ -1,7 +1,7 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages. The sim never calls these itself.
 
 import { BLD } from './buildings.ts';
-import { camShake } from './camera.ts';
+import { camShake, inView } from './camera.ts';
 import { WAVES } from './data/game.ts';
 import { UDEF } from './data/units.ts';
 import { TEST } from './env.ts';
@@ -12,7 +12,6 @@ import { bossShown, endResult, msg } from './hud/state.ts';
 import { fxBlood, fxDust, fxSparks, R } from './particles.ts';
 import { Snd } from './sound.ts';
 import { UNIT_KEYS } from './units.ts';
-import { inView } from './zombie-view.ts';
 
 const SIDE_NAMES = ['东', '西', '南', '北'];
 // presentation-only state
