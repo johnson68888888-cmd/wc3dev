@@ -1,7 +1,6 @@
 // Rigid skinning: merges a jointed rig's meshes into one skinned mesh per material (each vertex follows one joint).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { collect, commonAttributes, copyIn } from './bake.ts';
+import { bakeMeshes } from './bake.ts';
 
 /** Index of the nearest ancestor of `o` (itself included) that owns a bone. */
 function ownerOf(o: THREE.Object3D, boneOf: ReadonlyMap<THREE.Object3D, number>): number {
@@ -12,9 +11,8 @@ function ownerOf(o: THREE.Object3D, boneOf: ReadonlyMap<THREE.Object3D, number>)
   return 0;
 }
 
-/** Root-space copy with every vertex bound to bone `bone` (weight 1). */
-function boundCopy(m: THREE.Mesh, inv: THREE.Matrix4, keep: ReadonlySet<string>, bone: number): THREE.BufferGeometry {
-  const g = copyIn(m, new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), keep);
+/** Binds every vertex of `g` to bone `bone` (weight 1). */
+function bound(g: THREE.BufferGeometry, bone: number): THREE.BufferGeometry {
   const n = g.getAttribute('position').count;
   const idx = new Uint16Array(n * 4);
   const w = new Float32Array(n * 4);
@@ -27,13 +25,8 @@ function boundCopy(m: THREE.Mesh, inv: THREE.Matrix4, keep: ReadonlySet<string>,
   return g;
 }
 
-function skinned(like: THREE.Mesh, geos: THREE.BufferGeometry[]): THREE.SkinnedMesh {
-  const geo = mergeGeometries(geos);
-  if (!geo) throw new Error('bakeRigid: geometries could not be merged');
-  for (const g of geos) g.dispose();
-  const m = new THREE.SkinnedMesh(geo, like.material);
-  m.castShadow = like.castShadow;
-  m.receiveShadow = like.receiveShadow;
+function skinned(geo: THREE.BufferGeometry, mat: THREE.Material): THREE.SkinnedMesh {
+  const m = new THREE.SkinnedMesh(geo, mat);
   // the pose moves parts far from the bind-pose bounds; one model, so culling it as a whole gains little
   m.frustumCulled = false;
   return m;
@@ -45,10 +38,6 @@ function skinned(like: THREE.Mesh, geos: THREE.BufferGeometry[]): THREE.SkinnedM
  * before. Call once, in the rest pose. Materials that read `positionGeometry` see `root`-space bind-pose positions.
  */
 export function bakeRigid(root: THREE.Object3D, joints: ReadonlySet<THREE.Object3D>): THREE.SkinnedMesh[] {
-  root.updateMatrixWorld(true);
-  const inv = root.matrixWorld.clone().invert();
-  const found: THREE.Mesh[] = [];
-  collect(root, new Set(), found);
   const bones: THREE.Bone[] = [];
   const boneOf = new Map<THREE.Object3D, number>();
   for (const o of [root, ...joints]) {
@@ -56,15 +45,8 @@ export function bakeRigid(root: THREE.Object3D, joints: ReadonlySet<THREE.Object
     bones.push(new THREE.Bone());
     o.add(bones[bones.length - 1]);
   }
-  const key = (m: THREE.Mesh): string => `${(m.material as THREE.Material).uuid}|${m.castShadow}|${m.receiveShadow}`;
-  const out: THREE.SkinnedMesh[] = [];
-  for (const meshes of Map.groupBy(found, key).values()) {
-    const keep = commonAttributes(meshes);
-    const geos = meshes.map((m) => boundCopy(m, inv, keep, ownerOf(m.parent as THREE.Object3D, boneOf)));
-    out.push(skinned(meshes[0], geos));
-  }
-  for (const m of found) m.removeFromParent();
-  for (const m of out) root.add(m);
+  const bind = (m: THREE.Mesh, g: THREE.BufferGeometry) => bound(g, ownerOf(m.parent as THREE.Object3D, boneOf));
+  const out = bakeMeshes(root, new Set(), bind, skinned);
   root.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(bones);
   for (const m of out) m.bind(skeleton);

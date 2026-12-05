@@ -9,7 +9,7 @@ function bakeable(o: THREE.Object3D): o is THREE.Mesh {
 }
 
 /** Indexed copy transformed by `mat`, keeping only `keep` attributes. */
-export function copyIn(m: THREE.Mesh, mat: THREE.Matrix4, keep: ReadonlySet<string>): THREE.BufferGeometry {
+function copyIn(m: THREE.Mesh, mat: THREE.Matrix4, keep: ReadonlySet<string>): THREE.BufferGeometry {
   const src = m.geometry.index ? m.geometry : mergeVertices(m.geometry);
   const g = new THREE.BufferGeometry();
   for (const k of keep) g.setAttribute(k, (src.getAttribute(k) as THREE.BufferAttribute).clone());
@@ -18,7 +18,7 @@ export function copyIn(m: THREE.Mesh, mat: THREE.Matrix4, keep: ReadonlySet<stri
 }
 
 /** Attribute names every geometry in the bucket has (always includes position and normal). */
-export function commonAttributes(meshes: readonly THREE.Mesh[]): Set<string> {
+function commonAttributes(meshes: readonly THREE.Mesh[]): Set<string> {
   let keep = new Set(Object.keys(meshes[0].geometry.attributes));
   for (const m of meshes) keep = keep.intersection(new Set(Object.keys(m.geometry.attributes)));
   keep.delete('uv1');
@@ -26,12 +26,48 @@ export function commonAttributes(meshes: readonly THREE.Mesh[]): Set<string> {
 }
 
 /** Visible plain meshes under `o`, not descending into `stops` (they move on their own). */
-export function collect(o: THREE.Object3D, stops: ReadonlySet<THREE.Object3D>, out: THREE.Mesh[]): void {
+function collect(o: THREE.Object3D, stops: ReadonlySet<THREE.Object3D>, out: THREE.Mesh[]): void {
   for (const c of o.children) {
     if (!c.visible || stops.has(c)) continue;
     if (bakeable(c)) out.push(c);
     collect(c, stops, out);
   }
+}
+
+/** Takes mesh `m`'s root-space copy `g` (common attributes only) and returns it, e.g. with extra attributes. */
+export type BakeCopy = (m: THREE.Mesh, g: THREE.BufferGeometry) => THREE.BufferGeometry;
+
+/**
+ * Shared by `bakeStatic` / `bakeRigid`: merges the visible plain meshes under `root` (skipping `stops`) into one
+ * mesh per (material, castShadow, receiveShadow), built by `make`, and swaps them in under `root`.
+ */
+export function bakeMeshes<M extends THREE.Mesh>(
+  root: THREE.Object3D,
+  stops: ReadonlySet<THREE.Object3D>,
+  extra: BakeCopy,
+  make: (geo: THREE.BufferGeometry, mat: THREE.Material) => M,
+): M[] {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert();
+  const found: THREE.Mesh[] = [];
+  collect(root, stops, found);
+  const key = (m: THREE.Mesh): string => `${(m.material as THREE.Material).uuid}|${m.castShadow}|${m.receiveShadow}`;
+  const out: M[] = [];
+  for (const meshes of Map.groupBy(found, key).values()) {
+    const keep = commonAttributes(meshes);
+    const geos = meshes.map((m) => extra(m, copyIn(m, new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), keep)));
+    const geo = mergeGeometries(geos);
+    if (!geo) throw new Error('bake: geometries could not be merged');
+    for (const g of geos) g.dispose();
+    const like = meshes[0];
+    const m = make(geo, like.material as THREE.Material);
+    m.castShadow = like.castShadow;
+    m.receiveShadow = like.receiveShadow;
+    out.push(m);
+  }
+  for (const m of found) m.removeFromParent();
+  for (const m of out) root.add(m);
+  return out;
 }
 
 /**
@@ -41,28 +77,10 @@ export function collect(o: THREE.Object3D, stops: ReadonlySet<THREE.Object3D>, o
  * `root`-space positions. Returns the merged meshes.
  */
 export function bakeStatic(root: THREE.Object3D, stops: ReadonlySet<THREE.Object3D> = new Set()): THREE.Mesh[] {
-  root.updateMatrixWorld(true);
-  const inv = root.matrixWorld.clone().invert();
-  const found: THREE.Mesh[] = [];
-  collect(root, stops, found);
-  const key = (m: THREE.Mesh): string => `${(m.material as THREE.Material).uuid}|${m.castShadow}|${m.receiveShadow}`;
-  const out: THREE.Mesh[] = [];
-  for (const meshes of Map.groupBy(found, key).values()) {
-    const keep = commonAttributes(meshes);
-    const geos = meshes.map((m) => copyIn(m, new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), keep));
-    out.push(merged(meshes[0], geos));
-  }
-  for (const m of found) m.removeFromParent();
-  for (const m of out) root.add(m);
-  return out;
-}
-
-function merged(like: THREE.Mesh, geos: THREE.BufferGeometry[]): THREE.Mesh {
-  const geo = mergeGeometries(geos);
-  if (!geo) throw new Error('bakeStatic: geometries could not be merged');
-  for (const g of geos) g.dispose();
-  const m = new THREE.Mesh(geo, like.material);
-  m.castShadow = like.castShadow;
-  m.receiveShadow = like.receiveShadow;
-  return m;
+  return bakeMeshes(
+    root,
+    stops,
+    (_m, g) => g,
+    (geo, mat) => new THREE.Mesh(geo, mat),
+  );
 }
