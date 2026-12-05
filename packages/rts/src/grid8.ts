@@ -36,19 +36,19 @@ export function step8(g: GridRules, ix: number, iz: number, k: number): number {
   return nz * n + nx;
 }
 
-/** Nearest non-solid cell to c by square rings, up to `rings` away, or -1. */
-export function nearestOpen(g: GridRules, c: number, rings: number): number {
+/** Nearest non-solid cell to c that passes `ok`, by square rings up to `rings` away, or -1. */
+export function nearestOpen(g: GridRules, c: number, rings: number, ok = (_c: number): boolean => true): number {
   const ix = c % g.n;
   const iz = (c / g.n) | 0;
   for (let r = 1; r <= rings; r++) {
-    const nc = openOnRing(g, ix, iz, r);
+    const nc = openOnRing(g, ix, iz, r, ok);
     if (nc >= 0) return nc;
   }
   return -1;
 }
 
-/** First non-solid cell (row by row) on the square ring r cells around (ix, iz), or -1. */
-function openOnRing(g: GridRules, ix: number, iz: number, r: number): number {
+/** First non-solid cell passing ok (row by row) on the square ring r cells around (ix, iz), or -1. */
+function openOnRing(g: GridRules, ix: number, iz: number, r: number, ok: (c: number) => boolean): number {
   const n = g.n;
   for (let dz = -r; dz <= r; dz++)
     for (let dx = -r; dx <= r; dx++) {
@@ -56,7 +56,7 @@ function openOnRing(g: GridRules, ix: number, iz: number, r: number): number {
       const nx = ix + dx;
       const nz = iz + dz;
       if (nx < 0 || nz < 0 || nx >= n || nz >= n) continue;
-      if (!g.solid(nz * n + nx)) return nz * n + nx;
+      if (!g.solid(nz * n + nx) && ok(nz * n + nx)) return nz * n + nx;
     }
   return -1;
 }

@@ -21,7 +21,8 @@ const field = createFlowField(rules); // field.dist / field.next: cost to and ne
 field.reset(); for (const c of goals) field.source(c); field.spread();
 const astar = createGridAStar(rules); // over non-solid cells, octile heuristic
 if (astar.search(s, t, 40000)) walk(astar.cells(s, t, reuse)); // cells after s up to t
-nearestOpen(rules, c, 11); // nearest non-solid cell within 11 rings, or -1
+nearestOpen(rules, c, 11, ok?); // nearest non-solid cell (passing ok) within 11 rings, or -1
+const regions = createGridRegions(rules); regions.update(); // regions.id[a] === regions.id[b]: b is reachable
 const k = line4(ax, az, bx, bz, xzPairs); // 4-connected cells a → b (wall drags)
 eachDiscCell(n, ix, iz, 9.5, (c) => claim(c)); // cells with dx² + dz² ≤ r², row by row
 ```

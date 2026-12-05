@@ -1,8 +1,8 @@
 // Zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers, on @wc3dev/rts grids.
 import { hypot } from '@wc3dev/core';
-import { createFlowField, createGridAStar, nearestOpen } from '@wc3dev/rts/sim';
+import { createFlowField, createGridAStar, createGridRegions, nearestOpen } from '@wc3dev/rts/sim';
 import { BLD } from './buildings.ts';
-import { blockedAt, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, N } from './grid.ts';
+import { blockedAt, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, LAYOUT, N } from './grid.ts';
 
 /** A soldier path: world-space waypoints. */
 export type Path = [number, number][];
@@ -34,21 +34,37 @@ export function computeFlow(): void {
 
 const grid = { n: N, solid };
 const search = createGridAStar(grid);
+const regions = createGridRegions(grid);
+const seen = { ver: -1 };
 const cells: number[] = [];
-/** Soldier path from (sx, sz) to (tx, tz), or null; a blocked target moves to the nearest free cell. */
+/**
+ * Soldier path from (sx, sz) to (tx, tz), or null. A target that is blocked or cut off from the start moves to the
+ * nearest cell the start can reach: no search ever runs to maxIter looking for an unreachable cell.
+ */
 export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 40000): Path | null {
   const s = cellIdx(sx, sz);
-  let t = cellIdx(tx, tz);
-  if (s < 0 || t < 0) return null;
-  if (gBlock[t] !== 0) {
-    t = nearestFree(t);
-    if (t < 0) return null;
-  }
-  if (!search.search(s, t, maxIter)) return null;
-  return stringPull(search.cells(s, t, cells), t, sx, sz, tx, tz);
+  const t0 = cellIdx(tx, tz);
+  if (s < 0 || t0 < 0) return null;
+  const t = reachableGoal(s, t0);
+  if (t < 0 || !search.search(s, t, maxIter)) return null;
+  const path = search.cells(s, t, cells);
+  return t === t0 ? stringPull(path, sx, sz, tx, tz) : stringPull(path, sx, sz, cellX(t), cellZ(t));
 }
-/** Waypoints along the found cells, dropping those visible from the previous kept one; ends at the target. */
-function stringPull(path: readonly number[], t: number, sx: number, sz: number, tx: number, tz: number): Path {
+/** t, or the nearest free cell within 11 rings that s can reach, or -1. */
+function reachableGoal(s: number, t: number): number {
+  if (seen.ver !== LAYOUT.ver) {
+    regions.update();
+    seen.ver = LAYOUT.ver;
+  }
+  // a soldier on a blocked cell gets pushed out to the nearest free one: plan from that one's region
+  const from = gBlock[s] === 0 ? s : nearestFree(s);
+  if (from < 0) return -1;
+  const home = regions.id[from];
+  if (regions.id[t] === home) return t;
+  return nearestOpen(grid, t, 11, (c) => regions.id[c] === home);
+}
+/** Waypoints along the found cells, dropping those visible from the previous kept one; ends at (tx, tz). */
+function stringPull(path: readonly number[], sx: number, sz: number, tx: number, tz: number): Path {
   const out: Path = [];
   let px = sx;
   let pz = sz;
@@ -62,10 +78,7 @@ function stringPull(path: readonly number[], t: number, sx: number, sz: number, 
     px = wx;
     pz = wz;
   }
-  if (out.length) {
-    out[out.length - 1] = [tx, tz];
-    if (gBlock[cellIdx(tx, tz)] !== 0) out[out.length - 1] = [cellX(t), cellZ(t)];
-  }
+  if (out.length) out[out.length - 1] = [tx, tz];
   return out;
 }
 function losFree(x0: number, z0: number, x1: number, z1: number): boolean {

@@ -1,7 +1,7 @@
-// Flow-field rules: walkers reach the camp, detour through gaps, break walls when fully enclosed.
+// Path rules: walkers reach the camp, detour through gaps, break walls; soldier paths cross the map or stop short.
 import { expect, test } from 'vitest';
 import { BLD } from './buildings.ts';
-import { computeFlow, fDist, fNext } from './flow.ts';
+import { astar, computeFlow, fDist, fNext } from './flow.ts';
 import { cellIdx, gBld, gBlock } from './grid.ts';
 import { freeNear, freshGame, runSim, wallRing } from './test-fixtures.ts';
 import { Z, zSpawn } from './zombies.ts';
@@ -38,4 +38,20 @@ test('a closed palisade ring stays reachable; walkers break in', () => {
     return false;
   };
   expect(runSim(30, inside)).toBe(true);
+});
+
+test('a soldier path crosses the map', () => {
+  freshGame();
+  const [tx, tz] = freeNear(-80, -80);
+  const path = astar(...freeNear(3, 3), tx, tz);
+  expect(path?.at(-1)).toEqual([tx, tz]);
+});
+
+test('an order past a closed wall ring ends inside it, by the wall', () => {
+  freshGame();
+  wallRing('swall', 89, 89, 103, 103);
+  // the ring's east side is cell 103 (x 7.5): a target at x 10 is cut off from the camp
+  const path = astar(...freeNear(3, 0), 10, 0.5);
+  expect(path?.at(-1)?.[0]).toBe(6.5);
+  expect(astar(...freeNear(3, 0), 40, 0.5)).toBeNull();
 });

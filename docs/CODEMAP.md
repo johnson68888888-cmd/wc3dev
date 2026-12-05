@@ -168,6 +168,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/rts/src/flow-field.ts` multi-source Dijkstra flow field (distance and next cell to the nearest source).
 - `packages/rts/src/grid-astar.ts` grid A* over non-solid cells, octile heuristic.
 - `packages/rts/src/grid-path.test.ts` Vitest: flow field costs / corners / canonical ties, A* paths, nearest open cell.
+- `packages/rts/src/grid-regions.test.ts` Vitest: region labels (4-connected, walls split), nearestOpen filter.
+- `packages/rts/src/grid-regions.ts` connected regions of non-solid cells: reachability before a search.
 - `packages/sfx/README.md` @wc3dev/sfx API and example.
 - `packages/sfx/package.json` @wc3dev/sfx package manifest.
 - `packages/sfx/src/index.ts` public API.
