@@ -8,7 +8,7 @@ import { G } from './game-state.ts';
 import { blockedAt, cellIdx, cx2w, N } from './grid.ts';
 import { fireProj } from './projectiles.ts';
 import { SOL, type Soldier, trainStep } from './units.ts';
-import { Z, zEach, zNearest, zSpawn } from './zombies.ts';
+import { Z, zGather, zHitD2, zHits, zNearest, zSpawn } from './zombies.ts';
 
 /** Advances every soldier by dt, then barracks training. */
 export function uUpdate(dt: number): void {
@@ -101,25 +101,34 @@ function followPath(s: Soldier, dt: number): void {
   s.yaw += angDiff(s.yaw, Math.atan2(dx / d, dz / d)) * Math.min(1, dt * 10);
 }
 
-// zombie push scratch: a module-level visitor instead of a closure per soldier (hot path)
-const push = { x: 0, z: 0, px: 0, pz: 0 };
-function zombiePush(j: number, d2: number): void {
-  if (Z.state[j] === 2) return;
-  const rr = 0.3 + ZT[Z.type[j]].rad;
-  if (d2 >= rr * rr || d2 <= 1e-6) return;
-  const d = Math.sqrt(d2);
-  const p = ((rr - d) / d) * 0.5;
-  push.px += (push.x - Z.x[j]) * p;
-  push.pz += (push.z - Z.z[j]) * p;
+/** Push out of overlapping living zombies (an inline loop over gathered hits: a visitor's d2 argument is boxed). */
+function zombiePush(s: Soldier): void {
+  const x = s.x;
+  const z = s.z;
+  const n = zGather(x, z, 1.2);
+  const hits = zHits();
+  const hd2 = zHitD2();
+  for (let k = 0; k < n; k++) {
+    const j = hits[k];
+    if (Z.state[j] === 2) continue;
+    const rr = 0.3 + ZT[Z.type[j]].rad;
+    const d2 = hd2[k];
+    if (d2 >= rr * rr || d2 <= 1e-6) continue;
+    const d = Math.sqrt(d2);
+    const p = ((rr - d) / d) * 0.5;
+    push.px += (x - Z.x[j]) * p;
+    push.pz += (z - Z.z[j]) * p;
+  }
 }
 
+// push accumulator (module scratch: no allocation per soldier)
+const push = { px: 0, pz: 0 };
 /** Separation from other soldiers, zombies push soldiers a little (no walking through crowds), then move. */
 function pushApart(s: Soldier, dt: number): void {
-  push.x = s.x;
-  push.z = s.z;
   push.px = 0;
   push.pz = 0;
-  for (const o of SOL) {
+  for (let k = 0; k < SOL.length; k++) {
+    const o = SOL[k];
     if (o === s || !o.alive) continue;
     const dx = s.x - o.x;
     const dz = s.z - o.z;
@@ -130,7 +139,7 @@ function pushApart(s: Soldier, dt: number): void {
     push.px += dx * p;
     push.pz += dz * p;
   }
-  zEach(s.x, s.z, 1.2, zombiePush);
+  zombiePush(s);
   const pl = hypot(push.px, push.pz);
   const pm = 2.5 * dt + 0.02;
   const k = pl > pm ? pm / pl : 1;

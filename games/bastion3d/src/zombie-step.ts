@@ -223,7 +223,10 @@ function move(i: number, dt: number, T: ZombieDef): void {
 
 function soldierNear(x: number, z: number, r: number): boolean {
   const rr = r * r;
-  for (const s of SOL) if (s.alive && (s.x - x) ** 2 + (s.z - z) ** 2 < rr) return true;
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k];
+    if (s.alive && (s.x - x) ** 2 + (s.z - z) ** 2 < rr) return true;
+  }
   return false;
 }
 
