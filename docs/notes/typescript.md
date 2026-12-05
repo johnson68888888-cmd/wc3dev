@@ -8,3 +8,6 @@
 - `--isolatedDeclarations` (would enforce explicit types on every export) panics in tsc 7.0.2
   ("Unhandled case in Node.Text: *ast.CallExpression"). Biome's `nursery/useExplicitType` is no substitute:
   it also flags data tables and contextually typed callbacks (272 hits). Retry the tsc flag on a later version.
+- `noUncheckedIndexedAccess` is off on purpose (hot loops index typed arrays everywhere): `a[i]` is already
+  `number` / `T`. Don't write `a[i] as number` or `(list[i] as T)`; casts are for narrowing, literal widening and
+  branded ids only.
