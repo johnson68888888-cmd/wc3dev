@@ -8,7 +8,7 @@ import { modelFor } from './building-models.ts';
 import { BLD, type Building, type Footprint, footprint, placeCheck, sawPreview } from './buildings.ts';
 import { groundAt, input, toScreen } from './camera.ts';
 import { command } from './commands.ts';
-import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
+import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey } from './data/buildings.ts';
 import { G } from './game-state.ts';
 import { cellIdx, gBld, gBlock, HALF, N, terrData } from './grid.ts';
 import { showPlaceTip } from './hud/place-tip.tsx';
@@ -128,7 +128,7 @@ export function placeUpdate(): void {
   if (fp && (def.range || def.key === 'saw')) {
     rangeRing.visible = true;
     rangeRing.position.set(fp.cx, 0.07, fp.cz);
-    rangeRing.scale.setScalar(def.range || 9);
+    rangeRing.scale.setScalar(def.range || BLD_RULES.sawReach);
   } else rangeRing.visible = false;
   const trees = def.key === 'saw' && fp ? sawPreview(fp.cx, fp.cz) : -1;
   showPlaceTip(def, buildableCount(), trees, place.reason, input.pointer.x, input.pointer.y);

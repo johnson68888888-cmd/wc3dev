@@ -1,7 +1,8 @@
 // Soldier store: spawning, damage, group orders in formation, barracks training rules. No three / DOM.
 import { TAU } from '@wc3dev/core';
 import { BLD, type Building } from './buildings.ts';
-import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
+import { BLD_RULES } from './data/buildings.ts';
+import { SOLDIER, UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { astar, nearestFree, type Path } from './flow.ts';
 import { G } from './game-state.ts';
@@ -149,7 +150,7 @@ export function uOrder(units: Iterable<Soldier>, x: number, z: number): void {
   if (!list.length) return;
   const n = list.length;
   const cols = Math.ceil(Math.sqrt(n));
-  const sp = 1.3;
+  const sp = SOLDIER.formation;
   let mx = 0;
   let mz = 0;
   for (const s of list) {
@@ -185,7 +186,7 @@ function freeGoal(tx: number, tz: number, fx: number, fz: number): [number, numb
 export function trainCheck(b: Building | undefined, key: string): string {
   const def = UDEF[key as UnitKey];
   if (!def || !b?.alive || !b.done || b.def.key !== 'barracks') return '无法训练';
-  if (b.queue.length >= 6) return '队列已满';
+  if (b.queue.length >= BLD_RULES.queue) return '队列已满';
   if (G.gold < def.gold || G.wood < def.wood) return '资源不足';
   if (popUsed() + def.pop > G.popCap) return '人口不足，请建造民居';
   return '';

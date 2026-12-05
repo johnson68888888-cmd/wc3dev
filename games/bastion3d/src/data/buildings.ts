@@ -171,6 +171,28 @@ export const UPG: Partial<Record<BuildingKey, readonly LevelDef[]>> = {
   ],
   ballista: [{ gold: 160, wood: 80, hp: 900, range: 21, dmg: 50, rate: 1.8, splash: 3.3, model: 'ballista2' }],
 };
+/** Building rules: sites, sawmills, training, demolition, repair, fallen houses. */
+export const BLD_RULES = {
+  /** a construction site starts at this fraction of full hp */
+  siteHp: 0.1,
+  /** a sawmill claims up to sawTrees unclaimed trees within sawReach cells; wood per tick: trees / treesPerWood,
+   * at most sawWood */
+  sawReach: 9,
+  sawTrees: 32,
+  treesPerWood: 4,
+  sawWood: 8,
+  /** barracks training queue length */
+  queue: 6,
+  /** demolishing refunds this fraction of the invested cost */
+  refund: 0.5,
+  /** a full repair costs this fraction of the invested cost and takes max(repairMinT, build time) s; half speed for
+   * repairHitT s after each hit */
+  repairCost: 0.5,
+  repairMinT: 5,
+  repairHitT: 1.5,
+  /** a destroyed house releases this many walkers */
+  houseZombies: 4,
+} as const satisfies Record<string, number>;
 /** Tower arrows and ballista bolts: projectile, muzzle height / offset m, re-scan delay s while nothing is in range. */
 export const SHOTS = {
   arrow: { spd: 40 },

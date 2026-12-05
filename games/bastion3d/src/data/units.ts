@@ -65,6 +65,8 @@ export const SOLDIER = {
   shotY: 1.35,
   arrow: { spd: 45 },
   sniperShot: { spd: 70, arc: 0.3, scale: 1.3 },
+  /** formation spacing of a move order, m */
+  formation: 1.3,
   /** re-path to the order goal after this many s of barely moving */
   stuckT: 1.5,
 } as const;

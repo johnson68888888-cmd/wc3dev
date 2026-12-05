@@ -2,7 +2,7 @@
 import { bossReset } from './boss-state.ts';
 import { BLD, bDestroy, placeBuilding, territoryUpdate } from './buildings.ts';
 import { CMD } from './commands.ts';
-import { ECO_TICK } from './data/game.ts';
+import { ECO_TICK, START_RANGERS } from './data/game.ts';
 import { EV } from './events.ts';
 import { computeFlow } from './flow.ts';
 import { freshState, G, gameOver } from './game-state.ts';
@@ -70,7 +70,7 @@ export function newGame(diff: number, seed = 1): void {
   placeBuilding('cc', 0, 0, true);
   territoryUpdate();
   LAYOUT.wallVer++;
-  for (let k = 0; k < 4; k++) uSpawn('ranger', -1.5 + k, 4.2);
+  for (let k = 0; k < START_RANGERS; k++) uSpawn('ranger', k - (START_RANGERS - 1) / 2, 4.2);
   computeFlow();
   FLOW.last = 0;
   FLOW.soft = false;

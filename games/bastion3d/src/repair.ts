@@ -2,7 +2,7 @@
 import type { Building } from './buildings.ts';
 import { BLD } from './buildings.ts';
 import { costText } from './cost-text.ts';
-import { type Cost, REPAIR_BASE, UPG } from './data/buildings.ts';
+import { BLD_RULES, type Cost, REPAIR_BASE, UPG } from './data/buildings.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { FLOW, LAYOUT } from './grid.ts';
@@ -22,14 +22,14 @@ export function investedCost(b: Building): Cost {
   return { gold, wood };
 }
 
-/** Cost to bring b back to full: half the invested cost, scaled by missing hp; null if b needs no repair. */
+/** Cost to bring b back to full: part of the invested cost, scaled by missing hp; null if b needs no repair. */
 export function repairCost(b: Building | undefined): Cost | null {
   if (!b?.alive || !b.done || b.rep > 0) return null;
   const miss = 1 - b.hp / b.mhp;
   if (miss < 0.01) return null;
   const c = investedCost(b);
-  const gold = Math.ceil(c.gold * 0.5 * miss);
-  const wood = Math.ceil(c.wood * 0.5 * miss);
+  const gold = Math.ceil(c.gold * BLD_RULES.repairCost * miss);
+  const wood = Math.ceil(c.wood * BLD_RULES.repairCost * miss);
   return { gold, wood: gold + wood ? wood : 1 };
 }
 
@@ -80,9 +80,10 @@ export function repairApply(list: readonly Building[]): void {
   EV.emit(E.repairsStarted, 0, 0, 0, n, list.length);
 }
 
-/** Each step while b.rep > 0: full repair takes max(5, build time) s; half speed while under attack. */
+/** Each step while b.rep > 0: full repair takes max(repairMinT, build time) s; half speed while under attack. */
 export function repairStep(b: Building, dt: number): void {
-  const rate = (b.mhp / Math.max(5, b.def.bt)) * (G.time - b.hitT < 1.5 ? 0.5 : 1);
+  const slow = G.time - b.hitT < BLD_RULES.repairHitT ? 0.5 : 1;
+  const rate = (b.mhp / Math.max(BLD_RULES.repairMinT, b.def.bt)) * slow;
   const amt = Math.min(b.rep, rate * dt);
   b.hp = Math.min(b.mhp, b.hp + amt);
   b.rep -= amt;

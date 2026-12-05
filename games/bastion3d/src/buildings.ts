@@ -1,6 +1,6 @@
 // Building sim: placement, construction, sawmills, territory, damage, destruction. No three / DOM.
 import { eachDiscCell } from '@wc3dev/rts/sim';
-import { BDEF, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
+import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
 import type { UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { G, gameOver } from './game-state.ts';
@@ -111,7 +111,7 @@ export function placeBuilding(key: BuildingKey, x: number, z: number, instant = 
     x: fp.cx,
     z: fp.cz,
     cells: fp.cells,
-    hp: instant ? def.hp : Math.max(1, def.hp * 0.1),
+    hp: instant ? def.hp : Math.max(1, def.hp * BLD_RULES.siteHp),
     mhp: def.hp,
     lv: 1,
     st: def,
@@ -163,9 +163,9 @@ export function constructStep(b: Building, dt: number): void {
   onBuildingDone(b);
 }
 
-/** Calls fn(c) for every map cell within 9 cells of world (x, z), row by row. */
+/** Calls fn(c) for every map cell within sawmill reach of world (x, z), row by row. */
 function eachSawCell(x: number, z: number, fn: (c: number) => void): void {
-  eachDiscCell(N, Math.floor(x + HALF), Math.floor(z + HALF), 9, fn);
+  eachDiscCell(N, Math.floor(x + HALF), Math.floor(z + HALF), BLD_RULES.sawReach, fn);
 }
 
 /** Trees in sawmill range not claimed by another sawmill. */
@@ -180,11 +180,11 @@ export function sawPreview(x: number, z: number, ignore = -1): number {
 function sawClaim(b: Building): void {
   b.trees = [];
   eachSawCell(b.x, b.z, (c) => {
-    if (gBlock[c] !== 1 || gClaim[c] >= 0 || b.trees.length >= 32) return;
+    if (gBlock[c] !== 1 || gClaim[c] >= 0 || b.trees.length >= BLD_RULES.sawTrees) return;
     gClaim[c] = b.id;
     b.trees.push(c);
   });
-  b.woodRate = Math.min(8, Math.floor(b.trees.length / 4));
+  b.woodRate = Math.min(BLD_RULES.sawWood, Math.floor(b.trees.length / BLD_RULES.treesPerWood));
 }
 
 const claimTerritory = (c: number): void => {
@@ -231,7 +231,8 @@ export function bDestroy(b: Building, quiet = false): void {
   if (quiet) return;
   EV.emit(E.bldDestroyed, b.x, 0, b.z, 0, b.id);
   if (b.def.key === 'house') {
-    for (let k = 0; k < 4; k++) zSpawn(0, b.x + (SR.buildings() - 0.5) * 2.4, b.z + (SR.buildings() - 0.5) * 2.4, true);
-    G.infected += 4;
+    const n = BLD_RULES.houseZombies;
+    for (let k = 0; k < n; k++) zSpawn(0, b.x + (SR.buildings() - 0.5) * 2.4, b.z + (SR.buildings() - 0.5) * 2.4, true);
+    G.infected += n;
   } else if (b.def.key === 'cc') gameOver(false);
 }

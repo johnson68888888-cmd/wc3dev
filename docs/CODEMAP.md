@@ -225,12 +225,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: gaits per kind (walk / attack / death / idle) for crowdPosition, skin shading, veins, eyes, rim.
 - `games/bastion3d/src/crowd-models.ts` crowd geometry: zombie variants (near / far LOD), ranger, sniper, attack pivots.
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
-- `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrade levels, repair base, wall upgrade cost, tower / ballista shots (SHOTS).
+- `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrade levels, repair base, wall upgrade cost, tower / ballista shots (SHOTS), building rules (BLD_RULES: sawmills, queue, refund, repair).
 - `games/bastion3d/src/data/fx.ts` effect numbers: particle pools (size, colour, blending, motion).
-- `games/bastion3d/src/data/game.ts` game numbers: start resources, economy tick, wave schedule and mix, dormant groups.
+- `games/bastion3d/src/data/game.ts` game numbers: start resources and rangers, economy tick, wave schedule and mix, dormant groups.
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time; shared behaviour (SOLDIER).
 - `games/bastion3d/src/data/view.ts` View-only tuning: terrain grid, forest cells / LOD, detail levels, night stage, RTS camera, shake.
-- `games/bastion3d/src/data/zombies.ts` zombie type numbers (ZT), behaviour (ZOMBIE: waking, retarget, corpses) and boss behaviour (BOSS_DEF).
+- `games/bastion3d/src/data/zombies.ts` zombie type numbers (ZT), behaviour (ZOMBIE: waking, alarm, retarget, corpses) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
 - `games/bastion3d/src/errors.ts` first import of the entry: starts the devtools error overlay.

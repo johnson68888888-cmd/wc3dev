@@ -9,7 +9,7 @@ import {
   TAU,
 } from '@wc3dev/core';
 import { bossDied } from './boss-state.ts';
-import { ZT } from './data/zombies.ts';
+import { ZOMBIE, ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { cx2w, HALF, N } from './grid.ts';
@@ -183,7 +183,7 @@ export function distToCell(x: number, z: number, c: number): number {
 
 // ---------------------------------------------------------------- damage / waking
 const wakeVisit = (j: number): void => {
-  if (Z.state[j] === 0 && Z.wakeT[j] <= 0) Z.wakeT[j] = 0.25 + SR.zombies() * 1.2;
+  if (Z.state[j] === 0 && Z.wakeT[j] <= 0) Z.wakeT[j] = ZOMBIE.alarmMin + SR.zombies() * ZOMBIE.alarmRand;
 };
 /** Wakes a dormant zombie and alarms its group (staggered). */
 export function zWake(i: number): void {
@@ -191,7 +191,7 @@ export function zWake(i: number): void {
   Z.state[i] = 1;
   Z.mode[i] = 0;
   Z.think[i] = 0;
-  zEach(Z.x[i], Z.z[i], 8, wakeVisit);
+  zEach(Z.x[i], Z.z[i], ZOMBIE.alarmR, wakeVisit);
   EV.emit(E.zombieWake, Z.x[i], 0, Z.z[i]);
 }
 /** Damages zombie i; returns whether it died. */

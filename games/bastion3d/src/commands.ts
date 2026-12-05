@@ -1,7 +1,7 @@
 // Player commands: every state change from input, UI, tests and replays goes through this table.
 import { type CommandTable, createCommands } from '@wc3dev/core';
 import { BLD, type Building, bDestroy, footprint, placeBuilding, placeCheck } from './buildings.ts';
-import { BDEF, type BuildingKey } from './data/buildings.ts';
+import { BDEF, BLD_RULES, type BuildingKey } from './data/buildings.ts';
 import { WAVES } from './data/game.ts';
 import type { UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
@@ -42,8 +42,8 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (w, c) => {
       const b = BLD[c.id];
       const refund = investedCost(b);
-      w.gold += Math.floor(refund.gold / 2);
-      w.wood += Math.floor(refund.wood / 2);
+      w.gold += Math.floor(refund.gold * BLD_RULES.refund);
+      w.wood += Math.floor(refund.wood * BLD_RULES.refund);
       bDestroy(b, true);
       EV.emit(E.demolished, b.x, 0, b.z, 0, b.id);
     },

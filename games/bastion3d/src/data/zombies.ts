@@ -30,6 +30,10 @@ export const ZOMBIE = {
   think: 0.5,
   wakeFlow: 14,
   wakeSoldier: 11,
+  /** a waking zombie alarms sleepers within alarmR m; they follow after alarmMin..alarmMin+alarmRand s */
+  alarmR: 8,
+  alarmMin: 0.25,
+  alarmRand: 1.2,
   /** active: pick the nearest soldier within solRange m every retarget..2·retarget s */
   retarget: 0.25,
   solRange: 7,

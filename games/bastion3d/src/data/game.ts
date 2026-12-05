@@ -1,6 +1,8 @@
 // Game-level numbers: starting resources, economy tick, wave schedule and mix, dormant clusters. Balance changes go here.
 
 export const START = { gold: 250, wood: 150 } as const;
+/** Rangers standing in front of the command centre at the start. */
+export const START_RANGERS = 4;
 /** Seconds between income payouts. */
 export const ECO_TICK = 5;
 
