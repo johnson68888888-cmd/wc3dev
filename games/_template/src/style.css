@@ -1,4 +1,4 @@
-/* Template page look: full-window canvas, loading / error overlays, HUD bar and start menu. */
+/* Template page look: full-window canvas, loading overlay, HUD bar and start menu. */
 html,
 body {
   margin: 0;
@@ -26,15 +26,6 @@ body {
   text-align: center;
   background: #10161c;
   transition: opacity 0.6s;
-}
-#err {
-  position: fixed;
-  inset: 30% 16px auto;
-  padding: 14px;
-  background: #2a0f0a;
-  border-radius: 8px;
-  white-space: pre-wrap;
-  z-index: 5;
 }
 #hud {
   position: fixed;

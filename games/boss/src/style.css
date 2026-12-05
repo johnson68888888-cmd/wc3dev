@@ -144,20 +144,6 @@ button:focus-visible {
   background: var(--ground);
   transition: opacity 0.8s;
 }
-#err {
-  position: fixed;
-  left: 16px;
-  right: 16px;
-  top: 30%;
-  padding: 14px;
-  background: #2a0f0a;
-  color: var(--bone);
-  border: 1px solid #803020;
-  border-radius: 8px;
-  font: 13px / 1.5 var(--f-mono);
-  white-space: pre-wrap;
-  z-index: 5;
-}
 @media (max-width: 760px) {
   .hint {
     display: none;

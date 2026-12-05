@@ -18,14 +18,25 @@ export function rejectionText(reason: unknown): string {
   return `错误：${e?.stack ?? e?.message ?? String(reason)}`;
 }
 
+/** Readable on any game's background; fixed so a game's own CSS needs no rule for it. */
+const STYLE =
+  'position:fixed;inset:30% 16px auto;z-index:10;margin:0;padding:14px;background:#2a0f0a;color:#f0e4d8;' +
+  'border:1px solid #803020;border-radius:8px;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap';
+
 /**
- * Unhides `el` and appends each uncaught error / rejection to it, and a timeout note when `window.__ready` is not
- * set after `loadTimeoutMs` (unless WebGPU is missing: that message is shown elsewhere). Call it from the first
- * module the entry imports, so errors while the other modules build the world are caught too.
+ * Appends each uncaught error / rejection to a `<pre id="err">` box (created on the first report), and a timeout note
+ * when `window.__ready` is not set after `loadTimeoutMs` (unless WebGPU is missing: that message is shown elsewhere).
+ * Call it from the first module the entry imports, so errors while the other modules build the world are caught too.
  */
-export function errorOverlay(el: HTMLElement, loadTimeoutMs: number): void {
+export function errorOverlay(loadTimeoutMs: number): void {
+  let el: HTMLElement | null = null;
   const show = (msg: string): void => {
-    el.hidden = false;
+    if (!el) {
+      el = document.createElement('pre');
+      el.id = 'err';
+      el.style.cssText = STYLE;
+      document.body.append(el);
+    }
     el.textContent += `${msg}\n`;
   };
   window.addEventListener('error', (ev) => show(errorText(ev)));

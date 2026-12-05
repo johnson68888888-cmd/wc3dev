@@ -2,4 +2,4 @@
 import { errorOverlay } from '@wc3dev/devtools';
 import { LOAD_TIMEOUT_MS } from './data/view.ts';
 
-errorOverlay(document.getElementById('err') as HTMLElement, LOAD_TIMEOUT_MS);
+errorOverlay(LOAD_TIMEOUT_MS);
