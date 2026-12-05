@@ -79,6 +79,9 @@ const CARD_SEGS = [
   [1, 1],
 ] as const;
 
+/** Every n-th branch card is kept, n times as wide, per LOD: the distant shadow proxy keeps every other one. */
+const CARD_EVERY = [1, 1, 2] as const;
+
 /** `lod` > 0: coarser foliage from the same seed (same silhouette): fewer card segments, no inner layer. */
 export function pineGeos(seed: number, whorls = 9, lod: 0 | 1 | 2 = 0): PineGeo {
   const r = rng(seed);
@@ -94,7 +97,9 @@ export function pineGeos(seed: number, whorls = 9, lod: 0 | 1 | 2 = 0): PineGeo 
     for (let i = 0; i < k; i++) {
       const a = off + (i / k) * TAU + (r() - 0.5) * 0.4;
       const LL = L * (0.8 + r() * 0.35);
-      C.card(0, y, 0, a, LL, LL * 0.72 + 0.2, 0.18 + r() * 0.16, 0.05);
+      const droop = 0.18 + r() * 0.16;
+      if (i % CARD_EVERY[lod]) continue;
+      C.card(0, y, 0, a, LL, (LL * 0.72 + 0.2) * CARD_EVERY[lod], droop, 0.05);
       if (w < whorls - 2 && !far) C.card(0, y + 0.22, 0, a + Math.PI / k, LL * 0.62, LL * 0.5 + 0.15, 0.35, 0.12);
     }
   }

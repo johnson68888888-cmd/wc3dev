@@ -46,15 +46,15 @@ Read at the start of every session; update before finishing.
   and dependencies fail the check.
 - Adaptive quality: every game drives `autoQuality` (`packages/render/quality.ts`): the median frame interval
   of 30 frames steps down one ladder (pixel ratios above 1, then the game's `DETAIL` levels — shadow map 4096 →
-  1024, forest LOD distance × 0.5, half the grass tufts — alternating with ratios 1 … 0.6) when over budget × 1.2 and probes back up
-  after 4 windows at the refresh rate; a level that fails again is banned for twice as long. `#perf` shows the
-  devtools perf HUD (fps, frame ms, sim / cpu-render spans, draw calls, triangles, pixel ratio).
+  1024, forest LOD distance × 0.5, half the grass tufts — alternating with ratios 1 … 0.6) when over budget × 1.2
+  and probes back up after 4 windows at the refresh rate; a level that fails again is banned for twice as long.
+  `#perf` shows the devtools perf HUD (fps, frame ms, sim / cpu-render spans, draw calls, triangles, pixel ratio).
 - Forest in bastion3d is `InstanceCells` (`packages/render/cells.ts`): 32 m cells culled per pass, a coarse far LOD
   (foliage only: trunks hidden under the crowns) by distance to the cell rectangle (`data/view.ts`); shadows are
   cast only by coarse proxies on a separate 64 m grid on `SHADOW_LAYER`. Each cell is culled by its box against
   the one pass that draws it (main camera, or the moon's `stage.shadowFrustum()`; three's own per-mesh sphere test
   is loose for flat 64 m cells). Shadow proxies switch to flat cards (half the triangles) beyond the visible far-LOD
-  distance (dead trees also drop their twigs). Start view: 36.6 M → 4.1 M triangles per frame (main + shadow),
+  distance (dead trees also drop their twigs; pines keep every other branch card, twice as wide). Start view: 36.6 M → 4.1 M triangles per frame (main + shadow),
   118 draw calls (127 before building shadow proxies); lowest detail level 2.4 M, 108 calls (phone budget: 3 M,
   150). One pine variant casts every pine's shadow (scaled to each variant's height): half the shadow cell sets,
   so the cells shrank from 64 m to 40 m (tighter culling) for about the same draw calls.
@@ -69,7 +69,7 @@ Read at the start of every session; update before finishing.
   surface patterns are layers of one array texture pair and `SURF_MAT` picks the layer per vertex (`mergeLayers`).
   Flames (bastion3d buildings, boss torches) are one `Flames` instanced batch. A base of 60 buildings with 30
   soldiers and 300 zombies: 777 → 221 → 192 → 144 → 149 draw calls (5.0 M → 4.45 M triangles); at the cheapest
-  step 209 → 179 → 129 → 136 calls, 3.07 M → 2.84 M → 2.74 M → 2.67 M triangles (phone budget 150 / 3 M); no late
+  step 209 → 179 → 129 → 136 calls, 3.07 M → 2.84 M → 2.74 M → 2.67 M → 2.33 M triangles (phone budget 150 / 3 M); no late
   pipelines.
 - Terrain in both games is a procgeo `heightField`: fine grid over the play area, spacing growing towards the
   horizon (`GROUND` tables). bastion3d ground 180 k → 78 k triangles, boss 205 k → 68 k.
@@ -99,8 +99,8 @@ Read at the start of every session; update before finishing.
    sim step goes over budget (`npm run bench`).
 2. Rest of step 4: zombie crowd via compute; tune `DETAIL` levels (bloom, shadow distance) on real phones.
    Check the WebGPU backend on a real GPU (`#test` @perf); the cloud only runs the WebGL 2 backend.
-3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 136 calls / 2.67 M (phone 150 / 3 M).
-   Little headroom left on either: the shadow pass is about half the triangles (forest proxies about 1 M). Each model kind still draws its non-surface materials
+3. Draw calls: a 60-building base with 300 zombies at the cheapest step: 136 calls / 2.33 M (phone 150 / 3 M).
+   Calls are the tighter limit now (14 to spare). Each building model kind still draws its non-surface materials
    (metal, cloth, burlap, glow) separately.
    Scenario checks used for the numbers here are ad-hoc Playwright scripts; a `@perf` scenario test (base + 3000
    zombies) on a GPU machine would keep them.
