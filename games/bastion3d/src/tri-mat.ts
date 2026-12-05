@@ -6,13 +6,13 @@ import {
   clamp,
   dot,
   faceDirection,
-  int,
   mix,
   normalize,
   normalWorldGeometry,
   positionWorld,
   pow,
   texture,
+  uniform,
   uniformArray,
   vec3,
   vec4,
@@ -66,7 +66,8 @@ function layerParams(layers: readonly TriLayer[], li: THREE.Node<'int'>): [V4, V
  */
 export function triMat(T: Baked, layers: readonly TriLayer[], layer: number | null): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, roughness: 1 });
-  const li = layer === null ? attribute<'float'>(LAYER_ATTR).round().toInt() : int(layer);
+  // a fixed layer is a uniform, not a constant, so every single-layer material shares one shader program
+  const li = layer === null ? attribute<'float'>(LAYER_ATTR).round().toInt() : uniform(layer, 'int');
   const [pa, pb, pc, ti] = layerParams(layers, li);
   const wn = normalWorldGeometry;
   const bw0 = pow(abs(wn), vec3(4));

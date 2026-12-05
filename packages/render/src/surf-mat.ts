@@ -1,8 +1,20 @@
 // Procedural surface material (TSL): layered noise colour, crevices, veins / cracks / rust, bump and rage glow.
-import { abs, clamp, float, mix, positionGeometry, positionWorld, sin, smoothstep, vec3, vec4 } from 'three/tsl';
+import {
+  abs,
+  clamp,
+  float,
+  mix,
+  positionGeometry,
+  positionWorld,
+  sin,
+  smoothstep,
+  uniform,
+  vec3,
+  vec4,
+} from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { bumpNormal } from './bump.ts';
-import { sstep } from './math.ts';
+import { sstep, uRgb } from './math.ts';
 import { fbm, snoise } from './noise.ts';
 
 type F = THREE.Node<'float'>;
@@ -42,7 +54,9 @@ export interface SurfOpts {
   world?: boolean;
 }
 
-const v3 = (c: Rgb): THREE.Node<'vec3'> => vec3(c[0], c[1], c[2]);
+// the per-material numbers are uniforms, not constants, so materials of one kind share a shader program
+const v3 = uRgb;
+const v1 = (x: number): F => uniform(x);
 
 /** Three noise octaves at `P` (broad, medium, fine), crevices where the medium one dips, and a bump height. */
 export function surfNoise(P: THREE.Node<'vec3'>): { n1: F; n2: F; n3: F; crev: F; h: F } {
@@ -56,11 +70,11 @@ export function surfNoise(P: THREE.Node<'vec3'>): { n1: F; n2: F; n3: F; crev: F
 /** Noise layers shared by colour, roughness, normal and glow. */
 function layers(o: SurfOpts) {
   const pos = o.world ? positionWorld : positionGeometry;
-  const P = pos.mul(o.ns ?? 2);
+  const P = pos.mul(v1(o.ns ?? 2));
   const { n1, n2, n3, crev, h: h0 } = surfNoise(P);
   let col = mix(v3(o.a), v3(o.b), smoothstep(-0.35, 0.45, n1));
-  col = mix(col, v3(o.c), smoothstep(0.25, 0.75, n2).mul(o.cmix ?? 0.6));
-  col = mix(col.mul(n3.mul(0.2).add(0.9)), v3(o.d), crev.mul(o.dmix ?? 0.7));
+  col = mix(col, v3(o.c), smoothstep(0.25, 0.75, n2).mul(v1(o.cmix ?? 0.6)));
+  col = mix(col.mul(n3.mul(0.2).add(0.9)), v3(o.d), crev.mul(v1(o.dmix ?? 0.7)));
   let h: F = h0;
   let vein: F = float(0);
   let rust: F = float(0);
@@ -101,7 +115,7 @@ function glow(o: SurfOpts, L: ReturnType<typeof layers>, U: SurfUniforms): THREE
   const pulse = sin(U.uTime.mul(2.6).add(L.pos.y.mul(3)))
     .mul(0.35)
     .add(0.65);
-  const gl = U.uRage.mul(o.glowGain ?? 0).add(o.glowBase ?? 0);
+  const gl = U.uRage.mul(v1(o.glowGain ?? 0)).add(v1(o.glowBase ?? 0));
   const amount = o.kind === 'veins' ? L.vein.mul(pulse) : L.crev.mul(0.6).add(0.4);
   return v3(o.glow ?? [0, 0, 0])
     .mul(amount)
@@ -114,7 +128,7 @@ export function surfMat(o: SurfOpts, U: SurfUniforms): THREE.MeshPhysicalNodeMat
   const L = layers(o);
   m.colorNode = vec4(L.col, 1);
   let rough = clamp(
-    float(o.rough ?? 0.6)
+    v1(o.rough ?? 0.6)
       .add(L.crev.mul(0.15))
       .sub(L.vein.mul(0.35)),
     0.04,
@@ -122,10 +136,10 @@ export function surfMat(o: SurfOpts, U: SurfUniforms): THREE.MeshPhysicalNodeMat
   );
   if (o.kind === 'metal') {
     rough = mix(rough, 0.85, L.rust);
-    m.metalnessNode = mix(float(o.metal ?? 0), 0.1, L.rust);
+    m.metalnessNode = mix(v1(o.metal ?? 0), 0.1, L.rust);
   }
   m.roughnessNode = rough;
-  m.normalNode = bumpNormal(L.h, o.bump ?? 0.01);
+  m.normalNode = bumpNormal(L.h, v1(o.bump ?? 0.01));
   if (o.kind === 'veins' || o.kind === 'glowall') m.emissiveNode = glow(o, L, U);
   return m;
 }

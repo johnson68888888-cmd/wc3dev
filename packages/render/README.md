@@ -12,8 +12,8 @@ setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; 
 showInstances(mesh, n) // draw + upload the first n; uploadFirst(attr, n): upload only the first n elements
 snoise(p: vec3), fbm(p: vec3): float // TSL noise, about [-1, 1]; surfNoise(P): { n1, n2, n3, crev, h } (surfMat's)
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, impacts): vec4 (colour, glow)
-sstep(a, b, x): float // smoothstep allowing a > b (undefined in WGSL); bumpNormal(height, scale): vec3 normalNode
-surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise colour / crevices / veins / rust / glow
+sstep(a, b, x): float // smoothstep allowing a > b (WGSL); uRgb([r, g, b]): colour uniform (shared programs)
+surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise surface; bumpNormal(height, scale): vec3
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, fog, env, hemi, shadowed moon, key light, sky dome (follows the camera); numbers: STAGE table
 gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline

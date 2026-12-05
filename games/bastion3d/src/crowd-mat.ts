@@ -3,7 +3,7 @@
 
 import { crowdPosition, type PoseAngles } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
-import { bumpNormal, fbm, snoise, sstep } from '@wc3dev/render';
+import { bumpNormal, fbm, snoise, sstep, uRgb } from '@wc3dev/render';
 import {
   abs,
   attribute,
@@ -22,6 +22,7 @@ import {
   sin,
   smoothstep,
   step,
+  uniform,
   vec3,
   vec4,
 } from 'three/tsl';
@@ -147,15 +148,16 @@ export function crowdMat(o: CrowdMatOpts): THREE.MeshStandardNodeMaterial {
       .ElseIf(mode.lessThan(2.5), () => die(A, mt))
       .Else(() => idle(A, o.kind, vr));
   });
-  const vary = o.vary ?? 1;
+  // per-kind numbers as uniforms: the kinds then share one fragment program
+  const vary = uniform(o.vary ?? 1);
   const skin = attribute<'float'>('aSkin', 'float');
-  const P = positionGeometry.mul(o.ns);
+  const P = positionGeometry.mul(uniform(o.ns));
   const n1 = fbm(P);
   const n3 = snoise(P.mul(6).add(2));
   const crev = sstep(0.05, -0.5, n1);
   const shade = float(1)
     .add(n1.mul(0.3).add(n3.mul(0.1)).sub(0.18).mul(vary))
-    .mul(mix(1, 0.3, crev.mul(0.55 * vary)));
+    .mul(mix(1, 0.3, crev.mul(vary.mul(0.55))));
   let vein: F = float(0);
   if (o.veins !== false) {
     const vn = abs(snoise(P.mul(1.7).add(3)));
@@ -167,21 +169,21 @@ export function crowdMat(o: CrowdMatOpts): THREE.MeshStandardNodeMaterial {
   const tint = attribute<'vec4'>('aTint', 'vec4').rgb;
   m.colorNode = vec4(tint.mul(mix(vec3(shade), vec3(0.45, 0.75, 0.4).mul(shade), vein)), 1);
   m.roughnessNode = clamp(
-    float(o.rough ?? 0.75)
+    uniform(o.rough ?? 0.75)
       .add(crev.mul(0.2))
       .sub(vein.mul(0.3)),
     0.05,
     1,
   );
-  const normal = bumpNormal(n1.mul(0.6).add(n3.mul(0.25)), o.bump);
+  const normal = bumpNormal(n1.mul(0.6).add(n3.mul(0.25)), uniform(o.bump));
   m.normalNode = normal;
   const pulse = sin(GU.uTime.mul(2).add(positionGeometry.y.mul(5)))
     .mul(0.5)
     .add(0.5);
   const fres = pow(abs(dot(normal, positionViewDirection)).oneMinus(), 3);
-  m.emissiveNode = vec3(...(o.glow ?? [0.3, 0.9, 0.2]))
+  m.emissiveNode = uRgb(o.glow ?? [0.3, 0.9, 0.2])
     .mul(vein.mul(pulse))
-    .add(vec3(...(o.eye ?? [4, 1.2, 0.2])).mul(step(1.5, skin)))
-    .add(vec3(...(o.rim ?? [0, 0, 0])).mul(fres));
+    .add(uRgb(o.eye ?? [4, 1.2, 0.2]).mul(step(1.5, skin)))
+    .add(uRgb(o.rim ?? [0, 0, 0]).mul(fres));
   return m;
 }
