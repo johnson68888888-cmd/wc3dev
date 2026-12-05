@@ -31,7 +31,8 @@ export interface BuildingDef extends Cost, WeaponStats {
   /** model height, m */
   h: number;
   wall?: boolean;
-  desc: string;
+  /** rule text beyond the numbers (hud/describe.ts adds those) */
+  note?: string;
 }
 export interface LevelDef extends Cost, WeaponStats {
   hp: number;
@@ -52,7 +53,7 @@ const TABLE = {
     iw: 5,
     terr: 16,
     h: 7,
-    desc: '营地核心。被摧毁即失败。每 5 秒 +10 金 +5 木。',
+    note: '营地核心。被摧毁即失败。',
   },
   house: {
     name: '民居',
@@ -66,7 +67,6 @@ const TABLE = {
     ig: 4,
     terr: 6,
     h: 4,
-    desc: '+6 人口，每 5 秒 +4 金。被攻破时涌出 4 只行尸。',
   },
   saw: {
     name: '伐木场',
@@ -78,7 +78,7 @@ const TABLE = {
     bt: 8,
     terr: 6,
     h: 3.5,
-    desc: '9 米内每 4 棵树每 5 秒 +1 木（最多 +8）。树不能被两个伐木场共用。',
+    note: '树不能被两个伐木场共用。',
   },
   wall: {
     name: '木栅栏',
@@ -91,7 +91,7 @@ const TABLE = {
     wall: true,
     terr: 0,
     h: 2,
-    desc: '可拖拽成排建造。僵尸会砸墙。',
+    note: '可拖拽成排建造。僵尸会砸墙。',
   },
   swall: {
     name: '石墙',
@@ -104,7 +104,7 @@ const TABLE = {
     wall: true,
     terr: 0,
     h: 2,
-    desc: '更坚固的墙，可拖拽成排建造。',
+    note: '更坚固的墙，可拖拽成排建造。',
   },
   tower: {
     name: '箭塔',
@@ -119,7 +119,6 @@ const TABLE = {
     range: 15,
     dmg: 14,
     rate: 0.75,
-    desc: '射程 15，伤害 14，每 0.75 秒一箭。',
   },
   ballista: {
     name: '弩炮',
@@ -135,7 +134,6 @@ const TABLE = {
     dmg: 32,
     rate: 2,
     splash: 2.6,
-    desc: '射程 19，伤害 32，溅射 2.6 米，每 2 秒一发。',
   },
   barracks: {
     name: '兵营',
@@ -147,7 +145,6 @@ const TABLE = {
     bt: 12,
     terr: 7,
     h: 5,
-    desc: '训练游侠（Z）和狙击手（X）。',
   },
 } as const satisfies Record<string, Omit<BuildingDef, 'key'>>;
 export type BuildingKey = keyof typeof TABLE;

@@ -20,7 +20,7 @@ export function levelStats(key: BuildingKey, lv: number): Stats {
 export function statLine(st: WeaponStats): string {
   const multi = (st.multi ?? 1) > 1 ? ` ×${st.multi} 目标` : '';
   const splash = st.splash ? `，溅射 ${st.splash} 米` : '';
-  return `射程 ${st.range}，伤害 ${st.dmg}${multi}${splash}，每 ${st.rate} 秒`;
+  return `射程 ${st.range}，伤害 ${st.dmg}${multi}${splash}，每 ${st.rate} 秒攻击一次`;
 }
 
 /** What the U key / upgrade button would do: one level, or a whole palisade run to stone (per-segment cost). */

@@ -14,7 +14,6 @@ export interface UnitDef {
   rate: number;
   spd: number;
   bt: number;
-  desc: string;
   tint: readonly [number, number, number];
   sc: number;
 }
@@ -32,7 +31,6 @@ const TABLE = {
     rate: 0.9,
     spd: 3.6,
     bt: 6,
-    desc: '射程 12，伤害 10，每 0.9 秒一箭。',
     tint: [1.1, 1.1, 1.1],
     sc: 1.15,
   },
@@ -48,7 +46,6 @@ const TABLE = {
     rate: 2.2,
     spd: 3.2,
     bt: 9,
-    desc: '射程 20，伤害 45，每 2.2 秒一发。',
     tint: [1.1, 1.1, 1.1],
     sc: 1.18,
   },

@@ -18,6 +18,7 @@ import {
   trainSelected,
   upgradeSelected,
 } from './actions.ts';
+import { buildingInfo, unitInfo } from './describe.ts';
 import { tick } from './state.ts';
 
 const TRAINABLE: readonly UnitKey[] = ['ranger', 'sniper'];
@@ -51,7 +52,7 @@ function HpBar({ f, colored }: { f: number; colored: boolean }): JSX.Element {
 
 function buildingText(b: Building): string {
   const d = b.def;
-  let text = d.desc;
+  let text = buildingInfo(d);
   if (!b.done) return `建造中 ${Math.floor(b.prog * 100)}%`;
   if (b.st.range) text = `${statLine(b.st)}。`;
   else if (d.key === 'saw') text = `范围内树木 ${b.trees.length} 棵 → 每 ${ECO_TICK} 秒 +${b.woodRate} 木`;
@@ -145,7 +146,7 @@ function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
       <h3>{one ? one.def.name : `已选 ${units.length} 名士兵`}</h3>
       <div class="sub">{[...count].map(([k, v]) => `${k} ×${v}`).join('　')}</div>
       <HpBar f={hp / mhp} colored={false} />
-      <div class="sub">{one ? one.def.desc : `${how}：攻击移动（遇到僵尸停下射击）`}</div>
+      <div class="sub">{one ? unitInfo(one.def) : `${how}：攻击移动（遇到僵尸停下射击）`}</div>
     </>
   );
 }
