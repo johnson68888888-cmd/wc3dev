@@ -1,0 +1,10 @@
+# TypeScript 7 notes
+
+- `tsc` is the native (Go) compiler: `npx tsc -p .` checks the whole repo in a few seconds; there is no emit
+  (`noEmit`), Vite / Vitest / Node strip the types.
+- `erasableSyntaxOnly` is on: no enums, namespaces or constructor parameter properties, so Node's built-in
+  type stripping can run any file (`node scripts/x.ts`, the bench config's native imports).
+- No JS left: Vite configs, `@wc3dev/devtools/vite` and `scripts/` are `.ts` and type-checked (`allowJs` is off).
+- `--isolatedDeclarations` (would enforce explicit types on every export) panics in tsc 7.0.2
+  ("Unhandled case in Node.Text: *ast.CallExpression"). Biome's `nursery/useExplicitType` is no substitute:
+  it also flags data tables and contextually typed callbacks (272 hits). Retry the tsc flag on a later version.
