@@ -1,7 +1,7 @@
 // One-shot effects: shock rings, impact flashes, flying debris, ground cracks, blood decals; stepFx drives them.
-import { smooth, TAU } from '@wc3dev/core';
-import { blobGeo, lumpy, V3 } from '@wc3dev/procgeo';
-import { shockMat } from '@wc3dev/render';
+import { TAU } from '@wc3dev/core';
+import { blobGeo, lumpy } from '@wc3dev/procgeo';
+import { Debris, shockMat } from '@wc3dev/render';
 import { attribute, smoothstep, texture, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
@@ -71,57 +71,11 @@ export function fxFlash(x: number, y: number, z: number, power: number): void {
   L.intensity = power;
 }
 
-const DEB = 120;
-const debrisMesh = new THREE.InstancedMesh(blobGeo(lumpy(1, 0.7, 0.9, 0.4, 2), 10, 8), M.rock, DEB);
-debrisMesh.castShadow = true;
-debrisMesh.frustumCulled = false;
-scene.add(debrisMesh);
-const debris = Array.from({ length: DEB }, () => ({
-  p: new V3(),
-  v: new V3(),
-  r: new V3(),
-  w: new V3(),
-  s: 0,
-  life: 0,
-}));
-let debI = 0;
 /** Rocks and splinters thrown up from (x, z). */
+const debris = new Debris(blobGeo(lumpy(1, 0.7, 0.9, 0.4, 2), 10, 8), M.rock, 120, R);
+scene.add(debris.mesh);
 export function fxDebris(x: number, z: number, n: number, spd = 6, size = 0.15): void {
-  for (let i = 0; i < n; i++) {
-    const d = debris[debI++ % DEB];
-    const a = R() * TAU;
-    const s = 2 + R() * spd;
-    d.p.set(x + Math.cos(a) * 0.6, 0.3, z + Math.sin(a) * 0.6);
-    d.v.set(Math.cos(a) * s, 4 + R() * 7, Math.sin(a) * s);
-    d.r.set(R() * 6, R() * 6, R() * 6);
-    d.w.set(R() * 10 - 5, R() * 10 - 5, R() * 10 - 5);
-    d.s = size * (0.4 + R() * R() * 1.6);
-    d.life = 5 + R() * 2;
-  }
-}
-function stepDebris(dt: number): void {
-  for (let i = 0; i < DEB; i++) {
-    const d = debris[i];
-    if (d.life > 0) {
-      d.life -= dt;
-      d.v.y -= 16 * dt;
-      d.p.addScaledVector(d.v, dt);
-      d.r.addScaledVector(d.w, dt);
-      if (d.p.y < d.s * 0.5) {
-        d.p.y = d.s * 0.5;
-        d.v.y *= -0.3;
-        d.v.x *= 0.55;
-        d.v.z *= 0.55;
-        d.w.multiplyScalar(0.6);
-      }
-      _dummy.position.copy(d.p);
-      _dummy.rotation.set(d.r.x, d.r.y, d.r.z);
-      _dummy.scale.setScalar(d.s * smooth(0, 1.5, d.life));
-    } else _dummy.scale.setScalar(0);
-    _dummy.updateMatrix();
-    debrisMesh.setMatrixAt(i, _dummy.matrix);
-  }
-  debrisMesh.instanceMatrix.needsUpdate = true;
+  debris.burst(x, 0.3, z, n, spd, size * 0.4, size * 2, 5);
 }
 
 /** Ground cracks at (x, z): cycles through the ground shader's impact slots. */
@@ -169,6 +123,6 @@ export function stepFx(dt: number): void {
   stepParticles(dt);
   stepShocks(dt);
   for (const L of flashLights) L.intensity *= Math.exp(-dt * 6);
-  stepDebris(dt);
+  debris.step(dt);
   stepFlames();
 }

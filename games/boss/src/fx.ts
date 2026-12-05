@@ -1,7 +1,7 @@
 // Slam and footstep effects: dust / sparks / embers / breath pools, shock rings, flash light, rock debris.
-import { clamp, smooth, TAU } from '@wc3dev/core';
+import { clamp, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import { emit, makePoints, motion, type Points, shockMat, stepPoints } from '@wc3dev/render';
+import { Debris, emit, makePoints, motion, type Points, shockMat, stepPoints } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { shake } from './cam.ts';
 import { BREATH_PUFFS, DEBRIS, MOTION, POOLS, ROAR_SHAKE, SHOCKS, SLAM, STEP } from './data/fx.ts';
@@ -36,16 +36,10 @@ const shocks = SHOCKS.map((s) => {
 const flash = new THREE.PointLight(0xff7a30, 0, 16, 2);
 scene.add(flash);
 
-const debris = new THREE.InstancedMesh(blobGeo(lumpy(1, 0.7, 0.9, 0.4, 2), 12, 8), M.rock, DEBRIS.n);
-debris.castShadow = true;
-debris.receiveShadow = true;
-scene.add(debris);
-const V = THREE.Vector3;
-const deb = Array.from({ length: DEBRIS.n }, () => ({ p: new V(), v: new V(), r: new V(), w: new V(), s: 0, life: 0 }));
-const dummy = new THREE.Object3D();
-/** Next debris piece to reuse (round robin over the pool). */
-let debAt = 0;
 const r = Math.random;
+const debris = new Debris(blobGeo(lumpy(1, 0.7, 0.9, 0.4, 2), 12, 8), M.rock, DEBRIS.n, r, DEBRIS.grav);
+debris.mesh.receiveShadow = true;
+scene.add(debris.mesh);
 
 /** Two-handed slam landing at `p` (ground level). */
 export function impact(p: THREE.Vector3): void {
@@ -78,25 +72,11 @@ export function impact(p: THREE.Vector3): void {
     const sp = 3 + r() * 9;
     emit(FX.sparks, p.x, 0.2, p.z, Math.cos(a) * sp, 3 + r() * 8, Math.sin(a) * sp, 0.6 + r() * 0.9, 0.06 + r() * 0.08);
   }
-  throwDebris(p);
+  debris.burst(p.x, 0.2, p.z, SLAM.debris, DEBRIS.speed, DEBRIS.s0, DEBRIS.s1, DEBRIS.life);
   flash.position.set(p.x, 0.9, p.z);
   flash.intensity = SLAM.light;
   shake(SLAM.shake);
   Snd.slam();
-}
-function throwDebris(p: THREE.Vector3): void {
-  for (let i = 0; i < SLAM.debris; i++) {
-    const d = deb[(debAt + i) % DEBRIS.n];
-    const a = r() * TAU;
-    const sp = 2 + r() * 6;
-    d.p.set(p.x + Math.cos(a) * 0.6, 0.2, p.z + Math.sin(a) * 0.6);
-    d.v.set(Math.cos(a) * sp, 4 + r() * 7, Math.sin(a) * sp);
-    d.r.set(r() * 6, r() * 6, r() * 6);
-    d.w.set(r() * 10 - 5, r() * 10 - 5, r() * 10 - 5);
-    d.s = 0.05 + r() * r() * 0.22;
-    d.life = 6 + r() * 2;
-  }
-  debAt = (debAt + SLAM.debris) % DEBRIS.n;
 }
 
 /** Dust puff, camera shake (stronger when close) and thud for one boss footstep. */
@@ -134,29 +114,5 @@ export function stepFx(dt: number, t: number): void {
     if (s.t >= 1) s.m.visible = false;
   }
   flash.intensity *= Math.exp(-dt * SLAM.lightDecay);
-  stepDebris(dt);
-}
-function stepDebris(dt: number): void {
-  for (let i = 0; i < DEBRIS.n; i++) {
-    const d = deb[i];
-    if (d.life > 0) {
-      d.life -= dt;
-      d.v.y -= DEBRIS.grav * dt;
-      d.p.addScaledVector(d.v, dt);
-      d.r.addScaledVector(d.w, dt);
-      if (d.p.y < d.s * 0.5) {
-        d.p.y = d.s * 0.5;
-        d.v.y *= -0.3;
-        d.v.x *= 0.55;
-        d.v.z *= 0.55;
-        d.w.multiplyScalar(0.6);
-      }
-      dummy.position.copy(d.p);
-      dummy.rotation.set(d.r.x, d.r.y, d.r.z);
-      dummy.scale.setScalar(d.s * smooth(0, 1.5, d.life));
-    } else dummy.scale.setScalar(0);
-    dummy.updateMatrix();
-    debris.setMatrixAt(i, dummy.matrix);
-  }
-  debris.instanceMatrix.needsUpdate = true;
+  debris.step(dt);
 }

@@ -22,7 +22,7 @@ export const SHOCKS = [
 ] as const;
 export const SLAM = { dust: 220, sparks: 160, debris: 40, light: 160, lightDecay: 5, shake: 0.6 } as const;
 export const STEP = { dust: 22, shake: 0.16, sound: 0.6 } as const;
-export const DEBRIS = { n: 60, grav: 16 } as const;
+export const DEBRIS = { n: 60, grav: 16, speed: 6, s0: 0.05, s1: 0.27, life: 6 } as const;
 export const ROAR_SHAKE = 0.22;
 /** Breath puffs per frame while roaring. */
 export const BREATH_PUFFS = 5;
