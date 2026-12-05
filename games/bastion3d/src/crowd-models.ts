@@ -1,7 +1,8 @@
 // Crowd figure geometry: zombie variants (walkers, runner, fatty) and soldiers (ranger, sniper), built with @wc3dev/figure.
-import type * as THREE from 'three';
+
 import { FIG_COL, type Figure, figureGeo } from '@wc3dev/figure';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
+import type * as THREE from 'three';
 
 const ZK: Record<string, Rgb> = {
   shirt: [0.13, 0.11, 0.085],

@@ -1,6 +1,7 @@
 // Figure builder: body, limb, clothing and gear parts on top of the primitives; figureGeo merges one figure.
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
 import type * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as body from './body.ts';
 import * as cl from './clothing.ts';
 import * as gear from './gear.ts';

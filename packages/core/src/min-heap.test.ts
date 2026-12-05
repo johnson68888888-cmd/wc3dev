@@ -1,7 +1,7 @@
 // Min-heap: pops in key order, grows past its capacity, keeps keys as float32.
 import { expect, test } from 'vitest';
-import { createMinHeap } from './min-heap.ts';
 import { rng } from './math.ts';
+import { createMinHeap } from './min-heap.ts';
 
 test('pops values in ascending key order and grows past capacity', () => {
   const h = createMinHeap(2);

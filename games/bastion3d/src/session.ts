@@ -1,16 +1,16 @@
 // Session flow: start a new game, quick save / load (IndexedDB), autosave when the page is hidden.
 import { createStepLoop } from '@wc3dev/core';
 import { CAM, camFocus } from './camera.ts';
-import { canvas } from './render.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
-import { SIM_HZ } from './sim.ts';
-import { loadGame, saveGame } from './save.ts';
-import { readSave, storeSave } from './save-store.ts';
-import { presentReset } from './present.ts';
-import { cancelPlace, selectNone } from './place.ts';
 import { setSpeed } from './hud/actions.ts';
 import { canContinue, endResult, menuOpen, msg } from './hud/state.ts';
+import { cancelPlace, selectNone } from './place.ts';
+import { presentReset } from './present.ts';
+import { canvas } from './render.ts';
+import { loadGame, saveGame } from './save.ts';
+import { readSave, storeSave } from './save-store.ts';
+import { SIM_HZ } from './sim.ts';
 
 export const loop = createStepLoop(SIM_HZ, 12);
 const SLOT = 'quick';

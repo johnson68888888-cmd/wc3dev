@@ -1,6 +1,6 @@
 // Game flow: economy ticks, win check, new game (the state itself is game-state.ts).
 import { bossReset } from './boss-state.ts';
-import { bDestroy, BLD, placeBuilding, territoryUpdate } from './buildings.ts';
+import { BLD, bDestroy, placeBuilding, territoryUpdate } from './buildings.ts';
 import { CMD } from './commands.ts';
 import { ECO_TICK } from './data/game.ts';
 import { EV } from './events.ts';

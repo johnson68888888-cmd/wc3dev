@@ -1,27 +1,28 @@
 // In-browser view and performance checks (#test / #test-quick); gameplay rules are Node tests (*.test.ts).
 import { TAU } from '@wc3dev/core';
 import { devSnap } from '@wc3dev/devtools';
-import { CAM, camFocus } from './camera.ts';
-import { TEST_QUICK } from './env.ts';
-import { R } from './particles.ts';
-import { renderer, scene } from './render.ts';
-import { computeFlow } from './flow.ts';
-import { Z, zDamage, zSpawn } from './zombies.ts';
-import { bDamage, type Building, placeBuilding } from './buildings.ts';
-import { bldView, bView } from './building-view.ts';
-import { wallMeshes } from './wall-models.ts';
-import { repairTargets } from './repair.ts';
-import { SOL, uSpawn } from './units.ts';
-import { sel } from './selection.ts';
-import { G } from './game-state.ts';
 import { bossSpawned } from './boss-state.ts';
 import { boss, bossView } from './boss-view.ts';
-import { setSpeed } from './hud/actions.ts';
-import { placeUpdate } from './place.ts';
-import { SIM_HZ, simStep } from './sim.ts';
-import { presentEvents } from './present.ts';
+import { bldView, bView } from './building-view.ts';
+import { type Building, bDamage, placeBuilding } from './buildings.ts';
+import { CAM, camFocus } from './camera.ts';
 import { command } from './commands.ts';
+import { TEST_QUICK } from './env.ts';
+import { computeFlow } from './flow.ts';
+import { G } from './game-state.ts';
+import { setSpeed } from './hud/actions.ts';
+import { R } from './particles.ts';
+import { placeUpdate } from './place.ts';
+import { presentEvents } from './present.ts';
+import { renderer, scene } from './render.ts';
+import { repairTargets } from './repair.ts';
+import { sel } from './selection.ts';
+import { SIM_HZ, simStep } from './sim.ts';
 import { freeNear, freeNearFp, freshGame, runSim as stepSim, wallRing } from './test-fixtures.ts';
+import { SOL, uSpawn } from './units.ts';
+import { wallMeshes } from './wall-models.ts';
+import { Z, zDamage, zSpawn } from './zombies.ts';
+
 interface TestResult {
   name: string;
   ok: boolean;

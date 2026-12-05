@@ -19,12 +19,12 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { GROUND } from './data/view.ts';
 import { TX } from './bake.ts';
-import { GU, IMPACTS } from './uniforms.ts';
+import { GROUND } from './data/view.ts';
 import { scene } from './render.ts';
 import { siteTex, terrTex } from './site.ts';
 import { SPLAT_W, splatTex } from './splat.ts';
+import { GU, IMPACTS } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;
 type V2 = THREE.Node<'vec2'>;

@@ -1,12 +1,13 @@
 // Wall segments: shared palisade / stone geometry and one instanced mesh per type, rebuilt when walls change.
-import * as THREE from 'three';
+
 import { rng } from '@wc3dev/core';
 import { stakeGeo } from '@wc3dev/kit';
 import { beamGeo, merge, roughBox, xf } from '@wc3dev/procgeo';
+import * as THREE from 'three';
 import { _dummy } from './bars.ts';
+import { BLD } from './buildings.ts';
 import { M } from './materials.ts';
 import { scene } from './render.ts';
-import { BLD } from './buildings.ts';
 
 const WALL_MAX = 2000;
 type WallKey = 'wall' | 'swall';

@@ -3,8 +3,8 @@ import { expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { WAVES } from './data/game.ts';
 import { G } from './game-state.ts';
-import { waveSize } from './waves.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
+import { waveSize } from './waves.ts';
 import { Z, zDamage, zIndexOf, zKill } from './zombies.ts';
 
 test('wave 1: 75 walkers from the map edge', () => {

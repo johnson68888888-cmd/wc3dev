@@ -21,8 +21,8 @@ import {
 import * as THREE from 'three/webgpu';
 import { type Baked, TX } from './bake.ts';
 import { FOREST } from './data/view.ts';
-import { groundH } from './ground.ts';
 import { trees, WORLD_SEED } from './grid.ts';
+import { groundH } from './ground.ts';
 import { M } from './materials.ts';
 import { camera, detail, scene, stage } from './render.ts';
 import { splatAt } from './splat.ts';

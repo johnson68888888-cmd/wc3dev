@@ -5,20 +5,15 @@
 import { clamp } from '@wc3dev/core';
 import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
-import { CAM, camFocus, groundAt, input, toScreen } from './camera.ts';
-import { canvas } from './render.ts';
-import { HALF } from './grid.ts';
 import { BLD } from './buildings.ts';
+import { CAM, camFocus, groundAt, input, toScreen } from './camera.ts';
+import { command } from './commands.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef } from './data/buildings.ts';
 import type { UnitKey } from './data/units.ts';
-import { SOL } from './units.ts';
-import { fxMarker } from './unit-view.ts';
-import { sel } from './selection.ts';
 import { G } from './game-state.ts';
+import { HALF } from './grid.ts';
 import { callWave, demolishSelected, repairSelected, setSpeed, trainSelected, upgradeSelected } from './hud/actions.ts';
 import { hideTip, refresh, touchConfirm } from './hud/state.ts';
-import { command } from './commands.ts';
-import { quickLoad, quickSave } from './session.ts';
 import {
   _gp,
   cancelPlace,
@@ -30,6 +25,11 @@ import {
   selectNone,
   startPlace,
 } from './place.ts';
+import { canvas } from './render.ts';
+import { sel } from './selection.ts';
+import { quickLoad, quickSave } from './session.ts';
+import { fxMarker } from './unit-view.ts';
+import { SOL } from './units.ts';
 
 const _ta = new V3();
 const _tb = new V3();

@@ -4,9 +4,8 @@ import { BLD } from './buildings.ts';
 import { costText } from './cost-text.ts';
 import { type BuildingKey, type Cost, REPAIR_BASE, UPG } from './data/buildings.ts';
 import { E, EV } from './events.ts';
-import { FLOW } from './grid.ts';
 import { G } from './game-state.ts';
-import { LAYOUT } from './grid.ts';
+import { FLOW, LAYOUT } from './grid.ts';
 import { wallRun } from './upgrade.ts';
 
 /** Build plus upgrade cost of b at its level. */

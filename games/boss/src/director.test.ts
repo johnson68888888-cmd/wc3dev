@@ -1,5 +1,5 @@
 // Vitest: the demo director cycles its auto sequence, fires slam / roar cues once per act, and buttons take over.
-import { bruteMats, BruteRig } from '@wc3dev/brute';
+import { BruteRig, bruteMats } from '@wc3dev/brute';
 import { uniform } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';

@@ -1,6 +1,6 @@
 // Crowd pose (TSL): joint angles set per instance by the game's gaits, applied to the figure's rig parts on the GPU.
 import type { Vec3 } from '@wc3dev/procgeo';
-import { attribute, cos, float, Fn, normalLocal, positionGeometry, select, sin, vec3 } from 'three/tsl';
+import { attribute, cos, Fn, float, normalLocal, positionGeometry, select, sin, vec3 } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 
 type F = THREE.Node<'float'>;

@@ -1,5 +1,8 @@
 // Crowd material (TSL): the game's gaits (walk / attack / die / idle per kind) for figure crowdPosition, and skin
 // shading with noise, veins, glowing eyes and a rim light.
+
+import { crowdPosition, type PoseAngles } from '@wc3dev/figure';
+import type { Vec3 } from '@wc3dev/procgeo';
 import { bumpNormal, fbm, snoise, sstep } from '@wc3dev/render';
 import {
   abs,
@@ -23,8 +26,6 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { Vec3 } from '@wc3dev/procgeo';
-import { crowdPosition, type PoseAngles } from '@wc3dev/figure';
 import { GU } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;

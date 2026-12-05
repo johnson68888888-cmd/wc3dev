@@ -1,13 +1,13 @@
 // HUD and hotkey actions on the selection and the session (speed, sound, waves); results go to messages.
 import { command } from '../commands.ts';
-import { canvas } from '../render.ts';
-import { Snd } from '../sound.ts';
+import type { UnitKey } from '../data/units.ts';
 import { G } from '../game-state.ts';
 import { selectNone } from '../place.ts';
+import { canvas } from '../render.ts';
 import { damagedBuildings, repairTargets } from '../repair.ts';
 import { sel } from '../selection.ts';
+import { Snd } from '../sound.ts';
 import { SOL } from '../units.ts';
-import type { UnitKey } from '../data/units.ts';
 import { msg, refresh } from './state.ts';
 
 /** Keyboard focus back to the battlefield after a HUD click, so hotkeys keep working. */

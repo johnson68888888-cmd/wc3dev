@@ -4,9 +4,8 @@ import { BLD, type Building, type Stats } from './buildings.ts';
 import { costText } from './cost-text.ts';
 import { BDEF, type BuildingKey, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
 import { E, EV } from './events.ts';
-import { FLOW } from './grid.ts';
 import { G } from './game-state.ts';
-import { gBld, inMap, LAYOUT, N } from './grid.ts';
+import { FLOW, gBld, inMap, LAYOUT, N } from './grid.ts';
 
 export function maxLevel(key: string): number {
   return 1 + (UPG[key as BuildingKey]?.length ?? 0);

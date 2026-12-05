@@ -1,15 +1,15 @@
 // Boss sim: picks targets, times attacks and roars, walks the flow field. The view animates what it decides.
 import { angDiff, smooth } from '@wc3dev/core';
-import { blockedAt, cellIdx, cx2w, gBlock, HALF, inMap, N } from './grid.ts';
-import { fNext } from './flow.ts';
-import { SR } from './sim-rng.ts';
-import { E, EV } from './events.ts';
-import { BOSS_DEF as D, ZT } from './data/zombies.ts';
-import { distToCell, Z, zEach, zIndexOf } from './zombies.ts';
-import { bDamage, BLD } from './buildings.ts';
-import { SOL, uDamage } from './units.ts';
-import { G } from './game-state.ts';
 import { BOSS, bossPlay } from './boss-state.ts';
+import { BLD, bDamage } from './buildings.ts';
+import { BOSS_DEF as D, ZT } from './data/zombies.ts';
+import { E, EV } from './events.ts';
+import { fNext } from './flow.ts';
+import { G } from './game-state.ts';
+import { blockedAt, cellIdx, cx2w, gBlock, HALF, inMap, N } from './grid.ts';
+import { SR } from './sim-rng.ts';
+import { SOL, uDamage } from './units.ts';
+import { distToCell, Z, zEach, zIndexOf } from './zombies.ts';
 
 function impact(i: number): void {
   const x = Z.x[i] + Math.sin(Z.yaw[i]) * D.reach;

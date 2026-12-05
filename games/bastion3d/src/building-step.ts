@@ -1,8 +1,8 @@
 // Building step: construction, repair, tower and mortar fire, deferred flow-field refresh after wall damage.
 import { rearm } from '@wc3dev/core';
 import { BLD, type Building, constructStep } from './buildings.ts';
-import { FLOW } from './grid.ts';
 import { G } from './game-state.ts';
+import { FLOW } from './grid.ts';
 import { fireProj } from './projectiles.ts';
 import { repairStep } from './repair.ts';
 import { Z, zNearest, zNearestExcept } from './zombies.ts';

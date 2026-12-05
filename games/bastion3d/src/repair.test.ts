@@ -1,10 +1,10 @@
 // Repair rules: cost from missing hp, timed repair, wall runs, repair-all includes the command centre.
 import { expect, test } from 'vitest';
-import { bDamage, BLD, placeBuilding } from './buildings.ts';
+import { BLD, bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { G } from './game-state.ts';
-import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 import { damagedBuildings, repairCost, repairTargets } from './repair.ts';
+import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 
 const ids = (list: { id: number }[]) => list.map((b) => b.id);
 

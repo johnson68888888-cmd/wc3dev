@@ -1,8 +1,8 @@
 // Render interpolation: after a step every zombie and soldier remembers its pose from before the step.
 import { expect, test } from 'vitest';
 import { EV } from './events.ts';
-import { SIM_HZ, simStep } from './sim.ts';
 import { siege } from './siege-fixture.ts';
+import { SIM_HZ, simStep } from './sim.ts';
 import { SOL } from './units.ts';
 import { Z, zDamage } from './zombies.ts';
 

@@ -1,7 +1,8 @@
 // Boss limbs: arms (shoulder spikes, shackle chain, clawed hand) and digitigrade legs sized for the leg IK.
-import * as THREE from 'three/webgpu';
+
 import { fbm3 } from '@wc3dev/core';
 import { add, blobGeo, joint, lumpy, spike, tubeGeo, V3, type Vec3 } from '@wc3dev/procgeo';
+import * as THREE from 'three/webgpu';
 import type { BruteMats } from './mats.ts';
 
 /** Thigh and shin length (the leg IK solves for these). */

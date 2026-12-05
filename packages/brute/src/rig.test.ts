@@ -2,7 +2,7 @@
 import { uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { bruteMats, BruteRig } from './index.ts';
+import { BruteRig, bruteMats } from './index.ts';
 
 function makeRig(steps: THREE.Vector3[]): BruteRig {
   const U = { uTime: uniform(0), uRage: uniform(0) };

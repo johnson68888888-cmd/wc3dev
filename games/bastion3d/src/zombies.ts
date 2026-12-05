@@ -1,7 +1,7 @@
 // Zombie horde store (structure of arrays), spatial queries, damage and waking. No three / DOM.
 import { createGridHash, TAU } from '@wc3dev/core';
-import { ZT } from './data/zombies.ts';
 import { bossDied } from './boss-state.ts';
+import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { cx2w, HALF, N } from './grid.ts';

@@ -1,6 +1,6 @@
 // Combat rules: towers, ballista splash, soldiers, dormant packs wake together, infection, training, rally, defeat.
 import { expect, test } from 'vitest';
-import { bDestroy, BLD, placeBuilding } from './buildings.ts';
+import { BLD, bDestroy, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF } from './data/buildings.ts';
 import { UDEF } from './data/units.ts';

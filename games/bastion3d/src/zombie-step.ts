@@ -1,7 +1,7 @@
 // Zombie step: dormant waking, target choice, flow-field steering, attacks, separation, sliding movement.
 import { angDiff, TAU } from '@wc3dev/core';
-import { BLD, type Building, bDamage } from './buildings.ts';
 import { bossStep } from './boss.ts';
+import { BLD, type Building, bDamage } from './buildings.ts';
 import { ZT } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, N } from './grid.ts';

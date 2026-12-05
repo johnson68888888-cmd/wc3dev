@@ -1,13 +1,13 @@
 // Fixed-step simulation entry points: one step, and replaying a recorded command log from a seed.
 import { type Recorded, replayer } from '@wc3dev/core';
 import { bUpdate } from './building-step.ts';
-import { type Cmd, CMD } from './commands.ts';
+import { CMD, type Cmd } from './commands.ts';
 import { EV } from './events.ts';
 import { computeFlow } from './flow.ts';
-import { FLOW } from './grid.ts';
-import { stepProjs } from './projectiles.ts';
 import { gameUpdate, newGame } from './game.ts';
 import { G } from './game-state.ts';
+import { FLOW } from './grid.ts';
+import { stepProjs } from './projectiles.ts';
 import { uUpdate } from './unit-step.ts';
 import { uKeepPrev } from './units.ts';
 import { zUpdate } from './zombie-step.ts';

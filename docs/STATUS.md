@@ -45,6 +45,7 @@ Read at the start of every session; update before finishing.
   `Debris` (tumbling chunks), `ShockRings` (ground rings), `Flames`; idle pools and debris hide (no draw call).
 - Size limits are enforced by Biome: functions ≤ 50 lines, files ≤ 300 lines (tests and e2e specs included).
   Import cycles fail the check too (`noImportCycles`); bastion3d's sim state moved to leaf modules for it.
+  Imports are sorted by Biome (`organizeImports`; side-effect imports keep their place and split the sort).
 - Grid pathfinding is shared: `@wc3dev/rts/sim` (flow field, A*, nearest open cell; no three); bastion3d's
   `flow.ts` only supplies its cell rules (computeFlow 14 → 3.4 ms: the rules are cached into typed arrays per pass;
   A* 0.97 → 0.50 ms per query; Node).
@@ -90,8 +91,8 @@ Read at the start of every session; update before finishing.
   `Crowd` and the GPU posing (`crowdPosition`) live in packages/figure; the game supplies gaits and skin shading.
   3544 zombies around the start view: full detail 128 calls / 5.8 M → 5.11 M → 4.71 M triangles; cheapest step
   112 calls, 4.13 M → 2.84 M → 2.43 M (phone budget 3 M).
-- Tests: `npm run check` green (48 files, 144 tests: rules, replay, save / load, restart without leaks, quality, cells,
-  effects); Playwright 14/14 (bastion3d: smoke, siege budget, no-WebGPU message, `#test-quick`, mouse+keyboard,
+- Tests: `npm run check` green (53 files, 218 tests: rules, replay, save / load, restart without leaks, quality, cells,
+  effects, model parts, sound graph, boss director); Playwright 14/14 (bastion3d: smoke, siege budget, no-WebGPU message, `#test-quick`, mouse+keyboard,
   touch, determinism, replay, save / load, restart leak; boss and template smoke; about 7 min).
 - Every game runs its loop with `runFrames` (packages/render): clamped dt, quality / perf feeds, and after the first
   frame `window.__ready` (e2e `openGame` waits for it) and the loading fade.

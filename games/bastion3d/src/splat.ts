@@ -1,7 +1,7 @@
 // Ground splat map (baked once on the GPU, read back for prop placement): r grass, g mud, b cobble / road, a macro.
 import { clamp } from '@wc3dev/core';
 import { fbm, sstep } from '@wc3dev/render';
-import { abs, dot, float, Fn, length, max, sin, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, dot, Fn, float, length, max, sin, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { bakePass, bakeTarget } from './bake.ts';
 import { renderer } from './render.ts';

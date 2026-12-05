@@ -1,22 +1,23 @@
 // building placement (ghost preview, wall lines, commit) and click selection; driven by controls.ts.
-import * as THREE from 'three';
+
 import { V3 } from '@wc3dev/procgeo';
 import { PlacementGhost } from '@wc3dev/rts';
+import * as THREE from 'three';
+import { modelFor } from './building-models.ts';
+import { BLD, type Footprint, footprint, placeCheck, sawPreview, wallLine } from './buildings.ts';
 import { groundAt, input, toScreen } from './camera.ts';
+import { command } from './commands.ts';
+import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
+import { G } from './game-state.ts';
+import { cellIdx, gBld, gBlock, HALF, N, terrData } from './grid.ts';
+import { showPlaceTip } from './hud/place-tip.tsx';
+import { hideTip, msg, refresh } from './hud/state.ts';
 import { scene } from './render.ts';
+import { sel, selPrune } from './selection.ts';
 import { Snd } from './sound.ts';
 import { GU } from './uniforms.ts';
-import { cellIdx, gBld, gBlock, HALF, N, terrData } from './grid.ts';
-import { BLD, type Footprint, footprint, placeCheck, sawPreview, wallLine } from './buildings.ts';
-import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
-import { modelFor } from './building-models.ts';
-import { WALL_MAT, wallGeos } from './wall-models.ts';
 import { SOL, type Soldier } from './units.ts';
-import { sel, selPrune } from './selection.ts';
-import { G } from './game-state.ts';
-import { hideTip, msg, refresh } from './hud/state.ts';
-import { showPlaceTip } from './hud/place-tip.tsx';
-import { command } from './commands.ts';
+import { WALL_MAT, wallGeos } from './wall-models.ts';
 /** A footprint of the preview with its verdict (walls: one per segment of the dragged line). */
 export type PlaceFootprint = Footprint & { ok: boolean };
 export const place = {

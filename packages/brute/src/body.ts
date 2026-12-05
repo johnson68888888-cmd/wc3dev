@@ -1,7 +1,8 @@
 // Boss body meshes: hips with trophy skulls, spiked torso with the belly maw, neck, horned head with crown, jaw.
-import * as THREE from 'three/webgpu';
+
 import { fbm3, noise3, rng, smooth, TAU } from '@wc3dev/core';
 import { add, blobGeo, cone, joint, lumpy, spike, tubeGeo, V3, type Vec3 } from '@wc3dev/procgeo';
+import * as THREE from 'three/webgpu';
 import type { BruteMats } from './mats.ts';
 
 export interface BossJoints {

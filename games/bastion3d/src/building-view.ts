@@ -3,17 +3,17 @@ import { angDiff } from '@wc3dev/core';
 import { ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { hpPush } from './bars.ts';
+import { MODEL_KEYS, modelParts } from './building-models.ts';
+import { BLD, type Building } from './buildings.ts';
 import { addFlame, type Flame, removeFlame } from './flames.ts';
+import { G } from './game-state.ts';
+import { LAYOUT } from './grid.ts';
 import { emit, FX, fxDust, fxSparks, R } from './particles.ts';
 import { scene } from './render.ts';
-import { siteUpdate, terrTex } from './site.ts';
-import { LAYOUT } from './grid.ts';
-import { inView } from './zombie-view.ts';
-import { BLD, type Building } from './buildings.ts';
-import { G } from './game-state.ts';
 import { sel } from './selection.ts';
-import { MODEL_KEYS, modelParts } from './building-models.ts';
+import { siteUpdate, terrTex } from './site.ts';
 import { wallsRebuild } from './wall-models.ts';
+import { inView } from './zombie-view.ts';
 
 /** View state per building object: anchor group (position, flames), model instance slots, ballista turret anchor,
  *  fire, smoke timer, current model key. */

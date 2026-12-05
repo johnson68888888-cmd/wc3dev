@@ -1,15 +1,16 @@
 // Soldier view: instanced crowds, selection rings, move-order marker.
-import * as THREE from 'three';
+
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, FIG_PIV } from '@wc3dev/figure';
-import { blobPush, _dummy, hpPush } from './bars.ts';
+import * as THREE from 'three';
+import { _dummy, blobPush, hpPush } from './bars.ts';
 import { crowdMat } from './crowd-mat.ts';
-import { scene } from './render.ts';
 import { rangerGeo, sniperGeo } from './crowd-models.ts';
-import { inView } from './zombie-view.ts';
+import { scene } from './render.ts';
 import { sel } from './selection.ts';
-import { SOL } from './units.ts';
 import { SIM_HZ } from './sim.ts';
+import { SOL } from './units.ts';
+import { inView } from './zombie-view.ts';
 
 let markerT = 9;
 const marker = new THREE.Mesh(

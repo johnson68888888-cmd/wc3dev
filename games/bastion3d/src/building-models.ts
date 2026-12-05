@@ -1,11 +1,12 @@
 // Procedural building models (Kit), merged once per model key (instanced by the building view).
-import * as THREE from 'three';
+
 import { Kit } from '@wc3dev/kit';
 import { tubeGeo, xf } from '@wc3dev/procgeo';
-import { mergeLayers, type ModelPart } from '@wc3dev/render';
+import { type ModelPart, mergeLayers } from '@wc3dev/render';
+import * as THREE from 'three';
 import { M, SURF_LAYER, SURF_MAT } from './materials.ts';
-import { LAYER_ATTR } from './tri-mat.ts';
 import { towerModel } from './tower-model.ts';
+import { LAYER_ATTR } from './tri-mat.ts';
 
 /** Kit palette: every material of M under its own name, plus the names the models use for a few of them (Kit's
  *  `metal` is the boss's light metal). */

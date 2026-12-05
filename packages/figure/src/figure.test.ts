@@ -1,6 +1,6 @@
 // Vitest: figure geometry attributes, rig parts, LOD reduction and dropped eye glow in the low LOD.
 import { describe, expect, it } from 'vitest';
-import { type Figure, FIG_COL, figureGeo } from './index.ts';
+import { FIG_COL, type Figure, figureGeo } from './index.ts';
 
 const zombie = (F: Figure): void => {
   F.torso({ col: FIG_COL.zskin });

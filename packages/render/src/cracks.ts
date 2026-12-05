@@ -1,5 +1,5 @@
 // Ground impact cracks (TSL): radial and cellular cracks around recent slam points that darken and glow, then fade.
-import { abs, atan, exp, float, Fn, If, length, max, min, mix, smoothstep, uniformArray, vec3, vec4 } from 'three/tsl';
+import { abs, atan, exp, Fn, float, If, length, max, min, mix, smoothstep, uniformArray, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { snoise, voronoiEdge } from './noise.ts';
 

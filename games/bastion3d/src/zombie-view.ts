@@ -1,16 +1,17 @@
 // Zombie view: instanced crowds (near / far LOD), view frustum test, blob shadows and health bars.
-import * as THREE from 'three';
+
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, type CrowdOpts, FIG_PIV } from '@wc3dev/figure';
+import * as THREE from 'three';
 import { blobPush, hpPush } from './bars.ts';
 import { crowdMat } from './crowd-mat.ts';
-import { camera, detail, scene } from './render.ts';
 import { FPIV, ZGEO } from './crowd-models.ts';
 import { CROWD_LOD } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
-import { MAXZ, Z } from './zombies.ts';
 import { G } from './game-state.ts';
+import { camera, detail, scene } from './render.ts';
 import { SIM_HZ } from './sim.ts';
+import { MAXZ, Z } from './zombies.ts';
 
 const zMats = [
   crowdMat({ kind: 'zombie', piv: FIG_PIV, atk: ZT[0].atk, ns: 7, bump: 0.008, rim: [0.06, 0.1, 0.045] }),

@@ -1,13 +1,14 @@
 // Benchmark scenario: the DESIGN.md scale target, 3000 active zombies closing in on a walled, defended camp.
+
+import { rng, TAU } from '@wc3dev/core';
 import { placeBuilding } from './buildings.ts';
+import { EV } from './events.ts';
 import { computeFlow } from './flow.ts';
 import { G } from './game-state.ts';
-import { SIM_HZ, simStep } from './sim.ts';
-import { EV } from './events.ts';
-import { freshGame, wallRing } from './test-fixtures.ts';
 import { HALF } from './grid.ts';
+import { SIM_HZ, simStep } from './sim.ts';
+import { freshGame, wallRing } from './test-fixtures.ts';
 import { type ZType, zSpawn } from './zombies.ts';
-import { rng, TAU } from '@wc3dev/core';
 
 const SIEGE_ZOMBIES = 3000;
 
