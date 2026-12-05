@@ -1,5 +1,5 @@
 // Template HUD in Preact: score and time bar, start / continue / game-over dialog.
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import { render } from 'preact';
 import type { Phase } from './sim.ts';
 
@@ -12,13 +12,16 @@ export const hud = {
   canResume: signal(false),
 };
 
+// whole seconds left: the text node updates once a second, not every frame, and Bar never re-renders
+const secondsLeft = computed(() => Math.ceil(hud.time.value));
+
 export type MenuActions = { start(): void; resume(): void };
 
 function Bar() {
   return (
     <header class="bar">
       <span id="score">得分 {hud.score}</span>
-      <span id="time">剩余 {Math.ceil(hud.time.value)} 秒</span>
+      <span id="time">剩余 {secondsLeft} 秒</span>
     </header>
   );
 }

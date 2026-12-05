@@ -24,6 +24,8 @@ test('template: start, tap the ground, the player walks there', async ({ page })
     return !!w && Math.hypot(w.x, w.z) > 2;
   });
   await expect(page.locator('#start')).toBeHidden();
+  // the round clock counts whole seconds down from the round length
+  await expect(page.locator('#time')).toHaveText(/^剩余 \d+ 秒$/);
   await expectInBudget(page);
   await noNewPipelines();
   expect(errors).toEqual([]);
