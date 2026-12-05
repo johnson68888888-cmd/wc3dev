@@ -11,8 +11,11 @@ export const smooth = (a: number, b: number, x: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-/** Signed shortest angle from a to b, in (-PI, PI]. */
-export const angDiff = (a: number, b: number): number => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+/** Signed shortest angle from a to b, in (-PI, PI]. Arithmetic only: hot in sim steps (no sin / cos / atan2). */
+export const angDiff = (a: number, b: number): number => {
+  const d = b - a;
+  return d - TAU * Math.ceil(d / TAU - 0.5);
+};
 
 /**
  * Cooldown after firing (cd ≤ 0 when ready): keeps the overshoot of the last step, at most one step, so the

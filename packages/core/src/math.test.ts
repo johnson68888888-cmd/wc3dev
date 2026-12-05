@@ -14,6 +14,13 @@ describe('math', () => {
     expect(angDiff(0.1, TAU - 0.1)).toBeCloseTo(-0.2);
     expect(angDiff(TAU - 0.1, 0.1)).toBeCloseTo(0.2);
     expect(lerpAngle(TAU - 0.1, 0.1, 0.5)).toBeCloseTo(TAU);
+    expect(angDiff(0, Math.PI)).toBe(Math.PI);
+    expect(angDiff(Math.PI, 0)).toBe(Math.PI);
+    expect(angDiff(5 * TAU + 0.3, -3 * TAU - 0.4)).toBeCloseTo(-0.7, 9);
+    for (let k = -50; k <= 50; k++) {
+      const [a, b] = [k * 0.37, k * -1.91];
+      expect(angDiff(a, b)).toBeCloseTo(Math.atan2(Math.sin(b - a), Math.cos(b - a)), 9);
+    }
   });
   it('rng is seeded and matches the legacy sequence', () => {
     const r = rng(42);
