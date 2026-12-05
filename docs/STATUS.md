@@ -74,8 +74,10 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
 ## Next
 
 1. Sim in a Worker: deferred until a step goes over budget (`docs/rules/architecture.md`, Workers).
-2. Zombie crowd via compute; tune `DETAIL` levels on real phones; check the WebGPU backend on a real GPU
-   (`#test`, `@perf`) — the cloud only runs the WebGL 2 backend.
+2. Tune `DETAIL` levels on real phones; check the WebGPU backend on a real GPU (`#test`, `@perf`) — the cloud only
+   runs the WebGL 2 backend.
+3. Zombie crowd via TSL compute: deferred like the Worker; filling the crowd instances for 3500 zombies costs
+   < 0.3 ms of JS per frame (CPU profile of the horde scenario: sim ≈ 3.8 ms, three's render ≈ 4.7 ms).
 
 ## Known issues / notes
 
