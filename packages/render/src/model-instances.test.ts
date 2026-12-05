@@ -66,6 +66,9 @@ describe('ModelInstances', () => {
     expect(proxies).toHaveLength(2);
     expect(proxies[0]?.layers.mask).toBe(2);
     expect(proxies[0]?.geometry.getAttribute('position').count).toBe(2 * geo.getAttribute('position').count);
+    // a plain shared material: the parts' may read attributes the position-only proxy lacks
+    expect(proxies[0]?.material).toBe(proxies[1]?.material);
+    expect(meshes.some((m) => m.material === proxies[0]?.material && !m.castShadow)).toBe(false);
     expect(meshes.filter((m) => m.layers.mask === 1).every((m) => m.receiveShadow)).toBe(true);
     mi.set(mi.add('house'), at(7));
     expect(xOf(proxies[0], 0)).toBe(7);

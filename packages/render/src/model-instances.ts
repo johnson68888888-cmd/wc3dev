@@ -35,6 +35,17 @@ interface Batch {
 
 const _m = new THREE.Matrix4();
 
+const proxyMats = new Map<THREE.Side, THREE.Material>();
+/** Plain material for shadow proxies: their geometry is position only, which the parts' materials may not accept. */
+function proxyMat(side: THREE.Side): THREE.Material {
+  let m = proxyMats.get(side);
+  if (!m) {
+    m = new THREE.MeshBasicNodeMaterial({ side });
+    proxyMats.set(side, m);
+  }
+  return m;
+}
+
 function positionOnly(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', g.getAttribute('position'));
@@ -126,10 +137,10 @@ export class ModelInstances {
     if (layer === undefined) return [...parts];
     const out: DrawPart[] = parts.map((p) => ({ ...p, castShadow: false }));
     if (!castShadow || parts.length === 0) return out;
-    // position only: the depth pass of opaque materials reads nothing else
+    // position only: the depth pass of opaque, undeformed materials reads nothing else
     const geo = mergeGeometries(parts.map((p) => positionOnly(p.geo)));
     if (!geo) throw new Error('ModelInstances: shadow proxy could not be merged');
-    out.push({ geo, mat: parts[0].mat, castShadow: true, layer });
+    out.push({ geo, mat: proxyMat(parts[0].mat.side), castShadow: true, layer });
     return out;
   }
 

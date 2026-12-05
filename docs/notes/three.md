@@ -35,3 +35,6 @@
   first 1024 bytes and the page may decode as Latin-1.
 - Bundle: three is ~870 KB of bastion3d's 1.1 MB (webgpu 400, core 250, tsl 215; the WebGL 2 fallback backend is
   ~90 KB of that and is needed). Aliasing `three` / `three/webgpu` / `three/tsl` to `three/src/*` saves only ~21 KB.
+- `PassNode.compileAsync(renderer)` (scene pass) before `warmUp`'s draw: ready ~10 % sooner in SwiftShader (noisy),
+  but 5–7 of its pipelines are never reused by the real render (cache-key mismatch) and one can still compile in
+  play; shadows are skipped during precompile anyway. Not adopted.
