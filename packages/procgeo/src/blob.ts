@@ -1,15 +1,45 @@
 // Deformed spheres (seamless): blobGeo with any deform, lumpy as the ready-made one.
 import { fbm3 } from '@wc3dev/core';
 import * as THREE from 'three';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export type Deform = (v: THREE.Vector3) => void;
 
+/**
+ * Lat-long unit sphere sharing its seam and pole vertices: exactly what mergeVertices makes of a SphereGeometry
+ * (vertices numbered by first use in the index), without hashing every position.
+ */
+function sphereGrid(w: number, h: number): THREE.BufferGeometry {
+  const n = 2 + (h - 1) * w;
+  const remap = new Int32Array(n).fill(-1);
+  const pos = new Float32Array(n * 3);
+  let next = 0;
+  const vert = (ix: number, iy: number): number => {
+    const key = iy === 0 ? 0 : iy === h ? n - 1 : 1 + (iy - 1) * w + (ix % w);
+    if (remap[key] === -1) {
+      // SphereGeometry's own arithmetic, so the floats match it bit for bit
+      const phi = (ix / w) * Math.PI * 2;
+      const y = Math.cos((iy / h) * Math.PI);
+      const ring = Math.sqrt(1 - y * y);
+      pos.set([-ring * Math.cos(phi), y, ring * Math.sin(phi)], next * 3);
+      remap[key] = next++;
+    }
+    return remap[key] as number;
+  };
+  const idx: number[] = [];
+  for (let iy = 0; iy < h; iy++)
+    for (let ix = 0; ix < w; ix++) {
+      if (iy !== 0) idx.push(vert(ix + 1, iy), vert(ix, iy), vert(ix + 1, iy + 1));
+      if (iy !== h - 1) idx.push(vert(ix, iy), vert(ix, iy + 1), vert(ix + 1, iy + 1));
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+/** Sphere of w × h segments, each vertex moved by `fn`; smooth normals, no uv. */
 export function blobGeo(fn: Deform, w = 128, h = 96): THREE.BufferGeometry {
-  let g: THREE.BufferGeometry = new THREE.SphereGeometry(1, w, h);
-  g.deleteAttribute('normal');
-  g.deleteAttribute('uv');
-  g = mergeVertices(g);
+  const g = sphereGrid(w, h);
   const p = g.attributes.position as THREE.BufferAttribute;
   const v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
