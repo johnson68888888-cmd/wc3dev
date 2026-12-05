@@ -279,7 +279,9 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/boss/src/cam.ts` orbit camera: follows the boss, glides to a three-quarter view when idle, shake.
 - `games/boss/src/data/demo.ts` demo numbers: terrain grid, walk cycle, path radius, act lengths, auto sequence, camera, night stage.
 - `games/boss/src/data/fx.ts` effect numbers: particle pools and motion, shock rings, slam / footstep bursts, torches.
-- `games/boss/src/demo.ts` director: BruteRig on a circle path, auto sequence, button choices, slam / roar cues.
+- `games/boss/src/demo.ts` The boss rig on the stage, driven by the director with slam / roar cues wired to fx and sound.
+- `games/boss/src/director.test.ts` Director: auto sequence order, one cue per act, buttons, restart, circle walk.
+- `games/boss/src/director.ts` createDirector: auto act sequence, buttons, walk circle, slam / roar cues; no DOM.
 - `games/boss/src/env.ts` page flags: reduced motion, `#webgl`.
 - `games/boss/src/errors.ts` first import of the entry: starts the devtools error overlay.
 - `games/boss/src/fx.ts` slam / footstep / breath effects: particle pools, shock rings, flash light, rock debris.
