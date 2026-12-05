@@ -63,6 +63,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/figure/src/gear.ts` quiver, pack, weapons (crossbow, rifle, club).
 - `packages/figure/src/index.ts` public API (re-exports).
 - `packages/figure/src/limbs.ts` arms, hands, legs: one tube each with the clothing boundary painted on.
+- `packages/figure/src/parts.test.ts` Vitest: every figure part variant builds finite geometry at each LOD on its rig part.
 - `packages/figure/src/prims.ts` Prims: tagged tube / blob / box / beam / rag primitives and the low LOD.
 - `packages/figure/src/rig.ts` FIG_PIV, FIG_COL, JOINT, part ids per side.
 - `packages/input/src/index.ts` @wc3dev/input public API.
