@@ -1,6 +1,8 @@
 // Vitest: grid flow field (costs, open cells, no corner cutting), A* paths and nearest open cell on small maps.
+import { rng } from '@wc3dev/core';
 import { describe, expect, it } from 'vitest';
-import { createFlowField, createGridAStar, type GridRules, nearestOpen } from './sim.ts';
+import { LEN8, step8 } from './grid8.ts';
+import { createFlowField, createGridAStar, type FlowRules, type GridRules, nearestOpen } from './sim.ts';
 
 /** '.' free, '#' solid, 'w' wall (solid, open to the field, costs 5), 'S' source. */
 function map(rows: string[]) {
@@ -44,6 +46,54 @@ describe('createFlowField', () => {
     // (2, 1) cannot step diagonally onto the wall past the '#' at (1, 1): down to (2, 2) first
     expect(f.dist[m.cell(2, 1)]).toBeCloseTo(2 + 5 + 1 + 1);
   });
+});
+
+/** Relaxes every cell until nothing changes: the field Dijkstra must match (ties: nearer, then lower, predecessor). */
+function bellmanFord(r: FlowRules, sources: readonly number[]): { dist: Float32Array; next: Int32Array } {
+  const dist = new Float32Array(r.n * r.n).fill(Number.POSITIVE_INFINITY);
+  const next = new Int32Array(r.n * r.n).fill(-1);
+  for (const s of sources) dist[s] = 0;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let c = 0; c < dist.length; c++) changed = relaxFrom(r, c, dist, next) || changed;
+  }
+  return { dist, next };
+}
+
+function relaxFrom(r: FlowRules, c: number, dist: Float32Array, next: Int32Array): boolean {
+  if (dist[c] === Number.POSITIVE_INFINITY || r.enter(c) === Number.POSITIVE_INFINITY) return false;
+  let changed = false;
+  for (let k = 0; k < 8; k++) {
+    const nc = step8(r, c % r.n, (c / r.n) | 0, k);
+    if (nc < 0 || !r.open(nc)) continue;
+    const nd = Math.fround(dist[c] + LEN8[k] * r.enter(c));
+    const near = dist[c] < dist[next[nc]] || (dist[c] === dist[next[nc]] && c < next[nc]);
+    if (nd > dist[nc] || (nd === dist[nc] && !near)) continue;
+    dist[nc] = nd;
+    next[nc] = c;
+    changed = true;
+  }
+  return changed;
+}
+
+it('createFlowField matches relaxation to a fixed point, ties and steep wall costs included', () => {
+  const r = rng(11);
+  const rows = Array.from({ length: 24 }, () =>
+    Array.from({ length: 24 }, () => (r() < 0.15 ? '#' : r() < 0.1 ? 'w' : r() < 0.01 ? 'S' : '.')).join(''),
+  );
+  const m = map(rows);
+  // walls cost up to 90: keys land far ahead of the bucket being drained
+  const cost = (c: number): number => (m.rules.enter(c) === 5 ? 5 + (c % 7) * 14.3 : m.rules.enter(c));
+  const rules = { ...m.rules, enter: cost };
+  const f = createFlowField(rules);
+  f.reset();
+  for (const s of m.sources) f.source(s);
+  f.spread();
+  const ref = bellmanFord(rules, m.sources);
+  expect(m.sources.length).toBeGreaterThan(1);
+  expect(f.dist).toEqual(ref.dist);
+  expect(f.next).toEqual(ref.next);
 });
 
 describe('createGridAStar', () => {

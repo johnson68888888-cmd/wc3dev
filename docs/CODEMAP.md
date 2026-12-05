@@ -26,6 +26,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/brute/src/poses.ts` boss poses: idle, walk cycle, attack, roar evaluated into a reused Pose.
 - `packages/brute/src/rig.ts` BruteRig: crossfaded poses, leg IK, chain sway, footstep / breath callbacks.
 - `packages/brute/src/rig.test.ts` BruteRig tests: footsteps while walking, act clock, crossfade back to idle.
+- `packages/core/src/bucket-queue.test.ts` Tests: bucket queue order, widening, growth, clear.
+- `packages/core/src/bucket-queue.ts` Monotone bucket queue (Dial) with the min-heap API: O(1) for costs ≥ 1.
 - `packages/core/src/commands.test.ts` Tests: commands.
 - `packages/core/src/commands.ts` Commands: the only way state changes; validated, applied at step boundaries, recorded for replay.
 - `packages/core/src/events.test.ts` Tests: events.
@@ -165,7 +167,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/rts/src/grid8.ts` grid rules, 8-way steps without corner cutting, nearest open cell.
 - `packages/rts/src/flow-field.ts` multi-source Dijkstra flow field (distance and next cell to the nearest source).
 - `packages/rts/src/grid-astar.ts` grid A* over non-solid cells, octile heuristic.
-- `packages/rts/src/grid-path.test.ts` Vitest: flow field costs / corners, A* paths, nearest open cell.
+- `packages/rts/src/grid-path.test.ts` Vitest: flow field costs / corners / canonical ties, A* paths, nearest open cell.
 - `packages/sfx/README.md` @wc3dev/sfx API and example.
 - `packages/sfx/package.json` @wc3dev/sfx package manifest.
 - `packages/sfx/src/index.ts` public API.

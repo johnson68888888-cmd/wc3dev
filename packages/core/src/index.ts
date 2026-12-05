@@ -1,6 +1,8 @@
 // @wc3dev/core public API: math, seeded random, noise, fixed-step loop, commands, events, SoA / packed stores, pools,
 // heaps, hashing, save slots, keyed data tables.
 // No three.js, no DOM.
+
+export { createBucketQueue } from './bucket-queue.ts';
 export type { Command, CommandDef, Commands, CommandTable, Recorded } from './commands.ts';
 export { createCommands, replayer } from './commands.ts';
 export type { Events } from './events.ts';
