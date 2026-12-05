@@ -37,4 +37,14 @@ export { ShockRings } from './shock-rings.ts';
 export type { NightSkyOpts } from './sky.ts';
 export { type NightStage, type NightStageOpts, nightStage } from './stage.ts';
 export { type SurfKind, type SurfOpts, type SurfUniforms, surfMat, surfNoise } from './surf-mat.ts';
+export {
+  type Baked,
+  bakeLayers,
+  bakePass,
+  bakeTarget,
+  bakeTexture,
+  type Pattern,
+  type Texel,
+} from './texture-bake.ts';
+export { tileFbm, tileHash, tileNoise, tileVoronoi, varyByCell } from './tile-noise.ts';
 export { warmUp } from './warm.ts';

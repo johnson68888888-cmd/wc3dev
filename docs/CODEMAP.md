@@ -153,6 +153,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/stage.ts` nightStage: tone mapping, fog, env light, hemi, shadowed moon, key light, sky dome; follow().
 - `packages/render/src/surf-mat.ts` surfMat: procedural noise surfaces (veins, cracks, rust, glow) with time / rage uniforms.
 - `packages/render/src/warm.test.ts` warmUp shows / unculls everything for the draw and restores the flags.
+- `packages/render/src/texture-bake.ts` GPU texture baking: TSL patterns → tiling albedo / normal maps (2D or array layers).
+- `packages/render/src/tile-noise.ts` tileable TSL noise: tileHash, tileNoise / tileFbm (periodic), tileVoronoi, varyByCell.
 - `packages/render/src/warm.ts` warmUp: one frame with every object shown and unculled, so all pipelines compile at load.
 - `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.
 - `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
@@ -205,7 +207,6 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/bake-alpha.ts` alpha-card patterns (TSL): fir needles, grass blades, blood splat.
 - `games/bastion3d/src/bake-build.ts` building surface patterns (TSL): planks, timber, bark, bricks, shingles, thatch, plaster, woven cloth.
 - `games/bastion3d/src/bake-ground.ts` ground / nature patterns (TSL): rock, dirt, grass, mud, cobble, forest floor.
-- `games/bastion3d/src/bake-lib.ts` TSL helpers for tileable patterns: hashes, periodic noise / fbm / voronoi, Texel / Pattern types.
 - `games/bastion3d/src/bake.ts` bakes every pattern once on the GPU into albedo+height and normal+roughness textures (TX; surface patterns: one array texture pair, SURF).
 - `games/bastion3d/src/bars.ts` per-frame instanced overlays: projectile arrows, camera-facing health bars, blob shadows.
 - `games/bastion3d/src/boss-view.ts` boss animation following the sim, footstep / breath effects, death fall, health bar.

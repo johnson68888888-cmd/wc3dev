@@ -1,17 +1,16 @@
 // Tileable ground / nature patterns (TSL): rock, dirt, grass, mud, cobble, forest floor.
-import { sstep } from '@wc3dev/render';
+import { type Pattern, sstep, tileFbm, tileNoise, tileVoronoi, varyByCell } from '@wc3dev/render';
 import { abs, float, max, mix, smoothstep, step, vec2, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { type Pattern, pfbm, pn, pvor, vary } from './bake-lib.ts';
 
 type V2 = Node<'vec2'>;
 
 const rock: Pattern = (uv: V2) => {
-  const n = pfbm(uv.mul(4), 4, 6);
-  const v = pvor(uv.mul(5).add(n.mul(0.3)), vec2(5));
+  const n = tileFbm(uv.mul(4), 4, 6);
+  const v = tileVoronoi(uv.mul(5).add(n.mul(0.3)), vec2(5));
   const crack = smoothstep(0, 0.04, v.y).oneMinus();
   let c = vec3(0.24, 0.235, 0.22).mul(n.mul(0.35).add(0.75)).mul(v.z.mul(0.2).add(0.9));
-  const lichen = smoothstep(0.35, 0.55, pfbm(uv.mul(9).add(3), 9, 4));
+  const lichen = smoothstep(0.35, 0.55, tileFbm(uv.mul(9).add(3), 9, 4));
   c = mix(c, vec3(0.17, 0.19, 0.1), lichen.mul(0.5));
   return {
     alb: mix(c, vec3(0.04, 0.04, 0.035), crack.mul(0.8)),
@@ -21,14 +20,14 @@ const rock: Pattern = (uv: V2) => {
 };
 
 const dirt: Pattern = (uv: V2) => {
-  const n = pfbm(uv.mul(6), 6, 6);
-  const n2 = pfbm(uv.mul(24).add(5), 24, 3);
-  const v = pvor(uv.mul(22), vec2(22));
+  const n = tileFbm(uv.mul(6), 6, 6);
+  const n2 = tileFbm(uv.mul(24).add(5), 24, 3);
+  const v = tileVoronoi(uv.mul(22), vec2(22));
   const peb = smoothstep(0.12, 0.26, v.x).oneMinus().mul(step(0.8, v.z));
-  const v2 = pvor(uv.mul(60).add(3), vec2(60));
+  const v2 = tileVoronoi(uv.mul(60).add(3), vec2(60));
   const grit = smoothstep(0.1, 0.3, v2.x).oneMinus().mul(step(0.75, v2.z));
   let c = vec3(0.2, 0.15, 0.1).mul(n.mul(0.35).add(n2.mul(0.1)).add(0.8));
-  c = mix(c, vary(vec3(0.21, 0.19, 0.16), v.z, 0.4), peb);
+  c = mix(c, varyByCell(vec3(0.21, 0.19, 0.16), v.z, 0.4), peb);
   c = mix(c, c.mul(0.75), grit.mul(0.5));
   const h = n
     .mul(0.15)
@@ -40,11 +39,11 @@ const dirt: Pattern = (uv: V2) => {
 };
 
 const grass: Pattern = (uv: V2) => {
-  const n = pfbm(uv.mul(5), 5, 5);
-  const b1 = pn(uv.mul(vec2(140, 46)), vec2(140, 46));
-  const b2 = pn(uv.mul(vec2(46, 140)).add(3), vec2(46, 140));
+  const n = tileFbm(uv.mul(5), 5, 5);
+  const b1 = tileNoise(uv.mul(vec2(140, 46)), vec2(140, 46));
+  const b2 = tileNoise(uv.mul(vec2(46, 140)).add(3), vec2(46, 140));
   const blades = max(b1, b2).mul(0.5).add(0.5);
-  const soil = smoothstep(0.15, 0.45, pfbm(uv.mul(9).add(2), 9, 4));
+  const soil = smoothstep(0.15, 0.45, tileFbm(uv.mul(9).add(2), 9, 4));
   let g = mix(vec3(0.07, 0.1, 0.035), vec3(0.17, 0.19, 0.07), blades).mul(n.mul(0.4).add(0.8));
   g = mix(g, vec3(0.2, 0.18, 0.09), smoothstep(0.2, 0.6, n).mul(0.45));
   return {
@@ -55,19 +54,19 @@ const grass: Pattern = (uv: V2) => {
 };
 
 const mud: Pattern = (uv: V2) => {
-  const n = pfbm(uv.mul(5), 5, 6);
-  const n2 = pfbm(uv.mul(18).add(1), 18, 4);
+  const n = tileFbm(uv.mul(5), 5, 6);
+  const n2 = tileFbm(uv.mul(18).add(1), 18, 4);
   const wet = smoothstep(-0.05, 0.25, n);
-  const track = sstep(0.08, 0, abs(pn(vec2(uv.x.mul(3), uv.y).add(4), vec2(3, 1)))).mul(0.6);
+  const track = sstep(0.08, 0, abs(tileNoise(vec2(uv.x.mul(3), uv.y).add(4), vec2(3, 1)))).mul(0.6);
   const c = mix(vec3(0.16, 0.11, 0.07), vec3(0.07, 0.05, 0.035), wet).mul(n2.mul(0.25).add(0.85));
   return { alb: c, h: wet.mul(-0.25).add(0.5).add(n2.mul(0.12)).sub(track.mul(0.2)), r: mix(0.85, 0.32, wet) };
 };
 
 const cobble: Pattern = (uv: V2) => {
-  const n = pfbm(uv.mul(6), 6, 4);
-  const v = pvor(uv.mul(9).add(n.mul(0.15)), vec2(9));
+  const n = tileFbm(uv.mul(6), 6, 4);
+  const v = tileVoronoi(uv.mul(9).add(n.mul(0.15)), vec2(9));
   const stone = smoothstep(0.02, 0.16, v.y);
-  const c = vary(vec3(0.19, 0.18, 0.165), v.z, 0.35).mul(n.mul(0.3).add(0.8));
+  const c = varyByCell(vec3(0.19, 0.18, 0.165), v.z, 0.35).mul(n.mul(0.3).add(0.8));
   const gap = vec3(0.09, 0.075, 0.05).mul(n.mul(0.4).add(0.8));
   const moss = smoothstep(0, 0.5, n).mul(stone.oneMinus());
   return {
@@ -78,9 +77,9 @@ const cobble: Pattern = (uv: V2) => {
 };
 
 const forest: Pattern = (uv: V2) => {
-  const n = pfbm(uv.mul(5), 5, 5);
-  const nd1 = pn(uv.mul(vec2(160, 22)), vec2(160, 22));
-  const nd2 = pn(uv.mul(vec2(22, 160)).add(4), vec2(22, 160));
+  const n = tileFbm(uv.mul(5), 5, 5);
+  const nd1 = tileNoise(uv.mul(vec2(160, 22)), vec2(160, 22));
+  const nd2 = tileNoise(uv.mul(vec2(22, 160)).add(4), vec2(22, 160));
   const needles = smoothstep(0.2, 0.6, max(nd1, nd2));
   let c = mix(vec3(0.09, 0.06, 0.04), vec3(0.24, 0.14, 0.07), needles).mul(n.mul(0.35).add(0.8));
   c = mix(c, vec3(0.06, 0.08, 0.035), smoothstep(0.2, 0.6, n).mul(0.5));

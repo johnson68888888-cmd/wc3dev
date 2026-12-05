@@ -1,4 +1,6 @@
 // Alpha-card patterns (TSL, h = alpha): fir branch needles, grass blades, blood splat.
+
+import { type Pattern, tileFbm, tileHash, tileVoronoi } from '@wc3dev/render';
 import {
   abs,
   clamp,
@@ -18,7 +20,6 @@ import {
   vec3,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { hash1, type Pattern, pfbm, pvor } from './bake-lib.ts';
 
 type F = Node<'float'>;
 type V2 = Node<'vec2'>;
@@ -41,7 +42,7 @@ function needleRow(u: F, s: F, width: F, k: number): [F, F] {
   const u0 = u.sub(av.div(Math.tan(ang))).add(k * 0.0057);
   const id = floor(u0.div(sp));
   const f = fract(u0.div(sp));
-  const jitter = hash1(vec2(id, sign(s).add(k)));
+  const jitter = tileHash(vec2(id, sign(s).add(k)));
   const dperp = abs(f.sub(0.5)).mul(sp * Math.sin(ang));
   const along = av.div(Math.sin(ang));
   const len = width.mul(jitter.mul(0.5).add(0.75));
@@ -75,7 +76,7 @@ const needles: Pattern = (uv: V2) => {
     const t = clamp(dot(d, vec2(0.6, 0.8)), 0, 0.25);
     tw = max(tw, smoothstep(0.003, 0.006, length(d.sub(vec2(0.6, 0.8).mul(t)))).oneMinus());
   }
-  const n = pfbm(uv.mul(vec2(8, 4)), vec2(8, 4), 3);
+  const n = tileFbm(uv.mul(vec2(8, 4)), vec2(8, 4), 3);
   let alb = mix(vec3(0.045, 0.08, 0.04), vec3(0.15, 0.24, 0.09), tipc.mul(0.9).add(u.mul(0.25))).mul(
     n.mul(0.3).add(0.85),
   );
@@ -109,9 +110,9 @@ const blades: Pattern = (uv: V2) => {
 
 const blood: Pattern = (uv: V2) => {
   const d = length(uv.sub(0.5));
-  const n = pfbm(uv.mul(6), 6, 4);
+  const n = tileFbm(uv.mul(6), 6, 4);
   const body = smoothstep(n.mul(0.12).add(0.2), n.mul(0.12).add(0.26), d).oneMinus();
-  const v = pvor(uv.mul(14), vec2(14));
+  const v = tileVoronoi(uv.mul(14), vec2(14));
   const drops = smoothstep(0.06, 0.12, v.x)
     .oneMinus()
     .mul(step(0.7, v.z))

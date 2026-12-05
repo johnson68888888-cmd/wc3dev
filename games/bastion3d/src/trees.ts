@@ -1,7 +1,7 @@
 // Forest and rocks: instanced fir / dead trees with swaying alpha-card foliage, a distant pine ring, scattered rocks.
 import { hypot, rng, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import { type CellLevel, type CellPart, InstanceCells, SHADOW_LAYER, yawMatrix } from '@wc3dev/render';
+import { type Baked, type CellLevel, type CellPart, InstanceCells, SHADOW_LAYER, yawMatrix } from '@wc3dev/render';
 import {
   clamp,
   cos,
@@ -19,7 +19,7 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { type Baked, TX } from './bake.ts';
+import { TX } from './bake.ts';
 import { viewFrustum } from './camera.ts';
 import { FOREST } from './data/view.ts';
 import { trees, WORLD_SEED } from './grid.ts';

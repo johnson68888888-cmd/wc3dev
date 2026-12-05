@@ -1,4 +1,6 @@
 // Triplanar PBR material (TSL): world-space mapping of baked array-texture layers, for instanced pieces without UVs.
+
+import type { Baked } from '@wc3dev/render';
 import {
   abs,
   attribute,
@@ -18,7 +20,6 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { Baked } from './bake.ts';
 
 type F = THREE.Node<'float'>;
 type V3 = THREE.Node<'vec3'>;

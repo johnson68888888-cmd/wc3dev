@@ -3,22 +3,23 @@
 WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / rage are passed in as nodes.
 ```ts
 rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl: WebGL 2 ok
-fitWindow(renderer, camera)                  // canvas at window size, camera aspect, on every resize
-groundPicker(camera, y = 0)(clientX, clientY, out) // point on plane y under a window point, or null
+fitWindow(renderer, camera) // canvas + camera aspect follow the window; groundPicker(camera, y = 0)(cx, cy, out)
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all shown, unculled (compile all)
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready
-release(root)                                // subtree left the scene for good: free per-object GPU state
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same)
-showInstances(mesh, n) // draw + upload the first n; uploadFirst(attr, n): upload only the first n elements
+showInstances(mesh, n) // draw + upload the first n; uploadFirst(attr, n); release(root): free a dropped subtree
 snoise(p: vec3), fbm(p: vec3): float // TSL noise, about [-1, 1]; surfNoise(P): { n1, n2, n3, crev, h } (surfMat's)
+tileNoise(p, per), tileFbm(p, per, oct), tileHash(p), tileVoronoi(p, per) → (F1, F2 - F1, id); varyByCell(c, id, amt)
+bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer, [[pattern, nstr]], size): Baked
+  // { alb, nrm } tiling maps baked once (bakeLayers: array texture, layer = index); bakeTarget, bakePass: raw bakes
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, impacts): vec4 (colour, glow)
 sstep(a, b, x): float // smoothstep allowing a > b (WGSL); uRgb([r, g, b]): colour uniform (shared programs)
 surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise surface; bumpNormal(height, scale): vec3
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, fog, env, hemi, shadowed moon, key light, sky dome (follows the camera); numbers: STAGE table
 gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline
-new ShockRings(n, color, blending, inner, segments?) // .group; fire(x, y, z, size, life), step(dt)
-new Debris(geo, mat, n, rng, grav?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
+new ShockRings(n, color, blending, inner, segments?) // .group; fire(x, y, z, size, life), step(dt); new Debris(geo,
+  // mat, n, rng, grav?): .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
 new Flames(time, max, w, h) // .mesh; push(x, y, z, s, seed, eye) per flame, end(): 1 draw; SPARKS / EMBERS pool defs
 new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow?, shadowLayer? }) // .group; add(key)
   // → slot, set(slot, m4), remove(slot), update() per frame; shadowLayer: a merged shadow proxy per model there
@@ -32,7 +33,6 @@ new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[
   //   { size, layer?, variants? }) — variant parts draw only their instances (variants[i]), shared parts all
   // .group; .update(eye, lod?, frustum?) per frame: distance LOD + per-cell culling (frustum of the one pass that
   // draws them); SHADOW_LAYER + castShadow: shadow-only casters (light.shadow.camera.layers.enable(SHADOW_LAYER))
-
 const renderer = await rendererOrStop(canvas, loadingEl);
 const { scene, camera, follow } = nightStage(renderer, uTime, STAGE); // each frame: follow(x, 0, z)
 const post = gradedPipeline(renderer, scene, camera, { time: uTime });

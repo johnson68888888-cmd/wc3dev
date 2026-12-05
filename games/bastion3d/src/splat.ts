@@ -1,9 +1,8 @@
 // Ground splat map (baked once on the GPU, read back for prop placement): r grass, g mud, b cobble / road, a macro.
 import { clamp } from '@wc3dev/core';
-import { fbm, sstep } from '@wc3dev/render';
+import { bakePass, bakeTarget, fbm, sstep } from '@wc3dev/render';
 import { abs, dot, Fn, float, length, max, sin, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { bakePass, bakeTarget } from './bake.ts';
 import { renderer } from './render.ts';
 
 type F = THREE.Node<'float'>;
@@ -45,9 +44,9 @@ const splat = Fn(() => {
   return vec4(g, mud, cob, f3(p, 0.015, 9).mul(0.5).add(0.5));
 });
 
-const splatRT = bakeTarget(SPLAT_N, false);
+const splatRT = bakeTarget(renderer, SPLAT_N, false);
 splatRT.texture.wrapS = splatRT.texture.wrapT = THREE.ClampToEdgeWrapping;
-bakePass(splatRT, splat());
+bakePass(renderer, splatRT, splat());
 /** Splat texture; sample at (xz + SPLAT_W / 2) / SPLAT_W. */
 export const splatTex = splatRT.texture;
 
