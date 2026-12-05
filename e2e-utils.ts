@@ -43,12 +43,22 @@ export const BUDGET = { drawCalls: 300, triangles: 10_000_000 } as const;
 /** Mid-range phone budgets, checked at the cheapest quality step (counts need no GPU). */
 export const PHONE_BUDGET = { drawCalls: 150, triangles: 3_000_000 } as const;
 /** Most render pipelines a game may compile (each is a shader compile at load, on every device). */
-export const PIPELINE_BUDGET = 80;
+const PIPELINE_BUDGET = 80;
 
 /** Render pipelines compiled so far (`__dbg.renderer`; three internals, read by tests only). */
-export function pipelineCount(page: Page): Promise<number> {
+function pipelineCount(page: Page): Promise<number> {
   type Dbg = { __dbg: { renderer: { _pipelines: { caches: Map<unknown, unknown> } } } };
   return page.evaluate(() => (window as unknown as Dbg).__dbg.renderer._pipelines.caches.size);
+}
+
+/**
+ * Expects the pipelines compiled at load to fit PIPELINE_BUDGET; the returned check fails if any compiled since
+ * (warmUp missed one, so play stutters when it first shows).
+ */
+export async function expectPipelines(page: Page): Promise<() => Promise<void>> {
+  const atLoad = await pipelineCount(page);
+  expect(atLoad, 'pipelines after load').toBeLessThanOrEqual(PIPELINE_BUDGET);
+  return async () => expect(await pipelineCount(page), 'pipelines compiled during play').toBe(atLoad);
 }
 
 /** Resolves after `n` animation frames of the page. */

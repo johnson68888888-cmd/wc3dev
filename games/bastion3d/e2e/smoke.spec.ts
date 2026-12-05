@@ -4,10 +4,9 @@ import {
   distUrl,
   expectInBudget,
   expectNoWebGPUMessage,
+  expectPipelines,
   openGame,
   PHONE_BUDGET,
-  PIPELINE_BUDGET,
-  pipelineCount,
   watchErrors,
 } from '../../../e2e-utils.ts';
 
@@ -25,8 +24,7 @@ test.describe('budget', () => {
     await page.locator('#b-start').dispatchEvent('click');
     await expect(page.locator('#menu')).toBeHidden();
     await expectInBudget(page);
-    const pipelines = await pipelineCount(page);
-    expect(pipelines).toBeLessThanOrEqual(PIPELINE_BUDGET);
+    const noNewPipelines = await expectPipelines(page);
     // the cheapest quality step (lowest detail, smallest render scale) must fit a mid-range phone
     await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
     await expectInBudget(page, PHONE_BUDGET);
@@ -35,7 +33,7 @@ test.describe('budget', () => {
     expect(await addHorde(page, 3200)).toBeGreaterThan(3400);
     await expectInBudget(page, PHONE_BUDGET);
     // warmUp compiled everything the siege shows: nothing compiles (stutters) during play
-    expect(await pipelineCount(page), 'pipelines compiled during play').toBe(pipelines);
+    await noNewPipelines();
     expect(errors).toEqual([]);
   });
 });

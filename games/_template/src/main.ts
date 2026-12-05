@@ -48,7 +48,7 @@ function start(renderer: WebGPURenderer): void {
     },
     { scale, perf, loading },
   );
-  Object.assign(window, { __game: { sim, saves, hash: () => sim.hash() } });
+  Object.assign(window, { __dbg: { sim, saves, renderer, hash: () => sim.hash() } });
 }
 
 /** Sim state and events -> HUD signals and effects; drains the event queue. */
