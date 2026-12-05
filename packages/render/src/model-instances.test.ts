@@ -74,3 +74,19 @@ describe('ModelInstances', () => {
     expect(xOf(proxies[0], 0)).toBe(7);
   });
 });
+
+describe('ModelInstances growth', () => {
+  it('disposes outgrown meshes only after the frame that draws their replacements', () => {
+    const mi = new ModelInstances(models, { capacity: 1 });
+    mi.add('tower');
+    const [old] = meshesOf(mi, stone).filter((m) => m.visible);
+    let disposed = 0;
+    old?.addEventListener('dispose', () => disposed++);
+    mi.add('tower');
+    expect(old?.parent).toBeNull();
+    mi.update(); // this frame draws the new mesh: the old one keeps the pipeline in use
+    expect(disposed).toBe(0);
+    mi.update();
+    expect(disposed).toBe(1);
+  });
+});

@@ -64,6 +64,10 @@ export class ModelInstances {
   private readonly slotBatch: (Batch | null)[] = [];
   private readonly slotIndex: number[] = [];
   private readonly freeSlots: ModelSlot[] = [];
+  // outgrown meshes live on (out of the scene) until their replacements have drawn: disposing them first would
+  // release the shared pipeline and recompile it, a hitch mid-game
+  private retired: THREE.InstancedMesh[] = [];
+  private disposeNext: THREE.InstancedMesh[] = [];
   private readonly opts: Required<Omit<ModelInstancesOpts, 'shadowLayer'>> & ModelInstancesOpts;
 
   constructor(models: ReadonlyMap<string, readonly ModelPart[]>, opts: ModelInstancesOpts = {}) {
@@ -122,8 +126,11 @@ export class ModelInstances {
     this.sync(b);
   }
 
-  /** After this frame's `set` calls: refits the culling bounds of models that changed. */
+  /** After this frame's `set` calls: refits the culling bounds of models that changed. Call once per frame. */
   update(): void {
+    for (const m of this.disposeNext) m.dispose();
+    this.disposeNext.length = 0;
+    [this.disposeNext, this.retired] = [this.retired, this.disposeNext];
     for (const b of this.batches.values()) {
       if (!b.dirty) continue;
       b.dirty = false;
@@ -176,7 +183,7 @@ export class ModelInstances {
     });
     for (const m of old) {
       m.removeFromParent();
-      m.dispose();
+      this.retired.push(m);
     }
     this.sync(b);
   }
