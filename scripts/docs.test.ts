@@ -1,4 +1,5 @@
-// Repository rules from CLAUDE.md: a purpose line atop every source file, CODEMAP lists them all, short package READMEs.
+// Repository rules from CLAUDE.md: purpose line atop every source file, CODEMAP lists them all, short package READMEs,
+// docs name only files that exist.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -42,4 +43,16 @@ test('package READMEs stay within 40 lines and name every exported value', () =>
       pkg,
     ).toEqual([]);
   }
+});
+
+test('docs name only source files that exist', () => {
+  const docs = execFileSync('git', ['ls-files', '*.md'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+  const tracked = new Set(files.flatMap((f) => [f, f.split('/').at(-1) as string]));
+  const stale = docs.flatMap((d) =>
+    [...readFileSync(d, 'utf8').matchAll(/`([\w./-]+\.tsx?)`/g)]
+      .map((m) => (m[1] as string).replace(/^\.\//, ''))
+      .filter((f) => !f.startsWith('.') && !tracked.has(f) && ![...tracked].some((t) => t.endsWith(`/${f}`)))
+      .map((f) => `${d}: ${f}`),
+  );
+  expect(stale).toEqual([]);
 });

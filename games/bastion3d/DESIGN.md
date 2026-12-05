@@ -10,7 +10,7 @@
 - 地图 192×192 格，1 格 = 1 米，中心 (0,0)。格子状态：空地 / 树（不可通行）/ 建筑。
 - 僵尸寻路：从所有非墙建筑出发的 Dijkstra 流场（8 方向、不切角），墙格可"穿过"但代价高 = 僵尸会砸墙。
   建筑增删时重算（最多每 0.4 秒一次）。
-- 渲染：three WebGPURenderer，着色器全部用 TSL（`crowd-mat.ts`、`ground.ts`、`sky.ts`、`fx.ts` 等），没有 GLSL。
+- 渲染：three WebGPURenderer，着色器全部用 TSL（`crowd-mat.ts`、`ground.ts`、`fx.ts` 等，天空在 `@wc3dev/render`），没有 GLSL。
   没有 WebGPU 的浏览器显示「需要最新版浏览器」；测试用 `#webgl` 走 WebGPURenderer 的 WebGL 2 后端。
 - 僵尸渲染：每种僵尸一个实例化网格；模型按部位（躯干/头/双臂/双腿/武器）打标签，
   顶点阶段（TSL positionNode）根据实例属性（相位、动作、动作时间、变体）做行走/攻击/死亡/待机动画；阴影用同样的变形。
