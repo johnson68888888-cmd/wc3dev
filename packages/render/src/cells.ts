@@ -78,7 +78,7 @@ export class InstanceCells {
   ) {
     this.levels = levels;
     const key = (i: number): string => {
-      const e = (matrices[i] as Matrix4).elements;
+      const e = matrices[i].elements;
       return `${Math.floor(e[12] / o.size)},${Math.floor(e[14] / o.size)}`;
     };
     const groups = Object.groupBy(matrices.keys(), key);
@@ -111,7 +111,7 @@ export class InstanceCells {
     const dz = Math.max(0, Math.abs(eye.z - c.z) - c.hz);
     const d = Math.hypot(dx, eye.y - c.y, dz);
     let lv = 0;
-    while (lv < this.levels.length - 1 && d >= (this.levels[lv] as CellLevel).until * lod) lv++;
+    while (lv < this.levels.length - 1 && d >= this.levels[lv].until * lod) lv++;
     return lv;
   }
 
@@ -121,8 +121,8 @@ export class InstanceCells {
       if (own.length === 0) return [];
       const im = new InstancedMesh(p.geo, p.mat, own.length);
       own.forEach((id, i) => {
-        im.setMatrixAt(i, matrices[id] as Matrix4);
-        if (colors) im.setColorAt(i, colors[id] as Color);
+        im.setMatrixAt(i, matrices[id]);
+        if (colors) im.setColorAt(i, colors[id]);
       });
       im.receiveShadow = o.receiveShadow ?? false;
       im.castShadow = lv.castShadow ?? false;
@@ -134,8 +134,8 @@ export class InstanceCells {
     };
     const meshes = this.levels.map((lv, k) => lv.parts.flatMap((p) => mesh(p, lv, k === 0)));
     const box = this.bounds(ids, matrices);
-    const xs = ids.map((id) => (matrices[id] as Matrix4).elements[12]);
-    const zs = ids.map((id) => (matrices[id] as Matrix4).elements[14]);
+    const xs = ids.map((id) => matrices[id].elements[12]);
+    const zs = ids.map((id) => matrices[id].elements[14]);
     const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
     const rect = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
     return { ...rect, y: (box.min.y + box.max.y) / 2, box, meshes, shown: 0 };
@@ -150,7 +150,7 @@ export class InstanceCells {
       }
     const box = new Box3();
     const one = new Box3();
-    for (const id of ids) box.union(one.copy(part).applyMatrix4(matrices[id] as Matrix4));
+    for (const id of ids) box.union(one.copy(part).applyMatrix4(matrices[id]));
     return box;
   }
 }

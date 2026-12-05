@@ -53,7 +53,7 @@ async function findSpot(page: Page, moveTo: (p: Pt) => Promise<void>): Promise<P
 async function mouseSelect(page: Page): Promise<void> {
   const m = page.mouse;
   const sol = await soldierPoints(page);
-  const [s0x, s0y] = sol[0] as Pt;
+  const [s0x, s0y] = sol[0];
   await m.click(s0x, s0y);
   expect(await ev(page, '__dbg.sel.units.size')).toBe(1);
 
@@ -147,7 +147,7 @@ async function drag(page: Page, cdp: CDPSession, from: Pt[], to: Pt[], steps = 6
     await touch(
       cdp,
       'touchMove',
-      from.map(([x, y], i) => [x + ((to[i] as Pt)[0] - x) * t, y + ((to[i] as Pt)[1] - y) * t]),
+      from.map(([x, y], i) => [x + (to[i][0] - x) * t, y + (to[i][1] - y) * t]),
     );
   }
   await touch(cdp, 'touchEnd', []);

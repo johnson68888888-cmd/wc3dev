@@ -9,17 +9,17 @@ export type Pose = typeof BASE;
 export const newPose = (): Pose => ({ ...BASE });
 
 function kf(t: number, keys: readonly Key[]): number {
-  const first = keys[0] as Key;
+  const first = keys[0];
   if (t <= first[0]) return first[1];
   for (let i = 1; i < keys.length; i++) {
-    const k1 = keys[i] as Key;
+    const k1 = keys[i];
     if (t > k1[0]) continue;
-    const [t0, v0] = keys[i - 1] as Key;
+    const [t0, v0] = keys[i - 1];
     let u = (t - t0) / (k1[0] - t0);
     u = k1[2] === 'in' ? u * u * u : u * u * (3 - 2 * u);
     return v0 + (k1[1] - v0) * u;
   }
-  return (keys[keys.length - 1] as Key)[1];
+  return keys[keys.length - 1][1];
 }
 
 export function poseIdle(P: Pose, t: number): void {

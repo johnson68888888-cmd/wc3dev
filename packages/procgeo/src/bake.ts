@@ -19,7 +19,7 @@ export function copyIn(m: THREE.Mesh, mat: THREE.Matrix4, keep: ReadonlySet<stri
 
 /** Attribute names every geometry in the bucket has (always includes position and normal). */
 export function commonAttributes(meshes: readonly THREE.Mesh[]): Set<string> {
-  let keep = new Set(Object.keys((meshes[0] as THREE.Mesh).geometry.attributes));
+  let keep = new Set(Object.keys(meshes[0].geometry.attributes));
   for (const m of meshes) keep = keep.intersection(new Set(Object.keys(m.geometry.attributes)));
   keep.delete('uv1');
   return keep;
@@ -50,7 +50,7 @@ export function bakeStatic(root: THREE.Object3D, stops: ReadonlySet<THREE.Object
   for (const meshes of Map.groupBy(found, key).values()) {
     const keep = commonAttributes(meshes);
     const geos = meshes.map((m) => copyIn(m, new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), keep));
-    out.push(merged(meshes[0] as THREE.Mesh, geos));
+    out.push(merged(meshes[0], geos));
   }
   for (const m of found) m.removeFromParent();
   for (const m of out) root.add(m);

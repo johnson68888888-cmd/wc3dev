@@ -202,7 +202,7 @@ export function trainApply(b: Building, key: UnitKey): void {
 export function trainStep(dt: number): void {
   for (const b of BLD) {
     if (!b.alive || !b.done || !b.queue.length) continue;
-    const def = UDEF[b.queue[0] as UnitKey];
+    const def = UDEF[b.queue[0]];
     b.qt += dt;
     if (b.qt < def.bt) continue;
     b.qt = 0;

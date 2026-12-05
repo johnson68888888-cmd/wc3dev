@@ -54,7 +54,7 @@ describe('ModelInstances', () => {
     const towers = mi.group.children.filter((c) => c.visible) as InstancedMesh[];
     expect(towers).toHaveLength(1);
     expect(towers[0]?.count).toBe(5);
-    expect([0, 1, 2, 3, 4].map((i) => xOf(towers[0] as InstancedMesh, i))).toEqual([0, 1, 2, 3, 4]);
+    expect([0, 1, 2, 3, 4].map((i) => xOf(towers[0], i))).toEqual([0, 1, 2, 3, 4]);
     expect(towers[0]?.boundingSphere?.center.x).toBeCloseTo(2);
   });
 
@@ -68,6 +68,6 @@ describe('ModelInstances', () => {
     expect(proxies[0]?.geometry.getAttribute('position').count).toBe(2 * geo.getAttribute('position').count);
     expect(meshes.filter((m) => m.layers.mask === 1).every((m) => m.receiveShadow)).toBe(true);
     mi.set(mi.add('house'), at(7));
-    expect(xOf(proxies[0] as InstancedMesh, 0)).toBe(7);
+    expect(xOf(proxies[0], 0)).toBe(7);
   });
 });

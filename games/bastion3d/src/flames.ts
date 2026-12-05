@@ -91,7 +91,7 @@ function embers(s: number): void {
 /** Per frame: drops detached flames, draws the rest facing the camera, sheds embers, moves the light pool. */
 export function stepFlames(): void {
   for (let i = flames.length - 1; i >= 0; i--) {
-    const f = flames[i] as Flame;
+    const f = flames[i];
     if (!inScene(f.anchor)) {
       flames.splice(i, 1);
       continue;

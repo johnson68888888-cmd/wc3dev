@@ -19,7 +19,7 @@ export class Impacts {
 
   /** Starts cracks at (x, z) at shader time `t`, overwriting the oldest slot. */
   add(x: number, z: number, t: number, strength = 1): void {
-    (this.slots[this.next] as THREE.Vector4).set(x, z, t, strength);
+    this.slots[this.next].set(x, z, t, strength);
     this.next = (this.next + 1) % this.n;
   }
 }

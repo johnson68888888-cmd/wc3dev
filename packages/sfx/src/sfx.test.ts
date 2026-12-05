@@ -86,7 +86,7 @@ describe('Sfx', () => {
     for (const e of EFFECTS) s[e]();
     s.toggle();
     const c = FakeContext.last;
-    const master = c.nodes[0] as FakeNode;
+    const master = c.nodes[0];
     expect([s.on, master.gain.value]).toEqual([true, 0.7]);
     s.toggle();
     expect([s.on, master.gain.value]).toEqual([false, 0]);

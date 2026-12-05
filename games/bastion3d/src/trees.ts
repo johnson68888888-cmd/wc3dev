@@ -27,7 +27,7 @@ import { groundH } from './ground.ts';
 import { M } from './materials.ts';
 import { camera, detail, scene, stage } from './render.ts';
 import { splatAt } from './splat.ts';
-import { deadTreeGeo, type PineGeo, pineGeos } from './tree-geo.ts';
+import { deadTreeGeo, pineGeos } from './tree-geo.ts';
 import { GU } from './uniforms.ts';
 
 /** Branches sway above 1 m (after instancing, so the phase also varies over the tree). */
@@ -144,7 +144,7 @@ function pineForest(list: readonly TreeAt[], fol: THREE.Material): void {
   const detailed = PINE_VARIANTS.map((v) => pineGeos(v.seed, v.whorls));
   const variants = list.map((_, j) => j % n);
   // instances are scaled for the coarse geometry; each detailed variant is scaled back to its own height
-  const m = list.map((t, j) => matrixOf({ ...t, s: (t.s * (detailed[j % n] as PineGeo).H) / far.H }));
+  const m = list.map((t, j) => matrixOf({ ...t, s: (t.s * detailed[j % n].H) / far.H }));
   for (const g of detailed) for (const geo of [g.fol, g.trunk]) geo.scale(far.H / g.H, far.H / g.H, far.H / g.H);
   const near = (part: 'fol' | 'trunk', mat: THREE.Material): CellPart[] =>
     detailed.map((g, variant) => ({ geo: g[part], mat, variant }));

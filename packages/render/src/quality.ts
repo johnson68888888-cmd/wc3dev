@@ -55,7 +55,7 @@ class Governor<T> implements Quality<T> {
   }
 
   get value(): T {
-    return this.o.levels[this.level] as T;
+    return this.o.levels[this.level];
   }
 
   get count(): number {

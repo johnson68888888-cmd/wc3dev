@@ -63,7 +63,7 @@ export function createCommands<W, U extends Command>(
     check,
     flush(world, step) {
       for (let i = 0; i < queue.length; i++) {
-        const cmd = queue[i] as U;
+        const cmd = queue[i];
         const why = run(world, step, cmd);
         if (why) onReject(cmd, why);
       }
@@ -87,6 +87,6 @@ export function createCommands<W, U extends Command>(
 export function replayer<U extends Command>(log: readonly Recorded<U>[]): (step: number, push: (c: U) => void) => void {
   let i = 0;
   return (step, push) => {
-    while (i < log.length && (log[i] as Recorded<U>).step <= step) push((log[i++] as Recorded<U>).cmd);
+    while (i < log.length && log[i].step <= step) push(log[i++].cmd);
   };
 }

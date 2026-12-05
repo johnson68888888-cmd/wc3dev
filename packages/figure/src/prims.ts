@@ -60,7 +60,7 @@ export class Prims {
 
   constructor(opt: FigureOpts = {}) {
     this.lo = (opt.lod ?? 0) > 0;
-    this.seg = LOW[opt.lod === 2 ? 1 : 0] as LowSeg;
+    this.seg = LOW[opt.lod === 2 ? 1 : 0];
     this.lump = opt.lump ?? 0.04;
   }
 

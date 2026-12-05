@@ -44,7 +44,7 @@ function buildSiege(page: Page): Promise<number> {
     const keys = ['tower', 'house', 'ballista', 'tower', 'house', 'wall', 'wall', 'wall'];
     for (let i = 0; i < 60; i++) {
       const [a, r] = [i * 2.4, 8 + (i % 6) * 3];
-      D.placeBuilding(keys[i % keys.length] as string, Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r), true);
+      D.placeBuilding(keys[i % keys.length], Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r), true);
     }
     for (let i = 0; i < 30; i++) D.uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 6) - 3, 2 + Math.floor(i / 6));
     for (let i = 0; i < 300; i++) D.zSpawn(i % 3, Math.cos(i) * 30, Math.sin(i) * 30, true);

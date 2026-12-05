@@ -44,7 +44,7 @@ export class Debris {
   burst(x: number, y: number, z: number, n: number, spd: number, s0: number, s1: number, life: number): void {
     const r = this.rng;
     for (let i = 0; i < n; i++) {
-      const d = this.chunks[this.next] as Chunk;
+      const d = this.chunks[this.next];
       this.next = (this.next + 1) % this.chunks.length;
       const a = r() * Math.PI * 2;
       const sp = 2 + r() * spd;
@@ -68,7 +68,7 @@ export class Debris {
       return;
     }
     for (let i = 0; i < this.chunks.length; i++) {
-      const d = this.chunks[i] as Chunk;
+      const d = this.chunks[i];
       if (d.life > 0) this.move(d, dt);
       else _o.scale.setScalar(0);
       _o.updateMatrix();

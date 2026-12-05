@@ -51,7 +51,7 @@ export class ShockRings {
 
   /** A ring centred at (x, y, z) growing to radius `size` over `life` seconds. */
   fire(x: number, y: number, z: number, size: number, life: number): void {
-    const r = this.rings[this.next] as Ring;
+    const r = this.rings[this.next];
     this.next = (this.next + 1) % this.rings.length;
     r.t = 0;
     r.size = size;

@@ -195,7 +195,7 @@ function applyArm(A: BossArm, x: number, y: number, z: number, el: number, wr: n
   A.sh.rotation.set(x, y, z);
   A.el.rotation.x = el;
   A.wr.rotation.x = wr;
-  for (let i = 0; i < A.fingers.length; i++) (A.fingers[i] as THREE.Group).rotation.x = -grip * (1.0 + 0.12 * i);
+  for (let i = 0; i < A.fingers.length; i++) A.fingers[i].rotation.x = -grip * (1.0 + 0.12 * i);
   A.thumb.rotation.x = 0.6 - grip * 0.7;
 }
 /** Wrist chains hang in world space with a slow swing. */

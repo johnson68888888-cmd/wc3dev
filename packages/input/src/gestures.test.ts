@@ -107,12 +107,12 @@ describe('touch pinch', () => {
       'touch:pinch:start',
       'touch:pinch:move',
     ]);
-    const m = last[4] as Gesture;
+    const m = last[4];
     expect(m.scale).toBeCloseTo(2);
     expect(m.rotate).toBeCloseTo(0);
     expect(m).toMatchObject({ x: 200, y: 130, px: 150, py: 130 });
     r.move(1, 300, 230, false);
-    expect((last[5] as Gesture).rotate).toBeCloseTo(-Math.PI / 2);
+    expect(last[5].rotate).toBeCloseTo(-Math.PI / 2);
   });
 
   it('pinch -> one finger left continues as a drag; no tap or long press', () => {

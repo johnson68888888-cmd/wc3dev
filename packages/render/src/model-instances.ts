@@ -88,7 +88,7 @@ export class ModelInstances {
     const b = this.slotBatch[slot];
     if (!b) throw new Error(`ModelInstances: slot ${slot} is not placed`);
     const i = this.slotIndex[slot];
-    const first = b.meshes[0] as THREE.InstancedMesh;
+    const first = b.meshes[0];
     first.getMatrixAt(i, _m);
     if (_m.equals(matrix)) return;
     for (const m of b.meshes) m.setMatrixAt(i, matrix);
@@ -129,7 +129,7 @@ export class ModelInstances {
     // position only: the depth pass of opaque materials reads nothing else
     const geo = mergeGeometries(parts.map((p) => positionOnly(p.geo)));
     if (!geo) throw new Error('ModelInstances: shadow proxy could not be merged');
-    out.push({ geo, mat: (parts[0] as ModelPart).mat, castShadow: true, layer });
+    out.push({ geo, mat: parts[0].mat, castShadow: true, layer });
     return out;
   }
 

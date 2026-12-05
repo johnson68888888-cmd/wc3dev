@@ -54,14 +54,14 @@ export function bakeRigid(root: THREE.Object3D, joints: ReadonlySet<THREE.Object
   for (const o of [root, ...joints]) {
     boneOf.set(o, bones.length);
     bones.push(new THREE.Bone());
-    o.add(bones[bones.length - 1] as THREE.Bone);
+    o.add(bones[bones.length - 1]);
   }
   const key = (m: THREE.Mesh): string => `${(m.material as THREE.Material).uuid}|${m.castShadow}|${m.receiveShadow}`;
   const out: THREE.SkinnedMesh[] = [];
   for (const meshes of Map.groupBy(found, key).values()) {
     const keep = commonAttributes(meshes);
     const geos = meshes.map((m) => boundCopy(m, inv, keep, ownerOf(m.parent as THREE.Object3D, boneOf)));
-    out.push(skinned(meshes[0] as THREE.Mesh, geos));
+    out.push(skinned(meshes[0], geos));
   }
   for (const m of found) m.removeFromParent();
   for (const m of out) root.add(m);

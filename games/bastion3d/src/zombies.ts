@@ -183,7 +183,7 @@ export function zWake(i: number): void {
 /** Damages zombie i; returns whether it died. */
 export function zDamage(i: number, dmg: number): boolean {
   if (i < 0 || i >= Z.n || Z.state[i] === 2) return false;
-  const type = Z.type[i] as ZType;
+  const type = Z.type[i];
   Z.hp[i] -= dmg;
   Z.hitT[i] = G.time;
   if (Z.state[i] === 0) zWake(i);

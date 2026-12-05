@@ -55,7 +55,7 @@ function ringPositions(
     const t = i / tub;
     curve.getPointAt(t, P);
     const r = rfn(t) * capScale(t, cap0, cap1, e) * (1 + ridge * Math.sin(t * rf * Math.PI * 2));
-    ring.write(P, fr.normals[i] as THREE.Vector3, fr.binormals[i] as THREE.Vector3, r);
+    ring.write(P, fr.normals[i], fr.binormals[i], r);
   }
   return ring.pos;
 }
