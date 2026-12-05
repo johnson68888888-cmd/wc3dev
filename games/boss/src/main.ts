@@ -1,4 +1,5 @@
 // Boss demo entry: builds the arena, then runs director, effects, camera and post every frame.
+import './style.css';
 import './errors.ts';
 import './ground.ts';
 import './props.ts';

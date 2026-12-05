@@ -1,4 +1,5 @@
 // Template entry: WebGPU check, sim + view + HUD wiring, input -> commands, frame loop, debug handle.
+import './style.css';
 import './errors.ts';
 import { perfHud } from '@wc3dev/devtools';
 import { createInput } from '@wc3dev/input';

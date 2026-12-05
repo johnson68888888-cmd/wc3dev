@@ -158,7 +158,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 New-game template: tiny coin-collecting game showing the full stack (sim / commands / events / WebGPU view / Preact HUD / input).
 - `games/_template/DESIGN.md` 设计说明（中文）.
 - `games/_template/e2e/smoke.spec.ts` Playwright: no-WebGPU message; start, tap, player walks (`#webgl`).
-- `games/_template/index.html` Page shell: canvas, HUD root, CSS.
+- `games/_template/index.html` Page shell: canvas, HUD root.
 - `games/_template/src/commands.ts` Command table: start, move.
 - `games/_template/src/data/bindings.ts` Input action bindings.
 - `games/_template/src/data/game.ts` All tuning numbers.
@@ -169,6 +169,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/_template/src/main.ts` Entry: `rendererOrStop`, wires sim, view, HUD, input; frame loop; `window.__game`.
 - `games/_template/src/sim.test.ts` Vitest: rules and determinism (replay, seeds, restart).
 - `games/_template/src/sim.ts` createSim: world + step loop + commands; no DOM / three.
+- `games/_template/src/style.css` Page look: full-window canvas, overlays, HUD bar, start menu.
 - `games/_template/src/systems.ts` Step systems: move, collect, spawn, clock.
 - `games/_template/src/view.ts` WebGPURenderer + TSL view: ground, player, coins, pickup rings; pointer picking.
 - `games/_template/src/world.ts` World state: player, coin SoA, rng, events; create / reset.
@@ -286,7 +287,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/vite.config.ts` Shared single-file build config.
 
 ## games/boss
-- `games/boss/index.html` page: CSS, title card, `#hud` root, loading / error overlay; loads `src/main.ts`.
+- `games/boss/index.html` page: title card, `#hud` root, loading / error overlay; loads `src/main.ts`.
 - `games/boss/e2e/smoke.spec.ts` Playwright smoke: load, act buttons, sound toggle, no-WebGPU message.
 - `games/boss/src/cam.ts` orbit camera: follows the boss, glides to a three-quarter view when idle, shake.
 - `games/boss/src/data/demo.ts` demo numbers: terrain grid, walk cycle, path radius, act lengths, auto sequence, camera, night stage.
@@ -304,6 +305,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/boss/src/props.ts` arena props: dead trees, rocks, graveyard, stakes, bones, skulls.
 - `games/boss/src/sound.ts` the page's Sfx instance.
 - `games/boss/src/stage.ts` renderer, night stage, autoQuality, lights following the boss, graded post.
+- `games/boss/src/style.css` Page look: night stage, corner HUD, title card, overlays.
 - `games/boss/src/torches.ts` brazier torches: flames (one Flames batch), flickering lights, embers.
 - `games/boss/src/uniforms.ts` shared TSL uniforms: time, rage, impact slots.
 - `games/boss/vite.config.ts` Shared single-file build config.
