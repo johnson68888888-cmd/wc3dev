@@ -8,6 +8,13 @@ export const ECO_TICK = 5;
 
 /** Number of waves; the last one (wave WAVES) is the final assault with the boss. */
 export const WAVES = 9;
+/** Menu difficulty choices: v multiplies wave and sleeping-group sizes. */
+export const DIFFICULTIES = [
+  { v: 0.6, name: '简单' },
+  { v: 1, name: '普通' },
+  { v: 1.5, name: '困难' },
+  { v: 2.2, name: '噩梦' },
+] as const satisfies readonly { v: number; name: string }[];
 /** Seconds until the first wave, then between waves. */
 export const FIRST_WAVE = 180;
 export const WAVE_GAP = 150;
