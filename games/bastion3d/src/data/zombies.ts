@@ -23,6 +23,20 @@ export const ZT = [
   { name: '尸王', hp: 8000, spd: 1.6, dmg: 150, bdmg: 240, atk: 2.4, rad: 1.6, stride: 2.6, sc: [1, 1] },
 ] as const satisfies readonly ZombieType[];
 
+/** Zombie behaviour: dormant waking, re-targeting, corpse time. */
+export const ZOMBIE = {
+  /** dormant: look around every think..2·think s; wake when the horde's flow distance < wakeFlow or a soldier
+   * is within wakeSoldier m */
+  think: 0.5,
+  wakeFlow: 14,
+  wakeSoldier: 11,
+  /** active: pick the nearest soldier within solRange m every retarget..2·retarget s */
+  retarget: 0.25,
+  solRange: 7,
+  /** corpses stay this many s (the boss: bossCorpseT) */
+  corpseT: 3.4,
+  bossCorpseT: 6,
+} as const satisfies Record<string, number>;
 /** Boss behaviour. Timings match the boss animation (boss-poses.ts, data/boss-anim.ts): the view plays what the sim decides. */
 export const BOSS_DEF = {
   /** model scale; the sim uses it for nothing but the view's step length */

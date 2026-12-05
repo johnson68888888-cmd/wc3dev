@@ -1,5 +1,6 @@
 // Soldier step: targeting and shooting, path following, crowd pushing, sliding movement, infection, training.
 import { angDiff, hypot, rearm, TAU } from '@wc3dev/core';
+import { SOLDIER } from './data/units.ts';
 import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { astar, nearestFree } from './flow.ts';
@@ -8,10 +9,6 @@ import { blockedAt, cellIdx, cx2w, N } from './grid.ts';
 import { fireProj } from './projectiles.ts';
 import { SOL, type Soldier, trainStep } from './units.ts';
 import { Z, zEach, zNearest, zSpawn } from './zombies.ts';
-
-const SNIPER_SHOT = { spd: 70, arc: 0.3, scale: 1.3 };
-const ARROW = { spd: 45 };
-const RADIUS = 0.28;
 
 /** Advances every soldier by dt, then barracks training. */
 export function uUpdate(dt: number): void {
@@ -25,7 +22,7 @@ export function uUpdate(dt: number): void {
 /** Infection: the body rises as a walker. */
 function dyingStep(s: Soldier, dt: number): void {
   s.mt += dt;
-  if (s.mt <= 2.2) return;
+  if (s.mt <= SOLDIER.riseT) return;
   s.dying = false;
   zSpawn(0, s.x, s.z, true);
   G.infected++;
@@ -80,8 +77,9 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   s.shotT = 0;
   const sx = Math.sin(s.yaw);
   const sz = Math.cos(s.yaw);
-  fireProj(s.x + sx * 0.4, 1.35, s.z + sz * 0.4, zi, s.def.dmg, sniper ? SNIPER_SHOT : ARROW);
-  if (sniper) EV.emit(E.sniperShot, s.x + sx * 0.7, 1.35, s.z + sz * 0.7);
+  const y = SOLDIER.shotY;
+  fireProj(s.x + sx * 0.4, y, s.z + sz * 0.4, zi, s.def.dmg, sniper ? SOLDIER.sniperShot : SOLDIER.arrow);
+  if (sniper) EV.emit(E.sniperShot, s.x + sx * 0.7, y, s.z + sz * 0.7);
 }
 
 function followPath(s: Soldier, dt: number): void {
@@ -143,7 +141,7 @@ function pushApart(s: Soldier, dt: number): void {
 function slide(s: Soldier, mx: number, mz: number): void {
   const ox = s.x;
   const oz = s.z;
-  const r = RADIUS;
+  const r = SOLDIER.rad;
   let nx = ox + mx;
   if (blockedAt(nx + Math.sign(mx) * r, oz + r * 0.7) || blockedAt(nx + Math.sign(mx) * r, oz - r * 0.7)) nx = ox;
   let nz = oz + mz;
@@ -164,14 +162,14 @@ function slide(s: Soldier, mx: number, mz: number): void {
   s.z = nz;
 }
 
-/** Re-paths to the order goal after 1.5 s of barely moving. */
+/** Re-paths to the order goal after SOLDIER.stuckT s of barely moving. */
 function stuckCheck(s: Soldier, dt: number, moved: number): void {
   if (moved >= s.def.spd * dt * 0.15) {
     s.stuck = 0;
     return;
   }
   s.stuck += dt;
-  if (s.stuck <= 1.5) return;
+  if (s.stuck <= SOLDIER.stuckT) return;
   s.path = astar(s.x, s.z, s.gx, s.gz);
   s.pi = 0;
   s.stuck = 0;

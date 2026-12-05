@@ -2,7 +2,7 @@
 import { angDiff, hypot, TAU } from '@wc3dev/core';
 import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
-import { ZT } from './data/zombies.ts';
+import { ZOMBIE, ZT } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
 import { blockedAt, cellIdx, cx2w, gBld, gBlock, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
@@ -10,7 +10,6 @@ import { SOL, type Soldier, uDamage } from './units.ts';
 import { distToCell, Z, ZS, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
 
 type ZombieDef = (typeof ZT)[number];
-const Z_SOL_RANGE = 7;
 
 /** What zombie i does this step; one shared record, so the hot loop allocates nothing. */
 const steer = { dx: 0, dz: 0, atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
@@ -26,7 +25,7 @@ export function zUpdate(dt: number): void {
     const type = Z.type[i];
     if (st === 2) {
       Z.mt[i] += dt;
-      if (Z.mt[i] > (type === 3 ? 6 : 3.4)) zRemove(i);
+      if (Z.mt[i] > (type === 3 ? ZOMBIE.bossCorpseT : ZOMBIE.corpseT)) zRemove(i);
       continue;
     }
     ZS.live++;
@@ -52,16 +51,16 @@ function dormantStep(i: number, dt: number): void {
   }
   Z.think[i] -= dt;
   if (Z.think[i] > 0) return;
-  Z.think[i] = 0.5 + SR.zombies() * 0.5;
+  Z.think[i] = ZOMBIE.think + SR.zombies() * ZOMBIE.think;
   const c = cellIdx(Z.x[i], Z.z[i]);
-  if ((c >= 0 && fDist[c] < 14) || soldierNear(Z.x[i], Z.z[i], 11)) zWake(i);
+  if ((c >= 0 && fDist[c] < ZOMBIE.wakeFlow) || soldierNear(Z.x[i], Z.z[i], ZOMBIE.wakeSoldier)) zWake(i);
 }
 
 function activeStep(i: number, dt: number, T: ZombieDef): void {
   Z.think[i] -= dt;
   if (Z.think[i] <= 0) {
-    Z.think[i] = 0.25 + SR.zombies() * 0.25;
-    Z.tgt[i] = nearestSoldier(Z.x[i], Z.z[i], Z_SOL_RANGE);
+    Z.think[i] = ZOMBIE.retarget + SR.zombies() * ZOMBIE.retarget;
+    Z.tgt[i] = nearestSoldier(Z.x[i], Z.z[i], ZOMBIE.solRange);
   }
   resetSteer();
   const tg = Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : null;

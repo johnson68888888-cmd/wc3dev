@@ -55,3 +55,16 @@ const TABLE = {
 } as const satisfies Record<string, Omit<UnitDef, 'key'>>;
 export type UnitKey = keyof typeof TABLE;
 export const UDEF = withKeys(TABLE);
+/** Behaviour every soldier shares. */
+export const SOLDIER = {
+  /** body radius for wall collision, m */
+  rad: 0.28,
+  /** an infected body rises as a walker after this many s */
+  riseT: 2.2,
+  /** shots leave from this height, m; projectile speed m/s (sniper: flat arc, bigger tracer) */
+  shotY: 1.35,
+  arrow: { spd: 45 },
+  sniperShot: { spd: 70, arc: 0.3, scale: 1.3 },
+  /** re-path to the order goal after this many s of barely moving */
+  stuckT: 1.5,
+} as const;

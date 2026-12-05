@@ -171,6 +171,15 @@ export const UPG: Partial<Record<BuildingKey, readonly LevelDef[]>> = {
   ],
   ballista: [{ gold: 160, wood: 80, hp: 900, range: 21, dmg: 50, rate: 1.8, splash: 3.3, model: 'ballista2' }],
 };
+/** Tower arrows and ballista bolts: projectile, muzzle height / offset m, re-scan delay s while nothing is in range. */
+export const SHOTS = {
+  arrow: { spd: 40 },
+  arrowY: 5.4,
+  bolt: { spd: 30, scale: 2.4, arc: 1.2 },
+  boltY: 2.1,
+  boltOut: 1.3,
+  idleScan: 0.15,
+} as const;
 /** Repair cost base for buildings with no build cost. */
 export const REPAIR_BASE: Partial<Record<BuildingKey, Cost>> = { cc: { gold: 150, wood: 100 } };
 /** Cost of upgrading one palisade segment to stone wall. */
