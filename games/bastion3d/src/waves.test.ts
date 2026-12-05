@@ -1,8 +1,9 @@
-// Wave rules: size, mix, sides and spawn edge, the warning, final wave with the boss, victory.
+// Wave rules: size by difficulty, mix, sides and spawn edge, the warning, final wave with the boss, victory.
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
-import { WAVE_DEF, WAVES } from './data/game.ts';
+import { DIFFICULTIES, WAVE_DEF, WAVES } from './data/game.ts';
 import { E, EV } from './events.ts';
+import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { waveClock, waveSize } from './waves.ts';
@@ -84,4 +85,17 @@ test('warning: once, 30 s before the wave', () => {
   expect(warned.length).toBe(1);
   expect(warned[0]).toBeCloseTo(10, 1);
   expect(G.wave).toBe(1);
+});
+
+test('difficulty multiplies wave sizes: (40 + 35k) x difficulty, final 1200 x difficulty', () => {
+  const sizes = DIFFICULTIES.map(({ v }) => {
+    newGame(v);
+    return [waveSize(1), waveSize(4), waveSize(WAVES)];
+  });
+  expect(sizes).toEqual([
+    [45, 108, 720],
+    [75, 180, 1200],
+    [113, 270, 1800],
+    [165, 396, 2640],
+  ]);
 });
