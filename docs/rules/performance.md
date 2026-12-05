@@ -14,8 +14,8 @@ Read before working on rendering, hot paths or anything performance-related.
 | JS allocation per frame | ≈ 0 (no periodic GC in the profile) | same |
 | Open to playable | ≤ 3 s | ≤ 5 s |
 
-Each game states its scale target in `DESIGN.md` (e.g. bastion3d: 3000 zombies sieging the camp within budget)
-and has a matching `@perf` test.
+A game with a scale target states it in `DESIGN.md` and has a matching `@perf` test (bastion3d: 3000 zombies
+sieging the camp within budget; `smoke.spec.ts`).
 
 ## Hot paths (per frame / per step)
 
