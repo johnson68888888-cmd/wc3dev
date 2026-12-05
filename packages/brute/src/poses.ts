@@ -78,9 +78,13 @@ function footY(p: number): number {
   return p < 0.5 ? 0.29 : 0.29 + 0.38 * Math.sin(Math.PI * ((p - 0.5) / 0.5));
 }
 
-export function poseAttack(P: Pose, t: number): void {
+/** The channels the attack and roar tables both key: torso, head, arms (mirrored), jaw, grips, rage. */
+type Clip = Record<
+  'spineX' | 'hipsY' | 'shX' | 'shLZ' | 'elX' | 'wrX' | 'neckX' | 'headX' | 'jaw' | 'grip' | 'rage',
+  readonly Key[]
+>;
+function clip(P: Pose, t: number, K: Clip): void {
   Object.assign(P, BASE);
-  const K = ATTACK;
   P.spineX = kf(t, K.spineX);
   P.hipsY = kf(t, K.hipsY);
   P.shLX = P.shRX = kf(t, K.shX);
@@ -93,6 +97,10 @@ export function poseAttack(P: Pose, t: number): void {
   P.jaw = kf(t, K.jaw);
   P.gripL = P.gripR = kf(t, K.grip);
   P.rage = kf(t, K.rage);
+}
+
+export function poseAttack(P: Pose, t: number): void {
+  clip(P, t, ATTACK);
   P.fLx = 0.75;
   P.fLz = 0.62;
   P.fRx = -0.75;
@@ -100,22 +108,12 @@ export function poseAttack(P: Pose, t: number): void {
 }
 
 export function poseRoar(P: Pose, t: number): void {
-  Object.assign(P, BASE);
-  const K = ROAR;
+  clip(P, t, ROAR);
+  // shudder while the roar is held
   const j = t > 0.55 && t < 2.2 ? 1 : 0;
-  P.spineX = kf(t, K.spineX) + 0.02 * Math.sin(t * 33) * j;
-  P.hipsY = kf(t, K.hipsY);
-  P.neckX = kf(t, K.neckX);
-  P.headX = kf(t, K.headX) + 0.035 * Math.sin(t * 41) * j;
+  P.spineX += 0.02 * Math.sin(t * 33) * j;
+  P.headX += 0.035 * Math.sin(t * 41) * j;
   P.headZ = 0.04 * Math.sin(t * 29) * j;
-  P.shLX = P.shRX = kf(t, K.shX);
-  P.shLZ = kf(t, K.shLZ);
-  P.shRZ = -P.shLZ;
-  P.elLX = P.elRX = kf(t, K.elX);
-  P.wrLX = P.wrRX = kf(t, K.wrX);
-  P.jaw = kf(t, K.jaw);
-  P.gripL = P.gripR = kf(t, K.grip);
-  P.rage = kf(t, K.rage);
   P.fLz = 0.35;
   P.fRz = -0.3;
   P.fLx = 0.72;
