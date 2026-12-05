@@ -27,7 +27,7 @@ describe('math', () => {
       expect(angDiff(a, b)).toBeCloseTo(Math.atan2(Math.sin(b - a), Math.cos(b - a)), 9);
     }
   });
-  it('rng is seeded and matches the legacy sequence', () => {
+  it('rng is seeded and keeps its pinned sequence', () => {
     const r = rng(42);
     expect([r(), r(), r()]).toEqual([0.6011037519201636, 0.44829055899754167, 0.8524657934904099]);
     const a = rng(7);

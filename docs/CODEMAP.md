@@ -43,7 +43,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/math.ts` Scalar math helpers and a seeded random number generator.
 - `packages/core/src/min-heap.test.ts` Tests: min-heap.
 - `packages/core/src/min-heap.ts` Binary min-heap on typed arrays (float32 keys) for Dijkstra / A*.
-- `packages/core/src/noise.test.ts` Tests: noise matches the legacy implementation (generated content depends on it).
+- `packages/core/src/noise.test.ts` Tests: noise keeps its pinned values (generated geometry and textures depend on them) and its range.
 - `packages/core/src/noise.ts` 3D simplex noise and fractal sum, deterministic (fixed permutation seed).
 - `packages/core/src/packed.test.ts` Vitest: packed store capacity, swap-remove of wide columns, save / load, stable columns.
 - `packages/core/src/packed.ts` createPacked: packed structure-of-arrays (swap-remove, fixed capacity, columns as properties).
