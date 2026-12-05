@@ -10,6 +10,8 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
 - `createEvents(cap)` → `{ kind, x, y, z, v, id, n, emit(kind, x, y, z, v, id), clear() }` numeric columns.
 - `createSoA(schema, cap)` → `{ cols, alive, end, count, alloc(), free(i), clear(), save(), load(s) }` (schema: column →
   TypedArray ctor); `save()` → `SoASave` plain copy of the used slots + free list, `load` keeps the alloc order.
+- `createPacked(schema, cap)` → columns as properties + `{ n, cap, add() → i | -1, remove(i), clear(), save(), load(s) }`;
+  rows 0..n-1 live, remove moves the last row in; schema value: ctor or `[ctor, perRow]`.
 - `createSaveSlots<T>(db)` → `{ put(slot, save), get(slot) → T | undefined, remove(slot) }` IndexedDB, structured clone.
 - `createGridHash({ cell, minX, minZ, cols, rows })` → `{ build(n, xs, zs), each(x, z, r, fn(i, d2)) }`.
 - `createMinHeap(cap = 64)` → `{ size, topKey, push(key, value), pop() → value, clear() }` float32 keys, int32 values.

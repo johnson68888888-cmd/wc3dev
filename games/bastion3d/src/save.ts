@@ -13,13 +13,9 @@ import { type Proj, projs } from './projectiles.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
 import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.ts';
-import { MAXZ, Z } from './zombies.ts';
+import { Z, type ZSave } from './zombies.ts';
 
 const SAVE_VERSION = 3; // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses
-
-type ZCol = Exclude<keyof typeof Z, 'n' | 'nextId'>;
-type ZArray = (typeof Z)[ZCol];
-const Z_COLS = Object.keys(Z).filter((k) => k !== 'n' && k !== 'nextId') as ZCol[];
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -30,7 +26,7 @@ export interface Save {
   g: typeof G;
   rng: number[];
   log: Recorded<Cmd>[];
-  z: { n: number; nextId: number; cols: Partial<Record<ZCol, ZArray>> };
+  z: ZSave & { nextId: number };
   sol: { next: number; list: SavedSoldier[] };
   bld: SavedBuilding[];
   projs: Proj[];
@@ -41,14 +37,12 @@ export interface Save {
 
 /** Snapshot of the current game (between steps). */
 export function saveGame(): Save {
-  const cols: Partial<Record<ZCol, ZArray>> = {};
-  for (const c of Z_COLS) cols[c] = Z[c].slice(0, Z.n * (Z[c].length / MAXZ)) as ZArray;
   return structuredClone({
     v: SAVE_VERSION,
     g: G,
     rng: rngStates(),
     log: [...CMD.log],
-    z: { n: Z.n, nextId: Z.nextId, cols },
+    z: { ...Z.save(), nextId: Z.nextId },
     sol: { next: SOL_IDS.next, list: SOL.map((s) => ({ ...s, def: s.def.key as UnitKey })) },
     bld: BLD.map(({ def, st: _st, ...b }) => ({ ...b, def: def.key as BuildingKey })),
     projs,
@@ -66,9 +60,8 @@ export function loadGame(save: Save): void {
   setRngStates(s.rng);
   CMD.restore(s.log);
   EV.clear();
-  Z.n = s.z.n;
+  Z.load(s.z);
   Z.nextId = s.z.nextId;
-  for (const c of Z_COLS) Z[c].set(s.z.cols[c] ?? []);
   SOL.length = 0;
   for (const u of s.sol.list) SOL.push({ ...u, def: UDEF[u.def] });
   SOL_IDS.next = s.sol.next;

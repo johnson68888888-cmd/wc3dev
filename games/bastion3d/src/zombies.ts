@@ -1,5 +1,5 @@
-// Zombie horde store (structure of arrays), spatial queries, damage and waking. No three / DOM.
-import { createGridHash, TAU } from '@wc3dev/core';
+// Zombie horde (core packed store), spatial queries, damage and waking. No three / DOM.
+import { createGridHash, createPacked, type Packed, type PackedSave, type PackedSchema, TAU } from '@wc3dev/core';
 import { bossDied } from './boss-state.ts';
 import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
@@ -10,78 +10,55 @@ import { SR } from './sim-rng.ts';
 export const MAXZ = 4200;
 /** Zombie type index into ZT: 0 walker, 1 runner, 2 fat, 3 boss. */
 export type ZType = 0 | 1 | 2 | 3;
+const F = Float32Array;
+const U8 = Uint8Array;
+const I32 = Int32Array;
 /** state: 0 dormant, 1 active, 2 dying.  mode (animation): 0 move, 1 attack, 2 die, 3 idle */
-export const Z = {
-  n: 0,
-  nextId: 1, // next zombie id (ids are never reused)
-  x: new Float32Array(MAXZ),
-  z: new Float32Array(MAXZ),
-  vx: new Float32Array(MAXZ),
-  vz: new Float32Array(MAXZ),
-  yaw: new Float32Array(MAXZ),
-  hp: new Float32Array(MAXZ),
-  mhp: new Float32Array(MAXZ),
-  type: new Uint8Array(MAXZ),
-  state: new Uint8Array(MAXZ),
-  mode: new Uint8Array(MAXZ),
-  ph: new Float32Array(MAXZ),
-  mt: new Float32Array(MAXZ),
-  vr: new Float32Array(MAXZ),
-  sc: new Float32Array(MAXZ),
-  tint: new Float32Array(MAXZ * 3),
-  id: new Int32Array(MAXZ),
-  tgt: new Int32Array(MAXZ),
-  think: new Float32Array(MAXZ),
-  wakeT: new Float32Array(MAXZ),
-  hitT: new Float32Array(MAXZ),
-  wave: new Uint8Array(MAXZ),
+const Z_COLS = {
+  x: F,
+  z: F,
+  vx: F,
+  vz: F,
+  yaw: F,
+  hp: F,
+  mhp: F,
+  type: U8,
+  state: U8,
+  mode: U8,
+  ph: F,
+  mt: F,
+  vr: F,
+  sc: F,
+  tint: [F, 3],
+  id: I32,
+  tgt: I32,
+  think: F,
+  wakeT: F,
+  hitT: F,
+  wave: U8,
   /** previous-step x / z / yaw / ph: the view interpolates between them and the current values */
-  px: new Float32Array(MAXZ),
-  pz: new Float32Array(MAXZ),
-  pyaw: new Float32Array(MAXZ),
-  pph: new Float32Array(MAXZ),
-};
-/** Per-zombie columns with one value each (tint has three and is moved separately). */
-const Z_ARR = [
-  Z.x,
-  Z.z,
-  Z.vx,
-  Z.vz,
-  Z.yaw,
-  Z.hp,
-  Z.mhp,
-  Z.type,
-  Z.state,
-  Z.mode,
-  Z.ph,
-  Z.mt,
-  Z.vr,
-  Z.sc,
-  Z.id,
-  Z.tgt,
-  Z.think,
-  Z.wakeT,
-  Z.hitT,
-  Z.wave,
-  Z.px,
-  Z.pz,
-  Z.pyaw,
-  Z.pph,
-];
+  px: F,
+  pz: F,
+  pyaw: F,
+  pph: F,
+} as const satisfies PackedSchema;
+export type ZSave = PackedSave<typeof Z_COLS>;
+/** The horde: packed rows 0..Z.n-1; `nextId` is the next zombie id (ids are never reused). */
+export const Z: Packed<typeof Z_COLS> & { nextId: number } = Object.assign(createPacked(Z_COLS, MAXZ), { nextId: 1 });
 /** Counts, refreshed by zUpdate every step. */
 export const ZS = { live: 0, active: 0, dormant: 0, byType: [0, 0, 0, 0] };
 
 /** Removes every zombie and restarts ids (new game). */
 export function zClear(): void {
-  Z.n = 0;
+  Z.clear();
   Z.nextId = 1;
   zIndex();
 }
 
 /** Adds a zombie; returns its index, or -1 when the store is full. */
 export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 0): number {
-  if (Z.n >= MAXZ) return -1;
-  const i = Z.n++;
+  const i = Z.add();
+  if (i < 0) return -1;
   const T = ZT[type];
   Z.x[i] = x;
   Z.z[i] = z;
@@ -139,10 +116,7 @@ function setTint(k: number, type: ZType, v: number): void {
 
 /** Swap-removes zombie i (the last one takes its index). */
 export function zRemove(i: number): void {
-  const j = --Z.n;
-  if (i === j) return;
-  for (const A of Z_ARR) A[i] = A[j];
-  Z.tint.copyWithin(i * 3, j * 3, j * 3 + 3);
+  Z.remove(i);
 }
 
 export function zIndexOf(id: number): number {

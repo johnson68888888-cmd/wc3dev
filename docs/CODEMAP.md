@@ -39,6 +39,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/min-heap.ts` Binary min-heap on typed arrays (float32 keys) for Dijkstra / A*.
 - `packages/core/src/noise.test.ts` Tests: noise matches the legacy implementation (generated content depends on it).
 - `packages/core/src/noise.ts` 3D simplex noise and fractal sum, deterministic (fixed permutation seed).
+- `packages/core/src/packed.test.ts` Vitest: packed store capacity, swap-remove of wide columns, save / load, stable columns.
+- `packages/core/src/packed.ts` createPacked: packed structure-of-arrays (swap-remove, fixed capacity, columns as properties).
 - `packages/core/src/pool.test.ts` Pool reuse / reset / used count.
 - `packages/core/src/pool.ts` Object pool for hot paths.
 - `packages/core/src/save-slots.test.ts` Vitest: save slots round-trip typed arrays per slot and database (fake-indexeddb).
@@ -286,7 +288,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival.
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, attacks, separation, sliding movement.
 - `games/bastion3d/src/zombie-view.ts` zombie crowds (near / far LOD), frustum test (inView), blob shadows, health bars.
-- `games/bastion3d/src/zombies.ts` zombie store (structure of arrays), spatial queries, damage and waking.
+- `games/bastion3d/src/zombies.ts` zombie store (core packed SoA), spatial queries, damage and waking.
 - `games/bastion3d/vite.config.ts` Shared single-file build config.
 
 ## games/boss
