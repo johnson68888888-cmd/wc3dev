@@ -1,7 +1,7 @@
 // Crowd pose (TSL): joint angles set per instance by the game's gaits, applied to the figure's rig parts on the GPU.
 import type { Vec3 } from '@wc3dev/procgeo';
-import { attribute, cos, Fn, float, normalLocal, positionGeometry, select, sin, vec3 } from 'three/tsl';
-import type * as THREE from 'three/webgpu';
+import { attribute, cos, Fn, float, normalLocal, positionGeometry, select, sin, uniform, vec3 } from 'three/tsl';
+import * as THREE from 'three/webgpu';
 
 type F = THREE.Node<'float'>;
 type V = THREE.Node<'vec3'>;
@@ -50,7 +50,9 @@ export interface CrowdAnim {
 /** Rotates p (and n) by part: limbs about their pivot, the upper body by lean / roll, everything by the fall. */
 function applyPose(A: PoseAngles, piv: readonly Vec3[], p0: V, n0: V): [V, V] {
   const part = attribute<'float'>('aPart', 'float');
-  const pv = (i: number): V => vec3(...piv[i]);
+  // pivots as uniforms: figures that differ only in proportions share one program
+  const pvs = piv.map((v) => uniform(new THREE.Vector3(...v)));
+  const pv = (i: number): V => pvs[i];
   const isArmL = part.greaterThan(1.5).and(part.lessThan(2.5));
   const isArmR = part.greaterThan(2.5).and(part.lessThan(3.5)).or(part.greaterThan(5.5));
   const isLegL = part.greaterThan(3.5).and(part.lessThan(4.5));

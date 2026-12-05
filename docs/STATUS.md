@@ -41,7 +41,7 @@ Migration steps 1–6 are done; no `lib/` or JS sources left (`docs/notes/typesc
 - Terrain (both games): procgeo `heightField`, spacing grows toward the horizon.
 - Boss viewer: props merged with `bakeStatic`, rig with `bakeRigid`: 61 draw calls.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play.
-- Pipelines after load (software WebGL): bastion3d 65, boss viewer 43. Per-material numbers are uniforms, so
+- Pipelines after load (software WebGL): bastion3d 63, boss viewer 43. Per-material numbers are uniforms, so
   materials of one kind share a program; load time is shader compile, JS is under 0.5 s of it.
 
 ## Numbers
