@@ -1,7 +1,7 @@
 // One-shot effects: shock rings, impact flashes, flying debris, ground cracks, blood decals; stepFx drives them.
 import { TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import { Debris, shockMat } from '@wc3dev/render';
+import { Debris, ShockRings } from '@wc3dev/render';
 import { attribute, smoothstep, texture, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
@@ -12,51 +12,13 @@ import { R, stepParticles } from './particles.ts';
 import { scene } from './render.ts';
 import { GU, IMPACTS } from './uniforms.ts';
 
-interface Shock {
-  m: THREE.Mesh;
-  uT: THREE.UniformNode<'float', number>;
-  t: number;
-  life: number;
-  size: number;
-}
-/** Expanding ground ring with a noisy band; `inner` sets the band width. */
-function makeShock(color: THREE.Color, blending: THREE.Blending, inner: number): Shock {
-  const { mat, uT } = shockMat(color, blending, inner);
-  const m = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2), mat);
-  m.visible = false;
-  m.renderOrder = 2;
-  scene.add(m);
-  return { m, uT, t: 1, life: 1, size: 10 };
-}
-const HOT = new THREE.Color(2.2, 1.0, 0.35);
-const DUST = new THREE.Color(0.09, 0.08, 0.065);
-const shocks = Array.from({ length: 6 }, (_, i) =>
-  i % 2 ? makeShock(DUST, THREE.NormalBlending, 0.45) : makeShock(HOT, THREE.AdditiveBlending, 0.82),
-);
-let shockI = 0;
+const hotRings = new ShockRings(3, new THREE.Color(2.2, 1.0, 0.35), THREE.AdditiveBlending, 0.82);
+const dustRings = new ShockRings(3, new THREE.Color(0.09, 0.08, 0.065), THREE.NormalBlending, 0.45);
+scene.add(hotRings.group, dustRings.group);
 /** Dust ring (and a hot inner ring unless `hot` is false). */
 export function fxShock(x: number, z: number, size: number, hot = true): void {
-  for (let s = hot ? 0 : 1; s < 2; s++) {
-    let k = shockI;
-    while (k % 2 !== s) k++;
-    const sh = shocks[k % shocks.length];
-    shockI = k + 1;
-    sh.t = 0;
-    sh.size = size * (s ? 0.75 : 1);
-    sh.life = s ? 1.5 : 0.7;
-    sh.m.position.set(x, s ? 0.1 : 0.06, z);
-    sh.m.visible = true;
-  }
-}
-function stepShocks(dt: number): void {
-  for (const s of shocks) {
-    if (!s.m.visible) continue;
-    s.t += dt / s.life;
-    const e = 1 - (1 - Math.min(1, s.t)) ** 3;
-    s.m.scale.setScalar(s.size * e + 0.3);
-    s.uT.value = Math.min(1, s.t);
-    if (s.t >= 1) s.m.visible = false;
-  }
+  if (hot) hotRings.fire(x, 0.06, z, size, 0.7);
+  dustRings.fire(x, 0.1, z, size * 0.75, 1.5);
 }
 
 const flashLights = [0, 1, 2].map(() => {
@@ -121,7 +83,8 @@ export function fxDecal(x: number, z: number, s: number): void {
 
 export function stepFx(dt: number): void {
   stepParticles(dt);
-  stepShocks(dt);
+  hotRings.step(dt);
+  dustRings.step(dt);
   for (const L of flashLights) L.intensity *= Math.exp(-dt * 6);
   debris.step(dt);
   stepFlames();

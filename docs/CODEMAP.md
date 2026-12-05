@@ -96,10 +96,9 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/debris.test.ts` Debris: flight, landing, idle pools stop uploading.
 - `packages/render/src/debris.ts` Debris: pooled tumbling chunks thrown radially, bouncing on the ground, one draw call.
 - `packages/render/src/flames.test.ts` Vitest: Flames batch fill, facing, overflow, reset.
-- `packages/render/src/flames.ts` Flames: every camera-facing flame quad in one InstancedMesh, refilled each frame.
+- `packages/render/src/flames.ts` Flames: every camera-facing flame quad in one InstancedMesh, refilled each frame; its flame material.
 - `packages/render/src/frames.test.ts` runFrames feeds / clamp / first hook; fadeOut.
 - `packages/render/src/frames.ts` runFrames (frame loop: interval, clamped dt, quality + perf feeds; after the first frame `__ready` and loading fade).
-- `packages/render/src/fx-mats.ts` flameMat / shockMat: billboard flame and ground shock-ring materials.
 - `packages/render/src/gpu.ts` createRenderer / rendererOrStop: WebGPU start-up, WebGL 2 backend only when allowed.
 - `packages/render/src/index.ts` public API.
 - `packages/render/src/math.ts` sstep: smoothstep with falling edges (WGSL-safe).
@@ -115,6 +114,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/quality.ts` autoQuality (createQuality, qualityLadder inside): median frame time steps render scale and detail down, probes back up.
 - `packages/render/src/release.test.ts` release reaches the whole subtree and leaves shared geometry / materials alone.
 - `packages/render/src/release.ts` release(root): dispose events so the renderer frees per-object state of dropped meshes.
+- `packages/render/src/shock-rings.test.ts` ShockRings: growth, hiding after life, oldest-slot reuse.
+- `packages/render/src/shock-rings.ts` ShockRings: pool of expanding noisy-band ground rings (slams, blasts).
 - `packages/render/src/sky.ts` nightSky: moon, stars, clouds and fog horizon dome that follows the camera.
 - `packages/render/src/stage.ts` nightStage: tone mapping, fog, env light, hemi, shadowed moon, key light, sky dome; follow().
 - `packages/render/src/surf-mat.ts` surfMat: procedural noise surfaces (veins, cracks, rust, glow) with time / rage uniforms.

@@ -4,7 +4,6 @@ export { type CellLevel, type CellOpts, type CellPart, type Eye, InstanceCells, 
 export { Impacts, impactCracks } from './cracks.ts';
 export { type FrameOpts, runFrames } from './frames.ts';
 export { Flames } from './flames.ts';
-export { flameMat, type ShockMat, shockMat } from './fx-mats.ts';
 export { createRenderer, fitWindow, type RendererOpts, rendererOrStop } from './gpu.ts';
 export { sstep } from './math.ts';
 export { mergeLayers } from './merge-layers.ts';
@@ -26,3 +25,4 @@ export { type NightStage, type NightStageOpts, nightStage } from './stage.ts';
 export { warmUp } from './warm.ts';
 export { type SurfKind, type SurfOpts, type SurfUniforms, surfMat, surfNoise } from './surf-mat.ts';
 export { Debris } from './debris.ts';
+export { ShockRings } from './shock-rings.ts';

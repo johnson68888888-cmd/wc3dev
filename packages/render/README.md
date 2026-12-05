@@ -16,14 +16,14 @@ surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise colour
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, fog, env, hemi, shadowed moon, key light, sky dome (follows the camera); numbers: STAGE table
 gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline
-flameMat(time, seed?); shockMat(color, blending, inner): { mat, uT }; makePoints(n, color, blending): Points
+new ShockRings(n, color, blending, inner, segments?) // .group; fire(x, y, z, size, life), step(dt)
 new Debris(geo, mat, n, rng, grav?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
 new Flames(time, max, w, h) // .mesh; per frame push(x, y, z, s, seed, eye) each flame, then end(): one draw call
 new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow?, shadowLayer? }) // .group; add(key)
-  // → slot, set(slot, m4), remove(slot), update() per frame; one InstancedMesh per (model, part), created up front;
-  // shadowLayer: one merged shadow proxy per model on that layer
+  // → slot, set(slot, m4), remove(slot), update() per frame; shadowLayer: a merged shadow proxy per model there
 mergeLayers(parts, Map<mat, layer>, layeredMat, attr): ModelPart[] // layered parts → one part, per-vertex layer
-emit(ps, x, y, z, vx, vy, vz, life, size); stepPoints(ps, dt, motion({ grav, drag, grow, floor, ... }), t)
+makePoints(n, color, blending): Points; emit(ps, x, y, z, vx, vy, vz, life, size)
+stepPoints(ps, dt, motion({ grav, drag, grow, floor, ... }), t)
 autoQuality(renderer, { details?, detail?(lv), targetMs?, maxRatio?, levels? }): { quality, frame(ms), pin(i?) }
   // adaptive render scale + game detail levels (detail(lv): e.g. shadow map size); pin(null) resumes
 new InstanceCells(levels: { parts: {geo, mat}[], until, castShadow? }[], matrices, colors | null, { size, layer? })

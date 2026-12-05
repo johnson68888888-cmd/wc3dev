@@ -1,7 +1,7 @@
 // Slam and footstep effects: dust / sparks / embers / breath pools, shock rings, flash light, rock debris.
 import { clamp, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import { Debris, emit, makePoints, motion, type Points, shockMat, stepPoints } from '@wc3dev/render';
+import { Debris, emit, makePoints, motion, type Points, ShockRings, stepPoints } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { shake } from './cam.ts';
 import { BREATH_PUFFS, DEBRIS, MOTION, POOLS, ROAR_SHAKE, SHOCKS, SLAM, STEP } from './data/fx.ts';
@@ -26,12 +26,9 @@ const MOT = {
 };
 
 const shocks = SHOCKS.map((s) => {
-  const { mat, uT } = shockMat(new THREE.Color(...s.color), s.blending, s.inner);
-  const m = new THREE.Mesh(new THREE.CircleGeometry(1, 128).rotateX(-Math.PI / 2), mat);
-  m.visible = false;
-  m.renderOrder = 2;
-  scene.add(m);
-  return { m, uT, t: 1, def: s };
+  const rings = new ShockRings(1, new THREE.Color(...s.color), s.blending, s.inner, 128);
+  scene.add(rings.group);
+  return { def: s, rings };
 });
 const flash = new THREE.PointLight(0xff7a30, 0, 16, 2);
 scene.add(flash);
@@ -44,11 +41,7 @@ scene.add(debris.mesh);
 /** Two-handed slam landing at `p` (ground level). */
 export function impact(p: THREE.Vector3): void {
   IMPACTS.add(p.x, p.z, GU.uTime.value);
-  for (const s of shocks) {
-    s.t = 0;
-    s.m.position.set(p.x, s.def.y, p.z);
-    s.m.visible = true;
-  }
+  for (const { def, rings } of shocks) rings.fire(p.x, def.y, p.z, def.scale, def.life);
   for (let i = 0; i < SLAM.dust; i++) {
     const a = r() * TAU;
     const sp = 2 + r() * 7;
@@ -105,14 +98,7 @@ export function breath(p: THREE.Vector3, fwd: THREE.Vector3): void {
 /** Per frame: particles, rings, flash and debris. */
 export function stepFx(dt: number, t: number): void {
   for (const k of ['dust', 'sparks', 'embers', 'breath'] as const) stepPoints(FX[k], dt, MOT[k], t);
-  for (const s of shocks) {
-    if (!s.m.visible) continue;
-    s.t += dt / s.def.life;
-    const e = 1 - (1 - Math.min(1, s.t)) ** 3;
-    s.m.scale.setScalar(s.def.scale * e + 0.3);
-    s.uT.value = Math.min(1, s.t);
-    if (s.t >= 1) s.m.visible = false;
-  }
+  for (const s of shocks) s.rings.step(dt);
   flash.intensity *= Math.exp(-dt * SLAM.lightDecay);
   debris.step(dt);
 }
