@@ -11,7 +11,8 @@ Migration steps 1–6 are done; no `lib/` or JS sources left (`docs/notes/typesc
   (`docs/notes/three.md`). Without a WebGPU adapter pages show 「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
 - **Size / shape rules** (Biome): functions ≤ 50 lines, files ≤ 300 lines (tests too), cognitive complexity ≤ 15,
   no import cycles, sorted imports. `scripts/docs.test.ts` checks file headers, CODEMAP and README coverage.
-- **Packages**: `core` (loop, commands, events, SoA, spatial hash, rng, state hash), `input` (Pointer Events +
+- **Packages**: `core` (loop, commands, events, SoA with save / load, spatial hash, rng, state hash, IndexedDB save
+  slots), `input` (Pointer Events +
   action map), `procgeo`, `kit`, `figure` (bodies + GPU-posed `Crowd`), `brute` (boss model / rig), `sfx`, `rts`
   (`/sim`: flow field, A*, nearest open cell; `/view`: ghost), `render` (renderer start-up, night stage, graded post,
   `autoQuality`, `runFrames`, `warmUp`, `release`, `InstanceCells`, `ModelInstances`, `Flames`, particles, debris,
@@ -22,7 +23,8 @@ Migration steps 1–6 are done; no `lib/` or JS sources left (`docs/notes/typesc
   (structured clone, IndexedDB, autosave on hide); views interpolate between steps (`loop.alpha`). HUD and menus
   are Preact (`src/hud/`). `#nodraw` runs the game without rendering.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
-- **_template**: small coin game on the target stack; `npm run new-game <name>` copies it.
+- **_template**: small coin game on the target stack (rules, replay and save / load tests, autosave on hide +
+  「继续上一局」); `npm run new-game <name>` copies it.
 
 ## Rendering facts (bastion3d unless noted)
 
@@ -57,8 +59,8 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
 
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, replay, save / load, restart without
   leaks, quality, cells, effects, model parts, sound graph, input, boss director).
-- Playwright 13 tests (~7 min): bastion3d smoke + siege + horde budget, no-WebGPU message, `#test-quick`, mouse + keyboard,
-  touch, determinism, replay, save / load, GPU leak on restart; boss and template smoke.
+- Playwright 14 tests (~7 min): bastion3d smoke + siege + horde budget, no-WebGPU message, `#test-quick`, mouse + keyboard,
+  touch, determinism, replay, save / load, GPU leak on restart; boss smoke; template smoke + autosave / continue.
 
 ## Next
 

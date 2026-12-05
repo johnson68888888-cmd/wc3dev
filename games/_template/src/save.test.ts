@@ -1,6 +1,6 @@
-// Template save / load: a structured-clone round trip continues exactly like the original game.
+// Template save / load: a structured-clone round trip continues exactly like the original game, restarts replay its seed.
 import { describe, expect, it } from 'vitest';
-import { loadSim, type Save, saveSim } from './save.ts';
+import { loadSave, type Save, saveSim } from './save.ts';
 import { createSim, GAME, type Sim } from './sim.ts';
 
 /** Starts a game, wanders, then stops right after a pickup so the coin store has a free slot. */
@@ -28,15 +28,32 @@ describe('template save / load', () => {
   it('a loaded copy has the same state and stays in step with the original', () => {
     const sim = played(7);
     expect(saveSim(sim).coins.free.length).toBeGreaterThan(0);
-    const copy = loadSim(structuredClone(saveSim(sim))) as Sim;
+    const copy = createSim(99);
+    expect(loadSave(copy, structuredClone(saveSim(sim)))).toBe(true);
     expect(copy.hash()).toBe(sim.hash());
     expect(copy.loop.step).toBe(sim.loop.step);
     expect(copy.cmds.log).toEqual(sim.cmds.log);
     expect(drive(copy)).toBe(drive(sim));
   });
 
-  it('refuses a save from another version', () => {
+  it('restarting a loaded game replays the saved seed', () => {
+    const copy = createSim(99);
+    loadSave(copy, saveSim(played(3)));
+    copy.steps(GAME.duration * GAME.hz);
+    expect(copy.world.phase).toBe('over');
+    copy.cmds.push({ t: 'start' });
+    copy.steps(1);
+    const fresh = createSim(3);
+    fresh.cmds.push({ t: 'start' });
+    fresh.steps(1);
+    expect(copy.hash()).toBe(fresh.hash());
+  });
+
+  it('refuses a save from another version and leaves the sim alone', () => {
     const s: Save = { ...saveSim(played(1)), v: -1 };
-    expect(loadSim(s)).toBeNull();
+    const sim = createSim(2);
+    const before = sim.hash();
+    expect(loadSave(sim, s)).toBe(false);
+    expect(sim.hash()).toBe(before);
   });
 });

@@ -41,10 +41,12 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/noise.ts` 3D simplex noise and fractal sum, deterministic (fixed permutation seed).
 - `packages/core/src/pool.test.ts` Pool reuse / reset / used count.
 - `packages/core/src/pool.ts` Object pool for hot paths.
+- `packages/core/src/save-slots.test.ts` Vitest: save slots round-trip typed arrays per slot and database (fake-indexeddb).
+- `packages/core/src/save-slots.ts` createSaveSlots: named saves in one IndexedDB store per game (structured clone).
 - `packages/core/src/shake.test.ts` Shake: offset scales with amplitude, decays to rest.
 - `packages/core/src/shake.ts` createShake: decaying camera-shake amplitude as a smooth noise offset.
 - `packages/core/src/soa.test.ts` Tests: soa.
-- `packages/core/src/soa.ts` Structure-of-arrays entity store with a free list, growable.
+- `packages/core/src/soa.ts` Structure-of-arrays entity store with a free list, growable; plain-data save / load.
 - `packages/core/src/spatial-hash.test.ts` Tests: spatial-hash.
 - `packages/core/src/spatial-hash.ts` Uniform-grid spatial hash rebuilt per step by counting sort.
 - `packages/core/src/step-loop.test.ts` Tests: step-loop.
@@ -157,7 +159,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 ## games/_template
 New-game template: tiny coin-collecting game showing the full stack (sim / commands / events / WebGPU view / Preact HUD / input).
 - `games/_template/DESIGN.md` 设计说明（中文）.
-- `games/_template/e2e/smoke.spec.ts` Playwright: no-WebGPU message; start, tap, player walks (`#webgl`).
+- `games/_template/e2e/smoke.spec.ts` Playwright: no-WebGPU message; start, tap, player walks; autosave + continue (`#webgl`).
 - `games/_template/index.html` Page shell: canvas, HUD root.
 - `games/_template/src/commands.ts` Command table: start, move.
 - `games/_template/src/data/bindings.ts` Input action bindings.
@@ -165,10 +167,10 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/_template/src/data/view.ts` View numbers: camera, lights, colours, effect sizes.
 - `games/_template/src/errors.ts` first import of the entry: starts the devtools error overlay.
 - `games/_template/src/events.ts` Event kinds.
-- `games/_template/src/hud.tsx` Preact HUD (score, time, start / game-over dialog).
-- `games/_template/src/main.ts` Entry: `rendererOrStop`, wires sim, view, HUD, input; frame loop; `window.__game`.
+- `games/_template/src/hud.tsx` Preact HUD (score, time, start / continue / game-over dialog).
+- `games/_template/src/main.ts` Entry: `rendererOrStop`, wires sim, view, HUD, input; autosave on hide; frame loop; `window.__game`.
 - `games/_template/src/save.test.ts` Vitest: a structured-clone save continues exactly like the original; old versions refused.
-- `games/_template/src/save.ts` saveSim / loadSim: plain-data save (world scalars, coin SoA, rng, command log).
+- `games/_template/src/save.ts` saveSim / loadSave (in place): plain-data save (world scalars, coin SoA, rng, command log).
 - `games/_template/src/sim.test.ts` Vitest: rules and determinism (replay, seeds, restart).
 - `games/_template/src/sim.ts` createSim: world + step loop + commands; no DOM / three.
 - `games/_template/src/style.css` Page look: full-window canvas, overlays, HUD bar, start menu.
@@ -250,7 +252,6 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/render.ts` renderer, night stage, detail levels / autoQuality, post (bloom, grade, vignette, grain).
 - `games/bastion3d/src/repair.test.ts` Vitest: repair cost, timed repair, wall runs, repair-all.
 - `games/bastion3d/src/repair.ts` repairs: cost from invested cost and missing hp, wall runs, repair over time.
-- `games/bastion3d/src/save-store.ts` IndexedDB slot store for saves (structured clone, no encoding).
 - `games/bastion3d/src/save.test.ts` Vitest: a loaded save continues exactly like the original game; version check.
 - `games/bastion3d/src/save.ts` save / load: structured-clone snapshot of the whole sim (IndexedDB / postMessage ready).
 - `games/bastion3d/src/selection.ts` UI selection (units, building) and pruning of dead / replaced entries.

@@ -1,4 +1,4 @@
-// Template HUD in Preact: score and time bar, start / game-over dialog.
+// Template HUD in Preact: score and time bar, start / continue / game-over dialog.
 import { signal } from '@preact/signals';
 import { render } from 'preact';
 import type { Phase } from './sim.ts';
@@ -8,7 +8,11 @@ export const hud = {
   phase: signal<Phase>('ready'),
   score: signal(0),
   time: signal(0),
+  /** an autosaved round exists (shown until a round starts) */
+  canResume: signal(false),
 };
+
+export type MenuActions = { start(): void; resume(): void };
 
 function Bar() {
   return (
@@ -19,24 +23,33 @@ function Bar() {
   );
 }
 
-function Menu({ onStart }: { onStart: () => void }) {
+function Menu({ act }: { act: MenuActions }) {
   const phase = hud.phase.value;
+  const run = (f: () => void) => () => {
+    hud.canResume.value = false;
+    f();
+  };
   return (
     <dialog open={phase !== 'play'} class="menu">
       <h1>{phase === 'over' ? `时间到！得分 ${hud.score.value}` : '拾光'}</h1>
       <p>点击或触摸地面移动，收集金币。</p>
-      <button id="start" type="button" onClick={onStart}>
+      {hud.canResume.value && (
+        <button id="resume" type="button" onClick={run(act.resume)}>
+          继续上一局
+        </button>
+      )}
+      <button id="start" type="button" onClick={run(act.start)}>
         {phase === 'over' ? '再来一局' : '开始'}
       </button>
     </dialog>
   );
 }
 
-export function mountHud(root: HTMLElement, onStart: () => void): void {
+export function mountHud(root: HTMLElement, act: MenuActions): void {
   render(
     <>
       <Bar />
-      <Menu onStart={onStart} />
+      <Menu act={act} />
     </>,
     root,
   );

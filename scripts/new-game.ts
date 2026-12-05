@@ -16,7 +16,7 @@ cpSync('games/_template', dir, {
   recursive: true,
   filter: (src: string): boolean => !/node_modules|[/\\]dist$/.test(src),
 });
-for (const file of ['package.json', 'index.html', 'DESIGN.md', 'e2e/smoke.spec.ts']) {
+for (const file of ['package.json', 'index.html', 'DESIGN.md', 'e2e/smoke.spec.ts', 'src/main.ts']) {
   const path = `${dir}/${file}`;
   if (existsSync(path)) writeFileSync(path, readFileSync(path, 'utf8').replaceAll('_template', name));
 }

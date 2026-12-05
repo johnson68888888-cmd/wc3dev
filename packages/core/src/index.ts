@@ -1,4 +1,5 @@
-// @wc3dev/core public API: math, seeded random, noise, fixed-step loop, commands, events, SoA, pools, heaps, hashing.
+// @wc3dev/core public API: math, seeded random, noise, fixed-step loop, commands, events, SoA, pools, heaps, hashing,
+// save slots.
 // No three.js, no DOM.
 export type { Command, CommandDef, Commands, CommandTable, Recorded } from './commands.ts';
 export { createCommands, replayer } from './commands.ts';
@@ -13,6 +14,8 @@ export { createMinHeap } from './min-heap.ts';
 export { fbm3, noise3 } from './noise.ts';
 export type { Pool } from './pool.ts';
 export { createPool } from './pool.ts';
+export type { SaveSlots } from './save-slots.ts';
+export { createSaveSlots } from './save-slots.ts';
 export type { Shake } from './shake.ts';
 export { createShake } from './shake.ts';
 export type { Columns, Schema, SoA, SoASave } from './soa.ts';

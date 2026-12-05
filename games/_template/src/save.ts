@@ -1,7 +1,7 @@
 // Save / load: plain data (structuredClone / IndexedDB / postMessage safe); a loaded game continues like the original.
 import type { Recorded, SoASave } from '@wc3dev/core';
 import type { Cmd } from './commands.ts';
-import { createSim, type Sim } from './sim.ts';
+import type { Sim } from './sim.ts';
 import type { Coin, World } from './world.ts';
 
 /** Bump when the shape of `Save` or the meaning of a field changes; older saves are refused. */
@@ -36,15 +36,15 @@ export function saveSim(sim: Sim): Save {
   return { v: SAVE_VERSION, seed: w.seed, step: sim.loop.step, world, coins: w.coins.save(), rng: w.rng.state, log };
 }
 
-/** A new sim in the saved state, or null for a save from another version. */
-export function loadSim(s: Save, onReject?: (cmd: Cmd, why: string) => void): Sim | null {
-  if (s.v !== SAVE_VERSION) return null;
-  const sim = createSim(s.seed, onReject);
+/** Puts `sim` into the saved state (view and HUD keep their references); false for a save from another version. */
+export function loadSave(sim: Sim, s: Save): boolean {
+  if (s.v !== SAVE_VERSION) return false;
   const w = sim.world;
   Object.assign(w, s.world);
+  w.seed = s.seed;
   w.coins.load(s.coins);
   w.rng.state = s.rng;
   sim.loop.reset(s.step);
   sim.cmds.restore(s.log);
-  return sim;
+  return true;
 }

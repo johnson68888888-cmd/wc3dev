@@ -8,7 +8,8 @@ export type Coin = typeof COIN;
 export type Phase = 'ready' | 'play' | 'over';
 
 export type World = {
-  readonly seed: number;
+  /** set again when a save is loaded */
+  seed: number;
   phase: Phase;
   /** seconds left in the round */
   time: number;
