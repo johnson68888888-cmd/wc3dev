@@ -5,6 +5,9 @@ export const clamp = (x: number, a: number, b: number): number => Math.min(b, Ma
 
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
+/** Length of (x, y): Math.hypot for two numbers without its overflow guard, about 5× faster in V8 (sim hot paths). */
+export const hypot = (x: number, y: number): number => Math.sqrt(x * x + y * y);
+
 /** Smoothstep of x between edges a and b. */
 export const smooth = (a: number, b: number, x: number): number => {
   const t = clamp((x - a) / (b - a), 0, 1);

@@ -1,5 +1,5 @@
 // Projectiles (arrows, ballista bolts): flight toward a zombie, hit or splash on arrival. Sim only.
-import { createPacked, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
+import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
 import { E, EV } from './events.ts';
 import { Z, zDamage, zDamageArea } from './zombies.ts';
 
@@ -53,7 +53,7 @@ export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: nu
   if (i < 0) return;
   const tx = Z.x[zi];
   const tz = Z.z[zi];
-  const dist = Math.hypot(tx - sx, tz - sz) + 0.01;
+  const dist = hypot(tx - sx, tz - sz) + 0.01;
   const scale = o.scale ?? 1;
   P.sx[i] = sx;
   P.x[i] = sx;
@@ -87,7 +87,7 @@ function fly(i: number, dt: number): boolean {
   const sz = P.sz[i];
   const tx = P.tx[i];
   const tz = P.tz[i];
-  const d = Math.hypot(tx - sx, tz - sz) + 0.01;
+  const d = hypot(tx - sx, tz - sz) + 0.01;
   const pt = P.t[i] + (dt * P.spd[i]) / Math.max(d, 1);
   P.t[i] = pt;
   const t = Math.min(1, pt);

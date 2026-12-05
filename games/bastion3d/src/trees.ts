@@ -1,5 +1,5 @@
 // Forest and rocks: instanced fir / dead trees with swaying alpha-card foliage, a distant pine ring, scattered rocks.
-import { rng, TAU } from '@wc3dev/core';
+import { hypot, rng, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
 import { type CellLevel, type CellPart, InstanceCells, SHADOW_LAYER, yawMatrix } from '@wc3dev/render';
 import {
@@ -191,7 +191,7 @@ function rocks(): void {
   for (let i = 0; i < 3000 && n < 320; i++) {
     const x = (r() - 0.5) * 186;
     const z = (r() - 0.5) * 186;
-    if (Math.hypot(x, z) < 12 || splatAt(x, z, 2) > 0.3) continue;
+    if (hypot(x, z) < 12 || splatAt(x, z, 2) > 0.3) continue;
     const s = 0.12 + r() * r() * 0.9;
     _dummy.position.set(x, -s * 0.3, z);
     _dummy.rotation.set(r(), r() * 6, r());

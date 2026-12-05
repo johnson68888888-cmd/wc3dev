@@ -1,5 +1,5 @@
 // Boss sim: picks targets, times attacks and roars, walks the flow field. The view animates what it decides.
-import { angDiff, smooth } from '@wc3dev/core';
+import { angDiff, hypot, smooth } from '@wc3dev/core';
 import { BOSS, bossPlay } from './boss-state.ts';
 import { BLD, bDamage } from './buildings.ts';
 import { BOSS_DEF as D, ZT } from './data/zombies.ts';
@@ -23,7 +23,7 @@ function impact(i: number): void {
     const dz = Math.max(Math.abs(z - b.z) - h, 0);
     if (dx * dx + dz * dz <= r2) bDamage(b, ZT[3].bdmg);
   }
-  for (const s of SOL) if (s.alive && Math.hypot(s.x - x, s.z - z) < D.impactR) uDamage(s, ZT[3].dmg);
+  for (const s of SOL) if (s.alive && hypot(s.x - x, s.z - z) < D.impactR) uDamage(s, ZT[3].dmg);
 }
 const alarm = (j: number): void => {
   if (Z.state[j] === 0) Z.wakeT[j] = 0.2 + SR.zombies();
@@ -49,7 +49,7 @@ const actDone = () => BOSS.t >= (BOSS.act === 'attack' ? D.attackDur : D.roarDur
 
 /** Soldier in reach, else a building cell next to the body: [x, z] or null. */
 function findTarget(x: number, z: number): [number, number] | null {
-  for (const s of SOL) if (s.alive && Math.hypot(s.x - x, s.z - z) < D.solReach) return [s.x, s.z];
+  for (const s of SOL) if (s.alive && hypot(s.x - x, s.z - z) < D.solReach) return [s.x, s.z];
   const ix = Math.floor(x + HALF);
   const iz = Math.floor(z + HALF);
   for (let dz = -3; dz <= 3; dz++) {

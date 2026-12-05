@@ -1,5 +1,5 @@
 // Pure gesture recognizer: pointer samples in, triggers (press / tap / drag / longpress / pinch) out. No DOM.
-import { angDiff } from '@wc3dev/core';
+import { angDiff, hypot } from '@wc3dev/core';
 
 export type Device = 'mouse' | 'touch';
 type MouseButton = 'left' | 'middle' | 'right';
@@ -159,7 +159,7 @@ class GestureRecognizer implements Recognizer {
       this.pinchFire('move');
       return;
     }
-    if (t.state === 'pending' && Math.hypot(x - t.x0, y - t.y0) > this.opts.tapPx[t.device]) {
+    if (t.state === 'pending' && hypot(x - t.x0, y - t.y0) > this.opts.tapPx[t.device]) {
       t.state = 'drag';
       this.fire(t, name(t, 'drag'), 'start', t.x0, t.y0);
       return;
@@ -236,7 +236,7 @@ class GestureRecognizer implements Recognizer {
     const P = this.pinch;
     const { a, b } = P;
     if (!a || !b) return;
-    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const d = hypot(b.x - a.x, b.y - a.y) || 1;
     const ang = Math.atan2(b.y - a.y, b.x - a.x);
     const mx = (a.x + b.x) / 2;
     const my = (a.y + b.y) / 2;

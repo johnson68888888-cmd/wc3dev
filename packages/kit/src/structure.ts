@@ -1,5 +1,5 @@
 // Structural kit parts: stone foundations, timber-framed walls, gable and hip roofs, crenels, ladders.
-import { rng } from '@wc3dev/core';
+import { hypot, rng } from '@wc3dev/core';
 import { prismGeo, type Vec3, xf } from '@wc3dev/procgeo';
 import * as THREE from 'three';
 import type { Kit } from './kit.ts';
@@ -126,7 +126,7 @@ export function gable(k: Kit, o: GableOpts): void {
 function gableSlope(k: Kit, o: GableOpts, s: number, shift: (q: Vec3) => Vec3): void {
   const { w, d, h, y, ry = 0, mat: m = 'roof', thick = 0.12, over = 0.35, rafters = true } = o;
   const half = w / 2 + over;
-  const len = Math.hypot(half, h * (half / (w / 2)));
+  const len = hypot(half, h * (half / (w / 2)));
   const ang = Math.atan2(h, w / 2);
   const L = d + over * 2;
   const cy = y + h - (half / 2) * Math.tan(ang) + thick / 2;

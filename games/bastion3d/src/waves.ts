@@ -1,5 +1,5 @@
 // Waves: sleeping groups at start, the wave clock, queued wave spawns from the map edges, boss arrival.
-import { rng, TAU } from '@wc3dev/core';
+import { hypot, rng, TAU } from '@wc3dev/core';
 import { bossSpawned } from './boss-state.ts';
 import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
 import { E, EV } from './events.ts';
@@ -27,7 +27,7 @@ export function spawnDormant(diff: number): number {
   const r = rng(WORLD_SEED + Math.floor(diff * 10));
   const [r0, r1] = DORMANT.ring;
   const cand = freeCellsWhere((x, z) => {
-    const d = Math.hypot(x, z);
+    const d = hypot(x, z);
     return d > r0 && d < r1;
   });
   const centers: [number, number][] = [];
@@ -36,7 +36,7 @@ export function spawnDormant(diff: number): number {
     if (c === undefined) break;
     const x = cx2w(c % N);
     const z = cx2w((c / N) | 0);
-    if (centers.some(([a, b]) => Math.hypot(a - x, b - z) < DORMANT.spacing)) continue;
+    if (centers.some(([a, b]) => hypot(a - x, b - z) < DORMANT.spacing)) continue;
     centers.push([x, z]);
   }
   let n = 0;
@@ -46,7 +46,7 @@ export function spawnDormant(diff: number): number {
 
 function spawnGroup(r: () => number, x: number, z: number): number {
   const S = DORMANT.size;
-  const d = Math.hypot(x, z);
+  const d = hypot(x, z);
   const cnt = Math.round((S.base + r() * S.rand + d * S.perMetre) * Math.sqrt(G.diff));
   let n = 0;
   for (let i = 0; i < cnt; i++) {

@@ -1,5 +1,13 @@
 // Zombie horde (core packed store), spatial queries, damage and waking. No three / DOM.
-import { createGridHash, createPacked, type Packed, type PackedSave, type PackedSchema, TAU } from '@wc3dev/core';
+import {
+  createGridHash,
+  createPacked,
+  hypot,
+  type Packed,
+  type PackedSave,
+  type PackedSchema,
+  TAU,
+} from '@wc3dev/core';
 import { bossDied } from './boss-state.ts';
 import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
@@ -164,7 +172,7 @@ export function zNearestExcept(x: number, z: number, range: number, skip: number
 export function distToCell(x: number, z: number, c: number): number {
   const dx = Math.max(Math.abs(x - cx2w(c % N)) - 0.5, 0);
   const dz = Math.max(Math.abs(z - cx2w((c / N) | 0)) - 0.5, 0);
-  return Math.hypot(dx, dz);
+  return hypot(dx, dz);
 }
 
 // ---------------------------------------------------------------- damage / waking

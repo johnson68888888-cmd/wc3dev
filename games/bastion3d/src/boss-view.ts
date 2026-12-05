@@ -1,6 +1,6 @@
 // Boss view: plays the animation the sim chose, footstep / breath effects, death fall, boss health bar.
 import { BruteRig } from '@wc3dev/brute';
-import { lerp, lerpAngle } from '@wc3dev/core';
+import { hypot, lerp, lerpAngle } from '@wc3dev/core';
 import type * as THREE from 'three';
 import { bossIndex } from './boss.ts';
 import { BOSS } from './boss-state.ts';
@@ -24,7 +24,7 @@ export const boss = new BruteRig(
     },
     breath(p: THREE.Vector3, fwd: THREE.Vector3): void {
       if (R() >= 0.6) return;
-      const h = Math.hypot(fwd.x, fwd.z) || 1;
+      const h = hypot(fwd.x, fwd.z) || 1;
       const fx = (fwd.x / h) * 3;
       const fz = (fwd.z / h) * 3;
       emit(
@@ -75,7 +75,7 @@ function follow(i: number, dt: number, a: number): void {
     V.x = x;
     V.z = z;
   }
-  const moved = Math.hypot(x - V.x, z - V.z);
+  const moved = hypot(x - V.x, z - V.z);
   V.x = x;
   V.z = z;
   boss.root.position.set(x, 0, z);

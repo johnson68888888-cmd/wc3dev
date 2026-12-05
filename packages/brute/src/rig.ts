@@ -1,5 +1,5 @@
 // Boss rig: assembles body and limbs, blends poses (crossfade), leg IK, chain sway, footstep / breath hooks.
-import { clamp, lerp } from '@wc3dev/core';
+import { clamp, hypot, lerp } from '@wc3dev/core';
 import { bakeRigid, V3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 import { type BossJoints, buildBossBody } from './body.ts';
@@ -173,8 +173,8 @@ export class BruteRig {
     const dy = _t.y;
     const dz = _t.z;
     const rz = Math.atan2(dx, -dy);
-    const h = Math.hypot(dx, dy);
-    const d = Math.min(Math.hypot(h, dz), B_L1 + B_L2 - 0.002);
+    const h = hypot(dx, dy);
+    const d = Math.min(hypot(h, dz), B_L1 + B_L2 - 0.002);
     const t0 = Math.atan2(-dz, h);
     const a = Math.acos(clamp((B_L1 * B_L1 + d * d - B_L2 * B_L2) / (2 * B_L1 * d), -1, 1));
     const b = Math.acos(clamp((B_L1 * B_L1 + B_L2 * B_L2 - d * d) / (2 * B_L1 * B_L2), -1, 1));

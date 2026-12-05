@@ -1,4 +1,5 @@
 // Zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers, on @wc3dev/rts grids.
+import { hypot } from '@wc3dev/core';
 import { createFlowField, createGridAStar, nearestOpen } from '@wc3dev/rts/sim';
 import { BLD } from './buildings.ts';
 import { blockedAt, cellIdx, cx2w, FLOW, gBld, gBlock, N } from './grid.ts';
@@ -68,7 +69,7 @@ function stringPull(path: readonly number[], t: number, sx: number, sz: number, 
   return out;
 }
 function losFree(x0: number, z0: number, x1: number, z1: number): boolean {
-  const d = Math.hypot(x1 - x0, z1 - z0);
+  const d = hypot(x1 - x0, z1 - z0);
   const n = Math.ceil(d / 0.35);
   for (let i = 1; i <= n; i++) {
     const t = i / n;

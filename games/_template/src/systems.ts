@@ -1,5 +1,5 @@
 // Template systems, run in order every step while a round is on: move, collect, spawn, clock.
-import { clamp, rearm } from '@wc3dev/core';
+import { clamp, hypot, rearm } from '@wc3dev/core';
 import { GAME } from './data/game.ts';
 import { EV } from './events.ts';
 import type { World } from './world.ts';
@@ -11,7 +11,7 @@ function move(w: World, dt: number): void {
   w.pz = w.z;
   const dx = w.tx - w.x;
   const dz = w.tz - w.z;
-  const d = Math.hypot(dx, dz);
+  const d = hypot(dx, dz);
   const s = Math.min(d, GAME.speed * dt);
   if (d < 1e-6) return;
   w.x += (dx / d) * s;

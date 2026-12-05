@@ -1,6 +1,6 @@
 // Tests: math helpers and seeded rng.
 import { describe, expect, it } from 'vitest';
-import { angDiff, clamp, lerp, lerpAngle, rearm, rng, rngStream, smooth, TAU } from './math.ts';
+import { angDiff, clamp, hypot, lerp, lerpAngle, rearm, rng, rngStream, smooth, TAU } from './math.ts';
 
 describe('math', () => {
   it('clamp / lerp / smooth', () => {
@@ -9,6 +9,11 @@ describe('math', () => {
     expect(lerp(2, 4, 0.25)).toBe(2.5);
     expect(smooth(0, 1, 0.5)).toBe(0.5);
     expect(smooth(0, 1, 2)).toBe(1);
+  });
+  it('hypot matches Math.hypot to rounding', () => {
+    expect(hypot(3, 4)).toBe(5);
+    expect(hypot(-3, 0)).toBe(3);
+    for (let k = 1; k < 100; k++) expect(hypot(k * 0.37, -k * 1.3)).toBeCloseTo(Math.hypot(k * 0.37, -k * 1.3), 12);
   });
   it('angDiff takes the short way round', () => {
     expect(angDiff(0.1, TAU - 0.1)).toBeCloseTo(-0.2);

@@ -1,5 +1,5 @@
 // Map grid shared by sim and view: cell occupancy, forest layout, territory. No three / DOM.
-import { fbm3, noise3, rng, smooth, TAU } from '@wc3dev/core';
+import { fbm3, hypot, noise3, rng, smooth, TAU } from '@wc3dev/core';
 
 export const N = 192;
 export const HALF = 96;
@@ -43,7 +43,7 @@ export const trees: Tree[] = [];
 
 /** Tree at (x, z)? Consumes `r` only for the lone-tree roll, exactly as the layout was first generated. */
 function forestAt(r: () => number, x: number, z: number): boolean {
-  const d = Math.hypot(x, z);
+  const d = hypot(x, z);
   const e = Math.max(Math.abs(x), Math.abs(z));
   const f = fbm3(x * 0.042 + 31, 0, z * 0.042 - 17, 4) + 0.12 * noise3(x * 0.15, 3, z * 0.15);
   let th = 0.16 - 0.1 * smooth(30, 60, d); // a bit denser farther out

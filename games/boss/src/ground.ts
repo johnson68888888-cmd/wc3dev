@@ -1,5 +1,5 @@
 // Ground: a 240 m terrain plate rising into hills, with noise mud, grass, stones, puddles and slam cracks (TSL).
-import { fbm3, smooth } from '@wc3dev/core';
+import { fbm3, hypot, smooth } from '@wc3dev/core';
 import { heightField } from '@wc3dev/procgeo';
 import { bumpNormal, fbm, impactCracks, snoise, surfNoise } from '@wc3dev/render';
 import { clamp, mix, positionGeometry, smoothstep, vec3, vec4 } from 'three/tsl';
@@ -10,7 +10,7 @@ import { GU, IMPACTS } from './uniforms.ts';
 
 /** Terrain height: a flat arena that rises into hills beyond ~22 m. */
 export function groundH(x: number, z: number): number {
-  const r = Math.hypot(x, z);
+  const r = hypot(x, z);
   return 0.05 * fbm3(x * 0.4, 0, z * 0.4, 3) + smooth(22, 80, r) * (fbm3(x * 0.025, 5, z * 0.025, 3) * 9 + 4);
 }
 

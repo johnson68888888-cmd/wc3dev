@@ -1,5 +1,5 @@
 // Soldier step: targeting and shooting, path following, crowd pushing, sliding movement, infection, training.
-import { angDiff, rearm, TAU } from '@wc3dev/core';
+import { angDiff, hypot, rearm, TAU } from '@wc3dev/core';
 import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { astar, nearestFree } from './flow.ts';
@@ -48,7 +48,7 @@ function soldierStep(s: Soldier, dt: number): void {
   const ox = s.x;
   const oz = s.z;
   pushApart(s, dt);
-  const mv = Math.hypot(s.x - ox, s.z - oz);
+  const mv = hypot(s.x - ox, s.z - oz);
   s.ph += (mv * TAU) / 1.6;
   if (moving && s.mode === 0) stuckCheck(s, dt, mv);
 }
@@ -58,7 +58,7 @@ function pickTarget(s: Soldier): number {
   if (s.tid > 0) {
     const i = s.tzi < Z.n && Z.id[s.tzi] === s.tid ? s.tzi : -1;
     const reach = i >= 0 ? s.def.range + ZT[Z.type[i]].rad : 0;
-    if (i >= 0 && Z.state[i] < 2 && Math.hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= reach) return i;
+    if (i >= 0 && Z.state[i] < 2 && hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= reach) return i;
   }
   if (s.cd > 0 && s.path) return -1;
   const zi = zNearest(s.x, s.z, s.def.range);
@@ -89,7 +89,7 @@ function followPath(s: Soldier, dt: number): void {
   const [wx, wz] = path[s.pi];
   const dx = wx - s.x;
   const dz = wz - s.z;
-  const d = Math.hypot(dx, dz);
+  const d = hypot(dx, dz);
   s.mode = 0;
   if (d < (s.pi === path.length - 1 ? 0.15 : 0.5)) {
     s.pi++;
@@ -133,7 +133,7 @@ function pushApart(s: Soldier, dt: number): void {
     push.pz += dz * p;
   }
   zEach(s.x, s.z, 1.2, zombiePush);
-  const pl = Math.hypot(push.px, push.pz);
+  const pl = hypot(push.px, push.pz);
   const pm = 2.5 * dt + 0.02;
   const k = pl > pm ? pm / pl : 1;
   slide(s, s.vx * dt + push.px * k, s.vz * dt + push.pz * k);

@@ -1,5 +1,5 @@
 // Zombie step: dormant waking, target choice, flow-field steering, attacks, separation, sliding movement.
-import { angDiff, TAU } from '@wc3dev/core';
+import { angDiff, hypot, TAU } from '@wc3dev/core';
 import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
 import { ZT } from './data/zombies.ts';
@@ -91,7 +91,7 @@ function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): vo
 function chaseSoldier(i: number, dt: number, T: ZombieDef, tg: Soldier): void {
   const ex = tg.x - Z.x[i];
   const ez = tg.z - Z.z[i];
-  const d = Math.hypot(ex, ez) + 1e-6;
+  const d = hypot(ex, ez) + 1e-6;
   if (d < T.rad + 0.75) steer.atkU = tg;
   else {
     steer.dx = ex / d;
@@ -107,7 +107,7 @@ function followFlow(i: number, T: ZombieDef): void {
   const c = cellIdx(x, z);
   if (c < 0) {
     // off the map: head for the middle
-    const d = Math.hypot(x, z) + 1e-6;
+    const d = hypot(x, z) + 1e-6;
     steer.dx = -x / d;
     steer.dz = -z / d;
     return;
@@ -134,7 +134,7 @@ function aimAt(x: number, z: number, nx: number): void {
   }
   const dx = tx - x;
   const dz = tz - z;
-  const d = Math.hypot(dx, dz);
+  const d = hypot(dx, dz);
   steer.dx = d > 1e-6 ? dx / d : dx;
   steer.dz = d > 1e-6 ? dz / d : dz;
 }
@@ -163,7 +163,7 @@ function walk(i: number, dt: number, T: ZombieDef): void {
   const a = Math.min(1, dt * 7);
   Z.vx[i] += (steer.dx * sp - Z.vx[i]) * a;
   Z.vz[i] += (steer.dz * sp - Z.vz[i]) * a;
-  if (Math.hypot(Z.vx[i], Z.vz[i]) > 0.2) turnTo(i, dt, Z.vx[i], Z.vz[i], 6);
+  if (hypot(Z.vx[i], Z.vz[i]) > 0.2) turnTo(i, dt, Z.vx[i], Z.vz[i], 6);
 }
 
 // separation scratch: a module-level visitor instead of a closure per zombie (hot path)
@@ -190,7 +190,7 @@ function move(i: number, dt: number, T: ZombieDef): void {
   sep.px = 0;
   sep.pz = 0;
   zEach(x, z, rad + 0.8, sepVisit);
-  const pl = Math.hypot(sep.px, sep.pz);
+  const pl = hypot(sep.px, sep.pz);
   const pmax = 3 * dt + 0.02;
   const k = pl > pmax ? pmax / pl : 1;
   const mx = Z.vx[i] * dt + sep.px * k;
@@ -208,7 +208,7 @@ function move(i: number, dt: number, T: ZombieDef): void {
   }
   Z.x[i] = nx;
   Z.z[i] = nz;
-  if (Z.mode[i] === 0) Z.ph[i] += (Math.hypot(nx - x, nz - z) * TAU) / T.stride;
+  if (Z.mode[i] === 0) Z.ph[i] += (hypot(nx - x, nz - z) * TAU) / T.stride;
   else if (Z.mode[i] === 3) Z.mt[i] += dt;
 }
 
