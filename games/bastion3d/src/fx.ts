@@ -63,6 +63,8 @@ decalGeo.setAttribute('aBorn', decalBorn);
 const decalMesh = new THREE.InstancedMesh(decalGeo, decalMat(), DECAL_MAX);
 decalMesh.frustumCulled = false;
 decalMesh.renderOrder = 1;
+// hidden until the first decal (warmUp still compiles it), then drawn only up to the highest slot used
+decalMesh.visible = false;
 scene.add(decalMesh);
 {
   const m = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -71,6 +73,8 @@ scene.add(decalMesh);
 let decalI = 0;
 export function fxDecal(x: number, z: number, s: number): void {
   const i = decalI++ % DECAL_MAX;
+  decalMesh.count = Math.min(decalI, DECAL_MAX);
+  decalMesh.visible = true;
   _dummy.position.set(x, 0.03, z);
   _dummy.rotation.set(0, R() * TAU, 0);
   _dummy.scale.set(s, 1, s * (0.8 + R() * 0.4));
