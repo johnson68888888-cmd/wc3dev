@@ -1,76 +1,40 @@
-// Zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
-import { createMinHeap } from '@wc3dev/core';
-import { blockedAt, cellIdx, cx2w, FLOW, gBld, gBlock, inMap, N, NN } from './grid.ts';
+// Zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers, on @wc3dev/rts grids.
+import { createFlowField, createGridAStar, nearestOpen } from '@wc3dev/rts/sim';
 import { BLD } from './buildings.ts';
+import { blockedAt, cellIdx, cx2w, FLOW, gBld, gBlock, N } from './grid.ts';
 
 /** A soldier path: world-space waypoints. */
 export type Path = [number, number][];
-export const fDist = new Float32Array(NN).fill(Infinity);
-export const fNext = new Int32Array(NN).fill(-1);
-/** dx, dz, step length */
-const DIRS: readonly (readonly [number, number, number])[] = [
-  [1, 0, 1],
-  [-1, 0, 1],
-  [0, 1, 1],
-  [0, -1, 1],
-  [1, 1, Math.SQRT2],
-  [1, -1, Math.SQRT2],
-  [-1, 1, Math.SQRT2],
-  [-1, -1, Math.SQRT2],
-];
-const flowHeap = createMinHeap(NN * 2);
-// Cost to step into cell c (Infinity = impassable). Walls are passable at a cost: zombies break through them.
-function stepCost(c: number): number {
-  const b = gBlock[c];
-  if (b === 0) return 1;
-  if (b === 1) return Infinity;
-  const bl = BLD[gBld[c]];
-  return bl?.def.wall ? 6 + bl.hp / 45 : 1;
-}
+
+/** Any building, wall or tree cell blocks soldiers and corner cutting. */
+const solid = (c: number): boolean => gBlock[c] !== 0;
+/** Zombies walk free cells and break through walls (cost = time to break them); building interiors are sources only. */
+const field = createFlowField({
+  n: N,
+  solid,
+  enter(c: number): number {
+    const b = gBlock[c];
+    if (b === 0) return 1;
+    if (b === 1) return Number.POSITIVE_INFINITY;
+    const bl = BLD[gBld[c]];
+    return bl?.def.wall ? 6 + bl.hp / 45 : 1;
+  },
+  open: (c: number): boolean => gBlock[c] === 0 || (gBlock[c] === 2 && BLD[gBld[c]]?.def.wall === true),
+});
+export const fDist = field.dist;
+export const fNext = field.next;
+
 export function computeFlow(): void {
-  fDist.fill(Infinity);
-  fNext.fill(-1);
-  const H = flowHeap;
-  H.clear();
-  for (const b of BLD)
-    if (b?.alive && !b.def.wall)
-      for (const c of b.cells) {
-        fDist[c] = 0;
-        H.push(0, c);
-      }
-  while (H.size) {
-    const c = H.pop();
-    const d = H.topKey;
-    if (d > fDist[c]) continue;
-    const ix = c % N;
-    const iz = (c / N) | 0;
-    for (let k = 0; k < 8; k++) {
-      const [dx, dz, w] = DIRS[k];
-      const nx = ix + dx;
-      const nz = iz + dz;
-      if (!inMap(nx, nz)) continue;
-      const nc = nz * N + nx;
-      if (k >= 4 && (gBlock[iz * N + nx] !== 0 || gBlock[nz * N + ix] !== 0)) continue; // no corner cutting
-      // a zombie standing on nc pays the cost of entering c (free 1, wall = time to break it, building 1 = attack)
-      if (gBlock[nc] === 1) continue;
-      if (gBlock[nc] === 2 && !(BLD[gBld[nc]] && BLD[gBld[nc]].def.wall)) continue; // building interiors are sources only
-      const nd = d + w * stepCost(c);
-      if (nd < fDist[nc]) {
-        fDist[nc] = nd;
-        fNext[nc] = c;
-        H.push(nd, nc);
-      }
-    }
-  }
+  field.reset();
+  for (const b of BLD) if (b?.alive && !b.def.wall) for (const c of b.cells) field.source(c);
+  field.spread();
   FLOW.dirty = false;
 }
 
-// A* for soldiers (trees and buildings block). Returns array of [x,z] waypoints or null.
-const aG = new Float32Array(NN);
-const aFrom = new Int32Array(NN);
-const aSeen = new Uint32Array(NN);
-let aStamp = 1;
-const aHeap = createMinHeap(4096);
+const grid = { n: N, solid };
+const search = createGridAStar(grid);
+const cells: number[] = [];
+/** Soldier path from (sx, sz) to (tx, tz), or null; a blocked target moves to the nearest free cell. */
 export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 40000): Path | null {
   const s = cellIdx(sx, sz);
   let t = cellIdx(tx, tz);
@@ -79,58 +43,11 @@ export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 
     t = nearestFree(t);
     if (t < 0) return null;
   }
-  if (!search(s, t, maxIter)) return null;
-  return stringPull(s, t, sx, sz, tx, tz);
-}
-/** Octile distance to the search target cell. */
-const aT = { ix: 0, iz: 0 };
-function hf(c: number): number {
-  const dx = Math.abs((c % N) - aT.ix);
-  const dz = Math.abs(((c / N) | 0) - aT.iz);
-  return Math.max(dx, dz) + 0.414 * Math.min(dx, dz);
-}
-/** A* from cell s to cell t over unblocked cells (no corner cutting); fills aFrom. */
-function search(s: number, t: number, maxIter: number): boolean {
-  aStamp++;
-  const H = aHeap;
-  H.clear();
-  aT.ix = t % N;
-  aT.iz = (t / N) | 0;
-  aG[s] = 0;
-  aFrom[s] = -1;
-  aSeen[s] = aStamp;
-  H.push(hf(s), s);
-  let it = 0;
-  while (H.size && it++ < maxIter) {
-    const c = H.pop();
-    if (c === t) return true;
-    const ix = c % N;
-    const iz = (c / N) | 0;
-    const g = aG[c];
-    for (let k = 0; k < 8; k++) {
-      const [dx, dz, w] = DIRS[k];
-      const nx = ix + dx;
-      const nz = iz + dz;
-      if (!inMap(nx, nz)) continue;
-      const nc = nz * N + nx;
-      if (gBlock[nc] !== 0 && nc !== s) continue;
-      if (k >= 4 && (gBlock[iz * N + nx] !== 0 || gBlock[nz * N + ix] !== 0)) continue;
-      const ng = g + w;
-      if (aSeen[nc] !== aStamp || ng < aG[nc]) {
-        aSeen[nc] = aStamp;
-        aG[nc] = ng;
-        aFrom[nc] = c;
-        H.push(ng + hf(nc), nc);
-      }
-    }
-  }
-  return false;
+  if (!search.search(s, t, maxIter)) return null;
+  return stringPull(search.cells(s, t, cells), t, sx, sz, tx, tz);
 }
 /** Waypoints along the found cells, dropping those visible from the previous kept one; ends at the target. */
-function stringPull(s: number, t: number, sx: number, sz: number, tx: number, tz: number): Path {
-  const path: number[] = [];
-  for (let c = t; c !== -1 && c !== s; c = aFrom[c]) path.push(c);
-  path.reverse();
+function stringPull(path: readonly number[], t: number, sx: number, sz: number, tx: number, tz: number): Path {
   const out: Path = [];
   let px = sx;
   let pz = sz;
@@ -163,18 +80,4 @@ function losFree(x0: number, z0: number, x1: number, z1: number): boolean {
   return true;
 }
 /** Nearest free cell to c within 11 rings, or -1. */
-export function nearestFree(c: number): number {
-  const ix = c % N;
-  const iz = (c / N) | 0;
-  for (let r = 1; r < 12; r++)
-    for (let dz = -r; dz <= r; dz++)
-      for (let dx = -r; dx <= r; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-        const nx = ix + dx;
-        const nz = iz + dz;
-        if (!inMap(nx, nz)) continue;
-        const nc = nz * N + nx;
-        if (gBlock[nc] === 0) return nc;
-      }
-  return -1;
-}
+export const nearestFree = (c: number): number => nearestOpen(grid, c, 11);

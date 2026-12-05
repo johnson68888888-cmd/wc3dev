@@ -1,6 +1,7 @@
 # @wc3dev/rts
 
-RTS building blocks. So far: the placement preview (real model + green / red glow + footprint cells).
+RTS building blocks. View entry `@wc3dev/rts`: the placement preview (real model + green / red glow + footprint
+cells). Sim entry `@wc3dev/rts/sim` (no three / DOM): grid pathfinding.
 
 ```ts
 import { PlacementGhost } from '@wc3dev/rts';
@@ -10,4 +11,15 @@ ghost.model(key, () => makeModel(key), x, z, ok); // cached real model + glowing
 ghost.inst(key, geo, mat, x, z, ok, ry); // instanced copies (wall drag lines)
 ghost.cell(cx, cz, 1, cellOk); // footprint squares, red where blocked
 ghost.end(); // ghost.hide() when placement ends
+```
+
+Sim: an n × n grid, cell `c = iz * n + ix`, 8-way steps that never cut past a `solid` corner; allocation-free.
+```ts
+import { createFlowField, createGridAStar, nearestOpen } from '@wc3dev/rts/sim';
+const rules = { n, solid: (c) => block[c] !== 0, enter: (c) => cost(c), open: (c) => walkable(c) };
+const field = createFlowField(rules); // field.dist / field.next: cost to and next cell toward the nearest source
+field.reset(); for (const c of goals) field.source(c); field.spread();
+const astar = createGridAStar(rules); // over non-solid cells, octile heuristic
+if (astar.search(s, t, 40000)) walk(astar.cells(s, t, reuse)); // cells after s up to t
+nearestOpen(rules, c, 11); // nearest non-solid cell within 11 rings, or -1
 ```

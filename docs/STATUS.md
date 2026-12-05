@@ -45,6 +45,8 @@ Read at the start of every session; update before finishing.
   `Debris` (tumbling chunks), `ShockRings` (ground rings), `Flames`; idle pools and debris hide (no draw call).
 - Size limits are enforced by Biome: functions ≤ 50 lines, files ≤ 300 lines (tests and e2e specs included).
   Import cycles fail the check too (`noImportCycles`); bastion3d's sim state moved to leaf modules for it.
+- Grid pathfinding is shared: `@wc3dev/rts/sim` (flow field, A*, nearest open cell; no three); bastion3d's
+  `flow.ts` only supplies its cell rules (computeFlow 14 → 9.8 ms, A* 0.97 → 0.72 ms per query in Node).
 - Dead code is checked by knip in `npm run check`: unused files, exports (package entry points are the public API)
   and dependencies fail the check.
 - Adaptive quality: every game drives `autoQuality` (`packages/render/quality.ts`): the median frame interval

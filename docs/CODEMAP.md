@@ -132,7 +132,12 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/warm.ts` warmUp: one frame with every object shown and unculled, so all pipelines compile at load.
 - `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.
 - `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
-- `packages/rts/src/index.ts` public API.
+- `packages/rts/src/index.ts` view entry (three).
+- `packages/rts/src/sim.ts` sim entry `@wc3dev/rts/sim` (no three / DOM).
+- `packages/rts/src/grid8.ts` grid rules, 8-way steps without corner cutting, nearest open cell.
+- `packages/rts/src/flow-field.ts` multi-source Dijkstra flow field (distance and next cell to the nearest source).
+- `packages/rts/src/grid-astar.ts` grid A* over non-solid cells, octile heuristic.
+- `packages/rts/src/grid-path.test.ts` Vitest: flow field costs / corners, A* paths, nearest open cell.
 - `packages/sfx/README.md` @wc3dev/sfx API and example.
 - `packages/sfx/package.json` @wc3dev/sfx package manifest.
 - `packages/sfx/src/index.ts` public API.
@@ -200,7 +205,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/errors.ts` first import of the entry: starts the devtools error overlay.
 - `games/bastion3d/src/events.ts` sim event kinds and the shared event buffer (sim emits, present.ts consumes).
 - `games/bastion3d/src/flames.ts` building flames: anchors on buildings drawn by one Flames batch, embers, a fixed light pool on the nearest lit flames.
-- `games/bastion3d/src/flow.ts` zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers.
+- `games/bastion3d/src/flow.ts` bastion's grid rules for the rts flow field (zombies) and A* (soldiers); string-pulled paths.
 - `games/bastion3d/src/fx.ts` one-shot effects: shock rings, flashes, debris, ground cracks, blood decals; stepFx.
 - `games/bastion3d/src/game.ts` game flow: economy ticks, win check, new game.
 - `games/bastion3d/src/game-state.ts` game state `G` (resources, wave clock, win / lose); a leaf every sim module imports.
