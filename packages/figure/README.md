@@ -7,12 +7,16 @@ every part's option bag has an exported type.
 const geo = figureGeo(F => {
   F.torso({ col }); F.hips({ col }); F.belt({}); F.neck({ col: skin }); F.head({ col: skin });
   F.hat('kettle', { col: FIG_COL.steel });
-  for (const s of [1, -1]) { F.arm(s, { col, skin, sleeve: 'long', glove: FIG_COL.leather }); F.leg(s, { col, skin, boot: FIG_COL.leather, bootH: 0.27 }); }
+  for (const s of [1, -1]) {
+    F.arm(s, { col, skin, sleeve: 'long', glove: FIG_COL.leather });
+    F.leg(s, { col, skin, boot: FIG_COL.leather, bootH: 0.27 });
+  }
   F.weapon('crossbow');
 }, { lod: 0, lump: 0.04 }); // lod 1 / 2: distant crowds
 ```
 Rig parts 0 torso, 1 head, 2/3 left/right arm, 4/5 left/right leg, 6 weapon (follows the right arm);
-pivots `FIG_PIV`, joint positions `F.J`, colours `FIG_COL` (`F.C`); facing +z, 1.75 m tall. `aSkin`: 0 cloth, 1 skin (veins), 2 glowing eyes.
+pivots `FIG_PIV`, joint positions `F.J`, colours `FIG_COL` (`F.C`); facing +z, 1.75 m tall.
+`aSkin`: 0 cloth, 1 skin (veins), 2 glowing eyes.
 - Body: `torso({w, h, d, hunch, belly, chest})`, `hips`, `neck`, `head({zombie, jaw, s, nose, ears})`,
   `hair({style: 'short'|'long'|'tufts'})`.
 - Limbs (one continuous tube each, boundary painted on): `arm(side, {sleeve: 'long'|'short'|'none'|'torn',

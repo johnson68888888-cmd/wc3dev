@@ -1,6 +1,6 @@
 // Repository rules from CLAUDE.md: purpose line atop every source file, CODEMAP lists them all, short package READMEs,
 // docs name only files that exist, the stack table's versions are the installed ones,
-// performance.md budgets are the e2e and bench constants.
+// performance.md budgets are the e2e and bench constants, Markdown lines fit in 120 characters.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -11,6 +11,7 @@ const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclud
   .split('\n')
   .filter((f) => SOURCE.test(f) && !f.startsWith('dist/') && existsSync(f));
 const codemap = readFileSync('docs/CODEMAP.md', 'utf8');
+const markdown = execFileSync('git', ['ls-files', '*.md'], { encoding: 'utf8' }).split('\n').filter(Boolean);
 
 test('every source file starts with a one-line purpose comment', () => {
   const bare = files.filter((f) => !/^(\/\/|\/\*)/.test(readFileSync(f, 'utf8')));
@@ -46,10 +47,20 @@ test('package READMEs stay within 40 lines and name every exported value', () =>
   }
 });
 
+test('Markdown lines fit in 120 characters (CODEMAP is one line per file; tables are one line per row)', () => {
+  const long = markdown
+    .filter((d) => d !== 'docs/CODEMAP.md')
+    .flatMap((d) =>
+      readFileSync(d, 'utf8')
+        .split('\n')
+        .flatMap((line, i) => (line.length > 120 && !line.startsWith('|') ? [`${d}:${i + 1}`] : [])),
+    );
+  expect(long).toEqual([]);
+});
+
 test('docs name only source files that exist', () => {
-  const docs = execFileSync('git', ['ls-files', '*.md'], { encoding: 'utf8' }).split('\n').filter(Boolean);
   const tracked = new Set(files.flatMap((f) => [f, f.split('/').at(-1) as string]));
-  const stale = docs.flatMap((d) =>
+  const stale = markdown.flatMap((d) =>
     [...readFileSync(d, 'utf8').matchAll(/`([\w./-]+\.tsx?)`/g)]
       .map((m) => m[1].replace(/^\.\//, ''))
       .filter((f) => !f.startsWith('.') && !tracked.has(f) && ![...tracked].some((t) => t.endsWith(`/${f}`)))
