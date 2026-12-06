@@ -6,7 +6,7 @@ import type * as THREE from 'three/webgpu';
 import { bossIndex } from './boss.ts';
 import { BOSS } from './boss-state.ts';
 import { camShake, inView } from './camera.ts';
-import { BREATH } from './data/fx.ts';
+import { BOSS_FX, BREATH } from './data/fx.ts';
 import { BOSS_DETAIL } from './data/view.ts';
 import { BOSS_DEF } from './data/zombies.ts';
 import { fxShock } from './fx.ts';
@@ -21,9 +21,9 @@ import { Z, ZSTATE } from './zombies.ts';
 export const boss = new BruteRig(
   {
     step(p: THREE.Vector3): void {
-      fxDust(p.x, p.z, 8, 1.6, 0.9);
-      Snd.thump(0.5);
-      if (inView(p.x, 1, p.z, 3)) camShake(0.12);
+      fxDust(p.x, p.z, STEP.dust, STEP.spd, STEP.size);
+      Snd.thump(STEP.thump);
+      if (inView(p.x, 1, p.z, STEP.seen)) camShake(STEP.shake);
     },
     breath(p: THREE.Vector3, fwd: THREE.Vector3): void {
       if (R() >= BREATH.odds) return;
@@ -36,6 +36,7 @@ export const boss = new BruteRig(
 scene.add(boss.root);
 boss.root.scale.setScalar(BOSS_DEF.scale);
 boss.shown = false;
+const { step: STEP, hurt: HURT, fall: FALL } = BOSS_FX;
 const V = { seq: -1, deadT: 0, fell: false, x: 0, z: 0 };
 
 /** Per display frame; `dt` 0 while paused, `a` = loop.alpha. */
@@ -72,8 +73,8 @@ function follow(i: number, dt: number, a: number): void {
   boss.root.position.set(x, 0, z);
   boss.root.rotation.y = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
   boss.update(dt, moved / BOSS_DEF.scale);
-  boss.hurt = Math.max(0, boss.hurt - dt * 2);
-  if (G.time - Z.hitT[i] < 0.05) boss.hurt = 0.4;
+  boss.hurt = Math.max(0, boss.hurt - dt * HURT.fade);
+  if (G.time - Z.hitT[i] < HURT.window) boss.hurt = HURT.flash;
   const bar = bossBar();
   if (bar) bar.style.width = `${((100 * Z.hp[i]) / Z.mhp[i]).toFixed(1)}%`;
 }
@@ -83,15 +84,21 @@ function fall(dt: number): void {
   V.deadT += dt;
   const t = V.deadT;
   const p = boss.root.position;
-  boss.root.rotation.x = -Math.min(1.35, t * t * 0.9);
-  p.y = -Math.max(0, t - 2) * 0.8;
-  if (t < 2 && R() < 0.5) fxDust(p.x + (R() - 0.5) * 3, p.z + (R() - 0.5) * 3, 2, 2, 1.2);
-  if (t > 1.45 && !V.fell) {
-    V.fell = true;
-    fxShock(p.x, p.z - 2.5, 12, false);
-    fxDust(p.x, p.z - 2.5, 60, 5, 1.6, 2.5);
-    camShake(0.8);
-    Snd.slam();
+  boss.root.rotation.x = -Math.min(FALL.maxTilt, t * t * FALL.tilt);
+  p.y = -Math.max(0, t - FALL.sinkAt) * FALL.sink;
+  if (t < FALL.dustUntil && R() < FALL.dustOdds) {
+    const { n, spd, size } = FALL.dust;
+    fxDust(p.x + (R() - 0.5) * FALL.dustArea, p.z + (R() - 0.5) * FALL.dustArea, n, spd, size);
   }
-  if (t > 7) boss.shown = false;
+  if (t > FALL.slamAt && !V.fell) slam(p);
+  if (t > FALL.hideAt) boss.shown = false;
+}
+function slam(p: THREE.Vector3): void {
+  V.fell = true;
+  const z = p.z - FALL.slamBack;
+  const { n, spd, size, life } = FALL.slamDust;
+  fxShock(p.x, z, FALL.shock, false);
+  fxDust(p.x, z, n, spd, size, life);
+  camShake(FALL.slamShake);
+  Snd.slam();
 }

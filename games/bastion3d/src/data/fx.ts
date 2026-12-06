@@ -55,3 +55,27 @@ export const EMBER = {
   area: 0.3,
   jet: { speed: [1, 2.4], jitter: 0.5, life: [1.5, 3.5], size: [0.04, 0.08] },
 } as const satisfies Record<string, number | JetShape>;
+/** Boss feel. A footstep raises dust, thumps and shakes the camera when within `seen` m of view; a hit flashes
+ * `hurt.flash` for `hurt.window` s, fading at `hurt.fade`/s. */
+export const BOSS_FX = {
+  step: { dust: 8, spd: 1.6, size: 0.9, thump: 0.5, shake: 0.12, seen: 3 },
+  hurt: { flash: 0.4, window: 0.05, fade: 2 },
+  /** Death: tilts back (tilt × t², up to `maxTilt` rad), shedding dust, slams at `slamAt` s `slamBack` m behind,
+   * sinks at `sink` m/s after `sinkAt` s, gone at `hideAt` s. */
+  fall: {
+    maxTilt: 1.35,
+    tilt: 0.9,
+    dustUntil: 2,
+    dustOdds: 0.5,
+    dustArea: 3,
+    dust: { n: 2, spd: 2, size: 1.2 },
+    slamAt: 1.45,
+    slamBack: 2.5,
+    shock: 12,
+    slamDust: { n: 60, spd: 5, size: 1.6, life: 2.5 },
+    slamShake: 0.8,
+    sinkAt: 2,
+    sink: 0.8,
+    hideAt: 7,
+  },
+} as const;
