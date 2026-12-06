@@ -1,7 +1,7 @@
 // Renderer, night stage (scene, camera, lights, sky), adaptive quality, lights on the boss, graded post.
 import { autoQuality, fitWindow, gradedPipeline, nightStage, rendererOrStop } from '@wc3dev/render';
 import type * as THREE from 'three/webgpu';
-import { DETAIL, STAGE } from './data/demo.ts';
+import { DETAIL, POST, STAGE } from './data/demo.ts';
 import { GU } from './uniforms.ts';
 
 export const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -22,11 +22,4 @@ export function lightsFollow(p: THREE.Vector3): void {
   stage.follow(p.x, p.y, p.z);
 }
 
-export const post = gradedPipeline(renderer, scene, camera, {
-  time: GU.uTime,
-  bloom: [0.6, 0.55, 0.9],
-  saturation: 1,
-  splitTint: false,
-  vignette: 0.3,
-  grain: 0.01,
-});
+export const post = gradedPipeline(renderer, scene, camera, { time: GU.uTime, ...POST });

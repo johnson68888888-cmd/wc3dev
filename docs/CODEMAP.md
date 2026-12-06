@@ -347,7 +347,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/boss/index.html` page: title card, `#hud` root, loading / error overlay; loads `src/main.ts`.
 - `games/boss/e2e/smoke.spec.ts` Playwright smoke: load, act buttons, sound toggle, no-WebGPU message.
 - `games/boss/src/cam.ts` orbit camera: follows the boss, glides to a three-quarter view when idle, shake.
-- `games/boss/src/data/demo.ts` demo numbers: terrain grid and hills, walk cycle, path radius, act lengths, auto sequence, camera, night stage.
+- `games/boss/src/data/demo.ts` demo numbers: terrain grid and hills, walk cycle, path radius, act lengths, auto sequence, camera, night stage, post.
 - `games/boss/src/data/fx.ts` effect numbers: particle pools and motion, shock rings, slam / footstep bursts, torches.
 - `games/boss/src/demo.ts` The boss rig on the stage, driven by the director with slam / roar cues wired to fx and sound.
 - `games/boss/src/director.test.ts` Director: auto sequence order, one cue per act, buttons, restart, circle walk.

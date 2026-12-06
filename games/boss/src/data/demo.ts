@@ -1,7 +1,7 @@
-// Demo numbers: terrain grid, walk path, act lengths, auto sequence, camera framing, night stage lighting.
+// Demo numbers: terrain grid, walk path, act lengths, auto sequence, camera framing, night stage lighting, post.
 import type { BruteAct } from '@wc3dev/brute';
 import type { FieldGrid, Hills } from '@wc3dev/procgeo';
-import type { NightStageOpts } from '@wc3dev/render';
+import type { GradeOpts, NightStageOpts } from '@wc3dev/render';
 
 /** Seconds per walk cycle (two steps). */
 export const T_WALK = 1.7;
@@ -77,5 +77,13 @@ export const STAGE = {
   key: { color: [1.0, 0.6, 0.36], intensity: 0.6, offset: [8, 6, 10] },
   skyRadius: 400,
 } as const satisfies NightStageOpts;
+/** Post (packages/render gradedPipeline): bloom strength / radius / threshold, no split tint, darker corners. */
+export const POST = {
+  bloom: [0.6, 0.55, 0.9],
+  saturation: 1,
+  splitTint: false,
+  vignette: 0.3,
+  grain: 0.01,
+} as const satisfies Omit<GradeOpts, 'time'>;
 /** Without a first frame by then, the error overlay asks to reload, ms. */
 export const LOAD_TIMEOUT_MS = 30_000;
