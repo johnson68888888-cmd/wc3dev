@@ -33,8 +33,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 ## Rendering facts (bastion3d unless noted)
 
 - Adaptive quality: median frame time of 30 frames steps down pixel ratio and `DETAIL` levels (shadow map, forest
-  LOD distance, grass) at budget × 1.2, probes back up after 4 windows; the next visit starts at the level saved
-  in localStorage. `#perf` shows the perf HUD.
+  LOD distance, grass) at budget × 1.2 (two steps above × 2), probes back up after 4 windows; the next visit starts
+  at the level saved in localStorage. `#perf` shows the perf HUD.
 - Forest: `InstanceCells`, 40 m cells culled per pass, coarse far LOD, shadows from coarse proxies on a 64 m grid
   (`SHADOW_LAYER`), flat cards far away; one pine variant casts every pine's shadow.
 - Buildings: `ModelInstances` (one InstancedMesh per model × material); triplanar surfaces are layers of one array

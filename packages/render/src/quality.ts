@@ -29,6 +29,8 @@ export interface Quality<T> {
  *  so "at the refresh rate" is the only headroom signal; stepping up is a probe that gets banned if it fails). */
 const OVER = 1.2;
 const CALM = 1.05;
+/** Median above target × FAR: two steps at once (render cost falls about with the pixel count, ~0.6× a step). */
+const FAR = 2;
 const MAX_BAN = 1000;
 
 class Governor<T> implements Quality<T> {
@@ -82,7 +84,7 @@ class Governor<T> implements Quality<T> {
       this.banLen = this.bannedLevel === this.level ? Math.min(this.banLen * 2, MAX_BAN) : this.o.upAfter * 4;
       this.bannedLevel = this.level;
       this.ban = this.banLen;
-      this.level++;
+      this.level = Math.min(this.level + (med > this.o.targetMs * FAR ? 2 : 1), this.o.levels.length - 1);
       this.calm = 0;
       return true;
     }

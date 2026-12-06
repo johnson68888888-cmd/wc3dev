@@ -22,6 +22,14 @@ describe('quality', () => {
     expect(q.value).toBe(0.5);
   });
 
+  it('steps down two levels per window when far over budget', () => {
+    const q = createQuality({ levels: [2, 1.5, 1, 0.7], targetMs: 16.7, window: 10 });
+    feed(q, 40, 10);
+    expect(q.value).toBe(1);
+    feed(q, 40, 10);
+    expect(q.value).toBe(0.7);
+  });
+
   it('ignores a few spikes (median, not mean)', () => {
     const q = createQuality({ levels: [2, 1], targetMs: 16.7, window: 10 });
     for (let i = 0; i < 10; i++) q.sample(i < 3 ? 100 : 16);
@@ -73,7 +81,7 @@ describe('quality probing', () => {
       { ratio: 1, detail: 1 },
     ];
     const a = autoQuality({ setPixelRatio: (r) => set.push(r) }, { levels, window: 5, detail: (d) => details.push(d) });
-    for (let i = 0; i < 10; i++) a.frame(40);
+    for (let i = 0; i < 10; i++) a.frame(30);
     expect(set).toEqual([1.5, 1, 1]);
     expect(details).toEqual([0, 1]);
   });
@@ -87,9 +95,9 @@ describe('quality pin', () => {
     expect(q.level).toBe(2);
     expect(feed(q, 5, 50)).toBe(0);
     q.pin(0);
-    expect(feed(q, 40, 50)).toBe(0);
+    expect(feed(q, 30, 50)).toBe(0);
     q.pin(null);
-    feed(q, 40, 5);
+    feed(q, 30, 5);
     expect(q.level).toBe(1);
   });
 
@@ -144,7 +152,7 @@ describe('quality memory', () => {
     a.pin(0);
     expect(m.size).toBe(0);
     a.pin(null);
-    for (let i = 0; i < 5; i++) a.frame(40);
+    for (let i = 0; i < 5; i++) a.frame(30);
     expect(m.get('q')).toBe('3:1');
     expect(autoQuality(noop, { levels, remember: 'q' }).quality.level).toBe(1);
   });
@@ -157,7 +165,7 @@ describe('quality memory', () => {
   it('works without storage (a sandboxed iframe throws on access)', () => {
     vi.stubGlobal('localStorage', undefined);
     const a = autoQuality(noop, { levels, window: 5, remember: 'q' });
-    for (let i = 0; i < 5; i++) a.frame(40);
+    for (let i = 0; i < 5; i++) a.frame(30);
     expect(a.quality.level).toBe(1);
   });
 });
