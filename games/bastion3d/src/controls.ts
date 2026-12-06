@@ -188,8 +188,8 @@ input.on({
   upgrade: live(upgradeSelected),
   callWave: live(callWave),
   pause: live(togglePause),
-  quickSave: live(() => quickSave()),
-  quickLoad: () => quickLoad(),
+  quickSave: live(() => void quickSave()),
+  quickLoad: () => void quickLoad(),
   home: live(() => {
     const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
     if (cc) camFocus(cc.x, cc.z);

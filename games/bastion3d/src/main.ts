@@ -56,7 +56,7 @@ function stepAndPresent(dt: number): void {
 mountHud(document.getElementById('hud') as HTMLElement);
 minimapBase();
 newGame(1);
-offerContinue();
+void offerContinue();
 
 const perf = perfHud(renderer);
 function frame(rdt: number): void {

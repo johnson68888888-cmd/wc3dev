@@ -1,8 +1,9 @@
-// Save / load in the page: K saves to IndexedDB, L goes back to it; after a reload the menu offers to continue.
+// Save / load in the page: K saves to IndexedDB, L goes back to it; after a reload the menu offers to continue;
+// without IndexedDB a save reports the failure.
 import { expect, test } from '@playwright/test';
 import { openGame, watchErrors } from '../../../e2e-utils.ts';
 
-test('K saves, L loads; the menu offers to continue', async ({ page }) => {
+test('K saves, L loads; the menu offers to continue; no storage: K says so', async ({ page }) => {
   const errors = await watchErrors(page);
   await openGame(page, 'bastion3d', '#nodraw');
   await page.click('#b-start');
@@ -18,5 +19,14 @@ test('K saves, L loads; the menu offers to continue', async ({ page }) => {
   expect(await page.evaluate('__dbg.G.step')).toBeLessThan(savedStep + 60);
   await page.reload();
   await expect(page.locator('#b-load')).toBeVisible({ timeout: 120_000 });
+  // without storage (sandboxed iframes, private windows) saving says so instead of throwing
+  await page.evaluate(() => {
+    indexedDB.open = () => {
+      throw new DOMException('blocked', 'SecurityError');
+    };
+  });
+  await page.click('#b-start');
+  await page.keyboard.press('KeyK');
+  await expect(page.locator('#msgs')).toContainText('存档失败', { timeout: 20_000 });
   expect(errors).toEqual([]);
 });

@@ -24,6 +24,10 @@
       "correctness": {
         "noUndeclaredVariables": "error"
       },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error"
+      },
       "suspicious": {
         "noImportCycles": "error",
         "noEvolvingTypes": "error"

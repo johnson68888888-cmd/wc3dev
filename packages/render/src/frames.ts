@@ -33,7 +33,7 @@ export function runFrames(
   const maxDt = opts.maxDt ?? 0.1;
   let last = performance.now();
   let first = true;
-  renderer.setAnimationLoop((now: number) => {
+  void renderer.setAnimationLoop((now: number) => {
     const ms = now - last;
     last = now;
     opts.scale?.frame(ms);

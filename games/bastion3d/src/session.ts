@@ -36,13 +36,19 @@ export function startGame(diff: number): void {
   camStart();
   msg(`建造民居和伐木场发展经济，第一波尸潮 ${FIRST_WAVE / 60} 分钟后到来`, 'good');
 }
+/** Never rejects: storage can be missing (sandboxed iframes such as published artifacts, private windows). */
 export async function quickSave(quiet = false): Promise<void> {
   if (!G.started || G.over) return;
-  await saves.put(SLOT, saveGame());
-  if (!quiet) msg(`已存档（${hotkey('quickLoad')} 读档）`, 'good');
+  const ok = await saves.put(SLOT, saveGame()).then(
+    () => true,
+    () => false,
+  );
+  if (quiet) return;
+  if (ok) msg(`已存档（${hotkey('quickLoad')} 读档）`, 'good');
+  else msg('存档失败：浏览器不允许本地存储');
 }
 export async function quickLoad(): Promise<void> {
-  const s = await saves.get(SLOT);
+  const s = await saves.get(SLOT).catch(() => undefined);
   if (!s) return msg('没有存档');
   loadGame(s);
   enter();
@@ -55,5 +61,5 @@ export async function offerContinue(): Promise<void> {
   canContinue.value = !!s;
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') quickSave(true);
+  if (document.visibilityState === 'hidden') void quickSave(true);
 });
