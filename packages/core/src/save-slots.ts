@@ -29,9 +29,11 @@ export function createSaveSlots<T extends { v: number }>(name: string, version: 
   async function run<R>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest<R>): Promise<R> {
     const db = await openDb(name);
     const { promise, resolve, reject } = Promise.withResolvers<R>();
-    const req = op(db.transaction(STORE, mode).objectStore(STORE));
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    const tx = db.transaction(STORE, mode);
+    const req = op(tx.objectStore(STORE));
+    // settle on the transaction, not the request: a write can still abort after its request succeeded (quota)
+    tx.oncomplete = () => resolve(req.result);
+    tx.onabort = () => reject(tx.error ?? req.error);
     return promise.finally(() => db.close());
   }
   return {

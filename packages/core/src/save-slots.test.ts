@@ -1,5 +1,6 @@
 // Vitest: save slots round-trip typed arrays through IndexedDB (fake-indexeddb in Node), per slot and per database;
-// saves of another version read as absent; without storage they report failure instead of rejecting.
+// saves of another version read as absent; without storage, or when the write aborts, they report failure instead of
+// rejecting.
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import { createSaveSlots } from './save-slots.ts';
@@ -38,5 +39,18 @@ describe('createSaveSlots', () => {
     expect(await a.get('quick')).toBeUndefined();
     await a.remove('quick');
     open.mockRestore();
+  });
+
+  it('a write whose transaction aborts after the request succeeded (quota) reports failure', async () => {
+    const a = createSaveSlots<Save>('game-d', 1);
+    const put = IDBObjectStore.prototype.put;
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args) {
+      const req = put.apply(this, args);
+      req.addEventListener('success', () => this.transaction.abort());
+      return req;
+    });
+    expect(await a.put('quick', { v: 1, step: 1, xs: new Float32Array(0) })).toBe(false);
+    spy.mockRestore();
+    expect(await a.get('quick')).toBeUndefined();
   });
 });
