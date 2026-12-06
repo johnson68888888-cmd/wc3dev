@@ -3,11 +3,12 @@
 One line per file. Keep in sync when adding, removing or renaming files.
 
 ## Root
-- `package.json` workspaces + scripts: `dev`, `build`, `check` (Biome + tsc + sim tsc + Vitest), `e2e` (Playwright), `fix`, `new-game <name>`
-- `biome.json` lint / format · `tsconfig.json` (strict, erasable syntax only, Preact JSX) · `games/*/tsconfig.sim.json` (sim graph, no DOM / three) · `vitest.config.ts` · `vitest.bench.config.ts` (`npm run bench`, native import) · `playwright.config.ts`
-- `e2e-utils.ts` Playwright helpers: `distUrl(name, hash)`, `openGame(page, name, hash)`, `watchErrors(page)`, budgets
-  (`expectInBudget` prints the page's JS stack on a timeout)
-- `.github/workflows/ci.yml` on every push: check + bench, and build + Playwright on 4 machines (the budget test alone, the rest in 3 shards) (one run per branch; a newer push replaces the queued one)
+- `package.json` workspaces + scripts: dev, build, check, fix, test, bench, e2e, new-game, alloc, loadtime.
+- `biome.json` lint / format rules (size limits, import order, complexity).
+- `tsconfig.json` strict, erasable syntax only, Preact JSX; `games/*/tsconfig.sim.json`: the sim without DOM / three.
+- `vitest.config.ts` tests · `vitest.bench.config.ts` `npm run bench` · `playwright.config.ts` e2e.
+- `e2e-utils.ts` Playwright helpers: distUrl, openGame, watchErrors, budgets and pipeline checks (JS stack on a timeout).
+- `.github/workflows/ci.yml` every push: check + bench, build + Playwright on 4 machines (budget test alone, rest in 3 shards); newer push cancels.
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
 - `scripts/browser.ts` Chromium launch settings (software WebGL) shared by Playwright and the measuring scripts.
 - `scripts/alloc.ts` `npm run alloc -- <game>`: unminified build + Chromium heap sampling, top allocation sites per frame (deopted ones marked).
@@ -76,9 +77,9 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/devtools/vite.ts` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
 - `packages/figure/src/body.ts` torso, hips, neck, head (zombie face), hair.
 - `packages/figure/src/clothing.ts` skirts / coat tails, belts, straps, pouches, collars, scarves, hats, wounds.
-- `packages/figure/src/crowd-pose.ts` crowdPosition (TSL): game gaits set joint angles per instance; parts rotate about the pivots, then yaw / scale / place.
+- `packages/figure/src/crowd-pose.ts` crowdPosition (TSL): per-instance gait joint angles rotate parts about pivots, then place.
 - `packages/figure/src/crowd.test.ts` Crowd: per-frame fill, capacity, visibility, shared-attribute shadow proxy.
-- `packages/figure/src/crowd.ts` Crowd: one instanced crowd mesh with per-instance place / animation / colour attributes; optional coarser shadow-only proxy.
+- `packages/figure/src/crowd.ts` Crowd: one instanced mesh, per-instance place / anim / colour attributes, optional shadow proxy.
 - `packages/figure/src/figure.test.ts` Vitest: figure attributes, rig parts, LOD, size.
 - `packages/figure/src/figure.ts` Figure builder (part methods) and figureGeo (merged crowd geometry).
 - `packages/figure/src/gear.ts` quiver, pack, weapons (crossbow, rifle, club).
@@ -137,11 +138,11 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/flames.test.ts` Vitest: Flames batch fill, facing, overflow, reset.
 - `packages/render/src/flames.ts` Flames: every camera-facing flame quad in one InstancedMesh, refilled each frame; its flame material.
 - `packages/render/src/frames.test.ts` runFrames feeds / clamp / first hook; fadeOut.
-- `packages/render/src/frames.ts` runFrames (frame loop: interval, clamped dt, quality + perf feeds; after the first frame `__ready` and loading fade).
+- `packages/render/src/frames.ts` runFrames: frame loop (clamped dt, quality + perf feeds), then `__ready` and loading fade.
 - `packages/render/src/gpu.ts` createRenderer / rendererOrStop: WebGPU start-up, WebGL 2 backend only when allowed.
 - `packages/render/src/index.ts` public API.
 - `packages/render/src/instance.test.ts` Vitest: yawMatrix equals three's compose; setInstance writes one slot; showInstances uploads n.
-- `packages/render/src/instance.ts` per-frame instance lists: setInstance / yawMatrix (yaw-only transforms), showInstances / uploadFirst (upload only what is drawn).
+- `packages/render/src/instance.ts` setInstance / yawMatrix (yaw-only matrices), showInstances / uploadFirst (upload only what is drawn).
 - `packages/render/src/math.test.ts` Tests: opaque() alpha is a constant.
 - `packages/render/src/math.ts` Small TSL helpers: sstep (WGSL-safe falling edges), uRgb colour uniforms, opaque colour.
 - `packages/render/src/merge-layers.test.ts` Vitest: mergeLayers merge, layer tags, pass-through.
@@ -150,12 +151,12 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/model-instances.ts` ModelInstances: many copies of multi-material models, one InstancedMesh per (model, part).
 - `packages/render/src/noise.ts` TSL noise: snoise, fbm, hash22, voronoiEdge.
 - `packages/render/src/particles.test.ts` particle pools: emit ring, gravity / drag / floor, fade, live count.
-- `packages/render/src/particles.ts` Points pools: instanced soft sprites, emit, stepPoints (no allocations), motion defaults; pointPools from a table.
+- `packages/render/src/particles.ts` Points pools: instanced soft sprites, emit, stepPoints (no allocation); pointPools from a table.
 - `packages/render/src/pick.test.ts` groundPicker: centre picks the looked-at point (raised plane too); misses return null.
 - `packages/render/src/pick.ts` `groundPicker(camera, y)`: point on a horizontal plane under a window point, no allocation.
 - `packages/render/src/post.ts` gradedPipeline: MSAA scene pass, bloom, grade (saturation, tint, vignette, grain).
 - `packages/render/src/quality.test.ts` Quality governor: step down, median, probe up at vsync, ban doubling, renderer wiring.
-- `packages/render/src/quality.ts` autoQuality (createQuality, qualityLadder inside): median frame time steps render scale and detail down, probes back up.
+- `packages/render/src/quality.ts` autoQuality: median frame time steps render scale and detail down, probes back up.
 - `packages/render/src/release.test.ts` release reaches the whole subtree and leaves shared geometry / materials alone.
 - `packages/render/src/release.ts` release(root): dispose events so the renderer frees per-object state of dropped meshes.
 - `packages/render/src/shock-rings.test.ts` ShockRings: growth, hiding after life, oldest-slot reuse.
@@ -220,7 +221,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/bake-alpha.ts` alpha-card patterns (TSL): fir needles, grass blades, blood splat.
 - `games/bastion3d/src/bake-build.ts` building surface patterns (TSL): planks, timber, bark, bricks, shingles, thatch, plaster, woven cloth.
 - `games/bastion3d/src/bake-ground.ts` ground / nature patterns (TSL): rock, dirt, grass, mud, cobble, forest floor.
-- `games/bastion3d/src/bake.ts` bakes every pattern once on the GPU into albedo+height and normal+roughness textures (TX; surface patterns: one array texture pair, SURF).
+- `games/bastion3d/src/bake.ts` bakes every pattern once on the GPU into texture pairs (TX; surfaces: one array texture pair, SURF).
 - `games/bastion3d/src/bars.ts` per-frame instanced overlays: projectile arrows, camera-facing health bars, blob shadows.
 - `games/bastion3d/src/boss-view.ts` boss animation following the sim, footstep / breath effects, death fall, health bar.
 - `games/bastion3d/src/boss.test.ts` Vitest: boss roar wakes dormant zombies within wakeR; slam kills soldiers, damages buildings.
@@ -228,17 +229,17 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/boss-state.ts` boss act state (`BOSS`, the view replays it), spawn / death.
 - `games/bastion3d/src/building-models.ts` procedural building models (Kit), cached per model key.
 - `games/bastion3d/src/building-step.ts` building step: construction, repair, tower and mortar fire, deferred flow refresh.
-- `games/bastion3d/src/building-view.ts` instanced models (ModelInstances) per live building following sim state (construction, turret, smoke, fire); site / territory / wall redraw on LAYOUT changes.
+- `games/bastion3d/src/building-view.ts` building instances following sim state (construction, turret, smoke, fire); LAYOUT redraws.
 - `games/bastion3d/src/buildings.ts` building store: Building type, placement, sawmills, territory, damage, destruction.
-- `games/bastion3d/src/camera.ts` RTS camera (CAM, pan / zoom / rotate / shake / focus), input, ground picking, toScreen, view frustum (viewFrustum, inView).
-- `games/bastion3d/src/combat.test.ts` Vitest: towers / ballista splash / rangers / sniper kill, dormant waking (path distance, alarm), infection, training, defeat.
+- `games/bastion3d/src/camera.ts` RTS camera (CAM: pan / zoom / rotate / shake / focus), input, ground picking, toScreen, inView.
+- `games/bastion3d/src/combat.test.ts` Vitest: towers, ballista, rangers, sniper, dormant waking, infection, training, defeat.
 - `games/bastion3d/src/commands.ts` player command table (build, demolish, order, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
-- `games/bastion3d/src/crowd-mat.ts` crowd node material: gaits per kind (walk / attack / death / idle) for crowdPosition, skin shading, veins, eyes, rim.
+- `games/bastion3d/src/crowd-mat.ts` crowd node material: gaits per kind for crowdPosition, skin, veins, eyes, rim.
 - `games/bastion3d/src/crowd-models.ts` crowd geometry: zombie variants (near / far LOD), ranger, sniper, attack pivots.
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
-- `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrade levels, repair base, wall upgrade cost, tower / ballista shots (SHOTS), building rules (BLD_RULES: sawmills, queue, refund, repair).
+- `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrades, repair, tower / ballista shots (SHOTS), BLD_RULES.
 - `games/bastion3d/src/data/fx.ts` effect numbers: particle pools (size, colour, blending, motion).
 - `games/bastion3d/src/data/game.ts` game numbers: start resources and rangers, economy tick, wave schedule and mix, dormant groups.
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time; shared behaviour (SOLDIER).
@@ -248,7 +249,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
 - `games/bastion3d/src/errors.ts` first import of the entry: starts the devtools error overlay.
 - `games/bastion3d/src/events.ts` sim event kinds and the shared event buffer (sim emits, present.ts consumes).
-- `games/bastion3d/src/flames.ts` building flames: anchors on buildings drawn by one Flames batch, embers, a fixed light pool on the nearest lit flames.
+- `games/bastion3d/src/flames.ts` building flames: anchors drawn by one Flames batch, embers, light pool on the nearest flames.
 - `games/bastion3d/src/flow.ts` bastion's grid rules for the rts flow field (zombies) and A* (soldiers); string-pulled paths.
 - `games/bastion3d/src/fx.ts` one-shot effects: shock rings, flashes, debris, ground cracks, blood decals; stepFx.
 - `games/bastion3d/src/gallery.ts` Dev console: `__gallery()` lays out every model variant, `__view` fixes the camera, `__shot`.
@@ -275,7 +276,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/ids.ts` entity id kinds (`BuildingId`, `SoldierId`, `ZombieId`: core `Id` brands).
 - `games/bastion3d/src/interp.test.ts` Vitest: previous-step poses (render interpolation) follow their entity.
 - `games/bastion3d/src/main.ts` init, HUD mount, frame loop (fixed steps + rendering), debug handle.
-- `games/bastion3d/src/materials.ts` shared materials (M): boss surfaces (bruteMats), triplanar surfaces incl. cloth and burlap (triMat); SURF_MAT: every triplanar surface, iron and window glow in one.
+- `games/bastion3d/src/materials.ts` shared materials (M): boss surfaces, triplanar surfaces (triMat); SURF_MAT: all surfaces in one.
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
 - `games/bastion3d/src/orders.test.ts` Vitest: order command (formation, blocked goal, no soldiers).
 - `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst helpers; R.
@@ -284,7 +285,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages.
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival.
 - `games/bastion3d/src/render.ts` renderer, night stage, detail levels / autoQuality, post (bloom, grade, vignette, grain).
-- `games/bastion3d/src/repair.test.ts` Vitest: repair cost, timed repair, half speed under attack, wall runs, repair-all (worst first, as money allows).
+- `games/bastion3d/src/repair.test.ts` Vitest: repair cost and time, half speed under attack, wall runs, repair-all order.
 - `games/bastion3d/src/repair.ts` repairs: cost from invested cost and missing hp, wall runs, repair over time.
 - `games/bastion3d/src/save.test.ts` Vitest: a loaded save continues exactly like the original game; version check.
 - `games/bastion3d/src/save.ts` save / load: structured-clone snapshot of the whole sim (IndexedDB / postMessage ready).
@@ -308,7 +309,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/tower-model.ts` watchtower model by level: timber frame, platform and roof, level 2 / 3 extras.
 - `games/bastion3d/src/tree-geo.ts` tree geometry: fir trunks with alpha-card branch whorls, bare dead tree.
 - `games/bastion3d/src/trees.ts` forest (instanced firs with swaying foliage, dead trees, distant pine ring) and rocks.
-- `games/bastion3d/src/tri-mat.ts` triplanar node material over baked array-texture layers (fixed layer or per-vertex; per-layer metalness / glow), for buildings and rocks.
+- `games/bastion3d/src/tri-mat.ts` triplanar node material over baked array-texture layers (per-layer metalness / glow).
 - `games/bastion3d/src/uniforms.ts` shared TSL uniforms (GU): time, boss rage, ground impact slots, territory display.
 - `games/bastion3d/src/unit-step.ts` soldier step: targeting, shooting, path following, crowd pushing, infection.
 - `games/bastion3d/src/unit-view.ts` soldier crowds, selection rings, move-order marker.
