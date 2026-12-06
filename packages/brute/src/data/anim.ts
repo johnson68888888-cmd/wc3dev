@@ -1,4 +1,4 @@
-// Boss animation numbers: rest pose and the attack / roar keyframe tables (seconds, radians, metres).
+// Boss animation numbers: rest pose, attack / roar keyframe tables, rig crossfade and glow (seconds, radians, metres).
 
 /** [time, value] or [time, value, 'in'] (cubic ease-in into this key; default smoothstep). */
 export type Key = readonly [number, number] | readonly [number, number, 'in'];
@@ -183,3 +183,23 @@ export const ROAR = {
     [2.8, 0.1],
   ],
 } as const satisfies Record<string, readonly Key[]>;
+
+/** Rig timing and glow (rig.ts). */
+export const RIG = {
+  /** crossfade into the slam / any other act, s */
+  fade: { attack: 0.25, other: 0.4 },
+  /** footstep events only at this walk-cycle weight or more */
+  stepWalkW: 0.6,
+  /** breath puffs while the roar's jaw is open, s into the act */
+  breathFrom: 0.5,
+  breathTo: 2.2,
+  /** puffs start this far ahead of the jaw and this far below it, m */
+  breathAhead: 0.75,
+  breathDrop: 0.1,
+  /** pus emissive: base + rage gain, plus a pulse (amplitude, rad/s) */
+  pus: { base: 0.7, rage: 1.8, pulse: 0.3, freq: 3 },
+  /** eye point-light intensity: base + rage gain */
+  eyeLight: { base: 2.5, rage: 6 },
+  /** eye colour (HDR RGB): base + rage gain per channel */
+  eye: { base: [7, 2.4, 0.4], rage: [6, 2, 0] },
+} as const;

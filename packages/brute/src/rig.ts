@@ -3,6 +3,7 @@ import { clamp, hypot, lerp } from '@wc3dev/core';
 import { bakeRigid, V3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 import { type BossJoints, buildBossBody } from './body.ts';
+import { RIG } from './data/anim.ts';
 import { withDetail } from './detail.ts';
 import { B_L1, B_L2, type BossArm, type BossLeg, buildArm, buildLeg } from './limbs.ts';
 import type { BruteMats } from './mats.ts';
@@ -53,7 +54,7 @@ export class BruteRig {
   private prev: Clip | null = null;
   /** crossfade weight from prev to cur, 0..1 */
   private w = 1;
-  private fade = 0.35;
+  private fade: number = RIG.fade.other;
   private phase = 0;
   private readonly poseA = newPose();
   private readonly poseB = newPose();
@@ -107,7 +108,7 @@ export class BruteRig {
     this.prev = this.cur;
     this.cur = { name, t: 0 };
     this.w = 0;
-    this.fade = name === 'attack' ? 0.25 : 0.4;
+    this.fade = name === 'attack' ? RIG.fade.attack : RIG.fade.other;
   }
 
   /** Current act and its running time (s). */
@@ -145,13 +146,13 @@ export class BruteRig {
     if (this.w >= 1) this.prev = null;
     this.applyPose(P);
     swayChains(this.chains, this.root.rotation.y, this.o.uTime.value);
-    if (walkW > 0.6 && Math.floor(this.phase * 2) > Math.floor(prevPhase * 2)) {
+    if (walkW > RIG.stepWalkW && Math.floor(this.phase * 2) > Math.floor(prevPhase * 2)) {
       const left = Math.floor(this.phase * 2) % 2 === 0;
       (left ? this.legL : this.legR).an.getWorldPosition(_w1);
       _w1.y = 0;
       this.ev.step(_w1);
     }
-    if (cur.name === 'roar' && cur.t > 0.5 && cur.t < 2.2) breath(this.J.jaw, this.J.head, this.ev);
+    if (cur.name === 'roar' && cur.t > RIG.breathFrom && cur.t < RIG.breathTo) breath(this.J.jaw, this.J.head, this.ev);
   }
 
   private evalPose(c: Clip, out: Pose): Pose {
@@ -177,9 +178,12 @@ export class BruteRig {
     this.legIK(this.legR, P.fRx, P.fRy, P.fRz, P.hipsRx);
     const M = this.M;
     this.o.uRage.value = P.rage + this.hurt;
-    M.pus.emissiveIntensity = 0.7 + 1.8 * P.rage + 0.3 * Math.sin(this.o.uTime.value * 3);
-    this.eyeLight.intensity = this.shown ? 2.5 + 6 * P.rage : 0;
-    M.eye.color.setRGB(7 + 6 * P.rage, 2.4 + 2 * P.rage, 0.4);
+    const { pus, eyeLight, eye } = RIG;
+    M.pus.emissiveIntensity = pus.base + pus.rage * P.rage + pus.pulse * Math.sin(this.o.uTime.value * pus.freq);
+    this.eyeLight.intensity = this.shown ? eyeLight.base + eyeLight.rage * P.rage : 0;
+    const [r, g, b] = eye.base;
+    const [rr, rg, rb] = eye.rage;
+    M.eye.color.setRGB(r + rr * P.rage, g + rg * P.rage, b + rb * P.rage);
   }
 
   /** Two-bone IK: foot target (root space) -> thigh, knee and ankle angles; the ankle keeps the foot level. */
@@ -231,7 +235,7 @@ function swayChains(chains: THREE.Group[], yaw: number, t: number): void {
 function breath(jaw: THREE.Group, head: THREE.Group, ev: BossEvents): void {
   jaw.getWorldPosition(_w1);
   head.getWorldDirection(_fwd);
-  _w1.addScaledVector(_fwd, 0.75);
-  _w1.y -= 0.1;
+  _w1.addScaledVector(_fwd, RIG.breathAhead);
+  _w1.y -= RIG.breathDrop;
   ev.breath(_w1, _fwd);
 }
