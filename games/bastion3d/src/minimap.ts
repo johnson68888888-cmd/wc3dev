@@ -7,6 +7,7 @@ import { BLD } from './buildings.ts';
 import { camFocus, groundAt } from './camera.ts';
 import { command } from './commands.ts';
 import { MINIMAP_BINDINGS } from './data/bindings.ts';
+import { MINIMAP as MM } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { CELL, gBlock, HALF, N, NN, terrData } from './grid.ts';
 import { sel } from './selection.ts';
@@ -14,7 +15,6 @@ import { fxMarker } from './unit-view.ts';
 import { SOL } from './units.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
-const REDRAW_S = 0.25;
 const base = document.createElement('canvas');
 base.width = base.height = N;
 let mini: HTMLCanvasElement;
@@ -22,6 +22,8 @@ let ctx: CanvasRenderingContext2D;
 /** minimap pixels per world unit */
 let scale = 1;
 let wait = 0;
+/** World x or z to minimap pixels. */
+const px = (w: number): number => (w + HALF) * scale;
 
 /** Hooks the minimap canvas (rendered by the HUD) to drawing and input. */
 export function minimapInit(canvas: HTMLCanvasElement): void {
@@ -56,9 +58,10 @@ export function minimapBase(): void {
   for (let i = 0; i < NN; i++) {
     const tree = gBlock[i] === CELL.tree;
     const k = i * 4;
-    img.data[k] = tree ? 16 : 34;
-    img.data[k + 1] = tree ? 40 : 30;
-    img.data[k + 2] = tree ? 22 : 24;
+    const rgb = tree ? MM.tree : MM.open;
+    img.data[k] = rgb[0];
+    img.data[k + 1] = rgb[1];
+    img.data[k + 2] = rgb[2];
     img.data[k + 3] = 255;
   }
   c.putImageData(img, 0, 0);
@@ -67,7 +70,7 @@ export function minimapBase(): void {
 export function minimapUpdate(dt: number): void {
   wait -= dt;
   if (wait > 0 || !ctx) return;
-  wait = REDRAW_S;
+  wait = MM.redraw;
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(base, 0, 0, mini.width, mini.height);
   drawTerritory();
@@ -77,24 +80,24 @@ export function minimapUpdate(dt: number): void {
 }
 
 function drawTerritory(): void {
-  ctx.fillStyle = 'rgba(255,170,80,0.10)';
+  ctx.fillStyle = MM.territory;
   for (let iz = 0; iz < N; iz += 2)
     for (let ix = 0; ix < N; ix += 2)
       if (terrData[iz * N + ix]) ctx.fillRect(ix * scale, iz * scale, scale * 2, scale * 2);
 }
 
 function buildingColor(key: string, wall: boolean): string {
-  if (wall) return key === 'wall' ? '#8a6a44' : '#a9a6a0';
-  return key === 'cc' ? '#ffb347' : '#e6dcc6';
+  if (wall) return key === 'wall' ? MM.woodWall : MM.stoneWall;
+  return key === 'cc' ? MM.cc : MM.building;
 }
 
 function drawBuildings(): void {
   for (const b of BLD) {
     if (!b.alive) continue;
     const w = b.def.w * scale;
-    const s = Math.max(w, 1.5);
+    const s = Math.max(w, MM.buildingMin);
     ctx.fillStyle = buildingColor(b.def.key, !!b.def.wall);
-    ctx.fillRect((b.x + HALF) * scale - w / 2, (b.z + HALF) * scale - w / 2, s, s);
+    ctx.fillRect(px(b.x) - w / 2, px(b.z) - w / 2, s, s);
   }
 }
 
@@ -102,12 +105,13 @@ function drawUnits(): void {
   for (let i = 0; i < Z.n; i++) {
     if (Z.state[i] === ZSTATE.dying) continue;
     const boss = Z.type[i] === ZTYPE.boss;
-    ctx.fillStyle = boss ? '#ff2a10' : Z.state[i] === ZSTATE.dormant ? 'rgba(160,40,30,0.8)' : '#ff4a3a';
-    const s = boss ? 5 : 1.6;
-    ctx.fillRect((Z.x[i] + HALF) * scale - s / 2, (Z.z[i] + HALF) * scale - s / 2, s, s);
+    ctx.fillStyle = boss ? MM.boss : Z.state[i] === ZSTATE.dormant ? MM.dormant : MM.zombie;
+    const s = boss ? MM.bossSize : MM.zombieSize;
+    ctx.fillRect(px(Z.x[i]) - s / 2, px(Z.z[i]) - s / 2, s, s);
   }
-  ctx.fillStyle = '#7dff6a';
-  for (const s of SOL) if (s.alive) ctx.fillRect((s.x + HALF) * scale - 1.2, (s.z + HALF) * scale - 1.2, 2.4, 2.4);
+  ctx.fillStyle = MM.soldier;
+  const s = MM.soldierSize;
+  for (const u of SOL) if (u.alive) ctx.fillRect(px(u.x) - s / 2, px(u.z) - s / 2, s, s);
 }
 
 const corners = [new V3(), new V3(), new V3(), new V3()];
@@ -118,12 +122,12 @@ function drawView(): void {
     const sy = k >= 2 ? innerHeight : 0;
     if (!groundAt(sx, sy, corners[k])) return;
   }
-  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.strokeStyle = MM.view;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let k = 0; k < 4; k++) {
-    const X = (clamp(corners[k].x, -150, 150) + HALF) * scale;
-    const Y = (clamp(corners[k].z, -150, 150) + HALF) * scale;
+    const X = px(clamp(corners[k].x, -MM.viewClamp, MM.viewClamp));
+    const Y = px(clamp(corners[k].z, -MM.viewClamp, MM.viewClamp));
     if (k) ctx.lineTo(X, Y);
     else ctx.moveTo(X, Y);
   }

@@ -174,3 +174,25 @@ export const LOAD_TIMEOUT_MS = 25_000;
 /** Event presentation: the end screen opens `endWonMs` / `endLostMs` after the last event; at most one
  * soldier-rose message per `riseMsgGap` s; at most `wallDust` wall-upgrade puffs per event batch. */
 export const PRESENT = { endWonMs: 1500, endLostMs: 2500, riseMsgGap: 6, wallDust: 40 } as const;
+/** Minimap: redrawn every `redraw` s; terrain RGB per cell; marker colours and sizes in minimap pixels; the camera
+ * view outline clamps to ± `viewClamp` m. */
+export const MINIMAP = {
+  redraw: 0.25,
+  tree: [16, 40, 22],
+  open: [34, 30, 24],
+  territory: 'rgba(255,170,80,0.10)',
+  woodWall: '#8a6a44',
+  stoneWall: '#a9a6a0',
+  cc: '#ffb347',
+  building: '#e6dcc6',
+  buildingMin: 1.5,
+  zombie: '#ff4a3a',
+  dormant: 'rgba(160,40,30,0.8)',
+  zombieSize: 1.6,
+  boss: '#ff2a10',
+  bossSize: 5,
+  soldier: '#7dff6a',
+  soldierSize: 2.4,
+  view: 'rgba(255,255,255,0.7)',
+  viewClamp: 150,
+} as const;
