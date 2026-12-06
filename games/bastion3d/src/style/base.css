@@ -11,6 +11,9 @@
   --gold: #f2c14e;
   --wood: #9fd36b;
   --blood: #ff5a4a;
+  --hp-high: #58c255;
+  --hp-mid: #e0a83a;
+  --hp-low: #e2452a;
   --f-display: "Ma Shan Zheng", "STKaiti", "KaiTi", serif;
   --f-body: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
   --f-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;

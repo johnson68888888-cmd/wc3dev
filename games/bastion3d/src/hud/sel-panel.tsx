@@ -41,8 +41,14 @@ function Act({ act, onClick, children, ...rest }: ActProps): JSX.Element {
   );
 }
 
+/** Health fractions above which a coloured bar is high (green) or mid (amber); below both it is low (red). */
+const HP_COLOR = { high: 0.5, mid: 0.25 } as const;
+
+function hpColor(f: number): string {
+  return f > HP_COLOR.high ? 'var(--hp-high)' : f > HP_COLOR.mid ? 'var(--hp-mid)' : 'var(--hp-low)';
+}
 function HpBar({ f, colored }: { f: number; colored: boolean }): JSX.Element {
-  const background = !colored ? undefined : f > 0.5 ? '#58c255' : f > 0.25 ? '#e0a83a' : '#e2452a';
+  const background = colored ? hpColor(f) : undefined;
   return (
     <div class="hp">
       <i style={{ width: `${(f * 100).toFixed(0)}%`, background }} />
