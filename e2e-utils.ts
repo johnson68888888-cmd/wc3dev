@@ -154,6 +154,8 @@ export async function expectInBudget(page: Page, budget: typeof BUDGET | typeof 
   await page.evaluate(() => document.getElementById('perf-hud')?.removeAttribute('data-calls'));
   const s = await frameStats(page, probe.read);
   await probe.close();
+  // the numbers for docs/STATUS.md's table
+  if (process.env.BUDGET_LOG) console.log(`budget: ${s.calls} calls, ${(s.tris / 1e6).toFixed(2)} M triangles`);
   expect(s.calls, 'draw calls').toBeGreaterThan(0);
   expect(s.calls, 'draw calls').toBeLessThanOrEqual(budget.drawCalls);
   expect(s.tris, 'triangles').toBeLessThanOrEqual(budget.triangles);

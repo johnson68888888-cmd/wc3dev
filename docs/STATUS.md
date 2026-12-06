@@ -51,7 +51,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 
 ## Numbers
 
-Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backend), one page in this order:
+Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backend), one page in this order (re-measure:
+`BUDGET_LOG=1 PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test -g budgets --trace off`):
 
 | Scenario | Draw calls | Triangles | Budget |
 |---|---|---|---|
