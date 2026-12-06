@@ -3,6 +3,7 @@
 import { clamp } from '@wc3dev/core';
 import { createInput, type Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
+import { bossIndex } from './boss.ts';
 import { BLD } from './buildings.ts';
 import { camFocus, groundAt } from './camera.ts';
 import { command } from './commands.ts';
@@ -100,17 +101,27 @@ function drawBuildings(): void {
   }
 }
 
+/** One pass per colour: a canvas fillStyle write parses the colour, too slow per zombie in a horde. */
 function drawUnits(): void {
-  for (let i = 0; i < Z.n; i++) {
-    if (Z.state[i] === ZSTATE.dying) continue;
-    const boss = Z.type[i] === ZTYPE.boss;
-    ctx.fillStyle = boss ? MM.boss : Z.state[i] === ZSTATE.dormant ? MM.dormant : MM.zombie;
-    const s = boss ? MM.bossSize : MM.zombieSize;
-    ctx.fillRect(px(Z.x[i]) - s / 2, px(Z.z[i]) - s / 2, s, s);
-  }
+  drawZombies(MM.zombie, false);
+  drawZombies(MM.dormant, true);
   ctx.fillStyle = MM.soldier;
   const s = MM.soldierSize;
   for (const u of SOL) if (u.alive) ctx.fillRect(px(u.x) - s / 2, px(u.z) - s / 2, s, s);
+  const b = bossIndex();
+  if (b < 0 || Z.state[b] === ZSTATE.dying) return;
+  ctx.fillStyle = MM.boss;
+  ctx.fillRect(px(Z.x[b]) - MM.bossSize / 2, px(Z.z[b]) - MM.bossSize / 2, MM.bossSize, MM.bossSize);
+}
+
+function drawZombies(style: string, dormant: boolean): void {
+  ctx.fillStyle = style;
+  const s = MM.zombieSize;
+  for (let i = 0; i < Z.n; i++) {
+    const st = Z.state[i];
+    if (st === ZSTATE.dying || (st === ZSTATE.dormant) !== dormant || Z.type[i] === ZTYPE.boss) continue;
+    ctx.fillRect(px(Z.x[i]) - s / 2, px(Z.z[i]) - s / 2, s, s);
+  }
 }
 
 const corners = [new V3(), new V3(), new V3(), new V3()];
