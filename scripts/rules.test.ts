@@ -1,7 +1,7 @@
 // Code rules from CLAUDE.md that a text scan can check: package layering, no HTML strings, TSL only (three as
 // three/webgpu), input in one place, every e2e spec in a CI group, no commented-out code, no bare state codes, a sim
 // bench per game, window written only for `__` debug handles, no clock or Math.random in sim code, view code writes no
-// sim state, exported functions declare their return type.
+// sim state, exported functions declare their return type, exported names are unique per game and across packages.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -191,4 +191,19 @@ test('exported functions declare their return type (types are the docs)', () => 
   const code = files.filter((f) => !/\.(test|bench|spec)\.tsx?$/.test(f));
   expect(code.length).toBeGreaterThan(100);
   expect(code.flatMap(untypedExports)).toEqual([]);
+});
+
+test('one name per concept: no exported name is declared twice within a game or within packages/', () => {
+  const area = (f: string): string => (f.startsWith('games/') ? f.split('/').slice(0, 2).join('/') : 'packages');
+  const seen = new Map<string, string>();
+  const dup: string[] = [];
+  for (const f of files.filter((g) => /^(games|packages)\//.test(g) && !/\.(test|bench|spec)\.tsx?$/.test(g))) {
+    for (const m of (text.get(f) ?? '').matchAll(/^export (?:const|let|function|class|interface|type|enum) (\w+)/gm)) {
+      const key = `${area(f)} ${m[1]}`;
+      const first = seen.get(key);
+      if (first) dup.push(`${m[1]}: ${first} and ${f}`);
+      else seen.set(key, f);
+    }
+  }
+  expect(dup).toEqual([]);
 });
