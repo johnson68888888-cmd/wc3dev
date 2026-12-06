@@ -284,6 +284,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/hotkeys.ts` hotkey hints read from the action map (hotkey, buildKey, trainKey, menu key help).
 - `games/bastion3d/src/hud/hud.tsx` HUD root: `mountHud(root)`, `hudUpdate(dt)` (minimap + periodic refresh).
 - `games/bastion3d/src/hud/icons.tsx` build bar SVG icons.
+- `games/bastion3d/src/hud/layout.test.ts` Vitest: HUD tooltip room and minimap size agree with style/bottom.css.
 - `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, touch placement confirm bar.
 - `games/bastion3d/src/hud/place-tip.tsx` placement tooltip next to the cursor (re-renders only on change).
 - `games/bastion3d/src/hud/screens.tsx` start menu (difficulty, start, continue, keys) and end screen.
