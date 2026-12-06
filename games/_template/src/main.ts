@@ -18,11 +18,11 @@ const loading = document.getElementById('loading') as HTMLElement;
 /** autosave when the page is hidden (tab switch, phone lock, close); the menu offers to continue it */
 const saves = createSaveSlots<Save>('_template');
 const AUTO = 'auto';
-start(await rendererOrStop(canvas, loading, { antialias: true }));
+await start(await rendererOrStop(canvas, loading, { antialias: true }));
 
-function start(renderer: WebGPURenderer): void {
+async function start(renderer: WebGPURenderer): Promise<void> {
   const sim = createSim(Date.now() % 100000);
-  const view = createView(renderer, sim);
+  const view = await createView(renderer, sim);
   const scale = autoQuality(renderer);
   const perf = perfHud(renderer);
   mountHud(root, {

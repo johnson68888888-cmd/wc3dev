@@ -147,7 +147,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/particles.ts` Points pools: instanced soft sprites, emit, stepPoints (no allocations), motion defaults; pointPools from a table.
 - `packages/render/src/pick.test.ts` groundPicker: centre picks the looked-at point (raised plane too); misses return null.
 - `packages/render/src/pick.ts` `groundPicker(camera, y)`: point on a horizontal plane under a window point, no allocation.
-- `packages/render/src/post.ts` gradedPipeline: MSAA scene pass, bloom, grade (saturation, tint, vignette, grain).
+- `packages/render/src/post.ts` gradedPipeline: MSAA scene pass (async compile), bloom, grade (saturation, tint, …).
 - `packages/render/src/quality.test.ts` Quality governor: step down, median, probe up at vsync, ban doubling, renderer wiring.
 - `packages/render/src/quality.ts` autoQuality (createQuality, qualityLadder inside): median frame time steps render scale and detail down, probes back up.
 - `packages/render/src/release.test.ts` release reaches the whole subtree and leaves shared geometry / materials alone.
@@ -157,10 +157,10 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/sky.ts` nightSky: moon, stars, clouds and fog horizon dome that follows the camera.
 - `packages/render/src/stage.ts` nightStage: tone mapping, fog, env light, hemi, shadowed moon, key light, sky dome; follow().
 - `packages/render/src/surf-mat.ts` surfMat: procedural noise surfaces (veins, cracks, rust, glow) with time / rage uniforms.
-- `packages/render/src/warm.test.ts` warmUp shows / unculls everything but hidden lights for the draw, restores flags.
+- `packages/render/src/warm.test.ts` warmUp: compile, then draw, with all but hidden lights shown / unculled; restores flags.
 - `packages/render/src/texture-bake.ts` GPU texture baking: TSL patterns → tiling albedo / normal maps (2D or array layers).
 - `packages/render/src/tile-noise.ts` tileable TSL noise: tileHash, tileNoise / tileFbm (periodic), tileVoronoi, varyByCell.
-- `packages/render/src/warm.ts` warmUp: one frame with every object (not light) shown and unculled: all pipelines at load.
+- `packages/render/src/warm.ts` warmUp: scene pass compiled async, then one frame with everything shown and unculled.
 - `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.
 - `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
 - `packages/rts/src/index.ts` view entry (three).

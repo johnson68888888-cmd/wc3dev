@@ -51,7 +51,7 @@ function frame(dt: number, ms: number): void {
   }
 }
 // compile every pipeline (slam debris, shock rings, flames, shadows) now, not on the first slam
-warmUp(scene, () => post.render());
+await warmUp(scene, post);
 runFrames(renderer, frame, { maxDt: 0.05, scale, perf: perfHud(renderer), loading });
 // debugging handle (console / Playwright): __dbg.scene, __dbg.renderer
 Object.assign(window, { __dbg: { scene, renderer, rig } });

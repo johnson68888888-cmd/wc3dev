@@ -4,7 +4,7 @@ WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / 
 ```ts
 rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl: WebGL 2 ok
 fitWindow(renderer, camera) // canvas + camera aspect follow the window; groundPicker(camera, y = 0)(cx, cy, out)
-warmUp(scene, () => post.render()): number  // before the loop: draw once with all but lights shown, unculled
+await warmUp(scene, post): number // before the loop: post.compile?() then render() with all but lights shown
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same)
 showInstances(mesh, n) // draw + upload the first n; uploadFirst(attr, n); release(root): free a dropped subtree
@@ -17,7 +17,7 @@ sstep(a, b, x): float // smoothstep allowing a > b (WGSL); uRgb([r, g, b]): colo
 surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise surface; bumpNormal(height, scale): vec3
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, fog, env, hemi, shadowed moon, key light, sky dome (follows the camera); numbers: STAGE table
-gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline
+gradedPipeline(renderer, scene, camera, { time, bloom?, … }): RenderPipeline & { compile() } // async scene pass
 new ShockRings(n, color, blending, inner, segments?) // .group; fire(x, y, z, size, life), step(dt); new Debris(geo,
   // mat, n, rng, grav?): .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
 new Flames(time, max, w, h) // .mesh; push(x, y, z, s, seed, eye) per flame, end(): 1 draw; SPARKS / EMBERS pool defs

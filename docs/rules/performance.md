@@ -43,10 +43,11 @@ sieging the camp within budget; `smoke.spec.ts`).
 - Adaptive quality: `autoQuality` (packages/render) steps along one ladder from the median frame interval: pixel
   ratios above 1 first, then game detail levels (`DETAIL` in data: shadow map size, LOD distance) alternating with
   lower ratios. Every game wires it. A performance control, not a compatibility fallback.
-- `warmUp(scene, () => post.render())` (packages/render) before the frame loop: one frame with every object shown
-  and unculled compiles all pipelines (main, shadow, post) behind the loading screen, so first appearances don't
-  stutter. Not `renderer.compileAsync`: it compiles for the screen target only. `expectPipelines` (e2e-utils) counts
-  pipelines compiled after load: none allowed (bastion3d: 19 late pipelines → 0; boss arrival 10 → 0).
+- `await warmUp(scene, post)` (packages/render) before the frame loop: with every object shown and unculled it
+  precompiles the scene pass in parallel (`post.compile()`: `PassNode.compileAsync`), then renders one frame, which
+  compiles the rest (shadow, post) behind the loading screen, so first appearances don't stutter (ready in
+  SwiftShader: bastion3d 32.8 → 20.5 s, boss 22.1 → 17.7 s). `expectPipelines` (e2e-utils) counts pipelines
+  compiled after load: none allowed (bastion3d: 19 late pipelines → 0; boss arrival 10 → 0).
 - The set of lights shown is part of every lit pipeline: showing or hiding a light (or its parent) recompiles every
   lit material. Lights stay in the scene; switch one off with intensity 0 (`BruteRig.shown` hides the boss this way).
 - Per-material numbers (colours, noise scale, bump, layer index) are uniforms (`uniform(x)`, `uRgb([r, g, b])`), not

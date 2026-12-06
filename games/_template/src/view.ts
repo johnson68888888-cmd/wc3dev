@@ -16,7 +16,7 @@ export type View = {
   draw(dt: number): void;
 };
 
-export function createView(renderer: THREE.WebGPURenderer, sim: Sim): View {
+export async function createView(renderer: THREE.WebGPURenderer, sim: Sim): Promise<View> {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(VIEW.background);
   const camera = new THREE.PerspectiveCamera(CAM.fov, 1, CAM.near, CAM.far);
@@ -39,7 +39,10 @@ export function createView(renderer: THREE.WebGPURenderer, sim: Sim): View {
   const rings = ringPool(scene);
   fitWindow(renderer, camera);
   // compile every pipeline (pooled rings included) behind the loading screen, not on first use
-  warmUp(scene, () => renderer.render(scene, camera));
+  await warmUp(scene, {
+    render: () => renderer.render(scene, camera),
+    compile: () => renderer.compileAsync(scene, camera),
+  });
   const pickGround = groundPicker(camera);
   const hit = new THREE.Vector3();
   return {

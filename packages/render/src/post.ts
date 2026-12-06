@@ -17,13 +17,16 @@ export interface GradeOpts {
   samples?: number;
 }
 
+/** A post pipeline whose `compile()` builds its scene pass's pipelines in parallel (`warmUp` target). */
+export type GradedPipeline = THREE.RenderPipeline & { compile(): Promise<void> };
+
 /** Scene -> bloom -> grade -> the pipeline's output transform (tone mapping / sRGB). Call `.render()` per frame. */
 export function gradedPipeline(
   renderer: THREE.WebGPURenderer,
   scene: THREE.Scene,
   camera: THREE.Camera,
   o: GradeOpts,
-): THREE.RenderPipeline {
+): GradedPipeline {
   const [bs, br, bt] = o.bloom ?? [0.5, 0.5, 0.92];
   const sat = o.saturation ?? 1.12;
   const corner = o.vignette ?? 0.4;
@@ -43,5 +46,6 @@ export function gradedPipeline(
   const scenePass = pass(scene, camera, { samples: o.samples ?? 4 });
   const color = scenePass.getTextureNode('output');
   const glow = bloom(color, bs, br, bt);
-  return new THREE.RenderPipeline(renderer, grade(color.add(glow)));
+  const compile = (): Promise<void> => scenePass.compileAsync(renderer);
+  return Object.assign(new THREE.RenderPipeline(renderer, grade(color.add(glow))), { compile });
 }
