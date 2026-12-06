@@ -19,7 +19,7 @@ const shocks = SHOCKS.map((s) => {
   scene.add(rings.group);
   return { def: s, rings };
 });
-const flash = new THREE.PointLight(0xff7a30, 0, 16, 2);
+const flash = new THREE.PointLight(SLAM.lightColor, 0, SLAM.lightRange, 2);
 scene.add(flash);
 
 const r = Math.random;
@@ -31,10 +31,10 @@ scene.add(debris.mesh);
 export function impact(p: THREE.Vector3): void {
   IMPACTS.add(p.x, p.z, GU.uTime.value);
   for (const { def, rings } of shocks) rings.fire(p.x, def.y, p.z, def.scale, def.life);
-  burst(FX.dust, p.x, 0.15, p.z, SLAM.dust, BURSTS.slamDust);
-  burst(FX.sparks, p.x, 0.2, p.z, SLAM.sparks, BURSTS.slamSparks);
-  debris.burst(p.x, 0.2, p.z, SLAM.debris, DEBRIS.speed, DEBRIS.s0, DEBRIS.s1, DEBRIS.life);
-  flash.position.set(p.x, 0.9, p.z);
+  burst(FX.dust, p.x, SLAM.dustY, p.z, SLAM.dust, BURSTS.slamDust);
+  burst(FX.sparks, p.x, SLAM.sparksY, p.z, SLAM.sparks, BURSTS.slamSparks);
+  debris.burst(p.x, SLAM.sparksY, p.z, SLAM.debris, DEBRIS.speed, DEBRIS.s0, DEBRIS.s1, DEBRIS.life);
+  flash.position.set(p.x, SLAM.lightY, p.z);
   flash.intensity = SLAM.light;
   shake(SLAM.shake);
   Snd.slam();
@@ -42,8 +42,8 @@ export function impact(p: THREE.Vector3): void {
 
 /** Dust puff, camera shake (stronger when close) and thud for one boss footstep. */
 export function footstep(p: THREE.Vector3): void {
-  burst(FX.dust, p.x, 0.08, p.z, STEP.dust, BURSTS.stepDust);
-  shake(STEP.shake * clamp(14 / camera.position.distanceTo(p), 0.3, 1.2));
+  burst(FX.dust, p.x, STEP.dustY, p.z, STEP.dust, BURSTS.stepDust);
+  shake(STEP.shake * clamp(STEP.near / camera.position.distanceTo(p), STEP.shakeMin, STEP.shakeMax));
   Snd.thump(STEP.sound);
 }
 

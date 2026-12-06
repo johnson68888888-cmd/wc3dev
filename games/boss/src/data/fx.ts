@@ -21,8 +21,22 @@ export const SHOCKS = [
   { color: [2.2, 1.0, 0.35], blending: add, inner: 0.82, scale: 11, life: 0.7, y: 0.06 },
   { color: [0.09, 0.08, 0.065], blending: normal, inner: 0.45, scale: 8, life: 1.6, y: 0.1 },
 ] as const;
-export const SLAM = { dust: 220, sparks: 160, debris: 40, light: 160, lightDecay: 5, shake: 0.6 } as const;
-export const STEP = { dust: 22, shake: 0.16, sound: 0.6 } as const;
+/** A slam: burst counts and heights (m), a flash light of `light` fading at `lightDecay`/s, camera shake. */
+export const SLAM = {
+  dust: 220,
+  dustY: 0.15,
+  sparks: 160,
+  sparksY: 0.2,
+  debris: 40,
+  light: 160,
+  lightColor: 0xff7a30,
+  lightRange: 16,
+  lightY: 0.9,
+  lightDecay: 5,
+  shake: 0.6,
+} as const;
+/** A footstep: dust burst, shake × `near` / camera distance (clamped to `shakeMin`…`shakeMax`), thud volume. */
+export const STEP = { dust: 22, dustY: 0.08, shake: 0.16, near: 14, shakeMin: 0.3, shakeMax: 1.2, sound: 0.6 } as const;
 export const DEBRIS = { n: 60, grav: 16, speed: 6, s0: 0.05, s1: 0.27, life: 6 } as const;
 export const ROAR_SHAKE = 0.22;
 /** Breath puffs per frame while roaring, blown along the mouth's direction. */
