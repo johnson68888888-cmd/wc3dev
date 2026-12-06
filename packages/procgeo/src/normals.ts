@@ -15,31 +15,37 @@ export function smoothNormals(g: THREE.BufferGeometry): void {
   g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
 }
 
-/** Adds each triangle's (b → c) × (b → a) to its three corners. */
+/** Adds each triangle's face normal to its three corners. */
 function accumulate(p: Float32Array, idx: ArrayLike<number>, nrm: Float32Array): void {
   for (let t = 0; t + 2 < idx.length; t += 3) {
     const a = idx[t] * 3;
     const b = idx[t + 1] * 3;
     const c = idx[t + 2] * 3;
-    const cbx = p[c] - p[b];
-    const cby = p[c + 1] - p[b + 1];
-    const cbz = p[c + 2] - p[b + 2];
-    const abx = p[a] - p[b];
-    const aby = p[a + 1] - p[b + 1];
-    const abz = p[a + 2] - p[b + 2];
-    const x = cby * abz - cbz * aby;
-    const y = cbz * abx - cbx * abz;
-    const z = cbx * aby - cby * abx;
-    add(nrm, a, x, y, z);
-    add(nrm, b, x, y, z);
-    add(nrm, c, x, y, z);
+    faceNormal(p, a, b, c);
+    add(nrm, a);
+    add(nrm, b);
+    add(nrm, c);
   }
 }
 
-function add(nrm: Float32Array, v: number, x: number, y: number, z: number): void {
-  nrm[v] += x;
-  nrm[v + 1] += y;
-  nrm[v + 2] += z;
+/** Triangle (a, b, c)'s (b → c) × (b → a), written by faceNormal (module scratch: no allocation per triangle). */
+const fn = { x: 0, y: 0, z: 0 };
+function faceNormal(p: Float32Array, a: number, b: number, c: number): void {
+  const cbx = p[c] - p[b];
+  const cby = p[c + 1] - p[b + 1];
+  const cbz = p[c + 2] - p[b + 2];
+  const abx = p[a] - p[b];
+  const aby = p[a + 1] - p[b + 1];
+  const abz = p[a + 2] - p[b + 2];
+  fn.x = cby * abz - cbz * aby;
+  fn.y = cbz * abx - cbx * abz;
+  fn.z = cbx * aby - cby * abx;
+}
+
+function add(nrm: Float32Array, v: number): void {
+  nrm[v] += fn.x;
+  nrm[v + 1] += fn.y;
+  nrm[v + 2] += fn.z;
 }
 
 /** Gives the three corners of each unindexed triangle its face normal. */
@@ -47,20 +53,12 @@ function faceNormals(p: Float32Array, nrm: Float32Array): void {
   for (let a = 0; a + 8 < p.length; a += 9) {
     const b = a + 3;
     const c = a + 6;
-    const cbx = p[c] - p[b];
-    const cby = p[c + 1] - p[b + 1];
-    const cbz = p[c + 2] - p[b + 2];
-    const abx = p[a] - p[b];
-    const aby = p[a + 1] - p[b + 1];
-    const abz = p[a + 2] - p[b + 2];
-    const x = cby * abz - cbz * aby;
-    const y = cbz * abx - cbx * abz;
-    const z = cbx * aby - cby * abx;
+    faceNormal(p, a, b, c);
     // set, not added: keeps the sign of a zero, as three does
     for (let v = a; v < a + 9; v += 3) {
-      nrm[v] = x;
-      nrm[v + 1] = y;
-      nrm[v + 2] = z;
+      nrm[v] = fn.x;
+      nrm[v + 1] = fn.y;
+      nrm[v + 2] = fn.z;
     }
   }
 }
