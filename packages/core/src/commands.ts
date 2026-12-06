@@ -78,7 +78,8 @@ export function createCommands<W, U extends Command>(
     restore(saved) {
       queue.length = 0;
       log.length = 0;
-      log.push(...saved);
+      // not push(...saved): a long game's log would overflow the argument limit
+      for (const r of saved) log.push(r);
     },
   };
 }

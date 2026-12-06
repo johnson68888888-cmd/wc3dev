@@ -71,3 +71,10 @@ it('restore replaces the log and drops queued commands', () => {
   expect(w.gold).toBe(5);
   expect(cmds.log).toEqual([{ step: 7, cmd: { t: 'earn', n: 2 } }]);
 });
+
+it('restore takes a log longer than the engine argument limit', () => {
+  const cmds = createCommands(TABLE);
+  const long = Array.from({ length: 300_000 }, (_, i) => ({ step: i, cmd: { t: 'earn' as const, n: 1 } }));
+  cmds.restore(long);
+  expect(cmds.log.length).toBe(300_000);
+});
