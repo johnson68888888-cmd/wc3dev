@@ -5,7 +5,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
+import { launchSoftGL } from './browser.ts';
 
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
@@ -59,10 +59,7 @@ function sites(profile: { head: ProfileNode }): { self: Map<string, number>; tot
 }
 
 async function profile(file: string): Promise<{ p: { head: ProfileNode }; frames: number }> {
-  const browser = await chromium.launch({
-    executablePath: process.env.PW_CHROMIUM,
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  });
+  const browser = await launchSoftGL();
   const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
   // frame counter; its own allocations are dropped from the report (allocProbe)
   await page.addInitScript(() => {

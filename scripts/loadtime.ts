@@ -2,7 +2,7 @@
 // Usage: npm run loadtime -- <page.html>... [--hash '#webgl'] [--runs 3]   (A/B: git show HEAD:dist/x.html > old.html)
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
+import { launchSoftGL } from './browser.ts';
 
 const { values: o, positionals: files } = parseArgs({
   allowPositionals: true,
@@ -26,10 +26,7 @@ interface PageGlobals {
 const POLL = { timeout: 300_000, polling: 50 };
 
 async function run(file: string): Promise<Run> {
-  const browser = await chromium.launch({
-    executablePath: process.env.PW_CHROMIUM,
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  });
+  const browser = await launchSoftGL();
   const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
   const t0 = Date.now();
   await page.goto(`file://${path.resolve(file)}${o.hash}`);
