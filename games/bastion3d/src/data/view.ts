@@ -60,6 +60,21 @@ export const FLAMES = {
 } as const satisfies Record<string, number>;
 /** Damaged buildings (hp fraction): smoke below `smoke`, catch fire below `ignite`, the fire goes out above `douse`. */
 export const DAMAGE_FX = { smoke: 0.6, ignite: 0.3, douse: 0.45 } as const satisfies Record<string, number>;
+/** Building view feel; rates are per second. */
+export const BUILDING_FX = {
+  /** a site stands sunk by sink × height × (1 - progress), raising dust */
+  sink: 0.85,
+  siteDust: { rate: 6, spd: 0.6, size: 0.6 },
+  /** repair sparks within ± area / 2 of the width, between yMin and yMin + yRange × height; walls at wallY m */
+  repairSparks: { rate: 5, wallRate: 1.5, n: 3, spd: 2.5, area: 0.8, yMin: 0.3, yRange: 0.5, wallY: 1.4 },
+  /** ballista turret: pivot height, aim catch-up rate, recoil depth (m) that recovers at recoilBack per s */
+  turret: { y: 1.1, aim: 6, recoil: 0.05, recoilBack: 3 },
+  /** a fire sits within ± area / 2 of the width at y × height, scale size + perW × width */
+  fire: { area: 0.4, y: 0.45, size: 0.9, perW: 0.15 },
+  /** the hp bar shows for hitT s after a hit (always while building, repairing or selected), y m above the roof,
+   * size + perW × width long, at most max */
+  bar: { hitT: 5, y: 0.6, size: 0.8, perW: 0.45, max: 3 },
+} as const;
 /** RTS camera: zoom (distance) range and pitch over it, pan bounds, speeds, menu orbit, start pose. */
 export const CAMERA = {
   /** distance to the look-at point, m; pitch eases from near to far across [zoomNear, zoomFar] */

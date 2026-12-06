@@ -7,7 +7,7 @@ import { MODEL_KEYS, modelParts } from './building-models.ts';
 import { BLD, type Building } from './buildings.ts';
 import { inView } from './camera.ts';
 import { SMOKE } from './data/fx.ts';
-import { DAMAGE_FX } from './data/view.ts';
+import { BUILDING_FX, DAMAGE_FX } from './data/view.ts';
 import { addFlame, type Flame, removeFlame } from './flames.ts';
 import { G } from './game-state.ts';
 import { LAYOUT } from './grid.ts';
@@ -35,6 +35,7 @@ const models = new ModelInstances(new Map(MODEL_KEYS.map((k) => [k, modelParts(k
 scene.add(models.group);
 const _m = new THREE.Matrix4();
 const seen = { ver: -1, terrVer: -1, wallVer: -1 };
+const { turret: TURRET, repairSparks: SPARKS } = BUILDING_FX;
 
 function modelKey(b: Building): string {
   return b.st.model ?? b.def.key;
@@ -60,7 +61,7 @@ function create(b: Building): BuildingView {
   scene.add(v.group);
   if (b.def.key === 'ballista') {
     v.top = new THREE.Group();
-    v.top.position.y = 1.1;
+    v.top.position.y = TURRET.y;
     v.group.add(v.top);
     v.topSlot = models.add('ballistaTop');
   }
@@ -130,28 +131,32 @@ export function bView(dt: number): void {
 }
 function viewOne(b: Building, v: BuildingView, dt: number): void {
   const def = b.def;
-  v.group.position.set(b.x, b.done ? 0 : -def.h * (1 - b.prog) * 0.85, b.z);
+  v.group.position.set(b.x, b.done ? 0 : -def.h * (1 - b.prog) * BUILDING_FX.sink, b.z);
   if (!b.done) {
-    if (R() < dt * 6) fxDust(b.x + (R() - 0.5) * def.w, b.z + (R() - 0.5) * def.w, 1, 0.6, 0.6);
+    const d = BUILDING_FX.siteDust;
+    if (R() < dt * d.rate) fxDust(b.x + (R() - 0.5) * def.w, b.z + (R() - 0.5) * def.w, 1, d.spd, d.size);
     return;
   }
   if (v.top) {
-    v.top.rotation.y = lerpAngle(v.top.rotation.y, b.aimYaw, Math.min(1, dt * 6));
-    v.top.position.y = 1.1 - 0.05 * Math.max(0, 1 - (G.time - b.shotT) * 3);
+    v.top.rotation.y = lerpAngle(v.top.rotation.y, b.aimYaw, Math.min(1, dt * TURRET.aim));
+    v.top.position.y = TURRET.y - TURRET.recoil * Math.max(0, 1 - (G.time - b.shotT) * TURRET.recoilBack);
   }
   const f = b.hp / b.mhp;
   if (v.fire && f > DAMAGE_FX.douse) {
     removeFlame(v.fire);
     v.fire = null;
   }
-  if (b.rep > 0 && R() < dt * 5 && inView(b.x, 1, b.z, def.w)) {
-    fxSparks(b.x + (R() - 0.5) * def.w * 0.8, def.h * (0.3 + R() * 0.5), b.z + (R() - 0.5) * def.w * 0.8, 3, 2.5);
+  if (b.rep > 0 && R() < dt * SPARKS.rate && inView(b.x, 1, b.z, def.w)) {
+    const a = def.w * SPARKS.area;
+    const y = def.h * (SPARKS.yMin + R() * SPARKS.yRange);
+    fxSparks(b.x + (R() - 0.5) * a, y, b.z + (R() - 0.5) * a, SPARKS.n, SPARKS.spd);
   }
   if (f >= DAMAGE_FX.smoke) return;
   smoke(b, v, f, dt);
   if (f < DAMAGE_FX.ignite && !v.fire) {
-    const w = def.w;
-    v.fire = addFlame(v.group, (R() - 0.5) * w * 0.4, def.h * 0.45, (R() - 0.5) * w * 0.4, 0.9 + w * 0.15);
+    const { area, y, size, perW } = BUILDING_FX.fire;
+    const a = def.w * area;
+    v.fire = addFlame(v.group, (R() - 0.5) * a, def.h * y, (R() - 0.5) * a, size + perW * def.w);
   }
 }
 function smoke(b: Building, v: BuildingView, f: number, dt: number): void {
@@ -163,14 +168,16 @@ function smoke(b: Building, v: BuildingView, f: number, dt: number): void {
 }
 /** Walls have no per-building model; repairs still spark. */
 function wallSparks(b: Building, dt: number): void {
-  if (b.rep <= 0 || R() >= dt * 1.5 || !inView(b.x, 1, b.z, 1)) return;
-  fxSparks(b.x + (R() - 0.5) * 0.8, 1.4, b.z + (R() - 0.5) * 0.8, 3, 2.5);
+  if (b.rep <= 0 || R() >= dt * SPARKS.wallRate || !inView(b.x, 1, b.z, 1)) return;
+  const a = SPARKS.area;
+  fxSparks(b.x + (R() - 0.5) * a, SPARKS.wallY, b.z + (R() - 0.5) * a, SPARKS.n, SPARKS.spd);
 }
 export function bRenderBars(): void {
+  const bar = BUILDING_FX.bar;
   for (const b of BLD) {
     if (!b.alive) continue;
-    if ((b.hp < b.mhp && (G.time - b.hitT < 5 || !b.done || b.rep > 0)) || sel.b === b)
-      hpPush(b.x, b.def.h + 0.6, b.z, Math.min(3, 0.8 + b.def.w * 0.45), b.hp / b.mhp);
+    if ((b.hp < b.mhp && (G.time - b.hitT < bar.hitT || !b.done || b.rep > 0)) || sel.b === b)
+      hpPush(b.x, b.def.h + bar.y, b.z, Math.min(bar.max, bar.size + b.def.w * bar.perW), b.hp / b.mhp);
   }
 }
 /** View of a building (tests): model group, turret and fire, or undefined. */
