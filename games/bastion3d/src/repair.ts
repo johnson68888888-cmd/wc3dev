@@ -61,7 +61,7 @@ export function repairCheck(list: readonly Building[]): string {
     const c = repairCost(b);
     if (c && G.gold >= c.gold && G.wood >= c.wood) return '';
   }
-  if (!list.every((b) => repairCost(b))) return '无法修理';
+  if (!list.some((b) => repairCost(b))) return '无法修理';
   return `资源不足（需要 ${costText(repairQuote(list), true)}）`;
 }
 

@@ -31,6 +31,8 @@ test('repair: refused without money', () => {
   G.wood = 0;
   bDamage(h, 100);
   expect(command({ t: 'repair', ids: [h.id] })).toMatch(/^资源不足/);
+  // an undamaged building in the list does not change the reason
+  expect(command({ t: 'repair', ids: [h.id, BLD[0].id] })).toMatch(/^资源不足/);
   expect(h.rep).toBe(0);
 });
 
