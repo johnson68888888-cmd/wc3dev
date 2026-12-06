@@ -95,6 +95,13 @@ export function uploadFirst(attr: BufferAttribute, n: number): void {
   attr.needsUpdate = true;
 }
 
+/** Marks item i of `attr` (itemSize values) for upload, keeping ranges marked since the last upload: for slots
+ *  written now and then (a ring of decals), not whole lists refilled per frame (`uploadFirst`). */
+export function uploadItem(attr: BufferAttribute, i: number): void {
+  attr.addUpdateRange(i * attr.itemSize, attr.itemSize);
+  attr.needsUpdate = true;
+}
+
 /** Draws the first n instances of `mesh`, uploading only their matrices (and colours); hidden at n = 0, since three
  * still issues a draw for count 0. */
 export function showInstances(mesh: InstancedMesh, n: number): void {

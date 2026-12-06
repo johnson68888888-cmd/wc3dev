@@ -1,7 +1,7 @@
 // One-shot effects: shock rings, impact flashes, flying debris, ground cracks, blood decals; stepFx drives them.
 import { TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import { Debris, DUST_RING, HOT_RING, ShockRings, setInstance } from '@wc3dev/render';
+import { Debris, DUST_RING, HOT_RING, ShockRings, setInstance, uploadItem } from '@wc3dev/render';
 import { attribute, smoothstep, texture, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
@@ -78,9 +78,9 @@ export function fxDecal(x: number, z: number, s: number): void {
   decalMesh.visible = true;
   const [a0, a1] = DECAL.aspect;
   setInstance(decalMesh, i, x, DECAL.y, z, R() * TAU, s, 1, s * (a0 + R() * (a1 - a0)));
-  decalMesh.instanceMatrix.needsUpdate = true;
+  uploadItem(decalMesh.instanceMatrix, i);
   (decalBorn.array as Float32Array)[i] = GU.uTime.value;
-  decalBorn.needsUpdate = true;
+  uploadItem(decalBorn, i);
 }
 
 export function stepFx(dt: number): void {
