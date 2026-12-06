@@ -1,4 +1,5 @@
 // Template view: WebGPU scene drawn from the world (player interpolated between steps), TSL materials, pickup rings.
+import { lerp } from '@wc3dev/core';
 import { fitWindow, groundPicker, ShockRings, setInstance, showInstances, warmUp } from '@wc3dev/render';
 import { color, floor, mix, positionWorld, sin, time } from 'three/tsl';
 import * as THREE from 'three/webgpu';
@@ -54,7 +55,7 @@ export function createView(renderer: THREE.WebGPURenderer, sim: Sim): View {
     draw(dt) {
       const w = sim.world;
       const a = sim.loop.alpha;
-      player.position.set(w.px + (w.x - w.px) * a, VIEW.player.radius, w.pz + (w.z - w.pz) * a);
+      player.position.set(lerp(w.px, w.x, a), VIEW.player.radius, lerp(w.pz, w.z, a));
       placeCoins(coins, sim);
       rings.step(dt);
       renderer.render(scene, camera);
