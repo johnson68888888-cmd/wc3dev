@@ -1,4 +1,5 @@
 // Uniform-grid spatial hash rebuilt each step by counting sort: O(n) build, no allocation after warm-up.
+import { resized } from './grow.ts';
 import { clamp } from './math.ts';
 
 export interface GridHashOptions {
@@ -62,7 +63,10 @@ export class GridHash {
   each(x: number, z: number, r: number, fn: (i: number, d2: number) => void, limit = Number.POSITIVE_INFINITY): void {
     // hits go on a stack past those of the calls in progress: fn may query again (nested each or gather)
     const at = this.top;
-    if (this.stackIdx.length < at + this.count) this.growStack(at + this.count);
+    if (this.stackIdx.length < at + this.count) {
+      this.stackIdx = resized(this.stackIdx, (at + this.count) * 2);
+      this.stackD2 = resized(this.stackD2, (at + this.count) * 2);
+    }
     const { stackIdx, stackD2 } = this;
     const end = at + this.scan(x, z, r, limit, stackIdx, stackD2, at);
     this.top = end;
@@ -102,15 +106,6 @@ export class GridHash {
       }
     }
     return n - at;
-  }
-
-  private growStack(cap: number): void {
-    const idx = new Int32Array(cap * 2);
-    const d2 = new Float64Array(cap * 2);
-    idx.set(this.stackIdx);
-    d2.set(this.stackD2);
-    this.stackIdx = idx;
-    this.stackD2 = d2;
   }
 
   private grow(cap: number): void {
