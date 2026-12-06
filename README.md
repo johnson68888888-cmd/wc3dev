@@ -22,6 +22,7 @@ npm run check    # Biome + TypeScript + knip + Vitest 并行；全部通过只�
 npm run e2e      # Playwright 冒烟测试（先 build）
 npm run bench    # 模拟性能基准（Node）
 npm run alloc -- bastion3d   # 每帧 JS 内存分配
+npm run loadtime -- dist/bastion3d.html   # 加载耗时（每次新开浏览器）
 ```
 
 页面地址的 hash 开关（bastion3d）：`#perf` 性能面板，`#webgl` 用 WebGL 2 后端（没有 WebGPU 的环境），`#nodraw` 只跑逻辑不绘制，
