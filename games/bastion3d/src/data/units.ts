@@ -77,6 +77,12 @@ export const SOLDIER = {
   flashAhead: 0.7,
   arrow: { spd: 45 },
   sniperShot: { spd: 70, arc: 0.3, scale: 1.3 },
+  /** a path point counts as reached within waypoint m (the last one within arrive m); closing in, speed is capped
+   * at brake × distance + creep m/s */
+  waypoint: 0.5,
+  arrive: 0.15,
+  brake: 4,
+  creep: 0.5,
   /** formation spacing of a move order, m */
   formation: 1.3,
   /** re-path to the order goal after this many s of barely moving (under stuckFrac of full speed) */

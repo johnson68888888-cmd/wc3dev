@@ -97,12 +97,12 @@ function followPath(s: Soldier, dt: number): void {
   const dz = wz - s.z;
   const d = hypot(dx, dz);
   s.mode = ANIM.move;
-  if (d < (s.pi === path.length - 1 ? 0.15 : 0.5)) {
+  if (d < (s.pi === path.length - 1 ? SOLDIER.arrive : SOLDIER.waypoint)) {
     s.pi++;
     s.stuck = 0;
     return;
   }
-  const sp = Math.min(s.def.spd, d * 4 + 0.5);
+  const sp = Math.min(s.def.spd, d * SOLDIER.brake + SOLDIER.creep);
   const a = Math.min(1, dt * SOLDIER.accel);
   s.vx += ((dx / d) * sp - s.vx) * a;
   s.vz += ((dz / d) * sp - s.vz) * a;
