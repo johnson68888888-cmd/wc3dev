@@ -40,7 +40,7 @@ function markerStep(dt: number): void {
 const solMat = crowdMat({
   kind: 'soldier',
   piv: FIG_PIV,
-  atk: 0.9,
+  atk: UNIT_VIEW.shotPose,
   ns: 9,
   bump: 0.002,
   vary: 0.4,
@@ -81,7 +81,7 @@ export function uRender(dt: number, a: number): void {
   for (const k in solCrowds) solCrowds[k].begin();
   ringN = 0;
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, a, lag);
-  if (sel.b?.alive) ring(sel.b.x, sel.b.z, sel.b.def.w * 0.95 + 0.4);
+  if (sel.b?.alive) ring(sel.b.x, sel.b.z, sel.b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad);
   showInstances(ringMesh, ringN);
   for (const k in solCrowds) solCrowds[k].end();
 }
@@ -92,7 +92,7 @@ function uDraw(s: Soldier, a: number, lag: number): void {
   if (!inView(x, 1, z, UNIT_VIEW.seen)) return;
   const t = s.def.tint;
   const shooting = s.mode === ANIM.attack;
-  const mt = Math.max(0, (shooting ? Math.min(s.shotT, 0.85) : s.mt) - lag);
+  const mt = Math.max(0, (shooting ? Math.min(s.shotT, UNIT_VIEW.shotHold) : s.mt) - lag);
   blobPush(x, z, UNIT_VIEW.blob);
   const cr = solCrowds[s.def.key];
   const m = cr.next;

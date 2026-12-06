@@ -22,14 +22,19 @@ export const ZOMBIE_VIEW = {
  *  `fat` m/s. The sim removes them later (ZOMBIE.corpseT). */
 export const CORPSE_SINK = { after: 2.4, crowd: 0.6, fat: 0.3 } as const;
 /** Soldier drawing: crowd capacity per kind, blob shadow radius, health bar height / width, the selection ring
- * (inner / outer radius, colour, opacity, y), and the move-order marker (radii, colour, y; it grows by `grow` × its
- * size and fades over 1 / rate s). */
+ * (inner / outer radius, colour, opacity, y; a selected building's is `ringPerW` × width + `ringPad` m), and the
+ * move-order marker (radii, colour, y; it grows by `grow` × its size and fades over 1 / rate s). The shot pose
+ * cycles every `shotPose` s; it holds at `shotHold` s after a shot, before it would loop. */
 export const UNIT_VIEW = {
   crowd: 400,
   seen: 2,
   blob: 0.5,
   barY: 2.05,
   barW: 0.8,
+  shotPose: 0.9,
+  shotHold: 0.85,
+  ringPerW: 0.95,
+  ringPad: 0.4,
   ring: { max: 400, inner: 0.42, outer: 0.52, color: [0.5, 2.0, 0.45], opacity: 0.85, y: 0.06 },
   marker: { inner: 0.55, outer: 0.75, color: [0.6, 2.2, 0.5], y: 0.08, rate: 1.6, grow: 0.6 },
 } as const;
