@@ -22,7 +22,10 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
 ## Data flow: input → command → simulation → state / events → presentation
 
 - **Command**: the only way anything (player, AI, UI, tests, replays) changes game state. Plain serializable data,
-  e.g. `{ t: 'build', key, x, z }`. Each command type defines `validate` and `apply` in one place.
+  e.g. `{ t: 'build', key, x, z }`. Each command type defines `validate` and `apply` in one place. Outside the sim
+  graph (`tsconfig.sim.json`), sim exports are read-only; `scripts/rules.test.ts` fails on writes to them (dev
+  scenario builders such as fixtures and selftests excepted). Page-session state (bastion3d `SESSION`: started,
+  speed) lives in the view, not in the saved game state.
 - **System**: the simulation is an ordered list of systems called from one place (`sim.ts`): `(world, dt) => void`
   (template `SYSTEMS`), or `(dt) => void` over the system's own module state (bastion3d `simStep`). Each system owns
   its data. New gameplay = new system; do not edit unrelated systems.

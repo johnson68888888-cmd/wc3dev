@@ -1,6 +1,7 @@
 // Code rules from CLAUDE.md that a text scan can check: package layering, no HTML strings, TSL only, input in one
 // place, every e2e spec in a CI group, no commented-out code, no bare state codes, a sim bench per game, window
-// written only for `__` debug handles, no clock or Math.random in sim code, exported functions declare their return type.
+// written only for `__` debug handles, no clock or Math.random in sim code, view code writes no sim state, exported functions
+// declare their return type.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -123,13 +124,41 @@ function simGraph(game: string): Set<string> {
   return seen;
 }
 
+/** Games with a sim tsconfig (the sim graph is known). */
+const simGames = [...new Set(files.map((f) => /^games\/[^/]+\//.exec(f)?.[0]))].filter(
+  (g): g is string => !!g && existsSync(`${g}tsconfig.sim.json`),
+);
+
 test('sim code reads no clock and no Math.random: time is the step count, randomness a seeded stream', () => {
-  const games = [...new Set(files.map((f) => /^games\/[^/]+\//.exec(f)?.[0]))].filter(
-    (g): g is string => !!g && existsSync(`${g}tsconfig.sim.json`),
-  );
-  const sim = new Set(games.flatMap((g) => [...simGraph(g)]));
+  const sim = new Set(simGames.flatMap((g) => [...simGraph(g)]));
   expect(sim.size).toBeGreaterThan(20);
   expect(hits(/Math\.random|Date\.now|performance\.now|new Date\(/, (f) => sim.has(f))).toEqual([]);
+});
+
+/** Writes in `f` to names it imports from sim files: assignments, ++ / --, mutating calls. */
+function simWrites(f: string, sim: Set<string>): string[] {
+  const src = text.get(f) ?? '';
+  const names = [...src.matchAll(/import \{([^}]+)\} from '([^']+)'/g)]
+    .filter((m) => sim.has(resolveImport(f, m[2]) ?? ''))
+    .flatMap((m) => m[1].split(',').map((n) => n.trim().split(' as ').pop() ?? ''))
+    .filter((n) => /^\w+$/.test(n));
+  if (!names.length) return [];
+  const re = new RegExp(
+    `\\b(${names.join('|')})(\\.\\w+|\\[[^\\]]+\\])+ *([-+*/]?=(?!=)|\\+\\+|--|\\.(push|splice|pop|shift|fill|set)\\()`,
+  );
+  return hits(re, (g) => g === f);
+}
+
+test('view code changes the game only through commands (sim exports are read-only outside the sim)', () => {
+  // dev scenario builders (fixtures, selftest, gallery) set state up directly, like tests
+  const dev = /\.(test|bench)\.ts$|fixture|selftest|gallery/;
+  const out = simGames.flatMap((g) => {
+    const sim = simGraph(g);
+    return files
+      .filter((f) => f.startsWith(`${g}src/`) && !sim.has(f) && !dev.test(f))
+      .flatMap((f) => simWrites(f, sim));
+  });
+  expect(out).toEqual([]);
 });
 
 /** Index just past the `)` closing the parenthesis opened before `i`. */
