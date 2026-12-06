@@ -7,6 +7,17 @@
   place-items: center;
   background: radial-gradient(ellipse at center, rgba(7, 9, 12, 0.55), rgba(7, 9, 12, 0.92));
   padding: 16px;
+  /* undo the <dialog> defaults (fit-content box, border, margin, system colours) */
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  &:not([open]) {
+    display: none;
+  }
 }
 .card {
   width: min(560px, 100%);

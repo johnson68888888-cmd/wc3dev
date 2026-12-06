@@ -10,7 +10,7 @@ const start = (): void => startGame(difficulty.value);
 
 export function Menu(): JSX.Element {
   return (
-    <div id="menu" class="ov" hidden={!menuOpen.value}>
+    <dialog id="menu" class="ov" open={menuOpen.value}>
       <div class="card">
         <h1>尸潮孤城</h1>
         <div class="tag">荒野中最后的营地</div>
@@ -52,7 +52,7 @@ export function Menu(): JSX.Element {
           建造：点底栏按钮，拖动预览到位置后点「建造」；木栅栏 / 石墙 用单指画线
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -67,7 +67,7 @@ function endText(win: boolean): string {
 export function EndScreen(): JSX.Element {
   const win = endResult.value;
   return (
-    <div id="end" class="ov" hidden={win === null}>
+    <dialog id="end" class="ov" open={win !== null}>
       <div class="card">
         <h1>{win ? '胜利' : '失败'}</h1>
         <div class="tag">{win ? '孤城屹立' : '孤城陷落'}</div>
@@ -76,6 +76,6 @@ export function EndScreen(): JSX.Element {
           再来一局
         </button>
       </div>
-    </div>
+    </dialog>
   );
 }
