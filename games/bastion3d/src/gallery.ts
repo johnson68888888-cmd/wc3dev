@@ -3,8 +3,9 @@ import { devSnap } from '@wc3dev/devtools';
 import { placeBuilding } from './buildings.ts';
 import { CAM } from './camera.ts';
 import { setSpeed } from './hud/actions.ts';
-import { SESSION } from './hud/state.ts';
+import { difficulty, SESSION } from './hud/state.ts';
 import { renderer } from './render.ts';
+import { startGame } from './session.ts';
 import { uSpawn } from './units.ts';
 import { Z, zSpawn } from './zombies.ts';
 
@@ -25,7 +26,7 @@ window.__view = (x, z, d = 22, yaw = 0.25, pitch = 0.75, y = 0.5): void => {
 };
 /** Pauses the game, lays every building, soldier and zombie variant out near the camp and frames them. */
 window.__gallery = (): void => {
-  if (!SESSION.started) document.getElementById('b-start')?.click();
+  if (!SESSION.started) startGame(difficulty.value);
   setSpeed(0);
   for (const [k, x, z] of [
     ['house', -9, 6],
