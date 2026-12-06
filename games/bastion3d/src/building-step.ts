@@ -4,7 +4,7 @@ import { BLD, type Building, constructStep } from './buildings.ts';
 import { SHOTS } from './data/buildings.ts';
 import { G } from './game-state.ts';
 import { FLOW } from './grid.ts';
-import { fireProj } from './projectiles.ts';
+import { fireProj, type ProjOpts } from './projectiles.ts';
 import { repairStep } from './repair.ts';
 import { Z, zNearest, zNearestExcept } from './zombies.ts';
 
@@ -25,6 +25,9 @@ export function bUpdate(dt: number): void {
   FLOW.soft = false;
   FLOW.dirty = true;
 }
+
+/** Ballista shot options; splash set per shot from the building's level (no object per shot). */
+const bolt: ProjOpts = { ...SHOTS.bolt, splash: 0 };
 
 /** Fires at the nearest zombie in range (b.st = stats of the current upgrade level). */
 function weaponStep(b: Building, dt: number): void {
@@ -48,7 +51,7 @@ function weaponStep(b: Building, dt: number): void {
   }
   b.aimYaw = Math.atan2(Z.x[zi] - b.x, Z.z[zi] - b.z);
   const out = SHOTS.boltOut;
-  const bolt = { ...SHOTS.bolt, splash: st.splash };
+  bolt.splash = st.splash;
   fireProj(b.x + Math.sin(b.aimYaw) * out, SHOTS.boltY, b.z + Math.cos(b.aimYaw) * out, zi, dmg, bolt);
   b.shotT = G.time;
 }
