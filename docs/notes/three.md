@@ -30,9 +30,11 @@
   first 1024 bytes and the page may decode as Latin-1.
 - Bundle: three is ~870 KB of bastion3d's 1.1 MB (webgpu 400, core 250, tsl 215; the WebGL 2 fallback backend is
   ~90 KB of that and is needed). Aliasing `three` / `three/webgpu` / `three/tsl` to `three/src/*` saves only ~21 KB.
-- `PassNode.compileAsync(renderer)` builds the scene pass's pipelines in parallel for its real target (MSAA, MRT);
-  the next render reuses every one of them, as long as the light set is the same (see below). It skips shadow maps
-  and post passes: render one frame after it (`warmUp`). `renderer.compileAsync` compiles for the current target.
+- `PassNode.compileAsync(renderer)` (scene pass) before `warmUp`'s frame: since the light set stays fixed, the frame
+  reuses all of its pipelines (bastion3d: 31 async + 20 in the frame, 51 as before), ready 9 % sooner in SwiftShader
+  (polling `__ready` every 50 ms; rAF polling showed a false 37 %). But the boss page then hangs CI's headless-shell
+  GPU process every time (frame loop stalls, browser needs SIGKILL), and a WebGPU-only precompile would be a path
+  no test runs. Not adopted.
 - Every lit render object's cache key holds the scene's light set (light ids, `castShadow`). Showing or hiding a
   light rebuilds each render object on its next draw: three releases the old pipeline and compiles a new one, so
   `_pipelines.caches.size` stays flat; count `renderer.backend.createRenderPipeline` calls to see it (e2e-utils).
