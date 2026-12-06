@@ -51,7 +51,8 @@ const solCrowds: Record<string, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd),
 };
-for (const c of Object.values(solCrowds)) scene.add(c.group);
+const allSolCrowds = Object.values(solCrowds);
+for (const c of allSolCrowds) scene.add(c.group);
 const RING_MAX = RING.max;
 const ringMesh = new THREE.InstancedMesh(
   new THREE.RingGeometry(RING.inner, RING.outer, 32).rotateX(-Math.PI / 2),
@@ -78,12 +79,12 @@ function ring(x: number, z: number, r: number): void {
 export function uRender(dt: number, a: number): void {
   const lag = (1 - a) / SIM_HZ;
   markerStep(dt);
-  for (const k in solCrowds) solCrowds[k].begin();
+  for (const c of allSolCrowds) c.begin();
   ringN = 0;
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, a, lag);
   if (sel.b?.alive) ring(sel.b.x, sel.b.z, sel.b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad);
   showInstances(ringMesh, ringN);
-  for (const k in solCrowds) solCrowds[k].end();
+  for (const c of allSolCrowds) c.end();
 }
 
 function uDraw(s: Soldier, a: number, lag: number): void {
