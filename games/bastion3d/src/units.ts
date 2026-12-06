@@ -207,8 +207,8 @@ export function trainStep(dt: number): void {
     const def = UDEF[b.queue[0]];
     b.qt += dt;
     if (b.qt < def.bt) continue;
-    b.qt = 0;
     b.queue.shift();
+    b.qt = b.queue.length ? b.qt - def.bt : 0; // the next unit keeps the step overshoot
     const s = uSpawn(def.key, b.x, b.z + b.def.w / 2 + 0.8);
     const rx = b.rally ? b.rally[0] : b.x + (SR.units() - 0.5) * 3;
     const rz = b.rally ? b.rally[1] : b.z + b.def.w / 2 + 2.5 + SR.units() * 1.5;

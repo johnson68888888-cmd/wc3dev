@@ -1,5 +1,5 @@
 // Boss sim: picks targets, times attacks and roars, walks the flow field. The view animates what it decides.
-import { angDiff, hypot, smooth } from '@wc3dev/core';
+import { angDiff, hypot, rearm, smooth } from '@wc3dev/core';
 import { BOSS, bossPlay } from './boss-state.ts';
 import { BLD, bDamage } from './buildings.ts';
 import { BOSS_DEF as D, ZT } from './data/zombies.ts';
@@ -84,13 +84,13 @@ export function bossStep(i: number, dt: number): void {
   const z = Z.z[i];
   if (BOSS.atkCd <= 0 && findTarget(x, z)) {
     Z.yaw[i] = Math.atan2(target.x - x, target.z - z);
-    BOSS.atkCd = D.atkCd;
+    BOSS.atkCd = rearm(BOSS.atkCd, D.atkCd, dt);
     bossPlay('attack');
     advance(i, dt);
     return;
   }
   if (BOSS.roarT > D.roarEvery) {
-    BOSS.roarT = 0;
+    BOSS.roarT -= D.roarEvery;
     bossPlay('roar');
     advance(i, dt);
     return;

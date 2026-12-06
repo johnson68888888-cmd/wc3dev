@@ -9,7 +9,7 @@ import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
 import { cellIdx } from './grid.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
-import { popUsed, SOL, uSpawn } from './units.ts';
+import { popUsed, SOL, trainStep, uSpawn } from './units.ts';
 import { Z, zDamage, zSpawn } from './zombies.ts';
 
 test('tower: shoots a walker in range', () => {
@@ -83,6 +83,16 @@ test('barracks: trains a ranger in 6 s; population caps at 10', () => {
   for (let k = 0; k < 5; k++) command({ t: 'train', id: br.id, unit: 'ranger' });
   expect(command({ t: 'train', id: br.id, unit: 'ranger' })).not.toBe('');
   expect(popUsed()).toBe(10);
+});
+
+test('barracks: a queue carries the step overshoot, so two 6 s rangers take 12 s at any step size', () => {
+  freshGame();
+  const br = placeBuilding('barracks', ...findSpot('barracks'), true);
+  command({ t: 'train', id: br.id, unit: 'ranger' });
+  command({ t: 'train', id: br.id, unit: 'ranger' });
+  const n0 = SOL.length;
+  for (let k = 0; k < 35; k++) trainStep(0.35); // 12.25 s; dropping the overshoot would need 12.6
+  expect(SOL.length - n0).toBe(2);
 });
 
 test('rally: a trained soldier walks to the barracks rally point; only barracks take one', () => {
