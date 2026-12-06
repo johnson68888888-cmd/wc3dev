@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 
 /** file:// URL of a built game page in <repo>/dist. */
-export const distUrl = (name: string, hash = '') =>
+export const distUrl = (name: string, hash = ''): string =>
   pathToFileURL(path.join(import.meta.dirname, 'dist', `${name}.html`)).href + hash;
 
 /** Opens a built game and waits for its first frame (`runFrames` sets `window.__ready`). */

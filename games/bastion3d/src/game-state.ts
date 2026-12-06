@@ -47,8 +47,11 @@ export function freshState(diff: number, seed: number) {
   };
 }
 
+/** The game part of G: freshState's literal is the type. */
+type Game = ReturnType<typeof freshState>;
+
 /** started and speed belong to the session; the rest is the game (saved, hashed, reset by newGame). */
-export const G = { started: false, speed: 1, ...freshState(1, 1) };
+export const G: Game & { started: boolean; speed: number } = { started: false, speed: 1, ...freshState(1, 1) };
 
 /** Starts the next wave now (the warning is skipped). */
 export function callWaveNow(): void {

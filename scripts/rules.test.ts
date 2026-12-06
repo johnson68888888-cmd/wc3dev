@@ -1,6 +1,6 @@
 // Code rules from CLAUDE.md that a text scan can check: package layering, no HTML strings, TSL only, input in one
 // place, every e2e spec in a CI group, no commented-out code, no bare state codes, a sim bench per game, window
-// written only for `__` debug handles, no clock or Math.random in sim code.
+// written only for `__` debug handles, no clock or Math.random in sim code, exported functions declare their return type.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -130,4 +130,30 @@ test('sim code reads no clock and no Math.random: time is the step count, random
   const sim = new Set(games.flatMap((g) => [...simGraph(g)]));
   expect(sim.size).toBeGreaterThan(20);
   expect(hits(/Math\.random|Date\.now|performance\.now|new Date\(/, (f) => sim.has(f))).toEqual([]);
+});
+
+/** Index just past the `)` closing the parenthesis opened before `i`. */
+function closeParen(src: string, i: number): number {
+  let depth = 1;
+  for (; depth > 0 && i < src.length; i++) depth += src[i] === '(' ? 1 : src[i] === ')' ? -1 : 0;
+  return i;
+}
+
+/** Exported functions without a return type; a factory whose literal is the type (`ReturnType<typeof f>`) is fine. */
+function untypedExports(f: string): string[] {
+  const src = text.get(f) ?? '';
+  const out: string[] = [];
+  for (const m of src.matchAll(/^export (?:default )?(?:async )?function\*? ?(\w*)\s*(?:<[^(]*>)?\(/gm)) {
+    const end = closeParen(src, m.index + m[0].length);
+    if (/^\s*:/.test(src.slice(end)) || src.includes(`ReturnType<typeof ${m[1]}>`)) continue;
+    out.push(`${f}:${src.slice(0, m.index).split('\n').length}  ${m[0]}`);
+  }
+  for (const m of src.matchAll(/^export const \w+ = (?:async )?(?:\([^)]*\)|\w+) =>/gm)) out.push(`${f}  ${m[0]}`);
+  return out;
+}
+
+test('exported functions declare their return type (types are the docs)', () => {
+  const code = files.filter((f) => !/\.(test|bench|spec)\.tsx?$/.test(f));
+  expect(code.length).toBeGreaterThan(100);
+  expect(code.flatMap(untypedExports)).toEqual([]);
 });
