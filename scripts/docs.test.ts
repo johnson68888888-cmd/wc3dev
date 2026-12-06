@@ -1,5 +1,6 @@
 // Repository rules from CLAUDE.md: purpose line atop every source file, CODEMAP lists them all, short package READMEs,
-// docs name only files that exist, the stack table's versions are the installed ones.
+// docs name only files that exist, the stack table's versions are the installed ones,
+// performance.md budgets are the e2e and bench constants.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -76,4 +77,23 @@ test("CLAUDE.md's stack table names the installed versions", () => {
     return said === ver(installed(pkg)) ? [] : [`${pkg}: CLAUDE.md ${said}, installed ${installed(pkg)}`];
   });
   expect(wrong).toEqual([]);
+});
+
+test('the budgets in performance.md are the ones the tests enforce', () => {
+  const perf = readFileSync('docs/rules/performance.md', 'utf8');
+  const row = (name: string): string[] => {
+    const cells = perf.split('\n').find((l) => l.startsWith(`| ${name}`)) ?? '';
+    return [...cells.matchAll(/≤ ([\d.]+)/g)].map((m) => m[1]);
+  };
+  const utils = readFileSync('e2e-utils.ts', 'utf8');
+  const budget = (name: string, key: string): string => {
+    const v = new RegExp(`${name} = \\{[^}]*${key}: ([\\d_]+)`).exec(utils)?.[1] ?? '';
+    return String(Number(v.replaceAll('_', '')) / (key === 'triangles' ? 1e6 : 1));
+  };
+  expect(row('Draw calls')).toEqual([budget('BUDGET', 'drawCalls'), budget('PHONE_BUDGET', 'drawCalls')]);
+  expect(row('Triangles')).toEqual([budget('BUDGET', 'triangles'), budget('PHONE_BUDGET', 'triangles')]);
+  const desktopStep = row('Sim per step')[0];
+  for (const bench of files.filter((f) => f.endsWith('sim.bench.ts'))) {
+    expect(/STEP_BUDGET_MS = ([\d.]+)/.exec(readFileSync(bench, 'utf8'))?.[1], bench).toBe(desktopStep);
+  }
 });
