@@ -36,8 +36,8 @@ export const blockedAt = (x: number, z: number): boolean => {
   const c = cellIdx(x, z);
   return c < 0 || gBlock[c] !== FREE;
 };
-/** slideBody's input [x, z, mx, mz, r] and output [x, z]: a typed array, because doubles passed to a call V8 does not
- *  inline are boxed, and so were the fields of a scratch object (docs/rules/performance.md). */
+/** slideBody's input [x, z, mx, mz, r] and output [x, z]: a typed array, so no double crosses the call (a call V8
+ *  does not inline boxes them; docs/rules/performance.md). zombie-step.ts inlines the same slide by hand. */
 export const SLIDE = new Float64Array(5);
 /** Moves a body of radius r at (x, z) by (mx, mz), one axis at a time, cancelling an axis that would run it into a
  *  blocked cell (its sides probed at r * 0.7); stays put if it would end blocked from a free start (a building was

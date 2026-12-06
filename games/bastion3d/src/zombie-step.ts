@@ -6,7 +6,7 @@ import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
-import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, SLIDE, slideBody } from './grid.ts';
+import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, type Soldier, uDamage } from './units.ts';
 import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
@@ -212,14 +212,20 @@ function move(i: number, dt: number, T: ZombieType): void {
   const k = pl > pmax ? pmax / pl : 1;
   const mx = Z.vx[i] * dt + sep.px * k;
   const mz = Z.vz[i] * dt + sep.pz * k;
-  SLIDE[0] = x;
-  SLIDE[1] = z;
-  SLIDE[2] = mx;
-  SLIDE[3] = mz;
-  SLIDE[4] = T.rad;
-  slideBody();
-  const nx = SLIDE[0];
-  const nz = SLIDE[1];
+  // grid slideBody, inlined by hand: a call here kept V8 from inlining move into the per-zombie loop, which then
+  // boxed doubles (36-90 KB per siege step; scripts/sim-alloc.ts)
+  const rad = T.rad;
+  const side = rad * 0.7;
+  let nx = x + mx;
+  const ex = nx + Math.sign(mx) * rad;
+  if (blockedAt(ex, z + side) || blockedAt(ex, z - side)) nx = x;
+  let nz = z + mz;
+  const ez = nz + Math.sign(mz) * rad;
+  if (blockedAt(nx + side, ez) || blockedAt(nx - side, ez)) nz = z;
+  if (blockedAt(nx, nz) && !blockedAt(x, z)) {
+    nx = x; // a building was placed on us: step out
+    nz = z;
+  }
   Z.x[i] = nx;
   Z.z[i] = nz;
   if (Z.mode[i] === MOVE) Z.ph[i] += (hypot(nx - x, nz - z) * TAU) / T.stride;
