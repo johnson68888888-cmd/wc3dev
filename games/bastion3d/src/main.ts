@@ -1,4 +1,4 @@
-// init, menu, main loop.
+// Entry: mounts the HUD, warms pipelines, runs sim + presentation + render per frame, sets the __dbg handle.
 import './errors.ts';
 import './style/base.css';
 import './style/top-bar.css';
@@ -26,7 +26,7 @@ import { setSpeed } from './hud/actions.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { menuOpen, SESSION } from './hud/state.ts';
 import { minimapBase } from './minimap.ts';
-import { place, placeUpdate, startPlace } from './place.ts';
+import { place, placeUpdate, startPlace, territoryFade } from './place.ts';
 import { presentEvents } from './present.ts';
 import { damagedBuildings } from './repair.ts';
 import { loadGame, saveGame } from './save.ts';
@@ -78,22 +78,23 @@ function startTests(): void {
 }
 function renderFrame(rdt: number): void {
   const a = SESSION.started ? loop.alpha : 1;
+  const gdt = rdt * SESSION.speed; // game time: frozen while paused
   camUpdate(rdt);
   camera.updateMatrixWorld();
   frustumUpdate();
   treesView();
   placeUpdate();
-  GU.uShowTerr.value += ((place.key ? 1 : 0) - GU.uShowTerr.value) * Math.min(1, rdt * 8);
+  territoryFade(rdt);
   hpBegin();
   blobBegin();
   zRender(a);
   uRender(rdt, a);
   bRenderBars();
-  bView(SESSION.speed > 0 ? rdt * SESSION.speed : 0);
+  bView(gdt);
   projView(a);
   hpEnd();
   blobEnd();
-  bossView(SESSION.speed > 0 ? rdt * SESSION.speed : 0, a);
+  bossView(gdt, a);
   hudUpdate(rdt);
   controlsUiUpdate();
   renderer.info.reset();

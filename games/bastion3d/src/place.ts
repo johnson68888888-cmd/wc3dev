@@ -109,6 +109,11 @@ function placeCells(def: BuildingDef): void {
   const n = line4(ax, az, Math.floor(_gp.x + HALF), Math.floor(_gp.z + HALF), lineCells);
   for (let k = 0; k < n; k++) addFootprint(def, lineCells[2 * k] - HALF + 0.5, lineCells[2 * k + 1] - HALF + 0.5);
 }
+/** Per frame: fades the ground's territory overlay in while placing a building, out otherwise. */
+export function territoryFade(dt: number): void {
+  const show = GU.uShowTerr;
+  show.value += ((place.key ? 1 : 0) - show.value) * Math.min(1, dt * PLACE_VIEW.terrFade);
+}
 /** Buildable segments of a wall line, or -1 for a single footprint. */
 export function buildableCount(): number {
   const fps = place.fps;
@@ -117,6 +122,7 @@ export function buildableCount(): number {
   for (const f of fps) n += f.ok ? 1 : 0;
   return n;
 }
+/** Per frame and after input: prunes the selection, then shows the placement preview or the selected range. */
 export function placeUpdate(): void {
   if (selPrune(SOL, BLD)) refresh(); // the sim killed or destroyed something selected
   if (!place.key) {

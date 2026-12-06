@@ -164,13 +164,14 @@ export const HUD = {
 /** Without a first frame by then, the error overlay asks to reload, ms. */
 export const LOAD_TIMEOUT_MS = 25_000;
 /** Building placement: the range ring (a band from `inner` × radius to the radius, colour, opacity, y m), on touch
- *  the preview's start height as a fraction of the screen, the thump volume when something was built, and how near
- *  (px) a click must land to pick a soldier. */
+ *  the preview's start height as a fraction of the screen, the thump volume when something was built, how near
+ *  (px) a click must land to pick a soldier, and the territory overlay's fade rate (1/s) while placing. */
 export const PLACE_VIEW = {
   range: { inner: 0.985, color: [1.6, 0.9, 0.3], opacity: 0.7, y: 0.07 },
   touchY: 0.45,
   thump: 0.2,
   pickPx: 26,
+  terrFade: 8,
 } as const;
 /** Minimap: redrawn every `redraw` s; terrain RGB per cell; marker colours and sizes in minimap pixels; the camera
  * view outline clamps to ± `viewClamp` m. */
