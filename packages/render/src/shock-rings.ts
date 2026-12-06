@@ -31,17 +31,25 @@ interface Ring extends ShockMat {
   size: number;
 }
 
+/** A ring look: colour (may exceed 1 for bloom), blending, and where the band starts (0..1, so 1 - inner is its
+ * width). Shared looks: HOT_RING, DUST_RING. */
+export interface RingLook {
+  readonly color: readonly [number, number, number];
+  readonly blending: THREE.Blending;
+  readonly inner: number;
+}
+
 /** Rings of one look; `fire` reuses the oldest. Add `.group` to the scene and call `step(dt)` each frame. */
 export class ShockRings {
   readonly group = new THREE.Group();
   private readonly rings: Ring[];
   private next = 0;
 
-  /** `inner` (0..1): where the band starts, so 1 - inner is its width. */
-  constructor(n: number, color: THREE.Color, blending: THREE.Blending, inner: number, segments = 96) {
+  constructor(n: number, look: RingLook, segments = 96) {
+    const color = new THREE.Color(...look.color);
     const geo = new THREE.CircleGeometry(1, segments).rotateX(-Math.PI / 2);
     this.rings = Array.from({ length: n }, () => {
-      const r = { ...shockMat(color, blending, inner), t: 1, life: 1, size: 1 };
+      const r = { ...shockMat(color, look.blending, look.inner), t: 1, life: 1, size: 1 };
       const m = new THREE.Mesh(geo, r.mat);
       m.visible = false;
       m.renderOrder = 2;

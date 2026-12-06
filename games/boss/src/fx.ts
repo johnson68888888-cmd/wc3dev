@@ -15,7 +15,7 @@ scene.add(particles.group);
 export const FX = particles.pools;
 
 const shocks = SHOCKS.map((s) => {
-  const rings = new ShockRings(1, new THREE.Color(...s.color), s.blending, s.inner, 128);
+  const rings = new ShockRings(1, s.look, 128);
   scene.add(rings.group);
   return { def: s, rings };
 });

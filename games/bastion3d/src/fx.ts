@@ -1,7 +1,7 @@
 // One-shot effects: shock rings, impact flashes, flying debris, ground cracks, blood decals; stepFx drives them.
 import { TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import { Debris, ShockRings, setInstance } from '@wc3dev/render';
+import { Debris, DUST_RING, HOT_RING, ShockRings, setInstance } from '@wc3dev/render';
 import { attribute, smoothstep, texture, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
@@ -11,8 +11,8 @@ import { R, stepParticles } from './particles.ts';
 import { scene } from './render.ts';
 import { GU, IMPACTS } from './uniforms.ts';
 
-const hotRings = new ShockRings(3, new THREE.Color(2.2, 1.0, 0.35), THREE.AdditiveBlending, 0.82);
-const dustRings = new ShockRings(3, new THREE.Color(0.09, 0.08, 0.065), THREE.NormalBlending, 0.45);
+const hotRings = new ShockRings(3, HOT_RING);
+const dustRings = new ShockRings(3, DUST_RING);
 scene.add(hotRings.group, dustRings.group);
 /** Dust ring (and a hot inner ring unless `hot` is false). */
 export function fxShock(x: number, z: number, size: number, hot = true): void {
