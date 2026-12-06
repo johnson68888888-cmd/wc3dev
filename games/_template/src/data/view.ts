@@ -12,13 +12,16 @@ export const VIEW = {
     height: 0.6,
     color: 0xffc640,
     glow: 0x7a4a00,
+    /** glow brightness swings base ± swing, pulse rad/s */
     pulse: 5,
+    glowBase: 0.8,
+    glowSwing: 0.4,
     spinMs: 400,
     metalness: 0.8,
     roughness: 0.3,
   },
-  /** Pickup flash: pooled rings that grow to 3x and fade over `life` seconds. */
-  ring: { pool: 8, life: 0.5, inner: 0.5, outer: 0.65, color: 0xffe08a },
+  /** Pickup flash: pooled rings `lift` m above the ground grow to (1 + grow) × their size and fade over `life` s. */
+  ring: { pool: 8, life: 0.5, inner: 0.5, outer: 0.65, color: 0xffe08a, lift: 0.05, grow: 2 },
 } as const;
 /** Without a first frame by then, the error overlay asks to reload, ms. */
 export const LOAD_TIMEOUT_MS = 20_000;

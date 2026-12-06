@@ -76,7 +76,7 @@ function coinMesh(): THREE.InstancedMesh {
   const c = VIEW.coin;
   const mat = new THREE.MeshStandardNodeMaterial({ metalness: c.metalness, roughness: c.roughness });
   mat.colorNode = color(c.color);
-  mat.emissiveNode = color(c.glow).mul(sin(time.mul(c.pulse)).mul(0.4).add(0.8));
+  mat.emissiveNode = color(c.glow).mul(sin(time.mul(c.pulse)).mul(c.glowSwing).add(c.glowBase));
   const geo = new THREE.CylinderGeometry(c.radius, c.radius, c.depth, 20).rotateX(Math.PI / 2);
   const mesh = new THREE.InstancedMesh(geo, mat, GAME.coinsMax);
   mesh.frustumCulled = false;
@@ -111,7 +111,7 @@ function ringPool(scene: THREE.Scene): { start(x: number, z: number): void; upda
       const r = pool[next];
       next = (next + 1) % RING.pool;
       r.age = 0;
-      r.mesh.position.set(x, 0.05, z);
+      r.mesh.position.set(x, RING.lift, z);
       r.mesh.visible = true;
     },
     update(dt) {
@@ -120,7 +120,7 @@ function ringPool(scene: THREE.Scene): { start(x: number, z: number): void; upda
         r.age += dt;
         const k = r.age / RING.life;
         r.mesh.visible = k < 1;
-        r.mesh.scale.setScalar(1 + k * 2);
+        r.mesh.scale.setScalar(1 + k * RING.grow);
         r.mat.opacity = 1 - k;
       }
     },
