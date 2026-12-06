@@ -5,11 +5,20 @@ import { distUrl, expectInBudget, expectNoWebGPUMessage, expectPipelines, watchE
 type World = { phase: string; x: number; z: number; tx: number; tz: number; score: number };
 type Handle = { __dbg?: { sim: { world: World }; saves: { get(slot: string): Promise<unknown> } } };
 
+const inPlay = (page: Page) =>
+  page.waitForFunction(() => (window as unknown as Handle).__dbg?.sim.world.phase === 'play');
+/** Waits until the player's walk target (`moved`: the player itself) is more than 2 m from the start. */
+const walking = (page: Page, moved = false) =>
+  page.waitForFunction((moved) => {
+    const w = (window as unknown as Handle).__dbg?.sim.world;
+    return !!w && (moved ? Math.hypot(w.x, w.z) : Math.hypot(w.tx, w.tz)) > 2;
+  }, moved);
+
 /** Opens the page, starts a round and taps the ground away from the player. */
 async function startAndTap(page: Page, hash: string): Promise<void> {
   await page.goto(distUrl('_template', hash));
   await page.click('#start');
-  await page.waitForFunction(() => (window as unknown as Handle).__dbg?.sim.world.phase === 'play');
+  await inPlay(page);
   await page.mouse.click(900, 600);
 }
 
@@ -19,10 +28,7 @@ test('template: start, tap the ground, the player walks there', async ({ page })
   const errors = await watchErrors(page);
   await startAndTap(page, '#webgl#perf');
   const noNewPipelines = await expectPipelines(page);
-  await page.waitForFunction(() => {
-    const w = (window as unknown as Handle).__dbg?.sim.world;
-    return !!w && Math.hypot(w.x, w.z) > 2;
-  });
+  await walking(page, true);
   await expect(page.locator('#start')).toBeHidden();
   // the round clock counts whole seconds down from the round length
   await expect(page.locator('#time')).toHaveText(/^剩余 \d+ 秒$/);
@@ -37,12 +43,9 @@ test.describe('touch', () => {
     const errors = await watchErrors(page);
     await page.goto(distUrl('_template', '#webgl'));
     await page.locator('#start').tap();
-    await page.waitForFunction(() => (window as unknown as Handle).__dbg?.sim.world.phase === 'play');
+    await inPlay(page);
     await page.touchscreen.tap(900, 600);
-    await page.waitForFunction(() => {
-      const w = (window as unknown as Handle).__dbg?.sim.world;
-      return !!w && Math.hypot(w.tx, w.tz) > 2;
-    });
+    await walking(page);
     expect(errors).toEqual([]);
   });
 });
@@ -51,10 +54,7 @@ test('template: hiding the page autosaves the round; after a reload the menu con
   const errors = await watchErrors(page);
   await startAndTap(page, '#webgl');
   // the move command applies at the next sim step
-  await page.waitForFunction(() => {
-    const w = (window as unknown as Handle).__dbg?.sim.world;
-    return !!w && Math.hypot(w.tx, w.tz) > 2;
-  });
+  await walking(page);
   const target = await page.evaluate(() => {
     const w = (window as unknown as Handle).__dbg?.sim.world as World;
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
@@ -65,7 +65,7 @@ test('template: hiding the page autosaves the round; after a reload the menu con
   await page.waitForFunction(async () => !!(await (window as unknown as Handle).__dbg?.saves.get('auto')));
   await page.reload();
   await page.click('#resume');
-  await page.waitForFunction(() => (window as unknown as Handle).__dbg?.sim.world.phase === 'play');
+  await inPlay(page);
   const w = await page.evaluate(() => (window as unknown as Handle).__dbg?.sim.world as World);
   expect([w.tx, w.tz]).toEqual(target);
   expect(errors).toEqual([]);
