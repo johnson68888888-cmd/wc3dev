@@ -159,8 +159,8 @@ function attack(i: number, dt: number, T: ZombieDef): void {
     if (steer.atkU) uDamage(steer.atkU, T.dmg);
     else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg);
   }
-  Z.vx[i] *= 0.5;
-  Z.vz[i] *= 0.5;
+  Z.vx[i] *= ZOMBIE.atkBrake;
+  Z.vz[i] *= ZOMBIE.atkBrake;
 }
 
 function walk(i: number, dt: number, T: ZombieDef): void {

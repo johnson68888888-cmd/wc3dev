@@ -42,8 +42,8 @@ function soldierStep(s: Soldier, dt: number): void {
   if (zi >= 0) shoot(s, dt, zi);
   else if (moving) followPath(s, dt);
   else {
-    s.vx *= 0.5;
-    s.vz *= 0.5;
+    s.vx *= SOLDIER.idleBrake;
+    s.vz *= SOLDIER.idleBrake;
     s.mode = ANIM.idle;
     s.path = null;
   }
@@ -74,8 +74,8 @@ function pickTarget(s: Soldier): number {
 function shoot(s: Soldier, dt: number, zi: number): void {
   const want = Math.atan2(Z.x[zi] - s.x, Z.z[zi] - s.z);
   s.yaw = lerpAngle(s.yaw, want, Math.min(1, dt * SOLDIER.turn));
-  s.vx *= 0.6;
-  s.vz *= 0.6;
+  s.vx *= SOLDIER.aimBrake;
+  s.vz *= SOLDIER.aimBrake;
   s.mode = ANIM.attack;
   if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= SOLDIER.aimTol) return;
   const sniper = s.def.key === 'sniper';
@@ -180,7 +180,7 @@ function slide(s: Soldier, mx: number, mz: number): void {
 
 /** Re-paths to the order goal after SOLDIER.stuckT s of barely moving. */
 function stuckCheck(s: Soldier, dt: number, moved: number): void {
-  if (moved >= s.def.spd * dt * 0.15) {
+  if (moved >= s.def.spd * dt * SOLDIER.stuckFrac) {
     s.stuck = 0;
     return;
   }

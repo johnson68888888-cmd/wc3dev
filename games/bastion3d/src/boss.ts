@@ -26,7 +26,7 @@ function impact(i: number): void {
   for (const s of SOL) if (s.alive && hypot(s.x - x, s.z - z) < D.impactR) uDamage(s, ZT[ZTYPE.boss].dmg);
 }
 const alarm = (j: number): void => {
-  if (Z.state[j] === ZSTATE.dormant) Z.wakeT[j] = 0.2 + SR.zombies();
+  if (Z.state[j] === ZSTATE.dormant) Z.wakeT[j] = D.wakeMin + SR.zombies();
 };
 function roar(i: number): void {
   EV.emit(E.bossRoar);
@@ -59,8 +59,9 @@ function findTarget(x: number, z: number): boolean {
   for (const s of SOL) if (s.alive && hypot(s.x - x, s.z - z) < D.solReach) return setTarget(s.x, s.z);
   const ix = Math.floor(x + HALF);
   const iz = Math.floor(z + HALF);
-  for (let dz = -3; dz <= 3; dz++) {
-    for (let dx = -3; dx <= 3; dx++) {
+  const r = Math.ceil(D.bldReach);
+  for (let dz = -r; dz <= r; dz++) {
+    for (let dx = -r; dx <= r; dx++) {
       if (!inMap(ix + dx, iz + dz)) continue;
       const c = (iz + dz) * N + ix + dx;
       if (gBlock[c] === CELL.building && distToCell(x, z, c) < D.bldReach) return setTarget(cellX(c), cellZ(c));
@@ -117,12 +118,12 @@ function walk(i: number, dt: number): void {
   const c = cellIdx(x, z);
   if (c >= 0 && fNext[c] >= 0) {
     let nx = fNext[c];
-    for (let k = 0; k < 2 && fNext[nx] >= 0 && gBlock[fNext[nx]] === 0; k++) nx = fNext[nx];
+    for (let k = 0; k < 2 && fNext[nx] >= 0 && gBlock[fNext[nx]] === CELL.free; k++) nx = fNext[nx];
     dx = cellX(nx) - x;
     dz = cellZ(nx) - z;
   }
   const want = Math.atan2(dx, dz);
-  Z.yaw[i] = lerpAngle(Z.yaw[i], want, Math.min(1, dt * 1.5));
+  Z.yaw[i] = lerpAngle(Z.yaw[i], want, Math.min(1, dt * D.turn));
   const fx = Math.sin(Z.yaw[i]);
   const fz = Math.cos(Z.yaw[i]);
   const sp = ZT[ZTYPE.boss].spd * smooth(0.2, 1, Math.cos(angDiff(Z.yaw[i], want)));

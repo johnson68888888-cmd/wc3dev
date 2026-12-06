@@ -45,8 +45,10 @@ export const ZOMBIE = {
   /** melee: a soldier within body radius + reachSoldier m, a building cell within body radius + reachBuilding m */
   reachSoldier: 0.75,
   reachBuilding: 0.3,
-  /** a blow lands at this fraction of each attack cycle (the animation's impact frame) */
+  /** a blow lands at this fraction of each attack cycle (the animation's impact frame); share of velocity kept each
+   * step while attacking */
   hitAt: 0.55,
+  atkBrake: 0.5,
   /** motion feel, per s: turn rate toward an attack target / along the walk, velocity catch-up, and the most the
    * crowd can shove a zombie (m/s) */
   aimTurn: 8,
@@ -70,9 +72,12 @@ export const BOSS_DEF = {
   solReach: 4.2,
   bldReach: 3,
   atkCd: 0.6,
-  /** roar every n seconds of walking; wakes dormant zombies within wakeR */
+  /** roar every n seconds of walking; wakes dormant zombies within wakeR after wakeMin..wakeMin+1 s */
   roarEvery: 22,
   wakeR: 30,
+  wakeMin: 0.2,
+  /** turn rate while walking, per s */
+  turn: 1.5,
   /** body half-width for wall collision, m; small zombies within shoveR are pushed aside */
   bodyR: 1.3,
   shoveR: 2.2,

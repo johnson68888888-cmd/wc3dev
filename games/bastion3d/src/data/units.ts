@@ -71,8 +71,12 @@ export const SOLDIER = {
   sniperShot: { spd: 70, arc: 0.3, scale: 1.3 },
   /** formation spacing of a move order, m */
   formation: 1.3,
-  /** re-path to the order goal after this many s of barely moving */
+  /** re-path to the order goal after this many s of barely moving (under stuckFrac of full speed) */
   stuckT: 1.5,
+  stuckFrac: 0.15,
+  /** share of velocity kept each step while standing idle / while aiming */
+  idleBrake: 0.5,
+  aimBrake: 0.6,
   /** fire only once facing the target within this many radians */
   aimTol: 0.35,
 } as const;
