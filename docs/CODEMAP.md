@@ -212,7 +212,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 
 ## games/bastion3d
 - `games/bastion3d/index.html` page: canvas, `#hud` root, selection box, loading / error overlays, loads `src/main.ts`.
-- `games/bastion3d/DESIGN.md` gameplay, numbers, controls, tech notes (Chinese)
+- `games/bastion3d/DESIGN.md` gameplay, numbers (checked against data by design.test.ts), controls, tech notes (Chinese)
 - `games/bastion3d/e2e/leak.spec.ts` restart rounds must not grow renderer.info.memory (geometries, buffers, textures).
 - `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
 - `games/bastion3d/e2e/controls.spec.ts` Playwright: real mouse / keyboard / touch drive selection, orders, camera, building.
@@ -237,6 +237,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/commands.ts` player command table (build, demolish, order, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
+- `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: gaits per kind for crowdPosition, skin, veins, eyes, rim.
 - `games/bastion3d/src/crowd-models.ts` crowd geometry: zombie variants (near / far LOD), ranger, sniper, attack pivots.
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.

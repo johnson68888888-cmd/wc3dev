@@ -1,0 +1,120 @@
+// DESIGN.md's tables and rule numbers match the data tables, so the design doc cannot drift from the game.
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { costText } from './cost-text.ts';
+import { BDEF, BLD_RULES, type BuildingDef, REPAIR_BASE, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
+import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from './data/game.ts';
+import { UDEF } from './data/units.ts';
+import { DAMAGE_FX } from './data/view.ts';
+import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT } from './data/zombies.ts';
+
+const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
+
+/** Body rows of the first table under `## heading`, as trimmed cells. */
+function table(heading: string): string[][] {
+  const sec = md.split(`\n## ${heading}`)[1]?.split('\n## ')[0] ?? '';
+  const rows = sec.split('\n').filter((l) => l.startsWith('|'));
+  return rows.slice(2).map((l) =>
+    l
+      .split('|')
+      .slice(1, -1)
+      .map((c) => c.trim()),
+  );
+}
+/** The row whose first cell is `name`. */
+function row(rows: string[][], name: string): string[] {
+  const r = rows.find((c) => c[0] === name);
+  if (!r) throw new Error(`DESIGN.md: no row ${name}`);
+  return r;
+}
+const pct = (f: number): string => `${Math.round(f * 100)}%`;
+/** '射程 15，伤害 14，0.75 秒' with splash when there is one. */
+const weapon = (w: WeaponStats): string =>
+  `射程 ${w.range}，伤害 ${w.dmg}${w.splash ? `，溅射 ${w.splash} 米` : ''}，${w.rate} 秒`;
+
+function checkBuilding(d: BuildingDef): void {
+  const [, size, cost, income, other] = row(table('经济'), d.name);
+  expect(size).toBe(`${d.w}×${d.w}`);
+  expect(cost).toBe(d.gold || d.wood ? costText(d, true) : '—');
+  if (d.ig) expect(income).toContain(`+${d.ig} 金`);
+  if (d.iw) expect(income).toContain(`+${d.iw} 木`);
+  if (d.pop) expect(other).toContain(`+${d.pop} 人口`);
+  if (d.range) expect(other).toBe(weapon(d));
+  if (d.wall) expect(other).toContain(`${d.hp} 血`);
+}
+
+test('DESIGN.md economy table matches BDEF', () => {
+  for (const d of Object.values(BDEF)) checkBuilding(d);
+  expect(md).toContain(`## 经济（每 ${ECO_TICK} 秒结算）`);
+  const saw = row(table('经济'), BDEF.saw.name)[3];
+  expect(saw).toBe(
+    `${BLD_RULES.sawReach} 米内每 ${BLD_RULES.treesPerWood} 棵树 +1 木（最多 +${BLD_RULES.sawWood}），树不能被两个伐木场共用`,
+  );
+  expect(row(table('经济'), BDEF.house.name)[4]).toContain(`涌出 ${BLD_RULES.houseZombies} 只行尸`);
+});
+
+test('DESIGN.md upgrade table and repair rules match UPG / BLD_RULES', () => {
+  const rows = table('升级与修理');
+  for (const [key, levels] of Object.entries(UPG)) {
+    for (const [i, l] of levels.entries()) {
+      const [, cost, effect] = row(rows, `${BDEF[key as keyof typeof BDEF].name} → ${i + 2} 级`);
+      expect(cost).toBe(costText(l, true));
+      expect(effect.startsWith(`${l.hp} 血，${weapon(l)}`)).toBe(true);
+      if (l.multi) expect(effect).toContain('同时射两个目标');
+    }
+  }
+  expect(row(rows, `${BDEF.wall.name} → ${BDEF.swall.name}`)[1]).toBe(`每段 ${costText(WALL_UP, true)}`);
+  const R = BLD_RULES;
+  expect(md).toContain(`× ${pct(R.repairCost)} × 缺损比例`);
+  expect(md).toContain(`max(${R.repairMinT} 秒, 建造时间)`);
+  expect(md).toContain(`拆除返还（造价 + 升级花费）的${R.refund === 0.5 ? '一半' : pct(R.refund)}`);
+  expect(R.repairHitSpeed).toBe(0.5); // DESIGN.md: 速度减半
+  expect(md).toContain(`指挥中心按 ${costText(REPAIR_BASE.cc ?? WALL_UP, true)}计`);
+  const fx = DAMAGE_FX;
+  expect(md).toContain(`低于 ${pct(fx.smoke)} 冒烟、低于 ${pct(fx.ignite)} 起火，回到 ${pct(fx.douse)} 以上灭火`);
+});
+
+test('DESIGN.md unit table matches UDEF', () => {
+  for (const d of Object.values(UDEF)) {
+    expect(row(table('单位'), d.name).slice(1)).toEqual([
+      costText(d, true),
+      `${d.pop}`,
+      `${d.hp}`,
+      `${d.range}`,
+      `${d.dmg} / ${d.rate} 秒`,
+    ]);
+  }
+});
+
+test('DESIGN.md zombie table and waking rules match ZT / ZOMBIE', () => {
+  const rows = table('僵尸');
+  const from = [0, WAVE_DEF.runners.from, WAVE_DEF.fats.from];
+  for (const [i, t] of ZT.slice(0, 3).entries()) {
+    expect(row(rows, t.name).slice(1)).toEqual([
+      `${t.hp}`,
+      `${t.spd}`,
+      `${t.dmg} / ${t.atk} 秒`,
+      i ? `第 ${from[i]} 波起` : '一直',
+    ]);
+  }
+  const b = ZT[3];
+  expect(row(rows, b.name).slice(1)).toEqual([
+    `${b.hp}×难度`,
+    `${b.spd}`,
+    `重砸 ${BOSS_DEF.impactR} 米范围：建筑 ${b.bdmg}、单位 ${b.dmg}`,
+    `第 ${WAVES} 波`,
+  ]);
+  expect(md).toContain(`不足 ${ZOMBIE.wakeFlow} 米、士兵走近 ${ZOMBIE.wakeSoldier} 米以内`);
+  expect(md).toContain(`最多每 ${FLOW_DEF.minGap} 秒一次），墙掉血 ${FLOW_DEF.wallHpGap} 秒后重算`);
+});
+
+test('DESIGN.md wave rules match the wave tables', () => {
+  const W = WAVE_DEF;
+  expect(md).toContain(`难度：${DIFFICULTIES.map((d) => `${d.name} ${d.v.toFixed(1)}`).join(' / ')}。`);
+  expect(md).toContain(`第 1 波 ${FIRST_WAVE / 60} 分钟，之后每 ${WAVE_GAP} 秒一波`);
+  expect(md).toContain(`\`(${W.size.base} + ${W.size.perWave}k) × 难度\``);
+  expect(md).toContain(
+    `第 ${WAVES} 波四面同时来袭约 \`${W.size.final} × 难度\` 只 + 尸王。来袭前 ${W.warnBefore} 秒预警`,
+  );
+  expect(md).toContain(`撑过 ${WAVES} 波尸潮，第 ${WAVES} 波首领`);
+});
