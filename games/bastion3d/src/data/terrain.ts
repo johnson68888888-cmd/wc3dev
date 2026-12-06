@@ -14,12 +14,11 @@ export const HILLS = {
   amp: 14,
   base: 7,
 } as const satisfies Hills;
-/** Ground shading: territory tint (× `tint` + `lift`) and border line colour; impact crack glow colour. */
+/** Ground shading: territory tint (× `tint` + `lift`) and border line colour. */
 export const GROUND_LOOK = {
   tint: [0.75, 1, 1.45],
   lift: [0, 0.012, 0.03],
   line: [0.25, 0.6, 1.4],
-  crack: [4, 1.3, 0.25],
 } as const;
 
 export const FOREST_CELLS = {

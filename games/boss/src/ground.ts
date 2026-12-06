@@ -1,7 +1,7 @@
 // Ground: a 240 m terrain plate rising into hills, with noise mud, grass, stones, puddles and slam cracks (TSL).
 import { hypot } from '@wc3dev/core';
 import { heightField, hillsH } from '@wc3dev/procgeo';
-import { bumpNormal, fbm, impactCracks, opaque, snoise, surfNoise } from '@wc3dev/render';
+import { bumpNormal, crackGlow, fbm, impactCracks, opaque, snoise, surfNoise } from '@wc3dev/render';
 import { clamp, mix, positionGeometry, smoothstep, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { GROUND, HILLS } from './data/demo.ts';
@@ -35,7 +35,7 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
     .add(grass.mul(0.2).mul(snoise(o.mul(14))));
   m.normalNode = bumpNormal(h, 0.03);
   m.roughnessNode = mix(clamp(crev.mul(0.15).add(0.92), 0.04, 1), 0.05, puddle);
-  m.emissiveNode = vec3(4, 1.3, 0.25).mul(hit.a);
+  m.emissiveNode = crackGlow(hit);
   return m;
 }
 

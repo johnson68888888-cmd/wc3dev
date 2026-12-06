@@ -62,3 +62,7 @@ export function impactCracks(
     return vec4(col, glow);
   })();
 }
+/** Emissive colour of fresh cracks: `hit` is impactCracks' result (glow in .a). */
+export function crackGlow(hit: THREE.Node<'vec4'>): THREE.Node<'vec3'> {
+  return vec3(4, 1.3, 0.25).mul(hit.a);
+}
