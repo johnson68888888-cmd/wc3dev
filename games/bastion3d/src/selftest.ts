@@ -20,7 +20,7 @@ import { SIM_HZ, simStep } from './sim.ts';
 import { freeNear, freeNearFp, freshGame, runSim as stepSim, wallRing } from './test-fixtures.ts';
 import { SOL, uSpawn } from './units.ts';
 import { wallMeshes } from './wall-models.ts';
-import { Z, zDamage, zSpawn } from './zombies.ts';
+import { Z, zDamage, zId, zSpawn } from './zombies.ts';
 
 interface TestResult {
   name: string;
@@ -82,7 +82,7 @@ function viewChecks(): void {
   placeUpdate();
   check('选择：阵亡士兵移出选择', !s.alive && !sel.units.has(s));
   const i = zSpawn(3, ...freeNear(30, 0), true);
-  G.bossId = Z.id[i];
+  G.bossId = zId(i);
   bossSpawned();
   runSim(0.5);
   check('尸王：出现时显示模型', boss.shown && boss.root.position.x === Z.x[i]);

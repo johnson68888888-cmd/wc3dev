@@ -13,6 +13,7 @@ import { ZOMBIE, ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { cellX, cellZ, HALF, N } from './grid.ts';
+import type { ZombieId } from './ids.ts';
 import { SR } from './sim-rng.ts';
 
 export const MAXZ = 4200;
@@ -127,7 +128,10 @@ export function zRemove(i: number): void {
   Z.remove(i);
 }
 
-export function zIndexOf(id: number): number {
+/** Id of the zombie in row i (ids stay with a zombie when rows move). */
+export const zId = (i: number): ZombieId => Z.id[i] as ZombieId;
+
+export function zIndexOf(id: ZombieId): number {
   for (let i = 0; i < Z.n; i++) if (Z.id[i] === id) return i;
   return -1;
 }

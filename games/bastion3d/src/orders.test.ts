@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { cellIdx, gBlock } from './grid.ts';
+import type { SoldierId } from './ids.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
 import { SOL, type Soldier, uSpawn } from './units.ts';
 
@@ -18,7 +19,7 @@ function minGap(): number {
   return m;
 }
 
-function squad(n: number): number[] {
+function squad(n: number): SoldierId[] {
   freshGame(true);
   for (let i = 0; i < n; i++) uSpawn('ranger', ...freeNear(i - n / 2, 4));
   return live().map((s) => s.id);

@@ -8,7 +8,7 @@ import { G } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import { fireProj } from './projectiles.ts';
 import { SOL, type Soldier, trainStep } from './units.ts';
-import { Z, zGather, zHitD2, zHits, zNearest, zSpawn } from './zombies.ts';
+import { Z, zGather, zHitD2, zHits, zId, zNearest, zSpawn } from './zombies.ts';
 
 /** Advances every soldier by dt, then barracks training. */
 export function uUpdate(dt: number): void {
@@ -59,7 +59,7 @@ function pickTarget(s: Soldier): number {
   }
   if (s.cd > 0 && s.path) return -1;
   const zi = zNearest(s.x, s.z, s.def.range);
-  s.tid = zi >= 0 ? Z.id[zi] : -1;
+  s.tid = zi >= 0 ? zId(zi) : -1;
   s.tzi = zi;
   return zi;
 }

@@ -21,6 +21,7 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
 - `createPool(make, reset)` → `{ get(), release(o), used }`.
 - `createShake(decay, freq, scale)` → `{ off, add(a), step(dt, t) }` camera shake offset from noise.
 - `createHasher()` → `{ num, str, arr(typed, n?), hex() }` FNV-1a state hash.
+- `Id<'tag'>` branded entity id type (`next++ as Id<'unit'>` where issued): ids of different kinds don't mix.
 - `withKeys(table)` → copy whose entries carry their property name as `key` (typed `Keyed<T>`): data tables
   (`as const satisfies Record<string, Omit<Def, 'key'>>`) don't repeat the key, `Def.key` can be `keyof typeof TABLE`.
 

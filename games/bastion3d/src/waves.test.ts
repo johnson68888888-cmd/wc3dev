@@ -1,5 +1,6 @@
 // Wave rules: size by difficulty, mix, sides and spawn edge, the warning, final wave with the boss, victory.
 import { expect, test } from 'vitest';
+import { bossIndex } from './boss.ts';
 import { command } from './commands.ts';
 import { DIFFICULTIES, WAVE_DEF, WAVES } from './data/game.ts';
 import { E, EV } from './events.ts';
@@ -7,7 +8,7 @@ import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { waveClock, waveSize } from './waves.ts';
-import { Z, zDamage, zIndexOf, zKill } from './zombies.ts';
+import { Z, zDamage, zKill } from './zombies.ts';
 
 test('wave 1: 75 walkers from the map edge', () => {
   freshGame();
@@ -29,13 +30,13 @@ test('final wave: 1200 walkers and the boss; killing everything wins', () => {
   G.wave = WAVES - 1;
   G.nextWave = G.time;
   runSim(10, () => G.bossId >= 0);
-  const bi = zIndexOf(G.bossId);
+  const bi = bossIndex();
   expect(Z.hp[bi]).toBe(8000);
   runSim(4);
   for (const q of G.spawnQ) q.t = 0;
   runSim(0.1);
   expect(Z.n).toBeGreaterThanOrEqual(1150);
-  zDamage(zIndexOf(G.bossId), 1e6);
+  zDamage(bossIndex(), 1e6);
   expect(G.bossDead).toBe(true);
   for (let i = 0; i < Z.n; i++) if (Z.state[i] < 2) zKill(i);
   runSim(0.2);

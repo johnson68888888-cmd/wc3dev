@@ -6,12 +6,12 @@ import { BOSS_DEF, ZT } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
-import { Z, zSpawn } from './zombies.ts';
+import { Z, zId, zSpawn } from './zombies.ts';
 
 /** Spawns the boss at (x, z) facing +z, as the final wave does. */
 function spawnBoss(x: number, z: number): number {
   const i = zSpawn(3, x, z, true);
-  G.bossId = Z.id[i];
+  G.bossId = zId(i);
   Z.yaw[i] = 0;
   bossSpawned();
   return i;

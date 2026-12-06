@@ -1,6 +1,7 @@
 // Game state shared by every sim module: resources, wave clock, win / lose flags; no sim imports (a leaf).
 import { ECO_TICK, FIRST_WAVE, START, WAVES } from './data/game.ts';
 import { E, EV } from './events.ts';
+import type { ZombieId } from './ids.ts';
 import type { ZType } from './zombies.ts';
 
 /** A queued wave zombie: map side 0..3, zombie type, spawn time. */
@@ -36,7 +37,7 @@ export function freshState(diff: number, seed: number) {
     spawnQ: [] as Spawn[],
     /** wave spawn cells per map side, fixed when a wave starts */
     sideCells: [] as number[][],
-    bossId: -1,
+    bossId: -1 as ZombieId | -1,
     bossDead: false,
     finalSpawned: false,
     bossSpawnT: 0,

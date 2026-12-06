@@ -41,6 +41,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/events.ts` Per-step numeric event queue: sim emits, presentation drains.
 - `packages/core/src/hash.test.ts` Tests: hash.
 - `packages/core/src/hash.ts` State hashing (FNV-1a) for replay and save/load tests.
+- `packages/core/src/id.ts` `Id<Tag>` branded entity id type.
 - `packages/core/src/index.ts` @wc3dev/core public API: math, rng, noise, step loop, commands, events, SoA, heaps, hashes. No three.js, no DOM.
 - `packages/core/src/keyed.test.ts` Tests: withKeys keys, fields, order and types.
 - `packages/core/src/keyed.ts` withKeys: data table entries get their property name as a typed `key`.
@@ -271,6 +272,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/sel-panel.tsx` selection panel: building actions, soldiers, idle help.
 - `games/bastion3d/src/hud/state.ts` HUD signals (tick, menu, end, boss, confirm bar), `msg()`, tooltip state.
 - `games/bastion3d/src/hud/top-bar.tsx` top bar: resources, population, wave timer, kills, wave / speed / sound buttons.
+- `games/bastion3d/src/ids.ts` entity id kinds (`BuildingId`, `SoldierId`, `ZombieId`: core `Id` brands).
 - `games/bastion3d/src/interp.test.ts` Vitest: previous-step poses (render interpolation) follow their entity.
 - `games/bastion3d/src/main.ts` init, HUD mount, frame loop (fixed steps + rendering), debug handle.
 - `games/bastion3d/src/materials.ts` shared materials (M): boss surfaces (bruteMats), triplanar surfaces incl. cloth and burlap (triMat); SURF_MAT: every triplanar surface, iron and window glow in one.

@@ -6,25 +6,26 @@ import { WAVES } from './data/game.ts';
 import type { UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { callWaveNow, G } from './game-state.ts';
+import type { BuildingId, SoldierId } from './ids.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
 import { SOL, trainApply, trainCheck, uOrder } from './units.ts';
 import { upgradeApply, upgradeCheck } from './upgrade.ts';
 
 export type Cmd =
   | { t: 'build'; key: BuildingKey; x: number; z: number }
-  | { t: 'demolish'; id: number }
-  | { t: 'order'; ids: number[]; x: number; z: number }
-  | { t: 'rally'; id: number; x: number; z: number }
-  | { t: 'train'; id: number; unit: UnitKey }
-  | { t: 'repair'; ids: number[] }
-  | { t: 'upgrade'; id: number }
+  | { t: 'demolish'; id: BuildingId }
+  | { t: 'order'; ids: SoldierId[]; x: number; z: number }
+  | { t: 'rally'; id: BuildingId; x: number; z: number }
+  | { t: 'train'; id: BuildingId; unit: UnitKey }
+  | { t: 'repair'; ids: BuildingId[] }
+  | { t: 'upgrade'; id: BuildingId }
   | { t: 'callWave' };
 
 type World = typeof G;
-const bld = (id: number): Building | undefined => BLD[id];
-const alive = (id: number): Building | undefined => (bld(id)?.alive ? bld(id) : undefined);
-const soldiers = (ids: readonly number[]) => SOL.filter((s) => s.alive && ids.includes(s.id));
-const buildings = (ids: readonly number[]): Building[] => ids.map(bld).filter((b) => b !== undefined);
+const bld = (id: BuildingId): Building | undefined => BLD[id];
+const alive = (id: BuildingId): Building | undefined => (bld(id)?.alive ? bld(id) : undefined);
+const soldiers = (ids: readonly SoldierId[]) => SOL.filter((s) => s.alive && ids.includes(s.id));
+const buildings = (ids: readonly BuildingId[]): Building[] => ids.map(bld).filter((b) => b !== undefined);
 
 const TABLE: CommandTable<World, Cmd> = {
   build: {

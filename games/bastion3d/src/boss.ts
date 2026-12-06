@@ -132,4 +132,4 @@ function walk(i: number, dt: number): void {
   Z.z[i] = nz;
 }
 /** Slot of the live boss, or -1. */
-export const bossIndex = (): number => (G.bossId < 0 ? -1 : zIndexOf(G.bossId));
+export const bossIndex = (): number => (G.bossId === -1 ? -1 : zIndexOf(G.bossId));

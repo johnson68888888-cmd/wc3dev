@@ -7,10 +7,11 @@ import { E, EV } from './events.ts';
 import { astar, nearestFree, type Path } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
+import type { SoldierId, ZombieId } from './ids.ts';
 import { SR } from './sim-rng.ts';
 
 export interface Soldier {
-  id: number;
+  id: SoldierId;
   /** index in SOL; zombies keep it as their target */
   slot: number;
   def: UnitDef;
@@ -36,7 +37,7 @@ export interface Soldier {
   vx: number;
   vz: number;
   /** target zombie id and its last known index */
-  tid: number;
+  tid: ZombieId | -1;
   tzi: number;
   stuck: number;
   /** order goal */
@@ -67,7 +68,7 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
   const cd = SR.units() * 0.5; // draw order matters for determinism: cd, ph, vr
   const ph = SR.units() * TAU;
   const s: Soldier = {
-    id: SOL_IDS.next++,
+    id: SOL_IDS.next++ as SoldierId,
     slot: 0,
     def,
     x,

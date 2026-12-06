@@ -5,6 +5,7 @@ import type { UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { G, gameOver } from './game-state.ts';
 import { FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData } from './grid.ts';
+import type { BuildingId } from './ids.ts';
 import { SR } from './sim-rng.ts';
 import { Z, zEach, zSpawn } from './zombies.ts';
 
@@ -13,7 +14,7 @@ export type Stats = BuildingDef & Partial<Pick<LevelDef, 'model'>>;
 
 export interface Building {
   /** index in BLD */
-  id: number;
+  id: BuildingId;
   def: BuildingDef;
   x: number;
   z: number;
@@ -106,7 +107,7 @@ export function placeBuilding(key: BuildingKey, x: number, z: number, instant = 
   const def: BuildingDef = BDEF[key];
   const fp = footprint(def, x, z);
   const b: Building = {
-    id: BLD.length,
+    id: BLD.length as BuildingId,
     def,
     x: fp.cx,
     z: fp.cz,

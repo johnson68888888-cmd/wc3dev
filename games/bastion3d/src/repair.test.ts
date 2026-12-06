@@ -4,10 +4,11 @@ import { BLD, type Building, bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { G } from './game-state.ts';
+import type { BuildingId } from './ids.ts';
 import { damagedBuildings, repairCost, repairTargets } from './repair.ts';
 import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 
-const ids = (list: { id: number }[]) => list.map((b) => b.id);
+const ids = (list: Building[]): BuildingId[] => list.map((b) => b.id);
 
 test('repair: costs half the build cost times missing hp, finishes within 7 s', () => {
   freshGame();

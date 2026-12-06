@@ -7,7 +7,7 @@ import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, cellX, cellZ, gBlock, NN, WORLD_SEED } from './grid.ts';
 import { SR } from './sim-rng.ts';
-import { Z, zSpawn } from './zombies.ts';
+import { Z, zId, zSpawn } from './zombies.ts';
 
 /** Zombies in wave k (difficulty applied). */
 export function waveSize(k: number): number {
@@ -159,7 +159,7 @@ export function spawnFromQueue(): void {
   const cells = G.sideCells[G.bossSide];
   const c = cells[Math.floor(SR.waves() * cells.length)];
   const i = zSpawn(3, cellX(c), cellZ(c), true, WAVES);
-  G.bossId = Z.id[i];
+  G.bossId = zId(i);
   bossSpawned();
   EV.emit(E.bossSpawn, Z.x[i], 0, Z.z[i]);
 }
