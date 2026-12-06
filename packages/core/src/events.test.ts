@@ -12,3 +12,9 @@ it('emits past capacity and clears', () => {
   ev.clear();
   expect(ev.n).toBe(0);
 });
+
+it('a queue created empty still keeps its events', () => {
+  const ev = createEvents(0);
+  ev.emit(3, 1, 2, 3, 4, 5);
+  expect([ev.n, ev.kind[0], ev.v[0], ev.id[0]]).toEqual([1, 3, 4, 5]);
+});
