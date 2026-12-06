@@ -33,9 +33,10 @@ sieging the camp within budget; `smoke.spec.ts`).
 
 ## Rendering
 
-- Constant light count: adding or removing a light recompiles every lit material (bastion3d: 13 pipelines, an 8 s
-  SwiftShader frame, when one building caught fire). Pool lights (always in the scene, intensity 0 when free) and
-  move them to where they matter (`flames.ts`: nearest flames).
+- Constant light set: adding, removing, showing or hiding a light (or its parent) recompiles every lit material
+  (bastion3d: 13 pipelines, an 8 s SwiftShader frame, when one building caught fire). Pool lights (always in the
+  scene, intensity 0 when free) and move them to where they matter (`flames.ts`: nearest flames; `BruteRig.shown`
+  hides the boss's lights the same way).
 - Repeated objects: InstancedMesh / BatchedMesh. Merge static geometry. Share materials from the material library;
   never clone per instance.
 - Large-scale animation and particles on the GPU (TSL compute + storage buffers); CPU uploads only what changed.
@@ -52,8 +53,6 @@ sieging the camp within budget; `smoke.spec.ts`).
   and unculled compiles all pipelines (main, shadow, post) behind the loading screen, so first appearances don't
   stutter. No async precompile before it (`docs/notes/three.md`). `expectPipelines` (e2e-utils) counts
   pipelines compiled after load: none allowed (bastion3d: 19 late pipelines → 0; boss arrival 10 → 0).
-- The set of lights shown is part of every lit pipeline: showing or hiding a light (or its parent) recompiles every
-  lit material. Lights stay in the scene; switch one off with intensity 0 (`BruteRig.shown` hides the boss this way).
 - Per-material numbers (colours, noise scale, bump, layer index) are uniforms (`uniform(x)`, `uRgb([r, g, b])`), not
   constants in the node graph: materials of one kind then share a shader program, so fewer compiles at load (boss
   viewer: 52 → 43 pipelines). Constants only where they change the structure (`kind` branches, features).
@@ -73,9 +72,9 @@ sieging the camp within budget; `smoke.spec.ts`).
   `npm run alloc:sim -- <module.ts> <setup> <step>` (bundles with rolldown, as Vitest's module transform changes
   inlining) over many runs, not once. In bastion3d's per-zombie loop, one more call in `move` (a shared slide
   helper) made the step allocate 36–90 KB, so the zombie slide stays inline; the bench fails a siege step over
-  12 KB. Lukewarm per-frame code (a loop over a few items) stays in V8's mid
-  tier, which inlines little: a few hundred bytes per frame there are harmless; fix per-entity loops.
-  A row marked "deoptimized while sampling" is warm-up churn (new code paths, e.g. the first deaths of a fresh
+  12 KB. Lukewarm per-frame code (a loop over a few items) stays in V8's mid tier, which inlines little: a few
+  hundred bytes per frame there are harmless; fix per-entity loops. Rows inside three (uniform binding, attribute
+  updates, a light cache key rebuilt per draw call) scale with draw calls, not entities. A row marked "deoptimized while sampling" is warm-up churn (new code paths, e.g. the first deaths of a fresh
   horde, drop code to a tier that boxes doubles): sample later with `--warm`, as software GL reaches them slowly.
 - Load time: `npm run loadtime -- <page.html>... [--runs 3]` (a fresh browser per run, median; for an A/B, write
   the old page with `git show HEAD:dist/<game>.html` outside the repo). Poll `__ready` on a timer, not per frame:

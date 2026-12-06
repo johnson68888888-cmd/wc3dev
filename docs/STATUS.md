@@ -69,8 +69,8 @@ Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 H
 Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails above it).
 Allocation: a siege step with 3000 zombies allocates ≈ 6 KB (`npm run alloc:sim`; the seeded rng's boxed results),
 down from 17–90 KB once the soldier scans stopped passing doubles and the zombie slide stayed inline; the bench fails
-a step over 12 KB. Per frame (`npm run alloc -- <game>`, software
-GL, 3000-zombie horde) the rest is three's render: uniform binding and attribute updates, ≈ 0.2 MB per frame.
+a step over 12 KB. Per frame (`npm run alloc -- <game>`, software GL, 3000-zombie horde) ≈ 0.3 MB: zombie instance
+fill ≈ 35 KB, the rest three's render (uniform binding, attribute updates, per draw call).
 
 ## Tests
 
