@@ -26,10 +26,11 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   TSL noise), `devtools` (perf HUD, error overlay, Vite plugin, frame cost). No `ui` package yet (CLAUDE.md §3): the
   games' Preact HUDs share no component; extract one when a second game needs it.
 - **bastion3d**: sim is strict TS without DOM / three (`tsconfig.sim.json`, checked); every change goes through
-  `command()` (recorded log), sim emits events that `present.ts` turns into fx / sound / UI; numbers in `data/*.ts` (UI
-  texts format them: `hud/describe.ts`); seeded rng streams, fixed 20 Hz step, `stateHash()`, replay from seed +
-  commands; save / load (structured clone, IndexedDB, autosave on hide); views interpolate between steps (`loop.alpha`).
-  HUD and menus are Preact (`src/hud/`). `#nodraw` runs the game without rendering.
+  `command()` (recorded log), sim emits events that `present.ts` turns into fx / sound / UI (one effect recipe per
+  event: `data/event-fx.ts`); numbers in `data/*.ts` (UI texts format them: `hud/describe.ts`); seeded rng streams,
+  fixed 20 Hz step, `stateHash()`, replay from seed + commands; save / load (structured clone, IndexedDB, autosave on
+  hide); views interpolate between steps (`loop.alpha`). HUD and menus are Preact (`src/hud/`), colours are CSS
+  palette variables (`style/base.css`). `#nodraw` runs the game without rendering.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`
