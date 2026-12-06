@@ -18,7 +18,7 @@ function Hud(): JSX.Element {
       <div id="bottom" class="hud">
         <SelPanel />
         <BuildBar />
-        <canvas id="mini" width={HUD.miniPx} height={HUD.miniPx} aria-label="小地图，点击移动视角" />
+        <canvas id="mini" width={HUD.miniPx} height={HUD.miniPx} aria-label="小地图，点击移动视角，右键下令" />
       </div>
       <SelBox />
       <TouchConfirm />
