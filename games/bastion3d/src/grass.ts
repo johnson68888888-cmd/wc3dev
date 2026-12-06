@@ -20,7 +20,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
-import { WIND } from './data/terrain.ts';
+import { GRASS, WIND } from './data/terrain.ts';
 import { CELL, cellIdx, gBlock } from './grid.ts';
 import { onDetail, scene } from './render.ts';
 import { mapUV, siteTex } from './site.ts';
@@ -31,8 +31,8 @@ import { windSway } from './wind.ts';
 function tuftGeo(): THREE.BufferGeometry {
   const q: THREE.BufferGeometry[] = [];
   for (let k = 0; k < 3; k++) {
-    const g = new THREE.PlaneGeometry(0.75, 0.55);
-    g.translate(0, 0.275, 0);
+    const g = new THREE.PlaneGeometry(GRASS.cardW, GRASS.cardH);
+    g.translate(0, GRASS.cardH / 2, 0);
     g.rotateY((k * Math.PI) / 3);
     q.push(g);
   }
@@ -44,13 +44,19 @@ function tufts(geo: THREE.InstancedBufferGeometry): void {
   const r = rng(5);
   const at: number[] = [];
   const col: number[] = [];
-  for (let i = 0; i < 160000 && at.length < 60000 * 4; i++) {
-    const x = (r() - 0.5) * 190;
-    const z = (r() - 0.5) * 190;
+  for (let i = 0; i < GRASS.tries && at.length < GRASS.max * 4; i++) {
+    const x = (r() - 0.5) * GRASS.span;
+    const z = (r() - 0.5) * GRASS.span;
     const g = splatAt(x, z, 0);
     const cc = cellIdx(x, z);
-    if (cc < 0 || gBlock[cc] === CELL.tree || g < 0.3 + r() * 0.5 || splatAt(x, z, 2) > 0.2) continue;
-    const s = 0.6 + r() * 0.8 * g;
+    if (
+      cc < 0 ||
+      gBlock[cc] === CELL.tree ||
+      g < GRASS.minGrass + r() * GRASS.grassRange ||
+      splatAt(x, z, 2) > GRASS.maxCobble
+    )
+      continue;
+    const s = GRASS.scale + r() * GRASS.scaleRange * g;
     const a = r() * TAU;
     const v = 0.75 + 0.5 * ((a * 3.1) % 1);
     at.push(x, z, s, a);
@@ -66,7 +72,7 @@ function grassPosition(): THREE.Node<'vec3'> {
   const at = attribute<'vec4'>('aAt', 'vec4');
   const sy = attribute<'vec4'>('aCol', 'vec4').w;
   const st = texture(siteTex, mapUV(at.xy)).level(float(0));
-  const keep = smoothstep(0.25, 0.55, st.r).oneMinus();
+  const keep = smoothstep(...GRASS.trample, st.r).oneMinus();
   const p = positionGeometry;
   const h = uv().y.mul(uv().y);
   const w = windSway(at.x, at.y, h, WIND.grass);

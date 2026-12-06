@@ -257,7 +257,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/fx.ts` effect numbers: particle pools, bursts, boss breath, smoke, embers, impacts (rings, flash, debris, blood decals), boss feel.
 - `games/bastion3d/src/data/game.ts` game numbers: start resources and rangers, economy tick, wave schedule and mix, dormant groups, projectile flight (FLIGHT).
 - `games/bastion3d/src/data/map.ts` map numbers: world seed, forest layout (density, camp clearing, lone trees, border), groves near the camp.
-- `games/bastion3d/src/data/terrain.ts` terrain look: ground grid (GROUND), hills, ground shading, roads, forest cells / LOD (FOREST_CELLS), wind sway, decorative rocks.
+- `games/bastion3d/src/data/terrain.ts` terrain look: ground grid (GROUND), hills, ground shading, roads, forest cells / LOD (FOREST_CELLS), wind sway, grass tufts, decorative rocks.
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time; shared behaviour (SOLDIER).
 - `games/bastion3d/src/data/view.ts` View-only tuning: detail levels, zombie / soldier drawing, corpse sinking, night stage, unit overlays, flames, building fx, RTS camera, moon shadow box, shake, placement range ring, event presentation timings, minimap.
 - `games/bastion3d/src/data/zombies.ts` zombie type ids (ZTYPE) and numbers (ZT), behaviour (ZOMBIE: waking, alarm, retarget, corpses) and boss behaviour (BOSS_DEF).
@@ -271,7 +271,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/gallery.ts` Dev console: `__gallery()` lays out every model variant, `__view` fixes the camera, `__shot`.
 - `games/bastion3d/src/game.ts` game flow: economy ticks, win check, new game.
 - `games/bastion3d/src/game-state.ts` game state `G` (resources, wave clock, win / lose); a leaf every sim module imports.
-- `games/bastion3d/src/grass.ts` 60k instanced grass tufts that sway and collapse where buildings trample the ground.
+- `games/bastion3d/src/grass.ts` instanced grass tufts (GRASS) that sway and collapse where buildings trample the ground.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
 - `games/bastion3d/src/grid.ts` map grid (cells and their CELL occupancy, forest layout, territory, layout version, flow-field dirty flags, sliding collision); no three / DOM.
 - `games/bastion3d/src/ground.ts` ground mesh and TSL material: splat-blended baked layers, contact AO, boss cracks, territory; groundH.

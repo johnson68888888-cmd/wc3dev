@@ -1,4 +1,4 @@
-// Terrain look (view only): ground grid, hills, ground shading, forest cells, wind, roads, decorative rocks.
+// Terrain look (view only): ground grid, hills, ground shading, forest cells, wind, grass, roads, decorative rocks.
 import type { FieldGrid, Hills } from '@wc3dev/procgeo';
 
 /** Terrain grid (procgeo heightField), m: fine over the map (bumps of a few cm), coarsening over the hills. */
@@ -59,6 +59,23 @@ export const WIND = {
   treeFrom: 1,
   grass: { rateX: 1.7, rateZ: 1.3, xByX: 0.3, xByZ: 0.2, zByX: 0.2, ampX: 0.09, ampZ: 0.06 },
 } as const satisfies { tree: WindLook; treeFrom: number; grass: WindLook };
+
+/** Grass tufts (three crossed `cardW` × `cardH` m cards): up to `max` from `tries` spots within ±span / 2 m, kept
+ *  where the splat's grass exceeds `minGrass` + [0, grassRange) and its cobble stays under `maxCobble`; scale
+ *  `scale` + [0, scaleRange) × grass. Building sites flatten them between `trample` (site texture red). */
+export const GRASS = {
+  max: 60_000,
+  tries: 160_000,
+  span: 190,
+  minGrass: 0.3,
+  grassRange: 0.5,
+  maxCobble: 0.2,
+  scale: 0.6,
+  scaleRange: 0.8,
+  cardW: 0.75,
+  cardH: 0.55,
+  trample: [0.25, 0.55],
+} as const;
 
 /** Splat map layout, m. `n` roads leave the camp at `angle` + k × 90° (rad), winding ± `wobble` m with spatial
  *  frequency `wobbleK`; half-width `width` (± `widthNoise`) with an `edge` m soft border; they start `from` m out and
