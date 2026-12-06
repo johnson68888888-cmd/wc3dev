@@ -91,8 +91,8 @@ three's render (< 10 KB per frame) once warm.
 ## Known issues / notes
 
 - Tried and not adopted (slower or no gain; numbers in `git log`): a shared slideMove for zombies and soldiers (not
-  inlined, 2–4 % slower step), a shared `cross()` in `smoothNormals` (+10 % indexed), incremental flow field,
-  pair-once separation, 1 m hash cells, Float32 hash copies, minimap batching.
+  inlined, 2–4 % slower step), incremental flow field, pair-once separation, 1 m hash cells, Float32 hash copies,
+  minimap batching.
 - Soldier orders: `astar` moves a target the soldier cannot reach to the nearest cell of its region
   (`createGridRegions`, relabelled on `LAYOUT.ver`), so no search runs to `maxIter` for nothing.
 - Behaviour-preserving sim refactors: before changing, add a temporary test that dumps `stateHash()` every 100
