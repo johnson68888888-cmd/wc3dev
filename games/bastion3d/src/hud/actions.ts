@@ -6,6 +6,7 @@ import { canvas } from '../render.ts';
 import { damagedBuildings, repairTargets } from '../repair.ts';
 import { sel } from '../selection.ts';
 import { Snd } from '../sound.ts';
+import { fxMarker } from '../unit-view.ts';
 import { SOL } from '../units.ts';
 import { msg, refresh, SESSION } from './state.ts';
 
@@ -42,6 +43,18 @@ export function repairSelected(): void {
   const b = sel.b?.alive ? sel.b : null;
   const list = b ? (b.done ? repairTargets(b) : []) : sel.units.size ? [] : damagedBuildings();
   report(command({ t: 'repair', ids: list.map((x) => x.id) }));
+}
+
+/** Sends the selected soldiers to (x, z), else moves a selected barracks' rally point there; the move marker shows
+ *  when the command is accepted. False when nothing selected takes orders. */
+export function orderSelected(x: number, z: number): boolean {
+  let reason: string;
+  if (sel.units.size) reason = command({ t: 'order', ids: [...sel.units].map((s) => s.id), x, z });
+  else if (sel.b?.def.key === 'barracks') reason = command({ t: 'rally', id: sel.b.id, x, z });
+  else return false;
+  if (reason) report(reason);
+  else fxMarker(x, z);
+  return true;
 }
 
 export function upgradeSelected(): void {

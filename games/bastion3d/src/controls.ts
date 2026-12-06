@@ -6,13 +6,20 @@ import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
 import { BLD } from './buildings.ts';
 import { CAM, camFocus, camPan, camZoomTo, groundAt, input, toScreen } from './camera.ts';
-import { command } from './commands.ts';
 import { BINDINGS } from './data/bindings.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef } from './data/buildings.ts';
 import { TRAIN_ORDER } from './data/units.ts';
 import { CAMERA } from './data/view.ts';
 import { HALF } from './grid.ts';
-import { callWave, demolishSelected, repairSelected, setSpeed, trainSelected, upgradeSelected } from './hud/actions.ts';
+import {
+  callWave,
+  demolishSelected,
+  orderSelected,
+  repairSelected,
+  setSpeed,
+  trainSelected,
+  upgradeSelected,
+} from './hud/actions.ts';
 import { hideTip, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
 import {
   _gp,
@@ -29,7 +36,6 @@ import {
 import { canvas } from './render.ts';
 import { sel } from './selection.ts';
 import { quickLoad, quickSave } from './session.ts';
-import { fxMarker } from './unit-view.ts';
 import { SOL } from './units.ts';
 
 const _ta = new V3();
@@ -113,18 +119,13 @@ function order(g: Gesture): void {
     return;
   }
   if (!groundAt(g.x0, g.y0, _gp)) return;
-  if (sel.units.size) command({ t: 'order', ids: [...sel.units].map((s) => s.id), x: _gp.x, z: _gp.z });
-  else if (sel.b && sel.b.def.key === 'barracks') command({ t: 'rally', id: sel.b.id, x: _gp.x, z: _gp.z });
-  else {
+  if (orderSelected(_gp.x, _gp.z)) {
+    if (isTouch(g)) navigator.vibrate?.(15);
+  } else if (isTouch(g)) {
     // touch, nothing selected: long press on a building selects it
-    if (isTouch(g)) {
-      clickSelect(g.x0, g.y0, false);
-      refresh();
-    }
-    return;
+    clickSelect(g.x0, g.y0, false);
+    refresh();
   }
-  fxMarker(_gp.x, _gp.z);
-  if (isTouch(g)) navigator.vibrate?.(15);
 }
 
 function pan(g: Gesture): void {

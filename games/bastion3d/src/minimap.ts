@@ -6,13 +6,11 @@ import { V3 } from '@wc3dev/procgeo';
 import { bossIndex } from './boss.ts';
 import { BLD } from './buildings.ts';
 import { camFocus, groundAt } from './camera.ts';
-import { command } from './commands.ts';
 import { MINIMAP_BINDINGS } from './data/bindings.ts';
 import { MINIMAP as MM } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { CELL, gBlock, HALF, N, NN, terrData } from './grid.ts';
-import { sel } from './selection.ts';
-import { fxMarker } from './unit-view.ts';
+import { orderSelected } from './hud/actions.ts';
 import { SOL } from './units.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
@@ -44,10 +42,8 @@ export function minimapInit(canvas: HTMLCanvasElement): void {
       camFocus(at.x, at.z);
     },
     order: (g) => {
-      if (!sel.units.size) return;
       toWorld(g);
-      const ids = [...sel.units].map((s) => s.id);
-      if (!command({ t: 'order', ids, x: at.x, z: at.z })) fxMarker(at.x, at.z);
+      orderSelected(at.x, at.z);
     },
   });
 }
