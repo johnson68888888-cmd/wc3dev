@@ -48,6 +48,9 @@ sieging the camp within budget; `smoke.spec.ts`).
   uploads only the first n (`uploadFirst` for other instanced attributes); no scratch Object3D + `setMatrixAt`.
   It hides the mesh at n = 0: three still issues a draw (and shadow draw) for `count = 0`, so start empty meshes with
   `showInstances(mesh, 0)`, not `mesh.count = 0`.
+- Pools of short-lived items (particles, debris, shock rings) keep live rows packed at the front (a dead row takes
+  the last one) and draw / upload only those; slots written now and then (decals, a moved building) upload one item
+  each (`uploadItem`), not the whole buffer.
 - Frustum culling + LOD; lower animation update rate for distant units.
 - Adaptive quality: `autoQuality` (packages/render) steps along one ladder from the median frame interval: pixel
   ratios above 1 first, then game detail levels (`DETAIL` in data: shadow map size, LOD distance) alternating with

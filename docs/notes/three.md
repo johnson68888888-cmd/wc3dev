@@ -23,7 +23,8 @@
   `vec4(rgb, 1).a` still evaluates rgb (no folding), so each noise-coloured material got its own big shadow
   program; `opaque(rgb)` (@wc3dev/render) pins `.a` to a constant: boss 37 → 32 pipelines, ready 16 % sooner.
 - InstancedMesh instancing is applied before `positionNode`; `positionLocal` inside it is already instanced. For
-  custom per-instance data use `Mesh` + `InstancedBufferGeometry` (`instanceCount`) and `attribute('aX')`.
+  custom per-instance data use `Mesh` + `InstancedBufferGeometry` (`instanceCount`) and `attribute('aX')`; outside
+  `positionNode` (e.g. `colorNode`), `instancedDynamicBufferAttribute` on an InstancedMesh works (`ShockRings`).
 - Camera-facing particles: `Sprite` + `SpriteNodeMaterial`, `sprite.count = n`, `positionNode` / `scaleNode` from
   `instancedDynamicBufferAttribute` (WebGPU has no sized points).
 - Vertex-stage texture reads need `.level(float(0))`.
