@@ -64,7 +64,8 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
 ## Resource lifetime
 
 - Whoever creates a three object (geometry, material, texture, render target) disposes it. Views keep an
-  id → object map and return objects to pools when entities disappear.
+  entity → view map and free its instance slots when the entity goes (bastion3d `building-view.ts`); crowds and
+  projectiles are instance lists refilled per frame; short-lived effects reuse fixed pools (particles, lights).
 - Meshes that leave the scene for good go through `release(root)` (packages/render): WebGPURenderer keeps per-object
   uniform buffers until the object's `dispose` event, and shared cached geometry would otherwise keep them (and the
   meshes) alive. Shared geometry / materials are not disposed.
