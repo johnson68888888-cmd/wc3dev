@@ -155,13 +155,13 @@ function nearVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying || i === near.skip) return;
   const d = Math.sqrt(d2) - ZT[Z.type[i]].rad;
   if (d > near.range) return;
-  const s = Z.state[i] === ZSTATE.dormant ? d * 1.3 + 2 : d; // prefer awake zombies
+  const s = Z.state[i] === ZSTATE.dormant ? d * ZOMBIE.dormantFar + ZOMBIE.dormantAdd : d;
   if (s < near.bd) {
     near.bd = s;
     near.best = i;
   }
 }
-/** Nearest living zombie within range of its body, dormant ones counted 30% farther; -1 if none. */
+/** Nearest living zombie within range of its body, dormant ones ranked farther (ZOMBIE.dormantFar); -1 if none. */
 export function zNearest(x: number, z: number, range: number): number {
   return zNearestExcept(x, z, range, -1);
 }

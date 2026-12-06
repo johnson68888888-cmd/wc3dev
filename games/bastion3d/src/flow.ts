@@ -2,6 +2,7 @@
 import { hypot } from '@wc3dev/core';
 import { createFlowField, createGridAStar, createGridRegions, nearestOpen } from '@wc3dev/rts/sim';
 import { BLD } from './buildings.ts';
+import { SOLDIER } from './data/units.ts';
 import { FLOW_DEF } from './data/zombies.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, LAYOUT, N } from './grid.ts';
 
@@ -87,13 +88,14 @@ function stringPull(path: readonly number[], sx: number, sz: number, tx: number,
 }
 function losFree(x0: number, z0: number, x1: number, z1: number): boolean {
   const d = hypot(x1 - x0, z1 - z0);
-  const n = Math.ceil(d / 0.35);
+  const n = Math.ceil(d / SOLDIER.pathProbe);
+  const r = SOLDIER.pathClear;
   for (let i = 1; i <= n; i++) {
     const t = i / n;
     const x = x0 + (x1 - x0) * t;
     const z = z0 + (z1 - z0) * t;
-    if (blockedAt(x + 0.3, z + 0.3) || blockedAt(x - 0.3, z + 0.3)) return false;
-    if (blockedAt(x + 0.3, z - 0.3) || blockedAt(x - 0.3, z - 0.3)) return false;
+    if (blockedAt(x + r, z + r) || blockedAt(x - r, z + r)) return false;
+    if (blockedAt(x + r, z - r) || blockedAt(x - r, z - r)) return false;
   }
   return true;
 }

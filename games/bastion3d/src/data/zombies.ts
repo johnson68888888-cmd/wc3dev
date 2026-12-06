@@ -71,6 +71,9 @@ export const ZOMBIE = {
   /** active: pick the nearest soldier within solRange m every retarget..2·retarget s */
   retarget: 0.25,
   solRange: 7,
+  /** shooters rank a dormant zombie as if dormantFar × its distance + dormantAdd m away, so awake ones go first */
+  dormantFar: 1.3,
+  dormantAdd: 2,
   /** corpses stay this many s (the boss: bossCorpseT) */
   corpseT: 3.4,
   bossCorpseT: 6,
