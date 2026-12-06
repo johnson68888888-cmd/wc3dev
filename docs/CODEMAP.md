@@ -195,6 +195,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/_template/src/data/bindings.ts` Input action bindings.
 - `games/_template/src/data/game.ts` All tuning numbers.
 - `games/_template/src/data/view.ts` View numbers: camera, lights, colours, effect sizes.
+- `games/_template/src/design.test.ts` Vitest: DESIGN.md numbers match data/game.ts.
 - `games/_template/src/errors.ts` first import of the entry: starts the devtools error overlay.
 - `games/_template/src/events.ts` Event kinds.
 - `games/_template/src/hud.tsx` Preact HUD (score, time, start / continue / game-over dialog).
