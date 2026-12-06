@@ -10,12 +10,13 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `.github/workflows/ci.yml` on every push: check + bench, and build + Playwright on 4 machines (the budget test alone, the rest in 3 shards) (one run per branch; a newer push replaces the queued one)
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
 - `scripts/browser.ts` Chromium launch settings (software WebGL) shared by Playwright and the measuring scripts.
-- `scripts/alloc.ts` `npm run alloc -- <game>`: unminified build + Chromium heap sampling, top allocation sites per frame.
+- `scripts/alloc.ts` `npm run alloc -- <game>`: unminified build + Chromium heap sampling, top allocation sites per frame (deopted ones marked).
 - `scripts/loadtime.ts` `npm run loadtime -- <page.html>...`: fresh browser per run, ms to `__ready` / +3 frames, median.
 - `scripts/check.ts` `npm run check`: Biome, tsc (+ each game's sim tsconfig), knip, Vitest in parallel; prints failures only.
 - `scripts/docs.test.ts` Vitest: purpose line atop each source file, CODEMAP complete and current, package READMEs ≤ 40
   lines naming every exported value, file names in Markdown docs exist.
-- `scripts/new-game.ts` `npm run new-game <name>`: copies games/_template to games/<name>, renames, installs.
+- `scripts/new-game.ts` `npm run new-game <name>`: copies games/_template to games/<name>, renames `_template` in every file, installs.
+- `scripts/new-game.test.ts` Vitest: the copy leaves no `_template` behind and skips node_modules.
 
 ## packages
 - `packages/brute/README.md` @wc3dev/brute API and example.
