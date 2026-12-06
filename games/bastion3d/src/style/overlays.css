@@ -82,7 +82,7 @@
   padding: 12px;
   border-radius: 8px;
   background: var(--ember);
-  color: #1a0d04;
+  color: var(--on-ember);
   font-size: 16px;
   font-weight: 600;
   letter-spacing: 0.3em;

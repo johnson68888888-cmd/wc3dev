@@ -45,7 +45,7 @@
 }
 #tconf #t-ok {
   background: var(--ember);
-  color: #1a0d04;
+  color: var(--on-ember);
   font-weight: 600;
 }
 #tconf #t-ok:disabled {
@@ -184,8 +184,8 @@
 #box {
   position: fixed;
   z-index: 3;
-  border: 1px solid #9fd36b;
-  background: rgba(159, 211, 107, 0.08);
+  border: 1px solid var(--wood);
+  background: rgb(from var(--wood) r g b / 0.08);
   pointer-events: none;
 }
 #sel h3 .lv {

@@ -72,7 +72,7 @@
 }
 .speed button[aria-pressed="true"] {
   background: var(--ember);
-  color: #1a0d04;
+  color: var(--on-ember);
 }
 .tbtn {
   padding: 5px 10px;
