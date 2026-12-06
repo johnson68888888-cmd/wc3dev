@@ -13,7 +13,7 @@ const within = (r: number, x: number, z: number) => (s: Soldier) => Math.hypot(s
 /** Smallest distance between two live soldiers. */
 function minGap(): number {
   const l = live();
-  let m = Infinity;
+  let m = Number.POSITIVE_INFINITY;
   for (let i = 0; i < l.length; i++)
     for (let j = i + 1; j < l.length; j++) m = Math.min(m, Math.hypot(l[i].x - l[j].x, l[i].z - l[j].z));
   return m;

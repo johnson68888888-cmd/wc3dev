@@ -161,8 +161,8 @@ export class InstanceCells {
 export function instancesBox(part: Box3, ids: readonly number[], matrices: readonly Matrix4[]): Box3 {
   const c = part.getCenter(new Vector3());
   const h = part.getSize(new Vector3()).multiplyScalar(0.5);
-  const lo = [Infinity, Infinity, Infinity];
-  const hi = [-Infinity, -Infinity, -Infinity];
+  const lo = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+  const hi = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
   for (const id of ids) {
     const e = matrices[id].elements;
     // centre moves with the matrix; the half extents through its absolute 3 x 3 part (exact for an affine matrix)

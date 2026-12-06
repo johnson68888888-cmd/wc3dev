@@ -20,7 +20,7 @@ const meshes = (c: InstanceCells): InstancedMesh[] => c.group.children as Instan
 
 const levels = [
   { parts: [{ geo, mat }], until: 30, castShadow: true },
-  { parts: [{ geo, mat }], until: Infinity },
+  { parts: [{ geo, mat }], until: Number.POSITIVE_INFINITY },
 ];
 
 describe('InstanceCells', () => {
@@ -60,7 +60,7 @@ describe('InstanceCells', () => {
   });
 
   it('puts every mesh on the given layer only (shadow-only casters)', () => {
-    const casterLevel = [{ parts: [{ geo, mat }], until: Infinity, castShadow: true }];
+    const casterLevel = [{ parts: [{ geo, mat }], until: Number.POSITIVE_INFINITY, castShadow: true }];
     const c = new InstanceCells(casterLevel, [at(0, 0), at(50, 0)], null, { size: 10, layer: SHADOW_LAYER });
     c.update({ x: 0, y: 0, z: 0 });
     expect(meshes(c)).toHaveLength(2);
@@ -81,7 +81,7 @@ it('draws variant parts for their own instances only, shared parts for all, and 
   const near = [0, 1, 2].map((variant) => ({ geo, mat, variant }));
   const lv = [
     { parts: near, until: 30 },
-    { parts: [{ geo, mat }], until: Infinity },
+    { parts: [{ geo, mat }], until: Number.POSITIVE_INFINITY },
   ];
   const c = new InstanceCells(lv, [at(0, 0), at(1, 0), at(2, 0)], null, { size: 10, variants: [0, 1, 0] });
   expect(meshes(c).map((x) => x.count)).toEqual([2, 1, 3]);

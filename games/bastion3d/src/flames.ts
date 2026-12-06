@@ -52,7 +52,7 @@ function placeLights(t: number): void {
   frame++;
   for (const L of lights) {
     let best: Flame | null = null;
-    let bd = Infinity;
+    let bd = Number.POSITIVE_INFINITY;
     for (const f of flames) {
       if (!f.lit || f.took === frame) continue;
       const d = f.anchor.getWorldPosition(_wp).distanceToSquared(camera.position);

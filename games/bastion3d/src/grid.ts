@@ -89,7 +89,7 @@ function forestAt(r: () => number, x: number, z: number): boolean {
   // the offsets only pick a patch of noise, like a seed
   const f = fbm3(x * F.freq + 31, 0, z * F.freq - 17, 4) + F.detail * noise3(x * F.detailFreq, 3, z * F.detailFreq);
   let th = F.threshold - F.denser * smooth(F.denseFrom, F.denseTo, d);
-  if (d < F.clearR) th = Infinity;
+  if (d < F.clearR) th = Number.POSITIVE_INFINITY;
   else if (d < F.edgeR) th += (F.edgeR - d) * F.edgeRamp;
   let tree = f > th;
   if (!tree && d > F.loneFrom && r() < F.loneOdds) tree = true;

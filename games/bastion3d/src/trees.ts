@@ -101,7 +101,7 @@ function add(c: InstanceCells, list = mainCells): InstanceCells {
 }
 /** Visible cells: near / far LOD by distance; they cast no shadows themselves. */
 function visibleCells(m: THREE.Matrix4[], f: ForestSet): InstanceCells {
-  const far: CellLevel = { parts: f.far ? [f.far] : [], until: Infinity };
+  const far: CellLevel = { parts: f.far ? [f.far] : [], until: Number.POSITIVE_INFINITY };
   const levels = f.near ? [{ parts: [f.near], until: FOREST.farAt }, far] : [far];
   return add(new InstanceCells(levels, m, f.tint ?? null, { size: f.size ?? FOREST.cell, receiveShadow: true }));
 }
@@ -110,7 +110,7 @@ function visibleCells(m: THREE.Matrix4[], f: ForestSet): InstanceCells {
 function shadowCells(m: THREE.Matrix4[], parts: CellPart[], distant: CellPart[], size: number): InstanceCells {
   const levels = [
     { parts, until: FOREST.farAt, castShadow: true },
-    { parts: distant, until: Infinity, castShadow: true },
+    { parts: distant, until: Number.POSITIVE_INFINITY, castShadow: true },
   ];
   return add(new InstanceCells(levels, m, null, { size, layer: SHADOW_LAYER }), shadowOnly);
 }
@@ -152,13 +152,13 @@ function pineForest(list: readonly TreeAt[], fol: THREE.Material): void {
   const opts = { size: FOREST.cell, receiveShadow: true, variants };
   const fols = [
     { parts: near('fol', fol), until: FOREST.farAt },
-    { parts: [{ geo: far.fol, mat: fol }], until: Infinity },
+    { parts: [{ geo: far.fol, mat: fol }], until: Number.POSITIVE_INFINITY },
   ];
   add(new InstanceCells(fols, m, list.map(tintOf), opts));
   // trunks are hidden under the canopy beyond FOREST.farAt
   const trunks = [
     { parts: near('trunk', M.bark), until: FOREST.farAt },
-    { parts: [], until: Infinity },
+    { parts: [], until: Number.POSITIVE_INFINITY },
   ];
   add(new InstanceCells(trunks, m, null, opts));
   shadowCells(m, [{ geo: far.fol, mat: fol }], [{ geo: distant.fol, mat: fol }], FOREST.shadowCell);

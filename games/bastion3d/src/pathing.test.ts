@@ -33,7 +33,7 @@ test('a closed palisade ring stays reachable; walkers break in', () => {
   freshGame(true);
   const ring = wallRing('wall', 89, 89, 103, 103);
   computeFlow();
-  expect(fDist[cellIdx(...freeNear(0, 30))]).toBeLessThan(Infinity);
+  expect(fDist[cellIdx(...freeNear(0, 30))]).toBeLessThan(Number.POSITIVE_INFINITY);
   for (let k = 0; k < 6; k++) zSpawn(ZTYPE.walker, ...freeNear(-1 + k * 0.5, 16), true);
   expect(runSim(90, () => ring.some((b) => !b.alive))).toBe(true);
   const inside = () => {
