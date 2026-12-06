@@ -24,7 +24,7 @@ import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
-import { menuOpen } from './hud/state.ts';
+import { menuOpen, SESSION } from './hud/state.ts';
 import { minimapBase } from './minimap.ts';
 import { place, placeUpdate, startPlace } from './place.ts';
 import { presentEvents } from './present.ts';
@@ -62,10 +62,10 @@ const perf = perfHud(renderer);
 function frame(rdt: number): void {
   GU.uTime.value += rdt;
   const t0 = performance.now();
-  if (G.started) {
-    loop.advance(rdt * G.speed, stepAndPresent);
+  if (SESSION.started) {
+    loop.advance(rdt * SESSION.speed, stepAndPresent);
     presentEvents();
-    stepFx(rdt * G.speed);
+    stepFx(rdt * SESSION.speed);
   } else stepFx(rdt);
   const t1 = performance.now();
   renderFrame(rdt);
@@ -77,7 +77,7 @@ function startTests(): void {
   setTimeout(() => runTests(renderFrame), 50);
 }
 function renderFrame(rdt: number): void {
-  const a = G.started ? loop.alpha : 1;
+  const a = SESSION.started ? loop.alpha : 1;
   camUpdate(rdt);
   camera.updateMatrixWorld();
   frustumUpdate();
@@ -89,11 +89,11 @@ function renderFrame(rdt: number): void {
   zRender(a);
   uRender(rdt, a);
   bRenderBars();
-  bView(G.speed > 0 ? rdt * G.speed : 0);
+  bView(SESSION.speed > 0 ? rdt * SESSION.speed : 0);
   projView(a);
   hpEnd();
   blobEnd();
-  bossView(G.speed > 0 ? rdt * G.speed : 0, a);
+  bossView(SESSION.speed > 0 ? rdt * SESSION.speed : 0, a);
   hudUpdate(rdt);
   controlsUiUpdate();
   renderer.info.reset();
@@ -111,6 +111,7 @@ runFrames(renderer, frame, {
 // debugging handle (console): __dbg.G, __dbg.CAM ...
 window.__dbg = {
   G,
+  SESSION,
   Z,
   ZS,
   CAM,

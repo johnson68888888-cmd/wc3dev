@@ -9,7 +9,7 @@ test('same seed and inputs give the same state hash', async ({ page }) => {
     const d = __dbg;
     const run = (seed) => {
       d.newGame(1, seed);
-      d.G.speed = 0;
+      d.SESSION.speed = 0;
       d.G.gold = d.G.wood = 5000;
       d.G.nextWave = 20;
       d.placeBuilding('tower', 7, 7, true);
@@ -36,7 +36,7 @@ test('replaying the command log from the seed reproduces the game', async ({ pag
   const r = await page.evaluate(`(() => {
     const d = __dbg;
     d.newGame(1, 11);
-    d.G.speed = 0;
+    d.SESSION.speed = 0;
     const why = [];
     for (let i = 0; i < 2400; i++) {
       if (i === 0) why.push(d.command({ t: 'build', key: 'tower', x: 7, z: 7 }));

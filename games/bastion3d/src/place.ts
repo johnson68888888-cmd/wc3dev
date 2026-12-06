@@ -12,7 +12,7 @@ import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey } from './data/buil
 import { G } from './game-state.ts';
 import { CELL, cellIdx, gBld, gBlock, HALF, N, terrData } from './grid.ts';
 import { showPlaceTip } from './hud/place-tip.tsx';
-import { hideTip, msg, refresh } from './hud/state.ts';
+import { hideTip, msg, refresh, SESSION } from './hud/state.ts';
 import { scene } from './render.ts';
 import { sel, selPrune } from './selection.ts';
 import { Snd } from './sound.ts';
@@ -55,7 +55,7 @@ scene.add(rangeRing);
 export const _gp = new V3();
 
 export function startPlace(key: BuildingKey): void {
-  if (!G.started || G.over) return;
+  if (!SESSION.started || G.over) return;
   if (place.key === key) {
     cancelPlace();
     return;

@@ -12,6 +12,9 @@ export function refresh(): void {
 /** aria-pressed value ("false" must be spelled out, not dropped) */
 export const pressed = (on: boolean): 'true' | 'false' => (on ? 'true' : 'false');
 
+/** The page session, not the game (neither saved nor hashed): a game is running; sim speed, 0 = paused. */
+export const SESSION = { started: false, speed: 1 };
+
 export const menuOpen = signal(true);
 /** a quick save exists: the menu offers to continue */
 export const canContinue = signal(false);

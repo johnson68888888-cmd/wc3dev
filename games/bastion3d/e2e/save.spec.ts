@@ -7,11 +7,11 @@ test('K saves, L loads; the menu offers to continue; no storage: K says so', asy
   const errors = await watchErrors(page);
   await openGame(page, 'bastion3d', '#nodraw');
   await page.click('#b-start');
-  await page.evaluate(`__dbg.command({ t: 'build', key: 'tower', x: 7, z: 7 }); __dbg.G.speed = 0;`);
+  await page.evaluate(`__dbg.command({ t: 'build', key: 'tower', x: 7, z: 7 }); __dbg.SESSION.speed = 0;`);
   const savedStep = (await page.evaluate('__dbg.G.step')) as number;
   await page.keyboard.press('KeyK');
   await expect(page.locator('#msgs')).toContainText('已存档', { timeout: 20_000 });
-  await page.evaluate('__dbg.G.speed = 3');
+  await page.evaluate('__dbg.SESSION.speed = 3');
   await page.waitForFunction(`__dbg.G.step > ${savedStep + 120}`);
   await page.keyboard.press('KeyL');
   await expect(page.locator('#msgs')).toContainText('已读档', { timeout: 20_000 });

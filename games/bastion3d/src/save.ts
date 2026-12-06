@@ -7,7 +7,7 @@ import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { UDEF, type UnitKey } from './data/units.ts';
 import { EV } from './events.ts';
 import { fDist, fNext } from './flow.ts';
-import { G } from './game-state.ts';
+import { G, type Game } from './game-state.ts';
 import { FLOW, gBld, gBlock, gClaim, LAYOUT, terrData } from './grid.ts';
 import { P, type ProjSave } from './projectiles.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
@@ -15,7 +15,8 @@ import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.ts';
 import { Z, type ZSave } from './zombies.ts';
 
-export const SAVE_VERSION = 4; // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses; 4: packed projectiles
+// 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses; 4: packed projectiles; 5: no session fields in g
+export const SAVE_VERSION = 5;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -23,7 +24,7 @@ type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
 /** Plain data and typed arrays only: store it with IndexedDB or postMessage as is. */
 export interface Save {
   v: number;
-  g: typeof G;
+  g: Game;
   rng: number[];
   log: Recorded<Cmd>[];
   z: ZSave & { nextId: number };
@@ -56,7 +57,7 @@ export function saveGame(): Save {
 export function loadGame(save: Save): void {
   if (save.v !== SAVE_VERSION) throw new Error(`save version ${save.v}, expected ${SAVE_VERSION}`);
   const s = structuredClone(save);
-  Object.assign(G, s.g, { speed: G.speed });
+  Object.assign(G, s.g);
   setRngStates(s.rng);
   CMD.restore(s.log);
   EV.clear();

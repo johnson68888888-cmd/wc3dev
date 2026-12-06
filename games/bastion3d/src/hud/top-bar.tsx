@@ -7,7 +7,7 @@ import { popUsed } from '../units.ts';
 import { ZS } from '../zombies.ts';
 import { callWave, focusGame, setSpeed, toggleSound } from './actions.ts';
 import { hotkey } from './hotkeys.ts';
-import { pressed, tick } from './state.ts';
+import { pressed, SESSION, tick } from './state.ts';
 
 /** m:ss, rounded up */
 function clock(seconds: number): string {
@@ -96,7 +96,7 @@ function Buttons(): JSX.Element {
             type="button"
             key={s.label}
             title={s.title}
-            aria-pressed={pressed(G.speed === k)}
+            aria-pressed={pressed(SESSION.speed === k)}
             onClick={then(() => setSpeed(k))}
           >
             {s.label}

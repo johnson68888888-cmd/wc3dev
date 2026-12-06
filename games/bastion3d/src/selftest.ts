@@ -12,6 +12,7 @@ import { ZTYPE } from './data/zombies.ts';
 import { TEST_QUICK } from './env.ts';
 import { computeFlow } from './flow.ts';
 import { G } from './game-state.ts';
+import { SESSION } from './hud/state.ts';
 import { R } from './particles.ts';
 import { placeUpdate } from './place.ts';
 import { presentEvents } from './present.ts';
@@ -139,7 +140,7 @@ async function perfChecks(draw: (rdt: number) => void): Promise<FrameCost> {
     zSpawn(R() < 0.12 ? 1 : R() < 0.05 ? 2 : 0, x, z, true);
   }
   for (let k = 0; k < 8; k++) uSpawn(k % 3 ? 'ranger' : 'sniper', -3 + k, 6);
-  G.started = true;
+  SESSION.started = true;
   CAM.orbit = false;
   camFocus(0, 0);
   CAM.tdist = CAM.dist = 70;

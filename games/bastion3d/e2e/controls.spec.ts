@@ -86,9 +86,9 @@ async function mouseCamera(page: Page): Promise<void> {
   expect(await ev<number>(page, '__dbg.CAM.tyaw')).not.toBeCloseTo(yaw0);
   expect(await ev(page, '__dbg.CAM.rotating')).toBe(false);
   await page.keyboard.press('KeyP');
-  expect(await ev(page, '__dbg.G.speed')).toBe(1);
+  expect(await ev(page, '__dbg.SESSION.speed')).toBe(1);
   await page.keyboard.press('KeyP');
-  expect(await ev(page, '__dbg.G.speed')).toBe(0);
+  expect(await ev(page, '__dbg.SESSION.speed')).toBe(0);
 }
 /** Hotkey 5 places a tower; hotkey 3 drags a wall line. */
 async function mouseBuild(page: Page): Promise<void> {

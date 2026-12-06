@@ -7,7 +7,7 @@ import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hotkey } from './hud/hotkeys.ts';
-import { canContinue, endResult, menuOpen, msg } from './hud/state.ts';
+import { canContinue, endResult, menuOpen, msg, SESSION } from './hud/state.ts';
 import { cancelPlace, selectNone } from './place.ts';
 import { presentReset } from './present.ts';
 import { canvas } from './render.ts';
@@ -23,7 +23,7 @@ function enter(): void {
   loop.reset();
   cancelPlace();
   selectNone();
-  G.started = true;
+  SESSION.started = true;
   CAM.orbit = false;
   menuOpen.value = false;
   endResult.value = null;
@@ -37,7 +37,7 @@ export function startGame(diff: number): void {
   msg(`建造民居和伐木场发展经济，第一波尸潮 ${FIRST_WAVE / 60} 分钟后到来`, 'good');
 }
 export async function quickSave(quiet = false): Promise<void> {
-  if (!G.started || G.over) return;
+  if (!SESSION.started || G.over) return;
   const ok = await saves.put(SLOT, saveGame());
   if (quiet) return;
   if (ok) msg(`已存档（${hotkey('quickLoad')} 读档）`, 'good');

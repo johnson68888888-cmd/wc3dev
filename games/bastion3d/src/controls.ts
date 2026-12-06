@@ -11,10 +11,9 @@ import { BINDINGS } from './data/bindings.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef } from './data/buildings.ts';
 import { TRAIN_ORDER } from './data/units.ts';
 import { CAMERA } from './data/view.ts';
-import { G } from './game-state.ts';
 import { HALF } from './grid.ts';
 import { callWave, demolishSelected, repairSelected, setSpeed, trainSelected, upgradeSelected } from './hud/actions.ts';
-import { hideTip, refresh, touchConfirm } from './hud/state.ts';
+import { hideTip, refresh, SESSION, touchConfirm } from './hud/state.ts';
 import {
   _gp,
   buildableCount,
@@ -40,7 +39,7 @@ const isTouch = (g: Gesture): boolean => g.trigger.startsWith('touch');
 const live =
   (f: (g: Gesture) => void) =>
   (g: Gesture): void => {
-    if (G.started) f(g);
+    if (SESSION.started) f(g);
   };
 
 // keep the ground point under screen point (sx0, sy0) under (sx1, sy1)
@@ -59,7 +58,7 @@ function wallAnchor(x: number, y: number): void {
 function point(g: Gesture): void {
   canvas.focus();
   if (isTouch(g)) hideTip();
-  if (!G.started || !place.key) return;
+  if (!SESSION.started || !place.key) return;
   const def: BuildingDef = BDEF[place.key];
   const wall = def.wall;
   if (isTouch(g)) {
@@ -145,8 +144,8 @@ function pinch(g: Gesture): void {
 
 let lastSpeed = 1;
 function togglePause(): void {
-  if (G.speed !== 0) lastSpeed = G.speed;
-  setSpeed(G.speed === 0 ? lastSpeed : 0);
+  if (SESSION.speed !== 0) lastSpeed = SESSION.speed;
+  setSpeed(SESSION.speed === 0 ? lastSpeed : 0);
 }
 
 function focusSelection(): void {
