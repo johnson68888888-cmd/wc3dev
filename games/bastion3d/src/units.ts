@@ -67,7 +67,7 @@ export function uClear(): void {
 export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
   let k = SOL.findIndex((s) => !s.alive && !s.dying);
   const def = UDEF[key];
-  const cd = SR.units() * 0.5; // draw order matters for determinism: cd, ph, vr
+  const cd = SR.units() * SOLDIER.firstShot; // draw order matters for determinism: cd, ph, vr
   const ph = SR.units() * TAU;
   const s: Soldier = {
     id: SOL_IDS.next++ as SoldierId,
@@ -130,7 +130,7 @@ export function uDamage(s: Soldier, dmg: number): void {
   if (!s.alive) return;
   s.hp -= dmg;
   s.hitT = G.time;
-  EV.emit(E.soldierHit, s.x, 1.2, s.z);
+  EV.emit(E.soldierHit, s.x, 0, s.z);
   if (s.hp > 0) return;
   s.alive = false;
   s.dying = true;

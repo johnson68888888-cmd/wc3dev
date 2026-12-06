@@ -100,8 +100,9 @@ export function placeCheck(def: BuildingDef, fp: Footprint, ignoreCost = false):
   onSpot.blocked = false;
   onSpot.x = fp.cx;
   onSpot.z = fp.cz;
-  onSpot.half = def.w / 2 + 0.3;
-  zEach(fp.cx, fp.cz, def.w * 0.75 + 0.5, zombieOnSpot);
+  onSpot.half = def.w / 2 + BLD_RULES.zombieClear;
+  // the circle around the square's corners
+  zEach(fp.cx, fp.cz, onSpot.half * Math.SQRT2, zombieOnSpot);
   if (onSpot.blocked) return '有僵尸';
   if (!ignoreCost && !canAfford(def)) return '资源不足';
   return '';

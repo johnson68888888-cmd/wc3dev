@@ -47,7 +47,7 @@ function weaponStep(b: Building, dt: number): void {
     fireProj(b.x, SHOTS.arrowY, b.z, zi, dmg, SHOTS.arrow);
     if ((st.multi ?? 1) <= 1) return;
     const z2 = zNearestExcept(b.x, b.z, range, zi);
-    if (z2 >= 0) fireProj(b.x + 0.3, SHOTS.arrowY, b.z - 0.3, z2, dmg, SHOTS.arrow);
+    if (z2 >= 0) fireProj(b.x + SHOTS.arrow2, SHOTS.arrowY, b.z - SHOTS.arrow2, z2, dmg, SHOTS.arrow);
     return;
   }
   b.aimYaw = Math.atan2(Z.x[zi] - b.x, Z.z[zi] - b.z);

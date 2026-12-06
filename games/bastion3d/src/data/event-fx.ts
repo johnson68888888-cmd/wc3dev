@@ -23,8 +23,8 @@ export const EVENT_FX = {
   bossHit: { blood: [0, 4, 3] },
   zombieDie: { blood: [1, 10, 2.2] },
   fatDie: { blood: [1, 26, 3.5], dust: [10, 1.5, 0.8], thump: 0.5 },
-  soldierHit: { blood: [0, 3, 1.5] },
-  soldierRise: { blood: [0, 12, 2] },
+  soldierHit: { blood: [1.2, 3, 1.5] },
+  soldierRise: { blood: [0.5, 12, 2] },
   sniperShot: { sparks: [0, 3, 2] },
   /** shock ring × the splash radius */
   splash: { dust: [10, 2.5, 0.7], sparks: [0.5, 12, 5], shock: [1.6, true], flash: [1, 25], thump: 0.35 },

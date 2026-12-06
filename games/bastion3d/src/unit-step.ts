@@ -31,7 +31,7 @@ function dyingStep(s: Soldier, dt: number): void {
   s.dying = false;
   zSpawn(ZTYPE.walker, s.x, s.z, true);
   G.infected++;
-  EV.emit(E.soldierRise, s.x, 0.5, s.z);
+  EV.emit(E.soldierRise, s.x, 0, s.z);
 }
 
 function soldierStep(s: Soldier, dt: number): void {

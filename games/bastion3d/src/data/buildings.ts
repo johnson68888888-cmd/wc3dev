@@ -179,6 +179,8 @@ export const BLD_RULES = {
   repairMinT: 5,
   repairHitT: 1.5,
   repairHitSpeed: 0.5,
+  /** no building goes where a living zombie stands within zombieClear m of its footprint */
+  zombieClear: 0.3,
   /** a destroyed house releases this many walkers, scattered over a houseSpread m square */
   houseZombies: 4,
   houseSpread: 2.4,
@@ -189,10 +191,12 @@ export const BLD_RULES = {
   rallyDepth: 1.5,
   rallySpread: 3,
 } as const satisfies Record<string, number>;
-/** Tower arrows and ballista bolts: projectile, muzzle height / offset m, re-scan delay s while nothing is in range. */
+/** Tower arrows and ballista bolts: projectile, muzzle height / offset m, re-scan delay s while nothing is in range.
+ *  A tower's second arrow (level 3) leaves `arrow2` m off the first along x and -z. */
 export const SHOTS = {
   arrow: { spd: 40 },
   arrowY: 5.4,
+  arrow2: 0.3,
   bolt: { spd: 30, scale: 2.4, arc: 1.2 },
   boltY: 2.1,
   boltOut: 1.3,

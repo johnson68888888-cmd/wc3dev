@@ -24,6 +24,8 @@ export const FOREST = {
   loneOdds: 0.012,
   /** solid forest within `border` m of the map edge */
   border: 3.5,
+  /** a tree stands within ± jitter / 2 m of its cell centre */
+  jitter: 0.5,
   /** a tree is a pine at these odds (else bare and dead), scaled minScale + 0..scaleRange */
   pineOdds: 0.82,
   minScale: 0.62,

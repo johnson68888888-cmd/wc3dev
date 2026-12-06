@@ -2,8 +2,9 @@
 // Balance changes go here.
 
 export const START = { gold: 250, wood: 150 } as const;
-/** Rangers standing in front of the command centre at the start. */
+/** Rangers standing in a row `START_RANGER_Z` m in front of the command centre at the start. */
 export const START_RANGERS = 4;
+export const START_RANGER_Z = 4.2;
 /** Projectile flight: every shot lands at hitY m; without its own arc it peaks arcPerM per m of range, at most
  *  arcMax m, above the straight line. */
 export const FLIGHT = { hitY: 1, arcPerM: 0.08, arcMax: 2.5 } as const;

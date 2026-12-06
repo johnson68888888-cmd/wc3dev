@@ -98,8 +98,8 @@ function forestAt(r: () => number, x: number, z: number): boolean {
 function addTree(r: () => number, c: number, x: number, z: number, pineOdds: number, sRange: number): void {
   gBlock[c] = CELL.tree;
   trees.push({
-    x: x + (r() - 0.5) * 0.5,
-    z: z + (r() - 0.5) * 0.5,
+    x: x + (r() - 0.5) * FOREST.jitter,
+    z: z + (r() - 0.5) * FOREST.jitter,
     c,
     dead: r() >= pineOdds,
     s: FOREST.minScale + r() * sRange,

@@ -168,7 +168,7 @@ function walk(i: number, dt: number, T: ZombieType): void {
   const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (steer.dx * sp - Z.vx[i]) * a;
   Z.vz[i] += (steer.dz * sp - Z.vz[i]) * a;
-  if (hypot(Z.vx[i], Z.vz[i]) > 0.2) turnTo(i, dt, Z.vx[i], Z.vz[i], ZOMBIE.walkTurn);
+  if (hypot(Z.vx[i], Z.vz[i]) > ZOMBIE.turnMinSpd) turnTo(i, dt, Z.vx[i], Z.vz[i], ZOMBIE.walkTurn);
 }
 
 // separation push, written by separate() (module scratch: no allocation per zombie)

@@ -116,6 +116,8 @@ export const ZOMBIE = {
    * crowd can shove a zombie (m/s) */
   aimTurn: 8,
   walkTurn: 6,
+  /** slower than this (m/s), a walking zombie keeps its facing */
+  turnMinSpd: 0.2,
   accel: 7,
   pushSpeed: 3,
   /** crowding may always shove this far per step, m (so a packed crowd still untangles) */

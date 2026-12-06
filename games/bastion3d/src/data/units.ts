@@ -55,6 +55,8 @@ export const TRAIN_ORDER: readonly UnitKey[] = ['ranger', 'sniper'];
 export const SOLDIER = {
   /** body radius (walls, zombie bodies), m */
   rad: 0.28,
+  /** a new soldier's first shot is ready within 0..firstShot s */
+  firstShot: 0.5,
   /** a smoothed path keeps this clearance from blocked cells, checked every pathProbe m along each shortcut */
   pathClear: 0.3,
   pathProbe: 0.35,
