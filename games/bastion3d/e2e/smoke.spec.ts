@@ -5,6 +5,7 @@ import {
   expectInBudget,
   expectNoWebGPUMessage,
   expectPipelines,
+  nextFrames,
   openGame,
   PHONE_BUDGET,
   watchErrors,
@@ -32,6 +33,8 @@ test.describe('budget', () => {
     await expectInBudget(page, PHONE_BUDGET);
     expect(await addHorde(page, 3200)).toBeGreaterThan(3400);
     await expectInBudget(page, PHONE_BUDGET);
+    // its eye light stays in the scene while hidden: the light set, part of every lit pipeline, does not change
+    await addBoss(page);
     // warmUp compiled everything the siege shows: nothing compiles (stutters) during play
     await noNewPipelines();
     expect(errors).toEqual([]);
@@ -66,14 +69,24 @@ function addHorde(page: Page, n: number): Promise<number> {
   }, n);
 }
 
+/** Shows the boss (its model appears when bossId names a live zombie) and draws two frames with it. */
+async function addBoss(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const D = (window as unknown as { __dbg: SiegeDbg }).__dbg;
+    D.G.bossId = D.Z.id[D.zSpawn(3, 24, 6, true)] ?? -1;
+  });
+  await nextFrames(page, 2);
+}
+
 /** Debug handles the siege scenario uses (`window.__dbg`, main.ts). */
 interface SiegeDbg {
   startGame(difficulty: number): void;
   placeBuilding(key: string, x: number, z: number, instant: boolean): void;
   uSpawn(key: string, x: number, z: number): void;
-  zSpawn(type: number, x: number, z: number, active: boolean): void;
+  zSpawn(type: number, x: number, z: number, active: boolean): number;
   BLD: unknown[];
-  Z: { n: number };
+  G: { bossId: number };
+  Z: { n: number; id: Int32Array };
 }
 
 test('asks for a newer browser when WebGPU is missing', ({ page }) => expectNoWebGPUMessage(page, 'bastion3d'));

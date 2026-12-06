@@ -26,8 +26,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/brute/src/limbs.ts` boss arms (fingers, thumb, wrist chains) and legs (feet with claws).
 - `packages/brute/src/mats.ts` bruteMats: flesh, bone, horn, metal, mouth, dark, eye, gem, pus materials.
 - `packages/brute/src/poses.ts` boss poses: idle, walk cycle, attack, roar evaluated into a reused Pose.
-- `packages/brute/src/rig.ts` BruteRig: crossfaded poses, leg IK, chain sway, footstep / breath callbacks.
-- `packages/brute/src/rig.test.ts` BruteRig tests: footsteps while walking, act clock, crossfade back to idle.
+- `packages/brute/src/rig.ts` BruteRig: crossfaded poses, leg IK, chain sway, footstep / breath callbacks, `shown`.
+- `packages/brute/src/rig.test.ts` BruteRig tests: footsteps, act clock, crossfade back to idle, roar breath, hiding.
 - `packages/core/src/bucket-queue.test.ts` Tests: bucket queue order, widening, growth, clear.
 - `packages/core/src/bucket-queue.ts` Monotone bucket queue (Dial) with the min-heap API: O(1) for costs ≥ 1.
 - `packages/core/src/commands.test.ts` Tests: commands.
@@ -156,10 +156,10 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/sky.ts` nightSky: moon, stars, clouds and fog horizon dome that follows the camera.
 - `packages/render/src/stage.ts` nightStage: tone mapping, fog, env light, hemi, shadowed moon, key light, sky dome; follow().
 - `packages/render/src/surf-mat.ts` surfMat: procedural noise surfaces (veins, cracks, rust, glow) with time / rage uniforms.
-- `packages/render/src/warm.test.ts` warmUp shows / unculls everything for the draw and restores the flags.
+- `packages/render/src/warm.test.ts` warmUp shows / unculls everything but hidden lights for the draw, restores flags.
 - `packages/render/src/texture-bake.ts` GPU texture baking: TSL patterns → tiling albedo / normal maps (2D or array layers).
 - `packages/render/src/tile-noise.ts` tileable TSL noise: tileHash, tileNoise / tileFbm (periodic), tileVoronoi, varyByCell.
-- `packages/render/src/warm.ts` warmUp: one frame with every object shown and unculled, so all pipelines compile at load.
+- `packages/render/src/warm.ts` warmUp: one frame with every object (not light) shown and unculled: all pipelines at load.
 - `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.
 - `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
 - `packages/rts/src/index.ts` view entry (three).

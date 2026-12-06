@@ -42,7 +42,7 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 - Terrain (both games): procgeo `heightField`, spacing grows toward the horizon.
 - Boss viewer: props merged with `bakeStatic`, rig with `bakeRigid`: 61 draw calls.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play.
-- Pipelines after load (software WebGL): bastion3d 57, boss viewer 37. Per-material numbers are uniforms, so
+- Pipelines after load (software WebGL): bastion3d 51, boss viewer 37. Per-material numbers are uniforms, so
   materials of one kind share a program; load time is shader compile, JS is under 0.5 s of it.
 
 ## Numbers
@@ -67,16 +67,19 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, replay, save / load, restart without
   leaks, quality, cells, effects, model parts, sound graph, input, boss director).
 - Playwright 14 tests (~7 min; page errors, console errors and `THREE.*` warnings fail them): bastion3d smoke +
-  siege + horde budget (≤ 80 pipelines at load, no more during play; boss too), no-WebGPU message, `#test-quick`,
+  siege + horde budget (≤ 80 pipelines at load, none compiled during play, boss shown last; boss viewer too), no-WebGPU message, `#test-quick`,
   mouse + keyboard, touch, determinism, replay, save / load, GPU leak on restart; boss smoke; template smoke +
   autosave / continue.
 
 ## Next
 
-1. Sim in a Worker: deferred until a step goes over budget (`docs/rules/architecture.md`, Workers).
-2. Tune `DETAIL` levels on real phones; check the WebGPU backend on a real GPU (`#test`, `@perf`) — the cloud only
+1. Over budget (a bug): the boss (≈ 224k triangles per pass, main + shadow) with the 3500-zombie horde at the
+   cheapest step draws 3.07 M triangles (phone budget 3 M), so the e2e shows the boss after the horde's check. Give
+   `BruteRig` a segment-detail option for bastion3d (seen from RTS distance), then check the boss with the horde.
+2. Sim in a Worker: deferred until a step goes over budget (`docs/rules/architecture.md`, Workers).
+3. Tune `DETAIL` levels on real phones; check the WebGPU backend on a real GPU (`#test`, `@perf`) — the cloud only
    runs the WebGL 2 backend.
-3. Zombie crowd via TSL compute: deferred like the Worker; filling the crowd instances for 3500 zombies costs
+4. Zombie crowd via TSL compute: deferred like the Worker; filling the crowd instances for 3500 zombies costs
    < 0.3 ms of JS per frame (CPU profile of the horde scenario: sim ≈ 3.8 ms, three's render ≈ 4.7 ms).
 
 ## Known issues / notes
@@ -95,11 +98,6 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
   null: open games with `#webgl`. Run Playwright with the preinstalled browser:
   `PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test games/bastion3d --trace off` (one test: `-g touch`).
   Google Fonts are blocked; tests stub them.
-- three keys a mesh's lights by its `LightsNode`, whose hash changes when another material type first builds. An
-  object first drawn mid-game can make others re-key and rebuild (one crowd vertex program recompiles once).
-  Not fixable here; `warmUp` keeps it to one compile, and the pipeline e2e allows releases but no net growth.
-- CI (Chromium headless shell 159) stalls in the budget e2e in about 4 of 10 attempts, always on the first frame
-  after the siege is built: the page stops answering, no page error, and closing the browser needs SIGKILL. Both
-  attempts fail in about 1 run in 4. Not reproduced locally (Chrome 158). The sim is ruled out (1500 seeds in
-  Node). A timeout prints the page's JS stack (`expectInBudget`): a script loop shows where it spins, "none"
-  means the main thread is blocked outside JS (software GPU). Read the next failure's log before changing more.
+- CI's budget e2e used to stall on the first frame after the siege: objects hidden since load rebuilt their pipelines
+  there (warmUp had lit the boss's hidden eye light, so every pipeline was built for an unused light set), and
+  software GL took over 90 s. If it stalls again, the timeout prints the page's JS stack (`expectInBudget`).

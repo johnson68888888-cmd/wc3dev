@@ -44,7 +44,7 @@ export const boss = new BruteRig(
 );
 scene.add(boss.root);
 boss.root.scale.setScalar(BOSS_DEF.scale);
-boss.root.visible = false;
+boss.shown = false;
 const V = { seq: -1, deadT: 0, fell: false, x: 0, z: 0 };
 
 /** Per display frame; `dt` 0 while paused, `a` = loop.alpha. */
@@ -52,7 +52,7 @@ export function bossView(dt: number, a: number): void {
   const i = bossIndex();
   const alive = i >= 0 && Z.state[i] !== 2;
   if (G.bossId < 0) {
-    boss.root.visible = false;
+    boss.shown = false;
     V.seq = BOSS.seq;
     return;
   }
@@ -67,8 +67,8 @@ const bossBar = (): HTMLElement | null => document.getElementById('v-boss');
 function follow(i: number, dt: number, a: number): void {
   const x = lerp(Z.px[i], Z.x[i], a);
   const z = lerp(Z.pz[i], Z.z[i], a);
-  if (!boss.root.visible) {
-    boss.root.visible = true;
+  if (!boss.shown) {
+    boss.shown = true;
     boss.root.rotation.set(0, 0, 0);
     V.deadT = 0;
     V.fell = false;
@@ -87,7 +87,7 @@ function follow(i: number, dt: number, a: number): void {
   if (bar) bar.style.width = `${((100 * Z.hp[i]) / Z.mhp[i]).toFixed(1)}%`;
 }
 function fall(dt: number): void {
-  if (!boss.root.visible) return;
+  if (!boss.shown) return;
   boss.update(dt, 0);
   V.deadT += dt;
   const t = V.deadT;
@@ -102,5 +102,5 @@ function fall(dt: number): void {
     camShake(0.8);
     Snd.slam();
   }
-  if (t > 7) boss.root.visible = false;
+  if (t > 7) boss.shown = false;
 }

@@ -4,7 +4,7 @@ WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / 
 ```ts
 rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl: WebGL 2 ok
 fitWindow(renderer, camera) // canvas + camera aspect follow the window; groundPicker(camera, y = 0)(cx, cy, out)
-warmUp(scene, () => post.render()): number  // before the loop: draw once with all shown, unculled (compile all)
+warmUp(scene, () => post.render()): number  // before the loop: draw once with all but lights shown, unculled
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same)
 showInstances(mesh, n) // draw + upload the first n; uploadFirst(attr, n); release(root): free a dropped subtree

@@ -53,20 +53,33 @@ export const PHONE_BUDGET = { drawCalls: 150, triangles: 3_000_000 } as const;
 /** Most render pipelines a game may compile (each is a shader compile at load, on every device). */
 const PIPELINE_BUDGET = 80;
 
-/** Render pipelines alive now (`__dbg.renderer`; three internals, read by tests only). */
-function pipelineCount(page: Page): Promise<number> {
-  type Dbg = { __dbg: { renderer: { _pipelines: { caches: Map<unknown, unknown> } } } };
-  return page.evaluate(() => (window as unknown as Dbg).__dbg.renderer._pipelines.caches.size);
-}
+type PipelineDbg = {
+  __dbg: { renderer: { _pipelines: { caches: Map<unknown, unknown> }; backend: Record<string, unknown> } };
+  __pipelinesMade?: number;
+};
 
 /**
- * Expects the pipelines compiled at load to fit PIPELINE_BUDGET; the returned check fails if play has more (warmUp
- * missed a variant: play stutters when it first shows). Fewer is fine: three releases pipelines of disposed objects.
+ * Expects the pipelines compiled at load to fit PIPELINE_BUDGET, then counts every pipeline compiled from now on
+ * (three internals, read by tests only). The returned check fails if play compiled any: warmUp missed a variant, or
+ * an object's pipeline was rebuilt (e.g. the scene's light set changed). The cache size alone misses rebuilds: three
+ * releases the old pipeline first.
  */
 export async function expectPipelines(page: Page): Promise<() => Promise<void>> {
-  const atLoad = await pipelineCount(page);
+  const atLoad = await page.evaluate(() => {
+    const w = window as unknown as PipelineDbg;
+    const be = w.__dbg.renderer.backend;
+    const make = be.createRenderPipeline as (...a: unknown[]) => unknown;
+    w.__pipelinesMade = 0;
+    be.createRenderPipeline = (...a: unknown[]) => {
+      w.__pipelinesMade = (w.__pipelinesMade ?? 0) + 1;
+      return make.apply(be, a);
+    };
+    return w.__dbg.renderer._pipelines.caches.size;
+  });
   expect(atLoad, 'pipelines after load').toBeLessThanOrEqual(PIPELINE_BUDGET);
-  return async () => expect(await pipelineCount(page), 'pipelines during play').toBeLessThanOrEqual(atLoad);
+  const made = (): Promise<number | undefined> =>
+    page.evaluate(() => (window as unknown as PipelineDbg).__pipelinesMade);
+  return async () => expect(await made(), 'pipelines compiled during play').toBe(0);
 }
 
 /** Resolves after `n` animation frames of the page. */

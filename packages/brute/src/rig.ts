@@ -40,6 +40,8 @@ export class BruteRig {
   private readonly J: BossJoints;
   private readonly eyeLight: THREE.PointLight;
   private readonly chains: THREE.Group[] = [];
+  /** The baked skinned meshes, one per material. */
+  private parts: THREE.SkinnedMesh[] = [];
   private readonly armL: BossArm;
   private readonly armR: BossArm;
   private readonly legL: BossLeg;
@@ -79,7 +81,19 @@ export class BruteRig {
     const limbs = [this.armL, this.armR].flatMap((a) => [a.sh, a.el, a.wr, a.thumb, ...a.fingers]);
     const legs = [this.legL, this.legR].flatMap((l) => [l.th, l.kn, l.an]);
     const moving = new Set<THREE.Object3D>([...Object.values(this.J), ...limbs, ...legs, ...this.chains]);
-    bakeRigid(this.root, moving);
+    this.parts = bakeRigid(this.root, moving);
+  }
+
+  /**
+   * Whether the model is drawn. Hide the rig with this, not `root.visible`: the eye light stays in the scene (off),
+   * since showing or hiding a light changes the scene's light set and recompiles every lit pipeline.
+   */
+  get shown(): boolean {
+    return this.parts[0]?.visible ?? false;
+  }
+  set shown(on: boolean) {
+    for (const m of this.parts) m.visible = on;
+    if (!on) this.eyeLight.intensity = 0;
   }
 
   /** Starts an action with a crossfade; repeating idle / walk keeps it running. */
@@ -159,7 +173,7 @@ export class BruteRig {
     const M = this.M;
     this.o.uRage.value = P.rage + this.hurt;
     M.pus.emissiveIntensity = 0.7 + 1.8 * P.rage + 0.3 * Math.sin(this.o.uTime.value * 3);
-    this.eyeLight.intensity = 2.5 + 6 * P.rage;
+    this.eyeLight.intensity = this.shown ? 2.5 + 6 * P.rage : 0;
     M.eye.color.setRGB(7 + 6 * P.rage, 2.4 + 2 * P.rage, 0.4);
   }
 

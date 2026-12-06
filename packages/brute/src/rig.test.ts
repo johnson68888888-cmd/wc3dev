@@ -1,4 +1,4 @@
-// BruteRig: builds without a renderer, walking fires footsteps, acts crossfade and report their time, roars breathe.
+// BruteRig: builds without a renderer, walking fires footsteps, acts crossfade and report their time, hiding.
 import { uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
@@ -47,4 +47,24 @@ test('roaring breathes from the jaw, forward and above the ground, and raises ra
   expect(U.uRage.value).toBeGreaterThan(calm);
   rig.restart();
   expect(rig.actT).toBe(0);
+});
+
+test('hiding draws no part and turns the eye light off, keeping it in the scene (the light set stays the same)', () => {
+  const rig = makeRig([]);
+  const lights: THREE.Light[] = [];
+  rig.root.traverse((o) => {
+    if (o instanceof THREE.Light) lights.push(o);
+  });
+  rig.shown = false;
+  rig.update(0.05, 0);
+  let drawn = 0;
+  rig.root.traverseVisible((o) => {
+    if (o instanceof THREE.Mesh) drawn++;
+  });
+  expect(drawn).toBe(0);
+  expect(lights.map((L) => [L.visible, L.intensity])).toEqual([[true, 0]]);
+  rig.shown = true;
+  rig.update(0.05, 0);
+  expect(rig.shown).toBe(true);
+  expect(lights[0]?.intensity).toBeGreaterThan(0);
 });

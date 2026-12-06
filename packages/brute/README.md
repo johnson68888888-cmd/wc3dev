@@ -11,6 +11,7 @@ rig.root: Group                                         // add to the scene; par
 rig.play(act: 'idle' | 'walk' | 'attack' | 'roar')     // crossfades; idle / walk keep running
 rig.update(dt, moved)                                   // moved = metres walked since last update (walk phase)
 rig.act; rig.actT; rig.walkW; rig.hurt; rig.restart(); rig.hands(out): Vector3
+rig.shown = false                                       // hide this way, not root.visible: the eye light stays (off)
 trophySkull(mats, parent, [x, y, z]): Group             // the skull used on the hips, as a prop
 B_STRIDE                                                // walk stride, m
 BRUTE_SURF; BREATH_POOL                                 // surfMat settings per material; breath pointPools def

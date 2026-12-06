@@ -45,8 +45,10 @@ sieging the camp within budget; `smoke.spec.ts`).
   lower ratios. Every game wires it. A performance control, not a compatibility fallback.
 - `warmUp(scene, () => post.render())` (packages/render) before the frame loop: one frame with every object shown
   and unculled compiles all pipelines (main, shadow, post) behind the loading screen, so first appearances don't
-  stutter. Not `renderer.compileAsync`: it compiles for the screen target only. Check with
-  `renderer._pipelines.caches.size` at ready vs after play: no growth (bastion3d: 19 late pipelines → 0).
+  stutter. Not `renderer.compileAsync`: it compiles for the screen target only. `expectPipelines` (e2e-utils) counts
+  pipelines compiled after load: none allowed (bastion3d: 19 late pipelines → 0; boss arrival 10 → 0).
+- The set of lights shown is part of every lit pipeline: showing or hiding a light (or its parent) recompiles every
+  lit material. Lights stay in the scene; switch one off with intensity 0 (`BruteRig.shown` hides the boss this way).
 - Per-material numbers (colours, noise scale, bump, layer index) are uniforms (`uniform(x)`, `uRgb([r, g, b])`), not
   constants in the node graph: materials of one kind then share a shader program, so fewer compiles at load (boss
   viewer: 52 → 43 pipelines). Constants only where they change the structure (`kind` branches, features).
