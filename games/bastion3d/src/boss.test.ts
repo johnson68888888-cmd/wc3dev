@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest';
 import { BOSS, bossSpawned } from './boss-state.ts';
 import { placeBuilding } from './buildings.ts';
+import { SOLDIER } from './data/units.ts';
 import { BOSS_DEF, ZT } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
@@ -40,4 +41,17 @@ test('boss: the slam kills a ranger in reach and damages a building next to it',
   expect(s.alive).toBe(false);
   runSim(BOSS_DEF.attackDur * 3, () => house.hp < house.def.hp);
   expect(house.hp).toBeLessThanOrEqual(house.def.hp - ZT[3].bdmg);
+});
+
+test('boss: a soldier inside its body is pushed out', () => {
+  freshGame(true);
+  const [bx, bz] = freeNear(-40, -40);
+  const i = spawnBoss(bx, bz);
+  const s = uSpawn('ranger', bx, bz);
+  s.x = bx + 0.5;
+  s.z = bz;
+  s.hp = 1e9;
+  runSim(1);
+  expect(BOSS.act).toBe('roar');
+  expect(Math.hypot(s.x - Z.x[i], s.z - Z.z[i])).toBeGreaterThan(ZT[3].rad + SOLDIER.rad - 0.05);
 });

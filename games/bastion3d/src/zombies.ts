@@ -139,8 +139,8 @@ export function zRowOf(id: number, row: number): number {
 }
 
 // ---------------------------------------------------------------- spatial hash (2 m cells over the map)
-/** Largest body radius: hash queries widen by it so a big body near the edge of the range is found. */
-const MAX_RAD = Math.max(...ZT.map((t) => t.rad));
+/** Largest zombie body radius (the boss): range queries widen by it to find every body that reaches in. */
+export const MAX_RAD = Math.max(...ZT.map((t) => t.rad));
 const grid = createGridHash({ cell: 2, minX: -HALF, minZ: -HALF, cols: N / 2, rows: N / 2 });
 /** Re-indexes zombie positions: at the start of every step (so a loaded save matches) and on zClear. */
 export function zIndex(): void {

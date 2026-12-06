@@ -53,7 +53,7 @@ export const UDEF = withKeys(TABLE);
 export const TRAIN_ORDER: readonly UnitKey[] = ['ranger', 'sniper'];
 /** Behaviour every soldier shares. */
 export const SOLDIER = {
-  /** body radius for wall collision, m */
+  /** body radius (walls, zombie bodies), m */
   rad: 0.28,
   /** an infected body rises as a walker after this many s */
   riseT: 2.2,

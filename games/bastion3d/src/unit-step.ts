@@ -8,7 +8,7 @@ import { G } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import { fireProj } from './projectiles.ts';
 import { SOL, type Soldier, trainStep } from './units.ts';
-import { Z, zGather, zHitD2, zHits, zId, zNearest, zRowOf, zSpawn } from './zombies.ts';
+import { MAX_RAD, Z, zGather, zHitD2, zHits, zId, zNearest, zRowOf, zSpawn } from './zombies.ts';
 
 /** Advances every soldier by dt, then barracks training. */
 export function uUpdate(dt: number): void {
@@ -106,13 +106,13 @@ function followPath(s: Soldier, dt: number): void {
 function zombiePush(s: Soldier): void {
   const x = s.x;
   const z = s.z;
-  const n = zGather(x, z, 1.2);
+  const n = zGather(x, z, SOLDIER.rad + MAX_RAD);
   const hits = zHits();
   const hd2 = zHitD2();
   for (let k = 0; k < n; k++) {
     const j = hits[k];
     if (Z.state[j] === 2) continue;
-    const rr = 0.3 + ZT[Z.type[j]].rad;
+    const rr = SOLDIER.rad + ZT[Z.type[j]].rad;
     const d2 = hd2[k];
     if (d2 >= rr * rr || d2 <= 1e-6) continue;
     const d = Math.sqrt(d2);
