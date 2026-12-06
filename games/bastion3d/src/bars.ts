@@ -1,6 +1,6 @@
 // Per-frame instanced overlays: projectile arrows, unit health bars (camera-facing) and soft blob shadows.
 import { instancedGeo, merge, xf } from '@wc3dev/procgeo';
-import { setInstance, showInstances, uploadFirst } from '@wc3dev/render';
+import { aimMatrix, setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import { attribute, length, mix, positionGeometry, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { OVERLAYS } from './data/view.ts';
@@ -8,7 +8,6 @@ import { P, PROJ_MAX } from './projectiles.ts';
 import { camera, scene } from './render.ts';
 
 /** Scratch transform for building instance matrices. */
-const _dummy = new THREE.Object3D();
 
 const arrowGeo = merge([
   xf(new THREE.CylinderGeometry(0.018, 0.018, 0.75, 5), [0, 0, 0], [Math.PI / 2, 0, 0]),
@@ -27,18 +26,12 @@ scene.add(arrowMesh);
 
 /** Draws every projectile as an arrow along its last step, extrapolated by `a` (loop alpha) so it lands on time. */
 export function projView(a: number): void {
+  const out = arrowMesh.instanceMatrix.array as Float32Array;
   for (let i = 0; i < P.n; i++) {
-    const x = P.x[i];
-    const y = P.y[i];
-    const z = P.z[i];
-    const dx = x - P.ox[i];
-    const dy = y - P.oy[i];
-    const dz = z - P.oz[i];
-    _dummy.position.set(x + dx * a, y + dy * a, z + dz * a);
-    _dummy.lookAt(x + dx * (a + 1), y + dy * (a + 1), z + dz * (a + 1));
-    _dummy.scale.setScalar(P.scale[i]);
-    _dummy.updateMatrix();
-    arrowMesh.setMatrixAt(i, _dummy.matrix);
+    const dx = P.x[i] - P.ox[i];
+    const dy = P.y[i] - P.oy[i];
+    const dz = P.z[i] - P.oz[i];
+    aimMatrix(out, i * 16, P.x[i] + dx * a, P.y[i] + dy * a, P.z[i] + dz * a, dx, dy, dz, P.scale[i]);
   }
   showInstances(arrowMesh, P.n);
 }

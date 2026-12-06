@@ -1,4 +1,4 @@
-// Vitest: yawMatrix matches three's Object3D compose; setInstance writes one slot; showInstances uploads n, hides at 0.
+// Vitest: yawMatrix / aimMatrix match three's compose / lookAt; setInstance writes one slot; showInstances uploads n.
 import {
   BoxGeometry,
   InstancedBufferAttribute,
@@ -8,7 +8,7 @@ import {
   Object3D,
 } from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { setInstance, showInstances, yawMatrix } from './instance.ts';
+import { aimMatrix, setInstance, showInstances, yawMatrix } from './instance.ts';
 
 function composed(x: number, y: number, z: number, yaw: number, sx: number, sy: number, sz: number): number[] {
   const o = new Object3D();
@@ -25,6 +25,32 @@ test('yawMatrix equals position + Y rotation + scale composed by three', () => {
   const want = composed(1, 2, 3, 0.7, 2, 3, 4);
   for (let k = 0; k < 16; k++) expect(out[4 + k]).toBeCloseTo(want[k], 6);
   expect(out.slice(0, 4)).toEqual([9, 9, 9, 9]);
+});
+
+function looked(x: number, y: number, z: number, dx: number, dy: number, dz: number, s: number): number[] {
+  const o = new Object3D();
+  o.position.set(x, y, z);
+  o.lookAt(x + dx, y + dy, z + dz);
+  o.scale.setScalar(s);
+  o.updateMatrix();
+  return o.matrix.elements;
+}
+
+test('aimMatrix equals Object3D.lookAt + uniform scale; a zero direction keeps +z', () => {
+  const out = new Array<number>(16);
+  for (const [dx, dy, dz] of [
+    [1, 0.3, -2],
+    [-0.2, -1, 0.4],
+    [0, 0, -5],
+    [3, 0, 0],
+  ]) {
+    aimMatrix(out, 0, 1, 2, 3, dx, dy, dz, 1.5);
+    const want = looked(1, 2, 3, dx, dy, dz, 1.5);
+    for (let k = 0; k < 16; k++) expect(out[k]).toBeCloseTo(want[k], 5);
+  }
+  aimMatrix(out, 0, 1, 2, 3, 0, 0, 0, 2);
+  const want = composed(1, 2, 3, 0, 2, 2, 2);
+  for (let k = 0; k < 16; k++) expect(out[k]).toBeCloseTo(want[k], 6);
 });
 
 test('setInstance writes instance i only; scale defaults to uniform', () => {
