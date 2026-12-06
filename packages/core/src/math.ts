@@ -53,3 +53,6 @@ export function rngStream(seed: number, name: string): Rng {
   for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193);
   return rng(h);
 }
+
+/** Next capacity of a growing store: doubles, and leaves 0 (a store created empty) too. */
+export const grownCapacity = (cap: number): number => Math.max(4, cap * 2);

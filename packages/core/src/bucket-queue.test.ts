@@ -35,3 +35,9 @@ test('clear empties the queue; a new run may start at any key', () => {
   expect(q.pop()).toBe(7);
   expect(q.topKey).toBe(3.25);
 });
+
+test('a queue created empty grows', () => {
+  const q = createBucketQueue(0);
+  for (const k of [1, 5, 3]) q.push(k, k * 10);
+  expect([q.pop(), q.pop(), q.pop()]).toEqual([10, 30, 50]);
+});

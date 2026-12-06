@@ -1,4 +1,5 @@
 // Structure-of-arrays entity store with a free list: dense TypedArray columns, integer ids, growable.
+import { grownCapacity } from './math.ts';
 
 type Typed = Float32Array | Float64Array | Int32Array | Uint32Array | Int16Array | Uint16Array | Int8Array | Uint8Array;
 export type TypedCtor = { new (n: number): Typed; BYTES_PER_ELEMENT: number };
@@ -99,7 +100,7 @@ class Store<S extends Schema> implements SoA<S> {
   }
 
   private grow(): void {
-    this.capacity = Math.max(4, this.capacity * 2);
+    this.capacity = grownCapacity(this.capacity);
     const cap = this.capacity;
     const next = {} as Columns<S>;
     for (const k in this.schema) {

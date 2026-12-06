@@ -1,4 +1,5 @@
 // Binary min-heap of (float32 key, int32 value) pairs on typed arrays: no allocation once grown.
+import { grownCapacity } from './math.ts';
 
 export interface MinHeap {
   /** Number of entries. */
@@ -60,8 +61,9 @@ class Heap implements MinHeap {
     this.size = 0;
   }
   private grow(): void {
-    const k = new Float32Array(this.K.length * 2);
-    const v = new Int32Array(this.K.length * 2);
+    const cap = grownCapacity(this.K.length);
+    const k = new Float32Array(cap);
+    const v = new Int32Array(cap);
     k.set(this.K);
     v.set(this.V);
     this.K = k;

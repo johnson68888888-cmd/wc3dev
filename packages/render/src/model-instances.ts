@@ -87,7 +87,7 @@ export class ModelInstances {
   /** Places a copy of model `key` (identity matrix until `set`). */
   add(key: string): ModelSlot {
     const b = this.batch(key);
-    if (b.count === b.owner.length) this.alloc(b, b.owner.length * 2);
+    if (b.count === b.owner.length) this.alloc(b, Math.max(4, b.owner.length * 2));
     const slot = this.freeSlots.pop() ?? (this.slotBatch.length as ModelSlot);
     this.slotBatch[slot] = b;
     this.slotIndex[slot] = b.count;

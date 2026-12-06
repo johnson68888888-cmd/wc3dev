@@ -1,4 +1,5 @@
 // Per-step event queue as numeric columns (no allocation per event): sim emits, presentation drains.
+import { grownCapacity } from './math.ts';
 
 export interface Events {
   /** Number of queued events. */
@@ -46,7 +47,7 @@ class Queue implements Events {
     this.n = 0;
   }
   private grow(): void {
-    const cap = Math.max(4, this.kind.length * 2);
+    const cap = grownCapacity(this.kind.length);
     this.kind = grown(this.kind, new Uint16Array(cap));
     this.x = grown(this.x, new Float32Array(cap));
     this.y = grown(this.y, new Float32Array(cap));
