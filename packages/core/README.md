@@ -19,7 +19,6 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
   gather(x, z, r, limit?) → count, hits, hitD2 }`; positions copied at build; each is re-entrant, gather is not.
 - `createMinHeap(cap = 64)` → `{ size, topKey, push(key, value), pop() → value, clear() }` float32 keys, int32 values.
 - `createBucketQueue(cap = 64, span = 64)` → same API, O(1), pops by floor(key) only; for Dijkstra with costs ≥ 1.
-- `createPool(make, reset)` → `{ get(), release(o), used }`.
 - `createShake(decay, freq, scale)` → `{ off, add(a), step(dt, t) }` camera shake offset from noise.
 - `createHasher()` → `{ num, str, arr(typed, n?), hex() }` FNV-1a state hash.
 - `Id<'tag'>` branded entity id type (`next++ as Id<'unit'>` where issued): ids of different kinds don't mix.

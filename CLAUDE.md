@@ -36,7 +36,7 @@
 ## 3. 目录
 
 ```
-packages/  core（无 three / DOM：数学、种子随机、循环、命令 / 事件、SoA 存储、对象池、空间哈希、存档）
+packages/  core（无 three / DOM：数学、种子随机、循环、命令 / 事件、SoA / packed 存储、空间哈希、存档）
            render  procgeo  kit  figure  brute（尸王模型）  sfx（合成音效）  input  rts（sim / view 两个入口）  devtools
            （`ui`：第二个游戏要共享 HUD 组件时再建）
 games/     bastion3d  boss  _template（新游戏模板）

@@ -20,7 +20,8 @@ sieging the camp within budget; `smoke.spec.ts`).
 ## Hot paths (per frame / per step)
 
 - No allocation: no new objects, arrays, closures or strings; no `map/filter/forEach`, spread, or destructured
-  returns. Plain `for` loops, preallocated buffers, module-level scratch vectors, `core` object pools.
+  returns. Plain `for` loops, preallocated buffers, module-level scratch vectors, scratch objects kept in an array
+  and reused by index.
 - No O(n²): range queries via `core` spatial hash / grid; many units share flow fields instead of per-unit A*.
 - No recomputation: update on change (dirty flags / events); split heavy work across frames or move it to a Worker.
 - Modern iterator helpers etc. are for non-hot code only.

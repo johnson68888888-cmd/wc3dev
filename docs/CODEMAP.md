@@ -55,8 +55,6 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/noise.ts` 3D simplex noise and fractal sum, deterministic (fixed permutation seed).
 - `packages/core/src/packed.test.ts` Vitest: packed store capacity, swap-remove of wide columns, save / load, stable columns.
 - `packages/core/src/packed.ts` createPacked: packed structure-of-arrays (swap-remove, fixed capacity, columns as properties).
-- `packages/core/src/pool.test.ts` Pool reuse / reset / used count.
-- `packages/core/src/pool.ts` Object pool for hot paths.
 - `packages/core/src/save-slots.test.ts` Vitest: save slots round-trip typed arrays per slot and database (fake-indexeddb).
 - `packages/core/src/save-slots.ts` createSaveSlots: named saves in one IndexedDB store per game (structured clone).
 - `packages/core/src/shake.test.ts` Shake: offset scales with amplitude, decays to rest.
