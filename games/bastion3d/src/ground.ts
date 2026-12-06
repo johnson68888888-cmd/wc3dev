@@ -1,7 +1,7 @@
 // Ground mesh and material (TSL): splat-blended baked layers, contact AO, boss-slam cracks and territory tint.
 import { fbm3, smooth } from '@wc3dev/core';
 import { heightField } from '@wc3dev/procgeo';
-import { impactCracks, sstep } from '@wc3dev/render';
+import { impactCracks, opaque, sstep } from '@wc3dev/render';
 import {
   abs,
   cameraViewMatrix,
@@ -83,7 +83,7 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   const terr = texture(terrTex, xz.add(96).div(192)).r;
   const show = GU.uShowTerr;
   col = mix(hit.rgb, hit.rgb.mul(vec3(0.75, 1, 1.45)).add(vec3(0, 0.012, 0.03)), smoothstep(0.3, 0.55, terr).mul(show));
-  m.colorNode = vec4(col.mul(mix(0.55, 1, inMapE)), 1);
+  m.colorNode = opaque(col.mul(mix(0.55, 1, inMapE)));
   m.roughnessNode = clamp(accN.a.mul(0.45).add(0.55), 0.2, 1);
   const tn = accN.xyz.mul(2).sub(1);
   const wn = normalWorldGeometry;

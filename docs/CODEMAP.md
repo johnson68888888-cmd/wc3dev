@@ -138,7 +138,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/index.ts` public API.
 - `packages/render/src/instance.test.ts` Vitest: yawMatrix equals three's compose; setInstance writes one slot; showInstances uploads n.
 - `packages/render/src/instance.ts` per-frame instance lists: setInstance / yawMatrix (yaw-only transforms), showInstances / uploadFirst (upload only what is drawn).
-- `packages/render/src/math.ts` sstep: smoothstep with falling edges (WGSL-safe).
+- `packages/render/src/math.test.ts` Tests: opaque() alpha is a constant.
+- `packages/render/src/math.ts` Small TSL helpers: sstep (WGSL-safe falling edges), uRgb colour uniforms, opaque colour.
 - `packages/render/src/merge-layers.test.ts` Vitest: mergeLayers merge, layer tags, pass-through.
 - `packages/render/src/merge-layers.ts` mergeLayers: parts sharing one layered material folded into one part with a per-vertex layer attribute.
 - `packages/render/src/model-instances.test.ts` ModelInstances: up-front meshes, stable slots on removal, growth.

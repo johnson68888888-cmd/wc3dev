@@ -1,20 +1,8 @@
 // Procedural surface material (TSL): layered noise colour, crevices, veins / cracks / rust, bump and rage glow.
-import {
-  abs,
-  clamp,
-  float,
-  mix,
-  positionGeometry,
-  positionWorld,
-  sin,
-  smoothstep,
-  uniform,
-  vec3,
-  vec4,
-} from 'three/tsl';
+import { abs, clamp, float, mix, positionGeometry, positionWorld, sin, smoothstep, uniform, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { bumpNormal } from './bump.ts';
-import { sstep, uRgb } from './math.ts';
+import { opaque, sstep, uRgb } from './math.ts';
 import { fbm, snoise } from './noise.ts';
 
 type F = THREE.Node<'float'>;
@@ -126,7 +114,7 @@ function glow(o: SurfOpts, L: ReturnType<typeof layers>, U: SurfUniforms): THREE
 export function surfMat(o: SurfOpts, U: SurfUniforms): THREE.MeshPhysicalNodeMaterial {
   const m = physical(o);
   const L = layers(o);
-  m.colorNode = vec4(L.col, 1);
+  m.colorNode = opaque(L.col);
   let rough = clamp(
     v1(o.rough ?? 0.6)
       .add(L.crev.mul(0.15))

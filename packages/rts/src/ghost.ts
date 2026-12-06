@@ -1,5 +1,5 @@
 // RTS placement preview: the real model in place with a green / red glowing overlay, plus a footprint grid of cells.
-import { setInstance, showInstances, uploadFirst, uRgb } from '@wc3dev/render';
+import { opaque, setInstance, showInstances, uploadFirst, uRgb } from '@wc3dev/render';
 import {
   abs,
   dot,
@@ -35,7 +35,7 @@ function ghostOverlayMat(time: Time, col: Rgb = OK_RGB): THREE.MeshBasicNodeMate
   const f = abs(dot(normalView, positionViewDirection)).oneMinus().pow(2);
   const scan = smoothstep(0.75, 1, sin(positionWorld.y.mul(9).sub(time.mul(5))));
   // colour as a uniform: the ok / bad / instanced overlays share one shader program
-  m.colorNode = vec4(uRgb(col).mul(f.mul(0.75).add(0.16).add(scan.mul(0.25))), 1);
+  m.colorNode = opaque(uRgb(col).mul(f.mul(0.75).add(0.16).add(scan.mul(0.25))));
   return m;
 }
 

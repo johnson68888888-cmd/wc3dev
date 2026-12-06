@@ -17,6 +17,8 @@
   Use the two-range form `Loop(r, r, ({ i, j }) => …)` for 2D neighbourhoods.
 - WGSL `smoothstep(a, b, x)` with a ≥ b is undefined: use `sstep` from `@wc3dev/render` for falling edges.
 - The shadow pass reuses `positionNode` and reads `colorNode.a` with alphaTest: give every colorNode a vec4.
+  `vec4(rgb, 1).a` still evaluates rgb (no folding), so each noise-coloured material got its own big shadow
+  program; `opaque(rgb)` (@wc3dev/render) pins `.a` to a constant: boss 37 → 32 pipelines, ready 16 % sooner.
 - InstancedMesh instancing is applied before `positionNode`; `positionLocal` inside it is already instanced. For
   custom per-instance data use `Mesh` + `InstancedBufferGeometry` (`instanceCount`) and `attribute('aX')`.
 - Camera-facing particles: `Sprite` + `SpriteNodeMaterial`, `sprite.count = n`, `positionNode` / `scaleNode` from

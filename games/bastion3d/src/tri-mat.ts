@@ -1,6 +1,6 @@
 // Triplanar PBR material (TSL): world-space mapping of baked array-texture layers, for instanced pieces without UVs.
 
-import type { Baked } from '@wc3dev/render';
+import { type Baked, opaque } from '@wc3dev/render';
 import {
   abs,
   attribute,
@@ -80,12 +80,11 @@ export function triMat(T: Baked, layers: readonly TriLayer[], layer: number | nu
     return [x, y, z, x.mul(bw.x).add(y.mul(bw.y)).add(z.mul(bw.z))];
   };
   const [, , , a] = blend(T.alb);
-  m.colorNode = vec4(
+  m.colorNode = opaque(
     a.rgb
       .mul(a.rgb)
       .mul(mix(pb.w.oneMinus(), 1, a.a))
       .mul(pb.xyz),
-    1,
   );
   m.emissiveNode = pc.xyz;
   m.metalnessNode = pc.w;

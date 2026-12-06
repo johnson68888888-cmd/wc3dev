@@ -13,7 +13,7 @@ tileNoise(p, per), tileFbm(p, per, oct), tileHash(p), tileVoronoi(p, per) → (F
 bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer, [[pattern, nstr]], size): Baked
   // { alb, nrm } tiling maps baked once (bakeLayers: array texture, layer = index); bakeTarget, bakePass: raw bakes
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, impacts): vec4 (colour, glow)
-sstep(a, b, x): float // smoothstep allowing a > b (WGSL); uRgb([r, g, b]): colour uniform (shared programs)
+sstep(a, b, x): float // a > b ok (WGSL); uRgb([r, g, b]): colour uniform; opaque(rgb): colorNode, constant alpha 1
 surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise surface; bumpNormal(height, scale): vec3
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, fog, env, hemi, shadowed moon, key light, sky dome (follows the camera); numbers: STAGE table

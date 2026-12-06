@@ -3,7 +3,7 @@
 
 import { crowdPosition, type PoseAngles } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
-import { bumpNormal, fbm, snoise, sstep, uRgb } from '@wc3dev/render';
+import { bumpNormal, fbm, opaque, snoise, sstep, uRgb } from '@wc3dev/render';
 import {
   abs,
   attribute,
@@ -24,7 +24,6 @@ import {
   step,
   uniform,
   vec3,
-  vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { GU } from './uniforms.ts';
@@ -167,7 +166,7 @@ export function crowdMat(o: CrowdMatOpts): THREE.MeshStandardNodeMaterial {
       .mul(smoothstep(0, 0.5, snoise(P.mul(0.6).add(2))));
   }
   const tint = attribute<'vec4'>('aTint', 'vec4').rgb;
-  m.colorNode = vec4(tint.mul(mix(vec3(shade), vec3(0.45, 0.75, 0.4).mul(shade), vein)), 1);
+  m.colorNode = opaque(tint.mul(mix(vec3(shade), vec3(0.45, 0.75, 0.4).mul(shade), vein)));
   m.roughnessNode = clamp(
     uniform(o.rough ?? 0.75)
       .add(crev.mul(0.2))

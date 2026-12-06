@@ -43,8 +43,9 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 - Boss viewer: props merged with `bakeStatic`, rig with `bakeRigid`: 61 draw calls. bastion3d builds the boss at
   `BOSS_DETAIL` 0.5 (70k triangles per pass instead of 224k).
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play.
-- Pipelines after load (software WebGL): bastion3d 53, boss viewer 37. Per-material numbers are uniforms, so
-  materials of one kind share a program; load time is shader compile, JS is under 0.5 s of it.
+- Pipelines after load (software WebGL): bastion3d 50, boss viewer 32. Per-material numbers are uniforms, so
+  materials of one kind share a program, and `opaque()` colours share 4 tiny shadow programs; load time is shader
+  compile, JS is under 0.5 s of it.
 
 ## Numbers
 
