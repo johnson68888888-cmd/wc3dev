@@ -1,16 +1,18 @@
 // Boss view: plays the animation the sim chose, footstep / breath effects, death fall, boss health bar.
 import { BruteRig } from '@wc3dev/brute';
 import { hypot, lerp, lerpAngle } from '@wc3dev/core';
+import { jet } from '@wc3dev/render';
 import type * as THREE from 'three/webgpu';
 import { bossIndex } from './boss.ts';
 import { BOSS } from './boss-state.ts';
 import { camShake, inView } from './camera.ts';
+import { BREATH } from './data/fx.ts';
 import { BOSS_DETAIL } from './data/view.ts';
 import { BOSS_DEF } from './data/zombies.ts';
 import { fxShock } from './fx.ts';
 import { G } from './game-state.ts';
 import { M } from './materials.ts';
-import { emit, FX, fxDust, R } from './particles.ts';
+import { FX, fxDust, R } from './particles.ts';
 import { scene } from './render.ts';
 import { Snd } from './sound.ts';
 import { GU } from './uniforms.ts';
@@ -24,21 +26,9 @@ export const boss = new BruteRig(
       if (inView(p.x, 1, p.z, 3)) camShake(0.12);
     },
     breath(p: THREE.Vector3, fwd: THREE.Vector3): void {
-      if (R() >= 0.6) return;
+      if (R() >= BREATH.odds) return;
       const h = hypot(fwd.x, fwd.z) || 1;
-      const fx = (fwd.x / h) * 3;
-      const fz = (fwd.z / h) * 3;
-      emit(
-        FX.breath,
-        p.x,
-        p.y,
-        p.z,
-        fx + (R() - 0.5),
-        -0.6 + R() * 0.5,
-        fz + (R() - 0.5),
-        1 + R() * 0.6,
-        0.35 + R() * 0.3,
-      );
+      jet(FX.breath, p.x, p.y, p.z, fwd.x / h, 0, fwd.z / h, 1, BREATH.jet);
     },
   },
   { mats: M, uTime: GU.uTime, uRage: GU.uRage, detail: BOSS_DETAIL },

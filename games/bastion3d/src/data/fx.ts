@@ -1,6 +1,6 @@
 // Effect numbers: particle pools (size, colour, blending, motion) and burst shapes.
 import { BREATH_POOL } from '@wc3dev/brute';
-import { type BurstShape, EMBERS, type PoolDef, SPARKS } from '@wc3dev/render';
+import { type BurstShape, EMBERS, type JetShape, type PoolDef, SPARKS } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 
 const normal = THREE.NormalBlending;
@@ -33,3 +33,8 @@ export const BURSTS = {
   blood: { speed: [0.3, 1.3], up: [0.5, 1.5], life: [0.6, 1.2], size: [0.12, 0.27] },
   sparks: { speed: [0.3, 1.3], up: [0.33, 1.33], life: [0.4, 1.1], size: [0.05, 0.12] },
 } as const satisfies Record<string, BurstShape>;
+/** The roaring boss breathes a puff on `odds` of its breath frames, level along its heading. */
+export const BREATH = {
+  odds: 0.6,
+  jet: { speed: [3, 3], jitter: 1, up: [-0.6, -0.1], life: [1, 1.6], size: [0.35, 0.65] },
+} as const satisfies { odds: number; jet: JetShape };

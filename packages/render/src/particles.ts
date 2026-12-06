@@ -118,6 +118,39 @@ export function burst(
   }
 }
 
+/** Random [min, max] ranges of a directed jet (`jet`). */
+export interface JetShape {
+  /** Speed along the jet's direction. */
+  readonly speed: readonly [number, number];
+  /** Sideways velocity added on x and z: ± jitter / 2. */
+  readonly jitter: number;
+  /** Vertical velocity added. */
+  readonly up: readonly [number, number];
+  readonly life: readonly [number, number];
+  readonly size: readonly [number, number];
+}
+
+/** Emits n particles from (x, y, z) along the unit direction (dx, dy, dz) (breath, exhaust). Visual randomness. */
+export function jet(
+  ps: Points,
+  x: number,
+  y: number,
+  z: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  n: number,
+  j: JetShape,
+): void {
+  for (let i = 0; i < n; i++) {
+    const s = pick(j.speed, 1);
+    const vx = dx * s + (Math.random() - 0.5) * j.jitter;
+    const vy = dy * s + pick(j.up, 1);
+    const vz = dz * s + (Math.random() - 0.5) * j.jitter;
+    emit(ps, x, y, z, vx, vy, vz, pick(j.life, 1), pick(j.size, 1));
+  }
+}
+
 /** Integrates one live particle and updates its fade and size (size 0 once faded out). */
 function stepOne(ps: Points, i: number, dt: number, o: Required<Motion>, t: number): void {
   ps.life[i] -= dt;

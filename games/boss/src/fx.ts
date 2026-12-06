@@ -1,10 +1,10 @@
 // Slam and footstep effects: dust / sparks / embers / breath pools, shock rings, flash light, rock debris.
 import { clamp } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import { burst, Debris, emit, pointPools, ShockRings } from '@wc3dev/render';
+import { burst, Debris, jet, pointPools, ShockRings } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { shake } from './cam.ts';
-import { BREATH_PUFFS, BURSTS, DEBRIS, POOLS, ROAR_SHAKE, SHOCKS, SLAM, STEP } from './data/fx.ts';
+import { BREATH_JET, BREATH_PUFFS, BURSTS, DEBRIS, POOLS, ROAR_SHAKE, SHOCKS, SLAM, STEP } from './data/fx.ts';
 import { M } from './mats.ts';
 import { Snd } from './sound.ts';
 import { camera, scene } from './stage.ts';
@@ -50,13 +50,7 @@ export function footstep(p: THREE.Vector3): void {
 /** Glowing breath blown from the mouth along `fwd` while roaring. */
 export function breath(p: THREE.Vector3, fwd: THREE.Vector3): void {
   shake(ROAR_SHAKE);
-  for (let i = 0; i < BREATH_PUFFS; i++) {
-    const sp = 5 + r() * 4;
-    const vx = fwd.x * sp + (r() - 0.5) * 2.2;
-    const vy = fwd.y * sp + (r() - 0.3) * 1.6;
-    const vz = fwd.z * sp + (r() - 0.5) * 2.2;
-    emit(FX.breath, p.x, p.y, p.z, vx, vy, vz, 0.9 + r() * 0.6, 0.25 + r() * 0.3);
-  }
+  jet(FX.breath, p.x, p.y, p.z, fwd.x, fwd.y, fwd.z, BREATH_PUFFS, BREATH_JET);
 }
 
 /** Per frame: particles, rings, flash and debris. */

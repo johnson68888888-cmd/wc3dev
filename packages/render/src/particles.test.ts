@@ -1,8 +1,8 @@
-// Particle pools: pointPools table, emit ring wrap, burst ranges, gravity / drag / floor bounce, fade in and out,
-// live count, hidden and idle when empty.
+// Particle pools: pointPools table, emit ring wrap, burst ranges, jet direction, gravity / drag / floor bounce, fade in
+// and out, live count, hidden and idle when empty.
 import { AdditiveBlending, Color } from 'three/webgpu';
-import { describe, expect, it } from 'vitest';
-import { burst, emit, makePoints, motion, pointPools, stepPoints } from './particles.ts';
+import { describe, expect, it, test } from 'vitest';
+import { burst, emit, jet, makePoints, motion, pointPools, stepPoints } from './particles.ts';
 
 const pool = (n = 4) => makePoints(n, new Color(1, 1, 1), AdditiveBlending);
 const y = (ps: ReturnType<typeof pool>, i: number): number => ps.xyzs[i * 4 + 1];
@@ -91,4 +91,20 @@ describe('burst', () => {
       expect(y(ps, i)).toBeLessThanOrEqual(1.3 + 1e-6);
     }
   });
+});
+
+test('a jet flies along its direction within its speed, jitter and up ranges', () => {
+  const ps = pool(50);
+  const shape = { speed: [4, 6], jitter: 1, up: [-0.5, 0], life: [1, 2], size: [0.2, 0.3] } as const;
+  jet(ps, 1, 2, 3, 0, 0, 1, 50, shape);
+  for (let i = 0; i < 50; i++) {
+    const [vx, vy, vz] = ps.vel.slice(i * 3, i * 3 + 3);
+    // speed 4..6 along z, plus ± 0.5 jitter
+    expect(vz).toBeGreaterThanOrEqual(3.5);
+    expect(vz).toBeLessThanOrEqual(6.5);
+    expect(Math.abs(vx)).toBeLessThanOrEqual(0.5);
+    expect(vy).toBeGreaterThanOrEqual(-0.5);
+    expect(vy).toBeLessThanOrEqual(0);
+    expect([ps.xyzs[i * 4], ps.xyzs[i * 4 + 1], ps.xyzs[i * 4 + 2]]).toEqual([1, 2, 3]);
+  }
 });

@@ -16,6 +16,8 @@ export {
   type BurstShape,
   burst,
   emit,
+  type JetShape,
+  jet,
   type Motion,
   type PointPools,
   type Points,

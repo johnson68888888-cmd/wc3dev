@@ -1,6 +1,6 @@
 // Effect numbers: particle pools and their motion, shock rings, slam / footstep bursts.
 import { BREATH_POOL } from '@wc3dev/brute';
-import { type BurstShape, EMBERS, type PoolDef, SPARKS } from '@wc3dev/render';
+import { type BurstShape, EMBERS, type JetShape, type PoolDef, SPARKS } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 
 const add = THREE.AdditiveBlending;
@@ -25,8 +25,15 @@ export const SLAM = { dust: 220, sparks: 160, debris: 40, light: 160, lightDecay
 export const STEP = { dust: 22, shake: 0.16, sound: 0.6 } as const;
 export const DEBRIS = { n: 60, grav: 16, speed: 6, s0: 0.05, s1: 0.27, life: 6 } as const;
 export const ROAR_SHAKE = 0.22;
-/** Breath puffs per frame while roaring. */
+/** Breath puffs per frame while roaring, blown along the mouth's direction. */
 export const BREATH_PUFFS = 5;
+export const BREATH_JET = {
+  speed: [5, 9],
+  jitter: 2.2,
+  up: [-0.48, 1.12],
+  life: [0.9, 1.5],
+  size: [0.25, 0.55],
+} as const satisfies JetShape;
 export const TORCH = { light: 30, emberRate: 22 } as const;
 /** Slam dust / sparks and footstep dust. */
 export const BURSTS = {
