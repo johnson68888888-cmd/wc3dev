@@ -13,8 +13,8 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
   TypedArray ctor); `save()` → `SoASave` plain copy of the used slots + free list, `load` keeps the alloc order.
 - `createPacked(schema, cap)` → columns as properties + `{ n, cap, add() → i | -1, remove(i), clear(), save(), load(s) }`;
   rows 0..n-1 live, remove moves the last row in; schema value: ctor or `[ctor, perRow]`.
-- `createSaveSlots<T>(db)` → `{ put(slot, save) → ok, get(slot) → T | undefined, remove(slot) }` IndexedDB, structured
-  clone; never rejects (no storage in sandboxed iframes: put → false, get → undefined).
+- `createSaveSlots<T extends { v }>(db, version)` → `{ put(slot, save) → ok, get(slot) → T | undefined, remove(slot) }`
+  IndexedDB, structured clone; a save of another `v` reads as undefined; never rejects (no storage: put → false).
 - `createGridHash({ cell, minX, minZ, cols, rows })` → `{ build(n, xs, zs), each(x, z, r, fn(i, d2), limit?),
   gather(x, z, r, limit?) → count, hits, hitD2 }`; positions copied at build; each is re-entrant, gather is not.
 - `createMinHeap(cap = 64)` → `{ size, topKey, push(key, value), pop() → value, clear() }` float32 keys, int32 values.

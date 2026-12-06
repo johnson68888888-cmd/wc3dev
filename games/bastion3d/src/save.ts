@@ -15,7 +15,7 @@ import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.ts';
 import { Z, type ZSave } from './zombies.ts';
 
-const SAVE_VERSION = 4; // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses; 4: packed projectiles
+export const SAVE_VERSION = 4; // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses; 4: packed projectiles
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

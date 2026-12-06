@@ -8,7 +8,7 @@ import { autoQuality, rendererOrStop, runFrames } from '@wc3dev/render';
 import type { WebGPURenderer } from 'three/webgpu';
 import { BINDINGS } from './data/bindings.ts';
 import { hud, mountHud } from './hud.tsx';
-import { loadSave, type Save, saveSim } from './save.ts';
+import { loadSave, SAVE_VERSION, type Save, saveSim } from './save.ts';
 import { createSim, EV, type Sim } from './sim.ts';
 import { createView, type View } from './view.ts';
 
@@ -16,7 +16,7 @@ const root = document.getElementById('hud') as HTMLElement;
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const loading = document.getElementById('loading') as HTMLElement;
 /** autosave when the page is hidden (tab switch, phone lock, close); the menu offers to continue it */
-const saves = createSaveSlots<Save>('_template');
+const saves = createSaveSlots<Save>('_template', SAVE_VERSION);
 const AUTO = 'auto';
 start(await rendererOrStop(canvas, loading, { antialias: true }));
 

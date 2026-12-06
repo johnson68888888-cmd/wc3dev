@@ -43,6 +43,8 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
   (`scripts/rules.test.ts` scans every file the sim entries in `tsconfig.sim.json` import).
 - Seeded RNG from `core`, one stream per subsystem, so adding a random call doesn't shift other systems.
 - Same seed + same commands ⇒ same state hash. Tested by replay tests; basis for save/load and bug repro.
+- Saves are plain data with a format version `v`; bump the game's `SAVE_VERSION` when the shape or meaning changes.
+  `createSaveSlots(db, version)` reads a save of another version as absent, so no "continue" leads to a failed load.
 - Rendering runs at display rate and interpolates positions / headings between two sim steps: the sim keeps a
   previous-step copy (`px` / `pz` / `pyaw` ...) written at the start of each step; views lerp by `loop.alpha`.
 - Rules must not depend on the step rate: cooldowns carry their overshoot (`rearm` from `core`), events fire on

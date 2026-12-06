@@ -11,12 +11,12 @@ import { canContinue, endResult, menuOpen, msg } from './hud/state.ts';
 import { cancelPlace, selectNone } from './place.ts';
 import { presentReset } from './present.ts';
 import { canvas } from './render.ts';
-import { loadGame, type Save, saveGame } from './save.ts';
+import { loadGame, SAVE_VERSION, type Save, saveGame } from './save.ts';
 import { SIM_HZ } from './sim.ts';
 
 export const loop = createStepLoop(SIM_HZ, 12);
 const SLOT = 'quick';
-const saves = createSaveSlots<Save>('bastion3d');
+const saves = createSaveSlots<Save>('bastion3d', SAVE_VERSION);
 
 function enter(): void {
   presentReset();

@@ -5,7 +5,7 @@ import type { Sim } from './sim.ts';
 import type { Coin, World } from './world.ts';
 
 /** Bump when the shape of `Save` or the meaning of a field changes; older saves are refused. */
-const SAVE_VERSION = 1;
+export const SAVE_VERSION = 1;
 const FIELDS = [
   'phase',
   'time',
