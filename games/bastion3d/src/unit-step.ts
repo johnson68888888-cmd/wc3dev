@@ -7,7 +7,7 @@ import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { astar, nearestFree } from './flow.ts';
 import { G } from './game-state.ts';
-import { blockedAt, cellIdx, cellX, cellZ, slideX, slideZ } from './grid.ts';
+import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from './grid.ts';
 import { fireProj } from './projectiles.ts';
 import { SOL, type Soldier, trainStep } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits, zId, zNearest, zRowOf, zSpawn } from './zombies.ts';
@@ -159,12 +159,14 @@ function pushApart(s: Soldier, dt: number): void {
 function slide(s: Soldier, mx: number, mz: number): void {
   const ox = s.x;
   const oz = s.z;
-  let nx = slideX(ox, oz, mx, SOLDIER.rad);
-  let nz = slideZ(nx, oz, mz, SOLDIER.rad);
-  if (blockedAt(nx, nz) && !blockedAt(ox, oz)) {
-    nx = ox;
-    nz = oz;
-  }
+  SLIDE[0] = ox;
+  SLIDE[1] = oz;
+  SLIDE[2] = mx;
+  SLIDE[3] = mz;
+  SLIDE[4] = SOLDIER.rad;
+  slideBody();
+  let nx = SLIDE[0];
+  let nz = SLIDE[1];
   if (blockedAt(nx, nz)) {
     const c = cellIdx(nx, nz);
     const f = c >= 0 ? nearestFree(c) : -1;

@@ -36,18 +36,31 @@ export const blockedAt = (x: number, z: number): boolean => {
   const c = cellIdx(x, z);
   return c < 0 || gBlock[c] !== FREE;
 };
-/** Sliding collision for a body of radius r, one axis at a time: x + mx, or x when that runs it into a blocked cell
- *  (its sides probed at r * 0.7). */
-export function slideX(x: number, z: number, mx: number, r: number): number {
-  const nx = x + mx;
+/** slideBody's input [x, z, mx, mz, r] and output [x, z]: a typed array, because doubles passed to a call V8 does not
+ *  inline are boxed, and so were the fields of a scratch object (docs/rules/performance.md). */
+export const SLIDE = new Float64Array(5);
+/** Moves a body of radius r at (x, z) by (mx, mz), one axis at a time, cancelling an axis that would run it into a
+ *  blocked cell (its sides probed at r * 0.7); stays put if it would end blocked from a free start (a building was
+ *  placed on it). Reads and writes SLIDE. */
+export function slideBody(): void {
+  const x = SLIDE[0];
+  const z = SLIDE[1];
+  const mx = SLIDE[2];
+  const mz = SLIDE[3];
+  const r = SLIDE[4];
+  const side = r * 0.7;
+  let nx = x + mx;
   const ex = nx + Math.sign(mx) * r;
-  return blockedAt(ex, z + r * 0.7) || blockedAt(ex, z - r * 0.7) ? x : nx;
-}
-/** slideX for the z axis, from the already slid x. */
-export function slideZ(x: number, z: number, mz: number, r: number): number {
-  const nz = z + mz;
+  if (blockedAt(ex, z + side) || blockedAt(ex, z - side)) nx = x;
+  let nz = z + mz;
   const ez = nz + Math.sign(mz) * r;
-  return blockedAt(x + r * 0.7, ez) || blockedAt(x - r * 0.7, ez) ? z : nz;
+  if (blockedAt(nx + side, ez) || blockedAt(nx - side, ez)) nz = z;
+  if (blockedAt(nx, nz) && !blockedAt(x, z)) {
+    nx = x;
+    nz = z;
+  }
+  SLIDE[0] = nx;
+  SLIDE[1] = nz;
 }
 
 export const WORLD_SEED = 2026;

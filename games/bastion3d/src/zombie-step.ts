@@ -6,7 +6,7 @@ import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
-import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock, slideX, slideZ } from './grid.ts';
+import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, SLIDE, slideBody } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, type Soldier, uDamage } from './units.ts';
 import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
@@ -59,14 +59,14 @@ function dormantStep(i: number, dt: number): void {
   if (Z.think[i] > 0) return;
   Z.think[i] = ZOMBIE.think + SR.zombies() * ZOMBIE.think;
   const c = cellIdx(Z.x[i], Z.z[i]);
-  if ((c >= 0 && fDist[c] < ZOMBIE.wakeFlow) || soldierNear(Z.x[i], Z.z[i], ZOMBIE.wakeSoldier)) zWake(i);
+  if ((c >= 0 && fDist[c] < ZOMBIE.wakeFlow) || soldierNear(i)) zWake(i);
 }
 
 function activeStep(i: number, dt: number, T: ZombieType): void {
   Z.think[i] -= dt;
   if (Z.think[i] <= 0) {
     Z.think[i] = ZOMBIE.retarget + SR.zombies() * ZOMBIE.retarget;
-    Z.tgt[i] = nearestSoldier(Z.x[i], Z.z[i], ZOMBIE.solRange);
+    Z.tgt[i] = nearestSoldier(i);
   }
   resetSteer();
   const tg = Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : null;
@@ -212,20 +212,27 @@ function move(i: number, dt: number, T: ZombieType): void {
   const k = pl > pmax ? pmax / pl : 1;
   const mx = Z.vx[i] * dt + sep.px * k;
   const mz = Z.vz[i] * dt + sep.pz * k;
-  let nx = slideX(x, z, mx, T.rad);
-  let nz = slideZ(nx, z, mz, T.rad);
-  if (blockedAt(nx, nz) && !blockedAt(x, z)) {
-    nx = x; // a building was placed on us: step out
-    nz = z;
-  }
+  SLIDE[0] = x;
+  SLIDE[1] = z;
+  SLIDE[2] = mx;
+  SLIDE[3] = mz;
+  SLIDE[4] = T.rad;
+  slideBody();
+  const nx = SLIDE[0];
+  const nz = SLIDE[1];
   Z.x[i] = nx;
   Z.z[i] = nz;
   if (Z.mode[i] === MOVE) Z.ph[i] += (hypot(nx - x, nz - z) * TAU) / T.stride;
   else if (Z.mode[i] === IDLE) Z.mt[i] += dt;
 }
 
-function soldierNear(x: number, z: number, r: number): boolean {
-  const rr = r * r;
+// the two soldier scans take the zombie's index, not x / z / range: doubles passed to a call are boxed when V8 does
+// not inline it, and these run for hundreds of zombies a step
+/** A living soldier within ZOMBIE.wakeSoldier of zombie i? */
+function soldierNear(i: number): boolean {
+  const x = Z.x[i];
+  const z = Z.z[i];
+  const rr = ZOMBIE.wakeSoldier ** 2;
   for (let k = 0; k < SOL.length; k++) {
     const s = SOL[k];
     if (s.alive && (s.x - x) ** 2 + (s.z - z) ** 2 < rr) return true;
@@ -233,9 +240,12 @@ function soldierNear(x: number, z: number, r: number): boolean {
   return false;
 }
 
-function nearestSoldier(x: number, z: number, r: number): number {
+/** Index in SOL of the nearest living soldier within ZOMBIE.solRange of zombie i, or -1. */
+function nearestSoldier(i: number): number {
+  const x = Z.x[i];
+  const z = Z.z[i];
   let best = -1;
-  let bd = r * r;
+  let bd = ZOMBIE.solRange ** 2;
   for (let k = 0; k < SOL.length; k++) {
     const s = SOL[k];
     if (!s.alive) continue;
