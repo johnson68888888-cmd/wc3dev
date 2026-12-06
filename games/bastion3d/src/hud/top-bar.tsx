@@ -1,6 +1,6 @@
 // Top bar: resources, population, wave timer, zombie count, call-wave / speed / sound buttons.
 import type { JSX } from 'preact';
-import { WAVES } from '../data/game.ts';
+import { WAVE_DEF, WAVES } from '../data/game.ts';
 import { G } from '../game-state.ts';
 import { Snd } from '../sound.ts';
 import { popUsed } from '../units.ts';
@@ -18,7 +18,11 @@ function clock(seconds: number): string {
 function waveChip(): { label: string; value: string; alarm: boolean } {
   if (G.wave < WAVES) {
     const left = G.nextWave - G.time;
-    return { label: G.wave + 1 >= WAVES ? '最终波' : `第 ${G.wave + 1} 波`, value: clock(left), alarm: left <= 30 };
+    return {
+      label: G.wave + 1 >= WAVES ? '最终波' : `第 ${G.wave + 1} 波`,
+      value: clock(left),
+      alarm: left <= WAVE_DEF.warnBefore,
+    };
   }
   return {
     label: G.bossDead ? '残余尸潮' : '最终波',

@@ -1,6 +1,7 @@
 // Placement tooltip next to the cursor: cost, buildable count, sawmill yield, why it can't be built.
 import type { JSX } from 'preact';
 import { sawWoodRate } from '../buildings.ts';
+import { input } from '../camera.ts';
 import { costText } from '../cost-text.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
@@ -8,6 +9,11 @@ import { moveTip, type TipState, tip } from './state.ts';
 
 /** trees: sawmill preview (-1 otherwise); n: buildable footprints of a wall line (-1 for one building). */
 type PlaceTipProps = { def: BuildingDef; n: number; trees: number; reason: string };
+
+function hint(def: BuildingDef): string {
+  if (input.pointer.touch) return `${def.wall ? '单指画线' : '拖到位置'}，点「建造」确认`;
+  return `${def.wall ? '左键拖动成排建造' : '左键放置'}，右键取消`;
+}
 
 function PlaceTip({ def, n, trees, reason }: PlaceTipProps): JSX.Element {
   return (
@@ -21,11 +27,7 @@ function PlaceTip({ def, n, trees, reason }: PlaceTipProps): JSX.Element {
         </>
       )}
       <br />
-      {reason ? (
-        <span style={{ color: 'var(--blood)' }}>{reason}</span>
-      ) : (
-        `${def.wall ? '左键拖动成排建造' : '左键放置'}，右键取消`
-      )}
+      {reason ? <span style={{ color: 'var(--blood)' }}>{reason}</span> : hint(def)}
     </>
   );
 }
