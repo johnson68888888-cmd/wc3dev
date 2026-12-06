@@ -14,7 +14,7 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 - **Size / shape rules** (Biome): functions ≤ 50 lines, files ≤ 300 lines (tests too), cognitive complexity ≤ 15,
   no import cycles, sorted imports. `scripts/docs.test.ts` checks file headers, CODEMAP and README coverage;
   `scripts/rules.test.ts` package layering, no HTML strings / GLSL, raw input events only in `packages/input`,
-  every e2e spec in a CI job, no commented-out code.
+  every e2e spec in a CI job, no commented-out code, no bare state / kind / mode digits.
 - **Packages**: `core` (loop, commands, events, SoA and packed stores with save / load, spatial hash, min-heap and
   bucket queue, rng, state hash, IndexedDB save slots), `input` (Pointer Events + action map, key labels for help),
   `procgeo` (incl. `branchGeos` bare trees, `bakeStatic` / `bakeRigid`, `smoothNormals`), `kit`, `figure` (bodies +

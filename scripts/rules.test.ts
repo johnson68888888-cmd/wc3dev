@@ -1,5 +1,5 @@
 // Code rules from CLAUDE.md that a text scan can check: package layering, no HTML strings, TSL only, input in one
-// place, every e2e spec in a CI group, no commented-out code.
+// place, every e2e spec in a CI group, no commented-out code, no bare state codes.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -76,4 +76,8 @@ test('no commented-out code', () => {
   const decl = /(const|let) [\w{[][\w\s,{}[\]]* = |import .+ from |export (const|function) /;
   const code = new RegExp(`^\\s*//\\s*(${decl.source}|(if|for|while) \\(|[\\w.$[\\]]+(\\(.*\\)| = .+);\\s*$)`);
   expect(hits(code)).toEqual([]);
+});
+
+test('stored state / kind / mode codes are named, not bare digits (docs/rules/architecture.md)', () => {
+  expect(hits(/\b(state|mode|type|kind|gBlock)(\[[^\]]+\]+)? *(===|!==|=|<|>=) *\d+\b/)).toEqual([]);
 });
