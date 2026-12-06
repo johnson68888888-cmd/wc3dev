@@ -1,4 +1,5 @@
 // Zombie horde (core packed store), spatial queries, damage and waking. No three / DOM.
+
 import {
   createGridHash,
   createPacked,
@@ -8,8 +9,9 @@ import {
   type PackedSchema,
   TAU,
 } from '@wc3dev/core';
+import { ANIM } from './anim-mode.ts';
 import { bossDied } from './boss-state.ts';
-import { ZOMBIE, ZT } from './data/zombies.ts';
+import { ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { cellX, cellZ, HALF, N } from './grid.ts';
@@ -17,12 +19,14 @@ import type { ZombieId } from './ids.ts';
 import { SR } from './sim-rng.ts';
 
 export const MAXZ = 4200;
-/** Zombie type index into ZT: 0 walker, 1 runner, 2 fat, 3 boss. */
-export type ZType = 0 | 1 | 2 | 3;
+/** Zombie type index into ZT (ZTYPE). */
+export type ZType = (typeof ZTYPE)[keyof typeof ZTYPE];
+/** Z.state values. */
+export const ZSTATE = { dormant: 0, active: 1, dying: 2 } as const;
 const F = Float32Array;
 const U8 = Uint8Array;
 const I32 = Int32Array;
-/** state: 0 dormant, 1 active, 2 dying.  mode (animation): 0 move, 1 attack, 2 die, 3 idle */
+/** state: ZSTATE; mode: ANIM */
 const Z_COLS = {
   x: F,
   z: F,
@@ -75,9 +79,9 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.vz[i] = 0;
   Z.yaw[i] = SR.zombies() * TAU;
   Z.type[i] = type;
-  Z.mhp[i] = Z.hp[i] = type === 3 ? T.hp * G.diff : T.hp;
-  Z.state[i] = active ? 1 : 0;
-  Z.mode[i] = active ? 0 : 3;
+  Z.mhp[i] = Z.hp[i] = type === ZTYPE.boss ? T.hp * G.diff : T.hp;
+  Z.state[i] = active ? ZSTATE.active : ZSTATE.dormant;
+  Z.mode[i] = active ? ANIM.move : ANIM.idle;
   Z.ph[i] = SR.zombies() * TAU;
   Z.mt[i] = 0;
   Z.vr[i] = SR.zombies();
@@ -107,11 +111,11 @@ export function zKeepPrev(): void {
 }
 
 function setTint(k: number, type: ZType, v: number): void {
-  if (type === 1) {
+  if (type === ZTYPE.runner) {
     Z.tint[k] = v * 1.15;
     Z.tint[k + 1] = v * 0.92;
     Z.tint[k + 2] = v * 0.9;
-  } else if (type === 2) {
+  } else if (type === ZTYPE.fat) {
     Z.tint[k] = v * 1.05;
     Z.tint[k + 1] = v * 1.1;
     Z.tint[k + 2] = v * 0.85;
@@ -160,10 +164,10 @@ export const zHitD2 = (): Float64Array => grid.hitD2;
 // zNearestExcept scratch: one module-level visitor instead of a closure per query (hot path)
 const near = { range: 0, skip: -1, best: -1, bd: 0 };
 function nearVisit(i: number, d2: number): void {
-  if (Z.state[i] === 2 || i === near.skip) return;
+  if (Z.state[i] === ZSTATE.dying || i === near.skip) return;
   const d = Math.sqrt(d2) - ZT[Z.type[i]].rad;
   if (d > near.range) return;
-  const s = Z.state[i] === 0 ? d * 1.3 + 2 : d; // prefer awake zombies
+  const s = Z.state[i] === ZSTATE.dormant ? d * 1.3 + 2 : d; // prefer awake zombies
   if (s < near.bd) {
     near.bd = s;
     near.best = i;
@@ -191,25 +195,25 @@ export function distToCell(x: number, z: number, c: number): number {
 
 // ---------------------------------------------------------------- damage / waking
 const wakeVisit = (j: number): void => {
-  if (Z.state[j] === 0 && Z.wakeT[j] <= 0) Z.wakeT[j] = ZOMBIE.alarmMin + SR.zombies() * ZOMBIE.alarmRand;
+  if (Z.state[j] === ZSTATE.dormant && Z.wakeT[j] <= 0) Z.wakeT[j] = ZOMBIE.alarmMin + SR.zombies() * ZOMBIE.alarmRand;
 };
 /** Wakes a dormant zombie and alarms its group (staggered). */
 export function zWake(i: number): void {
-  if (Z.state[i] !== 0) return;
-  Z.state[i] = 1;
-  Z.mode[i] = 0;
+  if (Z.state[i] !== ZSTATE.dormant) return;
+  Z.state[i] = ZSTATE.active;
+  Z.mode[i] = ANIM.move;
   Z.think[i] = 0;
   zEach(Z.x[i], Z.z[i], ZOMBIE.alarmR, wakeVisit);
   EV.emit(E.zombieWake, Z.x[i], 0, Z.z[i]);
 }
 /** Damages zombie i; returns whether it died. */
 export function zDamage(i: number, dmg: number): boolean {
-  if (i < 0 || i >= Z.n || Z.state[i] === 2) return false;
+  if (i < 0 || i >= Z.n || Z.state[i] === ZSTATE.dying) return false;
   const type = Z.type[i];
   Z.hp[i] -= dmg;
   Z.hitT[i] = G.time;
-  if (Z.state[i] === 0) zWake(i);
-  EV.emit(E.zombieHit, Z.x[i], type === 3 ? 3.2 : 1.2 * Z.sc[i], Z.z[i], dmg, type);
+  if (Z.state[i] === ZSTATE.dormant) zWake(i);
+  EV.emit(E.zombieHit, Z.x[i], type === ZTYPE.boss ? 3.2 : 1.2 * Z.sc[i], Z.z[i], dmg, type);
   if (Z.hp[i] > 0) return false;
   zKill(i);
   return true;
@@ -217,7 +221,7 @@ export function zDamage(i: number, dmg: number): boolean {
 
 const area = { r: 0, dmg: 0, k: 0, x: 0, z: 0 };
 function areaVisit(i: number, d2: number): void {
-  if (Z.state[i] === 2) return;
+  if (Z.state[i] === ZSTATE.dying) return;
   if (Math.sqrt(d2) - ZT[Z.type[i]].rad > area.r) return;
   zDamage(i, area.dmg);
   area.k++;
@@ -232,10 +236,10 @@ export function zDamageArea(x: number, z: number, r: number, dmg: number): numbe
 }
 export function zKill(i: number): void {
   EV.emit(E.zombieDie, Z.x[i], 0, Z.z[i], 0, Z.type[i]);
-  Z.state[i] = 2;
-  Z.mode[i] = 2;
+  Z.state[i] = ZSTATE.dying;
+  Z.mode[i] = ANIM.die;
   Z.mt[i] = 0;
   Z.hp[i] = 0;
   G.kills++;
-  if (Z.type[i] === 3) bossDied(Z.x[i], Z.z[i]);
+  if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
 }

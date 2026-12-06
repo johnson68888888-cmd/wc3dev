@@ -5,6 +5,7 @@ import { camShake, inView } from './camera.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
 import { UDEF } from './data/units.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { TEST } from './env.ts';
 import { E, EV } from './events.ts';
 import { fxCrack, fxDebris, fxDecal, fxFlash, fxShock } from './fx.ts';
@@ -26,12 +27,12 @@ ON[E.zombieWake] = () => {
   if (R() < 0.3) Snd.groan();
 };
 ON[E.zombieHit] = (x, y, z, v, type) => {
-  if (type === 3) fxBlood(x, y, z, 4, 3);
+  if (type === ZTYPE.boss) fxBlood(x, y, z, 4, 3);
   else fxBlood(x, y, z, v > 30 ? 6 : 3, 1.5);
 };
 ON[E.zombieDie] = (x, _y, z, _v, type) => {
-  const fat = type === 2;
-  fxDecal(x, z, fat ? 2.6 : type === 3 ? 5 : 1.3 + R() * 0.6);
+  const fat = type === ZTYPE.fat;
+  fxDecal(x, z, fat ? 2.6 : type === ZTYPE.boss ? 5 : 1.3 + R() * 0.6);
   fxBlood(x, 1.0, z, fat ? 26 : 10, fat ? 3.5 : 2.2);
   if (!fat) return;
   fxDust(x, z, 10, 1.5, 0.8);

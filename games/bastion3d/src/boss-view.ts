@@ -14,7 +14,7 @@ import { emit, FX, fxDust, R } from './particles.ts';
 import { scene } from './render.ts';
 import { Snd } from './sound.ts';
 import { GU } from './uniforms.ts';
-import { Z } from './zombies.ts';
+import { Z, ZSTATE } from './zombies.ts';
 
 export const boss = new BruteRig(
   {
@@ -51,7 +51,7 @@ const V = { seq: -1, deadT: 0, fell: false, x: 0, z: 0 };
 /** Per display frame; `dt` 0 while paused, `a` = loop.alpha. */
 export function bossView(dt: number, a: number): void {
   const i = bossIndex();
-  const alive = i >= 0 && Z.state[i] !== 2;
+  const alive = i >= 0 && Z.state[i] !== ZSTATE.dying;
   if (G.bossId < 0) {
     boss.shown = false;
     V.seq = BOSS.seq;

@@ -1,8 +1,10 @@
 // Upgrade and demolish rules: tower levels keep the damage fraction, wall runs to stone (as money allows), refunds.
+
 import { expect, test } from 'vitest';
 import { type Building, bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { WALL_UP } from './data/buildings.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { freeNear, freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 import { upgradeInfo } from './upgrade.ts';
@@ -34,7 +36,7 @@ test('tower: level 3 hits two targets and is the max level', () => {
   expect(command({ t: 'upgrade', id: tw.id })).not.toBe('');
   expect(upgradeInfo(tw)).toBeNull();
   Z.n = 0;
-  for (let k = 0; k < 2; k++) zSpawn(0, ...freeNear(tw.x + 7 + k * 3, tw.z + 1), true);
+  for (let k = 0; k < 2; k++) zSpawn(ZTYPE.walker, ...freeNear(tw.x + 7 + k * 3, tw.z + 1), true);
   const k0 = G.kills;
   runSim(1.3);
   expect(G.kills - k0).toBe(2);

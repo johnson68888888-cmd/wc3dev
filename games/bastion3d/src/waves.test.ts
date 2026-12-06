@@ -1,14 +1,16 @@
 // Wave rules: size by difficulty, mix, sides and spawn edge, the warning, final wave with the boss, victory.
+
 import { expect, test } from 'vitest';
 import { bossIndex } from './boss.ts';
 import { command } from './commands.ts';
 import { DIFFICULTIES, WAVE_DEF, WAVES } from './data/game.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { waveClock, waveSize } from './waves.ts';
-import { MAXZ, Z, zDamage, zKill, zRemove, zSpawn } from './zombies.ts';
+import { MAXZ, Z, ZSTATE, zDamage, zKill, zRemove, zSpawn } from './zombies.ts';
 
 test('wave 1: 75 walkers from the map edge', () => {
   freshGame();
@@ -38,7 +40,7 @@ test('final wave: 1200 walkers and the boss; killing everything wins', () => {
   expect(Z.n).toBeGreaterThanOrEqual(1150);
   zDamage(bossIndex(), 1e6);
   expect(G.bossDead).toBe(true);
-  for (let i = 0; i < Z.n; i++) if (Z.state[i] < 2) zKill(i);
+  for (let i = 0; i < Z.n; i++) if (Z.state[i] !== ZSTATE.dying) zKill(i);
   runSim(0.2);
   expect([G.over, G.won]).toEqual([true, true]);
   expect(command({ t: 'callWave' })).not.toBe('');
@@ -106,7 +108,7 @@ test('full horde store: queued zombies and the boss wait for room instead of bei
   G.wave = WAVES - 1;
   G.nextWave = G.time;
   runSim(0.1);
-  while (Z.n < MAXZ) zSpawn(0, 0, 0, false);
+  while (Z.n < MAXZ) zSpawn(ZTYPE.walker, 0, 0, false);
   const queued = G.spawnQ.length;
   for (const q of G.spawnQ) q.t = 0;
   G.bossSpawnT = G.time;

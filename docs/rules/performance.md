@@ -28,6 +28,8 @@ sieging the camp within budget; `smoke.spec.ts`).
   heap); before an A* to a target that may be cut off, check `createGridRegions` ids, so no search runs to its limit.
 - Tight loops read typed arrays, not callbacks: cache per-cell rules into arrays once per pass (`createFlowField`
   does, 4× faster), and bind imported tables to locals first (each access to an imported binding is checked).
+  Enum-like `as const` objects read per entity likewise: `const { dying: DYING } = ZSTATE` at module level (property
+  loads cost bastion3d's zombie step ≈ 3 %).
 
 ## Rendering
 

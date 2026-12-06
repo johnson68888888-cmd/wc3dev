@@ -1,6 +1,8 @@
 // Projectile rules: an arrow follows its target when the target's row moves, and never hits whoever takes the row.
+
 import { expect, test } from 'vitest';
 import { SOLDIER } from './data/units.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { fireProj, P, stepProjs } from './projectiles.ts';
 import { freshGame } from './test-fixtures.ts';
 import { Z, zKill, zRemove, zSpawn } from './zombies.ts';
@@ -12,8 +14,8 @@ function land(): void {
 
 test('an arrow hits its target after swap-removal moved the target to another row', () => {
   freshGame();
-  zSpawn(0, 20, 20, false);
-  const b = zSpawn(0, 30, 20, false);
+  zSpawn(ZTYPE.walker, 20, 20, false);
+  const b = zSpawn(ZTYPE.walker, 30, 20, false);
   const id = Z.id[b];
   fireProj(30, 3, 10, b, 1, SOLDIER.arrow);
   zRemove(0); // the last row (the target) moves to row 0
@@ -24,11 +26,11 @@ test('an arrow hits its target after swap-removal moved the target to another ro
 
 test('an arrow whose target died does not hit the zombie that takes its row', () => {
   freshGame();
-  const a = zSpawn(0, 30, 20, false);
+  const a = zSpawn(ZTYPE.walker, 30, 20, false);
   fireProj(30, 3, 10, a, 1, SOLDIER.arrow);
   zKill(a);
   zRemove(a);
-  zSpawn(0, 30, 20, false); // reuses row a, at the arrow's landing spot
+  zSpawn(ZTYPE.walker, 30, 20, false); // reuses row a, at the arrow's landing spot
   land();
   expect(Z.hp[a]).toBe(Z.mhp[a]);
 });

@@ -1,14 +1,19 @@
 // Soldier step: targeting and shooting, path following, crowd pushing, sliding movement, infection, training.
+
 import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
+import { ANIM } from './anim-mode.ts';
 import { SOLDIER } from './data/units.ts';
-import { ZT } from './data/zombies.ts';
+import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { astar, nearestFree } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import { fireProj } from './projectiles.ts';
 import { SOL, type Soldier, trainStep } from './units.ts';
-import { MAX_RAD, Z, zGather, zHitD2, zHits, zId, zNearest, zRowOf, zSpawn } from './zombies.ts';
+import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits, zId, zNearest, zRowOf, zSpawn } from './zombies.ts';
+
+// module constant for the per-zombie loops (docs/rules/performance.md)
+const { dying: DYING } = ZSTATE;
 
 /** Advances every soldier by dt, then barracks training. */
 export function uUpdate(dt: number): void {
@@ -24,7 +29,7 @@ function dyingStep(s: Soldier, dt: number): void {
   s.mt += dt;
   if (s.mt <= SOLDIER.riseT) return;
   s.dying = false;
-  zSpawn(0, s.x, s.z, true);
+  zSpawn(ZTYPE.walker, s.x, s.z, true);
   G.infected++;
   EV.emit(E.soldierRise, s.x, 0.5, s.z);
 }
@@ -39,7 +44,7 @@ function soldierStep(s: Soldier, dt: number): void {
   else {
     s.vx *= 0.5;
     s.vz *= 0.5;
-    s.mode = 3;
+    s.mode = ANIM.idle;
     s.path = null;
   }
   const ox = s.x;
@@ -47,7 +52,7 @@ function soldierStep(s: Soldier, dt: number): void {
   pushApart(s, dt);
   const mv = hypot(s.x - ox, s.z - oz);
   s.ph += (mv * TAU) / SOLDIER.stride;
-  if (moving && s.mode === 0) stuckCheck(s, dt, mv);
+  if (moving && s.mode === ANIM.move) stuckCheck(s, dt, mv);
 }
 
 /** Keeps the current target while valid and in range, else (when ready or idle) the nearest in range; -1 if none. */
@@ -56,7 +61,7 @@ function pickTarget(s: Soldier): number {
     const i = zRowOf(s.tid, s.tzi);
     s.tzi = i;
     if (i < 0) s.tid = -1;
-    else if (Z.state[i] < 2 && hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= s.def.range + ZT[Z.type[i]].rad) return i;
+    else if (Z.state[i] !== DYING && hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= s.def.range + ZT[Z.type[i]].rad) return i;
   }
   if (s.cd > 0 && s.path) return -1;
   const zi = zNearest(s.x, s.z, s.def.range);
@@ -71,7 +76,7 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   s.yaw = lerpAngle(s.yaw, want, Math.min(1, dt * SOLDIER.turn));
   s.vx *= 0.6;
   s.vz *= 0.6;
-  s.mode = 1;
+  s.mode = ANIM.attack;
   if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= SOLDIER.aimTol) return;
   const sniper = s.def.key === 'sniper';
   s.cd = rearm(s.cd, s.def.rate, dt);
@@ -89,7 +94,7 @@ function followPath(s: Soldier, dt: number): void {
   const dx = wx - s.x;
   const dz = wz - s.z;
   const d = hypot(dx, dz);
-  s.mode = 0;
+  s.mode = ANIM.move;
   if (d < (s.pi === path.length - 1 ? 0.15 : 0.5)) {
     s.pi++;
     s.stuck = 0;
@@ -111,7 +116,7 @@ function zombiePush(s: Soldier): void {
   const hd2 = zHitD2();
   for (let k = 0; k < n; k++) {
     const j = hits[k];
-    if (Z.state[j] === 2) continue;
+    if (Z.state[j] === DYING) continue;
     const rr = SOLDIER.rad + ZT[Z.type[j]].rad;
     const d2 = hd2[k];
     if (d2 >= rr * rr || d2 <= 1e-6) continue;

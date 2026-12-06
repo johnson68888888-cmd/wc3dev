@@ -1,13 +1,15 @@
 // Building sim: placement, construction, sawmills, territory, damage, destruction. No three / DOM.
+
 import { eachDiscCell } from '@wc3dev/rts/sim';
 import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
 import type { UnitKey } from './data/units.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G, gameOver } from './game-state.ts';
 import { FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData } from './grid.ts';
 import type { BuildingId } from './ids.ts';
 import { SR } from './sim-rng.ts';
-import { Z, zEach, zSpawn } from './zombies.ts';
+import { Z, ZSTATE, zEach, zSpawn } from './zombies.ts';
 
 /** Stats of a building at its current level: the def merged with its upgrade row. */
 export type Stats = BuildingDef & Partial<Pick<LevelDef, 'model'>>;
@@ -79,7 +81,11 @@ export function canAfford(def: BuildingDef, n = 1): boolean {
 
 const onSpot = { blocked: false, x: 0, z: 0, half: 0 };
 function zombieOnSpot(i: number): void {
-  if (Z.state[i] < 2 && Math.abs(Z.x[i] - onSpot.x) < onSpot.half && Math.abs(Z.z[i] - onSpot.z) < onSpot.half)
+  if (
+    Z.state[i] !== ZSTATE.dying &&
+    Math.abs(Z.x[i] - onSpot.x) < onSpot.half &&
+    Math.abs(Z.z[i] - onSpot.z) < onSpot.half
+  )
     onSpot.blocked = true;
 }
 
@@ -245,7 +251,8 @@ export function bDestroy(b: Building, quiet = false): void {
   EV.emit(E.bldDestroyed, b.x, 0, b.z, 0, b.id);
   if (b.def.key === 'house') {
     const n = BLD_RULES.houseZombies;
-    for (let k = 0; k < n; k++) zSpawn(0, b.x + (SR.buildings() - 0.5) * 2.4, b.z + (SR.buildings() - 0.5) * 2.4, true);
+    for (let k = 0; k < n; k++)
+      zSpawn(ZTYPE.walker, b.x + (SR.buildings() - 0.5) * 2.4, b.z + (SR.buildings() - 0.5) * 2.4, true);
     G.infected += n;
   } else if (b.def.key === 'cc') gameOver(false);
 }

@@ -26,6 +26,7 @@ import {
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { ANIM } from './anim-mode.ts';
 import { GU } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;
@@ -142,9 +143,9 @@ function idle(A: PoseAngles, kind: CrowdKind, vr: F): void {
 export function crowdMat(o: CrowdMatOpts): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: o.rough ?? 0.75, metalness: 0 });
   m.positionNode = crowdPosition(o.piv, (A, { ph, mode, mt, vr }) => {
-    If(mode.lessThan(0.5), () => walk(A, o.kind, ph, vr))
-      .ElseIf(mode.lessThan(1.5), () => attack(A, o.kind, uniform(o.atk), mt, vr))
-      .ElseIf(mode.lessThan(2.5), () => die(A, mt))
+    If(mode.lessThan(ANIM.move + 0.5), () => walk(A, o.kind, ph, vr))
+      .ElseIf(mode.lessThan(ANIM.attack + 0.5), () => attack(A, o.kind, uniform(o.atk), mt, vr))
+      .ElseIf(mode.lessThan(ANIM.die + 0.5), () => die(A, mt))
       .Else(() => idle(A, o.kind, vr));
   });
   // per-kind numbers as uniforms: the kinds then share one fragment program

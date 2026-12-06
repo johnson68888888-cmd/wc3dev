@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { BOSS, bossSpawned } from './boss-state.ts';
 import { placeBuilding } from './buildings.ts';
 import { SOLDIER } from './data/units.ts';
-import { BOSS_DEF, ZT } from './data/zombies.ts';
+import { BOSS_DEF, ZT, ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
@@ -11,7 +11,7 @@ import { Z, zId, zSpawn } from './zombies.ts';
 
 /** Spawns the boss at (x, z) facing +z, as the final wave does. */
 function spawnBoss(x: number, z: number): number {
-  const i = zSpawn(3, x, z, true);
+  const i = zSpawn(ZTYPE.boss, x, z, true);
   G.bossId = zId(i);
   Z.yaw[i] = 0;
   bossSpawned();
@@ -20,8 +20,8 @@ function spawnBoss(x: number, z: number): number {
 
 test('boss: enters roaring; the roar wakes dormant zombies within wakeR only', () => {
   freshGame(true);
-  const near = zSpawn(0, ...freeNear(-40, -40 + BOSS_DEF.wakeR - 6), false);
-  const far = zSpawn(0, ...freeNear(-40, -40 + BOSS_DEF.wakeR + 8), false);
+  const near = zSpawn(ZTYPE.walker, ...freeNear(-40, -40 + BOSS_DEF.wakeR - 6), false);
+  const far = zSpawn(ZTYPE.walker, ...freeNear(-40, -40 + BOSS_DEF.wakeR + 8), false);
   spawnBoss(-40, -40);
   expect(BOSS.act).toBe('roar');
   runSim(BOSS_DEF.roarDur);
@@ -40,7 +40,7 @@ test('boss: the slam kills a ranger in reach and damages a building next to it',
   runSim(BOSS_DEF.impactAt + 0.1);
   expect(s.alive).toBe(false);
   runSim(BOSS_DEF.attackDur * 3, () => house.hp < house.def.hp);
-  expect(house.hp).toBeLessThanOrEqual(house.def.hp - ZT[3].bdmg);
+  expect(house.hp).toBeLessThanOrEqual(house.def.hp - ZT[ZTYPE.boss].bdmg);
 });
 
 test('boss: a soldier inside its body is pushed out', () => {
@@ -53,5 +53,5 @@ test('boss: a soldier inside its body is pushed out', () => {
   s.hp = 1e9;
   runSim(1);
   expect(BOSS.act).toBe('roar');
-  expect(Math.hypot(s.x - Z.x[i], s.z - Z.z[i])).toBeGreaterThan(ZT[3].rad + SOLDIER.rad - 0.05);
+  expect(Math.hypot(s.x - Z.x[i], s.z - Z.z[i])).toBeGreaterThan(ZT[ZTYPE.boss].rad + SOLDIER.rad - 0.05);
 });

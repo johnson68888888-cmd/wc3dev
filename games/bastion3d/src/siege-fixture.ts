@@ -2,13 +2,14 @@
 
 import { rng, TAU } from '@wc3dev/core';
 import { placeBuilding } from './buildings.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { EV } from './events.ts';
 import { computeFlow } from './flow.ts';
 import { G } from './game-state.ts';
 import { HALF } from './grid.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { freshGame, wallRing } from './test-fixtures.ts';
-import { type ZType, zSpawn } from './zombies.ts';
+import { zSpawn } from './zombies.ts';
 
 const SIEGE_ZOMBIES = 3000;
 
@@ -29,7 +30,13 @@ export function siege(): void {
   for (let k = 0; k < SIEGE_ZOMBIES; k++) {
     const a = r() * TAU;
     const d = 25 + r() * 35;
-    zSpawn((k % 10 === 0 ? 1 : k % 25 === 0 ? 2 : 0) as ZType, Math.cos(a) * d, Math.sin(a) * d, true, 1);
+    zSpawn(
+      k % 10 === 0 ? ZTYPE.runner : k % 25 === 0 ? ZTYPE.fat : ZTYPE.walker,
+      Math.cos(a) * d,
+      Math.sin(a) * d,
+      true,
+      1,
+    );
   }
   G.gold = 0;
 }

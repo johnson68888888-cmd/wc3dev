@@ -1,4 +1,5 @@
 // Minimap: terrain base image, territory, buildings, zombies, soldiers and the camera view; click to look / order.
+
 import { clamp } from '@wc3dev/core';
 import { createInput, type Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
@@ -6,11 +7,12 @@ import { BLD } from './buildings.ts';
 import { camFocus, groundAt } from './camera.ts';
 import { command } from './commands.ts';
 import { MINIMAP_BINDINGS } from './data/bindings.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { gBlock, HALF, N, NN, terrData } from './grid.ts';
 import { sel } from './selection.ts';
 import { fxMarker } from './unit-view.ts';
 import { SOL } from './units.ts';
-import { Z } from './zombies.ts';
+import { Z, ZSTATE } from './zombies.ts';
 
 const REDRAW_S = 0.25;
 const base = document.createElement('canvas');
@@ -98,9 +100,9 @@ function drawBuildings(): void {
 
 function drawUnits(): void {
   for (let i = 0; i < Z.n; i++) {
-    if (Z.state[i] === 2) continue;
-    const boss = Z.type[i] === 3;
-    ctx.fillStyle = boss ? '#ff2a10' : Z.state[i] === 0 ? 'rgba(160,40,30,0.8)' : '#ff4a3a';
+    if (Z.state[i] === ZSTATE.dying) continue;
+    const boss = Z.type[i] === ZTYPE.boss;
+    ctx.fillStyle = boss ? '#ff2a10' : Z.state[i] === ZSTATE.dormant ? 'rgba(160,40,30,0.8)' : '#ff4a3a';
     const s = boss ? 5 : 1.6;
     ctx.fillRect((Z.x[i] + HALF) * scale - s / 2, (Z.z[i] + HALF) * scale - s / 2, s, s);
   }

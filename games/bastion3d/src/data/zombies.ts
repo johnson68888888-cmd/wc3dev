@@ -15,7 +15,9 @@ export interface ZombieType {
   /** random scale range */
   sc: readonly [number, number];
 }
-/** Zombie types by index: 0 walker, 1 runner, 2 fat, 3 boss. hp / dmg per hit, bdmg vs buildings, atk = attack period s. */
+/** ZT index of each zombie type. */
+export const ZTYPE = { walker: 0, runner: 1, fat: 2, boss: 3 } as const;
+/** Zombie types by ZTYPE index. hp / dmg per hit, bdmg vs buildings, atk = attack period s. */
 export const ZT = [
   { name: '行尸', hp: 40, spd: 1.7, dmg: 8, bdmg: 8, atk: 1.3, rad: 0.34, stride: 1.7, sc: [1.02, 1.26] },
   { name: '疾尸', hp: 25, spd: 4.6, dmg: 5, bdmg: 5, atk: 0.8, rad: 0.32, stride: 2.7, sc: [0.98, 1.12] },

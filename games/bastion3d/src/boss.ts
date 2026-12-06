@@ -2,14 +2,14 @@
 import { angDiff, hypot, lerpAngle, rearm, smooth } from '@wc3dev/core';
 import { BOSS, bossPlay } from './boss-state.ts';
 import { BLD, bDamage } from './buildings.ts';
-import { BOSS_DEF as D, ZT } from './data/zombies.ts';
+import { BOSS_DEF as D, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fNext } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ, gBlock, HALF, inMap, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, uDamage } from './units.ts';
-import { distToCell, Z, zEach, zRowOf } from './zombies.ts';
+import { distToCell, Z, ZSTATE, zEach, zRowOf } from './zombies.ts';
 
 function impact(i: number): void {
   const x = Z.x[i] + Math.sin(Z.yaw[i]) * D.reach;
@@ -21,12 +21,12 @@ function impact(i: number): void {
     const h = b.def.w / 2;
     const dx = Math.max(Math.abs(x - b.x) - h, 0);
     const dz = Math.max(Math.abs(z - b.z) - h, 0);
-    if (dx * dx + dz * dz <= r2) bDamage(b, ZT[3].bdmg);
+    if (dx * dx + dz * dz <= r2) bDamage(b, ZT[ZTYPE.boss].bdmg);
   }
-  for (const s of SOL) if (s.alive && hypot(s.x - x, s.z - z) < D.impactR) uDamage(s, ZT[3].dmg);
+  for (const s of SOL) if (s.alive && hypot(s.x - x, s.z - z) < D.impactR) uDamage(s, ZT[ZTYPE.boss].dmg);
 }
 const alarm = (j: number): void => {
-  if (Z.state[j] === 0) Z.wakeT[j] = 0.2 + SR.zombies();
+  if (Z.state[j] === ZSTATE.dormant) Z.wakeT[j] = 0.2 + SR.zombies();
 };
 function roar(i: number): void {
   EV.emit(E.bossRoar);
@@ -101,7 +101,7 @@ export function bossStep(i: number, dt: number): void {
 
 const shove = { i: 0, x: 0, z: 0 };
 function shoveVisit(j: number, d2: number): void {
-  if (j === shove.i || Z.state[j] === 2) return;
+  if (j === shove.i || Z.state[j] === ZSTATE.dying) return;
   const dd = Math.sqrt(d2) + 1e-3;
   const p = ((D.shoveR - dd) / dd) * 0.5;
   Z.x[j] += (Z.x[j] - shove.x) * p;
@@ -125,7 +125,7 @@ function walk(i: number, dt: number): void {
   Z.yaw[i] = lerpAngle(Z.yaw[i], want, Math.min(1, dt * 1.5));
   const fx = Math.sin(Z.yaw[i]);
   const fz = Math.cos(Z.yaw[i]);
-  const sp = ZT[3].spd * smooth(0.2, 1, Math.cos(angDiff(Z.yaw[i], want)));
+  const sp = ZT[ZTYPE.boss].spd * smooth(0.2, 1, Math.cos(angDiff(Z.yaw[i], want)));
   let nx = x + fx * sp * dt;
   let nz = z + fz * sp * dt;
   if (blockedAt(nx + Math.sign(fx) * D.bodyR, z)) nx = x;

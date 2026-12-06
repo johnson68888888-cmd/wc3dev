@@ -1,4 +1,5 @@
 // In-browser view and performance checks (#test / #test-quick); gameplay rules are Node tests (*.test.ts).
+
 import { TAU } from '@wc3dev/core';
 import { type FrameCost, frameCost } from '@wc3dev/devtools';
 import { bossSpawned } from './boss-state.ts';
@@ -7,6 +8,7 @@ import { bldView, bView } from './building-view.ts';
 import { type Building, bDamage, placeBuilding } from './buildings.ts';
 import { CAM, camFocus } from './camera.ts';
 import { command } from './commands.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { TEST_QUICK } from './env.ts';
 import { computeFlow } from './flow.ts';
 import { G } from './game-state.ts';
@@ -77,11 +79,11 @@ function viewChecks(): void {
   sel.units.add(s);
   s.hp = 1;
   for (const o of SOL) if (o !== s) o.alive = false;
-  zSpawn(0, s.x + 0.6, s.z, true);
+  zSpawn(ZTYPE.walker, s.x + 0.6, s.z, true);
   runSim(6, () => !s.alive);
   placeUpdate();
   check('选择：阵亡士兵移出选择', !s.alive && !sel.units.has(s));
-  const i = zSpawn(3, ...freeNear(30, 0), true);
+  const i = zSpawn(ZTYPE.boss, ...freeNear(30, 0), true);
   G.bossId = zId(i);
   bossSpawned();
   runSim(0.5);

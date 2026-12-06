@@ -1,7 +1,9 @@
 // Save / load: a loaded game continues step for step like the original (same full snapshot), and survives cloning.
+
 import { expect, test } from 'vitest';
 import { placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
@@ -22,7 +24,7 @@ function script(step: number): void {
   if (step === 0) {
     command({ t: 'build', key: 'tower', x: 7, z: 7 });
     command({ t: 'order', ids: SOL.map((s) => s.id), x: 14, z: -10 });
-    for (let k = 0; k < 12; k++) zSpawn(0, 18 + k * 0.7, 12, true);
+    for (let k = 0; k < 12; k++) zSpawn(ZTYPE.walker, 18 + k * 0.7, 12, true);
   }
   if (step === at(15)) command({ t: 'callWave' });
   // shots in flight at save

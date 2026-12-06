@@ -1,8 +1,10 @@
 // Waves: sleeping groups at start, the wave clock, queued wave spawns from the map edges, boss arrival.
+
 import { hypot, rng, TAU } from '@wc3dev/core';
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { bossSpawned } from './boss-state.ts';
 import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
@@ -56,7 +58,12 @@ function spawnGroup(r: () => number, x: number, z: number): number {
     const px = x + Math.cos(a) * rr;
     const pz = z + Math.sin(a) * rr;
     if (blockedAt(px, pz)) continue;
-    const type = d > DORMANT.fatFrom && r() < DORMANT.fatChance ? 2 : r() < DORMANT.runnerChance ? 1 : 0;
+    const type =
+      d > DORMANT.fatFrom && r() < DORMANT.fatChance
+        ? ZTYPE.fat
+        : r() < DORMANT.runnerChance
+          ? ZTYPE.runner
+          : ZTYPE.walker;
     zSpawn(type, px, pz, false);
     n++;
   }
@@ -153,7 +160,7 @@ export function spawnFromQueue(): void {
   G.bossSpawnT = 0;
   const cells = G.sideCells[G.bossSide];
   const c = cells[Math.floor(SR.waves() * cells.length)];
-  const i = zSpawn(3, cellX(c), cellZ(c), true, WAVES);
+  const i = zSpawn(ZTYPE.boss, cellX(c), cellZ(c), true, WAVES);
   G.bossId = zId(i);
   bossSpawned();
   EV.emit(E.bossSpawn, Z.x[i], 0, Z.z[i]);

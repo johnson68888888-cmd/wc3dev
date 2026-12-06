@@ -1,5 +1,7 @@
 // Soldier store: spawning, damage, group orders in formation, barracks training rules. No three / DOM.
+
 import { TAU } from '@wc3dev/core';
+import { ANIM } from './anim-mode.ts';
 import { BLD, type Building } from './buildings.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { SOLDIER, UDEF, type UnitDef, type UnitKey } from './data/units.ts';
@@ -27,7 +29,7 @@ export interface Soldier {
   pi: number;
   /** shot cooldown s */
   cd: number;
-  /** animation: 0 move, 1 shoot, 2 die, 3 idle */
+  /** animation (ANIM) */
   mode: number;
   mt: number;
   ph: number;
@@ -80,7 +82,7 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
     path: null,
     pi: 0,
     cd,
-    mode: 3,
+    mode: ANIM.idle,
     mt: 0,
     ph,
     vr: SR.units(),
@@ -133,7 +135,7 @@ export function uDamage(s: Soldier, dmg: number): void {
   s.alive = false;
   s.dying = true;
   s.mt = 0;
-  s.mode = 2;
+  s.mode = ANIM.die;
   G.deaths++;
 }
 

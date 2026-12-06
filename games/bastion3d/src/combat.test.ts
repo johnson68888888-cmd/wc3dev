@@ -4,7 +4,7 @@ import { BLD, bDestroy, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF } from './data/buildings.ts';
 import { UDEF } from './data/units.ts';
-import { ZOMBIE, ZT } from './data/zombies.ts';
+import { ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
 import { cellIdx } from './grid.ts';
@@ -15,13 +15,13 @@ import { Z, zDamage, zSpawn } from './zombies.ts';
 test('tower: shoots a walker in range', () => {
   freshGame();
   placeBuilding('tower', 9, 0, true);
-  zSpawn(0, ...freeNear(9, 12), true);
+  zSpawn(ZTYPE.walker, ...freeNear(9, 12), true);
   expect(runSim(12, () => G.kills >= 1)).toBe(true);
 });
 
 test('dormant: a far pack sleeps; hitting one wakes the rest', () => {
   freshGame();
-  for (let k = 0; k < 5; k++) zSpawn(0, ...freeNear(40 + k * 0.6, 40), false);
+  for (let k = 0; k < 5; k++) zSpawn(ZTYPE.walker, ...freeNear(40 + k * 0.6, 40), false);
   runSim(2);
   expect([...Z.state.slice(0, 5)]).toEqual([0, 0, 0, 0, 0]);
   zDamage(0, 1);
@@ -41,8 +41,8 @@ test('dormant: a sleeper wakes when its path to a building gets shorter than wak
     throw new Error(`no spot with flow distance in (${lo}, ${hi})`);
   };
   // on opposite sides, beyond the alarm radius of each other
-  const near = zSpawn(0, ...spot(1, ZOMBIE.wakeFlow - 3, ZOMBIE.wakeFlow), false);
-  const far = zSpawn(0, ...spot(-1, ZOMBIE.wakeFlow + 1, ZOMBIE.wakeFlow + 4), false);
+  const near = zSpawn(ZTYPE.walker, ...spot(1, ZOMBIE.wakeFlow - 3, ZOMBIE.wakeFlow), false);
+  const far = zSpawn(ZTYPE.walker, ...spot(-1, ZOMBIE.wakeFlow + 1, ZOMBIE.wakeFlow + 4), false);
   runSim(3);
   expect([Z.state[near], Z.state[far]]).toEqual([1, 0]);
 });
@@ -52,7 +52,7 @@ test('infection: a killed soldier rises as a walker', () => {
   const s = SOL[0];
   s.hp = 1;
   for (const o of SOL) if (o !== s) o.alive = false;
-  zSpawn(0, s.x + 0.6, s.z, true);
+  zSpawn(ZTYPE.walker, s.x + 0.6, s.z, true);
   runSim(6, () => G.infected >= 1);
   expect([G.infected, s.alive]).toEqual([1, false]);
   expect(Z.n).toBeGreaterThanOrEqual(2);
@@ -68,7 +68,7 @@ test('infection: a destroyed house releases 4 walkers', () => {
 
 test('soldiers: 4 rangers kill 6 walkers', () => {
   freshGame();
-  for (let k = 0; k < 6; k++) zSpawn(0, ...freeNear(-2 + k * 0.8, 16), true);
+  for (let k = 0; k < 6; k++) zSpawn(ZTYPE.walker, ...freeNear(-2 + k * 0.8, 16), true);
   expect(runSim(20, () => G.kills >= 6)).toBe(true);
 });
 
@@ -117,8 +117,8 @@ test('defeat: losing the command centre ends the game', () => {
 test('ballista: one bolt hurts every walker of a tight pack', () => {
   freshGame(true);
   placeBuilding('ballista', 0, 9, true);
-  const pack = [0, 1, 2].map((k) => zSpawn(0, ...freeNear(-0.6 + k * 0.6, 9 + 16), false));
-  const hurt = () => pack.filter((i) => Z.hp[i] < ZT[0].hp).length;
+  const pack = [0, 1, 2].map((k) => zSpawn(ZTYPE.walker, ...freeNear(-0.6 + k * 0.6, 9 + 16), false));
+  const hurt = () => pack.filter((i) => Z.hp[i] < ZT[ZTYPE.walker].hp).length;
   expect(runSim(BDEF.ballista.rate + 3, () => hurt() > 0)).toBe(true);
   expect(hurt()).toBe(3);
 });
@@ -126,7 +126,7 @@ test('ballista: one bolt hurts every walker of a tight pack', () => {
 test('sniper: one shot kills a walker', () => {
   freshGame(true);
   uSpawn('sniper', 0, 4);
-  const i = zSpawn(0, ...freeNear(0, 4 + UDEF.sniper.range - 2), false);
-  expect(runSim(UDEF.sniper.rate + 3, () => Z.hp[i] < ZT[0].hp)).toBe(true);
+  const i = zSpawn(ZTYPE.walker, ...freeNear(0, 4 + UDEF.sniper.range - 2), false);
+  expect(runSim(UDEF.sniper.rate + 3, () => Z.hp[i] < ZT[ZTYPE.walker].hp)).toBe(true);
   expect(G.kills).toBe(1);
 });

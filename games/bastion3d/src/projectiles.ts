@@ -1,7 +1,7 @@
 // Projectiles (arrows, ballista bolts): flight toward a zombie, hit or splash on arrival. Sim only.
 import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
 import { E, EV } from './events.ts';
-import { Z, zDamage, zDamageArea, zRowOf } from './zombies.ts';
+import { Z, ZSTATE, zDamage, zDamageArea, zRowOf } from './zombies.ts';
 
 export const PROJ_MAX = 600;
 /** Height every projectile lands at. */
@@ -48,7 +48,7 @@ export interface ProjOpts {
 function target(i: number): number {
   if (P.zi[i] < 0) return -1;
   const zi = zRowOf(P.zid[i], P.zi[i]);
-  P.zi[i] = zi >= 0 && Z.state[zi] < 2 ? zi : -1;
+  P.zi[i] = zi >= 0 && Z.state[zi] !== ZSTATE.dying ? zi : -1;
   return P.zi[i];
 }
 

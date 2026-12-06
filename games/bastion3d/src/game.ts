@@ -11,7 +11,7 @@ import { P } from './projectiles.ts';
 import { seedSim } from './sim-rng.ts';
 import { uClear, uSpawn } from './units.ts';
 import { spawnDormant, spawnFromQueue, waveClock } from './waves.ts';
-import { Z, zClear } from './zombies.ts';
+import { Z, ZSTATE, zClear } from './zombies.ts';
 
 export function ecoRecalc(): void {
   let g = 0;
@@ -47,7 +47,7 @@ export function gameUpdate(dt: number): void {
 function winCheck(): void {
   if (G.over || !G.finalSpawned || !G.bossDead || G.spawnQ.length) return;
   let left = 0;
-  for (let i = 0; i < Z.n; i++) if (Z.wave[i] > 0 && Z.state[i] < 2) left++;
+  for (let i = 0; i < Z.n; i++) if (Z.wave[i] > 0 && Z.state[i] !== ZSTATE.dying) left++;
   G.waveLeft = left;
   if (left === 0) gameOver(true);
 }

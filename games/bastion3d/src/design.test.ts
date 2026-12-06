@@ -6,7 +6,7 @@ import { BDEF, BLD_RULES, type BuildingDef, REPAIR_BASE, UPG, WALL_UP, type Weap
 import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from './data/game.ts';
 import { UDEF } from './data/units.ts';
 import { DAMAGE_FX } from './data/view.ts';
-import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT } from './data/zombies.ts';
+import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 
 const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
 
@@ -97,7 +97,7 @@ test('DESIGN.md zombie table and waking rules match ZT / ZOMBIE', () => {
       i ? `第 ${from[i]} 波起` : '一直',
     ]);
   }
-  const b = ZT[3];
+  const b = ZT[ZTYPE.boss];
   expect(row(rows, b.name).slice(1)).toEqual([
     `${b.hp}×难度`,
     `${b.spd}`,

@@ -1,13 +1,20 @@
 // Zombie step: dormant waking, target choice, flow-field steering, attacks, separation, sliding movement.
+
 import { hypot, lerpAngle, TAU } from '@wc3dev/core';
+import { ANIM } from './anim-mode.ts';
 import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
-import { ZOMBIE, ZT } from './data/zombies.ts';
+import { ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
 import { blockedAt, cellIdx, cellX, cellZ, gBld, gBlock } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, type Soldier, uDamage } from './units.ts';
-import { distToCell, Z, ZS, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
+import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
+
+// module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
+const { attack: ATTACK, idle: IDLE, move: MOVE } = ANIM;
+const { dormant: DORMANT, dying: DYING } = ZSTATE;
+const { boss: BOSS } = ZTYPE;
 
 type ZombieDef = (typeof ZT)[number];
 
@@ -23,20 +30,20 @@ export function zUpdate(dt: number): void {
   for (let i = Z.n - 1; i >= 0; i--) {
     const st = Z.state[i];
     const type = Z.type[i];
-    if (st === 2) {
+    if (st === DYING) {
       Z.mt[i] += dt;
-      if (Z.mt[i] > (type === 3 ? ZOMBIE.bossCorpseT : ZOMBIE.corpseT)) zRemove(i);
+      if (Z.mt[i] > (type === BOSS ? ZOMBIE.bossCorpseT : ZOMBIE.corpseT)) zRemove(i);
       continue;
     }
     ZS.live++;
     ZS.byType[type]++;
-    if (st === 0) {
+    if (st === DORMANT) {
       ZS.dormant++;
       dormantStep(i, dt);
       continue;
     }
     ZS.active++;
-    if (type === 3) bossStep(i, dt);
+    if (type === BOSS) bossStep(i, dt);
     else activeStep(i, dt, ZT[type]);
   }
 }
@@ -140,8 +147,8 @@ function aimAt(x: number, z: number, nx: number): void {
 
 /** Hits at ZOMBIE.hitAt of each attack cycle. */
 function attack(i: number, dt: number, T: ZombieDef): void {
-  if (Z.mode[i] !== 1) {
-    Z.mode[i] = 1;
+  if (Z.mode[i] !== ATTACK) {
+    Z.mode[i] = ATTACK;
     Z.mt[i] = 0;
   }
   const u0 = (Z.mt[i] / T.atk + Z.vr[i]) % 1;
@@ -156,8 +163,8 @@ function attack(i: number, dt: number, T: ZombieDef): void {
 }
 
 function walk(i: number, dt: number, T: ZombieDef): void {
-  if (Z.mode[i] === 1) Z.mt[i] = 0;
-  Z.mode[i] = steer.idle ? 3 : 0;
+  if (Z.mode[i] === ATTACK) Z.mt[i] = 0;
+  Z.mode[i] = steer.idle ? IDLE : MOVE;
   const sp = steer.idle ? 0 : T.spd;
   const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (steer.dx * sp - Z.vx[i]) * a;
@@ -169,8 +176,8 @@ function walk(i: number, dt: number, T: ZombieDef): void {
 const sep = { px: 0, pz: 0 };
 /** Largest small-zombie radius: every overlap with them lies within rad + SEP_R. The boss is left out (a wider
  *  query for every zombie would cost); it shoves small zombies aside itself (boss.ts walk). */
-const SEP_R = Math.max(ZT[0].rad, ZT[1].rad, ZT[2].rad);
-/** Sums the push out of every overlapping living zombie; heavies (type 3) push twice as hard. */
+const SEP_R = Math.max(ZT[ZTYPE.walker].rad, ZT[ZTYPE.runner].rad, ZT[ZTYPE.fat].rad);
+/** Sums the push out of every overlapping living zombie; the boss pushes twice as hard. */
 // takes the index and def, not x / z / rad: doubles passed to a call that is not inlined are boxed (heap numbers)
 function separate(i: number, T: ZombieDef): void {
   const x = Z.x[i];
@@ -183,12 +190,12 @@ function separate(i: number, T: ZombieDef): void {
   const hd2 = zHitD2();
   for (let k = 0; k < n; k++) {
     const j = hits[k];
-    if (j === i || Z.state[j] === 2) continue;
+    if (j === i || Z.state[j] === DYING) continue;
     const rr = rad + ZT[Z.type[j]].rad;
     const d2 = hd2[k];
     if (d2 >= rr * rr) continue;
     const d = Math.sqrt(d2) + 1e-4;
-    const push = ((rr - d) / d) * (Z.type[j] === 3 ? 1 : 0.5);
+    const push = ((rr - d) / d) * (Z.type[j] === BOSS ? 1 : 0.5);
     px += (x - Z.x[j]) * push;
     pz += (z - Z.z[j]) * push;
   }
@@ -220,8 +227,8 @@ function move(i: number, dt: number, T: ZombieDef): void {
   }
   Z.x[i] = nx;
   Z.z[i] = nz;
-  if (Z.mode[i] === 0) Z.ph[i] += (hypot(nx - x, nz - z) * TAU) / T.stride;
-  else if (Z.mode[i] === 3) Z.mt[i] += dt;
+  if (Z.mode[i] === MOVE) Z.ph[i] += (hypot(nx - x, nz - z) * TAU) / T.stride;
+  else if (Z.mode[i] === IDLE) Z.mt[i] += dt;
 }
 
 function soldierNear(x: number, z: number, r: number): boolean {

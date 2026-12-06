@@ -1,8 +1,10 @@
 // Command refusals: every command names why it was refused and changes nothing (UI messages show these reasons).
+
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from './buildings.ts';
 import { type Cmd, command } from './commands.ts';
 import { WAVES } from './data/game.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { cellX, cellZ, gBlock, NN } from './grid.ts';
 import { findSpot, freshGame } from './test-fixtures.ts';
@@ -25,7 +27,7 @@ test('build: off the map, on trees, on a building, on a zombie, without money', 
   expect(refused({ t: 'build', key: 'wall', x: cellX(tree), z: cellZ(tree) })).toBe('有树木');
   expect(refused({ t: 'build', key: 'wall', x: 0, z: 0 })).toBe('被占用');
   const [x, z] = findSpot('house');
-  zSpawn(0, x, z, false);
+  zSpawn(ZTYPE.walker, x, z, false);
   zIndex();
   expect(refused({ t: 'build', key: 'house', x, z })).toBe('有僵尸');
   const [tx, tz] = findSpot('tower');

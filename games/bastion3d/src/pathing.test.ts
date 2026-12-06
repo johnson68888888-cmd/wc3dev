@@ -1,15 +1,18 @@
 // Path rules: walkers reach the camp, detour through gaps, break walls; soldier paths cross the map or stop short.
+
 import { expect, test } from 'vitest';
+import { ANIM } from './anim-mode.ts';
 import { BLD } from './buildings.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { astar, computeFlow, fDist, fNext } from './flow.ts';
 import { cellIdx, gBld, gBlock } from './grid.ts';
 import { freeNear, freshGame, runSim, wallRing } from './test-fixtures.ts';
-import { Z, zSpawn } from './zombies.ts';
+import { Z, ZSTATE, zSpawn } from './zombies.ts';
 
 test('a walker 40 m out reaches the camp and attacks', () => {
   freshGame(true);
-  zSpawn(0, ...freeNear(42, 8), true);
-  expect(runSim(60, () => Z.mode[0] === 1)).toBe(true);
+  zSpawn(ZTYPE.walker, ...freeNear(42, 8), true);
+  expect(runSim(60, () => Z.mode[0] === ANIM.attack)).toBe(true);
 });
 
 test('the path detours through a gap in a stone wall instead of breaking it', () => {
@@ -31,10 +34,11 @@ test('a closed palisade ring stays reachable; walkers break in', () => {
   const ring = wallRing('wall', 89, 89, 103, 103);
   computeFlow();
   expect(fDist[cellIdx(...freeNear(0, 30))]).toBeLessThan(Infinity);
-  for (let k = 0; k < 6; k++) zSpawn(0, ...freeNear(-1 + k * 0.5, 16), true);
+  for (let k = 0; k < 6; k++) zSpawn(ZTYPE.walker, ...freeNear(-1 + k * 0.5, 16), true);
   expect(runSim(90, () => ring.some((b) => !b.alive))).toBe(true);
   const inside = () => {
-    for (let i = 0; i < Z.n; i++) if (Math.abs(Z.x[i]) < 6.5 && Math.abs(Z.z[i]) < 6.5 && Z.state[i] === 1) return true;
+    for (let i = 0; i < Z.n; i++)
+      if (Math.abs(Z.x[i]) < 6.5 && Math.abs(Z.z[i]) < 6.5 && Z.state[i] === ZSTATE.active) return true;
     return false;
   };
   expect(runSim(30, inside)).toBe(true);

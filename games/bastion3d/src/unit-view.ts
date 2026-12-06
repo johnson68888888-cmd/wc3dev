@@ -4,6 +4,7 @@ import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, FIG_PIV } from '@wc3dev/figure';
 import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three';
+import { ANIM } from './anim-mode.ts';
 import { blobPush, hpPush } from './bars.ts';
 import { inView } from './camera.ts';
 import { crowdMat } from './crowd-mat.ts';
@@ -88,7 +89,7 @@ function uDraw(s: Soldier, a: number, lag: number): void {
   const z = lerp(s.pz, s.z, a);
   if (!inView(x, 1, z, 2)) return;
   const t = s.def.tint;
-  const shooting = s.mode === 1;
+  const shooting = s.mode === ANIM.attack;
   const mt = Math.max(0, (shooting ? Math.min(s.shotT, 0.85) : s.mt) - lag);
   blobPush(x, z, 0.5);
   const cr = solCrowds[s.def.key];
