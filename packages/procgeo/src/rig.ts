@@ -1,5 +1,5 @@
 // Scene helpers for boss-style rigs: meshes and joints placed on a parent, spikes and cones.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { spikeGeo } from './tube.ts';
 import type { Mat, Scale, Vec3 } from './types.ts';
 

@@ -1,5 +1,5 @@
 // Height-field terrain: one indexed XZ grid, fine over the play area and coarsening towards the horizon.
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import { gridIndex, smoothGeo } from './grid-mesh.ts';
 
 /** Grid extent and spacing, m: `step` within ±inner, growing linearly to `outerStep` at ±half. */

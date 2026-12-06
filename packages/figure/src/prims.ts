@@ -15,7 +15,7 @@ import {
   type Vec3,
   xf,
 } from '@wc3dev/procgeo';
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import { FIG_COL, JOINT } from './rig.ts';
 
 const ZERO: Vec3 = [0, 0, 0];

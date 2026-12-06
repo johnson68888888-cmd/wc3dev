@@ -2,7 +2,7 @@
 
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, type CrowdOpts, FIG_PIV } from '@wc3dev/figure';
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import { blobPush, hpPush } from './bars.ts';
 import { inView } from './camera.ts';
 import { crowdMat } from './crowd-mat.ts';

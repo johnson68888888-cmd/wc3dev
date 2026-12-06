@@ -1,5 +1,5 @@
 // smoothNormals matches three's computeVertexNormals exactly, indexed and unindexed.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { blobGeo, lumpy } from './blob.ts';
 import { smoothNormals } from './normals.ts';

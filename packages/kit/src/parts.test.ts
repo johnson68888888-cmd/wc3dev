@@ -1,5 +1,5 @@
 // Vitest: every kit part builds finite geometry near its anchor, reproducibly; structures meet their stated extents.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { Kit, type KitPart } from './index.ts';
 

@@ -1,6 +1,6 @@
 // Props: barrels, crates, sacks, log piles, lanterns, banners, wheels, stakes. p is the point the prop stands on.
 import { blobGeo, deform, lumpy, merge, twoSided, type Vec3, xf } from '@wc3dev/procgeo';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { Kit } from './kit.ts';
 import { at, rotY } from './turn.ts';
 import type { MatRef } from './types.ts';

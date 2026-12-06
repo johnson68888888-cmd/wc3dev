@@ -2,8 +2,8 @@
 
 ## WebGPURenderer + TSL basics
 
-- Import from `three/webgpu` (renderer, node materials) and `three/tsl` (nodes); types ship in @types/three.
-  Addons from `three/addons/...` (bundled by Vite).
+- Import from `three/webgpu` (core classes, renderer, node materials; never bare `three`, checked by rules.test) and
+  `three/tsl` (nodes); types ship in @types/three. Addons from `three/addons/...` (bundled by Vite).
 - `THREE.PCFSoftShadowMap` is deprecated (warns, falls back): use `THREE.PCFShadowMap`.
 - `await renderer.init()` before the first render; drive frames with `renderer.setAnimationLoop` (returns a
   Promise: `void` it, Biome's noFloatingPromises is on).

@@ -1,7 +1,7 @@
 // Watchtower model by level: timber frame, platform and roof, level 2 / 3 extras.
 import type { Kit } from '@wc3dev/kit';
 import { xf } from '@wc3dev/procgeo';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 /** Legs, ring beams, X braces and ladder. */
 function towerFrame(k: Kit, lvl: number): void {

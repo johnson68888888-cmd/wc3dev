@@ -1,6 +1,6 @@
 // Smooth vertex normals on the typed arrays: three's computeVertexNormals result bit for bit, without a Vector3
 // read / write per corner (load builds hundreds of thousands of vertices).
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 /** Sets `normal` to area-weighted smooth vertex normals (per-face for unindexed geometry), like three does. */
 export function smoothNormals(g: THREE.BufferGeometry): void {

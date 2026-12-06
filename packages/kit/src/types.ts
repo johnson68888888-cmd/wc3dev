@@ -1,5 +1,5 @@
 // Shared kit types: material references and the palette they resolve against.
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 
 /** A palette key or a material. */
 export type MatRef = string | THREE.Material;

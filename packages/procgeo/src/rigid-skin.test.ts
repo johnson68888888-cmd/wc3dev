@@ -1,5 +1,5 @@
 // bakeRigid: one skinned mesh per material, each part follows its joint, the rest pose is unchanged.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { bakeRigid } from './rigid-skin.ts';
 

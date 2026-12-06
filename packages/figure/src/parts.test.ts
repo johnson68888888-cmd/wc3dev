@@ -1,5 +1,5 @@
 // Vitest: every body, limb, clothing and gear variant builds a finite figure at each LOD, on the right rig parts.
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { FIG_COL, type Figure, figureGeo } from './index.ts';
 

@@ -1,5 +1,5 @@
 // bakeStatic: one mesh per material + shadow flags, world transforms baked in, other objects untouched.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { bakeStatic } from './bake.ts';
 

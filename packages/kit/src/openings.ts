@@ -1,6 +1,6 @@
 // Wall openings: windows, doors, chimneys. p is a point on the wall surface; ry is the wall facing (0 faces +z).
 import type { Vec3 } from '@wc3dev/procgeo';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { Kit } from './kit.ts';
 import { at } from './turn.ts';
 import type { MatRef, OptMat } from './types.ts';

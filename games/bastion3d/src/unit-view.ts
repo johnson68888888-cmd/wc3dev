@@ -3,7 +3,7 @@
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, FIG_PIV } from '@wc3dev/figure';
 import { setInstance, showInstances } from '@wc3dev/render';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { ANIM } from './anim-mode.ts';
 import { blobPush, hpPush } from './bars.ts';
 import { inView } from './camera.ts';

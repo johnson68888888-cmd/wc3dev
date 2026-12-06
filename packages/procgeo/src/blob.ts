@@ -1,6 +1,6 @@
 // Vertex deforms: deform any geometry in place, blobGeo (seamless deformed sphere), lumpy as a ready-made deform.
 import { fbm3 } from '@wc3dev/core';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { smoothNormals } from './normals.ts';
 
 export type Deform = (v: THREE.Vector3) => void;

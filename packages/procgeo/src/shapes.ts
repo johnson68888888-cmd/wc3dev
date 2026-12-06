@@ -1,7 +1,7 @@
 // Building shapes: rough boxes, gable prisms, beams between two points, hanging rag shells.
 import { lerp, noise3, rng, TAU } from '@wc3dev/core';
-import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from 'three/webgpu';
 import { deform } from './blob.ts';
 import { gridIndex, smoothGeo } from './grid-mesh.ts';
 import { twoSided } from './mesh-ops.ts';

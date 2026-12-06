@@ -1,7 +1,7 @@
 // Figure clothing: skirts and coat tails, belts, straps, pouches, collars, scarves, hats, wounds.
 import { TAU } from '@wc3dev/core';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { Prims } from './prims.ts';
 
 /** Points on a closed loop of 9 around the body; at(a) maps the angle to a point. */

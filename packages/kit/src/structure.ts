@@ -1,7 +1,7 @@
 // Structural kit parts: stone foundations, timber-framed walls, gable and hip roofs, crenels, ladders.
 import { hypot, rng } from '@wc3dev/core';
 import { prismGeo, smoothNormals, type Vec3, xf } from '@wc3dev/procgeo';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import type { Kit } from './kit.ts';
 import { rotY } from './turn.ts';
 import type { MatRef, OptMat } from './types.ts';

@@ -1,5 +1,5 @@
 // Vitest: kit material resolution, per-material merging and part geometry.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { Kit, stakeGeo } from './index.ts';
 

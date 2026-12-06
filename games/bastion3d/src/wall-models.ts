@@ -4,7 +4,7 @@ import { rng } from '@wc3dev/core';
 import { stakeGeo } from '@wc3dev/kit';
 import { beamGeo, merge, roughBox, xf } from '@wc3dev/procgeo';
 import { setInstance, showInstances } from '@wc3dev/render';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { BLD } from './buildings.ts';
 import { M } from './materials.ts';
 import { scene } from './render.ts';

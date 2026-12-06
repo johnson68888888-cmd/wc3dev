@@ -1,6 +1,7 @@
 // Geometry operations for merged static models and crowds: transformed copies, merging, crowd tags, two-sided shells.
-import * as THREE from 'three';
+
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from 'three/webgpu';
 import { smoothNormals } from './normals.ts';
 import type { Rgb, Scale, Vec3 } from './types.ts';
 

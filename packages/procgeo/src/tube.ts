@@ -1,6 +1,6 @@
 // Tubes along a Catmull-Rom spine (limbs, horns, spikes): radius profile, rounded caps, lumpy flesh. Seamless.
 import { fbm3, TAU } from '@wc3dev/core';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { gridIndex, smoothGeo } from './grid-mesh.ts';
 import type { Vec3 } from './types.ts';
 

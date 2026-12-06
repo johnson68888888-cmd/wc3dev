@@ -1,5 +1,5 @@
 // Vitest: rig helpers place meshes on their parent; spikes point along their direction, cones stand or hang.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { add, cone, joint, spike } from './rig.ts';
 

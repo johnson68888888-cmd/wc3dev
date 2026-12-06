@@ -1,5 +1,5 @@
 // Shape builders and mesh ops: sizes, placement, seams, two-sided shells, transformed copies, merging.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { beamGeo, blobGeo, deform, lumpy, merge, prismGeo, ragGeo, roughBox, twoSided, xf } from './index.ts';
 

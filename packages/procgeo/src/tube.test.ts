@@ -1,5 +1,5 @@
 // Vitest: tube radius profile, caps and cross-section; spikes; crowd tags.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { roughBox, tag, tagBy, tubeGeo } from './index.ts';
 import { spikeGeo } from './tube.ts';

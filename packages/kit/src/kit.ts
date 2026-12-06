@@ -1,6 +1,6 @@
 // Kit: collects procedural building / prop parts per material and merges them into one geometry per material.
 import { beamGeo, merge, prismGeo, roughBox, type Vec3, xf } from '@wc3dev/procgeo';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { type ChimneyOpts, chimney, type DoorOpts, door, type WindowOpts, window } from './openings.ts';
 import * as props from './props.ts';
 import * as st from './structure.ts';

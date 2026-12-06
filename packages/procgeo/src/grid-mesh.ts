@@ -1,5 +1,5 @@
 // Indexed meshes over vertex grids (tubes, shells of revolution, height fields): quad indices, smooth geometry.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { smoothNormals } from './normals.ts';
 
 /**

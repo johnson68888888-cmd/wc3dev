@@ -2,7 +2,7 @@
 
 import { FIG_COL, type Figure, figureGeo } from '@wc3dev/figure';
 import type { Rgb } from '@wc3dev/procgeo';
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import { fattyB } from './fatty-model.ts';
 
 const ZK: Record<string, Rgb> = {

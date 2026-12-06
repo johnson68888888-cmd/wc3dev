@@ -1,7 +1,7 @@
 // Figure body: torso, hips, neck, head (with zombie face) and hair.
 import { fbm3, rng, smooth, TAU } from '@wc3dev/core';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import type { Prims } from './prims.ts';
 
 export type TorsoOpts = {

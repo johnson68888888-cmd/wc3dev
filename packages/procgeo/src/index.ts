@@ -1,5 +1,5 @@
 // @wc3dev/procgeo public API: procedural geometry on three.js (tubes, blobs, shapes, merge / tag ops, rig helpers).
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 export const V3 = THREE.Vector3;
 export { bakeStatic } from './bake.ts';

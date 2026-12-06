@@ -1,5 +1,5 @@
 // Vitest: placement ghost footprint cells, cached model overlays, ok / bad overlay and instanced rows.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { PlacementGhost } from './index.ts';
 

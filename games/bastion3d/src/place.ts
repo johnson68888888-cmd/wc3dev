@@ -3,7 +3,7 @@
 import { V3 } from '@wc3dev/procgeo';
 import { PlacementGhost } from '@wc3dev/rts';
 import { line4 } from '@wc3dev/rts/sim';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { modelFor } from './building-models.ts';
 import { BLD, type Building, type Footprint, footprint, placeCheck, sawPreview } from './buildings.ts';
 import { groundAt, input, toScreen } from './camera.ts';

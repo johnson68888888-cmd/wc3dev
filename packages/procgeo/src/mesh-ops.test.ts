@@ -1,5 +1,5 @@
 // Mesh ops: instancedGeo copies the source and starts with a defined instance count.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { instancedGeo } from './mesh-ops.ts';
 

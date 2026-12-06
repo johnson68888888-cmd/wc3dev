@@ -1,5 +1,5 @@
 // Recursive branching (bare trees, roots): each branch a lumpy tube along a randomly bent spine.
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { type TubeOpts, tubeGeo } from './tube.ts';
 import type { Vec3 } from './types.ts';
 

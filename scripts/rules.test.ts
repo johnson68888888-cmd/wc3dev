@@ -1,7 +1,7 @@
-// Code rules from CLAUDE.md that a text scan can check: package layering, no HTML strings, TSL only, input in one
-// place, every e2e spec in a CI group, no commented-out code, no bare state codes, a sim bench per game, window
-// written only for `__` debug handles, no clock or Math.random in sim code, view code writes no sim state, exported
-// functions declare their return type.
+// Code rules from CLAUDE.md that a text scan can check: package layering, no HTML strings, TSL only (three as
+// three/webgpu), input in one place, every e2e spec in a CI group, no commented-out code, no bare state codes, a sim
+// bench per game, window written only for `__` debug handles, no clock or Math.random in sim code, view code writes no
+// sim state, exported functions declare their return type.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -56,8 +56,10 @@ test('UI is built with Preact, not HTML strings', () => {
   expect(hits(/\.(innerHTML|outerHTML)\b|insertAdjacentHTML|dangerouslySetInnerHTML/)).toEqual([]);
 });
 
-test('rendering is WebGPURenderer + TSL: no WebGLRenderer, no GLSL', () => {
+test('rendering is WebGPURenderer + TSL: no WebGLRenderer, no GLSL; three comes in as three/webgpu', () => {
   expect(hits(/\bWebGLRenderer\b|glslFn|gl_Position|gl_FragColor|#version \d/)).toEqual([]);
+  // one name for one module: `three` and `three/webgpu` share three.core, so either works, but not both
+  expect(hits(/from 'three'/)).toEqual([]);
 });
 
 test('raw input events are handled only in packages/input; no mouse / touch handlers elsewhere', () => {

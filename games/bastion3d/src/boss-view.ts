@@ -1,7 +1,7 @@
 // Boss view: plays the animation the sim chose, footstep / breath effects, death fall, boss health bar.
 import { BruteRig } from '@wc3dev/brute';
 import { hypot, lerp, lerpAngle } from '@wc3dev/core';
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 import { bossIndex } from './boss.ts';
 import { BOSS } from './boss-state.ts';
 import { camShake, inView } from './camera.ts';

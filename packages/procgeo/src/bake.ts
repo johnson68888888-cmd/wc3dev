@@ -1,6 +1,7 @@
 // Static batching: merges a subtree's plain meshes into one mesh per material + shadow flags (fewer draw calls).
-import * as THREE from 'three';
+
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from 'three/webgpu';
 
 /** Plain single-material meshes only: instanced / skinned meshes, points, lines and sprites are left alone. */
 function bakeable(o: THREE.Object3D): o is THREE.Mesh {

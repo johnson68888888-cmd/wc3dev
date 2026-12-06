@@ -1,5 +1,5 @@
 // Shared parameter types for procedural geometry.
-import type * as THREE from 'three';
+import type * as THREE from 'three/webgpu';
 
 export type Vec3 = readonly [number, number, number];
 export type Rgb = readonly [number, number, number];

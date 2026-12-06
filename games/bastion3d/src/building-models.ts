@@ -3,7 +3,7 @@
 import { Kit } from '@wc3dev/kit';
 import { tubeGeo, xf } from '@wc3dev/procgeo';
 import { type ModelPart, mergeLayers } from '@wc3dev/render';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { M, SURF_LAYER, SURF_MAT } from './materials.ts';
 import { towerModel } from './tower-model.ts';
 import { LAYER_ATTR } from './tri-mat.ts';

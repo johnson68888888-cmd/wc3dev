@@ -1,5 +1,5 @@
 // Rigid skinning: merges a jointed rig's meshes into one skinned mesh per material (each vertex follows one joint).
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { bakeMeshes } from './bake.ts';
 
 /** Index of the nearest ancestor of `o` (itself included) that owns a bone. */
