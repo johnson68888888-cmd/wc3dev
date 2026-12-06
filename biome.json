@@ -40,7 +40,8 @@
           }
         },
         "useWhile": "error",
-        "noExcessiveCognitiveComplexity": "error"
+        "noExcessiveCognitiveComplexity": "error",
+        "noUselessUndefinedInitialization": "error"
       },
       "style": {
         "useSingleVarDeclarator": "error",
@@ -53,7 +54,8 @@
         },
         "useShorthandAssign": "error",
         "useObjectSpread": "error",
-        "noParameterAssign": "error"
+        "noParameterAssign": "error",
+        "useReadonlyClassProperties": "error"
       }
     }
   },
