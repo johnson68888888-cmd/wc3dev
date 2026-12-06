@@ -26,6 +26,18 @@ const GAME_KEYS = [
 const list = (keys: readonly (readonly [keyof typeof BINDINGS, string])[]): string =>
   keys.map(([a, name]) => `${hotkey(a)} ${name}`).join(' · ');
 
+/** The nth key of each pan direction, as 'WASD'. */
+const pan = (n: number): string =>
+  (['camUp', 'camLeft', 'camDown', 'camRight'] as const).map((a) => keyLabel(BINDINGS, a, n)).join('');
+/** Menu key help for the camera: pan, zoom, rotate, home, focus on the selected soldiers. */
+export const cameraHelp = [
+  `${pan(0)} / ${pan(1)} / 屏幕边缘 平移`,
+  '滚轮缩放',
+  `${hotkey('camRotLeft')}/${hotkey('camRotRight')} 旋转`,
+  `${hotkey('home')} 回到指挥中心`,
+  `${hotkey('focusSelection')} 镜头对准选中的士兵`,
+].join(' · ');
+
 /** Menu key help for commands: build, cancel, repair … load. */
 export const commandHelp = [
   `${buildKeys} 建造 · 右键 / ${hotkey('cancel')} 取消`,

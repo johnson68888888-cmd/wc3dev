@@ -3,7 +3,7 @@ import type { JSX } from 'preact';
 import { DIFFICULTIES, WAVES } from '../data/game.ts';
 import { G } from '../game-state.ts';
 import { quickLoad, startGame } from '../session.ts';
-import { commandHelp } from './hotkeys.ts';
+import { cameraHelp, commandHelp } from './hotkeys.ts';
 import { canContinue, difficulty, endResult, menuOpen, pressed } from './state.ts';
 
 const start = (): void => startGame(difficulty.value);
@@ -42,7 +42,7 @@ export function Menu(): JSX.Element {
           继续存档
         </button>
         <div class="keys keys-mouse">
-          WASD / 方向键 / 屏幕边缘 平移 · 滚轮缩放 · Q/E 旋转 · 空格 回到指挥中心
+          {cameraHelp}
           <br />
           {commandHelp}
         </div>
