@@ -51,7 +51,8 @@
           }
         },
         "useShorthandAssign": "error",
-        "useObjectSpread": "error"
+        "useObjectSpread": "error",
+        "noParameterAssign": "error"
       }
     }
   },

@@ -133,9 +133,13 @@ test('sim code reads no clock and no Math.random: time is the step count, random
 });
 
 /** Index just past the `)` closing the parenthesis opened before `i`. */
-function closeParen(src: string, i: number): number {
+function closeParen(src: string, from: number): number {
   let depth = 1;
-  for (; depth > 0 && i < src.length; i++) depth += src[i] === '(' ? 1 : src[i] === ')' ? -1 : 0;
+  let i = from;
+  for (; depth > 0 && i < src.length; i++) {
+    if (src[i] === '(') depth++;
+    else if (src[i] === ')') depth--;
+  }
   return i;
 }
 
