@@ -5,11 +5,14 @@
 - Import from `three/webgpu` (renderer, node materials) and `three/tsl` (nodes); types ship in @types/three.
   Addons from `three/addons/...` (bundled by Vite).
 - `THREE.PCFSoftShadowMap` is deprecated (warns, falls back): use `THREE.PCFShadowMap`.
-- `await renderer.init()` before the first render; drive frames with `renderer.setAnimationLoop`.
-- Materials: `MeshStandardNodeMaterial`, set `colorNode` / `emissiveNode`; `positionWorld`, `time`, `sin`, `floor`, `mod` from tsl.
+- `await renderer.init()` before the first render; drive frames with `renderer.setAnimationLoop` (returns a
+  Promise: `void` it, Biome's noFloatingPromises is on).
+- Materials: `MeshStandardNodeMaterial`, set `colorNode` / `emissiveNode`; `positionWorld`, `time`, `sin`, `floor`,
+  `mod` from tsl.
 - `new WebGPURenderer({ forceWebGL: true })` uses the WebGL2 backend. Headless cloud Chromium has `navigator.gpu`
   but `requestAdapter()` resolves null, so e2e opens the page with `#webgl` to force this backend on SwiftShader.
-- Real users without an adapter get 「需要最新版浏览器」 (check `await navigator.gpu?.requestAdapter()`, not `'gpu' in navigator`).
+- Real users without an adapter get 「需要最新版浏览器」 (check `await navigator.gpu?.requestAdapter()`, not
+  `'gpu' in navigator`).
 
 ## TSL lessons
 

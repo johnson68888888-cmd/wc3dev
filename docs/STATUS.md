@@ -7,8 +7,9 @@ Read at the start of every session; update before finishing. Current state only 
 The migration to this structure is done (no `lib/` or JS sources left); work now is optimisation and new content.
 
 - **Stack**: npm workspaces, Vite 8 single-file builds (`dist/<game>.html`), TypeScript 7 (native tsc), Biome 2,
-  Vitest 5, Playwright, knip, CI (check + 4 e2e jobs). three 0.187 WebGPURenderer + TSL only, no GLSL
-  (`docs/notes/three.md`). Without a WebGPU adapter pages show 「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
+  Vitest 5, Playwright, knip, CI (check + bench, 4 e2e jobs). three 0.187 WebGPURenderer + TSL only, no GLSL
+  (`docs/notes/three.md`). Without a WebGPU adapter pages show 「需要最新版浏览器」; `#webgl` runs the WebGL 2
+  backend.
 - **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass.
 - **Size / shape rules** (Biome): functions ≤ 50 lines, files ≤ 300 lines (tests too), cognitive complexity ≤ 15,
   no import cycles, sorted imports. `scripts/docs.test.ts` checks file headers, CODEMAP and README coverage;
@@ -64,17 +65,19 @@ Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backen
 Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 Hz step (zombie separation ≈ 55 %:
 ~19 hash candidates per query at ~5 ns each; a 1 m cell or Float32 copies did not help); flow rebuild ≈ 1.6 ms
 (bucket queue; ties broken by rule, so the field does not depend on queue order).
-Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails above it). bastion3d allocates nothing measurable per frame
-(`npm run alloc -- <game>`); with the 3500-zombie horde, only three's render (< 10 KB per frame) once warm.
+Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails above it).
+bastion3d allocates nothing measurable per frame (`npm run alloc -- <game>`); with the 3500-zombie horde, only
+three's render (< 10 KB per frame) once warm.
 
 ## Tests
 
-- `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, every command refusal, DESIGN.md numbers = data, replay, save / load,
-  restart without leaks, quality, cells, effects, model parts, sound graph, input, boss director).
-- Playwright 15 tests (~7 min; page errors, console errors and `THREE.*` warnings fail them): bastion3d smoke +
-  siege + horde budget (≤ 80 pipelines at load, none compiled during play; boss viewer too), no-WebGPU message, `#test-quick`,
-  mouse + keyboard, touch, determinism, replay, save / load, GPU leak on restart; boss smoke; template smoke, touch,
-  autosave / continue.
+- `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, every command refusal, DESIGN.md numbers =
+  data, replay, save / load, restart without leaks, quality, cells, effects, model parts, sound graph, input, boss
+  director). `npm run bench` fails over the sim step budget.
+- Playwright 15 tests (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d
+  smoke + siege + horde budget (≤ 80 pipelines at load, none compiled during play; boss viewer too), no-WebGPU
+  message, `#test-quick`, mouse + keyboard, touch, determinism, replay, save / load (and a failed save without
+  storage), GPU leak on restart; boss smoke; template smoke, touch, autosave / continue.
 
 ## Next
 

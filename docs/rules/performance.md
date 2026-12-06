@@ -75,4 +75,5 @@ sieging the camp within budget; `smoke.spec.ts`).
   per-frame polling waits on the page's slow first frames and once showed a 37 % gain that was 9 %.
 - Sim hot spots: `vitest bench`; the bench fails when a step (plus a flow rebuild) goes over the step budget
   (bastion3d `sim.bench.ts`, CI runs it). Frame performance: Playwright `@perf` tests (GPU machines only).
-- A regression of more than 10% versus the last recorded result is a bug. Optimization commits include before/after numbers.
+- A regression of more than 10% versus the last recorded result is a bug. Optimization commits include
+  before/after numbers.
