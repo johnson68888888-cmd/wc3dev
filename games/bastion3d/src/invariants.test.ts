@@ -36,49 +36,54 @@ function randomCmd(r: Rnd): Cmd {
   return { t: 'callWave' };
 }
 
-function checkZombies(): void {
+// each check pushes what it finds wrong to `bad`, so one assertion per check shows every violation (and per-entity
+// expect calls do not dominate the run)
+function checkZombie(i: number, bad: string[]): void {
+  if (!Number.isFinite(Z.x[i]) || !Number.isFinite(Z.z[i])) bad.push(`zombie ${i} position`);
+  if (Math.abs(Z.x[i]) > HALF + 40 || Math.abs(Z.z[i]) > HALF + 40) bad.push(`zombie ${i} off the map`);
+  if (Z.hp[i] > Z.mhp[i]) bad.push(`zombie ${i} hp ${Z.hp[i]} > ${Z.mhp[i]}`);
+  if (Z.state[i] !== ZSTATE.dying && Z.hp[i] <= 0) bad.push(`living zombie ${i} hp ${Z.hp[i]}`);
+}
+
+function checkZombies(bad: string[]): void {
   const ids = new Set<number>();
   let live = 0;
   for (let i = 0; i < Z.n; i++) {
-    expect(Number.isFinite(Z.x[i]) && Number.isFinite(Z.z[i]), `zombie ${i} position`).toBe(true);
-    expect(Math.abs(Z.x[i]) <= HALF + 40 && Math.abs(Z.z[i]) <= HALF + 40, `zombie ${i} on the map`).toBe(true);
-    expect(Z.hp[i] <= Z.mhp[i], `zombie ${i} hp`).toBe(true);
-    if (Z.state[i] !== ZSTATE.dying) {
-      live++;
-      expect(Z.hp[i] > 0, `living zombie ${i} hp`).toBe(true);
-    }
+    checkZombie(i, bad);
+    if (Z.state[i] !== ZSTATE.dying) live++;
     ids.add(Z.id[i]);
   }
-  expect(ids.size, 'zombie ids unique').toBe(Z.n);
+  if (ids.size !== Z.n) bad.push(`${Z.n - ids.size} duplicate zombie ids`);
   // ZS is counted in zUpdate; only projectiles act after it, and they only kill
-  expect(live <= ZS.live, `${live} living, ZS.live ${ZS.live}`).toBe(true);
-  expect(ZS.active + ZS.dormant, 'active + dormant').toBe(ZS.live);
-  expect(
-    ZS.byType.reduce((a, b) => a + b, 0),
-    'byType sum',
-  ).toBe(ZS.live);
+  if (live > ZS.live) bad.push(`${live} living, ZS.live ${ZS.live}`);
+  if (ZS.active + ZS.dormant !== ZS.live) bad.push(`active ${ZS.active} + dormant ${ZS.dormant} != ${ZS.live}`);
+  const byType = ZS.byType.reduce((a, b) => a + b, 0);
+  if (byType !== ZS.live) bad.push(`byType sum ${byType} != ${ZS.live}`);
 }
 
-function checkBuildingsAndGrid(): void {
+function checkBuildings(bad: string[]): void {
   for (const b of BLD) {
     if (!b.alive) continue;
-    expect(b.hp > 0 && b.hp <= b.mhp, `${b.def.key} ${b.id} hp ${b.hp}/${b.mhp}`).toBe(true);
-    for (const c of b.cells) expect(gBld[c], `${b.def.key} ${b.id} owns its cells`).toBe(b.id);
-  }
-  for (let c = 0; c < NN; c++) {
-    if (gBld[c] < 0) continue;
-    expect(BLD[gBld[c]]?.alive, `cell ${c} points at a living building`).toBe(true);
-    expect(gBlock[c], `cell ${c} is blocked`).toBe(CELL.building);
+    if (b.hp <= 0 || b.hp > b.mhp) bad.push(`${b.def.key} ${b.id} hp ${b.hp}/${b.mhp}`);
+    for (const c of b.cells) if (gBld[c] !== b.id) bad.push(`${b.def.key} ${b.id} lost cell ${c} to ${gBld[c]}`);
   }
 }
 
-function checkSoldiersAndStock(): void {
+function checkGrid(bad: string[]): void {
+  for (let c = 0; c < NN; c++) {
+    if (gBld[c] < 0) continue;
+    if (!BLD[gBld[c]]?.alive) bad.push(`cell ${c} points at dead building ${gBld[c]}`);
+    if (gBlock[c] !== CELL.building) bad.push(`cell ${c} of building ${gBld[c]} is ${gBlock[c]}`);
+  }
+}
+
+function checkSoldiersAndStock(bad: string[]): void {
   for (const s of SOL) {
     if (!s.alive) continue;
-    expect(Number.isFinite(s.x) && Number.isFinite(s.z), `soldier ${s.id} position`).toBe(true);
-    expect(s.hp > 0, `soldier ${s.id} hp`).toBe(true);
+    if (!Number.isFinite(s.x) || !Number.isFinite(s.z)) bad.push(`soldier ${s.id} position`);
+    if (s.hp <= 0) bad.push(`living soldier ${s.id} hp ${s.hp}`);
   }
-  expect(G.gold >= 0 && G.wood >= 0, `stock ${G.gold} / ${G.wood}`).toBe(true);
+  if (G.gold < 0 || G.wood < 0) bad.push(`stock ${G.gold} / ${G.wood}`);
 }
 
 /** Plays up to `minutes` of game time, a random command every half second, checking every 2 s. */
@@ -86,15 +91,17 @@ function playRandom(seed: number, diff: number, minutes: number): void {
   newGame(diff, seed);
   const r = rng(seed * 7 + 1);
   const steps = minutes * 60 * SIM_HZ;
+  const bad: string[] = [];
   for (let i = 0; i < steps && !G.over; i++) {
     if (i % (SIM_HZ / 2) === 0) command(randomCmd(r));
     simStep(1 / SIM_HZ);
     EV.clear();
-    if (i % (SIM_HZ * 2) === 0) {
-      checkZombies();
-      checkBuildingsAndGrid();
-      checkSoldiersAndStock();
-    }
+    if (i % (SIM_HZ * 2) !== 0) continue;
+    checkZombies(bad);
+    checkBuildings(bad);
+    checkGrid(bad);
+    checkSoldiersAndStock(bad);
+    expect(bad, `step ${i}`).toEqual([]);
   }
   expect(BLD.length, 'the random player built something').toBeGreaterThan(10);
 }

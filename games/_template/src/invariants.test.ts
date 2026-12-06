@@ -9,32 +9,35 @@ function randomCmd(r: () => number): Cmd {
   return { t: 'move', x: (r() * 2 - 1) * GAME.arena * 1.5, z: (r() * 2 - 1) * GAME.arena * 1.5 };
 }
 
-function checkWorld(sim: Sim): void {
+/** Pushes what is wrong to `bad`: one assertion per check shows every violation, and stays fast. */
+function checkWorld(sim: Sim, bad: string[]): void {
   const w = sim.world;
   const a = GAME.arena;
-  for (const v of [w.x, w.z, w.tx, w.tz]) expect(Math.abs(v) <= a, `player / target ${v} in the arena`).toBe(true);
-  expect(w.time >= 0 && w.time <= GAME.duration, `time ${w.time}`).toBe(true);
-  expect(w.score >= 0 && w.score % GAME.coinScore === 0, `score ${w.score}`).toBe(true);
+  for (const v of [w.x, w.z, w.tx, w.tz]) if (Math.abs(v) > a) bad.push(`player / target ${v} off the arena`);
+  if (w.time < 0 || w.time > GAME.duration) bad.push(`time ${w.time}`);
+  if (w.score < 0 || w.score % GAME.coinScore !== 0) bad.push(`score ${w.score}`);
   const c = w.coins;
   let alive = 0;
   for (let i = 0; i < c.end; i++) {
     if (!c.alive[i]) continue;
     alive++;
-    expect(Math.abs(c.cols.x[i]) <= a && Math.abs(c.cols.z[i]) <= a, `coin ${i} in the arena`).toBe(true);
+    if (Math.abs(c.cols.x[i]) > a || Math.abs(c.cols.z[i]) > a) bad.push(`coin ${i} off the arena`);
   }
-  expect(alive, 'coins.count').toBe(c.count);
-  expect(c.count <= GAME.coinsMax, `${c.count} coins`).toBe(true);
+  if (alive !== c.count) bad.push(`${alive} coins alive, count ${c.count}`);
+  if (c.count > GAME.coinsMax) bad.push(`${c.count} coins`);
 }
 
 it('random commands keep the world consistent over many rounds', () => {
   const sim = createSim(3);
   const r = rng(11);
   const rounds = new Set<number>();
+  const bad: string[] = [];
   for (let i = 0; i < GAME.hz * GAME.duration * 6; i++) {
     if (i % 5 === 0) sim.cmds.push(randomCmd(r));
     sim.steps(1);
     sim.world.events.clear();
-    checkWorld(sim);
+    checkWorld(sim, bad);
+    expect(bad, `step ${i}`).toEqual([]);
     if (sim.world.phase === 'over') rounds.add(sim.world.score);
   }
   // the random player finished rounds and scored in them
