@@ -39,6 +39,8 @@ sieging the camp within budget; `smoke.spec.ts`).
 - Large-scale animation and particles on the GPU (TSL compute + storage buffers); CPU uploads only what changed.
 - Instance lists refilled per frame: `setInstance` writes the matrix in place, `showInstances(mesh, n)` draws and
   uploads only the first n (`uploadFirst` for other instanced attributes); no scratch Object3D + `setMatrixAt`.
+  It hides the mesh at n = 0: three still issues a draw (and shadow draw) for `count = 0`, so start empty meshes with
+  `showInstances(mesh, 0)`, not `mesh.count = 0`.
 - Frustum culling + LOD; lower animation update rate for distant units.
 - Adaptive quality: `autoQuality` (packages/render) steps along one ladder from the median frame interval: pixel
   ratios above 1 first, then game detail levels (`DETAIL` in data: shadow map size, LOD distance) alternating with
