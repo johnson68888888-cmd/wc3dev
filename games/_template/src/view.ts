@@ -108,7 +108,7 @@ function ringPool(scene: THREE.Scene): { start(x: number, z: number): void; upda
   let next = 0;
   return {
     start(x, z) {
-      const r = pool[next] as (typeof pool)[number];
+      const r = pool[next];
       next = (next + 1) % RING.pool;
       r.age = 0;
       r.mesh.position.set(x, 0.05, z);

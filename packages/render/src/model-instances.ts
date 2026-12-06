@@ -116,7 +116,7 @@ export class ModelInstances {
     if (!b) return;
     const i = this.slotIndex[slot];
     const last = b.count - 1;
-    const moved = b.owner[last] as ModelSlot;
+    const moved = b.owner[last];
     for (const m of b.meshes) m.instanceMatrix.array.copyWithin(i * 16, last * 16, last * 16 + 16);
     b.owner[i] = moved;
     this.slotIndex[moved] = i;

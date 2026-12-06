@@ -18,13 +18,13 @@ test('every source file starts with a one-line purpose comment', () => {
 
 test('docs/CODEMAP.md lists every source file and only files that exist', () => {
   expect(files.filter((f) => !codemap.includes(`\`${f}\``))).toEqual([]);
-  const listed = [...codemap.matchAll(/`((?:packages|games|scripts)\/[^`\s*]+\.\w+)`/g)].map((m) => m[1] as string);
+  const listed = [...codemap.matchAll(/`((?:packages|games|scripts)\/[^`\s*]+\.\w+)`/g)].map((m) => m[1]);
   expect(listed.filter((f) => !existsSync(f))).toEqual([]);
 });
 
 /** Value (non-type) names an entry file re-exports: `export { a, type B, c as d }` -> a, d. */
 function valueExports(entry: string): string[] {
-  const parts = [...entry.matchAll(/export \{([^}]*)\}/g)].flatMap((m) => (m[1] as string).split(','));
+  const parts = [...entry.matchAll(/export \{([^}]*)\}/g)].flatMap((m) => m[1].split(','));
   return parts
     .map((p) => p.trim())
     .filter((p) => p && !p.startsWith('type '))
@@ -50,7 +50,7 @@ test('docs name only source files that exist', () => {
   const tracked = new Set(files.flatMap((f) => [f, f.split('/').at(-1) as string]));
   const stale = docs.flatMap((d) =>
     [...readFileSync(d, 'utf8').matchAll(/`([\w./-]+\.tsx?)`/g)]
-      .map((m) => (m[1] as string).replace(/^\.\//, ''))
+      .map((m) => m[1].replace(/^\.\//, ''))
       .filter((f) => !f.startsWith('.') && !tracked.has(f) && ![...tracked].some((t) => t.endsWith(`/${f}`)))
       .map((f) => `${d}: ${f}`),
   );

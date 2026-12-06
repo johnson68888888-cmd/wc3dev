@@ -19,8 +19,7 @@ function hits(re: RegExp, only: (f: string) => boolean = () => true): string[] {
     );
 }
 const pkgOf = (f: string): string | undefined => /^packages\/([^/]+)\//.exec(f)?.[1];
-const imports = (f: string): string[] =>
-  [...(text.get(f) ?? '').matchAll(/from '([^']+)'/g)].map((m) => m[1] as string);
+const imports = (f: string): string[] => [...(text.get(f) ?? '').matchAll(/from '([^']+)'/g)].map((m) => m[1]);
 
 test('core has no three, DOM or other package', () => {
   const core = (f: string): boolean => f.startsWith('packages/core/') && !f.endsWith('.test.ts');
@@ -40,7 +39,7 @@ test('packages import only packages, through their entry, without cycles', () =>
       f,
     ).toEqual([]);
     const set = deps.get(pkg) ?? new Set<string>();
-    for (const s of used) set.add(s.split('/')[1] as string);
+    for (const s of used) set.add(s.split('/')[1]);
     set.delete(pkg);
     deps.set(pkg, set);
   }

@@ -73,8 +73,8 @@ function bakeInto(
   n.tx.value = 1 / T.width;
   n.k.value = (nstr * T.width) / 256;
   n.li.value = i;
-  n.h.value = T.textures[0] as THREE.Texture;
-  n.r.value = T.textures[1] as THREE.Texture;
+  n.h.value = T.textures[0];
+  n.r.value = T.textures[1];
   drawQuad(renderer, N, n.m, i);
 }
 
