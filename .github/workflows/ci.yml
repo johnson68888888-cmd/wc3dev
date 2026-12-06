@@ -15,15 +15,20 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run bench
-  # software WebGL is CPU-bound and runs one browser at a time, so the suite is split across machines;
-  # the budget test takes as long as a third of the others, so it gets a machine of its own
+  # software WebGL is CPU-bound and runs one browser at a time, so the suite is split across machines by spec file,
+  # in groups of similar length (local run: ≈ 50-65 s each; the budget test alone is longer).
+  # scripts/rules.test.ts checks that every spec file is in a group.
   e2e:
     name: e2e (${{ matrix.part }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        part: [budget, 1/3, 2/3, 3/3]
+        include:
+          - { part: budget, args: --grep=budget }
+          - { part: leak + smoke, args: --grep-invert=budget bastion3d/e2e/leak bastion3d/e2e/smoke _template/e2e }
+          - { part: controls + save, args: bastion3d/e2e/controls bastion3d/e2e/save }
+          - { part: replay + boss, args: bastion3d/e2e/determinism boss/e2e }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -32,5 +37,5 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       # pw:browser: browser stderr in the log (GPU process crashes and the like; quiet otherwise)
-      - run: npm run e2e -- ${{ matrix.part == 'budget' && '--grep=budget' || format('--grep-invert=budget --shard={0}', matrix.part) }}
+      - run: npm run e2e -- ${{ matrix.args }}
         env: { CI: "1", DEBUG: "pw:browser" }

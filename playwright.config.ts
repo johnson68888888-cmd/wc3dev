@@ -8,8 +8,6 @@ export default defineConfig({
   timeout: 600_000,
   // software WebGL is CPU-bound: parallel browsers only slow each other down until tests time out
   workers: 1,
-  // tests are independent pages: CI shards (`--shard=i/3`) split by test, not by file
-  fullyParallel: true,
   // CI only: the software GPU process of headless_shell now and then hangs mid-test (main thread blocked, browser
   // needs SIGKILL, no page error); a retry gets a fresh browser. Reported as flaky; real failures fail twice.
   retries: process.env.CI ? 1 : 0,

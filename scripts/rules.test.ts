@@ -1,4 +1,5 @@
-// Code rules from CLAUDE.md that a text scan can check: package layering, no HTML strings, TSL only, input in one place.
+// Code rules from CLAUDE.md that a text scan can check: package layering, no HTML strings, TSL only, input in one
+// place, every e2e spec in a CI group.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -61,4 +62,12 @@ test('raw input events are handled only in packages/input; no mouse / touch hand
   const raw = /addEventListener\('(pointer|mouse|touch|key|wheel|contextmenu)|\.on(pointer|mouse|touch|key)\w* =/;
   expect(hits(raw, outside)).toEqual([]);
   expect(hits(/\bon(Mouse|Touch)\w*=/, outside)).toEqual([]);
+});
+
+test('every e2e spec file runs in one of the CI e2e groups', () => {
+  const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const filters = [...ci.matchAll(/args: (.+) \}/g)].flatMap((m) => m[1].split(' ').filter((a) => !a.startsWith('-')));
+  const specs = files.filter((f) => /^games\/[^/]+\/e2e\/.+\.spec\.ts$/.test(f));
+  expect(specs.length).toBeGreaterThan(0);
+  expect(specs.filter((f) => !filters.some((p) => new RegExp(p).test(f)))).toEqual([]);
 });
