@@ -28,7 +28,7 @@ function start(renderer: WebGPURenderer): void {
   mountHud(root, {
     start: () => sim.cmds.push({ t: 'start' }),
     resume: async () => {
-      const s = await saves.get(AUTO).catch(() => undefined);
+      const s = await saves.get(AUTO);
       if (s) loadSave(sim, s);
     },
   });
@@ -63,14 +63,10 @@ function present(sim: Sim, view: View): void {
 }
 
 function autosave(sim: Sim): void {
-  saves.get(AUTO).then(
-    (s) => (hud.canResume.value = !!s),
-    () => {},
-  );
+  void saves.get(AUTO).then((s) => (hud.canResume.value = !!s));
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'hidden') return;
-    // a finished round leaves nothing to continue; without storage (sandboxed iframes) there is nothing to do
-    const done = sim.world.phase === 'play' ? saves.put(AUTO, saveSim(sim)) : saves.remove(AUTO);
-    done.catch(() => {});
+    // a finished round leaves nothing to continue
+    void (sim.world.phase === 'play' ? saves.put(AUTO, saveSim(sim)) : saves.remove(AUTO));
   });
 }

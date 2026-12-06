@@ -1,10 +1,11 @@
 // Named save slots in one IndexedDB object store; structured clone keeps typed arrays, so saves need no encoding.
 
-/** Every call rejects where storage is unavailable (sandboxed iframes such as published artifacts, private windows):
- *  callers handle it (bastion3d session.ts). */
+/** Never rejects: storage can be unavailable (sandboxed iframes such as published artifacts, private windows), and a
+ *  game then plays on without saves. */
 export interface SaveSlots<T> {
-  put(slot: string, save: T): Promise<void>;
-  /** The save in `slot`, or undefined when there is none. */
+  /** false when the save could not be stored */
+  put(slot: string, save: T): Promise<boolean>;
+  /** The save in `slot`, or undefined when there is none or storage is unavailable. */
   get(slot: string): Promise<T | undefined>;
   remove(slot: string): Promise<void>;
 }
@@ -31,8 +32,12 @@ export function createSaveSlots<T>(name: string): SaveSlots<T> {
     return promise.finally(() => db.close());
   }
   return {
-    put: async (slot, save) => void (await run('readwrite', (s) => s.put(save, slot))),
-    get: (slot) => run('readonly', (s) => s.get(slot) as IDBRequest<T | undefined>),
-    remove: (slot) => run('readwrite', (s) => s.delete(slot)),
+    put: (slot, save) =>
+      run('readwrite', (s) => s.put(save, slot)).then(
+        () => true,
+        () => false,
+      ),
+    get: (slot) => run('readonly', (s) => s.get(slot) as IDBRequest<T | undefined>).catch(() => undefined),
+    remove: (slot) => run('readwrite', (s) => s.delete(slot)).catch(() => {}),
   };
 }
