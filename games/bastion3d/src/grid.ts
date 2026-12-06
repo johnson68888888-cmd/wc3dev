@@ -41,16 +41,18 @@ export const blockedAt = (x: number, z: number): boolean => {
 /** slideBody's input [x, z, mx, mz, r] and output [x, z]: a typed array, so no double crosses the call (a call V8
  *  does not inline boxes them; docs/rules/performance.md). zombie-step.ts inlines the same slide by hand. */
 export const SLIDE = new Float64Array(5);
+/** A sliding body probes blocked cells at its sides, this fraction of its radius off its centre line. */
+export const SLIDE_SIDE = 0.7;
 /** Moves a body of radius r at (x, z) by (mx, mz), one axis at a time, cancelling an axis that would run it into a
- *  blocked cell (its sides probed at r * 0.7); stays put if it would end blocked from a free start (a building was
- *  placed on it). Reads and writes SLIDE. */
+ *  blocked cell (its sides probed at r * SLIDE_SIDE); stays put if it would end blocked from a free start (a
+ *  building was placed on it). Reads and writes SLIDE. */
 export function slideBody(): void {
   const x = SLIDE[0];
   const z = SLIDE[1];
   const mx = SLIDE[2];
   const mz = SLIDE[3];
   const r = SLIDE[4];
-  const side = r * 0.7;
+  const side = r * SLIDE_SIDE;
   let nx = x + mx;
   const ex = nx + Math.sign(mx) * r;
   if (blockedAt(ex, z + side) || blockedAt(ex, z - side)) nx = x;

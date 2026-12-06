@@ -6,7 +6,7 @@ import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
-import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock } from './grid.ts';
+import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock, SLIDE_SIDE } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, type Soldier, uDamage } from './units.ts';
 import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
@@ -215,7 +215,7 @@ function move(i: number, dt: number, T: ZombieType): void {
   // grid slideBody, inlined by hand: a call here kept V8 from inlining move into the per-zombie loop, which then
   // boxed doubles (36-90 KB per siege step; scripts/sim-alloc.ts)
   const rad = T.rad;
-  const side = rad * 0.7;
+  const side = rad * SLIDE_SIDE;
   let nx = x + mx;
   const ex = nx + Math.sign(mx) * rad;
   if (blockedAt(ex, z + side) || blockedAt(ex, z - side)) nx = x;
