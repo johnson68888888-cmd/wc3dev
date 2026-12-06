@@ -124,6 +124,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/procgeo/src/normals.test.ts` Vitest: smoothNormals equals three's computeVertexNormals bit for bit.
 - `packages/procgeo/src/normals.ts` smoothNormals: computeVertexNormals on the typed arrays (~7x faster).
 - `packages/procgeo/src/rig.ts` rig helpers: add, joint, spike, cone.
+- `packages/procgeo/src/rig.test.ts` rig helpers: placement on the parent, spike direction, standing / hanging cones.
 - `packages/procgeo/src/rigid-skin.test.ts` bakeRigid: per-material merge, rest pose, parts follow joints.
 - `packages/procgeo/src/rigid-skin.ts` bakeRigid: jointed rig → one skinned mesh per material (rigid binding).
 - `packages/procgeo/src/shapes.test.ts` Shape builders and mesh ops: sizes, placement, seams, two-sided shells, xf, merge.
