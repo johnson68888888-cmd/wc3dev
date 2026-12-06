@@ -22,7 +22,7 @@ import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { CELL, cellIdx, gBlock } from './grid.ts';
 import { onDetail, scene } from './render.ts';
-import { siteTex } from './site.ts';
+import { mapUV, siteTex } from './site.ts';
 import { splatAt } from './splat.ts';
 import { GU } from './uniforms.ts';
 
@@ -64,7 +64,7 @@ function tufts(geo: THREE.InstancedBufferGeometry): void {
 function grassPosition(): THREE.Node<'vec3'> {
   const at = attribute<'vec4'>('aAt', 'vec4');
   const sy = attribute<'vec4'>('aCol', 'vec4').w;
-  const st = texture(siteTex, at.xy.add(96).div(192)).level(float(0));
+  const st = texture(siteTex, mapUV(at.xy)).level(float(0));
   const keep = smoothstep(0.25, 0.55, st.r).oneMinus();
   const p = positionGeometry;
   const h = uv().y.mul(uv().y);

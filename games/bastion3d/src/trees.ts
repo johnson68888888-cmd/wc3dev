@@ -22,8 +22,8 @@ import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { viewFrustum } from './camera.ts';
 import { WORLD_SEED } from './data/map.ts';
-import { FOREST } from './data/view.ts';
-import { trees } from './grid.ts';
+import { FOREST, ROCKS } from './data/view.ts';
+import { HALF, trees } from './grid.ts';
 import { groundH } from './ground.ts';
 import { M } from './materials.ts';
 import { camera, detail, scene, stage } from './render.ts';
@@ -124,7 +124,7 @@ function farRing(): TreeAt[] {
     const d = FOREST.ringMin + r() * FOREST.ringSpan;
     const x = Math.cos(a) * d * 1.15;
     const z = Math.sin(a) * d * 1.15;
-    if (Math.max(Math.abs(x), Math.abs(z)) < 99) continue;
+    if (Math.max(Math.abs(x), Math.abs(z)) < HALF + 3) continue;
     out.push({ x, z, s: 0.8 + r() * 0.7, rot: r() * TAU });
   }
   return out;
@@ -185,16 +185,17 @@ function forest(): void {
 /** Decorative rocks off the roads. */
 function rocks(): void {
   const r = rng(WORLD_SEED + 5);
-  const im = new THREE.InstancedMesh(blobGeo(lumpy(1, 0.6, 0.9, 0.35, 1.3, 3), 12, 8), M.rock, 320);
+  const im = new THREE.InstancedMesh(blobGeo(lumpy(1, 0.6, 0.9, 0.35, 1.3, 3), 12, 8), M.rock, ROCKS.max);
   im.castShadow = true;
   im.receiveShadow = true;
+  const span = 2 * (HALF - ROCKS.edge);
   let n = 0;
-  for (let i = 0; i < 3000 && n < 320; i++) {
-    const x = (r() - 0.5) * 186;
-    const z = (r() - 0.5) * 186;
-    if (hypot(x, z) < 12 || splatAt(x, z, 2) > 0.3) continue;
-    const s = 0.12 + r() * r() * 0.9;
-    _dummy.position.set(x, -s * 0.3, z);
+  for (let i = 0; i < ROCKS.tries && n < ROCKS.max; i++) {
+    const x = (r() - 0.5) * span;
+    const z = (r() - 0.5) * span;
+    if (hypot(x, z) < ROCKS.campR || splatAt(x, z, 2) > ROCKS.road) continue;
+    const s = ROCKS.minSize + r() * r() * ROCKS.sizeRange;
+    _dummy.position.set(x, -s * ROCKS.sink, z);
     _dummy.rotation.set(r(), r() * 6, r());
     _dummy.scale.setScalar(s);
     _dummy.updateMatrix();

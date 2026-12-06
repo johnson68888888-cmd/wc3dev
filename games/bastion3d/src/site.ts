@@ -12,7 +12,10 @@ function dataTex(data: Uint8Array, format: THREE.PixelFormat): THREE.DataTexture
 }
 
 const siteData = new Uint8Array(NN * 4);
-/** r trampled ground around buildings, g contact AO (buildings + trees), b forest floor; sample at (xz + 96) / 192. */
+/** Texture coordinate of world `xz` in the per-cell textures below (one texel per grid cell). */
+export const mapUV = (xz: THREE.Node<'vec2'>): THREE.Node<'vec2'> => xz.add(HALF).div(N);
+
+/** r trampled ground around buildings, g contact AO (buildings + trees), b forest floor; sample at mapUV. */
 export const siteTex = dataTex(siteData, THREE.RGBAFormat);
 /** Territory (1 texel per cell, R8). */
 export const terrTex = dataTex(terrData, THREE.RedFormat);

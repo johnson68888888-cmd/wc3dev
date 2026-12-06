@@ -48,6 +48,18 @@ export const STAGE = {
   key: { color: [1.0, 0.62, 0.38], intensity: 0.45, offset: [30, 25, 40] },
 } as const satisfies NightStageOpts;
 
+/** Decorative rocks: up to `max` from `tries` spots more than `edge` m inside the map, none within `campR` m of the
+ * camp or on road weight above `road`; size minSize + 0..sizeRange (squared odds), sunk by `sink` × size. */
+export const ROCKS = {
+  max: 320,
+  tries: 3000,
+  edge: 3,
+  campR: 12,
+  road: 0.3,
+  minSize: 0.12,
+  sizeRange: 0.9,
+  sink: 0.3,
+} as const satisfies Record<string, number>;
 /** Building flames: a fixed pool of flickering point lights goes to the lit flames nearest the camera (a constant
  *  light count, so lit shaders never recompile when a tower is built or a building catches fire). */
 export const FLAMES = {

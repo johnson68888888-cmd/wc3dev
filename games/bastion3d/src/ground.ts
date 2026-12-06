@@ -21,8 +21,9 @@ import {
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { GROUND } from './data/view.ts';
+import { HALF } from './grid.ts';
 import { scene } from './render.ts';
-import { siteTex, terrTex } from './site.ts';
+import { mapUV, siteTex, terrTex } from './site.ts';
 import { SPLAT_W, splatTex } from './splat.ts';
 import { GU, IMPACTS } from './uniforms.ts';
 
@@ -39,8 +40,8 @@ export function groundH(x: number, z: number): number {
 
 const xz = positionWorld.xz;
 const sp = texture(splatTex, xz.add(SPLAT_W / 2).div(SPLAT_W));
-const st = texture(siteTex, xz.add(96).div(192));
-const inMapE = sstep(98, 94, max(abs(xz.x), abs(xz.y)));
+const st = texture(siteTex, mapUV(xz));
+const inMapE = sstep(HALF + 2, HALF - 2, max(abs(xz.x), abs(xz.y)));
 const forestW = mix(1, st.b, inMapE);
 const wear = st.r.mul(inMapE);
 
@@ -80,7 +81,7 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   let col: V3 = acc.rgb.mul(acc.rgb).mul(sp.a.mul(0.36).add(0.82));
   col = col.mul(mix(1, 0.45, st.g.mul(inMapE)));
   const hit = impactCracks(col, xz, GU.uTime, IMPACTS).toVar();
-  const terr = texture(terrTex, xz.add(96).div(192)).r;
+  const terr = texture(terrTex, mapUV(xz)).r;
   const show = GU.uShowTerr;
   col = mix(hit.rgb, hit.rgb.mul(vec3(0.75, 1, 1.45)).add(vec3(0, 0.012, 0.03)), smoothstep(0.3, 0.55, terr).mul(show));
   m.colorNode = opaque(col.mul(mix(0.55, 1, inMapE)));
