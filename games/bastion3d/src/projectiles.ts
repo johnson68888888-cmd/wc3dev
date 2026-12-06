@@ -35,8 +35,9 @@ export type ProjSave = PackedSave<typeof P_COLS>;
 /** Projectiles in flight: packed rows 0..P.n-1. */
 export const P: Packed<typeof P_COLS> = createPacked(P_COLS, PROJ_MAX);
 
+/** spd m/s; arc: peak height above the straight line, m (default grows with distance); splash radius, m. */
 export interface ProjOpts {
-  spd?: number;
+  spd: number;
   arc?: number;
   splash?: number;
   scale?: number;
@@ -51,7 +52,7 @@ function target(i: number): number {
   return P.zi[i];
 }
 
-export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: number, o: ProjOpts = {}): void {
+export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: number, o: ProjOpts): void {
   const i = P.add();
   if (i < 0) return;
   const tx = Z.x[zi];
@@ -71,7 +72,7 @@ export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: nu
   P.tz[i] = tz;
   P.zi[i] = zi;
   P.zid[i] = Z.id[zi];
-  P.spd[i] = o.spd ?? 38;
+  P.spd[i] = o.spd;
   P.arc[i] = o.arc ?? Math.min(2.5, dist * 0.08);
   P.t[i] = 0;
   P.dmg[i] = dmg;
