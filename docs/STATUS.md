@@ -66,7 +66,8 @@ Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backen
 
 Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 Hz step (zombie separation ≈ 55 %:
 ~19 hash candidates per query at ~5 ns each; a 1 m cell or Float32 copies did not help); flow rebuild ≈ 1.6 ms
-(bucket queue; ties broken by rule, so the field does not depend on queue order).
+(bucket queue; ties broken by rule, so the field does not depend on queue order; 18.9k cells reached with 21.5k
+pushes, ~9 ns per neighbour test: testing the distance before the cell flags gave nothing).
 Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails above it).
 Allocation: a siege step with 3000 zombies allocates ≈ 6 KB (`npm run alloc:sim`; the seeded rng's boxed results),
 down from 17–90 KB once the soldier scans stopped passing doubles and the zombie slide stayed inline; the bench fails
