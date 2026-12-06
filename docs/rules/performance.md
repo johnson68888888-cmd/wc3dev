@@ -65,6 +65,8 @@ sieging the camp within budget; `smoke.spec.ts`).
   `IDLE_EXTERNAL` is GPU buffer uploads, the rest is JS; collected garbage included). Doubles passed as arguments
   to a call V8 does not inline are boxed (one heap number each): pass indices / objects, or fill a scratch object
   (field stores of doubles do not allocate).
+  A row marked "deoptimized while sampling" is warm-up churn (new code paths, e.g. the first deaths of a fresh
+  horde, drop code to a tier that boxes doubles): sample later with `--warm`, as software GL reaches them slowly.
 - Load time: `npm run loadtime -- <page.html>... [--runs 3]` (a fresh browser per run, median; for an A/B, write
   the old page with `git show HEAD:dist/<game>.html` outside the repo). Poll `__ready` on a timer, not per frame:
   per-frame polling waits on the page's slow first frames and once showed a 37 % gain that was 9 %.

@@ -1,7 +1,7 @@
 // Per-frame JS allocation profile of a game: unminified build, Chromium heap sampling, top sites by bytes per frame.
 // Usage: npm run alloc -- <game> [--hash '#webgl'] [--warm 30] [--secs 15] [--setup '<js run in the page>']
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -58,8 +58,17 @@ function sites(profile: { head: ProfileNode }): { self: Map<string, number>; tot
   return { self, total };
 }
 
-async function profile(file: string): Promise<{ p: { head: ProfileNode }; frames: number }> {
-  const browser = await launchSoftGL();
+/** What one profiled run returns: the heap profile, frames drawn, and V8's deopt log lines written meanwhile. */
+interface Profiled {
+  p: { head: ProfileNode };
+  frames: number;
+  deopts: string;
+}
+
+async function profile(file: string): Promise<Profiled> {
+  const log = path.join(path.dirname(file), 'v8.log');
+  const logSize = (): number => (existsSync(log) ? statSync(log).size : 0);
+  const browser = await launchSoftGL({ args: [`--js-flags=--log-deopt --logfile=${log} --no-logfile-per-isolate`] });
   const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
   // frame counter; its own allocations are dropped from the report (allocProbe)
   await page.addInitScript(() => {
@@ -76,6 +85,7 @@ async function profile(file: string): Promise<{ p: { head: ProfileNode }; frames
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('HeapProfiler.enable');
   const f0 = await page.evaluate(() => window.__frames ?? 0);
+  const from = logSize();
   // include collected objects: without them the profile shows only what is still alive at the end, not the garbage
   await cdp.send('HeapProfiler.startSampling', {
     samplingInterval: 512,
@@ -85,12 +95,38 @@ async function profile(file: string): Promise<{ p: { head: ProfileNode }; frames
   await page.waitForTimeout(Number(o.secs) * 1000);
   const { profile: p } = await cdp.send('HeapProfiler.stopSampling');
   const frames = (await page.evaluate(() => window.__frames ?? 0)) - f0;
+  const deopts = readFileSync(log).subarray(from, logSize()).toString();
   await browser.close();
-  return { p, frames };
+  return { p, frames, deopts };
 }
 
-const { p, frames } = await profile(build());
+/**
+ * Deopts while sampling (eager / soft / lazy), by the start line of the enclosing profiled function. Code that just
+ * deoptimized runs in a lower tier that boxes doubles, so its allocations are warm-up churn, not steady state.
+ */
+function deoptsByStart(log: string, profile: { head: ProfileNode }): Map<number, number> {
+  const starts: number[] = [];
+  const walk = (n: ProfileNode): void => {
+    if (n.callFrame.functionName) starts.push(n.callFrame.lineNumber + 1);
+    for (const c of n.children) walk(c);
+  };
+  walk(profile.head);
+  starts.sort((a, b) => b - a);
+  const count = new Map<number, number>();
+  for (const m of log.matchAll(/^code-deopt,.*,deopt-\w+,<.*:(\d+):\d+>,/gm)) {
+    const start = starts.find((line) => line <= Number(m[1])) ?? 0;
+    count.set(start, (count.get(start) ?? 0) + 1);
+  }
+  return count;
+}
+
+const { p, frames, deopts } = await profile(build());
 const { self, total } = sites(p);
+const churn = deoptsByStart(deopts, p);
 console.log(`${frames} frames, ~${(total / frames / 1024).toFixed(1)} KB/frame (sampled; IDLE_EXTERNAL = GPU buffers)`);
 const rows = [...self].sort((a, b) => b[1] - a[1]).slice(0, Number(o.top));
-for (const [k, v] of rows) console.log(`${(v / frames).toFixed(0).padStart(8)} B/frame  ${k}`);
+for (const [k, v] of rows) {
+  const n = churn.get(Number(/:(\d+) <-/.exec(k)?.[1]));
+  const note = n ? `  (deoptimized ${n}x while sampling: warm-up churn, try a longer --warm)` : '';
+  console.log(`${(v / frames).toFixed(0).padStart(8)} B/frame  ${k}${note}`);
+}

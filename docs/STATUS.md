@@ -63,7 +63,7 @@ Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 H
 ~19 hash candidates per query at ~5 ns each; a 1 m cell or Float32 copies did not help); flow rebuild ≈ 1.6 ms
 (bucket queue; ties broken by rule, so the field does not depend on queue order).
 Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates nothing measurable per frame
-(`npm run alloc -- <game>`).
+(`npm run alloc -- <game>`); with the 3500-zombie horde, only three's render (< 10 KB per frame) once warm.
 
 ## Tests
 
