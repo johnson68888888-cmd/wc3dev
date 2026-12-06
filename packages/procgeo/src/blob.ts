@@ -1,9 +1,22 @@
-// Deformed spheres (seamless): blobGeo with any deform, lumpy as the ready-made one.
+// Vertex deforms: deform any geometry in place, blobGeo (seamless deformed sphere), lumpy as a ready-made deform.
 import { fbm3 } from '@wc3dev/core';
 import * as THREE from 'three';
 import { smoothNormals } from './normals.ts';
 
 export type Deform = (v: THREE.Vector3) => void;
+
+/** Moves every vertex of `g` by `fn` (in place), then smooth normals; returns `g`. */
+export function deform(g: THREE.BufferGeometry, fn: Deform): THREE.BufferGeometry {
+  const p = g.attributes.position as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    fn(v);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  smoothNormals(g);
+  return g;
+}
 
 /**
  * Lat-long unit sphere sharing its seam and pole vertices: exactly what mergeVertices makes of a SphereGeometry
@@ -40,16 +53,7 @@ function sphereGrid(w: number, h: number): THREE.BufferGeometry {
 
 /** Sphere of w × h segments, each vertex moved by `fn`; smooth normals, no uv. */
 export function blobGeo(fn: Deform, w = 128, h = 96): THREE.BufferGeometry {
-  const g = sphereGrid(w, h);
-  const p = g.attributes.position as THREE.BufferAttribute;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    fn(v);
-    p.setXYZ(i, v.x, v.y, v.z);
-  }
-  smoothNormals(g);
-  return g;
+  return deform(sphereGrid(w, h), fn);
 }
 
 /** Ellipsoid scale with noisy bumps. */

@@ -6,7 +6,8 @@ points / rotations are `Vec3 = readonly [x, y, z]`, scales `number | Vec3`.
 - `tubeGeo(points, radiusFn(t), {tub, rad, lump, freq, sx, sz, cap0, cap1, e, ridge, rf, seed})` — tube along a
   Catmull-Rom spine; `e` = cap length as a fraction of the whole tube (keep small on long limbs, or `cap1:false`
   and end the tube inside another part).
-- `blobGeo(deformFn(v), w, h)` deformed sphere; `lumpy(sx, sy, sz, amt, freq, seed)` ready-made deform.
+- `deform(geo, fn(v))` moves every vertex in place + smooth normals; `blobGeo(fn, w, h)` deformed sphere;
+  `lumpy(sx, sy, sz, amt, freq, seed)` ready-made deform.
 - `roughBox(w, h, d, amt, seg, seed)` noisy box; `prismGeo(w, h, d, over)` solid gable prism;
   `beamGeo(a, b, w, h, amt)` box stretched between two points; `ragGeo(r0, r1, h, {jag, open, sz, flare, seed})`
   two-sided hanging shell (skirts, coat tails, torn sleeves); `twoSided(geo, inset)`.

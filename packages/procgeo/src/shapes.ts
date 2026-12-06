@@ -2,9 +2,9 @@
 import { lerp, noise3, rng, TAU } from '@wc3dev/core';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { deform } from './blob.ts';
 import { gridIndex, smoothGeo } from './grid-mesh.ts';
 import { twoSided } from './mesh-ops.ts';
-import { smoothNormals } from './normals.ts';
 import type { Vec3 } from './types.ts';
 
 /** Box with noisy, slightly irregular vertices (stone blocks, planks). */
@@ -12,20 +12,14 @@ export function roughBox(w: number, h: number, d: number, amt = 0.03, seg = 4, s
   // faces keep their own edge vertices (hard edges); coincident ones get the same noise, so no cracks
   const g = new THREE.BoxGeometry(w, h, d, seg, seg, seg);
   g.deleteAttribute('uv');
-  const p = g.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i);
-    const y = p.getY(i);
-    const z = p.getZ(i);
-    p.setXYZ(
-      i,
+  return deform(g, (v) => {
+    const { x, y, z } = v;
+    v.set(
       x + amt * noise3(x * 3 + seed, y * 3, z * 3),
       y + amt * noise3(x * 3, y * 3 + seed, z * 3 + 7),
       z + amt * noise3(x * 3 + 5, y * 3, z * 3 + seed),
     );
-  }
-  smoothNormals(g);
-  return g;
+  });
 }
 
 /** Gable roof prism: width w (x), height h, depth d (z), centred, base at y = 0. */

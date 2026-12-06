@@ -1,5 +1,5 @@
 // Props: barrels, crates, sacks, log piles, lanterns, banners, wheels, stakes. p is the point the prop stands on.
-import { blobGeo, lumpy, merge, smoothNormals, twoSided, type Vec3, xf } from '@wc3dev/procgeo';
+import { blobGeo, deform, lumpy, merge, twoSided, type Vec3, xf } from '@wc3dev/procgeo';
 import * as THREE from 'three';
 import type { Kit } from './kit.ts';
 import { at, rotY } from './turn.ts';
@@ -93,15 +93,10 @@ export function banner(k: Kit, o: BannerOpts): void {
 
 /** Rippled cloth with the bottom middle pulled up into a swallow tail. */
 function flagGeo(w: number, len: number): THREE.BufferGeometry {
-  const g = new THREE.PlaneGeometry(w, len, 4, 6);
-  const pp = g.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < pp.count; i++) {
-    const yy = pp.getY(i);
-    pp.setZ(i, 0.05 * Math.sin(pp.getX(i) * 6 + yy * 3));
-    if (yy < -len / 2 + 0.01 && Math.abs(pp.getX(i)) < 0.01) pp.setY(i, yy + 0.18);
-  }
-  smoothNormals(g);
-  return g;
+  return deform(new THREE.PlaneGeometry(w, len, 4, 6), (v) => {
+    v.z = 0.05 * Math.sin(v.x * 6 + v.y * 3);
+    if (v.y < -len / 2 + 0.01 && Math.abs(v.x) < 0.01) v.y += 0.18;
+  });
 }
 
 export type WheelOpts = { p: Vec3; r?: number; ry?: number; mat?: MatRef; rim?: MatRef };

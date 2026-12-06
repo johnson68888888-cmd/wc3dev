@@ -1,17 +1,7 @@
 // Arena props: dead trees, rocks, a small graveyard, anti-horde stakes, scattered bones and skulls.
 import { trophySkull } from '@wc3dev/brute';
 import { noise3, rng, TAU } from '@wc3dev/core';
-import {
-  add,
-  type BranchShape,
-  bakeStatic,
-  blobGeo,
-  branchGeos,
-  lumpy,
-  merge,
-  smoothNormals,
-  tubeGeo,
-} from '@wc3dev/procgeo';
+import { add, type BranchShape, bakeStatic, blobGeo, branchGeos, deform, lumpy, merge, tubeGeo } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 import { groundH } from './ground.ts';
 import { M } from './mats.ts';
@@ -61,19 +51,15 @@ function treesAndRocks(r: Rnd): void {
 
 /** Rounded-top headstone: a subdivided box squashed at the shoulders and roughened. */
 function headstone(i: number): THREE.BufferGeometry {
-  const g = new THREE.BoxGeometry(0.75, 1.2, 0.18, 10, 14, 3);
-  const p = g.attributes.position as THREE.BufferAttribute;
-  for (let k = 0; k < p.count; k++) {
-    const vx = p.getX(k);
-    const vy = p.getY(k);
-    const vz = p.getZ(k);
-    const top = vy > 0.3 ? 1 - (vx / 0.375) ** 2 * (vy - 0.3) * 0.9 : 1;
-    const nx = vx * (1 + 0.03 * noise3(vx * 6, vy * 6, i));
-    const nz = vz * (1 + 0.15 * noise3(vx * 5, vy * 5, i + 3));
-    p.setXYZ(k, nx, Math.min(vy, 0.3 + 0.3 * top), nz);
-  }
-  smoothNormals(g);
-  return g;
+  return deform(new THREE.BoxGeometry(0.75, 1.2, 0.18, 10, 14, 3), (v) => {
+    const { x, y, z } = v;
+    const top = y > 0.3 ? 1 - (x / 0.375) ** 2 * (y - 0.3) * 0.9 : 1;
+    v.set(
+      x * (1 + 0.03 * noise3(x * 6, y * 6, i)),
+      Math.min(y, 0.3 + 0.3 * top),
+      z * (1 + 0.15 * noise3(x * 5, y * 5, i + 3)),
+    );
+  });
 }
 
 function graveyard(r: Rnd): void {
