@@ -1,5 +1,7 @@
 // Named save slots in one IndexedDB object store; structured clone keeps typed arrays, so saves need no encoding.
 
+/** Every call rejects where storage is unavailable (sandboxed iframes such as published artifacts, private windows):
+ *  callers handle it (bastion3d session.ts). */
 export interface SaveSlots<T> {
   put(slot: string, save: T): Promise<void>;
   /** The save in `slot`, or undefined when there is none. */
