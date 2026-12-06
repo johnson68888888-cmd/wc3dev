@@ -31,9 +31,9 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   commands; save / load (structured clone, IndexedDB, autosave on hide); views interpolate between steps (`loop.alpha`).
   HUD and menus are Preact (`src/hud/`). `#nodraw` runs the game without rendering.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
-- **_template**: small coin game on the target stack (rules, replay and save / load tests, sim bench with time and
-  allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>` copies it, adds its CODEMAP
-  section and a CI e2e group, so `npm run check` passes at once.
+- **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
+  tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`
+  copies it, adds its CODEMAP section and a CI e2e group, so `npm run check` passes at once.
 
 ## Rendering facts (bastion3d unless noted)
 

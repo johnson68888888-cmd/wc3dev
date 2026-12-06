@@ -202,6 +202,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/_template/src/errors.ts` first import of the entry: starts the devtools error overlay.
 - `games/_template/src/events.ts` Event kinds.
 - `games/_template/src/hud.tsx` Preact HUD (score, time, start / continue / game-over dialog).
+- `games/_template/src/invariants.test.ts` Vitest: rounds under random commands keep player, coins, time and score consistent.
 - `games/_template/src/main.ts` Entry: `rendererOrStop`, wires sim, view, HUD, input; autosave on hide; frame loop; `window.__dbg`.
 - `games/_template/src/save.test.ts` Vitest: a structured-clone save continues exactly like the original; old versions refused.
 - `games/_template/src/save.ts` saveSim / loadSave (in place): plain-data save (world scalars, coin SoA, rng, command log).
