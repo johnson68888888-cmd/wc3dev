@@ -55,6 +55,8 @@ export const TRAIN_ORDER: readonly UnitKey[] = ['ranger', 'sniper'];
 export const SOLDIER = {
   /** body radius (walls, zombie bodies), m */
   rad: 0.28,
+  /** soldiers push each other apart to this centre distance, m */
+  spacing: 0.7,
   /** an infected body rises as a walker after this many s */
   riseT: 2.2,
   /** shots leave from this height, m; projectile speed m/s (sniper: flat arc, bigger tracer) */

@@ -128,15 +128,16 @@ const push = { px: 0, pz: 0 };
 function pushApart(s: Soldier, dt: number): void {
   push.px = 0;
   push.pz = 0;
+  const gap = SOLDIER.spacing;
   for (let k = 0; k < SOL.length; k++) {
     const o = SOL[k];
     if (o === s || !o.alive) continue;
     const dx = s.x - o.x;
     const dz = s.z - o.z;
     const d2 = dx * dx + dz * dz;
-    if (d2 >= 0.49 || d2 <= 1e-6) continue;
+    if (d2 >= gap * gap || d2 <= 1e-6) continue;
     const d = Math.sqrt(d2);
-    const p = ((0.7 - d) / d) * 0.5;
+    const p = ((gap - d) / d) * 0.5;
     push.px += dx * p;
     push.pz += dz * p;
   }
