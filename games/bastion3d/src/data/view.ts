@@ -6,20 +6,21 @@ import type { NightStageOpts } from '@wc3dev/render';
 export const CROWD_LOD = { zombieNear: 34, zombieFar: 70 } as const;
 /** Zombie drawing, per type (walker, runner, fat). Crowd capacity of the near and far LODs (far walkers: every
  * zombie); distance to the camera weighs its height by `camY`. Drawn when within `seen` m of the view; a blob shadow
- * of `blob` × body radius; a fat corpse sinks `sink` m/s after `sinkAfter` s (losing its shadow). The health bar
- * shows `barT` s after a hit, `barY` m up (× scale), `barW` m wide. */
+ * of `blob` × body radius (gone once the corpse sinks). The health bar shows `barT` s after a hit, `barY` m up
+ * (× scale), `barW` m wide. */
 export const ZOMBIE_VIEW = {
   near: [1000, 800, 400],
   far: [2000, 800],
   camY: 0.25,
   seen: 2.5,
   blob: 1.5,
-  sinkAfter: 2.4,
-  sink: 0.3,
   barT: 4,
   barY: [2, 2, 2.3],
   barW: [0.7, 0.7, 1.1],
 } as const;
+/** Corpses start sinking `after` s into the death animation: crowd figures (GPU pose) at `crowd` m/s, fat zombies at
+ *  `fat` m/s. The sim removes them later (ZOMBIE.corpseT). */
+export const CORPSE_SINK = { after: 2.4, crowd: 0.6, fat: 0.3 } as const;
 /** Soldier drawing: crowd capacity per kind, blob shadow radius, health bar height / width, the selection ring
  * (inner / outer radius, colour, opacity, y), and the move-order marker (radii, colour, y; it grows by `grow` × its
  * size and fades over 1 / rate s). */

@@ -7,7 +7,7 @@ import { blobPush, hpPush } from './bars.ts';
 import { inView } from './camera.ts';
 import { crowdMat } from './crowd-mat.ts';
 import { ZGEO } from './crowd-models.ts';
-import { CROWD_LOD, ZOMBIE_VIEW } from './data/view.ts';
+import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from './data/view.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { FPIV } from './fatty-model.ts';
 import { G } from './game-state.ts';
@@ -16,7 +16,8 @@ import { SIM_HZ } from './sim.ts';
 import { MAXZ, Z, ZSTATE } from './zombies.ts';
 
 const ZV = ZOMBIE_VIEW;
-const { camY: CAM_Y, seen: SEEN, blob: BLOB, sinkAfter: SINK_AFTER, sink: SINK, barT: BAR_T, barY, barW } = ZV;
+const { camY: CAM_Y, seen: SEEN, blob: BLOB, barT: BAR_T, barY, barW } = ZV;
+const { after: SINK_AFTER, fat: SINK } = CORPSE_SINK;
 const zMats = [
   crowdMat({ kind: 'zombie', piv: FIG_PIV, atk: ZT[ZTYPE.walker].atk, ns: 7, bump: 0.008, rim: [0.06, 0.1, 0.045] }),
   crowdMat({ kind: 'runner', piv: FIG_PIV, atk: ZT[ZTYPE.runner].atk, ns: 7, bump: 0.008, rim: [0.1, 0.065, 0.04] }),

@@ -27,6 +27,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { ANIM } from './anim-mode.ts';
+import { CORPSE_SINK } from './data/view.ts';
 import { GU } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;
@@ -122,7 +123,7 @@ function die(A: PoseAngles, mt: F): void {
   A.armR.assign(f.mul(-2.0));
   A.legL.assign(f.mul(0.25));
   A.headX.assign(f.mul(-0.4));
-  A.sink.assign(max(mt.sub(2.4), 0).mul(0.6));
+  A.sink.assign(max(mt.sub(CORPSE_SINK.after), 0).mul(CORPSE_SINK.crowd));
 }
 
 function idle(A: PoseAngles, kind: CrowdKind, vr: F): void {
