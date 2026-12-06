@@ -8,10 +8,10 @@ import { ANIM } from './anim-mode.ts';
 import { blobPush, hpPush } from './bars.ts';
 import { inView } from './camera.ts';
 import { crowdMat } from './crowd-mat.ts';
-import { rangerGeo, sniperGeo } from './crowd-models.ts';
 import { scene } from './render.ts';
 import { sel } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
+import { rangerGeo, sniperGeo } from './soldier-models.ts';
 import { SOL, type Soldier } from './units.ts';
 
 let markerT = 9;
