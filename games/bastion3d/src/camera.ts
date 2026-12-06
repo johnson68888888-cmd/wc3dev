@@ -4,13 +4,13 @@ import { createInput } from '@wc3dev/input';
 import { groundPicker } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { BINDINGS } from './data/bindings.ts';
-import { CAMERA, SHAKE } from './data/view.ts';
+import { CAMERA, SHADOW_BOX, SHAKE } from './data/view.ts';
 import { REDUCED } from './env.ts';
 import { camera, canvas, moon, stage } from './render.ts';
 
 export const CAM = {
   tx: 0,
-  tz: 6,
+  tz: CAMERA.menuZ as number,
   dist: CAMERA.menuDist as number,
   tdist: CAMERA.menuDist as number,
   yaw: CAMERA.startYaw as number,
@@ -90,7 +90,7 @@ export function camUpdate(dt: number): void {
     Math.sin(pitch) * CAM.dist,
     CAM.tz + Math.cos(CAM.yaw) * Math.cos(pitch) * CAM.dist,
   );
-  camera.lookAt(CAM.tx, 0.5, CAM.tz);
+  camera.lookAt(CAM.tx, CAMERA.lookY, CAM.tz);
   if (CAM.fix) {
     camera.position.set(...CAM.fix.pos);
     camera.lookAt(...CAM.fix.at);
@@ -102,9 +102,9 @@ export function camUpdate(dt: number): void {
 
 /** The moon's shadow box follows the view and grows with zoom; the fill light keeps its offset. */
 function lightsFollow(): void {
-  const half = clamp(CAM.dist * 0.95, 22, 80);
+  const half = clamp(CAM.dist * SHADOW_BOX.perDist, SHADOW_BOX.min, SHADOW_BOX.max);
   const sc = moon.shadow.camera;
-  if (Math.abs(sc.right - half) > 2) {
+  if (Math.abs(sc.right - half) > SHADOW_BOX.step) {
     sc.left = -half;
     sc.right = half;
     sc.top = half;

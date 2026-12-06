@@ -160,13 +160,18 @@ export const CAMERA = {
   ease: 10,
   orbit: 0.05,
   edge: 6,
+  /** look-at height, m */
+  lookY: 0.5,
   /** menu pose and the pose a new game starts from */
   menuDist: 46,
+  menuZ: 6,
   startDist: 42,
   startYaw: 0.55,
   startX: 0,
   startZ: 5,
 } as const satisfies Record<string, number>;
+/** Moon shadow box half-size = clamp(distance × `perDist`, `min`, `max`) m; resized when off by more than `step` m. */
+export const SHADOW_BOX = { perDist: 0.95, min: 22, max: 80, step: 2 } as const;
 /** Camera shake (core createShake): decay 1/s, noise speed 1/s, offset m per unit amplitude. */
 export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
 /** Without a first frame by then, the error overlay asks to reload, ms. */
