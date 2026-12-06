@@ -1,0 +1,72 @@
+// Command refusals: every command names why it was refused and changes nothing (UI messages show these reasons).
+import { expect, test } from 'vitest';
+import { BLD, placeBuilding } from './buildings.ts';
+import { type Cmd, command } from './commands.ts';
+import { WAVES } from './data/game.ts';
+import { G } from './game-state.ts';
+import { cellX, cellZ, gBlock, NN } from './grid.ts';
+import { findSpot, freshGame } from './test-fixtures.ts';
+import { SOL } from './units.ts';
+import { zIndex, zSpawn } from './zombies.ts';
+
+/** Runs c and checks it changed no resources. */
+function refused(c: Cmd): string {
+  const [g, w] = [G.gold, G.wood];
+  const why = command(c);
+  expect([G.gold, G.wood]).toEqual([g, w]);
+  return why;
+}
+
+test('build: off the map, on trees, on a building, on a zombie, without money', () => {
+  freshGame();
+  expect(refused({ t: 'build', key: 'wall', x: 999, z: 0 })).toBe('超出地图');
+  let tree = 0;
+  while (tree < NN && gBlock[tree] !== 1) tree++;
+  expect(refused({ t: 'build', key: 'wall', x: cellX(tree), z: cellZ(tree) })).toBe('有树木');
+  expect(refused({ t: 'build', key: 'wall', x: 0, z: 0 })).toBe('被占用');
+  const [x, z] = findSpot('house');
+  zSpawn(0, x, z, false);
+  zIndex();
+  expect(refused({ t: 'build', key: 'house', x, z })).toBe('有僵尸');
+  const [tx, tz] = findSpot('tower');
+  G.gold = 0;
+  G.wood = 0;
+  expect(refused({ t: 'build', key: 'tower', x: tx, z: tz })).toBe('资源不足');
+});
+
+test('demolish, rally, upgrade: only where they apply', () => {
+  freshGame();
+  const cc = BLD[0].id;
+  expect(refused({ t: 'demolish', id: cc })).toBe('无法拆除');
+  const tw = placeBuilding('tower', ...findSpot('tower'), true);
+  expect(refused({ t: 'rally', id: tw.id, x: 5, z: 5 })).toBe('无法设置集结点');
+  command({ t: 'upgrade', id: tw.id });
+  command({ t: 'upgrade', id: tw.id });
+  expect(refused({ t: 'upgrade', id: tw.id })).toBe('无法升级');
+  const house = placeBuilding('house', ...findSpot('house'), true);
+  expect(refused({ t: 'upgrade', id: house.id })).toBe('无法升级');
+  command({ t: 'demolish', id: tw.id });
+  expect(refused({ t: 'demolish', id: tw.id })).toBe('无法拆除');
+});
+
+test('train: barracks only, queue limit, population cap', () => {
+  freshGame();
+  const tw = placeBuilding('tower', ...findSpot('tower'), true);
+  expect(refused({ t: 'train', id: tw.id, unit: 'ranger' })).toBe('无法训练');
+  const br = placeBuilding('barracks', ...findSpot('barracks'), true);
+  G.popCap = 99;
+  for (let k = 0; k < 6; k++) expect(command({ t: 'train', id: br.id, unit: 'ranger' })).toBe('');
+  expect(refused({ t: 'train', id: br.id, unit: 'ranger' })).toBe('队列已满');
+  br.queue.length = 0;
+  G.popCap = 4;
+  expect(refused({ t: 'train', id: br.id, unit: 'ranger' })).toBe('人口不足，请建造民居');
+});
+
+test('order, repair, call wave: nothing to act on', () => {
+  freshGame(true);
+  expect(refused({ t: 'order', ids: SOL.map((s) => s.id), x: 5, z: 5 })).toBe('没有士兵');
+  expect(refused({ t: 'repair', ids: [] })).toBe('没有需要修理的建筑');
+  expect(refused({ t: 'repair', ids: [BLD[0].id] })).toBe('无法修理');
+  G.wave = WAVES;
+  expect(refused({ t: 'callWave' })).toBe('没有更多尸潮');
+});
