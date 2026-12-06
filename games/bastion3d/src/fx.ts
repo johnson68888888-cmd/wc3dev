@@ -1,7 +1,7 @@
 // One-shot effects: shock rings, impact flashes, flying debris, ground cracks, blood decals; stepFx drives them.
 import { TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import { Debris, DUST_RING, HOT_RING, ShockRings, setInstance, uploadItem } from '@wc3dev/render';
+import { Debris, DUST_RING, FlashLights, HOT_RING, ShockRings, setInstance, uploadItem } from '@wc3dev/render';
 import { attribute, smoothstep, texture, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
@@ -22,16 +22,10 @@ export function fxShock(x: number, z: number, size: number, hot = true): void {
   dustRings.fire(x, DUST.y, z, size * DUST.scale, DUST.life);
 }
 
-const flashLights = Array.from({ length: FLASH.n }, () => {
-  const L = new THREE.PointLight(FLASH.color, 0, FLASH.range, 2);
-  scene.add(L);
-  return L;
-});
-let flashI = 0;
+const flashes = new FlashLights(FLASH);
+scene.add(flashes.group);
 export function fxFlash(x: number, y: number, z: number, power: number): void {
-  const L = flashLights[flashI++ % flashLights.length];
-  L.position.set(x, y, z);
-  L.intensity = power;
+  flashes.fire(x, y, z, power);
 }
 
 /** Rocks and splinters thrown up from (x, z). */
@@ -87,7 +81,7 @@ export function stepFx(dt: number): void {
   stepParticles(dt);
   hotRings.step(dt);
   dustRings.step(dt);
-  for (const L of flashLights) L.intensity *= Math.exp(-dt * FLASH.decay);
+  flashes.step(dt);
   debris.step(dt);
   stepFlames();
 }

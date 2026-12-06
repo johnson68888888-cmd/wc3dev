@@ -39,8 +39,8 @@ sieging the camp within budget; `smoke.spec.ts`).
 
 - Constant light set: adding, removing, showing or hiding a light (or its parent) recompiles every lit material
   (bastion3d: 13 pipelines, an 8 s SwiftShader frame, when one building caught fire). Pool lights (always in the
-  scene, intensity 0 when free) and move them to where they matter (`flames.ts`: nearest flames; `BruteRig.shown`
-  hides the boss's lights the same way).
+  scene, intensity 0 when free) and move them to where they matter (`FlashLights` for flashes; `flames.ts`: nearest
+  flames; `BruteRig.shown` hides the boss's lights the same way).
 - Repeated objects: InstancedMesh / BatchedMesh. Merge static geometry. Share materials from the material library;
   never clone per instance.
 - Large-scale animation and particles on the GPU (TSL compute + storage buffers); CPU uploads only what changed.

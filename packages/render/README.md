@@ -18,7 +18,8 @@ surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise surfac
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, fog, env, hemi, shadowed moon, key light, sky dome (follows the camera); numbers: STAGE table
 gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline
-new ShockRings(n, RingLook /* HOT_RING, DUST_RING */, segments?) // .mesh (1 draw); fire(x, y, z, size, life), step(dt)
+new ShockRings(n, RingLook /* HOT_RING, DUST_RING */, segments?) // .mesh; fire(x, y, z, size, life), step(dt)
+new FlashLights({ n, color, range, decay }) // .group; fire(x, y, z, power), step(dt): pooled point lights
 new Debris(geo, mat, n, rng, grav?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
 new Flames(time, max, w, h) // .mesh; push(x, y, z, s, seed, eye) per flame, end(): 1 draw; SPARKS / EMBERS pool defs
 new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow?, shadowLayer? }) // .group; add(key)
@@ -29,10 +30,9 @@ pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, f
   // burst(pool, x, y, z, n, BurstShape, spd?, size?, life?): radial puff; jet(pool, x, y, z, dx, dy, dz, n, JetShape)
 autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, levels? }): { quality, frame(ms), pin }
   // adaptive render scale + detail levels (detail(lv): shadow map size…); pin(null) resumes; remember: storage key
-new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[], matrices, colors | null,
-  //   { size, layer?, variants? }) — variant parts draw only their instances (variants[i]), shared parts all
-  // .group; .update(eye, lod?, frustum?) per frame: distance LOD + per-cell culling (frustum of the one pass that
-  // draws them); SHADOW_LAYER + castShadow: shadow-only casters (light.shadow.camera.layers.enable(SHADOW_LAYER))
+new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[], matrices, colors | null, opts)
+  // opts { size, layer?, variants? }; .group; .update(eye, lod?, frustum?) per frame: distance LOD + cell culling
+  // variant parts: instances variants[i] only; SHADOW_LAYER + castShadow: shadow-only (light.shadow.camera.layers)
 const renderer = await rendererOrStop(canvas, loadingEl);
 const { scene, camera, follow } = nightStage(renderer, uTime, STAGE); // each frame: follow(x, 0, z)
 const post = gradedPipeline(renderer, scene, camera, { time: uTime });

@@ -19,7 +19,8 @@ export const SHOCKS = [
   { look: HOT_RING, scale: 11, life: 0.7, y: 0.06 },
   { look: DUST_RING, scale: 8, life: 1.6, y: 0.1 },
 ] as const;
-/** A slam: burst counts and heights (m), a flash light of `light` fading at `lightDecay`/s, camera shake. */
+/** A slam: burst counts and heights (m), a flash of `light` at `lightY` m (colour, range and fade: `flash`), camera
+ *  shake. */
 export const SLAM = {
   dust: 220,
   dustY: 0.15,
@@ -27,10 +28,8 @@ export const SLAM = {
   sparksY: 0.2,
   debris: 40,
   light: 160,
-  lightColor: 0xff7a30,
-  lightRange: 16,
   lightY: 0.9,
-  lightDecay: 5,
+  flash: { n: 1, color: 0xff7a30, range: 16, decay: 5 },
   shake: 0.6,
 } as const;
 /** A footstep: dust burst, shake × `near` / camera distance (clamped to `shakeMin`…`shakeMax`), thud volume. */

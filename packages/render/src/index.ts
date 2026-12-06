@@ -6,6 +6,7 @@ export { EMBERS, SPARKS } from './data/fire.ts';
 export { DUST_RING, HOT_RING } from './data/rings.ts';
 export { Debris } from './debris.ts';
 export { Flames } from './flames.ts';
+export { FlashLights, type FlashPool } from './flash-lights.ts';
 export { type FrameOpts, runFrames } from './frames.ts';
 export { fitWindow, type RendererOpts, rendererOrStop } from './gpu.ts';
 export { aimMatrix, setInstance, showInstances, uploadFirst, uploadItem, yawMatrix } from './instance.ts';

@@ -138,10 +138,12 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/cracks.ts` Impacts (slam slot ring) + impactCracks: radial / cellular slam cracks from impact slots that darken, glow and fade; crackGlow (their emissive colour).
 - `packages/render/src/data/fire.ts` Fire particle pool defs without a size (sparks, embers), shared by every game.
 - `packages/render/src/data/rings.ts` shared shock ring looks: hot additive inner ring, slower dust ring.
-- `packages/render/src/debris.test.ts` Debris: flight, landing, idle pools stop uploading.
+- `packages/render/src/debris.test.ts` Debris: flight, landing then hidden, only live chunks drawn.
 - `packages/render/src/debris.ts` Debris: pooled tumbling chunks thrown radially, bouncing on the ground, one draw call.
 - `packages/render/src/flames.test.ts` Vitest: Flames batch fill, facing, overflow, reset.
 - `packages/render/src/flames.ts` Flames: every camera-facing flame quad in one InstancedMesh, refilled each frame; its flame material.
+- `packages/render/src/flash-lights.test.ts` FlashLights: oldest light reused, fade rate, lights stay in the scene.
+- `packages/render/src/flash-lights.ts` FlashLights: pooled point lights for short flashes, idle at intensity 0.
 - `packages/render/src/frames.test.ts` runFrames feeds / clamp / first hook; fadeOut.
 - `packages/render/src/frames.ts` runFrames: frame loop (clamped dt, quality + perf feeds), then `__ready` and loading fade.
 - `packages/render/src/gpu.ts` createRenderer / rendererOrStop: WebGPU start-up, WebGL 2 backend only when allowed.
