@@ -23,8 +23,9 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
 
 - **Command**: the only way anything (player, AI, UI, tests, replays) changes game state. Plain serializable data,
   e.g. `{ t: 'build', key, x, z }`. Each command type defines `validate` and `apply` in one place.
-- **System**: the simulation is an ordered list of `(world, dt) => void`. Each system owns its data.
-  New gameplay = new system; do not edit unrelated systems.
+- **System**: the simulation is an ordered list of systems called from one place (`sim.ts`): `(world, dt) => void`
+  (template `SYSTEMS`), or `(dt) => void` over the system's own module state (bastion3d `simStep`). Each system owns
+  its data. New gameplay = new system; do not edit unrelated systems.
 - **Event**: things that happen (hit, death, built, fired) go into the per-step event queue. Effects, sounds and UI
   messages are produced by the presentation layer from events. Simulation code never calls fx, audio or UI.
 - **Entities**: large homogeneous sets use `core` stores: `createPacked` (rows 0..n-1 all live, swap-remove: fastest
