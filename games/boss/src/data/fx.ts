@@ -34,7 +34,24 @@ export const BREATH_JET = {
   life: [0.9, 1.5],
   size: [0.25, 0.55],
 } as const satisfies JetShape;
-export const TORCH = { light: 30, emberRate: 22 } as const;
+/** Braziers: the bowl's rim at `bowlY` holds a w × h flame; the light sits at `lightY`, dimmed by up to
+ * 2 × `flicker` (noise, Hz) plus a ± `wobble` sine; embers leave the rim at `emberRate`/s within ± area / 2. */
+export const TORCH = {
+  bowlY: 2.25,
+  flameW: 0.9,
+  flameH: 1.5,
+  color: 0xff7a2e,
+  light: 30,
+  range: 24,
+  lightY: 2.9,
+  flicker: 0.2,
+  flickerHz: 7,
+  wobble: 0.08,
+  wobbleHz: 23,
+  emberRate: 22,
+  emberArea: 0.4,
+  ember: { speed: [1.2, 2.8], jitter: 0.6, life: [2, 4.5], size: [0.05, 0.1] },
+} as const satisfies Record<string, number | JetShape>;
 /** Slam dust / sparks and footstep dust. */
 export const BURSTS = {
   slamDust: { speed: [2, 9], up: [0.5, 3.5], life: [1.8, 3.6], size: [1.2, 2.8], spread: 1.5, rise: 0.4 },
