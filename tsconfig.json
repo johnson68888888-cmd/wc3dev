@@ -13,6 +13,9 @@
     "erasableSyntaxOnly": true,
     "skipLibCheck": true,
     "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "noImplicitOverride": true,
     "jsx": "react-jsx",
     "jsxImportSource": "preact"
