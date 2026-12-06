@@ -1,7 +1,8 @@
 // Code rules from CLAUDE.md that a text scan can check: package layering, no HTML strings, TSL only (three as
 // three/webgpu), input in one place, every e2e spec in a CI group, no commented-out code, no bare state codes, a sim
 // bench per game, window written only for `__` debug handles, no clock or Math.random in sim code, view code writes no
-// sim state, exported functions declare their return type, exported names are unique per game and across packages.
+// sim state, exported functions declare their return type, exported names are unique per game and across packages,
+// a game's repeated colours are palette variables.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -202,6 +203,32 @@ test('one name per concept: no exported name is declared twice within a game or 
       const key = `${area(f)} ${m[1]}`;
       const first = seen.get(key);
       if (first) dup.push(`${m[1]}: ${first} and ${f}`);
+      else seen.set(key, f);
+    }
+  }
+  expect(dup).toEqual([]);
+});
+
+test('a colour a game writes twice is a palette variable (black and white excepted)', () => {
+  const style = execFileSync(
+    'git',
+    ['ls-files', '--cached', '--others', '--exclude-standard', 'games/*.css', 'games/*.tsx'],
+    {
+      encoding: 'utf8',
+    },
+  )
+    .split('\n')
+    .filter((f) => f && existsSync(f));
+  expect(style.length).toBeGreaterThan(5);
+  const seen = new Map<string, string>();
+  const dup: string[] = [];
+  for (const f of style) {
+    for (const m of readFileSync(f, 'utf8').matchAll(/#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi)) {
+      const c = m[0].toLowerCase();
+      if (/^#(0{3}|f{3}|0{6}|f{6})$/.test(c)) continue;
+      const key = `${f.split('/')[1]} ${c}`;
+      const first = seen.get(key);
+      if (first) dup.push(`${c}: ${first} and ${f}`);
       else seen.set(key, f);
     }
   }
