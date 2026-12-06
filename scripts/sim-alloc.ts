@@ -1,12 +1,12 @@
 // Bytes a sim step allocates: bundles a module (inlining as in the browser), runs its setup, heap-samples its steps.
 // Usage: npm run alloc:sim -- <module.ts> <setup export> <step export> [--warm 1500] [--steps 400] [--top 10] [--json]
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { build } from 'vite';
 import { heapSites, type ProfileNode } from './heap-sites.ts';
 
 const { values: o, positionals } = parseArgs({
@@ -22,13 +22,18 @@ const [entry, setupName, stepName] = positionals;
 if (!(entry && setupName && stepName)) throw new Error('usage: npm run alloc:sim -- <module.ts> <setup> <step>');
 
 /** One ESM bundle of the module and its imports: Vitest's per-module transform would change what V8 inlines. */
-function bundle(): string {
-  const file = path.join(mkdtempSync(path.join(tmpdir(), 'sim-alloc-')), 'sim.mjs');
-  execFileSync('npx', ['rolldown', entry, '--format', 'esm', '--file', file], { stdio: 'ignore' });
-  return file;
+async function bundle(): Promise<string> {
+  const outDir = mkdtempSync(path.join(tmpdir(), 'sim-alloc-'));
+  await build({
+    configFile: false,
+    logLevel: 'silent',
+    ssr: { noExternal: true },
+    build: { ssr: entry, outDir, minify: false, rolldownOptions: { output: { entryFileNames: 'sim.mjs' } } },
+  });
+  return path.join(outDir, 'sim.mjs');
 }
 
-const mod = (await import(pathToFileURL(bundle()).href)) as Record<string, (() => void) | undefined>;
+const mod = (await import(pathToFileURL(await bundle()).href)) as Record<string, (() => void) | undefined>;
 const setup = mod[setupName];
 const step = mod[stepName];
 if (!(setup && step)) throw new Error(`${entry} must export ${setupName} and ${stepName}`);

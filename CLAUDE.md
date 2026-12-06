@@ -23,7 +23,7 @@
 
 | 用途 | 选型 |
 |---|---|
-| 构建 | Vite 8 + vite-plugin-singlefile（单文件 HTML，依赖全部内联；Worker 用 `?worker&inline`）；Vite 自带的 rolldown 也直接用于 `npm run alloc:sim` |
+| 构建 | Vite 8 + vite-plugin-singlefile（单文件 HTML，依赖全部内联；Worker 用 `?worker&inline`） |
 | 语言 | TypeScript 7 `strict`；数据表 `as const satisfies` |
 | 3D | three 0.187 **WebGPURenderer + TSL**（不用 WebGLRenderer，不写 GLSL） |
 | UI | Preact 11 + @preact/signals（不用 innerHTML） |

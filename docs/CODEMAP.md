@@ -12,7 +12,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
 - `scripts/browser.ts` Chromium launch settings (software WebGL) shared by Playwright and the measuring scripts.
 - `scripts/alloc.ts` `npm run alloc -- <game>`: unminified build + Chromium heap sampling, top allocation sites per frame (deopted ones marked).
-- `scripts/sim-alloc.ts` `npm run alloc:sim -- <module.ts> <setup> <step>`: rolldown bundle + Node heap sampling, bytes per sim step and top sites.
+- `scripts/sim-alloc.ts` `npm run alloc:sim -- <module.ts> <setup> <step>`: Vite SSR bundle + Node heap sampling, bytes per sim step and top sites.
 - `scripts/heap-sites.ts` heap sampling profile → self bytes per allocation site (shared by alloc and alloc:sim).
 - `scripts/loadtime.ts` `npm run loadtime -- <page.html>...`: fresh browser per run, ms to `__ready` / +3 frames, median.
 - `scripts/check.ts` `npm run check`: Biome, tsc (+ each game's sim tsconfig), knip, Vitest in parallel; prints failures only.
