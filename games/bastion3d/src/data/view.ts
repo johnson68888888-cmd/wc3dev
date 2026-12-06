@@ -60,6 +60,22 @@ export const ROCKS = {
   sizeRange: 0.9,
   sink: 0.3,
 } as const satisfies Record<string, number>;
+/** Unit overlays. Health bars: `h` m tall with a `border` m black edge, red (`low`) to green (`high`) between those
+ * fill fractions over a dark `empty` remainder. Blob shadows: solid to `core` of the radius, then fading. */
+export const OVERLAYS = {
+  bar: {
+    max: 400,
+    h: 0.16,
+    border: 0.03,
+    low: [0.9, 0.15, 0.05],
+    high: [0.25, 0.85, 0.2],
+    lowAt: 0.25,
+    highAt: 0.6,
+    empty: [0.06, 0.03, 0.03],
+    alpha: 0.92,
+  },
+  blob: { max: 5000, y: 0.04, core: 0.15, dark: 0.55 },
+} as const;
 /** Building flames: a fixed pool of flickering point lights goes to the lit flames nearest the camera (a constant
  *  light count, so lit shaders never recompile when a tower is built or a building catches fire). */
 export const FLAMES = {

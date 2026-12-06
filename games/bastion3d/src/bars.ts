@@ -3,6 +3,7 @@ import { instancedGeo, merge, xf } from '@wc3dev/procgeo';
 import { setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import { attribute, length, mix, positionGeometry, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { OVERLAYS } from './data/view.ts';
 import { P, PROJ_MAX } from './projectiles.ts';
 import { camera, scene } from './render.ts';
 
@@ -42,8 +43,9 @@ export function projView(a: number): void {
   showInstances(arrowMesh, P.n);
 }
 
-const HPB_MAX = 400;
-const BAR_H = 0.16;
+const { bar: BAR, blob: BLOB } = OVERLAYS;
+const HPB_MAX = BAR.max;
+const BAR_H = BAR.h;
 const hpAt = new THREE.InstancedBufferAttribute(new Float32Array(HPB_MAX * 4), 4).setUsage(THREE.DynamicDrawUsage);
 const hpFill = new THREE.InstancedBufferAttribute(new Float32Array(HPB_MAX), 1).setUsage(THREE.DynamicDrawUsage);
 const uRight = uniform(new THREE.Vector3(1, 0, 0));
@@ -57,13 +59,14 @@ function hpMat(): THREE.MeshBasicNodeMaterial {
   const p = positionGeometry;
   m.positionNode = at.xyz.add(uRight.mul(p.x.mul(at.w))).add(uUp.mul(p.y.mul(BAR_H)));
   const px = uv().mul(vec2(at.w, BAR_H));
-  const edge = step(px.x, 0.03)
-    .add(step(at.w.sub(0.03), px.x))
-    .add(step(px.y, 0.03))
-    .add(step(BAR_H - 0.03, px.y));
-  const full = mix(vec3(0.9, 0.15, 0.05), vec3(0.25, 0.85, 0.2), smoothstep(0.25, 0.6, f));
-  const col = mix(vec3(0.06, 0.03, 0.03), full, step(uv().x, f));
-  m.colorNode = vec4(col.mul(step(edge, 0)), 0.92);
+  const b = BAR.border;
+  const edge = step(px.x, b)
+    .add(step(at.w.sub(b), px.x))
+    .add(step(px.y, b))
+    .add(step(BAR_H - b, px.y));
+  const full = mix(vec3(...BAR.low), vec3(...BAR.high), smoothstep(BAR.lowAt, BAR.highAt, f));
+  const col = mix(vec3(...BAR.empty), full, step(uv().x, f));
+  m.colorNode = vec4(col.mul(step(edge, 0)), BAR.alpha);
   return m;
 }
 const hpGeo = instancedGeo(new THREE.PlaneGeometry(1, 1));
@@ -97,11 +100,11 @@ export function hpEnd(): void {
 }
 
 /** Soft blob shadows under units (ground them where the shadow map is coarse). */
-const BLOB_MAX = 5000;
+const BLOB_MAX = BLOB.max;
 function blobMat(): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   const d = length(uv().sub(0.5)).mul(2);
-  m.colorNode = vec4(0, 0, 0, smoothstep(0.15, 1, d).oneMinus().mul(0.55));
+  m.colorNode = vec4(0, 0, 0, smoothstep(BLOB.core, 1, d).oneMinus().mul(BLOB.dark));
   return m;
 }
 const blobMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobMat(), BLOB_MAX);
@@ -115,7 +118,7 @@ export function blobBegin(): void {
 }
 export function blobPush(x: number, z: number, r: number): void {
   if (blobN >= BLOB_MAX) return;
-  setInstance(blobMesh, blobN++, x, 0.04, z, 0, r * 2, 1, r * 2);
+  setInstance(blobMesh, blobN++, x, BLOB.y, z, 0, r * 2, 1, r * 2);
 }
 export function blobEnd(): void {
   showInstances(blobMesh, blobN);
