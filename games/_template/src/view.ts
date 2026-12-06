@@ -80,7 +80,7 @@ function coinMesh(): THREE.InstancedMesh {
   const geo = new THREE.CylinderGeometry(c.radius, c.radius, c.depth, 20).rotateX(Math.PI / 2);
   const mesh = new THREE.InstancedMesh(geo, mat, GAME.coinsMax);
   mesh.frustumCulled = false;
-  mesh.count = 0;
+  showInstances(mesh, 0);
   return mesh;
 }
 

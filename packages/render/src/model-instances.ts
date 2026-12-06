@@ -159,10 +159,7 @@ export class ModelInstances {
 
   private sync(b: Batch): void {
     b.dirty = true;
-    for (const m of b.meshes) {
-      showInstances(m, b.count);
-      m.visible = b.count > 0;
-    }
+    for (const m of b.meshes) showInstances(m, b.count);
   }
 
   /** (Re)creates the batch's meshes with room for `cap` copies, keeping the placed ones. */

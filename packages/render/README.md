@@ -7,7 +7,7 @@ fitWindow(renderer, camera) // canvas + camera aspect follow the window; groundP
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all but lights shown, unculled
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same)
-showInstances(mesh, n) // draw + upload the first n; uploadFirst(attr, n); release(root): free a dropped subtree
+showInstances(mesh, n) // draw + upload the first n, hidden at 0; uploadFirst(attr, n); release(root): free a subtree
 snoise(p: vec3), fbm(p: vec3): float // TSL noise, about [-1, 1]; surfNoise(P): { n1, n2, n3, crev, h } (surfMat's)
 tileNoise(p, per), tileFbm(p, per, oct), tileHash(p), tileVoronoi(p, per) → (F1, F2 - F1, id); varyByCell(c, id, amt)
 bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer, [[pattern, nstr]], size): Baked

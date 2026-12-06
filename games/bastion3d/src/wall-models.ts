@@ -3,7 +3,7 @@
 import { rng } from '@wc3dev/core';
 import { stakeGeo } from '@wc3dev/kit';
 import { beamGeo, merge, roughBox, xf } from '@wc3dev/procgeo';
-import { setInstance } from '@wc3dev/render';
+import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three';
 import { BLD } from './buildings.ts';
 import { M } from './materials.ts';
@@ -68,8 +68,7 @@ for (const key of WALL_KEYS) {
   im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(WALL_MAX * 3).fill(1), 3);
   im.castShadow = true;
   im.receiveShadow = true;
-  im.count = 0;
-  im.computeBoundingSphere(); // empty until walls are placed: culled, no draw call
+  showInstances(im, 0);
   scene.add(im);
   wallMeshes[key] = im;
 }
@@ -89,9 +88,7 @@ export function wallsRebuild(): void {
   }
   for (const key of WALL_KEYS) {
     const im = wallMeshes[key];
-    im.count = cnt[key];
-    im.instanceMatrix.needsUpdate = true;
-    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    showInstances(im, cnt[key]);
     im.computeBoundingSphere(); // culled per pass against all placed segments
   }
 }

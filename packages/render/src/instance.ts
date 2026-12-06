@@ -56,8 +56,11 @@ export function uploadFirst(attr: BufferAttribute, n: number): void {
   attr.needsUpdate = true;
 }
 
-/** Draws the first n instances of `mesh` and uploads only their matrices. */
+/** Draws the first n instances of `mesh`, uploading only their matrices (and colours); hidden at n = 0, since three
+ * still issues a draw for count 0. */
 export function showInstances(mesh: InstancedMesh, n: number): void {
   mesh.count = n;
+  mesh.visible = n > 0;
   uploadFirst(mesh.instanceMatrix, n * 16);
+  if (mesh.instanceColor) uploadFirst(mesh.instanceColor, n * 3);
 }

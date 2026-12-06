@@ -1,5 +1,5 @@
 // RTS placement preview: the real model in place with a green / red glowing overlay, plus a footprint grid of cells.
-import { opaque, setInstance, showInstances, uploadFirst, uRgb } from '@wc3dev/render';
+import { opaque, setInstance, showInstances, uRgb } from '@wc3dev/render';
 import {
   abs,
   dot,
@@ -92,7 +92,7 @@ export class PlacementGhost {
     const cells = new THREE.InstancedMesh(plane, cellMaterial(time), this.#maxCells);
     cells.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.#maxCells * 3), 3);
     cells.frustumCulled = false;
-    cells.count = 0;
+    showInstances(cells, 0);
     cells.renderOrder = 5;
     scene.add(cells);
     this.#cells = cells;
@@ -145,10 +145,10 @@ export class PlacementGhost {
   }
 
   end(): void {
-    showTinted(this.#cells, this.#nCells);
+    showInstances(this.#cells, this.#nCells);
     for (const v of this.#insts.values()) {
-      showTinted(v.base, v.n);
-      showTinted(v.over, v.n);
+      showInstances(v.base, v.n);
+      showInstances(v.over, v.n);
     }
   }
 
@@ -185,17 +185,11 @@ export class PlacementGhost {
     over.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     for (const im of [base, over]) {
       im.frustumCulled = false;
-      im.count = 0;
+      showInstances(im, 0);
       this.#scene.add(im);
     }
     over.renderOrder = 6;
     base.receiveShadow = true;
     return { base, over, n: 0, max };
   }
-}
-
-/** Draws the first n instances; uploads only their matrices and colours. */
-function showTinted(im: THREE.InstancedMesh, n: number): void {
-  showInstances(im, n);
-  if (im.instanceColor) uploadFirst(im.instanceColor, n * 3);
 }

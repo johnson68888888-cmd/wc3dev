@@ -39,7 +39,7 @@ export class Flames {
     this.seeds = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
     geo.setAttribute('aSeed', this.seeds);
     this.mesh = new THREE.InstancedMesh(geo, flameMat(time, attribute<'float'>('aSeed')), max);
-    this.mesh.count = 0;
+    showInstances(this.mesh, 0);
     // flames sit anywhere in the scene and the set changes every frame: no bounds to keep
     this.mesh.frustumCulled = false;
   }

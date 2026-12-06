@@ -21,7 +21,7 @@ const arrowMat = new THREE.MeshStandardNodeMaterial({
 });
 const arrowMesh = new THREE.InstancedMesh(arrowGeo, arrowMat, PROJ_MAX);
 arrowMesh.frustumCulled = false;
-arrowMesh.count = 0;
+showInstances(arrowMesh, 0);
 scene.add(arrowMesh);
 
 /** Draws every projectile as an arrow along its last step, extrapolated by `a` (loop alpha) so it lands on time. */
@@ -106,7 +106,7 @@ function blobMat(): THREE.MeshBasicNodeMaterial {
 }
 const blobMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobMat(), BLOB_MAX);
 blobMesh.frustumCulled = false;
-blobMesh.count = 0;
+showInstances(blobMesh, 0);
 blobMesh.renderOrder = 1;
 scene.add(blobMesh);
 let blobN = 0;

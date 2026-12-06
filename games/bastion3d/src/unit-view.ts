@@ -61,7 +61,7 @@ const ringMesh = new THREE.InstancedMesh(
   RING_MAX,
 );
 ringMesh.frustumCulled = false;
-ringMesh.count = 0;
+showInstances(ringMesh, 0);
 ringMesh.renderOrder = 3;
 scene.add(ringMesh);
 let ringN = 0;
