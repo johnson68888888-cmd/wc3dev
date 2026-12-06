@@ -17,7 +17,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `scripts/loadtime.ts` `npm run loadtime -- <page.html>...`: fresh browser per run, ms to `__ready` / +3 frames, median.
 - `scripts/check.ts` `npm run check`: Biome, tsc (+ each game's sim tsconfig), knip, Vitest in parallel; prints failures only.
 - `scripts/docs.test.ts` Vitest: purpose line atop each source file, CODEMAP complete and current, package READMEs ≤ 40
-  lines naming every exported value, file names in Markdown docs exist.
+  lines naming every exported value, file names in Markdown docs exist, CLAUDE.md stack versions = installed.
 - `scripts/rules.test.ts` Vitest: CLAUDE.md code rules by text scan (package layering, no HTML strings / GLSL, input in one place, e2e specs in CI, no commented-out code or bare state codes, a sim bench per game, window writes only for `__` debug handles, no clock / Math.random in the sim import graph, no sim writes from view code, return types on exported functions).
 - `scripts/new-game.ts` `npm run new-game <name>`: copies games/_template to games/<name>, renames `_template` in every file, adds its CODEMAP section and a CI e2e group, installs.
 - `scripts/new-game.test.ts` Vitest: the copy leaves no `_template` behind, skips node_modules, is listed in CODEMAP and gets a CI e2e group.

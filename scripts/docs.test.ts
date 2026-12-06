@@ -1,5 +1,5 @@
 // Repository rules from CLAUDE.md: purpose line atop every source file, CODEMAP lists them all, short package READMEs,
-// docs name only files that exist.
+// docs name only files that exist, the stack table's versions are the installed ones.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -55,4 +55,25 @@ test('docs name only source files that exist', () => {
       .map((f) => `${d}: ${f}`),
   );
   expect(stale).toEqual([]);
+});
+
+test("CLAUDE.md's stack table names the installed versions", () => {
+  const claude = readFileSync('CLAUDE.md', 'utf8');
+  const installed = (pkg: string): string =>
+    JSON.parse(readFileSync(`node_modules/${pkg}/package.json`, 'utf8')).version as string;
+  const major = (v: string): string => v.split('.')[0];
+  // [as written in the table, package]: three is pre-1.0, so its minor is the version that matters
+  const rows: [RegExp, string, (v: string) => string][] = [
+    [/Vite (\d+)/, 'vite', major],
+    [/TypeScript (\d+)/, 'typescript', major],
+    [/three (0\.\d+)/, 'three', (v) => v.split('.').slice(0, 2).join('.')],
+    [/Preact (\d+)/, 'preact', major],
+    [/Vitest (\d+)/, 'vitest', major],
+    [/Biome (\d+)/, '@biomejs/biome', major],
+  ];
+  const wrong = rows.flatMap(([re, pkg, ver]) => {
+    const said = re.exec(claude)?.[1];
+    return said === ver(installed(pkg)) ? [] : [`${pkg}: CLAUDE.md ${said}, installed ${installed(pkg)}`];
+  });
+  expect(wrong).toEqual([]);
 });

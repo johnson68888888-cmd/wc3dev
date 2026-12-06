@@ -12,8 +12,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   backend.
 - **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass.
 - **Size / shape rules** (Biome): functions ≤ 50 lines, files ≤ 300 lines (tests too), cognitive complexity ≤ 15,
-  no import cycles, sorted imports. `scripts/docs.test.ts` checks file headers, CODEMAP and README coverage;
-  `scripts/rules.test.ts` package layering, no HTML strings / GLSL, raw input events only in `packages/input`,
+  no import cycles, no parameter reassignment, sorted imports. `scripts/docs.test.ts` checks file headers, CODEMAP
+  and README coverage, the CLAUDE.md stack versions; `scripts/rules.test.ts` package layering, no HTML strings / GLSL, raw input events only in `packages/input`,
   every e2e spec in a CI job, no commented-out code, no bare state / kind / mode digits, a sim bench per game,
   `window` / `globalThis` written only for `__` debug handles, no clock or `Math.random` in anything a game's sim
   entry files import, no writes to sim exports from view code, exported functions declare their return type.
