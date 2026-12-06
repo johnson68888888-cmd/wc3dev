@@ -1,6 +1,6 @@
 // Game flow: economy ticks, win check, new game (the state itself is game-state.ts).
 import { bossReset } from './boss-state.ts';
-import { BLD, bDestroy, placeBuilding, territoryUpdate } from './buildings.ts';
+import { BLD, placeBuilding, territoryUpdate } from './buildings.ts';
 import { CMD } from './commands.ts';
 import { ECO_TICK, START_RANGERS } from './data/game.ts';
 import { EV } from './events.ts';
@@ -57,8 +57,7 @@ export function newGame(diff: number, seed = 1): void {
   seedSim(seed);
   EV.clear();
   CMD.clear();
-  for (const b of BLD) if (b.alive) bDestroy(b, true);
-  BLD.length = 0;
+  BLD.length = 0; // the grids are cleared below: no per-building teardown needed
   gBld.fill(-1);
   gClaim.fill(-1);
   for (let c = 0; c < NN; c++) if (gBlock[c] === 2) gBlock[c] = 0;
