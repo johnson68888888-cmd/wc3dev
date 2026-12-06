@@ -78,3 +78,13 @@ test('walls: short of money, the run upgrades as many segments as it can pay for
   expect(run.filter((w) => w.def.key === 'swall').length).toBe(3);
   expect(G.gold).toBe(0);
 });
+
+test('walls: a segment under repair still ends at full stone hp after the upgrade', () => {
+  freshGame();
+  const w = placeBuilding('wall', 6.5, -12.5, true);
+  bDamage(w, 125);
+  expect(command({ t: 'repair', ids: [w.id] })).toBe('');
+  expect(command({ t: 'upgrade', id: w.id })).toBe('');
+  runSim(15);
+  expect([w.def.key, w.hp, w.rep]).toEqual(['swall', w.mhp, 0]);
+});

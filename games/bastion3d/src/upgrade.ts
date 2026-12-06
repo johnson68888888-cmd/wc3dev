@@ -88,11 +88,9 @@ function upgradeWalls(run: Building[], cost: UpgradeInfo): void {
     G.gold -= cost.gold;
     G.wood -= cost.wood;
     n++;
-    const f = w.hp / w.mhp;
     w.def = BDEF.swall;
     w.st = w.def;
-    w.mhp = w.def.hp;
-    w.hp = w.mhp * f;
+    setMaxHp(w, w.def.hp);
     EV.emit(E.upgraded, w.x, 0, w.z, 0, w.id);
   }
   LAYOUT.wallVer++;
@@ -100,15 +98,19 @@ function upgradeWalls(run: Building[], cost: UpgradeInfo): void {
   EV.emit(E.wallsUpgraded, 0, 0, 0, n, run.length);
 }
 
-/** Sets b's level, keeping its damage fraction (and a running repair's remaining amount in range). */
+/** Sets b's level and the stats and max hp that go with it. */
 export function setLevel(b: Building, lv: number): void {
-  const f = b.hp / b.mhp;
   const nx = levelStats(b.def.key, lv);
   b.lv = lv;
   b.st = nx;
-  b.mhp = nx.hp;
-  b.hp = b.mhp * f;
-  if (b.rep > 0) b.rep = Math.max(0, b.mhp - b.hp);
+  setMaxHp(b, nx.hp);
+}
+
+/** Changes b's max hp keeping its damage fraction; a running repair still ends at full hp. */
+function setMaxHp(b: Building, mhp: number): void {
+  b.hp = (b.hp / b.mhp) * mhp;
+  b.mhp = mhp;
+  if (b.rep > 0) b.rep = Math.max(0, mhp - b.hp);
 }
 
 const NEIGHBOURS = [
