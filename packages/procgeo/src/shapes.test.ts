@@ -1,14 +1,13 @@
 // Shape builders and mesh ops: sizes, placement, seams, two-sided shells, transformed copies, merging.
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { beamGeo, blobGeo, deform, lumpy, merge, prismGeo, ragGeo, roughBox, twoSided, xf } from './index.ts';
+import { beamGeo, blobGeo, deform, lumpy, merge, prismGeo, ragGeo, roughBox, triCount, twoSided, xf } from './index.ts';
 
 const box = (g: THREE.BufferGeometry): THREE.Box3 => {
   g.computeBoundingBox();
   return g.boundingBox as THREE.Box3;
 };
 const size = (g: THREE.BufferGeometry): number[] => box(g).getSize(new THREE.Vector3()).toArray();
-const tris = (g: THREE.BufferGeometry): number => (g.index as THREE.BufferAttribute).count / 3;
 const finite = (g: THREE.BufferGeometry): boolean => g.getAttribute('position').array.every(Number.isFinite);
 
 describe('shapes', () => {
@@ -42,7 +41,7 @@ describe('shapes', () => {
     const b = box(g);
     expect(b.max.y).toBeCloseTo(0, 2);
     expect(b.min.y).toBeCloseTo(-1, 2);
-    expect(tris(g)).toBe(2 * 2 * 10 * 2);
+    expect(triCount(g)).toBe(2 * 2 * 10 * 2);
   });
 
   it('a jagged, open rag hangs lower and leaves its front gap', () => {
@@ -77,7 +76,7 @@ describe('mesh ops', () => {
   it('twoSided doubles the triangles with an inset, flipped copy', () => {
     const one = new THREE.PlaneGeometry(1, 1);
     const g = twoSided(one, 0.01);
-    expect(tris(g)).toBe(2 * tris(one));
+    expect(triCount(g)).toBe(2 * triCount(one));
     const n = g.getAttribute('normal');
     const z = g.getAttribute('position');
     const last = n.count - 1;
@@ -99,7 +98,7 @@ describe('mesh ops', () => {
 
   it('merge joins indexed and non-indexed geometries into one indexed geometry', () => {
     const g = merge([new THREE.BoxGeometry(), new THREE.BoxGeometry().toNonIndexed()]);
-    expect(tris(g)).toBe(24);
+    expect(triCount(g)).toBe(24);
     expect(g.getAttribute('uv')).toBeUndefined();
   });
 });

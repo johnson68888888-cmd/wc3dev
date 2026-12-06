@@ -1,4 +1,5 @@
 // BruteRig: builds without a renderer, walking fires footsteps, acts crossfade and report their time, hiding, detail.
+import { triCount } from '@wc3dev/procgeo';
 import { uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
@@ -72,13 +73,7 @@ test('hiding draws no part and turns the eye light off, keeping it in the scene 
 test('detail scales the triangle count; the build after it is at full detail again', () => {
   const U = { uTime: uniform(0), uRage: uniform(0) };
   const ev = { step: () => {}, breath: () => {} };
-  const tris = (rig: BruteRig): number => {
-    let n = 0;
-    rig.root.traverse((o) => {
-      if (o instanceof THREE.Mesh) n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3;
-    });
-    return n;
-  };
+  const tris = (rig: BruteRig): number => triCount(rig.root);
   const full = tris(new BruteRig(ev, { mats: bruteMats(U), ...U }));
   const half = tris(new BruteRig(ev, { mats: bruteMats(U), ...U, detail: 0.5 }));
   expect(half / full).toBeGreaterThan(0.2);

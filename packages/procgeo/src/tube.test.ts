@@ -1,7 +1,7 @@
 // Vitest: tube radius profile, caps and cross-section; spikes; crowd tags.
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { roughBox, tag, tagBy, tubeGeo } from './index.ts';
+import { roughBox, tag, tagBy, triCount, tubeGeo } from './index.ts';
 import { spikeGeo } from './tube.ts';
 
 const UP = [
@@ -21,7 +21,7 @@ describe('tubeGeo', () => {
   it('follows the radius profile along the spine, closed by its caps', () => {
     const g = tubeGeo(UP, (t) => 0.1 + 0.2 * t, { tub: TUB, rad: RAD, lump: 0, e: 0.1, cap1: false });
     expect(g.getAttribute('position').count).toBe((TUB + 1) * RAD);
-    expect(tris(g)).toBe(TUB * RAD * 2);
+    expect(triCount(g)).toBe(TUB * RAD * 2);
     for (const r of ring(g, 0)) expect(r).toBeCloseTo(0);
     for (const r of ring(g, TUB / 2)) expect(r).toBeCloseTo(0.2, 2);
     for (const r of ring(g, TUB)) expect(r).toBeCloseTo(0.3, 2);
@@ -47,8 +47,6 @@ describe('tubeGeo', () => {
     expect(b.min.y).toBeGreaterThan(-0.12);
   });
 });
-
-const tris = (g: THREE.BufferGeometry): number => (g.index as THREE.BufferAttribute).count / 3;
 
 describe('crowd tags', () => {
   it('tag fills colour, part and skin and drops other attributes', () => {

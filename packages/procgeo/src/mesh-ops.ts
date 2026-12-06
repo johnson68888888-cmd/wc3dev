@@ -1,4 +1,4 @@
-// Geometry operations for merged static models and crowds: transformed copies, merging, crowd tags, two-sided shells.
+// Geometry ops for merged models and crowds: transformed copies, merging, crowd tags, two-sided shells, tri counts.
 
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
@@ -120,4 +120,15 @@ export function twoSided(geo: THREE.BufferGeometry, inset = 0.008): THREE.Buffer
     ix[i + 2] = t;
   }
   return mergeGeometries([g, b]);
+}
+
+/** Triangles of a geometry, or of every mesh under an object (an InstancedMesh counts each drawn instance). */
+export function triCount(o: THREE.Object3D | THREE.BufferGeometry): number {
+  if (o instanceof THREE.BufferGeometry) return (o.index ?? attr(o, 'position')).count / 3;
+  let n = 0;
+  o.traverse((m) => {
+    if (m instanceof THREE.InstancedMesh) n += triCount(m.geometry) * m.count;
+    else if (m instanceof THREE.Mesh) n += triCount(m.geometry);
+  });
+  return n;
 }

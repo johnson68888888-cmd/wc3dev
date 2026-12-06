@@ -114,8 +114,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/procgeo/src/height-field.test.ts` Vitest: heightField stops (symmetric, fine inside, coarser outside), heights, normals up.
 - `packages/procgeo/src/height-field.ts` heightField: terrain grid, fine within ±inner, coarsening to the edge; fieldStops; hillsH (bumpy flat ground rising into hills).
 - `packages/procgeo/src/index.ts` public API (re-exports) and `V3`.
-- `packages/procgeo/src/mesh-ops.test.ts` Tests: instancedGeo copy and instance count.
-- `packages/procgeo/src/mesh-ops.ts` xf (transformed copy), merge, instancedGeo, crowd tags (tag, tagBy), twoSided shells.
+- `packages/procgeo/src/mesh-ops.test.ts` Tests: instancedGeo copy and instance count, triCount.
+- `packages/procgeo/src/mesh-ops.ts` xf (transformed copy), merge, instancedGeo, crowd tags (tag, tagBy), twoSided shells, triCount.
 - `packages/procgeo/src/normals.test.ts` Vitest: smoothNormals equals three's computeVertexNormals bit for bit.
 - `packages/procgeo/src/normals.ts` smoothNormals: computeVertexNormals on the typed arrays (~7x faster).
 - `packages/procgeo/src/rig.ts` rig helpers: add, joint, spike, cone.

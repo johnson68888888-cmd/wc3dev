@@ -4,8 +4,8 @@ import './errors.ts';
 import './ground.ts';
 import './props.ts';
 import { perfHud } from '@wc3dev/devtools';
+import { triCount } from '@wc3dev/procgeo';
 import { runFrames, warmUp } from '@wc3dev/render';
-import type * as THREE from 'three/webgpu';
 import { stepCam } from './cam.ts';
 import { rig, stepDemo } from './demo.ts';
 import { stepFx } from './fx.ts';
@@ -14,20 +14,9 @@ import { lightsFollow, loading, post, renderer, scale, scene } from './stage.ts'
 import { stepTorches } from './torches.ts';
 import { GU } from './uniforms.ts';
 
-function countTris(o: THREE.Object3D): number {
-  let n = 0;
-  o.traverse((m) => {
-    const mesh = m as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    const g = mesh.geometry;
-    const k = (m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1;
-    n += ((g.index ? g.index.count : g.attributes.position.count) / 3) * k;
-  });
-  return n;
-}
 const wan = (n: number): string => `${(n / 10000).toFixed(1)} 万`;
-const bossTris = wan(countTris(rig.root));
-const sceneTris = wan(countTris(scene));
+const bossTris = wan(triCount(rig.root));
+const sceneTris = wan(triCount(scene));
 
 mountHud(document.getElementById('hud') as HTMLElement);
 const F = { time: 0, n: 0, acc: 0 };

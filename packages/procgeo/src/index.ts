@@ -6,7 +6,7 @@ export { bakeStatic } from './bake.ts';
 export { blobGeo, type Deform, deform, lumpy } from './blob.ts';
 export { type BranchShape, branchGeos } from './branches.ts';
 export { type FieldGrid, type Hills, heightField, hillsH } from './height-field.ts';
-export { instancedGeo, merge, tag, tagBy, twoSided, xf } from './mesh-ops.ts';
+export { instancedGeo, merge, tag, tagBy, triCount, twoSided, xf } from './mesh-ops.ts';
 export { smoothNormals } from './normals.ts';
 export { add, cone, joint, spike } from './rig.ts';
 export { bakeRigid } from './rigid-skin.ts';
