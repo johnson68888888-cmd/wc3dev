@@ -1,5 +1,5 @@
 // Creates games/<name> from games/_template: copies the files, renames `_template` everywhere, lists the new files in
-// docs/CODEMAP.md, gives its e2e specs a CI group, installs.
+// docs/CODEMAP.md, names the game in CLAUDE.md's directory map, gives its e2e specs a CI group, installs.
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -34,6 +34,14 @@ export function ciWith(ci: string, name: string): string {
   return `${ci.slice(0, at)}\n${last[1]}- { part: ${name}, args: ${name}/e2e }${ci.slice(at)}`;
 }
 
+/** CLAUDE.md with `name` in the directory map's games line, before the template. */
+export function claudeWith(claude: string, name: string): string {
+  const out = claude.replace(/^(games\/ .*?)(_template)/m, `$1${name}  $2`);
+  if (out === claude) throw new Error('CLAUDE.md has no "games/ … _template" line');
+  return out;
+}
+
+const CLAUDE = 'CLAUDE.md';
 const CODEMAP = 'docs/CODEMAP.md';
 const CI = '.github/workflows/ci.yml';
 
@@ -51,6 +59,7 @@ if (import.meta.main) {
   copyTemplate(name, dir);
   writeFileSync(CODEMAP, codemapWith(readFileSync(CODEMAP, 'utf8'), name));
   writeFileSync(CI, ciWith(readFileSync(CI, 'utf8'), name));
+  writeFileSync(CLAUDE, claudeWith(readFileSync(CLAUDE, 'utf8'), name));
   execFileSync('npm', ['install'], { stdio: 'inherit' });
   console.log(`created ${dir}: npm run dev -w @wc3dev/${name}`);
 }

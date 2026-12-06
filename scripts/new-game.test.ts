@@ -1,9 +1,10 @@
-// Vitest: `npm run new-game` copies the template cleanly, lists the copy in CODEMAP and gives its e2e a CI group.
+// Vitest: `npm run new-game` copies the template cleanly, lists the copy in CODEMAP and CLAUDE.md, gives its e2e a CI
+// group.
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { ciWith, codemapWith, copyTemplate } from './new-game.ts';
+import { ciWith, claudeWith, codemapWith, copyTemplate } from './new-game.ts';
 
 describe('new-game', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'new-game-'));
@@ -37,5 +38,10 @@ describe('new-game', () => {
     const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
     const out = ciWith(ci, 'zz-test');
     expect(out.replace('\n          - { part: zz-test, args: zz-test/e2e }', '')).toBe(ci);
+  });
+
+  it("names the game in CLAUDE.md's directory map", () => {
+    const claude = readFileSync('CLAUDE.md', 'utf8');
+    expect(claudeWith(claude, 'zz-test')).toMatch(/^games\/ .* zz-test {2}_template/m);
   });
 });

@@ -1,6 +1,7 @@
 // Repository rules from CLAUDE.md: purpose line atop every source file, CODEMAP lists them all, short package READMEs,
 // docs name only files that exist, the stack table's versions are the installed ones,
-// performance.md budgets are the e2e and bench constants, Markdown lines fit in 120 characters.
+// performance.md budgets are the e2e and bench constants, Markdown lines fit in 120 characters, CLAUDE.md maps every
+// package and game.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -107,4 +108,15 @@ test('the budgets in performance.md are the ones the tests enforce', () => {
   for (const bench of files.filter((f) => f.endsWith('sim.bench.ts'))) {
     expect(/STEP_BUDGET_MS = ([\d.]+)/.exec(readFileSync(bench, 'utf8'))?.[1], bench).toBe(desktopStep);
   }
+});
+
+test("CLAUDE.md's directory map names every package and game", () => {
+  const claude = readFileSync('CLAUDE.md', 'utf8');
+  const map = claude.slice(claude.indexOf('## 3.'), claude.indexOf('## 4.'));
+  const dirs = ['packages', 'games'].flatMap((root) =>
+    readdirSync(root, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name),
+  );
+  expect(dirs.filter((d) => !new RegExp(`(^|[\\s（])${d}([\\s（]|$)`, 'm').test(map))).toEqual([]);
 });
