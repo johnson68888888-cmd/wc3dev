@@ -1,8 +1,11 @@
-// Game-level numbers: starting resources, economy tick, wave schedule and mix, dormant clusters. Balance changes go here.
+// Game-level numbers: starting resources, economy tick, wave schedule and mix, dormant clusters, projectile flight. Balance changes go here.
 
 export const START = { gold: 250, wood: 150 } as const;
 /** Rangers standing in front of the command centre at the start. */
 export const START_RANGERS = 4;
+/** Projectile flight: every shot lands at hitY m; without its own arc it peaks arcPerM per m of range, at most
+ *  arcMax m, above the straight line. */
+export const FLIGHT = { hitY: 1, arcPerM: 0.08, arcMax: 2.5 } as const;
 /** Seconds between income payouts. */
 export const ECO_TICK = 5;
 

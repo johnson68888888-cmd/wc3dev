@@ -84,8 +84,10 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   const sx = Math.sin(s.yaw);
   const sz = Math.cos(s.yaw);
   const y = SOLDIER.shotY;
-  fireProj(s.x + sx * 0.4, y, s.z + sz * 0.4, zi, s.def.dmg, sniper ? SOLDIER.sniperShot : SOLDIER.arrow);
-  if (sniper) EV.emit(E.sniperShot, s.x + sx * 0.7, y, s.z + sz * 0.7);
+  const m = SOLDIER.muzzle;
+  const f = SOLDIER.flashAhead;
+  fireProj(s.x + sx * m, y, s.z + sz * m, zi, s.def.dmg, sniper ? SOLDIER.sniperShot : SOLDIER.arrow);
+  if (sniper) EV.emit(E.sniperShot, s.x + sx * f, y, s.z + sz * f);
 }
 
 function followPath(s: Soldier, dt: number): void {

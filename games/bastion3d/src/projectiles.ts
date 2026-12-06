@@ -1,11 +1,12 @@
 // Projectiles (arrows, ballista bolts): flight toward a zombie, hit or splash on arrival. Sim only.
 import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
+import { FLIGHT } from './data/game.ts';
 import { E, EV } from './events.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zRowOf } from './zombies.ts';
 
 export const PROJ_MAX = 600;
-/** Height every projectile lands at. */
-const HIT_Y = 1;
+// module constant for the per-projectile flight (docs/rules/performance.md)
+const { hitY: HIT_Y } = FLIGHT;
 const F = Float64Array;
 const P_COLS = {
   /** start, target and current position; o* = position one step ago (the view orients arrows with it) */
@@ -73,7 +74,7 @@ export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: nu
   P.zi[i] = zi;
   P.zid[i] = Z.id[zi];
   P.spd[i] = o.spd;
-  P.arc[i] = o.arc ?? Math.min(2.5, dist * 0.08);
+  P.arc[i] = o.arc ?? Math.min(FLIGHT.arcMax, dist * FLIGHT.arcPerM);
   P.t[i] = 0;
   P.dmg[i] = dmg;
   P.splash[i] = o.splash ?? 0;

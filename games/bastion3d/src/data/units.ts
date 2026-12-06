@@ -69,6 +69,9 @@ export const SOLDIER = {
   riseT: 2.2,
   /** shots leave from this height, m; projectile speed m/s (sniper: flat arc, bigger tracer) */
   shotY: 1.35,
+  /** shots leave this far ahead of the soldier, the sniper's muzzle flash shows this far ahead, m */
+  muzzle: 0.4,
+  flashAhead: 0.7,
   arrow: { spd: 45 },
   sniperShot: { spd: 70, arc: 0.3, scale: 1.3 },
   /** formation spacing of a move order, m */
