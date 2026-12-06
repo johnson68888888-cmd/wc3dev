@@ -16,7 +16,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `scripts/profile-sites.ts` CDP profiles → top sites: self bytes per allocation site, self time per function (shared by alloc and alloc:sim).
 - `scripts/loadtime.ts` `npm run loadtime -- <page.html>...`: fresh browser per run, ms to `__ready` / +3 frames, median.
 - `scripts/check.ts` `npm run check`: Biome, tsc (+ each game's sim tsconfig), knip, Vitest in parallel; prints failures only.
-- `scripts/docs.test.ts` Vitest: CLAUDE.md doc rules (file headers, CODEMAP, READMEs, docs match the code).
+- `scripts/docs.test.ts` Vitest: CLAUDE.md doc rules (file headers, CODEMAP, READMEs, docs match the code and scripts).
 - `scripts/rules.test.ts` Vitest: CLAUDE.md code rules by text scan (layering, sim purity, input, commands, ...).
 - `scripts/new-game.ts` `npm run new-game <name>`: copies games/_template, lists it in CODEMAP, CLAUDE.md and CI.
 - `scripts/new-game.test.ts` Vitest: the copy leaves no `_template` behind, skips node_modules, is listed in CODEMAP and CLAUDE.md and gets a CI e2e group.

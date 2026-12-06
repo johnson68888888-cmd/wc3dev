@@ -19,9 +19,13 @@ npm install
 npm run dev      # bastion3d 开发服务器（热更新），打开终端里显示的地址
 npm run build    # 每个游戏输出 dist/<游戏>.html 单文件
 npm run check    # Biome + TypeScript + knip + Vitest 并行；全部通过只输出一行
+npm run fix      # Biome 自动修复和格式化
+npm run test     # 只跑 Vitest（可加文件名）
 npm run e2e      # Playwright 冒烟测试（先 build）
 npm run bench    # 模拟性能基准（Node）
+npm run new-game <名字>   # 从 games/_template 生成新游戏
 npm run alloc -- bastion3d   # 每帧 JS 内存分配
+npm run alloc:sim -- <模块.ts> <准备> <单步>   # 每个模拟步的内存分配（Node）
 npm run loadtime -- dist/bastion3d.html   # 加载耗时（每次新开浏览器）
 ```
 
