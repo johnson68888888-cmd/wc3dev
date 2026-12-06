@@ -41,8 +41,11 @@ export const WORLD_SEED = 2026;
 export interface Tree {
   x: number;
   z: number;
+  /** cell index */
   c: number;
-  kind: number;
+  /** a bare dead tree, else a pine */
+  dead: boolean;
+  /** scale, yaw */
   s: number;
   rot: number;
 }
@@ -62,13 +65,13 @@ function forestAt(r: () => number, x: number, z: number): boolean {
   if (!tree && d > 24 && r() < 0.012) tree = true; // lone trees
   return tree || e > HALF - 3.5; // map border forest
 }
-function addTree(r: () => number, c: number, x: number, z: number, deadOdds: number, sRange: number): void {
+function addTree(r: () => number, c: number, x: number, z: number, pineOdds: number, sRange: number): void {
   gBlock[c] = CELL.tree;
   trees.push({
     x: x + (r() - 0.5) * 0.5,
     z: z + (r() - 0.5) * 0.5,
     c,
-    kind: r() < deadOdds ? 0 : 1,
+    dead: r() >= pineOdds,
     s: 0.62 + r() * sRange,
     rot: r() * TAU,
   });

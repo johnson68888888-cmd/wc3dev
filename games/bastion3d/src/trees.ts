@@ -166,10 +166,10 @@ function pineForest(list: readonly TreeAt[], fol: THREE.Material): void {
 function forest(): void {
   const folMat = foliageMat(TX.needles);
   pineForest(
-    trees.filter((t) => t.kind === 0),
+    trees.filter((t) => !t.dead),
     folMat,
   );
-  const dead = trees.filter((t) => t.kind === 1).map(matrixOf);
+  const dead = trees.filter((t) => t.dead).map(matrixOf);
   const deadFar = { geo: deadTreeGeo(1), mat: M.bark };
   visibleCells(dead, { near: { geo: deadTreeGeo(), mat: M.bark }, far: deadFar });
   shadowCells(dead, [deadFar], [{ geo: deadTreeGeo(2), mat: M.bark }], FOREST.deadShadowCell);
