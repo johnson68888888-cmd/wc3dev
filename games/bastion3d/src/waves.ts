@@ -79,7 +79,7 @@ function computeSideCells(): void {
     const x = cellX(c);
     const z = cellZ(c);
     for (let k = 0; k < 4; k++) if (inSideBand(k, x, z)) sideCells[k].push(c);
-    if (Math.max(Math.abs(x), Math.abs(z)) > 70) far.push(c);
+    if (Math.max(Math.abs(x), Math.abs(z)) > W.edge.far) far.push(c);
   }
   G.sideCells = sideCells.map((cells) => (cells.length ? cells : [...far]));
 }
@@ -87,7 +87,7 @@ function computeSideCells(): void {
 function inSideBand(k: number, x: number, z: number): boolean {
   const [sx, sz] = SIDES[k];
   const along = x * sx + z * sz;
-  return along > 76 && along < 93 && Math.abs(x * sz - z * sx) < 70;
+  return along > W.edge.from && along < W.edge.to && Math.abs(x * sz - z * sx) < W.edge.halfWidth;
 }
 
 /** Warns before the next wave and starts it on time. */

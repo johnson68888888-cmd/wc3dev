@@ -32,6 +32,9 @@ export const WAVE_DEF = {
   warnBefore: 30,
   /** boss arrives this long after the final wave starts */
   bossDelay: 8,
+  /** wave zombies spawn in a band along each map edge: `from`..`to` m out from the camp, within `halfWidth` m of
+   * the side's middle; a side without free cells there uses any free cell beyond `far` m */
+  edge: { from: 76, to: 93, halfWidth: 70, far: 70 },
 } as const;
 
 /** Sleeping zombie groups placed at game start, `ring` metres from the camp. */
