@@ -197,7 +197,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 New-game template: tiny coin-collecting game showing the full stack (sim / commands / events / WebGPU view / Preact HUD / input).
 - `games/_template/DESIGN.md` 设计说明（中文）.
 - `games/_template/e2e/smoke.spec.ts` Playwright: no-WebGPU message; start, mouse / touch tap, player walks; autosave + continue (`#webgl`).
-- `games/_template/index.html` Page shell: canvas, HUD root.
+- `games/_template/index.html` Page shell: canvas, HUD root, loading screen.
 - `games/_template/src/commands.ts` Command table: start, move.
 - `games/_template/src/data/bindings.ts` Input action bindings.
 - `games/_template/src/data/game.ts` All tuning numbers.
@@ -222,7 +222,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/_template/vite.config.ts` Shared single-file build config.
 
 ## games/bastion3d
-- `games/bastion3d/index.html` page: canvas, `#hud` root, selection box, loading / error overlays, loads `src/main.ts`.
+- `games/bastion3d/index.html` page: canvas, `#hud` root, loading screen, loads `src/main.ts`.
 - `games/bastion3d/DESIGN.md` gameplay, numbers (checked against data by design.test.ts), controls, tech notes (Chinese)
 - `games/bastion3d/e2e/leak.spec.ts` restart rounds must not grow renderer.info.memory (geometries, buffers, textures).
 - `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
@@ -287,7 +287,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/hud.tsx` HUD root: `mountHud(root)`, `hudUpdate(dt)` (minimap + periodic refresh).
 - `games/bastion3d/src/hud/icons.tsx` build bar SVG icons.
 - `games/bastion3d/src/hud/layout.test.ts` Vitest: HUD tooltip room and minimap size agree with style/bottom.css.
-- `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, touch placement confirm bar.
+- `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, box select rectangle, touch placement confirm bar.
 - `games/bastion3d/src/hud/place-tip.tsx` placement tooltip next to the cursor (re-renders only on change).
 - `games/bastion3d/src/hud/screens.tsx` start menu (difficulty, start, continue, keys) and end screen.
 - `games/bastion3d/src/hud/sel-panel.tsx` selection panel: building actions, soldiers, idle help.
@@ -348,7 +348,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/vite.config.ts` Shared single-file build config.
 
 ## games/boss
-- `games/boss/index.html` page: title card, `#hud` root, loading / error overlay; loads `src/main.ts`.
+- `games/boss/index.html` page: canvas, title card, `#hud` root, controls hint, loading screen; loads `src/main.ts`.
 - `games/boss/e2e/smoke.spec.ts` Playwright smoke: load, act buttons, sound toggle, no-WebGPU message.
 - `games/boss/src/cam.ts` orbit camera: follows the boss, glides to a three-quarter view when idle, shake.
 - `games/boss/src/data/demo.ts` demo numbers: terrain grid and hills, walk cycle, path radius, act lengths, auto sequence, camera, night stage, post.
