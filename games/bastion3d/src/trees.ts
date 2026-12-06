@@ -128,6 +128,8 @@ const PINE_VARIANTS = [
   { seed: 11, whorls: 9 },
   { seed: 23, whorls: 8 },
 ] as const;
+/** The distant ring's pine: a shape of its own so the horizon does not repeat the map's pines. */
+const RING_PINE = { seed: 37, whorls: 7 } as const;
 
 function pineForest(list: readonly TreeAt[], fol: THREE.Material): void {
   const n = PINE_VARIANTS.length;
@@ -168,7 +170,7 @@ function forest(): void {
   // outside the map: always coarse foliage only, no shadows
   const ring = farRing();
   const rm = ring.map(matrixOf);
-  const g = pineGeos(37, 7, 1);
+  const g = pineGeos(RING_PINE.seed, RING_PINE.whorls, 1);
   const size = FOREST.ringCell;
   visibleCells(rm, { far: { geo: g.fol, mat: folMat }, tint: ring.map(tintOf), size });
 }
