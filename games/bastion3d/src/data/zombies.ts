@@ -45,6 +45,12 @@ export const ZOMBIE = {
   reachBuilding: 0.3,
   /** a blow lands at this fraction of each attack cycle (the animation's impact frame) */
   hitAt: 0.55,
+  /** motion feel, per s: turn rate toward an attack target / along the walk, velocity catch-up, and the most the
+   * crowd can shove a zombie (m/s) */
+  aimTurn: 8,
+  walkTurn: 6,
+  accel: 7,
+  pushSpeed: 3,
 } as const satisfies Record<string, number>;
 /** Boss behaviour. Timings match the boss animation (boss-poses.ts, data/boss-anim.ts): the view plays what the sim decides. */
 export const BOSS_DEF = {

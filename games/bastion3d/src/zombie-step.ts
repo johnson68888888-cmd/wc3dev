@@ -68,7 +68,7 @@ function activeStep(i: number, dt: number, T: ZombieDef): void {
   else {
     Z.tgt[i] = -1;
     followFlow(i, T);
-    if (steer.atkB) turnTo(i, dt, steer.atkB.x - Z.x[i], steer.atkB.z - Z.z[i], 8);
+    if (steer.atkB) turnTo(i, dt, steer.atkB.x - Z.x[i], steer.atkB.z - Z.z[i], ZOMBIE.aimTurn);
   }
   if (steer.atkB || steer.atkU) attack(i, dt, T);
   else walk(i, dt, T);
@@ -96,7 +96,7 @@ function chaseSoldier(i: number, dt: number, T: ZombieDef, tg: Soldier): void {
     steer.dx = ex / d;
     steer.dz = ez / d;
   }
-  turnTo(i, dt, ex, ez, 8);
+  turnTo(i, dt, ex, ez, ZOMBIE.aimTurn);
 }
 
 /** Steers along the flow field toward the camp; a building in the way (or under the zombie) becomes the target. */
@@ -159,10 +159,10 @@ function walk(i: number, dt: number, T: ZombieDef): void {
   if (Z.mode[i] === 1) Z.mt[i] = 0;
   Z.mode[i] = steer.idle ? 3 : 0;
   const sp = steer.idle ? 0 : T.spd;
-  const a = Math.min(1, dt * 7);
+  const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (steer.dx * sp - Z.vx[i]) * a;
   Z.vz[i] += (steer.dz * sp - Z.vz[i]) * a;
-  if (hypot(Z.vx[i], Z.vz[i]) > 0.2) turnTo(i, dt, Z.vx[i], Z.vz[i], 6);
+  if (hypot(Z.vx[i], Z.vz[i]) > 0.2) turnTo(i, dt, Z.vx[i], Z.vz[i], ZOMBIE.walkTurn);
 }
 
 // separation push, written by separate() (module scratch: no allocation per zombie)
@@ -203,7 +203,7 @@ function move(i: number, dt: number, T: ZombieDef): void {
   const rad = T.rad;
   separate(i, T);
   const pl = hypot(sep.px, sep.pz);
-  const pmax = 3 * dt + 0.02;
+  const pmax = ZOMBIE.pushSpeed * dt + 0.02;
   const k = pl > pmax ? pmax / pl : 1;
   const mx = Z.vx[i] * dt + sep.px * k;
   const mz = Z.vz[i] * dt + sep.pz * k;

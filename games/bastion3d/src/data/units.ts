@@ -57,6 +57,12 @@ export const SOLDIER = {
   rad: 0.28,
   /** soldiers push each other apart to this centre distance, m */
   spacing: 0.7,
+  /** m per walk cycle (animation) */
+  stride: 1.6,
+  /** motion feel, per s: turn rate, velocity catch-up, and the most crowding can shove a soldier (m/s) */
+  turn: 10,
+  accel: 10,
+  pushSpeed: 2.5,
   /** an infected body rises as a walker after this many s */
   riseT: 2.2,
   /** shots leave from this height, m; projectile speed m/s (sniper: flat arc, bigger tracer) */

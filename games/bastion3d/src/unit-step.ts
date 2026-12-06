@@ -46,7 +46,7 @@ function soldierStep(s: Soldier, dt: number): void {
   const oz = s.z;
   pushApart(s, dt);
   const mv = hypot(s.x - ox, s.z - oz);
-  s.ph += (mv * TAU) / 1.6;
+  s.ph += (mv * TAU) / SOLDIER.stride;
   if (moving && s.mode === 0) stuckCheck(s, dt, mv);
 }
 
@@ -68,7 +68,7 @@ function pickTarget(s: Soldier): number {
 /** Stop, turn and shoot (attack-move). */
 function shoot(s: Soldier, dt: number, zi: number): void {
   const want = Math.atan2(Z.x[zi] - s.x, Z.z[zi] - s.z);
-  s.yaw = lerpAngle(s.yaw, want, Math.min(1, dt * 10));
+  s.yaw = lerpAngle(s.yaw, want, Math.min(1, dt * SOLDIER.turn));
   s.vx *= 0.6;
   s.vz *= 0.6;
   s.mode = 1;
@@ -96,10 +96,10 @@ function followPath(s: Soldier, dt: number): void {
     return;
   }
   const sp = Math.min(s.def.spd, d * 4 + 0.5);
-  const a = Math.min(1, dt * 10);
+  const a = Math.min(1, dt * SOLDIER.accel);
   s.vx += ((dx / d) * sp - s.vx) * a;
   s.vz += ((dz / d) * sp - s.vz) * a;
-  s.yaw = lerpAngle(s.yaw, Math.atan2(dx / d, dz / d), Math.min(1, dt * 10));
+  s.yaw = lerpAngle(s.yaw, Math.atan2(dx / d, dz / d), Math.min(1, dt * SOLDIER.turn));
 }
 
 /** Push out of overlapping living zombies (an inline loop over gathered hits: a visitor's d2 argument is boxed). */
@@ -143,7 +143,7 @@ function pushApart(s: Soldier, dt: number): void {
   }
   zombiePush(s);
   const pl = hypot(push.px, push.pz);
-  const pm = 2.5 * dt + 0.02;
+  const pm = SOLDIER.pushSpeed * dt + 0.02;
   const k = pl > pm ? pm / pl : 1;
   slide(s, s.vx * dt + push.px * k, s.vz * dt + push.pz * k);
 }
