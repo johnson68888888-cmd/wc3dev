@@ -14,6 +14,8 @@ export const DUR = { attack: 2.4, roar: 2.8 } as const satisfies Partial<Record<
 /** Moment the slam lands / the roar sound starts, s into the act. */
 export const HIT_T = 1.1;
 export const ROAR_T = 0.45;
+/** The slam lands this far ahead of the hands, m. */
+export const HIT_AHEAD = 0.4;
 /** Auto demo: [act, hold seconds] (one-shot acts hold until they end). */
 export const SEQ = [
   ['walk', 7],

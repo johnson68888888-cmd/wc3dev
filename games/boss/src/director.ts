@@ -2,7 +2,7 @@
 import { type Signal, signal } from '@preact/signals';
 import { B_STRIDE, type BruteAct, type BruteRig } from '@wc3dev/brute';
 import * as THREE from 'three/webgpu';
-import { DUR, HIT_T, PATH_R, ROAR_T, SEQ, T_WALK } from './data/demo.ts';
+import { DUR, HIT_AHEAD, HIT_T, PATH_R, ROAR_T, SEQ, T_WALK } from './data/demo.ts';
 
 /** Timed moments of the one-shot acts. */
 export interface DirectorCues {
@@ -48,7 +48,7 @@ function play(S: State, a: BruteAct): void {
 function autoTick(S: State, dt: number): void {
   S.seqT += dt;
   const [a, hold] = SEQ[S.seqI];
-  const done = isOneShot(a) ? (S.rig.act === a ? S.rig.actT >= DUR[a] : S.seqT > 0.5) : S.seqT >= hold;
+  const done = isOneShot(a) ? S.rig.actT >= DUR[a] : S.seqT >= hold;
   if (!done) return;
   S.seqI = (S.seqI + 1) % SEQ.length;
   S.seqT = 0;
@@ -62,7 +62,7 @@ function cues(S: State): void {
   const a = rig.act;
   if (a === 'attack' && rig.actT >= HIT_T && !S.hit) {
     S.hit = true;
-    S.cue.impact(rig.hands(hit).addScaledVector(rig.root.getWorldDirection(fwd), 0.4).setY(0));
+    S.cue.impact(rig.hands(hit).addScaledVector(rig.root.getWorldDirection(fwd), HIT_AHEAD).setY(0));
   }
   if (a === 'roar' && rig.actT >= ROAR_T && !S.roared) {
     S.roared = true;
