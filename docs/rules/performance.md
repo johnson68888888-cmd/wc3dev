@@ -65,7 +65,8 @@ sieging the camp within budget; `smoke.spec.ts`).
   (`expectInBudget` in `e2e-utils.ts`; runs in the cloud too, counts don't need a GPU). Games with detail levels
   also pin the cheapest quality step (`scale.pin(scale.quality.count - 1)`) and check `PHONE_BUDGET`.
 - JS allocation per frame: `npm run alloc -- <game> [--setup '<js>']` (heap sampling on an unminified build;
-  `IDLE_EXTERNAL` is GPU buffer uploads, the rest is JS; collected garbage included). Doubles passed as arguments
+  `IDLE_EXTERNAL` is GPU buffer uploads, the rest is JS; collected garbage included); `--cpu` lists self time per
+  function instead (software GL draws a frame in seconds, so in the cloud only the JS rows mean anything). Doubles passed as arguments
   to a call V8 does not inline are boxed (one heap number each), and so are doubles returned from one: pass indices
   (`nearestSoldier(i)` reads `Z.x[i]` itself). Whether a call is inlined depends on the whole caller chain's budget
   and on JIT timing, so the same code can allocate 6 KB in one run and 90 KB in the next: measure a sim step with

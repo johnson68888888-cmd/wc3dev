@@ -7,7 +7,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { build } from 'vite';
-import { heapSites, type ProfileNode } from './heap-sites.ts';
+import { heapSites, type ProfileNode } from './profile-sites.ts';
 
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
