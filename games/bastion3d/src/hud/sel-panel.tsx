@@ -52,8 +52,8 @@ function HpBar({ f, colored }: { f: number; colored: boolean }): JSX.Element {
 
 function buildingText(b: Building): string {
   const d = b.def;
-  let text = buildingInfo(d);
   if (!b.done) return `建造中 ${Math.floor(b.prog * 100)}%`;
+  let text = buildingInfo(d);
   if (b.st.range) text = `${statLine(b.st)}。`;
   else if (d.key === 'saw') text = `范围内树木 ${b.trees.length} 棵 → 每 ${ECO_TICK} 秒 +${b.woodRate} 木`;
   else if (d.key === 'barracks')
@@ -123,7 +123,7 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
       <div class="sub num">
         {Math.ceil(b.hp)} / {b.mhp}
       </div>
-      <HpBar f={b.hp / d.hp} colored />
+      <HpBar f={b.hp / b.mhp} colored />
       <div class="sub">{buildingText(b)}</div>
       <BuildingActs b={b} />
     </>
