@@ -1,7 +1,7 @@
 // Code rules from CLAUDE.md that a text scan can check: package layering, no HTML strings, TSL only, input in one
-// place, every e2e spec in a CI group, no commented-out code, no bare state codes.
+// place, every e2e spec in a CI group, no commented-out code, no bare state codes, a sim bench per game.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '*.ts', '*.tsx'], {
@@ -80,4 +80,13 @@ test('no commented-out code', () => {
 
 test('stored state / kind / mode codes are named, not bare digits (docs/rules/architecture.md)', () => {
   expect(hits(/\b(state|mode|type|kind|gBlock)(\[[^\]]+\]+)? *(===|!==|=|<|>=) *\d+\b/)).toEqual([]);
+});
+
+test('every game with a sim has a sim bench with time and allocation budgets (docs/rules/performance.md)', () => {
+  const sims = [...new Set(files.map((f) => /^games\/[^/]+\//.exec(f)?.[0]))].filter(
+    (g) => g && existsSync(`${g}tsconfig.sim.json`),
+  );
+  expect(sims.length).toBeGreaterThan(0);
+  const bad = sims.filter((g) => !/simAllocBytes\(/.test(text.get(`${g}src/sim.bench.ts`) ?? ''));
+  expect(bad).toEqual([]);
 });
