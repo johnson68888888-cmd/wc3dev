@@ -1,5 +1,6 @@
 // Building levels and upgrades (tower 1-3, ballista 1-2, palisade -> stone wall runs).
 // A building keeps b.lv, b.st (stats of its level: range / dmg / rate / splash / multi) and b.mhp (max hp).
+import { DIRS4 } from '@wc3dev/rts/sim';
 import { BLD, type Building, type Stats } from './buildings.ts';
 import { costText } from './cost-text.ts';
 import { BDEF, type BuildingKey, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
@@ -113,13 +114,6 @@ function setMaxHp(b: Building, mhp: number): void {
   if (b.rep > 0) b.rep = Math.max(0, mhp - b.hp);
 }
 
-const NEIGHBOURS = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
-
 /** Live wall segment on cell (x, z), if any. */
 function wallAt(x: number, z: number): Building | null {
   if (!inMap(x, z)) return null;
@@ -137,7 +131,7 @@ export function wallRun(b: Building, pred: (w: Building) => boolean, cap = 400):
     const w = q[h];
     if (pred(w)) out.push(w);
     const c = w.cells[0];
-    for (const [dx, dz] of NEIGHBOURS) {
+    for (const [dx, dz] of DIRS4) {
       const o = wallAt((c % N) + dx, ((c / N) | 0) + dz);
       if (!o || seen.has(o.id)) continue;
       seen.add(o.id);

@@ -7,12 +7,17 @@ export interface GridRules {
   solid(c: number): boolean;
 }
 
+/** (dx, dz) of the 4 straight neighbours: +x, -x, +z, -z. */
+export const DIRS4 = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
 /** dx, dz, step length of the 8 neighbours; the first 4 are straight. */
 const DIRS8: readonly (readonly [number, number, number])[] = [
-  [1, 0, 1],
-  [-1, 0, 1],
-  [0, 1, 1],
-  [0, -1, 1],
+  ...DIRS4.map(([dx, dz]) => [dx, dz, 1] as const),
   [1, 1, Math.SQRT2],
   [1, -1, Math.SQRT2],
   [-1, 1, Math.SQRT2],

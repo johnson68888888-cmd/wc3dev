@@ -15,13 +15,14 @@ ghost.end(); // ghost.hide() when placement ends
 
 Sim: an n × n grid, cell `c = iz * n + ix`, 8-way steps that never cut past a `solid` corner; allocation-free.
 ```ts
-import { createFlowField, createGridAStar, nearestOpen } from '@wc3dev/rts/sim';
+import { createFlowField, createGridAStar, DIRS4, nearestOpen } from '@wc3dev/rts/sim';
 const rules = { n, solid: (c) => block[c] !== 0, enter: (c) => cost(c), open: (c) => walkable(c) };
 const field = createFlowField(rules); // field.dist / field.next: cost to and next cell toward the nearest source
 field.reset(); for (const c of goals) field.source(c); field.spread();
 const astar = createGridAStar(rules); // over non-solid cells, octile heuristic
 if (astar.search(s, t, 40000)) walk(astar.cells(s, t, reuse)); // cells after s up to t
 nearestOpen(rules, c, 11, ok?); // nearest non-solid cell (passing ok) within 11 rings, or -1
+for (const [dx, dz] of DIRS4) visit(ix + dx, iz + dz); // straight neighbours +x, -x, +z, -z
 const regions = createGridRegions(rules); regions.update(); // regions.id[a] === regions.id[b]: b is reachable
 const k = line4(ax, az, bx, bz, xzPairs); // 4-connected cells a → b (wall drags)
 eachDiscCell(n, ix, iz, 9.5, (c) => claim(c)); // cells with dx² + dz² ≤ r², row by row

@@ -3,4 +3,4 @@ export { createFlowField, type FlowField, type FlowRules } from './flow-field.ts
 export { createGridAStar, type GridAStar } from './grid-astar.ts';
 export { createGridRegions, type GridRegions } from './grid-regions.ts';
 export { eachDiscCell, line4 } from './grid-shapes.ts';
-export { type GridRules, nearestOpen } from './grid8.ts';
+export { DIRS4, type GridRules, nearestOpen } from './grid8.ts';

@@ -1,5 +1,6 @@
 // Waves: sleeping groups at start, the wave clock, queued wave spawns from the map edges, boss arrival.
 import { hypot, rng, TAU } from '@wc3dev/core';
+import { DIRS4 } from '@wc3dev/rts/sim';
 import { bossSpawned } from './boss-state.ts';
 import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
 import { E, EV } from './events.ts';
@@ -62,17 +63,9 @@ function spawnGroup(r: () => number, x: number, z: number): number {
   return n;
 }
 
-/** Map sides as (x, z) directions: +x, -x, +z, -z. */
-const SIDES = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
-
 /** Spawn cells per map side, fixed when a wave starts (a band along each edge, else anywhere far out). */
 function computeSideCells(): void {
-  const sideCells: number[][] = SIDES.map(() => []);
+  const sideCells: number[][] = DIRS4.map(() => []);
   const far: number[] = [];
   for (let c = 0; c < NN; c++) {
     if (gBlock[c] !== 0 || fDist[c] === Number.POSITIVE_INFINITY) continue;
@@ -84,8 +77,9 @@ function computeSideCells(): void {
   G.sideCells = sideCells.map((cells) => (cells.length ? cells : [...far]));
 }
 
+/** Map side k is the band beyond the edge in direction DIRS4[k]. */
 function inSideBand(k: number, x: number, z: number): boolean {
-  const [sx, sz] = SIDES[k];
+  const [sx, sz] = DIRS4[k];
   const along = x * sx + z * sz;
   return along > W.edge.from && along < W.edge.to && Math.abs(x * sz - z * sx) < W.edge.halfWidth;
 }
