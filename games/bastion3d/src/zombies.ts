@@ -131,15 +131,11 @@ export function zRemove(i: number): void {
 /** Id of the zombie in row i (ids stay with a zombie when rows move). */
 export const zId = (i: number): ZombieId => Z.id[i] as ZombieId;
 
-export function zIndexOf(id: ZombieId): number {
-  for (let i = 0; i < Z.n; i++) if (Z.id[i] === id) return i;
-  return -1;
-}
-
 /** Row of zombie `id`, last seen in `row`: swap-removal moves the last row, so check it and search only if it moved. */
 export function zRowOf(id: number, row: number): number {
   if (row >= 0 && row < Z.n && Z.id[row] === id) return row;
-  return id > 0 ? zIndexOf(id as ZombieId) : -1;
+  if (id > 0) for (let i = 0; i < Z.n; i++) if (Z.id[i] === id) return i;
+  return -1;
 }
 
 // ---------------------------------------------------------------- spatial hash (2 m cells over the map)

@@ -9,7 +9,7 @@ import { G } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ, gBlock, HALF, inMap, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, uDamage } from './units.ts';
-import { distToCell, Z, zEach, zIndexOf } from './zombies.ts';
+import { distToCell, Z, zEach, zRowOf } from './zombies.ts';
 
 function impact(i: number): void {
   const x = Z.x[i] + Math.sin(Z.yaw[i]) * D.reach;
@@ -47,19 +47,26 @@ function advance(i: number, dt: number): void {
 const busy = () => BOSS.act === 'attack' || BOSS.act === 'roar';
 const actDone = () => BOSS.t >= (BOSS.act === 'attack' ? D.attackDur : D.roarDur);
 
-/** Soldier in reach, else a building cell next to the body: [x, z] or null. */
-function findTarget(x: number, z: number): [number, number] | null {
-  for (const s of SOL) if (s.alive && hypot(s.x - x, s.z - z) < D.solReach) return [s.x, s.z];
+/** findTarget's result (one scratch object, no array per step). */
+const target = { x: 0, z: 0 };
+function setTarget(x: number, z: number): boolean {
+  target.x = x;
+  target.z = z;
+  return true;
+}
+/** Soldier in reach, else a building cell next to the body, into `target`; false if none. */
+function findTarget(x: number, z: number): boolean {
+  for (const s of SOL) if (s.alive && hypot(s.x - x, s.z - z) < D.solReach) return setTarget(s.x, s.z);
   const ix = Math.floor(x + HALF);
   const iz = Math.floor(z + HALF);
   for (let dz = -3; dz <= 3; dz++) {
     for (let dx = -3; dx <= 3; dx++) {
       if (!inMap(ix + dx, iz + dz)) continue;
       const c = (iz + dz) * N + ix + dx;
-      if (gBlock[c] === 2 && distToCell(x, z, c) < D.bldReach) return [cellX(c), cellZ(c)];
+      if (gBlock[c] === 2 && distToCell(x, z, c) < D.bldReach) return setTarget(cellX(c), cellZ(c));
     }
   }
-  return null;
+  return false;
 }
 
 /** One sim step for the boss at zombie slot i (called from zUpdate). */
@@ -75,9 +82,8 @@ export function bossStep(i: number, dt: number): void {
   BOSS.roarT += dt;
   const x = Z.x[i];
   const z = Z.z[i];
-  const target = findTarget(x, z);
-  if (target && BOSS.atkCd <= 0) {
-    Z.yaw[i] = Math.atan2(target[0] - x, target[1] - z);
+  if (BOSS.atkCd <= 0 && findTarget(x, z)) {
+    Z.yaw[i] = Math.atan2(target.x - x, target.z - z);
     BOSS.atkCd = D.atkCd;
     bossPlay('attack');
     advance(i, dt);
@@ -131,5 +137,9 @@ function walk(i: number, dt: number): void {
   Z.x[i] = nx;
   Z.z[i] = nz;
 }
-/** Slot of the live boss, or -1. */
-export const bossIndex = (): number => (G.bossId === -1 ? -1 : zIndexOf(G.bossId));
+let bossRow = -1;
+/** Row of the boss (alive or a corpse), or -1; the last row is checked first, so the per-frame call does not scan. */
+export function bossIndex(): number {
+  bossRow = G.bossId === -1 ? -1 : zRowOf(G.bossId, bossRow);
+  return bossRow;
+}
