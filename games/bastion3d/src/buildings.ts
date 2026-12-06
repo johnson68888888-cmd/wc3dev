@@ -57,7 +57,6 @@ export interface Footprint {
 export const BLD: Building[] = []; // index = building id; destroyed buildings stay with alive = false
 
 // ---------------------------------------------------------------- placement
-/** Footprint of `def` centred near world (x, z), snapped to cells. */
 /** Footprint of `def` centred near (x, z), written into `out` (reused by the per-frame placement preview). */
 export function footprint(def: BuildingDef, x: number, z: number, out: Footprint = emptyFootprint()): Footprint {
   const w = def.w;
