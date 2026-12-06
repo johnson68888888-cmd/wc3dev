@@ -2,6 +2,7 @@
 import { type Recorded, replayer } from '@wc3dev/core';
 import { bUpdate } from './building-step.ts';
 import { CMD, type Cmd } from './commands.ts';
+import { FLOW_DEF } from './data/zombies.ts';
 import { EV } from './events.ts';
 import { computeFlow } from './flow.ts';
 import { gameUpdate, newGame } from './game.ts';
@@ -23,7 +24,7 @@ export function simStep(dt: number): void {
   zKeepPrev();
   uKeepPrev();
   zIndex();
-  if (FLOW.dirty && G.time - FLOW.last >= 0.4) {
+  if (FLOW.dirty && G.time - FLOW.last >= FLOW_DEF.minGap) {
     computeFlow();
     FLOW.last = G.time;
   }

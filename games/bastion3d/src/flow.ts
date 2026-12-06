@@ -2,6 +2,7 @@
 import { hypot } from '@wc3dev/core';
 import { createFlowField, createGridAStar, createGridRegions, nearestOpen } from '@wc3dev/rts/sim';
 import { BLD } from './buildings.ts';
+import { FLOW_DEF } from './data/zombies.ts';
 import { blockedAt, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, LAYOUT, N } from './grid.ts';
 
 /** A soldier path: world-space waypoints. */
@@ -18,7 +19,7 @@ const field = createFlowField({
     if (b === 0) return 1;
     if (b === 1) return Number.POSITIVE_INFINITY;
     const bl = BLD[gBld[c]];
-    return bl?.def.wall ? 6 + bl.hp / 45 : 1;
+    return bl?.def.wall ? FLOW_DEF.wallBase + bl.hp / FLOW_DEF.wallHpPer : 1;
   },
   open: (c: number): boolean => gBlock[c] === 0 || (gBlock[c] === 2 && BLD[gBld[c]]?.def.wall === true),
 });

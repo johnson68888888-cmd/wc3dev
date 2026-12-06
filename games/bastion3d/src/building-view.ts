@@ -6,6 +6,7 @@ import { hpPush } from './bars.ts';
 import { MODEL_KEYS, modelParts } from './building-models.ts';
 import { BLD, type Building } from './buildings.ts';
 import { inView } from './camera.ts';
+import { DAMAGE_FX } from './data/view.ts';
 import { addFlame, type Flame, removeFlame } from './flames.ts';
 import { G } from './game-state.ts';
 import { LAYOUT } from './grid.ts';
@@ -138,16 +139,16 @@ function viewOne(b: Building, v: BuildingView, dt: number): void {
     v.top.position.y = 1.1 - 0.05 * Math.max(0, 1 - (G.time - b.shotT) * 3);
   }
   const f = b.hp / b.mhp;
-  if (v.fire && f > 0.45) {
+  if (v.fire && f > DAMAGE_FX.douse) {
     removeFlame(v.fire);
     v.fire = null;
   }
   if (b.rep > 0 && R() < dt * 5 && inView(b.x, 1, b.z, def.w)) {
     fxSparks(b.x + (R() - 0.5) * def.w * 0.8, def.h * (0.3 + R() * 0.5), b.z + (R() - 0.5) * def.w * 0.8, 3, 2.5);
   }
-  if (f >= 0.6) return;
+  if (f >= DAMAGE_FX.smoke) return;
   smoke(b, v, f, dt);
-  if (f < 0.3 && !v.fire) {
+  if (f < DAMAGE_FX.ignite && !v.fire) {
     const w = def.w;
     v.fire = addFlame(v.group, (R() - 0.5) * w * 0.4, def.h * 0.45, (R() - 0.5) * w * 0.4, 0.9 + w * 0.15);
   }

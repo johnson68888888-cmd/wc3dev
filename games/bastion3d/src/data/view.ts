@@ -58,6 +58,8 @@ export const FLAMES = {
   intensity: 18,
   range: 16,
 } as const satisfies Record<string, number>;
+/** Damaged buildings (hp fraction): smoke below `smoke`, catch fire below `ignite`, the fire goes out above `douse`. */
+export const DAMAGE_FX = { smoke: 0.6, ignite: 0.3, douse: 0.45 } as const satisfies Record<string, number>;
 /** RTS camera: zoom (distance) range and pitch over it, pan bounds, speeds, menu orbit, start pose. */
 export const CAMERA = {
   /** distance to the look-at point, m; pitch eases from near to far across [zoomNear, zoomFar] */

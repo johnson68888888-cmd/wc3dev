@@ -2,6 +2,7 @@
 import { rearm } from '@wc3dev/core';
 import { BLD, type Building, constructStep } from './buildings.ts';
 import { SHOTS } from './data/buildings.ts';
+import { FLOW_DEF } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { FLOW } from './grid.ts';
 import { fireProj, type ProjOpts } from './projectiles.ts';
@@ -20,7 +21,7 @@ export function bUpdate(dt: number): void {
   }
   if (!FLOW.soft) return;
   FLOW.softT += dt;
-  if (FLOW.softT <= 2) return;
+  if (FLOW.softT <= FLOW_DEF.wallHpGap) return;
   FLOW.softT = 0;
   FLOW.soft = false;
   FLOW.dirty = true;
