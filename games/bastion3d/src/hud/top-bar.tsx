@@ -6,6 +6,7 @@ import { Snd } from '../sound.ts';
 import { popUsed } from '../units.ts';
 import { ZS } from '../zombies.ts';
 import { callWave, focusGame, setSpeed, toggleSound } from './actions.ts';
+import { hotkey } from './hotkeys.ts';
 import { pressed, tick } from './state.ts';
 
 /** m:ss, rounded up */
@@ -31,7 +32,12 @@ function waveChip(): { label: string; value: string; alarm: boolean } {
   };
 }
 
-const SPEEDS = [{ label: '暂停', title: '暂停（P）' }, { label: '1×' }, { label: '2×' }, { label: '3×' }];
+const SPEEDS = [
+  { label: '暂停', title: `暂停（${hotkey('pause')}）` },
+  { label: '1×' },
+  { label: '2×' },
+  { label: '3×' },
+];
 
 const then = (f: () => void) => () => {
   f();
@@ -78,7 +84,7 @@ function Buttons(): JSX.Element {
       <button
         type="button"
         class="tbtn"
-        title="立即召唤下一波尸潮（N）"
+        title={`立即召唤下一波尸潮（${hotkey('callWave')}）`}
         disabled={G.wave >= WAVES}
         onClick={then(callWave)}
       >

@@ -6,6 +6,7 @@ import { CAMERA } from './data/view.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
+import { hotkey } from './hud/hotkeys.ts';
 import { canContinue, endResult, menuOpen, msg } from './hud/state.ts';
 import { cancelPlace, selectNone } from './place.ts';
 import { presentReset } from './present.ts';
@@ -38,7 +39,7 @@ export function startGame(diff: number): void {
 export async function quickSave(quiet = false): Promise<void> {
   if (!G.started || G.over) return;
   await saves.put(SLOT, saveGame());
-  if (!quiet) msg('已存档（L 读档）', 'good');
+  if (!quiet) msg(`已存档（${hotkey('quickLoad')} 读档）`, 'good');
 }
 export async function quickLoad(): Promise<void> {
   const s = await saves.get(SLOT);
