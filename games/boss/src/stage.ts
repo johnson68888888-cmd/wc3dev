@@ -13,6 +13,7 @@ fitWindow(renderer, camera);
 /** Render scale and shadow-map detail follow measured frame time. */
 export const scale = autoQuality(renderer, {
   details: DETAIL.length - 1,
+  remember: 'boss.quality',
   detail: (level) => stage.moon.shadow.mapSize.setScalar((DETAIL[level] ?? DETAIL[0]).shadowMap),
 });
 

@@ -30,7 +30,11 @@ export function applyDetail(level: number): void {
   for (const fn of detailHooks) fn(d);
 }
 /** Render scale and detail follow measured frame time (see packages/render quality.ts). */
-export const scale = autoQuality(renderer, { details: DETAIL.length - 1, detail: applyDetail });
+export const scale = autoQuality(renderer, {
+  details: DETAIL.length - 1,
+  detail: applyDetail,
+  remember: 'bastion3d.quality',
+});
 
 /** Scene -> bloom -> grade -> tone mapping / sRGB. */
 export const post = gradedPipeline(renderer, scene, camera, { time: GU.uTime });

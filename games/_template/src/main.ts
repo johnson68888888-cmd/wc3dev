@@ -23,7 +23,7 @@ start(await rendererOrStop(canvas, loading, { antialias: true }));
 function start(renderer: WebGPURenderer): void {
   const sim = createSim(Date.now() % 100000);
   const view = createView(renderer, sim);
-  const scale = autoQuality(renderer);
+  const scale = autoQuality(renderer, { remember: '_template.quality' });
   const perf = perfHud(renderer);
   mountHud(root, {
     start: () => sim.cmds.push({ t: 'start' }),

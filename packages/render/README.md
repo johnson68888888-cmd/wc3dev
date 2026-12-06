@@ -27,8 +27,8 @@ mergeLayers(parts, Map<mat, layer>, layeredMat, attr): ModelPart[] // layered pa
 pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, fadeIn?, peak?, swirl? } } })
   // → { pools, group, step(dt, t) }; emit(pools.k, x, y, z, vx, vy, vz, life, size): soft sprites, one draw each
   // burst(pool, x, y, z, n, BurstShape { speed, up, life, size, spread?, rise? }, spd?, size?, life?): radial puff
-autoQuality(renderer, { details?, detail?(lv), targetMs?, maxRatio?, levels? }): { quality, frame(ms), pin(i?) }
-  // adaptive render scale + game detail levels (detail(lv): e.g. shadow map size); pin(null) resumes
+autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, levels? }): { quality, frame(ms), pin }
+  // adaptive render scale + detail levels (detail(lv): shadow map size…); pin(null) resumes; remember: storage key
 new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[], matrices, colors | null,
   //   { size, layer?, variants? }) — variant parts draw only their instances (variants[i]), shared parts all
   // .group; .update(eye, lod?, frustum?) per frame: distance LOD + per-cell culling (frustum of the one pass that

@@ -42,7 +42,8 @@ sieging the camp within budget; `smoke.spec.ts`).
 - Frustum culling + LOD; lower animation update rate for distant units.
 - Adaptive quality: `autoQuality` (packages/render) steps along one ladder from the median frame interval: pixel
   ratios above 1 first, then game detail levels (`DETAIL` in data: shadow map size, LOD distance) alternating with
-  lower ratios. Every game wires it. A performance control, not a compatibility fallback.
+  lower ratios. Every game wires it with `remember: '<game>.quality'`, so a slow device does not stutter down the
+  whole ladder on every visit. A performance control, not a compatibility fallback.
 - `warmUp(scene, () => post.render())` (packages/render) before the frame loop: one frame with every object shown
   and unculled compiles all pipelines (main, shadow, post) behind the loading screen, so first appearances don't
   stutter. No async precompile before it (`docs/notes/three.md`). `expectPipelines` (e2e-utils) counts

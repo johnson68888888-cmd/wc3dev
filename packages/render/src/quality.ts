@@ -141,6 +141,25 @@ export interface AutoQualityOptions extends Partial<QualityOptions<Step>> {
   details?: number;
   /** Applies a detail level (shadow map size, LOD distances, ...); called at start and on every change. */
   detail?: (level: number) => void;
+  /** localStorage key: start at the level the last visit settled on, not at the top (a phone would stutter through
+   *  every step again). Saved when adapting changes the level; pins are not saved. */
+  remember?: string;
+}
+
+/** The remembered level for a ladder of `count` steps; a ladder of another length (other screen) starts afresh. */
+function recall(key: string | undefined, count: number): number | undefined {
+  if (!key) return undefined;
+  const [n, level] = (storage()?.getItem(key) ?? '').split(':').map(Number);
+  return n === count && Number.isInteger(level) ? level : undefined;
+}
+
+/** localStorage, or null where reading it throws (sandboxed iframes such as published artifacts). */
+function storage(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** Wires a Quality ladder to a renderer: call `frame` once per frame with the frame interval in ms. */
@@ -149,7 +168,8 @@ export function autoQuality(
   o: AutoQualityOptions = {},
 ): { quality: Quality<Step>; frame(ms: number): void; pin(level: number | null): void } {
   const levels = o.levels ?? qualityLadder(globalThis.devicePixelRatio || 1, o.details, o.maxRatio);
-  const quality = createQuality({ targetMs: 1000 / 60, ...o, levels });
+  const start = o.start ?? recall(o.remember, levels.length) ?? 0;
+  const quality = createQuality({ targetMs: 1000 / 60, ...o, levels, start });
   let detail = quality.value.detail;
   renderer.setPixelRatio(quality.value.ratio);
   o.detail?.(detail);
@@ -162,7 +182,9 @@ export function autoQuality(
   return {
     quality,
     frame(ms: number): void {
-      if (quality.sample(ms)) apply();
+      if (!quality.sample(ms)) return;
+      apply();
+      if (o.remember) storage()?.setItem(o.remember, `${quality.count}:${quality.level}`);
     },
     /** Holds ladder step `level` (0 = best; quality.count - 1 = cheapest); null resumes adapting. */
     pin(level: number | null): void {

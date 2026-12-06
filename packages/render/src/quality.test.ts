@@ -1,5 +1,5 @@
 // Adaptive quality: steps down when slow, back up after sustained headroom, does not flap.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { autoQuality, createQuality, pixelLevels, qualityLadder } from './quality.ts';
 
 const feed = (q: ReturnType<typeof createQuality<number>>, ms: number, frames: number): number => {
@@ -121,5 +121,43 @@ describe('quality ladder', () => {
 
   it('keeps stepping detail when the ratios run out', () => {
     expect(show(0.6, 2)).toEqual(['0.6/0', '0.6/1', '0.6/2']);
+  });
+});
+
+describe('quality memory', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const fakeStorage = (): Map<string, string> => {
+    const m = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => m.set(k, v),
+    });
+    return m;
+  };
+  const levels = [1.5, 1, 0.7].map((ratio) => ({ ratio, detail: 0 }));
+  const noop = { setPixelRatio: (): void => {} };
+
+  it('starts where the last visit settled, saving only levels that adapting chose', () => {
+    const m = fakeStorage();
+    const a = autoQuality(noop, { levels, window: 5, remember: 'q' });
+    a.pin(2);
+    a.pin(0);
+    expect(m.size).toBe(0);
+    a.pin(null);
+    for (let i = 0; i < 5; i++) a.frame(40);
+    expect(m.get('q')).toBe('3:1');
+    expect(autoQuality(noop, { levels, remember: 'q' }).quality.level).toBe(1);
+  });
+
+  it('ignores a level saved for a ladder of another length', () => {
+    fakeStorage().set('q', '5:4');
+    expect(autoQuality(noop, { levels, remember: 'q' }).quality.level).toBe(0);
+  });
+
+  it('works without storage (a sandboxed iframe throws on access)', () => {
+    vi.stubGlobal('localStorage', undefined);
+    const a = autoQuality(noop, { levels, window: 5, remember: 'q' });
+    for (let i = 0; i < 5; i++) a.frame(40);
+    expect(a.quality.level).toBe(1);
   });
 });
