@@ -5,6 +5,7 @@ import { camShake, inView } from './camera.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
 import { UDEF } from './data/units.ts';
+import { PRESENT } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { TEST } from './env.ts';
 import { E, EV } from './events.ts';
@@ -41,7 +42,7 @@ ON[E.zombieDie] = (x, _y, z, _v, type) => {
 ON[E.soldierHit] = (x, y, z) => fxBlood(x, y, z, 3, 1.5);
 ON[E.soldierRise] = (x, y, z) => {
   fxBlood(x, y, z, 12, 2);
-  if (G.time - lastRiseMsg <= 6) return;
+  if (G.time - lastRiseMsg <= PRESENT.riseMsgGap) return;
   lastRiseMsg = G.time;
   msg('一名士兵倒下，化作了行尸', 'warn');
 };
@@ -87,7 +88,7 @@ ON[E.demolished] = (x, _y, z) => {
 ON[E.upgraded] = (x, _y, z, _v, id) => {
   const def = BLD[id].def;
   if (def.wall) {
-    if (wallDust++ < 40 && inView(x, 1, z, 2)) fxDust(x, z, 3, 0.8, 0.45);
+    if (wallDust++ < PRESENT.wallDust && inView(x, 1, z, 2)) fxDust(x, z, 3, 0.8, 0.45);
     return;
   }
   fxDust(x, z, 16, 1.4, 0.9);
@@ -145,7 +146,7 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
       () => {
         endResult.value = win;
       },
-      win ? 1500 : 2500,
+      win ? PRESENT.endWonMs : PRESENT.endLostMs,
     );
   if (win) return;
   const cc = BLD.find((b) => b.def.key === 'cc');
