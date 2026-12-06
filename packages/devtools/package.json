@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./vite": "./vite.ts"
+    "./vite": "./vite.ts",
+    "./bench": "./bench.ts"
   },
   "dependencies": {
     "vite-plugin-singlefile": "*"

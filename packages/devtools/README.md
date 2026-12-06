@@ -12,3 +12,5 @@
   rejections and a slow load (no `window.__ready` yet; removed when it comes) are shown in a styled `<pre id="err">`.
 - Node: `import { gameConfig } from '@wc3dev/devtools/vite'`; a game's `vite.config.ts` is
   `export default gameConfig(import.meta.dirname)` → single-file build to `<repo>/dist/<game>.html`, dev snapshot endpoint.
+- Node: `simAllocBytes({ module, setup, step, warm? })` from `@wc3dev/devtools/bench` → sampled bytes per sim step
+  (`npm run alloc:sim` in a child process on a rolldown bundle); `*.bench.ts` assert it under a budget.

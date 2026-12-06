@@ -76,6 +76,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/devtools/src/perf-hud.test.ts` perfHud: off without #perf, span averages, refresh text, data-calls / data-tris.
 - `packages/devtools/src/perf-hud.ts` perfHud: on-screen HUD (#perf) with fps, frame ms, spans, draw calls, triangles, pixel ratio.
 - `packages/devtools/src/snap.ts` devSnap: saves the canvas to <repo>/.snaps/<name>.png through the dev server (POST /__snap).
+- `packages/devtools/bench.ts` Node, for *.bench.ts: simAllocBytes runs alloc:sim on a module's setup / step.
 - `packages/devtools/vite.ts` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
 - `packages/figure/src/body.ts` torso, hips, neck, head (zombie face), hair.
 - `packages/figure/src/clothing.ts` skirts / coat tails, belts, straps, pouches, collars, scarves, hats, wounds.
@@ -204,6 +205,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/_template/src/main.ts` Entry: `rendererOrStop`, wires sim, view, HUD, input; autosave on hide; frame loop; `window.__dbg`.
 - `games/_template/src/save.test.ts` Vitest: a structured-clone save continues exactly like the original; old versions refused.
 - `games/_template/src/save.ts` saveSim / loadSave (in place): plain-data save (world scalars, coin SoA, rng, command log).
+- `games/_template/src/bench-fixture.ts` bench scenario: a round in play, the player walking between corners.
+- `games/_template/src/sim.bench.ts` bench: step time and allocation budgets.
 - `games/_template/src/sim.test.ts` Vitest: rules and determinism (replay, seeds, restart).
 - `games/_template/src/sim.ts` createSim: world + step loop + commands; no DOM / three.
 - `games/_template/src/style.css` Page look: full-window canvas, overlays, HUD bar, start menu.
@@ -301,7 +304,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/session.ts` session flow: new game, quick save / load (K / L), autosave when the page is hidden.
 - `games/bastion3d/src/siege-fixture.ts` bench scenario: 3000 zombies closing in on a walled, defended camp.
 - `games/bastion3d/src/sim-rng.ts` seeded random streams for the sim (waves, zombies, units, buildings).
-- `games/bastion3d/src/sim.bench.ts` bench: simStep cost in the 3000-zombie siege.
+- `games/bastion3d/src/sim.bench.ts` bench: simStep time and allocation in the 3000-zombie siege, flow rebuild.
 - `games/bastion3d/src/sim.test.ts` Vitest: a seeded game runs headless in Node and is deterministic.
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
 - `games/bastion3d/src/site.ts` site map (trampled ground, contact AO, forest floor) and territory textures, updated on the CPU.

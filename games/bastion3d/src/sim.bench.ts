@@ -1,6 +1,6 @@
 // Sim step time, allocation and flow-field cost at the DESIGN.md scale target (3000 zombies sieging the camp).
 // Run: npm run bench.
-import { execFileSync } from 'node:child_process';
+import { simAllocBytes } from '@wc3dev/devtools/bench';
 import { expect, test } from 'vitest';
 import { computeFlow } from './flow.ts';
 import { siege, siegeStep } from './siege-fixture.ts';
@@ -26,8 +26,6 @@ test('flow field over the siege base', async ({ bench }) => {
 }, 60_000);
 
 test('a siege step allocates almost nothing', () => {
-  const args = ['scripts/sim-alloc.ts', 'games/bastion3d/src/siege-fixture.ts', 'siege', 'siegeStep', '--json'];
-  const out = execFileSync('node', args, { encoding: 'utf8' });
-  const { bytesPerStep } = JSON.parse(out) as { bytesPerStep: number };
-  expect(bytesPerStep).toBeLessThan(STEP_ALLOC_BUDGET);
+  const bytes = simAllocBytes({ module: 'games/bastion3d/src/siege-fixture.ts', setup: 'siege', step: 'siegeStep' });
+  expect(bytes).toBeLessThan(STEP_ALLOC_BUDGET);
 }, 60_000);
