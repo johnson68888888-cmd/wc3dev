@@ -38,7 +38,7 @@ test.describe('budget', () => {
   });
 });
 
-/** New game: 60 buildings in rings around the keep, 30 soldiers, 300 zombies and the boss closing in (~110 calls). */
+/** New game: 60 buildings in rings around the keep, 30 soldiers, 300 zombies and the boss closing in (~120 calls). */
 function buildSiege(page: Page): Promise<number> {
   return page.evaluate(() => {
     const D = (window as unknown as { __dbg: SiegeDbg }).__dbg;
