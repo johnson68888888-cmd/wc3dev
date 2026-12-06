@@ -11,12 +11,13 @@ export class Sfx {
   private buf: AudioBuffer | null = null;
   private readonly last = new Map<string, number>();
 
-  /** Sound button: starts the audio context on first use (needs a user gesture). */
+  /** Sound button: starts the audio context on first use (needs a user gesture); muted, it is suspended, so the
+   *  wind bed does not keep the audio thread busy. */
   toggle(): void {
     const c = this.ctx ?? this.init();
     this.on = !this.on;
-    if (this.on) void c.resume();
     this.out().gain.value = this.on ? 0.7 : 0;
+    void (this.on ? c.resume() : c.suspend());
   }
 
   private init(): AudioContext {
@@ -224,9 +225,7 @@ export class Sfx {
   /** Distortion -> sweeping low-pass -> envelope -> master; returns the input node. */
   private roarBus(c: AudioContext, t: number): WaveShaperNode {
     const ws = c.createWaveShaper();
-    const curve = new Float32Array(1024);
-    for (let i = 0; i < 1024; i++) curve[i] = Math.tanh((i / 512 - 1) * 3.5);
-    ws.curve = curve;
+    ws.curve = ROAR_CURVE;
     const bp = this.filter(c, 'lowpass', 500, 2);
     bp.frequency.setValueAtTime(500, t);
     bp.frequency.linearRampToValueAtTime(1500, t + 0.4);
@@ -247,6 +246,8 @@ const HORN: readonly (readonly [number, number])[] = [
   [220, 0.06],
 ];
 const ROAR_DUR = 1.9;
+/** Soft clipping for the roar's distortion. */
+const ROAR_CURVE = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh((i / 512 - 1) * 3.5));
 const ROAR_VOICES: readonly (readonly [number, Wave])[] = [
   [58, 'sawtooth'],
   [87, 'sawtooth'],

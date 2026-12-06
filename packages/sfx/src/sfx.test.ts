@@ -64,7 +64,13 @@ class FakeContext {
   createWaveShaper = () => this.make('shaper');
   createDynamicsCompressor = () => this.make('compressor');
   createBuffer = (_ch: number, len: number) => ({ getChannelData: () => new Float32Array(len) });
-  resume = async () => undefined;
+  state = 'suspended';
+  resume = async () => {
+    this.state = 'running';
+  };
+  suspend = async () => {
+    this.state = 'suspended';
+  };
 }
 
 const EFFECTS = ['thump', 'twang', 'crash', 'slam', 'groan', 'horn', 'roar'] as const;
@@ -81,15 +87,15 @@ afterEach(() => {
 const sources = (nodes: FakeNode[]): FakeNode[] => nodes.filter((n) => n.kind === 'osc' || n.kind === 'source');
 
 describe('Sfx', () => {
-  it('is silent until toggled; toggling again mutes the master gain', () => {
+  it('is silent until toggled; toggling again mutes the master gain and suspends the context', () => {
     const s = new Sfx();
     for (const e of EFFECTS) s[e]();
     s.toggle();
     const c = FakeContext.last;
     const master = c.nodes[0];
-    expect([s.on, master.gain.value]).toEqual([true, 0.7]);
+    expect([s.on, master.gain.value, c.state]).toEqual([true, 0.7, 'running']);
     s.toggle();
-    expect([s.on, master.gain.value]).toEqual([false, 0]);
+    expect([s.on, master.gain.value, c.state]).toEqual([false, 0, 'suspended']);
     const n = c.nodes.length;
     s.thump();
     expect(c.nodes.length).toBe(n);

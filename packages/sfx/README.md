@@ -1,7 +1,8 @@
 # @wc3dev/sfx
 
 Synthesized sound effects with Web Audio (noise buffers, filters, oscillators); no audio files, no dependencies.
-Sound starts off; `toggle()` from a click turns it on (browsers need a user gesture). A soft wind bed plays while on.
+Sound starts off; `toggle()` from a click turns it on (browsers need a user gesture). A soft wind bed plays while on;
+muted, the audio context is suspended.
 
 ```ts
 new Sfx()
