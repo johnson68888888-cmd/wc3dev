@@ -3,18 +3,19 @@ import { expect, test } from 'vitest';
 import { bDestroy, footprint, placeBuilding, placeCheck, sawPreview, sawWoodRate } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF, BLD_RULES } from './data/buildings.ts';
+import { ECO_TICK } from './data/game.ts';
 import { ecoRecalc } from './game.ts';
 import { G } from './game-state.ts';
 import { gClaim } from './grid.ts';
 import { findSpot, freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 
-test('income: every 5 s the camp pays +10 gold +5 wood', () => {
+test('income: every economy tick the camp pays its income', () => {
   freshGame();
   G.gold = 100;
   G.wood = 100;
-  G.ecoT = 5;
-  runSim(5.02);
-  expect([G.gold, G.wood]).toEqual([110, 105]);
+  G.ecoT = ECO_TICK;
+  runSim(ECO_TICK + 0.02);
+  expect([G.gold, G.wood]).toEqual([100 + BDEF.cc.ig, 100 + BDEF.cc.iw]);
 });
 
 test('house: build command pays, adds pop and income only when done', () => {
@@ -24,10 +25,10 @@ test('house: build command pays, adds pop and income only when done', () => {
   expect(command({ t: 'build', key: 'house', x, z })).toBe('');
   expect(G.wood).toBe(w0 - BDEF.house.wood);
   ecoRecalc();
-  expect(G.popCap).toBe(10);
-  runSim(7.2);
+  expect(G.popCap).toBe(BDEF.cc.pop);
+  runSim(BDEF.house.bt + 0.2);
   ecoRecalc();
-  expect([G.popCap, G.incG]).toEqual([16, 14]);
+  expect([G.popCap, G.incG]).toEqual([BDEF.cc.pop + BDEF.house.pop, BDEF.cc.ig + BDEF.house.ig]);
 });
 
 test('placement: not outside territory, not on a building, not without money', () => {

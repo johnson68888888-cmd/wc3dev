@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { bossIndex } from './boss.ts';
 import { command } from './commands.ts';
 import { DIFFICULTIES, WAVE_DEF, WAVES } from './data/game.ts';
-import { ZTYPE } from './data/zombies.ts';
+import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
@@ -12,7 +12,7 @@ import { freshGame, runSim } from './test-fixtures.ts';
 import { waveClock, waveSize } from './waves.ts';
 import { MAXZ, Z, ZSTATE, zDamage, zKill, zRemove, zSpawn } from './zombies.ts';
 
-test('wave 1: 75 walkers from the map edge', () => {
+test('wave 1: base + perWave walkers from the map edge', () => {
   freshGame();
   expect(command({ t: 'callWave' })).toBe('');
   runSim(25, () => !G.spawnQ.length && G.wave === 1);
@@ -23,21 +23,21 @@ test('wave 1: 75 walkers from the map edge', () => {
     n++;
     if (Math.max(Math.abs(Z.x[i]), Math.abs(Z.z[i])) > 60) edge++;
   }
-  expect([G.wave, n, waveSize(1)]).toEqual([1, 75, 75]);
+  expect([G.wave, n, waveSize(1)]).toEqual([1, waveSize(1), WAVE_DEF.size.base + WAVE_DEF.size.perWave]);
   expect(edge).toBeGreaterThanOrEqual(n * 0.8);
 });
 
-test('final wave: 1200 walkers and the boss; killing everything wins', () => {
+test('final wave: the final size of walkers and the boss; killing everything wins', () => {
   freshGame();
   G.wave = WAVES - 1;
   G.nextWave = G.time;
   runSim(10, () => G.bossId >= 0);
   const bi = bossIndex();
-  expect(Z.hp[bi]).toBe(8000);
+  expect(Z.hp[bi]).toBe(ZT[ZTYPE.boss].hp);
   runSim(4);
   for (const q of G.spawnQ) q.t = 0;
   runSim(0.1);
-  expect(Z.n).toBeGreaterThanOrEqual(1150);
+  expect(Z.n).toBeGreaterThanOrEqual(WAVE_DEF.size.final * 0.95);
   zDamage(bossIndex(), 1e6);
   expect(G.bossDead).toBe(true);
   for (let i = 0; i < Z.n; i++) if (Z.state[i] !== ZSTATE.dying) zKill(i);

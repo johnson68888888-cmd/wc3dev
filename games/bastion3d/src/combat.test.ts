@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF } from './data/buildings.ts';
+import { START_RANGERS } from './data/game.ts';
 import { UDEF } from './data/units.ts';
 import { ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist } from './flow.ts';
@@ -72,26 +73,27 @@ test('soldiers: 4 rangers kill 6 walkers', () => {
   expect(runSim(20, () => G.kills >= 6)).toBe(true);
 });
 
-test('barracks: trains a ranger in 6 s; population caps at 10', () => {
+test('barracks: trains a ranger in its train time; population caps at the command centre pop', () => {
   freshGame();
   const br = placeBuilding('barracks', ...findSpot('barracks'), true);
   const g0 = G.gold;
   expect(command({ t: 'train', id: br.id, unit: 'ranger' })).toBe('');
-  expect(G.gold).toBe(g0 - 40);
-  runSim(6.5);
-  expect(SOL.filter((u) => u.alive).length).toBe(5);
-  for (let k = 0; k < 5; k++) command({ t: 'train', id: br.id, unit: 'ranger' });
+  expect(G.gold).toBe(g0 - UDEF.ranger.gold);
+  runSim(UDEF.ranger.bt + 0.5);
+  expect(SOL.filter((u) => u.alive).length).toBe(START_RANGERS + 1);
+  for (let k = START_RANGERS + 1; k < BDEF.cc.pop; k++) command({ t: 'train', id: br.id, unit: 'ranger' });
   expect(command({ t: 'train', id: br.id, unit: 'ranger' })).not.toBe('');
-  expect(popUsed()).toBe(10);
+  expect(popUsed()).toBe(BDEF.cc.pop);
 });
 
-test('barracks: a queue carries the step overshoot, so two 6 s rangers take 12 s at any step size', () => {
+test('barracks: a queue carries the step overshoot, so two rangers take twice the train time at any step size', () => {
   freshGame();
   const br = placeBuilding('barracks', ...findSpot('barracks'), true);
   command({ t: 'train', id: br.id, unit: 'ranger' });
   command({ t: 'train', id: br.id, unit: 'ranger' });
   const n0 = SOL.length;
-  for (let k = 0; k < 35; k++) trainStep(0.35); // 12.25 s; dropping the overshoot would need 12.6
+  // 35 steps cover 2.03 × bt; dropping the overshoot would need 2 × 18
+  for (let k = 0; k < 35; k++) trainStep(UDEF.ranger.bt / 17.2);
   expect(SOL.length - n0).toBe(2);
 });
 
