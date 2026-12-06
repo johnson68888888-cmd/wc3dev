@@ -1,0 +1,83 @@
+// Event presentation numbers: one effect recipe per sim event (present.ts plays them), the picks between them, timing.
+
+/** One effect bundle at an event's point. Heights (blood / sparks / flash y) are m above the height it is played at;
+ *  the shock ring size is multiplied by the size it is played with. Every part is optional. */
+export interface FxRecipe {
+  blood?: readonly [y: number, n: number, spd: number];
+  sparks?: readonly [y: number, n: number, spd: number];
+  dust?: readonly [n: number, spd: number, size: number, life?: number];
+  debris?: readonly [n: number, spd: number, size: number];
+  shock?: readonly [size: number, hot: boolean];
+  flash?: readonly [y: number, power: number];
+  crack?: number;
+  thump?: number;
+  sound?: 'crash' | 'slam' | 'roar' | 'horn';
+  /** camera shake amplitude; only when the point is within `seenR` m of the view, if given */
+  shake?: number;
+  seenR?: number;
+}
+
+export const EVENT_FX = {
+  zombieHit: { blood: [0, 3, 1.5] },
+  zombieHitHard: { blood: [0, 6, 1.5] },
+  bossHit: { blood: [0, 4, 3] },
+  zombieDie: { blood: [1, 10, 2.2] },
+  fatDie: { blood: [1, 26, 3.5], dust: [10, 1.5, 0.8], thump: 0.5 },
+  soldierHit: { blood: [0, 3, 1.5] },
+  soldierRise: { blood: [0, 12, 2] },
+  sniperShot: { sparks: [0, 3, 2] },
+  /** shock ring × the splash radius */
+  splash: { dust: [10, 2.5, 0.7], sparks: [0.5, 12, 5], shock: [1.6, true], flash: [1, 25], thump: 0.35 },
+  placed: { dust: [14, 1.2, 0.9] },
+  wallPlaced: { dust: [3, 1.2, 0.5] },
+  bldHitDust: { dust: [2, 1, 0.5] },
+  bldHitHard: { debris: [2, 3, 0.1], thump: 0.25 },
+  ruin: { debris: [6, 4, 0.12], dust: [10, 1.8, 0.8, 2.2], sound: 'crash', shake: 0.1, seenR: 4 },
+  /** shock ring × the building width */
+  bigRuin: {
+    debris: [22, 7, 0.25],
+    dust: [40, 3, 1.6, 2.2],
+    shock: [2.2, false],
+    flash: [2, 40],
+    sound: 'crash',
+    shake: 0.35,
+    seenR: 4,
+  },
+  demolished: { dust: [14, 1.5, 0.9], sound: 'crash' },
+  wallUpgraded: { dust: [3, 0.8, 0.45] },
+  upgraded: { dust: [16, 1.4, 0.9], sparks: [0, 24, 5], thump: 0.35 },
+  wallsUpgraded: { thump: 0.25 },
+  repairsStarted: { thump: 0.2 },
+  waveStart: { sound: 'horn', shake: 0.15 },
+  bossImpact: {
+    crack: 1,
+    shock: [9, true],
+    debris: [18, 7, 0.16],
+    dust: [50, 4, 1.3, 2],
+    sparks: [0.3, 30, 7],
+    flash: [1.5, 60],
+    sound: 'slam',
+    shake: 0.7,
+  },
+  bossRoar: { sound: 'roar', shake: 0.4 },
+  ccFall: { shock: [14, true], flash: [3, 80], shake: 1 },
+} as const satisfies Record<string, FxRecipe>;
+
+/** Picks between recipes: a woken zombie groans with odds `groan`; hits over `hardHit` damage use the hard recipe; a
+ *  hit building puffs dust with odds `bldDust` within ± width / 2, and its hard recipe from `bldHardHit` damage;
+ *  buildings `bigW`+ cells wide fall as big ruins; upgrade sparks fly at `upgradeH` × height. Blood decal size per
+ *  zombie type (others: min + 0..range). Bow twang volume: `big` for bolts over `bigScale`, else `small`. */
+export const EVENT_PICK = {
+  groan: 0.3,
+  hardHit: 30,
+  bldDust: 0.35,
+  bldHardHit: 40,
+  bigW: 3,
+  upgradeH: 0.8,
+  decal: { fat: 2.6, boss: 5, min: 1.3, range: 0.6 },
+  twang: { bigScale: 1.5, big: 1, small: 0.35 },
+} as const;
+
+/** The end screen opens `endWonMs` / `endLostMs` after the last event; at most one soldier-rose message per
+ *  `riseMsgGap` s; at most `wallDust` wall-upgrade puffs per event batch, within `wallSeenR` m of the view. */
+export const PRESENT = { endWonMs: 1500, endLostMs: 2500, riseMsgGap: 6, wallDust: 40, wallSeenR: 2 } as const;

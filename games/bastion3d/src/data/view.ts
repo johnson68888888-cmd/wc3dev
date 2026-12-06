@@ -1,4 +1,4 @@
-// View-only tuning (crowds, overlays, effects, camera, presentation, minimap); the sim never reads it.
+// View-only tuning (crowds, overlays, effects, camera, placement, minimap); the sim never reads it.
 import type { NightStageOpts } from '@wc3dev/render';
 
 /** Crowd LOD, m from the eye (× the detail level's lod): detailed, shadow-casting zombies within `zombieNear`, the
@@ -155,9 +155,6 @@ export const PLACE_VIEW = {
   range: { inner: 0.985, color: [1.6, 0.9, 0.3], opacity: 0.7, y: 0.07 },
   touchY: 0.45,
 } as const;
-/** Event presentation: the end screen opens `endWonMs` / `endLostMs` after the last event; at most one
- * soldier-rose message per `riseMsgGap` s; at most `wallDust` wall-upgrade puffs per event batch. */
-export const PRESENT = { endWonMs: 1500, endLostMs: 2500, riseMsgGap: 6, wallDust: 40 } as const;
 /** Minimap: redrawn every `redraw` s; terrain RGB per cell; marker colours and sizes in minimap pixels; the camera
  * view outline clamps to ± `viewClamp` m. */
 export const MINIMAP = {

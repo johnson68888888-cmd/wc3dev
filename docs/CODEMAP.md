@@ -252,12 +252,13 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/soldier-models.ts` soldier figures: ranger, sniper (shared faction look).
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrades, repair, tower / ballista shots (SHOTS), BLD_RULES.
+- `games/bastion3d/src/data/event-fx.ts` event presentation: one effect recipe per sim event (EVENT_FX: blood, sparks, dust, debris, ring, flash, sound, shake), the picks between them (EVENT_PICK), timings (PRESENT).
 - `games/bastion3d/src/data/fx.ts` effect numbers: particle pools, bursts, boss breath, smoke, embers, impacts (rings, flash, debris, blood decals), boss feel.
 - `games/bastion3d/src/data/game.ts` game numbers: start resources and rangers, economy tick, wave schedule and mix, dormant groups, projectile flight (FLIGHT).
 - `games/bastion3d/src/data/map.ts` map numbers: world seed, forest layout (density, camp clearing, lone trees, border), groves near the camp.
 - `games/bastion3d/src/data/terrain.ts` terrain look: ground grid (GROUND), hills, ground shading, roads, forest cells / LOD (FOREST_CELLS), wind sway, grass tufts, decorative rocks, per-cell ground maps (SITE).
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time; shared behaviour (SOLDIER).
-- `games/bastion3d/src/data/view.ts` View-only tuning: detail levels, zombie / soldier drawing, corpse sinking, night stage, unit overlays, flames, building fx, RTS camera, moon shadow box, shake, placement range ring, event presentation timings, minimap.
+- `games/bastion3d/src/data/view.ts` View-only tuning: detail levels, zombie / soldier drawing, corpse sinking, night stage, unit overlays, flames, building fx, RTS camera, moon shadow box, shake, placement range ring, minimap.
 - `games/bastion3d/src/data/zombies.ts` zombie type ids (ZTYPE) and numbers (ZT), behaviour (ZOMBIE: waking, alarm, retarget, corpses) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
@@ -297,7 +298,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst helpers; R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
 - `games/bastion3d/src/place.ts` building placement (ghost preview, wall lines, commit) and click selection.
-- `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages.
+- `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
 - `games/bastion3d/src/projectiles.test.ts` Vitest: arrows follow a target whose row moved, never hit its row's next zombie.
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival.
 - `games/bastion3d/src/render.ts` renderer, night stage, detail levels / autoQuality, post (bloom, grade, vignette, grain).

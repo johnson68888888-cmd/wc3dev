@@ -3,9 +3,9 @@
 import { BLD } from './buildings.ts';
 import { camShake, inView } from './camera.ts';
 import { BLD_RULES } from './data/buildings.ts';
+import { EVENT_FX, EVENT_PICK, type FxRecipe, PRESENT } from './data/event-fx.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
 import { UDEF } from './data/units.ts';
-import { PRESENT } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { TEST } from './env.ts';
 import { E, EV } from './events.ts';
@@ -21,86 +21,72 @@ const SIDE_NAMES = ['东', '西', '南', '北'];
 let lastRiseMsg = -99;
 let wallDust = 0;
 
+/** Plays one effect recipe at (x, y, z); `size` scales its shock ring. */
+function play(r: FxRecipe, x: number, y: number, z: number, size = 1): void {
+  if (r.blood) fxBlood(x, y + r.blood[0], z, r.blood[1], r.blood[2]);
+  if (r.sparks) fxSparks(x, y + r.sparks[0], z, r.sparks[1], r.sparks[2]);
+  if (r.dust) fxDust(x, z, r.dust[0], r.dust[1], r.dust[2], r.dust[3]);
+  if (r.debris) fxDebris(x, z, r.debris[0], r.debris[1], r.debris[2]);
+  if (r.shock) fxShock(x, z, r.shock[0] * size, r.shock[1]);
+  if (r.flash) fxFlash(x, y + r.flash[0], z, r.flash[1]);
+  if (r.crack) fxCrack(x, z, r.crack);
+  if (r.thump) Snd.thump(r.thump);
+  if (r.sound) Snd[r.sound]();
+  if (r.shake && (r.seenR === undefined || inView(x, 1, z, r.seenR))) camShake(r.shake);
+}
+
 /** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
 type OnEvent = (x: number, y: number, z: number, v: number, id: number) => void;
 const ON: OnEvent[] = [];
 ON[E.zombieWake] = () => {
-  if (R() < 0.3) Snd.groan();
+  if (R() < EVENT_PICK.groan) Snd.groan();
 };
 ON[E.zombieHit] = (x, y, z, v, type) => {
-  if (type === ZTYPE.boss) fxBlood(x, y, z, 4, 3);
-  else fxBlood(x, y, z, v > 30 ? 6 : 3, 1.5);
+  const hard = v > EVENT_PICK.hardHit ? EVENT_FX.zombieHitHard : EVENT_FX.zombieHit;
+  play(type === ZTYPE.boss ? EVENT_FX.bossHit : hard, x, y, z);
 };
 ON[E.zombieDie] = (x, _y, z, _v, type) => {
   const fat = type === ZTYPE.fat;
-  fxDecal(x, z, fat ? 2.6 : type === ZTYPE.boss ? 5 : 1.3 + R() * 0.6);
-  fxBlood(x, 1.0, z, fat ? 26 : 10, fat ? 3.5 : 2.2);
-  if (!fat) return;
-  fxDust(x, z, 10, 1.5, 0.8);
-  Snd.thump(0.5);
+  const d = EVENT_PICK.decal;
+  fxDecal(x, z, fat ? d.fat : type === ZTYPE.boss ? d.boss : d.min + R() * d.range);
+  play(fat ? EVENT_FX.fatDie : EVENT_FX.zombieDie, x, 0, z);
 };
-ON[E.soldierHit] = (x, y, z) => fxBlood(x, y, z, 3, 1.5);
+ON[E.soldierHit] = (x, y, z) => play(EVENT_FX.soldierHit, x, y, z);
 ON[E.soldierRise] = (x, y, z) => {
-  fxBlood(x, y, z, 12, 2);
+  play(EVENT_FX.soldierRise, x, y, z);
   if (G.time - lastRiseMsg <= PRESENT.riseMsgGap) return;
   lastRiseMsg = G.time;
   msg('一名士兵倒下，化作了行尸', 'warn');
 };
-ON[E.sniperShot] = (x, y, z) => fxSparks(x, y, z, 3, 2);
+ON[E.sniperShot] = (x, y, z) => play(EVENT_FX.sniperShot, x, y, z);
 ON[E.trained] = (_x, _y, _z, _v, kind) => msg(`${UDEF[UNIT_KEYS[kind]].name}训练完成`, 'good');
-ON[E.projFired] = (_x, _y, _z, scale) => Snd.twang(scale > 1.5 ? 1 : 0.35);
-ON[E.splash] = (x, _y, z, r) => {
-  fxDust(x, z, 10, 2.5, 0.7);
-  fxSparks(x, 0.5, z, 12, 5);
-  fxShock(x, z, r * 1.6, true);
-  fxFlash(x, 1, z, 25);
-  Snd.thump(0.35);
-};
-ON[E.placed] = (x, _y, z, _v, id) => {
-  const wall = BLD[id].def.wall;
-  fxDust(x, z, wall ? 3 : 14, 1.2, wall ? 0.5 : 0.9);
-};
+ON[E.projFired] = (_x, _y, _z, scale) =>
+  Snd.twang(scale > EVENT_PICK.twang.bigScale ? EVENT_PICK.twang.big : EVENT_PICK.twang.small);
+ON[E.splash] = (x, _y, z, r) => play(EVENT_FX.splash, x, 0, z, r);
+ON[E.placed] = (x, _y, z, _v, id) => play(BLD[id].def.wall ? EVENT_FX.wallPlaced : EVENT_FX.placed, x, 0, z);
 ON[E.bldHit] = (x, _y, z, dmg, id) => {
   const w = BLD[id].def.w;
-  if (R() < 0.35) fxDust(x + (R() - 0.5) * w, z + (R() - 0.5) * w, 2, 1, 0.5);
-  if (dmg < 40) return;
-  fxDebris(x, z, 2, 3, 0.1);
-  Snd.thump(0.25);
+  if (R() < EVENT_PICK.bldDust) play(EVENT_FX.bldHitDust, x + (R() - 0.5) * w, 0, z + (R() - 0.5) * w);
+  if (dmg >= EVENT_PICK.bldHardHit) play(EVENT_FX.bldHitHard, x, 0, z);
 };
 ON[E.bldDestroyed] = (x, _y, z, _v, id) => {
   const def = BLD[id].def;
-  const big = def.w >= 3;
-  fxDebris(x, z, big ? 22 : 6, big ? 7 : 4, big ? 0.25 : 0.12);
-  fxDust(x, z, big ? 40 : 10, big ? 3 : 1.8, big ? 1.6 : 0.8, 2.2);
-  if (big) {
-    fxShock(x, z, def.w * 2.2, false);
-    fxFlash(x, 2, z, 40);
-  }
-  Snd.crash();
-  if (inView(x, 1, z, 4)) camShake(big ? 0.35 : 0.1);
+  play(def.w >= EVENT_PICK.bigW ? EVENT_FX.bigRuin : EVENT_FX.ruin, x, 0, z, def.w);
   if (def.key === 'house') msg(`民居被攻破，涌出 ${BLD_RULES.houseZombies} 只行尸！`, 'warn');
   else if (!def.wall && def.key !== 'cc') msg(`${def.name}被摧毁`, 'warn');
 };
-ON[E.demolished] = (x, _y, z) => {
-  fxDust(x, z, 14, 1.5, 0.9);
-  Snd.crash();
-};
+ON[E.demolished] = (x, _y, z) => play(EVENT_FX.demolished, x, 0, z);
 ON[E.upgraded] = (x, _y, z, _v, id) => {
   const def = BLD[id].def;
-  if (def.wall) {
-    if (wallDust++ < PRESENT.wallDust && inView(x, 1, z, 2)) fxDust(x, z, 3, 0.8, 0.45);
-    return;
-  }
-  fxDust(x, z, 16, 1.4, 0.9);
-  fxSparks(x, def.h * 0.8, z, 24, 5);
-  Snd.thump(0.35);
+  if (!def.wall) play(EVENT_FX.upgraded, x, def.h * EVENT_PICK.upgradeH, z);
+  else if (wallDust++ < PRESENT.wallDust && inView(x, 1, z, PRESENT.wallSeenR)) play(EVENT_FX.wallUpgraded, x, 0, z);
 };
 ON[E.wallsUpgraded] = (_x, _y, _z, n, asked) => {
-  Snd.thump(0.25);
+  play(EVENT_FX.wallsUpgraded, 0, 0, 0);
   if (n < asked) msg(`资源不足，只升级了 ${n} / ${asked} 段`);
 };
 ON[E.repairsStarted] = (_x, _y, _z, n, asked) => {
-  Snd.thump(0.2);
+  play(EVENT_FX.repairsStarted, 0, 0, 0);
   if (n < asked) msg(`资源不足，先修理了 ${n} / ${asked} 处`);
 };
 ON[E.waveStart] = (total, _y, _z, k, sides) => {
@@ -109,8 +95,7 @@ ON[E.waveStart] = (total, _y, _z, k, sides) => {
     k >= WAVES ? `最终尸潮！四面八方 ${total} 只僵尸，尸王亲临！` : `第 ${k} 波尸潮从${names}面来袭（${total} 只）`,
     'warn',
   );
-  Snd.horn();
-  camShake(0.15);
+  play(EVENT_FX.waveStart, 0, 0, 0);
 };
 ON[E.waveWarn] = (_x, _y, _z, k) => {
   const s = WAVE_DEF.warnBefore;
@@ -120,20 +105,8 @@ ON[E.bossSpawn] = () => {
   bossShown.value = true;
   msg('尸王出现了！', 'warn');
 };
-ON[E.bossImpact] = (x, _y, z) => {
-  fxCrack(x, z, 1);
-  fxShock(x, z, 9, true);
-  fxDebris(x, z, 18, 7, 0.16);
-  fxDust(x, z, 50, 4, 1.3, 2);
-  fxSparks(x, 0.3, z, 30, 7);
-  fxFlash(x, 1.5, z, 60);
-  Snd.slam();
-  camShake(0.7);
-};
-ON[E.bossRoar] = () => {
-  Snd.roar();
-  camShake(0.4);
-};
+ON[E.bossImpact] = (x, _y, z) => play(EVENT_FX.bossImpact, x, 0, z);
+ON[E.bossRoar] = () => play(EVENT_FX.bossRoar, 0, 0, 0);
 ON[E.bossDie] = () => {
   bossShown.value = false;
   Snd.roar();
@@ -150,10 +123,7 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
     );
   if (win) return;
   const cc = BLD.find((b) => b.def.key === 'cc');
-  if (!cc) return;
-  fxShock(cc.x, cc.z, 14, true);
-  fxFlash(cc.x, 3, cc.z, 80);
-  camShake(1);
+  if (cc) play(EVENT_FX.ccFall, cc.x, 0, cc.z);
 };
 
 /** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */
