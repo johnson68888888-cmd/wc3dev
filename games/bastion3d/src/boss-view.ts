@@ -5,6 +5,7 @@ import type * as THREE from 'three';
 import { bossIndex } from './boss.ts';
 import { BOSS } from './boss-state.ts';
 import { camShake, inView } from './camera.ts';
+import { BOSS_DETAIL } from './data/view.ts';
 import { BOSS_DEF } from './data/zombies.ts';
 import { fxShock } from './fx.ts';
 import { G } from './game-state.ts';
@@ -40,7 +41,7 @@ export const boss = new BruteRig(
       );
     },
   },
-  { mats: M, uTime: GU.uTime, uRage: GU.uRage },
+  { mats: M, uTime: GU.uTime, uRage: GU.uRage, detail: BOSS_DETAIL },
 );
 scene.add(boss.root);
 boss.root.scale.setScalar(BOSS_DEF.scale);

@@ -3,6 +3,7 @@
 import { fbm3 } from '@wc3dev/core';
 import { add, blobGeo, joint, lumpy, spike, tubeGeo, V3, type Vec3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
+import { seg } from './detail.ts';
 import type { BruteMats } from './mats.ts';
 
 /** Thigh and shin length (the leg IK solves for these). */
@@ -25,7 +26,7 @@ export interface BossLeg {
 /** Arm on side `s` (1 left, -1 right); its hanging chain joint is pushed to `chains`. */
 export function buildArm(M: BruteMats, spine: THREE.Group, s: number, chains: THREE.Group[]): BossArm {
   const sh = joint(spine, [s * 1.02, 1.92, 0.0]);
-  add(sh, blobGeo(lumpy(0.5, 0.46, 0.52, 0.1, 2.6, s * 2), 56, 40), M.flesh, [s * 0.1, 0.02, 0]);
+  add(sh, blobGeo(lumpy(0.5, 0.46, 0.52, 0.1, 2.6, s * 2), seg(56), seg(40)), M.flesh, [s * 0.1, 0.02, 0]);
   const upper: Vec3[] = [
     [0, 0.05, 0],
     [s * 0.04, -0.45, 0.04],
@@ -33,7 +34,7 @@ export function buildArm(M: BruteMats, spine: THREE.Group, s: number, chains: TH
     [0, -1.55, 0],
   ];
   const upperR = (t: number): number => 0.23 + 0.16 * (1 - t) ** 1.6 + 0.07 * Math.exp(-(((t - 0.42) / 0.16) ** 2));
-  add(sh, tubeGeo(upper, upperR, { lump: 0.12, freq: 2.5, seed: s * 3, tub: 64, rad: 36 }), M.flesh);
+  add(sh, tubeGeo(upper, upperR, { lump: 0.12, freq: 2.5, seed: s * 3, tub: seg(64), rad: seg(36) }), M.flesh);
   for (let k = 0; k < 3; k++) {
     const p: Vec3 = [s * (0.28 + 0.06 * k), 0.32 - 0.12 * k, -0.12 + 0.16 * k];
     spike(sh, p, new V3(s * 0.8, 1, -0.2), 0.6 - 0.12 * k, 0.11, M.bone, 0.3);
@@ -43,12 +44,12 @@ export function buildArm(M: BruteMats, spine: THREE.Group, s: number, chains: TH
   const wr = joint(el, [0, -1.42, 0.02]);
   const hand = joint(wr);
   hand.rotation.y = s * 1.2;
-  add(hand, blobGeo(lumpy(0.3, 0.3, 0.17, 0.1, 3), 40, 30), M.flesh, [0, -0.24, 0.02]);
+  add(hand, blobGeo(lumpy(0.3, 0.3, 0.17, 0.1, 3), seg(40), seg(30)), M.flesh, [0, -0.24, 0.02]);
   const fingers = [-0.17, -0.06, 0.05, 0.16].map((x, i) => buildFinger(M, hand, x, i));
   return { sh, el, wr, fingers, thumb: buildThumb(M, hand) };
 }
 function buildForearm(M: BruteMats, el: THREE.Group, s: number, chains: THREE.Group[]): void {
-  add(el, blobGeo(lumpy(0.27, 0.27, 0.27, 0.1), 32, 24), M.flesh, [0, 0, -0.04]);
+  add(el, blobGeo(lumpy(0.27, 0.27, 0.27, 0.1), seg(32), seg(24)), M.flesh, [0, 0, -0.04]);
   const pts: Vec3[] = [
     [0, 0, 0],
     [0, -0.5, 0.04],
@@ -56,13 +57,13 @@ function buildForearm(M: BruteMats, el: THREE.Group, s: number, chains: THREE.Gr
     [0, -1.42, 0.02],
   ];
   const r = (t: number): number => 0.2 + 0.13 * Math.sin(Math.PI * Math.min(1, t * 1.15)) * (1 - t * 0.3);
-  add(el, tubeGeo(pts, r, { lump: 0.11, freq: 2.8, seed: s * 5 + 2, tub: 64, rad: 36 }), M.flesh);
+  add(el, tubeGeo(pts, r, { lump: 0.11, freq: 2.8, seed: s * 5 + 2, tub: seg(64), rad: seg(36) }), M.flesh);
   spike(el, [0, -0.05, -0.18], new V3(0, -0.35, -1), 0.55, 0.1, M.bone, 0.2);
-  add(el, new THREE.TorusGeometry(0.27, 0.055, 14, 56), M.metalL, [0, -1.18, 0.03], [Math.PI / 2, 0, 0]);
+  add(el, new THREE.TorusGeometry(0.27, 0.055, seg(14), seg(56)), M.metalL, [0, -1.18, 0.03], [Math.PI / 2, 0, 0]);
   const ch = joint(el, [0, -1.2, 0.3]);
   ch.userData.ph = s * 1.7;
   for (let i = 0; i < 6; i++) {
-    const link = new THREE.TorusGeometry(0.075, 0.02, 8, 20);
+    const link = new THREE.TorusGeometry(0.075, 0.02, seg(8), seg(20));
     add(ch, link, M.metalL, [0, -0.11 * i, 0], [0, i % 2 ? Math.PI / 2 : 0, Math.PI / 2], [1, 1.35, 1]);
   }
   chains.push(ch);
@@ -81,9 +82,9 @@ function buildFinger(M: BruteMats, hand: THREE.Group, x: number, i: number): THR
     [0, -0.57, 0.33],
   ];
   const fleshR = (t: number): number => 0.075 - 0.02 * t;
-  add(f, tubeGeo(flesh, fleshR, { tub: 20, rad: 14, lump: 0.08, freq: 6, seed: i, cap1: false }), M.flesh);
+  add(f, tubeGeo(flesh, fleshR, { tub: seg(20), rad: seg(14), lump: 0.08, freq: 6, seed: i, cap1: false }), M.flesh);
   const clawR = (t: number): number => 0.062 * (1 - t) ** 0.9 + 0.002;
-  add(f, tubeGeo(claw, clawR, { tub: 24, rad: 12, lump: 0.02, cap1: false }), M.horn);
+  add(f, tubeGeo(claw, clawR, { tub: seg(24), rad: seg(12), lump: 0.02, cap1: false }), M.horn);
   return f;
 }
 function buildThumb(M: BruteMats, hand: THREE.Group): THREE.Group {
@@ -101,12 +102,12 @@ function buildThumb(M: BruteMats, hand: THREE.Group): THREE.Group {
   ];
   add(
     th,
-    tubeGeo(flesh, (t) => 0.08 - 0.02 * t, { tub: 16, rad: 14, lump: 0.08, cap1: false }),
+    tubeGeo(flesh, (t) => 0.08 - 0.02 * t, { tub: seg(16), rad: seg(14), lump: 0.08, cap1: false }),
     M.flesh,
   );
   add(
     th,
-    tubeGeo(claw, (t) => 0.06 * (1 - t) + 0.002, { tub: 16, rad: 10, lump: 0.02, cap1: false }),
+    tubeGeo(claw, (t) => 0.06 * (1 - t) + 0.002, { tub: seg(16), rad: seg(10), lump: 0.02, cap1: false }),
     M.horn,
   );
   return th;
@@ -122,9 +123,9 @@ export function buildLeg(M: BruteMats, hips: THREE.Group, s: number): BossLeg {
     [0, -1.15, 0],
   ];
   const thighR = (t: number): number => 0.27 + 0.17 * (1 - t) ** 1.3 + 0.05 * Math.exp(-(((t - 0.3) / 0.2) ** 2));
-  add(th, tubeGeo(thigh, thighR, { lump: 0.1, freq: 2.3, seed: s * 7 + 1, tub: 56, rad: 36 }), M.flesh);
+  add(th, tubeGeo(thigh, thighR, { lump: 0.1, freq: 2.3, seed: s * 7 + 1, tub: seg(56), rad: seg(36) }), M.flesh);
   const kn = joint(th, [0, -B_L1, 0]);
-  add(kn, blobGeo(lumpy(0.26, 0.26, 0.26, 0.12), 32, 24), M.flesh, [0, 0, 0.04]);
+  add(kn, blobGeo(lumpy(0.26, 0.26, 0.26, 0.12), seg(32), seg(24)), M.flesh, [0, 0, 0.04]);
   spike(kn, [0, 0.02, 0.2], new V3(0, 0.4, 1), 0.38, 0.09, M.bone, 0.2);
   const shin: Vec3[] = [
     [0, 0, 0],
@@ -133,7 +134,7 @@ export function buildLeg(M: BruteMats, hips: THREE.Group, s: number): BossLeg {
     [0, -B_L2, 0],
   ];
   const shinR = (t: number): number => 0.17 + 0.13 * Math.exp(-(((t - 0.3) / 0.25) ** 2)) + 0.06 * (1 - t);
-  add(kn, tubeGeo(shin, shinR, { lump: 0.1, freq: 2.6, seed: s * 9, tub: 56, rad: 32 }), M.flesh);
+  add(kn, tubeGeo(shin, shinR, { lump: 0.1, freq: 2.6, seed: s * 9, tub: seg(56), rad: seg(32) }), M.flesh);
   const an = joint(kn, [0, -B_L2, 0]);
   buildFoot(M, an, s);
   return { th, kn, an };
@@ -145,7 +146,7 @@ function buildFoot(M: BruteMats, an: THREE.Group, s: number): void {
     const k = 1 + 0.08 * fbm3(v.x * 3, v.y * 3, v.z * 3 + s, 3);
     v.set(v.x * 0.3 * k, Y * 0.17 * k, v.z * 0.48 * k);
   };
-  add(an, blobGeo(foot, 48, 36), M.flesh, [0, -0.16, 0.2]);
+  add(an, blobGeo(foot, seg(48), seg(36)), M.flesh, [0, -0.16, 0.2]);
   for (let i = -1; i <= 1; i++) {
     const pts: Vec3[] = [
       [0.12 * i, -0.2, 0.52],
@@ -154,7 +155,7 @@ function buildFoot(M: BruteMats, an: THREE.Group, s: number): void {
     ];
     add(
       an,
-      tubeGeo(pts, (t) => 0.07 * (1 - t) + 0.002, { tub: 16, rad: 10, lump: 0.02, cap1: false }),
+      tubeGeo(pts, (t) => 0.07 * (1 - t) + 0.002, { tub: seg(16), rad: seg(10), lump: 0.02, cap1: false }),
       M.horn,
     );
   }

@@ -25,6 +25,8 @@ export const FOREST = {
 /** Crowd LOD, m from the eye (× the detail level's lod): detailed, shadow-casting zombies within `zombieNear`, the
  *  coarsest geometry beyond `zombieFar`. */
 export const CROWD_LOD = { zombieNear: 34, zombieFar: 70 } as const;
+/** Boss model segment detail (`BruteRig` detail): seen from RTS distance, a quarter of the boss viewer's triangles. */
+export const BOSS_DETAIL = 0.5;
 
 /** Adaptive detail levels (packages/render autoQuality), full detail first: shadow map edge, px; forest and crowd
  *  LOD distance factor; share of the grass tufts drawn. The governor interleaves them with render-scale steps. */

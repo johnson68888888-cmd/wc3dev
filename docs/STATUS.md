@@ -40,7 +40,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   texture (`SURF_MAT`, `mergeLayers`); one merged shadow proxy per model.
 - Zombie crowds: three LODs (≈ 4.5k / 1.2k / 0.6k triangles), near ones cast with the 1.2k proxy (`CROWD_LOD`).
 - Terrain (both games): procgeo `heightField`, spacing grows toward the horizon.
-- Boss viewer: props merged with `bakeStatic`, rig with `bakeRigid`: 61 draw calls.
+- Boss viewer: props merged with `bakeStatic`, rig with `bakeRigid`: 61 draw calls. bastion3d builds the boss at
+  `BOSS_DETAIL` 0.5 (70k triangles per pass instead of 224k).
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play.
 - Pipelines after load (software WebGL): bastion3d 51, boss viewer 37. Per-material numbers are uniforms, so
   materials of one kind share a program; load time is shader compile, JS is under 0.5 s of it.
@@ -51,10 +52,10 @@ Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backen
 
 | Scenario | Draw calls | Triangles | Budget |
 |---|---|---|---|
-| Opening view, full detail | 82 | 3.65 M | desktop |
-| Opening view, cheapest step | 72 | 1.67 M | phone 150 / 3 M |
-| + 60 buildings, 30 soldiers, 300 zombies, cheapest | 100 | 2.40 M | phone 150 / 3 M |
-| + 3200 more zombies (≈ 3500), cheapest | 103 | 2.63 M | phone 150 / 3 M |
+| Opening view, full detail | 82 | 3.64 M | desktop |
+| Opening view, cheapest step | 71 | 1.67 M | phone 150 / 3 M |
+| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 118 | 2.54 M | phone 150 / 3 M |
+| + 3200 more zombies (≈ 3500), cheapest | 118 | 2.76 M | phone 150 / 3 M |
 
 Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 Hz step (zombie separation ≈ 55 %:
 ~19 hash candidates per query at ~5 ns each; a 1 m cell or Float32 copies did not help); flow rebuild ≈ 1.6 ms
@@ -67,19 +68,16 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, replay, save / load, restart without
   leaks, quality, cells, effects, model parts, sound graph, input, boss director).
 - Playwright 14 tests (~7 min; page errors, console errors and `THREE.*` warnings fail them): bastion3d smoke +
-  siege + horde budget (≤ 80 pipelines at load, none compiled during play, boss shown last; boss viewer too), no-WebGPU message, `#test-quick`,
+  siege + horde budget (≤ 80 pipelines at load, none compiled during play; boss viewer too), no-WebGPU message, `#test-quick`,
   mouse + keyboard, touch, determinism, replay, save / load, GPU leak on restart; boss smoke; template smoke +
   autosave / continue.
 
 ## Next
 
-1. Over budget (a bug): the boss (≈ 224k triangles per pass, main + shadow) with the 3500-zombie horde at the
-   cheapest step draws 3.07 M triangles (phone budget 3 M), so the e2e shows the boss after the horde's check. Give
-   `BruteRig` a segment-detail option for bastion3d (seen from RTS distance), then check the boss with the horde.
-2. Sim in a Worker: deferred until a step goes over budget (`docs/rules/architecture.md`, Workers).
-3. Tune `DETAIL` levels on real phones; check the WebGPU backend on a real GPU (`#test`, `@perf`) — the cloud only
+1. Sim in a Worker: deferred until a step goes over budget (`docs/rules/architecture.md`, Workers).
+2. Tune `DETAIL` levels on real phones; check the WebGPU backend on a real GPU (`#test`, `@perf`) — the cloud only
    runs the WebGL 2 backend.
-4. Zombie crowd via TSL compute: deferred like the Worker; filling the crowd instances for 3500 zombies costs
+3. Zombie crowd via TSL compute: deferred like the Worker; filling the crowd instances for 3500 zombies costs
    < 0.3 ms of JS per frame (CPU profile of the horde scenario: sim ≈ 3.8 ms, three's render ≈ 4.7 ms).
 
 ## Known issues / notes

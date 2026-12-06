@@ -5,7 +5,6 @@ import {
   expectInBudget,
   expectNoWebGPUMessage,
   expectPipelines,
-  nextFrames,
   openGame,
   PHONE_BUDGET,
   watchErrors,
@@ -17,7 +16,7 @@ test.describe('budget', () => {
   // counts depend on the aspect ratio, not the size (1280 × 800 vs 640 × 400: ±1 call); fewer pixels to software-render
   test.use({ viewport: { width: 640, height: 400 } });
   // one page for both scenarios: software WebGL pays the cold shader compile once per page
-  test('the opening view, a built-up base under siege and a 3500-zombie horde fit the budgets', async ({ page }) => {
+  test('the opening view, a base under siege by the boss and a 3500-zombie horde fit the budgets', async ({ page }) => {
     const errors = await watchErrors(page);
     // cloud browsers have no WebGPU adapter: run the WebGPU renderer on its WebGL 2 backend
     await openGame(page, 'bastion3d', '#webgl#perf');
@@ -33,15 +32,13 @@ test.describe('budget', () => {
     await expectInBudget(page, PHONE_BUDGET);
     expect(await addHorde(page, 3200)).toBeGreaterThan(3400);
     await expectInBudget(page, PHONE_BUDGET);
-    // its eye light stays in the scene while hidden: the light set, part of every lit pipeline, does not change
-    await addBoss(page);
     // warmUp compiled everything the siege shows: nothing compiles (stutters) during play
     await noNewPipelines();
     expect(errors).toEqual([]);
   });
 });
 
-/** New game with 60 buildings in rings around the keep, 30 soldiers, 300 zombies closing in (about 100 calls / 2.4 M). */
+/** New game: 60 buildings in rings around the keep, 30 soldiers, 300 zombies and the boss closing in (~110 calls). */
 function buildSiege(page: Page): Promise<number> {
   return page.evaluate(() => {
     const D = (window as unknown as { __dbg: SiegeDbg }).__dbg;
@@ -53,6 +50,8 @@ function buildSiege(page: Page): Promise<number> {
     }
     for (let i = 0; i < 30; i++) D.uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 6) - 3, 2 + Math.floor(i / 6));
     for (let i = 0; i < 300; i++) D.zSpawn(i % 3, Math.cos(i) * 30, Math.sin(i) * 30, true);
+    // the boss shows when bossId names a live zombie; its eye light, in the scene while hidden, recompiles nothing
+    D.G.bossId = D.Z.id[D.zSpawn(3, 24, 6, true)] ?? -1;
     return D.BLD.length;
   });
 }
@@ -67,15 +66,6 @@ function addHorde(page: Page, n: number): Promise<number> {
     }
     return D.Z.n;
   }, n);
-}
-
-/** Shows the boss (its model appears when bossId names a live zombie) and draws two frames with it. */
-async function addBoss(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const D = (window as unknown as { __dbg: SiegeDbg }).__dbg;
-    D.G.bossId = D.Z.id[D.zSpawn(3, 24, 6, true)] ?? -1;
-  });
-  await nextFrames(page, 2);
 }
 
 /** Debug handles the siege scenario uses (`window.__dbg`, main.ts). */

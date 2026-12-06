@@ -3,6 +3,7 @@
 import { fbm3, noise3, rng, smooth, TAU } from '@wc3dev/core';
 import { add, blobGeo, cone, joint, lumpy, spike, tubeGeo, V3, type Vec3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
+import { seg } from './detail.ts';
 import type { BruteMats } from './mats.ts';
 
 export interface BossJoints {
@@ -29,8 +30,15 @@ export function buildBossBody(M: BruteMats, root: THREE.Group): { J: BossJoints;
 }
 
 function buildHips(M: BruteMats, hips: THREE.Group): void {
-  add(hips, blobGeo(lumpy(0.88, 0.58, 0.7, 0.09, 2.2, 9), 96, 72), M.flesh, [0, 0.05, -0.02]);
-  add(hips, new THREE.TorusGeometry(0.86, 0.05, 12, 96), M.metalL, [0, 0.12, 0], [Math.PI / 2, 0, 0], [1, 0.82, 1]);
+  add(hips, blobGeo(lumpy(0.88, 0.58, 0.7, 0.09, 2.2, 9), seg(96), seg(72)), M.flesh, [0, 0.05, -0.02]);
+  add(
+    hips,
+    new THREE.TorusGeometry(0.86, 0.05, seg(12), seg(96)),
+    M.metalL,
+    [0, 0.12, 0],
+    [Math.PI / 2, 0, 0],
+    [1, 0.82, 1],
+  );
   trophySkull(M, hips, [0.82, -0.05, 0.25]).rotation.set(0.1, 0.9, 0.15);
   trophySkull(M, hips, [-0.8, -0.08, 0.3]).rotation.set(0.15, -0.8, -0.2);
 }
@@ -42,9 +50,10 @@ export function trophySkull(M: BruteMats, parent: THREE.Object3D, p: Vec3): THRE
     if (Y < -0.3) Y = -0.3 + (Y + 0.3) * 0.4;
     v.set(v.x * 0.8 * s, Y * 0.85 * s, v.z * s);
   };
-  add(g, blobGeo(skull, 40, 30), M.bone, [0, 0, 0], [0, 0, 0], 0.17);
-  for (const sx of [-1, 1]) add(g, new THREE.SphereGeometry(0.045, 12, 10), M.dark, [sx * 0.055, 0.02, 0.135]);
-  add(g, blobGeo(lumpy(0.6, 0.35, 0.7, 0.05), 24, 18), M.bone, [0, -0.1, 0.04], [0.2, 0, 0], 0.12);
+  add(g, blobGeo(skull, seg(40), seg(30)), M.bone, [0, 0, 0], [0, 0, 0], 0.17);
+  for (const sx of [-1, 1])
+    add(g, new THREE.SphereGeometry(0.045, seg(12), seg(10)), M.dark, [sx * 0.055, 0.02, 0.135]);
+  add(g, blobGeo(lumpy(0.6, 0.35, 0.7, 0.05), seg(24), seg(18)), M.bone, [0, -0.1, 0.04], [0.2, 0, 0], 0.12);
   return g;
 }
 
@@ -73,11 +82,11 @@ function tp(x: number, y: number, z: number, push = 0): THREE.Vector3 {
   return p.add(TC).addScaledVector(n, push);
 }
 function buildTorso(M: BruteMats, spine: THREE.Group): void {
-  add(spine, blobGeo(torsoDeform, 160, 120), M.flesh, TC.toArray());
+  add(spine, blobGeo(torsoDeform, seg(160), seg(120)), M.flesh, TC.toArray());
   for (const s of [-1, 1])
     add(
       spine,
-      blobGeo(lumpy(0.62, 0.42, 0.52, 0.1, 2.5, s * 4), 56, 40),
+      blobGeo(lumpy(0.62, 0.42, 0.52, 0.1, 2.5, s * 4), seg(56), seg(40)),
       M.flesh,
       [s * 0.6, 2.2, -0.14],
       [0, 0, s * -0.35],
@@ -97,7 +106,7 @@ function buildTorso(M: BruteMats, spine: THREE.Group): void {
   for (let k = 0; k < 16; k++) {
     const p = tp((r() - 0.5) * 1.7, r() * 1.5 - 0.5, -0.75 - r() * 0.4, -0.015);
     const s = 0.045 + r() * 0.07;
-    add(spine, new THREE.SphereGeometry(1, 16, 12), M.pus, p.toArray(), [0, 0, 0], [s, s * 0.8, s]);
+    add(spine, new THREE.SphereGeometry(1, seg(16), seg(12)), M.pus, p.toArray(), [0, 0, 0], [s, s * 0.8, s]);
   }
   bellyMaw(M, spine);
 }
@@ -105,7 +114,7 @@ function buildTorso(M: BruteMats, spine: THREE.Group): void {
 function bellyMaw(M: BruteMats, spine: THREE.Group): void {
   const wc = tp(Math.cos(0.7), -0.02, Math.sin(0.7));
   const wn = wc.clone().sub(TC).normalize();
-  const mouth = blobGeo(lumpy(0.42, 0.55, 0.3, 0.2, 3, 5), 40, 30);
+  const mouth = blobGeo(lumpy(0.42, 0.55, 0.3, 0.2, 3, 5), seg(40), seg(30));
   add(spine, mouth, M.mouth, wc.clone().addScaledVector(wn, -0.2).toArray(), [0, -0.7, 0]);
   for (let k = 0; k < 4; k++) {
     const y = 0.28 - k * 0.17;
@@ -119,7 +128,7 @@ function bellyMaw(M: BruteMats, spine: THREE.Group): void {
     }
     add(
       spine,
-      tubeGeo(pts, () => 0.045, { tub: 40, rad: 10, lump: 0.08, freq: 8, e: 0.05 }),
+      tubeGeo(pts, () => 0.045, { tub: seg(40), rad: seg(10), lump: 0.08, freq: 8, e: 0.05 }),
       M.bone,
     );
   }
@@ -132,7 +141,7 @@ function buildNeck(M: BruteMats, neck: THREE.Group): void {
   ];
   add(
     neck,
-    tubeGeo(pts, (t) => 0.38 - 0.08 * t, { lump: 0.12, freq: 3, rad: 36, tub: 28 }),
+    tubeGeo(pts, (t) => 0.38 - 0.08 * t, { lump: 0.12, freq: 3, rad: seg(36), tub: seg(28) }),
     M.flesh,
   );
 }
@@ -163,17 +172,17 @@ function sp(x: number, y: number, z: number, push = 0): THREE.Vector3 {
 }
 /** Skull, eyes, horns, eye glow light, mouth and upper teeth; returns the light (its intensity follows rage). */
 function buildHead(M: BruteMats, head: THREE.Group): THREE.PointLight {
-  add(head, blobGeo(skullDeform, 112, 84), M.flesh, HC.toArray());
+  add(head, blobGeo(skullDeform, seg(112), seg(84)), M.flesh, HC.toArray());
   for (const s of [-1, 1]) {
-    add(head, new THREE.SphereGeometry(0.085, 16, 12), M.dark, sp(s * 0.36, 0.2, 0.9, -0.05).toArray());
-    const eye = new THREE.SphereGeometry(0.05, 16, 12);
+    add(head, new THREE.SphereGeometry(0.085, seg(16), seg(12)), M.dark, sp(s * 0.36, 0.2, 0.9, -0.05).toArray());
+    const eye = new THREE.SphereGeometry(0.05, seg(16), seg(12));
     add(head, eye, M.eye, sp(s * 0.36, 0.2, 0.9, -0.035).toArray(), [0, 0, 0], [1, 0.7, 1], false);
     add(head, hornGeo(s), M.horn, [s * 0.25, 0.36, -0.02]);
   }
   const eyeLight = new THREE.PointLight(0xff6a20, 2.5, 3.5, 2);
   eyeLight.position.set(0, 0.25, 0.75);
   head.add(eyeLight);
-  add(head, blobGeo(lumpy(0.3, 0.13, 0.42, 0.1, 4), 40, 30), M.mouth, [0, -0.1, 0.36]);
+  add(head, blobGeo(lumpy(0.3, 0.13, 0.42, 0.1, 4), seg(40), seg(30)), M.mouth, [0, -0.1, 0.36]);
   for (let i = 0; i < 11; i++) {
     const a = -1.3 + (i / 10) * 2.6;
     const fang = Math.abs(Math.abs(a) - 0.55) < 0.15;
@@ -191,12 +200,19 @@ function hornGeo(s: number): THREE.BufferGeometry {
     [s * 0.78, 0.88, -1.02],
   ];
   const r = (t: number): number => 0.15 * (1 - t) ** 0.9 + 0.01;
-  return tubeGeo(pts, r, { tub: 80, rad: 24, ridge: 0.07, rf: 13, lump: 0.03, cap1: false, e: 0.06 });
+  return tubeGeo(pts, r, { tub: seg(80), rad: seg(24), ridge: 0.07, rf: 13, lump: 0.03, cap1: false, e: 0.06 });
 }
 function buildCrown(M: BruteMats, head: THREE.Group): void {
   const cr = joint(head, [0, 0.47, 0.04]);
   cr.rotation.x = -0.12;
-  add(cr, new THREE.TorusGeometry(0.31, 0.045, 12, 72), M.metalL, [0, 0, 0], [Math.PI / 2, 0, 0], [1, 1.15, 1]);
+  add(
+    cr,
+    new THREE.TorusGeometry(0.31, 0.045, seg(12), seg(72)),
+    M.metalL,
+    [0, 0, 0],
+    [Math.PI / 2, 0, 0],
+    [1, 1.15, 1],
+  );
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * TAU + Math.PI / 2;
     const x = 0.31 * Math.cos(a);
@@ -215,8 +231,8 @@ function buildJaw(M: BruteMats, jaw: THREE.Group): void {
     const s = 1 + 0.07 * fbm3(x * 3 + 2, y * 3, z * 3, 3);
     v.set(x * 0.4 * (1 - 0.35 * smooth(0, 1, z)) * s, y * 0.13 * s, z * 0.5 * s);
   };
-  add(jaw, blobGeo(shape, 80, 56), M.flesh, [0, -0.13, 0.3]);
-  add(jaw, blobGeo(lumpy(0.26, 0.05, 0.36, 0.1, 4), 28, 20), M.mouth, [0, -0.06, 0.32]);
+  add(jaw, blobGeo(shape, seg(80), seg(56)), M.flesh, [0, -0.13, 0.3]);
+  add(jaw, blobGeo(lumpy(0.26, 0.05, 0.36, 0.1, 4), seg(28), seg(20)), M.mouth, [0, -0.06, 0.32]);
   for (let i = 0; i < 10; i++) {
     const a = -1.25 + (i / 9) * 2.5;
     const fang = Math.abs(Math.abs(a) - 0.8) < 0.15;

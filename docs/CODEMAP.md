@@ -22,12 +22,13 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/brute/src/data/anim.ts` boss animation numbers: rest pose and attack / roar keyframe tables.
 - `packages/brute/src/data/breath.ts` particle pool def of the boss breath (shared by both games).
 - `packages/brute/src/data/mats.ts` surface settings of the boss materials (colours, noise, bump, roughness, glow).
+- `packages/brute/src/detail.ts` Mesh detail of a boss build: `seg(n)` scales segment counts inside `withDetail`.
 - `packages/brute/src/index.ts` public API.
 - `packages/brute/src/limbs.ts` boss arms (fingers, thumb, wrist chains) and legs (feet with claws).
 - `packages/brute/src/mats.ts` bruteMats: flesh, bone, horn, metal, mouth, dark, eye, gem, pus materials.
 - `packages/brute/src/poses.ts` boss poses: idle, walk cycle, attack, roar evaluated into a reused Pose.
 - `packages/brute/src/rig.ts` BruteRig: crossfaded poses, leg IK, chain sway, footstep / breath callbacks, `shown`.
-- `packages/brute/src/rig.test.ts` BruteRig tests: footsteps, act clock, crossfade back to idle, roar breath, hiding.
+- `packages/brute/src/rig.test.ts` BruteRig tests: footsteps, act clock, crossfade, roar breath, hiding, detail.
 - `packages/core/src/bucket-queue.test.ts` Tests: bucket queue order, widening, growth, clear.
 - `packages/core/src/bucket-queue.ts` Monotone bucket queue (Dial) with the min-heap API: O(1) for costs ≥ 1.
 - `packages/core/src/commands.test.ts` Tests: commands.

@@ -6,7 +6,8 @@ boss demo. Depends on core, procgeo, render, three.
 
 ```ts
 bruteMats(U: { uTime, uRage }): BruteMats            // one set per rig (the rig animates eye / pus)
-new BruteRig(ev: BossEvents, { mats, uTime, uRage })   // ev.step(footPos), ev.breath(mouthPos, forward)
+new BruteRig(ev: BossEvents, { mats, uTime, uRage, detail? }) // ev.step(footPos), ev.breath(mouthPos, forward);
+                                                        // detail: segment factor (0.5 ≈ ¼ of the triangles)
 rig.root: Group                                         // add to the scene; parts are one skinned mesh per material
 rig.play(act: 'idle' | 'walk' | 'attack' | 'roar')     // crossfades; idle / walk keep running
 rig.update(dt, moved)                                   // moved = metres walked since last update (walk phase)

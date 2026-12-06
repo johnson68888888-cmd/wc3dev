@@ -3,6 +3,7 @@ import { clamp, hypot, lerp } from '@wc3dev/core';
 import { bakeRigid, V3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 import { type BossJoints, buildBossBody } from './body.ts';
+import { withDetail } from './detail.ts';
 import { B_L1, B_L2, type BossArm, type BossLeg, buildArm, buildLeg } from './limbs.ts';
 import type { BruteMats } from './mats.ts';
 import { B_STRIDE, newPose, type Pose, poseAttack, poseIdle, poseRoar, poseWalk } from './poses.ts';
@@ -14,6 +15,8 @@ export interface BruteRigOpts {
   mats: BruteMats;
   uTime: Uniform;
   uRage: Uniform;
+  /** Segment-count factor of the model's geometry (default 1; 0.5 ≈ a quarter of the triangles, for distant views). */
+  detail?: number;
 }
 
 /** Look-only callbacks with world positions (reused vectors: copy to keep); gameplay moments are sim events. */
@@ -65,13 +68,15 @@ export class BruteRig {
     this.ev = ev;
     this.o = o;
     this.M = o.mats;
-    const { J, eyeLight } = buildBossBody(this.M, this.root);
-    this.J = J;
-    this.eyeLight = eyeLight;
-    this.armL = buildArm(this.M, J.spine, 1, this.chains);
-    this.armR = buildArm(this.M, J.spine, -1, this.chains);
-    this.legL = buildLeg(this.M, J.hips, 1);
-    this.legR = buildLeg(this.M, J.hips, -1);
+    const b = withDetail(o.detail ?? 1, () => {
+      const { J, eyeLight } = buildBossBody(this.M, this.root);
+      const arms = [buildArm(this.M, J.spine, 1, this.chains), buildArm(this.M, J.spine, -1, this.chains)] as const;
+      return { J, eyeLight, arms, legs: [buildLeg(this.M, J.hips, 1), buildLeg(this.M, J.hips, -1)] as const };
+    });
+    this.J = b.J;
+    this.eyeLight = b.eyeLight;
+    [this.armL, this.armR] = b.arms;
+    [this.legL, this.legR] = b.legs;
     this.bake();
     this.update(0, 0);
   }
