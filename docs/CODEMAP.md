@@ -41,6 +41,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/commands.ts` Commands: the only way state changes; validated, applied at step boundaries, recorded for replay.
 - `packages/core/src/events.test.ts` Tests: events.
 - `packages/core/src/events.ts` Per-step numeric event queue: sim emits, presentation drains.
+- `packages/core/src/grow.test.ts` Tests: grownCapacity and resized.
+- `packages/core/src/grow.ts` Growing typed-array stores: next capacity (grownCapacity) and a resized copy (resized).
 - `packages/core/src/hash.test.ts` Tests: hash.
 - `packages/core/src/hash.ts` State hashing (FNV-1a) for replay and save/load tests.
 - `packages/core/src/id.ts` `Id<Tag>` branded entity id type.

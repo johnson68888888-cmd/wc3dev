@@ -1,5 +1,5 @@
 // Monotone bucket queue (Dial's algorithm): O(1) push / pop by whole-number key, for Dijkstra with step costs ≥ 1.
-import { grownCapacity } from './math.ts';
+import { grownCapacity, resized } from './grow.ts';
 import type { MinHeap } from './min-heap.ts';
 
 /**
@@ -69,15 +69,9 @@ class Buckets implements MinHeap {
   }
   private grow(): void {
     const cap = grownCapacity(this.K.length);
-    const k = new Float32Array(cap);
-    const v = new Int32Array(cap);
-    const l = new Int32Array(cap);
-    k.set(this.K);
-    v.set(this.V);
-    l.set(this.link);
-    this.K = k;
-    this.V = v;
-    this.link = l;
+    this.K = resized(this.K, cap);
+    this.V = resized(this.V, cap);
+    this.link = resized(this.link, cap);
   }
 }
 
