@@ -7,5 +7,5 @@
     "allowJs": false
   },
   "include": [],
-  "files": ["src/sim.ts", "../../packages/core/src/index.ts"]
+  "files": ["src/sim.ts", "src/save.ts", "../../packages/core/src/index.ts"]
 }
