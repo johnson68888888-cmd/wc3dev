@@ -94,10 +94,9 @@ function buildingColor(key: string, wall: boolean): string {
 function drawBuildings(): void {
   for (const b of BLD) {
     if (!b.alive) continue;
-    const w = b.def.w * scale;
-    const s = Math.max(w, MM.buildingMin);
+    const s = Math.max(b.def.w * scale, MM.buildingMin);
     ctx.fillStyle = buildingColor(b.def.key, !!b.def.wall);
-    ctx.fillRect(px(b.x) - w / 2, px(b.z) - w / 2, s, s);
+    ctx.fillRect(px(b.x) - s / 2, px(b.z) - s / 2, s, s);
   }
 }
 
