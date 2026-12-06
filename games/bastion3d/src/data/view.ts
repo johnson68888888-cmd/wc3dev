@@ -149,6 +149,12 @@ export const SHADOW_BOX = { perDist: 0.95, min: 22, max: 80, step: 2 } as const;
 export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
 /** Without a first frame by then, the error overlay asks to reload, ms. */
 export const LOAD_TIMEOUT_MS = 25_000;
+/** Building placement: the range ring (a band from `inner` × radius to the radius, colour, opacity, y m) and, on
+ *  touch, the preview's start height as a fraction of the screen. */
+export const PLACE_VIEW = {
+  range: { inner: 0.985, color: [1.6, 0.9, 0.3], opacity: 0.7, y: 0.07 },
+  touchY: 0.45,
+} as const;
 /** Event presentation: the end screen opens `endWonMs` / `endLostMs` after the last event; at most one
  * soldier-rose message per `riseMsgGap` s; at most `wallDust` wall-upgrade puffs per event batch. */
 export const PRESENT = { endWonMs: 1500, endLostMs: 2500, riseMsgGap: 6, wallDust: 40 } as const;

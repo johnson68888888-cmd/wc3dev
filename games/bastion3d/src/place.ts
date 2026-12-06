@@ -9,6 +9,7 @@ import { BLD, type Building, type Footprint, footprint, placeCheck, sawPreview }
 import { groundAt, input, toScreen } from './camera.ts';
 import { command } from './commands.ts';
 import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey } from './data/buildings.ts';
+import { BUILDING_FX, PLACE_VIEW } from './data/view.ts';
 import { G } from './game-state.ts';
 import { CELL, cellIdx, gBld, gBlock, HALF, N, terrData } from './grid.ts';
 import { showPlaceTip } from './hud/place-tip.tsx';
@@ -30,22 +31,23 @@ export const place = {
   reason: '',
   fps: [] as PlaceFootprint[],
 };
+const RANGE = PLACE_VIEW.range;
 const ghost = new PlacementGhost(scene, { time: GU.uTime });
 const ghostModel = (key: BuildingKey): THREE.Object3D => {
   const g = modelFor(key);
   if (key === 'ballista') {
     const t = modelFor('ballistaTop');
-    t.position.y = 1.1;
+    t.position.y = BUILDING_FX.turret.y;
     g.add(t);
   }
   return g;
 };
 const rangeRing = new THREE.Mesh(
-  new THREE.RingGeometry(0.985, 1, 128).rotateX(-Math.PI / 2),
+  new THREE.RingGeometry(RANGE.inner, 1, 128).rotateX(-Math.PI / 2),
   new THREE.MeshBasicMaterial({
-    color: new THREE.Color(1.6, 0.9, 0.3),
+    color: new THREE.Color(...RANGE.color),
     transparent: true,
-    opacity: 0.7,
+    opacity: RANGE.opacity,
     depthWrite: false,
   }),
 );
@@ -66,7 +68,7 @@ export function startPlace(key: BuildingKey): void {
   if (input.pointer.touch) {
     // touch: preview starts mid-screen
     input.pointer.x = innerWidth / 2;
-    input.pointer.y = innerHeight * 0.45;
+    input.pointer.y = innerHeight * PLACE_VIEW.touchY;
   }
 }
 export function cancelPlace(): void {
@@ -127,7 +129,7 @@ export function placeUpdate(): void {
   const fp = place.fps[0];
   if (fp && (def.range || def.key === 'saw')) {
     rangeRing.visible = true;
-    rangeRing.position.set(fp.cx, 0.07, fp.cz);
+    rangeRing.position.set(fp.cx, RANGE.y, fp.cz);
     rangeRing.scale.setScalar(def.range || BLD_RULES.sawReach);
   } else rangeRing.visible = false;
   const trees = def.key === 'saw' && fp ? sawPreview(fp.cx, fp.cz) : -1;
@@ -140,7 +142,7 @@ function showSelectedRange(): void {
   const r = b?.alive && b.done ? (b.st.range ?? 0) : 0;
   rangeRing.visible = r > 0;
   if (!b || r <= 0) return;
-  rangeRing.position.set(b.x, 0.07, b.z);
+  rangeRing.position.set(b.x, RANGE.y, b.z);
   rangeRing.scale.setScalar(r);
 }
 
