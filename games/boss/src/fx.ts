@@ -16,7 +16,7 @@ export const FX = particles.pools;
 
 const shocks = SHOCKS.map((s) => {
   const rings = new ShockRings(1, s.look, 128);
-  scene.add(rings.group);
+  scene.add(rings.mesh);
   return { def: s, rings };
 });
 const flash = new THREE.PointLight(SLAM.lightColor, 0, SLAM.lightRange, 2);

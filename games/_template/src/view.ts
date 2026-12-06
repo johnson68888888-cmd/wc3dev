@@ -37,7 +37,7 @@ export function createView(renderer: THREE.WebGPURenderer, sim: Sim): View {
   const coins = coinMesh();
   scene.add(coins);
   const rings = new ShockRings(RING.pool, RING_LOOK);
-  scene.add(rings.group);
+  scene.add(rings.mesh);
   fitWindow(renderer, camera);
   // compile every pipeline (pooled rings included) behind the loading screen, not on first use
   warmUp(scene, () => renderer.render(scene, camera));

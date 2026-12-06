@@ -1,36 +1,40 @@
-// ShockRings: a pool of expanding ground rings with a noisy band (slams, blasts), one mesh per ring.
-import { length, positionGeometry, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
+// ShockRings: a pool of expanding ground rings with a noisy band (slams, blasts), one instanced draw per look.
+import { instancedDynamicBufferAttribute, length, positionGeometry, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { setInstance, showInstances, uploadFirst } from './instance.ts';
 import { sstep } from './math.ts';
 import { snoise } from './noise.ts';
 
-interface ShockMat {
-  mat: THREE.MeshBasicNodeMaterial;
-  /** 0 at the start of the ring, 1 when it has faded */
-  uT: THREE.UniformNode<'float', number>;
-}
-/** Noisy band for a unit disc in XZ; `inner` (0..1) sets where the band starts. */
-function shockMat(color: THREE.Color, blending: THREE.Blending, inner: number): ShockMat {
-  const uT = uniform(1);
-  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending, fog: false });
+/** Noisy band for a unit disc in XZ; `inner` (0..1) sets where the band starts; `ts`: per-instance progress, 0 at
+ *  the start of the ring, 1 when it has faded. */
+function shockMat(look: RingLook, ts: THREE.InstancedBufferAttribute): THREE.MeshBasicNodeMaterial {
+  const t = instancedDynamicBufferAttribute<'float'>(ts, 'float');
+  const mat = new THREE.MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: look.blending,
+    fog: false,
+  });
   const p = positionGeometry.xz;
   const r = length(p);
-  const n = snoise(vec3(p.mul(5), uT.mul(3)))
+  const n = snoise(vec3(p.mul(5), t.mul(3)))
     .mul(0.5)
     .add(0.5);
-  const band = smoothstep(uniform(inner), 0.93, r).mul(sstep(1, 0.94, r));
+  const band = smoothstep(uniform(look.inner), 0.93, r).mul(sstep(1, 0.94, r));
   // colour and inner edge as uniforms: rings of every look share one shader program
-  mat.colorNode = vec4(uniform(color), band.mul(uT.oneMinus()).mul(n.mul(0.45).add(0.55)));
-  return { mat, uT };
+  mat.colorNode = vec4(uniform(new THREE.Color(...look.color)), band.mul(t.oneMinus()).mul(n.mul(0.45).add(0.55)));
+  return mat;
 }
 
-interface Ring extends ShockMat {
-  m: THREE.Mesh;
+interface Ring {
+  x: number;
+  y: number;
+  z: number;
+  /** 0 when fired, 1 when faded */
   t: number;
   life: number;
   size: number;
 }
-
 /** A ring look: colour (may exceed 1 for bloom), blending, and where the band starts (0..1, so 1 - inner is its
  * width). Shared looks: HOT_RING, DUST_RING. */
 export interface RingLook {
@@ -39,44 +43,52 @@ export interface RingLook {
   readonly inner: number;
 }
 
-/** Rings of one look; `fire` reuses the oldest. Add `.group` to the scene and call `step(dt)` each frame. */
+/** Rings of one look; `fire` reuses the oldest. Add `.mesh` to the scene and call `step(dt)` each frame. */
 export class ShockRings {
-  readonly group = new THREE.Group();
+  readonly mesh: THREE.InstancedMesh;
   private readonly rings: Ring[];
+  private readonly ts: THREE.InstancedBufferAttribute;
   private next = 0;
+  private fired = false;
 
   constructor(n: number, look: RingLook, segments = 96) {
-    const color = new THREE.Color(...look.color);
     const geo = new THREE.CircleGeometry(1, segments).rotateX(-Math.PI / 2);
-    this.rings = Array.from({ length: n }, () => {
-      const r = { ...shockMat(color, look.blending, look.inner), t: 1, life: 1, size: 1 };
-      const m = new THREE.Mesh(geo, r.mat);
-      m.visible = false;
-      m.renderOrder = 2;
-      this.group.add(m);
-      return { ...r, m };
-    });
+    this.ts = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
+    this.mesh = new THREE.InstancedMesh(geo, shockMat(look, this.ts), n);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 2;
+    showInstances(this.mesh, 0);
+    this.rings = Array.from({ length: n }, () => ({ x: 0, y: 0, z: 0, t: 1, life: 1, size: 1 }));
   }
 
   /** A ring centred at (x, y, z) growing to radius `size` over `life` seconds. */
   fire(x: number, y: number, z: number, size: number, life: number): void {
     const r = this.rings[this.next];
     this.next = (this.next + 1) % this.rings.length;
+    r.x = x;
+    r.y = y;
+    r.z = z;
     r.t = 0;
     r.size = size;
     r.life = life;
-    r.m.position.set(x, y, z);
-    r.m.visible = true;
+    this.fired = true;
   }
 
+  /** Advances the rings and draws the live ones. */
   step(dt: number): void {
+    if (!this.fired && !this.mesh.visible) return;
+    this.fired = false;
+    const ts = this.ts.array as Float32Array;
+    let k = 0;
     for (const r of this.rings) {
-      if (!r.m.visible) continue;
+      if (r.t >= 1) continue;
       r.t += dt / r.life;
-      const e = 1 - (1 - Math.min(1, r.t)) ** 3;
-      r.m.scale.setScalar(r.size * e + 0.3);
-      r.uT.value = Math.min(1, r.t);
-      if (r.t >= 1) r.m.visible = false;
+      if (r.t >= 1) continue;
+      const e = 1 - (1 - r.t) ** 3;
+      setInstance(this.mesh, k, r.x, r.y, r.z, 0, r.size * e + 0.3);
+      ts[k++] = r.t;
     }
+    showInstances(this.mesh, k);
+    uploadFirst(this.ts, k);
   }
 }

@@ -164,8 +164,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/quality.ts` autoQuality: median frame time steps render scale and detail down, probes back up.
 - `packages/render/src/release.test.ts` release reaches the whole subtree and leaves shared geometry / materials alone.
 - `packages/render/src/release.ts` release(root): dispose events so the renderer frees per-object state of dropped meshes.
-- `packages/render/src/shock-rings.test.ts` ShockRings: growth, hiding after life, oldest-slot reuse.
-- `packages/render/src/shock-rings.ts` ShockRings: pool of expanding noisy-band ground rings (slams, blasts).
+- `packages/render/src/shock-rings.test.ts` ShockRings: growth, hiding after life, oldest-slot reuse, live rings drawn.
+- `packages/render/src/shock-rings.ts` ShockRings: pool of expanding noisy-band ground rings (slams, blasts), one draw.
 - `packages/render/src/sky.ts` nightSky: moon, stars, clouds and fog horizon dome that follows the camera.
 - `packages/render/src/stage.ts` nightStage: tone mapping, fog, env light, hemi, shadowed moon, key light, sky dome; follow().
 - `packages/render/src/surf-mat.ts` surfMat: procedural noise surfaces (veins, cracks, rust, glow) with time / rage uniforms.

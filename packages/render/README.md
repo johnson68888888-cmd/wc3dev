@@ -18,7 +18,7 @@ surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise surfac
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, fog, env, hemi, shadowed moon, key light, sky dome (follows the camera); numbers: STAGE table
 gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline
-new ShockRings(n, RingLook /* HOT_RING, DUST_RING */, segments?) // .group; fire(x, y, z, size, life), step(dt)
+new ShockRings(n, RingLook /* HOT_RING, DUST_RING */, segments?) // .mesh (1 draw); fire(x, y, z, size, life), step(dt)
 new Debris(geo, mat, n, rng, grav?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
 new Flames(time, max, w, h) // .mesh; push(x, y, z, s, seed, eye) per flame, end(): 1 draw; SPARKS / EMBERS pool defs
 new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow?, shadowLayer? }) // .group; add(key)

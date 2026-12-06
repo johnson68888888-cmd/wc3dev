@@ -15,7 +15,7 @@ import { GU, IMPACTS } from './uniforms.ts';
 const { hot: HOT, dust: DUST, flash: FLASH, debris: DEBRIS, decal: DECAL } = IMPACT;
 const hotRings = new ShockRings(IMPACT.rings, HOT_RING);
 const dustRings = new ShockRings(IMPACT.rings, DUST_RING);
-scene.add(hotRings.group, dustRings.group);
+scene.add(hotRings.mesh, dustRings.mesh);
 /** Dust ring (and a hot inner ring unless `hot` is false). */
 export function fxShock(x: number, z: number, size: number, hot = true): void {
   if (hot) hotRings.fire(x, HOT.y, z, size, HOT.life);
