@@ -99,7 +99,7 @@ class Store<S extends Schema> implements SoA<S> {
   }
 
   private grow(): void {
-    this.capacity *= 2;
+    this.capacity = Math.max(4, this.capacity * 2);
     const cap = this.capacity;
     const next = {} as Columns<S>;
     for (const k in this.schema) {

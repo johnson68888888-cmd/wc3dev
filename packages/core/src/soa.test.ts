@@ -39,3 +39,12 @@ it('save / load restores the slots, and later allocs reuse slots in the original
   expect([...t.alive.subarray(0, 5)]).toEqual([1, 0, 1, 0, 1]);
   expect([t.alloc(), t.alloc(), t.alloc()]).toEqual([s.alloc(), s.alloc(), s.alloc()]);
 });
+
+it('a store created empty grows on alloc and on load', () => {
+  const s = createSoA({ x: Float32Array }, 0);
+  const i = s.alloc(); // cols are replaced when alloc grows the store: read them after
+  s.cols.x[i] = 2;
+  const t = createSoA({ x: Float32Array }, 0);
+  t.load(s.save());
+  expect([t.count, t.cols.x[0]]).toEqual([1, 2]);
+});
