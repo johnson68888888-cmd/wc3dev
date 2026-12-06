@@ -4,6 +4,16 @@ import type { NightStageOpts } from '@wc3dev/render';
 
 /** Terrain grid (procgeo heightField), m: fine over the map (bumps of a few cm), coarsening over the hills. */
 export const GROUND = { half: 240, inner: 100, step: 2, outerStep: 4 } as const satisfies FieldGrid;
+/** Terrain height, m: `bump` × noise(xz × `bumpK`) everywhere; hills of `base` ± `amp` × noise(xz × `hillK`) rise
+ *  between `from` and `full` m out (square distance). */
+export const HILLS = { bump: 0.06, bumpK: 0.4, from: 100, full: 170, hillK: 0.02, amp: 14, base: 7 } as const;
+/** Ground shading: territory tint (× `tint` + `lift`) and border line colour; impact crack glow colour. */
+export const GROUND_LOOK = {
+  tint: [0.75, 1, 1.45],
+  lift: [0, 0.012, 0.03],
+  line: [0.25, 0.6, 1.4],
+  crack: [4, 1.3, 0.25],
+} as const;
 
 export const FOREST = {
   /** Cell edge, m: each cell is culled on its own in the main and shadow passes. */

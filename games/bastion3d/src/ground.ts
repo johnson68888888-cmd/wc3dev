@@ -20,7 +20,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
-import { GROUND } from './data/view.ts';
+import { GROUND, GROUND_LOOK, HILLS } from './data/view.ts';
 import { HALF } from './grid.ts';
 import { scene } from './render.ts';
 import { mapUV, siteTex, terrTex } from './site.ts';
@@ -35,7 +35,9 @@ type V4 = THREE.Node<'vec4'>;
 /** Terrain height: flat playable map, hills rising beyond it. */
 export function groundH(x: number, z: number): number {
   const e = Math.max(Math.abs(x), Math.abs(z));
-  return 0.06 * fbm3(x * 0.4, 0, z * 0.4, 2) + smooth(100, 170, e) * (fbm3(x * 0.02, 5, z * 0.02, 3) * 14 + 7);
+  const H = HILLS;
+  const bump = H.bump * fbm3(x * H.bumpK, 0, z * H.bumpK, 2);
+  return bump + smooth(H.from, H.full, e) * (fbm3(x * H.hillK, 5, z * H.hillK, 3) * H.amp + H.base);
 }
 
 const xz = positionWorld.xz;
@@ -83,7 +85,11 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   const hit = impactCracks(col, xz, GU.uTime, IMPACTS).toVar();
   const terr = texture(terrTex, mapUV(xz)).r;
   const show = GU.uShowTerr;
-  col = mix(hit.rgb, hit.rgb.mul(vec3(0.75, 1, 1.45)).add(vec3(0, 0.012, 0.03)), smoothstep(0.3, 0.55, terr).mul(show));
+  col = mix(
+    hit.rgb,
+    hit.rgb.mul(vec3(...GROUND_LOOK.tint)).add(vec3(...GROUND_LOOK.lift)),
+    smoothstep(0.3, 0.55, terr).mul(show),
+  );
   m.colorNode = opaque(col.mul(mix(0.55, 1, inMapE)));
   m.roughnessNode = clamp(accN.a.mul(0.45).add(0.55), 0.2, 1);
   const tn = accN.xyz.mul(2).sub(1);
@@ -93,9 +99,9 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   const line = smoothstep(0.3, 0.45, terr)
     .mul(sstep(0.6, 0.45, terr))
     .mul(show);
-  m.emissiveNode = vec3(4, 1.3, 0.25)
+  m.emissiveNode = vec3(...GROUND_LOOK.crack)
     .mul(hit.a)
-    .add(vec3(0.25, 0.6, 1.4).mul(line));
+    .add(vec3(...GROUND_LOOK.line).mul(line));
   return m;
 }
 
