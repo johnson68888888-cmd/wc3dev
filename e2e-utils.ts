@@ -17,7 +17,7 @@ export async function openGame(page: Page, name: string, hash = ''): Promise<voi
 const pageErrors = new WeakMap<Page, string[]>();
 const pageConsole = new WeakMap<Page, string[]>();
 
-/** Collects page errors, console errors and three.js warnings; blocks web fonts so tests don't depend on the network. */
+/** Collects page errors, console errors and three.js warnings; blocks web fonts, so tests don't need the network. */
 export async function watchErrors(page: Page): Promise<string[]> {
   const errors: string[] = [];
   const recent: string[] = [];

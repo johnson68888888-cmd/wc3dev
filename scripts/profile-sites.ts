@@ -18,7 +18,7 @@ export interface CpuProfile {
 const site = (f: { functionName: string; lineNumber: number }): string =>
   `${f.functionName || '(anon)'}:${f.lineNumber + 1}`;
 
-/** Self bytes per "function:line <- caller", and their sum; frames of the function named `skip` (and below) left out. */
+/** Self bytes per "function:line <- caller", and their sum; frames of the function named `skip` (and below) skipped. */
 export function heapSites(head: ProfileNode, skip = ''): { self: Map<string, number>; total: number } {
   const self = new Map<string, number>();
   let total = 0;

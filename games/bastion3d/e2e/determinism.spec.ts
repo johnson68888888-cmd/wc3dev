@@ -41,9 +41,15 @@ test('replaying the command log from the seed reproduces the game', async ({ pag
     for (let i = 0; i < 2400; i++) {
       if (i === 0) why.push(d.command({ t: 'build', key: 'tower', x: 7, z: 7 }));
       if (i === 60) why.push(d.command({ t: 'build', key: 'house', x: -8, z: 6 }));
-      if (i === 300) why.push(d.command({ t: 'order', ids: d.SOL.filter((s) => s.alive).map((s) => s.id), x: 10, z: 10 }));
+      if (i === 300) {
+        const ids = d.SOL.filter((s) => s.alive).map((s) => s.id);
+        why.push(d.command({ t: 'order', ids, x: 10, z: 10 }));
+      }
       if (i === 400) why.push(d.command({ t: 'callWave' }));
-      if (i === 900) why.push(d.command({ t: 'demolish', id: d.BLD.findLast((b) => b.alive && b.def.key === 'house').id }));
+      if (i === 900) {
+        const house = d.BLD.findLast((b) => b.alive && b.def.key === 'house');
+        why.push(d.command({ t: 'demolish', id: house.id }));
+      }
       d.simStep(1 / d.SIM_HZ);
     }
     const log = structuredClone(d.CMD.log);

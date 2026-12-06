@@ -1,4 +1,5 @@
-// Game-level numbers: starting resources, economy tick, wave schedule and mix, dormant clusters, projectile flight. Balance changes go here.
+// Game-level numbers: starting resources, economy tick, wave schedule and mix, dormant clusters, projectile flight.
+// Balance changes go here.
 
 export const START = { gold: 250, wood: 150 } as const;
 /** Rangers standing in front of the command centre at the start. */

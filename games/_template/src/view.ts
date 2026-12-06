@@ -1,4 +1,4 @@
-// Template view: WebGPU scene drawn from the world (player interpolated between steps), TSL materials, pooled pickup rings.
+// Template view: WebGPU scene drawn from the world (player interpolated between steps), TSL materials, pickup rings.
 import { fitWindow, groundPicker, setInstance, showInstances, warmUp } from '@wc3dev/render';
 import { color, floor, mix, positionWorld, sin, time } from 'three/tsl';
 import * as THREE from 'three/webgpu';

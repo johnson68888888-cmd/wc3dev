@@ -1,4 +1,5 @@
-/* Base: palette variables, page, canvas, HUD layer, buttons, numbers. Layout: full-bleed battlefield, resource strip on top, build bar + selection + minimap along the bottom. */
+/* Base: palette variables, page, canvas, HUD layer, buttons, numbers.
+   Layout: full-bleed battlefield, resource strip on top, build bar + selection + minimap along the bottom. */
 :root {
   --ground: #07090c;
   --panel: rgba(14, 16, 18, 0.78);

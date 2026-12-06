@@ -14,7 +14,8 @@ export function uRgb(c: readonly [number, number, number]): THREE.UniformNode<'c
 
 /**
  * Opaque colour: vec4(rgb, 1) whose `.a` is the constant 1. three's shadow pass reads only `colorNode.a`, and a
- * swizzle of vec4(rgb, 1) still evaluates rgb, so every noise-coloured material would get its own costly shadow program.
+ * swizzle of vec4(rgb, 1) still evaluates rgb, so every noise-coloured material would get its own costly shadow
+ * program.
  */
 export function opaque(rgb: THREE.Node<'vec3'>): THREE.Node<'vec4'> {
   const c = vec4(rgb, 1);

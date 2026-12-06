@@ -1,4 +1,4 @@
-// Template save / load: a structured-clone round trip continues exactly like the original game, restarts replay its seed.
+// Template save / load: a structured-clone round trip continues exactly like the original; restarts replay the seed.
 import { describe, expect, it } from 'vitest';
 import { loadSave, type Save, saveSim } from './save.ts';
 import { createSim, GAME, type Sim } from './sim.ts';

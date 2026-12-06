@@ -1,4 +1,5 @@
-// Particle pools: pointPools table, emit ring wrap, burst ranges, gravity / drag / floor bounce, fade in and out, live count, hidden and idle when empty.
+// Particle pools: pointPools table, emit ring wrap, burst ranges, gravity / drag / floor bounce, fade in and out,
+// live count, hidden and idle when empty.
 import { AdditiveBlending, Color } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { burst, emit, makePoints, motion, pointPools, stepPoints } from './particles.ts';

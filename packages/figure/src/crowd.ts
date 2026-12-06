@@ -49,7 +49,8 @@ export interface CrowdMember {
 }
 
 /**
- * One crowd mesh (add `group` to the scene); fill `next` and add() per visible member between begin() and end() each frame.
+ * One crowd mesh (add `group` to the scene); each frame, fill `next` and add() per visible member between begin() and
+ * end().
  * Its material places the instances: `crowdPosition` for `positionNode`.
  */
 export class Crowd {

@@ -1,4 +1,4 @@
-/* Messages, bottom row (selection panel, build bar, minimap), tooltip, box select, touch confirm bar, touch-only help. */
+/* Messages, bottom row (selection panel, build bar, minimap), tooltip, box select, touch confirm bar, touch help. */
 #msgs {
   left: 50%;
   transform: translateX(-50%);

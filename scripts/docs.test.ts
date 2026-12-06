@@ -1,7 +1,7 @@
 // Repository rules from CLAUDE.md: purpose line atop every source file, CODEMAP lists them all, short package READMEs,
 // docs name only files that exist, the stack table's versions are the installed ones,
-// performance.md budgets are the e2e and bench constants, Markdown lines fit in 120 characters, CLAUDE.md maps every
-// package and game.
+// performance.md budgets are the e2e and bench constants, source and Markdown lines fit in 120 characters, CLAUDE.md
+// maps every package and game.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -48,14 +48,14 @@ test('package READMEs stay within 40 lines and name every exported value', () =>
   }
 });
 
-test('Markdown lines fit in 120 characters (CODEMAP is one line per file; tables are one line per row)', () => {
-  const long = markdown
-    .filter((d) => d !== 'docs/CODEMAP.md')
-    .flatMap((d) =>
-      readFileSync(d, 'utf8')
-        .split('\n')
-        .flatMap((line, i) => (line.length > 120 && !line.startsWith('|') ? [`${d}:${i + 1}`] : [])),
-    );
+test('lines fit in 120 characters (Biome wraps code, not comments, strings or Markdown)', () => {
+  // CODEMAP is one line per file and a table row is one line
+  const docs = markdown.filter((d) => d !== 'docs/CODEMAP.md');
+  const long = [...files, ...docs].flatMap((f) =>
+    readFileSync(f, 'utf8')
+      .split('\n')
+      .flatMap((line, i) => (line.length > 120 && !line.startsWith('|') ? [`${f}:${i + 1}`] : [])),
+  );
   expect(long).toEqual([]);
 });
 

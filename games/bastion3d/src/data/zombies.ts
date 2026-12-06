@@ -93,7 +93,8 @@ export const ZOMBIE = {
   /** crowding may always shove this far per step, m (so a packed crowd still untangles) */
   pushMin: 0.02,
 } as const satisfies Record<string, number>;
-/** Boss behaviour. Timings match the boss animation (boss-poses.ts, data/boss-anim.ts): the view plays what the sim decides. */
+/** Boss behaviour. Timings match the boss animation (boss-poses.ts, data/boss-anim.ts): the view plays what the sim
+ *  decides. */
 export const BOSS_DEF = {
   /** model scale; the sim uses it for nothing but the view's step length */
   scale: 1.35,

@@ -14,7 +14,7 @@ export const gBld = new Int32Array(NN).fill(-1);
 export const gClaim = new Int32Array(NN).fill(-1);
 /** 255 where the player may build */
 export const terrData = new Uint8Array(NN);
-/** Bumped by the sim: ver on footprint changes, terrVer on territory, wallVer on any wall change. Views redraw on change. */
+/** Bumped by the sim: ver on footprint changes, terrVer on territory, wallVer on any wall change; views redraw then. */
 export const LAYOUT = { ver: 0, terrVer: 0, wallVer: 0 };
 /** Flow field upkeep: recompute when dirty (layout changed); soft = wall hp changed, recompute soon. */
 export const FLOW = { dirty: true, last: -1, soft: false, softT: 0 };

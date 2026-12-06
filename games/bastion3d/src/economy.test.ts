@@ -63,7 +63,7 @@ test('sawmill: produces wood near trees, two mills share no tree, demolish frees
   expect(s2.woodRate).toBe(sawWoodRate(s2.trees.length));
 });
 
-test('sawmill yield: one wood per treesPerWood trees, trees beyond the cap and wood beyond sawWood do not count', () => {
+test('sawmill yield: one wood per treesPerWood trees; trees past the cap and wood past sawWood do not count', () => {
   const R = BLD_RULES;
   expect(sawWoodRate(R.treesPerWood - 1)).toBe(0);
   expect(sawWoodRate(R.treesPerWood * 2)).toBe(2);

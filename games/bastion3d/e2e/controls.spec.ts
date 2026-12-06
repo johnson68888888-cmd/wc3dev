@@ -6,7 +6,7 @@ type Pt = [number, number];
 const ev = <T>(page: Page, js: string): Promise<T> => page.evaluate(js) as Promise<T>;
 const frames = (page: Page): Promise<void> => nextFrames(page, 2);
 
-/** Opens the game with GPU drawing skipped (#nodraw: logic, camera and DOM still run), starts it paused, camera settled. */
+/** Opens the game without GPU drawing (#nodraw: logic, camera and DOM still run), started paused, camera settled. */
 async function open(page: Page, start: (sel: string) => Promise<void>): Promise<string[]> {
   const errors = await watchErrors(page);
   await openGame(page, 'bastion3d', '#nodraw');

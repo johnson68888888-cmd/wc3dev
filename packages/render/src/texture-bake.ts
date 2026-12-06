@@ -35,7 +35,7 @@ export function bakeTarget(
   return t;
 }
 
-/** Renders `out` (a colour node of uv(); an outputStruct for MRT targets) into every texel of `target` (layer `layer`). */
+/** Renders `out` (a colour node of uv(); an outputStruct for MRT targets) into every texel of `target`'s `layer`. */
 export function bakePass(renderer: THREE.WebGPURenderer, target: THREE.RenderTarget, out: THREE.Node, layer = 0): void {
   const m = new THREE.MeshBasicNodeMaterial({ fog: false, depthTest: false, depthWrite: false });
   m.fragmentNode = out;
