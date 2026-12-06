@@ -1,4 +1,5 @@
-// Creates games/<name> from games/_template: copies the files, renames `_template` everywhere, installs.
+// Creates games/<name> from games/_template: copies the files, renames `_template` everywhere, lists the new files in
+// docs/CODEMAP.md, gives its e2e specs a CI group, installs.
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -17,6 +18,25 @@ export function copyTemplate(name: string, dir: string): void {
   }
 }
 
+/** CODEMAP with the template's section copied for `name` at the end (the new files start with the same purposes). */
+export function codemapWith(codemap: string, name: string): string {
+  const section = /^## games\/_template\n[\s\S]*?(?=^## |(?![\s\S]))/m.exec(codemap)?.[0];
+  if (!section) throw new Error('docs/CODEMAP.md has no "## games/_template" section');
+  return `${codemap.trimEnd()}\n\n${section.replaceAll('_template', name).trimEnd()}\n`;
+}
+
+/** CI workflow with an e2e group of its own for `name`'s specs, after the last group. */
+export function ciWith(ci: string, name: string): string {
+  const groups = [...ci.matchAll(/^( *)- \{ part: .+ \}$/gm)];
+  const last = groups.at(-1);
+  if (!last) throw new Error('no e2e matrix groups in the CI workflow');
+  const at = last.index + last[0].length;
+  return `${ci.slice(0, at)}\n${last[1]}- { part: ${name}, args: ${name}/e2e }${ci.slice(at)}`;
+}
+
+const CODEMAP = 'docs/CODEMAP.md';
+const CI = '.github/workflows/ci.yml';
+
 if (import.meta.main) {
   const name = process.argv[2];
   if (!name || !/^[a-z][a-z0-9-]*$/.test(name)) {
@@ -29,6 +49,8 @@ if (import.meta.main) {
     process.exit(1);
   }
   copyTemplate(name, dir);
+  writeFileSync(CODEMAP, codemapWith(readFileSync(CODEMAP, 'utf8'), name));
+  writeFileSync(CI, ciWith(readFileSync(CI, 'utf8'), name));
   execFileSync('npm', ['install'], { stdio: 'inherit' });
   console.log(`created ${dir}: npm run dev -w @wc3dev/${name}`);
 }

@@ -19,8 +19,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `scripts/docs.test.ts` Vitest: purpose line atop each source file, CODEMAP complete and current, package READMEs ≤ 40
   lines naming every exported value, file names in Markdown docs exist.
 - `scripts/rules.test.ts` Vitest: CLAUDE.md code rules by text scan (package layering, no HTML strings / GLSL, input in one place, e2e specs in CI, no commented-out code or bare state codes, a sim bench per game, window writes only for `__` debug handles).
-- `scripts/new-game.ts` `npm run new-game <name>`: copies games/_template to games/<name>, renames `_template` in every file, installs.
-- `scripts/new-game.test.ts` Vitest: the copy leaves no `_template` behind and skips node_modules.
+- `scripts/new-game.ts` `npm run new-game <name>`: copies games/_template to games/<name>, renames `_template` in every file, adds its CODEMAP section and a CI e2e group, installs.
+- `scripts/new-game.test.ts` Vitest: the copy leaves no `_template` behind, skips node_modules, is listed in CODEMAP and gets a CI e2e group.
 
 ## packages
 - `packages/brute/README.md` @wc3dev/brute API and example.
