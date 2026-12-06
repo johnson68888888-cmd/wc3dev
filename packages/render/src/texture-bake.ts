@@ -39,11 +39,15 @@ export function bakeTarget(
 export function bakePass(renderer: THREE.WebGPURenderer, target: THREE.RenderTarget, out: THREE.Node, layer = 0): void {
   const m = new THREE.MeshBasicNodeMaterial({ fog: false, depthTest: false, depthWrite: false });
   m.fragmentNode = out;
+  drawQuad(renderer, target, m, layer);
+  m.dispose();
+}
+
+function drawQuad(renderer: THREE.WebGPURenderer, target: THREE.RenderTarget, m: THREE.Material, layer: number): void {
   quad.material = m;
   renderer.setRenderTarget(target, layer);
   quad.render(renderer);
   renderer.setRenderTarget(null);
-  m.dispose();
 }
 
 /** alb: rgb = sqrt(albedo), a = height (or alpha); nrm: rgb = tangent-space normal, a = roughness. */
@@ -65,25 +69,55 @@ function bakeInto(
   const i = layer ?? 0;
   // one pass evaluates the pattern into both targets, so each pattern compiles once
   bakePass(renderer, T, outputStruct(vec4(sqrt(clamp(p.alb, 0, 1)), clamp(p.h, 0, 1)), vec4(clamp(p.r, 0, 1))), i);
-  bakePass(renderer, N, normalPass(T, nstr, layer), i);
+  const n = normalPass(T, layer !== null);
+  n.tx.value = 1 / T.width;
+  n.k.value = (nstr * T.width) / 256;
+  n.li.value = i;
+  n.h.value = T.textures[0] as THREE.Texture;
+  n.r.value = T.textures[1] as THREE.Texture;
+  drawQuad(renderer, N, n.m, i);
 }
 
-/** Normal (rgb) from the baked height's slopes, roughness (a) from the scratch; its inputs are uniforms, so every
- * pattern shares this program. */
-function normalPass(T: THREE.RenderTarget, nstr: number, layer: number | null): THREE.Node<'vec4'> {
-  const tx = uniform(1 / T.width);
-  const k = uniform((nstr * T.width) / 256);
-  const li = uniform(layer ?? 0, 'int');
-  const at = (tex: THREE.Texture | undefined, d: THREE.Node<'vec2'>) => {
-    const t = texture(tex, uv().add(d));
-    return layer === null ? t : t.depth(li);
+/** The normal pass of one target kind and its inputs (set per bake). */
+interface NormalPass {
+  m: THREE.MeshBasicNodeMaterial;
+  tx: THREE.UniformNode<'float', number>;
+  k: THREE.UniformNode<'float', number>;
+  li: THREE.UniformNode<'int', number>;
+  h: THREE.TextureNode;
+  r: THREE.TextureNode;
+}
+const normalPasses = new Map<boolean, NormalPass>();
+
+/**
+ * Normal (rgb) from the baked height's slopes, roughness (a) from the scratch. One material per kind (2D / array
+ * targets) for every bake: a material disposed after its pass would release its program, so the next bake would
+ * compile the same code again.
+ */
+function normalPass(T: THREE.RenderTarget, array: boolean): NormalPass {
+  const had = normalPasses.get(array);
+  if (had) return had;
+  const n: NormalPass = {
+    m: new THREE.MeshBasicNodeMaterial({ fog: false, depthTest: false, depthWrite: false }),
+    tx: uniform(1),
+    k: uniform(1),
+    li: uniform(0, 'int'),
+    h: texture(T.textures[0]),
+    r: texture(T.textures[1]),
   };
-  const h = (dx: THREE.Node<'float'>, dy: THREE.Node<'float'>) => at(T.textures[0], vec2(dx, dy)).a;
+  const at = (tex: THREE.TextureNode, d: THREE.Node<'vec2'>) => {
+    const t = tex.sample(uv().add(d));
+    return array ? t.depth(n.li) : t;
+  };
+  const h = (dx: THREE.Node<'float'>, dy: THREE.Node<'float'>) => at(n.h, vec2(dx, dy)).a;
   const zero = float(0);
-  const n = normalize(
+  const { tx, k } = n;
+  const nrm = normalize(
     vec3(h(tx.negate(), zero).sub(h(tx, zero)).mul(k), h(zero, tx.negate()).sub(h(zero, tx)).mul(k), 1),
   );
-  return vec4(n.mul(0.5).add(0.5), at(T.textures[1], vec2(0, 0)).r);
+  n.m.fragmentNode = vec4(nrm.mul(0.5).add(0.5), at(n.r, vec2(0, 0)).r);
+  normalPasses.set(array, n);
+  return n;
 }
 
 /** Albedo target with a roughness scratch texture, and the normal target. */
