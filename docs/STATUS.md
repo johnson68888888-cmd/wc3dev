@@ -56,7 +56,7 @@ Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backen
 
 | Scenario | Draw calls | Triangles | Budget |
 |---|---|---|---|
-| Opening view, full detail | 82 | 3.64 M | desktop |
+| Opening view, full detail | 82 | 3.65 M | desktop |
 | Opening view, cheapest step | 72 | 1.67 M | phone 150 / 3 M |
 | + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 120 | 2.54 M | phone 150 / 3 M |
 | + 3200 more zombies (≈ 3500), cheapest | 118 | 2.76 M | phone 150 / 3 M |
