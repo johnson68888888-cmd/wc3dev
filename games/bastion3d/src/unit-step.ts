@@ -1,5 +1,5 @@
 // Soldier step: targeting and shooting, path following, crowd pushing, sliding movement, infection, training.
-import { angDiff, hypot, rearm, TAU } from '@wc3dev/core';
+import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
 import { SOLDIER } from './data/units.ts';
 import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
@@ -68,7 +68,7 @@ function pickTarget(s: Soldier): number {
 /** Stop, turn and shoot (attack-move). */
 function shoot(s: Soldier, dt: number, zi: number): void {
   const want = Math.atan2(Z.x[zi] - s.x, Z.z[zi] - s.z);
-  s.yaw += angDiff(s.yaw, want) * Math.min(1, dt * 10);
+  s.yaw = lerpAngle(s.yaw, want, Math.min(1, dt * 10));
   s.vx *= 0.6;
   s.vz *= 0.6;
   s.mode = 1;
@@ -99,7 +99,7 @@ function followPath(s: Soldier, dt: number): void {
   const a = Math.min(1, dt * 10);
   s.vx += ((dx / d) * sp - s.vx) * a;
   s.vz += ((dz / d) * sp - s.vz) * a;
-  s.yaw += angDiff(s.yaw, Math.atan2(dx / d, dz / d)) * Math.min(1, dt * 10);
+  s.yaw = lerpAngle(s.yaw, Math.atan2(dx / d, dz / d), Math.min(1, dt * 10));
 }
 
 /** Push out of overlapping living zombies (an inline loop over gathered hits: a visitor's d2 argument is boxed). */

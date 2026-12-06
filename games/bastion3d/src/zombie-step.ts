@@ -1,5 +1,5 @@
 // Zombie step: dormant waking, target choice, flow-field steering, attacks, separation, sliding movement.
-import { angDiff, hypot, TAU } from '@wc3dev/core';
+import { hypot, lerpAngle, TAU } from '@wc3dev/core';
 import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
 import { ZOMBIE, ZT } from './data/zombies.ts';
@@ -84,7 +84,7 @@ function resetSteer(): void {
 }
 
 function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): void {
-  Z.yaw[i] += angDiff(Z.yaw[i], Math.atan2(dx, dz)) * Math.min(1, dt * rate);
+  Z.yaw[i] = lerpAngle(Z.yaw[i], Math.atan2(dx, dz), Math.min(1, dt * rate));
 }
 
 function chaseSoldier(i: number, dt: number, T: ZombieDef, tg: Soldier): void {

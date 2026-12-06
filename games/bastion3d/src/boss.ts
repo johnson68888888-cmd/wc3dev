@@ -1,5 +1,5 @@
 // Boss sim: picks targets, times attacks and roars, walks the flow field. The view animates what it decides.
-import { angDiff, hypot, rearm, smooth } from '@wc3dev/core';
+import { angDiff, hypot, lerpAngle, rearm, smooth } from '@wc3dev/core';
 import { BOSS, bossPlay } from './boss-state.ts';
 import { BLD, bDamage } from './buildings.ts';
 import { BOSS_DEF as D, ZT } from './data/zombies.ts';
@@ -122,7 +122,7 @@ function walk(i: number, dt: number): void {
     dz = cellZ(nx) - z;
   }
   const want = Math.atan2(dx, dz);
-  Z.yaw[i] += angDiff(Z.yaw[i], want) * Math.min(1, dt * 1.5);
+  Z.yaw[i] = lerpAngle(Z.yaw[i], want, Math.min(1, dt * 1.5));
   const fx = Math.sin(Z.yaw[i]);
   const fz = Math.cos(Z.yaw[i]);
   const sp = ZT[3].spd * smooth(0.2, 1, Math.cos(angDiff(Z.yaw[i], want)));

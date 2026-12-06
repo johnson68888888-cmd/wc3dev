@@ -1,5 +1,5 @@
 // Building view: one model per live building, following sim state (construction, turret, smoke, fire, repairs).
-import { angDiff } from '@wc3dev/core';
+import { lerpAngle } from '@wc3dev/core';
 import { ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { hpPush } from './bars.ts';
@@ -135,7 +135,7 @@ function viewOne(b: Building, v: BuildingView, dt: number): void {
     return;
   }
   if (v.top) {
-    v.top.rotation.y += angDiff(v.top.rotation.y, b.aimYaw) * Math.min(1, dt * 6);
+    v.top.rotation.y = lerpAngle(v.top.rotation.y, b.aimYaw, Math.min(1, dt * 6));
     v.top.position.y = 1.1 - 0.05 * Math.max(0, 1 - (G.time - b.shotT) * 3);
   }
   const f = b.hp / b.mhp;
