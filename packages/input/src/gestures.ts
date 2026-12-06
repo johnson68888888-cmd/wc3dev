@@ -6,11 +6,14 @@ type MouseButton = 'left' | 'middle' | 'right';
 type MouseTrigger = `mouse:${MouseButton}:${'press' | 'tap' | 'drag'}`;
 type TouchTrigger = `touch:${'press' | 'tap' | 'drag' | 'longpress' | 'pinch'}`;
 export type GestureTrigger = MouseTrigger | TouchTrigger;
+export type KeyTrigger = `key:${string}`;
+/** Anything an action can be bound to: a pointer gesture, a key or the wheel. */
+export type Trigger = GestureTrigger | KeyTrigger | 'wheel';
 export type Phase = 'once' | 'start' | 'move' | 'end';
 
 /** One reused object per recognizer: read it inside the handler, don't keep it. */
 export interface Gesture {
-  trigger: GestureTrigger | 'wheel' | `key:${string}`;
+  trigger: Trigger;
   phase: Phase;
   /** Current point (pinch: midpoint of the two fingers). */
   x: number;

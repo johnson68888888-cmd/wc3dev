@@ -1,5 +1,5 @@
 // DOM side: Pointer Events, keyboard and wheel on one element, routed through the action map to handlers.
-import { type Bindings, indexBindings, keyCodes, type Trigger } from './bindings.ts';
+import { type Bindings, indexBindings, keyCodes } from './bindings.ts';
 import {
   createRecognizer,
   type Device,
@@ -8,6 +8,7 @@ import {
   type GestureOptions,
   newGesture,
   type Recognizer,
+  type Trigger,
 } from './gestures.ts';
 
 export interface InputOptions extends Partial<GestureOptions> {
@@ -75,7 +76,7 @@ class DomInput<A extends string> implements Input<A> {
     this.byTrigger = indexBindings(bindings);
     this.codes = keyCodes(bindings);
     this.rec = createRecognizer((g) => {
-      for (const a of this.byTrigger.get(g.trigger as Trigger) ?? []) this.hs[a]?.(g);
+      for (const a of this.byTrigger.get(g.trigger) ?? []) this.hs[a]?.(g);
     }, this.gopts);
     el.style.touchAction = 'none';
     this.bindPointer();
@@ -182,8 +183,8 @@ class DomInput<A extends string> implements Input<A> {
     if (this.fireKeyLike(`key:${e.code}`, 0, e.shiftKey)) e.preventDefault();
   }
 
-  private fireKeyLike(trigger: Gesture['trigger'], wheel: number, shift: boolean): boolean {
-    const actions = this.byTrigger.get(trigger as Trigger);
+  private fireKeyLike(trigger: Trigger, wheel: number, shift: boolean): boolean {
+    const actions = this.byTrigger.get(trigger);
     if (!actions) return false;
     const kg = this.kg;
     Object.assign(kg, { trigger, phase: 'once', wheel, shift, afterPinch: false });
