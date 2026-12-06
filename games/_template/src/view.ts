@@ -1,8 +1,8 @@
 // Template view: WebGPU scene drawn from the world (player interpolated between steps), TSL materials, pickup rings.
-import { fitWindow, groundPicker, setInstance, showInstances, warmUp } from '@wc3dev/render';
+import { fitWindow, groundPicker, ShockRings, setInstance, showInstances, warmUp } from '@wc3dev/render';
 import { color, floor, mix, positionWorld, sin, time } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { VIEW } from './data/view.ts';
+import { RING_LOOK, VIEW } from './data/view.ts';
 import { GAME, type Sim } from './sim.ts';
 
 const { camera: CAM, ring: RING } = VIEW;
@@ -36,7 +36,8 @@ export function createView(renderer: THREE.WebGPURenderer, sim: Sim): View {
   scene.add(player);
   const coins = coinMesh();
   scene.add(coins);
-  const rings = ringPool(scene);
+  const rings = new ShockRings(RING.pool, RING_LOOK);
+  scene.add(rings.group);
   fitWindow(renderer, camera);
   // compile every pipeline (pooled rings included) behind the loading screen, not on first use
   warmUp(scene, () => renderer.render(scene, camera));
@@ -47,13 +48,15 @@ export function createView(renderer: THREE.WebGPURenderer, sim: Sim): View {
     pick(cx, cy) {
       return pickGround(cx, cy, hit) ? { x: hit.x, z: hit.z } : null;
     },
-    ring: rings.start,
+    ring(x, z) {
+      rings.fire(x, RING.lift, z, RING.size, RING.life);
+    },
     draw(dt) {
       const w = sim.world;
       const a = sim.loop.alpha;
       player.position.set(w.px + (w.x - w.px) * a, VIEW.player.radius, w.pz + (w.z - w.pz) * a);
       placeCoins(coins, sim);
-      rings.update(dt);
+      rings.step(dt);
       renderer.render(scene, camera);
     },
   };
@@ -93,36 +96,4 @@ function placeCoins(mesh: THREE.InstancedMesh, sim: Sim): void {
     setInstance(mesh, n++, coins.cols.x[i], VIEW.coin.height, coins.cols.z[i], spin + i);
   }
   showInstances(mesh, n);
-}
-
-/** A fixed pool of expanding, fading rings (no allocation per pickup). */
-function ringPool(scene: THREE.Scene): { start(x: number, z: number): void; update(dt: number): void } {
-  const geo = new THREE.RingGeometry(RING.inner, RING.outer, 32).rotateX(-Math.PI / 2);
-  const pool = Array.from({ length: RING.pool }, () => {
-    const mat = new THREE.MeshBasicNodeMaterial({ color: RING.color, transparent: true, depthWrite: false });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.visible = false;
-    scene.add(mesh);
-    return { mesh, mat, age: RING.life as number };
-  });
-  let next = 0;
-  return {
-    start(x, z) {
-      const r = pool[next];
-      next = (next + 1) % RING.pool;
-      r.age = 0;
-      r.mesh.position.set(x, RING.lift, z);
-      r.mesh.visible = true;
-    },
-    update(dt) {
-      for (const r of pool) {
-        if (!r.mesh.visible) continue;
-        r.age += dt;
-        const k = r.age / RING.life;
-        r.mesh.visible = k < 1;
-        r.mesh.scale.setScalar(1 + k * RING.grow);
-        r.mat.opacity = 1 - k;
-      }
-    },
-  };
 }
