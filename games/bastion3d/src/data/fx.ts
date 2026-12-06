@@ -1,4 +1,4 @@
-// Effect numbers: particle pools (size, colour, blending, motion) and burst shapes.
+// Effect numbers: particle pools, burst and jet shapes, building smoke and embers, boss footstep / hurt / fall feel.
 import { BREATH_POOL } from '@wc3dev/brute';
 import { type BurstShape, EMBERS, type JetShape, type PoolDef, SPARKS } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
