@@ -113,6 +113,6 @@ and boxes the doubles it passes: these numbers are an upper bound; steady state 
   null: open games with `#webgl`. Run Playwright with the preinstalled browser:
   `PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test games/bastion3d --trace off` (one test: `-g touch`).
   Google Fonts are blocked; tests stub them.
-- CI's budget e2e used to stall on the first frame after the siege: objects hidden since load rebuilt their pipelines
-  there (warmUp had lit the boss's hidden eye light, so every pipeline was built for an unused light set), and
-  software GL took over 90 s. If it stalls again, the timeout prints the page's JS stack (`expectInBudget`).
+- A budget e2e that stalls on a frame prints the page's JS stack (`expectInBudget`). The usual cause is pipelines
+  rebuilt for objects hidden since load, e.g. warmUp run with a light set the game never uses (software GL then
+  takes over 90 s).
