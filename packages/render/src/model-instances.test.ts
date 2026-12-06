@@ -1,4 +1,5 @@
-// ModelInstances: one InstancedMesh per (model, part), slots survive removals of other copies, buffers grow.
+// ModelInstances: one InstancedMesh per (model, part), slots survive removals of other copies, a move
+// uploads one copy, buffers grow.
 import { BoxGeometry, type InstancedMesh, Matrix4, MeshBasicMaterial } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { ModelInstances } from './model-instances.ts';
@@ -76,6 +77,15 @@ describe('ModelInstances', () => {
 });
 
 describe('ModelInstances growth', () => {
+  it('uploads only the moved copy', () => {
+    const mi = new ModelInstances(models);
+    const slots = [1, 2, 3].map(() => mi.add('house'));
+    for (const m of meshesOf(mi, wood)) m.instanceMatrix.clearUpdateRanges();
+    mi.set(slots[1] as (typeof slots)[0], at(5));
+    mi.set(slots[1] as (typeof slots)[0], at(5));
+    expect(meshesOf(mi, wood).map((m) => m.instanceMatrix.updateRanges)).toEqual([[{ start: 16, count: 16 }]]);
+  });
+
   it('disposes outgrown meshes only after the frame that draws their replacements', () => {
     const mi = new ModelInstances(models, { capacity: 1 });
     mi.add('tower');

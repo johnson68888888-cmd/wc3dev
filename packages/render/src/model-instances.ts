@@ -1,7 +1,7 @@
 // Instanced models: many copies of a few multi-material models, one InstancedMesh per (model, part), growing slots.
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
-import { showInstances } from './instance.ts';
+import { showInstances, uploadItem } from './instance.ts';
 
 /** Handle of one placed copy; stays valid until removed (other copies may move inside the buffers). */
 export type ModelSlot = number & { readonly __modelSlot: unique symbol };
@@ -98,7 +98,7 @@ export class ModelInstances {
     return slot;
   }
 
-  /** Moves a copy; unchanged matrices cost a compare only. */
+  /** Moves a copy: uploads that copy only; unchanged matrices cost a compare only. */
   set(slot: ModelSlot, matrix: THREE.Matrix4): void {
     const b = this.slotBatch[slot];
     if (!b) throw new Error(`ModelInstances: slot ${slot} is not placed`);
@@ -106,8 +106,11 @@ export class ModelInstances {
     const first = b.meshes[0];
     first.getMatrixAt(i, _m);
     if (_m.equals(matrix)) return;
-    for (const m of b.meshes) m.setMatrixAt(i, matrix);
-    this.sync(b);
+    for (const m of b.meshes) {
+      m.setMatrixAt(i, matrix);
+      uploadItem(m.instanceMatrix, i);
+    }
+    b.dirty = true;
   }
 
   /** Removes a copy: the last copy of its model moves into its place. */
