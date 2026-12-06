@@ -136,6 +136,12 @@ export function zIndexOf(id: ZombieId): number {
   return -1;
 }
 
+/** Row of zombie `id`, last seen in `row`: swap-removal moves the last row, so check it and search only if it moved. */
+export function zRowOf(id: number, row: number): number {
+  if (row >= 0 && row < Z.n && Z.id[row] === id) return row;
+  return id > 0 ? zIndexOf(id as ZombieId) : -1;
+}
+
 // ---------------------------------------------------------------- spatial hash (2 m cells over the map)
 const grid = createGridHash({ cell: 2, minX: -HALF, minZ: -HALF, cols: N / 2, rows: N / 2 });
 /** Re-indexes zombie positions: at the start of every step (so a loaded save matches) and on zClear. */

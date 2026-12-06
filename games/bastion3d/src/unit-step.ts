@@ -8,7 +8,7 @@ import { G } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import { fireProj } from './projectiles.ts';
 import { SOL, type Soldier, trainStep } from './units.ts';
-import { Z, zGather, zHitD2, zHits, zId, zNearest, zSpawn } from './zombies.ts';
+import { Z, zGather, zHitD2, zHits, zId, zNearest, zRowOf, zSpawn } from './zombies.ts';
 
 /** Advances every soldier by dt, then barracks training. */
 export function uUpdate(dt: number): void {
@@ -53,9 +53,10 @@ function soldierStep(s: Soldier, dt: number): void {
 /** Keeps the current target while valid and in range, else (when ready or idle) the nearest in range; -1 if none. */
 function pickTarget(s: Soldier): number {
   if (s.tid > 0) {
-    const i = s.tzi < Z.n && Z.id[s.tzi] === s.tid ? s.tzi : -1;
-    const reach = i >= 0 ? s.def.range + ZT[Z.type[i]].rad : 0;
-    if (i >= 0 && Z.state[i] < 2 && hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= reach) return i;
+    const i = zRowOf(s.tid, s.tzi);
+    s.tzi = i;
+    if (i < 0) s.tid = -1;
+    else if (Z.state[i] < 2 && hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= s.def.range + ZT[Z.type[i]].rad) return i;
   }
   if (s.cd > 0 && s.path) return -1;
   const zi = zNearest(s.x, s.z, s.def.range);

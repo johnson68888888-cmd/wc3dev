@@ -1,7 +1,7 @@
 // Projectiles (arrows, ballista bolts): flight toward a zombie, hit or splash on arrival. Sim only.
 import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
 import { E, EV } from './events.ts';
-import { Z, zDamage, zDamageArea } from './zombies.ts';
+import { Z, zDamage, zDamageArea, zRowOf } from './zombies.ts';
 
 export const PROJ_MAX = 600;
 /** Height every projectile lands at. */
@@ -20,7 +20,7 @@ const P_COLS = {
   ox: F,
   oy: F,
   oz: F,
-  /** target zombie row and id (the row may be reused) */
+  /** target zombie row (-1 once it died) and id (rows move when zombies are removed) */
   zi: Int32Array,
   zid: Int32Array,
   spd: F,
@@ -43,10 +43,13 @@ export interface ProjOpts {
   sound?: boolean;
 }
 
-const targetAlive = (i: number): boolean => {
-  const zi = P.zi[i];
-  return zi < Z.n && Z.id[zi] === P.zid[i] && Z.state[zi] < 2;
-};
+/** Row of projectile i's target while it lives (followed when its row moves); -1 for good once it dies. */
+function target(i: number): number {
+  if (P.zi[i] < 0) return -1;
+  const zi = zRowOf(P.zid[i], P.zi[i]);
+  P.zi[i] = zi >= 0 && Z.state[zi] < 2 ? zi : -1;
+  return P.zi[i];
+}
 
 export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: number, o: ProjOpts = {}): void {
   const i = P.add();
@@ -79,9 +82,10 @@ export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: nu
 
 /** Moves projectile i one step; true when it arrived. */
 function fly(i: number, dt: number): boolean {
-  if (targetAlive(i)) {
-    P.tx[i] = Z.x[P.zi[i]];
-    P.tz[i] = Z.z[P.zi[i]];
+  const zi = target(i);
+  if (zi >= 0) {
+    P.tx[i] = Z.x[zi];
+    P.tz[i] = Z.z[zi];
   }
   const sx = P.sx[i];
   const sz = P.sz[i];
@@ -110,7 +114,7 @@ export function stepProjs(dt: number): void {
     if (splash > 0) {
       zDamageArea(x, z, splash, P.dmg[i]);
       EV.emit(E.splash, x, 0, z, splash);
-    } else if (targetAlive(i)) zDamage(P.zi[i], P.dmg[i]);
+    } else if (target(i) >= 0) zDamage(P.zi[i], P.dmg[i]);
     P.remove(i);
   }
 }
