@@ -28,6 +28,9 @@
 - Camera-facing particles: `Sprite` + `SpriteNodeMaterial`, `sprite.count = n`, `positionNode` / `scaleNode` from
   `instancedDynamicBufferAttribute` (WebGPU has no sized points).
 - Vertex-stage texture reads need `.level(float(0))`.
+- Attribute `updateRanges`: both backends upload the listed ranges, then clear the list (so ranges can accumulate
+  between uploads); an empty list uploads the whole array, and on WebGL a range of count 0 does too (`bufferSubData`
+  length 0 = to the end). `addUpdateRange` allocates; `uploadFirst` / `uploadItem` (@wc3dev/render) wrap them.
 - `uniformArray<'vec4'>(vectors, 'vec4')`: keep the Vector4 array and `.set()` its entries to update.
 - Bake to a texture: `RenderTarget` + `QuadMesh(material)` with `material.fragmentNode` (skips lighting / tone mapping).
   `readRenderTargetPixelsAsync` returns rows top-down on WebGPU but bottom-up on the WebGL 2 backend.
