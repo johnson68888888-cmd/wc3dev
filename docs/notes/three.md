@@ -33,3 +33,6 @@
 - `PassNode.compileAsync(renderer)` (scene pass) before `warmUp`'s draw: ready ~10 % sooner in SwiftShader (noisy),
   but 5–7 of its pipelines are never reused by the real render (cache-key mismatch) and one can still compile in
   play; shadows are skipped during precompile anyway. Not adopted.
+- Every lit render object's cache key holds the scene's light set (light ids, `castShadow`). Showing or hiding a
+  light rebuilds each render object on its next draw: three releases the old pipeline and compiles a new one, so
+  `_pipelines.caches.size` stays flat; count `renderer.backend.createRenderPipeline` calls to see it (e2e-utils).
