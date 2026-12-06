@@ -113,10 +113,10 @@ function farRing(): TreeAt[] {
   for (let i = 0; i < FOREST.ringTries; i++) {
     const a = r() * TAU;
     const d = FOREST.ringMin + r() * FOREST.ringSpan;
-    const x = Math.cos(a) * d * 1.15;
-    const z = Math.sin(a) * d * 1.15;
-    if (Math.max(Math.abs(x), Math.abs(z)) < HALF + 3) continue;
-    out.push({ x, z, s: 0.8 + r() * 0.7, rot: r() * TAU });
+    const x = Math.cos(a) * d * FOREST.ringStretch;
+    const z = Math.sin(a) * d * FOREST.ringStretch;
+    if (Math.max(Math.abs(x), Math.abs(z)) < HALF + FOREST.ringMargin) continue;
+    out.push({ x, z, s: FOREST.ringScale + r() * FOREST.ringScaleRange, rot: r() * TAU });
   }
   return out;
 }

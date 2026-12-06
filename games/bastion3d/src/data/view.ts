@@ -1,4 +1,4 @@
-// View-only tuning: terrain grid, forest cell size and LOD distances, detail levels, night stage lighting.
+// View-only tuning (terrain, forest, crowds, effects, camera, presentation, minimap); the sim never reads it.
 import type { FieldGrid } from '@wc3dev/procgeo';
 import type { NightStageOpts } from '@wc3dev/render';
 
@@ -16,10 +16,15 @@ export const FOREST = {
   ringCell: 60,
   /** Eye distance (to the cell's bounds), m, beyond which trees use the coarse LOD. */
   farAt: 45,
-  /** Distant ring outside the map: tree count and radius band, m. */
+  /** Distant ring outside the map: tree count and radius band, m, stretched × ringStretch (corners fill), trees
+   *  kept ringMargin m past the map edge, scale ringScale + [0, ringScaleRange). */
   ringTries: 2600,
   ringMin: 100,
   ringSpan: 70,
+  ringStretch: 1.15,
+  ringMargin: 3,
+  ringScale: 0.8,
+  ringScaleRange: 0.7,
 } as const satisfies Record<string, number>;
 
 /** Wind sway: x offset sin(t × rateX + x × xByX + z × xByZ) × ampX, z offset cos(t × rateZ + x × zByX) × ampZ, m per
