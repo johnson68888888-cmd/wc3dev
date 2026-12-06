@@ -61,10 +61,10 @@ Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backen
 
 | Scenario | Draw calls | Triangles | Budget |
 |---|---|---|---|
-| Opening view, full detail | 82 | 3.65 M | desktop |
+| Opening view, full detail | 82 | 3.64 M | desktop |
 | Opening view, cheapest step | 72 | 1.67 M | phone 150 / 3 M |
-| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 120 | 2.54 M | phone 150 / 3 M |
-| + 3200 more zombies (≈ 3500), cheapest | 118 | 2.76 M | phone 150 / 3 M |
+| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 116 | 2.53 M | phone 150 / 3 M |
+| + 3200 more zombies (≈ 3500), cheapest | 116 | 2.75 M | phone 150 / 3 M |
 
 Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 Hz step (zombie separation ≈ 55 %:
 ~19 hash candidates per query at ~5 ns each; a 1 m cell or Float32 copies did not help); flow rebuild ≈ 1.6 ms
