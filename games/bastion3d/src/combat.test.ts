@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { BDEF } from './data/buildings.ts';
+import { BDEF, BLD_RULES } from './data/buildings.ts';
 import { START_RANGERS } from './data/game.ts';
 import { UDEF } from './data/units.ts';
 import { ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
@@ -59,12 +59,12 @@ test('infection: a killed soldier rises as a walker', () => {
   expect(Z.n).toBeGreaterThanOrEqual(2);
 });
 
-test('infection: a destroyed house releases 4 walkers', () => {
+test('infection: a destroyed house releases houseZombies walkers', () => {
   freshGame();
   const h = placeBuilding('house', ...findSpot('house'), true);
   const n0 = Z.n;
   bDestroy(h);
-  expect([Z.n - n0, G.infected]).toEqual([4, 4]);
+  expect([Z.n - n0, G.infected]).toEqual([BLD_RULES.houseZombies, BLD_RULES.houseZombies]);
 });
 
 test('soldiers: 4 rangers kill 6 walkers', () => {

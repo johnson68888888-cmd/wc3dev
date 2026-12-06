@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { BLD, type Building, bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { BLD_RULES } from './data/buildings.ts';
+import { BDEF, BLD_RULES } from './data/buildings.ts';
 import { G } from './game-state.ts';
 import type { BuildingId } from './ids.ts';
 import { damagedBuildings, repairCost, repairTargets } from './repair.ts';
@@ -10,17 +10,18 @@ import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 
 const ids = (list: Building[]): BuildingId[] => list.map((b) => b.id);
 
-test('repair: costs half the build cost times missing hp, finishes within 7 s', () => {
+test('repair: costs repairCost × build cost × missing hp, finishes within the house build time', () => {
   freshGame();
   const h = placeBuilding('house', ...freeNearFp('house', -7, 5), true);
   bDamage(h, h.mhp * 0.75);
-  expect(repairCost(h)).toEqual({ gold: 0, wood: 15 });
+  const wood = Math.ceil(BDEF.house.wood * BLD_RULES.repairCost * 0.75);
+  expect(repairCost(h)).toEqual({ gold: 0, wood });
   const w0 = G.wood;
   expect(command({ t: 'repair', ids: ids(repairTargets(h)) })).toBe('');
-  expect(G.wood).toBe(w0 - 15);
+  expect(G.wood).toBe(w0 - wood);
   expect(h.rep).toBeGreaterThan(0);
   expect(repairCost(h)).toBeNull();
-  runSim(7.5);
+  runSim(Math.max(BLD_RULES.repairMinT, BDEF.house.bt) + 0.5);
   expect([h.hp, h.rep]).toEqual([h.mhp, 0]);
 });
 
