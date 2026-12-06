@@ -31,7 +31,9 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
 - **Entities**: large homogeneous sets use `core` stores: `createPacked` (rows 0..n-1 all live, swap-remove: fastest
   to scan; bastion3d zombies) or `createSoA` (stable slots + free list, growable). Few complex entities (buildings,
   soldiers) are plain objects. Entities reference each other by integer id only, typed as a core `Id<'kind'>`
-  brand (bastion3d `ids.ts`), so ids of different kinds and row indices don't mix.
+  brand (bastion3d `ids.ts`), so ids of different kinds and row indices don't mix. A packed row moves when another
+  is removed: a reference held across steps keeps the id and its last row, and checks the row before use (bastion3d
+  `zRowOf`: searches only when the row moved; arrows used to miss zombies that had moved).
 
 ## Determinism
 
