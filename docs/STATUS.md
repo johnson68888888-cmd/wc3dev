@@ -75,8 +75,9 @@ fill ≈ 35 KB, the rest three's render (uniform binding, attribute updates, per
 ## Tests
 
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, every command refusal, DESIGN.md numbers =
-  data, replay, save / load, restart without leaks, quality, cells, effects, model parts, sound graph, input, boss
-  director). `npm run bench` (bastion3d, template) fails over a sim step time or allocation budget.
+  data, replay, save / load, restart without leaks, state invariants under random commands, quality, cells, effects,
+  model parts, sound graph, input, boss director). `npm run bench` (bastion3d, template) fails over a sim step time
+  or allocation budget.
 - Playwright 15 tests (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d
   smoke + siege + horde budget (≤ 80 pipelines at load, none compiled during play; boss viewer too), no-WebGPU
   message, `#test-quick`, mouse + keyboard, touch, determinism, replay, save / load (and a failed save without
