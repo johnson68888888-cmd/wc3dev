@@ -3,7 +3,7 @@ import { lerpAngle } from '@wc3dev/core';
 import { jet, ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { hpPush } from './bars.ts';
-import { MODEL_KEYS, modelParts } from './building-models.ts';
+import { FLAME_MOUNTS, MODEL_KEYS, modelParts } from './building-models.ts';
 import { BLD, type Building } from './buildings.ts';
 import { inView } from './camera.ts';
 import { SMOKE } from './data/fx.ts';
@@ -41,11 +41,7 @@ function modelKey(b: Building): string {
   return b.st.model ?? b.def.key;
 }
 function addFlames(v: BuildingView, key: string): void {
-  if (key === 'cc') {
-    addFlame(v.group, 1.2, 0.8, 2.6, 0.7);
-    addFlame(v.group, -1.2, 0.8, 2.6, 0.7);
-  }
-  if (key === 'tower') addFlame(v.group, 0.75, 5.7, 0.75, 0.45, false);
+  for (const f of FLAME_MOUNTS[key] ?? []) addFlame(v.group, f.x, f.y, f.z, f.s, f.lit);
 }
 function create(b: Building): BuildingView {
   const key = modelKey(b);
@@ -80,7 +76,7 @@ function swapModel(b: Building, v: BuildingView): void {
     release(c); // flames' per-mesh GPU state
   }
   v.fire = null;
-  if (b.def.key === 'tower') addFlames(v, 'tower');
+  addFlames(v, b.def.key);
 }
 /** Instance matrices follow the anchor and the turret. */
 function place(v: BuildingView): void {

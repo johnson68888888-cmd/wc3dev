@@ -3,6 +3,9 @@ import type { Kit } from '@wc3dev/kit';
 import { xf } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 
+/** The bowl on the parapet corner (every level), model space m; building-models.ts puts its flame there. */
+export const TOWER_BRAZIER = { x: 0.75, y: 5.55, z: 0.75 } as const;
+
 /** Legs, ring beams, X braces and ladder. */
 function towerFrame(k: Kit, lvl: number): void {
   // lvl 2: stone plinth, iron-banded parapet, shields; lvl 3: + tiled roof, finial, second banner, braziers
@@ -47,7 +50,7 @@ function towerTop(k: Kit, lvl: number): void {
   for (const x of [-1, 1])
     for (const z of [-1, 1]) k.box('wood', 0.12, 1.5, 0.12, [x * 0.9, 5.4, z * 0.9], [0, 0, 0], 0.008);
   k.hip({ w: 1.9, h: lvl >= 3 ? 1.35 : 1.15, y: 6.15, mat: lvl >= 3 ? 'roof' : 'thatch', over: 0.28, thick: 0.15 });
-  k.cyl('metal', 0.15, 0.09, 0.16, [0.75, 5.55, 0.75], [0, 0, 0], 8);
+  k.cyl('metal', 0.15, 0.09, 0.16, [TOWER_BRAZIER.x, TOWER_BRAZIER.y, TOWER_BRAZIER.z], [0, 0, 0], 8);
   k.banner({ p: [-0.9, 6.1, -0.9], h: 1.6, w: 0.38, len: 0.6, ry: Math.PI * 0.75 });
 }
 /** Level 2: iron bands and round shields hung on the parapet, two per side. */

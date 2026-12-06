@@ -5,12 +5,14 @@ import { tubeGeo, xf } from '@wc3dev/procgeo';
 import { type ModelPart, mergeLayers } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { M, SURF_LAYER, SURF_MAT } from './materials.ts';
-import { towerModel } from './tower-model.ts';
+import { TOWER_BRAZIER, towerModel } from './tower-model.ts';
 import { LAYER_ATTR } from './tri-mat.ts';
 
 /** Kit palette: every material of M under its own name, plus the names the models use for a few of them (Kit's
  *  `metal` is the boss's light metal). */
 const PAL = { ...M, roof: M.tiles, glow: M.window, metal: M.metalL };
+/** The town centre's braziers sit at (±x, z), model space m. */
+const CC_BRAZIER = { x: 1.2, z: 2.6 } as const;
 const MODELS: Record<string, (k: Kit) => void> = {
   cc(k: Kit): void {
     k.foundation({ w: 4.8, d: 4.4, h: 0.6, block: 0.75, seed: 3 });
@@ -41,11 +43,12 @@ const MODELS: Record<string, (k: Kit) => void> = {
     k.window({ p: [tx, 5.0, tz + 0.88], w: 0.28, h: 0.45, shutters: null, sill: false });
     k.window({ p: [tx - 0.88, 4.0, tz], ry: -Math.PI / 2, w: 0.28, h: 0.45, shutters: null, sill: false });
     k.banner({ p: [tx, 7.95, tz], h: 1.6, w: 0.5, len: 0.8 });
-    // braziers either side of the steps (flames are added at (+-1.2, 0.8, 2.6))
-    for (const x of [-1.2, 1.2]) {
-      k.box('rock', 0.36, 0.55, 0.36, [x, 0.27, 2.6], [0, 0, 0], 0.03);
-      k.cyl('metal', 0.3, 0.16, 0.22, [x, 0.66, 2.6], [0, 0, 0], 10);
-      k.cyl('glow', 0.24, 0.24, 0.02, [x, 0.76, 2.6], [0, 0, 0], 10);
+    // braziers either side of the steps
+    for (const s of [-1, 1]) {
+      const [x, z] = [s * CC_BRAZIER.x, CC_BRAZIER.z];
+      k.box('rock', 0.36, 0.55, 0.36, [x, 0.27, z], [0, 0, 0], 0.03);
+      k.cyl('metal', 0.3, 0.16, 0.22, [x, 0.66, z], [0, 0, 0], 10);
+      k.cyl('glow', 0.24, 0.24, 0.02, [x, 0.76, z], [0, 0, 0], 10);
     }
     // stores
     k.crate({ p: [2.05, 0, 1.9], s: 0.55, ry: 0.3 });
@@ -206,6 +209,20 @@ function ballistaModel(k: Kit): void {
   }
   k.crate({ p: [0.95, 1.05, -0.95], s: 0.4, ry: 0.4 });
 }
+
+/** A flame on a building (any level), model space m: size `s`, `lit` casts light. */
+export interface FlameMount {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly s: number;
+  readonly lit: boolean;
+}
+/** Flames per building key, on the braziers its models carry. */
+export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = {
+  cc: [-1, 1].map((s) => ({ x: s * CC_BRAZIER.x, y: 0.8, z: CC_BRAZIER.z, s: 0.7, lit: true })),
+  tower: [{ ...TOWER_BRAZIER, y: TOWER_BRAZIER.y + 0.15, s: 0.45, lit: false }],
+};
 
 const MODEL_CACHE = new Map<string, ModelPart[]>();
 /** Every model key: building keys, level models and the ballista turret. */
