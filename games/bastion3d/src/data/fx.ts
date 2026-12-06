@@ -38,3 +38,20 @@ export const BREATH = {
   odds: 0.6,
   jet: { speed: [3, 3], jitter: 1, up: [-0.6, -0.1], life: [1, 1.6], size: [0.35, 0.65] },
 } as const satisfies { odds: number; jet: JetShape };
+/** A damaged building smokes every `every` + hp fraction × `everyPerHp` s: a puff rising from `y` × its height,
+ * within ± area / 2 of its width around its centre. */
+export const SMOKE = {
+  every: 0.12,
+  everyPerHp: 0.4,
+  y: 0.6,
+  area: 0.6,
+  jet: { speed: [1.2, 2.2], jitter: 0.3, life: [3, 5], size: [1.2, 2.2] },
+} as const satisfies Record<string, number | JetShape>;
+/** A flame of scale s sheds an ember on `odds` of frames, from y × s + lift above it, within ± area / 2. */
+export const EMBER = {
+  odds: 0.08,
+  y: 0.5,
+  lift: 0.3,
+  area: 0.3,
+  jet: { speed: [1, 2.4], jitter: 0.5, life: [1.5, 3.5], size: [0.04, 0.08] },
+} as const satisfies Record<string, number | JetShape>;

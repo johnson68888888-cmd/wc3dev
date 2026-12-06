@@ -1,16 +1,17 @@
 // Building view: one model per live building, following sim state (construction, turret, smoke, fire, repairs).
 import { lerpAngle } from '@wc3dev/core';
-import { ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
+import { jet, ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { hpPush } from './bars.ts';
 import { MODEL_KEYS, modelParts } from './building-models.ts';
 import { BLD, type Building } from './buildings.ts';
 import { inView } from './camera.ts';
+import { SMOKE } from './data/fx.ts';
 import { DAMAGE_FX } from './data/view.ts';
 import { addFlame, type Flame, removeFlame } from './flames.ts';
 import { G } from './game-state.ts';
 import { LAYOUT } from './grid.ts';
-import { emit, FX, fxDust, fxSparks, R } from './particles.ts';
+import { FX, fxDust, fxSparks, R } from './particles.ts';
 import { scene } from './render.ts';
 import { sel } from './selection.ts';
 import { siteUpdate, terrTex } from './site.ts';
@@ -156,11 +157,9 @@ function viewOne(b: Building, v: BuildingView, dt: number): void {
 function smoke(b: Building, v: BuildingView, f: number, dt: number): void {
   v.smokeT -= dt;
   if (v.smokeT > 0) return;
-  v.smokeT = 0.12 + f * 0.4;
-  const w = b.def.w;
-  const x = b.x + (R() - 0.5) * w * 0.6;
-  const z = b.z + (R() - 0.5) * w * 0.6;
-  emit(FX.smoke, x, b.def.h * 0.6, z, (R() - 0.5) * 0.3, 1.2 + R(), (R() - 0.5) * 0.3, 3 + R() * 2, 1.2 + R());
+  v.smokeT = SMOKE.every + f * SMOKE.everyPerHp;
+  const a = b.def.w * SMOKE.area;
+  jet(FX.smoke, b.x + (R() - 0.5) * a, b.def.h * SMOKE.y, b.z + (R() - 0.5) * a, 0, 1, 0, 1, SMOKE.jet);
 }
 /** Walls have no per-building model; repairs still spark. */
 function wallSparks(b: Building, dt: number): void {

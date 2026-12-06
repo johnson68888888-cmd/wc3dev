@@ -155,7 +155,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/model-instances.ts` ModelInstances: many copies of multi-material models, one InstancedMesh per (model, part).
 - `packages/render/src/noise.ts` TSL noise: snoise, fbm, hash22, voronoiEdge.
 - `packages/render/src/particles.test.ts` particle pools: emit ring, gravity / drag / floor, fade, live count.
-- `packages/render/src/particles.ts` Points pools: instanced soft sprites, emit, stepPoints (no allocation); pointPools from a table.
+- `packages/render/src/particles.ts` Points pools: instanced soft sprites, emit, radial burst, directed jet, stepPoints (no allocation); pointPools from a table.
 - `packages/render/src/pick.test.ts` groundPicker: centre picks the looked-at point (raised plane too); misses return null.
 - `packages/render/src/pick.ts` `groundPicker(camera, y)`: point on a horizontal plane under a window point, no allocation.
 - `packages/render/src/post.ts` gradedPipeline: MSAA scene pass, bloom, grade (saturation, tint, vignette, grain).

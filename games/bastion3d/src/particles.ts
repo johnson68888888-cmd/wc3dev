@@ -1,10 +1,8 @@
 // Particle pools of the game (dust, smoke, blood, sparks, embers, breath) and helpers that emit bursts.
-import { burst, emit, pointPools } from '@wc3dev/render';
+import { burst, pointPools } from '@wc3dev/render';
 import { BURSTS, POOLS } from './data/fx.ts';
 import { scene } from './render.ts';
 import { GU } from './uniforms.ts';
-
-export { emit };
 
 const particles = pointPools(POOLS);
 scene.add(particles.group);

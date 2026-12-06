@@ -1,9 +1,10 @@
 // Building flames: one instanced batch of camera-facing quads, embers, and a pool of flickering lights on the nearest.
 import { noise3 } from '@wc3dev/core';
-import { Flames } from '@wc3dev/render';
+import { Flames, jet } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
+import { EMBER } from './data/fx.ts';
 import { FLAMES } from './data/view.ts';
-import { emit, FX, R } from './particles.ts';
+import { FX, R } from './particles.ts';
 import { camera, scene } from './render.ts';
 import { GU } from './uniforms.ts';
 
@@ -74,18 +75,10 @@ function placeLights(t: number): void {
 }
 
 function embers(s: number): void {
-  if (R() >= 0.08) return;
-  emit(
-    FX.embers,
-    _wp.x + (R() - 0.5) * 0.3,
-    _wp.y + 0.5 * s + 0.3,
-    _wp.z + (R() - 0.5) * 0.3,
-    (R() - 0.5) * 0.5,
-    1 + R() * 1.4,
-    (R() - 0.5) * 0.5,
-    1.5 + R() * 2,
-    0.04 + R() * 0.04,
-  );
+  if (R() >= EMBER.odds) return;
+  const a = EMBER.area;
+  const y = _wp.y + EMBER.y * s + EMBER.lift;
+  jet(FX.embers, _wp.x + (R() - 0.5) * a, y, _wp.z + (R() - 0.5) * a, 0, 1, 0, 1, EMBER.jet);
 }
 
 /** Per frame: drops detached flames, draws the rest facing the camera, sheds embers, moves the light pool. */

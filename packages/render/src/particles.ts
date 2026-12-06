@@ -124,8 +124,8 @@ export interface JetShape {
   readonly speed: readonly [number, number];
   /** Sideways velocity added on x and z: ± jitter / 2. */
   readonly jitter: number;
-  /** Vertical velocity added. */
-  readonly up: readonly [number, number];
+  /** Vertical velocity added (none if absent). */
+  readonly up?: readonly [number, number];
   readonly life: readonly [number, number];
   readonly size: readonly [number, number];
 }
@@ -145,7 +145,7 @@ export function jet(
   for (let i = 0; i < n; i++) {
     const s = pick(j.speed, 1);
     const vx = dx * s + (Math.random() - 0.5) * j.jitter;
-    const vy = dy * s + pick(j.up, 1);
+    const vy = dy * s + (j.up ? pick(j.up, 1) : 0);
     const vz = dz * s + (Math.random() - 0.5) * j.jitter;
     emit(ps, x, y, z, vx, vy, vz, pick(j.life, 1), pick(j.size, 1));
   }
