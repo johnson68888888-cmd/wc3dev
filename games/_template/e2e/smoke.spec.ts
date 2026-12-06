@@ -1,4 +1,4 @@
-// Playwright smoke tests for the template (run against dist/_template.html): start, walk, autosave + continue.
+// Playwright smoke tests for the template (run against dist/_template.html): start, walk (mouse, touch), autosave.
 import { expect, type Page, test } from '@playwright/test';
 import { distUrl, expectInBudget, expectNoWebGPUMessage, expectPipelines, watchErrors } from '../../../e2e-utils.ts';
 
@@ -29,6 +29,22 @@ test('template: start, tap the ground, the player walks there', async ({ page })
   await expectInBudget(page);
   await noNewPipelines();
   expect(errors).toEqual([]);
+});
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true });
+  test('template: a tap on the ground walks the player there', async ({ page }) => {
+    const errors = await watchErrors(page);
+    await page.goto(distUrl('_template', '#webgl'));
+    await page.locator('#start').tap();
+    await page.waitForFunction(() => (window as unknown as Handle).__dbg?.sim.world.phase === 'play');
+    await page.touchscreen.tap(900, 600);
+    await page.waitForFunction(() => {
+      const w = (window as unknown as Handle).__dbg?.sim.world;
+      return !!w && Math.hypot(w.tx, w.tz) > 2;
+    });
+    expect(errors).toEqual([]);
+  });
 });
 
 test('template: hiding the page autosaves the round; after a reload the menu continues it', async ({ page }) => {

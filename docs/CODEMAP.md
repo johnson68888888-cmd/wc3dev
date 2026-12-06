@@ -189,7 +189,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 ## games/_template
 New-game template: tiny coin-collecting game showing the full stack (sim / commands / events / WebGPU view / Preact HUD / input).
 - `games/_template/DESIGN.md` 设计说明（中文）.
-- `games/_template/e2e/smoke.spec.ts` Playwright: no-WebGPU message; start, tap, player walks; autosave + continue (`#webgl`).
+- `games/_template/e2e/smoke.spec.ts` Playwright: no-WebGPU message; start, mouse / touch tap, player walks; autosave + continue (`#webgl`).
 - `games/_template/index.html` Page shell: canvas, HUD root.
 - `games/_template/src/commands.ts` Command table: start, move.
 - `games/_template/src/data/bindings.ts` Input action bindings.

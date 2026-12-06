@@ -71,9 +71,9 @@ Budget ≤ 4 ms per step (`docs/rules/performance.md`). bastion3d allocates noth
 
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, replay, save / load, restart without
   leaks, quality, cells, effects, model parts, sound graph, input, boss director).
-- Playwright 14 tests (~7 min; page errors, console errors and `THREE.*` warnings fail them): bastion3d smoke +
+- Playwright 15 tests (~7 min; page errors, console errors and `THREE.*` warnings fail them): bastion3d smoke +
   siege + horde budget (≤ 80 pipelines at load, none compiled during play; boss viewer too), no-WebGPU message, `#test-quick`,
-  mouse + keyboard, touch, determinism, replay, save / load, GPU leak on restart; boss smoke; template smoke +
+  mouse + keyboard, touch, determinism, replay, save / load, GPU leak on restart; boss smoke; template smoke, touch,
   autosave / continue.
 
 ## Next
