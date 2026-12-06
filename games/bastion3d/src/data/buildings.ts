@@ -179,8 +179,15 @@ export const BLD_RULES = {
   repairMinT: 5,
   repairHitT: 1.5,
   repairHitSpeed: 0.5,
-  /** a destroyed house releases this many walkers */
+  /** a destroyed house releases this many walkers, scattered over a houseSpread m square */
   houseZombies: 4,
+  houseSpread: 2.4,
+  /** a trained soldier steps out doorOut m in front of the barracks and, without a rally point, walks to a spot
+   * rallyAhead..rallyAhead + rallyDepth m in front, within ± rallySpread / 2 m sideways */
+  doorOut: 0.8,
+  rallyAhead: 2.5,
+  rallyDepth: 1.5,
+  rallySpread: 3,
 } as const satisfies Record<string, number>;
 /** Tower arrows and ballista bolts: projectile, muzzle height / offset m, re-scan delay s while nothing is in range. */
 export const SHOTS = {

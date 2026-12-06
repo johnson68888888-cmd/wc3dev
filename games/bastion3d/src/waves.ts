@@ -155,7 +155,8 @@ export function spawnFromQueue(): void {
     const cells = G.sideCells[q.side];
     if (!cells.length) continue;
     const c = cells[Math.floor(SR.waves() * cells.length)];
-    zSpawn(q.type, cellX(c) + (SR.waves() - 0.5) * 0.8, cellZ(c) + (SR.waves() - 0.5) * 0.8, true, G.wave);
+    const j = W.jitter;
+    zSpawn(q.type, cellX(c) + (SR.waves() - 0.5) * j, cellZ(c) + (SR.waves() - 0.5) * j, true, G.wave);
   }
   if (!G.bossSpawnT || G.time < G.bossSpawnT || G.bossId >= 0 || Z.n >= MAXZ) return;
   G.bossSpawnT = 0;

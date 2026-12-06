@@ -251,8 +251,9 @@ export function bDestroy(b: Building, quiet = false): void {
   EV.emit(E.bldDestroyed, b.x, 0, b.z, 0, b.id);
   if (b.def.key === 'house') {
     const n = BLD_RULES.houseZombies;
+    const s = BLD_RULES.houseSpread;
     for (let k = 0; k < n; k++)
-      zSpawn(ZTYPE.walker, b.x + (SR.buildings() - 0.5) * 2.4, b.z + (SR.buildings() - 0.5) * 2.4, true);
+      zSpawn(ZTYPE.walker, b.x + (SR.buildings() - 0.5) * s, b.z + (SR.buildings() - 0.5) * s, true);
     G.infected += n;
   } else if (b.def.key === 'cc') gameOver(false);
 }

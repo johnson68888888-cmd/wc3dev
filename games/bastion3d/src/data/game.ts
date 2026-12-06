@@ -39,6 +39,8 @@ export const WAVE_DEF = {
   /** wave zombies spawn in a band along each map edge: `from`..`to` m out from the camp, within `halfWidth` m of
    * the side's middle; a side without free cells there uses any free cell beyond `far` m */
   edge: { from: 76, to: 93, halfWidth: 70, far: 70 },
+  /** a wave zombie appears within ± jitter / 2 m of its spawn cell's centre */
+  jitter: 0.8,
 } as const;
 
 /** Sleeping zombie groups placed at game start, `ring` metres from the camp. */

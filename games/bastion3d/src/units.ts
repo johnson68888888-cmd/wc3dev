@@ -211,9 +211,10 @@ export function trainStep(dt: number): void {
     if (b.qt < def.bt) continue;
     b.queue.shift();
     b.qt = b.queue.length ? b.qt - def.bt : 0; // the next unit keeps the step overshoot
-    const s = uSpawn(def.key, b.x, b.z + b.def.w / 2 + 0.8);
-    const rx = b.rally ? b.rally[0] : b.x + (SR.units() - 0.5) * 3;
-    const rz = b.rally ? b.rally[1] : b.z + b.def.w / 2 + 2.5 + SR.units() * 1.5;
+    const front = b.z + b.def.w / 2;
+    const s = uSpawn(def.key, b.x, front + BLD_RULES.doorOut);
+    const rx = b.rally ? b.rally[0] : b.x + (SR.units() - 0.5) * BLD_RULES.rallySpread;
+    const rz = b.rally ? b.rally[1] : front + BLD_RULES.rallyAhead + SR.units() * BLD_RULES.rallyDepth;
     uGo(s, rx, rz);
     EV.emit(E.trained, s.x, 0, s.z, 0, UNIT_KEYS.indexOf(def.key));
   }
