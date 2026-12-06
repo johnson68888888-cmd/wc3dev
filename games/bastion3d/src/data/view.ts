@@ -44,6 +44,29 @@ export const WIND = {
   grass: { rateX: 1.7, rateZ: 1.3, xByX: 0.3, xByZ: 0.2, zByX: 0.2, ampX: 0.09, ampZ: 0.06 },
 } as const satisfies { tree: WindLook; treeFrom: number; grass: WindLook };
 
+/** Splat map layout, m. `n` roads leave the camp at `angle` + k × 90° (rad), winding ± `wobble` m with spatial
+ *  frequency `wobbleK`; half-width `width` (± `widthNoise`) with an `edge` m soft border; they start `from` m out and
+ *  fade between `fadeTo` and `end`. Cobbles: the plaza within `plaza` m (`plazaEdge` soft, ± `plazaNoise`), and the
+ *  roads up to `cobbleTo` m (soft from `cobbleFrom`, ± `cobbleNoise`). */
+export const ROADS = {
+  n: 4,
+  angle: 1.385,
+  wobble: 3,
+  wobbleK: 0.055,
+  width: 1,
+  widthNoise: 0.4,
+  edge: 1.4,
+  from: 4,
+  fadeTo: 80,
+  end: 98,
+  plaza: 5,
+  plazaEdge: 2,
+  plazaNoise: 1.5,
+  cobbleFrom: 9,
+  cobbleTo: 20,
+  cobbleNoise: 4,
+} as const satisfies Record<string, number>;
+
 /** Crowd LOD, m from the eye (× the detail level's lod): detailed, shadow-casting zombies within `zombieNear`, the
  *  coarsest geometry beyond `zombieFar`. */
 export const CROWD_LOD = { zombieNear: 34, zombieFar: 70 } as const;
