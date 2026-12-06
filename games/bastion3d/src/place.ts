@@ -205,14 +205,14 @@ export function placeCommit(): void {
     built++;
   }
   if (!built && why) msg(why);
-  else if (built) Snd.thump(0.2);
+  else if (built) Snd.thump(PLACE_VIEW.thump);
   if (built && !def.wall && !input.held('multi')) cancelPlace();
 }
 
-/** Live soldier drawn nearest to screen point (x, y), within 26 px. */
+/** Live soldier drawn nearest to screen point (x, y), within `PLACE_VIEW.pickPx`. */
 function soldierAt(x: number, y: number): Soldier | null {
   let best: Soldier | null = null;
-  let bd = 26 * 26;
+  let bd = PLACE_VIEW.pickPx ** 2;
   for (const s of SOL) {
     if (!s.alive) continue;
     const [sx, sy, sz] = toScreen(s.x, 1, s.z);

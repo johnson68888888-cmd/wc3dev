@@ -149,11 +149,14 @@ export const SHADOW_BOX = { perDist: 0.95, min: 22, max: 80, step: 2 } as const;
 export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
 /** Without a first frame by then, the error overlay asks to reload, ms. */
 export const LOAD_TIMEOUT_MS = 25_000;
-/** Building placement: the range ring (a band from `inner` × radius to the radius, colour, opacity, y m) and, on
- *  touch, the preview's start height as a fraction of the screen. */
+/** Building placement: the range ring (a band from `inner` × radius to the radius, colour, opacity, y m), on touch
+ *  the preview's start height as a fraction of the screen, the thump volume when something was built, and how near
+ *  (px) a click must land to pick a soldier. */
 export const PLACE_VIEW = {
   range: { inner: 0.985, color: [1.6, 0.9, 0.3], opacity: 0.7, y: 0.07 },
   touchY: 0.45,
+  thump: 0.2,
+  pickPx: 26,
 } as const;
 /** Minimap: redrawn every `redraw` s; terrain RGB per cell; marker colours and sizes in minimap pixels; the camera
  * view outline clamps to ± `viewClamp` m. */
