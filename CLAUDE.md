@@ -91,4 +91,4 @@ docs/      STATUS.md  rules/  notes/  CODEMAP.md
 - 文档和代码同一次提交更新：改了 API、规则、流程、数字，就同时改 README / `docs/rules` / `docs/notes` / `STATUS.md` /
   `CODEMAP.md`，以及本文件。
 - 只写现状，不写历史（历史在 `git log`）；过时、重复、已完成的内容直接删，常驻文件越短越好。
-- 规则写成可检查的形式，能自动检查的放进 `npm run check`（如 `scripts/docs.test.ts`）。
+- 规则写成可检查的形式，能自动检查的放进 `npm run check`（如 `scripts/docs.test.ts`、`scripts/rules.test.ts`）。

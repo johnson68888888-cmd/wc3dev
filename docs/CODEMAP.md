@@ -15,6 +15,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `scripts/check.ts` `npm run check`: Biome, tsc (+ each game's sim tsconfig), knip, Vitest in parallel; prints failures only.
 - `scripts/docs.test.ts` Vitest: purpose line atop each source file, CODEMAP complete and current, package READMEs ≤ 40
   lines naming every exported value, file names in Markdown docs exist.
+- `scripts/rules.test.ts` Vitest: CLAUDE.md code rules by text scan (package layering, no HTML strings / GLSL, input in one place).
 - `scripts/new-game.ts` `npm run new-game <name>`: copies games/_template to games/<name>, renames `_template` in every file, installs.
 - `scripts/new-game.test.ts` Vitest: the copy leaves no `_template` behind and skips node_modules.
 
