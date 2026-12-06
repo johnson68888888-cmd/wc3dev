@@ -22,6 +22,23 @@ export const FOREST = {
   ringSpan: 70,
 } as const satisfies Record<string, number>;
 
+/** Wind sway: x offset sin(t × rateX + x × xByX + z × xByZ) × ampX, z offset cos(t × rateZ + x × zByX) × ampZ, m per
+ *  unit of height factor; trees sway above `from` m. */
+export interface WindLook {
+  readonly rateX: number;
+  readonly rateZ: number;
+  readonly xByX: number;
+  readonly xByZ: number;
+  readonly zByX: number;
+  readonly ampX: number;
+  readonly ampZ: number;
+}
+export const WIND = {
+  tree: { rateX: 1.1, rateZ: 0.9, xByX: 0.21, xByZ: 0.17, zByX: 0.13, ampX: 0.025, ampZ: 0.018 },
+  treeFrom: 1,
+  grass: { rateX: 1.7, rateZ: 1.3, xByX: 0.3, xByZ: 0.2, zByX: 0.2, ampX: 0.09, ampZ: 0.06 },
+} as const satisfies { tree: WindLook; treeFrom: number; grass: WindLook };
+
 /** Crowd LOD, m from the eye (× the detail level's lod): detailed, shadow-casting zombies within `zombieNear`, the
  *  coarsest geometry beyond `zombieFar`. */
 export const CROWD_LOD = { zombieNear: 34, zombieFar: 70 } as const;

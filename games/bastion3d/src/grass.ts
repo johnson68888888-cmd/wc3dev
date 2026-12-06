@@ -20,11 +20,12 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
+import { WIND } from './data/view.ts';
 import { CELL, cellIdx, gBlock } from './grid.ts';
 import { onDetail, scene } from './render.ts';
 import { mapUV, siteTex } from './site.ts';
 import { splatAt } from './splat.ts';
-import { GU } from './uniforms.ts';
+import { windSway } from './wind.ts';
 
 /** Three crossed cards. */
 function tuftGeo(): THREE.BufferGeometry {
@@ -68,15 +69,9 @@ function grassPosition(): THREE.Node<'vec3'> {
   const keep = smoothstep(0.25, 0.55, st.r).oneMinus();
   const p = positionGeometry;
   const h = uv().y.mul(uv().y);
-  const t = GU.uTime;
-  const sx = sin(t.mul(1.7).add(at.x.mul(0.3)).add(at.y.mul(0.2)))
-    .mul(0.09)
-    .mul(h);
-  const sz = cos(t.mul(1.3).add(at.x.mul(0.2)))
-    .mul(0.06)
-    .mul(h);
+  const w = windSway(at.x, at.y, h, WIND.grass);
   const flat = step(0.01, keep);
-  const q = vec3(p.x.mul(flat).add(sx), p.y.mul(keep), p.z.mul(flat).add(sz)).mul(vec3(at.z, at.z.mul(sy), at.z));
+  const q = vec3(p.x.mul(flat).add(w.x), p.y.mul(keep), p.z.mul(flat).add(w.z)).mul(vec3(at.z, at.z.mul(sy), at.z));
   const c = cos(at.w);
   const s = sin(at.w);
   return vec3(c.mul(q.x).add(s.mul(q.z)).add(at.x), q.y, s.negate().mul(q.x).add(c.mul(q.z)).add(at.y));

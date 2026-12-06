@@ -4,14 +4,12 @@ import { blobGeo, lumpy } from '@wc3dev/procgeo';
 import { type Baked, type CellLevel, type CellPart, InstanceCells, SHADOW_LAYER, yawMatrix } from '@wc3dev/render';
 import {
   clamp,
-  cos,
   fwidth,
   log2,
   max,
   mix,
   positionGeometry,
   positionLocal,
-  sin,
   smoothstep,
   texture,
   uv,
@@ -22,27 +20,20 @@ import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { viewFrustum } from './camera.ts';
 import { WORLD_SEED } from './data/map.ts';
-import { FOREST, ROCKS } from './data/view.ts';
+import { FOREST, ROCKS, WIND } from './data/view.ts';
 import { HALF, trees } from './grid.ts';
 import { groundH } from './ground.ts';
 import { M } from './materials.ts';
 import { camera, detail, scene, stage } from './render.ts';
 import { splatAt } from './splat.ts';
 import { deadTreeGeo, pineGeos } from './tree-geo.ts';
-import { GU } from './uniforms.ts';
+import { windSway } from './wind.ts';
 
-/** Branches sway above 1 m (after instancing, so the phase also varies over the tree). */
+/** Branches sway above WIND.treeFrom m (after instancing, so the phase also varies over the tree). */
 const sway = (): THREE.Node<'vec3'> => {
   const p = positionLocal;
-  const h = max(positionGeometry.y.sub(1), 0);
-  const t = GU.uTime;
-  const dx = sin(t.mul(1.1).add(p.x.mul(0.21)).add(p.z.mul(0.17)))
-    .mul(0.025)
-    .mul(h);
-  const dz = cos(t.mul(0.9).add(p.x.mul(0.13)))
-    .mul(0.018)
-    .mul(h);
-  return p.add(vec3(dx, 0, dz));
+  const h = max(positionGeometry.y.sub(WIND.treeFrom), 0);
+  return p.add(windSway(p.x, p.z, h, WIND.tree));
 };
 
 /** Alpha-tested branch cards; alpha sharpened by its screen derivative (crisp at any distance with coverage AA). */
