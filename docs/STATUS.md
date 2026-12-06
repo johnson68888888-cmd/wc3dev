@@ -71,9 +71,9 @@ Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 H
 (bucket queue; ties broken by rule, so the field does not depend on queue order; 18.9k cells reached with 21.5k
 pushes, ~9 ns per neighbour test: testing the distance before the cell flags gave nothing).
 Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails above it).
-Allocation: a siege step with 3000 zombies allocates ≈ 6 KB (`npm run alloc:sim`; the seeded rng's boxed results),
-down from 17–90 KB once the soldier scans stopped passing doubles and the zombie slide stayed inline; the bench fails
-a step over 12 KB. Per frame (`npm run alloc -- <game>`, software GL, 3000-zombie horde) ≈ 0.3 MB: zombie instance
+Allocation: a siege step with 3000 zombies allocates ≈ 6 KB (`npm run alloc:sim`; the seeded rng's boxed results);
+soldier scans that pass doubles, or a call out of the zombie slide, raise it to 17–90 KB. The bench fails a step over
+12 KB. Per frame (`npm run alloc -- <game>`, software GL, 3000-zombie horde) ≈ 0.3 MB: zombie instance
 fill ≈ 35–65 KB, the rest three's render (uniform binding, attribute updates, per draw call). Software GL draws about
 one frame a second, so per-frame code (`zDraw` included) stays in Maglev (no TurboFan within 40 s, `--trace-opt`)
 and boxes the doubles it passes: these numbers are an upper bound; steady state needs a real GPU.
