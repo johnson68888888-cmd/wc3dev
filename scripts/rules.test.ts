@@ -1,5 +1,6 @@
 // Code rules from CLAUDE.md that a text scan can check: package layering, no HTML strings, TSL only, input in one
-// place, every e2e spec in a CI group, no commented-out code, no bare state codes, a sim bench per game.
+// place, every e2e spec in a CI group, no commented-out code, no bare state codes, a sim bench per game, window
+// written only for `__` debug handles.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -70,6 +71,10 @@ test('every e2e spec file runs in one of the CI e2e groups', () => {
   const specs = files.filter((f) => /^games\/[^/]+\/e2e\/.+\.spec\.ts$/.test(f));
   expect(specs.length).toBeGreaterThan(0);
   expect(specs.filter((f) => !filters.some((p) => new RegExp(p).test(f)))).toEqual([]);
+});
+
+test('modules share values through imports; window gets only `__` debug handles', () => {
+  expect(hits(/\b(window|globalThis)\.(?!__)\w+ *=[^=]/)).toEqual([]);
 });
 
 test('no commented-out code', () => {
