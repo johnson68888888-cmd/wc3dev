@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { launchSoftGL } from './browser.ts';
+import { heapSites, type ProfileNode } from './heap-sites.ts';
 
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
@@ -19,12 +20,6 @@ const { values: o, positionals } = parseArgs({
 });
 const game = positionals[0];
 
-/** The parts of a CDP sampling heap profile node read here. */
-interface ProfileNode {
-  callFrame: { functionName: string; lineNumber: number };
-  selfSize: number;
-  children: ProfileNode[];
-}
 declare global {
   interface Window {
     __frames?: number;
@@ -38,24 +33,6 @@ function build(): string {
   const args = ['vite', 'build', `games/${game}`, '--minify', 'false', '--outDir', out, '--emptyOutDir'];
   execFileSync('npx', [...args, '--logLevel', 'warn'], { stdio: 'inherit' });
   return path.join(out, `${game}.html`);
-}
-
-/** Self bytes per "function:line <- caller" over the sampled profile. */
-function sites(profile: { head: ProfileNode }): { self: Map<string, number>; total: number } {
-  const self = new Map<string, number>();
-  let total = 0;
-  const walk = (n: ProfileNode, caller: string): void => {
-    const k = `${n.callFrame.functionName || '(anon)'}:${n.callFrame.lineNumber + 1}`;
-    if (n.callFrame.functionName === 'allocProbe') return;
-    if (n.selfSize) {
-      const key = `${k} <- ${caller}`;
-      self.set(key, (self.get(key) ?? 0) + n.selfSize);
-      total += n.selfSize;
-    }
-    for (const c of n.children) walk(c, k);
-  };
-  walk(profile.head, '');
-  return { self, total };
 }
 
 /** What one profiled run returns: the heap profile, frames drawn, and V8's deopt log lines written meanwhile. */
@@ -121,7 +98,7 @@ function deoptsByStart(log: string, profile: { head: ProfileNode }): Map<number,
 }
 
 const { p, frames, deopts } = await profile(build());
-const { self, total } = sites(p);
+const { self, total } = heapSites(p.head, 'allocProbe');
 const churn = deoptsByStart(deopts, p);
 console.log(`${frames} frames, ~${(total / frames / 1024).toFixed(1)} KB/frame (sampled; IDLE_EXTERNAL = GPU buffers)`);
 const rows = [...self].sort((a, b) => b[1] - a[1]).slice(0, Number(o.top));
