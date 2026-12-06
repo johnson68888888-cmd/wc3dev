@@ -30,8 +30,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   commands; save / load (structured clone, IndexedDB, autosave on hide); views interpolate between steps (`loop.alpha`).
   HUD and menus are Preact (`src/hud/`). `#nodraw` runs the game without rendering.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
-- **_template**: small coin game on the target stack (rules, replay and save / load tests, autosave on hide +
-  「继续上一局」); `npm run new-game <name>` copies it.
+- **_template**: small coin game on the target stack (rules, replay and save / load tests, sim bench with time and
+  allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>` copies it.
 
 ## Rendering facts (bastion3d unless noted)
 
@@ -76,7 +76,7 @@ fill ≈ 35 KB, the rest three's render (uniform binding, attribute updates, per
 
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, every command refusal, DESIGN.md numbers =
   data, replay, save / load, restart without leaks, quality, cells, effects, model parts, sound graph, input, boss
-  director). `npm run bench` fails over the sim step time or allocation budget.
+  director). `npm run bench` (bastion3d, template) fails over a sim step time or allocation budget.
 - Playwright 15 tests (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d
   smoke + siege + horde budget (≤ 80 pipelines at load, none compiled during play; boss viewer too), no-WebGPU
   message, `#test-quick`, mouse + keyboard, touch, determinism, replay, save / load (and a failed save without
