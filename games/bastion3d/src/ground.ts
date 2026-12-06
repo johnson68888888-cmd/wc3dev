@@ -1,6 +1,5 @@
 // Ground mesh and material (TSL): splat-blended baked layers, contact AO, boss-slam cracks and territory tint.
-import { fbm3, smooth } from '@wc3dev/core';
-import { heightField } from '@wc3dev/procgeo';
+import { heightField, hillsH } from '@wc3dev/procgeo';
 import { impactCracks, opaque, sstep } from '@wc3dev/render';
 import {
   abs,
@@ -35,9 +34,7 @@ type V4 = THREE.Node<'vec4'>;
 /** Terrain height: flat playable map, hills rising beyond it. */
 export function groundH(x: number, z: number): number {
   const e = Math.max(Math.abs(x), Math.abs(z));
-  const H = HILLS;
-  const bump = H.bump * fbm3(x * H.bumpK, 0, z * H.bumpK, 2);
-  return bump + smooth(H.from, H.full, e) * (fbm3(x * H.hillK, 5, z * H.hillK, 3) * H.amp + H.base);
+  return hillsH(x, z, e, HILLS);
 }
 
 const xz = positionWorld.xz;

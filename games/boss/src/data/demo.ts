@@ -1,12 +1,23 @@
 // Demo numbers: terrain grid, walk path, act lengths, auto sequence, camera framing, night stage lighting.
 import type { BruteAct } from '@wc3dev/brute';
-import type { FieldGrid } from '@wc3dev/procgeo';
+import type { FieldGrid, Hills } from '@wc3dev/procgeo';
 import type { NightStageOpts } from '@wc3dev/render';
 
 /** Seconds per walk cycle (two steps). */
 export const T_WALK = 1.7;
 /** Terrain grid (procgeo heightField), m: fine over the flat arena, coarsening over the hills. */
 export const GROUND = { half: 120, inner: 24, step: 0.75, outerStep: 3 } as const satisfies FieldGrid;
+/** Terrain relief (procgeo hillsH, distance from the centre), m: a flat arena rising into hills beyond ~22 m. */
+export const HILLS = {
+  bump: 0.05,
+  bumpK: 0.4,
+  bumpOct: 3,
+  from: 22,
+  full: 80,
+  hillK: 0.025,
+  amp: 9,
+  base: 4,
+} as const satisfies Hills;
 /** Radius of the circle the boss walks, m. */
 export const PATH_R = 6.5;
 /** Length of the one-shot acts, s. */

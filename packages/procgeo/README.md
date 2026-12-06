@@ -14,7 +14,8 @@ points / rotations are `Vec3 = readonly [x, y, z]`, scales `number | Vec3`.
 - `branchGeos(rng, BranchShape { segs, bend, maxDepth, children(d), at, spread, shorten(), taper, childRad(t),
   tube(d) }, base, dir, len, rad)` bare branching tree → one tube per branch (merge them).
 - `heightField({ half, inner, step, outerStep }, (x, z) => y)` terrain grid on XZ: `step` spacing within ±inner,
-  growing to `outerStep` at ±half (`fieldStops(grid)` gives the grid lines).
+  growing to `outerStep` at ±half (`fieldStops(grid)` gives the grid lines). `hillsH(x, z, edgeDist, Hills)`:
+  bumpy flat ground rising into noise hills (Hills: bump, bumpK, bumpOct, from, full, hillK, amp, base).
 - `xf(geo, pos, rot, scale)` transformed copy (drops uv); `merge(geos)`; `instancedGeo(geo, count = 0)` instanced copy.
 - `bakeStatic(root, stops?)` merges the visible plain meshes under `root` into one mesh per material + shadow flags
   (skips `stops` subtrees). Static scenery: fewer draw calls.

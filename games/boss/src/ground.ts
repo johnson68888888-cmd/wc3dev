@@ -1,17 +1,16 @@
 // Ground: a 240 m terrain plate rising into hills, with noise mud, grass, stones, puddles and slam cracks (TSL).
-import { fbm3, hypot, smooth } from '@wc3dev/core';
-import { heightField } from '@wc3dev/procgeo';
+import { hypot } from '@wc3dev/core';
+import { heightField, hillsH } from '@wc3dev/procgeo';
 import { bumpNormal, fbm, impactCracks, opaque, snoise, surfNoise } from '@wc3dev/render';
 import { clamp, mix, positionGeometry, smoothstep, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { GROUND } from './data/demo.ts';
+import { GROUND, HILLS } from './data/demo.ts';
 import { scene } from './stage.ts';
 import { GU, IMPACTS } from './uniforms.ts';
 
-/** Terrain height: a flat arena that rises into hills beyond ~22 m. */
+/** Terrain height: a flat arena that rises into hills (HILLS). */
 export function groundH(x: number, z: number): number {
-  const r = hypot(x, z);
-  return 0.05 * fbm3(x * 0.4, 0, z * 0.4, 3) + smooth(22, 80, r) * (fbm3(x * 0.025, 5, z * 0.025, 3) * 9 + 4);
+  return hillsH(x, z, hypot(x, z), HILLS);
 }
 
 function groundMat(): THREE.MeshStandardNodeMaterial {

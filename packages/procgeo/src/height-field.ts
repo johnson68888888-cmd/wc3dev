@@ -1,4 +1,5 @@
 // Height-field terrain: one indexed XZ grid, fine over the play area and coarsening towards the horizon.
+import { fbm3, smooth } from '@wc3dev/core';
 import type * as THREE from 'three/webgpu';
 import { gridIndex, smoothGeo } from './grid-mesh.ts';
 
@@ -37,4 +38,22 @@ export function heightField(g: FieldGrid, h: (x: number, z: number) => number): 
   const pos = new Float32Array(n * n * 3);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) pos.set([s[i], h(s[i], s[j]), s[j]], (j * n + i) * 3);
   return smoothGeo(pos, gridIndex(n - 1, n - 1, n));
+}
+
+/** Ground relief, m: `bump` × fbm(xz × `bumpK`, `bumpOct` octaves) everywhere, plus hills of `base` ± `amp` ×
+ *  fbm(xz × `hillK`) that rise as the edge distance goes from `from` to `full`. */
+export interface Hills {
+  readonly bump: number;
+  readonly bumpK: number;
+  readonly bumpOct: number;
+  readonly from: number;
+  readonly full: number;
+  readonly hillK: number;
+  readonly amp: number;
+  readonly base: number;
+}
+/** Height at (x, z) for edge distance `e` (the caller picks the metric: square or round arena). */
+export function hillsH(x: number, z: number, e: number, h: Hills): number {
+  const bump = h.bump * fbm3(x * h.bumpK, 0, z * h.bumpK, h.bumpOct);
+  return bump + smooth(h.from, h.full, e) * (fbm3(x * h.hillK, 5, z * h.hillK, 3) * h.amp + h.base);
 }

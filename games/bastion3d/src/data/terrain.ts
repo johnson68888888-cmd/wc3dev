@@ -1,11 +1,19 @@
 // Terrain look (view only): ground grid, hills, ground shading, forest cells, wind, roads, decorative rocks.
-import type { FieldGrid } from '@wc3dev/procgeo';
+import type { FieldGrid, Hills } from '@wc3dev/procgeo';
 
 /** Terrain grid (procgeo heightField), m: fine over the map (bumps of a few cm), coarsening over the hills. */
 export const GROUND = { half: 240, inner: 100, step: 2, outerStep: 4 } as const satisfies FieldGrid;
-/** Terrain height, m: `bump` × noise(xz × `bumpK`) everywhere; hills of `base` ± `amp` × noise(xz × `hillK`) rise
- *  between `from` and `full` m out (square distance). */
-export const HILLS = { bump: 0.06, bumpK: 0.4, from: 100, full: 170, hillK: 0.02, amp: 14, base: 7 } as const;
+/** Terrain relief (procgeo hillsH, square edge distance), m: hills rise just outside the play area. */
+export const HILLS = {
+  bump: 0.06,
+  bumpK: 0.4,
+  bumpOct: 2,
+  from: 100,
+  full: 170,
+  hillK: 0.02,
+  amp: 14,
+  base: 7,
+} as const satisfies Hills;
 /** Ground shading: territory tint (× `tint` + `lift`) and border line colour; impact crack glow colour. */
 export const GROUND_LOOK = {
   tint: [0.75, 1, 1.45],

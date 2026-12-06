@@ -5,7 +5,7 @@ export const V3 = THREE.Vector3;
 export { bakeStatic } from './bake.ts';
 export { blobGeo, type Deform, deform, lumpy } from './blob.ts';
 export { type BranchShape, branchGeos } from './branches.ts';
-export { type FieldGrid, fieldStops, heightField } from './height-field.ts';
+export { type FieldGrid, fieldStops, type Hills, heightField, hillsH } from './height-field.ts';
 export { instancedGeo, merge, tag, tagBy, twoSided, xf } from './mesh-ops.ts';
 export { smoothNormals } from './normals.ts';
 export { add, cone, joint, spike } from './rig.ts';

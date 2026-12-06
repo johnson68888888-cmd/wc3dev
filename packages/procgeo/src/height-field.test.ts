@@ -1,6 +1,6 @@
-// heightField: symmetric stops, fine inside and coarsening outside; vertices on h(x, z), faces up.
+// heightField: symmetric stops, fine inside and coarsening outside; vertices on h(x, z), faces up. hillsH relief.
 import { describe, expect, it } from 'vitest';
-import { fieldStops, heightField } from './index.ts';
+import { fieldStops, heightField, hillsH } from './index.ts';
 
 const G = { half: 240, inner: 100, step: 2, outerStep: 4 };
 
@@ -23,5 +23,10 @@ describe('heightField', () => {
     for (let i = 0; i < p.count; i++) expect(p.getY(i)).toBeCloseTo(h(p.getX(i), p.getZ(i)), 5);
     const n = g.getAttribute('normal');
     for (let i = 0; i < n.count; i++) expect(n.getY(i)).toBeGreaterThan(0.9);
+  });
+  it('hillsH: only the bumps inside `from`, hills of about base ± amp beyond `full`', () => {
+    const H = { bump: 0.05, bumpK: 0.4, bumpOct: 2, from: 20, full: 40, hillK: 0.02, amp: 2, base: 6 };
+    for (let x = -15; x <= 15; x += 3) expect(Math.abs(hillsH(x, 0, Math.abs(x), H))).toBeLessThan(0.1);
+    for (let x = 50; x <= 90; x += 10) expect(hillsH(x, 0, x, H)).toBeGreaterThan(3);
   });
 });

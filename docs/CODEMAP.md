@@ -114,7 +114,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/procgeo/src/branches.ts` Recursive branching (bare trees): one bent lumpy tube per branch.
 - `packages/procgeo/src/grid-mesh.ts` `gridIndex` (quad indices over a vertex grid, wrap / flip) and `smoothGeo` (indexed, smooth normals).
 - `packages/procgeo/src/height-field.test.ts` Vitest: heightField stops (symmetric, fine inside, coarser outside), heights, normals up.
-- `packages/procgeo/src/height-field.ts` heightField: terrain grid, fine within ±inner, coarsening to the edge; fieldStops.
+- `packages/procgeo/src/height-field.ts` heightField: terrain grid, fine within ±inner, coarsening to the edge; fieldStops; hillsH (bumpy flat ground rising into hills).
 - `packages/procgeo/src/index.ts` public API (re-exports) and `V3`.
 - `packages/procgeo/src/mesh-ops.test.ts` Tests: instancedGeo copy and instance count.
 - `packages/procgeo/src/mesh-ops.ts` xf (transformed copy), merge, instancedGeo, crowd tags (tag, tagBy), twoSided shells.
@@ -347,7 +347,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/boss/index.html` page: title card, `#hud` root, loading / error overlay; loads `src/main.ts`.
 - `games/boss/e2e/smoke.spec.ts` Playwright smoke: load, act buttons, sound toggle, no-WebGPU message.
 - `games/boss/src/cam.ts` orbit camera: follows the boss, glides to a three-quarter view when idle, shake.
-- `games/boss/src/data/demo.ts` demo numbers: terrain grid, walk cycle, path radius, act lengths, auto sequence, camera, night stage.
+- `games/boss/src/data/demo.ts` demo numbers: terrain grid and hills, walk cycle, path radius, act lengths, auto sequence, camera, night stage.
 - `games/boss/src/data/fx.ts` effect numbers: particle pools and motion, shock rings, slam / footstep bursts, torches.
 - `games/boss/src/demo.ts` The boss rig on the stage, driven by the director with slam / roar cues wired to fx and sound.
 - `games/boss/src/director.test.ts` Director: auto sequence order, one cue per act, buttons, restart, circle walk.
