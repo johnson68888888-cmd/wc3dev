@@ -5,23 +5,25 @@ import { Debris, DUST_RING, HOT_RING, ShockRings, setInstance } from '@wc3dev/re
 import { attribute, smoothstep, texture, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
+import { IMPACT } from './data/fx.ts';
 import { stepFlames } from './flames.ts';
 import { M } from './materials.ts';
 import { R, stepParticles } from './particles.ts';
 import { scene } from './render.ts';
 import { GU, IMPACTS } from './uniforms.ts';
 
-const hotRings = new ShockRings(3, HOT_RING);
-const dustRings = new ShockRings(3, DUST_RING);
+const { hot: HOT, dust: DUST, flash: FLASH, debris: DEBRIS, decal: DECAL } = IMPACT;
+const hotRings = new ShockRings(IMPACT.rings, HOT_RING);
+const dustRings = new ShockRings(IMPACT.rings, DUST_RING);
 scene.add(hotRings.group, dustRings.group);
 /** Dust ring (and a hot inner ring unless `hot` is false). */
 export function fxShock(x: number, z: number, size: number, hot = true): void {
-  if (hot) hotRings.fire(x, 0.06, z, size, 0.7);
-  dustRings.fire(x, 0.1, z, size * 0.75, 1.5);
+  if (hot) hotRings.fire(x, HOT.y, z, size, HOT.life);
+  dustRings.fire(x, DUST.y, z, size * DUST.scale, DUST.life);
 }
 
-const flashLights = [0, 1, 2].map(() => {
-  const L = new THREE.PointLight(0xff7a30, 0, 16, 2);
+const flashLights = Array.from({ length: FLASH.n }, () => {
+  const L = new THREE.PointLight(FLASH.color, 0, FLASH.range, 2);
   scene.add(L);
   return L;
 });
@@ -33,10 +35,10 @@ export function fxFlash(x: number, y: number, z: number, power: number): void {
 }
 
 /** Rocks and splinters thrown up from (x, z). */
-const debris = new Debris(blobGeo(lumpy(1, 0.7, 0.9, 0.4, 2), 10, 8), M.rock, 120, R);
+const debris = new Debris(blobGeo(lumpy(1, 0.7, 0.9, 0.4, 2), 10, 8), M.rock, DEBRIS.max, R);
 scene.add(debris.mesh);
 export function fxDebris(x: number, z: number, n: number, spd = 6, size = 0.15): void {
-  debris.burst(x, 0.3, z, n, spd, size * 0.4, size * 2, 5);
+  debris.burst(x, DEBRIS.y, z, n, spd, size * DEBRIS.s0, size * DEBRIS.s1, DEBRIS.life);
 }
 
 /** Ground cracks at (x, z): cycles through the ground shader's impact slots. */
@@ -44,7 +46,7 @@ export function fxCrack(x: number, z: number, strength = 1): void {
   IMPACTS.add(x, z, GU.uTime.value, strength);
 }
 
-const DECAL_MAX = 900;
+const DECAL_MAX = DECAL.max;
 const decalBorn = new THREE.InstancedBufferAttribute(new Float32Array(DECAL_MAX).fill(-999), 1);
 /** Blood pools on the ground; fade in fast, out over a minute and a half. */
 function decalMat(): THREE.MeshBasicNodeMaterial {
@@ -52,9 +54,9 @@ function decalMat(): THREE.MeshBasicNodeMaterial {
   m.polygonOffset = true;
   m.polygonOffsetFactor = -2;
   const age = GU.uTime.sub(attribute<'float'>('aBorn', 'float'));
-  const fade = smoothstep(0, 0.25, age).mul(smoothstep(60, 90, age).oneMinus());
+  const fade = smoothstep(0, DECAL.fadeIn, age).mul(smoothstep(...DECAL.fadeOut, age).oneMinus());
   const t = texture(TX.blood.alb, uv());
-  m.colorNode = vec4(t.rgb.mul(t.rgb).mul(0.6), smoothstep(0.3, 0.6, t.a).mul(fade).mul(0.85));
+  m.colorNode = vec4(t.rgb.mul(t.rgb).mul(DECAL.dark), smoothstep(0.3, 0.6, t.a).mul(fade).mul(DECAL.alpha));
   return m;
 }
 const decalGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -74,7 +76,8 @@ export function fxDecal(x: number, z: number, s: number): void {
   const i = decalI++ % DECAL_MAX;
   decalMesh.count = Math.min(decalI, DECAL_MAX);
   decalMesh.visible = true;
-  setInstance(decalMesh, i, x, 0.03, z, R() * TAU, s, 1, s * (0.8 + R() * 0.4));
+  const [a0, a1] = DECAL.aspect;
+  setInstance(decalMesh, i, x, DECAL.y, z, R() * TAU, s, 1, s * (a0 + R() * (a1 - a0)));
   decalMesh.instanceMatrix.needsUpdate = true;
   (decalBorn.array as Float32Array)[i] = GU.uTime.value;
   decalBorn.needsUpdate = true;
@@ -84,7 +87,7 @@ export function stepFx(dt: number): void {
   stepParticles(dt);
   hotRings.step(dt);
   dustRings.step(dt);
-  for (const L of flashLights) L.intensity *= Math.exp(-dt * 6);
+  for (const L of flashLights) L.intensity *= Math.exp(-dt * FLASH.decay);
   debris.step(dt);
   stepFlames();
 }

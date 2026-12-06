@@ -1,4 +1,4 @@
-// Effect numbers: particle pools, burst and jet shapes, building smoke and embers, boss footstep / hurt / fall feel.
+// Effect numbers: particle pools, bursts and jets, smoke, embers, impacts (rings, flash, debris, decals), boss feel.
 import { BREATH_POOL } from '@wc3dev/brute';
 import { type BurstShape, EMBERS, type JetShape, type PoolDef, SPARKS } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
@@ -78,4 +78,15 @@ export const BOSS_FX = {
     sink: 0.8,
     hideAt: 7,
   },
+} as const;
+/** One-shot impacts. Rings: `rings` of each look; the dust one grows to scale × size. Flash: `n` pooled lights
+ * fading at `decay`/s. Debris: chunks size × s0..s1. Blood decals: `max` pooled, fading in over `fadeIn` s and out
+ * between `fadeOut` s, length × aspect. */
+export const IMPACT = {
+  rings: 3,
+  hot: { y: 0.06, life: 0.7 },
+  dust: { y: 0.1, scale: 0.75, life: 1.5 },
+  flash: { n: 3, color: 0xff7a30, range: 16, decay: 6 },
+  debris: { max: 120, y: 0.3, s0: 0.4, s1: 2, life: 5 },
+  decal: { max: 900, y: 0.03, fadeIn: 0.25, fadeOut: [60, 90], dark: 0.6, alpha: 0.85, aspect: [0.8, 1.2] },
 } as const;
