@@ -126,7 +126,7 @@ function walk(i: number, dt: number): void {
   Z.yaw[i] = lerpAngle(Z.yaw[i], want, Math.min(1, dt * D.turn));
   const fx = Math.sin(Z.yaw[i]);
   const fz = Math.cos(Z.yaw[i]);
-  const sp = ZT[ZTYPE.boss].spd * smooth(0.2, 1, Math.cos(angDiff(Z.yaw[i], want)));
+  const sp = ZT[ZTYPE.boss].spd * smooth(D.turnSlow, 1, Math.cos(angDiff(Z.yaw[i], want)));
   let nx = x + fx * sp * dt;
   let nz = z + fz * sp * dt;
   if (blockedAt(nx + Math.sign(fx) * D.bodyR, z)) nx = x;

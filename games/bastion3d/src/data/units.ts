@@ -57,6 +57,9 @@ export const SOLDIER = {
   rad: 0.28,
   /** a new soldier's first shot is ready within 0..firstShot s */
   firstShot: 0.5,
+  /** a soldier on a blocked cell, or ordered to a cell it cannot reach, takes the nearest free cell of its region
+   *  within this many rings */
+  searchRings: 11,
   /** a smoothed path keeps this clearance from blocked cells, checked every pathProbe m along each shortcut */
   pathClear: 0.3,
   pathProbe: 0.35,

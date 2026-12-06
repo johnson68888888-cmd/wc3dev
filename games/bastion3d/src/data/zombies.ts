@@ -144,8 +144,10 @@ export const BOSS_DEF = {
   roarEvery: 22,
   wakeR: 30,
   wakeMin: 0.2,
-  /** turn rate while walking, per s */
+  /** turn rate while walking, per s; the boss slows down while facing away from its goal: full speed when the
+   *  cosine of the angle to it is 1, none at turnSlow or less */
   turn: 1.5,
+  turnSlow: 0.2,
   /** body half-width for wall collision, m; small zombies within shoveR are pushed aside */
   bodyR: 1.3,
   shoveR: 2.2,

@@ -26,7 +26,7 @@ export function investedCost(b: Building): Cost {
 export function repairCost(b: Building | undefined): Cost | null {
   if (!b?.alive || !b.done || b.rep > 0) return null;
   const miss = 1 - b.hp / b.mhp;
-  if (miss < 0.01) return null;
+  if (miss < BLD_RULES.repairMin) return null;
   const c = investedCost(b);
   const gold = Math.ceil(c.gold * BLD_RULES.repairCost * miss);
   const wood = Math.ceil(c.wood * BLD_RULES.repairCost * miss);

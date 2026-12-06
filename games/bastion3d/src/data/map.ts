@@ -6,8 +6,10 @@ export const WORLD_SEED = 2026;
 
 /** Forest layout; distances are metres from the camp centre. */
 export const FOREST = {
-  /** frequency of the layout noise, and of the finer detail noise added with weight `detail` */
+  /** frequency and octaves of the layout noise, and the frequency of the finer detail noise added with weight
+   *  `detail` */
   freq: 0.042,
+  octaves: 4,
   detailFreq: 0.15,
   detail: 0.12,
   /** a tree where the noise exceeds `threshold`, which falls by `denser` from `denseFrom` to `denseTo` m */

@@ -66,7 +66,7 @@ function reachableGoal(s: number, t: number): number {
   if (from < 0) return -1;
   const home = regions.id[from];
   if (regions.id[t] === home) return t;
-  return nearestOpen(grid, t, 11, (c) => regions.id[c] === home);
+  return nearestOpen(grid, t, SOLDIER.searchRings, (c) => regions.id[c] === home);
 }
 /** Waypoints along the found cells, dropping those visible from the previous kept one; ends at (tx, tz). */
 function stringPull(path: readonly number[], sx: number, sz: number, tx: number, tz: number): Path {
@@ -99,5 +99,5 @@ function losFree(x0: number, z0: number, x1: number, z1: number): boolean {
   }
   return true;
 }
-/** Nearest free cell to c within 11 rings, or -1. */
-export const nearestFree = (c: number): number => nearestOpen(grid, c, 11);
+/** Nearest free cell to c within `SOLDIER.searchRings` rings, or -1. */
+export const nearestFree = (c: number): number => nearestOpen(grid, c, SOLDIER.searchRings);

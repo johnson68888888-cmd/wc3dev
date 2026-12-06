@@ -176,6 +176,8 @@ export const BLD_RULES = {
   /** a full repair costs this fraction of the invested cost and takes max(repairMinT, build time) s; slower for
    * repairHitT s after each hit (speed × repairHitSpeed) */
   repairCost: 0.5,
+  /** a building missing less than this fraction of its hp needs no repair */
+  repairMin: 0.01,
   repairMinT: 5,
   repairHitT: 1.5,
   repairHitSpeed: 0.5,
