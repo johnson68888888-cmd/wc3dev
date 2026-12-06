@@ -1,8 +1,10 @@
 // CPU-stepped particle pools drawn as instanced camera-facing sprites (soft discs); no per-frame allocation.
 import { instancedDynamicBufferAttribute, length, uniform, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { uploadFirst } from './instance.ts';
 import { sstep } from './math.ts';
 
+/** Rows 0..live-1 are the live particles: a dead one is replaced by the last, so only live ones draw and upload. */
 export interface Points {
   readonly n: number;
   /** Per particle (x, y, z, size); size 0 hides it. */
@@ -12,9 +14,11 @@ export interface Points {
   readonly life: Float32Array;
   readonly max: Float32Array;
   readonly s0: Float32Array;
+  /** Row overwritten next while the pool is full. */
   cur: number;
   live: number;
-  readonly attrs: readonly THREE.BufferAttribute[];
+  /** (x, y, z, size) and alpha per row. */
+  readonly attrs: readonly [THREE.BufferAttribute, THREE.BufferAttribute];
   readonly sprite: THREE.Sprite;
 }
 
@@ -44,7 +48,6 @@ export function makePoints(n: number, color: THREE.Color, blending: THREE.Blendi
   // a uniform, not a constant: every pool then shares one shader program (fewer compiles at load)
   m.colorNode = vec4(uniform(color), a.mul(a).mul(al));
   const sp = new THREE.Sprite(m);
-  sp.count = n;
   sp.frustumCulled = false;
   // shown while any particle lives: an idle pool costs no draw call
   sp.visible = false;
@@ -63,8 +66,12 @@ export function emit(
   life: number,
   size: number,
 ): void {
-  const i = ps.cur;
-  ps.cur = (ps.cur + 1) % ps.n;
+  let i = ps.live;
+  if (i < ps.n) ps.live++;
+  else {
+    i = ps.cur;
+    ps.cur = (ps.cur + 1) % ps.n;
+  }
   const q = i * 4;
   ps.xyzs[q] = x;
   ps.xyzs[q + 1] = y;
@@ -76,8 +83,6 @@ export function emit(
   ps.life[i] = life;
   ps.max[i] = life;
   ps.s0[i] = size;
-  ps.live = ps.n;
-  ps.sprite.visible = true;
 }
 
 /** Random [min, max] ranges of a radial burst (`burst`); speed / up at speed scale 1. */
@@ -159,8 +164,10 @@ function stepOne(ps: Points, i: number, dt: number, o: Required<Motion>, t: numb
   const v = ps.vel;
   const p = ps.xyzs;
   if (o.swirl) {
-    v[k] += Math.sin(t * 2 + i) * dt * o.swirl;
-    v[k + 2] += Math.cos(t * 1.7 + i) * dt * o.swirl;
+    // phase from the particle's own random life span, not its row (rows move when others die)
+    const ph = ps.max[i] * 13;
+    v[k] += Math.sin(t * 2 + ph) * dt * o.swirl;
+    v[k + 2] += Math.cos(t * 1.7 + ph) * dt * o.swirl;
   }
   v[k + 1] -= o.grav * dt;
   const dr = Math.exp(-o.drag * dt);
@@ -179,22 +186,32 @@ function stepOne(ps: Points, i: number, dt: number, o: Required<Motion>, t: numb
   p[q + 3] = ps.alpha[i] > 0 ? ps.s0[i] * (1 + o.grow * u) : 0;
 }
 
-/** Advances every live particle; `t` = seconds (swirl phase). No allocations. */
+/** Moves the last live row into row i (a dead particle's). */
+function removeRow(ps: Points, i: number): void {
+  const j = --ps.live;
+  if (i === j) return;
+  ps.xyzs.copyWithin(i * 4, j * 4, j * 4 + 4);
+  ps.vel.copyWithin(i * 3, j * 3, j * 3 + 3);
+  ps.alpha[i] = ps.alpha[j];
+  ps.life[i] = ps.life[j];
+  ps.max[i] = ps.max[j];
+  ps.s0[i] = ps.s0[j];
+}
+
+/** Advances every live particle, drops the dead; draws and uploads the live rows only. `t` = seconds (swirl phase).
+ *  No allocations. */
 export function stepPoints(ps: Points, dt: number, o: Required<Motion>, t: number): void {
-  if (!ps.live) return;
-  let live = 0;
-  for (let i = 0; i < ps.n; i++) {
-    if (ps.life[i] <= 0) {
-      ps.alpha[i] = 0;
-      ps.xyzs[i * 4 + 3] = 0;
-      continue;
-    }
-    live++;
-    stepOne(ps, i, dt, o, t);
+  if (!ps.live && !ps.sprite.visible) return;
+  let i = 0;
+  while (i < ps.live) {
+    if (ps.life[i] <= 0) removeRow(ps, i);
+    else stepOne(ps, i++, dt, o, t);
   }
-  ps.live = live;
-  ps.sprite.visible = live > 0;
-  for (const a of ps.attrs) a.needsUpdate = true;
+  const n = ps.live;
+  ps.sprite.count = n;
+  ps.sprite.visible = n > 0;
+  uploadFirst(ps.attrs[0], n * 4);
+  uploadFirst(ps.attrs[1], n);
 }
 
 /** Motion with defaults filled in. */

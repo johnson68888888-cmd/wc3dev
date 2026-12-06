@@ -1,5 +1,5 @@
 // Particle pools: pointPools table, emit ring wrap, burst ranges, jet direction, gravity / drag / floor bounce, fade in
-// and out, live count, hidden and idle when empty.
+// and out, dead rows replaced by the last, live count drawn and uploaded, hidden and idle when empty.
 import { AdditiveBlending, Color } from 'three/webgpu';
 import { describe, expect, it, test } from 'vitest';
 import { burst, emit, jet, makePoints, motion, pointPools, stepPoints } from './particles.ts';
@@ -9,7 +9,7 @@ const y = (ps: ReturnType<typeof pool>, i: number): number => ps.xyzs[i * 4 + 1]
 const size = (ps: ReturnType<typeof pool>, i: number): number => ps.xyzs[i * 4 + 3];
 
 describe('particles', () => {
-  it('emits into a ring that overwrites the oldest slot', () => {
+  it('fills free rows, then overwrites the oldest in a ring', () => {
     const ps = pool(2);
     for (const x of [1, 2, 3]) emit(ps, x, 0, 0, 0, 0, 0, 1, 1);
     expect([ps.xyzs[0], ps.xyzs[4]]).toEqual([3, 2]);
@@ -33,7 +33,9 @@ describe('particles', () => {
     stepPoints(ps, 0.5, motion({ drag: 2 }), 0);
     expect(ps.vel[0]).toBeCloseTo(10 * Math.exp(-1));
   });
+});
 
+describe('particle lifetime', () => {
   it('fades in, grows, then hides when its life is over', () => {
     const ps = pool();
     emit(ps, 0, 0, 0, 0, 0, 0, 1, 2);
@@ -44,17 +46,36 @@ describe('particles', () => {
     expect(ps.alpha[0]).toBeGreaterThan(a1);
     expect(size(ps, 0)).toBeGreaterThan(2);
     stepPoints(ps, 1, m, 0);
+    expect([ps.alpha[0], size(ps, 0), ps.live]).toEqual([0, 0, 1]);
     stepPoints(ps, 0.1, m, 0);
-    expect([ps.alpha[0], size(ps, 0), ps.live]).toEqual([0, 0, 0]);
+    expect(ps.live).toBe(0);
     expect(ps.sprite.visible).toBe(false);
+  });
+
+  it('replaces a dead row by the last live one and draws and uploads only the live rows', () => {
+    const ps = pool(8);
+    for (const [x, life] of [
+      [1, 0.05],
+      [2, 1],
+      [3, 1],
+    ])
+      emit(ps, x, 0, 0, 0, 0, 0, life, 1);
+    const m = motion({});
+    stepPoints(ps, 0.1, m, 0);
+    stepPoints(ps, 0.1, m, 0);
+    expect(ps.live).toBe(2);
+    expect([ps.xyzs[0], ps.xyzs[4]]).toEqual([3, 2]);
+    expect(ps.sprite.count).toBe(2);
+    expect(ps.attrs[0].updateRanges).toEqual([{ start: 0, count: 8 }]);
+    expect(ps.attrs[1].updateRanges).toEqual([{ start: 0, count: 2 }]);
   });
 
   it('stays hidden and does nothing while no particle lives', () => {
     const ps = pool();
     expect(ps.sprite.visible).toBe(false);
-    const v = ps.attrs[0]?.version;
+    const v = ps.attrs[0].version;
     stepPoints(ps, 0.1, motion({}), 0);
-    expect(ps.attrs[0]?.version).toBe(v);
+    expect(ps.attrs[0].version).toBe(v);
   });
 });
 
@@ -79,7 +100,7 @@ describe('burst', () => {
     const ps = pool(50);
     const shape = { speed: [1, 2], up: [3, 4], life: [5, 6], size: [0.1, 0.2], spread: 0.5, rise: 0.3 } as const;
     burst(ps, 10, 1, 20, 40, shape, 2, 3, 4);
-    expect(ps.cur).toBe(40);
+    expect(ps.live).toBe(40);
     for (let i = 0; i < 40; i++) {
       const h = Math.hypot(ps.vel[i * 3], ps.vel[i * 3 + 2]);
       expect(h).toBeGreaterThanOrEqual(2 - 1e-6);
