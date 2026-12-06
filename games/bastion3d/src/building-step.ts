@@ -1,4 +1,4 @@
-// Building step: construction, repair, tower and mortar fire, deferred flow-field refresh after wall damage.
+// Building step: construction, repair, tower and ballista fire, deferred flow-field refresh after wall damage.
 import { rearm } from '@wc3dev/core';
 import { BLD, type Building, constructStep } from './buildings.ts';
 import { SHOTS } from './data/buildings.ts';

@@ -229,7 +229,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/boss.ts` boss sim: targets, attack / roar timing, flow-field walking.
 - `games/bastion3d/src/boss-state.ts` boss act state (`BOSS`, the view replays it), spawn / death.
 - `games/bastion3d/src/building-models.ts` procedural building models (Kit), cached per model key.
-- `games/bastion3d/src/building-step.ts` building step: construction, repair, tower and mortar fire, deferred flow refresh.
+- `games/bastion3d/src/building-step.ts` building step: construction, repair, tower and ballista fire, deferred flow refresh.
 - `games/bastion3d/src/building-view.ts` building instances following sim state (construction, turret, smoke, fire); LAYOUT redraws.
 - `games/bastion3d/src/buildings.ts` building store: Building type, placement, sawmills, territory, damage, destruction.
 - `games/bastion3d/src/camera.ts` RTS camera (CAM: pan / zoom / rotate / shake / focus), input, ground picking, toScreen, inView.

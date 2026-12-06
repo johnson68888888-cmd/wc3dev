@@ -12,7 +12,7 @@ import { type ZType, zSpawn } from './zombies.ts';
 
 const SIEGE_ZOMBIES = 3000;
 
-/** Fresh siege: towers and a mortar inside a palisade ring, SIEGE_ZOMBIES zombies on a ring 25-60 m out. */
+/** Fresh siege: towers and a ballista inside a palisade ring, SIEGE_ZOMBIES zombies on a ring 25-60 m out. */
 export function siege(): void {
   freshGame();
   for (const [x, z] of [
