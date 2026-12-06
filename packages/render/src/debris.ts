@@ -1,7 +1,11 @@
 // Debris: a pool of tumbling chunks thrown out radially, bouncing on y = 0, in one InstancedMesh (one draw call).
 import * as THREE from 'three/webgpu';
+import { showInstances } from './instance.ts';
 
-const _o = new THREE.Object3D();
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
+const _s = new THREE.Vector3();
 const BOUNCE = -0.3;
 const SKID = 0.55;
 const SPIN_LOSS = 0.6;
@@ -24,7 +28,7 @@ export class Debris {
   private readonly rng: () => number;
   private readonly grav: number;
   private next = 0;
-  /** Seconds until every chunk is gone; then the mesh hides (no draw calls, no matrix uploads). */
+  /** Seconds until every chunk is gone; then `step` does nothing (the mesh is hidden, nothing uploads). */
   private busy = 0;
 
   /** `rng` in [0, 1); `grav`: m/s². */
@@ -35,7 +39,7 @@ export class Debris {
     this.mesh.castShadow = true;
     // chunks fly anywhere; the instanced bounds would go stale
     this.mesh.frustumCulled = false;
-    this.mesh.visible = false;
+    showInstances(this.mesh, 0);
     const V = THREE.Vector3;
     this.chunks = Array.from({ length: n }, () => ({ p: new V(), v: new V(), r: new V(), w: new V(), s: 0, life: 0 }));
   }
@@ -54,27 +58,25 @@ export class Debris {
       d.w.set(r() * 10 - 5, r() * 10 - 5, r() * 10 - 5);
       d.s = s0 + r() * r() * (s1 - s0);
       d.life = life + r() * 2;
-      this.busy = Math.max(this.busy, d.life + 1);
+      this.busy = Math.max(this.busy, d.life);
     }
-    this.mesh.visible = true;
   }
 
-  /** Moves, bounces and shrinks the live chunks. */
+  /** Moves, bounces and shrinks the live chunks; draws only those (packed into the first instances). */
   step(dt: number): void {
-    if (!this.mesh.visible) return;
+    if (this.busy <= 0) return;
     this.busy -= dt;
-    if (this.busy < 0) {
-      this.mesh.visible = false;
-      return;
+    const out = this.mesh.instanceMatrix.array as Float32Array;
+    let k = 0;
+    for (const d of this.chunks) {
+      if (d.life <= 0) continue;
+      this.move(d, dt);
+      if (d.life <= 0) continue;
+      _q.setFromEuler(_e.set(d.r.x, d.r.y, d.r.z));
+      _m.compose(d.p, _q, _s.setScalar(d.s * THREE.MathUtils.smoothstep(d.life, 0, FADE)));
+      _m.toArray(out, k++ * 16);
     }
-    for (let i = 0; i < this.chunks.length; i++) {
-      const d = this.chunks[i];
-      if (d.life > 0) this.move(d, dt);
-      else _o.scale.setScalar(0);
-      _o.updateMatrix();
-      this.mesh.setMatrixAt(i, _o.matrix);
-    }
-    this.mesh.instanceMatrix.needsUpdate = true;
+    showInstances(this.mesh, k);
   }
 
   private move(d: Chunk, dt: number): void {
@@ -89,8 +91,5 @@ export class Debris {
       d.v.z *= SKID;
       d.w.multiplyScalar(SPIN_LOSS);
     }
-    _o.position.copy(d.p);
-    _o.rotation.set(d.r.x, d.r.y, d.r.z);
-    _o.scale.setScalar(d.s * THREE.MathUtils.smoothstep(d.life, 0, FADE));
   }
 }
