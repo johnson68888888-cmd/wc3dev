@@ -12,6 +12,8 @@ export interface ZombieType {
   rad: number;
   /** m per walk cycle (animation) */
   stride: number;
+  /** where hits splash, m above the ground at scale 1 */
+  hitY: number;
   /** random scale range */
   sc: readonly [number, number];
   /** skin tint, RGB factors on the zombie's random shade */
@@ -25,7 +27,19 @@ export const ZTYPE = { walker: 0, runner: 1, fat: 2, boss: 3 } as const;
 const PALE = { tint: [0.95, 1, 0.95], tintVary: [0.075, 0.05, -0.075] } as const;
 /** Zombie types by ZTYPE index. hp / dmg per hit, bdmg vs buildings, atk = attack period s. */
 export const ZT = [
-  { name: '行尸', hp: 40, spd: 1.7, dmg: 8, bdmg: 8, atk: 1.3, rad: 0.34, stride: 1.7, sc: [1.02, 1.26], ...PALE },
+  {
+    name: '行尸',
+    hp: 40,
+    spd: 1.7,
+    dmg: 8,
+    bdmg: 8,
+    atk: 1.3,
+    rad: 0.34,
+    stride: 1.7,
+    hitY: 1.2,
+    sc: [1.02, 1.26],
+    ...PALE,
+  },
   {
     name: '疾尸',
     hp: 25,
@@ -35,6 +49,7 @@ export const ZT = [
     atk: 0.8,
     rad: 0.32,
     stride: 2.7,
+    hitY: 1.2,
     sc: [0.98, 1.12],
     tint: [1.15, 0.92, 0.9],
   },
@@ -47,10 +62,23 @@ export const ZT = [
     atk: 2.0,
     rad: 0.78,
     stride: 1.7,
+    hitY: 1.2,
     sc: [1.05, 1.22],
     tint: [1.05, 1.1, 0.85],
   },
-  { name: '尸王', hp: 8000, spd: 1.6, dmg: 150, bdmg: 240, atk: 2.4, rad: 1.6, stride: 2.6, sc: [1, 1], ...PALE },
+  {
+    name: '尸王',
+    hp: 8000,
+    spd: 1.6,
+    dmg: 150,
+    bdmg: 240,
+    atk: 2.4,
+    rad: 1.6,
+    stride: 2.6,
+    hitY: 3.2,
+    sc: [1, 1],
+    ...PALE,
+  },
 ] as const satisfies readonly ZombieType[];
 
 /** Zombie behaviour: dormant waking, re-targeting, corpse time. */

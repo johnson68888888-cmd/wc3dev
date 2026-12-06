@@ -201,7 +201,7 @@ export function zDamage(i: number, dmg: number): boolean {
   Z.hp[i] -= dmg;
   Z.hitT[i] = G.time;
   if (Z.state[i] === ZSTATE.dormant) zWake(i);
-  EV.emit(E.zombieHit, Z.x[i], type === ZTYPE.boss ? 3.2 : 1.2 * Z.sc[i], Z.z[i], dmg, type);
+  EV.emit(E.zombieHit, Z.x[i], ZT[type].hitY * Z.sc[i], Z.z[i], dmg, type);
   if (Z.hp[i] > 0) return false;
   zKill(i);
   return true;
