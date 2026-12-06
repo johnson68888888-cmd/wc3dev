@@ -147,6 +147,19 @@ export const CAMERA = {
 export const SHADOW_BOX = { perDist: 0.95, min: 22, max: 80, step: 2 } as const;
 /** Camera shake (core createShake): decay 1/s, noise speed 1/s, offset m per unit amplitude. */
 export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
+/** HUD: live parts re-render every `refreshS` s; the minimap canvas is `miniPx` square; at most `msgMax` messages,
+ *  each shown `msgShowMs` then fading for `msgFadeMs`; tooltips keep `tipRoom` px at the right edge (#tip's max-width
+ *  in style/bottom.css + a margin), sit `tipGap` px from their element or `tipCursor` px from the pointer. */
+export const HUD = {
+  refreshS: 0.15,
+  miniPx: 200,
+  msgMax: 4,
+  msgShowMs: 4500,
+  msgFadeMs: 700,
+  tipRoom: 270,
+  tipGap: 8,
+  tipCursor: 18,
+} as const;
 /** Without a first frame by then, the error overlay asks to reload, ms. */
 export const LOAD_TIMEOUT_MS = 25_000;
 /** Building placement: the range ring (a band from `inner` × radius to the radius, colour, opacity, y m), on touch

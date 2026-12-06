@@ -2,12 +2,10 @@
 import { clamp } from '@wc3dev/core';
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import { HUD } from '../data/view.ts';
 import { cancelPlace, commitPlace, place } from '../place.ts';
 import { focusGame } from './actions.ts';
-import { bossShown, msgs, refresh, TIP_ROOM, tip, tipElement, touchConfirm } from './state.ts';
-
-/** Gap between an anchored tooltip and its element, and the screen's left edge, px. */
-const TIP_GAP = 8;
+import { bossShown, msgs, refresh, tip, tipElement, touchConfirm } from './state.ts';
 
 export function Messages(): JSX.Element {
   return (
@@ -30,8 +28,8 @@ export function Tip(): JSX.Element {
     const el = ref.current;
     const r = t?.anchor;
     if (!el || !r) return;
-    el.style.left = `${clamp(r.left, TIP_GAP, innerWidth - TIP_ROOM)}px`;
-    el.style.top = `${r.top - el.offsetHeight - TIP_GAP}px`;
+    el.style.left = `${clamp(r.left, HUD.tipGap, innerWidth - HUD.tipRoom)}px`;
+    el.style.top = `${r.top - el.offsetHeight - HUD.tipGap}px`;
   }, [t]);
   return (
     <div id="tip" ref={ref} hidden={!t}>

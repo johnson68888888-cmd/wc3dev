@@ -1,6 +1,7 @@
 // HUD state: signals the game writes and the Preact HUD reads, plus messages and the tooltip.
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
+import { HUD } from '../data/view.ts';
 import { TEST } from '../env.ts';
 
 /** Bumped a few times a second and after UI actions: components reading live game objects re-render. */
@@ -28,22 +29,19 @@ export const touchConfirm = signal<{ ok: boolean; n: number } | null>(null);
 
 export type Msg = { id: number; text: string; cls: string; fading: boolean };
 export const msgs = signal<readonly Msg[]>([]);
-const MSG_MAX = 4;
-const MSG_SHOW_MS = 4500;
-const MSG_FADE_MS = 700;
 let msgId = 0;
 
 /** Message line under the top bar; cls '' | 'good' | 'warn'. Plain messages are muted in #test mode. */
 export function msg(text: string, cls = ''): void {
   if (TEST && !cls) return;
   const id = msgId++;
-  msgs.value = [...msgs.value, { id, text, cls, fading: false }].slice(-MSG_MAX);
+  msgs.value = [...msgs.value, { id, text, cls, fading: false }].slice(-HUD.msgMax);
   setTimeout(() => {
     msgs.value = msgs.value.map((m) => (m.id === id ? { ...m, fading: true } : m));
     setTimeout(() => {
       msgs.value = msgs.value.filter((m) => m.id !== id);
-    }, MSG_FADE_MS);
-  }, MSG_SHOW_MS);
+    }, HUD.msgFadeMs);
+  }, HUD.msgShowMs);
 }
 
 /** anchor: show above this rect; null: the caller moves it with moveTip every frame. */
@@ -53,10 +51,6 @@ export function hideTip(): void {
   tip.value = null;
 }
 
-/** Room kept at the screen's right edge for the tooltip, px: #tip's max-width (style/bottom.css) + a margin. */
-export const TIP_ROOM = 270;
-/** Free tooltip offset from the pointer, px. */
-const TIP_CURSOR = 18;
 const tipPos = { el: null as HTMLElement | null, x: Number.NaN, y: Number.NaN };
 export function tipElement(el: HTMLElement | null): void {
   tipPos.el = el;
@@ -68,6 +62,6 @@ export function moveTip(px: number, py: number): void {
   if (!el || (px === tipPos.x && py === tipPos.y)) return;
   tipPos.x = px;
   tipPos.y = py;
-  el.style.left = `${Math.min(innerWidth - TIP_ROOM, px + TIP_CURSOR)}px`;
-  el.style.top = `${py + TIP_CURSOR}px`;
+  el.style.left = `${Math.min(innerWidth - HUD.tipRoom, px + HUD.tipCursor)}px`;
+  el.style.top = `${py + HUD.tipCursor}px`;
 }
