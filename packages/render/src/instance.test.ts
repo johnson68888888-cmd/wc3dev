@@ -1,4 +1,4 @@
-// Vitest: yawMatrix / aimMatrix match three's compose / lookAt; one-slot writes and uploads; showInstances uploads n.
+// Vitest: yaw / aim matrices match three's compose / lookAt; one-slot writes and uploads; showInstances uploads n.
 import {
   BoxGeometry,
   InstancedBufferAttribute,
@@ -8,7 +8,7 @@ import {
   Object3D,
 } from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { aimMatrix, setInstance, showInstances, uploadItem, yawMatrix } from './instance.ts';
+import { aimMatrix, setInstance, showInstances, uploadFirst, uploadItem, yawMatrix } from './instance.ts';
 
 function composed(x: number, y: number, z: number, yaw: number, sx: number, sy: number, sz: number): number[] {
   const o = new Object3D();
@@ -73,9 +73,20 @@ test('showInstances draws n and uploads only their matrices', () => {
   expect(mesh.instanceMatrix.version).toBe(v + 1);
   expect(mesh.visible).toBe(true);
   showInstances(mesh, 0);
-  expect(mesh.instanceMatrix.updateRanges).toEqual([{ start: 0, count: 0 }]);
+  expect(mesh.instanceMatrix.updateRanges).toEqual([]);
+  expect(mesh.instanceMatrix.version).toBe(v + 1);
   // three still issues a draw for count 0
   expect(mesh.visible).toBe(false);
+});
+
+test('uploadFirst reuses one range object per attribute', () => {
+  const a = new InstancedBufferAttribute(new Float32Array(64), 16);
+  uploadFirst(a, 16);
+  const r = a.updateRanges[0];
+  a.clearUpdateRanges();
+  uploadFirst(a, 32);
+  expect(a.updateRanges).toEqual([{ start: 0, count: 32 }]);
+  expect(a.updateRanges[0]).toBe(r);
 });
 
 test('showInstances uploads the instance colours of the n drawn', () => {

@@ -88,10 +88,22 @@ export function setInstance(
   yawMatrix(mesh.instanceMatrix.array as Float32Array, i * 16, x, y, z, yaw, sx, sy, sz);
 }
 
-/** Marks only the first n array elements of `attr` for upload (n = 0 uploads nothing). */
+/** One reused range per attribute: lists refilled per frame would otherwise allocate one per attribute per frame
+ *  (the backends read start / count during the upload, then clear the list). */
+const FIRST = new WeakMap<BufferAttribute, { start: number; count: number }>();
+
+/** Marks only the first n array elements of `attr` for upload. n = 0 uploads nothing (a range of length 0 would
+ *  upload the whole array on WebGL: `bufferSubData` reads 0 as "to the end"). */
 export function uploadFirst(attr: BufferAttribute, n: number): void {
   attr.clearUpdateRanges();
-  attr.addUpdateRange(0, n);
+  if (n <= 0) return;
+  let r = FIRST.get(attr);
+  if (!r) {
+    r = { start: 0, count: 0 };
+    FIRST.set(attr, r);
+  }
+  r.count = n;
+  attr.updateRanges.push(r);
   attr.needsUpdate = true;
 }
 
