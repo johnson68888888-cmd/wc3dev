@@ -53,10 +53,19 @@ export const STAGE = {
 export const FLAMES = {
   /** Flames drawn at most (torches, braziers, burning buildings). */
   max: 256,
+  /** Billboard quad width and height, m. */
+  w: 0.6,
+  h: 1,
+  /** Base sinks this far into its anchor per unit of size, m. */
+  sink: 0.05,
   lights: 4,
-  /** Light intensity and range per unit of flame size. */
+  color: 0xff7a2e,
+  /** Light intensity and range per unit of flame size, `lightY` above it, dimmed by up to 2 × `flicker` (noise, Hz). */
   intensity: 18,
   range: 16,
+  lightY: 0.55,
+  flicker: 0.2,
+  flickerHz: 7,
 } as const satisfies Record<string, number>;
 /** Damaged buildings (hp fraction): smoke below `smoke`, catch fire below `ignite`, the fire goes out above `douse`. */
 export const DAMAGE_FX = { smoke: 0.6, ignite: 0.3, douse: 0.45 } as const satisfies Record<string, number>;

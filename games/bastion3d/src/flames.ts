@@ -8,7 +8,7 @@ import { FX, R } from './particles.ts';
 import { camera, scene } from './render.ts';
 import { GU } from './uniforms.ts';
 
-const batch = new Flames(GU.uTime, FLAMES.max, 0.6, 1.0);
+const batch = new Flames(GU.uTime, FLAMES.max, FLAMES.w, FLAMES.h);
 scene.add(batch.mesh);
 
 export interface Flame {
@@ -23,7 +23,7 @@ export interface Flame {
 }
 const flames: Flame[] = [];
 const lights = Array.from({ length: FLAMES.lights }, () => {
-  const L = new THREE.PointLight(0xff7a2e, 0, FLAMES.range, 2);
+  const L = new THREE.PointLight(FLAMES.color, 0, FLAMES.range, 2);
   scene.add(L);
   return L;
 });
@@ -31,7 +31,7 @@ const lights = Array.from({ length: FLAMES.lights }, () => {
 /** Adds a flame to `parent`; it is dropped once `parent` leaves the scene (or after removeFlame). */
 export function addFlame(parent: THREE.Object3D, x: number, y: number, z: number, s = 1, lit = true): Flame {
   const anchor = new THREE.Object3D();
-  anchor.position.set(x, y - 0.05 * s, z);
+  anchor.position.set(x, y - FLAMES.sink * s, z);
   parent.add(anchor);
   const f = { anchor, lit, s, seed: R() * 10, took: -1 };
   flames.push(f);
@@ -68,9 +68,10 @@ function placeLights(t: number): void {
     }
     best.took = frame;
     best.anchor.getWorldPosition(L.position);
-    L.position.y += 0.55 * best.s;
+    L.position.y += FLAMES.lightY * best.s;
     L.distance = FLAMES.range * best.s;
-    L.intensity = FLAMES.intensity * best.s * (0.8 + 0.2 * noise3(t * 7, best.seed, 0));
+    L.intensity =
+      FLAMES.intensity * best.s * (1 - FLAMES.flicker + FLAMES.flicker * noise3(t * FLAMES.flickerHz, best.seed, 0));
   }
 }
 
