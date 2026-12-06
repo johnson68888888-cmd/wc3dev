@@ -13,7 +13,7 @@ import { TRAIN_ORDER } from './data/units.ts';
 import { CAMERA } from './data/view.ts';
 import { HALF } from './grid.ts';
 import { callWave, demolishSelected, repairSelected, setSpeed, trainSelected, upgradeSelected } from './hud/actions.ts';
-import { hideTip, refresh, SESSION, touchConfirm } from './hud/state.ts';
+import { hideTip, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
 import {
   _gp,
   buildableCount,
@@ -88,17 +88,15 @@ function boxSelect(g: Gesture): void {
     if (g.phase === 'end' && place.drag) commitPlace();
     return;
   }
-  const box = document.getElementById('box') as HTMLElement;
   const x0 = Math.min(g.x0, g.x);
   const y0 = Math.min(g.y0, g.y);
   const x1 = Math.max(g.x0, g.x);
   const y1 = Math.max(g.y0, g.y);
   if (g.phase !== 'end') {
-    box.hidden = false;
-    Object.assign(box.style, { left: `${x0}px`, top: `${y0}px`, width: `${x1 - x0}px`, height: `${y1 - y0}px` });
+    selBox.value = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
     return;
   }
-  box.hidden = true;
+  selBox.value = null;
   if (!g.shift) selectNone();
   for (const s of SOL) {
     if (!s.alive) continue;

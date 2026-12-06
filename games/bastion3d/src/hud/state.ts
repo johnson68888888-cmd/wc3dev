@@ -26,6 +26,8 @@ export const bossShown = signal(false);
 export const bossHp = signal(1);
 /** chosen difficulty (wave size multiplier), shared by the menu and the end screen */
 export const difficulty = signal(1);
+/** box select rectangle in screen px while dragging, else null */
+export const selBox = signal<{ x: number; y: number; w: number; h: number } | null>(null);
 /** touch placement confirm bar: null hidden; n = buildable footprints of a wall line, -1 for one building */
 export const touchConfirm = signal<{ ok: boolean; n: number } | null>(null);
 
