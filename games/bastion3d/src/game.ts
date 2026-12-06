@@ -6,7 +6,7 @@ import { ECO_TICK, START_RANGERS } from './data/game.ts';
 import { EV } from './events.ts';
 import { computeFlow } from './flow.ts';
 import { freshState, G, gameOver } from './game-state.ts';
-import { FLOW, gBld, gBlock, gClaim, LAYOUT, NN } from './grid.ts';
+import { CELL, FLOW, gBld, gBlock, gClaim, LAYOUT, NN } from './grid.ts';
 import { P } from './projectiles.ts';
 import { seedSim } from './sim-rng.ts';
 import { uClear, uSpawn } from './units.ts';
@@ -60,7 +60,7 @@ export function newGame(diff: number, seed = 1): void {
   BLD.length = 0; // the grids are cleared below: no per-building teardown needed
   gBld.fill(-1);
   gClaim.fill(-1);
-  for (let c = 0; c < NN; c++) if (gBlock[c] === 2) gBlock[c] = 0;
+  for (let c = 0; c < NN; c++) if (gBlock[c] === CELL.building) gBlock[c] = CELL.free;
   zClear();
   uClear();
   P.clear();

@@ -6,7 +6,7 @@ import type { UnitKey } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G, gameOver } from './game-state.ts';
-import { FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData } from './grid.ts';
+import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData } from './grid.ts';
 import type { BuildingId } from './ids.ts';
 import { SR } from './sim-rng.ts';
 import { Z, ZSTATE, zEach, zSpawn } from './zombies.ts';
@@ -93,8 +93,8 @@ function zombieOnSpot(i: number): void {
 export function placeCheck(def: BuildingDef, fp: Footprint, ignoreCost = false): string {
   for (const c of fp.cells) {
     if (c < 0) return '超出地图';
-    if (gBlock[c] === 1) return '有树木';
-    if (gBlock[c] === 2) return '被占用';
+    if (gBlock[c] === CELL.tree) return '有树木';
+    if (gBlock[c] === CELL.building) return '被占用';
     if (def.key !== 'cc' && !terrData[c]) return '不在领地内';
   }
   onSpot.blocked = false;
@@ -138,7 +138,7 @@ export function placeBuilding(key: BuildingKey, x: number, z: number, instant = 
   };
   BLD.push(b);
   for (const c of fp.cells) {
-    gBlock[c] = 2;
+    gBlock[c] = CELL.building;
     gBld[c] = b.id;
   }
   LAYOUT.ver++;
@@ -178,7 +178,7 @@ function eachSawCell(x: number, z: number, fn: (c: number) => void): void {
 export function sawPreview(x: number, z: number, ignore = -1): number {
   let n = 0;
   eachSawCell(x, z, (c) => {
-    if (gBlock[c] === 1 && (gClaim[c] < 0 || gClaim[c] === ignore)) n++;
+    if (gBlock[c] === CELL.tree && (gClaim[c] < 0 || gClaim[c] === ignore)) n++;
   });
   return n;
 }
@@ -186,7 +186,7 @@ export function sawPreview(x: number, z: number, ignore = -1): number {
 /** Adds unclaimed trees in reach to sawmill b, up to sawTrees (again when a neighbour frees some). */
 function sawClaim(b: Building): void {
   eachSawCell(b.x, b.z, (c) => {
-    if (gBlock[c] !== 1 || gClaim[c] >= 0 || b.trees.length >= BLD_RULES.sawTrees) return;
+    if (gBlock[c] !== CELL.tree || gClaim[c] >= 0 || b.trees.length >= BLD_RULES.sawTrees) return;
     gClaim[c] = b.id;
     b.trees.push(c);
   });
@@ -227,7 +227,7 @@ export function bDamage(b: Building, dmg: number): void {
 /** Frees b's cells and its claimed trees; neighbouring sawmills take over the trees in their reach. */
 function vacate(b: Building): void {
   for (const c of b.cells) {
-    gBlock[c] = 0;
+    gBlock[c] = CELL.free;
     gBld[c] = -1;
   }
   LAYOUT.ver++;

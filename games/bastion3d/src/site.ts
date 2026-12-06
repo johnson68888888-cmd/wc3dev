@@ -2,7 +2,7 @@
 import { clamp } from '@wc3dev/core';
 import * as THREE from 'three/webgpu';
 import type { Building } from './buildings.ts';
-import { gBlock, HALF, inMap, N, NN, terrData } from './grid.ts';
+import { CELL, gBlock, HALF, inMap, N, NN, terrData } from './grid.ts';
 
 function dataTex(data: Uint8Array, format: THREE.PixelFormat): THREE.DataTexture {
   const t = new THREE.DataTexture(data, N, N, format, THREE.UnsignedByteType);
@@ -63,13 +63,13 @@ const contact = new Float32Array(NN);
 let forest: Float32Array | null = null;
 export function siteUpdate(blds: readonly Building[] = []): void {
   if (!forest) {
-    for (let c = 0; c < NN; c++) _sA[c] = gBlock[c] === 1 ? 1 : 0;
+    for (let c = 0; c < NN; c++) _sA[c] = gBlock[c] === CELL.tree ? 1 : 0;
     forest = new Float32Array(NN);
     blurInto(_sA, forest, 2);
   }
   trampled(blds);
   blurInto(_sA, tramp, 1);
-  for (let c = 0; c < NN; c++) _sA[c] = gBlock[c] !== 0 ? 1 : 0;
+  for (let c = 0; c < NN; c++) _sA[c] = gBlock[c] !== CELL.free ? 1 : 0;
   blurInto(_sA, contact, 1);
   for (let c = 0; c < NN; c++) {
     const k = c * 4;

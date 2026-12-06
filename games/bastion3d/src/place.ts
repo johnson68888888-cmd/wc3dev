@@ -10,7 +10,7 @@ import { groundAt, input, toScreen } from './camera.ts';
 import { command } from './commands.ts';
 import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey } from './data/buildings.ts';
 import { G } from './game-state.ts';
-import { cellIdx, gBld, gBlock, HALF, N, terrData } from './grid.ts';
+import { CELL, cellIdx, gBld, gBlock, HALF, N, terrData } from './grid.ts';
 import { showPlaceTip } from './hud/place-tip.tsx';
 import { hideTip, msg, refresh } from './hud/state.ts';
 import { scene } from './render.ts';
@@ -177,7 +177,7 @@ function ghostAt(def: BuildingDef, key: BuildingKey, fp: PlaceFootprint): void {
   // per-cell footprint: red where this cell itself is blocked, else the verdict of the whole placement
   for (const c of fp.cells) {
     if (c < 0) continue;
-    const cellOk = gBlock[c] === 0 && (key === 'cc' || !!terrData[c]);
+    const cellOk = gBlock[c] === CELL.free && (key === 'cc' || !!terrData[c]);
     ghost.cell((c % N) - HALF + 0.5, Math.floor(c / N) - HALF + 0.5, 1, cellOk && fp.ok);
   }
 }
@@ -226,7 +226,7 @@ function soldierAt(x: number, y: number): Soldier | null {
 /** Building on the ground under screen point (x, y). */
 function buildingAt(x: number, y: number): Building | null {
   const c = groundAt(x, y, _gp) ? cellIdx(_gp.x, _gp.z) : -1;
-  return c >= 0 && gBlock[c] === 2 ? BLD[gBld[c]] : null;
+  return c >= 0 && gBlock[c] === CELL.building ? BLD[gBld[c]] : null;
 }
 
 /** Selects the soldier nearest to screen point (x, y), else the building there; add toggles into the selection. */

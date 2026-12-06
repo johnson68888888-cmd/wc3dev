@@ -6,7 +6,7 @@ import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
 import { ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
-import { blockedAt, cellIdx, cellX, cellZ, gBld, gBlock } from './grid.ts';
+import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, type Soldier, uDamage } from './units.ts';
 import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
@@ -15,6 +15,7 @@ import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } fro
 const { attack: ATTACK, idle: IDLE, move: MOVE } = ANIM;
 const { dormant: DORMANT, dying: DYING } = ZSTATE;
 const { boss: BOSS } = ZTYPE;
+const { building: BUILDING, free: FREE } = CELL;
 
 type ZombieDef = (typeof ZT)[number];
 
@@ -118,13 +119,13 @@ function followFlow(i: number, T: ZombieDef): void {
     steer.dz = -z / d;
     return;
   }
-  if (gBlock[c] === 2) {
+  if (gBlock[c] === BUILDING) {
     steer.atkB = BLD[gBld[c]]; // standing on a building cell (placed on top of it)
     return;
   }
   const nx = fNext[c];
   if (nx < 0) steer.idle = true;
-  else if (gBlock[nx] === 2 && distToCell(x, z, nx) < T.rad + ZOMBIE.reachBuilding) steer.atkB = BLD[gBld[nx]];
+  else if (gBlock[nx] === BUILDING && distToCell(x, z, nx) < T.rad + ZOMBIE.reachBuilding) steer.atkB = BLD[gBld[nx]];
   else aimAt(x, z, nx);
 }
 
@@ -133,7 +134,7 @@ function aimAt(x: number, z: number, nx: number): void {
   let tx = cellX(nx);
   let tz = cellZ(nx);
   const n2 = fNext[nx];
-  if (gBlock[nx] !== 2 && n2 >= 0 && gBlock[n2] === 0) {
+  if (gBlock[nx] !== BUILDING && n2 >= 0 && gBlock[n2] === FREE) {
     // look one more step ahead to cut zig-zags in open ground
     tx = (tx + cellX(n2)) * 0.5;
     tz = (tz + cellZ(n2)) * 0.5;

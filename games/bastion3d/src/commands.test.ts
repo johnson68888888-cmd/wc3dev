@@ -6,7 +6,7 @@ import { type Cmd, command } from './commands.ts';
 import { WAVES } from './data/game.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
-import { cellX, cellZ, gBlock, NN } from './grid.ts';
+import { CELL, cellX, cellZ, gBlock, NN } from './grid.ts';
 import { findSpot, freshGame } from './test-fixtures.ts';
 import { SOL } from './units.ts';
 import { zIndex, zSpawn } from './zombies.ts';
@@ -23,7 +23,7 @@ test('build: off the map, on trees, on a building, on a zombie, without money', 
   freshGame();
   expect(refused({ t: 'build', key: 'wall', x: 999, z: 0 })).toBe('超出地图');
   let tree = 0;
-  while (tree < NN && gBlock[tree] !== 1) tree++;
+  while (tree < NN && gBlock[tree] !== CELL.tree) tree++;
   expect(refused({ t: 'build', key: 'wall', x: cellX(tree), z: cellZ(tree) })).toBe('有树木');
   expect(refused({ t: 'build', key: 'wall', x: 0, z: 0 })).toBe('被占用');
   const [x, z] = findSpot('house');

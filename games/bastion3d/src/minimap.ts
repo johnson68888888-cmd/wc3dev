@@ -8,7 +8,7 @@ import { camFocus, groundAt } from './camera.ts';
 import { command } from './commands.ts';
 import { MINIMAP_BINDINGS } from './data/bindings.ts';
 import { ZTYPE } from './data/zombies.ts';
-import { gBlock, HALF, N, NN, terrData } from './grid.ts';
+import { CELL, gBlock, HALF, N, NN, terrData } from './grid.ts';
 import { sel } from './selection.ts';
 import { fxMarker } from './unit-view.ts';
 import { SOL } from './units.ts';
@@ -54,7 +54,7 @@ export function minimapBase(): void {
   const c = base.getContext('2d') as CanvasRenderingContext2D;
   const img = c.createImageData(N, N);
   for (let i = 0; i < NN; i++) {
-    const tree = gBlock[i] === 1;
+    const tree = gBlock[i] === CELL.tree;
     const k = i * 4;
     img.data[k] = tree ? 16 : 34;
     img.data[k + 1] = tree ? 40 : 30;

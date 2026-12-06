@@ -4,7 +4,9 @@ import { fbm3, hypot, noise3, rng, smooth, TAU } from '@wc3dev/core';
 export const N = 192;
 export const HALF = 96;
 export const NN = N * N;
-/** 0 free, 1 tree, 2 building */
+/** gBlock values. */
+export const CELL = { free: 0, tree: 1, building: 2 } as const;
+/** CELL per cell */
 export const gBlock = new Uint8Array(NN);
 /** building id on the cell, -1 if none */
 export const gBld = new Int32Array(NN).fill(-1);
@@ -16,6 +18,9 @@ export const terrData = new Uint8Array(NN);
 export const LAYOUT = { ver: 0, terrVer: 0, wallVer: 0 };
 /** Flow field upkeep: recompute when dirty (layout changed); soft = wall hp changed, recompute soon. */
 export const FLOW = { dirty: true, last: -1, soft: false, softT: 0 };
+
+// module constant for blockedAt, called per zombie several times a step (docs/rules/performance.md)
+const { free: FREE } = CELL;
 
 export const cellIdx = (x: number, z: number): number => {
   const ix = Math.floor(x + HALF);
@@ -29,7 +34,7 @@ export const cellZ = (c: number): number => cx2w((c / N) | 0);
 export const inMap = (ix: number, iz: number): boolean => ix >= 0 && iz >= 0 && ix < N && iz < N;
 export const blockedAt = (x: number, z: number): boolean => {
   const c = cellIdx(x, z);
-  return c < 0 || gBlock[c] !== 0;
+  return c < 0 || gBlock[c] !== FREE;
 };
 
 export const WORLD_SEED = 2026;
@@ -58,7 +63,7 @@ function forestAt(r: () => number, x: number, z: number): boolean {
   return tree || e > HALF - 3.5; // map border forest
 }
 function addTree(r: () => number, c: number, x: number, z: number, deadOdds: number, sRange: number): void {
-  gBlock[c] = 1;
+  gBlock[c] = CELL.tree;
   trees.push({
     x: x + (r() - 0.5) * 0.5,
     z: z + (r() - 0.5) * 0.5,

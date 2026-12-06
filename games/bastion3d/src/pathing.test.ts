@@ -5,7 +5,7 @@ import { ANIM } from './anim-mode.ts';
 import { BLD } from './buildings.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { astar, computeFlow, fDist, fNext } from './flow.ts';
-import { cellIdx, gBld, gBlock } from './grid.ts';
+import { CELL, cellIdx, gBld, gBlock } from './grid.ts';
 import { freeNear, freshGame, runSim, wallRing } from './test-fixtures.ts';
 import { Z, ZSTATE, zSpawn } from './zombies.ts';
 
@@ -23,7 +23,7 @@ test('the path detours through a gap in a stone wall instead of breaking it', ()
   let walls = 0;
   for (let steps = 0; c >= 0 && fNext[c] >= 0 && steps < 500; steps++) {
     c = fNext[c];
-    if (gBlock[c] === 2 && BLD[gBld[c]].def.wall) walls++;
+    if (gBlock[c] === CELL.building && BLD[gBld[c]].def.wall) walls++;
     if (fDist[c] === 0) break;
   }
   expect(walls).toBe(0);

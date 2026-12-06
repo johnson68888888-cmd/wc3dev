@@ -8,7 +8,7 @@ import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
-import { blockedAt, cellX, cellZ, gBlock, NN, WORLD_SEED } from './grid.ts';
+import { blockedAt, CELL, cellX, cellZ, gBlock, NN, WORLD_SEED } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { MAXZ, Z, zId, zSpawn } from './zombies.ts';
 
@@ -21,7 +21,7 @@ export function waveSize(k: number): number {
 function freeCellsWhere(pred: (x: number, z: number) => boolean): number[] {
   const out: number[] = [];
   for (let c = 0; c < NN; c++)
-    if (gBlock[c] === 0 && fDist[c] < Number.POSITIVE_INFINITY && pred(cellX(c), cellZ(c))) out.push(c);
+    if (gBlock[c] === CELL.free && fDist[c] < Number.POSITIVE_INFINITY && pred(cellX(c), cellZ(c))) out.push(c);
   return out;
 }
 
@@ -75,7 +75,7 @@ function computeSideCells(): void {
   const sideCells: number[][] = DIRS4.map(() => []);
   const far: number[] = [];
   for (let c = 0; c < NN; c++) {
-    if (gBlock[c] !== 0 || fDist[c] === Number.POSITIVE_INFINITY) continue;
+    if (gBlock[c] !== CELL.free || fDist[c] === Number.POSITIVE_INFINITY) continue;
     const x = cellX(c);
     const z = cellZ(c);
     for (let k = 0; k < 4; k++) if (inSideBand(k, x, z)) sideCells[k].push(c);

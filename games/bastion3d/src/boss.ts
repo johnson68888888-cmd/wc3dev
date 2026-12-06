@@ -6,7 +6,7 @@ import { BOSS_DEF as D, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fNext } from './flow.ts';
 import { G } from './game-state.ts';
-import { blockedAt, cellIdx, cellX, cellZ, gBlock, HALF, inMap, N } from './grid.ts';
+import { blockedAt, CELL, cellIdx, cellX, cellZ, gBlock, HALF, inMap, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, uDamage } from './units.ts';
 import { distToCell, Z, ZSTATE, zEach, zRowOf } from './zombies.ts';
@@ -63,7 +63,7 @@ function findTarget(x: number, z: number): boolean {
     for (let dx = -3; dx <= 3; dx++) {
       if (!inMap(ix + dx, iz + dz)) continue;
       const c = (iz + dz) * N + ix + dx;
-      if (gBlock[c] === 2 && distToCell(x, z, c) < D.bldReach) return setTarget(cellX(c), cellZ(c));
+      if (gBlock[c] === CELL.building && distToCell(x, z, c) < D.bldReach) return setTarget(cellX(c), cellZ(c));
     }
   }
   return false;

@@ -20,7 +20,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
-import { cellIdx, gBlock } from './grid.ts';
+import { CELL, cellIdx, gBlock } from './grid.ts';
 import { onDetail, scene } from './render.ts';
 import { siteTex } from './site.ts';
 import { splatAt } from './splat.ts';
@@ -48,7 +48,7 @@ function tufts(geo: THREE.InstancedBufferGeometry): void {
     const z = (r() - 0.5) * 190;
     const g = splatAt(x, z, 0);
     const cc = cellIdx(x, z);
-    if (cc < 0 || gBlock[cc] === 1 || g < 0.3 + r() * 0.5 || splatAt(x, z, 2) > 0.2) continue;
+    if (cc < 0 || gBlock[cc] === CELL.tree || g < 0.3 + r() * 0.5 || splatAt(x, z, 2) > 0.2) continue;
     const s = 0.6 + r() * 0.8 * g;
     const a = r() * TAU;
     const v = 0.75 + 0.5 * ((a * 3.1) % 1);

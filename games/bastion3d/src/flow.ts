@@ -3,25 +3,28 @@ import { hypot } from '@wc3dev/core';
 import { createFlowField, createGridAStar, createGridRegions, nearestOpen } from '@wc3dev/rts/sim';
 import { BLD } from './buildings.ts';
 import { FLOW_DEF } from './data/zombies.ts';
-import { blockedAt, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, LAYOUT, N } from './grid.ts';
+import { blockedAt, CELL, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, LAYOUT, N } from './grid.ts';
+
+// module constants for the per-cell rules (docs/rules/performance.md)
+const { building: BUILDING, free: FREE, tree: TREE } = CELL;
 
 /** A soldier path: world-space waypoints. */
 export type Path = [number, number][];
 
 /** Any building, wall or tree cell blocks soldiers and corner cutting. */
-const solid = (c: number): boolean => gBlock[c] !== 0;
+const solid = (c: number): boolean => gBlock[c] !== FREE;
 /** Zombies walk free cells and break through walls (cost = time to break them); building interiors are sources only. */
 const field = createFlowField({
   n: N,
   solid,
   enter(c: number): number {
     const b = gBlock[c];
-    if (b === 0) return 1;
-    if (b === 1) return Number.POSITIVE_INFINITY;
+    if (b === FREE) return 1;
+    if (b === TREE) return Number.POSITIVE_INFINITY;
     const bl = BLD[gBld[c]];
     return bl?.def.wall ? FLOW_DEF.wallBase + bl.hp / FLOW_DEF.wallHpPer : 1;
   },
-  open: (c: number): boolean => gBlock[c] === 0 || (gBlock[c] === 2 && BLD[gBld[c]]?.def.wall === true),
+  open: (c: number): boolean => gBlock[c] === FREE || (gBlock[c] === BUILDING && BLD[gBld[c]]?.def.wall === true),
 });
 export const fDist = field.dist;
 export const fNext = field.next;
@@ -58,7 +61,7 @@ function reachableGoal(s: number, t: number): number {
     seen.ver = LAYOUT.ver;
   }
   // a soldier on a blocked cell gets pushed out to the nearest free one: plan from that one's region
-  const from = gBlock[s] === 0 ? s : nearestFree(s);
+  const from = gBlock[s] === FREE ? s : nearestFree(s);
   if (from < 0) return -1;
   const home = regions.id[from];
   if (regions.id[t] === home) return t;

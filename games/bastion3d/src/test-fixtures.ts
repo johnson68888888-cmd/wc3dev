@@ -6,7 +6,7 @@ import { EV } from './events.ts';
 import { computeFlow, nearestFree } from './flow.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
-import { cellIdx, cellX, cellZ, gBlock, HALF, N } from './grid.ts';
+import { CELL, cellIdx, cellX, cellZ, gBlock, HALF, N } from './grid.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
@@ -38,7 +38,7 @@ export function runSim(sec: number, until?: () => boolean, view?: (dt: number) =
 /** The free cell centre nearest to (x, z). */
 export function freeNear(x: number, z: number): [number, number] {
   const c = cellIdx(x, z);
-  if (c >= 0 && gBlock[c] === 0) return [x, z];
+  if (c >= 0 && gBlock[c] === CELL.free) return [x, z];
   const f = nearestFree(c);
   return f >= 0 ? [cellX(f), cellZ(f)] : [x, z];
 }
@@ -49,7 +49,7 @@ export function freeNearFp(key: BuildingKey, x: number, z: number): [number, num
   for (let r = 0; r < 8; r += 0.5)
     for (let a = 0; a < TAU; a += 0.4) {
       const fp = footprint(def, x + Math.cos(a) * r, z + Math.sin(a) * r);
-      if (fp.cells.every((c: number) => c >= 0 && gBlock[c] === 0)) return [fp.cx, fp.cz];
+      if (fp.cells.every((c: number) => c >= 0 && gBlock[c] === CELL.free)) return [fp.cx, fp.cz];
     }
   return [x, z];
 }
@@ -79,7 +79,7 @@ export function wallRing(
     for (let z = z0; z <= z1; z++) {
       if (x !== x0 && x !== x1 && z !== z0 && z !== z1) continue;
       if (gap?.(x, z)) continue;
-      if (gBlock[z * N + x] !== 0) continue;
+      if (gBlock[z * N + x] !== CELL.free) continue;
       out.push(placeBuilding(key, x - HALF + 0.5, z - HALF + 0.5, true));
     }
   return out;
