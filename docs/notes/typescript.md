@@ -7,7 +7,8 @@
 - No JS left: Vite configs, `@wc3dev/devtools/vite` and `scripts/` are `.ts` and type-checked (`allowJs` is off).
 - `--isolatedDeclarations` (would enforce explicit types on every export) panics in tsc 7.0.2
   ("Unhandled case in Node.Text: *ast.CallExpression"). Biome's `nursery/useExplicitType` is no substitute:
-  it also flags data tables and contextually typed callbacks (272 hits). Retry the tsc flag on a later version.
+  it also flags data tables and contextually typed callbacks (272 hits). `scripts/rules.test.ts` checks exported
+  functions' return types by text scan meanwhile; retry the tsc flag on a later version.
 - On top of `strict`: `noImplicitReturns`, `noUnusedLocals`, `noUnusedParameters` (no hits when turned on).
   `exactOptionalPropertyTypes` is off: it only flagged `x: maybeUndefined` passed to optional fields (5 hits).
 - `noUncheckedIndexedAccess` is off on purpose (hot loops index typed arrays everywhere): `a[i]` is already
