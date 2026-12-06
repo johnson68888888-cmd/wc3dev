@@ -63,6 +63,8 @@ export const SOLDIER = {
   turn: 10,
   accel: 10,
   pushSpeed: 2.5,
+  /** crowding may always shove this far per step, m (so a packed crowd still untangles) */
+  pushMin: 0.02,
   /** an infected body rises as a walker after this many s */
   riseT: 2.2,
   /** shots leave from this height, m; projectile speed m/s (sniper: flat arc, bigger tracer) */

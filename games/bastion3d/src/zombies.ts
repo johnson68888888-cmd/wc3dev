@@ -11,7 +11,7 @@ import {
 } from '@wc3dev/core';
 import { ANIM } from './anim-mode.ts';
 import { bossDied } from './boss-state.ts';
-import { ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
+import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { cellX, cellZ, HALF, N } from './grid.ts';
@@ -88,11 +88,11 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.sc[i] = T.sc[0] + SR.zombies() * (T.sc[1] - T.sc[0]);
   Z.id[i] = Z.nextId++;
   Z.tgt[i] = -1;
-  Z.think[i] = SR.zombies() * 0.3;
+  Z.think[i] = SR.zombies() * ZOMBIE.firstThink;
   Z.wakeT[i] = 0;
   Z.hitT[i] = -99;
   Z.wave[i] = wave;
-  setTint(i * 3, type, 0.95 + SR.zombies() * 0.45);
+  setTint(i * 3, T, ZOMBIE.shadeMin + SR.zombies() * (ZOMBIE.shadeMax - ZOMBIE.shadeMin));
   Z.px[i] = x;
   Z.pz[i] = z;
   Z.pyaw[i] = Z.yaw[i];
@@ -110,21 +110,9 @@ export function zKeepPrev(): void {
   }
 }
 
-function setTint(k: number, type: ZType, v: number): void {
-  if (type === ZTYPE.runner) {
-    Z.tint[k] = v * 1.15;
-    Z.tint[k + 1] = v * 0.92;
-    Z.tint[k + 2] = v * 0.9;
-  } else if (type === ZTYPE.fat) {
-    Z.tint[k] = v * 1.05;
-    Z.tint[k + 1] = v * 1.1;
-    Z.tint[k + 2] = v * 0.85;
-  } else {
-    const g = SR.zombies() * 0.25;
-    Z.tint[k] = v * (0.95 + g * 0.3);
-    Z.tint[k + 1] = v * (1 + g * 0.2);
-    Z.tint[k + 2] = v * (0.95 - g * 0.3);
-  }
+function setTint(k: number, T: ZombieType, v: number): void {
+  const g = T.tintVary ? SR.zombies() : 0;
+  for (let c = 0; c < 3; c++) Z.tint[k + c] = v * (T.tint[c] + g * (T.tintVary?.[c] ?? 0));
 }
 
 /** Swap-removes zombie i (the last one takes its index). */

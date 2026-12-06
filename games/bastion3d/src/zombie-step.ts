@@ -4,7 +4,7 @@ import { hypot, lerpAngle, TAU } from '@wc3dev/core';
 import { ANIM } from './anim-mode.ts';
 import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
-import { ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
+import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock, slideX, slideZ } from './grid.ts';
 import { SR } from './sim-rng.ts';
@@ -16,8 +16,6 @@ const { attack: ATTACK, idle: IDLE, move: MOVE } = ANIM;
 const { dormant: DORMANT, dying: DYING } = ZSTATE;
 const { boss: BOSS } = ZTYPE;
 const { building: BUILDING, free: FREE } = CELL;
-
-type ZombieDef = (typeof ZT)[number];
 
 /** What zombie i does this step; one shared record, so the hot loop allocates nothing. */
 const steer = { dx: 0, dz: 0, atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
@@ -64,7 +62,7 @@ function dormantStep(i: number, dt: number): void {
   if ((c >= 0 && fDist[c] < ZOMBIE.wakeFlow) || soldierNear(Z.x[i], Z.z[i], ZOMBIE.wakeSoldier)) zWake(i);
 }
 
-function activeStep(i: number, dt: number, T: ZombieDef): void {
+function activeStep(i: number, dt: number, T: ZombieType): void {
   Z.think[i] -= dt;
   if (Z.think[i] <= 0) {
     Z.think[i] = ZOMBIE.retarget + SR.zombies() * ZOMBIE.retarget;
@@ -95,7 +93,7 @@ function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): vo
   Z.yaw[i] = lerpAngle(Z.yaw[i], Math.atan2(dx, dz), Math.min(1, dt * rate));
 }
 
-function chaseSoldier(i: number, dt: number, T: ZombieDef, tg: Soldier): void {
+function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): void {
   const ex = tg.x - Z.x[i];
   const ez = tg.z - Z.z[i];
   const d = hypot(ex, ez) + 1e-6;
@@ -108,7 +106,7 @@ function chaseSoldier(i: number, dt: number, T: ZombieDef, tg: Soldier): void {
 }
 
 /** Steers along the flow field toward the camp; a building in the way (or under the zombie) becomes the target. */
-function followFlow(i: number, T: ZombieDef): void {
+function followFlow(i: number, T: ZombieType): void {
   const x = Z.x[i];
   const z = Z.z[i];
   const c = cellIdx(x, z);
@@ -147,7 +145,7 @@ function aimAt(x: number, z: number, nx: number): void {
 }
 
 /** Hits at ZOMBIE.hitAt of each attack cycle. */
-function attack(i: number, dt: number, T: ZombieDef): void {
+function attack(i: number, dt: number, T: ZombieType): void {
   if (Z.mode[i] !== ATTACK) {
     Z.mode[i] = ATTACK;
     Z.mt[i] = 0;
@@ -163,7 +161,7 @@ function attack(i: number, dt: number, T: ZombieDef): void {
   Z.vz[i] *= ZOMBIE.atkBrake;
 }
 
-function walk(i: number, dt: number, T: ZombieDef): void {
+function walk(i: number, dt: number, T: ZombieType): void {
   if (Z.mode[i] === ATTACK) Z.mt[i] = 0;
   Z.mode[i] = steer.idle ? IDLE : MOVE;
   const sp = steer.idle ? 0 : T.spd;
@@ -180,7 +178,7 @@ const sep = { px: 0, pz: 0 };
 const SEP_R = Math.max(ZT[ZTYPE.walker].rad, ZT[ZTYPE.runner].rad, ZT[ZTYPE.fat].rad);
 /** Sums the push out of every overlapping living zombie; the boss pushes twice as hard. */
 // takes the index and def, not x / z / rad: doubles passed to a call that is not inlined are boxed (heap numbers)
-function separate(i: number, T: ZombieDef): void {
+function separate(i: number, T: ZombieType): void {
   const x = Z.x[i];
   const z = Z.z[i];
   const rad = T.rad;
@@ -205,12 +203,12 @@ function separate(i: number, T: ZombieDef): void {
 }
 
 /** Position-based separation, then integration with sliding collision against blocked cells. */
-function move(i: number, dt: number, T: ZombieDef): void {
+function move(i: number, dt: number, T: ZombieType): void {
   const x = Z.x[i];
   const z = Z.z[i];
   separate(i, T);
   const pl = hypot(sep.px, sep.pz);
-  const pmax = ZOMBIE.pushSpeed * dt + 0.02;
+  const pmax = ZOMBIE.pushSpeed * dt + ZOMBIE.pushMin;
   const k = pl > pmax ? pmax / pl : 1;
   const mx = Z.vx[i] * dt + sep.px * k;
   const mz = Z.vz[i] * dt + sep.pz * k;

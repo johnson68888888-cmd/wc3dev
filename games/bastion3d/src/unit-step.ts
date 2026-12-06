@@ -148,7 +148,7 @@ function pushApart(s: Soldier, dt: number): void {
   }
   zombiePush(s);
   const pl = hypot(push.px, push.pz);
-  const pm = SOLDIER.pushSpeed * dt + 0.02;
+  const pm = SOLDIER.pushSpeed * dt + SOLDIER.pushMin;
   const k = pl > pm ? pm / pl : 1;
   slide(s, s.vx * dt + push.px * k, s.vz * dt + push.pz * k);
 }

@@ -14,19 +14,51 @@ export interface ZombieType {
   stride: number;
   /** random scale range */
   sc: readonly [number, number];
+  /** skin tint, RGB factors on the zombie's random shade */
+  tint: readonly [number, number, number];
+  /** random tint shift per zombie, RGB, times a 0..1 roll (absent: no roll) */
+  tintVary?: readonly [number, number, number];
 }
 /** ZT index of each zombie type. */
 export const ZTYPE = { walker: 0, runner: 1, fat: 2, boss: 3 } as const;
+/** Shared by walkers and the boss: greyish skin rolling toward green. */
+const PALE = { tint: [0.95, 1, 0.95], tintVary: [0.075, 0.05, -0.075] } as const;
 /** Zombie types by ZTYPE index. hp / dmg per hit, bdmg vs buildings, atk = attack period s. */
 export const ZT = [
-  { name: '行尸', hp: 40, spd: 1.7, dmg: 8, bdmg: 8, atk: 1.3, rad: 0.34, stride: 1.7, sc: [1.02, 1.26] },
-  { name: '疾尸', hp: 25, spd: 4.6, dmg: 5, bdmg: 5, atk: 0.8, rad: 0.32, stride: 2.7, sc: [0.98, 1.12] },
-  { name: '胖尸', hp: 320, spd: 1.2, dmg: 45, bdmg: 45, atk: 2.0, rad: 0.78, stride: 1.7, sc: [1.05, 1.22] },
-  { name: '尸王', hp: 8000, spd: 1.6, dmg: 150, bdmg: 240, atk: 2.4, rad: 1.6, stride: 2.6, sc: [1, 1] },
+  { name: '行尸', hp: 40, spd: 1.7, dmg: 8, bdmg: 8, atk: 1.3, rad: 0.34, stride: 1.7, sc: [1.02, 1.26], ...PALE },
+  {
+    name: '疾尸',
+    hp: 25,
+    spd: 4.6,
+    dmg: 5,
+    bdmg: 5,
+    atk: 0.8,
+    rad: 0.32,
+    stride: 2.7,
+    sc: [0.98, 1.12],
+    tint: [1.15, 0.92, 0.9],
+  },
+  {
+    name: '胖尸',
+    hp: 320,
+    spd: 1.2,
+    dmg: 45,
+    bdmg: 45,
+    atk: 2.0,
+    rad: 0.78,
+    stride: 1.7,
+    sc: [1.05, 1.22],
+    tint: [1.05, 1.1, 0.85],
+  },
+  { name: '尸王', hp: 8000, spd: 1.6, dmg: 150, bdmg: 240, atk: 2.4, rad: 1.6, stride: 2.6, sc: [1, 1], ...PALE },
 ] as const satisfies readonly ZombieType[];
 
 /** Zombie behaviour: dormant waking, re-targeting, corpse time. */
 export const ZOMBIE = {
+  /** a new zombie first thinks within 0..firstThink s; its shade (tint brightness) rolls in shadeMin..shadeMax */
+  firstThink: 0.3,
+  shadeMin: 0.95,
+  shadeMax: 1.4,
   /** dormant: look around every think..2·think s; wake when the horde's flow distance < wakeFlow or a soldier
    * is within wakeSoldier m */
   think: 0.5,
@@ -55,6 +87,8 @@ export const ZOMBIE = {
   walkTurn: 6,
   accel: 7,
   pushSpeed: 3,
+  /** crowding may always shove this far per step, m (so a packed crowd still untangles) */
+  pushMin: 0.02,
 } as const satisfies Record<string, number>;
 /** Boss behaviour. Timings match the boss animation (boss-poses.ts, data/boss-anim.ts): the view plays what the sim decides. */
 export const BOSS_DEF = {
