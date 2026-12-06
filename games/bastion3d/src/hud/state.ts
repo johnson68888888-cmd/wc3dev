@@ -53,6 +53,10 @@ export function hideTip(): void {
   tip.value = null;
 }
 
+/** Room kept at the screen's right edge for the tooltip, px: #tip's max-width (style/bottom.css) + a margin. */
+export const TIP_ROOM = 270;
+/** Free tooltip offset from the pointer, px. */
+const TIP_CURSOR = 18;
 const tipPos = { el: null as HTMLElement | null, x: Number.NaN, y: Number.NaN };
 export function tipElement(el: HTMLElement | null): void {
   tipPos.el = el;
@@ -64,6 +68,6 @@ export function moveTip(px: number, py: number): void {
   if (!el || (px === tipPos.x && py === tipPos.y)) return;
   tipPos.x = px;
   tipPos.y = py;
-  el.style.left = `${Math.min(innerWidth - 270, px + 18)}px`;
-  el.style.top = `${py + 18}px`;
+  el.style.left = `${Math.min(innerWidth - TIP_ROOM, px + TIP_CURSOR)}px`;
+  el.style.top = `${py + TIP_CURSOR}px`;
 }
