@@ -167,6 +167,9 @@ function walk(i: number, dt: number, T: ZombieDef): void {
 
 // separation push, written by separate() (module scratch: no allocation per zombie)
 const sep = { px: 0, pz: 0 };
+/** Largest small-zombie radius: every overlap with them lies within rad + SEP_R. The boss is left out (a wider
+ *  query for every zombie would cost); it shoves small zombies aside itself (boss.ts walk). */
+const SEP_R = Math.max(ZT[0].rad, ZT[1].rad, ZT[2].rad);
 /** Sums the push out of every overlapping living zombie; heavies (type 3) push twice as hard. */
 // takes the index and def, not x / z / rad: doubles passed to a call that is not inlined are boxed (heap numbers)
 function separate(i: number, T: ZombieDef): void {
@@ -175,7 +178,7 @@ function separate(i: number, T: ZombieDef): void {
   const rad = T.rad;
   let px = 0;
   let pz = 0;
-  const n = zGather(x, z, rad + 0.8);
+  const n = zGather(x, z, rad + SEP_R);
   const hits = zHits();
   const hd2 = zHitD2();
   for (let k = 0; k < n; k++) {
