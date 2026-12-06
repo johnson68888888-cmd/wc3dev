@@ -1,5 +1,7 @@
-// Map grid shared by sim and view: cell occupancy, forest layout, territory, sliding collision. No three / DOM.
+// Map grid shared by sim and view: cell occupancy, forest layout (numbers: data/map.ts), territory, sliding
+// collision. No three / DOM.
 import { fbm3, hypot, noise3, rng, smooth, TAU } from '@wc3dev/core';
+import { FOREST, GROVES, WORLD_SEED } from './data/map.ts';
 
 export const N = 192;
 export const HALF = 96;
@@ -63,7 +65,6 @@ export function slideBody(): void {
   SLIDE[1] = nz;
 }
 
-export const WORLD_SEED = 2026;
 export interface Tree {
   x: number;
   z: number;
@@ -80,16 +81,17 @@ export const trees: Tree[] = [];
 
 /** Tree at (x, z)? Consumes `r` only for the lone-tree roll, exactly as the layout was first generated. */
 function forestAt(r: () => number, x: number, z: number): boolean {
+  const F = FOREST;
   const d = hypot(x, z);
   const e = Math.max(Math.abs(x), Math.abs(z));
-  const f = fbm3(x * 0.042 + 31, 0, z * 0.042 - 17, 4) + 0.12 * noise3(x * 0.15, 3, z * 0.15);
-  let th = 0.16 - 0.1 * smooth(30, 60, d); // a bit denser farther out
-  if (d < 21)
-    th = 9; // clear camp area
-  else if (d < 32) th += (32 - d) * 0.02;
+  // the offsets only pick a patch of noise, like a seed
+  const f = fbm3(x * F.freq + 31, 0, z * F.freq - 17, 4) + F.detail * noise3(x * F.detailFreq, 3, z * F.detailFreq);
+  let th = F.threshold - F.denser * smooth(F.denseFrom, F.denseTo, d);
+  if (d < F.clearR) th = Infinity;
+  else if (d < F.edgeR) th += (F.edgeR - d) * F.edgeRamp;
   let tree = f > th;
-  if (!tree && d > 24 && r() < 0.012) tree = true; // lone trees
-  return tree || e > HALF - 3.5; // map border forest
+  if (!tree && d > F.loneFrom && r() < F.loneOdds) tree = true;
+  return tree || e > HALF - F.border;
 }
 function addTree(r: () => number, c: number, x: number, z: number, pineOdds: number, sRange: number): void {
   gBlock[c] = CELL.tree;
@@ -98,7 +100,7 @@ function addTree(r: () => number, c: number, x: number, z: number, pineOdds: num
     z: z + (r() - 0.5) * 0.5,
     c,
     dead: r() >= pineOdds,
-    s: 0.62 + r() * sRange,
+    s: FOREST.minScale + r() * sRange,
     rot: r() * TAU,
   });
 }
@@ -108,23 +110,23 @@ function genForests(): void {
     for (let ix = 0; ix < N; ix++) {
       const x = cx2w(ix);
       const z = cx2w(iz);
-      if (forestAt(r, x, z)) addTree(r, iz * N + ix, x, z, 0.82, 0.48);
+      if (forestAt(r, x, z)) addTree(r, iz * N + ix, x, z, FOREST.pineOdds, FOREST.scaleRange);
     }
   }
-  // guaranteed wood near the camp: four groves 22-28 m out
-  for (let k = 0; k < 4; k++) {
-    const a = (k * TAU) / 4 + 0.6;
-    grove(r, Math.cos(a) * 25, Math.sin(a) * 25);
+  for (let k = 0; k < GROVES.count; k++) {
+    const a = (k * TAU) / GROVES.count + GROVES.angle;
+    grove(r, Math.cos(a) * GROVES.r, Math.sin(a) * GROVES.r);
   }
 }
 /** A roughly round clump of trees around (gx, gz) on the open cells. */
 function grove(r: () => number, gx: number, gz: number): void {
+  // ±4 cells: one roll per cell of this square, so widening it would move every later tree
   for (let iz = -4; iz <= 4; iz++) {
     for (let ix = -4; ix <= 4; ix++) {
-      if (ix * ix + iz * iz > 14 + r() * 6) continue;
+      if (ix * ix + iz * iz > GROVES.r2 + r() * GROVES.r2Vary) continue;
       const c = cellIdx(gx + ix, gz + iz);
       if (c < 0 || gBlock[c]) continue;
-      addTree(r, c, cellX(c), cellZ(c), 0.85, 0.45);
+      addTree(r, c, cellX(c), cellZ(c), GROVES.pineOdds, GROVES.scaleRange);
     }
   }
 }

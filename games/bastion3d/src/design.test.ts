@@ -4,6 +4,7 @@ import { expect, test } from 'vitest';
 import { costText } from './cost-text.ts';
 import { BDEF, BLD_RULES, type BuildingDef, REPAIR_BASE, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
 import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from './data/game.ts';
+import { FOREST, GROVES } from './data/map.ts';
 import { UDEF } from './data/units.ts';
 import { DAMAGE_FX } from './data/view.ts';
 import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
@@ -117,4 +118,8 @@ test('DESIGN.md wave rules match the wave tables', () => {
     `第 ${WAVES} 波四面同时来袭约 \`${W.size.final} × 难度\` 只 + 尸王。来袭前 ${W.warnBefore} 秒预警`,
   );
   expect(md).toContain(`撑过 ${WAVES} 波尸潮，第 ${WAVES} 波首领`);
+});
+
+test('DESIGN.md map rules match the map tables', () => {
+  expect(md).toContain(`营地 ${FOREST.clearR} 米内没有树，${GROVES.r} 米处有 ${GROVES.count} 片保底树林`);
 });

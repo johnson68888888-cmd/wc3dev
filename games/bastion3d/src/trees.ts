@@ -21,8 +21,9 @@ import {
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { viewFrustum } from './camera.ts';
+import { WORLD_SEED } from './data/map.ts';
 import { FOREST } from './data/view.ts';
-import { trees, WORLD_SEED } from './grid.ts';
+import { trees } from './grid.ts';
 import { groundH } from './ground.ts';
 import { M } from './materials.ts';
 import { camera, detail, scene, stage } from './render.ts';

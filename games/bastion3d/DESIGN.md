@@ -8,6 +8,7 @@
 - Vite 构建：`index.html` 加载 `src/main.ts`，各文件用 ES module 显式 import，共享包在 `packages/`。
   `npm run dev` 开发服务器，`npm run build` 输出单文件 `dist/bastion3d.html`（three 等依赖全部内联）。
 - 地图 192×192 格，1 格 = 1 米，中心 (0,0)。格子状态：空地 / 树（不可通行）/ 建筑。
+  森林由固定种子生成（每局相同）：营地 21 米内没有树，25 米处有 4 片保底树林（`data/map.ts`）。
 - 僵尸寻路：从所有非墙建筑出发的 Dijkstra 流场（8 方向、不切角），墙格可"穿过"但代价高 = 僵尸会砸墙。
   建筑增删时重算（最多每 0.4 秒一次），墙掉血 2 秒后重算（`FLOW_DEF`）。
 - 渲染：three WebGPURenderer，着色器全部用 TSL（`crowd-mat.ts`、`ground.ts`、`fx.ts` 等，天空在 `@wc3dev/render`），没有 GLSL。

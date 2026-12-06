@@ -4,11 +4,12 @@ import { hypot, rng, TAU } from '@wc3dev/core';
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { bossSpawned } from './boss-state.ts';
 import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
+import { WORLD_SEED } from './data/map.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
-import { blockedAt, CELL, cellX, cellZ, gBlock, NN, WORLD_SEED } from './grid.ts';
+import { blockedAt, CELL, cellX, cellZ, gBlock, NN } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { MAXZ, Z, zId, zSpawn } from './zombies.ts';
 
