@@ -12,12 +12,9 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   backend.
 - **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass.
 - **Size / shape rules** (Biome): functions ≤ 50 lines, files ≤ 300 lines (tests too), cognitive complexity ≤ 15,
-  no import cycles, no parameter reassignment, sorted imports. `scripts/docs.test.ts` checks file headers, CODEMAP
-  and README coverage, the CLAUDE.md stack versions, performance.md budgets = test constants; `scripts/rules.test.ts`
-  package layering, no HTML strings / GLSL, raw input events only in `packages/input`, every e2e spec in a CI job, no
-  commented-out code, no bare state / kind / mode digits, a sim bench per game, `window` / `globalThis` written only
-  for `__` debug handles, no clock or `Math.random` in anything a game's sim entry files import, no writes to sim
-  exports from view code, exported functions declare their return type.
+  no import cycles, no parameter reassignment, no floating promises, sorted imports. The other CLAUDE.md rules are
+  text scans in `scripts/docs.test.ts` (docs match the code) and `scripts/rules.test.ts` (code rules); each file's
+  header lists what it checks.
 - **Packages**: `core` (loop, commands, events, SoA and packed stores with save / load, spatial hash, min-heap and
   bucket queue, rng, state hash, IndexedDB save slots), `input` (Pointer Events + action map, key labels for help),
   `procgeo` (incl. `branchGeos` bare trees, `bakeStatic` / `bakeRigid`, `smoothNormals`), `kit`, `figure` (bodies +
