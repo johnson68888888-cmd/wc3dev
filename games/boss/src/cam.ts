@@ -1,5 +1,5 @@
 // Orbit camera that follows the boss, glides to a three-quarter view when left alone, and shakes on impacts.
-import { createShake } from '@wc3dev/core';
+import { createShake, lerpAngle } from '@wc3dev/core';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as THREE from 'three/webgpu';
 import { CAM, PATH_R } from './data/demo.ts';
@@ -8,14 +8,14 @@ import { camera, canvas } from './stage.ts';
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
-controls.dampingFactor = 0.08;
+controls.dampingFactor = CAM.damping;
 controls.minDistance = CAM.minDist;
 controls.maxDistance = CAM.maxDist;
-controls.maxPolarAngle = Math.PI * 0.49;
+controls.maxPolarAngle = CAM.maxPolar;
 const focus = new THREE.Vector3(PATH_R, CAM.focusY, 0);
 const lastFocus = focus.clone();
 controls.target.copy(focus);
-camera.position.set(PATH_R + 7.5, 3.4, 9.5);
+camera.position.set(PATH_R + CAM.start.x, CAM.start.y, CAM.start.z);
 
 const S = { off: new THREE.Vector3(), lastInteract: -99, time: 0 };
 const shakes = createShake(CAM.shake.decay, CAM.shake.freq, CAM.shake.scale);
@@ -39,7 +39,7 @@ const sph = new THREE.Spherical();
 export function stepCam(dt: number, t: number, at: THREE.Vector3, yaw: number): void {
   S.time = t;
   camera.position.sub(S.off);
-  focus.lerp(_a.copy(at).setY(CAM.focusY), 1 - Math.exp(-dt * 4));
+  focus.lerp(_a.copy(at).setY(CAM.focusY), 1 - Math.exp(-dt * CAM.follow));
   const df = _b.copy(focus).sub(lastFocus);
   camera.position.add(df);
   controls.target.add(df);
@@ -52,10 +52,8 @@ export function stepCam(dt: number, t: number, at: THREE.Vector3, yaw: number): 
 }
 function glide(dt: number, yaw: number): void {
   sph.setFromVector3(_b.copy(camera.position).sub(controls.target));
-  let d = yaw + CAM.glideYaw - sph.theta;
-  d = Math.atan2(Math.sin(d), Math.cos(d));
-  const k = 1 - Math.exp(-dt * 0.6);
-  sph.theta += d * k;
+  const k = 1 - Math.exp(-dt * CAM.glideRate);
+  sph.theta = lerpAngle(sph.theta, yaw + CAM.glideYaw, k);
   sph.phi += (CAM.glidePhi - sph.phi) * k;
   sph.radius += (CAM.glideDist - sph.radius) * k * 0.5;
   camera.position.copy(controls.target).add(_b.setFromSpherical(sph));

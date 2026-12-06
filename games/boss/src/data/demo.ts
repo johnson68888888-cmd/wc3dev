@@ -38,6 +38,13 @@ export const CAM = {
   glideDist: 13,
   /** yaw offset of the glide target from the boss heading */
   glideYaw: 0.75,
+  /** glide rate 1/s (distance at half of it); focus follow rate 1/s; orbit damping; highest polar angle, rad */
+  glideRate: 0.6,
+  follow: 4,
+  damping: 0.08,
+  maxPolar: Math.PI * 0.49,
+  /** opening offset from the boss's start */
+  start: { x: 7.5, y: 3.4, z: 9.5 },
   /** shake (core createShake): decay 1/s, noise speed 1/s, offset m per unit amplitude */
   shake: { decay: 4.5, freq: 23, scale: 0.5 },
 } as const;
