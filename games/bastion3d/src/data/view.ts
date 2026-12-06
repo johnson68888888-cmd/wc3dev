@@ -1,81 +1,5 @@
-// View-only tuning (terrain, forest, crowds, effects, camera, presentation, minimap); the sim never reads it.
-import type { FieldGrid } from '@wc3dev/procgeo';
+// View-only tuning (crowds, overlays, effects, camera, presentation, minimap); the sim never reads it.
 import type { NightStageOpts } from '@wc3dev/render';
-
-/** Terrain grid (procgeo heightField), m: fine over the map (bumps of a few cm), coarsening over the hills. */
-export const GROUND = { half: 240, inner: 100, step: 2, outerStep: 4 } as const satisfies FieldGrid;
-/** Terrain height, m: `bump` × noise(xz × `bumpK`) everywhere; hills of `base` ± `amp` × noise(xz × `hillK`) rise
- *  between `from` and `full` m out (square distance). */
-export const HILLS = { bump: 0.06, bumpK: 0.4, from: 100, full: 170, hillK: 0.02, amp: 14, base: 7 } as const;
-/** Ground shading: territory tint (× `tint` + `lift`) and border line colour; impact crack glow colour. */
-export const GROUND_LOOK = {
-  tint: [0.75, 1, 1.45],
-  lift: [0, 0.012, 0.03],
-  line: [0.25, 0.6, 1.4],
-  crack: [4, 1.3, 0.25],
-} as const;
-
-export const FOREST = {
-  /** Cell edge, m: each cell is culled on its own in the main and shadow passes. */
-  cell: 40,
-  /** Cell edge for the coarse shadow-only casters (the shadow box is up to 160 m wide), m. */
-  shadowCell: 40,
-  /** The same for the sparse dead trees (a few per cell would cost a shadow draw call each), m. */
-  deadShadowCell: 60,
-  /** Cell edge for the distant ring outside the map (always coarse and unshadowed), m. */
-  ringCell: 60,
-  /** Eye distance (to the cell's bounds), m, beyond which trees use the coarse LOD. */
-  farAt: 45,
-  /** Distant ring outside the map: tree count and radius band, m, stretched × ringStretch (corners fill), trees
-   *  kept ringMargin m past the map edge, scale ringScale + [0, ringScaleRange). */
-  ringTries: 2600,
-  ringMin: 100,
-  ringSpan: 70,
-  ringStretch: 1.15,
-  ringMargin: 3,
-  ringScale: 0.8,
-  ringScaleRange: 0.7,
-} as const satisfies Record<string, number>;
-
-/** Wind sway: x offset sin(t × rateX + x × xByX + z × xByZ) × ampX, z offset cos(t × rateZ + x × zByX) × ampZ, m per
- *  unit of height factor; trees sway above `from` m. */
-export interface WindLook {
-  readonly rateX: number;
-  readonly rateZ: number;
-  readonly xByX: number;
-  readonly xByZ: number;
-  readonly zByX: number;
-  readonly ampX: number;
-  readonly ampZ: number;
-}
-export const WIND = {
-  tree: { rateX: 1.1, rateZ: 0.9, xByX: 0.21, xByZ: 0.17, zByX: 0.13, ampX: 0.025, ampZ: 0.018 },
-  treeFrom: 1,
-  grass: { rateX: 1.7, rateZ: 1.3, xByX: 0.3, xByZ: 0.2, zByX: 0.2, ampX: 0.09, ampZ: 0.06 },
-} as const satisfies { tree: WindLook; treeFrom: number; grass: WindLook };
-
-/** Splat map layout, m. `n` roads leave the camp at `angle` + k × 90° (rad), winding ± `wobble` m with spatial
- *  frequency `wobbleK`; half-width `width` (± `widthNoise`) with an `edge` m soft border; they start `from` m out and
- *  fade between `fadeTo` and `end`. Cobbles: the plaza within `plaza` m (`plazaEdge` soft, ± `plazaNoise`), and the
- *  roads up to `cobbleTo` m (soft from `cobbleFrom`, ± `cobbleNoise`). */
-export const ROADS = {
-  n: 4,
-  angle: 1.385,
-  wobble: 3,
-  wobbleK: 0.055,
-  width: 1,
-  widthNoise: 0.4,
-  edge: 1.4,
-  from: 4,
-  fadeTo: 80,
-  end: 98,
-  plaza: 5,
-  plazaEdge: 2,
-  plazaNoise: 1.5,
-  cobbleFrom: 9,
-  cobbleTo: 20,
-  cobbleNoise: 4,
-} as const satisfies Record<string, number>;
 
 /** Crowd LOD, m from the eye (× the detail level's lod): detailed, shadow-casting zombies within `zombieNear`, the
  *  coarsest geometry beyond `zombieFar`. */
@@ -131,18 +55,6 @@ export const STAGE = {
   key: { color: [1.0, 0.62, 0.38], intensity: 0.45, offset: [30, 25, 40] },
 } as const satisfies NightStageOpts;
 
-/** Decorative rocks: up to `max` from `tries` spots more than `edge` m inside the map, none within `campR` m of the
- * camp or on road weight above `road`; size minSize + 0..sizeRange (squared odds), sunk by `sink` × size. */
-export const ROCKS = {
-  max: 320,
-  tries: 3000,
-  edge: 3,
-  campR: 12,
-  road: 0.3,
-  minSize: 0.12,
-  sizeRange: 0.9,
-  sink: 0.3,
-} as const satisfies Record<string, number>;
 /** Unit overlays. Health bars: `h` m tall with a `border` m black edge, red (`low`) to green (`high`) between those
  * fill fractions over a dark `empty` remainder. Blob shadows: solid to `core` of the radius, then fading. */
 export const OVERLAYS = {

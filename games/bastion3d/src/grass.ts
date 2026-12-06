@@ -20,7 +20,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
-import { WIND } from './data/view.ts';
+import { WIND } from './data/terrain.ts';
 import { CELL, cellIdx, gBlock } from './grid.ts';
 import { onDetail, scene } from './render.ts';
 import { mapUV, siteTex } from './site.ts';

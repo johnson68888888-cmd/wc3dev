@@ -20,7 +20,7 @@ import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { viewFrustum } from './camera.ts';
 import { WORLD_SEED } from './data/map.ts';
-import { FOREST, ROCKS, WIND } from './data/view.ts';
+import { FOREST_CELLS, ROCKS, WIND } from './data/terrain.ts';
 import { HALF, trees } from './grid.ts';
 import { groundH } from './ground.ts';
 import { M } from './materials.ts';
@@ -75,7 +75,7 @@ const tintOf = (t: TreeAt): THREE.Color => {
 interface ForestSet {
   /** Detailed part near the eye; omitted: the far part everywhere. */
   near?: CellPart;
-  /** Coarse part beyond FOREST.farAt; null: nothing (trunks hidden under the canopy at that range). */
+  /** Coarse part beyond FOREST_CELLS.farAt; null: nothing (trunks hidden under the canopy at that range). */
   far: CellPart | null;
   /** Per-instance tint colours (foliage). */
   tint?: THREE.Color[];
@@ -93,14 +93,14 @@ function add(c: InstanceCells, list = mainCells): InstanceCells {
 /** Visible cells: near / far LOD by distance; they cast no shadows themselves. */
 function visibleCells(m: THREE.Matrix4[], f: ForestSet): InstanceCells {
   const far: CellLevel = { parts: f.far ? [f.far] : [], until: Number.POSITIVE_INFINITY };
-  const levels = f.near ? [{ parts: [f.near], until: FOREST.farAt }, far] : [far];
-  return add(new InstanceCells(levels, m, f.tint ?? null, { size: f.size ?? FOREST.cell, receiveShadow: true }));
+  const levels = f.near ? [{ parts: [f.near], until: FOREST_CELLS.farAt }, far] : [far];
+  return add(new InstanceCells(levels, m, f.tint ?? null, { size: f.size ?? FOREST_CELLS.cell, receiveShadow: true }));
 }
 /** Shadow-only casters: coarse parts on SHADOW_LAYER, on their own grid of `size` m cells; `distant` parts beyond
- *  FOREST.farAt (scaled by the detail level's lod, like the visible trees). */
+ *  FOREST_CELLS.farAt (scaled by the detail level's lod, like the visible trees). */
 function shadowCells(m: THREE.Matrix4[], parts: CellPart[], distant: CellPart[], size: number): InstanceCells {
   const levels = [
-    { parts, until: FOREST.farAt, castShadow: true },
+    { parts, until: FOREST_CELLS.farAt, castShadow: true },
     { parts: distant, until: Number.POSITIVE_INFINITY, castShadow: true },
   ];
   return add(new InstanceCells(levels, m, null, { size, layer: SHADOW_LAYER }), shadowOnly);
@@ -110,13 +110,13 @@ function shadowCells(m: THREE.Matrix4[], parts: CellPart[], distant: CellPart[],
 function farRing(): TreeAt[] {
   const r = rng(99);
   const out: TreeAt[] = [];
-  for (let i = 0; i < FOREST.ringTries; i++) {
+  for (let i = 0; i < FOREST_CELLS.ringTries; i++) {
     const a = r() * TAU;
-    const d = FOREST.ringMin + r() * FOREST.ringSpan;
-    const x = Math.cos(a) * d * FOREST.ringStretch;
-    const z = Math.sin(a) * d * FOREST.ringStretch;
-    if (Math.max(Math.abs(x), Math.abs(z)) < HALF + FOREST.ringMargin) continue;
-    out.push({ x, z, s: FOREST.ringScale + r() * FOREST.ringScaleRange, rot: r() * TAU });
+    const d = FOREST_CELLS.ringMin + r() * FOREST_CELLS.ringSpan;
+    const x = Math.cos(a) * d * FOREST_CELLS.ringStretch;
+    const z = Math.sin(a) * d * FOREST_CELLS.ringStretch;
+    if (Math.max(Math.abs(x), Math.abs(z)) < HALF + FOREST_CELLS.ringMargin) continue;
+    out.push({ x, z, s: FOREST_CELLS.ringScale + r() * FOREST_CELLS.ringScaleRange, rot: r() * TAU });
   }
   return out;
 }
@@ -142,19 +142,19 @@ function pineForest(list: readonly TreeAt[], fol: THREE.Material): void {
   for (const g of detailed) for (const geo of [g.fol, g.trunk]) geo.scale(far.H / g.H, far.H / g.H, far.H / g.H);
   const near = (part: 'fol' | 'trunk', mat: THREE.Material): CellPart[] =>
     detailed.map((g, variant) => ({ geo: g[part], mat, variant }));
-  const opts = { size: FOREST.cell, receiveShadow: true, variants };
+  const opts = { size: FOREST_CELLS.cell, receiveShadow: true, variants };
   const fols = [
-    { parts: near('fol', fol), until: FOREST.farAt },
+    { parts: near('fol', fol), until: FOREST_CELLS.farAt },
     { parts: [{ geo: far.fol, mat: fol }], until: Number.POSITIVE_INFINITY },
   ];
   add(new InstanceCells(fols, m, list.map(tintOf), opts));
-  // trunks are hidden under the canopy beyond FOREST.farAt
+  // trunks are hidden under the canopy beyond FOREST_CELLS.farAt
   const trunks = [
-    { parts: near('trunk', M.bark), until: FOREST.farAt },
+    { parts: near('trunk', M.bark), until: FOREST_CELLS.farAt },
     { parts: [], until: Number.POSITIVE_INFINITY },
   ];
   add(new InstanceCells(trunks, m, null, opts));
-  shadowCells(m, [{ geo: far.fol, mat: fol }], [{ geo: distant.fol, mat: fol }], FOREST.shadowCell);
+  shadowCells(m, [{ geo: far.fol, mat: fol }], [{ geo: distant.fol, mat: fol }], FOREST_CELLS.shadowCell);
 }
 
 function forest(): void {
@@ -166,12 +166,12 @@ function forest(): void {
   const dead = trees.filter((t) => t.dead).map(matrixOf);
   const deadFar = { geo: deadTreeGeo(1), mat: M.bark };
   visibleCells(dead, { near: { geo: deadTreeGeo(), mat: M.bark }, far: deadFar });
-  shadowCells(dead, [deadFar], [{ geo: deadTreeGeo(2), mat: M.bark }], FOREST.deadShadowCell);
+  shadowCells(dead, [deadFar], [{ geo: deadTreeGeo(2), mat: M.bark }], FOREST_CELLS.deadShadowCell);
   // outside the map: always coarse foliage only, no shadows
   const ring = farRing();
   const rm = ring.map(matrixOf);
   const g = pineGeos(RING_PINE.seed, RING_PINE.whorls, 1);
-  const size = FOREST.ringCell;
+  const size = FOREST_CELLS.ringCell;
   visibleCells(rm, { far: { geo: g.fol, mat: folMat }, tint: ring.map(tintOf), size });
 }
 

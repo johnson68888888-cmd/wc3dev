@@ -3,7 +3,7 @@ import { clamp } from '@wc3dev/core';
 import { bakePass, bakeTarget, fbm, sstep } from '@wc3dev/render';
 import { abs, dot, Fn, float, length, max, sin, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { ROADS } from './data/view.ts';
+import { ROADS } from './data/terrain.ts';
 import { renderer } from './render.ts';
 
 type F = THREE.Node<'float'>;

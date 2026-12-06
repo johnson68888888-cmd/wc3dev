@@ -1,7 +1,7 @@
-// Wind sway offset shared by the tree and grass shaders (look numbers in data/view.ts WIND).
+// Wind sway offset shared by the tree and grass shaders (look numbers in data/terrain.ts WIND).
 import { cos, sin, vec3 } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
-import type { WindLook } from './data/view.ts';
+import type { WindLook } from './data/terrain.ts';
 import { GU } from './uniforms.ts';
 
 /** Horizontal offset for a vertex at world (x, z), scaled by `h` (0 at the root, growing toward the tip). */

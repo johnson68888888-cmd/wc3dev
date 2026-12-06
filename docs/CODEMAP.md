@@ -257,8 +257,9 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/fx.ts` effect numbers: particle pools, bursts, boss breath, smoke, embers, impacts (rings, flash, debris, blood decals), boss feel.
 - `games/bastion3d/src/data/game.ts` game numbers: start resources and rangers, economy tick, wave schedule and mix, dormant groups, projectile flight (FLIGHT).
 - `games/bastion3d/src/data/map.ts` map numbers: world seed, forest layout (density, camp clearing, lone trees, border), groves near the camp.
+- `games/bastion3d/src/data/terrain.ts` terrain look: ground grid (GROUND), hills, ground shading, roads, forest cells / LOD (FOREST_CELLS), wind sway, decorative rocks.
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time; shared behaviour (SOLDIER).
-- `games/bastion3d/src/data/view.ts` View-only tuning: terrain grid, hills, ground look, roads, forest cells / LOD, detail levels, zombie / soldier drawing, night stage, rocks, unit overlays, flames, wind sway, building fx, RTS camera, moon shadow box, shake, event presentation timings, minimap.
+- `games/bastion3d/src/data/view.ts` View-only tuning: detail levels, zombie / soldier drawing, night stage, unit overlays, flames, building fx, RTS camera, moon shadow box, shake, event presentation timings, minimap.
 - `games/bastion3d/src/data/zombies.ts` zombie type ids (ZTYPE) and numbers (ZT), behaviour (ZOMBIE: waking, alarm, retarget, corpses) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
@@ -336,7 +337,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/wall-models.ts` wall geometry and instanced meshes, rebuilt when walls change.
 - `games/bastion3d/src/waves.test.ts` Wave rules: size by difficulty, mix, sides and spawn edge, the warning, final wave with the boss, victory.
 - `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival.
-- `games/bastion3d/src/wind.ts` wind sway offset shared by the tree and grass shaders (WIND look in data/view.ts).
+- `games/bastion3d/src/wind.ts` wind sway offset shared by the tree and grass shaders (WIND look in data/terrain.ts).
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, attacks, separation, sliding movement.
 - `games/bastion3d/src/zombie-view.ts` zombie crowds (near / far LOD), blob shadows, health bars.
 - `games/bastion3d/src/zombies.ts` zombie store (core packed SoA, ZSTATE), spatial queries, damage and waking.

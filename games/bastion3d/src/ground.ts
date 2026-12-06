@@ -20,7 +20,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
-import { GROUND, GROUND_LOOK, HILLS } from './data/view.ts';
+import { GROUND, GROUND_LOOK, HILLS } from './data/terrain.ts';
 import { HALF } from './grid.ts';
 import { scene } from './render.ts';
 import { mapUV, siteTex, terrTex } from './site.ts';
