@@ -1,6 +1,6 @@
 // Economy and building rules: income tick, houses, placement limits, sawmill trees, wall lines, footprints.
 import { expect, test } from 'vitest';
-import { bDestroy, footprint, placeBuilding, placeCheck, sawWoodRate } from './buildings.ts';
+import { bDestroy, footprint, placeBuilding, placeCheck, sawPreview, sawWoodRate } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF, BLD_RULES } from './data/buildings.ts';
 import { ecoRecalc } from './game.ts';
@@ -44,7 +44,7 @@ test('placement: not outside territory, not on a building, not without money', (
   expect([G.gold, G.wood]).toEqual([0, 0]);
 });
 
-test('sawmill: produces wood near trees, two mills share no tree, demolish frees trees', () => {
+test('sawmill: produces wood near trees, two mills share no tree, demolish frees trees for the neighbour', () => {
   freshGame();
   const gx = Math.cos(0.6) * 25 * 0.68;
   const gz = Math.sin(0.6) * 25 * 0.68;
@@ -53,9 +53,14 @@ test('sawmill: produces wood near trees, two mills share no tree, demolish frees
   expect(s1.woodRate).toBeGreaterThan(0);
   expect(s2.trees.filter((c: number) => s1.trees.includes(c))).toEqual([]);
   expect(s2.trees.every((c: number) => gClaim[c] === s2.id)).toBe(true);
+  const had = s2.trees.length;
   bDestroy(s1, true);
   expect(s1.trees.length).toBe(0);
   expect(gClaim.indexOf(s1.id)).toBe(-1);
+  // the neighbour takes over the freed trees in its reach, up to its cap
+  expect(s2.trees.length).toBeGreaterThan(had);
+  expect(s2.trees.length).toBe(Math.min(BLD_RULES.sawTrees, sawPreview(s2.x, s2.z, s2.id)));
+  expect(s2.woodRate).toBe(sawWoodRate(s2.trees.length));
 });
 
 test('sawmill yield: one wood per treesPerWood trees, trees beyond the cap and wood beyond sawWood do not count', () => {

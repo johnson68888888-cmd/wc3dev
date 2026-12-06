@@ -156,7 +156,7 @@ function onBuildingDone(b: Building): void {
 /** Construction progress; hp grows with it. */
 export function constructStep(b: Building, dt: number): void {
   b.prog = Math.min(1, b.prog + dt / b.def.bt);
-  b.hp = Math.min(b.mhp, b.hp + (b.mhp * 0.9 * dt) / b.def.bt);
+  b.hp = Math.min(b.mhp, b.hp + (b.mhp * (1 - BLD_RULES.siteHp) * dt) / b.def.bt);
   if (b.def.wall) LAYOUT.wallVer++;
   if (b.prog < 1) return;
   b.hpAtDone = b.hp / b.mhp;
@@ -177,8 +177,8 @@ export function sawPreview(x: number, z: number, ignore = -1): number {
   return n;
 }
 
+/** Adds unclaimed trees in reach to sawmill b, up to sawTrees (again when a neighbour frees some). */
 function sawClaim(b: Building): void {
-  b.trees = [];
   eachSawCell(b.x, b.z, (c) => {
     if (gBlock[c] !== 1 || gClaim[c] >= 0 || b.trees.length >= BLD_RULES.sawTrees) return;
     gClaim[c] = b.id;
@@ -218,19 +218,26 @@ export function bDamage(b: Building, dmg: number): void {
   if (b.hp <= 0) bDestroy(b);
 }
 
-/** Removes b from the map; `quiet` (new game) skips events and consequences (house zombies, defeat). */
-export function bDestroy(b: Building, quiet = false): void {
-  if (!b.alive) return;
-  b.alive = false;
-  b.hp = 0;
+/** Frees b's cells and its claimed trees; neighbouring sawmills take over the trees in their reach. */
+function vacate(b: Building): void {
   for (const c of b.cells) {
     gBlock[c] = 0;
     gBld[c] = -1;
   }
   LAYOUT.ver++;
+  if (b.def.wall) LAYOUT.wallVer++;
+  if (!b.trees.length) return;
   for (const c of b.trees) if (gClaim[c] === b.id) gClaim[c] = -1;
   b.trees = [];
-  if (b.def.wall) LAYOUT.wallVer++;
+  for (const o of BLD) if (o.alive && o.done && o.def.key === 'saw') sawClaim(o);
+}
+
+/** Removes b from the map; `quiet` (new game, demolish) skips events and consequences (house zombies, defeat). */
+export function bDestroy(b: Building, quiet = false): void {
+  if (!b.alive) return;
+  b.alive = false;
+  b.hp = 0;
+  vacate(b);
   FLOW.dirty = true;
   if (b.done && b.def.terr) territoryUpdate();
   G.dirtyEco = true;
