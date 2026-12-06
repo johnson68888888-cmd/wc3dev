@@ -68,11 +68,12 @@ sieging the camp within budget; `smoke.spec.ts`).
 - JS allocation per frame: `npm run alloc -- <game> [--setup '<js>']` (heap sampling on an unminified build;
   `IDLE_EXTERNAL` is GPU buffer uploads, the rest is JS; collected garbage included). Doubles passed as arguments
   to a call V8 does not inline are boxed (one heap number each), and so are doubles returned from one: pass indices
-  (`nearestSoldier(i)` reads `Z.x[i]` itself) or a module-level `Float64Array` scratch (bastion3d `SLIDE` /
-  `slideBody`). A plain scratch object's double fields written by the caller and read by the callee allocated even
-  more (measured: 90 KB per siege step). Whether a call is inlined depends on the whole caller chain's budget, so
-  measure the sim in Node (bundle it with `npx rolldown`, then sample with `HeapProfiler.startSampling`; Vitest's
-  module transform changes inlining) or with `npm run alloc`. Lukewarm per-frame code (a loop over a few items) stays in V8's mid
+  (`nearestSoldier(i)` reads `Z.x[i]` itself). Whether a call is inlined depends on the whole caller chain's budget
+  and on JIT timing, so the same code can allocate 6 KB in one run and 90 KB in the next: measure a sim step with
+  `npm run alloc:sim -- <module.ts> <setup> <step>` (bundles with rolldown, as Vitest's module transform changes
+  inlining) over many runs, not once. In bastion3d's per-zombie loop, one more call in `move` (a shared slide
+  helper) made the step allocate 36–90 KB, so the zombie slide stays inline; the bench fails a siege step over
+  12 KB. Lukewarm per-frame code (a loop over a few items) stays in V8's mid
   tier, which inlines little: a few hundred bytes per frame there are harmless; fix per-entity loops.
   A row marked "deoptimized while sampling" is warm-up churn (new code paths, e.g. the first deaths of a fresh
   horde, drop code to a tier that boxes doubles): sample later with `--warm`, as software GL reaches them slowly.

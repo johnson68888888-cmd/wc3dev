@@ -67,15 +67,16 @@ Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 H
 ~19 hash candidates per query at ~5 ns each; a 1 m cell or Float32 copies did not help); flow rebuild ≈ 1.6 ms
 (bucket queue; ties broken by rule, so the field does not depend on queue order).
 Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails above it).
-Allocation: a siege step with 3000 zombies allocates ≈ 6 KB (Node, bundled sim; the seeded rng's boxed results), down
-from 54 KB once the slide and soldier scans stopped passing doubles. Per frame (`npm run alloc -- <game>`, software
+Allocation: a siege step with 3000 zombies allocates ≈ 6 KB (`npm run alloc:sim`; the seeded rng's boxed results),
+down from 17–90 KB once the soldier scans stopped passing doubles and the zombie slide stayed inline; the bench fails
+a step over 12 KB. Per frame (`npm run alloc -- <game>`, software
 GL, 3000-zombie horde) the rest is three's render: uniform binding and attribute updates, ≈ 0.2 MB per frame.
 
 ## Tests
 
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, every command refusal, DESIGN.md numbers =
   data, replay, save / load, restart without leaks, quality, cells, effects, model parts, sound graph, input, boss
-  director). `npm run bench` fails over the sim step budget.
+  director). `npm run bench` fails over the sim step time or allocation budget.
 - Playwright 15 tests (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d
   smoke + siege + horde budget (≤ 80 pipelines at load, none compiled during play; boss viewer too), no-WebGPU
   message, `#test-quick`, mouse + keyboard, touch, determinism, replay, save / load (and a failed save without
@@ -91,8 +92,8 @@ GL, 3000-zombie horde) the rest is three's render: uniform binding and attribute
 
 ## Known issues / notes
 
-- Tried and not adopted (slower or no gain; numbers in `git log`): one slideMove writing a scratch object for
-  zombies and soldiers (~6 % slower step; the per-axis `slideX` / `slideZ` returning numbers cost nothing),
+- Tried and not adopted (slower or no gain; numbers in `git log`): a slide helper shared by zombies and soldiers
+  (a scratch object: ~6 % slower step; any call in zombie `move` made V8 stop inlining it: 36–90 KB per step),
   incremental flow field, pair-once separation, 1 m hash cells, Float32 hash copies, minimap batching.
 - Soldier orders: `astar` moves a target the soldier cannot reach to the nearest cell of its region
   (`createGridRegions`, relabelled on `LAYOUT.ver`), so no search runs to `maxIter` for nothing.

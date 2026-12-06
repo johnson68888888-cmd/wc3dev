@@ -3,7 +3,7 @@
 One line per file. Keep in sync when adding, removing or renaming files.
 
 ## Root
-- `package.json` workspaces + scripts: dev, build, check, fix, test, bench, e2e, new-game, alloc, loadtime.
+- `package.json` workspaces + scripts: dev, build, check, fix, test, bench, e2e, new-game, alloc, alloc:sim, loadtime.
 - `biome.json` lint / format rules (size limits, import order, complexity).
 - `tsconfig.json` strict, erasable syntax only, Preact JSX; `games/*/tsconfig.sim.json`: the sim without DOM / three.
 - `vitest.config.ts` tests · `vitest.bench.config.ts` `npm run bench` · `playwright.config.ts` e2e.
@@ -12,6 +12,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
 - `scripts/browser.ts` Chromium launch settings (software WebGL) shared by Playwright and the measuring scripts.
 - `scripts/alloc.ts` `npm run alloc -- <game>`: unminified build + Chromium heap sampling, top allocation sites per frame (deopted ones marked).
+- `scripts/sim-alloc.ts` `npm run alloc:sim -- <module.ts> <setup> <step>`: rolldown bundle + Node heap sampling, bytes per sim step and top sites.
 - `scripts/loadtime.ts` `npm run loadtime -- <page.html>...`: fresh browser per run, ms to `__ready` / +3 frames, median.
 - `scripts/check.ts` `npm run check`: Biome, tsc (+ each game's sim tsconfig), knip, Vitest in parallel; prints failures only.
 - `scripts/docs.test.ts` Vitest: purpose line atop each source file, CODEMAP complete and current, package READMEs ≤ 40
