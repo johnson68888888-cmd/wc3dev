@@ -15,7 +15,6 @@ export interface WeaponStats {
 export interface BuildingDef extends Cost, WeaponStats {
   key: BuildingKey;
   name: string;
-  /** hotkey shown on the build bar */
   /** footprint size in cells */
   w: number;
   hp: number;
