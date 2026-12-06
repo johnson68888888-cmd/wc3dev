@@ -29,7 +29,7 @@
 | UI | Preact 11 + @preact/signals（不用 innerHTML） |
 | 测试 | Vitest 5（逻辑 + `bench`，Node 里跑）；Playwright（冒烟、交互、截图、性能） |
 | 检查 / 格式化 | Biome 2；knip（死代码 / 未用依赖，`npm run check` 里跑） |
-| 包管理 / CI | npm workspaces（提交 lockfile）；GitHub Actions 跑 check + build + 冒烟 |
+| 包管理 / CI | npm workspaces（提交 lockfile）；GitHub Actions 跑 check + build + 冒烟；main 自动发布 `dist/` 到 GitHub Pages |
 
 按需引入并登记：ECS（如 bitecs）、物理、寻路、音频等。
 

@@ -1,0 +1,41 @@
+name: pages
+# main only moves to commits whose CI passed, and dist/ is checked to be that commit's build:
+# publish dist/ as it is, with a generated index page linking every game (the template excluded)
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: site
+        run: |
+          mkdir _site
+          {
+            echo '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+            echo '<meta name="viewport" content="width=device-width,initial-scale=1"><title>游戏列表</title>'
+            echo '<style>body{font:18px system-ui;margin:40px auto;max-width:480px;padding:0 16px}li{margin:12px 0}</style>'
+            echo "<h1>游戏列表</h1><p>需要最新版 Chrome / Edge / Safari / Firefox。版本 ${GITHUB_SHA::7}</p><ul>"
+            for f in dist/*.html; do
+              name=$(basename "$f")
+              [[ $name == _* ]] && continue
+              cp "$f" _site/
+              title=$(grep -o -m1 '<title>[^<]*' "$f" | cut -c8-)
+              echo "<li><a href=\"$name\">$title</a></li>"
+            done
+            echo '</ul></html>'
+          } > _site/index.html
+      - uses: actions/upload-pages-artifact@v4
+      - id: deploy
+        uses: actions/deploy-pages@v4
