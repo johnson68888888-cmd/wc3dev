@@ -81,7 +81,7 @@ and boxes the doubles it passes: these numbers are an upper bound; steady state 
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, every command refusal, DESIGN.md numbers =
   data, replay, save / load, restart without leaks, state invariants under random commands, quality, cells, effects,
   model parts, sound graph, input, boss director). `npm run bench` (bastion3d, template) fails over a sim step time
-  or allocation budget.
+  or allocation budget. CI also fails when the committed `dist/` differs from the commit's `npm run build`.
 - Playwright 15 tests (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d
   smoke + siege + horde budget (≤ 80 pipelines at load, none compiled during play; boss viewer too), no-WebGPU
   message, `#test-quick`, mouse + keyboard, touch, determinism, replay, save / load (and a failed save without

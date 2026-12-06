@@ -15,6 +15,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run bench
+      # dist/ is committed (open or publish without building): it must be this commit's build
+      - run: npm run build && git diff --exit-code --stat -- dist
   # software WebGL is CPU-bound and runs one browser at a time, so the suite is split across machines by spec file,
   # in groups of similar length (local run: ≈ 50-65 s each; the budget test alone is longer).
   # scripts/rules.test.ts checks that every spec file is in a group.
