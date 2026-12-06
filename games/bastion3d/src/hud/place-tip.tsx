@@ -32,8 +32,9 @@ function PlaceTip({ def, n, trees, reason }: PlaceTipProps): JSX.Element {
   );
 }
 
-const last: PlaceTipProps & { shown: TipState | null } = {
-  def: null as never,
+/** The last tip's inputs (no def before the first one). */
+const last: Omit<PlaceTipProps, 'def'> & { def: BuildingDef | null; shown: TipState | null } = {
+  def: null,
   n: -2,
   trees: -1,
   reason: '',
