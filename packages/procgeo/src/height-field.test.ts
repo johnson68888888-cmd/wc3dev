@@ -1,6 +1,6 @@
 // heightField: symmetric stops, fine inside and coarsening outside; vertices on h(x, z), faces up. hillsH relief.
 import { describe, expect, it } from 'vitest';
-import { fieldStops, heightField, hillsH } from './index.ts';
+import { fieldStops, heightField, hillsH } from './height-field.ts';
 
 const G = { half: 240, inner: 100, step: 2, outerStep: 4 };
 

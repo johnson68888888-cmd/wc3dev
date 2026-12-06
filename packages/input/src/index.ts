@@ -1,6 +1,6 @@
 // @wc3dev/input public API: Pointer Events gestures + keyboard through one action map.
 export type { Bindings } from './bindings.ts';
-export { keyLabel, keyName } from './bindings.ts';
+export { keyLabel } from './bindings.ts';
 export type { Handlers, Input, InputOptions, PointerState } from './input.ts';
 export { createInput } from './input.ts';
 export type {

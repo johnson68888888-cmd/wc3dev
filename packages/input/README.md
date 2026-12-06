@@ -8,8 +8,8 @@ key, mouse and touch triggers in one place. Pen counts as touch.
 - `createInput(el, bindings, opts?)` → `{ pointer, held(action), on(handlers), destroy() }`.
   `pointer = { x, y, inside, touch }` (last mouse position, writable).
   `opts`: `tapPx`, `longPressMs`, `onDevice(touch)`.
-- `keyLabel(bindings, action, nth = 0)` → key-cap name of the action's nth key ('' if none), for hotkey hints;
-  `keyName(code)`: 'KeyR' → 'R', 'Digit3' → '3', 'Escape' → 'Esc'.
+- `keyLabel(bindings, action, nth = 0)` → key-cap name of the action's nth key ('' if none), for hotkey hints:
+  'KeyR' → 'R', 'Digit3' → '3', 'Escape' → 'Esc'.
 - Handler gets one reused `Gesture`: `phase` (`once` | `start` | `move` | `end` for drag / pinch), `x, y`,
   `px, py` (previous point), `x0, y0` (down point), `scale`, `rotate` (pinch increments), `wheel`, `shift`,
   `afterPinch`, `stop()` (ignore the rest of this pointer's gesture).
