@@ -39,7 +39,8 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
 
 ## Determinism
 
-- Fixed step (default 20 Hz); time comes from the step counter. No `Math.random`, `Date.now`, `performance.now` in sim.
+- Fixed step (default 20 Hz); time comes from the step counter. No `Math.random`, `Date.now`, `performance.now` in sim
+  (`scripts/rules.test.ts` scans every file the sim entries in `tsconfig.sim.json` import).
 - Seeded RNG from `core`, one stream per subsystem, so adding a random call doesn't shift other systems.
 - Same seed + same commands ⇒ same state hash. Tested by replay tests; basis for save/load and bug repro.
 - Rendering runs at display rate and interpolates positions / headings between two sim steps: the sim keeps a

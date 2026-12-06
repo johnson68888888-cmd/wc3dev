@@ -1,8 +1,9 @@
 // Code rules from CLAUDE.md that a text scan can check: package layering, no HTML strings, TSL only, input in one
 // place, every e2e spec in a CI group, no commented-out code, no bare state codes, a sim bench per game, window
-// written only for `__` debug handles.
+// written only for `__` debug handles, no clock or Math.random in sim code.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test } from 'vitest';
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '*.ts', '*.tsx'], {
@@ -94,4 +95,39 @@ test('every game with a sim has a sim bench with time and allocation budgets (do
   expect(sims.length).toBeGreaterThan(0);
   const bad = sims.filter((g) => !/simAllocBytes\(/.test(text.get(`${g}src/sim.bench.ts`) ?? ''));
   expect(bad).toEqual([]);
+});
+
+/** Where an import specifier points: a relative path, or a package entry from its package.json `exports`. */
+function resolveImport(from: string, spec: string): string | null {
+  if (spec.startsWith('.')) return path.normalize(path.join(path.dirname(from), spec));
+  const m = /^@wc3dev\/([^/]+)(\/.+)?$/.exec(spec);
+  if (!m) return null;
+  const exp = JSON.parse(readFileSync(`packages/${m[1]}/package.json`, 'utf8')).exports as Record<string, string>;
+  const entry = exp[`.${m[2] ?? ''}`];
+  return entry ? path.normalize(`packages/${m[1]}/${entry}`) : null;
+}
+
+/** Every file reachable by imports from a game's sim entry files (its tsconfig.sim.json `files`). */
+function simGraph(game: string): Set<string> {
+  const cfg = JSON.parse(readFileSync(`${game}tsconfig.sim.json`, 'utf8')) as { files: string[] };
+  const todo = cfg.files.map((f) => path.normalize(path.join(game, f)));
+  const seen = new Set<string>();
+  for (let f = todo.pop(); f !== undefined; f = todo.pop()) {
+    if (seen.has(f)) continue;
+    seen.add(f);
+    for (const spec of imports(f)) {
+      const dep = resolveImport(f, spec);
+      if (dep && text.has(dep)) todo.push(dep);
+    }
+  }
+  return seen;
+}
+
+test('sim code reads no clock and no Math.random: time is the step count, randomness a seeded stream', () => {
+  const games = [...new Set(files.map((f) => /^games\/[^/]+\//.exec(f)?.[0]))].filter(
+    (g): g is string => !!g && existsSync(`${g}tsconfig.sim.json`),
+  );
+  const sim = new Set(games.flatMap((g) => [...simGraph(g)]));
+  expect(sim.size).toBeGreaterThan(20);
+  expect(hits(/Math\.random|Date\.now|performance\.now|new Date\(/, (f) => sim.has(f))).toEqual([]);
 });
