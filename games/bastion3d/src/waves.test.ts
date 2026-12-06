@@ -8,7 +8,7 @@ import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { waveClock, waveSize } from './waves.ts';
-import { Z, zDamage, zKill } from './zombies.ts';
+import { MAXZ, Z, zDamage, zKill, zRemove, zSpawn } from './zombies.ts';
 
 test('wave 1: 75 walkers from the map edge', () => {
   freshGame();
@@ -99,4 +99,21 @@ test('difficulty multiplies wave sizes: (40 + 35k) x difficulty, final 1200 x di
     [113, 270, 1800],
     [165, 396, 2640],
   ]);
+});
+
+test('full horde store: queued zombies and the boss wait for room instead of being dropped', () => {
+  freshGame();
+  G.wave = WAVES - 1;
+  G.nextWave = G.time;
+  runSim(0.1);
+  while (Z.n < MAXZ) zSpawn(0, 0, 0, false);
+  const queued = G.spawnQ.length;
+  for (const q of G.spawnQ) q.t = 0;
+  G.bossSpawnT = G.time;
+  runSim(0.1);
+  expect([G.spawnQ.length, G.bossId]).toEqual([queued, -1]);
+  for (let k = 0; k < queued + 1; k++) zRemove(Z.n - 1);
+  runSim(0.1);
+  expect(G.spawnQ.length).toBe(0);
+  expect(G.bossId).toBeGreaterThan(0);
 });

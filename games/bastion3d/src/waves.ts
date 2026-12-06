@@ -7,7 +7,7 @@ import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, cellX, cellZ, gBlock, NN, WORLD_SEED } from './grid.ts';
 import { SR } from './sim-rng.ts';
-import { Z, zId, zSpawn } from './zombies.ts';
+import { MAXZ, Z, zId, zSpawn } from './zombies.ts';
 
 /** Zombies in wave k (difficulty applied). */
 export function waveSize(k: number): number {
@@ -145,16 +145,17 @@ function pickSides(n: number): number[] {
   return a.slice(0, n);
 }
 
-/** Spawns queued wave zombies whose time has come, then the boss when due. */
+/** Spawns queued wave zombies whose time has come, then the boss when due; while the horde store is full they wait
+ * (a dropped boss would make the game unwinnable: 噩梦 waves add up to more than MAXZ). */
 export function spawnFromQueue(): void {
-  while (G.spawnQ.length && G.spawnQ[0].t <= G.time) {
+  while (G.spawnQ.length && G.spawnQ[0].t <= G.time && Z.n < MAXZ) {
     const q = G.spawnQ.shift() as (typeof G.spawnQ)[number];
     const cells = G.sideCells[q.side];
     if (!cells.length) continue;
     const c = cells[Math.floor(SR.waves() * cells.length)];
     zSpawn(q.type, cellX(c) + (SR.waves() - 0.5) * 0.8, cellZ(c) + (SR.waves() - 0.5) * 0.8, true, G.wave);
   }
-  if (!G.bossSpawnT || G.time < G.bossSpawnT || G.bossId >= 0) return;
+  if (!G.bossSpawnT || G.time < G.bossSpawnT || G.bossId >= 0 || Z.n >= MAXZ) return;
   G.bossSpawnT = 0;
   const cells = G.sideCells[G.bossSide];
   const c = cells[Math.floor(SR.waves() * cells.length)];
