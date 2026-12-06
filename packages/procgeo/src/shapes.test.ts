@@ -1,7 +1,7 @@
 // Shape builders and mesh ops: sizes, placement, seams, two-sided shells, transformed copies, merging.
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { beamGeo, blobGeo, lumpy, merge, prismGeo, ragGeo, roughBox, twoSided, xf } from './index.ts';
+import { beamGeo, blobGeo, deform, lumpy, merge, prismGeo, ragGeo, roughBox, twoSided, xf } from './index.ts';
 
 const box = (g: THREE.BufferGeometry): THREE.Box3 => {
   g.computeBoundingBox();
@@ -60,6 +60,20 @@ describe('shapes', () => {
 });
 
 describe('mesh ops', () => {
+  it('deform moves every vertex in place and gives the result fresh normals', () => {
+    const g = new THREE.PlaneGeometry(2, 2, 2, 2);
+    const out = deform(g, (v) => {
+      v.z = v.x;
+    });
+    expect(out).toBe(g);
+    expect(size(g)).toEqual([2, 2, 2]);
+    const n = g.getAttribute('normal');
+    // the plane z = x tilts its normal to (-1, 0, 1) / √2
+    expect(n.getX(4)).toBeCloseTo(-Math.SQRT1_2);
+    expect(n.getY(4)).toBeCloseTo(0);
+    expect(n.getZ(4)).toBeCloseTo(Math.SQRT1_2);
+  });
+
   it('twoSided doubles the triangles with an inset, flipped copy', () => {
     const one = new THREE.PlaneGeometry(1, 1);
     const g = twoSided(one, 0.01);
