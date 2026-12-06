@@ -11,6 +11,7 @@ import { BOSS_DETAIL } from './data/view.ts';
 import { BOSS_DEF } from './data/zombies.ts';
 import { fxShock } from './fx.ts';
 import { G } from './game-state.ts';
+import { bossHp } from './hud/state.ts';
 import { M } from './materials.ts';
 import { FX, fxDust, R } from './particles.ts';
 import { scene } from './render.ts';
@@ -55,7 +56,6 @@ export function bossView(dt: number, a: number): void {
   if (alive) follow(i, dt, a);
   else if (G.bossDead) fall(dt);
 }
-const bossBar = (): HTMLElement | null => document.getElementById('v-boss');
 function follow(i: number, dt: number, a: number): void {
   const x = lerp(Z.px[i], Z.x[i], a);
   const z = lerp(Z.pz[i], Z.z[i], a);
@@ -75,8 +75,7 @@ function follow(i: number, dt: number, a: number): void {
   boss.update(dt, moved / BOSS_DEF.scale);
   boss.hurt = Math.max(0, boss.hurt - dt * HURT.fade);
   if (G.time - Z.hitT[i] < HURT.window) boss.hurt = HURT.flash;
-  const bar = bossBar();
-  if (bar) bar.style.width = `${((100 * Z.hp[i]) / Z.mhp[i]).toFixed(1)}%`;
+  bossHp.value = Z.hp[i] / Z.mhp[i];
 }
 function fall(dt: number): void {
   if (!boss.shown) return;

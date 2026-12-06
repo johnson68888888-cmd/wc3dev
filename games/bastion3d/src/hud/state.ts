@@ -22,6 +22,8 @@ export const canContinue = signal(false);
 /** null while playing; true / false once the end screen shows */
 export const endResult = signal<boolean | null>(null);
 export const bossShown = signal(false);
+/** boss hit points / max (boss-view.ts writes it every frame; the bar re-renders only when it changes) */
+export const bossHp = signal(1);
 /** chosen difficulty (wave size multiplier), shared by the menu and the end screen */
 export const difficulty = signal(1);
 /** touch placement confirm bar: null hidden; n = buildable footprints of a wall line, -1 for one building */

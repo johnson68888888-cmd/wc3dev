@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { HUD } from '../data/view.ts';
 import { cancelPlace, commitPlace, place } from '../place.ts';
 import { focusGame } from './actions.ts';
-import { bossShown, msgs, refresh, tip, tipElement, touchConfirm } from './state.ts';
+import { bossHp, bossShown, msgs, refresh, tip, tipElement, touchConfirm } from './state.ts';
 
 export function Messages(): JSX.Element {
   return (
@@ -38,13 +38,12 @@ export function Tip(): JSX.Element {
   );
 }
 
-/** The fill width is written every frame by boss-view.ts. */
 export function BossBar(): JSX.Element {
   return (
     <div id="bossbar" class="hud" hidden={!bossShown.value}>
       <div class="name">尸王</div>
       <div class="bar">
-        <div class="fill" id="v-boss" />
+        <div class="fill" style={{ width: `${(100 * bossHp.value).toFixed(1)}%` }} />
       </div>
     </div>
   );
