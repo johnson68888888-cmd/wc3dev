@@ -1,4 +1,4 @@
-// Map grid shared by sim and view: cell occupancy, forest layout, territory. No three / DOM.
+// Map grid shared by sim and view: cell occupancy, forest layout, territory, sliding collision. No three / DOM.
 import { fbm3, hypot, noise3, rng, smooth, TAU } from '@wc3dev/core';
 
 export const N = 192;
@@ -36,6 +36,19 @@ export const blockedAt = (x: number, z: number): boolean => {
   const c = cellIdx(x, z);
   return c < 0 || gBlock[c] !== FREE;
 };
+/** Sliding collision for a body of radius r, one axis at a time: x + mx, or x when that runs it into a blocked cell
+ *  (its sides probed at r * 0.7). */
+export function slideX(x: number, z: number, mx: number, r: number): number {
+  const nx = x + mx;
+  const ex = nx + Math.sign(mx) * r;
+  return blockedAt(ex, z + r * 0.7) || blockedAt(ex, z - r * 0.7) ? x : nx;
+}
+/** slideX for the z axis, from the already slid x. */
+export function slideZ(x: number, z: number, mz: number, r: number): number {
+  const nz = z + mz;
+  const ez = nz + Math.sign(mz) * r;
+  return blockedAt(x + r * 0.7, ez) || blockedAt(x - r * 0.7, ez) ? z : nz;
+}
 
 export const WORLD_SEED = 2026;
 export interface Tree {

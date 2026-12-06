@@ -261,7 +261,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/game-state.ts` game state `G` (resources, wave clock, win / lose); a leaf every sim module imports.
 - `games/bastion3d/src/grass.ts` 60k instanced grass tufts that sway and collapse where buildings trample the ground.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
-- `games/bastion3d/src/grid.ts` map grid (cells and their CELL occupancy, forest layout, territory, layout version, flow-field dirty flags); no three / DOM.
+- `games/bastion3d/src/grid.ts` map grid (cells and their CELL occupancy, forest layout, territory, layout version, flow-field dirty flags, sliding collision); no three / DOM.
 - `games/bastion3d/src/ground.ts` ground mesh and TSL material: splat-blended baked layers, contact AO, boss cracks, territory; groundH.
 - `games/bastion3d/src/hud/actions.ts` HUD / hotkey actions: speed, sound, call wave, train, repair, upgrade, demolish, select all.
 - `games/bastion3d/src/hud/build-bar.tsx` Preact build bar: hotkey, icon, name, cost; hover description.

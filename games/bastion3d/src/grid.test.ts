@@ -1,6 +1,6 @@
-// Map grid rules: the camp starts clear, the border is forest, wood is always near the camp.
+// Map grid rules: the camp starts clear, the border is forest, wood is always near the camp; bodies slide along walls.
 import { expect, test } from 'vitest';
-import { blockedAt, CELL, cellIdx, gBlock, HALF, trees } from './grid.ts';
+import { blockedAt, CELL, cellIdx, gBlock, HALF, slideX, slideZ, trees } from './grid.ts';
 
 test('camp area is clear and the map border is forest', () => {
   for (let x = -15; x <= 15; x++) expect(blockedAt(x, 0)).toBe(false);
@@ -14,4 +14,14 @@ test('every tree blocks its cell and wood exists 22-28 m from the camp', () => {
   const near = trees.filter((t) => Math.hypot(t.x, t.z) < 30).length;
   expect(near).toBeGreaterThan(20);
   expect(cellIdx(0, 0)).toBeGreaterThan(0);
+});
+
+test('sliding collision stops the axis that runs into a blocked cell and keeps the other', () => {
+  const c = cellIdx(3.5, 0.5);
+  gBlock[c] = CELL.building;
+  expect(slideX(2.5, 0.5, 0.5, 0.3)).toBe(2.5);
+  expect(slideX(2.5, 0.5, -0.5, 0.3)).toBe(2);
+  expect(slideZ(2.5, 0.5, 0.4, 0.3)).toBeCloseTo(0.9);
+  gBlock[c] = CELL.free;
+  expect(slideX(2.5, 0.5, 0.5, 0.3)).toBe(3);
 });

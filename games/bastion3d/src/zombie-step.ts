@@ -6,7 +6,7 @@ import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
 import { ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
-import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock } from './grid.ts';
+import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock, slideX, slideZ } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, type Soldier, uDamage } from './units.ts';
 import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
@@ -208,20 +208,14 @@ function separate(i: number, T: ZombieDef): void {
 function move(i: number, dt: number, T: ZombieDef): void {
   const x = Z.x[i];
   const z = Z.z[i];
-  const rad = T.rad;
   separate(i, T);
   const pl = hypot(sep.px, sep.pz);
   const pmax = ZOMBIE.pushSpeed * dt + 0.02;
   const k = pl > pmax ? pmax / pl : 1;
   const mx = Z.vx[i] * dt + sep.px * k;
   const mz = Z.vz[i] * dt + sep.pz * k;
-  let nx = x + mx;
-  let nz = z;
-  if (blockedAt(nx + Math.sign(mx) * rad, nz + rad * 0.7) || blockedAt(nx + Math.sign(mx) * rad, nz - rad * 0.7))
-    nx = x;
-  nz = z + mz;
-  if (blockedAt(nx + rad * 0.7, nz + Math.sign(mz) * rad) || blockedAt(nx - rad * 0.7, nz + Math.sign(mz) * rad))
-    nz = z;
+  let nx = slideX(x, z, mx, T.rad);
+  let nz = slideZ(nx, z, mz, T.rad);
   if (blockedAt(nx, nz) && !blockedAt(x, z)) {
     nx = x; // a building was placed on us: step out
     nz = z;
