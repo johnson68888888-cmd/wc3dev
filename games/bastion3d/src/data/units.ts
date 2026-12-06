@@ -65,4 +65,6 @@ export const SOLDIER = {
   formation: 1.3,
   /** re-path to the order goal after this many s of barely moving */
   stuckT: 1.5,
+  /** fire only once facing the target within this many radians */
+  aimTol: 0.35,
 } as const;

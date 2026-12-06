@@ -40,6 +40,11 @@ export const ZOMBIE = {
   /** corpses stay this many s (the boss: bossCorpseT) */
   corpseT: 3.4,
   bossCorpseT: 6,
+  /** melee: a soldier within body radius + reachSoldier m, a building cell within body radius + reachBuilding m */
+  reachSoldier: 0.75,
+  reachBuilding: 0.3,
+  /** a blow lands at this fraction of each attack cycle (the animation's impact frame) */
+  hitAt: 0.55,
 } as const satisfies Record<string, number>;
 /** Boss behaviour. Timings match the boss animation (boss-poses.ts, data/boss-anim.ts): the view plays what the sim decides. */
 export const BOSS_DEF = {

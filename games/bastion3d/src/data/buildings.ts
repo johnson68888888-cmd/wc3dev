@@ -174,11 +174,12 @@ export const BLD_RULES = {
   queue: 6,
   /** demolishing refunds this fraction of the invested cost */
   refund: 0.5,
-  /** a full repair costs this fraction of the invested cost and takes max(repairMinT, build time) s; half speed for
-   * repairHitT s after each hit */
+  /** a full repair costs this fraction of the invested cost and takes max(repairMinT, build time) s; slower for
+   * repairHitT s after each hit (speed × repairHitSpeed) */
   repairCost: 0.5,
   repairMinT: 5,
   repairHitT: 1.5,
+  repairHitSpeed: 0.5,
   /** a destroyed house releases this many walkers */
   houseZombies: 4,
 } as const satisfies Record<string, number>;

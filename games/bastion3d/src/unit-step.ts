@@ -72,7 +72,7 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   s.vx *= 0.6;
   s.vz *= 0.6;
   s.mode = 1;
-  if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= 0.35) return;
+  if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= SOLDIER.aimTol) return;
   const sniper = s.def.key === 'sniper';
   s.cd = rearm(s.cd, s.def.rate, dt);
   s.shotT = 0;

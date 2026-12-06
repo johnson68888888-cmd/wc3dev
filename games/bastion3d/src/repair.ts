@@ -82,7 +82,7 @@ export function repairApply(list: readonly Building[]): void {
 
 /** Each step while b.rep > 0: full repair takes max(repairMinT, build time) s; half speed while under attack. */
 export function repairStep(b: Building, dt: number): void {
-  const slow = G.time - b.hitT < BLD_RULES.repairHitT ? 0.5 : 1;
+  const slow = G.time - b.hitT < BLD_RULES.repairHitT ? BLD_RULES.repairHitSpeed : 1;
   const rate = (b.mhp / Math.max(BLD_RULES.repairMinT, b.def.bt)) * slow;
   const amt = Math.min(b.rep, rate * dt);
   b.hp = Math.min(b.mhp, b.hp + amt);

@@ -91,7 +91,7 @@ function chaseSoldier(i: number, dt: number, T: ZombieDef, tg: Soldier): void {
   const ex = tg.x - Z.x[i];
   const ez = tg.z - Z.z[i];
   const d = hypot(ex, ez) + 1e-6;
-  if (d < T.rad + 0.75) steer.atkU = tg;
+  if (d < T.rad + ZOMBIE.reachSoldier) steer.atkU = tg;
   else {
     steer.dx = ex / d;
     steer.dz = ez / d;
@@ -117,7 +117,7 @@ function followFlow(i: number, T: ZombieDef): void {
   }
   const nx = fNext[c];
   if (nx < 0) steer.idle = true;
-  else if (gBlock[nx] === 2 && distToCell(x, z, nx) < T.rad + 0.3) steer.atkB = BLD[gBld[nx]];
+  else if (gBlock[nx] === 2 && distToCell(x, z, nx) < T.rad + ZOMBIE.reachBuilding) steer.atkB = BLD[gBld[nx]];
   else aimAt(x, z, nx);
 }
 
@@ -138,7 +138,7 @@ function aimAt(x: number, z: number, nx: number): void {
   steer.dz = d > 1e-6 ? dz / d : dz;
 }
 
-/** Hits at 55% of each attack cycle (the animation's impact frame). */
+/** Hits at ZOMBIE.hitAt of each attack cycle. */
 function attack(i: number, dt: number, T: ZombieDef): void {
   if (Z.mode[i] !== 1) {
     Z.mode[i] = 1;
@@ -147,7 +147,7 @@ function attack(i: number, dt: number, T: ZombieDef): void {
   const u0 = (Z.mt[i] / T.atk + Z.vr[i]) % 1;
   Z.mt[i] += dt;
   const u1 = (Z.mt[i] / T.atk + Z.vr[i]) % 1;
-  if (u0 < 0.55 && (u1 >= 0.55 || u1 < u0)) {
+  if (u0 < ZOMBIE.hitAt && (u1 >= ZOMBIE.hitAt || u1 < u0)) {
     if (steer.atkU) uDamage(steer.atkU, T.dmg);
     else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg);
   }

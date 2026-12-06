@@ -139,6 +139,8 @@ export function zRowOf(id: number, row: number): number {
 }
 
 // ---------------------------------------------------------------- spatial hash (2 m cells over the map)
+/** Largest body radius: hash queries widen by it so a big body near the edge of the range is found. */
+const MAX_RAD = Math.max(...ZT.map((t) => t.rad));
 const grid = createGridHash({ cell: 2, minX: -HALF, minZ: -HALF, cols: N / 2, rows: N / 2 });
 /** Re-indexes zombie positions: at the start of every step (so a loaded save matches) and on zClear. */
 export function zIndex(): void {
@@ -176,7 +178,7 @@ export function zNearestExcept(x: number, z: number, range: number, skip: number
   near.skip = skip;
   near.best = -1;
   near.bd = Number.POSITIVE_INFINITY;
-  zEach(x, z, range + 1.6, nearVisit);
+  zEach(x, z, range + MAX_RAD, nearVisit);
   return near.best;
 }
 
@@ -225,7 +227,7 @@ export function zDamageArea(x: number, z: number, r: number, dmg: number): numbe
   area.r = r;
   area.dmg = dmg;
   area.k = 0;
-  zEach(x, z, r + 1.6, areaVisit);
+  zEach(x, z, r + MAX_RAD, areaVisit);
   return area.k;
 }
 export function zKill(i: number): void {
