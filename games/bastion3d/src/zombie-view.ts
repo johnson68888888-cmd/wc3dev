@@ -7,7 +7,7 @@ import { blobPush, hpPush } from './bars.ts';
 import { inView } from './camera.ts';
 import { crowdMat } from './crowd-mat.ts';
 import { ZGEO } from './crowd-models.ts';
-import { CROWD_LOD } from './data/view.ts';
+import { CROWD_LOD, ZOMBIE_VIEW } from './data/view.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { FPIV } from './fatty-model.ts';
 import { G } from './game-state.ts';
@@ -15,6 +15,8 @@ import { camera, detail, scene } from './render.ts';
 import { SIM_HZ } from './sim.ts';
 import { MAXZ, Z, ZSTATE } from './zombies.ts';
 
+const ZV = ZOMBIE_VIEW;
+const { camY: CAM_Y, seen: SEEN, blob: BLOB, sinkAfter: SINK_AFTER, sink: SINK, barT: BAR_T, barY, barW } = ZV;
 const zMats = [
   crowdMat({ kind: 'zombie', piv: FIG_PIV, atk: ZT[ZTYPE.walker].atk, ns: 7, bump: 0.008, rim: [0.06, 0.1, 0.045] }),
   crowdMat({ kind: 'runner', piv: FIG_PIV, atk: ZT[ZTYPE.runner].atk, ns: 7, bump: 0.008, rim: [0.1, 0.065, 0.04] }),
@@ -26,10 +28,10 @@ const crowd = (geo: THREE.BufferGeometry, t: number, max: number, opts: CrowdOpt
   return c;
 };
 // near zombies cast shadows with the far LOD geometry
-const zCrowds = ZGEO.map((vs, t) => vs.map((v) => crowd(v.hi, t, [1000, 800, 400][t], { shadow: v.lo })));
+const zCrowds = ZGEO.map((vs, t) => vs.map((v) => crowd(v.hi, t, ZV.near[t], { shadow: v.lo })));
 // far and distant LODs: low-poly, no shadow casting
 const lo = (key: 'lo' | 'lo2'): Crowd[][] =>
-  ZGEO.map((vs, t) => vs.map((v) => crowd(v[key], t, [MAXZ, 2000, 800][t], { shadow: false })));
+  ZGEO.map((vs, t) => vs.map((v) => crowd(v[key], t, [MAXZ, ...ZV.far][t], { shadow: false })));
 const zCrowdsLo = lo('lo');
 const zCrowdsLo2 = lo('lo2');
 const allCrowds = [zCrowds, zCrowdsLo, zCrowdsLo2].flat(2);
@@ -44,7 +46,7 @@ export function zRender(a: number): void {
   fv.near2 = (CROWD_LOD.zombieNear * detail.lod) ** 2;
   fv.far2 = (CROWD_LOD.zombieFar * detail.lod) ** 2;
   fv.cx = camera.position.x;
-  fv.cy2 = camera.position.y ** 2 * 0.25;
+  fv.cy2 = camera.position.y ** 2 * CAM_Y;
   fv.cz = camera.position.z;
   for (const c of allCrowds) c.begin();
   for (let i = 0; i < Z.n; i++) if (Z.type[i] !== ZTYPE.boss) zDraw(i);
@@ -63,14 +65,14 @@ function zDraw(i: number): void {
   const type = Z.type[i];
   const x = lerp(Z.px[i], Z.x[i], a);
   const z = lerp(Z.pz[i], Z.z[i], a);
-  if (!inView(x, 1, z, 2.5)) return;
+  if (!inView(x, 1, z, SEEN)) return;
   const mt = Math.max(0, Z.mt[i] - fv.lag);
   const dead = Z.state[i] === ZSTATE.dying;
   // big corpses sink into the ground after lying a while
-  const y = dead && type === ZTYPE.fat ? -Math.max(0, mt - 2.4) * 0.3 : 0;
+  const y = dead && type === ZTYPE.fat ? -Math.max(0, mt - SINK_AFTER) * SINK : 0;
   const d2 = (x - fv.cx) ** 2 + fv.cy2 + (z - fv.cz) ** 2;
   const cr = pickCrowd(type, ZGEO[type].length > 1 && Z.vr[i] > 0.5 ? 1 : 0, d2);
-  if (!dead || mt < 2.4) blobPush(x, z, ZT[type].rad * 1.5 * Z.sc[i]);
+  if (!dead || mt < SINK_AFTER) blobPush(x, z, ZT[type].rad * BLOB * Z.sc[i]);
   const k = i * 3;
   const m = cr.next;
   m.x = x;
@@ -86,6 +88,6 @@ function zDraw(i: number): void {
   m.g = Z.tint[k + 1];
   m.b = Z.tint[k + 2];
   cr.add();
-  if (!dead && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < 4)
-    hpPush(x, (type === ZTYPE.fat ? 2.3 : 2.0) * Z.sc[i], z, type === ZTYPE.fat ? 1.1 : 0.7, Z.hp[i] / Z.mhp[i]);
+  if (!dead && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < BAR_T)
+    hpPush(x, barY[type] * Z.sc[i], z, barW[type], Z.hp[i] / Z.mhp[i]);
 }

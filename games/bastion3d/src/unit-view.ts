@@ -8,21 +8,23 @@ import { ANIM } from './anim-mode.ts';
 import { blobPush, hpPush } from './bars.ts';
 import { inView } from './camera.ts';
 import { crowdMat } from './crowd-mat.ts';
+import { UNIT_VIEW } from './data/view.ts';
 import { scene } from './render.ts';
 import { sel } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
 import { rangerGeo, sniperGeo } from './soldier-models.ts';
 import { SOL, type Soldier } from './units.ts';
 
-let markerT = 9;
+const { marker: MARK, ring: RING } = UNIT_VIEW;
+let markerT = 1;
 const marker = new THREE.Mesh(
-  new THREE.RingGeometry(0.55, 0.75, 40).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 2.2, 0.5), transparent: true, depthWrite: false }),
+  new THREE.RingGeometry(MARK.inner, MARK.outer, 40).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: new THREE.Color(...MARK.color), transparent: true, depthWrite: false }),
 );
 marker.visible = false;
 scene.add(marker);
 export function fxMarker(x: number, z: number): void {
-  marker.position.set(x, 0.08, z);
+  marker.position.set(x, MARK.y, z);
   markerT = 0;
   marker.visible = true;
 }
@@ -31,8 +33,8 @@ function markerStep(dt: number): void {
     marker.visible = false;
     return;
   }
-  markerT += dt * 1.6;
-  marker.scale.setScalar(1 + markerT * 0.6);
+  markerT += dt * MARK.rate;
+  marker.scale.setScalar(1 + markerT * MARK.grow);
   marker.material.opacity = 1 - markerT;
 }
 const solMat = crowdMat({
@@ -46,17 +48,17 @@ const solMat = crowdMat({
   rim: [0.14, 0.11, 0.06],
 });
 const solCrowds: Record<string, Crowd> = {
-  ranger: new Crowd(rangerGeo, solMat, 400),
-  sniper: new Crowd(sniperGeo, solMat, 400),
+  ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd),
+  sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd),
 };
 for (const c of Object.values(solCrowds)) scene.add(c.group);
-const RING_MAX = 400;
+const RING_MAX = RING.max;
 const ringMesh = new THREE.InstancedMesh(
-  new THREE.RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2),
+  new THREE.RingGeometry(RING.inner, RING.outer, 32).rotateX(-Math.PI / 2),
   new THREE.MeshBasicMaterial({
-    color: new THREE.Color(0.5, 2.0, 0.45),
+    color: new THREE.Color(...RING.color),
     transparent: true,
-    opacity: 0.85,
+    opacity: RING.opacity,
     depthWrite: false,
   }),
   RING_MAX,
@@ -69,7 +71,7 @@ let ringN = 0;
 /** Selection ring of radius scale `r` at (x, z), while the pool has room. */
 function ring(x: number, z: number, r: number): void {
   if (ringN >= RING_MAX) return;
-  setInstance(ringMesh, ringN++, x, 0.06, z, 0, r);
+  setInstance(ringMesh, ringN++, x, RING.y, z, 0, r);
 }
 
 /** Per display frame (dt real seconds, a = loop.alpha): soldier crowds, selection rings, order marker. */
@@ -87,11 +89,11 @@ export function uRender(dt: number, a: number): void {
 function uDraw(s: Soldier, a: number, lag: number): void {
   const x = lerp(s.px, s.x, a);
   const z = lerp(s.pz, s.z, a);
-  if (!inView(x, 1, z, 2)) return;
+  if (!inView(x, 1, z, UNIT_VIEW.seen)) return;
   const t = s.def.tint;
   const shooting = s.mode === ANIM.attack;
   const mt = Math.max(0, (shooting ? Math.min(s.shotT, 0.85) : s.mt) - lag);
-  blobPush(x, z, 0.5);
+  blobPush(x, z, UNIT_VIEW.blob);
   const cr = solCrowds[s.def.key];
   const m = cr.next;
   m.x = x;
@@ -108,6 +110,6 @@ function uDraw(s: Soldier, a: number, lag: number): void {
   m.b = t[2];
   cr.add();
   if (!s.alive) return;
-  if (s.hp < s.def.hp) hpPush(x, 2.05, z, 0.8, s.hp / s.def.hp);
+  if (s.hp < s.def.hp) hpPush(x, UNIT_VIEW.barY, z, UNIT_VIEW.barW, s.hp / s.def.hp);
   if (sel.units.has(s)) ring(x, z, 1);
 }

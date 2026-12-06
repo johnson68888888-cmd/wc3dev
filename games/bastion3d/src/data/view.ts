@@ -25,6 +25,34 @@ export const FOREST = {
 /** Crowd LOD, m from the eye (× the detail level's lod): detailed, shadow-casting zombies within `zombieNear`, the
  *  coarsest geometry beyond `zombieFar`. */
 export const CROWD_LOD = { zombieNear: 34, zombieFar: 70 } as const;
+/** Zombie drawing, per type (walker, runner, fat). Crowd capacity of the near and far LODs (far walkers: every
+ * zombie); distance to the camera weighs its height by `camY`. Drawn when within `seen` m of the view; a blob shadow
+ * of `blob` × body radius; a fat corpse sinks `sink` m/s after `sinkAfter` s (losing its shadow). The health bar
+ * shows `barT` s after a hit, `barY` m up (× scale), `barW` m wide. */
+export const ZOMBIE_VIEW = {
+  near: [1000, 800, 400],
+  far: [2000, 800],
+  camY: 0.25,
+  seen: 2.5,
+  blob: 1.5,
+  sinkAfter: 2.4,
+  sink: 0.3,
+  barT: 4,
+  barY: [2, 2, 2.3],
+  barW: [0.7, 0.7, 1.1],
+} as const;
+/** Soldier drawing: crowd capacity per kind, blob shadow radius, health bar height / width, the selection ring
+ * (inner / outer radius, colour, opacity, y), and the move-order marker (radii, colour, y; it grows by `grow` × its
+ * size and fades over 1 / rate s). */
+export const UNIT_VIEW = {
+  crowd: 400,
+  seen: 2,
+  blob: 0.5,
+  barY: 2.05,
+  barW: 0.8,
+  ring: { max: 400, inner: 0.42, outer: 0.52, color: [0.5, 2.0, 0.45], opacity: 0.85, y: 0.06 },
+  marker: { inner: 0.55, outer: 0.75, color: [0.6, 2.2, 0.5], y: 0.08, rate: 1.6, grow: 0.6 },
+} as const;
 /** Boss model segment detail (`BruteRig` detail): seen from RTS distance, a quarter of the boss viewer's triangles. */
 export const BOSS_DETAIL = 0.5;
 
