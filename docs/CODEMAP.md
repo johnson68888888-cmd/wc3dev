@@ -93,6 +93,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/figure/src/rig.ts` FIG_PIV, FIG_COL, JOINT, part ids per side.
 - `packages/input/src/index.ts` @wc3dev/input public API.
 - `packages/input/src/gestures.ts` Pure gesture recognizer: pointer samples in, press / tap / drag / longpress / pinch out. No DOM.
+- `packages/input/src/triggers.ts` Gesture vocabulary: trigger names, the Gesture object handlers read, recognizer options / interface.
 - `packages/input/src/gestures.test.ts` Tests: gesture recognizer.
 - `packages/input/src/bindings.ts` Action map: action name -> triggers from any device (key / mouse / touch / wheel).
 - `packages/input/src/bindings.test.ts` Tests: action map indexing.

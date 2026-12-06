@@ -1,6 +1,7 @@
 // Tests: gesture recognizer turns pointer samples into press / tap / drag / longpress / pinch.
 import { describe, expect, it } from 'vitest';
-import { createRecognizer, type Gesture } from './gestures.ts';
+import { createRecognizer } from './gestures.ts';
+import type { Gesture } from './triggers.ts';
 
 function setup() {
   const log: string[] = [];

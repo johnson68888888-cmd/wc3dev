@@ -1,5 +1,5 @@
 // Action map: action name -> triggers from any device, so one action's key, mouse and touch forms live in one place.
-import type { Trigger } from './gestures.ts';
+import type { Trigger } from './triggers.ts';
 
 export type Bindings = Readonly<Record<string, readonly Trigger[]>>;
 

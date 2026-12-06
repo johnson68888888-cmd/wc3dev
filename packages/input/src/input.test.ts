@@ -1,8 +1,8 @@
 // Vitest: the DOM side of createInput driven by synthetic events on stub window / element targets.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Bindings } from './bindings.ts';
-import type { Gesture } from './gestures.ts';
 import { createInput, type Input } from './input.ts';
+import type { Gesture } from './triggers.ts';
 
 class FakeElement extends EventTarget {
   tagName = 'CANVAS';

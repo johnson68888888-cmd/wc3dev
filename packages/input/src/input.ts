@@ -1,7 +1,7 @@
 // DOM side: Pointer Events, keyboard and wheel on one element, routed through the action map to handlers.
 import { type Bindings, indexBindings, keyCodes } from './bindings.ts';
+import { createRecognizer } from './gestures.ts';
 import {
-  createRecognizer,
   type Device,
   GESTURE_DEFAULTS,
   type Gesture,
@@ -9,7 +9,7 @@ import {
   newGesture,
   type Recognizer,
   type Trigger,
-} from './gestures.ts';
+} from './triggers.ts';
 
 export interface InputOptions extends Partial<GestureOptions> {
   /** Called when the user switches between mouse and touch / pen (for UI hints). */
