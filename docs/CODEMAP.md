@@ -141,7 +141,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/frames.ts` runFrames: frame loop (clamped dt, quality + perf feeds), then `__ready` and loading fade.
 - `packages/render/src/gpu.ts` createRenderer / rendererOrStop: WebGPU start-up, WebGL 2 backend only when allowed.
 - `packages/render/src/index.ts` public API.
-- `packages/render/src/instance.test.ts` Vitest: yawMatrix equals three's compose; setInstance writes one slot; showInstances uploads n.
+- `packages/render/src/instance.test.ts` Vitest: yawMatrix equals three's compose; setInstance writes one slot; showInstances uploads n (and colours), hides at 0.
 - `packages/render/src/instance.ts` setInstance / yawMatrix (yaw-only matrices), showInstances / uploadFirst (upload only what is drawn).
 - `packages/render/src/math.test.ts` Tests: opaque() alpha is a constant.
 - `packages/render/src/math.ts` Small TSL helpers: sstep (WGSL-safe falling edges), uRgb colour uniforms, opaque colour.

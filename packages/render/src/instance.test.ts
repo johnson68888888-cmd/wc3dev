@@ -1,5 +1,12 @@
-// Vitest: yawMatrix matches three's Object3D compose; setInstance writes one slot; showInstances uploads n.
-import { BoxGeometry, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Object3D } from 'three/webgpu';
+// Vitest: yawMatrix matches three's Object3D compose; setInstance writes one slot; showInstances uploads n, hides at 0.
+import {
+  BoxGeometry,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
+  MeshBasicNodeMaterial,
+  Object3D,
+} from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { setInstance, showInstances, yawMatrix } from './instance.ts';
 
@@ -38,6 +45,16 @@ test('showInstances draws n and uploads only their matrices', () => {
   expect(mesh.count).toBe(3);
   expect(mesh.instanceMatrix.updateRanges).toEqual([{ start: 0, count: 48 }]);
   expect(mesh.instanceMatrix.version).toBe(v + 1);
+  expect(mesh.visible).toBe(true);
   showInstances(mesh, 0);
   expect(mesh.instanceMatrix.updateRanges).toEqual([{ start: 0, count: 0 }]);
+  // three still issues a draw for count 0
+  expect(mesh.visible).toBe(false);
+});
+
+test('showInstances uploads the instance colours of the n drawn', () => {
+  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicNodeMaterial(), 8);
+  mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(8 * 3), 3);
+  showInstances(mesh, 2);
+  expect(mesh.instanceColor.updateRanges).toEqual([{ start: 0, count: 6 }]);
 });
