@@ -257,7 +257,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/fx.ts` effect numbers: particle pools, bursts, boss breath, smoke, embers, impacts (rings, flash, debris, blood decals), boss feel.
 - `games/bastion3d/src/data/game.ts` game numbers: start resources and rangers, economy tick, wave schedule and mix, dormant groups, projectile flight (FLIGHT).
 - `games/bastion3d/src/data/map.ts` map numbers: world seed, forest layout (density, camp clearing, lone trees, border), groves near the camp.
-- `games/bastion3d/src/data/terrain.ts` terrain look: ground grid (GROUND), hills, ground shading, roads, forest cells / LOD (FOREST_CELLS), wind sway, grass tufts, decorative rocks.
+- `games/bastion3d/src/data/terrain.ts` terrain look: ground grid (GROUND), hills, ground shading, roads, forest cells / LOD (FOREST_CELLS), wind sway, grass tufts, decorative rocks, per-cell ground maps (SITE).
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time; shared behaviour (SOLDIER).
 - `games/bastion3d/src/data/view.ts` View-only tuning: detail levels, zombie / soldier drawing, corpse sinking, night stage, unit overlays, flames, building fx, RTS camera, moon shadow box, shake, placement range ring, event presentation timings, minimap.
 - `games/bastion3d/src/data/zombies.ts` zombie type ids (ZTYPE) and numbers (ZT), behaviour (ZOMBIE: waking, alarm, retarget, corpses) and boss behaviour (BOSS_DEF).
@@ -315,7 +315,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/sim.bench.ts` bench: simStep time and allocation in the 3000-zombie siege, flow rebuild.
 - `games/bastion3d/src/sim.test.ts` Vitest: a seeded game runs headless in Node and is deterministic.
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
-- `games/bastion3d/src/site.ts` site map (trampled ground, contact AO, forest floor) and territory textures, updated on the CPU; `mapUV`.
+- `games/bastion3d/src/site.ts` site map (trampled ground, contact AO, forest floor) and territory textures, updated on the CPU (`SITE` numbers); `mapUV`.
 - `games/bastion3d/src/sound.ts` Snd: the game's Sfx instance.
 - `games/bastion3d/src/splat.ts` ground splat map baked on the GPU and read back for prop placement (splatAt).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).

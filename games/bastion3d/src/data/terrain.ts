@@ -111,3 +111,11 @@ export const ROCKS = {
   sizeRange: 0.9,
   sink: 0.3,
 } as const satisfies Record<string, number>;
+/** Per-cell ground maps (site.ts): building cells wear 1, a `ring` cells wide band around non-wall buildings
+ * `ringWear`; box-blur radii in cells; byte value per unit of each blurred map (r wear, g contact, b forest). */
+export const SITE = {
+  ring: 2,
+  ringWear: 0.75,
+  blur: { wear: 1, contact: 1, forest: 2 },
+  gain: { wear: 255, contact: 300, forest: 300 },
+} as const;
