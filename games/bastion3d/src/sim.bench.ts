@@ -1,6 +1,6 @@
 // Sim step time, allocation and flow-field cost at the DESIGN.md scale target (3000 zombies sieging the camp).
 // Run: npm run bench.
-import { simAllocBytes } from '@wc3dev/devtools/bench';
+import { machineScale, simAllocBytes } from '@wc3dev/devtools/bench';
 import { expect, test } from 'vitest';
 import { computeFlow } from './flow.ts';
 import { siege, siegeStep } from './siege-fixture.ts';
@@ -11,18 +11,27 @@ const STEP_BUDGET_MS = 4;
  *  results are the ≈ 6 KB left). */
 const STEP_ALLOC_BUDGET = 12 * 1024;
 let stepMs = 0;
+/** The time budget on this machine, measured just before each timed bench: CI runners differ by up to ~1.6× in
+ *  speed, and a shared runner's speed drifts within a run (docs/rules/performance.md, Benchmarks). */
+function budgetMs(what: string): number {
+  const scale = machineScale();
+  console.log(`${what}: budget ${(STEP_BUDGET_MS * scale).toFixed(2)} ms (machine scale ${scale.toFixed(2)})`);
+  return STEP_BUDGET_MS * scale;
+}
 
 test('siege, 3000 zombies', async ({ bench }) => {
   siege();
   for (let i = 0; i < 40; i++) siegeStep(); // the horde reaches the walls
-  stepMs = (await bench('simStep (20 Hz)', siegeStep).run({ time: 3000 })).latency.mean;
-  expect(stepMs).toBeLessThan(STEP_BUDGET_MS);
+  const budget = budgetMs('step');
+  stepMs = (await bench('simStep (20 Hz)', siegeStep).run({ time: 3000 })).latency.p50;
+  expect(stepMs).toBeLessThan(budget);
 }, 60_000);
 
 test('flow field over the siege base', async ({ bench }) => {
   siege();
-  const flowMs = (await bench('computeFlow', computeFlow).run({ time: 2000 })).latency.mean;
-  expect(stepMs + flowMs).toBeLessThan(STEP_BUDGET_MS);
+  const budget = budgetMs('step + flow');
+  const flowMs = (await bench('computeFlow', computeFlow).run({ time: 2000 })).latency.p50;
+  expect(stepMs + flowMs).toBeLessThan(budget);
 }, 60_000);
 
 test('a siege step allocates almost nothing', () => {

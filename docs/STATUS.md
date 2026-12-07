@@ -106,7 +106,8 @@ Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 H
 ~19 hash candidates per query at ~5 ns each; a 1 m cell or Float32 copies did not help); flow rebuild ≈ 1.6 ms
 (bucket queue; ties broken by rule, so the field does not depend on queue order; 18.9k cells reached with 21.5k
 pushes, ~9 ns per neighbour test: testing the distance before the cell flags gave nothing).
-Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails above it).
+Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails above it, medians, × the
+runner's `machineScale()` against the CI reference).
 Allocation: a siege step with 3000 zombies allocates ≈ 6 KB (`npm run alloc:sim`; the seeded rng's boxed results);
 soldier scans that pass doubles, or a call out of the zombie slide, raise it to 17–90 KB. The bench fails a step over
 12 KB. Per frame (`npm run alloc -- <game>`, software GL, 3000-zombie horde) ≈ 0.3 MB: zombie instance
