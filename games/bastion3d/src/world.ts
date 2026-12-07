@@ -1,5 +1,5 @@
-// Map view: rebuilds what the map shapes (terrain, water, splat, forest, grass, ground textures, minimap) when it
-// changes.
+// Map view: rebuilds what the map shapes (terrain, water, splat, forest, grass, ground textures, minimap,
+// weather) when it changes.
 import { BLD } from './buildings.ts';
 import { grassBuild } from './grass.ts';
 import { HALF, LAYOUT, MAP } from './grid.ts';
@@ -10,6 +10,7 @@ import { splatBake } from './splat.ts';
 import { forestBuild } from './trees.ts';
 import { GU } from './uniforms.ts';
 import { waterBuild } from './water-view.ts';
+import { weatherBuild } from './weather-view.ts';
 
 let built = -1;
 let building: Promise<void> | null = null;
@@ -25,6 +26,7 @@ async function rebuild(): Promise<void> {
   forestBuild();
   grassBuild(MAP.seed);
   minimapBase();
+  weatherBuild();
 }
 
 /** Brings the view up to the map on the grid; null when it already shows it, else resolves once rebuilt. */

@@ -13,7 +13,7 @@ import { flatCells, groundY } from './heights.ts';
 import { runSim } from './test-fixtures.ts';
 import { Z } from './zombies.ts';
 
-const HIGH: MapSpec = { seed: 7, size: 'small', water: 'lakes', relief: 'highland' };
+const HIGH: MapSpec = { ...DEFAULT_MAP, seed: 7, size: 'small', water: 'lakes', relief: 'highland' };
 const COAST: MapSpec = { ...DEFAULT_MAP, seed: 9, size: 'small', water: 'sea' };
 
 const cellsOf = (pred: (c: number) => boolean): number[] => {

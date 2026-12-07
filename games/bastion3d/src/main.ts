@@ -41,6 +41,7 @@ import { GU } from './uniforms.ts';
 import { uRender } from './unit-view.ts';
 import { SOL, uSpawn } from './units.ts';
 import { setLevel } from './upgrade.ts';
+import { weatherStep } from './weather-view.ts';
 import { worldView } from './world.ts';
 import { zRender } from './zombie-view.ts';
 import { Z, ZS, zSpawn } from './zombies.ts';
@@ -82,6 +83,7 @@ function renderFrame(rdt: number): void {
   const a = SESSION.started ? loop.alpha : 1;
   const gdt = rdt * SESSION.speed; // game time: frozen while paused
   camUpdate(rdt);
+  weatherStep();
   camera.updateMatrixWorld();
   frustumUpdate();
   treesView();

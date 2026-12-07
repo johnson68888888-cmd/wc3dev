@@ -1,5 +1,5 @@
 // Ground mesh (per map) and material (TSL): splat-blended baked layers, rock on cliffs, wet beds, contact AO,
-// boss-slam cracks, territory tint.
+// snow cover and rain wetness (weather-view.ts sets uSnow / uWet), boss-slam cracks, territory tint.
 import { smooth } from '@wc3dev/core';
 import { heightField, hillsH } from '@wc3dev/procgeo';
 import { crackGlow, impactCracks, opaque, sstep } from '@wc3dev/render';
@@ -24,6 +24,7 @@ import {
 import * as THREE from 'three/webgpu';
 import { SURF, SURF_NAMES, TX } from './bake.ts';
 import { GROUND, GROUND_LOOK, groundGrid, hillsFor } from './data/terrain.ts';
+import { SNOW_LOOK, WET } from './data/weather.ts';
 import { HALF } from './grid.ts';
 import { groundY } from './heights.ts';
 import { scene } from './render.ts';
@@ -92,12 +93,25 @@ function dotXZ(a: number, b: number): F {
   return xz.x.mul(a).add(xz.y.mul(b));
 }
 
+/** How much snow lies here: flat, unworn ground off the roads, patchy (0 without the snow biome). */
+function snowCover(): F {
+  const S = SNOW_LOOK;
+  const flat = smoothstep(S.flat[0], S.flat[1], normalWorldGeometry.y);
+  const kept = wear.mul(S.wear).oneMinus().mul(sp.b.mul(S.road).oneMinus());
+  return GU.uSnow
+    .mul(flat)
+    .mul(kept)
+    .mul(mix(1, sp.a, S.patch));
+}
+
 function groundMat(): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
   const [acc, accN] = layers().map((n) => n.toVar());
   let col: V3 = acc.rgb.mul(acc.rgb).mul(sp.a.mul(0.36).add(0.82));
   col = col.mul(mix(1, 0.45, st.g.mul(inMapE)));
   col = col.mul(mix(1, GROUND_LOOK.wet, smoothstep(GROUND_LOOK.wetFrom, GROUND_LOOK.wetTo, positionWorld.y)));
+  const snow = snowCover().toVar();
+  col = mix(col.mul(mix(1, WET.dark, GU.uWet)), vec3(...SNOW_LOOK.ground), snow);
   const hit = impactCracks(col, xz, GU.uTime, IMPACTS).toVar();
   const terr = texture(terrTex, mapUV(xz)).r;
   const show = GU.uShowTerr;
@@ -107,7 +121,11 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
     smoothstep(0.3, 0.55, terr).mul(show),
   );
   m.colorNode = opaque(col.mul(mix(0.55, 1, inMapE)));
-  m.roughnessNode = clamp(accN.a.mul(0.45).add(0.55), 0.2, 1);
+  const rough = accN.a
+    .mul(0.45)
+    .add(0.55)
+    .mul(mix(1, WET.rough, GU.uWet));
+  m.roughnessNode = clamp(mix(rough, SNOW_LOOK.rough, snow), 0.2, 1);
   const tn = accN.xyz.mul(2).sub(1);
   const wn = normalWorldGeometry;
   const nw = normalize(vec3(tn.x.mul(1.2).add(wn.x), wn.y.mul(tn.z), tn.y.mul(1.2).add(wn.z)));

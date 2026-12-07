@@ -176,6 +176,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/texture-bake.ts` GPU texture baking: TSL patterns → tiling albedo / normal maps (2D or array layers).
 - `packages/render/src/tile-noise.ts` tileable TSL noise: tileHash, tileNoise / tileFbm (periodic), tileVoronoi, varyByCell.
 - `packages/render/src/warm.ts` warmUp: one frame with every object (not light) shown and unculled: all pipelines at load.
+- `packages/render/src/weather.test.ts` weatherFall: count follows strength, hidden at 0.
+- `packages/render/src/weather.ts` weatherFall: rain / snow sprites placed on the GPU from the instance index, world-anchored, wrapping around a moving box.
 - `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.
 - `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
 - `packages/rts/src/index.ts` view entry (three).
@@ -268,6 +270,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/terrain.ts` terrain look: ground grid (GROUND), hills, ground shading, roads, forest cells / LOD (FOREST_CELLS), wind sway, grass tufts, decorative rocks, per-cell ground maps (SITE).
 - `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time; shared behaviour (SOLDIER).
 - `games/bastion3d/src/data/view.ts` View-only tuning: detail levels, zombie / soldier drawing, corpse sinking, night stage, unit overlays, flames, building fx, RTS camera, moon shadow box, shake, placement (range ring, soldier pick), minimap, HUD timing and layout (HUD).
+- `games/bastion3d/src/data/weather.ts` biome and weather look: snow cover and frost (SNOW_LOOK), rain / snowfall, fog and wetness per weather (WEATHER_LOOK), wet ground (WET).
 - `games/bastion3d/src/data/zombies.ts` zombie type ids (ZTYPE) and numbers (ZT), behaviour (ZOMBIE: waking, alarm, retarget, corpses) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
@@ -351,6 +354,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/tower-model.ts` watchtower model by level: timber frame, platform and roof, level 2 / 3 extras.
 - `games/bastion3d/src/tree-geo.ts` tree geometry: fir trunks with alpha-card branch whorls, bare dead tree.
 - `games/bastion3d/src/terrain.test.ts` Terrain rules: cliffs and ramps, plateaus reachable, water / cliff / slope refuse buildings, coast spawns.
+- `games/bastion3d/src/terrain-image.ts` terrainImage: one pixel per cell (trees, water, cliffs, levels, snow tints) for the minimap and the lobby preview.
 - `games/bastion3d/src/trees.ts` forest (instanced firs with swaying foliage, dead trees, distant pine ring) and rocks.
 - `games/bastion3d/src/tri-mat.ts` triplanar node material over baked array-texture layers (per-layer metalness / glow).
 - `games/bastion3d/src/uniforms.ts` shared TSL uniforms (GU): time, boss rage, ground impact slots, territory display.
@@ -362,6 +366,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/upgrade.ts` building levels and upgrades, palisade runs to stone (levels in data/buildings.ts).
 - `games/bastion3d/src/wall-models.ts` wall geometry and instanced meshes, rebuilt when walls change.
 - `games/bastion3d/src/water-view.ts` water surface (TSL): ripples, depth colour and opacity over a bed-height texture, shore foam.
+- `games/bastion3d/src/weather-view.ts` weather of the map: rain / snow fall around the camera target, fog density, snow and wet uniforms.
 - `games/bastion3d/src/waters.ts` sea side and lakes of a new map, beds sinking from the shore, inland distance to the sea.
 - `games/bastion3d/src/waves.test.ts` Wave rules: size by difficulty, mix, sides and spawn edge, the warning, final wave with the boss, victory.
 - `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival.

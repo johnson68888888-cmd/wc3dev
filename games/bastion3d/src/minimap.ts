@@ -9,8 +9,9 @@ import { camFocus, groundAt } from './camera.ts';
 import { MINIMAP_BINDINGS } from './data/bindings.ts';
 import { MINIMAP as MM } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
-import { CELL, gBlock, gLevel, HALF, N, NN, terrData } from './grid.ts';
+import { gBlock, gLevel, HALF, MAP, N, terrData } from './grid.ts';
 import { orderSelected, takeAim } from './hud/actions.ts';
+import { terrainImage } from './terrain-image.ts';
 import { SOL } from './units.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
@@ -48,24 +49,11 @@ export function minimapInit(canvas: HTMLCanvasElement): void {
   });
 }
 
-const CELL_RGB: Partial<Record<number, readonly number[]>> = {
-  [CELL.tree]: MM.tree,
-  [CELL.water]: MM.water,
-  [CELL.cliff]: MM.cliff,
-};
 /** Terrain layer (trees, water, cliffs, open ground lighter per level); redraw after a new map. */
 export function minimapBase(): void {
   base.width = base.height = N;
   const c = base.getContext('2d') as CanvasRenderingContext2D;
-  const img = c.createImageData(N, N);
-  for (let i = 0; i < NN; i++) {
-    const k = i * 4;
-    const rgb = CELL_RGB[gBlock[i]];
-    const lit = 1 + MM.perLevel * gLevel[i];
-    for (let j = 0; j < 3; j++) img.data[k + j] = rgb ? rgb[j] : MM.open[j] * lit;
-    img.data[k + 3] = 255;
-  }
-  c.putImageData(img, 0, 0);
+  c.putImageData(terrainImage(gBlock, gLevel, N, MAP.biome === 'snow'), 0, 0);
 }
 
 export function minimapUpdate(dt: number): void {

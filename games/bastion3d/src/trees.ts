@@ -20,6 +20,7 @@ import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { viewFrustum } from './camera.ts';
 import { FOREST_CELLS, ROCKS, WIND } from './data/terrain.ts';
+import { SNOW_LOOK } from './data/weather.ts';
 import { CELL, cellIdx, gBlock, HALF, MAP, trees } from './grid.ts';
 import { groundH } from './ground.ts';
 import { groundY } from './heights.ts';
@@ -27,6 +28,7 @@ import { M } from './materials.ts';
 import { camera, detail, scene, stage } from './render.ts';
 import { splatAt } from './splat.ts';
 import { deadTreeGeo, pineGeos } from './tree-geo.ts';
+import { GU } from './uniforms.ts';
 import { inland } from './waters.ts';
 import { windSway } from './wind.ts';
 
@@ -49,7 +51,10 @@ function foliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
     .sub(0.42)
     .div(max(fwidth(tc.a), 0.0001))
     .add(0.5);
-  const rgb = tc.rgb.mul(tc.rgb).mul(mix(0.5, 1.2, smoothstep(0, 0.9, u)));
+  const leaf = tc.rgb.mul(tc.rgb).mul(mix(0.5, 1.2, smoothstep(0, 0.9, u)));
+  // snow biome: frost settles on the outer branch tips
+  const frost = GU.uSnow.mul(SNOW_LOOK.trees).mul(smoothstep(0.2, 0.8, u));
+  const rgb = mix(leaf, vec3(...SNOW_LOOK.frost), frost);
   m.colorNode = vec4(rgb, clamp(A, 0, 1));
   m.emissiveNode = rgb.mul(vec3(0.16, 0.24, 0.16)).mul(smoothstep(0.3, 1, u));
   m.positionNode = sway();

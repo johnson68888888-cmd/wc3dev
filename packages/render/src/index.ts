@@ -52,3 +52,4 @@ export {
 } from './texture-bake.ts';
 export { tileFbm, tileHash, tileNoise, tileVoronoi, varyByCell } from './tile-noise.ts';
 export { warmUp } from './warm.ts';
+export { type Fall, type FallLook, weatherFall } from './weather.ts';

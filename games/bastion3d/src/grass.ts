@@ -21,11 +21,13 @@ import {
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { GRASS, WIND } from './data/terrain.ts';
+import { SNOW_LOOK } from './data/weather.ts';
 import { CELL, cellIdx, gBlock, HALF } from './grid.ts';
 import { groundY } from './heights.ts';
 import { onDetail, scene } from './render.ts';
 import { mapUV, siteTex } from './site.ts';
 import { splatAt } from './splat.ts';
+import { GU } from './uniforms.ts';
 import { windSway } from './wind.ts';
 
 /** Three crossed cards. */
@@ -96,13 +98,12 @@ function grassMat(): THREE.MeshStandardNodeMaterial {
   m.alphaToCoverage = true;
   const tc = texture(TX.blades.alb, uv());
   const tint = attribute<'vec4'>('aCol', 'vec4').rgb;
-  m.colorNode = vec4(
-    tc.rgb
-      .mul(tc.rgb)
-      .mul(tint)
-      .mul(mix(0.45, 1, uv().y)),
-    tc.a,
-  );
+  const blade = tc.rgb
+    .mul(tc.rgb)
+    .mul(tint)
+    .mul(mix(0.45, 1, uv().y));
+  const frost = GU.uSnow.mul(SNOW_LOOK.grass).mul(uv().y);
+  m.colorNode = vec4(mix(blade, vec3(...SNOW_LOOK.frost), frost), tc.a);
   m.positionNode = grassPosition();
   // lit like the ground under it
   m.normalNode = normalize(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz);

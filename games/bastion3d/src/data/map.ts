@@ -11,14 +11,29 @@ type Water = (typeof WATERS)[number];
 /** Relief: flat, or highland plateaus (two cliff levels) reached by ramps. */
 const RELIEFS = ['flat', 'highland'] as const;
 type Relief = (typeof RELIEFS)[number];
+/** Biome: temperate, or snow (snow cover and frost; the view only). */
+const BIOMES = ['temperate', 'snow'] as const;
+type Biome = (typeof BIOMES)[number];
+/** Weather all game (the view only): clear, rain, snowfall or thick fog. */
+const WEATHERS = ['clear', 'rain', 'snow', 'fog'] as const;
+type Weather = (typeof WEATHERS)[number];
 /** What the player picks for a game: the map seed (forest, relief, water, sleeping groups, rocks), size, terrain. */
 export interface MapSpec {
   readonly seed: number;
   readonly size: MapSize;
   readonly water: Water;
   readonly relief: Relief;
+  readonly biome: Biome;
+  readonly weather: Weather;
 }
-export const DEFAULT_MAP: MapSpec = { seed: 2026, size: 'medium', water: 'none', relief: 'flat' };
+export const DEFAULT_MAP: MapSpec = {
+  seed: 2026,
+  size: 'medium',
+  water: 'none',
+  relief: 'flat',
+  biome: 'temperate',
+  weather: 'clear',
+};
 /** The map size every distance in data/game.ts was tuned on: counts that fill the map scale with its area. */
 export const BASE_SIZE = MAP_SIZES.medium;
 

@@ -1,5 +1,5 @@
 // Map choice: every size and seed gives a playable map (clear camp, forest border, spawn sides, sleeping groups);
-// the same spec gives the same map; a save brings its map back.
+// the same spec gives the same map; biome and weather leave the game alone; a save brings its map back.
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { DORMANT } from './data/game.ts';
@@ -51,8 +51,18 @@ test('the same seed grows the same forest, another seed another one', () => {
   expect(b).not.toBe(a);
 });
 
+test('biome and weather change the look only: same forest, same game', () => {
+  const run = (m: MapSpec): string => {
+    newGame(1, 2, m);
+    steps(40);
+    return `${layout()}|${stateHash()}`;
+  };
+  const plain = run({ ...DEFAULT_MAP, seed: 8, size: 'small' });
+  expect(run({ ...DEFAULT_MAP, seed: 8, size: 'small', biome: 'snow', weather: 'snow' })).toBe(plain);
+});
+
 test('loading a save puts its map back on the grid', () => {
-  const map: MapSpec = { seed: 77, size: 'large', water: 'sea', relief: 'highland' };
+  const map: MapSpec = { seed: 77, size: 'large', water: 'sea', relief: 'highland', biome: 'snow', weather: 'rain' };
   newGame(1, 4, map);
   steps(40);
   const s = saveGame();

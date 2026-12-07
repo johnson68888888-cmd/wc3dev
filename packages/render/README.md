@@ -21,6 +21,7 @@ gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?,
 new ShockRings(n, HOT_RING | DUST_RING, segs?).mesh, new FlashLights({ n, color, range, decay }).group: fire, step(dt)
 new Debris(geo, mat, n, rng, grav?, ground?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
 new Flames(time, max, w, h) // .mesh; push(x, y, z, s, seed, eye) per flame, end(): 1 draw; SPARKS / EMBERS pool defs
+weatherFall(FallLook, time): { sprite, centre, show(0..1) } // rain / snow on the GPU, wrapping around `centre`
 new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow?, shadowLayer? }) // .group; add(key)
   // → slot, set(slot, m4), remove(slot), update() per frame; shadowLayer: a merged shadow proxy per model there
 mergeLayers(parts, Map<mat, layer>, layeredMat, attr): ModelPart[] // layered parts → one part, per-vertex layer
@@ -33,8 +34,7 @@ new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[
   // opts { size, layer?, variants? }; .group; .update(eye, lod?, frustum?) per frame: distance LOD + cell culling
   // variant parts: variants[i] only; SHADOW_LAYER + castShadow: shadow-only; .dispose() keeps shared geo / mats
 const renderer = await rendererOrStop(canvas, loadingEl);
-const { scene, camera, follow } = nightStage(renderer, uTime, STAGE); // each frame: follow(x, 0, z)
-fitWindow(renderer, camera); // canvas + camera aspect follow the window
+const { scene, camera, follow } = nightStage(renderer, uTime, STAGE); fitWindow(renderer, camera); // follow(x, 0, z)
 const post = gradedPipeline(renderer, scene, camera, { time: uTime });
 runFrames(renderer, () => post.render(), { scale: autoQuality(renderer) });
 ```

@@ -90,8 +90,7 @@ export interface Tree {
 export const trees: Tree[] = [];
 
 /** Same spec as the map on the grid now? */
-export const isMap = (m: MapSpec): boolean =>
-  m.seed === MAP.seed && m.size === MAP.size && m.water === MAP.water && m.relief === MAP.relief;
+export const isMap = (m: MapSpec): boolean => (Object.keys(MAP) as (keyof MapSpec)[]).every((k) => m[k] === MAP[k]);
 
 /** Sizes the grid for `m` with every cell free and level, no trees (map-gen.ts lays the map out). */
 export function allocGrid(m: MapSpec): void {

@@ -1,0 +1,49 @@
+// Biome and weather look (view only): snow cover, frosted trees and grass, rain and snow fall, fog and wet ground.
+import type { FallLook } from '@wc3dev/render';
+
+/** Snow biome: ground turns `ground` RGB where it is flat (normal y from `flat[0]` to `flat[1]`), less on worn
+ *  ground (× 1 - `wear`) and roads (× 1 - `road`), patchy by `patch`; roughness `rough`; tree tops and grass mix
+ *  `trees` / `grass` of the way to `frost`. */
+export const SNOW_LOOK = {
+  ground: [0.78, 0.82, 0.9],
+  flat: [0.55, 0.85],
+  wear: 0.75,
+  road: 0.6,
+  patch: 0.35,
+  rough: 0.75,
+  frost: [0.82, 0.86, 0.92],
+  trees: 0.55,
+  grass: 0.7,
+} as const;
+
+/** Rain: fast streaks (the ground gets wet: WET). */
+const RAIN: FallLook = {
+  n: 9000,
+  box: [70, 30, 70],
+  speed: 22,
+  size: [0.025, 0.9],
+  color: [0.55, 0.62, 0.72],
+  opacity: 0.35,
+  wind: [2, 1],
+};
+/** Snowfall: slow, drifting flakes. */
+const SNOWFALL: FallLook = {
+  n: 7000,
+  box: [70, 30, 70],
+  speed: 1.6,
+  size: [0.14, 0.14],
+  color: [0.9, 0.93, 1],
+  opacity: 0.8,
+  sway: 0.6,
+  wind: [0.6, 0.3],
+  round: true,
+};
+/** Per weather: the fall (if any), fog density × `fog`, ground wetness 0..1. */
+export const WEATHER_LOOK = {
+  clear: { fall: null, fog: 1, wet: 0 },
+  rain: { fall: RAIN, fog: 1.6, wet: 1 },
+  snow: { fall: SNOWFALL, fog: 1.5, wet: 0 },
+  fog: { fall: null, fog: 2.4, wet: 0.3 },
+} as const satisfies Record<string, { fall: FallLook | null; fog: number; wet: number }>;
+/** Wet ground: darker × `dark`, roughness × `rough`. */
+export const WET = { dark: 0.72, rough: 0.55 } as const;

@@ -1,4 +1,5 @@
-// Shared shader inputs (TSL uniforms) set by the view: time, boss rage, ground impacts, territory, map half-size.
+// Shared shader inputs (TSL uniforms) set by the view: time, boss rage, ground impacts, territory, map half-size,
+// snow and wetness.
 import { Impacts } from '@wc3dev/render';
 import { uniform } from 'three/tsl';
 
@@ -8,6 +9,9 @@ export const GU = {
   uShowTerr: uniform(0),
   /** half the map edge, m (world.ts sets it per map) */
   uMapHalf: uniform(0),
+  /** snow biome 0..1 and ground wetness 0..1 (weather-view.ts sets them per map) */
+  uSnow: uniform(0),
+  uWet: uniform(0),
 };
 /** Ground crack slots (fxCrack cycles through them). */
 export const IMPACTS = new Impacts(4);
