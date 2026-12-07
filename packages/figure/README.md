@@ -1,36 +1,37 @@
 # @wc3dev/figure
 
-Parametric humanoids for GPU-animated instanced crowds (one merged geometry, rig part per vertex). Strict TS;
-every part's option bag has an exported type.
+Parametric humanoids for GPU-animated instanced crowds (one merged geometry, 11-part hierarchical rig with elbows and
+knees, surface flags in `aSkin`). Strict TS; every part's option bag has an exported type.
 
 ```ts
 const geo = figureGeo(F => {
-  F.torso({ col }); F.hips({ col }); F.belt({}); F.neck({ col: skin }); F.head({ col: skin });
-  F.hat('kettle', { col: FIG_COL.steel });
+  F.torso({ col }); F.cuirass({ col: FIG_COL.steel, trim: FIG_COL.brass });
+  F.hips({ col }); F.belt({}); F.neck({ col: skin }); F.head({ col: skin });
+  F.hat('kettle', { col: FIG_COL.steel, col2: FIG_COL.brass });
   for (const s of [1, -1]) {
-    F.arm(s, { col, skin, sleeve: 'long', glove: FIG_COL.leather });
-    F.leg(s, { col, skin, boot: FIG_COL.leather, bootH: 0.27 });
+    F.pauldron(s, { col: FIG_COL.steel, trim: FIG_COL.brass });
+    F.arm(s, { col, skin, glove: FIG_COL.leather, grip: true });
+    F.leg(s, { col, skin, boot: FIG_COL.leather, bootH: 0.29 });
   }
   F.weapon('crossbow');
-}, { lod: 0, lump: 0.04 }); // lod 1 / 2: distant crowds
+}, { lod: 0, lump: 0.04 }); // lod 1 / 2: cheap distant crowds & shadow proxies
 ```
-Rig parts 0 torso, 1 head, 2/3 left/right arm, 4/5 left/right leg, 6 weapon (follows the right arm);
-pivots `FIG_PIV`, joint positions `F.J`, colours `FIG_COL` (`F.C`); facing +z, 1.75 m tall.
-`aSkin`: 0 cloth, 1 skin (veins), 2 glowing eyes.
-- Body: `torso({w, h, d, hunch, belly, chest})`, `hips`, `neck`, `head({zombie, jaw, s, nose, ears})`,
-  `hair({style: 'short'|'long'|'tufts'})`.
-- Limbs (one continuous tube each, boundary painted on): `arm(side, {sleeve: 'long'|'short'|'none'|'torn',
-  glove, claw, cuff, r})`, `leg(side, {pants: 'long'|'torn'|'shorts'|'none', boot, bootH, cuff, r})`, `hand`.
-- Clothing / gear: `skirt({y0, h, r0, r1, jag, open})`, `belt`, `strap`, `pouch`, `collar`, `scarf`,
-  `hat('kettle'|'brim'|'hood'|'cap')`, `quiver`, `pack({roll})`, `weapon('crossbow'|'rifle'|'club')`, `wound`.
-- Raw primitives for custom bodies (arrow properties, safe to destructure): `F.T`, `F.TC`, `F.B`, `F.D`, `F.box`,
-  `F.beam`, `F.rag`, `F.put`, `F.fine(fn)` (skipped in LOD).
-- Armour: `cape({lining, h, r0, r1, open, jag})` (rig part 7, hinged at the back of the shoulders, bent by the pose's
-  `cape` / `capeWave` / `capePh`), `pauldron(side, {trim, lames})`, `bracer(side, {strap})`, `knee(side)`, `gorget`.
-- Weapons are modelled hanging down the right arm (muzzle -y, `WEAPON_PART`); rotating the arm forward ~1.5 rad aims
-  them. Surface flags: most parts take `skin` (`gloveSkin`, `bootSkin`); games may define more classes than 0–2.
 
-GPU crowds: `new Crowd(geo, mat, max, { shadow?: false | lowGeo })` (`.group` into the scene); per frame
-`begin()`, per member fill `next` (x, y, z, yaw, s, ph, mode, mt, vr, r, g, b) and `add()`, `end()`: one draw call.
-Its material's `positionNode = crowdPosition(pivots, (A, { ph, mode, mt, vr }) => A.legL.assign(sin(ph)) …)`:
-the game's gaits assign `PoseAngles` (legs, arms, lean, roll, head, fall, sink) from the members' inputs.
+Rig parts (`PART`): 0 torso, 1 head, 2/3 upper arm L/R, 4/5 thigh L/R, 6 weapon (`WEAPON_PART`, child of the right
+forearm), 7/8 forearm + hand L/R, 9/10 shin + boot L/R, 11 cape; 11 pivots `FIG_PIV`, joint positions `JOINT`
+(`F.J`), colours `FIG_COL` (`F.C`).
+Surface flags (`SKIN`): 0 cloth, 1 skin (veins), 2 emissive glow, 3 PBR metal, 4 leather / wood.
+- Body: `torso`, `hips`, `neck`, `head({zombie, jaw, s, nose, ears, brow, beard})`, `hair`.
+- Split limbs (overlapping rounded elbow / knee caps): `arm(side, {sleeve, glove, bracer, elbowPad, cuff, grip, claw})`,
+  `leg(side, {pants, boot, bootH, bootSkin, kneePad, cuff})`, `hand`.
+- Clothing & armor: `cuirass`, `tassets`, `coat`, `pauldron(side, {trim, lames})`, `bracer` (forearm), `knee` (shin),
+  `gorget`, `skirt`, `belt`, `strap`, `pouch`, `collar`, `scarf`, `hat('kettle'|'brim'|'hood'|'cap')`, `wound`.
+- `cape({lining, h, r0, r1, open, jag})`: own part, hinged at the shoulders, bent by the pose's `cape` / `capeWave`
+  / `capePh`.
+- Gear: `quiver`, `pack`, `weapon('crossbow'|'rifle'|'club', {ornate, glow})` at `J.hand(-1)` (`WEAPON_ANCHOR`).
+- Primitives: `F.T`, `F.TC`, `F.B`, `F.D`, `F.box`, `F.beam`, `F.rag`, `F.put`, `F.fine(fn)` (skipped in LOD 1 / 2).
+- FK helper (matches `crowdPosition` for pose tests): `evalPosePoint(zeroPose(angles), FIG_PIV, part, p)`.
+
+GPU crowds: `new Crowd(geo, mat, max, { shadow?: false | lowGeo })` (`.group` into the scene); per frame `begin()`,
+fill `next` (x, y, z, yaw, s, ph, mode, mt, vr, r, g, b, b0..b3) and `add()`, `end()`: one draw call.
+`positionNode = crowdPosition(pivots, (A, anim) => …)` computes elbows, knees, shoulders, hips, torso, weapon recoil.

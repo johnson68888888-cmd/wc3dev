@@ -1,8 +1,9 @@
-// Figure body: torso, hips, neck, head (with zombie face) and hair.
+// Figure body: anatomically shaped torso, hips, neck, sculpted head (living / zombie face) and hair.
 import { fbm3, rng, smooth, TAU } from '@wc3dev/core';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 import type * as THREE from 'three/webgpu';
 import type { Prims } from './prims.ts';
+import { PART, SKIN } from './rig.ts';
 
 export type TorsoOpts = {
   col: Rgb;
@@ -20,38 +21,51 @@ export type TorsoOpts = {
   lump?: number;
 };
 
-/** Torso from the waist (~0.95) to the shoulders (~1.5). */
+/** Sculpted athletic torso from waist (~0.98) to shoulders (~1.50): V-taper, pectorals, spine groove. */
 export function torso(F: Prims, o: TorsoOpts): void {
-  const { col, skin = 0, y = 1.22, w = 0.2, h = 0.28, d = 0.13, hunch = 0, belly = 0, chest = 0.12, lump = 0.05 } = o;
+  const {
+    col,
+    skin = SKIN.cloth,
+    y = 1.23,
+    w = 0.21,
+    h = 0.275,
+    d = 0.132,
+    hunch = 0,
+    belly = 0,
+    chest = 0.16,
+    lump = 0.04,
+  } = o;
   const shape = (v: THREE.Vector3): void => {
     const yy = v.y;
-    let X = v.x;
-    let Y = v.y;
-    let Z = v.z;
-    const sh = smooth(-0.3, 0.6, yy);
-    X *= 0.74 + 0.34 * sh - 0.22 * smooth(0.7, 1, yy);
-    Z *= 0.86 + 0.14 * sh;
-    if (Z > 0) Z += chest * Math.exp(-((yy - 0.35) ** 2) * 8) * Z + belly * Math.exp(-((yy + 0.45) ** 2) * 4) * Z;
-    if (Z < 0) Z -= 0.12 * Math.exp(-((yy - 0.4) ** 2) * 6) * Z;
-    const s = 1 + lump * fbm3(v.x * 3 + 1, v.y * 3, v.z * 3, 2);
+    const sh = smooth(-0.45, 0.55, yy);
+    const trap = smooth(0.68, 1.0, yy);
+    let X = v.x * (0.68 + 0.46 * sh - 0.32 * trap);
+    let Z = v.z * (0.8 + 0.24 * sh - 0.12 * trap);
+    const pec = Math.exp(-((yy - 0.34) ** 2) * 9);
+    const stern = 1 - 0.16 * Math.exp(-((v.x * 4.5) ** 2));
+    if (Z > 0) Z += chest * pec * stern * Z + belly * Math.exp(-((yy + 0.45) ** 2) * 4) * Z;
+    if (Z < 0) Z -= (0.14 * Math.exp(-((yy - 0.35) ** 2) * 6) - 0.08 * Math.exp(-((v.x * 5) ** 2))) * Z;
+    const s = 1 + lump * fbm3(v.x * 3 + 1, yy * 3, v.z * 3, 2);
     X *= w * s;
-    Y *= h * s;
-    Z *= d * s;
-    Z += hunch * Math.max(0, yy) ** 1.5 * 0.18;
-    Y -= hunch * Math.max(0, yy) ** 2 * 0.05;
+    const Y = yy * h * s - hunch * Math.max(0, yy) ** 2 * 0.05;
+    Z = Z * d * s + hunch * Math.max(0, yy) ** 1.5 * 0.18;
     v.set(X, Y, Z);
   };
-  F.D(shape, [0, y, 0], 0, col, skin, [18, 14]);
+  F.D(shape, [0, y, 0], PART.torso, col, skin, [20, 15]);
 }
 
-export function hips(F: Prims, o: { col: Rgb; y?: number; w?: number; h?: number; d?: number }): void {
-  const { col, y = 0.95, w = 0.18, h = 0.12, d = 0.125 } = o;
-  F.B([w, h, d], [0, y, 0], 0, col, 0, 0.08, [12, 8]);
+export function hips(F: Prims, o: { col: Rgb; skin?: number; y?: number; w?: number; h?: number; d?: number }): void {
+  const { col, skin = SKIN.cloth, y = 0.96, w = 0.175, h = 0.12, d = 0.122 } = o;
+  const shape = (v: THREE.Vector3): void => {
+    const flare = 1 - 0.12 * smooth(0.2, 0.95, v.y);
+    v.set(v.x * w * flare, v.y * h, v.z * d * (v.z < 0 ? 1.08 : 0.96));
+  };
+  F.D(shape, [0, y, 0], PART.torso, col, skin, [14, 9]);
 }
 
 export function neck(F: Prims, o: { col: Rgb; skin?: number; r?: number; top?: Vec3 }): void {
-  const { col, skin = 1, r = 0.055, top = [0, 1.57, 0.03] } = o;
-  F.T([[0, 1.42, 0], top], r, 0, col, skin, { tub: 3 });
+  const { col, skin = SKIN.skin, r = 0.06, top = [0, 1.58, 0.02] } = o;
+  F.T([[0, 1.44, 0], top], (t) => r * (1.14 - 0.22 * t), PART.torso, col, skin, { tub: 3, rad: 8 });
 }
 
 export type HeadOpts = {
@@ -69,82 +83,120 @@ export type HeadOpts = {
   eyes?: boolean | null;
   /** eyebrow colour of a living head */
   brow?: Rgb;
+  /** optional chin / jaw beard colour */
+  beard?: Rgb | null;
 };
 
 export function head(F: Prims, o: HeadOpts): void {
-  const { col, p = [0, 1.63, 0.04], s = 1.08, zombie = false, nose = true, ears = true } = o;
+  const { col, p = [0, 1.63, 0.025], s = 1.0, zombie = false, nose = true, ears = true } = o;
   const r = 0.1 * s;
-  F.D(
-    (v) => {
-      let X = v.x * 0.92;
-      const Y = v.y * 1.12;
-      let Z = v.z;
-      const low = smooth(-0.15, -0.95, v.y);
-      X *= 1 - 0.3 * low;
-      if (Z > 0) Z *= 1 - 0.1 * low;
-      if (Z < 0) Z *= 1.08;
-      if (zombie) X *= 1 - 0.12 * Math.exp(-((v.y + 0.2) ** 2) * 10) * smooth(0.2, 0.8, v.z);
-      Z += 0.12 * Math.exp(-((v.y - 0.3) ** 2) * 20) * smooth(0.4, 0.9, v.z);
-      const k = 1 + 0.04 * fbm3(v.x * 3, v.y * 3 + 9, v.z * 3, 2);
-      v.set(X * r * k, Y * r * k, Z * r * 1.02 * k);
-    },
-    p,
-    1,
-    col,
-    1,
-    [14, 11],
-  );
+  F.D(headShape(r, zombie), p, PART.head, col, SKIN.skin, [16, 12]);
   const f = (x: number, y: number, z: number): Vec3 => [p[0] + x * s, p[1] + y * s, p[2] + z * s];
-  if (nose) F.fine(() => F.B([0.015 * s, 0.024 * s, 0.018 * s], f(0, -0.008, 0.099), 1, col, 1, 0.05, [6, 5]));
-  if (ears)
-    F.fine(() => {
-      for (const sx of [-1, 1])
-        F.B([0.015 * s, 0.035 * s, 0.025 * s], f(sx * 0.09, 0.0, -0.005), 1, col, 1, 0.1, [6, 5]);
-    });
+  if (nose) noseMesh(F, col, s, f);
+  if (ears) earsMesh(F, col, s, f);
   if (zombie) zombieFace(F, col, s, o.jaw ?? 0, f);
-  else if (o.eyes !== false) F.fine(() => livingFace(F, col, o.brow ?? HAIR_DARK, f));
+  else if (o.eyes !== false) F.fine(() => livingFace(F, col, o.brow ?? HAIR_DARK, o.beard ?? null, s, f));
 }
 
-const HAIR_DARK: Rgb = [0.07, 0.045, 0.03];
-const EYE_WHITE: Rgb = [0.5, 0.47, 0.42];
+function headShape(r: number, zombie: boolean): (v: THREE.Vector3) => void {
+  return (v) => {
+    const low = smooth(-0.1, -0.92, v.y);
+    const chin = smooth(-0.55, -1.0, v.y) * smooth(0.2, 0.85, v.z);
+    let X = v.x * 0.9 * (1 - 0.26 * low);
+    const Y = v.y * 1.08;
+    let Z = v.z * (v.z > 0 ? 1 - 0.08 * low + 0.08 * chin : 1.08);
+    if (zombie) X *= 1 - 0.14 * Math.exp(-((v.y + 0.2) ** 2) * 10) * smooth(0.2, 0.8, v.z);
+    // brow ridge & subtle cheekbones
+    Z += 0.12 * Math.exp(-((v.y - 0.28) ** 2) * 24) * smooth(0.35, 0.9, v.z);
+    X *= 1 + 0.06 * Math.exp(-((v.y + 0.04) ** 2) * 20) * smooth(0.1, 0.7, v.z);
+    const k = 1 + 0.03 * fbm3(v.x * 3, v.y * 3 + 9, v.z * 3, 2);
+    v.set(X * r * k, Y * r * k, Z * r * 1.02 * k);
+  };
+}
 
-/** Eye whites and pupils, brows and the mouth of a living head. */
-function livingFace(F: Prims, col: Rgb, brow: Rgb, f: (x: number, y: number, z: number) => Vec3): void {
-  const lips: Rgb = [col[0] * 0.72, col[1] * 0.45, col[2] * 0.42];
+function noseMesh(F: Prims, col: Rgb, s: number, f: (x: number, y: number, z: number) => Vec3): void {
+  F.fine(() => {
+    F.T([f(0, 0.02, 0.095), f(0, -0.015, 0.112)], (t) => (0.011 + 0.005 * t) * s, PART.head, col, SKIN.skin, {
+      tub: 2,
+      rad: 6,
+      lump: 0.02,
+    });
+  });
+}
+
+function earsMesh(F: Prims, col: Rgb, s: number, f: (x: number, y: number, z: number) => Vec3): void {
+  F.fine(() => {
+    for (const sx of [-1, 1]) {
+      F.B([0.013 * s, 0.03 * s, 0.022 * s], f(sx * 0.088, 0.0, -0.005), PART.head, col, SKIN.skin, 0.08, [6, 5]);
+    }
+  });
+}
+
+const HAIR_DARK: Rgb = [0.065, 0.042, 0.028];
+const EYE_WHITE: Rgb = [0.52, 0.49, 0.44];
+
+/** Eye sockets, whites, irises, sculpted brows, lips and optional beard on a living head. */
+function livingFace(
+  F: Prims,
+  col: Rgb,
+  brow: Rgb,
+  beard: Rgb | null,
+  s: number,
+  f: (x: number, y: number, z: number) => Vec3,
+): void {
+  const shade: Rgb = [col[0] * 0.54, col[1] * 0.48, col[2] * 0.44];
+  const lips: Rgb = [col[0] * 0.64, col[1] * 0.38, col[2] * 0.35];
   for (const sx of [-1, 1]) {
-    F.B([0.015, 0.009, 0.006], f(sx * 0.036, 0.018, 0.09), 1, EYE_WHITE, 0, 0, [6, 4]);
-    F.B([0.006, 0.007, 0.004], f(sx * 0.035, 0.018, 0.096), 1, F.C.dark, 0, 0, [5, 4]);
-    F.B([0.019, 0.0055, 0.008], f(sx * 0.037, 0.038, 0.096), 1, brow, 0, 0.1, [6, 4]);
+    F.B([0.024 * s, 0.015 * s, 0.008 * s], f(sx * 0.034, 0.018, 0.088), PART.head, shade, SKIN.skin, 0, [6, 4]);
+    F.B([0.016 * s, 0.0085 * s, 0.005 * s], f(sx * 0.034, 0.017, 0.094), PART.head, EYE_WHITE, 0, 0, [6, 4]);
+    F.B([0.008 * s, 0.008 * s, 0.004 * s], f(sx * 0.033, 0.017, 0.099), PART.head, F.C.dark, 0, 0, [5, 4]);
+    F.box(0.036 * s, 0.01 * s, 0.014 * s, f(sx * 0.035, 0.036, 0.096), PART.head, brow, [0, 0, sx * 0.1]);
   }
-  F.B([0.02, 0.004, 0.006], f(0, -0.046, 0.092), 1, lips, 0, 0.05, [6, 4]);
+  F.B([0.022 * s, 0.0045 * s, 0.006 * s], f(0, -0.042, 0.092), PART.head, lips, SKIN.skin, 0.04, [6, 4]);
+  if (beard) {
+    // jaw-hugging sculpted beard contoured to the chin rather than a round blob
+    F.D(
+      (v) => {
+        const taper = 1 - 0.35 * Math.max(0, -v.y);
+        v.set(v.x * 0.064 * s * taper, v.y * 0.048 * s, Math.max(v.z, -0.2) * 0.062 * s);
+      },
+      f(0, -0.062, 0.042),
+      PART.head,
+      beard,
+      SKIN.cloth,
+      [10, 7],
+    );
+  }
 }
 
 function zombieFace(F: Prims, col: Rgb, s: number, jaw: number, f: (x: number, y: number, z: number) => Vec3): void {
   const C = F.C;
   for (const sx of [-1, 1]) {
-    F.B([0.03 * s, 0.024 * s, 0.02 * s], f(sx * 0.038, 0.028, 0.088), 1, C.dark, 0, 0.1, [7, 5]);
-    F.B([0.012 * s, 0.012 * s, 0.012 * s], f(sx * 0.038, 0.028, 0.098), 1, C.white, 2, 0, [6, 5]);
+    F.B([0.03 * s, 0.024 * s, 0.02 * s], f(sx * 0.038, 0.028, 0.088), PART.head, C.dark, 0, 0.1, [7, 5]);
+    F.B([0.012 * s, 0.012 * s, 0.012 * s], f(sx * 0.038, 0.028, 0.098), PART.head, C.white, SKIN.glow, 0, [6, 5]);
   }
-  F.B([0.045 * s, 0.03 * s + jaw * 0.3, 0.03 * s], f(0, -0.065 - jaw * 0.3, 0.075), 1, C.dark, 0, 0.15, [8, 6]);
-  F.B([0.055 * s, 0.025 * s, 0.055 * s], f(0, -0.1 - jaw, 0.045), 1, col, 1, 0.12, [8, 6]);
+  F.B([0.045 * s, 0.03 * s + jaw * 0.3, 0.03 * s], f(0, -0.065 - jaw * 0.3, 0.075), PART.head, C.dark, 0, 0.15, [8, 6]);
+  F.B([0.055 * s, 0.025 * s, 0.055 * s], f(0, -0.1 - jaw, 0.045), PART.head, col, SKIN.skin, 0.12, [8, 6]);
   F.fine(() => {
     const ridge: Rgb = [col[0] * 0.8, col[1] * 0.8, col[2] * 0.8];
-    for (let i = -2; i <= 2; i++)
-      F.B([0.007 * s, 0.012 * s, 0.006 * s], f(i * 0.014, -0.05, 0.1), 1, C.bone, 0, 0, [4, 3]);
-    for (let i = -1.5; i <= 1.5; i++)
-      F.B([0.006 * s, 0.01 * s, 0.005 * s], f(i * 0.013, -0.082 - jaw, 0.095), 1, C.bone, 0, 0.2, [4, 3]);
+    for (let i = -2; i <= 2; i++) {
+      F.B([0.007 * s, 0.012 * s, 0.006 * s], f(i * 0.014, -0.05, 0.1), PART.head, C.bone, 0, 0, [4, 3]);
+    }
+    for (let i = -1.5; i <= 1.5; i++) {
+      F.B([0.006 * s, 0.01 * s, 0.005 * s], f(i * 0.013, -0.082 - jaw, 0.095), PART.head, C.bone, 0, 0.2, [4, 3]);
+    }
     for (const sx of [-1, 1]) {
-      F.B([0.032 * s, 0.011 * s, 0.016 * s], f(sx * 0.04, 0.052, 0.094), 1, ridge, 1, 0.2, [6, 4]);
-      F.B([0.006 * s, 0.009 * s, 0.004 * s], f(sx * 0.008, -0.018, 0.112), 1, C.dark, 0, 0, [4, 3]);
+      F.B([0.032 * s, 0.011 * s, 0.016 * s], f(sx * 0.04, 0.052, 0.094), PART.head, ridge, SKIN.skin, 0.2, [6, 4]);
+      F.B([0.006 * s, 0.009 * s, 0.004 * s], f(sx * 0.008, -0.018, 0.112), PART.head, C.dark, 0, 0, [4, 3]);
     }
   });
 }
 
 export type HairOpts = { col: Rgb; p?: Vec3; style?: 'short' | 'long' | 'tufts'; seed?: number };
 
-/** Hair: 'tufts' (patchy, zombies), 'short', 'long'. */
+/** Hair: 'tufts' (patchy, zombies), 'short' (fitted crop + sides), 'long' (layered crown + back fall). */
 export function hair(F: Prims, o: HairOpts): void {
-  const { col, p = [0, 1.63, 0.04], style = 'short', seed = 0 } = o;
+  const { col, p = [0, 1.63, 0.025], style = 'short', seed = 0 } = o;
   if (style === 'tufts') {
     const R = rng(seed + 3);
     for (let i = 0; i < (F.lo ? 2 : 5); i++) {
@@ -153,12 +205,21 @@ export function hair(F: Prims, o: HairOpts): void {
       const q: Vec3 = [
         p[0] + Math.sin(a) * Math.cos(e) * 0.085,
         p[1] + Math.sin(e) * 0.1,
-        p[2] - 0.01 + Math.cos(a) * Math.cos(e) * 0.085 - 0.02,
+        p[2] - 0.03 + Math.cos(a) * Math.cos(e) * 0.085,
       ];
-      F.B([0.045, 0.03, 0.045], q, 1, col, 0, 0.5, [7, 5]);
+      F.B([0.045, 0.03, 0.045], q, PART.head, col, 0, 0.5, [7, 5]);
     }
     return;
   }
-  F.B([0.106, 0.075, 0.108], [p[0], p[1] + 0.05, p[2] - 0.015], 1, col, 0, style === 'long' ? 0.25 : 0.15, [12, 8]);
-  if (style === 'long') F.B([0.1, 0.12, 0.05], [p[0], p[1] - 0.04, p[2] - 0.08], 1, col, 0, 0.3, [10, 8]);
+  F.B(
+    [0.1, 0.072, 0.105],
+    [p[0], p[1] + 0.045, p[2] - 0.015],
+    PART.head,
+    col,
+    0,
+    style === 'long' ? 0.22 : 0.12,
+    [12, 8],
+  );
+  F.B([0.092, 0.068, 0.055], [p[0], p[1] - 0.015, p[2] - 0.062], PART.head, col, 0, 0.12, [10, 7]);
+  if (style === 'long') F.B([0.098, 0.12, 0.048], [p[0], p[1] - 0.05, p[2] - 0.078], PART.head, col, 0, 0.25, [10, 8]);
 }
