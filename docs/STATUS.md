@@ -18,8 +18,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 - **Packages**: `core` (loop, commands, events, SoA and packed stores with save / load, spatial hash, min-heap and
   bucket queue, rng, state hash, IndexedDB save slots), `input` (Pointer Events + action map, key labels for help),
   `procgeo` (incl. `branchGeos` bare trees, `heightField` + `hillsH` terrain, `bakeStatic` / `bakeRigid`,
-  `smoothNormals`), `kit`, `figure` (bodies + GPU-posed `Crowd`, filled through `next` / `add()`), `brute` (boss model /
-  rig), `sfx`, `rts` (`/sim`: flow field, A*, nearest open cell, `line4` / `eachDiscCell`; `/view`: ghost), `render`
+  `smoothNormals`), `kit`, `figure` (bodies + GPU-posed `Crowd` with elbow / knee bends, filled through `next` /
+  `add()`), `brute` (boss model / rig), `sfx`, `rts` (`/sim`: flow field, A*, nearest open cell, `line4` / `eachDiscCell`; `/view`: ghost), `render`
   (renderer start-up, night stage, graded post, `autoQuality`, `runFrames`, `warmUp`, `release`, `InstanceCells`,
   `ModelInstances`, `setInstance` / `showInstances`, `Flames`, particles + `burst`, debris, flash lights, shock rings
   (`HOT_RING` / `DUST_RING` looks), cracks + `crackGlow`, `groundPicker`, GPU texture baking `bakeTexture` /

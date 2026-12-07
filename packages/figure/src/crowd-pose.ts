@@ -1,8 +1,21 @@
 // Crowd pose (TSL): joint angles set per instance by the game's gaits, applied to the figure's rig parts on the GPU.
 import type { Vec3 } from '@wc3dev/procgeo';
-import { attribute, clamp, cos, Fn, float, normalLocal, positionGeometry, select, sin, uniform, vec3 } from 'three/tsl';
+import {
+  attribute,
+  clamp,
+  cos,
+  Fn,
+  float,
+  normalLocal,
+  positionGeometry,
+  select,
+  sin,
+  smoothstep,
+  uniform,
+  vec3,
+} from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { CAPE_PIV } from './rig.ts';
+import { CAPE_PIV, JOINT } from './rig.ts';
 
 type F = THREE.Node<'float'>;
 type V = THREE.Node<'vec3'>;
@@ -29,6 +42,11 @@ function angles() {
     /** arm spread about z */
     armLz: f(),
     armRz: f(),
+    /** elbow flex (forearm forward / up) and knee flex (shin back), rad */
+    elbowL: f(),
+    elbowR: f(),
+    kneeL: f(),
+    kneeR: f(),
     /** upper body forward lean and side roll, about the hips pivot */
     lean: f(),
     roll: f(),
@@ -43,6 +61,16 @@ function angles() {
   };
 }
 export type PoseAngles = ReturnType<typeof angles>;
+
+/**
+ * Knees for a stride where `legL = sin(ph) × k` (positive = back): each knee folds while its leg swings forward,
+ * `swing` at most, and keeps `base` when planted.
+ */
+export function strideKnees(A: PoseAngles, ph: F, swing: number, base = 0.12): void {
+  const c = cos(ph);
+  A.kneeL.assign(smoothstep(0, 1, c.negate()).mul(swing).add(base));
+  A.kneeR.assign(smoothstep(0, 1, c).mul(swing).add(base));
+}
 
 /** A Crowd instance's `push` animation inputs: phase, mode, time in mode, variation. */
 export interface CrowdAnim {
@@ -77,8 +105,9 @@ function applyPose(A: PoseAngles, piv: readonly Vec3[], p0: V, n0: V): [V, V] {
     pv(2),
     select(isArmR, pv(3), select(isLegL, pv(4), select(isLegR, pv(5), select(isHead, pv(1), vec3(0))))),
   );
-  let p = rotX(rotZ(p0.sub(pivot), az), ax).add(pivot);
-  let n = rotX(rotZ(n0, az), ax);
+  const [p1, n1] = limbBend(A, part, piv, p0, n0);
+  let p = rotX(rotZ(p1.sub(pivot), az), ax).add(pivot);
+  let n = rotX(rotZ(n1, az), ax);
   [p, n] = capeBend(A, part, p, n);
   const upper = part.lessThan(3.5).or(part.greaterThan(5.5));
   const lean = select(upper, A.lean, 0);
@@ -88,6 +117,24 @@ function applyPose(A: PoseAngles, piv: readonly Vec3[], p0: V, n0: V): [V, V] {
   p = rotX(p, A.fall);
   n = rotX(n, A.fall);
   return [vec3(p.x, p.y.sub(A.sink), p.z), n];
+}
+
+/** Half the height over which a limb tube bends at the elbow or knee (the bend is spread like skin, not hinged). */
+const BEND_SPAN = 0.05;
+/** Elbows and knees: limb vertices below the joint turn about it; the held weapon goes with the right forearm. */
+function limbBend(A: PoseAngles, part: F, piv: readonly Vec3[], p0: V, n0: V): [V, V] {
+  const el = uniform(new THREE.Vector3(...(piv[6] ?? JOINT.el(1))));
+  const kn = uniform(new THREE.Vector3(...(piv[7] ?? JOINT.kn(1))));
+  const isArm = part.greaterThan(1.5).and(part.lessThan(3.5));
+  const isWeapon = part.greaterThan(5.5).and(part.lessThan(6.5));
+  const isLeg = part.greaterThan(3.5).and(part.lessThan(5.5));
+  const elbow = select(part.lessThan(2.5), A.elbowL, A.elbowR).negate();
+  const knee = select(part.lessThan(4.5), A.kneeL, A.kneeR);
+  const bend = select(isArm.or(isWeapon), elbow, select(isLeg, knee, 0));
+  const j = select(isLeg, kn, el);
+  const below = smoothstep(j.y.sub(BEND_SPAN), j.y.add(BEND_SPAN), p0.y).oneMinus();
+  const a = bend.mul(select(isWeapon, 1, below));
+  return [rotX(p0.sub(j), a).add(j), rotX(n0, a)];
 }
 
 const CAPE_LEN = 1.3;
@@ -103,7 +150,8 @@ function capeBend(A: PoseAngles, part: F, p: V, n: V): [V, V] {
 
 /**
  * `positionNode` for a Crowd material: `pose` sets the angles from the instance's anim inputs, the figure's parts
- * turn about `piv` (hips, neck, shoulder L / R, hip L / R), then the instance's yaw, scale and position apply.
+ * turn about `piv` (hips, neck, shoulder L / R, hip L / R, then optionally elbow and knee height: default JOINT),
+ * forearms and shins bend at the elbows and knees, then the instance's yaw, scale and position apply.
  */
 export function crowdPosition(piv: readonly Vec3[], pose: (A: PoseAngles, anim: CrowdAnim) => void): V {
   return Fn(() => {

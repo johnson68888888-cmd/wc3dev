@@ -2,7 +2,7 @@
 import { FIG_COL, type Figure } from '@wc3dev/figure';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 
-/** Rig pivots of the fatty (wider shoulders and hips than FIG_PIV). */
+/** Rig pivots of the fatty (wider shoulders and hips than FIG_PIV), then its elbow and knee heights. */
 export const FPIV: Vec3[] = [
   [0, 1.05, 0],
   [0, 1.75, 0.15],
@@ -10,6 +10,8 @@ export const FPIV: Vec3[] = [
   [-0.5, 1.6, 0],
   [0.21, 0.9, 0],
   [-0.21, 0.9, 0],
+  [0, 1.21, 0.02],
+  [0, 0.5, 0.02],
 ];
 /** Torn overalls of the fatty. */
 const OVERALLS: Rgb = [0.07, 0.08, 0.1];

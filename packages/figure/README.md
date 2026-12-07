@@ -33,4 +33,6 @@ pivots `FIG_PIV`, joint positions `F.J`, colours `FIG_COL` (`F.C`); facing +z, 1
 GPU crowds: `new Crowd(geo, mat, max, { shadow?: false | lowGeo })` (`.group` into the scene); per frame
 `begin()`, per member fill `next` (x, y, z, yaw, s, ph, mode, mt, vr, r, g, b) and `add()`, `end()`: one draw call.
 Its material's `positionNode = crowdPosition(pivots, (A, { ph, mode, mt, vr }) => A.legL.assign(sin(ph)) …)`:
-the game's gaits assign `PoseAngles` (legs, arms, lean, roll, head, fall, sink) from the members' inputs.
+the game's gaits assign `PoseAngles` (legs, arms, elbows, knees, lean, roll, head, fall, sink, cape) from the members'
+inputs; forearms (with the weapon) and shins bend softly at the elbow / knee (pivots 6 / 7, default `JOINT`).
+`strideKnees(A, ph, swing, base)` folds each knee while its leg swings forward.
