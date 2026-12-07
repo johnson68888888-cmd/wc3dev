@@ -50,7 +50,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   (clear / rain / snow / fog) are view-only parts of the map spec (`weather-view.ts`). The start menu is a lobby
   (`hud/lobby.tsx`): seed, size, water, relief, biome, weather, a preview laid out in `preview-worker.ts`. Hero: the
   altar (`BDEF.altar`, `trains` drives the card; the `shop` building sells items) summons one 守夜人
-  (`train.ts`: one alive or queued, cheaper revival); `hero.ts` derives its def from level and items (`heroDef`), levels from kills nearby, and runs the
+  (`train.ts`: one alive or queued, cheaper revival); `hero.ts` derives its def from level and items (`heroDef`),
+  levels from kills nearby, and runs the
   6-slot inventory (buy / sell near a shop, use, move; `data/items.ts`); `G.hero` is saved. Skills (`hero-skills.ts`,
   `data/skills.ts`): a point per level, four skills of 3 levels (pierce line, flare patch with slow, aura, instinct
   adding crit odds), the ultimate (dawn: damage, stun via zombie `stun` / `slow` columns, heal) learnt by level, talent
