@@ -4,6 +4,7 @@ import { Kit } from '@wc3dev/kit';
 import { tubeGeo, xf } from '@wc3dev/procgeo';
 import { type ModelPart, mergeLayers } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
+import { ALTAR_BRAZIER, altarModel } from './altar-model.ts';
 import { M, SURF_LAYER, SURF_MAT } from './materials.ts';
 import { TOWER_BRAZIER, towerModel } from './tower-model.ts';
 import { LAYER_ATTR } from './tri-mat.ts';
@@ -195,6 +196,7 @@ const MODELS: Record<string, (k: Kit) => void> = {
     k.sack({ p: [1.75, 0.75, -1.7], s: 0.2, mat: 'burlap', seed: 6 });
     k.put('burlap', xf(new THREE.SphereGeometry(0.11, 8, 6), [1.75, 1.33, -1.7]));
   },
+  altar: altarModel,
 };
 function ballistaModel(k: Kit): void {
   k.foundation({ w: 2.9, d: 2.9, h: 1.0, block: 0.62, seed: 5 });
@@ -222,6 +224,7 @@ export interface FlameMount {
 export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = {
   cc: [-1, 1].map((s) => ({ x: s * CC_BRAZIER.x, y: 0.8, z: CC_BRAZIER.z, s: 0.7, lit: true })),
   tower: [{ ...TOWER_BRAZIER, y: TOWER_BRAZIER.y + 0.15, s: 0.45, lit: false }],
+  altar: [{ ...ALTAR_BRAZIER, s: 0.55, lit: true }],
 };
 
 const MODEL_CACHE = new Map<string, ModelPart[]>();

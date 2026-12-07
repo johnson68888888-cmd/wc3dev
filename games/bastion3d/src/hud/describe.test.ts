@@ -2,9 +2,10 @@
 import { expect, test } from 'vitest';
 import { BDEF, BLD_RULES } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
+import { IDEF } from '../data/items.ts';
 import { UDEF } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
-import { buildingInfo, ORDER_NAME, soldierRows, zombieRows } from './describe.ts';
+import { buildingInfo, itemTip, ORDER_NAME, soldierRows, zombieRows } from './describe.ts';
 import { trainKey } from './hotkeys.ts';
 
 test('building and soldier texts are built from the data tables', () => {
@@ -15,9 +16,10 @@ test('building and soldier texts are built from the data tables', () => {
   expect(buildingInfo(BDEF.saw)).toContain(`${BLD_RULES.sawReach} 米内`);
   expect(buildingInfo(BDEF.tower)).toContain(`射程 ${BDEF.tower.range}，伤害 ${BDEF.tower.dmg}`);
   expect(buildingInfo(BDEF.ballista)).toContain(`溅射 ${BDEF.ballista.splash} 米`);
+  BDEF.barracks.trains.forEach((k, i) => {
+    expect(buildingInfo(BDEF.barracks)).toContain(`${UDEF[k].name}（${trainKey(i)}）`);
+  });
   for (const u of Object.values(UDEF)) {
-    expect(trainKey(u.key)).not.toBe('');
-    expect(buildingInfo(BDEF.barracks)).toContain(`${u.name}（${trainKey(u.key)}）`);
     expect(Object.fromEntries(soldierRows(u, 3, 'hold'))).toMatchObject({
       攻击: u.dmg,
       射程: u.range,
@@ -40,4 +42,10 @@ test('zombie stats: attack on buildings shows only when it differs; dormant zomb
 
 test('every order kind has its own name', () => {
   expect(new Set(Object.values(ORDER_NAME)).size).toBe(Object.keys(ORDER_NAME).length);
+});
+
+test('item tips come from the item table', () => {
+  expect(itemTip(IDEF.sword)).toBe(`攻击 +${IDEF.sword.dmg}（携带即生效）`);
+  expect(itemTip(IDEF.gloves)).toContain('攻速 +25%');
+  expect(itemTip(IDEF.potion)).toContain(`恢复 ${IDEF.potion.heal} 生命`);
 });

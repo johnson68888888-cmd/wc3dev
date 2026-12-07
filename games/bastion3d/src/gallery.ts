@@ -34,13 +34,14 @@ window.__gallery = (): void => {
     ['tower', -1.5, 6],
     ['ballista', 2, 6],
     ['barracks', 6, 6],
+    ['altar', 10.5, 6],
   ] as const)
     placeBuilding(k, x, z, true);
   for (let i = 0; i < 4; i++) {
     placeBuilding('wall', -9 + i, 10, true);
     placeBuilding('swall', -5 + i, 10, true);
   }
-  (['ranger', 'sniper', 'ranger', 'sniper'] as const).forEach((k, i) => {
+  (['ranger', 'sniper', 'hero', 'ranger', 'sniper'] as const).forEach((k, i) => {
     const s = uSpawn(k, -0.5 + i * 1.1, 11);
     s.yaw = 0.25;
   });

@@ -1,6 +1,7 @@
-// HUD icons: one stroked 26×26 SVG per building, order, action, resource and portrait.
+// HUD icons: one stroked 26×26 SVG per building, unit, item, order, action, resource.
 import type { JSX } from 'preact';
 import type { BuildingKey } from '../data/buildings.ts';
+import type { ItemKey } from '../data/items.ts';
 import type { UnitKey } from '../data/units.ts';
 
 const p = (d: string) => (): JSX.Element => <path d={d} />;
@@ -20,6 +21,7 @@ const PATHS = {
   tower: p('M8 22 L10 10 M18 22 L16 10 M7 10 H19 V6 H7 Z M9 6 L13 2 L17 6 M9 16 H17'),
   ballista: p('M4 21 H22 M8 21 V17 H18 V21 M5 10 Q13 16 21 10 M13 17 V8 M13 5 L13 8 M11 7 L13 4 L15 7'),
   barracks: p('M4 21 V12 L13 6 L22 12 V21 Z M10 21 V16 H16 V21 M20 6 V2 L24 4 L20 6'),
+  altar: p('M4 22 H22 M6 22 V18 H20 V22 M8 18 V14 H18 V18 M13 14 V10 M10.5 7 Q13 2 15.5 7 Q13 11 10.5 7'),
   // soldiers
   ranger: p('M8 4 Q19 13 8 22 M8 4 V22 M4 13 H21 M18 10 L21 13 L18 16'),
   sniper: () => (
@@ -28,6 +30,22 @@ const PATHS = {
       <path d="M13 3 V9 M13 17 V23 M3 13 H9 M17 13 H23" />
     </>
   ),
+  hero: p('M5 11 L8 6 L11 9 L13 4 L15 9 L18 6 L21 11 Z M7 11 V14 H19 V11 M9 22 L13 14 L17 22 M13 18 V22'),
+  // items
+  sword: p('M4 22 L16 10 M14 6 L20 6 L20 12 M12 14 L8 10 M6 18 L8 20'),
+  armor: p('M8 4 L13 7 L18 4 L22 8 L19 11 V22 H7 V11 L4 8 Z M13 7 V22 M7 15 H19'),
+  boots: p('M8 3 H14 V15 L21 18 V22 H6 V17 Z M8 9 H14 M3 10 H6 M2 14 H6'),
+  scope: () => (
+    <>
+      <circle cx="13" cy="15" r="5" />
+      <circle cx="13" cy="15" r="1.5" />
+      <path d="M13 3 V7 M9 5 L13 3 L17 5" />
+    </>
+  ),
+  gloves: p(
+    'M7 22 V12 V6 Q8.5 4.5 10 6 V11 V4 Q11.5 2.5 13 4 V11 V5 Q14.5 3.5 16 5 V13 L19 10 Q21 10 20 13 L16 20 V22',
+  ),
+  potion: p('M10 3 H16 M11 3 V9 L6 17 Q5 22 10 22 H16 Q21 22 20 17 L15 9 V3 M8 15 H18'),
   zombie: () => (
     <>
       <path d="M6 13 A7 7 0 1 1 20 13 V17 L17 18 V22 H9 V18 L6 17 Z M11 22 V19.5 M15 22 V19.5" />
@@ -72,7 +90,7 @@ const PATHS = {
   ),
   pop: p('M6 15 A7 7 0 0 1 20 15 V17 H6 Z M13 8 V5 M3 21 Q13 17 23 21'),
   kills: p('M5 5 L21 21 M21 5 L5 21 M3.5 9.5 L9.5 3.5 M16.5 3.5 L22.5 9.5'),
-} as const satisfies Record<BuildingKey | UnitKey, () => JSX.Element> & Record<string, () => JSX.Element>;
+} as const satisfies Record<BuildingKey | UnitKey | ItemKey, () => JSX.Element> & Record<string, () => JSX.Element>;
 
 export type IconName = keyof typeof PATHS;
 

@@ -13,7 +13,7 @@ import { ANIM } from './anim-mode.ts';
 import { bossDied } from './boss-state.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
-import { G } from './game-state.ts';
+import { G, heroXp } from './game-state.ts';
 import { cellX, cellZ, N } from './grid.ts';
 import type { ZombieId } from './ids.ts';
 import { SR } from './sim-rng.ts';
@@ -237,5 +237,6 @@ export function zKill(i: number): void {
   Z.mt[i] = 0;
   Z.hp[i] = 0;
   G.kills++;
+  heroXp(Z.x[i], Z.z[i], ZT[Z.type[i]].hp);
   if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
 }

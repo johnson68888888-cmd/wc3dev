@@ -1,0 +1,80 @@
+// Hero selection panel (WC3): level and xp bar, stats, and the six-slot inventory. Click uses an item, Shift+click
+// sells it at an altar nearby, right click picks it up and the next click on a slot puts it there.
+import type { JSX } from 'preact';
+import { HERO } from '../data/hero.ts';
+import { IDEF } from '../data/items.ts';
+import { G } from '../game-state.ts';
+import type { Soldier } from '../units.ts';
+import { moveItemTo, sellItem, useItem } from './actions.ts';
+import { itemTip, soldierRows } from './describe.ts';
+import { Icon } from './icons.tsx';
+import { Act, HpLine, Portrait, StatRows } from './parts.tsx';
+import { heldItem } from './state.ts';
+
+/** XP into the current level over what the level needs (both 1 at the top level). */
+function xpProgress(): [number, number] {
+  const lv = G.hero.level;
+  if (lv >= HERO.maxLevel) return [1, 1];
+  const from = lv > 1 ? HERO.xpTo[lv - 2] : 0;
+  return [G.hero.xp - from, HERO.xpTo[lv - 1] - from];
+}
+
+function slotClick(i: number, shift: boolean): void {
+  const from = heldItem.value;
+  heldItem.value = -1;
+  if (from >= 0) {
+    if (from !== i) moveItemTo(from, i);
+  } else if (shift) sellItem(i);
+  else useItem(i);
+}
+
+function slotPick(e: MouseEvent, i: number): void {
+  e.preventDefault();
+  heldItem.value = heldItem.value === i || !G.hero.items[i] ? -1 : i;
+}
+
+function Inventory(): JSX.Element {
+  return (
+    <div id="inv" class="inv">
+      {G.hero.items.map((k, i) => {
+        const tip = k ? `${IDEF[k].name}：${itemTip(IDEF[k])}` : '空';
+        const cls = heldItem.value === i ? 'slot held' : 'slot';
+        return (
+          <Act
+            // the slot index is the identity
+            key={i}
+            act="slot"
+            class={cls}
+            data-slot={i}
+            data-item={k ?? ''}
+            title={`${tip}（点击使用 · Shift+点击 出售 · 右键 拿起）`}
+            onClick={(e) => slotClick(i, e.shiftKey)}
+            onContextMenu={(e) => slotPick(e, i)}
+          >
+            {k && <Icon name={k} />}
+          </Act>
+        );
+      })}
+    </div>
+  );
+}
+
+export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
+  const [xp, need] = xpProgress();
+  return (
+    <>
+      <Portrait icon="hero">
+        <h3>
+          {s.def.name}
+          <small class="lv">{G.hero.level} 级</small>
+        </h3>
+        <HpLine hp={s.hp} mhp={s.def.hp} />
+        <div class="xp" title={`经验 ${G.hero.xp}`}>
+          <i style={{ width: `${((xp / need) * 100).toFixed(0)}%` }} />
+        </div>
+        <StatRows rows={soldierRows(s.def, s.kills, s.order.kind)} />
+      </Portrait>
+      <Inventory />
+    </>
+  );
+}

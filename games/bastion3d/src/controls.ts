@@ -9,7 +9,6 @@ import { BLD } from './buildings.ts';
 import { CAM, camFocus, camPan, camZoomTo, groundAt, input } from './camera.ts';
 import { BINDINGS } from './data/bindings.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef } from './data/buildings.ts';
-import { TRAIN_ORDER } from './data/units.ts';
 import { CAMERA } from './data/view.ts';
 import { HALF } from './grid.ts';
 import {
@@ -183,8 +182,8 @@ input.on({
   cancel: live(cancel),
   demolish: live(demolishSelected),
   train: live((g) => {
-    const kind = TRAIN_ORDER[keyIndex('train', g)];
-    if (kind && mainBuilding()?.def.key === 'barracks') trainSelected(kind);
+    const kind = mainBuilding()?.def.trains?.[keyIndex('train', g)];
+    if (kind) trainSelected(kind);
   }),
   repair: live(repairSelected),
   upgrade: live(upgradeSelected),

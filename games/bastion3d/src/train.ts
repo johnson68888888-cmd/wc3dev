@@ -1,0 +1,65 @@
+// Training at the barracks and the altar: queue rules and costs, the one-hero rule, units walking to the rally point.
+
+import { setOrder } from '@wc3dev/rts/sim';
+import { BLD, type Building } from './buildings.ts';
+import { BLD_RULES, type Cost } from './data/buildings.ts';
+import { HERO } from './data/hero.ts';
+import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
+import { E, EV } from './events.ts';
+import { G } from './game-state.ts';
+import { heroSpawned, heroUnit } from './hero.ts';
+import { SR } from './sim-rng.ts';
+import { popUsed, UNIT_KEYS, uGo, uSpawn } from './units.ts';
+
+/** The hero was summoned and is dead now: the altar revives it. */
+export const heroFallen = (): boolean => G.hero.summoned && !heroUnit();
+
+/** What a unit costs now: a fallen hero's revival costs HERO.revive of its summon. */
+export function trainCost(def: UnitDef): Cost {
+  if (!(def.hero && heroFallen())) return def;
+  return { gold: Math.round(def.gold * HERO.revive), wood: Math.round(def.wood * HERO.revive) };
+}
+
+/** The hero is alive or on its way out of an altar. */
+function heroTaken(): boolean {
+  return !!heroUnit() || BLD.some((b) => b.alive && b.queue.some((k) => UDEF[k].hero));
+}
+
+/** Why building b can't train a `key` unit now, or ''. */
+export function trainCheck(b: Building | undefined, key: string): string {
+  const def: UnitDef | undefined = UDEF[key as UnitKey];
+  if (!def || !b?.alive || !b.done || !b.def.trains?.includes(def.key)) return '无法训练';
+  if (b.queue.length >= BLD_RULES.queue) return '队列已满';
+  if (def.hero && heroTaken()) return '英雄只能有一位';
+  const c = trainCost(def);
+  if (G.gold < c.gold || G.wood < c.wood) return '资源不足';
+  if (popUsed() + def.pop > G.popCap) return '人口不足，请建造民居';
+  return '';
+}
+
+export function trainApply(b: Building, key: UnitKey): void {
+  const c = trainCost(UDEF[key]);
+  G.gold -= c.gold;
+  G.wood -= c.wood;
+  b.queue.push(key);
+}
+
+/** The head of each queue comes out when done and walks to the rally point. */
+export function trainStep(dt: number): void {
+  for (const b of BLD) {
+    if (!b.alive || !b.done || !b.queue.length) continue;
+    const def = UDEF[b.queue[0]];
+    b.qt += dt;
+    if (b.qt < def.bt) continue;
+    b.queue.shift();
+    b.qt = b.queue.length ? b.qt - def.bt : 0; // the next unit keeps the step overshoot
+    const front = b.z + b.def.w / 2;
+    const s = uSpawn(def.key, b.x, front + BLD_RULES.doorOut);
+    if (def.hero) heroSpawned(s);
+    const rx = b.rally ? b.rally[0] : b.x + (SR.units() - 0.5) * BLD_RULES.rallySpread;
+    const rz = b.rally ? b.rally[1] : front + BLD_RULES.rallyAhead + SR.units() * BLD_RULES.rallyDepth;
+    setOrder(s.order, 'attack', rx, rz, s.x, s.z);
+    uGo(s);
+    EV.emit(E.trained, s.x, 0, s.z, 0, UNIT_KEYS.indexOf(def.key));
+  }
+}

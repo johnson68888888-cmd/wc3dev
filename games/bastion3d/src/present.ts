@@ -5,6 +5,7 @@ import { camShake, inView } from './camera.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { EVENT_FX, EVENT_PICK, type FxRecipe, PRESENT } from './data/event-fx.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
+import { IDEF } from './data/items.ts';
 import { UDEF } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { TEST } from './env.ts';
@@ -12,6 +13,7 @@ import { E, EV } from './events.ts';
 import { fxCrack, fxDebris, fxDecal, fxFlash, fxShock } from './fx.ts';
 import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
+import { ITEM_KEYS } from './hero.ts';
 import { bossShown, endResult, msg } from './hud/state.ts';
 import { fxBlood, fxDust, fxSparks, R } from './particles.ts';
 import { Snd } from './sound.ts';
@@ -62,7 +64,23 @@ ON[E.soldierRise] = (x, y, z) => {
   msg('一名士兵倒下，化作了行尸', 'warn');
 };
 ON[E.sniperShot] = (x, y, z) => play(EVENT_FX.sniperShot, x, y, z);
-ON[E.trained] = (_x, _y, _z, _v, kind) => msg(`${UDEF[UNIT_KEYS[kind]].name}训练完成`, 'good');
+ON[E.trained] = (_x, _y, _z, _v, kind) => {
+  const d = UDEF[UNIT_KEYS[kind]];
+  msg(d.hero ? `英雄${d.name}已就位` : `${d.name}训练完成`, 'good');
+};
+ON[E.heroLevel] = (x, y, z, lv) => {
+  play(EVENT_FX.heroLevel, x, y, z);
+  msg(`${UDEF.hero.name}升到了 ${lv} 级`, 'good');
+};
+ON[E.heroFell] = (x, y, z) => {
+  play(EVENT_FX.heroFell, x, y, z);
+  msg(`${UDEF.hero.name}阵亡了，可在英雄祭坛复活`, 'bad');
+};
+ON[E.heroHeal] = (x, y, z) => play(EVENT_FX.heroHeal, x, y, z);
+ON[E.itemTrade] = (x, y, z, item, bought) => {
+  play(EVENT_FX.itemTrade, x, y, z);
+  msg(`${bought ? '购买' : '出售'}了${IDEF[ITEM_KEYS[item]].name}`);
+};
 ON[E.projFired] = (_x, _y, _z, scale) =>
   Snd.twang(scale > EVENT_PICK.twang.bigScale ? EVENT_PICK.twang.big : EVENT_PICK.twang.small);
 ON[E.splash] = (x, _y, z, r) => play(EVENT_FX.splash, x, 0, z, r);

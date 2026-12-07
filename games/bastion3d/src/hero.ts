@@ -1,0 +1,147 @@
+// Hero (data/hero.ts): stats from level and carried items, level-ups, the six-slot inventory, altar shopping.
+import { BLD, type Building } from './buildings.ts';
+import { HERO } from './data/hero.ts';
+import { IDEF, type ItemDef, type ItemKey } from './data/items.ts';
+import { UDEF, type UnitDef } from './data/units.ts';
+import { E, EV } from './events.ts';
+import { G } from './game-state.ts';
+import { SOL, type Soldier } from './units.ts';
+
+/** Item kinds in IDEF order (event payloads carry the index). */
+export const ITEM_KEYS = Object.keys(IDEF) as ItemKey[];
+
+/** The hero's stats now: base, plus its levels, plus what it carries. */
+export function heroDef(): UnitDef {
+  const base = UDEF.hero;
+  const lv = G.hero.level - 1;
+  const d: UnitDef = { ...base, hp: base.hp + lv * HERO.perLevel.hp, dmg: base.dmg + lv * HERO.perLevel.dmg };
+  for (const k of G.hero.items) {
+    if (!k) continue;
+    const it = IDEF[k];
+    d.hp += it.hp ?? 0;
+    d.dmg += it.dmg ?? 0;
+    d.range += it.range ?? 0;
+    d.spd += it.spd ?? 0;
+    d.rate *= it.rate ?? 1;
+  }
+  return d;
+}
+
+/** The living hero, if any. */
+export function heroUnit(): Soldier | undefined {
+  const s = G.hero.slot >= 0 ? SOL[G.hero.slot] : undefined;
+  return s?.alive && s.def.hero ? s : undefined;
+}
+
+/** Re-derives the hero's stats; its health moves by as much as its maximum did. */
+function refresh(): void {
+  const s = heroUnit();
+  if (!s) return;
+  const d = heroDef();
+  s.hp = Math.max(1, Math.min(d.hp, s.hp + d.hp - s.def.hp));
+  s.def = d;
+}
+
+/** A summoned or revived hero walks out of the altar. */
+export function heroSpawned(s: Soldier): void {
+  const h = G.hero;
+  h.summoned = true;
+  h.slot = s.slot;
+  h.x = s.x;
+  h.z = s.z;
+  s.def = heroDef();
+  s.hp = s.def.hp;
+}
+
+/** Per step: notices a fallen hero, follows where it stands (kill xp), applies level-ups. */
+export function heroStep(): void {
+  const h = G.hero;
+  if (h.slot < 0) return;
+  const s = SOL[h.slot];
+  if (!s?.alive) {
+    h.slot = -1;
+    if (s) EV.emit(E.heroFell, s.x, 0, s.z);
+    return;
+  }
+  h.x = s.x;
+  h.z = s.z;
+  const lv = h.level;
+  while (h.level < HERO.maxLevel && h.xp >= HERO.xpTo[h.level - 1]) h.level++;
+  if (h.level === lv) return;
+  refresh();
+  s.hp = s.def.hp; // a level-up heals fully (WC3)
+  EV.emit(E.heroLevel, s.x, 0, s.z, h.level);
+}
+
+/** An altar the hero stands near: within shopR m of its footprint. */
+function nearAltar(s: Soldier): Building | undefined {
+  const near = (b: Building): boolean => Math.max(Math.abs(s.x - b.x), Math.abs(s.z - b.z)) <= b.def.w / 2 + HERO.shopR;
+  return BLD.find((b) => b.alive && b.done && b.def.shop && near(b));
+}
+
+/** Why the hero can't trade now, or ''. */
+function tradeCheck(): string {
+  const s = heroUnit();
+  if (!s) return '没有英雄';
+  return nearAltar(s) ? '' : '英雄需要在祭坛附近';
+}
+
+/** Why the hero can't buy item `key` now, or ''. */
+export function buyCheck(key: string): string {
+  const it: ItemDef | undefined = IDEF[key as ItemKey];
+  if (!it) return '没有这件物品';
+  const why = tradeCheck();
+  if (why) return why;
+  if (!G.hero.items.includes(null)) return '背包已满';
+  return G.gold < it.gold ? '金币不足' : '';
+}
+
+export function buyApply(key: ItemKey): void {
+  G.gold -= IDEF[key].gold;
+  G.hero.items[G.hero.items.indexOf(null)] = key;
+  refresh();
+  EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(key), 1);
+}
+
+const itemAt = (slot: number): ItemKey | null => G.hero.items[slot] ?? null;
+
+/** Why the hero can't sell the item in `slot` now, or ''. */
+export function sellCheck(slot: number): string {
+  return itemAt(slot) ? tradeCheck() : '这一格是空的';
+}
+
+export function sellApply(slot: number): void {
+  const key = itemAt(slot);
+  if (!key) return;
+  G.gold += Math.floor(IDEF[key].gold * HERO.sell);
+  G.hero.items[slot] = null;
+  refresh();
+  EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(key), 0);
+}
+
+/** Why the hero can't use the item in `slot` now, or ''. Equipment works while carried; potions are drunk. */
+export function useCheck(slot: number): string {
+  const key = itemAt(slot);
+  if (!key) return '这一格是空的';
+  const s = heroUnit();
+  if (!s) return '没有英雄';
+  if (!IDEF[key].heal) return '装备携带即生效';
+  return s.hp >= s.def.hp ? '生命已满' : '';
+}
+
+export function useApply(slot: number): void {
+  const s = heroUnit();
+  const key = itemAt(slot);
+  if (!s || !key) return;
+  const before = s.hp;
+  s.hp = Math.min(s.def.hp, s.hp + (IDEF[key].heal ?? 0));
+  G.hero.items[slot] = null;
+  EV.emit(E.heroHeal, s.x, 0, s.z, s.hp - before);
+}
+
+/** Moves the item in slot `from` to slot `to`, swapping with what is there. */
+export function moveItem(from: number, to: number): void {
+  const it = G.hero.items;
+  [it[from], it[to]] = [it[to], it[from]];
+}
+export const slotOk = (n: number): boolean => Number.isInteger(n) && n >= 0 && n < HERO.slots;

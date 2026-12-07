@@ -34,6 +34,8 @@ export const mapChoice = signal<MapSpec>(DEFAULT_MAP);
 export const starting = signal(false);
 /** the build menu is open: the build keys pick a building instead of recalling a control group */
 export const buildMenu = signal(false);
+/** The hero's inventory slot picked up to move (right click), or -1. */
+export const heldItem = signal(-1);
 /** an order waiting for its target: the next left click gives it, right click or Esc drops it */
 export const aim = signal<PointOrder | null>(null);
 /** box select rectangle in screen px while dragging, else null */

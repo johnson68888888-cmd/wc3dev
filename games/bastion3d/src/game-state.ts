@@ -1,5 +1,7 @@
 // Game state shared by every sim module: resources, wave clock, win / lose flags; no sim imports (a leaf).
 import { ECO_TICK, FIRST_WAVE, START, WAVES } from './data/game.ts';
+import { HERO } from './data/hero.ts';
+import type { ItemKey } from './data/items.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { E, EV } from './events.ts';
 import type { ZombieId } from './ids.ts';
@@ -10,6 +12,21 @@ interface Spawn {
   side: number;
   type: ZType;
   t: number;
+}
+
+/** The hero across lives (hero.ts): level, xp and items stay when it falls; `slot` is its SOL index while alive. */
+function freshHero() {
+  return {
+    level: 1,
+    xp: 0,
+    items: Array<ItemKey | null>(HERO.slots).fill(null),
+    /** summoned at least once (then the altar revives it, cheaper) */
+    summoned: false,
+    slot: -1,
+    /** where it stands, for kill xp (zombies.ts) */
+    x: 0,
+    z: 0,
+  };
 }
 
 /** Everything a new game resets. */
@@ -47,6 +64,7 @@ export function freshState(diff: number, seed: number, map: MapSpec) {
     bossSide: 0,
     /** wave zombies still alive once the final wave and boss are out */
     waveLeft: 0,
+    hero: freshHero(),
   };
 }
 
@@ -59,6 +77,13 @@ export function callWaveNow(): void {
   if (G.wave >= WAVES || G.over) return;
   G.nextWave = G.time;
   G.warned = true;
+}
+
+/** A zombie of full health `hp` died at (x, z): the living hero within xpRange earns xp from it. */
+export function heroXp(x: number, z: number, hp: number): void {
+  const h = G.hero;
+  if (h.slot < 0 || h.level >= HERO.maxLevel || Math.hypot(x - h.x, z - h.z) > HERO.xpRange) return;
+  h.xp += Math.round(hp * HERO.xpPerHp);
 }
 
 export function gameOver(win: boolean): void {

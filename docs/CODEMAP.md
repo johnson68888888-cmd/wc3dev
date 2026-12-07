@@ -229,6 +229,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 ## games/bastion3d
 - `games/bastion3d/index.html` page: canvas, `#hud` root, loading screen, loads `src/main.ts`.
 - `games/bastion3d/DESIGN.md` gameplay, numbers (checked against data by design.test.ts), controls, tech notes (Chinese)
+- `games/bastion3d/e2e/hero.spec.ts` Playwright: altar summons one hero, the card sells items, inventory use / sell / move.
 - `games/bastion3d/e2e/leak.spec.ts` restart rounds must not grow renderer.info.memory (geometries, buffers, textures).
 - `games/bastion3d/e2e/lobby.spec.ts` lobby: map rows and seed update the preview, start builds the picked map, end screen 换地图.
 - `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
@@ -237,6 +238,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/e2e/view.ts` e2e helpers: open paused with the camera settled, project world points to the screen.
 - `games/bastion3d/e2e/determinism.spec.ts` Playwright: same seed + commands give the same state hash; replaying the command log reproduces a game.
 - `games/bastion3d/e2e/save.spec.ts` Playwright: K saves to IndexedDB, L loads, the menu offers to continue after a reload.
+- `games/bastion3d/src/altar-model.ts` hero altar model (Kit): dais, glowing runes, brazier, obelisks, banners.
 - `games/bastion3d/src/anim-mode.ts` ANIM: soldier / zombie animation modes, shared by the sim stores and the crowd shader.
 - `games/bastion3d/src/bake-alpha.ts` alpha-card patterns (TSL): fir needles, grass blades, blood splat.
 - `games/bastion3d/src/bake-build.ts` building surface patterns (TSL): planks, timber, bark, bricks, shingles, thatch, plaster, woven cloth.
@@ -257,10 +259,15 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/commands.ts` player command table (build, demolish, order, halt, attack, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
+- `games/bastion3d/src/data/hero.ts` hero numbers (HERO): levels and xp, revive cost, inventory slots, shop range, sell refund.
+- `games/bastion3d/src/data/items.ts` items the altar sells (IDEF): price and stat bonuses or heal; shop order.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: gaits per kind for crowdPosition, skin, veins, eyes, rim.
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs).
 - `games/bastion3d/src/fatty-model.ts` fatty zombie figure and its wide rig pivots (FPIV).
+- `games/bastion3d/src/hero.test.ts` Vitest: one hero, fall and revive, xp and levels, shopping, potions and slots, save.
+- `games/bastion3d/src/hero.ts` hero rules: derived stats from level and items, xp and levels, fall, buy / sell / use / move items.
+- `games/bastion3d/src/hud/hero-panel.tsx` hero panel: portrait, level, hp and xp bars, stats, the 6-slot inventory.
 - `games/bastion3d/src/soldier-models.ts` soldier figures: ranger, sniper (shared faction look).
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrades, repair, tower / ballista shots (SHOTS), BLD_RULES.
@@ -269,7 +276,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/game.ts` game numbers: start resources and rangers, economy tick, wave schedule and mix, dormant groups, projectile flight (FLIGHT).
 - `games/bastion3d/src/data/map.ts` map numbers: world seed, forest layout (density, camp clearing, lone trees, border), groves near the camp.
 - `games/bastion3d/src/data/terrain.ts` terrain look: ground grid (GROUND), hills, ground shading, roads, forest cells / LOD (FOREST_CELLS), wind sway, grass tufts, decorative rocks, per-cell ground maps (SITE).
-- `games/bastion3d/src/data/units.ts` soldier numbers (UDEF): cost, hp, weapon, training time; shared behaviour (SOLDIER).
+- `games/bastion3d/src/data/units.ts` soldier and hero numbers (UDEF): cost, hp, weapon, training time; shared behaviour (SOLDIER).
 - `games/bastion3d/src/data/view.ts` View-only tuning: detail levels, zombie / soldier drawing, corpse sinking, night stage, unit overlays, flames, building fx, RTS camera, moon shadow box, shake, placement (range ring, soldier pick), minimap, HUD timing and layout (HUD).
 - `games/bastion3d/src/data/weather.ts` biome and weather look: snow cover and frost (SNOW_LOOK), rain / snowfall, fog and wetness per weather (WEATHER_LOOK), wet ground (WET).
 - `games/bastion3d/src/data/zombies.ts` zombie type ids (ZTYPE) and numbers (ZT), behaviour (ZOMBIE: waking, alarm, retarget, corpses) and boss behaviour (BOSS_DEF).
@@ -357,6 +364,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/style/top-bar.css` resource strip, wave plaque, speed / sound controls, boss health bar.
 - `games/bastion3d/src/test-fixtures.ts` helpers for rule tests and selftest: freshGame, runSim, freeNear, findSpot, wallRing.
 - `games/bastion3d/src/tower-model.ts` watchtower model by level: timber frame, platform and roof, level 2 / 3 extras.
+- `games/bastion3d/src/train.ts` training at barracks and the altar: queue checks and costs, the one-hero rule, rally walk.
 - `games/bastion3d/src/tree-geo.ts` tree geometry: fir trunks with alpha-card branch whorls, bare dead tree.
 - `games/bastion3d/src/terrain.test.ts` Terrain rules: cliffs and ramps, plateaus reachable, water / cliff / slope refuse buildings, coast spawns.
 - `games/bastion3d/src/terrain-image.ts` terrainImage: one pixel per cell (trees, water, cliffs, levels, snow tints) for the minimap and the lobby preview.
@@ -366,7 +374,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/unit-orders.test.ts` Vitest: WC3 orders (move ignores zombies, attack-move, hold, stop, patrol, attack one zombie), kill credit.
 - `games/bastion3d/src/unit-step.ts` soldier step: orders (acquire / walk / chase one target / patrol legs), shooting, path following, crowd pushing, infection.
 - `games/bastion3d/src/unit-view.ts` soldier crowds, selection rings (red under a selected zombie), move-order marker.
-- `games/bastion3d/src/units.ts` soldier store: spawning, damage, orders (formation, stop / hold, attack one zombie), barracks training rules.
+- `games/bastion3d/src/units.ts` soldier store: spawning, damage, orders (formation, stop / hold, attack one zombie).
 - `games/bastion3d/src/upgrade.test.ts` Vitest: tower levels (keeping the damage fraction), wall runs to stone (as money allows), demolish refunds.
 - `games/bastion3d/src/upgrade.ts` building levels and upgrades, palisade runs to stone (levels in data/buildings.ts).
 - `games/bastion3d/src/wall-models.ts` wall geometry and instanced meshes, rebuilt when walls change.

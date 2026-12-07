@@ -2,19 +2,19 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { BINDINGS } from '../data/bindings.ts';
-import { BUILD_ORDER } from '../data/buildings.ts';
-import { TRAIN_ORDER } from '../data/units.ts';
+import { BDEF, BUILD_ORDER } from '../data/buildings.ts';
 import { buildKey, cameraHelp, commandHelp, groupKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
 
 test('one key per build-bar building and per trainable soldier', () => {
-  expect(BUILD_ORDER.map(buildKey)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
-  expect(TRAIN_ORDER.map(trainKey)).toEqual(['Z', 'X']);
+  expect(BUILD_ORDER.map(buildKey)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+  expect(BDEF.barracks.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X']);
+  expect(BDEF.altar.trains.map((_, i) => trainKey(i))).toEqual(['Z']);
 });
 
 test('control groups take the digits, building goes through the build menu key', () => {
   expect(BINDINGS.group.map((_, n) => groupKey(n)).join('')).toBe('123456789');
   expect(hotkey('groupSet')).toBe('Ctrl+1');
-  expect(commandHelp).toContain(`${hotkey('buildMenu')} 然后 1–7 建造`);
+  expect(commandHelp).toContain(`${hotkey('buildMenu')} 然后 1–8 建造`);
   expect(commandHelp).toContain('Shift+1–9 加入编队');
   expect(commandHelp).toContain('Ctrl+1–9 重设编队');
 });

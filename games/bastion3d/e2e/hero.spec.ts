@@ -1,0 +1,53 @@
+// Playwright: the hero altar summons one hero; the altar's card sells items; the inventory uses, sells and moves them.
+import { expect, type Page, test } from '@playwright/test';
+import { IDEF } from '../src/data/items.ts';
+import { ev, frames, open, type Pt, project } from './view.ts';
+
+const items = (page: Page): Promise<(string | null)[]> => ev(page, '__dbg.G.hero.items');
+const altarPoint = async (page: Page): Promise<Pt> =>
+  (await project(page, "__dbg.BLD.filter((b) => b.def.key === 'altar').map((b) => [b.x, 0, b.z])"))[0];
+
+/** Runs the sim for `s` seconds without drawing. */
+const run = (page: Page, s: number): Promise<void> =>
+  ev(page, `{ const d = __dbg; for (let i = 0; i < ${s} * d.SIM_HZ; i++) d.simStep(1 / d.SIM_HZ); }`);
+
+test('hero: the altar summons one hero, sells items; the inventory uses, sells and moves them', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  const m = page.mouse;
+  await ev(
+    page,
+    `__dbg.G.gold = 5000; __dbg.G.wood = 5000;
+    const p = __dbg.groundAt(640, 230, new (__dbg.camera.position.constructor)());
+    __dbg.placeBuilding('altar', p.x, p.z, true);`,
+  );
+  await frames(page);
+  await m.click(...(await altarPoint(page)));
+  await page.keyboard.press('KeyZ');
+  await page.keyboard.press('KeyZ'); // the second hero is refused: one at a time
+  expect(await ev(page, "__dbg.BLD.find((b) => b.def.key === 'altar').queue")).toEqual(['hero']);
+
+  await run(page, 20);
+  await frames(page);
+  const gold = await ev<number>(page, '__dbg.G.gold');
+  await page.locator('#card [data-item="sword"]').click();
+  await page.locator('#card [data-item="potion"]').click();
+  expect(await items(page)).toEqual(['sword', 'potion', null, null, null, null]);
+  expect(await ev(page, '__dbg.G.gold')).toBe(gold - IDEF.sword.gold - IDEF.potion.gold);
+
+  const [h] = await project(page, '__dbg.SOL.filter((s) => s.def.hero).map((s) => [s.x, 1, s.z])');
+  await m.click(...h);
+  await expect(page.locator('#sel .xp')).toHaveCount(1);
+  const slots = page.locator('#inv [data-slot]');
+  await expect(slots).toHaveCount(6);
+  await ev(page, '{ const s = __dbg.SOL.find((s) => s.def.hero); s.hp = 100; }');
+  await slots.nth(1).click(); // drink the potion
+  expect(await items(page)).toEqual(['sword', null, null, null, null, null]);
+  expect(await ev(page, '__dbg.SOL.find((s) => s.def.hero).hp')).toBeGreaterThan(100);
+
+  await slots.nth(0).click({ button: 'right' }); // pick the sword up, drop it in the last slot
+  await slots.nth(5).click();
+  expect(await items(page)).toEqual([null, null, null, null, null, 'sword']);
+  await slots.nth(5).click({ modifiers: ['Shift'] }); // sell
+  expect(await items(page)).toEqual([null, null, null, null, null, null]);
+  expect(errors).toEqual([]);
+});

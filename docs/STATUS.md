@@ -37,7 +37,7 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   maps and minimap (`afterWorld` waits for it). HUD and menus are Preact (`src/hud/`), colours are CSS palette
   variables (`style/base.css`). `#nodraw` runs the game without rendering. Controls are WC3-style
   (`data/bindings.ts`): digits recall control groups (Shift+digit adds, Ctrl+digit stores, twice jumps the camera), B
-  opens the build menu, then 1–7 build; double click selects one kind (soldiers or buildings) on screen; several
+  opens the build menu, then 1–8 build; double click selects one kind (soldiers or buildings) on screen; several
   buildings can be selected (box takes them when it holds no soldiers): train / upgrade / rally go to every selected
   building of the first one's kind, repair / demolish to all. WC3-style HUD: framed top bar (resources, hanging wave
   plaque) and one bottom console: minimap | selection panel (portrait, health, stats or unit grid) | 4 × 3 icon
@@ -46,7 +46,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   gives the order; right click moves or attacks the zombie under it. The camera pans with the arrow keys only. Biome
   (temperate / snow) and weather (clear / rain / snow / fog) are view-only parts of the map spec
   (`weather-view.ts`). The start menu is a lobby (`hud/lobby.tsx`): seed, size, water, relief, biome, weather, a
-  preview laid out in `preview-worker.ts`. Next: a hero altar (one hero, items, inventory).
+  preview laid out in `preview-worker.ts`. Hero: the altar (`BDEF.altar`, `trains` / `shop` fields drive the
+  card) summons one 守夜人 (`train.ts`: one alive or queued, cheaper revival); `hero.ts` derives its def from level
+  and items (`heroDef`), levels from kills nearby, and runs the 6-slot inventory (buy / sell near an altar, use,
+  move; `data/items.ts`); `G.hero` is saved. Next: more heroes or hero abilities, static glTF model import.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

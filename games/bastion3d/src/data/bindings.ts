@@ -26,7 +26,16 @@ export const BINDINGS = {
   // commands; the build menu key opens the menu, then the nth build key builds BUILD_ORDER[n] (the build handler
   // runs before the group handler, which ignores the digits while the menu is open or a building is being placed)
   buildMenu: ['key:KeyB'],
-  build: ['key:Digit1', 'key:Digit2', 'key:Digit3', 'key:Digit4', 'key:Digit5', 'key:Digit6', 'key:Digit7'],
+  build: [
+    'key:Digit1',
+    'key:Digit2',
+    'key:Digit3',
+    'key:Digit4',
+    'key:Digit5',
+    'key:Digit6',
+    'key:Digit7',
+    'key:Digit8',
+  ],
   /** The nth key recalls control group n (Shift: the selection joins it; twice quickly: the camera jumps there). */
   group: digits(''),
   /** Stores the selection as group n. Browsers keep Ctrl+1–8 for tabs, so Shift+digit is the everyday way. */

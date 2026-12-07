@@ -4,6 +4,7 @@ import type { Building } from '../buildings.ts';
 import { camFocus } from '../camera.ts';
 import { command } from '../commands.ts';
 import type { BuildingDef } from '../data/buildings.ts';
+import type { ItemKey } from '../data/items.ts';
 import type { UnitDef, UnitKey } from '../data/units.ts';
 import { HUD } from '../data/view.ts';
 import type { SoldierId, ZombieId } from '../ids.ts';
@@ -54,7 +55,13 @@ function eachBuilding(bs: readonly Building[], cmd: (b: Building) => string): nu
   return ok;
 }
 
-/** One soldier in each selected barracks (WC3 multi-building training). */
+/** The hero's inventory: buy at an altar nearby, use (drink), sell at an altar, move to another slot. */
+export const buyItem = (item: ItemKey): void => report(command({ t: 'buy', item }));
+export const useItem = (slot: number): void => report(command({ t: 'use', slot }));
+export const sellItem = (slot: number): void => report(command({ t: 'sell', slot }));
+export const moveItemTo = (from: number, to: number): void => report(command({ t: 'moveItem', from, to }));
+
+/** One unit in each selected barracks or altar (WC3 multi-building training). */
 export function trainSelected(unit: UnitKey): void {
   eachBuilding(sameKindBuildings(), (b) => command({ t: 'train', id: b.id, unit }));
 }
@@ -82,7 +89,7 @@ export function orderSelected(kind: PointOrder, x: number, z: number): boolean {
     if (!reason) fxMarker(x, z);
     return true;
   }
-  const rally = sameKindBuildings().filter((b) => b.def.key === 'barracks');
+  const rally = sameKindBuildings().filter((b) => b.def.trains);
   if (!rally.length) return false;
   if (eachBuilding(rally, (b) => command({ t: 'rally', id: b.id, x, z }))) fxMarker(x, z);
   return true;

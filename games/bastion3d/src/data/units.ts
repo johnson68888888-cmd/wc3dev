@@ -15,8 +15,10 @@ export interface UnitDef {
   bt: number;
   tint: readonly [number, number, number];
   sc: number;
+  /** the altar's hero: one at a time, levels, items (data/hero.ts) */
+  hero?: boolean;
 }
-/** Trainable soldiers. rate = seconds per shot, bt = train time s. */
+/** Trainable soldiers and the hero. rate = seconds per shot, bt = train time s. */
 const TABLE = {
   ranger: {
     name: '游侠',
@@ -46,11 +48,24 @@ const TABLE = {
     tint: [1.1, 1.1, 1.1],
     sc: 1.18,
   },
+  hero: {
+    name: '守夜人',
+    gold: 200,
+    wood: 60,
+    pop: 3,
+    hp: 450,
+    range: 14,
+    dmg: 22,
+    rate: 0.8,
+    spd: 4,
+    bt: 15,
+    tint: [1.2, 1.05, 0.8],
+    sc: 1.3,
+    hero: true,
+  },
 } as const satisfies Record<string, Omit<UnitDef, 'key'>>;
 export type UnitKey = keyof typeof TABLE;
-export const UDEF = withKeys(TABLE);
-/** Barracks training order: the nth `train` key trains TRAIN_ORDER[n]. */
-export const TRAIN_ORDER: readonly UnitKey[] = ['ranger', 'sniper'];
+export const UDEF: Readonly<Record<UnitKey, UnitDef>> = withKeys(TABLE);
 /** Behaviour every soldier shares. */
 export const SOLDIER = {
   /** body radius (walls, zombie bodies), m */

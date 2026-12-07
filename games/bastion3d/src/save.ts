@@ -10,6 +10,7 @@ import { fDist, fNext } from './flow.ts';
 import { useMap } from './game.ts';
 import { G, type Game } from './game-state.ts';
 import { FLOW, gBld, gBlock, gClaim, LAYOUT, terrData } from './grid.ts';
+import { heroDef } from './hero.ts';
 import { P, type ProjSave } from './projectiles.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
 import { SOL, SOL_IDS, type Soldier } from './units.ts';
@@ -17,8 +18,9 @@ import { levelStats } from './upgrade.ts';
 import { Z, type ZSave } from './zombies.ts';
 
 // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses; 4: packed projectiles; 5: no session fields in g;
-// 6: soldier orders and kills, projectile owners; 7: the map spec in g, grids sized by it; 8: water and relief
-export const SAVE_VERSION = 9;
+// 6: soldier orders and kills, projectile owners; 7: the map spec in g, grids sized by it; 8: water and relief;
+// 9: biome and weather; 10: the hero (g.hero, its soldier's def re-derived)
+export const SAVE_VERSION = 10;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -67,7 +69,7 @@ export function loadGame(save: Save): void {
   Z.load(s.z);
   Z.nextId = s.z.nextId;
   SOL.length = 0;
-  for (const u of s.sol.list) SOL.push({ ...u, def: UDEF[u.def] });
+  for (const u of s.sol.list) SOL.push({ ...u, def: UDEF[u.def].hero ? heroDef() : UDEF[u.def] });
   SOL_IDS.next = s.sol.next;
   BLD.length = 0;
   for (const b of s.bld) BLD.push({ ...b, def: BDEF[b.def], st: levelStats(b.def, b.lv) });

@@ -2,13 +2,17 @@
 import { type Building, canAfford } from '../buildings.ts';
 import { BDEF, BUILD_ORDER, type Cost } from '../data/buildings.ts';
 import { WAVES } from '../data/game.ts';
-import { TRAIN_ORDER, UDEF } from '../data/units.ts';
+import { IDEF, SHOP_ORDER } from '../data/items.ts';
+import { UDEF } from '../data/units.ts';
 import { G } from '../game-state.ts';
+import { buyCheck } from '../hero.ts';
 import { place, startPlace } from '../place.ts';
 import { repairQuote } from '../repair.ts';
 import { mainBuilding, sameKindBuildings, sel } from '../selection.ts';
+import { heroFallen, trainCost } from '../train.ts';
 import { upgradeInfo } from '../upgrade.ts';
 import {
+  buyItem,
   callWave,
   closeBuildMenu,
   demolishSelected,
@@ -20,7 +24,7 @@ import {
   trainSelected,
   upgradeSelected,
 } from './actions.ts';
-import { buildingInfo, ORDER_TIP, trainTip } from './describe.ts';
+import { buildingInfo, itemTip, ORDER_TIP, trainTip } from './describe.ts';
 import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
 import type { IconName } from './icons.tsx';
 import { aim, buildMenu } from './state.ts';
@@ -96,14 +100,30 @@ function orderPage(): CardPage {
 }
 
 function trainCmds(b: Building, n: number): CardCmd[] {
-  if (b.def.key !== 'barracks' || !b.done) return [];
-  return TRAIN_ORDER.map((k): CardCmd => {
-    const d = UDEF[k];
-    const run = (): void => trainSelected(k);
-    const data = { 'data-train': k };
-    const tip = n > 1 ? `${trainTip(d)}选中的 ${n} 座兵营各训练一名。` : trainTip(d);
-    return { act: 'train', icon: k, name: d.name, key: trainKey(k), tip, run, cost: d, data };
-  }).map((c) => ({ ...c, disabled: !!c.cost && short(c.cost) }));
+  if (!b.def.trains || !b.done) return [];
+  return b.def.trains
+    .map((k, i): CardCmd => {
+      const d = UDEF[k];
+      const run = (): void => trainSelected(k);
+      const data = { 'data-train': k };
+      const many = n > 1 ? `选中的 ${n} 座${b.def.name}各训练一名。` : '';
+      const cost = trainCost(d);
+      const name = d.hero && heroFallen() ? `复活${d.name}` : d.name;
+      return { act: 'train', icon: k, name, key: trainKey(i), tip: trainTip(d) + many, run, cost, data };
+    })
+    .map((c) => ({ ...c, disabled: !!c.cost && short(c.cost) }));
+}
+
+/** The altar's shop: one button per item; it says why the hero can't buy it now. */
+function shopCmds(): CardCmd[] {
+  return SHOP_ORDER.map((k): CardCmd => {
+    const it = IDEF[k];
+    const why = buyCheck(k);
+    const tip = `${itemTip(it)}${why ? `。${why}` : '。卖给英雄'}`;
+    const cost = { gold: it.gold, wood: 0 };
+    const run = (): void => buyItem(k);
+    return { act: 'buy', icon: k, name: it.name, key: '', tip, run, cost, poor: short(cost), data: { 'data-item': k } };
+  });
 }
 
 function buildingPage(b: Building): CardPage {
@@ -141,6 +161,10 @@ function buildingPage(b: Building): CardPage {
     tip: `拆除建筑，返还一半造价${sel.bs.size > 1 ? `（选中的 ${sel.bs.size} 座）` : ''}`,
     run: demolishSelected,
   };
+  if (b.def.shop && b.done) {
+    const [a, c, d, e, f, g] = shopCmds();
+    return page([train[0], null, fix, demolish, a, c, d, e, f, g], BUILD);
+  }
   return page([train[0], train[1], null, null, fix, upgrade, null, null, demolish], BUILD);
 }
 

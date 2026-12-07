@@ -4,10 +4,13 @@ import { expect, test } from 'vitest';
 import { costText } from './cost-text.ts';
 import { BDEF, BLD_RULES, type BuildingDef, REPAIR_BASE, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
 import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from './data/game.ts';
+import { HERO } from './data/hero.ts';
+import { IDEF } from './data/items.ts';
 import { FOREST, GROVES, RELIEF, WATER_GEN } from './data/map.ts';
 import { UDEF } from './data/units.ts';
 import { DAMAGE_FX } from './data/view.ts';
 import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
+import { itemTip } from './hud/describe.ts';
 
 const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
 
@@ -85,6 +88,19 @@ test('DESIGN.md unit table matches UDEF', () => {
       `${d.dmg} / ${d.rate} 秒`,
     ]);
   }
+});
+
+test('DESIGN.md hero rules and item table match HERO / IDEF', () => {
+  for (const it of Object.values(IDEF))
+    expect(row(table('英雄与物品'), it.name).slice(1)).toEqual([`${it.gold} 金`, itemTip(it)]);
+  const H = HERO;
+  expect(md).toContain(`尸体 ${H.bodyT} 秒后消失`);
+  expect(md).toContain(`召唤费用的 ${pct(H.revive)} 复活`);
+  expect(md).toContain(`英雄 ${H.xpRange} 米内有僵尸死亡`);
+  expect(md).toContain(`经验 = ${H.xpPerHp} × 该僵尸满血；最高 ${H.maxLevel} 级`);
+  expect(md).toContain(`每升一级 +${H.perLevel.hp} 血、+${H.perLevel.dmg} 攻击`);
+  expect(md).toContain(`背包 ${H.slots} 格：英雄在祭坛 ${H.shopR} 米内`);
+  expect(H.sell).toBe(0.5); // DESIGN.md: 出售返还一半价格
 });
 
 test('DESIGN.md zombie table and waking rules match ZT / ZOMBIE', () => {

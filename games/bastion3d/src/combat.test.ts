@@ -10,7 +10,8 @@ import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
 import { cellIdx } from './grid.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
-import { popUsed, SOL, trainStep, uSpawn } from './units.ts';
+import { trainStep } from './train.ts';
+import { popUsed, SOL, uSpawn } from './units.ts';
 import { Z, zDamage, zSpawn } from './zombies.ts';
 
 test('tower: shoots a walker in range', () => {

@@ -1,15 +1,19 @@
 // Long seeded games under random commands (rejections allowed); the state must stay consistent all the way.
 import { rng } from '@wc3dev/core';
 import { expect, test } from 'vitest';
-import { BLD } from './buildings.ts';
+import { BLD, placeBuilding } from './buildings.ts';
 import { type Cmd, command } from './commands.ts';
 import { BUILD_ORDER } from './data/buildings.ts';
+import { HERO } from './data/hero.ts';
+import { SHOP_ORDER } from './data/items.ts';
+import { UDEF } from './data/units.ts';
 import { EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { CELL, gBld, gBlock, HALF, NN } from './grid.ts';
 import type { BuildingId, ZombieId } from './ids.ts';
 import { SIM_HZ, simStep } from './sim.ts';
+import { findSpot } from './test-fixtures.ts';
 import { SOL, UNIT_KEYS } from './units.ts';
 import { Z, ZS, ZSTATE } from './zombies.ts';
 
@@ -29,6 +33,7 @@ function randomCmd(r: Rnd): Cmd {
   if (u < 0.86 && b) return { t: 'repair', ids: [b.id] };
   if (u < 0.9 && b) return { t: 'rally', id: b.id, x: near(r, 30), z: near(r, 30) };
   if (u < 0.93 && b && b.def.key !== 'cc') return { t: 'demolish', id: b.id };
+  if (u < 0.97) return itemCmd(r);
   if (u < 0.995) return { t: 'demolish', id: 9999 as BuildingId };
   return { t: 'callWave' };
 }
@@ -41,6 +46,16 @@ function unitCmd(r: Rnd): Cmd {
     return { t: 'order', kind: pick(r, ['move', 'attack', 'patrol'] as const), ids, x: near(r, 40), z: near(r, 40) };
   if (v < 0.8) return { t: 'halt', kind: pick(r, ['stop', 'hold'] as const), ids };
   return { t: 'attack', ids, zid: (Z.n ? Z.id[Math.floor(r() * Z.n)] : 1) as ZombieId };
+}
+
+/** An inventory command, with a slot out of range now and then. */
+function itemCmd(r: Rnd): Cmd {
+  const slot = (): number => Math.floor(r() * (HERO.slots + 2)) - 1;
+  const v = r();
+  if (v < 0.4) return { t: 'buy', item: pick(r, SHOP_ORDER) };
+  if (v < 0.6) return { t: 'use', slot: slot() };
+  if (v < 0.8) return { t: 'moveItem', from: slot(), to: slot() };
+  return { t: 'sell', slot: slot() };
 }
 
 // each check pushes what it finds wrong to `bad`, so one assertion per check shows every violation (and per-entity
@@ -91,11 +106,20 @@ function checkSoldiersAndStock(bad: string[]): void {
     if (s.hp <= 0) bad.push(`living soldier ${s.id} hp ${s.hp}`);
   }
   if (G.gold < 0 || G.wood < 0) bad.push(`stock ${G.gold} / ${G.wood}`);
+  if (SOL.filter((s) => s.alive && s.def.hero).length > 1) bad.push('more than one hero');
+  const h = G.hero;
+  if (h.items.length !== HERO.slots) bad.push(`inventory of ${h.items.length} slots`);
+  if (h.level < 1 || h.level > HERO.maxLevel) bad.push(`hero level ${h.level}`);
 }
 
 /** Plays up to `minutes` of game time, a random command every half second, checking every 2 s. */
 function playRandom(seed: number, diff: number, minutes: number): void {
   newGame(diff, seed);
+  // an altar from the start, so the hero fights, falls and trades under the random commands
+  const altar = placeBuilding('altar', ...findSpot('altar'), true);
+  G.gold += UDEF.hero.gold;
+  G.wood += UDEF.hero.wood;
+  expect(command({ t: 'train', id: altar.id, unit: 'hero' })).toBe('');
   const r = rng(seed * 7 + 1);
   const steps = minutes * 60 * SIM_HZ;
   const bad: string[] = [];

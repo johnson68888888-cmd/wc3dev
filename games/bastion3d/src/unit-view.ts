@@ -8,13 +8,14 @@ import { ANIM } from './anim-mode.ts';
 import { blobPush, hpPush } from './bars.ts';
 import { inView } from './camera.ts';
 import { crowdMat } from './crowd-mat.ts';
+import type { UnitKey } from './data/units.ts';
 import { UNIT_VIEW } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
 import { groundY } from './heights.ts';
 import { scene } from './render.ts';
 import { sel, selZombieRow } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
-import { rangerGeo, sniperGeo } from './soldier-models.ts';
+import { heroGeo, rangerGeo, sniperGeo } from './soldier-models.ts';
 import { SOL, type Soldier } from './units.ts';
 import { Z } from './zombies.ts';
 
@@ -50,9 +51,10 @@ const solMat = crowdMat({
   veins: false,
   rim: [0.14, 0.11, 0.06],
 });
-const solCrowds: Record<string, Crowd> = {
+const solCrowds: Record<UnitKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd),
+  hero: new Crowd(heroGeo, solMat, 1),
 };
 const allSolCrowds = Object.values(solCrowds);
 for (const c of allSolCrowds) scene.add(c.group);

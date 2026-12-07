@@ -1,34 +1,42 @@
-// Soldier step: targeting and shooting, path following, crowd pushing, sliding movement, infection, training.
+// Soldier step: targeting, shooting, path following, pushing, sliding, infection; then the hero and training.
 
 import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
 import { ORDER_RULES, orderArrived, orderLostTarget } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
+import { HERO } from './data/hero.ts';
 import { SOLDIER } from './data/units.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { nearestFree } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from './grid.ts';
+import { heroStep } from './hero.ts';
 import type { ZombieId } from './ids.ts';
 import { fireProj } from './projectiles.ts';
-import { SOL, type Soldier, trainStep, uGo } from './units.ts';
+import { trainStep } from './train.ts';
+import { SOL, type Soldier, uGo } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits, zId, zNearest, zRowOf, zSpawn } from './zombies.ts';
 
 // module constant for the per-zombie loops (docs/rules/performance.md)
 const { dying: DYING } = ZSTATE;
 
-/** Advances every soldier by dt, then barracks training. */
+/** Advances every soldier by dt, then the hero's bookkeeping and training. */
 export function uUpdate(dt: number): void {
   for (const s of SOL) {
     if (s.dying) dyingStep(s, dt);
     else if (s.alive) soldierStep(s, dt);
   }
+  heroStep();
   trainStep(dt);
 }
 
-/** Infection: the body rises as a walker. */
+/** Infection: the body rises as a walker; the hero's body just vanishes (the altar revives it). */
 function dyingStep(s: Soldier, dt: number): void {
   s.mt += dt;
+  if (s.def.hero) {
+    if (s.mt > HERO.bodyT) s.dying = false;
+    return;
+  }
   if (s.mt <= SOLDIER.riseT) return;
   s.dying = false;
   zSpawn(ZTYPE.walker, s.x, s.z, true);

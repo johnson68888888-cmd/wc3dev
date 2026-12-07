@@ -4,12 +4,15 @@ import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
 import { BLD, type Building, bDestroy, footprint, placeBuilding, placeCheck } from './buildings.ts';
 import { BDEF, BLD_RULES, type BuildingKey } from './data/buildings.ts';
 import { WAVES } from './data/game.ts';
+import type { ItemKey } from './data/items.ts';
 import type { UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { callWaveNow, G } from './game-state.ts';
+import { buyApply, buyCheck, moveItem, sellApply, sellCheck, slotOk, useApply, useCheck } from './hero.ts';
 import type { BuildingId, SoldierId, ZombieId } from './ids.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
-import { SOL, trainApply, trainCheck, uAttack, uHalt, uOrder } from './units.ts';
+import { trainApply, trainCheck } from './train.ts';
+import { SOL, uAttack, uHalt, uOrder } from './units.ts';
 import { upgradeApply, upgradeCheck } from './upgrade.ts';
 import { Z, ZSTATE, zRowOf } from './zombies.ts';
 
@@ -24,7 +27,12 @@ export type Cmd =
   | { t: 'train'; id: BuildingId; unit: UnitKey }
   | { t: 'repair'; ids: BuildingId[] }
   | { t: 'upgrade'; id: BuildingId }
-  | { t: 'callWave' };
+  | { t: 'callWave' }
+  /** the hero's inventory: buy / sell at an altar nearby, use (drink) or move an item between slots */
+  | { t: 'buy'; item: ItemKey }
+  | { t: 'sell'; slot: number }
+  | { t: 'use'; slot: number }
+  | { t: 'moveItem'; from: number; to: number };
 
 type World = typeof G;
 const bld = (id: BuildingId): Building | undefined => BLD[id];
@@ -71,7 +79,7 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => uAttack(soldiers(c.ids), c.zid),
   },
   rally: {
-    validate: (_w, c) => (alive(c.id)?.def.key === 'barracks' ? null : '无法设置集结点'),
+    validate: (_w, c) => (alive(c.id)?.def.trains ? null : '无法设置集结点'),
     apply: (_w, c) => {
       BLD[c.id].rally = [c.x, c.z];
     },
@@ -91,6 +99,19 @@ const TABLE: CommandTable<World, Cmd> = {
   callWave: {
     validate: (w) => (w.wave < WAVES && !w.over ? null : '没有更多尸潮'),
     apply: () => callWaveNow(),
+  },
+  buy: { validate: (_w, c) => buyCheck(c.item) || null, apply: (_w, c) => buyApply(c.item) },
+  sell: {
+    validate: (_w, c) => (slotOk(c.slot) ? sellCheck(c.slot) || null : '没有这一格'),
+    apply: (_w, c) => sellApply(c.slot),
+  },
+  use: {
+    validate: (_w, c) => (slotOk(c.slot) ? useCheck(c.slot) || null : '没有这一格'),
+    apply: (_w, c) => useApply(c.slot),
+  },
+  moveItem: {
+    validate: (_w, c) => (slotOk(c.from) && slotOk(c.to) && c.from !== c.to ? null : '没有这一格'),
+    apply: (_w, c) => moveItem(c.from, c.to),
   },
 };
 

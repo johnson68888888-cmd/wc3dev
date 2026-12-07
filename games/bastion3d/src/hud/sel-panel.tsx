@@ -22,14 +22,14 @@ function buildingText(b: Building): string {
   let text = buildingInfo(d);
   if (b.st.range) text = `${statLine(b.st)}。`;
   else if (d.key === 'saw') text = `范围内树木 ${b.trees.length} 棵 → 每 ${ECO_TICK} 秒 +${b.woodRate} 木`;
-  else if (d.key === 'barracks')
+  else if (d.trains)
     text = b.queue.length
       ? `训练${UDEF[b.queue[0]].name}（${Math.floor(b.qt)}/${UDEF[b.queue[0]].bt} 秒）`
       : '右键地面设置集结点';
   return b.rep > 0 ? `修理中… ${text}` : text;
 }
 
-/** Barracks training queue: one icon per soldier, the first with its progress. */
+/** Training queue (barracks, altar): one icon per soldier, the first with its progress. */
 function Queue({ b }: { b: Building }): JSX.Element | null {
   if (!b.queue.length) return null;
   const f = b.qt / UDEF[b.queue[0]].bt;

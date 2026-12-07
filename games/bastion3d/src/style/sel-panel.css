@@ -74,6 +74,20 @@
   height: 100%;
   background: var(--hp-high);
 }
+/* the hero xp bar under the health bar */
+#sel .xp {
+  height: 4px;
+  margin: -2px 0 6px;
+  background: #1d1a2c;
+  border: 1px solid #000;
+  border-radius: 2px;
+  overflow: hidden;
+  & i {
+    display: block;
+    height: 100%;
+    background: var(--xp);
+  }
+}
 #sel .stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -158,4 +172,26 @@
   font-size: 10px;
   font-weight: 600;
   color: var(--gold);
+}
+/* the hero inventory: 3 × 2 slots beside the stats */
+#sel .inv {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 32px);
+  grid-auto-rows: 32px;
+  gap: 3px;
+  align-content: start;
+  & .slot {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    &.held {
+      outline: 2px solid var(--ember);
+    }
+  }
+  & .ic {
+    width: 76%;
+    height: 76%;
+    color: var(--gold);
+  }
 }

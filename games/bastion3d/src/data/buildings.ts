@@ -1,5 +1,6 @@
 // Building numbers: cost, hp, build time, economy, weapons, upgrade levels. Balance changes go here.
 import { withKeys } from '@wc3dev/core';
+import type { UnitKey } from './units.ts';
 
 export interface Cost {
   gold: number;
@@ -29,6 +30,10 @@ export interface BuildingDef extends Cost, WeaponStats {
   /** model height, m */
   h: number;
   wall?: boolean;
+  /** units it trains; the nth `train` key trains trains[n] */
+  trains?: readonly UnitKey[];
+  /** sells items (data/items.ts) to a hero nearby */
+  shop?: boolean;
   /** rule text beyond the numbers (hud/describe.ts adds those) */
   note?: string;
 }
@@ -136,6 +141,20 @@ const TABLE = {
     bt: 12,
     terr: 7,
     h: 5,
+    trains: ['ranger', 'sniper'],
+  },
+  altar: {
+    name: '英雄祭坛',
+    w: 3,
+    hp: 700,
+    gold: 150,
+    wood: 80,
+    bt: 12,
+    terr: 6,
+    h: 4,
+    trains: ['hero'],
+    shop: true,
+    note: '召唤唯一的英雄，阵亡后可在此复活（保留等级和物品）；英雄在附近时可购买和出售物品。',
   },
 } as const satisfies Record<string, Omit<BuildingDef, 'key'>>;
 export type BuildingKey = keyof typeof TABLE;
@@ -149,6 +168,7 @@ export const BUILD_ORDER = [
   'tower',
   'ballista',
   'barracks',
+  'altar',
 ] as const satisfies readonly BuildingKey[];
 
 /** Levels 2.. of each upgradable building; the cost is what that step costs. */
@@ -169,7 +189,7 @@ export const BLD_RULES = {
   sawTrees: 32,
   treesPerWood: 4,
   sawWood: 8,
-  /** barracks training queue length */
+  /** training queue length */
   queue: 6,
   /** demolishing refunds this fraction of the invested cost */
   refund: 0.5,

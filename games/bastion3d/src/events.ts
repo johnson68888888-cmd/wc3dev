@@ -45,6 +45,14 @@ export const E = {
   gameOver: 22,
   /** id = building id (torn down by the player) */
   demolished: 23,
+  /** x, z, v = the hero's new level */
+  heroLevel: 24,
+  /** x, z: the hero fell (the altar can revive it) */
+  heroFell: 25,
+  /** x, z, v = health restored (a potion) */
+  heroHeal: 26,
+  /** v = the item index in IDEF order: bought (id 1) or sold (id 0) */
+  itemTrade: 27,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

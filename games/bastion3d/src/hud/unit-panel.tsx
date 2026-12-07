@@ -8,6 +8,7 @@ import type { Soldier } from '../units.ts';
 import { Z, ZSTATE } from '../zombies.ts';
 import { selectKind, selectUnit } from './actions.ts';
 import { soldierRows, zombieRows } from './describe.ts';
+import { HeroPanel } from './hero-panel.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { Act, HpLine, hpColor, Portrait, StatRows } from './parts.tsx';
 
@@ -87,7 +88,7 @@ const soldierCell = (s: Soldier): Cell => ({
 });
 
 export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
-  if (units.length === 1) return <SoldierPanel s={units[0]} />;
+  if (units.length === 1) return units[0].def.hero ? <HeroPanel s={units[0]} /> : <SoldierPanel s={units[0]} />;
   return <GroupPanel defs={units.map((s) => s.def)} noun="名士兵" cells={units.map(soldierCell)} />;
 }
 

@@ -1,14 +1,15 @@
 // Hotkey hints for the HUD, read from the action map so a rebinding updates every label.
 import { keyLabel } from '@wc3dev/input';
 import { BINDINGS } from '../data/bindings.ts';
-import { BUILD_ORDER, type BuildingKey } from '../data/buildings.ts';
-import { TRAIN_ORDER, UDEF, type UnitKey } from '../data/units.ts';
+import { BDEF, BUILD_ORDER, type BuildingKey } from '../data/buildings.ts';
+import { UDEF } from '../data/units.ts';
 
 /** Key-cap name of an action's first key ('' when it has none). */
 export const hotkey = (action: keyof typeof BINDINGS): string => keyLabel(BINDINGS, action);
 export const buildKey = (k: BuildingKey): string =>
   keyLabel(BINDINGS, 'build', (BUILD_ORDER as readonly BuildingKey[]).indexOf(k));
-export const trainKey = (k: UnitKey): string => keyLabel(BINDINGS, 'train', TRAIN_ORDER.indexOf(k));
+/** Key of the nth unit a building trains. */
+export const trainKey = (n: number): string => keyLabel(BINDINGS, 'train', n);
 /** Key of control group n (0-based). */
 export const groupKey = (n: number): string => keyLabel(BINDINGS, 'group', n);
 /** Range of the build keys, as '1–7'. */
@@ -64,6 +65,6 @@ export const commandHelp = [
   groupHelp,
   `士兵：${list(ORDER_KEYS)}`,
   list(COMMANDS),
-  `兵营：${TRAIN_ORDER.map((k) => `${trainKey(k)} ${UDEF[k].name}`).join(' ')}`,
+  `兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
   list(GAME_KEYS),
 ].join(' · ');

@@ -2,7 +2,9 @@
 import type { HaltOrder, OrderKind, PointOrder } from '@wc3dev/rts/sim';
 import { BLD_RULES, type BuildingDef } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
-import { TRAIN_ORDER, UDEF, type UnitDef } from '../data/units.ts';
+import { HERO } from '../data/hero.ts';
+import type { ItemDef } from '../data/items.ts';
+import { UDEF, type UnitDef } from '../data/units.ts';
 import type { ZombieType } from '../data/zombies.ts';
 import { statLine } from '../upgrade.ts';
 import { trainKey } from './hotkeys.ts';
@@ -18,7 +20,7 @@ export function buildingInfo(d: BuildingDef): string {
   if (d.key === 'saw')
     s += `${R.sawReach} 米内每 ${R.treesPerWood} 棵树每 ${ECO_TICK} 秒 +1 木（最多 +${R.sawWood}）。`;
   if (d.key === 'house') s += `被攻破时涌出 ${R.houseZombies} 只行尸。`;
-  if (d.key === 'barracks') s += `训练${TRAIN_ORDER.map((k) => `${UDEF[k].name}（${trainKey(k)}）`).join('和')}。`;
+  if (d.trains && !d.shop) s += `训练${d.trains.map((k, i) => `${UDEF[k].name}（${trainKey(i)}）`).join('和')}。`;
   return s;
 }
 
@@ -41,8 +43,23 @@ export const ORDER_TIP = {
   patrol: '在当前位置和目标点之间来回，遇敌开火',
 } as const satisfies Record<PointOrder | HaltOrder, string>;
 
-/** Command card tooltip of a trainable soldier. */
-export const trainTip = (d: UnitDef): string => `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
+/** Command card tooltip of a trainable soldier or the hero. */
+export const trainTip = (d: UnitDef): string =>
+  d.hero
+    ? `英雄，只能有一位。${statLine(d)}。召唤 ${d.bt} 秒，占 ${d.pop} 人口。阵亡后可在祭坛复活（${HERO.revive * 100}% 价格），保留等级和物品。`
+    : `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
+
+const ITEM_STAT = { hp: '生命', dmg: '攻击', range: '射程', spd: '移速' } as const;
+/** What an item does, as '攻击 +8' or '恢复 250 生命（用完即消失）'. */
+export function itemTip(it: ItemDef): string {
+  if (it.heal) return `恢复 ${it.heal} 生命（用完即消失）`;
+  const parts = Object.entries(ITEM_STAT).flatMap(([k, name]) => {
+    const v = it[k as keyof typeof ITEM_STAT];
+    return v ? [`${name} +${v}`] : [];
+  });
+  if (it.rate) parts.push(`攻速 +${Math.round((1 / it.rate - 1) * 100)}%`);
+  return `${parts.join('，')}（携带即生效）`;
+}
 
 type Rows = [string, string | number][];
 /** Stat rows of a soldier: weapon, speed, kills and its current order. */
