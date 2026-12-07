@@ -30,10 +30,10 @@ export function hpColor(f: number): string {
 }
 
 function HpBar({ f, colored }: { f: number; colored: boolean }): JSX.Element {
-  const background = colored ? hpColor(f) : undefined;
+  const backgroundColor = colored ? hpColor(f) : undefined;
   return (
     <div class="hp">
-      <i style={{ width: `${(f * 100).toFixed(0)}%`, background }} />
+      <i style={{ width: `${(f * 100).toFixed(0)}%`, backgroundColor }} />
     </div>
   );
 }
