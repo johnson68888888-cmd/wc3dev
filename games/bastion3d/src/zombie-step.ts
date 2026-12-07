@@ -6,8 +6,8 @@ import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
+import { G } from './game-state.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock, SLIDE_SIDE } from './grid.ts';
-import { SR } from './sim-rng.ts';
 import { SOL, type Soldier, uDamage } from './units.ts';
 import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
 
@@ -47,6 +47,14 @@ export function zUpdate(dt: number): void {
   }
 }
 
+/** Next think of zombie i in base × [1, 2), base by state, hashed from (i, step) rather than drawn from a stream.
+ *  No double crosses a call (a returned draw or a passed base): V8 boxes those when it doesn't inline, ~5 KB a step. */
+function rethink(i: number, dormant: boolean): void {
+  const base = dormant ? ZOMBIE.think : ZOMBIE.retarget;
+  const h = Math.imul((i + 1) ^ Math.imul(G.step, 0x9e3779b1), 0x85ebca6b);
+  Z.think[i] = base + base * (((h ^ (h >>> 13)) >>> 0) / 4294967296);
+}
+
 /** Dormant: count down a staggered alarm, else now and then check for the flow field or soldiers nearby. */
 function dormantStep(i: number, dt: number): void {
   Z.mt[i] += dt;
@@ -57,7 +65,7 @@ function dormantStep(i: number, dt: number): void {
   }
   Z.think[i] -= dt;
   if (Z.think[i] > 0) return;
-  Z.think[i] = ZOMBIE.think + SR.zombies() * ZOMBIE.think;
+  rethink(i, true);
   const c = cellIdx(Z.x[i], Z.z[i]);
   if ((c >= 0 && fDist[c] < ZOMBIE.wakeFlow) || soldierNear(i)) zWake(i);
 }
@@ -65,7 +73,7 @@ function dormantStep(i: number, dt: number): void {
 function activeStep(i: number, dt: number, T: ZombieType): void {
   Z.think[i] -= dt;
   if (Z.think[i] <= 0) {
-    Z.think[i] = ZOMBIE.retarget + SR.zombies() * ZOMBIE.retarget;
+    rethink(i, false);
     Z.tgt[i] = nearestSoldier(i);
   }
   resetSteer();

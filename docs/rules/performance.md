@@ -28,6 +28,7 @@ sieging the camp within budget; `smoke.spec.ts`).
 - Doubles passed to a call V8 does not inline are boxed (one heap number each), and so are doubles returned from one:
   pass indices (`nearestSoldier(i)` reads `Z.x[i]` itself) or a typed array (grid `SLIDE`). One more call in
   bastion3d's zombie `move` (a shared slide helper) made a siege step allocate 36–90 KB, so that slide stays inline.
+  Seeded draws (`SR.x()`) return a double too, so per-entity per-step jitter is hashed in place (zombie `rethink`).
 - Grid searches (`packages/rts`): Dijkstra with step costs ≥ 1 uses `createBucketQueue` (O(1) push / pop, not a
   heap); before an A* to a target that may be cut off, check `createGridRegions` ids, so no search runs to its limit.
 - Tight loops read typed arrays, not callbacks: cache per-cell rules into arrays once per pass (`createFlowField`
