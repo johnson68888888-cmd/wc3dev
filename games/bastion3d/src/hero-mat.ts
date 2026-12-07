@@ -77,7 +77,7 @@ function shadeOf(S: Surf): F {
     .mul(0.06)
     .add(1)
     .mul(mix(1, 0.62, sstep(0.05, -0.45, S.wear)))
-    .add(S.scratch.mul(0.12));
+    .add(S.scratch.mul(0.05));
   const leather = S.wear.mul(0.3).add(1).mul(S.crack.mul(0.45).oneMinus());
   return cloth
     .mul(S.cloth)

@@ -90,10 +90,10 @@ function pierce(A: PoseAngles, mt: F): void {
   put(
     A,
     {
-      armR: c.mul(-0.5).sub(1.05).sub(rec.mul(0.55)),
-      armL: c.mul(-0.45).sub(1.15).sub(rec.mul(0.45)),
+      armR: c.mul(-0.45).sub(1.05).sub(rec.mul(0.22)),
+      armL: c.mul(-0.4).sub(1.15).sub(rec.mul(0.18)),
       armLz: -0.1,
-      lean: c.mul(-0.14).sub(rec.mul(0.12)),
+      lean: c.mul(-0.1).sub(rec.mul(0.1)),
       roll: c.mul(0.07),
       headX: c.mul(-0.08),
       legL: c.mul(0.45),
