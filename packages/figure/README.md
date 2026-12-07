@@ -25,7 +25,10 @@ pivots `FIG_PIV`, joint positions `F.J`, colours `FIG_COL` (`F.C`); facing +z, 1
   `hat('kettle'|'brim'|'hood'|'cap')`, `quiver`, `pack({roll})`, `weapon('crossbow'|'rifle'|'club')`, `wound`.
 - Raw primitives for custom bodies (arrow properties, safe to destructure): `F.T`, `F.TC`, `F.B`, `F.D`, `F.box`,
   `F.beam`, `F.rag`, `F.put`, `F.fine(fn)` (skipped in LOD).
-- Weapons are modelled hanging down the right arm (muzzle -y); rotating the arm forward ~1.5 rad aims them.
+- Armour: `cape({lining, h, r0, r1, open, jag})` (rig part 7, hinged at the back of the shoulders, bent by the pose's
+  `cape` / `capeWave` / `capePh`), `pauldron(side, {trim, lames})`, `bracer(side, {strap})`, `knee(side)`, `gorget`.
+- Weapons are modelled hanging down the right arm (muzzle -y, `WEAPON_PART`); rotating the arm forward ~1.5 rad aims
+  them. Surface flags: most parts take `skin` (`gloveSkin`, `bootSkin`); games may define more classes than 0–2.
 
 GPU crowds: `new Crowd(geo, mat, max, { shadow?: false | lowGeo })` (`.group` into the scene); per frame
 `begin()`, per member fill `next` (x, y, z, yaw, s, ph, mode, mt, vr, r, g, b) and `add()`, `end()`: one draw call.

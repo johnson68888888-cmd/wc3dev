@@ -43,6 +43,15 @@ const VARIANTS: Record<string, (F: Figure) => void> = {
     F.quiver();
     F.pack();
   },
+  cape: (F) => F.cape({ col: C.leather, lining: C.dark }),
+  'pauldrons bracers knees gorget': (F) => {
+    for (const s of [1, -1]) {
+      F.pauldron(s, { col: C.steel, trim: C.brass });
+      F.bracer(s, { col: C.steel, strap: C.leather });
+      F.knee(s, { col: C.steel });
+    }
+    F.gorget({ col: C.steel });
+  },
   crossbow: (F) => F.weapon('crossbow'),
   rifle: (F) => F.weapon('rifle'),
   club: (F) => F.weapon('club'),
@@ -87,5 +96,7 @@ describe('figure variants', () => {
     for (const v of ['hat kettle', 'hat brim', 'hair long']) expect(at(v)).toEqual(new Set([1]));
     for (const v of ['crossbow', 'rifle', 'club']) expect(at(v)).toEqual(new Set([6]));
     expect(at('legs long + boots')).toEqual(new Set([4, 5]));
+    expect(at('cape')).toEqual(new Set([7]));
+    expect(at('pauldrons bracers knees gorget')).toEqual(new Set([0, 2, 3, 4, 5]));
   });
 });
