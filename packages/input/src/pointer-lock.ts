@@ -26,7 +26,8 @@ export class VirtualPointer {
   /** Page element under the cursor (null: the locked element), and the one a press went down on. */
   private over: Element | null = null;
   private press: Element | null = null;
-  /** The first move after locking can carry a jump to where the OS cursor was parked; it is skipped. */
+  /** The first move after a lock request can carry a jump to where the OS cursor was parked (it can arrive before
+   *  pointerlockchange); it is skipped. */
   private fresh = false;
   private readonly el: HTMLElement;
   private readonly o: LockOptions;
@@ -47,6 +48,7 @@ export class VirtualPointer {
     if (this.locked || !this.o.auto()) return;
     this.x = x;
     this.y = y;
+    this.fresh = true;
     this.el.requestPointerLock().catch(() => {});
   }
 
@@ -140,7 +142,6 @@ export class VirtualPointer {
   private changed(): void {
     const on = this.locked;
     this.o.cursor.hidden = !on;
-    this.fresh = on;
     if (on) this.draw();
     else this.over = this.press = null;
   }
