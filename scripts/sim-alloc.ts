@@ -53,9 +53,10 @@ const { profile } = await session.post('HeapProfiler.stopSampling');
 session.disconnect();
 const { self, total } = heapSites(profile.head as ProfileNode);
 const perStep = total / steps;
-if (o.json) console.log(JSON.stringify({ bytesPerStep: Math.round(perStep) }));
+const rows = [...self].sort((a, b) => b[1] - a[1]).slice(0, Number(o.top));
+const top = rows.map(([k, v]) => `${(v / steps).toFixed(0).padStart(8)} B/step  ${k}`);
+if (o.json) console.log(JSON.stringify({ bytesPerStep: Math.round(perStep), top }));
 else {
   console.log(`~${(perStep / 1024).toFixed(1)} KB per step (sampled, ${steps} steps after ${o.warm})`);
-  const rows = [...self].sort((a, b) => b[1] - a[1]).slice(0, Number(o.top));
-  for (const [k, v] of rows) console.log(`${(v / steps).toFixed(0).padStart(8)} B/step  ${k}`);
+  for (const line of top) console.log(line);
 }

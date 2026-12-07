@@ -16,6 +16,8 @@ export class GridHash {
   /** Hits of the last `gather`: indices and squared distances (valid until the next gather or a growing build). */
   hits = new Int32Array(64);
   hitD2 = new Float64Array(64);
+  /** The current query: x, z, r, limit (scan reads it) */
+  private readonly query = new Float64Array(4);
   private readonly o: GridHashOptions;
   private readonly start: Int32Array;
   private readonly fill: Int32Array;
@@ -68,7 +70,8 @@ export class GridHash {
       this.stackD2 = resized(this.stackD2, (at + this.count) * 2);
     }
     const { stackIdx, stackD2 } = this;
-    const end = at + this.scan(x, z, r, limit, stackIdx, stackD2, at);
+    this.setQuery(x, z, r, limit);
+    const end = at + this.scan(stackIdx, stackD2, at);
     this.top = end;
     for (let k = at; k < end; k++) fn(stackIdx[k], stackD2[k]);
     this.top = at;
@@ -79,20 +82,36 @@ export class GridHash {
    * instead of through a shared (megamorphic, never inlined) callback. Not re-entrant: read before the next gather.
    */
   gather(x: number, z: number, r: number, limit = Number.POSITIVE_INFINITY): number {
-    return this.scan(x, z, r, limit, this.hits, this.hitD2, 0);
+    this.setQuery(x, z, r, limit);
+    return this.scan(this.hits, this.hitD2, 0);
   }
 
-  /** Writes points within r of (x, z) and below limit to idx / d2s from `at`; returns how many. */
-  private scan(x: number, z: number, r: number, limit: number, idx: Int32Array, d2s: Float64Array, at: number): number {
-    const { start, list, sx, sz } = this;
-    const cols = this.o.cols;
-    const x0 = this.cx(x - r);
-    const x1 = this.cx(x + r);
-    const z1 = this.cz(z + r);
+  private setQuery(x: number, z: number, r: number, limit: number): void {
+    const q = this.query;
+    q[0] = x;
+    q[1] = z;
+    q[2] = r;
+    q[3] = limit;
+  }
+
+  /** Writes points of the query (within r of (x, z), below limit) to idx / d2s from `at`; returns how many. The
+   *  query comes in a typed array, not as arguments: a caller V8 compiles without inlining scan would box doubles
+   *  passed to it on every query (bastion3d's zombie move: 134 KB per siege step on Node 27). */
+  private scan(idx: Int32Array, d2s: Float64Array, at: number): number {
+    const { start, list, sx, sz, query } = this;
+    const x = query[0];
+    const z = query[1];
+    const r = query[2];
+    const limit = query[3];
+    const { cols, rows, minX, minZ, cell } = this.o;
+    const x0 = Math.min(Math.max(Math.floor((x - r - minX) / cell), 0), cols - 1);
+    const x1 = Math.min(Math.max(Math.floor((x + r - minX) / cell), 0), cols - 1);
+    const z0 = Math.min(Math.max(Math.floor((z - r - minZ) / cell), 0), rows - 1);
+    const z1 = Math.min(Math.max(Math.floor((z + r - minZ) / cell), 0), rows - 1);
     const rr = r * r;
     let n = at;
     // a row's cells are adjacent in the sorted list: scan cells x0..x1 of each row as one run
-    for (let gz = this.cz(z - r); gz <= z1; gz++) {
+    for (let gz = z0; gz <= z1; gz++) {
       const end = start[gz * cols + x1 + 1];
       for (let q = start[gz * cols + x0]; q < end; q++) {
         const dx = sx[q] - x;

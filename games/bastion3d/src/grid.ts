@@ -42,6 +42,10 @@ const cx2w = (i: number): number => i - HALF + 0.5;
 export const cellX = (c: number): number => cx2w(c % N);
 export const cellZ = (c: number): number => cx2w((c / N) | 0);
 export const inMap = (ix: number, iz: number): boolean => ix >= 0 && iz >= 0 && ix < N && iz < N;
+/** Cell (ix, iz) (whole cells from the map's corner) is off the map or not free. Integer arguments: hot callers that
+ *  V8 may not inline pass no doubles (zombie-step.ts move). */
+export const blockedCell = (ix: number, iz: number): boolean =>
+  ix < 0 || iz < 0 || ix >= N || iz >= N || gBlock[iz * N + ix] !== FREE;
 export const blockedAt = (x: number, z: number): boolean => {
   const c = cellIdx(x, z);
   return c < 0 || gBlock[c] !== FREE;
