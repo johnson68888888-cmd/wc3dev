@@ -62,7 +62,8 @@ async function mouseSelect(page: Page): Promise<void> {
   await m.move(Math.min(...xs) - 30, Math.min(...ys) - 30);
   await m.down();
   await m.move(Math.max(...xs) + 30, Math.max(...ys) + 30, { steps: 5 });
-  await expect(page.locator('#box')).toBeVisible();
+  const box = await page.locator('#box').boundingBox();
+  expect(Math.abs((box?.width ?? 0) - (Math.max(...xs) - Math.min(...xs) + 60))).toBeLessThan(4);
   await m.up();
   await expect(page.locator('#box')).toBeHidden();
   expect(await ev(page, '__dbg.sel.units.size')).toBe(sol.length);

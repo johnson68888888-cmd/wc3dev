@@ -51,7 +51,8 @@ export function BossBar(): JSX.Element {
 
 export function SelBox(): JSX.Element | null {
   const b = selBox.value;
-  return b && <div id="box" style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />;
+  // Preact 11 adds no 'px' to numbers
+  return b && <div id="box" style={{ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` }} />;
 }
 
 export function TouchConfirm(): JSX.Element {
