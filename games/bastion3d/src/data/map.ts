@@ -1,8 +1,17 @@
-// Map layout numbers: the world seed and the forest (density, the camp clearing, lone trees, groves near the camp).
+// Map layout numbers: map sizes, the default map, and the forest (density, the camp clearing, lone trees, groves).
 // Any change here moves trees, so saves and replays of an older layout no longer match.
 
-/** Seeds the forest layout and the wave spawn cells; fixed, so every game has the same map. */
-export const WORLD_SEED = 2026;
+/** Map edge in cells (1 m each), camp in the middle; even, so the 2 m zombie hash tiles it. */
+export const MAP_SIZES = { small: 144, medium: 192, large: 256 } as const satisfies Record<string, number>;
+export type MapSize = keyof typeof MAP_SIZES;
+/** What the player picks for a game: the map seed (forest, sleeping groups, rocks) and the size. */
+export interface MapSpec {
+  readonly seed: number;
+  readonly size: MapSize;
+}
+export const DEFAULT_MAP: MapSpec = { seed: 2026, size: 'medium' };
+/** The map size every distance in data/game.ts was tuned on: counts that fill the map scale with its area. */
+export const BASE_SIZE = MAP_SIZES.medium;
 
 /** Forest layout; distances are metres from the camp centre. */
 export const FOREST = {

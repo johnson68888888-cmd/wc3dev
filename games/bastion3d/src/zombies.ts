@@ -14,7 +14,7 @@ import { bossDied } from './boss-state.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { cellX, cellZ, HALF, N } from './grid.ts';
+import { cellX, cellZ, N } from './grid.ts';
 import type { ZombieId } from './ids.ts';
 import { SR } from './sim-rng.ts';
 
@@ -133,7 +133,15 @@ export function zRowOf(id: number, row: number): number {
 // ---------------------------------------------------------------- spatial hash (2 m cells over the map)
 /** Largest zombie body radius (the boss): range queries widen by it to find every body that reaches in. */
 export const MAX_RAD = Math.max(...ZT.map((t) => t.rad));
-const grid = createGridHash({ cell: 2, minX: -HALF, minZ: -HALF, cols: N / 2, rows: N / 2 });
+const hashFor = (n: number) => createGridHash({ cell: 2, minX: -n / 2, minZ: -n / 2, cols: n / 2, rows: n / 2 });
+let grid = hashFor(N);
+let gridN = N;
+/** Sizes the hash for the map on the grid (after genMap). */
+export function zGridInit(): void {
+  if (gridN === N) return;
+  grid = hashFor(N);
+  gridN = N;
+}
 /** Re-indexes zombie positions: at the start of every step (so a loaded save matches) and on zClear. */
 export function zIndex(): void {
   grid.build(Z.n, Z.x, Z.z);

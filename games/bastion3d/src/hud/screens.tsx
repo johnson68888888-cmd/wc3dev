@@ -6,7 +6,7 @@ import { quickLoad, startGame } from '../session.ts';
 import { cameraHelp, commandHelp } from './hotkeys.ts';
 import { canContinue, difficulty, endResult, menuOpen, pressed } from './state.ts';
 
-const start = (): void => startGame(difficulty.value);
+const start = (): void => void startGame(difficulty.value);
 
 export function Menu(): JSX.Element {
   return (

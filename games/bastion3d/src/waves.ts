@@ -4,12 +4,12 @@ import { hypot, rng, TAU } from '@wc3dev/core';
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { bossSpawned } from './boss-state.ts';
 import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
-import { WORLD_SEED } from './data/map.ts';
+import { BASE_SIZE } from './data/map.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
-import { blockedAt, CELL, cellX, cellZ, gBlock, NN } from './grid.ts';
+import { blockedAt, CELL, cellX, cellZ, gBlock, HALF, MAP, NN } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { MAXZ, Z, zId, zSpawn } from './zombies.ts';
 
@@ -26,16 +26,23 @@ function freeCellsWhere(pred: (x: number, z: number) => boolean): number[] {
   return out;
 }
 
-/** Places the sleeping groups of a new game (fixed per difficulty, independent of the sim seed). */
+/** Sleeping groups on a map of half-size `half`: DORMANT.groups scaled by the ring's area. */
+export function dormantGroups(half: number): number {
+  const ring = (h: number): number => (h - DORMANT.edge) ** 2 - DORMANT.near ** 2;
+  return Math.round((DORMANT.groups * ring(half)) / ring(BASE_SIZE / 2));
+}
+
+/** Places the sleeping groups of a new game (fixed per map and difficulty, independent of the sim seed). */
 export function spawnDormant(diff: number): number {
-  const r = rng(WORLD_SEED + Math.floor(diff * 10));
-  const [r0, r1] = DORMANT.ring;
+  const r = rng(MAP.seed + Math.floor(diff * 10));
+  const r1 = HALF - DORMANT.edge;
   const cand = freeCellsWhere((x, z) => {
     const d = hypot(x, z);
-    return d > r0 && d < r1;
+    return d > DORMANT.near && d < r1;
   });
   const centers: [number, number][] = [];
-  for (let k = 0; k < DORMANT.tries && centers.length < DORMANT.groups; k++) {
+  const groups = dormantGroups(HALF);
+  for (let k = 0; k < DORMANT.tries && centers.length < groups; k++) {
     const c = cand[Math.floor(r() * cand.length)];
     if (c === undefined) break;
     const x = cellX(c);
@@ -80,7 +87,7 @@ function computeSideCells(): void {
     const x = cellX(c);
     const z = cellZ(c);
     for (let k = 0; k < 4; k++) if (inSideBand(k, x, z)) sideCells[k].push(c);
-    if (Math.max(Math.abs(x), Math.abs(z)) > W.edge.far) far.push(c);
+    if (Math.max(Math.abs(x), Math.abs(z)) > HALF - W.edge.far) far.push(c);
   }
   G.sideCells = sideCells.map((cells) => (cells.length ? cells : [...far]));
 }
@@ -89,7 +96,8 @@ function computeSideCells(): void {
 function inSideBand(k: number, x: number, z: number): boolean {
   const [sx, sz] = DIRS4[k];
   const along = x * sx + z * sz;
-  return along > W.edge.from && along < W.edge.to && Math.abs(x * sz - z * sx) < W.edge.halfWidth;
+  const e = W.edge;
+  return along > HALF - e.inner && along < HALF - e.outer && Math.abs(x * sz - z * sx) < HALF - e.side;
 }
 
 /** Warns before the next wave and starts it on time. */

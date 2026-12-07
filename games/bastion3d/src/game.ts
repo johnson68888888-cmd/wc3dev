@@ -3,15 +3,16 @@ import { bossReset } from './boss-state.ts';
 import { BLD, placeBuilding, territoryUpdate } from './buildings.ts';
 import { CMD } from './commands.ts';
 import { ECO_TICK, START_RANGER_Z, START_RANGERS } from './data/game.ts';
+import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { EV } from './events.ts';
-import { computeFlow } from './flow.ts';
+import { computeFlow, flowInit } from './flow.ts';
 import { freshState, G, gameOver } from './game-state.ts';
-import { CELL, FLOW, gBld, gBlock, gClaim, LAYOUT, NN } from './grid.ts';
+import { CELL, FLOW, gBld, gBlock, gClaim, genMap, isMap, LAYOUT, NN } from './grid.ts';
 import { P } from './projectiles.ts';
 import { seedSim } from './sim-rng.ts';
 import { uClear, uSpawn } from './units.ts';
 import { spawnDormant, spawnFromQueue, waveClock } from './waves.ts';
-import { Z, ZSTATE, zClear } from './zombies.ts';
+import { Z, ZSTATE, zClear, zGridInit } from './zombies.ts';
 
 export function ecoRecalc(): void {
   let g = 0;
@@ -52,8 +53,17 @@ function winCheck(): void {
   if (left === 0) gameOver(true);
 }
 
-/** Clears the map and starts over: command centre, four rangers, sleeping groups. Same seed, same game. */
-export function newGame(diff: number, seed = 1): void {
+/** Puts map `m` on the grid (a no-op when it is there already) and sizes the systems that index it. */
+export function useMap(m: MapSpec): void {
+  if (isMap(m)) return;
+  genMap(m);
+  flowInit();
+  zGridInit();
+}
+
+/** Clears the map and starts over: command centre, four rangers, sleeping groups. Same seed + map, same game. */
+export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): void {
+  useMap(map);
   seedSim(seed);
   EV.clear();
   CMD.clear();
@@ -64,7 +74,7 @@ export function newGame(diff: number, seed = 1): void {
   zClear();
   uClear();
   P.clear();
-  Object.assign(G, freshState(diff, seed));
+  Object.assign(G, freshState(diff, seed, map));
   bossReset();
   placeBuilding('cc', 0, 0, true);
   territoryUpdate();

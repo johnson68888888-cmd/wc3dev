@@ -108,6 +108,14 @@ export class InstanceCells {
     }
   }
 
+  /** Takes the cells out of the scene and frees their instance buffers; shared geometry and materials stay. */
+  dispose(): void {
+    this.group.removeFromParent();
+    for (const m of this.group.children as InstancedMesh[]) m.dispose();
+    this.group.clear();
+    this.cells.length = 0;
+  }
+
   private level(c: Cell, eye: Eye, lod: number): number {
     const dx = Math.max(0, Math.abs(eye.x - c.x) - c.hx);
     const dz = Math.max(0, Math.abs(eye.z - c.z) - c.hz);

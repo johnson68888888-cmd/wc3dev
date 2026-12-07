@@ -32,7 +32,7 @@ autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, 
   // adaptive render scale + detail levels (detail(lv): shadow map size…); pin(null) resumes; remember: storage key
 new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[], matrices, colors | null, opts)
   // opts { size, layer?, variants? }; .group; .update(eye, lod?, frustum?) per frame: distance LOD + cell culling
-  // variant parts: instances variants[i] only; SHADOW_LAYER + castShadow: shadow-only (light.shadow.camera.layers)
+  // variant parts: variants[i] only; SHADOW_LAYER + castShadow: shadow-only; .dispose() keeps shared geo / mats
 const renderer = await rendererOrStop(canvas, loadingEl);
 const { scene, camera, follow } = nightStage(renderer, uTime, STAGE); // each frame: follow(x, 0, z)
 const post = gradedPipeline(renderer, scene, camera, { time: uTime });

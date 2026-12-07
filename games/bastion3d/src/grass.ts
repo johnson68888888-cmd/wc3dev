@@ -1,4 +1,4 @@
-// Grass tufts: 60k instanced alpha cards that sway and vanish where buildings trample the ground (site map).
+// Grass tufts per map: up to 60k instanced alpha cards that sway and vanish where buildings trample the ground.
 import { rng, TAU } from '@wc3dev/core';
 import { instancedGeo } from '@wc3dev/procgeo';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -21,7 +21,7 @@ import {
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { GRASS, WIND } from './data/terrain.ts';
-import { CELL, cellIdx, gBlock } from './grid.ts';
+import { CELL, cellIdx, gBlock, HALF } from './grid.ts';
 import { onDetail, scene } from './render.ts';
 import { mapUV, siteTex } from './site.ts';
 import { splatAt } from './splat.ts';
@@ -39,14 +39,18 @@ function tuftGeo(): THREE.BufferGeometry {
   return mergeGeometries(q);
 }
 
-/** Per tuft: aAt = (x, z, scale, yaw), aCol = (r, g, b, height scale). */
-function tufts(geo: THREE.InstancedBufferGeometry): void {
-  const r = rng(5);
-  const at: number[] = [];
-  const col: number[] = [];
-  for (let i = 0; i < GRASS.tries && at.length < GRASS.max * 4; i++) {
-    const x = (r() - 0.5) * GRASS.span;
-    const z = (r() - 0.5) * GRASS.span;
+/** Per tuft: aAt = (x, z, scale, yaw), aCol = (r, g, b, height scale); room for GRASS.max. */
+const aAt = new THREE.InstancedBufferAttribute(new Float32Array(GRASS.max * 4), 4);
+const aCol = new THREE.InstancedBufferAttribute(new Float32Array(GRASS.max * 4), 4);
+/** Tufts of the map on the grid; returns how many. */
+function tufts(seed: number): number {
+  const r = rng(seed + 5);
+  const span = 2 * (HALF - GRASS.edge);
+  const tries = (GRASS.tries * span * span) / 100;
+  let n = 0;
+  for (let i = 0; i < tries && n < GRASS.max; i++) {
+    const x = (r() - 0.5) * span;
+    const z = (r() - 0.5) * span;
     const g = splatAt(x, z, 0);
     const cc = cellIdx(x, z);
     if (
@@ -59,12 +63,12 @@ function tufts(geo: THREE.InstancedBufferGeometry): void {
     const s = GRASS.scale + r() * GRASS.scaleRange * g;
     const a = r() * TAU;
     const v = 0.75 + 0.5 * ((a * 3.1) % 1);
-    at.push(x, z, s, a);
-    col.push(v * 1.05, v, v * 0.8, 0.8 + 0.4 * ((a * 5.3) % 1));
+    aAt.setXYZW(n, x, z, s, a);
+    aCol.setXYZW(n, v * 1.05, v, v * 0.8, 0.8 + 0.4 * ((a * 5.3) % 1));
+    n++;
   }
-  geo.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(at), 4));
-  geo.setAttribute('aCol', new THREE.InstancedBufferAttribute(new Float32Array(col), 4));
-  geo.instanceCount = at.length / 4;
+  aAt.needsUpdate = aCol.needsUpdate = true;
+  return n;
 }
 
 /** Trampled tufts collapse; blades sway (tips most); then scale, yaw and place the tuft. */
@@ -102,12 +106,21 @@ function grassMat(): THREE.MeshStandardNodeMaterial {
 }
 
 const geo = instancedGeo(tuftGeo());
-tufts(geo);
-const tuftCount = geo.instanceCount;
+geo.setAttribute('aAt', aAt);
+geo.setAttribute('aCol', aCol);
+geo.instanceCount = 0;
+let tuftCount = 0;
+let thin = 1;
 // tufts are in random order: any prefix is an even thinning
 onDetail((d) => {
-  geo.instanceCount = Math.round(tuftCount * d.grass);
+  thin = d.grass;
+  geo.instanceCount = Math.round(tuftCount * thin);
 });
+/** Grows the grass of the map on the grid (after genMap and the splat bake). */
+export function grassBuild(seed: number): void {
+  tuftCount = tufts(seed);
+  geo.instanceCount = Math.round(tuftCount * thin);
+}
 const grass = new THREE.Mesh(geo, grassMat());
 grass.receiveShadow = true;
 grass.frustumCulled = false;

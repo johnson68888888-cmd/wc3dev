@@ -69,5 +69,8 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
 - Meshes that leave the scene for good go through `release(root)` (packages/render): WebGPURenderer keeps per-object
   uniform buffers until the object's `dispose` event, and shared cached geometry would otherwise keep them (and the
   meshes) alive. Shared geometry / materials are not disposed.
-- Restart / level change leaks nothing: an e2e test (`bastion3d/e2e/leak.spec.ts`) plays rounds and checks that
-  `renderer.info.memory` (geometries, attributes, textures, uniform buffers, render targets) stays the same.
+- Restart / level change leaks nothing: an e2e test (`bastion3d/e2e/leak.spec.ts`) plays rounds and switches maps,
+  and checks that `renderer.info.memory` (geometries, attributes, textures, uniform buffers, render targets) stays
+  the same.
+- Map-sized data: grids are module `let` exports reassigned on a new map (ES live bindings, no getters on hot paths);
+  views keep their materials and size textures for the largest map, so a map change rebuilds data, not shaders.

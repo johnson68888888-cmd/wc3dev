@@ -1,4 +1,4 @@
-// GPU resource lifetime: playing a round and restarting must not grow the renderer's resource counts.
+// GPU resource lifetime: playing a round and restarting, or switching maps, must not grow the renderer's resources.
 import { expect, type Page, test } from '@playwright/test';
 import { nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
 
@@ -21,6 +21,15 @@ async function round(page: Page): Promise<Mem> {
   return Object.fromEntries(KEYS.map((k) => [k, m[k]])) as Mem;
 }
 
+/** Resource counts once a new game on `map` is running (its world built). */
+async function onMap(page: Page, map: { seed: number; size: string }): Promise<Mem> {
+  await page.evaluate((m) => (window.__dbg.startGame as (d: number, m: unknown) => Promise<void>)(1, m), map);
+  await page.evaluate('__dbg.setSpeed(0)');
+  await nextFrames(page, 3);
+  const m = (await page.evaluate('({ ...__dbg.renderer.info.memory })')) as Mem;
+  return Object.fromEntries(KEYS.map((k) => [k, m[k]])) as Mem;
+}
+
 // resource counts do not depend on the canvas size; small pixels keep software rendering fast
 test.use({ viewport: { width: 640, height: 400 } });
 
@@ -35,5 +44,18 @@ test('restarting leaks no geometries, buffers or textures', async ({ page }) => 
   const second = await round(page);
   // uniform buffers: per-object render state, freed by release() when views drop meshes; a leak is growth
   for (const k of KEYS) expect(second[k], k).toBeLessThanOrEqual(first[k]);
+  expect(errors).toEqual([]);
+});
+
+test('switching maps frees the old forest, grass and terrain', async ({ page }) => {
+  test.setTimeout(300_000);
+  const errors = await watchErrors(page);
+  await openGame(page, 'bastion3d', '#webgl');
+  await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
+  const small = { seed: 3, size: 'small' };
+  const first = await onMap(page, small);
+  await onMap(page, { seed: 4, size: 'large' });
+  const again = await onMap(page, small);
+  for (const k of KEYS) expect(again[k], k).toBeLessThanOrEqual(first[k]);
   expect(errors).toEqual([]);
 });

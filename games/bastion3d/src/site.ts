@@ -2,27 +2,35 @@
 import { clamp } from '@wc3dev/core';
 import * as THREE from 'three/webgpu';
 import type { Building } from './buildings.ts';
+import { MAP_SIZES } from './data/map.ts';
 import { SITE } from './data/terrain.ts';
 import { CELL, gBlock, HALF, inMap, N, NN, terrData } from './grid.ts';
+import { GU } from './uniforms.ts';
+
+/** Texels per texture edge: the largest map's cells; a smaller map uses the top-left N × N texels. */
+const TEX_N = Math.max(...Object.values(MAP_SIZES));
+const TEX_NN = TEX_N * TEX_N;
 
 function dataTex(data: Uint8Array, format: THREE.PixelFormat): THREE.DataTexture {
-  const t = new THREE.DataTexture(data, N, N, format, THREE.UnsignedByteType);
+  const t = new THREE.DataTexture(data, TEX_N, TEX_N, format, THREE.UnsignedByteType);
   t.magFilter = t.minFilter = THREE.LinearFilter;
   t.needsUpdate = true;
   return t;
 }
 
-const siteData = new Uint8Array(NN * 4);
+const siteData = new Uint8Array(TEX_NN * 4);
+const terrPix = new Uint8Array(TEX_NN);
 /** Texture coordinate of world `xz` in the per-cell textures below (one texel per grid cell). */
-export const mapUV = (xz: THREE.Node<'vec2'>): THREE.Node<'vec2'> => xz.add(HALF).div(N);
+export const mapUV = (xz: THREE.Node<'vec2'>): THREE.Node<'vec2'> => xz.add(GU.uMapHalf).div(TEX_N);
 
 /** r trampled ground around buildings, g contact AO (buildings + trees), b forest floor; sample at mapUV. */
 export const siteTex = dataTex(siteData, THREE.RGBAFormat);
-/** Territory (1 texel per cell, R8). */
-export const terrTex = dataTex(terrData, THREE.RedFormat);
+/** Territory (1 texel per cell, R8); refresh with terrUpdate. */
+export const terrTex = dataTex(terrPix, THREE.RedFormat);
 
-const _sA = new Float32Array(NN);
-const _sB = new Float32Array(NN);
+// scratch, sized for the largest map; the map's cells use stride N
+const _sA = new Float32Array(TEX_NN);
+const _sB = new Float32Array(TEX_NN);
 /** Separable box blur, radius r cells. */
 function blurInto(src: Float32Array, dst: Float32Array, r: number): void {
   for (let z = 0; z < N; z++) {
@@ -62,27 +70,38 @@ function stamp(b: Building): void {
     }
 }
 
-const tramp = new Float32Array(NN);
-const contact = new Float32Array(NN);
-let forest: Float32Array | null = null;
+const tramp = new Float32Array(TEX_NN);
+const contact = new Float32Array(TEX_NN);
+const forest = new Float32Array(TEX_NN);
+/** Forest floor of the map on the grid (trees never change during a game); after a new map, before siteUpdate. */
+export function siteMap(): void {
+  siteData.fill(0);
+  terrPix.fill(0);
+  for (let c = 0; c < NN; c++) _sA[c] = gBlock[c] === CELL.tree ? 1 : 0;
+  blurInto(_sA, forest, SITE.blur.forest);
+  terrUpdate();
+}
+
 export function siteUpdate(blds: readonly Building[] = []): void {
-  if (!forest) {
-    for (let c = 0; c < NN; c++) _sA[c] = gBlock[c] === CELL.tree ? 1 : 0;
-    forest = new Float32Array(NN);
-    blurInto(_sA, forest, SITE.blur.forest);
-  }
   trampled(blds);
   blurInto(_sA, tramp, SITE.blur.wear);
   for (let c = 0; c < NN; c++) _sA[c] = gBlock[c] !== CELL.free ? 1 : 0;
   blurInto(_sA, contact, SITE.blur.contact);
   const { gain } = SITE;
-  for (let c = 0; c < NN; c++) {
-    const k = c * 4;
-    siteData[k] = Math.min(255, tramp[c] * gain.wear);
-    siteData[k + 1] = Math.min(255, contact[c] * gain.contact);
-    siteData[k + 2] = Math.min(255, forest[c] * gain.forest);
-    siteData[k + 3] = 255;
-  }
+  for (let z = 0; z < N; z++)
+    for (let x = 0; x < N; x++) {
+      const c = z * N + x;
+      const k = (z * TEX_N + x) * 4;
+      siteData[k] = Math.min(255, tramp[c] * gain.wear);
+      siteData[k + 1] = Math.min(255, contact[c] * gain.contact);
+      siteData[k + 2] = Math.min(255, forest[c] * gain.forest);
+      siteData[k + 3] = 255;
+    }
   siteTex.needsUpdate = true;
 }
-siteUpdate();
+
+/** Copies the territory grid into its texture. */
+export function terrUpdate(): void {
+  for (let z = 0; z < N; z++) terrPix.set(terrData.subarray(z * N, (z + 1) * N), z * TEX_N);
+  terrTex.needsUpdate = true;
+}

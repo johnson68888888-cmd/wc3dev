@@ -6,6 +6,7 @@ import * as THREE from 'three/webgpu';
 import { BINDINGS } from './data/bindings.ts';
 import { CAMERA, SHADOW_BOX, SHAKE } from './data/view.ts';
 import { REDUCED } from './env.ts';
+import { HALF } from './grid.ts';
 import { camera, canvas, moon, stage } from './render.ts';
 
 export const CAM = {
@@ -32,10 +33,10 @@ export function camFocus(x: number, z: number): void {
   CAM.tx = x;
   CAM.tz = z;
 }
-/** Moves the look-at point by (dx, dz) m, kept within the pan bounds. */
+/** Moves the look-at point by (dx, dz) m, kept within the map. */
 export function camPan(dx: number, dz: number): void {
-  CAM.tx = clamp(CAM.tx + dx, -CAMERA.bound, CAMERA.bound);
-  CAM.tz = clamp(CAM.tz + dz, -CAMERA.bound, CAMERA.bound);
+  CAM.tx = clamp(CAM.tx + dx, -HALF, HALF);
+  CAM.tz = clamp(CAM.tz + dz, -HALF, HALF);
 }
 /** Sets the zoom target, kept within the zoom range. */
 export function camZoomTo(dist: number): void {

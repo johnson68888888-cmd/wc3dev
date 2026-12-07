@@ -15,20 +15,37 @@ export type Path = [number, number][];
 /** Any building, wall or tree cell blocks soldiers and corner cutting. */
 const solid = (c: number): boolean => gBlock[c] !== FREE;
 /** Zombies walk free cells and break through walls (cost = time to break them); building interiors are sources only. */
-const field = createFlowField({
-  n: N,
-  solid,
-  enter(c: number): number {
-    const b = gBlock[c];
-    if (b === FREE) return 1;
-    if (b === TREE) return Number.POSITIVE_INFINITY;
-    const bl = BLD[gBld[c]];
-    return bl?.def.wall ? FLOW_DEF.wallBase + bl.hp / FLOW_DEF.wallHpPer : 1;
-  },
-  open: (c: number): boolean => gBlock[c] === FREE || (gBlock[c] === BUILDING && BLD[gBld[c]]?.def.wall === true),
-});
-export const fDist = field.dist;
-export const fNext = field.next;
+function enter(c: number): number {
+  const b = gBlock[c];
+  if (b === FREE) return 1;
+  if (b === TREE) return Number.POSITIVE_INFINITY;
+  const bl = BLD[gBld[c]];
+  return bl?.def.wall ? FLOW_DEF.wallBase + bl.hp / FLOW_DEF.wallHpPer : 1;
+}
+const open = (c: number): boolean => gBlock[c] === FREE || (gBlock[c] === BUILDING && BLD[gBld[c]]?.def.wall === true);
+
+// sized for the map: rebuilt by flowInit when its size changes (live bindings)
+let grid = { n: 0, solid };
+let field = createFlowField({ ...grid, enter, open });
+let search = createGridAStar(grid);
+let regions = createGridRegions(grid);
+/** Flow field cost to the nearest player building, and the next cell toward it, per cell. */
+export let fDist = field.dist;
+export let fNext = field.next;
+const seen = { ver: -1 };
+
+/** Sizes the flow field, A* and regions for the map on the grid (after genMap). */
+export function flowInit(): void {
+  if (grid.n === N) return;
+  grid = { n: N, solid };
+  field = createFlowField({ ...grid, enter, open });
+  search = createGridAStar(grid);
+  regions = createGridRegions(grid);
+  fDist = field.dist;
+  fNext = field.next;
+  seen.ver = -1;
+}
+flowInit();
 
 export function computeFlow(): void {
   field.reset();
@@ -37,10 +54,6 @@ export function computeFlow(): void {
   FLOW.dirty = false;
 }
 
-const grid = { n: N, solid };
-const search = createGridAStar(grid);
-const regions = createGridRegions(grid);
-const seen = { ver: -1 };
 const cells: number[] = [];
 /**
  * Soldier path from (sx, sz) to (tx, tz), or null. A target that is blocked or cut off from the start moves to the

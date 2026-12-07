@@ -15,7 +15,6 @@ import { SOL } from './units.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
 const base = document.createElement('canvas');
-base.width = base.height = N;
 let mini: HTMLCanvasElement;
 let ctx: CanvasRenderingContext2D;
 /** minimap pixels per world unit */
@@ -28,7 +27,6 @@ const px = (w: number): number => (w + HALF) * scale;
 export function minimapInit(canvas: HTMLCanvasElement): void {
   mini = canvas;
   ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-  scale = canvas.width / N;
   const at = { x: 0, z: 0 };
   const toWorld = (g: Gesture): typeof at => {
     const r = mini.getBoundingClientRect();
@@ -52,6 +50,7 @@ export function minimapInit(canvas: HTMLCanvasElement): void {
 
 /** Terrain layer (trees vs open ground); redraw after a new map. */
 export function minimapBase(): void {
+  base.width = base.height = N;
   const c = base.getContext('2d') as CanvasRenderingContext2D;
   const img = c.createImageData(N, N);
   for (let i = 0; i < NN; i++) {
@@ -70,6 +69,7 @@ export function minimapUpdate(dt: number): void {
   wait -= dt;
   if (wait > 0 || !ctx) return;
   wait = MM.redraw;
+  scale = mini.width / N;
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(base, 0, 0, mini.width, mini.height);
   drawTerritory();

@@ -29,17 +29,19 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   `command()` (recorded log), sim emits events that `present.ts` turns into fx / sound / UI (one effect recipe per
   event: `data/event-fx.ts`); numbers in `data/*.ts` (UI texts format them: `hud/describe.ts`); seeded rng streams,
   fixed 20 Hz step, `stateHash()`, replay from seed + commands; save / load (structured clone, IndexedDB, autosave on
-  hide); views interpolate between steps (`loop.alpha`). HUD and menus are Preact (`src/hud/`), colours are CSS
-  palette variables (`style/base.css`). `#nodraw` runs the game without rendering. Controls are WC3-style
-  (`data/bindings.ts`): digits recall control groups (Shift+digit adds, Ctrl+digit stores, twice jumps the camera),
-  B opens the build menu, then 1–7 build; double click selects one kind (soldiers or buildings) on screen;
-  several buildings can be selected (box takes them when it holds no soldiers): train / upgrade / rally go to every
-  selected building of the first one's kind, repair / demolish to all. WC3-style HUD: framed
-  top bar (resources, hanging wave plaque) and one bottom console: minimap | selection panel (portrait, health,
-  stats or unit grid) | 4 × 3 icon command card (`hud/card-pages.ts`: orders, building actions, idle, build page).
-  WC3 orders (`@wc3dev/rts/sim` orders.ts): M move, A attack, S stop, H hold, P patrol, from keys or the card;
-  M / A / P aim, then a left click gives the order; right click moves or attacks the zombie under it. The camera
-  pans with the arrow keys only. Next: items / inventory, model detail.
+  hide); views interpolate between steps (`loop.alpha`). Each game has a map spec (seed + size, `data/map.ts`): `useMap`
+  regrows the grid (`grid.ts` live bindings `N` / `HALF` / `gBlock`…), flow field and zombie hash; `world.ts` rebuilds
+  terrain, splat bake, forest, grass, ground maps and minimap (`afterWorld` waits for it). HUD and menus are Preact
+  (`src/hud/`), colours are CSS palette variables (`style/base.css`). `#nodraw` runs the game without rendering.
+  Controls are WC3-style (`data/bindings.ts`): digits recall control groups (Shift+digit adds, Ctrl+digit stores, twice
+  jumps the camera), B opens the build menu, then 1–7 build; double click selects one kind (soldiers or buildings) on
+  screen; several buildings can be selected (box takes them when it holds no soldiers): train / upgrade / rally go to
+  every selected building of the first one's kind, repair / demolish to all. WC3-style HUD: framed top bar (resources,
+  hanging wave plaque) and one bottom console: minimap | selection panel (portrait, health, stats or unit grid) | 4 × 3
+  icon command card (`hud/card-pages.ts`: orders, building actions, idle, build page). WC3 orders (`@wc3dev/rts/sim`
+  orders.ts): M move, A attack, S stop, H hold, P patrol, from keys or the card; M / A / P aim, then a left click gives
+  the order; right click moves or attacks the zombie under it. The camera pans with the arrow keys only. Next: water /
+  highlands, snow and weather, lobby to pick the map; then items.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

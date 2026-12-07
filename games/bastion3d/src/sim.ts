@@ -2,6 +2,7 @@
 import { type Recorded, replayer } from '@wc3dev/core';
 import { bUpdate } from './building-step.ts';
 import { CMD, type Cmd } from './commands.ts';
+import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { FLOW_DEF } from './data/zombies.ts';
 import { EV } from './events.ts';
 import { computeFlow } from './flow.ts';
@@ -35,9 +36,15 @@ export function simStep(dt: number): void {
   stepProjs(dt);
 }
 
-/** Starts a new game and re-applies `log` (from CMD.log) for `steps` steps. Events are dropped, not presented. */
-export function replayGame(diff: number, seed: number, log: readonly Recorded<Cmd>[], steps: number): void {
-  newGame(diff, seed);
+/** Starts a new game on `map` and re-applies `log` (from CMD.log) for `steps` steps. Events are dropped. */
+export function replayGame(
+  diff: number,
+  seed: number,
+  log: readonly Recorded<Cmd>[],
+  steps: number,
+  map: MapSpec = DEFAULT_MAP,
+): void {
+  newGame(diff, seed, map);
   const feed = replayer(log);
   const push = (c: Cmd) => CMD.push(c);
   for (let i = 0; i < steps; i++) {

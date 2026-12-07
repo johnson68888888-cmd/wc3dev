@@ -14,7 +14,7 @@ import { LAYOUT } from './grid.ts';
 import { FX, fxDust, fxSparks, R } from './particles.ts';
 import { scene } from './render.ts';
 import { sel } from './selection.ts';
-import { siteUpdate, terrTex } from './site.ts';
+import { siteUpdate, terrUpdate } from './site.ts';
 import { wallsRebuild } from './wall-models.ts';
 
 /** View state per building object: anchor group (position, flames), model instance slots, ballista turret anchor,
@@ -106,7 +106,7 @@ export function bView(dt: number): void {
   }
   if (seen.terrVer !== LAYOUT.terrVer) {
     seen.terrVer = LAYOUT.terrVer;
-    terrTex.needsUpdate = true;
+    terrUpdate();
   }
   if (seen.wallVer !== LAYOUT.wallVer) {
     seen.wallVer = LAYOUT.wallVer;

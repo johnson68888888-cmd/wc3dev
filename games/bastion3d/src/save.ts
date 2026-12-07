@@ -7,6 +7,7 @@ import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { UDEF, type UnitKey } from './data/units.ts';
 import { EV } from './events.ts';
 import { fDist, fNext } from './flow.ts';
+import { useMap } from './game.ts';
 import { G, type Game } from './game-state.ts';
 import { FLOW, gBld, gBlock, gClaim, LAYOUT, terrData } from './grid.ts';
 import { P, type ProjSave } from './projectiles.ts';
@@ -16,8 +17,8 @@ import { levelStats } from './upgrade.ts';
 import { Z, type ZSave } from './zombies.ts';
 
 // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses; 4: packed projectiles; 5: no session fields in g;
-// 6: soldier orders and kills, projectile owners
-export const SAVE_VERSION = 6;
+// 6: soldier orders and kills, projectile owners; 7: the map spec in g, grids sized by it
+export const SAVE_VERSION = 7;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -58,6 +59,7 @@ export function saveGame(): Save {
 export function loadGame(save: Save): void {
   if (save.v !== SAVE_VERSION) throw new Error(`save version ${save.v}, expected ${SAVE_VERSION}`);
   const s = structuredClone(save);
+  useMap(s.g.map);
   Object.assign(G, s.g);
   setRngStates(s.rng);
   CMD.restore(s.log);

@@ -115,7 +115,7 @@ export const BUILDING_FX = {
    * size + perW × width long, at most max */
   bar: { hitT: 5, y: 0.6, size: 0.8, perW: 0.45, max: 3 },
 } as const;
-/** RTS camera: zoom (distance) range and pitch over it, pan bounds, speeds, menu orbit, start pose. */
+/** RTS camera: zoom (distance) range and pitch over it, speeds, menu orbit, start pose (pans within the map). */
 export const CAMERA = {
   /** distance to the look-at point, m; pitch eases from near to far across [zoomNear, zoomFar] */
   minDist: 14,
@@ -124,8 +124,6 @@ export const CAMERA = {
   pitchFar: 1.08,
   zoomNear: 14,
   zoomFar: 100,
-  /** look-at point stays within ±bound m */
-  bound: 96,
   /** pan speed per m of distance, 1/s; key rotation rad/s; drag rotation rad per px; wheel zoom per 100 delta */
   pan: 1.1,
   rotKeys: 1.6,

@@ -118,3 +118,16 @@ it('bounds instances like Box3.applyMatrix4 per instance (turned, scaled, moved)
   for (const k of ['min', 'max'] as const)
     for (const a of ['x', 'y', 'z'] as const) expect(got[k][a]).toBeCloseTo(want[k][a], 12);
 });
+
+it('dispose frees every mesh and leaves the shared geometry', () => {
+  const c = new InstanceCells(levels, [at(0, 0), at(30, 0)], null, { size: 10 });
+  const freed: unknown[] = [];
+  for (const m of meshes(c)) m.addEventListener('dispose', () => freed.push(m));
+  let geoFreed = false;
+  geo.addEventListener('dispose', () => {
+    geoFreed = true;
+  });
+  c.dispose();
+  expect(freed).toHaveLength(4);
+  expect([c.count, c.group.children.length, geoFreed]).toEqual([0, 0, false]);
+});

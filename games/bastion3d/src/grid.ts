@@ -1,23 +1,28 @@
-// Map grid shared by sim and view: cell occupancy, forest layout (numbers: data/map.ts), territory, sliding
-// collision. No three / DOM.
+// Map grid shared by sim and view: map size and seed, cell occupancy, forest layout (numbers: data/map.ts),
+// territory, sliding collision. No three / DOM.
 import { fbm3, hypot, noise3, rng, smooth, TAU } from '@wc3dev/core';
-import { FOREST, GROVES, WORLD_SEED } from './data/map.ts';
+import { DEFAULT_MAP, FOREST, GROVES, MAP_SIZES, type MapSpec } from './data/map.ts';
 
-export const N = 192;
-export const HALF = 96;
-export const NN = N * N;
+// Map dimensions and per-cell arrays: replaced by genMap (live bindings; hot code binds them to locals per call).
+/** Cells per map edge (1 m each); HALF = N / 2; NN = N * N. */
+export let N = 0;
+export let HALF = 0;
+export let NN = 0;
 /** gBlock values. */
 export const CELL = { free: 0, tree: 1, building: 2 } as const;
 /** CELL per cell */
-export const gBlock = new Uint8Array(NN);
+export let gBlock = new Uint8Array(0);
 /** building id on the cell, -1 if none */
-export const gBld = new Int32Array(NN).fill(-1);
+export let gBld = new Int32Array(0);
 /** tree cell claimed by sawmill id, -1 if none */
-export const gClaim = new Int32Array(NN).fill(-1);
+export let gClaim = new Int32Array(0);
 /** 255 where the player may build */
-export const terrData = new Uint8Array(NN);
-/** Bumped by the sim: ver on footprint changes, terrVer on territory, wallVer on any wall change; views redraw then. */
-export const LAYOUT = { ver: 0, terrVer: 0, wallVer: 0 };
+export let terrData = new Uint8Array(0);
+/** The map on the grid now. */
+export const MAP: { -readonly [K in keyof MapSpec]: MapSpec[K] } = { ...DEFAULT_MAP };
+/** Bumped by the sim: ver on footprint changes, terrVer on territory, wallVer on any wall change, mapVer on a new
+ *  map (genMap); views redraw then. */
+export const LAYOUT = { ver: 0, terrVer: 0, wallVer: 0, mapVer: 0 };
 /** Flow field upkeep: recompute when dirty (layout changed); soft = wall hp changed, recompute soon. */
 export const FLOW = { dirty: true, last: -1, soft: false, softT: 0 };
 
@@ -78,7 +83,7 @@ export interface Tree {
   s: number;
   rot: number;
 }
-/** Forest layout, fixed by WORLD_SEED; the view instances meshes from it. */
+/** Forest layout of the map (genMap); the view instances meshes from it. */
 export const trees: Tree[] = [];
 
 /** Tree at (x, z)? Consumes `r` only for the lone-tree roll, exactly as the layout was first generated. */
@@ -108,7 +113,7 @@ function addTree(r: () => number, c: number, x: number, z: number, pineOdds: num
   });
 }
 function genForests(): void {
-  const r = rng(WORLD_SEED);
+  const r = rng(MAP.seed);
   for (let iz = 0; iz < N; iz++) {
     for (let ix = 0; ix < N; ix++) {
       const x = cx2w(ix);
@@ -133,4 +138,21 @@ function grove(r: () => number, gx: number, gz: number): void {
     }
   }
 }
-genForests();
+/** Same spec as the map on the grid now? */
+export const isMap = (m: MapSpec): boolean => m.seed === MAP.seed && m.size === MAP.size;
+
+/** Lays out a new map: sizes the grid for `m` and grows its forest; every cell is tree or free. */
+export function genMap(m: MapSpec): void {
+  Object.assign(MAP, m);
+  N = MAP_SIZES[m.size];
+  HALF = N / 2;
+  NN = N * N;
+  gBlock = new Uint8Array(NN);
+  gBld = new Int32Array(NN).fill(-1);
+  gClaim = new Int32Array(NN).fill(-1);
+  terrData = new Uint8Array(NN);
+  trees.length = 0;
+  genForests();
+  LAYOUT.mapVer++;
+}
+genMap(DEFAULT_MAP);

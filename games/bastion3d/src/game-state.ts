@@ -1,5 +1,6 @@
 // Game state shared by every sim module: resources, wave clock, win / lose flags; no sim imports (a leaf).
 import { ECO_TICK, FIRST_WAVE, START, WAVES } from './data/game.ts';
+import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { E, EV } from './events.ts';
 import type { ZombieId } from './ids.ts';
 import type { ZType } from './zombies.ts';
@@ -12,7 +13,7 @@ interface Spawn {
 }
 
 /** Everything a new game resets. */
-export function freshState(diff: number, seed: number) {
+export function freshState(diff: number, seed: number, map: MapSpec) {
   return {
     over: false,
     won: false,
@@ -20,6 +21,8 @@ export function freshState(diff: number, seed: number) {
     step: 0,
     seed,
     diff,
+    /** the map this game is played on (grid.ts genMap) */
+    map: { ...map } as MapSpec,
     gold: START.gold as number,
     wood: START.wood as number,
     popCap: 0,
@@ -49,7 +52,7 @@ export function freshState(diff: number, seed: number) {
 
 /** The game's own state (saved, hashed, reset by newGame); freshState's literal is the type. */
 export type Game = ReturnType<typeof freshState>;
-export const G: Game = freshState(1, 1);
+export const G: Game = freshState(1, 1, DEFAULT_MAP);
 
 /** Starts the next wave now (the warning is skipped). */
 export function callWaveNow(): void {

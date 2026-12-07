@@ -1,19 +1,21 @@
 // Terrain look (view only): ground grid, hills, ground shading, forest cells, wind, grass, roads, decorative rocks.
 import type { FieldGrid, Hills } from '@wc3dev/procgeo';
 
-/** Terrain grid (procgeo heightField), m: fine over the map (bumps of a few cm), coarsening over the hills. */
-export const GROUND = { half: 240, inner: 100, step: 2, outerStep: 4 } as const satisfies FieldGrid;
-/** Terrain relief (procgeo hillsH, square edge distance), m: hills rise just outside the play area. */
-export const HILLS = {
-  bump: 0.06,
-  bumpK: 0.4,
-  bumpOct: 2,
-  from: 100,
-  full: 170,
-  hillK: 0.02,
-  amp: 14,
-  base: 7,
-} as const satisfies Hills;
+/** Terrain grid (procgeo heightField), m: fine over the map (bumps of a few cm) and `inner` m past its edge,
+ *  coarsening over the hills out to `out` m past it. */
+export const GROUND = { out: 144, inner: 4, step: 2, outerStep: 4 } as const;
+/** The terrain grid around a map of half-size `half`. */
+export const groundGrid = (half: number): FieldGrid => ({
+  half: half + GROUND.out,
+  inner: half + GROUND.inner,
+  step: GROUND.step,
+  outerStep: GROUND.outerStep,
+});
+/** Terrain relief (procgeo hillsH, square edge distance), m: hills rise from `from` m past the map edge, full
+ *  height `full` m past it. */
+const HILLS = { bump: 0.06, bumpK: 0.4, bumpOct: 2, from: 4, full: 74, hillK: 0.02, amp: 14, base: 7 } as const;
+/** The relief around a map of half-size `half`. */
+export const hillsFor = (half: number): Hills => ({ ...HILLS, from: half + HILLS.from, full: half + HILLS.full });
 /** Ground shading: territory tint (× `tint` + `lift`) and border line colour. */
 export const GROUND_LOOK = {
   tint: [0.75, 1, 1.45],
@@ -32,10 +34,11 @@ export const FOREST_CELLS = {
   ringCell: 60,
   /** Eye distance (to the cell's bounds), m, beyond which trees use the coarse LOD. */
   farAt: 45,
-  /** Distant ring outside the map: tree count and radius band, m, stretched × ringStretch (corners fill), trees
-   *  kept ringMargin m past the map edge, scale ringScale + [0, ringScaleRange). */
-  ringTries: 2600,
-  ringMin: 100,
+  /** Distant ring outside the map: tries per m of map half-size, radius band from ringMin m past the map edge,
+   *  ringSpan m wide, stretched × ringStretch (corners fill), trees kept ringMargin m past the map edge, scale
+   *  ringScale + [0, ringScaleRange). */
+  ringTries: 27,
+  ringMin: 4,
   ringSpan: 70,
   ringStretch: 1.15,
   ringMargin: 3,
@@ -60,13 +63,14 @@ export const WIND = {
   grass: { rateX: 1.7, rateZ: 1.3, xByX: 0.3, xByZ: 0.2, zByX: 0.2, ampX: 0.09, ampZ: 0.06 },
 } as const satisfies { tree: WindLook; treeFrom: number; grass: WindLook };
 
-/** Grass tufts (three crossed `cardW` × `cardH` m cards): up to `max` from `tries` spots within ±span / 2 m, kept
- *  where the splat's grass exceeds `minGrass` + [0, grassRange) and its cobble stays under `maxCobble`; scale
- *  `scale` + [0, scaleRange) × grass. Building sites flatten them between `trample` (site texture red). */
+/** Grass tufts (three crossed `cardW` × `cardH` m cards): up to `max` (a draw budget, any map size) from `tries`
+ *  spots per 100 m² inside the map (`edge` m in from its edge), kept where the splat's grass exceeds `minGrass` +
+ *  [0, grassRange) and its cobble stays under `maxCobble`; scale `scale` + [0, scaleRange) × grass. Building sites
+ *  flatten them between `trample` (site texture red). */
 export const GRASS = {
   max: 60_000,
-  tries: 160_000,
-  span: 190,
+  tries: 443,
+  edge: 1,
   minGrass: 0.3,
   grassRange: 0.5,
   maxCobble: 0.2,
@@ -79,8 +83,9 @@ export const GRASS = {
 
 /** Splat map layout, m. `n` roads leave the camp at `angle` + k × 90° (rad), winding ± `wobble` m with spatial
  *  frequency `wobbleK`; half-width `width` (± `widthNoise`) with an `edge` m soft border; they start `from` m out and
- *  fade between `fadeTo` and `end`. Cobbles: the plaza within `plaza` m (`plazaEdge` soft, ± `plazaNoise`), and the
- *  roads up to `cobbleTo` m (soft from `cobbleFrom`, ± `cobbleNoise`). */
+ *  fade from `fadeTo` m inside the map edge to `end` m past it; the map seed turns them by up to 90°. Cobbles: the
+ *  plaza within `plaza` m (`plazaEdge` soft, ± `plazaNoise`), and the roads up to `cobbleTo` m (soft from
+ *  `cobbleFrom`, ± `cobbleNoise`). */
 export const ROADS = {
   n: 4,
   angle: 1.385,
@@ -90,8 +95,8 @@ export const ROADS = {
   widthNoise: 0.4,
   edge: 1.4,
   from: 4,
-  fadeTo: 80,
-  end: 98,
+  fadeTo: 16,
+  end: 2,
   plaza: 5,
   plazaEdge: 2,
   plazaNoise: 1.5,

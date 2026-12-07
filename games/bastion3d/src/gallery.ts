@@ -26,7 +26,7 @@ window.__view = (x, z, d = 22, yaw = 0.25, pitch = 0.75, y = 0.5): void => {
 };
 /** Pauses the game, lays every building, soldier and zombie variant out near the camp and frames them. */
 window.__gallery = (): void => {
-  if (!SESSION.started) startGame(difficulty.value);
+  if (!SESSION.started) void startGame(difficulty.value);
   setSpeed(0);
   for (const [k, x, z] of [
     ['house', -9, 6],

@@ -27,7 +27,6 @@ import { G } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { menuOpen, SESSION } from './hud/state.ts';
-import { minimapBase } from './minimap.ts';
 import { place, placeUpdate, startPlace, territoryFade } from './place.ts';
 import { presentEvents } from './present.ts';
 import { damagedBuildings } from './repair.ts';
@@ -42,6 +41,7 @@ import { GU } from './uniforms.ts';
 import { uRender } from './unit-view.ts';
 import { SOL, uSpawn } from './units.ts';
 import { setLevel } from './upgrade.ts';
+import { worldView } from './world.ts';
 import { zRender } from './zombie-view.ts';
 import { Z, ZS, zSpawn } from './zombies.ts';
 
@@ -56,8 +56,8 @@ function stepAndPresent(dt: number): void {
   presentEvents();
 }
 mountHud(document.getElementById('hud') as HTMLElement);
-minimapBase();
 newGame(1);
+await worldView();
 void offerContinue();
 
 const perf = perfHud(renderer);

@@ -1,4 +1,4 @@
-// Ground mesh and material (TSL): splat-blended baked layers, contact AO, boss-slam cracks and territory tint.
+// Ground mesh (per map) and material (TSL): splat-blended baked layers, contact AO, boss-slam cracks, territory tint.
 import { heightField, hillsH } from '@wc3dev/procgeo';
 import { crackGlow, impactCracks, opaque, sstep } from '@wc3dev/render';
 import {
@@ -19,7 +19,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
-import { GROUND, GROUND_LOOK, HILLS } from './data/terrain.ts';
+import { GROUND_LOOK, groundGrid, hillsFor } from './data/terrain.ts';
 import { HALF } from './grid.ts';
 import { scene } from './render.ts';
 import { mapUV, siteTex, terrTex } from './site.ts';
@@ -31,16 +31,17 @@ type V2 = THREE.Node<'vec2'>;
 type V3 = THREE.Node<'vec3'>;
 type V4 = THREE.Node<'vec4'>;
 
+let hills = hillsFor(HALF);
 /** Terrain height: flat playable map, hills rising beyond it. */
 export function groundH(x: number, z: number): number {
   const e = Math.max(Math.abs(x), Math.abs(z));
-  return hillsH(x, z, e, HILLS);
+  return hillsH(x, z, e, hills);
 }
 
 const xz = positionWorld.xz;
 const sp = texture(splatTex, xz.add(SPLAT_W / 2).div(SPLAT_W));
 const st = texture(siteTex, mapUV(xz));
-const inMapE = sstep(HALF + 2, HALF - 2, max(abs(xz.x), abs(xz.y)));
+const inMapE = smoothstep(GU.uMapHalf.sub(2), GU.uMapHalf.add(2), max(abs(xz.x), abs(xz.y))).oneMinus();
 const forestW = mix(1, st.b, inMapE);
 const wear = st.r.mul(inMapE);
 
@@ -100,6 +101,12 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
-const ground = new THREE.Mesh(heightField(GROUND, groundH), groundMat());
+const ground = new THREE.Mesh(new THREE.BufferGeometry(), groundMat());
 ground.receiveShadow = true;
 scene.add(ground);
+/** Shapes the terrain around the map on the grid (after genMap). */
+export function groundBuild(): void {
+  hills = hillsFor(HALF);
+  ground.geometry.dispose();
+  ground.geometry = heightField(groundGrid(HALF), groundH);
+}

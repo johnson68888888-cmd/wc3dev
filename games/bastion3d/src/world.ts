@@ -1,0 +1,44 @@
+// Map view: rebuilds what the map shapes (terrain, splat, forest, grass, ground textures, minimap) when it changes.
+import { BLD } from './buildings.ts';
+import { grassBuild } from './grass.ts';
+import { HALF, LAYOUT, MAP } from './grid.ts';
+import { groundBuild } from './ground.ts';
+import { minimapBase } from './minimap.ts';
+import { siteMap, siteUpdate } from './site.ts';
+import { splatBake } from './splat.ts';
+import { forestBuild } from './trees.ts';
+import { GU } from './uniforms.ts';
+
+let built = -1;
+let building: Promise<void> | null = null;
+
+async function rebuild(): Promise<void> {
+  built = LAYOUT.mapVer;
+  GU.uMapHalf.value = HALF;
+  groundBuild();
+  await splatBake(MAP.seed);
+  siteMap();
+  siteUpdate(BLD);
+  forestBuild();
+  grassBuild(MAP.seed);
+  minimapBase();
+}
+
+/** Brings the view up to the map on the grid; null when it already shows it, else resolves once rebuilt. */
+export function worldView(): Promise<void> | null {
+  if (built === LAYOUT.mapVer) return building;
+  building = rebuild().finally(() => {
+    building = null;
+  });
+  return building;
+}
+
+/** Runs `then` once the view shows the map on the grid: right away when it already does. */
+export function afterWorld(then: () => void): Promise<void> | undefined {
+  const p = worldView();
+  if (!p) {
+    then();
+    return undefined;
+  }
+  return p.then(then);
+}

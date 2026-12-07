@@ -37,16 +37,19 @@ export const WAVE_DEF = {
   warnBefore: 30,
   /** boss arrives this long after the final wave starts */
   bossDelay: 8,
-  /** wave zombies spawn in a band along each map edge: `from`..`to` m out from the camp, within `halfWidth` m of
-   * the side's middle; a side without free cells there uses any free cell beyond `far` m */
-  edge: { from: 76, to: 93, halfWidth: 70, far: 70 },
+  /** wave zombies spawn in a band `inner`..`outer` m in from each map edge, at least `side` m in from the side's
+   * ends; a side without free cells there uses any free cell within `far` m of the map edge (all measured from the
+   * map edge, so every map size works) */
+  edge: { inner: 20, outer: 3, side: 26, far: 26 },
   /** a wave zombie appears within ± jitter / 2 m of its spawn cell's centre */
   jitter: 0.8,
 } as const;
 
-/** Sleeping zombie groups placed at game start, `ring` metres from the camp. */
+/** Sleeping zombie groups placed at game start, `near` m from the camp up to `edge` m in from the map edge;
+ *  `groups` on a BASE_SIZE map, scaled by the ring's area on others. */
 export const DORMANT = {
-  ring: [38, 92],
+  near: 38,
+  edge: 4,
   groups: 45,
   tries: 600,
   /** minimum distance between group centres, m */

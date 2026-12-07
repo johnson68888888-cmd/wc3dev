@@ -1,4 +1,4 @@
-// Forest and rocks: instanced fir / dead trees with swaying alpha-card foliage, a distant pine ring, scattered rocks.
+// Forest and rocks per map: instanced fir / dead trees with swaying alpha-card foliage, a distant pine ring, rocks.
 import { hypot, rng, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
 import { type Baked, type CellLevel, type CellPart, InstanceCells, SHADOW_LAYER, yawMatrix } from '@wc3dev/render';
@@ -19,9 +19,8 @@ import {
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { viewFrustum } from './camera.ts';
-import { WORLD_SEED } from './data/map.ts';
 import { FOREST_CELLS, ROCKS, WIND } from './data/terrain.ts';
-import { HALF, trees } from './grid.ts';
+import { HALF, MAP, trees } from './grid.ts';
 import { groundH } from './ground.ts';
 import { M } from './materials.ts';
 import { camera, detail, scene, stage } from './render.ts';
@@ -108,11 +107,11 @@ function shadowCells(m: THREE.Matrix4[], parts: CellPart[], distant: CellPart[],
 
 /** Pines outside the playable map. */
 function farRing(): TreeAt[] {
-  const r = rng(99);
+  const r = rng(MAP.seed + 99);
   const out: TreeAt[] = [];
-  for (let i = 0; i < FOREST_CELLS.ringTries; i++) {
+  for (let i = 0; i < FOREST_CELLS.ringTries * HALF; i++) {
     const a = r() * TAU;
-    const d = FOREST_CELLS.ringMin + r() * FOREST_CELLS.ringSpan;
+    const d = HALF + FOREST_CELLS.ringMin + r() * FOREST_CELLS.ringSpan;
     const x = Math.cos(a) * d * FOREST_CELLS.ringStretch;
     const z = Math.sin(a) * d * FOREST_CELLS.ringStretch;
     if (Math.max(Math.abs(x), Math.abs(z)) < HALF + FOREST_CELLS.ringMargin) continue;
@@ -131,15 +130,22 @@ const PINE_VARIANTS = [
 /** The distant ring's pine: a shape of its own so the horizon does not repeat the map's pines. */
 const RING_PINE = { seed: 37, whorls: 7 } as const;
 
+// shapes and materials shared by every map's forest (built once)
+const LAST = PINE_VARIANTS[PINE_VARIANTS.length - 1];
+const far = pineGeos(LAST.seed, LAST.whorls, 1);
+const distant = pineGeos(LAST.seed, LAST.whorls, 2);
+const detailed = PINE_VARIANTS.map((v) => pineGeos(v.seed, v.whorls));
+/** Each detailed variant's height over the coarse one's: instances are scaled for the coarse geometry. */
+const pineK = detailed.map((g) => g.H / far.H);
+for (const g of detailed) for (const geo of [g.fol, g.trunk]) geo.scale(far.H / g.H, far.H / g.H, far.H / g.H);
+const DEAD = [deadTreeGeo(), deadTreeGeo(1), deadTreeGeo(2)];
+const ringPine = pineGeos(RING_PINE.seed, RING_PINE.whorls, 1);
+const folMat = foliageMat(TX.needles);
+
 function pineForest(list: readonly TreeAt[], fol: THREE.Material): void {
   const n = PINE_VARIANTS.length;
-  const last = PINE_VARIANTS[n - 1];
-  const [far, distant] = [pineGeos(last.seed, last.whorls, 1), pineGeos(last.seed, last.whorls, 2)];
-  const detailed = PINE_VARIANTS.map((v) => pineGeos(v.seed, v.whorls));
   const variants = list.map((_, j) => j % n);
-  // instances are scaled for the coarse geometry; each detailed variant is scaled back to its own height
-  const m = list.map((t, j) => matrixOf({ ...t, s: (t.s * detailed[j % n].H) / far.H }));
-  for (const g of detailed) for (const geo of [g.fol, g.trunk]) geo.scale(far.H / g.H, far.H / g.H, far.H / g.H);
+  const m = list.map((t, j) => matrixOf({ ...t, s: t.s * pineK[j % n] }));
   const near = (part: 'fol' | 'trunk', mat: THREE.Material): CellPart[] =>
     detailed.map((g, variant) => ({ geo: g[part], mat, variant }));
   const opts = { size: FOREST_CELLS.cell, receiveShadow: true, variants };
@@ -158,29 +164,29 @@ function pineForest(list: readonly TreeAt[], fol: THREE.Material): void {
 }
 
 function forest(): void {
-  const folMat = foliageMat(TX.needles);
   pineForest(
     trees.filter((t) => !t.dead),
     folMat,
   );
   const dead = trees.filter((t) => t.dead).map(matrixOf);
-  const deadFar = { geo: deadTreeGeo(1), mat: M.bark };
-  visibleCells(dead, { near: { geo: deadTreeGeo(), mat: M.bark }, far: deadFar });
-  shadowCells(dead, [deadFar], [{ geo: deadTreeGeo(2), mat: M.bark }], FOREST_CELLS.deadShadowCell);
+  const deadFar = { geo: DEAD[1], mat: M.bark };
+  visibleCells(dead, { near: { geo: DEAD[0], mat: M.bark }, far: deadFar });
+  shadowCells(dead, [deadFar], [{ geo: DEAD[2], mat: M.bark }], FOREST_CELLS.deadShadowCell);
   // outside the map: always coarse foliage only, no shadows
   const ring = farRing();
   const rm = ring.map(matrixOf);
-  const g = pineGeos(RING_PINE.seed, RING_PINE.whorls, 1);
   const size = FOREST_CELLS.ringCell;
-  visibleCells(rm, { far: { geo: g.fol, mat: folMat }, tint: ring.map(tintOf), size });
+  visibleCells(rm, { far: { geo: ringPine.fol, mat: folMat }, tint: ring.map(tintOf), size });
 }
 
+const rockMesh = new THREE.InstancedMesh(blobGeo(lumpy(1, 0.6, 0.9, 0.35, 1.3, 3), 12, 8), M.rock, ROCKS.max);
+rockMesh.castShadow = true;
+rockMesh.receiveShadow = true;
+scene.add(rockMesh);
 /** Decorative rocks off the roads. */
 function rocks(): void {
-  const r = rng(WORLD_SEED + 5);
-  const im = new THREE.InstancedMesh(blobGeo(lumpy(1, 0.6, 0.9, 0.35, 1.3, 3), 12, 8), M.rock, ROCKS.max);
-  im.castShadow = true;
-  im.receiveShadow = true;
+  const r = rng(MAP.seed + 5);
+  const im = rockMesh;
   const span = 2 * (HALF - ROCKS.edge);
   let n = 0;
   for (let i = 0; i < ROCKS.tries && n < ROCKS.max; i++) {
@@ -195,11 +201,18 @@ function rocks(): void {
     im.setMatrixAt(n++, _dummy.matrix);
   }
   im.count = n;
-  scene.add(im);
+  im.instanceMatrix.needsUpdate = true;
+  im.computeBoundingSphere();
 }
 
-forest();
-rocks();
+/** Plants the forest, the distant ring and the rocks of the map on the grid (after genMap and the splat bake). */
+export function forestBuild(): void {
+  for (const c of [...mainCells, ...shadowOnly]) c.dispose();
+  mainCells.length = 0;
+  shadowOnly.length = 0;
+  forest();
+  rocks();
+}
 
 /** Per frame, after the camera and the shadow box moved: each forest cell picks its LOD from the camera distance
  *  and is hidden when its box is outside the only pass that draws it. */
