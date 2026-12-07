@@ -72,7 +72,9 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   `G.night` from dusk before a wave to dawn after it (never after the final wave): zombies faster and harder hitting,
   soldier / tower target range × `NIGHT.sight` (`sight()`), elites (`Z.rank`, `ZRANK`: elite, champion, camp leader)
   and champions queued into night waves; `night-view.ts` dims the lights and tints the fog, the wave plaque shows 白天 /
-  夜晚. Next: more heroes.
+  夜晚. Ranked zombies draw their own figures (`zombie-elite-models.ts`, `zombie-brute-models.ts`; `ZVAR_RANK` in
+  `crowd-models.ts`) with the same materials, so no new pipelines. The final wave wakes every sleeping zombie
+  (`finalAssault` in `waves.ts`); camp guards drop their leash once `G.finalSpawned`. Next: more heroes.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`
