@@ -1,16 +1,18 @@
 // Hero selection panel (WC3): level and xp bar, skill levels, stats, and the six-slot inventory. Click uses an item,
-// Shift+click sells it at a shop nearby, right click picks it up and the next click on a slot puts it there.
+// Shift+click sells it at a shop nearby, Ctrl+click puts gear down, right click picks it up and the next click on a
+// slot puts it there.
 import type { JSX } from 'preact';
 import { critChance } from '../combat-stats.ts';
+import { GEAR, type GearKind } from '../data/affixes.ts';
 import { HERO } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { SKILL, SKILL_KEYS } from '../data/skills.ts';
 import { G } from '../game-state.ts';
-import { pickedTalents } from '../hero.ts';
+import { type Carried, pickedTalents } from '../hero.ts';
 import type { Soldier } from '../units.ts';
-import { moveItemTo, sellItem, useItem } from './actions.ts';
-import { itemTip, soldierRows } from './describe.ts';
-import { Icon } from './icons.tsx';
+import { dropItem, moveItemTo, sellItem, useItem } from './actions.ts';
+import { gearTip, itemTip, soldierRows } from './describe.ts';
+import { Icon, type IconName } from './icons.tsx';
 import { Act, HpLine, Portrait, StatRows } from './parts.tsx';
 import { skillTip } from './skill-text.ts';
 import { heldItem } from './state.ts';
@@ -23,14 +25,22 @@ function xpProgress(): [number, number] {
   return [G.hero.xp - from, HERO.xpTo[lv - 1] - from];
 }
 
-function slotClick(i: number, shift: boolean): void {
+function slotClick(i: number, e: MouseEvent): void {
   const from = heldItem.value;
   heldItem.value = -1;
   if (from >= 0) {
     if (from !== i) moveItemTo(from, i);
-  } else if (shift) sellItem(i);
+  } else if (e.shiftKey) sellItem(i);
+  else if (e.ctrlKey) dropItem(i);
   else useItem(i);
 }
+
+/** Gear shows the shop icon of its kind. */
+const KIND_ICON = { weapon: 'sword', armor: 'armor', trinket: 'scope' } as const satisfies Record<GearKind, IconName>;
+const slotIcon = (it: Carried): IconName =>
+  typeof it === 'string' ? it : it.base === 'boots' ? 'boots' : KIND_ICON[GEAR[it.base].kind];
+const slotTip = (it: Carried | null): string =>
+  !it ? '空' : typeof it === 'string' ? `${IDEF[it].name}：${itemTip(IDEF[it])}` : gearTip(it);
 
 function slotPick(e: MouseEvent, i: number): void {
   e.preventDefault();
@@ -41,7 +51,6 @@ function Inventory(): JSX.Element {
   return (
     <div id="inv" class="inv">
       {G.hero.items.map((k, i) => {
-        const tip = k ? `${IDEF[k].name}：${itemTip(IDEF[k])}` : '空';
         const cls = heldItem.value === i ? 'slot held' : 'slot';
         return (
           <Act
@@ -50,12 +59,13 @@ function Inventory(): JSX.Element {
             act="slot"
             class={cls}
             data-slot={i}
-            data-item={k ?? ''}
-            title={`${tip}（点击使用 · Shift+点击 出售 · 右键 拿起）`}
-            onClick={(e) => slotClick(i, e.shiftKey)}
+            data-item={k ? slotIcon(k) : ''}
+            data-q={typeof k === 'object' && k ? k.q : undefined}
+            title={`${slotTip(k)}（点击使用 · Shift+点击 出售 · Ctrl+点击 丢下 · 右键 拿起）`}
+            onClick={(e) => slotClick(i, e)}
             onContextMenu={(e) => slotPick(e, i)}
           >
-            {k && <Icon name={k} />}
+            {k && <Icon name={slotIcon(k)} />}
           </Act>
         );
       })}

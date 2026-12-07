@@ -6,6 +6,7 @@ import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { NIGHT } from './data/night.ts';
 import { SKILL_KEYS, type SkillKey, TALENTS } from './data/skills.ts';
 import { E, EV } from './events.ts';
+import type { Gear } from './gear.ts';
 import type { ZombieId } from './ids.ts';
 import type { ZType } from './zombies.ts';
 
@@ -35,11 +36,15 @@ interface Camp {
   left: number;
 }
 
-/** An item lying on the ground until the hero picks it up. */
-interface Loot {
+/** An item on the ground (loot.ts): id, place, when it fell or last flew, the gear; `lock` while the hero that put
+ *  it down still stands on it. */
+export interface Drop {
+  id: number;
   x: number;
   z: number;
-  item: ItemKey;
+  t: number;
+  gear: Gear;
+  lock: boolean;
 }
 
 /** The hero across lives (hero.ts): level, xp and items stay when it falls; `slot` is its SOL index while alive. */
@@ -47,7 +52,7 @@ function freshHero() {
   return {
     level: 1,
     xp: 0,
-    items: Array<ItemKey | null>(HERO.slots).fill(null),
+    items: Array<ItemKey | Gear | null>(HERO.slots).fill(null),
     /** summoned at least once (then the altar revives it, cheaper) */
     summoned: false,
     slot: -1,
@@ -101,7 +106,8 @@ export function freshState(diff: number, seed: number, map: MapSpec) {
     waveLeft: 0,
     hero: freshHero(),
     camps: [] as Camp[],
-    loot: [] as Loot[],
+    /** items on the ground, the next drop id, pity-source drops in a row below purple, an orange seen (loot.ts) */
+    loot: { drops: [] as Drop[], next: 1, dry: 0, orange: false },
     /** night.ts: night now; dawn at this time (0: not set); the wave whose night it is */
     night: false,
     dawnAt: 0,

@@ -199,6 +199,18 @@
     &.held {
       outline: 2px solid var(--ember);
     }
+    &[data-q="1"] {
+      box-shadow: inset 0 0 0 2px var(--q1);
+    }
+    &[data-q="2"] {
+      box-shadow: inset 0 0 0 2px var(--q2);
+    }
+    &[data-q="3"] {
+      box-shadow: inset 0 0 0 2px var(--q3);
+    }
+    &[data-q="4"] {
+      box-shadow: inset 0 0 0 2px var(--q4);
+    }
   }
   & .ic {
     width: 76%;

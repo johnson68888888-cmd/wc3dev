@@ -1,0 +1,62 @@
+// Gear on the ground and the hero: pickup when it walks by, items left too long fly to it, putting gear down. No DOM.
+import { LOOT } from './data/loot.ts';
+import { E, EV } from './events.ts';
+import { type Drop, G } from './game-state.ts';
+import { type Gear, isWeapon } from './gear.ts';
+import { heroRefresh, heroUnit } from './hero.ts';
+import { dropGear } from './loot.ts';
+
+/** Why the hero can't carry g now, or '' (a free slot; one weapon at most). */
+export function carryCheck(g: Gear): string {
+  const items = G.hero.items;
+  if (!items.includes(null)) return '背包已满';
+  const weapon = items.some((it) => typeof it === 'object' && it !== null && isWeapon(it));
+  return weapon && isWeapon(g) ? '只能携带一把武器' : '';
+}
+
+function take(k: number): void {
+  const d = G.loot.drops[k] as Drop;
+  G.loot.drops.splice(k, 1);
+  G.hero.items[G.hero.items.indexOf(null)] = d.gear;
+  heroRefresh();
+  EV.emit(E.itemPick, d.x, 0, d.z, d.gear.q, d.id);
+}
+
+/** Per step: items near the living hero are picked up, items left too long fly to it. */
+export function lootStep(): void {
+  const s = heroUnit();
+  if (!s) return;
+  const drops = G.loot.drops;
+  for (let k = drops.length - 1; k >= 0; k--) {
+    const d = drops[k] as Drop;
+    const far = Math.hypot(d.x - s.x, d.z - s.z) > LOOT.pickR;
+    if (d.lock) d.lock = !far;
+    else if (!far && carryCheck(d.gear) === '') take(k);
+    else if (G.time - d.t >= LOOT.flyAfter && far) fly(d, s.x, s.z);
+  }
+}
+
+function fly(d: Drop, x: number, z: number): void {
+  const a = Math.atan2(d.z - z, d.x - x);
+  d.x = x + Math.cos(a) * LOOT.flyR;
+  d.z = z + Math.sin(a) * LOOT.flyR;
+  d.t = G.time;
+  EV.emit(E.itemFly, d.x, 0, d.z, d.gear.q, d.id);
+}
+
+/** Why the hero can't put down the item in `slot` now, or '' (gear only: shop items are sold). */
+export function dropCheck(slot: number): string {
+  const it = G.hero.items[slot];
+  if (!it) return '这一格是空的';
+  if (typeof it !== 'object') return '商店物品只能出售';
+  return heroUnit() ? '' : '没有英雄';
+}
+
+/** The hero puts the gear in `slot` down where it stands; it is not picked up again until the hero walks off. */
+export function dropApply(slot: number): void {
+  const it = G.hero.items[slot];
+  if (!it || typeof it !== 'object') return;
+  G.hero.items[slot] = null;
+  heroRefresh();
+  dropGear(it, G.hero.x, G.hero.z, true);
+}

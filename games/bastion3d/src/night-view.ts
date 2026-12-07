@@ -25,9 +25,9 @@ export function nightView(dt: number): void {
     applyLook();
   }
   glint -= dt;
-  if (glint > 0 || !G.loot.length) return;
+  if (glint > 0 || !G.loot.drops.length) return;
   glint = L.glint.every;
-  for (const l of G.loot) fxSparks(l.x, groundY(l.x, l.z) + L.glint.y, l.z, L.glint.n, L.glint.spd);
+  for (const l of G.loot.drops) fxSparks(l.x, groundY(l.x, l.z) + L.glint.y, l.z, L.glint.n, L.glint.spd);
 }
 
 /** Sets the look for the current state at once (new game, load). */

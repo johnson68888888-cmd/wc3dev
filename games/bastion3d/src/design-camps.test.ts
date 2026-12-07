@@ -2,7 +2,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { CAMPS } from './data/camps.ts';
-import { IDEF } from './data/items.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from './data/night.ts';
 import { ZT } from './data/zombies.ts';
 
@@ -43,12 +42,10 @@ test('DESIGN.md camp table and rules match CAMPS', () => {
       `×${T.pow}`,
       `${T.gold}`,
       `${T.xp}`,
-      T.loot.map((i) => IDEF[i].name).join(' / '),
     ]);
   const C = CAMPS;
   expect(md).toContain(`中等地图 ${C.count} 个，离基地 ${C.near} 米起，彼此相隔 ${C.spacing} 米以上`);
   expect(md).toContain(`营地 ${C.leash} 米内的士兵`);
-  expect(md).toContain(`英雄走到 ${C.pickR} 米内`);
 });
 
 test('DESIGN.md night rules and elite table match NIGHT / ELITE / NIGHT_WAVE', () => {

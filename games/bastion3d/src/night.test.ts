@@ -2,6 +2,7 @@
 // champions in night waves.
 import { expect, test } from 'vitest';
 import { WAVES } from './data/game.ts';
+import { LOOT_SRC } from './data/loot.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from './data/night.ts';
 import { UDEF } from './data/units.ts';
 import { ZRANK, ZT, ZTYPE } from './data/zombies.ts';
@@ -99,6 +100,6 @@ test('elites join waves from NIGHT_WAVE.from; a champion leads every champEvery-
   expect(Z.mhp[c]).toBe(ZT[ELITE[2].type].hp * ELITE[2].hp);
   const gold = G.gold;
   zKill(c);
-  expect([G.gold - gold, G.loot.length]).toEqual([ELITE[2].gold, 1]);
-  expect(NIGHT_WAVE.loot.includes(G.loot[0].item)).toBe(true);
+  expect(G.gold - gold).toBe(ELITE[2].gold);
+  expect(G.loot.drops.length).toBe(LOOT_SRC.midBoss.n);
 });

@@ -1,14 +1,20 @@
 // Hero (data/hero.ts): stats from level and carried items, level-ups, the six-slot inventory, shopping.
 import { BLD, type Building } from './buildings.ts';
+import { STAT_CAP } from './data/affixes.ts';
 import { HERO } from './data/hero.ts';
 import { IDEF, type ItemDef, type ItemKey } from './data/items.ts';
 import { TALENTS, type TalentDef } from './data/skills.ts';
 import { UDEF, type UnitDef } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
+import { type Gear, gearSell, gearStats } from './gear.ts';
 import { SOL, type Soldier } from './units.ts';
 
-type StatBonus = Pick<ItemDef, 'hp' | 'dmg' | 'range' | 'spd' | 'rate' | 'armor' | 'crit' | 'evade'>;
+type StatBonus = Pick<ItemDef, 'hp' | 'dmg' | 'range' | 'spd' | 'rate' | 'armor' | 'crit' | 'evade'> & {
+  critMul?: number;
+};
+/** What an inventory slot holds: a shop item (by key) or dropped gear. */
+export type Carried = ItemKey | Gear;
 
 /** Item kinds in IDEF order (event payloads carry the index). */
 export const ITEM_KEYS = Object.keys(IDEF) as ItemKey[];
@@ -23,7 +29,11 @@ function addStats(d: UnitDef, b: StatBonus): void {
   d.armor = (d.armor ?? 0) + (b.armor ?? 0);
   d.crit = (d.crit ?? 0) + (b.crit ?? 0);
   d.evade = (d.evade ?? 0) + (b.evade ?? 0);
+  if (b.critMul) d.critMul = (d.critMul ?? 1) + b.critMul;
 }
+
+/** A carried thing's stat bonus. */
+const carriedStats = (it: Carried): StatBonus => (typeof it === 'string' ? IDEF[it] : gearStats(it));
 
 /** The talents picked so far. */
 export function pickedTalents(): TalentDef[] {
@@ -35,8 +45,10 @@ export function heroDef(): UnitDef {
   const base = UDEF.hero;
   const lv = G.hero.level - 1;
   const d: UnitDef = { ...base, hp: base.hp + lv * HERO.perLevel.hp, dmg: base.dmg + lv * HERO.perLevel.dmg };
-  for (const k of G.hero.items) if (k) addStats(d, IDEF[k]);
+  for (const it of G.hero.items) if (it) addStats(d, carriedStats(it));
   for (const t of pickedTalents()) addStats(d, t);
+  d.crit = Math.min(d.crit ?? 0, STAT_CAP.crit);
+  d.evade = Math.min(d.evade ?? 0, STAT_CAP.evade);
   return d;
 }
 
@@ -116,7 +128,7 @@ export function buyApply(key: ItemKey): void {
   EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(key), 1);
 }
 
-const itemAt = (slot: number): ItemKey | null => G.hero.items[slot] ?? null;
+const itemAt = (slot: number): Carried | null => G.hero.items[slot] ?? null;
 
 /** Why the hero can't sell the item in `slot` now, or ''. */
 export function sellCheck(slot: number): string {
@@ -124,12 +136,17 @@ export function sellCheck(slot: number): string {
 }
 
 export function sellApply(slot: number): void {
-  const key = itemAt(slot);
-  if (!key) return;
-  G.gold += Math.floor(IDEF[key].gold * HERO.sell);
+  const it = itemAt(slot);
+  if (!it) return;
   G.hero.items[slot] = null;
   heroRefresh();
-  EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(key), 0);
+  if (typeof it === 'object') {
+    G.gold += gearSell(it);
+    EV.emit(E.gearSold, G.hero.x, 0, G.hero.z, gearSell(it), it.q);
+    return;
+  }
+  G.gold += Math.floor(IDEF[it].gold * HERO.sell);
+  EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(it), 0);
 }
 
 /** Why the hero can't use the item in `slot` now, or ''. Equipment works while carried; potions are drunk. */
@@ -138,14 +155,14 @@ export function useCheck(slot: number): string {
   if (!key) return '这一格是空的';
   const s = heroUnit();
   if (!s) return '没有英雄';
-  if (!IDEF[key].heal) return '装备携带即生效';
+  if (typeof key === 'object' || !IDEF[key].heal) return '装备携带即生效';
   return s.hp >= s.def.hp ? '生命已满' : '';
 }
 
 export function useApply(slot: number): void {
   const s = heroUnit();
   const key = itemAt(slot);
-  if (!s || !key) return;
+  if (!s || !key || typeof key === 'object') return;
   const before = s.hp;
   s.hp = Math.min(s.def.hp, s.hp + (IDEF[key].heal ?? 0));
   G.hero.items[slot] = null;

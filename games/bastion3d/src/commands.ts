@@ -12,6 +12,7 @@ import { callWaveNow, G } from './game-state.ts';
 import { buyApply, buyCheck, moveItem, sellApply, sellCheck, slotOk, useApply, useCheck } from './hero.ts';
 import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck } from './hero-skills.ts';
 import type { BuildingId, SoldierId, ZombieId } from './ids.ts';
+import { dropApply, dropCheck } from './pickup.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
 import { trainApply, trainCheck } from './train.ts';
 import { SOL, uAttack, uHalt, uOrder } from './units.ts';
@@ -35,6 +36,8 @@ export type Cmd =
   | { t: 'sell'; slot: number }
   | { t: 'use'; slot: number }
   | { t: 'moveItem'; from: number; to: number }
+  /** the hero puts dropped gear down where it stands */
+  | { t: 'dropItem'; slot: number }
   /** hero skills: learn one level, pick a talent of a tier, cast (x / z: the target point; self casts ignore it) */
   | { t: 'learn'; skill: SkillKey }
   | { t: 'talent'; tier: number; pick: number }
@@ -118,6 +121,10 @@ const TABLE: CommandTable<World, Cmd> = {
   moveItem: {
     validate: (_w, c) => (slotOk(c.from) && slotOk(c.to) && c.from !== c.to ? null : '没有这一格'),
     apply: (_w, c) => moveItem(c.from, c.to),
+  },
+  dropItem: {
+    validate: (_w, c) => (slotOk(c.slot) ? dropCheck(c.slot) || null : '没有这一格'),
+    apply: (_w, c) => dropApply(c.slot),
   },
   learn: { validate: (_w, c) => learnCheck(c.skill) || null, apply: (_w, c) => learnApply(c.skill) },
   talent: { validate: (_w, c) => talentCheck(c.tier, c.pick) || null, apply: (_w, c) => talentApply(c.tier, c.pick) },

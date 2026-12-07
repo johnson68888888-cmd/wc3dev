@@ -2,11 +2,14 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { costText } from './cost-text.ts';
+import { AFFIX_ROLL, STAT_CAP } from './data/affixes.ts';
 import { BDEF, BLD_RULES, type BuildingDef, REPAIR_BASE, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
 import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from './data/game.ts';
 import { HERO } from './data/hero.ts';
 import { IDEF } from './data/items.ts';
+import { LOOT, LOOT_SRC } from './data/loot.ts';
 import { FOREST, GROVES, RELIEF, WATER_GEN } from './data/map.ts';
+import { Q, QUALITY } from './data/quality.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { ARMOR_K, UDEF } from './data/units.ts';
 import { DAMAGE_FX } from './data/view.ts';
@@ -171,4 +174,33 @@ test('DESIGN.md hero skill and talent tables match SKILL / TALENTS', () => {
   expect(md).toContain(`达到 ${SKILL.dawn.learnAt[0]} 级时自动领悟，${SKILL.dawn.learnAt[1]} 级时自动强化`);
   expect(md).toContain(`最高 ${HERO.maxLevel} 级共 ${HERO.maxLevel} 点`);
   expect(md).toContain(`到 ${TALENTS.map((t) => t.at).join('、')} 级时各解锁一层天赋`);
+});
+
+test('DESIGN.md loot rules and tables match QUALITY / LOOT_SRC / LOOT', () => {
+  for (const q of QUALITY)
+    expect(row(table('装备掉落'), q.grade).slice(1)).toEqual([`×${q.mult}`, `${q.affixes}`, `${q.sell} 金`]);
+  const src = md.split('\n## 装备掉落')[1]?.split('\n## ')[0]?.split('| 来源')[1] ?? '';
+  const names = {
+    walker: '行尸、疾尸',
+    fat: '胖尸',
+    camp: '营地守卫',
+    chief: '营地首领',
+    elite: '夜晚精英',
+    midBoss: '腐化巨尸',
+    king: '尸王',
+  } as const;
+  for (const [k, s] of Object.entries(LOOT_SRC)) {
+    const cells = [names[k as keyof typeof names], `${+(s.chance * 100).toFixed(1)}%`, `${s.n}`, `+${s.bonus}`];
+    expect(src).toContain(`| ${cells.join(' | ')} | ${s.odds.join(' / ')}`);
+  }
+  expect(md).toContain(`英雄走到装备 ${LOOT.pickR} 米内`);
+  expect(md).toContain(`地上 ${LOOT.flyAfter} 秒没捡`);
+  expect(md).toContain(`限制在 ${LOOT.lvMin} 到 ${LOOT.lvMax}`);
+  const r = AFFIX_ROLL;
+  expect(md).toContain(`（${r.lvBase} + ${r.lvStep} × 物品等级）× 品质倍率，再上下浮动 ${pct(r.spread)}`);
+  expect(md).toContain(`物品等级 ${LOOT.orangeFrom} 以上才掉橙装`);
+  expect(md).toContain(`暴击几率最高 ${pct(STAT_CAP.crit)}，闪避最高 ${pct(STAT_CAP.evade)}`);
+  expect(md).toContain(`连续 ${LOOT.pityAfter} 次没出紫装`);
+  expect(md).toContain(`第 ${LOOT.orangeNight} 夜起的腐化巨尸，如果这局还没见过橙装，橙装几率 ×${LOOT.orangeBoost}`);
+  expect(LOOT.kingFloor).toBe(Q.orange); // DESIGN.md: 最后一件保底橙装
 });

@@ -4,10 +4,11 @@ import { BLD } from './buildings.ts';
 import { camShake, inView } from './camera.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { CAMPS } from './data/camps.ts';
-import { EVENT_FX, EVENT_PICK, type FxRecipe, PRESENT } from './data/event-fx.ts';
+import { EVENT_FX, EVENT_PICK, type FxRecipe, LOOT_FX, PRESENT } from './data/event-fx.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
 import { IDEF } from './data/items.ts';
 import { ELITE } from './data/night.ts';
+import { Q } from './data/quality.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { FLOAT_TEXT } from './data/view.ts';
@@ -17,6 +18,7 @@ import { E, EV } from './events.ts';
 import { floatText } from './float-text.ts';
 import { fxCrack, fxDebris, fxDecal, fxFlash, fxShock } from './fx.ts';
 import { G } from './game-state.ts';
+import { gearName } from './gear.ts';
 import { groundY } from './heights.ts';
 import { ITEM_KEYS } from './hero.ts';
 import { heroCastReset, heroCastStart } from './hero-view.ts';
@@ -97,6 +99,22 @@ ON[E.heroHeal] = (x, y, z) => play(EVENT_FX.heroHeal, x, y, z);
 ON[E.itemTrade] = (x, y, z, item, bought) => {
   play(EVENT_FX.itemTrade, x, y, z);
   msg(`${bought ? '购买' : '出售'}了${IDEF[ITEM_KEYS[item]].name}`);
+};
+const dropOf = (id: number) => G.loot.drops.find((d) => d.id === id);
+ON[E.itemDrop] = (x, _y, z, q, id) => {
+  play(LOOT_FX[q] ?? LOOT_FX[0], x, 0, z);
+  const d = dropOf(id);
+  if (d && q >= PRESENT.lootMsgFrom) msg(`掉落了${gearName(d.gear)}！`, q >= Q.purple ? 'good' : '');
+};
+ON[E.itemPick] = (x, _y, z) => {
+  play(EVENT_FX.lootPick, x, 0, z);
+  const it = G.hero.items.findLast((g) => typeof g === 'object' && g);
+  if (typeof it === 'object' && it) msg(`拾取了${gearName(it)}`);
+};
+ON[E.itemFly] = (x, _y, z) => play(EVENT_FX.lootFly, x, 0, z);
+ON[E.gearSold] = (x, y, z, gold) => {
+  play(EVENT_FX.itemTrade, x, y, z);
+  msg(`出售装备，获得 ${gold} 金`);
 };
 // the effects wait for the shot to leave the hero's cast pose (hero-view.ts)
 ON[E.heroCast] = (x, _y, z, _lv, k) => {
@@ -200,15 +218,10 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
   if (cc) play(EVENT_FX.ccFall, cc.x, 0, cc.z);
 };
 
-ON[E.lootDrop] = (x, _y, z) => play(EVENT_FX.lootDrop, x, 0, z);
-ON[E.lootPick] = (x, _y, z, item) => {
-  play(EVENT_FX.lootPick, x, 0, z);
-  msg(`${UDEF.hero.name}拾取了${IDEF[ITEM_KEYS[item]].name}`, 'good');
-};
 ON[E.campCleared] = (x, _y, z, gold, k) => {
   play(EVENT_FX.campCleared, x, 0, z);
   const T = CAMPS.tiers[G.camps[k]?.tier ?? 0];
-  msg(`清剿了${T.name}：+${gold} 金币，英雄 +${T.xp} 经验，营地中央掉落了物品`, 'good');
+  msg(`清剿了${T.name}：+${gold} 金币，英雄 +${T.xp} 经验`, 'good');
 };
 ON[E.eliteDie] = (x, _y, z, gold, e) => {
   if (e !== 2) return;
