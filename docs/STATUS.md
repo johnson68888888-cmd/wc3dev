@@ -32,7 +32,9 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   hide); views interpolate between steps (`loop.alpha`). HUD and menus are Preact (`src/hud/`), colours are CSS
   palette variables (`style/base.css`). `#nodraw` runs the game without rendering. Controls are WC3-style
   (`data/bindings.ts`): digits recall control groups (Shift+digit adds, Ctrl+digit stores, twice jumps the camera),
-  B opens the build menu, then 1–7 build; double click selects one kind on screen. WC3-style HUD: framed
+  B opens the build menu, then 1–7 build; double click selects one kind (soldiers or buildings) on screen;
+  several buildings can be selected (box takes them when it holds no soldiers): train / upgrade / rally go to every
+  selected building of the first one's kind, repair / demolish to all. WC3-style HUD: framed
   top bar (resources, hanging wave plaque) and one bottom console: minimap | selection panel (portrait, health,
   stats or unit grid) | 4 × 3 icon command card (`hud/card-pages.ts`: orders, building actions, idle, build page).
   WC3 orders (`@wc3dev/rts/sim` orders.ts): M move, A attack, S stop, H hold, P patrol, from keys or the card;

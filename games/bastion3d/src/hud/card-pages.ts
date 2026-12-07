@@ -5,8 +5,8 @@ import { WAVES } from '../data/game.ts';
 import { TRAIN_ORDER, UDEF } from '../data/units.ts';
 import { G } from '../game-state.ts';
 import { place, startPlace } from '../place.ts';
-import { damagedBuildings, repairQuote, repairTargets } from '../repair.ts';
-import { sel } from '../selection.ts';
+import { repairQuote } from '../repair.ts';
+import { mainBuilding, sameKindBuildings, sel } from '../selection.ts';
 import { upgradeInfo } from '../upgrade.ts';
 import {
   callWave,
@@ -14,6 +14,7 @@ import {
   demolishSelected,
   giveOrder,
   openBuildMenu,
+  repairList,
   repairSelected,
   selectAllSoldiers,
   trainSelected,
@@ -94,27 +95,30 @@ function orderPage(): CardPage {
   return page(cmds, BUILD);
 }
 
-function trainCmds(b: Building): CardCmd[] {
+function trainCmds(b: Building, n: number): CardCmd[] {
   if (b.def.key !== 'barracks' || !b.done) return [];
   return TRAIN_ORDER.map((k): CardCmd => {
     const d = UDEF[k];
     const run = (): void => trainSelected(k);
     const data = { 'data-train': k };
-    return { act: 'train', icon: k, name: d.name, key: trainKey(k), tip: trainTip(d), run, cost: d, data };
+    const tip = n > 1 ? `${trainTip(d)}选中的 ${n} 座兵营各训练一名。` : trainTip(d);
+    return { act: 'train', icon: k, name: d.name, key: trainKey(k), tip, run, cost: d, data };
   }).map((c) => ({ ...c, disabled: !!c.cost && short(c.cost) }));
 }
 
 function buildingPage(b: Building): CardPage {
-  const repair = b.done ? repairTargets(b) : [];
+  const n = sameKindBuildings().length;
+  const many = n > 1 ? `（选中的 ${n} 座同时执行）` : '';
+  const repair = repairList();
   const q = repairQuote(repair);
   const up = upgradeInfo(b);
-  const train = trainCmds(b);
+  const train = trainCmds(b, n);
   const fix: CardCmd | false = repair.length > 0 && {
     act: 'repair',
     icon: 'repair',
     name: '修理',
     key: hotkey('repair'),
-    tip: b.def.wall ? `修理相连的 ${q.n} 段墙` : '修复到满血',
+    tip: q.n > 1 ? `修理 ${q.n} 处（墙连同相连的段）` : '修复到满血',
     run: repairSelected,
     cost: q,
     poor: short(q),
@@ -124,7 +128,7 @@ function buildingPage(b: Building): CardPage {
     icon: 'upgrade',
     name: '升级',
     key: hotkey('upgrade'),
-    tip: `${up.label}：${up.tip}${up.run ? '（价格按段计）' : ''}`,
+    tip: `${up.label}：${up.tip}${up.run ? '（价格按段计）' : ''}${many}`,
     run: upgradeSelected,
     cost: up,
     disabled: short(up),
@@ -134,14 +138,14 @@ function buildingPage(b: Building): CardPage {
     icon: 'demolish',
     name: '拆除',
     key: hotkey('demolish'),
-    tip: '拆除建筑，返还一半造价',
+    tip: `拆除建筑，返还一半造价${sel.bs.size > 1 ? `（选中的 ${sel.bs.size} 座）` : ''}`,
     run: demolishSelected,
   };
   return page([train[0], train[1], null, null, fix, upgrade, null, null, demolish], BUILD);
 }
 
 function idlePage(): CardPage {
-  const q = repairQuote(damagedBuildings());
+  const q = repairQuote(repairList());
   const tip = `修理 ${q.n} 处受损建筑，最残的先修`;
   const all: CardCmd = {
     act: 'allsol',
@@ -176,7 +180,8 @@ function idlePage(): CardPage {
 /** The card for the current selection; the build menu (or a building being placed) takes over the whole card. */
 export function cardPage(): CardPage {
   if (buildMenu.value || place.key) return buildPage();
-  if (sel.b?.alive) return buildingPage(sel.b);
+  const b = mainBuilding();
+  if (b) return buildingPage(b);
   if ([...sel.units].some((s) => s.alive)) return orderPage();
   if (sel.z) return page([], BUILD);
   return idlePage();

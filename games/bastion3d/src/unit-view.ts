@@ -104,7 +104,7 @@ export function uRender(dt: number, a: number): void {
   for (const c of allSolCrowds) c.begin();
   ringN = 0;
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, a, lag);
-  if (sel.b?.alive) ring(sel.b.x, sel.b.z, sel.b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad);
+  for (const b of sel.bs) if (b.alive) ring(b.x, b.z, b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad);
   showInstances(ringMesh, ringN);
   enemyRingUpdate(a);
   for (const c of allSolCrowds) c.end();

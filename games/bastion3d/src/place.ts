@@ -16,7 +16,7 @@ import { showPlaceTip } from './hud/place-tip.tsx';
 import { buildMenu, hideTip, msg, refresh, SESSION } from './hud/state.ts';
 import { selectNone } from './picking.ts';
 import { scene } from './render.ts';
-import { sel, selPrune } from './selection.ts';
+import { mainBuilding, selPrune } from './selection.ts';
 import { Snd } from './sound.ts';
 import { GU } from './uniforms.ts';
 import { SOL } from './units.ts';
@@ -141,7 +141,7 @@ export function placeUpdate(): void {
 
 /** Selected tower / ballista: ring at its current range. */
 function showSelectedRange(): void {
-  const b = sel.b;
+  const b = mainBuilding();
   const r = b?.alive && b.done ? (b.st.range ?? 0) : 0;
   rangeRing.visible = r > 0;
   if (!b || r <= 0) return;

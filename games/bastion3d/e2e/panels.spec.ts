@@ -1,4 +1,4 @@
-// Playwright: selection panels (soldier stats, unit grid, a clicked zombie); WC3 orders by key, card, right click.
+// Playwright: selection panels (soldier stats, unit grid, a clicked zombie, several barracks); WC3 orders.
 import { expect, type Page, test } from '@playwright/test';
 import { ev, frames, open, type Pt, project, soldierPoints } from './view.ts';
 
@@ -65,5 +65,52 @@ test('orders: hotkeys aim then click, stop / hold at once, card buttons, right c
   expect(new Set(await kinds(page))).toEqual(new Set(['target']));
   await page.keyboard.press('KeyS');
   expect(new Set(await kinds(page))).toEqual(new Set(['stop']));
+  expect(errors).toEqual([]);
+});
+
+const queues = (page: Page): Promise<number[]> =>
+  ev(page, "__dbg.BLD.filter((b) => b.def.key === 'barracks').map((b) => b.queue.length)");
+
+test('buildings: Shift adds, double click takes every barracks on screen, one key trains in each, box select', async ({
+  page,
+}) => {
+  const errors = await open(page, (s) => page.click(s));
+  const m = page.mouse;
+  // on the ground under two screen points above the soldiers, clear of the console
+  await ev(
+    page,
+    `for (const x of [420, 860]) {
+      const p = __dbg.groundAt(x, 230, new (__dbg.camera.position.constructor)());
+      __dbg.placeBuilding('barracks', p.x, p.z, true);
+    }`,
+  );
+  await frames(page);
+  const [b0, b1] = await project(page, "__dbg.BLD.filter((b) => b.def.key === 'barracks').map((b) => [b.x, 0, b.z])");
+  await m.click(...b0);
+  expect(await ev(page, '__dbg.sel.bs.size')).toBe(1);
+  await page.keyboard.down('Shift');
+  await m.click(...b1);
+  await page.keyboard.up('Shift');
+  expect(await ev(page, '__dbg.sel.bs.size')).toBe(2);
+
+  await m.click(...(await soldierPoints(page))[0]); // soldiers and buildings are never selected together
+  expect(await ev(page, '[__dbg.sel.units.size, __dbg.sel.bs.size]')).toEqual([1, 0]);
+  await m.dblclick(...b0);
+  expect(await ev(page, '[__dbg.sel.units.size, __dbg.sel.bs.size]')).toEqual([0, 2]);
+  await expect(page.locator('#sel .ugrid .u')).toHaveCount(2);
+  await page.keyboard.press('KeyZ');
+  expect(await queues(page)).toEqual([1, 1]);
+  await page.locator('#card [data-train="ranger"]').click();
+  expect(await queues(page)).toEqual([2, 2]);
+  await expect(page.locator('#sel .ugrid .badge')).toHaveText(['2', '2']);
+
+  await m.click(640, 300); // empty ground clears
+  expect(await ev(page, '__dbg.sel.bs.size')).toBe(0);
+  const pad = 30;
+  await m.move(Math.min(b0[0], b1[0]) - pad, Math.min(b0[1], b1[1]) - pad);
+  await m.down();
+  await m.move(Math.max(b0[0], b1[0]) + pad, Math.max(b0[1], b1[1]) + pad, { steps: 6 });
+  await m.up();
+  expect(await ev(page, '[__dbg.sel.units.size, __dbg.sel.bs.size]')).toEqual([0, 2]);
   expect(errors).toEqual([]);
 });

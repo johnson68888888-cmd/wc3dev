@@ -59,40 +59,52 @@ function buildingAt(x: number, y: number): Building | null {
   return c >= 0 && gBlock[c] === CELL.building ? BLD[gBld[c]] : null;
 }
 
-/** Adds the live soldiers drawn inside the screen rectangle, only those of `like`'s kind if given. */
-function addInRect(x0: number, y0: number, x1: number, y1: number, like: Soldier | null): void {
-  for (const s of SOL) {
-    if (!s.alive || (like && s.def !== like.def)) continue;
-    const [sx, sy, sz] = toScreen(s.x, 1, s.z);
-    if (sz <= 1 && sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) sel.units.add(s);
-  }
+type Rect = readonly [x0: number, y0: number, x1: number, y1: number];
+const SCREEN = (): Rect => [0, 0, innerWidth, innerHeight];
+
+/** World point (x, z) is drawn inside the screen rectangle (and in front of the camera). */
+function onScreen(x: number, z: number, r: Rect): boolean {
+  const [sx, sy, sz] = toScreen(x, 1, z);
+  return sz <= 1 && sx >= r[0] && sx <= r[2] && sy >= r[1] && sy <= r[3];
 }
 
+const soldiersIn = (r: Rect, like: Soldier | null): Soldier[] =>
+  SOL.filter((s) => s.alive && (!like || s.def === like.def) && onScreen(s.x, s.z, r));
+const buildingsIn = (r: Rect, like: Building | null): Building[] =>
+  BLD.filter((b) => b.alive && (!like || b.def === like.def) && onScreen(b.x, b.z, r));
+
 /** Selects the soldier nearest to screen point (x, y), else the zombie there, else the building; `add` toggles the
- *  soldier into the selection. A double click (`taps` 2) selects every soldier of that kind on screen. */
+ *  soldier or building into the selection. A double click (`taps` 2) selects every one of that kind on screen. */
 export function clickSelect(x: number, y: number, add: boolean, taps = 1): void {
   const s = soldierAt(x, y);
   if (s) {
-    clickSoldier(s, add, taps);
+    clickOne(sel.units, s, add, taps, () => soldiersIn(SCREEN(), s));
     return;
   }
-  selClear();
   const zi = zombieAt(x, y);
+  const b = zi < 0 ? buildingAt(x, y) : null;
+  if (b) clickOne(sel.bs, b, add, taps, () => buildingsIn(SCREEN(), b));
+  else if (!add || zi >= 0) selClear();
   if (zi >= 0) sel.z = { id: Z.id[zi] as ZombieId, row: zi };
-  else sel.b = buildingAt(x, y);
 }
 
-function clickSoldier(s: Soldier, add: boolean, taps: number): void {
-  if (!add || sel.b || sel.z) selClear();
-  if (taps >= 2) addInRect(0, 0, innerWidth, innerHeight, s);
-  else if (add && sel.units.has(s)) sel.units.delete(s);
-  else sel.units.add(s);
+/** Click on a soldier or building: select it alone, Shift toggles it, a double click takes `sameKind()`.
+ *  Soldiers and buildings are never selected together. */
+function clickOne<T>(set: Set<T>, one: T, add: boolean, taps: number, sameKind: () => T[]): void {
+  if (!add || sel.z || !set.size) selClear();
+  if (taps >= 2) for (const t of sameKind()) set.add(t);
+  else if (add && set.has(one)) set.delete(one);
+  else set.add(one);
 }
 
-/** Box select: the soldiers drawn inside the rectangle, added to the selection with `add`. */
+/** Box select: the soldiers drawn inside the rectangle, or the buildings when it holds no soldier (WC3 order);
+ *  added to the selection with `add` when they are the same sort. */
 export function selectInRect(x0: number, y0: number, x1: number, y1: number, add: boolean): void {
-  if (!add) selClear();
-  sel.b = null;
-  sel.z = null;
-  addInRect(x0, y0, x1, y1, null);
+  const r: Rect = [x0, y0, x1, y1];
+  const units = soldiersIn(r, null);
+  const bs = units.length || (add && sel.units.size) ? [] : buildingsIn(r, null);
+  const set = units.length ? sel.units : sel.bs;
+  if (!add || sel.z || !set.size) selClear();
+  for (const u of units) sel.units.add(u);
+  for (const b of bs) sel.bs.add(b);
 }

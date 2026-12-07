@@ -296,8 +296,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, box select rectangle, touch placement confirm bar.
 - `games/bastion3d/src/hud/place-tip.tsx` placement tooltip next to the cursor (re-renders only on change).
 - `games/bastion3d/src/hud/screens.tsx` start menu (difficulty, start, continue, keys) and end screen.
-- `games/bastion3d/src/hud/sel-panel.tsx` selection panel: portrait + details of a building, soldiers, a zombie; idle help.
-- `games/bastion3d/src/hud/unit-panel.tsx` soldier stats, unit grid (click keeps one, Shift-click drops), zombie panel.
+- `games/bastion3d/src/hud/sel-panel.tsx` selection panel: building(s), soldiers, a zombie (portrait + details); idle help.
+- `games/bastion3d/src/hud/unit-panel.tsx` soldier stats, `GroupPanel` grid for soldiers or buildings, zombie panel.
 - `games/bastion3d/src/hud/command-card.tsx` WC3 4 × 3 command card (icon, hotkey, name, cost, tooltip), aiming hint.
 - `games/bastion3d/src/hud/parts.tsx` panel pieces: `Act` bevelled button, `HpLine`, `StatRows`, `Portrait`.
 - `games/bastion3d/src/hud/state.ts` HUD signals (tick, menu, end, boss, confirm bar), `msg()`, tooltip state.
@@ -323,7 +323,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/save.test.ts` Vitest: a loaded save continues exactly like the original game; version check.
 - `games/bastion3d/src/save.ts` save / load: structured-clone snapshot of the whole sim (IndexedDB / postMessage ready).
 - `games/bastion3d/src/selection.test.ts` Vitest: control groups store / add / recall, pruning, selection centre.
-- `games/bastion3d/src/selection.ts` UI selection (soldiers, building or a zombie) and control groups (store, recall, prune).
+- `games/bastion3d/src/selection.ts` UI selection (soldiers, buildings or a zombie), control groups (store, recall, prune).
 - `games/bastion3d/src/selftest.ts` in-browser view and performance checks (#test / #test-quick); results in window.__TEST.
 - `games/bastion3d/src/session.ts` session flow: new game, quick save / load (K / L), autosave when the page is hidden.
 - `games/bastion3d/src/siege-fixture.ts` bench scenario: 3000 zombies closing in on a walled, defended camp.

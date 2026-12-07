@@ -1,5 +1,5 @@
-// UI selection and control groups: the selected soldiers / building / zombie and the numbered groups. The sim never
-// reads them.
+// UI selection and control groups: the selected soldiers / buildings / zombie and the numbered groups. The sim
+// never reads them.
 import type { Building } from './buildings.ts';
 import { BINDINGS } from './data/bindings.ts';
 import type { ZombieId } from './ids.ts';
@@ -8,13 +8,13 @@ import { Z, ZSTATE, zRowOf } from './zombies.ts';
 
 /** A selected zombie: its id and last known row (rows move when zombies are removed). */
 export type ZombieRef = { id: ZombieId; row: number };
-/** Soldiers, or one building, or one zombie (looked at only: never in a group, takes no orders). */
-export type Selection = { units: Set<Soldier>; b: Building | null; z: ZombieRef | null };
-const empty = (): Selection => ({ units: new Set(), b: null, z: null });
-const isEmpty = (s: Selection): boolean => !s.units.size && !s.b && !s.z;
+/** Soldiers, or buildings, or one zombie (looked at only: never in a group, takes no orders). */
+export type Selection = { units: Set<Soldier>; bs: Set<Building>; z: ZombieRef | null };
+const empty = (): Selection => ({ units: new Set(), bs: new Set(), z: null });
+const isEmpty = (s: Selection): boolean => !s.units.size && !s.bs.size && !s.z;
 function clear(s: Selection): void {
   s.units.clear();
-  s.b = null;
+  s.bs.clear();
   s.z = null;
 }
 
@@ -30,8 +30,9 @@ function prune(s: Selection, units: readonly unknown[], buildings: readonly unkn
     s.units.delete(u);
     changed = true;
   }
-  if (s.b && !(s.b.alive && buildings[s.b.id] === s.b)) {
-    s.b = null;
+  for (const b of s.bs) {
+    if (b.alive && buildings[b.id] === b) continue;
+    s.bs.delete(b);
     changed = true;
   }
   if (s.z && selZombieRow(s.z) < 0) {
@@ -54,13 +55,14 @@ export function selPrune(units: readonly unknown[], buildings: readonly unknown[
   return changed;
 }
 
-/** Group n becomes the selection, or with `add` the selected soldiers join it. False when nothing of ours is
- *  selected. */
+/** Group n becomes the selection, or with `add` the selection joins it (soldiers and buildings never share a
+ *  group: adding the other sort replaces it). False when nothing of ours is selected. */
 export function groupStore(n: number, add: boolean): boolean {
   const g = groups[n];
   if (!g || isEmpty(sel) || sel.z) return false;
-  if (!add || sel.b) g.units.clear();
-  g.b = sel.b;
+  const mixed = (sel.bs.size > 0 && g.units.size > 0) || (sel.units.size > 0 && g.bs.size > 0);
+  if (!add || mixed) clear(g);
+  for (const b of sel.bs) g.bs.add(b);
   for (const s of sel.units) g.units.add(s);
   return true;
 }
@@ -70,7 +72,7 @@ export function groupRecall(n: number): boolean {
   const g = groups[n];
   if (!g || isEmpty(g)) return false;
   clear(sel);
-  sel.b = g.b;
+  for (const b of g.bs) sel.bs.add(b);
   for (const s of g.units) sel.units.add(s);
   return true;
 }
@@ -83,17 +85,29 @@ export function selClear(): void {
   clear(sel);
 }
 
-/** Where the selection stands: its soldiers' mean position or the building; null when nothing is selected. */
+/** The building whose details and commands the HUD shows: the first selected one still standing. */
+export function mainBuilding(): Building | null {
+  for (const b of sel.bs) if (b.alive) return b;
+  return null;
+}
+
+/** Selected live buildings of the main building's kind: the ones a train / upgrade command goes to. */
+export function sameKindBuildings(): Building[] {
+  const m = mainBuilding();
+  return m ? [...sel.bs].filter((b) => b.alive && b.def === m.def) : [];
+}
+
+/** Where the selection stands: the mean position of its soldiers and buildings, or the zombie; null when empty. */
 export function selCenter(): { x: number; z: number } | null {
-  if (sel.b) return { x: sel.b.x, z: sel.b.z };
   const zi = sel.z ? selZombieRow(sel.z) : -1;
   if (zi >= 0) return { x: Z.x[zi], z: Z.z[zi] };
-  if (!sel.units.size) return null;
+  const n = sel.units.size + sel.bs.size;
+  if (!n) return null;
   let x = 0;
   let z = 0;
-  for (const s of sel.units) {
-    x += s.x;
-    z += s.z;
+  for (const p of [...sel.units, ...sel.bs]) {
+    x += p.x;
+    z += p.z;
   }
-  return { x: x / sel.units.size, z: z / sel.units.size };
+  return { x: x / n, z: z / n };
 }

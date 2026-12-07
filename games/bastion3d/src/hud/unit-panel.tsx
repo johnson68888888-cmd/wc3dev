@@ -1,5 +1,6 @@
 // Selection panel for soldiers (one: portrait and stats; many: a unit grid) and for a looked-at zombie.
 import type { JSX } from 'preact';
+import type { BuildingDef } from '../data/buildings.ts';
 import type { UnitDef } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
 import { sel, selZombieRow, type ZombieRef } from '../selection.ts';
@@ -7,7 +8,7 @@ import type { Soldier } from '../units.ts';
 import { Z, ZSTATE } from '../zombies.ts';
 import { selectKind, selectUnit } from './actions.ts';
 import { soldierRows, zombieRows } from './describe.ts';
-import { Icon } from './icons.tsx';
+import { Icon, type IconName } from './icons.tsx';
 import { Act, HpLine, hpColor, Portrait, StatRows } from './parts.tsx';
 
 function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
@@ -20,34 +21,50 @@ function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
   );
 }
 
-/** One cell per soldier: click keeps only it, Shift-click drops it from the selection. */
-function UnitGrid({ units }: { units: readonly Soldier[] }): JSX.Element {
+/** One cell of a group grid: icon and health; click keeps only it, Shift-click drops it from the selection. */
+export type Cell = {
+  id: number;
+  icon: IconName;
+  name: string;
+  f: number;
+  badge?: number;
+  pick: (drop: boolean) => void;
+};
+
+function CellGrid({ cells }: { cells: readonly Cell[] }): JSX.Element {
   return (
     <div class="ugrid">
-      {units.map((s) => (
+      {cells.map((c) => (
         <Act
-          key={s.id}
+          key={c.id}
           act="unit"
           class="u"
-          title={`${s.def.name}（Shift 点击：移出选择）`}
-          onClick={(e) => selectUnit(s, e.shiftKey)}
+          title={`${c.name}（Shift 点击：移出选择）`}
+          onClick={(e) => c.pick(e.shiftKey)}
         >
-          <Icon name={s.def.key} />
-          <i style={{ width: `${((s.hp / s.def.hp) * 100).toFixed(0)}%`, background: hpColor(s.hp / s.def.hp) }} />
+          <Icon name={c.icon} />
+          {c.badge ? <b class="badge num">{c.badge}</b> : null}
+          <i style={{ width: `${(c.f * 100).toFixed(0)}%`, background: hpColor(c.f) }} />
         </Act>
       ))}
     </div>
   );
 }
 
-function GroupPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
-  const count = new Map<UnitDef, number>();
-  for (const s of units) count.set(s.def, (count.get(s.def) ?? 0) + 1);
-  const title = count.size === 1 ? `${units[0].def.name} ×${units.length}` : `已选 ${units.length} 名士兵`;
+/** Several soldiers or buildings: a title, the cell grid and, when kinds mix, one button per kind. */
+export function GroupPanel<D extends UnitDef | BuildingDef>(p: {
+  defs: readonly D[];
+  noun: string;
+  cells: readonly Cell[];
+}): JSX.Element {
+  const count = new Map<D, number>();
+  for (const d of p.defs) count.set(d, (count.get(d) ?? 0) + 1);
+  const [first] = p.defs;
+  const title = count.size === 1 ? `${first.name} ×${p.defs.length}` : `已选 ${p.defs.length} ${p.noun}`;
   return (
     <div class="info wide">
       <h3>{title}</h3>
-      <UnitGrid units={units} />
+      <CellGrid cells={p.cells} />
       {count.size > 1 && (
         <div class="acts">
           {[...count].map(([d, n]) => (
@@ -61,8 +78,17 @@ function GroupPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
   );
 }
 
+const soldierCell = (s: Soldier): Cell => ({
+  id: s.id,
+  icon: s.def.key,
+  name: s.def.name,
+  f: s.hp / s.def.hp,
+  pick: (drop) => selectUnit(s, drop),
+});
+
 export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
-  return units.length === 1 ? <SoldierPanel s={units[0]} /> : <GroupPanel units={units} />;
+  if (units.length === 1) return <SoldierPanel s={units[0]} />;
+  return <GroupPanel defs={units.map((s) => s.def)} noun="名士兵" cells={units.map(soldierCell)} />;
 }
 
 /** A selected zombie: looked at only, it takes no orders. */

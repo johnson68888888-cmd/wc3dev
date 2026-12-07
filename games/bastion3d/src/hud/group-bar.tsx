@@ -5,14 +5,19 @@ import { focusGame, recallGroup } from './actions.ts';
 import { groupKey } from './hotkeys.ts';
 import { tick } from './state.ts';
 
-const label = (g: Selection): string => (g.b ? g.b.def.name : `×${g.units.size}`);
+/** A building group shows its first building's name (×n when it holds several), a soldier group its size. */
+function label(g: Selection): string {
+  const [b] = g.bs;
+  if (!b) return `×${g.units.size}`;
+  return g.bs.size > 1 ? `${b.def.name}×${g.bs.size}` : b.def.name;
+}
 
 export function GroupBar(): JSX.Element {
   tick.value;
   return (
     <div id="groups" role="toolbar" aria-label="编队">
       {groups.map((g, n) =>
-        g.b || g.units.size ? (
+        g.bs.size || g.units.size ? (
           <button
             key={groupKey(n)}
             type="button"

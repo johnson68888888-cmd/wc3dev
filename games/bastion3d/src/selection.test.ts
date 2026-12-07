@@ -4,12 +4,24 @@ import type { Building } from './buildings.ts';
 import { BINDINGS } from './data/bindings.ts';
 import { ZTYPE } from './data/zombies.ts';
 import type { ZombieId } from './ids.ts';
-import { groupRecall, groupStore, groups, groupsClear, sel, selCenter, selClear, selPrune } from './selection.ts';
+import {
+  groupRecall,
+  groupStore,
+  groups,
+  groupsClear,
+  mainBuilding,
+  sameKindBuildings,
+  sel,
+  selCenter,
+  selClear,
+  selPrune,
+} from './selection.ts';
 import type { Soldier } from './units.ts';
 import { Z, zClear, zKill, zRemove, zSpawn } from './zombies.ts';
 
 const soldier = (slot: number, x = 0, z = 0): Soldier => ({ slot, alive: true, x, z }) as Soldier;
-const building = (id: number): Building => ({ id, alive: true, x: 5, z: 7 }) as Building;
+const BARRACKS = { key: 'barracks' };
+const building = (id: number, def: object = BARRACKS): Building => ({ id, alive: true, x: 5, z: 7, def }) as Building;
 const select = (...units: Soldier[]): void => {
   selClear();
   for (const s of units) sel.units.add(s);
@@ -40,14 +52,14 @@ describe('control groups', () => {
     expect([...sel.units]).toEqual([c]);
   });
 
-  test('a building replaces the group; empty selections and groups change nothing', () => {
+  test('buildings replace a soldier group; empty selections and groups change nothing', () => {
     select(a);
     groupStore(1, false);
     selClear();
-    sel.b = building(3);
+    sel.bs.add(building(3));
     groupStore(1, true);
     expect(groups[1].units.size).toBe(0);
-    expect(groups[1].b).toBe(sel.b);
+    expect([...groups[1].bs]).toEqual([...sel.bs]);
     selClear();
     expect(groupStore(1, false)).toBe(false);
     select(a);
@@ -69,14 +81,33 @@ describe('control groups', () => {
   });
 });
 
-test('the selection centre is its soldiers mean or its building', () => {
+test('several buildings: the first live one leads, commands go to its kind, the dead drop out', () => {
+  groupsClear();
+  selClear();
+  const [b0, b1, tower] = [building(0), building(1), building(2, { key: 'tower' })];
+  for (const b of [b0, b1, tower]) sel.bs.add(b);
+  expect(sameKindBuildings()).toEqual([b0, b1]);
+  groupStore(3, false);
+  b0.alive = false;
+  expect(mainBuilding()).toBe(b1);
+  expect(sameKindBuildings()).toEqual([b1]);
+  expect(selPrune([], [b0, b1, tower])).toBe(true);
+  expect([...groups[3].bs]).toEqual([b1, tower]);
+  selClear();
+  expect(groupRecall(3)).toBe(true);
+  expect([...sel.bs]).toEqual([b1, tower]);
+});
+
+test('the selection centre is the mean of its soldiers and buildings', () => {
   selClear();
   expect(selCenter()).toBeNull();
   select(soldier(0, 0, 0), soldier(1, 2, 4));
   expect(selCenter()).toEqual({ x: 1, z: 2 });
   selClear();
-  sel.b = building(0);
+  sel.bs.add(building(0));
   expect(selCenter()).toEqual({ x: 5, z: 7 });
+  sel.bs.add({ ...building(1), x: 7, z: 9 });
+  expect(selCenter()).toEqual({ x: 6, z: 8 });
 });
 
 describe('a selected zombie', () => {

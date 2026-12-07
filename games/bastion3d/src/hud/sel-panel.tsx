@@ -1,4 +1,4 @@
-// Selection panel (the console's middle): portrait and details of the selected building, soldiers or zombie, else
+// Selection panel (the console's middle): portrait and details of the selected buildings, soldiers or zombie, else
 // the game title and how to play. Actions live on the command card.
 import type { JSX } from 'preact';
 import type { Building } from '../buildings.ts';
@@ -7,13 +7,14 @@ import { ECO_TICK } from '../data/game.ts';
 import { UDEF } from '../data/units.ts';
 import { sel } from '../selection.ts';
 import { maxLevel, statLine } from '../upgrade.ts';
+import { selectBuilding } from './actions.ts';
 import { buildingInfo } from './describe.ts';
 import { GroupBar } from './group-bar.tsx';
 import { buildHelp } from './hotkeys.ts';
 import { Icon } from './icons.tsx';
 import { HpLine, Portrait } from './parts.tsx';
 import { tick } from './state.ts';
-import { selectedZombie, UnitsPanel } from './unit-panel.tsx';
+import { type Cell, GroupPanel, selectedZombie, UnitsPanel } from './unit-panel.tsx';
 
 function buildingText(b: Building): string {
   const d = b.def;
@@ -76,11 +77,25 @@ function IdlePanel(): JSX.Element {
   );
 }
 
+const buildingCell = (b: Building): Cell => ({
+  id: b.id,
+  icon: b.def.key,
+  name: b.def.name,
+  f: b.hp / b.mhp,
+  badge: b.queue.length,
+  pick: (drop) => selectBuilding(b, drop),
+});
+
+function BuildingsPanel({ bs }: { bs: readonly Building[] }): JSX.Element {
+  if (bs.length === 1) return <BuildingPanel b={bs[0]} />;
+  return <GroupPanel defs={bs.map((b) => b.def)} noun="座建筑" cells={bs.map(buildingCell)} />;
+}
+
 export function SelPanel(): JSX.Element {
   tick.value;
   const units = [...sel.units].filter((s) => s.alive);
-  const b = sel.b?.alive ? sel.b : null;
-  const body = b ? <BuildingPanel b={b} /> : units.length ? <UnitsPanel units={units} /> : null;
+  const bs = [...sel.bs].filter((b) => b.alive);
+  const body = bs.length ? <BuildingsPanel bs={bs} /> : units.length ? <UnitsPanel units={units} /> : null;
   return (
     <div id="sel" class="well">
       <GroupBar />

@@ -172,7 +172,7 @@ export function bRenderBars(): void {
   const bar = BUILDING_FX.bar;
   for (const b of BLD) {
     if (!b.alive) continue;
-    if ((b.hp < b.mhp && (G.time - b.hitT < bar.hitT || !b.done || b.rep > 0)) || sel.b === b)
+    if ((b.hp < b.mhp && (G.time - b.hitT < bar.hitT || !b.done || b.rep > 0)) || sel.bs.has(b))
       hpPush(b.x, b.def.h + bar.y, b.z, Math.min(bar.max, bar.size + b.def.w * bar.perW), b.hp / b.mhp);
   }
 }

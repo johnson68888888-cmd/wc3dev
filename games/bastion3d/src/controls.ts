@@ -32,7 +32,7 @@ import { aimedOrder, smartOrder } from './order-input.ts';
 import { clickSelect, selectInRect, selectNone } from './picking.ts';
 import { _gp, buildableCount, cancelPlace, commitPlace, place, placeCommit, placeUpdate, startPlace } from './place.ts';
 import { canvas } from './render.ts';
-import { sel } from './selection.ts';
+import { mainBuilding } from './selection.ts';
 import { quickLoad, quickSave } from './session.ts';
 
 const _ta = new V3();
@@ -184,7 +184,7 @@ input.on({
   demolish: live(demolishSelected),
   train: live((g) => {
     const kind = TRAIN_ORDER[keyIndex('train', g)];
-    if (kind && sel.b?.def.key === 'barracks') trainSelected(kind);
+    if (kind && mainBuilding()?.def.key === 'barracks') trainSelected(kind);
   }),
   repair: live(repairSelected),
   upgrade: live(upgradeSelected),
