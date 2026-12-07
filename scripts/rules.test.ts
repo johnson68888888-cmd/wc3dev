@@ -71,7 +71,7 @@ test('raw input events are handled only in packages/input; no mouse / touch hand
 });
 
 test('every e2e spec file runs in one of the CI e2e groups', () => {
-  const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const ci = readFileSync('.github/workflows/e2e.yml', 'utf8');
   const filters = [...ci.matchAll(/args: (.+) \}/g)].flatMap((m) => m[1].split(' ').filter((a) => !a.startsWith('-')));
   const specs = files.filter((f) => /^games\/[^/]+\/e2e\/.+\.spec\.ts$/.test(f));
   expect(specs.length).toBeGreaterThan(0);
@@ -103,18 +103,18 @@ test('every game with a sim has a sim bench with time and allocation budgets (do
 
 /** Where an import specifier points: a relative path, or a package entry from its package.json `exports`. */
 function resolveImport(from: string, spec: string): string | null {
-  if (spec.startsWith('.')) return path.normalize(path.join(path.dirname(from), spec));
+  if (spec.startsWith('.')) return path.posix.normalize(path.posix.join(path.posix.dirname(from), spec));
   const m = /^@wc3dev\/([^/]+)(\/.+)?$/.exec(spec);
   if (!m) return null;
   const exp = JSON.parse(readFileSync(`packages/${m[1]}/package.json`, 'utf8')).exports as Record<string, string>;
   const entry = exp[`.${m[2] ?? ''}`];
-  return entry ? path.normalize(`packages/${m[1]}/${entry}`) : null;
+  return entry ? path.posix.normalize(`packages/${m[1]}/${entry}`) : null;
 }
 
 /** Every file reachable by imports from a game's sim entry files (its tsconfig.sim.json `files`). */
 function simGraph(game: string): Set<string> {
   const cfg = JSON.parse(readFileSync(`${game}tsconfig.sim.json`, 'utf8')) as { files: string[] };
-  const todo = cfg.files.map((f) => path.normalize(path.join(game, f)));
+  const todo = cfg.files.map((f) => path.posix.normalize(path.posix.join(game, f)));
   const seen = new Set<string>();
   for (let f = todo.pop(); f !== undefined; f = todo.pop()) {
     if (seen.has(f)) continue;

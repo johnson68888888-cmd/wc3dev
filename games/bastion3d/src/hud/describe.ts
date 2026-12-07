@@ -23,7 +23,8 @@ export function buildingInfo(d: BuildingDef): string {
   if (d.key === 'saw')
     s += `${R.sawReach} 米内每 ${R.treesPerWood} 棵树每 ${ECO_TICK} 秒 +1 木（最多 +${R.sawWood}）。`;
   if (d.key === 'house') s += `被攻破时涌出 ${R.houseZombies} 只行尸。`;
-  if (d.trains && !d.shop) s += `训练${d.trains.map((k, i) => `${UDEF[k].name}（${trainKey(i)}）`).join('和')}。`;
+  if (d.trains && d.key !== 'altar')
+    s += `训练${d.trains.map((k, i) => `${UDEF[k].name}（${trainKey(i)}）`).join('和')}。`;
   return s;
 }
 

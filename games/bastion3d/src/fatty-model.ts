@@ -1,8 +1,8 @@
 // Fatty zombie figure: bloated body with pustules, torn overalls and straps, wide rig pivots (FPIV).
-import { FIG_COL, type Figure } from '@wc3dev/figure';
+import { FIG_COL, type Figure, PART } from '@wc3dev/figure';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 
-/** Rig pivots of the fatty (wider shoulders and hips than FIG_PIV). */
+/** Rig pivots of the fatty (wider shoulders, hips, elbows and knees than FIG_PIV). */
 export const FPIV: Vec3[] = [
   [0, 1.05, 0],
   [0, 1.75, 0.15],
@@ -10,11 +10,16 @@ export const FPIV: Vec3[] = [
   [-0.5, 1.6, 0],
   [0.21, 0.9, 0],
   [-0.21, 0.9, 0],
+  [0.56, 1.2, 0.02],
+  [-0.56, 1.2, 0.02],
+  [0.22, 0.5, 0.02],
+  [-0.22, 0.5, 0.02],
+  [-0.57, 0.66, 0.06],
 ];
 /** Torn overalls of the fatty. */
 const OVERALLS: Rgb = [0.07, 0.08, 0.1];
 // fatty: bloated body with glowing pustules, torn overalls and straps, tiny head
-const fattyBody = (F: Figure): void => {
+export const fattyBody = (F: Figure): void => {
   const sk = FIG_COL.zskin;
   const C = FIG_COL;
   const ov = OVERALLS;
@@ -48,10 +53,28 @@ const fattyBody = (F: Figure): void => {
   F.wound({ p: [0.25, 1.15, 0.42], s: 2 });
   F.head({ col: sk, p: [0, 1.86, 0.24], s: 1.45, zombie: true, jaw: 0.03, ears: false });
 };
-function fattyArm(F: Figure, sx: number): void {
+function fattyClaws(F: Figure, sx: number, fore: number, sk: Rgb): void {
+  for (let i = -1; i <= 1; i++) {
+    F.T(
+      [
+        [sx * 0.57 + i * 0.05, 0.56, 0.08],
+        [sx * 0.57 + i * 0.055, 0.47, 0.12],
+        [sx * 0.57 + i * 0.056, 0.44, 0.17],
+      ],
+      (t) => 0.025 * (1 - 0.5 * t),
+      fore,
+      sk,
+      1,
+      { tub: 3, rad: 5, lump: 0 },
+    );
+  }
+}
+
+export function fattyArm(F: Figure, sx: number): void {
   const sk = FIG_COL.zskin;
   const { B, T } = F;
-  const part = sx > 0 ? 2 : 3;
+  const part = sx > 0 ? PART.armL : PART.armR;
+  const fore = sx > 0 ? PART.forearmL : PART.forearmR;
   B([0.2, 0.17, 0.19], [sx * 0.48, 1.66, 0], part, sk, 1, 0.15, [12, 9]);
   T(
     [
@@ -70,7 +93,7 @@ function fattyArm(F: Figure, sx: number): void {
       [sx * 0.57, 0.75, 0.05],
     ],
     0.14,
-    part,
+    fore,
     sk,
     1,
     { tub: 8, rad: 10 },
@@ -82,48 +105,45 @@ function fattyArm(F: Figure, sx: number): void {
         [sx * 0.567, 0.9, 0.04],
       ],
       0.15,
-      part,
+      fore,
       [0.3, 0.28, 0.22],
       0,
       { tub: 3, rad: 10, lump: 0.25, cap0: false, cap1: false },
     ),
   );
-  B([0.12, 0.13, 0.1], [sx * 0.57, 0.66, 0.06], part, sk, 1, 0.2, [10, 8]);
-  F.fine(() => {
-    for (let i = -1; i <= 1; i++)
-      T(
-        [
-          [sx * 0.57 + i * 0.05, 0.56, 0.08],
-          [sx * 0.57 + i * 0.055, 0.47, 0.12],
-          [sx * 0.57 + i * 0.056, 0.44, 0.17],
-        ],
-        (t) => 0.025 * (1 - 0.5 * t),
-        part,
-        sk,
-        1,
-        { tub: 3, rad: 5, lump: 0 },
-      );
-  });
+  B([0.12, 0.13, 0.1], [sx * 0.57, 0.66, 0.06], fore, sk, 1, 0.2, [10, 8]);
+  F.fine(() => fattyClaws(F, sx, fore, sk));
 }
-function fattyLeg(F: Figure, sx: number): void {
+export function fattyLeg(F: Figure, sx: number): void {
   const sk = FIG_COL.zskin;
   const C = FIG_COL;
   const ov = OVERALLS;
   const { B, T } = F;
-  const lp = sx > 0 ? 4 : 5;
+  const lp = sx > 0 ? PART.legL : PART.legR;
+  const sp = sx > 0 ? PART.shinL : PART.shinR;
   T(
     [
       [sx * 0.21, 0.95, 0],
       [sx * 0.22, 0.5, 0.02],
-      [sx * 0.21, 0.1, 0],
     ],
-    (t) => 0.17 - 0.04 * t,
+    (t) => 0.17 - 0.025 * t,
     lp,
     ov,
     0,
-    { tub: 8, rad: 10 },
+    { tub: 4, rad: 9 },
   );
-  B([0.11, 0.065, 0.17], [sx * 0.21, 0.05, 0.06], lp, sx > 0 ? C.dark : sk, sx > 0 ? 0 : 1, 0.1, [8, 6]);
+  T(
+    [
+      [sx * 0.22, 0.5, 0.02],
+      [sx * 0.21, 0.1, 0],
+    ],
+    (t) => 0.145 - 0.02 * t,
+    sp,
+    ov,
+    0,
+    { tub: 4, rad: 9 },
+  );
+  B([0.11, 0.065, 0.17], [sx * 0.21, 0.05, 0.06], sp, sx > 0 ? C.dark : sk, sx > 0 ? 0 : 1, 0.1, [8, 6]);
 }
 /** The fatty figure (rig pivots FPIV). */
 export const fattyB = (F: Figure): void => {

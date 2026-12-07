@@ -31,7 +31,7 @@ export type Cmd =
   | { t: 'repair'; ids: BuildingId[] }
   | { t: 'upgrade'; id: BuildingId }
   | { t: 'callWave' }
-  /** the hero's inventory: buy / sell at an altar nearby, use (drink) or move an item between slots */
+  /** the hero's inventory: buy / sell at a shop nearby, use (drink) or move an item between slots */
   | { t: 'buy'; item: ItemKey }
   | { t: 'sell'; slot: number }
   | { t: 'use'; slot: number }

@@ -1,5 +1,5 @@
 // Gear and the hero: picked up when it walks by with a free slot, one weapon at most, items left too long fly to
-// it, gear put down is not picked up again until the hero walks off, selling gear at the altar pays its price.
+// it, gear put down is not picked up again until the hero walks off, selling gear at a shop pays its price.
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { LOOT } from './data/loot.ts';
@@ -62,7 +62,7 @@ test('gear put down stays down until the hero walks off; shop items cannot be pu
   expect(G.hero.items[0]).toEqual(ring);
 });
 
-test('selling gear at the altar pays its price', () => {
+test('selling gear at a shop pays its price', () => {
   withHero();
   G.hero.items[0] = structuredClone(ring);
   const g0 = G.gold;

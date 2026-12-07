@@ -124,3 +124,4 @@ const heroB = (F: Figure): void => {
   arbalest(F);
 };
 export const heroGeo = figureGeo(heroB);
+export const heroLo = figureGeo(heroB, { lod: 2 });

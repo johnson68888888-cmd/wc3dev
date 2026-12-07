@@ -68,7 +68,7 @@ export function gearStats(g: Gear): GearStats {
 
 export const isWeapon = (g: Gear): boolean => GEAR[g.base].kind === 'weapon';
 
-/** Gold for selling g at the altar. */
+/** Gold for selling g at a shop. */
 export function gearSell(g: Gear): number {
   return Math.round(QUALITY[g.q].sell * (LOOT.sellLvBase + LOOT.sellLvStep * g.lv));
 }

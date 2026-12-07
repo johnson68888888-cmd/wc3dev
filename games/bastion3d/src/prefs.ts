@@ -6,6 +6,8 @@ export interface Prefs {
   /** Floating combat text: white numbers for ordinary hits (and 闪避 on a dodge), big red ones for crits. */
   dmgText: boolean;
   critText: boolean;
+  /** Pointer lock on a battlefield press (Esc lets go), so edge panning works in a window. */
+  lockMouse: boolean;
   /** Graphics preset (data/settings.ts GFX). */
   gfx: GfxKey;
   hpBars: HpBarKey;
@@ -14,18 +16,22 @@ export interface Prefs {
   volMaster: number;
   volFx: number;
   volAmbient: number;
+  volMusic: number;
   /** Rebound keys: `action.n` slot id (data/settings.ts KEY_SLOTS) → KeyboardEvent.code. */
   keys: Readonly<Record<string, string>>;
 }
 export const PREF_DEFAULTS: Readonly<Prefs> = {
   dmgText: true,
   critText: true,
+  // scripted browsers (Playwright) start unlocked, so their absolute mouse clicks land where they aim
+  lockMouse: !globalThis.navigator?.webdriver,
   gfx: 'auto',
   hpBars: 'hurt',
   lootMin: 0,
   volMaster: 1,
   volFx: 1,
   volAmbient: 1,
+  volMusic: 1,
   keys: {},
 };
 const KEY = 'bastion3d.prefs';
@@ -53,12 +59,14 @@ const isKeys = (v: unknown): v is Record<string, string> =>
 const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   dmgText: isBool,
   critText: isBool,
+  lockMouse: isBool,
   gfx: oneOf(GFX),
   hpBars: oneOf(HP_BARS),
   lootMin: intIn(0, QUALITY.length - 1),
   volMaster: isUnit,
   volFx: isUnit,
   volAmbient: isUnit,
+  volMusic: isUnit,
   keys: isKeys,
 };
 

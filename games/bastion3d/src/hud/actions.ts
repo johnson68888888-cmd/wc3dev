@@ -56,7 +56,7 @@ function eachBuilding(bs: readonly Building[], cmd: (b: Building) => string): nu
   return ok;
 }
 
-/** The hero's inventory: buy at an altar nearby, use (drink), sell at an altar, move to another slot. */
+/** The hero's inventory: buy at a shop nearby, use (drink), sell at a shop, move to another slot. */
 export const buyItem = (item: ItemKey): void => report(command({ t: 'buy', item }));
 export const useItem = (slot: number): void => report(command({ t: 'use', slot }));
 export const sellItem = (slot: number): void => report(command({ t: 'sell', slot }));
