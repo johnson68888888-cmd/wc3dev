@@ -16,3 +16,5 @@
 - Node: `simAllocBytes({ module, setup, step, warm? })` from `@wc3dev/devtools/bench` → `{ bytes, top }`:
   sampled bytes per sim step, and the heaviest sites as text (assertion message)
   (`npm run alloc:sim` in a child process on a Vite bundle); `*.bench.ts` assert it under a budget.
+  `machineScale()` → ≥ 1, this machine's slowness against the CI runners (`refWorkMs()` / `REF_WORK_MS`): time
+  budgets × it.
