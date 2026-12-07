@@ -118,7 +118,7 @@ function drawCamps(): void {
   }
   ctx.fillStyle = MM.loot;
   const s = MM.lootSize;
-  for (const l of G.loot) ctx.fillRect(px(l.x) - s / 2, px(l.z) - s / 2, s, s);
+  for (const l of G.loot.drops) ctx.fillRect(px(l.x) - s / 2, px(l.z) - s / 2, s, s);
 }
 
 function drawZombies(style: string, dormant: boolean): void {

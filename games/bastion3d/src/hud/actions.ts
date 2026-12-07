@@ -60,6 +60,7 @@ function eachBuilding(bs: readonly Building[], cmd: (b: Building) => string): nu
 export const buyItem = (item: ItemKey): void => report(command({ t: 'buy', item }));
 export const useItem = (slot: number): void => report(command({ t: 'use', slot }));
 export const sellItem = (slot: number): void => report(command({ t: 'sell', slot }));
+export const dropItem = (slot: number): void => report(command({ t: 'dropItem', slot }));
 export const moveItemTo = (from: number, to: number): void => report(command({ t: 'moveItem', from, to }));
 
 /** One unit in each selected barracks or altar (WC3 multi-building training). */

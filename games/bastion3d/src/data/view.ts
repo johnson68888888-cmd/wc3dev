@@ -236,3 +236,16 @@ export const MINIMAP = {
   view: 'rgba(255,255,255,0.7)',
   viewClamp: 150,
 } as const;
+/** Gear on the ground (loot-view.ts): up to `max` shown; light pillar radius and pulse (per s, ± share of its
+ *  brightness); the gem floats `gemY` m up, bobs ± `bob` m, turns `spin` rad/s and is `gem` m across. */
+export const LOOT_VIEW = {
+  max: 64,
+  beamR: 0.16,
+  pulse: 2.4,
+  pulseAmt: 0.25,
+  beamAlpha: 0.55,
+  gem: 0.32,
+  gemY: 0.45,
+  bob: 0.08,
+  spin: 1.6,
+} as const;

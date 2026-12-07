@@ -66,10 +66,10 @@ export const E = {
   zombieCrit: 32,
   /** x, y = height, z: a soldier evaded a zombie's blow, or a zombie a shot */
   evaded: 33,
-  /** x, z: an item fell to the ground (G.loot) */
-  lootDrop: 34,
-  /** x, z, v = the item index in IDEF order: the hero picked it up */
-  lootPick: 35,
+  /** x, z = where it lies, v = quality, id = drop id: gear fell to the ground (loot.ts) */
+  itemDrop: 34,
+  /** x, z, v = quality, id = drop id: the hero picked it up */
+  itemPick: 35,
   /** x, z = its centre, v = gold, id = camp index in G.camps: a neutral camp was cleared */
   campCleared: 36,
   /** x, z, v = gold bounty, id = elite kind (data/night.ts ELITE) */
@@ -80,6 +80,10 @@ export const E = {
   dawn: 39,
   /** x, z: a champion (data/night.ts ELITE[2]) joined the wave */
   champion: 40,
+  /** x, z = where it landed beside the hero, v = quality, id = drop id: an item left too long flew to the hero */
+  itemFly: 41,
+  /** v = gold received, id = quality: the hero sold gear */
+  gearSold: 42,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

@@ -1,5 +1,4 @@
 // Neutral camps: guarded clearings out on the map where the hero earns xp, gold and items. Balance changes go here.
-import type { ItemKey } from './items.ts';
 import { ZTYPE } from './zombies.ts';
 
 /** Zombie type id (data/zombies.ts ZTYPE). */
@@ -16,10 +15,9 @@ export interface CampTier {
   leaderHp: number;
   pow: number;
   leaderSc: number;
-  /** cleared: gold, xp for the living hero (wherever it is), and one item from `loot` dropped at the centre */
+  /** cleared: gold and xp for the living hero (wherever it is); gear drops from guards and the leader (data/loot.ts) */
   gold: number;
   xp: number;
-  loot: readonly ItemKey[];
 }
 
 const { walker: W, runner: R, fat: F } = ZTYPE;
@@ -39,8 +37,6 @@ export const CAMPS = {
    *  fall asleep again at full health */
   leash: 16,
   home: 3,
-  /** the hero picks up a dropped item within pickR m when it has a free slot */
-  pickR: 2.2,
   tiers: [
     {
       name: '游荡者营地',
@@ -53,7 +49,6 @@ export const CAMPS = {
       leaderSc: 1.45,
       gold: 50,
       xp: 60,
-      loot: ['potion', 'boots', 'sword'],
     },
     {
       name: '腐尸巢穴',
@@ -66,7 +61,6 @@ export const CAMPS = {
       leaderSc: 1.3,
       gold: 90,
       xp: 150,
-      loot: ['armor', 'scope', 'sword', 'gloves'],
     },
     {
       name: '尸巫祭坛',
@@ -79,7 +73,6 @@ export const CAMPS = {
       leaderSc: 1.5,
       gold: 150,
       xp: 300,
-      loot: ['gloves', 'armor', 'scope'],
     },
   ],
 } as const satisfies {

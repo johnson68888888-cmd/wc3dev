@@ -31,6 +31,7 @@ import { G, gameOver } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { menuOpen, SESSION } from './hud/state.ts';
+import { lootView } from './loot-view.ts';
 import { nightView } from './night-view.ts';
 import { place, placeUpdate, startPlace, territoryFade } from './place.ts';
 import { presentEvents } from './present.ts';
@@ -105,6 +106,7 @@ function renderFrame(rdt: number): void {
   hpEnd();
   blobEnd();
   bossView(gdt, a);
+  lootView();
   hudUpdate(rdt);
   floatsUpdate(rdt);
   controlsUiUpdate();

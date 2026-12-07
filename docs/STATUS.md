@@ -60,19 +60,25 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   Floating combat text (`float-text.ts`: pooled DOM labels, white hits, big red crits, 闪避), switched in the top bar's
   设置 popover. Settings (`hud/settings.tsx`, `prefs.ts` in localStorage, view only): graphics preset (auto or a pinned
   quality step, render `pinStep`), health bars (hurt / always / hero), loot beam filter by grade (`lootBeamShown`,
-  `data/quality.ts`; the equipment system draws the beams), volume per sfx bus (master / fx / ambient), key rebinding
+  `data/quality.ts`; `loot-view.ts` draws the beams), volume per sfx bus (master / fx / ambient), key rebinding
   (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input `rebind` / `captureKey`). The hero has its own
   figure, material and gaits (`hero-model.ts`, `hero-gear.ts`, `hero-mat.ts`, `hero-pose.ts`): surface classes in
   `aSkin` (cloth, skin, eye, metal, leather, glow; `hero-look.ts`), a cape on figure rig part 7, view-only cast modes
   (`HERO_ANIM`) timed by `hero-view.ts`, which holds a cast's effects until the shot leaves the pose and drives the
   rune glow. No imported models: every model is procedural (figure / kit / procgeo) and shaded in TSL. Neutral camps
   (`camps.ts`, `data/camps.ts`): placed per map (tier by distance), guards are sleeping zombies with `Z.camp` set and
-  more hp / power (`zEmpower`, `zPow`); a leash (`guard.ts`) sends them home to sleep healed; clearing one pays gold,
-  hero xp and drops an item into `G.loot` (`loot.ts`) that the hero picks up. Night (`night.ts`, `data/night.ts`):
+  more hp / power (`zEmpower`, `zPow`); a leash (`guard.ts`) sends them home to sleep healed; clearing one pays gold
+  and hero xp (`rewards.ts`; guards and leaders drop gear). Night (`night.ts`, `data/night.ts`):
   `G.night` from dusk before a wave to dawn after it (never after the final wave): zombies faster and harder hitting,
   soldier / tower target range × `NIGHT.sight` (`sight()`), elites (`Z.rank`, `ZRANK`: elite, champion, camp leader)
   and champions queued into night waves; `night-view.ts` dims the lights and tints the fog, the wave plaque shows 白天 /
   夜晚. Next: more heroes.
+- **bastion3d gear** (phase 1 of the gear design): kills roll drops on the `loot` rng stream (`loot.ts`; sources,
+  odds and pity in `data/loot.ts`: zombie type, camp guard, `Z.rank` elite / champion / leader), item level from the
+  night, five qualities (`data/quality.ts`), a base and random affixes (`data/affixes.ts`, `gear.ts`); items lie in
+  `G.loot.drops` (saved, hashed), the hero picks them up walking by (`pickup.ts`: one weapon, a full pack leaves them,
+  after 60 s they fly to it; `dropItem` puts gear down), sells them at the altar; `loot-view.ts` draws a gem and a
+  quality-coloured light pillar per item. Not yet: legendary effects, sets, salvage and upgrades, the legacy vault.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

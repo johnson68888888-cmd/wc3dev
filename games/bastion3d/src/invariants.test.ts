@@ -11,6 +11,7 @@ import { UDEF } from './data/units.ts';
 import { EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
+import { isWeapon } from './gear.ts';
 import { CELL, gBld, gBlock, HALF, NN } from './grid.ts';
 import { skillPoints } from './hero-skills.ts';
 import type { BuildingId, ZombieId } from './ids.ts';
@@ -57,7 +58,8 @@ function itemCmd(r: Rnd): Cmd {
   if (v < 0.25) return { t: 'buy', item: pick(r, SHOP_ORDER) };
   if (v < 0.35) return { t: 'use', slot: slot() };
   if (v < 0.45) return { t: 'moveItem', from: slot(), to: slot() };
-  if (v < 0.55) return { t: 'sell', slot: slot() };
+  if (v < 0.5) return { t: 'sell', slot: slot() };
+  if (v < 0.55) return { t: 'dropItem', slot: slot() };
   if (v < 0.7) return { t: 'learn', skill: pick(r, SKILL_KEYS) };
   if (v < 0.8) return { t: 'talent', tier: Math.floor(r() * (TALENTS.length + 1)), pick: Math.floor(r() * 3) };
   return { t: 'cast', skill: pick(r, SKILL_KEYS), x: G.hero.x + near(r, 30), z: G.hero.z + near(r, 30) };
@@ -121,6 +123,9 @@ function checkHero(bad: string[]): void {
   if (h.level < 1 || h.level > HERO.maxLevel) bad.push(`hero level ${h.level}`);
   if (skillPoints() < 0) bad.push(`skill points ${skillPoints()}`);
   for (const k of SKILL_KEYS) if (h.skills[k] > SKILL[k].learnAt.length) bad.push(`${k} level ${h.skills[k]}`);
+  const weapons = h.items.filter((it) => typeof it === 'object' && it && isWeapon(it)).length;
+  if (weapons > 1) bad.push(`${weapons} weapons carried`);
+  for (const d of G.loot.drops) if (!Number.isFinite(d.x + d.z)) bad.push(`drop ${d.id} position`);
 }
 
 /** Plays up to `minutes` of game time, a random command every half second, checking every 2 s. */

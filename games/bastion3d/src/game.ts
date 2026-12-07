@@ -1,7 +1,7 @@
 // Game flow: economy ticks, win check, new game (the state itself is game-state.ts).
 import { bossReset } from './boss-state.ts';
 import { BLD, placeBuilding, territoryUpdate } from './buildings.ts';
-import { lootStep, placeCamps } from './camps.ts';
+import { placeCamps } from './camps.ts';
 import { CMD } from './commands.ts';
 import { ECO_TICK, START_RANGER_Z, START_RANGERS } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
@@ -45,7 +45,6 @@ export function gameUpdate(dt: number): void {
   waveClock();
   nightStep();
   spawnFromQueue();
-  lootStep();
   winCheck();
 }
 

@@ -64,6 +64,10 @@ export const EVENT_FX = {
   heroFell: { blood: [0.8, 14, 2], dust: [8, 1, 0.6] },
   heroHeal: { sparks: [1, 14, 2], flash: [1, 10] },
   itemTrade: { thump: 0.12 },
+  lootPick: { sparks: [0.6, 8, 2], thump: 0.1 },
+  lootFly: { sparks: [0.6, 10, 3] },
+  /** played at `pierceDots` points along the arrow's line */
+  pierceTrail: { sparks: [1.2, 4, 2.5] },
   pierceCast: { flash: [1.4, 20], thump: 0.2 },
   /** shock ring × the patch radius */
   flareCast: { flash: [3, 35], sparks: [3, 30, 4], shock: [1, true], thump: 0.3 },
@@ -79,8 +83,6 @@ export const EVENT_FX = {
   },
   heroLearn: { sparks: [1.4, 16, 3], flash: [1.6, 12] },
   ccFall: { shock: [14, true], flash: [3, 80], shake: 1 },
-  lootDrop: { sparks: [1, 22, 4], flash: [1.2, 18], thump: 0.15 },
-  lootPick: { sparks: [1, 12, 2.5], thump: 0.12 },
   campCleared: { sparks: [1.4, 30, 5], shock: [3, true], flash: [1.5, 25], thump: 0.3 },
   championDie: { dust: [12, 1.8, 0.9], shock: [3.5, false], thump: 0.5, shake: 0.2, seenR: 6 },
   champion: { sound: 'roar', shake: 0.2 },
@@ -101,6 +103,22 @@ export const EVENT_PICK = {
   twang: { bigScale: 1.5, big: 1, small: 0.35 },
 } as const;
 
+/** Gear falls, by quality (data/quality.ts order): ever louder from white to orange. */
+export const LOOT_FX = [
+  { thump: 0.06 },
+  { thump: 0.08, sparks: [0.3, 6, 1.5] },
+  { thump: 0.1, sparks: [0.5, 14, 2.5], flash: [1, 12] },
+  { thump: 0.25, sparks: [0.8, 26, 4], flash: [1.5, 30], shock: [1.4, true] },
+  { sparks: [1, 60, 7], flash: [2, 80], shock: [2.4, true], sound: 'horn', shake: 0.25 },
+] as const satisfies readonly FxRecipe[];
 /** The end screen opens `endWonMs` / `endLostMs` after the last event; at most one soldier-rose message per
- *  `riseMsgGap` s; at most `wallDust` wall-upgrade puffs per event batch, within `wallSeenR` m of the view. */
-export const PRESENT = { endWonMs: 1500, endLostMs: 2500, riseMsgGap: 6, wallDust: 40, wallSeenR: 2 } as const;
+ *  `riseMsgGap` s; at most `wallDust` wall-upgrade puffs per event batch, within `wallSeenR` m of the view; drops
+ *  of quality `lootMsgFrom` (data/quality.ts) and better are announced. */
+export const PRESENT = {
+  lootMsgFrom: 2,
+  endWonMs: 1500,
+  endLostMs: 2500,
+  riseMsgGap: 6,
+  wallDust: 40,
+  wallSeenR: 2,
+} as const;

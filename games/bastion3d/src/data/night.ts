@@ -1,6 +1,5 @@
 // Night: dusk before each wave, dawn a while after it starts; zombies are faster and hit harder, sight shrinks, and
 // elite zombies (and champions) lead the night's wave. Balance changes go here.
-import type { ItemKey } from './items.ts';
 import { ZTYPE } from './zombies.ts';
 
 export const NIGHT = {
@@ -26,11 +25,10 @@ export const ELITE = [
 export const ELITE_TINT = [1.35, 0.7, 0.7] as const;
 
 /** Elites in night wave k from wave `from`: base + perWave × k; a champion leads every `champEvery`-th wave (not
- *  the final one, which has the boss) and drops one of `loot`. */
+ *  the final one, which has the boss); its gear: data/loot.ts. */
 export const NIGHT_WAVE = {
   from: 2,
   base: 2,
   perWave: 1,
   champEvery: 3,
-  loot: ['gloves', 'armor', 'scope', 'sword'] as readonly ItemKey[],
 } as const;
