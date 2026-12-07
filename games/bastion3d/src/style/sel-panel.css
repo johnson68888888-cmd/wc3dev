@@ -13,13 +13,19 @@
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 86px;
-  height: 86px;
-  color: var(--trim);
-  background: radial-gradient(circle at 50% 38%, #2b3440, var(--well) 75%);
+  width: 92px;
+  height: 92px;
+  color: #ffb070;
+  border: 2px solid var(--trim-dim);
+  border-radius: 6px;
+  background: radial-gradient(circle at 50% 35%, #5a3418, #1a0e08 60%, var(--well));
+  box-shadow:
+    inset 0 0 18px #000,
+    0 0 12px rgb(from var(--glow) r g b / 0.15);
   & .ic {
-    width: 58px;
-    height: 58px;
+    width: 60px;
+    height: 60px;
+    filter: drop-shadow(0 0 6px rgb(from var(--glow) r g b / 0.6));
   }
   &.foe {
     color: var(--blood);
@@ -34,7 +40,9 @@
   margin: 0 0 2px;
   font-size: 17px;
   font-weight: 600;
-  color: var(--trim);
+  color: #f0c890;
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 8px rgb(from var(--glow) r g b / 0.35);
 }
 #sel h3.title {
   font-family: var(--f-display);
@@ -63,16 +71,19 @@
 }
 #sel .hp {
   flex: 1;
-  height: 7px;
-  background: #2a1612;
+  height: 9px;
+  background: #200c08;
   border: 1px solid #000;
-  border-radius: 2px;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 3px #000;
   overflow: hidden;
 }
+/* the bar keeps its health colour (set inline) under a glassy highlight */
 #sel .hp i {
   display: block;
   height: 100%;
-  background: var(--hp-high);
+  background-color: var(--hp-high);
+  background-image: linear-gradient(rgb(255 255 255 / 0.35), transparent 45%, rgb(0 0 0 / 0.25));
 }
 /* the hero xp bar under the health bar */
 #sel .xp {
