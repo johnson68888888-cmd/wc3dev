@@ -6,7 +6,7 @@ import type * as THREE from 'three/webgpu';
 import { blobPush, hpPush } from './bars.ts';
 import { inView } from './camera.ts';
 import { crowdMat } from './crowd-mat.ts';
-import { ZGEO } from './crowd-models.ts';
+import { ZGEO, ZVAR_COMMON, ZVAR_RANK } from './crowd-models.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from './data/view.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { FPIV } from './fatty-model.ts';
@@ -75,7 +75,8 @@ function zDraw(i: number): void {
   const g = groundY(x, z);
   const y = g - (dead && type === ZTYPE.fat ? Math.max(0, mt - SINK_AFTER) * SINK : 0);
   const d2 = (x - fv.cx) ** 2 + fv.cy2 + (z - fv.cz) ** 2;
-  const cr = pickCrowd(type, ZGEO[type].length > 1 && Z.vr[i] > 0.5 ? 1 : 0, d2);
+  const rv = ZVAR_RANK[type][Z.rank[i]] ?? -1;
+  const cr = pickCrowd(type, rv >= 0 ? rv : ZVAR_COMMON[type] > 1 && Z.vr[i] > 0.5 ? 1 : 0, d2);
   if (!dead || mt < SINK_AFTER) blobPush(x, z, ZT[type].rad * BLOB * Z.sc[i]);
   const k = i * 3;
   const m = cr.next;
