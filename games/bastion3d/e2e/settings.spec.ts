@@ -7,6 +7,9 @@ const tab = async (page: Page, name: string): Promise<void> => {
   if (!(await page.locator('#prefs').evaluate((e) => e.matches(':popover-open')))) await page.click('#prefs-btn');
   await page.click(`#prefs [data-tab="${name}"]`);
 };
+/** The choice row's pressed button text (one per row), so a pick shows as selected at once. */
+const picked = (page: Page): Promise<string[]> =>
+  page.locator('#prefs .pick [aria-pressed="true"]').evaluateAll((b) => b.map((e) => e.textContent ?? ''));
 const stored = async (page: Page): Promise<Record<string, unknown>> =>
   JSON.parse((await ev<string>(page, "localStorage.getItem('bastion3d.prefs')")) ?? '{}');
 
@@ -47,7 +50,9 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
   const errors = await open(page, (s) => page.click(s));
   const level = (): Promise<number[]> => ev(page, '[__dbg.scale.quality.level, __dbg.scale.quality.count]');
   await tab(page, 'gfx');
+  await expect.poll(() => picked(page)).toEqual(['自动']);
   await page.click('#prefs [data-pref="gfx:low"]');
+  await expect.poll(() => picked(page)).toEqual(['低']);
   const [low, n] = await level();
   expect(low).toBe(n - 1);
   await page.click('#prefs [data-pref="gfx:ultra"]');
@@ -59,7 +64,10 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
       '__dbg.scene.children.find((m) => m.renderOrder === 10 && m.geometry.attributes.aFill).geometry.instanceCount',
     );
   await tab(page, 'ui');
+  await expect(page.locator('#prefs [data-tab="ui"]')).toHaveAttribute('aria-selected', 'true');
   await page.click('#prefs [data-pref="hpBars:always"]');
+  await page.click('#prefs [data-pref="lootMin:2"]');
+  await expect.poll(() => picked(page)).toEqual(['总是显示', '蓝+']);
   await ev(page, '__dbg.setSpeed(1)');
   await expect.poll(bars).toBeGreaterThan(0);
   await page.click('#prefs [data-pref="hpBars:hero"]');
@@ -67,6 +75,7 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
 
   await tab(page, 'sound');
   await page.locator('#prefs [data-pref="volFx"]').fill('0.3');
+  await expect(page.locator('#prefs .vol b').nth(1)).toHaveText('30');
   expect(await stored(page)).toMatchObject({ gfx: 'ultra', hpBars: 'hero', volFx: 0.3 });
   expect(errors).toEqual([]);
 });

@@ -7,7 +7,7 @@ import { input } from '../camera.ts';
 import { KEY_SLOTS, type KeySlot } from '../data/settings.ts';
 import { BINDINGS, rebindKey, resetKeys } from '../keymap.ts';
 import { slotId } from '../prefs.ts';
-import { refresh } from './state.ts';
+import { refresh, tick } from './state.ts';
 
 /** The slot waiting for a key press, and the last result line. */
 const waiting = signal<KeySlot | null>(null);
@@ -48,6 +48,7 @@ function bind(s: KeySlot, code: string): void {
 }
 
 export function KeyList(): JSX.Element {
+  tick.value; // re-render on refresh() too (see Settings)
   useEffect(() => () => wait(null), []);
   return (
     <>

@@ -7,7 +7,7 @@ import { PREFS, type Prefs, setPref } from '../prefs.ts';
 import { setGfx } from '../render.ts';
 import { Snd } from '../sound.ts';
 import { KeyList, stopKeyWait } from './settings-keys.tsx';
-import { pressed, refresh } from './state.ts';
+import { pressed, refresh, tick } from './state.ts';
 
 const TABS = [
   ['gfx', '画面'],
@@ -132,6 +132,9 @@ function SoundTab(): JSX.Element {
 const PANES: Record<Tab, () => JSX.Element> = { gfx: GfxTab, ui: UiTab, sound: SoundTab, keys: KeyList };
 
 export function Settings(): JSX.Element {
+  // a component that reads a signal re-renders only on its own signals (signals' shouldComponentUpdate), so read
+  // the HUD tick too: a choice changes PREFS, then refresh() bumps the tick
+  tick.value;
   const Pane = PANES[tab.value];
   return (
     <>

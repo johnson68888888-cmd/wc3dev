@@ -54,7 +54,7 @@
   font-size: 12px;
   color: var(--bone-dim);
   line-height: 1.8;
-  margin: 12px 0 0;
+  margin: 12px 0 10px;
 }
 .diff {
   display: flex;
