@@ -64,8 +64,9 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   a leash (`guard.ts`) sends them home to sleep healed; clearing one pays gold, hero xp and drops an item into
   `G.loot` (`loot.ts`) that the hero picks up. Night (`night.ts`, `data/night.ts`): `G.night` from dusk before a wave
   to dawn after it (never after the final wave): zombies faster and harder hitting, soldier / tower target range ×
-  `NIGHT.sight` (`sight()`), elites (`Z.elite`) and champions queued into night waves; `night-view.ts` dims the lights
-  and tints the fog, the wave plaque shows 白天 / 夜晚. Next: more heroes, static glTF model import.
+  `NIGHT.sight` (`sight()`), elites (`Z.rank`, `ZRANK`: elite, champion, camp leader) and champions queued into night
+  waves; `night-view.ts` dims the lights and tints the fog, the wave plaque shows 白天 / 夜晚. Next: more heroes, static
+  glTF model import.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`
