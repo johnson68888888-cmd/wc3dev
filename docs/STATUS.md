@@ -7,7 +7,9 @@ Read at the start of every session; update before finishing. Current state only 
 The migration to this structure is done (no `lib/` or JS sources left); work now is optimisation and new content.
 
 - **Stack**: npm workspaces, Vite 8 single-file builds (`dist/<game>.html`), TypeScript 7 (native tsc), Biome 2,
-  Vitest 5, Playwright, knip, CI (check + bench, 4 e2e jobs); main deploys `dist/` to GitHub Pages (`pages.yml`).
+  Vitest 5, Playwright, knip, CI (PRs: check + bench, ≈ 1 min; `e2e.yml`: 4 e2e jobs on main after merges, daily
+  and on demand, a failure opens an `e2e-failure` issue, so run the e2e specs a change touches locally before
+  merging); main deploys `dist/` to GitHub Pages (`pages.yml`).
   three 0.187 WebGPURenderer + TSL only, no GLSL (`docs/notes/three.md`). Without a WebGPU adapter pages show
   「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
 - **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass.

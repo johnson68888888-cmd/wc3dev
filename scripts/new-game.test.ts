@@ -35,7 +35,7 @@ describe('new-game', () => {
   });
 
   it("gives the copy's e2e specs a CI group of their own", () => {
-    const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+    const ci = readFileSync('.github/workflows/e2e.yml', 'utf8');
     const out = ciWith(ci, 'zz-test');
     expect(out.replace('\n          - { part: zz-test, args: zz-test/e2e }', '')).toBe(ci);
   });

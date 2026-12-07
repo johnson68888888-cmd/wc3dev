@@ -8,7 +8,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `tsconfig.json` strict, erasable syntax only, Preact JSX; `games/*/tsconfig.sim.json`: the sim without DOM / three.
 - `vitest.config.ts` tests · `vitest.bench.config.ts` `npm run bench` · `playwright.config.ts` e2e.
 - `e2e-utils.ts` Playwright helpers: distUrl, openGame, watchErrors, budgets, pipeline and sampled-texture checks (JS stack on a timeout).
-- `.github/workflows/ci.yml` every push: check + bench, build + Playwright on 4 machines (budget test alone, the rest in 3 groups of spec files); a newer push replaces the queued run.
+- `.github/workflows/ci.yml` PRs and main: the merge gate, check + bench + dist matches the build (≈ 1 min); a newer push replaces the queued run.
+- `.github/workflows/e2e.yml` main pushes (bursts collapse), daily and on demand: build + Playwright on 4 machines (budget test alone, the rest in 3 groups of spec files); a failure opens an `e2e-failure` issue, the next green run closes it.
 - `.github/workflows/pages.yml` push to main: publishes `dist/` games + a generated index page to GitHub Pages.
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
 - `scripts/browser.ts` Chromium launch settings (software WebGL) shared by Playwright and the measuring scripts.
