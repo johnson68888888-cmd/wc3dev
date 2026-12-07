@@ -20,6 +20,10 @@ export interface ZombieType {
   tint: readonly [number, number, number];
   /** random tint shift per zombie, RGB, times a 0..1 roll (absent: no roll) */
   tintVary?: readonly [number, number, number];
+  /** WC3 armor against every hit (ARMOR_K in data/units.ts) */
+  armor?: number;
+  /** odds that a single-target shot misses (splash and hero skills always land) */
+  evade?: number;
 }
 /** ZT index of each zombie type. */
 export const ZTYPE = { walker: 0, runner: 1, fat: 2, boss: 3 } as const;
@@ -52,6 +56,7 @@ export const ZT = [
     hitY: 1.2,
     sc: [0.98, 1.12],
     tint: [1.15, 0.92, 0.9],
+    evade: 0.15,
   },
   {
     name: '胖尸',
@@ -65,6 +70,7 @@ export const ZT = [
     hitY: 1.2,
     sc: [1.05, 1.22],
     tint: [1.05, 1.1, 0.85],
+    armor: 3,
   },
   {
     name: '尸王',
@@ -77,6 +83,7 @@ export const ZT = [
     stride: 2.6,
     hitY: 3.2,
     sc: [1, 1],
+    armor: 4,
     ...PALE,
   },
 ] as const satisfies readonly ZombieType[];

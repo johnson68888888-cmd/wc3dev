@@ -40,8 +40,8 @@ export const SKILL = {
   },
   /** soldiers (the hero too) within r m of the living hero shoot with `rate` × their seconds per shot */
   aura: { name: '守夜光环', use: 'passive', learnAt: [1, 3, 5], r: 12, rate: [0.9, 0.8, 0.7] },
-  /** each hero shot deals `mul` × damage with odds `chance` (the hero's own rng stream) */
-  instinct: { name: '猎手本能', use: 'passive', learnAt: [1, 3, 5], chance: [0.1, 0.15, 0.2], mul: 2 },
+  /** adds `chance` to the hero's crit odds (a crit deals the hero's critMul × damage; combat-stats.ts) */
+  instinct: { name: '猎手本能', use: 'passive', learnAt: [1, 3, 5], chance: [0.1, 0.15, 0.2] },
   /** ultimate: damage and stun every zombie within r m (the boss is not stunned), heal soldiers within r m */
   dawn: {
     name: '破晓',
@@ -74,7 +74,7 @@ export interface TalentDef {
   auraR?: number;
   /** multiplies every skill cooldown */
   cdMul?: number;
-  /** adds to the instinct odds */
+  /** adds to the hero's crit odds, like an item */
   crit?: number;
 }
 

@@ -1,0 +1,25 @@
+/* Settings popover under the top bar's 设置 button. */
+#prefs {
+  inset: auto;
+  top: 52px;
+  right: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  color: var(--bone);
+  border: 0;
+  h4 {
+    margin: 0 0 8px;
+    color: var(--trim);
+    font-weight: 600;
+  }
+  label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 0;
+    cursor: pointer;
+  }
+  input {
+    accent-color: var(--ember);
+  }
+}

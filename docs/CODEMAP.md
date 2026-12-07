@@ -230,6 +230,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/index.html` page: canvas, `#hud` root, loading screen, loads `src/main.ts`.
 - `games/bastion3d/DESIGN.md` gameplay, numbers (checked against data by design.test.ts), controls, tech notes (Chinese)
 - `games/bastion3d/e2e/hero.spec.ts` Playwright: altar summons one hero, the card sells items, inventory use / sell / move.
+- `games/bastion3d/e2e/hero-stats.spec.ts` Playwright: floating combat text (white hits, red crits), the 设置 switch and its persistence.
 - `games/bastion3d/e2e/leak.spec.ts` restart rounds must not grow renderer.info.memory (geometries, buffers, textures).
 - `games/bastion3d/e2e/lobby.spec.ts` lobby: map rows and seed update the preview, start builds the picked map, end screen 换地图.
 - `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
@@ -255,6 +256,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/buildings.ts` building store: Building type, placement, sawmills, territory, damage, destruction.
 - `games/bastion3d/src/camera.ts` RTS camera (CAM: pan / zoom / rotate / shake / focus), input, ground picking, toScreen, inView.
 - `games/bastion3d/src/combat.test.ts` Vitest: towers, ballista, rangers, sniper, dormant waking, infection, training, defeat.
+- `games/bastion3d/src/combat-stats.ts` WC3 combat stats: crit odds and rolled shots, evasion of zombie blows (armor in uDamage).
+- `games/bastion3d/src/combat-stats.test.ts` Vitest: items add stats, crits at their odds and land as crit hits, armor, evasion.
 - `games/bastion3d/src/commands.test.ts` Vitest: every command refusal reason, and refusals cost nothing.
 - `games/bastion3d/src/commands.ts` player command table (build, demolish, order, halt, attack, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
@@ -268,7 +271,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/fatty-model.ts` fatty zombie figure and its wide rig pivots (FPIV).
 - `games/bastion3d/src/hero.test.ts` Vitest: one hero, fall and revive, xp and levels, shopping, potions and slots, save.
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items.
-- `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura, crits.
+- `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura.
 - `games/bastion3d/src/hero-skills.test.ts` hero skill rules: points and level gates, ultimate by level, casts, cooldowns, passives, talents, save.
 - `games/bastion3d/src/hud/hero-panel.tsx` hero panel: portrait, level, hp and xp bars, skill levels and cooldowns, stats, the 6-slot inventory.
 - `games/bastion3d/src/hud/hero-actions.ts` hero skill actions: learn, pick a talent, cast (point skills aim), aimed order / skill dispatch.
@@ -293,6 +296,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/events.ts` sim event kinds and the shared event buffer (sim emits, present.ts consumes).
 - `games/bastion3d/src/flames.ts` building flames: anchors drawn by one Flames batch, embers, light pool on the nearest flames.
 - `games/bastion3d/src/flow.ts` bastion's grid rules for the rts flow field (zombies) and A* (soldiers); string-pulled paths.
+- `games/bastion3d/src/float-text.ts` floating combat text: pooled DOM labels rising over hits (white, big red crit, 闪避).
 - `games/bastion3d/src/fx.ts` one-shot effects: shock rings, flashes, debris, ground cracks, blood decals; stepFx.
 - `games/bastion3d/src/gallery.ts` Dev console: `__gallery()` lays out every model variant, `__view` fixes the camera, `__shot`.
 - `games/bastion3d/src/game.ts` game flow: economy ticks, win check, new game.
@@ -318,6 +322,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, box select rectangle, touch placement confirm bar.
 - `games/bastion3d/src/hud/place-tip.tsx` placement tooltip next to the cursor (re-renders only on change).
 - `games/bastion3d/src/hud/screens.tsx` start menu (difficulty, map lobby, start, continue, keys) and end screen (again, other map).
+- `games/bastion3d/src/hud/settings.tsx` top bar 设置 popover: floating combat text switches.
 - `games/bastion3d/src/hud/sel-panel.tsx` selection panel: building(s), soldiers, a zombie (portrait + details); idle help.
 - `games/bastion3d/src/hud/unit-panel.tsx` soldier stats, `GroupPanel` grid for soldiers or buildings, zombie panel.
 - `games/bastion3d/src/hud/command-card.tsx` WC3 4 × 3 command card (icon, hotkey, name, cost, tooltip), aiming hint.
@@ -339,6 +344,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/order-input.ts` orders from a screen point: right click (zombie → attack, ground → move), aimed orders.
 - `games/bastion3d/src/place.ts` building placement: ghost preview, wall lines, range ring, commit.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
+- `games/bastion3d/src/prefs.ts` player preferences in localStorage (floating text switches); parsePrefs over defaults.
+- `games/bastion3d/src/prefs.test.ts` Vitest: prefs parse over the defaults, broken storage falls back.
 - `games/bastion3d/src/preview-worker.ts` lobby preview worker: lays a map spec out on its own grid copy, sends cells and levels back.
 - `games/bastion3d/src/projectiles.test.ts` Vitest: arrows follow a target whose row moved, never hit its row's next zombie.
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival, kill credit to the shooter.
@@ -366,6 +373,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/style/bottom.css` messages, console, minimap, group bar, tooltip, box select, touch confirm bar.
 - `games/bastion3d/src/style/card.css` command card grid and buttons, aiming hint.
 - `games/bastion3d/src/style/lobby.css` lobby: map settings rows, seed field, preview; menu in two columns when wide.
+- `games/bastion3d/src/style/float-text.css` floating combat text looks: white hit, big red crit pop, dim 闪避.
+- `games/bastion3d/src/style/settings.css` settings popover under the top bar.
 - `games/bastion3d/src/style/sel-panel.css` selection panel: portrait, health line, stats, unit grid, training queue.
 - `games/bastion3d/src/style/overlays.css` menu and end screen sheets, loading / error screens, test panel, narrow layouts.
 - `games/bastion3d/src/style/top-bar.css` resource strip, wave plaque, speed / sound controls, boss health bar.
