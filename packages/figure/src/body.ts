@@ -67,6 +67,8 @@ export type HeadOpts = {
   jaw?: number;
   /** false: no painted eyes on a living head */
   eyes?: boolean | null;
+  /** eyebrow colour of a living head */
+  brow?: Rgb;
 };
 
 export function head(F: Prims, o: HeadOpts): void {
@@ -93,18 +95,28 @@ export function head(F: Prims, o: HeadOpts): void {
     [14, 11],
   );
   const f = (x: number, y: number, z: number): Vec3 => [p[0] + x * s, p[1] + y * s, p[2] + z * s];
-  if (nose) F.fine(() => F.B([0.017 * s, 0.026 * s, 0.02 * s], f(0, -0.01, 0.098), 1, col, 1, 0.05, [6, 5]));
+  if (nose) F.fine(() => F.B([0.015 * s, 0.024 * s, 0.018 * s], f(0, -0.008, 0.099), 1, col, 1, 0.05, [6, 5]));
   if (ears)
     F.fine(() => {
       for (const sx of [-1, 1])
         F.B([0.015 * s, 0.035 * s, 0.025 * s], f(sx * 0.09, 0.0, -0.005), 1, col, 1, 0.1, [6, 5]);
     });
   if (zombie) zombieFace(F, col, s, o.jaw ?? 0, f);
-  else if (o.eyes !== false)
-    F.fine(() => {
-      for (const sx of [-1, 1])
-        F.B([0.012 * s, 0.009 * s, 0.006 * s], f(sx * 0.035, 0.02, 0.092), 1, F.C.dark, 0, 0, [5, 4]);
-    });
+  else if (o.eyes !== false) F.fine(() => livingFace(F, col, o.brow ?? HAIR_DARK, f));
+}
+
+const HAIR_DARK: Rgb = [0.07, 0.045, 0.03];
+const EYE_WHITE: Rgb = [0.5, 0.47, 0.42];
+
+/** Eye whites and pupils, brows and the mouth of a living head. */
+function livingFace(F: Prims, col: Rgb, brow: Rgb, f: (x: number, y: number, z: number) => Vec3): void {
+  const lips: Rgb = [col[0] * 0.72, col[1] * 0.45, col[2] * 0.42];
+  for (const sx of [-1, 1]) {
+    F.B([0.015, 0.009, 0.006], f(sx * 0.036, 0.018, 0.09), 1, EYE_WHITE, 0, 0, [6, 4]);
+    F.B([0.006, 0.007, 0.004], f(sx * 0.035, 0.018, 0.096), 1, F.C.dark, 0, 0, [5, 4]);
+    F.B([0.019, 0.0055, 0.008], f(sx * 0.037, 0.038, 0.096), 1, brow, 0, 0.1, [6, 4]);
+  }
+  F.B([0.02, 0.004, 0.006], f(0, -0.046, 0.092), 1, lips, 0, 0.05, [6, 4]);
 }
 
 function zombieFace(F: Prims, col: Rgb, s: number, jaw: number, f: (x: number, y: number, z: number) => Vec3): void {

@@ -1,6 +1,7 @@
 // Figure limbs: arms, hands and legs as one continuous tube each with the clothing boundary painted on.
 import { lerp, noise3, smooth } from '@wc3dev/core';
-import type { Rgb } from '@wc3dev/procgeo';
+import type { Rgb, Vec3 } from '@wc3dev/procgeo';
+import type * as THREE from 'three/webgpu';
 import type { Paint, Prims } from './prims.ts';
 import { armPart, legPart } from './rig.ts';
 
@@ -101,7 +102,10 @@ export function hand(F: Prims, sx: number, o: HandOpts): void {
   F.B([0.042 * r, 0.064 * r, 0.027 * r], h, P, col, skin, 0.08, [9, 7]);
   F.fine(() => {
     F.B([0.016 * r, 0.038 * r, 0.016 * r], [h[0] - sx * 0.008, h[1] + 0.01, h[2] + 0.032], P, col, skin, 0.05, [5, 4]);
-    if (!claw) return;
+    if (!claw) {
+      fingers(F, sx, h, P, col, skin, r);
+      return;
+    }
     for (let i = -1; i <= 1; i++) {
       const pts = [
         [h[0] + i * 0.024, h[1] - 0.04, h[2]],
@@ -111,6 +115,19 @@ export function hand(F: Prims, sx: number, o: HandOpts): void {
       F.T(pts, (t) => 0.013 * (1 - 0.5 * t), P, col, skin, { tub: 4, rad: 5, lump: 0 });
     }
   });
+}
+
+/** Four fingers curling forward from the bottom of the palm. */
+function fingers(F: Prims, sx: number, h: Vec3, P: number, col: Rgb, skin: number, r: number): void {
+  for (let i = 0; i < 4; i++) {
+    const x = h[0] + sx * (0.022 - i * 0.015) * r;
+    const pts: Vec3[] = [
+      [x, h[1] - 0.045 * r, h[2] + 0.004],
+      [x, h[1] - 0.075 * r, h[2] + 0.012],
+      [x, h[1] - 0.09 * r, h[2] + 0.03],
+    ];
+    F.T(pts, (t) => 0.0105 * r * (1 - 0.25 * t), P, col, skin, { tub: 3, rad: 5, lump: 0 });
+  }
 }
 
 export type LegOpts = {
@@ -123,6 +140,7 @@ export type LegOpts = {
   bootH?: number;
   r?: number;
   seed?: number;
+  /** colour of the boot's turned-down top (boots taller than 5 cm) */
   cuff?: Rgb | null;
 };
 
@@ -161,38 +179,41 @@ function foot(F: Prims, sx: number, o: LegOpts): void {
   const { skin, boot = F.C.dark, bootH = 0.12, r = 1, cuff = null } = o;
   const P = legPart(sx);
   const an = F.J.an(sx);
-  if (cuff) {
-    const cuffOpts = { tub: 2, lump: 0.03, cap0: false, cap1: false };
-    F.T(
-      [
-        [an[0], an[1] + bootH + 0.05, an[2]],
-        [an[0], an[1] + bootH - 0.02, an[2]],
-      ],
-      0.055 * r,
-      P,
-      cuff,
-      0,
-      cuffOpts,
-    );
-  }
   if (!boot) {
     F.B([0.046 * r, 0.04, 0.11], [an[0], 0.04, an[2] + 0.045], P, skin, 1, 0.12, [8, 6]);
     return;
   }
-  if (bootH > 0.05) {
-    const shaftOpts = { tub: 3, lump: 0.03, cap0: false };
-    F.T(
-      [
-        [an[0], an[1] + bootH, an[2]],
-        [an[0], 0.05, an[2] + 0.008],
-      ],
-      0.051 * r,
-      P,
-      boot,
-      0,
-      shaftOpts,
-    );
-  }
-  F.B([0.056 * r, 0.05, 0.122], [an[0], 0.05, an[2] + 0.045], P, boot, 0, 0.05, [10, 7]);
-  F.fine(() => F.box(0.11 * r, 0.024, 0.24, [an[0], 0.012, an[2] + 0.045], P, F.C.dark));
+  if (bootH > 0.05) bootShaft(F, an, bootH, P, boot, cuff ?? boot, r);
+  F.D(bootShape(r), [an[0], 0.05, an[2] + 0.045], P, boot, 0, [12, 8]);
+  // sole and heel a shade darker than the boot
+  const sole: Rgb = [boot[0] * 0.45, boot[1] * 0.45, boot[2] * 0.45];
+  F.fine(() => {
+    F.B([0.058 * r, 0.011, 0.128], [an[0], 0.011, an[2] + 0.05], P, sole, 0, 0.02, [10, 5]);
+    F.box(0.085 * r, 0.03, 0.06, [an[0], 0.02, an[2] - 0.035], P, sole);
+  });
 }
+
+/** Boot shaft over the trouser leg (wider than the shin, so it shows), with a turned-down top coloured `fold`. */
+function bootShaft(F: Prims, an: Vec3, bootH: number, P: number, boot: Rgb, fold: Rgb, r: number): void {
+  const top = an[1] + bootH;
+  const pts: Vec3[] = [
+    [an[0], top, an[2]],
+    [an[0], 0.05, an[2] + 0.008],
+  ];
+  F.T(pts, (t) => r * (0.074 - 0.01 * t), P, boot, 0, { tub: 3, lump: 0.03, cap0: false, cap1: false });
+  const ring: Vec3[] = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * Math.PI * 2;
+    return [an[0] + Math.sin(a) * 0.072 * r, top - 0.02, an[2] + Math.cos(a) * 0.072 * r];
+  });
+  F.fine(() => F.T(ring, 0.018, P, fold, 0, { tub: 12, rad: 5, lump: 0.1, closed: true }));
+}
+
+/** Foot of a boot: narrower, lower toe, flat bottom; half extents 0.056 × 0.05 × 0.122 m (× r across). */
+const bootShape =
+  (r: number) =>
+  (v: THREE.Vector3): void => {
+    const toe = Math.max(0, v.z);
+    const x = v.x * (1 - 0.22 * toe) * 0.056 * r;
+    const y = Math.max(v.y, -0.75) * (1 - 0.3 * toe * (v.y > 0 ? 1 : 0)) * 0.05;
+    v.set(x, y, v.z * 0.122);
+  };

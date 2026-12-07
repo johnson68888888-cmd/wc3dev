@@ -11,6 +11,8 @@ const SK: Record<string, Rgb> = {
   coat: [0.17, 0.12, 0.065],
   hat: [0.07, 0.05, 0.035],
   roll: [0.2, 0.18, 0.12],
+  hair: [0.08, 0.05, 0.03],
+  hairFair: [0.2, 0.13, 0.06],
 };
 const rangerB = (F: Figure): void => {
   const C = FIG_COL;
@@ -26,7 +28,8 @@ const rangerB = (F: Figure): void => {
   });
   F.neck({ col: sk });
   F.scarf({ col: SK.scarf });
-  F.head({ col: sk });
+  F.head({ col: sk, brow: SK.hair });
+  F.hair({ col: SK.hair });
   F.hat('kettle', { col: C.steel, col2: C.brass });
   F.quiver({});
   for (const s of [1, -1]) {
@@ -46,7 +49,8 @@ const sniperB = (F: Figure): void => {
   F.collar({ col: SK.coat, y: 1.46 });
   F.neck({ col: sk });
   F.scarf({ col: SK.scarf });
-  F.head({ col: sk });
+  F.head({ col: sk, brow: SK.hairFair });
+  F.hair({ col: SK.hairFair });
   F.hat('brim', { col: SK.hat, col2: SK.scarf });
   F.pack({ roll: SK.roll });
   for (const s of [1, -1]) {
