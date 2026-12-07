@@ -36,11 +36,23 @@ export function bakeTarget(
 }
 
 /** Renders `out` (a colour node of uv(); an outputStruct for MRT targets) into every texel of `target`'s `layer`. */
-export function bakePass(renderer: THREE.WebGPURenderer, target: THREE.RenderTarget, out: THREE.Node, layer = 0): void {
+/** A material that bakes `out`: keep it to bake again (new uniform values) without compiling the shader again. */
+export function bakeMaterial(out: THREE.Node): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ fog: false, depthTest: false, depthWrite: false });
   m.fragmentNode = out;
+  return m;
+}
+
+/** Renders `out` into the target once; a material from bakeMaterial is drawn and kept, a node's is disposed. */
+export function bakePass(
+  renderer: THREE.WebGPURenderer,
+  target: THREE.RenderTarget,
+  out: THREE.Node | THREE.Material,
+  layer = 0,
+): void {
+  const m = out instanceof THREE.Material ? out : bakeMaterial(out);
   drawQuad(renderer, target, m, layer);
-  m.dispose();
+  if (m !== out) m.dispose();
 }
 
 function drawQuad(renderer: THREE.WebGPURenderer, target: THREE.RenderTarget, m: THREE.Material, layer: number): void {

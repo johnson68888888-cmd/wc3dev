@@ -64,6 +64,8 @@ sieging the camp within budget; `smoke.spec.ts`).
 - Per-material numbers (colours, noise scale, bump, layer index) are uniforms (`uniform(x)`, `uRgb([r, g, b])`), not
   constants in the node graph: materials of one kind then share a shader program, so fewer compiles at load (boss
   viewer: 52 → 43 pipelines). Constants only where they change the structure (`kind` branches, features).
+- A bake repeated per map keeps its material (`bakeMaterial`) and changes uniforms: a new material compiles its shader
+  again (bastion3d splat map: 9 s → 0 per new map in software GL, where CI timed out).
 
 ## Measuring
 

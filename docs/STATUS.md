@@ -23,7 +23,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   (renderer start-up, night stage, graded post, `autoQuality`, `runFrames`, `warmUp`, `release`, `InstanceCells`,
   `ModelInstances`, `setInstance` / `showInstances`, `Flames`, particles + `burst`, debris, flash lights, shock rings
   (`HOT_RING` / `DUST_RING` looks), cracks + `crackGlow`, `groundPicker`, GPU texture baking `bakeTexture` /
-  `bakeLayers` + tileable TSL noise), `devtools` (perf HUD, error overlay, Vite plugin, frame cost). No `ui` package yet
+  `bakeLayers` / `bakeMaterial` (repeat bakes without a recompile) + tileable TSL noise), `devtools` (perf HUD,
+  error overlay, Vite plugin, frame cost). No `ui` package yet
   (CLAUDE.md §3): the games' Preact HUDs share no component; extract one when a second game needs it.
 - **bastion3d**: sim is strict TS without DOM / three (`tsconfig.sim.json`, checked); every change goes through
   `command()` (recorded log), sim emits events that `present.ts` turns into fx / sound / UI (one effect recipe per

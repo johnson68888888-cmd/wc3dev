@@ -44,6 +44,7 @@ export { type SurfKind, type SurfOpts, type SurfUniforms, surfMat, surfNoise } f
 export {
   type Baked,
   bakeLayers,
+  bakeMaterial,
   bakePass,
   bakeTarget,
   bakeTexture,
