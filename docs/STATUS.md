@@ -75,6 +75,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   at the level saved in localStorage. `#perf` shows the perf HUD.
 - Forest: `InstanceCells`, 40 m cells culled per pass, coarse far LOD, shadows from coarse proxies on their own grid
   (`SHADOW_LAYER`; sizes in `FOREST_CELLS`), flat cards far away; one pine variant casts every pine's shadow.
+- Hero skill effects (`skill-fx.ts`, looks in `data/skill-fx.ts`): pooled `FxInstances` (packages/render) with
+  additive TSL materials: pierce bolt and trail, fire rain meteors (spawned per frame from the sim's flare zones),
+  burning ground and its flames, dawn light pillar and sun disc; one draw call per pool while live, 5 pipelines.
+- Ground layers: two array texture pairs by size (`groundLayer`), so the ground shader samples 12 textures (≤ 16).
 - Buildings: `ModelInstances` (one InstancedMesh per model × material); triplanar surfaces are layers of one array
   texture (`SURF_MAT`, `mergeLayers`); one merged shadow proxy per model.
 - Zombie crowds: three LODs (≈ 4.5k / 1.2k / 0.6k triangles), near ones cast with the 1.2k proxy (`CROWD_LOD`).
@@ -82,7 +86,7 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 - Boss viewer: props merged with `bakeStatic`, rig with `bakeRigid`: 61 draw calls. bastion3d builds the boss at
   `BOSS_DETAIL` 0.5 (70k triangles per pass instead of 224k).
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play.
-- Pipelines after load (software WebGL): bastion3d 50, boss viewer 32. Per-material numbers are uniforms, so
+- Pipelines after load (software WebGL): bastion3d 59, boss viewer 32. Per-material numbers are uniforms, so
   materials of one kind share a program, and `opaque()` colours share 4 tiny shadow programs; load time is shader
   compile, JS is under 0.5 s of it.
 
@@ -93,10 +97,10 @@ Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backen
 
 | Scenario | Draw calls | Triangles | Budget |
 |---|---|---|---|
-| Opening view, full detail | 82 | 3.64 M | desktop |
-| Opening view, cheapest step | 72 | 1.67 M | phone 150 / 3 M |
-| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 116 | 2.53 M | phone 150 / 3 M |
-| + 3200 more zombies (≈ 3500), cheapest | 116 | 2.75 M | phone 150 / 3 M |
+| Opening view, full detail | 83 | 3.40 M | desktop |
+| Opening view, cheapest step | 71 | 1.64 M | phone 150 / 3 M |
+| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 116 | 2.57 M | phone 150 / 3 M |
+| + 3200 more zombies (≈ 3500), cheapest | 116 | 2.83 M | phone 150 / 3 M |
 
 Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 Hz step (zombie separation ≈ 55 %:
 ~19 hash candidates per query at ~5 ns each; a 1 m cell or Float32 copies did not help); flow rebuild ≈ 1.6 ms
