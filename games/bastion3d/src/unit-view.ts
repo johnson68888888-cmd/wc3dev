@@ -12,11 +12,14 @@ import type { UnitKey } from './data/units.ts';
 import { UNIT_VIEW } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
 import { groundY } from './heights.ts';
+import { heroGlowU, heroMat } from './hero-mat.ts';
+import { heroGeo } from './hero-model.ts';
+import { heroCastMode, heroCastStep, heroCastTime, heroGlow } from './hero-view.ts';
 import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { sel, selZombieRow } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
-import { heroGeo, rangerGeo, sniperGeo } from './soldier-models.ts';
+import { rangerGeo, sniperGeo } from './soldier-models.ts';
 import { SOL, type Soldier } from './units.ts';
 import { Z } from './zombies.ts';
 
@@ -55,7 +58,7 @@ const solMat = crowdMat({
 const solCrowds: Record<UnitKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd),
-  hero: new Crowd(heroGeo, solMat, 1),
+  hero: new Crowd(heroGeo, heroMat(), 1),
 };
 const allSolCrowds = Object.values(solCrowds);
 for (const c of allSolCrowds) scene.add(c.group);
@@ -107,6 +110,8 @@ function ring(x: number, z: number, r: number): void {
 export function uRender(dt: number, a: number): void {
   const lag = (1 - a) / SIM_HZ;
   markerStep(dt);
+  heroCastStep(dt);
+  heroGlowU.value = heroGlow();
   for (const c of allSolCrowds) c.begin();
   ringN = 0;
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, a, lag);
@@ -139,6 +144,10 @@ function uDraw(s: Soldier, a: number, lag: number): void {
   m.r = t[0];
   m.g = t[1];
   m.b = t[2];
+  if (s.def.hero && s.alive && heroCastMode() >= 0) {
+    m.mode = heroCastMode();
+    m.mt = heroCastTime();
+  }
   cr.add();
   if (!s.alive) return;
   if (PREFS.hpBars === 'always' || (PREFS.hpBars === 'hero' ? s.def.hero : s.hp < s.def.hp))
