@@ -31,7 +31,7 @@ import { aimedOrder, smartOrder } from './order-input.ts';
 import { clickSelect, selectInRect, selectNone } from './picking.ts';
 import { _gp, buildableCount, cancelPlace, commitPlace, place, placeCommit, placeUpdate, startPlace } from './place.ts';
 import { canvas } from './render.ts';
-import { mainBuilding } from './selection.ts';
+import { ccSelected, mainBuilding } from './selection.ts';
 import { quickLoad, quickSave } from './session.ts';
 
 const _ta = new V3();
@@ -209,7 +209,8 @@ const keyIndex = (action: 'build' | 'train' | 'group' | 'groupSet', g: Gesture):
 
 let shownTouch: boolean | null = null;
 let shownAim = false;
-/** Per frame: body.touch class (touch-only help texts) and the touch confirm bar. */
+/** Per frame: body.touch class (touch-only help texts), the touch confirm bar, and the build menu closes once the
+ *  town hall is deselected. */
 export function controlsUiUpdate(): void {
   const touch = input.pointer.touch;
   if (shownTouch !== touch) {
@@ -222,6 +223,7 @@ export function controlsUiUpdate(): void {
     document.body.classList.toggle('aim', aiming);
   }
   confirmBarUpdate(touch && !!place.key);
+  if (buildMenu.value && !ccSelected()) buildMenu.value = false;
 }
 /** Touch confirm bar while placing; a new signal value only when what it shows changed. */
 function confirmBarUpdate(show: boolean): void {

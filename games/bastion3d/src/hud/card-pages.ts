@@ -8,7 +8,7 @@ import { G } from '../game-state.ts';
 import { buyCheck } from '../hero.ts';
 import { place, startPlace } from '../place.ts';
 import { repairQuote } from '../repair.ts';
-import { mainBuilding, sameKindBuildings, sel } from '../selection.ts';
+import { ccSelected, mainBuilding, sameKindBuildings, sel } from '../selection.ts';
 import { heroFallen, trainCost } from '../train.ts';
 import { upgradeInfo } from '../upgrade.ts';
 import {
@@ -63,10 +63,11 @@ const BUILD: CardCmd = {
 };
 const BACK: CardCmd = { act: 'back', icon: 'back', name: '返回', key: hotkey('cancel'), tip: '', run: closeBuildMenu };
 
-/** `cmds` from the first slot on, `last` in the bottom-right slot (WC3 keeps build / back there). */
+/** `cmds` from the first slot on, `last` in the bottom-right slot (WC3 keeps build / back there); the build
+ *  button only shows with the town hall selected. */
 function page(cmds: readonly (CardCmd | null | false)[], last: CardCmd): CardPage {
   const out: (CardCmd | null)[] = Array.from({ length: CARD_SLOTS }, (_, i) => cmds[i] || null);
-  out[CARD_SLOTS - 1] = last;
+  out[CARD_SLOTS - 1] = last !== BUILD || ccSelected() ? last : null;
   return out;
 }
 
@@ -201,7 +202,8 @@ function idlePage(): CardPage {
   return page([all, repair, null, wave], BUILD);
 }
 
-/** The card for the current selection; the build menu (or a building being placed) takes over the whole card. */
+/** The card for the current selection; the build menu (or a building being placed) takes over the whole card.
+ *  The menu closes once the town hall is no longer selected (controls.ts). */
 export function cardPage(): CardPage {
   if (buildMenu.value || place.key) return buildPage();
   const b = mainBuilding();

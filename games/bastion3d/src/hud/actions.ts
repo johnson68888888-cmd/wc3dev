@@ -12,7 +12,7 @@ import { selectNone } from '../picking.ts';
 import { cancelPlace, place } from '../place.ts';
 import { canvas } from '../render.ts';
 import { damagedBuildings, repairTargets } from '../repair.ts';
-import { groupRecall, groupStore, sameKindBuildings, sel, selCenter } from '../selection.ts';
+import { ccSelected, groupRecall, groupStore, sameKindBuildings, sel, selCenter } from '../selection.ts';
 import { Snd } from '../sound.ts';
 import { fxMarker } from '../unit-view.ts';
 import { SOL, type Soldier } from '../units.ts';
@@ -116,8 +116,9 @@ export function takeAim(): PointOrder | null {
   return kind;
 }
 
-/** Shows the build page of the command card (stops placing a building first). */
+/** Shows the build page of the command card (stops placing a building first); only with the town hall selected. */
 export function openBuildMenu(): void {
+  if (!ccSelected()) return;
   if (place.key) cancelPlace();
   buildMenu.value = true;
   refresh();
