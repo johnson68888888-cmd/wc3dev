@@ -1,5 +1,6 @@
 // Selection panel for soldiers (one: portrait and stats; many: a unit grid) and for a looked-at zombie.
 import type { JSX } from 'preact';
+import { critChance } from '../combat-stats.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
 import { ELITE } from '../data/night.ts';
@@ -20,7 +21,7 @@ function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
     <Portrait icon={s.def.key}>
       <h3>{s.def.name}</h3>
       <HpLine hp={s.hp} mhp={s.def.hp} />
-      <StatRows rows={soldierRows(s.def, s.kills, s.order.kind)} />
+      <StatRows rows={soldierRows(s.def, s.kills, s.order.kind, critChance(s.def))} />
     </Portrait>
   );
 }

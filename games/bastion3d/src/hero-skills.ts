@@ -1,4 +1,4 @@
-// Hero skills (data/skills.ts): skill points, learning, talents, casting, cooldowns, flare patches, aura and crits.
+// Hero skills (data/skills.ts): skill points, learning, talents, casting, cooldowns, flare patches and the aura.
 import { hypot } from '@wc3dev/core';
 import {
   type DmgSkill,
@@ -13,7 +13,6 @@ import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { heroRefresh, heroUnit, pickedTalents } from './hero.ts';
-import { SR } from './sim-rng.ts';
 import { SOL, type Soldier } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zDamage, zEach } from './zombies.ts';
 
@@ -59,8 +58,8 @@ export function talentApply(tier: number, pick: number): void {
 /** Talent multipliers: skill damage, cooldowns (per cast, may allocate). */
 const amp = (k: DmgSkill): number => pickedTalents().reduce((m, t) => m * (t.amp?.[k] ?? 1), 1);
 const cdMul = (): number => pickedTalents().reduce((m, t) => m * (t.cdMul ?? 1), 1);
-/** Talent additions: aura radius, crit odds. A plain loop: called per shot, allocates nothing. */
-function talentSum(f: 'auraR' | 'crit'): number {
+/** Talent additions to the aura radius. A plain loop: called per shot, allocates nothing. */
+function talentSum(f: 'auraR'): number {
   let n = 0;
   for (let t = 0; t < TALENTS.length; t++) {
     const p = G.hero.talents[t];
@@ -101,7 +100,7 @@ const cast = (key: SkillKey, x: number, z: number, lv: number): void =>
 
 /** Damages zombie i for the hero; a kill counts for it. */
 function heroHit(i: number, dmg: number): void {
-  if (zDamage(i, dmg)) {
+  if (zDamage(i, dmg, false, true)) {
     const s = heroUnit();
     if (s) s.kills++;
   }
@@ -201,12 +200,4 @@ export function auraRate(s: Soldier): number {
   if (!lv || G.hero.slot < 0) return 1;
   const r = SKILL.aura.r + talentSum('auraR');
   return hypot(s.x - G.hero.x, s.z - G.hero.z) <= r ? SKILL.aura.rate[lv - 1] : 1;
-}
-
-/** Instinct: the hero's shot damage, `mul` × with the skill's odds (the hero rng stream). Others: their damage. */
-export function shotDmg(s: Soldier): number {
-  const lv = G.hero.skills.instinct;
-  if (!s.def.hero || !lv) return s.def.dmg;
-  const chance = SKILL.instinct.chance[lv - 1] + talentSum('crit');
-  return SR.hero() < chance ? s.def.dmg * SKILL.instinct.mul : s.def.dmg;
 }

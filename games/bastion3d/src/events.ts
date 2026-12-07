@@ -62,20 +62,24 @@ export const E = {
   talentPick: 30,
   /** x, z, v = radius: a flare patch burns (once per tick) */
   flareBurn: 31,
+  /** x, y = hit height, z, v = damage, id = zombie type: a critical shot (instead of zombieHit) */
+  zombieCrit: 32,
+  /** x, y = height, z: a soldier evaded a zombie's blow, or a zombie a shot */
+  evaded: 33,
   /** x, z: an item fell to the ground (G.loot) */
-  lootDrop: 32,
+  lootDrop: 34,
   /** x, z, v = the item index in IDEF order: the hero picked it up */
-  lootPick: 33,
+  lootPick: 35,
   /** x, z = its centre, v = gold, id = camp index in G.camps: a neutral camp was cleared */
-  campCleared: 34,
+  campCleared: 36,
   /** x, z, v = gold bounty, id = elite kind (data/night.ts ELITE) */
-  eliteDie: 35,
+  eliteDie: 37,
   /** v = the coming wave's number: night falls */
-  nightFall: 36,
+  nightFall: 38,
   /** dawn: the night is over */
-  dawn: 37,
+  dawn: 39,
   /** x, z: a champion (data/night.ts ELITE[2]) joined the wave */
-  champion: 38,
+  champion: 40,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

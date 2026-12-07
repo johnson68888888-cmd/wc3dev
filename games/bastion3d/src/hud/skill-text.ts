@@ -1,5 +1,6 @@
 // Hero skill and talent descriptions built from data/skills.ts (card tooltips, panel, DESIGN.md test).
 import { SKILL, type SkillKey, type TalentDef } from '../data/skills.ts';
+import { UDEF } from '../data/units.ts';
 
 const per = (a: readonly number[], unit = ''): string => a.map((v) => `${v}${unit}`).join(' / ');
 const pct = (f: number): string => `${Math.round(f * 100)}%`;
@@ -30,7 +31,7 @@ export function skillTip(key: SkillKey): string {
         I.chance.map((c) => Math.round(c * 100)),
         '%',
       );
-      return `被动：英雄每次射击有 ${odds} 几率造成 ${I.mul} 倍伤害`;
+      return `被动：英雄的暴击几率 +${odds}（暴击造成 ${UDEF.hero.critMul} 倍伤害）`;
     }
     case 'dawn': {
       const D = SKILL.dawn;
@@ -52,6 +53,6 @@ export function talentTip(t: TalentDef): string {
     parts.push(`${SKILL_NAME[k as keyof typeof SKILL_NAME]}伤害 +${pct(m - 1)}`);
   if (t.auraR) parts.push(`${SKILL.aura.name}范围 +${t.auraR} 米`);
   if (t.cdMul) parts.push(`所有技能冷却缩短 ${pct(1 - t.cdMul)}`);
-  if (t.crit) parts.push(`${SKILL.instinct.name}几率 +${pct(t.crit)}`);
+  if (t.crit) parts.push(`暴击几率 +${pct(t.crit)}`);
   return parts.join('，');
 }

@@ -13,6 +13,7 @@ import { ANIM } from './anim-mode.ts';
 import { bossDied } from './boss-state.ts';
 import { CAMPS } from './data/camps.ts';
 import { ELITE, ELITE_TINT, NIGHT } from './data/night.ts';
+import { ARMOR_K } from './data/units.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G, heroXp } from './game-state.ts';
@@ -149,6 +150,9 @@ export function zRowOf(id: number, row: number): number {
 // ---------------------------------------------------------------- spatial hash (2 m cells over the map)
 /** Largest zombie body radius (the boss): range queries widen by it to find every body that reaches in. */
 export const MAX_RAD = Math.max(...ZT.map((t) => t.rad));
+/** Per type: share of damage its armor lets through, odds a shot misses. */
+const Z_TAKE = ZT.map((t: ZombieType) => 1 / (1 + (t.armor ?? 0) * ARMOR_K));
+const Z_EVADE = ZT.map((t: ZombieType) => t.evade ?? 0);
 const hashFor = (n: number) => createGridHash({ cell: 2, minX: -n / 2, minZ: -n / 2, cols: n / 2, rows: n / 2 });
 let grid = hashFor(N);
 let gridN = N;
@@ -218,14 +222,23 @@ export function zWake(i: number): void {
   zEach(Z.x[i], Z.z[i], ZOMBIE.alarmR, wakeVisit);
   EV.emit(E.zombieWake, Z.x[i], 0, Z.z[i]);
 }
-/** Damages zombie i; returns whether it died. */
-export function zDamage(i: number, dmg: number): boolean {
+/** A single-target shot at zombie i misses by its evasion odds (the zombies stream); a miss shows as 闪避. */
+export function zDodges(i: number): boolean {
+  const ev = Z_EVADE[Z.type[i]];
+  if (ev <= 0 || SR.zombies() >= ev) return false;
+  EV.emit(E.evaded, Z.x[i], ZT[Z.type[i]].hitY * Z.sc[i], Z.z[i]);
+  return true;
+}
+/** Damages zombie i by dmg, cut by its armor unless `spell` (hero skills ignore armor, WC3); `crit`: a critical
+ *  shot, shown as one. Returns whether it died. */
+export function zDamage(i: number, raw: number, crit = false, spell = false): boolean {
   if (i < 0 || i >= Z.n || Z.state[i] === ZSTATE.dying) return false;
   const type = Z.type[i];
+  const dmg = spell ? raw : raw * Z_TAKE[type];
   Z.hp[i] -= dmg;
   Z.hitT[i] = G.time;
   if (Z.state[i] === ZSTATE.dormant) zWake(i);
-  EV.emit(E.zombieHit, Z.x[i], ZT[type].hitY * Z.sc[i], Z.z[i], dmg, type);
+  EV.emit(crit ? E.zombieCrit : E.zombieHit, Z.x[i], ZT[type].hitY * Z.sc[i], Z.z[i], dmg, type);
   if (Z.hp[i] > 0) return false;
   zKill(i);
   return true;

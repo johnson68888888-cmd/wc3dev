@@ -4,6 +4,7 @@ import { hypot, lerpAngle, TAU } from '@wc3dev/core';
 import { ANIM } from './anim-mode.ts';
 import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
+import { blowOn } from './combat-stats.ts';
 import { NIGHT } from './data/night.ts';
 import { SKILL } from './data/skills.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
@@ -11,7 +12,7 @@ import { fDist, fNext } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock, SLIDE_SIDE } from './grid.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
-import { SOL, type Soldier, uDamage } from './units.ts';
+import { SOL, type Soldier } from './units.ts';
 import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zPow, zRemove, zWake } from './zombies.ts';
 
 // module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
@@ -201,7 +202,7 @@ function attack(i: number, dt: number, T: ZombieType): void {
   Z.mt[i] += dt;
   const u1 = (Z.mt[i] / T.atk + Z.vr[i]) % 1;
   if (u0 < ZOMBIE.hitAt && (u1 >= ZOMBIE.hitAt || u1 < u0)) {
-    if (steer.atkU) uDamage(steer.atkU, T.dmg * zPow(i));
+    if (steer.atkU) blowOn(steer.atkU, T.dmg * zPow(i));
     else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg * zPow(i));
   }
   Z.vx[i] *= ZOMBIE.atkBrake;

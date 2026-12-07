@@ -17,7 +17,16 @@ export interface UnitDef {
   sc: number;
   /** the altar's hero: one at a time, levels, items (data/hero.ts) */
   hero?: boolean;
+  /** WC3 armor: damage taken is cut by armor × ARMOR_K / (1 + armor × ARMOR_K) */
+  armor?: number;
+  /** odds that a shot deals critMul × damage */
+  crit?: number;
+  critMul?: number;
+  /** odds that a zombie's blow misses (area hits such as the boss's slam can't be dodged) */
+  evade?: number;
 }
+/** Armor's damage cut per point (WC3), for soldiers and zombies alike. */
+export const ARMOR_K = 0.06;
 /** Trainable soldiers and the hero. rate = seconds per shot, bt = train time s. */
 const TABLE = {
   ranger: {
@@ -33,6 +42,7 @@ const TABLE = {
     bt: 6,
     tint: [1.1, 1.1, 1.1],
     sc: 1.15,
+    armor: 1,
   },
   sniper: {
     name: '狙击手',
@@ -47,6 +57,8 @@ const TABLE = {
     bt: 9,
     tint: [1.1, 1.1, 1.1],
     sc: 1.18,
+    crit: 0.2,
+    critMul: 3,
   },
   hero: {
     name: '守夜人',
@@ -62,6 +74,10 @@ const TABLE = {
     tint: [1.2, 1.05, 0.8],
     sc: 1.3,
     hero: true,
+    armor: 2,
+    crit: 0.05,
+    critMul: 2,
+    evade: 0.05,
   },
 } as const satisfies Record<string, Omit<UnitDef, 'key'>>;
 export type UnitKey = keyof typeof TABLE;

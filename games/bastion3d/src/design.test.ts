@@ -8,7 +8,7 @@ import { HERO } from './data/hero.ts';
 import { IDEF } from './data/items.ts';
 import { FOREST, GROVES, RELIEF, WATER_GEN } from './data/map.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
-import { UDEF } from './data/units.ts';
+import { ARMOR_K, UDEF } from './data/units.ts';
 import { DAMAGE_FX } from './data/view.ts';
 import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 import { itemTip } from './hud/describe.ts';
@@ -103,6 +103,16 @@ test('DESIGN.md hero rules and item table match HERO / IDEF', () => {
   expect(md).toContain(`每升一级 +${H.perLevel.hp} 血、+${H.perLevel.dmg} 攻击`);
   expect(md).toContain(`背包 ${H.slots} 格：英雄在祭坛 ${H.shopR} 米内`);
   expect(H.sell).toBe(0.5); // DESIGN.md: 出售返还一半价格
+  const u = UDEF.hero;
+  expect(md).toContain(
+    `英雄基础护甲 ${u.armor}、暴击几率 ${pct(u.crit ?? 0)}（暴击造成 ${u.critMul} 倍伤害）、闪避 ${pct(u.evade ?? 0)}`,
+  );
+  expect(md).toContain(`护甲 × ${ARMOR_K} / (1 + 护甲 × ${ARMOR_K})`);
+  const { ranger: r, sniper: sn } = UDEF;
+  expect(md).toContain(`游侠护甲 ${r.armor}；狙击手 ${pct(sn.crit ?? 0)} 几率爆头，造成 ${sn.critMul} 倍伤害`);
+  const [run, fat, boss] = [ZT[ZTYPE.runner], ZT[ZTYPE.fat], ZT[ZTYPE.boss]];
+  expect(md).toContain(`疾尸闪避 ${pct(run.evade ?? 0)}`);
+  expect(md).toContain(`胖尸护甲 ${fat.armor}、尸王护甲 ${boss.armor}`);
 });
 
 test('DESIGN.md zombie table and waking rules match ZT / ZOMBIE', () => {

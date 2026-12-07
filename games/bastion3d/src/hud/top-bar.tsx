@@ -9,6 +9,7 @@ import { ZS } from '../zombies.ts';
 import { focusGame, setSpeed, toggleSound } from './actions.ts';
 import { hotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons.tsx';
+import { Settings } from './settings.tsx';
 import { pressed, SESSION, tick } from './state.ts';
 
 /** m:ss, rounded up */
@@ -105,6 +106,7 @@ function Controls(): JSX.Element {
       <button type="button" class="tbtn bev" aria-pressed={pressed(Snd.on)} onClick={then(toggleSound)}>
         声音：{Snd.on ? '开' : '关'}
       </button>
+      <Settings />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { TAU } from '@wc3dev/core';
 import { type HaltOrder, newOrder, type OrderKind, setOrder, setTarget, type UnitOrder } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { BLD } from './buildings.ts';
-import { SOLDIER, UDEF, type UnitDef, type UnitKey } from './data/units.ts';
+import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { astar, nearestFree, type Path } from './flow.ts';
 import { G } from './game-state.ts';
@@ -127,9 +127,13 @@ export function popUsed(): number {
   return n;
 }
 
+/** Share of damage that armor lets through (WC3: 1 / (1 + armor × ARMOR_K)). */
+export const armorTake = (d: Pick<UnitDef, 'armor'>): number => 1 / (1 + (d.armor ?? 0) * ARMOR_K);
+
+/** Damages soldier s by dmg, cut by its armor. */
 export function uDamage(s: Soldier, dmg: number): void {
   if (!s.alive) return;
-  s.hp -= dmg;
+  s.hp -= dmg * armorTake(s.def);
   s.hitT = G.time;
   EV.emit(E.soldierHit, s.x, 0, s.z);
   if (s.hp > 0) return;
