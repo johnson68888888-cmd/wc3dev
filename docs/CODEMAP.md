@@ -283,25 +283,25 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
 - `games/bastion3d/src/grid.ts` map grid (cells and their CELL occupancy, forest layout, territory, layout version, flow-field dirty flags, sliding collision); no three / DOM.
 - `games/bastion3d/src/ground.ts` ground mesh and TSL material: splat-blended baked layers, contact AO, boss cracks, territory; groundH.
-- `games/bastion3d/src/hud/actions.ts` HUD / hotkey actions: speed, sound, call wave, train, repair, upgrade, demolish, select all / one kind, groups, focus.
-- `games/bastion3d/src/hud/build-bar.tsx` Preact build bar: hotkey, icon, name, cost; hover tip; lit in the build menu.
+- `games/bastion3d/src/hud/actions.ts` HUD / hotkey actions: speed, sound, call wave, train, repair, upgrade, demolish, build menu, orders, select all / one kind, groups, focus.
+- `games/bastion3d/src/hud/card-pages.ts` command card pages: orders, building actions (train, repair, upgrade, demolish), build menu, idle.
 - `games/bastion3d/src/hud/group-bar.tsx` Preact control group bar above the selection panel: key and size of each group; click recalls.
 - `games/bastion3d/src/hud/describe.test.ts` Vitest: building / soldier texts carry the table numbers.
 - `games/bastion3d/src/hud/describe.ts` building texts, soldier / zombie stat rows and order names from the data tables.
 - `games/bastion3d/src/hud/hotkeys.test.ts` Vitest: buildings, soldiers and groups have hotkeys; menu help names the keys.
 - `games/bastion3d/src/hud/hotkeys.ts` hotkey hints read from the action map (hotkey, buildKey, trainKey, groupKey, menu key help).
-- `games/bastion3d/src/hud/hud.tsx` HUD root: `mountHud(root)`, `hudUpdate(dt)` (minimap + periodic refresh).
-- `games/bastion3d/src/hud/icons.tsx` build bar SVG icons.
+- `games/bastion3d/src/hud/hud.tsx` HUD root (top bar, console: minimap | selection | card): `mountHud`, `hudUpdate`.
+- `games/bastion3d/src/hud/icons.tsx` `Icon`: stroked SVG per building, soldier, zombie, order, action, resource.
 - `games/bastion3d/src/hud/layout.test.ts` Vitest: HUD tooltip room and minimap size agree with style/bottom.css.
 - `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, box select rectangle, touch placement confirm bar.
 - `games/bastion3d/src/hud/place-tip.tsx` placement tooltip next to the cursor (re-renders only on change).
 - `games/bastion3d/src/hud/screens.tsx` start menu (difficulty, start, continue, keys) and end screen.
-- `games/bastion3d/src/hud/sel-panel.tsx` selection panel: building actions, soldiers, a zombie, idle help.
+- `games/bastion3d/src/hud/sel-panel.tsx` selection panel: portrait + details of a building, soldiers, a zombie; idle help.
 - `games/bastion3d/src/hud/unit-panel.tsx` soldier stats, unit grid (click keeps one, Shift-click drops), zombie panel.
-- `games/bastion3d/src/hud/command-card.tsx` WC3 command card (move, stop, hold, attack, patrol) and the aiming hint.
-- `games/bastion3d/src/hud/parts.tsx` panel pieces: `Act` button (focus back to the game), `HpBar`, `StatRows`.
+- `games/bastion3d/src/hud/command-card.tsx` WC3 4 × 3 command card (icon, hotkey, name, cost, tooltip), aiming hint.
+- `games/bastion3d/src/hud/parts.tsx` panel pieces: `Act` bevelled button, `HpLine`, `StatRows`, `Portrait`.
 - `games/bastion3d/src/hud/state.ts` HUD signals (tick, menu, end, boss, confirm bar), `msg()`, tooltip state.
-- `games/bastion3d/src/hud/top-bar.tsx` top bar: resources, population, wave timer, kills, wave / speed / sound buttons.
+- `games/bastion3d/src/hud/top-bar.tsx` top bar: resource strip, hanging wave plaque, speed / sound.
 - `games/bastion3d/src/ids.ts` entity id kinds (`BuildingId`, `SoldierId`, `ZombieId`: core `Id` brands).
 - `games/bastion3d/src/invariants.test.ts` Vitest: long games under random commands keep zombies, grid, buildings and stock consistent.
 - `games/bastion3d/src/interp.test.ts` Vitest: previous-step poses (render interpolation) follow their entity.
@@ -335,11 +335,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/sound.ts` Snd: the game's Sfx instance.
 - `games/bastion3d/src/splat.ts` ground splat map baked on the GPU and read back for prop placement (splatAt).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
-- `games/bastion3d/src/style/base.css` palette variables, page, canvas, HUD layer, buttons.
-- `games/bastion3d/src/style/bottom.css` messages, bottom row, build bar, minimap, tooltip, box select, touch confirm bar.
-- `games/bastion3d/src/style/sel-panel.css` selection panel: stats, unit grid, command card, aiming hint.
-- `games/bastion3d/src/style/overlays.css` menu and end screen cards, loading / error screens, test panel.
-- `games/bastion3d/src/style/top-bar.css` resource strip, speed / sound controls, boss health bar.
+- `games/bastion3d/src/style/base.css` palette variables, page, canvas, HUD layer, `.frame` / `.well` / `.bev`.
+- `games/bastion3d/src/style/bottom.css` messages, console, minimap, group bar, tooltip, box select, touch confirm bar.
+- `games/bastion3d/src/style/card.css` command card grid and buttons, aiming hint.
+- `games/bastion3d/src/style/sel-panel.css` selection panel: portrait, health line, stats, unit grid, training queue.
+- `games/bastion3d/src/style/overlays.css` menu and end screen sheets, loading / error screens, test panel, narrow layouts.
+- `games/bastion3d/src/style/top-bar.css` resource strip, wave plaque, speed / sound controls, boss health bar.
 - `games/bastion3d/src/test-fixtures.ts` helpers for rule tests and selftest: freshGame, runSim, freeNear, findSpot, wallRing.
 - `games/bastion3d/src/tower-model.ts` watchtower model by level: timber frame, platform and roof, level 2 / 3 extras.
 - `games/bastion3d/src/tree-geo.ts` tree geometry: fir trunks with alpha-card branch whorls, bare dead tree.

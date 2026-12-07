@@ -1,5 +1,5 @@
 // Building, soldier and zombie descriptions built from the data tables, so the numbers in them never go stale.
-import type { OrderKind } from '@wc3dev/rts/sim';
+import type { HaltOrder, OrderKind, PointOrder } from '@wc3dev/rts/sim';
 import { BLD_RULES, type BuildingDef } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { TRAIN_ORDER, UDEF, type UnitDef } from '../data/units.ts';
@@ -31,6 +31,18 @@ export const ORDER_NAME = {
   hold: '保持位置',
   patrol: '巡逻',
 } as const satisfies Record<OrderKind, string>;
+
+/** Command card tooltip of each order. */
+export const ORDER_TIP = {
+  move: '走到目标点，路上不还手',
+  stop: '原地待命，射程内自动开火',
+  hold: '原地不动，只打射程内的僵尸',
+  attack: '点地面：攻击移动，遇敌停下射击；点僵尸：只打它',
+  patrol: '在当前位置和目标点之间来回，遇敌开火',
+} as const satisfies Record<PointOrder | HaltOrder, string>;
+
+/** Command card tooltip of a trainable soldier. */
+export const trainTip = (d: UnitDef): string => `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
 
 type Rows = [string, string | number][];
 /** Stat rows of a soldier: weapon, speed, kills and its current order. */

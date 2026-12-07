@@ -4,6 +4,7 @@ import './style/base.css';
 import './style/top-bar.css';
 import './style/bottom.css';
 import './style/sel-panel.css';
+import './style/card.css';
 import './style/overlays.css';
 import { devSnap, perfHud } from '@wc3dev/devtools';
 import { runFrames, warmUp } from '@wc3dev/render';

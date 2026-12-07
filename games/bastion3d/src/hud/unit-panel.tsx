@@ -1,4 +1,4 @@
-// Selection panel for soldiers (one: stats; many: a unit grid; then the command card) and for a looked-at zombie.
+// Selection panel for soldiers (one: portrait and stats; many: a unit grid) and for a looked-at zombie.
 import type { JSX } from 'preact';
 import type { UnitDef } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
@@ -6,28 +6,17 @@ import { sel, selZombieRow, type ZombieRef } from '../selection.ts';
 import type { Soldier } from '../units.ts';
 import { Z, ZSTATE } from '../zombies.ts';
 import { selectKind, selectUnit } from './actions.ts';
-import { CommandCard } from './command-card.tsx';
 import { soldierRows, zombieRows } from './describe.ts';
-import { Act, HpBar, hpColor, StatRows } from './parts.tsx';
-
-function HpLine({ hp, mhp, colored }: { hp: number; mhp: number; colored: boolean }): JSX.Element {
-  return (
-    <>
-      <div class="sub num">
-        {Math.ceil(hp)} / {mhp}
-      </div>
-      <HpBar f={hp / mhp} colored={colored} />
-    </>
-  );
-}
+import { Icon } from './icons.tsx';
+import { Act, HpLine, hpColor, Portrait, StatRows } from './parts.tsx';
 
 function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
   return (
-    <>
+    <Portrait icon={s.def.key}>
       <h3>{s.def.name}</h3>
-      <HpLine hp={s.hp} mhp={s.def.hp} colored />
+      <HpLine hp={s.hp} mhp={s.def.hp} />
       <StatRows rows={soldierRows(s.def, s.kills, s.order.kind)} />
-    </>
+    </Portrait>
   );
 }
 
@@ -43,7 +32,7 @@ function UnitGrid({ units }: { units: readonly Soldier[] }): JSX.Element {
           title={`${s.def.name}（Shift 点击：移出选择）`}
           onClick={(e) => selectUnit(s, e.shiftKey)}
         >
-          {s.def.name[0]}
+          <Icon name={s.def.key} />
           <i style={{ width: `${((s.hp / s.def.hp) * 100).toFixed(0)}%`, background: hpColor(s.hp / s.def.hp) }} />
         </Act>
       ))}
@@ -56,7 +45,7 @@ function GroupPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
   for (const s of units) count.set(s.def, (count.get(s.def) ?? 0) + 1);
   const title = count.size === 1 ? `${units[0].def.name} ×${units.length}` : `已选 ${units.length} 名士兵`;
   return (
-    <>
+    <div class="info wide">
       <h3>{title}</h3>
       <UnitGrid units={units} />
       {count.size > 1 && (
@@ -68,17 +57,12 @@ function GroupPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
 export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
-  return (
-    <>
-      {units.length === 1 ? <SoldierPanel s={units[0]} /> : <GroupPanel units={units} />}
-      <CommandCard />
-    </>
-  );
+  return units.length === 1 ? <SoldierPanel s={units[0]} /> : <GroupPanel units={units} />;
 }
 
 /** A selected zombie: looked at only, it takes no orders. */
@@ -87,11 +71,11 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   if (i < 0) return null;
   const t = ZT[Z.type[i]];
   return (
-    <>
+    <Portrait icon="zombie" foe>
       <h3 class="foe">{t.name}</h3>
-      <HpLine hp={Z.hp[i]} mhp={Z.mhp[i]} colored />
+      <HpLine hp={Z.hp[i]} mhp={Z.mhp[i]} />
       <StatRows rows={zombieRows(t, Z.state[i] === ZSTATE.dormant)} />
-    </>
+    </Portrait>
   );
 }
 

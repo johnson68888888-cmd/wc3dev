@@ -156,7 +156,7 @@ export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
  *  `miniPx` and `tipRoom` must agree with the stylesheet (hud/layout.test.ts). */
 export const HUD = {
   refreshS: 0.15,
-  miniPx: 200,
+  miniPx: 176,
   msgMax: 4,
   msgShowMs: 4500,
   msgFadeMs: 700,

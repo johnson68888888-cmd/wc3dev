@@ -1,12 +1,13 @@
-// Top bar: resources, population, wave timer, zombie count, call-wave / speed / sound buttons.
+// Top bar: resource strip (gold, wood, population, zombies, kills), hanging wave plaque, speed and sound.
 import type { JSX } from 'preact';
 import { WAVE_DEF, WAVES } from '../data/game.ts';
 import { G } from '../game-state.ts';
 import { Snd } from '../sound.ts';
 import { popUsed } from '../units.ts';
 import { ZS } from '../zombies.ts';
-import { callWave, focusGame, setSpeed, toggleSound } from './actions.ts';
+import { focusGame, setSpeed, toggleSound } from './actions.ts';
 import { hotkey } from './hotkeys.ts';
+import { Icon, type IconName } from './icons.tsx';
 import { pressed, SESSION, tick } from './state.ts';
 
 /** m:ss, rounded up */
@@ -15,7 +16,7 @@ function clock(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** Label, value and alarm state of the wave chip. */
+/** Label, value and alarm state of the wave plaque. */
 function waveChip(): { label: string; value: string; alarm: boolean } {
   if (G.wave < WAVES) {
     const left = G.nextWave - G.time;
@@ -44,56 +45,48 @@ const then = (f: () => void) => () => {
   focusGame();
 };
 
-function Stats(): JSX.Element {
-  const w = waveChip();
+/** One resource on the strip: icon, amount, income. */
+function Res(p: { id?: string; icon: IconName; label: string; value: string | number; inc?: number }): JSX.Element {
   return (
-    <>
-      <div class="chip" id="c-gold">
-        <small>金币</small>
-        <b class="num">{Math.floor(G.gold)}</b>
-        <small class="num">+{G.incG}</small>
-      </div>
-      <div class="chip" id="c-wood">
-        <small>木材</small>
-        <b class="num">{Math.floor(G.wood)}</b>
-        <small class="num">+{G.incW}</small>
-      </div>
-      <div class="chip">
-        <small>人口</small>
-        <b class="num">
-          {popUsed()}/{G.popCap}
-        </b>
-      </div>
-      <div class={w.alarm ? 'chip alarm' : 'chip'} id="c-wave">
-        <small>{w.label}</small>
-        <b class="num">{w.value}</b>
-      </div>
-      <div class="chip">
-        <small>存活僵尸</small>
-        <b class="num">{ZS.live}</b>
-        <small>击杀</small>
-        <b class="num">{G.kills}</b>
-      </div>
-    </>
+    <div class="res" id={p.id} title={p.label}>
+      <Icon name={p.icon} />
+      <b class="num">{p.value}</b>
+      {p.inc !== undefined && <small class="num">+{p.inc}</small>}
+    </div>
   );
 }
 
-function Buttons(): JSX.Element {
+function Resources(): JSX.Element {
   return (
-    <>
-      <button
-        type="button"
-        class="tbtn"
-        title={`立即召唤下一波尸潮（${hotkey('callWave')}）`}
-        disabled={G.wave >= WAVES}
-        onClick={then(callWave)}
-      >
-        提前来袭
-      </button>
+    <div class="strip frame resbar">
+      <Res id="c-gold" icon="gold" label="金币（每轮收入）" value={Math.floor(G.gold)} inc={G.incG} />
+      <Res id="c-wood" icon="wood" label="木材（每轮收入）" value={Math.floor(G.wood)} inc={G.incW} />
+      <Res icon="pop" label="人口 / 上限" value={`${popUsed()}/${G.popCap}`} />
+      <Res icon="zombie" label="存活僵尸" value={ZS.live} />
+      <Res icon="kills" label="击杀" value={G.kills} />
+    </div>
+  );
+}
+
+/** The wave plaque hanging from the middle of the top bar. */
+function WavePlaque(): JSX.Element {
+  const w = waveChip();
+  return (
+    <div class={w.alarm ? 'plaque frame alarm' : 'plaque frame'} id="c-wave">
+      <small>{w.label}</small>
+      <b class="num">{w.value}</b>
+    </div>
+  );
+}
+
+function Controls(): JSX.Element {
+  return (
+    <div class="strip frame ctl">
       <fieldset class="speed" aria-label="速度">
         {SPEEDS.map((s, k) => (
           <button
             type="button"
+            class="bev"
             key={s.label}
             title={s.title}
             aria-pressed={pressed(SESSION.speed === k)}
@@ -103,10 +96,10 @@ function Buttons(): JSX.Element {
           </button>
         ))}
       </fieldset>
-      <button type="button" class="tbtn" aria-pressed={pressed(Snd.on)} onClick={then(toggleSound)}>
+      <button type="button" class="tbtn bev" aria-pressed={pressed(Snd.on)} onClick={then(toggleSound)}>
         声音：{Snd.on ? '开' : '关'}
       </button>
-    </>
+    </div>
   );
 }
 
@@ -114,9 +107,9 @@ export function TopBar(): JSX.Element {
   tick.value;
   return (
     <div id="top" class="hud">
-      <Stats />
-      <div class="spacer" />
-      <Buttons />
+      <Resources />
+      <WavePlaque />
+      <Controls />
     </div>
   );
 }

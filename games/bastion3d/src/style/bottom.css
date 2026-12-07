@@ -1,8 +1,9 @@
-/* Messages, bottom row (build bar, minimap), tooltip, box select, touch confirm bar, touch help, aiming cursor. */
+/* Messages, the bottom console (minimap | selection | command card), tooltip, box select, touch confirm bar,
+   touch help, aiming cursor. */
 #msgs {
   left: 50%;
   transform: translateX(-50%);
-  top: calc(96px + env(safe-area-inset-top, 0px));
+  top: calc(116px + env(safe-area-inset-top, 0px));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -11,27 +12,23 @@
   width: min(640px, 90vw);
 }
 .msg {
-  padding: 6px 14px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  padding: 5px 16px;
+  background: linear-gradient(90deg, transparent, rgb(10 9 7 / 0.85) 15% 85%, transparent);
   font-size: 14px;
   text-align: center;
+  text-shadow: 0 1px 2px #000;
   transition: opacity 0.6s;
 }
 .msg.warn {
-  border-color: var(--blood);
-  color: #ffd0c8;
+  color: #ffb4a6;
 }
 .msg.good {
-  border-color: var(--wood);
+  color: var(--wood);
 }
-
-/* bottom */
 #tconf {
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(216px + env(safe-area-inset-bottom, 0px));
   display: flex;
   gap: 10px;
 }
@@ -39,12 +36,9 @@
   min-width: 110px;
   padding: 12px 18px;
   font-size: 16px;
-  border-radius: 10px;
-  background: var(--panel-solid);
-  border: 1px solid var(--line);
 }
 #tconf #t-ok {
-  background: var(--ember);
+  background: linear-gradient(#ffa15c, #c75f1c);
   color: var(--on-ember);
   font-weight: 600;
 }
@@ -52,106 +46,82 @@
   background: #4a3226;
   color: #9a7a66;
 }
-#bottom {
+/* no transform: the minimap frame is position: fixed on narrow screens */
+#console {
   left: 0;
   right: 0;
   bottom: 0;
-  display: flex;
-  align-items: flex-end;
+  margin-inline: auto;
+  width: min(980px, 100%);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
   gap: 10px;
-  padding: 8px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px))
+  padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px))
     max(12px, env(safe-area-inset-left, 0px));
-  pointer-events: none;
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
 }
-#bottom > * {
-  pointer-events: auto;
+.mini-wrap {
+  padding: 3px;
+}
+#mini {
+  width: 176px;
+  height: 176px;
+  display: block;
+  background: #000;
+  cursor: crosshair;
+  /* below 1 so Chromium does not promote the canvas to an underlay plane, which punched a y-flipped hole of its
+     size into the WebGL battlefield */
+  opacity: 0.99;
 }
 #groups {
   position: absolute;
   left: 0;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + 16px);
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  pointer-events: auto;
 }
 #groups button {
   padding: 3px 8px;
   font: 12px var(--f-mono);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 5px;
 }
 #groups b {
   margin-right: 4px;
-  color: var(--ember);
+  color: var(--gold);
 }
-#build {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-self: flex-end;
+body.touch .keys-mouse,
+body.touch .hk {
+  display: none;
 }
-.bb {
-  position: relative;
-  width: 74px;
-  padding: 6px 4px 5px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  text-align: center;
-  font-size: 13px;
-}
-.bb .k {
-  position: absolute;
-  left: 5px;
-  top: 3px;
-  font: 11px var(--f-mono);
-  color: var(--bone-dim);
-}
-.bb .ic {
-  display: block;
-  height: 26px;
-  margin: 2px auto 2px;
-}
-.bb .cost {
-  display: block;
-  font: 11px var(--f-mono);
-  color: var(--bone-dim);
-  white-space: nowrap;
-}
-.bb[aria-pressed="true"] {
-  border-color: var(--ember);
-  background: rgba(255, 138, 61, 0.16);
-}
-.bb.poor .cost {
-  color: var(--blood);
-}
-#mini {
-  width: 200px;
-  height: 200px;
-  background: #000;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  display: block;
-  cursor: crosshair;
+body:not(.touch) .keys-touch {
+  display: none;
 }
 #tip {
   position: fixed;
   z-index: 4;
   max-width: 260px;
   padding: 8px 10px;
-  background: var(--panel-solid);
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  background: linear-gradient(#1d1a15, #0d0c0a);
+  border: 1px solid var(--trim-dim);
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.6);
   font-size: 12px;
   line-height: 1.55;
   pointer-events: none;
 }
 #tip b {
   font-size: 13px;
+  color: var(--trim);
+}
+#tip .hk {
+  color: var(--gold);
+}
+#tip .cost {
+  font-family: var(--f-mono);
+  color: var(--bone-dim);
 }
 #box {
   position: fixed;
@@ -162,35 +132,6 @@
 }
 #c {
   touch-action: none;
-}
-body.touch .keys-mouse,
-body.touch .hk,
-body.touch .bb .k {
-  display: none;
-}
-body:not(.touch) .keys-touch {
-  display: none;
-}
-#build .bm {
-  align-self: center;
-  padding: 2px 7px;
-  font: 12px var(--f-mono);
-  color: var(--bone-dim);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-}
-#build:not(.open) .bb .k {
-  opacity: 0.45;
-}
-#build.open .bm,
-#build.open .bb .k {
-  color: var(--ember);
-}
-#build.open .bb {
-  border-color: rgb(from var(--ember) r g b / 0.6);
-}
-body.touch #build .bm {
-  display: none;
 }
 body.aim #c {
   cursor: crosshair;

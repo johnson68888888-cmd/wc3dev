@@ -1,5 +1,5 @@
-/* Base: palette variables, page, canvas, HUD layer, buttons, numbers.
-   Layout: full-bleed battlefield, resource strip on top, build bar + selection + minimap along the bottom. */
+/* Base: palette variables, page, canvas, HUD layer, framed panels and wells, bevelled buttons, numbers.
+   Layout: full-bleed battlefield, resource strip + wave plaque on top, a WC3-style console along the bottom. */
 :root {
   --ground: #07090c;
   --panel: rgba(14, 16, 18, 0.78);
@@ -15,6 +15,13 @@
   --hp-high: #58c255;
   --hp-mid: #e0a83a;
   --hp-low: #e2452a;
+  --frame-a: #2f2a23;
+  --frame-b: #14120e;
+  --trim: #c9a45c;
+  --trim-dim: #6b5733;
+  --well: #08090b;
+  --btn-a: #3a3328;
+  --btn-b: #1c1914;
   --f-display: "Ma Shan Zheng", "STKaiti", "KaiTi", serif;
   --f-body: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
   --f-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -67,4 +74,47 @@ button:focus-visible {
 .num {
   font-family: var(--f-mono);
   font-variant-numeric: tabular-nums;
+}
+/* stone panel with a gold trim, lit from above */
+.frame {
+  background:
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.015) 0 2px, transparent 2px 7px),
+    linear-gradient(var(--frame-a), var(--frame-b));
+  border: 2px solid;
+  border-color: var(--trim) var(--trim-dim) var(--trim-dim) var(--trim);
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 1px 0 rgb(255 230 170 / 0.18),
+    inset 0 0 0 1px rgb(0 0 0 / 0.6),
+    0 8px 24px rgb(0 0 0 / 0.55);
+}
+/* sunken slot inside a frame */
+.well {
+  background: var(--well);
+  border: 1px solid #000;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 2px 8px rgb(0 0 0 / 0.9),
+    0 1px 0 rgb(255 220 150 / 0.12);
+}
+/* raised bevelled button */
+.bev {
+  background: linear-gradient(var(--btn-a), var(--btn-b));
+  border: 1px solid #000;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 230 170 / 0.22),
+    inset 0 -1px 0 rgb(0 0 0 / 0.5);
+  &:hover {
+    background: linear-gradient(#4a4132, #26211a);
+  }
+  &:active {
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.8);
+  }
+  &[aria-pressed="true"] {
+    border-color: var(--ember);
+    box-shadow:
+      inset 0 0 0 1px var(--ember),
+      0 0 10px rgb(from var(--ember) r g b / 0.55);
+  }
 }

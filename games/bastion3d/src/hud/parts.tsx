@@ -1,6 +1,7 @@
-// Small pieces of the selection panel: action buttons that give focus back to the game, health bars, stat rows.
+// Small pieces of the selection panel: buttons that give focus back to the game, health bars, stat rows, portrait.
 import type { ButtonHTMLAttributes, ComponentChildren, JSX } from 'preact';
 import { focusGame } from './actions.ts';
+import { Icon, type IconName } from './icons.tsx';
 
 type ActProps = {
   act: string;
@@ -8,14 +9,14 @@ type ActProps = {
   children: ComponentChildren;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'>;
 
-/** A panel button (`data-act` for tests); hotkeys keep working after a click. */
-export function Act({ act, onClick, children, ...rest }: ActProps): JSX.Element {
+/** A bevelled panel button (`data-act` for tests); hotkeys keep working after a click. */
+export function Act({ act, onClick, children, class: cls, ...rest }: ActProps): JSX.Element {
   const run = (e: MouseEvent): void => {
     onClick(e);
     focusGame();
   };
   return (
-    <button type="button" data-act={act} onClick={run} {...rest}>
+    <button type="button" class={cls ? `bev ${cls}` : 'bev'} data-act={act} onClick={run} {...rest}>
       {children}
     </button>
   );
@@ -28,7 +29,7 @@ export function hpColor(f: number): string {
   return f > HP_COLOR.high ? 'var(--hp-high)' : f > HP_COLOR.mid ? 'var(--hp-mid)' : 'var(--hp-low)';
 }
 
-export function HpBar({ f, colored }: { f: number; colored: boolean }): JSX.Element {
+function HpBar({ f, colored }: { f: number; colored: boolean }): JSX.Element {
   const background = colored ? hpColor(f) : undefined;
   return (
     <div class="hp">
@@ -48,5 +49,37 @@ export function StatRows({ rows }: { rows: readonly (readonly [string, string | 
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Hit points as numbers over a bar. */
+export function HpLine({ hp, mhp }: { hp: number; mhp: number }): JSX.Element {
+  return (
+    <div class="hpline">
+      <HpBar f={hp / mhp} colored />
+      <span class="num">
+        {Math.ceil(hp)} / {mhp}
+      </span>
+    </div>
+  );
+}
+
+/** The framed portrait (an icon; red for enemies) next to the panel body. */
+export function Portrait({
+  icon,
+  foe,
+  children,
+}: {
+  icon: IconName;
+  foe?: boolean;
+  children: ComponentChildren;
+}): JSX.Element {
+  return (
+    <>
+      <div class={foe ? 'portrait well foe' : 'portrait well'}>
+        <Icon name={icon} />
+      </div>
+      <div class="info">{children}</div>
+    </>
   );
 }

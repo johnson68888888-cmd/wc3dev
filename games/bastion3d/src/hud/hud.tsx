@@ -1,8 +1,8 @@
-// HUD root: mounts every HUD piece and refreshes the live parts a few times a second.
+// HUD root: top bar, bottom console (minimap | selection | command card), overlays; refreshes the live parts.
 import { type JSX, render } from 'preact';
 import { HUD } from '../data/view.ts';
 import { minimapInit, minimapUpdate } from '../minimap.ts';
-import { BuildBar } from './build-bar.tsx';
+import { CommandCard } from './command-card.tsx';
 import { BossBar, Messages, SelBox, Tip, TouchConfirm } from './overlays.tsx';
 import { EndScreen, Menu } from './screens.tsx';
 import { SelPanel } from './sel-panel.tsx';
@@ -15,10 +15,12 @@ function Hud(): JSX.Element {
       <TopBar />
       <BossBar />
       <Messages />
-      <div id="bottom" class="hud">
+      <div id="console" class="hud frame">
+        <div class="mini-wrap well">
+          <canvas id="mini" width={HUD.miniPx} height={HUD.miniPx} aria-label="小地图，点击移动视角，右键下令" />
+        </div>
         <SelPanel />
-        <BuildBar />
-        <canvas id="mini" width={HUD.miniPx} height={HUD.miniPx} aria-label="小地图，点击移动视角，右键下令" />
+        <CommandCard />
       </div>
       <SelBox />
       <TouchConfirm />

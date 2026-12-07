@@ -11,7 +11,7 @@ const start = (): void => startGame(difficulty.value);
 export function Menu(): JSX.Element {
   return (
     <dialog id="menu" class="ov" open={menuOpen.value}>
-      <div class="card">
+      <div class="sheet frame">
         <h1>尸潮孤城</h1>
         <div class="tag">荒野中最后的营地</div>
         <p>在营地周围建民居收税、建伐木场产木，用木栅栏和石墙堵住路口，用箭塔、弩炮和士兵守住防线。</p>
@@ -23,6 +23,7 @@ export function Menu(): JSX.Element {
           {DIFFICULTIES.map((d) => (
             <button
               type="button"
+              class="bev"
               key={d.v}
               data-diff={d.v}
               aria-pressed={pressed(difficulty.value === d.v)}
@@ -68,7 +69,7 @@ export function EndScreen(): JSX.Element {
   const win = endResult.value;
   return (
     <dialog id="end" class="ov" open={win !== null}>
-      <div class="card">
+      <div class="sheet frame">
         <h1>{win ? '胜利' : '失败'}</h1>
         <div class="tag">{win ? '孤城屹立' : '孤城陷落'}</div>
         <p>{win === null ? '' : endText(win)}</p>

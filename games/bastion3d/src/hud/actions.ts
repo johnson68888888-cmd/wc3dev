@@ -6,13 +6,14 @@ import type { UnitDef, UnitKey } from '../data/units.ts';
 import { HUD } from '../data/view.ts';
 import type { SoldierId, ZombieId } from '../ids.ts';
 import { selectNone } from '../picking.ts';
+import { cancelPlace, place } from '../place.ts';
 import { canvas } from '../render.ts';
 import { damagedBuildings, repairTargets } from '../repair.ts';
 import { groupRecall, groupStore, sel, selCenter } from '../selection.ts';
 import { Snd } from '../sound.ts';
 import { fxMarker } from '../unit-view.ts';
 import { SOL, type Soldier } from '../units.ts';
-import { aim, msg, refresh, SESSION } from './state.ts';
+import { aim, buildMenu, msg, refresh, SESSION } from './state.ts';
 
 /** Keyboard focus back to the battlefield after a HUD click, so hotkeys keep working. */
 export function focusGame(): void {
@@ -82,6 +83,20 @@ export function takeAim(): PointOrder | null {
   const kind = aim.value;
   aim.value = null;
   return kind;
+}
+
+/** Shows the build page of the command card (stops placing a building first). */
+export function openBuildMenu(): void {
+  if (place.key) cancelPlace();
+  buildMenu.value = true;
+  refresh();
+}
+
+/** Back from the build page: stops placing and closes the menu. */
+export function closeBuildMenu(): void {
+  if (place.key) cancelPlace();
+  buildMenu.value = false;
+  refresh();
 }
 
 export function upgradeSelected(): void {

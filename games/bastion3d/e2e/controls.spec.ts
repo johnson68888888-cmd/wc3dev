@@ -182,8 +182,8 @@ async function touchOrders(page: Page, cdp: CDPSession): Promise<void> {
   await tap(page, cdp, sp as Pt);
   expect(await ev(page, '__dbg.sel.units.size')).toBe(1);
 
-  await ev(page, '__dbg.sel.units.clear()'); // the "all soldiers" button shows when nothing is selected
-  await tapEl(page, cdp, '[data-act="allsol"]');
+  await ev(page, '__dbg.sel.units.clear()'); // the idle command card offers "all soldiers"
+  await tapEl(page, cdp, '#card [data-act="allsol"]');
   expect(await ev<number>(page, '__dbg.sel.units.size')).toBeGreaterThan(1);
   await tap(page, cdp, [300, 250], 700);
   expect(await ev(page, '[...__dbg.sel.units].filter((s) => s.path).length')).toBeGreaterThan(0);
@@ -191,7 +191,8 @@ async function touchOrders(page: Page, cdp: CDPSession): Promise<void> {
 /** Tower and wall line through the confirm bar. */
 async function touchBuild(page: Page, cdp: CDPSession): Promise<void> {
   await ev(page, '__dbg.sel.units.clear()');
-  await tapEl(page, cdp, '.bb[data-key="tower"]');
+  await tapEl(page, cdp, '#card [data-act="build"]'); // the build page of the command card
+  await tapEl(page, cdp, '#card [data-key="tower"]');
   expect(await ev(page, '__dbg.place.key')).toBe('tower');
   await expect(page.locator('#tconf')).toBeVisible();
   const b0 = await buildings(page);
@@ -200,7 +201,8 @@ async function touchBuild(page: Page, cdp: CDPSession): Promise<void> {
   await expect.poll(() => buildings(page)).toBe(b0 + 1);
   await expect(page.locator('#tconf')).toBeHidden();
 
-  await tapEl(page, cdp, '.bb[data-key="wall"]');
+  await tapEl(page, cdp, '#card [data-act="build"]');
+  await tapEl(page, cdp, '#card [data-key="wall"]');
   const w0 = await buildings(page, 'b.def.wall');
   // touch builds only when the whole line is valid (the confirm button is disabled otherwise)
   await findSpot(page, ([x, y]) => drag(page, cdp, [[x, y]], [[x + 90, y]]));

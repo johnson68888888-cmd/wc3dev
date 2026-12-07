@@ -1,10 +1,53 @@
-// WC3 command card for selected soldiers: move, stop, hold, attack, patrol; a point order then waits for a target.
+// WC3 command card: 4 × 3 icon buttons for the current page (orders, building actions, build menu) with hotkey,
+// name and cost; hover shows the description. A point order being aimed shows a hint above the card.
 import type { JSX } from 'preact';
 import { input } from '../camera.ts';
-import { giveOrder } from './actions.ts';
-import { hotkey, ORDER_KEYS } from './hotkeys.ts';
+import { costText } from '../cost-text.ts';
+import { type CardCmd, cardPage } from './card-pages.ts';
+import { hotkey } from './hotkeys.ts';
+import { Icon } from './icons.tsx';
 import { Act } from './parts.tsx';
-import { aim, pressed } from './state.ts';
+import { aim, hideTip, pressed, refresh, tick, tip } from './state.ts';
+
+function showTip(c: CardCmd, e: PointerEvent): void {
+  if (e.pointerType !== 'mouse') return;
+  const body = (
+    <>
+      <b>{c.name}</b>
+      {c.key && <span class="hk">（{c.key}）</span>}
+      {c.cost && <div class="cost">{costText(c.cost, true)}</div>}
+      {c.tip && <div>{c.tip}</div>}
+    </>
+  );
+  tip.value = { body, anchor: (e.currentTarget as HTMLElement).getBoundingClientRect() };
+}
+
+function CardButton({ c }: { c: CardCmd }): JSX.Element {
+  const run = (): void => {
+    if (c.disabled) return;
+    c.run();
+    refresh();
+  };
+  return (
+    <Act
+      act={c.act}
+      {...c.data}
+      data-key={c.act === 'place' ? c.icon : undefined}
+      class={c.poor ? 'poor' : undefined}
+      aria-disabled={c.disabled ? 'true' : undefined}
+      aria-pressed={c.on === undefined ? undefined : pressed(c.on)}
+      aria-label={c.name}
+      onClick={run}
+      onPointerEnter={(e: PointerEvent) => showTip(c, e)}
+      onPointerLeave={hideTip}
+    >
+      {c.key && <span class="k">{c.key}</span>}
+      <Icon name={c.icon} />
+      <span class="nm">{c.name}</span>
+      {c.cost && <span class="cost">{costText(c.cost)}</span>}
+    </Act>
+  );
+}
 
 function AimHint(): JSX.Element | null {
   const kind = aim.value;
@@ -12,30 +55,23 @@ function AimHint(): JSX.Element | null {
   const where = kind === 'attack' ? '地面或僵尸' : '地面';
   const cancel = input.pointer.touch ? '' : `，右键 / ${hotkey('cancel')} 取消`;
   return (
-    <div class="sub aim-hint">
+    <div class="aim-hint">
       点击{where}下令{cancel}
     </div>
   );
 }
 
 export function CommandCard(): JSX.Element {
+  tick.value;
   return (
-    <>
-      <div class="acts cmds">
-        {ORDER_KEYS.map(([kind, name]) => (
-          <Act
-            key={kind}
-            act="order"
-            data-order={kind}
-            aria-pressed={pressed(aim.value === kind)}
-            onClick={() => giveOrder(kind)}
-          >
-            {name}
-            <span class="hk">（{hotkey(kind)}）</span>
-          </Act>
-        ))}
-      </div>
+    <div class="card-wrap">
       <AimHint />
-    </>
+      <div id="card" class="well" role="toolbar" aria-label="指令">
+        {cardPage().map((c, i) =>
+          // slots keep their place across pages, like the WC3 grid
+          c ? <CardButton key={i} c={c} /> : <span key={i} class="slot" />,
+        )}
+      </div>
+    </div>
   );
 }

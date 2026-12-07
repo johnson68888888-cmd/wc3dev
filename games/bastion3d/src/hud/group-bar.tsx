@@ -16,6 +16,7 @@ export function GroupBar(): JSX.Element {
           <button
             key={groupKey(n)}
             type="button"
+            class="bev"
             data-group={n}
             onClick={() => {
               recallGroup(n);

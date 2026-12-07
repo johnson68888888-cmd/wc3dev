@@ -55,7 +55,7 @@ test('orders: hotkeys aim then click, stop / hold at once, card buttons, right c
   await m.click(...ground, { button: 'right' }); // right click drops the aimed order
   expect(new Set(await kinds(page))).toEqual(new Set(['hold']));
 
-  await page.locator('#sel [data-order="patrol"]').click();
+  await page.locator('#card [data-order="patrol"]').click();
   await m.click(...ground);
   expect(new Set(await kinds(page))).toEqual(new Set(['patrol']));
   await m.click(...ground, { button: 'right' });

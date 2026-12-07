@@ -14,9 +14,11 @@ import { CAMERA } from './data/view.ts';
 import { HALF } from './grid.ts';
 import {
   callWave,
+  closeBuildMenu,
   demolishSelected,
   focusSelection,
   giveOrder,
+  openBuildMenu,
   recallGroup,
   repairSelected,
   setSpeed,
@@ -171,13 +173,10 @@ input.on({
   zoom: (g) => {
     camZoomTo(CAM.tdist * CAMERA.wheel ** (g.wheel / 100));
   },
-  buildMenu: live(() => {
-    if (place.key) cancelPlace();
-    buildMenu.value = !buildMenu.value;
-  }),
+  buildMenu: live(() => (buildMenu.value ? closeBuildMenu() : openBuildMenu())),
   build: live((g) => {
     const key = BUILD_ORDER[keyIndex('build', g)];
-    if (buildMenu.value && key) startPlace(key);
+    if ((buildMenu.value || place.key) && key) startPlace(key);
   }),
   group: live(group),
   groupSet: live((g) => storeGroup(keyIndex('groupSet', g), false)),

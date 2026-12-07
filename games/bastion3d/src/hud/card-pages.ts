@@ -1,0 +1,183 @@
+// Command card pages (WC3: 4 × 3 slots): what the card offers for soldiers, a building, nothing, or the build menu.
+import { type Building, canAfford } from '../buildings.ts';
+import { BDEF, BUILD_ORDER, type Cost } from '../data/buildings.ts';
+import { WAVES } from '../data/game.ts';
+import { TRAIN_ORDER, UDEF } from '../data/units.ts';
+import { G } from '../game-state.ts';
+import { place, startPlace } from '../place.ts';
+import { damagedBuildings, repairQuote, repairTargets } from '../repair.ts';
+import { sel } from '../selection.ts';
+import { upgradeInfo } from '../upgrade.ts';
+import {
+  callWave,
+  closeBuildMenu,
+  demolishSelected,
+  giveOrder,
+  openBuildMenu,
+  repairSelected,
+  selectAllSoldiers,
+  trainSelected,
+  upgradeSelected,
+} from './actions.ts';
+import { buildingInfo, ORDER_TIP, trainTip } from './describe.ts';
+import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
+import type { IconName } from './icons.tsx';
+import { aim, buildMenu } from './state.ts';
+
+/** One command card button. */
+export type CardCmd = {
+  /** data-act, for tests and styles */
+  act: string;
+  icon: IconName;
+  name: string;
+  /** hotkey label ('' when none) */
+  key: string;
+  tip: string;
+  run: () => void;
+  cost?: Cost;
+  /** the cost is more than the treasury holds (shown red) */
+  poor?: boolean;
+  disabled?: boolean;
+  /** lit: the order being aimed, the building being placed */
+  on?: boolean;
+  /** extra data-* attributes */
+  data?: Record<`data-${string}`, string>;
+};
+export type CardPage = readonly (CardCmd | null)[];
+
+const CARD_SLOTS = 12;
+const short = (c: Cost): boolean => G.gold < c.gold || G.wood < c.wood;
+
+const BUILD: CardCmd = {
+  act: 'build',
+  icon: 'build',
+  name: '建造',
+  key: hotkey('buildMenu'),
+  tip: '打开建造菜单',
+  run: openBuildMenu,
+};
+const BACK: CardCmd = { act: 'back', icon: 'back', name: '返回', key: hotkey('cancel'), tip: '', run: closeBuildMenu };
+
+/** `cmds` from the first slot on, `last` in the bottom-right slot (WC3 keeps build / back there). */
+function page(cmds: readonly (CardCmd | null | false)[], last: CardCmd): CardPage {
+  const out: (CardCmd | null)[] = Array.from({ length: CARD_SLOTS }, (_, i) => cmds[i] || null);
+  out[CARD_SLOTS - 1] = last;
+  return out;
+}
+
+function buildPage(): CardPage {
+  const cmds = BUILD_ORDER.map((k): CardCmd => {
+    const d = BDEF[k];
+    const tip = buildingInfo(d);
+    const run = (): void => startPlace(k);
+    return { act: 'place', icon: k, name: d.name, key: buildKey(k), tip, run, cost: d, poor: !canAfford(d) };
+  });
+  for (const c of cmds) c.on = place.key === c.icon;
+  return page(cmds, BACK);
+}
+
+function orderPage(): CardPage {
+  const cmds = ORDER_KEYS.map(([kind, name]): CardCmd => {
+    const run = (): void => giveOrder(kind);
+    const data = { 'data-order': kind };
+    return {
+      act: 'order',
+      icon: kind,
+      name,
+      key: hotkey(kind),
+      tip: ORDER_TIP[kind],
+      run,
+      on: aim.value === kind,
+      data,
+    };
+  });
+  return page(cmds, BUILD);
+}
+
+function trainCmds(b: Building): CardCmd[] {
+  if (b.def.key !== 'barracks' || !b.done) return [];
+  return TRAIN_ORDER.map((k): CardCmd => {
+    const d = UDEF[k];
+    const run = (): void => trainSelected(k);
+    const data = { 'data-train': k };
+    return { act: 'train', icon: k, name: d.name, key: trainKey(k), tip: trainTip(d), run, cost: d, data };
+  }).map((c) => ({ ...c, disabled: !!c.cost && short(c.cost) }));
+}
+
+function buildingPage(b: Building): CardPage {
+  const repair = b.done ? repairTargets(b) : [];
+  const q = repairQuote(repair);
+  const up = upgradeInfo(b);
+  const train = trainCmds(b);
+  const fix: CardCmd | false = repair.length > 0 && {
+    act: 'repair',
+    icon: 'repair',
+    name: '修理',
+    key: hotkey('repair'),
+    tip: b.def.wall ? `修理相连的 ${q.n} 段墙` : '修复到满血',
+    run: repairSelected,
+    cost: q,
+    poor: short(q),
+  };
+  const upgrade: CardCmd | null = up && {
+    act: 'upgrade',
+    icon: 'upgrade',
+    name: '升级',
+    key: hotkey('upgrade'),
+    tip: `${up.label}：${up.tip}${up.run ? '（价格按段计）' : ''}`,
+    run: upgradeSelected,
+    cost: up,
+    disabled: short(up),
+  };
+  const demolish: CardCmd | false = b.def.key !== 'cc' && {
+    act: 'demolish',
+    icon: 'demolish',
+    name: '拆除',
+    key: hotkey('demolish'),
+    tip: '拆除建筑，返还一半造价',
+    run: demolishSelected,
+  };
+  return page([train[0], train[1], null, null, fix, upgrade, null, null, demolish], BUILD);
+}
+
+function idlePage(): CardPage {
+  const q = repairQuote(damagedBuildings());
+  const tip = `修理 ${q.n} 处受损建筑，最残的先修`;
+  const all: CardCmd = {
+    act: 'allsol',
+    icon: 'allsol',
+    name: '全选士兵',
+    key: '',
+    tip: '选中全部士兵',
+    run: selectAllSoldiers,
+  };
+  const repair: CardCmd | false = q.n > 0 && {
+    act: 'repairall',
+    icon: 'repair',
+    name: '全部修理',
+    key: hotkey('repair'),
+    tip,
+    run: repairSelected,
+    cost: q,
+    poor: short(q),
+  };
+  const wave: CardCmd = {
+    act: 'wave',
+    icon: 'callWave',
+    name: '提前来袭',
+    key: hotkey('callWave'),
+    tip: '立即召唤下一波尸潮',
+    run: callWave,
+    disabled: G.wave >= WAVES,
+  };
+  return page([all, repair, null, wave], BUILD);
+}
+
+/** The card for the current selection; the build menu (or a building being placed) takes over the whole card. */
+export function cardPage(): CardPage {
+  if (buildMenu.value || place.key) return buildPage();
+  if (sel.b?.alive) return buildingPage(sel.b);
+  if ([...sel.units].some((s) => s.alive)) return orderPage();
+  if (sel.z) return page([], BUILD);
+  return idlePage();
+}

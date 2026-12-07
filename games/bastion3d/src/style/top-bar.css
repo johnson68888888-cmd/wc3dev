@@ -1,94 +1,110 @@
-/* Top strip (resources, wave, speed, sound) and the boss health bar. */
+/* Top bar: resource strip (left), hanging wave plaque (centre), speed and sound (right); the boss health bar. */
 #top {
   left: 0;
   right: 0;
   top: 0;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: calc(8px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px
-    max(12px, env(safe-area-inset-left, 0px));
-  background: linear-gradient(rgba(5, 6, 8, 0.85), rgba(5, 6, 8, 0));
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0
+    max(8px, env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 #top > * {
   pointer-events: auto;
 }
-.chip {
+.strip {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 5px 10px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  font-size: 13px;
-  white-space: nowrap;
+  align-items: center;
+  gap: 16px;
+  padding: 5px 14px 6px;
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
 }
-.chip b {
-  font-weight: 600;
+.res {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 15px;
+  white-space: nowrap;
+  & .ic {
+    width: 20px;
+    height: 20px;
+    color: var(--bone-dim);
+  }
+  & b {
+    font-weight: 600;
+  }
+  & small {
+    color: var(--bone-dim);
+    font-size: 11px;
+  }
 }
-.chip small {
-  color: var(--bone-dim);
-  font-size: 11px;
+/* :where keeps these at class specificity, below the plaque's own rules */
+.res:where(#c-gold) {
+  & .ic,
+  & b {
+    color: var(--gold);
+  }
 }
-#c-gold b {
-  color: var(--gold);
+.res:where(#c-wood) {
+  & .ic,
+  & b {
+    color: var(--wood);
+  }
 }
-#c-wood b {
-  color: var(--wood);
-}
-#c-wave {
+.plaque {
+  position: absolute;
+  left: 50%;
+  top: env(safe-area-inset-top, 0px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   min-width: 150px;
-}
-#c-wave b {
-  color: var(--ember);
-}
-#c-wave.alarm {
-  border-color: var(--blood);
-  animation: pulse 1s infinite;
+  padding: 3px 26px 8px;
+  border-top: 0;
+  border-radius: 0 0 16px 16px;
+  & small {
+    color: var(--trim);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+  }
+  & b {
+    color: var(--ember);
+    font-size: 22px;
+    line-height: 1.1;
+  }
+  &.alarm {
+    border-color: var(--blood);
+    animation: pulse 1s infinite;
+  }
 }
 @keyframes pulse {
   50% {
-    background: rgba(120, 20, 10, 0.7);
+    box-shadow:
+      0 0 0 1px #000,
+      0 0 22px rgb(from var(--blood) r g b / 0.7);
   }
 }
-.spacer {
-  flex: 1;
+.ctl {
+  gap: 8px;
+  padding: 4px 8px 5px;
 }
 .speed {
   display: flex;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 2px;
+  gap: 2px;
 }
-.speed button {
+.speed button,
+.tbtn {
   padding: 4px 9px;
   font-size: 12px;
-  border-radius: 4px;
-}
-.speed button[aria-pressed="true"] {
-  background: var(--ember);
-  color: var(--on-ember);
-}
-.tbtn {
-  padding: 5px 10px;
-  font-size: 12px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-.tbtn[aria-pressed="true"] {
-  border-color: var(--ember);
-  color: var(--ember);
 }
 #bossbar {
   left: 50%;
   transform: translateX(-50%);
-  top: calc(56px + env(safe-area-inset-top, 0px));
+  top: calc(66px + env(safe-area-inset-top, 0px));
   width: min(520px, 80vw);
   text-align: center;
 }

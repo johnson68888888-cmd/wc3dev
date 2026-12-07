@@ -69,10 +69,10 @@ export function TouchConfirm(): JSX.Element {
   };
   return (
     <div id="tconf" class="hud" hidden={!c}>
-      <button type="button" id="t-no" onClick={no}>
+      <button type="button" class="bev" id="t-no" onClick={no}>
         取消
       </button>
-      <button type="button" id="t-ok" disabled={!c?.ok} onClick={ok}>
+      <button type="button" class="bev" id="t-ok" disabled={!c?.ok} onClick={ok}>
         {c && c.n >= 0 ? `建造 ×${c.n}` : '建造'}
       </button>
     </div>

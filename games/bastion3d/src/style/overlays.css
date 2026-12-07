@@ -1,4 +1,4 @@
-/* Overlays: menu and end screen cards, loading screen, in-browser test panel. */
+/* Overlays: menu and end screen sheets, loading screen, in-browser test panel; narrow and phone layouts. */
 .ov {
   position: fixed;
   inset: 0;
@@ -19,35 +19,38 @@
     display: none;
   }
 }
-.card {
+.sheet {
   width: min(560px, 100%);
-  background: var(--panel-solid);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 24px 26px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  padding: 26px 28px 22px;
+  border-radius: 8px;
 }
-.card h1 {
+.sheet h1 {
   font-family: var(--f-display);
   font-weight: 400;
   font-size: clamp(46px, 9vw, 70px);
   line-height: 1;
   margin: 0;
   letter-spacing: 0.06em;
+  color: var(--trim);
+  text-shadow:
+    0 2px 0 #000,
+    0 0 24px rgb(from var(--trim) r g b / 0.25);
 }
-.card .tag {
+.sheet .tag {
   color: var(--ember);
   letter-spacing: 0.24em;
   font-size: 13px;
   margin: 8px 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--trim-dim);
 }
-.card p {
+.sheet p {
   font-size: 14px;
   line-height: 1.7;
   color: var(--bone);
   margin: 0 0 10px;
 }
-.card .keys {
+.sheet .keys {
   font-size: 12px;
   color: var(--bone-dim);
   line-height: 1.8;
@@ -63,9 +66,6 @@
   flex: 1;
   min-width: 90px;
   padding: 9px 6px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.04);
   font-size: 14px;
 }
 .diff button small {
@@ -73,19 +73,24 @@
   color: var(--bone-dim);
   font-size: 11px;
 }
-.diff button[aria-pressed="true"] {
-  border-color: var(--ember);
-  background: rgba(255, 138, 61, 0.15);
-}
 .go {
   width: 100%;
+  margin-top: 6px;
   padding: 12px;
-  border-radius: 8px;
-  background: var(--ember);
-  color: var(--on-ember);
+  border: 1px solid #000;
+  border-radius: 4px;
+  background: linear-gradient(#e7c574, #9c7a34);
+  box-shadow:
+    inset 0 1px 0 rgb(255 245 210 / 0.6),
+    inset 0 -2px 0 rgb(0 0 0 / 0.3),
+    0 2px 8px rgb(0 0 0 / 0.5);
+  color: #1d1406;
   font-size: 16px;
   font-weight: 600;
   letter-spacing: 0.3em;
+  &:hover {
+    background: linear-gradient(#f2d48a, #ab873c);
+  }
 }
 #end h1 {
   color: var(--ember);
@@ -118,69 +123,117 @@
   white-space: pre-wrap;
 }
 @media (max-width: 900px) {
-  #bottom {
-    flex-wrap: wrap;
-    gap: 6px;
+  .res small {
+    display: none;
   }
-  #sel {
-    order: -1;
-    flex: 1 1 100%;
-    width: auto;
-    min-height: 0;
-    padding: 6px 10px;
-    font-size: 12px;
-    line-height: 1.4;
+  .strip {
+    gap: 10px;
+    padding: 4px 10px 5px;
   }
-  #sel h3 {
-    font-size: 14px;
+  .plaque {
+    position: static;
+    transform: none;
+    min-width: 0;
+    padding: 2px 14px 5px;
+    & b {
+      font-size: 18px;
+    }
   }
-  #sel .acts {
-    margin-top: 4px;
+  #console {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    border-radius: 0;
   }
-  #sel .acts button {
-    padding: 8px 10px;
-  }
-  #build {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    justify-content: flex-start;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .bb {
-    flex: 0 0 auto;
-    width: 62px;
+  /* the minimap moves to the top-right corner */
+  .mini-wrap {
+    position: fixed;
+    right: max(8px, env(safe-area-inset-right, 0px));
+    top: calc(52px + env(safe-area-inset-top, 0px));
   }
   #mini {
     width: 120px;
     height: 120px;
   }
+  #card {
+    grid-template-columns: repeat(4, 48px);
+    grid-auto-rows: 48px;
+    gap: 3px;
+    padding: 3px;
+  }
+  #card button {
+    font-size: 10px;
+    & .ic {
+      width: 20px;
+      height: 20px;
+    }
+  }
+  #sel {
+    gap: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  #sel .portrait {
+    width: 60px;
+    height: 60px;
+    & .ic {
+      width: 40px;
+      height: 40px;
+    }
+  }
+  #sel h3 {
+    font-size: 14px;
+  }
+  #sel h3.title {
+    font-size: 20px;
+  }
   #tconf {
-    bottom: calc(210px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(186px + env(safe-area-inset-bottom, 0px));
   }
 }
 @media (max-width: 600px) {
-  #mini {
-    display: none;
-  }
-  .chip small {
-    display: none;
-  }
-  .chip {
-    padding: 4px 7px;
-    font-size: 12px;
-  }
-  #c-wave {
-    min-width: 0;
-  }
   #top {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-inline: 0;
     gap: 4px;
   }
-  .tbtn,
-  .speed button {
+  .resbar {
+    flex: 1 1 100%;
+    justify-content: space-around;
+    border-radius: 0;
+    border-inline: 0;
+  }
+  .res {
+    font-size: 13px;
+    & .ic {
+      width: 16px;
+      height: 16px;
+    }
+  }
+  .mini-wrap {
+    display: none;
+  }
+  #sel .portrait {
+    display: none;
+  }
+  #sel .stats {
+    grid-template-columns: 1fr;
+  }
+  #card {
+    grid-template-columns: repeat(4, 44px);
+    grid-auto-rows: 46px;
+  }
+  #card button .cost {
+    font-size: 8px;
+  }
+  .speed button,
+  .tbtn {
     padding: 4px 7px;
   }
-  #sel .sub + .hp + .sub {
-    display: none;
+  #bossbar {
+    top: calc(84px + env(safe-area-inset-top, 0px));
   }
 }

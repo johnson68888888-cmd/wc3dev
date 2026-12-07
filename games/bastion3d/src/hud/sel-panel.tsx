@@ -1,23 +1,19 @@
-// Selection panel: the selected building (stats, training, repair, upgrade, demolish), soldiers, a zombie, or help.
+// Selection panel (the console's middle): portrait and details of the selected building, soldiers or zombie, else
+// the game title and how to play. Actions live on the command card.
 import type { JSX } from 'preact';
 import type { Building } from '../buildings.ts';
 import { input } from '../camera.ts';
-import { costText } from '../cost-text.ts';
 import { ECO_TICK } from '../data/game.ts';
-import { TRAIN_ORDER, UDEF } from '../data/units.ts';
-import { G } from '../game-state.ts';
-import { damagedBuildings, repairQuote, repairTargets } from '../repair.ts';
+import { UDEF } from '../data/units.ts';
 import { sel } from '../selection.ts';
-import { maxLevel, statLine, upgradeInfo } from '../upgrade.ts';
-import { demolishSelected, repairSelected, selectAllSoldiers, trainSelected, upgradeSelected } from './actions.ts';
+import { maxLevel, statLine } from '../upgrade.ts';
 import { buildingInfo } from './describe.ts';
 import { GroupBar } from './group-bar.tsx';
-import { buildHelp, hotkey, trainKey } from './hotkeys.ts';
-import { Act, HpBar } from './parts.tsx';
+import { buildHelp } from './hotkeys.ts';
+import { Icon } from './icons.tsx';
+import { HpLine, Portrait } from './parts.tsx';
 import { tick } from './state.ts';
 import { selectedZombie, UnitsPanel } from './unit-panel.tsx';
-
-const short = (c: { gold: number; wood: number }): boolean => G.gold < c.gold || G.wood < c.wood;
 
 function buildingText(b: Building): string {
   const d = b.def;
@@ -27,103 +23,56 @@ function buildingText(b: Building): string {
   else if (d.key === 'saw') text = `范围内树木 ${b.trees.length} 棵 → 每 ${ECO_TICK} 秒 +${b.woodRate} 木`;
   else if (d.key === 'barracks')
     text = b.queue.length
-      ? `训练中：${b.queue.map((q) => UDEF[q].name).join('、')}（${Math.floor(b.qt)}/${UDEF[b.queue[0]].bt} 秒）`
+      ? `训练${UDEF[b.queue[0]].name}（${Math.floor(b.qt)}/${UDEF[b.queue[0]].bt} 秒）`
       : '右键地面设置集结点';
   return b.rep > 0 ? `修理中… ${text}` : text;
 }
 
-function BuildingActs({ b }: { b: Building }): JSX.Element {
-  const d = b.def;
-  const repair = b.done ? repairTargets(b) : [];
-  const q = repairQuote(repair);
-  const up = upgradeInfo(b);
-  const train = d.key === 'barracks' && b.done ? TRAIN_ORDER : [];
+/** Barracks training queue: one icon per soldier, the first with its progress. */
+function Queue({ b }: { b: Building }): JSX.Element | null {
+  if (!b.queue.length) return null;
+  const f = b.qt / UDEF[b.queue[0]].bt;
   return (
-    <div class="acts">
-      {train.map((k) => (
-        <Act key={k} act="train" data-train={k} disabled={short(UDEF[k])} onClick={() => trainSelected(k)}>
-          {UDEF[k].name}
-          <span class="hk">（{trainKey(k)}）</span>
-          {costText(UDEF[k])}
-        </Act>
+    <div class="queue">
+      {b.queue.map((k, i) => (
+        // the queue position is the identity
+        <span key={i} class="well">
+          <Icon name={k} />
+          {i === 0 && <i class="bar" style={{ width: `${(f * 100).toFixed(0)}%` }} />}
+        </span>
       ))}
-      {repair.length > 0 && (
-        <Act
-          act="repair"
-          title={d.wall ? `修理相连的 ${q.n} 段墙` : '修复到满血'}
-          class={short(q) ? 'short' : undefined}
-          onClick={repairSelected}
-        >
-          修理{d.wall && q.n > 1 ? ` ${q.n} 段` : ''}
-          <span class="hk">（{hotkey('repair')}）</span>
-          {costText(q)}
-        </Act>
-      )}
-      {up && (
-        <Act act="upgrade" title={up.tip} disabled={short(up)} onClick={upgradeSelected}>
-          {up.label}
-          <span class="hk">（{hotkey('upgrade')}）</span>
-          {costText(up)}
-          {up.run ? '/段' : ''}
-        </Act>
-      )}
-      {d.key !== 'cc' && (
-        <Act act="demolish" onClick={demolishSelected}>
-          拆除<span class="hk">（{hotkey('demolish')}）</span>
-        </Act>
-      )}
     </div>
   );
 }
 
 function BuildingPanel({ b }: { b: Building }): JSX.Element {
-  const d = b.def;
-  const top = maxLevel(d.key);
+  const top = maxLevel(b.def.key);
   return (
-    <>
+    <Portrait icon={b.def.key}>
       <h3>
-        {d.name}
+        {b.def.name}
         {top > 1 && (
           <small class="lv">
             {b.lv} / {top} 级
           </small>
         )}
       </h3>
-      <div class="sub num">
-        {Math.ceil(b.hp)} / {b.mhp}
-      </div>
-      <HpBar f={b.hp / b.mhp} colored />
+      <HpLine hp={b.hp} mhp={b.mhp} />
       <div class="sub">{buildingText(b)}</div>
-      <BuildingActs b={b} />
-    </>
+      <Queue b={b} />
+    </Portrait>
   );
 }
 
 function IdlePanel(): JSX.Element {
-  const touch = input.pointer.touch;
-  const q = repairQuote(damagedBuildings());
+  const how = input.pointer.touch
+    ? '点选单位或建筑，单指拖动平移，双指缩放 / 旋转，长按地面下令。'
+    : `左键选择，拖动框选，右键移动或攻击。${buildHelp}。`;
   return (
-    <>
-      <h3>尸潮孤城</h3>
-      <div class="sub">
-        {touch
-          ? '点选单位或建筑，单指拖动平移，双指缩放 / 旋转，长按地面下令。'
-          : `左键选择单位或建筑，拖动框选士兵，右键下令。${buildHelp}。`}
-      </div>
-      <div class="acts">
-        {touch && (
-          <Act act="allsol" onClick={selectAllSoldiers}>
-            选中全部士兵
-          </Act>
-        )}
-        {q.n > 0 && (
-          <Act act="repairall" class={short(q) ? 'short' : undefined} onClick={repairSelected}>
-            全部修理 {q.n} 处<span class="hk">（{hotkey('repair')}）</span>
-            {costText(q)}
-          </Act>
-        )}
-      </div>
-    </>
+    <Portrait icon="cc">
+      <h3 class="title">尸潮孤城</h3>
+      <div class="sub">{how}</div>
+    </Portrait>
   );
 }
 
@@ -131,10 +80,11 @@ export function SelPanel(): JSX.Element {
   tick.value;
   const units = [...sel.units].filter((s) => s.alive);
   const b = sel.b?.alive ? sel.b : null;
+  const body = b ? <BuildingPanel b={b} /> : units.length ? <UnitsPanel units={units} /> : null;
   return (
-    <div id="sel">
+    <div id="sel" class="well">
       <GroupBar />
-      {b ? <BuildingPanel b={b} /> : units.length ? <UnitsPanel units={units} /> : (selectedZombie() ?? <IdlePanel />)}
+      {body ?? selectedZombie() ?? <IdlePanel />}
     </div>
   );
 }
