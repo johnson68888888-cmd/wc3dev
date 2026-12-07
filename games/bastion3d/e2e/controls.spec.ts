@@ -218,7 +218,7 @@ async function touchOrders(page: Page, cdp: CDPSession): Promise<void> {
 /** Tower and wall line through the confirm bar. */
 async function touchBuild(page: Page, cdp: CDPSession): Promise<void> {
   await ev(page, '__dbg.sel.units.clear()');
-  await tapEl(page, cdp, '.bb:nth-child(5)');
+  await tapEl(page, cdp, '.bb[data-key="tower"]');
   expect(await ev(page, '__dbg.place.key')).toBe('tower');
   await expect(page.locator('#tconf')).toBeVisible();
   const b0 = await buildings(page);
@@ -227,7 +227,7 @@ async function touchBuild(page: Page, cdp: CDPSession): Promise<void> {
   await expect.poll(() => buildings(page)).toBe(b0 + 1);
   await expect(page.locator('#tconf')).toBeHidden();
 
-  await tapEl(page, cdp, '.bb:nth-child(3)');
+  await tapEl(page, cdp, '.bb[data-key="wall"]');
   const w0 = await buildings(page, 'b.def.wall');
   // touch builds only when the whole line is valid (the confirm button is disabled otherwise)
   await findSpot(page, ([x, y]) => drag(page, cdp, [[x, y]], [[x + 90, y]]));

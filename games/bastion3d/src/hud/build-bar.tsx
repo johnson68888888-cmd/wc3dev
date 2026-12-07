@@ -36,6 +36,7 @@ function BuildButton({ type }: { type: BuildingKey }): JSX.Element {
     <button
       type="button"
       class={canAfford(d) ? 'bb' : 'bb poor'}
+      data-key={type}
       aria-pressed={pressed(place.key === type)}
       onClick={pick}
       onPointerEnter={(e) => showInfo(type, e)}

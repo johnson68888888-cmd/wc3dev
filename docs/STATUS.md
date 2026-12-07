@@ -30,7 +30,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   event: `data/event-fx.ts`); numbers in `data/*.ts` (UI texts format them: `hud/describe.ts`); seeded rng streams,
   fixed 20 Hz step, `stateHash()`, replay from seed + commands; save / load (structured clone, IndexedDB, autosave on
   hide); views interpolate between steps (`loop.alpha`). HUD and menus are Preact (`src/hud/`), colours are CSS
-  palette variables (`style/base.css`). `#nodraw` runs the game without rendering.
+  palette variables (`style/base.css`). `#nodraw` runs the game without rendering. Controls are WC3-style
+  (`data/bindings.ts`): digits recall control groups (Shift+digit adds, Ctrl+digit stores, twice jumps the camera),
+  B opens the build menu, then 1–7 build; double click selects one kind on screen. Current work: HUD and controls
+  polish, then model detail.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`
