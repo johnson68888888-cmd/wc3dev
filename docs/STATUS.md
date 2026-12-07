@@ -36,7 +36,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   `data/map.ts`): `useMap` regrows the grid (`grid.ts` live bindings `N` / `HALF` / `gBlock`…) with `genMap`
   (`map-gen.ts`: sea / lakes, cliff levels, ramps, forest, then `wide-paths.ts` fells trees so every spawn side and
   larger clearing joins the camp by a passage 3 cells wide; waves spawn and the flow field steers only on it, so fat
-  zombies and the boss never wedge between trees; walking zombies shove sleepers in their way aside), flow field and zombie hash; everything stands on `groundY`
+  zombies and the boss never wedge between trees; walking zombies shove sleepers in their way aside),
+  flow field and zombie hash; everything stands on `groundY`
   (`heights.ts`), picking marches the relief; `world.ts` rebuilds terrain, water, splat bake, forest, grass, ground maps
   and minimap (`afterWorld` waits for it). HUD and menus are Preact (`src/hud/`), colours are CSS palette variables
   (`style/base.css`). `#nodraw` runs the game without rendering. Controls are WC3-style (`data/bindings.ts`): digits
