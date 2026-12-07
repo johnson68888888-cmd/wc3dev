@@ -11,6 +11,7 @@ import { BOSS_DETAIL } from './data/view.ts';
 import { BOSS_DEF } from './data/zombies.ts';
 import { fxShock } from './fx.ts';
 import { G } from './game-state.ts';
+import { groundY } from './heights.ts';
 import { bossHp } from './hud/state.ts';
 import { M } from './materials.ts';
 import { FX, fxDust, R } from './particles.ts';
@@ -24,7 +25,7 @@ export const boss = new BruteRig(
     step(p: THREE.Vector3): void {
       fxDust(p.x, p.z, STEP.dust, STEP.spd, STEP.size);
       Snd.thump(STEP.thump);
-      if (inView(p.x, 1, p.z, STEP.seen)) camShake(STEP.shake);
+      if (inView(p.x, p.z, STEP.seen)) camShake(STEP.shake);
     },
     breath(p: THREE.Vector3, fwd: THREE.Vector3): void {
       if (R() >= BREATH.odds) return;
@@ -70,7 +71,7 @@ function follow(i: number, dt: number, a: number): void {
   const moved = hypot(x - V.x, z - V.z);
   V.x = x;
   V.z = z;
-  boss.root.position.set(x, 0, z);
+  boss.root.position.set(x, groundY(x, z), z);
   boss.root.rotation.y = lerpAngle(Z.pyaw[i], Z.yaw[i], a);
   boss.update(dt, moved / BOSS_DEF.scale);
   boss.hurt = Math.max(0, boss.hurt - dt * HURT.fade);
@@ -84,7 +85,7 @@ function fall(dt: number): void {
   const t = V.deadT;
   const p = boss.root.position;
   boss.root.rotation.x = -Math.min(FALL.maxTilt, t * t * FALL.tilt);
-  p.y = -Math.max(0, t - FALL.sinkAt) * FALL.sink;
+  p.y = groundY(p.x, p.z) - Math.max(0, t - FALL.sinkAt) * FALL.sink;
   if (t < FALL.dustUntil && R() < FALL.dustOdds) {
     const { n, spd, size } = FALL.dust;
     fxDust(p.x + (R() - 0.5) * FALL.dustArea, p.z + (R() - 0.5) * FALL.dustArea, n, spd, size);

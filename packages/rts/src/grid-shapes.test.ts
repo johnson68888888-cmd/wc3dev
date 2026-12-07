@@ -1,6 +1,7 @@
-// line4: connected, end to end, capped; eachDiscCell: the disc's cells in row order, clipped to the grid.
+// line4: connected, end to end, capped; eachDiscCell: the disc's cells in row order, clipped to the grid;
+// neighbours: 4-neighbours and the 3 × 3 block stay on the grid.
 import { expect, test } from 'vitest';
-import { eachDiscCell, line4 } from './grid-shapes.ts';
+import { each4, eachDiscCell, line4, some4, someAround } from './grid-shapes.ts';
 
 test('line4: 4-connected cells from end to end, capped at max', () => {
   const out = new Int32Array(400);
@@ -21,4 +22,18 @@ test('eachDiscCell: cells within r in row order, clipped at the grid edge', () =
   const all: number[] = [];
   eachDiscCell(5, 2, 2, 9, (c) => all.push(c));
   expect(all).toEqual([...Array(25).keys()]);
+});
+
+test('each4 / some4 / someAround: neighbours on the grid only', () => {
+  const got: number[] = [];
+  each4(4, 0, (o) => got.push(o));
+  expect(got).toEqual([1, 4]);
+  got.length = 0;
+  each4(4, 5, (o) => got.push(o));
+  expect(got).toEqual([4, 6, 1, 9]);
+  expect(some4(4, 3, (o) => o === 4)).toBe(false);
+  expect(some4(4, 3, (o) => o === 7)).toBe(true);
+  const block: number[] = [];
+  someAround(4, 15, (o) => block.push(o) < 0);
+  expect(block).toEqual([10, 11, 14, 15]);
 });

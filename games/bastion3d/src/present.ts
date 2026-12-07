@@ -11,6 +11,7 @@ import { TEST } from './env.ts';
 import { E, EV } from './events.ts';
 import { fxCrack, fxDebris, fxDecal, fxFlash, fxShock } from './fx.ts';
 import { G } from './game-state.ts';
+import { groundY } from './heights.ts';
 import { bossShown, endResult, msg } from './hud/state.ts';
 import { fxBlood, fxDust, fxSparks, R } from './particles.ts';
 import { Snd } from './sound.ts';
@@ -22,7 +23,9 @@ let lastRiseMsg = -99;
 let wallDust = 0;
 
 /** Plays one effect recipe at (x, y, z); `size` scales its shock ring. */
-function play(r: FxRecipe, x: number, y: number, z: number, size = 1): void {
+/** `y` is above the ground at (x, z), as every event's y is. */
+function play(r: FxRecipe, x: number, dy: number, z: number, size = 1): void {
+  const y = dy + groundY(x, z);
   if (r.blood) fxBlood(x, y + r.blood[0], z, r.blood[1], r.blood[2]);
   if (r.sparks) fxSparks(x, y + r.sparks[0], z, r.sparks[1], r.sparks[2]);
   if (r.dust) fxDust(x, z, r.dust[0], r.dust[1], r.dust[2], r.dust[3]);
@@ -32,7 +35,7 @@ function play(r: FxRecipe, x: number, y: number, z: number, size = 1): void {
   if (r.crack) fxCrack(x, z, r.crack);
   if (r.thump) Snd.thump(r.thump);
   if (r.sound) Snd[r.sound]();
-  if (r.shake && (r.seenR === undefined || inView(x, 1, z, r.seenR))) camShake(r.shake);
+  if (r.shake && (r.seenR === undefined || inView(x, z, r.seenR))) camShake(r.shake);
 }
 
 /** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
@@ -79,7 +82,7 @@ ON[E.demolished] = (x, _y, z) => play(EVENT_FX.demolished, x, 0, z);
 ON[E.upgraded] = (x, _y, z, _v, id) => {
   const def = BLD[id].def;
   if (!def.wall) play(EVENT_FX.upgraded, x, def.h * EVENT_PICK.upgradeH, z);
-  else if (wallDust++ < PRESENT.wallDust && inView(x, 1, z, PRESENT.wallSeenR)) play(EVENT_FX.wallUpgraded, x, 0, z);
+  else if (wallDust++ < PRESENT.wallDust && inView(x, z, PRESENT.wallSeenR)) play(EVENT_FX.wallUpgraded, x, 0, z);
 };
 ON[E.wallsUpgraded] = (_x, _y, _z, n, asked) => {
   play(EVENT_FX.wallsUpgraded, 0, 0, 0);

@@ -20,12 +20,14 @@ import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { viewFrustum } from './camera.ts';
 import { FOREST_CELLS, ROCKS, WIND } from './data/terrain.ts';
-import { HALF, MAP, trees } from './grid.ts';
+import { CELL, cellIdx, gBlock, HALF, MAP, trees } from './grid.ts';
 import { groundH } from './ground.ts';
+import { groundY } from './heights.ts';
 import { M } from './materials.ts';
 import { camera, detail, scene, stage } from './render.ts';
 import { splatAt } from './splat.ts';
 import { deadTreeGeo, pineGeos } from './tree-geo.ts';
+import { inland } from './waters.ts';
 import { windSway } from './wind.ts';
 
 /** Branches sway above WIND.treeFrom m (after instancing, so the phase also varies over the tree). */
@@ -115,6 +117,7 @@ function farRing(): TreeAt[] {
     const x = Math.cos(a) * d * FOREST_CELLS.ringStretch;
     const z = Math.sin(a) * d * FOREST_CELLS.ringStretch;
     if (Math.max(Math.abs(x), Math.abs(z)) < HALF + FOREST_CELLS.ringMargin) continue;
+    if (inland(x, z) < FOREST_CELLS.ringShore) continue;
     out.push({ x, z, s: FOREST_CELLS.ringScale + r() * FOREST_CELLS.ringScaleRange, rot: r() * TAU });
   }
   return out;
@@ -192,9 +195,9 @@ function rocks(): void {
   for (let i = 0; i < ROCKS.tries && n < ROCKS.max; i++) {
     const x = (r() - 0.5) * span;
     const z = (r() - 0.5) * span;
-    if (hypot(x, z) < ROCKS.campR || splatAt(x, z, 2) > ROCKS.road) continue;
+    if (hypot(x, z) < ROCKS.campR || splatAt(x, z, 2) > ROCKS.road || gBlock[cellIdx(x, z)] !== CELL.free) continue;
     const s = ROCKS.minSize + r() * r() * ROCKS.sizeRange;
-    _dummy.position.set(x, -s * ROCKS.sink, z);
+    _dummy.position.set(x, groundY(x, z) - s * ROCKS.sink, z);
     _dummy.rotation.set(r(), r() * 6, r());
     _dummy.scale.setScalar(s);
     _dummy.updateMatrix();

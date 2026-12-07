@@ -22,7 +22,7 @@ async function round(page: Page): Promise<Mem> {
 }
 
 /** Resource counts once a new game on `map` is running (its world built). */
-async function onMap(page: Page, map: { seed: number; size: string }): Promise<Mem> {
+async function onMap(page: Page, map: Record<string, string | number>): Promise<Mem> {
   await page.evaluate((m) => (window.__dbg.startGame as (d: number, m: unknown) => Promise<void>)(1, m), map);
   await page.evaluate('__dbg.setSpeed(0)');
   await nextFrames(page, 3);
@@ -47,14 +47,14 @@ test('restarting leaks no geometries, buffers or textures', async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
-test('switching maps frees the old forest, grass and terrain', async ({ page }) => {
+test('switching maps frees the old forest, grass, terrain and water', async ({ page }) => {
   test.setTimeout(300_000);
   const errors = await watchErrors(page);
   await openGame(page, 'bastion3d', '#webgl');
   await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
-  const small = { seed: 3, size: 'small' };
+  const small = { seed: 3, size: 'small', water: 'none', relief: 'flat' };
   const first = await onMap(page, small);
-  await onMap(page, { seed: 4, size: 'large' });
+  await onMap(page, { seed: 4, size: 'large', water: 'sea', relief: 'highland' });
   const again = await onMap(page, small);
   for (const k of KEYS) expect(again[k], k).toBeLessThanOrEqual(first[k]);
   expect(errors).toEqual([]);

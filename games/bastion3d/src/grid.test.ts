@@ -1,7 +1,10 @@
 // Map grid rules: the camp starts clear, the border is forest, wood is always near the camp; bodies slide along walls.
-import { expect, test } from 'vitest';
-import { FOREST, GROVES } from './data/map.ts';
+import { beforeAll, expect, test } from 'vitest';
+import { DEFAULT_MAP, FOREST, GROVES } from './data/map.ts';
 import { blockedAt, CELL, cellIdx, gBlock, HALF, SLIDE, slideBody, trees } from './grid.ts';
+import { genMap } from './map-gen.ts';
+
+beforeAll(() => genMap(DEFAULT_MAP));
 
 test('camp area is clear and the map border is forest', () => {
   expect(trees.some((t) => Math.hypot(t.x, t.z) < FOREST.clearR - 1)).toBe(false);

@@ -2,6 +2,7 @@
 import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
 import { FLIGHT } from './data/game.ts';
 import { E, EV } from './events.ts';
+import { groundY } from './heights.ts';
 import { SOL } from './units.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zRowOf } from './zombies.ts';
 
@@ -65,12 +66,13 @@ export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: nu
   const tz = Z.z[zi];
   const dist = hypot(tx - sx, tz - sz) + 0.01;
   const scale = o.scale ?? 1;
+  const gy = sy + groundY(sx, sz);
   P.sx[i] = sx;
   P.x[i] = sx;
   P.ox[i] = sx;
-  P.sy[i] = sy;
-  P.y[i] = sy;
-  P.oy[i] = sy;
+  P.sy[i] = gy;
+  P.y[i] = gy;
+  P.oy[i] = gy;
   P.sz[i] = sz;
   P.z[i] = sz;
   P.oz[i] = sz;
@@ -109,7 +111,7 @@ function fly(i: number, dt: number): boolean {
   P.oz[i] = P.z[i];
   P.x[i] = lerp(sx, tx, t);
   P.z[i] = lerp(sz, tz, t);
-  P.y[i] = lerp(P.sy[i], HIT_Y, t) + P.arc[i] * Math.sin(Math.PI * t);
+  P.y[i] = lerp(P.sy[i], groundY(tx, tz) + HIT_Y, t) + P.arc[i] * Math.sin(Math.PI * t);
   return pt >= 1;
 }
 

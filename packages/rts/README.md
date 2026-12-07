@@ -5,7 +5,7 @@ cells). Sim entry `@wc3dev/rts/sim` (no three / DOM): grid pathfinding, cell sha
 
 ```ts
 import { PlacementGhost } from '@wc3dev/rts';
-const ghost = new PlacementGhost(scene, { time: uniforms.uTime }); // each frame while placing:
+const ghost = new PlacementGhost(scene, { time: uniforms.uTime, ground? }); // each frame while placing:
 ghost.begin();
 ghost.model(key, () => makeModel(key), x, z, ok); // cached real model + glowing overlay
 ghost.inst(key, geo, mat, x, z, ok, ry); // instanced copies (wall drag lines)
@@ -24,8 +24,9 @@ if (astar.search(s, t, 40000)) walk(astar.cells(s, t, reuse)); // cells after s 
 nearestOpen(rules, c, 11, ok?); // nearest non-solid cell (passing ok) within 11 rings, or -1
 for (const [dx, dz] of DIRS4) visit(ix + dx, iz + dz); // straight neighbours +x, -x, +z, -z
 const regions = createGridRegions(rules); regions.update(); // regions.id[a] === regions.id[b]: b is reachable
-const k = line4(ax, az, bx, bz, xzPairs); // 4-connected cells a → b (wall drags)
-eachDiscCell(n, ix, iz, 9.5, (c) => claim(c)); // cells with dx² + dz² ≤ r², row by row
+const { id, size } = labelPatches(n, (c) => level[c]); // 4-connected equal-key patches (key < 0: none)
+line4(ax, az, bx, bz, xzPairs): count // 4-connected cells a → b; eachDiscCell(n, ix, iz, r, fn): dx² + dz² ≤ r²
+each4(n, c, fn), some4(n, c, pred), someAround(n, c, pred) // on-grid 4-neighbours; 3 × 3 block around c
 ```
 
 Unit orders (WC3): `ORDER_RULES[kind]` says whether a unit picks enemies itself (`acquire`) and walks (`walk`).

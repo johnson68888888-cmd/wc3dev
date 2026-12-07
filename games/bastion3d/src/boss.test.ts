@@ -45,7 +45,7 @@ test('boss: the slam kills a ranger in reach and damages a building next to it',
 
 test('boss: a soldier inside its body is pushed out', () => {
   freshGame(true);
-  const [bx, bz] = freeNear(-40, -40);
+  const [bx, bz] = freeNear(-12, -14);
   const i = spawnBoss(bx, bz);
   const s = uSpawn('ranger', bx, bz);
   s.x = bx + 0.5;

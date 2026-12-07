@@ -7,6 +7,7 @@ import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G, gameOver } from './game-state.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData } from './grid.ts';
+import { flatCells } from './heights.ts';
 import type { BuildingId } from './ids.ts';
 import { SR } from './sim-rng.ts';
 import { Z, ZSTATE, zEach, zSpawn } from './zombies.ts';
@@ -89,14 +90,21 @@ function zombieOnSpot(i: number): void {
     onSpot.blocked = true;
 }
 
+/** Why a footprint cell of this kind blocks a building. */
+const BLOCKED_BY: Record<number, string> = {
+  [CELL.tree]: '有树木',
+  [CELL.building]: '被占用',
+  [CELL.water]: '在水面上',
+  [CELL.cliff]: '在悬崖上',
+};
 /** Why `def` can't be placed at fp, or ''. */
 export function placeCheck(def: BuildingDef, fp: Footprint, ignoreCost = false): string {
   for (const c of fp.cells) {
     if (c < 0) return '超出地图';
-    if (gBlock[c] === CELL.tree) return '有树木';
-    if (gBlock[c] === CELL.building) return '被占用';
+    if (gBlock[c] !== CELL.free) return BLOCKED_BY[gBlock[c]] ?? '被占用';
     if (def.key !== 'cc' && !terrData[c]) return '不在领地内';
   }
+  if (!flatCells(fp.cells)) return '地面不平';
   onSpot.blocked = false;
   onSpot.x = fp.cx;
   onSpot.z = fp.cz;

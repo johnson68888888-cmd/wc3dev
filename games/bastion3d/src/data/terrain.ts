@@ -1,9 +1,10 @@
 // Terrain look (view only): ground grid, hills, ground shading, forest cells, wind, grass, roads, decorative rocks.
 import type { FieldGrid, Hills } from '@wc3dev/procgeo';
 
-/** Terrain grid (procgeo heightField), m: fine over the map (bumps of a few cm) and `inner` m past its edge,
- *  coarsening over the hills out to `out` m past it. */
-export const GROUND = { out: 144, inner: 4, step: 2, outerStep: 4 } as const;
+/** Terrain grid (procgeo heightField), m: one vertex per cell corner over the map and `inner` m past its edge
+ *  (cliffs are one cell wide), coarsening over the hills out to `out` m past it; the hills sink into the sea over
+ *  `seaFade` m past its shore. */
+export const GROUND = { out: 144, inner: 4, step: 1, outerStep: 4, seaFade: 24 } as const;
 /** The terrain grid around a map of half-size `half`. */
 export const groundGrid = (half: number): FieldGrid => ({
   half: half + GROUND.out,
@@ -16,11 +17,17 @@ export const groundGrid = (half: number): FieldGrid => ({
 const HILLS = { bump: 0.06, bumpK: 0.4, bumpOct: 2, from: 4, full: 74, hillK: 0.02, amp: 14, base: 7 } as const;
 /** The relief around a map of half-size `half`. */
 export const hillsFor = (half: number): Hills => ({ ...HILLS, from: half + HILLS.from, full: half + HILLS.full });
-/** Ground shading: territory tint (× `tint` + `lift`) and border line colour. */
+/** Ground shading: territory tint (× `tint` + `lift`) and border line colour; rock where the normal's y falls from
+ *  `steep[0]` to `steep[1]` (texture repeats per m `rockScale`); colour × `wet` from `wetFrom` m down to `wetTo`. */
 export const GROUND_LOOK = {
   tint: [0.75, 1, 1.45],
   lift: [0, 0.012, 0.03],
   line: [0.25, 0.6, 1.4],
+  steep: [0.8, 0.55],
+  rockScale: 0.3,
+  wet: 0.5,
+  wetFrom: -0.15,
+  wetTo: -0.6,
 } as const;
 
 export const FOREST_CELLS = {
@@ -35,13 +42,14 @@ export const FOREST_CELLS = {
   /** Eye distance (to the cell's bounds), m, beyond which trees use the coarse LOD. */
   farAt: 45,
   /** Distant ring outside the map: tries per m of map half-size, radius band from ringMin m past the map edge,
-   *  ringSpan m wide, stretched × ringStretch (corners fill), trees kept ringMargin m past the map edge, scale
-   *  ringScale + [0, ringScaleRange). */
+   *  ringSpan m wide, stretched × ringStretch (corners fill), trees kept ringMargin m past the map edge and
+   *  ringShore m from the sea, scale ringScale + [0, ringScaleRange). */
   ringTries: 27,
   ringMin: 4,
   ringSpan: 70,
   ringStretch: 1.15,
   ringMargin: 3,
+  ringShore: 6,
   ringScale: 0.8,
   ringScaleRange: 0.7,
 } as const satisfies Record<string, number>;
@@ -123,4 +131,24 @@ export const SITE = {
   ringWear: 0.75,
   blur: { wear: 1, contact: 1, forest: 2 },
   gain: { wear: 255, contact: 300, forest: 300 },
+} as const;
+
+/** Water surface at `y` m: `shallow` to `deep` colour as the depth goes 0 → `deepAt` m, opacity `alpha[0]` → `alpha[1]`
+ *  by `clearAt` m, a light rim within `foamAt` m of the shore; ripples of `ripple` slope at spatial frequencies
+ *  `rippleK` (per m) moving at `rippleRate` (rad / s), each gone `rippleFar` / k m from the eye (no shimmer far off);
+ *  roughness `rough`. */
+export const WATER_LOOK = {
+  y: -0.3,
+  shallow: [0.05, 0.11, 0.1],
+  deep: [0.01, 0.03, 0.05],
+  deepAt: 1.3,
+  alpha: [0.25, 0.92],
+  clearAt: 0.7,
+  foam: [0.16, 0.2, 0.2],
+  foamAt: 0.12,
+  ripple: 0.06,
+  rippleK: [0.9, 1.7, 2.9],
+  rippleRate: [1.1, 1.6, 2.3],
+  rippleFar: 60,
+  rough: 0.07,
 } as const;

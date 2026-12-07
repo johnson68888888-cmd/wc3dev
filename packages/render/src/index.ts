@@ -26,7 +26,7 @@ export {
   type PoolDef,
   pointPools,
 } from './particles.ts';
-export { type GroundPick, groundPicker } from './pick.ts';
+export { type GroundPick, groundPicker, type Relief } from './pick.ts';
 export { type GradeOpts, gradedPipeline } from './post.ts';
 export {
   type AutoQualityOptions,

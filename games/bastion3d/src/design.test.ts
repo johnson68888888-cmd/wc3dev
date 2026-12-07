@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { costText } from './cost-text.ts';
 import { BDEF, BLD_RULES, type BuildingDef, REPAIR_BASE, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
 import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from './data/game.ts';
-import { FOREST, GROVES } from './data/map.ts';
+import { FOREST, GROVES, RELIEF, WATER_GEN } from './data/map.ts';
 import { UDEF } from './data/units.ts';
 import { DAMAGE_FX } from './data/view.ts';
 import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
@@ -122,4 +122,6 @@ test('DESIGN.md wave rules match the wave tables', () => {
 
 test('DESIGN.md map rules match the map tables', () => {
   expect(md).toContain(`营地 ${FOREST.clearR} 米内没有树，${GROVES.r} 米处有 ${GROVES.count} 片保底树林`);
+  expect(md).toContain(`湖泊（只在低地、营地 ${WATER_GEN.lakeClear} 米外）`);
+  expect(md).toContain(`每层高 ${RELIEF.step} 米，营地 ${RELIEF.campR} 米内保持低地`);
 });

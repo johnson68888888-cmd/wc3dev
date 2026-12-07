@@ -12,6 +12,7 @@ import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey } from './data/buil
 import { BUILDING_FX, PLACE_VIEW } from './data/view.ts';
 import { G } from './game-state.ts';
 import { CELL, gBlock, HALF, N, terrData } from './grid.ts';
+import { groundY } from './heights.ts';
 import { showPlaceTip } from './hud/place-tip.tsx';
 import { buildMenu, hideTip, msg, refresh, SESSION } from './hud/state.ts';
 import { selectNone } from './picking.ts';
@@ -33,7 +34,7 @@ export const place = {
   fps: [] as PlaceFootprint[],
 };
 const RANGE = PLACE_VIEW.range;
-const ghost = new PlacementGhost(scene, { time: GU.uTime });
+const ghost = new PlacementGhost(scene, { time: GU.uTime, ground: groundY });
 const ghostModel = (key: BuildingKey): THREE.Object3D => {
   const g = modelFor(key);
   if (key === 'ballista') {
@@ -132,7 +133,7 @@ export function placeUpdate(): void {
   const fp = place.fps[0];
   if (fp && (def.range || def.key === 'saw')) {
     rangeRing.visible = true;
-    rangeRing.position.set(fp.cx, RANGE.y, fp.cz);
+    rangeRing.position.set(fp.cx, groundY(fp.cx, fp.cz) + RANGE.y, fp.cz);
     rangeRing.scale.setScalar(def.range || BLD_RULES.sawReach);
   } else rangeRing.visible = false;
   const trees = def.key === 'saw' && fp ? sawPreview(fp.cx, fp.cz) : -1;
@@ -145,7 +146,7 @@ function showSelectedRange(): void {
   const r = b?.alive && b.done ? (b.st.range ?? 0) : 0;
   rangeRing.visible = r > 0;
   if (!b || r <= 0) return;
-  rangeRing.position.set(b.x, RANGE.y, b.z);
+  rangeRing.position.set(b.x, groundY(b.x, b.z) + RANGE.y, b.z);
   rangeRing.scale.setScalar(r);
 }
 

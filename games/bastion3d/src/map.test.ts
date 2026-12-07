@@ -3,7 +3,7 @@
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { DORMANT } from './data/game.ts';
-import { BASE_SIZE, FOREST, MAP_SIZES, type MapSize, type MapSpec } from './data/map.ts';
+import { BASE_SIZE, DEFAULT_MAP, FOREST, MAP_SIZES, type MapSize, type MapSpec } from './data/map.ts';
 import { EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
@@ -22,7 +22,7 @@ const steps = (n: number): void => {
 const layout = (): string => trees.map((t) => t.c).join(',');
 
 test.each(SIZES)('a %s map: grid size, clear camp, forest border, waves from all four sides', (size) => {
-  newGame(1, 3, { seed: 11, size });
+  newGame(1, 3, { ...DEFAULT_MAP, seed: 11, size });
   expect(N).toBe(MAP_SIZES[size]);
   expect(trees.some((t) => Math.hypot(t.x, t.z) < FOREST.clearR - 1)).toBe(false);
   for (let x = -HALF; x < HALF; x += 5) expect(blockedAt(x + 0.5, HALF - 0.5)).toBe(true);
@@ -45,20 +45,20 @@ test('the same seed grows the same forest, another seed another one', () => {
     newGame(1, 1, m);
     return layout();
   };
-  const a = at({ seed: 5, size: 'small' });
-  const b = at({ seed: 6, size: 'small' });
-  expect(at({ seed: 5, size: 'small' })).toBe(a);
+  const a = at({ ...DEFAULT_MAP, seed: 5, size: 'small' });
+  const b = at({ ...DEFAULT_MAP, seed: 6, size: 'small' });
+  expect(at({ ...DEFAULT_MAP, seed: 5, size: 'small' })).toBe(a);
   expect(b).not.toBe(a);
 });
 
 test('loading a save puts its map back on the grid', () => {
-  const map: MapSpec = { seed: 77, size: 'large' };
+  const map: MapSpec = { seed: 77, size: 'large', water: 'sea', relief: 'highland' };
   newGame(1, 4, map);
   steps(40);
   const s = saveGame();
   const hash = stateHash();
   const forest = layout();
-  newGame(1, 4, { seed: 1, size: 'small' });
+  newGame(1, 4, { ...DEFAULT_MAP, seed: 1, size: 'small' });
   loadGame(s);
   expect(MAP).toEqual(map);
   expect(N).toBe(MAP_SIZES.large);

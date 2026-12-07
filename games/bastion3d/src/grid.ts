@@ -1,15 +1,14 @@
-// Map grid shared by sim and view: map size and seed, cell occupancy, forest layout (numbers: data/map.ts),
-// territory, sliding collision. No three / DOM.
-import { fbm3, hypot, noise3, rng, smooth, TAU } from '@wc3dev/core';
-import { DEFAULT_MAP, FOREST, GROVES, MAP_SIZES, type MapSpec } from './data/map.ts';
+// Map grid shared by sim and view: map spec and size, cell occupancy, levels and heights, the forest list, territory,
+// sliding collision. No three / DOM; map-gen.ts lays a map out.
+import { DEFAULT_MAP, MAP_SIZES, type MapSpec } from './data/map.ts';
 
-// Map dimensions and per-cell arrays: replaced by genMap (live bindings; hot code binds them to locals per call).
+// Map dimensions and per-cell arrays: replaced by allocGrid (live bindings; hot code binds them to locals per call).
 /** Cells per map edge (1 m each); HALF = N / 2; NN = N * N. */
 export let N = 0;
 export let HALF = 0;
 export let NN = 0;
 /** gBlock values. */
-export const CELL = { free: 0, tree: 1, building: 2 } as const;
+export const CELL = { free: 0, tree: 1, building: 2, water: 3, cliff: 4 } as const;
 /** CELL per cell */
 export let gBlock = new Uint8Array(0);
 /** building id on the cell, -1 if none */
@@ -18,6 +17,10 @@ export let gBld = new Int32Array(0);
 export let gClaim = new Int32Array(0);
 /** 255 where the player may build */
 export let terrData = new Uint8Array(0);
+/** cliff level per cell (0 low ground, water) */
+export let gLevel = new Uint8Array(0);
+/** ground height at the cell, m: level × RELIEF.step, between on ramps, below 0 under water */
+export let gHeight = new Float32Array(0);
 /** The map on the grid now. */
 export const MAP: { -readonly [K in keyof MapSpec]: MapSpec[K] } = { ...DEFAULT_MAP };
 /** Bumped by the sim: ver on footprint changes, terrVer on territory, wallVer on any wall change, mapVer on a new
@@ -83,66 +86,15 @@ export interface Tree {
   s: number;
   rot: number;
 }
-/** Forest layout of the map (genMap); the view instances meshes from it. */
+/** Forest layout of the map (map-gen.ts); the view instances meshes from it. */
 export const trees: Tree[] = [];
 
-/** Tree at (x, z)? Consumes `r` only for the lone-tree roll, exactly as the layout was first generated. */
-function forestAt(r: () => number, x: number, z: number): boolean {
-  const F = FOREST;
-  const d = hypot(x, z);
-  const e = Math.max(Math.abs(x), Math.abs(z));
-  // the offsets only pick a patch of noise, like a seed
-  const f =
-    fbm3(x * F.freq + 31, 0, z * F.freq - 17, F.octaves) + F.detail * noise3(x * F.detailFreq, 3, z * F.detailFreq);
-  let th = F.threshold - F.denser * smooth(F.denseFrom, F.denseTo, d);
-  if (d < F.clearR) th = Number.POSITIVE_INFINITY;
-  else if (d < F.edgeR) th += (F.edgeR - d) * F.edgeRamp;
-  let tree = f > th;
-  if (!tree && d > F.loneFrom && r() < F.loneOdds) tree = true;
-  return tree || e > HALF - F.border;
-}
-function addTree(r: () => number, c: number, x: number, z: number, pineOdds: number, sRange: number): void {
-  gBlock[c] = CELL.tree;
-  trees.push({
-    x: x + (r() - 0.5) * FOREST.jitter,
-    z: z + (r() - 0.5) * FOREST.jitter,
-    c,
-    dead: r() >= pineOdds,
-    s: FOREST.minScale + r() * sRange,
-    rot: r() * TAU,
-  });
-}
-function genForests(): void {
-  const r = rng(MAP.seed);
-  for (let iz = 0; iz < N; iz++) {
-    for (let ix = 0; ix < N; ix++) {
-      const x = cx2w(ix);
-      const z = cx2w(iz);
-      if (forestAt(r, x, z)) addTree(r, iz * N + ix, x, z, FOREST.pineOdds, FOREST.scaleRange);
-    }
-  }
-  for (let k = 0; k < GROVES.count; k++) {
-    const a = (k * TAU) / GROVES.count + GROVES.angle;
-    grove(r, Math.cos(a) * GROVES.r, Math.sin(a) * GROVES.r);
-  }
-}
-/** A roughly round clump of trees around (gx, gz) on the open cells. */
-function grove(r: () => number, gx: number, gz: number): void {
-  // ±4 cells: one roll per cell of this square, so widening it would move every later tree
-  for (let iz = -4; iz <= 4; iz++) {
-    for (let ix = -4; ix <= 4; ix++) {
-      if (ix * ix + iz * iz > GROVES.r2 + r() * GROVES.r2Vary) continue;
-      const c = cellIdx(gx + ix, gz + iz);
-      if (c < 0 || gBlock[c]) continue;
-      addTree(r, c, cellX(c), cellZ(c), GROVES.pineOdds, GROVES.scaleRange);
-    }
-  }
-}
 /** Same spec as the map on the grid now? */
-export const isMap = (m: MapSpec): boolean => m.seed === MAP.seed && m.size === MAP.size;
+export const isMap = (m: MapSpec): boolean =>
+  m.seed === MAP.seed && m.size === MAP.size && m.water === MAP.water && m.relief === MAP.relief;
 
-/** Lays out a new map: sizes the grid for `m` and grows its forest; every cell is tree or free. */
-export function genMap(m: MapSpec): void {
+/** Sizes the grid for `m` with every cell free and level, no trees (map-gen.ts lays the map out). */
+export function allocGrid(m: MapSpec): void {
   Object.assign(MAP, m);
   N = MAP_SIZES[m.size];
   HALF = N / 2;
@@ -151,8 +103,7 @@ export function genMap(m: MapSpec): void {
   gBld = new Int32Array(NN).fill(-1);
   gClaim = new Int32Array(NN).fill(-1);
   terrData = new Uint8Array(NN);
+  gLevel = new Uint8Array(NN);
+  gHeight = new Float32Array(NN);
   trees.length = 0;
-  genForests();
-  LAYOUT.mapVer++;
 }
-genMap(DEFAULT_MAP);

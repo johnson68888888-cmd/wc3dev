@@ -4,6 +4,7 @@ import { aimMatrix, setInstance, showInstances, uploadFirst } from '@wc3dev/rend
 import { attribute, length, mix, positionGeometry, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { OVERLAYS } from './data/view.ts';
+import { groundY } from './heights.ts';
 import { P, PROJ_MAX } from './projectiles.ts';
 import { camera, scene } from './render.ts';
 
@@ -111,7 +112,7 @@ export function blobBegin(): void {
 }
 export function blobPush(x: number, z: number, r: number): void {
   if (blobN >= BLOB_MAX) return;
-  setInstance(blobMesh, blobN++, x, BLOB.y, z, 0, r * 2, 1, r * 2);
+  setInstance(blobMesh, blobN++, x, groundY(x, z) + BLOB.y, z, 0, r * 2, 1, r * 2);
 }
 export function blobEnd(): void {
   showInstances(blobMesh, blobN);

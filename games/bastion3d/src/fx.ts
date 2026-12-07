@@ -7,6 +7,7 @@ import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { IMPACT } from './data/fx.ts';
 import { stepFlames } from './flames.ts';
+import { groundY } from './heights.ts';
 import { M } from './materials.ts';
 import { R, stepParticles } from './particles.ts';
 import { scene } from './render.ts';
@@ -18,8 +19,9 @@ const dustRings = new ShockRings(IMPACT.rings, DUST_RING);
 scene.add(hotRings.mesh, dustRings.mesh);
 /** Dust ring (and a hot inner ring unless `hot` is false). */
 export function fxShock(x: number, z: number, size: number, hot = true): void {
-  if (hot) hotRings.fire(x, HOT.y, z, size, HOT.life);
-  dustRings.fire(x, DUST.y, z, size * DUST.scale, DUST.life);
+  const g = groundY(x, z);
+  if (hot) hotRings.fire(x, g + HOT.y, z, size, HOT.life);
+  dustRings.fire(x, g + DUST.y, z, size * DUST.scale, DUST.life);
 }
 
 const flashes = new FlashLights(FLASH);
@@ -29,10 +31,10 @@ export function fxFlash(x: number, y: number, z: number, power: number): void {
 }
 
 /** Rocks and splinters thrown up from (x, z). */
-const debris = new Debris(blobGeo(lumpy(1, 0.7, 0.9, 0.4, 2), 10, 8), M.rock, DEBRIS.max, R);
+const debris = new Debris(blobGeo(lumpy(1, 0.7, 0.9, 0.4, 2), 10, 8), M.rock, DEBRIS.max, R, undefined, groundY);
 scene.add(debris.mesh);
 export function fxDebris(x: number, z: number, n: number, spd = 6, size = 0.15): void {
-  debris.burst(x, DEBRIS.y, z, n, spd, size * DEBRIS.s0, size * DEBRIS.s1, DEBRIS.life);
+  debris.burst(x, groundY(x, z) + DEBRIS.y, z, n, spd, size * DEBRIS.s0, size * DEBRIS.s1, DEBRIS.life);
 }
 
 /** Ground cracks at (x, z): cycles through the ground shader's impact slots. */
@@ -71,7 +73,7 @@ export function fxDecal(x: number, z: number, s: number): void {
   decalMesh.count = Math.min(decalI, DECAL_MAX);
   decalMesh.visible = true;
   const [a0, a1] = DECAL.aspect;
-  setInstance(decalMesh, i, x, DECAL.y, z, R() * TAU, s, 1, s * (a0 + R() * (a1 - a0)));
+  setInstance(decalMesh, i, x, groundY(x, z) + DECAL.y, z, R() * TAU, s, 1, s * (a0 + R() * (a1 - a0)));
   uploadItem(decalMesh.instanceMatrix, i);
   (decalBorn.array as Float32Array)[i] = GU.uTime.value;
   uploadItem(decalBorn, i);

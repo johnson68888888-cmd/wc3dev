@@ -160,8 +160,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/noise.ts` TSL noise: snoise, fbm, hash22, voronoiEdge.
 - `packages/render/src/particles.test.ts` particle pools: emit ring, gravity / drag / floor, fade, live count.
 - `packages/render/src/particles.ts` Points pools: instanced soft sprites, emit, radial burst, directed jet, stepPoints (no allocation); pointPools from a table.
-- `packages/render/src/pick.test.ts` groundPicker: centre picks the looked-at point (raised plane too); misses return null.
-- `packages/render/src/pick.ts` `groundPicker(camera, y)`: point on a horizontal plane under a window point, no allocation.
+- `packages/render/src/pick.test.ts` groundPicker: centre picks the looked-at point (raised plane too); misses return null; first relief hit.
+- `packages/render/src/pick.ts` `groundPicker(camera, y, relief?)`: ground point under a window point (plane, or marched height field), no allocation.
 - `packages/render/src/post.ts` gradedPipeline: MSAA scene pass, bloom, grade (saturation, tint, vignette, grain).
 - `packages/render/src/quality.test.ts` Quality governor: step down, median, probe up at vsync, ban doubling, renderer wiring.
 - `packages/render/src/quality.ts` autoQuality: median frame time steps render scale and detail down, probes back up.
@@ -182,14 +182,14 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/rts/src/orders.ts` WC3 unit orders: ORDER_RULES (acquire / walk per kind), patrol legs, arrival, lost target.
 - `packages/rts/src/orders.test.ts` Vitest: patrol turns around, move / attack end in stop, a lost target stops the unit.
 - `packages/rts/src/sim.ts` sim entry `@wc3dev/rts/sim` (no three / DOM).
-- `packages/rts/src/grid-shapes.test.ts` Vitest: line4 connectivity / cap, eachDiscCell order and clipping.
-- `packages/rts/src/grid-shapes.ts` cell sets: line4 (4-connected line between cells), eachDiscCell.
+- `packages/rts/src/grid-shapes.test.ts` Vitest: line4 connectivity / cap, eachDiscCell order and clipping, neighbour helpers.
+- `packages/rts/src/grid-shapes.ts` cell sets: line4 (4-connected line between cells), eachDiscCell, each4 / some4 / someAround.
 - `packages/rts/src/grid8.ts` grid rules, 8-way steps without corner cutting, nearest open cell.
 - `packages/rts/src/flow-field.ts` multi-source Dijkstra flow field (distance and next cell to the nearest source).
 - `packages/rts/src/grid-astar.ts` grid A* over non-solid cells, octile heuristic.
 - `packages/rts/src/grid-path.test.ts` Vitest: flow field costs / corners / canonical ties, A* paths, nearest open cell.
 - `packages/rts/src/grid-regions.test.ts` Vitest: region labels (4-connected, walls split), nearestOpen filter.
-- `packages/rts/src/grid-regions.ts` connected regions of non-solid cells: reachability before a search.
+- `packages/rts/src/grid-regions.ts` connected regions of non-solid cells: reachability before a search; labelPatches (equal-key patches).
 - `packages/sfx/README.md` @wc3dev/sfx API and example.
 - `packages/sfx/package.json` @wc3dev/sfx package manifest.
 - `packages/sfx/src/index.ts` public API.
@@ -279,10 +279,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/gallery.ts` Dev console: `__gallery()` lays out every model variant, `__view` fixes the camera, `__shot`.
 - `games/bastion3d/src/game.ts` game flow: economy ticks, win check, new game.
 - `games/bastion3d/src/game-state.ts` game state `G` (resources, wave clock, win / lose); a leaf every sim module imports.
+- `games/bastion3d/src/forest-gen.ts` forest of a new map (noise woods, lone trees, edge, groves) and trails into cut-off clearings.
 - `games/bastion3d/src/grass.ts` instanced grass tufts (GRASS) that sway and collapse where buildings trample the ground.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
-- `games/bastion3d/src/grid.ts` map grid (cells and their CELL occupancy, forest layout, territory, layout version, flow-field dirty flags, sliding collision); no three / DOM.
-- `games/bastion3d/src/ground.ts` ground mesh and TSL material: splat-blended baked layers, contact AO, boss cracks, territory; groundH.
+- `games/bastion3d/src/grid.ts` map grid (cells: CELL occupancy, cliff level, height; trees, territory, layout version, flow-field dirty flags, sliding collision); no three / DOM.
+- `games/bastion3d/src/heights.ts` ground height: corner heights from the cells, groundY (bilinear), flatCells; no three / DOM.
+- `games/bastion3d/src/ground.ts` ground mesh and TSL material: splat-blended baked layers, cliff rock, wet shore, contact AO, boss cracks, territory; groundH.
 - `games/bastion3d/src/hud/actions.ts` HUD / hotkey actions: speed, sound, call wave, train, repair, upgrade, demolish, build menu, orders, select all / one kind, groups, focus.
 - `games/bastion3d/src/hud/card-pages.ts` command card pages: orders, building actions (train, repair, upgrade, demolish), build menu, idle.
 - `games/bastion3d/src/hud/group-bar.tsx` Preact control group bar above the selection panel: key and size of each group; click recalls.
@@ -306,6 +308,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/invariants.test.ts` Vitest: long games under random commands keep zombies, grid, buildings and stock consistent.
 - `games/bastion3d/src/interp.test.ts` Vitest: previous-step poses (render interpolation) follow their entity.
 - `games/bastion3d/src/main.ts` init, HUD mount, frame loop (fixed steps + rendering), debug handle.
+- `games/bastion3d/src/map-gen.ts` genMap: grid, sea, cliff levels, water, cliffs, ramps, stranded plateaus, heights, forest.
 - `games/bastion3d/src/map.test.ts` Vitest: every map size / seed is playable, same spec same forest, saves keep the map.
 - `games/bastion3d/src/materials.ts` shared materials (M): boss surfaces, triplanar surfaces (triMat); SURF_MAT: all surfaces in one.
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
@@ -318,6 +321,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
 - `games/bastion3d/src/projectiles.test.ts` Vitest: arrows follow a target whose row moved, never hit its row's next zombie.
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival, kill credit to the shooter.
+- `games/bastion3d/src/ramps.ts` ramps cut into straight cliffs: first to join walkable patches, then more per plateau size.
+- `games/bastion3d/src/relief.ts` highland cliff levels from noise (smoothed, small patches merged), cliff cells, stranded plateaus sink.
 - `games/bastion3d/src/render.ts` renderer, night stage, detail levels / autoQuality, post (bloom, grade, vignette, grain).
 - `games/bastion3d/src/repair.test.ts` Vitest: repair cost and time, half speed under attack, wall runs, repair-all order.
 - `games/bastion3d/src/repair.ts` repairs: cost from invested cost and missing hp, wall runs, repair over time.
@@ -345,6 +350,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/test-fixtures.ts` helpers for rule tests and selftest: freshGame, runSim, freeNear, findSpot, wallRing.
 - `games/bastion3d/src/tower-model.ts` watchtower model by level: timber frame, platform and roof, level 2 / 3 extras.
 - `games/bastion3d/src/tree-geo.ts` tree geometry: fir trunks with alpha-card branch whorls, bare dead tree.
+- `games/bastion3d/src/terrain.test.ts` Terrain rules: cliffs and ramps, plateaus reachable, water / cliff / slope refuse buildings, coast spawns.
 - `games/bastion3d/src/trees.ts` forest (instanced firs with swaying foliage, dead trees, distant pine ring) and rocks.
 - `games/bastion3d/src/tri-mat.ts` triplanar node material over baked array-texture layers (per-layer metalness / glow).
 - `games/bastion3d/src/uniforms.ts` shared TSL uniforms (GU): time, boss rage, ground impact slots, territory display.
@@ -355,6 +361,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/upgrade.test.ts` Vitest: tower levels (keeping the damage fraction), wall runs to stone (as money allows), demolish refunds.
 - `games/bastion3d/src/upgrade.ts` building levels and upgrades, palisade runs to stone (levels in data/buildings.ts).
 - `games/bastion3d/src/wall-models.ts` wall geometry and instanced meshes, rebuilt when walls change.
+- `games/bastion3d/src/water-view.ts` water surface (TSL): ripples, depth colour and opacity over a bed-height texture, shore foam.
+- `games/bastion3d/src/waters.ts` sea side and lakes of a new map, beds sinking from the shore, inland distance to the sea.
 - `games/bastion3d/src/waves.test.ts` Wave rules: size by difficulty, mix, sides and spawn edge, the warning, final wave with the boss, victory.
 - `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival.
 - `games/bastion3d/src/wind.ts` wind sway offset shared by the tree and grass shaders (WIND look in data/terrain.ts).

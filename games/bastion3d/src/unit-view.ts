@@ -10,6 +10,7 @@ import { inView } from './camera.ts';
 import { crowdMat } from './crowd-mat.ts';
 import { UNIT_VIEW } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
+import { groundY } from './heights.ts';
 import { scene } from './render.ts';
 import { sel, selZombieRow } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
@@ -26,7 +27,7 @@ const marker = new THREE.Mesh(
 marker.visible = false;
 scene.add(marker);
 export function fxMarker(x: number, z: number): void {
-  marker.position.set(x, MARK.y, z);
+  marker.position.set(x, groundY(x, z) + MARK.y, z);
   markerT = 0;
   marker.visible = true;
 }
@@ -87,14 +88,16 @@ function enemyRingUpdate(a: number): void {
   const i = sel.z ? selZombieRow(sel.z) : -1;
   enemyRing.visible = i >= 0;
   if (i < 0) return;
-  enemyRing.position.set(lerp(Z.px[i], Z.x[i], a), RING.y, lerp(Z.pz[i], Z.z[i], a));
+  const x = lerp(Z.px[i], Z.x[i], a);
+  const z = lerp(Z.pz[i], Z.z[i], a);
+  enemyRing.position.set(x, groundY(x, z) + RING.y, z);
   enemyRing.scale.setScalar(ZT[Z.type[i]].rad * Z.sc[i] * UNIT_VIEW.enemyRing.perRad);
 }
 let ringN = 0;
 /** Selection ring of radius scale `r` at (x, z), while the pool has room. */
 function ring(x: number, z: number, r: number): void {
   if (ringN >= RING_MAX) return;
-  setInstance(ringMesh, ringN++, x, RING.y, z, 0, r);
+  setInstance(ringMesh, ringN++, x, groundY(x, z) + RING.y, z, 0, r);
 }
 
 /** Per display frame (dt real seconds, a = loop.alpha): soldier crowds, selection rings, order marker. */
@@ -113,15 +116,16 @@ export function uRender(dt: number, a: number): void {
 function uDraw(s: Soldier, a: number, lag: number): void {
   const x = lerp(s.px, s.x, a);
   const z = lerp(s.pz, s.z, a);
-  if (!inView(x, 1, z, UNIT_VIEW.seen)) return;
+  if (!inView(x, z, UNIT_VIEW.seen)) return;
   const t = s.def.tint;
   const shooting = s.mode === ANIM.attack;
   const mt = Math.max(0, (shooting ? Math.min(s.shotT, UNIT_VIEW.shotHold) : s.mt) - lag);
   blobPush(x, z, UNIT_VIEW.blob);
   const cr = solCrowds[s.def.key];
   const m = cr.next;
+  const y = groundY(x, z);
   m.x = x;
-  m.y = 0;
+  m.y = y;
   m.z = z;
   m.yaw = lerpAngle(s.pyaw, s.yaw, a);
   m.s = s.def.sc;
@@ -134,6 +138,6 @@ function uDraw(s: Soldier, a: number, lag: number): void {
   m.b = t[2];
   cr.add();
   if (!s.alive) return;
-  if (s.hp < s.def.hp) hpPush(x, UNIT_VIEW.barY, z, UNIT_VIEW.barW, s.hp / s.def.hp);
+  if (s.hp < s.def.hp) hpPush(x, y + UNIT_VIEW.barY, z, UNIT_VIEW.barW, s.hp / s.def.hp);
   if (sel.units.has(s)) ring(x, z, 1);
 }

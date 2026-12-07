@@ -11,6 +11,7 @@ import { BUILDING_FX, DAMAGE_FX } from './data/view.ts';
 import { addFlame, type Flame, removeFlame } from './flames.ts';
 import { G } from './game-state.ts';
 import { LAYOUT } from './grid.ts';
+import { groundY } from './heights.ts';
 import { FX, fxDust, fxSparks, R } from './particles.ts';
 import { scene } from './render.ts';
 import { sel } from './selection.ts';
@@ -127,7 +128,8 @@ export function bView(dt: number): void {
 }
 function viewOne(b: Building, v: BuildingView, dt: number): void {
   const def = b.def;
-  v.group.position.set(b.x, b.done ? 0 : -def.h * (1 - b.prog) * BUILDING_FX.sink, b.z);
+  const g = groundY(b.x, b.z);
+  v.group.position.set(b.x, g - (b.done ? 0 : def.h * (1 - b.prog) * BUILDING_FX.sink), b.z);
   if (!b.done) {
     const d = BUILDING_FX.siteDust;
     if (R() < dt * d.rate) fxDust(b.x + (R() - 0.5) * def.w, b.z + (R() - 0.5) * def.w, 1, d.spd, d.size);
@@ -142,38 +144,44 @@ function viewOne(b: Building, v: BuildingView, dt: number): void {
     removeFlame(v.fire);
     v.fire = null;
   }
-  if (b.rep > 0 && R() < dt * SPARKS.rate && inView(b.x, 1, b.z, def.w)) {
+  if (b.rep > 0 && R() < dt * SPARKS.rate && inView(b.x, b.z, def.w)) {
     const a = def.w * SPARKS.area;
-    const y = def.h * (SPARKS.yMin + R() * SPARKS.yRange);
+    const y = g + def.h * (SPARKS.yMin + R() * SPARKS.yRange);
     fxSparks(b.x + (R() - 0.5) * a, y, b.z + (R() - 0.5) * a, SPARKS.n, SPARKS.spd);
   }
   if (f >= DAMAGE_FX.smoke) return;
-  smoke(b, v, f, dt);
+  smoke(b, v, f, dt, g);
   if (f < DAMAGE_FX.ignite && !v.fire) {
     const { area, y, size, perW } = BUILDING_FX.fire;
     const a = def.w * area;
     v.fire = addFlame(v.group, (R() - 0.5) * a, def.h * y, (R() - 0.5) * a, size + perW * def.w);
   }
 }
-function smoke(b: Building, v: BuildingView, f: number, dt: number): void {
+function smoke(b: Building, v: BuildingView, f: number, dt: number, g: number): void {
   v.smokeT -= dt;
   if (v.smokeT > 0) return;
   v.smokeT = SMOKE.every + f * SMOKE.everyPerHp;
   const a = b.def.w * SMOKE.area;
-  jet(FX.smoke, b.x + (R() - 0.5) * a, b.def.h * SMOKE.y, b.z + (R() - 0.5) * a, 0, 1, 0, 1, SMOKE.jet);
+  jet(FX.smoke, b.x + (R() - 0.5) * a, g + b.def.h * SMOKE.y, b.z + (R() - 0.5) * a, 0, 1, 0, 1, SMOKE.jet);
 }
 /** Walls have no per-building model; repairs still spark. */
 function wallSparks(b: Building, dt: number): void {
-  if (b.rep <= 0 || R() >= dt * SPARKS.wallRate || !inView(b.x, 1, b.z, 1)) return;
+  if (b.rep <= 0 || R() >= dt * SPARKS.wallRate || !inView(b.x, b.z, 1)) return;
   const a = SPARKS.area;
-  fxSparks(b.x + (R() - 0.5) * a, SPARKS.wallY, b.z + (R() - 0.5) * a, SPARKS.n, SPARKS.spd);
+  fxSparks(b.x + (R() - 0.5) * a, groundY(b.x, b.z) + SPARKS.wallY, b.z + (R() - 0.5) * a, SPARKS.n, SPARKS.spd);
 }
 export function bRenderBars(): void {
   const bar = BUILDING_FX.bar;
   for (const b of BLD) {
     if (!b.alive) continue;
     if ((b.hp < b.mhp && (G.time - b.hitT < bar.hitT || !b.done || b.rep > 0)) || sel.bs.has(b))
-      hpPush(b.x, b.def.h + bar.y, b.z, Math.min(bar.max, bar.size + b.def.w * bar.perW), b.hp / b.mhp);
+      hpPush(
+        b.x,
+        groundY(b.x, b.z) + b.def.h + bar.y,
+        b.z,
+        Math.min(bar.max, bar.size + b.def.w * bar.perW),
+        b.hp / b.mhp,
+      );
   }
 }
 /** View of a building (tests): model group, turret and fire, or undefined. */

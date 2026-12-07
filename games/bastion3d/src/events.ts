@@ -1,7 +1,7 @@
 // Simulation events: sim code emits numbers here; present.ts turns them into effects, sounds and messages.
 import { createEvents } from '@wc3dev/core';
 
-/** Event kinds. Payload per kind: (x, y, z, v, id); unused fields are 0. */
+/** Event kinds. Payload per kind: (x, y, z, v, id); unused fields are 0; y is above the ground. */
 export const E = {
   /** x, z */
   zombieWake: 1,

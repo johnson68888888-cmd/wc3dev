@@ -1,0 +1,120 @@
+// Forest layout of a new map (numbers: data/map.ts): seeded noise woods, lone trees, the solid edge, groves near
+// the camp; trails into open ground the trees cut off. Only free cells outside the kept-clear mask (ramps) grow
+// trees. No three / DOM.
+import { fbm3, hypot, noise3, rng, smooth, TAU } from '@wc3dev/core';
+import { each4, labelPatches } from '@wc3dev/rts/sim';
+import { FOREST, GROVES } from './data/map.ts';
+import { CELL, cellIdx, cellX, cellZ, gBlock, HALF, MAP, N, NN, trees } from './grid.ts';
+
+/** Where the seed puts the map on the layout noise. */
+interface Patch {
+  readonly ox: number;
+  readonly oz: number;
+}
+
+/** Tree at (x, z)? Consumes `r` only for the lone-tree roll. */
+function forestAt(r: () => number, p: Patch, x: number, z: number): boolean {
+  const F = FOREST;
+  const d = hypot(x, z);
+  const e = Math.max(Math.abs(x), Math.abs(z));
+  const nx = x + p.ox;
+  const nz = z + p.oz;
+  const f = fbm3(nx * F.freq, 0, nz * F.freq, F.octaves) + F.detail * noise3(nx * F.detailFreq, 3, nz * F.detailFreq);
+  let th = F.threshold - F.denser * smooth(F.denseFrom, F.denseTo, d);
+  if (d < F.clearR) th = Number.POSITIVE_INFINITY;
+  else if (d < F.edgeR) th += (F.edgeR - d) * F.edgeRamp;
+  let tree = f > th;
+  if (!tree && d > F.loneFrom && r() < F.loneOdds) tree = true;
+  return tree || e > HALF - F.border;
+}
+function addTree(r: () => number, c: number, x: number, z: number, pineOdds: number, sRange: number): void {
+  gBlock[c] = CELL.tree;
+  trees.push({
+    x: x + (r() - 0.5) * FOREST.jitter,
+    z: z + (r() - 0.5) * FOREST.jitter,
+    c,
+    dead: r() >= pineOdds,
+    s: FOREST.minScale + r() * sRange,
+    rot: r() * TAU,
+  });
+}
+/** Grows the map's forest on free cells where `keep` is 0. */
+export function genForests(keep: Uint8Array): void {
+  const r = rng(MAP.seed);
+  const p: Patch = { ox: r() * 512, oz: r() * 512 };
+  for (let iz = 0; iz < N; iz++) {
+    for (let ix = 0; ix < N; ix++) {
+      const c = iz * N + ix;
+      if (gBlock[c] !== CELL.free || keep[c]) continue;
+      const x = cellX(c);
+      const z = cellZ(c);
+      if (forestAt(r, p, x, z)) addTree(r, c, x, z, FOREST.pineOdds, FOREST.scaleRange);
+    }
+  }
+  for (let k = 0; k < GROVES.count; k++) {
+    const a = (k * TAU) / GROVES.count + GROVES.angle;
+    grove(r, keep, Math.cos(a) * GROVES.r, Math.sin(a) * GROVES.r);
+  }
+}
+/** A roughly round clump of trees around (gx, gz) on the open cells. */
+function grove(r: () => number, keep: Uint8Array, gx: number, gz: number): void {
+  // ±4 cells: one roll per cell of this square, so widening it would move every later tree
+  for (let iz = -4; iz <= 4; iz++) {
+    for (let ix = -4; ix <= 4; ix++) {
+      if (ix * ix + iz * iz > GROVES.r2 + r() * GROVES.r2Vary) continue;
+      const c = cellIdx(gx + ix, gz + iz);
+      if (c < 0 || gBlock[c] || keep[c]) continue;
+      addTree(r, c, cellX(c), cellZ(c), GROVES.pineOdds, GROVES.scaleRange);
+    }
+  }
+}
+
+/** Fells the fewest trees that join every open pocket over FOREST.pocket cells to the camp's ground: each
+ *  pocket's first cell reached from the camp traces its trail back. */
+export function openPockets(): void {
+  const { id, size } = labelPatches(N, (c) => (gBlock[c] === CELL.free ? 0 : -1));
+  const home = id[cellIdx(0, 0)];
+  const prev = trails(id, home);
+  const first = new Map<number, number>();
+  for (const c of prev.order) {
+    const p = id[c];
+    if (p >= 0 && p !== home && size[p] > FOREST.pocket && !first.has(p)) first.set(p, c);
+  }
+  const felled = new Set<number>();
+  for (const end of first.values())
+    for (let c = end; c >= 0; c = prev.from[c])
+      if (gBlock[c] === CELL.tree) {
+        gBlock[c] = CELL.free;
+        felled.add(c);
+      }
+  if (felled.size) trees.splice(0, trees.length, ...trees.filter((t) => !felled.has(t.c)));
+}
+
+/** 0-1 BFS from the camp's patch over free (cost 0) and tree (cost 1) cells: the cells in the order reached, and
+ *  where each was reached from (-1: the camp, -2: never). */
+function trails(id: Int32Array, home: number): { order: number[]; from: Int32Array } {
+  const from = new Int32Array(NN).fill(-2);
+  const queue = new Int32Array(2 * NN + 2);
+  const order: number[] = [];
+  let head = NN;
+  let tail = NN;
+  for (let c = 0; c < NN; c++)
+    if (id[c] === home) {
+      from[c] = -1;
+      queue[tail++] = c;
+    }
+  let at = 0;
+  const step = (o: number): void => {
+    const b = gBlock[o];
+    if (from[o] !== -2 || (b !== CELL.free && b !== CELL.tree)) return;
+    from[o] = at;
+    if (b === CELL.free) queue[--head] = o;
+    else queue[tail++] = o;
+  };
+  while (head < tail) {
+    at = queue[head++];
+    order.push(at);
+    each4(N, at, step);
+  }
+  return { order, from };
+}

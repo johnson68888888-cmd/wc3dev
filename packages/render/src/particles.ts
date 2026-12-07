@@ -22,6 +22,10 @@ export interface Points {
   readonly sprite: THREE.Sprite;
 }
 
+/** Ground height at (x, z): particles and debris stop on it (`floor` is above it). */
+export type Ground = (x: number, z: number) => number;
+const flat: Ground = () => 0;
+
 /** Motion and fade of one pool. */
 export interface Motion {
   grav?: number;
@@ -157,7 +161,7 @@ export function jet(
 }
 
 /** Integrates one live particle and updates its fade and size (size 0 once faded out). */
-function stepOne(ps: Points, i: number, dt: number, o: Required<Motion>, t: number): void {
+function stepOne(ps: Points, i: number, dt: number, o: Required<Motion>, t: number, ground: Ground): void {
   ps.life[i] -= dt;
   const k = i * 3;
   const q = i * 4;
@@ -175,8 +179,9 @@ function stepOne(ps: Points, i: number, dt: number, o: Required<Motion>, t: numb
     v[k + c] *= dr;
     p[q + c] += v[k + c] * dt;
   }
-  if (p[q + 1] < o.floor) {
-    p[q + 1] = o.floor;
+  const floor = o.floor + ground(p[q], p[q + 2]);
+  if (p[q + 1] < floor) {
+    p[q + 1] = floor;
     v[k + 1] *= -0.25;
     v[k] *= 0.6;
     v[k + 2] *= 0.6;
@@ -200,12 +205,12 @@ function removeRow(ps: Points, i: number): void {
 
 /** Advances every live particle, drops the dead; draws and uploads the live rows only. `t` = seconds (swirl phase).
  *  No allocations. */
-export function stepPoints(ps: Points, dt: number, o: Required<Motion>, t: number): void {
+export function stepPoints(ps: Points, dt: number, o: Required<Motion>, t: number, ground: Ground = flat): void {
   if (!ps.live && !ps.sprite.visible) return;
   let i = 0;
   while (i < ps.live) {
     if (ps.life[i] <= 0) removeRow(ps, i);
-    else stepOne(ps, i++, dt, o, t);
+    else stepOne(ps, i++, dt, o, t, ground);
   }
   const n = ps.live;
   ps.sprite.count = n;
@@ -241,7 +246,7 @@ export interface PointPools<K extends string> {
   step(dt: number, t: number): void;
 }
 
-export function pointPools<K extends string>(defs: Readonly<Record<K, PoolDef>>): PointPools<K> {
+export function pointPools<K extends string>(defs: Readonly<Record<K, PoolDef>>, ground = flat): PointPools<K> {
   const group = new THREE.Group();
   const list = (Object.entries(defs) as [K, PoolDef][]).map(([k, d]) => {
     const ps = makePoints(d.n, new THREE.Color(...d.color), d.blending);
@@ -250,7 +255,7 @@ export function pointPools<K extends string>(defs: Readonly<Record<K, PoolDef>>)
   });
   const pools = Object.fromEntries(list.map(([k, ps]) => [k, ps])) as Record<K, Points>;
   const step = (dt: number, t: number): void => {
-    for (const [, ps, o] of list) stepPoints(ps, dt, o, t);
+    for (const [, ps, o] of list) stepPoints(ps, dt, o, t, ground);
   };
   return { pools, group, step };
 }

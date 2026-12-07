@@ -1,6 +1,8 @@
-// Debris: a pool of tumbling chunks thrown out radially, bouncing on y = 0, in one InstancedMesh (one draw call).
+// Debris: a pool of tumbling chunks thrown out radially, bouncing on the ground (y = 0 unless given), in one
+// InstancedMesh (one draw call).
 import * as THREE from 'three/webgpu';
 import { showInstances } from './instance.ts';
+import type { Ground } from './particles.ts';
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -27,14 +29,23 @@ export class Debris {
   private readonly chunks: Chunk[];
   private readonly rng: () => number;
   private readonly grav: number;
+  private readonly ground: Ground;
   private next = 0;
   /** Seconds until every chunk is gone; then `step` does nothing (the mesh is hidden, nothing uploads). */
   private busy = 0;
 
-  /** `rng` in [0, 1); `grav`: m/s². */
-  constructor(geo: THREE.BufferGeometry, mat: THREE.Material, n: number, rng: () => number, grav = 16) {
+  /** `rng` in [0, 1); `grav`: m/s²; chunks bounce on `ground`. */
+  constructor(
+    geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    n: number,
+    rng: () => number,
+    grav = 16,
+    ground: Ground = () => 0,
+  ) {
     this.rng = rng;
     this.grav = grav;
+    this.ground = ground;
     this.mesh = new THREE.InstancedMesh(geo, mat, n);
     this.mesh.castShadow = true;
     // chunks fly anywhere; the instanced bounds would go stale
@@ -84,8 +95,9 @@ export class Debris {
     d.v.y -= this.grav * dt;
     d.p.addScaledVector(d.v, dt);
     d.r.addScaledVector(d.w, dt);
-    if (d.p.y < d.s * 0.5) {
-      d.p.y = d.s * 0.5;
+    const floor = this.ground(d.p.x, d.p.z) + d.s * 0.5;
+    if (d.p.y < floor) {
+      d.p.y = floor;
       d.v.y *= BOUNCE;
       d.v.x *= SKID;
       d.v.z *= SKID;

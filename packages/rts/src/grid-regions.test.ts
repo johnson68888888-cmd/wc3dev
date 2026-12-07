@@ -1,6 +1,7 @@
-// Vitest: region labels of non-solid cells (diagonal gaps do not connect, relabel after edits), nearestOpen filter.
+// Vitest: region labels of non-solid cells (diagonal gaps do not connect, relabel after edits), nearestOpen filter,
+// patches.
 import { expect, it } from 'vitest';
-import { createGridRegions } from './grid-regions.ts';
+import { createGridRegions, labelPatches } from './grid-regions.ts';
 import { nearestOpen } from './grid8.ts';
 
 /** '.' free, '#' solid; cell(x, z) = z * n + x. */
@@ -35,4 +36,14 @@ it('relabels after an edit and nearestOpen can keep to one region', () => {
   g.block[g.cell(1, 4)] = 0;
   r.update();
   expect(r.id[g.cell(2, 2)]).toBe(r.id[g.cell(0, 2)]);
+});
+
+it('labels 4-connected patches of equal keys and counts them, skipping negative keys', () => {
+  // 0 0 1
+  // 1 0 1
+  // 1 -1 0
+  const keys = [0, 0, 1, 1, 0, 1, 1, -1, 0];
+  const { id, size } = labelPatches(3, (c) => keys[c]);
+  expect([...id]).toEqual([0, 0, 1, 2, 0, 1, 2, -1, 3]);
+  expect(size).toEqual([3, 2, 2, 1]);
 });

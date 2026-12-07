@@ -85,7 +85,7 @@ export function siteMap(): void {
 export function siteUpdate(blds: readonly Building[] = []): void {
   trampled(blds);
   blurInto(_sA, tramp, SITE.blur.wear);
-  for (let c = 0; c < NN; c++) _sA[c] = gBlock[c] !== CELL.free ? 1 : 0;
+  for (let c = 0; c < NN; c++) _sA[c] = gBlock[c] === CELL.tree || gBlock[c] === CELL.building ? 1 : 0;
   blurInto(_sA, contact, SITE.blur.contact);
   const { gain } = SITE;
   for (let z = 0; z < N; z++)

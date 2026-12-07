@@ -7,6 +7,7 @@ import { BINDINGS } from './data/bindings.ts';
 import { CAMERA, SHADOW_BOX, SHAKE } from './data/view.ts';
 import { REDUCED } from './env.ts';
 import { HALF } from './grid.ts';
+import { groundY, RELIEF_SPAN } from './heights.ts';
 import { camera, canvas, moon, stage } from './render.ts';
 
 export const CAM = {
@@ -115,16 +116,17 @@ function lightsFollow(): void {
   stage.follow(CAM.tx, 0, CAM.tz);
 }
 
-const pickGround = groundPicker(camera);
-/** Ground (y = 0) point under screen point (sx, sy), or null when the ray misses. */
+const pickGround = groundPicker(camera, 0, { at: groundY, span: RELIEF_SPAN });
+/** Ground point under screen point (sx, sy), or null when the ray misses. */
 export function groundAt(sx: number, sy: number, out = new THREE.Vector3()): THREE.Vector3 | null {
   return pickGround(sx, sy, out);
 }
 const _proj = new THREE.Vector3();
 const _screen: [number, number, number] = [0, 0, 0];
-/** Screen x, y (CSS px) and depth (> 1 behind the camera) of a world point; the array is reused. */
-export function toScreen(x: number, y: number, z: number): [number, number, number] {
-  _proj.set(x, y, z).project(camera);
+/** Screen x, y (CSS px) and depth (> 1 behind the camera) of the point `dy` above the ground at (x, z); the array is
+ *  reused. */
+export function toScreen(x: number, dy: number, z: number): [number, number, number] {
+  _proj.set(x, groundY(x, z) + dy, z).project(camera);
   _screen[0] = ((_proj.x + 1) / 2) * innerWidth;
   _screen[1] = ((1 - _proj.y) / 2) * innerHeight;
   _screen[2] = _proj.z;
@@ -138,9 +140,9 @@ export function frustumUpdate(): void {
   viewFrustum.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
 }
 const _sph = new THREE.Sphere();
-/** Whether a sphere is (partly) on screen this frame. */
-export function inView(x: number, y: number, z: number, r: number): boolean {
-  _sph.center.set(x, y, z);
+/** Whether a sphere of radius r, 1 m above the ground at (x, z), is (partly) on screen this frame. */
+export function inView(x: number, z: number, r: number): boolean {
+  _sph.center.set(x, groundY(x, z) + 1, z);
   _sph.radius = r;
   return viewFrustum.intersectsSphere(_sph);
 }

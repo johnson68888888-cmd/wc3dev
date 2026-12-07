@@ -1,15 +1,24 @@
-// Map layout numbers: map sizes, the default map, and the forest (density, the camp clearing, lone trees, groves).
+// Map layout numbers: map sizes and terrain choices, the default map, the forest (density, the camp clearing, lone
+// trees, groves), highland relief and water.
 // Any change here moves trees, so saves and replays of an older layout no longer match.
 
 /** Map edge in cells (1 m each), camp in the middle; even, so the 2 m zombie hash tiles it. */
 export const MAP_SIZES = { small: 144, medium: 192, large: 256 } as const satisfies Record<string, number>;
 export type MapSize = keyof typeof MAP_SIZES;
-/** What the player picks for a game: the map seed (forest, sleeping groups, rocks) and the size. */
+/** Water on the map: none, lakes, or a sea along one side. */
+const WATERS = ['none', 'lakes', 'sea'] as const;
+type Water = (typeof WATERS)[number];
+/** Relief: flat, or highland plateaus (two cliff levels) reached by ramps. */
+const RELIEFS = ['flat', 'highland'] as const;
+type Relief = (typeof RELIEFS)[number];
+/** What the player picks for a game: the map seed (forest, relief, water, sleeping groups, rocks), size, terrain. */
 export interface MapSpec {
   readonly seed: number;
   readonly size: MapSize;
+  readonly water: Water;
+  readonly relief: Relief;
 }
-export const DEFAULT_MAP: MapSpec = { seed: 2026, size: 'medium' };
+export const DEFAULT_MAP: MapSpec = { seed: 2026, size: 'medium', water: 'none', relief: 'flat' };
 /** The map size every distance in data/game.ts was tuned on: counts that fill the map scale with its area. */
 export const BASE_SIZE = MAP_SIZES.medium;
 
@@ -37,6 +46,8 @@ export const FOREST = {
   border: 3.5,
   /** a tree stands within ± jitter / 2 m of its cell centre */
   jitter: 0.5,
+  /** open ground cut off by trees and larger than `pocket` cells gets a trail (fewest trees felled) to the camp */
+  pocket: 30,
   /** a tree is a pine at these odds (else bare and dead), scaled minScale + 0..scaleRange */
   pineOdds: 0.82,
   minScale: 0.62,
@@ -53,4 +64,43 @@ export const GROVES = {
   r2Vary: 6,
   pineOdds: 0.85,
   scaleRange: 0.45,
+} as const satisfies Record<string, number>;
+
+/** Highland relief; distances are metres. Levels: 1 where the layout noise exceeds `t1`, 2 above `t2`; the noise
+ *  drops by `campDrop` from `campR` m out to `campR - campFade` (the camp stays low). Levels are smoothed by
+ *  `smooth` 3×3 majority passes; patches under `minArea` cells take their surroundings' level. A cell above a lower
+ *  neighbour is a cliff, `step` m high. Ramps cross straight cliffs: `rampHalf` cells each side of the centre line,
+ *  `rampLen` cells up and down from the cliff cell; one per `rampPer` plateau cells (at least one), `rampGap` m
+ *  apart. */
+export const RELIEF = {
+  step: 2.4,
+  freq: 0.028,
+  octaves: 3,
+  t1: 0.1,
+  t2: 0.34,
+  campR: 44,
+  campFade: 16,
+  campDrop: 0.8,
+  smooth: 2,
+  minArea: 140,
+  rampHalf: 1,
+  rampLen: 2,
+  rampPer: 1200,
+  rampGap: 18,
+} as const satisfies Record<string, number>;
+
+/** Water layout; distances are metres. Lakes: where the lake noise exceeds `lakeT`, beyond `lakeClear` m from the
+ *  camp; lakes under `minLake` cells dry up. Sea: along one side (seeded), its shore `seaFrom` × map edge in from
+ *  that edge ± `seaWobble` m. The bed sinks `depthPer` m per cell from the shore, down to `maxDepth`. */
+export const WATER_GEN = {
+  lakeFreq: 0.03,
+  lakeOctaves: 3,
+  lakeT: 0.26,
+  lakeClear: 36,
+  minLake: 30,
+  seaFrom: 0.2,
+  seaWobble: 7,
+  seaFreq: 0.035,
+  depthPer: 0.45,
+  maxDepth: 1.8,
 } as const satisfies Record<string, number>;

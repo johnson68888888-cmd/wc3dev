@@ -177,12 +177,15 @@ export const PLACE_VIEW = {
   zombiePickY: 0.6,
   terrFade: 8,
 } as const;
-/** Minimap: redrawn every `redraw` s; terrain RGB per cell; marker colours and sizes in minimap pixels; the camera
- * view outline clamps to ± `viewClamp` m. */
+/** Minimap: redrawn every `redraw` s; terrain RGB per cell (open ground × (1 + `perLevel` × cliff level)); marker
+ * colours and sizes in minimap pixels; the camera view outline clamps to ± `viewClamp` m. */
 export const MINIMAP = {
   redraw: 0.25,
   tree: [16, 40, 22],
   open: [34, 30, 24],
+  water: [22, 44, 62],
+  cliff: [62, 58, 52],
+  perLevel: 0.35,
   territory: 'rgba(255,170,80,0.10)',
   woodWall: '#8a6a44',
   stoneWall: '#a9a6a0',

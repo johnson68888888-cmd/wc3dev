@@ -1,15 +1,19 @@
-// Ground mesh (per map) and material (TSL): splat-blended baked layers, contact AO, boss-slam cracks, territory tint.
+// Ground mesh (per map) and material (TSL): splat-blended baked layers, rock on cliffs, wet beds, contact AO,
+// boss-slam cracks, territory tint.
+import { smooth } from '@wc3dev/core';
 import { heightField, hillsH } from '@wc3dev/procgeo';
 import { crackGlow, impactCracks, opaque, sstep } from '@wc3dev/render';
 import {
   abs,
   cameraViewMatrix,
   clamp,
+  int,
   max,
   mix,
   normalize,
   normalWorldGeometry,
   positionWorld,
+  select,
   smoothstep,
   step,
   texture,
@@ -18,24 +22,29 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { TX } from './bake.ts';
-import { GROUND_LOOK, groundGrid, hillsFor } from './data/terrain.ts';
+import { SURF, SURF_NAMES, TX } from './bake.ts';
+import { GROUND, GROUND_LOOK, groundGrid, hillsFor } from './data/terrain.ts';
 import { HALF } from './grid.ts';
+import { groundY } from './heights.ts';
 import { scene } from './render.ts';
 import { mapUV, siteTex, terrTex } from './site.ts';
 import { SPLAT_W, splatTex } from './splat.ts';
 import { GU, IMPACTS } from './uniforms.ts';
+import { inland } from './waters.ts';
 
 type F = THREE.Node<'float'>;
 type V2 = THREE.Node<'vec2'>;
 type V3 = THREE.Node<'vec3'>;
 type V4 = THREE.Node<'vec4'>;
 
+const ROCK = SURF_NAMES.indexOf('rock');
+
 let hills = hillsFor(HALF);
-/** Terrain height: flat playable map, hills rising beyond it. */
+/** Terrain height: the map's relief (heights.ts), hills rising beyond it except over the sea. */
 export function groundH(x: number, z: number): number {
   const e = Math.max(Math.abs(x), Math.abs(z));
-  return hillsH(x, z, e, hills);
+  const land = smooth(-GROUND.seaFade, 0, inland(x, z));
+  return groundY(x, z) + hillsH(x, z, e, hills) * land;
 }
 
 const xz = positionWorld.xz;
@@ -55,6 +64,14 @@ function layer(acc: [V4, V4], a: V4, n: V4, w: F): [V4, V4] {
   const t = clamp(w.sub(0.5).mul(2.6).add(a.a.sub(acc[0].a).mul(1.6)).add(0.5), 0, 1).mul(step(0.001, w));
   return [mix(acc[0], a, t), mix(acc[1], n, t)];
 }
+/** Rock on steep ground (cliffs): the surface rock layer projected along the face's main horizontal axis. */
+function cliffRock(acc: [V4, V4]): [V4, V4] {
+  const wn = normalWorldGeometry;
+  const pw = positionWorld;
+  const uv = select(abs(wn.x).greaterThan(abs(wn.z)), pw.zy, pw.xy).mul(GROUND_LOOK.rockScale);
+  const steep = smoothstep(GROUND_LOOK.steep[0], GROUND_LOOK.steep[1], wn.y);
+  return layer(acc, texture(SURF.alb, uv).depth(int(ROCK)), texture(SURF.nrm, uv).depth(int(ROCK)), steep);
+}
 function layers(): [V4, V4] {
   const rot = (x: number, y: number, s: number, o: number): V2 => vec2(dotXZ(x, y), dotXZ(-y, x)).mul(s).add(o);
   let acc = twoScale(TX.dirt, xz.mul(0.27), rot(0.8, 0.6, 0.083, 0.31));
@@ -69,7 +86,7 @@ function layers(): [V4, V4] {
   const m = tex(TX.mud, 0.19);
   acc = layer(acc, m[0], m[1], max(sp.g, wear.mul(0.35).mul(sp.b.oneMinus())));
   const c = tex(TX.cobble, 0.55);
-  return layer(acc, c[0], c[1], sp.b);
+  return cliffRock(layer(acc, c[0], c[1], sp.b));
 }
 function dotXZ(a: number, b: number): F {
   return xz.x.mul(a).add(xz.y.mul(b));
@@ -80,6 +97,7 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   const [acc, accN] = layers().map((n) => n.toVar());
   let col: V3 = acc.rgb.mul(acc.rgb).mul(sp.a.mul(0.36).add(0.82));
   col = col.mul(mix(1, 0.45, st.g.mul(inMapE)));
+  col = col.mul(mix(1, GROUND_LOOK.wet, smoothstep(GROUND_LOOK.wetFrom, GROUND_LOOK.wetTo, positionWorld.y)));
   const hit = impactCracks(col, xz, GU.uTime, IMPACTS).toVar();
   const terr = texture(terrTex, mapUV(xz)).r;
   const show = GU.uShowTerr;

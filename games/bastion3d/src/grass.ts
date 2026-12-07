@@ -22,6 +22,7 @@ import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { GRASS, WIND } from './data/terrain.ts';
 import { CELL, cellIdx, gBlock, HALF } from './grid.ts';
+import { groundY } from './heights.ts';
 import { onDetail, scene } from './render.ts';
 import { mapUV, siteTex } from './site.ts';
 import { splatAt } from './splat.ts';
@@ -39,9 +40,10 @@ function tuftGeo(): THREE.BufferGeometry {
   return mergeGeometries(q);
 }
 
-/** Per tuft: aAt = (x, z, scale, yaw), aCol = (r, g, b, height scale); room for GRASS.max. */
+/** Per tuft: aAt = (x, z, scale, yaw), aCol = (r, g, b, height scale), aY = ground height; room for GRASS.max. */
 const aAt = new THREE.InstancedBufferAttribute(new Float32Array(GRASS.max * 4), 4);
 const aCol = new THREE.InstancedBufferAttribute(new Float32Array(GRASS.max * 4), 4);
+const aY = new THREE.InstancedBufferAttribute(new Float32Array(GRASS.max), 1);
 /** Tufts of the map on the grid; returns how many. */
 function tufts(seed: number): number {
   const r = rng(seed + 5);
@@ -55,7 +57,7 @@ function tufts(seed: number): number {
     const cc = cellIdx(x, z);
     if (
       cc < 0 ||
-      gBlock[cc] === CELL.tree ||
+      (gBlock[cc] !== CELL.free && gBlock[cc] !== CELL.building) ||
       g < GRASS.minGrass + r() * GRASS.grassRange ||
       splatAt(x, z, 2) > GRASS.maxCobble
     )
@@ -64,10 +66,11 @@ function tufts(seed: number): number {
     const a = r() * TAU;
     const v = 0.75 + 0.5 * ((a * 3.1) % 1);
     aAt.setXYZW(n, x, z, s, a);
+    aY.setX(n, groundY(x, z));
     aCol.setXYZW(n, v * 1.05, v, v * 0.8, 0.8 + 0.4 * ((a * 5.3) % 1));
     n++;
   }
-  aAt.needsUpdate = aCol.needsUpdate = true;
+  aAt.needsUpdate = aCol.needsUpdate = aY.needsUpdate = true;
   return n;
 }
 
@@ -84,7 +87,8 @@ function grassPosition(): THREE.Node<'vec3'> {
   const q = vec3(p.x.mul(flat).add(w.x), p.y.mul(keep), p.z.mul(flat).add(w.z)).mul(vec3(at.z, at.z.mul(sy), at.z));
   const c = cos(at.w);
   const s = sin(at.w);
-  return vec3(c.mul(q.x).add(s.mul(q.z)).add(at.x), q.y, s.negate().mul(q.x).add(c.mul(q.z)).add(at.y));
+  const y = q.y.add(attribute<'float'>('aY', 'float'));
+  return vec3(c.mul(q.x).add(s.mul(q.z)).add(at.x), y, s.negate().mul(q.x).add(c.mul(q.z)).add(at.y));
 }
 
 function grassMat(): THREE.MeshStandardNodeMaterial {
@@ -108,6 +112,7 @@ function grassMat(): THREE.MeshStandardNodeMaterial {
 const geo = instancedGeo(tuftGeo());
 geo.setAttribute('aAt', aAt);
 geo.setAttribute('aCol', aCol);
+geo.setAttribute('aY', aY);
 geo.instanceCount = 0;
 let tuftCount = 0;
 let thin = 1;

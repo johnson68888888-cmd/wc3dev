@@ -7,7 +7,8 @@ import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { EV } from './events.ts';
 import { computeFlow, flowInit } from './flow.ts';
 import { freshState, G, gameOver } from './game-state.ts';
-import { CELL, FLOW, gBld, gBlock, gClaim, genMap, isMap, LAYOUT, NN } from './grid.ts';
+import { CELL, FLOW, gBld, gBlock, gClaim, isMap, LAYOUT, N, NN } from './grid.ts';
+import { genMap } from './map-gen.ts';
 import { P } from './projectiles.ts';
 import { seedSim } from './sim-rng.ts';
 import { uClear, uSpawn } from './units.ts';
@@ -55,7 +56,7 @@ function winCheck(): void {
 
 /** Puts map `m` on the grid (a no-op when it is there already) and sizes the systems that index it. */
 export function useMap(m: MapSpec): void {
-  if (isMap(m)) return;
+  if (N > 0 && isMap(m)) return;
   genMap(m);
   flowInit();
   zGridInit();

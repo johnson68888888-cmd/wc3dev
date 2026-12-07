@@ -59,8 +59,10 @@ export type PlacementGhostOpts = {
   maxCells?: number;
   ok?: Rgb;
   bad?: Rgb;
-  /** height of the footprint cells */
+  /** height of the footprint cells above the ground */
   y?: number;
+  /** ground height at (x, z); flat y = 0 if not given */
+  ground?: (x: number, z: number) => number;
 };
 
 /**
@@ -70,6 +72,7 @@ export type PlacementGhostOpts = {
 export class PlacementGhost {
   readonly #scene: THREE.Object3D;
   readonly #y: number;
+  readonly #ground: (x: number, z: number) => number;
   readonly #maxCells: number;
   readonly #ok: THREE.Color;
   readonly #bad: THREE.Color;
@@ -85,6 +88,7 @@ export class PlacementGhost {
     const time = o.time ?? uniform(0);
     this.#scene = scene;
     this.#y = o.y ?? 0.05;
+    this.#ground = o.ground ?? (() => 0);
     this.#maxCells = o.maxCells ?? 400;
     this.#ok = new THREE.Color(...(o.ok ?? OK_RGB));
     this.#bad = new THREE.Color(...(o.bad ?? BAD_RGB));
@@ -110,7 +114,7 @@ export class PlacementGhost {
   /** One footprint square of the given size centred on (x, z). */
   cell(x: number, z: number, size: number, ok: boolean): void {
     if (this.#nCells >= this.#maxCells) return;
-    setInstance(this.#cells, this.#nCells, x, this.#y, z, 0, size * 0.98, 1, size * 0.98);
+    setInstance(this.#cells, this.#nCells, x, this.#ground(x, z) + this.#y, z, 0, size * 0.98, 1, size * 0.98);
     this.#cells.setColorAt(this.#nCells, ok ? this.#ok : this.#bad);
     this.#nCells++;
   }
@@ -124,7 +128,7 @@ export class PlacementGhost {
       this.#scene.add(m.group);
     }
     m.group.visible = true;
-    m.group.position.set(x, 0, z);
+    m.group.position.set(x, this.#ground(x, z), z);
     m.group.rotation.y = ry;
     for (const ov of m.over) ov.material = ok ? this.#overOk : this.#overBad;
     return m.group;
@@ -138,8 +142,9 @@ export class PlacementGhost {
       this.#insts.set(key, v);
     }
     if (v.n >= v.max) return;
-    setInstance(v.base, v.n, x, 0, z, ry);
-    setInstance(v.over, v.n, x, 0, z, ry);
+    const y = this.#ground(x, z);
+    setInstance(v.base, v.n, x, y, z, ry);
+    setInstance(v.over, v.n, x, y, z, ry);
     v.over.setColorAt(v.n, ok ? this.#ok : this.#bad);
     v.n++;
   }

@@ -11,6 +11,7 @@ import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from './data/view.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { FPIV } from './fatty-model.ts';
 import { G } from './game-state.ts';
+import { groundY } from './heights.ts';
 import { camera, detail, scene } from './render.ts';
 import { SIM_HZ } from './sim.ts';
 import { MAXZ, Z, ZSTATE } from './zombies.ts';
@@ -66,11 +67,12 @@ function zDraw(i: number): void {
   const type = Z.type[i];
   const x = lerp(Z.px[i], Z.x[i], a);
   const z = lerp(Z.pz[i], Z.z[i], a);
-  if (!inView(x, 1, z, SEEN)) return;
+  if (!inView(x, z, SEEN)) return;
   const mt = Math.max(0, Z.mt[i] - fv.lag);
   const dead = Z.state[i] === ZSTATE.dying;
   // big corpses sink into the ground after lying a while
-  const y = dead && type === ZTYPE.fat ? -Math.max(0, mt - SINK_AFTER) * SINK : 0;
+  const g = groundY(x, z);
+  const y = g - (dead && type === ZTYPE.fat ? Math.max(0, mt - SINK_AFTER) * SINK : 0);
   const d2 = (x - fv.cx) ** 2 + fv.cy2 + (z - fv.cz) ** 2;
   const cr = pickCrowd(type, ZGEO[type].length > 1 && Z.vr[i] > 0.5 ? 1 : 0, d2);
   if (!dead || mt < SINK_AFTER) blobPush(x, z, ZT[type].rad * BLOB * Z.sc[i]);
@@ -90,5 +92,5 @@ function zDraw(i: number): void {
   m.b = Z.tint[k + 2];
   cr.add();
   if (!dead && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < BAR_T)
-    hpPush(x, barY[type] * Z.sc[i], z, barW[type], Z.hp[i] / Z.mhp[i]);
+    hpPush(x, g + barY[type] * Z.sc[i], z, barW[type], Z.hp[i] / Z.mhp[i]);
 }

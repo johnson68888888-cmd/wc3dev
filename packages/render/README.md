@@ -2,7 +2,7 @@
 WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / rage are passed in as nodes.
 ```ts
 rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl: WebGL 2 ok
-fitWindow(renderer, camera) // canvas + camera aspect follow the window; groundPicker(camera, y = 0)(cx, cy, out)
+groundPicker(camera, y = 0, relief?: { at(x, z), span: { lo, hi } })(cx, cy, out) // ground under a client point
 warmUp(scene, () => post.render()): number  // before the loop: draw once with all but lights shown, unculled
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // frame loop; then __ready
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same);
@@ -18,14 +18,13 @@ surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise surfac
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, fog, env, hemi, shadowed moon, key light, sky dome (follows the camera); numbers: STAGE table
 gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?, vignette?, grain? }): RenderPipeline
-new ShockRings(n, RingLook /* HOT_RING, DUST_RING */, segments?) // .mesh; fire(x, y, z, size, life), step(dt)
-new FlashLights({ n, color, range, decay }) // .group; fire(x, y, z, power), step(dt): pooled point lights
-new Debris(geo, mat, n, rng, grav?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
+new ShockRings(n, HOT_RING | DUST_RING, segs?).mesh, new FlashLights({ n, color, range, decay }).group: fire, step(dt)
+new Debris(geo, mat, n, rng, grav?, ground?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
 new Flames(time, max, w, h) // .mesh; push(x, y, z, s, seed, eye) per flame, end(): 1 draw; SPARKS / EMBERS pool defs
 new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow?, shadowLayer? }) // .group; add(key)
   // → slot, set(slot, m4), remove(slot), update() per frame; shadowLayer: a merged shadow proxy per model there
 mergeLayers(parts, Map<mat, layer>, layeredMat, attr): ModelPart[] // layered parts → one part, per-vertex layer
-pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, fadeIn?, peak?, swirl? } } })
+pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, fadeIn?, peak?, swirl? } } }, ground?)
   // → { pools, group, step(dt, t) }; emit(pools.k, x, y, z, vx, vy, vz, life, size): soft sprites, one draw each
   // burst(pool, x, y, z, n, BurstShape, spd?, size?, life?): radial puff; jet(pool, x, y, z, dx, dy, dz, n, JetShape)
 autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, levels? }): { quality, frame(ms), pin }
@@ -35,6 +34,7 @@ new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[
   // variant parts: variants[i] only; SHADOW_LAYER + castShadow: shadow-only; .dispose() keeps shared geo / mats
 const renderer = await rendererOrStop(canvas, loadingEl);
 const { scene, camera, follow } = nightStage(renderer, uTime, STAGE); // each frame: follow(x, 0, z)
+fitWindow(renderer, camera); // canvas + camera aspect follow the window
 const post = gradedPipeline(renderer, scene, camera, { time: uTime });
 runFrames(renderer, () => post.render(), { scale: autoQuality(renderer) });
 ```

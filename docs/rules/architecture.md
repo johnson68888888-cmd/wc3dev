@@ -74,3 +74,5 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
   the same.
 - Map-sized data: grids are module `let` exports reassigned on a new map (ES live bindings, no getters on hot paths);
   views keep their materials and size textures for the largest map, so a map change rebuilds data, not shaders.
+- Terrain height lives in the sim (cell heights, a corner-height field, `groundY(x, z)`) so rules (flat ground to build,
+  projectile arcs) and views agree. Event y, `inView` and `toScreen` are heights above the ground; views add groundY.
