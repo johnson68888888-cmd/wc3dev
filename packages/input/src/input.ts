@@ -179,8 +179,9 @@ class DomInput<A extends string> implements Input<A> {
   private key(e: KeyboardEvent): void {
     if (isEditable(e.target)) return;
     this.keysDown.add(e.code);
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (this.fireKeyLike(`key:${e.code}`, 0, e.shiftKey)) e.preventDefault();
+    if (e.repeat || e.altKey) return;
+    const trigger: Trigger = e.ctrlKey || e.metaKey ? `key:Ctrl+${e.code}` : `key:${e.code}`;
+    if (this.fireKeyLike(trigger, 0, e.shiftKey)) e.preventDefault();
   }
 
   private fireKeyLike(trigger: Trigger, wheel: number, shift: boolean): boolean {

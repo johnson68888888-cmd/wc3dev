@@ -16,6 +16,7 @@ const BINDINGS = {
   cancel: ['key:Escape', 'mouse:right:press'],
   zoom: ['wheel'],
   up: ['key:KeyW'],
+  store: ['key:Ctrl+KeyW'],
 } as const satisfies Bindings;
 type Action = keyof typeof BINDINGS;
 
@@ -119,6 +120,16 @@ describe('createInput keys and wheel', () => {
     win.dispatchEvent(key('keydown', 'Escape', { target: field }));
     win.dispatchEvent(key('keydown', 'Escape', { ctrlKey: true }));
     expect(log).toHaveLength(1);
+  });
+
+  it('Ctrl (or ⌘) + key fires the Ctrl+ binding instead of the plain one; Alt combinations fire nothing', () => {
+    input.on({ store: (g) => log.push(`store:${g.shift}`), up: () => log.push('up') });
+    const ctrl = key('keydown', 'KeyW', { ctrlKey: true });
+    win.dispatchEvent(ctrl);
+    win.dispatchEvent(key('keydown', 'KeyW', { metaKey: true, shiftKey: true }));
+    win.dispatchEvent(key('keydown', 'KeyW', { altKey: true }));
+    expect(log).toEqual(['store:false', 'store:true']);
+    expect(ctrl.defaultPrevented).toBe(true);
   });
 
   it('wheel deltas are in pixels whatever the delta mode', () => {

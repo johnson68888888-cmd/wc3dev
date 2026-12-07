@@ -48,6 +48,9 @@ class GestureRecognizer implements Recognizer {
   private readonly g = newGesture();
   private cur: Track | null = null;
   private readonly pinch: Pinch = { a: null, b: null, d: 1, ang: 0, mx: 0, my: 0 };
+  /** The last tap (trigger, press time, point, count), for double taps; `taps` is the count the next fire reports. */
+  private readonly lastTap = { trigger: '', t: 0, x: 0, y: 0, n: 0 };
+  private taps = 1;
 
   private readonly emit: (g: Gesture) => void;
   private readonly opts: GestureOptions;
@@ -122,7 +125,7 @@ class GestureRecognizer implements Recognizer {
       this.endPinch(left && this.tracks.has(left.id) ? left : null);
       return;
     }
-    if (t.state === 'pending') this.fire(t, name(t, 'tap'), 'once', t.x, t.y);
+    if (t.state === 'pending') this.tap(t);
     else if (t.state === 'drag') this.fire(t, name(t, 'drag'), 'end', t.x, t.y);
   }
 
@@ -144,8 +147,24 @@ class GestureRecognizer implements Recognizer {
     }
   }
 
+  /** Tap, counting quick repeats near the same spot. */
+  private tap(t: Track): void {
+    const L = this.lastTap;
+    const trigger = name(t, 'tap');
+    const near = hypot(t.x - L.x, t.y - L.y) <= this.opts.tapPx[t.device] * 2;
+    L.n = L.n && L.trigger === trigger && t.t0 - L.t <= this.opts.doubleTapMs && near ? L.n + 1 : 1;
+    L.trigger = trigger;
+    L.t = t.t0;
+    L.x = t.x;
+    L.y = t.y;
+    this.taps = L.n;
+    this.fire(t, trigger, 'once', t.x, t.y);
+    this.taps = 1;
+  }
+
   private fire(t: Track, trigger: GestureTrigger, phase: Phase, px: number, py: number): void {
     this.set(t, trigger, phase, t.x, t.y, px, py);
+    this.g.taps = this.taps;
     this.g.x0 = t.x0;
     this.g.y0 = t.y0;
     this.g.afterPinch = t.afterPinch;
@@ -164,6 +183,7 @@ class GestureRecognizer implements Recognizer {
     g.scale = 1;
     g.rotate = 0;
     g.wheel = 0;
+    g.taps = 1;
   }
 
   private send(): void {

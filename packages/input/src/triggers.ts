@@ -5,6 +5,7 @@ export type MouseButton = 'left' | 'middle' | 'right';
 export type MouseTrigger = `mouse:${MouseButton}:${'press' | 'tap' | 'drag'}`;
 export type TouchTrigger = `touch:${'press' | 'tap' | 'drag' | 'longpress' | 'pinch'}`;
 export type GestureTrigger = MouseTrigger | TouchTrigger;
+/** `key:<KeyboardEvent.code>`; `key:Ctrl+<code>` fires with Ctrl (or ⌘) held instead of the plain one. */
 export type KeyTrigger = `key:${string}`;
 /** Anything an action can be bound to: a pointer gesture, a key or the wheel. */
 export type Trigger = GestureTrigger | KeyTrigger | 'wheel';
@@ -29,6 +30,8 @@ export interface Gesture {
   /** Wheel: vertical delta in pixels. */
   wheel: number;
   shift: boolean;
+  /** Tap: 1, or 2, 3 … for quick repeats at the same spot (double click / double tap); 1 for everything else. */
+  taps: number;
   /** Touch drag that continues with the finger left over from a pinch. */
   afterPinch: boolean;
   /** Ignore the rest of this pointer's gesture (e.g. a press that already placed a building). */
@@ -39,8 +42,14 @@ export interface GestureOptions {
   /** Movement in CSS px before a press turns into a drag. */
   tapPx: Record<Device, number>;
   longPressMs: number;
+  /** Most time from one tap's press to the next one's for them to count as a double tap. */
+  doubleTapMs: number;
 }
-export const GESTURE_DEFAULTS: GestureOptions = { tapPx: { mouse: 6, touch: 12 }, longPressMs: 450 };
+export const GESTURE_DEFAULTS: GestureOptions = {
+  tapPx: { mouse: 6, touch: 12 },
+  longPressMs: 450,
+  doubleTapMs: 350,
+};
 
 export interface Recognizer {
   down(id: number, device: Device, button: number, x: number, y: number, t: number, shift: boolean): void;
@@ -68,6 +77,7 @@ export function newGesture(): Gesture {
     rotate: 0,
     wheel: 0,
     shift: false,
+    taps: 1,
     afterPinch: false,
     stop() {},
   };

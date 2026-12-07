@@ -6,6 +6,7 @@ const B = {
   cancel: ['key:Escape', 'mouse:right:press'],
   order: ['mouse:right:press', 'touch:longpress'],
   up: ['key:KeyW', 'key:ArrowUp'],
+  store: ['key:Ctrl+Digit1'],
 } as const satisfies Bindings;
 
 it('one trigger can drive several actions, in table order', () => {
@@ -19,6 +20,7 @@ it('key codes per action', () => {
   const codes = keyCodes(B);
   expect(codes.get('up')).toEqual(['KeyW', 'ArrowUp']);
   expect(codes.has('order')).toBe(false);
+  expect(codes.has('store')).toBe(false);
 });
 
 it('key labels for hotkey hints', () => {
@@ -28,6 +30,7 @@ it('key labels for hotkey hints', () => {
   expect(keyName('Space')).toBe('Space');
   expect(keyLabel(B, 'up')).toBe('W');
   expect(keyLabel(B, 'up', 1)).toBe('↑');
+  expect(keyLabel(B, 'store')).toBe('Ctrl+1');
   expect(keyLabel(B, 'order')).toBe('');
   expect(keyLabel(B, 'missing')).toBe('');
 });

@@ -152,3 +152,22 @@ describe('touch pinch: extra fingers and cancel', () => {
     expect(r.active).toBe(0);
   });
 });
+
+describe('double taps', () => {
+  it('quick taps near the same spot count up; a slow, distant or other-button tap starts again at 1', () => {
+    const { r, last } = setup();
+    const click = (button: number, x: number, t: number): void => {
+      r.down(-1 - button, 'mouse', button, x, 100, t, false);
+      r.up(-1 - button, x, 100, false);
+    };
+    click(0, 100, 0);
+    click(0, 104, 200);
+    click(0, 104, 400);
+    click(0, 104, 1000);
+    click(0, 200, 1100);
+    click(2, 200, 1200);
+    const taps = last.filter((g) => g.trigger.endsWith('tap')).map((g) => g.taps);
+    expect(taps).toEqual([1, 2, 3, 1, 1, 1]);
+    expect(last.filter((g) => g.trigger.endsWith('press')).every((g) => g.taps === 1)).toBe(true);
+  });
+});
