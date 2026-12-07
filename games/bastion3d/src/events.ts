@@ -62,6 +62,10 @@ export const E = {
   talentPick: 30,
   /** x, z, v = radius: a flare patch burns (once per tick) */
   flareBurn: 31,
+  /** x, y = hit height, z, v = damage, id = zombie type: a critical shot (instead of zombieHit) */
+  zombieCrit: 32,
+  /** x, y = height, z: a soldier evaded a zombie's blow, or a zombie a shot */
+  evaded: 33,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

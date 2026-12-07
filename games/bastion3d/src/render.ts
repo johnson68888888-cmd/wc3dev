@@ -1,7 +1,9 @@
 // Renderer, night stage (scene, camera, lights, sky), adaptive detail levels and post (bloom, grade, grain).
 import { autoQuality, fitWindow, gradedPipeline, nightStage, rendererOrStop, SHADOW_LAYER } from '@wc3dev/render';
+import { GFX, type GfxKey } from './data/settings.ts';
 import { DETAIL, STAGE } from './data/view.ts';
 import { ALLOW_WEBGL } from './env.ts';
+import { PREFS } from './prefs.ts';
 import { GU } from './uniforms.ts';
 
 export const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -35,6 +37,14 @@ export const scale = autoQuality(renderer, {
   detail: applyDetail,
   remember: 'bastion3d.quality',
 });
+
+/** Graphics preset (settings): `auto` adapts, the others hold their ladder step. */
+export function setGfx(key: GfxKey): void {
+  const p = GFX.find((g) => g.key === key) ?? GFX[0];
+  if ('step' in p) scale.pinStep(p.step);
+  else scale.pin(null);
+}
+setGfx(PREFS.gfx);
 
 /** Scene -> bloom -> grade -> tone mapping / sRGB. */
 export const post = gradedPipeline(renderer, scene, camera, { time: GU.uTime });

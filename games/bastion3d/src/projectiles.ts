@@ -4,7 +4,7 @@ import { FLIGHT } from './data/game.ts';
 import { E, EV } from './events.ts';
 import { groundY } from './heights.ts';
 import { SOL } from './units.ts';
-import { Z, ZSTATE, zDamage, zDamageArea, zRowOf } from './zombies.ts';
+import { Z, ZSTATE, zDamage, zDamageArea, zDodges, zRowOf } from './zombies.ts';
 
 export const PROJ_MAX = 600;
 // module constant for the per-projectile flight (docs/rules/performance.md)
@@ -31,6 +31,8 @@ const P_COLS = {
   /** flight progress 0..1 */
   t: F,
   dmg: F,
+  /** 1: a critical shot (its hit shows as one) */
+  crit: Uint8Array,
   splash: F,
   scale: F,
   /** shooter's SOL slot (-1: a building) and id: a kill counts for that soldier if the slot still holds it */
@@ -58,8 +60,17 @@ function target(i: number): number {
   return P.zi[i];
 }
 
-/** Fires at zombie row zi; `own` is the shooting soldier's SOL slot (-1: a building). */
-export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: number, o: ProjOpts, own = -1): void {
+/** Fires at zombie row zi; `own` is the shooting soldier's SOL slot (-1: a building); `crit`: a critical shot. */
+export function fireProj(
+  sx: number,
+  sy: number,
+  sz: number,
+  zi: number,
+  dmg: number,
+  o: ProjOpts,
+  own = -1,
+  crit = false,
+): void {
   const i = P.add();
   if (i < 0) return;
   const tx = Z.x[zi];
@@ -84,6 +95,7 @@ export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: nu
   P.arc[i] = o.arc ?? Math.min(FLIGHT.arcMax, dist * FLIGHT.arcPerM);
   P.t[i] = 0;
   P.dmg[i] = dmg;
+  P.crit[i] = crit ? 1 : 0;
   P.splash[i] = o.splash ?? 0;
   P.scale[i] = scale;
   P.own[i] = own;
@@ -125,7 +137,7 @@ export function stepProjs(dt: number): void {
     if (splash > 0) {
       zDamageArea(x, z, splash, P.dmg[i]);
       EV.emit(E.splash, x, 0, z, splash);
-    } else if (target(i) >= 0 && zDamage(P.zi[i], P.dmg[i])) credit(i);
+    } else if (target(i) >= 0 && !zDodges(P.zi[i]) && zDamage(P.zi[i], P.dmg[i], P.crit[i] === 1)) credit(i);
     P.remove(i);
   }
 }

@@ -34,6 +34,9 @@ export interface Input<A extends string> {
   held(action: A): boolean;
   /** Add or replace action handlers (actions without a handler do nothing). */
   on(handlers: Handlers<A>): void;
+  /** Re-reads the action map after its triggers changed (player key rebinding); handlers stay. Keys held now are
+   *  released, so a key that moved to another action does not stay held. */
+  rebind(bindings: Bindings): void;
   destroy(): void;
 }
 
@@ -57,8 +60,8 @@ class DomInput<A extends string> implements Input<A> {
     touch: matchMedia('(pointer: coarse)').matches,
   };
   private readonly gopts: GestureOptions;
-  private readonly byTrigger: ReturnType<typeof indexBindings>;
-  private readonly codes: ReturnType<typeof keyCodes>;
+  private byTrigger: ReturnType<typeof indexBindings>;
+  private codes: ReturnType<typeof keyCodes>;
   private readonly hs: Record<string, ((g: Gesture) => void) | undefined> = {};
   private readonly rec: Recognizer;
   private readonly keysDown = new Set<string>();
@@ -89,6 +92,11 @@ class DomInput<A extends string> implements Input<A> {
   }
   on(handlers: Handlers<A>): void {
     Object.assign(this.hs, handlers);
+  }
+  rebind(bindings: Bindings): void {
+    this.byTrigger = indexBindings(bindings);
+    this.codes = keyCodes(bindings);
+    this.keysDown.clear();
   }
   destroy(): void {
     clearTimeout(this.lpTimer);
@@ -200,6 +208,20 @@ class DomInput<A extends string> implements Input<A> {
     }
     return handled;
   }
+}
+
+/** The next key press goes to `take` (its KeyboardEvent.code) and to no action: key rebinding menus. Listens in
+ *  the capture phase on window, so it runs before every input's handlers. Returns a cancel. */
+export function captureKey(take: (code: string) => void): () => void {
+  const ac = new AbortController();
+  const key = (e: KeyboardEvent): void => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    ac.abort();
+    take(e.code);
+  };
+  addEventListener('keydown', key, { capture: true, signal: ac.signal });
+  return () => ac.abort();
 }
 
 export function createInput<const B extends Bindings>(

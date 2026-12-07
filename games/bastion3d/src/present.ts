@@ -8,15 +8,18 @@ import { WAVE_DEF, WAVES } from './data/game.ts';
 import { IDEF } from './data/items.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
+import { FLOAT_TEXT } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { TEST } from './env.ts';
 import { E, EV } from './events.ts';
+import { floatText } from './float-text.ts';
 import { fxCrack, fxDebris, fxDecal, fxFlash, fxShock } from './fx.ts';
 import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
 import { ITEM_KEYS } from './hero.ts';
 import { bossShown, endResult, msg } from './hud/state.ts';
 import { fxBlood, fxDust, fxSparks, R } from './particles.ts';
+import { PREFS } from './prefs.ts';
 import { Snd } from './sound.ts';
 import { UNIT_KEYS } from './units.ts';
 
@@ -50,6 +53,14 @@ ON[E.zombieWake] = () => {
 ON[E.zombieHit] = (x, y, z, v, type) => {
   const hard = v > EVENT_PICK.hardHit ? EVENT_FX.zombieHitHard : EVENT_FX.zombieHit;
   play(type === ZTYPE.boss ? EVENT_FX.bossHit : hard, x, y, z);
+  if (PREFS.dmgText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, `${Math.round(v)}`, 'hit');
+};
+ON[E.zombieCrit] = (x, y, z, v, type) => {
+  play(type === ZTYPE.boss ? EVENT_FX.bossHit : EVENT_FX.zombieHitHard, x, y, z);
+  if (PREFS.critText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, `${Math.round(v)}!`, 'crit');
+};
+ON[E.evaded] = (x, y, z) => {
+  if (PREFS.dmgText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, '闪避', 'miss');
 };
 ON[E.zombieDie] = (x, _y, z, _v, type) => {
   const fat = type === ZTYPE.fat;

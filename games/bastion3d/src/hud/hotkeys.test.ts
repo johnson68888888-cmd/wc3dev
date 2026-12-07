@@ -1,8 +1,8 @@
 // Vitest: buildings, soldiers and groups have hotkeys, the menu help names the bound keys, UI text hard-codes no key.
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { BINDINGS } from '../data/bindings.ts';
 import { BDEF, BUILD_ORDER } from '../data/buildings.ts';
+import { BINDINGS } from '../keymap.ts';
 import { buildKey, cameraHelp, commandHelp, groupKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
 
 test('one key per build-bar building and per trainable soldier', () => {
@@ -14,14 +14,14 @@ test('one key per build-bar building and per trainable soldier', () => {
 test('control groups take the digits, building goes through the build menu key', () => {
   expect(BINDINGS.group.map((_, n) => groupKey(n)).join('')).toBe('123456789');
   expect(hotkey('groupSet')).toBe('Ctrl+1');
-  expect(commandHelp).toContain(`${hotkey('buildMenu')} 然后 1–8 建造`);
-  expect(commandHelp).toContain('Shift+1–9 加入编队');
-  expect(commandHelp).toContain('Ctrl+1–9 重设编队');
+  expect(commandHelp()).toContain(`${hotkey('buildMenu')} 然后 1–8 建造`);
+  expect(commandHelp()).toContain('Shift+1–9 加入编队');
+  expect(commandHelp()).toContain('Ctrl+1–9 重设编队');
 });
 
 test('menu help lists the command and order keys', () => {
-  for (const a of ['repair', 'upgrade', 'demolish', 'pause'] as const) expect(commandHelp).toContain(`${hotkey(a)} `);
-  for (const [a, name] of ORDER_KEYS) expect(commandHelp).toContain(`${hotkey(a)} ${name}`);
+  for (const a of ['repair', 'upgrade', 'demolish', 'pause'] as const) expect(commandHelp()).toContain(`${hotkey(a)} `);
+  for (const [a, name] of ORDER_KEYS) expect(commandHelp()).toContain(`${hotkey(a)} ${name}`);
 });
 
 test('every action key is bound once: order keys share no key with the camera or other commands', () => {
@@ -34,9 +34,9 @@ test('every action key is bound once: order keys share no key with the camera or
 });
 
 test('menu help lists the camera keys', () => {
-  expect(cameraHelp.split(' · ')[0]).toBe('↑←↓→ / 屏幕边缘 平移');
+  expect(cameraHelp().split(' · ')[0]).toBe('↑←↓→ / 屏幕边缘 平移');
   for (const a of ['camRotLeft', 'camRotRight', 'home', 'focusSelection'] as const)
-    expect(cameraHelp).toContain(hotkey(a));
+    expect(cameraHelp()).toContain(hotkey(a));
 });
 
 test('UI text names keys through the action map, never as literals like （P）', () => {

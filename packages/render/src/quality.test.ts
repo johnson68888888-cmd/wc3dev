@@ -1,6 +1,6 @@
 // Adaptive quality: steps down when slow, back up after sustained headroom, does not flap.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { autoQuality, createQuality, pixelLevels, qualityLadder } from './quality.ts';
+import { autoQuality, cheapAs, createQuality, pixelLevels, qualityLadder } from './quality.ts';
 
 const feed = (q: ReturnType<typeof createQuality<number>>, ms: number, frames: number): number => {
   let changes = 0;
@@ -116,6 +116,25 @@ describe('quality pin', () => {
 });
 
 describe('quality ladder', () => {
+  it('a preset pins the best step at least as cheap as it, or the cheapest', () => {
+    const levels = qualityLadder(2, 2);
+    const at = (ratio: number, detail: number): string => {
+      const s = levels[cheapAs(levels, { ratio, detail })];
+      return `${s.ratio}/${s.detail}`;
+    };
+    expect([at(2, 0), at(1, 0), at(0.85, 1), at(0.6, 2), at(0.1, 5)]).toEqual([
+      '2/0',
+      '1/0',
+      '0.85/1',
+      '0.6/2',
+      '0.6/2',
+    ]);
+    let ratio = 0;
+    const a = autoQuality({ setPixelRatio: (r) => (ratio = r) }, { levels });
+    a.pinStep({ ratio: 1, detail: 1 });
+    expect([ratio, a.quality.value.detail]).toEqual([1, 1]);
+  });
+
   const show = (dpr: number, details: number): string[] =>
     qualityLadder(dpr, details).map((s) => `${s.ratio}/${s.detail}`);
 

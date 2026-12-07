@@ -3,6 +3,7 @@
 import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
 import { ORDER_RULES, orderArrived, orderLostTarget } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
+import { rollShot } from './combat-stats.ts';
 import { HERO } from './data/hero.ts';
 import { SOLDIER } from './data/units.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
@@ -11,7 +12,7 @@ import { nearestFree } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from './grid.ts';
 import { heroStep } from './hero.ts';
-import { auraRate, shotDmg, skillStep } from './hero-skills.ts';
+import { auraRate, skillStep } from './hero-skills.ts';
 import type { ZombieId } from './ids.ts';
 import { fireProj } from './projectiles.ts';
 import { trainStep } from './train.ts';
@@ -133,7 +134,9 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   const y = SOLDIER.shotY;
   const m = SOLDIER.muzzle;
   const f = SOLDIER.flashAhead;
-  fireProj(s.x + sx * m, y, s.z + sz * m, zi, shotDmg(s), sniper ? SOLDIER.sniperShot : SOLDIER.arrow, s.slot);
+  const o = sniper ? SOLDIER.sniperShot : SOLDIER.arrow;
+  const r = rollShot(s);
+  fireProj(s.x + sx * m, y, s.z + sz * m, zi, r.dmg, o, s.slot, r.crit);
   if (sniper) EV.emit(E.sniperShot, s.x + sx * f, y, s.z + sz * f);
 }
 

@@ -1,6 +1,7 @@
 // Hero skill rules: a point per level, learning gated by hero level, the ultimate learnt by level, talents, casts
 // with cooldowns (pierce line, flare patch, dawn burst), aura and crit passives; saves keep it all.
 import { expect, test } from 'vitest';
+import { critChance } from './combat-stats.ts';
 import { command } from './commands.ts';
 import { HERO } from './data/hero.ts';
 import { SKILL, TALENTS } from './data/skills.ts';
@@ -8,7 +9,7 @@ import { UDEF } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { heroUnit } from './hero.ts';
-import { auraRate, shotDmg, skillPoints } from './hero-skills.ts';
+import { auraRate, skillPoints } from './hero-skills.ts';
 import { loadGame, saveGame } from './save.ts';
 import { runSim, withHero } from './test-fixtures.ts';
 import { SOL, uSpawn } from './units.ts';
@@ -110,7 +111,7 @@ test('dawn damages and stuns zombies around the hero (not the boss), and heals s
   expect(G.hero.cd.dawn).toBeCloseTo(D.cd[0] - (D.stun - 0.3), 1);
 });
 
-test('aura shortens shots near the living hero; instinct crits at its odds', () => {
+test('aura shortens shots near the living hero; instinct adds to the crit odds', () => {
   const { hero } = withHero();
   const near = uSpawn('ranger', hero.x + 3, hero.z);
   const far = uSpawn('ranger', hero.x + SKILL.aura.r + 10, hero.z);
@@ -120,12 +121,8 @@ test('aura shortens shots near the living hero; instinct crits at its odds', () 
   expect(auraRate(far)).toBe(1);
   toLevel(2);
   command({ t: 'learn', skill: 'instinct' });
-  const n = 4000;
-  let crits = 0;
-  for (let k = 0; k < n; k++) if (shotDmg(hero) > hero.def.dmg) crits++;
-  expect(shotDmg(hero)).toBeGreaterThanOrEqual(hero.def.dmg);
-  expect(crits / n).toBeCloseTo(SKILL.instinct.chance[0], 1);
-  expect(shotDmg(near)).toBe(near.def.dmg);
+  expect(critChance(hero.def)).toBeCloseTo((UDEF.hero.crit ?? 0) + SKILL.instinct.chance[0]);
+  expect(critChance(near.def)).toBe(0);
 });
 
 test('talents: one pick per tier from its level; stats and skill changes apply', () => {

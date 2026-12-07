@@ -1,9 +1,9 @@
 // Hotkey hints for the HUD, read from the action map so a rebinding updates every label.
 import { keyLabel } from '@wc3dev/input';
-import { BINDINGS } from '../data/bindings.ts';
 import { BDEF, BUILD_ORDER, type BuildingKey } from '../data/buildings.ts';
 import { SKILL, SKILL_KEYS } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
+import { BINDINGS } from '../keymap.ts';
 
 /** Key-cap name of an action's first key ('' when it has none). */
 export const hotkey = (action: keyof typeof BINDINGS): string => keyLabel(BINDINGS, action);
@@ -15,12 +15,12 @@ export const trainKey = (n: number): string => keyLabel(BINDINGS, 'train', n);
 export const skillHotkey = (n: number): string => keyLabel(BINDINGS, 'skill', n);
 /** Key of control group n (0-based). */
 export const groupKey = (n: number): string => keyLabel(BINDINGS, 'group', n);
-/** Range of the build keys, as '1–7'. */
+/** Range of the build keys, as '1–7' (fixed keys). */
 const buildKeys = `${buildKey(BUILD_ORDER[0])}–${buildKey(BUILD_ORDER[BUILD_ORDER.length - 1])}`;
 /** Range of the group keys, as '1–9'. */
 const groupKeys = `${groupKey(0)}–${groupKey(BINDINGS.group.length - 1)}`;
 /** How to build from the keyboard, as 'B 然后 1–7 建造'. */
-export const buildHelp = `${hotkey('buildMenu')} 然后 ${buildKeys} 建造`;
+export const buildHelp = (): string => `${hotkey('buildMenu')} 然后 ${buildKeys} 建造`;
 /** Control group keys: store, add, recall, jump. */
 const groupHelp = [
   `Shift+${groupKeys} 加入编队`,
@@ -52,23 +52,25 @@ const list = (keys: readonly (readonly [keyof typeof BINDINGS, string])[]): stri
   keys.map(([a, name]) => `${hotkey(a)} ${name}`).join(' · ');
 
 /** The pan keys, as '↑←↓→'. */
-const pan = (['camUp', 'camLeft', 'camDown', 'camRight'] as const).map((a) => hotkey(a)).join('');
+const pan = (): string => (['camUp', 'camLeft', 'camDown', 'camRight'] as const).map((a) => hotkey(a)).join('');
 /** Menu key help for the camera: pan, zoom, rotate, home, focus on the selected soldiers. */
-export const cameraHelp = [
-  `${pan} / 屏幕边缘 平移`,
-  '滚轮缩放',
-  `${hotkey('camRotLeft')}/${hotkey('camRotRight')} 旋转`,
-  `${hotkey('home')} 回到指挥中心`,
-  `${hotkey('focusSelection')} 镜头对准选中的单位`,
-].join(' · ');
+export const cameraHelp = (): string =>
+  [
+    `${pan()} / 屏幕边缘 平移`,
+    '滚轮缩放',
+    `${hotkey('camRotLeft')}/${hotkey('camRotRight')} 旋转`,
+    `${hotkey('home')} 回到指挥中心`,
+    `${hotkey('focusSelection')} 镜头对准选中的单位`,
+  ].join(' · ');
 
 /** Menu key help for commands: build, cancel, groups, repair … load. */
-export const commandHelp = [
-  `${buildHelp} · 右键 / ${hotkey('cancel')} 取消`,
-  groupHelp,
-  `士兵：${list(ORDER_KEYS)}`,
-  list(COMMANDS),
-  `兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
-  `英雄：${SKILL_KEYS.map((k, i) => `${skillHotkey(i)} ${SKILL[k].name}`).join(' ')} · ${hotkey('learnMenu')} 学习技能 / 天赋`,
-  list(GAME_KEYS),
-].join(' · ');
+export const commandHelp = (): string =>
+  [
+    `${buildHelp()} · 右键 / ${hotkey('cancel')} 取消`,
+    groupHelp,
+    `士兵：${list(ORDER_KEYS)}`,
+    list(COMMANDS),
+    `兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
+    `英雄：${SKILL_KEYS.map((k, i) => `${skillHotkey(i)} ${SKILL[k].name}`).join(' ')} · ${hotkey('learnMenu')} 学习技能 / 天赋`,
+    list(GAME_KEYS),
+  ].join(' · ');
