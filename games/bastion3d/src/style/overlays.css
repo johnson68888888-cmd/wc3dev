@@ -54,7 +54,20 @@
   font-size: 12px;
   color: var(--bone-dim);
   line-height: 1.8;
-  margin: 12px 0 0;
+  margin: 6px 0 0;
+}
+/* the lobby's controls help, folded above the start buttons so the sticky buttons never cover it */
+.help {
+  margin: 4px 0 8px;
+  & summary {
+    width: fit-content;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--trim);
+    &:hover {
+      color: var(--ember);
+    }
+  }
 }
 .diff {
   display: flex;
