@@ -1,4 +1,4 @@
-/* Messages, bottom row (selection panel, build bar, minimap), tooltip, box select, touch confirm bar, touch help. */
+/* Messages, bottom row (build bar, minimap), tooltip, box select, touch confirm bar, touch help, aiming cursor. */
 #msgs {
   left: 50%;
   transform: translateX(-50%);
@@ -86,55 +86,6 @@
   margin-right: 4px;
   color: var(--ember);
 }
-#sel {
-  position: relative;
-  width: 260px;
-  min-height: 120px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 13px;
-  line-height: 1.5;
-}
-#sel h3 {
-  margin: 0 0 2px;
-  font-size: 16px;
-  font-weight: 600;
-}
-#sel .sub {
-  color: var(--bone-dim);
-  font-size: 12px;
-}
-#sel .hp {
-  height: 6px;
-  background: #2a1612;
-  border-radius: 3px;
-  overflow: hidden;
-  margin: 6px 0;
-}
-#sel .hp i {
-  display: block;
-  height: 100%;
-  background: var(--hp-high);
-}
-#sel .acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-#sel .acts button {
-  padding: 5px 9px;
-  font-size: 12px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--line);
-  border-radius: 5px;
-}
-#sel .acts button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
 #build {
   flex: 1;
   display: flex;
@@ -209,15 +160,6 @@
   background: rgb(from var(--wood) r g b / 0.08);
   pointer-events: none;
 }
-#sel h3 .lv {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--ember);
-  margin-left: 4px;
-}
-#sel .acts button.short {
-  color: var(--blood);
-}
 #c {
   touch-action: none;
 }
@@ -250,45 +192,6 @@ body:not(.touch) .keys-touch {
 body.touch #build .bm {
   display: none;
 }
-#sel .stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1px 12px;
-  margin: 6px 0 0;
-  font-size: 12px;
-  & div {
-    display: flex;
-    justify-content: space-between;
-  }
-  & dt {
-    color: var(--bone-dim);
-  }
-  & dd {
-    margin: 0;
-    font-family: var(--f-mono);
-  }
-}
-#sel h3.foe {
-  color: var(--blood);
-}
-#sel .ugrid {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 3px;
-  margin-top: 6px;
-  & .u {
-    position: relative;
-    aspect-ratio: 1;
-    padding: 0 0 3px;
-    font-size: 13px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid var(--line);
-    border-radius: 4px;
-  }
-  & .u i {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 3px;
-  }
+body.aim #c {
+  cursor: crosshair;
 }

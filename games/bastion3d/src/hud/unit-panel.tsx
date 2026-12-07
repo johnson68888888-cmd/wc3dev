@@ -1,4 +1,4 @@
-// Selection panel for soldiers (one: stats; many: a unit grid) and for a looked-at zombie.
+// Selection panel for soldiers (one: stats; many: a unit grid; then the command card) and for a looked-at zombie.
 import type { JSX } from 'preact';
 import type { UnitDef } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
@@ -6,6 +6,7 @@ import { sel, selZombieRow, type ZombieRef } from '../selection.ts';
 import type { Soldier } from '../units.ts';
 import { Z, ZSTATE } from '../zombies.ts';
 import { selectKind, selectUnit } from './actions.ts';
+import { CommandCard } from './command-card.tsx';
 import { soldierRows, zombieRows } from './describe.ts';
 import { Act, HpBar, hpColor, StatRows } from './parts.tsx';
 
@@ -72,7 +73,12 @@ function GroupPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
 }
 
 export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
-  return units.length === 1 ? <SoldierPanel s={units[0]} /> : <GroupPanel units={units} />;
+  return (
+    <>
+      {units.length === 1 ? <SoldierPanel s={units[0]} /> : <GroupPanel units={units} />}
+      <CommandCard />
+    </>
+  );
 }
 
 /** A selected zombie: looked at only, it takes no orders. */

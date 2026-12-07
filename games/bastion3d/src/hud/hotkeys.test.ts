@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { BINDINGS } from '../data/bindings.ts';
 import { BUILD_ORDER } from '../data/buildings.ts';
 import { TRAIN_ORDER } from '../data/units.ts';
-import { buildKey, cameraHelp, commandHelp, groupKey, hotkey, trainKey } from './hotkeys.ts';
+import { buildKey, cameraHelp, commandHelp, groupKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
 
 test('one key per build-bar building and per trainable soldier', () => {
   expect(BUILD_ORDER.map(buildKey)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
@@ -19,12 +19,22 @@ test('control groups take the digits, building goes through the build menu key',
   expect(commandHelp).toContain('Ctrl+1–9 重设编队');
 });
 
-test('menu help lists the command keys', () => {
+test('menu help lists the command and order keys', () => {
   for (const a of ['repair', 'upgrade', 'demolish', 'pause'] as const) expect(commandHelp).toContain(`${hotkey(a)} `);
+  for (const [a, name] of ORDER_KEYS) expect(commandHelp).toContain(`${hotkey(a)} ${name}`);
+});
+
+test('every action key is bound once: order keys share no key with the camera or other commands', () => {
+  const keys = Object.values(BINDINGS)
+    .flat()
+    .filter((t) => t.startsWith('key:'));
+  const shared = new Set(['key:ShiftLeft', 'key:ShiftRight', ...BINDINGS.group, ...BINDINGS.build]);
+  const once = keys.filter((k) => !shared.has(k));
+  expect(once.length).toBe(new Set(once).size);
 });
 
 test('menu help lists the camera keys', () => {
-  expect(cameraHelp.split(' · ')[0]).toMatch(/^WASD \/ \S{4} \/ 屏幕边缘 平移$/);
+  expect(cameraHelp.split(' · ')[0]).toBe('↑←↓→ / 屏幕边缘 平移');
   for (const a of ['camRotLeft', 'camRotRight', 'home', 'focusSelection'] as const)
     expect(cameraHelp).toContain(hotkey(a));
 });

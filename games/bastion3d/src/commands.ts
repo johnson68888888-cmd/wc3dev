@@ -1,5 +1,6 @@
 // Player commands: every state change from input, UI, tests and replays goes through this table.
 import { type CommandTable, createCommands } from '@wc3dev/core';
+import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
 import { BLD, type Building, bDestroy, footprint, placeBuilding, placeCheck } from './buildings.ts';
 import { BDEF, BLD_RULES, type BuildingKey } from './data/buildings.ts';
 import { WAVES } from './data/game.ts';
@@ -16,8 +17,8 @@ export type Cmd =
   | { t: 'build'; key: BuildingKey; x: number; z: number }
   | { t: 'demolish'; id: BuildingId }
   /** WC3 orders (packages/rts ORDER_RULES): to a point, stand, or attack one zombie */
-  | { t: 'order'; ids: SoldierId[]; kind: 'move' | 'attack' | 'patrol'; x: number; z: number }
-  | { t: 'halt'; ids: SoldierId[]; kind: 'stop' | 'hold' }
+  | { t: 'order'; ids: SoldierId[]; kind: PointOrder; x: number; z: number }
+  | { t: 'halt'; ids: SoldierId[]; kind: HaltOrder }
   | { t: 'attack'; ids: SoldierId[]; zid: ZombieId }
   | { t: 'rally'; id: BuildingId; x: number; z: number }
   | { t: 'train'; id: BuildingId; unit: UnitKey }

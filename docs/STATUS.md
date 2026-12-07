@@ -33,8 +33,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   palette variables (`style/base.css`). `#nodraw` runs the game without rendering. Controls are WC3-style
   (`data/bindings.ts`): digits recall control groups (Shift+digit adds, Ctrl+digit stores, twice jumps the camera),
   B opens the build menu, then 1–7 build; double click selects one kind on screen. The selection panel shows one
-  soldier's stats, a unit grid for many, or a clicked zombie's stats. Current work: WC3 command card and order
-  hotkeys, then model detail.
+  soldier's stats, a unit grid for many, or a clicked zombie's stats. WC3 orders (`@wc3dev/rts/sim` orders.ts):
+  M move, A attack, S stop, H hold, P patrol, from keys or the command card; M / A / P aim, then a left click gives
+  the order; right click moves or attacks the zombie under it. The camera pans with the arrow keys only. Next: items
+  / inventory, model detail.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

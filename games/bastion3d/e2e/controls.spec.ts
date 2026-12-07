@@ -43,7 +43,7 @@ async function mouseSelect(page: Page): Promise<void> {
   await m.click(640, 300, { button: 'right' });
   expect(await ev(page, '[...__dbg.sel.units].filter((s) => s.path).length')).toBeGreaterThan(0);
 }
-/** Wheel zoom, middle-drag rotation, P pauses / resumes. */
+/** Wheel zoom, middle-drag rotation, the pause key pauses / resumes. */
 async function mouseCamera(page: Page): Promise<void> {
   const m = page.mouse;
   const d0 = await ev<number>(page, '__dbg.CAM.tdist');
@@ -58,9 +58,9 @@ async function mouseCamera(page: Page): Promise<void> {
   await m.up({ button: 'middle' });
   expect(await ev<number>(page, '__dbg.CAM.tyaw')).not.toBeCloseTo(yaw0);
   expect(await ev(page, '__dbg.CAM.rotating')).toBe(false);
-  await page.keyboard.press('KeyP');
+  await page.keyboard.press('Backquote');
   expect(await ev(page, '__dbg.SESSION.speed')).toBe(1);
-  await page.keyboard.press('KeyP');
+  await page.keyboard.press('Backquote');
   expect(await ev(page, '__dbg.SESSION.speed')).toBe(0);
 }
 /** Shift+1 / Ctrl+2 store groups, Esc clears the selection, 1 recalls; a double click selects one kind on screen. */

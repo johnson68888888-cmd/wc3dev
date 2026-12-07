@@ -10,7 +10,7 @@ import { MINIMAP_BINDINGS } from './data/bindings.ts';
 import { MINIMAP as MM } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { CELL, gBlock, HALF, N, NN, terrData } from './grid.ts';
-import { orderSelected } from './hud/actions.ts';
+import { orderSelected, takeAim } from './hud/actions.ts';
 import { SOL } from './units.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
@@ -39,11 +39,13 @@ export function minimapInit(canvas: HTMLCanvasElement): void {
   createInput(mini, MINIMAP_BINDINGS).on({
     look: (g) => {
       toWorld(g);
-      camFocus(at.x, at.z);
+      const kind = g.phase === 'once' ? takeAim() : null;
+      if (kind) orderSelected(kind, at.x, at.z);
+      else camFocus(at.x, at.z);
     },
     order: (g) => {
       toWorld(g);
-      orderSelected(at.x, at.z);
+      if (!takeAim()) orderSelected('move', at.x, at.z);
     },
   });
 }

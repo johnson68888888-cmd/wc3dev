@@ -1,4 +1,5 @@
 // WC3 orders: move ignores zombies, attack-move fights, hold never walks, stop stands, patrol turns, attack one target.
+import type { PointOrder } from '@wc3dev/rts/sim';
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { UDEF } from './data/units.ts';
@@ -25,7 +26,7 @@ function ranger(): { s: Soldier; zid: ZombieId; start: [number, number] } {
   const s = uSpawn('ranger', ...start);
   return { s, zid: sleeper(start[0] + RANGE / 2, start[1]), start };
 }
-const order = (s: Soldier, kind: 'move' | 'attack' | 'patrol', [x, z]: [number, number]): string =>
+const order = (s: Soldier, kind: PointOrder, [x, z]: [number, number]): string =>
   command({ t: 'order', kind, ids: [s.id], x, z });
 
 test('move: walks past a zombie in range without firing, then stands (stop)', () => {

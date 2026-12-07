@@ -25,6 +25,14 @@ const groupHelp = [
   '连按两下 镜头跳过去',
 ].join(' · ');
 
+/** Command card order buttons, in card order (WC3: move, stop, hold, attack, patrol). */
+export const ORDER_KEYS = [
+  ['move', '移动'],
+  ['stop', '停止'],
+  ['hold', '保持'],
+  ['attack', '攻击'],
+  ['patrol', '巡逻'],
+] as const satisfies readonly (readonly [keyof typeof BINDINGS, string])[];
 const COMMANDS = [
   ['repair', '修理'],
   ['upgrade', '升级'],
@@ -39,12 +47,11 @@ const GAME_KEYS = [
 const list = (keys: readonly (readonly [keyof typeof BINDINGS, string])[]): string =>
   keys.map(([a, name]) => `${hotkey(a)} ${name}`).join(' · ');
 
-/** The nth key of each pan direction, as 'WASD'. */
-const pan = (n: number): string =>
-  (['camUp', 'camLeft', 'camDown', 'camRight'] as const).map((a) => keyLabel(BINDINGS, a, n)).join('');
+/** The pan keys, as '↑←↓→'. */
+const pan = (['camUp', 'camLeft', 'camDown', 'camRight'] as const).map((a) => hotkey(a)).join('');
 /** Menu key help for the camera: pan, zoom, rotate, home, focus on the selected soldiers. */
 export const cameraHelp = [
-  `${pan(0)} / ${pan(1)} / 屏幕边缘 平移`,
+  `${pan} / 屏幕边缘 平移`,
   '滚轮缩放',
   `${hotkey('camRotLeft')}/${hotkey('camRotRight')} 旋转`,
   `${hotkey('home')} 回到指挥中心`,
@@ -55,6 +62,7 @@ export const cameraHelp = [
 export const commandHelp = [
   `${buildHelp} · 右键 / ${hotkey('cancel')} 取消`,
   groupHelp,
+  `士兵：${list(ORDER_KEYS)}`,
   list(COMMANDS),
   `兵营：${TRAIN_ORDER.map((k) => `${trainKey(k)} ${UDEF[k].name}`).join(' ')}`,
   list(GAME_KEYS),

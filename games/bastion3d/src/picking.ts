@@ -36,7 +36,7 @@ function soldierAt(x: number, y: number): Soldier | null {
 }
 
 /** Living zombie drawn nearest to screen point (x, y), bigger bodies picked from further away; -1 if none. */
-function zombieAt(x: number, y: number): number {
+export function zombieAt(x: number, y: number): number {
   let best = -1;
   let bd = 1;
   for (let i = 0; i < Z.n; i++) {

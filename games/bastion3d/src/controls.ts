@@ -1,5 +1,6 @@
 // player controls: handlers for every action in data/bindings.ts (mouse, touch, keyboard) and the touch confirm bar.
-// Mouse: left click selects, left drag box-selects, right click orders, middle drag rotates, wheel zooms.
+// Mouse: left click selects (or gives an aimed order), left drag box-selects, right click orders, middle drag rotates,
+// wheel zooms.
 // Touch: tap selects, drag pans, long press orders, two fingers pinch / twist / pan. While placing a building a drag
 // moves the preview (walls: draws the line) and the confirm bar builds it.
 import type { Gesture } from '@wc3dev/input';
@@ -15,15 +16,17 @@ import {
   callWave,
   demolishSelected,
   focusSelection,
-  orderSelected,
+  giveOrder,
   recallGroup,
   repairSelected,
   setSpeed,
   storeGroup,
+  takeAim,
   trainSelected,
   upgradeSelected,
 } from './hud/actions.ts';
-import { buildMenu, hideTip, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
+import { aim, buildMenu, hideTip, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
+import { aimedOrder, smartOrder } from './order-input.ts';
 import { clickSelect, selectInRect, selectNone } from './picking.ts';
 import { _gp, buildableCount, cancelPlace, commitPlace, place, placeCommit, placeUpdate, startPlace } from './place.ts';
 import { canvas } from './render.ts';
@@ -77,13 +80,18 @@ function select(g: Gesture): void {
     else if (place.drag) commitPlace();
     return;
   }
-  clickSelect(g.x0, g.y0, g.shift, g.taps);
+  if (!aimedOrder(g.x0, g.y0)) clickSelect(g.x0, g.y0, g.shift, g.taps);
   refresh();
 }
 
 function boxSelect(g: Gesture): void {
   if (place.key) {
     if (g.phase === 'end' && place.drag) commitPlace();
+    return;
+  }
+  // aiming: a small slip of the mouse still gives the order where the press began
+  if (aim.value) {
+    if (g.phase === 'end') aimedOrder(g.x0, g.y0);
     return;
   }
   const x0 = Math.min(g.x0, g.x);
@@ -104,8 +112,8 @@ function order(g: Gesture): void {
     if (!isTouch(g)) cancelPlace();
     return;
   }
-  if (!groundAt(g.x0, g.y0, _gp)) return;
-  if (orderSelected(_gp.x, _gp.z)) {
+  if (takeAim()) return;
+  if (smartOrder(g.x0, g.y0)) {
     if (isTouch(g)) navigator.vibrate?.(15);
   } else if (isTouch(g)) {
     // touch, nothing selected: long press on a building selects it
@@ -133,8 +141,9 @@ function togglePause(): void {
   setSpeed(SESSION.speed === 0 ? lastSpeed : 0);
 }
 
-/** Esc: stop placing, else close the build menu, else clear the selection. */
+/** Esc: drop an aimed order, else stop placing, else close the build menu, else clear the selection. */
 function cancel(): void {
+  if (takeAim()) return;
   if (place.key) cancelPlace();
   else if (buildMenu.value) buildMenu.value = false;
   else selectNone();
@@ -189,6 +198,11 @@ input.on({
     if (cc) camFocus(cc.x, cc.z);
   }),
   focusSelection: live(focusSelection),
+  move: live(() => giveOrder('move')),
+  attack: live(() => giveOrder('attack')),
+  stop: live(() => giveOrder('stop')),
+  hold: live(() => giveOrder('hold')),
+  patrol: live(() => giveOrder('patrol')),
 });
 
 /** Which of the action's keys fired: picks the nth building / soldier / group. */
@@ -196,12 +210,18 @@ const keyIndex = (action: 'build' | 'train' | 'group' | 'groupSet', g: Gesture):
   (BINDINGS[action] as readonly string[]).indexOf(g.trigger);
 
 let shownTouch: boolean | null = null;
+let shownAim = false;
 /** Per frame: body.touch class (touch-only help texts) and the touch confirm bar. */
 export function controlsUiUpdate(): void {
   const touch = input.pointer.touch;
   if (shownTouch !== touch) {
     shownTouch = touch;
     document.body.classList.toggle('touch', touch);
+  }
+  const aiming = !!aim.value;
+  if (shownAim !== aiming) {
+    shownAim = aiming;
+    document.body.classList.toggle('aim', aiming);
   }
   confirmBarUpdate(touch && !!place.key);
 }

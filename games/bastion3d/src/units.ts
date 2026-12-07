@@ -1,7 +1,7 @@
 // Soldier store: spawning, damage, group orders in formation, barracks training rules. No three / DOM.
 
 import { TAU } from '@wc3dev/core';
-import { newOrder, type OrderKind, setOrder, setTarget, type UnitOrder } from '@wc3dev/rts/sim';
+import { type HaltOrder, newOrder, type OrderKind, setOrder, setTarget, type UnitOrder } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { BLD, type Building } from './buildings.ts';
 import { BLD_RULES } from './data/buildings.ts';
@@ -149,7 +149,7 @@ export function uGo(s: Soldier): void {
 }
 
 /** Stop or hold position: stand where they are, drop the path and the target. */
-export function uHalt(units: Iterable<Soldier>, kind: 'stop' | 'hold'): void {
+export function uHalt(units: Iterable<Soldier>, kind: HaltOrder): void {
   for (const s of units) {
     if (!s.alive) continue;
     setOrder(s.order, kind, s.x, s.z, s.x, s.z);

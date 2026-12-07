@@ -1,8 +1,10 @@
 // HUD and hotkey actions on the selection and the session (speed, sound, waves); results go to messages.
+import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
 import { camFocus } from '../camera.ts';
 import { command } from '../commands.ts';
 import type { UnitDef, UnitKey } from '../data/units.ts';
 import { HUD } from '../data/view.ts';
+import type { SoldierId, ZombieId } from '../ids.ts';
 import { selectNone } from '../picking.ts';
 import { canvas } from '../render.ts';
 import { damagedBuildings, repairTargets } from '../repair.ts';
@@ -10,7 +12,7 @@ import { groupRecall, groupStore, sel, selCenter } from '../selection.ts';
 import { Snd } from '../sound.ts';
 import { fxMarker } from '../unit-view.ts';
 import { SOL, type Soldier } from '../units.ts';
-import { msg, refresh, SESSION } from './state.ts';
+import { aim, msg, refresh, SESSION } from './state.ts';
 
 /** Keyboard focus back to the battlefield after a HUD click, so hotkeys keep working. */
 export function focusGame(): void {
@@ -47,16 +49,39 @@ export function repairSelected(): void {
   report(command({ t: 'repair', ids: list.map((x) => x.id) }));
 }
 
-/** Sends the selected soldiers to (x, z), else moves a selected barracks' rally point there; the move marker shows
+const selIds = (): SoldierId[] => [...sel.units].map((s) => s.id);
+
+/** Orders the selected soldiers to (x, z), else moves a selected barracks' rally point there; the move marker shows
  *  when the command is accepted. False when nothing selected takes orders. */
-export function orderSelected(x: number, z: number): boolean {
+export function orderSelected(kind: PointOrder, x: number, z: number): boolean {
   let reason: string;
-  if (sel.units.size) reason = command({ t: 'order', kind: 'attack', ids: [...sel.units].map((s) => s.id), x, z });
+  if (sel.units.size) reason = command({ t: 'order', kind, ids: selIds(), x, z });
   else if (sel.b?.def.key === 'barracks') reason = command({ t: 'rally', id: sel.b.id, x, z });
   else return false;
   if (reason) report(reason);
   else fxMarker(x, z);
   return true;
+}
+
+/** The selected soldiers attack zombie `zid`. False when no soldier is selected. */
+export function attackSelected(zid: ZombieId): boolean {
+  if (!sel.units.size) return false;
+  report(command({ t: 'attack', ids: selIds(), zid }));
+  return true;
+}
+
+/** Command card / hotkey: stop and hold act at once, the point orders wait for a target click (`aim`). */
+export function giveOrder(kind: PointOrder | HaltOrder): void {
+  if (!sel.units.size) return;
+  if (kind === 'stop' || kind === 'hold') report(command({ t: 'halt', kind, ids: selIds() }));
+  else aim.value = kind;
+}
+
+/** The order waiting for a target, now taken (null when none). */
+export function takeAim(): PointOrder | null {
+  const kind = aim.value;
+  aim.value = null;
+  return kind;
 }
 
 export function upgradeSelected(): void {

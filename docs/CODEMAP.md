@@ -298,6 +298,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/screens.tsx` start menu (difficulty, start, continue, keys) and end screen.
 - `games/bastion3d/src/hud/sel-panel.tsx` selection panel: building actions, soldiers, a zombie, idle help.
 - `games/bastion3d/src/hud/unit-panel.tsx` soldier stats, unit grid (click keeps one, Shift-click drops), zombie panel.
+- `games/bastion3d/src/hud/command-card.tsx` WC3 command card (move, stop, hold, attack, patrol) and the aiming hint.
 - `games/bastion3d/src/hud/parts.tsx` panel pieces: `Act` button (focus back to the game), `HpBar`, `StatRows`.
 - `games/bastion3d/src/hud/state.ts` HUD signals (tick, menu, end, boss, confirm bar), `msg()`, tooltip state.
 - `games/bastion3d/src/hud/top-bar.tsx` top bar: resources, population, wave timer, kills, wave / speed / sound buttons.
@@ -311,6 +312,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst helpers; R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
 - `games/bastion3d/src/picking.ts` click (soldier, zombie, building), double-click (same kind on screen), box selection.
+- `games/bastion3d/src/order-input.ts` orders from a screen point: right click (zombie → attack, ground → move), aimed orders.
 - `games/bastion3d/src/place.ts` building placement: ghost preview, wall lines, range ring, commit.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
 - `games/bastion3d/src/projectiles.test.ts` Vitest: arrows follow a target whose row moved, never hit its row's next zombie.
@@ -334,7 +336,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/splat.ts` ground splat map baked on the GPU and read back for prop placement (splatAt).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
 - `games/bastion3d/src/style/base.css` palette variables, page, canvas, HUD layer, buttons.
-- `games/bastion3d/src/style/bottom.css` messages, selection panel, build bar, minimap, tooltip, box select, touch confirm bar.
+- `games/bastion3d/src/style/bottom.css` messages, bottom row, build bar, minimap, tooltip, box select, touch confirm bar.
+- `games/bastion3d/src/style/sel-panel.css` selection panel: stats, unit grid, command card, aiming hint.
 - `games/bastion3d/src/style/overlays.css` menu and end screen cards, loading / error screens, test panel.
 - `games/bastion3d/src/style/top-bar.css` resource strip, speed / sound controls, boss health bar.
 - `games/bastion3d/src/test-fixtures.ts` helpers for rule tests and selftest: freshGame, runSim, freeNear, findSpot, wallRing.

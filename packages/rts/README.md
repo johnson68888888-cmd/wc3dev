@@ -31,7 +31,7 @@ eachDiscCell(n, ix, iz, 9.5, (c) => claim(c)); // cells with dx² + dz² ≤ r²
 Unit orders (WC3): `ORDER_RULES[kind]` says whether a unit picks enemies itself (`acquire`) and walks (`walk`).
 ```ts
 import { newOrder, ORDER_RULES, orderArrived, orderLostTarget, POINT_ORDERS } from '@wc3dev/rts/sim';
-import { setOrder, setTarget } from '@wc3dev/rts/sim';
+import { type HaltOrder, type PointOrder, setOrder, setTarget } from '@wc3dev/rts/sim';
 const o = newOrder(x, z); // stop; kinds: stop move attack target hold patrol (POINT_ORDERS: given at a point)
 setOrder(o, 'patrol', tx, tz, x, z); setTarget(o, enemyId);
 if (atEnd && orderArrived(o)) walkTo(o.x, o.z); // patrol turned around; move / attack became stop

@@ -1,5 +1,6 @@
 // HUD state: signals the game writes and the Preact HUD reads, plus messages and the tooltip.
 import { signal } from '@preact/signals';
+import type { PointOrder } from '@wc3dev/rts/sim';
 import type { ComponentChildren } from 'preact';
 import { HUD } from '../data/view.ts';
 import { TEST } from '../env.ts';
@@ -28,6 +29,8 @@ export const bossHp = signal(1);
 export const difficulty = signal(1);
 /** the build menu is open: the build keys pick a building instead of recalling a control group */
 export const buildMenu = signal(false);
+/** an order waiting for its target: the next left click gives it, right click or Esc drops it */
+export const aim = signal<PointOrder | null>(null);
 /** box select rectangle in screen px while dragging, else null */
 export const selBox = signal<{ x: number; y: number; w: number; h: number } | null>(null);
 /** touch placement confirm bar: null hidden; n = buildable footprints of a wall line, -1 for one building */

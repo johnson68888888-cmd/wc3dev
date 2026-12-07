@@ -5,6 +5,7 @@ export { createGridRegions, type GridRegions } from './grid-regions.ts';
 export { eachDiscCell, line4 } from './grid-shapes.ts';
 export { DIRS4, type GridRules, nearestOpen } from './grid8.ts';
 export {
+  type HaltOrder,
   newOrder,
   ORDER_RULES,
   type OrderKind,
@@ -12,6 +13,7 @@ export {
   orderArrived,
   orderLostTarget,
   POINT_ORDERS,
+  type PointOrder,
   setOrder,
   setTarget,
   type UnitOrder,
