@@ -4,9 +4,9 @@ import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 import type { Prims } from './prims.ts';
 
-/** Points on a closed loop of 9 around the body; at(a) maps the angle to a point. */
-const ring = (at: (a: number) => Vec3): Vec3[] => Array.from({ length: 9 }, (_, i) => at((i / 8) * TAU));
-const BAND = { rad: 4, lump: 0, cap0: false, cap1: false } as const;
+/** 8 points of a loop around the body (a `closed` tube); at(a) maps the angle to a point. */
+const ring = (at: (a: number) => Vec3): Vec3[] => Array.from({ length: 8 }, (_, i) => at((i / 8) * TAU));
+const BAND = { rad: 4, lump: 0, closed: true } as const;
 
 export type SkirtOpts = {
   col: Rgb;
@@ -67,7 +67,7 @@ export function pouch(F: Prims, o: { p: Vec3; col?: Rgb; s?: number }): void {
 export function collar(F: Prims, o: { col: Rgb; y?: number; r?: number }): void {
   const { col, y = 1.45, r = 0.1 } = o;
   const pts = ring((a) => [Math.sin(a) * r, y + 0.015 * Math.cos(a), Math.cos(a) * r * 0.85 + 0.02]);
-  F.T(pts, 0.035, 0, col, 0, { tub: 12, rad: 5, lump: 0.15, cap0: false, cap1: false });
+  F.T(pts, 0.035, 0, col, 0, { tub: 12, rad: 5, lump: 0.15, closed: true });
 }
 
 /** Collar ring plus a tail hanging at the back. */

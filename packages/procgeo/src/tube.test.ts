@@ -1,4 +1,4 @@
-// Vitest: tube radius profile, caps and cross-section; spikes; crowd tags.
+// Vitest: tube radius profile, caps, closed loops and cross-section; spikes; crowd tags.
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { roughBox, tag, tagBy, triCount, tubeGeo } from './index.ts';
@@ -25,6 +25,20 @@ describe('tubeGeo', () => {
     for (const r of ring(g, 0)) expect(r).toBeCloseTo(0);
     for (const r of ring(g, TUB / 2)) expect(r).toBeCloseTo(0.2, 2);
     for (const r of ring(g, TUB)) expect(r).toBeCloseTo(0.3, 2);
+  });
+
+  it('closes a loop without a seam: every edge is shared by two triangles', () => {
+    const loop = Array.from({ length: 8 }, (_, i) => [Math.sin(i * 0.785), 0, Math.cos(i * 0.785)] as const);
+    const g = tubeGeo(loop, () => 0.05, { tub: TUB, rad: RAD, closed: true });
+    expect(g.getAttribute('position').count).toBe(TUB * RAD);
+    const edges = new Map<string, number>();
+    const idx = g.getIndex()?.array ?? [];
+    for (let t = 0; t < idx.length; t += 3)
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [idx[t + k], idx[t + ((k + 1) % 3)]].sort((x, y) => x - y);
+        edges.set(`${a},${b}`, (edges.get(`${a},${b}`) ?? 0) + 1);
+      }
+    expect([...edges.values()].every((n) => n === 2)).toBe(true);
   });
 
   it('squashes the cross-section by sx / sz and lumps it reproducibly', () => {

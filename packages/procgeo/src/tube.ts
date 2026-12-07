@@ -22,18 +22,23 @@ export interface TubeOpts {
   cap1?: boolean;
   /** cap length as a fraction of the whole tube */
   e?: number;
+  /** the spine is a loop (belts, collars, rims): the last point joins the first, no caps, no seam */
+  closed?: boolean;
 }
 
 export function tubeGeo(pts: readonly Vec3[], rfn: (t: number) => number, o: TubeOpts = {}): THREE.BufferGeometry {
   const tub = o.tub ?? 64;
   const rad = o.rad ?? 32;
+  const closed = o.closed ?? false;
   const curve = new THREE.CatmullRomCurve3(
     pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])),
-    false,
+    closed,
     'centripetal',
   );
   const pos = ringPositions(curve, rfn, o, tub, rad);
-  return smoothGeo(pos, gridIndex(tub, rad, rad, true, true));
+  const idx = gridIndex(tub, rad, rad, true, true);
+  // a loop has `tub` rings: the indices of ring `tub` point back at ring 0
+  return smoothGeo(pos, closed ? idx.map((i) => i % (tub * rad)) : idx);
 }
 
 function ringPositions(
@@ -45,13 +50,15 @@ function ringPositions(
 ): Float32Array {
   const ridge = o.ridge ?? 0;
   const rf = o.rf ?? 0;
-  const cap0 = o.cap0 ?? true;
-  const cap1 = o.cap1 ?? true;
+  const closed = o.closed ?? false;
+  const cap0 = !closed && (o.cap0 ?? true);
+  const cap1 = !closed && (o.cap1 ?? true);
   const e = o.e ?? 0.12;
-  const fr = curve.computeFrenetFrames(tub, false);
-  const ring = ringWriter(o, rad, new Float32Array((tub + 1) * rad * 3));
+  const fr = curve.computeFrenetFrames(tub, closed);
+  const rings = closed ? tub : tub + 1;
+  const ring = ringWriter(o, rad, new Float32Array(rings * rad * 3));
   const P = new THREE.Vector3();
-  for (let i = 0; i <= tub; i++) {
+  for (let i = 0; i < rings; i++) {
     const t = i / tub;
     curve.getPointAt(t, P);
     const r = rfn(t) * capScale(t, cap0, cap1, e) * (1 + ridge * Math.sin(t * rf * Math.PI * 2));
