@@ -19,8 +19,9 @@ describe('Crowd', () => {
     for (const x of [1, 2, 3]) push(c, x);
     c.end();
     expect([c.n, c.geo.instanceCount, c.mesh.visible, c.mesh.castShadow]).toEqual([2, 2, true, true]);
-    expect((c.geo.getAttribute('aXf').array as Float32Array)[4]).toBe(2);
-    expect((c.geo.getAttribute('aTint').array as Float32Array)[7]).toBe(1); // scale
+    expect(c.geo.getAttribute('aXf').getX(1)).toBe(2);
+    expect(c.geo.getAttribute('aTint').getW(1)).toBe(1); // scale
+    expect(c.geo.getAttribute('aBlend').getX(1)).toBe(0);
     c.begin();
     c.end();
     expect(c.mesh.visible).toBe(false);

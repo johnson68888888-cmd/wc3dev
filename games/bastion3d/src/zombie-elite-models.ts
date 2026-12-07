@@ -1,5 +1,5 @@
 // Ranked zombie figures on the human rig (FIG_PIV): the camp chieftain (walker leader) and the night elite runner.
-import { FIG_COL, type Figure } from '@wc3dev/figure';
+import { FIG_COL, type Figure, PART } from '@wc3dev/figure';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 
 /** Bone, hide and iron of the ranked zombies (linear RGB, lit like the rest of the crowd). */
@@ -47,7 +47,7 @@ const ring3 = (x: number, y: number, r: number): Vec3[] =>
 
 /** Bone pauldron with three spurs on the shoulder of side sx (rig part of that arm). */
 function pauldron(F: Figure, sx: number, s = 1): void {
-  const part = sx > 0 ? 2 : 3;
+  const part = sx > 0 ? PART.armL : PART.armR;
   const x = sx * 0.25 * s;
   F.B([0.1 * s, 0.055 * s, 0.1 * s], [x, 1.47, 0], part, K.boneDark, 0, 0.25, [12, 8]);
   F.fine(() => F.T(ring3(x, 1.47, 0.1 * s), 0.012, part, FIG_COL.leather, 0, { tub: 10, rad: 5, lump: 0 }));
@@ -133,7 +133,7 @@ export const walkerLeader = (F: Figure): void => {
 
 /** Bone blades along the outer forearm and long finger claws of side sx. */
 function bladeArm(F: Figure, sx: number): void {
-  const part = sx > 0 ? 2 : 3;
+  const part = sx > 0 ? PART.forearmL : PART.forearmR;
   const { el, hand } = F.J;
   const e = el(sx);
   const h = hand(sx);
@@ -173,7 +173,7 @@ export const runnerElite = (F: Figure): void => {
     }
   });
   for (const sx of [-1, 1])
-    F.B([0.07, 0.04, 0.075], [sx * 0.2, 1.46, -0.03], sx > 0 ? 2 : 3, K.boneDark, 0, 0.3, [10, 7]);
+    F.B([0.07, 0.04, 0.075], [sx * 0.2, 1.46, -0.03], sx > 0 ? PART.armL : PART.armR, K.boneDark, 0, 0.3, [10, 7]);
   F.hips({ col: K.sinew, w: 0.16 });
   F.rag(0.16, 0.2, 0.2, [0, 1.0, 0], 0, K.hideDark, { jag: 0.14, seed: 31, open: 1.2 });
   F.neck({ col: sk, r: 0.05 });

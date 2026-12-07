@@ -1,5 +1,5 @@
 // Ranked fatty figures on the fatty rig (FPIV): the camp's butcher brute (fat leader) and the night champion.
-import { FIG_COL, type Figure } from '@wc3dev/figure';
+import { FIG_COL, type Figure, PART } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
 import { fattyArm, fattyBody, fattyLeg } from './fatty-model.ts';
 import { RANK_COL as K, spike } from './zombie-elite-models.ts';
@@ -61,7 +61,7 @@ function apron(F: Figure): void {
   F.fine(() => F.T(ring(0, 1.36, 0.06, 0.47, 0.44, 18), 0.022, 0, FIG_COL.leather, 0, { tub: 18, rad: 5, lump: 0 }));
 }
 
-/** A heavy cleaver held in the right hand (rig part 2), blade pointing down and forward. */
+/** A heavy cleaver held in the +x hand (left forearm part, so it follows the elbow), blade down and forward. */
 function cleaver(F: Figure): void {
   F.T(
     [
@@ -69,13 +69,13 @@ function cleaver(F: Figure): void {
       [0.57, 0.46, 0.18],
     ],
     0.03,
-    2,
+    PART.forearmL,
     FIG_COL.leather,
     0,
     { tub: 3, rad: 6, lump: 0 },
   );
-  F.box(0.04, 0.42, 0.24, [0.57, 0.26, 0.26], 2, K.iron, [0.35, 0, 0]);
-  F.fine(() => F.box(0.046, 0.4, 0.03, [0.57, 0.27, 0.37], 2, K.bone, [0.35, 0, 0]));
+  F.box(0.04, 0.42, 0.24, [0.57, 0.26, 0.26], PART.forearmL, K.iron, [0.35, 0, 0]);
+  F.fine(() => F.box(0.046, 0.4, 0.03, [0.57, 0.27, 0.37], PART.forearmL, K.bone, [0.35, 0, 0]));
 }
 
 /** Camp brute: the fatty with an iron collar and chains, a butcher's apron, a crown of bone spurs and a cleaver. */
@@ -150,7 +150,7 @@ function tumours(F: Figure): void {
 function shackles(F: Figure): void {
   F.fine(() => {
     for (const sx of [-1, 1]) {
-      const part = sx > 0 ? 2 : 3;
+      const part = sx > 0 ? PART.forearmL : PART.forearmR;
       F.T(ring(sx * 0.567, 0.82, 0.04, 0.17, 0.17, 12), 0.03, part, K.iron, 0, { tub: 12, rad: 6, lump: 0 });
       chain(F, [sx * 0.6, 0.8, 0.18], [sx * 0.66, 0.42, 0.24], 0.04, part, 6);
     }

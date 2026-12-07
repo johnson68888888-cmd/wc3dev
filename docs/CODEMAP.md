@@ -79,20 +79,24 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/devtools/src/snap.ts` devSnap: saves the canvas to <repo>/.snaps/<name>.png through the dev server (POST /__snap).
 - `packages/devtools/bench.ts` Node, for *.bench.ts: simAllocBytes runs alloc:sim on a module's setup / step.
 - `packages/devtools/vite.ts` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
-- `packages/figure/src/armor.ts` capes (own rig part, bent by the pose), layered pauldrons, bracers, knee cops, gorget.
-- `packages/figure/src/body.ts` torso, hips, neck, head (zombie face), hair.
-- `packages/figure/src/clothing.ts` skirts / coat tails, belts, straps, pouches, collars, scarves, hats, wounds.
-- `packages/figure/src/crowd-pose.ts` crowdPosition (TSL): per-instance gait joint angles rotate parts about pivots, then place.
+- `packages/figure/src/armor.ts` capes (own rig part, bent by the pose), layered pauldrons, bracers, knee cops (on the thigh), gorget.
+- `packages/figure/src/body-armor.ts` breastplate cuirass, hip tassets, tailored split coat.
+- `packages/figure/src/body.ts` sculpted torso, hips, neck, head (living / zombie face), hair.
+- `packages/figure/src/clothing.ts` skirts, belts, baldric straps, pouches, collars, layered scarves, sculpted hats / hoods, wounds.
+- `packages/figure/src/crowd-pose.ts` crowdPosition (TSL): 11-part hierarchical GPU skeletal FK (weapon, elbows, knees, shoulders, hips, torso).
 - `packages/figure/src/crowd.test.ts` Crowd: per-frame fill, capacity, visibility, shared-attribute shadow proxy.
-- `packages/figure/src/crowd.ts` Crowd: one instanced mesh, per-instance place / anim / colour attributes, optional shadow proxy.
-- `packages/figure/src/figure.test.ts` Vitest: figure attributes, rig parts, LOD, size.
-- `packages/figure/src/figure.ts` Figure builder (part methods) and figureGeo (merged crowd geometry).
-- `packages/figure/src/gear.ts` quiver, pack, weapons (crossbow, rifle, club).
+- `packages/figure/src/crowd.ts` Crowd: one instanced mesh, per-instance aXf / aAnim / aTint / aBlend attributes, optional shadow proxy.
+- `packages/figure/src/figure.test.ts` Vitest: figure attributes, 11 rig parts, LOD, size.
+- `packages/figure/src/figure.ts` Figure builder (body, limb, clothing, armor, gear) and figureGeo (merged crowd geometry).
+- `packages/figure/src/fk.test.ts` Vitest: hierarchical skeletal FK (elbows, knees, weapon recoil).
+- `packages/figure/src/fk.ts` pure-TS FK mirror of crowd-pose.ts (evalPosePoint, zeroPose) for pose verification.
+- `packages/figure/src/gear.ts` detailed quiver, backpack, weapons (crossbow, ornate war-crossbow, rifle, club) anchored at right hand.
 - `packages/figure/src/index.ts` public API (re-exports).
-- `packages/figure/src/limbs.ts` arms, hands, legs: one tube each with the clothing boundary painted on.
+- `packages/figure/src/legs.ts` split thighs and shins with rounded knee overlap, knee guards, boots and bare feet.
+- `packages/figure/src/limbs.ts` split upper arms and forearms with rounded elbow overlap, bracers, cuffs and grip hands.
 - `packages/figure/src/parts.test.ts` Vitest: every figure part variant builds finite geometry at each LOD on its rig part.
 - `packages/figure/src/prims.ts` Prims: tagged tube / blob / box / beam / rag primitives and the low LOD.
-- `packages/figure/src/rig.ts` FIG_PIV, FIG_COL, JOINT, part ids per side.
+- `packages/figure/src/rig.ts` PART, SKIN, 11-pivot FIG_PIV, FIG_COL, JOINT, side part helpers.
 - `packages/input/src/index.ts` @wc3dev/input public API.
 - `packages/input/src/gestures.ts` Pure gesture recognizer: pointer samples in, press / tap / drag / longpress / pinch out. No DOM.
 - `packages/input/src/triggers.ts` Gesture vocabulary: trigger names, the Gesture object handlers read, recognizer options / interface.
@@ -287,10 +291,10 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/items.ts` items the altar sells (IDEF): price and stat bonuses or heal; shop order.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
-- `games/bastion3d/src/crowd-mat.ts` crowd node material: gaits per kind for crowdPosition, skin, veins, eyes, rim.
+- `games/bastion3d/src/crowd-mat.ts` crowd node material: GPU skeletal gaits for crowdPosition and multi-surface PBR shading (cloth, skin, glow, metal, leather).
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
 - `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
-- `games/bastion3d/src/fatty-model.ts` fatty zombie figure and its wide rig pivots (FPIV).
+- `games/bastion3d/src/fatty-model.ts` fatty zombie figure (split limbs) and its 11-pivot rig (FPIV).
 - `games/bastion3d/src/hero.test.ts` Vitest: one hero, fall and revive, xp and levels, shopping, potions and slots, save.
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items.
 - `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura.
@@ -298,7 +302,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hero-look.ts` hero surface classes (aSkin: cloth, skin, eye, metal, leather, glow) and palette.
 - `games/bastion3d/src/hero-model.ts` hero figure: cuirass, emblem, faulds, tabard, mantle and fur collar, hood, face, armoured limbs, cape.
 - `games/bastion3d/src/hero-gear.ts` hero gear: ember lantern, bolt case, arbalest (layered prod, runes, stirrup, loaded bolt).
-- `games/bastion3d/src/hero-pose.ts` hero gaits (TSL): ready stance, march, shot with re-span, die, cast poses (pierce, flare, dawn).
+- `games/bastion3d/src/hero-pose.ts` hero gaits (TSL): soldier rig idle / two-handed walk / aim, cloak, casts (pierce, flare, dawn).
 - `games/bastion3d/src/hero-mat.ts` hero material (TSL): per-class cloth weave, worn plate, cracked leather, ember glow, rim.
 - `games/bastion3d/src/hero-view.ts` hero cast presentation: cast pose timing, effects held to the release, glow level.
 - `games/bastion3d/src/hero-view.test.ts` Vitest: cast poses last their duration, effects wait for the release, glow eases back.
@@ -309,8 +313,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/card-cmd.ts` command card button type (CardCmd, CardPage).
 - `games/bastion3d/src/skill-fx.ts` hero skill effects: pierce bolt and trail sparks, fire rain (meteors, impacts, burning ground, flames), dawn burst.
 - `games/bastion3d/src/skill-mats.ts` hero skill effect geometry (crossed streak quads, disc, pillar) and additive TSL materials.
-- `games/bastion3d/src/soldier-models.ts` soldier figures: ranger, sniper (shared faction look).
+- `games/bastion3d/src/soldier-models.ts` detailed soldier figures (ranger, sniper, hero 守夜人) and LOD 1 shadow proxies.
+- `games/bastion3d/src/soldier-pose.ts` soldier GPU pose (TSL): breathing idle, walk (hero carries two-handed), aim + recoil, blending.
+- `games/bastion3d/src/pose.test.ts` Vitest: soldier aim / idle and hero cast hand-on-forend alignment, walk foot clearance.
 - `games/bastion3d/src/data/bindings.ts` default action map: each action's keyboard, mouse and touch triggers.
+- `games/bastion3d/src/data/hero-pose.ts` hero cast tables: fk-solved two-handed flare / dawn poses, lunge / kick / crouch.
+- `games/bastion3d/src/data/pose.ts` skeletal pose & animation tables: soldier walk, idle breathing, two-handed aim, recoil, blend rates, zombie bends.
 - `games/bastion3d/src/data/quality.ts` loot quality grades (QUALITY: white to orange), lowest first.
 - `games/bastion3d/src/data/settings.ts` settings choices: graphics presets (GFX), health bar modes, volume buses, rebindable key slots.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrades, repair, tower / ballista shots (SHOTS), BLD_RULES.
@@ -333,7 +341,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/flow.ts` bastion's grid rules for the rts flow field (zombies) and A* (soldiers); string-pulled paths.
 - `games/bastion3d/src/float-text.ts` floating combat text: pooled DOM labels rising over hits (white, big red crit, 闪避).
 - `games/bastion3d/src/fx.ts` one-shot effects: shock rings, flashes, debris, ground cracks, blood decals; stepFx.
-- `games/bastion3d/src/gallery.ts` Dev console: `__gallery()` lays out every model variant, `__view` fixes the camera, `__shot`.
+- `games/bastion3d/src/gallery.ts` Dev console & #units close-up showcase: __gallery(), __showcase(), __view, __shot.
 - `games/bastion3d/src/game.ts` game flow: economy ticks, win check, new game.
 - `games/bastion3d/src/game-state.ts` game state `G` (resources, wave clock, win / lose); a leaf every sim module imports.
 - `games/bastion3d/src/forest-gen.ts` forest of a new map (noise woods, lone trees, edge, groves) and trails into cut-off clearings.

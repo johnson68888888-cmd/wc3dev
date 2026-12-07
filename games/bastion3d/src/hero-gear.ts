@@ -1,5 +1,5 @@
 // Hero gear: the ember lantern at the hip, the bolt case and the arbalest (rig part 6, hanging down the right arm).
-import { type Figure, WEAPON_PART as W } from '@wc3dev/figure';
+import { type Figure, JOINT, WEAPON_PART as W } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 import { HCOL, HSKIN as K } from './hero-look.ts';
@@ -55,9 +55,9 @@ const lerp3 = (a: Vec3, b: Vec3, t: number): Vec3 => [
   a[2] + (b[2] - a[2]) * t,
 ];
 
-/** Right hand x / z and grip height (rest pose); the arbalest hangs muzzle down (-y), the arm swing aims it. */
-const X = -0.17;
-const Z = 0.06;
+/** Right hand grip x / z (rest pose; the stock runs through the fist); the arbalest hangs muzzle down (-y). */
+const X = JOINT.hand(-1)[0];
+const Z = JOINT.hand(-1)[2] - 0.006;
 
 /** Heavy arbalest: shoulder stock with brass bands and glowing runes, layered recurve prod, stirrup, loaded bolt. */
 export function arbalest(F: Figure): void {
