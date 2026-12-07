@@ -17,6 +17,6 @@ test('a step stays in budget', async ({ bench }) => {
 test('a step allocates nothing once warm', () => {
   const module = 'games/_template/src/bench-fixture.ts';
   // a small sim needs many steps before V8 optimizes it; lower tiers box doubles
-  const bytes = simAllocBytes({ module, setup: 'benchSetup', step: 'benchStep', warm: 50_000 });
-  expect(bytes).toBeLessThan(STEP_ALLOC_BUDGET);
+  const a = simAllocBytes({ module, setup: 'benchSetup', step: 'benchStep', warm: 50_000 });
+  expect(a.bytes, a.top).toBeLessThan(STEP_ALLOC_BUDGET);
 }, 60_000);

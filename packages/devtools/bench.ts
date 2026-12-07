@@ -13,9 +13,11 @@ export interface SimAllocTarget {
   warm?: number;
 }
 
-/** Sampled bytes one step allocates (`npm run alloc:sim -- <module> <setup> <step> --json`). */
-export function simAllocBytes(t: SimAllocTarget): number {
+/** Sampled bytes one step allocates, and the heaviest allocation sites as text lines (for a failing assertion's
+ *  message: which function allocates, on the machine that ran it). `npm run alloc:sim -- … --json`. */
+export function simAllocBytes(t: SimAllocTarget): { bytes: number; top: string } {
   const args = ['scripts/sim-alloc.ts', t.module, t.setup, t.step, '--json', '--warm', String(t.warm ?? 1500)];
   const out = execFileSync('node', args, { cwd: ROOT, encoding: 'utf8' });
-  return (JSON.parse(out) as { bytesPerStep: number }).bytesPerStep;
+  const r = JSON.parse(out) as { bytesPerStep: number; top: string[] };
+  return { bytes: r.bytesPerStep, top: `node ${process.version}, heaviest sites:\n${r.top.join('\n')}` };
 }
