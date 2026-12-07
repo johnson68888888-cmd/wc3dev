@@ -1,12 +1,52 @@
-// Start menu (difficulty, start, continue, key help) and the end screen.
+// Start menu (difficulty, map lobby, start, continue, key help) and the end screen (again, other map).
 import type { JSX } from 'preact';
 import { DIFFICULTIES, WAVES } from '../data/game.ts';
 import { G } from '../game-state.ts';
+import { isMap } from '../grid.ts';
 import { quickLoad, startGame } from '../session.ts';
 import { cameraHelp, commandHelp } from './hotkeys.ts';
-import { canContinue, difficulty, endResult, menuOpen, pressed } from './state.ts';
+import { MapPicker } from './lobby.tsx';
+import { canContinue, difficulty, endResult, mapChoice, menuOpen, pressed, starting } from './state.ts';
 
-const start = (): void => void startGame(difficulty.value);
+/** Starts a game on the lobby's map: at once when it is the map shown, else the button reads 生成地图… first (laying
+ *  a map out blocks the page). */
+async function start(): Promise<void> {
+  if (starting.value) return;
+  starting.value = true;
+  if (!isMap(mapChoice.value)) await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+  try {
+    await startGame(difficulty.value, mapChoice.value);
+  } finally {
+    starting.value = false;
+  }
+}
+const startLabel = (idle: string): string => (starting.value ? '生成地图…' : idle);
+const otherMap = (): void => {
+  endResult.value = null;
+  menuOpen.value = true;
+};
+
+function Difficulty(): JSX.Element {
+  return (
+    <fieldset class="diff" aria-label="难度">
+      {DIFFICULTIES.map((d) => (
+        <button
+          type="button"
+          class="bev"
+          key={d.v}
+          data-diff={d.v}
+          aria-pressed={pressed(difficulty.value === d.v)}
+          onClick={() => {
+            difficulty.value = d.v;
+          }}
+        >
+          {d.name}
+          <small>尸潮 ×{d.v}</small>
+        </button>
+      ))}
+    </fieldset>
+  );
+}
 
 export function Menu(): JSX.Element {
   return (
@@ -14,34 +54,25 @@ export function Menu(): JSX.Element {
       <div class="sheet frame">
         <h1>尸潮孤城</h1>
         <div class="tag">荒野中最后的营地</div>
-        <p>在营地周围建民居收税、建伐木场产木，用木栅栏和石墙堵住路口，用箭塔、弩炮和士兵守住防线。</p>
-        <p>
-          {`撑过 ${WAVES} 波尸潮。第 ${WAVES} 波，尸王会亲自前来。指挥中心被摧毁即失败。`}
-          被僵尸杀死的士兵会变成僵尸，被攻破的民居会涌出僵尸。
-        </p>
-        <fieldset class="diff" aria-label="难度">
-          {DIFFICULTIES.map((d) => (
-            <button
-              type="button"
-              class="bev"
-              key={d.v}
-              data-diff={d.v}
-              aria-pressed={pressed(difficulty.value === d.v)}
-              onClick={() => {
-                difficulty.value = d.v;
-              }}
-            >
-              {d.name}
-              <small>尸潮 ×{d.v}</small>
-            </button>
-          ))}
-        </fieldset>
-        <button type="button" class="go" id="b-start" onClick={start}>
-          开始
-        </button>
-        <button type="button" class="go" id="b-load" hidden={!canContinue.value} onClick={quickLoad}>
-          继续存档
-        </button>
+        <div class="menu-cols">
+          <div>
+            <p>在营地周围建民居收税、建伐木场产木，用木栅栏和石墙堵住路口，用箭塔、弩炮和士兵守住防线。</p>
+            <p>
+              {`撑过 ${WAVES} 波尸潮。第 ${WAVES} 波，尸王会亲自前来。指挥中心被摧毁即失败。`}
+              被僵尸杀死的士兵会变成僵尸，被攻破的民居会涌出僵尸。
+            </p>
+            <Difficulty />
+          </div>
+          <MapPicker />
+        </div>
+        <div class="menu-go">
+          <button type="button" class="go" id="b-start" disabled={starting.value} onClick={start}>
+            {startLabel('开始')}
+          </button>
+          <button type="button" class="go" id="b-load" hidden={!canContinue.value} onClick={quickLoad}>
+            继续存档
+          </button>
+        </div>
         <div class="keys keys-mouse">
           {cameraHelp}
           <br />
@@ -73,8 +104,11 @@ export function EndScreen(): JSX.Element {
         <h1>{win ? '胜利' : '失败'}</h1>
         <div class="tag">{win ? '孤城屹立' : '孤城陷落'}</div>
         <p>{win === null ? '' : endText(win)}</p>
-        <button type="button" class="go" id="b-again" onClick={start}>
-          再来一局
+        <button type="button" class="go" id="b-again" disabled={starting.value} onClick={start}>
+          {startLabel('再来一局')}
+        </button>
+        <button type="button" class="bev wide" id="b-other" onClick={otherMap}>
+          换地图
         </button>
       </div>
     </dialog>

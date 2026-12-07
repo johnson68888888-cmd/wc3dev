@@ -44,7 +44,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   orders.ts): M move, A attack, S stop, H hold, P patrol, from keys or the card; M / A / P aim, then a left click
   gives the order; right click moves or attacks the zombie under it. The camera pans with the arrow keys only. Biome
   (temperate / snow) and weather (clear / rain / snow / fog) are view-only parts of the map spec
-  (`weather-view.ts`). Next: lobby to pick the map; then a hero altar (one hero, items, inventory).
+  (`weather-view.ts`). The start menu is a lobby (`hud/lobby.tsx`): seed, size, water, relief, biome, weather, a
+  preview laid out in `preview-worker.ts`. Next: a hero altar (one hero, items, inventory).
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

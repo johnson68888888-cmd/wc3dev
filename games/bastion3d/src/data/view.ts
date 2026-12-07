@@ -163,6 +163,9 @@ export const HUD = {
   tipCursor: 18,
   groupJumpMs: 400,
 } as const;
+/** Lobby: the preview is laid out once the settings rest for `previewWait` ms; the camp dot is `campDot` × the
+ *  preview's width on each side of the centre. */
+export const LOBBY = { previewWait: 120, campDot: 0.02 } as const;
 /** Without a first frame by then, the error overlay asks to reload, ms. */
 export const LOAD_TIMEOUT_MS = 25_000;
 /** Building placement: the range ring (a band from `inner` × radius to the radius, colour, opacity, y m), on touch

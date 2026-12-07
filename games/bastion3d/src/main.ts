@@ -6,6 +6,7 @@ import './style/bottom.css';
 import './style/sel-panel.css';
 import './style/card.css';
 import './style/overlays.css';
+import './style/lobby.css';
 import { devSnap, perfHud } from '@wc3dev/devtools';
 import { runFrames, warmUp } from '@wc3dev/render';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
@@ -23,7 +24,7 @@ import { CMD, command } from './commands.ts';
 import { controlsUiUpdate } from './controls.ts';
 import { EV } from './events.ts';
 import { newGame } from './game.ts';
-import { G } from './game-state.ts';
+import { G, gameOver } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { menuOpen, SESSION } from './hud/state.ts';
@@ -140,6 +141,7 @@ window.__dbg = {
   stateHash,
   newGame,
   startGame,
+  gameOver,
   zSpawn,
   uSpawn,
   placeBuilding,

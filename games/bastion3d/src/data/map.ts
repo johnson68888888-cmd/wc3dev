@@ -5,27 +5,22 @@
 /** Map edge in cells (1 m each), camp in the middle; even, so the 2 m zombie hash tiles it. */
 export const MAP_SIZES = { small: 144, medium: 192, large: 256 } as const satisfies Record<string, number>;
 export type MapSize = keyof typeof MAP_SIZES;
-/** Water on the map: none, lakes, or a sea along one side. */
-const WATERS = ['none', 'lakes', 'sea'] as const;
-type Water = (typeof WATERS)[number];
-/** Relief: flat, or highland plateaus (two cliff levels) reached by ramps. */
-const RELIEFS = ['flat', 'highland'] as const;
-type Relief = (typeof RELIEFS)[number];
-/** Biome: temperate, or snow (snow cover and frost; the view only). */
-const BIOMES = ['temperate', 'snow'] as const;
-type Biome = (typeof BIOMES)[number];
-/** Weather all game (the view only): clear, rain, snowfall or thick fog. */
-const WEATHERS = ['clear', 'rain', 'snow', 'fog'] as const;
-type Weather = (typeof WEATHERS)[number];
-/** What the player picks for a game: the map seed (forest, relief, water, sleeping groups, rocks), size, terrain. */
-export interface MapSpec {
-  readonly seed: number;
-  readonly size: MapSize;
-  readonly water: Water;
-  readonly relief: Relief;
-  readonly biome: Biome;
-  readonly weather: Weather;
-}
+type Choices<K extends string> = { label: string; options: Record<K, string> };
+/** Lobby choices per map setting: label and option names (the option keys are the spec values). Water: none,
+ *  lakes or a sea along one side. Relief: flat, or highland plateaus (two cliff levels) reached by ramps. Biome:
+ *  temperate or snow (snow cover and frost) and weather: the view only. */
+export const MAP_CHOICES = {
+  size: { label: '大小', options: { small: '小', medium: '中', large: '大' } },
+  water: { label: '水域', options: { none: '无', lakes: '湖泊', sea: '海' } },
+  relief: { label: '地势', options: { flat: '平原', highland: '高地' } },
+  biome: { label: '环境', options: { temperate: '温带', snow: '雪原' } },
+  weather: { label: '天气', options: { clear: '晴', rain: '雨', snow: '雪', fog: '雾' } },
+} as const satisfies { size: Choices<MapSize> } & Record<string, Choices<string>>;
+export type MapField = keyof typeof MAP_CHOICES;
+type Option<K extends MapField> = keyof (typeof MAP_CHOICES)[K]['options'];
+/** What the player picks for a game: the map seed (forest, relief, water, sleeping groups, rocks) and the settings
+ *  above. */
+export type MapSpec = { readonly seed: number } & { readonly [K in MapField]: Option<K> };
 export const DEFAULT_MAP: MapSpec = {
   seed: 2026,
   size: 'medium',

@@ -7,5 +7,12 @@
     "allowJs": false
   },
   "include": [],
-  "files": ["src/sim.ts", "src/save.ts", "src/commands.ts", "src/state-hash.ts", "../../packages/core/src/index.ts"]
+  "files": [
+    "src/sim.ts",
+    "src/save.ts",
+    "src/preview-worker.ts",
+    "src/commands.ts",
+    "src/state-hash.ts",
+    "../../packages/core/src/index.ts"
+  ]
 }

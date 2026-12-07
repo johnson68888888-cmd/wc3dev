@@ -2,6 +2,7 @@
 import { signal } from '@preact/signals';
 import type { PointOrder } from '@wc3dev/rts/sim';
 import type { ComponentChildren } from 'preact';
+import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { HUD } from '../data/view.ts';
 import { TEST } from '../env.ts';
 
@@ -27,6 +28,10 @@ export const bossShown = signal(false);
 export const bossHp = signal(1);
 /** chosen difficulty (wave size multiplier), shared by the menu and the end screen */
 export const difficulty = signal(1);
+/** map picked in the lobby (the next game's map) */
+export const mapChoice = signal<MapSpec>(DEFAULT_MAP);
+/** a new game's map is being laid out and built: the start buttons say so */
+export const starting = signal(false);
 /** the build menu is open: the build keys pick a building instead of recalling a control group */
 export const buildMenu = signal(false);
 /** an order waiting for its target: the next left click gives it, right click or Esc drops it */

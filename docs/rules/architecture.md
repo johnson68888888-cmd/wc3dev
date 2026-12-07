@@ -60,6 +60,9 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
   snapshot copies for little gain.
 - When moved: snapshots over `postMessage` with Transferables (double buffered). No `SharedArrayBuffer`: single-file
   / Artifact hosting cannot set COOP/COEP headers.
+- Work that would block a frame and need not touch the live game runs in a Worker on its own copy of the sim modules
+  (bastion3d `preview-worker.ts` lays out lobby maps); import with `?worker&inline` (single file), list the worker in
+  the sim tsconfig.
 
 ## Resource lifetime
 

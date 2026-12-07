@@ -230,6 +230,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/index.html` page: canvas, `#hud` root, loading screen, loads `src/main.ts`.
 - `games/bastion3d/DESIGN.md` gameplay, numbers (checked against data by design.test.ts), controls, tech notes (Chinese)
 - `games/bastion3d/e2e/leak.spec.ts` restart rounds must not grow renderer.info.memory (geometries, buffers, textures).
+- `games/bastion3d/e2e/lobby.spec.ts` lobby: map rows and seed update the preview, start builds the picked map, end screen 换地图.
 - `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
 - `games/bastion3d/e2e/controls.spec.ts` Playwright: real mouse / keyboard / touch drive selection, orders, camera, building.
 - `games/bastion3d/e2e/panels.spec.ts` Playwright: soldier stats, unit grid clicks, clicking a zombie shows its panel.
@@ -298,14 +299,16 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/hud.tsx` HUD root (top bar, console: minimap | selection | card): `mountHud`, `hudUpdate`.
 - `games/bastion3d/src/hud/icons.tsx` `Icon`: stroked SVG per building, soldier, zombie, order, action, resource.
 - `games/bastion3d/src/hud/layout.test.ts` Vitest: HUD tooltip room and minimap size agree with style/bottom.css.
+- `games/bastion3d/src/hud/lobby.tsx` `MapPicker`: seed (typed or rolled), size / water / relief / biome / weather rows, layout preview.
+- `games/bastion3d/src/hud/map-preview.ts` previewMap: asks the preview worker for a spec's layout (latest wins), paints it.
 - `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, box select rectangle, touch placement confirm bar.
 - `games/bastion3d/src/hud/place-tip.tsx` placement tooltip next to the cursor (re-renders only on change).
-- `games/bastion3d/src/hud/screens.tsx` start menu (difficulty, start, continue, keys) and end screen.
+- `games/bastion3d/src/hud/screens.tsx` start menu (difficulty, map lobby, start, continue, keys) and end screen (again, other map).
 - `games/bastion3d/src/hud/sel-panel.tsx` selection panel: building(s), soldiers, a zombie (portrait + details); idle help.
 - `games/bastion3d/src/hud/unit-panel.tsx` soldier stats, `GroupPanel` grid for soldiers or buildings, zombie panel.
 - `games/bastion3d/src/hud/command-card.tsx` WC3 4 × 3 command card (icon, hotkey, name, cost, tooltip), aiming hint.
 - `games/bastion3d/src/hud/parts.tsx` panel pieces: `Act` bevelled button, `HpLine`, `StatRows`, `Portrait`.
-- `games/bastion3d/src/hud/state.ts` HUD signals (tick, menu, end, boss, confirm bar), `msg()`, tooltip state.
+- `games/bastion3d/src/hud/state.ts` HUD signals (tick, menu, end, boss, confirm bar, lobby map, starting), `msg()`, tooltip state.
 - `games/bastion3d/src/hud/top-bar.tsx` top bar: resource strip, hanging wave plaque, speed / sound.
 - `games/bastion3d/src/ids.ts` entity id kinds (`BuildingId`, `SoldierId`, `ZombieId`: core `Id` brands).
 - `games/bastion3d/src/invariants.test.ts` Vitest: long games under random commands keep zombies, grid, buildings and stock consistent.
@@ -322,6 +325,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/order-input.ts` orders from a screen point: right click (zombie → attack, ground → move), aimed orders.
 - `games/bastion3d/src/place.ts` building placement: ghost preview, wall lines, range ring, commit.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
+- `games/bastion3d/src/preview-worker.ts` lobby preview worker: lays a map spec out on its own grid copy, sends cells and levels back.
 - `games/bastion3d/src/projectiles.test.ts` Vitest: arrows follow a target whose row moved, never hit its row's next zombie.
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival, kill credit to the shooter.
 - `games/bastion3d/src/ramps.ts` ramps cut into straight cliffs: first to join walkable patches, then more per plateau size.
@@ -347,6 +351,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/style/base.css` palette variables, page, canvas, HUD layer, `.frame` / `.well` / `.bev`.
 - `games/bastion3d/src/style/bottom.css` messages, console, minimap, group bar, tooltip, box select, touch confirm bar.
 - `games/bastion3d/src/style/card.css` command card grid and buttons, aiming hint.
+- `games/bastion3d/src/style/lobby.css` lobby: map settings rows, seed field, preview; menu in two columns when wide.
 - `games/bastion3d/src/style/sel-panel.css` selection panel: portrait, health line, stats, unit grid, training queue.
 - `games/bastion3d/src/style/overlays.css` menu and end screen sheets, loading / error screens, test panel, narrow layouts.
 - `games/bastion3d/src/style/top-bar.css` resource strip, wave plaque, speed / sound controls, boss health bar.
