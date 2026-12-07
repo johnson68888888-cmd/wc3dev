@@ -1,6 +1,6 @@
 // Minimap: terrain base image, territory, buildings, zombies, soldiers and the camera view; click to look / order.
 
-import { clamp } from '@wc3dev/core';
+import { clamp, TAU } from '@wc3dev/core';
 import { createInput, type Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
 import { bossIndex } from './boss.ts';
@@ -9,6 +9,7 @@ import { camFocus, groundAt } from './camera.ts';
 import { MINIMAP_BINDINGS } from './data/bindings.ts';
 import { MINIMAP as MM } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
+import { G } from './game-state.ts';
 import { gBlock, gLevel, HALF, MAP, N, terrData } from './grid.ts';
 import { orderSelected, takeAim } from './hud/actions.ts';
 import { aimedAt } from './hud/hero-actions.ts';
@@ -98,10 +99,26 @@ function drawUnits(): void {
   ctx.fillStyle = MM.soldier;
   const s = MM.soldierSize;
   for (const u of SOL) if (u.alive) ctx.fillRect(px(u.x) - s / 2, px(u.z) - s / 2, s, s);
+  drawCamps();
   const b = bossIndex();
   if (b < 0 || Z.state[b] === ZSTATE.dying) return;
   ctx.fillStyle = MM.boss;
   ctx.fillRect(px(Z.x[b]) - MM.bossSize / 2, px(Z.z[b]) - MM.bossSize / 2, MM.bossSize, MM.bossSize);
+}
+
+/** Uncleared neutral camps as rings, items on the ground as dots. */
+function drawCamps(): void {
+  ctx.strokeStyle = MM.camp;
+  ctx.lineWidth = 1;
+  for (const c of G.camps) {
+    if (c.left <= 0) continue;
+    ctx.beginPath();
+    ctx.arc(px(c.x), px(c.z), MM.campR, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.fillStyle = MM.loot;
+  const s = MM.lootSize;
+  for (const l of G.loot) ctx.fillRect(px(l.x) - s / 2, px(l.z) - s / 2, s, s);
 }
 
 function drawZombies(style: string, dormant: boolean): void {

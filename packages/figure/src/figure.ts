@@ -2,6 +2,7 @@
 
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type * as THREE from 'three/webgpu';
+import * as armor from './armor.ts';
 import * as body from './body.ts';
 import * as cl from './clothing.ts';
 import * as gear from './gear.ts';
@@ -66,6 +67,21 @@ export class Figure extends Prims {
   }
   weapon(type: gear.WeaponType, o: gear.WeaponOpts = {}): void {
     gear.weapon(this, type, o);
+  }
+  cape(o: armor.CapeOpts): void {
+    armor.cape(this, o);
+  }
+  pauldron(sx: number, o: armor.PauldronOpts): void {
+    armor.pauldron(this, sx, o);
+  }
+  bracer(sx: number, o: armor.BracerOpts): void {
+    armor.bracer(this, sx, o);
+  }
+  knee(sx: number, o: Parameters<typeof armor.knee>[2]): void {
+    armor.knee(this, sx, o);
+  }
+  gorget(o: Parameters<typeof armor.gorget>[1]): void {
+    armor.gorget(this, o);
   }
 }
 

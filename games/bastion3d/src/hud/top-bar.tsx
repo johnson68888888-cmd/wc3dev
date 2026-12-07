@@ -1,6 +1,7 @@
 // Top bar: resource strip (gold, wood, population, zombies, kills), hanging wave plaque, speed and sound.
 import type { JSX } from 'preact';
 import { WAVE_DEF, WAVES } from '../data/game.ts';
+import { NIGHT } from '../data/night.ts';
 import { G } from '../game-state.ts';
 import { Snd } from '../sound.ts';
 import { popUsed } from '../units.ts';
@@ -64,6 +65,8 @@ function Resources(): JSX.Element {
   );
 }
 
+const PHASE_TIP = `夜晚僵尸移速 ×${NIGHT.spd}、伤害 ×${NIGHT.dmg}，士兵和塔的索敌范围 ×${NIGHT.sight}`;
+
 /** The wave plaque hanging from the middle of the top bar. */
 function WavePlaque(): JSX.Element {
   const w = waveChip();
@@ -71,6 +74,9 @@ function WavePlaque(): JSX.Element {
     <div class={w.alarm ? 'plaque frame alarm' : 'plaque frame'} id="c-wave">
       <small>{w.label}</small>
       <b class="num">{w.value}</b>
+      <small id="c-phase" class={G.night ? 'phase night' : 'phase'} title={PHASE_TIP}>
+        {G.night ? '夜晚' : '白天'}
+      </small>
     </div>
   );
 }

@@ -3,9 +3,11 @@
 import { BLD } from './buildings.ts';
 import { camShake, inView } from './camera.ts';
 import { BLD_RULES } from './data/buildings.ts';
+import { CAMPS } from './data/camps.ts';
 import { EVENT_FX, EVENT_PICK, type FxRecipe, PRESENT } from './data/event-fx.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
 import { IDEF } from './data/items.ts';
+import { ELITE } from './data/night.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { FLOAT_TEXT } from './data/view.ts';
@@ -17,7 +19,9 @@ import { fxCrack, fxDebris, fxDecal, fxFlash, fxShock } from './fx.ts';
 import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
 import { ITEM_KEYS } from './hero.ts';
+import { heroCastReset, heroCastStart } from './hero-view.ts';
 import { bossShown, endResult, msg } from './hud/state.ts';
+import { eliteCount } from './night.ts';
 import { fxBlood, fxDust, fxSparks, R } from './particles.ts';
 import { PREFS } from './prefs.ts';
 import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
@@ -94,19 +98,24 @@ ON[E.itemTrade] = (x, y, z, item, bought) => {
   play(EVENT_FX.itemTrade, x, y, z);
   msg(`${bought ? '购买' : '出售'}了${IDEF[ITEM_KEYS[item]].name}`);
 };
+// the effects wait for the shot to leave the hero's cast pose (hero-view.ts)
 ON[E.heroCast] = (x, _y, z, _lv, k) => {
   const key = SKILL_KEYS[k];
-  if (key === 'pierce') {
-    play(EVENT_FX.pierceCast, G.hero.x, 0, G.hero.z);
-    fxPierce(G.hero.x, G.hero.z, x, z);
-  } else if (key === 'flare') {
-    const r = G.hero.zones.at(-1)?.r ?? SKILL.flare.r[0];
-    play(EVENT_FX.flareCast, x, 0, z, r);
-    fxFlare(x, z, r);
-  } else {
-    play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
-    fxDawn(x, z);
-  }
+  const hx = G.hero.x;
+  const hz = G.hero.z;
+  const r = G.hero.zones.at(-1)?.r ?? SKILL.flare.r[0];
+  heroCastStart(key, () => {
+    if (key === 'pierce') {
+      play(EVENT_FX.pierceCast, hx, 0, hz);
+      fxPierce(hx, hz, x, z);
+    } else if (key === 'flare') {
+      play(EVENT_FX.flareCast, x, 0, z, r);
+      fxFlare(x, z, r);
+    } else {
+      play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
+      fxDawn(x, z);
+    }
+  });
 };
 ON[E.flareBurn] = (x, _y, z, r) => {
   const a = R() * Math.PI * 2;
@@ -191,6 +200,32 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
   if (cc) play(EVENT_FX.ccFall, cc.x, 0, cc.z);
 };
 
+ON[E.lootDrop] = (x, _y, z) => play(EVENT_FX.lootDrop, x, 0, z);
+ON[E.lootPick] = (x, _y, z, item) => {
+  play(EVENT_FX.lootPick, x, 0, z);
+  msg(`${UDEF.hero.name}拾取了${IDEF[ITEM_KEYS[item]].name}`, 'good');
+};
+ON[E.campCleared] = (x, _y, z, gold, k) => {
+  play(EVENT_FX.campCleared, x, 0, z);
+  const T = CAMPS.tiers[G.camps[k]?.tier ?? 0];
+  msg(`清剿了${T.name}：+${gold} 金币，英雄 +${T.xp} 经验，营地中央掉落了物品`, 'good');
+};
+ON[E.eliteDie] = (x, _y, z, gold, e) => {
+  if (e !== 2) return;
+  play(EVENT_FX.championDie, x, 0, z);
+  msg(`${ELITE[2].name}倒下了：+${gold} 金币，掉落了物品`, 'good');
+};
+ON[E.champion] = (x, _y, z) => {
+  play(EVENT_FX.champion, x, 0, z);
+  msg(`${ELITE[2].name}领着尸潮来了！`, 'warn');
+};
+ON[E.nightFall] = (_x, _y, _z, k) =>
+  msg(
+    k >= WAVES ? '最后的长夜降临了……' : `夜幕降临：尸群更快更凶，视野缩小${eliteCount(k) ? '，精英混在尸潮里' : ''}`,
+    'warn',
+  );
+ON[E.dawn] = () => msg('天亮了，尸潮退去：趁白天去清剿野怪营地', 'good');
+
 /** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */
 export function presentEvents(): void {
   wallDust = 0;
@@ -200,6 +235,7 @@ export function presentEvents(): void {
 /** New game: forget presentation state of the previous one. */
 export function presentReset(): void {
   EV.clear();
+  heroCastReset();
   skillFxReset();
   lastRiseMsg = -99;
   bossShown.value = false;
