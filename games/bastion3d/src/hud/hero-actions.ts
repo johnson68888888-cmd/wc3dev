@@ -1,0 +1,49 @@
+// HUD and hotkey actions on the hero's skills: learn, pick a talent, cast; aimed skills and orders get their target.
+import { command } from '../commands.ts';
+import { SKILL, type SkillKey } from '../data/skills.ts';
+import { heroUnit } from '../hero.ts';
+import { castCheck } from '../hero-skills.ts';
+import { sel } from '../selection.ts';
+import type { Soldier } from '../units.ts';
+import { orderSelected, report } from './actions.ts';
+import { type Aim, aim, learnMenu, refresh } from './state.ts';
+
+const isSkill = (a: Aim): a is SkillKey => a in SKILL;
+
+/** The living hero when it is selected. */
+export function selHero(): Soldier | undefined {
+  const h = heroUnit();
+  return h && sel.units.has(h) ? h : undefined;
+}
+
+export const learnSkill = (skill: SkillKey): void => report(command({ t: 'learn', skill }));
+export const pickTalent = (tier: number, pick: number): void => report(command({ t: 'talent', tier, pick }));
+
+/** Card / hotkey: a point skill waits for a target click, a self skill goes at once; refusals show as messages. */
+export function castSkill(skill: SkillKey): void {
+  const h = selHero();
+  if (!h) return;
+  const why = castCheck(skill, h.x, h.z);
+  if (why) report(why);
+  else if (SKILL[skill].use === 'point') aim.value = skill;
+  else report(command({ t: 'cast', skill, x: h.x, z: h.z }));
+}
+
+/** Skill hotkey n (SKILL_KEYS order): learns while the learn page is open, else casts. */
+export function skillKey(skill: SkillKey): void {
+  if (learnMenu.value) learnSkill(skill);
+  else castSkill(skill);
+}
+
+/** Opens / closes the hero's learn page (only with the hero selected). */
+export function toggleLearnMenu(): void {
+  learnMenu.value = !learnMenu.value && !!selHero();
+  refresh();
+}
+
+/** Gives the aimed order or skill at (x, z). False when nothing selected takes an order there. */
+export function aimedAt(kind: Aim, x: number, z: number): boolean {
+  if (!isSkill(kind)) return orderSelected(kind, x, z);
+  report(command({ t: 'cast', skill: kind, x, z }));
+  return true;
+}

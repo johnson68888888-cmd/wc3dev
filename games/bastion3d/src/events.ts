@@ -53,6 +53,15 @@ export const E = {
   heroHeal: 26,
   /** v = the item index in IDEF order: bought (id 1) or sold (id 0) */
   itemTrade: 27,
+  /** x, z = pierce: the line's end (it starts at the hero), flare: its point, dawn: the hero; v = skill level,
+   *  id = skill index in SKILL_KEYS */
+  heroCast: 28,
+  /** x, z = the hero, v = the skill's new level, id = skill index in SKILL_KEYS */
+  heroLearn: 29,
+  /** x, z = the hero, v = pick (0 / 1), id = talent tier */
+  talentPick: 30,
+  /** x, z, v = radius: a flare patch burns (once per tick) */
+  flareBurn: 31,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

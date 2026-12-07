@@ -195,3 +195,42 @@
     color: var(--gold);
   }
 }
+/* the hero's skills under the xp bar: level badge, cooldown shade from the top */
+#sel .skills {
+  display: flex;
+  gap: 3px;
+  margin: 0 0 5px;
+  & .sk {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid #000;
+    border-radius: 3px;
+    background: var(--well);
+    overflow: hidden;
+    &.off {
+      opacity: 0.35;
+    }
+  }
+  & .ic {
+    width: 80%;
+    height: 80%;
+    color: var(--gold);
+  }
+  & .cd {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: rgb(0 0 0 / 0.6);
+  }
+  & b {
+    position: absolute;
+    right: 1px;
+    bottom: -2px;
+    font-size: 9px;
+    color: var(--gold);
+  }
+}

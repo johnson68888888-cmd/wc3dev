@@ -6,11 +6,13 @@ import { type Cmd, command } from './commands.ts';
 import { BUILD_ORDER } from './data/buildings.ts';
 import { HERO } from './data/hero.ts';
 import { SHOP_ORDER } from './data/items.ts';
+import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { CELL, gBld, gBlock, HALF, NN } from './grid.ts';
+import { skillPoints } from './hero-skills.ts';
 import type { BuildingId, ZombieId } from './ids.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { findSpot } from './test-fixtures.ts';
@@ -48,14 +50,17 @@ function unitCmd(r: Rnd): Cmd {
   return { t: 'attack', ids, zid: (Z.n ? Z.id[Math.floor(r() * Z.n)] : 1) as ZombieId };
 }
 
-/** An inventory command, with a slot out of range now and then. */
+/** An inventory or skill command, with a slot or tier out of range now and then. */
 function itemCmd(r: Rnd): Cmd {
   const slot = (): number => Math.floor(r() * (HERO.slots + 2)) - 1;
   const v = r();
-  if (v < 0.4) return { t: 'buy', item: pick(r, SHOP_ORDER) };
-  if (v < 0.6) return { t: 'use', slot: slot() };
-  if (v < 0.8) return { t: 'moveItem', from: slot(), to: slot() };
-  return { t: 'sell', slot: slot() };
+  if (v < 0.25) return { t: 'buy', item: pick(r, SHOP_ORDER) };
+  if (v < 0.35) return { t: 'use', slot: slot() };
+  if (v < 0.45) return { t: 'moveItem', from: slot(), to: slot() };
+  if (v < 0.55) return { t: 'sell', slot: slot() };
+  if (v < 0.7) return { t: 'learn', skill: pick(r, SKILL_KEYS) };
+  if (v < 0.8) return { t: 'talent', tier: Math.floor(r() * (TALENTS.length + 1)), pick: Math.floor(r() * 3) };
+  return { t: 'cast', skill: pick(r, SKILL_KEYS), x: G.hero.x + near(r, 30), z: G.hero.z + near(r, 30) };
 }
 
 // each check pushes what it finds wrong to `bad`, so one assertion per check shows every violation (and per-entity
@@ -107,9 +112,15 @@ function checkSoldiersAndStock(bad: string[]): void {
   }
   if (G.gold < 0 || G.wood < 0) bad.push(`stock ${G.gold} / ${G.wood}`);
   if (SOL.filter((s) => s.alive && s.def.hero).length > 1) bad.push('more than one hero');
+  checkHero(bad);
+}
+
+function checkHero(bad: string[]): void {
   const h = G.hero;
   if (h.items.length !== HERO.slots) bad.push(`inventory of ${h.items.length} slots`);
   if (h.level < 1 || h.level > HERO.maxLevel) bad.push(`hero level ${h.level}`);
+  if (skillPoints() < 0) bad.push(`skill points ${skillPoints()}`);
+  for (const k of SKILL_KEYS) if (h.skills[k] > SKILL[k].learnAt.length) bad.push(`${k} level ${h.skills[k]}`);
 }
 
 /** Plays up to `minutes` of game time, a random command every half second, checking every 2 s. */

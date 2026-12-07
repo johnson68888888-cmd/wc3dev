@@ -16,14 +16,15 @@ import { groupRecall, groupStore, sameKindBuildings, sel, selCenter } from '../s
 import { Snd } from '../sound.ts';
 import { fxMarker } from '../unit-view.ts';
 import { SOL, type Soldier } from '../units.ts';
-import { aim, buildMenu, msg, refresh, SESSION } from './state.ts';
+import { type Aim, aim, buildMenu, msg, refresh, SESSION } from './state.ts';
 
 /** Keyboard focus back to the battlefield after a HUD click, so hotkeys keep working. */
 export function focusGame(): void {
   canvas.focus();
 }
 
-function report(reason: string): void {
+/** Shows a refusal (if any) and refreshes the HUD. */
+export function report(reason: string): void {
   if (reason) msg(reason);
   refresh();
 }
@@ -109,8 +110,8 @@ export function giveOrder(kind: PointOrder | HaltOrder): void {
   else aim.value = kind;
 }
 
-/** The order waiting for a target, now taken (null when none). */
-export function takeAim(): PointOrder | null {
+/** The order or skill waiting for a target, now taken (null when none). */
+export function takeAim(): Aim | null {
   const kind = aim.value;
   aim.value = null;
   return kind;

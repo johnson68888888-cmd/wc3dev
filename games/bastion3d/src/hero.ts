@@ -2,28 +2,38 @@
 import { BLD, type Building } from './buildings.ts';
 import { HERO } from './data/hero.ts';
 import { IDEF, type ItemDef, type ItemKey } from './data/items.ts';
+import { TALENTS, type TalentDef } from './data/skills.ts';
 import { UDEF, type UnitDef } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { SOL, type Soldier } from './units.ts';
 
+type StatBonus = Pick<ItemDef, 'hp' | 'dmg' | 'range' | 'spd' | 'rate'>;
+
 /** Item kinds in IDEF order (event payloads carry the index). */
 export const ITEM_KEYS = Object.keys(IDEF) as ItemKey[];
 
-/** The hero's stats now: base, plus its levels, plus what it carries. */
+/** Adds a stat bonus (an item's or a talent's) to d; rate multiplies seconds per shot. */
+function addStats(d: UnitDef, b: StatBonus): void {
+  d.hp += b.hp ?? 0;
+  d.dmg += b.dmg ?? 0;
+  d.range += b.range ?? 0;
+  d.spd += b.spd ?? 0;
+  d.rate *= b.rate ?? 1;
+}
+
+/** The talents picked so far. */
+export function pickedTalents(): TalentDef[] {
+  return G.hero.talents.flatMap((p, t): TalentDef[] => (p >= 0 ? [TALENTS[t].picks[p]] : []));
+}
+
+/** The hero's stats now: base, plus its levels, plus what it carries, plus its talents. */
 export function heroDef(): UnitDef {
   const base = UDEF.hero;
   const lv = G.hero.level - 1;
   const d: UnitDef = { ...base, hp: base.hp + lv * HERO.perLevel.hp, dmg: base.dmg + lv * HERO.perLevel.dmg };
-  for (const k of G.hero.items) {
-    if (!k) continue;
-    const it = IDEF[k];
-    d.hp += it.hp ?? 0;
-    d.dmg += it.dmg ?? 0;
-    d.range += it.range ?? 0;
-    d.spd += it.spd ?? 0;
-    d.rate *= it.rate ?? 1;
-  }
+  for (const k of G.hero.items) if (k) addStats(d, IDEF[k]);
+  for (const t of pickedTalents()) addStats(d, t);
   return d;
 }
 
@@ -34,7 +44,7 @@ export function heroUnit(): Soldier | undefined {
 }
 
 /** Re-derives the hero's stats; its health moves by as much as its maximum did. */
-function refresh(): void {
+export function heroRefresh(): void {
   const s = heroUnit();
   if (!s) return;
   const d = heroDef();
@@ -68,7 +78,7 @@ export function heroStep(): void {
   const lv = h.level;
   while (h.level < HERO.maxLevel && h.xp >= HERO.xpTo[h.level - 1]) h.level++;
   if (h.level === lv) return;
-  refresh();
+  heroRefresh();
   s.hp = s.def.hp; // a level-up heals fully (WC3)
   EV.emit(E.heroLevel, s.x, 0, s.z, h.level);
 }
@@ -99,7 +109,7 @@ export function buyCheck(key: string): string {
 export function buyApply(key: ItemKey): void {
   G.gold -= IDEF[key].gold;
   G.hero.items[G.hero.items.indexOf(null)] = key;
-  refresh();
+  heroRefresh();
   EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(key), 1);
 }
 
@@ -115,7 +125,7 @@ export function sellApply(slot: number): void {
   if (!key) return;
   G.gold += Math.floor(IDEF[key].gold * HERO.sell);
   G.hero.items[slot] = null;
-  refresh();
+  heroRefresh();
   EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(key), 0);
 }
 

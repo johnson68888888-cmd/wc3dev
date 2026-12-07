@@ -5,10 +5,12 @@ import { BLD, type Building, bDestroy, footprint, placeBuilding, placeCheck } fr
 import { BDEF, BLD_RULES, type BuildingKey } from './data/buildings.ts';
 import { WAVES } from './data/game.ts';
 import type { ItemKey } from './data/items.ts';
+import type { SkillKey } from './data/skills.ts';
 import type { UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { callWaveNow, G } from './game-state.ts';
 import { buyApply, buyCheck, moveItem, sellApply, sellCheck, slotOk, useApply, useCheck } from './hero.ts';
+import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck } from './hero-skills.ts';
 import type { BuildingId, SoldierId, ZombieId } from './ids.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
 import { trainApply, trainCheck } from './train.ts';
@@ -32,7 +34,11 @@ export type Cmd =
   | { t: 'buy'; item: ItemKey }
   | { t: 'sell'; slot: number }
   | { t: 'use'; slot: number }
-  | { t: 'moveItem'; from: number; to: number };
+  | { t: 'moveItem'; from: number; to: number }
+  /** hero skills: learn one level, pick a talent of a tier, cast (x / z: the target point; self casts ignore it) */
+  | { t: 'learn'; skill: SkillKey }
+  | { t: 'talent'; tier: number; pick: number }
+  | { t: 'cast'; skill: SkillKey; x: number; z: number };
 
 type World = typeof G;
 const bld = (id: BuildingId): Building | undefined => BLD[id];
@@ -113,6 +119,9 @@ const TABLE: CommandTable<World, Cmd> = {
     validate: (_w, c) => (slotOk(c.from) && slotOk(c.to) && c.from !== c.to ? null : '没有这一格'),
     apply: (_w, c) => moveItem(c.from, c.to),
   },
+  learn: { validate: (_w, c) => learnCheck(c.skill) || null, apply: (_w, c) => learnApply(c.skill) },
+  talent: { validate: (_w, c) => talentCheck(c.tier, c.pick) || null, apply: (_w, c) => talentApply(c.tier, c.pick) },
+  cast: { validate: (_w, c) => castCheck(c.skill, c.x, c.z) || null, apply: (_w, c) => castApply(c.skill, c.x, c.z) },
 };
 
 export const CMD = createCommands<World, Cmd>(TABLE);

@@ -51,3 +51,54 @@ test('hero: the altar summons one hero, sells items; the inventory uses, sells a
   expect(await items(page)).toEqual([null, null, null, null, null, null]);
   expect(errors).toEqual([]);
 });
+
+test('hero skills: learn from the learn page, aim and cast from the card, the ultimate by hotkey', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  await ev(
+    page,
+    `__dbg.G.gold = 5000; __dbg.G.wood = 5000;
+    const p = __dbg.groundAt(640, 230, new (__dbg.camera.position.constructor)());
+    const a = __dbg.placeBuilding('altar', p.x, p.z, true);
+    __dbg.command({ t: 'train', id: a.id, unit: 'hero' });`,
+  );
+  await run(page, 20);
+  await frames(page);
+  const [h] = await project(page, '__dbg.SOL.filter((s) => s.def.hero).map((s) => [s.x, 1, s.z])');
+  await page.mouse.click(...h);
+  await expect(page.locator('#card [data-act="learnMenu"]')).toHaveCount(1);
+  await page.keyboard.press('KeyO');
+  await expect(page.locator('#card [data-act="learn"]')).toHaveCount(5);
+  await page.keyboard.press('KeyW');
+  expect(await ev(page, '__dbg.G.hero.skills.pierce')).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#card [data-act="cast"][data-skill="pierce"]')).toHaveCount(1);
+
+  // a tough zombie 8 m east of the hero; aim pierce at it from the card
+  const hp = 'const i = __dbg.Z.id.indexOf(globalThis.__zid); __dbg.Z.mhp[i] - __dbg.Z.hp[i]';
+  await ev(
+    page,
+    `const s = __dbg.SOL.find((s) => s.def.hero);
+    const i = __dbg.zSpawn(0, s.x + 8, s.z, true);
+    __dbg.Z.hp[i] = __dbg.Z.mhp[i] = 1e6;
+    globalThis.__zid = __dbg.Z.id[i];`,
+  );
+  await run(page, 0.05);
+  await frames(page);
+  await page.locator('#card [data-act="cast"][data-skill="pierce"]').click();
+  await expect(page.locator('.aim-hint')).toContainText('穿刺箭');
+  const [z] = await project(
+    page,
+    '[[__dbg.SOL.find((s) => s.def.hero).x + 8, 0, __dbg.SOL.find((s) => s.def.hero).z]]',
+  );
+  await page.mouse.click(...z);
+  expect(await ev(page, '__dbg.G.hero.cd.pierce')).toBeGreaterThan(0);
+  expect(await ev<number>(page, `{ ${hp} }`)).toBeGreaterThan(0);
+
+  await ev(page, '__dbg.G.hero.xp = 1e4');
+  await run(page, 0.1);
+  await frames(page);
+  await page.keyboard.press('KeyT');
+  expect(await ev(page, '__dbg.G.hero.cd.dawn')).toBeGreaterThan(0);
+  await expect(page.locator('#sel .skills .sk')).toHaveCount(5);
+  expect(errors).toEqual([]);
+});

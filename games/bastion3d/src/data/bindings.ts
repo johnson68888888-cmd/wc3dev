@@ -57,6 +57,10 @@ export const BINDINGS = {
   quickLoad: ['key:KeyL'],
   home: ['key:Space'],
   focusSelection: ['key:KeyF'],
+  /** hero skills in SKILL_KEYS order: cast (point skills wait for a target click), or learn while the learn page is
+   *  open; WC3's Q / W / E / R are taken by the camera and repair */
+  skill: ['key:KeyW', 'key:KeyD', 'key:KeyC', 'key:KeyV', 'key:KeyT'],
+  learnMenu: ['key:KeyO'],
 } as const satisfies Bindings;
 
 export const MINIMAP_BINDINGS = {
