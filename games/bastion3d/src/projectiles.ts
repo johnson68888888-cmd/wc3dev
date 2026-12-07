@@ -2,6 +2,7 @@
 import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
 import { FLIGHT } from './data/game.ts';
 import { E, EV } from './events.ts';
+import { SOL } from './units.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zRowOf } from './zombies.ts';
 
 export const PROJ_MAX = 600;
@@ -31,6 +32,9 @@ const P_COLS = {
   dmg: F,
   splash: F,
   scale: F,
+  /** shooter's SOL slot (-1: a building) and id: a kill counts for that soldier if the slot still holds it */
+  own: Int32Array,
+  oid: Int32Array,
 } as const satisfies PackedSchema;
 export type ProjSave = PackedSave<typeof P_COLS>;
 /** Projectiles in flight: packed rows 0..P.n-1. */
@@ -53,7 +57,8 @@ function target(i: number): number {
   return P.zi[i];
 }
 
-export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: number, o: ProjOpts): void {
+/** Fires at zombie row zi; `own` is the shooting soldier's SOL slot (-1: a building). */
+export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: number, o: ProjOpts, own = -1): void {
   const i = P.add();
   if (i < 0) return;
   const tx = Z.x[zi];
@@ -79,6 +84,8 @@ export function fireProj(sx: number, sy: number, sz: number, zi: number, dmg: nu
   P.dmg[i] = dmg;
   P.splash[i] = o.splash ?? 0;
   P.scale[i] = scale;
+  P.own[i] = own;
+  P.oid[i] = own >= 0 ? SOL[own].id : 0;
   if (o.sound !== false) EV.emit(E.projFired, sx, sy, sz, scale);
 }
 
@@ -116,7 +123,13 @@ export function stepProjs(dt: number): void {
     if (splash > 0) {
       zDamageArea(x, z, splash, P.dmg[i]);
       EV.emit(E.splash, x, 0, z, splash);
-    } else if (target(i) >= 0) zDamage(P.zi[i], P.dmg[i]);
+    } else if (target(i) >= 0 && zDamage(P.zi[i], P.dmg[i])) credit(i);
     P.remove(i);
   }
+}
+
+/** Counts a kill for the soldier that fired projectile i. */
+function credit(i: number): void {
+  const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
+  if (s?.id === P.oid[i]) s.kills++;
 }

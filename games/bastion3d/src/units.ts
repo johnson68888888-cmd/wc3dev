@@ -1,6 +1,7 @@
 // Soldier store: spawning, damage, group orders in formation, barracks training rules. No three / DOM.
 
 import { TAU } from '@wc3dev/core';
+import { newOrder, type OrderKind, setOrder, setTarget, type UnitOrder } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { BLD, type Building } from './buildings.ts';
 import { BLD_RULES } from './data/buildings.ts';
@@ -42,9 +43,10 @@ export interface Soldier {
   tid: ZombieId | -1;
   tzi: number;
   stuck: number;
-  /** order goal */
-  gx: number;
-  gz: number;
+  /** current order; its point is this soldier's own goal (a group order spreads them in formation) */
+  order: UnitOrder;
+  /** zombies this soldier killed */
+  kills: number;
   /** previous-step x / z / yaw / ph for render interpolation */
   px: number;
   pz: number;
@@ -93,8 +95,8 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
     tid: -1,
     tzi: -1,
     stuck: 0,
-    gx: x,
-    gz: z,
+    order: newOrder(x, z),
+    kills: 0,
     px: x,
     pz: z,
     pyaw: Math.PI,
@@ -139,16 +141,36 @@ export function uDamage(s: Soldier, dmg: number): void {
   G.deaths++;
 }
 
-/** Sends soldiers on a new path to (x, z); the goal is remembered for re-pathing when stuck. */
-function uGo(s: Soldier, x: number, z: number): void {
-  s.path = astar(s.x, s.z, x, z);
+/** Sends a soldier on a new path to its order point (also its goal when re-pathing after getting stuck). */
+export function uGo(s: Soldier): void {
+  s.path = astar(s.x, s.z, s.order.x, s.order.z);
   s.pi = 0;
-  s.gx = x;
-  s.gz = z;
+  s.stuck = 0;
 }
 
-/** Orders a group to attack-move to (x, z) in a loose grid formation facing the target. */
-export function uOrder(units: Iterable<Soldier>, x: number, z: number): void {
+/** Stop or hold position: stand where they are, drop the path and the target. */
+export function uHalt(units: Iterable<Soldier>, kind: 'stop' | 'hold'): void {
+  for (const s of units) {
+    if (!s.alive) continue;
+    setOrder(s.order, kind, s.x, s.z, s.x, s.z);
+    s.path = null;
+    s.tid = -1;
+  }
+}
+
+/** Attack one zombie (its id): each soldier walks into range and fires at it alone. */
+export function uAttack(units: Iterable<Soldier>, target: ZombieId): void {
+  for (const s of units) {
+    if (!s.alive) continue;
+    setTarget(s.order, target);
+    // no point yet: the first step paths toward the zombie (later only once it moved away)
+    s.order.x = s.order.z = Number.POSITIVE_INFINITY;
+    s.path = null;
+  }
+}
+
+/** Orders a group to (x, z) in a loose grid formation facing it: move, attack-move or patrol. */
+export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: number): void {
   const list = [...units].filter((s) => s.alive);
   if (!list.length) return;
   const n = list.length;
@@ -171,9 +193,9 @@ export function uOrder(units: Iterable<Soldier>, x: number, z: number): void {
     const ox = ((i % cols) - (cols - 1) / 2) * sp;
     const oz = -Math.floor(i / cols) * sp;
     const [tx, tz] = freeGoal(x + ox * ca + oz * sa, z - ox * sa + oz * ca, x, z);
-    uGo(s, tx, tz);
+    setOrder(s.order, kind, tx, tz, s.x, s.z);
+    uGo(s);
     s.tid = -1;
-    s.stuck = 0;
   }
 }
 
@@ -215,7 +237,8 @@ export function trainStep(dt: number): void {
     const s = uSpawn(def.key, b.x, front + BLD_RULES.doorOut);
     const rx = b.rally ? b.rally[0] : b.x + (SR.units() - 0.5) * BLD_RULES.rallySpread;
     const rz = b.rally ? b.rally[1] : front + BLD_RULES.rallyAhead + SR.units() * BLD_RULES.rallyDepth;
-    uGo(s, rx, rz);
+    setOrder(s.order, 'attack', rx, rz, s.x, s.z);
+    uGo(s);
     EV.emit(E.trained, s.x, 0, s.z, 0, UNIT_KEYS.indexOf(def.key));
   }
 }

@@ -96,6 +96,8 @@ export const SOLDIER = {
   /** share of velocity kept each step while standing idle / while aiming */
   idleBrake: 0.5,
   aimBrake: 0.6,
+  /** attacking one zombie, a soldier re-paths toward it once it moved this many m from the path's end */
+  chaseRepath: 2,
   /** fire only once facing the target within this many radians */
   aimTol: 0.35,
 } as const;

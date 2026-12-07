@@ -8,7 +8,7 @@ import { EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { CELL, gBld, gBlock, HALF, NN } from './grid.ts';
-import type { BuildingId } from './ids.ts';
+import type { BuildingId, ZombieId } from './ids.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { SOL, UNIT_KEYS } from './units.ts';
 import { Z, ZS, ZSTATE } from './zombies.ts';
@@ -23,10 +23,7 @@ function randomCmd(r: Rnd): Cmd {
   const b = live.length ? pick(r, live) : null;
   const u = r();
   if (u < 0.45) return { t: 'build', key: pick(r, BUILD_ORDER), x: near(r, 20), z: near(r, 20) };
-  if (u < 0.6) {
-    const ids = SOL.filter((s) => s.alive && r() < 0.5).map((s) => s.id);
-    return { t: 'order', ids, x: near(r, 40), z: near(r, 40) };
-  }
+  if (u < 0.6) return unitCmd(r);
   if (u < 0.7 && b) return { t: 'train', id: b.id, unit: pick(r, UNIT_KEYS) };
   if (u < 0.78 && b) return { t: 'upgrade', id: b.id };
   if (u < 0.86 && b) return { t: 'repair', ids: [b.id] };
@@ -34,6 +31,16 @@ function randomCmd(r: Rnd): Cmd {
   if (u < 0.93 && b && b.def.key !== 'cc') return { t: 'demolish', id: b.id };
   if (u < 0.995) return { t: 'demolish', id: 9999 as BuildingId };
   return { t: 'callWave' };
+}
+
+/** A WC3 order for some soldiers: to a point, stop / hold, or attack a zombie. */
+function unitCmd(r: Rnd): Cmd {
+  const ids = SOL.filter((s) => s.alive && r() < 0.5).map((s) => s.id);
+  const v = r();
+  if (v < 0.6)
+    return { t: 'order', kind: pick(r, ['move', 'attack', 'patrol'] as const), ids, x: near(r, 40), z: near(r, 40) };
+  if (v < 0.8) return { t: 'halt', kind: pick(r, ['stop', 'hold'] as const), ids };
+  return { t: 'attack', ids, zid: (Z.n ? Z.id[Math.floor(r() * Z.n)] : 1) as ZombieId };
 }
 
 // each check pushes what it finds wrong to `bad`, so one assertion per check shows every violation (and per-entity

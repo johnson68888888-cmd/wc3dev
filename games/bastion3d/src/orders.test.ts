@@ -28,7 +28,7 @@ function squad(n: number): SoldierId[] {
 test('order: a squad walks to the point and stands in formation, not on one spot', () => {
   const ids = squad(6);
   const [x, z] = freeNear(12, -10);
-  expect(command({ t: 'order', ids, x, z })).toBe('');
+  expect(command({ t: 'order', kind: 'move', ids, x, z })).toBe('');
   expect(runSim(20, () => live().every(within(3, x, z)))).toBe(true);
   runSim(2);
   expect(minGap()).toBeGreaterThan(0.8);
@@ -39,7 +39,7 @@ test('order: a point on a building sends the squad to free ground next to it', (
   const [x, z] = findSpot('house', 8);
   placeBuilding('house', x, z, true);
   expect(BLD.some((b) => b.alive && b.x === x && b.z === z)).toBe(true);
-  command({ t: 'order', ids, x, z });
+  command({ t: 'order', kind: 'move', ids, x, z });
   expect(runSim(20, () => live().every(within(5, x, z)))).toBe(true);
   runSim(2);
   for (const s of live()) expect(gBlock[cellIdx(s.x, s.z)]).toBe(0);
@@ -49,5 +49,5 @@ test('order: refused when none of the ids is a live soldier', () => {
   squad(1);
   const id = live()[0].id;
   live()[0].alive = false;
-  expect(command({ t: 'order', ids: [id], x: 5, z: 5 })).not.toBe('');
+  expect(command({ t: 'order', kind: 'move', ids: [id], x: 5, z: 5 })).not.toBe('');
 });

@@ -23,7 +23,7 @@ const END = at(40);
 function script(step: number): void {
   if (step === 0) {
     command({ t: 'build', key: 'tower', x: 7, z: 7 });
-    command({ t: 'order', ids: SOL.map((s) => s.id), x: 14, z: -10 });
+    command({ t: 'order', kind: 'attack', ids: SOL.map((s) => s.id), x: 14, z: -10 });
     for (let k = 0; k < 12; k++) zSpawn(ZTYPE.walker, 18 + k * 0.7, 12, true);
   }
   if (step === at(15)) command({ t: 'callWave' });

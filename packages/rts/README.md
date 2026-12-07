@@ -1,7 +1,7 @@
 # @wc3dev/rts
 
 RTS building blocks. View entry `@wc3dev/rts`: the placement preview (real model + green / red glow + footprint
-cells). Sim entry `@wc3dev/rts/sim` (no three / DOM): grid pathfinding and cell shapes.
+cells). Sim entry `@wc3dev/rts/sim` (no three / DOM): grid pathfinding, cell shapes, unit orders.
 
 ```ts
 import { PlacementGhost } from '@wc3dev/rts';
@@ -26,4 +26,14 @@ for (const [dx, dz] of DIRS4) visit(ix + dx, iz + dz); // straight neighbours +x
 const regions = createGridRegions(rules); regions.update(); // regions.id[a] === regions.id[b]: b is reachable
 const k = line4(ax, az, bx, bz, xzPairs); // 4-connected cells a → b (wall drags)
 eachDiscCell(n, ix, iz, 9.5, (c) => claim(c)); // cells with dx² + dz² ≤ r², row by row
+```
+
+Unit orders (WC3): `ORDER_RULES[kind]` says whether a unit picks enemies itself (`acquire`) and walks (`walk`).
+```ts
+import { newOrder, ORDER_RULES, orderArrived, orderLostTarget, POINT_ORDERS } from '@wc3dev/rts/sim';
+import { setOrder, setTarget } from '@wc3dev/rts/sim';
+const o = newOrder(x, z); // stop; kinds: stop move attack target hold patrol (POINT_ORDERS: given at a point)
+setOrder(o, 'patrol', tx, tz, x, z); setTarget(o, enemyId);
+if (atEnd && orderArrived(o)) walkTo(o.x, o.z); // patrol turned around; move / attack became stop
+if (targetGone) orderLostTarget(o);
 ```

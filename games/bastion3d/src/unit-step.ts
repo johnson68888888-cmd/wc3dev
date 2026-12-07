@@ -1,15 +1,17 @@
 // Soldier step: targeting and shooting, path following, crowd pushing, sliding movement, infection, training.
 
 import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
+import { ORDER_RULES, orderArrived, orderLostTarget } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { SOLDIER } from './data/units.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
-import { astar, nearestFree } from './flow.ts';
+import { nearestFree } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from './grid.ts';
+import type { ZombieId } from './ids.ts';
 import { fireProj } from './projectiles.ts';
-import { SOL, type Soldier, trainStep } from './units.ts';
+import { SOL, type Soldier, trainStep, uGo } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits, zId, zNearest, zRowOf, zSpawn } from './zombies.ts';
 
 // module constant for the per-zombie loops (docs/rules/performance.md)
@@ -37,16 +39,11 @@ function dyingStep(s: Soldier, dt: number): void {
 function soldierStep(s: Soldier, dt: number): void {
   s.cd -= dt;
   s.shotT += dt;
-  const zi = pickTarget(s);
-  const moving = !!s.path && s.pi < s.path.length;
+  const zi = aim(s);
+  const moving = ORDER_RULES[s.order.kind].walk && !!s.path && s.pi < s.path.length;
   if (zi >= 0) shoot(s, dt, zi);
   else if (moving) followPath(s, dt);
-  else {
-    s.vx *= SOLDIER.idleBrake;
-    s.vz *= SOLDIER.idleBrake;
-    s.mode = ANIM.idle;
-    s.path = null;
-  }
+  else stand(s);
   const ox = s.x;
   const oz = s.z;
   pushApart(s, dt);
@@ -55,13 +52,53 @@ function soldierStep(s: Soldier, dt: number): void {
   if (moving && s.mode === ANIM.move) stuckCheck(s, dt, mv);
 }
 
+/** Standing: brakes; a path just walked to its end is an arrival (a patrol sets off on its next leg). */
+function stand(s: Soldier): void {
+  s.vx *= SOLDIER.idleBrake;
+  s.vz *= SOLDIER.idleBrake;
+  s.mode = ANIM.idle;
+  const arrived = !!s.path;
+  s.path = null;
+  if (arrived && orderArrived(s.order)) uGo(s);
+}
+
+/** Row of the zombie to fire at now (in range), or -1. Only orders that acquire pick targets on their own. */
+function aim(s: Soldier): number {
+  if (s.order.kind === 'target') return chase(s);
+  return ORDER_RULES[s.order.kind].acquire ? pickTarget(s) : -1;
+}
+
+const inRange = (s: Soldier, i: number): boolean =>
+  hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= s.def.range + ZT[Z.type[i]].rad;
+
+/** Attacking one zombie: its row once in range; until then walks toward it, re-pathing when it moved away. */
+function chase(s: Soldier): number {
+  const o = s.order;
+  const i = zRowOf(o.target as ZombieId, s.tzi);
+  s.tzi = i;
+  if (i < 0 || Z.state[i] === DYING) {
+    orderLostTarget(o);
+    s.tid = -1;
+    s.path = null;
+    return -1;
+  }
+  s.tid = o.target as ZombieId;
+  if (inRange(s, i)) return i;
+  if (hypot(Z.x[i] - o.x, Z.z[i] - o.z) > SOLDIER.chaseRepath) {
+    o.x = Z.x[i];
+    o.z = Z.z[i];
+    uGo(s);
+  }
+  return -1;
+}
+
 /** Keeps the current target while valid and in range, else (when ready or idle) the nearest in range; -1 if none. */
 function pickTarget(s: Soldier): number {
   if (s.tid > 0) {
     const i = zRowOf(s.tid, s.tzi);
     s.tzi = i;
     if (i < 0) s.tid = -1;
-    else if (Z.state[i] !== DYING && hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= s.def.range + ZT[Z.type[i]].rad) return i;
+    else if (Z.state[i] !== DYING && inRange(s, i)) return i;
   }
   if (s.cd > 0 && s.path) return -1;
   const zi = zNearest(s.x, s.z, s.def.range);
@@ -86,7 +123,7 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   const y = SOLDIER.shotY;
   const m = SOLDIER.muzzle;
   const f = SOLDIER.flashAhead;
-  fireProj(s.x + sx * m, y, s.z + sz * m, zi, s.def.dmg, sniper ? SOLDIER.sniperShot : SOLDIER.arrow);
+  fireProj(s.x + sx * m, y, s.z + sz * m, zi, s.def.dmg, sniper ? SOLDIER.sniperShot : SOLDIER.arrow, s.slot);
   if (sniper) EV.emit(E.sniperShot, s.x + sx * f, y, s.z + sz * f);
 }
 
@@ -187,7 +224,5 @@ function stuckCheck(s: Soldier, dt: number, moved: number): void {
   }
   s.stuck += dt;
   if (s.stuck <= SOLDIER.stuckT) return;
-  s.path = astar(s.x, s.z, s.gx, s.gz);
-  s.pi = 0;
-  s.stuck = 0;
+  uGo(s);
 }

@@ -66,7 +66,7 @@ test('train: barracks only, queue limit, population cap', () => {
 
 test('order, repair, call wave: nothing to act on', () => {
   freshGame(true);
-  expect(refused({ t: 'order', ids: SOL.map((s) => s.id), x: 5, z: 5 })).toBe('没有士兵');
+  expect(refused({ t: 'order', kind: 'attack', ids: SOL.map((s) => s.id), x: 5, z: 5 })).toBe('没有士兵');
   expect(refused({ t: 'repair', ids: [] })).toBe('没有需要修理的建筑');
   expect(refused({ t: 'repair', ids: [BLD[0].id] })).toBe('无法修理');
   G.wave = WAVES;

@@ -6,15 +6,19 @@ import { WAVES } from './data/game.ts';
 import type { UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { callWaveNow, G } from './game-state.ts';
-import type { BuildingId, SoldierId } from './ids.ts';
+import type { BuildingId, SoldierId, ZombieId } from './ids.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
-import { SOL, trainApply, trainCheck, uOrder } from './units.ts';
+import { SOL, trainApply, trainCheck, uAttack, uHalt, uOrder } from './units.ts';
 import { upgradeApply, upgradeCheck } from './upgrade.ts';
+import { Z, ZSTATE, zRowOf } from './zombies.ts';
 
 export type Cmd =
   | { t: 'build'; key: BuildingKey; x: number; z: number }
   | { t: 'demolish'; id: BuildingId }
-  | { t: 'order'; ids: SoldierId[]; x: number; z: number }
+  /** WC3 orders (packages/rts ORDER_RULES): to a point, stand, or attack one zombie */
+  | { t: 'order'; ids: SoldierId[]; kind: 'move' | 'attack' | 'patrol'; x: number; z: number }
+  | { t: 'halt'; ids: SoldierId[]; kind: 'stop' | 'hold' }
+  | { t: 'attack'; ids: SoldierId[]; zid: ZombieId }
   | { t: 'rally'; id: BuildingId; x: number; z: number }
   | { t: 'train'; id: BuildingId; unit: UnitKey }
   | { t: 'repair'; ids: BuildingId[] }
@@ -26,6 +30,10 @@ const bld = (id: BuildingId): Building | undefined => BLD[id];
 const alive = (id: BuildingId): Building | undefined => (bld(id)?.alive ? bld(id) : undefined);
 const soldiers = (ids: readonly SoldierId[]) => SOL.filter((s) => s.alive && ids.includes(s.id));
 const buildings = (ids: readonly BuildingId[]): Building[] => ids.map(bld).filter((b) => b !== undefined);
+const zombieLive = (id: ZombieId): boolean => {
+  const i = zRowOf(id, -1);
+  return i >= 0 && Z.state[i] !== ZSTATE.dying;
+};
 
 const TABLE: CommandTable<World, Cmd> = {
   build: {
@@ -51,7 +59,15 @@ const TABLE: CommandTable<World, Cmd> = {
   },
   order: {
     validate: (_w, c) => (soldiers(c.ids).length ? null : '没有士兵'),
-    apply: (_w, c) => uOrder(soldiers(c.ids), c.x, c.z),
+    apply: (_w, c) => uOrder(soldiers(c.ids), c.kind, c.x, c.z),
+  },
+  halt: {
+    validate: (_w, c) => (soldiers(c.ids).length ? null : '没有士兵'),
+    apply: (_w, c) => uHalt(soldiers(c.ids), c.kind),
+  },
+  attack: {
+    validate: (_w, c) => (!soldiers(c.ids).length ? '没有士兵' : zombieLive(c.zid) ? null : '目标已消失'),
+    apply: (_w, c) => uAttack(soldiers(c.ids), c.zid),
   },
   rally: {
     validate: (_w, c) => (alive(c.id)?.def.key === 'barracks' ? null : '无法设置集结点'),

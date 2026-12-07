@@ -51,7 +51,7 @@ export function repairSelected(): void {
  *  when the command is accepted. False when nothing selected takes orders. */
 export function orderSelected(x: number, z: number): boolean {
   let reason: string;
-  if (sel.units.size) reason = command({ t: 'order', ids: [...sel.units].map((s) => s.id), x, z });
+  if (sel.units.size) reason = command({ t: 'order', kind: 'attack', ids: [...sel.units].map((s) => s.id), x, z });
   else if (sel.b?.def.key === 'barracks') reason = command({ t: 'rally', id: sel.b.id, x, z });
   else return false;
   if (reason) report(reason);

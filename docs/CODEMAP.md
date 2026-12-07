@@ -179,6 +179,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/rts/src/ghost.test.ts` Vitest: placement ghost cells, cached models, overlay colour, instanced rows.
 - `packages/rts/src/ghost.ts` PlacementGhost: real model in place with a green / red glowing overlay, footprint cells.
 - `packages/rts/src/index.ts` view entry (three).
+- `packages/rts/src/orders.ts` WC3 unit orders: ORDER_RULES (acquire / walk per kind), patrol legs, arrival, lost target.
+- `packages/rts/src/orders.test.ts` Vitest: patrol turns around, move / attack end in stop, a lost target stops the unit.
 - `packages/rts/src/sim.ts` sim entry `@wc3dev/rts/sim` (no three / DOM).
 - `packages/rts/src/grid-shapes.test.ts` Vitest: line4 connectivity / cap, eachDiscCell order and clipping.
 - `packages/rts/src/grid-shapes.ts` cell sets: line4 (4-connected line between cells), eachDiscCell.
@@ -247,7 +249,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/camera.ts` RTS camera (CAM: pan / zoom / rotate / shake / focus), input, ground picking, toScreen, inView.
 - `games/bastion3d/src/combat.test.ts` Vitest: towers, ballista, rangers, sniper, dormant waking, infection, training, defeat.
 - `games/bastion3d/src/commands.test.ts` Vitest: every command refusal reason, and refusals cost nothing.
-- `games/bastion3d/src/commands.ts` player command table (build, demolish, order, rally, train, repair, upgrade, callWave).
+- `games/bastion3d/src/commands.ts` player command table (build, demolish, order, halt, attack, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
@@ -308,7 +310,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/place.ts` building placement: ghost preview, wall lines, range ring, commit.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
 - `games/bastion3d/src/projectiles.test.ts` Vitest: arrows follow a target whose row moved, never hit its row's next zombie.
-- `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival.
+- `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival, kill credit to the shooter.
 - `games/bastion3d/src/render.ts` renderer, night stage, detail levels / autoQuality, post (bloom, grade, vignette, grain).
 - `games/bastion3d/src/repair.test.ts` Vitest: repair cost and time, half speed under attack, wall runs, repair-all order.
 - `games/bastion3d/src/repair.ts` repairs: cost from invested cost and missing hp, wall runs, repair over time.
@@ -337,9 +339,10 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/trees.ts` forest (instanced firs with swaying foliage, dead trees, distant pine ring) and rocks.
 - `games/bastion3d/src/tri-mat.ts` triplanar node material over baked array-texture layers (per-layer metalness / glow).
 - `games/bastion3d/src/uniforms.ts` shared TSL uniforms (GU): time, boss rage, ground impact slots, territory display.
-- `games/bastion3d/src/unit-step.ts` soldier step: targeting, shooting, path following, crowd pushing, infection.
+- `games/bastion3d/src/unit-orders.test.ts` Vitest: WC3 orders (move ignores zombies, attack-move, hold, stop, patrol, attack one zombie), kill credit.
+- `games/bastion3d/src/unit-step.ts` soldier step: orders (acquire / walk / chase one target / patrol legs), shooting, path following, crowd pushing, infection.
 - `games/bastion3d/src/unit-view.ts` soldier crowds, selection rings, move-order marker.
-- `games/bastion3d/src/units.ts` soldier store: spawning, damage, formation orders, barracks training rules.
+- `games/bastion3d/src/units.ts` soldier store: spawning, damage, orders (formation, stop / hold, attack one zombie), barracks training rules.
 - `games/bastion3d/src/upgrade.test.ts` Vitest: tower levels (keeping the damage fraction), wall runs to stone (as money allows), demolish refunds.
 - `games/bastion3d/src/upgrade.ts` building levels and upgrades, palisade runs to stone (levels in data/buildings.ts).
 - `games/bastion3d/src/wall-models.ts` wall geometry and instanced meshes, rebuilt when walls change.
