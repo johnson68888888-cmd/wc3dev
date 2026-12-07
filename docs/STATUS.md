@@ -63,8 +63,12 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   `data/quality.ts`; the equipment system draws the beams), volume per sfx bus (master / fx / ambient / music), key
   rebinding (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input `rebind` / `captureKey`). Soundtrack
   (`music-view.ts`, view only): calm music and birds by day, dark music and crickets while zombies are on the move,
-  battle music while the boss is up, silence after the end.
-  Next: more heroes, static glTF model import.
+  battle music while the boss is up, silence after the end. The hero has its own
+  figure, material and gaits (`hero-model.ts`, `hero-gear.ts`, `hero-mat.ts`, `hero-pose.ts`): surface classes in
+  `aSkin` (cloth, skin, eye, metal, leather, glow; `hero-look.ts`), a cape on figure rig part 7, view-only cast modes
+  (`HERO_ANIM`) timed by `hero-view.ts`, which holds a cast's effects until the shot leaves the pose and drives the
+  rune glow. No imported models: every model is procedural (figure / kit / procgeo) and shaded in TSL. Next: more
+  heroes.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`
@@ -108,7 +112,8 @@ Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 H
 ~19 hash candidates per query at ~5 ns each; a 1 m cell or Float32 copies did not help); flow rebuild ≈ 1.6 ms
 (bucket queue; ties broken by rule, so the field does not depend on queue order; 18.9k cells reached with 21.5k
 pushes, ~9 ns per neighbour test: testing the distance before the cell flags gave nothing).
-Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails above it).
+Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails above it, medians, × the
+runner's `machineScale()` against the CI reference).
 Allocation: a siege step with 3000 zombies allocates ≈ 6 KB (`npm run alloc:sim`; the seeded rng's boxed results);
 soldier scans that pass doubles, or a call out of the zombie slide, raise it to 17–90 KB. The bench fails a step over
 12 KB. Per frame (`npm run alloc -- <game>`, software GL, 3000-zombie horde) ≈ 0.3 MB: zombie instance

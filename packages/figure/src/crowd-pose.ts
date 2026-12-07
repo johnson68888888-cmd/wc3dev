@@ -1,7 +1,8 @@
 // Crowd pose (TSL): joint angles set per instance by the game's gaits, applied to the figure's rig parts on the GPU.
 import type { Vec3 } from '@wc3dev/procgeo';
-import { attribute, cos, Fn, float, normalLocal, positionGeometry, select, sin, uniform, vec3 } from 'three/tsl';
+import { attribute, clamp, cos, Fn, float, normalLocal, positionGeometry, select, sin, uniform, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { CAPE_PIV } from './rig.ts';
 
 type F = THREE.Node<'float'>;
 type V = THREE.Node<'vec3'>;
@@ -35,6 +36,10 @@ function angles() {
     /** whole body tipping over (death), and sinking into the ground, m */
     fall: f(),
     sink: f(),
+    /** cape: swing back at the hem, ripple amplitude and phase (rad) */
+    cape: f(),
+    capeWave: f(),
+    capePh: f(),
   };
 }
 export type PoseAngles = ReturnType<typeof angles>;
@@ -54,7 +59,10 @@ function applyPose(A: PoseAngles, piv: readonly Vec3[], p0: V, n0: V): [V, V] {
   const pvs = piv.map((v) => uniform(new THREE.Vector3(...v)));
   const pv = (i: number): V => pvs[i];
   const isArmL = part.greaterThan(1.5).and(part.lessThan(2.5));
-  const isArmR = part.greaterThan(2.5).and(part.lessThan(3.5)).or(part.greaterThan(5.5));
+  const isArmR = part
+    .greaterThan(2.5)
+    .and(part.lessThan(3.5))
+    .or(part.greaterThan(5.5).and(part.lessThan(6.5)));
   const isLegL = part.greaterThan(3.5).and(part.lessThan(4.5));
   const isLegR = part.greaterThan(4.5).and(part.lessThan(5.5));
   const isHead = part.greaterThan(0.5).and(part.lessThan(1.5));
@@ -71,6 +79,7 @@ function applyPose(A: PoseAngles, piv: readonly Vec3[], p0: V, n0: V): [V, V] {
   );
   let p = rotX(rotZ(p0.sub(pivot), az), ax).add(pivot);
   let n = rotX(rotZ(n0, az), ax);
+  [p, n] = capeBend(A, part, p, n);
   const upper = part.lessThan(3.5).or(part.greaterThan(5.5));
   const lean = select(upper, A.lean, 0);
   const roll = select(upper, A.roll, 0);
@@ -79,6 +88,17 @@ function applyPose(A: PoseAngles, piv: readonly Vec3[], p0: V, n0: V): [V, V] {
   p = rotX(p, A.fall);
   n = rotX(n, A.fall);
   return [vec3(p.x, p.y.sub(A.sink), p.z), n];
+}
+
+const CAPE_LEN = 1.3;
+/** Cape vertices turn about the hinge by an angle growing with their drop below it: the cloth curves. */
+function capeBend(A: PoseAngles, part: F, p: V, n: V): [V, V] {
+  const piv = uniform(new THREE.Vector3(...CAPE_PIV));
+  const drop = clamp(piv.y.sub(p.y), 0, CAPE_LEN);
+  const k = drop.div(CAPE_LEN);
+  const wave = sin(A.capePh.sub(drop.mul(5)).add(p.x.mul(4)));
+  const a = select(part.greaterThan(6.5), A.cape.add(A.capeWave.mul(wave)).mul(k), 0);
+  return [rotX(p.sub(piv), a).add(piv), rotX(n, a)];
 }
 
 /**

@@ -71,7 +71,7 @@ const TABLE = {
     rate: 0.8,
     spd: 4,
     bt: 15,
-    tint: [1.2, 1.05, 0.8],
+    tint: [1, 1, 1],
     sc: 1.3,
     hero: true,
     armor: 2,

@@ -17,6 +17,7 @@ import { fxCrack, fxDebris, fxDecal, fxFlash, fxShock } from './fx.ts';
 import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
 import { ITEM_KEYS } from './hero.ts';
+import { heroCastReset, heroCastStart } from './hero-view.ts';
 import { bossShown, endResult, msg } from './hud/state.ts';
 import { fxBlood, fxDust, fxSparks, R } from './particles.ts';
 import { PREFS } from './prefs.ts';
@@ -94,19 +95,24 @@ ON[E.itemTrade] = (x, y, z, item, bought) => {
   play(EVENT_FX.itemTrade, x, y, z);
   msg(`${bought ? '购买' : '出售'}了${IDEF[ITEM_KEYS[item]].name}`);
 };
+// the effects wait for the shot to leave the hero's cast pose (hero-view.ts)
 ON[E.heroCast] = (x, _y, z, _lv, k) => {
   const key = SKILL_KEYS[k];
-  if (key === 'pierce') {
-    play(EVENT_FX.pierceCast, G.hero.x, 0, G.hero.z);
-    fxPierce(G.hero.x, G.hero.z, x, z);
-  } else if (key === 'flare') {
-    const r = G.hero.zones.at(-1)?.r ?? SKILL.flare.r[0];
-    play(EVENT_FX.flareCast, x, 0, z, r);
-    fxFlare(x, z, r);
-  } else {
-    play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
-    fxDawn(x, z);
-  }
+  const hx = G.hero.x;
+  const hz = G.hero.z;
+  const r = G.hero.zones.at(-1)?.r ?? SKILL.flare.r[0];
+  heroCastStart(key, () => {
+    if (key === 'pierce') {
+      play(EVENT_FX.pierceCast, hx, 0, hz);
+      fxPierce(hx, hz, x, z);
+    } else if (key === 'flare') {
+      play(EVENT_FX.flareCast, x, 0, z, r);
+      fxFlare(x, z, r);
+    } else {
+      play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
+      fxDawn(x, z);
+    }
+  });
 };
 ON[E.flareBurn] = (x, _y, z, r) => {
   const a = R() * Math.PI * 2;
@@ -200,6 +206,7 @@ export function presentEvents(): void {
 /** New game: forget presentation state of the previous one. */
 export function presentReset(): void {
   EV.clear();
+  heroCastReset();
   skillFxReset();
   lastRiseMsg = -99;
   bossShown.value = false;
