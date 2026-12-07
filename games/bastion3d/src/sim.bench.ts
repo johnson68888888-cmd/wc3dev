@@ -26,6 +26,6 @@ test('flow field over the siege base', async ({ bench }) => {
 }, 60_000);
 
 test('a siege step allocates almost nothing', () => {
-  const bytes = simAllocBytes({ module: 'games/bastion3d/src/siege-fixture.ts', setup: 'siege', step: 'siegeStep' });
-  expect(bytes).toBeLessThan(STEP_ALLOC_BUDGET);
+  const a = simAllocBytes({ module: 'games/bastion3d/src/siege-fixture.ts', setup: 'siege', step: 'siegeStep' });
+  expect(a.bytes, a.top).toBeLessThan(STEP_ALLOC_BUDGET);
 }, 60_000);

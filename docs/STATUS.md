@@ -135,6 +135,9 @@ and boxes the doubles it passes: these numbers are an upper bound; steady state 
 - Packed stores stay fast-property objects in V8 only while nothing is added to them after `createPacked`: an extra
   `Object.assign` property on the zombie store (with two more columns) turned it into a dictionary and doubled the
   siege step. Keep counters beside the store (`Z_IDS`, `SOL_IDS`).
+- The siege step's allocation depends on V8's inlining choices, which vary from run to run: a zombie `move` left out
+  of line once boxed the doubles it passed to `blockedAt` (130–220 KB per step in about one run of ten, so CI failed
+  now and then). Hot code that may run out of line passes integers or indices, never doubles (`blockedCell`).
 - Tried and not adopted (slower or no gain; numbers in `git log`): a slide helper shared by zombies and soldiers
   (a scratch object: ~6 % slower step; any call in zombie `move` made V8 stop inlining it: 36–90 KB per step),
   incremental flow field, pair-once separation, 1 m hash cells, Float32 hash copies, minimap batching.
