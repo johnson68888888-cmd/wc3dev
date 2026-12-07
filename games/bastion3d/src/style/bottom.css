@@ -46,25 +46,51 @@
   background: #4a3226;
   color: #9a7a66;
 }
-/* no transform: the minimap frame is position: fixed on narrow screens */
+/* no transform: the minimap frame is position: fixed on narrow screens. The iron band spans the screen (WC3-style);
+   its content stays centred within --console-max. */
 #console {
+  --console-max: 1240px;
+  --console-side: max(12px, (100% - var(--console-max)) / 2);
   left: 0;
   right: 0;
   bottom: 0;
-  margin-inline: auto;
-  width: min(980px, 100%);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px))
-    max(12px, env(safe-area-inset-left, 0px));
+  gap: 12px;
+  padding: 14px max(var(--console-side), env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px))
+    max(var(--console-side), env(safe-area-inset-left, 0px));
+  border-inline: 0;
   border-bottom: 0;
-  border-radius: 12px 12px 0 0;
+  border-top-color: var(--trim);
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 2px 0 rgb(255 180 100 / 0.35),
+    0 -6px 28px rgb(from var(--glow) r g b / 0.18);
+  /* the crest plate riding on the band's top edge */
+  &::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -15px;
+    transform: translateX(-50%);
+    width: 220px;
+    height: 12px;
+    background: linear-gradient(#3a3028, #15120f);
+    border: 3px solid var(--trim);
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
+    box-shadow: inset 0 1px 0 rgb(255 200 140 / 0.3);
+  }
 }
 .mini-wrap {
-  padding: 3px;
+  padding: 5px;
+  border: 2px solid var(--trim-dim);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 12px #000,
+    0 0 0 1px #000;
 }
 #mini {
   width: 176px;

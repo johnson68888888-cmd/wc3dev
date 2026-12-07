@@ -8,12 +8,13 @@ export { Debris } from './debris.ts';
 export { Flames } from './flames.ts';
 export { FlashLights, type FlashPool } from './flash-lights.ts';
 export { type FrameOpts, runFrames } from './frames.ts';
+export { type FxIn, FxInstances, type FxShape, type FxShot } from './fx-instances.ts';
 export { fitWindow, type RendererOpts, rendererOrStop } from './gpu.ts';
 export { aimMatrix, setInstance, showInstances, uploadFirst, uploadItem, yawMatrix } from './instance.ts';
 export { opaque, sstep, uRgb } from './math.ts';
 export { mergeLayers } from './merge-layers.ts';
 export { ModelInstances, type ModelInstancesOpts, type ModelPart, type ModelSlot } from './model-instances.ts';
-export { fbm, snoise } from './noise.ts';
+export { fbm, snoise, voronoiEdge } from './noise.ts';
 export {
   type BurstShape,
   burst,

@@ -66,6 +66,9 @@ sieging the camp within budget; `smoke.spec.ts`).
   viewer: 52 → 43 pipelines). Constants only where they change the structure (`kind` branches, features).
 - A bake repeated per map keeps its material (`bakeMaterial`) and changes uniforms: a new material compiles its shader
   again (bastion3d splat map: 9 s → 0 per new map in software GL, where CI timed out).
+- At most 16 sampled textures per shader stage (WebGPU's default limit; shadow and environment maps count): a material
+  over it does not draw on such devices. Many layers of one size go in one array texture (`bakeLayers`). The smoke
+  test checks every material (`expectSampledTextures`); bastion3d's ground samples 12.
 
 ## Measuring
 
@@ -92,7 +95,11 @@ sieging the camp within budget; `smoke.spec.ts`).
   per-frame polling waits on the page's slow first frames and once showed a 37 % gain that was 9 %.
 - Sim hot spots: every game has a `sim.bench.ts` (`npm run bench`, CI runs it) over a scenario module
   (`bench-fixture.ts` exporting setup / step; bastion3d `siege-fixture.ts`) that fails over the step-time budget and
-  over a per-step allocation budget (`simAllocBytes` from `@wc3dev/devtools/bench`). Frame performance: Playwright
-  `@perf` tests (GPU machines only).
+  over a per-step allocation budget (`simAllocBytes` from `@wc3dev/devtools/bench`). Times are medians, and the
+  budget is multiplied by `machineScale()` (same package): a fixed reference workload is timed just before each
+  bench and compared with `REF_WORK_MS`, its time on the CI runners the budgets were checked on (≈ 2.1 ms). A
+  slower machine gets proportionally more time, a faster one keeps the plain budget; CI runners differ by up to
+  ~1.6× and drift within a run, which made a fixed limit fail now and then on unchanged code. Frame performance:
+  Playwright `@perf` tests (GPU machines only).
 - A regression of more than 10% versus the last recorded result is a bug. Optimization commits include
   before/after numbers.

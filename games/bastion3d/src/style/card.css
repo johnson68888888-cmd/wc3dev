@@ -10,8 +10,9 @@
   padding: 4px;
 }
 #card .slot {
-  border-radius: 3px;
-  background: rgb(255 255 255 / 0.025);
+  border-radius: 4px;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.03), transparent 70%);
+  box-shadow: inset 0 0 0 1px rgb(from var(--trim) r g b / 0.12);
 }
 #card button {
   position: relative;
@@ -27,7 +28,8 @@
   & .ic {
     width: 24px;
     height: 24px;
-    color: var(--trim);
+    color: #e8b070;
+    filter: drop-shadow(0 0 3px rgb(from var(--glow) r g b / 0.45));
   }
   & .k {
     position: absolute;
