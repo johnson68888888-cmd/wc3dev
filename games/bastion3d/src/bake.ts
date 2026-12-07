@@ -19,7 +19,17 @@ export const SURF_NAMES = [
   'cloth',
 ] as const;
 export type SurfName = (typeof SURF_NAMES)[number];
-type TexName = Exclude<keyof typeof PATTERNS, SurfName>;
+/**
+ * Ground layers in two array texture pairs by size (1024², 512²): 4 sampled textures for the ground shader instead
+ * of one pair per layer, which kept it over WebGPU's default limit of 16 sampled textures per stage.
+ */
+const GROUND_SETS = {
+  fine: { size: 1024, layers: { dirt: 3, grass: 2.5 } },
+  coarse: { size: 512, layers: { forest: 2.5, mud: 2, cobble: 4 } },
+} as const;
+type GroundSet = keyof typeof GROUND_SETS;
+export type GroundName = { [S in GroundSet]: keyof (typeof GROUND_SETS)[S]['layers'] }[GroundSet];
+type TexName = Exclude<keyof typeof PATTERNS, SurfName | GroundName>;
 /** Normal strength of each surface layer. */
 const SURF_NSTR: Record<SurfName, number> = {
   rock: 3,
@@ -34,11 +44,6 @@ const SURF_NSTR: Record<SurfName, number> = {
 };
 /** Texture size and normal strength per pattern. */
 const SPEC: Record<TexName, readonly [number, number]> = {
-  dirt: [1024, 3],
-  grass: [1024, 2.5],
-  mud: [512, 2],
-  cobble: [512, 4],
-  forest: [512, 2.5],
   needles: [512, 1],
   blades: [256, 1],
   blood: [256, 1],
@@ -54,3 +59,22 @@ export const SURF = bakeLayers(
   SURF_NAMES.map((n) => [PATTERNS[n], SURF_NSTR[n]]),
   512,
 );
+
+const GROUND_BAKED = Object.fromEntries(
+  Object.entries(GROUND_SETS).map(([k, set]) => [
+    k,
+    bakeLayers(
+      renderer,
+      Object.entries(set.layers).map(([n, nstr]) => [PATTERNS[n as GroundName], nstr]),
+      set.size,
+    ),
+  ]),
+) as Record<GroundSet, Baked>;
+/** A ground layer: its array texture pair and layer index (sample with `.depth(layer)`). */
+export function groundLayer(name: GroundName): { tx: Baked; layer: number } {
+  for (const [k, set] of Object.entries(GROUND_SETS)) {
+    const layer = Object.keys(set.layers).indexOf(name);
+    if (layer >= 0) return { tx: GROUND_BAKED[k as GroundSet], layer };
+  }
+  throw new Error(`no ground layer ${name}`);
+}

@@ -7,7 +7,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `biome.json` lint / format rules (size limits, import order, complexity).
 - `tsconfig.json` strict, erasable syntax only, Preact JSX; `games/*/tsconfig.sim.json`: the sim without DOM / three.
 - `vitest.config.ts` tests · `vitest.bench.config.ts` `npm run bench` · `playwright.config.ts` e2e.
-- `e2e-utils.ts` Playwright helpers: distUrl, openGame, watchErrors, budgets and pipeline checks (JS stack on a timeout).
+- `e2e-utils.ts` Playwright helpers: distUrl, openGame, watchErrors, budgets, pipeline and sampled-texture checks (JS stack on a timeout).
 - `.github/workflows/ci.yml` every push: check + bench, build + Playwright on 4 machines (budget test alone, the rest in 3 groups of spec files); a newer push replaces the queued run.
 - `.github/workflows/pages.yml` push to main: publishes `dist/` games + a generated index page to GitHub Pages.
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
@@ -78,6 +78,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/devtools/src/snap.ts` devSnap: saves the canvas to <repo>/.snaps/<name>.png through the dev server (POST /__snap).
 - `packages/devtools/bench.ts` Node, for *.bench.ts: simAllocBytes runs alloc:sim on a module's setup / step.
 - `packages/devtools/vite.ts` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
+- `packages/figure/src/armor.ts` capes (own rig part, bent by the pose), layered pauldrons, bracers, knee cops, gorget.
 - `packages/figure/src/body.ts` torso, hips, neck, head (zombie face), hair.
 - `packages/figure/src/clothing.ts` skirts / coat tails, belts, straps, pouches, collars, scarves, hats, wounds.
 - `packages/figure/src/crowd-pose.ts` crowdPosition (TSL): per-instance gait joint angles rotate parts about pivots, then place.
@@ -145,6 +146,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/debris.ts` Debris: pooled tumbling chunks thrown radially, bouncing on the ground, one draw call.
 - `packages/render/src/flames.test.ts` Vitest: Flames batch fill, facing, overflow, reset.
 - `packages/render/src/flames.ts` Flames: every camera-facing flame quad in one InstancedMesh, refilled each frame; its flame material.
+- `packages/render/src/fx-instances.ts` FxInstances: pooled short-lived instanced effect meshes (aimed, scaled per axis, moving), per-instance progress and seed, one draw.
+- `packages/render/src/fx-instances.test.ts` FxInstances: live instances drawn and moved, spent ones dropped, oldest slot reused, clear.
 - `packages/render/src/flash-lights.test.ts` FlashLights: oldest light reused, fade rate, lights stay in the scene.
 - `packages/render/src/flash-lights.ts` FlashLights: pooled point lights for short flashes, idle at intensity 0.
 - `packages/render/src/frames.test.ts` runFrames feeds / clamp / first hook; fadeOut.
@@ -257,6 +260,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/building-step.ts` building step: construction, repair, tower and ballista fire, deferred flow refresh.
 - `games/bastion3d/src/building-view.ts` building instances following sim state (construction, turret, smoke, fire); LAYOUT redraws.
 - `games/bastion3d/src/buildings.ts` building store: Building type, placement, sawmills, territory, damage, destruction.
+- `games/bastion3d/src/camps.ts` neutral camps: placed on a new map with their sleeping guards (tier by distance); the hero picks up dropped items.
+- `games/bastion3d/src/camps.test.ts` Vitest: camp placement and tiers, tougher guards, the leash home, clearing rewards, item pickup.
 - `games/bastion3d/src/camera.ts` RTS camera (CAM: pan / zoom / rotate / shake / focus), input, ground picking, toScreen, inView.
 - `games/bastion3d/src/combat.test.ts` Vitest: towers, ballista, rangers, sniper, dormant waking, infection, training, defeat.
 - `games/bastion3d/src/combat-stats.ts` WC3 combat stats: crit odds and rolled shots, evasion of zombie blows (armor in uDamage).
@@ -266,9 +271,11 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
 - `games/bastion3d/src/data/hero.ts` hero numbers (HERO): levels and xp, revive cost, inventory slots, shop range, sell refund.
+- `games/bastion3d/src/data/skill-fx.ts` hero skill looks: pierce streak (PIERCE_FX), fire rain meteors, impacts, burning ground and flames (FLARE_FX), dawn pillar, sun disc and motes (DAWN_FX).
 - `games/bastion3d/src/data/skills.ts` hero skills (SKILL: pierce, flare, aura, instinct, dawn ultimate) and talent tiers (TALENTS).
 - `games/bastion3d/src/data/items.ts` items the altar sells (IDEF): price and stat bonuses or heal; shop order.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
+- `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: gaits per kind for crowdPosition, skin, veins, eyes, rim.
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs).
 - `games/bastion3d/src/fatty-model.ts` fatty zombie figure and its wide rig pivots (FPIV).
@@ -276,24 +283,35 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items.
 - `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura.
 - `games/bastion3d/src/hero-skills.test.ts` hero skill rules: points and level gates, ultimate by level, casts, cooldowns, passives, talents, save.
+- `games/bastion3d/src/hero-look.ts` hero surface classes (aSkin: cloth, skin, eye, metal, leather, glow) and palette.
+- `games/bastion3d/src/hero-model.ts` hero figure: cuirass, emblem, faulds, tabard, mantle and fur collar, hood, face, armoured limbs, cape.
+- `games/bastion3d/src/hero-gear.ts` hero gear: ember lantern, bolt case, arbalest (layered prod, runes, stirrup, loaded bolt).
+- `games/bastion3d/src/hero-pose.ts` hero gaits (TSL): ready stance, march, shot with re-span, die, cast poses (pierce, flare, dawn).
+- `games/bastion3d/src/hero-mat.ts` hero material (TSL): per-class cloth weave, worn plate, cracked leather, ember glow, rim.
+- `games/bastion3d/src/hero-view.ts` hero cast presentation: cast pose timing, effects held to the release, glow level.
+- `games/bastion3d/src/hero-view.test.ts` Vitest: cast poses last their duration, effects wait for the release, glow eases back.
 - `games/bastion3d/src/hud/hero-panel.tsx` hero panel: portrait, level, hp and xp bars, skill levels and cooldowns, stats, the 6-slot inventory.
 - `games/bastion3d/src/hud/hero-actions.ts` hero skill actions: learn, pick a talent, cast (point skills aim), aimed order / skill dispatch.
 - `games/bastion3d/src/hud/hero-card.ts` hero command card buttons: learn page opener, cast buttons, the learn page (skills, talents).
 - `games/bastion3d/src/hud/skill-text.ts` skill and talent descriptions from data/skills.ts.
 - `games/bastion3d/src/hud/card-cmd.ts` command card button type (CardCmd, CardPage).
+- `games/bastion3d/src/skill-fx.ts` hero skill effects: pierce bolt and trail sparks, fire rain (meteors, impacts, burning ground, flames), dawn burst.
+- `games/bastion3d/src/skill-mats.ts` hero skill effect geometry (crossed streak quads, disc, pillar) and additive TSL materials.
 - `games/bastion3d/src/soldier-models.ts` soldier figures: ranger, sniper (shared faction look).
 - `games/bastion3d/src/data/bindings.ts` default action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/data/quality.ts` loot quality grades (QUALITY: white to orange), lowest first.
 - `games/bastion3d/src/data/settings.ts` settings choices: graphics presets (GFX), health bar modes, volume buses, rebindable key slots.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrades, repair, tower / ballista shots (SHOTS), BLD_RULES.
+- `games/bastion3d/src/data/camps.ts` neutral camp numbers (CAMPS: count, spacing, leash, pickup range, tiers with guards, rewards and loot).
 - `games/bastion3d/src/data/event-fx.ts` event presentation: one effect recipe per sim event (EVENT_FX: blood, sparks, dust, debris, ring, flash, sound, shake), the picks between them (EVENT_PICK), timings (PRESENT).
 - `games/bastion3d/src/data/fx.ts` effect numbers: particle pools, bursts, boss breath, smoke, embers, impacts (rings, flash, debris, blood decals), boss feel.
 - `games/bastion3d/src/data/game.ts` game numbers: start resources and rangers, economy tick, wave schedule and mix, dormant groups, projectile flight (FLIGHT).
 - `games/bastion3d/src/data/map.ts` map numbers: world seed, forest layout (density, camp clearing, lone trees, border), groves near the camp.
+- `games/bastion3d/src/data/night.ts` night numbers (NIGHT: dusk, length, zombie speed / damage, sight), elite kinds (ELITE, ELITE_TINT), night wave elites and champions (NIGHT_WAVE).
 - `games/bastion3d/src/data/terrain.ts` terrain look: ground grid (GROUND), hills, ground shading, roads, forest cells / LOD (FOREST_CELLS), wind sway, grass tufts, decorative rocks, per-cell ground maps (SITE).
 - `games/bastion3d/src/data/units.ts` soldier and hero numbers (UDEF): cost, hp, weapon, training time; shared behaviour (SOLDIER).
 - `games/bastion3d/src/data/view.ts` View-only tuning: detail levels, zombie / soldier drawing, corpse sinking, night stage, unit overlays, flames, building fx, RTS camera, moon shadow box, shake, placement (range ring, soldier pick), minimap, HUD timing and layout (HUD).
-- `games/bastion3d/src/data/weather.ts` biome and weather look: snow cover and frost (SNOW_LOOK), rain / snowfall, fog and wetness per weather (WEATHER_LOOK), wet ground (WET).
+- `games/bastion3d/src/data/weather.ts` biome and weather look: snow cover and frost (SNOW_LOOK), rain / snowfall, fog and wetness per weather (WEATHER_LOOK), wet ground (WET), the night look (NIGHT_LOOK).
 - `games/bastion3d/src/data/zombies.ts` zombie type ids (ZTYPE) and numbers (ZT), behaviour (ZOMBIE: waking, alarm, retarget, corpses) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
@@ -310,6 +328,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/grass.ts` instanced grass tufts (GRASS) that sway and collapse where buildings trample the ground.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
 - `games/bastion3d/src/grid.ts` map grid (cells: CELL occupancy, cliff level, height; trees, territory, layout version, flow-field dirty flags, sliding collision); no three / DOM.
+- `games/bastion3d/src/guard.ts` zombie scans over the soldiers (waking, targets) and camp guards' leash: chase intruders near the camp, else walk home and sleep.
 - `games/bastion3d/src/heights.ts` ground height: corner heights from the cells, groundY (bilinear), flatCells; no three / DOM.
 - `games/bastion3d/src/ground.ts` ground mesh and TSL material: splat-blended baked layers, cliff rock, wet shore, contact AO, boss cracks, territory; groundH.
 - `games/bastion3d/src/hud/actions.ts` HUD / hotkey actions: speed, sound, call wave, train, repair, upgrade, demolish, build menu, orders, select all / one kind, groups, focus.
@@ -336,6 +355,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/state.ts` HUD signals (tick, menu, end, boss, confirm bar, lobby map, starting), `msg()`, tooltip state.
 - `games/bastion3d/src/hud/top-bar.tsx` top bar: resource strip, hanging wave plaque, speed / sound.
 - `games/bastion3d/src/ids.ts` entity id kinds (`BuildingId`, `SoldierId`, `ZombieId`: core `Id` brands).
+- `games/bastion3d/src/loot.ts` kill rewards: clearing a camp (gold, hero xp, an item on the ground), elite bounties, champion drops.
 - `games/bastion3d/src/invariants.test.ts` Vitest: long games under random commands keep zombies, grid, buildings and stock consistent.
 - `games/bastion3d/src/interp.test.ts` Vitest: previous-step poses (render interpolation) follow their entity.
 - `games/bastion3d/src/main.ts` init, HUD mount, frame loop (fixed steps + rendering), debug handle.
@@ -343,6 +363,9 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/map.test.ts` Vitest: every map size / seed is playable, same spec same forest, saves keep the map.
 - `games/bastion3d/src/materials.ts` shared materials (M): boss surfaces, triplanar surfaces (triMat); SURF_MAT: all surfaces in one.
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
+- `games/bastion3d/src/night.ts` day and night: dusk before each wave, dawn after it (never after the final one); elites and champions queued into night waves.
+- `games/bastion3d/src/night.test.ts` Vitest: dusk and dawn timing, faster and harder zombies, shorter sight, elites and champion drops.
+- `games/bastion3d/src/night-view.ts` night look: lights dim and a red fog closes in while it is night; items on the ground glint.
 - `games/bastion3d/src/orders.test.ts` Vitest: order command (formation, blocked goal, no soldiers).
 - `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst helpers; R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
@@ -409,9 +432,9 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival.
 - `games/bastion3d/src/wind.ts` wind sway offset shared by the tree and grass shaders (WIND look in data/terrain.ts).
 - `games/bastion3d/src/world.ts` map view: rebuilds terrain, splat, forest, grass, ground textures, minimap on a new map.
-- `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, attacks, separation, sliding movement.
+- `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, camp guards walking home, attacks (elite / night power), separation, sliding movement.
 - `games/bastion3d/src/zombie-view.ts` zombie crowds (near / far LOD), blob shadows, health bars.
-- `games/bastion3d/src/zombies.ts` zombie store (core packed SoA, ZSTATE), spatial queries, damage and waking.
+- `games/bastion3d/src/zombies.ts` zombie store (core packed SoA, ZSTATE), spatial queries, damage and waking, empowered elites and guards (zEmpower, zPow).
 - `games/bastion3d/vite.config.ts` Shared single-file build config.
 
 ## games/boss

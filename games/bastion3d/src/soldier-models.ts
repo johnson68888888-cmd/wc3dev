@@ -1,4 +1,4 @@
-// Soldier figures (ranger, sniper) and the hero: shared faction look, built with @wc3dev/figure.
+// Soldier figures (ranger, sniper): shared faction look, built with @wc3dev/figure.
 import { FIG_COL, type Figure, figureGeo } from '@wc3dev/figure';
 import type { Rgb } from '@wc3dev/procgeo';
 
@@ -13,8 +13,6 @@ const SK: Record<string, Rgb> = {
   roll: [0.2, 0.18, 0.12],
   hair: [0.08, 0.05, 0.03],
   hairFair: [0.2, 0.13, 0.06],
-  cloak: [0.3, 0.04, 0.03],
-  plate: [0.36, 0.37, 0.4],
 };
 const rangerB = (F: Figure): void => {
   const C = FIG_COL;
@@ -61,26 +59,5 @@ const sniperB = (F: Figure): void => {
   }
   F.weapon('rifle');
 };
-/** The hero (守夜人): hooded crimson cloak to the boots over steel and brass, a crossbow like the rangers'. */
-const heroB = (F: Figure): void => {
-  const C = FIG_COL;
-  const sk = C.skin;
-  F.torso({ col: SK.plate, w: 0.21, h: 0.28, d: 0.14, chest: 0.2 });
-  F.skirt({ col: SK.cloak, y0: 1.32, h: 1.1, r0: 0.22, r1: 0.34, open: 0.9, jag: 0.03, seed: 7 });
-  F.hips({ col: SK.pants });
-  F.belt({ col: C.brass });
-  F.strap({ sx: 1, col: C.brass });
-  F.collar({ col: SK.cloak, y: 1.47 });
-  F.neck({ col: sk });
-  F.head({ col: sk, brow: SK.hair });
-  F.hat('hood', { col: SK.cloak });
-  F.quiver({});
-  for (const s of [1, -1]) {
-    F.arm(s, { col: SK.plate, skin: sk, glove: C.steel, cuff: C.brass });
-    F.leg(s, { col: SK.pants, skin: sk, boot: C.steel, bootH: 0.32, cuff: C.brass });
-  }
-  F.weapon('crossbow');
-};
 export const rangerGeo = figureGeo(rangerB);
-export const heroGeo = figureGeo(heroB);
 export const sniperGeo = figureGeo(sniperB);

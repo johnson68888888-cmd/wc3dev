@@ -160,3 +160,38 @@ export async function expectInBudget(page: Page, budget: typeof BUDGET | typeof 
   expect(s.calls, 'draw calls').toBeLessThanOrEqual(budget.drawCalls);
   expect(s.tris, 'triangles').toBeLessThanOrEqual(budget.triangles);
 }
+
+/** WebGPU's default `maxSampledTexturesPerShaderStage`: a material over it fails to draw on devices at the default. */
+const SAMPLED_TEXTURE_LIMIT = 16;
+/**
+ * Expects every material in the scene to sample at most SAMPLED_TEXTURE_LIMIT textures per stage, counted in the
+ * WebGL 2 backend's shaders (cloud browsers have no WebGPU adapter to report the WGSL error).
+ */
+export async function expectSampledTextures(page: Page): Promise<void> {
+  const over = await page.evaluate(async (limit) => {
+    type Obj = { isMesh?: boolean; isPoints?: boolean; material: unknown; name: string };
+    type Shaders = { vertexShader: string; fragmentShader: string };
+    const d = (window as unknown as { __dbg: ShaderDbg }).__dbg;
+    const objs: Obj[] = [];
+    d.scene.traverse((o: Obj) => {
+      if (o.isMesh || o.isPoints) objs.push(o);
+    });
+    const seen = new Set<unknown>();
+    const bad: string[] = [];
+    const samplers = (src: string): number => src.match(/uniform\s+(\w+\s+)?\w*sampler\w*/g)?.length ?? 0;
+    for (const o of objs) {
+      if (seen.has(o.material)) continue;
+      seen.add(o.material);
+      const s: Shaders = await d.renderer.debug.getShaderAsync(d.scene, d.camera, o);
+      const n = Math.max(samplers(s.vertexShader), samplers(s.fragmentShader));
+      if (n > limit) bad.push(`${o.name || 'unnamed'}: ${n}`);
+    }
+    return bad;
+  }, SAMPLED_TEXTURE_LIMIT);
+  expect(over, `materials sampling more than ${SAMPLED_TEXTURE_LIMIT} textures`).toEqual([]);
+}
+type ShaderDbg = {
+  scene: { traverse(f: (o: never) => void): void };
+  camera: unknown;
+  renderer: { debug: { getShaderAsync(scene: unknown, camera: unknown, o: unknown): Promise<never> } };
+};

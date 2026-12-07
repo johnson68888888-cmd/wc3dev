@@ -40,6 +40,16 @@ export const UNIT_VIEW = {
   enemyRing: { color: [2.2, 0.35, 0.25], perRad: 2.6 },
   marker: { inner: 0.55, outer: 0.75, color: [0.6, 2.2, 0.5], y: 0.08, rate: 1.6, grow: 0.6 },
 } as const;
+/** Hero (守夜人) drawing: per cast, the shot leaves `release` s into the pose (its effects wait for it) and the
+ * pose ends after `dur` s. Glow of runes, lantern and bolt: `idle` at rest, `peak` at a release, fading `fade`/s. */
+export const HERO_VIEW = {
+  cast: {
+    pierce: { release: 0.22, dur: 0.95 },
+    flare: { release: 0.2, dur: 0.9 },
+    dawn: { release: 0.32, dur: 1.4 },
+  },
+  glow: { idle: 0.35, peak: 3, fade: 2.5 },
+} as const;
 /** Boss model segment detail (`BruteRig` detail): seen from RTS distance, a quarter of the boss viewer's triangles. */
 export const BOSS_DETAIL = 0.5;
 
@@ -216,6 +226,11 @@ export const MINIMAP = {
   zombieSize: 1.6,
   boss: '#ff2a10',
   bossSize: 5,
+  /** neutral camps (rings, px radius) and items on the ground */
+  camp: '#ffd27a',
+  campR: 4,
+  loot: '#7fe7ff',
+  lootSize: 2.6,
   soldier: '#7dff6a',
   soldierSize: 2.4,
   view: 'rgba(255,255,255,0.7)',

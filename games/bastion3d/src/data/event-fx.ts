@@ -64,8 +64,6 @@ export const EVENT_FX = {
   heroFell: { blood: [0.8, 14, 2], dust: [8, 1, 0.6] },
   heroHeal: { sparks: [1, 14, 2], flash: [1, 10] },
   itemTrade: { thump: 0.12 },
-  /** played at `pierceDots` points along the arrow's line */
-  pierceTrail: { sparks: [1.2, 4, 2.5] },
   pierceCast: { flash: [1.4, 20], thump: 0.2 },
   /** shock ring × the patch radius */
   flareCast: { flash: [3, 35], sparks: [3, 30, 4], shock: [1, true], thump: 0.3 },
@@ -81,13 +79,17 @@ export const EVENT_FX = {
   },
   heroLearn: { sparks: [1.4, 16, 3], flash: [1.6, 12] },
   ccFall: { shock: [14, true], flash: [3, 80], shake: 1 },
+  lootDrop: { sparks: [1, 22, 4], flash: [1.2, 18], thump: 0.15 },
+  lootPick: { sparks: [1, 12, 2.5], thump: 0.12 },
+  campCleared: { sparks: [1.4, 30, 5], shock: [3, true], flash: [1.5, 25], thump: 0.3 },
+  championDie: { dust: [12, 1.8, 0.9], shock: [3.5, false], thump: 0.5, shake: 0.2, seenR: 6 },
+  champion: { sound: 'roar', shake: 0.2 },
 } as const satisfies Record<string, FxRecipe>;
 
 /** Picks between recipes: a woken zombie groans with odds `groan`; hits over `hardHit` damage use the hard recipe; a
  *  hit building puffs dust with odds `bldDust` within ± width / 2, and its hard recipe from `bldHardHit` damage;
  *  buildings `bigW`+ cells wide fall as big ruins; upgrade sparks fly at `upgradeH` × height. Blood decal size per
- *  zombie type (others: min + 0..range). Bow twang volume: `big` for bolts over `bigScale`, else `small`. The
- *  pierce trail shows at `pierceDots` points. */
+ *  zombie type (others: min + 0..range). Bow twang volume: `big` for bolts over `bigScale`, else `small`. */
 export const EVENT_PICK = {
   groan: 0.3,
   hardHit: 30,
@@ -97,7 +99,6 @@ export const EVENT_PICK = {
   upgradeH: 0.8,
   decal: { fat: 2.6, boss: 5, min: 1.3, range: 0.6 },
   twang: { bigScale: 1.5, big: 1, small: 0.35 },
-  pierceDots: 8,
 } as const;
 
 /** The end screen opens `endWonMs` / `endLostMs` after the last event; at most one soldier-rose message per
