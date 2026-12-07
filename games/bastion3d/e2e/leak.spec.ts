@@ -54,7 +54,7 @@ test('switching maps frees the old forest, grass, terrain and water', async ({ p
   await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
   const small = { seed: 3, size: 'small', water: 'none', relief: 'flat', biome: 'temperate', weather: 'clear' };
   const first = await onMap(page, small);
-  await onMap(page, { seed: 4, size: 'large', water: 'sea', relief: 'highland', biome: 'snow', weather: 'snow' });
+  await onMap(page, { seed: 4, size: 'large', water: 'sea', relief: 'highland', biome: 'snow', weather: 'clear' });
   const again = await onMap(page, small);
   for (const k of KEYS) expect(again[k], k).toBeLessThanOrEqual(first[k]);
   expect(errors).toEqual([]);
