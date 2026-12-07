@@ -184,7 +184,8 @@ export const LOBBY = { previewWait: 120, campDot: 0.02 } as const;
 export const LOAD_TIMEOUT_MS = 25_000;
 /** Building placement: the range ring (a band from `inner` × radius to the radius, colour, opacity, y m), on touch
  *  the preview's start height as a fraction of the screen, the thump volume when something was built, how near
- *  (px) a click must land to pick a soldier, and the territory overlay's fade rate (1/s) while placing. */
+ *  (px) a click must land to pick a soldier, the territory overlay's fade rate (1/s) while placing, and the longest
+ *  dragged row of non-wall buildings. */
 export const PLACE_VIEW = {
   range: { inner: 0.985, color: [1.6, 0.9, 0.3], opacity: 0.7, y: 0.07 },
   touchY: 0.45,
@@ -193,6 +194,7 @@ export const PLACE_VIEW = {
   /** a zombie is picked around this share of its hit height (its chest) */
   zombiePickY: 0.6,
   terrFade: 8,
+  rowMax: 20,
 } as const;
 /** Minimap: redrawn every `redraw` s; terrain RGB per cell (open ground × (1 + `perLevel` × level); snow*: the
  *  snow biome); marker colours and sizes in minimap pixels; the camera view outline clamps to ± `viewClamp` m. */

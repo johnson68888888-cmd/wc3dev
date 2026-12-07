@@ -2,12 +2,12 @@
 // Mouse: left click selects (or gives an aimed order), left drag box-selects, right click orders, middle drag rotates,
 // wheel zooms.
 // Touch: tap selects, drag pans, long press orders, two fingers pinch / twist / pan. While placing a building a drag
-// moves the preview (walls: draws the line) and the confirm bar builds it.
+// draws the line (walls) or row (other buildings) and the confirm bar builds it.
 import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
 import { BLD } from './buildings.ts';
 import { CAM, camFocus, camPan, camZoomTo, groundAt, input } from './camera.ts';
-import { BDEF, BUILD_ORDER, type BuildingDef } from './data/buildings.ts';
+import { BUILD_ORDER } from './data/buildings.ts';
 import { SKILL_KEYS } from './data/skills.ts';
 import { CAMERA } from './data/view.ts';
 import { HALF } from './grid.ts';
@@ -31,7 +31,7 @@ import { aim, buildMenu, hideTip, learnMenu, refresh, SESSION, selBox, touchConf
 import { BINDINGS } from './keymap.ts';
 import { aimedOrder, smartOrder } from './order-input.ts';
 import { clickSelect, selectInRect, selectNone } from './picking.ts';
-import { _gp, buildableCount, cancelPlace, commitPlace, place, placeCommit, placeUpdate, startPlace } from './place.ts';
+import { _gp, buildableCount, cancelPlace, commitPlace, place, startPlace } from './place.ts';
 import { canvas } from './render.ts';
 import { ccSelected, mainBuilding } from './selection.ts';
 import { quickLoad, quickSave } from './session.ts';
@@ -55,7 +55,8 @@ function setCursor(x: number, y: number): void {
   input.pointer.x = x;
   input.pointer.y = y;
 }
-function wallAnchor(x: number, y: number): void {
+/** Every placement starts a drag at the press: a click builds one, a drag a line (walls) or a row (others). */
+function dragAnchor(x: number, y: number): void {
   if (groundAt(x, y, _gp)) place.drag = [Math.floor(_gp.x + HALF), Math.floor(_gp.z + HALF)];
 }
 
@@ -63,18 +64,9 @@ function point(g: Gesture): void {
   canvas.focus();
   if (isTouch(g)) hideTip();
   if (!SESSION.started || !place.key) return;
-  const def: BuildingDef = BDEF[place.key];
-  const wall = def.wall;
-  if (isTouch(g)) {
-    // the preview jumps to the finger; the confirm bar builds it
-    setCursor(g.x, g.y);
-    if (wall) wallAnchor(g.x, g.y);
-  } else if (wall) wallAnchor(g.x, g.y);
-  else {
-    placeUpdate();
-    placeCommit();
-    g.stop();
-  }
+  // touch: the preview jumps to the finger; the confirm bar builds it
+  if (isTouch(g)) setCursor(g.x, g.y);
+  dragAnchor(g.x, g.y);
 }
 
 function select(g: Gesture): void {
@@ -217,8 +209,9 @@ const keyIndex = (action: 'build' | 'train' | 'group' | 'groupSet' | 'skill', g:
 
 let shownTouch: boolean | null = null;
 let shownAim = false;
-/** Per frame: body.touch class (touch-only help texts), the touch confirm bar, and the build menu closes once the
- *  town hall is deselected. */
+let shownCc = false;
+/** Per frame: body.touch class (touch-only help texts), the touch confirm bar, and the build menu: selecting the
+ *  town hall opens it (its card is the build page), deselecting it closes it. */
 export function controlsUiUpdate(): void {
   const touch = input.pointer.touch;
   if (shownTouch !== touch) {
@@ -231,7 +224,11 @@ export function controlsUiUpdate(): void {
     document.body.classList.toggle('aim', aiming);
   }
   confirmBarUpdate(touch && !!place.key);
-  if (buildMenu.value && !ccSelected()) buildMenu.value = false;
+  const cc = ccSelected();
+  if (shownCc !== cc) {
+    shownCc = cc;
+    buildMenu.value = cc;
+  }
 }
 /** Touch confirm bar while placing; a new signal value only when what it shows changed. */
 function confirmBarUpdate(show: boolean): void {
