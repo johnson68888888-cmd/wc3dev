@@ -1,6 +1,6 @@
 // Hero gaits (TSL) for figure crowdPosition: ready stance, march, aimed shots with re-spanning, and the cast poses.
 import type { CrowdAnim, PoseAngles } from '@wc3dev/figure';
-import { clamp, exp, float, fract, If, max, mix, sin, smoothstep, step } from 'three/tsl';
+import { clamp, cos, exp, float, fract, If, max, mix, sin, smoothstep, step } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 import { ANIM, HERO_ANIM } from './anim-mode.ts';
 import { CORPSE_SINK, HERO_VIEW, UNIT_VIEW } from './data/view.ts';
@@ -8,11 +8,25 @@ import { GU } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;
 type Num = F | number;
-type Key = 'armL' | 'armR' | 'armLz' | 'armRz' | 'lean' | 'roll' | 'headX' | 'legL' | 'legR' | 'cape' | 'capeWave';
+type Limb = 'armL' | 'armR' | 'armLz' | 'armRz' | 'elbowL' | 'elbowR' | 'legL' | 'legR' | 'kneeL' | 'kneeR';
+type Key = Limb | 'lean' | 'roll' | 'headX' | 'cape' | 'capeWave';
 type Pose = Partial<Record<Key, Num>>;
 
 /** Rest values the cast poses blend back into (the ready stance without its breathing). */
-const READY = { armL: -0.8, armR: -0.6, armLz: -0.3, armRz: -0.05, lean: 0.03, legL: 0.06, legR: -0.08, cape: 0.05 };
+const READY = {
+  armL: -0.8,
+  armR: -0.6,
+  armLz: -0.3,
+  armRz: -0.05,
+  elbowL: -0.25,
+  elbowR: -0.2,
+  lean: 0.03,
+  legL: 0.06,
+  legR: -0.08,
+  kneeL: 0.1,
+  kneeR: 0.14,
+  cape: 0.05,
+};
 
 /** Assigns pose p, blended toward the ready stance by `out` (0 = p, 1 = ready). */
 function put(A: PoseAngles, p: Pose, out: F): void {
@@ -37,8 +51,14 @@ function ready(A: PoseAngles, vr: F): void {
 
 function march(A: PoseAngles, ph: F): void {
   const s = sin(ph);
+  const c = cos(ph);
   A.legL.assign(s.mul(0.6));
   A.legR.assign(s.mul(-0.6));
+  // the swinging leg (moving back to front) folds at the knee; the planted one stays nearly straight
+  A.kneeL.assign(max(c.negate(), 0).mul(1.0).add(0.08));
+  A.kneeR.assign(max(c, 0).mul(1.0).add(0.08));
+  A.elbowL.assign(s.mul(0.08).sub(0.35));
+  A.elbowR.assign(s.mul(-0.06).sub(0.3));
   A.armL.assign(s.mul(0.06).sub(1.0));
   A.armLz.assign(-0.25);
   A.armR.assign(s.mul(-0.05).sub(0.85));
@@ -61,6 +81,8 @@ function shoot(A: PoseAngles, mt: F, vr: F): void {
   A.headX.assign(span.mul(0.2));
   A.legL.assign(0.2);
   A.legR.assign(-0.25);
+  A.kneeL.assign(0.12);
+  A.kneeR.assign(0.3);
   A.cape.assign(kick.mul(0.18).add(0.08));
   A.capeWave.assign(kick.mul(0.12));
   A.capePh.assign(mt.mul(12));
@@ -72,6 +94,9 @@ function fall(A: PoseAngles, mt: F): void {
   A.armL.assign(f.mul(-2.3));
   A.armR.assign(f.mul(-2.0));
   A.legL.assign(f.mul(0.25));
+  A.kneeL.assign(f.mul(0.6));
+  A.kneeR.assign(f.mul(0.35));
+  A.elbowL.assign(f.mul(-0.5));
   A.headX.assign(f.mul(-0.4));
   A.cape.assign(f.mul(-0.6));
   A.sink.assign(max(mt.sub(CORPSE_SINK.after), 0).mul(CORPSE_SINK.crowd));
@@ -98,6 +123,8 @@ function pierce(A: PoseAngles, mt: F): void {
       headX: c.mul(-0.08),
       legL: c.mul(0.45),
       legR: c.mul(-0.4),
+      kneeL: c.mul(0.2).add(0.1),
+      kneeR: c.mul(0.55).add(0.14),
       cape: rec.mul(0.55).add(0.1),
       capeWave: rec.mul(0.25),
     },
@@ -119,6 +146,8 @@ function flare(A: PoseAngles, mt: F): void {
       headX: c.mul(-0.45),
       legL: c.mul(0.3),
       legR: c.mul(-0.32),
+      kneeL: c.mul(0.15).add(0.1),
+      kneeR: c.mul(0.45).add(0.14),
       cape: rec.mul(0.4).add(c.mul(0.12)),
       capeWave: rec.mul(0.2),
     },
@@ -141,14 +170,18 @@ function dawn(A: PoseAngles, mt: F): void {
       armRz: mix(-0.05, -0.3, up),
       lean: mix(crouch.mul(0.35), -0.18, up),
       headX: mix(crouch.mul(0.45), -0.45, up),
-      legL: mix(crouch.mul(0.3), 0.12, up),
-      legR: mix(crouch.mul(-0.3), -0.12, up),
+      legL: mix(crouch.mul(-0.55), 0.12, up),
+      legR: mix(crouch.mul(-0.55), -0.12, up),
+      kneeL: mix(crouch.mul(1.1), 0.05, up),
+      kneeR: mix(crouch.mul(1.1), 0.05, up),
       cape: rec.mul(0.9).add(up.mul(0.2)),
       capeWave: rec.mul(0.35).add(0.05),
     },
     out,
   );
   A.capePh.assign(mt.mul(10));
+  // thighs forward and shins back drop the feet ~0.125 m at full crouch: lower the body to keep them planted
+  A.hipY.assign(crouch.mul(-0.125).mul(out.oneMinus()));
 }
 
 /** The hero's `crowdPosition` pose: sim modes (move / attack / die / idle), then the view-only cast modes. */

@@ -64,7 +64,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   `data/quality.ts`; the equipment system draws the beams), volume per sfx bus (master / fx / ambient), key rebinding
   (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input `rebind` / `captureKey`). The hero has its own
   figure, material and gaits (`hero-model.ts`, `hero-gear.ts`, `hero-mat.ts`, `hero-pose.ts`): surface classes in
-  `aSkin` (cloth, skin, eye, metal, leather, glow; `hero-look.ts`), a cape on figure rig part 7, view-only cast modes
+  `aSkin` (cloth, skin, eye, metal, leather, glow; `hero-look.ts`), a cape on figure rig part 11, knees and elbows
+  bent in every pose, view-only cast modes
   (`HERO_ANIM`) timed by `hero-view.ts`, which holds a cast's effects until the shot leaves the pose and drives the
   rune glow. No imported models: every model is procedural (figure / kit / procgeo) and shaded in TSL. Next: more
   heroes.
