@@ -63,7 +63,11 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   graphics preset (auto or a pinned quality step, render `pinStep`), health bars (hurt / always / hero), loot beam
   filter by grade (`lootBeamShown`, `data/quality.ts`; the equipment system draws the beams), volume per sfx bus
   (master / fx / ambient), key rebinding (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input
-  `rebind` / `captureKey`). Next: more heroes, static glTF model import.
+  `rebind` / `captureKey`). The hero has its own figure, material and gaits (`hero-model.ts`, `hero-gear.ts`,
+  `hero-mat.ts`, `hero-pose.ts`): surface classes in `aSkin` (cloth, skin, eye, metal, leather, glow; `hero-look.ts`),
+  a cape on figure rig part 7, view-only cast modes (`HERO_ANIM`) timed by `hero-view.ts`, which holds a cast's
+  effects until the shot leaves the pose and drives the rune glow. No imported models: every model is procedural
+  (figure / kit / procgeo) and shaded in TSL. Next: more heroes.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

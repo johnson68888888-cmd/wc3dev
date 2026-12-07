@@ -20,13 +20,15 @@ export type SkirtOpts = {
   sz?: number;
   seed?: number;
   flare?: number;
+  folds?: number;
+  foldAmp?: number;
   part?: number;
 };
 
 /** Hanging skirt / coat tails / ragged shirt hem from y0 down by h. */
 export function skirt(F: Prims, o: SkirtOpts): void {
   const { col, y0 = 1.0, h = 0.25, r0 = 0.19, r1 = 0.22, jag = 0, open = 0, sz = 0.72, seed = 0, flare = 0 } = o;
-  F.rag(r0, r1, h, [0, y0, 0], o.part ?? 0, col, { jag, open, sz, seed, flare });
+  F.rag(r0, r1, h, [0, y0, 0], o.part ?? 0, col, { jag, open, sz, seed, flare, folds: o.folds, foldAmp: o.foldAmp });
 }
 
 export type BeltOpts = { col?: Rgb; y?: number; buckle?: Rgb | null; w?: number; d?: number };

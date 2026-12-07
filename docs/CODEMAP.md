@@ -78,6 +78,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/devtools/src/snap.ts` devSnap: saves the canvas to <repo>/.snaps/<name>.png through the dev server (POST /__snap).
 - `packages/devtools/bench.ts` Node, for *.bench.ts: simAllocBytes runs alloc:sim on a module's setup / step.
 - `packages/devtools/vite.ts` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
+- `packages/figure/src/armor.ts` capes (own rig part, bent by the pose), layered pauldrons, bracers, knee cops, gorget.
 - `packages/figure/src/body.ts` torso, hips, neck, head (zombie face), hair.
 - `packages/figure/src/clothing.ts` skirts / coat tails, belts, straps, pouches, collars, scarves, hats, wounds.
 - `packages/figure/src/crowd-pose.ts` crowdPosition (TSL): per-instance gait joint angles rotate parts about pivots, then place.
@@ -274,6 +275,13 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items.
 - `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura.
 - `games/bastion3d/src/hero-skills.test.ts` hero skill rules: points and level gates, ultimate by level, casts, cooldowns, passives, talents, save.
+- `games/bastion3d/src/hero-look.ts` hero surface classes (aSkin: cloth, skin, eye, metal, leather, glow) and palette.
+- `games/bastion3d/src/hero-model.ts` hero figure: cuirass, emblem, faulds, tabard, mantle and fur collar, hood, face, armoured limbs, cape.
+- `games/bastion3d/src/hero-gear.ts` hero gear: ember lantern, bolt case, arbalest (layered prod, runes, stirrup, loaded bolt).
+- `games/bastion3d/src/hero-pose.ts` hero gaits (TSL): ready stance, march, shot with re-span, die, cast poses (pierce, flare, dawn).
+- `games/bastion3d/src/hero-mat.ts` hero material (TSL): per-class cloth weave, worn plate, cracked leather, ember glow, rim.
+- `games/bastion3d/src/hero-view.ts` hero cast presentation: cast pose timing, effects held to the release, glow level.
+- `games/bastion3d/src/hero-view.test.ts` Vitest: cast poses last their duration, effects wait for the release, glow eases back.
 - `games/bastion3d/src/hud/hero-panel.tsx` hero panel: portrait, level, hp and xp bars, skill levels and cooldowns, stats, the 6-slot inventory.
 - `games/bastion3d/src/hud/hero-actions.ts` hero skill actions: learn, pick a talent, cast (point skills aim), aimed order / skill dispatch.
 - `games/bastion3d/src/hud/hero-card.ts` hero command card buttons: learn page opener, cast buttons, the learn page (skills, talents).
