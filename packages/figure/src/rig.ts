@@ -41,3 +41,6 @@ export const armPart = (sx: number): number => (sx > 0 ? 2 : 3);
 export const legPart = (sx: number): number => (sx > 0 ? 4 : 5);
 /** Rig part of held weapons (follows the right arm). */
 export const WEAPON_PART = 6;
+/** Rig part of capes: hinged at CAPE_PIV, bent back and rippled by the pose's `cape` / `capeWave` / `capePh`. */
+export const CAPE_PART = 7;
+export const CAPE_PIV = [0, 1.47, -0.1] as const satisfies Vec3;

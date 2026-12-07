@@ -2,6 +2,7 @@
 import { devSnap } from '@wc3dev/devtools';
 import { placeBuilding } from './buildings.ts';
 import { CAM } from './camera.ts';
+import { heroCastHold } from './hero-view.ts';
 import { setSpeed } from './hud/actions.ts';
 import { difficulty, SESSION } from './hud/state.ts';
 import { renderer } from './render.ts';
@@ -14,6 +15,7 @@ declare global {
     __view: (x: number, z: number, d?: number, yaw?: number, pitch?: number, y?: number) => void;
     __gallery: () => void;
     __shot: (name: string) => Promise<string>;
+    __heroCast: (key: string, t?: number, hold?: boolean) => void;
   }
 }
 
@@ -62,4 +64,6 @@ window.__gallery = (): void => {
   });
   window.__view(-1, 7, 24);
 };
+/** Plays the hero's cast pose of skill `key` from t s, or holds it there. */
+window.__heroCast = (key, t = 0, hold = false): void => heroCastHold(key, t, hold);
 window.__shot = (name: string): Promise<string> => devSnap(renderer.domElement, name);

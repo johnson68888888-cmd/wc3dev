@@ -18,8 +18,9 @@ export type ArmOpts = {
   /** thickness scale */
   r?: number;
   cuff?: Rgb | null;
-  /** aSkin flag of the bare parts */
+  /** aSkin flag of the bare parts, and of the glove */
   skinFlag?: number;
+  gloveSkin?: number;
   seed?: number;
 };
 
@@ -56,7 +57,7 @@ export function arm(F: Prims, sx: number, o: ArmOpts): void {
     { tub: 12, seed, cap1: false },
   );
   armTrim(F, sx, o, cut);
-  hand(F, sx, { col: glove || skin, skin: glove ? 0 : sk, claw, r });
+  hand(F, sx, { col: glove || skin, skin: glove ? (o.gloveSkin ?? 0) : sk, claw, r });
 }
 
 /** Ragged sleeve edge (short / torn sleeves) and the wrist cuff. */
@@ -142,6 +143,8 @@ export type LegOpts = {
   seed?: number;
   /** colour of the boot's turned-down top (boots taller than 5 cm) */
   cuff?: Rgb | null;
+  /** aSkin flag of the boot */
+  bootSkin?: number;
 };
 
 /** Leg on side sx (+1 left): hip - knee - ankle - into the foot, then the boot or bare foot. */
@@ -176,15 +179,15 @@ export function leg(F: Prims, sx: number, o: LegOpts): void {
 }
 
 function foot(F: Prims, sx: number, o: LegOpts): void {
-  const { skin, boot = F.C.dark, bootH = 0.12, r = 1, cuff = null } = o;
+  const { skin, boot = F.C.dark, bootH = 0.12, r = 1, cuff = null, bootSkin = 0 } = o;
   const P = legPart(sx);
   const an = F.J.an(sx);
   if (!boot) {
     F.B([0.046 * r, 0.04, 0.11], [an[0], 0.04, an[2] + 0.045], P, skin, 1, 0.12, [8, 6]);
     return;
   }
-  if (bootH > 0.05) bootShaft(F, an, bootH, P, boot, cuff ?? boot, r);
-  F.D(bootShape(r), [an[0], 0.05, an[2] + 0.045], P, boot, 0, [12, 8]);
+  if (bootH > 0.05) bootShaft(F, an, bootH, P, boot, cuff ?? boot, r, bootSkin);
+  F.D(bootShape(r), [an[0], 0.05, an[2] + 0.045], P, boot, bootSkin, [12, 8]);
   // sole and heel a shade darker than the boot
   const sole: Rgb = [boot[0] * 0.45, boot[1] * 0.45, boot[2] * 0.45];
   F.fine(() => {
@@ -194,13 +197,13 @@ function foot(F: Prims, sx: number, o: LegOpts): void {
 }
 
 /** Boot shaft over the trouser leg (wider than the shin, so it shows), with a turned-down top coloured `fold`. */
-function bootShaft(F: Prims, an: Vec3, bootH: number, P: number, boot: Rgb, fold: Rgb, r: number): void {
+function bootShaft(F: Prims, an: Vec3, bootH: number, P: number, boot: Rgb, fold: Rgb, r: number, sk: number): void {
   const top = an[1] + bootH;
   const pts: Vec3[] = [
     [an[0], top, an[2]],
     [an[0], 0.05, an[2] + 0.008],
   ];
-  F.T(pts, (t) => r * (0.074 - 0.01 * t), P, boot, 0, { tub: 3, lump: 0.03, cap0: false, cap1: false });
+  F.T(pts, (t) => r * (0.074 - 0.01 * t), P, boot, sk, { tub: 3, lump: 0.03, cap0: false, cap1: false });
   const ring: Vec3[] = Array.from({ length: 8 }, (_, i) => {
     const a = (i / 8) * Math.PI * 2;
     return [an[0] + Math.sin(a) * 0.072 * r, top - 0.02, an[2] + Math.cos(a) * 0.072 * r];
