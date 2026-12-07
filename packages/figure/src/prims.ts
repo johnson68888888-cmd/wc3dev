@@ -133,7 +133,7 @@ export class Prims {
   };
 
   box = (w: number, h: number, d: number, p: Vec3, part: number, col: Rgb, r: Vec3 = ZERO, skin = 0): void => {
-    this.parts.push(tag(xf(roughBox(w, h, d, 0.006, this.lo ? 1 : 2), p, r), part, col, skin));
+    this.parts.push(tag(xf(roughBox(w, h, d, 0.004, this.lo ? 1 : 2), p, r), part, col, skin));
   };
 
   beam = (a: Vec3, b: Vec3, w: number, h: number, part: number, col: Rgb, skin = 0): void => {
@@ -141,10 +141,10 @@ export class Prims {
   };
 
   /** Hanging shell of revolution (skirts, sleeve ends, hoods) from p down by h. */
-  rag = (r0: number, r1: number, h: number, p: Vec3, part: number, col: Rgb, o: FigRagOpts = {}): void => {
+  rag = (r0: number, r1: number, h: number, p: Vec3, part: number, col: Rgb, o: FigRagOpts = {}, skin = 0): void => {
     const lo = this.lo;
     const g = ragGeo(r0, r1, h, { ...o, seg: lo ? this.seg.rag : (o.seg ?? 14), rows: lo ? 1 : (o.rows ?? 3) });
-    this.parts.push(tag(xf(g, p, o.rot ?? ZERO), part, col, o.skin ?? 0));
+    this.parts.push(tag(xf(g, p, o.rot ?? ZERO), part, col, o.skin ?? skin));
   };
 
   /** Any geometry, transformed and tagged. */

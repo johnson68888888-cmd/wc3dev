@@ -1,6 +1,6 @@
 // Instance lists refilled per frame: yaw-only or aimed transforms written straight into the matrix array (no scratch
 // Object3D, no quaternion) and uploads of only the instances in use.
-import type { BufferAttribute, InstancedMesh } from 'three/webgpu';
+import type { BufferAttribute, InstancedMesh, InterleavedBuffer } from 'three/webgpu';
 
 /** Column-major matrix at out[o..o+15]: scale (sx, sy, sz), then turn `yaw` about Y, then move to (x, y, z). */
 export function yawMatrix(
@@ -90,11 +90,11 @@ export function setInstance(
 
 /** One reused range per attribute: lists refilled per frame would otherwise allocate one per attribute per frame
  *  (the backends read start / count during the upload, then clear the list). */
-const FIRST = new WeakMap<BufferAttribute, { start: number; count: number }>();
+const FIRST = new WeakMap<BufferAttribute | InterleavedBuffer, { start: number; count: number }>();
 
 /** Marks only the first n array elements of `attr` for upload. n = 0 uploads nothing (a range of length 0 would
  *  upload the whole array on WebGL: `bufferSubData` reads 0 as "to the end"). */
-export function uploadFirst(attr: BufferAttribute, n: number): void {
+export function uploadFirst(attr: BufferAttribute | InterleavedBuffer, n: number): void {
   attr.clearUpdateRanges();
   if (n <= 0) return;
   let r = FIRST.get(attr);

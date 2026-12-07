@@ -1,14 +1,15 @@
-// Instanced crowd: one mesh per figure geometry; the GPU poses and places each instance from aXf / aAnim / aTint.
+// Instanced crowd: one mesh per figure; the GPU poses each instance from one interleaved buffer (6 buffers <= 8).
 import { instancedGeo } from '@wc3dev/procgeo';
 import { SHADOW_LAYER, uploadFirst } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 
-/** Per-instance attribute with a write view; only the used range is uploaded. */
-function inst(geo: THREE.InstancedBufferGeometry, name: string, max: number): THREE.InstancedBufferAttribute {
-  const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
-  a.setUsage(THREE.DynamicDrawUsage);
-  geo.setAttribute(name, a);
-  return a;
+const ATTRS = ['aXf', 'aAnim', 'aTint', 'aBlend'] as const;
+const STRIDE = 16;
+
+function attachInterleaved(geo: THREE.InstancedBufferGeometry, buf: THREE.InstancedInterleavedBuffer): void {
+  for (let i = 0; i < ATTRS.length; i++) {
+    geo.setAttribute(ATTRS[i], new THREE.InterleavedBufferAttribute(buf, 4, i * 4));
+  }
 }
 
 function crowdMesh(
@@ -32,7 +33,7 @@ export interface CrowdOpts {
   shadow?: THREE.BufferGeometry | boolean;
 }
 
-/** One crowd member: position, yaw, scale, anim phase / mode / mode time / variation, tint. */
+/** One crowd member: position, yaw, scale, anim phase / mode / mode time / variation, tint, and 4 blend floats. */
 export interface CrowdMember {
   x: number;
   y: number;
@@ -46,6 +47,10 @@ export interface CrowdMember {
   r: number;
   g: number;
   b: number;
+  b0: number;
+  b1: number;
+  b2: number;
+  b3: number;
 }
 
 /**
@@ -59,20 +64,21 @@ export class Crowd {
   readonly mesh: THREE.Mesh;
   readonly max: number;
   n = 0;
-  private readonly attrs: THREE.InstancedBufferAttribute[];
-  private readonly xf: Float32Array;
-  private readonly an: Float32Array;
-  private readonly tn: Float32Array;
+  private readonly buf: THREE.InstancedInterleavedBuffer;
+  private readonly data: Float32Array;
   private readonly proxy: THREE.Mesh | null = null;
   constructor(geo: THREE.BufferGeometry, mat: THREE.Material, max: number, { shadow = true }: CrowdOpts = {}) {
     this.geo = instancedGeo(geo);
-    this.attrs = ['aXf', 'aAnim', 'aTint'].map((k) => inst(this.geo, k, max));
-    [this.xf, this.an, this.tn] = this.attrs.map((a) => a.array as Float32Array);
+    // one interleaved buffer for all 4 vec4 instance attributes: 6 total vertex buffers (WebGPU limit = 8), 1 upload
+    this.data = new Float32Array(max * STRIDE);
+    this.buf = new THREE.InstancedInterleavedBuffer(this.data, STRIDE, 1);
+    this.buf.setUsage(THREE.DynamicDrawUsage);
+    attachInterleaved(this.geo, this.buf);
     this.mesh = crowdMesh(this.group, this.geo, mat, shadow === true);
     this.max = max;
     if (typeof shadow === 'boolean') return;
     const pg = instancedGeo(shadow);
-    for (const a of ['aXf', 'aAnim', 'aTint']) pg.setAttribute(a, this.geo.getAttribute(a));
+    for (const a of ATTRS) pg.setAttribute(a, this.geo.getAttribute(a));
     this.proxy = crowdMesh(this.group, pg, mat, true);
     this.proxy.layers.set(SHADOW_LAYER);
   }
@@ -83,25 +89,46 @@ export class Crowd {
    * The next member: set its fields, then add(). Field stores of doubles do not allocate; doubles passed as
    * arguments to a call that is not inlined would (one heap number each, a dozen per member per frame).
    */
-  readonly next: CrowdMember = { x: 0, y: 0, z: 0, yaw: 0, s: 1, ph: 0, mode: 0, mt: 0, vr: 0, r: 1, g: 1, b: 1 };
+  readonly next: CrowdMember = {
+    x: 0,
+    y: 0,
+    z: 0,
+    yaw: 0,
+    s: 1,
+    ph: 0,
+    mode: 0,
+    mt: 0,
+    vr: 0,
+    r: 1,
+    g: 1,
+    b: 1,
+    b0: 0,
+    b1: 0,
+    b2: 0,
+    b3: 0,
+  };
   /** Appends `next` (dropped past max). */
   add(): void {
     if (this.n >= this.max) return;
     const m = this.next;
-    const o = this.n++ * 4;
-    const { xf, an, tn } = this;
-    xf[o] = m.x;
-    xf[o + 1] = m.y;
-    xf[o + 2] = m.z;
-    xf[o + 3] = m.yaw;
-    an[o] = m.ph;
-    an[o + 1] = m.mode;
-    an[o + 2] = m.mt;
-    an[o + 3] = m.vr;
-    tn[o] = m.r;
-    tn[o + 1] = m.g;
-    tn[o + 2] = m.b;
-    tn[o + 3] = m.s;
+    const o = this.n++ * STRIDE;
+    const d = this.data;
+    d[o] = m.x;
+    d[o + 1] = m.y;
+    d[o + 2] = m.z;
+    d[o + 3] = m.yaw;
+    d[o + 4] = m.ph;
+    d[o + 5] = m.mode;
+    d[o + 6] = m.mt;
+    d[o + 7] = m.vr;
+    d[o + 8] = m.r;
+    d[o + 9] = m.g;
+    d[o + 10] = m.b;
+    d[o + 11] = m.s;
+    d[o + 12] = m.b0;
+    d[o + 13] = m.b1;
+    d[o + 14] = m.b2;
+    d[o + 15] = m.b3;
   }
   end(): void {
     this.geo.instanceCount = this.n;
@@ -110,6 +137,6 @@ export class Crowd {
       (this.proxy.geometry as THREE.InstancedBufferGeometry).instanceCount = this.n;
       this.proxy.visible = this.n > 0;
     }
-    for (const a of this.attrs) uploadFirst(a, this.n * 4);
+    uploadFirst(this.buf, this.n * STRIDE);
   }
 }
