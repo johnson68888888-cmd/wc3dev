@@ -1,6 +1,7 @@
 // Day and night (data/night.ts): night falls before each wave and dawn breaks after it; elites join night waves.
 import { WAVES } from './data/game.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from './data/night.ts';
+import { ZRANK } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 
@@ -36,8 +37,19 @@ export const hasChampion = (k: number): boolean => k < WAVES && k % NIGHT_WAVE.c
 /** Queues wave k's elites over its `spread` s from the given sides, and its champion early on. */
 export function queueElites(k: number, sides: readonly number[], spread: number): void {
   const n = eliteCount(k);
-  const el = ELITE[1];
+  const el = ELITE[ZRANK.elite];
   for (let i = 0; i < n; i++)
-    G.spawnQ.push({ side: sides[i % sides.length], type: el.type, t: G.time + ((i + 0.5) / n) * spread, elite: 1 });
-  if (hasChampion(k)) G.spawnQ.push({ side: sides[0], type: ELITE[2].type, t: G.time + spread * 0.3, elite: 2 });
+    G.spawnQ.push({
+      side: sides[i % sides.length],
+      type: el.type,
+      t: G.time + ((i + 0.5) / n) * spread,
+      elite: ZRANK.elite,
+    });
+  if (hasChampion(k))
+    G.spawnQ.push({
+      side: sides[0],
+      type: ELITE[ZRANK.champion].type,
+      t: G.time + spread * 0.3,
+      elite: ZRANK.champion,
+    });
 }

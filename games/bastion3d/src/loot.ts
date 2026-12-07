@@ -3,6 +3,7 @@ import { CAMPS } from './data/camps.ts';
 import { HERO } from './data/hero.ts';
 import type { ItemKey } from './data/items.ts';
 import { ELITE, NIGHT_WAVE } from './data/night.ts';
+import { ZRANK } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { SR } from './sim-rng.ts';
@@ -33,11 +34,11 @@ export function guardDied(k: number): void {
   EV.emit(E.campCleared, c.x, 0, c.z, T.gold, k);
 }
 
-/** An elite (Z.elite `e`) died at (x, z): its bounty, and a champion's item. */
+/** An elite (Z.rank `e`) died at (x, z): its bounty, and a champion's item. */
 export function eliteDied(e: number, x: number, z: number): void {
   const d = ELITE[e];
   if (!d) return;
   G.gold += d.gold;
-  if (e === 2) drop(x, z, NIGHT_WAVE.loot);
+  if (e === ZRANK.champion) drop(x, z, NIGHT_WAVE.loot);
   EV.emit(E.eliteDie, x, 0, z, d.gold, e);
 }

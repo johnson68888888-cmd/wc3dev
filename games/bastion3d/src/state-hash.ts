@@ -21,7 +21,7 @@ const Z_COLS = [
   'stun',
   'slow',
   'camp',
-  'elite',
+  'rank',
 ] as const;
 const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd'] as const;
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep'] as const;

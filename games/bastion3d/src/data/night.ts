@@ -14,11 +14,12 @@ export const NIGHT = {
   sight: 0.8,
 } as const;
 
-/** Elite kinds by Z.elite value: 1 elite, 2 champion. The type, hp ×, hits ×, drawn ×, gold bounty on death. */
+/** Elite kinds by Z.rank value: 1 elite, 2 champion. The type, hp ×, hits ×, drawn ×, gold bounty on death. */
 export const ELITE = [
   null,
   { name: '精英', type: ZTYPE.runner, hp: 4, pow: 1.6, sc: 1.2, gold: 8 },
   { name: '腐化巨尸', type: ZTYPE.fat, hp: 12, pow: 2.2, sc: 1.75, gold: 120 },
+  null,
 ] as const;
 
 /** Skin tint factors (RGB) of elites, camp leaders and champions. */

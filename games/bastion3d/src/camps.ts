@@ -2,6 +2,7 @@
 import { hypot, rng, TAU } from '@wc3dev/core';
 import { CAMPS } from './data/camps.ts';
 import { BASE_SIZE } from './data/map.ts';
+import { ZRANK } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { blockedAt, cellX, cellZ, HALF, MAP } from './grid.ts';
@@ -48,6 +49,7 @@ function spawnCamp(r: () => number, x: number, z: number): void {
     const i = zSpawn(type, px, pz, false);
     if (i < 0) return;
     Z.camp[i] = k + 1;
+    if (lead) Z.rank[i] = ZRANK.leader;
     zEmpower(i, lead ? T.leaderHp * T.hpMul : T.hpMul, lead ? T.leaderSc : 1, lead);
     camp.left++;
   };

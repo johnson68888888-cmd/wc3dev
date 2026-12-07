@@ -5,7 +5,7 @@ import type { BuildingDef } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
 import { ELITE } from '../data/night.ts';
 import type { UnitDef } from '../data/units.ts';
-import { ZT } from '../data/zombies.ts';
+import { ZRANK, ZT } from '../data/zombies.ts';
 import { G } from '../game-state.ts';
 import { sel, selZombieRow, type ZombieRef } from '../selection.ts';
 import type { Soldier } from '../units.ts';
@@ -96,13 +96,15 @@ export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Elemen
   return <GroupPanel defs={units.map((s) => s.def)} noun="名士兵" cells={units.map(soldierCell)} />;
 }
 
-/** Name of zombie i: a champion, an elite, a camp's guard or just its type. */
+/** Name of zombie i: a champion, an elite, a camp's leader or guard, or just its type. */
 function zombieName(i: number): string {
   const t = ZT[Z.type[i]].name;
-  const e = ELITE[Z.elite[i]];
-  if (e) return Z.elite[i] === 2 ? e.name : `${e.name}${t}`;
+  const r = Z.rank[i];
+  const e = ELITE[r];
+  if (e) return r === ZRANK.champion ? e.name : `${e.name}${t}`;
   const c = G.camps[Z.camp[i] - 1];
-  return c ? `${t}（${CAMPS.tiers[c.tier].name}）` : t;
+  if (!c) return t;
+  return `${t}${r === ZRANK.leader ? '首领' : ''}（${CAMPS.tiers[c.tier].name}）`;
 }
 
 /** A selected zombie: looked at only, it takes no orders. */

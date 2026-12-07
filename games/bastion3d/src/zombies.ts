@@ -56,9 +56,9 @@ const Z_COLS = {
   /** s left stunned (stands still) / slowed (data/skills.ts flare) by the hero's skills */
   stun: F,
   slow: F,
-  /** neutral camp guard: camp index + 1 (0: none); elite kind (data/night.ts ELITE, 0: none) */
+  /** neutral camp guard: camp index + 1 (0: none); rank: data/zombies.ts ZRANK (also indexes data/night.ts ELITE) */
   camp: U8,
-  elite: U8,
+  rank: U8,
   /** previous-step x / z / yaw / ph: the view interpolates between them and the current values */
   px: F,
   pz: F,
@@ -108,7 +108,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.stun[i] = 0;
   Z.slow[i] = 0;
   Z.camp[i] = 0;
-  Z.elite[i] = 0;
+  Z.rank[i] = 0;
   setTint(i * 3, T, ZOMBIE.shadeMin + SR.zombies() * (ZOMBIE.shadeMax - ZOMBIE.shadeMin));
   Z.px[i] = x;
   Z.pz[i] = z;
@@ -267,10 +267,10 @@ export function zKill(i: number): void {
   Z.hp[i] = 0;
   G.kills++;
   const camp = Z.camp[i];
-  const elite = Z.elite[i];
-  heroXp(Z.x[i], Z.z[i], camp || elite ? Z.mhp[i] : ZT[Z.type[i]].hp);
+  const rank = Z.rank[i];
+  heroXp(Z.x[i], Z.z[i], camp || rank ? Z.mhp[i] : ZT[Z.type[i]].hp);
   if (camp) guardDied(camp - 1);
-  if (elite) eliteDied(elite, Z.x[i], Z.z[i]);
+  if (rank) eliteDied(rank, Z.x[i], Z.z[i]);
   if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
 }
 
@@ -284,9 +284,9 @@ export function zEmpower(i: number, hpMul: number, sc: number, red: boolean): vo
   Z.tint[i * 3 + 2] *= ELITE_TINT[2];
 }
 
-/** Hit multiplier of zombie i: its elite kind or camp tier, then night. */
+/** Hit multiplier of zombie i: its elite kind (rank) or camp tier, then night. */
 export function zPow(i: number): number {
-  const e = ELITE[Z.elite[i]];
+  const e = ELITE[Z.rank[i]];
   const c = Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;
   const p = e ? e.pow : c ? CAMPS.tiers[c.tier].pow : 1;
   return G.night ? p * NIGHT.dmg : p;

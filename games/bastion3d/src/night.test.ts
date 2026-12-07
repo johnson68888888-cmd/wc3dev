@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { WAVES } from './data/game.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from './data/night.ts';
 import { UDEF } from './data/units.ts';
-import { ZT, ZTYPE } from './data/zombies.ts';
+import { ZRANK, ZT, ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { eliteCount, hasChampion } from './night.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
@@ -88,14 +88,14 @@ function startWave(k: number): typeof G.spawnQ {
 test('elites join waves from NIGHT_WAVE.from; a champion leads every champEvery-th wave and drops an item', () => {
   for (let k = 1; k <= WAVES; k++) {
     const q = startWave(k);
-    expect(q.filter((s) => s.elite === 1).length).toBe(eliteCount(k));
-    expect(q.filter((s) => s.elite === 2).length).toBe(hasChampion(k) ? 1 : 0);
+    expect(q.filter((s) => s.elite === ZRANK.elite).length).toBe(eliteCount(k));
+    expect(q.filter((s) => s.elite === ZRANK.champion).length).toBe(hasChampion(k) ? 1 : 0);
   }
   expect(eliteCount(NIGHT_WAVE.from - 1)).toBe(0);
   expect(hasChampion(NIGHT_WAVE.champEvery)).toBe(true);
   for (const s of startWave(NIGHT_WAVE.champEvery)) s.t = 0;
   runSim(0.1);
-  const c = [...Array(Z.n).keys()].find((i) => Z.elite[i] === 2) ?? -1;
+  const c = [...Array(Z.n).keys()].find((i) => Z.rank[i] === ZRANK.champion) ?? -1;
   expect(Z.mhp[c]).toBe(ZT[ELITE[2].type].hp * ELITE[2].hp);
   const gold = G.gold;
   zKill(c);

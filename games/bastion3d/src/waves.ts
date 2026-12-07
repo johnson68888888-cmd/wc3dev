@@ -7,7 +7,7 @@ import { CAMPS } from './data/camps.ts';
 import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
 import { BASE_SIZE } from './data/map.ts';
 import { ELITE } from './data/night.ts';
-import { ZTYPE } from './data/zombies.ts';
+import { ZRANK, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
@@ -153,9 +153,9 @@ function startWave(k: number): void {
 function makeElite(i: number, e: number): void {
   const d = ELITE[e];
   if (!d) return;
-  Z.elite[i] = e;
+  Z.rank[i] = e;
   zEmpower(i, d.hp, d.sc, true);
-  if (e === 2) EV.emit(E.champion, Z.x[i], 0, Z.z[i]);
+  if (e === ZRANK.champion) EV.emit(E.champion, Z.x[i], 0, Z.z[i]);
 }
 
 /** n distinct random sides. */

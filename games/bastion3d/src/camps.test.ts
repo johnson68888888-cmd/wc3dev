@@ -8,7 +8,7 @@ import { CAMPS } from './data/camps.ts';
 import { HERO } from './data/hero.ts';
 import { NIGHT } from './data/night.ts';
 import { UDEF } from './data/units.ts';
-import { ZT } from './data/zombies.ts';
+import { ZRANK, ZT } from './data/zombies.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { HALF } from './grid.ts';
@@ -54,7 +54,8 @@ test('a new map has its camps: tier by distance, sleeping guards that are toughe
     const rows = guards(k);
     expect(rows.length).toBe(c.left);
     expect(rows.every((i) => Z.state[i] === ZSTATE.dormant)).toBe(true);
-    const lead = rows.find((i) => Z.x[i] === c.x && Z.z[i] === c.z) ?? -1;
+    const lead = rows.find((i) => Z.rank[i] === ZRANK.leader) ?? -1;
+    expect([Z.x[lead], Z.z[lead]]).toEqual([c.x, c.z]);
     expect(Z.mhp[lead]).toBe(ZT[T.leader].hp * T.hpMul * T.leaderHp);
     for (const i of rows) if (i !== lead) expect(Z.mhp[i]).toBe(ZT[Z.type[i]].hp * T.hpMul);
     for (const o of G.camps) if (o !== c) expect(hypot(o.x - c.x, o.z - c.z)).toBeGreaterThanOrEqual(CAMPS.spacing);
