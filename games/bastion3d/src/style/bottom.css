@@ -68,8 +68,8 @@
 }
 #groups {
   position: absolute;
-  left: max(12px, env(safe-area-inset-left, 0px));
-  bottom: 100%;
+  left: 0;
+  bottom: calc(100% + 6px);
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -87,6 +87,7 @@
   color: var(--ember);
 }
 #sel {
+  position: relative;
   width: 260px;
   min-height: 120px;
   background: var(--panel);

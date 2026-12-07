@@ -281,7 +281,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/ground.ts` ground mesh and TSL material: splat-blended baked layers, contact AO, boss cracks, territory; groundH.
 - `games/bastion3d/src/hud/actions.ts` HUD / hotkey actions: speed, sound, call wave, train, repair, upgrade, demolish, select all / one kind, groups, focus.
 - `games/bastion3d/src/hud/build-bar.tsx` Preact build bar: hotkey, icon, name, cost; hover tip; lit in the build menu.
-- `games/bastion3d/src/hud/group-bar.tsx` Preact control group bar: key and size of each group; click recalls.
+- `games/bastion3d/src/hud/group-bar.tsx` Preact control group bar above the selection panel: key and size of each group; click recalls.
 - `games/bastion3d/src/hud/describe.test.ts` Vitest: building / soldier texts carry the table numbers.
 - `games/bastion3d/src/hud/describe.ts` building and soldier descriptions built from the data tables (buildingInfo, unitInfo).
 - `games/bastion3d/src/hud/hotkeys.test.ts` Vitest: buildings, soldiers and groups have hotkeys; menu help names the keys.

@@ -20,6 +20,7 @@ import {
   upgradeSelected,
 } from './actions.ts';
 import { buildingInfo, unitInfo } from './describe.ts';
+import { GroupBar } from './group-bar.tsx';
 import { buildHelp, hotkey, trainKey } from './hotkeys.ts';
 import { tick } from './state.ts';
 
@@ -201,6 +202,9 @@ export function SelPanel(): JSX.Element {
   const units = [...sel.units].filter((s) => s.alive);
   const b = sel.b?.alive ? sel.b : null;
   return (
-    <div id="sel">{b ? <BuildingPanel b={b} /> : units.length ? <UnitsPanel units={units} /> : <IdlePanel />}</div>
+    <div id="sel">
+      <GroupBar />
+      {b ? <BuildingPanel b={b} /> : units.length ? <UnitsPanel units={units} /> : <IdlePanel />}
+    </div>
   );
 }
