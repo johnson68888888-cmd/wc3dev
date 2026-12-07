@@ -65,6 +65,14 @@ export function Menu(): JSX.Element {
           </div>
           <MapPicker />
         </div>
+        <div class="menu-go">
+          <button type="button" class="go" id="b-start" disabled={starting.value} onClick={start}>
+            {startLabel('开始')}
+          </button>
+          <button type="button" class="go" id="b-load" hidden={!canContinue.value} onClick={quickLoad}>
+            继续存档
+          </button>
+        </div>
         <div class="keys keys-mouse">
           {cameraHelp()}
           <br />
@@ -74,14 +82,6 @@ export function Menu(): JSX.Element {
           单指拖动 平移 · 双指 缩放 / 旋转 · 点选单位或建筑 · 长按地面 让选中的士兵攻击移动
           <br />
           建造：点底栏按钮，拖动预览到位置后点「建造」；木栅栏 / 石墙 用单指画线
-        </div>
-        <div class="menu-go">
-          <button type="button" class="go" id="b-start" disabled={starting.value} onClick={start}>
-            {startLabel('开始')}
-          </button>
-          <button type="button" class="go" id="b-load" hidden={!canContinue.value} onClick={quickLoad}>
-            继续存档
-          </button>
         </div>
       </div>
     </dialog>
