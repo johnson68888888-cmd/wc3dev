@@ -4,8 +4,8 @@
 export type PadVoice = 'warm' | 'dark' | 'strings';
 /** Lead timbres: breathy flute, low cello, brass. */
 export type LeadVoice = 'flute' | 'cello' | 'brass';
-/** Drum hits: B big taiko, k kick, h heartbeat, s snare, t tom, '.' rest. */
-export type DrumHit = 'B' | 'k' | 'h' | 's' | 't';
+/** Drum hits: X boom with a crash cymbal, B big taiko, k kick, h heartbeat, s snare, t tom, '.' rest. */
+export type DrumHit = 'X' | 'B' | 'k' | 'h' | 's' | 't';
 
 export interface MusicStyle {
   bpm: number;
@@ -21,12 +21,16 @@ export interface MusicStyle {
   lead?: { odds: number; scale: readonly number[]; voice: LeadVoice; gain: number };
   /** a bell on a beat with these odds */
   bell?: { odds: number; notes: readonly number[]; gain: number };
-  /** sixteen steps per bar (`fill` on every 4th bar) */
-  drums?: { steps: string; fill: string; gain: number };
+  /** sixteen steps per bar (`first` opens every 4 bars, `fill` closes them) */
+  drums?: { steps: string; first?: string; fill: string; gain: number };
+  /** staccato strings per sixteenth: semitones above the root two octaves up, -1 rest */
+  ostinato?: { steps: readonly number[]; gain: number };
   /** short brass chord on every chord change */
   stab?: { gain: number };
   /** reverb send of the whole style */
   wet: number;
+  /** loudness of the whole style */
+  level: number;
 }
 
 /** Day: D dorian, slow and open. */
@@ -44,6 +48,7 @@ const CALM: MusicStyle = {
   arp: { odds: 0.45, gain: 0.07, octave: 12 },
   lead: { odds: 0.5, scale: [62, 64, 65, 67, 69, 72, 74, 76, 77], voice: 'flute', gain: 0.07 },
   wet: 0.45,
+  level: 0.9,
 };
 
 /** Night: D phrygian, a slow heartbeat, bells in the dark, an A7 that never settles. */
@@ -63,11 +68,13 @@ const DARK: MusicStyle = {
   bell: { odds: 0.14, notes: [74, 75, 77, 81, 82], gain: 0.035 },
   drums: { steps: 'h..h............', fill: 'h..h........h.h.', gain: 0.5 },
   wet: 0.6,
+  level: 1,
 };
 
-/** Boss: D harmonic minor, driving ostinato, taiko, brass. */
+/** Boss: D harmonic minor, war drums with a boom and crash every 4 bars, staccato strings, sub-heavy driving bass,
+ *  low brass stabs; louder than the other styles. */
 const BATTLE: MusicStyle = {
-  bpm: 104,
+  bpm: 112,
   barsPerChord: 1,
   chords: [
     [38, 57, 62, 65],
@@ -76,11 +83,13 @@ const BATTLE: MusicStyle = {
     [45, 57, 61, 64],
   ],
   pad: { voice: 'strings', gain: 0.035 },
-  bass: { steps: [0, 0, 12, 0, 0, 12, 7, 12], gain: 0.12, drive: true },
-  lead: { odds: 0.55, scale: [62, 64, 65, 67, 69, 70, 73, 74, 76, 77], voice: 'brass', gain: 0.06 },
-  drums: { steps: 'B.....B.B...s...', fill: 'B.....B.t.t.ttss', gain: 0.6 },
-  stab: { gain: 0.05 },
+  bass: { steps: [0, 0, 12, 0, 0, 12, 7, 12], gain: 0.14, drive: true },
+  lead: { odds: 0.6, scale: [62, 64, 65, 67, 69, 70, 73, 74, 76, 77], voice: 'brass', gain: 0.07 },
+  drums: { steps: 'B.k.B.kBB.k.s.kk', first: 'X.k.B.kBB.k.s.kk', fill: 'B.k.B.kBttttssss', gain: 0.75 },
+  ostinato: { steps: [0, 0, 12, 0, 7, 0, 12, 0, 0, 0, 12, 0, 7, 12, 7, 0], gain: 0.03 },
+  stab: { gain: 0.08 },
   wet: 0.3,
+  level: 1.5,
 };
 
 /** Music moods a game picks from; `none` fades out. */

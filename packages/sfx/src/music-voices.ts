@@ -103,6 +103,18 @@ export function bass(r: Rig, t: number, midi: number, dur: number, gain: number,
   const g = env(r, t, 0.006, gain, dur * 0.5, 0.12);
   play([osc(r, 'sawtooth', f), osc(r, 'square', f / 2)], lp, g, t, t + dur + 0.15);
   g.connect(r.out);
+  // a clean sub an octave down gives the drive its weight
+  const sg = env(r, t, 0.01, gain * 1.2, dur * 0.6, 0.15);
+  play([osc(r, 'sine', f / 2)], sg, sg, t, t + dur + 0.2);
+  sg.connect(r.out);
+}
+
+/** Short bowed note (spiccato strings): detuned saws, a fast envelope. */
+export function staccato(r: Rig, t: number, midi: number, gain: number): void {
+  const f = hz(midi);
+  const g = env(r, t, 0.006, gain, 0.05, 0.09);
+  play([osc(r, 'sawtooth', f, -8), osc(r, 'sawtooth', f, 8)], lowpass(r, 2800), g, t, t + 0.2);
+  g.connect(r.out);
 }
 
 const LEAD = {
@@ -163,8 +175,9 @@ const BELL = [
 
 /** Body pitch (start, end Hz), drop s, decay s, noise share, noise low-pass. */
 const DRUM = {
-  B: [110, 42, 0.12, 0.9, 0.5, 400],
-  k: [80, 38, 0.08, 0.5, 0.25, 300],
+  X: [90, 28, 0.3, 1.8, 0.9, 500],
+  B: [120, 40, 0.14, 1.0, 0.7, 700],
+  k: [90, 40, 0.07, 0.4, 0.35, 500],
   h: [62, 40, 0.1, 0.45, 0.1, 160],
   s: [190, 170, 0.05, 0.22, 1.2, 3200],
   t: [150, 90, 0.08, 0.35, 0.35, 900],
@@ -184,4 +197,18 @@ export function drum(r: Rig, hit: DrumHit, t: number, gain: number): void {
   const ng = env(r, t, 0.002, gain * share, 0, dec * 0.4);
   play([n], lowpass(r, cut), ng, t, t + dec * 0.5);
   ng.connect(r.out);
+  if (hit === 'X') crash(r, t, gain * 0.35);
+}
+
+/** Crash cymbal: high-passed noise ringing out. */
+function crash(r: Rig, t: number, gain: number): void {
+  const n = r.c.createBufferSource();
+  n.buffer = r.noise;
+  n.loop = true;
+  const hp = r.c.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 4500;
+  const g = env(r, t, 0.002, gain, 0, 2.2);
+  play([n], hp, g, t, t + 2.3);
+  g.connect(r.out);
 }

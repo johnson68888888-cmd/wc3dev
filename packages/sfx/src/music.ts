@@ -1,7 +1,7 @@
 // Procedural music: schedules bars of the current style a little ahead and crossfades between moods.
 import { rng } from '@wc3dev/core';
-import { MUSIC_STYLES, type MusicMood, type MusicStyle } from './music-score.ts';
-import { bass, bell, drum, lead, pad, pluck, type Rig } from './music-voices.ts';
+import { type DrumHit, MUSIC_STYLES, type MusicMood, type MusicStyle } from './music-score.ts';
+import { bass, bell, drum, lead, pad, pluck, type Rig, staccato } from './music-voices.ts';
 import { reverb } from './rig.ts';
 
 type StyleKey = keyof typeof MUSIC_STYLES;
@@ -59,7 +59,7 @@ export class Music {
     if (this.mood !== 'none') fade(this.rigs[this.mood].out as GainNode, t, 0.0001, FADE_OUT);
     this.mood = m;
     if (m === 'none') return;
-    fade(this.rigs[m].out as GainNode, t, 1, FADE_IN);
+    fade(this.rigs[m].out as GainNode, t, MUSIC_STYLES[m].level, FADE_IN);
     this.echoDelay.delayTime.setValueAtTime((60 / MUSIC_STYLES[m].bpm) * 0.75, t);
     this.next = t + 0.05;
     this.bar = 0;
@@ -89,6 +89,7 @@ export class Music {
     if (s.lead && this.rnd() < s.lead.odds) this.phrase(s.lead, r, t, beat, voicing);
     if (s.bell) for (let b = 0; b < 4; b++) if (this.rnd() < s.bell.odds) this.ring(s.bell, r, t + b * beat);
     if (s.drums) this.drums(s.drums, r, t, beat);
+    if (s.ostinato) this.ostinato(s.ostinato, r, t, beat, root);
   }
 
   /** Pad (and brass stab) on a chord change, held for the chord's bars. */
@@ -96,7 +97,7 @@ export class Music {
     const beat = 60 / s.bpm;
     const dur = beat * 4 * s.barsPerChord + 0.2;
     for (const n of voicing) pad(r, s.pad.voice, t, n, dur, s.pad.gain);
-    if (s.stab) for (const n of voicing) lead(r, 'brass', t, n, beat * 0.5, s.stab.gain);
+    if (s.stab) for (const n of [voicing[0] - 12, ...voicing]) lead(r, 'brass', t, n, beat * 0.5, s.stab.gain);
   }
 
   private bassLine(s: MusicStyle, r: Rig, t: number, root: number): void {
@@ -142,11 +143,17 @@ export class Music {
   }
 
   private drums(d: NonNullable<MusicStyle['drums']>, r: Rig, t: number, beat: number): void {
-    const steps = this.bar % 4 === 3 ? d.fill : d.steps;
+    const k = this.bar % 4;
+    const steps = k === 3 ? d.fill : k === 0 ? (d.first ?? d.steps) : d.steps;
     for (let i = 0; i < steps.length; i++) {
       const hit = steps[i];
-      if (hit !== '.') drum(r, hit as 'B', t + (i * beat) / 4, d.gain * this.human());
+      if (hit !== '.') drum(r, hit as DrumHit, t + (i * beat) / 4, d.gain * this.human());
     }
+  }
+
+  private ostinato(o: NonNullable<MusicStyle['ostinato']>, r: Rig, t: number, beat: number, root: number): void {
+    for (let i = 0; i < o.steps.length; i++)
+      if (o.steps[i] >= 0) staccato(r, t + (i * beat) / 4, root + 24 + o.steps[i], o.gain * this.human());
   }
 
   /** Velocity spread so repeats do not sound machine-made. */
