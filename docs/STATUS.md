@@ -62,8 +62,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   switched in the top bar's 设置 popover. Settings (`hud/settings.tsx`, `prefs.ts` in localStorage, view only):
   graphics preset (auto or a pinned quality step, render `pinStep`), health bars (hurt / always / hero), loot beam
   filter by grade (`lootBeamShown`, `data/quality.ts`; the equipment system draws the beams), volume per sfx bus
-  (master / fx / ambient), key rebinding (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input
-  `rebind` / `captureKey`). Next: more heroes, static glTF model import.
+  (master / fx / ambient / music), key rebinding (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input
+  `rebind` / `captureKey`). Soundtrack (`music-view.ts`, view only): calm music and birds by day, dark music and
+  crickets while zombies are on the move, battle music while the boss is up, silence after the end.
+  Next: more heroes, static glTF model import.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

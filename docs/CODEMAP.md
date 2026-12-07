@@ -194,9 +194,17 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/rts/src/grid-regions.ts` connected regions of non-solid cells: reachability before a search; labelPatches (equal-key patches).
 - `packages/sfx/README.md` @wc3dev/sfx API and example.
 - `packages/sfx/package.json` @wc3dev/sfx package manifest.
+- `packages/sfx/src/ambience.ts` Ambience: birdsong by day, crickets and an owl at night, scheduled ahead, crossfaded.
+- `packages/sfx/src/fake-audio.ts` test double for AudioContext: records nodes, connections, starts / stops, automation.
 - `packages/sfx/src/index.ts` public API.
+- `packages/sfx/src/music-score.ts` music styles (calm / dark / battle): tempo, chords, layer patterns in MIDI notes.
+- `packages/sfx/src/music-voices.ts` music instruments: pads, pluck, basses, leads (flute / cello / brass), bell, drums.
+- `packages/sfx/src/music.test.ts` Vitest: music / ambience notes well-formed and ahead of time, crossfades, mute stops, same notes each run.
+- `packages/sfx/src/music.ts` Music: schedules bars of the mood's style a little ahead, reverb + echo, crossfades moods.
+- `packages/sfx/src/rig.ts` convolution reverb from a synthetic decaying-noise impulse.
 - `packages/sfx/src/sfx.test.ts` Fake AudioContext: silent until toggled, rate limits, every effect's voices start and stop.
-- `packages/sfx/src/sfx.ts` Sfx: Web Audio synth (wind bed, thump, twang, crash, slam, groan, horn, roar), off until toggled.
+- `packages/sfx/src/sfx.ts` Sfx: Web Audio synth (wind bed, thump, twang, crash, slam, groan, horn, roar), buses, mood, off until toggled.
+- `packages/sfx/src/soundtrack.ts` Soundtrack: music + ambience pumped by a timer while sound is on.
 
 ## games/_template
 New-game template: tiny coin-collecting game showing the full stack (sim / commands / events / WebGPU view / Preact HUD / input).
@@ -340,6 +348,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/map-gen.ts` genMap: grid, sea, cliff levels, water, cliffs, ramps, stranded plateaus, heights, forest.
 - `games/bastion3d/src/map.test.ts` Vitest: every map size / seed is playable, same spec same forest, saves keep the map.
 - `games/bastion3d/src/materials.ts` shared materials (M): boss surfaces, triplanar surfaces (triMat); SURF_MAT: all surfaces in one.
+- `games/bastion3d/src/music-view.ts` soundtrack mood per frame: calm / dark / battle music, day / night ambience (view only).
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
 - `games/bastion3d/src/orders.test.ts` Vitest: order command (formation, blocked goal, no soldiers).
 - `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst helpers; R.
