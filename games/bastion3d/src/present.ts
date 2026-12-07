@@ -21,6 +21,7 @@ import { heroCastReset, heroCastStart } from './hero-view.ts';
 import { bossShown, endResult, msg } from './hud/state.ts';
 import { fxBlood, fxDust, fxSparks, R } from './particles.ts';
 import { PREFS } from './prefs.ts';
+import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
 import { UNIT_KEYS } from './units.ts';
 
@@ -97,11 +98,20 @@ ON[E.itemTrade] = (x, y, z, item, bought) => {
 // the effects wait for the shot to leave the hero's cast pose (hero-view.ts)
 ON[E.heroCast] = (x, _y, z, _lv, k) => {
   const key = SKILL_KEYS[k];
-  const r = G.hero.zones.at(-1)?.r ?? 1;
+  const hx = G.hero.x;
+  const hz = G.hero.z;
+  const r = G.hero.zones.at(-1)?.r ?? SKILL.flare.r[0];
   heroCastStart(key, () => {
-    if (key === 'pierce') pierceTrail(x, z);
-    else if (key === 'flare') play(EVENT_FX.flareCast, x, 0, z, r);
-    else play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
+    if (key === 'pierce') {
+      play(EVENT_FX.pierceCast, hx, 0, hz);
+      fxPierce(hx, hz, x, z);
+    } else if (key === 'flare') {
+      play(EVENT_FX.flareCast, x, 0, z, r);
+      fxFlare(x, z, r);
+    } else {
+      play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
+      fxDawn(x, z);
+    }
   });
 };
 ON[E.flareBurn] = (x, _y, z, r) => {
@@ -187,15 +197,6 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
   if (cc) play(EVENT_FX.ccFall, cc.x, 0, cc.z);
 };
 
-/** Sparks along the pierce arrow's line, from the hero to its end (x, z). */
-function pierceTrail(x: number, z: number): void {
-  const n = EVENT_PICK.pierceDots;
-  const hx = G.hero.x;
-  const hz = G.hero.z;
-  play(EVENT_FX.pierceCast, hx, 0, hz);
-  for (let k = 1; k <= n; k++) play(EVENT_FX.pierceTrail, hx + ((x - hx) * k) / n, 0, hz + ((z - hz) * k) / n);
-}
-
 /** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */
 export function presentEvents(): void {
   wallDust = 0;
@@ -206,6 +207,7 @@ export function presentEvents(): void {
 export function presentReset(): void {
   EV.clear();
   heroCastReset();
+  skillFxReset();
   lastRiseMsg = -99;
   bossShown.value = false;
 }

@@ -41,6 +41,11 @@ export function removeFlame(f: Flame): void {
   f.anchor.removeFromParent();
 }
 
+/** One unlit flame for this frame only (burning ground), drawn with the batch. */
+export function pushFlame(x: number, y: number, z: number, s: number, seed: number): void {
+  batch.push(x, y, z, s, seed, camera.position);
+}
+
 function inScene(o: THREE.Object3D): boolean {
   for (let p = o.parent; p; p = p.parent) if (p === scene) return true;
   return false;

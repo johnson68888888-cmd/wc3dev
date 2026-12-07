@@ -5,6 +5,7 @@ import {
   expectInBudget,
   expectNoWebGPUMessage,
   expectPipelines,
+  expectSampledTextures,
   openGame,
   PHONE_BUDGET,
   watchErrors,
@@ -34,6 +35,7 @@ test.describe('budget', () => {
     await expectInBudget(page, PHONE_BUDGET);
     // warmUp compiled everything the siege shows: nothing compiles (stutters) during play
     await noNewPipelines();
+    await expectSampledTextures(page);
     expect(errors).toEqual([]);
   });
 });
