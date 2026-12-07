@@ -230,6 +230,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/e2e/leak.spec.ts` restart rounds must not grow renderer.info.memory (geometries, buffers, textures).
 - `games/bastion3d/e2e/smoke.spec.ts` Playwright smoke tests for bastion3d (run against dist/bastion3d.html).
 - `games/bastion3d/e2e/controls.spec.ts` Playwright: real mouse / keyboard / touch drive selection, orders, camera, building.
+- `games/bastion3d/e2e/panels.spec.ts` Playwright: soldier stats, unit grid clicks, clicking a zombie shows its panel.
+- `games/bastion3d/e2e/view.ts` e2e helpers: open paused with the camera settled, project world points to the screen.
 - `games/bastion3d/e2e/determinism.spec.ts` Playwright: same seed + commands give the same state hash; replaying the command log reproduces a game.
 - `games/bastion3d/e2e/save.spec.ts` Playwright: K saves to IndexedDB, L loads, the menu offers to continue after a reload.
 - `games/bastion3d/src/anim-mode.ts` ANIM: soldier / zombie animation modes, shared by the sim stores and the crowd shader.
@@ -285,7 +287,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/build-bar.tsx` Preact build bar: hotkey, icon, name, cost; hover tip; lit in the build menu.
 - `games/bastion3d/src/hud/group-bar.tsx` Preact control group bar above the selection panel: key and size of each group; click recalls.
 - `games/bastion3d/src/hud/describe.test.ts` Vitest: building / soldier texts carry the table numbers.
-- `games/bastion3d/src/hud/describe.ts` building and soldier descriptions built from the data tables (buildingInfo, unitInfo).
+- `games/bastion3d/src/hud/describe.ts` building texts, soldier / zombie stat rows and order names from the data tables.
 - `games/bastion3d/src/hud/hotkeys.test.ts` Vitest: buildings, soldiers and groups have hotkeys; menu help names the keys.
 - `games/bastion3d/src/hud/hotkeys.ts` hotkey hints read from the action map (hotkey, buildKey, trainKey, groupKey, menu key help).
 - `games/bastion3d/src/hud/hud.tsx` HUD root: `mountHud(root)`, `hudUpdate(dt)` (minimap + periodic refresh).
@@ -294,7 +296,9 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, box select rectangle, touch placement confirm bar.
 - `games/bastion3d/src/hud/place-tip.tsx` placement tooltip next to the cursor (re-renders only on change).
 - `games/bastion3d/src/hud/screens.tsx` start menu (difficulty, start, continue, keys) and end screen.
-- `games/bastion3d/src/hud/sel-panel.tsx` selection panel: building actions, soldiers, idle help.
+- `games/bastion3d/src/hud/sel-panel.tsx` selection panel: building actions, soldiers, a zombie, idle help.
+- `games/bastion3d/src/hud/unit-panel.tsx` soldier stats, unit grid (click keeps one, Shift-click drops), zombie panel.
+- `games/bastion3d/src/hud/parts.tsx` panel pieces: `Act` button (focus back to the game), `HpBar`, `StatRows`.
 - `games/bastion3d/src/hud/state.ts` HUD signals (tick, menu, end, boss, confirm bar), `msg()`, tooltip state.
 - `games/bastion3d/src/hud/top-bar.tsx` top bar: resources, population, wave timer, kills, wave / speed / sound buttons.
 - `games/bastion3d/src/ids.ts` entity id kinds (`BuildingId`, `SoldierId`, `ZombieId`: core `Id` brands).
@@ -306,7 +310,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/orders.test.ts` Vitest: order command (formation, blocked goal, no soldiers).
 - `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst helpers; R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
-- `games/bastion3d/src/picking.ts` click, double-click (same kind on screen) and box selection; `selectNone()`.
+- `games/bastion3d/src/picking.ts` click (soldier, zombie, building), double-click (same kind on screen), box selection.
 - `games/bastion3d/src/place.ts` building placement: ghost preview, wall lines, range ring, commit.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
 - `games/bastion3d/src/projectiles.test.ts` Vitest: arrows follow a target whose row moved, never hit its row's next zombie.
@@ -317,7 +321,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/save.test.ts` Vitest: a loaded save continues exactly like the original game; version check.
 - `games/bastion3d/src/save.ts` save / load: structured-clone snapshot of the whole sim (IndexedDB / postMessage ready).
 - `games/bastion3d/src/selection.test.ts` Vitest: control groups store / add / recall, pruning, selection centre.
-- `games/bastion3d/src/selection.ts` UI selection and control groups (store, recall, prune dead / replaced, centre).
+- `games/bastion3d/src/selection.ts` UI selection (soldiers, building or a zombie) and control groups (store, recall, prune).
 - `games/bastion3d/src/selftest.ts` in-browser view and performance checks (#test / #test-quick); results in window.__TEST.
 - `games/bastion3d/src/session.ts` session flow: new game, quick save / load (K / L), autosave when the page is hidden.
 - `games/bastion3d/src/siege-fixture.ts` bench scenario: 3000 zombies closing in on a walled, defended camp.
@@ -341,7 +345,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/uniforms.ts` shared TSL uniforms (GU): time, boss rage, ground impact slots, territory display.
 - `games/bastion3d/src/unit-orders.test.ts` Vitest: WC3 orders (move ignores zombies, attack-move, hold, stop, patrol, attack one zombie), kill credit.
 - `games/bastion3d/src/unit-step.ts` soldier step: orders (acquire / walk / chase one target / patrol legs), shooting, path following, crowd pushing, infection.
-- `games/bastion3d/src/unit-view.ts` soldier crowds, selection rings, move-order marker.
+- `games/bastion3d/src/unit-view.ts` soldier crowds, selection rings (red under a selected zombie), move-order marker.
 - `games/bastion3d/src/units.ts` soldier store: spawning, damage, orders (formation, stop / hold, attack one zombie), barracks training rules.
 - `games/bastion3d/src/upgrade.test.ts` Vitest: tower levels (keeping the damage fraction), wall runs to stone (as money allows), demolish refunds.
 - `games/bastion3d/src/upgrade.ts` building levels and upgrades, palisade runs to stone (levels in data/buildings.ts).

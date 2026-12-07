@@ -36,6 +36,8 @@ export const UNIT_VIEW = {
   ringPerW: 0.95,
   ringPad: 0.4,
   ring: { max: 400, inner: 0.42, outer: 0.52, color: [0.5, 2.0, 0.45], opacity: 0.85, y: 0.06 },
+  /** ring under a selected zombie: red, its radius per m of body radius */
+  enemyRing: { color: [2.2, 0.35, 0.25], perRad: 2.6 },
   marker: { inner: 0.55, outer: 0.75, color: [0.6, 2.2, 0.5], y: 0.08, rate: 1.6, grow: 0.6 },
 } as const;
 /** Boss model segment detail (`BruteRig` detail): seen from RTS distance, a quarter of the boss viewer's triangles. */
@@ -173,6 +175,8 @@ export const PLACE_VIEW = {
   touchY: 0.45,
   thump: 0.2,
   pickPx: 26,
+  /** a zombie is picked around this share of its hit height (its chest) */
+  zombiePickY: 0.6,
   terrFade: 8,
 } as const;
 /** Minimap: redrawn every `redraw` s; terrain RGB per cell; marker colours and sizes in minimap pixels; the camera

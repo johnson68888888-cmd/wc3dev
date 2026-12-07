@@ -2,8 +2,11 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import type { Building } from './buildings.ts';
 import { BINDINGS } from './data/bindings.ts';
+import { ZTYPE } from './data/zombies.ts';
+import type { ZombieId } from './ids.ts';
 import { groupRecall, groupStore, groups, groupsClear, sel, selCenter, selClear, selPrune } from './selection.ts';
 import type { Soldier } from './units.ts';
+import { Z, zClear, zKill, zRemove, zSpawn } from './zombies.ts';
 
 const soldier = (slot: number, x = 0, z = 0): Soldier => ({ slot, alive: true, x, z }) as Soldier;
 const building = (id: number): Building => ({ id, alive: true, x: 5, z: 7 }) as Building;
@@ -74,4 +77,26 @@ test('the selection centre is its soldiers mean or its building', () => {
   selClear();
   sel.b = building(0);
   expect(selCenter()).toEqual({ x: 5, z: 7 });
+});
+
+describe('a selected zombie', () => {
+  beforeEach(() => {
+    groupsClear();
+    selClear();
+    zClear();
+  });
+
+  test('follows its row, joins no group, and drops out once it dies', () => {
+    zSpawn(ZTYPE.walker, 9, 9, false);
+    const i = zSpawn(ZTYPE.walker, 3, 4, false);
+    sel.z = { id: Z.id[i] as ZombieId, row: i };
+    expect(selCenter()).toEqual({ x: 3, z: 4 });
+    expect(groupStore(0, false)).toBe(false);
+    zRemove(0); // the last row (ours) moves into row 0
+    expect(selPrune([], [])).toBe(false);
+    expect(sel.z?.row).toBe(0);
+    zKill(0);
+    expect(selPrune([], [])).toBe(true);
+    expect(sel.z).toBe(null);
+  });
 });

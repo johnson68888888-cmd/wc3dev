@@ -1,35 +1,7 @@
 // Playwright interaction tests: real mouse, keyboard and touch input drive selection, orders, camera and building.
 import { type Browser, type CDPSession, devices, expect, type Page, test } from '@playwright/test';
-import { nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
+import { ev, frames, open, type Pt, settle, soldierPoints } from './view.ts';
 
-type Pt = [number, number];
-const ev = <T>(page: Page, js: string): Promise<T> => page.evaluate(js) as Promise<T>;
-const frames = (page: Page): Promise<void> => nextFrames(page, 2);
-
-/** Opens the game without GPU drawing (#nodraw: logic, camera and DOM still run), started paused, camera settled. */
-async function open(page: Page, start: (sel: string) => Promise<void>): Promise<string[]> {
-  const errors = await watchErrors(page);
-  await openGame(page, 'bastion3d', '#nodraw');
-  await start('#b-start');
-  await ev(page, '__dbg.setSpeed(0); __dbg.camFocus(0, 6); __dbg.CAM.tdist = 40');
-  await settle(page);
-  return errors;
-}
-
-/** Ends camera easing (zoom / rotation), so a screen point stays on the same ground spot between checks. */
-async function settle(page: Page): Promise<void> {
-  await ev(page, '__dbg.CAM.dist = __dbg.CAM.tdist; __dbg.CAM.yaw = __dbg.CAM.tyaw');
-  await frames(page);
-}
-
-const soldierPoints = (page: Page) =>
-  ev<Pt[]>(
-    page,
-    `__dbg.SOL.filter((s) => s.alive).map((s) => {
-      const v = new (__dbg.camera.position.constructor)(s.x, 1, s.z).project(__dbg.camera);
-      return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight];
-    })`,
-  );
 const buildings = (page: Page, filter = 'true') =>
   ev<number>(page, `__dbg.BLD.filter((b) => b.alive && ${filter}).length`);
 

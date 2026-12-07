@@ -1,4 +1,4 @@
-// Soldier view: instanced crowds, selection rings, move-order marker.
+// Soldier view: instanced crowds, selection rings (soldiers, building, a selected zombie), move-order marker.
 
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, FIG_PIV } from '@wc3dev/figure';
@@ -9,11 +9,13 @@ import { blobPush, hpPush } from './bars.ts';
 import { inView } from './camera.ts';
 import { crowdMat } from './crowd-mat.ts';
 import { UNIT_VIEW } from './data/view.ts';
+import { ZT } from './data/zombies.ts';
 import { scene } from './render.ts';
-import { sel } from './selection.ts';
+import { sel, selZombieRow } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
 import { rangerGeo, sniperGeo } from './soldier-models.ts';
 import { SOL, type Soldier } from './units.ts';
+import { Z } from './zombies.ts';
 
 const { marker: MARK, ring: RING } = UNIT_VIEW;
 let markerT = 1;
@@ -68,6 +70,26 @@ ringMesh.frustumCulled = false;
 showInstances(ringMesh, 0);
 ringMesh.renderOrder = 3;
 scene.add(ringMesh);
+const enemyRing = new THREE.Mesh(
+  ringMesh.geometry,
+  new THREE.MeshBasicMaterial({
+    color: new THREE.Color(...RING.color).setRGB(...UNIT_VIEW.enemyRing.color),
+    transparent: true,
+    opacity: RING.opacity,
+    depthWrite: false,
+  }),
+);
+enemyRing.renderOrder = 3;
+enemyRing.visible = false;
+scene.add(enemyRing);
+/** The red ring follows the selected zombie. */
+function enemyRingUpdate(a: number): void {
+  const i = sel.z ? selZombieRow(sel.z) : -1;
+  enemyRing.visible = i >= 0;
+  if (i < 0) return;
+  enemyRing.position.set(lerp(Z.px[i], Z.x[i], a), RING.y, lerp(Z.pz[i], Z.z[i], a));
+  enemyRing.scale.setScalar(ZT[Z.type[i]].rad * Z.sc[i] * UNIT_VIEW.enemyRing.perRad);
+}
 let ringN = 0;
 /** Selection ring of radius scale `r` at (x, z), while the pool has room. */
 function ring(x: number, z: number, r: number): void {
@@ -84,6 +106,7 @@ export function uRender(dt: number, a: number): void {
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, a, lag);
   if (sel.b?.alive) ring(sel.b.x, sel.b.z, sel.b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad);
   showInstances(ringMesh, ringN);
+  enemyRingUpdate(a);
   for (const c of allSolCrowds) c.end();
 }
 

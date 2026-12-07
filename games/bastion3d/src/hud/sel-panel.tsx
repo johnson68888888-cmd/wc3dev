@@ -1,62 +1,23 @@
-// Selection panel: the selected building (stats, training, repair, upgrade, demolish), soldiers, or the idle help.
-import type { ButtonHTMLAttributes, ComponentChildren, JSX } from 'preact';
+// Selection panel: the selected building (stats, training, repair, upgrade, demolish), soldiers, a zombie, or help.
+import type { JSX } from 'preact';
 import type { Building } from '../buildings.ts';
 import { input } from '../camera.ts';
 import { costText } from '../cost-text.ts';
 import { ECO_TICK } from '../data/game.ts';
-import { TRAIN_ORDER, UDEF, type UnitDef } from '../data/units.ts';
+import { TRAIN_ORDER, UDEF } from '../data/units.ts';
 import { G } from '../game-state.ts';
 import { damagedBuildings, repairQuote, repairTargets } from '../repair.ts';
 import { sel } from '../selection.ts';
-import type { Soldier } from '../units.ts';
 import { maxLevel, statLine, upgradeInfo } from '../upgrade.ts';
-import {
-  demolishSelected,
-  focusGame,
-  repairSelected,
-  selectAllSoldiers,
-  selectKind,
-  trainSelected,
-  upgradeSelected,
-} from './actions.ts';
-import { buildingInfo, unitInfo } from './describe.ts';
+import { demolishSelected, repairSelected, selectAllSoldiers, trainSelected, upgradeSelected } from './actions.ts';
+import { buildingInfo } from './describe.ts';
 import { GroupBar } from './group-bar.tsx';
 import { buildHelp, hotkey, trainKey } from './hotkeys.ts';
+import { Act, HpBar } from './parts.tsx';
 import { tick } from './state.ts';
+import { selectedZombie, UnitsPanel } from './unit-panel.tsx';
 
 const short = (c: { gold: number; wood: number }): boolean => G.gold < c.gold || G.wood < c.wood;
-
-type ActProps = {
-  act: string;
-  onClick: () => void;
-  children: ComponentChildren;
-} & ButtonHTMLAttributes<HTMLButtonElement>;
-function Act({ act, onClick, children, ...rest }: ActProps): JSX.Element {
-  const run = (): void => {
-    onClick();
-    focusGame();
-  };
-  return (
-    <button type="button" data-act={act} onClick={run} {...rest}>
-      {children}
-    </button>
-  );
-}
-
-/** Health fractions above which a coloured bar is high (green) or mid (amber); below both it is low (red). */
-const HP_COLOR = { high: 0.5, mid: 0.25 } as const;
-
-function hpColor(f: number): string {
-  return f > HP_COLOR.high ? 'var(--hp-high)' : f > HP_COLOR.mid ? 'var(--hp-mid)' : 'var(--hp-low)';
-}
-function HpBar({ f, colored }: { f: number; colored: boolean }): JSX.Element {
-  const background = colored ? hpColor(f) : undefined;
-  return (
-    <div class="hp">
-      <i style={{ width: `${(f * 100).toFixed(0)}%`, background }} />
-    </div>
-  );
-}
 
 function buildingText(b: Building): string {
   const d = b.def;
@@ -138,37 +99,6 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
   );
 }
 
-function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
-  const count = new Map<UnitDef, number>();
-  let hp = 0;
-  let mhp = 0;
-  for (const s of units) {
-    count.set(s.def, (count.get(s.def) ?? 0) + 1);
-    hp += s.hp;
-    mhp += s.def.hp;
-  }
-  const one = units.length === 1 ? units[0] : null;
-  const how = input.pointer.touch ? '长按地面' : '右键地面';
-  return (
-    <>
-      <h3>
-        {count.size === 1 ? `${units[0].def.name}${one ? '' : ` ×${units.length}`}` : `已选 ${units.length} 名士兵`}
-      </h3>
-      <HpBar f={hp / mhp} colored={false} />
-      <div class="sub">{one ? unitInfo(one.def) : `${how}：攻击移动（遇到僵尸停下射击）`}</div>
-      {count.size > 1 && (
-        <div class="acts">
-          {[...count].map(([d, n]) => (
-            <Act key={d.key} act="kind" title={`只选${d.name}`} onClick={() => selectKind(d)}>
-              {d.name} ×{n}
-            </Act>
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
 function IdlePanel(): JSX.Element {
   const touch = input.pointer.touch;
   const q = repairQuote(damagedBuildings());
@@ -204,7 +134,7 @@ export function SelPanel(): JSX.Element {
   return (
     <div id="sel">
       <GroupBar />
-      {b ? <BuildingPanel b={b} /> : units.length ? <UnitsPanel units={units} /> : <IdlePanel />}
+      {b ? <BuildingPanel b={b} /> : units.length ? <UnitsPanel units={units} /> : (selectedZombie() ?? <IdlePanel />)}
     </div>
   );
 }

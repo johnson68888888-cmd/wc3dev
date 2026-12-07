@@ -250,3 +250,45 @@ body:not(.touch) .keys-touch {
 body.touch #build .bm {
   display: none;
 }
+#sel .stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px 12px;
+  margin: 6px 0 0;
+  font-size: 12px;
+  & div {
+    display: flex;
+    justify-content: space-between;
+  }
+  & dt {
+    color: var(--bone-dim);
+  }
+  & dd {
+    margin: 0;
+    font-family: var(--f-mono);
+  }
+}
+#sel h3.foe {
+  color: var(--blood);
+}
+#sel .ugrid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  margin-top: 6px;
+  & .u {
+    position: relative;
+    aspect-ratio: 1;
+    padding: 0 0 3px;
+    font-size: 13px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  & .u i {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+  }
+}

@@ -29,7 +29,7 @@ jobs:
         include:
           - { part: budget, args: --grep=budget }
           - { part: leak + smoke, args: --grep-invert=budget bastion3d/e2e/leak bastion3d/e2e/smoke _template/e2e }
-          - { part: controls + save, args: bastion3d/e2e/controls bastion3d/e2e/save }
+          - { part: controls + save, args: bastion3d/e2e/controls bastion3d/e2e/panels bastion3d/e2e/save }
           - { part: replay + boss, args: bastion3d/e2e/determinism boss/e2e }
     steps:
       - uses: actions/checkout@v5

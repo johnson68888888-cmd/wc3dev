@@ -9,7 +9,7 @@ import { damagedBuildings, repairTargets } from '../repair.ts';
 import { groupRecall, groupStore, sel, selCenter } from '../selection.ts';
 import { Snd } from '../sound.ts';
 import { fxMarker } from '../unit-view.ts';
-import { SOL } from '../units.ts';
+import { SOL, type Soldier } from '../units.ts';
 import { msg, refresh, SESSION } from './state.ts';
 
 /** Keyboard focus back to the battlefield after a HUD click, so hotkeys keep working. */
@@ -72,6 +72,14 @@ export function demolishSelected(): void {
 /** Keeps only the selected soldiers of one kind. */
 export function selectKind(def: UnitDef): void {
   for (const s of sel.units) if (s.def !== def) sel.units.delete(s);
+  refresh();
+}
+
+/** Grid click on one selected soldier: keep only it, or (`drop`) take it out of the selection. */
+export function selectUnit(s: Soldier, drop: boolean): void {
+  if (!drop) sel.units.clear();
+  if (drop) sel.units.delete(s);
+  else sel.units.add(s);
   refresh();
 }
 
