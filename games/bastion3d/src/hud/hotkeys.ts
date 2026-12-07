@@ -19,7 +19,8 @@ const groupKeys = `${groupKey(0)}–${groupKey(BINDINGS.group.length - 1)}`;
 export const buildHelp = `${hotkey('buildMenu')} 然后 ${buildKeys} 建造`;
 /** Control group keys: store, add, recall, jump. */
 const groupHelp = [
-  `Shift+${groupKeys} 编队（${keyLabel(BINDINGS, 'groupSet', 0)} 同样）`,
+  `Shift+${groupKeys} 加入编队`,
+  `${keyLabel(BINDINGS, 'groupSet', 0)}–${groupKey(BINDINGS.group.length - 1)} 重设编队`,
   `${groupKeys} 选中编队`,
   '连按两下 镜头跳过去',
 ].join(' · ');

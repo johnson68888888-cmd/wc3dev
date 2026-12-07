@@ -15,7 +15,8 @@ test('control groups take the digits, building goes through the build menu key',
   expect(BINDINGS.group.map((_, n) => groupKey(n)).join('')).toBe('123456789');
   expect(hotkey('groupSet')).toBe('Ctrl+1');
   expect(commandHelp).toContain(`${hotkey('buildMenu')} 然后 1–7 建造`);
-  expect(commandHelp).toContain('Shift+1–9 编队');
+  expect(commandHelp).toContain('Shift+1–9 加入编队');
+  expect(commandHelp).toContain('Ctrl+1–9 重设编队');
 });
 
 test('menu help lists the command keys', () => {
