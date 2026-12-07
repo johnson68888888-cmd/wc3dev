@@ -5,11 +5,13 @@ key, mouse and touch triggers in one place. Pen counts as touch.
 
 - Triggers: `key:<KeyboardEvent.code>`, `key:Ctrl+<code>` (Ctrl or ⌘ held; never `held`), `wheel`,
   `mouse:<left|middle|right>:<press|tap|drag>`, `touch:<press|tap|drag|longpress|pinch>`. Alt combinations fire nothing.
-- `createInput(el, bindings, opts?)` → `{ pointer, held(action), on(handlers), rebind(bindings), destroy() }`;
-  `rebind` re-reads a changed action map (key rebinding), handlers stay.
-- `captureKey(take(code))` → cancel: the next key press goes to `take` only (rebinding menus).
+- `createInput(el, bindings, opts?)` → `{ pointer, held(action), on(handlers), rebind(bindings), locked, unlock(),
+  destroy() }`; `rebind` re-reads a changed action map (key rebinding), handlers stay.
   `pointer = { x, y, inside, touch }` (last mouse position, writable).
-  `opts`: `tapPx`, `longPressMs`, `doubleTapMs`, `onDevice(touch)`.
+  `opts`: `tapPx`, `longPressMs`, `doubleTapMs`, `onDevice(touch)`, `lock: { cursor, auto() }`: a mouse press on
+  `el` locks the pointer when `auto()`; movement drives `cursor` (an element) inside the window, page elements under
+  it get forwarded hover / press / click events (other inputs read only those). Esc or `unlock()` lets go.
+- `captureKey(take(code))` → cancel: the next key press goes to `take` only (rebinding menus).
 - `keyLabel(bindings, action, nth = 0)` → key-cap name of the action's nth key ('' if none), for hotkey hints:
   'KeyR' → 'R', 'Digit3' → '3', 'Escape' → 'Esc', 'Ctrl+Digit1' → 'Ctrl+1'.
 - Handler gets one reused `Gesture`: `phase` (`once` | `start` | `move` | `end` for drag / pinch), `x, y`,

@@ -8,6 +8,7 @@ import { REDUCED } from './env.ts';
 import { HALF } from './grid.ts';
 import { groundY, RELIEF_SPAN } from './heights.ts';
 import { BINDINGS } from './keymap.ts';
+import { PREFS } from './prefs.ts';
 import { camera, canvas, moon, stage } from './render.ts';
 
 export const CAM = {
@@ -23,8 +24,20 @@ export const CAM = {
   /** Debug close-up pose overriding the camera (`__view`, `__dbg.CAM.fix`). */
   fix: null as { pos: [number, number, number]; at: [number, number, number] } | null,
 };
-// handlers are attached in controls.ts; the camera reads held keys and the mouse position here
-export const input = createInput(canvas, BINDINGS);
+/** A menu, dialog or popover is up: its sliders and fields need the real mouse, so no pointer lock. */
+const overlayOpen = (): boolean => document.querySelector('dialog[open], [popover]:popover-open') !== null;
+// handlers are attached in controls.ts; the camera reads held keys and the mouse position here. The pointer locks
+// on a press on the battlefield (setting 鼠标锁定), so edge panning works when the mouse would leave the window.
+export const input = createInput(canvas, BINDINGS, {
+  lock: {
+    cursor: document.getElementById('vcursor') as HTMLElement,
+    auto: () => PREFS.lockMouse && !overlayOpen(),
+  },
+});
+/** Lets the mouse go while an overlay is up (call per frame; cheap unless locked). */
+export function lockUpdate(): void {
+  if (input.locked && overlayOpen()) input.unlock();
+}
 const _off = new THREE.Vector3();
 const shake = createShake(SHAKE.decay, SHAKE.freq, SHAKE.scale);
 export function camShake(a: number): void {
