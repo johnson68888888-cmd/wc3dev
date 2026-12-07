@@ -91,6 +91,9 @@ export function mainBuilding(): Building | null {
   return null;
 }
 
+/** The town hall is the main building: only then the card offers the build menu. */
+export const ccSelected = (): boolean => mainBuilding()?.def.key === 'cc';
+
 /** Selected live buildings of the main building's kind: the ones a train / upgrade command goes to. */
 export function sameKindBuildings(): Building[] {
   const m = mainBuilding();
