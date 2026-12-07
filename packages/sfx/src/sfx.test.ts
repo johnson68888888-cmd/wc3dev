@@ -136,3 +136,23 @@ describe('Sfx', () => {
     expect(c.nodes.length).toBeGreaterThan(n);
   });
 });
+
+describe('Sfx volumes', () => {
+  it('volumes: master scales the master gain, effects and wind play through their own buses', () => {
+    const s = new Sfx();
+    s.setVolume('master', 0.5);
+    s.setVolume('ambient', 2);
+    s.toggle();
+    const c = FakeContext.last;
+    const [master, , fx, ambient] = c.nodes;
+    expect([master.gain.value, fx.gain.value, ambient.gain.value]).toEqual([0.35, 1, 1]);
+    expect([fx.out[0], ambient.out[0]]).toEqual([master, master]);
+    s.setVolume('fx', 0.25);
+    expect(fx.gain.value).toBe(0.25);
+    now += 10_000;
+    const before = c.nodes.length;
+    s.twang();
+    expect(c.nodes.slice(before).some((n) => n.out.includes(fx))).toBe(true);
+    expect(c.nodes.some((n) => n.out.includes(ambient))).toBe(true);
+  });
+});

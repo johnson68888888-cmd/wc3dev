@@ -1,6 +1,7 @@
 // Hero selection panel (WC3): level and xp bar, skill levels, stats, and the six-slot inventory. Click uses an item,
 // Shift+click sells it at an altar nearby, right click picks it up and the next click on a slot puts it there.
 import type { JSX } from 'preact';
+import { critChance } from '../combat-stats.ts';
 import { HERO } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { SKILL, SKILL_KEYS } from '../data/skills.ts';
@@ -98,7 +99,7 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
           <i style={{ width: `${((xp / need) * 100).toFixed(0)}%` }} />
         </div>
         <SkillRow />
-        <StatRows rows={soldierRows(s.def, s.kills, s.order.kind)} />
+        <StatRows rows={soldierRows(s.def, s.kills, s.order.kind, critChance(s.def))} />
       </Portrait>
       <Inventory />
     </>

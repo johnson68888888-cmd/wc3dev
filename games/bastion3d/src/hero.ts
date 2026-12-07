@@ -8,7 +8,7 @@ import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { SOL, type Soldier } from './units.ts';
 
-type StatBonus = Pick<ItemDef, 'hp' | 'dmg' | 'range' | 'spd' | 'rate'>;
+type StatBonus = Pick<ItemDef, 'hp' | 'dmg' | 'range' | 'spd' | 'rate' | 'armor' | 'crit' | 'evade'>;
 
 /** Item kinds in IDEF order (event payloads carry the index). */
 export const ITEM_KEYS = Object.keys(IDEF) as ItemKey[];
@@ -20,6 +20,9 @@ function addStats(d: UnitDef, b: StatBonus): void {
   d.range += b.range ?? 0;
   d.spd += b.spd ?? 0;
   d.rate *= b.rate ?? 1;
+  d.armor = (d.armor ?? 0) + (b.armor ?? 0);
+  d.crit = (d.crit ?? 0) + (b.crit ?? 0);
+  d.evade = (d.evade ?? 0) + (b.evade ?? 0);
 }
 
 /** The talents picked so far. */

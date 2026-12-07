@@ -1,9 +1,9 @@
 // Vitest: control groups store, add to and recall the selection; dead or replaced members drop out of all of them.
 import { beforeEach, describe, expect, test } from 'vitest';
 import type { Building } from './buildings.ts';
-import { BINDINGS } from './data/bindings.ts';
 import { ZTYPE } from './data/zombies.ts';
 import type { ZombieId } from './ids.ts';
+import { BINDINGS } from './keymap.ts';
 import {
   groupRecall,
   groupStore,

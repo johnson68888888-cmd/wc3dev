@@ -1,8 +1,8 @@
 // UI selection and control groups: the selected soldiers / buildings / zombie and the numbered groups. The sim
 // never reads them.
 import type { Building } from './buildings.ts';
-import { BINDINGS } from './data/bindings.ts';
 import type { ZombieId } from './ids.ts';
+import { BINDINGS } from './keymap.ts';
 import type { Soldier } from './units.ts';
 import { Z, ZSTATE, zRowOf } from './zombies.ts';
 
