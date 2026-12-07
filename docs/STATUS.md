@@ -34,41 +34,40 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   hide); views interpolate between steps (`loop.alpha`). Each game has a map spec (seed, size, water, relief;
   `data/map.ts`): `useMap` regrows the grid (`grid.ts` live bindings `N` / `HALF` / `gBlock`…) with `genMap`
   (`map-gen.ts`: sea / lakes, cliff levels, ramps, forest), flow field and zombie hash; everything stands on `groundY`
-  (`heights.ts`), picking marches the relief; `world.ts` rebuilds terrain, water, splat bake, forest, grass, ground
-  maps and minimap (`afterWorld` waits for it). HUD and menus are Preact (`src/hud/`), colours are CSS palette
-  variables (`style/base.css`). `#nodraw` runs the game without rendering. Controls are WC3-style
-  (`data/bindings.ts`): digits recall control groups (Shift+digit adds, Ctrl+digit stores, twice jumps the camera), B
-  opens the build menu (only with the town hall selected; the build button sits on its card), then 1–8 build;
-  double click selects one kind (soldiers or buildings) on screen; several
-  buildings can be selected (box takes them when it holds no soldiers): train / upgrade / rally go to every selected
-  building of the first one's kind, repair / demolish to all. WC3-style HUD: framed top bar (resources, hanging wave
-  plaque) and one bottom console: minimap | selection panel (portrait, health, stats or unit grid) | 4 × 3 icon
-  command card (`hud/card-pages.ts`: orders, building actions, idle, build page). WC3 orders (`@wc3dev/rts/sim`
-  orders.ts): M move, A attack, S stop, H hold, P patrol, from keys or the card; M / A / P aim, then a left click
-  gives the order; right click moves or attacks the zombie under it. The camera pans with the arrow keys only. Biome
-  (temperate / snow) and weather (clear / rain / snow / fog) are view-only parts of the map spec
-  (`weather-view.ts`). The start menu is a lobby (`hud/lobby.tsx`): seed, size, water, relief, biome, weather, a
-  preview laid out in `preview-worker.ts`. Hero: the altar (`BDEF.altar`, `trains` / `shop` fields drive the
-  card) summons one 守夜人 (`train.ts`: one alive or queued, cheaper revival); `hero.ts` derives its def from level
-  and items (`heroDef`), levels from kills nearby, and runs the 6-slot inventory (buy / sell near an altar, use,
-  move; `data/items.ts`); `G.hero` is saved. Skills (`hero-skills.ts`, `data/skills.ts`): a point per level, four
-  skills of 3 levels (pierce line, flare patch with slow, aura, instinct adding crit odds), the ultimate
-  (dawn: damage, stun via zombie `stun` / `slow` columns, heal) learnt by level, talent pairs at 3 / 5 / 7 / 9;
-  cooldowns only, no mana; `learn` / `talent` / `cast` commands, `heroCast` / `heroLearn` / `talentPick` /
-  `flareBurn` events; the card shows cast buttons and a learn page (`hud/hero-card.ts`). WC3 combat stats
+  (`heights.ts`), picking marches the relief; `world.ts` rebuilds terrain, water, splat bake, forest, grass, ground maps
+  and minimap (`afterWorld` waits for it). HUD and menus are Preact (`src/hud/`), colours are CSS palette variables
+  (`style/base.css`). `#nodraw` runs the game without rendering. Controls are WC3-style (`data/bindings.ts`): digits
+  recall control groups (Shift+digit adds, Ctrl+digit stores, twice jumps the camera), B opens the build menu (only with
+  the town hall selected; the build button sits on its card), then 1–8 build; double click selects one kind (soldiers or
+  buildings) on screen; several buildings can be selected (box takes them when it holds no soldiers): train / upgrade /
+  rally go to every selected building of the first one's kind, repair / demolish to all. WC3-style HUD in forged iron
+  (riveted bronze-rimmed panels, ember glow): framed top bar (resources, hanging wave plaque) and one full-width bottom
+  console: minimap | selection panel (portrait, health, stats or unit grid) | 4 × 3 icon command card
+  (`hud/card-pages.ts`: orders, building actions, idle, build page). WC3 orders (`@wc3dev/rts/sim` orders.ts): M move, A
+  attack, S stop, H hold, P patrol, from keys or the card; M / A / P aim, then a left click gives the order; right click
+  moves or attacks the zombie under it. The camera pans with the arrow keys only. Biome (temperate / snow) and weather
+  (clear / rain / snow / fog) are view-only parts of the map spec (`weather-view.ts`). The start menu is a lobby
+  (`hud/lobby.tsx`): seed, size, water, relief, biome, weather, a preview laid out in `preview-worker.ts`. Hero: the
+  altar (`BDEF.altar`, `trains` / `shop` fields drive the card) summons one 守夜人 (`train.ts`: one alive or queued,
+  cheaper revival); `hero.ts` derives its def from level and items (`heroDef`), levels from kills nearby, and runs the
+  6-slot inventory (buy / sell near an altar, use, move; `data/items.ts`); `G.hero` is saved. Skills (`hero-skills.ts`,
+  `data/skills.ts`): a point per level, four skills of 3 levels (pierce line, flare patch with slow, aura, instinct
+  adding crit odds), the ultimate (dawn: damage, stun via zombie `stun` / `slow` columns, heal) learnt by level, talent
+  pairs at 3 / 5 / 7 / 9; cooldowns only, no mana; `learn` / `talent` / `cast` commands, `heroCast` / `heroLearn` /
+  `talentPick` / `flareBurn` events; the card shows cast buttons and a learn page (`hud/hero-card.ts`). WC3 combat stats
   (`combat-stats.ts`; optional `UnitDef` / `ZombieType` fields, `ARMOR_K`): armor (soldiers: `uDamage`; zombies:
   `zDamage`, hero skills ignore it), crit odds × `critMul` (projectile `crit` column, `zombieCrit` event), evasion of
-  zombie blows and of single-target shots (`zDodges`; `evaded` event); seeded rolls (hero / units / zombies
-  streams). Floating combat text (`float-text.ts`: pooled DOM labels, white hits, big red crits, 闪避),
-  switched in the top bar's 设置 popover. Settings (`hud/settings.tsx`, `prefs.ts` in localStorage, view only):
-  graphics preset (auto or a pinned quality step, render `pinStep`), health bars (hurt / always / hero), loot beam
-  filter by grade (`lootBeamShown`, `data/quality.ts`; the equipment system draws the beams), volume per sfx bus
-  (master / fx / ambient), key rebinding (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input
-  `rebind` / `captureKey`). The hero has its own figure, material and gaits (`hero-model.ts`, `hero-gear.ts`,
-  `hero-mat.ts`, `hero-pose.ts`): surface classes in `aSkin` (cloth, skin, eye, metal, leather, glow; `hero-look.ts`),
-  a cape on figure rig part 7, view-only cast modes (`HERO_ANIM`) timed by `hero-view.ts`, which holds a cast's
-  effects until the shot leaves the pose and drives the rune glow. No imported models: every model is procedural
-  (figure / kit / procgeo) and shaded in TSL. Next: more heroes.
+  zombie blows and of single-target shots (`zDodges`; `evaded` event); seeded rolls (hero / units / zombies streams).
+  Floating combat text (`float-text.ts`: pooled DOM labels, white hits, big red crits, 闪避), switched in the top bar's 设置
+  popover. Settings (`hud/settings.tsx`, `prefs.ts` in localStorage, view only): graphics preset (auto or a pinned
+  quality step, render `pinStep`), health bars (hurt / always / hero), loot beam filter by grade (`lootBeamShown`,
+  `data/quality.ts`; the equipment system draws the beams), volume per sfx bus (master / fx / ambient), key rebinding
+  (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input `rebind` / `captureKey`). The hero has its own
+  figure, material and gaits (`hero-model.ts`, `hero-gear.ts`, `hero-mat.ts`, `hero-pose.ts`): surface classes in
+  `aSkin` (cloth, skin, eye, metal, leather, glow; `hero-look.ts`), a cape on figure rig part 7, view-only cast modes
+  (`HERO_ANIM`) timed by `hero-view.ts`, which holds a cast's effects until the shot leaves the pose and drives the
+  rune glow. No imported models: every model is procedural (figure / kit / procgeo) and shaded in TSL. Next: more
+  heroes.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`
@@ -112,7 +111,8 @@ Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 H
 ~19 hash candidates per query at ~5 ns each; a 1 m cell or Float32 copies did not help); flow rebuild ≈ 1.6 ms
 (bucket queue; ties broken by rule, so the field does not depend on queue order; 18.9k cells reached with 21.5k
 pushes, ~9 ns per neighbour test: testing the distance before the cell flags gave nothing).
-Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails above it).
+Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails above it, medians, × the
+runner's `machineScale()` against the CI reference).
 Allocation: a siege step with 3000 zombies allocates ≈ 6 KB (`npm run alloc:sim`; the seeded rng's boxed results);
 soldier scans that pass doubles, or a call out of the zombie slide, raise it to 17–90 KB. The bench fails a step over
 12 KB. Per frame (`npm run alloc -- <game>`, software GL, 3000-zombie horde) ≈ 0.3 MB: zombie instance
