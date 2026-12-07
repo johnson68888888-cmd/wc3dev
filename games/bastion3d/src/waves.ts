@@ -12,9 +12,10 @@ import { ZRANK, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
-import { blockedAt, CELL, cellX, cellZ, gBlock, HALF, MAP, NN } from './grid.ts';
+import { blockedAt, CELL, cellX, cellZ, gBlock, gWide, HALF, MAP, NN } from './grid.ts';
 import { queueElites } from './night.ts';
 import { SR } from './sim-rng.ts';
+import { inSideBand } from './wide-paths.ts';
 import { MAXZ, Z, ZSTATE, zEmpower, zId, zSpawn } from './zombies.ts';
 
 /** Zombies in wave k (difficulty applied). */
@@ -22,11 +23,14 @@ export function waveSize(k: number): number {
   return Math.round((k >= WAVES ? W.size.final : W.size.base + W.size.perWave * k) * G.diff);
 }
 
-/** Free cells reachable by the flow field whose centre satisfies pred. */
+/** A zombie may appear on cell c: free, on a wide passage to the camp, reached by the flow field. */
+const spawnable = (c: number): boolean =>
+  gBlock[c] === CELL.free && gWide[c] === 1 && fDist[c] < Number.POSITIVE_INFINITY;
+
+/** Spawnable cells whose centre satisfies pred. */
 export function freeCellsWhere(pred: (x: number, z: number) => boolean): number[] {
   const out: number[] = [];
-  for (let c = 0; c < NN; c++)
-    if (gBlock[c] === CELL.free && fDist[c] < Number.POSITIVE_INFINITY && pred(cellX(c), cellZ(c))) out.push(c);
+  for (let c = 0; c < NN; c++) if (spawnable(c) && pred(cellX(c), cellZ(c))) out.push(c);
   return out;
 }
 
@@ -87,21 +91,11 @@ function computeSideCells(): void {
   const sideCells: number[][] = DIRS4.map(() => []);
   const far: number[] = [];
   for (let c = 0; c < NN; c++) {
-    if (gBlock[c] !== CELL.free || fDist[c] === Number.POSITIVE_INFINITY) continue;
-    const x = cellX(c);
-    const z = cellZ(c);
-    for (let k = 0; k < 4; k++) if (inSideBand(k, x, z)) sideCells[k].push(c);
-    if (Math.max(Math.abs(x), Math.abs(z)) > HALF - W.edge.far) far.push(c);
+    if (!spawnable(c)) continue;
+    for (let k = 0; k < 4; k++) if (inSideBand(k, c)) sideCells[k].push(c);
+    if (Math.max(Math.abs(cellX(c)), Math.abs(cellZ(c))) > HALF - W.edge.far) far.push(c);
   }
   G.sideCells = sideCells.map((cells) => (cells.length ? cells : [...far]));
-}
-
-/** Map side k is the band beyond the edge in direction DIRS4[k]. */
-function inSideBand(k: number, x: number, z: number): boolean {
-  const [sx, sz] = DIRS4[k];
-  const along = x * sx + z * sz;
-  const e = W.edge;
-  return along > HALF - e.inner && along < HALF - e.outer && Math.abs(x * sz - z * sx) < HALF - e.side;
 }
 
 /** Warns before the next wave and starts it on time. */

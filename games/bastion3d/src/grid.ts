@@ -19,6 +19,9 @@ export let gClaim = new Int32Array(0);
 export let terrData = new Uint8Array(0);
 /** cliff level per cell (0 low ground, water) */
 export let gLevel = new Uint8Array(0);
+/** 1 on the wide passages joined to the camp (the cell and its 8 neighbours free of trees, water and cliffs;
+ *  wide-paths.ts), where fat zombies and the boss fit */
+export let gWide = new Uint8Array(0);
 /** ground height at the cell, m: level × RELIEF.step, between on ramps, below 0 under water */
 export let gHeight = new Float32Array(0);
 /** The map on the grid now. */
@@ -107,6 +110,7 @@ export function allocGrid(m: MapSpec): void {
   gClaim = new Int32Array(NN).fill(-1);
   terrData = new Uint8Array(NN);
   gLevel = new Uint8Array(NN);
+  gWide = new Uint8Array(NN);
   gHeight = new Float32Array(NN);
   trees.length = 0;
 }

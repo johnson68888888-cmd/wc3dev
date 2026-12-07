@@ -4,7 +4,7 @@ import { createFlowField, createGridAStar, createGridRegions, nearestOpen } from
 import { BLD } from './buildings.ts';
 import { SOLDIER } from './data/units.ts';
 import { FLOW_DEF } from './data/zombies.ts';
-import { blockedAt, CELL, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, LAYOUT, N } from './grid.ts';
+import { blockedAt, CELL, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, gWide, LAYOUT, N } from './grid.ts';
 
 // module constants for the per-cell rules (docs/rules/performance.md)
 const { building: BUILDING, free: FREE } = CELL;
@@ -14,11 +14,11 @@ export type Path = [number, number][];
 
 /** Any building, wall or tree cell blocks soldiers and corner cutting. */
 const solid = (c: number): boolean => gBlock[c] !== FREE;
-/** Zombies walk free cells and break through walls (cost = time to break them); trees, water and cliffs stop them;
- *  building interiors are sources only. */
+/** Zombies walk free cells, keeping to the wide passages, and break through walls (cost = time to break them);
+ *  trees, water and cliffs stop them; building interiors are sources only. */
 function enter(c: number): number {
   const b = gBlock[c];
-  if (b === FREE) return 1;
+  if (b === FREE) return gWide[c] ? 1 : FLOW_DEF.narrow;
   if (b !== BUILDING) return Number.POSITIVE_INFINITY;
   const bl = BLD[gBld[c]];
   return bl?.def.wall ? FLOW_DEF.wallBase + bl.hp / FLOW_DEF.wallHpPer : 1;

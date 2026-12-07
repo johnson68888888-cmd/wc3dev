@@ -11,9 +11,10 @@ import { LOOT_SRC } from './data/loot.ts';
 import { NIGHT } from './data/night.ts';
 import { UDEF } from './data/units.ts';
 import { ZRANK, ZT } from './data/zombies.ts';
+import { fDist } from './flow.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
-import { HALF } from './grid.ts';
+import { cellIdx, HALF } from './grid.ts';
 import { heroUnit } from './hero.ts';
 import { findSpot, runSim } from './test-fixtures.ts';
 import type { Soldier } from './units.ts';
@@ -112,11 +113,13 @@ test('the final wave wakes every sleeping zombie on the map; camp guards leave t
   G.nextWave = G.time;
   const [g] = guards(0);
   const id = Z.id[g];
-  const d0 = hypot(Z.x[g], Z.z[g]);
+  // flow distance, not straight-line: the way to the base may first wind around a wood
+  const left = (i: number): number => fDist[cellIdx(Z.x[i], Z.z[i])];
+  const d0 = left(g);
   runSim(0.1);
   expect(G.finalSpawned).toBe(true);
   for (let i = 0; i < Z.n; i++) expect(Z.state[i]).not.toBe(ZSTATE.dormant);
   runSim(20);
   const i = zRowOf(id, g);
-  expect(hypot(Z.x[i], Z.z[i])).toBeLessThan(d0 - 10);
+  expect(left(i)).toBeLessThan(d0 - 10);
 });

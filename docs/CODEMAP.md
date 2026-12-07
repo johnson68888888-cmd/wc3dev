@@ -358,7 +358,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/forest-gen.ts` forest of a new map (noise woods, lone trees, edge, groves) and trails into cut-off clearings.
 - `games/bastion3d/src/grass.ts` instanced grass tufts (GRASS) that sway and collapse where buildings trample the ground.
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
-- `games/bastion3d/src/grid.ts` map grid (cells: CELL occupancy, cliff level, height; trees, territory, layout version, flow-field dirty flags, sliding collision); no three / DOM.
+- `games/bastion3d/src/grid.ts` map grid (cells: CELL occupancy, cliff level, height, wide passages; trees, territory, layout version, flow-field dirty flags, sliding collision); no three / DOM.
 - `games/bastion3d/src/guard.ts` zombie scans over the soldiers (waking, targets) and camp guards' leash: chase intruders near the camp, else walk home and sleep.
 - `games/bastion3d/src/heights.ts` ground height: corner heights from the cells, groundY (bilinear), flatCells; no three / DOM.
 - `games/bastion3d/src/ground.ts` ground mesh and TSL material: splat-blended baked layers, cliff rock, wet shore, contact AO, boss cracks, territory; groundH.
@@ -390,7 +390,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/invariants.test.ts` Vitest: long games under random commands keep zombies, grid, buildings and stock consistent.
 - `games/bastion3d/src/interp.test.ts` Vitest: previous-step poses (render interpolation) follow their entity.
 - `games/bastion3d/src/main.ts` init, HUD mount, frame loop (fixed steps + rendering), debug handle.
-- `games/bastion3d/src/map-gen.ts` genMap: grid, sea, cliff levels, water, cliffs, ramps, stranded plateaus, heights, forest.
+- `games/bastion3d/src/map-gen.ts` genMap: grid, sea, cliff levels, water, cliffs, ramps, stranded plateaus, heights, forest, wide passages.
 - `games/bastion3d/src/map.test.ts` Vitest: every map size / seed is playable, same spec same forest, saves keep the map.
 - `games/bastion3d/src/materials.ts` shared materials (M): boss surfaces, triplanar surfaces (triMat); SURF_MAT: all surfaces in one.
 - `games/bastion3d/src/music-view.ts` soundtrack mood per frame from G.night and the boss: calm / dark / battle music, day / night ambience (view only).
@@ -431,6 +431,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/site.ts` site map (trampled ground, contact AO, forest floor) and territory textures, updated on the CPU (`SITE` numbers); `mapUV`.
 - `games/bastion3d/src/site-view.ts` construction sites: the model shows below a rising cut (ClippingGroup) inside a green see-through shell; pooled per building, warmed at load (`BUILDING_FX.site`).
 - `games/bastion3d/src/sound.ts` Snd: the game's Sfx instance.
+- `games/bastion3d/src/spawn-paths.test.ts` Vitest: every size / water / relief and seed spawns waves on wide routes to the camp; fat zombies walk them; same spec, same passages.
 - `games/bastion3d/src/splat.ts` ground splat map baked on the GPU and read back for prop placement (splatAt).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
 - `games/bastion3d/src/style/base.css` palette variables, page, canvas, HUD layer, `.frame` / `.well` / `.bev`.
@@ -463,6 +464,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/waters.ts` sea side and lakes of a new map, beds sinking from the shore, inland distance to the sea.
 - `games/bastion3d/src/waves.test.ts` Wave rules: size by difficulty, mix, sides and spawn edge, the warning, final wave with the boss, victory.
 - `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival, the final wave waking every sleeper.
+- `games/bastion3d/src/wide-paths.ts` wide passages of a new map (3 × 3 clear, joined to the camp): fells trees so every spawn side and larger clearing has one; spawn bands.
 - `games/bastion3d/src/wind.ts` wind sway offset shared by the tree and grass shaders (WIND look in data/terrain.ts).
 - `games/bastion3d/src/world.ts` map view: rebuilds terrain, splat, forest, grass, ground textures, minimap on a new map.
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, camp guards walking home, attacks (elite / night power), separation, sliding movement.
