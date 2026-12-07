@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AmbienceKind } from './ambience.ts';
 import { FakeContext, type FakeNode } from './fake-audio.ts';
-import type { MusicMood } from './music-score.ts';
+import { MUSIC_STYLES, type MusicMood } from './music-score.ts';
 import { Sfx } from './sfx.ts';
 
 beforeEach(() => {
@@ -78,16 +78,20 @@ describe('Music', () => {
     expect(c.nodes.length).toBe(m);
   });
 
-  it('switching mood fades the old style out and the new one in', () => {
+  it('switching mood fades the old style bus out and the new one in to its level', () => {
     const { s, c } = start('calm', 'day');
     run(c, 3);
     const n = c.nodes.length;
     s.setMood('battle', 'night');
-    const ramps = c.nodes
-      .slice(0, n)
-      .flatMap((x) => x.gain.calls.filter(([k, , t]) => k === 'exp' && t > c.currentTime));
-    expect(ramps.some(([, v]) => v === 1)).toBe(true);
-    expect(ramps.some(([, v]) => v < 0.001)).toBe(true);
+    const fades = (to: (v: number) => boolean): FakeNode[] =>
+      c.nodes
+        .slice(0, n)
+        .filter((x) => x.gain.calls.some(([k]) => k === 'cancel'))
+        .filter((x) => x.gain.calls.some(([k, v, t]) => k === 'exp' && t > c.currentTime && to(v)));
+    // a style bus feeds the music output and its reverb send
+    for (const bus of [...fades((v) => v === MUSIC_STYLES.battle.level), ...fades((v) => v < 0.001)])
+      expect(bus.out.length).toBe(2);
+    expect(fades((v) => v === MUSIC_STYLES.battle.level).length).toBe(1);
     run(c, 3);
   });
 

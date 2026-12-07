@@ -198,12 +198,14 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/sfx/src/fake-audio.ts` test double for AudioContext: records nodes, connections, starts / stops, automation.
 - `packages/sfx/src/index.ts` public API.
 - `packages/sfx/src/music-score.ts` music styles (calm / dark / battle): tempo, chords, layer patterns, motif, riser, climb, in MIDI notes.
-- `packages/sfx/src/music-voices.ts` music instruments: pads, pluck, basses (+ sub), staccato strings, tremolo, riser, leads (flute / cello / brass), bell, drums, crash.
+- `packages/sfx/src/music-voices.ts` music instruments: pads (warm / dark / strings / tremolo), pluck, basses (+ sub), staccato, leads, bell.
+- `packages/sfx/src/music-drums.ts` music percussion and impacts: drums + metal layer, hats, crash, riser, distorted braam, duck depths.
 - `packages/sfx/src/music.test.ts` Vitest: music / ambience notes well-formed and ahead of time, crossfades, mute stops, same notes each run.
 - `packages/sfx/src/music.ts` Music: schedules bars of the mood's style a little ahead, reverb + echo, crossfades moods.
 - `packages/sfx/src/rig.ts` convolution reverb from a synthetic decaying-noise impulse.
 - `packages/sfx/src/sfx.test.ts` Fake AudioContext: silent until toggled, rate limits, every effect's voices start and stop.
 - `packages/sfx/src/sfx.ts` Sfx: Web Audio synth (wind bed, thump, twang, crash, slam, groan, horn, roar), buses, mood, off until toggled.
+- `packages/sfx/src/synth.ts` synth building blocks for the music: Rig routing (ducked tonal / straight hits), envelopes, oscillators, filters, noise.
 - `packages/sfx/src/soundtrack.ts` Soundtrack: music + ambience pumped by a timer while sound is on.
 
 ## games/_template

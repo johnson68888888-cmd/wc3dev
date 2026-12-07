@@ -1,8 +1,10 @@
 // Procedural music: schedules bars of the current style a little ahead and crossfades between moods.
 import { rng } from '@wc3dev/core';
+import { braam, DUCK, drum, riser } from './music-drums.ts';
 import { type DrumHit, MUSIC_STYLES, type MusicMood, type MusicStyle } from './music-score.ts';
-import { bass, bell, drum, lead, pad, pluck, type Rig, riser, staccato } from './music-voices.ts';
+import { bass, bell, lead, pad, pluck, staccato } from './music-voices.ts';
 import { reverb } from './rig.ts';
+import type { Rig } from './synth.ts';
 
 type StyleKey = keyof typeof MUSIC_STYLES;
 /** Bars are scheduled once they start within this many seconds. */
@@ -47,7 +49,10 @@ export class Music {
       const echo = c.createGain();
       echo.gain.value = 0.35;
       echo.connect(this.echoDelay);
-      return { c, out: bus, echo, noise };
+      // tonal voices pass a gain the big drums duck (side-chain pumping); drums go straight to the bus
+      const duck = c.createGain();
+      duck.connect(bus);
+      return { c, out: duck, hit: bus, echo, noise };
     };
     this.rigs = { calm: rig(MUSIC_STYLES.calm), dark: rig(MUSIC_STYLES.dark), battle: rig(MUSIC_STYLES.battle) };
   }
@@ -56,10 +61,10 @@ export class Music {
   setMood(m: MusicMood): void {
     if (m === this.mood) return;
     const t = this.c.currentTime;
-    if (this.mood !== 'none') fade(this.rigs[this.mood].out as GainNode, t, 0.0001, FADE_OUT);
+    if (this.mood !== 'none') fade(this.rigs[this.mood].hit as GainNode, t, 0.0001, FADE_OUT);
     this.mood = m;
     if (m === 'none') return;
-    fade(this.rigs[m].out as GainNode, t, MUSIC_STYLES[m].level, FADE_IN);
+    fade(this.rigs[m].hit as GainNode, t, MUSIC_STYLES[m].level, FADE_IN);
     this.echoDelay.delayTime.setValueAtTime((60 / MUSIC_STYLES[m].bpm) * 0.75, t);
     this.next = t + 0.05;
     this.bar = 0;
@@ -85,14 +90,23 @@ export class Music {
     const up = s.climb ? Math.floor(this.bar / s.climb.every) % s.climb.steps : 0;
     const [root, ...voicing] = s.chords[ci].map((n) => n + up);
     if (this.bar % s.barsPerChord === 0) this.chord(s, r, t, voicing);
-    if (s.motif) this.motif(s.motif, r, t, beat, up);
-    if (s.riser && this.bar % s.riser.every === s.riser.every - 1) riser(r, t, root + 24, beat * 4, s.riser.gain);
+    this.build(s, r, t, root, up);
     this.bassLine(s, r, t, root);
     if (s.arp) this.arp(s.arp, r, t, beat, voicing);
     if (s.lead && this.rnd() < s.lead.odds) this.phrase(s.lead, r, t, beat, voicing);
     if (s.bell) this.bells(s.bell, r, t, beat);
     if (s.drums) this.drums(s.drums, r, t, beat);
     if (s.ostinato) this.ostinato(s.ostinato, r, t, beat, root);
+  }
+
+  /** Battle build-up: motif by tier, hats, braams, risers. */
+  private build(s: MusicStyle, r: Rig, t: number, root: number, up: number): void {
+    const beat = 60 / s.bpm;
+    const tier = s.tiers ? Math.min(s.tiers.hats.length - 1, Math.floor(this.bar / s.tiers.bars)) : 2;
+    if (s.motif && tier > 0) this.motif(s.motif, r, t, beat, up + (tier > 1 ? 12 : 0));
+    if (s.tiers) this.pattern(s.tiers.hats[tier], r, t, beat, s.tiers.hatGain);
+    if (s.braam && this.bar % s.braam.every === 0) braam(r, t, root, beat * 4 * s.braam.bars, s.braam.gain);
+    if (s.riser && this.bar % s.riser.every === s.riser.every - 1) riser(r, t, root + 24, beat * 4, s.riser.gain);
   }
 
   /** Pad (and brass stab) on a chord change, held for the chord's bars. */
@@ -154,10 +168,20 @@ export class Music {
 
   private drums(d: NonNullable<MusicStyle['drums']>, r: Rig, t: number, beat: number): void {
     const k = this.bar % 4;
-    const steps = k === 3 ? d.fill : k === 0 ? (d.first ?? d.steps) : d.steps;
+    this.pattern(k === 3 ? d.fill : k === 0 ? (d.first ?? d.steps) : d.steps, r, t, beat, d.gain);
+  }
+
+  /** Sixteen drum steps; big hits duck the tonal voices. */
+  private pattern(steps: string, r: Rig, t: number, beat: number, gain: number): void {
+    const duck = (r.out as GainNode).gain;
     for (let i = 0; i < steps.length; i++) {
-      const hit = steps[i];
-      if (hit !== '.') drum(r, hit as DrumHit, t + (i * beat) / 4, d.gain * this.human());
+      const hit = steps[i] as DrumHit | '.';
+      if (hit === '.') continue;
+      const at = t + (i * beat) / 4;
+      drum(r, hit, at, gain * this.human());
+      if (!DUCK[hit]) continue;
+      duck.setValueAtTime(1 - DUCK[hit], at);
+      duck.linearRampToValueAtTime(1, at + 0.22);
     }
   }
 

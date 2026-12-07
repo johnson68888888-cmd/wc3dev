@@ -4,8 +4,8 @@
 export type PadVoice = 'warm' | 'dark' | 'strings' | 'tremolo';
 /** Lead timbres: breathy flute, low cello, brass. */
 export type LeadVoice = 'flute' | 'cello' | 'brass';
-/** Drum hits: X boom with a crash cymbal, B big taiko, k kick, h heartbeat, s snare, t tom, '.' rest. */
-export type DrumHit = 'X' | 'B' | 'k' | 'h' | 's' | 't';
+/** Drum hits: X boom + crash, B big taiko, k kick, h heartbeat, s snare, t tom, x hat, '.' rest. */
+export type DrumHit = 'X' | 'B' | 'k' | 'h' | 's' | 't' | 'x';
 
 export interface MusicStyle {
   bpm: number;
@@ -31,6 +31,10 @@ export interface MusicStyle {
   riser?: { every: number; gain: number };
   /** every `every` bars the music climbs a semitone, `steps` times, then starts over */
   climb?: { every: number; steps: number };
+  /** distorted low brass blast on the root every `every` bars, `bars` long */
+  braam?: { every: number; bars: number; gain: number };
+  /** intensity tiers of `bars` bars: the motif joins in tier 1 and jumps an octave in tier 2; hats per tier */
+  tiers?: { bars: number; hats: readonly string[]; hatGain: number };
   /** short brass chord on every chord change */
   stab?: { gain: number };
   /** reverb send of the whole style */
@@ -144,6 +148,8 @@ const BATTLE: MusicStyle = {
   },
   stab: { gain: 0.08 },
   riser: { every: 8, gain: 0.09 },
+  braam: { every: 4, bars: 2, gain: 0.09 },
+  tiers: { bars: 8, hats: ['x...x...x...x...', 'x.x.x.x.x.x.x.x.', 'xxxxxxxxxxxxxxxx'], hatGain: 0.5 },
   climb: { every: 8, steps: 3 },
   wet: 0.3,
   level: 1.5,
