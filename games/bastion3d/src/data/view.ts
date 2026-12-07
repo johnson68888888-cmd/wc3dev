@@ -149,7 +149,8 @@ export const SHADOW_BOX = { perDist: 0.95, min: 22, max: 80, step: 2 } as const;
 export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
 /** HUD: live parts re-render every `refreshS` s; the minimap canvas is `miniPx` square; at most `msgMax` messages,
  *  each shown `msgShowMs` then fading for `msgFadeMs`; tooltips keep `tipRoom` px at the right edge (#tip's max-width
- *  in style/bottom.css + a margin), sit `tipGap` px from their element or `tipCursor` px from the pointer.
+ *  in style/bottom.css + a margin), sit `tipGap` px from their element or `tipCursor` px from the pointer; a group
+ *  key pressed twice within `groupJumpMs` moves the camera to the group.
  *  `miniPx` and `tipRoom` must agree with the stylesheet (hud/layout.test.ts). */
 export const HUD = {
   refreshS: 0.15,
@@ -160,6 +161,7 @@ export const HUD = {
   tipRoom: 270,
   tipGap: 8,
   tipCursor: 18,
+  groupJumpMs: 400,
 } as const;
 /** Without a first frame by then, the error overlay asks to reload, ms. */
 export const LOAD_TIMEOUT_MS = 25_000;

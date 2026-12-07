@@ -5,7 +5,7 @@
 import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
 import { BLD } from './buildings.ts';
-import { CAM, camFocus, camPan, camZoomTo, groundAt, input, toScreen } from './camera.ts';
+import { CAM, camFocus, camPan, camZoomTo, groundAt, input } from './camera.ts';
 import { BINDINGS } from './data/bindings.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef } from './data/buildings.ts';
 import { TRAIN_ORDER } from './data/units.ts';
@@ -14,29 +14,21 @@ import { HALF } from './grid.ts';
 import {
   callWave,
   demolishSelected,
+  focusSelection,
   orderSelected,
+  recallGroup,
   repairSelected,
   setSpeed,
+  storeGroup,
   trainSelected,
   upgradeSelected,
 } from './hud/actions.ts';
-import { hideTip, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
-import {
-  _gp,
-  buildableCount,
-  cancelPlace,
-  clickSelect,
-  commitPlace,
-  place,
-  placeCommit,
-  placeUpdate,
-  selectNone,
-  startPlace,
-} from './place.ts';
+import { buildMenu, hideTip, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
+import { clickSelect, selectInRect, selectNone } from './picking.ts';
+import { _gp, buildableCount, cancelPlace, commitPlace, place, placeCommit, placeUpdate, startPlace } from './place.ts';
 import { canvas } from './render.ts';
 import { sel } from './selection.ts';
 import { quickLoad, quickSave } from './session.ts';
-import { SOL } from './units.ts';
 
 const _ta = new V3();
 const _tb = new V3();
@@ -85,7 +77,7 @@ function select(g: Gesture): void {
     else if (place.drag) commitPlace();
     return;
   }
-  clickSelect(g.x0, g.y0, g.shift);
+  clickSelect(g.x0, g.y0, g.shift, g.taps);
   refresh();
 }
 
@@ -103,13 +95,7 @@ function boxSelect(g: Gesture): void {
     return;
   }
   selBox.value = null;
-  if (!g.shift) selectNone();
-  for (const s of SOL) {
-    if (!s.alive) continue;
-    const [sx, sy] = toScreen(s.x, 1, s.z);
-    if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) sel.units.add(s);
-  }
-  sel.b = null;
+  selectInRect(x0, y0, x1, y1, g.shift);
   refresh();
 }
 
@@ -147,15 +133,19 @@ function togglePause(): void {
   setSpeed(SESSION.speed === 0 ? lastSpeed : 0);
 }
 
-function focusSelection(): void {
-  if (!sel.units.size) return;
-  let x = 0;
-  let z = 0;
-  for (const s of sel.units) {
-    x += s.x;
-    z += s.z;
-  }
-  camFocus(x / sel.units.size, z / sel.units.size);
+/** Esc: stop placing, else close the build menu, else clear the selection. */
+function cancel(): void {
+  if (place.key) cancelPlace();
+  else if (buildMenu.value) buildMenu.value = false;
+  else selectNone();
+}
+
+/** A digit recalls its control group (Shift: adds the selection) unless it picks a building (see data/bindings.ts). */
+function group(g: Gesture): void {
+  if (buildMenu.value || place.key) return;
+  const n = keyIndex('group', g);
+  if (g.shift) storeGroup(n, true);
+  else recallGroup(n);
 }
 
 input.on({
@@ -172,11 +162,17 @@ input.on({
   zoom: (g) => {
     camZoomTo(CAM.tdist * CAMERA.wheel ** (g.wheel / 100));
   },
+  buildMenu: live(() => {
+    if (place.key) cancelPlace();
+    buildMenu.value = !buildMenu.value;
+  }),
   build: live((g) => {
     const key = BUILD_ORDER[keyIndex('build', g)];
-    if (key) startPlace(key);
+    if (buildMenu.value && key) startPlace(key);
   }),
-  cancel: live(() => (place.key ? cancelPlace() : selectNone())),
+  group: live(group),
+  groupSet: live((g) => storeGroup(keyIndex('groupSet', g), false)),
+  cancel: live(cancel),
   demolish: live(demolishSelected),
   train: live((g) => {
     const kind = TRAIN_ORDER[keyIndex('train', g)];
@@ -195,8 +191,8 @@ input.on({
   focusSelection: live(focusSelection),
 });
 
-/** Which of the action's keys fired: picks the nth building / soldier. */
-const keyIndex = (action: 'build' | 'train', g: Gesture): number =>
+/** Which of the action's keys fired: picks the nth building / soldier / group. */
+const keyIndex = (action: 'build' | 'train' | 'group' | 'groupSet', g: Gesture): number =>
   (BINDINGS[action] as readonly string[]).indexOf(g.trigger);
 
 let shownTouch: boolean | null = null;

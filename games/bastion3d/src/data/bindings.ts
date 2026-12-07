@@ -1,5 +1,8 @@
 // Action map: every action's keyboard, mouse and touch triggers in one table (handlers in controls.ts).
-import type { Bindings } from '@wc3dev/input';
+import type { Bindings, KeyTrigger } from '@wc3dev/input';
+
+const digits = (mod: '' | 'Ctrl+'): KeyTrigger[] =>
+  [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `key:${mod}Digit${n}` as const);
 
 export const BINDINGS = {
   // map pointer
@@ -20,8 +23,14 @@ export const BINDINGS = {
   camRotRight: ['key:KeyE'],
   /** Held while placing: keep placing after a building is put down. */
   multi: ['key:ShiftLeft', 'key:ShiftRight'],
-  // commands; the nth build key builds BUILD_ORDER[n], the nth train key trains TRAIN_ORDER[n]
+  // commands; the build menu key opens the menu, then the nth build key builds BUILD_ORDER[n] (the build handler
+  // runs before the group handler, which ignores the digits while the menu is open or a building is being placed)
+  buildMenu: ['key:KeyB'],
   build: ['key:Digit1', 'key:Digit2', 'key:Digit3', 'key:Digit4', 'key:Digit5', 'key:Digit6', 'key:Digit7'],
+  /** The nth key recalls control group n (Shift: the selection joins it; twice quickly: the camera jumps there). */
+  group: digits(''),
+  /** Stores the selection as group n. Browsers keep Ctrl+1–8 for tabs, so Shift+digit is the everyday way. */
+  groupSet: digits('Ctrl+'),
   cancel: ['key:Escape'],
   demolish: ['key:Delete', 'key:Backspace'],
   train: ['key:KeyZ', 'key:KeyX'],

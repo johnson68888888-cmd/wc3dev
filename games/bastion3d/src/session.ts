@@ -7,11 +7,13 @@ import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hotkey } from './hud/hotkeys.ts';
-import { canContinue, endResult, menuOpen, msg, SESSION } from './hud/state.ts';
-import { cancelPlace, selectNone } from './place.ts';
+import { buildMenu, canContinue, endResult, menuOpen, msg, SESSION } from './hud/state.ts';
+import { selectNone } from './picking.ts';
+import { cancelPlace } from './place.ts';
 import { presentReset } from './present.ts';
 import { canvas } from './render.ts';
 import { loadGame, SAVE_VERSION, type Save, saveGame } from './save.ts';
+import { groupsClear } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
 
 export const loop = createStepLoop(SIM_HZ, 12);
@@ -22,6 +24,8 @@ function enter(): void {
   presentReset();
   loop.reset();
   cancelPlace();
+  buildMenu.value = false;
+  groupsClear();
   selectNone();
   SESSION.started = true;
   CAM.orbit = false;

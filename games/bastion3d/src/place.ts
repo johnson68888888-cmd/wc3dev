@@ -1,24 +1,25 @@
-// building placement (ghost preview, wall lines, commit) and click selection; driven by controls.ts.
+// Building placement: ghost preview, wall lines, range ring and commit; driven by controls.ts.
 
 import { V3 } from '@wc3dev/procgeo';
 import { PlacementGhost } from '@wc3dev/rts';
 import { line4 } from '@wc3dev/rts/sim';
 import * as THREE from 'three/webgpu';
 import { modelFor } from './building-models.ts';
-import { BLD, type Building, type Footprint, footprint, placeCheck, sawPreview } from './buildings.ts';
-import { groundAt, input, toScreen } from './camera.ts';
+import { BLD, type Footprint, footprint, placeCheck, sawPreview } from './buildings.ts';
+import { groundAt, input } from './camera.ts';
 import { command } from './commands.ts';
 import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey } from './data/buildings.ts';
 import { BUILDING_FX, PLACE_VIEW } from './data/view.ts';
 import { G } from './game-state.ts';
-import { CELL, cellIdx, gBld, gBlock, HALF, N, terrData } from './grid.ts';
+import { CELL, gBlock, HALF, N, terrData } from './grid.ts';
 import { showPlaceTip } from './hud/place-tip.tsx';
-import { hideTip, msg, refresh, SESSION } from './hud/state.ts';
+import { buildMenu, hideTip, msg, refresh, SESSION } from './hud/state.ts';
+import { selectNone } from './picking.ts';
 import { scene } from './render.ts';
 import { sel, selPrune } from './selection.ts';
 import { Snd } from './sound.ts';
 import { GU } from './uniforms.ts';
-import { SOL, type Soldier } from './units.ts';
+import { SOL } from './units.ts';
 import { WALL_MAT, wallGeos } from './wall-models.ts';
 /** A footprint of the preview with its verdict (walls: one per segment of the dragged line). */
 export type PlaceFootprint = Footprint & { ok: boolean };
@@ -58,6 +59,7 @@ export const _gp = new V3();
 
 export function startPlace(key: BuildingKey): void {
   if (!SESSION.started || G.over) return;
+  buildMenu.value = false;
   if (place.key === key) {
     cancelPlace();
     return;
@@ -77,11 +79,6 @@ export function cancelPlace(): void {
   ghost.hide();
   rangeRing.visible = false;
   hideTip();
-}
-export function selectNone(): void {
-  sel.units.clear();
-  sel.b = null;
-  refresh();
 }
 
 const fpPool: PlaceFootprint[] = [];
@@ -213,38 +210,4 @@ export function placeCommit(): void {
   if (!built && why) msg(why);
   else if (built) Snd.thump(PLACE_VIEW.thump);
   if (built && !def.wall && !input.held('multi')) cancelPlace();
-}
-
-/** Live soldier drawn nearest to screen point (x, y), within `PLACE_VIEW.pickPx`. */
-function soldierAt(x: number, y: number): Soldier | null {
-  let best: Soldier | null = null;
-  let bd = PLACE_VIEW.pickPx ** 2;
-  for (const s of SOL) {
-    if (!s.alive) continue;
-    const [sx, sy, sz] = toScreen(s.x, 1, s.z);
-    const d = (sx - x) ** 2 + (sy - y) ** 2;
-    if (sz <= 1 && d < bd) {
-      bd = d;
-      best = s;
-    }
-  }
-  return best;
-}
-
-/** Building on the ground under screen point (x, y). */
-function buildingAt(x: number, y: number): Building | null {
-  const c = groundAt(x, y, _gp) ? cellIdx(_gp.x, _gp.z) : -1;
-  return c >= 0 && gBlock[c] === CELL.building ? BLD[gBld[c]] : null;
-}
-
-/** Selects the soldier nearest to screen point (x, y), else the building there; add toggles into the selection. */
-export function clickSelect(x: number, y: number, add: boolean): void {
-  const s = soldierAt(x, y);
-  const b = s ? null : buildingAt(x, y);
-  if (!add || b) selectNone();
-  if (b) sel.b = b;
-  if (!s) return;
-  if (add && sel.units.has(s)) sel.units.delete(s);
-  else sel.units.add(s);
-  sel.b = null;
 }

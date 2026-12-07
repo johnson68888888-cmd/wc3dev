@@ -90,12 +90,31 @@ async function mouseCamera(page: Page): Promise<void> {
   await page.keyboard.press('KeyP');
   expect(await ev(page, '__dbg.SESSION.speed')).toBe(0);
 }
-/** Hotkey 5 places a tower; hotkey 3 drags a wall line. */
+/** Shift+1 / Ctrl+2 store groups, Esc clears the selection, 1 recalls; a double click selects one kind on screen. */
+async function mouseGroups(page: Page): Promise<void> {
+  const all = await ev<number>(page, '__dbg.sel.units.size');
+  await page.keyboard.press('Shift+Digit1');
+  await page.keyboard.press('Control+Digit2');
+  await expect(page.locator('#groups button')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  expect(await ev(page, '__dbg.sel.units.size')).toBe(0);
+  await page.keyboard.press('Digit1');
+  expect(await ev(page, '__dbg.sel.units.size')).toBe(all);
+
+  const [s0x, s0y] = (await soldierPoints(page))[0];
+  await page.mouse.dblclick(s0x, s0y);
+  const kind = '__dbg.SOL.filter((s) => s.alive && s.def === __dbg.SOL.find((t) => t.alive).def).length';
+  expect(await ev(page, '__dbg.sel.units.size')).toBe(await ev<number>(page, kind));
+}
+/** B then 5 places a tower; B then 3 drags a wall line. */
 async function mouseBuild(page: Page): Promise<void> {
   const m = page.mouse;
   // the camera test just zoomed and rotated: still easing, the spot under the cursor would drift before the click
   await settle(page);
   await page.keyboard.press('Escape');
+  await page.keyboard.press('Digit5');
+  expect(await ev(page, '__dbg.place.key')).toBe(null);
+  await page.keyboard.press('KeyB');
   await page.keyboard.press('Digit5');
   expect(await ev(page, '__dbg.place.key')).toBe('tower');
   const b0 = await buildings(page);
@@ -104,6 +123,7 @@ async function mouseBuild(page: Page): Promise<void> {
   await expect.poll(() => buildings(page)).toBe(b0 + 1);
   expect(await ev(page, '__dbg.place.key')).toBe(null);
 
+  await page.keyboard.press('KeyB');
   await page.keyboard.press('Digit3');
   const w0 = await buildings(page, 'b.def.wall');
   const [wx, wy] = await findSpot(page, ([x, y]) => m.move(x, y));
@@ -115,9 +135,10 @@ async function mouseBuild(page: Page): Promise<void> {
   expect(await ev(page, '__dbg.place.key')).toBe(null);
 }
 
-test('mouse and keyboard: select, box select, order, camera, build', async ({ page }) => {
+test('mouse and keyboard: select, box select, order, groups, camera, build', async ({ page }) => {
   const errors = await open(page, (s) => page.click(s));
   await mouseSelect(page);
+  await mouseGroups(page);
   await mouseCamera(page);
   await mouseBuild(page);
   expect(errors).toEqual([]);

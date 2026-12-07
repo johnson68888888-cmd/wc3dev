@@ -1,18 +1,25 @@
-// Vitest: every building and soldier has a hotkey, the menu help names the bound keys, no key is hard-coded in UI text.
+// Vitest: buildings, soldiers and groups have hotkeys, the menu help names the bound keys, UI text hard-codes no key.
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { BINDINGS } from '../data/bindings.ts';
 import { BUILD_ORDER } from '../data/buildings.ts';
 import { TRAIN_ORDER } from '../data/units.ts';
-import { buildKey, cameraHelp, commandHelp, hotkey, trainKey } from './hotkeys.ts';
+import { buildKey, cameraHelp, commandHelp, groupKey, hotkey, trainKey } from './hotkeys.ts';
 
 test('one key per build-bar building and per trainable soldier', () => {
   expect(BUILD_ORDER.map(buildKey)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
   expect(TRAIN_ORDER.map(trainKey)).toEqual(['Z', 'X']);
 });
 
+test('control groups take the digits, building goes through the build menu key', () => {
+  expect(BINDINGS.group.map((_, n) => groupKey(n)).join('')).toBe('123456789');
+  expect(hotkey('groupSet')).toBe('Ctrl+1');
+  expect(commandHelp).toContain(`${hotkey('buildMenu')} 然后 1–7 建造`);
+  expect(commandHelp).toContain('Shift+1–9 编队');
+});
+
 test('menu help lists the command keys', () => {
   for (const a of ['repair', 'upgrade', 'demolish', 'pause'] as const) expect(commandHelp).toContain(`${hotkey(a)} `);
-  expect(commandHelp).toContain('1–7 建造');
 });
 
 test('menu help lists the camera keys', () => {

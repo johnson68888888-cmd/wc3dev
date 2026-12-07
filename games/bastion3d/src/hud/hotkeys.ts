@@ -9,8 +9,20 @@ export const hotkey = (action: keyof typeof BINDINGS): string => keyLabel(BINDIN
 export const buildKey = (k: BuildingKey): string =>
   keyLabel(BINDINGS, 'build', (BUILD_ORDER as readonly BuildingKey[]).indexOf(k));
 export const trainKey = (k: UnitKey): string => keyLabel(BINDINGS, 'train', TRAIN_ORDER.indexOf(k));
+/** Key of control group n (0-based). */
+export const groupKey = (n: number): string => keyLabel(BINDINGS, 'group', n);
 /** Range of the build keys, as '1–7'. */
-export const buildKeys = `${buildKey(BUILD_ORDER[0])}–${buildKey(BUILD_ORDER[BUILD_ORDER.length - 1])}`;
+const buildKeys = `${buildKey(BUILD_ORDER[0])}–${buildKey(BUILD_ORDER[BUILD_ORDER.length - 1])}`;
+/** Range of the group keys, as '1–9'. */
+const groupKeys = `${groupKey(0)}–${groupKey(BINDINGS.group.length - 1)}`;
+/** How to build from the keyboard, as 'B 然后 1–7 建造'. */
+export const buildHelp = `${hotkey('buildMenu')} 然后 ${buildKeys} 建造`;
+/** Control group keys: store, add, recall, jump. */
+const groupHelp = [
+  `Shift+${groupKeys} 编队（${keyLabel(BINDINGS, 'groupSet', 0)} 同样）`,
+  `${groupKeys} 选中编队`,
+  '连按两下 镜头跳过去',
+].join(' · ');
 
 const COMMANDS = [
   ['repair', '修理'],
@@ -35,12 +47,13 @@ export const cameraHelp = [
   '滚轮缩放',
   `${hotkey('camRotLeft')}/${hotkey('camRotRight')} 旋转`,
   `${hotkey('home')} 回到指挥中心`,
-  `${hotkey('focusSelection')} 镜头对准选中的士兵`,
+  `${hotkey('focusSelection')} 镜头对准选中的单位`,
 ].join(' · ');
 
-/** Menu key help for commands: build, cancel, repair … load. */
+/** Menu key help for commands: build, cancel, groups, repair … load. */
 export const commandHelp = [
-  `${buildKeys} 建造 · 右键 / ${hotkey('cancel')} 取消`,
+  `${buildHelp} · 右键 / ${hotkey('cancel')} 取消`,
+  groupHelp,
   list(COMMANDS),
   `兵营：${TRAIN_ORDER.map((k) => `${trainKey(k)} ${UDEF[k].name}`).join(' ')}`,
   list(GAME_KEYS),

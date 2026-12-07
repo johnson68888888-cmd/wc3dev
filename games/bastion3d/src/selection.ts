@@ -1,20 +1,80 @@
-// UI selection: selected soldiers and building. The sim never reads it.
+// UI selection and control groups: the selected soldiers / building and the numbered groups. The sim never reads them.
 import type { Building } from './buildings.ts';
+import { BINDINGS } from './data/bindings.ts';
 import type { Soldier } from './units.ts';
 
-export const sel = { units: new Set<Soldier>(), b: null as Building | null };
+/** Soldiers, or one building (a building and soldiers are never selected together). */
+export type Selection = { units: Set<Soldier>; b: Building | null };
+const empty = (): Selection => ({ units: new Set(), b: null });
+const isEmpty = (s: Selection): boolean => !s.units.size && !s.b;
+function clear(s: Selection): void {
+  s.units.clear();
+  s.b = null;
+}
 
-/** Drops what died or was replaced by a new game (`units[s.slot] !== s`). True if the selection changed. */
-export function selPrune(units: readonly unknown[], buildings: readonly unknown[]): boolean {
+export const sel: Selection = empty();
+/** Control groups; group n is recalled by the nth `group` key. */
+export const groups: readonly Selection[] = Array.from({ length: BINDINGS.group.length }, empty);
+
+/** Drops what died or was replaced by a new game (`units[s.slot] !== s`). True if it changed. */
+function prune(s: Selection, units: readonly unknown[], buildings: readonly unknown[]): boolean {
   let changed = false;
-  for (const s of sel.units) {
-    if (s.alive && units[s.slot] === s) continue;
-    sel.units.delete(s);
+  for (const u of s.units) {
+    if (u.alive && units[u.slot] === u) continue;
+    s.units.delete(u);
     changed = true;
   }
-  if (sel.b && !(sel.b.alive && buildings[sel.b.id] === sel.b)) {
-    sel.b = null;
+  if (s.b && !(s.b.alive && buildings[s.b.id] === s.b)) {
+    s.b = null;
     changed = true;
   }
   return changed;
+}
+
+/** Prunes the selection and every group. True if anything changed (the HUD shows both). */
+export function selPrune(units: readonly unknown[], buildings: readonly unknown[]): boolean {
+  let changed = prune(sel, units, buildings);
+  for (const g of groups) changed = prune(g, units, buildings) || changed;
+  return changed;
+}
+
+/** Group n becomes the selection, or with `add` the selected soldiers join it. False when nothing is selected. */
+export function groupStore(n: number, add: boolean): boolean {
+  const g = groups[n];
+  if (!g || isEmpty(sel)) return false;
+  if (!add || sel.b) g.units.clear();
+  g.b = sel.b;
+  for (const s of sel.units) g.units.add(s);
+  return true;
+}
+
+/** The selection becomes group n. False when the group is empty (the selection is kept). */
+export function groupRecall(n: number): boolean {
+  const g = groups[n];
+  if (!g || isEmpty(g)) return false;
+  clear(sel);
+  sel.b = g.b;
+  for (const s of g.units) sel.units.add(s);
+  return true;
+}
+
+export function groupsClear(): void {
+  for (const g of groups) clear(g);
+}
+
+export function selClear(): void {
+  clear(sel);
+}
+
+/** Where the selection stands: its soldiers' mean position or the building; null when nothing is selected. */
+export function selCenter(): { x: number; z: number } | null {
+  if (sel.b) return { x: sel.b.x, z: sel.b.z };
+  if (!sel.units.size) return null;
+  let x = 0;
+  let z = 0;
+  for (const s of sel.units) {
+    x += s.x;
+    z += s.z;
+  }
+  return { x: x / sel.units.size, z: z / sel.units.size };
 }

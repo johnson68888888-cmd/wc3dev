@@ -1,10 +1,12 @@
 // HUD and hotkey actions on the selection and the session (speed, sound, waves); results go to messages.
+import { camFocus } from '../camera.ts';
 import { command } from '../commands.ts';
-import type { UnitKey } from '../data/units.ts';
-import { selectNone } from '../place.ts';
+import type { UnitDef, UnitKey } from '../data/units.ts';
+import { HUD } from '../data/view.ts';
+import { selectNone } from '../picking.ts';
 import { canvas } from '../render.ts';
 import { damagedBuildings, repairTargets } from '../repair.ts';
-import { sel } from '../selection.ts';
+import { groupRecall, groupStore, sel, selCenter } from '../selection.ts';
 import { Snd } from '../sound.ts';
 import { fxMarker } from '../unit-view.ts';
 import { SOL } from '../units.ts';
@@ -67,8 +69,36 @@ export function demolishSelected(): void {
   refresh();
 }
 
+/** Keeps only the selected soldiers of one kind. */
+export function selectKind(def: UnitDef): void {
+  for (const s of sel.units) if (s.def !== def) sel.units.delete(s);
+  refresh();
+}
+
 export function selectAllSoldiers(): void {
   selectNone();
   for (const s of SOL) if (s.alive) sel.units.add(s);
   refresh();
+}
+
+/** Camera to the selected soldiers or building. */
+export function focusSelection(): void {
+  const c = selCenter();
+  if (c) camFocus(c.x, c.z);
+}
+
+const lastRecall = { n: -1, t: 0 };
+/** Selects control group n; recalling the same group again within `HUD.groupJumpMs` also moves the camera there. */
+export function recallGroup(n: number): void {
+  if (!groupRecall(n)) return;
+  const now = performance.now();
+  if (lastRecall.n === n && now - lastRecall.t < HUD.groupJumpMs) focusSelection();
+  lastRecall.n = n;
+  lastRecall.t = now;
+  refresh();
+}
+
+/** Stores the selection as control group n (`add`: the selected soldiers join it). */
+export function storeGroup(n: number, add: boolean): void {
+  if (groupStore(n, add)) refresh();
 }

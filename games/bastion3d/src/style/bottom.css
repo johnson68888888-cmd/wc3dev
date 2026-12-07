@@ -66,6 +66,26 @@
 #bottom > * {
   pointer-events: auto;
 }
+#groups {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  bottom: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  pointer-events: auto;
+}
+#groups button {
+  padding: 3px 8px;
+  font: 12px var(--f-mono);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+#groups b {
+  margin-right: 4px;
+  color: var(--ember);
+}
 #sel {
   width: 260px;
   min-height: 120px;
@@ -206,5 +226,26 @@ body.touch .bb .k {
   display: none;
 }
 body:not(.touch) .keys-touch {
+  display: none;
+}
+#build .bm {
+  align-self: center;
+  padding: 2px 7px;
+  font: 12px var(--f-mono);
+  color: var(--bone-dim);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+#build:not(.open) .bb .k {
+  opacity: 0.45;
+}
+#build.open .bm,
+#build.open .bb .k {
+  color: var(--ember);
+}
+#build.open .bb {
+  border-color: rgb(from var(--ember) r g b / 0.6);
+}
+body.touch #build .bm {
   display: none;
 }

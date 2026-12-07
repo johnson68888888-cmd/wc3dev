@@ -279,12 +279,13 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/grid.test.ts` Vitest: camp clear, border forest, wood near camp.
 - `games/bastion3d/src/grid.ts` map grid (cells and their CELL occupancy, forest layout, territory, layout version, flow-field dirty flags, sliding collision); no three / DOM.
 - `games/bastion3d/src/ground.ts` ground mesh and TSL material: splat-blended baked layers, contact AO, boss cracks, territory; groundH.
-- `games/bastion3d/src/hud/actions.ts` HUD / hotkey actions: speed, sound, call wave, train, repair, upgrade, demolish, select all.
-- `games/bastion3d/src/hud/build-bar.tsx` Preact build bar: hotkey, icon, name, cost; hover description.
+- `games/bastion3d/src/hud/actions.ts` HUD / hotkey actions: speed, sound, call wave, train, repair, upgrade, demolish, select all / one kind, groups, focus.
+- `games/bastion3d/src/hud/build-bar.tsx` Preact build bar: hotkey, icon, name, cost; hover tip; lit in the build menu.
+- `games/bastion3d/src/hud/group-bar.tsx` Preact control group bar: key and size of each group; click recalls.
 - `games/bastion3d/src/hud/describe.test.ts` Vitest: building / soldier texts carry the table numbers.
 - `games/bastion3d/src/hud/describe.ts` building and soldier descriptions built from the data tables (buildingInfo, unitInfo).
-- `games/bastion3d/src/hud/hotkeys.test.ts` Vitest: every building / soldier has a hotkey; menu help names the keys.
-- `games/bastion3d/src/hud/hotkeys.ts` hotkey hints read from the action map (hotkey, buildKey, trainKey, menu key help).
+- `games/bastion3d/src/hud/hotkeys.test.ts` Vitest: buildings, soldiers and groups have hotkeys; menu help names the keys.
+- `games/bastion3d/src/hud/hotkeys.ts` hotkey hints read from the action map (hotkey, buildKey, trainKey, groupKey, menu key help).
 - `games/bastion3d/src/hud/hud.tsx` HUD root: `mountHud(root)`, `hudUpdate(dt)` (minimap + periodic refresh).
 - `games/bastion3d/src/hud/icons.tsx` build bar SVG icons.
 - `games/bastion3d/src/hud/layout.test.ts` Vitest: HUD tooltip room and minimap size agree with style/bottom.css.
@@ -303,7 +304,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/orders.test.ts` Vitest: order command (formation, blocked goal, no soldiers).
 - `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst helpers; R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
-- `games/bastion3d/src/place.ts` building placement (ghost preview, wall lines, commit) and click selection.
+- `games/bastion3d/src/picking.ts` click, double-click (same kind on screen) and box selection; `selectNone()`.
+- `games/bastion3d/src/place.ts` building placement: ghost preview, wall lines, range ring, commit.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
 - `games/bastion3d/src/projectiles.test.ts` Vitest: arrows follow a target whose row moved, never hit its row's next zombie.
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival.
@@ -312,7 +314,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/repair.ts` repairs: cost from invested cost and missing hp, wall runs, repair over time.
 - `games/bastion3d/src/save.test.ts` Vitest: a loaded save continues exactly like the original game; version check.
 - `games/bastion3d/src/save.ts` save / load: structured-clone snapshot of the whole sim (IndexedDB / postMessage ready).
-- `games/bastion3d/src/selection.ts` UI selection (units, building) and pruning of dead / replaced entries.
+- `games/bastion3d/src/selection.test.ts` Vitest: control groups store / add / recall, pruning, selection centre.
+- `games/bastion3d/src/selection.ts` UI selection and control groups (store, recall, prune dead / replaced, centre).
 - `games/bastion3d/src/selftest.ts` in-browser view and performance checks (#test / #test-quick); results in window.__TEST.
 - `games/bastion3d/src/session.ts` session flow: new game, quick save / load (K / L), autosave when the page is hidden.
 - `games/bastion3d/src/siege-fixture.ts` bench scenario: 3000 zombies closing in on a walled, defended camp.

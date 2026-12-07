@@ -4,7 +4,7 @@ import type { Building } from '../buildings.ts';
 import { input } from '../camera.ts';
 import { costText } from '../cost-text.ts';
 import { ECO_TICK } from '../data/game.ts';
-import { TRAIN_ORDER, UDEF } from '../data/units.ts';
+import { TRAIN_ORDER, UDEF, type UnitDef } from '../data/units.ts';
 import { G } from '../game-state.ts';
 import { damagedBuildings, repairQuote, repairTargets } from '../repair.ts';
 import { sel } from '../selection.ts';
@@ -15,11 +15,12 @@ import {
   focusGame,
   repairSelected,
   selectAllSoldiers,
+  selectKind,
   trainSelected,
   upgradeSelected,
 } from './actions.ts';
 import { buildingInfo, unitInfo } from './describe.ts';
-import { buildKeys, hotkey, trainKey } from './hotkeys.ts';
+import { buildHelp, hotkey, trainKey } from './hotkeys.ts';
 import { tick } from './state.ts';
 
 const short = (c: { gold: number; wood: number }): boolean => G.gold < c.gold || G.wood < c.wood;
@@ -137,11 +138,11 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
 }
 
 function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
-  const count = new Map<string, number>();
+  const count = new Map<UnitDef, number>();
   let hp = 0;
   let mhp = 0;
   for (const s of units) {
-    count.set(s.def.name, (count.get(s.def.name) ?? 0) + 1);
+    count.set(s.def, (count.get(s.def) ?? 0) + 1);
     hp += s.hp;
     mhp += s.def.hp;
   }
@@ -149,10 +150,20 @@ function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
   const how = input.pointer.touch ? '长按地面' : '右键地面';
   return (
     <>
-      <h3>{one ? one.def.name : `已选 ${units.length} 名士兵`}</h3>
-      <div class="sub">{[...count].map(([k, v]) => `${k} ×${v}`).join('　')}</div>
+      <h3>
+        {count.size === 1 ? `${units[0].def.name}${one ? '' : ` ×${units.length}`}` : `已选 ${units.length} 名士兵`}
+      </h3>
       <HpBar f={hp / mhp} colored={false} />
       <div class="sub">{one ? unitInfo(one.def) : `${how}：攻击移动（遇到僵尸停下射击）`}</div>
+      {count.size > 1 && (
+        <div class="acts">
+          {[...count].map(([d, n]) => (
+            <Act key={d.key} act="kind" title={`只选${d.name}`} onClick={() => selectKind(d)}>
+              {d.name} ×{n}
+            </Act>
+          ))}
+        </div>
+      )}
     </>
   );
 }
@@ -166,7 +177,7 @@ function IdlePanel(): JSX.Element {
       <div class="sub">
         {touch
           ? '点选单位或建筑，单指拖动平移，双指缩放 / 旋转，长按地面下令。'
-          : `左键选择单位或建筑，拖动框选士兵，右键下令。${buildKeys} 建造。`}
+          : `左键选择单位或建筑，拖动框选士兵，右键下令。${buildHelp}。`}
       </div>
       <div class="acts">
         {touch && (
