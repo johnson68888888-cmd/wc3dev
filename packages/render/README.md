@@ -8,7 +8,7 @@ runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same);
   // aimMatrix(array, offset, x, y, z, dx, dy, dz, s?): +z toward (dx, dy, dz) like Object3D.lookAt (arrows)
 showInstances(mesh, n) // draw + upload first n, hidden at 0; uploadFirst(attr, n), uploadItem(attr, i); release(root)
-snoise(p: vec3), fbm(p: vec3): float // TSL noise, about [-1, 1]; surfNoise(P): { n1, n2, n3, crev, h } (surfMat's)
+snoise(p: vec3), fbm(p: vec3): float // TSL noise, about [-1, 1]; voronoiEdge(p: vec2); surfNoise(P) (surfMat's)
 tileNoise(p, per), tileFbm(p, per, oct), tileHash(p), tileVoronoi(p, per) → (F1, F2 - F1, id); varyByCell(c, id, amt)
 bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer, [[pattern, nstr]], size): Baked
   // { alb, nrm } tiling maps (bakeLayers: array texture); bakeTarget, bakePass(r, rt, node | bakeMaterial(node)): raw
@@ -21,6 +21,7 @@ gradedPipeline(renderer, scene, camera, { time, bloom?, saturation?, splitTint?,
 new ShockRings(n, HOT_RING | DUST_RING, segs?).mesh, new FlashLights({ n, color, range, decay }).group: fire, step(dt)
 new Debris(geo, mat, n, rng, grav?, ground?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
 new Flames(time, max, w, h) // .mesh; push(x, y, z, s, seed, eye) per flame, end(): 1 draw; SPARKS / EMBERS pool defs
+  // new FxInstances(geo, ({ t, seed }) => mat, n, shape?: FxShape).mesh; fire(FxShot), step(dt), clear()
 weatherFall(FallLook, time): { sprite, centre, show(0..1) } // rain / snow on the GPU, wrapping around `centre`
 new ModelInstances(Map<key, {geo, mat}[]>, { capacity?, castShadow?, shadowLayer? }) // .group; add(key)
   // → slot, set(slot, m4), remove(slot), update() per frame; shadowLayer: a merged shadow proxy per model there
@@ -35,6 +36,5 @@ new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[
   // variant parts: variants[i] only; SHADOW_LAYER + castShadow: shadow-only; .dispose() keeps shared geo / mats
 const renderer = await rendererOrStop(canvas, loadingEl);
 const { scene, camera, follow } = nightStage(renderer, uTime, STAGE); fitWindow(renderer, camera); // follow(x, 0, z)
-const post = gradedPipeline(renderer, scene, camera, { time: uTime });
-runFrames(renderer, () => post.render(), { scale: autoQuality(renderer) });
+const post = gradedPipeline(renderer, scene, camera, { time: uTime }); runFrames(renderer, () => post.render());
 ```
