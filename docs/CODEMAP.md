@@ -8,7 +8,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `tsconfig.json` strict, erasable syntax only, Preact JSX; `games/*/tsconfig.sim.json`: the sim without DOM / three.
 - `vitest.config.ts` tests · `vitest.bench.config.ts` `npm run bench` · `playwright.config.ts` e2e.
 - `e2e-utils.ts` Playwright helpers: distUrl, openGame, watchErrors, budgets, pipeline and sampled-texture checks (JS stack on a timeout).
-- `.github/workflows/ci.yml` every push: check + bench, build + Playwright on 4 machines (budget test alone, the rest in 3 groups of spec files); a newer push replaces the queued run.
+- `.github/workflows/ci.yml` PRs and main: the merge gate, check + bench + dist matches the build (≈ 1 min); a newer push replaces the queued run.
+- `.github/workflows/e2e.yml` main pushes (bursts collapse), daily and on demand: build + Playwright on 4 machines (budget test alone, the rest in 3 groups of spec files); a failure opens an `e2e-failure` issue, the next green run closes it.
 - `.github/workflows/pages.yml` push to main: publishes `dist/` games + a generated index page to GitHub Pages.
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
 - `scripts/browser.ts` Chromium launch settings (software WebGL) shared by Playwright and the measuring scripts.
@@ -197,9 +198,19 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/rts/src/grid-regions.ts` connected regions of non-solid cells: reachability before a search; labelPatches (equal-key patches).
 - `packages/sfx/README.md` @wc3dev/sfx API and example.
 - `packages/sfx/package.json` @wc3dev/sfx package manifest.
+- `packages/sfx/src/ambience.ts` Ambience: birdsong by day, crickets and an owl at night, scheduled ahead, crossfaded.
+- `packages/sfx/src/fake-audio.ts` test double for AudioContext: records nodes, connections, starts / stops, automation.
 - `packages/sfx/src/index.ts` public API.
+- `packages/sfx/src/music-score.ts` music styles (calm / dark / battle): tempo, chords, layer patterns, motif, riser, climb, in MIDI notes.
+- `packages/sfx/src/music-voices.ts` music instruments: pads (warm / dark / strings / tremolo), pluck, basses (+ sub), staccato, leads, bell.
+- `packages/sfx/src/music-drums.ts` music percussion and impacts: drums + metal layer, hats, crash, riser, distorted braam, duck depths.
+- `packages/sfx/src/music.test.ts` Vitest: music / ambience notes well-formed and ahead of time, crossfades, mute stops, same notes each run.
+- `packages/sfx/src/music.ts` Music: schedules bars of the mood's style a little ahead, reverb + echo, crossfades moods.
+- `packages/sfx/src/rig.ts` convolution reverb from a synthetic decaying-noise impulse.
 - `packages/sfx/src/sfx.test.ts` Fake AudioContext: silent until toggled, rate limits, every effect's voices start and stop.
-- `packages/sfx/src/sfx.ts` Sfx: Web Audio synth (wind bed, thump, twang, crash, slam, groan, horn, roar), off until toggled.
+- `packages/sfx/src/sfx.ts` Sfx: Web Audio synth (wind bed, thump, twang, crash, slam, groan, horn, roar), buses, mood, off until toggled.
+- `packages/sfx/src/synth.ts` synth building blocks for the music: Rig routing (ducked tonal / straight hits), envelopes, oscillators, filters, noise.
+- `packages/sfx/src/soundtrack.ts` Soundtrack: music + ambience pumped by a timer while sound is on.
 
 ## games/_template
 New-game template: tiny coin-collecting game showing the full stack (sim / commands / events / WebGPU view / Preact HUD / input).
@@ -360,6 +371,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/map-gen.ts` genMap: grid, sea, cliff levels, water, cliffs, ramps, stranded plateaus, heights, forest.
 - `games/bastion3d/src/map.test.ts` Vitest: every map size / seed is playable, same spec same forest, saves keep the map.
 - `games/bastion3d/src/materials.ts` shared materials (M): boss surfaces, triplanar surfaces (triMat); SURF_MAT: all surfaces in one.
+- `games/bastion3d/src/music-view.ts` soundtrack mood per frame from G.night and the boss: calm / dark / battle music, day / night ambience (view only).
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
 - `games/bastion3d/src/night.ts` day and night: dusk before each wave, dawn after it (never after the final one); elites and champions queued into night waves.
 - `games/bastion3d/src/night.test.ts` Vitest: dusk and dawn timing, faster and harder zombies, shorter sight, elites and champion drops.

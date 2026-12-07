@@ -27,7 +27,8 @@ export type HpBarKey = (typeof HP_BARS)[number]['key'];
 export const VOLUMES = [
   { bus: 'master', pref: 'volMaster', name: '总音量' },
   { bus: 'fx', pref: 'volFx', name: '音效' },
-  { bus: 'ambient', pref: 'volAmbient', name: '环境（风声）' },
+  { bus: 'ambient', pref: 'volAmbient', name: '环境（风声、鸟鸣、虫鸣）' },
+  { bus: 'music', pref: 'volMusic', name: '音乐' },
 ] as const satisfies readonly { bus: SfxBus; pref: string; name: string }[];
 export const VOLUME_STEP = 0.05;
 

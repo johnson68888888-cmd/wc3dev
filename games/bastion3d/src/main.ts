@@ -31,6 +31,7 @@ import { G, gameOver } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { menuOpen, SESSION } from './hud/state.ts';
+import { musicView } from './music-view.ts';
 import { nightView } from './night-view.ts';
 import { place, placeUpdate, startPlace, territoryFade } from './place.ts';
 import { presentEvents } from './present.ts';
@@ -89,6 +90,7 @@ function renderFrame(rdt: number): void {
   const gdt = rdt * SESSION.speed; // game time: frozen while paused
   camUpdate(rdt);
   weatherStep();
+  musicView();
   nightView(gdt);
   camera.updateMatrixWorld();
   frustumUpdate();

@@ -7,7 +7,9 @@ Read at the start of every session; update before finishing. Current state only 
 The migration to this structure is done (no `lib/` or JS sources left); work now is optimisation and new content.
 
 - **Stack**: npm workspaces, Vite 8 single-file builds (`dist/<game>.html`), TypeScript 7 (native tsc), Biome 2,
-  Vitest 5, Playwright, knip, CI (check + bench, 4 e2e jobs); main deploys `dist/` to GitHub Pages (`pages.yml`).
+  Vitest 5, Playwright, knip, CI (PRs: check + bench, ≈ 1 min; `e2e.yml`: 4 e2e jobs on main after merges, daily
+  and on demand, a failure opens an `e2e-failure` issue, so run the e2e specs a change touches locally before
+  merging); main deploys `dist/` to GitHub Pages (`pages.yml`).
   three 0.187 WebGPURenderer + TSL only, no GLSL (`docs/notes/three.md`). Without a WebGPU adapter pages show
   「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
 - **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass.
@@ -60,8 +62,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   Floating combat text (`float-text.ts`: pooled DOM labels, white hits, big red crits, 闪避), switched in the top bar's
   设置 popover. Settings (`hud/settings.tsx`, `prefs.ts` in localStorage, view only): graphics preset (auto or a pinned
   quality step, render `pinStep`), health bars (hurt / always / hero), loot beam filter by grade (`lootBeamShown`,
-  `data/quality.ts`; the equipment system draws the beams), volume per sfx bus (master / fx / ambient), key rebinding
-  (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input `rebind` / `captureKey`). The hero has its own
+  `data/quality.ts`; the equipment system draws the beams), volume per sfx bus (master / fx / ambient / music), key
+  rebinding (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input `rebind` / `captureKey`). Soundtrack
+  (`music-view.ts`, view only): calm music and birds by day, dark music and crickets at night (`G.night`),
+  battle music while the boss is up, silence after the end. The hero has its own
   figure, material and gaits (`hero-model.ts`, `hero-gear.ts`, `hero-mat.ts`, `hero-pose.ts`): surface classes in
   `aSkin` (cloth, skin, eye, metal, leather, glow; `hero-look.ts`), a cape on figure rig part 7, view-only cast modes
   (`HERO_ANIM`) timed by `hero-view.ts`, which holds a cast's effects until the shot leaves the pose and drives the
