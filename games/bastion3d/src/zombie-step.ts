@@ -194,7 +194,8 @@ function walk(i: number, dt: number, T: ZombieType): void {
 }
 
 // separation push, written by separate() (module scratch: no allocation per zombie)
-const sep = { px: 0, pz: 0 };
+// a typed array, not an object: a double stored in an object field may allocate a new heap number (Node 27)
+const SEP = new Float64Array(2);
 /** Largest small-zombie radius: every overlap with them lies within rad + SEP_R. The boss is left out (a wider
  *  query for every zombie would cost); it shoves small zombies aside itself (boss.ts walk). */
 const SEP_R = Math.max(ZT[ZTYPE.walker].rad, ZT[ZTYPE.runner].rad, ZT[ZTYPE.fat].rad);
@@ -220,8 +221,8 @@ function separate(i: number, T: ZombieType): void {
     px += (x - Z.x[j]) * push;
     pz += (z - Z.z[j]) * push;
   }
-  sep.px = px;
-  sep.pz = pz;
+  SEP[0] = px;
+  SEP[1] = pz;
 }
 
 /** Position-based separation, then integration with sliding collision against blocked cells. */
@@ -229,32 +230,34 @@ function move(i: number, dt: number, T: ZombieType): void {
   const x = Z.x[i];
   const z = Z.z[i];
   separate(i, T);
-  const pl = Math.sqrt(sep.px * sep.px + sep.pz * sep.pz);
+  const px = SEP[0];
+  const pz = SEP[1];
   const pmax = ZOMBIE.pushSpeed * dt + ZOMBIE.pushMin;
-  const k = pl > pmax ? pmax / pl : 1;
-  const mx = Z.vx[i] * dt + sep.px * k;
-  const mz = Z.vz[i] * dt + sep.pz * k;
+  // min(1, pmax / |p|) is 1 for |p| = 0 (pmax / 0 = Infinity); no branch, so no number phi for V8 to box
+  const k = Math.min(1, pmax / Math.sqrt(px * px + pz * pz));
+  const mx = Z.vx[i] * dt + px * k;
+  const mz = Z.vz[i] * dt + pz * k;
   // grid slideBody, inlined by hand: a call here kept V8 from inlining move into the per-zombie loop, which then
-  // boxed doubles (36-90 KB per siege step; scripts/sim-alloc.ts). The probes pass whole cell coordinates (small
-  // integers, never boxed) to blockedCell, so even a move V8 leaves out of line allocates nothing.
+  // boxed doubles (36-220 KB per siege step; scripts/sim-alloc.ts). The probes pass whole cell coordinates (small
+  // integers, never boxed) to blockedCell, and the axes that move are written straight to Z (no reassigned number
+  // locals), so even a move V8 leaves out of line or in its mid tier allocates nothing.
   const rad = T.rad;
   const side = rad * SLIDE_SIDE;
   const h = HALF;
-  let nx = x + mx;
-  const ex = Math.floor(nx + Math.sign(mx) * rad + h) | 0;
-  if (blockedCell(ex, Math.floor(z + side + h) | 0) || blockedCell(ex, Math.floor(z - side + h) | 0)) nx = x;
-  let nz = z + mz;
-  const ez = Math.floor(nz + Math.sign(mz) * rad + h) | 0;
-  if (blockedCell(Math.floor(nx + side + h) | 0, ez) || blockedCell(Math.floor(nx - side + h) | 0, ez)) nz = z;
-  const at = blockedCell(Math.floor(nx + h) | 0, Math.floor(nz + h) | 0);
-  if (at && !blockedCell(Math.floor(x + h) | 0, Math.floor(z + h) | 0)) {
-    nx = x; // a building was placed on us: step out
-    nz = z;
+  const ex = Math.floor(x + mx + Math.sign(mx) * rad + h) | 0;
+  const xFree = !(blockedCell(ex, Math.floor(z + side + h) | 0) || blockedCell(ex, Math.floor(z - side + h) | 0));
+  Z.x[i] = xFree ? x + mx : x;
+  const ez = Math.floor(z + mz + Math.sign(mz) * rad + h) | 0;
+  const cx = Z.x[i];
+  const zFree = !(blockedCell(Math.floor(cx + side + h) | 0, ez) || blockedCell(Math.floor(cx - side + h) | 0, ez));
+  Z.z[i] = zFree ? z + mz : z;
+  const ix = Math.floor(Z.x[i] + h) | 0;
+  if (blockedCell(ix, Math.floor(Z.z[i] + h) | 0) && !blockedCell(Math.floor(x + h) | 0, Math.floor(z + h) | 0)) {
+    Z.x[i] = x; // a building was placed on us: step out
+    Z.z[i] = z;
   }
-  Z.x[i] = nx;
-  Z.z[i] = nz;
-  const dx = nx - x;
-  const dz = nz - z;
+  const dx = Z.x[i] - x;
+  const dz = Z.z[i] - z;
   if (Z.mode[i] === MOVE) Z.ph[i] += (Math.sqrt(dx * dx + dz * dz) * TAU) / T.stride;
   else if (Z.mode[i] === IDLE) Z.mt[i] += dt;
 }
