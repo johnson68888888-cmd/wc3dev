@@ -224,6 +224,9 @@ ON[E.nightFall] = (_x, _y, _z, k) =>
     k >= WAVES ? '最后的长夜降临了……' : `夜幕降临：尸群更快更凶，视野缩小${eliteCount(k) ? '，精英混在尸潮里' : ''}`,
     'warn',
   );
+ON[E.finalAssault] = (_x, _y, _z, n) => {
+  if (n > 0) msg(`地图上所有沉睡的僵尸（${n} 只，含未清剿的营地）一齐苏醒，向基地发起总攻！`, 'warn');
+};
 ON[E.dawn] = () => msg('天亮了，尸潮退去：趁白天去清剿野怪营地', 'good');
 
 /** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */

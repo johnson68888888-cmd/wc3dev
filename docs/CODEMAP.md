@@ -270,7 +270,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/building-view.ts` building instances following sim state (construction, turret, smoke, fire); LAYOUT redraws.
 - `games/bastion3d/src/buildings.ts` building store: Building type, placement, sawmills, territory, damage, destruction.
 - `games/bastion3d/src/camps.ts` neutral camps: placed on a new map with their sleeping guards (tier by distance); the hero picks up dropped items.
-- `games/bastion3d/src/camps.test.ts` Vitest: camp placement and tiers, tougher guards, the leash home, clearing rewards, item pickup.
+- `games/bastion3d/src/camps.test.ts` Vitest: camp placement and tiers, tougher guards, the leash home, clearing rewards, item pickup, the final all-out assault.
 - `games/bastion3d/src/camera.ts` RTS camera (CAM: pan / zoom / rotate / shake / focus), input, ground picking, toScreen, inView.
 - `games/bastion3d/src/combat.test.ts` Vitest: towers, ballista, rangers, sniper, dormant waking, infection, training, defeat.
 - `games/bastion3d/src/combat-stats.ts` WC3 combat stats: crit odds and rolled shots, evasion of zombie blows (armor in uDamage).
@@ -286,7 +286,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: gaits per kind for crowdPosition, skin, veins, eyes, rim.
-- `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs).
+- `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
+- `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
 - `games/bastion3d/src/fatty-model.ts` fatty zombie figure and its wide rig pivots (FPIV).
 - `games/bastion3d/src/hero.test.ts` Vitest: one hero, fall and revive, xp and levels, shopping, potions and slots, save.
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items.
@@ -439,10 +440,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/weather-view.ts` weather of the map: rain / snow fall around the camera target, fog density, snow and wet uniforms.
 - `games/bastion3d/src/waters.ts` sea side and lakes of a new map, beds sinking from the shore, inland distance to the sea.
 - `games/bastion3d/src/waves.test.ts` Wave rules: size by difficulty, mix, sides and spawn edge, the warning, final wave with the boss, victory.
-- `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival.
+- `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival, the final wave waking every sleeper.
 - `games/bastion3d/src/wind.ts` wind sway offset shared by the tree and grass shaders (WIND look in data/terrain.ts).
 - `games/bastion3d/src/world.ts` map view: rebuilds terrain, splat, forest, grass, ground textures, minimap on a new map.
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, camp guards walking home, attacks (elite / night power), separation, sliding movement.
+- `games/bastion3d/src/zombie-elite-models.ts` ranked figures on the human rig: camp chieftain (horns, bone cage, hides, bone club) and night elite runner (flayed, bone plates, forearm blades); RANK_COL, spike.
+- `games/bastion3d/src/zombie-brute-models.ts` ranked fatty figures: camp butcher brute (iron collar, chains, apron, cleaver, bone crown) and night champion (spiked hump, open belly, tumours, horns, shackles).
 - `games/bastion3d/src/zombie-view.ts` zombie crowds (near / far LOD), blob shadows, health bars.
 - `games/bastion3d/src/zombies.ts` zombie store (core packed SoA, ZSTATE), spatial queries, damage and waking, empowered elites and guards (zEmpower, zPow).
 - `games/bastion3d/vite.config.ts` Shared single-file build config.
