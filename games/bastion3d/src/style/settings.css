@@ -1,14 +1,17 @@
-/* Settings popover under the top bar's 设置 button. */
+/* Settings popover under the top bar's 设置 button: tabs, choice rows, volume sliders, key list. */
 #prefs {
   inset: auto;
   top: 52px;
   right: 8px;
+  width: min(420px, calc(100vw - 16px));
+  max-height: calc(100vh - 70px);
+  overflow: auto;
   margin: 0;
   padding: 10px 14px;
   color: var(--bone);
   border: 0;
   h4 {
-    margin: 0 0 8px;
+    margin: 10px 0 4px;
     color: var(--trim);
     font-weight: 600;
   }
@@ -21,5 +24,59 @@
   }
   input {
     accent-color: var(--ember);
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+    button {
+      flex: 1;
+      padding: 5px 0;
+    }
+    [aria-selected="true"] {
+      color: var(--on-ember);
+      background: var(--ember);
+    }
+  }
+  .pane {
+    display: grid;
+    gap: 6px;
+  }
+  .pick legend {
+    width: 4.5em;
+  }
+  .note {
+    margin: 4px 0;
+    color: var(--bone-dim);
+    font-size: 12px;
+  }
+  .vol {
+    span {
+      width: 6em;
+    }
+    input {
+      flex: 1;
+    }
+    b {
+      width: 2.5em;
+      text-align: right;
+    }
+  }
+  .keys {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+    label {
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .key {
+      min-width: 5.5em;
+      padding: 3px 6px;
+    }
+    .key[aria-pressed="true"] {
+      color: var(--on-ember);
+      background: var(--ember);
+    }
   }
 }

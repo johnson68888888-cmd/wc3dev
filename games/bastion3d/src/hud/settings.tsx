@@ -1,35 +1,164 @@
-// Settings popover on the top bar: floating combat text switches (white hit numbers, big red crits).
+// Top bar 设置 popover in four tabs: graphics preset, interface (health bars, loot beams, combat text), volumes, keys.
+import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
+import { QUALITY } from '../data/quality.ts';
+import { GFX, HP_BARS, VOLUME_STEP, VOLUMES } from '../data/settings.ts';
 import { PREFS, type Prefs, setPref } from '../prefs.ts';
-import { refresh } from './state.ts';
+import { setGfx } from '../render.ts';
+import { Snd } from '../sound.ts';
+import { KeyList, stopKeyWait } from './settings-keys.tsx';
+import { pressed, refresh } from './state.ts';
+
+const TABS = [
+  ['gfx', '画面'],
+  ['ui', '界面'],
+  ['sound', '声音'],
+  ['keys', '按键'],
+] as const;
+type Tab = (typeof TABS)[number][0];
+const tab = signal<Tab>('gfx');
 
 const SWITCHES: readonly [keyof Prefs, string][] = [
   ['dmgText', '伤害数字（白字，含闪避）'],
   ['critText', '暴击数字（大红字）'],
 ];
+/** 掉落光柱 choices: the lowest grade that still gets a beam ('蓝+': blue and better). */
+const LOOT = QUALITY.map((q, i) => ({
+  key: i,
+  name: i === 0 ? '全部' : `${q.name[0]}${i < QUALITY.length - 1 ? '+' : ''}`,
+}));
+
+/** One row of exclusive choices (lobby `.pick` look); `data-pref="name:value"` for tests. */
+function Pick<T extends string | number>(p: {
+  name: keyof Prefs;
+  label: string;
+  rows: readonly { key: T; name: string }[];
+  now: T;
+  set: (v: T) => void;
+}): JSX.Element {
+  return (
+    <fieldset class="pick" aria-label={p.label}>
+      <legend>{p.label}</legend>
+      {p.rows.map((r) => (
+        <button
+          type="button"
+          class="bev"
+          key={r.key}
+          data-pref={`${p.name}:${r.key}`}
+          aria-pressed={pressed(p.now === r.key)}
+          onClick={() => {
+            p.set(r.key);
+            refresh();
+          }}
+        >
+          {r.name}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+function GfxTab(): JSX.Element {
+  return (
+    <>
+      <Pick
+        name="gfx"
+        label="画质"
+        rows={GFX}
+        now={PREFS.gfx}
+        set={(v) => {
+          setPref('gfx', v);
+          setGfx(v);
+        }}
+      />
+      <p class="note">自动：按帧率自动调整分辨率和阴影、植被细节。其他档位固定不变。</p>
+    </>
+  );
+}
+
+function UiTab(): JSX.Element {
+  return (
+    <>
+      <Pick name="hpBars" label="血条" rows={HP_BARS} now={PREFS.hpBars} set={(v) => setPref('hpBars', v)} />
+      <Pick name="lootMin" label="掉落光柱" rows={LOOT} now={PREFS.lootMin} set={(v) => setPref('lootMin', v)} />
+      <p class="note">低于所选品质的掉落不显示光柱（白、绿、蓝、紫、橙从低到高）。</p>
+      <h4>伤害飘字</h4>
+      {SWITCHES.map(([k, label]) => (
+        <label key={k}>
+          <input
+            type="checkbox"
+            data-pref={k}
+            checked={PREFS[k] as boolean}
+            onChange={(e) => {
+              setPref(k, e.currentTarget.checked);
+              refresh();
+            }}
+          />
+          {label}
+        </label>
+      ))}
+    </>
+  );
+}
+
+function SoundTab(): JSX.Element {
+  return (
+    <>
+      {VOLUMES.map((v) => (
+        <label key={v.bus} class="vol">
+          <span>{v.name}</span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={VOLUME_STEP}
+            value={PREFS[v.pref]}
+            data-pref={v.pref}
+            onInput={(e) => {
+              const x = Number(e.currentTarget.value);
+              setPref(v.pref, x);
+              Snd.setVolume(v.bus, x);
+              refresh();
+            }}
+          />
+          <b class="num">{Math.round(PREFS[v.pref] * 100)}</b>
+        </label>
+      ))}
+      <p class="note">声音开关在顶栏「声音」按钮。</p>
+    </>
+  );
+}
+
+const PANES: Record<Tab, () => JSX.Element> = { gfx: GfxTab, ui: UiTab, sound: SoundTab, keys: KeyList };
 
 export function Settings(): JSX.Element {
+  const Pane = PANES[tab.value];
   return (
     <>
       <button type="button" class="tbtn bev" popovertarget="prefs" id="prefs-btn">
         设置
       </button>
-      <div id="prefs" popover="auto" class="prefs frame">
-        <h4>伤害飘字</h4>
-        {SWITCHES.map(([k, label]) => (
-          <label key={k}>
-            <input
-              type="checkbox"
-              data-pref={k}
-              checked={PREFS[k]}
-              onChange={(e) => {
-                setPref(k, e.currentTarget.checked);
-                refresh();
+      <div id="prefs" popover="auto" class="prefs frame" onToggle={stopKeyWait}>
+        <div class="tabs" role="tablist">
+          {TABS.map(([k, name]) => (
+            <button
+              type="button"
+              role="tab"
+              class="bev"
+              key={k}
+              data-tab={k}
+              aria-selected={pressed(tab.value === k)}
+              onClick={() => {
+                tab.value = k;
               }}
-            />
-            {label}
-          </label>
-        ))}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div class="pane" role="tabpanel">
+          <Pane />
+        </div>
       </div>
     </>
   );

@@ -1,10 +1,10 @@
-// Action map: every action's keyboard, mouse and touch triggers in one table (handlers in controls.ts).
+// Default action map: each action's keyboard, mouse and touch triggers (handlers: controls.ts, rebinding: keymap.ts).
 import type { Bindings, KeyTrigger } from '@wc3dev/input';
 
 const digits = (mod: '' | 'Ctrl+'): KeyTrigger[] =>
   [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `key:${mod}Digit${n}` as const);
 
-export const BINDINGS = {
+export const BINDING_DEFAULTS = {
   // map pointer
   point: ['mouse:left:press', 'touch:press'],
   select: ['mouse:left:tap', 'touch:tap'],

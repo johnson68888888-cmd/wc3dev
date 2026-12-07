@@ -1,0 +1,84 @@
+// Settings menu choices: graphics presets, health bar modes, volume buses, rebindable key slots.
+import type { SfxBus } from '@wc3dev/sfx';
+import type { BINDING_DEFAULTS } from './bindings.ts';
+import { SKILL, SKILL_KEYS } from './skills.ts';
+
+/** Graphics presets: a fixed render scale and DETAIL level (data/view.ts), or adaptive (`auto`, no step). A preset
+ *  holds the best quality-ladder step at least as cheap as its step (packages/render `pinStep`). */
+export const GFX = [
+  { key: 'auto', name: '自动' },
+  { key: 'ultra', name: '极致', step: { ratio: 2, detail: 0 } },
+  { key: 'high', name: '高', step: { ratio: 1, detail: 0 } },
+  { key: 'mid', name: '中', step: { ratio: 0.85, detail: 1 } },
+  { key: 'low', name: '低', step: { ratio: 0.6, detail: 2 } },
+] as const satisfies readonly { key: string; name: string; step?: { ratio: number; detail: number } }[];
+export type GfxKey = (typeof GFX)[number]['key'];
+
+/** Health bars over units: hurt ones only (recently hit zombies, damaged soldiers / buildings), all, or the hero's.
+ *  Selected buildings show theirs in every mode. */
+export const HP_BARS = [
+  { key: 'hurt', name: '受伤才显示' },
+  { key: 'always', name: '总是显示' },
+  { key: 'hero', name: '只显示英雄' },
+] as const satisfies readonly { key: string; name: string }[];
+export type HpBarKey = (typeof HP_BARS)[number]['key'];
+
+/** Volume sliders: sfx bus, the pref that keeps it, label; 0–100 % in `VOLUME_STEP` steps. */
+export const VOLUMES = [
+  { bus: 'master', pref: 'volMaster', name: '总音量' },
+  { bus: 'fx', pref: 'volFx', name: '音效' },
+  { bus: 'ambient', pref: 'volAmbient', name: '环境（风声）' },
+] as const satisfies readonly { bus: SfxBus; pref: string; name: string }[];
+export const VOLUME_STEP = 0.05;
+
+type Action = keyof typeof BINDING_DEFAULTS;
+/** Keys the player can rebind: the nth key of an action. Every other key in the action map (digits, Esc, Shift,
+ *  Ctrl+digits, Backspace) is fixed, and modifier / system keys can never be bound. */
+export const KEY_SLOTS: readonly KeySlot[] = [
+  { action: 'move', n: 0, name: '移动' },
+  { action: 'attack', n: 0, name: '攻击' },
+  { action: 'stop', n: 0, name: '停止' },
+  { action: 'hold', n: 0, name: '保持' },
+  { action: 'patrol', n: 0, name: '巡逻' },
+  { action: 'buildMenu', n: 0, name: '建造菜单' },
+  { action: 'train', n: 0, name: '训练第一种士兵' },
+  { action: 'train', n: 1, name: '训练第二种士兵' },
+  { action: 'repair', n: 0, name: '修理' },
+  { action: 'upgrade', n: 0, name: '升级' },
+  { action: 'demolish', n: 0, name: '拆除' },
+  ...SKILL_KEYS.map((k, n) => ({ action: 'skill' as const, n, name: `技能：${SKILL[k].name}` })),
+  { action: 'learnMenu', n: 0, name: '学习技能 / 天赋' },
+  { action: 'camUp', n: 0, name: '镜头上移' },
+  { action: 'camDown', n: 0, name: '镜头下移' },
+  { action: 'camLeft', n: 0, name: '镜头左移' },
+  { action: 'camRight', n: 0, name: '镜头右移' },
+  { action: 'camRotLeft', n: 0, name: '镜头左转' },
+  { action: 'camRotRight', n: 0, name: '镜头右转' },
+  { action: 'home', n: 0, name: '回到指挥中心' },
+  { action: 'focusSelection', n: 0, name: '镜头对准选中' },
+  { action: 'callWave', n: 0, name: '提前来袭' },
+  { action: 'pause', n: 0, name: '暂停' },
+  { action: 'quickSave', n: 0, name: '存档' },
+  { action: 'quickLoad', n: 0, name: '读档' },
+];
+export interface KeySlot {
+  action: Action;
+  n: number;
+  name: string;
+}
+/** Keys that never take a binding: modifiers, Esc (cancels a rebind), Tab / Enter (focus and buttons), Win / ⌘. */
+export const KEY_NEVER = [
+  'ShiftLeft',
+  'ShiftRight',
+  'ControlLeft',
+  'ControlRight',
+  'AltLeft',
+  'AltRight',
+  'MetaLeft',
+  'MetaRight',
+  'Escape',
+  'Tab',
+  'Enter',
+  'CapsLock',
+  'ContextMenu',
+] as const;

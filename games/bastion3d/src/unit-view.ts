@@ -12,6 +12,7 @@ import type { UnitKey } from './data/units.ts';
 import { UNIT_VIEW } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
 import { groundY } from './heights.ts';
+import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { sel, selZombieRow } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
@@ -140,6 +141,7 @@ function uDraw(s: Soldier, a: number, lag: number): void {
   m.b = t[2];
   cr.add();
   if (!s.alive) return;
-  if (s.hp < s.def.hp) hpPush(x, y + UNIT_VIEW.barY, z, UNIT_VIEW.barW, s.hp / s.def.hp);
+  if (PREFS.hpBars === 'always' || (PREFS.hpBars === 'hero' ? s.def.hero : s.hp < s.def.hp))
+    hpPush(x, y + UNIT_VIEW.barY, z, UNIT_VIEW.barW, s.hp / s.def.hp);
   if (sel.units.has(s)) ring(x, z, 1);
 }

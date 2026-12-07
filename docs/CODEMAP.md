@@ -238,6 +238,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/e2e/panels.spec.ts` Playwright: soldier stats, unit grid clicks, clicking a zombie shows its panel.
 - `games/bastion3d/e2e/view.ts` e2e helpers: open paused with the camera settled, project world points to the screen.
 - `games/bastion3d/e2e/determinism.spec.ts` Playwright: same seed + commands give the same state hash; replaying the command log reproduces a game.
+- `games/bastion3d/e2e/settings.spec.ts` Playwright: 设置 popover: key rebinding (swap, card label, new key orders, kept), graphics presets, health bars, volumes.
 - `games/bastion3d/e2e/save.spec.ts` Playwright: K saves to IndexedDB, L loads, the menu offers to continue after a reload.
 - `games/bastion3d/src/altar-model.ts` hero altar model (Kit): dais, glowing runes, brazier, obelisks, banners.
 - `games/bastion3d/src/anim-mode.ts` ANIM: soldier / zombie animation modes, shared by the sim stores and the crowd shader.
@@ -282,7 +283,9 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/skill-text.ts` skill and talent descriptions from data/skills.ts.
 - `games/bastion3d/src/hud/card-cmd.ts` command card button type (CardCmd, CardPage).
 - `games/bastion3d/src/soldier-models.ts` soldier figures: ranger, sniper (shared faction look).
-- `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
+- `games/bastion3d/src/data/bindings.ts` default action map: each action's keyboard, mouse and touch triggers.
+- `games/bastion3d/src/data/quality.ts` loot quality grades (QUALITY: white to orange), lowest first.
+- `games/bastion3d/src/data/settings.ts` settings choices: graphics presets (GFX), health bar modes, volume buses, rebindable key slots.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrades, repair, tower / ballista shots (SHOTS), BLD_RULES.
 - `games/bastion3d/src/data/camps.ts` neutral camp numbers (CAMPS: count, spacing, leash, pickup range, tiers with guards, rewards and loot).
 - `games/bastion3d/src/data/event-fx.ts` event presentation: one effect recipe per sim event (EVENT_FX: blood, sparks, dust, debris, ring, flash, sound, shake), the picks between them (EVENT_PICK), timings (PRESENT).
@@ -328,7 +331,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, box select rectangle, touch placement confirm bar.
 - `games/bastion3d/src/hud/place-tip.tsx` placement tooltip next to the cursor (re-renders only on change).
 - `games/bastion3d/src/hud/screens.tsx` start menu (difficulty, map lobby, start, continue, keys) and end screen (again, other map).
-- `games/bastion3d/src/hud/settings.tsx` top bar 设置 popover: floating combat text switches.
+- `games/bastion3d/src/hud/settings.tsx` top bar 设置 popover: tabs for graphics preset, interface (health bars, loot beams, combat text), volumes, keys.
+- `games/bastion3d/src/hud/settings-keys.tsx` settings 按键 tab: click a key slot, press the new key; swaps, fixed keys, reset.
 - `games/bastion3d/src/hud/sel-panel.tsx` selection panel: building(s), soldiers, a zombie (portrait + details); idle help.
 - `games/bastion3d/src/hud/unit-panel.tsx` soldier stats, `GroupPanel` grid for soldiers or buildings, zombie panel.
 - `games/bastion3d/src/hud/command-card.tsx` WC3 4 × 3 command card (icon, hotkey, name, cost, tooltip), aiming hint.
@@ -354,8 +358,10 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/order-input.ts` orders from a screen point: right click (zombie → attack, ground → move), aimed orders.
 - `games/bastion3d/src/place.ts` building placement: ghost preview, wall lines, range ring, commit.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
-- `games/bastion3d/src/prefs.ts` player preferences in localStorage (floating text switches); parsePrefs over defaults.
-- `games/bastion3d/src/prefs.test.ts` Vitest: prefs parse over the defaults, broken storage falls back.
+- `games/bastion3d/src/prefs.ts` player preferences in localStorage (view only): combat text, graphics, health bars, loot beam filter, volumes, keys.
+- `games/bastion3d/src/keymap.ts` live action map (BINDINGS): defaults plus rebound keys, rebinding with swaps, reset.
+- `games/bastion3d/src/keymap.test.ts` Vitest: rebinding moves / swaps keys, refuses fixed keys, stored keys apply only without clashes.
+- `games/bastion3d/src/prefs.test.ts` Vitest: prefs parse over the defaults, invalid values fall back, loot beam filter.
 - `games/bastion3d/src/preview-worker.ts` lobby preview worker: lays a map spec out on its own grid copy, sends cells and levels back.
 - `games/bastion3d/src/projectiles.test.ts` Vitest: arrows follow a target whose row moved, never hit its row's next zombie.
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival, kill credit to the shooter.

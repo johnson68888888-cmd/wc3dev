@@ -7,6 +7,7 @@ muted, the audio context is suspended.
 ```ts
 new Sfx()
 sfx.on: boolean; sfx.toggle(): void
+sfx.volume: Record<SfxBus, number>; sfx.setVolume(bus: 'master' | 'fx' | 'ambient', v: number) // 0–1, any time
 sfx.thump(v = 1)     // footstep / impact
 sfx.twang(v = 0.4)   // bow string
 sfx.crash()          // collapsing building
