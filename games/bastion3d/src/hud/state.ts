@@ -3,6 +3,7 @@ import { signal } from '@preact/signals';
 import type { PointOrder } from '@wc3dev/rts/sim';
 import type { ComponentChildren } from 'preact';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
+import type { SkillKey } from '../data/skills.ts';
 import { HUD } from '../data/view.ts';
 import { TEST } from '../env.ts';
 
@@ -36,8 +37,12 @@ export const starting = signal(false);
 export const buildMenu = signal(false);
 /** The hero's inventory slot picked up to move (right click), or -1. */
 export const heldItem = signal(-1);
-/** an order waiting for its target: the next left click gives it, right click or Esc drops it */
-export const aim = signal<PointOrder | null>(null);
+/** What waits for a target click: a point order, or a hero skill aimed at a point. */
+export type Aim = PointOrder | SkillKey;
+/** an order or skill waiting for its target: the next left click gives it, right click or Esc drops it */
+export const aim = signal<Aim | null>(null);
+/** the hero's learn page is open: the skill keys learn instead of cast */
+export const learnMenu = signal(false);
 /** box select rectangle in screen px while dragging, else null */
 export const selBox = signal<{ x: number; y: number; w: number; h: number } | null>(null);
 /** touch placement confirm bar: null hidden; n = buildable footprints of a wall line, -1 for one building */

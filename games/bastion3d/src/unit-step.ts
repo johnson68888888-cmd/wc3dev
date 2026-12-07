@@ -11,6 +11,7 @@ import { nearestFree } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from './grid.ts';
 import { heroStep } from './hero.ts';
+import { auraRate, shotDmg, skillStep } from './hero-skills.ts';
 import type { ZombieId } from './ids.ts';
 import { fireProj } from './projectiles.ts';
 import { trainStep } from './train.ts';
@@ -27,6 +28,7 @@ export function uUpdate(dt: number): void {
     else if (s.alive) soldierStep(s, dt);
   }
   heroStep();
+  skillStep(dt);
   trainStep(dt);
 }
 
@@ -124,14 +126,14 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   s.mode = ANIM.attack;
   if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= SOLDIER.aimTol) return;
   const sniper = s.def.key === 'sniper';
-  s.cd = rearm(s.cd, s.def.rate, dt);
+  s.cd = rearm(s.cd, s.def.rate * auraRate(s), dt);
   s.shotT = 0;
   const sx = Math.sin(s.yaw);
   const sz = Math.cos(s.yaw);
   const y = SOLDIER.shotY;
   const m = SOLDIER.muzzle;
   const f = SOLDIER.flashAhead;
-  fireProj(s.x + sx * m, y, s.z + sz * m, zi, s.def.dmg, sniper ? SOLDIER.sniperShot : SOLDIER.arrow, s.slot);
+  fireProj(s.x + sx * m, y, s.z + sz * m, zi, shotDmg(s), sniper ? SOLDIER.sniperShot : SOLDIER.arrow, s.slot);
   if (sniper) EV.emit(E.sniperShot, s.x + sx * f, y, s.z + sz * f);
 }
 

@@ -10,20 +10,9 @@ import { ZT, ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { heroUnit } from './hero.ts';
 import { loadGame, saveGame } from './save.ts';
-import { findSpot, freshGame, runSim } from './test-fixtures.ts';
+import { findSpot, freshGame, runSim, withHero } from './test-fixtures.ts';
 import { SOL, uDamage } from './units.ts';
 import { zKill, zSpawn } from './zombies.ts';
-
-/** A game with a finished altar and its hero summoned. */
-function withHero() {
-  freshGame();
-  const altar = placeBuilding('altar', ...findSpot('altar'), true);
-  expect(command({ t: 'train', id: altar.id, unit: 'hero' })).toBe('');
-  runSim(UDEF.hero.bt + 0.5);
-  const hero = heroUnit();
-  if (!hero) throw new Error('no hero');
-  return { altar, hero };
-}
 
 test('one hero: a second summon is refused, at this altar or another, until it falls', () => {
   const { altar, hero } = withHero();

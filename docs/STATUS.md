@@ -50,7 +50,12 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   preview laid out in `preview-worker.ts`. Hero: the altar (`BDEF.altar`, `trains` / `shop` fields drive the
   card) summons one 守夜人 (`train.ts`: one alive or queued, cheaper revival); `hero.ts` derives its def from level
   and items (`heroDef`), levels from kills nearby, and runs the 6-slot inventory (buy / sell near an altar, use,
-  move; `data/items.ts`); `G.hero` is saved. Next: more heroes or hero abilities, static glTF model import.
+  move; `data/items.ts`); `G.hero` is saved. Skills (`hero-skills.ts`, `data/skills.ts`): a point per level, four
+  skills of 3 levels (pierce line, flare patch with slow, aura, crit passive on the `hero` rng stream), the ultimate
+  (dawn: damage, stun via zombie `stun` / `slow` columns, heal) learnt by level, talent pairs at 3 / 5 / 7 / 9;
+  cooldowns only, no mana; `learn` / `talent` / `cast` commands, `heroCast` / `heroLearn` / `talentPick` /
+  `flareBurn` events; the card shows cast buttons and a learn page (`hud/hero-card.ts`). Next: more heroes, static
+  glTF model import.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`
@@ -119,6 +124,9 @@ and boxes the doubles it passes: these numbers are an upper bound; steady state 
 
 ## Known issues / notes
 
+- Packed stores stay fast-property objects in V8 only while nothing is added to them after `createPacked`: an extra
+  `Object.assign` property on the zombie store (with two more columns) turned it into a dictionary and doubled the
+  siege step. Keep counters beside the store (`Z_IDS`, `SOL_IDS`).
 - Tried and not adopted (slower or no gain; numbers in `git log`): a slide helper shared by zombies and soldiers
   (a scratch object: ~6 % slower step; any call in zombie `move` made V8 stop inlining it: 36–90 KB per step),
   incremental flow field, pair-once separation, 1 m hash cells, Float32 hash copies, minimap batching.

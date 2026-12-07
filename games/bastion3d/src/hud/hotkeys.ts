@@ -2,6 +2,7 @@
 import { keyLabel } from '@wc3dev/input';
 import { BINDINGS } from '../data/bindings.ts';
 import { BDEF, BUILD_ORDER, type BuildingKey } from '../data/buildings.ts';
+import { SKILL, SKILL_KEYS } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
 
 /** Key-cap name of an action's first key ('' when it has none). */
@@ -10,6 +11,8 @@ export const buildKey = (k: BuildingKey): string =>
   keyLabel(BINDINGS, 'build', (BUILD_ORDER as readonly BuildingKey[]).indexOf(k));
 /** Key of the nth unit a building trains. */
 export const trainKey = (n: number): string => keyLabel(BINDINGS, 'train', n);
+/** Key of hero skill n (SKILL_KEYS order). */
+export const skillHotkey = (n: number): string => keyLabel(BINDINGS, 'skill', n);
 /** Key of control group n (0-based). */
 export const groupKey = (n: number): string => keyLabel(BINDINGS, 'group', n);
 /** Range of the build keys, as '1–7'. */
@@ -66,5 +69,6 @@ export const commandHelp = [
   `士兵：${list(ORDER_KEYS)}`,
   list(COMMANDS),
   `兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
+  `英雄：${SKILL_KEYS.map((k, i) => `${skillHotkey(i)} ${SKILL[k].name}`).join(' ')} · ${hotkey('learnMenu')} 学习技能 / 天赋`,
   list(GAME_KEYS),
 ].join(' · ');

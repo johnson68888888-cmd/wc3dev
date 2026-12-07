@@ -7,10 +7,12 @@ import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from '.
 import { HERO } from './data/hero.ts';
 import { IDEF } from './data/items.ts';
 import { FOREST, GROVES, RELIEF, WATER_GEN } from './data/map.ts';
+import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { DAMAGE_FX } from './data/view.ts';
 import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 import { itemTip } from './hud/describe.ts';
+import { skillTip, talentTip } from './hud/skill-text.ts';
 
 const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
 
@@ -140,4 +142,23 @@ test('DESIGN.md map rules match the map tables', () => {
   expect(md).toContain(`营地 ${FOREST.clearR} 米内没有树，${GROVES.r} 米处有 ${GROVES.count} 片保底树林`);
   expect(md).toContain(`湖泊（只在低地、营地 ${WATER_GEN.lakeClear} 米外）`);
   expect(md).toContain(`每层高 ${RELIEF.step} 米，营地 ${RELIEF.campR} 米内保持低地`);
+});
+
+test('DESIGN.md hero skill and talent tables match SKILL / TALENTS', () => {
+  const skills = table('英雄技能');
+  for (const k of SKILL_KEYS) {
+    const d = SKILL[k];
+    const [, learn, effect] = row(skills, d.name);
+    expect(learn).toBe(`${'ult' in d ? '自动领悟' : '技能点'}，${d.learnAt.join(' / ')} 级`);
+    expect(effect).toBe(skillTip(k));
+  }
+  expect(skills.length).toBe(SKILL_KEYS.length);
+  const talents = table('天赋');
+  for (const t of TALENTS) {
+    const [, a, b] = row(talents, `${t.at} 级`);
+    expect([a, b]).toEqual(t.picks.map((p) => `${p.name}：${talentTip(p)}`));
+  }
+  expect(md).toContain(`达到 ${SKILL.dawn.learnAt[0]} 级时自动领悟，${SKILL.dawn.learnAt[1]} 级时自动强化`);
+  expect(md).toContain(`最高 ${HERO.maxLevel} 级共 ${HERO.maxLevel} 点`);
+  expect(md).toContain(`到 ${TALENTS.map((t) => t.at).join('、')} 级时各解锁一层天赋`);
 });

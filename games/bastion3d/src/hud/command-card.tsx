@@ -3,7 +3,9 @@
 import type { JSX } from 'preact';
 import { input } from '../camera.ts';
 import { costText } from '../cost-text.ts';
-import { type CardCmd, cardPage } from './card-pages.ts';
+import { SKILL, type SkillKey } from '../data/skills.ts';
+import type { CardCmd } from './card-cmd.ts';
+import { cardPage } from './card-pages.ts';
 import { hotkey } from './hotkeys.ts';
 import { Icon } from './icons.tsx';
 import { Act } from './parts.tsx';
@@ -52,11 +54,14 @@ function CardButton({ c }: { c: CardCmd }): JSX.Element {
 function AimHint(): JSX.Element | null {
   const kind = aim.value;
   if (!kind) return null;
+  const what = kind in SKILL ? `施放「${SKILL[kind as SkillKey].name}」` : '下令';
   const where = kind === 'attack' ? '地面或僵尸' : '地面';
   const cancel = input.pointer.touch ? '' : `，右键 / ${hotkey('cancel')} 取消`;
   return (
     <div class="aim-hint">
-      点击{where}下令{cancel}
+      点击{where}
+      {what}
+      {cancel}
     </div>
   );
 }

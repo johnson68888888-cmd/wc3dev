@@ -1,14 +1,17 @@
 // Helpers for the Node rule tests: a quiet fresh game, stepping, free spots near a point, wall rings.
 import { TAU } from '@wc3dev/core';
 import { type Building, footprint, placeBuilding, placeCheck } from './buildings.ts';
+import { command } from './commands.ts';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
+import { UDEF } from './data/units.ts';
 import { EV } from './events.ts';
 import { computeFlow, nearestFree } from './flow.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock, HALF, N } from './grid.ts';
+import { heroUnit } from './hero.ts';
 import { SIM_HZ, simStep } from './sim.ts';
-import { SOL } from './units.ts';
+import { SOL, type Soldier } from './units.ts';
 import { Z } from './zombies.ts';
 
 const STEP = 1 / SIM_HZ;
@@ -83,4 +86,15 @@ export function wallRing(
       out.push(placeBuilding(key, x - HALF + 0.5, z - HALF + 0.5, true));
     }
   return out;
+}
+
+/** A fresh game with a finished altar and its hero summoned. */
+export function withHero(): { altar: Building; hero: Soldier } {
+  freshGame();
+  const altar = placeBuilding('altar', ...findSpot('altar'), true);
+  if (command({ t: 'train', id: altar.id, unit: 'hero' })) throw new Error('summon refused');
+  runSim(UDEF.hero.bt + 0.5);
+  const hero = heroUnit();
+  if (!hero) throw new Error('no hero');
+  return { altar, hero };
 }

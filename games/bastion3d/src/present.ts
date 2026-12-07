@@ -6,6 +6,7 @@ import { BLD_RULES } from './data/buildings.ts';
 import { EVENT_FX, EVENT_PICK, type FxRecipe, PRESENT } from './data/event-fx.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
 import { IDEF } from './data/items.ts';
+import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { TEST } from './env.ts';
@@ -81,6 +82,29 @@ ON[E.itemTrade] = (x, y, z, item, bought) => {
   play(EVENT_FX.itemTrade, x, y, z);
   msg(`${bought ? '购买' : '出售'}了${IDEF[ITEM_KEYS[item]].name}`);
 };
+ON[E.heroCast] = (x, _y, z, _lv, k) => {
+  const key = SKILL_KEYS[k];
+  if (key === 'pierce') pierceTrail(x, z);
+  else if (key === 'flare') play(EVENT_FX.flareCast, x, 0, z, G.hero.zones.at(-1)?.r ?? 1);
+  else play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
+};
+ON[E.flareBurn] = (x, _y, z, r) => {
+  const a = R() * Math.PI * 2;
+  const d = Math.sqrt(R()) * r;
+  play(EVENT_FX.flareBurn, x + Math.cos(a) * d, 0, z + Math.sin(a) * d);
+};
+ON[E.heroLearn] = (x, y, z, lv, k) => {
+  const d = SKILL[SKILL_KEYS[k]];
+  play(EVENT_FX.heroLearn, x, y, z);
+  msg(
+    'ult' in d ? `${UDEF.hero.name}领悟了终极技能「${d.name}」（${lv} 级）` : `学会了「${d.name}」（${lv} 级）`,
+    'good',
+  );
+};
+ON[E.talentPick] = (x, y, z, pick, tier) => {
+  play(EVENT_FX.heroLearn, x, y, z);
+  msg(`获得天赋「${TALENTS[tier].picks[pick].name}」`, 'good');
+};
 ON[E.projFired] = (_x, _y, _z, scale) =>
   Snd.twang(scale > EVENT_PICK.twang.bigScale ? EVENT_PICK.twang.big : EVENT_PICK.twang.small);
 ON[E.splash] = (x, _y, z, r) => play(EVENT_FX.splash, x, 0, z, r);
@@ -146,6 +170,15 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
   const cc = BLD.find((b) => b.def.key === 'cc');
   if (cc) play(EVENT_FX.ccFall, cc.x, 0, cc.z);
 };
+
+/** Sparks along the pierce arrow's line, from the hero to its end (x, z). */
+function pierceTrail(x: number, z: number): void {
+  const n = EVENT_PICK.pierceDots;
+  const hx = G.hero.x;
+  const hz = G.hero.z;
+  play(EVENT_FX.pierceCast, hx, 0, hz);
+  for (let k = 1; k <= n; k++) play(EVENT_FX.pierceTrail, hx + ((x - hx) * k) / n, 0, hz + ((z - hz) * k) / n);
+}
 
 /** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */
 export function presentEvents(): void {

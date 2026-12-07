@@ -3,6 +3,7 @@ import { ECO_TICK, FIRST_WAVE, START, WAVES } from './data/game.ts';
 import { HERO } from './data/hero.ts';
 import type { ItemKey } from './data/items.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
+import { SKILL_KEYS, type SkillKey, TALENTS } from './data/skills.ts';
 import { E, EV } from './events.ts';
 import type { ZombieId } from './ids.ts';
 import type { ZType } from './zombies.ts';
@@ -12,6 +13,16 @@ interface Spawn {
   side: number;
   type: ZType;
   t: number;
+}
+
+/** A burning patch: center, radius, damage per tick, s left, s to the next tick. */
+interface FlareZone {
+  x: number;
+  z: number;
+  r: number;
+  dmg: number;
+  left: number;
+  next: number;
 }
 
 /** The hero across lives (hero.ts): level, xp and items stay when it falls; `slot` is its SOL index while alive. */
@@ -26,6 +37,13 @@ function freshHero() {
     /** where it stands, for kill xp (zombies.ts) */
     x: 0,
     z: 0,
+    /** skill levels and cooldowns s (hero-skills.ts) */
+    skills: Object.fromEntries(SKILL_KEYS.map((k) => [k, 0])) as Record<SkillKey, number>,
+    cd: Object.fromEntries(SKILL_KEYS.map((k) => [k, 0])) as Record<SkillKey, number>,
+    /** the pick per talent tier (data/skills.ts TALENTS), -1 while not picked */
+    talents: TALENTS.map(() => -1),
+    /** burning patches of the flare skill */
+    zones: [] as FlareZone[],
   };
 }
 
