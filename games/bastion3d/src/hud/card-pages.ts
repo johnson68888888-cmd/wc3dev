@@ -156,8 +156,8 @@ function buildingPage(b: Building): CardPage {
     run: demolishSelected,
   };
   if (b.def.shop && b.done) {
-    const [a, c, d, e, f, g] = shopCmds();
-    return page([train[0], null, fix, demolish, a, c, d, e, f, g], BUILD);
+    const [a, ...rest] = shopCmds();
+    return page([train[0], a, fix, demolish, ...rest], BUILD);
   }
   return page([train[0], train[1], null, null, fix, upgrade, null, null, demolish], BUILD);
 }

@@ -163,6 +163,19 @@ export const HUD = {
   tipCursor: 18,
   groupJumpMs: 400,
 } as const;
+/** Floating combat text: at most `max` labels at once (the oldest is reused), each rising `rise` m/s for `life` s
+ *  (`critLife` for a crit), starting `y` m above the hit; only hits within `seenR` m of the view show. Successive
+ *  labels shift sideways in `fan` steps of `fanPx` px, so hits on one spot don't stack. */
+export const FLOAT_TEXT = {
+  max: 48,
+  rise: 1.4,
+  life: 0.8,
+  critLife: 1.2,
+  y: 0.4,
+  seenR: 2,
+  fan: 5,
+  fanPx: 10,
+} as const;
 /** Lobby: the preview is laid out once the settings rest for `previewWait` ms; the camp dot is `campDot` × the
  *  preview's width on each side of the centre. */
 export const LOBBY = { previewWait: 120, campDot: 0.02 } as const;
