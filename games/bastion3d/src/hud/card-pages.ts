@@ -108,7 +108,7 @@ function trainCmds(b: Building, n: number): CardCmd[] {
     .map((c) => ({ ...c, disabled: !!c.cost && short(c.cost) }));
 }
 
-/** The altar's shop: one button per item; it says why the hero can't buy it now. */
+/** The shop's card: one button per item; it says why the hero can't buy it now. */
 function shopCmds(): CardCmd[] {
   return SHOP_ORDER.map((k): CardCmd => {
     const it = IDEF[k];
@@ -156,8 +156,7 @@ function buildingPage(b: Building): CardPage {
     run: demolishSelected,
   };
   if (b.def.shop && b.done) {
-    const [a, ...rest] = shopCmds();
-    return page([train[0], a, fix, demolish, ...rest], BUILD);
+    return page([...shopCmds(), fix, demolish], BUILD);
   }
   return page([train[0], train[1], null, null, fix, upgrade, null, null, demolish], BUILD);
 }

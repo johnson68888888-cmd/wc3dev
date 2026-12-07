@@ -6,7 +6,7 @@ import { BINDINGS } from '../keymap.ts';
 import { buildKey, cameraHelp, commandHelp, groupKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
 
 test('one key per build-bar building and per trainable soldier', () => {
-  expect(BUILD_ORDER.map(buildKey)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+  expect(BUILD_ORDER.map(buildKey)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
   expect(BDEF.barracks.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X']);
   expect(BDEF.altar.trains.map((_, i) => trainKey(i))).toEqual(['Z']);
 });
@@ -14,7 +14,7 @@ test('one key per build-bar building and per trainable soldier', () => {
 test('control groups take the digits, building goes through the build menu key', () => {
   expect(BINDINGS.group.map((_, n) => groupKey(n)).join('')).toBe('123456789');
   expect(hotkey('groupSet')).toBe('Ctrl+1');
-  expect(commandHelp()).toContain(`${hotkey('buildMenu')} 然后 1–8 建造`);
+  expect(commandHelp()).toContain(`${hotkey('buildMenu')} 然后 1–9 建造`);
   expect(commandHelp()).toContain('Shift+1–9 加入编队');
   expect(commandHelp()).toContain('Ctrl+1–9 重设编队');
 });

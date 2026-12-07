@@ -13,7 +13,7 @@ export const HERO = {
   revive: 0.6,
   /** inventory slots */
   slots: 6,
-  /** the hero buys and sells within shopR m of an altar's edge; selling refunds `sell` of the price */
+  /** the hero buys and sells within shopR m of a shop's edge; selling refunds `sell` of the price */
   shopR: 6,
   sell: 0.5,
   /** the fallen hero's body lies this many s, then vanishes (it does not rise) */

@@ -1,4 +1,4 @@
-// Items the altar sells to the hero: equipment bonuses while carried, potions used up. Balance changes go here.
+// Items the shop sells to the hero: equipment bonuses while carried, potions used up. Balance changes go here.
 import { withKeys } from '@wc3dev/core';
 
 /** Stat bonuses of a carried item (rate multiplies seconds per shot; crit, evade add odds); heal: a potion, used up
@@ -29,5 +29,5 @@ const TABLE = {
 } as const satisfies Record<string, Omit<ItemDef, 'key'>>;
 export type ItemKey = keyof typeof TABLE;
 export const IDEF: Readonly<Record<ItemKey, ItemDef>> = withKeys(TABLE);
-/** Shop order on the altar's card. */
+/** Order on the shop's card. */
 export const SHOP_ORDER = Object.keys(TABLE) as ItemKey[];
