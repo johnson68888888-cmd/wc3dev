@@ -79,7 +79,14 @@ export function fxDecal(x: number, z: number, s: number): void {
   uploadItem(decalBorn, i);
 }
 
+/** More per-frame effect steps (skill-fx.ts), run before the flame batch is drawn so they can add flames. */
+const steps: ((dt: number) => void)[] = [];
+export function onFxStep(f: (dt: number) => void): void {
+  steps.push(f);
+}
+
 export function stepFx(dt: number): void {
+  for (const f of steps) f(dt);
   stepParticles(dt);
   hotRings.step(dt);
   dustRings.step(dt);
