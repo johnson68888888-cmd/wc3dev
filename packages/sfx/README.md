@@ -1,13 +1,17 @@
 # @wc3dev/sfx
 
-Synthesized sound effects with Web Audio (noise buffers, filters, oscillators); no audio files, no dependencies.
-Sound starts off; `toggle()` from a click turns it on (browsers need a user gesture). A soft wind bed plays while on;
-muted, the audio context is suspended.
+Synthesized sound effects, music and ambience with Web Audio (noise, filters, oscillators, synthetic reverb); no audio
+files. Sound starts off; `toggle()` from a click turns it on (browsers need a user gesture). A soft wind bed plays while
+on; muted, the audio context is suspended. Music and ambience are scheduled ahead on the audio clock by their own seeded
+random stream, so they never touch a simulation.
 
 ```ts
 new Sfx()
 sfx.on: boolean; sfx.toggle(): void
-sfx.volume: Record<SfxBus, number>; sfx.setVolume(bus: 'master' | 'fx' | 'ambient', v: number) // 0–1, any time
+sfx.volume: Record<SfxBus, number>
+sfx.setVolume(bus: 'master' | 'fx' | 'ambient' | 'music', v: number) // 0–1, any time
+// music and ambience; repeats are ignored, changes crossfade; kept while muted
+sfx.setMood(music: 'none' | 'calm' | 'dark' | 'battle', ambience: 'none' | 'day' | 'night')
 sfx.thump(v = 1)     // footstep / impact
 sfx.twang(v = 0.4)   // bow string
 sfx.crash()          // collapsing building
@@ -22,4 +26,5 @@ import { Sfx } from '@wc3dev/sfx';
 export const Snd = new Sfx();
 button.onclick = () => Snd.toggle();
 Snd.thump(0.5);
+Snd.setMood('dark', 'night'); // every frame is fine
 ```

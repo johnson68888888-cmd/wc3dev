@@ -8,7 +8,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `tsconfig.json` strict, erasable syntax only, Preact JSX; `games/*/tsconfig.sim.json`: the sim without DOM / three.
 - `vitest.config.ts` tests · `vitest.bench.config.ts` `npm run bench` · `playwright.config.ts` e2e.
 - `e2e-utils.ts` Playwright helpers: distUrl, openGame, watchErrors, budgets, pipeline and sampled-texture checks (JS stack on a timeout).
-- `.github/workflows/ci.yml` every push: check + bench, build + Playwright on 4 machines (budget test alone, the rest in 3 groups of spec files); a newer push replaces the queued run.
+- `.github/workflows/ci.yml` PRs and main: the merge gate, check + bench + dist matches the build (≈ 1 min); a newer push replaces the queued run.
+- `.github/workflows/e2e.yml` main pushes (bursts collapse), daily and on demand: build + Playwright on 4 machines (budget test alone, the rest in 3 groups of spec files); a failure opens an `e2e-failure` issue, the next green run closes it.
 - `.github/workflows/pages.yml` push to main: publishes `dist/` games + a generated index page to GitHub Pages.
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
 - `scripts/browser.ts` Chromium launch settings (software WebGL) shared by Playwright and the measuring scripts.
@@ -197,9 +198,19 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/rts/src/grid-regions.ts` connected regions of non-solid cells: reachability before a search; labelPatches (equal-key patches).
 - `packages/sfx/README.md` @wc3dev/sfx API and example.
 - `packages/sfx/package.json` @wc3dev/sfx package manifest.
+- `packages/sfx/src/ambience.ts` Ambience: birdsong by day, crickets and an owl at night, scheduled ahead, crossfaded.
+- `packages/sfx/src/fake-audio.ts` test double for AudioContext: records nodes, connections, starts / stops, automation.
 - `packages/sfx/src/index.ts` public API.
+- `packages/sfx/src/music-score.ts` music styles (calm / dark / battle): tempo, chords, layer patterns, motif, riser, climb, in MIDI notes.
+- `packages/sfx/src/music-voices.ts` music instruments: pads (warm / dark / strings / tremolo), pluck, basses (+ sub), staccato, leads, bell.
+- `packages/sfx/src/music-drums.ts` music percussion and impacts: drums + metal layer, hats, crash, riser, distorted braam, duck depths.
+- `packages/sfx/src/music.test.ts` Vitest: music / ambience notes well-formed and ahead of time, crossfades, mute stops, same notes each run.
+- `packages/sfx/src/music.ts` Music: schedules bars of the mood's style a little ahead, reverb + echo, crossfades moods.
+- `packages/sfx/src/rig.ts` convolution reverb from a synthetic decaying-noise impulse.
 - `packages/sfx/src/sfx.test.ts` Fake AudioContext: silent until toggled, rate limits, every effect's voices start and stop.
-- `packages/sfx/src/sfx.ts` Sfx: Web Audio synth (wind bed, thump, twang, crash, slam, groan, horn, roar), off until toggled.
+- `packages/sfx/src/sfx.ts` Sfx: Web Audio synth (wind bed, thump, twang, crash, slam, groan, horn, roar), buses, mood, off until toggled.
+- `packages/sfx/src/synth.ts` synth building blocks for the music: Rig routing (ducked tonal / straight hits), envelopes, oscillators, filters, noise.
+- `packages/sfx/src/soundtrack.ts` Soundtrack: music + ambience pumped by a timer while sound is on.
 
 ## games/_template
 New-game template: tiny coin-collecting game showing the full stack (sim / commands / events / WebGPU view / Preact HUD / input).
@@ -259,7 +270,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/building-view.ts` building instances following sim state (construction, turret, smoke, fire); LAYOUT redraws.
 - `games/bastion3d/src/buildings.ts` building store: Building type, placement, sawmills, territory, damage, destruction.
 - `games/bastion3d/src/camps.ts` neutral camps: placed on a new map with their sleeping guards (tier by distance); the hero picks up dropped items.
-- `games/bastion3d/src/camps.test.ts` Vitest: camp placement and tiers, tougher guards, the leash home, clearing rewards, item pickup.
+- `games/bastion3d/src/camps.test.ts` Vitest: camp placement and tiers, tougher guards, the leash home, clearing rewards, item pickup, the final all-out assault.
 - `games/bastion3d/src/camera.ts` RTS camera (CAM: pan / zoom / rotate / shake / focus), input, ground picking, toScreen, inView.
 - `games/bastion3d/src/combat.test.ts` Vitest: towers, ballista, rangers, sniper, dormant waking, infection, training, defeat.
 - `games/bastion3d/src/combat-stats.ts` WC3 combat stats: crit odds and rolled shots, evasion of zombie blows (armor in uDamage).
@@ -275,7 +286,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: gaits per kind for crowdPosition, skin, veins, eyes, rim.
-- `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs).
+- `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
+- `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
 - `games/bastion3d/src/fatty-model.ts` fatty zombie figure and its wide rig pivots (FPIV).
 - `games/bastion3d/src/hero.test.ts` Vitest: one hero, fall and revive, xp and levels, shopping, potions and slots, save.
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items.
@@ -360,6 +372,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/map-gen.ts` genMap: grid, sea, cliff levels, water, cliffs, ramps, stranded plateaus, heights, forest.
 - `games/bastion3d/src/map.test.ts` Vitest: every map size / seed is playable, same spec same forest, saves keep the map.
 - `games/bastion3d/src/materials.ts` shared materials (M): boss surfaces, triplanar surfaces (triMat); SURF_MAT: all surfaces in one.
+- `games/bastion3d/src/music-view.ts` soundtrack mood per frame from G.night and the boss: calm / dark / battle music, day / night ambience (view only).
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
 - `games/bastion3d/src/night.ts` day and night: dusk before each wave, dawn after it (never after the final one); elites and champions queued into night waves.
 - `games/bastion3d/src/night.test.ts` Vitest: dusk and dawn timing, faster and harder zombies, shorter sight, elites and champion drops.
@@ -428,10 +441,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/weather-view.ts` weather of the map: rain / snow fall around the camera target, fog density, snow and wet uniforms.
 - `games/bastion3d/src/waters.ts` sea side and lakes of a new map, beds sinking from the shore, inland distance to the sea.
 - `games/bastion3d/src/waves.test.ts` Wave rules: size by difficulty, mix, sides and spawn edge, the warning, final wave with the boss, victory.
-- `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival.
+- `games/bastion3d/src/waves.ts` waves: sleeping groups at start, wave clock, edge spawn queue, boss arrival, the final wave waking every sleeper.
 - `games/bastion3d/src/wind.ts` wind sway offset shared by the tree and grass shaders (WIND look in data/terrain.ts).
 - `games/bastion3d/src/world.ts` map view: rebuilds terrain, splat, forest, grass, ground textures, minimap on a new map.
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, camp guards walking home, attacks (elite / night power), separation, sliding movement.
+- `games/bastion3d/src/zombie-elite-models.ts` ranked figures on the human rig: camp chieftain (horns, bone cage, hides, bone club) and night elite runner (flayed, bone plates, forearm blades); RANK_COL, spike.
+- `games/bastion3d/src/zombie-brute-models.ts` ranked fatty figures: camp butcher brute (iron collar, chains, apron, cleaver, bone crown) and night champion (spiked hump, open belly, tumours, horns, shackles).
 - `games/bastion3d/src/zombie-view.ts` zombie crowds (near / far LOD), blob shadows, health bars.
 - `games/bastion3d/src/zombies.ts` zombie store (core packed SoA, ZSTATE), spatial queries, damage and waking, empowered elites and guards (zEmpower, zPow).
 - `games/bastion3d/vite.config.ts` Shared single-file build config.

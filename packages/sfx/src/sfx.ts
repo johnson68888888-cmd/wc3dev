@@ -1,10 +1,14 @@
 // Synthesized sound effects (Web Audio): thumps, bow twangs, crashes, groans, horn, boss slam and roar. Off by default.
+import type { AmbienceKind } from './ambience.ts';
+import type { MusicMood } from './music-score.ts';
+import { Soundtrack } from './soundtrack.ts';
+
 type Wave = OscillatorType;
 /** Envelope: attack seconds, peak gain, decay seconds. */
 type Env = readonly [a: number, peak: number, dec: number];
 
-/** Mixer buses: everything, the effects, the ambient wind bed. */
-export type SfxBus = 'master' | 'fx' | 'ambient';
+/** Mixer buses: everything, the effects, the ambient wind bed (and birds / crickets), the music. */
+export type SfxBus = 'master' | 'fx' | 'ambient' | 'music';
 /** Master gain at full volume (headroom for the compressor). */
 const MASTER = 0.7;
 
@@ -15,7 +19,9 @@ export class Sfx {
   private master: GainNode | null = null;
   private readonly bus: Partial<Record<Exclude<SfxBus, 'master'>, GainNode>> = {};
   /** Volume of each bus, 0–1; kept while muted and applied when the audio context starts. */
-  readonly volume: Record<SfxBus, number> = { master: 1, fx: 1, ambient: 1 };
+  readonly volume: Record<SfxBus, number> = { master: 1, fx: 1, ambient: 1, music: 1 };
+  private track: Soundtrack | null = null;
+  private mood: [MusicMood, AmbienceKind] = ['none', 'none'];
   private buf: AudioBuffer | null = null;
   private readonly last = new Map<string, number>();
 
@@ -25,7 +31,15 @@ export class Sfx {
     const c = this.ctx ?? this.init();
     this.on = !this.on;
     this.applyMaster();
+    this.track?.run(this.on);
     void (this.on ? c.resume() : c.suspend());
+  }
+
+  /** Music mood and ambience (view state only); kept while muted and applied when sound starts. */
+  setMood(music: MusicMood, ambience: AmbienceKind): void {
+    if (music === this.mood[0] && ambience === this.mood[1]) return;
+    this.mood = [music, ambience];
+    this.track?.set(music, ambience);
   }
 
   /** Sets one bus's volume (clamped to 0–1); works before sound is on. */
@@ -45,7 +59,7 @@ export class Sfx {
     this.master = c.createGain();
     this.master.gain.value = MASTER * this.volume.master;
     this.master.connect(c.createDynamicsCompressor()).connect(c.destination);
-    for (const k of ['fx', 'ambient'] as const) {
+    for (const k of ['fx', 'ambient', 'music'] as const) {
       const g = c.createGain();
       g.gain.value = this.volume[k];
       g.connect(this.master);
@@ -55,6 +69,8 @@ export class Sfx {
     const d = this.buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.wind(c);
+    this.track = new Soundtrack(c, this.bus.music as GainNode, this.bus.ambient as GainNode, this.buf);
+    this.track.set(...this.mood);
     return c;
   }
 

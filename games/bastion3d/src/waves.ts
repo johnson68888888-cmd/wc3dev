@@ -2,6 +2,7 @@
 
 import { hypot, rng, TAU } from '@wc3dev/core';
 import { DIRS4 } from '@wc3dev/rts/sim';
+import { ANIM } from './anim-mode.ts';
 import { bossSpawned } from './boss-state.ts';
 import { CAMPS } from './data/camps.ts';
 import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
@@ -14,7 +15,7 @@ import { G } from './game-state.ts';
 import { blockedAt, CELL, cellX, cellZ, gBlock, HALF, MAP, NN } from './grid.ts';
 import { queueElites } from './night.ts';
 import { SR } from './sim-rng.ts';
-import { MAXZ, Z, zEmpower, zId, zSpawn } from './zombies.ts';
+import { MAXZ, Z, ZSTATE, zEmpower, zId, zSpawn } from './zombies.ts';
 
 /** Zombies in wave k (difficulty applied). */
 export function waveSize(k: number): number {
@@ -135,6 +136,7 @@ function startWave(k: number): void {
   queueElites(k, sides, spread);
   G.spawnQ.sort((a, b) => a.t - b.t);
   if (final) {
+    finalAssault();
     G.finalSpawned = true;
     G.bossSpawnT = G.time + W.bossDelay;
     G.bossSide = sides[Math.floor(SR.waves() * 4)];
@@ -156,6 +158,21 @@ function makeElite(i: number, e: number): void {
   Z.rank[i] = e;
   zEmpower(i, d.hp, d.sc, true);
   if (e === ZRANK.champion) EV.emit(E.champion, Z.x[i], 0, Z.z[i]);
+}
+
+/** The final wave: every sleeping zombie on the map wakes at once, camp guards included (they leave their leash,
+ *  zombie-step.ts), and all head for the camp. */
+function finalAssault(): void {
+  let n = 0;
+  for (let i = 0; i < Z.n; i++) {
+    if (Z.state[i] !== ZSTATE.dormant) continue;
+    Z.state[i] = ZSTATE.active;
+    Z.mode[i] = ANIM.move;
+    Z.think[i] = 0;
+    Z.wakeT[i] = 0;
+    n++;
+  }
+  EV.emit(E.finalAssault, 0, 0, 0, n);
 }
 
 /** n distinct random sides. */

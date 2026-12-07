@@ -48,18 +48,24 @@ window.__gallery = (): void => {
     const s = uSpawn(k, -0.5 + i * 1.1, 11);
     s.yaw = 0.25;
   });
+  // type, vr (common look), rank (ZRANK: camp leader 3, elite 1, champion 2), drawn scale
   [
-    [0, 0.2],
-    [0, 0.8],
-    [1, 0.3],
-    [2, 0.3],
-    [0, 0.2],
-    [1, 0.4],
-  ].forEach(([t, vr], i) => {
+    [0, 0.2, 0, 1],
+    [0, 0.8, 0, 1],
+    [1, 0.3, 0, 1],
+    [2, 0.3, 0, 1],
+    [0, 0.2, 3, 1.45],
+    [1, 0.4, 1, 1.2],
+    [2, 0.3, 3, 1.3],
+    [2, 0.3, 2, 1.75],
+  ].forEach(([t, vr, rank, sc], i) => {
     if (t !== 0 && t !== 1 && t !== 2) return;
-    zSpawn(t, 4.5 + i * 1.4, 11, false, 0);
+    const ranked = i >= 4;
+    zSpawn(t, ranked ? 2 + (i - 4) * 2.6 : 4.5 + i * 1.4, ranked ? 15 : 11, false, 0);
     const j = Z.n - 1;
     Z.vr[j] = vr;
+    Z.rank[j] = rank;
+    Z.sc[j] = sc;
     Z.yaw[j] = Z.pyaw[j] = 0.25;
   });
   window.__view(-1, 7, 24);
