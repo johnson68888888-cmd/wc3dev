@@ -1,14 +1,16 @@
-// Figure builder: body, limb, clothing and gear parts on top of the primitives; figureGeo merges one figure.
+// Figure builder: body, limb, clothing, armor and gear parts on top of the primitives; figureGeo merges one figure.
 
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type * as THREE from 'three/webgpu';
+import * as armor from './armor.ts';
 import * as body from './body.ts';
 import * as cl from './clothing.ts';
 import * as gear from './gear.ts';
+import * as legs from './legs.ts';
 import * as limbs from './limbs.ts';
 import { type FigureOpts, Prims } from './prims.ts';
 
-/** Humanoid builder passed to figureGeo; facing +z, feet at y = 0, about 1.75 m tall. */
+/** Humanoid builder passed to figureGeo; facing +z, feet at y = 0, about 1.78 m tall. */
 export class Figure extends Prims {
   torso(o: body.TorsoOpts): void {
     body.torso(this, o);
@@ -31,8 +33,8 @@ export class Figure extends Prims {
   hand(sx: number, o: limbs.HandOpts): void {
     limbs.hand(this, sx, o);
   }
-  leg(sx: number, o: limbs.LegOpts): void {
-    limbs.leg(this, sx, o);
+  leg(sx: number, o: legs.LegOpts): void {
+    legs.leg(this, sx, o);
   }
   skirt(o: cl.SkirtOpts): void {
     cl.skirt(this, o);
@@ -57,6 +59,21 @@ export class Figure extends Prims {
   }
   wound(o: Parameters<typeof cl.wound>[1]): void {
     cl.wound(this, o);
+  }
+  cuirass(o: armor.CuirassOpts): void {
+    armor.cuirass(this, o);
+  }
+  pauldron(sx: number, o: armor.PauldronOpts): void {
+    armor.pauldron(this, sx, o);
+  }
+  cape(o: armor.CapeOpts): void {
+    armor.cape(this, o);
+  }
+  tassets(o: armor.TassetsOpts): void {
+    armor.tassets(this, o);
+  }
+  coat(o: armor.CoatOpts): void {
+    armor.coat(this, o);
   }
   quiver(o: Parameters<typeof gear.quiver>[1] = {}): void {
     gear.quiver(this, o);

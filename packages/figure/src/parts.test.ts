@@ -43,7 +43,18 @@ const VARIANTS: Record<string, (F: Figure) => void> = {
     F.quiver();
     F.pack();
   },
+  'armor cuirass pauldrons tassets': (F) => {
+    F.cuirass({ col: C.steel, trim: C.brass, emblem: C.brass });
+    F.pauldron(1, { col: C.steel, trim: C.brass, winged: true });
+    F.pauldron(-1, { col: C.steel, trim: C.brass });
+    F.tassets({ col: C.steel, trim: C.brass });
+  },
+  'cape coat': (F) => {
+    F.cape({ col: C.leather, trim: C.brass });
+    F.coat({ col: C.leather, trim: C.brass });
+  },
   crossbow: (F) => F.weapon('crossbow'),
+  'crossbow ornate': (F) => F.weapon('crossbow', { ornate: true, glow: C.brass }),
   rifle: (F) => F.weapon('rifle'),
   club: (F) => F.weapon('club'),
 };
@@ -86,6 +97,7 @@ describe('figure variants', () => {
       addedParts(figureGeo(withBase(VARIANTS[v] as (F: Figure) => void)), baseCount[0]);
     for (const v of ['hat kettle', 'hat brim', 'hair long']) expect(at(v)).toEqual(new Set([1]));
     for (const v of ['crossbow', 'rifle', 'club']) expect(at(v)).toEqual(new Set([6]));
-    expect(at('legs long + boots')).toEqual(new Set([4, 5]));
+    expect(at('legs long + boots')).toEqual(new Set([4, 5, 9, 10]));
+    expect(at('arms long + gloves')).toEqual(new Set([2, 3, 7, 8]));
   });
 });

@@ -1,29 +1,120 @@
-// Dev gallery (console): __gallery() lays out every building, soldier and zombie variant; __view, __shot('name').
+// Dev gallery & #units close-up showcase: __gallery(), __showcase(), __view(), __shot('name').
 import { devSnap } from '@wc3dev/devtools';
+import { ANIM } from './anim-mode.ts';
 import { placeBuilding } from './buildings.ts';
 import { CAM } from './camera.ts';
 import { setSpeed } from './hud/actions.ts';
-import { difficulty, SESSION } from './hud/state.ts';
+import { difficulty, menuOpen, SESSION } from './hud/state.ts';
 import { renderer } from './render.ts';
 import { startGame } from './session.ts';
-import { uSpawn } from './units.ts';
+import { SOL, type Soldier, uSpawn } from './units.ts';
 import { Z, zSpawn } from './zombies.ts';
 
 declare global {
   interface Window {
     __view: (x: number, z: number, d?: number, yaw?: number, pitch?: number, y?: number) => void;
     __gallery: () => void;
+    __showcase: (lock?: 'cycle' | 'idle' | 'walk' | 'aim', yaw?: number, dist?: number) => void;
     __shot: (name: string) => Promise<string>;
   }
 }
 
+const SHOW = {
+  on: false,
+  t: 0,
+  lock: 'cycle' as 'cycle' | 'idle' | 'walk' | 'aim',
+  yaw: null as number | null,
+  dist: 5.2,
+  manualCam: false,
+  units: [] as Soldier[],
+};
+
 /** Fixes the camera `d` m from (x, y, z) at the given yaw and pitch. */
 window.__view = (x, z, d = 22, yaw = 0.25, pitch = 0.75, y = 0.5): void => {
+  SHOW.manualCam = true;
   CAM.fix = {
     pos: [x + Math.sin(yaw) * Math.cos(pitch) * d, y + Math.sin(pitch) * d, z + Math.cos(yaw) * Math.cos(pitch) * d],
     at: [x, y, z],
   };
 };
+
+/** Opens the unobstructed close-up showcase of Ranger, Hero (守夜人) and Sniper cycling idle / walk / aim+recoil. */
+export function startShowcase(lock: 'cycle' | 'idle' | 'walk' | 'aim' = 'cycle', yaw?: number, dist = 5.2): void {
+  if (!SESSION.started) void startGame(difficulty.value);
+  menuOpen.value = false;
+  setSpeed(0);
+  const hud = document.getElementById('hud');
+  if (hud) hud.style.display = 'none';
+  for (const s of SOL) {
+    s.alive = false;
+    s.dying = false;
+  }
+  const spots: readonly ['ranger' | 'hero' | 'sniper', number, number][] = [
+    ['ranger', -1.55, 11.4],
+    ['hero', 0, 11.1],
+    ['sniper', 1.55, 11.4],
+  ];
+  SHOW.units = spots.map(([k, x, z]) => {
+    const s = uSpawn(k, x, z);
+    s.yaw = s.pyaw = 0.12;
+    s.mode = ANIM.idle;
+    s.ph = s.pph = 0;
+    s.shotT = 9;
+    return s;
+  });
+  SHOW.on = true;
+  SHOW.t = 0;
+  SHOW.lock = lock;
+  SHOW.yaw = yaw ?? null;
+  SHOW.dist = dist;
+  SHOW.manualCam = false;
+  showcaseStep(0);
+}
+
+function showcasePhase(): 'idle' | 'walk' | 'aim' {
+  if (SHOW.lock !== 'cycle') return SHOW.lock;
+  const cyc = SHOW.t % 12;
+  if (cyc < 3.5) return 'idle';
+  return cyc < 7.5 ? 'walk' : 'aim';
+}
+
+function stepShowcaseUnit(s: Soldier, i: number, phase: 'idle' | 'walk' | 'aim', dt: number): void {
+  if (phase === 'walk') {
+    s.mode = ANIM.move;
+    s.ph = s.pph = (s.ph + dt * 5.2) % (Math.PI * 2);
+    s.shotT = 9;
+    return;
+  }
+  if (phase === 'aim') {
+    s.mode = ANIM.attack;
+    const firePeriod = s.def.key === 'sniper' ? 1.8 : 1.1;
+    s.shotT = (SHOW.t + i * 0.35) % firePeriod;
+    return;
+  }
+  s.mode = ANIM.idle;
+  s.shotT = 9;
+}
+
+/** Advances the #units showcase poses (idle -> walk -> aim + recoil) and inspection orbit. */
+export function showcaseStep(dt: number): void {
+  if (!SHOW.on) return;
+  SHOW.t += dt;
+  const phase = showcasePhase();
+  for (let i = 0; i < SHOW.units.length; i++) stepShowcaseUnit(SHOW.units[i], i, phase, dt);
+  if (SHOW.manualCam) return;
+  const orbitYaw = SHOW.yaw ?? Math.sin(SHOW.t * 0.28) * 0.65 + 0.18;
+  CAM.fix = {
+    pos: [
+      Math.sin(orbitYaw) * Math.cos(0.14) * SHOW.dist,
+      1.05 + Math.sin(0.14) * SHOW.dist,
+      11.2 + Math.cos(orbitYaw) * Math.cos(0.14) * SHOW.dist,
+    ],
+    at: [0, 1.05, 11.2],
+  };
+}
+
+window.__showcase = (lock = 'cycle', yaw, dist = 5.2): void => startShowcase(lock, yaw, dist);
+
 /** Pauses the game, lays every building, soldier and zombie variant out near the camp and frames them. */
 window.__gallery = (): void => {
   if (!SESSION.started) void startGame(difficulty.value);

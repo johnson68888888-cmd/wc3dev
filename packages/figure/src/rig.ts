@@ -1,43 +1,75 @@
-// Figure rig: part pivots, the standard skeleton's joints, shared colours and part ids per side.
+// Figure rig: part / surface ids, 11 skeletal pivots, standard skeleton joints, shared colours and side helpers.
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 
-/** Rotation pivots per rig part: 0 torso, 1 head, 2 / 3 left / right arm, 4 / 5 left / right leg. */
+/** Rig part ids stored in vertex attribute `aPart` (upper/lower limb split for GPU elbow and knee bending). */
+export const PART = {
+  torso: 0,
+  head: 1,
+  armL: 2,
+  armR: 3,
+  legL: 4,
+  legR: 5,
+  weapon: 6,
+  forearmL: 7,
+  forearmR: 8,
+  shinL: 9,
+  shinR: 10,
+} as const;
+
+/** Surface material flags stored in vertex attribute `aSkin` for crowd shaders. */
+export const SKIN = {
+  cloth: 0,
+  skin: 1,
+  glow: 2,
+  metal: 3,
+  leather: 4,
+} as const;
+
+/** Rotation pivots: 0 waist, 1 neck, 2/3 shoulder L/R, 4/5 hip L/R, 6/7 elbow L/R, 8/9 knee L/R, 10 right hand grip. */
 export const FIG_PIV = [
   [0, 1.0, 0],
-  [0, 1.5, 0.03],
-  [0.21, 1.42, 0],
-  [-0.21, 1.42, 0],
-  [0.1, 0.95, 0],
-  [-0.1, 0.95, 0],
+  [0, 1.5, 0.01],
+  [0.225, 1.43, 0],
+  [-0.225, 1.43, 0],
+  [0.105, 0.95, 0],
+  [-0.105, 0.95, 0],
+  [0.24, 1.14, -0.01],
+  [-0.24, 1.14, -0.01],
+  [0.105, 0.51, 0.02],
+  [-0.105, 0.51, 0.02],
+  [-0.24, 0.8, 0.035],
 ] as const satisfies readonly Vec3[];
 
 export const FIG_COL = {
-  skin: [0.35, 0.24, 0.17],
+  skin: [0.38, 0.26, 0.19],
   zskin: [0.15, 0.18, 0.125],
   zskinPale: [0.2, 0.21, 0.17],
-  dark: [0.02, 0.018, 0.016],
+  dark: [0.022, 0.02, 0.018],
   blood: [0.16, 0.012, 0.01],
   bone: [0.42, 0.38, 0.3],
-  leather: [0.12, 0.07, 0.035],
-  steel: [0.15, 0.15, 0.17],
-  brass: [0.4, 0.28, 0.08],
-  wood: [0.16, 0.09, 0.04],
+  leather: [0.11, 0.062, 0.032],
+  steel: [0.24, 0.25, 0.28],
+  gunmetal: [0.09, 0.095, 0.11],
+  brass: [0.44, 0.31, 0.09],
+  wood: [0.16, 0.088, 0.038],
   white: [1, 1, 1],
 } as const satisfies Record<string, Rgb>;
 
 /** Joints of the standard skeleton; sx = +1 left (+x), -1 right. */
 export const JOINT = {
-  sh: (sx: number): Vec3 => [sx * 0.21, 1.45, 0],
-  el: (sx: number): Vec3 => [sx * 0.23, 1.16, 0.01],
-  wr: (sx: number): Vec3 => [sx * 0.235, 0.86, 0.03],
-  hand: (sx: number): Vec3 => [sx * 0.235, 0.79, 0.035],
-  hip: (sx: number): Vec3 => [sx * 0.1, 0.98, 0],
-  kn: (sx: number): Vec3 => [sx * 0.1, 0.53, 0.03],
-  an: (sx: number): Vec3 => [sx * 0.1, 0.11, 0],
+  sh: (sx: number): Vec3 => [sx * 0.225, 1.43, 0],
+  el: (sx: number): Vec3 => [sx * 0.24, 1.14, -0.01],
+  wr: (sx: number): Vec3 => [sx * 0.24, 0.87, 0.02],
+  hand: (sx: number): Vec3 => [sx * 0.24, 0.8, 0.035],
+  hip: (sx: number): Vec3 => [sx * 0.105, 0.95, 0],
+  kn: (sx: number): Vec3 => [sx * 0.105, 0.51, 0.02],
+  an: (sx: number): Vec3 => [sx * 0.105, 0.1, 0],
 } as const;
 
-/** Rig part of the arm / leg on side sx. */
-export const armPart = (sx: number): number => (sx > 0 ? 2 : 3);
-export const legPart = (sx: number): number => (sx > 0 ? 4 : 5);
-/** Rig part of held weapons (follows the right arm). */
-export const WEAPON_PART = 6;
+/** Rig part ids on side sx (+1 left, -1 right). */
+export const armPart = (sx: number): number => (sx > 0 ? PART.armL : PART.armR);
+export const forearmPart = (sx: number): number => (sx > 0 ? PART.forearmL : PART.forearmR);
+export const legPart = (sx: number): number => (sx > 0 ? PART.legL : PART.legR);
+export const shinPart = (sx: number): number => (sx > 0 ? PART.shinL : PART.shinR);
+/** Rig part of held weapons (child of the right forearm). */
+export const WEAPON_PART = PART.weapon;
