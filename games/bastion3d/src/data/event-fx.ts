@@ -79,6 +79,11 @@ export const EVENT_FX = {
   },
   heroLearn: { sparks: [1.4, 16, 3], flash: [1.6, 12] },
   ccFall: { shock: [14, true], flash: [3, 80], shake: 1 },
+  lootDrop: { sparks: [1, 22, 4], flash: [1.2, 18], thump: 0.15 },
+  lootPick: { sparks: [1, 12, 2.5], thump: 0.12 },
+  campCleared: { sparks: [1.4, 30, 5], shock: [3, true], flash: [1.5, 25], thump: 0.3 },
+  championDie: { dust: [12, 1.8, 0.9], shock: [3.5, false], thump: 0.5, shake: 0.2, seenR: 6 },
+  champion: { sound: 'roar', shake: 0.2 },
 } as const satisfies Record<string, FxRecipe>;
 
 /** Picks between recipes: a woken zombie groans with odds `groan`; hits over `hardHit` damage use the hard recipe; a

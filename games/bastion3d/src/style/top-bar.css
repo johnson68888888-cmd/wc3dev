@@ -127,3 +127,11 @@
   background: linear-gradient(90deg, #7a1408, var(--hp-low));
   width: 100%;
 }
+
+/* day / night line under the wave clock */
+.plaque .phase {
+  color: var(--gold);
+  &.night {
+    color: var(--xp);
+  }
+}

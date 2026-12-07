@@ -58,7 +58,7 @@ function startWave(k: number): typeof G.spawnQ {
 /** Zombie types queued by wave k, counted by type (0 walker, 1 runner, 2 fat). */
 function waveMix(k: number): number[] {
   const n = [0, 0, 0];
-  for (const q of startWave(k)) n[q.type]++;
+  for (const q of startWave(k)) if (!q.elite) n[q.type]++;
   return n;
 }
 

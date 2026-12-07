@@ -3,16 +3,18 @@ import { ECO_TICK, FIRST_WAVE, START, WAVES } from './data/game.ts';
 import { HERO } from './data/hero.ts';
 import type { ItemKey } from './data/items.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
+import { NIGHT } from './data/night.ts';
 import { SKILL_KEYS, type SkillKey, TALENTS } from './data/skills.ts';
 import { E, EV } from './events.ts';
 import type { ZombieId } from './ids.ts';
 import type { ZType } from './zombies.ts';
 
-/** A queued wave zombie: map side 0..3, zombie type, spawn time. */
+/** A queued wave zombie: map side 0..3, zombie type, spawn time, elite kind (data/night.ts ELITE, 0: none). */
 interface Spawn {
   side: number;
   type: ZType;
   t: number;
+  elite: number;
 }
 
 /** A burning patch: center, radius, damage per tick, s left, s to the next tick. */
@@ -23,6 +25,21 @@ interface FlareZone {
   dmg: number;
   left: number;
   next: number;
+}
+
+/** A neutral camp (camps.ts): centre, tier index in CAMPS.tiers, guards still alive (0: cleared). */
+interface Camp {
+  x: number;
+  z: number;
+  tier: number;
+  left: number;
+}
+
+/** An item lying on the ground until the hero picks it up. */
+interface Loot {
+  x: number;
+  z: number;
+  item: ItemKey;
 }
 
 /** The hero across lives (hero.ts): level, xp and items stay when it falls; `slot` is its SOL index while alive. */
@@ -83,6 +100,12 @@ export function freshState(diff: number, seed: number, map: MapSpec) {
     /** wave zombies still alive once the final wave and boss are out */
     waveLeft: 0,
     hero: freshHero(),
+    camps: [] as Camp[],
+    loot: [] as Loot[],
+    /** night.ts: night now; dawn at this time (0: not set); the wave whose night it is */
+    night: false,
+    dawnAt: 0,
+    nightWave: 0,
   };
 }
 
@@ -102,6 +125,11 @@ export function heroXp(x: number, z: number, hp: number): void {
   const h = G.hero;
   if (h.slot < 0 || h.level >= HERO.maxLevel || Math.hypot(x - h.x, z - h.z) > HERO.xpRange) return;
   h.xp += Math.round(hp * HERO.xpPerHp);
+}
+
+/** Soldiers' and towers' target range factor: sight shrinks at night. */
+export function sight(): number {
+  return G.night ? NIGHT.sight : 1;
 }
 
 export function gameOver(win: boolean): void {
