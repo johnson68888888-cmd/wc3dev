@@ -104,6 +104,6 @@ describe('figure variants', () => {
     expect(at('legs long + boots')).toEqual(new Set([4, 5, 9, 10]));
     expect(at('arms long + gloves')).toEqual(new Set([2, 3, 7, 8]));
     expect(at('cape')).toEqual(new Set([11]));
-    expect(at('pauldrons bracers knees gorget')).toEqual(new Set([0, 2, 3, 7, 8, 9, 10]));
+    expect(at('pauldrons bracers knees gorget')).toEqual(new Set([0, 2, 3, 4, 5, 7, 8, 9, 10]));
   });
 });

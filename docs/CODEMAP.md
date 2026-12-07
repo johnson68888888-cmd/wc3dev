@@ -78,7 +78,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/devtools/src/snap.ts` devSnap: saves the canvas to <repo>/.snaps/<name>.png through the dev server (POST /__snap).
 - `packages/devtools/bench.ts` Node, for *.bench.ts: simAllocBytes runs alloc:sim on a module's setup / step.
 - `packages/devtools/vite.ts` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
-- `packages/figure/src/armor.ts` capes (own rig part, bent by the pose), layered pauldrons, bracers, knee cops, gorget.
+- `packages/figure/src/armor.ts` capes (own rig part, bent by the pose), layered pauldrons, bracers, knee cops (on the thigh), gorget.
 - `packages/figure/src/body-armor.ts` breastplate cuirass, hip tassets, tailored split coat.
 - `packages/figure/src/body.ts` sculpted torso, hips, neck, head (living / zombie face), hair.
 - `packages/figure/src/clothing.ts` skirts, belts, baldric straps, pouches, collars, layered scarves, sculpted hats / hoods, wounds.
@@ -285,7 +285,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hero-look.ts` hero surface classes (aSkin: cloth, skin, eye, metal, leather, glow) and palette.
 - `games/bastion3d/src/hero-model.ts` hero figure: cuirass, emblem, faulds, tabard, mantle and fur collar, hood, face, armoured limbs, cape.
 - `games/bastion3d/src/hero-gear.ts` hero gear: ember lantern, bolt case, arbalest (layered prod, runes, stirrup, loaded bolt).
-- `games/bastion3d/src/hero-pose.ts` hero gaits (TSL): ready stance, march, shot with re-span, die, cast poses (pierce, flare, dawn).
+- `games/bastion3d/src/hero-pose.ts` hero gaits (TSL): soldier rig idle / two-handed walk / aim, cloak, casts (pierce, flare, dawn).
 - `games/bastion3d/src/hero-mat.ts` hero material (TSL): per-class cloth weave, worn plate, cracked leather, ember glow, rim.
 - `games/bastion3d/src/hero-view.ts` hero cast presentation: cast pose timing, effects held to the release, glow level.
 - `games/bastion3d/src/hero-view.test.ts` Vitest: cast poses last their duration, effects wait for the release, glow eases back.
@@ -297,9 +297,10 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/skill-fx.ts` hero skill effects: pierce bolt and trail sparks, fire rain (meteors, impacts, burning ground, flames), dawn burst.
 - `games/bastion3d/src/skill-mats.ts` hero skill effect geometry (crossed streak quads, disc, pillar) and additive TSL materials.
 - `games/bastion3d/src/soldier-models.ts` detailed soldier figures (ranger, sniper, hero 守夜人) and LOD 1 shadow proxies.
-- `games/bastion3d/src/soldier-pose.ts` soldier GPU pose (TSL): breathing idle, biomechanical walk, two-handed aim + recoil, smooth blending.
-- `games/bastion3d/src/pose.test.ts` Vitest: soldier aim / idle two-handed hand-on-forend alignment and walk cycle foot clearance.
+- `games/bastion3d/src/soldier-pose.ts` soldier GPU pose (TSL): breathing idle, walk (hero carries two-handed), aim + recoil, blending.
+- `games/bastion3d/src/pose.test.ts` Vitest: soldier aim / idle and hero cast hand-on-forend alignment, walk foot clearance.
 - `games/bastion3d/src/data/bindings.ts` default action map: each action's keyboard, mouse and touch triggers.
+- `games/bastion3d/src/data/hero-pose.ts` hero cast tables: fk-solved two-handed flare / dawn poses, lunge / kick / crouch.
 - `games/bastion3d/src/data/pose.ts` skeletal pose & animation tables: soldier walk, idle breathing, two-handed aim, recoil, blend rates, zombie bends.
 - `games/bastion3d/src/data/quality.ts` loot quality grades (QUALITY: white to orange), lowest first.
 - `games/bastion3d/src/data/settings.ts` settings choices: graphics presets (GFX), health bar modes, volume buses, rebindable key slots.

@@ -64,11 +64,11 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   `data/quality.ts`; the equipment system draws the beams), volume per sfx bus (master / fx / ambient), key rebinding
   (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input `rebind` / `captureKey`). The hero has its own
   figure, material and gaits (`hero-model.ts`, `hero-gear.ts`, `hero-mat.ts`, `hero-pose.ts`): surface classes in
-  `aSkin` (cloth, skin, eye, metal, leather, glow; `hero-look.ts`), a cape on figure rig part 11, knees and elbows
-  bent in every pose, view-only cast modes
-  (`HERO_ANIM`) timed by `hero-view.ts`, which holds a cast's effects until the shot leaves the pose and drives the
-  rune glow. No imported models: every model is procedural (figure / kit / procgeo) and shaded in TSL. Next: more
-  heroes.
+  `aSkin` (cloth, skin, eye, metal, leather, glow; `hero-look.ts`), a cape on figure rig part 11; idle / walk / shot
+  reuse the soldier rig (hero style: two-handed carry while walking), the view-only cast modes (`HERO_ANIM`; two-handed
+  tables in `data/hero-pose.ts`, fk-solved, tested in `pose.test.ts`) are timed by `hero-view.ts`, which holds a
+  cast's effects until the shot leaves the pose and drives the rune glow. No imported models: every model is
+  procedural (figure / kit / procgeo) and shaded in TSL. Next: more heroes.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

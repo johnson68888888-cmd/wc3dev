@@ -1,4 +1,4 @@
-// Soldier GPU pose (TSL): breathing idle, biomechanical walk, two-handed aiming + shot recoil, and smooth blending.
+// Soldier GPU pose (TSL): breathing idle, biomechanical walk (hero: two-handed carry), aiming + recoil, blending.
 import type { CrowdAnim, PoseAngles } from '@wc3dev/figure';
 import { clamp, cos, float, max, mix, sin, step } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
@@ -187,6 +187,21 @@ function soldierDie(mt: F): PoseRec {
   };
 }
 
+/** Arm and weapon keys the hero keeps from its two-handed guard while walking (left hand stays on the forend). */
+const CARRY: readonly PoseKey[] = [
+  'armL',
+  'armR',
+  'armLy',
+  'armRy',
+  'armLz',
+  'armRz',
+  'elbowL',
+  'elbowR',
+  'wpnX',
+  'wpnY',
+  'wpnZ',
+];
+
 const KEYS: readonly PoseKey[] = [
   'legL',
   'legR',
@@ -226,6 +241,7 @@ export function soldierPose(A: PoseAngles, anim: CrowdAnim): void {
   const dieW = step(ANIM.die - 0.5, anim.mode).mul(step(anim.mode, ANIM.die + 0.5));
   const I = soldierIdle(anim.vr, rifle);
   const W = soldierWalk(anim.ph);
+  for (const k of CARRY) W[k] = mix(W[k], I[k], hero);
   const K = soldierAim(rifle, hero, anim.b2);
   const D = soldierDie(anim.mt);
   for (const k of KEYS) {

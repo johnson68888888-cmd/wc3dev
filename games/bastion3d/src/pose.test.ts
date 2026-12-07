@@ -1,8 +1,9 @@
-// Vitest: soldier aim / idle two-handed poses align weapon + left hand; walk cycle clears swing foot and plants stance.
+// Vitest: soldier aim / idle and hero cast poses hold the weapon two-handed; walk clears the swing foot.
 import { evalPosePoint, FIG_PIV, JOINT, PART, type PoseValues, WEAPON_ANCHOR, zeroPose } from '@wc3dev/figure';
 import { triCount } from '@wc3dev/procgeo';
 import { describe, expect, it } from 'vitest';
 import { ZGEO } from './crowd-models.ts';
+import { HERO_DAWN_POSE, HERO_FLARE_POSE } from './data/hero-pose.ts';
 import { SOL_AIM_POSE, SOL_IDLE_POSE, SOL_WALK, type WeaponPose } from './data/pose.ts';
 import { heroGeo, heroLo } from './hero-model.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
@@ -70,7 +71,26 @@ describe('soldier skeletal poses', () => {
     const handL = evalPosePoint(p, FIG_PIV, PART.forearmL, JOINT.hand(1));
     expect(dist(handL, fore)).toBeLessThan(0.02);
   });
+});
 
+describe('hero cast poses', () => {
+  it.each([
+    ['flare', HERO_FLARE_POSE, 0.55],
+    ['dawn', HERO_DAWN_POSE, 0.55],
+  ] as const)('hero %s cast raises the arbalest with the left hand still on the forend', (_, table, minUp) => {
+    const p = toPose(table);
+    const g = JOINT.hand(-1);
+    const grip = evalPosePoint(p, FIG_PIV, PART.weapon, g);
+    const fwdPt = evalPosePoint(p, FIG_PIV, PART.weapon, [g[0], g[1] - 1, g[2]]);
+    expect(fwdPt[1] - grip[1]).toBeGreaterThan(minUp);
+    expect(fwdPt[2] - grip[2]).toBeGreaterThan(0.6);
+    const fore = evalPosePoint(p, FIG_PIV, PART.weapon, [g[0] + 0.01, g[1] + WEAPON_ANCHOR.crossbowFore, g[2] - 0.03]);
+    const handL = evalPosePoint(p, FIG_PIV, PART.forearmL, JOINT.hand(1));
+    expect(dist(handL, fore)).toBeLessThan(0.02);
+  });
+});
+
+describe('gait and LOD', () => {
   it('walk cycle flexes the swing knee, straightens on heel strike and keeps planted feet near ground', () => {
     expect(walkKnee(0)).toBeGreaterThan(0.8);
     expect(walkKnee(Math.PI / 2)).toBeLessThan(0.2);

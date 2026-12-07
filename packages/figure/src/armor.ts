@@ -2,7 +2,7 @@
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 import type * as THREE from 'three/webgpu';
 import type { Prims } from './prims.ts';
-import { armPart, CAPE_PART, CAPE_PIV, forearmPart, shinPart } from './rig.ts';
+import { armPart, CAPE_PART, CAPE_PIV, forearmPart, legPart, shinPart } from './rig.ts';
 
 export type CapeOpts = {
   col: Rgb;
@@ -100,13 +100,20 @@ export function bracer(F: Prims, sx: number, o: BracerOpts): void {
 }
 const BAND = { tub: 1, rad: 10, lump: 0, cap0: false, cap1: false } as const;
 
-/** Knee cop on side sx: a small domed plate over the knee with a fan below it. */
+/** Knee cop on side sx: a domed plate on the thigh end (stays over the joint when the shin bends), a shin fan. */
 export function knee(F: Prims, sx: number, o: { col: Rgb; skin?: number }): void {
   const { col, skin = 0 } = o;
-  const P = shinPart(sx);
   const kn = F.J.kn(sx);
-  F.D(dome([0.06, 0.06, 0.04]), [kn[0], kn[1] + 0.01, kn[2] + 0.05], P, col, skin, [12, 8], [Math.PI / 2, 0, 0]);
-  F.fine(() => F.B([0.05, 0.035, 0.015], [kn[0], kn[1] - 0.06, kn[2] + 0.07], P, col, skin, 0.02, [8, 5]));
+  F.D(
+    dome([0.06, 0.06, 0.04]),
+    [kn[0], kn[1] + 0.01, kn[2] + 0.05],
+    legPart(sx),
+    col,
+    skin,
+    [12, 8],
+    [Math.PI / 2, 0, 0],
+  );
+  F.fine(() => F.B([0.05, 0.035, 0.015], [kn[0], kn[1] - 0.06, kn[2] + 0.07], shinPart(sx), col, skin, 0.02, [8, 5]));
 }
 
 /** Plate collar around the neck: two overlapping rings. */
