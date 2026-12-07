@@ -105,6 +105,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/input/src/bindings.test.ts` Tests: action map indexing.
 - `packages/input/src/input.test.ts` createInput on stub DOM targets: taps, drags, chords, device switch, keys / held, wheel units, destroy.
 - `packages/input/src/input.ts` DOM side: Pointer Events, keyboard and wheel on one element, routed to action handlers.
+- `packages/input/src/pointer-lock.ts` pointer lock with a drawn virtual cursor; forwards hover / press / click to page elements under it.
+- `packages/input/src/pointer-lock.test.ts` Vitest: lock on press, cursor clamped to the window, taps at the cursor, forwarded HUD clicks.
 - `packages/kit/src/index.ts` public API (re-exports).
 - `packages/kit/src/kit.test.ts` Vitest: material resolution, per-material merging, stakeGeo.
 - `packages/kit/src/kit.ts` Kit class: primitives, part methods, merged output per material.
