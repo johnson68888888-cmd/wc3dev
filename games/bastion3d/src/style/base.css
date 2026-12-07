@@ -61,6 +61,26 @@ body {
   position: fixed;
   z-index: 2;
 }
+/* drawn cursor while the pointer is locked (packages/input pointer-lock.ts moves it); never hit by clicks */
+#vcursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  pointer-events: none;
+  will-change: transform;
+  svg {
+    display: block;
+    fill: var(--bone);
+    stroke: var(--ground);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
+  }
+  &[hidden] {
+    display: none;
+  }
+}
 button {
   font: inherit;
   color: var(--bone);

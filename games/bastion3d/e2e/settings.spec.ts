@@ -1,5 +1,5 @@
 // Playwright: the 设置 popover: rebinding a key (swap, card label, the new key orders, kept after a reload), graphics
-// presets pin the quality step, health bars for every unit, volume sliders stored.
+// presets, health bars, volumes, choices shown as selected at once, mouse lock with the drawn cursor.
 import { expect, type Page, test } from '@playwright/test';
 import { ev, open, soldierPoints } from './view.ts';
 
@@ -77,5 +77,23 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
   await page.locator('#prefs [data-pref="volFx"]').fill('0.3');
   await expect(page.locator('#prefs .vol b').nth(1)).toHaveText('30');
   expect(await stored(page)).toMatchObject({ gfx: 'ultra', hpBars: 'hero', volFx: 0.3 });
+  expect(errors).toEqual([]);
+});
+
+test('mouse lock: a battlefield press locks the pointer and shows the drawn cursor; a popover unlocks', async ({
+  page,
+}) => {
+  const errors = await open(page, (s) => page.click(s));
+  const state = (): Promise<[string, boolean]> =>
+    ev(page, "[String(document.pointerLockElement?.id), document.getElementById('vcursor').hidden]");
+  await tab(page, 'ui');
+  await page.locator('#prefs [data-pref="lockMouse"]').check(); // scripted browsers start with it off
+  await page.click('#prefs-btn');
+  await page.mouse.click(640, 300);
+  await expect.poll(state).toEqual(['c', false]);
+  await expect(page.locator('#vcursor')).toHaveAttribute('style', /translate\(640px, 300px\)/);
+  await ev(page, "document.getElementById('prefs').showPopover()");
+  await expect.poll(state).toEqual(['undefined', true]);
+  expect(await stored(page)).toMatchObject({ lockMouse: true });
   expect(errors).toEqual([]);
 });

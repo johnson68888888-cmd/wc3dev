@@ -63,7 +63,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   graphics preset (auto or a pinned quality step, render `pinStep`), health bars (hurt / always / hero), loot beam
   filter by grade (`lootBeamShown`, `data/quality.ts`; the equipment system draws the beams), volume per sfx bus
   (master / fx / ambient), key rebinding (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input
-  `rebind` / `captureKey`). Next: more heroes, static glTF model import.
+  `rebind` / `captureKey`), pointer lock (setting 鼠标锁定, on by default: input `lock` option, drawn `#vcursor`,
+  HUD events forwarded; menus and popovers unlock). Next: more heroes, static glTF model import.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

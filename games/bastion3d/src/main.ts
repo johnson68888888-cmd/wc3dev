@@ -12,7 +12,7 @@ import './style/settings.css';
 import { devSnap, perfHud } from '@wc3dev/devtools';
 import { runFrames, warmUp } from '@wc3dev/render';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
-import { CAM, camFocus, camUpdate, frustumUpdate, groundAt, input } from './camera.ts';
+import { CAM, camFocus, camUpdate, frustumUpdate, groundAt, input, lockUpdate } from './camera.ts';
 import { NO_DRAW, TEST } from './env.ts';
 import { stepFx } from './fx.ts';
 import { applyDetail, camera, post, renderer, scale, scene } from './render.ts';
@@ -87,6 +87,7 @@ function renderFrame(rdt: number): void {
   const a = SESSION.started ? loop.alpha : 1;
   const gdt = rdt * SESSION.speed; // game time: frozen while paused
   camUpdate(rdt);
+  lockUpdate();
   weatherStep();
   camera.updateMatrixWorld();
   frustumUpdate();
