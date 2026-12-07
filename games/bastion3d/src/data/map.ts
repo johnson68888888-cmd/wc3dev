@@ -114,3 +114,6 @@ export const WATER_GEN = {
   depthPer: 0.45,
   maxDepth: 1.8,
 } as const satisfies Record<string, number>;
+
+/** Wide passages (wide-paths.ts): a felled tree weighs `treeCost` steps when choosing where to cut one. */
+export const WIDE = { treeCost: 4 } as const satisfies Record<string, number>;

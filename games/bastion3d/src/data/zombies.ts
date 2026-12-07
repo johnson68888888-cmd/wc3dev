@@ -160,5 +160,6 @@ export const BOSS_DEF = {
   shoveR: 2.2,
 } as const;
 /** Horde flow field: rebuilt at most every `minGap` s after the layout changes, `wallHpGap` s after wall hp changes;
- * entering a wall costs wallBase + hp / wallHpPer (≈ the time to break it, so weak walls attract the horde). */
-export const FLOW_DEF = { minGap: 0.4, wallHpGap: 2, wallBase: 6, wallHpPer: 45 } as const;
+ * entering a wall costs wallBase + hp / wallHpPer (≈ the time to break it, so weak walls attract the horde); a free
+ * cell off the wide passages (grid.ts gWide) costs `narrow`, so the horde keeps to ground fat zombies fit through. */
+export const FLOW_DEF = { minGap: 0.4, wallHpGap: 2, wallBase: 6, wallHpPer: 45, narrow: 1000 } as const;
