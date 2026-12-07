@@ -47,3 +47,13 @@ export const WEATHER_LOOK = {
 } as const satisfies Record<string, { fall: FallLook | null; fog: number; wet: number }>;
 /** Wet ground: darker × `dark`, roughness × `rough`. */
 export const WET = { dark: 0.72, rough: 0.55 } as const;
+/** Night (data/night.ts) look, eased in and out at `rate` per s: lights × moon / fill, fog density × fog, fog and
+ *  sky tint toward fogColor (linear RGB). Items on the ground glint: `glint.n` sparks every `glint.every` s. */
+export const NIGHT_LOOK = {
+  rate: 0.6,
+  moon: 0.3,
+  fill: 0.45,
+  fog: 2.2,
+  fogColor: [0.045, 0.012, 0.014],
+  glint: { every: 0.3, n: 3, spd: 1.6, y: 0.9 },
+} as const;

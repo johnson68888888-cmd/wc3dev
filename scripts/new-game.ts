@@ -25,11 +25,11 @@ export function codemapWith(codemap: string, name: string): string {
   return `${codemap.trimEnd()}\n\n${section.replaceAll('_template', name).trimEnd()}\n`;
 }
 
-/** CI workflow with an e2e group of its own for `name`'s specs, after the last group. */
+/** e2e workflow with an e2e group of its own for `name`'s specs, after the last group. */
 export function ciWith(ci: string, name: string): string {
   const groups = [...ci.matchAll(/^( *)- \{ part: .+ \}$/gm)];
   const last = groups.at(-1);
-  if (!last) throw new Error('no e2e matrix groups in the CI workflow');
+  if (!last) throw new Error('no e2e matrix groups in the e2e workflow');
   const at = last.index + last[0].length;
   return `${ci.slice(0, at)}\n${last[1]}- { part: ${name}, args: ${name}/e2e }${ci.slice(at)}`;
 }
@@ -43,7 +43,7 @@ export function claudeWith(claude: string, name: string): string {
 
 const CLAUDE = 'CLAUDE.md';
 const CODEMAP = 'docs/CODEMAP.md';
-const CI = '.github/workflows/ci.yml';
+const CI = '.github/workflows/e2e.yml';
 
 if (import.meta.main) {
   const name = process.argv[2];

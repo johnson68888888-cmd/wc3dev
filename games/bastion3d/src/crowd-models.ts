@@ -4,6 +4,8 @@ import { FIG_COL, type Figure, figureGeo } from '@wc3dev/figure';
 import type { Rgb } from '@wc3dev/procgeo';
 import type * as THREE from 'three/webgpu';
 import { fattyB } from './fatty-model.ts';
+import { fattyChampion, fattyLeader } from './zombie-brute-models.ts';
+import { runnerElite, walkerLeader } from './zombie-elite-models.ts';
 
 const ZK: Record<string, Rgb> = {
   shirt: [0.13, 0.11, 0.085],
@@ -82,11 +84,12 @@ const runnerB = (F: Figure): void => {
   F.leg(1, { col: ZK.pants2, skin: sk, pants: 'shorts', boot: null, r: 0.92, seed: 15 });
   F.leg(-1, { col: ZK.pants2, skin: sk, pants: 'torn', boot: null, r: 0.92, seed: 16 });
 };
-/** Zombie variants per type (walker, runner, fatty): full, far-LOD and distant-LOD geometry. */
+/** Zombie variants per type (walker, runner, fatty): the common looks first (picked by Z.vr), then the ranked ones
+ *  (ZVAR_RANK); full, far-LOD and distant-LOD geometry each. */
 export const ZGEO: { hi: THREE.BufferGeometry; lo: THREE.BufferGeometry; lo2: THREE.BufferGeometry }[][] = [
-  [walkerA, walkerB],
-  [runnerB],
-  [fattyB],
+  [walkerA, walkerB, walkerLeader],
+  [runnerB, runnerElite],
+  [fattyB, fattyLeader, fattyChampion],
 ].map((vs) =>
   vs.map((b) => ({
     hi: figureGeo(b, { lump: 0.08 }),
@@ -94,3 +97,11 @@ export const ZGEO: { hi: THREE.BufferGeometry; lo: THREE.BufferGeometry; lo2: TH
     lo2: figureGeo(b, { lod: 2, lump: 0.08 }),
   })),
 );
+/** Common variants per type. */
+export const ZVAR_COMMON = [2, 1, 1] as const;
+/** Variant of each type per Z.rank (data/zombies.ts ZRANK: none, elite, champion, leader); -1: a common one. */
+export const ZVAR_RANK: readonly (readonly number[])[] = [
+  [-1, -1, -1, 2],
+  [-1, 1, -1, -1],
+  [-1, -1, 2, 1],
+];

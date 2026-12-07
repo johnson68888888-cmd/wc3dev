@@ -2,16 +2,20 @@
 
 import { hypot, rng, TAU } from '@wc3dev/core';
 import { DIRS4 } from '@wc3dev/rts/sim';
+import { ANIM } from './anim-mode.ts';
 import { bossSpawned } from './boss-state.ts';
+import { CAMPS } from './data/camps.ts';
 import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
 import { BASE_SIZE } from './data/map.ts';
-import { ZTYPE } from './data/zombies.ts';
+import { ELITE } from './data/night.ts';
+import { ZRANK, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, CELL, cellX, cellZ, gBlock, HALF, MAP, NN } from './grid.ts';
+import { queueElites } from './night.ts';
 import { SR } from './sim-rng.ts';
-import { MAXZ, Z, zId, zSpawn } from './zombies.ts';
+import { MAXZ, Z, ZSTATE, zEmpower, zId, zSpawn } from './zombies.ts';
 
 /** Zombies in wave k (difficulty applied). */
 export function waveSize(k: number): number {
@@ -19,7 +23,7 @@ export function waveSize(k: number): number {
 }
 
 /** Free cells reachable by the flow field whose centre satisfies pred. */
-function freeCellsWhere(pred: (x: number, z: number) => boolean): number[] {
+export function freeCellsWhere(pred: (x: number, z: number) => boolean): number[] {
   const out: number[] = [];
   for (let c = 0; c < NN; c++)
     if (gBlock[c] === CELL.free && fDist[c] < Number.POSITIVE_INFINITY && pred(cellX(c), cellZ(c))) out.push(c);
@@ -38,7 +42,7 @@ export function spawnDormant(diff: number): number {
   const r1 = HALF - DORMANT.edge;
   const cand = freeCellsWhere((x, z) => {
     const d = hypot(x, z);
-    return d > DORMANT.near && d < r1;
+    return d > DORMANT.near && d < r1 && !G.camps.some((c) => hypot(c.x - x, c.z - z) < CAMPS.clear);
   });
   const centers: [number, number][] = [];
   const groups = dormantGroups(HALF);
@@ -127,10 +131,12 @@ function startWave(k: number): void {
     const side = sides[i % sides.length];
     const u = SR.waves();
     const type = u < fatF ? 2 : u < fatF + runnerF ? 1 : 0;
-    G.spawnQ.push({ side, type, t: G.time + (i / total) * spread });
+    G.spawnQ.push({ side, type, t: G.time + (i / total) * spread, elite: 0 });
   }
+  queueElites(k, sides, spread);
   G.spawnQ.sort((a, b) => a.t - b.t);
   if (final) {
+    finalAssault();
     G.finalSpawned = true;
     G.bossSpawnT = G.time + W.bossDelay;
     G.bossSide = sides[Math.floor(SR.waves() * 4)];
@@ -143,6 +149,30 @@ function startWave(k: number): void {
     k,
     sides.reduce((m, s) => m | (1 << s), 0),
   );
+}
+
+/** Zombie i becomes an elite of kind e (data/night.ts ELITE). */
+function makeElite(i: number, e: number): void {
+  const d = ELITE[e];
+  if (!d) return;
+  Z.rank[i] = e;
+  zEmpower(i, d.hp, d.sc, true);
+  if (e === ZRANK.champion) EV.emit(E.champion, Z.x[i], 0, Z.z[i]);
+}
+
+/** The final wave: every sleeping zombie on the map wakes at once, camp guards included (they leave their leash,
+ *  zombie-step.ts), and all head for the camp. */
+function finalAssault(): void {
+  let n = 0;
+  for (let i = 0; i < Z.n; i++) {
+    if (Z.state[i] !== ZSTATE.dormant) continue;
+    Z.state[i] = ZSTATE.active;
+    Z.mode[i] = ANIM.move;
+    Z.think[i] = 0;
+    Z.wakeT[i] = 0;
+    n++;
+  }
+  EV.emit(E.finalAssault, 0, 0, 0, n);
 }
 
 /** n distinct random sides. */
@@ -164,7 +194,8 @@ export function spawnFromQueue(): void {
     if (!cells.length) continue;
     const c = cells[Math.floor(SR.waves() * cells.length)];
     const j = W.jitter;
-    zSpawn(q.type, cellX(c) + (SR.waves() - 0.5) * j, cellZ(c) + (SR.waves() - 0.5) * j, true, G.wave);
+    const i = zSpawn(q.type, cellX(c) + (SR.waves() - 0.5) * j, cellZ(c) + (SR.waves() - 0.5) * j, true, G.wave);
+    if (q.elite && i >= 0) makeElite(i, q.elite);
   }
   if (!G.bossSpawnT || G.time < G.bossSpawnT || G.bossId >= 0 || Z.n >= MAXZ) return;
   G.bossSpawnT = 0;

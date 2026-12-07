@@ -19,7 +19,7 @@ export const FPIV: Vec3[] = [
 /** Torn overalls of the fatty. */
 const OVERALLS: Rgb = [0.07, 0.08, 0.1];
 // fatty: bloated body with glowing pustules, torn overalls and straps, tiny head
-const fattyBody = (F: Figure): void => {
+export const fattyBody = (F: Figure): void => {
   const sk = FIG_COL.zskin;
   const C = FIG_COL;
   const ov = OVERALLS;
@@ -70,7 +70,7 @@ function fattyClaws(F: Figure, sx: number, fore: number, sk: Rgb): void {
   }
 }
 
-function fattyArm(F: Figure, sx: number): void {
+export function fattyArm(F: Figure, sx: number): void {
   const sk = FIG_COL.zskin;
   const { B, T } = F;
   const part = sx > 0 ? PART.armL : PART.armR;
@@ -114,7 +114,7 @@ function fattyArm(F: Figure, sx: number): void {
   B([0.12, 0.13, 0.1], [sx * 0.57, 0.66, 0.06], fore, sk, 1, 0.2, [10, 8]);
   F.fine(() => fattyClaws(F, sx, fore, sk));
 }
-function fattyLeg(F: Figure, sx: number): void {
+export function fattyLeg(F: Figure, sx: number): void {
   const sk = FIG_COL.zskin;
   const C = FIG_COL;
   const ov = OVERALLS;

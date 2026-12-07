@@ -2,7 +2,7 @@
 import { evalPosePoint, FIG_PIV, JOINT, PART, type PoseValues, WEAPON_ANCHOR, zeroPose } from '@wc3dev/figure';
 import { triCount } from '@wc3dev/procgeo';
 import { describe, expect, it } from 'vitest';
-import { ZGEO } from './crowd-models.ts';
+import { ZGEO, ZVAR_COMMON } from './crowd-models.ts';
 import { HERO_DAWN_POSE, HERO_FLARE_POSE } from './data/hero-pose.ts';
 import { SOL_AIM_POSE, SOL_IDLE_POSE, SOL_WALK, type WeaponPose } from './data/pose.ts';
 import { heroGeo, heroLo } from './hero-model.ts';
@@ -101,7 +101,7 @@ describe('gait and LOD', () => {
     expect(high).toBeGreaterThan(0.15);
   });
 
-  it('keeps soldier LOD 1 shadow proxies and zombie LOD 1 / 2 cheap', () => {
+  it('keeps soldier LOD 1 shadow proxies and common zombie LOD 1 / 2 cheap (ranked: crowd-variants.test)', () => {
     for (const [hi, lo] of [
       [rangerGeo, rangerLo],
       [sniperGeo, sniperLo],
@@ -110,8 +110,8 @@ describe('gait and LOD', () => {
       expect(triCount(lo)).toBeLessThan(triCount(hi) * 0.35);
       expect(triCount(lo)).toBeLessThan(1800);
     }
-    for (const vs of ZGEO) {
-      for (const v of vs) {
+    for (const [type, vs] of ZGEO.entries()) {
+      for (const v of vs.slice(0, ZVAR_COMMON[type])) {
         expect(triCount(v.lo)).toBeLessThan(1600);
         expect(triCount(v.lo2)).toBeLessThan(850);
       }

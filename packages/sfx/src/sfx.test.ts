@@ -1,77 +1,7 @@
 // Vitest: sound stays silent until toggled on, rate-limits repeats, and every effect builds a valid, finite graph.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeContext, type FakeNode } from './fake-audio.ts';
 import { Sfx } from './sfx.ts';
-
-/** Records automation calls; exponential ramps to 0 or below throw, as in browsers. */
-class FakeParam {
-  value = 0;
-  readonly calls: [string, number, number][] = [];
-  setValueAtTime(v: number, t: number): void {
-    this.calls.push(['set', v, t]);
-  }
-  linearRampToValueAtTime(v: number, t: number): void {
-    this.calls.push(['lin', v, t]);
-  }
-  exponentialRampToValueAtTime(v: number, t: number): void {
-    if (!(v > 0)) throw new RangeError(`exponential ramp to ${v}`);
-    this.calls.push(['exp', v, t]);
-  }
-}
-class FakeNode {
-  readonly out: unknown[] = [];
-  readonly gain = new FakeParam();
-  readonly frequency = new FakeParam();
-  readonly Q = new FakeParam();
-  type = '';
-  buffer: unknown = null;
-  loop = false;
-  curve: Float32Array | null = null;
-  started = Number.NaN;
-  stopped = Number.NaN;
-  readonly kind: string;
-  constructor(kind: string) {
-    this.kind = kind;
-  }
-  connect<T>(n: T): T {
-    this.out.push(n);
-    return n;
-  }
-  start(t = 0): void {
-    this.started = t;
-  }
-  stop(t = 0): void {
-    this.stopped = t;
-  }
-}
-class FakeContext {
-  static last: FakeContext;
-  readonly nodes: FakeNode[] = [];
-  readonly sampleRate = 8000;
-  readonly destination = new FakeNode('destination');
-  currentTime = 1;
-  constructor() {
-    FakeContext.last = this;
-  }
-  private make(kind: string): FakeNode {
-    const n = new FakeNode(kind);
-    this.nodes.push(n);
-    return n;
-  }
-  createGain = () => this.make('gain');
-  createOscillator = () => this.make('osc');
-  createBiquadFilter = () => this.make('filter');
-  createBufferSource = () => this.make('source');
-  createWaveShaper = () => this.make('shaper');
-  createDynamicsCompressor = () => this.make('compressor');
-  createBuffer = (_ch: number, len: number) => ({ getChannelData: () => new Float32Array(len) });
-  state = 'suspended';
-  resume = async () => {
-    this.state = 'running';
-  };
-  suspend = async () => {
-    this.state = 'suspended';
-  };
-}
 
 const EFFECTS = ['thump', 'twang', 'crash', 'slam', 'groan', 'horn', 'roar'] as const;
 let now = 0;
