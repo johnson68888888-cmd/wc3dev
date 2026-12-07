@@ -5,6 +5,7 @@ import { placeBuilding } from './buildings.ts';
 import { campCount, campTier } from './camps.ts';
 import { command } from './commands.ts';
 import { CAMPS } from './data/camps.ts';
+import { WAVES } from './data/game.ts';
 import { HERO } from './data/hero.ts';
 import { NIGHT } from './data/night.ts';
 import { UDEF } from './data/units.ts';
@@ -15,7 +16,7 @@ import { HALF } from './grid.ts';
 import { heroUnit } from './hero.ts';
 import { findSpot, runSim } from './test-fixtures.ts';
 import type { Soldier } from './units.ts';
-import { Z, ZSTATE, zKill, zPow, zRemove, zWake } from './zombies.ts';
+import { Z, ZSTATE, zKill, zPow, zRemove, zRowOf, zWake } from './zombies.ts';
 
 /** Rows of camp k's guards (living). */
 const guards = (k: number): number[] =>
@@ -111,4 +112,19 @@ test('clearing a camp pays gold and hero xp and drops an item; the hero picks it
   G.hero.items[2] = null;
   runSim(0.2);
   expect([G.loot.length, G.hero.items[2]]).toEqual([0, l.item]);
+});
+
+test('the final wave wakes every sleeping zombie on the map; camp guards leave their camps for the base', () => {
+  newGame(1);
+  G.wave = WAVES - 1;
+  G.nextWave = G.time;
+  const [g] = guards(0);
+  const id = Z.id[g];
+  const d0 = hypot(Z.x[g], Z.z[g]);
+  runSim(0.1);
+  expect(G.finalSpawned).toBe(true);
+  for (let i = 0; i < Z.n; i++) expect(Z.state[i]).not.toBe(ZSTATE.dormant);
+  runSim(20);
+  const i = zRowOf(id, g);
+  expect(hypot(Z.x[i], Z.z[i])).toBeLessThan(d0 - 10);
 });

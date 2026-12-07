@@ -80,6 +80,8 @@ export const E = {
   dawn: 39,
   /** x, z: a champion (data/night.ts ELITE[2]) joined the wave */
   champion: 40,
+  /** v = how many sleeping zombies woke: the final wave's all-out assault */
+  finalAssault: 41,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */
