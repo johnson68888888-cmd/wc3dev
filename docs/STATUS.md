@@ -60,8 +60,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   Floating combat text (`float-text.ts`: pooled DOM labels, white hits, big red crits, 闪避), switched in the top bar's
   设置 popover. Settings (`hud/settings.tsx`, `prefs.ts` in localStorage, view only): graphics preset (auto or a pinned
   quality step, render `pinStep`), health bars (hurt / always / hero), loot beam filter by grade (`lootBeamShown`,
-  `data/quality.ts`; the equipment system draws the beams), volume per sfx bus (master / fx / ambient), key rebinding
-  (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input `rebind` / `captureKey`). The hero has its own
+  `data/quality.ts`; the equipment system draws the beams), volume per sfx bus (master / fx / ambient / music), key
+  rebinding (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input `rebind` / `captureKey`). Soundtrack
+  (`music-view.ts`, view only): calm music and birds by day, dark music and crickets at night (`G.night`),
+  battle music while the boss is up, silence after the end. The hero has its own
   figure, material and gaits (`hero-model.ts`, `hero-gear.ts`, `hero-mat.ts`, `hero-pose.ts`): surface classes in
   `aSkin` (cloth, skin, eye, metal, leather, glow; `hero-look.ts`), a cape on figure rig part 7, view-only cast modes
   (`HERO_ANIM`) timed by `hero-view.ts`, which holds a cast's effects until the shot leaves the pose and drives the
