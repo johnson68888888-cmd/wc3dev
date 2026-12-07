@@ -1,5 +1,5 @@
 // Hero selection panel (WC3): level and xp bar, skill levels, stats, and the six-slot inventory. Click uses an item,
-// Shift+click sells it at an altar nearby, right click picks it up and the next click on a slot puts it there.
+// Shift+click sells it at a shop nearby, right click picks it up and the next click on a slot puts it there.
 import type { JSX } from 'preact';
 import { critChance } from '../combat-stats.ts';
 import { HERO } from '../data/hero.ts';

@@ -1,5 +1,5 @@
 // Hero rules: the altar summons one hero at a time, revives it cheaper with level and items kept; kills nearby
-// level it up; items bought near the altar add their stats, potions heal and are used up, selling refunds part.
+// level it up; items bought near a shop add their stats, potions heal and are used up, selling refunds part.
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
@@ -61,8 +61,8 @@ test('kills within xpRange of the hero give xp by zombie health; enough xp level
   expect(hero.hp).toBe(hero.def.hp);
 });
 
-test('shopping: near an altar only; items add stats; a full pack refuses; selling refunds part', () => {
-  const { altar, hero } = withHero();
+test('shopping: near a shop only; items add stats; a full pack refuses; selling refunds part', () => {
+  const { shop, hero } = withHero();
   const g0 = G.gold;
   expect(command({ t: 'buy', item: 'sword' })).toBe('');
   expect(G.gold).toBe(g0 - IDEF.sword.gold);
@@ -75,10 +75,10 @@ test('shopping: near an altar only; items add stats; a full pack refuses; sellin
   expect(command({ t: 'sell', slot: 0 })).toBe('');
   expect(G.gold).toBe(g1 + Math.floor(IDEF.sword.gold * HERO.sell));
   expect(hero.def.dmg).toBe(UDEF.hero.dmg);
-  hero.x = altar.x + altar.def.w / 2 + HERO.shopR + 4;
+  hero.x = shop.x + shop.def.w / 2 + HERO.shopR + 4;
   runSim(0.05);
-  expect(command({ t: 'buy', item: 'potion' })).toBe('英雄需要在祭坛附近');
-  expect(command({ t: 'sell', slot: 1 })).toBe('英雄需要在祭坛附近');
+  expect(command({ t: 'buy', item: 'potion' })).toBe('英雄需要在商店附近');
+  expect(command({ t: 'sell', slot: 1 })).toBe('英雄需要在商店附近');
 });
 
 test('a potion heals up to full and is used up; equipment cannot be used; slots can be rearranged', () => {

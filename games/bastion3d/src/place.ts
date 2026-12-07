@@ -169,7 +169,8 @@ function judge(def: BuildingDef, fps: PlaceFootprint[]): void {
   place.ok = true;
   place.reason = '';
   ghost.begin();
-  for (const fp of fps) {
+  for (let i = 0; i < fps.length; i++) {
+    const fp = fps[i];
     let r = placeCheck(def, fp, true);
     if (!r && (gold < def.gold || wood < def.wood)) r = '资源不足';
     else if (!r) {
@@ -181,16 +182,27 @@ function judge(def: BuildingDef, fps: PlaceFootprint[]): void {
       place.reason ||= r;
     }
     fp.ok = !r;
-    ghostAt(def, key, fp);
+    ghostAt(def, key, fp, i);
   }
   ghost.end();
 }
 
-function ghostAt(def: BuildingDef, key: BuildingKey, fp: PlaceFootprint): void {
+/** Ghost model cache keys of a dragged row: one cached ghost per building and position in the row. */
+const rowKeys = new Map<BuildingKey, string[]>();
+function rowKey(key: BuildingKey, i: number): string {
+  let keys = rowKeys.get(key);
+  if (!keys) {
+    keys = Array.from({ length: PLACE_VIEW.rowMax }, (_, n) => `${key}#${n}`);
+    rowKeys.set(key, keys);
+  }
+  return keys[i];
+}
+/** Ghost of footprint `i` of the preview. */
+function ghostAt(def: BuildingDef, key: BuildingKey, fp: PlaceFootprint, i: number): void {
   if (def.wall) {
     const wall = key as keyof typeof wallGeos;
     ghost.inst(key, wallGeos[wall], WALL_MAT[wall], fp.cx, fp.cz, fp.ok);
-  } else ghost.model(key, () => ghostModel(key), fp.cx, fp.cz, fp.ok);
+  } else ghost.model(rowKey(key, i), () => ghostModel(key), fp.cx, fp.cz, fp.ok);
   // per-cell footprint: red where this cell itself is blocked, else the verdict of the whole placement
   for (const c of fp.cells) {
     if (c < 0) continue;

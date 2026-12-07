@@ -197,6 +197,26 @@ const MODELS: Record<string, (k: Kit) => void> = {
     k.put('burlap', xf(new THREE.SphereGeometry(0.11, 8, 6), [1.75, 1.33, -1.7]));
   },
   altar: altarModel,
+  shop(k: Kit): void {
+    // timber trading house with a striped awning over a counter of goods
+    k.foundation({ w: 2.9, d: 2.9, h: 0.35, seed: 7 });
+    k.walls({ w: 2.5, d: 2.1, h: 1.7, y: 0.35, mat: 'plaster' });
+    k.gable({ w: 2.5, d: 2.1, h: 1.2, y: 2.05, mat: 'roof', end: 'plaster', over: 0.3 });
+    k.chimney({ p: [0.75, 2.05, -0.55], w: 0.35, h: 1.4 });
+    k.door({ p: [-0.65, 0.35, 1.06], w: 0.6, h: 1.25 });
+    k.window({ p: [0.55, 1.35, 1.06], w: 0.6, h: 0.45 });
+    // awning on two posts, sloping down to the front
+    for (const x of [-1.2, 1.2]) k.box('wood', 0.08, 1.55, 0.08, [x, 1.1, 1.4], [0, 0, 0], 0.005);
+    for (let i = 0; i < 6; i++)
+      k.box(i % 2 ? 'plaster' : 'cloth', 0.44, 0.05, 0.85, [-1.1 + i * 0.44, 1.98, 1.25], [-0.35, 0, 0], 0);
+    // counter with goods
+    k.box('planks', 1.4, 0.35, 0.3, [0.35, 0.53, 1.3], [0, 0, 0], 0.01);
+    k.crate({ p: [0.0, 0.7, 1.3], s: 0.26, ry: 0.3 });
+    k.sack({ p: [0.65, 0.7, 1.3], s: 0.16, mat: 'burlap', seed: 2 });
+    k.barrel({ p: [-1.2, 0.35, 1.25] });
+    k.crate({ p: [1.25, 0.35, -0.9], s: 0.4, ry: 0.6 });
+    k.put('metal', xf(new THREE.SphereGeometry(0.08, 8, 6), [0.9, 0.79, 1.3]));
+  },
 };
 function ballistaModel(k: Kit): void {
   k.foundation({ w: 2.9, d: 2.9, h: 1.0, block: 0.62, seed: 5 });

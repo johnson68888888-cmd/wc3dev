@@ -1,4 +1,4 @@
-// Hero (data/hero.ts): stats from level and carried items, level-ups, the six-slot inventory, altar shopping.
+// Hero (data/hero.ts): stats from level and carried items, level-ups, the six-slot inventory, shopping.
 import { BLD, type Building } from './buildings.ts';
 import { HERO } from './data/hero.ts';
 import { IDEF, type ItemDef, type ItemKey } from './data/items.ts';
@@ -86,8 +86,8 @@ export function heroStep(): void {
   EV.emit(E.heroLevel, s.x, 0, s.z, h.level);
 }
 
-/** An altar the hero stands near: within shopR m of its footprint. */
-function nearAltar(s: Soldier): Building | undefined {
+/** A shop the hero stands near: within shopR m of its footprint. */
+function nearShop(s: Soldier): Building | undefined {
   const near = (b: Building): boolean => Math.max(Math.abs(s.x - b.x), Math.abs(s.z - b.z)) <= b.def.w / 2 + HERO.shopR;
   return BLD.find((b) => b.alive && b.done && b.def.shop && near(b));
 }
@@ -96,7 +96,7 @@ function nearAltar(s: Soldier): Building | undefined {
 function tradeCheck(): string {
   const s = heroUnit();
   if (!s) return '没有英雄';
-  return nearAltar(s) ? '' : '英雄需要在祭坛附近';
+  return nearShop(s) ? '' : '英雄需要在商店附近';
 }
 
 /** Why the hero can't buy item `key` now, or ''. */

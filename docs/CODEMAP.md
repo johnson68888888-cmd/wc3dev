@@ -372,6 +372,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/sim.test.ts` Vitest: a seeded game runs headless in Node and is deterministic.
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
 - `games/bastion3d/src/site.ts` site map (trampled ground, contact AO, forest floor) and territory textures, updated on the CPU (`SITE` numbers); `mapUV`.
+- `games/bastion3d/src/site-view.ts` construction sites: the model shows below a rising cut (ClippingGroup) inside a green see-through shell; pooled per building, warmed at load (`BUILDING_FX.site`).
 - `games/bastion3d/src/sound.ts` Snd: the game's Sfx instance.
 - `games/bastion3d/src/splat.ts` ground splat map baked on the GPU and read back for prop placement (splatAt).
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).

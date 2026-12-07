@@ -103,8 +103,22 @@ export const FLAMES = {
 export const DAMAGE_FX = { smoke: 0.6, ignite: 0.3, douse: 0.45 } as const satisfies Record<string, number>;
 /** Building view feel; rates are per second. */
 export const BUILDING_FX = {
-  /** a site stands sunk by sink × height × (1 - progress), raising dust */
-  sink: 0.85,
+  /** a site: the model shows below a cut rising to top × height with progress, a green shell (rgb; brightness base
+   *  + rim × fresnel + scan × scan lines of freq per m moving speed m/s; alpha × brightness) above it, and an
+   *  additive edge slab (edgeW × width, edgeH m) at the cut; dust rises meanwhile */
+  site: {
+    top: 1.3,
+    rgb: [0.35, 1.4, 0.5],
+    base: 0.35,
+    rim: 0.9,
+    scan: 0.35,
+    scanFreq: 7,
+    scanSpeed: 1.5,
+    alpha: 0.55,
+    edge: 0.1,
+    edgeW: 1.04,
+    edgeH: 0.04,
+  },
   siteDust: { rate: 6, spd: 0.6, size: 0.6 },
   /** repair sparks within ± area / 2 of the width, between yMin and yMin + yRange × height; walls at wallY m */
   repairSparks: { rate: 5, wallRate: 1.5, n: 3, spd: 2.5, area: 0.8, yMin: 0.3, yRange: 0.5, wallY: 1.4 },

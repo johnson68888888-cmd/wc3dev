@@ -37,7 +37,9 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   maps and minimap (`afterWorld` waits for it). HUD and menus are Preact (`src/hud/`), colours are CSS palette
   variables (`style/base.css`). `#nodraw` runs the game without rendering. Controls are WC3-style
   (`data/bindings.ts`): digits recall control groups (Shift+digit adds, Ctrl+digit stores, twice jumps the camera), B
-  opens the build menu (only with the town hall selected; the build button sits on its card), then 1–8 build;
+  selecting the town hall opens its build page (B toggles it; Back shows the hall's own card), then 1–9 build;
+  a drag while placing builds a wall line or a row of other buildings (`PLACE_VIEW.rowMax`); sites show the model
+  rising inside a green shell (`site-view.ts`);
   double click selects one kind (soldiers or buildings) on screen; several
   buildings can be selected (box takes them when it holds no soldiers): train / upgrade / rally go to every selected
   building of the first one's kind, repair / demolish to all. WC3-style HUD: framed top bar (resources, hanging wave
@@ -47,9 +49,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   gives the order; right click moves or attacks the zombie under it. The camera pans with the arrow keys only. Biome
   (temperate / snow) and weather (clear / rain / snow / fog) are view-only parts of the map spec
   (`weather-view.ts`). The start menu is a lobby (`hud/lobby.tsx`): seed, size, water, relief, biome, weather, a
-  preview laid out in `preview-worker.ts`. Hero: the altar (`BDEF.altar`, `trains` / `shop` fields drive the
-  card) summons one 守夜人 (`train.ts`: one alive or queued, cheaper revival); `hero.ts` derives its def from level
-  and items (`heroDef`), levels from kills nearby, and runs the 6-slot inventory (buy / sell near an altar, use,
+  preview laid out in `preview-worker.ts`. Hero: the altar (`BDEF.altar`, `trains` drives the
+  card; the `shop` building sells items) summons one 守夜人 (`train.ts`: one alive or queued, cheaper revival);
+  `hero.ts` derives its def from level
+  and items (`heroDef`), levels from kills nearby, and runs the 6-slot inventory (buy / sell near a shop, use,
   move; `data/items.ts`); `G.hero` is saved. Skills (`hero-skills.ts`, `data/skills.ts`): a point per level, four
   skills of 3 levels (pierce line, flare patch with slow, aura, instinct adding crit odds), the ultimate
   (dawn: damage, stun via zombie `stun` / `slow` columns, heal) learnt by level, talent pairs at 3 / 5 / 7 / 9;

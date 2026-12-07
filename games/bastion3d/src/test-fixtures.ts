@@ -88,13 +88,34 @@ export function wallRing(
   return out;
 }
 
-/** A fresh game with a finished altar and its hero summoned. */
-export function withHero(): { altar: Building; hero: Soldier } {
+/** A legal spot for `key` touching the footprint of building `b` (side by side). */
+function spotBeside(key: BuildingKey, b: Building): [number, number] {
+  const def = BDEF[key];
+  const d = (b.def.w + def.w) / 2;
+  for (const [dx, dz] of [
+    [d, 0],
+    [-d, 0],
+    [0, d],
+    [0, -d],
+    [d, d],
+    [-d, d],
+    [d, -d],
+    [-d, -d],
+  ]) {
+    const fp = footprint(def, b.x + dx, b.z + dz);
+    if (!placeCheck(def, fp)) return [fp.cx, fp.cz];
+  }
+  throw new Error(`no spot for ${key} beside ${b.def.key}`);
+}
+
+/** A fresh game with a finished altar, a finished shop beside it and the hero summoned (it stands by both). */
+export function withHero(): { altar: Building; shop: Building; hero: Soldier } {
   freshGame();
   const altar = placeBuilding('altar', ...findSpot('altar'), true);
+  const shop = placeBuilding('shop', ...spotBeside('shop', altar), true);
   if (command({ t: 'train', id: altar.id, unit: 'hero' })) throw new Error('summon refused');
   runSim(UDEF.hero.bt + 0.5);
   const hero = heroUnit();
   if (!hero) throw new Error('no hero');
-  return { altar, hero };
+  return { altar, shop, hero };
 }
