@@ -6,12 +6,14 @@ const buildings = (page: Page, filter = 'true') =>
   ev<number>(page, `__dbg.BLD.filter((b) => b.alive && ${filter}).length`);
 
 /** Selects the town hall: the build menu is only offered with it selected. */
-const selectHall = (page: Page) =>
-  ev(
+async function selectHall(page: Page): Promise<void> {
+  await ev(
     page,
     `__dbg.sel.units.clear(), __dbg.sel.bs.clear(),
     __dbg.sel.bs.add(__dbg.BLD.find((b) => b.alive && b.def.key === 'cc'))`,
   );
+  await frames(page); // the next frame opens the town hall's build page
+}
 
 /** Moves the placement preview over a grid of screen points until the placement is valid. */
 async function findSpot(page: Page, moveTo: (p: Pt) => Promise<void>): Promise<Pt> {
@@ -87,11 +89,8 @@ async function mouseGroups(page: Page): Promise<void> {
   const kind = '__dbg.SOL.filter((s) => s.alive && s.def === __dbg.SOL.find((t) => t.alive).def).length';
   expect(await ev(page, '__dbg.sel.units.size')).toBe(await ev<number>(page, kind));
 }
-/** B does nothing without the town hall; with it selected B then 5 places a tower, B then 3 drags a wall line. */
-async function mouseBuild(page: Page): Promise<void> {
-  const m = page.mouse;
-  // the camera test just zoomed and rotated: still easing, the spot under the cursor would drift before the click
-  await settle(page);
+/** Without the town hall B and the build keys do nothing; selecting it shows the build page at once. */
+async function hallBuildPage(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Digit5');
   expect(await ev(page, '__dbg.place.key')).toBe(null);
@@ -100,7 +99,28 @@ async function mouseBuild(page: Page): Promise<void> {
   await page.keyboard.press('Digit5');
   expect(await ev(page, '__dbg.place.key')).toBe(null);
   await selectHall(page);
-  await page.keyboard.press('KeyB');
+  await expect(page.locator('#card [data-act="place"]').first()).toBeVisible();
+}
+/** Builds with `key` by dragging `px` from a valid spot; expects more than one new building matching `filter`. */
+async function dragBuild(page: Page, key: string, filter: string, px: number): Promise<void> {
+  const m = page.mouse;
+  await selectHall(page);
+  await page.keyboard.press(key);
+  const n0 = await buildings(page, filter);
+  const [x, y] = await findSpot(page, (p) => m.move(...p));
+  await m.down();
+  await m.move(x + px, y, { steps: 6 });
+  await m.up();
+  await expect.poll(() => buildings(page, filter)).toBeGreaterThan(n0 + 1);
+  await page.keyboard.press('Escape');
+  expect(await ev(page, '__dbg.place.key')).toBe(null);
+}
+/** Town hall build page, 5 then a click places a tower, a drag builds a wall line and a row of houses. */
+async function mouseBuild(page: Page): Promise<void> {
+  const m = page.mouse;
+  // the camera test just zoomed and rotated: still easing, the spot under the cursor would drift before the click
+  await settle(page);
+  await hallBuildPage(page);
   await page.keyboard.press('Digit5');
   expect(await ev(page, '__dbg.place.key')).toBe('tower');
   const b0 = await buildings(page);
@@ -108,18 +128,9 @@ async function mouseBuild(page: Page): Promise<void> {
   await m.click(...spot);
   await expect.poll(() => buildings(page)).toBe(b0 + 1);
   expect(await ev(page, '__dbg.place.key')).toBe(null);
-
-  await selectHall(page);
-  await page.keyboard.press('KeyB');
-  await page.keyboard.press('Digit3');
-  const w0 = await buildings(page, 'b.def.wall');
-  const [wx, wy] = await findSpot(page, ([x, y]) => m.move(x, y));
-  await m.down();
-  await m.move(wx + 90, wy, { steps: 6 });
-  await m.up();
-  await expect.poll(() => buildings(page, 'b.def.wall')).toBeGreaterThan(w0 + 1);
-  await page.keyboard.press('Escape');
-  expect(await ev(page, '__dbg.place.key')).toBe(null);
+  await dragBuild(page, 'Digit3', 'b.def.wall', 90);
+  await ev(page, '__dbg.G.gold = 9999, __dbg.G.wood = 9999');
+  await dragBuild(page, 'Digit1', "b.def.key === 'house'", 200);
 }
 
 test('mouse and keyboard: select, box select, order, groups, camera, build', async ({ page }) => {
@@ -204,8 +215,7 @@ async function touchOrders(page: Page, cdp: CDPSession): Promise<void> {
 }
 /** Tower and wall line through the confirm bar. */
 async function touchBuild(page: Page, cdp: CDPSession): Promise<void> {
-  await selectHall(page);
-  await tapEl(page, cdp, '#card [data-act="build"]'); // the town hall's card opens the build page
+  await selectHall(page); // the town hall's card is the build page
   await tapEl(page, cdp, '#card [data-key="tower"]');
   expect(await ev(page, '__dbg.place.key')).toBe('tower');
   await expect(page.locator('#tconf')).toBeVisible();
@@ -216,7 +226,6 @@ async function touchBuild(page: Page, cdp: CDPSession): Promise<void> {
   await expect(page.locator('#tconf')).toBeHidden();
 
   await selectHall(page);
-  await tapEl(page, cdp, '#card [data-act="build"]');
   await tapEl(page, cdp, '#card [data-key="wall"]');
   const w0 = await buildings(page, 'b.def.wall');
   // touch builds only when the whole line is valid (the confirm button is disabled otherwise)

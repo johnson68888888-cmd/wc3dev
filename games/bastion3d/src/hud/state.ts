@@ -45,7 +45,7 @@ export const aim = signal<Aim | null>(null);
 export const learnMenu = signal(false);
 /** box select rectangle in screen px while dragging, else null */
 export const selBox = signal<{ x: number; y: number; w: number; h: number } | null>(null);
-/** touch placement confirm bar: null hidden; n = buildable footprints of a wall line, -1 for one building */
+/** touch placement confirm bar: null hidden; n = buildable footprints of a dragged line or row, -1 for one building */
 export const touchConfirm = signal<{ ok: boolean; n: number } | null>(null);
 
 export type Msg = { id: number; text: string; cls: string; fading: boolean };

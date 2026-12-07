@@ -1,44 +1,65 @@
-// Kill rewards: clearing a neutral camp (gold, hero xp, an item on the ground), elite bounties and champion drops.
-import { CAMPS } from './data/camps.ts';
-import { HERO } from './data/hero.ts';
-import type { ItemKey } from './data/items.ts';
-import { ELITE, NIGHT_WAVE } from './data/night.ts';
-import { ZRANK } from './data/zombies.ts';
+// Drops (data/loot.ts): kills roll gear on the loot stream and put it on the ground (pickup.ts takes it). No DOM.
+import { clamp } from '@wc3dev/core';
+import { LOOT, LOOT_SRC, type LootSource, type LootSourceKey } from './data/loot.ts';
+import { Q } from './data/quality.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
+import { type Gear, rollGear } from './gear.ts';
 import { SR } from './sim-rng.ts';
 
-/** Item kinds in IDEF order are hero.ts ITEM_KEYS; events carry the index into a loot table instead (`v`). */
-function drop(x: number, z: number, table: readonly ItemKey[]): void {
-  const k = Math.floor(SR.loot() * table.length);
-  G.loot.push({ x, z, item: table[k] });
-  EV.emit(E.lootDrop, x, 0, z);
+/** Item level of a source's drop now: the night plus its bonus. */
+export function lootLevel(src: LootSource): number {
+  return clamp(Math.max(1, G.wave) + src.bonus, LOOT.lvMin, LOOT.lvMax);
 }
 
-/** The living hero earns `xp` (camp bonus, wherever it stands). */
-function bonusXp(xp: number): void {
-  const h = G.hero;
-  if (h.slot >= 0 && h.level < HERO.maxLevel) h.xp += xp;
+/** Rolls one quality from src's odds (orange odds × `boost`); non-boss orange below the gate drops purple. */
+export function rollQuality(src: LootSource, lv: number, boost = 1): number {
+  const w = (q: number): number => (src.odds[q] ?? 0) * (q === Q.orange ? boost : 1);
+  let total = 0;
+  for (let q = 0; q < src.odds.length; q++) total += w(q);
+  let x = SR.loot() * total;
+  let q = 0;
+  while (q < src.odds.length - 1 && x >= w(q)) x -= w(q++);
+  return q === Q.orange && !src.boss && lv < LOOT.orangeFrom ? Q.purple : q;
 }
 
-/** A guard of camp `k` died: the last one clears the camp. */
-export function guardDied(k: number): void {
-  const c = G.camps[k];
-  if (!c || c.left <= 0) return;
-  c.left--;
-  if (c.left > 0) return;
-  const T = CAMPS.tiers[c.tier];
-  G.gold += T.gold;
-  bonusXp(T.xp);
-  drop(c.x, c.z, T.loot);
-  EV.emit(E.campCleared, c.x, 0, c.z, T.gold, k);
+/** Quality of the next item from source `key`, with the purple pity, the late orange boost and the boss floor. */
+function nextQuality(key: LootSourceKey, lv: number, last: boolean): number {
+  const src = LOOT_SRC[key];
+  const L = G.loot;
+  const boost = key === 'midBoss' && G.wave >= LOOT.orangeNight && !L.orange ? LOOT.orangeBoost : 1;
+  let q = rollQuality(src, lv, boost);
+  if (src.pity) {
+    if (L.dry >= LOOT.pityAfter) q = Math.max(q, Q.purple);
+    L.dry = q >= Q.purple ? 0 : L.dry + 1;
+  }
+  if (key === 'king' && last) q = Math.max(q, LOOT.kingFloor);
+  if (q === Q.orange) L.orange = true;
+  return q;
 }
 
-/** An elite (Z.rank `e`) died at (x, z): its bounty, and a champion's item. */
-export function eliteDied(e: number, x: number, z: number): void {
-  const d = ELITE[e];
-  if (!d) return;
-  G.gold += d.gold;
-  if (e === ZRANK.champion) drop(x, z, NIGHT_WAVE.loot);
-  EV.emit(E.eliteDie, x, 0, z, d.gold, e);
+/** Puts gear g on the ground at (x, z). */
+export function dropGear(g: Gear, x: number, z: number, lock = false): void {
+  const id = G.loot.next++;
+  G.loot.drops.push({ id, x, z, t: G.time, gear: g, lock });
+  EV.emit(E.itemDrop, x, 0, z, g.q, id);
+}
+
+/** Where drop i of n from one kill lands around (x, z). */
+function scatterAt(x: number, z: number, i: number, n: number): [number, number] {
+  const a = n > 1 ? (i / n) * Math.PI * 2 + SR.loot() : SR.loot() * Math.PI * 2;
+  const d = n > 1 ? LOOT.scatter : SR.loot() * LOOT.scatter;
+  return [x + Math.cos(a) * d, z + Math.sin(a) * d];
+}
+
+/** A kill of source `key` at (x, z): rolls whether and what it drops. One draw when nothing drops. */
+export function lootRoll(key: LootSourceKey, x: number, z: number): void {
+  const src = LOOT_SRC[key];
+  if (src.chance < 1 && SR.loot() >= src.chance) return;
+  const lv = lootLevel(src);
+  for (let i = 0; i < src.n; i++) {
+    const g = rollGear(nextQuality(key, lv, i === src.n - 1), lv, SR.loot);
+    const [dx, dz] = scatterAt(x, z, i, src.n);
+    dropGear(g, dx, dz);
+  }
 }

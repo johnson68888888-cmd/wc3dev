@@ -113,8 +113,22 @@ export const FLAMES = {
 export const DAMAGE_FX = { smoke: 0.6, ignite: 0.3, douse: 0.45 } as const satisfies Record<string, number>;
 /** Building view feel; rates are per second. */
 export const BUILDING_FX = {
-  /** a site stands sunk by sink × height × (1 - progress), raising dust */
-  sink: 0.85,
+  /** a site: the model shows below a cut rising to top × height with progress, a green shell (rgb; brightness base
+   *  + rim × fresnel + scan × scan lines of freq per m moving speed m/s; alpha × brightness) above it, and an
+   *  additive edge slab (edgeW × width, edgeH m) at the cut; dust rises meanwhile */
+  site: {
+    top: 1.3,
+    rgb: [0.35, 1.4, 0.5],
+    base: 0.35,
+    rim: 0.9,
+    scan: 0.35,
+    scanFreq: 7,
+    scanSpeed: 1.5,
+    alpha: 0.55,
+    edge: 0.1,
+    edgeW: 1.04,
+    edgeH: 0.04,
+  },
   siteDust: { rate: 6, spd: 0.6, size: 0.6 },
   /** repair sparks within ± area / 2 of the width, between yMin and yMin + yRange × height; walls at wallY m */
   repairSparks: { rate: 5, wallRate: 1.5, n: 3, spd: 2.5, area: 0.8, yMin: 0.3, yRange: 0.5, wallY: 1.4 },
@@ -194,7 +208,8 @@ export const LOBBY = { previewWait: 120, campDot: 0.02 } as const;
 export const LOAD_TIMEOUT_MS = 25_000;
 /** Building placement: the range ring (a band from `inner` × radius to the radius, colour, opacity, y m), on touch
  *  the preview's start height as a fraction of the screen, the thump volume when something was built, how near
- *  (px) a click must land to pick a soldier, and the territory overlay's fade rate (1/s) while placing. */
+ *  (px) a click must land to pick a soldier, the territory overlay's fade rate (1/s) while placing, and the longest
+ *  dragged row of non-wall buildings. */
 export const PLACE_VIEW = {
   range: { inner: 0.985, color: [1.6, 0.9, 0.3], opacity: 0.7, y: 0.07 },
   touchY: 0.45,
@@ -203,6 +218,7 @@ export const PLACE_VIEW = {
   /** a zombie is picked around this share of its hit height (its chest) */
   zombiePickY: 0.6,
   terrFade: 8,
+  rowMax: 20,
 } as const;
 /** Minimap: redrawn every `redraw` s; terrain RGB per cell (open ground × (1 + `perLevel` × level); snow*: the
  *  snow biome); marker colours and sizes in minimap pixels; the camera view outline clamps to ± `viewClamp` m. */
@@ -235,4 +251,17 @@ export const MINIMAP = {
   soldierSize: 2.4,
   view: 'rgba(255,255,255,0.7)',
   viewClamp: 150,
+} as const;
+/** Gear on the ground (loot-view.ts): up to `max` shown; light pillar radius and pulse (per s, ± share of its
+ *  brightness); the gem floats `gemY` m up, bobs ± `bob` m, turns `spin` rad/s and is `gem` m across. */
+export const LOOT_VIEW = {
+  max: 64,
+  beamR: 0.16,
+  pulse: 2.4,
+  pulseAmt: 0.25,
+  beamAlpha: 0.55,
+  gem: 0.32,
+  gemY: 0.45,
+  bob: 0.08,
+  spin: 1.6,
 } as const;

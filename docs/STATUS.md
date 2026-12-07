@@ -42,8 +42,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   (`heights.ts`), picking marches the relief; `world.ts` rebuilds terrain, water, splat bake, forest, grass, ground maps
   and minimap (`afterWorld` waits for it). HUD and menus are Preact (`src/hud/`), colours are CSS palette variables
   (`style/base.css`). `#nodraw` runs the game without rendering. Controls are WC3-style (`data/bindings.ts`): digits
-  recall control groups (Shift+digit adds, Ctrl+digit stores, twice jumps the camera), B opens the build menu (only with
-  the town hall selected; the build button sits on its card), then 1–8 build; double click selects one kind (soldiers or
+  recall control groups (Shift+digit adds, Ctrl+digit stores, twice jumps the camera), selecting the town
+  hall opens its build page (B toggles it; Back shows the hall's own card), then 1–9 build; a drag while placing
+  builds a wall line or a row of other buildings (`PLACE_VIEW.rowMax`); sites show the model rising inside a green
+  shell (`site-view.ts`); double click selects one kind (soldiers or
   buildings) on screen; several buildings can be selected (box takes them when it holds no soldiers): train / upgrade /
   rally go to every selected building of the first one's kind, repair / demolish to all. WC3-style HUD in forged iron
   (riveted bronze-rimmed panels, ember glow): framed top bar (resources, hanging wave plaque) and one full-width bottom
@@ -53,9 +55,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   moves or attacks the zombie under it. The camera pans with the arrow keys only. Biome (temperate / snow) and weather
   (clear / rain / snow / fog) are view-only parts of the map spec (`weather-view.ts`). The start menu is a lobby
   (`hud/lobby.tsx`): seed, size, water, relief, biome, weather, a preview laid out in `preview-worker.ts`. Hero: the
-  altar (`BDEF.altar`, `trains` / `shop` fields drive the card) summons one 守夜人 (`train.ts`: one alive or queued,
-  cheaper revival); `hero.ts` derives its def from level and items (`heroDef`), levels from kills nearby, and runs the
-  6-slot inventory (buy / sell near an altar, use, move; `data/items.ts`); `G.hero` is saved. Skills (`hero-skills.ts`,
+  altar (`BDEF.altar`, `trains` drives the card; the `shop` building sells items) summons one 守夜人
+  (`train.ts`: one alive or queued, cheaper revival); `hero.ts` derives its def from level and items (`heroDef`),
+  levels from kills nearby, and runs the
+  6-slot inventory (buy / sell near a shop, use, move; `data/items.ts`); `G.hero` is saved. Skills (`hero-skills.ts`,
   `data/skills.ts`): a point per level, four skills of 3 levels (pierce line, flare patch with slow, aura, instinct
   adding crit odds), the ultimate (dawn: damage, stun via zombie `stun` / `slow` columns, heal) learnt by level, talent
   pairs at 3 / 5 / 7 / 9; cooldowns only, no mana; `learn` / `talent` / `cast` commands, `heroCast` / `heroLearn` /
@@ -66,7 +69,7 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   Floating combat text (`float-text.ts`: pooled DOM labels, white hits, big red crits, 闪避), switched in the top bar's
   设置 popover. Settings (`hud/settings.tsx`, `prefs.ts` in localStorage, view only): graphics preset (auto or a pinned
   quality step, render `pinStep`), health bars (hurt / always / hero), loot beam filter by grade (`lootBeamShown`,
-  `data/quality.ts`; the equipment system draws the beams), volume per sfx bus (master / fx / ambient / music), key
+  `data/quality.ts`; `loot-view.ts` draws the beams), volume per sfx bus (master / fx / ambient / music), key
   rebinding (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input `rebind` / `captureKey`), pointer lock
   (setting 鼠标锁定, on by default: input `lock` option, drawn `#vcursor`, HUD events forwarded; menus and popovers
   unlock). Soundtrack
@@ -79,14 +82,20 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   cast's effects until the shot leaves the pose and drives the rune glow. No imported models: every model is
   procedural (figure / kit / procgeo) and shaded in TSL. Neutral camps
   (`camps.ts`, `data/camps.ts`): placed per map (tier by distance), guards are sleeping zombies with `Z.camp` set and
-  more hp / power (`zEmpower`, `zPow`); a leash (`guard.ts`) sends them home to sleep healed; clearing one pays gold,
-  hero xp and drops an item into `G.loot` (`loot.ts`) that the hero picks up. Night (`night.ts`, `data/night.ts`):
+  more hp / power (`zEmpower`, `zPow`); a leash (`guard.ts`) sends them home to sleep healed; clearing one pays gold
+  and hero xp (`rewards.ts`; guards and leaders drop gear). Night (`night.ts`, `data/night.ts`):
   `G.night` from dusk before a wave to dawn after it (never after the final wave): zombies faster and harder hitting,
   soldier / tower target range × `NIGHT.sight` (`sight()`), elites (`Z.rank`, `ZRANK`: elite, champion, camp leader)
   and champions queued into night waves; `night-view.ts` dims the lights and tints the fog, the wave plaque shows 白天 /
   夜晚. Ranked zombies draw their own figures (`zombie-elite-models.ts`, `zombie-brute-models.ts`; `ZVAR_RANK` in
   `crowd-models.ts`) with the same materials, so no new pipelines. The final wave wakes every sleeping zombie
   (`finalAssault` in `waves.ts`); camp guards drop their leash once `G.finalSpawned`. Next: more heroes.
+- **bastion3d gear** (phase 1 of the gear design): kills roll drops on the `loot` rng stream (`loot.ts`; sources,
+  odds and pity in `data/loot.ts`: zombie type, camp guard, `Z.rank` elite / champion / leader), item level from the
+  night, five qualities (`data/quality.ts`), a base and random affixes (`data/affixes.ts`, `gear.ts`); items lie in
+  `G.loot.drops` (saved, hashed), the hero picks them up walking by (`pickup.ts`: one weapon, a full pack leaves them,
+  after 60 s they fly to it; `dropItem` puts gear down), sells them at a shop; `loot-view.ts` draws a gem and a
+  quality-coloured light pillar per item. Not yet: legendary effects, sets, salvage and upgrades, the legacy vault.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

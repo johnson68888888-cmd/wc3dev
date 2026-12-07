@@ -12,6 +12,7 @@ import {
 import { ANIM } from './anim-mode.ts';
 import { bossDied } from './boss-state.ts';
 import { CAMPS } from './data/camps.ts';
+import { RANK_LOOT, ZOMBIE_LOOT } from './data/loot.ts';
 import { ELITE, ELITE_TINT, NIGHT } from './data/night.ts';
 import { ARMOR_K } from './data/units.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
@@ -19,7 +20,8 @@ import { E, EV } from './events.ts';
 import { G, heroXp } from './game-state.ts';
 import { cellX, cellZ, N } from './grid.ts';
 import type { ZombieId } from './ids.ts';
-import { eliteDied, guardDied } from './loot.ts';
+import { lootRoll } from './loot.ts';
+import { eliteDied, guardDied } from './rewards.ts';
 import { SR } from './sim-rng.ts';
 
 export const MAXZ = 4200;
@@ -272,6 +274,7 @@ export function zKill(i: number): void {
   if (camp) guardDied(camp - 1);
   if (rank) eliteDied(rank, Z.x[i], Z.z[i]);
   if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
+  lootRoll(RANK_LOOT[rank] ?? (camp ? 'camp' : ZOMBIE_LOOT[Z.type[i] as ZType]), Z.x[i], Z.z[i]);
 }
 
 /** Makes zombie i tougher: hp × hpMul (full health), drawn × sc; elites are tinted toward red. */

@@ -7,12 +7,12 @@ import type { BuildingDef } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { moveTip, type TipState, tip } from './state.ts';
 
-/** trees: sawmill preview (-1 otherwise); n: buildable footprints of a wall line (-1 for one building). */
+/** trees: sawmill preview (-1 otherwise); n: buildable footprints of a dragged line or row (-1 for one). */
 type PlaceTipProps = { def: BuildingDef; n: number; trees: number; reason: string };
 
 function hint(def: BuildingDef): string {
-  if (input.pointer.touch) return `${def.wall ? '单指画线' : '拖到位置'}，点「建造」确认`;
-  return `${def.wall ? '左键拖动成排建造' : '左键放置'}，右键取消`;
+  if (input.pointer.touch) return `单指拖动成${def.wall ? '线' : '排'}，点「建造」确认`;
+  return '左键放置，拖动成排建造，右键取消';
 }
 
 function PlaceTip({ def, n, trees, reason }: PlaceTipProps): JSX.Element {

@@ -1,12 +1,10 @@
-// Neutral camps (data/camps.ts): placed on a new map with their sleeping guards; the hero picks up dropped items.
+// Neutral camps (data/camps.ts): placed on a new map with their sleeping guards (gear: loot.ts, pickup.ts).
 import { hypot, rng, TAU } from '@wc3dev/core';
 import { CAMPS } from './data/camps.ts';
 import { BASE_SIZE } from './data/map.ts';
 import { ZRANK } from './data/zombies.ts';
-import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { blockedAt, cellX, cellZ, HALF, MAP } from './grid.ts';
-import { heroRefresh, heroUnit, ITEM_KEYS } from './hero.ts';
 import { freeCellsWhere } from './waves.ts';
 import { Z, type ZType, zEmpower, zSpawn } from './zombies.ts';
 
@@ -60,23 +58,5 @@ function spawnCamp(r: () => number, x: number, z: number): void {
     const px = x + Math.cos(a) * rr;
     const pz = z + Math.sin(a) * rr;
     if (!blockedAt(px, pz)) guard(type, px, pz, false);
-  }
-}
-
-/** Per step: the living hero picks up items within CAMPS.pickR while it has a free slot. */
-export function lootStep(): void {
-  if (!G.loot.length) return;
-  const s = heroUnit();
-  if (!s) return;
-  const items = G.hero.items;
-  for (let k = G.loot.length - 1; k >= 0; k--) {
-    const l = G.loot[k];
-    const slot = items.indexOf(null);
-    if (slot < 0) return;
-    if (hypot(l.x - s.x, l.z - s.z) > CAMPS.pickR) continue;
-    items[slot] = l.item;
-    G.loot.splice(k, 1);
-    heroRefresh();
-    EV.emit(E.lootPick, l.x, 0, l.z, ITEM_KEYS.indexOf(l.item));
   }
 }

@@ -1,33 +1,37 @@
-// Playwright: the hero altar summons one hero; the altar's card sells items; the inventory uses, sells and moves them.
+// Playwright: the altar summons one hero; the shop beside it sells items; the inventory uses, sells and moves them.
 import { expect, type Page, test } from '@playwright/test';
 import { IDEF } from '../src/data/items.ts';
 import { ev, frames, open, type Pt, project } from './view.ts';
 
 const items = (page: Page): Promise<(string | null)[]> => ev(page, '__dbg.G.hero.items');
-const altarPoint = async (page: Page): Promise<Pt> =>
-  (await project(page, "__dbg.BLD.filter((b) => b.def.key === 'altar').map((b) => [b.x, 0, b.z])"))[0];
+const buildingPoint = async (page: Page, key: string): Promise<Pt> =>
+  (await project(page, `__dbg.BLD.filter((b) => b.def.key === '${key}').map((b) => [b.x, 0, b.z])`))[0];
 
 /** Runs the sim for `s` seconds without drawing. */
 const run = (page: Page, s: number): Promise<void> =>
   ev(page, `{ const d = __dbg; for (let i = 0; i < ${s} * d.SIM_HZ; i++) d.simStep(1 / d.SIM_HZ); }`);
 
-test('hero: the altar summons one hero, sells items; the inventory uses, sells and moves them', async ({ page }) => {
+test('hero: the altar summons one hero, the shop sells items; the inventory uses, sells and moves them', async ({
+  page,
+}) => {
   const errors = await open(page, (s) => page.click(s));
   const m = page.mouse;
   await ev(
     page,
     `__dbg.G.gold = 5000; __dbg.G.wood = 5000;
     const p = __dbg.groundAt(640, 230, new (__dbg.camera.position.constructor)());
-    __dbg.placeBuilding('altar', p.x, p.z, true);`,
+    __dbg.placeBuilding('altar', p.x, p.z, true);
+    __dbg.placeBuilding('shop', p.x + 3, p.z, true);`,
   );
   await frames(page);
-  await m.click(...(await altarPoint(page)));
+  await m.click(...(await buildingPoint(page, 'altar')));
   await page.keyboard.press('KeyZ');
   await page.keyboard.press('KeyZ'); // the second hero is refused: one at a time
   expect(await ev(page, "__dbg.BLD.find((b) => b.def.key === 'altar').queue")).toEqual(['hero']);
 
   await run(page, 20);
   await frames(page);
+  await m.click(...(await buildingPoint(page, 'shop')));
   const gold = await ev<number>(page, '__dbg.G.gold');
   await page.locator('#card [data-item="sword"]').click();
   await page.locator('#card [data-item="potion"]').click();

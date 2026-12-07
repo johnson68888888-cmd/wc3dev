@@ -153,8 +153,19 @@ const TABLE = {
     terr: 6,
     h: 4,
     trains: ['hero'],
+    note: '召唤唯一的英雄，阵亡后可在此复活（保留等级和物品）。',
+  },
+  shop: {
+    name: '商店',
+    w: 3,
+    hp: 600,
+    gold: 100,
+    wood: 60,
+    bt: 10,
+    terr: 6,
+    h: 4,
     shop: true,
-    note: '召唤唯一的英雄，阵亡后可在此复活（保留等级和物品）；英雄在附近时可购买和出售物品。',
+    note: '英雄在附近时可购买和出售物品。',
   },
 } as const satisfies Record<string, Omit<BuildingDef, 'key'>>;
 export type BuildingKey = keyof typeof TABLE;
@@ -169,6 +180,7 @@ export const BUILD_ORDER = [
   'ballista',
   'barracks',
   'altar',
+  'shop',
 ] as const satisfies readonly BuildingKey[];
 
 /** Levels 2.. of each upgradable building; the cost is what that step costs. */

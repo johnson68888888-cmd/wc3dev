@@ -1,8 +1,25 @@
-// Loot quality grades, lowest first (index = grade); the equipment system adds its numbers to each row.
+// Item qualities, white to orange (index = quality number in saves, events, drop odds and the loot beam filter).
+// Balance changes go here.
+
+/** name: the colour (settings filter); grade: the quality word in item names; mult scales every affix; affixes =
+ *  random affixes beside the main one; beam = ground light pillar colour (RGB) and height m (0: none); sell = gold
+ *  for selling a level-10 item (× the item-level factor). */
+export interface QualityDef {
+  key: string;
+  name: string;
+  grade: string;
+  mult: number;
+  affixes: number;
+  beam: readonly [number, number, number];
+  beamH: number;
+  sell: number;
+}
 export const QUALITY = [
-  { key: 'white', name: '白色' },
-  { key: 'green', name: '绿色' },
-  { key: 'blue', name: '蓝色' },
-  { key: 'purple', name: '紫色' },
-  { key: 'orange', name: '橙色' },
-] as const satisfies readonly { key: string; name: string }[];
+  { key: 'white', name: '白色', grade: '普通', mult: 1, affixes: 0, beam: [0.9, 0.88, 0.82], beamH: 0, sell: 15 },
+  { key: 'green', name: '绿色', grade: '优秀', mult: 1.1, affixes: 1, beam: [0.3, 1, 0.35], beamH: 1.6, sell: 30 },
+  { key: 'blue', name: '蓝色', grade: '精良', mult: 1.2, affixes: 2, beam: [0.3, 0.55, 1], beamH: 4, sell: 60 },
+  { key: 'purple', name: '紫色', grade: '史诗', mult: 1.35, affixes: 3, beam: [0.75, 0.3, 1], beamH: 7, sell: 120 },
+  { key: 'orange', name: '橙色', grade: '传奇', mult: 1.5, affixes: 2, beam: [1, 0.62, 0.15], beamH: 14, sell: 250 },
+] as const satisfies readonly QualityDef[];
+/** Quality numbers by key. */
+export const Q = { white: 0, green: 1, blue: 2, purple: 3, orange: 4 } as const;

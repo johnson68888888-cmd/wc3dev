@@ -3,6 +3,7 @@ import { createHasher, type Hasher } from '@wc3dev/core';
 import { BLD } from './buildings.ts';
 import { SKILL_KEYS } from './data/skills.ts';
 import { G } from './game-state.ts';
+import type { Gear } from './gear.ts';
 import { rngStates } from './sim-rng.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
@@ -34,13 +35,37 @@ function heroHash(h: Hasher): void {
   for (const k of SKILL_KEYS) h.num(g.skills[k]).num(g.cd[k]);
   for (const t of g.talents) h.num(t);
   for (const zn of g.zones) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
+  for (const it of g.items) {
+    if (typeof it === 'object' && it) gearHash(h, it);
+    else h.str(it ?? '');
+  }
+}
+
+function gearHash(h: Hasher, g: Gear): void {
+  h.str(g.base).num(g.q).num(g.lv);
+  for (const a of g.aff) h.str(a.k).num(a.v);
+}
+
+/** Items on the ground. */
+function lootHash(h: Hasher): void {
+  h.num(G.loot.next)
+    .num(G.loot.dry)
+    .num(G.loot.orange ? 1 : 0)
+    .num(G.loot.drops.length);
+  for (const d of G.loot.drops) {
+    h.num(d.id)
+      .num(d.x)
+      .num(d.z)
+      .num(d.t)
+      .num(d.lock ? 1 : 0);
+    gearHash(h, d.gear);
+  }
 }
 
 /** Night, camps left, items on the ground. */
 function campHash(h: Hasher): void {
   h.num(G.night ? 1 : 0).num(G.dawnAt);
   for (const c of G.camps) h.num(c.left);
-  for (const l of G.loot) h.num(l.x).num(l.z);
 }
 
 export function stateHash(): string {
@@ -49,6 +74,7 @@ export function stateHash(): string {
   for (const s of rngStates()) h.num(s);
   heroHash(h);
   campHash(h);
+  lootHash(h);
   h.num(Z.n);
   for (const c of Z_COLS) h.arr(Z[c], Z.n);
   for (const s of SOL) {

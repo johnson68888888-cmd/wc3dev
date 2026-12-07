@@ -17,6 +17,7 @@ import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { sel } from './selection.ts';
 import { siteUpdate, terrUpdate } from './site.ts';
+import { type SiteView, siteGive, siteSet, siteTake, siteWarm } from './site-view.ts';
 import { wallsRebuild } from './wall-models.ts';
 
 /** View state per building object: anchor group (position, flames), model instance slots, ballista turret anchor,
@@ -29,6 +30,8 @@ interface BuildingView {
   topSlot: ModelSlot | null;
   fire: Flame | null;
   smokeT: number;
+  /** construction view while the building is a site (the instance hides meanwhile) */
+  site: SiteView | null;
 }
 const views = new Map<Building, BuildingView>();
 /** Every building model instanced per (model, material), its shadow cast by one merged proxy per model (on the
@@ -36,6 +39,8 @@ const views = new Map<Building, BuildingView>();
 const models = new ModelInstances(new Map(MODEL_KEYS.map((k) => [k, modelParts(k)])), { shadowLayer: SHADOW_LAYER });
 scene.add(models.group);
 const _m = new THREE.Matrix4();
+const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+siteWarm();
 const seen = { ver: -1, terrVer: -1, wallVer: -1 };
 const { turret: TURRET, repairSparks: SPARKS } = BUILDING_FX;
 
@@ -55,6 +60,7 @@ function create(b: Building): BuildingView {
     topSlot: null,
     fire: null,
     smokeT: 0,
+    site: b.done ? null : siteTake(b.def.key),
   };
   scene.add(v.group);
   if (b.def.key === 'ballista') {
@@ -63,7 +69,7 @@ function create(b: Building): BuildingView {
     v.group.add(v.top);
     v.topSlot = models.add('ballistaTop');
   }
-  addFlames(v, b.def.key);
+  if (b.done) addFlames(v, b.def.key);
   views.set(b, v);
   return v;
 }
@@ -83,10 +89,10 @@ function swapModel(b: Building, v: BuildingView): void {
 /** Instance matrices follow the anchor and the turret. */
 function place(v: BuildingView): void {
   v.group.updateMatrix();
-  models.set(v.slot, v.group.matrix);
+  models.set(v.slot, v.site ? HIDDEN : v.group.matrix);
   if (!v.top || v.topSlot === null) return;
   v.top.updateMatrix();
-  models.set(v.topSlot, _m.multiplyMatrices(v.group.matrix, v.top.matrix));
+  models.set(v.topSlot, v.site ? HIDDEN : _m.multiplyMatrices(v.group.matrix, v.top.matrix));
 }
 function prune(): void {
   for (const [b, v] of views) {
@@ -95,6 +101,7 @@ function prune(): void {
     release(v.group); // flames' per-mesh GPU state
     models.remove(v.slot);
     if (v.topSlot !== null) models.remove(v.topSlot);
+    if (v.site) siteGive(v.site);
     views.delete(b);
   }
 }
@@ -130,8 +137,14 @@ export function bView(dt: number): void {
 function viewOne(b: Building, v: BuildingView, dt: number): void {
   const def = b.def;
   const g = groundY(b.x, b.z);
-  v.group.position.set(b.x, g - (b.done ? 0 : def.h * (1 - b.prog) * BUILDING_FX.sink), b.z);
-  if (!b.done) {
+  v.group.position.set(b.x, g, b.z);
+  if (v.site && b.done) {
+    siteGive(v.site);
+    v.site = null;
+    addFlames(v, b.def.key); // braziers light up once built
+  }
+  if (v.site) {
+    siteSet(v.site, b.x, g, b.z, b.prog);
     const d = BUILDING_FX.siteDust;
     if (R() < dt * d.rate) fxDust(b.x + (R() - 0.5) * def.w, b.z + (R() - 0.5) * def.w, 1, d.spd, d.size);
     return;

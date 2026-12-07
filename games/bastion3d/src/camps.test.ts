@@ -7,6 +7,7 @@ import { command } from './commands.ts';
 import { CAMPS } from './data/camps.ts';
 import { WAVES } from './data/game.ts';
 import { HERO } from './data/hero.ts';
+import { LOOT_SRC } from './data/loot.ts';
 import { NIGHT } from './data/night.ts';
 import { UDEF } from './data/units.ts';
 import { ZRANK, ZT } from './data/zombies.ts';
@@ -95,24 +96,15 @@ test('guards chase a soldier within the leash, then walk home and fall asleep at
   expect(Z.hp[rows[0]]).toBe(Z.mhp[rows[0]]);
 });
 
-test('clearing a camp pays gold and hero xp and drops an item; the hero picks it up with a free slot', () => {
-  const hero = campGame();
+test('clearing a camp pays gold and hero xp; the leader drops gear', () => {
+  campGame();
   const c = G.camps[0];
   const T = CAMPS.tiers[c.tier];
   const gold = G.gold;
   const xp = G.hero.xp;
   for (const i of guards(0)) zKill(i);
   expect([c.left, G.gold - gold, G.hero.xp - xp]).toEqual([0, T.gold, Math.min(T.xp, HERO.xpTo.at(-1) ?? 0)]);
-  expect(G.loot.length).toBe(1);
-  const [l] = G.loot;
-  expect([l.x, l.z, T.loot.includes(l.item as never)]).toEqual([c.x, c.z, true]);
-  G.hero.items.fill('potion');
-  put(hero, c.x, c.z + 1);
-  runSim(0.5);
-  expect(G.loot.length).toBe(1);
-  G.hero.items[2] = null;
-  runSim(0.2);
-  expect([G.loot.length, G.hero.items[2]]).toEqual([0, l.item]);
+  expect(G.loot.drops.length).toBeGreaterThanOrEqual(LOOT_SRC.chief.n);
 });
 
 test('the final wave wakes every sleeping zombie on the map; camp guards leave their camps for the base', () => {
