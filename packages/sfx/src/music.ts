@@ -1,7 +1,7 @@
 // Procedural music: schedules bars of the current style a little ahead and crossfades between moods.
 import { rng } from '@wc3dev/core';
 import { type DrumHit, MUSIC_STYLES, type MusicMood, type MusicStyle } from './music-score.ts';
-import { bass, bell, drum, lead, pad, pluck, type Rig, staccato } from './music-voices.ts';
+import { bass, bell, drum, lead, pad, pluck, type Rig, riser, staccato } from './music-voices.ts';
 import { reverb } from './rig.ts';
 
 type StyleKey = keyof typeof MUSIC_STYLES;
@@ -82,12 +82,15 @@ export class Music {
   private playBar(s: MusicStyle, r: Rig, t: number): void {
     const beat = 60 / s.bpm;
     const ci = Math.floor(this.bar / s.barsPerChord) % s.chords.length;
-    const [root, ...voicing] = s.chords[ci];
+    const up = s.climb ? Math.floor(this.bar / s.climb.every) % s.climb.steps : 0;
+    const [root, ...voicing] = s.chords[ci].map((n) => n + up);
     if (this.bar % s.barsPerChord === 0) this.chord(s, r, t, voicing);
+    if (s.motif) this.motif(s.motif, r, t, beat, up);
+    if (s.riser && this.bar % s.riser.every === s.riser.every - 1) riser(r, t, root + 24, beat * 4, s.riser.gain);
     this.bassLine(s, r, t, root);
     if (s.arp) this.arp(s.arp, r, t, beat, voicing);
     if (s.lead && this.rnd() < s.lead.odds) this.phrase(s.lead, r, t, beat, voicing);
-    if (s.bell) for (let b = 0; b < 4; b++) if (this.rnd() < s.bell.odds) this.ring(s.bell, r, t + b * beat);
+    if (s.bell) this.bells(s.bell, r, t, beat);
     if (s.drums) this.drums(s.drums, r, t, beat);
     if (s.ostinato) this.ostinato(s.ostinato, r, t, beat, root);
   }
@@ -138,8 +141,15 @@ export class Music {
     }
   }
 
-  private ring(b: NonNullable<MusicStyle['bell']>, r: Rig, t: number): void {
-    bell(r, t, b.notes[Math.floor(this.rnd() * b.notes.length)], b.gain * this.human());
+  private motif(m: NonNullable<MusicStyle['motif']>, r: Rig, t: number, beat: number, up: number): void {
+    for (const [at, n, len] of m.bars[this.bar % m.bars.length])
+      lead(r, m.voice, t + at * beat, n + up, len * beat * 0.92, m.gain * this.human());
+  }
+
+  private bells(b: NonNullable<MusicStyle['bell']>, r: Rig, t: number, beat: number): void {
+    for (let i = 0; i < 4; i++)
+      if (this.rnd() < b.odds)
+        bell(r, t + i * beat, b.notes[Math.floor(this.rnd() * b.notes.length)], b.gain * this.human());
   }
 
   private drums(d: NonNullable<MusicStyle['drums']>, r: Rig, t: number, beat: number): void {
@@ -153,7 +163,7 @@ export class Music {
 
   private ostinato(o: NonNullable<MusicStyle['ostinato']>, r: Rig, t: number, beat: number, root: number): void {
     for (let i = 0; i < o.steps.length; i++)
-      if (o.steps[i] >= 0) staccato(r, t + (i * beat) / 4, root + 24 + o.steps[i], o.gain * this.human());
+      if (o.steps[i] >= 0) staccato(r, t + (i * beat) / 4, root + o.octave + o.steps[i], o.gain * this.human());
   }
 
   /** Velocity spread so repeats do not sound machine-made. */

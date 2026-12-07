@@ -1,7 +1,7 @@
 // Music styles (data): tempo, chord progression, and the pattern of each layer, all in MIDI note numbers.
 
-/** Pad timbres: warm (day), dark (night), strings (battle). */
-export type PadVoice = 'warm' | 'dark' | 'strings';
+/** Pad timbres: warm (day), dark (night), strings, tremolo strings (battle). */
+export type PadVoice = 'warm' | 'dark' | 'strings' | 'tremolo';
 /** Lead timbres: breathy flute, low cello, brass. */
 export type LeadVoice = 'flute' | 'cello' | 'brass';
 /** Drum hits: X boom with a crash cymbal, B big taiko, k kick, h heartbeat, s snare, t tom, '.' rest. */
@@ -23,8 +23,14 @@ export interface MusicStyle {
   bell?: { odds: number; notes: readonly number[]; gain: number };
   /** sixteen steps per bar (`first` opens every 4 bars, `fill` closes them) */
   drums?: { steps: string; first?: string; fill: string; gain: number };
-  /** staccato strings per sixteenth: semitones above the root two octaves up, -1 rest */
-  ostinato?: { steps: readonly number[]; gain: number };
+  /** staccato strings per sixteenth: semitones above the root + `octave`, -1 rest */
+  ostinato?: { steps: readonly number[]; octave: number; gain: number };
+  /** a fixed melody, one entry per bar (cycled): [beat, MIDI note, beats] */
+  motif?: { bars: readonly (readonly (readonly [number, number, number])[])[]; voice: LeadVoice; gain: number };
+  /** a rising noise sweep and a climbing saw over the last bar of every `every` bars */
+  riser?: { every: number; gain: number };
+  /** every `every` bars the music climbs a semitone, `steps` times, then starts over */
+  climb?: { every: number; steps: number };
   /** short brass chord on every chord change */
   stab?: { gain: number };
   /** reverb send of the whole style */
@@ -71,23 +77,74 @@ const DARK: MusicStyle = {
   level: 1,
 };
 
-/** Boss: D harmonic minor, war drums with a boom and crash every 4 bars, staccato strings, sub-heavy driving bass,
- *  low brass stabs; louder than the other styles. */
+/** Boss: D minor at 140 bpm. Tension comes from the writing: a chromatic low-string ostinato (D–E♭), tremolo strings,
+ *  a brass horn call that grinds on the minor sixth and the leading tone, ♭II and A7 chords, a riser into a boom and
+ *  crash every 8 bars, and a semitone climb each time round. Louder than the other styles. */
 const BATTLE: MusicStyle = {
-  bpm: 112,
+  bpm: 140,
   barsPerChord: 1,
   chords: [
     [38, 57, 62, 65],
+    [38, 57, 62, 65],
     [34, 58, 62, 65],
-    [43, 55, 58, 62],
-    [45, 57, 61, 64],
+    [33, 57, 61, 64],
+    [38, 57, 62, 65],
+    [39, 58, 63, 67],
+    [34, 58, 62, 65],
+    [33, 55, 61, 64],
   ],
-  pad: { voice: 'strings', gain: 0.035 },
-  bass: { steps: [0, 0, 12, 0, 0, 12, 7, 12], gain: 0.14, drive: true },
-  lead: { odds: 0.6, scale: [62, 64, 65, 67, 69, 70, 73, 74, 76, 77], voice: 'brass', gain: 0.07 },
-  drums: { steps: 'B.k.B.kBB.k.s.kk', first: 'X.k.B.kBB.k.s.kk', fill: 'B.k.B.kBttttssss', gain: 0.75 },
-  ostinato: { steps: [0, 0, 12, 0, 7, 0, 12, 0, 0, 0, 12, 0, 7, 12, 7, 0], gain: 0.03 },
+  pad: { voice: 'tremolo', gain: 0.03 },
+  bass: { steps: [0, 0, 12, 0, 0, 12, 0, 12], gain: 0.14, drive: true },
+  drums: { steps: 'B..kB.k.B..kB.ks', first: 'X..kB.k.B..kB.ks', fill: 'B.k.B.k.ttttssss', gain: 0.75 },
+  ostinato: { steps: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1], octave: 12, gain: 0.05 },
+  motif: {
+    voice: 'brass',
+    gain: 0.075,
+    bars: [
+      [
+        [0, 62, 1.5],
+        [1.5, 69, 0.5],
+        [2, 70, 1],
+        [3, 69, 1],
+      ],
+      [
+        [0, 65, 0.75],
+        [0.75, 64, 0.25],
+        [1, 62, 3],
+      ],
+      [
+        [0, 70, 1.5],
+        [1.5, 69, 0.5],
+        [2, 67, 1],
+        [3, 65, 1],
+      ],
+      [
+        [0, 64, 2],
+        [2, 61, 2],
+      ],
+      [
+        [0, 74, 1.5],
+        [1.5, 69, 0.5],
+        [2, 70, 1],
+        [3, 69, 1],
+      ],
+      [
+        [0, 70, 1.5],
+        [1.5, 67, 0.5],
+        [2, 63, 2],
+      ],
+      [
+        [0, 65, 1],
+        [1, 67, 1],
+        [2, 69, 1],
+        [3, 70, 1],
+      ],
+      [[0, 73, 4]],
+    ],
+  },
   stab: { gain: 0.08 },
+  riser: { every: 8, gain: 0.09 },
+  climb: { every: 8, steps: 3 },
   wet: 0.3,
   level: 1.5,
 };

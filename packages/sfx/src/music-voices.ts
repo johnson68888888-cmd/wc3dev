@@ -61,6 +61,7 @@ const PAD = {
   warm: { types: ['sawtooth', 'triangle'], cut: 1100, a: 1.4, rel: 1.8 },
   dark: { types: ['sawtooth', 'sawtooth'], cut: 520, a: 2.2, rel: 2.5 },
   strings: { types: ['sawtooth', 'sawtooth'], cut: 1800, a: 0.5, rel: 1.0 },
+  tremolo: { types: ['sawtooth', 'sawtooth'], cut: 3200, a: 0.25, rel: 0.5 },
 } as const satisfies Record<PadVoice, { types: readonly OscillatorType[]; cut: number; a: number; rel: number }>;
 
 /** Sustained chord tone: detuned oscillators through a swelling low-pass. */
@@ -74,7 +75,39 @@ export function pad(r: Rig, v: PadVoice, t: number, midi: number, dur: number, g
   lp.frequency.linearRampToValueAtTime(p.cut * 0.7, t + dur);
   if (v === 'strings') vibrato(r, oscs, t, t + dur + p.rel, 9, 0.4);
   const g = env(r, t, p.a, gain, Math.max(0, dur - p.a), p.rel);
+  if (v === 'tremolo') tremble(r, g, t, t + dur + p.rel, gain);
   play(oscs, lp, g, t, t + dur + p.rel);
+  g.connect(r.out);
+}
+
+/** Bowed tremolo: a fast wobble on the note's gain. */
+function tremble(r: Rig, g: GainNode, t: number, end: number, depth: number): void {
+  const lfo = osc(r, 'triangle', 13);
+  const d = r.c.createGain();
+  d.gain.value = depth * 0.8;
+  lfo.connect(d).connect(g.gain);
+  lfo.start(t);
+  lfo.stop(end);
+}
+
+/** Riser over `dur` s: noise through a high-pass sweeping up plus a saw climbing an octave, both swelling. */
+export function riser(r: Rig, t: number, midi: number, dur: number, gain: number): void {
+  const n = r.c.createBufferSource();
+  n.buffer = r.noise;
+  n.loop = true;
+  const hp = r.c.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.setValueAtTime(300, t);
+  hp.frequency.exponentialRampToValueAtTime(7000, t + dur);
+  const s = osc(r, 'sawtooth', hz(midi));
+  s.frequency.setValueAtTime(hz(midi), t);
+  s.frequency.exponentialRampToValueAtTime(hz(midi + 12), t + dur);
+  const g = r.c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + dur);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05);
+  play([n], hp, g, t, t + dur + 0.06);
+  play([s], lowpass(r, 1800), g, t, t + dur + 0.06);
   g.connect(r.out);
 }
 
