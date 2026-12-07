@@ -7,7 +7,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `biome.json` lint / format rules (size limits, import order, complexity).
 - `tsconfig.json` strict, erasable syntax only, Preact JSX; `games/*/tsconfig.sim.json`: the sim without DOM / three.
 - `vitest.config.ts` tests · `vitest.bench.config.ts` `npm run bench` · `playwright.config.ts` e2e.
-- `e2e-utils.ts` Playwright helpers: distUrl, openGame, watchErrors, budgets and pipeline checks (JS stack on a timeout).
+- `e2e-utils.ts` Playwright helpers: distUrl, openGame, watchErrors, budgets, pipeline and sampled-texture checks (JS stack on a timeout).
 - `.github/workflows/ci.yml` every push: check + bench, build + Playwright on 4 machines (budget test alone, the rest in 3 groups of spec files); a newer push replaces the queued run.
 - `.github/workflows/pages.yml` push to main: publishes `dist/` games + a generated index page to GitHub Pages.
 - `dist/<game>.html` built single-file games (committed so they can be opened directly)
@@ -143,6 +143,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/debris.ts` Debris: pooled tumbling chunks thrown radially, bouncing on the ground, one draw call.
 - `packages/render/src/flames.test.ts` Vitest: Flames batch fill, facing, overflow, reset.
 - `packages/render/src/flames.ts` Flames: every camera-facing flame quad in one InstancedMesh, refilled each frame; its flame material.
+- `packages/render/src/fx-instances.ts` FxInstances: pooled short-lived instanced effect meshes (aimed, scaled per axis, moving), per-instance progress and seed, one draw.
+- `packages/render/src/fx-instances.test.ts` FxInstances: live instances drawn and moved, spent ones dropped, oldest slot reused, clear.
 - `packages/render/src/flash-lights.test.ts` FlashLights: oldest light reused, fade rate, lights stay in the scene.
 - `packages/render/src/flash-lights.ts` FlashLights: pooled point lights for short flashes, idle at intensity 0.
 - `packages/render/src/frames.test.ts` runFrames feeds / clamp / first hook; fadeOut.
@@ -264,6 +266,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
 - `games/bastion3d/src/data/hero.ts` hero numbers (HERO): levels and xp, revive cost, inventory slots, shop range, sell refund.
+- `games/bastion3d/src/data/skill-fx.ts` hero skill looks: pierce streak (PIERCE_FX), fire rain meteors, impacts, burning ground and flames (FLARE_FX), dawn pillar, sun disc and motes (DAWN_FX).
 - `games/bastion3d/src/data/skills.ts` hero skills (SKILL: pierce, flare, aura, instinct, dawn ultimate) and talent tiers (TALENTS).
 - `games/bastion3d/src/data/items.ts` items the altar sells (IDEF): price and stat bonuses or heal; shop order.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
@@ -279,6 +282,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/hero-card.ts` hero command card buttons: learn page opener, cast buttons, the learn page (skills, talents).
 - `games/bastion3d/src/hud/skill-text.ts` skill and talent descriptions from data/skills.ts.
 - `games/bastion3d/src/hud/card-cmd.ts` command card button type (CardCmd, CardPage).
+- `games/bastion3d/src/skill-fx.ts` hero skill effects: pierce bolt and trail sparks, fire rain (meteors, impacts, burning ground, flames), dawn burst.
+- `games/bastion3d/src/skill-mats.ts` hero skill effect geometry (crossed streak quads, disc, pillar) and additive TSL materials.
 - `games/bastion3d/src/soldier-models.ts` soldier figures: ranger, sniper (shared faction look).
 - `games/bastion3d/src/data/bindings.ts` default action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/data/quality.ts` loot quality grades (QUALITY: white to orange), lowest first.
