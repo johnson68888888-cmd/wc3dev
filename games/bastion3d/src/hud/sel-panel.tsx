@@ -68,7 +68,7 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
 function IdlePanel(): JSX.Element {
   const how = input.pointer.touch
     ? '点选单位或建筑，单指拖动平移，双指缩放 / 旋转，长按地面下令。'
-    : `左键选择，拖动框选，右键移动或攻击。${buildHelp}。`;
+    : `左键选择，拖动框选，右键移动或攻击。${buildHelp()}。`;
   return (
     <Portrait icon="cc">
       <h3 class="title">尸潮孤城</h3>

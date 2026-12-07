@@ -168,7 +168,12 @@ function storage(): Storage | null {
 export function autoQuality(
   renderer: PixelRatioTarget,
   o: AutoQualityOptions = {},
-): { quality: Quality<Step>; frame(ms: number): void; pin(level: number | null): void } {
+): {
+  quality: Quality<Step>;
+  frame(ms: number): void;
+  pin(level: number | null): void;
+  pinStep(want: Step): void;
+} {
   const levels = o.levels ?? qualityLadder(globalThis.devicePixelRatio || 1, o.details, o.maxRatio);
   const start = o.start ?? recall(o.remember, levels.length) ?? 0;
   const quality = createQuality({ targetMs: 1000 / 60, ...o, levels, start });
@@ -193,5 +198,16 @@ export function autoQuality(
       quality.pin(level);
       apply();
     },
+    /** Holds the best ladder step at least as cheap as `want` (ratio ≤, detail ≥): a manual quality preset. */
+    pinStep(want: Step): void {
+      quality.pin(cheapAs(levels, want));
+      apply();
+    },
   };
+}
+
+/** Index of the first step with ratio ≤ want.ratio and detail ≥ want.detail; the cheapest step if none is. */
+export function cheapAs(levels: readonly Step[], want: Step): number {
+  const i = levels.findIndex((s) => s.ratio <= want.ratio + 1e-6 && s.detail >= want.detail);
+  return i < 0 ? levels.length - 1 : i;
 }
