@@ -1,6 +1,7 @@
 // DOM side: Pointer Events, keyboard and wheel on one element, routed through the action map to handlers.
 import { type Bindings, indexBindings, keyCodes } from './bindings.ts';
 import { createRecognizer } from './gestures.ts';
+import { isForwarded, type LockOptions, lockActive, VirtualPointer } from './pointer-lock.ts';
 import {
   type Device,
   GESTURE_DEFAULTS,
@@ -14,6 +15,8 @@ import {
 export interface InputOptions extends Partial<GestureOptions> {
   /** Called when the user switches between mouse and touch / pen (for UI hints). */
   onDevice?: (touch: boolean) => void;
+  /** Keep the mouse in the window with pointer lock and a drawn cursor (pointer-lock.ts). */
+  lock?: LockOptions;
 }
 
 export interface PointerState {
@@ -37,6 +40,9 @@ export interface Input<A extends string> {
   /** Re-reads the action map after its triggers changed (player key rebinding); handlers stay. Keys held now are
    *  released, so a key that moved to another action does not stay held. */
   rebind(bindings: Bindings): void;
+  /** The pointer is locked to this input's element (opts.lock); unlock() lets it go (menus, sliders). */
+  readonly locked: boolean;
+  unlock(): void;
   destroy(): void;
 }
 
@@ -68,6 +74,10 @@ class DomInput<A extends string> implements Input<A> {
   private readonly kg = newGesture();
   private readonly ac = new AbortController();
   private lpTimer = 0;
+  private readonly vp: VirtualPointer | null;
+  /** Point of the event being handled (the virtual cursor while locked). */
+  private ex = 0;
+  private ey = 0;
 
   private readonly el: HTMLElement;
   private readonly opts: InputOptions;
@@ -82,6 +92,7 @@ class DomInput<A extends string> implements Input<A> {
       for (const a of this.byTrigger.get(g.trigger) ?? []) this.hs[a]?.(g);
     }, this.gopts);
     el.style.touchAction = 'none';
+    this.vp = opts.lock ? new VirtualPointer(el, opts.lock, this.ac.signal) : null;
     this.bindPointer();
     this.bindKeys();
   }
@@ -98,7 +109,14 @@ class DomInput<A extends string> implements Input<A> {
     this.codes = keyCodes(bindings);
     this.keysDown.clear();
   }
+  get locked(): boolean {
+    return this.vp?.locked ?? false;
+  }
+  unlock(): void {
+    this.vp?.release();
+  }
   destroy(): void {
+    this.vp?.release();
     clearTimeout(this.lpTimer);
     this.ac.abort();
   }
@@ -108,7 +126,7 @@ class DomInput<A extends string> implements Input<A> {
     const { el, rec } = this;
     el.addEventListener('pointerdown', (e) => this.down(e), on);
     addEventListener('pointermove', (e) => this.move(e), on);
-    addEventListener('pointerup', (e) => rec.up(pointerKey(e), e.clientX, e.clientY, e.shiftKey), on);
+    addEventListener('pointerup', (e) => this.up(e), on);
     addEventListener('pointercancel', (e) => rec.cancel(pointerKey(e)), on);
     addEventListener(
       'pointerout',
@@ -123,46 +141,71 @@ class DomInput<A extends string> implements Input<A> {
     if (!this.byTrigger.has('wheel')) return;
     const wheel = (e: WheelEvent): void => {
       e.preventDefault();
+      if (lockActive() && (!this.vp?.locked || this.vp.hud())) return;
       const unit = e.deltaMode === 1 ? WHEEL_LINE : e.deltaMode === 2 ? WHEEL_PAGE : 1;
       this.fireKeyLike('wheel', e.deltaY * unit, e.shiftKey);
     };
     el.addEventListener('wheel', wheel, { passive: false, signal: this.ac.signal });
   }
 
+  /** Sets the event point (ex, ey); false: ignore the event. While the pointer is locked the owner follows the
+   *  virtual cursor and skips forwarded copies, and every other input reads only the forwarded copies. */
+  private at(e: PointerEvent): boolean {
+    const own = this.vp?.locked ?? false;
+    if (e.pointerType === 'mouse' && lockActive() && own === isForwarded(e)) return false;
+    const virtual = own && e.pointerType === 'mouse';
+    this.ex = virtual ? (this.vp as VirtualPointer).x : e.clientX;
+    this.ey = virtual ? (this.vp as VirtualPointer).y : e.clientY;
+    return true;
+  }
+
   private down(e: PointerEvent): void {
+    if (!this.at(e) || (this.locked && this.vp?.forwardDown(e))) return;
     const d = device(e);
     this.setTouch(d === 'touch');
-    this.el.setPointerCapture(e.pointerId);
+    // a locked pointer cannot be captured (and needs no capture: every event goes to the locked element)
+    if (!lockActive()) this.el.setPointerCapture(e.pointerId);
+    if (d === 'mouse' && !lockActive()) this.vp?.request(e.clientX, e.clientY);
     if (d === 'mouse') {
-      this.pointer.x = e.clientX;
-      this.pointer.y = e.clientY;
+      this.pointer.x = this.ex;
+      this.pointer.y = this.ey;
     } else {
       clearTimeout(this.lpTimer);
       this.lpTimer = window.setTimeout(() => this.rec.tick(performance.now()), this.gopts.longPressMs + 1);
     }
-    this.rec.down(pointerKey(e), d, e.button, e.clientX, e.clientY, e.timeStamp, e.shiftKey);
+    this.rec.down(pointerKey(e), d, e.button, this.ex, this.ey, e.timeStamp, e.shiftKey);
   }
 
   private move(e: PointerEvent): void {
     const rec = this.rec;
+    if (this.locked && e.pointerType === 'mouse' && !isForwarded(e)) {
+      (this.vp as VirtualPointer).moveBy(e.movementX, e.movementY);
+      this.vp?.forwardMove(e);
+    }
+    if (!this.at(e)) return;
     if (e.pointerType !== 'mouse') {
-      rec.move(e.pointerId, e.clientX, e.clientY, e.shiftKey);
+      rec.move(e.pointerId, this.ex, this.ey, e.shiftKey);
       return;
     }
-    this.pointer.x = e.clientX;
-    this.pointer.y = e.clientY;
+    this.pointer.x = this.ex;
+    this.pointer.y = this.ey;
     this.pointer.inside = true;
     if (e.movementX ** 2 + e.movementY ** 2 > 4) this.setTouch(false);
     if (e.button >= 0 && rec.active) this.chord(e);
-    for (let b = 0; b < 3; b++) rec.move(MOUSE_ID(b), e.clientX, e.clientY, e.shiftKey);
+    for (let b = 0; b < 3; b++) rec.move(MOUSE_ID(b), this.ex, this.ey, e.shiftKey);
+  }
+
+  private up(e: PointerEvent): void {
+    if (!this.at(e) || (this.locked && !isForwarded(e) && this.vp?.forwardUp(e))) return;
+    this.rec.up(pointerKey(e), this.ex, this.ey, e.shiftKey);
   }
 
   /** A second mouse button pressed or released while another is held arrives as pointermove. */
   private chord(e: PointerEvent): void {
     const pressed = (e.buttons & (BUTTON_BIT[e.button] ?? 0)) !== 0;
     const id = MOUSE_ID(e.button);
-    if (pressed) this.rec.down(id, 'mouse', e.button, e.clientX, e.clientY, e.timeStamp, e.shiftKey);
-    else this.rec.up(id, e.clientX, e.clientY, e.shiftKey);
+    if (pressed) this.rec.down(id, 'mouse', e.button, this.ex, this.ey, e.timeStamp, e.shiftKey);
+    else this.rec.up(id, this.ex, this.ey, e.shiftKey);
   }
 
   private setTouch(touch: boolean): void {

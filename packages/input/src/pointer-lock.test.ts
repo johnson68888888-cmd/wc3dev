@@ -1,0 +1,137 @@
+// Vitest: pointer lock keeps a virtual cursor in the window, the game reads it, page elements get forwarded clicks.
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { Bindings } from './bindings.ts';
+import { createInput, type Input } from './input.ts';
+
+class FakeElement extends EventTarget {
+  tagName = 'DIV';
+  isContentEditable = false;
+  hidden = false;
+  style: Record<string, string> = {};
+  parentElement: FakeElement | null = null;
+  readonly got: string[] = [];
+  requestPointerLock = vi.fn(async () => {});
+  setPointerCapture(): void {}
+  contains(o: unknown): boolean {
+    for (let n = o as FakeElement | null; n; n = n.parentElement) if (n === this) return true;
+    return false;
+  }
+  override dispatchEvent(e: Event): boolean {
+    this.got.push(e.type);
+    return super.dispatchEvent(e);
+  }
+}
+class FakeMouse extends Event {
+  constructor(type: string, init: Record<string, unknown>) {
+    super(type, init);
+    for (const k of ['clientX', 'clientY', 'button', 'buttons', 'pointerId', 'pointerType'])
+      Object.defineProperty(this, k, { value: init[k] });
+  }
+}
+const BINDINGS = { select: ['mouse:left:tap'], menu: ['mouse:right:press'] } as const satisfies Bindings;
+
+let win: EventTarget;
+let doc: EventTarget & { pointerLockElement: unknown; elementFromPoint: () => unknown; exitPointerLock: () => void };
+let canvas: FakeElement;
+let cursor: FakeElement;
+let button: FakeElement;
+let under: unknown;
+let allow = true;
+let input: Input<keyof typeof BINDINGS>;
+let taps: string[];
+
+function ev(type: string, props: Record<string, unknown>): Event {
+  const e = new Event(type, { cancelable: true });
+  const base = { pointerType: 'mouse', pointerId: 1, button: 0, buttons: 0, shiftKey: false, timeStamp: 0 };
+  for (const [k, v] of Object.entries({ ...base, ...props })) Object.defineProperty(e, k, { value: v });
+  return e;
+}
+const move = (dx: number, dy: number): boolean =>
+  win.dispatchEvent(ev('pointermove', { button: -1, movementX: dx, movementY: dy, clientX: 5, clientY: 5 }));
+const lock = (): void => {
+  doc.pointerLockElement = canvas;
+  doc.dispatchEvent(new Event('pointerlockchange'));
+};
+
+beforeEach(() => {
+  win = new EventTarget();
+  doc = Object.assign(new EventTarget(), {
+    pointerLockElement: null,
+    elementFromPoint: () => under,
+    exitPointerLock: () => {
+      doc.pointerLockElement = null;
+      doc.dispatchEvent(new Event('pointerlockchange'));
+    },
+  });
+  vi.stubGlobal('addEventListener', win.addEventListener.bind(win));
+  vi.stubGlobal('document', doc);
+  vi.stubGlobal('window', globalThis);
+  vi.stubGlobal('innerWidth', 800);
+  vi.stubGlobal('innerHeight', 600);
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  vi.stubGlobal('HTMLElement', FakeElement);
+  vi.stubGlobal('PointerEvent', FakeMouse);
+  vi.stubGlobal('MouseEvent', FakeMouse);
+  canvas = new FakeElement();
+  cursor = new FakeElement();
+  button = new FakeElement();
+  under = canvas;
+  allow = true;
+  taps = [];
+  input = createInput(canvas as unknown as HTMLElement, BINDINGS, {
+    lock: { cursor: cursor as unknown as HTMLElement, auto: () => allow },
+  });
+  input.on({ select: (g) => taps.push(`${g.x},${g.y}`) });
+});
+afterEach(() => {
+  input.destroy();
+  vi.unstubAllGlobals();
+});
+
+it('a press asks for the lock when allowed and still clicks where it is; the cursor shows while locked', () => {
+  allow = false;
+  canvas.dispatchEvent(ev('pointerdown', { clientX: 10, clientY: 20 }));
+  expect(canvas.requestPointerLock).not.toHaveBeenCalled();
+  win.dispatchEvent(ev('pointerup', { clientX: 10, clientY: 20 }));
+  allow = true;
+  canvas.dispatchEvent(ev('pointerdown', { clientX: 100, clientY: 50 }));
+  win.dispatchEvent(ev('pointerup', { clientX: 100, clientY: 50 }));
+  expect(canvas.requestPointerLock).toHaveBeenCalledOnce();
+  expect(taps).toEqual(['10,20', '100,50']);
+  expect(cursor.hidden).toBe(true);
+  lock();
+  expect([input.locked, cursor.hidden]).toEqual([true, false]);
+  input.unlock();
+  expect([input.locked, cursor.hidden]).toEqual([false, true]);
+});
+
+it('locked: movement drives a cursor kept inside the window, and taps land at the cursor', () => {
+  canvas.dispatchEvent(ev('pointerdown', { clientX: 100, clientY: 50 }));
+  win.dispatchEvent(ev('pointerup', { clientX: 100, clientY: 50 }));
+  lock();
+  move(-100, -50); // the first locked move is skipped (browsers may report the parked OS cursor's jump)
+  move(30, -10);
+  expect([input.pointer.x, input.pointer.y, input.pointer.inside]).toEqual([130, 40, true]);
+  expect(cursor.style.transform).toBe('translate(130px, 40px)');
+  move(5000, -5000);
+  expect([input.pointer.x, input.pointer.y]).toEqual([799, 0]);
+  canvas.dispatchEvent(ev('pointerdown', { clientX: 5, clientY: 5 }));
+  win.dispatchEvent(ev('pointerup', { clientX: 5, clientY: 5 }));
+  expect(taps.at(-1)).toBe('799,0');
+});
+
+it('locked: hover, press and click over a page element go to it, not to the game', () => {
+  lock();
+  move(0, 0);
+  under = button;
+  move(1, 1);
+  expect(button.got).toEqual(['pointerover', 'mouseover', 'pointerenter', 'mouseenter', 'pointermove', 'mousemove']);
+  button.got.length = 0;
+  canvas.dispatchEvent(ev('pointerdown', { clientX: 5, clientY: 5 }));
+  win.dispatchEvent(ev('pointerup', { clientX: 5, clientY: 5 }));
+  expect(button.got).toEqual(['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']);
+  expect(taps).toEqual([]);
+  under = canvas;
+  move(1, 1);
+  expect(button.got.slice(-4)).toEqual(['pointerout', 'mouseout', 'pointerleave', 'mouseleave']);
+});

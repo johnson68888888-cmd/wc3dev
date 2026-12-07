@@ -1,13 +1,13 @@
 // Top bar 设置 popover in four tabs: graphics preset, interface (health bars, loot beams, combat text), volumes, keys.
 import { signal } from '@preact/signals';
-import type { JSX } from 'preact';
+import { Fragment, type JSX } from 'preact';
 import { QUALITY } from '../data/quality.ts';
 import { GFX, HP_BARS, VOLUME_STEP, VOLUMES } from '../data/settings.ts';
 import { PREFS, type Prefs, setPref } from '../prefs.ts';
 import { setGfx } from '../render.ts';
 import { Snd } from '../sound.ts';
 import { KeyList, stopKeyWait } from './settings-keys.tsx';
-import { pressed, refresh } from './state.ts';
+import { pressed, refresh, tick } from './state.ts';
 
 const TABS = [
   ['gfx', '画面'],
@@ -18,8 +18,10 @@ const TABS = [
 type Tab = (typeof TABS)[number][0];
 const tab = signal<Tab>('gfx');
 
-const SWITCHES: readonly [keyof Prefs, string][] = [
-  ['dmgText', '伤害数字（白字，含闪避）'],
+/** Checkbox prefs: key, label, and the heading that opens a group. */
+const SWITCHES: readonly [keyof Prefs, string, string?][] = [
+  ['lockMouse', '鼠标锁定在窗口内（点战场锁定，Esc 解锁），移到边缘就能滚屏', '鼠标'],
+  ['dmgText', '伤害数字（白字，含闪避）', '伤害飘字'],
   ['critText', '暴击数字（大红字）'],
 ];
 /** 掉落光柱 choices: the lowest grade that still gets a beam ('蓝+': blue and better). */
@@ -82,20 +84,22 @@ function UiTab(): JSX.Element {
       <Pick name="hpBars" label="血条" rows={HP_BARS} now={PREFS.hpBars} set={(v) => setPref('hpBars', v)} />
       <Pick name="lootMin" label="掉落光柱" rows={LOOT} now={PREFS.lootMin} set={(v) => setPref('lootMin', v)} />
       <p class="note">低于所选品质的掉落不显示光柱（白、绿、蓝、紫、橙从低到高）。</p>
-      <h4>伤害飘字</h4>
-      {SWITCHES.map(([k, label]) => (
-        <label key={k}>
-          <input
-            type="checkbox"
-            data-pref={k}
-            checked={PREFS[k] as boolean}
-            onChange={(e) => {
-              setPref(k, e.currentTarget.checked);
-              refresh();
-            }}
-          />
-          {label}
-        </label>
+      {SWITCHES.map(([k, label, head]) => (
+        <Fragment key={k}>
+          {head && <h4>{head}</h4>}
+          <label>
+            <input
+              type="checkbox"
+              data-pref={k}
+              checked={PREFS[k] as boolean}
+              onChange={(e) => {
+                setPref(k, e.currentTarget.checked);
+                refresh();
+              }}
+            />
+            {label}
+          </label>
+        </Fragment>
       ))}
     </>
   );
@@ -132,6 +136,9 @@ function SoundTab(): JSX.Element {
 const PANES: Record<Tab, () => JSX.Element> = { gfx: GfxTab, ui: UiTab, sound: SoundTab, keys: KeyList };
 
 export function Settings(): JSX.Element {
+  // a component that reads a signal re-renders only on its own signals (signals' shouldComponentUpdate), so read
+  // the HUD tick too: a choice changes PREFS, then refresh() bumps the tick
+  tick.value;
   const Pane = PANES[tab.value];
   return (
     <>
