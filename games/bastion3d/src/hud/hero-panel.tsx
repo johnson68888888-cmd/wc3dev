@@ -1,14 +1,17 @@
-// Hero selection panel (WC3): level and xp bar, stats, and the six-slot inventory. Click uses an item, Shift+click
-// sells it at an altar nearby, right click picks it up and the next click on a slot puts it there.
+// Hero selection panel (WC3): level and xp bar, skill levels, stats, and the six-slot inventory. Click uses an item,
+// Shift+click sells it at an altar nearby, right click picks it up and the next click on a slot puts it there.
 import type { JSX } from 'preact';
 import { HERO } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
+import { SKILL, SKILL_KEYS } from '../data/skills.ts';
 import { G } from '../game-state.ts';
+import { pickedTalents } from '../hero.ts';
 import type { Soldier } from '../units.ts';
 import { moveItemTo, sellItem, useItem } from './actions.ts';
 import { itemTip, soldierRows } from './describe.ts';
 import { Icon } from './icons.tsx';
 import { Act, HpLine, Portrait, StatRows } from './parts.tsx';
+import { skillTip } from './skill-text.ts';
 import { heldItem } from './state.ts';
 
 /** XP into the current level over what the level needs (both 1 at the top level). */
@@ -59,6 +62,28 @@ function Inventory(): JSX.Element {
   );
 }
 
+/** Learnt skills: icon, level pips, cooldown shade; the tip names the talents picked. */
+function SkillRow(): JSX.Element {
+  const talents = pickedTalents().map((t) => t.name);
+  return (
+    <div class="skills" title={talents.length ? `天赋：${talents.join('、')}` : '尚未选择天赋'}>
+      {SKILL_KEYS.map((k) => {
+        const lv = G.hero.skills[k];
+        const d = SKILL[k];
+        const cd = G.hero.cd[k];
+        const left = 'cd' in d && cd > 0 ? cd / d.cd[lv - 1] : 0;
+        return (
+          <span key={k} class={lv ? 'sk' : 'sk off'} data-skill={k} title={`${d.name} ${lv} 级：${skillTip(k)}`}>
+            <Icon name={k} />
+            {left > 0 && <i class="cd" style={{ height: `${Math.min(100, left * 100).toFixed(0)}%` }} />}
+            {lv > 0 && <b>{lv}</b>}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
   const [xp, need] = xpProgress();
   return (
@@ -72,6 +97,7 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
         <div class="xp" title={`经验 ${G.hero.xp}`}>
           <i style={{ width: `${((xp / need) * 100).toFixed(0)}%` }} />
         </div>
+        <SkillRow />
         <StatRows rows={soldierRows(s.def, s.kills, s.order.kind)} />
       </Portrait>
       <Inventory />

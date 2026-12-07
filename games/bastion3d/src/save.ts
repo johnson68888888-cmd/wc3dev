@@ -15,12 +15,13 @@ import { P, type ProjSave } from './projectiles.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
 import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.ts';
-import { Z, type ZSave } from './zombies.ts';
+import { Z, Z_IDS, type ZSave } from './zombies.ts';
 
 // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses; 4: packed projectiles; 5: no session fields in g;
 // 6: soldier orders and kills, projectile owners; 7: the map spec in g, grids sized by it; 8: water and relief;
-// 9: biome and weather; 10: the hero (g.hero, its soldier's def re-derived)
-export const SAVE_VERSION = 10;
+// 9: biome and weather; 10: the hero (g.hero, its soldier's def re-derived); 11: hero skills, talents, zombie
+// stun / slow, the hero rng stream
+export const SAVE_VERSION = 11;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -47,7 +48,7 @@ export function saveGame(): Save {
     g: G,
     rng: rngStates(),
     log: [...CMD.log],
-    z: { ...Z.save(), nextId: Z.nextId },
+    z: { ...Z.save(), nextId: Z_IDS.next },
     sol: { next: SOL_IDS.next, list: SOL.map((s) => ({ ...s, def: s.def.key })) },
     bld: BLD.map(({ def, st: _st, ...b }) => ({ ...b, def: def.key })),
     projs: P.save(),
@@ -67,7 +68,7 @@ export function loadGame(save: Save): void {
   CMD.restore(s.log);
   EV.clear();
   Z.load(s.z);
-  Z.nextId = s.z.nextId;
+  Z_IDS.next = s.z.nextId;
   SOL.length = 0;
   for (const u of s.sol.list) SOL.push({ ...u, def: UDEF[u.def].hero ? heroDef() : UDEF[u.def] });
   SOL_IDS.next = s.sol.next;

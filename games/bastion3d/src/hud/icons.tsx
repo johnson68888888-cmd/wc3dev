@@ -1,7 +1,8 @@
-// HUD icons: one stroked 26×26 SVG per building, unit, item, order, action, resource.
+// HUD icons: one stroked 26×26 SVG per building, unit, item, hero skill, order, action, resource.
 import type { JSX } from 'preact';
 import type { BuildingKey } from '../data/buildings.ts';
 import type { ItemKey } from '../data/items.ts';
+import type { SkillKey } from '../data/skills.ts';
 import type { UnitKey } from '../data/units.ts';
 
 const p = (d: string) => (): JSX.Element => <path d={d} />;
@@ -53,6 +54,25 @@ const PATHS = {
       <circle cx="16" cy="12.5" r="1.6" />
     </>
   ),
+  // hero skills, the learn page and talents
+  pierce: p('M3 13 H21 M17 9 L21 13 L17 17 M7 9 V17 M12 9 V17'),
+  flare: p('M13 3 Q19 10 17 16 Q16 22 13 22 Q10 22 9 17 Q8 13 11 10 Q11 14 13 15 Q15 10 13 3 Z'),
+  aura: () => (
+    <>
+      <circle cx="13" cy="13" r="3" />
+      <circle cx="13" cy="13" r="7.5" stroke-dasharray="2.5 2.5" />
+      <path d="M13 2 V4 M13 22 V24 M2 13 H4 M22 13 H24" />
+    </>
+  ),
+  instinct: () => (
+    <>
+      <path d="M3 13 Q13 4 23 13 Q13 22 3 13 Z" />
+      <circle cx="13" cy="13" r="3" />
+    </>
+  ),
+  dawn: p('M3 19 H23 M7 19 A6 6 0 0 1 19 19 M13 6 V9 M5.5 10.5 L7.5 12.5 M20.5 10.5 L18.5 12.5 M6 23 H20'),
+  learn: p('M13 22 V8 M7 14 L13 8 L19 14 M7 4 H19'),
+  talent: p('M13 3 L15.5 10 H23 L17 14.5 L19.5 22 L13 17.5 L6.5 22 L9 14.5 L3 10 H10.5 Z'),
   // orders
   move: p('M5 21 L19 7 M11 7 H19 V15'),
   stop: p('M10 4 H16 L22 10 V16 L16 22 H10 L4 16 V10 Z M9 13 H17'),
@@ -90,7 +110,8 @@ const PATHS = {
   ),
   pop: p('M6 15 A7 7 0 0 1 20 15 V17 H6 Z M13 8 V5 M3 21 Q13 17 23 21'),
   kills: p('M5 5 L21 21 M21 5 L5 21 M3.5 9.5 L9.5 3.5 M16.5 3.5 L22.5 9.5'),
-} as const satisfies Record<BuildingKey | UnitKey | ItemKey, () => JSX.Element> & Record<string, () => JSX.Element>;
+} as const satisfies Record<BuildingKey | UnitKey | ItemKey | SkillKey, () => JSX.Element> &
+  Record<string, () => JSX.Element>;
 
 export type IconName = keyof typeof PATHS;
 

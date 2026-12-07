@@ -4,6 +4,7 @@ import { hypot, lerpAngle, TAU } from '@wc3dev/core';
 import { ANIM } from './anim-mode.ts';
 import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
+import { SKILL } from './data/skills.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
 import { G } from './game-state.ts';
@@ -16,6 +17,7 @@ const { attack: ATTACK, idle: IDLE, move: MOVE } = ANIM;
 const { dormant: DORMANT, dying: DYING } = ZSTATE;
 const { boss: BOSS } = ZTYPE;
 const { building: BUILDING, free: FREE } = CELL;
+const { slow: SLOW } = SKILL.flare;
 
 /** What zombie i does this step; one shared record, so the hot loop allocates nothing. */
 const steer = { dx: 0, dz: 0, atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
@@ -71,6 +73,11 @@ function dormantStep(i: number, dt: number): void {
 }
 
 function activeStep(i: number, dt: number, T: ZombieType): void {
+  if (Z.stun[i] > 0) {
+    stunned(i, dt, T);
+    return;
+  }
+  if (Z.slow[i] > 0) Z.slow[i] -= dt;
   Z.think[i] -= dt;
   if (Z.think[i] <= 0) {
     rethink(i, false);
@@ -86,6 +93,15 @@ function activeStep(i: number, dt: number, T: ZombieType): void {
   }
   if (steer.atkB || steer.atkU) attack(i, dt, T);
   else walk(i, dt, T);
+  move(i, dt, T);
+}
+
+/** Stunned (the hero's ultimate): stands, attacks nothing, still pushed by the crowd. */
+function stunned(i: number, dt: number, T: ZombieType): void {
+  Z.stun[i] -= dt;
+  Z.mode[i] = IDLE;
+  Z.vx[i] *= ZOMBIE.atkBrake;
+  Z.vz[i] *= ZOMBIE.atkBrake;
   move(i, dt, T);
 }
 
@@ -172,7 +188,7 @@ function attack(i: number, dt: number, T: ZombieType): void {
 function walk(i: number, dt: number, T: ZombieType): void {
   if (Z.mode[i] === ATTACK) Z.mt[i] = 0;
   Z.mode[i] = steer.idle ? IDLE : MOVE;
-  const sp = steer.idle ? 0 : T.spd;
+  const sp = steer.idle ? 0 : Z.slow[i] > 0 ? T.spd * SLOW : T.spd;
   const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (steer.dx * sp - Z.vx[i]) * a;
   Z.vz[i] += (steer.dz * sp - Z.vz[i]) * a;

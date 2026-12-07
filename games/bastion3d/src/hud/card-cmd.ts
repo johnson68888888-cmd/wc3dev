@@ -1,0 +1,24 @@
+// Command card button shape, shared by the page builders (card-pages.ts, hero-card.ts) and the card view.
+import type { Cost } from '../data/buildings.ts';
+import type { IconName } from './icons.tsx';
+
+/** One command card button. */
+export type CardCmd = {
+  /** data-act, for tests and styles */
+  act: string;
+  icon: IconName;
+  name: string;
+  /** hotkey label ('' when none) */
+  key: string;
+  tip: string;
+  run: () => void;
+  cost?: Cost;
+  /** the cost is more than the treasury holds (shown red) */
+  poor?: boolean;
+  disabled?: boolean;
+  /** lit: the order being aimed, the building being placed */
+  on?: boolean;
+  /** extra data-* attributes */
+  data?: Record<`data-${string}`, string>;
+};
+export type CardPage = readonly (CardCmd | null)[];

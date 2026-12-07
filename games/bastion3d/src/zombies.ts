@@ -49,6 +49,9 @@ const Z_COLS = {
   wakeT: F,
   hitT: F,
   wave: U8,
+  /** s left stunned (stands still) / slowed (data/skills.ts flare) by the hero's skills */
+  stun: F,
+  slow: F,
   /** previous-step x / z / yaw / ph: the view interpolates between them and the current values */
   px: F,
   pz: F,
@@ -56,15 +59,18 @@ const Z_COLS = {
   pph: F,
 } as const satisfies PackedSchema;
 export type ZSave = PackedSave<typeof Z_COLS>;
-/** The horde: packed rows 0..Z.n-1; `nextId` is the next zombie id (ids are never reused). */
-export const Z: Packed<typeof Z_COLS> & { nextId: number } = Object.assign(createPacked(Z_COLS, MAXZ), { nextId: 1 });
+/** The horde: packed rows 0..Z.n-1. Nothing else is added to Z: one more property after its columns turned it into
+ *  a dictionary-mode object in V8 (every column load slower: the siege step twice as long). */
+export const Z: Packed<typeof Z_COLS> = createPacked(Z_COLS, MAXZ);
+/** The next zombie id (ids are never reused). */
+export const Z_IDS = { next: 1 };
 /** Counts, refreshed by zUpdate every step. */
 export const ZS = { live: 0, active: 0, dormant: 0, byType: [0, 0, 0, 0] };
 
 /** Removes every zombie and restarts ids (new game). */
 export function zClear(): void {
   Z.clear();
-  Z.nextId = 1;
+  Z_IDS.next = 1;
   zIndex();
 }
 
@@ -86,12 +92,14 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.mt[i] = 0;
   Z.vr[i] = SR.zombies();
   Z.sc[i] = T.sc[0] + SR.zombies() * (T.sc[1] - T.sc[0]);
-  Z.id[i] = Z.nextId++;
+  Z.id[i] = Z_IDS.next++;
   Z.tgt[i] = -1;
   Z.think[i] = SR.zombies() * ZOMBIE.firstThink;
   Z.wakeT[i] = 0;
   Z.hitT[i] = -99;
   Z.wave[i] = wave;
+  Z.stun[i] = 0;
+  Z.slow[i] = 0;
   setTint(i * 3, T, ZOMBIE.shadeMin + SR.zombies() * (ZOMBIE.shadeMax - ZOMBIE.shadeMin));
   Z.px[i] = x;
   Z.pz[i] = z;

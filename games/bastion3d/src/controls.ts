@@ -9,6 +9,7 @@ import { BLD } from './buildings.ts';
 import { CAM, camFocus, camPan, camZoomTo, groundAt, input } from './camera.ts';
 import { BINDINGS } from './data/bindings.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef } from './data/buildings.ts';
+import { SKILL_KEYS } from './data/skills.ts';
 import { CAMERA } from './data/view.ts';
 import { HALF } from './grid.ts';
 import {
@@ -26,7 +27,8 @@ import {
   trainSelected,
   upgradeSelected,
 } from './hud/actions.ts';
-import { aim, buildMenu, hideTip, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
+import { skillKey, toggleLearnMenu } from './hud/hero-actions.ts';
+import { aim, buildMenu, hideTip, learnMenu, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
 import { aimedOrder, smartOrder } from './order-input.ts';
 import { clickSelect, selectInRect, selectNone } from './picking.ts';
 import { _gp, buildableCount, cancelPlace, commitPlace, place, placeCommit, placeUpdate, startPlace } from './place.ts';
@@ -142,10 +144,11 @@ function togglePause(): void {
   setSpeed(SESSION.speed === 0 ? lastSpeed : 0);
 }
 
-/** Esc: drop an aimed order, else stop placing, else close the build menu, else clear the selection. */
+/** Esc: drop an aimed order, else stop placing, else close the build or learn menu, else clear the selection. */
 function cancel(): void {
   if (takeAim()) return;
-  if (place.key) cancelPlace();
+  if (learnMenu.value) toggleLearnMenu();
+  else if (place.key) cancelPlace();
   else if (buildMenu.value) buildMenu.value = false;
   else selectNone();
 }
@@ -185,6 +188,11 @@ input.on({
     const kind = mainBuilding()?.def.trains?.[keyIndex('train', g)];
     if (kind) trainSelected(kind);
   }),
+  skill: live((g) => {
+    const k = SKILL_KEYS[keyIndex('skill', g)];
+    if (k) skillKey(k);
+  }),
+  learnMenu: live(toggleLearnMenu),
   repair: live(repairSelected),
   upgrade: live(upgradeSelected),
   callWave: live(callWave),
@@ -204,7 +212,7 @@ input.on({
 });
 
 /** Which of the action's keys fired: picks the nth building / soldier / group. */
-const keyIndex = (action: 'build' | 'train' | 'group' | 'groupSet', g: Gesture): number =>
+const keyIndex = (action: 'build' | 'train' | 'group' | 'groupSet' | 'skill', g: Gesture): number =>
   (BINDINGS[action] as readonly string[]).indexOf(g.trigger);
 
 let shownTouch: boolean | null = null;

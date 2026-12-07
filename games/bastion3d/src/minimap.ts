@@ -11,6 +11,7 @@ import { MINIMAP as MM } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { gBlock, gLevel, HALF, MAP, N, terrData } from './grid.ts';
 import { orderSelected, takeAim } from './hud/actions.ts';
+import { aimedAt } from './hud/hero-actions.ts';
 import { terrainImage } from './terrain-image.ts';
 import { SOL } from './units.ts';
 import { Z, ZSTATE } from './zombies.ts';
@@ -39,7 +40,7 @@ export function minimapInit(canvas: HTMLCanvasElement): void {
     look: (g) => {
       toWorld(g);
       const kind = g.phase === 'once' ? takeAim() : null;
-      if (kind) orderSelected(kind, at.x, at.z);
+      if (kind) aimedAt(kind, at.x, at.z);
       else camFocus(at.x, at.z);
     },
     order: (g) => {

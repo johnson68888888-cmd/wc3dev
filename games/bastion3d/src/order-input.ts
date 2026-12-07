@@ -1,8 +1,9 @@
-// Orders from a screen point: right click (a zombie: attack it, the ground: move) and the aimed card / hotkey orders.
+// Orders from a screen point: right click (a zombie: attack it, the ground: move) and the aimed orders and skills.
 import { V3 } from '@wc3dev/procgeo';
 import type { PointOrder } from '@wc3dev/rts/sim';
 import { groundAt } from './camera.ts';
 import { attackSelected, orderSelected, takeAim } from './hud/actions.ts';
+import { aimedAt } from './hud/hero-actions.ts';
 import type { ZombieId } from './ids.ts';
 import { zombieAt } from './picking.ts';
 import { Z } from './zombies.ts';
@@ -25,10 +26,12 @@ export function smartOrder(sx: number, sy: number): boolean {
   return zombieOrder(sx, sy) || groundOrder('move', sx, sy);
 }
 
-/** Gives the order waiting in `aim` at (sx, sy): an attack aimed at a zombie attacks only it. False when none waits. */
+/** Gives the order or skill waiting in `aim` at (sx, sy): an attack aimed at a zombie attacks only it. False when
+ *  none waits. */
 export function aimedOrder(sx: number, sy: number): boolean {
   const kind = takeAim();
   if (!kind) return false;
-  if (!(kind === 'attack' && zombieOrder(sx, sy))) groundOrder(kind, sx, sy);
+  if (kind === 'attack' && zombieOrder(sx, sy)) return true;
+  if (groundAt(sx, sy, _g) !== null) aimedAt(kind, _g.x, _g.z);
   return true;
 }

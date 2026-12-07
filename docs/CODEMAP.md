@@ -260,14 +260,21 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
 - `games/bastion3d/src/data/hero.ts` hero numbers (HERO): levels and xp, revive cost, inventory slots, shop range, sell refund.
+- `games/bastion3d/src/data/skills.ts` hero skills (SKILL: pierce, flare, aura, instinct, dawn ultimate) and talent tiers (TALENTS).
 - `games/bastion3d/src/data/items.ts` items the altar sells (IDEF): price and stat bonuses or heal; shop order.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: gaits per kind for crowdPosition, skin, veins, eyes, rim.
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs).
 - `games/bastion3d/src/fatty-model.ts` fatty zombie figure and its wide rig pivots (FPIV).
 - `games/bastion3d/src/hero.test.ts` Vitest: one hero, fall and revive, xp and levels, shopping, potions and slots, save.
-- `games/bastion3d/src/hero.ts` hero rules: derived stats from level and items, xp and levels, fall, buy / sell / use / move items.
-- `games/bastion3d/src/hud/hero-panel.tsx` hero panel: portrait, level, hp and xp bars, stats, the 6-slot inventory.
+- `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items.
+- `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura, crits.
+- `games/bastion3d/src/hero-skills.test.ts` hero skill rules: points and level gates, ultimate by level, casts, cooldowns, passives, talents, save.
+- `games/bastion3d/src/hud/hero-panel.tsx` hero panel: portrait, level, hp and xp bars, skill levels and cooldowns, stats, the 6-slot inventory.
+- `games/bastion3d/src/hud/hero-actions.ts` hero skill actions: learn, pick a talent, cast (point skills aim), aimed order / skill dispatch.
+- `games/bastion3d/src/hud/hero-card.ts` hero command card buttons: learn page opener, cast buttons, the learn page (skills, talents).
+- `games/bastion3d/src/hud/skill-text.ts` skill and talent descriptions from data/skills.ts.
+- `games/bastion3d/src/hud/card-cmd.ts` command card button type (CardCmd, CardPage).
 - `games/bastion3d/src/soldier-models.ts` soldier figures: ranger, sniper (shared faction look).
 - `games/bastion3d/src/data/bindings.ts` action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrades, repair, tower / ballista shots (SHOTS), BLD_RULES.
@@ -297,7 +304,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/heights.ts` ground height: corner heights from the cells, groundY (bilinear), flatCells; no three / DOM.
 - `games/bastion3d/src/ground.ts` ground mesh and TSL material: splat-blended baked layers, cliff rock, wet shore, contact AO, boss cracks, territory; groundH.
 - `games/bastion3d/src/hud/actions.ts` HUD / hotkey actions: speed, sound, call wave, train, repair, upgrade, demolish, build menu, orders, select all / one kind, groups, focus.
-- `games/bastion3d/src/hud/card-pages.ts` command card pages: orders, building actions (train, repair, upgrade, demolish), build menu, idle.
+- `games/bastion3d/src/hud/card-pages.ts` command card pages: orders (+ hero skills), building actions (train, repair, upgrade, demolish), build menu, hero learn page, idle.
 - `games/bastion3d/src/hud/group-bar.tsx` Preact control group bar above the selection panel: key and size of each group; click recalls.
 - `games/bastion3d/src/hud/describe.test.ts` Vitest: building / soldier texts carry the table numbers.
 - `games/bastion3d/src/hud/describe.ts` building texts, soldier / zombie stat rows and order names from the data tables.
@@ -362,7 +369,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/style/sel-panel.css` selection panel: portrait, health line, stats, unit grid, training queue.
 - `games/bastion3d/src/style/overlays.css` menu and end screen sheets, loading / error screens, test panel, narrow layouts.
 - `games/bastion3d/src/style/top-bar.css` resource strip, wave plaque, speed / sound controls, boss health bar.
-- `games/bastion3d/src/test-fixtures.ts` helpers for rule tests and selftest: freshGame, runSim, freeNear, findSpot, wallRing.
+- `games/bastion3d/src/test-fixtures.ts` helpers for rule tests and selftest: freshGame, runSim, freeNear, findSpot, wallRing, withHero.
 - `games/bastion3d/src/tower-model.ts` watchtower model by level: timber frame, platform and roof, level 2 / 3 extras.
 - `games/bastion3d/src/train.ts` training at barracks and the altar: queue checks and costs, the one-hero rule, rally walk.
 - `games/bastion3d/src/tree-geo.ts` tree geometry: fir trunks with alpha-card branch whorls, bare dead tree.

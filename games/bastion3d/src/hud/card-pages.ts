@@ -24,31 +24,12 @@ import {
   trainSelected,
   upgradeSelected,
 } from './actions.ts';
+import type { CardCmd, CardPage } from './card-cmd.ts';
 import { buildingInfo, itemTip, ORDER_TIP, trainTip } from './describe.ts';
+import { selHero, toggleLearnMenu } from './hero-actions.ts';
+import { heroCmds, learnCmds } from './hero-card.ts';
 import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
-import type { IconName } from './icons.tsx';
-import { aim, buildMenu } from './state.ts';
-
-/** One command card button. */
-export type CardCmd = {
-  /** data-act, for tests and styles */
-  act: string;
-  icon: IconName;
-  name: string;
-  /** hotkey label ('' when none) */
-  key: string;
-  tip: string;
-  run: () => void;
-  cost?: Cost;
-  /** the cost is more than the treasury holds (shown red) */
-  poor?: boolean;
-  disabled?: boolean;
-  /** lit: the order being aimed, the building being placed */
-  on?: boolean;
-  /** extra data-* attributes */
-  data?: Record<`data-${string}`, string>;
-};
-export type CardPage = readonly (CardCmd | null)[];
+import { aim, buildMenu, learnMenu } from './state.ts';
 
 const CARD_SLOTS = 12;
 const short = (c: Cost): boolean => G.gold < c.gold || G.wood < c.wood;
@@ -81,6 +62,7 @@ function buildPage(): CardPage {
   return page(cmds, BACK);
 }
 
+/** Unit orders; with the hero selected also its learn button and cast buttons (row 2 end, row 3). */
 function orderPage(): CardPage {
   const cmds = ORDER_KEYS.map(([kind, name]): CardCmd => {
     const run = (): void => giveOrder(kind);
@@ -96,8 +78,19 @@ function orderPage(): CardPage {
       data,
     };
   });
-  return page(cmds, BUILD);
+  if (!selHero()) return page(cmds, BUILD);
+  const [learn, ...cast] = heroCmds();
+  return page([...cmds, null, null, learn, ...cast], BUILD);
 }
+
+const LEARN_BACK: CardCmd = {
+  act: 'back',
+  icon: 'back',
+  name: '返回',
+  key: hotkey('cancel'),
+  tip: '',
+  run: toggleLearnMenu,
+};
 
 function trainCmds(b: Building, n: number): CardCmd[] {
   if (!b.def.trains || !b.done) return [];
@@ -206,6 +199,7 @@ export function cardPage(): CardPage {
   if (buildMenu.value || place.key) return buildPage();
   const b = mainBuilding();
   if (b) return buildingPage(b);
+  if (learnMenu.value && selHero()) return page(learnCmds(), LEARN_BACK);
   if ([...sel.units].some((s) => s.alive)) return orderPage();
   if (sel.z) return page([], BUILD);
   return idlePage();
