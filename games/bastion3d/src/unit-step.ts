@@ -8,7 +8,7 @@ import { SOLDIER } from './data/units.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { nearestFree } from './flow.ts';
-import { G } from './game-state.ts';
+import { G, sight } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from './grid.ts';
 import { heroStep } from './hero.ts';
 import { auraRate, shotDmg, skillStep } from './hero-skills.ts';
@@ -79,7 +79,7 @@ function aim(s: Soldier): number {
 }
 
 const inRange = (s: Soldier, i: number): boolean =>
-  hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= s.def.range + ZT[Z.type[i]].rad;
+  hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= s.def.range * sight() + ZT[Z.type[i]].rad;
 
 /** Attacking one zombie: its row once in range; until then walks toward it, re-pathing when it moved away. */
 function chase(s: Soldier): number {
@@ -111,7 +111,7 @@ function pickTarget(s: Soldier): number {
     else if (Z.state[i] !== DYING && inRange(s, i)) return i;
   }
   if (s.cd > 0 && s.path) return -1;
-  const zi = zNearest(s.x, s.z, s.def.range);
+  const zi = zNearest(s.x, s.z, s.def.range * sight());
   s.tid = zi >= 0 ? zId(zi) : -1;
   s.tzi = zi;
   return zi;

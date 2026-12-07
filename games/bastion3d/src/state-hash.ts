@@ -7,7 +7,22 @@ import { rngStates } from './sim-rng.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
 
-const Z_COLS = ['x', 'z', 'hp', 'type', 'state', 'mode', 'id', 'tgt', 'think', 'wakeT', 'stun', 'slow'] as const;
+const Z_COLS = [
+  'x',
+  'z',
+  'hp',
+  'type',
+  'state',
+  'mode',
+  'id',
+  'tgt',
+  'think',
+  'wakeT',
+  'stun',
+  'slow',
+  'camp',
+  'elite',
+] as const;
 const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd'] as const;
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep'] as const;
 const G_NUMS = ['step', 'gold', 'wood', 'wave', 'nextWave', 'kills', 'deaths', 'infected', 'bossId'] as const;
@@ -21,11 +36,19 @@ function heroHash(h: Hasher): void {
   for (const zn of g.zones) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
 }
 
+/** Night, camps left, items on the ground. */
+function campHash(h: Hasher): void {
+  h.num(G.night ? 1 : 0).num(G.dawnAt);
+  for (const c of G.camps) h.num(c.left);
+  for (const l of G.loot) h.num(l.x).num(l.z);
+}
+
 export function stateHash(): string {
   const h = createHasher();
   for (const k of G_NUMS) h.num(G[k]);
   for (const s of rngStates()) h.num(s);
   heroHash(h);
+  campHash(h);
   h.num(Z.n);
   for (const c of Z_COLS) h.arr(Z[c], Z.n);
   for (const s of SOL) {

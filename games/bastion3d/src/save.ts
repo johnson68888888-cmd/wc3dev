@@ -20,8 +20,8 @@ import { Z, Z_IDS, type ZSave } from './zombies.ts';
 // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses; 4: packed projectiles; 5: no session fields in g;
 // 6: soldier orders and kills, projectile owners; 7: the map spec in g, grids sized by it; 8: water and relief;
 // 9: biome and weather; 10: the hero (g.hero, its soldier's def re-derived); 11: hero skills, talents, zombie
-// stun / slow, the hero rng stream
-export const SAVE_VERSION = 11;
+// stun / slow, the hero rng stream; 12: neutral camps, loot, night, elites (zombie camp / elite columns, loot rng)
+export const SAVE_VERSION = 12;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

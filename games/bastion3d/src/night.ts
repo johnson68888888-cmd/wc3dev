@@ -1,0 +1,43 @@
+// Day and night (data/night.ts): night falls before each wave and dawn breaks after it; elites join night waves.
+import { WAVES } from './data/game.ts';
+import { ELITE, NIGHT, NIGHT_WAVE } from './data/night.ts';
+import { E, EV } from './events.ts';
+import { G } from './game-state.ts';
+
+function fall(wave: number): void {
+  if (G.night) return;
+  G.night = true;
+  EV.emit(E.nightFall, 0, 0, 0, wave);
+}
+
+/** Per step after the wave clock: dusk `NIGHT.dusk` s before a wave, dawn `NIGHT.len` s after it started (none after
+ *  the final wave). A wave called early brings the night at once. */
+export function nightStep(): void {
+  if (G.wave > G.nightWave) {
+    G.nightWave = G.wave;
+    G.dawnAt = G.wave >= WAVES ? 0 : G.time + NIGHT.len;
+    fall(G.wave);
+  } else if (!G.night && G.wave < WAVES && G.nextWave - G.time <= NIGHT.dusk) fall(G.wave + 1);
+  else if (G.night && G.dawnAt > 0 && G.time >= G.dawnAt) {
+    G.night = false;
+    G.dawnAt = 0;
+    EV.emit(E.dawn, 0, 0, 0);
+  }
+}
+
+/** Elites in wave k (difficulty applied). */
+export function eliteCount(k: number): number {
+  return k < NIGHT_WAVE.from ? 0 : Math.round((NIGHT_WAVE.base + NIGHT_WAVE.perWave * k) * G.diff);
+}
+
+/** Whether a champion leads wave k. */
+export const hasChampion = (k: number): boolean => k < WAVES && k % NIGHT_WAVE.champEvery === 0;
+
+/** Queues wave k's elites over its `spread` s from the given sides, and its champion early on. */
+export function queueElites(k: number, sides: readonly number[], spread: number): void {
+  const n = eliteCount(k);
+  const el = ELITE[1];
+  for (let i = 0; i < n; i++)
+    G.spawnQ.push({ side: sides[i % sides.length], type: el.type, t: G.time + ((i + 0.5) / n) * spread, elite: 1 });
+  if (hasChampion(k)) G.spawnQ.push({ side: sides[0], type: ELITE[2].type, t: G.time + spread * 0.3, elite: 2 });
+}

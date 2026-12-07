@@ -1,11 +1,14 @@
 // Selection panel for soldiers (one: portrait and stats; many: a unit grid) and for a looked-at zombie.
 import type { JSX } from 'preact';
 import type { BuildingDef } from '../data/buildings.ts';
+import { CAMPS } from '../data/camps.ts';
+import { ELITE } from '../data/night.ts';
 import type { UnitDef } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
+import { G } from '../game-state.ts';
 import { sel, selZombieRow, type ZombieRef } from '../selection.ts';
 import type { Soldier } from '../units.ts';
-import { Z, ZSTATE } from '../zombies.ts';
+import { Z, ZSTATE, zPow } from '../zombies.ts';
 import { selectKind, selectUnit } from './actions.ts';
 import { soldierRows, zombieRows } from './describe.ts';
 import { HeroPanel } from './hero-panel.tsx';
@@ -92,6 +95,15 @@ export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Elemen
   return <GroupPanel defs={units.map((s) => s.def)} noun="名士兵" cells={units.map(soldierCell)} />;
 }
 
+/** Name of zombie i: a champion, an elite, a camp's guard or just its type. */
+function zombieName(i: number): string {
+  const t = ZT[Z.type[i]].name;
+  const e = ELITE[Z.elite[i]];
+  if (e) return Z.elite[i] === 2 ? e.name : `${e.name}${t}`;
+  const c = G.camps[Z.camp[i] - 1];
+  return c ? `${t}（${CAMPS.tiers[c.tier].name}）` : t;
+}
+
 /** A selected zombie: looked at only, it takes no orders. */
 function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const i = selZombieRow(r);
@@ -99,9 +111,9 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const t = ZT[Z.type[i]];
   return (
     <Portrait icon="zombie" foe>
-      <h3 class="foe">{t.name}</h3>
+      <h3 class="foe">{zombieName(i)}</h3>
       <HpLine hp={Z.hp[i]} mhp={Z.mhp[i]} />
-      <StatRows rows={zombieRows(t, Z.state[i] === ZSTATE.dormant)} />
+      <StatRows rows={zombieRows(t, Z.state[i] === ZSTATE.dormant, zPow(i))} />
     </Portrait>
   );
 }

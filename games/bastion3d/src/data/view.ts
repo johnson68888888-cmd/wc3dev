@@ -202,6 +202,11 @@ export const MINIMAP = {
   zombieSize: 1.6,
   boss: '#ff2a10',
   bossSize: 5,
+  /** neutral camps (rings, px radius) and items on the ground */
+  camp: '#ffd27a',
+  campR: 4,
+  loot: '#7fe7ff',
+  lootSize: 2.6,
   soldier: '#7dff6a',
   soldierSize: 2.4,
   view: 'rgba(255,255,255,0.7)',

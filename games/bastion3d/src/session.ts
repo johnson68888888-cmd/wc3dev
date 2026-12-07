@@ -9,6 +9,7 @@ import { G } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hotkey } from './hud/hotkeys.ts';
 import { buildMenu, canContinue, endResult, menuOpen, msg, SESSION } from './hud/state.ts';
+import { nightSnap } from './night-view.ts';
 import { selectNone } from './picking.ts';
 import { cancelPlace } from './place.ts';
 import { presentReset } from './present.ts';
@@ -24,6 +25,7 @@ const saves = createSaveSlots<Save>('bastion3d', SAVE_VERSION);
 
 function enter(): void {
   presentReset();
+  nightSnap();
   loop.reset();
   cancelPlace();
   buildMenu.value = false;
