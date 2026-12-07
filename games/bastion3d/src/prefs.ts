@@ -14,6 +14,7 @@ export interface Prefs {
   volMaster: number;
   volFx: number;
   volAmbient: number;
+  volMusic: number;
   /** Rebound keys: `action.n` slot id (data/settings.ts KEY_SLOTS) → KeyboardEvent.code. */
   keys: Readonly<Record<string, string>>;
 }
@@ -26,6 +27,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   volMaster: 1,
   volFx: 1,
   volAmbient: 1,
+  volMusic: 1,
   keys: {},
 };
 const KEY = 'bastion3d.prefs';
@@ -59,6 +61,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   volMaster: isUnit,
   volFx: isUnit,
   volAmbient: isUnit,
+  volMusic: isUnit,
   keys: isKeys,
 };
 
