@@ -1,6 +1,11 @@
 name: ci
-on: [push, pull_request]
-# one run at a time per branch; a newer push replaces the queued run but lets the running one finish,
+# the gate for merging: fast checks only (type, lint, knip, unit tests, bench, dist is this commit's build), ≈ 1 min.
+# A branch pushed without a PR gets no run: open the PR to get one. The browser e2e suite is e2e.yml.
+on:
+  pull_request:
+  push: { branches: [main] }
+  workflow_dispatch:
+# one run at a time per ref; a newer push replaces the queued run but lets the running one finish,
 # so a burst of pushes still yields green commits to fast-forward main to
 concurrency:
   group: ci-${{ github.ref }}
@@ -17,27 +22,3 @@ jobs:
       - run: npm run bench
       # dist/ is committed (open or publish without building): it must be this commit's build
       - run: npm run build && git diff --exit-code --stat -- dist
-  # software WebGL is CPU-bound and runs one browser at a time, so the suite is split across machines by spec file,
-  # in groups of similar length (local run: ≈ 50-65 s each; the budget test alone is longer).
-  # scripts/rules.test.ts checks that every spec file is in a group.
-  e2e:
-    name: e2e (${{ matrix.part }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { part: budget, args: --grep=budget }
-          - { part: leak + smoke, args: --grep-invert=budget bastion3d/e2e/leak bastion3d/e2e/smoke _template/e2e }
-          - { part: controls + save, args: e2e/controls e2e/panels e2e/save e2e/settings }
-          - { part: replay + lobby + hero + boss, args: e2e/determinism e2e/lobby e2e/hero boss/e2e }
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: latest, cache: npm }
-      - run: npm ci
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      # pw:browser: browser stderr in the log (GPU process crashes and the like; quiet otherwise)
-      - run: npm run e2e -- ${{ matrix.args }}
-        env: { CI: "1", DEBUG: "pw:browser" }

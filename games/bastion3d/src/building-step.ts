@@ -3,7 +3,7 @@ import { rearm } from '@wc3dev/core';
 import { BLD, type Building, constructStep } from './buildings.ts';
 import { SHOTS } from './data/buildings.ts';
 import { FLOW_DEF } from './data/zombies.ts';
-import { G } from './game-state.ts';
+import { G, sight } from './game-state.ts';
 import { FLOW } from './grid.ts';
 import { fireProj, type ProjOpts } from './projectiles.ts';
 import { repairStep } from './repair.ts';
@@ -33,7 +33,7 @@ const bolt: ProjOpts = { ...SHOTS.bolt, splash: 0 };
 /** Fires at the nearest zombie in range (b.st = stats of the current upgrade level). */
 function weaponStep(b: Building, dt: number): void {
   const st = b.st;
-  const range = st.range ?? 0;
+  const range = (st.range ?? 0) * sight();
   const dmg = st.dmg ?? 0;
   b.cd -= dt;
   if (b.cd > 0) return;

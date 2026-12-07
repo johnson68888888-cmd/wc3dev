@@ -1,6 +1,7 @@
 // Game flow: economy ticks, win check, new game (the state itself is game-state.ts).
 import { bossReset } from './boss-state.ts';
 import { BLD, placeBuilding, territoryUpdate } from './buildings.ts';
+import { lootStep, placeCamps } from './camps.ts';
 import { CMD } from './commands.ts';
 import { ECO_TICK, START_RANGER_Z, START_RANGERS } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
@@ -9,6 +10,7 @@ import { computeFlow, flowInit } from './flow.ts';
 import { freshState, G, gameOver } from './game-state.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, isMap, LAYOUT, N, NN } from './grid.ts';
 import { genMap } from './map-gen.ts';
+import { nightStep } from './night.ts';
 import { P } from './projectiles.ts';
 import { seedSim } from './sim-rng.ts';
 import { uClear, uSpawn } from './units.ts';
@@ -41,7 +43,9 @@ export function gameUpdate(dt: number): void {
     G.wood += G.incW;
   }
   waveClock();
+  nightStep();
   spawnFromQueue();
+  lootStep();
   winCheck();
 }
 
@@ -85,6 +89,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): voi
   FLOW.last = 0;
   FLOW.soft = false;
   FLOW.softT = 0;
+  placeCamps();
   spawnDormant(diff);
   ecoRecalc();
 }

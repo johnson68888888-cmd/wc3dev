@@ -12,7 +12,7 @@ import { G } from './game-state.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock, gWide } from './grid.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { uClear } from './units.ts';
-import { Z, zClear, zSpawn } from './zombies.ts';
+import { Z, zSpawn } from './zombies.ts';
 
 const SIZES = Object.keys(MAP_SIZES) as MapSize[];
 const WATERS = Object.keys(MAP_CHOICES.water.options) as MapSpec['water'][];
@@ -51,25 +51,27 @@ test.each(SPECS)('$size $water $relief seed $seed: every side spawns on a wide r
 });
 
 test.each(RELIEFS.flatMap((relief) => WATERS.map((water) => ({ relief, water }))))(
-  'fat zombies from every side reach the camp ($water $relief)',
+  'fat zombies from every side pass the camps and sleepers to the camp ($water $relief)',
   ({ relief, water }) => {
     firstWave({ ...DEFAULT_MAP, seed: 3, size: 'small', water, relief });
-    zClear();
+    expect(G.camps.length).toBeGreaterThan(0);
     uClear();
     G.spawnQ.length = 0;
     for (const b of BLD) if (b) b.hp = b.mhp = Number.MAX_SAFE_INTEGER;
+    const fats = new Set<number>();
     for (const cells of G.sideCells)
       for (const u of [0.25, 0.75]) {
         const c = cells[Math.floor(u * cells.length)];
-        zSpawn(ZTYPE.fat, cellX(c), cellZ(c));
+        fats.add(Z.id[zSpawn(ZTYPE.fat, cellX(c), cellZ(c))]);
       }
     const near = new Set<number>();
-    for (let s = 0; s < 200 * SIM_HZ && near.size < Z.n; s++) {
+    for (let s = 0; s < 200 * SIM_HZ && near.size < fats.size; s++) {
       simStep(1 / SIM_HZ);
       EV.clear();
-      for (let i = 0; i < Z.n; i++) if (fDist[cellIdx(Z.x[i], Z.z[i])] < ZOMBIE.wakeFlow) near.add(Z.id[i]);
+      for (let i = 0; i < Z.n; i++)
+        if (fats.has(Z.id[i]) && fDist[cellIdx(Z.x[i], Z.z[i])] < ZOMBIE.wakeFlow) near.add(Z.id[i]);
     }
-    expect(near.size).toBe(Z.n);
+    expect(near.size).toBe(fats.size);
   },
 );
 

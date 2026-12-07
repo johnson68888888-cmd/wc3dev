@@ -85,8 +85,12 @@ export const soldierRows = (d: UnitDef, kills: number, order: OrderKind, crit = 
   ['状态', ORDER_NAME[order]],
 ];
 /** Stat rows of a zombie: its attack on soldiers and buildings, speed and whether it sleeps. */
-export const zombieRows = (t: ZombieType, asleep: boolean): Rows => [
-  ['攻击', t.dmg === t.bdmg ? t.dmg : `${t.dmg}（建筑 ${t.bdmg}）`],
+/** A zombie's stat rows; `pow` multiplies its hits (elites, camp guards, night). */
+export const zombieRows = (t: ZombieType, asleep: boolean, pow = 1): Rows => [
+  [
+    '攻击',
+    t.dmg === t.bdmg ? Math.round(t.dmg * pow) : `${Math.round(t.dmg * pow)}（建筑 ${Math.round(t.bdmg * pow)}）`,
+  ],
   ['攻速', `${t.atk} 秒`],
   ['移速', t.spd],
   ...armorRow(t.armor ?? 0),

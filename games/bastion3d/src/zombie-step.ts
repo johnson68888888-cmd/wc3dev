@@ -5,13 +5,15 @@ import { ANIM } from './anim-mode.ts';
 import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
 import { blowOn } from './combat-stats.ts';
+import { NIGHT } from './data/night.ts';
 import { SKILL } from './data/skills.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedCell, CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, SLIDE_SIDE } from './grid.ts';
+import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
 import { SOL, type Soldier } from './units.ts';
-import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
+import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zPow, zRemove, zWake } from './zombies.ts';
 
 // module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
 const { attack: ATTACK, idle: IDLE, move: MOVE } = ANIM;
@@ -22,13 +24,12 @@ const { slow: SLOW } = SKILL.flare;
 
 /** What zombie i does this step; one shared record, so the hot loop allocates nothing. */
 const steer = { dx: 0, dz: 0, atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
+/** Walking speed factor this step (faster at night), read once per step rather than per zombie. */
+let spdK = 1;
 
 /** Advances every zombie by dt; refreshes ZS counts and removes finished corpses. */
 export function zUpdate(dt: number): void {
-  ZS.live = 0;
-  ZS.active = 0;
-  ZS.dormant = 0;
-  ZS.byType.fill(0);
+  stepStart();
   for (let i = Z.n - 1; i >= 0; i--) {
     const st = Z.state[i];
     const type = Z.type[i];
@@ -48,6 +49,15 @@ export function zUpdate(dt: number): void {
     if (type === BOSS) bossStep(i, dt);
     else activeStep(i, dt, ZT[type]);
   }
+}
+
+/** Clears the ZS counts and reads this step's speed factor. */
+function stepStart(): void {
+  ZS.live = 0;
+  ZS.active = 0;
+  ZS.dormant = 0;
+  ZS.byType.fill(0);
+  spdK = G.night ? NIGHT.spd : 1;
 }
 
 /** Next think of zombie i in base × [1, 2), base by state, hashed from (i, step) rather than drawn from a stream.
@@ -95,6 +105,7 @@ function seek(i: number, dt: number, T: ZombieType): void {
     rethink(i, false);
     Z.tgt[i] = nearestSoldier(i);
   }
+  if (Z.camp[i] > 0 && !G.finalSpawned && guardHome(i)) return;
   const tg = Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : null;
   if (tg?.alive) chaseSoldier(i, dt, T, tg);
   else {
@@ -102,6 +113,19 @@ function seek(i: number, dt: number, T: ZombieType): void {
     followFlow(i, T);
     if (steer.atkB) turnTo(i, dt, steer.atkB.x - Z.x[i], steer.atkB.z - Z.z[i], ZOMBIE.aimTurn);
   }
+}
+
+/** A camp guard with no intruder to chase heads home, or (there) has just fallen asleep (guard.ts); returns whether
+ *  it is handled this step. */
+function guardHome(i: number): boolean {
+  const g = guardLeash(i);
+  if (g === GUARD.chase) return false;
+  if (g === GUARD.slept) steer.idle = true;
+  else {
+    steer.dx = GUARD.dx;
+    steer.dz = GUARD.dz;
+  }
+  return true;
 }
 
 function resetSteer(): void {
@@ -177,8 +201,8 @@ function attack(i: number, dt: number, T: ZombieType): void {
   Z.mt[i] += dt;
   const u1 = (Z.mt[i] / T.atk + Z.vr[i]) % 1;
   if (u0 < ZOMBIE.hitAt && (u1 >= ZOMBIE.hitAt || u1 < u0)) {
-    if (steer.atkU) blowOn(steer.atkU, T.dmg);
-    else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg);
+    if (steer.atkU) blowOn(steer.atkU, T.dmg * zPow(i));
+    else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg * zPow(i));
   }
   Z.vx[i] *= ZOMBIE.atkBrake;
   Z.vz[i] *= ZOMBIE.atkBrake;
@@ -187,7 +211,7 @@ function attack(i: number, dt: number, T: ZombieType): void {
 function walk(i: number, dt: number, T: ZombieType): void {
   if (Z.mode[i] === ATTACK) Z.mt[i] = 0;
   Z.mode[i] = steer.idle ? IDLE : MOVE;
-  const sp = steer.idle ? 0 : Z.slow[i] > 0 ? T.spd * SLOW : T.spd;
+  const sp = steer.idle ? 0 : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK;
   const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (steer.dx * sp - Z.vx[i]) * a;
   Z.vz[i] += (steer.dz * sp - Z.vz[i]) * a;
@@ -200,7 +224,8 @@ const SEP = new Float64Array(2);
 /** Largest small-zombie radius: every overlap with them lies within rad + SEP_R. The boss is left out (a wider
  *  query for every zombie would cost); it shoves small zombies aside itself (boss.ts walk). */
 const SEP_R = Math.max(ZT[ZTYPE.walker].rad, ZT[ZTYPE.runner].rad, ZT[ZTYPE.fat].rad);
-/** Sums the push out of every overlapping living zombie; the boss pushes twice as hard. */
+/** Sums the push out of every overlapping living zombie; the boss pushes twice as hard. Sleepers in the way are
+ *  shoved aside instead (they never move themselves: a sleeping group on a passage would wall the horde off). */
 // takes the index and def, not x / z / rad: doubles passed to a call that is not inlined are boxed (heap numbers)
 function separate(i: number, T: ZombieType): void {
   const x = Z.x[i];
@@ -218,12 +243,23 @@ function separate(i: number, T: ZombieType): void {
     const d2 = hd2[k];
     if (d2 >= rr * rr) continue;
     const d = Math.sqrt(d2) + 1e-4;
+    if (Z.state[j] === DORMANT && shoveSleeper(j, x, z, (rr - d) / d)) continue;
     const push = ((rr - d) / d) * (Z.type[j] === BOSS ? 1 : 0.5);
     px += (x - Z.x[j]) * push;
     pz += (z - Z.z[j]) * push;
   }
   SEP[0] = px;
   SEP[1] = pz;
+}
+
+/** Moves sleeper j out by `s` × its offset from (x, z) unless that lands on a blocked cell; whether it moved. */
+function shoveSleeper(j: number, x: number, z: number, s: number): boolean {
+  const nx = Z.x[j] + (Z.x[j] - x) * s;
+  const nz = Z.z[j] + (Z.z[j] - z) * s;
+  if (blockedCell(Math.floor(nx + HALF), Math.floor(nz + HALF))) return false;
+  Z.x[j] = nx;
+  Z.z[j] = nz;
+  return true;
 }
 
 /** Position-based separation, then integration with sliding collision against blocked cells. */
@@ -261,36 +297,4 @@ function move(i: number, dt: number, T: ZombieType): void {
   const dz = Z.z[i] - z;
   if (Z.mode[i] === MOVE) Z.ph[i] += (Math.sqrt(dx * dx + dz * dz) * TAU) / T.stride;
   else if (Z.mode[i] === IDLE) Z.mt[i] += dt;
-}
-
-// the two soldier scans take the zombie's index, not x / z / range: doubles passed to a call are boxed when V8 does
-// not inline it, and these run for hundreds of zombies a step
-/** A living soldier within ZOMBIE.wakeSoldier of zombie i? */
-function soldierNear(i: number): boolean {
-  const x = Z.x[i];
-  const z = Z.z[i];
-  const rr = ZOMBIE.wakeSoldier ** 2;
-  for (let k = 0; k < SOL.length; k++) {
-    const s = SOL[k];
-    if (s.alive && (s.x - x) ** 2 + (s.z - z) ** 2 < rr) return true;
-  }
-  return false;
-}
-
-/** Index in SOL of the nearest living soldier within ZOMBIE.solRange of zombie i, or -1. */
-function nearestSoldier(i: number): number {
-  const x = Z.x[i];
-  const z = Z.z[i];
-  let best = -1;
-  let bd = ZOMBIE.solRange ** 2;
-  for (let k = 0; k < SOL.length; k++) {
-    const s = SOL[k];
-    if (!s.alive) continue;
-    const d = (s.x - x) ** 2 + (s.z - z) ** 2;
-    if (d < bd) {
-      bd = d;
-      best = k;
-    }
-  }
-  return best;
 }

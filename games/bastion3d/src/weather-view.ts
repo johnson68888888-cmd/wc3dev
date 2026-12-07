@@ -7,6 +7,7 @@ import { STAGE } from './data/view.ts';
 import { WEATHER_LOOK } from './data/weather.ts';
 import { MAP } from './grid.ts';
 import { groundY } from './heights.ts';
+import { nightSnap } from './night-view.ts';
 import { scene } from './render.ts';
 import { GU } from './uniforms.ts';
 
@@ -25,6 +26,7 @@ export function weatherBuild(): void {
   (scene.fog as THREE.FogExp2).density = STAGE.fog.density * w.fog;
   GU.uWet.value = w.wet;
   GU.uSnow.value = MAP.biome === 'snow' ? 1 : 0;
+  nightSnap();
 }
 
 /** Per frame: the falling box follows the camera target. */
