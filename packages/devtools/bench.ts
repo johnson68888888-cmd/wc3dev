@@ -22,9 +22,10 @@ export function simAllocBytes(t: SimAllocTarget): { bytes: number; top: string }
   return { bytes: r.bytesPerStep, top: `node ${process.version}, heaviest sites:\n${r.top.join('\n')}` };
 }
 
-/** Median ms of the reference workload on the machine the step budgets were set on (a GitHub-hosted runner of the
- *  faster kind; `npm run bench` prints this machine's figure). */
-export const REF_WORK_MS = 1;
+/** Median ms of the reference workload on the GitHub-hosted runners the step budgets were checked on (2.06-2.17 ms
+ *  over two runs; bastion3d's siege step + flow rebuild took 3.5 ms there). `npm run bench` prints this machine's
+ *  figure. */
+export const REF_WORK_MS = 2.1;
 /** Median ms of a fixed reference workload: scattered typed-array reads and writes with float math, the kind of work
  *  a sim step and a flow field do. Compares machines, not code: nothing of the game runs in it. */
 export function refWorkMs(): number {
@@ -51,7 +52,5 @@ export function refWorkMs(): number {
 /** How much slower this machine is than the one the budgets were set on (≥ 1: a faster machine keeps the budget).
  *  Time budgets are multiplied by it, so a slow CI runner does not fail a step that fits on the reference. */
 export function machineScale(): number {
-  const ms = refWorkMs();
-  console.log(`reference workload ${ms.toFixed(3)} ms`);
-  return Math.max(1, ms / REF_WORK_MS);
+  return Math.max(1, refWorkMs() / REF_WORK_MS);
 }

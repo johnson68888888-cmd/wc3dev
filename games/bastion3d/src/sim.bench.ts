@@ -15,7 +15,7 @@ let stepMs = 0;
  *  speed, and a shared runner's speed drifts within a run (docs/rules/performance.md, Benchmarks). */
 function budgetMs(what: string): number {
   const scale = machineScale();
-  console.log(`${what}: machine scale ${scale.toFixed(2)}`);
+  console.log(`${what}: budget ${(STEP_BUDGET_MS * scale).toFixed(2)} ms (machine scale ${scale.toFixed(2)})`);
   return STEP_BUDGET_MS * scale;
 }
 
