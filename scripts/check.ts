@@ -1,11 +1,13 @@
 // npm run check: Biome, tsc (project + each game's sim config), knip and Vitest in parallel; prints only failures.
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
+import path from 'node:path';
 
 type Step = { name: string; cmd: string; args: string[] };
 type Result = { step: Step; code: number; out: string };
 
-const bin = (tool: string): string => `node_modules/.bin/${tool}`;
+const win = process.platform === 'win32';
+const bin = (tool: string): string => path.join('node_modules', '.bin', `${tool}${win ? '.cmd' : ''}`);
 // a sim config type-checks the game's sim without DOM libs, so the sim provably runs in a Worker
 const simSteps: Step[] = readdirSync('games')
   .map((g) => `games/${g}/tsconfig.sim.json`)
@@ -22,7 +24,8 @@ const STEPS: Step[] = [
 function run(step: Step): Promise<Result> {
   const { promise, resolve } = Promise.withResolvers<Result>();
   const chunks: Buffer[] = [];
-  const p = spawn(step.cmd, step.args, { env: { ...process.env, NO_COLOR: '1' } });
+  const [cmd, args] = win ? ['cmd.exe', ['/d', '/c', step.cmd, ...step.args]] : [step.cmd, step.args];
+  const p = spawn(cmd, args, { env: { ...process.env, NO_COLOR: '1' } });
   p.stdout.on('data', (c: Buffer) => chunks.push(c));
   p.stderr.on('data', (c: Buffer) => chunks.push(c));
   p.on('error', (e) => chunks.push(Buffer.from(String(e))));
