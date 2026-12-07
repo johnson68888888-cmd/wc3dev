@@ -1,0 +1,50 @@
+// Key rebinding: free keys move, taken keys swap, fixed keys refuse, stored keys apply only when they do not clash.
+import { afterEach, expect, test } from 'vitest';
+import { KEY_SLOTS, type KeySlot } from './data/settings.ts';
+import { hotkey } from './hud/hotkeys.ts';
+import { applyKeys, BINDINGS, keyOwner, rebindKey, resetKeys, slotCode } from './keymap.ts';
+import { PREFS } from './prefs.ts';
+
+const slot = (action: string, n = 0): KeySlot => KEY_SLOTS.find((s) => s.action === action && s.n === n) as KeySlot;
+afterEach(resetKeys);
+
+test('a free key moves the slot, and hotkey hints follow', () => {
+  expect(keyOwner('KeyJ')).toBe(null);
+  expect(rebindKey(slot('move'), 'KeyJ')).toBe(null);
+  expect([hotkey('move'), PREFS.keys]).toEqual(['J', { 'move.0': 'KeyJ' }]);
+  expect(BINDINGS.move).toEqual(['key:KeyJ']);
+});
+
+test('a key another slot holds swaps the two; the nth key of a multi-key action is its own slot', () => {
+  const a = slotCode(slot('attack'));
+  const m = slotCode(slot('move'));
+  expect(rebindKey(slot('move'), a)).toBe(slot('attack'));
+  expect([slotCode(slot('move')), slotCode(slot('attack'))]).toEqual([a, m]);
+  const second = slotCode(slot('train', 1));
+  expect(rebindKey(slot('train', 0), second)).toBe(slot('train', 1));
+  expect(BINDINGS.train).toHaveLength(2);
+});
+
+test('fixed keys (digits, Esc, modifiers, keys outside the slots) are refused', () => {
+  for (const code of ['Digit1', 'Escape', 'ShiftLeft', 'Backspace', 'Tab'])
+    expect([code, rebindKey(slot('move'), code)]).toEqual([code, 'fixed']);
+  expect(hotkey('move')).toBe('M');
+});
+
+test('every key stays bound once after rebinding and reset', () => {
+  rebindKey(slot('stop'), 'KeyJ');
+  rebindKey(slot('hold'), 'KeyJ');
+  const codes = KEY_SLOTS.map(slotCode);
+  expect(new Set(codes).size).toBe(codes.length);
+  resetKeys();
+  expect([hotkey('stop'), hotkey('hold'), PREFS.keys]).toEqual(['S', 'H', {}]);
+});
+
+test('stored keys apply together (swaps included); a clash keeps the defaults', () => {
+  applyKeys({ 'move.0': 'KeyA', 'attack.0': 'KeyM' });
+  expect([hotkey('move'), hotkey('attack')]).toEqual(['A', 'M']);
+  resetKeys();
+  applyKeys({ 'move.0': 'KeyA' });
+  applyKeys({ 'stop.0': 'Digit2' });
+  expect([hotkey('move'), hotkey('stop')]).toEqual(['M', 'S']);
+});

@@ -67,7 +67,8 @@ export const STAGE = {
  * fill fractions over a dark `empty` remainder. Blob shadows: solid to `core` of the radius, then fading. */
 export const OVERLAYS = {
   bar: {
-    max: 400,
+    /** room for 总是显示 (every unit on screen) */
+    max: 1500,
     h: 0.16,
     border: 0.03,
     low: [0.9, 0.15, 0.05],

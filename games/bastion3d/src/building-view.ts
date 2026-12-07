@@ -13,6 +13,7 @@ import { G } from './game-state.ts';
 import { LAYOUT } from './grid.ts';
 import { groundY } from './heights.ts';
 import { FX, fxDust, fxSparks, R } from './particles.ts';
+import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { sel } from './selection.ts';
 import { siteUpdate, terrUpdate } from './site.ts';
@@ -170,11 +171,17 @@ function wallSparks(b: Building, dt: number): void {
   const a = SPARKS.area;
   fxSparks(b.x + (R() - 0.5) * a, groundY(b.x, b.z) + SPARKS.wallY, b.z + (R() - 0.5) * a, SPARKS.n, SPARKS.spd);
 }
+/** Selected buildings always show their bar; otherwise the health bar setting decides (hurt: hit lately, being
+ *  built or repaired). */
+function barShown(b: Building): boolean {
+  if (sel.bs.has(b) || PREFS.hpBars === 'always') return true;
+  return PREFS.hpBars === 'hurt' && b.hp < b.mhp && (G.time - b.hitT < BUILDING_FX.bar.hitT || !b.done || b.rep > 0);
+}
 export function bRenderBars(): void {
   const bar = BUILDING_FX.bar;
   for (const b of BLD) {
     if (!b.alive) continue;
-    if ((b.hp < b.mhp && (G.time - b.hitT < bar.hitT || !b.done || b.rep > 0)) || sel.bs.has(b))
+    if (barShown(b))
       hpPush(
         b.x,
         groundY(b.x, b.z) + b.def.h + bar.y,

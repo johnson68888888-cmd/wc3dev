@@ -29,6 +29,7 @@ test('floating text: white hits, red crits; the 设置 switch hides them and is 
   await expect(shown(page, 'hit').first()).toBeVisible({ timeout: 15_000 });
 
   await page.click('#prefs-btn');
+  await page.click('#prefs [data-tab="ui"]');
   await page.locator('#prefs [data-pref="dmgText"]').uncheck();
   await page.keyboard.press('Escape');
   await page.waitForTimeout(2000); // every label shown before the switch has faded
@@ -40,6 +41,7 @@ test('floating text: white hits, red crits; the 设置 switch hides them and is 
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
   await page.click('#b-start');
   await page.click('#prefs-btn');
+  await page.click('#prefs [data-tab="ui"]');
   await expect(page.locator('#prefs [data-pref="dmgText"]')).not.toBeChecked();
   await expect(page.locator('#prefs [data-pref="critText"]')).toBeChecked();
   expect(errors).toEqual([]);

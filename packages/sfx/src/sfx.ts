@@ -3,11 +3,19 @@ type Wave = OscillatorType;
 /** Envelope: attack seconds, peak gain, decay seconds. */
 type Env = readonly [a: number, peak: number, dec: number];
 
+/** Mixer buses: everything, the effects, the ambient wind bed. */
+export type SfxBus = 'master' | 'fx' | 'ambient';
+/** Master gain at full volume (headroom for the compressor). */
+const MASTER = 0.7;
+
 /** One per page; every effect is a no-op until toggle() turns sound on (needs a user gesture). */
 export class Sfx {
   on = false;
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private readonly bus: Partial<Record<Exclude<SfxBus, 'master'>, GainNode>> = {};
+  /** Volume of each bus, 0–1; kept while muted and applied when the audio context starts. */
+  readonly volume: Record<SfxBus, number> = { master: 1, fx: 1, ambient: 1 };
   private buf: AudioBuffer | null = null;
   private readonly last = new Map<string, number>();
 
@@ -16,16 +24,33 @@ export class Sfx {
   toggle(): void {
     const c = this.ctx ?? this.init();
     this.on = !this.on;
-    this.out().gain.value = this.on ? 0.7 : 0;
+    this.applyMaster();
     void (this.on ? c.resume() : c.suspend());
+  }
+
+  /** Sets one bus's volume (clamped to 0–1); works before sound is on. */
+  setVolume(bus: SfxBus, v: number): void {
+    this.volume[bus] = Math.min(1, Math.max(0, v));
+    if (bus === 'master') this.applyMaster();
+    else if (this.bus[bus]) this.bus[bus].gain.value = this.volume[bus];
+  }
+
+  private applyMaster(): void {
+    if (this.master) this.master.gain.value = this.on ? MASTER * this.volume.master : 0;
   }
 
   private init(): AudioContext {
     const c = new AudioContext();
     this.ctx = c;
     this.master = c.createGain();
-    this.master.gain.value = 0.7;
+    this.master.gain.value = MASTER * this.volume.master;
     this.master.connect(c.createDynamicsCompressor()).connect(c.destination);
+    for (const k of ['fx', 'ambient'] as const) {
+      const g = c.createGain();
+      g.gain.value = this.volume[k];
+      g.connect(this.master);
+      this.bus[k] = g;
+    }
     this.buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = this.buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -44,7 +69,9 @@ export class Sfx {
     const lg = c.createGain();
     lg.gain.value = 160;
     lfo.connect(lg).connect(f.frequency);
-    w.connect(f).connect(g).connect(this.out());
+    w.connect(f)
+      .connect(g)
+      .connect(this.bus.ambient as GainNode);
     w.start();
     lfo.start();
   }
@@ -59,8 +86,9 @@ export class Sfx {
     return this.ctx;
   }
 
+  /** The effects bus every one-shot sound plays into. */
   private out(): GainNode {
-    return this.master as GainNode;
+    return this.bus.fx as GainNode;
   }
 
   private noise(c: AudioContext): AudioBufferSourceNode {

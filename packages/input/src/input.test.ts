@@ -1,7 +1,7 @@
 // Vitest: the DOM side of createInput driven by synthetic events on stub window / element targets.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Bindings } from './bindings.ts';
-import { createInput, type Input } from './input.ts';
+import { captureKey, createInput, type Input } from './input.ts';
 import type { Gesture } from './triggers.ts';
 
 class FakeElement extends EventTarget {
@@ -145,5 +145,30 @@ describe('createInput keys and wheel', () => {
     win.dispatchEvent(mouse('pointerup', 10));
     win.dispatchEvent(key('keydown', 'Escape'));
     expect(log).toEqual([]);
+  });
+});
+
+describe('createInput rebinding', () => {
+  it('rebind moves a key to another action; handlers stay', () => {
+    input.rebind({ ...BINDINGS, cancel: ['key:KeyQ'], up: ['key:Escape'] });
+    win.dispatchEvent(key('keydown', 'Escape'));
+    expect(input.held('up')).toBe(true);
+    win.dispatchEvent(key('keydown', 'KeyQ'));
+    expect(log).toEqual(['cancel:once@400']);
+  });
+
+  it('captureKey takes the next key press before every action, once; cancel drops it', () => {
+    const took: string[] = [];
+    // browsers run window capture listeners first; this stub window runs listeners in the order they were added
+    input.destroy();
+    captureKey((c) => took.push(c));
+    input = createInput(el as unknown as HTMLElement, BINDINGS);
+    input.on({ cancel: record('cancel') });
+    win.dispatchEvent(key('keydown', 'Escape'));
+    win.dispatchEvent(key('keydown', 'Escape'));
+    expect([took, log]).toEqual([['Escape'], ['cancel:once@400']]);
+    captureKey((c) => took.push(c))();
+    win.dispatchEvent(key('keydown', 'KeyQ'));
+    expect(took).toEqual(['Escape']);
   });
 });

@@ -34,12 +34,7 @@ function waveChip(): { label: string; value: string; alarm: boolean } {
   };
 }
 
-const SPEEDS = [
-  { label: '暂停', title: `暂停（${hotkey('pause')}）` },
-  { label: '1×' },
-  { label: '2×' },
-  { label: '3×' },
-];
+const SPEEDS = ['暂停', '1×', '2×', '3×'];
 
 const then = (f: () => void) => () => {
   f();
@@ -84,16 +79,16 @@ function Controls(): JSX.Element {
   return (
     <div class="strip frame ctl">
       <fieldset class="speed" aria-label="速度">
-        {SPEEDS.map((s, k) => (
+        {SPEEDS.map((label, k) => (
           <button
             type="button"
             class="bev"
-            key={s.label}
-            title={s.title}
+            key={label}
+            title={k === 0 ? `暂停（${hotkey('pause')}）` : undefined}
             aria-pressed={pressed(SESSION.speed === k)}
             onClick={then(() => setSpeed(k))}
           >
-            {s.label}
+            {label}
           </button>
         ))}
       </fieldset>

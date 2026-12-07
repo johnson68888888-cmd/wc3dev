@@ -1,0 +1,72 @@
+// Playwright: the 设置 popover: rebinding a key (swap, card label, the new key orders, kept after a reload), graphics
+// presets pin the quality step, health bars for every unit, volume sliders stored.
+import { expect, type Page, test } from '@playwright/test';
+import { ev, open, soldierPoints } from './view.ts';
+
+const tab = async (page: Page, name: string): Promise<void> => {
+  if (!(await page.locator('#prefs').evaluate((e) => e.matches(':popover-open')))) await page.click('#prefs-btn');
+  await page.click(`#prefs [data-tab="${name}"]`);
+};
+const stored = async (page: Page): Promise<Record<string, unknown>> =>
+  JSON.parse((await ev<string>(page, "localStorage.getItem('bastion3d.prefs')")) ?? '{}');
+
+test('keys: rebinding swaps, relabels the card and orders with the new key; kept after a reload', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  await tab(page, 'keys');
+  await page.click('#prefs [data-key="move.0"]');
+  await expect(page.locator('#prefs [data-key="move.0"]')).toHaveText('按下新按键…');
+  await page.keyboard.press('KeyA');
+  await expect(page.locator('#prefs [data-key="move.0"]')).toHaveText('A');
+  await expect(page.locator('#prefs [data-key="attack.0"]')).toHaveText('M');
+  await page.click('#prefs [data-key="stop.0"]');
+  await page.keyboard.press('Digit1');
+  await expect(page.locator('#prefs .note')).toContainText('不能使用');
+  expect(await stored(page)).toMatchObject({ keys: { 'move.0': 'KeyA', 'attack.0': 'KeyM' } });
+  await page.click('#prefs-btn');
+
+  await page.mouse.dblclick(...(await soldierPoints(page))[0]);
+  await expect(page.locator('#card [data-order="move"]')).toContainText('A');
+  await page.keyboard.press('KeyM');
+  await expect(page.locator('body.aim')).toHaveCount(1);
+  await page.mouse.click(640, 300);
+  const kinds = await ev<string[]>(page, '[...__dbg.sel.units].map((s) => s.order.kind)');
+  expect(new Set(kinds)).toEqual(new Set(['attack']));
+
+  await page.reload();
+  await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
+  await page.click('#b-start');
+  await tab(page, 'keys');
+  await expect(page.locator('#prefs [data-key="move.0"]')).toHaveText('A');
+  await page.click('#prefs .keys ~ button');
+  await expect(page.locator('#prefs [data-key="move.0"]')).toHaveText('M');
+  expect(await stored(page)).toMatchObject({ keys: {} });
+  expect(errors).toEqual([]);
+});
+
+test('graphics presets pin the quality step; health bars for every unit; volumes are stored', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  const level = (): Promise<number[]> => ev(page, '[__dbg.scale.quality.level, __dbg.scale.quality.count]');
+  await tab(page, 'gfx');
+  await page.click('#prefs [data-pref="gfx:low"]');
+  const [low, n] = await level();
+  expect(low).toBe(n - 1);
+  await page.click('#prefs [data-pref="gfx:ultra"]');
+  expect((await level())[0]).toBe(0);
+
+  const bars = (): Promise<number> =>
+    ev(
+      page,
+      '__dbg.scene.children.find((m) => m.renderOrder === 10 && m.geometry.attributes.aFill).geometry.instanceCount',
+    );
+  await tab(page, 'ui');
+  await page.click('#prefs [data-pref="hpBars:always"]');
+  await ev(page, '__dbg.setSpeed(1)');
+  await expect.poll(bars).toBeGreaterThan(0);
+  await page.click('#prefs [data-pref="hpBars:hero"]');
+  await expect.poll(bars).toBe(0);
+
+  await tab(page, 'sound');
+  await page.locator('#prefs [data-pref="volFx"]').fill('0.3');
+  expect(await stored(page)).toMatchObject({ gfx: 'ultra', hpBars: 'hero', volFx: 0.3 });
+  expect(errors).toEqual([]);
+});

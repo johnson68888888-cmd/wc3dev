@@ -3,11 +3,11 @@ import { clamp, createShake, lerp, smooth } from '@wc3dev/core';
 import { createInput } from '@wc3dev/input';
 import { groundPicker } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
-import { BINDINGS } from './data/bindings.ts';
 import { CAMERA, SHADOW_BOX, SHAKE } from './data/view.ts';
 import { REDUCED } from './env.ts';
 import { HALF } from './grid.ts';
 import { groundY, RELIEF_SPAN } from './heights.ts';
+import { BINDINGS } from './keymap.ts';
 import { camera, canvas, moon, stage } from './render.ts';
 
 export const CAM = {

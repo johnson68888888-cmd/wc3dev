@@ -59,7 +59,11 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   `zDamage`, hero skills ignore it), crit odds × `critMul` (projectile `crit` column, `zombieCrit` event), evasion of
   zombie blows and of single-target shots (`zDodges`; `evaded` event); seeded rolls (hero / units / zombies
   streams). Floating combat text (`float-text.ts`: pooled DOM labels, white hits, big red crits, 闪避),
-  switched in the top bar's 设置 popover (`prefs.ts`, localStorage). Next: more heroes, static glTF model import.
+  switched in the top bar's 设置 popover. Settings (`hud/settings.tsx`, `prefs.ts` in localStorage, view only):
+  graphics preset (auto or a pinned quality step, render `pinStep`), health bars (hurt / always / hero), loot beam
+  filter by grade (`lootBeamShown`, `data/quality.ts`; the equipment system draws the beams), volume per sfx bus
+  (master / fx / ambient), key rebinding (`keymap.ts`: slots in `data/settings.ts`, swaps, fixed keys, input
+  `rebind` / `captureKey`). Next: more heroes, static glTF model import.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

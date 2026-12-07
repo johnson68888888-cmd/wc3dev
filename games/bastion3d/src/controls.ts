@@ -7,7 +7,6 @@ import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
 import { BLD } from './buildings.ts';
 import { CAM, camFocus, camPan, camZoomTo, groundAt, input } from './camera.ts';
-import { BINDINGS } from './data/bindings.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef } from './data/buildings.ts';
 import { SKILL_KEYS } from './data/skills.ts';
 import { CAMERA } from './data/view.ts';
@@ -29,6 +28,7 @@ import {
 } from './hud/actions.ts';
 import { skillKey, toggleLearnMenu } from './hud/hero-actions.ts';
 import { aim, buildMenu, hideTip, learnMenu, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
+import { BINDINGS } from './keymap.ts';
 import { aimedOrder, smartOrder } from './order-input.ts';
 import { clickSelect, selectInRect, selectNone } from './picking.ts';
 import { _gp, buildableCount, cancelPlace, commitPlace, place, placeCommit, placeUpdate, startPlace } from './place.ts';

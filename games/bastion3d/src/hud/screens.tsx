@@ -74,9 +74,9 @@ export function Menu(): JSX.Element {
           </button>
         </div>
         <div class="keys keys-mouse">
-          {cameraHelp}
+          {cameraHelp()}
           <br />
-          {commandHelp}
+          {commandHelp()}
         </div>
         <div class="keys keys-touch">
           单指拖动 平移 · 双指 缩放 / 旋转 · 点选单位或建筑 · 长按地面 让选中的士兵攻击移动

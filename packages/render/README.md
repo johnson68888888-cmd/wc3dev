@@ -28,8 +28,8 @@ mergeLayers(parts, Map<mat, layer>, layeredMat, attr): ModelPart[] // layered pa
 pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, fadeIn?, peak?, swirl? } } }, ground?)
   // → { pools, group, step(dt, t) }; emit(pools.k, x, y, z, vx, vy, vz, life, size): soft sprites, one draw each
   // burst(pool, x, y, z, n, BurstShape, spd?, size?, life?): radial puff; jet(pool, x, y, z, dx, dy, dz, n, JetShape)
-autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, levels? }): { quality, frame(ms), pin }
-  // adaptive render scale + detail levels (detail(lv): shadow map size…); pin(null) resumes; remember: storage key
+autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, levels? }) → { quality, frame(ms),
+  pin, pinStep }: adaptive scale + detail; pin(null) resumes; pinStep({ ratio, detail }): best step that cheap
 new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[], matrices, colors | null, opts)
   // opts { size, layer?, variants? }; .group; .update(eye, lod?, frustum?) per frame: distance LOD + cell culling
   // variant parts: variants[i] only; SHADOW_LAYER + castShadow: shadow-only; .dispose() keeps shared geo / mats

@@ -1,14 +1,68 @@
-// Player preferences kept in localStorage across visits (not part of a game: neither saved nor hashed).
+// Player preferences kept in localStorage across visits (view only: never saved with a game, hashed or replayed).
+import { QUALITY } from './data/quality.ts';
+import { GFX, type GfxKey, HP_BARS, type HpBarKey, KEY_SLOTS } from './data/settings.ts';
 
-/** Floating combat text: white numbers for ordinary hits (and 闪避 on a dodge), big red ones for crits. */
 export interface Prefs {
+  /** Floating combat text: white numbers for ordinary hits (and 闪避 on a dodge), big red ones for crits. */
   dmgText: boolean;
   critText: boolean;
+  /** Graphics preset (data/settings.ts GFX). */
+  gfx: GfxKey;
+  hpBars: HpBarKey;
+  /** Lowest loot grade (data/quality.ts) whose drops get a light beam. */
+  lootMin: number;
+  volMaster: number;
+  volFx: number;
+  volAmbient: number;
+  /** Rebound keys: `action.n` slot id (data/settings.ts KEY_SLOTS) → KeyboardEvent.code. */
+  keys: Readonly<Record<string, string>>;
 }
-export const PREF_DEFAULTS: Readonly<Prefs> = { dmgText: true, critText: true };
+export const PREF_DEFAULTS: Readonly<Prefs> = {
+  dmgText: true,
+  critText: true,
+  gfx: 'auto',
+  hpBars: 'hurt',
+  lootMin: 0,
+  volMaster: 1,
+  volFx: 1,
+  volAmbient: 1,
+  keys: {},
+};
 const KEY = 'bastion3d.prefs';
 
-/** Stored prefs over the defaults; unknown keys, wrong types and broken JSON fall back to the defaults. */
+/** Slot id of a rebindable key, as stored in `Prefs.keys`. */
+export const slotId = (s: { action: string; n: number }): string => `${s.action}.${s.n}`;
+const SLOT_IDS = new Set(KEY_SLOTS.map(slotId));
+
+const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
+const oneOf =
+  <T extends string>(rows: readonly { key: T }[]) =>
+  (v: unknown): v is T =>
+    rows.some((r) => r.key === v);
+const intIn =
+  (lo: number, hi: number) =>
+  (v: unknown): v is number =>
+    Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
+const isUnit = (v: unknown): v is number => typeof v === 'number' && v >= 0 && v <= 1;
+const isKeys = (v: unknown): v is Record<string, string> =>
+  typeof v === 'object' &&
+  v !== null &&
+  Object.entries(v).every(([k, c]) => SLOT_IDS.has(k) && typeof c === 'string' && /^\w{1,20}$/.test(c));
+
+/** Validity check per pref: a stored value that fails it falls back to the default. */
+const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
+  dmgText: isBool,
+  critText: isBool,
+  gfx: oneOf(GFX),
+  hpBars: oneOf(HP_BARS),
+  lootMin: intIn(0, QUALITY.length - 1),
+  volMaster: isUnit,
+  volFx: isUnit,
+  volAmbient: isUnit,
+  keys: isKeys,
+};
+
+/** Stored prefs over the defaults; unknown keys, invalid values and broken JSON fall back to the defaults. */
 export function parsePrefs(raw: string | null): Prefs {
   const p: Prefs = { ...PREF_DEFAULTS };
   let o: unknown = null;
@@ -20,15 +74,27 @@ export function parsePrefs(raw: string | null): Prefs {
   if (typeof o !== 'object' || !o) return p;
   for (const k of Object.keys(p) as (keyof Prefs)[]) {
     const v = (o as Record<string, unknown>)[k];
-    if (typeof v === 'boolean') p[k] = v;
+    if (VALID[k](v)) (p as unknown as Record<string, unknown>)[k] = v;
   }
   return p;
 }
 
-/** The prefs in force; change them with setPref. */
-export const PREFS: Prefs = parsePrefs(globalThis.localStorage?.getItem(KEY) ?? null);
-
-export function setPref(k: keyof Prefs, v: boolean): void {
-  PREFS[k] = v;
-  globalThis.localStorage?.setItem(KEY, JSON.stringify(PREFS));
+/** localStorage, or null where reading it throws (sandboxed iframes such as published artifacts). */
+function storage(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
 }
+
+/** The prefs in force; change them with setPref. */
+export const PREFS: Prefs = parsePrefs(storage()?.getItem(KEY) ?? null);
+
+export function setPref<K extends keyof Prefs>(k: K, v: Prefs[K]): void {
+  PREFS[k] = v;
+  storage()?.setItem(KEY, JSON.stringify(PREFS));
+}
+
+/** Whether a drop of loot grade `quality` (data/quality.ts index) gets its light beam (掉落品质过滤). */
+export const lootBeamShown = (quality: number): boolean => quality >= PREFS.lootMin;

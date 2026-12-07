@@ -12,6 +12,7 @@ import { ZT, ZTYPE } from './data/zombies.ts';
 import { FPIV } from './fatty-model.ts';
 import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
+import { PREFS } from './prefs.ts';
 import { camera, detail, scene } from './render.ts';
 import { SIM_HZ } from './sim.ts';
 import { MAXZ, Z, ZSTATE } from './zombies.ts';
@@ -91,6 +92,11 @@ function zDraw(i: number): void {
   m.g = Z.tint[k + 1];
   m.b = Z.tint[k + 2];
   cr.add();
-  if (!dead && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < BAR_T)
-    hpPush(x, g + barY[type] * Z.sc[i], z, barW[type], Z.hp[i] / Z.mhp[i]);
+  if (!dead && barShown(i)) hpPush(x, g + barY[type] * Z.sc[i], z, barW[type], Z.hp[i] / Z.mhp[i]);
+}
+
+/** Health bar setting: all zombies, recently hit hurt ones, or none (hero only). */
+function barShown(i: number): boolean {
+  if (PREFS.hpBars === 'always') return true;
+  return PREFS.hpBars === 'hurt' && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < BAR_T;
 }
