@@ -18,7 +18,7 @@ describe('figureGeo', () => {
     const g = figureGeo(zombie);
     const n = g.getAttribute('position').count;
     expect(g.getAttribute('color').count).toBe(n);
-    expect(values(g.getAttribute('aPart').array)).toEqual(new Set([0, 1, 2, 3, 4, 5, 6]));
+    expect(values(g.getAttribute('aPart').array)).toEqual(new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
     expect(values(g.getAttribute('aSkin').array)).toEqual(new Set([0, 1, 2]));
   });
 

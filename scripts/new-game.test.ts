@@ -26,7 +26,7 @@ describe('new-game', () => {
     const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
     // the same files scripts/docs.test.ts requires in CODEMAP
     const rel = files
-      .map((e) => path.relative(root, path.join(e.parentPath, e.name)))
+      .map((e) => path.relative(root, path.join(e.parentPath, e.name)).replaceAll('\\', '/'))
       .filter((f) => /\.(ts|tsx|mjs|js|css)$/.test(f));
     const missing = rel.filter((f) => !codemap.includes(`\`games/${f}\``));
     expect(rel.length).toBeGreaterThan(10);
