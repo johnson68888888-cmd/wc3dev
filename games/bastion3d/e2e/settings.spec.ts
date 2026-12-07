@@ -1,5 +1,5 @@
 // Playwright: the 设置 popover: rebinding a key (swap, card label, the new key orders, kept after a reload), graphics
-// presets pin the quality step, health bars for every unit, volume sliders stored.
+// presets, health bars, volumes, choices shown as selected at once, mouse lock with the drawn cursor.
 import { expect, type Page, test } from '@playwright/test';
 import { ev, open, soldierPoints } from './view.ts';
 
@@ -7,6 +7,9 @@ const tab = async (page: Page, name: string): Promise<void> => {
   if (!(await page.locator('#prefs').evaluate((e) => e.matches(':popover-open')))) await page.click('#prefs-btn');
   await page.click(`#prefs [data-tab="${name}"]`);
 };
+/** The choice row's pressed button text (one per row), so a pick shows as selected at once. */
+const picked = (page: Page): Promise<string[]> =>
+  page.locator('#prefs .pick [aria-pressed="true"]').evaluateAll((b) => b.map((e) => e.textContent ?? ''));
 const stored = async (page: Page): Promise<Record<string, unknown>> =>
   JSON.parse((await ev<string>(page, "localStorage.getItem('bastion3d.prefs')")) ?? '{}');
 
@@ -47,7 +50,9 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
   const errors = await open(page, (s) => page.click(s));
   const level = (): Promise<number[]> => ev(page, '[__dbg.scale.quality.level, __dbg.scale.quality.count]');
   await tab(page, 'gfx');
+  await expect.poll(() => picked(page)).toEqual(['自动']);
   await page.click('#prefs [data-pref="gfx:low"]');
+  await expect.poll(() => picked(page)).toEqual(['低']);
   const [low, n] = await level();
   expect(low).toBe(n - 1);
   await page.click('#prefs [data-pref="gfx:ultra"]');
@@ -59,7 +64,10 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
       '__dbg.scene.children.find((m) => m.renderOrder === 10 && m.geometry.attributes.aFill).geometry.instanceCount',
     );
   await tab(page, 'ui');
+  await expect(page.locator('#prefs [data-tab="ui"]')).toHaveAttribute('aria-selected', 'true');
   await page.click('#prefs [data-pref="hpBars:always"]');
+  await page.click('#prefs [data-pref="lootMin:2"]');
+  await expect.poll(() => picked(page)).toEqual(['总是显示', '蓝+']);
   await ev(page, '__dbg.setSpeed(1)');
   await expect.poll(bars).toBeGreaterThan(0);
   await page.click('#prefs [data-pref="hpBars:hero"]');
@@ -67,6 +75,25 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
 
   await tab(page, 'sound');
   await page.locator('#prefs [data-pref="volFx"]').fill('0.3');
+  await expect(page.locator('#prefs .vol b').nth(1)).toHaveText('30');
   expect(await stored(page)).toMatchObject({ gfx: 'ultra', hpBars: 'hero', volFx: 0.3 });
+  expect(errors).toEqual([]);
+});
+
+test('mouse lock: a battlefield press locks the pointer and shows the drawn cursor; a popover unlocks', async ({
+  page,
+}) => {
+  const errors = await open(page, (s) => page.click(s));
+  const state = (): Promise<[string, boolean]> =>
+    ev(page, "[String(document.pointerLockElement?.id), document.getElementById('vcursor').hidden]");
+  await tab(page, 'ui');
+  await page.locator('#prefs [data-pref="lockMouse"]').check(); // scripted browsers start with it off
+  await page.click('#prefs-btn');
+  await page.mouse.click(640, 300);
+  await expect.poll(state).toEqual(['c', false]);
+  await expect(page.locator('#vcursor')).toHaveAttribute('style', /translate\(640px, 300px\)/);
+  await ev(page, "document.getElementById('prefs').showPopover()");
+  await expect.poll(state).toEqual(['undefined', true]);
+  expect(await stored(page)).toMatchObject({ lockMouse: true });
   expect(errors).toEqual([]);
 });
