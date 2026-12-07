@@ -22,7 +22,7 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { SURF, SURF_NAMES, TX } from './bake.ts';
+import { type GroundName, groundLayer, SURF, SURF_NAMES } from './bake.ts';
 import { GROUND, GROUND_LOOK, groundGrid, hillsFor } from './data/terrain.ts';
 import { SNOW_LOOK, WET } from './data/weather.ts';
 import { HALF } from './grid.ts';
@@ -55,10 +55,17 @@ const inMapE = smoothstep(GU.uMapHalf.sub(2), GU.uMapHalf.add(2), max(abs(xz.x),
 const forestW = mix(1, st.b, inMapE);
 const wear = st.r.mul(inMapE);
 
-/** Albedo+height and normal+roughness of one baked layer, two rotated scales blended to hide tiling. */
-function twoScale(T: { alb: THREE.Texture; nrm: THREE.Texture }, u1: V2, u2: V2): [V4, V4] {
+/** Albedo+height and normal+roughness of one baked ground layer at uv. */
+function tex(name: GroundName, u: V2): [V4, V4] {
+  const { tx, layer } = groundLayer(name);
+  return [texture(tx.alb, u).depth(int(layer)), texture(tx.nrm, u).depth(int(layer))];
+}
+/** One baked layer at two rotated scales, blended to hide tiling. */
+function twoScale(name: GroundName, u1: V2, u2: V2): [V4, V4] {
   const mb = sp.a.mul(0.4).add(0.3);
-  return [mix(texture(T.alb, u1), texture(T.alb, u2), mb), mix(texture(T.nrm, u1), texture(T.nrm, u2), mb)];
+  const [a1, n1] = tex(name, u1);
+  const [a2, n2] = tex(name, u2);
+  return [mix(a1, a2, mb), mix(n1, n2, mb)];
 }
 /** Blends the next layer in using its height (sharper, more natural transitions). */
 function layer(acc: [V4, V4], a: V4, n: V4, w: F): [V4, V4] {
@@ -75,18 +82,14 @@ function cliffRock(acc: [V4, V4]): [V4, V4] {
 }
 function layers(): [V4, V4] {
   const rot = (x: number, y: number, s: number, o: number): V2 => vec2(dotXZ(x, y), dotXZ(-y, x)).mul(s).add(o);
-  let acc = twoScale(TX.dirt, xz.mul(0.27), rot(0.8, 0.6, 0.083, 0.31));
-  const g = twoScale(TX.grass, xz.mul(0.21), rot(0.6, -0.8, 0.071, 0.7));
+  let acc = twoScale('dirt', xz.mul(0.27), rot(0.8, 0.6, 0.083, 0.31));
+  const g = twoScale('grass', xz.mul(0.21), rot(0.6, -0.8, 0.071, 0.7));
   acc = layer(acc, g[0], g[1], sp.r.mul(wear.oneMinus()).mul(forestW.mul(-0.7).add(1)));
-  const tex = (T: { alb: THREE.Texture; nrm: THREE.Texture }, s: number): [V4, V4] => [
-    texture(T.alb, xz.mul(s)),
-    texture(T.nrm, xz.mul(s)),
-  ];
-  const f = tex(TX.forest, 0.23);
+  const f = tex('forest', xz.mul(0.23));
   acc = layer(acc, f[0], f[1], smoothstep(0.15, 0.6, forestW).mul(wear.oneMinus()));
-  const m = tex(TX.mud, 0.19);
+  const m = tex('mud', xz.mul(0.19));
   acc = layer(acc, m[0], m[1], max(sp.g, wear.mul(0.35).mul(sp.b.oneMinus())));
-  const c = tex(TX.cobble, 0.55);
+  const c = tex('cobble', xz.mul(0.55));
   return cliffRock(layer(acc, c[0], c[1], sp.b));
 }
 function dotXZ(a: number, b: number): F {
