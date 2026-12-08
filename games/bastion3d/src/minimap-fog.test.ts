@@ -5,7 +5,7 @@ import { DEFAULT_MAP } from './data/map.ts';
 import { newGame } from './game.ts';
 import { MAP, N } from './grid.ts';
 import { drawFog, fogCache, fogForget } from './minimap-draw.ts';
-import { visionUpdate } from './vision.ts';
+import { visionUpdate, vVisible } from './vision.ts';
 
 const SIZE = 200;
 let rects = 0;
@@ -50,6 +50,7 @@ describe('minimap fog cache', () => {
     const c = fogCache();
     drawFog(ctx(), c, SIZE, newCanvas);
     const once = rects;
+    vVisible[0] ^= 1; // a refresh that finds the grid changed
     visionUpdate();
     drawFog(ctx(), c, SIZE, newCanvas);
     expect(rects).toBeGreaterThan(once);

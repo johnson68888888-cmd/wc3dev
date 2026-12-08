@@ -6,7 +6,7 @@ import { BLD } from './buildings.ts';
 import { VISION } from './data/game.ts';
 import { bLit } from './detect.ts';
 import { G, sight } from './game-state.ts';
-import { CELL, gBld, gBlock, gLevel, HALF, MAP, N } from './grid.ts';
+import { CELL, gBld, gBlock, gLevel, HALF, LAYOUT, MAP, N } from './grid.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
 
@@ -26,8 +26,12 @@ const { cell: CELL_M, step: STEP } = VISION;
 /** Fog of war is on for the map on the grid (off: everything counts as in sight). */
 export const fogOn = (): boolean => MAP.fog !== 'off';
 
+/** A refresh explored a cell that was unexplored. */
+let grew = false;
+
 const see = (c: number): void => {
   vVisible[c] = 1;
+  grew ||= vExplored[c] === 0;
   vExplored[c] = 1;
 };
 
@@ -88,13 +92,58 @@ function stamp(x: number, z: number, r: number, own: number): void {
   eachDiscCell(VN, ix, iz, r / CELL_M, seeLos);
 }
 
-/** Recomputes what is in sight now and adds it to what was explored. */
-export function visionUpdate(): void {
+// Buildings rarely change, soldiers move: the building discs live in a cached base layer, rebuilt when the layout
+// (LAYOUT.ver: blocking cells), the map, the grid size or any building's sight radius (night, fire, finished) differs.
+let base = new Uint8Array(0);
+let baseValid = false;
+let baseLayout = -1;
+let baseMap = -1;
+let baseRad = new Float64Array(0);
+let prevVis = new Uint8Array(0);
+
+/** Stores every building's sight radius (0 when gone) in baseRad; true when any differs from the last call. */
+function radiiChanged(f: number): boolean {
+  if (baseRad.length < BLD.length) baseRad = new Float64Array(BLD.length * 2);
+  let diff = false;
+  for (let i = 0; i < BLD.length; i++) {
+    const b = BLD[i];
+    const r = b.alive ? (bLit(b) ? b.def.sight : b.def.sight * f) : 0;
+    diff ||= baseRad[i] !== r;
+    baseRad[i] = r;
+  }
+  return diff;
+}
+
+/** Forgets the cached building layer, so the next refresh stamps every building again. */
+export function visionDropBase(): void {
+  baseValid = false;
+}
+
+/** Rebuilds the building layer when stale, then copies it into the visible grid. */
+function stampBuildings(f: number): void {
+  const stale = radiiChanged(f) || !baseValid || baseLayout !== LAYOUT.ver || baseMap !== LAYOUT.mapVer;
+  if (!stale) {
+    vVisible.set(base);
+    return;
+  }
   vVisible.fill(0);
-  const f = sight();
-  for (const s of SOL) if (s.alive) stamp(s.x, s.z, s.def.sight * f, NO_OWN);
   for (const b of BLD) if (b.alive) stamp(b.x, b.z, bLit(b) ? b.def.sight : b.def.sight * f, b.id);
-  visionVer++;
+  base.set(vVisible);
+  baseValid = true;
+  baseLayout = LAYOUT.ver;
+  baseMap = LAYOUT.mapVer;
+}
+
+/** Recomputes what is in sight now and adds it to what was explored; visionVer moves only if either grid changed. */
+export function visionUpdate(): void {
+  prevVis.set(vVisible);
+  grew = false;
+  const f = sight();
+  stampBuildings(f);
+  for (const s of SOL) if (s.alive) stamp(s.x, s.z, s.def.sight * f, NO_OWN);
+  let diff = grew;
+  for (let c = 0; c < VNN && !diff; c++) diff = vVisible[c] !== prevVis[c];
+  if (diff) visionVer++;
 }
 
 /** System: refreshes the grid every VISION.step steps while fog of war is on. */
@@ -109,7 +158,10 @@ export function visionReset(): void {
   if (vExplored.length !== VNN) {
     vExplored = new Uint8Array(VNN);
     vVisible = new Uint8Array(VNN);
+    base = new Uint8Array(VNN);
+    prevVis = new Uint8Array(VNN);
   }
+  baseValid = false;
   vExplored.fill(0);
   vVisible.fill(0);
   visionVer++;
