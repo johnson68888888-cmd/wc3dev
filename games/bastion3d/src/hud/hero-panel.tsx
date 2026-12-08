@@ -160,7 +160,7 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
   const [xp, need] = xpProgress();
   return (
     <>
-      <Portrait icon={s.def.key}>
+      <Portrait icon={s.def.key} frame="unit">
         <h3>
           {s.def.name}
           <small class="lv">{G.hero.level} 级</small>

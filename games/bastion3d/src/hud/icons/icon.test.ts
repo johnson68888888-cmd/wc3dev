@@ -75,4 +75,13 @@ describe('icons', () => {
     expect(els.some((e) => e.type === 'rect')).toBe(true);
     expect(els.some((e) => e.type === 'text')).toBe(true);
   });
+
+  it('kind frames building, unit and enemy use three distinct stroke vars', () => {
+    const strokes = (['building', 'unit', 'enemy'] as const).map((frame) => {
+      const rect = render({ name: 'cc', frame }).find((e) => e.type === 'rect');
+      return (rect?.props as { style?: { stroke?: string } } | undefined)?.style?.stroke;
+    });
+    expect(strokes.every((s) => typeof s === 'string' && s.startsWith('var(--'))).toBe(true);
+    expect(new Set(strokes).size).toBe(3);
+  });
 });

@@ -52,7 +52,7 @@ function Queue({ b }: { b: Building }): JSX.Element | null {
             cancelTrainAt(b, i);
           }}
         >
-          <Icon name={k} />
+          <Icon name={k} frame="unit" />
           {i === 0 && <i class="bar" style={{ width: `${(f * 100).toFixed(0)}%` }} />}
         </button>
       ))}
@@ -63,7 +63,7 @@ function Queue({ b }: { b: Building }): JSX.Element | null {
 function BuildingPanel({ b }: { b: Building }): JSX.Element {
   const top = maxLevel(b.def.key);
   return (
-    <Portrait icon={b.def.key}>
+    <Portrait icon={b.def.key} frame="building">
       <h3>
         {b.def.name}
         {top > 1 && (

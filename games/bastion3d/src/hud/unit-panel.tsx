@@ -21,7 +21,7 @@ import { StatusRow, soldierStatus, zombieStatus } from './status-row.tsx';
 
 function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
   return (
-    <Portrait icon={s.def.key}>
+    <Portrait icon={s.def.key} frame="unit">
       <h3>{s.def.name}</h3>
       <HpLine hp={s.hp} mhp={s.def.hp} />
       <StatusRow list={soldierStatus(s)} />
@@ -69,7 +69,7 @@ class CellButton extends Component<CellProps> {
         title={`${c.name}（Shift 点击：移出选择 · Ctrl 点击：只选同类）`}
         onClick={this.click}
       >
-        <Icon name={c.icon} />
+        <Icon name={c.icon} frame="unit" />
         {badge ? <b class="badge num">{badge}</b> : null}
         <i style={{ width: `${q * (100 / F_STEPS)}%`, background: hpColor(q / F_STEPS) }} />
       </Act>
@@ -121,7 +121,7 @@ export function GroupPanel(p: { noun: string; cells: readonly Cell[] }): JSX.Ele
   return (
     <>
       {mixed && active && (
-        <Portrait icon={active.key}>
+        <Portrait icon={active.key} frame="unit">
           <h3>{active.name}</h3>
           <div class="sub">{`${hotkey('subgroup')} 切换子组`}</div>
         </Portrait>
@@ -173,7 +173,7 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   if (i < 0) return null;
   const t = ZT[Z.type[i]];
   return (
-    <Portrait icon="zombie" foe>
+    <Portrait icon="zombie" frame="enemy" foe>
       <h3 class="foe">{zombieName(i)}</h3>
       <HpLine hp={Z.hp[i]} mhp={Z.mhp[i]} />
       <StatusRow list={zombieStatus(i)} />

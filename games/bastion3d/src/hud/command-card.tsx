@@ -12,6 +12,9 @@ import { Icon } from './icons/icon.tsx';
 import { Act } from './parts.tsx';
 import { aim, hideTip, pressed, refresh, showTip, tick } from './state.ts';
 
+/** Build and train buttons carry the kind of what they make; other commands stay unframed. */
+const CMD_FRAME: Readonly<Record<string, 'building' | 'unit' | undefined>> = { place: 'building', train: 'unit' };
+
 function cmdTip(c: CardCmd, e: PointerEvent): void {
   if (c.item) {
     showTip({ item: c.item }, e);
@@ -49,7 +52,7 @@ function CardButton({ c }: { c: CardCmd }): JSX.Element {
       onPointerLeave={hideTip}
     >
       {c.key && <span class="k">{c.key}</span>}
-      <Icon name={c.icon} />
+      <Icon name={c.icon} frame={CMD_FRAME[c.act]} />
       <span class="nm">{c.name}</span>
       {c.cost && <span class="cost">{costText(c.cost)}</span>}
       {c.sweep && <CooldownSweep {...c.sweep} />}
