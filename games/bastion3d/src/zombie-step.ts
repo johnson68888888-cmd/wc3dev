@@ -12,6 +12,7 @@ import { fDist, fNext } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedCell, CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, SLIDE_SIDE } from './grid.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
+import { zStatusStep } from './status.ts';
 import { SOL, type Soldier } from './units.ts';
 import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zPow, zRemove, zWake } from './zombies.ts';
 
@@ -88,10 +89,10 @@ function dormantStep(i: number, dt: number): void {
 function activeStep(i: number, dt: number, T: ZombieType): void {
   resetSteer();
   const stunned = Z.stun[i] > 0;
-  if (stunned) {
-    Z.stun[i] -= dt; // the hero's ultimate: stands (walk brakes it), attacks nothing, still pushed by the crowd
-    steer.idle = true;
-  } else seek(i, dt, T);
+  zStatusStep(i, dt);
+  // stunned: stands (walk brakes it), attacks nothing, still pushed by the crowd
+  if (stunned) steer.idle = true;
+  else seek(i, dt, T);
   if (!stunned && (steer.atkB || steer.atkU)) attack(i, dt, T);
   else walk(i, dt, T);
   move(i, dt, T);
@@ -99,7 +100,6 @@ function activeStep(i: number, dt: number, T: ZombieType): void {
 
 /** Picks what an active zombie goes for: a soldier it chases, else the flow field (or a building in the way). */
 function seek(i: number, dt: number, T: ZombieType): void {
-  if (Z.slow[i] > 0) Z.slow[i] -= dt;
   Z.think[i] -= dt;
   if (Z.think[i] <= 0) {
     rethink(i, false);

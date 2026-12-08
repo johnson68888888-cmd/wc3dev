@@ -18,6 +18,7 @@ import { Icon } from './icons/icon.tsx';
 import { Act, HpLine, Portrait, StatRows } from './parts.tsx';
 import { skillTip } from './skill-text.ts';
 import { forgeMode, heldItem, hideTip, type ItemTip, showTip } from './state.ts';
+import { StatusRow, soldierStatus } from './status-row.tsx';
 
 const carriedName = (it: Carried): string => (typeof it === 'string' ? IDEF[it].name : gearName(it));
 
@@ -132,6 +133,7 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
           <i style={{ width: `${((xp / need) * 100).toFixed(0)}%` }} />
         </div>
         <SkillRow />
+        <StatusRow list={soldierStatus(s)} />
         <StatRows
           rows={[
             ...soldierRows(s.def, s.kills, s.order.kind, critChance(s.def)),

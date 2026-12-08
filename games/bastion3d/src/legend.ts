@@ -1,4 +1,5 @@
 // Legend and artifact effects in play: who carries one, chain lightning, corpse bursts, the aura heal. No DOM.
+
 import { healable } from './curses.ts';
 import { MORNINGSTAR } from './data/artifact.ts';
 import { BLOODBLADE } from './data/growth.ts';
@@ -10,6 +11,7 @@ import { awakened, growthDmg } from './gear.ts';
 import { heroRefresh } from './hero.ts';
 import { questBoss } from './quests.ts';
 import { SR } from './sim-rng.ts';
+import { heroStatusStep } from './status.ts';
 import { SOL, type Soldier } from './units.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zEach } from './zombies.ts';
 
@@ -117,7 +119,7 @@ export function auraShot(s: Soldier): void {
   if (legendOn('cloak') && healable(s)) s.hp = Math.min(s.def.hp, s.hp + LEGEND.cloak.heal);
 }
 
-/** End of a step: queued corpse bursts go off (their kills do not chain), dawn's ward runs down. */
+/** End of a step: queued corpse bursts go off (their kills do not chain), late hero statuses (dawn's ward) run down. */
 export function legendStep(dt: number): void {
   const C = LEGEND.corpse;
   for (let k = 0; k < bursts.length; k += 2) {
@@ -127,5 +129,5 @@ export function legendStep(dt: number): void {
     EV.emit(E.corpseBurst, x, 0, z, C.r);
   }
   bursts.length = 0;
-  G.hero.ward = Math.max(0, G.hero.ward - dt);
+  heroStatusStep('late', dt);
 }

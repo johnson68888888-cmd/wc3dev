@@ -59,8 +59,8 @@ onFxStep((dt) => {
   const x = s?.x ?? 0;
   const z = s?.z ?? 0;
   const y = s ? groundY(x, z) : 0;
-  ease(ward, wardK, !!s && G.hero.bulwarkT > 0, dt, GUARD_FX.ward.ease, x, y, z);
-  ease(aura, auraK, !!s && G.hero.unbowedT > 0, dt, GUARD_FX.aura.ease, x, y + GUARD_FX.aura.y, z);
+  ease(ward, wardK, !!s && G.hero.st.bulwark > 0, dt, GUARD_FX.ward.ease, x, y, z);
+  ease(aura, auraK, !!s && G.hero.st.unbowed > 0, dt, GUARD_FX.aura.ease, x, y + GUARD_FX.aura.y, z);
   mendAcc += dt;
   if (mendAcc < GUARD_FX.mend.every) return;
   mendAcc = 0;

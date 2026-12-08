@@ -9,6 +9,7 @@ import { SHOP_ORDER } from '../../data/items.ts';
 import { LEGEND_KEYS } from '../../data/legend.ts';
 import { SET_KEYS } from '../../data/sets.ts';
 import { SKILL_KEYS } from '../../data/skills.ts';
+import { STATUS, STATUS_KEYS } from '../../data/status.ts';
 import { STONE_KEYS } from '../../data/stones.ts';
 import { UDEF } from '../../data/units.ts';
 import { Icon, type IconName, type IconProps } from './icon.tsx';
@@ -30,6 +31,7 @@ function allNames(): IconName[] {
     ...CURSE_KEYS.map((k) => `curse:${k}`),
     ...heroes.flatMap((h) => h.talents.flatMap((t) => t.picks.map((p) => `talent:${p.name}`))),
     ...Object.entries(HEROES).flatMap(([k, h]) => ('artifact' in h ? [`art:${k}`] : [])),
+    ...STATUS_KEYS.map((k) => STATUS[k].icon),
     'special:blade',
     'special:box',
   ];

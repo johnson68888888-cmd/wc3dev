@@ -10,6 +10,7 @@ import { heroUnit, talentAmp, talentSum } from './hero.ts';
 import { area, castEvent, heroArea } from './hero-area.ts';
 import { heroHit } from './legend.ts';
 import { questStun } from './quests.ts';
+import { heroStatusAdd, heroStatusStep } from './status.ts';
 import type { Soldier } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 
@@ -20,11 +21,11 @@ export function ironCast(key: SkillKey, s: Soldier, lv: number): void {
     heroArea(s.x, s.z, S.r[lv - 1], S.dmg[lv - 1] * talentAmp('stomp'), S.stun[lv - 1], 0);
     questStun(area.stunned);
   } else if (key === 'bulwark') {
-    G.hero.bulwarkT = SKILL.bulwark.dur[lv - 1];
-    taunt(s, SKILL.bulwark.r, G.hero.bulwarkT);
+    heroStatusAdd('bulwark', SKILL.bulwark.dur[lv - 1]);
+    taunt(s, SKILL.bulwark.r, G.hero.st.bulwark);
   } else if (key === 'unbowed') {
-    G.hero.unbowedT = SKILL.unbowed.dur[lv - 1];
-    taunt(s, SKILL.unbowed.r, G.hero.unbowedT);
+    heroStatusAdd('unbowed', SKILL.unbowed.dur[lv - 1]);
+    taunt(s, SKILL.unbowed.r, G.hero.st.unbowed);
   } else return;
   castEvent(key, s.x, s.z, lv);
 }
@@ -45,11 +46,10 @@ function taunt(s: Soldier, r: number, t: number): void {
   zEach(s.x, s.z, r, tauntVisit);
 }
 
-/** Per step: the shield wall and unbowed run down; the mending aura heals buildings near the living hero. */
+/** Per step: early hero statuses run down; the mending aura heals buildings near the living hero. */
 export function ironStep(dt: number): void {
   const h = G.hero;
-  if (h.bulwarkT > 0) h.bulwarkT = Math.max(0, h.bulwarkT - dt);
-  if (h.unbowedT > 0) h.unbowedT = Math.max(0, h.unbowedT - dt);
+  heroStatusStep('early', dt);
   const lv = h.skills.mend;
   if (!lv || !heroUnit()) return;
   const r = SKILL.mend.r + talentSum('auraR');

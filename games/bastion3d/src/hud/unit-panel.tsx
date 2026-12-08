@@ -15,12 +15,14 @@ import { soldierRows, zombieRows } from './describe.ts';
 import { HeroPanel } from './hero-panel.tsx';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { Act, HpLine, hpColor, Portrait, StatRows } from './parts.tsx';
+import { StatusRow, soldierStatus, zombieStatus } from './status-row.tsx';
 
 function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
   return (
     <Portrait icon={s.def.key}>
       <h3>{s.def.name}</h3>
       <HpLine hp={s.hp} mhp={s.def.hp} />
+      <StatusRow list={soldierStatus(s)} />
       <StatRows rows={soldierRows(s.def, s.kills, s.order.kind, critChance(s.def))} />
     </Portrait>
   );
@@ -116,6 +118,7 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
     <Portrait icon="zombie" foe>
       <h3 class="foe">{zombieName(i)}</h3>
       <HpLine hp={Z.hp[i]} mhp={Z.mhp[i]} />
+      <StatusRow list={zombieStatus(i)} />
       <StatRows rows={zombieRows(t, Z.state[i] === ZSTATE.dormant, zPow(i))} />
     </Portrait>
   );

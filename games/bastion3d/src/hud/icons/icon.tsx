@@ -7,6 +7,7 @@ import type { Glyph } from './glyph.ts';
 import { CURSE_ICON, GEAR_ICON, ITEM_ICON, STONE_ICON } from './items.ts';
 import { ART_ICON, LEGEND_ICON, SET_ICON, SPECIAL_ICON } from './loot.ts';
 import { SKILL_ICON, TALENT_ICON } from './skills.ts';
+import { STATUS_ICON } from './status.ts';
 import { WORLD_ICON } from './world.ts';
 
 const FLAT = { ...WORLD_ICON, ...ITEM_ICON, ...SKILL_ICON };
@@ -19,6 +20,7 @@ const GROUP = {
   talent: TALENT_ICON,
   art: ART_ICON,
   special: SPECIAL_ICON,
+  status: STATUS_ICON,
 } as const;
 type Group = keyof typeof GROUP;
 

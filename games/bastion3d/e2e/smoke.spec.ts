@@ -56,8 +56,8 @@ function buildSiege(page: Page): Promise<number> {
     for (let i = 0; i < 30; i++) D.uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 6) - 3, 2 + Math.floor(i / 6));
     // the iron guard's model, and its ward / aura round the hero (meshes warmUp compiled while hidden)
     D.heroSpawned(D.uSpawn('iron', 0, 4));
-    D.G.hero.bulwarkT = 99;
-    D.G.hero.unbowedT = 99;
+    D.G.hero.st.bulwark = 99;
+    D.G.hero.st.unbowed = 99;
     for (let i = 0; i < 300; i++) D.zSpawn(i % 3, Math.cos(i) * 30, Math.sin(i) * 30, true);
     // the boss shows when bossId names a live zombie; its eye light, in the scene while hidden, recompiles nothing
     D.G.bossId = D.Z.id[D.zSpawn(3, 24, 6, true)] ?? -1;
@@ -94,7 +94,7 @@ interface SiegeDbg {
   guardFx: { ward: { visible: boolean }; aura: { visible: boolean } };
   zSpawn(type: number, x: number, z: number, active: boolean): number;
   BLD: unknown[];
-  G: { bossId: number; hero: { bulwarkT: number; unbowedT: number } };
+  G: { bossId: number; hero: { st: { bulwark: number; unbowed: number } } };
   Z: { n: number; id: Int32Array };
 }
 
