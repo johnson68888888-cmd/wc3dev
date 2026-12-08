@@ -17,6 +17,8 @@ import {
   drawFog,
   drawTerritory,
   drawUnits,
+  fogCache,
+  fogForget,
   territoryCache,
   territoryForget,
 } from './minimap-draw.ts';
@@ -27,6 +29,7 @@ import { terrainImage } from './terrain-image.ts';
 
 const base = document.createElement('canvas');
 const territory = territoryCache();
+const fog = fogCache();
 let mini: HTMLCanvasElement;
 let ctx: CanvasRenderingContext2D;
 /** minimap pixels per world unit */
@@ -70,6 +73,7 @@ export function minimapBase(): void {
   const c = base.getContext('2d') as CanvasRenderingContext2D;
   c.putImageData(terrainImage(gBlock, gLevel, N, MAP.biome === 'snow'), 0, 0);
   territoryForget(territory);
+  fogForget(fog);
 }
 
 export function minimapUpdate(dt: number): void {
@@ -83,7 +87,7 @@ export function minimapUpdate(dt: number): void {
   drawTerritory(ctx, territory, mini.width, () => document.createElement('canvas'));
   drawBuildings(ctx, scale);
   drawUnits(ctx, scale);
-  drawFog(ctx, scale);
+  drawFog(ctx, fog, mini.width, () => document.createElement('canvas'));
   drawAlerts(ctx, scale);
   drawView();
 }

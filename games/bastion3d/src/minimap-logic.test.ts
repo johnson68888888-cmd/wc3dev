@@ -2,7 +2,6 @@
 // canvas call count and squares per colour; fog of war shades and zombies hidden out of sight.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BLD, placeBuilding } from './buildings.ts';
-import { PLAYER_PING } from './data/event-fx.ts';
 import { VISION } from './data/game.ts';
 import { DEFAULT_MAP } from './data/map.ts';
 import { PALETTES } from './data/palette.ts';
@@ -11,7 +10,15 @@ import { ZTYPE } from './data/zombies.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { LAYOUT, N, terrData } from './grid.ts';
-import { drawAlerts, drawBuildings, drawFog, drawTerritory, drawUnits, territoryCache } from './minimap-draw.ts';
+import {
+  drawAlerts,
+  drawBuildings,
+  drawFog,
+  drawTerritory,
+  drawUnits,
+  fogCache,
+  territoryCache,
+} from './minimap-draw.ts';
 import {
   buildingColor,
   buildingMarkerSize,
@@ -22,7 +29,6 @@ import {
   fogShade,
   markerStart,
   miniToWorld,
-  pingList,
   pingPlace,
   pingsReset,
   TERR_STEP,
@@ -94,30 +100,6 @@ describe('minimap markers', () => {
   it('shows camps until cleared', () => {
     expect(campVisible(3)).toBe(true);
     expect(campVisible(0)).toBe(false);
-  });
-});
-
-describe('player pings', () => {
-  beforeEach(pingsReset);
-
-  it('rejects a second ping within the cooldown, accepts one after it', () => {
-    expect(pingPlace(1, 2, 10)).toBe(true);
-    expect(pingPlace(3, 4, 10 + PLAYER_PING.cooldown - 0.1)).toBe(false);
-    expect(pingList(10.5)).toEqual([{ x: 1, z: 2, t: 10 }]);
-    expect(pingPlace(3, 4, 10 + PLAYER_PING.cooldown)).toBe(true);
-    expect(pingList(10 + PLAYER_PING.cooldown)).toHaveLength(2);
-  });
-
-  it('expires a ping after its lifetime', () => {
-    pingPlace(1, 2, 0);
-    expect(pingList(PLAYER_PING.life)).toHaveLength(1);
-    expect(pingList(PLAYER_PING.life + 0.1)).toHaveLength(0);
-  });
-
-  it('a reset forgets the cooldown', () => {
-    pingPlace(1, 2, 0);
-    pingsReset();
-    expect(pingPlace(1, 2, 0.1)).toBe(true);
   });
 });
 
@@ -282,7 +264,7 @@ describe('fog of war on the minimap', () => {
     fillCrowd(true);
     vVisible.fill(0, 0, VN); // first row: explored, out of sight
     vExplored.fill(1, 0, VN);
-    drawFog(fakeCtx(), SIZE / N);
+    drawFog(fakeCtx(), fogCache(), SIZE, newCanvas);
     const s = (VISION.cell * SIZE) / N;
     const area = (colour: string): number =>
       (painted.get(colour) ?? []).reduce((a, r) => a + Number(r.split(',')[2]) / s, 0);

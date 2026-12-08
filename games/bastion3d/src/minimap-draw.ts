@@ -1,5 +1,5 @@
 // Minimap layers (territory, buildings, units, camps, fog of war, alerts) drawn with few canvas calls: squares of one
-// colour go into one Path2D and are filled once; the territory layer is cached until LAYOUT.terrVer changes.
+// colour go into one Path2D and are filled once; the territory and fog layers are cached (LAYOUT.terrVer / visionVer).
 import { TAU } from '@wc3dev/core';
 import { type AlertPing, alertPings, pingPhase } from './alerts.ts';
 import { bossIndex } from './boss.ts';
@@ -22,7 +22,7 @@ import {
 } from './minimap-logic.ts';
 import { pal } from './palette.ts';
 import { SOL } from './units.ts';
-import { fogOn, VN, vExplored, vVisible, zInSight } from './vision.ts';
+import { fogOn, VN, vExplored, visionVer, vVisible, zInSight } from './vision.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -122,10 +122,40 @@ function drawCamps(ctx: Ctx, px: (w: number) => number): void {
   fillPath(ctx, MM.loot, loot);
 }
 
-/** Fog of war over the layers below: never-seen ground dark, explored ground out of sight dimmed; one rect per run of
- *  equal shade along a row. */
-export function drawFog(ctx: Ctx, scale: number): void {
+/**
+ * Fog layer: one canvas holding the shades, rebuilt only when the vision grid, the canvas size or fog on/off changes.
+ */
+export interface FogCache {
+  canvas: HTMLCanvasElement | null;
+  ver: number;
+  size: number;
+  on: boolean;
+}
+
+export const fogCache = (): FogCache => ({ canvas: null, ver: -1, size: 0, on: false });
+
+/** Forgets the cached layer (new map: visionVer may repeat). */
+export function fogForget(c: FogCache): void {
+  c.ver = -1;
+}
+
+/** Fog of war over the layers below: never-seen ground dark, explored ground out of sight dimmed (1 drawImage;
+ *  rebuilt first when the vision grid changed). */
+export function drawFog(ctx: Ctx, c: FogCache, size: number, newCanvas: () => HTMLCanvasElement): void {
   if (!fogOn()) return;
+  if (!c.canvas) c.canvas = newCanvas();
+  if (c.ver !== visionVer || c.size !== size || !c.on) {
+    c.ver = visionVer;
+    c.size = size;
+    c.on = true;
+    c.canvas.width = c.canvas.height = size;
+    paintFog(c.canvas.getContext('2d') as Ctx, size / N);
+  }
+  ctx.drawImage(c.canvas, 0, 0);
+}
+
+/** One rect per run of equal shade along a row. */
+function paintFog(ctx: Ctx, scale: number): void {
   const s = VISION.cell * scale;
   const dim = new Path2D();
   const dark = new Path2D();
