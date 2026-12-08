@@ -15,12 +15,13 @@ import type { Gear } from './gear.ts';
 import type { ZombieId } from './ids.ts';
 import type { ZType } from './zombies.ts';
 
-/** A queued wave zombie: map side 0..3, zombie type, spawn time, elite kind (data/night.ts ELITE, 0: none). */
+/** A queued wave zombie: map side 0..3, zombie type, spawn time, elite kind (data/night.ts ELITE, 0: none), its wave. */
 interface Spawn {
   side: number;
   type: ZType;
   t: number;
   elite: number;
+  wave: number;
 }
 
 /** A burning patch: center, radius, damage per tick, s left, s to the next tick. */

@@ -51,6 +51,7 @@ export function queueElites(k: number, sides: readonly number[], spread: number)
       type: el.type,
       t: G.time + ((i + 0.5) / n) * spread,
       elite: ZRANK.elite,
+      wave: k,
     });
   if (hasChampion(k))
     G.spawnQ.push({
@@ -58,5 +59,6 @@ export function queueElites(k: number, sides: readonly number[], spread: number)
       type: ELITE[ZRANK.champion].type,
       t: G.time + spread * 0.3,
       elite: ZRANK.champion,
+      wave: k,
     });
 }

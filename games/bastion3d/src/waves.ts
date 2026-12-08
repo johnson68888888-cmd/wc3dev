@@ -138,7 +138,7 @@ function startWave(k: number): void {
     const side = sides[i % sides.length];
     const u = SR.waves();
     const type = u < fatF ? 2 : u < fatF + runnerF ? 1 : 0;
-    G.spawnQ.push({ side, type, t: G.time + (i / total) * spread, elite: 0 });
+    G.spawnQ.push({ side, type, t: G.time + (i / total) * spread, elite: 0, wave: k });
   }
   queueElites(k, sides, spread);
   G.spawnQ.sort((a, b) => a.t - b.t);
@@ -201,9 +201,9 @@ export function spawnFromQueue(): void {
     if (!cells.length) continue;
     const c = cells[Math.floor(SR.waves() * cells.length)];
     const j = W.jitter;
-    const i = zSpawn(q.type, cellX(c) + (SR.waves() - 0.5) * j, cellZ(c) + (SR.waves() - 0.5) * j, true, G.wave);
+    const i = zSpawn(q.type, cellX(c) + (SR.waves() - 0.5) * j, cellZ(c) + (SR.waves() - 0.5) * j, true, q.wave);
     if (i < 0) continue;
-    zEmpower(i, waveHp(G.wave), 1, false);
+    zEmpower(i, waveHp(q.wave), 1, false);
     if (q.elite) makeElite(i, q.elite);
   }
   if (!G.bossSpawnT || G.time < G.bossSpawnT || G.bossId >= 0 || Z.n >= MAXZ) return;

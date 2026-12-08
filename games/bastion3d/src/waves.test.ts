@@ -9,7 +9,7 @@ import { E, EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
-import { waveClock, waveSize } from './waves.ts';
+import { spawnFromQueue, waveClock, waveHp, waveSize } from './waves.ts';
 import { MAXZ, Z, ZSTATE, zDamage, zKill, zRemove, zSpawn } from './zombies.ts';
 
 test('wave 1: base + perWave walkers from the map edge', () => {
@@ -128,4 +128,15 @@ test('full horde store: queued zombies and the boss wait for room instead of bei
   runSim(0.1);
   expect(G.spawnQ.length).toBe(0);
   expect(G.bossId).toBeGreaterThan(0);
+});
+
+test('a zombie queued by wave k spawns with wave k hp even after wave k + 1 started', () => {
+  const q = startWave(1);
+  expect(q.every((s) => s.wave === 1)).toBe(true);
+  G.wave = 2;
+  for (const s of q) s.t = 0;
+  spawnFromQueue();
+  const hps = new Set<number>();
+  for (let i = 0; i < Z.n; i++) if (Z.rank[i] === 0 && Z.type[i] === ZTYPE.walker) hps.add(Z.mhp[i]);
+  expect([...hps]).toEqual([Math.fround(ZT[ZTYPE.walker].hp * waveHp(1))]);
 });
