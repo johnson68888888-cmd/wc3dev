@@ -65,6 +65,7 @@ export const cameraHelp = (): string =>
     `${hotkey('camRotLeft')}/${hotkey('camRotRight')} 旋转`,
     `${hotkey('home')} 跳到最近警报（无则回指挥中心）`,
     `${hotkey('focusSelection')} 镜头对准选中的单位`,
+    `${keyLabel(BINDINGS, 'camRecall', 0)}–${keyLabel(BINDINGS, 'camRecall', 3)} 镜头书签（Shift+ 存储）`,
   ].join(' · ');
 
 /** Menu key help for commands: build, cancel, groups, repair … load. */
@@ -73,6 +74,8 @@ export const commandHelp = (): string =>
     `${buildHelp()} · 右键 / ${hotkey('cancel')} 取消`,
     groupHelp,
     `士兵：${list(ORDER_KEYS)} · ${hotkey('subgroup')} 切换子组（多种单位时，指令卡 / 技能键跟随高亮的一类，命令仍给全体；Ctrl+点击 只选一类）`,
+    `${hotkey('selectHero')} 选中英雄（连按两下 镜头跳过去）`,
+    `${hotkey('selectArmy')} / ${keyLabel(BINDINGS, 'selectArmy', 1)} 全部士兵 · ${hotkey('selectIdle')} 下一个闲置士兵`,
     list(COMMANDS),
     `兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
     `英雄：${heroKindDef()

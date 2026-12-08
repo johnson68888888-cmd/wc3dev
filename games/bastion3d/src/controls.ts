@@ -5,18 +5,18 @@
 // draws the line (walls) or row (other buildings) and the confirm bar builds it.
 import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
-import { newestAlert } from './alerts.ts';
-import { BLD } from './buildings.ts';
-import { CAM, camFocus, camPan, camZoomTo, groundAt, input } from './camera.ts';
+import { CAM, camPan, camZoomTo, groundAt, input } from './camera.ts';
 import { type CursorHit, type CursorMode, type CursorState, cursorApply, cursorFor } from './cursor.ts';
 import { BUILD_ORDER } from './data/buildings.ts';
 import { SKILL } from './data/skills.ts';
 import { CAMERA } from './data/view.ts';
-import { G, heroKindDef } from './game-state.ts';
+import { heroKindDef } from './game-state.ts';
 import { HALF } from './grid.ts';
 import { castCheck } from './hero-skills.ts';
 import {
   callWave,
+  camBookmark,
+  camHome,
   cancelLastQueued,
   closeBuildMenu,
   cycleSubgroup,
@@ -26,6 +26,9 @@ import {
   openBuildMenu,
   recallGroup,
   repairSelected,
+  selectAllSoldiers,
+  selectHero,
+  selectIdle,
   setSpeed,
   storeGroup,
   takeAim,
@@ -203,15 +206,14 @@ input.on({
   speedDown: live(() => setSpeed(stepSpeed(PREFS.speed, -1))),
   quickSave: live(() => void quickSave()),
   quickLoad: () => void quickLoad(),
-  home: live(() => {
-    const hit = newestAlert(G.time);
-    const cc = hit ? null : BLD.find((b) => b.alive && b.def.key === 'cc');
-    const to = hit ?? cc;
-    if (to) camFocus(to.x, to.z);
-  }),
+  home: live(camHome),
   msgLog: live(toggleMsgLog),
   focusSelection: live(focusSelection),
   subgroup: live((g) => cycleSubgroup(g.shift)),
+  selectHero: live(selectHero),
+  selectArmy: live(selectAllSoldiers),
+  selectIdle: live(selectIdle),
+  camRecall: live((g) => camBookmark(keyIndex('camRecall', g), g.shift)),
   move: live(() => giveOrder('move')),
   attack: live(() => giveOrder('attack')),
   stop: live(() => giveOrder('stop')),
@@ -220,7 +222,7 @@ input.on({
 });
 
 /** Which of the action's keys fired: picks the nth building / soldier / group. */
-const keyIndex = (action: 'build' | 'train' | 'group' | 'groupSet' | 'skill', g: Gesture): number =>
+const keyIndex = (action: 'build' | 'train' | 'group' | 'groupSet' | 'skill' | 'camRecall', g: Gesture): number =>
   (BINDINGS[action] as readonly string[]).indexOf(g.trigger);
 
 let shownTouch: boolean | null = null;
