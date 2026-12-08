@@ -9,6 +9,7 @@ import { ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist } from './flow.ts';
 import { G } from './game-state.ts';
 import { cellIdx } from './grid.ts';
+import { why } from './reason.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
 import { trainStep } from './train.ts';
 import { popUsed, SOL, uSpawn } from './units.ts';
@@ -108,6 +109,29 @@ test('rally: a trained soldier walks to the barracks rally point; only barracks 
   runSim(16);
   const u = SOL.at(-1);
   expect(Math.hypot((u?.x ?? 0) - rx, (u?.z ?? 0) - rz)).toBeLessThan(1.5);
+});
+
+test('rally onto a friendly unit: live position, stored point once it dies', () => {
+  freshGame();
+  const br = placeBuilding('barracks', ...findSpot('barracks'), true);
+  const [fx, fz] = freeNear(br.x + 8, br.z);
+  const [px, pz] = freeNear(br.x - 8, br.z);
+  const lead = uSpawn('ranger', fx, fz);
+  expect(command({ t: 'rally', id: br.id, x: px, z: pz, unit: 9999 as typeof lead.id })).toBe(why('targetGone'));
+  expect(command({ t: 'rally', id: br.id, x: px, z: pz, unit: lead.id })).toBe('');
+  const [mx, mz] = freeNear(br.x + 8, br.z + 6);
+  lead.x = mx;
+  lead.z = mz;
+  command({ t: 'train', id: br.id, unit: 'ranger' });
+  runSim(16);
+  expect([SOL.at(-1)?.order.x, SOL.at(-1)?.order.z]).toEqual([mx, mz]);
+  lead.alive = false;
+  command({ t: 'train', id: br.id, unit: 'ranger' });
+  runSim(16);
+  const newest = SOL.reduce((a, u) => (u.id > a.id ? u : a));
+  expect([newest.order.x, newest.order.z]).toEqual([px, pz]);
+  expect(command({ t: 'rally', id: br.id, x: fx, z: fz })).toBe('');
+  expect(br.rallyUnit).toBeNull();
 });
 
 test('defeat: losing the command centre ends the game', () => {

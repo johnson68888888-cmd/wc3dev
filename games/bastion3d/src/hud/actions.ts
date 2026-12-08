@@ -125,6 +125,16 @@ export function orderSelected(kind: PointOrder, x: number, z: number, queued = f
   return true;
 }
 
+/** The selected training buildings rally onto friendly soldier `s` (new units go to where it stands); false when no
+ *  training building is selected. */
+export function rallyOnUnit(s: Soldier): boolean {
+  if (sel.units.size) return false;
+  const rally = sameKindBuildings().filter((b) => b.def.trains);
+  if (!rally.length) return false;
+  eachBuilding(rally, (b) => command({ t: 'rally', id: b.id, x: s.x, z: s.z, unit: s.id }));
+  return true;
+}
+
 /** The selected soldiers attack zombie `zid` (`queued`: after their queued orders). False when none is selected. */
 export function attackSelected(zid: ZombieId, queued = false): boolean {
   if (!sel.units.size) return false;

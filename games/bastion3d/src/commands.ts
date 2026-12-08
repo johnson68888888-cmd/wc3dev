@@ -58,7 +58,7 @@ export type Cmd =
   | { t: 'order'; ids: SoldierId[]; kind: PointOrder; x: number; z: number; queued?: true }
   | { t: 'halt'; ids: SoldierId[]; kind: HaltOrder }
   | { t: 'attack'; ids: SoldierId[]; zid: ZombieId; queued?: true }
-  | { t: 'rally'; id: BuildingId; x: number; z: number }
+  | { t: 'rally'; id: BuildingId; x: number; z: number; unit?: SoldierId }
   | { t: 'train'; id: BuildingId; unit: UnitKey }
   /** removes entry `index` of a building's training queue and refunds it */
   | { t: 'cancelTrain'; id: BuildingId; index: number }
@@ -138,9 +138,13 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => uAttack(soldiers(c.ids), c.zid, c.queued),
   },
   rally: {
-    validate: (_w, c) => (alive(c.id)?.def.trains ? null : why('cantRally')),
+    validate: (_w, c) => {
+      if (!alive(c.id)?.def.trains) return why('cantRally');
+      return c.unit !== undefined && !soldiers([c.unit]).length ? why('targetGone') : null;
+    },
     apply: (_w, c) => {
       BLD[c.id].rally = [c.x, c.z];
+      BLD[c.id].rallyUnit = c.unit ?? null;
     },
   },
   train: {
