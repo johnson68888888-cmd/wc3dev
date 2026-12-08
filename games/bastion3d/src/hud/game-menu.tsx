@@ -1,5 +1,5 @@
 // In-game menu (Esc with nothing to cancel): pauses the sim; continue, save, load, save replay, screenshot, fullscreen,
-// settings, restart, main menu.
+// settings, help, rules, restart, main menu.
 import type { JSX } from 'preact';
 import { screenshot, screenshotName, toggleFullscreen } from '../capture.ts';
 import { G } from '../game-state.ts';
@@ -8,6 +8,7 @@ import { canvas, post } from '../render.ts';
 import { offerContinue, saveReplay, startGame } from '../session.ts';
 import { focusGame, setSpeed } from './actions.ts';
 import { cameraHelpLines, commandHelpLines } from './hotkeys.ts';
+import { rulesHelpLines } from './rules-help.ts';
 import { SaveSlotList } from './save-slots.tsx';
 import { SettingsPane } from './settings.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
@@ -29,9 +30,9 @@ function closeGameMenu(resume: boolean): void {
   if (resume) setSpeed(resumeSpeed);
   focusGame();
 }
-/** Esc inside: the settings, slot and help pages go back to the main page, the main page closes the menu. */
+/** Esc inside: the settings, slot, help and rules pages go back to the main page, the main page closes the menu. */
 export function escGameMenu(): void {
-  if (gameMenu.value === 'settings' || gameMenu.value === 'slots' || gameMenu.value === 'help') {
+  if (gameMenu.value !== 'main') {
     stopKeyWait();
     gameMenu.value = 'main';
   } else closeGameMenu(true);
@@ -81,6 +82,9 @@ function MainPage(): JSX.Element {
       </button>
       <button type="button" class="bev wide" data-act="help" onClick={() => (gameMenu.value = 'help')}>
         操作说明
+      </button>
+      <button type="button" class="bev wide" data-act="rules" onClick={() => (gameMenu.value = 'rules')}>
+        机制说明
       </button>
       <button type="button" class="bev wide" data-act="restart" onClick={restart}>
         重新开始
@@ -133,6 +137,24 @@ function HelpPage(): JSX.Element {
   );
 }
 
+function RulesPage(): JSX.Element {
+  return (
+    <>
+      <h1>机制说明</h1>
+      <div class="prefs">
+        <ul>
+          {rulesHelpLines().map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      </div>
+      <button type="button" class="bev wide" data-act="back" onClick={() => escGameMenu()}>
+        返回
+      </button>
+    </>
+  );
+}
+
 function SlotsPage(): JSX.Element {
   return (
     <>
@@ -156,6 +178,8 @@ export function GameMenu(): JSX.Element {
           <SlotsPage />
         ) : page === 'help' ? (
           <HelpPage />
+        ) : page === 'rules' ? (
+          <RulesPage />
         ) : (
           <MainPage />
         )}
