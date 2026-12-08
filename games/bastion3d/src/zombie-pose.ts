@@ -1,4 +1,4 @@
-// Zombie GPU gaits (TSL): limping shamble, runner sprint, claw swipe with elbow snap, idle sway, death fall.
+// Zombie GPU gaits (TSL): limping shamble, runner sprint, claw swipe with elbow snap, idle sway, fall, hit flinch.
 import type { CrowdAnim, PoseAngles } from '@wc3dev/figure';
 import { clamp, cos, float, fract, If, max, mix, sin, smoothstep, step } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
@@ -7,6 +7,7 @@ import { CORPSE_SINK } from './data/view.ts';
 import {
   RUNNER_RUN,
   RUNNER_UPPER,
+  ZOMBIE_FLINCH,
   ZOMBIE_IDLE,
   ZOMBIE_SHAMBLE,
   ZOMBIE_SWIPE,
@@ -131,10 +132,26 @@ function idle(A: PoseAngles, vr: F): void {
   A.roll.assign(sin(t.mul(0.5)).mul(I.roll));
 }
 
-/** The zombie `crowdPosition` pose by mode; `runner` picks the sprint, `atk` is the attack cycle (s). */
-export function zombiePose(A: PoseAngles, { ph, mode, mt, vr }: CrowdAnim, runner: boolean, atk: F): void {
+/** Recoil from a hit: head and torso snap back, arms fling up, knees give; `h` is the hit flash (0 when dead). */
+function flinch(A: PoseAngles, h: F, vr: F): void {
+  const K = ZOMBIE_FLINCH;
+  const e = h.mul(h);
+  A.lean.addAssign(e.mul(K.lean));
+  A.headX.addAssign(e.mul(K.headX));
+  A.armL.addAssign(e.mul(K.arm));
+  A.armR.addAssign(e.mul(K.arm));
+  A.elbowL.addAssign(e.mul(K.elbow));
+  A.elbowR.addAssign(e.mul(K.elbow));
+  A.twist.addAssign(e.mul(vr.sub(0.5).sign().mul(K.twist)));
+  A.kneeL.addAssign(e.mul(K.knee));
+  A.kneeR.addAssign(e.mul(K.knee));
+}
+
+/** The zombie `crowdPosition` pose by mode plus the hit flinch; `runner`: sprint gait, `atk`: attack cycle (s). */
+export function zombiePose(A: PoseAngles, { ph, mode, mt, vr, b0 }: CrowdAnim, runner: boolean, atk: F): void {
   If(mode.lessThan(ANIM.move + 0.5), () => (runner ? sprint(A, ph) : shamble(A, ph, vr)))
     .ElseIf(mode.lessThan(ANIM.attack + 0.5), () => swipe(A, atk, mt, vr))
     .ElseIf(mode.lessThan(ANIM.die + 0.5), () => fall(A, mt))
     .Else(() => idle(A, vr));
+  flinch(A, b0, vr);
 }
