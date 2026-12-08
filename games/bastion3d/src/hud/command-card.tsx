@@ -6,6 +6,7 @@ import { costText } from '../cost-text.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { cardPage } from './card-pages.ts';
+import { CooldownSweep } from './cooldown.tsx';
 import { hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { Act } from './parts.tsx';
@@ -50,6 +51,7 @@ function CardButton({ c }: { c: CardCmd }): JSX.Element {
       <Icon name={c.icon} />
       <span class="nm">{c.name}</span>
       {c.cost && <span class="cost">{costText(c.cost)}</span>}
+      {c.sweep && <CooldownSweep {...c.sweep} />}
     </Act>
   );
 }

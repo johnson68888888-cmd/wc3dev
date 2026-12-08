@@ -1,7 +1,7 @@
 // Command card pages (WC3: 4 × 3 slots): what the card offers for soldiers, a building, nothing, or the build menu.
 import { type Building, canAfford } from '../buildings.ts';
 import { BDEF, BUILD_ORDER, type Cost } from '../data/buildings.ts';
-import { WAVES } from '../data/game.ts';
+import { FIRST_WAVE, WAVE_GAP, WAVES } from '../data/game.ts';
 import { IDEF, SHOP_ORDER } from '../data/items.ts';
 import { UDEF } from '../data/units.ts';
 import { G } from '../game-state.ts';
@@ -33,6 +33,7 @@ import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
 import { aim, buildMenu, learnMenu } from './state.ts';
 
 const CARD_SLOTS = 12;
+const noop = (): void => {};
 const short = (c: Cost): boolean => G.gold < c.gold || G.wood < c.wood;
 
 const BUILD: CardCmd = {
@@ -104,7 +105,9 @@ function trainCmds(b: Building, n: number): CardCmd[] {
       const many = n > 1 ? `选中的 ${n} 座${b.def.name}各训练一名。` : '';
       const cost = trainCost(d);
       const name = d.hero && heroFallen() ? `复活${d.name}` : d.name;
-      return { act: 'train', icon: k, name, key: trainKey(i), tip: trainTip(d) + many, run, cost, data };
+      // the head of the queue shows its training progress
+      const sweep = b.queue[0] === k ? { left: d.bt - b.qt, total: d.bt } : undefined;
+      return { act: 'train', icon: k, name, key: trainKey(i), tip: trainTip(d) + many, run, cost, data, sweep };
     })
     .map((c) => ({ ...c, disabled: !!c.cost && short(c.cost) }));
 }
@@ -122,23 +125,44 @@ function shopCmds(): CardCmd[] {
   });
 }
 
+/** The repair button for the damaged buildings in `repair`; while b is being repaired, its progress instead. */
+function repairCmd(b: Building, repair: Building[]): CardCmd | false {
+  const q = repairQuote(repair);
+  if (repair.length > 0) {
+    return {
+      act: 'repair',
+      icon: 'repair',
+      name: '修理',
+      key: hotkey('repair'),
+      tip: q.n > 1 ? `修理 ${q.n} 处（墙连同相连的段）` : '修复到满血',
+      run: repairSelected,
+      cost: q,
+      poor: short(q),
+    };
+  }
+  // the share of max hp still to restore
+  const sweep = { left: b.rep, total: b.mhp };
+  return (
+    b.rep > 0 && {
+      act: 'repair',
+      icon: 'repair',
+      name: '修理中',
+      key: '',
+      tip: '正在修理',
+      run: noop,
+      disabled: true,
+      sweep,
+    }
+  );
+}
+
 function buildingPage(b: Building): CardPage {
   const n = sameKindBuildings().length;
   const many = n > 1 ? `（选中的 ${n} 座同时执行）` : '';
   const repair = repairList();
-  const q = repairQuote(repair);
   const up = upgradeInfo(b);
   const train = trainCmds(b, n);
-  const fix: CardCmd | false = repair.length > 0 && {
-    act: 'repair',
-    icon: 'repair',
-    name: '修理',
-    key: hotkey('repair'),
-    tip: q.n > 1 ? `修理 ${q.n} 处（墙连同相连的段）` : '修复到满血',
-    run: repairSelected,
-    cost: q,
-    poor: short(q),
-  };
+  const fix = repairCmd(b, repair);
   const upgrade: CardCmd | null = up && {
     act: 'upgrade',
     icon: 'upgrade',
@@ -205,6 +229,8 @@ function idlePage(): CardPage {
     tip: '立即召唤下一波尸潮',
     run: callWave,
     disabled: G.wave >= WAVES,
+    // time to the next wave, from the full gap (the first wave has its own)
+    sweep: G.wave < WAVES ? { left: G.nextWave - G.time, total: G.wave === 0 ? FIRST_WAVE : WAVE_GAP } : undefined,
   };
   return page([all, repair, null, wave], BUILD);
 }

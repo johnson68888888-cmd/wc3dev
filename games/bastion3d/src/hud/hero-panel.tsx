@@ -11,6 +11,7 @@ import { gearName } from '../gear.ts';
 import { type Carried, itemSell, pickedTalents } from '../hero.ts';
 import type { Soldier } from '../units.ts';
 import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, useItem } from './actions.ts';
+import { CooldownSweep } from './cooldown.tsx';
 import { soldierRows } from './describe.ts';
 import { compareTarget, gearTip, matsText, shopTip, stonesText } from './gear-text.ts';
 import { carriedIcon } from './icons/carried.ts';
@@ -75,14 +76,26 @@ function slotPick(e: MouseEvent, i: number): void {
   heldItem.value = heldItem.value === i || !G.hero.items[i] ? -1 : i;
 }
 
-/** Share of the use cooldown of shop item k still to run (0: ready). */
-function cdLeft(k: Carried | null): number {
+/** Use cooldown of shop item k still to run, and its full length (left 0: ready). */
+function itemCd(k: Carried | null): [number, number] {
   const d = typeof k === 'string' ? IDEF[k] : null;
-  return d?.group && d.cd ? G.hero.itemCd[d.group] / d.cd : 0;
+  return d?.group && d.cd ? [G.hero.itemCd[d.group], d.cd] : [0, 0];
 }
 
 // n and left are props, not read inside: Slot reads signals, so @preact/signals skips it when its props are unchanged
-function Slot({ k, i, n, left }: { k: Carried | null; i: number; n: number; left: number }): JSX.Element {
+function Slot({
+  k,
+  i,
+  n,
+  left,
+  total,
+}: {
+  k: Carried | null;
+  i: number;
+  n: number;
+  left: number;
+  total: number;
+}): JSX.Element {
   const cls = heldItem.value === i ? 'slot held' : forgeMode.value && k ? 'slot forge' : 'slot';
   const gear = typeof k === 'object' ? k : null;
   return (
@@ -104,7 +117,7 @@ function Slot({ k, i, n, left }: { k: Carried | null; i: number; n: number; left
       onContextMenu={(e) => slotPick(e, i)}
     >
       {k && <Icon {...carriedIcon(k, n)} />}
-      {left > 0 && <i class="cd" style={{ height: `${Math.min(100, left * 100).toFixed(0)}%` }} />}
+      <CooldownSweep left={left} total={total} />
     </Act>
   );
 }
@@ -112,10 +125,11 @@ function Slot({ k, i, n, left }: { k: Carried | null; i: number; n: number; left
 function Inventory(): JSX.Element {
   return (
     <div id="inv" class="inv">
-      {G.hero.items.map((k, i) => (
+      {G.hero.items.map((k, i) => {
+        const [left, total] = itemCd(k);
         // the slot index is the identity
-        <Slot key={i} k={k} i={i} n={G.hero.counts[i]} left={cdLeft(k)} />
-      ))}
+        return <Slot key={i} k={k} i={i} n={G.hero.counts[i]} left={left} total={total} />;
+      })}
     </div>
   );
 }
@@ -129,11 +143,11 @@ function SkillRow(): JSX.Element {
         const lv = G.hero.skills[k];
         const d = SKILL[k];
         const cd = G.hero.cd[k];
-        const left = 'cd' in d && cd > 0 ? cd / d.cd[lv - 1] : 0;
+        const total = 'cd' in d ? d.cd[lv - 1] : 0;
         return (
           <span key={k} class={lv ? 'sk' : 'sk off'} data-skill={k} title={`${d.name} ${lv} 级：${skillTip(k)}`}>
             <Icon name={k} frame="skill" />
-            {left > 0 && <i class="cd" style={{ height: `${Math.min(100, left * 100).toFixed(0)}%` }} />}
+            <CooldownSweep left={cd} total={total} />
             {lv > 0 && <b>{lv}</b>}
           </span>
         );
