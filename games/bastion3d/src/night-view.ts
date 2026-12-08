@@ -50,6 +50,7 @@ export function nightSnap(): void {
 
 function applyLook(): void {
   lightPoolLook(k);
+  GU.uNight.value = k;
   stage.moon.intensity = STAGE.moon.intensity * lerp(D.light, L.moon, k);
   stage.moon.color.copy(MOON_C[0]).lerp(MOON_C[1], k);
   stage.key.intensity = STAGE.key.intensity * lerp(1, L.fill, k);
