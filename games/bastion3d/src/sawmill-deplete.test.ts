@@ -5,7 +5,7 @@ import { BDEF, BLD_RULES } from './data/buildings.ts';
 import { E, EV } from './events.ts';
 import { ecoRecalc, newGame, sawDeplete } from './game.ts';
 import { G } from './game-state.ts';
-import { CELL, gBlock, gClaim, gCut, trees } from './grid.ts';
+import { CELL, fellTree, gBlock, gClaim, gCut, trees } from './grid.ts';
 import { loadGame, saveGame } from './save.ts';
 import { freeNearFp, freshGame } from './test-fixtures.ts';
 
@@ -77,4 +77,26 @@ test('a new game on the same map brings the felled trees back', () => {
   newGame(1);
   expect(gBlock[first]).toBe(CELL.tree);
   expect(gCut[first]).toBe(0);
+});
+
+test('a new game on the same map clears the stock of a partly cut tree', () => {
+  const s = sawAtForest();
+  sawDeplete();
+  expect(gCut[s.trees[0]]).toBeGreaterThan(0);
+  newGame(1);
+  expect(gCut.every((v) => v === 0)).toBe(true);
+});
+
+test('a new game after loading a save with a felled tree matches a fresh new game', () => {
+  newGame(1);
+  const fresh = { trees: trees.length, block: gBlock.slice() };
+  const first = trees[0].c;
+  fellTree(first);
+  const save = saveGame();
+  newGame(1);
+  loadGame(save);
+  expect(gBlock[first]).toBe(CELL.free);
+  newGame(1);
+  expect(trees.length).toBe(fresh.trees);
+  expect(gBlock).toEqual(fresh.block);
 });
