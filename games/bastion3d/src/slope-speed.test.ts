@@ -1,5 +1,5 @@
 // Slope speed: 1 on the flat, below 1 uphill, above 1 downhill, clamped; a seeded run on tilted ground stays
-// deterministic.
+// deterministic; a walking zombie and a soldier on a move order run slower uphill and faster downhill (sim wiring).
 import { beforeEach, expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { SLOPE } from './data/game.ts';
@@ -13,7 +13,7 @@ import { SIM_HZ, simStep } from './sim.ts';
 import { slopeSpeed } from './slope-speed.ts';
 import { stateHash } from './state-hash.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
-import { SOL, uSpawn } from './units.ts';
+import { uSpawn } from './units.ts';
 import { Z, zSpawn } from './zombies.ts';
 
 /** Ground rising `rise` m per metre along +x over the whole map. */
@@ -96,7 +96,6 @@ test('a soldier on a move order covers less ground uphill than on the flat and m
   const flat = soldierRun(0, 1);
   const up = soldierRun(0.1, 1);
   const down = soldierRun(0.1, -1);
-  expect(SOL.length).toBeGreaterThan(0);
   expect(up).toBeLessThan(flat * 0.98);
   expect(down).toBeGreaterThan(flat * 1.02);
 });
