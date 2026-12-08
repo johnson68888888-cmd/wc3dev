@@ -19,14 +19,17 @@ import type * as THREE from 'three/webgpu';
 import { FIG_COL, JOINT } from './rig.ts';
 
 const ZERO: Vec3 = [0, 0, 0];
+/** Longest bounding-box side (m) a part needs to survive LOD 3. */
+const FAR_MIN_SIZE = 0.16;
 
 export type FigureOpts = {
-  /** level of detail: 0 full; 1 fewer segments, no `fine` details, no glowing eyes; 2 coarser still (distant crowds) */
-  lod?: 0 | 1 | 2;
+  /** level of detail: 0 full; 1 fewer segments, no `fine` details, no glowing eyes; 2 coarser still (distant crowds);
+   *  3 a minimal silhouette (the farthest crowds) */
+  lod?: 0 | 1 | 2 | 3;
   /** default lumpiness of tubes */
   lump?: number;
 };
-/** Segment counts of LOD levels 1 and 2: tube length / radial, painted limb length, blob and ball resolution, rags. */
+/** Segment counts of LOD levels 1 to 3: tube length / radial, painted limb length, blob and ball resolution, rags. */
 interface LowSeg {
   tub: number;
   rad: number;
@@ -38,6 +41,7 @@ interface LowSeg {
 const LOW: readonly LowSeg[] = [
   { tub: 3, rad: 5, limb: 5, blob: [7, 5], ball: [8, 6], rag: 7 },
   { tub: 2, rad: 4, limb: 3, blob: [5, 4], ball: [6, 4], rag: 5 },
+  { tub: 1, rad: 3, limb: 2, blob: [4, 3], ball: [4, 3], rag: 3 },
 ];
 /** Tube radius: constant or a profile over t in [0, 1]. */
 export type Radius = number | ((t: number) => number);
@@ -51,6 +55,8 @@ export type FigRagOpts = RagOpts & { rot?: Vec3; skin?: number };
  */
 export class Prims {
   readonly lo: boolean;
+  /** LOD 3 drops every part smaller than FAR_MIN_SIZE: only the silhouette is left. */
+  private readonly far: boolean;
   /** Segment counts of the low levels (level 0 uses each part's own). */
   private readonly seg: LowSeg;
   readonly lump: number;
@@ -60,8 +66,18 @@ export class Prims {
 
   constructor(opt: FigureOpts = {}) {
     this.lo = (opt.lod ?? 0) > 0;
-    this.seg = LOW[opt.lod === 2 ? 1 : 0];
+    this.far = opt.lod === 3;
+    this.seg = LOW[Math.max(0, (opt.lod ?? 0) - 1)];
     this.lump = opt.lump ?? 0.04;
+  }
+
+  private add(geo: THREE.BufferGeometry): void {
+    if (this.far) {
+      geo.computeBoundingBox();
+      const b = geo.boundingBox as THREE.Box3;
+      if (Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) < FAR_MIN_SIZE) return;
+    }
+    this.parts.push(geo);
   }
 
   /** Tube along pts. */
@@ -78,7 +94,7 @@ export class Prims {
       cap1: o.cap1 ?? true,
       seed: o.seed ?? 0,
     });
-    this.parts.push(tag(geo, part, col, skin));
+    this.add(tag(geo, part, col, skin));
   };
 
   /** Tube with per-vertex paint (one continuous limb). */
@@ -93,7 +109,7 @@ export class Prims {
       e: o.e ?? 0.035,
       cap1: o.cap1 ?? true,
     });
-    this.parts.push(tagBy(geo, part, paint));
+    this.add(tagBy(geo, part, paint));
   };
 
   /** Lumpy ellipsoid with half extents sc at p; glowing eyes (skin 2) are dropped in the low LOD. */
@@ -113,7 +129,7 @@ export class Prims {
       lo ? Math.min(res[0], this.seg.blob[0]) : res[0],
       lo ? Math.min(res[1], this.seg.blob[1]) : res[1],
     );
-    this.parts.push(tag(xf(blob, p), part, col, skin));
+    this.add(tag(xf(blob, p), part, col, skin));
   };
 
   /** Unit sphere deformed by fn, placed at p. */
@@ -127,29 +143,29 @@ export class Prims {
     r: Vec3 = ZERO,
   ): void => {
     const lo = this.lo;
-    this.parts.push(
+    this.add(
       tag(xf(blobGeo(fn, lo ? this.seg.ball[0] : res[0], lo ? this.seg.ball[1] : res[1]), p, r), part, col, skin),
     );
   };
 
   box = (w: number, h: number, d: number, p: Vec3, part: number, col: Rgb, r: Vec3 = ZERO, skin = 0): void => {
-    this.parts.push(tag(xf(roughBox(w, h, d, 0.004, this.lo ? 1 : 2), p, r), part, col, skin));
+    this.add(tag(xf(roughBox(w, h, d, 0.004, this.lo ? 1 : 2), p, r), part, col, skin));
   };
 
   beam = (a: Vec3, b: Vec3, w: number, h: number, part: number, col: Rgb, skin = 0): void => {
-    this.parts.push(tag(beamGeo(a, b, w, h, 0), part, col, skin));
+    this.add(tag(beamGeo(a, b, w, h, 0), part, col, skin));
   };
 
   /** Hanging shell of revolution (skirts, sleeve ends, hoods) from p down by h. */
   rag = (r0: number, r1: number, h: number, p: Vec3, part: number, col: Rgb, o: FigRagOpts = {}, skin = 0): void => {
     const lo = this.lo;
     const g = ragGeo(r0, r1, h, { ...o, seg: lo ? this.seg.rag : (o.seg ?? 14), rows: lo ? 1 : (o.rows ?? 3) });
-    this.parts.push(tag(xf(g, p, o.rot ?? ZERO), part, col, o.skin ?? skin));
+    this.add(tag(xf(g, p, o.rot ?? ZERO), part, col, o.skin ?? skin));
   };
 
   /** Any geometry, transformed and tagged. */
   put = (geo: THREE.BufferGeometry, p: Vec3, part: number, col: Rgb, r: Vec3 = ZERO, skin = 0): void => {
-    this.parts.push(tag(xf(geo, p, r), part, col, skin));
+    this.add(tag(xf(geo, p, r), part, col, skin));
   };
 
   /** Details skipped in the low LOD. */

@@ -30,6 +30,8 @@ describe('figureGeo', () => {
     expect(lo2.getAttribute('position').count).toBeLessThan(lo.getAttribute('position').count * 0.75);
     expect(values(lo.getAttribute('aSkin').array).has(2)).toBe(false);
     expect(values(lo2.getAttribute('aSkin').array).has(2)).toBe(false);
+    const lo3 = figureGeo(zombie, { lod: 3 }).getAttribute('position').count;
+    expect(lo3).toBeLessThan(lo2.getAttribute('position').count * 0.6);
   });
 
   it('stands on the ground and is about 1.75 m tall', () => {

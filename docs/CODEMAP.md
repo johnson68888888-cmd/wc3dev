@@ -314,7 +314,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
 - `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend, set, forge, growth, curse, stone and legacy rules match their data.
 - `games/bastion3d/src/crowd-mat.ts` zombie crowd material: GPU gaits (zombie-pose.ts) and skin / vein / glow / metal / leather PBR shading.
-- `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
+- `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 4 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
 - `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
 - `games/bastion3d/src/fatty-model.ts` fatty zombie figure (split limbs) and its 11-pivot rig (FPIV).
 - `games/bastion3d/src/hero.test.ts` Vitest: one hero, fall and revive, xp and levels, shopping, potions and slots, save.

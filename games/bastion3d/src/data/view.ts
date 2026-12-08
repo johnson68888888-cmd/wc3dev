@@ -2,8 +2,8 @@
 import type { NightStageOpts } from '@wc3dev/render';
 
 /** Crowd LOD, m from the eye (× the detail level's lod): detailed, shadow-casting zombies within `zombieNear`, the
- *  coarsest geometry beyond `zombieFar`. */
-export const CROWD_LOD = { zombieNear: 34, zombieFar: 70 } as const;
+ *  distant geometry beyond `zombieFar`, the minimal silhouette beyond `zombieFarthest`. */
+export const CROWD_LOD = { zombieNear: 34, zombieFar: 70, zombieFarthest: 120 } as const;
 /** Zombie drawing, per type (walker, runner, fat). Crowd capacity of the near and far LODs (far walkers: every
  * zombie); distance to the camera weighs its height by `camY`. Drawn when within `seen` m of the view; a blob shadow
  * of `blob` × body radius (gone once the corpse sinks). The health bar shows `barT` s after a hit, `barY` m up
