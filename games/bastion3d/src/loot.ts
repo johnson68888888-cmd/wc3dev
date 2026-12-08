@@ -8,6 +8,7 @@ import { TRIALS } from './data/trials.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { type Gear, rollGear, rollGrowth, rollSetPiece, rollSoulbox } from './gear.ts';
+import type { DropId } from './ids.ts';
 import { SR } from './sim-rng.ts';
 import { stoneRoll } from './stones.ts';
 
@@ -45,7 +46,7 @@ function nextQuality(key: LootSourceKey, lv: number, last: boolean): number {
 
 /** Puts gear g on the ground at (x, z). */
 export function dropGear(g: Gear, x: number, z: number, lock = false): void {
-  const id = G.loot.next++;
+  const id = G.loot.next++ as DropId;
   G.loot.drops.push({ id, x, z, t: G.time, gear: g, lock });
   EV.emit(E.itemDrop, x, 0, z, g.q, id);
 }

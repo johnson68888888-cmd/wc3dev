@@ -1,8 +1,11 @@
-// Click, double-click and box selection: which soldier, zombie or building is under a screen point or in a rectangle.
+// Click, double-click and box selection: which soldier, zombie, building or item on the ground is under a screen point
+// or in a rectangle.
 import { V3 } from '@wc3dev/procgeo';
 import { BLD, type Building } from './buildings.ts';
 import { groundAt, toScreen } from './camera.ts';
+import { LOOT_VIEW } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
+import { G } from './game-state.ts';
 import { CELL, cellIdx, gBld, gBlock } from './grid.ts';
 import { refresh } from './hud/state.ts';
 import type { ZombieId } from './ids.ts';
@@ -10,6 +13,7 @@ import {
   boxSelect,
   clickClears,
   clickOne,
+  dropPickRatio,
   inRect,
   pickRatio,
   type Rect,
@@ -56,6 +60,24 @@ export function zombieAt(x: number, y: number): number {
     if (sz <= 1 && d < bd) {
       bd = d;
       best = i;
+    }
+  }
+  return best;
+}
+
+/** Index in G.loot.drops of the drawn item whose gem is nearest to screen point (x, y), within its pick radius; -1 if
+ *  none. */
+export function dropAt(x: number, y: number): number {
+  const drops = G.loot.drops;
+  let best = -1;
+  let bd = 1;
+  for (let k = 0; k < drops.length && k < LOOT_VIEW.max; k++) {
+    const d = drops[k];
+    const [sx, sy, sz] = toScreen(d.x, LOOT_VIEW.gemY, d.z);
+    const r = dropPickRatio(sx, sy, sz, x, y);
+    if (r < bd) {
+      bd = r;
+      best = k;
     }
   }
   return best;

@@ -1,18 +1,20 @@
-// Gear and the hero: picked up when it walks by with a free slot, one weapon at most, items left too long fly to
-// it, gear put down is not picked up again until the hero walks off, selling gear at a shop pays its price.
+// Gear and the hero: picked up when it walks by with a free slot or is sent to it, one weapon at most, items left too
+// long fly to it, gear put down is not picked up again until the hero walks off, selling gear at a shop pays its price.
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { LOOT } from './data/loot.ts';
 import { E, EV } from './events.ts';
-import { G } from './game-state.ts';
+import { type Drop, G } from './game-state.ts';
 import { type Gear, gearSell } from './gear.ts';
+import type { DropId } from './ids.ts';
 import { dropGear } from './loot.ts';
 import { carryCheck } from './pickup.ts';
 import { SIM_HZ, simStep } from './sim.ts';
-import { runSim, withHero } from './test-fixtures.ts';
+import { freeNear, runSim, withHero } from './test-fixtures.ts';
 
 const ring: Gear = { base: 'ring', q: 2, lv: 3, aff: [{ k: 'dmg', v: 4 }] };
 const bow: Gear = { base: 'bow', q: 1, lv: 3, aff: [{ k: 'dmg', v: 6 }] };
+const firstDrop = (): DropId => (G.loot.drops[0] as Drop).id;
 
 test('the hero picks up gear at its feet and gains its stats', () => {
   const { hero } = withHero();
@@ -83,4 +85,35 @@ test('the pickup event names the slot the gear went into (the first free one, no
   for (let i = 0; i < EV.n; i++) if (EV.kind[i] === E.itemPick) slot = EV.id[i] as number;
   expect(slot).toBe(0);
   expect(G.hero.items[slot]).toEqual(ring);
+});
+
+test('the pickup command walks the hero to a drop and the item lands in the first free slot', () => {
+  const { hero } = withHero();
+  G.hero.items[0] = structuredClone(bow);
+  dropGear(structuredClone(ring), ...freeNear(hero.x + 8, hero.z));
+  const drop = firstDrop();
+  runSim(0.5);
+  expect(G.loot.drops.length).toBe(1);
+  expect(command({ t: 'pickup', drop })).toBe('');
+  expect(runSim(LOOT.flyAfter / 2, () => G.loot.drops.length === 0)).toBe(true);
+  expect(G.hero.items[1]).toEqual(ring);
+});
+
+test('with a full pack the pickup command is refused and the item stays on the ground', () => {
+  const { hero } = withHero();
+  G.hero.items.fill('potion');
+  dropGear(structuredClone(ring), ...freeNear(hero.x + 8, hero.z));
+  expect(command({ t: 'pickup', drop: firstDrop() })).toBe('背包已满');
+  runSim(2);
+  expect(G.loot.drops.length).toBe(1);
+  expect(G.hero.items.every((it) => it === 'potion')).toBe(true);
+});
+
+test('the pickup command takes gear the hero put down at its feet', () => {
+  withHero();
+  G.hero.items[0] = structuredClone(ring);
+  expect(command({ t: 'dropItem', slot: 0 })).toBe('');
+  expect(command({ t: 'pickup', drop: firstDrop() })).toBe('');
+  expect(G.hero.items[0]).toEqual(ring);
+  expect(command({ t: 'pickup', drop: 999 as DropId })).toBe('物品已消失');
 });

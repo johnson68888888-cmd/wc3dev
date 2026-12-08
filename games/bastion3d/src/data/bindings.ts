@@ -23,6 +23,8 @@ export const BINDING_DEFAULTS = {
   camRotRight: ['key:KeyE'],
   /** Held while placing: keep placing after a building is put down. */
   multi: ['key:ShiftLeft', 'key:ShiftRight'],
+  /** Held: names of the items on the ground (WC3 Alt). */
+  names: ['key:AltLeft', 'key:AltRight'],
   // commands; the build menu key opens the menu, then the nth build key builds BUILD_ORDER[n] (the build handler
   // runs before the group handler, which ignores the digits while the menu is open or a building is being placed)
   buildMenu: ['key:KeyB'],

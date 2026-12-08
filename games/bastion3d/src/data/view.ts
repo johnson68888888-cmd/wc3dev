@@ -280,7 +280,9 @@ export const MINIMAP = {
   viewClamp: 150,
 } as const;
 /** Gear on the ground (loot-view.ts): up to `max` shown; light pillar radius and pulse (per s, ± share of its
- *  brightness); the gem floats `gemY` m up, bobs ± `bob` m, turns `spin` rad/s and is `gem` m across. */
+ *  brightness); the gem floats `gemY` m up, bobs ± `bob` m, turns `spin` rad/s and is `gem` m across; picked within
+ *  `pickPx` of its gem on screen, the hovered gem is drawn `hoverScale` × bigger; Alt name labels float `labelY` m
+ *  up. */
 export const LOOT_VIEW = {
   max: 64,
   beamR: 0.16,
@@ -291,4 +293,7 @@ export const LOOT_VIEW = {
   gemY: 0.45,
   bob: 0.08,
   spin: 1.6,
+  pickPx: 22,
+  hoverScale: 1.8,
+  labelY: 1.1,
 } as const;

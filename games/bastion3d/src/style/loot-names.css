@@ -1,0 +1,33 @@
+/* Alt-held names over items on the ground (loot-labels.ts), in their quality colour; centred above the gem. */
+#loot-names {
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ln {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -100%;
+  padding: 1px 6px;
+  font: 600 13px var(--f-body);
+  color: var(--bone);
+  background: rgb(0 0 0 / 0.55);
+  border-radius: 3px;
+  white-space: nowrap;
+  &.q1 {
+    color: var(--q1);
+  }
+  &.q2 {
+    color: var(--q2);
+  }
+  &.q3 {
+    color: var(--q3);
+  }
+  &.q4 {
+    color: var(--q4);
+  }
+  &.set {
+    color: var(--q-set);
+  }
+}

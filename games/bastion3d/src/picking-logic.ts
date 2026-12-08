@@ -1,6 +1,6 @@
 // Selection decisions without DOM or camera: pick radii, screen rectangles, click and box selection rules.
 import { SOLDIER } from './data/units.ts';
-import { PLACE_VIEW } from './data/view.ts';
+import { LOOT_VIEW, PLACE_VIEW } from './data/view.ts';
 
 /** Screen rectangle [x0, y0, x1, y1], px. */
 export type Rect = readonly [x0: number, y0: number, x1: number, y1: number];
@@ -16,6 +16,19 @@ export function zombiePickR(rad: number): number {
 /** Squared distance from (sx, sy) to (x, y), in units of the pick radius `r` squared (1 = at the edge). */
 export function pickRatio(sx: number, sy: number, x: number, y: number, r: number): number {
   return ((sx - x) ** 2 + (sy - y) ** 2) / (r * r);
+}
+
+/** Pick ratio (1 = at the edge) of an item on the ground whose gem is drawn at (sx, sy), depth sz, for a click at
+ *  (x, y); never picked behind the camera. */
+export function dropPickRatio(sx: number, sy: number, sz: number, x: number, y: number): number {
+  return sz > 1 ? Number.POSITIVE_INFINITY : pickRatio(sx, sy, x, y, LOOT_VIEW.pickPx);
+}
+
+/** What a right click / long press is aimed at (WC3 smart order): a zombie, else an item on the ground, else the
+ *  ground. */
+export function smartTarget(zombieHit: boolean, dropHit: boolean): 'zombie' | 'drop' | 'ground' {
+  if (zombieHit) return 'zombie';
+  return dropHit ? 'drop' : 'ground';
 }
 
 /** Height above the ground, m, a zombie is aimed at: its chest. */

@@ -1,11 +1,13 @@
-// Orders from a screen point: right click (a zombie: attack it, the ground: move) and the aimed orders and skills.
+// Orders from a screen point: right click (a zombie: attack it, an item on the ground: the hero takes it, the ground:
+// move) and the aimed orders and skills.
 import { V3 } from '@wc3dev/procgeo';
 import type { PointOrder } from '@wc3dev/rts/sim';
 import { groundAt } from './camera.ts';
 import { attackSelected, orderSelected, takeAim } from './hud/actions.ts';
-import { aimedAt } from './hud/hero-actions.ts';
+import { aimedAt, pickupOrder } from './hud/hero-actions.ts';
 import type { ZombieId } from './ids.ts';
-import { zombieAt } from './picking.ts';
+import { dropAt, zombieAt } from './picking.ts';
+import { smartTarget } from './picking-logic.ts';
 import { Z } from './zombies.ts';
 
 const _g = new V3();
@@ -21,9 +23,15 @@ function zombieOrder(sx: number, sy: number): boolean {
   return i >= 0 && attackSelected(Z.id[i] as ZombieId);
 }
 
-/** Right click / long press (WC3 smart order): a zombie under the pointer is attacked, else move there. */
+/** Right click / long press (WC3 smart order): a zombie under the pointer is attacked, an item on the ground is
+ *  taken by the selected hero, else move there. */
 export function smartOrder(sx: number, sy: number): boolean {
-  return zombieOrder(sx, sy) || groundOrder('move', sx, sy);
+  const zi = zombieAt(sx, sy);
+  const k = zi < 0 ? dropAt(sx, sy) : -1;
+  const to = smartTarget(zi >= 0, k >= 0);
+  if (to === 'zombie' && attackSelected(Z.id[zi] as ZombieId)) return true;
+  if (to === 'drop' && pickupOrder(k)) return true;
+  return groundOrder('move', sx, sy);
 }
 
 /** Gives the order or skill waiting in `aim` at (sx, sy): an attack aimed at a zombie attacks only it. False when

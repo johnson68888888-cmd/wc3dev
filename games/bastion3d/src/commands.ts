@@ -37,9 +37,9 @@ import {
   useCheck,
 } from './hero.ts';
 import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck } from './hero-skills.ts';
-import type { BuildingId, SoldierId, ZombieId } from './ids.ts';
+import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
 import { legacyApply, legacyCheck } from './legacy-gear.ts';
-import { dropApply, dropCheck } from './pickup.ts';
+import { dropApply, dropCheck, pickupApply, pickupCheck } from './pickup.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
 import { trainApply, trainCheck } from './train.ts';
 import { SOL, uAttack, uHalt, uOrder } from './units.ts';
@@ -65,6 +65,8 @@ export type Cmd =
   | { t: 'moveItem'; from: number; to: number }
   /** the hero puts dropped gear down where it stands */
   | { t: 'dropItem'; slot: number }
+  /** the hero walks to an item on the ground and takes it */
+  | { t: 'pickup'; drop: DropId }
   /** the forge at a shop nearby: salvage, upgrade or reroll the gear in a slot */
   | { t: 'salvage'; slot: number }
   | { t: 'gearUp'; slot: number }
@@ -166,6 +168,7 @@ const TABLE: CommandTable<World, Cmd> = {
     validate: (_w, c) => (slotOk(c.slot) ? dropCheck(c.slot) || null : '没有这一格'),
     apply: (_w, c) => dropApply(c.slot),
   },
+  pickup: { validate: (_w, c) => pickupCheck(c.drop) || null, apply: (_w, c) => pickupApply(c.drop) },
   salvage: {
     validate: (_w, c) => (slotOk(c.slot) ? salvageCheck(c.slot) || null : '没有这一格'),
     apply: (_w, c) => salvageApply(c.slot),
