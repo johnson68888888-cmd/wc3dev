@@ -69,6 +69,16 @@ function foliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
+/** Foliage beyond FOREST_CELLS.farthestAt: plain alpha test, no sway or sharpening (a few pixels per card). */
+function leanFoliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.82, alphaTest: 0.5 });
+  const tc = texture(T.alb, uv());
+  const rgb = tc.rgb.mul(tc.rgb).mul(mix(0.5, 1.2, smoothstep(0, 0.9, uv().x)));
+  m.colorNode = vec4(rgb, tc.a);
+  m.emissiveNode = rgb.mul(vec3(0.16, 0.24, 0.16)).mul(smoothstep(0.3, 1, uv().x));
+  return m;
+}
+
 interface TreeAt {
   x: number;
   z: number;
@@ -91,6 +101,8 @@ interface ForestSet {
   near?: CellPart;
   /** Coarse part beyond FOREST_CELLS.farAt; null: nothing (trunks hidden under the canopy at that range). */
   far: CellPart | null;
+  /** Flat proxy beyond FOREST_CELLS.farthestAt. */
+  farthest?: CellPart;
   /** Per-instance tint colours (foliage). */
   tint?: THREE.Color[];
   size?: number;
@@ -106,8 +118,12 @@ function add(c: InstanceCells, list = mainCells): InstanceCells {
 }
 /** Visible cells: near / far LOD by distance; they cast no shadows themselves. */
 function visibleCells(m: THREE.Matrix4[], f: ForestSet): InstanceCells {
-  const far: CellLevel = { parts: f.far ? [f.far] : [], until: Number.POSITIVE_INFINITY };
-  const levels = f.near ? [{ parts: [f.near], until: FOREST_CELLS.farAt }, far] : [far];
+  const far: CellLevel = {
+    parts: f.far ? [f.far] : [],
+    until: f.farthest ? FOREST_CELLS.farthestAt : Number.POSITIVE_INFINITY,
+  };
+  const tail = f.farthest ? [far, { parts: [f.farthest], until: Number.POSITIVE_INFINITY }] : [far];
+  const levels = f.near ? [{ parts: [f.near], until: FOREST_CELLS.farAt }, ...tail] : tail;
   return add(new InstanceCells(levels, m, f.tint ?? null, { size: f.size ?? FOREST_CELLS.cell, receiveShadow: true }));
 }
 /** Shadow-only casters: coarse parts on SHADOW_LAYER, on their own grid of `size` m cells; `distant` parts beyond
@@ -115,7 +131,8 @@ function visibleCells(m: THREE.Matrix4[], f: ForestSet): InstanceCells {
 function shadowCells(m: THREE.Matrix4[], parts: CellPart[], distant: CellPart[], size: number): InstanceCells {
   const levels = [
     { parts, until: FOREST_CELLS.farAt, castShadow: true },
-    { parts: distant, until: Number.POSITIVE_INFINITY, castShadow: true },
+    { parts: distant, until: FOREST_CELLS.shadowFarAt, castShadow: true },
+    { parts: [], until: Number.POSITIVE_INFINITY },
   ];
   return add(new InstanceCells(levels, m, null, { size, layer: SHADOW_LAYER }), shadowOnly);
 }
@@ -157,6 +174,7 @@ for (const g of detailed) for (const geo of [g.fol, g.trunk]) geo.scale(far.H / 
 const DEAD = [deadTreeGeo(), deadTreeGeo(1), deadTreeGeo(2)];
 const ringPine = pineGeos(RING_PINE.seed, RING_PINE.whorls, 1);
 const folMat = foliageMat(TX.needles);
+const leanMat = leanFoliageMat(TX.needles);
 
 function pineForest(list: readonly TreeAt[], fol: THREE.Material): void {
   const n = PINE_VARIANTS.length;
@@ -167,7 +185,8 @@ function pineForest(list: readonly TreeAt[], fol: THREE.Material): void {
   const opts = { size: FOREST_CELLS.cell, receiveShadow: true, variants };
   const fols = [
     { parts: near('fol', fol), until: FOREST_CELLS.farAt },
-    { parts: [{ geo: far.fol, mat: fol }], until: Number.POSITIVE_INFINITY },
+    { parts: [{ geo: far.fol, mat: fol }], until: FOREST_CELLS.farthestAt },
+    { parts: [{ geo: distant.fol, mat: leanMat }], until: Number.POSITIVE_INFINITY },
   ];
   add(new InstanceCells(fols, m, list.map(tintOf), opts));
   // trunks are hidden under the canopy beyond FOREST_CELLS.farAt
@@ -186,7 +205,7 @@ function forest(): void {
   );
   const dead = trees.filter((t) => t.dead).map(matrixOf);
   const deadFar = { geo: DEAD[1], mat: M.bark };
-  visibleCells(dead, { near: { geo: DEAD[0], mat: M.bark }, far: deadFar });
+  visibleCells(dead, { near: { geo: DEAD[0], mat: M.bark }, far: deadFar, farthest: { geo: DEAD[2], mat: M.bark } });
   shadowCells(dead, [deadFar], [{ geo: DEAD[2], mat: M.bark }], FOREST_CELLS.deadShadowCell);
   // outside the map: always coarse foliage only, no shadows
   const ring = farRing();

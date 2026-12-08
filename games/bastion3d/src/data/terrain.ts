@@ -41,6 +41,10 @@ export const FOREST_CELLS = {
   ringCell: 60,
   /** Eye distance (to the cell's bounds), m, beyond which trees use the coarse LOD. */
   farAt: 45,
+  /** Beyond this eye distance, m, visible pines and dead trees use the flat proxy (the shadow geometry). */
+  farthestAt: 80,
+  /** Eye distance, m, beyond which the shadow-only casters are dropped. */
+  shadowFarAt: 90,
   /** Distant ring outside the map: tries per m of map half-size, radius band from ringMin m past the map edge,
    *  ringSpan m wide, stretched × ringStretch (corners fill), trees kept ringMargin m past the map edge and
    *  ringShore m from the sea, scale ringScale + [0, ringScaleRange). */

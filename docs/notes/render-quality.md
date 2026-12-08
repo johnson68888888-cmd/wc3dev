@@ -63,8 +63,9 @@ Camera extremes, 3000-zombie siege and the opening view (no siege), WebGPU, fore
 - The forest costs 2.5–2.8 M tris and ≈ 50 draws in every view: 31–80 % of the frame (> 25 %) except the cheapest
   siege step at 42 m (same 75 ms hidden or shown: another cost is the floor there). The zombie crowd adds
   ≈ 1.4–1.6 M tris and ≈ 40–45 ms on top.
-- Tris per tree: pine near LOD 1134 / 1038 (2 variants, foliage + trunk, within `farAt` 45 m), far LOD 184, shadow
-  distant 56; dead tree near 816, far 246, shadow 52; ring pine 168.
+- Tris per tree: pine near LOD 1134 / 1038 (2 variants, foliage + trunk, within `farAt` 45 m), far LOD 184 (to
+  `farthestAt` 80 m, then the 56-tri flat proxy with a lean material), shadow 184 / 56 (dropped beyond `shadowFarAt`
+  90 m); dead tree near 816, far 246, shadow 52; ring pine 168.
 - `@perf` test (`#test`, WebGPU, the 3000-zombie siege of `selftest.ts`, cheapest quality step pinned): measures the
   animation-frame interval of the running game loop, the HUD's own number: 117 ms mean at step 5 vs 129 ms on the
   HUD (`gpu-perf`, same load, 0.9×); it fails the 33 ms check on this iGPU, the sim-step check (< 8 ms) passes. The
