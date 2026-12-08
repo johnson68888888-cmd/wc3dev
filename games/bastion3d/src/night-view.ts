@@ -2,15 +2,17 @@
 // night; items on the ground (G.loot) glint so the hero can find them. View only.
 import { lerp } from '@wc3dev/core';
 import * as THREE from 'three/webgpu';
-import { STAGE } from './data/view.ts';
+import { FAR_LIGHT, STAGE } from './data/view.ts';
 import { DAY_LOOK as D, NIGHT_LOOK as L, WEATHER_LOOK } from './data/weather.ts';
 import { G } from './game-state.ts';
 import { MAP } from './grid.ts';
 import { groundY } from './heights.ts';
 import { fxSparks } from './particles.ts';
 import { scene, stage } from './render.ts';
+import { GU } from './uniforms.ts';
 
 const hemi = scene.children.find((o): o is THREE.HemisphereLight => o instanceof THREE.HemisphereLight);
+const farMoon = new THREE.Color();
 const fogC = new THREE.Color(...D.fogColor);
 const nightC = new THREE.Color(...L.fogColor);
 /** [day, night] colour pairs of the lights: day retints, night is the stage's moonlit look */
@@ -48,6 +50,12 @@ function applyLook(): void {
     hemi.intensity = STAGE.hemi.intensity * lerp(D.light, L.fill, k);
     hemi.color.copy(SKY_C[0]).lerp(SKY_C[1], k);
     hemi.groundColor.copy(GROUND_C[0]).lerp(GROUND_C[1], k);
+  }
+  if (hemi) {
+    const far = GU.uFarLight.value.copy(hemi.color).lerp(hemi.groundColor, 0.5).multiplyScalar(hemi.intensity);
+    far
+      .add(farMoon.copy(stage.moon.color).multiplyScalar(stage.moon.intensity * FAR_LIGHT.moon))
+      .multiplyScalar(FAR_LIGHT.diffuse);
   }
   const w = WEATHER_LOOK[MAP.weather];
   stage.fogLook.density.value = STAGE.fog.density * w.fog * lerp(1, L.fog, k);

@@ -45,7 +45,7 @@ const SURFS = Object.fromEntries(
 
 /** Named materials shared by models (Kit palette, boss, walls). */
 export const M = {
-  ...bruteMats(GU),
+  ...bruteMats(GU, true),
   ...SURFS,
   burlap: triMat(SURF, ALL_LAYERS, extraLayer('burlap')),
   window: new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(2.4, 1.1, 0.35) }),

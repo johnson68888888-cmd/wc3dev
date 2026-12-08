@@ -20,7 +20,8 @@ import { MAXZ, Z, ZSTATE } from './zombies.ts';
 const ZV = ZOMBIE_VIEW;
 const { camY: CAM_Y, seen: SEEN, blob: BLOB, barT: BAR_T, barY, barW } = ZV;
 const { after: SINK_AFTER, fat: SINK } = CORPSE_SINK;
-const zMats = [
+/** Per type (walker, runner, fat): the full material, the flat one of the far LODs, the unlit one of the farthest. */
+const zombieMats = (flat: boolean, unlit: boolean): THREE.MeshStandardNodeMaterial[] => [
   crowdMat({
     kind: 'zombie',
     piv: FIG_PIV,
@@ -29,6 +30,8 @@ const zMats = [
     bump: 0.008,
     rim: [0.06, 0.1, 0.045],
     flash: ZV.flash,
+    flat,
+    unlit,
   }),
   crowdMat({
     kind: 'runner',
@@ -38,6 +41,8 @@ const zMats = [
     bump: 0.008,
     rim: [0.1, 0.065, 0.04],
     flash: ZV.flash,
+    flat,
+    unlit,
   }),
   crowdMat({
     kind: 'zombie',
@@ -47,10 +52,19 @@ const zMats = [
     bump: 0.012,
     rim: [0.06, 0.11, 0.04],
     flash: ZV.flash,
+    flat,
+    unlit,
   }),
 ];
-const crowd = (geo: THREE.BufferGeometry, t: number, max: number, opts: CrowdOpts): Crowd => {
-  const c = new Crowd(geo, zMats[t], max, opts);
+const zMats = { full: zombieMats(false, false), flat: zombieMats(true, false), unlit: zombieMats(true, true) };
+const crowd = (
+  geo: THREE.BufferGeometry,
+  t: number,
+  max: number,
+  opts: CrowdOpts,
+  look: keyof typeof zMats = 'full',
+): Crowd => {
+  const c = new Crowd(geo, zMats[look][t], max, opts);
   scene.add(c.group);
   return c;
 };
@@ -58,7 +72,9 @@ const crowd = (geo: THREE.BufferGeometry, t: number, max: number, opts: CrowdOpt
 const zCrowds = ZGEO.map((vs, t) => vs.map((v) => crowd(v.hi, t, ZV.near[t], { shadow: v.lo })));
 // far, distant and farthest LODs: low-poly, no shadow casting
 const lo = (key: 'lo' | 'lo2' | 'lo3'): Crowd[][] =>
-  ZGEO.map((vs, t) => vs.map((v) => crowd(v[key], t, [MAXZ, ...ZV.far][t], { shadow: false })));
+  ZGEO.map((vs, t) =>
+    vs.map((v) => crowd(v[key], t, [MAXZ, ...ZV.far][t], { shadow: false }, key === 'lo3' ? 'unlit' : 'flat')),
+  );
 const zCrowdsLo = lo('lo');
 const zCrowdsLo2 = lo('lo2');
 const zCrowdsLo3 = lo('lo3');
