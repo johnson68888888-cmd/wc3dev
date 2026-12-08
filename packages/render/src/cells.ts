@@ -78,6 +78,10 @@ export class InstanceCells {
 
   private readonly levels: readonly CellLevel[];
   private thin = 1;
+  /** Inputs of the last update(): eye, lod, frustum flag, then 6 planes x (normal, constant). */
+  private readonly lastKey = new Float64Array(5 + 24);
+  private readonly key = new Float64Array(5 + 24);
+  private keyed = false;
   private readonly extra: InstancedBufferAttribute[] = [];
 
   constructor(
@@ -103,9 +107,11 @@ export class InstanceCells {
   /**
    * Picks each cell's level from the eye distance; `lod` < 1 pulls every switch distance in. With `frustum`, cells
    * whose box lies outside it are hidden: pass the camera of the only pass that draws these meshes (the main camera
-   * for cells that cast no shadow, the light's shadow camera for SHADOW_LAYER casters). No allocation.
+   * for cells that cast no shadow, the light's shadow camera for SHADOW_LAYER casters). Returns at once when eye,
+   * lod and frustum are exactly those of the last call. No allocation.
    */
   update(eye: Eye, lod = 1, frustum?: Frustum): void {
+    if (this.unchanged(eye, lod, frustum)) return;
     for (const c of this.cells) {
       let lv = -1;
       if (!frustum || frustum.intersectsBox(c.box)) lv = this.level(c, eye, lod);
@@ -114,6 +120,32 @@ export class InstanceCells {
       for (const m of c.meshes[lv] ?? NONE) m.visible = true;
       c.shown = lv;
     }
+  }
+
+  private unchanged(eye: Eye, lod: number, frustum?: Frustum): boolean {
+    const k = this.key;
+    k[0] = eye.x;
+    k[1] = eye.y;
+    k[2] = eye.z;
+    k[3] = lod;
+    k[4] = frustum ? 1 : 0;
+    if (frustum) {
+      for (let i = 0; i < 6; i++) {
+        const p = frustum.planes[i];
+        k[5 + i * 4] = p.normal.x;
+        k[6 + i * 4] = p.normal.y;
+        k[7 + i * 4] = p.normal.z;
+        k[8 + i * 4] = p.constant;
+      }
+    }
+    const last = this.lastKey;
+    const n = frustum ? k.length : 5;
+    let same = this.keyed;
+    for (let i = 0; same && i < n; i++) same = k[i] === last[i];
+    if (same) return true;
+    last.set(k);
+    this.keyed = true;
+    return false;
   }
 
   private apply(ms: readonly InstancedMesh[], k: number): void {
@@ -141,9 +173,13 @@ export class InstanceCells {
     const dx = Math.max(0, Math.abs(eye.x - c.x) - c.hx);
     const dz = Math.max(0, Math.abs(eye.z - c.z) - c.hz);
     const dy = eye.y - c.y;
-    const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    const d2 = dx * dx + dy * dy + dz * dz;
     let lv = 0;
-    while (lv < this.levels.length - 1 && d >= this.levels[lv].until * lod) lv++;
+    while (lv < this.levels.length - 1) {
+      const r = this.levels[lv].until * lod;
+      if (d2 < r * r) break;
+      lv++;
+    }
     return lv;
   }
 
