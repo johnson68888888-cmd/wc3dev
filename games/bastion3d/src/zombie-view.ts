@@ -6,13 +6,17 @@ import type * as THREE from 'three/webgpu';
 import { blobPush, hpPush } from './bars.ts';
 import { crowdMat } from './crowd-mat.ts';
 import { ZGEO, ZVAR_COMMON, ZVAR_RANK } from './crowd-models.ts';
+import { HORDE_DUST } from './data/horde-dust.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from './data/view.ts';
 import { SHADE, ZT, ZTYPE } from './data/zombies.ts';
 import { isDetected } from './detect.ts';
 import { FPIV } from './fatty-model.ts';
 import { G } from './game-state.ts';
+import { MAP } from './grid.ts';
 import { groundY } from './heights.ts';
+import { dustChance, dustSize } from './horde-dust.ts';
 import { inView } from './in-view.ts';
+import { fxDust, R } from './particles.ts';
 import { PREFS } from './prefs.ts';
 import { camera, detail, scene } from './render.ts';
 import { SIM_HZ } from './sim.ts';
@@ -101,6 +105,35 @@ export function zRender(a: number): void {
   for (const c of allCrowds) c.begin();
   for (let i = 0; i < Z.n; i++) if (Z.type[i] !== ZTYPE.boss) zDraw(i);
   for (const c of allCrowds) c.end();
+  hordeDust();
+}
+
+const HD = HORDE_DUST;
+const DUST_WEATHER = MAP.biome === 'snow' ? 'snow' : MAP.weather;
+let dustFrom = 0;
+/** Zombie i is awake, moved this step, and is within `range` m of the camera and on screen. */
+function dustCandidate(i: number): boolean {
+  if (Z.state[i] !== ZSTATE.active || Z.type[i] === ZTYPE.boss || (Z.x[i] === Z.px[i] && Z.z[i] === Z.pz[i]))
+    return false;
+  const cx = Z.x[i] - fv.cx;
+  const cz = Z.z[i] - fv.cz;
+  return cx * cx + cz * cz <= HD.range * HD.range && inView(Z.x[i], Z.z[i], SEEN);
+}
+
+/** Dust under up to `cap` awake, moving zombies near the camera; the start index rotates so all get a turn. */
+function hordeDust(): void {
+  if (DUST_WEATHER === 'rain' || DUST_WEATHER === 'snow') return;
+  const n = Z.n;
+  let left = HD.cap;
+  let i = n > 0 ? dustFrom % n : 0;
+  for (let k = 0; k < n && left > 0; k++, i = i + 1 < n ? i + 1 : 0) {
+    if (!dustCandidate(i)) continue;
+    left--;
+    const rad = ZT[Z.type[i]].rad * Z.sc[i];
+    const speed = Math.hypot(Z.x[i] - Z.px[i], Z.z[i] - Z.pz[i]) * SIM_HZ;
+    if (R() < dustChance(speed, DUST_WEATHER, rad)) fxDust(Z.x[i], Z.z[i], 1, 1, dustSize(rad));
+  }
+  dustFrom = i;
 }
 
 /** Near crowd while it has room, then far, distant and farthest, by (height-weighted) distance to the camera. */
