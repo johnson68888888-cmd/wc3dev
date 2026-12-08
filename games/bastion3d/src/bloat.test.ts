@@ -5,6 +5,7 @@ import { BURST } from './bloat-state.ts';
 import { BLOAT } from './data/bloat.ts';
 import { SOLDIER } from './data/units.ts';
 import { SHADE, ZRANK, ZTYPE } from './data/zombies.ts';
+import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { CELL, cellX, cellZ, gBlock, gFire, trees } from './grid.ts';
 import { SIM_HZ } from './sim.ts';
@@ -15,6 +16,13 @@ import { Z, ZSTATE, zDamage, zSpawn } from './zombies.ts';
 
 const STEP = 1 / SIM_HZ;
 
+let seen: number[][] = [];
+/** The bloatBurst events of the last dieAt as [x, z, v, id] (runSim clears the queue after each step). */
+const bursts = (): number[][] => seen;
+function collect(): void {
+  for (let k = 0; k < EV.n; k++) if (EV.kind[k] === E.bloatBurst) seen.push([EV.x[k], EV.z[k], EV.v[k], EV.id[k]]);
+}
+
 /** Kills a fresh walker of `rank` at (x, z), burning or not, and runs one step so its burst goes off. */
 function dieAt(x: number, z: number, rank: number, burning = false): number {
   const i = zSpawn(ZTYPE.walker, x, z, true);
@@ -22,7 +30,8 @@ function dieAt(x: number, z: number, rank: number, burning = false): number {
   Z.burn[i] = burning ? 1 : 0;
   zDamage(i, 1e9, 'chaos');
   expect(Z.state[i]).toBe(ZSTATE.dying);
-  runSim(STEP);
+  seen = [];
+  runSim(STEP, undefined, collect);
   expect(BURST.n).toBe(0);
   return i;
 }
@@ -44,6 +53,16 @@ test('a dying bloater hurts the soldiers within BLOAT.r only; a plain walker hur
   [inner, outer, cx, cz] = pair();
   dieAt(cx, cz, ZRANK.none);
   expect([inner.hp, outer.hp]).toEqual([inner.def.hp, outer.def.hp]);
+});
+
+test('a bloater death emits one bloatBurst (radius, burning flag); a plain walker emits none', () => {
+  const [, , cx, cz] = pair();
+  dieAt(cx, cz, ZRANK.none);
+  expect(bursts()).toEqual([]);
+  dieAt(cx, cz, ZRANK.bloat);
+  expect(bursts()).toEqual([[cx, cz, BLOAT.r, 0]]);
+  dieAt(cx, cz, ZRANK.bloat, true);
+  expect(bursts()).toEqual([[cx, cz, BLOAT.r, 1]]);
 });
 
 test('a soldier the burst kills rises as a walker through the infection path', () => {

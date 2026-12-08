@@ -28,6 +28,7 @@ const RANKED: readonly (readonly [ZType, number, number])[] = [
   [ZTYPE.runner, 0.4, ZRANK.elite],
   [ZTYPE.fat, 0.3, ZRANK.leader],
   [ZTYPE.fat, 0.3, ZRANK.champion],
+  [ZTYPE.walker, 0.5, ZRANK.bloat],
 ];
 /** Gait phase speed (rad/s) per zombie type while walking in place. */
 const PH_RATE = [4.2, 7.5, 3.2, 3];
@@ -36,7 +37,7 @@ const LOCK_MODE: Record<Lock, number> = { idle: ANIM.idle, walk: ANIM.move, atta
 
 const GAP = 2.3;
 
-const ZS = { on: false, lock: 'walk' as Lock, t: 0, yaw: 0.3, dist: 6, focus: -1, ids: [] as number[] };
+const ZS = { on: false, lock: 'walk' as Lock, t: 0, yaw: 0.3, dist: 6, focus: -1, ids: [] as number[], mid: 1.5 };
 
 window.__zshow = (lock = 'walk', ranked = false, yaw = 0.3, dist = 9, focus = -1): void => {
   if (!SESSION.started) void startGame(difficulty.value);
@@ -52,14 +53,14 @@ window.__zshow = (lock = 'walk', ranked = false, yaw = 0.3, dist = 9, focus = -1
   for (let i = 0; i < Z.n; i++) Z.x[i] = Z.px[i] = -999;
   const row = ranked ? RANKED : COMMON;
   ZS.ids = row.map(([type, vr, rank], k) => {
-    const i = zSpawn(type, CENTER[0] + (k - 1.5) * GAP, CENTER[2], true, 0);
+    const i = zSpawn(type, CENTER[0] + (k - (row.length - 1) / 2) * GAP, CENTER[2], true, 0);
     Z.vr[i] = vr;
     Z.rank[i] = rank;
     Z.sc[i] = 1;
     Z.yaw[i] = Z.pyaw[i] = 0.2;
     return i;
   });
-  Object.assign(ZS, { on: true, lock, t: 0, yaw, dist, focus });
+  Object.assign(ZS, { on: true, lock, t: 0, yaw, dist, focus, mid: (row.length - 1) / 2 });
 };
 
 /** Keeps the showcase zombies cycling their gait in place and frames them. */
@@ -75,7 +76,7 @@ export function zShowStep(dt: number): void {
   }
   if (ZS.dist <= 0) return; // dist 0: the camera is left to __view
   const p = 0.12;
-  const x = ZS.focus >= 0 ? CENTER[0] + (ZS.focus - 1.5) * GAP : CENTER[0];
+  const x = ZS.focus >= 0 ? CENTER[0] + (ZS.focus - ZS.mid) * GAP : CENTER[0];
   CAM.fix = {
     pos: [
       x + Math.sin(ZS.yaw) * Math.cos(p) * ZS.dist,
