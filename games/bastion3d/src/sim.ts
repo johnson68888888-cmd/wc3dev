@@ -15,6 +15,7 @@ import { garrisonStep } from './garrison.ts';
 import { FLOW } from './grid.ts';
 import { itemStep } from './hero.ts';
 import { legendStep } from './legend.ts';
+import { lightningStep } from './lightning-strike.ts';
 import { noiseWake } from './noise.ts';
 import { lootStep } from './pickup.ts';
 import { stepProjs } from './projectiles.ts';
@@ -57,6 +58,7 @@ export function simStep(dt: number): void {
   zUpdate(dt);
   crushStep(dt);
   fireStep(dt);
+  lightningStep(dt);
   smokeStep(dt);
   runSettle();
   stepProjs(dt);

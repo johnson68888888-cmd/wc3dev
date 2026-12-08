@@ -48,11 +48,19 @@ function seedPatch(p: { x: number; z: number; r: number; left: number }): void {
 }
 
 /** Lights tree cell c for `ticks` fire ticks. */
-function ignite(c: number, ticks: number, n: number): number {
+export function lightTree(c: number, ticks: number): void {
   gFire[c] = ticks;
+  EV.emit(E.treeIgnited, cellX(c), 0, cellZ(c), ticks * FIRE.tick, c);
+}
+
+/** Fire ticks a tree burns under the current weather. */
+export const burnTicks = (): number =>
+  Math.min(255, Math.max(1, Math.round((FIRE.burn / FIRE.tick) * WEATHER_SIM[G.map.weather].fireBurn)));
+
+function ignite(c: number, ticks: number, n: number): number {
+  lightTree(c, ticks);
   fresh[c] = 1;
   lit[n] = c;
-  EV.emit(E.treeIgnited, cellX(c), 0, cellZ(c), ticks * FIRE.tick, c);
   return n + 1;
 }
 
@@ -81,12 +89,12 @@ function fireTick(): void {
   seedGround();
   const W = WEATHER_SIM[G.map.weather];
   const odds = FIRE.spread * FIRE.tick * W.fireSpread;
-  const burnTicks = Math.min(255, Math.max(1, Math.round((FIRE.burn / FIRE.tick) * W.fireBurn)));
+  const ticks = burnTicks();
   let nLit = 0;
   let nOut = 0;
   for (let c = 0; c < NN; c++) {
     if (gFire[c] === 0 || fresh[c] === 1) continue;
-    nLit = spreadFrom(c, odds, burnTicks, nLit);
+    nLit = spreadFrom(c, odds, ticks, nLit);
     if (--gFire[c] === 0 && gBlock[c] === TREE) out[nOut++] = c;
   }
   for (let i = 0; i < nLit; i++) fresh[lit[i]] = 0;
