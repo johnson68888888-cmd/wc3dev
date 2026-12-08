@@ -101,12 +101,20 @@ export function bossStep(i: number, dt: number): void {
 }
 
 const shove = { i: 0, x: 0, z: 0 };
-function shoveVisit(j: number, d2: number): void {
+/** Pushes zombie j out of the boss's shove circle, but never onto a blocked cell. The distance is measured again: the
+ *  hash's d2 is from the start of the step, and dividing by a stale near-zero distance flung zombies off the map. */
+function shoveVisit(j: number): void {
   if (j === shove.i || Z.state[j] === ZSTATE.dying) return;
-  const dd = Math.sqrt(d2) + 1e-3;
+  const ox = Z.x[j] - shove.x;
+  const oz = Z.z[j] - shove.z;
+  const dd = Math.sqrt(ox * ox + oz * oz) + 1e-3;
+  if (dd >= D.shoveR) return;
   const p = ((D.shoveR - dd) / dd) * 0.5;
-  Z.x[j] += (Z.x[j] - shove.x) * p;
-  Z.z[j] += (Z.z[j] - shove.z) * p;
+  const nx = Z.x[j] + ox * p;
+  const nz = Z.z[j] + oz * p;
+  if (blockedAt(nx, nz)) return;
+  Z.x[j] = nx;
+  Z.z[j] = nz;
 }
 
 /** Heads along the flow field (toward the camp without one), turning smoothly, shoving small zombies aside. */
