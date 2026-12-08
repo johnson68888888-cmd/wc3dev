@@ -33,6 +33,8 @@ export interface NightStage {
   /** Live fog uniforms (density, falloff); the weather and night looks drive them. */
   fogLook: HeightFog;
   moonDir: THREE.Vector3;
+  /** Re-aims the moon / sun light (and the sky and fog glow that share `moonDir`); `follow` uses it from then on. */
+  setMoonDir(x: number, y: number, z: number): void;
   /** Moves the moon (and its shadow box) and the key light onto a point. No allocation. */
   follow(x: number, y: number, z: number): void;
   /** This frame's moon shadow-camera frustum (call after follow / shadow box changes), to cull shadow-only casters
@@ -110,11 +112,12 @@ export function nightStage(renderer: THREE.WebGPURenderer, time: THREE.Node<'flo
     key.position.set(x + kx, y + ky, z + kz);
   };
   follow(0, 0, 0);
+  const setMoonDir = (x: number, y: number, z: number): void => void moonDir.set(x, y, z).normalize();
   const shadowFrustum = (): THREE.Frustum => {
     moon.updateMatrixWorld();
     moon.target.updateMatrixWorld();
     moon.shadow.updateMatrices(moon);
     return moon.shadow.getFrustum();
   };
-  return { scene, camera, moon, key, fog, fogLook, moonDir, follow, shadowFrustum };
+  return { scene, camera, moon, key, fog, fogLook, moonDir, setMoonDir, follow, shadowFrustum };
 }
