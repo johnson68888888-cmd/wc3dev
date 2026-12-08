@@ -24,7 +24,7 @@ test('tower: level 2 costs its upgrade price and takes its stats', () => {
 test('tower: an upgrade keeps the damage fraction', () => {
   freshGame();
   const tw = placeBuilding('tower', ...freeNearFp('tower', 6, -6), true);
-  bDamage(tw, tw.mhp / 2);
+  bDamage(tw, tw.mhp / 2, 'chaos');
   expect(command({ t: 'upgrade', id: tw.id })).toBe('');
   expect([tw.mhp, tw.hp]).toEqual([L2.hp, L2.hp / 2]);
 });
@@ -63,7 +63,7 @@ test('walls: a connected palisade run becomes stone, keeping the damage fraction
   for (let k = 0; k < 6; k++) run.push(placeBuilding('wall', 6.5 + k, -12.5, true));
   placeBuilding('swall', 12.5, -12.5, true);
   const lone = placeBuilding('wall', 14.5, -12.5, true); // the stone segment ends the run
-  bDamage(run[2], BDEF.wall.hp / 2);
+  bDamage(run[2], BDEF.wall.hp / 2, 'chaos');
   const [g0, w0] = [G.gold, G.wood];
   expect(command({ t: 'upgrade', id: run[0].id })).toBe('');
   expect(run.map((w) => w.def.key)).toEqual(Array(6).fill('swall'));
@@ -87,7 +87,7 @@ test('walls: short of money, the run upgrades as many segments as it can pay for
 test('walls: a segment under repair still ends at full stone hp after the upgrade', () => {
   freshGame();
   const w = placeBuilding('wall', 6.5, -12.5, true);
-  bDamage(w, BDEF.wall.hp / 2);
+  bDamage(w, BDEF.wall.hp / 2, 'chaos');
   expect(command({ t: 'repair', ids: [w.id] })).toBe('');
   expect(command({ t: 'upgrade', id: w.id })).toBe('');
   runSim(15);

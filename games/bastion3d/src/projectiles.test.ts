@@ -17,7 +17,7 @@ test('an arrow hits its target after swap-removal moved the target to another ro
   zSpawn(ZTYPE.walker, 20, 20, false);
   const b = zSpawn(ZTYPE.walker, 30, 20, false);
   const id = Z.id[b];
-  fireProj(30, 3, 10, b, 1, SOLDIER.arrow);
+  fireProj(30, 3, 10, b, 1, 'chaos', SOLDIER.arrow);
   zRemove(0); // the last row (the target) moves to row 0
   land();
   expect(Z.id[0]).toBe(id);
@@ -27,7 +27,7 @@ test('an arrow hits its target after swap-removal moved the target to another ro
 test('an arrow whose target died does not hit the zombie that takes its row', () => {
   freshGame();
   const a = zSpawn(ZTYPE.walker, 30, 20, false);
-  fireProj(30, 3, 10, a, 1, SOLDIER.arrow);
+  fireProj(30, 3, 10, a, 1, 'chaos', SOLDIER.arrow);
   zKill(a);
   zRemove(a);
   zSpawn(ZTYPE.walker, 30, 20, false); // reuses row a, at the arrow's landing spot

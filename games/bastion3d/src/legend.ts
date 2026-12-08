@@ -2,6 +2,7 @@
 
 import { healable } from './curses.ts';
 import { MORNINGSTAR } from './data/artifact.ts';
+import { type AtkType, SPELL_ATK } from './data/damage.ts';
 import { BLOODBLADE } from './data/growth.ts';
 import { LEGEND, type LegendKey } from './data/legend.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
@@ -75,9 +76,9 @@ export function heroSteal(dmg: number): void {
   }
 }
 
-/** Damages zombie i for the hero (skills, lightning: no armor); a kill counts for it. */
-export function heroHit(i: number, dmg: number): void {
-  if (zDamage(i, dmg, false, true)) heroKill(i);
+/** Damages zombie i for the hero by an atk hit (skills, lightning: no armor); a kill counts for it. */
+export function heroHit(i: number, dmg: number, atk: AtkType): void {
+  if (zDamage(i, dmg, atk, false, true)) heroKill(i);
 }
 
 // chain lightning scan: module-level visitor and scratch, no closure or array per shot
@@ -93,11 +94,12 @@ function chainVisit(i: number, d2: number): void {
 
 /** A hero shot landed on zombie i: a thunder bow may arc lightning from it. */
 export function heroShotLanded(i: number): void {
-  if (legendOn('thunder') && SR.hero() < T.chance) arc(i, T.jumps, T.r, T.dmg);
+  if (legendOn('thunder') && SR.hero() < T.chance) arc(i, T.jumps, T.r, T.dmg, SPELL_ATK);
 }
 
-/** Lightning from zombie i (already struck): `jumps` jumps, each to the nearest new zombie within r m, dmg each. */
-export function arc(i: number, jumps: number, r: number, dmg: number): void {
+/** Lightning from zombie i (already struck): `jumps` jumps, each to the nearest new zombie within r m, an atk hit of
+ *  dmg each. */
+export function arc(i: number, jumps: number, r: number, dmg: number, atk: AtkType): void {
   struck[0] = i;
   chain.n = 1;
   EV.emit(E.chain, Z.x[i], ZT[Z.type[i]].hitY * Z.sc[i], Z.z[i], 0);
@@ -110,7 +112,7 @@ export function arc(i: number, jumps: number, r: number, dmg: number): void {
     if (k < 0) return;
     struck[chain.n++] = k;
     EV.emit(E.chain, Z.x[k], ZT[Z.type[k]].hitY * Z.sc[k], Z.z[k], j);
-    heroHit(k, dmg);
+    heroHit(k, dmg, atk);
   }
 }
 
@@ -125,7 +127,7 @@ export function legendStep(dt: number): void {
   for (let k = 0; k < bursts.length; k += 2) {
     const x = bursts[k] as number;
     const z = bursts[k + 1] as number;
-    zDamageArea(x, z, C.r, C.dmg);
+    zDamageArea(x, z, C.r, C.dmg, SPELL_ATK);
     EV.emit(E.corpseBurst, x, 0, z, C.r);
   }
   bursts.length = 0;

@@ -21,7 +21,7 @@ function poses(prev: boolean): Map<string, string> {
 test('previous-step poses follow their zombie through removals and survive for soldiers', () => {
   siege();
   for (let i = 0; i < 2 * SIM_HZ; i++) simStep(1 / SIM_HZ);
-  for (let i = 0; i < Z.n; i += 7) zDamage(i, 1e6); // corpses are removed later, moving other zombies' slots
+  for (let i = 0; i < Z.n; i += 7) zDamage(i, 1e6, 'chaos'); // corpses are removed later, moving other zombies' slots
   const bad: string[] = [];
   for (let i = 0; i < 4 * SIM_HZ; i++) {
     const before = poses(false);

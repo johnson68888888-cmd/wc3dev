@@ -2,6 +2,7 @@
 
 import { eachDiscCell } from '@wc3dev/rts/sim';
 import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
+import { type AtkType, BUILDING_ARMOR, dmgMul } from './data/damage.ts';
 import { SETS } from './data/sets.ts';
 import type { UnitKey } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
@@ -225,9 +226,11 @@ export function territoryUpdate(): void {
 }
 
 // ---------------------------------------------------------------- damage / destruction
-export function bDamage(b: Building, dmg: number): void {
+/** Damages building b by an atk hit of dmg, scaled by the building armor type. */
+export function bDamage(b: Building, dmg: number, atk: AtkType): void {
   if (!b.alive) return;
-  b.hp -= setLive('wall') >= 2 ? dmg * SETS.wall.bldTake : dmg;
+  const typed = dmg * dmgMul(atk, BUILDING_ARMOR);
+  b.hp -= setLive('wall') >= 2 ? typed * SETS.wall.bldTake : typed;
   b.hitT = G.time;
   if (b.def.wall) LAYOUT.wallVer++;
   EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);

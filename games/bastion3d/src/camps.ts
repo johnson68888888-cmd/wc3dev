@@ -6,7 +6,8 @@ import { ZRANK } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { blockedAt, cellX, cellZ, HALF, MAP } from './grid.ts';
 import { freeCellsWhere } from './waves.ts';
-import { Z, type ZType, zEmpower, zSpawn } from './zombies.ts';
+import { zEmpower } from './zombie-power.ts';
+import { Z, type ZType, zSpawn } from './zombies.ts';
 
 /** Camps on a map of half-size `half`: CAMPS.count scaled by the ring's area. */
 export function campCount(half: number): number {

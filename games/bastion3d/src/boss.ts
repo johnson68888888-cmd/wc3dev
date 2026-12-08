@@ -21,9 +21,10 @@ function impact(i: number): void {
     const h = b.def.w / 2;
     const dx = Math.max(Math.abs(x - b.x) - h, 0);
     const dz = Math.max(Math.abs(z - b.z) - h, 0);
-    if (dx * dx + dz * dz <= r2) bDamage(b, ZT[ZTYPE.boss].bdmg);
+    if (dx * dx + dz * dz <= r2) bDamage(b, ZT[ZTYPE.boss].bdmg, ZT[ZTYPE.boss].atkType);
   }
-  for (const s of SOL) if (s.alive && hypot(s.x - x, s.z - z) < D.impactR) uDamage(s, ZT[ZTYPE.boss].dmg);
+  for (const s of SOL)
+    if (s.alive && hypot(s.x - x, s.z - z) < D.impactR) uDamage(s, ZT[ZTYPE.boss].dmg, ZT[ZTYPE.boss].atkType);
 }
 const alarm = (j: number): void => {
   if (Z.state[j] === ZSTATE.dormant) Z.wakeT[j] = D.wakeMin + SR.zombies();

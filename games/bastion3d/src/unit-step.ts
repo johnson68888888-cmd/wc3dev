@@ -178,8 +178,8 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   const f = SOLDIER.flashAhead;
   const o = sniper ? SOLDIER.sniperShot : SOLDIER.arrow;
   const r = rollShot(s);
-  fireProj(s.x + sx * m, y, s.z + sz * m, zi, r.dmg, o, s.slot, r.crit);
-  if (r.crit && s.def.hero) huntShot(s.x + sx * m, y, s.z + sz * m, zi, r.dmg, s.slot);
+  fireProj(s.x + sx * m, y, s.z + sz * m, zi, r.dmg, s.def.atkType, o, s.slot, r.crit);
+  if (r.crit && s.def.hero) huntShot(s, s.x + sx * m, y, s.z + sz * m, zi, r.dmg);
   if (sniper) EV.emit(E.sniperShot, s.x + sx * f, y, s.z + sz * f);
 }
 
@@ -187,16 +187,16 @@ function shoot(s: Soldier, dt: number, zi: number): void {
 function blow(s: Soldier, zi: number): void {
   if (zDodges(zi)) return;
   const r = rollShot(s);
-  strike(zi, r.dmg, r.crit, s);
+  strike(zi, r.dmg, s.def.atkType, r.crit, s);
   if (s.def.hero) cleave(zi, r.dmg);
 }
 
 /** A hero crit with three hunter pieces: a homing arrow at the nearest other zombie near its target. */
-function huntShot(x: number, y: number, z: number, zi: number, dmg: number, slot: number): void {
+function huntShot(s: Soldier, x: number, y: number, z: number, zi: number, dmg: number): void {
   const H = SETS.hunter;
   if (setPieces('hunter') < 3) return;
   const j = zNearestExcept(Z.x[zi], Z.z[zi], H.homingR, zi);
-  if (j >= 0) fireProj(x, y, z, j, dmg * H.homing, SOLDIER.arrow, slot, false);
+  if (j >= 0) fireProj(x, y, z, j, dmg * H.homing, s.def.atkType, SOLDIER.arrow, s.slot, false);
 }
 
 function followPath(s: Soldier, dt: number): void {

@@ -64,7 +64,7 @@ test('pieces count once each; a fallen hero keeps only the stat bonus', () => {
   expect(hero.def.crit).toBeCloseTo(base + SETS.hunter.crit);
   expect(setLive('hunter')).toBe(2);
   hero.hp = 0;
-  uDamage(hero, 1);
+  uDamage(hero, 1, 'chaos');
   runSim(0.1);
   expect(setLive('hunter')).toBe(0);
 });
@@ -74,12 +74,12 @@ test('wall guard: two pieces cut building damage, three shield soldiers near the
   const W = SETS.wall;
   const hp = shop.hp;
   carry(piece('wall', 0), piece('wall', 1));
-  bDamage(shop, 100);
+  bDamage(shop, 100, 'chaos');
   expect(hp - shop.hp).toBeCloseTo(100 * W.bldTake);
   const u = uSpawn('ranger', hero.x + 1, hero.z);
   const hit = (): number => {
     const before = u.hp;
-    uDamage(u, 50);
+    uDamage(u, 50, 'chaos');
     const t = before - u.hp;
     u.hp = before;
     return t;

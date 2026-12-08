@@ -1,5 +1,6 @@
 // Shared hero-skill helpers: the cast event and area damage / stun around a point.
 
+import type { AtkType } from './data/damage.ts';
 import { SKILL_KEYS, type SkillKey } from './data/skills.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
@@ -12,7 +13,7 @@ export const castEvent = (key: SkillKey, x: number, z: number, lv: number): void
   EV.emit(E.heroCast, x, 0, z, lv, SKILL_KEYS.indexOf(key));
 
 // area query scratch: a module-level visitor, no closure per cast; stunned counts the last call's stuns
-export const area = { x: 0, z: 0, r: 0, dmg: 0, stun: 0, slow: 0, stunned: 0 };
+export const area = { x: 0, z: 0, r: 0, dmg: 0, stun: 0, slow: 0, stunned: 0, atk: 'normal' as AtkType };
 function areaVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying || Math.sqrt(d2) - ZT[Z.type[i]].rad > area.r) return;
   if (area.slow > 0) zStatusAdd(i, 'slow', area.slow);
@@ -20,11 +21,12 @@ function areaVisit(i: number, d2: number): void {
     zStatusAdd(i, 'stun', area.stun);
     area.stunned++;
   }
-  heroHit(i, area.dmg);
+  heroHit(i, area.dmg, area.atk);
 }
-/** Damages (and stuns / slows) every living zombie whose body is within r of (x, z). */
-export function heroArea(x: number, z: number, r: number, dmg: number, stun: number, slow: number): void {
+/** Damages by an atk hit (and stuns / slows) every living zombie whose body is within r of (x, z). */
+export function heroArea(x: number, z: number, r: number, dmg: number, stun: number, slow: number, atk: AtkType): void {
   area.r = r;
+  area.atk = atk;
   area.dmg = dmg;
   area.stun = stun;
   area.slow = slow;

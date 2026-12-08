@@ -70,7 +70,7 @@ function viewChecks(): void {
     `${wallMeshes.wall.count}/${wallMeshes.swall.count}`,
   );
   const h = placeBuilding('house', ...freeNearFp('house', -7, 5), true);
-  bDamage(h, h.mhp * 0.75);
+  bDamage(h, h.mhp * 0.75, 'chaos');
   runSim(0.1);
   check('起火：受损建筑起火', !!bldView(h)?.fire);
   command({ t: 'repair', ids: repairTargets(h).map((b) => b.id) });
@@ -89,7 +89,7 @@ function viewChecks(): void {
   bossSpawned();
   runSim(0.5);
   check('尸王：出现时显示模型', boss.shown && boss.root.position.x === Z.x[i]);
-  zDamage(i, 1e6);
+  zDamage(i, 1e6, 'chaos');
   runSim(4);
   check('尸王：死亡后倒下', G.bossDead && boss.root.rotation.x !== 0, boss.root.rotation.x.toFixed(2));
 }

@@ -1,5 +1,6 @@
 // Soldier numbers: cost, hp, weapon, training time. Balance changes go here.
 import { withKeys } from '@wc3dev/core';
+import type { ArmorType, AtkType } from './damage.ts';
 
 export interface UnitDef {
   key: UnitKey;
@@ -17,6 +18,9 @@ export interface UnitDef {
   sc: number;
   /** the altar's hero: one at a time, levels, items (data/hero.ts) */
   hero?: boolean;
+  /** WC3 attack and armor types (data/damage.ts MATRIX) */
+  atkType: AtkType;
+  armorType: ArmorType;
   /** WC3 armor: damage taken is cut by armor × ARMOR_K / (1 + armor × ARMOR_K) */
   armor?: number;
   /** odds that a shot deals critMul × damage */
@@ -33,6 +37,8 @@ export const ARMOR_K = 0.06;
 const TABLE = {
   ranger: {
     name: '游侠',
+    atkType: 'pierce',
+    armorType: 'light',
     gold: 40,
     wood: 0,
     pop: 1,
@@ -48,6 +54,8 @@ const TABLE = {
   },
   sniper: {
     name: '狙击手',
+    atkType: 'pierce',
+    armorType: 'light',
     gold: 80,
     wood: 20,
     pop: 2,
@@ -64,6 +72,8 @@ const TABLE = {
   },
   hero: {
     name: '守夜人',
+    atkType: 'normal',
+    armorType: 'hero',
     gold: 200,
     wood: 60,
     pop: 3,
@@ -83,6 +93,8 @@ const TABLE = {
   },
   iron: {
     name: '铸铁守卫',
+    atkType: 'normal',
+    armorType: 'hero',
     gold: 200,
     wood: 60,
     pop: 3,

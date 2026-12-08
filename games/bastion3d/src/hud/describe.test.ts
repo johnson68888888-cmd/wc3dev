@@ -1,11 +1,12 @@
 // Descriptions carry the current table numbers: weapon, population, income, sawmill and house rules, hotkeys, stats.
 import { expect, test } from 'vitest';
 import { BDEF, BLD_RULES } from '../data/buildings.ts';
+import { ARMOR_NAME, BUILDING_ARMOR, MATRIX } from '../data/damage.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { IDEF } from '../data/items.ts';
 import { UDEF } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
-import { buildingInfo, itemTip, ORDER_NAME, soldierRows, zombieRows } from './describe.ts';
+import { atkText, buildingInfo, itemTip, ORDER_NAME, soldierRows, zombieRows } from './describe.ts';
 import { trainKey } from './hotkeys.ts';
 
 test('building and soldier texts are built from the data tables', () => {
@@ -26,18 +27,29 @@ test('building and soldier texts are built from the data tables', () => {
       攻速: `${u.rate} 秒`,
       击杀: 3,
       状态: ORDER_NAME.hold,
+      攻击类型: atkText(u.atkType),
+      护甲类型: ARMOR_NAME[u.armorType],
     });
   }
-  expect(buildingInfo(BDEF.wall)).toBe(BDEF.wall.note);
+  expect(buildingInfo(BDEF.wall)).toBe(`${BDEF.wall.note}护甲：${ARMOR_NAME[BUILDING_ARMOR]}。`);
+  expect(buildingInfo(BDEF.tower)).toContain(atkText(BDEF.tower.atkType ?? 'normal'));
 });
 
 test('zombie stats: attack on buildings shows only when it differs; dormant zombies sleep', () => {
   for (const t of ZT) {
     const rows = Object.fromEntries(zombieRows(t, true));
-    expect(rows).toMatchObject({ 攻速: `${t.atk} 秒`, 移速: t.spd, 状态: '沉睡' });
+    expect(rows).toMatchObject({ 攻速: `${t.atk} 秒`, 移速: t.spd, 状态: '沉睡', 护甲类型: ARMOR_NAME[t.armorType] });
+    expect(rows.攻击类型).toBe(atkText(t.atkType));
     expect(String(rows.攻击).includes('建筑')).toBe(t.dmg !== t.bdmg);
   }
   expect(Object.fromEntries(zombieRows(ZT[0], false)).状态).toBe('进攻');
+});
+
+test('attack type text lists the table multiplier vs each armor type', () => {
+  const P = MATRIX.pierce;
+  expect(atkText('pierce')).toBe(
+    `穿刺（轻甲 ×${P.light} / 中甲 ×${P.medium} / 重甲 ×1 / 城甲 ×${P.fort} / 英雄甲 ×${P.hero}）`,
+  );
 });
 
 test('every order kind has its own name', () => {

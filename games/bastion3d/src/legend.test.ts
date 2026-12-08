@@ -96,7 +96,7 @@ test('dawn plate: shorter dawn cooldown and less damage to the hero for a while 
   expect(G.hero.cd.dawn).toBe(SKILL.dawn.cd[0] - LEGEND.dawnplate.cd);
   const take = (): number => {
     const before = hero.hp;
-    uDamage(hero, 100);
+    uDamage(hero, 100, 'chaos');
     const t = before - hero.hp;
     hero.hp = before;
     return t;
@@ -140,7 +140,7 @@ test('corpse ring: zombies the hero kills may burst at the end of the step', () 
   const x = hero.x + 30;
   const tough = dummy(x, hero.z + C.r - 1);
   const kills = hero.kills;
-  for (let n = 0; n < 40; n++) heroHit(dummy(x, hero.z, 1), 10);
+  for (let n = 0; n < 40; n++) heroHit(dummy(x, hero.z, 1), 10, 'chaos');
   expect(hero.kills).toBe(kills + 40);
   expect(lost(tough)).toBe(0);
   runSim(0.05);

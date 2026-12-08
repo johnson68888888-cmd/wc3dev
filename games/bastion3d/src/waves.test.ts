@@ -53,7 +53,7 @@ test('final wave: the final size of walkers and the boss; killing everything win
   for (const q of G.spawnQ) q.t = 0;
   runSim(0.1);
   expect(Z.n).toBeGreaterThanOrEqual(WAVE_DEF.size.final * 0.95);
-  zDamage(bossIndex(), 1e6);
+  zDamage(bossIndex(), 1e6, 'chaos');
   expect(G.bossDead).toBe(true);
   for (let i = 0; i < Z.n; i++) if (Z.state[i] !== ZSTATE.dying) zKill(i);
   runSim(0.2);
