@@ -17,6 +17,8 @@ const wardK = uniform(0);
 const auraK = uniform(0);
 const ward = new THREE.Mesh(domeGeo(), wardMat(wardK));
 const aura = new THREE.Mesh(discGeo(), auraMat(auraK));
+/** The two lasting-effect meshes (`__dbg.guardFx`: the smoke test checks they show). */
+export const guardFx = { ward, aura };
 ward.scale.set(GUARD_FX.ward.r, GUARD_FX.ward.h, GUARD_FX.ward.r);
 aura.scale.setScalar(GUARD_FX.aura.r);
 aura.renderOrder = 1;

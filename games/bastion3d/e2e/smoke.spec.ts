@@ -31,6 +31,7 @@ test.describe('budget', () => {
     await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
     await expectInBudget(page, PHONE_BUDGET);
     expect(await buildSiege(page)).toBeGreaterThan(50);
+    await expectGuardFx(page);
     await expectInBudget(page, PHONE_BUDGET);
     expect(await addHorde(page, 3200)).toBeGreaterThan(3400);
     await expectInBudget(page, PHONE_BUDGET);
@@ -54,7 +55,7 @@ function buildSiege(page: Page): Promise<number> {
     }
     for (let i = 0; i < 30; i++) D.uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 6) - 3, 2 + Math.floor(i / 6));
     // the iron guard's model, and its ward / aura round the hero (meshes warmUp compiled while hidden)
-    D.uSpawn('iron', 0, 4);
+    D.heroSpawned(D.uSpawn('iron', 0, 4));
     D.G.hero.bulwarkT = 99;
     D.G.hero.unbowedT = 99;
     for (let i = 0; i < 300; i++) D.zSpawn(i % 3, Math.cos(i) * 30, Math.sin(i) * 30, true);
@@ -62,6 +63,13 @@ function buildSiege(page: Page): Promise<number> {
     D.G.bossId = D.Z.id[D.zSpawn(3, 24, 6, true)] ?? -1;
     return D.BLD.length;
   });
+}
+
+/** The siege's iron guard is the live hero and its ward dome and aura show (they ease in over a few frames). */
+async function expectGuardFx(page: Page): Promise<void> {
+  const D = 'window.__dbg';
+  expect(await page.evaluate(`${D}.heroUnit()?.def.key`)).toBe('iron');
+  await page.waitForFunction(`${D}.guardFx.ward.visible && ${D}.guardFx.aura.visible`, null, { timeout: 120_000 });
 }
 
 /** n more zombies in a 30–80 m ring around the camp, all in front of the camera at some distance (all four LODs). */
@@ -80,7 +88,10 @@ function addHorde(page: Page, n: number): Promise<number> {
 interface SiegeDbg {
   startGame(difficulty: number): void;
   placeBuilding(key: string, x: number, z: number, instant: boolean): void;
-  uSpawn(key: string, x: number, z: number): void;
+  uSpawn(key: string, x: number, z: number): unknown;
+  heroSpawned(s: unknown): void;
+  heroUnit(): { def: { key: string } } | undefined;
+  guardFx: { ward: { visible: boolean }; aura: { visible: boolean } };
   zSpawn(type: number, x: number, z: number, active: boolean): number;
   BLD: unknown[];
   G: { bossId: number; hero: { bulwarkT: number; unbowedT: number } };
