@@ -1,7 +1,7 @@
 // Vitest: footstep stride counting, per-walker carry-over and the ground a step lands on.
 import { describe, expect, it } from 'vitest';
 import { FOOTSTEP } from './data/footstep.ts';
-import { strideCount, strideRest, surfaceFor, walkerStep } from './footsteps.ts';
+import { stepMark, strideCount, strideRest, surfaceFor, walkerStep } from './footsteps.ts';
 
 const S = FOOTSTEP.stride;
 
@@ -48,5 +48,14 @@ describe('surfaceFor', () => {
     expect(surfaceFor('temperate', 'clear', c)).toBe('stone');
     expect(surfaceFor('temperate', 'fog', c - 0.01)).toBe('dirt');
     expect(surfaceFor('temperate', 'snow', 0)).toBe('dirt');
+  });
+});
+
+describe('stepMark', () => {
+  it('prints in snow and mud, dusts on dry dirt, leaves nothing on stone', () => {
+    expect(stepMark('snow')).toBe('print');
+    expect(stepMark('wet')).toBe('print');
+    expect(stepMark('dirt')).toBe('dust');
+    expect(stepMark('stone')).toBeNull();
   });
 });

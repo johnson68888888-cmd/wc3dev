@@ -59,3 +59,9 @@ function grow(n: number): void {
   lastZ = copy(lastZ, (k) => new Float64Array(k));
   owner = copy(owner, (k) => new Float64Array(k));
 }
+
+/** What a step leaves on `surface`: a footprint in snow and mud, a dust puff on dry dirt, nothing on stone. */
+export function stepMark(surface: Surface): 'print' | 'dust' | null {
+  if (surface === 'snow' || surface === 'wet') return 'print';
+  return surface === 'dirt' ? 'dust' : null;
+}
