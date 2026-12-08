@@ -27,7 +27,7 @@ import {
 import type { CardCmd, CardPage } from './card-cmd.ts';
 import { buildingInfo, itemTip, ORDER_TIP, trainTip } from './describe.ts';
 import { selHero, toggleLearnMenu } from './hero-actions.ts';
-import { heroCmds, learnCmds } from './hero-card.ts';
+import { craftCmd, heroCmds, learnCmds } from './hero-card.ts';
 import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
 import { aim, buildMenu, learnMenu } from './state.ts';
 
@@ -158,7 +158,10 @@ function buildingPage(b: Building): CardPage {
   if (b.def.shop && b.done) {
     return page([...shopCmds(), fix, demolish], BUILD);
   }
-  return page([train[0], train[1], null, null, fix, upgrade, null, null, demolish], BUILD);
+  return page(
+    [train[0], train[1], b.def.key === 'altar' && craftCmd(), null, fix, upgrade, null, null, demolish],
+    BUILD,
+  );
 }
 
 function idlePage(): CardPage {

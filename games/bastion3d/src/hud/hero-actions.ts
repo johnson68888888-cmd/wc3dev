@@ -17,6 +17,7 @@ export function selHero(): Soldier | undefined {
 }
 
 export const learnSkill = (skill: SkillKey): void => report(command({ t: 'learn', skill }));
+export const craftArtifact = (): void => report(command({ t: 'craft' }));
 export const pickTalent = (tier: number, pick: number): void => report(command({ t: 'talent', tier, pick }));
 
 /** Card / hotkey: a point skill waits for a target click, a self skill goes at once; refusals show as messages. */

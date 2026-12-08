@@ -2,6 +2,7 @@
 
 import { purifyGold } from '../curses.ts';
 import { AFFIX, type AffixKey } from '../data/affixes.ts';
+import { MORNINGSTAR } from '../data/artifact.ts';
 import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
 import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
 import { BLOODBLADE } from '../data/growth.ts';
@@ -54,6 +55,13 @@ function setLine(k: SetKey): string {
   return `。${S[k].name}（${setPieces(k)}/${S[k].pieces.length}）：2 件 ${two}；3 件 ${three}`;
 }
 
+/** What the hero's artifact does, e.g. '穿刺箭变成连锁闪电…'. */
+export function artText(): string {
+  const M = MORNINGSTAR;
+  const chain = `击中线上第一只僵尸后再跳 ${M.jumps} 次（${M.r} 米内），每次造成穿刺箭伤害`;
+  return `穿刺箭变成连锁闪电：${chain}；破晓眩晕 +${M.stun} 秒`;
+}
+
 /** A dropped item's name, affixes (the main one first), legendary effect or set, and sale price. */
 export function gearTip(g: Gear): string {
   const aff = g.aff.map((a) => affixText(a.k, a.v)).join('，');
@@ -64,8 +72,9 @@ export function gearTip(g: Gear): string {
     ? `。诅咒「${CURSE[g.curse].name}」：${curseText(g.curse)}；不能出售、丢下或分解，Shift+点击 在商店花 ${purifyGold(g)} 金净化`
     : '';
   const grow = g.grow === undefined ? '' : `。${growthText(g)}`;
+  const art = g.art ? `。神器：${artText()}` : '';
   const heir = g.heir && g.lv < g.heir ? `。传承装备：每到夜晚物品等级 +1，最高 ${g.heir} 级` : '';
-  return `${gearName(g)}：${aff}${leg}${grow}${sock}${curse}${heir}（携带即生效，出售 ${gearSell(g)} 金）`;
+  return `${gearName(g)}：${aff}${leg}${art}${grow}${sock}${curse}${heir}（携带即生效，出售 ${gearSell(g)} 金）`;
 }
 
 /** Soul stones in stock, e.g. '火魂石 1 · 铁魂石 2', or '无'. */

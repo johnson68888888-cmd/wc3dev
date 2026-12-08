@@ -1,4 +1,6 @@
 // The hero's command card buttons: cast buttons and the learn-page opener, and the learn page (skills, talents, forge).
+import { craftCheck } from '../artifact.ts';
+import { MORNINGSTAR } from '../data/artifact.ts';
 import { REROLL, SALVAGE, UPGRADE } from '../data/forge.ts';
 import { QUALITY } from '../data/quality.ts';
 import { SKILL, SKILL_KEYS, type SkillKey, TALENTS } from '../data/skills.ts';
@@ -7,8 +9,8 @@ import { tradeCheck } from '../hero.ts';
 import { castCheck, learnCheck, skillPoints, talentCheck } from '../hero-skills.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { pctOf } from './describe.ts';
-import { matCostText, matsText, stonesText } from './gear-text.ts';
-import { castSkill, learnSkill, pickTalent, selHero, toggleLearnMenu } from './hero-actions.ts';
+import { artText, matCostText, matsText, stonesText } from './gear-text.ts';
+import { castSkill, craftArtifact, learnSkill, pickTalent, selHero, toggleLearnMenu } from './hero-actions.ts';
 import { hotkey, skillHotkey } from './hotkeys.ts';
 import type { IconName } from './icons.tsx';
 import { skillTip, talentTip } from './skill-text.ts';
@@ -123,4 +125,20 @@ function forgeCmds(): Record<Exclude<ForgeAct, ''>, CardCmd> {
     data: { 'data-forge': k },
   });
   return { salvage: cmd('salvage'), gearUp: cmd('gearUp'), reroll: cmd('reroll'), socket: cmd('socket') };
+}
+
+/** The altar's craft button: the hero's artifact, greyed while it can't be made (the tip says why). */
+export function craftCmd(): CardCmd {
+  const why = craftCheck();
+  const M = MORNINGSTAR;
+  return {
+    act: 'craft',
+    icon: 'scope',
+    name: M.name.slice(0, 2),
+    key: '',
+    tip: `合成${M.name}（${M.essence} 传奇精华 + ${M.gold} 金，英雄 ${M.heroLv} 级）：${artText()}${why ? `。${why}` : ''}`,
+    run: craftArtifact,
+    disabled: !!why,
+    data: { 'data-craft': '' },
+  };
 }

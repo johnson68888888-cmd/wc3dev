@@ -1,6 +1,8 @@
 // Player commands: every state change from input, UI, tests and replays goes through this table.
+
 import { type CommandTable, createCommands } from '@wc3dev/core';
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
+import { craftApply, craftCheck } from './artifact.ts';
 import { BLD, type Building, bDestroy, footprint, placeBuilding, placeCheck } from './buildings.ts';
 import { BDEF, BLD_RULES, type BuildingKey } from './data/buildings.ts';
 import { WAVES } from './data/game.ts';
@@ -67,6 +69,8 @@ export type Cmd =
   | { t: 'gearUp'; slot: number }
   | { t: 'reroll'; slot: number }
   | { t: 'socket'; slot: number }
+  /** crafts the hero's artifact at an altar nearby */
+  | { t: 'craft' }
   /** lifts a curse at a shop nearby, for gold */
   | { t: 'purify'; slot: number }
   /** recorded at the start of a game: the vault item it brings in (legacy-gear.ts) */
@@ -175,6 +179,7 @@ const TABLE: CommandTable<World, Cmd> = {
     validate: (_w, c) => (slotOk(c.slot) ? purifyCheck(c.slot) || null : '没有这一格'),
     apply: (_w, c) => purifyApply(c.slot),
   },
+  craft: { validate: () => craftCheck() || null, apply: craftApply },
   socket: {
     validate: (_w, c) => (slotOk(c.slot) ? socketCheck(c.slot) || null : '没有这一格'),
     apply: (_w, c) => socketApply(c.slot),

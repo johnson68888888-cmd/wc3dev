@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { GEAR } from './data/affixes.ts';
+import { MORNINGSTAR } from './data/artifact.ts';
 import { CURSE, CURSE_KEYS, CURSED } from './data/curses.ts';
 import { LOOT_CEREMONY } from './data/event-fx.ts';
 import { REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from './data/forge.ts';
@@ -12,7 +13,16 @@ import { QUALITY } from './data/quality.ts';
 import { SET_DROP, SET_KEYS, SETS } from './data/sets.ts';
 import { STONE, STONE_KEYS, STONES } from './data/stones.ts';
 import { pctOf } from './hud/describe.ts';
-import { curseText, growthRule, legendText, matCostText, setText, stoneText, treeStep } from './hud/gear-text.ts';
+import {
+  artText,
+  curseText,
+  growthRule,
+  legendText,
+  matCostText,
+  setText,
+  stoneText,
+  treeStep,
+} from './hud/gear-text.ts';
 
 const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
 
@@ -118,4 +128,11 @@ test('DESIGN.md growth gear rules match BLOODBLADE / GROWTH', () => {
   expect(md).toContain(`一把${QUALITY[BLOODBLADE.q].grade}${GEAR[BLOODBLADE.base].name}`);
   expect(md).toContain(growthRule());
   expect(md).toContain(`最多同时携带 ${GROWTH.carry} 件成长装备`);
+});
+
+test('DESIGN.md artifact rules match MORNINGSTAR', () => {
+  const M = MORNINGSTAR;
+  expect(md).toContain(`英雄 ${M.heroLv} 级后站在英雄祭坛旁`);
+  expect(md).toContain(`花 ${M.essence} 传奇精华 + ${M.gold} 金合成一把${QUALITY[M.q].grade}${GEAR[M.base].name}`);
+  expect(md).toContain(`携带时${artText()}`);
 });

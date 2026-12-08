@@ -2,6 +2,7 @@
 import type { Rng } from '@wc3dev/core';
 import { curseRoll } from './curse-roll.ts';
 import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, GEAR_KEYS, type GearKey, KIND_POOL } from './data/affixes.ts';
+import { MORNINGSTAR } from './data/artifact.ts';
 import type { CurseKey } from './data/curses.ts';
 import { UPGRADE } from './data/forge.ts';
 import { BLOODBLADE } from './data/growth.ts';
@@ -37,6 +38,8 @@ export interface Gear {
   curse?: CurseKey;
   /** growth gear (data/growth.ts): hero kills while carried */
   grow?: number;
+  /** the hero's artifact (data/artifact.ts), crafted at an altar */
+  art?: boolean;
 }
 
 /** The rolled value of affix k on an item of level lv and quality q; `roll` in [0, 1) picks within the spread. */
@@ -77,6 +80,13 @@ export function rollSetPiece(lv: number, r: Rng): Gear {
 export function rollGrowth(lv: number, r: Rng): Gear {
   const g = rollOn(BLOODBLADE.base, BLOODBLADE.q, lv, r);
   g.grow = 0;
+  return g;
+}
+
+/** The hero's artifact at item level lv. */
+export function rollArtifact(lv: number, r: Rng): Gear {
+  const g = rollOn(MORNINGSTAR.base, MORNINGSTAR.q, lv, r);
+  g.art = true;
   return g;
 }
 
@@ -136,15 +146,16 @@ export function gearSell(g: Gear): number {
   return Math.round(QUALITY[g.q].sell * (LOOT.sellLvBase + LOOT.sellLvStep * g.lv));
 }
 
-/** Shown name: quality and base (a legend or set piece: its name), forge upgrade, item level. */
+/** A legend, set piece, growth item or artifact: its own name; else quality and base. */
+function ownName(g: Gear): string {
+  if (g.art) return MORNINGSTAR.name;
+  if (g.grow !== undefined) return `${awakened(g) ? '觉醒·' : ''}${BLOODBLADE.name}`;
+  if (g.leg) return LEGEND[g.leg].name;
+  if (g.set) return SETS[g.set].pieces[g.piece ?? 0].name;
+  return `${QUALITY[g.q].grade}${GEAR[g.base].name}`;
+}
+
+/** Shown name: curse mark, own name, forge upgrade, item level. */
 export function gearName(g: Gear): string {
-  const name =
-    g.grow !== undefined
-      ? `${awakened(g) ? '觉醒·' : ''}${BLOODBLADE.name}`
-      : g.leg
-        ? LEGEND[g.leg].name
-        : g.set
-          ? SETS[g.set].pieces[g.piece ?? 0].name
-          : `${QUALITY[g.q].grade}${GEAR[g.base].name}`;
-  return `${g.curse ? '诅咒·' : ''}${name}${g.up ? ` +${g.up}` : ''}（${g.lv} 级）`;
+  return `${g.curse ? '诅咒·' : ''}${ownName(g)}${g.up ? ` +${g.up}` : ''}（${g.lv} 级）`;
 }
