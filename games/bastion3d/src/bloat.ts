@@ -3,8 +3,8 @@
 import { eachDiscCell } from '@wc3dev/rts/sim';
 import { BURST } from './bloat-state.ts';
 import { BLOAT } from './data/bloat.ts';
-import { burnTicks, lightTree } from './fire-spread.ts';
 import { E, EV } from './events.ts';
+import { burnTicks, lightTree } from './fire-spread.ts';
 import { CELL, cellIdx, gBlock, gFire, N } from './grid.ts';
 import { SOL, uDamage } from './units.ts';
 
