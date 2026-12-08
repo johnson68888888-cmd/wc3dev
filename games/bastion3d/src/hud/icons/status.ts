@@ -6,4 +6,8 @@ const STAR = 'M13 2 L14.5 6 L18.5 6 L15.3 8.5 L16.5 12.5 L13 10 L9.5 12.5 L10.7 
 export const STATUS_ICON = {
   stun: { d: `${STAR} ${o(13, 18, 9, 3.5)} M4 18 Q9 13 13 18`, f: STAR, c: 'gold' },
   slow: { d: 'M4 20 H22 M6 15 Q13 11 20 15 M9 10 Q13 8 17 10 M13 3 V7 M10.5 5 L13 7 L15.5 5', c: 'q2' },
+  burn: {
+    d: 'M13 3 Q18 9 17 13 Q20 12 19 17 Q18 22 13 22 Q8 22 7 17 Q6 12 10 8 Q10 11 12 12 Q13 8 13 3 Z',
+    c: 'ember',
+  },
 } as const satisfies Record<string, Glyph>;

@@ -13,8 +13,8 @@ import { G, zombieSpd } from './game-state.ts';
 import { blockedCell, CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, SLIDE_SIDE } from './grid.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
 import { zombieSlope } from './slope-speed.ts';
-import { zStatusStep } from './status.ts';
 import { SOL, type Soldier } from './units.ts';
+import { zStatusRun } from './zombie-burn.ts';
 import { zPow } from './zombie-power.ts';
 import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
 
@@ -90,7 +90,7 @@ function dormantStep(i: number, dt: number): void {
 function activeStep(i: number, dt: number, T: ZombieType): void {
   resetSteer();
   const stunned = Z.stun[i] > 0;
-  zStatusStep(i, dt);
+  zStatusRun(i, dt);
   // stunned: stands (walk brakes it), attacks nothing, still pushed by the crowd
   if (stunned) steer.idle = true;
   else seek(i, dt, T);

@@ -6,6 +6,7 @@ import { MORNINGSTAR } from './data/artifact.ts';
 import { SPELL_ATK } from './data/damage.ts';
 import { LEGEND } from './data/legend.ts';
 import { SKILL, SKILL_KEYS, type SkillDef, type SkillKey } from './data/skills.ts';
+import { BURN } from './data/status.ts';
 import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
@@ -205,7 +206,7 @@ function burn(list: Patch[], k: number, dt: number): void {
   while (zn.next <= 0 && zn.left > 0) {
     zn.next += F.tick;
     zn.left -= F.tick;
-    heroArea(zn.x, zn.z, zn.r, zn.dmg, 0, F.tick * 2, F.atkType);
+    heroArea(zn.x, zn.z, zn.r, zn.dmg, 0, F.tick * 2, F.atkType, BURN.dur);
     EV.emit(E.flareBurn, zn.x, 0, zn.z, zn.r);
   }
   if (zn.left <= 0) list.splice(k, 1);

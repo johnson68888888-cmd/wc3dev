@@ -31,8 +31,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // 24: shop item stacks and use cooldowns (g.hero.counts / itemCd); 25: soldier order queues (queue / qn);
 // 26: run statistics (RUN); 27: building rallyUnit; 28: soldier guard posts and tasks (postX / postZ / task); 29:
 // income by source in RUN; 30: fog of war (vis, map spec fog); 31: skill autocast toggles (g.hero.auto); 32: garrison
-// (building garN / gar* columns, soldier enter)
-export const SAVE_VERSION = 32;
+// (building garN / gar* columns, soldier enter); 33: zombie burn status (burn / burnFull columns, burn rng stream)
+export const SAVE_VERSION = 33;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

@@ -3,10 +3,12 @@
 import { expect, test } from 'vitest';
 import { critChance } from './combat-stats.ts';
 import { command } from './commands.ts';
+import { dmgMul } from './data/damage.ts';
 import { HERO, HERO_KINDS, HEROES } from './data/hero.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
+import { BURN } from './data/status.ts';
 import { UDEF } from './data/units.ts';
-import { ZRANK, ZTYPE } from './data/zombies.ts';
+import { ZRANK, ZT, ZTYPE } from './data/zombies.ts';
 import { detectUpdate } from './detect.ts';
 import { G } from './game-state.ts';
 import { heroUnit } from './hero.ts';
@@ -81,7 +83,10 @@ test('flare: within range only; burns dps × dur in total and slows the zombies 
   expect(Z.slow[zRowOf(id, 0)]).toBeGreaterThan(0);
   runSim(F.dur + 1);
   const i = zRowOf(id, 0);
-  expect(Z.mhp[i] - Z.hp[i]).toBeCloseTo(F.dps[0] * F.dur);
+  // the patch also sets zombies alight (zombie-burn.test.ts): its own damage plus at most the burn it left
+  const burnMax = BURN.dps * (F.dur + BURN.dur) * dmgMul(BURN.atk, ZT[ZTYPE.fat].armorType);
+  expect(Z.mhp[i] - Z.hp[i]).toBeGreaterThanOrEqual(F.dps[0] * F.dur - 1e-6);
+  expect(Z.mhp[i] - Z.hp[i]).toBeLessThanOrEqual(F.dps[0] * F.dur + burnMax);
   expect(G.hero.zones).toEqual([]);
 });
 

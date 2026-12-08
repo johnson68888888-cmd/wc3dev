@@ -59,8 +59,10 @@ const Z_COLS = {
   /** s left of each status (data/status.ts Z_STATUS) and its full time (HUD sweep; read only while left > 0) */
   stun: F,
   slow: F,
+  burn: F,
   stunFull: F,
   slowFull: F,
+  burnFull: F,
   /** s this zombie has been walking into blocked ground on an axis; past ZOMBIE.squeezeAfter it squeezes through */
   jam: F,
   /** neutral camp guard: camp index + 1 (0: none); rank: data/zombies.ts ZRANK (also indexes data/night.ts ELITE) */
@@ -118,8 +120,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.jam[i] = 0;
   Z.hitT[i] = -99;
   Z.wave[i] = wave;
-  Z.stun[i] = 0;
-  Z.slow[i] = 0;
+  Z.stun[i] = Z.slow[i] = Z.burn[i] = 0;
   Z.camp[i] = 0;
   Z.rank[i] = 0;
   setTint(i * 3, T, ZOMBIE.shadeMin + SR.zombies() * (ZOMBIE.shadeMax - ZOMBIE.shadeMin));
