@@ -60,6 +60,15 @@ export const WORLD_ICON = {
     ].join(' '),
     f: 'M13 2 L18 3.5 L13 5 Z',
   },
+  // a stone well under a little roof: posts, windlass, bucket on its rope
+  well: {
+    d: [
+      'M6 15 V22 H20 V15 M6 18.5 H20 M10 15 V18.5 M16 15 V18.5 M13 18.5 V22',
+      o(13, 15, 7, 2),
+      'M7 14 V6 M19 14 V6 M5 6.5 L13 2.5 L21 6.5 M7 8 H19 M13 8 V10 M11 10 H15 L14.5 13 H11.5 Z',
+    ].join(' '),
+    f: 'M6 15 V22 H20 V15 Z',
+  },
   brazier: {
     d: 'M13 2 Q17.5 6.5 13 10.5 Q8.5 6.5 13 2 M7 11 H19 L16.5 15 H9.5 Z M13 15 V21 M9 22 H17',
     f: 'M7 11 H19 L16.5 15 H9.5 Z',

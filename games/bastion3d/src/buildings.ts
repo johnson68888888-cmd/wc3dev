@@ -2,13 +2,14 @@
 
 import { eachDiscCell } from '@wc3dev/rts/sim';
 import { BLD_RULES } from './data/building-rules.ts';
-import { BDEF, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
+import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from './data/damage.ts';
 import { materialMul } from './data/material.ts';
 import { BUILD_NOISE } from './data/noise-carry.ts';
 import { SETS } from './data/sets.ts';
 import type { UnitKey } from './data/units.ts';
 import { GARRISON } from './data/units.ts';
+import type { LevelDef } from './data/upgrades.ts';
 import { E, EV } from './events.ts';
 import { DEV, G, gameOver } from './game-state.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, wallTouched } from './grid.ts';

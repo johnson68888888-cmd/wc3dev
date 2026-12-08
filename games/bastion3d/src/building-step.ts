@@ -1,5 +1,5 @@
-// Building step: construction, repair, fire damage, tower, ballista and catapult shots, deferred flow-field refresh
-// after wall damage.
+// Building step: construction, repair, wells dousing fire, fire damage, tower, ballista and catapult shots, deferred
+// flow-field refresh after wall damage.
 import { rearm } from '@wc3dev/core';
 import { buildingFireStep } from './building-fire.ts';
 import { BLD, type Building, constructStep } from './buildings.ts';
@@ -11,9 +11,11 @@ import { FLOW } from './grid.ts';
 import { fireProj, type ProjOpts } from './projectiles.ts';
 import { repairStep } from './repair.ts';
 import { zNearestClear } from './shot-los.ts';
+import { wellStep } from './well.ts';
 import { Z } from './zombies.ts';
 
 export function bUpdate(dt: number): void {
+  wellStep(dt);
   buildingFireStep(dt);
   for (const b of BLD) {
     if (!b.alive) continue;

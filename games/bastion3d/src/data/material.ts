@@ -19,6 +19,7 @@ export const BLD_MATERIAL = {
   tower: 'stone',
   altar: 'stone',
   brazier: 'stone',
+  well: 'stone',
 } as const satisfies Record<BuildingKey, Material>;
 
 /** Damage multiplier per material per attack type, on top of the armor-type multiplier; a type left out is 1. */

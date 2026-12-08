@@ -133,6 +133,7 @@ window.__gallery = (): void => {
     ['shop', 14.5, 6],
     ['catapult', 18.5, 6],
     ['lookout', 22, 6],
+    ['well', 25.5, 6],
   ] as const)
     placeBuilding(k, x, z, true);
   for (let i = 0; i < 4; i++) {

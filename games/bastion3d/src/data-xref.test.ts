@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { AFFIX, AFFIX_KEYS, GEAR, GEAR_KEYS, KIND_POOL } from './data/affixes.ts';
-import { BDEF, BUILD_ORDER, type BuildingDef, UPG } from './data/buildings.ts';
+import { BDEF, BUILD_ORDER, type BuildingDef } from './data/buildings.ts';
 import { CURSE, CURSE_KEYS } from './data/curses.ts';
 import { HERO_KINDS, HEROES, type HeroKindDef } from './data/hero.ts';
 import { HINTS } from './data/hints.ts';
@@ -15,6 +15,7 @@ import { SKILL, SKILL_KEYS } from './data/skills.ts';
 import { STATUS, STATUS_KEYS } from './data/status.ts';
 import { STONE, STONE_KEYS } from './data/stones.ts';
 import { UDEF } from './data/units.ts';
+import { UPG } from './data/upgrades.ts';
 import { ZRANK, ZT } from './data/zombies.ts';
 import { buildingInfo, itemTip, trainTip } from './hud/describe.ts';
 import { curseText, legendText, setText, stoneText } from './hud/gear-text.ts';

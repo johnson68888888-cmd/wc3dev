@@ -2,8 +2,9 @@
 import { expect, test } from 'vitest';
 import { bDestroy, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { BDEF, UPG } from './data/buildings.ts';
+import { BDEF } from './data/buildings.ts';
 import { UDEF } from './data/units.ts';
+import { UPG } from './data/upgrades.ts';
 import { G } from './game-state.ts';
 import { needLine } from './hud/describe.ts';
 import { type Gated, reqMissing } from './tech.ts';

@@ -198,6 +198,7 @@ export const MODELS: Record<string, (k: Kit) => void> = {
     k.put('burlap', xf(new THREE.SphereGeometry(0.11, 8, 6), [1.75, 1.33, -1.7]));
   },
   altar: altarModel,
+  well: wellModel,
   brazier(k: Kit): void {
     k.box('rock', 0.7, 0.18, 0.7, [0, 0.09, 0], [0, 0, 0], 0.03);
     brazier(k, 0, 0, BRAZIER_POST, 'stone');
@@ -259,4 +260,21 @@ function catapultModel(k: Kit): void {
     [0.7, -0.55],
   ])
     k.put('rock', xf(new THREE.IcosahedronGeometry(0.17, 0), [x, 0.78, z]));
+}
+/** Well: a ring of stone blocks round dark water, a timber windlass with a rope, a bucket on the rim. */
+function wellModel(k: Kit): void {
+  k.cyl('rock', 1.05, 1.1, 0.12, [0, 0.06, 0], [0, 0, 0], 14);
+  const n = 12;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const h = 0.72 + (i % 3) * 0.04;
+    k.box('stone', 0.5, h, 0.26, [Math.sin(a) * 0.78, h / 2, Math.cos(a) * 0.78], [0, a, 0], 0.04);
+  }
+  k.cyl('dark', 0.68, 0.68, 0.02, [0, 0.5, 0], [0, 0, 0], 14);
+  for (const x of [-0.85, 0.85]) k.box('wood', 0.12, 1.6, 0.12, [x, 0.8, 0], [0, 0, 0], 0.01);
+  k.cyl('wood', 0.07, 0.07, 1.6, [0, 1.45, 0], [0, 0, Math.PI / 2], 8);
+  k.beam('wood', [0.85, 1.45, 0], [1.05, 1.45, 0.25], 0.05, 0.05);
+  k.roof('roof', 0.9, 0.45, 1.9, [0, 1.6, 0], [0, Math.PI / 2, 0], 0.12);
+  k.beam('burlap', [0, 1.4, 0], [0, 0.7, 0], 0.02, 0.02);
+  k.barrel({ p: [0.62, 0.78, 0.45], r: 0.14, h: 0.24 });
 }

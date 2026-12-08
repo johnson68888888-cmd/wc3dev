@@ -2,8 +2,9 @@
 // finished buildings of given keys).
 import { BLD, canAfford, type Footprint } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
-import { BDEF, type BuildingDef, type LevelDef } from './data/buildings.ts';
+import { BDEF, type BuildingDef } from './data/buildings.ts';
 import type { UnitDef } from './data/units.ts';
+import type { LevelDef } from './data/upgrades.ts';
 import { CELL, gBlock, terrData } from './grid.ts';
 import { flatCells } from './heights.ts';
 import { why } from './reason.ts';

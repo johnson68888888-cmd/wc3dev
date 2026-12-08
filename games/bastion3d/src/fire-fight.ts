@@ -9,12 +9,13 @@ import { SOL, type Soldier } from './units.ts';
 
 const { tree: TREE, free: FREE } = CELL;
 
-/** Cuts burning cell c; true when it was burning. A tree put out tells the view (treeDoused). */
-function beat(c: number): boolean {
+/** Cuts `cut` fire ticks off burning tree / ground cell c; true when it was burning. A tree put out tells the view
+ *  (treeDoused). Shared with wells (well.ts). */
+export function douseCell(c: number, cut: number): boolean {
   if (gFire[c] === 0) return false;
   const b = gBlock[c];
   if (b !== TREE && b !== FREE) return false;
-  gFire[c] = Math.max(0, gFire[c] - FIGHT.cut);
+  gFire[c] = Math.max(0, gFire[c] - cut);
   if (gFire[c] === 0 && b === TREE) EV.emit(E.treeDoused, cellX(c), 0, cellZ(c), 0, c);
   return true;
 }
@@ -29,7 +30,7 @@ function fight(s: Soldier): void {
     for (let dx = -FIGHT.reach; dx <= FIGHT.reach && left > 0; dx++) {
       const nx = cx + dx;
       const nz = cz + dz;
-      if (nx >= 0 && nz >= 0 && nx < N && nz < N && beat(nz * N + nx)) left--;
+      if (nx >= 0 && nz >= 0 && nx < N && nz < N && douseCell(nz * N + nx, FIGHT.cut)) left--;
     }
   }
 }
