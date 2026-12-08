@@ -4,6 +4,7 @@ import { createSaveSlots, createStepLoop } from '@wc3dev/core';
 import { CAM, camFocus, camStart } from './camera.ts';
 import { camMarksClear } from './camera-bookmarks.ts';
 import { command, lockCommands } from './commands.ts';
+import { craterReset } from './crater-view.ts';
 import { FIRST_WAVE } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { MAX_FRAME_STEPS } from './data/settings.ts';
@@ -45,6 +46,7 @@ const metas = createSaveSlots<SaveMeta>('bastion3d', SAVE_VERSION);
 function enter(): void {
   endReplay();
   presentReset();
+  craterReset();
   nightSnap();
   loop.reset();
   cancelPlace();
@@ -198,6 +200,7 @@ export function replayFrame(rdt: number): void {
     while (p.seekStep() && performance.now() < end);
     if (p.target() < 0) {
       presentReset();
+      craterReset();
       nightSnap();
       loop.reset();
     }

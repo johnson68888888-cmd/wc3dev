@@ -62,3 +62,12 @@ export function stampCrater(x: number, z: number, radius: number): void {
   (seed.array as Float32Array)[i] = (i * 0.618) % 1;
   uploadItem(seed, i);
 }
+
+/** Clears every crater (new game, load, replay seek end). */
+export function craterReset(): void {
+  stamped = 0;
+  mesh.visible = false;
+  mesh.count = 0;
+  (born.array as Float32Array).fill(-999);
+  born.needsUpdate = true;
+}
