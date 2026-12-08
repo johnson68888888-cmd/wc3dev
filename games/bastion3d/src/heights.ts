@@ -55,6 +55,24 @@ export function groundY(x: number, z: number): number {
   return a + (b - a) * tz;
 }
 
+/** Result slots of groundYIdx (a double returned from a call is a heap number in hot paths). */
+export const GY = new Float64Array(2);
+/** groundY at (xs[xi], zs[zi]) into GY[slot]: hot callers pass arrays and indices, no doubles cross the call. */
+export function groundYIdx(xs: ArrayLike<number>, xi: number, zs: ArrayLike<number>, zi: number, slot = 0): void {
+  const M = N + 1;
+  const g = gCorner;
+  const fx = Math.min(N, Math.max(0, (xs[xi] as number) + HALF));
+  const fz = Math.min(N, Math.max(0, (zs[zi] as number) + HALF));
+  const ix = Math.min(N - 1, Math.floor(fx));
+  const iz = Math.min(N - 1, Math.floor(fz));
+  const tx = fx - ix;
+  const tz = fz - iz;
+  const o = iz * M + ix;
+  const a = (g[o] as number) + ((g[o + 1] as number) - (g[o] as number)) * tx;
+  const b = (g[o + M] as number) + ((g[o + M + 1] as number) - (g[o + M] as number)) * tx;
+  GY[slot] = a + (b - a) * tz;
+}
+
 /** All corners of the cells at one height (a building's footprint must be flat). */
 export function flatCells(cells: readonly number[]): boolean {
   const M = N + 1;

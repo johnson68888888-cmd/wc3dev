@@ -10,7 +10,7 @@ import { sight } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import { fireProj } from './projectiles.ts';
 import { why } from './reason.ts';
-import { zNearestClear } from './shot-los.ts';
+import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear } from './shot-los.ts';
 import { rankedDef, rankOf, rankSync } from './soldier-rank.ts';
 import { uOrder } from './unit-orders.ts';
 import { SOL, type Soldier, UNIT_KEYS, uSpawn } from './units.ts';
@@ -94,7 +94,11 @@ function garrisonFire(b: Building, dt: number): void {
     b.garCd[i] = cd;
     if (cd > 0) continue;
     const d = rankedDef(UDEF[UNIT_KEYS[b.garU[i] as number] as UnitKey], rankOf(b.garKills[i] as number));
-    const zi = zNearestClear(b.x, b.z, (d.range + GARRISON.shotRange) * sh, -1, b.id);
+    SHOT[SHOT_X] = b.x;
+    SHOT[SHOT_Z] = b.z;
+    SHOT[SHOT_RANGE] = (d.range + GARRISON.shotRange) * sh;
+    SHOT[SHOT_MIN] = 0;
+    const zi = zNearestClear(-1, b.id);
     if (zi < 0) {
       b.garCd[i] = SHOTS.idleScan;
       continue;

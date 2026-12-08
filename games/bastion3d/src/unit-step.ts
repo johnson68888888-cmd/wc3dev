@@ -21,7 +21,7 @@ import { cleave } from './iron-skills.ts';
 import { auraShot } from './legend.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { setPieces } from './sets.ts';
-import { zInReach, zNearestClear, zShotClear } from './shot-los.ts';
+import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zInReach, zNearestClear, zShotClear } from './shot-los.ts';
 import { soldierSpeed } from './slope-speed.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { dyingStep } from './soldier-infection.ts';
@@ -146,7 +146,15 @@ function pickTarget(s: Soldier): number {
       return i;
   }
   if (s.cd > 0 && s.path && !s.def.melee) return -1;
-  const zi = s.def.melee ? zNearest(s.x, s.z, acquireR(s)) : zNearestClear(s.x, s.z, acquireR(s), -1);
+  let zi: number;
+  if (s.def.melee) zi = zNearest(s.x, s.z, acquireR(s));
+  else {
+    SHOT[SHOT_X] = s.x;
+    SHOT[SHOT_Z] = s.z;
+    SHOT[SHOT_RANGE] = acquireR(s);
+    SHOT[SHOT_MIN] = 0;
+    zi = zNearestClear(-1);
+  }
   s.tid = zi >= 0 ? zId(zi) : -1;
   s.tzi = zi;
   return zi;
