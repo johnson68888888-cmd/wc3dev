@@ -81,6 +81,76 @@ export function judgeFootprints<F extends { ok: boolean }>(
   return reason;
 }
 
+/** Everything the placement verdict and ghost depend on; compared field by field so a still frame allocates nothing. */
+export type PreviewKey = {
+  key: BuildingKey | null;
+  gx: number;
+  gz: number;
+  dx: number;
+  dz: number;
+  ver: number;
+  terrVer: number;
+  gold: number;
+  wood: number;
+  popCap: number;
+  step: number;
+};
+export const newPreviewKey = (): PreviewKey => ({
+  key: null,
+  gx: 0,
+  gz: 0,
+  dx: 0,
+  dz: 0,
+  ver: 0,
+  terrVer: 0,
+  gold: 0,
+  wood: 0,
+  popCap: 0,
+  step: 0,
+});
+
+/** Fills `out` with the preview inputs: pointer ground position in half cells (footprints snap at cell or cell-centre
+ *  borders), drag start, layout versions, whole gold / wood, pop cap, and the sim step (zombies near the spot and
+ *  finished tech buildings change the verdict without touching the layout). */
+export function previewKey(
+  out: PreviewKey,
+  key: BuildingKey | null,
+  gx: number,
+  gz: number,
+  drag: readonly [number, number] | null,
+  layout: { ver: number; terrVer: number },
+  funds: { gold: number; wood: number; popCap: number; step: number },
+): PreviewKey {
+  out.key = key;
+  out.gx = Math.floor(gx * 2);
+  out.gz = Math.floor(gz * 2);
+  out.dx = drag ? drag[0] : -1;
+  out.dz = drag ? drag[1] : -1;
+  out.ver = layout.ver;
+  out.terrVer = layout.terrVer;
+  out.gold = Math.floor(funds.gold);
+  out.wood = Math.floor(funds.wood);
+  out.popCap = funds.popCap;
+  out.step = funds.step;
+  return out;
+}
+
+export function samePreview(a: PreviewKey, b: PreviewKey): boolean {
+  return (
+    a.key === b.key &&
+    a.gx === b.gx &&
+    a.gz === b.gz &&
+    a.dx === b.dx &&
+    a.dz === b.dz &&
+    a.ver === b.ver &&
+    a.terrVer === b.terrVer &&
+    a.gold === b.gold &&
+    a.wood === b.wood &&
+    a.popCap === b.popCap &&
+    a.step === b.step
+  );
+}
+
 /** Ghost model cache keys of a dragged row: one cached ghost per building and position in the row. */
 const rowKeys = new Map<BuildingKey, string[]>();
 export function rowKey(key: BuildingKey, i: number): string {

@@ -82,6 +82,9 @@ export class PlacementGhost {
   readonly #cells: THREE.InstancedMesh;
   readonly #models = new Map<string, CachedModel>();
   readonly #insts = new Map<string, CachedInst>();
+  // the same entries as plain lists: begin() / end() run per frame and a Map iterator allocates
+  readonly #modelList: CachedModel[] = [];
+  readonly #instList: CachedInst[] = [];
   #nCells = 0;
 
   constructor(scene: THREE.Object3D, o: PlacementGhostOpts = {}) {
@@ -107,8 +110,8 @@ export class PlacementGhost {
 
   begin(): void {
     this.#nCells = 0;
-    for (const m of this.#models.values()) m.group.visible = false;
-    for (const v of this.#insts.values()) v.n = 0;
+    for (let i = 0; i < this.#modelList.length; i++) this.#modelList[i].group.visible = false;
+    for (let i = 0; i < this.#instList.length; i++) this.#instList[i].n = 0;
   }
 
   /** One footprint square of the given size centred on (x, z). */
@@ -125,6 +128,7 @@ export class PlacementGhost {
     if (!m) {
       m = this.#buildModel(make());
       this.#models.set(key, m);
+      this.#modelList.push(m);
       this.#scene.add(m.group);
     }
     m.group.visible = true;
@@ -140,6 +144,7 @@ export class PlacementGhost {
     if (!v) {
       v = this.#buildInst(geo, mat, 400);
       this.#insts.set(key, v);
+      this.#instList.push(v);
     }
     if (v.n >= v.max) return;
     const y = this.#ground(x, z);
@@ -151,7 +156,8 @@ export class PlacementGhost {
 
   end(): void {
     showInstances(this.#cells, this.#nCells);
-    for (const v of this.#insts.values()) {
+    for (let i = 0; i < this.#instList.length; i++) {
+      const v = this.#instList[i];
       showInstances(v.base, v.n);
       showInstances(v.over, v.n);
     }

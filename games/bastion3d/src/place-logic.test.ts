@@ -10,9 +10,12 @@ import {
   countBuildable,
   endsPlacement,
   judgeFootprints,
+  newPreviewKey,
   placeCentres,
   placeRange,
+  previewKey,
   rowKey,
+  samePreview,
   selectedRange,
   territoryFadeStep,
 } from './place-logic.ts';
@@ -158,5 +161,53 @@ describe('commit', () => {
     expect(endsPlacement(1, false, true)).toBe(false);
     expect(endsPlacement(3, true, false)).toBe(false);
     expect(endsPlacement(0, false, false)).toBe(false);
+  });
+});
+
+describe('preview key', () => {
+  const layout = { ver: 1, terrVer: 2 };
+  const funds = { gold: 100.7, wood: 50.2, popCap: 10, step: 7 };
+  const keyOf = (o: {
+    gx?: number;
+    gz?: number;
+    drag?: [number, number] | null;
+    layout?: typeof layout;
+    funds?: typeof funds;
+    key?: 'house' | 'tower';
+  }) =>
+    previewKey(
+      newPreviewKey(),
+      o.key ?? 'house',
+      o.gx ?? 3.2,
+      o.gz ?? -4.7,
+      o.drag ?? null,
+      o.layout ?? layout,
+      o.funds ?? funds,
+    );
+
+  it('equal inputs give the same key, and sub-unit moves inside a half cell or fractions of gold do not', () => {
+    const a = keyOf({});
+    expect(samePreview(a, keyOf({}))).toBe(true);
+    expect(samePreview(a, keyOf({ gx: 3.3 }))).toBe(true);
+    expect(samePreview(a, keyOf({ funds: { ...funds, gold: 100.1 } }))).toBe(true);
+  });
+
+  it('each input changes the key', () => {
+    const a = keyOf({});
+    const others = [
+      keyOf({ key: 'tower' }),
+      keyOf({ gx: 4 }),
+      keyOf({ gz: -6 }),
+      keyOf({ drag: [1, 2] }),
+      keyOf({ drag: [1, 3] }),
+      keyOf({ layout: { ...layout, ver: 2 } }),
+      keyOf({ layout: { ...layout, terrVer: 3 } }),
+      keyOf({ funds: { ...funds, gold: 99 } }),
+      keyOf({ funds: { ...funds, wood: 49 } }),
+      keyOf({ funds: { ...funds, popCap: 12 } }),
+      keyOf({ funds: { ...funds, step: 8 } }),
+    ];
+    for (const o of others) expect(samePreview(a, o)).toBe(false);
+    expect(samePreview(keyOf({ drag: [1, 2] }), keyOf({ drag: [1, 3] }))).toBe(false);
   });
 });
