@@ -8,6 +8,7 @@ import { Snd } from '../sound.ts';
 import { popUsed } from '../units.ts';
 import { ZS } from '../zombies.ts';
 import { focusGame, setSpeed, toggleSound } from './actions.ts';
+import { openGameMenu } from './game-menu.tsx';
 import { hotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { MsgLogButton } from './msg-log.tsx';
@@ -112,6 +113,9 @@ function Controls(): JSX.Element {
       </button>
       <MsgLogButton />
       <Settings />
+      <button type="button" class="tbtn bev" data-act="menu" title="游戏菜单（Esc）" onClick={openGameMenu}>
+        菜单
+      </button>
     </div>
   );
 }
