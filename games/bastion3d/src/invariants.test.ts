@@ -60,7 +60,7 @@ function itemCmd(r: Rnd): Cmd {
   if (v < 0.45) return { t: 'moveItem', from: slot(), to: slot() };
   if (v < 0.5) return { t: 'sell', slot: slot() };
   if (v < 0.55) return { t: 'dropItem', slot: slot() };
-  if (v < 0.6) return { t: pick(r, ['salvage', 'gearUp', 'reroll', 'socket'] as const), slot: slot() };
+  if (v < 0.6) return { t: pick(r, ['salvage', 'gearUp', 'reroll', 'socket', 'purify'] as const), slot: slot() };
   if (v < 0.7) return { t: 'learn', skill: pick(r, SKILL_KEYS) };
   if (v < 0.8) return { t: 'talent', tier: Math.floor(r() * (TALENTS.length + 1)), pick: Math.floor(r() * 3) };
   return { t: 'cast', skill: pick(r, SKILL_KEYS), x: G.hero.x + near(r, 30), z: G.hero.z + near(r, 30) };

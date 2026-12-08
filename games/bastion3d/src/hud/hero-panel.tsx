@@ -1,6 +1,6 @@
 // Hero selection panel (WC3): level and xp bar, skill levels, stats, and the six-slot inventory. Click uses an item,
-// Shift+click sells it at a shop nearby, Ctrl+click puts gear down, right click picks it up and the next click on a
-// slot puts it there.
+// Shift+click sells it at a shop nearby (purifies cursed gear), Ctrl+click puts gear down, right click picks it up
+// and the next click on a slot puts it there.
 import type { JSX } from 'preact';
 import { critChance } from '../combat-stats.ts';
 import { GEAR, type GearKind } from '../data/affixes.ts';
@@ -10,7 +10,7 @@ import { SKILL, SKILL_KEYS } from '../data/skills.ts';
 import { G } from '../game-state.ts';
 import { type Carried, pickedTalents } from '../hero.ts';
 import type { Soldier } from '../units.ts';
-import { dropItem, forgeItem, moveItemTo, sellItem, useItem } from './actions.ts';
+import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, useItem } from './actions.ts';
 import { itemTip, soldierRows } from './describe.ts';
 import { gearTip, matsText, stonesText } from './gear-text.ts';
 import { Icon, type IconName } from './icons.tsx';
@@ -34,8 +34,11 @@ function slotClick(i: number, e: MouseEvent): void {
   if (forge) forgeItem(forge, i);
   else if (from >= 0) {
     if (from !== i) moveItemTo(from, i);
-  } else if (e.shiftKey) sellItem(i);
-  else if (e.ctrlKey) dropItem(i);
+  } else if (e.shiftKey) {
+    const it = G.hero.items[i];
+    if (typeof it === 'object' && it?.curse) purifyItem(i);
+    else sellItem(i);
+  } else if (e.ctrlKey) dropItem(i);
   else useItem(i);
 }
 
@@ -65,6 +68,7 @@ function Inventory(): JSX.Element {
             data-slot={i}
             data-item={k ? slotIcon(k) : ''}
             data-q={typeof k === 'object' && k ? k.q : undefined}
+            data-cursed={typeof k === 'object' && k?.curse ? '' : undefined}
             title={`${slotTip(k)}（点击使用 · Shift+点击 出售 · Ctrl+点击 丢下 · 右键 拿起）`}
             onClick={(e) => slotClick(i, e)}
             onContextMenu={(e) => slotPick(e, i)}

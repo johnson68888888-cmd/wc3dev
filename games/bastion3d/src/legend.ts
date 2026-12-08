@@ -1,4 +1,5 @@
 // Legendary effects in play (data/legend.ts): who carries one, chain lightning, corpse bursts, the aura heal. No DOM.
+import { healable } from './curses.ts';
 import { LEGEND, type LegendKey } from './data/legend.ts';
 import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
@@ -64,7 +65,7 @@ export function heroShotLanded(i: number): void {
 
 /** Soldier s fired inside the hero's aura: a watchman's cloak heals it. */
 export function auraShot(s: Soldier): void {
-  if (legendOn('cloak')) s.hp = Math.min(s.def.hp, s.hp + LEGEND.cloak.heal);
+  if (legendOn('cloak') && healable(s)) s.hp = Math.min(s.def.hp, s.hp + LEGEND.cloak.heal);
 }
 
 /** End of a step: queued corpse bursts go off (their kills do not chain), dawn's ward runs down. */

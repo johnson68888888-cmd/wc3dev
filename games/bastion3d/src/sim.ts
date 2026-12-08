@@ -2,6 +2,7 @@
 import { type Recorded, replayer } from '@wc3dev/core';
 import { bUpdate } from './building-step.ts';
 import { CMD, type Cmd } from './commands.ts';
+import { curseStep } from './curses.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { FLOW_DEF } from './data/zombies.ts';
 import { EV } from './events.ts';
@@ -39,6 +40,7 @@ export function simStep(dt: number): void {
   stepProjs(dt);
   lootStep();
   legendStep(dt);
+  curseStep(dt);
   setStep();
 }
 

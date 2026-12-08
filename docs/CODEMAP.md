@@ -296,11 +296,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/forge.ts` forge numbers: materials (MATS), salvage yields, upgrade costs and odds, reroll cost.
 - `games/bastion3d/src/data/legacy.ts` legacy numbers (LEGACY): shards per game, vault slots, heirloom level; legacy talents (TREE).
 - `games/bastion3d/src/data/stones.ts` soul stones (STONE): kinds and bonuses; sources, fusing, socket odds (STONES).
+- `games/bastion3d/src/data/curses.ts` curses (CURSE: thirst, bleed) and cursed-gear numbers (CURSED: odds, mult, purify).
 - `games/bastion3d/src/data/affixes.ts` gear affixes (AFFIX) and their roll, stat caps, gear bases (GEAR) and affix pools per kind.
 - `games/bastion3d/src/data/loot.ts` drop sources (LOOT_SRC: chance, count, level bonus, quality odds), zombie sources, LOOT rules.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
-- `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend, set, forge, stone and legacy rules match their data tables.
+- `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend, set, forge, curse, stone and legacy rules match their data tables.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: GPU skeletal gaits for crowdPosition and multi-surface PBR shading (cloth, skin, glow, metal, leather).
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
 - `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
@@ -325,6 +326,9 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/tree.ts` legacy talents in play: what each adds in this game (treeBonus).
 - `games/bastion3d/src/stones.ts` soul stones in play: stock, stones from great kills and fused shards, turning a socket, bonus per kind.
 - `games/bastion3d/src/stones.test.ts` Vitest: socket odds, stone sources and fusing, socket turning, kinds not stacking, salvage returns.
+- `games/bastion3d/src/curse-roll.ts` rolling a curse onto a purple / orange drop and scaling cursed affixes.
+- `games/bastion3d/src/curses.ts` cursed gear in play: healable (thirst), the bleed drain per step, purifying for gold.
+- `games/bastion3d/src/curses.test.ts` Vitest: curse odds and names, cursed gear stuck, thirst and bleed, purifying.
 - `games/bastion3d/src/loot-view.ts` gear on the ground: a gem per item and a light pillar in its quality's colour and height.
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items (shop items and gear).
 - `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura.
