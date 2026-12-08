@@ -1,4 +1,4 @@
-// Zombie crowd geometry: walker and runner figures, plus every variant's full / far / distant LOD (ZGEO).
+// Zombie crowd geometry: walker and runner figures, plus every variant's full / far / distant / farthest LOD (ZGEO).
 
 import { FIG_COL, type Figure, figureGeo } from '@wc3dev/figure';
 import type { Rgb } from '@wc3dev/procgeo';
@@ -85,8 +85,13 @@ const runnerB = (F: Figure): void => {
   F.leg(-1, { col: ZK.pants2, skin: sk, pants: 'torn', boot: null, r: 0.92, seed: 16 });
 };
 /** Zombie variants per type (walker, runner, fatty): the common looks first (picked by Z.vr), then the ranked ones
- *  (ZVAR_RANK); full, far-LOD and distant-LOD geometry each. */
-export const ZGEO: { hi: THREE.BufferGeometry; lo: THREE.BufferGeometry; lo2: THREE.BufferGeometry }[][] = [
+ *  (ZVAR_RANK); full, far, distant and farthest LOD geometry each. */
+export const ZGEO: {
+  hi: THREE.BufferGeometry;
+  lo: THREE.BufferGeometry;
+  lo2: THREE.BufferGeometry;
+  lo3: THREE.BufferGeometry;
+}[][] = [
   [walkerA, walkerB, walkerLeader],
   [runnerB, runnerElite],
   [fattyB, fattyLeader, fattyChampion],
@@ -95,6 +100,7 @@ export const ZGEO: { hi: THREE.BufferGeometry; lo: THREE.BufferGeometry; lo2: TH
     hi: figureGeo(b, { lump: 0.08 }),
     lo: figureGeo(b, { lod: 1, lump: 0.08 }),
     lo2: figureGeo(b, { lod: 2, lump: 0.08 }),
+    lo3: figureGeo(b, { lod: 3, lump: 0.08 }),
   })),
 );
 /** Common variants per type. */

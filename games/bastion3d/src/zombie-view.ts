@@ -1,4 +1,4 @@
-// Zombie view: instanced crowds (near / far LOD), blob shadows and health bars.
+// Zombie view: instanced crowds (near / far / distant / farthest LOD), blob shadows and health bars.
 
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, type CrowdOpts, FIG_PIV } from '@wc3dev/figure';
@@ -56,14 +56,15 @@ const crowd = (geo: THREE.BufferGeometry, t: number, max: number, opts: CrowdOpt
 };
 // near zombies cast shadows with the far LOD geometry
 const zCrowds = ZGEO.map((vs, t) => vs.map((v) => crowd(v.hi, t, ZV.near[t], { shadow: v.lo })));
-// far and distant LODs: low-poly, no shadow casting
-const lo = (key: 'lo' | 'lo2'): Crowd[][] =>
+// far, distant and farthest LODs: low-poly, no shadow casting
+const lo = (key: 'lo' | 'lo2' | 'lo3'): Crowd[][] =>
   ZGEO.map((vs, t) => vs.map((v) => crowd(v[key], t, [MAXZ, ...ZV.far][t], { shadow: false })));
 const zCrowdsLo = lo('lo');
 const zCrowdsLo2 = lo('lo2');
-const allCrowds = [zCrowds, zCrowdsLo, zCrowdsLo2].flat(2);
+const zCrowdsLo3 = lo('lo3');
+const allCrowds = [zCrowds, zCrowdsLo, zCrowdsLo2, zCrowdsLo3].flat(2);
 /** Per-frame view numbers shared by the per-zombie draw (no closure per frame). */
-const fv = { a: 1, lag: 0, near2: 0, far2: 0, cx: 0, cy2: 0, cz: 0 };
+const fv = { a: 1, lag: 0, near2: 0, far2: 0, far3: 0, cx: 0, cy2: 0, cz: 0 };
 
 /** `a` = loop.alpha: 0 shows the previous step, 1 the current one; timers lag by the same amount. */
 export function zRender(a: number): void {
@@ -72,6 +73,7 @@ export function zRender(a: number): void {
   // LOD radii shrink with the detail level, like the forest LOD
   fv.near2 = (CROWD_LOD.zombieNear * detail.lod) ** 2;
   fv.far2 = (CROWD_LOD.zombieFar * detail.lod) ** 2;
+  fv.far3 = (CROWD_LOD.zombieFarthest * detail.lod) ** 2;
   fv.cx = camera.position.x;
   fv.cy2 = camera.position.y ** 2 * CAM_Y;
   fv.cz = camera.position.z;
@@ -80,8 +82,9 @@ export function zRender(a: number): void {
   for (const c of allCrowds) c.end();
 }
 
-/** Near crowd while it has room, then far, then distant, by (height-weighted) distance to the camera. */
+/** Near crowd while it has room, then far, distant and farthest, by (height-weighted) distance to the camera. */
 function pickCrowd(type: number, v: number, d2: number): Crowd {
+  if (d2 > fv.far3) return zCrowdsLo3[type][v];
   if (d2 > fv.far2) return zCrowdsLo2[type][v];
   const near = zCrowds[type][v];
   return d2 > fv.near2 || near.n >= near.max ? zCrowdsLo[type][v] : near;

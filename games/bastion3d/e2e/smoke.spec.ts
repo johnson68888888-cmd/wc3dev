@@ -58,7 +58,7 @@ function buildSiege(page: Page): Promise<number> {
   });
 }
 
-/** n more zombies in a 30–80 m ring around the camp, all in front of the camera at some distance (all three LODs). */
+/** n more zombies in a 30–80 m ring around the camp, all in front of the camera at some distance (all four LODs). */
 function addHorde(page: Page, n: number): Promise<number> {
   return page.evaluate((n) => {
     const D = (window as unknown as { __dbg: SiegeDbg }).__dbg;

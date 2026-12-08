@@ -29,5 +29,5 @@ test('elites, champions and every camp leader have a ranked figure of their own 
 test('ranked figures stay within 1.75x the triangles of their type common look, per LOD', () => {
   for (const [type, vs] of ZGEO.entries())
     for (const v of vs.slice(ZVAR_COMMON[type]))
-      for (const k of ['hi', 'lo', 'lo2'] as const) expect(tris(v[k])).toBeLessThan(tris(vs[0][k]) * 1.75);
+      for (const k of ['hi', 'lo', 'lo2', 'lo3'] as const) expect(tris(v[k])).toBeLessThan(tris(vs[0][k]) * 1.75);
 });

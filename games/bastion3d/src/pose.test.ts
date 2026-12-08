@@ -60,7 +60,7 @@ describe('hero cast poses', () => {
 });
 
 describe('LOD budgets', () => {
-  it('keeps soldier LOD 1 shadow proxies and common zombie LOD 1 / 2 cheap (ranked: crowd-variants.test)', () => {
+  it('keeps soldier LOD 1 shadow proxies and common zombie LOD 1 / 2 / 3 cheap (ranked: crowd-variants.test)', () => {
     for (const [hi, lo] of [
       [rangerGeo, rangerLo],
       [sniperGeo, sniperLo],
@@ -73,6 +73,7 @@ describe('LOD budgets', () => {
       for (const v of vs.slice(0, ZVAR_COMMON[type])) {
         expect(triCount(v.lo)).toBeLessThan(1600);
         expect(triCount(v.lo2)).toBeLessThan(850);
+        expect(triCount(v.lo3)).toBeLessThan(260);
       }
     }
   });
