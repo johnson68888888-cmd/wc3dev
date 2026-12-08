@@ -2,6 +2,7 @@
 // wandering base plus gusts, from its own seeded stream. weather-view.ts steps it and feeds the shader uniforms.
 import { type Rng, rngStream } from '@wc3dev/core';
 import type { WindVel } from '@wc3dev/render';
+import { WATER_LOOK } from './data/terrain.ts';
 import { WIND_STATE, type WindMood } from './data/weather.ts';
 
 const S = WIND_STATE;
@@ -15,6 +16,8 @@ export class WindState implements WindVel {
   /** Velocity on the ground plane, m/s. */
   x = 0;
   z = 0;
+  /** Water ripple clock, s: advances faster in wind, so a gust changes its speed, never its phase. */
+  waterT = 0;
   private rnd: Rng = rngStream(0, 'wind');
   private mood: WindMood = S.weather.clear;
   private turnRate = 0;
@@ -39,6 +42,7 @@ export class WindState implements WindVel {
     this.baseWait = this.span(S.baseEvery);
     this.gust = this.gustGoal = 0;
     this.gustWait = this.span(this.mood.gap);
+    this.waterT = 0;
     this.apply();
   }
 
@@ -67,6 +71,7 @@ export class WindState implements WindVel {
       if (this.gust >= this.gustGoal) this.gustGoal = 0;
     } else this.gust = Math.max(0, this.gust - S.decay * dt);
     this.apply();
+    this.waterT += dt * (1 + WATER_LOOK.windRate * this.amp);
   }
 
   private apply(): void {

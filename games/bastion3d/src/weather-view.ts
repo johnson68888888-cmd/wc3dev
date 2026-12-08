@@ -48,6 +48,7 @@ export function weatherStep(dt: number): void {
   wind.step(dt);
   GU.uWindDir.value.set(Math.cos(wind.dir), Math.sin(wind.dir));
   GU.uWindAmp.value = wind.amp;
+  GU.uWaterT.value = wind.waterT;
   const w = WEATHER_LOOK[MAP.weather];
   const f = w.fall && falls.get(w.fall);
   if (f && w.fall) f.centre.set(CAM.tx, groundY(CAM.tx, CAM.tz) + w.fall.box[1] / 2, CAM.tz);
