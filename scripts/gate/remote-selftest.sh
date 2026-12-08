@@ -3,7 +3,7 @@
 #
 #   GATE_REMOTE=<name=ssh,… (two or more)> bash scripts/gate/remote-selftest.sh
 #
-# Executor side uses its own base /var/tmp/cards-gate-wc3dev-selftest (real slots and caches untouched); local state in
+# Executor side uses its own base /var/tmp/wc3dev-gate-selftest (real slots and caches untouched); local state in
 # a temp dir; both removed at the end. Covers: unset GATE_REMOTE runs locally; executor run returns output and rc as is;
 # all hosts down → REMOTE_FALLBACK (rc 75 with GATE_REMOTE_FALLBACK=fail); loadavg over the limit → next host / fallback;
 # load-based pick with pins; Node mismatch → error with the fix + fallback; no leftovers; cache/slot-dir cleanup.
@@ -12,7 +12,7 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
 R=$ROOT/scripts/gate/remote.sh
-TB=/var/tmp/cards-gate-wc3dev-selftest
+TB=/var/tmp/wc3dev-gate-selftest
 T=$(mktemp -d)
 step=0 total=8
 names=() sshs=()

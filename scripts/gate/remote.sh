@@ -18,7 +18,7 @@
 #    keeps the pin unless the pin was rotational. Unreachable hosts are marked down.<name> and skipped for 10 min.
 #    All busy: wait up to GATE_REMOTE_WAIT s (default 0). Local state: GATE_REMOTE_STATE
 #    (default ~/.cache/wc3dev-gate-remote). stderr gets `gate-remote: picked <host>(<why>): <scores>`.
-#  2 Slot: $BASE/slots/<n> on the executor (BASE = GATE_REMOTE_BASE, default /var/tmp/cards-gate-wc3dev).
+#  2 Slot: $BASE/slots/<n> on the executor (BASE = GATE_REMOTE_BASE, default /var/tmp/wc3dev-gate).
 #    GATE_REMOTE_SLOTS per machine (default auto = cores/4, min 1), counted machine-wide with other projects:
 #    used = ours + live holders matched by GATE_REMOTE_PEER_GLOB (gocdn/gomon bases). Busy (try next host): machine
 #    slots full; another card holds a resource lock (/var/tmp/cards-locks); loadavg > GATE_REMOTE_MAXLOAD
@@ -53,8 +53,8 @@
 { # whole file in braces: safe against in-place edits while running
 set -uo pipefail
 
-BASE=${GATE_REMOTE_BASE:-/var/tmp/cards-gate-wc3dev}
-PEER_GLOB=${GATE_REMOTE_PEER_GLOB:-/var/tmp/*-gate/slots/* /var/tmp/cards-gate-*/slots/*}
+BASE=${GATE_REMOTE_BASE:-/var/tmp/wc3dev-gate}
+PEER_GLOB=${GATE_REMOTE_PEER_GLOB:-/var/tmp/*-gate/slots/*}
 CARDLOCKS=${GATE_REMOTE_CARDLOCKS:-/var/tmp/cards-locks}
 LEASE=600 # seconds from acquire to run (the sync window)
 IMGREPO=wc3dev-gate

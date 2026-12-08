@@ -3,8 +3,8 @@
 #
 #   bash scripts/gate/remote-sched-selftest.sh
 #
-# Each fake executor = two bases under $T/h/<name>/: cards-gate-wc3dev (ours) and gocdn-gate (a peer project); the peer
-# glob covers both shapes (ours must be skipped). Slot holders are a live sleep or a dead pid; loadavg via
+# Each fake executor = two bases under $T/h/<name>/: wc3dev-gate (ours) and gocdn-gate (a peer project); the peer
+# glob also matches ours (must be skipped). Slot holders are a live sleep or a dead pid; loadavg via
 # $BASE/loadavg.override. PATH gets a fake ssh (swaps BASE per host and runs the remote part locally; `__agent run`
 # answers FAKE_RUN rc=0) and no-op docker/rsync.
 # Covers: (0) empty GATE_REMOTE runs locally, Dockerfile Playwright = package-lock; (1) free slots counted machine-wide;
@@ -17,7 +17,7 @@ R=$ROOT/scripts/gate/remote.sh
 T=$(mktemp -d)
 step=0 total=19
 HOLD=''
-OWN=cards-gate-wc3dev
+OWN=wc3dev-gate
 
 fail() { echo "FAIL: $*" >&2; echo "REMOTE_SCHED_FAIL"; exit 1; }
 ok() { step=$((step + 1)); echo "PROGRESS $step/$total ok: $*"; }
@@ -46,7 +46,7 @@ cat > "$T/bin/ssh" << EOF
 while [ \$# -gt 0 ]; do case \$1 in -o) shift 2 ;; -*) shift ;; *) break ;; esac; done
 hn=\${1#*@}
 shift
-export GATE_REMOTE_BASE="\$SCHED_T/h/\$hn/$OWN" GATE_REMOTE_PEER_GLOB="\$SCHED_T/h/\$hn/*-gate/slots/* \$SCHED_T/h/\$hn/cards-gate-*/slots/*"
+export GATE_REMOTE_BASE="\$SCHED_T/h/\$hn/$OWN" GATE_REMOTE_PEER_GLOB="\$SCHED_T/h/\$hn/*-gate/slots/*"
 case "\$*" in *" __agent run "*) echo FAKE_RUN; exit 0 ;; esac
 [ ! -d "\$SCHED_T/h/\$hn/hang" ] || exec sleep 30
 exec bash -c "\$*"
@@ -75,7 +75,7 @@ slot() { # <name> <base> <n> <card> [pid]: put a slot file (holder alive by defa
   echo "selftest-$2-$3 pid ${5:-$HOLD} $4" > "$T/h/$1/$2/slots/$3"
 }
 agent() { # <name> <subcommand> [args…]: run the remote side on a fake executor; last stdout line to $T/last
-  GATE_REMOTE_BASE="$T/h/$1/$OWN" GATE_REMOTE_PEER_GLOB="$T/h/$1/*-gate/slots/* $T/h/$1/cards-gate-*/slots/*" \
+  GATE_REMOTE_BASE="$T/h/$1/$OWN" GATE_REMOTE_PEER_GLOB="$T/h/$1/*-gate/slots/*" \
     bash "$R" __agent "${@:2}" > "$T/agent.out" 2> "$T/agent.err"
   tail -n 1 "$T/agent.out" > "$T/last"
 }
