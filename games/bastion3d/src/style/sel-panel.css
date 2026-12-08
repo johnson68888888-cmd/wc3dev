@@ -239,11 +239,6 @@
     color: var(--gold);
   }
 }
-#sel :is(.sk, .inv .slot) .cd {
-  position: absolute;
-  inset: 0 0 auto;
-  background: rgb(0 0 0 / 0.6);
-}
 /* the hero's skills under the xp bar: level badge, cooldown shade from the top */
 #sel .skills {
   display: flex;

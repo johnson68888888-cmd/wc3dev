@@ -19,6 +19,8 @@ export type CardCmd = {
   /** the cost is more than the treasury holds (shown red) */
   poor?: boolean;
   disabled?: boolean;
+  /** progress or cooldown still to run, and its full length (seconds); shown as a sweep over the button */
+  sweep?: { left: number; total: number };
   /** lit: the order being aimed, the building being placed */
   on?: boolean;
   /** extra data-* attributes */

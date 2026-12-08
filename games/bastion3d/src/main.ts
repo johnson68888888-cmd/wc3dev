@@ -6,6 +6,7 @@ import './style/bottom.css';
 import './style/sel-panel.css';
 import './style/subgroup.css';
 import './style/card.css';
+import './style/cooldown.css';
 import './style/overlays.css';
 import './style/legacy.css';
 import './style/lobby.css';

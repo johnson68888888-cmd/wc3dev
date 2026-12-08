@@ -1,0 +1,14 @@
+/* CooldownSweep (hud/cooldown.tsx): a clockwise shade for the share still to run, --cd 0..1, seconds in the middle. */
+.cd {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: conic-gradient(from 0deg, transparent calc((1 - var(--cd)) * 1turn), rgb(0 0 0 / 0.6) 0);
+  & b {
+    font: 600 11px var(--f-mono);
+    color: var(--bone);
+    text-shadow: 0 0 2px #000;
+  }
+}
