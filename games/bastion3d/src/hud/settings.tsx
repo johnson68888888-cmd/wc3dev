@@ -3,7 +3,7 @@ import { signal } from '@preact/signals';
 import { Fragment, type JSX } from 'preact';
 import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
-import { CAM_SPEEDS, GFX, HP_BARS, UI_SCALES, VOLUME_STEP, VOLUMES } from '../data/settings.ts';
+import { CAM_SPEEDS, GFX, HP_BARS, UI_SCALES, VOLUME_STEP, VOLUMES, WEATHER_DENSITY } from '../data/settings.ts';
 import { hintsReset } from '../hints.ts';
 import { pal } from '../palette.ts';
 import { PREFS, type Prefs, setPref } from '../prefs.ts';
@@ -131,6 +131,13 @@ function UiTab(): JSX.Element {
       />
       <p class="note">镜头速度影响按键、屏幕边缘平移和滚轮缩放；触屏拖动和双指缩放始终跟手。</p>
       <Pick name="hpBars" label="血条" rows={HP_BARS} now={PREFS.hpBars} set={(v) => setPref('hpBars', v)} />
+      <Pick
+        name="weatherDensity"
+        label="雨雪密度"
+        rows={WEATHER_DENSITY}
+        now={PREFS.weatherDensity}
+        set={(v) => setPref('weatherDensity', v)}
+      />
       <Pick
         name="palette"
         label="色盲配色"

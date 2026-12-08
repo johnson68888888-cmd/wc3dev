@@ -10,6 +10,7 @@ import { G } from './game-state.ts';
 import { MAP } from './grid.ts';
 import { groundY } from './heights.ts';
 import { nightSnap } from './night-view.ts';
+import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { Snd } from './sound.ts';
 import { Storm } from './storm.ts';
@@ -34,7 +35,7 @@ let flickerPower = 0;
 /** Sets the map's weather and biome (after genMap). */
 export function weatherBuild(): void {
   const w = WEATHER_LOOK[MAP.weather];
-  for (const [look, f] of falls) f.show(look === w.fall ? 1 : 0);
+  for (const [look, f] of falls) f.show(look === w.fall ? PREFS.weatherDensity : 0);
   GU.uWet.value = w.wet;
   GU.uSnow.value = MAP.biome === 'snow' ? 1 : 0;
   Snd.setWeather(MAP.weather);
@@ -52,6 +53,7 @@ export function weatherStep(dt: number): void {
   GU.uWaterT.value = wind.waterT;
   const w = WEATHER_LOOK[MAP.weather];
   const f = w.fall && falls.get(w.fall);
+  if (f && w.fall) f.show(PREFS.weatherDensity);
   if (f && w.fall) f.centre.set(CAM.tx, groundY(CAM.tx, CAM.tz) + w.fall.box[1] / 2, CAM.tz);
   bolt.step(dt);
   if (!storm || NO_DRAW || !Snd.on) return;
