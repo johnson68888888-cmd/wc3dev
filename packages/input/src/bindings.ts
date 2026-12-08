@@ -16,9 +16,6 @@ export function indexBindings(bindings: Bindings): Map<Trigger, string[]> {
   return out;
 }
 
-/** Shared empty list for unbound actions (held() must not allocate). */
-export const NO_CODES: readonly string[] = Object.freeze([]);
-
 /** action -> KeyboardEvent.code values, for `held()` (Ctrl+ keys are presses only, never held). */
 export function keyCodes(bindings: Bindings): Map<string, readonly string[]> {
   const out = new Map<string, readonly string[]>();
@@ -44,8 +41,8 @@ export function keySlots(codes: ReadonlyMap<string, readonly string[]>): KeySlot
   const byAction = new Map<string, readonly number[]>();
   for (const [action, list] of codes) {
     const slots = list.map((c) => {
-      let n = slot.get(c);
-      if (n === undefined) slot.set(c, (n = slot.size));
+      const n = slot.get(c) ?? slot.size;
+      slot.set(c, n);
       return n;
     });
     byAction.set(action, Object.freeze(slots));
