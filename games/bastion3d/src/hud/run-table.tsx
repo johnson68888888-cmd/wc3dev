@@ -4,6 +4,7 @@ import { WAVES } from '../data/game.ts';
 import { QUALITY } from '../data/quality.ts';
 import { bestScore } from '../prefs.ts';
 import { gradeOf, RS, RUN, SRC } from '../run-stats.ts';
+import { compact } from './format.ts';
 import { endScore } from './state.ts';
 
 const KILL_ROWS: readonly [number, string][] = [
@@ -14,7 +15,6 @@ const KILL_ROWS: readonly [number, string][] = [
   [SRC.skill, '技能'],
   [SRC.other, '其他'],
 ];
-const n = (v: number): string => Math.round(v).toLocaleString('en-US');
 
 export function RunTable(): JSX.Element | null {
   const sc = endScore.value;
@@ -25,15 +25,15 @@ export function RunTable(): JSX.Element | null {
     [
       '击杀',
       KILL_ROWS.filter(([s]) => RUN[s] > 0)
-        .map(([s, name]) => `${name} ${n(RUN[s])}`)
+        .map(([s, name]) => `${name} ${compact(RUN[s])}`)
         .join(' · ') || '无',
     ],
-    ['英雄伤害', `造成 ${n(RUN[RS.dealt])} · 承受 ${n(RUN[RS.taken])}`],
-    ['金币', `获得 ${n(RUN[RS.goldIn])} · 花费 ${n(RUN[RS.goldOut])}`],
-    ['木材', `获得 ${n(RUN[RS.woodIn])} · 花费 ${n(RUN[RS.woodOut])}`],
-    ['建筑', `建成 ${n(RUN[RS.built])} · 损失 ${n(RUN[RS.lost])}`],
+    ['英雄伤害', `造成 ${compact(RUN[RS.dealt])} · 承受 ${compact(RUN[RS.taken])}`],
+    ['金币', `获得 ${compact(RUN[RS.goldIn])} · 花费 ${compact(RUN[RS.goldOut])}`],
+    ['木材', `获得 ${compact(RUN[RS.woodIn])} · 花费 ${compact(RUN[RS.woodOut])}`],
+    ['建筑', `建成 ${compact(RUN[RS.built])} · 损失 ${compact(RUN[RS.lost])}`],
     ['装备掉落', items.map((q) => `${q.name} ${q.k}`).join(' · ') || '无'],
-    ['人口峰值', n(RUN[RS.peakPop])],
+    ['人口峰值', compact(RUN[RS.peakPop])],
     ['漏怪', leaks.map((l) => `${l.w ? `第 ${l.w} 波` : '开局'} ${l.k}`).join(' · ') || '无'],
   ];
   return (

@@ -1,0 +1,29 @@
+// Shared HUD number and time formatters: compact counts (1.2k), m:ss clocks, explicitly signed amounts.
+
+const UNITS = ['', 'k', 'M', 'B'] as const;
+
+/** Rounded count; from 1000 up one decimal with a unit suffix (1.2k, 3.4M), no trailing ".0". */
+export function compact(v: number): string {
+  const sign = v < 0 ? '-' : '';
+  let a = Math.abs(v);
+  if (a < 1000) return `${sign}${Math.round(a)}`;
+  let u = 0;
+  while (a >= 1000 && u < UNITS.length - 1) {
+    a /= 1000;
+    u++;
+  }
+  const s = a.toFixed(1);
+  return `${sign}${s.endsWith('.0') ? s.slice(0, -2) : s}${UNITS[u]}`;
+}
+
+/** m:ss of whole seconds (fractions dropped; negative counts as 0). */
+export function mmss(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Compact amount with an explicit sign: +1.2k, -35, 0. */
+export function signed(v: number): string {
+  const r = compact(v);
+  return v > 0 && r !== '0' ? `+${r}` : r;
+}
