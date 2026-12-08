@@ -1,4 +1,5 @@
-// Tests: grid hash equals brute force via each and gather (examples plus seeded property tests: clamping, limit, NaN, nesting).
+// Tests: grid hash equals brute force via each and gather (examples plus seeded property tests: clamping, limit, NaN,
+// nesting).
 import { expect, it } from 'vitest';
 import { rng } from './math.ts';
 import { createGridHash, type GridHash } from './spatial-hash.ts';
