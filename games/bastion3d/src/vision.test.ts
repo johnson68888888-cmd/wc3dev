@@ -10,7 +10,7 @@ import { NIGHT } from './data/night.ts';
 import { UDEF } from './data/units.ts';
 import { newGame } from './game.ts';
 import { G, sight } from './game-state.ts';
-import { HALF } from './grid.ts';
+import { CELL, gBlock, gLevel, HALF, N } from './grid.ts';
 import { loadGame, saveGame } from './save.ts';
 import { SIM_HZ } from './sim.ts';
 import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
@@ -21,10 +21,25 @@ import { Z, ZSTATE, zSpawn } from './zombies.ts';
 const C = VISION.cell;
 /** World x / z of vision cell column (or row) k's centre. */
 const centre = (k: number): number => (k + 0.5) * C - HALF;
-/** A ranger alone on a vision cell centre far east of the camp; returns its column. */
+/** Frees the map (no trees, buildings or cliffs) within r m of (x, z), so sight is a plain disc there. */
+function openGround(x: number, z: number, r: number): void {
+  for (let dz = -r; dz <= r; dz++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const ix = Math.floor(x + dx + HALF);
+      const iz = Math.floor(z + dz + HALF);
+      if (ix < 0 || iz < 0 || ix >= N || iz >= N) continue;
+      const c = iz * N + ix;
+      if (gBlock[c] !== CELL.water) gBlock[c] = CELL.free;
+      gLevel[c] = 0;
+    }
+  }
+}
+
+/** A ranger alone on a vision cell centre far east of the camp, on open ground; returns its column. */
 function loneRanger(): number {
   freshGame(true);
   const k = Math.floor((HALF + 50) / C);
+  openGround(centre(k), centre(Math.floor(HALF / C)), 30);
   uSpawn('ranger', centre(k), centre(Math.floor(HALF / C)));
   return k;
 }
@@ -101,6 +116,13 @@ function ring(b: Building): boolean[] {
 
 test('at night lit buildings (brazier, cc, a burning house) keep full sight; an intact house shrinks', () => {
   freshGame(true);
+  for (const [x, z] of [
+    [45, 0],
+    [-45, 0],
+    [0, 45],
+    [0, -45],
+  ])
+    openGround(x, z, 26);
   const at = (key: BuildingKey, x: number, z: number): Building => placeBuilding(key, ...freeNearFp(key, x, z), true);
   const brazier = at('brazier', 45, 0);
   const cc = at('cc', -45, 0);
@@ -147,4 +169,63 @@ test('the 3D view hides zombies, corpses included, only out of sight and only wi
   newGame(1, 1, { ...DEFAULT_MAP, fog: 'off' });
   const edge = zSpawn(0, HALF - 2, 0);
   expect(zHiddenByFog(edge)).toBe(false);
+});
+
+/** Line-of-sight scene: a lone ranger on open ground and a 1 m wall of `kind` 5 m east of it, 12 m long.
+ *  Returns the ranger's z and the vision column of its cell. */
+function wallScene(kind: number, level: number, rangerLevel = 0): { k: number; z: number } {
+  const k = loneRanger();
+  const z = SOL.find((s) => s.alive)?.z ?? 0;
+  const x = centre(k);
+  for (let dz = -14; dz <= 14; dz++) {
+    for (let dx = -8; dx <= 16; dx++) {
+      const c = Math.floor(z + dz + HALF) * N + Math.floor(x + dx + HALF);
+      gBlock[c] = dx === 5 && Math.abs(dz) <= 6 ? kind : CELL.free;
+      gLevel[c] = dx === 5 && Math.abs(dz) <= 6 ? level : rangerLevel;
+    }
+  }
+  visionUpdate();
+  return { k, z };
+}
+
+test('open ground: the whole sight disc is seen', () => {
+  const { k, z } = wallScene(CELL.free, 0);
+  expect(inSight(centre(k + 3), z)).toBe(true);
+});
+
+test('a cliff above the source hides the cells behind it; the wall itself and the sides stay visible', () => {
+  const { k, z } = wallScene(CELL.cliff, 1);
+  expect(inSight(centre(k + 3), z)).toBe(false);
+  expect(inSight(centre(k + 1), z)).toBe(true);
+  expect(inSight(centre(k + 2), z + 3 * C)).toBe(true); // past the wall's end
+});
+
+test('a cliff at the source level does not block (high ground sees across its own rim)', () => {
+  const { k, z } = wallScene(CELL.cliff, 1, 1);
+  expect(inSight(centre(k + 3), z)).toBe(true);
+});
+
+test('trees and buildings block sight', () => {
+  for (const kind of [CELL.tree, CELL.building]) {
+    const { k, z } = wallScene(kind, 0);
+    expect(inSight(centre(k + 3), z), `kind ${kind}`).toBe(false);
+    expect(inSight(centre(k + 1), z), `kind ${kind}`).toBe(true);
+  }
+});
+
+test('a building sees out of its own footprint', () => {
+  freshGame(true);
+  const b = placeBuilding('tower', ...freeNearFp('tower', 45, 0), true);
+  visionUpdate();
+  const far = Math.floor(b.def.sight / C) - 1;
+  expect(inSight(b.x + far * C, b.z)).toBe(true);
+  expect(inSight(b.x, b.z + far * C)).toBe(true);
+});
+
+test('save / load keeps line-of-sight results (grid saved as is)', () => {
+  const { k, z } = wallScene(CELL.cliff, 1);
+  const s = saveGame();
+  loadGame(s);
+  expect(inSight(centre(k + 3), z)).toBe(false);
+  expect(inSight(centre(k + 1), z)).toBe(true);
 });
