@@ -1,7 +1,16 @@
 // Vitest: threat -> soundtrack mood: score from the data table, enter / exit hysteresis, minimum holds, overrides.
+import { rng } from '@wc3dev/core';
 import { describe, expect, it } from 'vitest';
 import { MOOD } from './data/music.ts';
-import { freshMoodState, type MoodInput, moodStep, threatScore } from './music-mood.ts';
+import {
+  freshMoodState,
+  type MoodInput,
+  moodStep,
+  NEAR_CELL,
+  type NearResult,
+  nearBase,
+  threatScore,
+} from './music-mood.ts';
 
 const calm = (): MoodInput => ({ over: false, boss: false, night: false, near: 0, waveOn: false, heroHp: 1 });
 const crowd = (): MoodInput => ({ ...calm(), near: Math.ceil(MOOD.enter / MOOD.perZombie) });
@@ -60,5 +69,72 @@ describe('moodStep', () => {
     moodStep(st, crowd(), 500);
     expect(moodStep(st, calm(), 0)).toBe('tense');
     expect(moodStep(st, calm(), MOOD.holdTense)).toBe('calm');
+  });
+});
+
+const HALF = 96;
+const COLS = (2 * HALF) / NEAR_CELL;
+const NZ = 3000;
+const NB = 40;
+const ACTIVE = 1;
+const DYING = 2;
+const rnd = rng(7);
+const span = (half: number): number => (rnd() - 0.5) * 2 * half;
+const bx = Float32Array.from({ length: NB }, () => span(HALF - 10));
+const bz = Float32Array.from({ length: NB }, () => span(HALF - 10));
+const zx = Float32Array.from({ length: NZ }, () => span(HALF * 0.999));
+const zz = Float32Array.from({ length: NZ }, () => span(HALF * 0.999));
+const zs = Uint8Array.from({ length: NZ }, () => (rnd() < 0.8 ? ACTIVE : rnd() < 0.5 ? 0 : DYING));
+
+function runNear(wave: ArrayLike<number> = new Uint8Array(NZ)): NearResult {
+  const out: NearResult = { near: 0, waveOn: true };
+  nearBase(new Uint8Array(COLS * COLS), COLS, HALF, MOOD.radius, bx, bz, NB, zx, zz, zs, wave, NZ, ACTIVE, DYING, out);
+  return out;
+}
+
+/** active zombies for which `within(dx, dz)` holds against some building, the offset taken by `off` */
+function bruteNear(off: (a: number, b: number) => number, within: (dx: number, dz: number) => boolean): number {
+  let n = 0;
+  for (let i = 0; i < NZ; i++) {
+    if (zs[i] !== ACTIVE) continue;
+    for (let b = 0; b < NB; b++) {
+      if (within(off(zx[i], bx[b]), off(zz[i], bz[b]))) {
+        n++;
+        break;
+      }
+    }
+  }
+  return n;
+}
+const exact = (d: number): number =>
+  bruteNear(
+    (a, b) => a - b,
+    (dx, dz) => dx * dx + dz * dz <= d * d,
+  );
+const cellModel = (): number =>
+  bruteNear(
+    (a, b) => Math.floor((a + HALF) / NEAR_CELL) - Math.floor((b + HALF) / NEAR_CELL),
+    (dx, dz) => dx * dx + dz * dz <= (MOOD.radius / NEAR_CELL) ** 2,
+  );
+
+describe('nearBase (coarse grid count)', () => {
+  it('equals the cell-model brute force exactly', () => {
+    expect(runNear().near).toBe(cellModel());
+    expect(runNear().near).toBeGreaterThan(100);
+  });
+
+  it('stays within one cell diagonal of the exact distance count', () => {
+    const slack = Math.SQRT2 * NEAR_CELL;
+    expect(runNear().near).toBeGreaterThanOrEqual(exact(MOOD.radius - slack));
+    expect(runNear().near).toBeLessThanOrEqual(exact(MOOD.radius + slack));
+  });
+
+  it('waveOn: a live wave zombie counts, a dying one does not', () => {
+    expect(runNear().waveOn).toBe(false);
+    const wave = new Uint8Array(NZ);
+    wave[zs.indexOf(DYING)] = 1;
+    expect(runNear(wave).waveOn).toBe(false);
+    wave[zs.indexOf(ACTIVE)] = 1;
+    expect(runNear(wave).waveOn).toBe(true);
   });
 });
