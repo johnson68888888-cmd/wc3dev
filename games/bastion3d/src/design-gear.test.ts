@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { GEAR } from './data/affixes.ts';
+import { LOOT_CEREMONY } from './data/event-fx.ts';
 import { REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from './data/forge.ts';
 import { LEGACY, TREE, TREE_KEYS } from './data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
@@ -82,4 +83,9 @@ test('DESIGN.md legacy talent table matches TREE', () => {
   expect(table('局外传承')).toEqual(
     TREE_KEYS.map((k) => [TREE[k].name, TREE[k].branch, treeStep(k), TREE[k].cost.join(' / ')]),
   );
+});
+
+test('DESIGN.md loot ceremony matches LOOT_CEREMONY', () => {
+  expect(QUALITY[LOOT_CEREMONY.from].grade).toBe('史诗');
+  expect(md).toContain(`（${LOOT_CEREMONY.flashGap} 秒内只闪一次`);
 });

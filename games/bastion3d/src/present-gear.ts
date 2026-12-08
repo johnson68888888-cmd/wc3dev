@@ -1,11 +1,12 @@
-// Presentation of gear events: chain lightning, corpse bursts, forge results (salvage, upgrade, reroll).
-import { EVENT_FX, EVENT_PICK } from './data/event-fx.ts';
+// Presentation of gear events: great drops announced, chain lightning, corpse bursts, forge results.
+import { EVENT_FX, EVENT_PICK, LOOT_CEREMONY } from './data/event-fx.ts';
 import { UPGRADE } from './data/forge.ts';
 import { QUALITY } from './data/quality.ts';
 import { E } from './events.ts';
 import { type OnEvent, play } from './fx-play.ts';
+import { type Gear, gearName } from './gear.ts';
 import { matsText } from './hud/gear-text.ts';
-import { msg } from './hud/state.ts';
+import { lootBanner, msg } from './hud/state.ts';
 
 /** (x, z) turned `deg` degrees around (hx, hz). */
 export function turned(hx: number, hz: number, x: number, z: number, deg: number): [number, number] {
@@ -45,6 +46,17 @@ const reroll: OnEvent = (x, y, z) => {
   play(EVENT_FX.forge, x, y, z);
   msg('重铸完成');
 };
+
+let lastFlash = -1e9;
+let bannerId = 0;
+/** A purple, orange or set drop: its name across the screen; the screen flashes unless it flashed `flashGap` s ago. */
+export function lootAnnounce(g: Gear): void {
+  if (g.q < LOOT_CEREMONY.from && !g.set) return;
+  const now = performance.now() / 1000;
+  const flash = now - lastFlash >= LOOT_CEREMONY.flashGap;
+  if (flash) lastFlash = now;
+  lootBanner.value = { id: bannerId++, name: gearName(g), look: g.set ? 'set' : `q${g.q}`, flash };
+}
 
 /** Handlers by event kind, merged into present.ts's table. */
 export const GEAR_ON: readonly [number, OnEvent][] = [
