@@ -41,7 +41,7 @@ test('felling the same cell again, or a cell without a tree, changes nothing', (
   expect(FLOW.dirty).toBe(false);
 });
 
-test('the pine standing record takes variant and drawn scale (not t.s) from pineStanding, as the instance matrix does', () => {
+test('pine standing record takes variant and drawn scale (not t.s) from pineStanding', () => {
   const k = [1.107, 1];
   const list = [{ s: 0.9 }, { s: 1.2 }, { s: 1.05 }, { s: 0.8 }];
   const d = pineDrawn(list, k);
