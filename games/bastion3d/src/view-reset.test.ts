@@ -11,17 +11,27 @@ vi.mock('./materials.ts', async () => {
   const T = await import('three/webgpu');
   return { M: { rock: new T.MeshBasicMaterial() } };
 });
+vi.mock('./bake.ts', async () => {
+  const T = await import('three/webgpu');
+  return { TX: { blood: { alb: new T.Texture() } } };
+});
 vi.mock('./heights.ts', () => ({ groundY: () => 0 }));
 
 const T = await import('three/webgpu');
 const { scene } = await import('./render.ts');
 const { fxRubble, rubbleViewReset } = await import('./rubble-view.ts');
+const { bloodReset, fxDecal } = await import('./blood-view.ts');
 const { footprintReset, stampPrint } = await import('./footprint-view.ts');
 
 const meshes = (): InstanceType<typeof T.InstancedMesh>[] =>
   scene.children.filter((o): o is InstanceType<typeof T.InstancedMesh> => o instanceof T.InstancedMesh);
 const rubble = (): InstanceType<typeof T.InstancedMesh> => meshes().find((m) => m.castShadow) as never;
-const prints = (): InstanceType<typeof T.InstancedMesh> => meshes().find((m) => !m.castShadow) as never;
+const byOffset = (f: number): InstanceType<typeof T.InstancedMesh> =>
+  meshes().find(
+    (m) => !m.castShadow && (m.material as { polygonOffsetFactor?: number }).polygonOffsetFactor === f,
+  ) as never;
+const prints = (): InstanceType<typeof T.InstancedMesh> => byOffset(-3);
+const blood = (): InstanceType<typeof T.InstancedMesh> => byOffset(-2);
 
 test('rubbleViewReset drops every heap', () => {
   fxRubble(3, 4, 6);
@@ -44,4 +54,16 @@ test('footprintReset hides the prints and restarts the ring', () => {
   expect(prints().count).toBe(0);
   stampPrint(5, 5, 0, false);
   expect(prints().count).toBe(1);
+});
+
+test('bloodReset hides the pools and restarts the ring at slot 0', () => {
+  fxDecal(1, 1, 2);
+  fxDecal(2, 2, 2);
+  expect(blood().visible).toBe(true);
+  expect(blood().count).toBe(2);
+  bloodReset();
+  expect(blood().visible).toBe(false);
+  expect(blood().count).toBe(0);
+  fxDecal(5, 5, 2);
+  expect(blood().count).toBe(1);
 });
