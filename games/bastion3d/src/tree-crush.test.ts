@@ -4,7 +4,7 @@ import { BOSS, bossSpawned } from './boss-state.ts';
 import { BOSS_DEF as D, FELL, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { CELL, cellX, cellZ, gBlock, type Tree, trees } from './grid.ts';
+import { CELL, cellX, cellZ, fellTree, gBlock, type Tree, trees } from './grid.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { crushStep, trampleTrees } from './tree-crush.ts';
 import { uSpawn } from './units.ts';
@@ -17,6 +17,11 @@ beforeEach(() => {
 
 /** The tree's cell centre (trees keep a jittered position; the sim fells by cell). */
 const cellOf = (t: Tree): Tree => ({ ...t, x: cellX(t.c), z: cellZ(t.c) });
+/** Fells every other tree within 12 m, so only `t` falls when the boss steps up (other falls would crush the dummies). */
+function clearAround(t: Tree): void {
+  for (const o of [...trees]) if (o.c !== t.c && Math.hypot(cellX(o.c) - t.x, cellZ(o.c) - t.z) < 12) fellTree(o.c);
+  EV.clear();
+}
 const fellEvents = (): number[] => {
   const out: number[] = [];
   for (let k = 0; k < EV.n; k++) if (EV.kind[k] === E.treeFelled) out.push(k);
@@ -41,6 +46,7 @@ test('trampleTrees: trees within trampleR fall away from the boss, trees beyond 
 
 test('a landing tree crushes zombies and soldiers on its fall line only, never the boss', () => {
   const t = cellOf(trees[trees.length >> 1]);
+  clearAround(t);
   const bx = t.x - 1.5;
   const bz = t.z;
   const boss = zSpawn(ZTYPE.boss, bx, bz, true);
