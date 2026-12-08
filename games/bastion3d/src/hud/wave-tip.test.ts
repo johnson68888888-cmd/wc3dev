@@ -1,0 +1,32 @@
+// Wave plaque tip: numbers come from the wave rules, the sides line flips at twoSidesFrom.
+
+import { expect, test } from 'vitest';
+import { WAVE_DEF as W, WAVES } from '../data/game.ts';
+import { freshGame } from '../test-fixtures.ts';
+import { fatShare, runnerShare, waveHp, waveSize } from '../waves.ts';
+import { waveTipLines } from './wave-tip.ts';
+
+const pct = (x: number): string => `${Math.round(x * 100)}%`;
+
+test.each([1, 5, WAVES])('wave %i tip shows size, hp and shares from the rules', (k) => {
+  freshGame();
+  const text = waveTipLines(k).join('\n');
+  expect(text).toContain(`${waveSize(k)} 只`);
+  expect(text).toContain(`×${waveHp(k).toFixed(2)}`);
+  expect(text).toContain(`快跑者 ${pct(runnerShare(k))}`);
+  expect(text).toContain(`胖子 ${pct(fatShare(k))}`);
+});
+
+test('sides line flips at twoSidesFrom, final wave attacks from all four with the boss', () => {
+  freshGame();
+  expect(waveTipLines(W.twoSidesFrom - 1).join()).toContain('单个方向');
+  expect(waveTipLines(W.twoSidesFrom).join()).toContain('两个方向');
+  const last = waveTipLines(WAVES).join();
+  expect(last).toContain('四面');
+  expect(last).toContain('尸王');
+  expect(waveTipLines(WAVES - 1).join()).not.toContain('尸王');
+});
+
+test('after the final wave started there is no preview', () => {
+  expect(waveTipLines(WAVES + 1)).toEqual(['最终波已来袭']);
+});
