@@ -9,10 +9,13 @@ import { cardPage } from './card-pages.ts';
 import { hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { Act } from './parts.tsx';
-import { aim, hideTip, pressed, refresh, tick, tip } from './state.ts';
+import { aim, hideTip, pressed, refresh, showTip, tick } from './state.ts';
 
-function showTip(c: CardCmd, e: PointerEvent): void {
-  if (e.pointerType !== 'mouse') return;
+function cmdTip(c: CardCmd, e: PointerEvent): void {
+  if (c.item) {
+    showTip({ item: c.item }, e);
+    return;
+  }
   const body = (
     <>
       <b>{c.name}</b>
@@ -21,7 +24,7 @@ function showTip(c: CardCmd, e: PointerEvent): void {
       {c.tip && <div>{c.tip}</div>}
     </>
   );
-  tip.value = { body, anchor: (e.currentTarget as HTMLElement).getBoundingClientRect() };
+  showTip({ body }, e);
 }
 
 function CardButton({ c }: { c: CardCmd }): JSX.Element {
@@ -40,7 +43,7 @@ function CardButton({ c }: { c: CardCmd }): JSX.Element {
       aria-pressed={c.on === undefined ? undefined : pressed(c.on)}
       aria-label={c.name}
       onClick={run}
-      onPointerEnter={(e: PointerEvent) => showTip(c, e)}
+      onPointerEnter={(e: PointerEvent) => cmdTip(c, e)}
       onPointerLeave={hideTip}
     >
       {c.key && <span class="k">{c.key}</span>}

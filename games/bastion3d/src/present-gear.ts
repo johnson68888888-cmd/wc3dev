@@ -8,7 +8,7 @@ import { STONE, STONE_KEYS, type StoneKey } from './data/stones.ts';
 import { E } from './events.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { G } from './game-state.ts';
-import { type Gear, gearName } from './gear.ts';
+import { type Gear, gearLook, gearName } from './gear.ts';
 import { matsText } from './hud/gear-text.ts';
 import { lootBanner, msg } from './hud/state.ts';
 
@@ -59,7 +59,7 @@ export function lootAnnounce(g: Gear): void {
   const now = performance.now() / 1000;
   const flash = now - lastFlash >= LOOT_CEREMONY.flashGap;
   if (flash) lastFlash = now;
-  lootBanner.value = { id: bannerId++, name: gearName(g), look: g.set ? 'set' : `q${g.q}`, flash };
+  lootBanner.value = { id: bannerId++, name: gearName(g), look: gearLook(g), flash };
 }
 
 const stoneName = (k: number): string => STONE[STONE_KEYS[k] as StoneKey]?.name ?? '魂石';

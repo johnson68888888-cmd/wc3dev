@@ -25,7 +25,8 @@ import {
   upgradeSelected,
 } from './actions.ts';
 import type { CardCmd, CardPage } from './card-cmd.ts';
-import { buildingInfo, itemTip, ORDER_TIP, trainTip } from './describe.ts';
+import { buildingInfo, ORDER_TIP, trainTip } from './describe.ts';
+import { shopTip } from './gear-text.ts';
 import { selHero, toggleLearnMenu } from './hero-actions.ts';
 import { craftCmd, devourCmd, heroCmds, learnCmds } from './hero-card.ts';
 import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
@@ -113,10 +114,11 @@ function shopCmds(): CardCmd[] {
   return SHOP_ORDER.map((k): CardCmd => {
     const it = IDEF[k];
     const why = buyCheck(k);
-    const tip = `${itemTip(it)}${why ? `。${why}` : '。卖给英雄'}`;
+    const item = shopTip(it, `售价 ${it.gold} 金`, why || '卖给英雄');
     const cost = { gold: it.gold, wood: 0 };
     const run = (): void => buyItem(k);
-    return { act: 'buy', icon: k, name: it.name, key: '', tip, run, cost, poor: short(cost), data: { 'data-item': k } };
+    const data = { 'data-item': k } as const;
+    return { act: 'buy', icon: k, name: it.name, key: '', tip: '', item, run, cost, poor: short(cost), data };
   });
 }
 

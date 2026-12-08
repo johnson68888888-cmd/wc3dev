@@ -16,7 +16,7 @@ import {
   treeBuyCheck,
 } from '../legacy.ts';
 import { gearTip, treeStep } from './gear-text.ts';
-import { pressed } from './state.ts';
+import { hideTip, pressed, showTip } from './state.ts';
 import { trialText } from './trial-panel.tsx';
 
 /** Menu: shards and vault; click an item to bring it into the next game (a copy), × throws it away. */
@@ -36,7 +36,8 @@ export function VaultPanel(): JSX.Element {
             class="bev"
             data-vault={i}
             aria-pressed={pressed(carryPick.value === i)}
-            title={`${gearTip(g)}（点击选择带入下一局）`}
+            onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, null, '点击选择带入下一局') }, e)}
+            onPointerLeave={hideTip}
             onClick={() => {
               carryPick.value = carryPick.value === i ? -1 : i;
             }}
@@ -128,7 +129,8 @@ export function EndLegacy(): JSX.Element | null {
                   key={slot}
                   data-store={slot}
                   disabled={!!why}
-                  title={why || gearTip(g)}
+                  onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, null, why) }, e)}
+                  onPointerLeave={hideTip}
                   onClick={() => storeGear(slot)}
                 >
                   {gearName(g)}

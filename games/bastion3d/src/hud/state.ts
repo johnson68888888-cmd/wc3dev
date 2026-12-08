@@ -6,6 +6,7 @@ import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import type { SkillKey } from '../data/skills.ts';
 import { HUD } from '../data/view.ts';
 import { TEST } from '../env.ts';
+import type { IconProps } from './icons/icon.tsx';
 
 /** Bumped a few times a second and after UI actions: components reading live game objects re-render. */
 export const tick = signal(0);
@@ -70,11 +71,40 @@ export function msg(text: string, cls = ''): void {
   }, HUD.msgShowMs);
 }
 
-/** anchor: show above this rect; null: the caller moves it with moveTip every frame. */
-export type TipState = { body: ComponentChildren; anchor: DOMRect | null };
+/** What a tip line says, for its colour: base stat, affix, set (on: piece carried / bonus active), legendary or
+ *  special effect, socket, curse, flavour (how it works, price, controls). */
+export type TipLineKind = 'stat' | 'affix' | 'set' | 'legend' | 'socket' | 'curse' | 'flavour';
+export interface TipLine {
+  kind: TipLineKind;
+  text: string;
+  on?: boolean;
+}
+/** One stat's change if the item replaced the compared one; good: the hero gets stronger. */
+export interface TipDelta {
+  text: string;
+  good: boolean;
+}
+/** An item tip: title in its look's colour ('q0'–'q4', 'set'), icon, subtitle (quality, base, item level), lines, and
+ *  the compare block against carried gear of the same kind. Built by gear-text.ts, drawn by overlays.tsx. */
+export interface ItemTip {
+  title: string;
+  look: string;
+  icon: IconProps;
+  sub: string;
+  lines: readonly TipLine[];
+  vs: { name: string; rows: readonly TipDelta[] } | null;
+}
+
+/** body or item: what it shows; anchor: show above this rect; null: the caller moves it with moveTip every frame. */
+export type TipState = { body?: ComponentChildren; item?: ItemTip; anchor: DOMRect | null };
 export const tip = signal<TipState | null>(null);
 export function hideTip(): void {
   tip.value = null;
+}
+/** Shows a tip above the hovered element; mouse only (touch has no hover). */
+export function showTip(t: Omit<TipState, 'anchor'>, e: PointerEvent): void {
+  if (e.pointerType !== 'mouse') return;
+  tip.value = { ...t, anchor: (e.currentTarget as HTMLElement).getBoundingClientRect() };
 }
 
 const tipPos = { el: null as HTMLElement | null, x: Number.NaN, y: Number.NaN };
