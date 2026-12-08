@@ -41,7 +41,11 @@ test('the texture follows the vision grid and refills only on a new version', ()
   const v0 = fogTex.version;
   fogUpdate();
   expect(fogTex.version).toBe(v0);
+  visionUpdate();
   const ver = visionVer;
+  visionUpdate();
+  expect(visionVer).toBe(ver);
+  vVisible[0] ^= 1;
   visionUpdate();
   expect(visionVer).toBe(ver + 1);
   fogUpdate();
