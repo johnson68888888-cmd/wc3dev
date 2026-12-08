@@ -5,7 +5,7 @@ import { hypot } from '@wc3dev/core';
 import { ANIM } from './anim-mode.ts';
 import { CAMPS } from './data/camps.ts';
 import { ZOMBIE } from './data/zombies.ts';
-import { G } from './game-state.ts';
+import { G, zombieSee } from './game-state.ts';
 import { SQ, solGather, solHits } from './soldier-grid.ts';
 import { SOL } from './units.ts';
 import { Z, ZSTATE } from './zombies.ts';
@@ -59,14 +59,15 @@ function campIntruder(i: number, cx: number, cz: number): number {
   return best;
 }
 
-/** A living soldier within ZOMBIE.wakeSoldier of zombie i? */
+/** A living soldier within ZOMBIE.wakeSoldier × zombieSee() of zombie i? */
 export function soldierNear(i: number): boolean {
   const x = Z.x[i];
   const z = Z.z[i];
-  const rr = ZOMBIE.wakeSoldier ** 2;
+  const r = ZOMBIE.wakeSoldier * zombieSee();
+  const rr = r * r;
   SQ[0] = x;
   SQ[1] = z;
-  SQ[2] = ZOMBIE.wakeSoldier;
+  SQ[2] = r;
   const n = solGather();
   const hits = solHits();
   for (let q = 0; q < n; q++) {
@@ -76,17 +77,19 @@ export function soldierNear(i: number): boolean {
   return false;
 }
 
-/** Index in SOL of the nearest living soldier within ZOMBIE.solRange of zombie i (lowest index on a tie), or -1. */
+/** Index in SOL of the nearest living soldier within ZOMBIE.solRange × zombieSee() of zombie i (lowest index on a
+ *  tie), or -1. */
 export function nearestSoldier(i: number): number {
   const x = Z.x[i];
   const z = Z.z[i];
   SQ[0] = x;
   SQ[1] = z;
-  SQ[2] = ZOMBIE.solRange;
+  const r = ZOMBIE.solRange * zombieSee();
+  SQ[2] = r;
   const n = solGather();
   const hits = solHits();
   let best = -1;
-  const rr = ZOMBIE.solRange ** 2;
+  const rr = r * r;
   let bd = rr;
   for (let q = 0; q < n; q++) {
     const k = hits[q];

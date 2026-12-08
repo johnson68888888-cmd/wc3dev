@@ -189,6 +189,9 @@ export function sight(): number {
 /** Zombies' walking speed factor (rain, snow). */
 export const zombieSpd = (): number => WEATHER_SIM[G.map.weather].zSpd;
 
+/** Zombies' sight factor: the radius within which they wake to or chase a soldier. */
+export const zombieSee = (): number => WEATHER_SIM[G.map.weather].zSee;
+
 /** Soldiers' walking speed factor (snow). */
 export const soldierSpd = (): number => WEATHER_SIM[G.map.weather].sSpd;
 
