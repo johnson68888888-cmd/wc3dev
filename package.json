@@ -17,7 +17,8 @@
     "new-game": "node scripts/new-game.ts",
     "alloc": "node scripts/alloc.ts",
     "alloc:sim": "node scripts/sim-alloc.ts",
-    "loadtime": "node scripts/loadtime.ts"
+    "loadtime": "node scripts/loadtime.ts",
+    "playtest": "node scripts/playtest.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

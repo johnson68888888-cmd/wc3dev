@@ -15,6 +15,9 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `scripts/browser.ts` Chromium launch settings (software WebGL) shared by Playwright and the measuring scripts.
 - `scripts/alloc.ts` `npm run alloc -- <game> [--cpu]`: unminified build + Chromium heap sampling (top allocation sites per frame, deopted ones marked) or CPU profile (self ms per frame).
 - `scripts/sim-alloc.ts` `npm run alloc:sim -- <module.ts> <setup> <step>`: Vite SSR bundle + Node heap sampling, bytes per sim step and top sites.
+- `scripts/bundle.ts` Vite SSR bundle of one module and its imports into a single ESM file (alloc:sim, playtest).
+- `scripts/playtest.ts` `npm run playtest -- [--seeds 1-8] [--diffs ...]`: whole games by a game's scripted player over seeds × difficulties on worker threads.
+- `scripts/playtest-table.ts` playtest summary: wins per difficulty and one row per wave, each measure's median and range.
 - `scripts/profile-sites.ts` CDP profiles → top sites: self bytes per allocation site, self time per function (shared by alloc and alloc:sim).
 - `scripts/loadtime.ts` `npm run loadtime -- <page.html>...`: fresh browser per run, ms to `__ready` / +3 frames, median.
 - `scripts/check.ts` `npm run check`: Biome, tsc (+ each game's sim tsconfig), knip, Vitest in parallel; prints failures only.
@@ -262,6 +265,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/e2e/settings.spec.ts` Playwright: 设置 popover: key rebinding (swap, card label, new key orders, kept), graphics presets, health bars, volumes.
 - `games/bastion3d/e2e/save.spec.ts` Playwright: K saves to IndexedDB, L loads, the menu offers to continue after a reload.
 - `games/bastion3d/src/altar-model.ts` hero altar model (Kit): dais, glowing runes, brazier, obelisks, banners.
+- `games/bastion3d/src/autoplay.ts` scripted player for balance runs: build plan, training, repairs, hero skills and orders, all by commands.
 - `games/bastion3d/src/anim-mode.ts` ANIM: soldier / zombie animation modes, shared by the sim stores and the crowd shader.
 - `games/bastion3d/src/bake-alpha.ts` alpha-card patterns (TSL): fir needles, grass blades, blood splat.
 - `games/bastion3d/src/bake-build.ts` building surface patterns (TSL): planks, timber, bark, bricks, shingles, thatch, plaster, woven cloth.
@@ -359,6 +363,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/soldier-models.ts` detailed soldier figures (ranger, sniper, hero 守夜人) and LOD 1 shadow proxies.
 - `games/bastion3d/src/soldier-pose.ts` soldier GPU pose (TSL): breathing idle, walk (hero carries two-handed), aim + recoil, blending.
 - `games/bastion3d/src/pose.test.ts` Vitest: soldier aim / idle and hero cast hand-on-forend alignment, LOD triangle budgets.
+- `games/bastion3d/src/data/autoplay.ts` the scripted player's build plan, rings and habits (BOT_PLAN, BOT) and playtest limits (PLAYTEST).
 - `games/bastion3d/src/data/bindings.ts` default action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/data/hero-pose.ts` hero cast tables: fk-solved two-handed flare / dawn poses, lunge / kick / crouch.
 - `games/bastion3d/src/data/pose.ts` soldier pose tables: GaitTable, walk, idle breathing, two-handed aim, recoil, blend rates.
@@ -435,7 +440,9 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/night-view.ts` day / night look: overcast sun by day, dim moonlight and red fog at night (eased); items on the ground glint.
 - `games/bastion3d/src/orders.test.ts` Vitest: order command (formation, blocked goal, no soldiers).
 - `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst / smoke / ember helpers; R.
-- `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
+- `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings; a fat zombie squeezes through a one-cell gap.
+- `games/bastion3d/src/playtest.ts` balance runs: a whole game by the scripted player, measured wave by wave (peak, leaks, hp, losses, economy).
+- `games/bastion3d/src/playtest.test.ts` Vitest: the scripted player wins a whole 简单 game.
 - `games/bastion3d/src/picking.ts` click (soldier, zombie, building), double-click (same kind on screen), box selection.
 - `games/bastion3d/src/order-marker.ts` order marker: a ring closing in on the point with inward chevrons (FxInstances); green move, red attack.
 - `games/bastion3d/src/order-input.ts` orders from a screen point: right click (zombie → attack, ground → move), aimed orders.
