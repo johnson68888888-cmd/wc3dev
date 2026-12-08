@@ -16,6 +16,7 @@ import { nightStep } from './night.ts';
 import { P } from './projectiles.ts';
 import { IN, runGain, runReset } from './run-stats.ts';
 import { seedSim } from './sim-rng.ts';
+import { crushReset } from './tree-crush.ts';
 import { uClear, uSpawn } from './units.ts';
 import { visionReset, visionUpdate } from './vision.ts';
 import { spawnDormant, spawnFromQueue, waveClock } from './waves.ts';
@@ -119,6 +120,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): voi
   DEV.god = false;
   runReset();
   bossReset();
+  crushReset();
   placeBuilding('cc', 0, 0, true);
   territoryUpdate();
   LAYOUT.wallVer++;

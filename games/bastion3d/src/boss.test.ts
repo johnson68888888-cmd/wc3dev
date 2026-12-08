@@ -67,11 +67,15 @@ test('boss: walking through a packed crowd shoves zombies a little, never onto b
   for (let k = 0; k < 80; k++) zSpawn(ZTYPE.walker, ...freeNear(bx + (k % 9) * 0.3 - 1.2, bz + 1 + (k / 9) * 0.4));
   const px = Float64Array.from(Z.x);
   const pz = Float64Array.from(Z.z);
+  const pid = Int32Array.from(Z.id);
   let worst = 0;
   runSim(8, () => {
     for (let j = 0; j < Z.n; j++) {
       if (j === i) continue;
-      worst = Math.max(worst, Math.hypot(Z.x[j] - px[j], Z.z[j] - pz[j]), blockedAt(Z.x[j], Z.z[j]) ? 1e9 : 0);
+      // trees the boss fells crush zombies, and a removed row hands its slot to another zombie
+      if (Z.id[j] === pid[j]) worst = Math.max(worst, Math.hypot(Z.x[j] - px[j], Z.z[j] - pz[j]));
+      if (blockedAt(Z.x[j], Z.z[j])) worst = 1e9;
+      pid[j] = Z.id[j];
       px[j] = Z.x[j];
       pz[j] = Z.z[j];
     }

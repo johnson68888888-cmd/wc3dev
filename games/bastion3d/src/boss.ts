@@ -8,6 +8,7 @@ import { fNext } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, gBlock, HALF, inMap, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
+import { trampleTrees } from './tree-crush.ts';
 import { SOL, uDamage } from './units.ts';
 import { distToCell, Z, ZSTATE, zEach, zRowOf } from './zombies.ts';
 
@@ -15,6 +16,7 @@ function impact(i: number): void {
   const x = Z.x[i] + Math.sin(Z.yaw[i]) * D.reach;
   const z = Z.z[i] + Math.cos(Z.yaw[i]) * D.reach;
   EV.emit(E.bossImpact, x, 0, z);
+  trampleTrees(x, z);
   const r2 = D.impactR * D.impactR;
   for (const b of BLD) {
     if (!b.alive) continue;
@@ -146,6 +148,7 @@ function walk(i: number, dt: number): void {
   zEach(nx, nz, D.shoveR, shoveVisit);
   Z.x[i] = nx;
   Z.z[i] = nz;
+  trampleTrees(nx, nz);
 }
 let bossRow = -1;
 /** Row of the boss (alive or a corpse), or -1; the last row is checked first, so the per-frame call does not scan. */
