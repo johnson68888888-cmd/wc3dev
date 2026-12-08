@@ -45,6 +45,8 @@ const P_COLS = {
   crit: Uint8Array,
   splash: F,
   scale: F,
+  /** 1: drawn as a round rock (catapult stone) instead of an arrow */
+  rock: Uint8Array,
   /** shooter's SOL slot (-1: a building) and id: a kill counts for that soldier if the slot still holds it */
   own: Int32Array,
   oid: Int32Array,
@@ -59,6 +61,7 @@ export interface ProjOpts {
   arc?: number;
   splash?: number;
   scale?: number;
+  rock?: boolean;
   sound?: boolean;
   /** loudness: multiplies ZOMBIE.noiseR (1 when absent); a silent shot (`sound: false`) makes none */
   noise?: number;
@@ -116,6 +119,7 @@ export function fireProj(
   P.crit[i] = crit ? 1 : 0;
   P.splash[i] = o.splash ?? 0;
   P.scale[i] = scale;
+  P.rock[i] = o.rock ? 1 : 0;
   P.own[i] = own;
   P.oid[i] = own >= 0 ? SOL[own].id : 0;
   if (o.sound === false) return;

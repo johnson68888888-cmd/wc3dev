@@ -5,6 +5,7 @@ import { command } from './commands.ts';
 import { BDEF } from './data/buildings.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { G, sight } from './game-state.ts';
+import { P } from './projectiles.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
 import { Z, zSpawn } from './zombies.ts';
 
@@ -43,4 +44,12 @@ test('catapult: built by command once the barracks stands', () => {
   expect(command({ t: 'build', key: 'catapult', x: at[0], z: at[1] })).toBe('');
   const b = BLD.find((x) => x.def.key === 'catapult');
   expect(runSim(C.bt + 1, () => b?.done === true)).toBe(true);
+});
+
+test('catapult: its stone is flagged to draw as a rock, a ballista bolt is not', () => {
+  freshGame(true);
+  placeBuilding('catapult', 0, AT, true);
+  walkerAt(0, C.minRange + C.splash * 2);
+  expect(runSim(C.rate + 5, () => P.n > 0)).toBe(true);
+  expect(P.rock[0]).toBe(1);
 });
