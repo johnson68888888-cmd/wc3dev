@@ -14,8 +14,14 @@ export function siteCut(key: BuildingKey, y: number, prog: number): number {
   return y + BDEF[key].h * LOOK.top * prog;
 }
 
-/** Size (x, y, z in m) of the bright slab at the cut of a `key` site. */
+const EDGE_SIZES = new Map<BuildingKey, readonly [number, number, number]>(
+  (Object.values(BDEF) as BuildingDef[]).map((d) => {
+    const w = d.w * LOOK.edgeW;
+    return [d.key, [w, LOOK.edgeH, w] as const];
+  }),
+);
+
+/** Size (x, y, z in m) of the bright slab at the cut of a `key` site; precomputed, same reference every call. */
 export function edgeSize(key: BuildingKey): readonly [number, number, number] {
-  const w = BDEF[key].w * LOOK.edgeW;
-  return [w, LOOK.edgeH, w];
+  return EDGE_SIZES.get(key) as readonly [number, number, number];
 }
