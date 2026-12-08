@@ -47,3 +47,21 @@
 - Every lit render object's cache key holds the scene's light set (light ids, `castShadow`). Showing or hiding a
   light rebuilds each render object on its next draw: three releases the old pipeline and compiles a new one, so
   `_pipelines.caches.size` stays flat; count `renderer.backend.createRenderPipeline` calls to see it (e2e-utils).
+
+## Compute and indirect draw on the WebGL 2 backend
+
+Run in headless Chromium + SwiftShader with `new WebGPURenderer({ forceWebGL: true })` (three 0.187, backend
+`WebGLBackend`); each result checked by readback.
+
+- TSL compute works: `instancedArray(n, type)` + `Fn(...)().compute(n)` + `await renderer.computeAsync(k)`, results
+  via `getArrayBufferAsync`. Read-modify-write over several dispatches and a vertex shader reading the compute output
+  (`positionNode` with `buf.element(instanceIndex)`) both work. The WebGL backend runs compute as a transform-feedback
+  point draw (`RASTERIZER_DISCARD`), so only element-wise `instanceIndex` kernels fit (limits from the backend source, not run): no workgroups, shared memory,
+  barriers, atomics or scatter writes to other indices.
+- Indirect draw does not work: `geometry.setIndirect(IndirectStorageBufferAttribute)` is ignored (only
+  `WebGPUBackend` reads it). Args with instanceCount 0 still drew (`geometry.instanceCount` = 1); only `geometry.instanceCount` is honoured.
+  Indirect compute dispatch (`IndirectStorageBufferAttribute` as dispatch size) falls back to `computeNode.count`
+  with a warning.
+- So GPU-driven culling that writes draw args is WebGPU-only. A path e2e can test: compute writes per-instance data,
+  CPU sets `instanceCount` (read the count back with `getArrayBufferAsync`, or keep it from the CPU side), and cull in
+  the vertex shader by collapsing culled instances to a degenerate position.
