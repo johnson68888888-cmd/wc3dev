@@ -5,6 +5,7 @@ import { ACK_GAP, type AckVoice } from './ack.ts';
 import { FakeContext, type FakeNode } from './fake-audio.ts';
 import { Sfx } from './sfx.ts';
 import { NOISE_SEC, TIER_LIMIT, VOICE_CAP } from './sfx-data.ts';
+import { GAIN_STEPS, PAN_STEPS, type Spot } from './spatial.ts';
 
 type Effect = 'thump' | 'twang' | 'crash' | 'slam' | 'groan' | 'horn' | 'alert' | 'deny' | 'roar';
 /** Sources one call starts (also the cost it books against the cap). */
@@ -273,5 +274,27 @@ describe('noise and filters', () => {
     const filters = c.nodes.slice(base).filter((n) => n.kind === 'filter');
     expect(filters.length).toBe(1);
     expect(filters[0].out).toEqual([c.nodes[2]]);
+  });
+
+  it('placed sounds reuse the per-bucket gain, panner and filter: steady state adds only source / envelope nodes', () => {
+    const { s, c } = setup();
+    const play = (at?: Spot): number => {
+      now += 10_000;
+      const from = c.nodes.length;
+      if (at) s.at(at, () => s.thump());
+      else s.thump();
+      for (const n of c.nodes.slice(from)) if (isSource(n)) n.end();
+      return c.nodes.length - from;
+    };
+    play();
+    const perSound = play();
+    const mid = c.nodes.length;
+    for (let i = 0; i < 200; i++) play({ pan: ((i * 7) % 21) / 10 - 1, gain: (((i * 13) % 99) + 1) / 100 });
+    const buckets = (2 * PAN_STEPS + 1) * GAIN_STEPS;
+    const added = c.nodes.slice(mid);
+    expect(added.length).toBeGreaterThan(200 * perSound);
+    expect(added.filter((n) => n.kind === 'panner').length).toBeLessThanOrEqual(buckets);
+    expect(added.filter((n) => n.kind === 'filter').length).toBeLessThanOrEqual(buckets);
+    expect(added.length).toBeLessThanOrEqual(200 * perSound + 3 * buckets);
   });
 });

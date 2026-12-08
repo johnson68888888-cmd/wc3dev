@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeContext, type FakeNode } from './fake-audio.ts';
 import { Sfx } from './sfx.ts';
 import { VOICE_CAP } from './sfx-data.ts';
-import { spatial } from './spatial.ts';
+import { GAIN_STEPS, PAN_STEPS, quantize, spatial } from './spatial.ts';
 
 let now = 0;
 beforeEach(() => {
@@ -26,6 +26,25 @@ describe('spatial', () => {
     expect(near.pan).toBeGreaterThan(0);
     expect(spatial(-10, 0, 80).pan).toBe(-near.pan);
     expect(spatial(1000, 0, 80).pan).toBe(1);
+  });
+});
+
+describe('quantize', () => {
+  it('keeps pan within one pan step and distance-domain gain within one gain step of the exact spot', () => {
+    const seen = new Set<string>();
+    for (let dx = -90; dx <= 90; dx += 3) {
+      for (let dz = -90; dz <= 90; dz += 3) {
+        const exact = spatial(dx, dz, 80);
+        if (exact.gain < 0.01) continue;
+        const q = quantize(exact);
+        seen.add(q.key);
+        expect(Math.abs(q.pan - exact.pan)).toBeLessThanOrEqual(1 / PAN_STEPS);
+        expect(Math.abs(Math.sqrt(q.gain) - Math.sqrt(exact.gain))).toBeLessThanOrEqual(1 / GAIN_STEPS);
+        expect(q.gain).toBeGreaterThan(0);
+      }
+    }
+    expect(seen.size).toBeLessThanOrEqual((2 * PAN_STEPS + 1) * GAIN_STEPS);
+    expect(quantize({ pan: 0, gain: 1 })).toEqual({ key: '0:6', pan: 0, gain: 1 });
   });
 });
 

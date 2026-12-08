@@ -10,7 +10,7 @@ import { playThunder, WeatherBed } from './rain.ts';
 import { playRoar } from './roar.ts';
 import { NOISE_SEC, type Surface, type Tier, type WeatherKind } from './sfx-data.ts';
 import { Soundtrack } from './soundtrack.ts';
-import { Placed, type Spot } from './spatial.ts';
+import { type Bucket, quantize, type Spot, SpotBuses } from './spatial.ts';
 import { playStep, stepSources } from './step.ts';
 import { Voices } from './voices.ts';
 import { startWind } from './wind.ts';
@@ -40,8 +40,9 @@ export class Sfx {
   private buf: AudioBuffer | null = null;
   private readonly last = new Map<string, number>();
   private readonly vox = new Voices();
-  /** Placement of the sound `at()` is playing. */
-  private spot: Placed | null = null;
+  /** Bucket of the sound `at()` is playing, and the persistent gain + panner of each bucket. */
+  private spot: Bucket | null = null;
+  private readonly buses = new SpotBuses();
 
   /** One-shot sources currently alive (never above the voice cap). */
   get voices(): number {
@@ -121,7 +122,7 @@ export class Sfx {
    *  usual; sounds too far away to hear are skipped before they count. */
   at(spot: Spot, play: () => void): void {
     if (!this.on || !this.ctx || spot.gain < MIN_SPOT_GAIN) return;
-    this.spot = new Placed(spot);
+    this.spot = quantize(spot);
     try {
       play();
     } finally {
@@ -132,7 +133,7 @@ export class Sfx {
   /** The bus every one-shot sound plays into: the effects bus, or the placed sound's own gain + panner. */
   private out(): AudioNode {
     const fx = this.bus.fx as GainNode;
-    return this.spot && this.ctx ? this.spot.input(this.ctx, fx) : fx;
+    return this.spot && this.ctx ? this.buses.input(this.ctx, fx, this.spot) : fx;
   }
 
   private noise(c: AudioContext): AudioBufferSourceNode {
@@ -172,13 +173,6 @@ export class Sfx {
 
   /** Low-pass / band-pass at fixed parameters, shared by every sound that asks for it. */
   private shared(c: AudioContext, type: BiquadFilterType, freq: number, q = 1): BiquadFilterNode {
-    if (this.spot) {
-      const f = Object.assign(c.createBiquadFilter(), { type });
-      f.frequency.value = freq;
-      f.Q.value = q;
-      f.connect(this.out());
-      return f;
-    }
     return this.vox.shared(c, this.out(), type, freq, q);
   }
 

@@ -16,23 +16,36 @@ export function spatial(dx: number, dz: number, range: number): Spot {
   return { pan: Math.max(-1, Math.min(1, dx / (range * PAN_SPAN))), gain: near * near };
 }
 
-/** The gain + panner nodes of one placed sound, built on first use and feeding `dest`. */
-export class Placed {
-  private node: GainNode | null = null;
-  private readonly spot: Spot;
-  constructor(spot: Spot) {
-    this.spot = spot;
-  }
+/** Pan steps across -1…1 (9 values) and gain steps over the linear distance falloff (6 levels, squared back). */
+export const PAN_STEPS = 4;
+export const GAIN_STEPS = 6;
 
-  input(c: AudioContext, dest: AudioNode): GainNode {
-    if (!this.node) {
-      const g = c.createGain();
-      g.gain.value = this.spot.gain;
+/** A spot snapped to the bucket grid: `key` names the bucket, `pan` / `gain` are its exact values. */
+export interface Bucket extends Spot {
+  key: string;
+}
+
+/** Snaps `spot` to its bucket: pan to 1/4 steps, gain in the distance domain (`sqrt`) to 1/6 steps (at least one). */
+export function quantize(spot: Spot): Bucket {
+  const p = Math.round(Math.max(-1, Math.min(1, spot.pan)) * PAN_STEPS);
+  const g = Math.max(1, Math.round(Math.sqrt(Math.max(0, spot.gain)) * GAIN_STEPS));
+  return { key: `${p}:${g}`, pan: p / PAN_STEPS + 0, gain: (g / GAIN_STEPS) ** 2 }; // + 0: no -0
+}
+
+/** One persistent gain + panner pair per bucket (built on first use), feeding the same `dest` for the whole context. */
+export class SpotBuses {
+  private readonly nodes = new Map<string, GainNode>();
+
+  input(c: AudioContext, dest: AudioNode, b: Bucket): GainNode {
+    let g = this.nodes.get(b.key);
+    if (!g) {
+      g = c.createGain();
+      g.gain.value = b.gain;
       const pan = c.createStereoPanner();
-      pan.pan.value = this.spot.pan;
+      pan.pan.value = b.pan;
       g.connect(pan).connect(dest);
-      this.node = g;
+      this.nodes.set(b.key, g);
     }
-    return this.node;
+    return g;
   }
 }

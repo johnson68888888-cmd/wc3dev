@@ -4,7 +4,7 @@ import { TIER_LIMIT, type Tier, VOICE_CAP } from './sfx-data.ts';
 export class Voices {
   /** Sources started by one-shots and not yet ended. */
   live = 0;
-  private readonly filters = new Map<BiquadFilterType, Map<number, Map<number, BiquadFilterNode>>>();
+  private readonly filters = new Map<AudioNode, Map<BiquadFilterType, Map<number, Map<number, BiquadFilterNode>>>>();
 
   /** True if `cost` more sources fit under the tier's share of the cap. */
   fits(cost: number, tier: Tier): boolean {
@@ -19,12 +19,17 @@ export class Voices {
     };
   };
 
-  /** One filter per type / frequency / Q, feeding `dest`; sounds with static parameters share it. */
+  /** One filter per `dest` / type / frequency / Q, feeding `dest`; sounds with static parameters share it. */
   shared(c: AudioContext, dest: AudioNode, type: BiquadFilterType, freq: number, q = 1): BiquadFilterNode {
-    let byFreq = this.filters.get(type);
+    let byType = this.filters.get(dest);
+    if (!byType) {
+      byType = new Map();
+      this.filters.set(dest, byType);
+    }
+    let byFreq = byType.get(type);
     if (!byFreq) {
       byFreq = new Map();
-      this.filters.set(type, byFreq);
+      byType.set(type, byFreq);
     }
     let byQ = byFreq.get(freq);
     if (!byQ) {
