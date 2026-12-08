@@ -16,12 +16,18 @@ vi.mock('./fx.ts', () => ({
   fxFlash: () => calls.push('flash'),
   fxShock: () => calls.push('shock'),
 }));
+vi.mock('./crater-view.ts', () => ({ stampCrater: () => calls.push('crater') }));
 vi.mock('./rubble-view.ts', () => ({ fxRubble: () => calls.push('rubble') }));
 vi.mock('./in-view.ts', () => ({ inView: () => seen }));
 vi.mock('./heights.ts', () => ({ groundY: () => 0 }));
 vi.mock('./camera.ts', () => ({ CAM: { tx: 0, tz: 0, yaw: 0 }, camShake: () => calls.push('shake') }));
 vi.mock('./sound.ts', () => ({
-  Snd: { at: (_s: unknown, p: () => void) => p(), thump: () => calls.push('thump'), crash: () => calls.push('crash') },
+  Snd: {
+    at: (_s: unknown, p: () => void) => p(),
+    thump: () => calls.push('thump'),
+    slam: () => calls.push('slam'),
+    crash: () => calls.push('crash'),
+  },
 }));
 
 const { play } = await import('./fx-play.ts');
@@ -56,5 +62,14 @@ describe('play', () => {
     calls.length = 0;
     play(EVENT_FX.zombieDie, 0, 0, 0);
     expect(calls).not.toContain('rubble');
+  });
+
+  it('leaves a crater only for the boss impact', () => {
+    seen = true;
+    play(EVENT_FX.bossImpact, 0, 0, 0);
+    expect(calls).toContain('crater');
+    calls.length = 0;
+    play(EVENT_FX.zombieDie, 0, 0, 0);
+    expect(calls).not.toContain('crater');
   });
 });
