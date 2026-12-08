@@ -1,8 +1,10 @@
 // Vitest: minimap risk layer picks the flammable cells in the ember cone downwind of burning cells (synthetic grid).
 import { describe, expect, it } from 'vitest';
 import { FIRE_EMBER } from './data/fire.ts';
+import { DEFAULT_MAP } from './data/map.ts';
 import { MINIMAP_FIRE } from './data/minimap-fire.ts';
-import { coneOffsets, downwindCells, type RiskList, windBucket } from './minimap-risk.ts';
+import { allocGrid, CELL, gBlock, gFire, gFireWords, N } from './grid.ts';
+import { coneOffsets, downwindCells, emberSource, flammableCell, type RiskList, windBucket } from './minimap-risk.ts';
 
 const n = 40;
 const BUCKETS = MINIMAP_FIRE.risk.buckets;
@@ -16,7 +18,7 @@ function run(
   seen: (c: number) => boolean = () => true,
 ): Set<number> {
   const out: RiskList = { cells: new Int32Array(0), n: 0 };
-  downwindCells(fire, n, bucket, seen, flammable, new Uint8Array(n * n), out);
+  downwindCells(fire, new Uint32Array(fire.buffer), n, bucket, seen, flammable, new Uint8Array(n * n), out);
   const cells = Array.from(out.cells.slice(0, out.n));
   expect(new Set(cells).size).toBe(cells.length);
   return new Set(cells);
@@ -72,5 +74,27 @@ describe('minimap risk cone', () => {
     expect(windBucket(-0.01)).toBe(0);
     expect(windBucket(Math.PI / 2)).toBe(BUCKETS / 4);
     expect(windBucket(-Math.PI / 2)).toBe((BUCKETS * 3) / 4);
+  });
+});
+
+describe('minimap risk sources', () => {
+  it('only burning trees throw embers: ground, flare and building fires give no risk cells', () => {
+    allocGrid({ ...DEFAULT_MAP, fog: 'off' });
+    const at2 = (x: number, z: number): number => z * N + x;
+    const src = at2(20, 20);
+    const tree = at2(20 + FIRE_EMBER.min + 1, 20);
+    const out: RiskList = { cells: new Int32Array(0), n: 0 };
+    const risk = (): Set<number> => {
+      downwindCells(gFire, gFireWords, N, east, emberSource, flammableCell, new Uint8Array(N * N), out);
+      return new Set(out.cells.slice(0, out.n));
+    };
+    gFire[src] = 3;
+    gBlock[tree] = CELL.tree;
+    gBlock[at2(20 + FIRE_EMBER.min + 2, 20)] = CELL.building;
+    expect(risk().size).toBe(0);
+    gBlock[src] = CELL.building;
+    expect(risk().size).toBe(0);
+    gBlock[src] = CELL.tree;
+    expect(risk()).toEqual(new Set([tree]));
   });
 });
