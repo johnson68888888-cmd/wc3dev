@@ -213,6 +213,9 @@
   grid-auto-rows: 32px;
   gap: 3px;
   align-content: start;
+  & .sort {
+    grid-column: 1 / -1;
+  }
   & .slot {
     position: relative;
     overflow: hidden;

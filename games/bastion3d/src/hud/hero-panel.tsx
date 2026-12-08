@@ -10,7 +10,7 @@ import { G, heroKindDef } from '../game-state.ts';
 import { gearName } from '../gear.ts';
 import { type Carried, itemSell, pickedTalents } from '../hero.ts';
 import type { Soldier } from '../units.ts';
-import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, useItem } from './actions.ts';
+import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
 import { CooldownSweep } from './cooldown.tsx';
 import { soldierRows } from './describe.ts';
 import { compareTarget, gearTip, matsText, shopTip, stonesText } from './gear-text.ts';
@@ -133,6 +133,9 @@ function Inventory(): JSX.Element {
         // the slot index is the identity
         return <Slot key={i} k={k} i={i} n={G.hero.counts[i]} left={left} total={total} />;
       })}
+      <button type="button" class="bev sort" onClick={sortHeroBag}>
+        整理
+      </button>
     </div>
   );
 }
