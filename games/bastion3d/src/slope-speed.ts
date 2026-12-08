@@ -32,8 +32,9 @@ export function slopeSpeed(x: number, z: number, dx: number, dz: number): number
 }
 
 /**
- * Slope, mud and cold factor for zombie row i heading along the unit vector (u[0], u[1]); written to u[2]. Alloc-free: this runs per
- * zombie per step, and doubles passed to or returned from a call that isn't inlined are boxed.
+ * Slope, mud and cold factor for zombie row i heading along the unit vector (u[0], u[1]); written to u[2].
+ * Alloc-free: this runs per zombie per step, and doubles passed to or returned from a call that isn't inlined are
+ * boxed.
  */
 export function zombieSlope(i: number, u: Float64Array): void {
   const dx = u[0] * PROBE;
