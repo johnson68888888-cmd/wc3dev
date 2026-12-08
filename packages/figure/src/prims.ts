@@ -45,7 +45,7 @@ const LOW: readonly LowSeg[] = [
 ];
 /** Tube radius: constant or a profile over t in [0, 1]. */
 export type Radius = number | ((t: number) => number);
-/** Vertex paint for one-piece limbs: [r, g, b, skin]. */
+/** Vertex paint for one-piece limbs: [r, g, b, skin]; may return one reused scratch tuple (tagBy reads it at once). */
 export type Paint = (x: number, y: number, z: number) => readonly [number, number, number, number];
 export type FigRagOpts = RagOpts & { rot?: Vec3; skin?: number };
 

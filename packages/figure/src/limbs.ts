@@ -43,8 +43,16 @@ export function arm(F: Prims, sx: number, o: ArmOpts): void {
   const el = F.J.el(sx);
   const cut = sleeve === 'long' ? -9 : sleeve === 'none' ? 9 : sleeve === 'short' ? el[1] + 0.12 : el[1] + 0.01;
   const jag = sleeve === 'torn' ? 0.04 : 0.008;
-  const paint: Paint = (x, y, z) =>
-    y + jag * noise3(x * 45 + seed, y * 45, z * 45) > cut ? [...col, clothSkin] : [...skin, sk];
+  const out: [number, number, number, number] = [0, 0, 0, 0];
+  const paint: Paint = (x, y, z) => {
+    const cloth = y + jag * noise3(x * 45 + seed, y * 45, z * 45) > cut;
+    const c = cloth ? col : skin;
+    out[0] = c[0];
+    out[1] = c[1];
+    out[2] = c[2];
+    out[3] = cloth ? clothSkin : sk;
+    return out;
+  };
   armTubes(F, sx, paint, sleeve === 'none', col, skin, clothSkin, sk, r, seed);
   armTrim(F, sx, o, cut);
   hand(F, sx, { col: glove ?? skin, skin: glove ? gloveSkin : sk, claw, grip, r });
