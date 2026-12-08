@@ -24,6 +24,11 @@ export const HP_BARS = [
 ] as const satisfies readonly { key: string; name: string }[];
 export type HpBarKey = (typeof HP_BARS)[number]['key'];
 
+/** Game speeds the player picks (sim steps per real step interval; the sim itself is unchanged), and the cap on
+ *  steps run in one frame: a slow device at 3× falls behind in game time instead of spiralling. */
+export const GAME_SPEEDS = [0.5, 1, 2, 3] as const;
+export const MAX_FRAME_STEPS = 8;
+
 /** Volume sliders: sfx bus, the pref that keeps it, label; 0–100 % in `VOLUME_STEP` steps. */
 export const VOLUMES = [
   { bus: 'master', pref: 'volMaster', name: '总音量' },
@@ -62,6 +67,8 @@ export const KEY_SLOTS: readonly KeySlot[] = [
   { action: 'focusSelection', n: 0, name: '镜头对准选中' },
   { action: 'callWave', n: 0, name: '提前来袭' },
   { action: 'pause', n: 0, name: '暂停' },
+  { action: 'speedUp', n: 0, name: '加快游戏速度' },
+  { action: 'speedDown', n: 0, name: '减慢游戏速度' },
   { action: 'quickSave', n: 0, name: '存档' },
   { action: 'quickLoad', n: 0, name: '读档' },
 ];

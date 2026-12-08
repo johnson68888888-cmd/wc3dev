@@ -1,6 +1,6 @@
 // Player preferences kept in localStorage across visits (view only: never saved with a game, hashed or replayed).
 import { QUALITY } from './data/quality.ts';
-import { GFX, type GfxKey, HP_BARS, type HpBarKey, KEY_SLOTS } from './data/settings.ts';
+import { GAME_SPEEDS, GFX, type GfxKey, HP_BARS, type HpBarKey, KEY_SLOTS } from './data/settings.ts';
 
 export interface Prefs {
   /** Floating combat text: white numbers for ordinary hits (and 闪避 on a dodge), big red ones for crits. */
@@ -19,6 +19,8 @@ export interface Prefs {
   volFx: number;
   volAmbient: number;
   volMusic: number;
+  /** Game speed picked last (data/settings.ts GAME_SPEEDS): a new game starts at it; pausing leaves it alone. */
+  speed: number;
   /** Rebound keys: `action.n` slot id (data/settings.ts KEY_SLOTS) → KeyboardEvent.code. */
   keys: Readonly<Record<string, string>>;
 }
@@ -35,6 +37,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   volFx: 1,
   volAmbient: 1,
   volMusic: 1,
+  speed: 1,
   keys: {},
 };
 const KEY = 'bastion3d.prefs';
@@ -71,6 +74,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   volFx: isUnit,
   volAmbient: isUnit,
   volMusic: isUnit,
+  speed: (v): v is number => (GAME_SPEEDS as readonly unknown[]).includes(v),
   keys: isKeys,
 };
 

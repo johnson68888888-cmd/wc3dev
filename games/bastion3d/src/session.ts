@@ -4,6 +4,7 @@ import { CAM, camFocus, camStart } from './camera.ts';
 import { command } from './commands.ts';
 import { FIRST_WAVE } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
+import { MAX_FRAME_STEPS } from './data/settings.ts';
 import { CAMERA } from './data/view.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
@@ -14,6 +15,7 @@ import { legacyCmd, runEnd } from './legacy.ts';
 import { nightSnap } from './night-view.ts';
 import { selectNone } from './picking.ts';
 import { cancelPlace } from './place.ts';
+import { PREFS } from './prefs.ts';
 import { presentReset } from './present.ts';
 import { canvas } from './render.ts';
 import { loadGame, SAVE_VERSION, type Save, saveGame } from './save.ts';
@@ -21,7 +23,7 @@ import { groupsClear } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
 import { afterWorld } from './world.ts';
 
-export const loop = createStepLoop(SIM_HZ, 12);
+export const loop = createStepLoop(SIM_HZ, MAX_FRAME_STEPS);
 const SLOT = 'quick';
 const saves = createSaveSlots<Save>('bastion3d', SAVE_VERSION);
 
@@ -37,7 +39,7 @@ function enter(): void {
   CAM.orbit = false;
   menuOpen.value = false;
   endResult.value = null;
-  setSpeed(1);
+  setSpeed(PREFS.speed);
   canvas.focus();
 }
 /** New game on `map`; it begins at once when the view already shows that map, else once the map is built. */

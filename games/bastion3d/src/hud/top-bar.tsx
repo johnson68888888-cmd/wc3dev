@@ -2,6 +2,7 @@
 import type { JSX } from 'preact';
 import { WAVE_DEF, WAVES } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
+import { GAME_SPEEDS } from '../data/settings.ts';
 import { G } from '../game-state.ts';
 import { Snd } from '../sound.ts';
 import { popUsed } from '../units.ts';
@@ -34,8 +35,6 @@ function waveChip(): { label: string; value: string; alarm: boolean } {
     alarm: !G.bossDead,
   };
 }
-
-const SPEEDS = ['暂停', '1×', '2×', '3×'];
 
 const then = (f: () => void) => () => {
   f();
@@ -85,16 +84,25 @@ function Controls(): JSX.Element {
   return (
     <div class="strip frame ctl">
       <fieldset class="speed" aria-label="速度">
-        {SPEEDS.map((label, k) => (
+        <button
+          type="button"
+          class="bev"
+          title={`暂停（${hotkey('pause')}）`}
+          aria-pressed={pressed(SESSION.speed === 0)}
+          onClick={then(() => setSpeed(0))}
+        >
+          暂停
+        </button>
+        {GAME_SPEEDS.map((s) => (
           <button
             type="button"
             class="bev"
-            key={label}
-            title={k === 0 ? `暂停（${hotkey('pause')}）` : undefined}
-            aria-pressed={pressed(SESSION.speed === k)}
-            onClick={then(() => setSpeed(k))}
+            key={s}
+            title={`${hotkey('speedDown')} / ${hotkey('speedUp')} 调速`}
+            aria-pressed={pressed(SESSION.speed === s)}
+            onClick={then(() => setSpeed(s))}
           >
-            {label}
+            {s}×
           </button>
         ))}
       </fieldset>
