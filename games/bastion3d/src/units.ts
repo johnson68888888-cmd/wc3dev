@@ -136,7 +136,7 @@ export const armorTake = (d: Pick<UnitDef, 'armor'>): number => 1 / (1 + (d.armo
 
 /** Damages soldier s by dmg, cut by its armor. */
 /** Soldier s stands within the wall guards' reach of the hero while their third piece holds (G.hero.guard). */
-function guarded(s: Soldier): boolean {
+export function guarded(s: Soldier): boolean {
   const h = G.hero;
   return h.guard && Math.hypot(s.x - h.x, s.z - h.z) <= SETS.wall.armorR;
 }
@@ -144,9 +144,9 @@ function guarded(s: Soldier): boolean {
 export function uDamage(s: Soldier, dmg: number): void {
   if (!s.alive) return;
   const h = G.hero;
-  if (s.def.hero && h.unbowedT > 0) return;
-  const ward = s.def.hero && h.ward > 0 ? LEGEND.dawnplate.take : 1;
-  const wall = s.def.hero && h.bulwarkT > 0 ? SKILL.bulwark.take[h.skills.bulwark - 1] : 1;
+  if (s.def.hero && h.st.unbowed > 0) return;
+  const ward = s.def.hero && h.st.ward > 0 ? LEGEND.dawnplate.take : 1;
+  const wall = s.def.hero && h.st.bulwark > 0 ? SKILL.bulwark.take[h.skills.bulwark - 1] : 1;
   s.hp -= dmg * armorTake(guarded(s) ? { armor: (s.def.armor ?? 0) + SETS.wall.armor } : s.def) * ward * wall;
   s.hitT = G.time;
   EV.emit(E.soldierHit, s.x, 0, s.z);

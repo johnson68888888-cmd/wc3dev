@@ -4,6 +4,7 @@ import { SKILL_KEYS, type SkillKey } from './data/skills.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { heroHit } from './legend.ts';
+import { zStatusAdd } from './status.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 
 /** Announces a cast of skill `key` at level lv aimed at (x, z) (view: sound, effect). */
@@ -14,9 +15,9 @@ export const castEvent = (key: SkillKey, x: number, z: number, lv: number): void
 export const area = { x: 0, z: 0, r: 0, dmg: 0, stun: 0, slow: 0, stunned: 0 };
 function areaVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying || Math.sqrt(d2) - ZT[Z.type[i]].rad > area.r) return;
-  if (area.slow > 0) Z.slow[i] = Math.max(Z.slow[i], area.slow);
+  if (area.slow > 0) zStatusAdd(i, 'slow', area.slow);
   if (area.stun > 0 && Z.type[i] !== ZTYPE.boss) {
-    Z.stun[i] = Math.max(Z.stun[i], area.stun);
+    zStatusAdd(i, 'stun', area.stun);
     area.stunned++;
   }
   heroHit(i, area.dmg);

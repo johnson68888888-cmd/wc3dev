@@ -72,7 +72,7 @@ test('shield wall: the hero takes less for its duration; zombies near it (not th
   expect(Z.tgt[boss]).not.toBe(hero.slot);
   expect(Z.tgt[far]).not.toBe(hero.slot);
   runSim(B.dur[0] + 0.1);
-  expect(G.hero.bulwarkT).toBe(0);
+  expect(G.hero.st.bulwark).toBe(0);
   expect(lossOf(hero, 100)).toBeCloseTo(base);
 });
 
@@ -89,7 +89,7 @@ test('unbowed is learnt at its level: the hero takes no damage for its duration 
   expect(Z.tgt[z]).toBe(hero.slot);
   expect(Z.tgt[far]).not.toBe(hero.slot);
   runSim(U.dur[0] + 0.1);
-  expect(G.hero.unbowedT).toBe(0);
+  expect(G.hero.st.unbowed).toBe(0);
   expect(lossOf(hero, 100)).toBeGreaterThan(0);
 });
 

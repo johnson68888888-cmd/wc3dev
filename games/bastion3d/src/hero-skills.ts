@@ -1,4 +1,5 @@
 // Hero skills (data/skills.ts): skill points, learning, talents, casting, cooldowns, flare patches and the aura.
+
 import { hypot } from '@wc3dev/core';
 import { healable } from './curses.ts';
 import { MORNINGSTAR } from './data/artifact.ts';
@@ -12,6 +13,7 @@ import { area, castEvent, heroArea } from './hero-area.ts';
 import { ironCast, ironStep } from './iron-skills.ts';
 import { arc, artOn, heroHit, legendOn } from './legend.ts';
 import { questStun } from './quests.ts';
+import { heroStatusAdd } from './status.ts';
 import { SOL, type Soldier } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 
@@ -159,7 +161,7 @@ function dawn(s: Soldier, lv: number): void {
   const D = SKILL.dawn;
   heroArea(s.x, s.z, D.r, D.dmg[lv - 1] * talentAmp('dawn'), D.stun + (artOn() ? MORNINGSTAR.stun : 0), 0);
   questStun(area.stunned);
-  if (legendOn('dawnplate')) G.hero.ward = LEGEND.dawnplate.ward;
+  if (legendOn('dawnplate')) heroStatusAdd('ward', LEGEND.dawnplate.ward);
   for (const o of SOL) {
     if (o.alive && healable(o) && hypot(o.x - s.x, o.z - s.z) <= D.r) o.hp = Math.min(o.def.hp, o.hp + D.heal[lv - 1]);
   }

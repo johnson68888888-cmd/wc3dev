@@ -8,6 +8,7 @@ import type { TreeLevels } from './data/legacy.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { NIGHT } from './data/night.ts';
 import { SKILL_KEYS, type SkillKey } from './data/skills.ts';
+import { HERO_STATUS, type HeroStatusKey } from './data/status.ts';
 import { STONE_KEYS, type StoneKey } from './data/stones.ts';
 import { TRIAL_RULES, type TrialRule } from './data/trials.ts';
 import { E, EV } from './events.ts';
@@ -53,6 +54,8 @@ export interface Drop {
   lock: boolean;
 }
 
+const heroStatus = () => Object.fromEntries(HERO_STATUS.map((k) => [k, 0])) as Record<HeroStatusKey, number>;
+
 /** The hero across lives (hero.ts): kind, level, xp and items stay when it falls; `slot` is its SOL index while
  *  alive. */
 function freshHero() {
@@ -78,11 +81,10 @@ function freshHero() {
     zones: [] as FlareZone[],
     /** burning ground a flare patch leaves (legend ember), same shape: starts burning when `next` runs out */
     embers: [] as FlareZone[],
-    /** s left of dawn's damage ward (legend dawnplate) */
-    ward: 0,
-    /** s left of the iron guard's shield wall (damage cut) and unbowed (no damage) (iron-skills.ts) */
-    bulwarkT: 0,
-    unbowedT: 0,
+    /** s left of each hero status (data/status.ts: dawn's ward, the iron guard's shield wall and unbowed), and the
+     *  time it was last set to (status.ts) */
+    st: heroStatus(),
+    stFull: heroStatus(),
     /** soldiers near the hero have the wall guards' armor (set wall, three pieces; set-step.ts) */
     guard: false,
   };

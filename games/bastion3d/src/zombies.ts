@@ -28,12 +28,11 @@ import { SR } from './sim-rng.ts';
 export const MAXZ = 4200;
 /** Zombie type index into ZT (ZTYPE). */
 export type ZType = (typeof ZTYPE)[keyof typeof ZTYPE];
-/** Z.state values. */
+/** Z.state values (Z.mode: ANIM). */
 export const ZSTATE = { dormant: 0, active: 1, dying: 2 } as const;
 const F = Float32Array;
 const U8 = Uint8Array;
 const I32 = Int32Array;
-/** state: ZSTATE; mode: ANIM */
 const Z_COLS = {
   x: F,
   z: F,
@@ -56,9 +55,11 @@ const Z_COLS = {
   wakeT: F,
   hitT: F,
   wave: U8,
-  /** s left stunned (stands still) / slowed (data/skills.ts flare) by the hero's skills */
+  /** s left of each status (data/status.ts Z_STATUS) and its full time (HUD sweep; read only while left > 0) */
   stun: F,
   slow: F,
+  stunFull: F,
+  slowFull: F,
   /** s this zombie has been walking into blocked ground on an axis; past ZOMBIE.squeezeAfter it squeezes through */
   jam: F,
   /** neutral camp guard: camp index + 1 (0: none); rank: data/zombies.ts ZRANK (also indexes data/night.ts ELITE) */
@@ -71,8 +72,7 @@ const Z_COLS = {
   pph: F,
 } as const satisfies PackedSchema;
 export type ZSave = PackedSave<typeof Z_COLS>;
-/** The horde: packed rows 0..Z.n-1. Nothing else is added to Z: one more property after its columns turned it into
- *  a dictionary-mode object in V8 (every column load slower: the siege step twice as long). */
+/** The horde: packed rows 0..Z.n-1. Add nothing to Z after its columns: V8 made it a dictionary (siege step 2×). */
 export const Z: Packed<typeof Z_COLS> = createPacked(Z_COLS, MAXZ);
 /** The next zombie id (ids are never reused). */
 export const Z_IDS = { next: 1 };
@@ -236,8 +236,7 @@ export function zDodges(i: number): boolean {
   EV.emit(E.evaded, Z.x[i], ZT[Z.type[i]].hitY * Z.sc[i], Z.z[i]);
   return true;
 }
-/** Damages zombie i by dmg, cut by its armor unless `spell` (hero skills ignore armor, WC3); `crit`: a critical
- *  shot, shown as one. Returns whether it died. */
+/** Damages zombie i by dmg, cut by armor unless `spell` (hero skills, WC3); `crit` shows as one. Returns if it died. */
 export function zDamage(i: number, raw: number, crit = false, spell = false): boolean {
   if (i < 0 || i >= Z.n || Z.state[i] === ZSTATE.dying) return false;
   const type = Z.type[i];

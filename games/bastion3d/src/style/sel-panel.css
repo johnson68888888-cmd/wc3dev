@@ -249,3 +249,27 @@
     color: var(--gold);
   }
 }
+/* status effects (hud/status-row.tsx): icons with a sweep that shades the time gone */
+#sel .status {
+  display: flex;
+  gap: 3px;
+  margin: 0 0 5px;
+  & .st {
+    position: relative;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--well);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  & .ic {
+    width: 100%;
+    height: 100%;
+    color: var(--bone);
+  }
+  & .sweep {
+    position: absolute;
+    inset: 0;
+  }
+}
