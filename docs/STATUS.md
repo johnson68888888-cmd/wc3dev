@@ -179,13 +179,16 @@ soldier scans that pass doubles, or a call out of the zombie slide, raise it to 
 fill ≈ 35–65 KB, the rest three's render (uniform binding, attribute updates, per draw call). Software GL draws about
 one frame a second, so per-frame code (`zDraw` included) stays in Maglev (no TurboFan within 40 s, `--trace-opt`)
 and boxes the doubles it passes: these numbers are an upper bound; steady state needs a real GPU.
+Balance (`npm run playtest`: the scripted player `autoplay.ts`, 8 seeds × 4 difficulties, ≈ 40 s on 4 cores): it
+builds a 16-tower + 5-ballista ring, 35 soldiers and the hero, no walls, no camps, no gear; it wins every game at every
+difficulty, the command centre is never hit, and gold and wood pile up past 5000 by the final wave.
 
 ## Tests
 
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, every command refusal, DESIGN.md numbers =
   data, replay, save / load, restart without leaks, state invariants under random commands, quality, cells, effects,
   model parts, sound graph, input, boss director). `npm run bench` (bastion3d, template) fails over a sim step time
-  or allocation budget. CI also runs `npm run build`.
+  or allocation budget. CI also runs `npm run build`. `playtest.test.ts` plays one whole 简单 game (the game ends).
 - Playwright 16 tests (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d
   smoke + siege + horde budget (≤ 80 pipelines at load, none compiled during play; boss viewer too), no-WebGPU
   message, `#test-quick`, mouse + keyboard, touch, determinism, replay, save / load (and a failed save without

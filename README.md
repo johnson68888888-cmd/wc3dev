@@ -27,6 +27,7 @@ npm run new-game <名字>   # 从 games/_template 生成新游戏
 npm run alloc -- bastion3d   # 每帧 JS 内存分配
 npm run alloc:sim -- <模块.ts> <准备> <单步>   # 每个模拟步的内存分配（Node）
 npm run loadtime -- dist/bastion3d.html   # 加载耗时（每次新开浏览器）
+npm run playtest -- --seeds 1-8          # 脚本玩家整局对战，各难度各波统计（平衡）
 ```
 
 页面地址的 hash 开关（bastion3d）：`#perf` 性能面板，`#webgl` 用 WebGL 2 后端（没有 WebGPU 的环境），`#nodraw` 只跑逻辑不绘制，
