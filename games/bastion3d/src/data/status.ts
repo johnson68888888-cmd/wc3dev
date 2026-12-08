@@ -36,6 +36,8 @@ export const BURN = {
   radius: 1.2,
   spread: 0.3,
   treeLight: 0.1,
+  /** Heat a burning zombie adds to a flammable building beside it per burn tick, × flammable × weather fireHeat. */
+  bldHeat: 0.25,
   douse: -0.6,
   rainDouse: -0.15,
 } as const;
