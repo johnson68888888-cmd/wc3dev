@@ -31,8 +31,9 @@ export interface ZombieType {
 }
 /** ZT index of each zombie type. */
 export const ZTYPE = { walker: 0, runner: 1, fat: 2, boss: 3 } as const;
-/** Z.rank values: a plain zombie, a night elite, a champion, a camp's leader, a cloaked shade. */
-export const ZRANK = { none: 0, elite: 1, champion: 2, leader: 3, shade: 4 } as const;
+/** Z.rank values: a plain zombie, a night elite, a champion, a camp's leader, a cloaked shade, a bursting bloater
+ *  (data/bloat.ts). */
+export const ZRANK = { none: 0, elite: 1, champion: 2, leader: 3, shade: 4, bloat: 5 } as const;
 /** Shades (ZRANK.shade) cloak: towers, soldiers and the hero can't target one unless a detector is within its
  *  detect radius (data/buildings.ts `detect`). From wave `from`, `share` of the wave's walkers are shades (picked by
  *  a hash of the zombie id, no RNG draw); the view dims an undetected shade by `ghost` (RGB factors). */

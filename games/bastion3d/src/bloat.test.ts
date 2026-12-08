@@ -1,0 +1,94 @@
+// Bloaters: the death burst hurts soldiers within BLOAT.r only, a soldier it kills rises as a walker, a burning one
+// lights the trees in reach, and the spawn roll is a pure function of type, wave and id.
+import { expect, test } from 'vitest';
+import { BURST } from './bloat-state.ts';
+import { BLOAT } from './data/bloat.ts';
+import { SOLDIER } from './data/units.ts';
+import { SHADE, ZRANK, ZTYPE } from './data/zombies.ts';
+import { G } from './game-state.ts';
+import { CELL, cellX, cellZ, gBlock, gFire, trees } from './grid.ts';
+import { SIM_HZ } from './sim.ts';
+import { freeNear, freshGame, openGround, runSim } from './test-fixtures.ts';
+import { type Soldier, uSpawn } from './units.ts';
+import { bloatRoll, shadeRoll } from './waves.ts';
+import { Z, ZSTATE, zDamage, zSpawn } from './zombies.ts';
+
+const STEP = 1 / SIM_HZ;
+
+/** Kills a fresh walker of `rank` at (x, z), burning or not, and runs one step so its burst goes off. */
+function dieAt(x: number, z: number, rank: number, burning = false): number {
+  const i = zSpawn(ZTYPE.walker, x, z, true);
+  Z.rank[i] = rank;
+  Z.burn[i] = burning ? 1 : 0;
+  zDamage(i, 1e9, 'chaos');
+  expect(Z.state[i]).toBe(ZSTATE.dying);
+  runSim(STEP);
+  expect(BURST.n).toBe(0);
+  return i;
+}
+
+/** Open ground away from the camp, and two rangers on +x from it: one just inside BLOAT.r, one just outside. */
+function pair(): [Soldier, Soldier, number, number] {
+  freshGame(true);
+  const [cx, cz] = freeNear(30, 30);
+  openGround(cx, cz, 6);
+  return [uSpawn('ranger', cx + BLOAT.r - 0.2, cz), uSpawn('ranger', cx + BLOAT.r + 0.3, cz), cx, cz];
+}
+
+test('a dying bloater hurts the soldiers within BLOAT.r only; a plain walker hurts none', () => {
+  let [inner, outer, cx, cz] = pair();
+  const hp0 = inner.def.hp;
+  dieAt(cx, cz, ZRANK.bloat);
+  expect(inner.hp).toBeLessThan(hp0);
+  expect(outer.hp).toBe(outer.def.hp);
+  [inner, outer, cx, cz] = pair();
+  dieAt(cx, cz, ZRANK.none);
+  expect([inner.hp, outer.hp]).toEqual([inner.def.hp, outer.def.hp]);
+});
+
+test('a soldier the burst kills rises as a walker through the infection path', () => {
+  const [inner, , cx, cz] = pair();
+  inner.hp = 1;
+  dieAt(cx, cz, ZRANK.bloat);
+  expect([inner.alive, inner.dying]).toEqual([false, true]);
+  const walkers = (): number => {
+    let n = 0;
+    for (let i = 0; i < Z.n; i++) n += +(Z.type[i] === ZTYPE.walker && Z.state[i] !== ZSTATE.dying);
+    return n;
+  };
+  expect(walkers()).toBe(0);
+  expect(runSim(SOLDIER.riseT + 1, () => G.infected >= 1)).toBe(true);
+  expect(walkers()).toBe(1);
+});
+
+test('a burning bloater lights the standing trees within BLOAT.r; an unlit one lights none', () => {
+  freshGame(true);
+  G.map = { ...G.map, weather: 'clear' };
+  const t = trees[0];
+  const x = cellX(t.c);
+  const z = cellZ(t.c);
+  const inReach = trees.filter((tr) => Math.hypot(cellX(tr.c) - x, cellZ(tr.c) - z) <= BLOAT.r);
+  dieAt(x, z, ZRANK.bloat);
+  expect(inReach.every((tr) => gFire[tr.c] === 0)).toBe(true);
+  dieAt(x, z, ZRANK.bloat, true);
+  expect(inReach.every((tr) => gBlock[tr.c] !== CELL.tree || gFire[tr.c] > 0)).toBe(true);
+  const far = trees.filter((tr) => Math.hypot(cellX(tr.c) - x, cellZ(tr.c) - z) > BLOAT.r + 3);
+  expect(far.every((tr) => gFire[tr.c] === 0)).toBe(true);
+});
+
+test('the bloat roll is a pure function of type, wave and id, at the data share, walkers from BLOAT.from', () => {
+  let n = 0;
+  let both = 0;
+  const total = 20000;
+  for (let id = 1; id <= total; id++) {
+    const b = bloatRoll(ZTYPE.walker, BLOAT.from, id);
+    expect(bloatRoll(ZTYPE.walker, BLOAT.from, id)).toBe(b);
+    expect(bloatRoll(ZTYPE.walker, BLOAT.from - 1, id)).toBe(false);
+    expect(bloatRoll(ZTYPE.runner, BLOAT.from, id)).toBe(false);
+    n += +b;
+    both += +(b && shadeRoll(ZTYPE.walker, Math.max(BLOAT.from, SHADE.from), id));
+  }
+  expect(Math.abs(n / total - BLOAT.share)).toBeLessThan(0.02);
+  // its own hash: bloaters are not a slice of the shades
+  expect(both / n).toBeLessThan(SHADE.share * 2);
+});

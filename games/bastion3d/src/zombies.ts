@@ -10,12 +10,13 @@ import {
   TAU,
 } from '@wc3dev/core';
 import { ANIM } from './anim-mode.ts';
+import { BURST, queueBurst } from './bloat-state.ts';
 import { bossDied } from './boss-state.ts';
 import { type AtkType, dmgMul } from './data/damage.ts';
 import { RANK_LOOT, ZOMBIE_LOOT } from './data/loot.ts';
 import { TRIAL_RULES, TRIALS } from './data/trials.ts';
 import { ARMOR_K } from './data/units.ts';
-import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
+import { ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G, heroXp, ruleOn } from './game-state.ts';
 import { blockedCell, cellX, cellZ, HALF, N } from './grid.ts';
@@ -88,6 +89,7 @@ export const ZS = { live: 0, active: 0, dormant: 0, byType: [0, 0, 0, 0] };
 export function zClear(): void {
   Z.clear();
   Z_IDS.next = 1;
+  BURST.n = 0;
   zIndex();
 }
 
@@ -294,5 +296,6 @@ export function zKill(i: number): void {
   if (camp) guardDied(camp - 1);
   if (rank) eliteDied(rank, Z.x[i], Z.z[i]);
   if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
+  if (rank === ZRANK.bloat) queueBurst(Z.x[i], Z.z[i], Z.burn[i] > 0);
   lootRoll(RANK_LOOT[rank] ?? (camp ? 'camp' : ZOMBIE_LOOT[Z.type[i] as ZType]), Z.x[i], Z.z[i]);
 }

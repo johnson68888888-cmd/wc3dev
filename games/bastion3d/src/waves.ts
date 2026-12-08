@@ -4,6 +4,7 @@ import { hypot, rng, TAU } from '@wc3dev/core';
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { bossSpawned } from './boss-state.ts';
+import { BLOAT } from './data/bloat.ts';
 import { CAMPS } from './data/camps.ts';
 import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
 import { BASE_SIZE } from './data/map.ts';
@@ -200,6 +201,13 @@ export function shadeRoll(type: number, wave: number, id: number): boolean {
   );
 }
 
+/** A wave walker of this id that is no shade is a bloater (data/bloat.ts): an id hash of its own decides. */
+export function bloatRoll(type: number, wave: number, id: number): boolean {
+  return (
+    type === ZTYPE.walker && wave >= BLOAT.from && ((Math.imul(id, 0x85ebca6b) >>> 8) & 0xffff) / 0x10000 < BLOAT.share
+  );
+}
+
 /** Zombie i becomes an elite of kind e (data/night.ts ELITE). */
 function makeElite(i: number, e: number): void {
   const d = ELITE[e];
@@ -250,6 +258,7 @@ export function spawnFromQueue(): void {
     zEmpower(i, waveHp(q.wave), 1, false);
     if (q.elite) makeElite(i, q.elite);
     else if (shadeRoll(q.type, q.wave, Z.id[i])) Z.rank[i] = ZRANK.shade;
+    else if (bloatRoll(q.type, q.wave, Z.id[i])) Z.rank[i] = ZRANK.bloat;
   }
   if (used) queue.splice(0, used);
   spawnBoss();

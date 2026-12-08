@@ -1,5 +1,6 @@
 // Fixed-step simulation entry points: one step, and replaying a recorded command log from a seed.
 import { type Recorded, replayer } from '@wc3dev/core';
+import { bloatStep } from './bloat.ts';
 import { bUpdate } from './building-step.ts';
 import { BLD, BLD_HOOK } from './buildings.ts';
 import { collapseAt, releaseHouse } from './collapse.ts';
@@ -79,6 +80,7 @@ export function simStep(dt: number): void {
   itemStep(dt);
   legendStep(dt);
   curseStep(dt);
+  bloatStep();
   setStep();
   runSettle();
   visionStep();
