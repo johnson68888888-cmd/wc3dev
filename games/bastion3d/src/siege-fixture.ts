@@ -1,8 +1,9 @@
-// Benchmark scenarios: the DESIGN.md scale target, 3000 active zombies closing in on a walled, defended camp, and the
-// same siege fought by soldiers and a geared hero (the per-step paths of units, skills and legends).
+// Benchmark scenarios: the DESIGN.md scale target, 3000 active zombies closing in on a walled, defended camp, the
+// same siege fought by soldiers and a geared hero (the per-step paths of units, skills and legends), and by full
+// garrisons.
 
 import { rng, TAU } from '@wc3dev/core';
-import { placeBuilding } from './buildings.ts';
+import { BLD, placeBuilding } from './buildings.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { EV } from './events.ts';
 import { computeFlow } from './flow.ts';
@@ -16,6 +17,9 @@ import { uSpawn } from './units.ts';
 import { zSpawn } from './zombies.ts';
 
 const SIEGE_ZOMBIES = 3000;
+/** Bytes a siege step may allocate (docs/rules/performance.md: hot paths don't allocate; the seeded rng's boxed
+ *  results are the ≈ 6 KB left). */
+export const STEP_ALLOC_BUDGET = 12 * 1024;
 
 /** Fresh siege: towers and a ballista inside a palisade ring, SIEGE_ZOMBIES zombies on a ring 25-60 m out. */
 export function siege(): void {
@@ -60,6 +64,15 @@ export function army(): void {
   heroSpawned(uSpawn('hero', 0, 0));
   for (let i = 0; i < ARMY_GEAR.length; i++) G.hero.items[i] = structuredClone(ARMY_GEAR[i] as Gear);
   G.hero.skills.aura = 3;
+}
+
+/** The siege with every tower and the command center garrisoned to capacity by rangers walking in. */
+export function garrisoned(): void {
+  siege();
+  for (const b of BLD) {
+    const n = b.def.garrison ?? 0;
+    for (let i = 0; i < n; i++) uSpawn('ranger', b.x + i - n / 2, b.z + b.def.w / 2 + 0.5).enter = b.id;
+  }
 }
 
 /** One sim step with events drained, as the game loop does. */

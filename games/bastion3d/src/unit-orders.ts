@@ -29,6 +29,7 @@ export function uHalt(units: Iterable<Soldier>, kind: HaltOrder): void {
     s.path = null;
     s.tid = -1;
     s.qn = 0;
+    s.enter = -1;
     uSettle(s);
   }
 }
@@ -123,6 +124,7 @@ function goTo(s: Soldier, kind: OrderKind, tx: number, tz: number): void {
   uGo(s);
   s.tid = -1;
   s.task = POST;
+  s.enter = -1;
 }
 
 /** Soldier s attacks one zombie; no point yet: the first step paths toward it (later only once it moved away). */
@@ -131,6 +133,7 @@ function aimAt(s: Soldier, target: ZombieId): void {
   s.order.x = s.order.z = Number.POSITIVE_INFINITY;
   s.path = null;
   s.task = POST;
+  s.enter = -1;
 }
 
 /** The order s carries out last: its newest queued one, else its current one if it ends (null: it never ends). */

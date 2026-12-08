@@ -31,8 +31,9 @@ const Z_COLS = [
   'camp',
   'rank',
 ] as const;
-const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd', 'postX', 'postZ', 'task'] as const;
-const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep'] as const;
+const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd', 'postX', 'postZ', 'task', 'enter'] as const;
+const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN'] as const;
+const GAR_COLS = ['garU', 'garHp', 'garKills', 'garCd'] as const;
 const G_NUMS = ['step', 'gold', 'wood', 'wave', 'nextWave', 'kills', 'deaths', 'infected', 'bossId'] as const;
 
 /** The hero's progress: level, xp, skills, cooldowns, autocast toggles, talents, flare patches, embers, ward, iron
@@ -120,6 +121,13 @@ export function stateHash(): string {
   lootHash(h);
   h.num(Z.n);
   for (const c of Z_COLS) h.arr(Z[c], Z.n);
+  soldiersHash(h);
+  buildingsHash(h);
+  return h.hex();
+}
+
+/** Soldiers with their orders and queues. */
+function soldiersHash(h: Hasher): void {
   for (const s of SOL) {
     h.num(s.alive ? 1 : 0);
     for (const k of SOL_NUMS) h.num(s[k]);
@@ -127,9 +135,13 @@ export function stateHash(): string {
     h.num(s.qn);
     for (let i = 0; i < s.qn; i++) orderHash(h, s.queue[i] as UnitOrder);
   }
+}
+
+/** Buildings with their garrison slots. */
+function buildingsHash(h: Hasher): void {
   for (const b of BLD) {
     h.num(b.alive ? 1 : 0).num(b.queue.length);
     for (const k of BLD_NUMS) h.num(b[k]);
+    for (const k of GAR_COLS) for (let i = 0; i < b.garN; i++) h.num(b[k][i] as number);
   }
-  return h.hex();
 }

@@ -4,9 +4,10 @@ import { V3 } from '@wc3dev/procgeo';
 import type { PointOrder } from '@wc3dev/rts/sim';
 import { groundAt, input } from './camera.ts';
 import { attackSelected, orderSelected, rallyOnUnit, takeAim } from './hud/actions.ts';
+import { garrisonOn } from './hud/garrison-actions.ts';
 import { aimedAt, pickupOrder } from './hud/hero-actions.ts';
 import type { ZombieId } from './ids.ts';
-import { dropAt, soldierAt, zombieAt } from './picking.ts';
+import { buildingAt, dropAt, soldierAt, zombieAt } from './picking.ts';
 import { smartTarget } from './picking-logic.ts';
 import { Z } from './zombies.ts';
 
@@ -26,7 +27,8 @@ function zombieOrder(sx: number, sy: number): boolean {
 }
 
 /** Right click / long press (WC3 smart order): a zombie under the pointer is attacked, an item on the ground is
- *  taken by the selected hero, a friendly soldier is the rally target of selected barracks, else move there. */
+ *  taken by the selected hero, a building with garrison slots takes the selected soldiers in, a friendly soldier is
+ *  the rally target of selected barracks, else move there. */
 export function smartOrder(sx: number, sy: number): boolean {
   const zi = zombieAt(sx, sy);
   const k = zi < 0 ? dropAt(sx, sy) : -1;
@@ -35,6 +37,8 @@ export function smartOrder(sx: number, sy: number): boolean {
   if (to === 'drop' && pickupOrder(k)) return true;
   const friend = to === 'ground' ? soldierAt(sx, sy) : null;
   if (friend && rallyOnUnit(friend)) return true;
+  const bld = to === 'ground' && !friend ? buildingAt(sx, sy) : null;
+  if (bld && garrisonOn(bld)) return true;
   return groundOrder('move', sx, sy);
 }
 

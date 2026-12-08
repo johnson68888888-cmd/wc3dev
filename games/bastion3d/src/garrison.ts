@@ -1,0 +1,103 @@
+// Garrison: soldiers ordered into a friendly building with `garrison` slots walk there and leave the map; each one
+// inside adds range / damage / armor to the building (building-step.ts, buildings.ts bDamage) and shoots its own
+// weapon from it. They come out on unload or when the building falls. Zero allocation per step.
+import { rearm } from '@wc3dev/core';
+import { BLD, type Building } from './buildings.ts';
+import { GARRISON, SHOTS } from './data/buildings.ts';
+import { UDEF, type UnitKey } from './data/units.ts';
+import { nearestFree } from './flow.ts';
+import { sight } from './game-state.ts';
+import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
+import { fireProj } from './projectiles.ts';
+import { why } from './reason.ts';
+import { uOrder } from './unit-orders.ts';
+import { SOL, type Soldier, UNIT_KEYS, uSpawn } from './units.ts';
+import { zNearest } from './zombies.ts';
+
+/** Room left in b (0 when it can't hold soldiers now). */
+const room = (b: Building): number => (b.alive && b.done ? (b.def.garrison ?? 0) - b.garN : 0);
+
+/** Why `list` (live soldiers named by the command) can't garrison b, or ''. Heroes don't garrison. */
+export function garrisonCheck(list: readonly Soldier[], b: Building | undefined): string {
+  if (!list.some((s) => !s.def.hero)) return why('noSoldier');
+  if (!b?.alive || !b.done || !b.def.garrison) return why('cantGarrison');
+  return room(b) > 0 ? '' : why('garrisonFull');
+}
+
+/** The soldiers of `list` walk to b and enter it once close (garrisonStep). */
+export function garrisonApply(list: readonly Soldier[], b: Building): void {
+  const go = list.filter((s) => !s.def.hero);
+  uOrder(go, 'move', b.x, b.z);
+  for (const s of go) s.enter = b.id;
+}
+
+export const unloadCheck = (b: Building | undefined): string => (b?.alive && b.garN > 0 ? '' : why('garrisonEmpty'));
+
+/** Everyone inside b comes out in a row in front of it (+z), on the nearest free cell where that spot is blocked. */
+export function garrisonRelease(b: Building): void {
+  const n = b.garN;
+  const z = b.z + b.def.w / 2 + GARRISON.out;
+  for (let i = 0; i < n; i++) {
+    let x = b.x + (i - (n - 1) / 2) * GARRISON.spread;
+    let zz = z;
+    if (blockedAt(x, zz)) {
+      const f = nearestFree(cellIdx(x, zz));
+      if (f >= 0) {
+        x = cellX(f);
+        zz = cellZ(f);
+      }
+    }
+    const s = uSpawn(UNIT_KEYS[b.garU[i] as number] as UnitKey, x, zz);
+    s.hp = b.garHp[i] as number;
+    s.kills = b.garKills[i] as number;
+  }
+  b.garN = 0;
+}
+
+/** s steps into b: off the map, its kind / hp / kills kept in b's next slot. */
+function enter(s: Soldier, b: Building): void {
+  const i = b.garN++;
+  b.garU[i] = UNIT_KEYS.indexOf(s.def.key);
+  b.garHp[i] = s.hp;
+  b.garKills[i] = s.kills;
+  b.garCd[i] = 0;
+  s.alive = false;
+  s.dying = false;
+  s.path = null;
+  s.enter = -1;
+}
+
+/** Soldiers walking in enter once in reach; fallen buildings let theirs out; everyone inside shoots. */
+export function garrisonStep(dt: number): void {
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k] as Soldier;
+    if (!s.alive || s.enter < 0) continue;
+    const b = BLD[s.enter] as Building;
+    if (room(b) <= 0) s.enter = -1;
+    else if (Math.max(Math.abs(s.x - b.x), Math.abs(s.z - b.z)) - b.def.w / 2 <= GARRISON.reach) enter(s, b);
+  }
+  for (let k = 0; k < BLD.length; k++) {
+    const b = BLD[k] as Building;
+    if (!b.garN) continue;
+    if (!b.alive) garrisonRelease(b);
+    else garrisonFire(b, dt);
+  }
+}
+
+/** Each soldier inside b fires its own weapon (+ shotRange m) at the nearest zombie, from shotY m up. */
+function garrisonFire(b: Building, dt: number): void {
+  const sh = sight();
+  for (let i = 0; i < b.garN; i++) {
+    const cd = (b.garCd[i] as number) - dt;
+    b.garCd[i] = cd;
+    if (cd > 0) continue;
+    const d = UDEF[UNIT_KEYS[b.garU[i] as number] as UnitKey];
+    const zi = zNearest(b.x, b.z, (d.range + GARRISON.shotRange) * sh);
+    if (zi < 0) {
+      b.garCd[i] = SHOTS.idleScan;
+      continue;
+    }
+    b.garCd[i] = rearm(cd, d.rate, dt);
+    fireProj(b.x, GARRISON.shotY, b.z, zi, d.dmg, d.atkType, SHOTS.arrow);
+  }
+}

@@ -1,0 +1,16 @@
+/* garrison slots: lit pips are soldiers inside */
+#sel .garrison {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+  & i {
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--trim);
+    border-radius: 50%;
+    background: var(--well);
+  }
+  & i.on {
+    background: var(--k-unit);
+  }
+}

@@ -71,6 +71,8 @@ export const WORLD_ICON = {
   upgrade: { d: 'M6 13 L13 6 L20 13 M6 20 L13 13 L20 20' },
   demolish: { d: 'M5 21 L9 17 M4 9 L17 22 M9 4 L22 17 M12 6.5 L19.5 14' },
   back: { d: 'M16 5 L8 13 L16 21' },
+  /** garrison: everyone inside comes out (door + arrow out) */
+  unload: { d: 'M4 22 V5 H13 V22 Z M10 13.5 H22 M18.5 10 L22 13.5 L18.5 17', f: 'M4 22 V5 H13 V22 Z' },
   allsol: {
     d:
       `${o(7, 10, 2.5)} ${o(13, 8, 2.5)} ${o(19, 10, 2.5)} M3 21 Q3 15 7 15 Q10 15 10.5 17 ` +

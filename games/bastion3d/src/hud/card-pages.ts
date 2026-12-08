@@ -29,6 +29,7 @@ import {
 } from './actions.ts';
 import type { CardCmd, CardPage } from './card-cmd.ts';
 import { buildingInfo, needLine, ORDER_TIP, trainTip } from './describe.ts';
+import { unloadCmd } from './garrison-actions.ts';
 import { shopTip } from './gear-text.ts';
 import { selHero, toggleLearnMenu } from './hero-actions.ts';
 import { craftCmd, devourCmd, heroCmds, learnCmds } from './hero-card.ts';
@@ -209,7 +210,7 @@ function buildingPage(b: Building): CardPage {
       b.def.key === 'altar' && devourCmd(),
       fix,
       upgrade,
-      null,
+      unloadCmd(b),
       null,
       demolish,
     ],

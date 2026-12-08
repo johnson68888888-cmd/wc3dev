@@ -1,7 +1,7 @@
 // Long seeded games under random commands (rejections allowed); the state must stay consistent all the way.
 import { rng } from '@wc3dev/core';
 import { expect, test } from 'vitest';
-import { BLD, placeBuilding } from './buildings.ts';
+import { BLD, type Building, placeBuilding } from './buildings.ts';
 import { type Cmd, command } from './commands.ts';
 import { BUILD_ORDER } from './data/buildings.ts';
 import { HERO } from './data/hero.ts';
@@ -42,7 +42,8 @@ function randomCmd(r: Rnd): Cmd {
   return { t: 'callWave' };
 }
 
-/** A WC3 order for some soldiers: to a point, stop / hold, or attack a zombie; Shift-queued now and then. */
+/** A WC3 order for some soldiers: to a point, stop / hold, into / out of a building, or attack a zombie; Shift-queued
+ *  now and then. */
 function unitCmd(r: Rnd): Cmd {
   const ids = SOL.filter((s) => s.alive && r() < 0.5).map((s) => s.id);
   const v = r();
@@ -52,6 +53,9 @@ function unitCmd(r: Rnd): Cmd {
     return { t: 'order', kind, ids, x: near(r, 40), z: near(r, 40), ...q };
   }
   if (v < 0.8) return { t: 'halt', kind: pick(r, ['stop', 'hold'] as const), ids };
+  const b = BLD.length ? pick(r, BLD) : null;
+  if (v < 0.86 && b) return { t: 'garrison', ids, id: b.id };
+  if (v < 0.9 && b) return { t: 'unload', id: b.id };
   return { t: 'attack', ids, zid: (Z.n ? Z.id[Math.floor(r() * Z.n)] : 1) as ZombieId, ...q };
 }
 
@@ -96,8 +100,14 @@ function checkZombies(bad: string[]): void {
   if (byType !== ZS.live) bad.push(`byType sum ${byType} != ${ZS.live}`);
 }
 
+/** A building holds at most its slots, none once fallen (garrisonStep releases them the step it falls). */
+function checkGarrison(b: Building, bad: string[]): void {
+  if (b.garN < 0 || b.garN > (b.alive ? (b.def.garrison ?? 0) : 0)) bad.push(`${b.def.key} ${b.id} holds ${b.garN}`);
+}
+
 function checkBuildings(bad: string[]): void {
   for (const b of BLD) {
+    checkGarrison(b, bad);
     if (!b.alive) continue;
     if (b.hp <= 0 || b.hp > b.mhp) bad.push(`${b.def.key} ${b.id} hp ${b.hp}/${b.mhp}`);
     for (const c of b.cells) if (gBld[c] !== b.id) bad.push(`${b.def.key} ${b.id} lost cell ${c} to ${gBld[c]}`);
