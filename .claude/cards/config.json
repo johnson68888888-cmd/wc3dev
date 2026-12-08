@@ -59,6 +59,7 @@
   "rules": [
     {
       "paths": [
+        "games/bastion3d/src/data/collapse.ts",
         "games/bastion3d/src/data/rubble.ts",
         "games/bastion3d/src/rubble.ts",
         "games/bastion3d/src/soldier-rank.ts",
@@ -92,6 +93,7 @@
         "games/bastion3d/src/building-step.ts",
         "games/bastion3d/src/buildings.ts",
         "games/bastion3d/src/camps.ts",
+        "games/bastion3d/src/collapse.ts",
         "games/bastion3d/src/combat-stats.ts",
         "games/bastion3d/src/commands.ts",
         "games/bastion3d/src/cost-text.ts",
@@ -216,6 +218,7 @@
     },
     {
       "paths": [
+        "games/bastion3d/src/data/collapse.ts",
         "games/bastion3d/src/data/rubble.ts",
         "games/bastion3d/src/rubble.ts",
         "games/bastion3d/src/soldier-rank.ts",
@@ -238,6 +241,7 @@
         "games/bastion3d/src/building-step.ts",
         "games/bastion3d/src/buildings.ts",
         "games/bastion3d/src/camps.ts",
+        "games/bastion3d/src/collapse.ts",
         "games/bastion3d/src/combat-stats.ts",
         "games/bastion3d/src/commands.ts",
         "games/bastion3d/src/cost-text.ts",
