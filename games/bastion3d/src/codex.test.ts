@@ -3,7 +3,7 @@
 import { expect, test } from 'vitest';
 import { CODEX_PAGES, codexId, codexSeen } from './codex.ts';
 import { CODEX } from './data/codex.ts';
-import { HERO_KINDS, HEROES } from './data/hero.ts';
+import { HERO_KINDS, HEROES, type HeroKindDef } from './data/hero.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
 import { Q } from './data/quality.ts';
 import { G } from './game-state.ts';

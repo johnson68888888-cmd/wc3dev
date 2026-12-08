@@ -38,20 +38,39 @@ export function skillTip(key: SkillKey): string {
       const what = `对 ${D.r} 米内的僵尸造成 ${per(D.dmg)} 伤害并击晕 ${D.stun} 秒（尸王不会被击晕），范围内士兵恢复 ${per(D.heal)} 生命`;
       return `终极技能，${per(D.learnAt)} 级自动领悟 / 强化：${what}。${cd(D.cd)}`;
     }
+    case 'stomp': {
+      const S = SKILL.stomp;
+      return `猛击地面，对 ${per(S.r)} 米内的僵尸造成 ${per(S.dmg)} 伤害并击晕 ${per(S.stun)} 秒（尸王不会被击晕）。${cd(S.cd)}`;
+    }
+    case 'bulwark': {
+      const B = SKILL.bulwark;
+      const what = `受到的伤害减少 ${cut(B.take)}，${B.r} 米内的僵尸转而攻击英雄`;
+      return `举盾 ${per(B.dur)} 秒：${what}（尸王不受嘲讽）。${cd(B.cd)}`;
+    }
+    case 'mend':
+      return `被动：英雄 ${SKILL.mend.r} 米内已建成的建筑每秒恢复 ${per(SKILL.mend.hps)} 生命`;
+    case 'cleave': {
+      const C = SKILL.cleave;
+      return `被动：英雄每次近战攻击，目标 ${C.r} 米内的其他僵尸受到 ${per(C.pct.map((f) => Math.round(f * 100)), '%')} 的伤害`;
+    }
+    case 'unbowed': {
+      const U = SKILL.unbowed;
+      const what = `${per(U.dur)} 秒内不受伤害，${U.r} 米内的僵尸转而攻击英雄（尸王不受嘲讽）`;
+      return `终极技能，${per(U.learnAt)} 级自动领悟 / 强化：${what}。${cd(U.cd)}`;
+    }
   }
 }
 
-const SKILL_NAME = { pierce: SKILL.pierce.name, flare: SKILL.flare.name, dawn: SKILL.dawn.name } as const;
-/** What a talent does, as '生命 +150' or '穿刺箭伤害 +50%'. */
-export function talentTip(t: TalentDef): string {
+/** What a talent does, as '生命 +150' or '穿刺箭伤害 +50%'; auraR names the hero's aura skill `aura`. */
+export function talentTip(t: TalentDef, aura: SkillKey = 'aura'): string {
   const parts: string[] = [];
   if (t.hp) parts.push(`生命 +${t.hp}`);
   if (t.dmg) parts.push(`攻击 +${t.dmg}`);
   if (t.range) parts.push(`射程 +${t.range}`);
-  if (t.rate) parts.push(`射击间隔缩短 ${pct(1 - t.rate)}`);
-  for (const [k, m] of Object.entries(t.amp ?? {}))
-    parts.push(`${SKILL_NAME[k as keyof typeof SKILL_NAME]}伤害 +${pct(m - 1)}`);
-  if (t.auraR) parts.push(`${SKILL.aura.name}范围 +${t.auraR} 米`);
+  if (t.armor) parts.push(`护甲 +${t.armor}`);
+  if (t.rate) parts.push(`攻击间隔缩短 ${pct(1 - t.rate)}`);
+  for (const [k, m] of Object.entries(t.amp ?? {})) parts.push(`${SKILL[k as SkillKey].name}伤害 +${pct(m - 1)}`);
+  if (t.auraR) parts.push(`${SKILL[aura].name}范围 +${t.auraR} 米`);
   if (t.cdMul) parts.push(`所有技能冷却缩短 ${pct(1 - t.cdMul)}`);
   if (t.crit) parts.push(`暴击几率 +${pct(t.crit)}`);
   return parts.join('，');

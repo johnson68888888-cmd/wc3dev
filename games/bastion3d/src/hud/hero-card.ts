@@ -74,7 +74,7 @@ function talentCmds(): (CardCmd | null)[] {
   const T = heroKindDef().talents[tier];
   return T.picks.map((t, pick): CardCmd => {
     const why = talentCheck(tier, pick);
-    const tip = `${T.at} 级天赋（二选一）：${talentTip(t)}${why ? `。${why}` : ''}`;
+    const tip = `${T.at} 级天赋（二选一）：${talentTip(t, heroKindDef().aura)}${why ? `。${why}` : ''}`;
     const data = { 'data-talent': `${tier}-${pick}` };
     return {
       act: 'talent',

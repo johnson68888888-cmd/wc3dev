@@ -32,6 +32,8 @@ const solCrowds: Record<UnitKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
   hero: new Crowd(heroGeo, heroMat(), 1, { shadow: heroLo }),
+  // placeholder until the iron guard gets its own model
+  iron: new Crowd(heroGeo, heroMat(), 1, { shadow: heroLo }),
 };
 const allSolCrowds = Object.values(solCrowds);
 for (const c of allSolCrowds) scene.add(c.group);
@@ -40,6 +42,7 @@ const STYLE_BY_KEY: Record<UnitKey, number> = {
   ranger: SOL_STYLE.crossbow,
   sniper: SOL_STYLE.rifle,
   hero: SOL_STYLE.hero,
+  iron: SOL_STYLE.hero,
 };
 
 // Preallocated per-slot view blend state (zero per-frame heap allocation; sim state stays untouched)

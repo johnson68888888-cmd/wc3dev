@@ -42,6 +42,8 @@ export interface HeroKindDef {
   unit: UnitKey;
   skills: readonly SkillKey[];
   ult: SkillKey;
+  /** the aura skill a talent's auraR widens */
+  aura: SkillKey;
   talents: readonly TalentTier[];
   artifact?: ArtifactDef;
 }
@@ -52,6 +54,7 @@ export const HEROES = {
     unit: 'hero',
     skills: ['pierce', 'flare', 'aura', 'instinct', 'dawn'],
     ult: 'dawn',
+    aura: 'aura',
     talents: TALENTS,
     artifact: MORNINGSTAR,
   },
@@ -59,6 +62,7 @@ export const HEROES = {
     unit: 'iron',
     skills: ['stomp', 'bulwark', 'mend', 'cleave', 'unbowed'],
     ult: 'unbowed',
+    aura: 'mend',
     talents: IRON_TALENTS,
   },
 } as const satisfies Record<string, HeroKindDef>;
