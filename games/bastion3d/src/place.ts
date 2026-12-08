@@ -23,9 +23,10 @@ import {
   commitOutcome,
   countBuildable,
   endsPlacement,
+  GROUND_MISS,
+  groundCentres,
   judgeFootprints,
   newPreviewKey,
-  placeCentres,
   placeRange,
   previewKey,
   rowKey,
@@ -124,13 +125,13 @@ const checkFootprint = (fp: PlaceFootprint): string => buildCheck(current, fp, t
 const ghostFootprint = (fp: PlaceFootprint, i: number): void => ghostAt(current, current.key, fp, i);
 const makeGhost = (): THREE.Object3D => ghostModel(current.key);
 /**
- * place.fps = footprints under the ground point `_gp`, or along the drag (walls: a line, others: a row); reuses pooled
- * objects.
+ * place.fps = footprints under the ground point `_gp` (none off the ground), or along the drag
+ * (walls: a line, others: a row); reuses pooled objects.
  */
-function placeCells(def: BuildingDef): void {
+function placeCells(def: BuildingDef, hit: boolean): void {
   place.fps.length = 0;
   current = def;
-  placeCentres(def, _gp.x, _gp.z, place.drag, HALF, emitFootprint);
+  groundCentres(hit, def, _gp.x, _gp.z, place.drag, HALF, emitFootprint);
 }
 /** Per frame: fades the ground's territory overlay in while placing a building, out otherwise. */
 export function territoryFade(dt: number): void {
@@ -169,12 +170,12 @@ export function placeUpdate(): void {
   }
   const def: BuildingDef = BDEF[place.key];
   const hit = groundAt(input.pointer.x, input.pointer.y, _gp);
-  previewKey(curKey, place.key, hit ? _gp.x : -1e9, hit ? _gp.z : -1e9, place.drag, LAYOUT, G);
+  previewKey(curKey, place.key, hit ? _gp.x : GROUND_MISS, hit ? _gp.z : GROUND_MISS, place.drag, LAYOUT, G);
   if (!samePreview(curKey, lastKey)) {
     const t = lastKey;
     lastKey = curKey;
     curKey = t;
-    placeCells(def);
+    placeCells(def, !!hit);
     judge(def);
     const fp = place.fps[0];
     const reach = placeRange(def);
