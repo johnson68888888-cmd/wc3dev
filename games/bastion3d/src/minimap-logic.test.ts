@@ -1,20 +1,24 @@
 // Vitest: minimap pixel <-> world mapping, marker colours and sizes, outline corners, pings; the batched redraw's
-// canvas call count and squares per colour.
+// canvas call count and squares per colour; fog of war shades and zombies hidden out of sight.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BLD, placeBuilding } from './buildings.ts';
 import { PLAYER_PING } from './data/event-fx.ts';
+import { VISION } from './data/game.ts';
+import { DEFAULT_MAP } from './data/map.ts';
 import { MINIMAP as MM } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { LAYOUT, N, terrData } from './grid.ts';
-import { drawAlerts, drawBuildings, drawTerritory, drawUnits, territoryCache } from './minimap-draw.ts';
+import { drawAlerts, drawBuildings, drawFog, drawTerritory, drawUnits, territoryCache } from './minimap-draw.ts';
 import {
   buildingColor,
   buildingMarkerSize,
   campVisible,
   cornerX,
   cornerY,
+  FOG_SHADE,
+  fogShade,
   markerStart,
   miniToWorld,
   pingList,
@@ -26,6 +30,7 @@ import {
 } from './minimap-logic.ts';
 import { findSpot } from './test-fixtures.ts';
 import { SOL, uSpawn } from './units.ts';
+import { VN, vExplored, vVisible, zInSight } from './vision.ts';
 import { Z, ZSTATE, zSpawn } from './zombies.ts';
 
 const MN = 100;
@@ -188,8 +193,9 @@ function perItemZombies(ctx: CanvasRenderingContext2D, px: (w: number) => number
   }
 }
 
-function fillCrowd(): void {
-  newGame(1);
+/** 3000 zombies over the camp and beyond, with fog of war off (all drawn), unless `fog`. */
+function fillCrowd(fog = false): void {
+  newGame(1, 1, { ...DEFAULT_MAP, fog: fog ? 'on' : 'off' });
   G.gold = 1e6;
   G.wood = 1e6;
   for (let i = 0; i < 3000; i++) zSpawn(0, (i % 100) - 50, Math.floor(i / 100) - 15, i % 5 !== 0);
@@ -245,5 +251,46 @@ describe('minimap redraw', () => {
     drawTerritory(ctx, cache, SIZE, newCanvas);
     expect(log).toContain('fill');
     expect(log.at(-1)).toBe('drawImage');
+  });
+});
+
+describe('fog of war on the minimap', () => {
+  beforeEach(() => {
+    vi.stubGlobal('Path2D', FakePath);
+    painted.clear();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shades never-seen cells dark, explored ones out of sight dim, cells in sight not at all', () => {
+    expect([fogShade(0, 0), fogShade(1, 0), fogShade(1, 1)]).toEqual([FOG_SHADE.dark, FOG_SHADE.dim, FOG_SHADE.none]);
+  });
+
+  it('draws only the zombies in sight', () => {
+    fillCrowd(true);
+    let shown = 0;
+    for (let i = 0; i < Z.n; i++) shown += +zInSight(i);
+    expect(shown).toBeGreaterThan(0);
+    expect(shown).toBeLessThan(Z.n);
+    drawUnits(fakeCtx(), SIZE / N);
+    expect((painted.get(MM.zombie)?.length ?? 0) + (painted.get(MM.dormant)?.length ?? 0)).toBe(shown);
+  });
+
+  it('covers every vision cell out of sight, in runs along rows', () => {
+    fillCrowd(true);
+    vVisible.fill(0, 0, VN); // first row: explored, out of sight
+    vExplored.fill(1, 0, VN);
+    drawFog(fakeCtx(), SIZE / N);
+    const s = (VISION.cell * SIZE) / N;
+    const area = (colour: string): number =>
+      (painted.get(colour) ?? []).reduce((a, r) => a + Number(r.split(',')[2]) / s, 0);
+    let dim = 0;
+    let dark = 0;
+    for (let c = 0; c < VN * VN; c++) {
+      dim += +(vExplored[c] && !vVisible[c]);
+      dark += +!vExplored[c];
+    }
+    expect(area(MM.fogDim)).toBeCloseTo(dim);
+    expect(area(MM.fogDark)).toBeCloseTo(dark);
+    expect(painted.get(MM.fogDim)?.[0]).toBe(['0', '0', VN * s, s].map((v) => Number(v).toFixed(4)).join(','));
   });
 });

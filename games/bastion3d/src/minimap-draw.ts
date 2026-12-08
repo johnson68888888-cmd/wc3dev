@@ -1,9 +1,10 @@
-// Minimap layers (territory, buildings, units, camps, alerts) drawn with few canvas calls: squares of one colour go
-// into one Path2D and are filled once; the territory layer is cached until LAYOUT.terrVer changes.
+// Minimap layers (territory, buildings, units, camps, fog of war, alerts) drawn with few canvas calls: squares of one
+// colour go into one Path2D and are filled once; the territory layer is cached until LAYOUT.terrVer changes.
 import { TAU } from '@wc3dev/core';
 import { type AlertPing, alertPings, pingPhase } from './alerts.ts';
 import { bossIndex } from './boss.ts';
 import { BLD } from './buildings.ts';
+import { VISION } from './data/game.ts';
 import { MINIMAP as MM } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
@@ -12,12 +13,15 @@ import {
   buildingColor,
   buildingMarkerSize,
   campVisible,
+  FOG_SHADE,
+  fogShade,
   markerStart,
   pingList,
   TERR_STEP,
   worldToMini,
 } from './minimap-logic.ts';
 import { SOL } from './units.ts';
+import { fogOn, VN, vExplored, vVisible, zInSight } from './vision.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -78,14 +82,14 @@ export function drawBuildings(ctx: Ctx, scale: number): void {
   for (const [colour, p] of byColour) fillPath(ctx, colour, p);
 }
 
-/** Zombies (awake, dormant), soldiers, camps with loot, then the boss, in this paint order. */
+/** Zombies in sight (awake, dormant), soldiers, camps with loot, then the boss, in this paint order. */
 export function drawUnits(ctx: Ctx, scale: number): void {
   const px = (w: number): number => worldToMini(w, N, scale);
   const awake = new Path2D();
   const dormant = new Path2D();
   for (let i = 0; i < Z.n; i++) {
     const st = Z.state[i];
-    if (st === ZSTATE.dying || Z.type[i] === ZTYPE.boss) continue;
+    if (st === ZSTATE.dying || Z.type[i] === ZTYPE.boss || !zInSight(i)) continue;
     dot(st === ZSTATE.dormant ? dormant : awake, px(Z.x[i]), px(Z.z[i]), MM.zombieSize);
   }
   fillPath(ctx, MM.zombie, awake);
@@ -95,7 +99,7 @@ export function drawUnits(ctx: Ctx, scale: number): void {
   fillPath(ctx, MM.soldier, soldiers);
   drawCamps(ctx, px);
   const b = bossIndex();
-  if (b < 0 || Z.state[b] === ZSTATE.dying) return;
+  if (b < 0 || Z.state[b] === ZSTATE.dying || !zInSight(b)) return;
   const boss = new Path2D();
   dot(boss, px(Z.x[b]), px(Z.z[b]), MM.bossSize);
   fillPath(ctx, MM.boss, boss);
@@ -115,6 +119,28 @@ function drawCamps(ctx: Ctx, px: (w: number) => number): void {
   const loot = new Path2D();
   for (const l of G.loot.drops) dot(loot, px(l.x), px(l.z), MM.lootSize);
   fillPath(ctx, MM.loot, loot);
+}
+
+/** Fog of war over the layers below: never-seen ground dark, explored ground out of sight dimmed; one rect per run of
+ *  equal shade along a row. */
+export function drawFog(ctx: Ctx, scale: number): void {
+  if (!fogOn()) return;
+  const s = VISION.cell * scale;
+  const dim = new Path2D();
+  const dark = new Path2D();
+  for (let iz = 0; iz < VN; iz++) {
+    const row = iz * VN;
+    let ix = 0;
+    while (ix < VN) {
+      const shade = fogShade(vExplored[row + ix], vVisible[row + ix]);
+      let end = ix + 1;
+      while (end < VN && fogShade(vExplored[row + end], vVisible[row + end]) === shade) end++;
+      if (shade !== FOG_SHADE.none) (shade === FOG_SHADE.dim ? dim : dark).rect(ix * s, iz * s, (end - ix) * s, s);
+      ix = end;
+    }
+  }
+  fillPath(ctx, MM.fogDim, dim);
+  fillPath(ctx, MM.fogDark, dark);
 }
 
 /** Under-attack pings (red) and the player's own (blue): rings growing from the spot, repeating while they live. */

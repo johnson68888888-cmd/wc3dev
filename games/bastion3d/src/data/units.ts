@@ -12,6 +12,8 @@ export interface UnitDef {
   requires?: readonly string[];
   hp: number;
   range: number;
+  /** vision radius, m (vision.ts; × night factor like range) */
+  sight: number;
   dmg: number;
   rate: number;
   spd: number;
@@ -48,6 +50,7 @@ const TABLE = {
     pop: 1,
     hp: 120,
     range: 12,
+    sight: 16,
     dmg: 10,
     rate: 0.9,
     spd: 3.6,
@@ -67,6 +70,7 @@ const TABLE = {
     requires: ['tower'],
     hp: 90,
     range: 20,
+    sight: 22,
     dmg: 45,
     rate: 2.2,
     spd: 3.2,
@@ -86,6 +90,7 @@ const TABLE = {
     pop: 3,
     hp: 450,
     range: 14,
+    sight: 18,
     dmg: 22,
     rate: 0.8,
     spd: 4,
@@ -107,6 +112,7 @@ const TABLE = {
     pop: 3,
     hp: 650,
     range: 1.6,
+    sight: 12,
     dmg: 30,
     rate: 1.2,
     spd: 3.4,

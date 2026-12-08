@@ -303,6 +303,9 @@ export const MINIMAP = {
   ping: '#5ee0ff',
   view: 'rgba(255,255,255,0.7)',
   viewClamp: 150,
+  /** fog of war: never-seen ground, and explored ground out of sight */
+  fogDark: '#030405',
+  fogDim: 'rgba(0,0,0,0.5)',
 } as const;
 /** Gear on the ground (loot-view.ts): up to `max` shown; light pillar radius and pulse (per s, ± share of its
  *  brightness); the gem floats `gemY` m up, bobs ± `bob` m, turns `spin` rad/s and is `gem` m across; picked within

@@ -58,6 +58,7 @@
 | 战斗属性 | `combat-stats.ts` | 各单位表 | `float-text.ts` | 护甲、暴击、闪避；伤害飘字可在设置里关 |
 | 僵尸 / 波次 | `zombie-step.ts` `waves.ts` `flow.ts` | `data/zombies.ts` `data/game.ts` | `zombie-view.ts` `crowd-*.ts` | 流场寻路；第 k 波血量 × (1 + 0.25(k−1))；第 9 波尸王 + 全图苏醒总攻 |
 | 营地 / 尸潮夜晚 | `camps.ts` `guard.ts` `night.ts` `rewards.ts` | `data/camps.ts` `data/night.ts` | `night-view.ts` `hud/wave-banner.tsx` | 中立营地守卫有拴绳；波前入夜，僵尸更强、视野变小；精英和腐化巨尸领队 |
+| 视野 / 战争迷雾 | `vision.ts`（粗格 explored / visible，每 `VISION.step` 步更新，存档） | 各单位表 `sight`、`data/game.ts` `VISION` | `minimap-draw.ts` `picking.ts` | 小地图未探索全黑、视野外变暗并隐藏僵尸；视野外僵尸不能选中；主画面不加迷雾；地图选项「战争迷雾」可关 |
 | 装备一期 | `loot.ts` `gear.ts` `pickup.ts` | `data/loot.ts` `data/quality.ts` `data/affixes.ts` | `loot-view.ts`（宝石 + 品质光柱）`loot-hover.ts`（悬停说明）`loot-labels.ts`（Alt 名字） | 5 种品质、物品等级、随机词条、保底 |
 | 装备二期 | `legend.ts` `sets.ts` `forge.ts` `stones.ts` `curses.ts` `devour.ts` `quests.ts` `artifact.ts` | `data/legend.ts` `data/sets.ts` `data/forge.ts` `data/stones.ts` `data/curses.ts` `data/growth.ts` `data/quests.ts` `data/artifact.ts` | `present-gear.ts` | 传奇特效、套装、锻造、魂石、诅咒、成长（嗜血之刃 / 噬魂匣）、任务觉醒、神器晨星之弓 |
 | 局外传承 | `legacy.ts` `legacy-gear.ts` `tree.ts` `codex.ts` | `data/legacy.ts` `data/trials.ts` `data/codex.ts` | `hud/legacy-panel.tsx` `hud/trial-panel.tsx` `hud/codex-panel.tsx` | 碎片、3 格传家宝仓库、天赋树、试炼 1–10（每两级叠一条规则）、图鉴；存在单独的 IndexedDB 库 |

@@ -1,5 +1,5 @@
 // Minimap decisions without DOM: pixel <-> world mapping, marker colours and sizes, the camera outline clamp,
-// player pings (cooldown, lifetime).
+// fog of war shades, player pings (cooldown, lifetime).
 import { clamp } from '@wc3dev/core';
 import { PLAYER_PING } from './data/event-fx.ts';
 import { MINIMAP as MM } from './data/view.ts';
@@ -56,6 +56,16 @@ export function cornerX(k: number, width: number): number {
 /** Screen y of outline corner k of a `height` high screen. */
 export function cornerY(k: number, height: number): number {
   return k >= 2 ? height : 0;
+}
+
+/** Minimap shade of a vision cell (vision.ts): none in sight, dim when explored but out of sight, dark when never
+ *  seen. */
+export const FOG_SHADE = { none: 0, dim: 1, dark: 2 } as const;
+
+/** FOG_SHADE of a vision cell from its explored and visible flags. */
+export function fogShade(explored: number, visible: number): number {
+  if (visible) return FOG_SHADE.none;
+  return explored ? FOG_SHADE.dim : FOG_SHADE.dark;
 }
 
 /** Terrain cell sampled for the territory tint: every second cell in each direction. */

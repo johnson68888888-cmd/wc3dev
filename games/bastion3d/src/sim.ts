@@ -19,6 +19,7 @@ import { setStep } from './set-step.ts';
 import { solIndex } from './soldier-grid.ts';
 import { uUpdate } from './unit-step.ts';
 import { popUsed, uKeepPrev } from './units.ts';
+import { visionStep } from './vision.ts';
 import { zUpdate } from './zombie-step.ts';
 import { zIndex, zKeepPrev } from './zombies.ts';
 
@@ -54,6 +55,7 @@ export function simStep(dt: number): void {
   curseStep(dt);
   setStep();
   runSettle();
+  visionStep();
   if (G.step % RUN_PERIOD === 0) runPop(popUsed());
 }
 

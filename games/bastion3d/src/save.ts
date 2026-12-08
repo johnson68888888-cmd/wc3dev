@@ -16,6 +16,7 @@ import { RUN, runReset } from './run-stats.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
 import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.ts';
+import { type VisionSave, visionLoad, visionSave } from './vision.ts';
 import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 
 // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses; 4: packed projectiles; 5: no session fields in g;
@@ -28,8 +29,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // 22: status effects (g.hero.st / stFull, zombie stunFull / slowFull); 23: projectile attack types (P.atk);
 // 24: shop item stacks and use cooldowns (g.hero.counts / itemCd); 25: soldier order queues (queue / qn);
 // 26: run statistics (RUN); 27: building rallyUnit; 28: soldier guard posts and tasks (postX / postZ / task); 29:
-// income by source in RUN
-export const SAVE_VERSION = 29;
+// income by source in RUN; 30: fog of war (vis, map spec fog)
+export const SAVE_VERSION = 30;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -48,6 +49,7 @@ export interface Save {
   run: Float64Array;
   flow: { state: typeof FLOW; dist: Float32Array; next: Int32Array };
   grid: { block: Uint8Array; bld: Int32Array; claim: Int32Array; terr: Uint8Array };
+  vis: VisionSave;
 }
 
 /** Snapshot of the current game (between steps). */
@@ -65,6 +67,7 @@ export function saveGame(): Save {
     run: RUN,
     flow: { state: FLOW, dist: fDist, next: fNext },
     grid: { block: gBlock, bld: gBld, claim: gClaim, terr: terrData },
+    vis: visionSave(),
   });
 }
 
@@ -97,6 +100,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   gBld.set(s.grid.bld);
   gClaim.set(s.grid.claim);
   terrData.set(s.grid.terr);
+  visionLoad(s.vis);
   LAYOUT.ver++;
   LAYOUT.terrVer++;
   LAYOUT.wallVer++;
