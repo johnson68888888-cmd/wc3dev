@@ -1,7 +1,7 @@
 // Map grid rules: the camp starts clear, the border is forest, wood is always near the camp; bodies slide along walls.
 import { beforeAll, expect, test } from 'vitest';
 import { DEFAULT_MAP, FOREST, GROVES } from './data/map.ts';
-import { blockedAt, CELL, cellIdx, gBlock, HALF, SLIDE, slideBody, trees } from './grid.ts';
+import { blockedAt, CELL, cellIdx, gBlock, gFire, gFireWords, HALF, SLIDE, slideBody, trees } from './grid.ts';
 import { genMap } from './map-gen.ts';
 
 beforeAll(() => genMap(DEFAULT_MAP));
@@ -35,4 +35,19 @@ test('sliding collision stops the axis that runs into a blocked cell and keeps t
   expect(slid(2.5, 0.5, -0.5, 0)).toEqual([2, 0.5]);
   gBlock[c] = CELL.free;
   expect(slid(2.5, 0.5, 0.5, 0)).toEqual([3, 0.5]);
+});
+
+test('gFireWords aliases gFire after a map change', () => {
+  const check = (): void => {
+    expect(gFireWords.buffer).toBe(gFire.buffer);
+    expect(gFireWords.length).toBe(gFire.length >> 2);
+    gFire[5] = 3;
+    expect(gFireWords[1]).not.toBe(0);
+    gFire[5] = 0;
+  };
+  check();
+  const before = gFire;
+  genMap({ ...DEFAULT_MAP });
+  expect(gFire).not.toBe(before);
+  check();
 });

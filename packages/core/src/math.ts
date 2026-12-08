@@ -20,6 +20,10 @@ export const angDiff = (a: number, b: number): number => {
   return d - TAU * Math.ceil(d / TAU - 0.5);
 };
 
+/** Whether the step from t - dt to t crosses a multiple of period. */
+export const crossed = (t: number, dt: number, period: number): boolean =>
+  Math.floor(t / period) > Math.floor((t - dt) / period);
+
 /**
  * Cooldown after firing (cd ≤ 0 when ready): keeps the overshoot of the last step, at most one step, so the
  * average period is exact at any step rate and an idle weapon does not fire a burst.

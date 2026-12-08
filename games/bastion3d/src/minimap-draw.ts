@@ -10,7 +10,7 @@ import { MINIMAP_FIRE as FIRE_MM } from './data/minimap-fire.ts';
 import { MINIMAP as MM } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
-import { cellX, cellZ, gFire, LAYOUT, N, NN, terrData } from './grid.ts';
+import { cellX, cellZ, gFire, gFireWords, LAYOUT, N, terrData } from './grid.ts';
 import {
   buildingColor,
   buildingMarkerSize,
@@ -87,9 +87,6 @@ export function drawBuildings(ctx: Ctx, scale: number): void {
   for (const [colour, p] of byColour) fillPath(ctx, colour, p);
 }
 
-/** gFire read four cells at a time to skip empty words; recreated when gFire is reallocated (NN % 4 === 0). */
-let fireWords = new Uint32Array(0);
-
 /** Burning cells (trees, ground) in sight as small dots, burning buildings in sight as rings; nothing when no fire. */
 export function drawFire(ctx: Ctx, scale: number): void {
   fireCells(ctx, scale);
@@ -97,11 +94,10 @@ export function drawFire(ctx: Ctx, scale: number): void {
 }
 
 function fireCells(ctx: Ctx, scale: number): void {
-  if (fireWords.buffer !== gFire.buffer) fireWords = new Uint32Array(gFire.buffer, 0, NN >> 2);
   const cells = new Path2D();
   let any = false;
-  for (let w = 0; w < fireWords.length; w++) {
-    if (fireWords[w] === 0) continue;
+  for (let w = 0; w < gFireWords.length; w++) {
+    if (gFireWords[w] === 0) continue;
     for (let c = w * 4; c < w * 4 + 4; c++) {
       if (gFire[c] === 0 || !inSight(cellX(c), cellZ(c))) continue;
       dot(cells, ((c % N) + 0.5) * scale, (Math.floor(c / N) + 0.5) * scale, FIRE_MM.cellSize);

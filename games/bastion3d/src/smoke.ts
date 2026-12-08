@@ -1,11 +1,12 @@
 // Smoke clouds: burning cells and buildings emit clouds that drift, grow and fade. Grid cells under a cloud (gSmoke)
 // block line of sight in vision.ts. Sim-side, deterministic and saved; smoke-view.ts draws the puffs.
+import { crossed } from '@wc3dev/core';
 import { BLD } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { SMOKE_SIM } from './data/smoke.ts';
 import { WET_RULE } from './data/wetness.ts';
 import { G } from './game-state.ts';
-import { gFire, HALF, N, NN } from './grid.ts';
+import { gFire, gFireWords, HALF, N, NN } from './grid.ts';
 import { SR } from './sim-rng.ts';
 
 const { cap: CAP, tick: TICK, ttl: TTL, merge: MERGE, r0: R0, rMax: RMAX, grow: GROW } = SMOKE_SIM;
@@ -49,10 +50,6 @@ function emit(x: number, z: number): void {
   SMK.ttl[i] = TTL;
 }
 
-/** Word view of gFire (rebuilt when the grid is reallocated): empty ground is skipped 4 cells per read. */
-let fireWords = new Uint32Array(0);
-let fireWordsOf: Uint8Array | null = null;
-
 function emitFireCell(c: number): void {
   if (gFire[c] === 0 || SR.smoke() >= SMOKE_SIM.cell) return;
   const x = c % N;
@@ -60,17 +57,11 @@ function emitFireCell(c: number): void {
 }
 
 function emitAll(): void {
-  const nw = NN >> 2;
-  if (fireWordsOf !== gFire || fireWords.length !== nw) {
-    fireWordsOf = gFire;
-    fireWords = new Uint32Array(gFire.buffer, gFire.byteOffset, nw);
-  }
-  for (let w = 0; w < nw; w++) {
-    if (fireWords[w] === 0) continue;
+  for (let w = 0; w < gFireWords.length; w++) {
+    if (gFireWords[w] === 0) continue;
     const c0 = w << 2;
     for (let c = c0; c < c0 + 4; c++) emitFireCell(c);
   }
-  for (let c = nw << 2; c < NN; c++) emitFireCell(c);
   const bldOdds = SMOKE_SIM.bld * (1 + WET_RULE.smoke * G.wet);
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
@@ -114,7 +105,7 @@ export function smokeStep(dt: number): void {
     SMK.r[i] = SMK.r[last];
     SMK.ttl[i] = SMK.ttl[last];
   }
-  if (Math.floor(G.time / TICK) <= Math.floor((G.time - dt) / TICK)) return;
+  if (!crossed(G.time, dt, TICK)) return;
   emitAll();
   rasterize();
 }

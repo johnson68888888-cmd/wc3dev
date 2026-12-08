@@ -1,13 +1,14 @@
 // Fire spread: burning ground (hero flare patches, legend embers) lights the standing trees next to it, a lit tree
 // lights its neighbours, and a burnt-out tree is felled. Rain and snow slow the spread and shorten the burn; water
 // slows it. A burning tree also throws embers downwind (fire-embers.ts).
+import { crossed } from '@wc3dev/core';
 import { FIRE } from './data/fire.ts';
 import { LEGEND } from './data/legend.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { E, EV } from './events.ts';
 import { emberTarget, prepareEmbers } from './fire-embers.ts';
 import { G } from './game-state.ts';
-import { CELL, cellX, cellZ, fellTree, gBlock, gFire, N, NN } from './grid.ts';
+import { CELL, cellX, cellZ, fellTree, gBlock, gFire, gFireWords, N, NN } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { windAt } from './wind-sim.ts';
 
@@ -38,9 +39,6 @@ const windMul = new Float64Array(NB.length / 2).fill(1);
 let fresh = new Uint8Array(0);
 let lit = new Int32Array(0);
 let out = new Int32Array(0);
-/** gFire read four cells at a time, to skip empty words; recreated when gFire is reallocated. Every map size has
- *  NN % 4 === 0 (tested), so no tail cells are left over. */
-let words = new Uint32Array(0);
 
 /** Burning ground: every free cell whose centre lies in a patch that is still burning keeps burning. */
 function seedGround(): void {
@@ -134,8 +132,8 @@ let scanOut = 0;
 function scanBurning(odds: number, ticks: number): void {
   let nLit = 0;
   let nOut = 0;
-  for (let w = 0; w < words.length; w++) {
-    if (words[w] === 0) continue;
+  for (let w = 0; w < gFireWords.length; w++) {
+    if (gFireWords[w] === 0) continue;
     for (let c = w << 2; c < (w << 2) + 4; c++) {
       if (gFire[c] === 0 || fresh[c] === 1) continue;
       nLit = spreadFrom(c, odds, ticks, nLit);
@@ -159,15 +157,13 @@ function fireTick(): void {
   const W = WEATHER_SIM[G.map.weather];
   const odds = FIRE.spread * FIRE.tick * W.fireSpread;
   const ticks = burnTicks();
-  if (words.buffer !== gFire.buffer) words = new Uint32Array(gFire.buffer, 0, NN >> 2);
   scanBurning(odds, ticks);
   for (let i = 0; i < scanLit; i++) fresh[lit[i]] = 0;
   for (let i = 0; i < scanOut; i++) fellTree(out[i], (out[i] * 2.399963) % (Math.PI * 2));
 }
 
 /** Whether this step crosses a multiple of FIRE.tick. */
-export const crossesFireTick = (dt: number): boolean =>
-  Math.floor(G.time / FIRE.tick) > Math.floor((G.time - dt) / FIRE.tick);
+export const crossesFireTick = (dt: number): boolean => crossed(G.time, dt, FIRE.tick);
 
 /** Per step: runs a fire tick each time the clock crosses a multiple of FIRE.tick. */
 export function fireStep(dt: number): void {

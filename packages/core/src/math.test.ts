@@ -1,6 +1,6 @@
 // Tests: math helpers and seeded rng.
 import { describe, expect, it } from 'vitest';
-import { angDiff, clamp, hypot, lerp, lerpAngle, rearm, rng, rngStream, smooth, TAU } from './math.ts';
+import { angDiff, clamp, crossed, hypot, lerp, lerpAngle, rearm, rng, rngStream, smooth, TAU } from './math.ts';
 
 describe('math', () => {
   it('clamp / lerp / smooth', () => {
@@ -60,4 +60,14 @@ it('rearm keeps the average period at any step rate', () => {
     expect(Math.abs(shots - 100 / 0.6)).toBeLessThanOrEqual(1);
   }
   expect(rearm(-50, 1, 0.05)).toBeCloseTo(0.95);
+});
+
+it('crossed is true when a step passes a multiple of the period', () => {
+  expect(crossed(1, 0.25, 1)).toBe(true);
+  expect(crossed(0.999, 0.25, 1)).toBe(false);
+  expect(crossed(1.25, 0.25, 1)).toBe(false);
+  expect(crossed(1.5, 0.25, 1)).toBe(false);
+  expect(crossed(0.75, 0.75, 1)).toBe(false);
+  expect(crossed(3.5, 3, 1)).toBe(true);
+  expect(crossed(2.5, 5, 1)).toBe(true);
 });
