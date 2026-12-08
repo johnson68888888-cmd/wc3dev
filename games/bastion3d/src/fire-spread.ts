@@ -3,12 +3,14 @@
 // slows it. A burning tree also throws embers downwind (fire-embers.ts).
 import { crossed } from '@wc3dev/core';
 import { FIRE } from './data/fire.ts';
+import { FIRE_NOISE } from './data/fire-noise.ts';
 import { LEGEND } from './data/legend.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { E, EV } from './events.ts';
 import { emberTarget, prepareEmbers } from './fire-embers.ts';
 import { G } from './game-state.ts';
 import { CELL, cellX, cellZ, fellTree, gBlock, gFire, gFireWords, N, NN } from './grid.ts';
+import { noiseAt } from './noise.ts';
 import { SR } from './sim-rng.ts';
 import { windAt } from './wind-sim.ts';
 
@@ -144,6 +146,32 @@ function scanBurning(odds: number, ticks: number): void {
   scanOut = nOut;
 }
 
+/** Hash of (tick, word) as a u32: a stateless draw, so the crackle never shifts the SR.fire stream the spread uses. */
+function crackleDraw(tick: number, w: number): number {
+  let h = Math.imul(tick, 0x9e3779b1) ^ Math.imul(w + 1, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return (h ^ (h >>> 15)) >>> 0;
+}
+const CRACKLE_ODDS = FIRE_NOISE.odds * 2 ** 32;
+
+/** Crackle: up to FIRE_NOISE.maxPerTick burning words (scanned from a start that moves each tick) each make noise at
+ *  their first burning cell with chance FIRE_NOISE.odds. */
+function fireNoise(): void {
+  const words = gFireWords.length;
+  const tick = Math.floor(G.time / FIRE.tick);
+  const start = (tick * 7919) % words;
+  let made = 0;
+  for (let k = 0; k < words && made < FIRE_NOISE.maxPerTick; k++) {
+    const w = (start + k) % words;
+    if (gFireWords[w] === 0 || crackleDraw(tick, w) >= CRACKLE_ODDS) continue;
+    let c = w << 2;
+    while (gFire[c] === 0) c++;
+    noiseAt(cellX(c), cellZ(c), FIRE_NOISE.loud);
+    made++;
+  }
+}
+
 /** One fire tick: seed the ground, let each burning cell try its standing neighbours, count timers down, fell. */
 function fireTick(): void {
   if (fresh.length < NN) {
@@ -160,6 +188,7 @@ function fireTick(): void {
   scanBurning(odds, ticks);
   for (let i = 0; i < scanLit; i++) fresh[lit[i]] = 0;
   for (let i = 0; i < scanOut; i++) fellTree(out[i], (out[i] * 2.399963) % (Math.PI * 2));
+  fireNoise();
 }
 
 /** Whether this step crosses a multiple of FIRE.tick. */
