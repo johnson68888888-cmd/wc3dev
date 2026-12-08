@@ -1,5 +1,5 @@
 // Shared shader inputs (TSL uniforms) set by the view: time, boss rage, ground impacts, territory, map half-size,
-// snow and wetness.
+// snow, wetness and wind.
 import { Impacts } from '@wc3dev/render';
 import { uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
@@ -13,6 +13,9 @@ export const GU = {
   /** snow biome 0..1 and ground wetness 0..1 (weather-view.ts sets them per map) */
   uSnow: uniform(0),
   uWet: uniform(0),
+  /** wind direction (unit x, z) and strength 0..1 (weather-view.ts sets them from wind-state.ts) */
+  uWindDir: uniform(new THREE.Vector2(1, 0)),
+  uWindAmp: uniform(0),
   /** 0 day .. 1 night, eased (night-view.ts); lit windows scale by it */
   uNight: uniform(0),
   /** ambient colour the unlit farthest zombies are tinted with (night-view.ts keeps it at the day / night look) */

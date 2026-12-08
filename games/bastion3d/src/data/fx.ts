@@ -9,13 +9,13 @@ export const POOLS = {
     n: 2400,
     color: [0.1, 0.09, 0.075],
     blending: normal,
-    motion: { grav: 0.5, drag: 1.6, grow: 2.5, floor: 0.05, fadeIn: 0.08, peak: 0.55 },
+    motion: { grav: 0.5, drag: 1.6, grow: 2.5, floor: 0.05, fadeIn: 0.08, peak: 0.55, wind: 0.4 },
   },
   smoke: {
     n: 900,
     color: [0.05, 0.048, 0.045],
     blending: normal,
-    motion: { grav: -0.9, drag: 0.8, grow: 3, fadeIn: 0.15, peak: 0.45, swirl: 0.4 },
+    motion: { grav: -0.9, drag: 0.8, grow: 3, fadeIn: 0.15, peak: 0.45, swirl: 0.4, wind: 0.4 },
   },
   blood: {
     n: 2400,
@@ -24,7 +24,7 @@ export const POOLS = {
     motion: { grav: 12, drag: 0.5, floor: 0.03, fadeIn: 0.02, peak: 0.9 },
   },
   sparks: { ...SPARKS, n: 1200 },
-  embers: { ...EMBERS, n: 700 },
+  embers: { ...EMBERS, n: 700, motion: { ...EMBERS.motion, wind: 0.3 } },
   breath: BREATH_POOL,
 } as const satisfies Record<string, PoolDef>;
 /** Burst shapes at speed scale 1 (fxDust / fxBlood / fxSparks scale speed, dust also size and life). */

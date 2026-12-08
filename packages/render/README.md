@@ -26,8 +26,8 @@ weatherFall(FallLook, time): { sprite, centre, show(0..1) } // rain / snow on th
 new ModelInstances(Map<key, ModelPart[]>, { capacity?, castShadow?, shadowLayer?, floats? }) // .group; add(key)
   // → slot, set(slot, m4), setFloat(slot, float, v), remove(slot), update(); cut*: below / above an instance float
 mergeLayers(parts, Map<mat, layer>, layeredMat, attr): one part; cutModel(parts, shell, float), cutMat(m, float, side)
-pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, fadeIn?, peak?, swirl? } } }, Relief?)
-  // → { pools, group, step(dt, t) }; emit(pools.k, x, y, z, vx, vy, vz, life, size): soft sprites, one draw each
+pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, fadeIn?, peak?, swirl?, wind? } } },
+  Relief?, WindVel? {x, z}) // → { pools, group, step(dt, t) }; emit(pools.k, x, y, z, vx, vy, vz, life, size): sprites
   // burst(pool, x, y, z, n, BurstShape, spd?, size?, life?): radial puff; jet(pool, x, y, z, dx, dy, dz, n, JetShape)
 autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, levels? }) → { quality, frame(ms),
   pin, pinStep }: adaptive scale + detail; pin(null) resumes; pinStep({ ratio, detail }): best step that cheap

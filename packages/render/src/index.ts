@@ -24,13 +24,12 @@ export {
   type JetShape,
   jet,
   type Motion,
-  type PointPools,
   type Points,
-  type PoolDef,
-  pointPools,
   type Relief,
+  type WindVel,
 } from './particles.ts';
 export { type GroundPick, groundPicker } from './pick.ts';
+export { type PointPools, type PoolDef, pointPools } from './pools.ts';
 export { type GradedPost, type GradeOpts, gradedPipeline, type PostFlags } from './post.ts';
 export {
   type AutoQualityOptions,

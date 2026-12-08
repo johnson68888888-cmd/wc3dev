@@ -2,7 +2,8 @@
 // and out, dead rows replaced by the last, live count drawn and uploaded, hidden and idle when empty.
 import { AdditiveBlending, Color } from 'three/webgpu';
 import { describe, expect, it, test } from 'vitest';
-import { burst, emit, jet, makePoints, motion, pointPools, stepPoints } from './particles.ts';
+import { burst, emit, jet, makePoints, motion, stepPoints } from './particles.ts';
+import { pointPools } from './pools.ts';
 
 const pool = (n = 4) => makePoints(n, new Color(1, 1, 1), AdditiveBlending);
 const y = (ps: ReturnType<typeof pool>, i: number): number => ps.xyzs[i * 4 + 1];
@@ -32,6 +33,18 @@ describe('particles', () => {
     emit(ps, 0, 0, 0, 10, 0, 0, 5, 1);
     stepPoints(ps, 0.5, motion({ drag: 2 }), 0);
     expect(ps.vel[0]).toBeCloseTo(10 * Math.exp(-1));
+  });
+
+  it('accelerates only pools with motion.wind, along the wind', () => {
+    const windy = pool();
+    const still = pool();
+    emit(windy, 0, 0, 0, 0, 0, 0, 5, 1);
+    emit(still, 0, 0, 0, 0, 0, 0, 5, 1);
+    const wind = { x: 2, z: -4 };
+    stepPoints(windy, 0.5, motion({ wind: 1 }), 0, undefined, wind);
+    stepPoints(still, 0.5, motion({}), 0, undefined, wind);
+    expect([windy.vel[0], windy.vel[2]]).toEqual([1, -2]);
+    expect([still.vel[0], still.vel[2]]).toEqual([0, 0]);
   });
 });
 
