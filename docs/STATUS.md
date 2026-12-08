@@ -67,7 +67,9 @@ horde) ≈ 0.3 MB, mostly three's render. Software GL draws about one frame a se
 steady state needs a real GPU.
 Balance (`npm run playtest`, ≈ 40 s for 32 games on 4 cores): over 16 seeds the bot wins 简单 / 普通 / 困难 every time
 (普通 loses ≈ 5 buildings in the final wave, 困难 ≈ 25) and 噩梦 5 of 16; the champion waves (3, 6) are the mid-game
-spikes. Re-run it after any change to waves, zombies, towers or the economy.
+spikes. `--variant iron` plays the 铸铁守卫 instead (seeds 1-8: 简单 8/8, 普通 8/8, 困难 4/8, 噩梦 0/8; the
+守夜人 on the same seeds 8/8, 8/8, 8/8, 2/8; doubling stomp / cleave damage barely moves it).
+Re-run it after any change to waves, zombies, towers, heroes or the economy.
 
 ## Tests
 
