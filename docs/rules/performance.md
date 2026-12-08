@@ -96,10 +96,13 @@ sieging the camp within budget; `smoke.spec.ts`).
 - Sim hot spots: every game has a `sim.bench.ts` (`npm run bench`, CI runs it) over a scenario module
   (`bench-fixture.ts` exporting setup / step; bastion3d `siege-fixture.ts`) that fails over the step-time budget and
   over a per-step allocation budget (`simAllocBytes` from `@wc3dev/devtools/bench`). Times are medians, and the
-  budget is multiplied by `machineScale()` (same package): a fixed reference workload is timed just before each
-  bench and compared with `REF_WORK_MS`, its time on the CI runners the budgets were checked on (≈ 2.1 ms). A
-  slower machine gets proportionally more time, a faster one keeps the plain budget; CI runners differ by up to
-  ~1.6× and drift within a run, which made a fixed limit fail now and then on unchanged code. Frame performance:
+  budget is multiplied by `machineScale()` (same package): a fixed reference workload (a grid Dijkstra plus
+  cache-bound scattered writes; frozen, no game code) is timed just before each bench and compared with
+  `REF_WORK_MS`, its time on the fastest CI runner kind (Xeon 6975P-C, ≈ 2.6 ms). A slower machine gets
+  proportionally more time, a faster one keeps the plain budget. CI draws Intel Xeon 6975P-C and AMD EPYC 9V45,
+  9V74 and 7763 runners, up to ≈ 1.8× apart on the siege bench; a reference must rank them as the bench does (a pure
+  scatter loop ranked the EPYC 9V74 fastest and its benches failed). Each bench prints the reference and CPU: check
+  a new reference against the bench on every runner kind. Frame performance:
   Playwright `@perf` tests (GPU machines only).
 - A regression of more than 10% versus the last recorded result is a bug. Optimization commits include
   before/after numbers.

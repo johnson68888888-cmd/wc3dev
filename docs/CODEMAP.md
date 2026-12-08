@@ -77,7 +77,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/devtools/src/perf-hud.test.ts` perfHud: off without #perf, span averages, refresh text, data-calls / data-tris.
 - `packages/devtools/src/perf-hud.ts` perfHud: on-screen HUD (#perf) with fps, frame ms, spans, draw calls, triangles, pixel ratio.
 - `packages/devtools/src/snap.ts` devSnap: saves the canvas to <repo>/.snaps/<name>.png through the dev server (POST /__snap).
-- `packages/devtools/bench.ts` Node, for *.bench.ts: simAllocBytes runs alloc:sim on a module's setup / step.
+- `packages/devtools/bench.ts` Node, for *.bench.ts: simAllocBytes runs alloc:sim on a module's setup / step; machineScale from a frozen reference workload.
 - `packages/devtools/vite.ts` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
 - `packages/figure/src/armor.ts` capes (own rig part, bent by the pose), layered pauldrons, bracers, knee cops (on the thigh), gorget.
 - `packages/figure/src/body-armor.ts` breastplate cuirass, hip tassets, tailored split coat.
