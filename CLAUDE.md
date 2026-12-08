@@ -7,7 +7,7 @@
 - 做模拟 / 状态 / 命令 / 存档 / Worker 相关工作前读 `docs/rules/architecture.md`
 - 做渲染 / 热路径 / 性能相关工作前读 `docs/rules/performance.md`
 - 分支 / PR / CI 流程见 `CONTRIBUTING.md`；各系统入口和已知问题见 `docs/HANDOFF.md`；审计规则和待办见 `docs/AUDIT.md`
-- 每次开工先读 `docs/STATUS.md`（当前进度、下一步、已知问题），收工前更新它
+- 需要当前进度、预算数字、已知问题时读 `docs/STATUS.md`；卡片流程（AI）不逐卡更新它（高频冲突文件），只在改动让它写的内容变了时才改
 
 ## 1. 原则
 

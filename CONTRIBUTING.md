@@ -15,7 +15,7 @@ npm run check    # 提交前必跑：Biome + tsc + knip + Vitest，全部通过�
 
 ## 2. 分支与 PR
 
-- **不直接推 main**。每件事开一个分支（名字说明内容，如 `trial-rules`、`claude/soldier-flinch`），一个 PR 只做一件事。
+- 人工贡献：**不直接推 main**。每件事开一个分支（名字说明内容，如 `trial-rules`、`claude/soldier-flinch`），一个 PR 只做一件事。
 - 推分支后**开 PR 才会跑 CI**（只推分支不触发）。
 - 合并方式：**Squash merge**，标题沿用 PR 标题并带编号（`… (#60)`），`git log` 一行一个功能。
   标题格式：`<范围>: <改了什么>`，如 `bastion3d: zombies flinch when hit`、`CI: …`、`figure: …`；英文。
@@ -24,6 +24,12 @@ npm run check    # 提交前必跑：Biome + tsc + knip + Vitest，全部通过�
 - 合并前先 rebase 到最新 main；DESIGN.md、STATUS.md、CODEMAP.md 是高频冲突文件，冲突时两边内容都保留。
 - 代码质量 / 性能审计 PR（Claude 提交，分支 `claude/audit-*`）走同一流程；和你的功能分支冲突时由审计方让路。
   审计规则、提 PR 前的自查清单和待办发现见 [`docs/AUDIT.md`](docs/AUDIT.md)。
+
+### AI 卡片流程（与上面的 PR 流程并行）
+
+AI 会话走卡片流水线，不开 PR：每张卡一个分支 `card/<卡号>`，卡内自检门槛是 `npm run check`；通过后由流水线本地合并
+（`Merge card/<卡号>`）到 main，再由部署卡推送 main，不经 PR。上面的分支 / PR / squash 规则面向人工贡献者。
+两条流程共用 main 和同一个 CI。
 
 ## 3. CI 结构
 
@@ -64,7 +70,7 @@ npm run check    # 提交前必跑：Biome + tsc + knip + Vitest，全部通过�
 - 着色器只用 TSL；热路径（每帧 / 每步）不分配内存；不新增渲染管线前先看能否复用材质。
 - 改存档结构升 `SAVE_VERSION`；改传承记录结构考虑升传承版本。
 - 语言：界面文字、DESIGN.md、本文和交接文档用中文；代码、注释、提交信息、README（包）、`docs/notes` 用英文。
-- 文档和代码同一个 PR 更新；`docs/STATUS.md` 只写现状，收工前更新。
+- 文档和代码同一个 PR 更新；`docs/STATUS.md` 只写现状，只在改动让它写的内容变了时更新。
 - 开工先 `npm outdated`，依赖保持最新（大版本升级的 API 变化记进 `docs/notes/<库>.md`）。
 
 ## 7. 常用调试

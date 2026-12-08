@@ -1,11 +1,13 @@
 # 交接文档（2026-12-08）
 
-给接手主导开发的同学：先读本文和 [`CONTRIBUTING.md`](../CONTRIBUTING.md)，再按需读下面链接的细则。
+给接手主导开发的同学（人工）：先读本文和 [`CONTRIBUTING.md`](../CONTRIBUTING.md)，再按需读下面链接的细则。
 本文是「地图」，细节以代码、`docs/STATUS.md`（英文，当前状态）和 `games/bastion3d/DESIGN.md`（中文，玩法和数值）为准。
 
 ## 0. 分工
 
-- **主导开发**：新同学。决定做什么功能、怎么做。
+- **主导开发**：新同学（人工，走 PR 流程）。决定做什么功能、怎么做。
+- **AI 卡片流水线**：AI 会话按卡开发，卡分支通过 `npm run check` 后由流水线本地合并并推送 main，
+  不开 PR（见 `CONTRIBUTING.md` §2）。AI 自动加载 `CLAUDE.md`，规则按改动路径注入，本文和 `CONTRIBUTING.md` 是给人读的，AI 不必先读。
 - **代码质量和性能审计**：Claude 会话。读 main 上的新代码，发现问题以 PR 形式提交修复（性能、死代码、规则违例、
   测试缺口）。审计 PR 也走同一套 CI，CI 通过即合并；如果和你正在做的分支冲突，以你的分支为准，审计方负责 rebase。
   规则、自查清单和待办发现见 [`AUDIT.md`](AUDIT.md)。
