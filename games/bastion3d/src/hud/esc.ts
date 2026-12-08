@@ -45,3 +45,6 @@ export function escStep(s: EscState): EscStep {
   if (s.selected) return 'select';
   return 'openMenu';
 }
+
+/** A menu (the in-game one or the start menu) covers the game: game hotkeys do nothing, only Esc still works. */
+export const hotkeysBlocked = (gameMenu: string, startMenu: boolean): boolean => gameMenu !== '' || startMenu;

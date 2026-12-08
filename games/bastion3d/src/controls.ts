@@ -32,11 +32,12 @@ import {
   trainSelected,
   upgradeSelected,
 } from './hud/actions.ts';
+import { hotkeysBlocked } from './hud/esc.ts';
 import { escPress } from './hud/esc-press.ts';
 import { selHeroAny, skillKey, toggleLearnMenu } from './hud/hero-actions.ts';
 import { dragging } from './hud/inv-drag.ts';
 import { toggleMsgLog } from './hud/msg-log.tsx';
-import { aim, buildMenu, hideTip, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
+import { aim, buildMenu, gameMenu, hideTip, menuOpen, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
 import { BINDINGS } from './keymap.ts';
 import { aimedOrder, smartOrder } from './order-input.ts';
 import { buildingAt, clickSelect, dropAt, selectInRect, soldierAt, zombieHover } from './picking.ts';
@@ -50,8 +51,14 @@ import { stepSpeed } from './speed.ts';
 const _ta = new V3();
 const _tb = new V3();
 const isTouch = (g: Gesture): boolean => g.trigger.startsWith('touch');
-/** Wraps a handler so it only runs during a game. */
+/** Wraps a handler so it only runs during a game with no menu open over it. */
 const live =
+  (f: (g: Gesture) => void) =>
+  (g: Gesture): void => {
+    if (SESSION.started && !hotkeysBlocked(gameMenu.value, menuOpen.value)) f(g);
+  };
+/** Like `live`, but menus do not block it (Esc closes the game menu). */
+const liveEsc =
   (f: (g: Gesture) => void) =>
   (g: Gesture): void => {
     if (SESSION.started) f(g);
@@ -174,7 +181,7 @@ input.on({
   }),
   group: live(group),
   groupSet: live((g) => storeGroup(keyIndex('groupSet', g), false)),
-  cancel: live(escPress),
+  cancel: liveEsc(escPress),
   demolish: live((g) => {
     if (g.trigger === 'key:Backspace' && cancelLastQueued()) return;
     demolishSelected();
