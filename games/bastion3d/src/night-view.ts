@@ -23,6 +23,8 @@ const SKY_C = [new THREE.Color(...D.hemiSky), new THREE.Color(...STAGE.hemi.sky)
 const GROUND_C = [new THREE.Color(...D.hemiGround), new THREE.Color(...STAGE.hemi.ground)];
 /** 0 day .. 1 night, eased */
 let k = 0;
+/** The night look now, 0 day .. 1 night. */
+export const nightLook = (): number => k;
 let glint = 0;
 
 /** Per frame (game time dt): eases the look toward day or night, sparks over items on the ground. */
