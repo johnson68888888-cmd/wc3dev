@@ -165,3 +165,27 @@ button:focus-visible {
       0 0 10px rgb(from var(--ember) r g b / 0.55);
   }
 }
+/* icons (hud/icons/icon.tsx): tinted fill under the stroke, quality frame, corner marks, text badge */
+.ic {
+  & .f {
+    fill: currentColor;
+    fill-opacity: 0.28;
+    stroke: none;
+  }
+  & .fr {
+    stroke-width: 2;
+    fill: var(--well);
+  }
+  & .mark > circle {
+    fill: var(--well);
+    stroke: none;
+  }
+  & .bd {
+    fill: var(--bone);
+    stroke: var(--well);
+    stroke-width: 2.5;
+    paint-order: stroke;
+    font: 700 10px var(--f-mono);
+    text-anchor: end;
+  }
+}

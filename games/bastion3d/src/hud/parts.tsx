@@ -1,7 +1,7 @@
 // Small pieces of the selection panel: buttons that give focus back to the game, health bars, stat rows, portrait.
 import type { ButtonHTMLAttributes, ComponentChildren, JSX } from 'preact';
 import { focusGame } from './actions.ts';
-import { Icon, type IconName } from './icons.tsx';
+import { Icon, type IconName } from './icons/icon.tsx';
 
 type ActProps = {
   act: string;

@@ -12,7 +12,9 @@ import { pctOf } from './describe.ts';
 import { artText, devourRule, matCostText, matsText, stonesText } from './gear-text.ts';
 import { castSkill, craftArtifact, learnSkill, pickTalent, selHero, toggleLearnMenu } from './hero-actions.ts';
 import { hotkey, skillHotkey } from './hotkeys.ts';
-import type { IconName } from './icons.tsx';
+import { artIcon } from './icons/carried.ts';
+import type { IconName } from './icons/icon.tsx';
+import type { TalentName } from './icons/skills.ts';
 import { skillTip, talentTip } from './skill-text.ts';
 import { aim, type ForgeAct, forgeMode } from './state.ts';
 
@@ -78,7 +80,7 @@ function talentCmds(): (CardCmd | null)[] {
     const data = { 'data-talent': `${tier}-${pick}` };
     return {
       act: 'talent',
-      icon: 'talent',
+      icon: `talent:${t.name as TalentName}`,
       name: t.name,
       key: '',
       tip,
@@ -101,8 +103,8 @@ type ShopForge = Exclude<ForgeAct, '' | 'devour'>;
 const FORGE = {
   salvage: { icon: 'demolish', name: '分解' },
   gearUp: { icon: 'upgrade', name: '强化' },
-  reroll: { icon: 'talent', name: '重铸' },
-  socket: { icon: 'scope', name: '镶嵌' },
+  reroll: { icon: 'reroll', name: '重铸' },
+  socket: { icon: 'socket', name: '镶嵌' },
 } as const satisfies Record<ShopForge, { icon: IconName; name: string }>;
 const forgeTip = (): Record<ShopForge, string> => ({
   salvage: `把装备分解成材料：${SALVAGE.map((c, q) => `${QUALITY[q].grade} ${matCostText(c)}`).join('，')}`,
@@ -136,10 +138,11 @@ function forgeCmds(): Record<ShopForge, CardCmd> {
 export function craftCmd(): CardCmd | null {
   const why = craftCheck();
   const M = heroKindDef().artifact;
-  if (!M) return null;
+  const icon = artIcon(G.hero.kind);
+  if (!M || !icon) return null;
   return {
     act: 'craft',
-    icon: 'scope',
+    icon,
     name: M.name.slice(0, 2),
     key: '',
     tip: `合成${M.name}（${M.essence} 传奇精华 + ${M.gold} 金，英雄 ${M.heroLv} 级）：${artText()}${why ? `。${why}` : ''}`,
@@ -155,7 +158,7 @@ export function devourCmd(): CardCmd {
   const why = !heroUnit() ? '没有英雄' : box ? '' : `没有${SOULBOX.name}`;
   return {
     act: 'forge',
-    icon: 'demolish',
+    icon: 'special:box',
     name: '吞噬',
     key: '',
     tip: `${devourRule()}。选好后点击物品栏里的装备${why ? `。${why}` : ''}`,

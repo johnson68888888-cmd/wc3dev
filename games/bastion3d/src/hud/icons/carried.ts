@@ -1,0 +1,31 @@
+// What a carried item's icon shows: the glyph of what it is, the quality (or set) frame, curse and socket marks and
+// the upgrade badge; the hero kind's artifact icon.
+import { codexId } from '../../codex.ts';
+import type { HeroKind } from '../../data/hero.ts';
+import { G } from '../../game-state.ts';
+import type { Gear } from '../../gear.ts';
+import type { Carried } from '../../hero.ts';
+import type { IconName, IconProps } from './icon.tsx';
+import { ART_ICON, type ArtHero } from './loot.ts';
+
+/** The icon of a hero kind's artifact (null: the kind has none). */
+export const artIcon = (k: HeroKind): IconName | null => (k in ART_ICON ? `art:${k as ArtHero}` : null);
+
+/** Named gear (codex.ts) draws its own glyph, the rest its base's. */
+function gearGlyph(g: Gear): IconName {
+  const id = codexId(g);
+  if (id.startsWith('leg:') || id.startsWith('set:')) return id as IconName;
+  if (id === 'blade' || id === 'box') return `special:${id}`;
+  return (id && artIcon(G.hero.kind)) || `gear:${g.base}`;
+}
+
+export function carriedIcon(it: Carried): IconProps {
+  if (typeof it === 'string') return { name: it };
+  return {
+    name: gearGlyph(it),
+    frame: it.set ? 'set' : it.q,
+    tl: it.curse && `curse:${it.curse}`,
+    tr: it.sock === undefined ? undefined : it.sock ? `stone:${it.sock}` : 'socket',
+    badge: it.up ? `+${it.up}` : undefined,
+  };
+}

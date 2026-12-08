@@ -1,0 +1,97 @@
+// Icon glyphs of buildings, units (heroes too), the zombie, orders, card actions and top-bar resources.
+import type { BuildingKey } from '../../data/buildings.ts';
+import type { UnitKey } from '../../data/units.ts';
+import { type Glyph, o } from './glyph.ts';
+
+const HELM = 'M6 4 H20 V14 Q20 20 13 23 Q6 20 6 14 Z';
+const HOLD = 'M13 3 L21 6 V12 C21 17 17.5 20.5 13 23 C8.5 20.5 5 17 5 12 V6 Z';
+const ZOMBIE = 'M6 13 A7 7 0 1 1 20 13 V17 L17 18 V22 H9 V18 L6 17 Z';
+
+export const WORLD_ICON = {
+  cc: {
+    d: 'M5 22 V10 H8 V7 H11 V10 H15 V7 H18 V10 H21 V22 Z M11 22 V17 Q13 15 15 17 V22 M13 7 V2 L17 3.5 L13 5',
+    f: 'M5 22 V10 H8 V7 H11 V10 H15 V7 H18 V10 H21 V22 Z',
+  },
+  house: { d: 'M4 14 L13 6 L22 14 M7 12 V21 H19 V12 M11 21 V16 H15 V21', f: 'M7 12 L13 6.6 L19 12 V21 H7 Z' },
+  saw: {
+    d: `${o(13, 14, 6)} M13 8 V5 M13 23 V20 M7 14 H4 M22 14 H19 M9 10 L7 8 M17 18 L19 20 M17 10 L19 8 M9 18 L7 20`,
+    f: o(13, 14, 6),
+  },
+  wall: {
+    d: 'M5 22 V9 L7 6 L9 9 V22 M11 22 V8 L13 5 L15 8 V22 M17 22 V9 L19 6 L21 9 V22 M4 13 H22 M4 18 H22',
+    f: 'M5 22 V9 L7 6 L9 9 V22 Z M11 22 V8 L13 5 L15 8 V22 Z M17 22 V9 L19 6 L21 9 V22 Z',
+  },
+  swall: {
+    d: 'M4 22 V9 H7 V12 H11 V9 H15 V12 H19 V9 H22 V22 Z M4 16 H22 M10 16 V22 M16 12 V16',
+    f: 'M4 22 V9 H7 V12 H11 V9 H15 V12 H19 V9 H22 V22 Z',
+  },
+  tower: { d: 'M8 22 L10 10 M18 22 L16 10 M7 10 H19 V6 H7 Z M9 6 L13 2 L17 6 M9 16 H17', f: 'M7 10 H19 V6 H7 Z' },
+  ballista: {
+    d: 'M4 21 H22 M8 21 V17 H18 V21 M5 10 Q13 16 21 10 M13 17 V8 M13 5 L13 8 M11 7 L13 4 L15 7',
+    f: 'M8 21 V17 H18 V21 Z',
+  },
+  barracks: {
+    d: 'M4 21 V12 L13 6 L22 12 V21 Z M10 21 V16 H16 V21 M20 6 V2 L24 4 L20 6',
+    f: 'M4 21 V12 L13 6 L22 12 V21 Z',
+  },
+  shop: {
+    d: 'M3 10 L6 4 H20 L23 10 Z M3 10 Q6 13 9.5 10 Q13 13 16.5 10 Q20 13 23 10 M5 12 V22 H21 V12 M9 22 V16 H17 V22',
+    f: 'M3 10 L6 4 H20 L23 10 Z',
+  },
+  altar: {
+    d: 'M4 22 H22 M6 22 V18 H20 V22 M8 18 V14 H18 V18 M13 14 V10 M10.5 7 Q13 2 15.5 7 Q13 11 10.5 7',
+    f: 'M10.5 7 Q13 2 15.5 7 Q13 11 10.5 7 Z',
+  },
+  ranger: { d: 'M8 4 Q19 13 8 22 M8 4 V22 M4 13 H21 M18 10 L21 13 L18 16', f: 'M8 4 Q19 13 8 22 Z' },
+  sniper: { d: `${o(13, 13, 6.5)} M13 3 V9 M13 17 V23 M3 13 H9 M17 13 H23` },
+  // 守夜人: a hooded archer, bow on the back
+  hero: {
+    d: `M7 14 Q6 4 13 3 Q20 4 19 14 M4 23 Q5 16 13 16 Q21 16 22 23 M22 2 Q26 12 22 22 ${o(13, 10.5, 3)}`,
+    f: 'M7 14 Q6 4 13 3 Q20 4 19 14 L16 13 Q13 15 10 13 Z',
+  },
+  // 铸铁守卫: a visored helm
+  iron: { d: `${HELM} M6 10 H20 M13 10 V23 M9 7 H11 M15 7 H17`, f: HELM },
+  zombie: { d: `${ZOMBIE} M11 22 V19.5 M15 22 V19.5 ${o(10, 12.5, 1.6)} ${o(16, 12.5, 1.6)}`, f: ZOMBIE },
+  // orders
+  move: { d: 'M5 21 L19 7 M11 7 H19 V15' },
+  stop: {
+    d: 'M10 4 H16 L22 10 V16 L16 22 H10 L4 16 V10 Z M9 13 H17',
+    f: 'M10 4 H16 L22 10 V16 L16 22 H10 L4 16 V10 Z',
+  },
+  hold: { d: `${HOLD} M13 8 V18`, f: HOLD },
+  attack: {
+    d: 'M21 3 L22.5 4.5 L10.5 16.5 L9 15 Z M6.5 13 L13 19.5 M8 18 L4 22',
+    f: 'M21 3 L22.5 4.5 L10.5 16.5 L9 15 Z',
+  },
+  patrol: { d: 'M5 9 H19 M16 6 L19 9 L16 12 M21 17 H7 M10 14 L7 17 L10 20' },
+  // card actions
+  learn: { d: 'M13 22 V8 M7 14 L13 8 L19 14 M7 4 H19' },
+  build: { d: 'M4 22 L13 13 M10 7.5 L15 3 L23 10 L18.5 14.5 Z', f: 'M10 7.5 L15 3 L23 10 L18.5 14.5 Z' },
+  repair: { d: 'M16 4 A5 5 0 0 0 11.5 10.5 L4 18 L8 22 L15.5 14.5 A5 5 0 0 0 22 10 L18.5 11.5 L14.5 7.5 Z' },
+  upgrade: { d: 'M6 13 L13 6 L20 13 M6 20 L13 13 L20 20' },
+  demolish: { d: 'M5 21 L9 17 M4 9 L17 22 M9 4 L22 17 M12 6.5 L19.5 14' },
+  back: { d: 'M16 5 L8 13 L16 21' },
+  allsol: {
+    d:
+      `${o(7, 10, 2.5)} ${o(13, 8, 2.5)} ${o(19, 10, 2.5)} M3 21 Q3 15 7 15 Q10 15 10.5 17 ` +
+      'M8 21 Q8 13 13 13 Q18 13 18 21 M15.5 17 Q16 15 19 15 Q23 15 23 21',
+  },
+  callWave: { d: 'M4 11 V15 H8 L19 21 V5 L8 11 Z M8 15 L10 21 H13 L12 17', f: 'M4 11 V15 H8 L19 21 V5 L8 11 Z' },
+  /** forge: put a soul stone into a socket */
+  socket: { d: `${o(13, 13, 9.5)} M13 7 L18 12 L13 19 L8 12 Z M8 12 H18`, f: 'M13 7 L18 12 L13 19 L8 12 Z' },
+  /** forge: reroll an affix */
+  reroll: { d: 'M5 11 A8 8 0 0 1 20 8 M20 3 V8 H15 M21 15 A8 8 0 0 1 6 18 M6 23 V18 H11' },
+  // resources (top bar)
+  gold: {
+    d:
+      `${o(13, 13, 8.5)} M13 8.5 V17.5 M10 10.5 H15 Q16.5 10.5 16.5 12 Q16.5 13 15 13 H11 ` +
+      'M11 13 Q9.5 13 9.5 14.5 Q9.5 15.5 11 15.5 H16',
+    f: o(13, 13, 8.5),
+  },
+  wood: {
+    d: `${o(19, 13, 3, 5)} M19 8 H7 Q4 8 4 13 Q4 18 7 18 H19 M18 12 L19.5 14`,
+    f: 'M19 8 H7 Q4 8 4 13 Q4 18 7 18 H19 Z',
+  },
+  pop: { d: 'M6 15 A7 7 0 0 1 20 15 V17 H6 Z M13 8 V5 M3 21 Q13 17 23 21', f: 'M6 15 A7 7 0 0 1 20 15 V17 H6 Z' },
+  kills: { d: 'M5 5 L21 21 M21 5 L5 21 M3.5 9.5 L9.5 3.5 M16.5 3.5 L22.5 9.5' },
+} as const satisfies Record<BuildingKey | UnitKey, Glyph> & Record<string, Glyph>;

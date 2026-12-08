@@ -13,7 +13,7 @@ import { Z, ZSTATE, zPow } from '../zombies.ts';
 import { selectKind, selectUnit } from './actions.ts';
 import { soldierRows, zombieRows } from './describe.ts';
 import { HeroPanel } from './hero-panel.tsx';
-import { Icon, type IconName } from './icons.tsx';
+import { Icon, type IconName } from './icons/icon.tsx';
 import { Act, HpLine, hpColor, Portrait, StatRows } from './parts.tsx';
 
 function SoldierPanel({ s }: { s: Soldier }): JSX.Element {

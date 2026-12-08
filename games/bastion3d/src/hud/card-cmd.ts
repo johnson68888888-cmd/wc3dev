@@ -1,6 +1,6 @@
 // Command card button shape, shared by the page builders (card-pages.ts, hero-card.ts) and the card view.
 import type { Cost } from '../data/buildings.ts';
-import type { IconName } from './icons.tsx';
+import type { IconName } from './icons/icon.tsx';
 
 /** One command card button. */
 export type CardCmd = {

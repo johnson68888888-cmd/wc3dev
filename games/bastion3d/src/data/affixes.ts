@@ -32,7 +32,7 @@ export const KIND_POOL = {
   armor: ['hp', 'armor', 'evade', 'spd'],
   trinket: ['dmg', 'hp', 'armor', 'rate', 'crit', 'evade', 'spd'],
 } as const satisfies Record<string, readonly AffixKey[]>;
-export type GearKind = keyof typeof KIND_POOL;
+type GearKind = keyof typeof KIND_POOL;
 
 /** A gear base: its kind and the affixes its main one is picked from. The hero carries one weapon at most. */
 export interface GearBase {
