@@ -9,6 +9,8 @@ import {
   commitOutcome,
   countBuildable,
   endsPlacement,
+  GROUND_MISS,
+  groundCentres,
   judgeFootprints,
   newPreviewKey,
   placeCentres,
@@ -209,5 +211,21 @@ describe('preview key', () => {
     ];
     for (const o of others) expect(samePreview(a, o)).toBe(false);
     expect(samePreview(keyOf({ drag: [1, 2] }), keyOf({ drag: [1, 3] }))).toBe(false);
+  });
+});
+
+describe('pointer off the ground', () => {
+  it('yields no footprints and a different preview key than a hit', () => {
+    const out: [number, number][] = [];
+    const emit = (x: number, z: number) => out.push([x, z]);
+    groundCentres(false, BDEF.house, 3.2, -4.7, null, HALF, emit);
+    expect(out).toHaveLength(0);
+    groundCentres(true, BDEF.house, 3.2, -4.7, null, HALF, emit);
+    expect(out).toHaveLength(1);
+    const layout = { ver: 1, terrVer: 2 };
+    const funds = { gold: 100, wood: 50, popCap: 10, step: 7 };
+    const hit = previewKey(newPreviewKey(), 'house', 3.2, -4.7, null, layout, funds);
+    const miss = previewKey(newPreviewKey(), 'house', GROUND_MISS, GROUND_MISS, null, layout, funds);
+    expect(samePreview(hit, miss)).toBe(false);
   });
 });

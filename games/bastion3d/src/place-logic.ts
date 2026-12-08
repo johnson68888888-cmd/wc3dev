@@ -28,6 +28,22 @@ function rowCentres(w: number, a: readonly [number, number], bx: number, bz: num
 
 type Emit = (x: number, z: number) => void;
 
+/** Ground coordinate fed to the preview key while the pointer is off the ground (differs from every real position). */
+export const GROUND_MISS = -1e9;
+
+/** Like placeCentres, but emits nothing when the pointer missed the ground (the preview then hides). */
+export function groundCentres(
+  hit: boolean,
+  def: Pick<BuildingDef, 'w' | 'wall'>,
+  gx: number,
+  gz: number,
+  drag: readonly [number, number] | null,
+  half: number,
+  emit: Emit,
+): void {
+  if (hit) placeCentres(def, gx, gz, drag, half, emit);
+}
+
 /** Footprint centres under the ground point (gx, gz), or along the drag from `drag` (walls: a line, others: a row). */
 export function placeCentres(
   def: Pick<BuildingDef, 'w' | 'wall'>,
