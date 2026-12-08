@@ -22,6 +22,20 @@ interface StatusDef {
   hold?: string;
 }
 
+/** Burning zombies (fire rain / flare ground sets it, `dur` s): `dps` of `atk` damage in hits every `tick` s; each
+ *  burning zombie lights each not-burning neighbour within `radius` m with odds `spread` per s. Ground below `douse`
+ *  m (shallows; `rainDouse` while it rains: the low ground floods) puts it out. */
+export const BURN = {
+  dps: 12,
+  dur: 4,
+  tick: 0.5,
+  atk: 'magic',
+  radius: 1.2,
+  spread: 0.3,
+  douse: -0.6,
+  rainDouse: -0.15,
+} as const;
+
 const pct = (k: number): string => `${Math.round((1 - k) * 100)}%`;
 
 /** Zombie rows first, in Z column order; a `hold` names an earlier row. */
@@ -35,6 +49,14 @@ export const STATUS = {
     stack: 'max',
     tick: 'awake',
     hold: 'stun',
+  },
+  burn: {
+    name: '燃烧',
+    tip: `每秒受到 ${BURN.dps} 点魔法伤害，并点燃身边 ${BURN.radius} 米内的僵尸（踏入积水熄灭）`,
+    icon: 'status:burn',
+    on: 'zombie',
+    stack: 'max',
+    tick: 'awake',
   },
   ward: {
     name: '黎明庇护',

@@ -3,11 +3,13 @@
 import { rngStream } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
+import { dmgMul } from './data/damage.ts';
 import { HERO } from './data/hero.ts';
 import { LEGEND, LEGEND_KEYS, type LegendKey } from './data/legend.ts';
 import { Q } from './data/quality.ts';
 import { SKILL } from './data/skills.ts';
-import { ZTYPE } from './data/zombies.ts';
+import { BURN } from './data/status.ts';
+import { ZT, ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { type Gear, gearName, rollGear } from './gear.ts';
 import { heroRefresh } from './hero.ts';
@@ -83,7 +85,10 @@ test('ember heart: the flare patch leaves burning ground once it ends', () => {
   runSim(F.dur + 0.2);
   expect(G.hero.embers.length).toBe(1);
   runSim(L.dur + 1);
-  expect(lost(zRowOf(id, 0))).toBeCloseTo(F.dps[0] * F.dur + L.dps * L.dur);
+  // plus the burn the patches left (zombie-burn.test.ts)
+  const burnMax = BURN.dps * (F.dur + L.dur + BURN.dur) * dmgMul(BURN.atk, ZT[ZTYPE.fat].armorType);
+  expect(lost(zRowOf(id, 0))).toBeGreaterThanOrEqual(F.dps[0] * F.dur + L.dps * L.dur - 1e-6);
+  expect(lost(zRowOf(id, 0))).toBeLessThanOrEqual(F.dps[0] * F.dur + L.dps * L.dur + burnMax);
   expect(G.hero.embers).toEqual([]);
 });
 
