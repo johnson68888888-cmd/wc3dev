@@ -1,7 +1,9 @@
-// Gear texts built from the data tables: affixes, legendary effects, the item tooltip.
+// Gear texts built from the data tables: affixes, legendary effects, set bonuses, the item tooltip, forge materials.
 import { AFFIX, type AffixKey } from '../data/affixes.ts';
+import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
+import { G } from '../game-state.ts';
 import { type Gear, gearName, gearSell } from '../gear.ts';
 import { setPieces } from '../sets.ts';
 import { pctOf } from './describe.ts';
@@ -52,3 +54,9 @@ export function gearTip(g: Gear): string {
   const leg = g.leg ? `。传奇：${legendText(g.leg)}` : g.set ? setLine(g.set) : '';
   return `${gearName(g)}：${aff}${leg}（携带即生效，出售 ${gearSell(g)} 金）`;
 }
+
+/** Materials the forge holds, e.g. '铁屑 3 · 奥术尘 1 · 传奇精华 0 · 魂石碎片 0'. */
+export const matsText = (): string => MAT_KEYS.map((k) => `${MATS[k]} ${G.mats[k]}`).join(' · ');
+/** A material cost, e.g. '铁屑 6、奥术尘 2'. */
+export const matCostText = (c: MatCost): string =>
+  MAT_KEYS.flatMap((k) => (c[k] ? [`${MATS[k]} ${c[k]}`] : [])).join('、');

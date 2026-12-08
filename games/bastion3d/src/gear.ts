@@ -1,6 +1,7 @@
 // Gear instances (data/affixes.ts, data/quality.ts): rolling a dropped item, its stats, its name and price. No DOM.
 import type { Rng } from '@wc3dev/core';
 import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, GEAR_KEYS, type GearKey, KIND_POOL } from './data/affixes.ts';
+import { UPGRADE } from './data/forge.ts';
 import { LEGEND, LEGEND_KEYS, type LegendKey } from './data/legend.ts';
 import { LOOT } from './data/loot.ts';
 import { Q, QUALITY } from './data/quality.ts';
@@ -22,6 +23,8 @@ export interface Gear {
   /** a set piece: its set and piece index (data/sets.ts) */
   set?: SetKey;
   piece?: number;
+  /** forge upgrade level, 1 to UPGRADE.max (data/forge.ts) */
+  up?: number;
 }
 
 /** The rolled value of affix k on an item of level lv and quality q; `roll` in [0, 1) picks within the spread. */
@@ -81,13 +84,15 @@ export interface GearStats {
   evade: number;
 }
 
-/** g's affixes as one stat bonus. */
+/** g's affixes as one stat bonus; forge upgrades raise the main one. */
 export function gearStats(g: Gear): GearStats {
   const b: GearStats = { hp: 0, dmg: 0, range: 0, spd: 0, rate: 1, armor: 0, crit: 0, critMul: 0, evade: 0 };
-  for (const a of g.aff) {
-    if (a.k === 'rate') b.rate *= 1 - a.v;
-    else b[a.k] += a.v;
-  }
+  const up = 1 + UPGRADE.step * (g.up ?? 0);
+  g.aff.forEach((a, i) => {
+    const v = i === 0 ? a.v * up : a.v;
+    if (a.k === 'rate') b.rate *= 1 - v;
+    else b[a.k] += v;
+  });
   return b;
 }
 
@@ -98,12 +103,12 @@ export function gearSell(g: Gear): number {
   return Math.round(QUALITY[g.q].sell * (LOOT.sellLvBase + LOOT.sellLvStep * g.lv));
 }
 
-/** Shown name: quality and base (a legend or set piece: its name), item level. */
+/** Shown name: quality and base (a legend or set piece: its name), forge upgrade, item level. */
 export function gearName(g: Gear): string {
   const name = g.leg
     ? LEGEND[g.leg].name
     : g.set
       ? SETS[g.set].pieces[g.piece ?? 0].name
       : `${QUALITY[g.q].grade}${GEAR[g.base].name}`;
-  return `${name}（${g.lv} 级）`;
+  return `${name}${g.up ? ` +${g.up}` : ''}（${g.lv} 级）`;
 }

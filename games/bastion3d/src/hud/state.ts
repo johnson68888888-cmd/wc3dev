@@ -43,6 +43,9 @@ export type Aim = PointOrder | SkillKey;
 export const aim = signal<Aim | null>(null);
 /** the hero's learn page is open: the skill keys learn instead of cast */
 export const learnMenu = signal(false);
+/** A forge action waiting for an inventory slot click (hero-card.ts forge buttons), or ''. */
+export type ForgeAct = '' | 'salvage' | 'gearUp' | 'reroll';
+export const forgeMode = signal<ForgeAct>('');
 /** box select rectangle in screen px while dragging, else null */
 export const selBox = signal<{ x: number; y: number; w: number; h: number } | null>(null);
 /** touch placement confirm bar: null hidden; n = buildable footprints of a dragged line or row, -1 for one building */

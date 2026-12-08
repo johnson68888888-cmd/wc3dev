@@ -1,10 +1,10 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages. The sim never calls these itself.
 
 import { BLD } from './buildings.ts';
-import { camShake, inView } from './camera.ts';
+import { inView } from './camera.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { CAMPS } from './data/camps.ts';
-import { EVENT_FX, EVENT_PICK, type FxRecipe, LOOT_FX, PRESENT } from './data/event-fx.ts';
+import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from './data/event-fx.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
 import { IDEF } from './data/items.ts';
 import { LEGEND } from './data/legend.ts';
@@ -18,17 +18,18 @@ import { ZTYPE } from './data/zombies.ts';
 import { TEST } from './env.ts';
 import { E, EV } from './events.ts';
 import { floatText } from './float-text.ts';
-import { fxCrack, fxDebris, fxDecal, fxFlash, fxShock } from './fx.ts';
+import { fxDecal } from './fx.ts';
+import { type OnEvent, play } from './fx-play.ts';
 import { G } from './game-state.ts';
 import { gearName } from './gear.ts';
-import { groundY } from './heights.ts';
 import { ITEM_KEYS } from './hero.ts';
 import { heroCastReset, heroCastStart } from './hero-view.ts';
 import { bossShown, endResult, msg } from './hud/state.ts';
 import { legendOn } from './legend.ts';
 import { eliteCount } from './night.ts';
-import { fxBlood, fxDust, fxEmbers, fxSmoke, fxSparks, R } from './particles.ts';
+import { R } from './particles.ts';
 import { PREFS } from './prefs.ts';
+import { GEAR_ON, turned } from './present-gear.ts';
 import { setPieces } from './sets.ts';
 import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
@@ -39,27 +40,9 @@ const SIDE_NAMES = ['东', '西', '南', '北'];
 let lastRiseMsg = -99;
 let wallDust = 0;
 
-/** Plays one effect recipe at (x, y, z); `size` scales its shock ring. */
-/** `y` is above the ground at (x, z), as every event's y is. */
-function play(r: FxRecipe, x: number, dy: number, z: number, size = 1): void {
-  const y = dy + groundY(x, z);
-  if (r.blood) fxBlood(x, y + r.blood[0], z, r.blood[1], r.blood[2]);
-  if (r.sparks) fxSparks(x, y + r.sparks[0], z, r.sparks[1], r.sparks[2]);
-  if (r.dust) fxDust(x, z, r.dust[0], r.dust[1], r.dust[2], r.dust[3]);
-  if (r.debris) fxDebris(x, z, r.debris[0], r.debris[1], r.debris[2]);
-  if (r.shock) fxShock(x, z, r.shock[0] * size, r.shock[1]);
-  if (r.flash) fxFlash(x, y + r.flash[0], z, r.flash[1]);
-  if (r.smoke) fxSmoke(x, z, Math.round(r.smoke[0] * size), r.smoke[1] * size, r.smoke[2]);
-  if (r.embers) fxEmbers(x, z, Math.round(r.embers[0] * size), r.embers[1] * size);
-  if (r.crack) fxCrack(x, z, r.crack);
-  if (r.thump) Snd.thump(r.thump);
-  if (r.sound) Snd[r.sound]();
-  if (r.shake && (r.seenR === undefined || inView(x, z, r.seenR))) camShake(r.shake);
-}
-
 /** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
-type OnEvent = (x: number, y: number, z: number, v: number, id: number) => void;
 const ON: OnEvent[] = [];
+for (const [k, fn] of GEAR_ON) ON[k] = fn;
 ON[E.zombieWake] = () => {
   if (R() < EVENT_PICK.groan) Snd.groan();
 };
@@ -145,29 +128,6 @@ ON[E.heroCast] = (x, _y, z, _lv, k) => {
     }
   });
 };
-/** (x, z) turned `deg` degrees around (hx, hz). */
-function turned(hx: number, hz: number, x: number, z: number, deg: number): [number, number] {
-  const a = (deg * Math.PI) / 180;
-  const c = Math.cos(a);
-  const s = Math.sin(a);
-  return [hx + (x - hx) * c + (z - hz) * s, hz - (x - hx) * s + (z - hz) * c];
-}
-const arcFrom = { x: 0, y: 0, z: 0 };
-ON[E.chain] = (x, y, z, j) => {
-  const n = EVENT_PICK.chainDots;
-  for (let k = 1; j > 0 && k < n; k++) {
-    const t = k / n;
-    play(
-      EVENT_FX.chainArc,
-      arcFrom.x + (x - arcFrom.x) * t,
-      arcFrom.y + (y - arcFrom.y) * t,
-      arcFrom.z + (z - arcFrom.z) * t,
-    );
-  }
-  if (j > 0) play(EVENT_FX.chainHit, x, y, z);
-  Object.assign(arcFrom, { x, y, z });
-};
-ON[E.corpseBurst] = (x, _y, z, r) => play(EVENT_FX.corpseBurst, x, 0, z, r);
 ON[E.flareBurn] = (x, _y, z, r) => {
   const a = R() * Math.PI * 2;
   const d = Math.sqrt(R()) * r;

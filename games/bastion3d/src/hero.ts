@@ -107,8 +107,8 @@ function nearShop(s: Soldier): Building | undefined {
   return BLD.find((b) => b.alive && b.done && b.def.shop && near(b));
 }
 
-/** Why the hero can't trade now, or ''. */
-function tradeCheck(): string {
+/** Why the hero can't trade (or forge) now, or ''. */
+export function tradeCheck(): string {
   const s = heroUnit();
   if (!s) return '没有英雄';
   return nearShop(s) ? '' : '英雄需要在商店附近';

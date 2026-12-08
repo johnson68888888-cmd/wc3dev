@@ -1,6 +1,7 @@
 // Hash of the whole simulation state: replay / determinism / save tests compare it.
 import { createHasher, type Hasher } from '@wc3dev/core';
 import { BLD } from './buildings.ts';
+import { MAT_KEYS } from './data/forge.ts';
 import { SKILL_KEYS } from './data/skills.ts';
 import { G } from './game-state.ts';
 import type { Gear } from './gear.ts';
@@ -49,7 +50,8 @@ function gearHash(h: Hasher, g: Gear): void {
     .num(g.lv)
     .str(g.leg ?? '')
     .str(g.set ?? '')
-    .num(g.piece ?? -1);
+    .num(g.piece ?? -1)
+    .num(g.up ?? 0);
   for (const a of g.aff) h.str(a.k).num(a.v);
 }
 
@@ -78,6 +80,7 @@ function campHash(h: Hasher): void {
 export function stateHash(): string {
   const h = createHasher();
   for (const k of G_NUMS) h.num(G[k]);
+  for (const k of MAT_KEYS) h.num(G.mats[k]);
   for (const s of rngStates()) h.num(s);
   heroHash(h);
   campHash(h);
