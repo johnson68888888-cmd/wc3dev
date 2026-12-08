@@ -29,7 +29,8 @@
 #    Node in the image must equal local `node --version`, else error with the fix, and fall back.
 #  5 Run: in the image as the executor login uid, host network, checkout/HOME/TMPDIR mounted at the same absolute
 #    paths; HOME = $BASE/home (npm cache). In the container: `git add -A` into an index-only repo (scripts call
-#    git ls-files), `npm ci` when package-lock.json changed since the last install in that slot, then the command.
+#    git ls-files), `npm ci` when package-lock.json changed since the last install in that slot or node_modules is
+#    incomplete vs the lock (a package missing in node_modules/.package-lock.json or on disk), then the command.
 #    Before the run stderr gets `gate-remote: REMOTE_HOST=<name> …`; output then streams and the exit code is the command's.
 #    Env passed: LC_ALL (UTF-8 locales become C.UTF-8) and names listed in GATE_REMOTE_ENV (space separated).
 #    LAN package hub: GATE_REMOTE_HUB=<host[:port]>, default taken from the local npm registry when it has the hub
@@ -302,8 +303,18 @@ agent_acquire() {
   agent_gc "$slots" > /dev/null 2>&1
   # a new slot dir is seeded from the host's most recent one (node_modules included), rsync then sends only diffs
   [ -f "$BASE/last" ] && read -r seed _ < "$BASE/last"
+  # Only from an idle slot that finished its install (.gate-lock), copied under the mutex so nobody takes it meanwhile;
+  # a half-copied tree is dropped (the IN_CTR completeness check backs this up).
   case $seed in
-    "$BASE"/ws/s[0-9]*) [ -d "$dir" ] || [ ! -d "$seed" ] || rsync -a "$seed/" "$dir/" > /dev/null 2>&1 || rm -rf "$dir" ;;
+    "$BASE"/ws/s[0-9]*)
+      if [ ! -d "$dir" ] && [ -f "$seed/node_modules/.gate-lock" ]; then
+        agent_lock
+        if ! slot_live "$BASE/slots/${seed##*/s}"; then
+          rsync -a "$seed/" "$dir/" > /dev/null 2>&1 || rm -rf "$dir"
+        fi
+        agent_unlock
+      fi
+      ;;
   esac
   if ! { mkdir -p "$dir" && touch "$dir.used"; }; then
     agent_release "$id"
@@ -330,7 +341,10 @@ cd "$GATE_REMOTE_ROOT" || bad "no checkout $GATE_REMOTE_ROOT"
 { [ -d .git ] || git init -q; } && git add -A > /dev/null 2>&1 < /dev/null || bad "git index snapshot failed"
 if [ -f package-lock.json ]; then
   sum=$(sha256sum package-lock.json | cut -c1-64)
-  if [ "$(cat node_modules/.gate-lock 2> /dev/null)" != "$sum" ]; then
+  if [ "$(cat node_modules/.gate-lock 2> /dev/null)" != "$sum" ] || ! node -e "
+    const l = require(\"./package-lock.json\").packages, h = require(\"./node_modules/.package-lock.json\").packages;
+    const gone = (k) => !(k in h) || (k.startsWith(\"node_modules/\") && !require(\"fs\").existsSync(k));
+    process.exit(Object.entries(l).some(([k, v]) => k && !v.optional && !v.os && !v.cpu && gone(k)) ? 1 : 0)" 2> /dev/null; then
     npm ci --prefer-offline --no-audit --no-fund < /dev/null >&2 || bad "npm ci failed"
     echo "$sum" > node_modules/.gate-lock
   fi

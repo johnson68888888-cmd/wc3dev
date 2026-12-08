@@ -9,13 +9,14 @@
 # answers FAKE_RUN rc=0) and no-op docker/rsync.
 # Covers: (0) empty GATE_REMOTE runs locally, Dockerfile Playwright = package-lock; (1) free slots counted machine-wide;
 # (2) warm exemption only when nobody else runs; (3) pick by score then config order; (4) pin within margin, hdd
-# penalty, hung probe killed and marked down; (5) --idle lists idle hosts without holding a slot.
+# penalty, hung probe killed and marked down; (5) --idle lists idle hosts without holding a slot; (6) a new slot is seeded
+# only from an idle slot with .gate-lock; the in-container npm ci skip needs a complete node_modules.
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
 R=$ROOT/scripts/gate/remote.sh
 T=$(mktemp -d)
-step=0 total=19
+step=0 total=21
 HOLD=''
 OWN=wc3dev-gate
 
@@ -235,6 +236,49 @@ fresh3 2.0 0.05 0.2
 grep -qF -- "--idle 2/3 idle" "$T/idle.err" || fail "(5) --idle summary line missing: $(tr '\n' ' ' < "$T/idle.err")"
 [ -z "$(ls "$T/h/hb/$OWN/slots")" ] || fail "(5) --idle held a slot"
 ok "(5) --idle lists idle hosts (best first, overloaded left out), holds no slot"
+
+# ---------- (6) seeding and the npm ci skip ----------
+printf '#!/bin/sh\necho "$@" >> "$SCHED_T/rsync.log"\n' > "$T/bin/rsync"
+seedhost() { # <busy 1|0> <with .gate-lock 1|0>: s0 is the host's last slot, our card prefers s1
+  host sd 1.0
+  mkdir -p "$T/h/sd/$OWN/ws/s0/node_modules" "$T/h/sd/$OWN/slots.last"
+  [ "$2" = 0 ] || echo x > "$T/h/sd/$OWN/ws/s0/node_modules/.gate-lock"
+  echo "$T/h/sd/$OWN/ws/s0 M-1" > "$T/h/sd/$OWN/last"
+  echo M-1 > "$T/h/sd/$OWN/slots.last/1"
+  touch "$T/h/sd/$OWN/ws/s0.used"
+  [ "$1" = 0 ] || slot sd "$OWN" 0 M-9
+  rm -f "$T/rsync.log"
+  agent sd acquire id-sd M-1 10 2
+  want "OK $T/h/sd/$OWN/ws/s1" "(6) acquire seeded slot"
+}
+seedhost 1 1
+[ ! -e "$T/rsync.log" ] || fail "(6) seeded from a busy slot: $(cat "$T/rsync.log")"
+seedhost 0 0
+[ ! -e "$T/rsync.log" ] || fail "(6) seeded from a slot without .gate-lock: $(cat "$T/rsync.log")"
+seedhost 0 1
+grep -qF "$T/h/sd/$OWN/ws/s0/ $T/h/sd/$OWN/ws/s1/" "$T/rsync.log" 2> /dev/null || fail "(6) idle slot with .gate-lock not seeded"
+ok "(6) seed only from an idle slot that finished its install"
+
+ctr() { # <lock packages json> <hidden lock packages json> <dirs to create>: run IN_CTR, print npm ci count
+  local d=$T/ctr dir
+  rm -rf "$d" && mkdir -p "$d/node_modules" "$d/bin"
+  printf '{"packages":%s}' "$1" > "$d/package-lock.json"
+  printf '{"packages":%s}' "$2" > "$d/node_modules/.package-lock.json"
+  for dir in $3; do mkdir -p "$d/node_modules/$dir"; done
+  sha256sum "$d/package-lock.json" | cut -c1-64 > "$d/node_modules/.gate-lock"
+  printf '#!/bin/sh\necho ci >> "%s/npm.log"\n' "$d" > "$d/bin/npm"
+  chmod +x "$d/bin/npm"
+  sed -n "/^IN_CTR='/,/^exec \"\$@\"'/p" "$R" | sed "1s/^IN_CTR='//;\$s/'\$//" > "$d/ctr.sh"
+  (cd "$d" && PATH="$d/bin:$PATH" GATE_REMOTE_ROOT=$d GATE_REMOTE_WD=$d GATE_REMOTE_INFRA=$d/infra \
+    bash ctr.sh true > /dev/null 2>&1) || fail "(6) IN_CTR failed"
+  { cat "$d/npm.log" 2> /dev/null || true; } | wc -l
+}
+L='{"":{},"node_modules/a":{},"node_modules/b":{},"node_modules/c":{"optional":true}}'
+H='{"node_modules/a":{},"node_modules/b":{}}'
+[ "$(ctr "$L" "$H" "a b")" = 0 ] || fail "(6) complete node_modules with matching .gate-lock ran npm ci"
+[ "$(ctr "$L" '{"node_modules/a":{}}' "a")" = 1 ] || fail "(6) package missing in the hidden lock: npm ci not run"
+[ "$(ctr "$L" "$H" "a")" = 1 ] || fail "(6) package dir missing on disk: npm ci not run"
+ok "(6) npm ci skipped only when node_modules is complete vs the lock"
 
 [ "$step" = "$total" ] || fail "steps $step/$total do not match"
 echo "REMOTE_SCHED_OK"
