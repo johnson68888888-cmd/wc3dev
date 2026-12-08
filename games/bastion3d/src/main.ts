@@ -33,6 +33,7 @@ import { grassView } from './grass.ts';
 import { treesView } from './trees.ts';
 import './grass.ts';
 import { boss, bossView } from './boss-view.ts';
+import { buildingHoverUpdate } from './building-hover.ts';
 import { bRenderBars, bView } from './building-view.ts';
 import { BLD, placeBuilding } from './buildings.ts';
 import { CMD, command } from './commands.ts';
@@ -156,6 +157,7 @@ function renderFrame(rdt: number): void {
   blobEnd();
   bossView(gdt, a);
   lootHoverUpdate();
+  buildingHoverUpdate();
   lootView();
   lootLabelsUpdate();
   hudUpdate(rdt);
