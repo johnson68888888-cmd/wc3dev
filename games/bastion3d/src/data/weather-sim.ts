@@ -8,13 +8,14 @@ interface WeatherSim {
   sight: number;
   fireSpread: number;
   fireBurn: number;
+  fireHeat: number;
 }
 
 /** Per weather: zombie speed ×, soldier speed ×, sight × (target range, stacks with night's), fire spread odds ×,
- *  tree burn time ×. Clear is all 1. */
+ *  tree burn time ×, building heat gain ×. Clear is all 1. */
 export const WEATHER_SIM = {
-  clear: { zSpd: 1, sSpd: 1, sight: 1, fireSpread: 1, fireBurn: 1 },
-  rain: { zSpd: 0.92, sSpd: 1, sight: 0.9, fireSpread: 0.35, fireBurn: 0.5 },
-  snow: { zSpd: 0.85, sSpd: 0.92, sight: 1, fireSpread: 0.5, fireBurn: 0.7 },
-  fog: { zSpd: 1, sSpd: 1, sight: 0.6, fireSpread: 1, fireBurn: 1 },
+  clear: { zSpd: 1, sSpd: 1, sight: 1, fireSpread: 1, fireBurn: 1, fireHeat: 1 },
+  rain: { zSpd: 0.92, sSpd: 1, sight: 0.9, fireSpread: 0.35, fireBurn: 0.5, fireHeat: 0.5 },
+  snow: { zSpd: 0.85, sSpd: 0.92, sight: 1, fireSpread: 0.5, fireBurn: 0.7, fireHeat: 1 },
+  fog: { zSpd: 1, sSpd: 1, sight: 0.6, fireSpread: 1, fireBurn: 1, fireHeat: 1 },
 } as const satisfies Record<MapSpec['weather'], WeatherSim>;

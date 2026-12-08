@@ -11,7 +11,8 @@ import { SR } from './sim-rng.ts';
 const { tree: TREE, free: FREE } = CELL;
 /** Neighbour offsets (dx, dz) of a cell, 8 of them. */
 const NB = [-1, -1, 0, -1, 1, -1, -1, 0, 1, 0, -1, 1, 0, 1, 1, 1] as const;
-const GROUND_TICKS = Math.max(1, Math.round(FIRE.ground / FIRE.tick));
+/** Fire ticks a lit ground cell (flare patch, burning building) keeps burning after it was last lit. */
+export const GROUND_TICKS = Math.max(1, Math.round(FIRE.ground / FIRE.tick));
 
 /** Cells lit this tick (they start spreading next tick) and trees burnt out this tick; grown to the map once. */
 let fresh = new Uint8Array(0);
@@ -92,7 +93,11 @@ function fireTick(): void {
   for (let i = 0; i < nOut; i++) fellTree(out[i], (out[i] * 2.399963) % (Math.PI * 2));
 }
 
+/** Whether this step crosses a multiple of FIRE.tick. */
+export const crossesFireTick = (dt: number): boolean =>
+  Math.floor(G.time / FIRE.tick) > Math.floor((G.time - dt) / FIRE.tick);
+
 /** Per step: runs a fire tick each time the clock crosses a multiple of FIRE.tick. */
 export function fireStep(dt: number): void {
-  if (Math.floor(G.time / FIRE.tick) > Math.floor((G.time - dt) / FIRE.tick)) fireTick();
+  if (crossesFireTick(dt)) fireTick();
 }

@@ -2,7 +2,7 @@
 // shots don't.
 import { hypot } from '@wc3dev/core';
 import { expect, test } from 'vitest';
-import { SHOTS } from './data/buildings.ts';
+import { SHOTS } from './data/shots.ts';
 import { SOLDIER } from './data/units.ts';
 import { ZOMBIE } from './data/zombies.ts';
 import { E, EV } from './events.ts';

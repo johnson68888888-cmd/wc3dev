@@ -34,7 +34,7 @@ const Z_COLS = [
   'rank',
 ] as const;
 const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd', 'postX', 'postZ', 'task', 'enter'] as const;
-const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN'] as const;
+const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat'] as const;
 const GAR_COLS = ['garU', 'garHp', 'garKills', 'garCd'] as const;
 const G_NUMS = ['step', 'gold', 'wood', 'wave', 'nextWave', 'kills', 'deaths', 'infected', 'bossId'] as const;
 

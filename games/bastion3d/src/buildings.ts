@@ -54,6 +54,8 @@ export interface Building {
   shotT: number;
   /** hp fraction kept when construction finishes */
   hpAtDone: number;
+  /** heat taken from burning cells next to it (building-fire.ts); it catches fire at BLD_RULES.igniteHeat */
+  heat: number;
   /** soldiers inside (garrison.ts); the first garN slots of the gar* columns (length def.garrison) are live */
   garN: number;
   /** per slot: UNIT_KEYS index, hp, kills, shot cooldown s */
@@ -160,6 +162,7 @@ export function placeBuilding(key: BuildingKey, x: number, z: number, instant = 
     aimYaw: 0,
     shotT: -99,
     hpAtDone: 1,
+    heat: 0,
     garN: 0,
     garU: garCol(def),
     garHp: garCol(def),
