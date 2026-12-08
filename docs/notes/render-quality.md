@@ -21,10 +21,59 @@ full detail (`scale.pin(0)`) for the siege and horde steps:
 - CPU profile (`npm run alloc -- bastion3d --cpu`, same 3500-zombie siege, 20 s): only 2 frames drawn, so per-frame
   rows are upper bounds in Maglev (STATUS.md says the same). `zDraw` 4.2 ms/frame, three's `setPolygonOffset`
   1.2 ms, `updateRenderTarget` 0.6 ms; the sim rows (`scan`, `relax`, `followFlow`) are several catch-up steps.
-- Frame time on a real GPU: not measured. linux4 has an Intel Raptor Lake UHD iGPU (8086:A78B, i915), exactly the
-  desktop budget's device class, but no Vulkan ICD and the user is not in the `render` group, so Chromium gets no
-  WebGPU adapter (tried Vulkan and GL ANGLE flags, headless_shell and chromium). Enabling it is a one-off machine
-  step (install mesa Vulkan drivers, add the user to `render`); then the `@perf` test (`PERF=1`) runs here.
+### Measured (real iGPU: Intel gen-12lp, Vulkan, 1280 × 800)
+
+`npm run gpu-perf [-- --hash '#webgl#perf' --dist <m> --zombies <n> --steps 0,5]` (`scripts/gpu-perf.ts`; the
+`realGPU` launch preset in `scripts/browser.ts`; `PERF=1` uses the same preset and the @perf test fails if the adapter
+is a fallback one). Adapter: vendor intel, architecture gen-12lp, `isFallbackAdapter` false. Siege: 60 buildings,
+30 soldiers, boss, 3000 zombies at 30–80 m (all LODs). Each step pinned, 3 s settle, median of six 1 s HUD readings;
+the HUD frame interval is quantised to the 60 Hz vsync (16.7 ms multiples). Camera at `startDist` 42 m unless noted.
+Main-thread ms = HUD spans `sim` + `cpu render`. Raw logs: `cards/logs/W-023/gpu-*.log`, `extra/all.log`.
+**Machine load at run time: load average 0.4–1.1 (idle) for the table; a first pass under load average 25–33 gave
+the same frame times within ±15 %, so the GPU is the limit, not CPU contention.**
+
+| Step (ratio / detail) | WebGPU fps · frame ms | WebGL 2 fps · frame ms | main thread ms (WebGPU / WebGL) | calls | k tris |
+|---|---|---|---|---|---|
+| 0 (1.00 / 0) | 8 · 133 | 8 · 143 | 6.4 / 6.5 | 134 | 4511 |
+| 1 (1.00 / 1) | 8 · 129 | 8 · 129 | 6.6 / 5.9 | 130 | 3524 |
+| 2 (0.85 / 1) | 8 · 129 | 8 · 129 | 6.3 / 5.8 | 130 | 3696 |
+| 3 (0.85 / 2) | 9 · 133 | 7 · 140 | 7.0 / 7.1 | 126 | 2760 |
+| 4 (0.70 / 2) | 10 · 97 | 10 · 106 | 6.8 / 6.7 | 128 | 2820 |
+| 5 (0.60 / 2) | 12 · 89 | 11 · 94 | 6.0 / 5.7 | 129 | 2943 |
+
+Camera extremes, 3000-zombie siege and the opening view (no siege), WebGPU, forest shown vs hidden (throwaway
+`#notrees` toggle hiding the `InstanceCells` groups of `trees.ts`, not committed):
+
+| Scene, camera | Step | Forest shown: fps · ms · calls · k tris | Forest hidden | Forest share of frame |
+|---|---|---|---|---|
+| Siege, 42 m | 0 | 8 · 125 · 134 · 4482 | 13 · 86 · 81 · 1810 | 31 % |
+| Siege, 42 m | 5 | 13 · 75 · 128 · 2744 | 13 · 75 · 85 · 1608 | 0 % (floor at 75 ms) |
+| Siege, 110 m (maxDist) | 0 | 6 · 225 · 181 · 5421 | 11 · 94 · 96 · 2716 | 58 % |
+| Siege, 110 m | 5 | 8 · 125 · 177 · 4349 | 15 · 67 · 92 · 1643 | 47 % |
+| Opening view, 42 m | 0 | 11 · 94 · 93 · 3266 | 24 · 42 · 38 · 439 | 55 % |
+| Opening view, 42 m | 5 | 32 · 31 · 79 · 1534 | 60 · 17 · 36 · 384 | 47 % |
+| Opening view, 110 m | 0 | 5 · 188 · 142 · 3364 | 22 · 46 · 57 · 639 | 76 % |
+| Opening view, 110 m | 5 | 10 · 97 · 136 · 3182 | 52 · 19 · 51 · 458 | 80 % |
+
+- The forest costs 2.5–2.8 M tris and ≈ 50 draws in every view: 31–80 % of the frame (> 25 %) except the cheapest
+  siege step at 42 m (same 75 ms hidden or shown: another cost is the floor there). The zombie crowd adds
+  ≈ 1.4–1.6 M tris and ≈ 40–45 ms on top.
+- Tris per tree: pine near LOD 1134 / 1038 (2 variants, foliage + trunk, within `farAt` 45 m), far LOD 184, shadow
+  distant 56; dead tree near 816, far 246, shadow 52; ring pine 168.
+- `@perf` test (`#test`, WebGPU, the 3000-zombie siege of `selftest.ts`, canvas 768 × 480 after autoQuality):
+  3.5 M tris, 121 calls, **517 ms mean / 975 ms worst per frame** with the GPU drained after every draw (~2 fps); it
+  fails the 33 ms check, the sim-step check (< 8 ms) passes. This is 4–5× the HUD frame interval of the cheapest
+  step for a similar scene; the gap is unexplained.
+- Over budget on this iGPU (desktop 60 fps / 6 ms main thread, phone 30 fps / 12 ms):
+  - **Frame rate** on every step of the siege: best 13 fps (5× under 60, 2.3× under the phone's 30); the opening
+    view reaches 11 fps at step 0 and 32 fps at the cheapest step; at maxDist 5–10 fps.
+  - **Main-thread JS** 5.7–7.1 ms: marginally over the 6 ms desktop budget, inside the phone one.
+  - Draw calls (≤ 181) and tris (≤ 5.4 M of 10 M) are inside the desktop budget; steps 3–5 of the 42 m siege
+    (2.8–2.9 M tris) are inside the phone's 3 M, but at maxDist they are not (4.3 M).
+- Step cost is nearly flat: pixel ratio 0.85 → 0.6 (detail 2) saves 33 % (133 → 89 ms); detail 0 → 2 cuts tris by
+  39 % for 0 % of the time (133 → 133 ms). Fill rate matters little; the vertex load is the binding cost, and the
+  forest is its largest part.
+- WebGPU vs WebGL 2 backend on the same GPU: within noise (±10 %), no backend advantage seen.
 
 ### Where frame time goes (static, file:line)
 
@@ -85,7 +134,7 @@ Availability checked in `node_modules/three` (0.187.0). "In use" = found in the 
 | Worker + OffscreenCanvas | none | Moves the whole view (three, scene, view modules) off the main thread; HUD and e2e `__dbg` handles stay on it. Large refactor for a ≤ 6 ms main-thread budget that is not proven exceeded. Not now. |
 | Dynamic resolution | autoQuality ratio ladder, remembered per game | In place. |
 | Frame pacing / tiers | fixed 16.7 ms target; first visit starts at the top rung | A first-visit start rung from device hints (coarse pointer, dpr, cores, adapter info) avoids a few stuttering windows on phones. Open question: phones target 60 (cheapest look, smooth) or 30 (`performance.md` budget, richer look); current code aims at 60 everywhere. |
-| Real-GPU measurement | none on linux4 | Prerequisite for every ms figure above; see Baseline. |
+| Real-GPU measurement | linux4 iGPU via `npm run gpu-perf` / `PERF=1` | Baseline measured (see above); rerun it after every change that claims an ms gain, on an idle machine. |
 
 ## Roadmap (ranked by gain per risk)
 

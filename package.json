@@ -16,6 +16,7 @@
     "e2e": "playwright test",
     "new-game": "node scripts/new-game.ts",
     "alloc": "node scripts/alloc.ts",
+    "gpu-perf": "node scripts/gpu-perf.ts",
     "alloc:sim": "node scripts/sim-alloc.ts",
     "loadtime": "node scripts/loadtime.ts",
     "playtest": "node scripts/playtest.ts"

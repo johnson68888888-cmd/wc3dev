@@ -3,7 +3,7 @@
 One line per file. Keep in sync when adding, removing or renaming files.
 
 ## Root
-- `package.json` workspaces + scripts: dev, build, check, fix, test, bench, e2e, new-game, alloc, alloc:sim, loadtime.
+- `package.json` workspaces + scripts: dev, build, check, fix, test, bench, e2e, new-game, alloc, alloc:sim, loadtime, gpu-perf.
 - `biome.json` lint / format rules (size limits, import order, complexity).
 - `tsconfig.json` strict, erasable syntax only, Preact JSX; `games/*/tsconfig.sim.json`: the sim without DOM / three.
 - `vitest.config.ts` tests · `vitest.bench.config.ts` `npm run bench` · `playwright.config.ts` e2e.
@@ -19,6 +19,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `scripts/playtest.ts` `npm run playtest -- [--seeds 1-8] [--diffs ...]`: whole games by a game's scripted player over seeds × difficulties on worker threads.
 - `scripts/playtest-table.ts` playtest summary: wins per difficulty and one row per wave, each measure's median and range.
 - `scripts/profile-sites.ts` CDP profiles → top sites: self bytes per allocation site, self time per function (shared by alloc and alloc:sim).
+- `scripts/gpu-perf.ts` `npm run gpu-perf [-- --hash '#webgl#perf']`: real-GPU run (realGPU preset), 3000-zombie siege at every quality step, HUD fps / frame ms / main-thread ms / calls / tris.
 - `scripts/loadtime.ts` `npm run loadtime -- <page.html>...`: fresh browser per run, ms to `__ready` / +3 frames, median.
 - `scripts/check.ts` `npm run check`: Biome, tsc (+ each game's sim tsconfig), knip, Vitest in parallel; prints failures only.
 - `scripts/docs.test.ts` Vitest: CLAUDE.md doc rules (file headers, CODEMAP, READMEs, docs match the code and scripts).
