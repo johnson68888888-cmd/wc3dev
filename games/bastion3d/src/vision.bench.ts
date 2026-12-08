@@ -36,6 +36,6 @@ test('fog predicate over 3000 rows: per-frame flag is not slower than per-row fo
   const newMs = (await bench('zHiddenByFogFast x3000', newPass).run({ time: 1500 })).latency.min;
   console.log(`old ${oldMs.toFixed(4)} ms, new ${newMs.toFixed(4)} ms per 3000 rows`);
   expect(hiddenSink).toBe(oldHidden);
-  // fog on does the same work either way (the flag only skips the fog-on check): min latency, as p50 swings 2x under load
+  // fog on: same work either way (the flag only skips the fog check); min latency, p50 swings 2x under load
   expect(newMs).toBeLessThan(oldMs * 1.25);
 }, 60_000);
