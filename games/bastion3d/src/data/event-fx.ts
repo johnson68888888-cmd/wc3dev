@@ -159,6 +159,8 @@ export const PRESENT = {
   wallSeenR: 2,
   /** a hit this close to the screen is not an alert */
   alertSeenR: 2,
+  /** event particles, debris, rings, flashes and cracks are skipped farther than this from the screen */
+  fxSeenR: 6,
 } as const;
 
 /** Under-attack alerts (alerts.ts): one per `gap` s per `cell` m square (cells `stride` apart in the key), at most
