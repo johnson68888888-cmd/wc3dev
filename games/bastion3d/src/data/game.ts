@@ -79,3 +79,7 @@ export const DORMANT = {
 /** Fog of war (vision.ts): vision cells are `cell` m across (a divisor of every MAP_SIZES edge), refreshed every
  *  `step` sim steps from the `sight` of soldiers and buildings (× the night factor, game-state.ts sight). */
 export const VISION = { cell: 4, step: 5 } as const satisfies Record<string, number>;
+
+/** Walking speed on relief: factor = 1 - rise/run × (`up` uphill, `down` downhill), measured over a `probe` m step
+ *  and clamped to min..max (slope-speed.ts). */
+export const SLOPE = { probe: 0.8, up: 0.6, down: 0.25, min: 0.75, max: 1.15 } as const;
