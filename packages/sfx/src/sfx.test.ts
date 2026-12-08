@@ -1,4 +1,5 @@
-// Vitest: sound stays silent until toggled on, rate-limits repeats, caps live voices by priority, and every effect builds a valid, finite graph.
+// Vitest: sound stays silent until toggled on, rate-limits repeats, caps live voices by priority, and every effect
+// builds a valid, finite graph.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACK_GAP, type AckVoice } from './ack.ts';
 import { FakeContext, type FakeNode } from './fake-audio.ts';
