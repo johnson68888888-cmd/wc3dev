@@ -208,8 +208,10 @@ export function spawnFromQueue(): void {
     if (q.elite) makeElite(i, q.elite);
   }
   if (!G.bossSpawnT || G.time < G.bossSpawnT || G.bossId >= 0 || Z.n >= MAXZ) return;
+  let cells = G.sideCells[G.bossSide];
+  for (let k = 1; !cells?.length && k < 4; k++) cells = G.sideCells[(G.bossSide + k) % 4];
+  if (!cells?.length) return;
   G.bossSpawnT = 0;
-  const cells = G.sideCells[G.bossSide];
   const c = cells[Math.floor(SR.waves() * cells.length)];
   const i = zSpawn(ZTYPE.boss, cellX(c), cellZ(c), true, WAVES);
   G.bossId = zId(i);

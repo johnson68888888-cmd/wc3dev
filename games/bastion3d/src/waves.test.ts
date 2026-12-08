@@ -9,6 +9,7 @@ import { E, EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
+import { SIM_HZ, simStep } from './sim.ts';
 import { spawnFromQueue, waveClock, waveHp, waveSize } from './waves.ts';
 import { MAXZ, Z, ZSTATE, zDamage, zKill, zRemove, zSpawn } from './zombies.ts';
 
@@ -140,3 +141,28 @@ test('a zombie queued by wave k spawns with wave k hp even after wave k + 1 star
   for (let i = 0; i < Z.n; i++) if (Z.rank[i] === 0 && Z.type[i] === ZTYPE.walker) hps.add(Z.mhp[i]);
   expect([...hps]).toEqual([Math.fround(ZT[ZTYPE.walker].hp * waveHp(1))]);
 });
+
+test('boss spawns at finite coordinates when its side has no spawn cells', () => {
+  freshGame();
+  G.wave = WAVES - 1;
+  G.nextWave = G.time;
+  runSim(0.1);
+  G.sideCells[G.bossSide] = [];
+  G.bossSpawnT = G.time;
+  spawnFromQueue();
+  expect(G.bossId).toBeGreaterThan(0);
+  for (let i = 0; i < Z.n; i++) expect(Number.isFinite(Z.x[i]) && Number.isFinite(Z.z[i])).toBe(true);
+});
+
+test('a seeded game with waves called every 400 steps never has a non-finite zombie position', () => {
+  newGame(0.6, 7);
+  command({ t: 'build', key: 'tower', x: 7, z: 7 });
+  command({ t: 'build', key: 'tower', x: -7, z: 7 });
+  let bad = 0;
+  for (let s = 0; s < 13900; s++) {
+    if (s % 400 === 0) command({ t: 'callWave' });
+    simStep(1 / SIM_HZ);
+    for (let i = 0; i < Z.n; i++) if (!Number.isFinite(Z.x[i]) || !Number.isFinite(Z.z[i])) bad++;
+  }
+  expect(bad).toBe(0);
+}, 60_000);
