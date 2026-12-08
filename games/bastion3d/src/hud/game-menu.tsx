@@ -1,5 +1,5 @@
-// In-game menu (Esc with nothing to cancel): pauses the sim; continue, save, load, save replay, screenshot, fullscreen, settings, restart,
-// main menu.
+// In-game menu (Esc with nothing to cancel): pauses the sim; continue, save, load, save replay, screenshot, fullscreen,
+// settings, restart, main menu.
 import type { JSX } from 'preact';
 import { screenshot, screenshotName, toggleFullscreen } from '../capture.ts';
 import { G } from '../game-state.ts';

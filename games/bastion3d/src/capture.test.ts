@@ -13,7 +13,12 @@ test('screenshot draws one frame then downloads the blob under the given name', 
   const link = { href: '', download: '', click: () => order.push('click') };
   vi.stubGlobal('document', { createElement: () => link });
   vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
-  const canvas = { toBlob: (cb: (b: Blob | null) => void) => (order.push('blob'), cb(new Blob(['x']))) };
+  const canvas = {
+    toBlob: (cb: (b: Blob | null) => void) => {
+      order.push('blob');
+      cb(new Blob(['x']));
+    },
+  };
   const ok = await screenshot(canvas as unknown as HTMLCanvasElement, () => order.push('draw'), 'a.png');
   expect(ok).toBe(true);
   expect(order).toEqual(['draw', 'blob', 'click']);
