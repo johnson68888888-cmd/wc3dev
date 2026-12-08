@@ -1,7 +1,7 @@
 # @wc3dev/input
 
-Pointer Events (mouse, touch, pen) + keyboard + wheel, routed through one action map: each action lists its
-key, mouse and touch triggers in one place. Pen counts as touch.
+Pointer Events (mouse, touch, pen) + keyboard + wheel through one action map: each action lists its key, mouse
+and touch triggers in one place. Pen counts as touch.
 
 - Triggers: `key:<KeyboardEvent.code>`, `key:Ctrl+<code>` (Ctrl or ⌘ held; never `held`), `wheel`,
   `mouse:<left|middle|right>:[Alt+]<press|tap|drag>` (an `Alt+` trigger replaces the plain one while Alt is held),
@@ -13,13 +13,13 @@ key, mouse and touch triggers in one place. Pen counts as touch.
   `opts`: `tapPx`, `longPressMs`, `doubleTapMs`, `onDevice(touch)`, `lock: { cursor, auto() }`: a mouse press on
   `el` locks the pointer when `auto()`; movement drives `cursor` (an element) inside the window, page elements under
   it get forwarded hover / press / click events (other inputs read only those). Esc or `unlock()` lets go.
-- `captureKey(take(code))` → cancel: the next key press goes to `take` only (rebinding menus).
+- `captureKey(take(code))` → cancel: next key press goes to `take` only; `interceptKeys(take(event))` → cancel:
+  presses `take` returns true for are consumed (replay controls).
 - `keyLabel(bindings, action, nth = 0)` → key-cap name of the nth key ('' if none): 'KeyR' → 'R', 'Escape' → 'Esc'.
 - Handler gets one reused `Gesture`: `phase` (`once` | `start` | `move` | `end`), `x, y`, `px, py` (previous point),
   `x0, y0` (down point), `scale`, `rotate` (pinch), `wheel`, `shift`, `alt`, `taps` (2: double click / tap),
   `afterPinch`, `stop()` (ignore the rest of this gesture).
-- Press fires on down; then either tap (released within `tapPx`) or drag. Touch long press fires instead of tap.
-  Two fingers: pinch (drag of the first finger ends); the finger left over continues as a drag (`afterPinch`).
+- Press fires on down, then tap (within `tapPx`) or drag; long press replaces tap. Two fingers: pinch, then a drag.
 
 ```ts
 import { createInput, type Bindings } from '@wc3dev/input';
