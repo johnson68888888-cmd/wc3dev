@@ -5,7 +5,7 @@ import { STAT_CAP } from './data/affixes.ts';
 import { HERO, HERO_KINDS, HEROES, type HeroKind } from './data/hero.ts';
 import { IDEF, type ItemDef, type ItemKey } from './data/items.ts';
 import { SETS } from './data/sets.ts';
-import type { TalentDef } from './data/skills.ts';
+import type { DmgSkill, TalentDef } from './data/skills.ts';
 import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
@@ -46,6 +46,19 @@ export function pickedTalents(): TalentDef[] {
   return G.hero.talents.flatMap((p, t): TalentDef[] => (p >= 0 ? [tiers[t].picks[p]] : []));
 }
 
+/** Talent multipliers: skill damage, cooldowns (per cast, may allocate). */
+export const talentAmp = (k: DmgSkill): number => pickedTalents().reduce((m, t) => m * (t.amp?.[k] ?? 1), 1);
+export const talentCdMul = (): number => pickedTalents().reduce((m, t) => m * (t.cdMul ?? 1), 1);
+/** Talent additions to the aura radius. A plain loop: called per shot, allocates nothing. */
+export function talentSum(f: 'auraR'): number {
+  const tiers = heroKindDef().talents;
+  let n = 0;
+  for (let t = 0; t < tiers.length; t++) {
+    const p = G.hero.talents[t];
+    if (p >= 0) n += (tiers[t].picks[p] as TalentDef)[f] ?? 0;
+  }
+  return n;
+}
 /** The hero's stats now: its kind's base, plus its levels, plus what it carries, plus its talents. */
 export function heroDef(): UnitDef {
   const base = UDEF[heroKindDef().unit];

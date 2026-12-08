@@ -1,0 +1,32 @@
+// Shared hero-skill helpers: the cast event and area damage / stun around a point.
+
+import { SKILL_KEYS, type SkillKey } from './data/skills.ts';
+import { ZT, ZTYPE } from './data/zombies.ts';
+import { E, EV } from './events.ts';
+import { heroHit } from './legend.ts';
+import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
+
+/** Announces a cast of skill `key` at level lv aimed at (x, z) (view: sound, effect). */
+export const castEvent = (key: SkillKey, x: number, z: number, lv: number): void =>
+  EV.emit(E.heroCast, x, 0, z, lv, SKILL_KEYS.indexOf(key));
+
+// area query scratch: a module-level visitor, no closure per cast; stunned counts the last call's stuns
+export const area = { x: 0, z: 0, r: 0, dmg: 0, stun: 0, slow: 0, stunned: 0 };
+function areaVisit(i: number, d2: number): void {
+  if (Z.state[i] === ZSTATE.dying || Math.sqrt(d2) - ZT[Z.type[i]].rad > area.r) return;
+  if (area.slow > 0) Z.slow[i] = Math.max(Z.slow[i], area.slow);
+  if (area.stun > 0 && Z.type[i] !== ZTYPE.boss) {
+    Z.stun[i] = Math.max(Z.stun[i], area.stun);
+    area.stunned++;
+  }
+  heroHit(i, area.dmg);
+}
+/** Damages (and stuns / slows) every living zombie whose body is within r of (x, z). */
+export function heroArea(x: number, z: number, r: number, dmg: number, stun: number, slow: number): void {
+  area.r = r;
+  area.dmg = dmg;
+  area.stun = stun;
+  area.slow = slow;
+  area.stunned = 0;
+  zEach(x, z, r + MAX_RAD, areaVisit);
+}
