@@ -8,7 +8,7 @@ import { WEATHER_SIM } from './data/weather-sim.ts';
 import { E, EV } from './events.ts';
 import { crossesFireTick, GROUND_TICKS } from './fire-spread.ts';
 import { DEV, G } from './game-state.ts';
-import { gFire, N } from './grid.ts';
+import { gFire, N, wallHpChanged } from './grid.ts';
 
 const flammable = (b: Building): number => b.def.flammable ?? 0;
 
@@ -37,6 +37,7 @@ function burn(b: Building): void {
   if (dmg <= 0 || DEV.god) return;
   b.hp -= dmg;
   b.hitT = G.time;
+  if (b.def.wall) wallHpChanged(b.id);
   EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);
 }
 
