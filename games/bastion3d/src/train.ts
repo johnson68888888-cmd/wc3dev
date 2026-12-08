@@ -13,7 +13,7 @@ import { why } from './reason.ts';
 import { IN, runGain } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
 import { reqMissing } from './tech.ts';
-import { popUsed, SOL, UNIT_KEYS, uGo, uSpawn } from './units.ts';
+import { popUsed, SOL, type Soldier, UNIT_KEYS, uGo, uSpawn } from './units.ts';
 
 /** The hero was summoned and is dead now: the altar revives it. */
 export const heroFallen = (): boolean => G.hero.summoned && !heroUnit();
@@ -66,11 +66,22 @@ export function trainCancel(b: Building, index: number): void {
   if (index === 0) b.qt = 0;
 }
 
-/** Where new units of `b` go: the followed soldier's live position, else the stored point (it died); null: none set. */
+const target: [number, number] = [0, 0];
+
+/**
+ * Where new units of `b` go: the followed soldier's live position (a shared scratch, read it before the next call),
+ * else the stored point (it died); null: none set.
+ */
 export function rallyTarget(b: Building): readonly [number, number] | null {
   if (b.rallyUnit !== null) {
-    const s = SOL.find((u) => u.id === b.rallyUnit);
-    if (s?.alive) return [s.x, s.z];
+    for (let i = 0; i < SOL.length; i++) {
+      const s = SOL[i] as Soldier;
+      if (s.id !== b.rallyUnit) continue;
+      if (!s.alive) break;
+      target[0] = s.x;
+      target[1] = s.z;
+      return target;
+    }
   }
   return b.rally;
 }

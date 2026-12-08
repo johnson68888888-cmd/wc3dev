@@ -6,6 +6,7 @@ import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { ANIM } from './anim-mode.ts';
 import { blobPush, hpPush } from './bars.ts';
+import type { Building } from './buildings.ts';
 import { POSE_BLEND, SOL_FLINCH, SOL_STYLE } from './data/pose.ts';
 import type { UnitKey } from './data/units.ts';
 import { UNIT_VIEW } from './data/view.ts';
@@ -135,6 +136,10 @@ function ring(x: number, z: number, r: number): void {
   setInstance(ringMesh, ringN++, x, groundY(x, z) + RING.y, z, 0, r);
 }
 
+function buildingRing(b: Building): void {
+  if (b.alive) ring(b.x, b.z, b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad);
+}
+
 /** Per display frame (dt real seconds, a = loop.alpha): soldier crowds, selection rings, order marker, queue lines. */
 export function uRender(dt: number, a: number): void {
   const lag = (1 - a) / SIM_HZ;
@@ -145,7 +150,7 @@ export function uRender(dt: number, a: number): void {
   ringN = 0;
   footstepsFrame();
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, dt, a, lag);
-  for (const b of sel.bs) if (b.alive) ring(b.x, b.z, b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad);
+  if (sel.bs.size) sel.bs.forEach(buildingRing);
   showInstances(ringMesh, ringN);
   enemyRingUpdate(a);
   queueLines(sel.units);

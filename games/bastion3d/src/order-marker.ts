@@ -90,16 +90,18 @@ function lineTo(o: UnitOrder): void {
   pz = z;
 }
 
+function queueOne(s: Soldier): void {
+  if (!s.alive || !s.qn) return;
+  px = s.x;
+  pz = s.z;
+  if (ORDER_RULES[s.order.kind].ends) lineTo(s.order);
+  for (let i = 0; i < s.qn; i++) lineTo(s.queue[i] as UnitOrder);
+}
+
 /** Per frame: the waypoint line of each selected soldier with queued orders, from where it stands. */
-export function queueLines(units: Iterable<Soldier>): void {
+export function queueLines(units: ReadonlySet<Soldier>): void {
   qn = 0;
-  for (const s of units) {
-    if (!s.alive || !s.qn) continue;
-    px = s.x;
-    pz = s.z;
-    if (ORDER_RULES[s.order.kind].ends) lineTo(s.order);
-    for (let i = 0; i < s.qn; i++) lineTo(s.queue[i] as UnitOrder);
-  }
+  if (units.size) units.forEach(queueOne);
   qLine.visible = qn > 0;
   qGeo.setDrawRange(0, qn * 2);
   uploadFirst(qAttr, qn * 6);
