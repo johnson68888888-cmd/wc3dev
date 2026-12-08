@@ -33,7 +33,7 @@ test('the special page has every hero kind artifact; an artifact lights its kind
 
 test('carried gear lights its entry; the full legend page pays once', () => {
   freshGame();
-  legacy.value = { v: 1, shards: 0, vault: [], tree: {}, trial: 0, codex: [], paid: [] };
+  legacy.value = { v: 1, shards: 0, vault: [], tree: {}, trial: 0, codex: [], paid: [], ach: [] };
   G.hero.items[0] = leg('thunder');
   expect(codexSeen()).toEqual([]);
   expect(legacy.value.codex).toEqual(['leg:thunder']);

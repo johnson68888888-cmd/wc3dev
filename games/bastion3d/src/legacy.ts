@@ -2,10 +2,12 @@
 // bring in. Settles a game's shards at its end; a stored item becomes a vault heirloom (legacy-gear.ts).
 import { signal } from '@preact/signals';
 import { createSaveSlots } from '@wc3dev/core';
+import { achName, check, runFacts } from './achievements.ts';
 import { LEGACY, TREE, TREE_KEYS, type TreeKey, type TreeLevels } from './data/legacy.ts';
 import { TRIALS } from './data/trials.ts';
 import { G } from './game-state.ts';
 import type { Gear } from './gear.ts';
+import { toast } from './hud/toast.ts';
 import { heirloom, runShards } from './legacy-gear.ts';
 
 /** The stored record. Bump `v` when its shape changes (an older record then reads as a fresh one). */
@@ -20,11 +22,13 @@ export interface LegacyRec {
   /** codex entries seen and codex pages paid (codex.ts) */
   codex: string[];
   paid: string[];
+  /** achievements unlocked (data/achievements.ts ids) */
+  ach: string[];
 }
 const VERSION = 1;
 const KEY = 'legacy';
 const store = createSaveSlots<LegacyRec>('bastion3d-legacy', VERSION);
-const fresh = (): LegacyRec => ({ v: VERSION, shards: 0, vault: [], tree: {}, trial: 0, codex: [], paid: [] });
+const fresh = (): LegacyRec => ({ v: VERSION, shards: 0, vault: [], tree: {}, trial: 0, codex: [], paid: [], ach: [] });
 
 /** The record as last read or written. */
 export const legacy = signal<LegacyRec>(fresh());
@@ -47,15 +51,17 @@ export async function loadLegacy(): Promise<void> {
   legacy.value = { ...fresh(), ...(await store.get(KEY)) };
 }
 
-/** The game ended: its shards go to the record; a win at the highest trial unlocked (on a hard enough difficulty)
- *  unlocks the next. */
+/** The game ended: its shards go to the record, new achievements unlock (toast); a win at the highest trial unlocked
+ *  (on a hard enough difficulty) unlocks the next. */
 export function settleRun(win: boolean): void {
   const shards = runShards(win);
   const rec = legacy.value;
   const up = win && G.diff >= TRIALS.fromDiff && G.trial === rec.trial && rec.trial < TRIALS.max;
   const trial = up ? rec.trial + 1 : rec.trial;
   runEnd.value = { shards, stored: false, unlocked: up ? trial : 0 };
-  saveLegacy({ ...rec, shards: rec.shards + shards, trial });
+  const ach = check(runFacts(win), rec.ach);
+  saveLegacy({ ...rec, shards: rec.shards + shards, trial, ach: [...rec.ach, ...ach] });
+  for (const id of ach) toast(`成就解锁：${achName(id)}`, 'good');
 }
 
 /** Why the gear in hero slot `slot` can't go to the vault now, or ''. */
