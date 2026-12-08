@@ -75,7 +75,7 @@ test('a loaded save continues exactly like the uninterrupted game', () => {
   for (let k = 0; k < 3; k++) uSpawn('sniper', k, 3);
   for (let i = 0; i < at(5); i++) simStep(1 / SIM_HZ);
   EV.clear();
-  loadGame(structuredClone(s));
+  loadGame(structuredClone(s), { owned: true }); // fresh data, as quickLoad reads it
   expect(stateHash()).toBe(hashAtSave);
   expect(P.n).toBe(s.projs.n);
   stepTo(END);
@@ -88,6 +88,16 @@ test('a save keeps the command history and rejects other versions', () => {
   const s = saveGame();
   expect(s.log.map((r) => r.cmd.t)).toEqual(['build', 'order', 'callWave']);
   expect(() => loadGame({ ...s, v: s.v + 1 })).toThrow(/version/);
+});
+
+test('loading without owned leaves the save reusable', () => {
+  newGame(1, 5);
+  stepTo(SAVE_AT);
+  const s = saveGame();
+  const copy = structuredClone(s);
+  loadGame(s);
+  for (let i = 0; i < at(2); i++) simStep(1 / SIM_HZ);
+  expect(s).toEqual(copy);
 });
 
 test('a new game after playing equals a new game in a fresh process (no leaks across restarts)', () => {

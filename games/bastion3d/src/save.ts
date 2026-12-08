@@ -67,10 +67,12 @@ export function saveGame(): Save {
   });
 }
 
-/** Replaces the running game with `save`. Throws on a save from another version. */
-export function loadGame(save: Save): void {
+/** Replaces the running game with `save`. Throws on a save from another version. The game takes over the save's
+ *  objects (log, entity rows), so a caller that keeps or reuses `save` leaves `owned` unset and pays a clone; data
+ *  just deserialized from IndexedDB passes `owned: true`. */
+export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}): void {
   if (save.v !== SAVE_VERSION) throw new Error(`save version ${save.v}, expected ${SAVE_VERSION}`);
-  const s = structuredClone(save);
+  const s = owned ? save : structuredClone(save);
   useMap(s.g.map);
   Object.assign(G, s.g);
   setRngStates(s.rng);
