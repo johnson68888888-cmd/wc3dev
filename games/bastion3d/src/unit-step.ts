@@ -20,7 +20,7 @@ import { cleave } from './iron-skills.ts';
 import { auraShot } from './legend.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { setPieces } from './sets.ts';
-import { zNearestClear, zShotClear } from './shot-los.ts';
+import { zInReach, zNearestClear, zShotClear } from './shot-los.ts';
 import { soldierSpeed } from './slope-speed.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { dyingStep } from './soldier-infection.ts';
@@ -82,8 +82,11 @@ function aim(s: Soldier): number {
   return ORDER_RULES[s.order.kind].acquire && !uHeading(s) ? pickTarget(s) : -1;
 }
 
-const inRange = (s: Soldier, i: number): boolean =>
-  hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= s.def.range * sight() + ZT[Z.type[i]].rad;
+const inRange = (s: Soldier, i: number): boolean => reaches(s, i, s.def.range * sight());
+
+/** Zombie row i is within `r` of s: ranged soldiers' reach follows the height difference, melee's doesn't. */
+const reaches = (s: Soldier, i: number, r: number): boolean =>
+  s.def.melee ? hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= r + ZT[Z.type[i]].rad : zInReach(s.x, s.z, r, i);
 
 /** Distance within which `s` picks a target: its range, or for a melee unit that can walk or guards its post on
  *  stop, the wider acquire radius. */
@@ -137,11 +140,7 @@ function pickTarget(s: Soldier): number {
     const i = zRowOf(s.tid, s.tzi);
     s.tzi = i;
     if (i < 0) s.tid = -1;
-    else if (
-      targetable(i) &&
-      hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= acquireR(s) + ZT[Z.type[i]].rad &&
-      (s.cd > 0 || s.def.melee || zShotClear(s.x, s.z, i))
-    )
+    else if (targetable(i) && reaches(s, i, acquireR(s)) && (s.cd > 0 || s.def.melee || zShotClear(s.x, s.z, i)))
       return i;
   }
   if (s.cd > 0 && s.path && !s.def.melee) return -1;
