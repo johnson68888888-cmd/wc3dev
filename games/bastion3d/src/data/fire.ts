@@ -9,6 +9,10 @@ export const FIRE = {
   burn: 6,
   ground: 1,
   wind: 0.8,
+  /** Ignition odds × per adjacent water cell (of a tree's 8 neighbours), floored at `waterMin`; burning ground
+   *  beside water burns out after half the ticks. */
+  waterDamp: 0.5,
+  waterMin: 0.1,
 } as const satisfies Record<string, number>;
 
 /** Sim wind (wind-sim.ts), a pure function of map seed, weather and time. Direction = seeded start + two slow sines

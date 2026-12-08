@@ -1,5 +1,6 @@
 // Fire spread: burning ground (hero flare patches, legend embers) lights the standing trees next to it, a lit tree
-// lights its neighbours, and a burnt-out tree is felled. Rain and snow slow the spread and shorten the burn.
+// lights its neighbours, and a burnt-out tree is felled. Rain and snow slow the spread and shorten the burn; water
+// slows it.
 import { FIRE } from './data/fire.ts';
 import { LEGEND } from './data/legend.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
@@ -9,11 +10,25 @@ import { CELL, cellX, cellZ, fellTree, gBlock, gFire, N, NN } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { windAt } from './wind-sim.ts';
 
-const { tree: TREE, free: FREE } = CELL;
+const { tree: TREE, free: FREE, water: WATER } = CELL;
 /** Neighbour offsets (dx, dz) of a cell, 8 of them. */
 const NB = [-1, -1, 0, -1, 1, -1, -1, 0, 1, 0, -1, 1, 0, 1, 1, 1] as const;
 /** Fire ticks a lit ground cell (flare patch, burning building) keeps burning after it was last lit. */
 export const GROUND_TICKS = Math.max(1, Math.round(FIRE.ground / FIRE.tick));
+
+/** Odds × for a tree with k water cells among its 8 neighbours: waterDamp^k, never below waterMin. */
+const WATER_MUL = Array.from({ length: 9 }, (_, k) => Math.max(FIRE.waterMin, FIRE.waterDamp ** k));
+
+/** Number of water cells among the 8 neighbours of cell (x, z). */
+function waterAround(x: number, z: number): number {
+  let n = 0;
+  for (let k = 0; k < NB.length; k += 2) {
+    const nx = x + NB[k];
+    const nz = z + NB[k + 1];
+    if (nx >= 0 && nz >= 0 && nx < N && nz < N) n += +(gBlock[nz * N + nx] === WATER);
+  }
+  return n;
+}
 
 /** Per neighbour of NB: odds × for the wind of this tick (downwind > 1, upwind < 1, never below 0). */
 const windMul = new Float64Array(NB.length / 2).fill(1);
@@ -92,9 +107,18 @@ function spreadFrom(c: number, odds: number, ticks: number, n: number): number {
     const nz = z + NB[k + 1];
     if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
     const nc = nz * N + nx;
-    if (gBlock[nc] === TREE && gFire[nc] === 0 && SR.fire() < odds * windMul[k >> 1]) lit1 = ignite(nc, ticks, lit1);
+    if (gBlock[nc] !== TREE || gFire[nc] !== 0) continue;
+    if (SR.fire() < odds * windMul[k >> 1] * WATER_MUL[waterAround(nx, nz)]) lit1 = ignite(nc, ticks, lit1);
   }
   return lit1;
+}
+
+/** Counts burning cell c down one tick (two for ground beside water); true when a tree burnt out. */
+function burnDown(c: number): boolean {
+  const tree = gBlock[c] === TREE;
+  const dec = !tree && waterAround(c % N, (c / N) | 0) > 0 ? 2 : 1;
+  gFire[c] = Math.max(0, gFire[c] - dec);
+  return tree && gFire[c] === 0;
 }
 
 /** Cells lit / burnt out by the last scan. */
@@ -111,7 +135,7 @@ function scanBurning(odds: number, ticks: number): void {
     for (let c = w << 2; c < (w << 2) + 4; c++) {
       if (gFire[c] === 0 || fresh[c] === 1) continue;
       nLit = spreadFrom(c, odds, ticks, nLit);
-      if (--gFire[c] === 0 && gBlock[c] === TREE) out[nOut++] = c;
+      if (burnDown(c)) out[nOut++] = c;
     }
   }
   scanLit = nLit;
