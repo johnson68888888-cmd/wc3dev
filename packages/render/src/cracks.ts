@@ -45,18 +45,21 @@ export function impactCracks(
         const d2 = xz.sub(im.xy);
         const d = length(d2);
         const R = min(age.mul(25), 1).mul(5.5).mul(im.w);
-        const mask = smoothstep(R.mul(0.55), R, d).oneMinus();
-        const rl = abs(snoise(vec3(atan(d2.y, d2.x).mul(2.2), d.mul(0.25), im.x.mul(3.1))));
-        const radial = smoothstep(0, d.mul(0.012).add(0.05), rl).oneMinus();
-        const vor = voronoiEdge(xz.mul(1.6).add(im.xy));
-        const cell = smoothstep(0, 0.07, vor)
-          .oneMinus()
-          .mul(smoothstep(0, 2.4, d).oneMinus());
-        const crk = max(radial, cell).mul(mask);
-        const fade = smoothstep(9, 14, age).oneMinus();
-        col.assign(mix(col, vec3(0.008, 0.006, 0.005), crk.mul(0.9).mul(fade)));
-        col.mulAssign(smoothstep(0, 2.2, d).oneMinus().mul(fade).mul(mask).mul(-0.4).add(1));
-        glow.addAssign(crk.mul(exp(age.mul(-0.7))).mul(fade));
+        // Beyond R the mask is 0 and nothing changes: skip the noise for the rest of the screen.
+        If(d.lessThan(R), () => {
+          const mask = smoothstep(R.mul(0.55), R, d).oneMinus();
+          const rl = abs(snoise(vec3(atan(d2.y, d2.x).mul(2.2), d.mul(0.25), im.x.mul(3.1))));
+          const radial = smoothstep(0, d.mul(0.012).add(0.05), rl).oneMinus();
+          const vor = voronoiEdge(xz.mul(1.6).add(im.xy));
+          const cell = smoothstep(0, 0.07, vor)
+            .oneMinus()
+            .mul(smoothstep(0, 2.4, d).oneMinus());
+          const crk = max(radial, cell).mul(mask);
+          const fade = smoothstep(9, 14, age).oneMinus();
+          col.assign(mix(col, vec3(0.008, 0.006, 0.005), crk.mul(0.9).mul(fade)));
+          col.mulAssign(smoothstep(0, 2.2, d).oneMinus().mul(fade).mul(mask).mul(-0.4).add(1));
+          glow.addAssign(crk.mul(exp(age.mul(-0.7))).mul(fade));
+        });
       });
     }
     return vec4(col, glow);
