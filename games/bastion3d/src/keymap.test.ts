@@ -8,6 +8,15 @@ import { PREFS } from './prefs.ts';
 const slot = (action: string, n = 0): KeySlot => KEY_SLOTS.find((s) => s.action === action && s.n === n) as KeySlot;
 afterEach(resetKeys);
 
+test('item slot keys rebind with conflict checks', () => {
+  const [a, b] = [slot('item', 0), slot('item', 1)];
+  expect(KEY_SLOTS.filter((s) => s.action === 'item')).toHaveLength(BINDINGS.item.length);
+  const bCode = slotCode(b);
+  expect(rebindKey(a, bCode)).toBe(b);
+  expect(BINDINGS.item.slice(0, 2)).toEqual([`key:${bCode}`, 'key:Numpad7']);
+  expect(rebindKey(a, 'Digit1')).toBe('fixed');
+});
+
 test('a free key moves the slot, and hotkey hints follow', () => {
   expect(keyOwner('KeyJ')).toBe(null);
   expect(rebindKey(slot('move'), 'KeyJ')).toBe(null);

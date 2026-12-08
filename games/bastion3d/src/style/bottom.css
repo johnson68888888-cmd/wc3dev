@@ -184,6 +184,15 @@ body:not(.touch) .keys-touch {
 #tip .hk {
   color: var(--gold);
 }
+/* inventory slot key cap (numpad item keys) */
+#sel .slot .hk {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  font: 9px / 1 var(--f-mono);
+  color: var(--bone-dim);
+  pointer-events: none;
+}
 #tip .need {
   color: var(--blood);
 }

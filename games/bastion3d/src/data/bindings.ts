@@ -79,6 +79,8 @@ export const BINDING_DEFAULTS = {
    *  click), or learn while the learn page is open; WC3's Q / W / E / R are taken by the camera and repair */
   skill: ['key:KeyW', 'key:KeyD', 'key:KeyC', 'key:KeyV', 'key:KeyT'],
   learnMenu: ['key:KeyO'],
+  /** carried item slots 0–5 (data/hero.ts slots), WC3's numpad layout: 7 8 / 4 5 / 1 2; each uses its item */
+  item: ['key:Numpad7', 'key:Numpad8', 'key:Numpad4', 'key:Numpad5', 'key:Numpad1', 'key:Numpad2'],
 } as const satisfies Bindings;
 
 export const MINIMAP_BINDINGS = {

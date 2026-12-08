@@ -44,6 +44,7 @@ const KEY_NAMES: Readonly<Record<string, string>> = {
 export function keyName(code: string): string {
   if (code.startsWith('Ctrl+')) return `Ctrl+${keyName(code.slice(5))}`;
   if (code.startsWith('Key') || code.startsWith('Digit')) return code.replace(/^(Key|Digit)/, '');
+  if (/^Numpad\d$/.test(code)) return `Num${code.slice(6)}`;
   return KEY_NAMES[code] ?? code;
 }
 

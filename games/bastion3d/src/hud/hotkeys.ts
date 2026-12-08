@@ -14,6 +14,8 @@ export const buildKey = (k: BuildingKey): string =>
 export const trainKey = (n: number): string => keyLabel(BINDINGS, 'train', n);
 /** Key of hero skill n (the hero kind's skills order). */
 export const skillHotkey = (n: number): string => keyLabel(BINDINGS, 'skill', n);
+/** Key of carried item slot n. */
+export const itemKey = (n: number): string => keyLabel(BINDINGS, 'item', n);
 /** Key of control group n (0-based). */
 export const groupKey = (n: number): string => keyLabel(BINDINGS, 'group', n);
 /** Range of the build keys, as '1–7' (fixed keys). */
