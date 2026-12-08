@@ -276,7 +276,7 @@ describe('noise and filters', () => {
     expect(filters[0].out).toEqual([c.nodes[2]]);
   });
 
-  it('placed sounds reuse the per-bucket gain, panner and filter: steady state adds only source / envelope nodes', () => {
+  it('placed sounds reuse per-bucket gain / panner / filter; steady state adds only source nodes', () => {
     const { s, c } = setup();
     const play = (at?: Spot): number => {
       now += 10_000;
