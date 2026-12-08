@@ -99,7 +99,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   quality-coloured light pillar per item. Orange items roll a legend (`data/legend.ts`, `legend.ts`) on its fixed
   base: chain lightning on hero hits, split pierce, ember ground after flare (`G.hero.embers`), corpse bursts (queued,
   set off at the end of the step: `zEach` is not re-entrant), dawn plate (shorter cooldown, `G.hero.ward`), cloak (aura
-  shots heal); one of a name at a time. Not yet: sets, salvage and upgrades, the legacy vault.
+  shots heal); one of a name at a time. Sets (`data/sets.ts`, `sets.ts`): chiefs and bosses may drop set pieces
+  (purple, green-gold light); bonuses count distinct pieces (hunter: crit, homing arrow on crits; wall guard: building
+  damage cut, soldier armor near the hero by a wall via `G.hero.guard`, set at step end in `set-step.ts`).
+  Not yet: salvage and upgrades, the legacy vault.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`
@@ -118,6 +121,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 - Ground layers: two array texture pairs by size (`groundLayer`), so the ground shader samples 12 textures (≤ 16).
 - Buildings: `ModelInstances` (one InstancedMesh per model × material); triplanar surfaces are layers of one array
   texture (`SURF_MAT`, `mergeLayers`); one merged shadow proxy per model.
+- Hit feedback: a hit zombie glows `ZOMBIE_VIEW.flash` (emissive from `aBlend.x`, zombies only) for `flashT` s;
+  ruins puff smoke and embers (`smoke` / `embers` recipe parts, × building width).
 - Soldier & zombie crowds: 11-part hierarchical GPU skeletal FK (`crowd-pose.ts`, `soldier-pose.ts`, `data/pose.ts`)
   with real elbow / knee bending, biomechanical walk (swing-leg knee flex, heel strike, counter-swinging arms, hip
   sway / bob), breathing idle, two-handed crossbow / rifle aim + shot recoil, smooth view-side pose blending via one

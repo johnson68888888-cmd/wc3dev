@@ -10,6 +10,7 @@ import { IDEF } from './data/items.ts';
 import { LEGEND } from './data/legend.ts';
 import { ELITE } from './data/night.ts';
 import { Q } from './data/quality.ts';
+import { SETS } from './data/sets.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { FLOAT_TEXT } from './data/view.ts';
@@ -26,8 +27,9 @@ import { heroCastReset, heroCastStart } from './hero-view.ts';
 import { bossShown, endResult, msg } from './hud/state.ts';
 import { legendOn } from './legend.ts';
 import { eliteCount } from './night.ts';
-import { fxBlood, fxDust, fxSparks, R } from './particles.ts';
+import { fxBlood, fxDust, fxEmbers, fxSmoke, fxSparks, R } from './particles.ts';
 import { PREFS } from './prefs.ts';
+import { setPieces } from './sets.ts';
 import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
 import { UNIT_KEYS } from './units.ts';
@@ -47,6 +49,8 @@ function play(r: FxRecipe, x: number, dy: number, z: number, size = 1): void {
   if (r.debris) fxDebris(x, z, r.debris[0], r.debris[1], r.debris[2]);
   if (r.shock) fxShock(x, z, r.shock[0] * size, r.shock[1]);
   if (r.flash) fxFlash(x, y + r.flash[0], z, r.flash[1]);
+  if (r.smoke) fxSmoke(x, z, Math.round(r.smoke[0] * size), r.smoke[1] * size, r.smoke[2]);
+  if (r.embers) fxEmbers(x, z, Math.round(r.embers[0] * size), r.embers[1] * size);
   if (r.crack) fxCrack(x, z, r.crack);
   if (r.thump) Snd.thump(r.thump);
   if (r.sound) Snd[r.sound]();
@@ -111,7 +115,9 @@ ON[E.itemDrop] = (x, _y, z, q, id) => {
 ON[E.itemPick] = (x, _y, z) => {
   play(EVENT_FX.lootPick, x, 0, z);
   const it = G.hero.items.findLast((g) => typeof g === 'object' && g);
-  if (typeof it === 'object' && it) msg(`拾取了${gearName(it)}`);
+  if (typeof it !== 'object' || !it) return;
+  const set = it.set ? `（${SETS[it.set].name} ${setPieces(it.set)}/${SETS[it.set].pieces.length}）` : '';
+  msg(`拾取了${gearName(it)}${set}`, set ? 'good' : '');
 };
 ON[E.itemFly] = (x, _y, z) => play(EVENT_FX.lootFly, x, 0, z);
 ON[E.gearSold] = (x, y, z, gold) => {

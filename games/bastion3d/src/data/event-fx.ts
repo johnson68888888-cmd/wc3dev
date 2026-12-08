@@ -8,6 +8,9 @@ export interface FxRecipe {
   dust?: readonly [n: number, spd: number, size: number, life?: number];
   debris?: readonly [n: number, spd: number, size: number];
   shock?: readonly [size: number, hot: boolean];
+  /** smoke puffs and embers within ± w / 2 (× the size it is played with), smoke from up to y m */
+  smoke?: readonly [n: number, w: number, y: number];
+  embers?: readonly [n: number, w: number];
   flash?: readonly [y: number, power: number];
   crack?: number;
   thump?: number;
@@ -21,7 +24,7 @@ export const EVENT_FX = {
   zombieHit: { blood: [0, 3, 1.5] },
   zombieHitHard: { blood: [0, 6, 1.5] },
   bossHit: { blood: [0, 4, 3] },
-  zombieDie: { blood: [1, 10, 2.2] },
+  zombieDie: { blood: [1, 10, 2.2], dust: [3, 0.7, 0.5] },
   fatDie: { blood: [1, 26, 3.5], dust: [10, 1.5, 0.8], thump: 0.5 },
   soldierHit: { blood: [1.2, 3, 1.5] },
   soldierRise: { blood: [0.5, 12, 2] },
@@ -32,13 +35,23 @@ export const EVENT_FX = {
   wallPlaced: { dust: [3, 1.2, 0.5] },
   bldHitDust: { dust: [2, 1, 0.5] },
   bldHitHard: { debris: [2, 3, 0.1], thump: 0.25 },
-  ruin: { debris: [6, 4, 0.12], dust: [10, 1.8, 0.8, 2.2], sound: 'crash', shake: 0.1, seenR: 4 },
+  ruin: {
+    debris: [6, 4, 0.12],
+    dust: [10, 1.8, 0.8, 2.2],
+    smoke: [6, 1, 1],
+    embers: [8, 1],
+    sound: 'crash',
+    shake: 0.1,
+    seenR: 4,
+  },
   /** shock ring × the building width */
   bigRuin: {
     debris: [22, 7, 0.25],
     dust: [40, 3, 1.6, 2.2],
     shock: [2.2, false],
     flash: [2, 40],
+    smoke: [6, 0.8, 2],
+    embers: [10, 0.8],
     sound: 'crash',
     shake: 0.35,
     seenR: 4,

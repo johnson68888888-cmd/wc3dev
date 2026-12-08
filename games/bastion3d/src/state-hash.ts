@@ -36,7 +36,7 @@ function heroHash(h: Hasher): void {
   for (const t of g.talents) h.num(t);
   for (const zn of g.zones) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
   for (const zn of g.embers) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
-  h.num(g.ward);
+  h.num(g.ward).num(g.guard ? 1 : 0);
   for (const it of g.items) {
     if (typeof it === 'object' && it) gearHash(h, it);
     else h.str(it ?? '');
@@ -47,7 +47,9 @@ function gearHash(h: Hasher, g: Gear): void {
   h.str(g.base)
     .num(g.q)
     .num(g.lv)
-    .str(g.leg ?? '');
+    .str(g.leg ?? '')
+    .str(g.set ?? '')
+    .num(g.piece ?? -1);
   for (const a of g.aff) h.str(a.k).num(a.v);
 }
 
