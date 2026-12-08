@@ -1,4 +1,6 @@
 // Game state shared by every sim module: resources, wave clock, win / lose flags; no sim imports (a leaf).
+
+import { MAT_KEYS, type MatKey } from './data/forge.ts';
 import { ECO_TICK, FIRST_WAVE, START, WAVES } from './data/game.ts';
 import { HERO } from './data/hero.ts';
 import type { ItemKey } from './data/items.ts';
@@ -114,6 +116,8 @@ export function freshState(diff: number, seed: number, map: MapSpec) {
     camps: [] as Camp[],
     /** items on the ground, the next drop id, pity-source drops in a row below purple, an orange seen (loot.ts) */
     loot: { drops: [] as Drop[], next: 1, dry: 0, orange: false },
+    /** forge materials (forge.ts, data/forge.ts) */
+    mats: Object.fromEntries(MAT_KEYS.map((k) => [k, 0])) as Record<MatKey, number>,
     /** night.ts: night now; dawn at this time (0: not set); the wave whose night it is */
     night: false,
     dawnAt: 0,

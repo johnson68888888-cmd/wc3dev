@@ -249,7 +249,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 ## games/bastion3d
 - `games/bastion3d/index.html` page: canvas, `#hud` root, loading screen, loads `src/main.ts`.
 - `games/bastion3d/DESIGN.md` gameplay, numbers (checked against data by design.test.ts), controls, tech notes (Chinese)
-- `games/bastion3d/e2e/hero.spec.ts` Playwright: altar summons one hero, the card sells items, inventory use / sell / move.
+- `games/bastion3d/e2e/hero.spec.ts` Playwright: altar summons one hero, the card sells items, inventory use / sell / move, forge salvage / upgrade.
 - `games/bastion3d/e2e/hero-stats.spec.ts` Playwright: floating combat text (white hits, red crits), the 设置 switch and its persistence.
 - `games/bastion3d/e2e/hero-loot.spec.ts` Playwright: gear picked up at the hero's feet, quality on its slot, put down with Ctrl+click.
 - `games/bastion3d/e2e/leak.spec.ts` restart rounds must not grow renderer.info.memory (geometries, buffers, textures).
@@ -293,11 +293,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/quality.ts` item qualities white to orange (QUALITY): affix mult and count, light pillar, sale price.
 - `games/bastion3d/src/data/legend.ts` legendary effects (LEGEND): name, fixed gear base, effect numbers.
 - `games/bastion3d/src/data/sets.ts` gear sets (SETS): three pieces each, bonuses at two and three; set drop odds and light (SET_DROP).
+- `games/bastion3d/src/data/forge.ts` forge numbers: materials (MATS), salvage yields, upgrade costs and odds, reroll cost.
 - `games/bastion3d/src/data/affixes.ts` gear affixes (AFFIX) and their roll, stat caps, gear bases (GEAR) and affix pools per kind.
 - `games/bastion3d/src/data/loot.ts` drop sources (LOOT_SRC: chance, count, level bonus, quality odds), zombie sources, LOOT rules.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
-- `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend and set tables match data/legend.ts, data/sets.ts and the texts.
+- `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend, set and forge tables match data/legend.ts, sets.ts, forge.ts.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: GPU skeletal gaits for crowdPosition and multi-surface PBR shading (cloth, skin, glow, metal, leather).
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
 - `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
@@ -314,6 +315,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/sets.ts` gear sets in play: distinct pieces of a set the hero carries (setPieces, setLive).
 - `games/bastion3d/src/set-step.ts` per-step set state: the wall guards' soldier armor near a wall (G.hero.guard).
 - `games/bastion3d/src/sets.test.ts` Vitest: set piece rolls and sources, distinct pieces, hunter crit and homing arrow, wall guard bonuses.
+- `games/bastion3d/src/forge.ts` the forge near a shop: salvage gear into materials, upgrade its main affix, reroll an affix.
+- `games/bastion3d/src/forge.test.ts` Vitest: salvage yields, shop range, upgrade costs / odds / failures, reroll, saves.
 - `games/bastion3d/src/loot-view.ts` gear on the ground: a gem per item and a light pillar in its quality's colour and height.
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items (shop items and gear).
 - `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura.
@@ -375,7 +378,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/group-bar.tsx` Preact control group bar above the selection panel: key and size of each group; click recalls.
 - `games/bastion3d/src/hud/describe.test.ts` Vitest: building / soldier texts carry the table numbers.
 - `games/bastion3d/src/hud/describe.ts` building texts, soldier / zombie stat rows and order names from the data tables.
-- `games/bastion3d/src/hud/gear-text.ts` gear texts from the data tables: affixes, legendary effects, set bonuses, the item tooltip.
+- `games/bastion3d/src/hud/gear-text.ts` gear texts from the data tables: affixes, legends, set bonuses, item tooltip, materials.
 - `games/bastion3d/src/hud/hotkeys.test.ts` Vitest: buildings, soldiers and groups have hotkeys; menu help names the keys.
 - `games/bastion3d/src/hud/hotkeys.ts` hotkey hints read from the action map (hotkey, buildKey, trainKey, groupKey, menu key help).
 - `games/bastion3d/src/hud/hud.tsx` HUD root (top bar, console: minimap | selection | card): `mountHud`, `hudUpdate`.
@@ -414,6 +417,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/order-input.ts` orders from a screen point: right click (zombie → attack, ground → move), aimed orders.
 - `games/bastion3d/src/place.ts` building placement: ghost preview, wall lines, range ring, commit.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
+- `games/bastion3d/src/fx-play.ts` plays an effect recipe at a point (particles, flash, shock, sound, shake); OnEvent type.
+- `games/bastion3d/src/present-gear.ts` presentation of gear events: chain lightning, corpse bursts, forge results.
 - `games/bastion3d/src/prefs.ts` player preferences in localStorage (view only): combat text, graphics, health bars, loot beam filter, volumes, keys.
 - `games/bastion3d/src/keymap.ts` live action map (BINDINGS): defaults plus rebound keys, rebinding with swaps, reset.
 - `games/bastion3d/src/keymap.test.ts` Vitest: rebinding moves / swaps keys, refuses fixed keys, stored keys apply only without clashes.

@@ -1,11 +1,13 @@
-// DESIGN.md's legendary gear and set sections match data/legend.ts and data/sets.ts, and the texts the game shows.
+// DESIGN.md's legend, set and forge sections match data/legend.ts, data/sets.ts, data/forge.ts and the game's texts.
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { GEAR } from './data/affixes.ts';
+import { REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from './data/forge.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
+import { QUALITY } from './data/quality.ts';
 import { SET_DROP, SET_KEYS, SETS } from './data/sets.ts';
 import { pctOf } from './hud/describe.ts';
-import { legendText, setText } from './hud/gear-text.ts';
+import { legendText, matCostText, setText } from './hud/gear-text.ts';
 
 const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
 
@@ -40,4 +42,31 @@ test('DESIGN.md set table and drop odds match SETS / SET_DROP and the bonus text
   );
   const C = SET_DROP.chance;
   expect(md).toContain(`营地首领（${pctOf(C.chief)}）、腐化巨尸（${pctOf(C.midBoss)}）和尸王（${pctOf(C.king)}）`);
+});
+
+/** Body rows of the n-th table (from 0) under `## heading`. */
+function nthTable(heading: string, n: number): string[][] {
+  const sec = md.split(`\n## ${heading}`)[1]?.split('\n## ')[0] ?? '';
+  const t = sec.split(/\n\n/).filter((b) => b.includes('\n|') || b.startsWith('|'))[n] ?? '';
+  return t
+    .split('\n')
+    .filter((l) => l.startsWith('|'))
+    .slice(2)
+    .map((l) =>
+      l
+        .split('|')
+        .slice(1, -1)
+        .map((c) => c.trim()),
+    );
+}
+
+test('DESIGN.md forge rules and tables match SALVAGE / UPGRADE / REROLL', () => {
+  expect(nthTable('锻造', 0)).toEqual(SALVAGE.map((c, q) => [QUALITY[q].grade, matCostText(c)]));
+  expect(nthTable('锻造', 1)).toEqual(
+    UPGRADE.cost.map((c, i) => [`+${i + 1}`, matCostText(c), pctOf(UPGRADE.odds[i])]),
+  );
+  expect(md).toContain(`史诗装备另有 ${pctOf(SALVAGE_SHARD.odds)} 几率`);
+  expect(QUALITY[SALVAGE_SHARD.q].grade).toBe('史诗');
+  expect(md).toContain(`可强化到 +${UPGRADE.max}，每级主词条 +${pctOf(UPGRADE.step)}`);
+  expect(md).toContain(`花 ${matCostText(REROLL.cost)} 随机重掷`);
 });
