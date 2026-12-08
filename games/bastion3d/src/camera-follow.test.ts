@@ -3,7 +3,7 @@
 // shows only while it is on.
 import { h, render } from 'preact';
 import { afterEach, beforeAll, expect, test } from 'vitest';
-import { followEnd, following, followStep, followToggle } from './camera-follow.ts';
+import { dragPanBy, followEnd, following, followStep, followToggle } from './camera-follow.ts';
 import { DEFAULT_MAP } from './data/map.ts';
 import { CAMERA } from './data/view.ts';
 import { allocGrid, HALF } from './grid.ts';
@@ -44,6 +44,14 @@ test('manual pan ends follow without moving the camera', () => {
   followStep(c, { x: 10, z: 10 }, 0.1, true);
   expect(following.value).toBe(false);
   expect(c).toEqual({ tx: 0, tz: 0 });
+});
+
+test('a manual drag pan ends follow', () => {
+  followToggle();
+  const c = cam();
+  dragPanBy(c, 1, 2);
+  expect(following.value).toBe(false);
+  expect(c).toEqual({ tx: 1, tz: 2 });
 });
 
 test('an empty selection ends follow', () => {

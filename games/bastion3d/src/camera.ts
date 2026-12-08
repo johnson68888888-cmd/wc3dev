@@ -3,10 +3,9 @@ import { clamp, createShake, lerp, smooth } from '@wc3dev/core';
 import { createInput } from '@wc3dev/input';
 import { groundPicker } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
-import { followEnd, followStep } from './camera-follow.ts';
+import { dragPanBy, followEnd, followStep, panBy } from './camera-follow.ts';
 import { CAMERA, SHADOW_BOX, SHAKE } from './data/view.ts';
 import { REDUCED } from './env.ts';
-import { HALF } from './grid.ts';
 import { groundY, RELIEF_SPAN } from './heights.ts';
 import { inViewUpdate } from './in-view.ts';
 import { BINDINGS } from './keymap.ts';
@@ -53,8 +52,16 @@ export function camFocus(x: number, z: number): void {
 }
 /** Moves the look-at point by (dx, dz) m, kept within the map. */
 export function camPan(dx: number, dz: number): void {
-  CAM.tx = clamp(CAM.tx + dx, -HALF, HALF);
-  CAM.tz = clamp(CAM.tz + dz, -HALF, HALF);
+  panBy(CAM, dx, dz);
+}
+/** Mouse / touch drag and pinch pan: ends follow mode. */
+export function camDrag(dx: number, dz: number): void {
+  dragPanBy(CAM, dx, dz);
+}
+/** Manual drag / pinch pan: ends follow, then moves the look-at point. */
+export function camDrag(dx: number, dz: number): void {
+  followEnd();
+  camPan(dx, dz);
 }
 /** Sets the zoom target, kept within the zoom range. */
 export function camZoomTo(dist: number): void {
