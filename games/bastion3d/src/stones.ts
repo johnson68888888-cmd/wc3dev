@@ -10,7 +10,7 @@ import { SR } from './sim-rng.ts';
 function gainStone(x: number, z: number): void {
   const k = Math.floor(SR.loot() * STONE_KEYS.length);
   G.stones[STONE_KEYS[k] as StoneKey]++;
-  EV.emit(E.stoneGot, x, 0, z, k);
+  EV.emit(E.stoneGot, x, 0, z, 0, k);
 }
 
 /** A kill of loot source `key` at (x, z) may also yield a stone (one draw where stones drop). */
