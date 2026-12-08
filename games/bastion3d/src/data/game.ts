@@ -20,6 +20,17 @@ export const DIFFICULTIES = [
   { v: 1.5, name: '困难' },
   { v: 2.2, name: '噩梦' },
 ] as const satisfies readonly { v: number; name: string }[];
+/** End-of-run score (0..100): a win, the waves reached out of WAVES, a clean base, minus each non-wall building lost
+ *  and each soldier fallen. */
+export const SCORE = { win: 40, progress: 40, base: 20, leak: 3, fallen: 0.5 } as const;
+/** Letter grades by lowest score, highest first. */
+export const GRADES = [
+  { grade: 'S', min: 90 },
+  { grade: 'A', min: 75 },
+  { grade: 'B', min: 55 },
+  { grade: 'C', min: 35 },
+  { grade: 'D', min: 0 },
+] as const satisfies readonly { grade: string; min: number }[];
 /** Seconds until the first wave, then between waves. */
 export const FIRST_WAVE = 180;
 export const WAVE_GAP = 150;

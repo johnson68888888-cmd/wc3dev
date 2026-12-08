@@ -1,5 +1,6 @@
 // Player preferences kept in localStorage across visits (view only: never saved with a game, hashed or replayed).
 import { HINTS } from './data/hints.ts';
+import type { MapSpec } from './data/map.ts';
 import { QUALITY } from './data/quality.ts';
 import { GAME_SPEEDS, GFX, type GfxKey, HP_BARS, type HpBarKey, KEY_SLOTS } from './data/settings.ts';
 
@@ -27,6 +28,8 @@ export interface Prefs {
   /** First-time hints (data/hints.ts) on or off, and the ids already shown (hints.ts). */
   hints: boolean;
   hintsSeen: readonly string[];
+  /** Best run score (0..100, run-stats.ts) per map + difficulty (bestKey), oldest first. */
+  best: Readonly<Record<string, number>>;
 }
 export const PREF_DEFAULTS: Readonly<Prefs> = {
   dmgText: true,
@@ -45,6 +48,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   keys: {},
   hints: true,
   hintsSeen: [],
+  best: {},
 };
 const KEY = 'bastion3d.prefs';
 
@@ -70,6 +74,13 @@ const isKeys = (v: unknown): v is Record<string, string> =>
   v !== null &&
   Object.entries(v).every(([k, c]) => SLOT_IDS.has(k) && typeof c === 'string' && /^\w{1,20}$/.test(c));
 
+const BEST_MAX = 100;
+const isBest = (v: unknown): v is Record<string, number> =>
+  typeof v === 'object' &&
+  v !== null &&
+  Object.keys(v).length <= BEST_MAX &&
+  Object.entries(v).every(([k, n]) => /^[\w.]{1,60}$/.test(k) && intIn(0, 100)(n));
+
 /** Validity check per pref: a stored value that fails it falls back to the default. */
 const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   dmgText: isBool,
@@ -87,6 +98,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   keys: isKeys,
   hints: isBool,
   hintsSeen: isSeen,
+  best: isBest,
 };
 
 /** Stored prefs over the defaults; unknown keys, invalid values and broken JSON fall back to the defaults. */
@@ -125,3 +137,23 @@ export function setPref<K extends keyof Prefs>(k: K, v: Prefs[K]): void {
 
 /** Whether a drop of loot grade `quality` (data/quality.ts index) gets its light beam (掉落品质过滤). */
 export const lootBeamShown = (quality: number): boolean => quality >= PREFS.lootMin;
+
+/** Key of a map + difficulty in `Prefs.best` (weather only dresses the map, so it is left out). */
+export const bestKey = (m: MapSpec, diff: number): string =>
+  `${m.seed}.${m.size}.${m.water}.${m.relief}.${m.biome}.${diff}`;
+
+/** Best score stored for this map + difficulty, or -1 when never finished. */
+export const bestScore = (m: MapSpec, diff: number): number => PREFS.best[bestKey(m, diff)] ?? -1;
+
+/** Store `score` if it beats the stored best (the oldest entry goes past BEST_MAX); true when it did. */
+export function recordBest(m: MapSpec, diff: number, score: number): boolean {
+  const k = bestKey(m, diff);
+  if (score <= (PREFS.best[k] ?? -1)) return false;
+  const next = { ...PREFS.best };
+  delete next[k];
+  next[k] = score;
+  const keys = Object.keys(next);
+  for (const old of keys.slice(0, Math.max(0, keys.length - BEST_MAX))) delete next[old];
+  setPref('best', next);
+  return true;
+}

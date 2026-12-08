@@ -12,6 +12,7 @@ import { CELL, FLOW, gBld, gBlock, gClaim, isMap, LAYOUT, N, NN } from './grid.t
 import { genMap } from './map-gen.ts';
 import { nightStep } from './night.ts';
 import { P } from './projectiles.ts';
+import { runReset } from './run-stats.ts';
 import { seedSim } from './sim-rng.ts';
 import { uClear, uSpawn } from './units.ts';
 import { spawnDormant, spawnFromQueue, waveClock } from './waves.ts';
@@ -79,6 +80,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): voi
   uClear();
   P.clear();
   Object.assign(G, freshState(diff, seed, map));
+  runReset();
   bossReset();
   placeBuilding('cc', 0, 0, true);
   territoryUpdate();

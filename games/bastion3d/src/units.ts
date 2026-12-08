@@ -13,6 +13,7 @@ import { E, EV } from './events.ts';
 import { astar, type Path } from './flow.ts';
 import { G } from './game-state.ts';
 import type { SoldierId, ZombieId } from './ids.ts';
+import { runTaken } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
 
 export interface Soldier {
@@ -152,6 +153,7 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType): void {
   if (s.def.hero && h.st.unbowed > 0) return;
   const ward = s.def.hero && h.st.ward > 0 ? LEGEND.dawnplate.take : 1;
   const wall = s.def.hero && h.st.bulwark > 0 ? SKILL.bulwark.take[h.skills.bulwark - 1] : 1;
+  const was = s.hp;
   s.hp -=
     dmg *
     dmgMul(atk, s.def.armorType) *
@@ -159,6 +161,7 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType): void {
     ward *
     wall;
   s.hitT = G.time;
+  if (s.def.hero) runTaken(was - Math.max(0, s.hp));
   EV.emit(E.soldierHit, s.x, 0, s.z);
   if (s.hp > 0) return;
   s.alive = false;

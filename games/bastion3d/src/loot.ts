@@ -9,6 +9,7 @@ import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { type Gear, rollGear, rollGrowth, rollSetPiece, rollSoulbox } from './gear.ts';
 import type { DropId } from './ids.ts';
+import { runItem } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
 import { stoneRoll } from './stones.ts';
 
@@ -79,5 +80,6 @@ export function lootRoll(key: LootSourceKey, x: number, z: number): void {
     const g = rollItem(key, nextQuality(key, lv, i === src.n - 1), lv);
     const [dx, dz] = scatterAt(x, z, i, src.n);
     dropGear(g, dx, dz);
+    runItem(g.q);
   }
 }

@@ -9,6 +9,7 @@ import { CodexPanel } from './codex-panel.tsx';
 import { cameraHelp, commandHelp } from './hotkeys.ts';
 import { EndLegacy, TreePanel, VaultPanel } from './legacy-panel.tsx';
 import { MapPicker } from './lobby.tsx';
+import { RunTable } from './run-table.tsx';
 import { canContinue, difficulty, endResult, mapChoice, menuOpen, pressed, starting } from './state.ts';
 import { TrialPanel } from './trial-panel.tsx';
 
@@ -115,6 +116,7 @@ export function EndScreen(): JSX.Element {
         <h1>{win ? '胜利' : '失败'}</h1>
         <div class="tag">{win ? '孤城屹立' : '孤城陷落'}</div>
         <p>{win === null ? '' : endText(win)}</p>
+        <RunTable />
         <EndLegacy />
         <button type="button" class="go" id="b-again" disabled={starting.value} onClick={start}>
           {startLabel('再来一局')}

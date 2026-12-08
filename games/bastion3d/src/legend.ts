@@ -11,6 +11,7 @@ import { G } from './game-state.ts';
 import { awakened, growthDmg } from './gear.ts';
 import { heroRefresh } from './hero.ts';
 import { questBoss } from './quests.ts';
+import { SRC, setSrc } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
 import { heroStatusStep } from './status.ts';
 import { SOL, type Soldier } from './units.ts';
@@ -78,6 +79,7 @@ export function heroSteal(dmg: number): void {
 
 /** Damages zombie i for the hero by an atk hit (skills, lightning: no armor); a kill counts for it. */
 export function heroHit(i: number, dmg: number, atk: AtkType): void {
+  setSrc(SRC.skill);
   if (zDamage(i, dmg, atk, false, true)) heroKill(i);
 }
 
@@ -124,6 +126,7 @@ export function auraShot(s: Soldier): void {
 /** End of a step: queued corpse bursts go off (their kills do not chain), late hero statuses (dawn's ward) run down. */
 export function legendStep(dt: number): void {
   const C = LEGEND.corpse;
+  setSrc(SRC.skill);
   for (let k = 0; k < bursts.length; k += 2) {
     const x = bursts[k] as number;
     const z = bursts[k + 1] as number;

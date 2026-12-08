@@ -22,6 +22,7 @@ import { cellX, cellZ, N } from './grid.ts';
 import type { ZombieId } from './ids.ts';
 import { lootRoll } from './loot.ts';
 import { eliteDied, guardDied } from './rewards.ts';
+import { runDealt, runKill } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
 
 export const MAXZ = 4200;
@@ -260,6 +261,7 @@ export function zDamage(i: number, raw: number, atk: AtkType, crit = false, spel
   const type = Z.type[i];
   const dmg = raw * dmgMul(atk, ZT[type].armorType) * (spell ? 1 : Z_TAKE[type]);
   Z.hp[i] -= dmg;
+  runDealt(dmg);
   Z.hitT[i] = G.time;
   if (Z.state[i] === ZSTATE.dormant) zWake(i);
   EV.emit(crit ? E.zombieCrit : E.zombieHit, Z.x[i], ZT[type].hitY * Z.sc[i], Z.z[i], dmg, type);
@@ -288,9 +290,8 @@ export function zKill(i: number): void {
   EV.emit(E.zombieDie, Z.x[i], 0, Z.z[i], 0, Z.type[i]);
   Z.state[i] = ZSTATE.dying;
   Z.mode[i] = ANIM.die;
-  Z.mt[i] = 0;
-  Z.hp[i] = 0;
-  G.kills++;
+  Z.mt[i] = Z.hp[i] = 0;
+  runKill();
   const camp = Z.camp[i];
   const rank = Z.rank[i];
   heroXp(Z.x[i], Z.z[i], camp || rank ? Z.mhp[i] : ZT[Z.type[i]].hp);

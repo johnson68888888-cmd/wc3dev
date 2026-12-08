@@ -1,7 +1,8 @@
 // Preferences: stored values override the defaults, anything broken falls back to them.
 import { expect, test } from 'vitest';
+import { DEFAULT_MAP } from './data/map.ts';
 import { QUALITY } from './data/quality.ts';
-import { lootBeamShown, PREF_DEFAULTS, parsePrefs, setPref } from './prefs.ts';
+import { bestKey, bestScore, lootBeamShown, PREF_DEFAULTS, PREFS, parsePrefs, recordBest, setPref } from './prefs.ts';
 
 test('prefs parse over the defaults and survive broken storage', () => {
   expect(parsePrefs(null)).toEqual(PREF_DEFAULTS);
@@ -19,4 +20,25 @@ test('prefs keep only valid choices; the loot beam filter compares grades', () =
   setPref('lootMin', 2);
   expect([0, 1, 2, 4].map(lootBeamShown)).toEqual([false, false, true, true]);
   setPref('lootMin', 0);
+});
+
+test('best scores: valid ones load, bad ones drop; recordBest keeps the higher score per map + difficulty', () => {
+  expect(parsePrefs('{"best":{"1.medium.none.flat.temperate.1":80}}').best).toEqual({
+    '1.medium.none.flat.temperate.1': 80,
+  });
+  expect(parsePrefs('{"best":{"a b":80}}').best).toEqual({});
+  expect(parsePrefs('{"best":{"a":101}}').best).toEqual({});
+  expect(parsePrefs('{"best":{"a":5.5}}').best).toEqual({});
+  const m = DEFAULT_MAP;
+  expect(bestScore(m, 1)).toBe(-1);
+  expect(recordBest(m, 1, 50)).toBe(true);
+  expect(recordBest(m, 1, 50)).toBe(false);
+  expect(recordBest(m, 1, 40)).toBe(false);
+  expect(recordBest(m, 1, 70)).toBe(true);
+  expect([bestScore(m, 1), bestScore(m, 1.5), bestScore({ ...m, weather: 'rain' }, 1)]).toEqual([70, -1, 70]);
+  expect(bestScore({ ...m, seed: m.seed + 1 }, 1)).toBe(-1);
+  for (let k = 0; k < 120; k++) recordBest(m, 1 + k, 10);
+  expect(Object.keys(PREFS.best).length).toBe(100);
+  expect(bestKey(m, 1) in PREFS.best).toBe(false);
+  setPref('best', {});
 });
