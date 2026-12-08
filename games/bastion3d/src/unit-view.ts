@@ -1,13 +1,12 @@
 // Soldier view: instanced crowds (with LOD 1 shadow proxies), smooth view-side pose blending, selection rings.
 
 import { lerp, lerpAngle } from '@wc3dev/core';
-import { Crowd, FIG_PIV } from '@wc3dev/figure';
+import { Crowd } from '@wc3dev/figure';
 import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { ANIM } from './anim-mode.ts';
 import { blobPush, hpPush } from './bars.ts';
 import { inView } from './camera.ts';
-import { crowdMat } from './crowd-mat.ts';
 import { POSE_BLEND, SOL_STYLE } from './data/pose.ts';
 import type { UnitKey } from './data/units.ts';
 import { UNIT_VIEW } from './data/view.ts';
@@ -21,22 +20,13 @@ import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { sel, selZombieRow } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
+import { soldierMat } from './soldier-mat.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
 import { SOL, type Soldier } from './units.ts';
 import { Z } from './zombies.ts';
 
 const { ring: RING } = UNIT_VIEW;
-const solMat = crowdMat({
-  kind: 'soldier',
-  piv: FIG_PIV,
-  atk: UNIT_VIEW.shotPose,
-  ns: 9,
-  bump: 0.002,
-  vary: 0.35,
-  veins: false,
-  rim: [0.14, 0.11, 0.07],
-  eye: [2.0, 1.15, 0.3],
-});
+const solMat = soldierMat();
 const solCrowds: Record<UnitKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),

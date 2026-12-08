@@ -24,6 +24,15 @@ export const ZOMBIE_VIEW = {
 /** Corpses start sinking `after` s into the death animation: crowd figures (GPU pose) at `crowd` m/s, fat zombies at
  *  `fat` m/s. The sim removes them later (ZOMBIE.corpseT). */
 export const CORPSE_SINK = { after: 2.4, crowd: 0.6, fat: 0.3 } as const;
+/** Soldier crowd surface look (soldier-mat.ts): roughness per class, plate metalness, bump, glow and moonlit rim. */
+export const SOLDIER_LOOK = {
+  rough: { cloth: 0.9, metal: 0.32, leather: 0.6, skin: 0.62 },
+  metal: 0.66,
+  bump: 0.003,
+  glow: [2.0, 1.15, 0.3],
+  rim: [0.14, 0.11, 0.07],
+} as const;
+
 /** Soldier drawing: crowd capacity per kind, blob shadow radius, health bar height / width, the selection ring
  * (inner / outer radius, colour, opacity, y; a selected building's is `ringPerW` × width + `ringPad` m), and the
  * move-order marker (radii, colour, y; it grows by `grow` × its size and fades over 1 / rate s). The shot pose
