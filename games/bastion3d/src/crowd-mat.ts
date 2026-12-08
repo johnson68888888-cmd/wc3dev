@@ -49,6 +49,8 @@ export interface CrowdMatOpts {
   glow?: Rgb;
   rim?: Rgb;
   eye?: Rgb;
+  /** emissive hit flash colour, scaled by the instance's aBlend.x (0..1); zombies only (soldiers use aBlend) */
+  flash?: Rgb;
 }
 
 function zombieWalk(A: PoseAngles, runner: boolean, ph: F, vr: F): void {
@@ -192,7 +194,8 @@ function applyShading(m: THREE.MeshStandardNodeMaterial, o: CrowdMatOpts): void 
   m.emissiveNode = uRgb(o.glow ?? [0.3, 0.9, 0.2])
     .mul(vein.mul(pulse))
     .add(uRgb(o.eye ?? [4, 1.2, 0.2]).mul(isGlow))
-    .add(uRgb(o.rim ?? [0, 0, 0]).mul(fres.mul(rimBoost)));
+    .add(uRgb(o.rim ?? [0, 0, 0]).mul(fres.mul(rimBoost)))
+    .add(o.flash ? uRgb(o.flash).mul(attribute<'vec4'>('aBlend', 'vec4').x).mul(fres.mul(2).add(0.5)) : vec3(0));
 }
 
 /** Standard material posed and shaded on the GPU; one per figure kind (pivots and attack timing differ). */

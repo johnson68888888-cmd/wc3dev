@@ -24,7 +24,7 @@ import { ITEM_KEYS } from './hero.ts';
 import { heroCastReset, heroCastStart } from './hero-view.ts';
 import { bossShown, endResult, msg } from './hud/state.ts';
 import { eliteCount } from './night.ts';
-import { fxBlood, fxDust, fxSparks, R } from './particles.ts';
+import { fxBlood, fxDust, fxEmbers, fxSmoke, fxSparks, R } from './particles.ts';
 import { PREFS } from './prefs.ts';
 import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
@@ -45,6 +45,8 @@ function play(r: FxRecipe, x: number, dy: number, z: number, size = 1): void {
   if (r.debris) fxDebris(x, z, r.debris[0], r.debris[1], r.debris[2]);
   if (r.shock) fxShock(x, z, r.shock[0] * size, r.shock[1]);
   if (r.flash) fxFlash(x, y + r.flash[0], z, r.flash[1]);
+  if (r.smoke) fxSmoke(x, z, Math.round(r.smoke[0] * size), r.smoke[1] * size, r.smoke[2]);
+  if (r.embers) fxEmbers(x, z, Math.round(r.embers[0] * size), r.embers[1] * size);
   if (r.crack) fxCrack(x, z, r.crack);
   if (r.thump) Snd.thump(r.thump);
   if (r.sound) Snd[r.sound]();

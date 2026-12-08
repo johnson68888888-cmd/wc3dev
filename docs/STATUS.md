@@ -114,6 +114,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 - Ground layers: two array texture pairs by size (`groundLayer`), so the ground shader samples 12 textures (≤ 16).
 - Buildings: `ModelInstances` (one InstancedMesh per model × material); triplanar surfaces are layers of one array
   texture (`SURF_MAT`, `mergeLayers`); one merged shadow proxy per model.
+- Hit feedback: a hit zombie glows `ZOMBIE_VIEW.flash` (emissive from `aBlend.x`, zombies only) for `flashT` s;
+  ruins puff smoke and embers (`smoke` / `embers` recipe parts, × building width).
 - Soldier & zombie crowds: 11-part hierarchical GPU skeletal FK (`crowd-pose.ts`, `soldier-pose.ts`, `data/pose.ts`)
   with real elbow / knee bending, biomechanical walk (swing-leg knee flex, heel strike, counter-swinging arms, hip
   sway / bob), breathing idle, two-handed crossbow / rifle aim + shot recoil, smooth view-side pose blending via one
