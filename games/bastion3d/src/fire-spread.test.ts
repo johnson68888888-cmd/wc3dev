@@ -154,7 +154,8 @@ test('every map size has a cell count divisible by 4 (fire scan reads gFire as 3
   for (const n of Object.values(MAP_SIZES)) expect((n * n) % 4).toBe(0);
 });
 
-/** Outcomes of the scan with the word skip and the sim wind, same seed (first pinned on the plain per-cell scan; hashes repinned when stateHash began covering rubble, qt, rally, soldier corpse fields and the wave queue, W-240). */
+/** Outcomes of the scan with the word skip and the sim wind, same seed (first pinned on the plain per-cell scan).
+ *  Hashes repinned when stateHash began covering rubble, qt, rally, corpse fields and the wave queue (W-240). */
 const GOLD = [
   '0/0/7/7/1959a45c',
   '18/1/2418413316/18558/0523659e',
