@@ -22,8 +22,13 @@ const meal = (q: number, v: number): Gear => ({ base: 'ring', q, lv: 5, aff: [{ 
 
 test('chiefs and mid bosses drop the soul box now and then, empty', () => {
   freshGame();
-  for (let n = 0; n < 300; n++) lootRoll('chief', 0, 0);
-  const g = G.loot.drops.find((d) => d.gear.ate)?.gear as Gear;
+  let g: Gear | undefined;
+  for (let n = 0; n < 300; n++) {
+    lootRoll('chief', 0, 0);
+    g ??= G.loot.drops.find((d) => d.gear.ate)?.gear;
+    G.loot.drops.length = 0;
+  }
+  if (!g) throw new Error('no soul box dropped');
   expect(g.base).toBe(S.base);
   expect(g.ate).toEqual([]);
   expect(gearName(g)).toBe(`${S.name}（${g.lv} 级）`);
