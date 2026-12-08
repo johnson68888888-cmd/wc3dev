@@ -1,12 +1,13 @@
 // Vitest: world sound triggers hand Snd.at one module-level callback (no closure per event) and play the right sound.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EVENT_PICK } from './data/event-fx.ts';
+import { SOUND_SPATIAL } from './data/view.ts';
 
 // camera.ts pulls in the renderer (needs a DOM): the sounds only read where it looks
 vi.mock('./camera.ts', () => ({ CAM: { tx: 0, tz: 0, yaw: 0 } }));
 
 import { Snd } from './sound.ts';
-import { groanAt, stepAt, twangAt } from './sound-at.ts';
+import { crashAt, groanAt, slamAt, stepAt, thumpAt, twangAt } from './sound-at.ts';
 
 type Play = () => void;
 const N = 1000;
@@ -26,7 +27,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('sound-at triggers', () => {
   it('zombie groan: same callback every call, plays groan', () => {
     const groan = vi.spyOn(Snd, 'groan').mockImplementation(() => {});
-    const plays = capture((i) => groanAt(i, 2));
+    const plays = capture((i) => groanAt(i % 50, 2));
     expect(plays).toHaveLength(N);
     expect(plays[0]).toBe(plays[N - 1]);
     expect(groan).toHaveBeenCalledTimes(N);
@@ -50,5 +51,42 @@ describe('sound-at triggers', () => {
     expect(step).toHaveBeenCalledTimes(N);
     expect(step.mock.calls[0]).toEqual(['snow', 0]);
     expect(step.mock.calls[N - 1]).toEqual(['stone', (N - 1) / N]);
+  });
+});
+
+describe('sound-at triggers: thump, crash, slam, range', () => {
+  it('thump: same callback, volume of each call', () => {
+    const thump = vi.spyOn(Snd, 'thump').mockImplementation(() => {});
+    const plays = capture((i) => thumpAt(0, 0, i / N));
+    expect(plays[0]).toBe(plays[N - 1]);
+    expect(thump).toHaveBeenCalledTimes(N);
+    expect(thump.mock.calls[0]).toEqual([0]);
+    expect(thump.mock.calls[N - 1]).toEqual([(N - 1) / N]);
+  });
+
+  it('crash and slam: one callback each, right Snd function', () => {
+    const crash = vi.spyOn(Snd, 'crash').mockImplementation(() => {});
+    const slam = vi.spyOn(Snd, 'slam').mockImplementation(() => {});
+    const crashes = capture(() => crashAt(0, 0));
+    const slams = capture(() => slamAt(0, 0));
+    expect(crashes[0]).toBe(crashes[N - 1]);
+    expect(slams[0]).toBe(slams[N - 1]);
+    expect(crashes[0]).not.toBe(slams[0]);
+    expect(crash).toHaveBeenCalledTimes(N);
+    expect(slam).toHaveBeenCalledTimes(N);
+  });
+
+  it('out of range: no Snd.at call for any trigger', () => {
+    const at = vi.spyOn(Snd, 'at').mockImplementation(() => {});
+    const far = SOUND_SPATIAL.range;
+    groanAt(far, 0);
+    twangAt(0, far, 1);
+    stepAt(far, far, 'dirt', 1);
+    thumpAt(-far, 0, 1);
+    crashAt(0, -far);
+    slamAt(far * 2, 0);
+    expect(at).not.toHaveBeenCalled();
+    groanAt(far - 1, 0);
+    expect(at).toHaveBeenCalledTimes(1);
   });
 });

@@ -17,8 +17,7 @@ import { inView } from './in-view.ts';
 import { M } from './materials.ts';
 import { FX, fxDust, R } from './particles.ts';
 import { scene } from './render.ts';
-import { Snd } from './sound.ts';
-import { sndAt } from './sound-at.ts';
+import { slamAt, thumpAt } from './sound-at.ts';
 import { GU } from './uniforms.ts';
 import { zHiddenByFog } from './vision.ts';
 import { Z, ZSTATE } from './zombies.ts';
@@ -27,7 +26,7 @@ export const boss = new BruteRig(
   {
     step(p: THREE.Vector3): void {
       fxDust(p.x, p.z, STEP.dust, STEP.spd, STEP.size);
-      sndAt(p.x, p.z, () => Snd.thump(STEP.thump));
+      thumpAt(p.x, p.z, STEP.thump);
       if (inView(p.x, p.z, STEP.seen)) camShake(STEP.shake);
     },
     breath(p: THREE.Vector3, fwd: THREE.Vector3): void {
@@ -104,5 +103,5 @@ function slam(p: THREE.Vector3): void {
   fxShock(p.x, z, FALL.shock, false);
   fxDust(p.x, z, n, spd, size, life);
   camShake(FALL.slamShake);
-  sndAt(p.x, z, () => Snd.slam());
+  slamAt(p.x, z);
 }
