@@ -106,9 +106,17 @@ Logs: `cards/logs/W-029/*.log`.
 - Hiding one scene child at a time (noisy, the browser crashed after ≈ 30 of 100 children): the zombie LOD groups of
   ≈ 1.5k tris per zombie cost 12–13 ms each, one 220k-tri non-instanced mesh 7 ms, each directional light 2–4 ms.
   Zombie tris per LOD: full ≈ 10k, far ≈ 1.5k, distant ≈ 800, farthest ≈ 200.
-- Open: the siege scene pass grows from ≈ 32 to ≈ 60 ms in the first 25 s with unchanged settings (opening view: flat).
-  MSAA is the largest single switch but samples are fixed at pass creation (WebGPU: 1 or 4), so a per-step switch
-  needs a second pass variant and would still leave the siege at ≈ 38 ms; not done.
+- Cause of the growth (W-040): the 220k-tri ground's fragment shader ran `impactCracks` (simplex noise + voronoi per
+  slot) for every screen pixel while a boss slam was < 14 s old, not only near the impact. Siege scene pass at
+  late state: 85 ms with 4 live slots, 58 ms with the slots cleared (hiding only the ground: −33 ms); cost is
+  content-driven (sim frozen = flat; fast-forward reproduces it). Fix: `If(d < R)` early-out in
+  `packages/render/src/cracks.ts` (outside R the mask is 0, output unchanged): 59.5 ms with live slots = cleared.
+  Live scene pass (GPU timestamps): before t5=38.4 / t25=66.5 ms, after t5=39.1 / t25=50.1 ms (growth 1.73x → 1.28x).
+  What still grows: zombies walking closer (770/778-tri LOD classes 0 → ~300 each), point lights over more covered
+  pixels (+3 ms late), ground +2 ms. Tightening `CROWD_LOD` 34/70/120 → 30/40/60 m gave live 39.7 → 46.1 (1.16), but
+  it is a visible quality change and was not kept (follow-up card).
+  Before/after live scene-pass series: `cards/logs/W-040/live2-*.log`. MSAA is the largest remaining single switch
+  but samples are fixed at pass creation (WebGPU: 1 or 4), so a per-step switch needs a second pass variant; not done.
 
 ### Where frame time goes (static, file:line)
 
