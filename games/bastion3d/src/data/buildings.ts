@@ -44,6 +44,11 @@ export interface BuildingDef extends Cost, WeaponStats {
   shop?: boolean;
   /** radius, m, within which it reveals cloaked zombies while lit (detect.ts); default `sight` */
   detect?: number;
+  /**
+   * how readily it catches fire from burning cells next to it, 0..1 (building-fire.ts); burn damage × this; default 0 =
+   * never
+   */
+  flammable?: number;
   /** carries a lit brazier: lit once built (detect.ts `bLit`; a burning building is lit too) */
   light?: boolean;
   /** soldiers it can hold (garrison.ts, GARRISON) */
@@ -80,6 +85,7 @@ const TABLE = {
   },
   house: {
     name: '民居',
+    flammable: 1,
     sight: 10,
     w: 3,
     hp: 350,
@@ -93,6 +99,7 @@ const TABLE = {
   },
   saw: {
     name: '伐木场',
+    flammable: 1,
     sight: 10,
     w: 3,
     hp: 400,
@@ -105,6 +112,7 @@ const TABLE = {
   },
   wall: {
     name: '木栅栏',
+    flammable: 0.2,
     sight: 6,
     w: 1,
     hp: 250,
@@ -131,6 +139,7 @@ const TABLE = {
   },
   tower: {
     name: '箭塔',
+    flammable: 0.5,
     sight: 20,
     w: 2,
     hp: 450,
@@ -149,6 +158,7 @@ const TABLE = {
   },
   ballista: {
     name: '弩炮',
+    flammable: 0.5,
     sight: 22,
     w: 3,
     hp: 600,
@@ -166,6 +176,7 @@ const TABLE = {
   },
   barracks: {
     name: '兵营',
+    flammable: 0.8,
     sight: 12,
     w: 4,
     hp: 800,
@@ -178,6 +189,7 @@ const TABLE = {
   },
   altar: {
     name: '英雄祭坛',
+    flammable: 0.3,
     sight: 12,
     w: 3,
     hp: 700,
@@ -192,6 +204,7 @@ const TABLE = {
   },
   shop: {
     name: '商店',
+    flammable: 0.6,
     sight: 12,
     w: 3,
     hp: 600,
@@ -247,6 +260,11 @@ export const BLD_RULES = {
   siteHp: 0.1,
   /** a finished building below this hp fraction burns: lit like a brazier (detect.ts `bLit`), set on fire in view */
   ignite: 0.3,
+  /** fire (building-fire.ts): heat per burning cell per s × flammable, ignition heat, cooling per s, burn hp per s */
+  heatRate: 0.1,
+  igniteHeat: 1,
+  cool: 0.2,
+  burnDps: 12,
   /** a sawmill claims up to sawTrees unclaimed trees within sawReach cells; wood per tick: trees / treesPerWood,
    * at most sawWood */
   sawReach: 9,
@@ -281,17 +299,6 @@ export const BLD_RULES = {
   rallyDepth: 1.5,
   rallySpread: 3,
 } as const satisfies Record<string, number>;
-/** Tower arrows and ballista bolts: projectile, muzzle height / offset m, re-scan delay s while nothing is in range.
- *  A tower's second arrow (level 3) leaves `arrow2` m off the first along x and -z. */
-export const SHOTS = {
-  arrow: { spd: 40, noise: 1 },
-  arrowY: 5.4,
-  arrow2: 0.3,
-  bolt: { spd: 30, scale: 2.4, arc: 1.2, noise: 1.25 },
-  boltY: 2.1,
-  boltOut: 1.3,
-  idleScan: 0.15,
-} as const;
 /** Repair cost base for buildings with no build cost. */
 export const REPAIR_BASE: Partial<Record<BuildingKey, Cost>> = { cc: { gold: 150, wood: 100 } };
 /** Cost of upgrading one palisade segment to stone wall. */

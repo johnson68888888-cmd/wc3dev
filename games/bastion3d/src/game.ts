@@ -10,7 +10,7 @@ import { detectUpdate } from './detect.ts';
 import { EV } from './events.ts';
 import { computeFlow, flowInit } from './flow.ts';
 import { DEV, freshState, G, gameOver } from './game-state.ts';
-import { CELL, FLOW, fellTree, gBld, gBlock, gClaim, gCut, isMap, LAYOUT, N, NN, TREE_FELLS } from './grid.ts';
+import { CELL, FLOW, fellTree, gBld, gBlock, gClaim, gCut, gFire, isMap, LAYOUT, N, NN, TREE_FELLS } from './grid.ts';
 import { genMap } from './map-gen.ts';
 import { nightStep } from './night.ts';
 import { noiseClear } from './noise.ts';
@@ -114,6 +114,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): voi
   BLD.length = 0; // the grids are cleared below: no per-building teardown needed
   gBld.fill(-1);
   gClaim.fill(-1);
+  gFire.fill(0);
   for (let c = 0; c < NN; c++) if (gBlock[c] === CELL.building) gBlock[c] = CELL.free;
   zClear();
   uClear();

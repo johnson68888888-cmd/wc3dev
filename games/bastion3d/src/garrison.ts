@@ -3,7 +3,7 @@
 // weapon from it. They come out on unload or when the building falls. Zero allocation per step.
 import { rearm } from '@wc3dev/core';
 import { BLD, type Building } from './buildings.ts';
-import { SHOTS } from './data/buildings.ts';
+import { SHOTS } from './data/shots.ts';
 import { GARRISON, UDEF, type UnitKey } from './data/units.ts';
 import { nearestFree } from './flow.ts';
 import { sight } from './game-state.ts';

@@ -1,0 +1,69 @@
+// Building fire: burning cells (flare patches, burning trees, other burning buildings) next to a flammable building
+// heat it; at BLD_RULES.igniteHeat it burns, losing hp until the hp fraction where the view shows its flame, and its
+// cells keep lighting the trees and buildings around it (fire-spread.ts). Rain slows the heating.
+import { BLD, type Building } from './buildings.ts';
+import { BLD_RULES } from './data/buildings.ts';
+import { FIRE } from './data/fire.ts';
+import { WEATHER_SIM } from './data/weather-sim.ts';
+import { E, EV } from './events.ts';
+import { crossesFireTick, GROUND_TICKS } from './fire-spread.ts';
+import { DEV, G } from './game-state.ts';
+import { gFire, N } from './grid.ts';
+
+const flammable = (b: Building): number => b.def.flammable ?? 0;
+
+/** A building burns while its footprint cells are lit (the cells are saved, so no extra state). */
+export const bBurning = (b: Building): boolean => gFire[b.cells[0]] > 0;
+
+/** Burning cells in the ring of cells around b's footprint. */
+function burningRing(b: Building): number {
+  const w = b.def.w;
+  const x0 = (b.cells[0] % N) - 1;
+  const z0 = Math.floor(b.cells[0] / N) - 1;
+  let n = 0;
+  for (let k = 0; k < w + 2; k++) {
+    n += lit(x0 + k, z0) + lit(x0 + k, z0 + w + 1);
+    if (k > 0 && k <= w) n += lit(x0, z0 + k) + lit(x0 + w + 1, z0 + k);
+  }
+  return n;
+}
+
+const lit = (x: number, z: number): number => +(x >= 0 && z >= 0 && x < N && z < N && gFire[z * N + x] > 0);
+
+function burn(b: Building): void {
+  for (let i = 0; i < b.cells.length; i++) gFire[b.cells[i]] = GROUND_TICKS;
+  const floor = b.mhp * BLD_RULES.ignite;
+  const dmg = Math.min(b.hp - floor, BLD_RULES.burnDps * flammable(b) * FIRE.tick);
+  if (dmg <= 0 || DEV.god) return;
+  b.hp -= dmg;
+  b.hitT = G.time;
+  EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);
+}
+
+/** One fire tick of building b. */
+function tickBuilding(b: Building, heatMul: number): void {
+  if (b.hp <= b.mhp * BLD_RULES.ignite) {
+    b.heat = 0;
+    return;
+  }
+  if (bBurning(b)) {
+    burn(b);
+    return;
+  }
+  const n = burningRing(b);
+  if (n === 0) {
+    b.heat = Math.max(0, b.heat - BLD_RULES.cool * FIRE.tick);
+    return;
+  }
+  b.heat += flammable(b) * BLD_RULES.heatRate * n * FIRE.tick * heatMul;
+  if (b.heat < BLD_RULES.igniteHeat) return;
+  b.heat = 0;
+  burn(b);
+}
+
+/** Per step: on each fire tick, heats and burns the flammable finished buildings. */
+export function buildingFireStep(dt: number): void {
+  if (!crossesFireTick(dt)) return;
+  const heatMul = WEATHER_SIM[G.map.weather].fireHeat;
+  for (const b of BLD) if (b.alive && b.done && flammable(b) > 0) tickBuilding(b, heatMul);
+}
