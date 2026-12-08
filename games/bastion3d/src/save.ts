@@ -29,6 +29,7 @@ import { P, type ProjSave } from './projectiles.ts';
 import { RUN, runReset } from './run-stats.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
 import { type SmokeSave, smokeLoad, smokeSave } from './smoke.ts';
+import { rankedDef, rankOf } from './soldier-rank.ts';
 import { crushLoad, crushSave, type Fall } from './tree-crush.ts';
 import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.ts';
@@ -109,7 +110,8 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   Z_IDS.next = s.z.nextId;
   zReindexIds();
   SOL.length = 0;
-  for (const u of s.sol.list) SOL.push({ ...u, def: UDEF[u.def].hero ? heroDef() : UDEF[u.def] });
+  for (const u of s.sol.list)
+    SOL.push({ ...u, def: UDEF[u.def].hero ? heroDef() : rankedDef(UDEF[u.def], rankOf(u.kills)) });
   SOL_IDS.next = s.sol.next;
   BLD.length = 0;
   for (const b of s.bld) BLD.push({ ...b, def: BDEF[b.def], st: levelStats(b.def, b.lv) });

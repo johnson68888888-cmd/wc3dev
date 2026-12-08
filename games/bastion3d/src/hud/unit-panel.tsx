@@ -4,10 +4,11 @@ import { critChance } from '../combat-stats.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
 import { ELITE } from '../data/night.ts';
-import type { UnitDef } from '../data/units.ts';
+import { RANKS, type UnitDef } from '../data/units.ts';
 import { ZRANK, ZT } from '../data/zombies.ts';
 import { G } from '../game-state.ts';
 import { activeKey, sel, selZombieRow, type ZombieRef } from '../selection.ts';
+import { rankOf } from '../soldier-rank.ts';
 import type { Soldier } from '../units.ts';
 import { zPow } from '../zombie-power.ts';
 import { Z, ZSTATE } from '../zombies.ts';
@@ -20,10 +21,23 @@ import { Act, HpLine, hpColor, Portrait, StatRows } from './parts.tsx';
 import { StatusRow, soldierStatus, zombieStatus } from './status-row.tsx';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
+/** Rank chevrons and name of a soldier with `kills` kills (data/units.ts RANKS); nothing below the first rank. */
+function Rank({ kills }: { kills: number }): JSX.Element | null {
+  const r = rankOf(kills);
+  return r ? (
+    <small class="lv">
+      {'▲'.repeat(r)} {RANKS[r - 1].name}
+    </small>
+  ) : null;
+}
+
 function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
   return (
     <Portrait icon={s.def.key} frame="unit">
-      <h3>{s.def.name}</h3>
+      <h3>
+        {s.def.name}
+        <Rank kills={s.kills} />
+      </h3>
       <HpLine hp={s.hp} mhp={s.def.hp} />
       <StatusRow list={soldierStatus(s)} />
       <StatRows rows={soldierRows(s.def, s.kills, s.order.kind, critChance(s.def))} />

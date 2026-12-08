@@ -9,6 +9,7 @@ import { groundY } from './heights.ts';
 import { heroKill, heroShotLanded, heroSteal } from './legend.ts';
 import { noiseAt } from './noise.ts';
 import { SRC, setSrc } from './run-stats.ts';
+import { rankPromote } from './soldier-rank.ts';
 import { SOL, type Soldier } from './units.ts';
 import { shotCellBlocked } from './vision.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zDodges, zRowOf } from './zombies.ts';
@@ -205,7 +206,10 @@ export function strike(zi: number, dmg: number, atk: AtkType, crit: boolean, s: 
   const kill = zDamage(zi, dmg, atk, crit);
   if (!s) return;
   if (!s.def.hero) {
-    if (kill) s.kills++;
+    if (kill) {
+      s.kills++;
+      rankPromote(s);
+    }
     return;
   }
   if (kill) heroKill(zi);

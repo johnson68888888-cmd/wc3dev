@@ -1,0 +1,17 @@
+// Presentation of a soldier's promotion: a small glow and a message.
+import { EVENT_FX } from './data/event-fx.ts';
+import { RANKS } from './data/units.ts';
+import { E } from './events.ts';
+import { type OnEvent, play } from './fx-play.ts';
+import { msg } from './hud/state.ts';
+
+/** E.promoted: (x, z) the soldier, `rank` its new rank (1-based); merged into present.ts's table. */
+export const RANK_ON: readonly [number, OnEvent][] = [
+  [
+    E.promoted,
+    (x, y, z, rank) => {
+      play(EVENT_FX.promoted, x, y, z);
+      msg(`一名士兵晋升为${RANKS[rank - 1].name}`, 'good');
+    },
+  ],
+];

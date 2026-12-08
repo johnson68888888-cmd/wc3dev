@@ -81,6 +81,7 @@ export const EVENT_FX = {
   },
   bossRoar: { sound: 'roar', shake: 0.4 },
   heroLevel: { sparks: [1.2, 30, 5], flash: [1.5, 30], shock: [2.5, true], thump: 0.2 },
+  promoted: { sparks: [0.6, 14, 3], flash: [1.2, 25], thump: 0.08 },
   heroFell: { blood: [0.8, 14, 2], dust: [8, 1, 0.6] },
   heroHeal: { sparks: [1, 14, 2], flash: [1, 10] },
   itemTrade: { thump: 0.12 },
