@@ -1,14 +1,11 @@
 // Instanced models: many copies of a few multi-material models, one InstancedMesh per (model, part), growing slots.
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
-import { showInstances, uploadItem } from './instance.ts';
+import { showInstances, uploadFirst, uploadItem } from './instance.ts';
+import { type DrawPart, drawParts, type ModelPart, withAttributes } from './model-geo.ts';
 
+export type { ModelPart } from './model-geo.ts';
 /** Handle of one placed copy; stays valid until removed (other copies may move inside the buffers). */
 export type ModelSlot = number & { readonly __modelSlot: unique symbol };
-export interface ModelPart {
-  readonly geo: THREE.BufferGeometry;
-  readonly mat: THREE.Material;
-}
 export interface ModelInstancesOpts {
   /** Initial copies per model; buffers double when full. */
   capacity?: number;
@@ -17,16 +14,15 @@ export interface ModelInstancesOpts {
   /** Cast each model's shadow with one merged proxy on this layer (enable it on the light's shadow camera) instead
    *  of its parts: one shadow-pass draw call per model kind. */
   shadowLayer?: number;
+  /** Per-instance float attributes (0 when added, `setFloat`), read by the materials as `attribute(name)`. */
+  floats?: readonly string[];
 }
 
-/** A part as drawn: visible parts on the default layer, the shadow proxy on `shadowLayer`. */
-interface DrawPart extends ModelPart {
-  readonly castShadow?: boolean;
-  readonly layer?: number;
-}
 interface Batch {
   readonly parts: readonly DrawPart[];
   meshes: THREE.InstancedMesh[];
+  /** One attribute per `floats` name, shared by the batch's meshes. */
+  floats: THREE.InstancedBufferAttribute[];
   /** Slot of each instance index. */
   owner: Int32Array;
   count: number;
@@ -34,25 +30,6 @@ interface Batch {
 }
 
 const _m = new THREE.Matrix4();
-
-const proxyMats = new Map<THREE.Side, THREE.Material>();
-/** Plain material for shadow proxies: their geometry is position only, which the parts' materials may not accept. */
-function proxyMat(side: THREE.Side): THREE.Material {
-  let m = proxyMats.get(side);
-  if (!m) {
-    m = new THREE.MeshBasicNodeMaterial({ side });
-    proxyMats.set(side, m);
-  }
-  return m;
-}
-
-function positionOnly(g: THREE.BufferGeometry): THREE.BufferGeometry {
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', g.getAttribute('position'));
-  const index = g.getIndex();
-  if (index) out.setIndex(index);
-  return out;
-}
 
 /**
  * One InstancedMesh per (model, part) in `group`, all created up front (so `warmUp` compiles them). Each frame:
@@ -71,9 +48,16 @@ export class ModelInstances {
   private readonly opts: Required<Omit<ModelInstancesOpts, 'shadowLayer'>> & ModelInstancesOpts;
 
   constructor(models: ReadonlyMap<string, readonly ModelPart[]>, opts: ModelInstancesOpts = {}) {
-    this.opts = { capacity: 8, castShadow: true, receiveShadow: true, ...opts };
+    this.opts = { capacity: 8, castShadow: true, receiveShadow: true, floats: [], ...opts };
     for (const [key, parts] of models) {
-      const b: Batch = { parts: this.drawParts(parts), meshes: [], owner: new Int32Array(0), count: 0, dirty: false };
+      const b: Batch = {
+        parts: drawParts(parts, this.opts.shadowLayer, this.opts.castShadow),
+        meshes: [],
+        floats: [],
+        owner: new Int32Array(0),
+        count: 0,
+        dirty: false,
+      };
       this.alloc(b, this.opts.capacity);
       this.batches.set(key, b);
     }
@@ -93,6 +77,7 @@ export class ModelInstances {
     this.slotIndex[slot] = b.count;
     b.owner[b.count] = slot;
     for (const m of b.meshes) m.setMatrixAt(b.count, _m.identity());
+    for (const f of b.floats) f.array[b.count] = 0;
     b.count++;
     this.sync(b);
     return slot;
@@ -113,6 +98,19 @@ export class ModelInstances {
     b.dirty = true;
   }
 
+  /** Sets the per-instance float `name` (one of `floats`) of a copy; an unchanged value costs a compare only. */
+  setFloat(slot: ModelSlot, name: string, v: number): void {
+    const b = this.slotBatch[slot];
+    if (!b) throw new Error(`ModelInstances: slot ${slot} is not placed`);
+    const k = this.opts.floats.indexOf(name);
+    if (k < 0) throw new Error(`ModelInstances: no float '${name}'`);
+    const f = b.floats[k];
+    const i = this.slotIndex[slot];
+    if (f.array[i] === Math.fround(v)) return;
+    f.array[i] = v;
+    uploadItem(f, i);
+  }
+
   /** Removes a copy: the last copy of its model moves into its place. */
   remove(slot: ModelSlot): void {
     const b = this.slotBatch[slot];
@@ -121,6 +119,7 @@ export class ModelInstances {
     const last = b.count - 1;
     const moved = b.owner[last];
     for (const m of b.meshes) m.instanceMatrix.array.copyWithin(i * 16, last * 16, last * 16 + 16);
+    for (const f of b.floats) f.array[i] = f.array[last];
     b.owner[i] = moved;
     this.slotIndex[moved] = i;
     b.count = last;
@@ -141,19 +140,6 @@ export class ModelInstances {
     }
   }
 
-  /** With `shadowLayer`: the parts without shadows plus one shadow-casting proxy merging them all. */
-  private drawParts(parts: readonly ModelPart[]): DrawPart[] {
-    const { shadowLayer: layer, castShadow } = this.opts;
-    if (layer === undefined) return [...parts];
-    const out: DrawPart[] = parts.map((p) => ({ ...p, castShadow: false }));
-    if (!castShadow || parts.length === 0) return out;
-    // position only: the depth pass of opaque, undeformed materials reads nothing else
-    const geo = mergeGeometries(parts.map((p) => positionOnly(p.geo)));
-    if (!geo) throw new Error('ModelInstances: shadow proxy could not be merged');
-    out.push({ geo, mat: proxyMat(parts[0].mat.side), castShadow: true, layer });
-    return out;
-  }
-
   private batch(key: string): Batch {
     const b = this.batches.get(key);
     if (!b) throw new Error(`ModelInstances: no model '${key}'`);
@@ -163,6 +149,7 @@ export class ModelInstances {
   private sync(b: Batch): void {
     b.dirty = true;
     for (const m of b.meshes) showInstances(m, b.count);
+    for (const f of b.floats) uploadFirst(f, b.count);
   }
 
   /** (Re)creates the batch's meshes with room for `cap` copies, keeping the placed ones. */
@@ -171,8 +158,15 @@ export class ModelInstances {
     owner.set(b.owner.subarray(0, b.count));
     b.owner = owner;
     const old = b.meshes;
+    b.floats = this.opts.floats.map((_, k) => {
+      const f = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
+      const prev = b.floats[k];
+      if (prev) f.array.set(prev.array.subarray(0, b.count));
+      return f;
+    });
+    const extra = this.opts.floats.map((n, k) => [n, b.floats[k]] as const);
     b.meshes = b.parts.map((p, k) => {
-      const m = new THREE.InstancedMesh(p.geo, p.mat, cap);
+      const m = new THREE.InstancedMesh(withAttributes(p.geo, extra), p.mat, cap);
       m.castShadow = p.castShadow ?? this.opts.castShadow;
       m.receiveShadow = p.layer === undefined && this.opts.receiveShadow;
       if (p.layer !== undefined) m.layers.set(p.layer);

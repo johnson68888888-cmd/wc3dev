@@ -39,7 +39,7 @@ Work now is optimisation and new content.
 - Crowds: 11-part hierarchical GPU skeletal FK with one interleaved instance buffer (6 vertex buffers ≤ 8);
   zombies use three LODs (`CROWD_LOD`), soldiers cast shadows via LOD 2 proxies.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play. Pipelines after load
-  (software WebGL): bastion3d 59, boss viewer 32; per-material numbers are uniforms, so materials of one kind share a
+  (software WebGL): bastion3d 69, boss viewer 32; per-material numbers are uniforms, so materials of one kind share a
   program, and load time is shader compile, JS is under 0.5 s of it.
 
 ## Numbers
@@ -49,10 +49,14 @@ Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backen
 
 | Scenario | Draw calls | Triangles | Budget |
 |---|---|---|---|
-| Opening view, full detail | 82 | 3.40 M | desktop |
-| Opening view, cheapest step | 70 | 1.64 M | phone 150 / 3 M |
-| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 111 | 2.55 M | phone 150 / 3 M |
-| + 3200 more zombies (≈ 3500), cheapest | 116 | 2.81 M | phone 150 / 3 M |
+| Opening view, full detail | 87 | 3.42 M | desktop |
+| Opening view, cheapest step | 73 | 1.64 M | phone 150 / 3 M |
+| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 119 | 2.53 M | phone 150 / 3 M |
+| + 3200 more zombies (≈ 3500), cheapest | 123 | 2.61 M | phone 150 / 3 M |
+
+The siege rows vary by up to ± 8 calls between runs (zombies move between software frames). Construction sites
+(`sites › …`, same setup, own page): opening 87 → + 10 house sites 96 → + 10 tower sites 100 calls, nothing
+compiled; sites are instanced per model kind and part with a per-instance cut height (`cutModel`).
 
 Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 Hz step (zombie separation ≈ 55 %);
 flow rebuild ≈ 1.6 ms. Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails

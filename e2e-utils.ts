@@ -76,6 +76,7 @@ export async function expectPipelines(page: Page): Promise<() => Promise<void>> 
     };
     return w.__dbg.renderer._pipelines.caches.size;
   });
+  if (process.env.BUDGET_LOG) console.log(`pipelines after load: ${atLoad}`);
   expect(atLoad, 'pipelines after load').toBeLessThanOrEqual(PIPELINE_BUDGET);
   const made = (): Promise<number | undefined> =>
     page.evaluate(() => (window as unknown as PipelineDbg).__pipelinesMade);
@@ -144,8 +145,8 @@ async function frameStats(page: Page, stack: () => Promise<string>): Promise<{ c
   return { calls: Number(await hud.getAttribute('data-calls')), tris: Number(await hud.getAttribute('data-tris')) };
 }
 
-/** Asserts that a frame drawn after this call is within `budget` and draws something. */
-export async function expectInBudget(page: Page, budget: typeof BUDGET | typeof PHONE_BUDGET = BUDGET): Promise<void> {
+/** Draw calls and triangles of a frame drawn after this call (the page must be opened with `#perf`). */
+export async function measureFrame(page: Page): Promise<{ calls: number; tris: number }> {
   const probe = await stackProbe(page);
   // one frame applies what the caller just changed (quality pin, spawns); the next HUD refresh then reports a frame
   // drawn with it. Each software frame costs seconds in CI, so no more than that.
@@ -154,6 +155,12 @@ export async function expectInBudget(page: Page, budget: typeof BUDGET | typeof 
   await page.evaluate(() => document.getElementById('perf-hud')?.removeAttribute('data-calls'));
   const s = await frameStats(page, probe.read);
   await probe.close();
+  return s;
+}
+
+/** Asserts that a frame drawn after this call is within `budget` and draws something. */
+export async function expectInBudget(page: Page, budget: typeof BUDGET | typeof PHONE_BUDGET = BUDGET): Promise<void> {
+  const s = await measureFrame(page);
   // the numbers for docs/STATUS.md's table
   if (process.env.BUDGET_LOG) console.log(`budget: ${s.calls} calls, ${(s.tris / 1e6).toFixed(2)} M triangles`);
   expect(s.calls, 'draw calls').toBeGreaterThan(0);

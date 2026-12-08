@@ -1,14 +1,19 @@
 // Construction sites: the real model appears from the ground up inside a green see-through shell of the whole.
-import { opaque } from '@wc3dev/render';
+import { cutModel, ModelInstances, type ModelSlot, opaque } from '@wc3dev/render';
 import { abs, dot, normalView, positionViewDirection, positionWorld, sin, smoothstep, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { modelFor } from './building-models.ts';
-import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
+import { modelParts } from './building-models.ts';
+import type { BuildingKey } from './data/buildings.ts';
 import { BUILDING_FX } from './data/view.ts';
 import { scene } from './render.ts';
+import { edgeSize, SITE_KEYS, siteCut } from './site-logic.ts';
 import { GU } from './uniforms.ts';
 
 const LOOK = BUILDING_FX.site;
+/** Per-instance world height of the cut. */
+const CUT = 'siteCut';
+/** Model key of the edge slabs (a unit box scaled per site; no building key starts with '#'). */
+const EDGE_KEY = '#edge';
 
 /** Green fresnel shell with rising scan lines, see-through; one program for every site. */
 function shellMaterial(): THREE.MeshBasicNodeMaterial {
@@ -20,72 +25,51 @@ function shellMaterial(): THREE.MeshBasicNodeMaterial {
   return m;
 }
 const SHELL = shellMaterial();
-/** The bright cut line: an additive ring of the shell's colour (shares the shell's look, no extra program). */
-const EDGE = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-EDGE.blending = THREE.AdditiveBlending;
-EDGE.colorNode = opaque(vec3(...LOOK.rgb).mul(LOOK.edge));
+/** The bright cut line: an additive slab of the shell's colour. */
+function edgeMaterial(): THREE.MeshBasicNodeMaterial {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+  m.blending = THREE.AdditiveBlending;
+  m.colorNode = opaque(vec3(...LOOK.rgb).mul(LOOK.edge));
+  return m;
+}
 
-/** One site: the solid model kept below the cut, the shell kept above it, an edge ring at the cut. */
+/** Every site instanced per (model, part): the solid parts below the cut, one shell above it, one slab batch for
+ *  all edges; all meshes exist from load, so warmUp compiles them. */
+const sites = new ModelInstances(
+  new Map([
+    ...SITE_KEYS.map((k) => [k, cutModel(modelParts(k), SHELL, CUT)] as const),
+    [EDGE_KEY, [{ geo: new THREE.BoxGeometry(), mat: edgeMaterial() }]],
+  ]),
+  { castShadow: false, floats: [CUT] },
+);
+scene.add(sites.group);
+const _m = new THREE.Matrix4();
+
+/** One site: its model copy (cut per instance) and its edge slab. */
 export interface SiteView {
   key: BuildingKey;
-  root: THREE.Group;
-  below: THREE.Plane;
-  above: THREE.Plane;
-  edge: THREE.Mesh;
-}
-const pool = new Map<BuildingKey, SiteView[]>();
-
-function clipped(child: THREE.Object3D, plane: THREE.Plane): THREE.ClippingGroup {
-  const g = new THREE.ClippingGroup();
-  g.clippingPlanes = [plane];
-  g.add(child);
-  return g;
-}
-function build(key: BuildingKey): SiteView {
-  const below = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
-  const above = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  const solid = modelFor(key);
-  const shell = modelFor(key);
-  shell.traverse((c) => {
-    if (c instanceof THREE.Mesh) {
-      c.material = SHELL;
-      c.castShadow = c.receiveShadow = false;
-    }
-  });
-  solid.traverse((c) => {
-    if (c instanceof THREE.Mesh) c.castShadow = false;
-  });
-  const w = BDEF[key].w * LOOK.edgeW;
-  const edge = new THREE.Mesh(new THREE.BoxGeometry(w, LOOK.edgeH, w), EDGE);
-  const root = new THREE.Group();
-  root.add(clipped(solid, below), clipped(shell, above), edge);
-  root.visible = false;
-  scene.add(root);
-  return { key, root, below, above, edge };
+  slot: ModelSlot;
+  edge: ModelSlot;
 }
 
-/** A site view for building `key` (from the pool). */
+/** A site view for building `key`. */
 export function siteTake(key: BuildingKey): SiteView {
-  const v = pool.get(key)?.pop() ?? build(key);
-  v.root.visible = true;
-  return v;
+  return { key, slot: sites.add(key), edge: sites.add(EDGE_KEY) };
 }
-/** Back to the pool, hidden. */
+/** Removes the site's copies. */
 export function siteGive(v: SiteView): void {
-  v.root.visible = false;
-  const list = pool.get(v.key) ?? [];
-  list.push(v);
-  pool.set(v.key, list);
+  sites.remove(v.slot);
+  sites.remove(v.edge);
 }
 /** Puts the site at (x, ground y, z) with the cut at `prog` (0..1) of the model's height. */
 export function siteSet(v: SiteView, x: number, y: number, z: number, prog: number): void {
-  const cut = y + BDEF[v.key].h * LOOK.top * prog;
-  v.root.position.set(x, y, z);
-  v.below.constant = cut;
-  v.above.constant = -cut;
-  v.edge.position.y = cut - y;
+  const cut = siteCut(v.key, y, prog);
+  sites.set(v.slot, _m.makeTranslation(x, y, z));
+  sites.setFloat(v.slot, CUT, cut);
+  const [sx, sy, sz] = edgeSize(v.key);
+  sites.set(v.edge, _m.makeScale(sx, sy, sz).setPosition(x, cut, z));
 }
-/** One hidden site per building model at load, so warmUp compiles the clipped and shell programs before play. */
-export function siteWarm(): void {
-  for (const d of Object.values(BDEF) as BuildingDef[]) if (!d.wall) siteGive(build(d.key));
+/** After this frame's `siteSet` calls: refits culling bounds. */
+export function siteFrame(): void {
+  sites.update();
 }
