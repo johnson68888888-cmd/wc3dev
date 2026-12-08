@@ -15,22 +15,33 @@ import {
   windName,
   windTipLines,
 } from './weather-text.ts';
+import { forecastMark, forecastTipLine, windForecast } from './wind-forecast.ts';
 
 export function WeatherBadge(): JSX.Element {
   tick.value;
   const w = G.map.weather;
   const wind = windAt(G.time);
   const amp = wind.amp;
+  const fc = windForecast(G.map.seed, G.map.weather, G.time);
   return (
     <div class="weather" id="c-weather">
       <span class="wx" {...tipHandlers(tipOf(WEATHER_NAME[w], undefined, () => weatherTipLines(w)))}>
         {WEATHER_GLYPH[w]} {WEATHER_NAME[w]}
       </span>
-      <span class="wx" {...tipHandlers(tipOf('风', undefined, () => windTipLines(windAt(G.time).amp)))}>
+      <span
+        class="wx"
+        {...tipHandlers(
+          tipOf('风', undefined, () => [
+            ...windTipLines(windAt(G.time).amp),
+            forecastTipLine(windForecast(G.map.seed, G.map.weather, G.time)),
+          ]),
+        )}
+      >
         <i class="wind-arrow" style={{ rotate: `${windArrowDeg(wind.dir, CAM.yaw)}deg`, opacity: 0.35 + 0.65 * amp }}>
           ➤
         </i>
         {windName(amp)}
+        {forecastMark(fc)}
       </span>
       {isCold() && (
         <span class="wx cold" {...tipHandlers(tipOf('寒冷', undefined, coldTipLines))}>

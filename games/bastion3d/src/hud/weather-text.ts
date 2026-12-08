@@ -30,10 +30,15 @@ const BANDS = [
  *  screen whose camera sits at yaw `yaw` (camera.ts: offset (sin yaw, cos yaw)). */
 export const windArrowDeg = (dir: number, yaw: number): number => (((dir + yaw) * 180) / Math.PI) % 360;
 
-export function windName(amp: number): string {
-  for (const b of BANDS) if (amp < b.at) return b.name;
-  return BANDS[BANDS.length - 1].name;
+/** Index into BANDS of strength `amp`. */
+export function windBand(amp: number): number {
+  for (let i = 0; i < BANDS.length; i++) if (amp < BANDS[i].at) return i;
+  return BANDS.length - 1;
 }
+
+export const windBandName = (band: number): string => BANDS[band].name;
+
+export const windName = (amp: number): string => BANDS[windBand(amp)].name;
 
 const pct = (x: number): string => `${Math.round(x * 100)}%`;
 const times = (x: number): string => `×${x}`;
