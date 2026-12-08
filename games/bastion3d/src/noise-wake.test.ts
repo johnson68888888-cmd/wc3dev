@@ -49,7 +49,7 @@ test('a noise wakes the guards within noiseR; a farther one does not', () => {
 });
 
 test('a louder shot reaches farther: a sniper shot wakes what an arrow does not', () => {
-  const c = campAt(ZOMBIE.noiseR + 2);
+  const c = campAt(ZOMBIE.noiseR + 1);
   expect(c.far).toBeLessThan(ZOMBIE.noiseR * SOLDIER.sniperShot.noise);
   expect(SOLDIER.sniperShot.noise).toBeGreaterThan(SOLDIER.arrow.noise);
   shot(c.x, c.z, SOLDIER.arrow);
