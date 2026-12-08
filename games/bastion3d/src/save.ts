@@ -7,7 +7,7 @@ import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { UDEF, type UnitKey } from './data/units.ts';
 import { detectUpdate } from './detect.ts';
 import { EV } from './events.ts';
-import { fDist, fNext } from './flow.ts';
+import { fDist, flowGridEdited, fNext } from './flow.ts';
 import { useMap } from './game.ts';
 import { G, type Game } from './game-state.ts';
 import {
@@ -127,6 +127,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   const felled = new Set(trees.filter((t) => gBlock[t.c] !== CELL.tree).map((t) => t.c));
   TREE_FELLS.felled += felled.size; // layout now differs from generated: a new game must regenerate
   dropTrees(felled);
+  flowGridEdited(); // the saved trees differ from the field's cached cells
   terrData.set(s.grid.terr);
   smokeLoad(s.smoke);
   crushLoad(s.crush);

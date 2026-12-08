@@ -119,8 +119,9 @@ export interface Tree {
 /** Forest layout of the map (map-gen.ts); the view instances meshes from it. */
 export const trees: Tree[] = [];
 
-/** Trees felled since the map was laid out: the grid no longer matches its spec until genMap runs again. */
-export const TREE_FELLS = { felled: 0 };
+/** Trees felled since the map was laid out: the grid no longer matches its spec until genMap runs again. `cells`:
+ *  cells felled since the flow field last re-read them (flow.ts drains it). */
+export const TREE_FELLS = { felled: 0, cells: [] as number[] };
 
 /** Drops the trees standing on the felled cells, in place and keeping the order of the rest. */
 export function dropTrees(felled: ReadonlySet<number>): void {
@@ -137,6 +138,7 @@ export function fellTree(c: number, yaw = 0): void {
   gBlock[c] = CELL.free;
   gFire[c] = 0;
   TREE_FELLS.felled++;
+  TREE_FELLS.cells.push(c);
   dropTrees(new Set([c]));
   LAYOUT.ver++;
   FLOW.dirty = true;
@@ -158,6 +160,7 @@ export function allocGrid(m: MapSpec): void {
   gCut = new Uint16Array(NN);
   gFire = new Uint8Array(NN);
   TREE_FELLS.felled = 0;
+  TREE_FELLS.cells.length = 0;
   terrData = new Uint8Array(NN);
   gLevel = new Uint8Array(NN);
   gWide = new Uint8Array(NN);
