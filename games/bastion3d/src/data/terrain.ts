@@ -78,6 +78,10 @@ export const WIND = {
   grass: { rateX: 1.7, rateZ: 1.3, xByX: 0.3, xByZ: 0.2, zByX: 0.2, ampX: 0.09, ampZ: 0.06 },
 } as const satisfies { tree: WindLook; treeFrom: number; grass: WindLook };
 
+/** A felled tree's fall: `dur` s to tip over about its base (accelerating, `ease` power), at most `max` at once,
+ *  its top landing `reach` m (× tree scale) from the base. */
+export const FELL = { dur: 0.8, ease: 2, max: 16, reach: 6 } as const;
+
 /** Grass tufts (three crossed `cardW` × `cardH` m cards): up to `max` (a draw budget, any map size) from `tries`
  *  spots per 100 m² inside the map (`edge` m in from its edge), kept where the splat's grass exceeds `minGrass` +
  *  [0, grassRange) and its cobble stays under `maxCobble`; scale `scale` + [0, scaleRange) × grass. Building sites

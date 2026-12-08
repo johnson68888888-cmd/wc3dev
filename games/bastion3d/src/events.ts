@@ -110,6 +110,8 @@ export const E = {
   devoured: 54,
   /** x, z = the struck zombie, v = radius: the hero's melee hit cleaved the zombies around it */
   cleave: 55,
+  /** x, z = the tree's cell centre, id = cell index: a tree was felled (grid.ts fellTree) */
+  treeFelled: 56,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

@@ -210,7 +210,7 @@ export class InstanceCells {
       im.visible = shown;
       if (o.layer !== undefined) im.layers.set(o.layer);
       // the cell's box encloses every part: no pass over the instances (computeBoundingSphere)
-      im.boundingSphere = sphere;
+      Object.assign(im, { boundingSphere: sphere, userData: { ids: own } });
       this.group.add(im);
       return [im];
     };
