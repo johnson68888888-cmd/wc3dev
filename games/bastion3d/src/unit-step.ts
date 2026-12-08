@@ -20,6 +20,7 @@ import { auraShot } from './legend.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { setPieces } from './sets.ts';
 import { trainStep } from './train.ts';
+import { uNext } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
 import {
   MAX_RAD,
@@ -66,6 +67,7 @@ function dyingStep(s: Soldier, dt: number): void {
 }
 
 function soldierStep(s: Soldier, dt: number): void {
+  if (s.qn && s.order.kind === 'stop') uNext(s); // halt clears the queue: stop with orders queued is an ended order
   s.cd -= dt;
   s.shotT += dt;
   const zi = aim(s);
@@ -290,11 +292,6 @@ function slide(s: Soldier, mx: number, mz: number): void {
 
 /** Re-paths to the order goal after SOLDIER.stuckT s of barely moving. */
 function stuckCheck(s: Soldier, dt: number, moved: number): void {
-  if (moved >= s.def.spd * dt * SOLDIER.stuckFrac) {
-    s.stuck = 0;
-    return;
-  }
-  s.stuck += dt;
-  if (s.stuck <= SOLDIER.stuckT) return;
-  uGo(s);
+  s.stuck = moved >= s.def.spd * dt * SOLDIER.stuckFrac ? 0 : s.stuck + dt;
+  if (s.stuck > SOLDIER.stuckT) uGo(s);
 }

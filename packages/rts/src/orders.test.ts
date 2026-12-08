@@ -37,8 +37,8 @@ test('attacking one target: losing it stops the unit; other orders ignore a lost
 });
 
 test('a move ignores enemies, hold and stop never walk, every other kind both walks and fights or targets', () => {
-  expect(ORDER_RULES.move).toEqual({ acquire: false, walk: true });
+  expect(ORDER_RULES.move).toEqual({ acquire: false, walk: true, ends: true });
   expect(ORDER_RULES.hold.walk || ORDER_RULES.stop.walk).toBe(false);
-  expect(ORDER_RULES.attack).toEqual({ acquire: true, walk: true });
-  expect(ORDER_RULES.patrol).toEqual({ acquire: true, walk: true });
+  expect(ORDER_RULES.attack).toEqual({ acquire: true, walk: true, ends: true });
+  expect(ORDER_RULES.patrol).toEqual({ acquire: true, walk: true, ends: false });
 });

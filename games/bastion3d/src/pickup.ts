@@ -8,7 +8,7 @@ import { type Gear, isGrowth, isWeapon } from './gear.ts';
 import { heroRefresh, heroUnit } from './hero.ts';
 import type { DropId } from './ids.ts';
 import { dropGear } from './loot.ts';
-import { uOrder } from './units.ts';
+import { uOrder } from './unit-orders.ts';
 
 /** How many carried gear items pass f (a plain loop: lootStep asks per step for each drop at the hero's feet). */
 function carried(f: (it: Gear) => boolean): number {

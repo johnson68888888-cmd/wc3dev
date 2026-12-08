@@ -18,7 +18,7 @@ import { groundY } from './heights.ts';
 import { heroGlowU, heroMat } from './hero-mat.ts';
 import { heroGeo, heroLo } from './hero-model.ts';
 import { heroCastMode, heroCastStep, heroCastTime, heroGlow } from './hero-view.ts';
-import { markerStep } from './order-marker.ts';
+import { markerStep, queueLines } from './order-marker.ts';
 import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { sel, selZombieRow } from './selection.ts';
@@ -133,7 +133,7 @@ function ring(x: number, z: number, r: number): void {
   setInstance(ringMesh, ringN++, x, groundY(x, z) + RING.y, z, 0, r);
 }
 
-/** Per display frame (dt real seconds, a = loop.alpha): soldier crowds, selection rings, order marker. */
+/** Per display frame (dt real seconds, a = loop.alpha): soldier crowds, selection rings, order marker, queue lines. */
 export function uRender(dt: number, a: number): void {
   const lag = (1 - a) / SIM_HZ;
   markerStep(dt);
@@ -145,6 +145,7 @@ export function uRender(dt: number, a: number): void {
   for (const b of sel.bs) if (b.alive) ring(b.x, b.z, b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad);
   showInstances(ringMesh, ringN);
   enemyRingUpdate(a);
+  queueLines(sel.units);
   for (const c of allSolCrowds) c.end();
 }
 

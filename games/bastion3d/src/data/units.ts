@@ -158,6 +158,8 @@ export const SOLDIER = {
   creep: 0.5,
   /** formation spacing of a move order, m */
   formation: 1.3,
+  /** most orders a soldier keeps queued (Shift) behind its current one; more are dropped */
+  queueCap: 8,
   /** re-path to the order goal after this many s of barely moving (under stuckFrac of full speed) */
   stuckT: 1.5,
   stuckFrac: 0.15,

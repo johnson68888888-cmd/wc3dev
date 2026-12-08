@@ -29,7 +29,7 @@ line4(ax, az, bx, bz, xzPairs): count // 4-connected cells a → b; eachDiscCell
 each4(n, c, fn), some4(n, c, pred), someAround(n, c, pred) // on-grid 4-neighbours; 3 × 3 block around c
 ```
 
-Unit orders (WC3): `ORDER_RULES[kind]` says whether a unit picks enemies itself (`acquire`) and walks (`walk`).
+Unit orders (WC3): `ORDER_RULES[kind]`: picks enemies itself (`acquire`), walks (`walk`), ends (`ends`: queue next).
 ```ts
 import { newOrder, ORDER_RULES, orderArrived, orderLostTarget, POINT_ORDERS } from '@wc3dev/rts/sim';
 import { type HaltOrder, type PointOrder, setOrder, setTarget } from '@wc3dev/rts/sim';

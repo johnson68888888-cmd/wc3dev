@@ -43,17 +43,19 @@ import { dropApply, dropCheck, pickupApply, pickupCheck } from './pickup.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
 import { buildCheck } from './tech.ts';
 import { trainApply, trainCancel, trainCancelCheck, trainCheck } from './train.ts';
-import { SOL, uAttack, uHalt, uOrder } from './units.ts';
+import { uAttack, uHalt, uOrder } from './unit-orders.ts';
+import { SOL } from './units.ts';
 import { upgradeApply, upgradeCheck } from './upgrade.ts';
 import { Z, ZSTATE, zRowOf } from './zombies.ts';
 
 export type Cmd =
   | { t: 'build'; key: BuildingKey; x: number; z: number }
   | { t: 'demolish'; id: BuildingId }
-  /** WC3 orders (packages/rts ORDER_RULES): to a point, stand, or attack one zombie */
-  | { t: 'order'; ids: SoldierId[]; kind: PointOrder; x: number; z: number }
+  /** WC3 orders (packages/rts ORDER_RULES): to a point, stand, or attack one zombie; `queued` (Shift): after the
+   *  orders each soldier already has, not instead of them */
+  | { t: 'order'; ids: SoldierId[]; kind: PointOrder; x: number; z: number; queued?: true }
   | { t: 'halt'; ids: SoldierId[]; kind: HaltOrder }
-  | { t: 'attack'; ids: SoldierId[]; zid: ZombieId }
+  | { t: 'attack'; ids: SoldierId[]; zid: ZombieId; queued?: true }
   | { t: 'rally'; id: BuildingId; x: number; z: number }
   | { t: 'train'; id: BuildingId; unit: UnitKey }
   /** removes entry `index` of a building's training queue and refunds it */
@@ -123,7 +125,7 @@ const TABLE: CommandTable<World, Cmd> = {
   },
   order: {
     validate: (_w, c) => (soldiers(c.ids).length ? null : '没有士兵'),
-    apply: (_w, c) => uOrder(soldiers(c.ids), c.kind, c.x, c.z),
+    apply: (_w, c) => uOrder(soldiers(c.ids), c.kind, c.x, c.z, c.queued),
   },
   halt: {
     validate: (_w, c) => (soldiers(c.ids).length ? null : '没有士兵'),
@@ -131,7 +133,7 @@ const TABLE: CommandTable<World, Cmd> = {
   },
   attack: {
     validate: (_w, c) => (!soldiers(c.ids).length ? '没有士兵' : zombieLive(c.zid) ? null : '目标已消失'),
-    apply: (_w, c) => uAttack(soldiers(c.ids), c.zid),
+    apply: (_w, c) => uAttack(soldiers(c.ids), c.zid, c.queued),
   },
   rally: {
     validate: (_w, c) => (alive(c.id)?.def.trains ? null : '无法设置集结点'),
