@@ -10,7 +10,7 @@ import { G } from './game-state.ts';
 import { gBlock, gLevel, MAP, N } from './grid.ts';
 import { orderSelected, takeAim } from './hud/actions.ts';
 import { aimedAt } from './hud/hero-actions.ts';
-import { msg } from './hud/state.ts';
+import { menuOpen, msg } from './hud/state.ts';
 import {
   drawAlerts,
   drawBuildings,
@@ -76,7 +76,7 @@ export function minimapUpdate(dt: number): void {
   wait -= dt;
   if (wait > 0 || !ctx) return;
   wait = MM.redraw;
-  if (!mini.checkVisibility()) return;
+  if (menuOpen.value || G.over) return;
   scale = mini.width / N;
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(base, 0, 0, mini.width, mini.height);
