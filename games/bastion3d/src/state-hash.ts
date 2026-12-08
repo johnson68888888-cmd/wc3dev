@@ -35,10 +35,10 @@ const Z_COLS = [
   'camp',
   'rank',
 ] as const;
-const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd', 'postX', 'postZ', 'task', 'enter'] as const;
-const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat'] as const;
+const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd', 'postX', 'postZ', 'task', 'enter', 'mt', 'kills', 'stuck'] as const;
+const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat', 'rubble', 'qt'] as const;
 const GAR_COLS = ['garU', 'garHp', 'garKills', 'garCd'] as const;
-const G_NUMS = ['step', 'gold', 'wood', 'wave', 'nextWave', 'kills', 'deaths', 'infected', 'bossId'] as const;
+const G_NUMS = ['step', 'gold', 'wood', 'wave', 'nextWave', 'kills', 'deaths', 'infected', 'bossId', 'bossSpawnT', 'waveLeft'] as const;
 
 /** The hero's progress: level, xp, skills, cooldowns, autocast toggles, talents, flare patches, embers, ward, iron
  *  timers, items with their counts and use cooldowns. */
@@ -114,6 +114,15 @@ const orderHash = (h: Hasher, o: UnitOrder): void => {
   h.str(o.kind).num(o.x).num(o.z).num(o.x2).num(o.z2).num(o.target);
 };
 
+/** Wave flags and the pending spawn queue. */
+function waveHash(h: Hasher): void {
+  h.num(G.warned ? 1 : 0)
+    .num(G.bossDead ? 1 : 0)
+    .num(G.finalSpawned ? 1 : 0)
+    .num(G.spawnQ.length);
+  for (const q of G.spawnQ) h.num(q.side).num(q.type).num(q.t).num(q.elite).num(q.wave);
+}
+
 /** Smoke clouds. */
 function smokeHash(h: Hasher): void {
   h.num(SMK.n);
@@ -123,6 +132,7 @@ function smokeHash(h: Hasher): void {
 export function stateHash(): string {
   const h = createHasher();
   for (const k of G_NUMS) h.num(G[k]);
+  waveHash(h);
   metaHash(h);
   h.arr(RUN);
   for (const s of rngStates()) h.num(s);
@@ -142,7 +152,7 @@ export function stateHash(): string {
 /** Soldiers with their orders and queues. */
 function soldiersHash(h: Hasher): void {
   for (const s of SOL) {
-    h.num(s.alive ? 1 : 0);
+    h.num(s.alive ? 1 : 0).num(s.dying ? 1 : 0);
     for (const k of SOL_NUMS) h.num(s[k]);
     orderHash(h, s.order);
     h.num(s.qn);
@@ -155,6 +165,7 @@ function buildingsHash(h: Hasher): void {
   for (const b of BLD) {
     h.num(b.alive ? 1 : 0).num(b.queue.length);
     for (const k of BLD_NUMS) h.num(b[k]);
+    h.num(b.rally ? b.rally[0] : -1).num(b.rally ? b.rally[1] : -1);
     for (const k of GAR_COLS) for (let i = 0; i < b.garN; i++) h.num(b[k][i] as number);
   }
 }
