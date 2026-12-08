@@ -1,4 +1,5 @@
-/* Floating combat text: white damage numbers, big red crits (pop in), dim 闪避 on a dodge. Placed by float-text.ts. */
+/* Floating combat text: damage numbers in the struck type's colour (--c) and size (--s), big red crits (pop in),
+   dim 闪避 on a dodge. Placed by float-text.ts. */
 #floats {
   inset: 0;
   pointer-events: none;
@@ -8,8 +9,8 @@
   position: absolute;
   left: 0;
   top: 0;
-  font: 700 14px var(--f-mono);
-  color: #fff;
+  font: 700 calc(14px * var(--s, 1)) var(--f-mono);
+  color: var(--c, #fff);
   text-shadow:
     0 1px 2px #000,
     0 0 3px #000;
@@ -17,7 +18,7 @@
   will-change: transform, opacity;
 }
 .ft.crit {
-  font-size: 24px;
+  font-size: calc(24px * var(--s, 1));
   color: var(--blood);
   animation: ft-pop 0.25s ease-out;
 }

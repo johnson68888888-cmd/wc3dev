@@ -1,5 +1,6 @@
 // Floating combat text decisions without DOM: fan-out offset, life per kind, fade and the label transform.
-import { FLOAT_TEXT } from './data/view.ts';
+import { FLOAT_TEXT } from './data/float-text.ts';
+import { ZT } from './data/zombies.ts';
 
 /** Label looks (style/float-text.css): an ordinary hit, a crit, a dodge. */
 export type FloatKind = 'hit' | 'crit' | 'miss';
@@ -74,6 +75,18 @@ export function floatShow(
     s.op = op;
     style.opacity = `${op}`;
   }
+}
+
+/** CSS colour of a hit's number: the struck zombie type's. */
+export function floatColor(type: number): string {
+  return FLOAT_TEXT.color[type];
+}
+
+/** Size factor of a damage number: grows with the damage as a share of the struck type's hp, quantised. */
+export function floatScale(v: number, type: number): number {
+  const t = Math.min(1, Math.max(0, v / ZT[type].hp / FLOAT_TEXT.scale.fullFrac));
+  const s = FLOAT_TEXT.scale.min + (FLOAT_TEXT.scale.max - FLOAT_TEXT.scale.min) * t;
+  return Math.round(s / FLOAT_TEXT.scale.step) * FLOAT_TEXT.scale.step;
 }
 
 /** Text of a damage number: crits get a "!". */

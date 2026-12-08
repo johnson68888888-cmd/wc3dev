@@ -1,13 +1,15 @@
 // Floating combat text (WC3): a pool of DOM labels over the battlefield that rise and fade above a hit.
 import { toScreen } from './camera.ts';
-import { FLOAT_TEXT } from './data/view.ts';
+import { FLOAT_TEXT } from './data/float-text.ts';
 import {
   type FloatKind,
   type FloatShown,
   fanOffset,
+  floatColor,
   floatDone,
   floatHeight,
   floatLife,
+  floatScale,
   floatShow,
 } from './float-text-logic.ts';
 
@@ -52,7 +54,7 @@ function label(): Label {
 }
 
 /** Shows `text` rising from `y` m above the ground at (x, z). */
-export function floatText(x: number, y: number, z: number, text: string, kind: FloatKind): void {
+export function floatText(x: number, y: number, z: number, text: string, kind: FloatKind, v = 0, type?: number): void {
   const l = label();
   l.x = x;
   l.y = y + FLOAT_TEXT.y;
@@ -64,6 +66,13 @@ export function floatText(x: number, y: number, z: number, text: string, kind: F
   l.shown.op = Number.NaN;
   l.el.textContent = text;
   l.el.className = `ft ${kind}`;
+  if (type === undefined) {
+    l.el.style.removeProperty('--c');
+    l.el.style.removeProperty('--s');
+  } else {
+    l.el.style.setProperty('--c', floatColor(type));
+    l.el.style.setProperty('--s', `${floatScale(v, type)}`);
+  }
   l.el.hidden = false;
 }
 

@@ -1,14 +1,17 @@
 // Vitest: floating combat text decisions (fan-out, life, fade, transform) from the FLOAT_TEXT table.
 import { describe, expect, it } from 'vitest';
-import { FLOAT_TEXT } from './data/view.ts';
+import { FLOAT_TEXT } from './data/float-text.ts';
+import { ZT, ZTYPE } from './data/zombies.ts';
 import {
   type FloatShown,
   fanOffset,
+  floatColor,
   floatDamageText,
   floatDone,
   floatHeight,
   floatLife,
   floatOpacity,
+  floatScale,
   floatShow,
   floatSnap,
   floatTransform,
@@ -120,5 +123,21 @@ describe('float text style writes', () => {
     }
     expect(writes / labels).toBeLessThanOrEqual(40);
     expect(maxErr).toBeLessThanOrEqual(0.5);
+  });
+
+  it('colours a hit by zombie type, one colour per type', () => {
+    expect(FLOAT_TEXT.color.length).toBe(ZT.length);
+    expect(floatColor(ZTYPE.fat)).toBe(FLOAT_TEXT.color[ZTYPE.fat]);
+    expect(new Set(ZT.map((_, t) => floatColor(t))).size).toBe(ZT.length);
+  });
+
+  it('sizes a number by damage as a share of the type hp, clamped', () => {
+    const t = ZTYPE.walker;
+    const step = FLOAT_TEXT.scale.step;
+    expect(Math.abs(floatScale(0, t) - FLOAT_TEXT.scale.min)).toBeLessThanOrEqual(step / 2);
+    expect(floatScale(ZT[t].hp * FLOAT_TEXT.scale.fullFrac, t)).toBeCloseTo(FLOAT_TEXT.scale.max);
+    expect(floatScale(ZT[t].hp * 10, t)).toBeCloseTo(FLOAT_TEXT.scale.max);
+    expect(floatScale(ZT[t].hp * 0.2, t)).toBeGreaterThan(floatScale(ZT[t].hp * 0.1, t));
+    expect(floatScale(ZT[ZTYPE.boss].dmg, ZTYPE.boss)).toBeLessThan(floatScale(ZT[t].hp * 0.2, t));
   });
 });
