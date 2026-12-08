@@ -34,6 +34,7 @@ import {
   takeAim,
   trainSelected,
   upgradeSelected,
+  useItem,
 } from './hud/actions.ts';
 import { hotkeysBlocked } from './hud/esc.ts';
 import { escPress } from './hud/esc-press.ts';
@@ -198,6 +199,7 @@ input.on({
     const k = heroKindDef().skills[keyIndex('skill', g)];
     if (k) skillKey(k);
   }),
+  item: live((g) => useItem(keyIndex('item', g))),
   learnMenu: live(toggleLearnMenu),
   repair: live(repairSelected),
   upgrade: live(upgradeSelected),
@@ -223,7 +225,7 @@ input.on({
 });
 
 /** Which of the action's keys fired: picks the nth building / soldier / group. */
-const keyIndex = (action: 'build' | 'train' | 'group' | 'groupSet' | 'skill' | 'camRecall', g: Gesture): number =>
+const keyIndex = (action: keyof typeof BINDINGS, g: Gesture): number =>
   (BINDINGS[action] as readonly string[]).indexOf(g.trigger);
 
 let shownTouch: boolean | null = null;

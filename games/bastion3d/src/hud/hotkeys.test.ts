@@ -2,8 +2,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { BDEF, BUILD_ORDER } from '../data/buildings.ts';
+import { HERO } from '../data/hero.ts';
 import { BINDINGS } from '../keymap.ts';
-import { buildKey, cameraHelp, commandHelp, groupKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
+import { buildKey, cameraHelp, commandHelp, groupKey, hotkey, itemKey, ORDER_KEYS, trainKey } from './hotkeys.ts';
+
+test('every carried item slot has a key cap', () => {
+  expect(BINDINGS.item).toHaveLength(HERO.slots);
+  expect(BINDINGS.item.map((_, i) => itemKey(i)).every((k) => k !== '')).toBe(true);
+  expect(new Set(BINDINGS.item).size).toBe(HERO.slots);
+});
 
 test('one key per build-bar building and per trainable soldier', () => {
   expect(BUILD_ORDER.map(buildKey)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);

@@ -14,6 +14,7 @@ import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, useItem } from '
 import { CooldownSweep } from './cooldown.tsx';
 import { soldierRows } from './describe.ts';
 import { compareTarget, gearTip, matsText, shopTip, stonesText } from './gear-text.ts';
+import { itemKey } from './hotkeys.ts';
 import { carriedIcon } from './icons/carried.ts';
 import { Icon } from './icons/icon.tsx';
 import { cancelDrag, consumeDragClick, slotDown, slotMove, slotUp } from './inv-drag.ts';
@@ -118,6 +119,7 @@ function Slot({
       onContextMenu={(e) => slotPick(e, i)}
     >
       {k && <Icon {...carriedIcon(k, n)} />}
+      <kbd class="hk">{itemKey(i)}</kbd>
       <CooldownSweep left={left} total={total} />
     </Act>
   );

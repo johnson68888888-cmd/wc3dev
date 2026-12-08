@@ -57,6 +57,7 @@ export const KEY_SLOTS: readonly KeySlot[] = [
   { action: 'demolish', n: 0, name: '拆除' },
   ...BINDING_DEFAULTS.skill.map((_, n) => ({ action: 'skill' as const, n, name: `技能 ${n + 1}：${slotNames(n)}` })),
   { action: 'learnMenu', n: 0, name: '学习技能 / 天赋' },
+  ...BINDING_DEFAULTS.item.map((_, n) => ({ action: 'item' as const, n, name: `物品栏 ${n + 1}` })),
   { action: 'camUp', n: 0, name: '镜头上移' },
   { action: 'camDown', n: 0, name: '镜头下移' },
   { action: 'camLeft', n: 0, name: '镜头左移' },
