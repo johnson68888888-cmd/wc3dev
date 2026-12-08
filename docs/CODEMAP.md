@@ -360,7 +360,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/bindings.ts` default action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/data/hero-pose.ts` hero cast tables: fk-solved two-handed flare / dawn poses, lunge / kick / crouch.
 - `games/bastion3d/src/data/pose.ts` soldier pose tables: GaitTable, walk, idle breathing, two-handed aim, recoil, blend rates.
-- `games/bastion3d/src/data/zombie-pose.ts` zombie pose tables: shamble / sprint gaits, reaching arms, claw swipe, idle sway, hit flinch.
+- `games/bastion3d/src/data/zombie-pose.ts` zombie pose tables: shamble / sprint gaits, reaching arms, claw swipe, idle sway, flinch, fall.
 - `games/bastion3d/src/data/quality.ts` loot quality grades (QUALITY: white to orange), lowest first.
 - `games/bastion3d/src/data/settings.ts` settings choices: graphics presets (GFX), health bar modes, volume buses, rebindable key slots.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrades, repair, tower / ballista shots (SHOTS), BLD_RULES.
@@ -508,8 +508,9 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/world.ts` map view: rebuilds terrain, splat, forest, grass, ground textures, minimap on a new map.
 - `games/bastion3d/src/gait.ts` shared leg gait curves (TSL): hip swing, swing-phase knee flex, pelvis bob (GaitTable).
 - `games/bastion3d/src/gait.test.ts` Vitest: soldier / zombie / fatty / runner gaits plant the stance foot and lift the swing foot.
-- `games/bastion3d/src/gallery-zombies.ts` dev close-up of the zombie figures walking / idling / attacking in place (`__zshow`).
+- `games/bastion3d/src/gallery-zombies.ts` dev close-up of the zombie figures walking / idling / attacking / dying in place (`__zshow`).
 - `games/bastion3d/src/zombie-pose.ts` zombie GPU gaits (TSL): limping shamble, runner sprint, claw swipe with elbow snap, idle, fall, hit flinch.
+- `games/bastion3d/src/zombie-pose.test.ts` Vitest: the zombie death fall (backward or face down) lies on the ground without sinking.
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, camp guards walking home, attacks (elite / night power), separation, sliding movement.
 - `games/bastion3d/src/zombie-elite-models.ts` ranked figures on the human rig: camp chieftain (horns, bone cage, hides, bone club) and night elite runner (flayed, bone plates, forearm blades); RANK_COL, spike.
 - `games/bastion3d/src/zombie-brute-models.ts` ranked fatty figures: camp butcher brute (iron collar, chains, apron, cleaver, bone crown) and night champion (spiked hump, open belly, tumours, horns, shackles).

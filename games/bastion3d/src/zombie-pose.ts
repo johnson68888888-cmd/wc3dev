@@ -7,6 +7,7 @@ import { CORPSE_SINK } from './data/view.ts';
 import {
   RUNNER_RUN,
   RUNNER_UPPER,
+  ZOMBIE_FALL,
   ZOMBIE_FLINCH,
   ZOMBIE_IDLE,
   ZOMBIE_SHAMBLE,
@@ -101,17 +102,25 @@ function swipe(A: PoseAngles, atk: F, mt: F, vr: F): void {
   A.kneeR.assign(W.knee);
 }
 
-function fall(A: PoseAngles, mt: F): void {
-  const f = clamp(mt.mul(2.2), 0, 1);
-  A.fall.assign(f.mul(f).mul(-1.5));
-  A.armL.assign(f.mul(-2.3));
-  A.armR.assign(f.mul(-2.0));
-  A.elbowL.assign(f.mul(-0.45));
-  A.elbowR.assign(f.mul(-0.55));
-  A.legL.assign(f.mul(0.25));
-  A.kneeL.assign(f.mul(0.35));
-  A.kneeR.assign(f.mul(0.45));
-  A.headX.assign(f.mul(-0.4));
+/** Death: knees buckle, then the body tips backward or face down (picked per zombie from vr); the corpse sinks. */
+function fall(A: PoseAngles, mt: F, vr: F): void {
+  const D = ZOMBIE_FALL;
+  const fwd = step(0.5, fract(vr.mul(7)));
+  const b = smoothstep(0, D.buckleT, mt);
+  const t = smoothstep(D.tipStart, D.tipEnd, mt);
+  A.fall.assign(t.mul(t).mul(mix(-D.tip, D.tip, fwd)));
+  A.kneeL.assign(b.mul(D.knee));
+  A.kneeR.assign(b.mul(D.knee * 0.8));
+  A.legL.assign(b.mul(D.knee * -0.4));
+  A.legR.assign(b.mul(D.knee * -0.3));
+  A.hipY.assign(b.mul(D.hipY).mul(t.oneMinus()));
+  A.lean.assign(b.mul(D.lean).mul(t.oneMinus()));
+  const arm = t.mul(mix(D.armBack, D.armFwd, fwd));
+  A.armL.assign(arm);
+  A.armR.assign(arm.mul(0.85));
+  A.elbowL.assign(t.mul(D.elbow));
+  A.elbowR.assign(t.mul(D.elbow * 1.2));
+  A.headX.assign(t.mul(mix(D.headBack, D.headFwd, fwd)));
   A.sink.assign(max(mt.sub(CORPSE_SINK.after), 0).mul(CORPSE_SINK.crowd));
 }
 
@@ -151,7 +160,7 @@ function flinch(A: PoseAngles, h: F, vr: F): void {
 export function zombiePose(A: PoseAngles, { ph, mode, mt, vr, b0 }: CrowdAnim, runner: boolean, atk: F): void {
   If(mode.lessThan(ANIM.move + 0.5), () => (runner ? sprint(A, ph) : shamble(A, ph, vr)))
     .ElseIf(mode.lessThan(ANIM.attack + 0.5), () => swipe(A, atk, mt, vr))
-    .ElseIf(mode.lessThan(ANIM.die + 0.5), () => fall(A, mt))
+    .ElseIf(mode.lessThan(ANIM.die + 0.5), () => fall(A, mt, vr))
     .Else(() => idle(A, vr));
   flinch(A, b0, vr);
 }

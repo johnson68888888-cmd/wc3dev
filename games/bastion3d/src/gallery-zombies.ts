@@ -1,4 +1,4 @@
-// Dev close-up of the zombie figures walking, idling or attacking in place: __zshow(lock, ranked, yaw, dist).
+// Dev close-up of the zombie figures walking, idling, attacking or dying in place: __zshow(lock, ranked, yaw, dist).
 import { ANIM } from './anim-mode.ts';
 import { CAM } from './camera.ts';
 import { ZRANK, ZTYPE } from './data/zombies.ts';
@@ -8,7 +8,7 @@ import { startGame } from './session.ts';
 import { SOL } from './units.ts';
 import { Z, type ZType, zSpawn } from './zombies.ts';
 
-type Lock = 'idle' | 'walk' | 'attack';
+type Lock = 'idle' | 'walk' | 'attack' | 'die';
 
 declare global {
   interface Window {
@@ -32,6 +32,7 @@ const RANKED: readonly (readonly [ZType, number, number])[] = [
 /** Gait phase speed (rad/s) per zombie type while walking in place. */
 const PH_RATE = [4.2, 7.5, 3.2, 3];
 const CENTER = [0, 1.0, 11.2] as const;
+const LOCK_MODE: Record<Lock, number> = { idle: ANIM.idle, walk: ANIM.move, attack: ANIM.attack, die: ANIM.die };
 
 const GAP = 2.3;
 
@@ -65,11 +66,12 @@ window.__zshow = (lock = 'walk', ranked = false, yaw = 0.3, dist = 9, focus = -1
 export function zShowStep(dt: number): void {
   if (!ZS.on) return;
   ZS.t += dt;
-  const mode = ZS.lock === 'walk' ? ANIM.move : ZS.lock === 'attack' ? ANIM.attack : ANIM.idle;
+  const mode = LOCK_MODE[ZS.lock];
   for (const i of ZS.ids) {
     Z.mode[i] = mode;
     Z.ph[i] = Z.pph[i] = (Z.ph[i] + dt * PH_RATE[Z.type[i]]) % (Math.PI * 2);
-    Z.mt[i] = ZS.t;
+    // the death fall replays every 2.5 s
+    Z.mt[i] = ZS.lock === 'die' ? ZS.t % 2.5 : ZS.t;
   }
   if (ZS.dist <= 0) return; // dist 0: the camera is left to __view
   const p = 0.12;

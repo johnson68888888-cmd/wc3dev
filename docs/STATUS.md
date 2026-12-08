@@ -90,9 +90,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   fog, the wave plaque shows 白天 / 夜晚. Ranked zombies draw their own figures (`zombie-elite-models.ts`,
   `zombie-brute-models.ts`; `ZVAR_RANK` in `crowd-models.ts`) with the same materials, so no new pipelines. Zombie
   gaits (`zombie-pose.ts`, `data/zombie-pose.ts`): limping shamble, runner sprint, claw swipe with an elbow snap,
-  a flinch when hit, idle sway; feet stay planted (`gait.test.ts`). `__zshow(lock, ranked)` is a close-up of the
-  zombie figures. The final wave wakes every sleeping zombie (`finalAssault` in `waves.ts`); camp guards drop their
-  leash once `G.finalSpawned`. Next: more heroes.
+  a flinch when hit, idle sway, a death fall (knees buckle, then backward or face down; `zombie-pose.test.ts`);
+  feet stay planted (`gait.test.ts`). `__zshow(lock, ranked)` is a close-up of the zombie figures. The final wave
+  wakes every sleeping zombie (`finalAssault` in `waves.ts`); camp guards drop their leash once `G.finalSpawned`.
+  Next: more heroes.
 - **bastion3d gear** (phase 1 of the gear design): kills roll drops on the `loot` rng stream (`loot.ts`; sources,
   odds and pity in `data/loot.ts`: zombie type, camp guard, `Z.rank` elite / champion / leader), item level from the
   night, five qualities (`data/quality.ts`), a base and random affixes (`data/affixes.ts`, `gear.ts`); items lie in
