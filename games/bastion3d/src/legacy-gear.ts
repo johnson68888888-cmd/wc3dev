@@ -3,18 +3,20 @@
 import { AFFIX, AFFIX_ROLL, GEAR } from './data/affixes.ts';
 import { START_RANGER_Z, WAVES } from './data/game.ts';
 import { LEGACY, TREE, TREE_KEYS, type TreeKey, type TreeLevels } from './data/legacy.ts';
+import { TRIALS } from './data/trials.ts';
 import { G } from './game-state.ts';
 import type { Gear } from './gear.ts';
 import { heroRefresh } from './hero.ts';
 import { treeBonus } from './tree.ts';
 import { uSpawn } from './units.ts';
 
-/** Shards the game now ending earns (win: every night survived and the boss). */
+/** Shards the game now ending earns (win: every night survived and the boss), more on a trial. */
 export function runShards(win: boolean): number {
   const L = LEGACY;
   const nights = win ? WAVES : Math.max(0, G.wave - 1);
   const kills = Math.floor(G.kills / L.kills) * L.perKills;
-  return nights * L.perNight + kills + (G.bossDead ? L.boss : 0) + (win ? L.win : 0);
+  const base = nights * L.perNight + kills + (G.bossDead ? L.boss : 0) + (win ? L.win : 0);
+  return Math.round(base * (1 + TRIALS.shards * G.trial));
 }
 
 const lvFactor = (lv: number): number => AFFIX_ROLL.lvBase + AFFIX_ROLL.lvStep * lv;
@@ -47,17 +49,20 @@ export function heirGrow(): void {
 const levelOk = (k: TreeKey, n: number | undefined): boolean =>
   n === undefined || (Number.isInteger(n) && n >= 0 && n <= TREE[k].cost.length);
 
-/** Why the legacy start command can't apply: only before the first step, once, a known gear base, talent levels in
- *  range. */
-export function legacyCheck(g: Gear | null, tree: TreeLevels): string {
+/** Why the legacy start command can't apply: only before the first step, once, a known gear base, a trial and
+ *  talent levels in range. */
+export function legacyCheck(g: Gear | null, tree: TreeLevels, trial: number): string {
   if (G.step > 0 || G.legacy) return '只能在开局时带入';
   if (g && !(g.base in GEAR)) return '没有这件装备';
+  if (!Number.isInteger(trial) || trial < 0 || trial > TRIALS.max) return '试炼等级无效';
   return TREE_KEYS.every((k) => levelOk(k, tree[k])) ? '' : '传承天赋等级无效';
 }
 
-/** The game starts with the vault item g (or none) in the first inventory slot and the legacy talents applied. */
-export function legacyApply(g: Gear | null, tree: TreeLevels): void {
+/** The game starts with the vault item g (or none) in the first inventory slot, the legacy talents applied, at the
+ *  trial level. */
+export function legacyApply(g: Gear | null, tree: TreeLevels, trial: number): void {
   G.legacy = true;
+  G.trial = trial;
   if (g) G.hero.items[0] = structuredClone(g);
   G.tree = { ...tree };
   G.gold += treeBonus('gold');

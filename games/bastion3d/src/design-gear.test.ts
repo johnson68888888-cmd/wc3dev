@@ -6,13 +6,16 @@ import { MORNINGSTAR } from './data/artifact.ts';
 import { CURSE, CURSE_KEYS, CURSED } from './data/curses.ts';
 import { LOOT_CEREMONY } from './data/event-fx.ts';
 import { REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from './data/forge.ts';
+import { DIFFICULTIES } from './data/game.ts';
 import { BLOODBLADE, GROWTH, SOULBOX } from './data/growth.ts';
 import { LEGACY, TREE, TREE_KEYS } from './data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
+import { LOOT } from './data/loot.ts';
 import { QUALITY } from './data/quality.ts';
 import { QUEST, QUEST_KEYS, QUESTS } from './data/quests.ts';
 import { SET_DROP, SET_KEYS, SETS } from './data/sets.ts';
 import { STONE, STONE_KEYS, STONES } from './data/stones.ts';
+import { TRIALS } from './data/trials.ts';
 import { pctOf } from './hud/describe.ts';
 import {
   artText,
@@ -141,4 +144,12 @@ test('DESIGN.md artifact rules match MORNINGSTAR', () => {
 test('DESIGN.md quest gear matches QUEST / QUESTS', () => {
   expect(md).toContain(`有 ${pctOf(QUESTS.chance)} 带一个封印条件，达成后觉醒，所有词条 ×${QUESTS.mult}`);
   expect(table('任务觉醒')).toEqual(QUEST_KEYS.map((k) => [k, QUEST[k].hint]));
+});
+
+test('DESIGN.md trials match TRIALS', () => {
+  const T = TRIALS;
+  expect(md).toContain(`以已解锁的最高试炼获胜，解锁下一级试炼，最高 ${T.max} 级`);
+  expect(md).toContain(`僵尸生命 +${pctOf(T.hp)}×k，传承碎片 +${pctOf(T.shards)}×k，掉落物品等级 +k`);
+  expect(md).toContain(`上限从 ${LOOT.lvMax} 级提高到 ${T.lvCap} 级`);
+  expect(DIFFICULTIES.find((d) => d.v === T.fromDiff)?.name).toBe('普通');
 });

@@ -59,7 +59,7 @@ test('an heirloom drops to the vault level with its values, and remembers its ow
 
 test('a carried heirloom grows one level each night, up to its own', () => {
   freshGame();
-  expect(command({ t: 'legacy', gear: heirloom(bow(5)), tree: {} })).toBe('');
+  expect(command({ t: 'legacy', gear: heirloom(bow(5)), tree: {}, trial: 0 })).toBe('');
   const g = G.hero.items[0] as Gear;
   expect(g.lv).toBe(LEGACY.vaultLv);
   for (let n = 0; n < 4; n++) {
@@ -73,12 +73,12 @@ test('a carried heirloom grows one level each night, up to its own', () => {
 
 test('the legacy command runs once, before the first step, and replays', () => {
   freshGame();
-  expect(command({ t: 'legacy', gear: bow(3), tree: {} })).toBe('');
-  expect(command({ t: 'legacy', gear: null, tree: {} })).toBe('只能在开局时带入');
+  expect(command({ t: 'legacy', gear: bow(3), tree: {}, trial: 0 })).toBe('');
+  expect(command({ t: 'legacy', gear: null, tree: {}, trial: 0 })).toBe('只能在开局时带入');
   const log = structuredClone(CMD.log);
   freshGame();
   runSim(0.1);
-  expect(command({ t: 'legacy', gear: null, tree: {} })).toBe('只能在开局时带入');
+  expect(command({ t: 'legacy', gear: null, tree: {}, trial: 0 })).toBe('只能在开局时带入');
   replayGame(1, 1, log, 60);
   expect(G.hero.items[0]).toEqual(bow(3));
   expect(G.legacy).toBe(true);
@@ -86,7 +86,7 @@ test('the legacy command runs once, before the first step, and replays', () => {
 
 test('the record: settle shards, store one item per game into free vault slots, throw items away', () => {
   freshGame();
-  legacy.value = { v: 1, shards: 5, vault: [], tree: {} };
+  legacy.value = { v: 1, shards: 5, vault: [], tree: {}, trial: 0 };
   G.hero.items[0] = bow(8);
   G.hero.items[1] = bow(6);
   expect(storeCheck(0)).toBe('对局结束后才能存入');
@@ -97,7 +97,7 @@ test('the record: settle shards, store one item per game into free vault slots, 
   storeGear(0);
   expect(legacy.value.vault.map((g) => g.heir)).toEqual([8]);
   expect(storeCheck(1)).toBe('每局只能存入一件');
-  runEnd.value = { shards: 0, stored: false };
+  runEnd.value = { shards: 0, stored: false, unlocked: 0 };
   legacy.value = { ...legacy.value, vault: [bow(1), bow(2), bow(3)] };
   expect(storeCheck(1)).toBe('传承仓库已满');
   carryPick.value = 2;
@@ -108,7 +108,7 @@ test('the record: settle shards, store one item per game into free vault slots, 
 
 test('legacy talents: bought with shards up to their cap, applied by the start command, skipped in a pure game', () => {
   freshGame();
-  legacy.value = { v: 1, shards: 1000, vault: [], tree: {} };
+  legacy.value = { v: 1, shards: 1000, vault: [], tree: {}, trial: 0 };
   for (let n = 0; n < 6; n++) treeBuy('gold');
   treeBuy('rangers');
   treeBuy('heroHp');
@@ -123,7 +123,7 @@ test('legacy talents: bought with shards up to their cap, applied by the start c
   expect(start?.tree.gold).toBe(TREE.gold.cost.length);
   const gold = G.gold;
   const sol = SOL.length;
-  expect(command({ t: 'legacy', gear: null, tree: { gold: 9 } })).toBe('传承天赋等级无效');
+  expect(command({ t: 'legacy', gear: null, tree: { gold: 9 }, trial: 0 })).toBe('传承天赋等级无效');
   expect(command(start as NonNullable<typeof start>)).toBe('');
   expect(G.gold).toBe(gold + TREE.gold.cost.length * TREE.gold.per);
   expect(SOL.length).toBe(sol + 1);

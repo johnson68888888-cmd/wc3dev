@@ -14,6 +14,7 @@ import { bossDied } from './boss-state.ts';
 import { CAMPS } from './data/camps.ts';
 import { RANK_LOOT, ZOMBIE_LOOT } from './data/loot.ts';
 import { ELITE, ELITE_TINT, NIGHT } from './data/night.ts';
+import { TRIALS } from './data/trials.ts';
 import { ARMOR_K } from './data/units.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
@@ -96,7 +97,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.vz[i] = 0;
   Z.yaw[i] = SR.zombies() * TAU;
   Z.type[i] = type;
-  Z.mhp[i] = Z.hp[i] = type === ZTYPE.boss ? T.hp * G.diff : T.hp;
+  Z.mhp[i] = Z.hp[i] = (type === ZTYPE.boss ? T.hp * G.diff : T.hp) * (1 + TRIALS.hp * G.trial);
   Z.state[i] = active ? ZSTATE.active : ZSTATE.dormant;
   Z.mode[i] = active ? ANIM.move : ANIM.idle;
   Z.ph[i] = SR.zombies() * TAU;
