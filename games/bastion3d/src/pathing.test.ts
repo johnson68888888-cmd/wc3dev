@@ -3,10 +3,12 @@
 import { rng } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { ANIM } from './anim-mode.ts';
-import { BLD, bDamage, bDestroy, placeBuilding } from './buildings.ts';
+import { BLD, bDamage, bDestroy, footprint, placeBuilding, placeCheck } from './buildings.ts';
+import { RUBBLE } from './data/fx.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { astar, computeFlow, fDist, flowGridEdited, fNext } from './flow.ts';
 import { CELL, cellIdx, gBld, gBlock, HALF, N } from './grid.ts';
+import { rubbleStep } from './rubble.ts';
 import { loadGame, saveGame } from './save.ts';
 import { freeNear, freeNearFp, freshGame, runSim, wallRing } from './test-fixtures.ts';
 import { Z, ZSTATE, zSpawn } from './zombies.ts';
@@ -126,4 +128,48 @@ test('the flow field re-reading only changed buildings equals one re-read in ful
   freshGame(true);
   check();
   expect(stale).toEqual(stale.map(() => 0));
+});
+
+test('a destroyed building leaves a rubble heap that blocks the flow and placing until it is cleared', () => {
+  freshGame(true);
+  const [hx, hz] = freeNearFp('house', 30, 0);
+  const house = placeBuilding('house', hx, hz, true);
+  const c = house.cells[0];
+  bDestroy(house);
+  expect(gBlock[c]).toBe(CELL.rubble);
+  expect(placeCheck(house.def, footprint(house.def, hx, hz), true)).not.toBe('');
+  computeFlow();
+  expect(fNext[c]).toBe(-1);
+  expect(fDist[c]).toBe(Number.POSITIVE_INFINITY);
+  expect(staleCells()).toBe(0);
+  const half = RUBBLE.life / 2;
+  runSim(half);
+  expect(gBlock[c]).toBe(CELL.rubble);
+  runSim(half + 1);
+  expect(gBlock[c]).toBe(CELL.free);
+  expect(gBld[c]).toBe(-1);
+  computeFlow();
+  expect(fDist[c]).toBeLessThan(Number.POSITIVE_INFINITY);
+  expect(staleCells()).toBe(0);
+});
+
+test('walls and quiet demolitions leave no rubble; a saved heap comes back and clears on time', () => {
+  freshGame(true);
+  const ring = wallRing('wall', 89, 89, 103, 103);
+  bDestroy(ring[0]);
+  expect(gBlock[ring[0].cells[0]]).toBe(CELL.free);
+  const [hx, hz] = freeNearFp('house', 30, 0);
+  const quiet = placeBuilding('house', hx, hz, true);
+  bDestroy(quiet, true);
+  expect(gBlock[quiet.cells[0]]).toBe(CELL.free);
+  const [gx, gz] = freeNearFp('house', -30, 0);
+  const house = placeBuilding('house', gx, gz, true);
+  bDestroy(house);
+  const saved = saveGame();
+  freshGame(true);
+  loadGame(saved);
+  const c = house.cells[0];
+  expect(gBlock[c]).toBe(CELL.rubble);
+  rubbleStep(BLD, RUBBLE.life + 1);
+  expect(gBlock[c]).toBe(CELL.free);
 });

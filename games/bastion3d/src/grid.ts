@@ -8,8 +8,8 @@ import { E, EV } from './events.ts';
 export let N = 0;
 export let HALF = 0;
 export let NN = 0;
-/** gBlock values. */
-export const CELL = { free: 0, tree: 1, building: 2, water: 3, cliff: 4 } as const;
+/** gBlock values; rubble is the heap a destroyed building leaves for a while (rubble.ts). */
+export const CELL = { free: 0, tree: 1, building: 2, water: 3, cliff: 4, rubble: 5 } as const;
 /** CELL per cell */
 export let gBlock = new Uint8Array(0);
 /** building id on the cell, -1 if none */

@@ -1,6 +1,6 @@
 // Game flow: economy ticks, win check, new game (the state itself is game-state.ts).
 import { bossReset } from './boss-state.ts';
-import { BLD, type Building, placeBuilding, sawClaim, territoryUpdate } from './buildings.ts';
+import { BLD, type Building, placeBuilding, sawClaim } from './buildings.ts';
 import { placeCamps } from './camps.ts';
 import { CMD } from './commands.ts';
 import { BLD_RULES } from './data/buildings.ts';
@@ -18,6 +18,7 @@ import { P } from './projectiles.ts';
 import { IN, runGain, runReset } from './run-stats.ts';
 import { seedSim } from './sim-rng.ts';
 import { smokeReset } from './smoke.ts';
+import { territoryUpdate } from './territory.ts';
 import { crushReset } from './tree-crush.ts';
 import { uClear, uSpawn } from './units.ts';
 import { visionReset, visionUpdate } from './vision.ts';
@@ -116,7 +117,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): voi
   gClaim.fill(-1);
   gFire.fill(0);
   gCut.fill(0);
-  for (let c = 0; c < NN; c++) if (gBlock[c] === CELL.building) gBlock[c] = CELL.free;
+  for (let c = 0; c < NN; c++) if (gBlock[c] === CELL.building || gBlock[c] === CELL.rubble) gBlock[c] = CELL.free;
   zClear();
   uClear();
   P.clear();
@@ -127,7 +128,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): voi
   bossReset();
   crushReset();
   placeBuilding('cc', 0, 0, true);
-  territoryUpdate();
+  territoryUpdate(BLD);
   LAYOUT.wallVer++;
   for (let k = 0; k < START_RANGERS; k++) uSpawn('ranger', k - (START_RANGERS - 1) / 2, START_RANGER_Z);
   computeFlow();

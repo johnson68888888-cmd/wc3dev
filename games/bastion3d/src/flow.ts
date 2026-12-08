@@ -60,7 +60,7 @@ export function flowGridEdited(): void {
 const seenBld: Building[] = [];
 const seenSig: number[] = [];
 /** What a building's cells cost in the field depends on: gone, standing, or a wall's hp. */
-const sig = (b: Building): number => (!b.alive ? -2 : b.def.wall ? b.hp : -1);
+const sig = (b: Building): number => (!b.alive ? (b.rubble > 0 ? -3 : -2) : b.def.wall ? b.hp : -1);
 function readCells(cells: readonly number[]): void {
   for (let k = 0; k < cells.length; k++) field.readCell(cells[k]);
 }

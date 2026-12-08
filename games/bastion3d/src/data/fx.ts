@@ -93,8 +93,7 @@ export const IMPACT = {
 
 /** Rubble heaps left by a destroyed building (rubble-view.ts): `max` rocks pooled, `perM` rocks per m of heap size
  *  (at least `min`) scattered within size × `spread`, each size × s0..s1 wide; they last `life` s, sink by `sink` ×
- *  their
- *  size and shrink away over the last `fade` of it. */
+ *  their size and shrink away over the last `fade` of it. The sim's heap (rubble.ts) blocks its cells as long. */
 export const RUBBLE = {
   max: 300,
   perM: 2,
