@@ -6,8 +6,18 @@ import * as THREE from 'three/webgpu';
 import { altarModel } from './altar-model.ts';
 import { towerModel } from './tower-model.ts';
 
-/** The town centre's braziers sit at (±x, z), model space m. */
-export const CC_BRAZIER = { x: 1.2, z: 2.6 } as const;
+/** The town centre's braziers sit at (±x, z) on posts `post` m high, model space m. */
+export const CC_BRAZIER = { x: 1.2, z: 2.6, post: 0.55 } as const;
+/** The brazier building's bowl stands on a post this high, m. */
+export const BRAZIER_POST = 1.1;
+/** The flame of a brazier on a post `post` m high sits this far above the post. */
+export const BRAZIER_FLAME = 0.25;
+/** A metal bowl with glowing coals on a square post of `mat`, `post` m high, at (x, z). */
+function brazier(k: Kit, x: number, z: number, post: number, mat: string): void {
+  k.box(mat, 0.36, post, 0.36, [x, post / 2, z], [0, 0, 0], 0.03);
+  k.cyl('metal', 0.3, 0.16, 0.22, [x, post + 0.11, z], [0, 0, 0], 10);
+  k.cyl('glow', 0.24, 0.24, 0.02, [x, post + 0.21, z], [0, 0, 0], 10);
+}
 export const MODELS: Record<string, (k: Kit) => void> = {
   cc(k: Kit): void {
     k.foundation({ w: 4.8, d: 4.4, h: 0.6, block: 0.75, seed: 3 });
@@ -39,12 +49,7 @@ export const MODELS: Record<string, (k: Kit) => void> = {
     k.window({ p: [tx - 0.88, 4.0, tz], ry: -Math.PI / 2, w: 0.28, h: 0.45, shutters: null, sill: false });
     k.banner({ p: [tx, 7.95, tz], h: 1.6, w: 0.5, len: 0.8 });
     // braziers either side of the steps
-    for (const s of [-1, 1]) {
-      const [x, z] = [s * CC_BRAZIER.x, CC_BRAZIER.z];
-      k.box('rock', 0.36, 0.55, 0.36, [x, 0.27, z], [0, 0, 0], 0.03);
-      k.cyl('metal', 0.3, 0.16, 0.22, [x, 0.66, z], [0, 0, 0], 10);
-      k.cyl('glow', 0.24, 0.24, 0.02, [x, 0.76, z], [0, 0, 0], 10);
-    }
+    for (const s of [-1, 1]) brazier(k, s * CC_BRAZIER.x, CC_BRAZIER.z, CC_BRAZIER.post, 'rock');
     // stores
     k.crate({ p: [2.05, 0, 1.9], s: 0.55, ry: 0.3 });
     k.crate({ p: [2.0, 0.55, 1.95], s: 0.42, ry: 0.9 });
@@ -191,6 +196,10 @@ export const MODELS: Record<string, (k: Kit) => void> = {
     k.put('burlap', xf(new THREE.SphereGeometry(0.11, 8, 6), [1.75, 1.33, -1.7]));
   },
   altar: altarModel,
+  brazier(k: Kit): void {
+    k.box('rock', 0.7, 0.18, 0.7, [0, 0.09, 0], [0, 0, 0], 0.03);
+    brazier(k, 0, 0, BRAZIER_POST, 'stone');
+  },
   shop(k: Kit): void {
     // timber trading house with a striped awning over a counter of goods
     k.foundation({ w: 2.9, d: 2.9, h: 0.35, seed: 7 });

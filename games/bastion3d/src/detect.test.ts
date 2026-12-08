@@ -2,10 +2,10 @@
 // them within their radius; the list is derived (rebuilt on load) and the spawn roll is deterministic.
 import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from './buildings.ts';
-import { BDEF } from './data/buildings.ts';
+import { BDEF, BLD_RULES } from './data/buildings.ts';
 import { UDEF } from './data/units.ts';
 import { SHADE, ZRANK, ZTYPE } from './data/zombies.ts';
-import { detectUpdate, isDetected } from './detect.ts';
+import { bLit, detectUpdate, isDetected } from './detect.ts';
 import { DET } from './detect-state.ts';
 import { loadGame, saveGame } from './save.ts';
 import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
@@ -92,7 +92,32 @@ test('unfinished and destroyed detectors reveal nothing once the list is rebuilt
   bDestroy(site);
   detectUpdate();
   expect(isDetected(i)).toBe(false);
-  expect(BLD.filter((b) => b.alive && b.def.detect).length).toBe(DET.n);
+  expect(BLD.filter((b) => b.alive && bLit(b)).length).toBe(DET.n);
+});
+
+test('a brazier and a burning house detect shades within their full sight, not beyond', () => {
+  freshGame(true);
+  const r = BDEF.brazier.sight;
+  const [x, z] = freeNearFp('brazier', 45, 0);
+  placeBuilding('brazier', x, z, true);
+  const inside = sleeper(x + r - 1, z);
+  const outside = sleeper(x - (r + 1), z);
+  detectUpdate();
+  expect(isDetected(inside)).toBe(true);
+  expect(isDetected(outside)).toBe(false);
+
+  freshGame(true);
+  const s = BDEF.house.sight;
+  const [hx, hz] = freeNearFp('house', 45, 0);
+  const house = placeBuilding('house', hx, hz, true);
+  const near = sleeper(hx + s - 1, hz);
+  const far = sleeper(hx - (s + 1), hz);
+  detectUpdate();
+  expect(isDetected(near)).toBe(false);
+  house.hp = house.mhp * BLD_RULES.ignite * 0.5;
+  detectUpdate();
+  expect(isDetected(near)).toBe(true);
+  expect(isDetected(far)).toBe(false);
 });
 
 test('the detector list is derived: a loaded game rebuilds it', () => {

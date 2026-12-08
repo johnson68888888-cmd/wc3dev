@@ -42,6 +42,10 @@ export const WORLD_ICON = {
     d: 'M4 22 H22 M6 22 V18 H20 V22 M8 18 V14 H18 V18 M13 14 V10 M10.5 7 Q13 2 15.5 7 Q13 11 10.5 7',
     f: 'M10.5 7 Q13 2 15.5 7 Q13 11 10.5 7 Z',
   },
+  brazier: {
+    d: 'M13 2 Q17.5 6.5 13 10.5 Q8.5 6.5 13 2 M7 11 H19 L16.5 15 H9.5 Z M13 15 V21 M9 22 H17',
+    f: 'M7 11 H19 L16.5 15 H9.5 Z',
+  },
   ranger: { d: 'M8 4 Q19 13 8 22 M8 4 V22 M4 13 H21 M18 10 L21 13 L18 16', f: 'M8 4 Q19 13 8 22 Z' },
   sniper: { d: `${o(13, 13, 6.5)} M13 3 V9 M13 17 V23 M3 13 H9 M17 13 H23` },
   // 守夜人: a hooded archer, bow on the back

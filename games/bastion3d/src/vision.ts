@@ -1,9 +1,10 @@
 // Fog of war: a coarse vision grid (VISION.cell m per cell) of explored and in-sight cells, stamped every
-// VISION.step steps from the sight of living soldiers and buildings. Sim-side, deterministic and saved; the minimap
-// and picking read it, sim rules (targeting) don't.
+// VISION.step steps from the sight of living soldiers and buildings (lit ones keep theirs at night). Sim-side,
+// deterministic and saved; the minimap and picking read it, sim rules (targeting) don't.
 import { eachDiscCell } from '@wc3dev/rts/sim';
 import { BLD } from './buildings.ts';
 import { VISION } from './data/game.ts';
+import { bLit } from './detect.ts';
 import { G, sight } from './game-state.ts';
 import { HALF, MAP, N } from './grid.ts';
 import { SOL } from './units.ts';
@@ -42,7 +43,7 @@ export function visionUpdate(): void {
   vVisible.fill(0);
   const f = sight();
   for (const s of SOL) if (s.alive) stamp(s.x, s.z, s.def.sight * f);
-  for (const b of BLD) if (b.alive) stamp(b.x, b.z, b.def.sight * f);
+  for (const b of BLD) if (b.alive) stamp(b.x, b.z, bLit(b) ? b.def.sight : b.def.sight * f);
   visionVer++;
 }
 

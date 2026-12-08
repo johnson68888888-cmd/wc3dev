@@ -42,8 +42,10 @@ export interface BuildingDef extends Cost, WeaponStats {
   trains?: readonly UnitKey[];
   /** sells items (data/items.ts) to a hero nearby */
   shop?: boolean;
-  /** radius, m (× night factor like range), within which it reveals cloaked zombies (detect.ts) */
+  /** radius, m, within which it reveals cloaked zombies while lit (detect.ts); default `sight` */
   detect?: number;
+  /** carries a lit brazier: lit once built (detect.ts `bLit`; a burning building is lit too) */
+  light?: boolean;
   /** soldiers it can hold (garrison.ts, GARRISON) */
   garrison?: number;
   /** rule text beyond the numbers (hud/describe.ts adds those) */
@@ -73,6 +75,7 @@ const TABLE = {
     h: 7,
     garrison: 4,
     detect: 8,
+    light: true,
     note: '营地核心。被摧毁即失败。',
   },
   house: {
@@ -142,6 +145,7 @@ const TABLE = {
     rate: 0.75,
     garrison: 2,
     detect: 10,
+    light: true,
   },
   ballista: {
     name: '弩炮',
@@ -183,6 +187,7 @@ const TABLE = {
     terr: 6,
     h: 4,
     trains: HERO_KINDS.map((k) => HEROES[k].unit),
+    light: true,
     note: '召唤唯一的英雄，阵亡后可在此复活（保留等级和物品）。',
   },
   shop: {
@@ -198,6 +203,19 @@ const TABLE = {
     shop: true,
     note: '英雄在附近时可购买和出售物品。',
   },
+  brazier: {
+    name: '火盆',
+    sight: 14,
+    w: 1,
+    hp: 120,
+    gold: 10,
+    wood: 10,
+    bt: 3,
+    terr: 0,
+    h: 1.6,
+    light: true,
+    note: '火光照亮四周：视野夜里不缩小，能看破范围内的幽影。',
+  },
 } as const satisfies Record<string, Omit<BuildingDef, 'key'>>;
 export type BuildingKey = keyof typeof TABLE;
 export const BDEF = withKeys(TABLE);
@@ -212,6 +230,7 @@ export const BUILD_ORDER = [
   'barracks',
   'altar',
   'shop',
+  'brazier',
 ] as const satisfies readonly BuildingKey[];
 
 /** Levels 2.. of each upgradable building; the cost is what that step costs. */
@@ -226,6 +245,8 @@ export const UPG: Partial<Record<BuildingKey, readonly LevelDef[]>> = {
 export const BLD_RULES = {
   /** a construction site starts at this fraction of full hp */
   siteHp: 0.1,
+  /** a finished building below this hp fraction burns: lit like a brazier (detect.ts `bLit`), set on fire in view */
+  ignite: 0.3,
   /** a sawmill claims up to sawTrees unclaimed trees within sawReach cells; wood per tick: trees / treesPerWood,
    * at most sawWood */
   sawReach: 9,
@@ -269,22 +290,6 @@ export const SHOTS = {
   boltOut: 1.3,
   idleScan: 0.15,
 } as const;
-/** Garrison (garrison.ts): soldiers ordered into a building with `garrison` slots leave the map, strengthen it and
- *  shoot from it; they come out on unload or when it falls. */
-export const GARRISON = {
-  /** a soldier walking in enters once within reach m of the footprint's edge */
-  reach: 1.5,
-  /** per soldier inside: the building's weapon range + range m and damage + dmg; damage it takes − armor share */
-  range: 1,
-  dmg: 3,
-  armor: 0.1,
-  /** a soldier inside shoots its own weapon with range + shotRange m, from shotY m up */
-  shotRange: 3,
-  shotY: 5,
-  /** soldiers coming out stand out m in front of the footprint, spread m apart */
-  out: 0.8,
-  spread: 0.9,
-} as const satisfies Record<string, number>;
 /** Repair cost base for buildings with no build cost. */
 export const REPAIR_BASE: Partial<Record<BuildingKey, Cost>> = { cc: { gold: 150, wood: 100 } };
 /** Cost of upgrading one palisade segment to stone wall. */

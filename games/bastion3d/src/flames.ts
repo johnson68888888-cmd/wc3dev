@@ -1,9 +1,11 @@
-// Building flames: one instanced batch of camera-facing quads, embers, and a pool of flickering lights on the nearest.
+// Building flames: one instanced batch of camera-facing quads, embers, a pool of flickering lights on the nearest, and
+// a ground light pool under every lit flame (light-pool.ts).
 import { noise3 } from '@wc3dev/core';
 import { Flames, jet } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { EMBER } from './data/fx.ts';
 import { FLAMES } from './data/view.ts';
+import { poolBegin, poolEnd, poolPush } from './light-pool.ts';
 import { FX, R } from './particles.ts';
 import { camera, scene } from './render.ts';
 import { GU } from './uniforms.ts';
@@ -14,7 +16,7 @@ scene.add(batch.mesh);
 export interface Flame {
   /** Empty node at the flame's base: follows its building, leaves the scene with it. */
   anchor: THREE.Object3D;
-  /** Gets a pool light when it is among the nearest lit flames. */
+  /** Lights the ground (light-pool.ts); gets a pool light when it is among the nearest lit flames. */
   lit: boolean;
   s: number;
   seed: number;
@@ -25,6 +27,8 @@ const flames: Flame[] = [];
 /** Per flame i (order of `flames`): world xyz at [3i..]; parent local transform (pos, quat, scale) at [10i..]. */
 let wpos = new Float64Array(64 * 3);
 let sig = new Float64Array(64 * 10);
+/** The ground pools need rewriting: a flame came, went or moved. */
+let poolDirty = true;
 const lights = Array.from({ length: FLAMES.lights }, () => {
   const L = new THREE.PointLight(FLAMES.color, 0, FLAMES.range, 2);
   scene.add(L);
@@ -47,6 +51,7 @@ export function addFlame(parent: THREE.Object3D, x: number, y: number, z: number
   grow(flames.length + 1);
   sig.fill(Number.NaN, flames.length * 10, flames.length * 10 + 10); // NaN never matches: first step computes it
   flames.push(f);
+  poolDirty = true;
   return f;
 }
 export function removeFlame(f: Flame): void {
@@ -92,6 +97,7 @@ function refresh(i: number, f: Flame): void {
   )
     return;
   sig.set([t.x, t.y, t.z, q.x, q.y, q.z, q.w, c.x, c.y, c.z], o);
+  poolDirty = true;
   p.updateWorldMatrix(true, false);
   _v.copy(f.anchor.position).applyMatrix4(p.matrixWorld);
   wpos[i * 3] = _v.x;
@@ -139,14 +145,18 @@ function embers(s: number): void {
   jet(FX.embers, _wp.x + (R() - 0.5) * a, y, _wp.z + (R() - 0.5) * a, 0, 1, 0, 1, EMBER.jet);
 }
 
-/** Per frame: drops removed flames, draws the rest facing the camera, sheds embers, moves the light pool. */
+/** Per frame: drops removed flames, draws the rest facing the camera, sheds embers, moves the light pool, rewrites
+ *  the ground pools when the flames changed. */
 export function stepFlames(): void {
   const cam = camera.position;
   picked = 0;
   let w = 0;
   for (let i = 0; i < flames.length; i++) {
     const f = flames[i];
-    if (f.removed) continue;
+    if (f.removed) {
+      poolDirty = true;
+      continue;
+    }
     if (w !== i) {
       wpos.copyWithin(w * 3, i * 3, i * 3 + 3);
       sig.copyWithin(w * 10, i * 10, i * 10 + 10);
@@ -165,4 +175,13 @@ export function stepFlames(): void {
   flames.length = w;
   batch.end();
   placeLights(GU.uTime.value);
+  if (poolDirty) pools();
+}
+
+/** Rewrites the ground pools: one per lit flame. */
+function pools(): void {
+  poolDirty = false;
+  poolBegin();
+  for (let i = 0; i < flames.length; i++) if (flames[i].lit) poolPush(wpos[i * 3], wpos[i * 3 + 2], flames[i].s);
+  poolEnd();
 }

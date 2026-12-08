@@ -5,6 +5,7 @@ import * as THREE from 'three/webgpu';
 import { hpPush } from './bars.ts';
 import { FLAME_MOUNTS, MODEL_KEYS, modelParts } from './building-models.ts';
 import { BLD, type Building } from './buildings.ts';
+import { BLD_RULES } from './data/buildings.ts';
 import { SMOKE } from './data/fx.ts';
 import { BUILDING_FX, DAMAGE_FX } from './data/view.ts';
 import { addFlame, type Flame, removeFlame } from './flames.ts';
@@ -188,7 +189,7 @@ function viewOne(b: Building, v: BuildingView, dt: number): void {
   }
   if (f >= DAMAGE_FX.smoke) return;
   smoke(b, v, f, dt, g);
-  if (f < DAMAGE_FX.ignite && !v.fire) {
+  if (f < BLD_RULES.ignite && !v.fire) {
     const { area, y, size, perW } = BUILDING_FX.fire;
     const a = def.w * area;
     v.fire = addFlame(v.group, (R() - 0.5) * a, def.h * y, (R() - 0.5) * a, size + perW * def.w);

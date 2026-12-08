@@ -1,10 +1,11 @@
 // Building sim: placement, construction, sawmills, territory, damage, destruction. No three / DOM.
 
 import { eachDiscCell } from '@wc3dev/rts/sim';
-import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey, GARRISON, type LevelDef } from './data/buildings.ts';
+import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from './data/damage.ts';
 import { SETS } from './data/sets.ts';
 import type { UnitKey } from './data/units.ts';
+import { GARRISON } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { DEV, G, gameOver } from './game-state.ts';

@@ -189,3 +189,19 @@ export const SOLDIER = {
   /** fire only once facing the target within this many radians */
   aimTol: 0.35,
 } as const;
+/** Garrison (garrison.ts): soldiers ordered into a building with `garrison` slots leave the map, strengthen it and
+ *  shoot from it; they come out on unload or when it falls. */
+export const GARRISON = {
+  /** a soldier walking in enters once within reach m of the footprint's edge */
+  reach: 1.5,
+  /** per soldier inside: the building's weapon range + range m and damage + dmg; damage it takes − armor share */
+  range: 1,
+  dmg: 3,
+  armor: 0.1,
+  /** a soldier inside shoots its own weapon with range + shotRange m, from shotY m up */
+  shotRange: 3,
+  shotY: 5,
+  /** soldiers coming out stand out m in front of the footprint, spread m apart */
+  out: 0.8,
+  spread: 0.9,
+} as const satisfies Record<string, number>;
