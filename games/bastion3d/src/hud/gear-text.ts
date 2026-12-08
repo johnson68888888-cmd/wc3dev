@@ -28,7 +28,7 @@ import {
 } from '../gear.ts';
 import type { Carried } from '../hero.ts';
 import { setMask, setPieces } from '../sets.ts';
-import { itemStats, pctOf } from './describe.ts';
+import { itemStats, itemUse, pctOf } from './describe.ts';
 import { carriedIcon } from './icons/carried.ts';
 import type { ItemTip, TipDelta, TipLine, TipLineKind } from './state.ts';
 
@@ -212,10 +212,7 @@ export function compareTarget(g: Gear, items: readonly (Carried | null)[], self 
 
 /** A shop item's tip: its effects, how it works, `price` and `hint` (why it can't be bought now, or controls). */
 export function shopTip(it: ItemDef, price: string, hint: string): ItemTip {
-  const lines = [
-    ...itemStats(it).map((t) => line('stat', t)),
-    line('flavour', `${it.heal ? '用完即消失' : '携带即生效'} · ${price}`),
-  ];
+  const lines = [...itemStats(it).map((t) => line('stat', t)), line('flavour', `${itemUse(it)} · ${price}`)];
   if (hint) lines.push(line('flavour', hint));
   return {
     title: it.name,

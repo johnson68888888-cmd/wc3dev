@@ -1,10 +1,10 @@
 // What a carried item's icon shows: the glyph of what it is, the quality (or set) frame, curse and socket marks and
-// the upgrade badge; the hero kind's artifact icon.
+// the upgrade badge, a shop item stack's count; the hero kind's artifact icon.
 import { codexId } from '../../codex.ts';
 import type { HeroKind } from '../../data/hero.ts';
 import { G } from '../../game-state.ts';
 import type { Gear } from '../../gear.ts';
-import type { Carried } from '../../hero.ts';
+import { type Carried, stackOf } from '../../hero.ts';
 import type { IconName, IconProps } from './icon.tsx';
 import { ART_ICON, type ArtHero } from './loot.ts';
 
@@ -19,8 +19,9 @@ function gearGlyph(g: Gear): IconName {
   return (id && artIcon(G.hero.kind)) || `gear:${g.base}`;
 }
 
-export function carriedIcon(it: Carried): IconProps {
-  if (typeof it === 'string') return { name: it };
+/** n: how many of a shop item the slot holds (stackable items show it). */
+export function carriedIcon(it: Carried, n = 0): IconProps {
+  if (typeof it === 'string') return { name: it, badge: n > 0 && stackOf(it) > 1 ? `${n}` : undefined };
   return {
     name: gearGlyph(it),
     frame: it.set ? 'set' : it.q,

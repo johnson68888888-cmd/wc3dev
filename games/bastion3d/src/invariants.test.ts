@@ -5,7 +5,7 @@ import { BLD, placeBuilding } from './buildings.ts';
 import { type Cmd, command } from './commands.ts';
 import { BUILD_ORDER } from './data/buildings.ts';
 import { HERO } from './data/hero.ts';
-import { SHOP_ORDER } from './data/items.ts';
+import { IDEF, ITEM_CD_GROUPS, SHOP_ORDER } from './data/items.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { EV } from './events.ts';
@@ -13,6 +13,7 @@ import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { isWeapon } from './gear.ts';
 import { CELL, gBld, gBlock, HALF, NN } from './grid.ts';
+import { stackOf } from './hero.ts';
 import { skillPoints } from './hero-skills.ts';
 import type { BuildingId, ZombieId } from './ids.ts';
 import { SIM_HZ, simStep } from './sim.ts';
@@ -126,6 +127,13 @@ function checkHero(bad: string[]): void {
   for (const k of SKILL_KEYS) if (h.skills[k] > SKILL[k].learnAt.length) bad.push(`${k} level ${h.skills[k]}`);
   const weapons = h.items.filter((it) => typeof it === 'object' && it && isWeapon(it)).length;
   if (weapons > 1) bad.push(`${weapons} weapons carried`);
+  h.items.forEach((it, s) => {
+    const n = h.counts[s];
+    const ok = typeof it === 'string' ? Number.isInteger(n) && n >= 1 && n <= stackOf(it) : n === 0;
+    if (!ok) bad.push(`slot ${s} holds ${n} of ${typeof it === 'string' ? it : 'gear / nothing'}`);
+  });
+  const cdMax = Math.max(...Object.values(IDEF).map((d) => d.cd ?? 0));
+  for (const k of ITEM_CD_GROUPS) if (!(h.itemCd[k] >= 0 && h.itemCd[k] <= cdMax)) bad.push(`item cd ${k}`);
   for (const d of G.loot.drops) if (!Number.isFinite(d.x + d.z)) bad.push(`drop ${d.id} position`);
 }
 

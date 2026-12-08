@@ -92,5 +92,7 @@ test('shop items and potions use the same tip', () => {
   const t = shopTip(IDEF.potion, '售价 40 金', '卖给英雄');
   expect(t.title).toBe(IDEF.potion.name);
   expect(of(t.lines, 'stat')).toEqual([`恢复 ${IDEF.potion.heal} 生命`]);
-  expect(of(t.lines, 'flavour')).toEqual(['用完即消失 · 售价 40 金', '卖给英雄']);
+  const P = IDEF.potion;
+  const use = `用完即消失，每格最多 ${P.stack} 个，冷却 ${P.cd} 秒`;
+  expect(of(t.lines, 'flavour')).toEqual([`${use} · 售价 40 金`, '卖给英雄']);
 });

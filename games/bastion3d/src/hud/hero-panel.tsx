@@ -75,7 +75,14 @@ function slotPick(e: MouseEvent, i: number): void {
   heldItem.value = heldItem.value === i || !G.hero.items[i] ? -1 : i;
 }
 
-function Slot({ k, i }: { k: Carried | null; i: number }): JSX.Element {
+/** Share of the use cooldown of shop item k still to run (0: ready). */
+function cdLeft(k: Carried | null): number {
+  const d = typeof k === 'string' ? IDEF[k] : null;
+  return d?.group && d.cd ? G.hero.itemCd[d.group] / d.cd : 0;
+}
+
+// n and left are props, not read inside: Slot reads signals, so @preact/signals skips it when its props are unchanged
+function Slot({ k, i, n, left }: { k: Carried | null; i: number; n: number; left: number }): JSX.Element {
   const cls = heldItem.value === i ? 'slot held' : forgeMode.value && k ? 'slot forge' : 'slot';
   const gear = typeof k === 'object' ? k : null;
   return (
@@ -96,7 +103,8 @@ function Slot({ k, i }: { k: Carried | null; i: number }): JSX.Element {
       onPointerLeave={hideTip}
       onContextMenu={(e) => slotPick(e, i)}
     >
-      {k && <Icon {...carriedIcon(k)} />}
+      {k && <Icon {...carriedIcon(k, n)} />}
+      {left > 0 && <i class="cd" style={{ height: `${Math.min(100, left * 100).toFixed(0)}%` }} />}
     </Act>
   );
 }
@@ -106,7 +114,7 @@ function Inventory(): JSX.Element {
     <div id="inv" class="inv">
       {G.hero.items.map((k, i) => (
         // the slot index is the identity
-        <Slot key={i} k={k} i={i} />
+        <Slot key={i} k={k} i={i} n={G.hero.counts[i]} left={cdLeft(k)} />
       ))}
     </div>
   );

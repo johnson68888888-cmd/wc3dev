@@ -214,6 +214,8 @@
   gap: 3px;
   align-content: start;
   & .slot {
+    position: relative;
+    overflow: hidden;
     display: grid;
     place-items: center;
     padding: 0;
@@ -237,6 +239,11 @@
     color: var(--gold);
   }
 }
+#sel :is(.sk, .inv .slot) .cd {
+  position: absolute;
+  inset: 0 0 auto;
+  background: rgb(0 0 0 / 0.6);
+}
 /* the hero's skills under the xp bar: level badge, cooldown shade from the top */
 #sel .skills {
   display: flex;
@@ -258,13 +265,6 @@
     width: 100%;
     height: 100%;
     color: var(--gold);
-  }
-  & .cd {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    background: rgb(0 0 0 / 0.6);
   }
   & b {
     position: absolute;

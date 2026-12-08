@@ -1,5 +1,6 @@
 // Hero rules: the altar summons one hero at a time, revives it cheaper with level and items kept; kills nearby
-// level it up; items bought near a shop add their stats, potions heal and are used up, selling refunds part.
+// level it up; items bought near a shop add their stats, potions heal and are used up, selling refunds part;
+// stackable items share a slot up to their stack, are sold and drunk one at a time, and their group cools down.
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
@@ -9,8 +10,9 @@ import { IDEF } from './data/items.ts';
 import { UDEF } from './data/units.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
-import { heroUnit } from './hero.ts';
+import { heroUnit, stackOf } from './hero.ts';
 import { loadGame, saveGame } from './save.ts';
+import { stateHash } from './state-hash.ts';
 import { findSpot, freshGame, runSim, withHero } from './test-fixtures.ts';
 import { SOL, uDamage } from './units.ts';
 import { zKill, zSpawn } from './zombies.ts';
@@ -122,4 +124,88 @@ test('a save keeps the hero: kind, level, items and its derived stats', () => {
   expect(G.hero.kind).toBe(kind);
   expect(heroUnit()?.def).toEqual(def);
   expect(G.hero.items[0]).toBe('scope');
+});
+
+const P = IDEF.potion;
+const counts = (): number[] => [...G.hero.counts];
+
+test('potions stack: a buy fills a stack before a new slot, even with a full pack; selling takes one', () => {
+  withHero();
+  G.gold = 100 * P.gold * stackOf('potion');
+  for (let k = 0; k < stackOf('potion'); k++) expect(command({ t: 'buy', item: 'potion' })).toBe('');
+  expect(G.hero.items[0]).toBe('potion');
+  expect(counts()[0]).toBe(stackOf('potion'));
+  expect(G.hero.items[1]).toBe(null);
+  command({ t: 'buy', item: 'potion' }); // a full stack splits into the next free slot
+  expect(G.hero.items[1]).toBe('potion');
+  expect(counts()[1]).toBe(1);
+  for (let k = 2; k < HERO.slots; k++) command({ t: 'buy', item: 'boots' });
+  expect(command({ t: 'buy', item: 'potion' })).toBe('');
+  expect(counts()[1]).toBe(2);
+  expect(command({ t: 'buy', item: 'boots' })).toBe('背包已满');
+  const g = G.gold;
+  expect(command({ t: 'sell', slot: 1 })).toBe('');
+  expect(G.gold).toBe(g + Math.floor(P.gold * HERO.sell));
+  expect([G.hero.items[1], counts()[1]]).toEqual(['potion', 1]);
+  command({ t: 'sell', slot: 1 });
+  expect([G.hero.items[1], counts()[1]]).toEqual([null, 0]);
+});
+
+test('moving a potion stack onto another merges what fits; a full stack or another item swaps', () => {
+  withHero();
+  G.gold = 100 * P.gold * stackOf('potion');
+  for (let k = 0; k < stackOf('potion') + 2; k++) command({ t: 'buy', item: 'potion' });
+  command({ t: 'sell', slot: 0 });
+  expect(command({ t: 'moveItem', from: 1, to: 0 })).toBe(''); // 2 onto a stack one short: 1 moves, 1 stays
+  expect(counts().slice(0, 2)).toEqual([stackOf('potion'), 1]);
+  command({ t: 'moveItem', from: 0, to: 1 }); // a full stack onto a single one: room for all but one
+  expect(counts().slice(0, 2)).toEqual([1, stackOf('potion')]);
+  command({ t: 'buy', item: 'armor' });
+  command({ t: 'moveItem', from: 1, to: 2 });
+  expect(G.hero.items.slice(0, 3)).toEqual(['potion', 'armor', 'potion']);
+  expect(counts().slice(0, 3)).toEqual([1, 1, stackOf('potion')]);
+  command({ t: 'moveItem', from: 0, to: 2 }); // onto a full stack: swap
+  expect(counts().slice(0, 3)).toEqual([stackOf('potion'), 1, 1]);
+});
+
+test('drinking takes one of the stack and cools the heal group down; the last one empties the slot', () => {
+  const { hero } = withHero();
+  G.gold = 100 * P.gold;
+  command({ t: 'buy', item: 'potion' });
+  command({ t: 'buy', item: 'potion' });
+  hero.hp = 10;
+  expect(command({ t: 'use', slot: 0 })).toBe('');
+  expect(hero.hp).toBe(10 + (P.heal ?? 0));
+  expect(counts()[0]).toBe(1);
+  expect(G.hero.itemCd.heal).toBe(P.cd);
+  hero.hp = 10;
+  expect(command({ t: 'use', slot: 0 })).toBe('物品冷却中');
+  runSim((P.cd ?? 0) - 0.5);
+  expect(command({ t: 'use', slot: 0 })).toBe('物品冷却中');
+  runSim(0.6);
+  hero.hp = 10;
+  expect(command({ t: 'use', slot: 0 })).toBe('');
+  expect([G.hero.items[0], counts()[0]]).toEqual([null, 0]);
+});
+
+test('stack counts and item cooldowns are in the state hash and the save', () => {
+  const { hero } = withHero();
+  G.gold = 100 * P.gold;
+  command({ t: 'buy', item: 'potion' });
+  command({ t: 'buy', item: 'potion' });
+  hero.hp = 10;
+  command({ t: 'use', slot: 0 });
+  const h = stateHash();
+  G.hero.counts[0]++;
+  expect(stateHash()).not.toBe(h);
+  G.hero.counts[0]--;
+  G.hero.itemCd.heal /= 2;
+  expect(stateHash()).not.toBe(h);
+  G.hero.itemCd.heal *= 2;
+  expect(stateHash()).toBe(h);
+  const s = saveGame();
+  freshGame();
+  loadGame(s);
+  expect(stateHash()).toBe(h);
+  expect([G.hero.counts[0], G.hero.itemCd.heal]).toEqual([1, P.cd]);
 });
