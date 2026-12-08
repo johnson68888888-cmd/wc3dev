@@ -3,9 +3,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { AFFIX, AFFIX_KEYS, GEAR, GEAR_KEYS, KIND_POOL } from './data/affixes.ts';
-import { BDEF, BUILD_ORDER, UPG } from './data/buildings.ts';
+import { BDEF, BUILD_ORDER, type BuildingDef, UPG } from './data/buildings.ts';
 import { CURSE, CURSE_KEYS } from './data/curses.ts';
-import { HERO_KINDS, HEROES } from './data/hero.ts';
+import { HERO_KINDS, HEROES, type HeroKindDef } from './data/hero.ts';
 import { HINTS } from './data/hints.ts';
 import { IDEF } from './data/items.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
@@ -28,6 +28,7 @@ import { skillTip, talentTip } from './hud/skill-text.ts';
 
 const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
 const section = (h: string): string => md.split(`\n## ${h}`)[1]?.split('\n## ')[0] ?? '';
+const BLDS: BuildingDef[] = Object.values(BDEF);
 const HAN = /\p{Script=Han}/u;
 const gaps: string[] = [];
 const gap = (what: string, ok: boolean): void => void (ok || gaps.push(what));
@@ -45,7 +46,7 @@ function named(kind: string, key: string, name: string, sec: string, needle = na
 }
 
 function checkNames(): void {
-  for (const d of Object.values(BDEF)) named('building', d.key, d.name, '经济', `| ${d.name} |`);
+  for (const d of BLDS) named('building', d.key, d.name, '经济', `| ${d.name} |`);
   for (const d of Object.values(UDEF)) named('unit', d.key, d.name, '单位', `| ${d.name} |`);
   for (const [k, d] of Object.entries(IDEF)) named('item', k, d.name, '英雄与物品', `| ${d.name} |`);
   for (const [i, z] of ZT.entries()) named('zombie', String(i), z.name, '僵尸', `| ${z.name} |`);
@@ -69,7 +70,7 @@ function checkGearNames(): void {
   for (const k of STONE_KEYS) named('stone', k, STONE[k].name, '魂石镶嵌');
   for (const k of CURSE_KEYS) named('curse', k, CURSE[k].name, '诅咒装备');
   for (const k of HERO_KINDS) {
-    const a = HEROES[k].artifact;
+    const a = (HEROES[k] as HeroKindDef).artifact;
     if (a) named('artifact', k, a.name, '英雄神器');
   }
   for (const k of GEAR_KEYS) gap(`gear:${k} name has no Chinese`, HAN.test(GEAR[k].name));
@@ -79,7 +80,7 @@ function checkGearNames(): void {
 
 function checkDescs(): void {
   const empty = (what: string, s: string): void => gap(`${what} has no description text`, HAN.test(s));
-  for (const d of Object.values(BDEF)) empty(`building:${d.key}`, buildingInfo(d));
+  for (const d of BLDS) empty(`building:${d.key}`, buildingInfo(d));
   for (const d of Object.values(UDEF)) if (!d.hero) empty(`unit:${d.key}`, trainTip(d));
   for (const [k, d] of Object.entries(IDEF)) empty(`item:${k}`, itemTip(d));
   for (const k of SKILL_KEYS) empty(`skill:${k}`, skillTip(k));
@@ -151,17 +152,17 @@ function checkHotkeys(): void {
     gap(`building:${k} is not in BUILD_ORDER (no build key)`, (BUILD_ORDER as readonly string[]).includes(k));
   }
   for (const k of BUILD_ORDER) gap(`build key for ${k} is empty`, buildKey(k) !== '');
-  for (const d of Object.values(BDEF)) {
+  for (const d of BLDS) {
     for (const [n, u] of (d.trains ?? []).entries()) {
       gap(`building:${d.key} trains unknown unit ${u}`, u in UDEF);
       gap(`train key ${n} of ${d.key} is empty`, trainKey(n) !== '');
     }
   }
-  const trained = new Set(Object.values(BDEF).flatMap((d) => d.trains ?? []));
+  const trained = new Set(BLDS.flatMap((d) => d.trains ?? []));
   for (const k of Object.keys(UDEF)) gap(`unit:${k} is trained by no building`, trained.has(k as keyof typeof UDEF));
   const heroSkills = new Set<string>();
   for (const k of HERO_KINDS) {
-    const h = HEROES[k];
+    const h: HeroKindDef = HEROES[k];
     for (const [n, s] of h.skills.entries()) {
       heroSkills.add(s);
       gap(`skill key ${n} of hero ${k} is empty`, skillHotkey(n) !== '');
@@ -176,7 +177,7 @@ function checkRefs(): void {
   const need = (what: string, req: readonly string[] = []): void => {
     for (const r of req) gap(`${what} requires unknown building ${r}`, bld.includes(r));
   };
-  for (const d of Object.values(BDEF)) need(`building:${d.key}`, d.requires);
+  for (const d of BLDS) need(`building:${d.key}`, d.requires);
   for (const d of Object.values(UDEF)) need(`unit:${d.key}`, d.requires);
   for (const [k, lv] of Object.entries(UPG))
     for (const [i, l] of lv.entries()) need(`upgrade ${k} lv${i + 2}`, l.requires);
@@ -197,7 +198,10 @@ function checkGearRefs(): void {
   const base = (what: string, b: string): void => gap(`${what} base ${b} is not a gear base`, b in GEAR);
   for (const k of LEGEND_KEYS) base(`legend:${k}`, LEGEND[k].base);
   for (const k of SET_KEYS) for (const p of SETS[k].pieces) base(`set:${k}`, p.base);
-  for (const k of HERO_KINDS) HEROES[k].artifact && base(`artifact:${k}`, HEROES[k].artifact.base);
+  for (const k of HERO_KINDS) {
+    const a = (HEROES[k] as HeroKindDef).artifact;
+    if (a) base(`artifact:${k}`, a.base);
+  }
   for (const k of GEAR_KEYS) for (const a of GEAR[k].main) gap(`gear:${k} main affix ${a} unknown`, a in AFFIX);
   for (const [kind, pool] of Object.entries(KIND_POOL))
     for (const a of pool) gap(`pool ${kind}: affix ${a} unknown`, a in AFFIX);
