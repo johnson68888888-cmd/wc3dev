@@ -45,8 +45,9 @@ export const WEATHER_LOOK = {
   snow: { fall: SNOWFALL, fog: 1.5, wet: 0 },
   fog: { fall: null, fog: 2.4, wet: 0.3 },
 } as const satisfies Record<string, { fall: FallLook | null; fog: number; wet: number }>;
-/** Wet ground: darker × `dark`, roughness × `rough`. */
-export const WET = { dark: 0.72, rough: 0.55 } as const;
+/** Wet ground: darker × `dark`, roughness × `rough`, never below `minRough` (smoother ground mirrors the moon as a
+ *  glaring spot). */
+export const WET = { dark: 0.7, rough: 0.8, minRough: 0.5 } as const;
 /** Night (data/night.ts) look, eased in and out at `rate` per s: lights × moon / fill, fog density × fog, fog and
  *  sky tint toward fogColor (linear RGB). Items on the ground glint: `glint.n` sparks every `glint.every` s. */
 export const NIGHT_LOOK = {
