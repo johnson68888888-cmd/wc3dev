@@ -15,7 +15,18 @@ import { loadGame, saveGame } from './save.ts';
 import { SIM_HZ } from './sim.ts';
 import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 import { SOL, uSpawn } from './units.ts';
-import { explored, fogOn, inSight, VNN, vExplored, visionUpdate, vVisible, zHiddenByFog } from './vision.ts';
+import {
+  explored,
+  fogOn,
+  inSight,
+  VNN,
+  vExplored,
+  visionUpdate,
+  vVisible,
+  zFogFrame,
+  zHiddenByFog,
+  zHiddenByFogFast,
+} from './vision.ts';
 import { Z, ZSTATE, zSpawn } from './zombies.ts';
 
 const C = VISION.cell;
@@ -169,6 +180,31 @@ test('the 3D view hides zombies, corpses included, only out of sight and only wi
   newGame(1, 1, { ...DEFAULT_MAP, fog: 'off' });
   const edge = zSpawn(0, HALF - 2, 0);
   expect(zHiddenByFog(edge)).toBe(false);
+});
+
+test('per-frame fog predicate matches zHiddenByFog on 3000 random zombies, fog on and off', () => {
+  for (const fog of ['on', 'off'] as const) {
+    newGame(1, 1, { ...DEFAULT_MAP, fog });
+    vVisible.fill(0);
+    let seed = 12345;
+    const rnd = (): number => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 2 ** 32;
+    };
+    // half the vision cells in sight; spawns also fall slightly off the map
+    for (let c = 0; c < VNN; c++) vVisible[c] = rnd() < 0.5 ? 1 : 0;
+    const rows: number[] = [];
+    for (let k = 0; k < 3000; k++) rows.push(zSpawn(0, (rnd() * 2.1 - 1.05) * HALF, (rnd() * 2.1 - 1.05) * HALF));
+    const on = zFogFrame();
+    expect(on).toBe(fog === 'on');
+    let hidden = 0;
+    for (const i of rows) {
+      const next = on && zHiddenByFogFast(i);
+      expect(next).toBe(zHiddenByFog(i));
+      hidden += +next;
+    }
+    expect(hidden > 0).toBe(fog === 'on');
+  }
 });
 
 /** Line-of-sight scene: a lone ranger on open ground and a 1 m wall of `kind` 5 m east of it, 12 m long.

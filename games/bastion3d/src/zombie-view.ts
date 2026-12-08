@@ -16,7 +16,7 @@ import { inView } from './in-view.ts';
 import { PREFS } from './prefs.ts';
 import { camera, detail, scene } from './render.ts';
 import { SIM_HZ } from './sim.ts';
-import { zHiddenByFog } from './vision.ts';
+import { zFogFrame, zHiddenByFogFast } from './vision.ts';
 import { MAXZ, Z, ZSTATE } from './zombies.ts';
 
 const ZV = ZOMBIE_VIEW;
@@ -84,11 +84,12 @@ const zCrowdsLo2 = lo('lo2');
 const zCrowdsLo3 = lo('lo3');
 const allCrowds = [zCrowds, zCrowdsLo, zCrowdsLo2, zCrowdsLo3].flat(2);
 /** Per-frame view numbers shared by the per-zombie draw (no closure per frame). */
-const fv = { a: 1, lag: 0, near2: 0, far2: 0, far3: 0, cx: 0, cy2: 0, cz: 0 };
+const fv = { fog: false, a: 1, lag: 0, near2: 0, far2: 0, far3: 0, cx: 0, cy2: 0, cz: 0 };
 
 /** `a` = loop.alpha: 0 shows the previous step, 1 the current one; timers lag by the same amount. */
 export function zRender(a: number): void {
   fv.a = a;
+  fv.fog = zFogFrame();
   fv.lag = (1 - a) / SIM_HZ;
   // LOD radii shrink with the detail level, like the forest LOD
   fv.near2 = (CROWD_LOD.zombieNear * detail.lod) ** 2;
@@ -98,7 +99,7 @@ export function zRender(a: number): void {
   fv.cy2 = camera.position.y ** 2 * CAM_Y;
   fv.cz = camera.position.z;
   for (const c of allCrowds) c.begin();
-  for (let i = 0; i < Z.n; i++) if (Z.type[i] !== ZTYPE.boss && !zHiddenByFog(i)) zDraw(i);
+  for (let i = 0; i < Z.n; i++) if (Z.type[i] !== ZTYPE.boss) zDraw(i);
   for (const c of allCrowds) c.end();
 }
 
@@ -110,20 +111,25 @@ function pickCrowd(type: number, v: number, d2: number): Crowd {
   return d2 > fv.near2 || near.n >= near.max ? zCrowdsLo[type][v] : near;
 }
 
+/** Model variant of row i: its rank's own look, else one of the common two by its random draw. */
+function zVariant(type: number, i: number): number {
+  const rv = ZVAR_RANK[type][Z.rank[i]] ?? -1;
+  return rv >= 0 ? rv : ZVAR_COMMON[type] > 1 && Z.vr[i] > 0.5 ? 1 : 0;
+}
+
 function zDraw(i: number): void {
   const a = fv.a;
   const type = Z.type[i];
   const x = lerp(Z.px[i], Z.x[i], a);
   const z = lerp(Z.pz[i], Z.z[i], a);
-  if (!inView(x, z, SEEN)) return;
+  if (!inView(x, z, SEEN) || (fv.fog && zHiddenByFogFast(i))) return;
   const mt = Math.max(0, Z.mt[i] - fv.lag);
   const dead = Z.state[i] === ZSTATE.dying;
   // big corpses sink into the ground after lying a while
   const g = groundY(x, z);
   const y = g - (dead && type === ZTYPE.fat ? Math.max(0, mt - SINK_AFTER) * SINK : 0);
   const d2 = (x - fv.cx) ** 2 + fv.cy2 + (z - fv.cz) ** 2;
-  const rv = ZVAR_RANK[type][Z.rank[i]] ?? -1;
-  const cr = pickCrowd(type, rv >= 0 ? rv : ZVAR_COMMON[type] > 1 && Z.vr[i] > 0.5 ? 1 : 0, d2);
+  const cr = pickCrowd(type, zVariant(type, i), d2);
   if (!dead || mt < SINK_AFTER) blobPush(x, g, z, ZT[type].rad * BLOB * Z.sc[i]);
   const k = i * 3;
   const m = cr.next;

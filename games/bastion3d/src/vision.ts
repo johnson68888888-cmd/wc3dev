@@ -198,6 +198,15 @@ export const zInSight = (i: number): boolean => inSight(Z.x[i], Z.z[i]);
 /** The 3D view skips zombie row i (corpses and the boss included): fog is on and it stands out of sight. */
 export const zHiddenByFog = (i: number): boolean => !zInSight(i);
 
+/** Fog of war is on this frame: read once per frame, then test rows with zHiddenByFogFast. */
+export const zFogFrame = (): boolean => fogOn();
+
+/** zHiddenByFog for a caller that has checked zFogFrame() (fog on): skips the per-row fog check. */
+export function zHiddenByFogFast(i: number): boolean {
+  const c = visionCell(Z.x[i], Z.z[i]);
+  return c < 0 || vVisible[c] !== 1;
+}
+
 export interface VisionSave {
   explored: Uint8Array;
   visible: Uint8Array;
