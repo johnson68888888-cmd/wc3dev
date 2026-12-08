@@ -1,6 +1,7 @@
 // Burning zombies: damage in hits every BURN.tick s while the status runs, put out on flooded low ground, and spread
 // to not-burning neighbours and to the trees beside them (data/status.ts BURN). Runs after zStatusStep, which already
 // counted the timer down.
+import { crossed } from '@wc3dev/core';
 import { bBurning, igniteBuilding } from './building-fire.ts';
 import { BLD } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
@@ -27,8 +28,9 @@ const {
   rainDouse: RAIN_DOUSE,
   treeLight: TREE_LIGHT,
   bldHeat: BLD_HEAT,
+  walk: WALK,
 } = BURN;
-const { tree: TREE, building: BUILDING } = CELL;
+const { tree: TREE, building: BUILDING, free: FREE } = CELL;
 const HIT = DPS * TICK;
 const R2 = RADIUS * RADIUS;
 /** Odds one burning zombie lights one neighbour in a tick: BURN.spread per s */
@@ -98,6 +100,18 @@ function heatNearBuildings(x: number, z: number): void {
 export function zStatusRun(i: number, dt: number): void {
   zStatusStep(i, dt);
   burnStep(i, dt);
+  if (Z.burn[i] === 0) walkIntoFire(i, dt);
+}
+
+/** An awake not-burning zombie on a burning free ground cell (not flooded) catches fire, once per BURN.tick. */
+function walkIntoFire(i: number, dt: number): void {
+  if (Z.state[i] === ZSTATE.dying || !crossed(G.time, dt, TICK)) return;
+  const x = Z.x[i];
+  const z = Z.z[i];
+  const c = cellIdx(x, z);
+  if (c < 0 || gFire[c] === 0 || gBlock[c] !== FREE) return;
+  if (groundY(x, z) < (G.map.weather === 'rain' ? RAIN_DOUSE : DOUSE)) return;
+  if (SR.burn() < WALK) zStatusAdd(i, 'burn', DUR);
 }
 
 /**
