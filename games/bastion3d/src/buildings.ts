@@ -5,6 +5,7 @@ import { BLD_RULES } from './data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from './data/damage.ts';
 import { materialMul } from './data/material.ts';
+import { BUILD_NOISE } from './data/noise-carry.ts';
 import { SETS } from './data/sets.ts';
 import type { UnitKey } from './data/units.ts';
 import { GARRISON } from './data/units.ts';
@@ -13,6 +14,7 @@ import { DEV, G, gameOver } from './game-state.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData, wallTouched } from './grid.ts';
 import { flatCells } from './heights.ts';
 import type { BuildingId, SoldierId } from './ids.ts';
+import { noiseAt } from './noise.ts';
 import { why } from './reason.ts';
 import { leaveRubble } from './rubble.ts';
 import { runBuilt, runLost } from './run-stats.ts';
@@ -204,7 +206,9 @@ function onBuildingDone(b: Building): void {
 
 /** Construction progress; hp grows with it. */
 export function constructStep(b: Building, dt: number): void {
+  const before = Math.floor(b.prog * BUILD_NOISE.steps);
   b.prog = Math.min(1, b.prog + dt / b.def.bt);
+  if (G.night && Math.floor(b.prog * BUILD_NOISE.steps) !== before) noiseAt(b.x, b.z, BUILD_NOISE.loud);
   b.hp = Math.min(b.mhp, b.hp + (b.mhp * (1 - BLD_RULES.siteHp) * dt) / b.def.bt);
   if (b.def.wall) wallTouched(b.id);
   if (b.prog < 1) return;
