@@ -2,7 +2,7 @@
 // heat it; at BLD_RULES.igniteHeat it burns, losing hp until the hp fraction where the view shows its flame, and its
 // cells keep lighting the trees and buildings around it (fire-spread.ts). Rain slows the heating, and so does wetness.
 import { BLD, type Building } from './buildings.ts';
-import { BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
 import { FIRE } from './data/fire.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { WET_RULE } from './data/wetness.ts';

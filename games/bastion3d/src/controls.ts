@@ -1,10 +1,10 @@
 // player controls: handlers for every action in data/bindings.ts (mouse, touch, keyboard) and the touch confirm bar.
 // Mouse: left click selects (or gives an aimed order), left drag box-selects, right click orders, middle drag rotates,
-// wheel zooms. Touch: tap selects, drag pans, long press orders, two fingers pinch / twist / pan. While placing a
-// building a drag draws the line (walls) or row (other buildings) and the confirm bar builds it.
+// wheel zooms.
+// Touch: tap selects, drag pans, long press orders, two fingers pinch / twist / pan. While placing a building a drag
+// draws the line (walls) or row (other buildings) and the confirm bar builds it.
 import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
-import { muteBuildingHover } from './building-hover.ts';
 import { CAM, camDrag, camWheel, camZoomTo, groundAt, input } from './camera.ts';
 import { type CursorHit, type CursorMode, type CursorState, cursorApply, cursorFor } from './cursor.ts';
 import { BUILD_ORDER } from './data/buildings.ts';
@@ -60,9 +60,7 @@ const isTouch = (g: Gesture): boolean => g.trigger.startsWith('touch');
 const live =
   (f: (g: Gesture) => void) =>
   (g: Gesture): void => {
-    if (!SESSION.started || hotkeysBlocked(gameMenu.value, menuOpen.value)) return;
-    muteBuildingHover();
-    f(g);
+    if (SESSION.started && !hotkeysBlocked(gameMenu.value, menuOpen.value)) f(g);
   };
 /** Like `live`, but menus do not block it (Esc closes the game menu). */
 const liveEsc =

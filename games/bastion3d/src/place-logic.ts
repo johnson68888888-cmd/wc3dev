@@ -1,7 +1,8 @@
 // Building placement decisions without three / DOM: footprint centres along a drag, affordability, ghost keys, ranges.
 
 import { line4 } from '@wc3dev/rts/sim';
-import { BLD_RULES, type BuildingDef, type BuildingKey } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import type { BuildingDef, BuildingKey } from './data/buildings.ts';
 import { PLACE_VIEW } from './data/view.ts';
 import { CELL } from './grid.ts';
 import { why } from './reason.ts';

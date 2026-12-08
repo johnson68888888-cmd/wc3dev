@@ -3,7 +3,8 @@
 
 import { setOrder } from '@wc3dev/rts/sim';
 import { BLD, type Building } from './buildings.ts';
-import { BLD_RULES, type Cost } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import type { Cost } from './data/buildings.ts';
 import { HERO } from './data/hero.ts';
 import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';

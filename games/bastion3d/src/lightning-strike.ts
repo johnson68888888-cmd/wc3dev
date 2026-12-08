@@ -1,7 +1,8 @@
 // Lightning strikes: in rain, now and then a bolt hits the highest of a few sampled trees, or a tower / ballista (it
 // then burns and spreads as usual).
 import { BLD, type Building } from './buildings.ts';
-import { BDEF, BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import { BDEF } from './data/buildings.ts';
 import { LIGHTNING, LIGHTNING_RODS } from './data/lightning.ts';
 import { E, EV } from './events.ts';
 import { burnTicks, lightTree } from './fire-spread.ts';

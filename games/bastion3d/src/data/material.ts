@@ -12,6 +12,7 @@ export const BLD_MATERIAL = {
   shop: 'wood',
   wall: 'wood',
   ballista: 'wood',
+  catapult: 'wood',
   cc: 'stone',
   swall: 'stone',
   tower: 'stone',

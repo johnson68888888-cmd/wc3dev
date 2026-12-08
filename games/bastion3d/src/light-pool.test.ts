@@ -25,7 +25,7 @@ vi.mock('./site.ts', () => ({ siteUpdate: () => {}, terrUpdate: () => {} }));
 
 const { BLD, placeBuilding } = await import('./buildings.ts');
 const { bView } = await import('./building-view.ts');
-const { BLD_RULES } = await import('./data/buildings.ts');
+const { BLD_RULES } = await import('./data/building-rules.ts');
 const { stepFlames } = await import('./flames.ts');
 const { lightPoolLook, lightPoolState } = await import('./light-pool.ts');
 const { freeNearFp, freshGame } = await import('./test-fixtures.ts');

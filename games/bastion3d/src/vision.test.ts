@@ -3,7 +3,8 @@
 import { expect, test } from 'vitest';
 import { BLD, type Building, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { BDEF, BLD_RULES, type BuildingKey, UPG } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import { BDEF, type BuildingKey, UPG } from './data/buildings.ts';
 import { VISION } from './data/game.ts';
 import { DEFAULT_MAP } from './data/map.ts';
 import { NIGHT } from './data/night.ts';

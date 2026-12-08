@@ -9,7 +9,7 @@ import { endScore } from './state.ts';
 
 const KILL_ROWS: readonly [number, string][] = [
   [SRC.tower, '箭塔'],
-  [SRC.ballista, '弩炮'],
+  [SRC.siege, '攻城器械'],
   [SRC.soldier, '士兵'],
   [SRC.hero, '英雄'],
   [SRC.skill, '技能'],

@@ -1,7 +1,8 @@
 // Sawmill depletion: output comes out of the claimed trees, empty trees are felled and replaced, the stock is saved.
 import { expect, test } from 'vitest';
 import { placeBuilding } from './buildings.ts';
-import { BDEF, BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import { BDEF } from './data/buildings.ts';
 import { E, EV } from './events.ts';
 import { ecoRecalc, newGame, sawDeplete } from './game.ts';
 import { G } from './game-state.ts';

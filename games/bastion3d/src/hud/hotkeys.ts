@@ -18,8 +18,11 @@ export const skillHotkey = (n: number): string => keyLabel(BINDINGS, 'skill', n)
 export const itemKey = (n: number): string => keyLabel(BINDINGS, 'item', n);
 /** Key of control group n (0-based). */
 export const groupKey = (n: number): string => keyLabel(BINDINGS, 'group', n);
-/** Range of the build keys, as '1–0' (fixed keys). */
-const buildKeys = `${buildKey(BUILD_ORDER[0])}–${buildKey(BUILD_ORDER[BUILD_ORDER.length - 1])}`;
+/** The build keys, as '1–0、[': the digit row as a range, keys past it listed (fixed keys). */
+const buildKeys = [
+  `${buildKey(BUILD_ORDER[0])}–${buildKey(BUILD_ORDER[9])}`,
+  ...BUILD_ORDER.slice(10).map(buildKey),
+].join('、');
 /** Range of the group keys, as '1–9'. */
 const groupKeys = `${groupKey(0)}–${groupKey(BINDINGS.group.length - 1)}`;
 /** How to build from the keyboard, as 'B 然后 1–7 建造'. */

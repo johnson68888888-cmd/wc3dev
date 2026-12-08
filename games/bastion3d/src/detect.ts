@@ -2,7 +2,7 @@
 // a burning one) is within its radius. The detector list is derived (never saved) and refreshed every VISION.step
 // steps, like the fog of war, and on new game / load.
 import { BLD, type Building } from './buildings.ts';
-import { BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
 import { VISION } from './data/game.ts';
 import { cloakHides, DET, detectPush } from './detect-state.ts';
 import { G } from './game-state.ts';

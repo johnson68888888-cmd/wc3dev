@@ -2,7 +2,8 @@
 import { expect, test } from 'vitest';
 import { bDestroy, footprint, placeBuilding, placeCheck, sawPreview, sawWoodRate } from './buildings.ts';
 import { command } from './commands.ts';
-import { BDEF, BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import { BDEF } from './data/buildings.ts';
 import { ECO_TICK } from './data/game.ts';
 import { ecoRecalc } from './game.ts';
 import { G } from './game-state.ts';

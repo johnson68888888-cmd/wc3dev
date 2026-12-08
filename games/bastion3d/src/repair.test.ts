@@ -2,7 +2,8 @@
 import { expect, test } from 'vitest';
 import { BLD, type Building, bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { BDEF, BLD_RULES, type Cost } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import { BDEF, type Cost } from './data/buildings.ts';
 import { G } from './game-state.ts';
 import type { BuildingId } from './ids.ts';
 import { damagedBuildings, investedCost, needsRepair, repairCost, repairQuote, repairTargets } from './repair.ts';

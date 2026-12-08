@@ -1,7 +1,8 @@
 // Building, soldier and zombie descriptions built from the data tables, so the numbers in them never go stale.
 
 import type { HaltOrder, OrderKind, PointOrder } from '@wc3dev/rts/sim';
-import { BLD_RULES, type BuildingDef } from '../data/buildings.ts';
+import { BLD_RULES } from '../data/building-rules.ts';
+import type { BuildingDef } from '../data/buildings.ts';
 import { ARMOR_NAME, ARMOR_TYPES, ATK_NAME, type AtkType, BUILDING_ARMOR, dmgMul } from '../data/damage.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';

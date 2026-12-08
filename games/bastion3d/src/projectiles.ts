@@ -1,4 +1,4 @@
-// Projectiles (arrows, ballista bolts): flight toward a zombie, hit or splash on arrival. Sim only.
+// Projectiles (arrows, ballista bolts, catapult stones): flight toward a zombie, hit or splash on arrival. Sim only.
 import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
 import { ATTACK_TYPES, type AtkType, highGroundMul } from './data/damage.ts';
 import { FLIGHT } from './data/game.ts';
@@ -184,7 +184,7 @@ export function stepProjs(dt: number): void {
     const x = P.x[i];
     const z = P.z[i];
     const splash = P.splash[i];
-    setSrc(P.own[i] >= 0 ? SRC.soldier : splash > 0 ? SRC.ballista : SRC.tower);
+    setSrc(P.own[i] >= 0 ? SRC.soldier : splash > 0 ? SRC.siege : SRC.tower);
     if (splash > 0) {
       zDamageArea(x, z, splash, P.dmg[i], ATTACK_TYPES[P.atk[i]] as AtkType);
       EV.emit(E.splash, x, 0, z, splash);

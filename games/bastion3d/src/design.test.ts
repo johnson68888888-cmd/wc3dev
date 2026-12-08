@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { costText } from './cost-text.ts';
 import { AFFIX_ROLL, STAT_CAP } from './data/affixes.ts';
-import { BDEF, BLD_RULES, type BuildingDef, REPAIR_BASE, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import { BDEF, type BuildingDef, REPAIR_BASE, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
 import { ARMOR_NAME, ARMOR_TYPES, ATK_NAME, ATTACK_TYPES, BUILDING_ARMOR, dmgMul } from './data/damage.ts';
 import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from './data/game.ts';
 import { HERO, HERO_KINDS, HEROES, type HeroKind, type HeroKindDef } from './data/hero.ts';
@@ -40,7 +41,7 @@ function row(rows: string[][], name: string): string[] {
 const pct = (f: number): string => `${Math.round(f * 100)}%`;
 /** '射程 15，伤害 14，0.75 秒' with splash when there is one. */
 const weapon = (w: WeaponStats): string =>
-  `射程 ${w.range}，伤害 ${w.dmg}${w.splash ? `，溅射 ${w.splash} 米` : ''}，${w.rate} 秒`;
+  `射程 ${w.minRange ? `${w.minRange}–` : ''}${w.range}，伤害 ${w.dmg}${w.splash ? `，溅射 ${w.splash} 米` : ''}，${w.rate} 秒`;
 
 function checkBuilding(d: BuildingDef): void {
   const [, size, cost, income, other] = row(table('经济'), d.name);
@@ -77,10 +78,13 @@ test('DESIGN.md garrison rules match GARRISON', () => {
 test('DESIGN.md tech requirements match the requires fields', () => {
   const need = (k: keyof typeof BDEF): string => BDEF[k].name;
   expect(BDEF.ballista.requires).toEqual(['barracks']);
+  expect(BDEF.catapult.requires).toEqual(['barracks']);
   expect(UDEF.sniper.requires).toEqual(['tower']);
   expect(UPG.tower?.[1]?.requires).toEqual(['barracks']);
-  const [bal, sn, tw] = [BDEF.ballista.name, UDEF.sniper.name, BDEF.tower.name];
-  expect(md).toContain(`${bal}需要${need('barracks')}，${sn}需要${need('tower')}，${tw}升 3 级需要${need('barracks')}`);
+  const [bal, cat, sn, tw] = [BDEF.ballista.name, BDEF.catapult.name, UDEF.sniper.name, BDEF.tower.name];
+  expect(md).toContain(
+    `${bal}和${cat}需要${need('barracks')}，${sn}需要${need('tower')}，${tw}升 3 级需要${need('barracks')}`,
+  );
 });
 
 test('DESIGN.md upgrade table and repair rules match UPG / BLD_RULES', () => {

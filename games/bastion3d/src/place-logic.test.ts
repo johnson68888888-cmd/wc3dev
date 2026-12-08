@@ -1,6 +1,7 @@
 // Vitest: placement footprints along a drag, affordability along a row, ghost keys, ranges, commit outcome.
 import { describe, expect, it } from 'vitest';
-import { BDEF, BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import { BDEF } from './data/buildings.ts';
 import { PLACE_VIEW } from './data/view.ts';
 import { CELL } from './grid.ts';
 import {

@@ -1,7 +1,7 @@
 // Smoke clouds: burning cells and buildings emit clouds that drift, grow and fade. Grid cells under a cloud (gSmoke)
 // block line of sight in vision.ts. Sim-side, deterministic and saved; smoke-view.ts draws the puffs.
 import { BLD } from './buildings.ts';
-import { BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
 import { SMOKE_SIM } from './data/smoke.ts';
 import { WET_RULE } from './data/wetness.ts';
 import { G } from './game-state.ts';

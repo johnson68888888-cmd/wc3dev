@@ -1,5 +1,5 @@
-// Building step: construction, repair, fire damage, tower and ballista shots, deferred flow-field refresh after wall
-// damage.
+// Building step: construction, repair, fire damage, tower, ballista and catapult shots, deferred flow-field refresh
+// after wall damage.
 import { rearm } from '@wc3dev/core';
 import { buildingFireStep } from './building-fire.ts';
 import { BLD, type Building, constructStep } from './buildings.ts';
@@ -32,11 +32,12 @@ export function bUpdate(dt: number): void {
   FLOW.dirty = true;
 }
 
-/** Ballista shot options; splash set per shot from the building's level (no object per shot). */
+/** Ballista / catapult shot options; splash set per shot from the building's level (no object per shot). */
 const bolt: ProjOpts = { ...SHOTS.bolt, splash: 0 };
+const stone: ProjOpts = { ...SHOTS.stone, splash: 0 };
 
-/** Fires at the nearest zombie in range (b.st = stats of the current upgrade level; soldiers inside add range and
- *  damage, GARRISON). */
+/** Fires at the nearest zombie between the minimum range and the range (b.st = stats of the current upgrade level;
+ *  soldiers inside add range and damage, GARRISON). */
 function weaponStep(b: Building, dt: number): void {
   const st = b.st;
   const range = ((st.range ?? 0) + GARRISON.range * b.garN) * sight();
@@ -44,7 +45,7 @@ function weaponStep(b: Building, dt: number): void {
   const atk = b.def.atkType ?? 'normal';
   b.cd -= dt;
   if (b.cd > 0) return;
-  const zi = zNearestClear(b.x, b.z, range, -1, b.id);
+  const zi = zNearestClear(b.x, b.z, range, -1, b.id, st.minRange ?? 0);
   if (zi < 0) {
     b.cd = SHOTS.idleScan;
     return;
@@ -57,9 +58,14 @@ function weaponStep(b: Building, dt: number): void {
     if (z2 >= 0) fireProj(b.x + SHOTS.arrow2, SHOTS.arrowY, b.z - SHOTS.arrow2, z2, dmg, atk, SHOTS.arrow);
     return;
   }
+  b.shotT = G.time;
+  if (b.def.key === 'catapult') {
+    stone.splash = st.splash;
+    fireProj(b.x, SHOTS.stoneY, b.z, zi, dmg, atk, stone);
+    return;
+  }
   b.aimYaw = Math.atan2(Z.x[zi] - b.x, Z.z[zi] - b.z);
   const out = SHOTS.boltOut;
   bolt.splash = st.splash;
   fireProj(b.x + Math.sin(b.aimYaw) * out, SHOTS.boltY, b.z + Math.cos(b.aimYaw) * out, zi, dmg, atk, bolt);
-  b.shotT = G.time;
 }

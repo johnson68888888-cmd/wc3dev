@@ -3,7 +3,8 @@
 import { expect, test } from 'vitest';
 import { type Building, bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { BDEF, BLD_RULES, type LevelDef, UPG, WALL_UP } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import { BDEF, type LevelDef, UPG, WALL_UP } from './data/buildings.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { freeNear, freeNearFp, freshGame, runSim } from './test-fixtures.ts';

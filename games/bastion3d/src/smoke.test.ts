@@ -2,7 +2,7 @@
 // block sight (vision.ts) and survive save / load.
 import { beforeEach, expect, test } from 'vitest';
 import { BLD } from './buildings.ts';
-import { BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
 import { SMOKE_SIM } from './data/smoke.ts';
 import { G } from './game-state.ts';
 import { CELL, cellX, cellZ, gBlock, gFire, gLevel, HALF, N, NN } from './grid.ts';

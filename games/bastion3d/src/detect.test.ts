@@ -3,7 +3,8 @@
 import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { BDEF, BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import { BDEF } from './data/buildings.ts';
 import { UDEF } from './data/units.ts';
 import { SHADE, ZRANK, ZTYPE } from './data/zombies.ts';
 import { bLit, detectUpdate, isDetected } from './detect.ts';
