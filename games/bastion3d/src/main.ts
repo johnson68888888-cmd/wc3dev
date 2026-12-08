@@ -129,7 +129,7 @@ function renderFrame(rdt: number): void {
 }
 renderer.info.autoReset = false;
 // compile every pipeline (crowds, boss, fx, shadows) now, behind the loading screen, not when it first appears
-if (!NO_DRAW) warmUp(scene, () => post.render());
+if (!NO_DRAW) warmUp(scene, () => post.renderAll());
 runFrames(renderer, frame, {
   scale,
   perf,

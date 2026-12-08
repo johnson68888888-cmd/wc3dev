@@ -1,4 +1,4 @@
-// Renderer, night stage (scene, camera, lights, sky), adaptive detail levels and post (bloom, grade, grain).
+// Renderer, night stage (scene, camera, lights, sky), adaptive detail levels and post (GTAO, bloom, grade, grain).
 import { autoQuality, fitWindow, gradedPipeline, nightStage, rendererOrStop, SHADOW_LAYER } from '@wc3dev/render';
 import { GFX, type GfxKey } from './data/settings.ts';
 import { DETAIL, STAGE } from './data/view.ts';
@@ -16,6 +16,9 @@ fitWindow(renderer, camera);
 /** Coarse shadow-only casters (forest) live on SHADOW_LAYER. */
 moon.shadow.camera.layers.enable(SHADOW_LAYER);
 
+/** Scene -> [GTAO] -> [bloom] -> grade -> tone mapping / sRGB; one prebuilt pipeline per DETAIL post combination. */
+export const post = gradedPipeline(renderer, scene, camera, { time: GU.uTime, variants: DETAIL });
+
 /** View settings of the current detail level; the forest and crowds read `lod` per frame. */
 export const detail = { level: 0, lod: 1 };
 const detailHooks: ((d: (typeof DETAIL)[number]) => void)[] = [];
@@ -29,6 +32,7 @@ export function applyDetail(level: number): void {
   detail.level = level;
   detail.lod = d.lod;
   moon.shadow.mapSize.setScalar(d.shadowMap);
+  post.set(d);
   for (const fn of detailHooks) fn(d);
 }
 /** Render scale and detail follow measured frame time (see packages/render quality.ts). */
@@ -45,6 +49,3 @@ export function setGfx(key: GfxKey): void {
   else scale.pin(null);
 }
 setGfx(PREFS.gfx);
-
-/** Scene -> bloom -> grade -> tone mapping / sRGB. */
-export const post = gradedPipeline(renderer, scene, camera, { time: GU.uTime });

@@ -178,7 +178,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/particles.ts` Points pools: instanced soft sprites, emit, radial burst, directed jet, stepPoints (no allocation); pointPools from a table.
 - `packages/render/src/pick.test.ts` groundPicker: centre picks the looked-at point (raised plane too); misses return null; first relief hit.
 - `packages/render/src/pick.ts` `groundPicker(camera, y, relief?)`: ground point under a window point (plane, or marched height field), no allocation.
-- `packages/render/src/post.ts` gradedPipeline: MSAA scene pass, bloom, grade (saturation, tint, vignette, grain).
+- `packages/render/src/post.ts` gradedPipeline: MSAA scene pass, optional half-res GTAO + bloom (prebuilt variants), grade (saturation, tint, vignette, grain).
 - `packages/render/src/quality.test.ts` Quality governor: step down, median, probe up at vsync, ban doubling, renderer wiring.
 - `packages/render/src/quality.ts` autoQuality: median frame time steps render scale and detail down, probes back up.
 - `packages/render/src/release.test.ts` release reaches the whole subtree and leaves shared geometry / materials alone.
@@ -485,7 +485,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/projectiles.ts` projectile sim: flight toward a zombie, hit or splash on arrival, kill credit to the shooter.
 - `games/bastion3d/src/ramps.ts` ramps cut into straight cliffs: first to join walkable patches, then more per plateau size.
 - `games/bastion3d/src/relief.ts` highland cliff levels from noise (smoothed, small patches merged), cliff cells, stranded plateaus sink.
-- `games/bastion3d/src/render.ts` renderer, night stage, detail levels / autoQuality, post (bloom, grade, vignette, grain).
+- `games/bastion3d/src/render.ts` renderer, night stage, detail levels / autoQuality, post (GTAO, bloom, grade, vignette, grain).
 - `games/bastion3d/src/repair.test.ts` Vitest: repair cost and time, half speed under attack, wall runs, repair-all order.
 - `games/bastion3d/src/repair.ts` repairs: cost from invested cost and missing hp, wall runs, repair over time.
 - `games/bastion3d/src/save.test.ts` Vitest: a loaded save continues exactly like the original game; version check.

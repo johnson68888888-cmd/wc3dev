@@ -1,5 +1,7 @@
-// Post pipeline: MSAA scene pass, bloom, colour grade (saturation, split tint, vignette, grain), then tone mapping.
+// Post pipeline: MSAA scene pass, optional half-res GTAO and bloom, colour grade (saturation, split tint, vignette,
+// grain), then tone mapping. Every on/off combination is its own prebuilt pipeline, so switching never compiles.
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { dot, Fn, fract, length, max, mix, pass, screenUV, sin, smoothstep, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 
@@ -15,15 +17,39 @@ export interface GradeOpts {
   /** cool shadows / warm highlights (default on) */
   splitTint?: boolean;
   samples?: number;
+  /** every ao / bloom combination the game will `set` (built, and compiled by `renderAll`); the first is current */
+  variants?: readonly PostFlags[];
 }
 
-/** Scene -> bloom -> grade -> the pipeline's output transform (tone mapping / sRGB). Call `.render()` per frame. */
+/** The optional post effects: switched per quality level, each combination is a prebuilt pipeline. */
+export interface PostFlags {
+  /** depth-only GTAO at half resolution, multiplied into the scene colour */
+  ao: boolean;
+  bloom: boolean;
+}
+
+export interface GradedPost {
+  /** Selects the pipeline `render` draws (no compile: every variant is built by `renderAll`). */
+  set(flags: PostFlags): void;
+  render(): void;
+  /** Draws every variant once, for `warmUp`: all their pipelines compile behind the loading screen. */
+  renderAll(): void;
+}
+
+function withAo(color: THREE.Node<'vec4'>, depth: THREE.Node, camera: THREE.Camera): THREE.Node<'vec4'> {
+  const g = ao(depth, null as unknown as THREE.Node, camera); // null normals: rebuilt from depth (types say non-null)
+  g.resolutionScale = 0.5;
+  return color.mul(vec4(vec3(g.getTextureNode().r), 1));
+}
+
+/** Scene -> [GTAO] -> [bloom] -> grade -> the pipeline's output transform (tone mapping / sRGB). The variants share one
+ *  scene pass; GTAO and bloom only run while the selected variant contains them. */
 export function gradedPipeline(
   renderer: THREE.WebGPURenderer,
   scene: THREE.Scene,
   camera: THREE.Camera,
   o: GradeOpts,
-): THREE.RenderPipeline {
+): GradedPost {
   const [bs, br, bt] = o.bloom ?? [0.5, 0.5, 0.92];
   const sat = o.saturation ?? 1.12;
   const corner = o.vignette ?? 0.4;
@@ -40,8 +66,26 @@ export function gradedPipeline(
     const grain = fract(sin(dot(seed, vec2(12.9898, 78.233))).mul(43758.5453));
     return vec4(max(s.mul(tint).mul(vig).add(grain.sub(0.5).mul(grainAmt)), 0), src.a);
   });
+  const list = o.variants ?? [{ ao: false, bloom: true }];
   const scenePass = pass(scene, camera, { samples: o.samples ?? 4 });
-  const color = scenePass.getTextureNode('output');
-  const glow = bloom(color, bs, br, bt);
-  return new THREE.RenderPipeline(renderer, grade(color.add(glow)));
+  const scene0 = scenePass.getTextureNode('output');
+  const lit = list.some((f) => f.ao) ? withAo(scene0, scenePass.getTextureNode('depth'), camera) : scene0;
+  const make = (f: PostFlags): THREE.RenderPipeline => {
+    const color = f.ao ? lit : scene0;
+    return new THREE.RenderPipeline(renderer, grade(f.bloom ? color.add(bloom(color, bs, br, bt)) : color));
+  };
+  const key = (f: PostFlags): string => `${f.ao ? 1 : 0}${f.bloom ? 1 : 0}`;
+  const variants = new Map(list.map((f) => [key(f), make(f)]));
+  let current = variants.get(key(list[0] as PostFlags)) as THREE.RenderPipeline;
+  return {
+    set: (f) => {
+      const p = variants.get(key(f));
+      if (!p) throw new Error(`post variant ${key(f)} was not built (GradeOpts.variants)`);
+      current = p;
+    },
+    render: () => current.render(),
+    renderAll: () => {
+      for (const p of variants.values()) p.render();
+    },
+  };
 }

@@ -67,12 +67,13 @@ export const HERO_VIEW = {
 export const BOSS_DETAIL = 0.5;
 
 /** Adaptive detail levels (packages/render autoQuality), full detail first: shadow map edge, px; forest and crowd
- *  LOD distance factor; share of the grass tufts drawn. The governor interleaves them with render-scale steps. */
+ *  LOD distance factor; share of the grass tufts drawn; post effects on (half-res GTAO, bloom). The governor
+ *  interleaves them with render-scale steps. */
 export const DETAIL = [
-  { shadowMap: 4096, lod: 1, grass: 1 },
-  { shadowMap: 2048, lod: 0.75, grass: 0.75 },
-  { shadowMap: 1024, lod: 0.5, grass: 0.5 },
-] as const satisfies readonly { shadowMap: number; lod: number; grass: number }[];
+  { shadowMap: 4096, lod: 1, grass: 1, ao: true, bloom: true },
+  { shadowMap: 2048, lod: 0.75, grass: 0.75, ao: false, bloom: true },
+  { shadowMap: 1024, lod: 0.5, grass: 0.5, ao: false, bloom: false },
+] as const satisfies readonly { shadowMap: number; lod: number; grass: number; ao: boolean; bloom: boolean }[];
 
 /** Night stage (packages/render nightStage): colours are linear RGB; the shadow box grows with zoom (camera.ts). */
 export const STAGE = {
