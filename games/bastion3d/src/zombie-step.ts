@@ -12,6 +12,7 @@ import { fDist, fNext } from './flow.ts';
 import { G, zombieSpd } from './game-state.ts';
 import { blockedCell, CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, SLIDE_SIDE } from './grid.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
+import { zombieSlope } from './slope-speed.ts';
 import { zStatusStep } from './status.ts';
 import { SOL, type Soldier } from './units.ts';
 import { zPow } from './zombie-power.ts';
@@ -85,8 +86,7 @@ function dormantStep(i: number, dt: number): void {
   if ((c >= 0 && fDist[c] < ZOMBIE.wakeFlow) || soldierNear(i)) zWake(i);
 }
 
-// one call site of move (a stunned zombie goes through walk / move too): a second site makes V8 less likely to
-// inline it into the per-zombie loop
+// one call site of move (a stunned zombie goes through walk / move too): a second makes V8 less likely to inline it
 function activeStep(i: number, dt: number, T: ZombieType): void {
   resetSteer();
   const stunned = Z.stun[i] > 0;
@@ -212,7 +212,7 @@ function attack(i: number, dt: number, T: ZombieType): void {
 function walk(i: number, dt: number, T: ZombieType): void {
   if (Z.mode[i] === ATTACK) Z.mt[i] = 0;
   Z.mode[i] = steer.idle ? IDLE : MOVE;
-  const sp = steer.idle ? 0 : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK;
+  const sp = steer.idle ? 0 : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * zombieSlope(i, steer.dx, steer.dz);
   const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (steer.dx * sp - Z.vx[i]) * a;
   Z.vz[i] += (steer.dz * sp - Z.vz[i]) * a;

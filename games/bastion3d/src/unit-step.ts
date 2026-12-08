@@ -4,14 +4,13 @@ import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
 import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { rollShot } from './combat-stats.ts';
-import { HERO } from './data/hero.ts';
 import { SETS } from './data/sets.ts';
 import { SOLDIER } from './data/units.ts';
-import { ZT, ZTYPE } from './data/zombies.ts';
+import { ZT } from './data/zombies.ts';
 import { targetable } from './detect.ts';
 import { E, EV } from './events.ts';
 import { nearestFree } from './flow.ts';
-import { G, sight, soldierSpd } from './game-state.ts';
+import { sight } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from './grid.ts';
 import { heroStep } from './hero.ts';
 import { autocastStep } from './hero-autocast.ts';
@@ -21,7 +20,9 @@ import { cleave } from './iron-skills.ts';
 import { auraShot } from './legend.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { setPieces } from './sets.ts';
+import { soldierSpeed } from './slope-speed.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
+import { dyingStep } from './soldier-infection.ts';
 import { trainStep } from './train.ts';
 import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
@@ -37,7 +38,6 @@ import {
   zNearest,
   zNearestExcept,
   zRowOf,
-  zSpawn,
 } from './zombies.ts';
 
 // module constant for the per-zombie loops (docs/rules/performance.md)
@@ -54,20 +54,6 @@ export function uUpdate(dt: number): void {
   skillStep(dt);
   autocastStep();
   trainStep(dt);
-}
-
-/** Infection: the body rises as a walker; the hero's body just vanishes (the altar revives it). */
-function dyingStep(s: Soldier, dt: number): void {
-  s.mt += dt;
-  if (s.def.hero) {
-    if (s.mt > HERO.bodyT) s.dying = false;
-    return;
-  }
-  if (s.mt <= SOLDIER.riseT) return;
-  s.dying = false;
-  zSpawn(ZTYPE.walker, s.x, s.z, true);
-  G.infected++;
-  EV.emit(E.soldierRise, s.x, 0, s.z);
 }
 
 function soldierStep(s: Soldier, dt: number): void {
@@ -124,8 +110,9 @@ function closeIn(s: Soldier, zi: number): void {
   const dz = Z.z[zi] - s.z;
   const d = hypot(dx, dz);
   s.mode = ANIM.move;
-  s.vx += ((dx / d) * s.def.spd * soldierSpd() - s.vx) * Math.min(1, SOLDIER.accel / 20);
-  s.vz += ((dz / d) * s.def.spd * soldierSpd() - s.vz) * Math.min(1, SOLDIER.accel / 20);
+  const sp = soldierSpeed(s, dx / d, dz / d);
+  s.vx += ((dx / d) * sp - s.vx) * Math.min(1, SOLDIER.accel / 20);
+  s.vz += ((dz / d) * sp - s.vz) * Math.min(1, SOLDIER.accel / 20);
   s.yaw = lerpAngle(s.yaw, Math.atan2(dx / d, dz / d), Math.min(1, SOLDIER.turn / 20));
 }
 
@@ -223,7 +210,7 @@ function followPath(s: Soldier, dt: number): void {
     s.stuck = 0;
     return;
   }
-  const sp = Math.min(s.def.spd * soldierSpd(), d * SOLDIER.brake + SOLDIER.creep);
+  const sp = Math.min(soldierSpeed(s, dx / d, dz / d), d * SOLDIER.brake + SOLDIER.creep);
   const a = Math.min(1, dt * SOLDIER.accel);
   s.vx += ((dx / d) * sp - s.vx) * a;
   s.vz += ((dz / d) * sp - s.vz) * a;
