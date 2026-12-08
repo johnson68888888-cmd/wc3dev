@@ -16,3 +16,8 @@ export function upkeepFactor(size: number): number {
   for (const t of UPKEEP.tiers) if (size > t.over) f = t.factor;
   return f;
 }
+
+/** Gold paid per economy tick for gross income `inc` and an army of `size` soldiers. */
+export function upkeepGold(inc: number, size: number): number {
+  return Math.round(inc * upkeepFactor(size));
+}
