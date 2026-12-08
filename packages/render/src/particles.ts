@@ -30,7 +30,7 @@ export interface Relief {
   readonly at: Ground;
   readonly span: { readonly lo: number; readonly hi: number };
 }
-const FLAT: Relief = { at: () => 0, span: { lo: 0, hi: 0 } };
+export const FLAT: Relief = { at: () => 0, span: { lo: 0, hi: 0 } };
 /** A `floor` at or below this means no floor: the ground is never queried. */
 const NO_FLOOR = -1e8;
 
@@ -43,7 +43,16 @@ export interface Motion {
   fadeIn?: number;
   peak?: number;
   swirl?: number;
+  /** Acceleration toward the wind, 1/s of wind speed (smoke, embers); drag caps the drift. */
+  wind?: number;
 }
+
+/** Wind velocity on the ground plane, m/s (read every step, so the caller may change it). */
+export interface WindVel {
+  readonly x: number;
+  readonly z: number;
+}
+export const CALM: WindVel = { x: 0, z: 0 };
 
 /** Pool of `n` soft round sprites in `color`; add `points.sprite` to the scene. */
 export function makePoints(n: number, color: THREE.Color, blending: THREE.Blending): Points {
@@ -179,6 +188,7 @@ function stepOne(
   o: Required<Motion>,
   t: number,
   ground: Ground,
+  wind: WindVel,
 ): void {
   ps.life[i] -= dt;
   const k = i * 3;
@@ -191,6 +201,8 @@ function stepOne(
     v[k] += Math.sin(t * 2 + ph) * dt * o.swirl;
     v[k + 2] += Math.cos(t * 1.7 + ph) * dt * o.swirl;
   }
+  v[k] += wind.x * o.wind * dt;
+  v[k + 2] += wind.z * o.wind * dt;
   v[k + 1] -= o.grav * dt;
   v[k] *= dr;
   v[k + 1] *= dr;
@@ -226,7 +238,14 @@ function removeRow(ps: Points, i: number): void {
 
 /** Advances every live particle, drops the dead; draws and uploads the live rows only. `t` = seconds (swirl phase).
  *  No allocations. */
-export function stepPoints(ps: Points, dt: number, o: Required<Motion>, t: number, relief: Relief = FLAT): void {
+export function stepPoints(
+  ps: Points,
+  dt: number,
+  o: Required<Motion>,
+  t: number,
+  relief: Relief = FLAT,
+  wind: WindVel = CALM,
+): void {
   if (!ps.live && !ps.sprite.visible) return;
   const dr = Math.exp(-o.drag * dt);
   const top = o.floor > NO_FLOOR ? o.floor + relief.span.hi : Number.NEGATIVE_INFINITY;
@@ -234,7 +253,7 @@ export function stepPoints(ps: Points, dt: number, o: Required<Motion>, t: numbe
   let i = 0;
   while (i < ps.live) {
     if (ps.life[i] <= 0) removeRow(ps, i);
-    else stepOne(ps, i++, dt, dr, top, o, t, ground);
+    else stepOne(ps, i++, dt, dr, top, o, t, ground, wind);
   }
   const n = ps.live;
   ps.sprite.count = n;
@@ -252,35 +271,6 @@ export const motion = (m: Motion): Required<Motion> => ({
   fadeIn: 0.1,
   peak: 1,
   swirl: 0,
+  wind: 0,
   ...m,
 });
-
-/** One pool of a `pointPools` table: size, colour (may exceed 1 for bloom), blending and motion. */
-export interface PoolDef {
-  n: number;
-  color: readonly [number, number, number];
-  blending: THREE.Blending;
-  motion: Motion;
-}
-
-/** A game's particle pools, built from one table: add `group` to the scene, `step(dt, t)` each frame; particles stop
- *  on `relief` (flat ground at 0 if absent). */
-export interface PointPools<K extends string> {
-  readonly pools: Record<K, Points>;
-  readonly group: THREE.Group;
-  step(dt: number, t: number): void;
-}
-
-export function pointPools<K extends string>(defs: Readonly<Record<K, PoolDef>>, relief: Relief = FLAT): PointPools<K> {
-  const group = new THREE.Group();
-  const list = (Object.entries(defs) as [K, PoolDef][]).map(([k, d]) => {
-    const ps = makePoints(d.n, new THREE.Color(...d.color), d.blending);
-    group.add(ps.sprite);
-    return [k, ps, motion(d.motion)] as const;
-  });
-  const pools = Object.fromEntries(list.map(([k, ps]) => [k, ps])) as Record<K, Points>;
-  const step = (dt: number, t: number): void => {
-    for (const [, ps, o] of list) stepPoints(ps, dt, o, t, relief);
-  };
-  return { pools, group, step };
-}

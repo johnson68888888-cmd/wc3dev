@@ -4,8 +4,9 @@ import { BURSTS, EMBER, POOLS, SMOKE } from './data/fx.ts';
 import { groundY, RELIEF_SPAN } from './heights.ts';
 import { scene } from './render.ts';
 import { GU } from './uniforms.ts';
+import { wind } from './wind-state.ts';
 
-const particles = pointPools(POOLS, { at: groundY, span: RELIEF_SPAN });
+const particles = pointPools(POOLS, { at: groundY, span: RELIEF_SPAN }, wind);
 scene.add(particles.group);
 export const FX = particles.pools;
 export function stepParticles(dt: number): void {

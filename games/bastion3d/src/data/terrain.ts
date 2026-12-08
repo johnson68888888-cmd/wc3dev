@@ -61,8 +61,9 @@ export const FOREST_CELLS = {
   ringScaleRange: 0.7,
 } as const satisfies Record<string, number>;
 
-/** Wind sway: x offset sin(t × rateX + x × xByX + z × xByZ) × ampX, z offset cos(t × rateZ + x × zByX) × ampZ, m per
- *  unit of height factor; trees sway above `from` m. */
+/** Wind sway, m per unit of height factor: along the wind sin(t × rateX + x × xByX + z × xByZ) × ampX, across it
+ *  cos(t × rateZ + x × zByX) × ampZ, both × (WIND.calm + WIND.gain × strength); plus a steady lean of `lean` ×
+ *  strength along the wind. Trees sway above `treeFrom` m. */
 export interface WindLook {
   readonly rateX: number;
   readonly rateZ: number;
@@ -71,12 +72,15 @@ export interface WindLook {
   readonly zByX: number;
   readonly ampX: number;
   readonly ampZ: number;
+  readonly lean: number;
 }
 export const WIND = {
-  tree: { rateX: 1.1, rateZ: 0.9, xByX: 0.21, xByZ: 0.17, zByX: 0.13, ampX: 0.025, ampZ: 0.018 },
+  tree: { rateX: 1.1, rateZ: 0.9, xByX: 0.21, xByZ: 0.17, zByX: 0.13, ampX: 0.025, ampZ: 0.018, lean: 0.05 },
   treeFrom: 1,
-  grass: { rateX: 1.7, rateZ: 1.3, xByX: 0.3, xByZ: 0.2, zByX: 0.2, ampX: 0.09, ampZ: 0.06 },
-} as const satisfies { tree: WindLook; treeFrom: number; grass: WindLook };
+  grass: { rateX: 1.7, rateZ: 1.3, xByX: 0.3, xByZ: 0.2, zByX: 0.2, ampX: 0.09, ampZ: 0.06, lean: 0.2 },
+  calm: 0.5,
+  gain: 2,
+} as const satisfies { tree: WindLook; treeFrom: number; grass: WindLook; calm: number; gain: number };
 
 /** A felled tree's fall: `dur` s to tip over about its base (accelerating, `ease` power), at most `max` at once,
  *  its top landing `reach` m (× tree scale) from the base. */

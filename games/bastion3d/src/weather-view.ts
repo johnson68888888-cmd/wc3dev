@@ -1,6 +1,7 @@
 // Weather and biome of the map (view only, data/weather.ts): rain or snow falling around the camera target, fog
 // density, wet ground, snow cover (shader uniforms uSnow / uWet read by the ground, trees and grass), the weather's
-// sound, and lightning with thunder while it rains (only with sound on and drawing).
+// sound, the wind (wind-state.ts, shader uniforms uWindDir / uWindAmp), and lightning with thunder while it rains (only
+// with sound on and drawing).
 import { type Fall, FlashLights, weatherFall } from '@wc3dev/render';
 import { CAM } from './camera.ts';
 import { STORM, WEATHER_LOOK } from './data/weather.ts';
@@ -12,6 +13,7 @@ import { scene } from './render.ts';
 import { Snd } from './sound.ts';
 import { Storm } from './storm.ts';
 import { GU } from './uniforms.ts';
+import { wind } from './wind-state.ts';
 
 const falls = new Map<object, Fall>();
 for (const w of Object.values(WEATHER_LOOK))
@@ -37,11 +39,15 @@ export function weatherBuild(): void {
   Snd.setWeather(MAP.weather);
   storm = MAP.weather === 'rain' ? new Storm(MAP.seed) : null;
   flicker = 0;
+  wind.reset(MAP.seed, MAP.weather);
   nightSnap();
 }
 
 /** Per frame (real time dt): the falling box follows the camera target; lightning and thunder while it rains. */
 export function weatherStep(dt: number): void {
+  wind.step(dt);
+  GU.uWindDir.value.set(Math.cos(wind.dir), Math.sin(wind.dir));
+  GU.uWindAmp.value = wind.amp;
   const w = WEATHER_LOOK[MAP.weather];
   const f = w.fall && falls.get(w.fall);
   if (f && w.fall) f.centre.set(CAM.tx, groundY(CAM.tx, CAM.tz) + w.fall.box[1] / 2, CAM.tz);

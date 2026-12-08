@@ -1,6 +1,6 @@
 // Fire particle pools (render pointPools defs without a size): hot sparks and rising embers, shared by every game.
 import * as THREE from 'three/webgpu';
-import type { PoolDef } from '../particles.ts';
+import type { PoolDef } from '../pools.ts';
 
 type FirePool = Omit<PoolDef, 'n'>;
 
