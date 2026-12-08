@@ -77,9 +77,37 @@ Camera extremes, 3000-zombie siege and the opening view (no siege), WebGPU, fore
   - Draw calls (≤ 181) and tris (≤ 5.4 M of 10 M) are inside the desktop budget; steps 3–5 of the 42 m siege
     (2.8–2.9 M tris) are inside the phone's 3 M, but at maxDist they are not (4.3 M).
 - Step cost is nearly flat: pixel ratio 0.85 → 0.6 (detail 2) saves 33 % (133 → 89 ms); detail 0 → 2 cuts tris by
-  39 % for 0 % of the time (133 → 133 ms). Fill rate matters little; the vertex load is the binding cost, and the
-  forest is its largest part.
+  39 % for 0 % of the time (133 → 133 ms). Fill rate matters little; geometry load is the binding cost (split per pass
+  below), and the forest is its largest part.
 - WebGPU vs WebGL 2 backend on the same GPU: within noise (±10 %), no backend advantage seen.
+
+### Per-pass split on the real iGPU (W-029, forest hidden, step 5 = ratio 0.6 / detail 2)
+
+Throwaway patches, not committed: `#notrees` (hide the forest cells), `#msaa0` (`samples: 0`), `#ts` (`trackTimestamp`
+on the renderer; `resolveTimestampsAsync('render')` works on this iGPU without a flag), `#zflat` / `#zbasic` /
+`#zstatic` (zombie material flat / unlit / no pose). Pass order = timestamp uid: moon shadow, scene (MSAA 4×), grade
+(bloom and AO are off at detail 2). `gpu-perf` now waits until no other process holds the render node: other cards'
+Chromium on the same iGPU gave 200–700 ms hitches, so the tables above (taken without that gate) may be inflated.
+Logs: `cards/logs/W-029/*.log`.
+
+| View (step 5) | shadow | scene | grade | total |
+|---|---|---|---|---|
+| Opening view, no siege | 0.4 | 13.7 (11.3 with MSAA off) | 0.3 | 14.4 ms → 16.7 ms vsync, 60 fps |
+| Siege, 3000 zombies | 0.4 | 32 → 60 over the first ≈ 25 s | 1.4–6 | 34 → 63 ms |
+
+- The cheapest step holds ≥ 30 fps in the opening view (16.7 ms HUD median). The siege does not: the scene pass is
+  95 % of GPU time, the shadow pass 1 %, post 4–10 %; GPU clock stayed at 1550 MHz (`gt_cur_freq_mhz`), so it is not
+  throttling.
+- Scene-pass toggles in the siege: MSAA off −6…−7 ms (opening view step 0: −22 ms), point lights off ≈ −5 ms, moon
+  shadow off 0 ms. Zombie material flat, unlit, or unlit + no pose: 32–51 ms vs 32–60 ms standard, no change, so the
+  crowd's vertex and fragment shaders are not the limit; hiding the 3000 zombies (or buildings, or soldiers, or boss)
+  alone leaves 21–47 ms vs 13.7 for the opening view: the cost is not additive per object class.
+- Hiding one scene child at a time (noisy, the browser crashed after ≈ 30 of 100 children): the zombie LOD groups of
+  ≈ 1.5k tris per zombie cost 12–13 ms each, one 220k-tri non-instanced mesh 7 ms, each directional light 2–4 ms.
+  Zombie tris per LOD: full ≈ 10k, far ≈ 1.5k, distant ≈ 800, farthest ≈ 200.
+- Open: the siege scene pass grows from ≈ 32 to ≈ 60 ms in the first 25 s with unchanged settings (opening view: flat).
+  MSAA is the largest single switch but samples are fixed at pass creation (WebGPU: 1 or 4), so a per-step switch
+  needs a second pass variant and would still leave the siege at ≈ 38 ms; not done.
 
 ### Where frame time goes (static, file:line)
 
