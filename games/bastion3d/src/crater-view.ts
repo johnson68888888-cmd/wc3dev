@@ -1,14 +1,13 @@
 // Crater decals: instanced ring buffer of rim ring + cracked disc left by a boss impact; fades over CRATER.life.
-import { setInstance, uploadItem, voronoiEdge } from '@wc3dev/render';
+import { uploadItem, voronoiEdge } from '@wc3dev/render';
 import { attribute, float, length, smoothstep, uv, vec2, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { CRATER, craterCount, craterSlot } from './data/crater.ts';
+import { CRATER, craterSlot } from './data/crater.ts';
+import { createDecalRing } from './decal-ring.ts';
 import { groundY } from './heights.ts';
-import { scene } from './render.ts';
 import { GU } from './uniforms.ts';
 
 const { max: MAX, life: LIFE } = CRATER;
-const born = new THREE.InstancedBufferAttribute(new Float32Array(MAX).fill(-999), 1);
 const seed = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1);
 
 function material(): THREE.MeshBasicNodeMaterial {
@@ -31,34 +30,16 @@ function material(): THREE.MeshBasicNodeMaterial {
   return m;
 }
 
-const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-geo.setAttribute('aBorn', born);
-geo.setAttribute('aSeed', seed);
-const mesh = new THREE.InstancedMesh(geo, material(), MAX);
-mesh.frustumCulled = false;
-mesh.castShadow = false;
-mesh.receiveShadow = false;
-mesh.renderOrder = 1;
-// hidden until the first crater (warmUp still compiles it), then drawn only up to the highest slot used
-mesh.visible = false;
-scene.add(mesh);
-{
-  const m = new THREE.Matrix4().makeScale(0, 0, 0);
-  for (let i = 0; i < MAX; i++) mesh.setMatrixAt(i, m);
-}
+const { stamp, reset } = createDecalRing({ max: MAX, material: material(), extraAttrs: { aSeed: seed } });
 
 let stamped = 0;
 
 /** A crater of `radius` m at (x, z); the oldest one is replaced when the pool is full. */
 export function stampCrater(x: number, z: number, radius: number): void {
   const i = craterSlot(stamped, MAX);
-  mesh.count = craterCount(++stamped, MAX);
-  mesh.visible = true;
   const d = radius * 2;
-  setInstance(mesh, i, x, groundY(x, z) + CRATER.y, z, (i * 2.399) % (Math.PI * 2), d, 1, d);
-  uploadItem(mesh.instanceMatrix, i);
-  (born.array as Float32Array)[i] = GU.uTime.value;
-  uploadItem(born, i);
+  stamp(i, x, groundY(x, z) + CRATER.y, z, (i * 2.399) % (Math.PI * 2), d, 1, d);
+  stamped++;
   (seed.array as Float32Array)[i] = (i * 0.618) % 1;
   uploadItem(seed, i);
 }
@@ -66,8 +47,5 @@ export function stampCrater(x: number, z: number, radius: number): void {
 /** Clears every crater (new game, load, replay seek end). */
 export function craterReset(): void {
   stamped = 0;
-  mesh.visible = false;
-  mesh.count = 0;
-  (born.array as Float32Array).fill(-999);
-  born.needsUpdate = true;
+  reset();
 }
