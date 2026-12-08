@@ -28,6 +28,7 @@ const prefsOpen = signal(false);
 const SWITCHES: readonly [keyof Prefs, string, string?][] = [
   ['lockMouse', '鼠标锁定在窗口内（点战场锁定，Esc 解锁），移到边缘就能滚屏', '鼠标'],
   ['shake', '镜头震动（重击、建筑倒塌、大招）', '画面'],
+  ['pauseOnBlur', '切走页面或窗口时自动暂停（回来后按暂停键继续）', '暂停'],
   ['dmgText', '伤害数字（白字，含闪避）', '伤害飘字'],
   ['critText', '暴击数字（大红字）'],
   ['hints', '首次遇到新情况时弹出说明（不挡操作，可随时关掉）', '提示'],

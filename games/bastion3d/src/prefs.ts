@@ -25,6 +25,8 @@ export interface Prefs {
   lockMouse: boolean;
   /** Camera shake on slams, ruins and big skills (off: the camera never shakes). */
   shake: boolean;
+  /** Pause the game when the tab is hidden or the window loses focus (focus-pause.ts). */
+  pauseOnBlur: boolean;
   /** Graphics preset (data/settings.ts GFX). */
   gfx: GfxKey;
   hpBars: HpBarKey;
@@ -56,6 +58,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   // scripted browsers (Playwright) start unlocked, so their absolute mouse clicks land where they aim
   lockMouse: !globalThis.navigator?.webdriver,
   shake: true,
+  pauseOnBlur: true,
   gfx: 'auto',
   hpBars: 'hurt',
   palette: 'off',
@@ -109,6 +112,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   critText: isBool,
   lockMouse: isBool,
   shake: isBool,
+  pauseOnBlur: isBool,
   gfx: oneOf(GFX),
   hpBars: oneOf(HP_BARS),
   palette: oneOf(PALETTE_MODES),
