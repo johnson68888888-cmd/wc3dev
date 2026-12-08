@@ -1,4 +1,4 @@
-// Skeletal animation tables for soldiers and zombies: walk harmonics, idle breathing, two-handed weapon poses, recoil.
+// Skeletal animation tables for soldiers: gait curves, idle breathing, two-handed weapon poses, recoil, blend rates.
 
 /** Soldier weapon style id passed in CrowdMember.b3 (`aBlend.w`) so all soldiers share one shader program. */
 export const SOL_STYLE = { crossbow: 0, rifle: 1, hero: 2 } as const;
@@ -171,6 +171,21 @@ export const SOL_RECOIL = {
   headNod: -0.06,
 } as const satisfies Record<string, number>;
 
+/** Leg gait curve parameters (gait.ts): hip swing harmonics, swing-phase knee flex, pelvis bob keeping feet planted. */
+export interface GaitTable {
+  readonly legAmp: number;
+  readonly legHarm2: number;
+  readonly legBias: number;
+  readonly kneeBase: number;
+  readonly kneeAmp1: number;
+  readonly kneePhase1: number;
+  readonly kneeAmp2: number;
+  readonly kneePhase2: number;
+  readonly kneeMin: number;
+  readonly hipBobBase: number;
+  readonly hipBobAmp: number;
+}
+
 /** Soldier walk cycle: leg swing, knee flex / heel strike, hip sway & bob, counter-swinging arm, weapon carry. */
 export const SOL_WALK = {
   legAmp: -0.46,
@@ -182,8 +197,8 @@ export const SOL_WALK = {
   kneeAmp2: 0.14,
   kneePhase2: 0.5,
   kneeMin: 0.06,
-  hipBobBase: -0.044,
-  hipBobAmp: 0.044,
+  hipBobBase: -0.055,
+  hipBobAmp: 0.059,
   hipSway: 0.022,
   leanBase: 0.1,
   leanBob: 0.022,
@@ -204,20 +219,4 @@ export const SOL_WALK = {
   wpnX: -0.268,
   wpnY: -0.119,
   wpnZ: -0.096,
-} as const satisfies Record<string, number>;
-
-/** Zombie / runner knee and elbow bend tuning layered onto their shambling / sprinting gaits. */
-export const ZOMBIE_POSE = {
-  walkKneeBase: 0.28,
-  walkKneeAmp: 0.32,
-  walkElbow: -0.42,
-  walkBob: 0.028,
-  runKneeBase: 0.52,
-  runKneeAmp: 0.58,
-  runElbow: -0.85,
-  runBob: 0.045,
-  atkElbow: -0.55,
-  atkKnee: 0.25,
-  idleElbow: -0.35,
-  idleKnee: 0.14,
 } as const satisfies Record<string, number>;

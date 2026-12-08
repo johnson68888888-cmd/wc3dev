@@ -1,18 +1,14 @@
-// Crowd material (TSL): GPU skeletal gaits (soldiers + zombies with elbow/knee bend) and multi-surface PBR shading.
+// Crowd material (TSL): soldier / zombie GPU gaits (soldier-pose.ts, zombie-pose.ts) and multi-surface PBR shading.
 
-import { crowdPosition, type PoseAngles } from '@wc3dev/figure';
+import { crowdPosition } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
 import { bumpNormal, fbm, opaque, snoise, sstep, uRgb } from '@wc3dev/render';
 import {
   abs,
   attribute,
   clamp,
-  cos,
   dot,
   float,
-  fract,
-  If,
-  max,
   mix,
   positionGeometry,
   positionViewDirection,
@@ -24,11 +20,9 @@ import {
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { ANIM } from './anim-mode.ts';
-import { ZOMBIE_POSE } from './data/pose.ts';
-import { CORPSE_SINK } from './data/view.ts';
 import { soldierPose } from './soldier-pose.ts';
 import { GU } from './uniforms.ts';
+import { zombiePose } from './zombie-pose.ts';
 
 type F = THREE.Node<'float'>;
 type Rgb = readonly [number, number, number];
@@ -51,106 +45,6 @@ export interface CrowdMatOpts {
   eye?: Rgb;
   /** emissive hit flash colour, scaled by the instance's aBlend.x (0..1); zombies only (soldiers use aBlend) */
   flash?: Rgb;
-}
-
-function zombieWalk(A: PoseAngles, runner: boolean, ph: F, vr: F): void {
-  const ZP = ZOMBIE_POSE;
-  const s = sin(ph);
-  const c = cos(ph);
-  const c2 = cos(ph.mul(2));
-  if (runner) {
-    A.legL.assign(s.mul(-0.9));
-    A.legR.assign(s.mul(0.9));
-    A.kneeL.assign(max(float(0.08), float(ZP.runKneeBase).add(c.mul(ZP.runKneeAmp))));
-    A.kneeR.assign(max(float(0.08), float(ZP.runKneeBase).sub(c.mul(ZP.runKneeAmp))));
-    A.armL.assign(s.mul(0.7).sub(1.2));
-    A.armR.assign(s.mul(-0.7).sub(1.2));
-    A.elbowL.assign(ZP.runElbow);
-    A.elbowR.assign(ZP.runElbow);
-    A.lean.assign(0.52);
-    A.roll.assign(s.mul(0.06));
-    A.twist.assign(s.mul(0.18));
-    A.headX.assign(-0.32);
-    A.hipY.assign(c2.mul(ZP.runBob).sub(ZP.runBob));
-    return;
-  }
-  A.legL.assign(s.mul(-0.56));
-  A.legR.assign(s.mul(0.56));
-  A.kneeL.assign(max(float(0.08), float(ZP.walkKneeBase).add(c.mul(ZP.walkKneeAmp))));
-  A.kneeR.assign(max(float(0.08), float(ZP.walkKneeBase).sub(c.mul(ZP.walkKneeAmp))));
-  A.armL.assign(
-    sin(ph.mul(0.5).add(vr.mul(6)))
-      .mul(0.2)
-      .sub(1.15),
-  );
-  A.armR.assign(
-    sin(ph.mul(0.5).add(1.7).add(vr.mul(6)))
-      .mul(0.2)
-      .sub(1.0),
-  );
-  A.elbowL.assign(ZP.walkElbow);
-  A.elbowR.assign(ZP.walkElbow - 0.12);
-  A.armLz.assign(0.12);
-  A.armRz.assign(-0.12);
-  A.lean.assign(c2.mul(0.06).add(0.24));
-  A.roll.assign(s.mul(0.11));
-  A.headX.assign(
-    sin(ph.mul(0.37).add(vr.mul(9)))
-      .mul(0.15)
-      .add(0.24),
-  );
-  A.hipY.assign(c2.mul(ZP.walkBob).sub(ZP.walkBob));
-}
-
-function zombieAttack(A: PoseAngles, atk: F, mt: F, vr: F): void {
-  const ZP = ZOMBIE_POSE;
-  const u = fract(mt.div(atk).add(vr));
-  const up = smoothstep(0, 0.45, u);
-  const dn = smoothstep(0.45, 0.6, u);
-  const a = mix(mix(-1.1, -2.4, up), -0.45, dn);
-  A.armL.assign(a);
-  A.armR.assign(a.add(0.15));
-  A.elbowL.assign(ZP.atkElbow);
-  A.elbowR.assign(ZP.atkElbow);
-  A.lean.assign(
-    float(0.18)
-      .sub(up.mul(0.2))
-      .add(dn.mul(0.6))
-      .sub(smoothstep(0.7, 1, u).mul(0.4)),
-  );
-  A.headX.assign(dn.mul(0.25));
-  A.legL.assign(-0.2);
-  A.legR.assign(0.22);
-  A.kneeL.assign(ZP.atkKnee);
-  A.kneeR.assign(ZP.atkKnee);
-}
-
-function zombieDie(A: PoseAngles, mt: F): void {
-  const f = clamp(mt.mul(2.2), 0, 1);
-  A.fall.assign(f.mul(f).mul(-1.5));
-  A.armL.assign(f.mul(-2.3));
-  A.armR.assign(f.mul(-2.0));
-  A.elbowL.assign(f.mul(-0.45));
-  A.elbowR.assign(f.mul(-0.55));
-  A.legL.assign(f.mul(0.25));
-  A.kneeL.assign(f.mul(0.35));
-  A.kneeR.assign(f.mul(0.45));
-  A.headX.assign(f.mul(-0.4));
-  A.sink.assign(max(mt.sub(CORPSE_SINK.after), 0).mul(CORPSE_SINK.crowd));
-}
-
-function zombieIdle(A: PoseAngles, vr: F): void {
-  const ZP = ZOMBIE_POSE;
-  const t = GU.uTime.add(vr.mul(20));
-  A.lean.assign(sin(t.mul(1.1)).mul(0.05).add(0.4));
-  A.headX.assign(sin(t.mul(0.7)).mul(0.12).add(0.55));
-  A.armL.assign(sin(t.mul(0.9)).mul(0.1));
-  A.armR.assign(sin(t.mul(0.8).add(1)).mul(0.1));
-  A.elbowL.assign(ZP.idleElbow);
-  A.elbowR.assign(ZP.idleElbow);
-  A.kneeL.assign(ZP.idleKnee);
-  A.kneeR.assign(ZP.idleKnee);
-  A.roll.assign(sin(t.mul(0.5)).mul(0.07));
 }
 
 /** Surface shading nodes driven by `aSkin`: 0 cloth, 1 skin (+ veins), 2 emissive glow, 3 PBR metal, 4 leather/wood. */
@@ -207,11 +101,7 @@ export function crowdMat(o: CrowdMatOpts): THREE.MeshStandardNodeMaterial {
       soldierPose(A, anim);
       return;
     }
-    const { ph, mode, mt, vr } = anim;
-    If(mode.lessThan(ANIM.move + 0.5), () => zombieWalk(A, o.kind === 'runner', ph, vr))
-      .ElseIf(mode.lessThan(ANIM.attack + 0.5), () => zombieAttack(A, atk, mt, vr))
-      .ElseIf(mode.lessThan(ANIM.die + 0.5), () => zombieDie(A, mt))
-      .Else(() => zombieIdle(A, vr));
+    zombiePose(A, anim, o.kind === 'runner', atk);
   });
   applyShading(m, o);
   return m;

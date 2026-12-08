@@ -5,6 +5,7 @@ import type * as THREE from 'three/webgpu';
 import { ANIM } from './anim-mode.ts';
 import { SOL_AIM_POSE, SOL_IDLE_MOTION, SOL_IDLE_POSE, SOL_RECOIL, SOL_WALK, type WeaponPose } from './data/pose.ts';
 import { CORPSE_SINK } from './data/view.ts';
+import { gaitBob, gaitKnee, gaitLeg } from './gait.ts';
 import { GU } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;
@@ -58,20 +59,6 @@ function soldierIdle(vr: F, rifle: F): PoseRec {
   };
 }
 
-const legSwing = (p: F): F =>
-  sin(p)
-    .mul(SOL_WALK.legAmp)
-    .add(cos(p.mul(2)).mul(SOL_WALK.legHarm2))
-    .add(SOL_WALK.legBias);
-
-const kneeBend = (p: F): F =>
-  max(
-    float(SOL_WALK.kneeMin),
-    float(SOL_WALK.kneeBase)
-      .add(cos(p.add(SOL_WALK.kneePhase1)).mul(SOL_WALK.kneeAmp1))
-      .add(cos(p.mul(2).add(SOL_WALK.kneePhase2)).mul(SOL_WALK.kneeAmp2)),
-  );
-
 /** Soldier walk cycle: swing-leg knee flex, heel strike, hip sway & bob, counter-swinging left arm, natural carry. */
 function soldierWalk(ph: F): PoseRec {
   const W = SOL_WALK;
@@ -83,12 +70,12 @@ function soldierWalk(ph: F): PoseRec {
   const armLSwing = s.mul(W.armLAmp);
   const fwdL = max(Z, s.negate());
   return {
-    legL: legSwing(ph),
-    legR: legSwing(pR),
+    legL: gaitLeg(ph, SOL_WALK),
+    legR: gaitLeg(pR, SOL_WALK),
     legLz: float(0.02),
     legRz: float(-0.02),
-    kneeL: kneeBend(ph),
-    kneeR: kneeBend(pR),
+    kneeL: gaitKnee(ph, SOL_WALK),
+    kneeR: gaitKnee(pR, SOL_WALK),
     armL: armLSwing.add(W.armLBias),
     armR: s.mul(W.armRAmp).add(W.armRBase),
     armLy: Z,
@@ -107,7 +94,7 @@ function soldierWalk(ph: F): PoseRec {
     headX: float(-0.05),
     headY: twist.mul(-W.headCounter),
     hipX: s.mul(W.hipSway),
-    hipY: float(W.hipBobBase).add(c2.mul(W.hipBobAmp)),
+    hipY: gaitBob(ph, W),
     fall: Z,
     sink: Z,
   };
