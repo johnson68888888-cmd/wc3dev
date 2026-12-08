@@ -1,13 +1,15 @@
-// In-game menu (Esc with nothing to cancel): pauses the sim; continue, save, load, save replay, settings, restart,
-// main menu.
+// In-game menu (Esc with nothing to cancel): pauses the sim; continue, save, load, save replay, screenshot, fullscreen,
+// settings, restart, main menu.
 import type { JSX } from 'preact';
+import { screenshot, screenshotName, toggleFullscreen } from '../capture.ts';
 import { G } from '../game-state.ts';
+import { canvas, post } from '../render.ts';
 import { offerContinue, saveReplay, startGame } from '../session.ts';
 import { focusGame, setSpeed } from './actions.ts';
 import { SaveSlotList } from './save-slots.tsx';
 import { SettingsPane } from './settings.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
-import { gameMenu, menuOpen, SESSION } from './state.ts';
+import { gameMenu, menuOpen, msg, SESSION } from './state.ts';
 
 /** the sim speed the menu found (0 if the player had paused), restored by 继续 */
 let resumeSpeed = 1;
@@ -47,6 +49,11 @@ function toMainMenu(): void {
   menuOpen.value = true;
 }
 
+async function takeScreenshot(): Promise<void> {
+  const ok = await screenshot(canvas, () => post.render(), screenshotName(G.seed, G.wave));
+  msg(ok ? '截图已保存' : '截图失败', ok ? 'good' : 'bad');
+}
+
 function MainPage(): JSX.Element {
   return (
     <>
@@ -60,6 +67,12 @@ function MainPage(): JSX.Element {
       </button>
       <button type="button" class="bev wide" data-act="replay" onClick={saveReplay}>
         保存回放
+      </button>
+      <button type="button" class="bev wide" data-act="screenshot" onClick={() => void takeScreenshot()}>
+        截图
+      </button>
+      <button type="button" class="bev wide" data-act="fullscreen" onClick={() => void toggleFullscreen()}>
+        全屏 / 退出全屏
       </button>
       <button type="button" class="bev wide" data-act="settings" onClick={() => (gameMenu.value = 'settings')}>
         设置
