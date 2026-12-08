@@ -5,7 +5,7 @@ import { fbm3, hypot, rng, smooth } from '@wc3dev/core';
 import { each4, labelPatches, someAround } from '@wc3dev/rts/sim';
 import { RELIEF as R } from './data/map.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock, gHeight, gLevel, MAP, N, NN } from './grid.ts';
-import { inland } from './waters.ts';
+import { inlandCell } from './waters.ts';
 
 /** Lays out cliff levels (all 0 on a flat map); the sea's shore stays low. */
 export function genLevels(): void {
@@ -17,7 +17,7 @@ export function genLevels(): void {
     const x = cellX(c);
     const z = cellZ(c);
     const camp = 1 - smooth(R.campR - R.campFade, R.campR, hypot(x, z));
-    const sea = 1 - smooth(0, R.campFade, inland(x, z));
+    const sea = 1 - smooth(0, R.campFade, inlandCell(c));
     const n = fbm3((x + ox) * R.freq, 2, (z + oz) * R.freq, R.octaves) - R.campDrop * Math.max(camp, sea);
     gLevel[c] = n > R.t2 ? 2 : n > R.t1 ? 1 : 0;
   }

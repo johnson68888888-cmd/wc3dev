@@ -6,7 +6,7 @@ import { WATER_GEN as W } from './data/map.ts';
 import { CELL, cellX, cellZ, gBlock, gHeight, gLevel, HALF, MAP, N, NN } from './grid.ts';
 
 /** The sea of the map on the grid: its side (DIRS4 index, -1 without a sea) and the patch of its shore noise. */
-const SEA = { side: -1, o: 0 };
+const SEA = { side: -1, o: 0, shore: new Float64Array(0) };
 
 /** Picks the sea side for the map's seed (call after allocGrid, before inland). */
 export function seaPlan(): void {
@@ -15,6 +15,21 @@ export function seaPlan(): void {
   const r = rng(MAP.seed + 0x5ea);
   SEA.side = Math.floor(r() * 4);
   SEA.o = r() * 512;
+  const d = DIRS4[SEA.side];
+  SEA.shore = new Float64Array(N);
+  for (let i = 0; i < N; i++) SEA.shore[i] = shoreAt(d[0] !== 0 ? -cellX(i) * d[0] : cellX(i) * d[1]);
+}
+
+/** Shore position (metres along the sea's axis) at `perp` metres along the shore. */
+const shoreAt = (perp: number): number => HALF - W.seaFrom * N + W.seaWobble * fbm3(perp * W.seaFreq + SEA.o, 5, 0, 2);
+
+/** `inland` at the centre of cell `c`, from the per-line shore table. */
+export function inlandCell(c: number): number {
+  const d = DIRS4[SEA.side];
+  if (!d) return Number.POSITIVE_INFINITY;
+  const x = cellX(c);
+  const z = cellZ(c);
+  return SEA.shore[d[0] !== 0 ? (c / N) | 0 : c % N] - (x * d[0] + z * d[1]);
 }
 
 /** Metres from (x, z) inland to the sea shore: below 0 in the sea, +Infinity without a sea. */
@@ -23,13 +38,12 @@ export function inland(x: number, z: number): number {
   if (!d) return Number.POSITIVE_INFINITY;
   const along = x * d[0] + z * d[1];
   const perp = x * d[1] - z * d[0];
-  const shore = HALF - W.seaFrom * N + W.seaWobble * fbm3(perp * W.seaFreq + SEA.o, 5, 0, 2);
-  return shore - along;
+  return shoreAt(perp) - along;
 }
 
 /** Floods the sea and the lakes (low ground only), then sinks their beds. */
 export function genWater(): void {
-  for (let c = 0; c < NN; c++) if (inland(cellX(c), cellZ(c)) < 0) gBlock[c] = CELL.water;
+  for (let c = 0; c < NN; c++) if (inlandCell(c) < 0) gBlock[c] = CELL.water;
   if (MAP.water === 'lakes') lakes();
   beds();
 }
