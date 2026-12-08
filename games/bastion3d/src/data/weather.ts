@@ -60,12 +60,13 @@ export const DAY_LOOK = {
   fogColor: [0.075, 0.085, 0.1],
 } as const;
 /** Night (data/night.ts) look, eased in and out at `rate` per s: lights × moon / fill, fog density × fog, fog and
- *  sky tint toward fogColor (linear RGB). Items on the ground glint: `glint.n` sparks every `glint.every` s. */
+ *  sky tint toward fogColor (linear RGB). Items on the ground glint: `glint.n` sparks every `glint.every` s,
+ *  only for drops within `glint.seenR` m of the view and at most `glint.cap` per tick. */
 export const NIGHT_LOOK = {
   rate: 0.6,
   moon: 0.3,
   fill: 0.45,
   fog: 2.2,
   fogColor: [0.045, 0.012, 0.014],
-  glint: { every: 0.3, n: 3, spd: 1.6, y: 0.9 },
+  glint: { every: 0.3, n: 3, spd: 1.6, y: 0.9, seenR: 3, cap: 24 },
 } as const;
