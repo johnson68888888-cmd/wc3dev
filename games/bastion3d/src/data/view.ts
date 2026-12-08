@@ -207,11 +207,11 @@ export const SHADOW_BOX = { perDist: 0.95, min: 22, max: 80, step: 2 } as const;
 export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
 /** HUD: live parts re-render every `refreshS` s; the minimap canvas is `miniPx` square; at most `msgMax` messages,
  *  each shown `msgShowMs` then fading for `msgFadeMs`, the deny sound of one refusal reason not repeating within
- *  `errSoundMs`, and the last `msgLogMax` kept in the message log; tooltips
- *  keep `tipRoom` px at the right edge (#tip's max-width in style/bottom.css + a margin), sit `tipGap` px from their
- *  element or `tipCursor` px from the pointer; a group key pressed twice within `groupJumpMs` moves the camera to
- *  the group.
- *  `miniPx` and `tipRoom` must agree with the stylesheet (hud/layout.test.ts). */
+ *  `errSoundMs`, and the last `msgLogMax` kept in the message log; tooltips sit `tipGap` px from their element and
+ *  the screen edges or `tipCursor` px from the pointer, show after hovering `tipDelayMs` (at once within `tipWarmMs`
+ *  of the last one hiding) or a touch held `tipHoldMs`; a group key pressed twice within `groupJumpMs` moves the
+ *  camera to the group.
+ *  `miniPx` must agree with the stylesheet (hud/layout.test.ts). */
 export const HUD = {
   refreshS: 0.15,
   miniPx: 176,
@@ -220,9 +220,11 @@ export const HUD = {
   msgShowMs: 4500,
   msgFadeMs: 700,
   errSoundMs: 600,
-  tipRoom: 270,
   tipGap: 8,
   tipCursor: 18,
+  tipDelayMs: 300,
+  tipWarmMs: 400,
+  tipHoldMs: 450,
   groupJumpMs: 400,
 } as const;
 /** Floating combat text: at most `max` labels at once (the oldest is reused), each rising `rise` m/s for `life` s

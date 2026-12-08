@@ -15,6 +15,7 @@ import { Icon, type IconName } from './icons/icon.tsx';
 import { MsgLogButton } from './msg-log.tsx';
 import { Settings } from './settings.tsx';
 import { pressed, SESSION, tick } from './state.ts';
+import { type TipContent, tipHandlers } from './tooltip.tsx';
 
 /** m:ss, rounded up */
 function clock(seconds: number): string {
@@ -39,6 +40,10 @@ function waveChip(): { label: string; value: string; alarm: boolean } {
   };
 }
 
+const tipOf = (title: string, hotkey?: string, line?: string) => (): TipContent => ({
+  rich: { title, hotkey, lines: line ? [line] : [] },
+});
+
 const then = (f: () => void) => () => {
   f();
   focusGame();
@@ -55,7 +60,7 @@ function Res(p: {
 }): JSX.Element {
   // a new key remounts the counter, which replays the blink
   return (
-    <div key={p.flash} class={p.flash ? 'res res-short' : 'res'} id={p.id} title={p.label}>
+    <div key={p.flash} class={p.flash ? 'res res-short' : 'res'} id={p.id} {...tipHandlers(tipOf(p.label))}>
       <Icon name={p.icon} />
       <b class="num">{p.value}</b>
       {p.inc !== undefined && <small class="num">+{p.inc}</small>}
@@ -98,7 +103,11 @@ function WavePlaque(): JSX.Element {
     <div class={w.alarm ? 'plaque frame alarm' : 'plaque frame'} id="c-wave">
       <small>{w.label}</small>
       <b class="num">{w.value}</b>
-      <small id="c-phase" class={G.night ? 'phase night' : 'phase'} title={PHASE_TIP}>
+      <small
+        id="c-phase"
+        class={G.night ? 'phase night' : 'phase'}
+        {...tipHandlers(tipOf(G.night ? '夜晚' : '白天', undefined, PHASE_TIP))}
+      >
         {G.night ? '夜晚' : '白天'}
       </small>
     </div>
@@ -112,7 +121,7 @@ function Controls(): JSX.Element {
         <button
           type="button"
           class="bev"
-          title={`暂停（${hotkey('pause')}）`}
+          {...tipHandlers(tipOf('暂停', hotkey('pause')))}
           aria-pressed={pressed(SESSION.speed === 0)}
           onClick={then(() => setSpeed(0))}
         >
@@ -123,7 +132,7 @@ function Controls(): JSX.Element {
             type="button"
             class="bev"
             key={s}
-            title={`${hotkey('speedDown')} / ${hotkey('speedUp')} 调速`}
+            {...tipHandlers(tipOf('调速', `${hotkey('speedDown')} / ${hotkey('speedUp')}`))}
             aria-pressed={pressed(SESSION.speed === s)}
             onClick={then(() => setSpeed(s))}
           >
@@ -136,7 +145,13 @@ function Controls(): JSX.Element {
       </button>
       <MsgLogButton />
       <Settings />
-      <button type="button" class="tbtn bev" data-act="menu" title="游戏菜单（Esc）" onClick={openGameMenu}>
+      <button
+        type="button"
+        class="tbtn bev"
+        data-act="menu"
+        {...tipHandlers(tipOf('游戏菜单', 'Esc'))}
+        onClick={openGameMenu}
+      >
         菜单
       </button>
     </div>

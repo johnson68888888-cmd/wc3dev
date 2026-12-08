@@ -19,8 +19,9 @@ import { Icon } from './icons/icon.tsx';
 import { cancelDrag, consumeDragClick, slotDown, slotMove, slotUp } from './inv-drag.ts';
 import { Act, HpLine, Portrait, StatRows } from './parts.tsx';
 import { skillTip } from './skill-text.ts';
-import { forgeMode, heldItem, hideTip, type ItemTip, showTip } from './state.ts';
+import { forgeMode, heldItem, type ItemTip } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
+import { hideTip, showTip } from './tooltip.tsx';
 
 const carriedName = (it: Carried): string => (typeof it === 'string' ? IDEF[it].name : gearName(it));
 

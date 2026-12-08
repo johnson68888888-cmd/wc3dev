@@ -14,7 +14,8 @@ import { gBlock, HALF, N, terrData } from './grid.ts';
 import { groundY } from './heights.ts';
 import { refuse } from './hud/deny.ts';
 import { showPlaceTip } from './hud/place-tip.tsx';
-import { buildMenu, hideTip, refresh, SESSION } from './hud/state.ts';
+import { buildMenu, refresh, SESSION } from './hud/state.ts';
+import { hideTip } from './hud/tooltip.tsx';
 import { selectNone } from './picking.ts';
 import {
   cellFree,

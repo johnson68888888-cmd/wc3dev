@@ -3,7 +3,8 @@
 import { input } from './camera.ts';
 import { type Drop, G } from './game-state.ts';
 import { compareTarget, gearTip } from './hud/gear-text.ts';
-import { aim, hideTip, moveTip, SESSION, type TipState, tip } from './hud/state.ts';
+import { aim, SESSION, type TipState, tip } from './hud/state.ts';
+import { hideTip, moveTip } from './hud/tooltip.tsx';
 import { LOOT_SHOW } from './loot-view.ts';
 import { dropAt } from './picking.ts';
 import { carryCheck } from './pickup.ts';

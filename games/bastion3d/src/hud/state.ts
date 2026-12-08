@@ -1,7 +1,7 @@
 // HUD state: signals the game writes and the Preact HUD reads, plus messages and the tooltip.
 import { signal } from '@preact/signals';
 import type { PointOrder } from '@wc3dev/rts/sim';
-import type { ComponentChildren } from 'preact';
+import type { Cost } from '../data/buildings.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import type { SkillKey } from '../data/skills.ts';
 import { HUD } from '../data/view.ts';
@@ -131,7 +131,7 @@ export interface TipDelta {
   good: boolean;
 }
 /** An item tip: title in its look's colour ('q0'–'q4', 'set'), icon, subtitle (quality, base, item level), lines, and
- *  the compare block against carried gear of the same kind. Built by gear-text.ts, drawn by overlays.tsx. */
+ *  the compare block against carried gear of the same kind. Built by gear-text.ts, drawn by tooltip.tsx. */
 export interface ItemTip {
   title: string;
   look: string;
@@ -141,29 +141,15 @@ export interface ItemTip {
   vs: { name: string; rows: readonly TipDelta[] } | null;
 }
 
-/** body or item: what it shows; anchor: show above this rect; null: the caller moves it with moveTip every frame. */
-export type TipState = { body?: ComponentChildren; item?: ItemTip; anchor: DOMRect | null };
+/** A plain tip: title with its hotkey, cost row, missing requirement (red), then description lines. */
+export interface RichTip {
+  title: string;
+  hotkey?: string;
+  cost?: Cost;
+  need?: string;
+  lines?: readonly string[];
+}
+/** rich or item: what it shows; anchor: show by this rect; null: the caller moves it with moveTip every frame.
+ *  Shown and placed by hud/tooltip.tsx. */
+export type TipState = { rich?: RichTip; item?: ItemTip; anchor: DOMRect | null };
 export const tip = signal<TipState | null>(null);
-export function hideTip(): void {
-  tip.value = null;
-}
-/** Shows a tip above the hovered element; mouse only (touch has no hover). */
-export function showTip(t: Omit<TipState, 'anchor'>, e: PointerEvent): void {
-  if (e.pointerType !== 'mouse') return;
-  tip.value = { ...t, anchor: (e.currentTarget as HTMLElement).getBoundingClientRect() };
-}
-
-const tipPos = { el: null as HTMLElement | null, x: Number.NaN, y: Number.NaN };
-export function tipElement(el: HTMLElement | null): void {
-  tipPos.el = el;
-  tipPos.x = tipPos.y = Number.NaN;
-}
-/** Puts the tooltip next to the pointer; writes styles only when the position changed. */
-export function moveTip(px: number, py: number): void {
-  const el = tipPos.el;
-  if (!el || (px === tipPos.x && py === tipPos.y)) return;
-  tipPos.x = px;
-  tipPos.y = py;
-  el.style.left = `${Math.min(innerWidth - HUD.tipRoom, px + HUD.tipCursor)}px`;
-  el.style.top = `${py + HUD.tipCursor}px`;
-}
