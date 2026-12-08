@@ -157,4 +157,18 @@ export const PRESENT = {
   riseMsgGap: 6,
   wallDust: 40,
   wallSeenR: 2,
+  /** a hit this close to the screen is not an alert */
+  alertSeenR: 2,
+} as const;
+
+/** Under-attack alerts (alerts.ts): one per `gap` s per `cell` m square (cells `stride` apart in the key), at most
+ *  `max` minimap pings living `life` s and pulsing `pulse` times a second; Space jumps to one up to `recent` s old. */
+export const ALERT = {
+  gap: 8,
+  cell: 20,
+  stride: 4096,
+  max: 8,
+  life: 6,
+  pulse: 1.5,
+  recent: 20,
 } as const;

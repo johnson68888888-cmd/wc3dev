@@ -58,7 +58,7 @@ export const KEY_SLOTS: readonly KeySlot[] = [
   { action: 'camRight', n: 0, name: '镜头右移' },
   { action: 'camRotLeft', n: 0, name: '镜头左转' },
   { action: 'camRotRight', n: 0, name: '镜头右转' },
-  { action: 'home', n: 0, name: '回到指挥中心' },
+  { action: 'home', n: 0, name: '跳到最近警报 / 回到指挥中心' },
   { action: 'focusSelection', n: 0, name: '镜头对准选中' },
   { action: 'callWave', n: 0, name: '提前来袭' },
   { action: 'pause', n: 0, name: '暂停' },

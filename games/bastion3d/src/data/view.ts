@@ -273,6 +273,9 @@ export const MINIMAP = {
   lootSize: 2.6,
   soldier: '#7dff6a',
   soldierSize: 2.4,
+  /** under-attack ping: ring colour and its largest radius, px */
+  alert: '#ff3030',
+  alertR: 9,
   view: 'rgba(255,255,255,0.7)',
   viewClamp: 150,
 } as const;

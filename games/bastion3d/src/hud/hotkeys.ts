@@ -60,7 +60,7 @@ export const cameraHelp = (): string =>
     `${pan()} / 屏幕边缘 平移`,
     '滚轮缩放',
     `${hotkey('camRotLeft')}/${hotkey('camRotRight')} 旋转`,
-    `${hotkey('home')} 回到指挥中心`,
+    `${hotkey('home')} 跳到最近警报（无则回指挥中心）`,
     `${hotkey('focusSelection')} 镜头对准选中的单位`,
   ].join(' · ');
 

@@ -5,11 +5,12 @@
 // draws the line (walls) or row (other buildings) and the confirm bar builds it.
 import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
+import { newestAlert } from './alerts.ts';
 import { BLD } from './buildings.ts';
 import { CAM, camFocus, camPan, camZoomTo, groundAt, input } from './camera.ts';
 import { BUILD_ORDER } from './data/buildings.ts';
 import { CAMERA } from './data/view.ts';
-import { heroKindDef } from './game-state.ts';
+import { G, heroKindDef } from './game-state.ts';
 import { HALF } from './grid.ts';
 import {
   callWave,
@@ -192,8 +193,10 @@ input.on({
   quickSave: live(() => void quickSave()),
   quickLoad: () => void quickLoad(),
   home: live(() => {
-    const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
-    if (cc) camFocus(cc.x, cc.z);
+    const hit = newestAlert(G.time);
+    const cc = hit ? null : BLD.find((b) => b.alive && b.def.key === 'cc');
+    const to = hit ?? cc;
+    if (to) camFocus(to.x, to.z);
   }),
   focusSelection: live(focusSelection),
   move: live(() => giveOrder('move')),

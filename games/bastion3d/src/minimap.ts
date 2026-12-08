@@ -3,6 +3,7 @@
 import { TAU } from '@wc3dev/core';
 import { createInput, type Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
+import { alertPings, pingPhase } from './alerts.ts';
 import { bossIndex } from './boss.ts';
 import { BLD } from './buildings.ts';
 import { camFocus, groundAt } from './camera.ts';
@@ -77,6 +78,7 @@ export function minimapUpdate(dt: number): void {
   drawTerritory();
   drawBuildings();
   drawUnits();
+  drawAlerts();
   drawView();
 }
 
@@ -108,6 +110,17 @@ function drawUnits(): void {
   if (b < 0 || Z.state[b] === ZSTATE.dying) return;
   ctx.fillStyle = MM.boss;
   ctx.fillRect(px(Z.x[b]) - MM.bossSize / 2, px(Z.z[b]) - MM.bossSize / 2, MM.bossSize, MM.bossSize);
+}
+
+/** Under-attack pings: a ring growing from the spot, repeating while the alert lives. */
+function drawAlerts(): void {
+  ctx.strokeStyle = MM.alert;
+  ctx.lineWidth = 1.5;
+  for (const p of alertPings(G.time)) {
+    ctx.beginPath();
+    ctx.arc(px(p.x), px(p.z), MM.alertR * (0.3 + pingPhase(G.time - p.t)), 0, TAU);
+    ctx.stroke();
+  }
 }
 
 /** Uncleared neutral camps as rings, items on the ground as dots. */

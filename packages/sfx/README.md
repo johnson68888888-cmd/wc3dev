@@ -18,6 +18,7 @@ sfx.crash()          // collapsing building
 sfx.slam()           // boss ground slam
 sfx.groan()          // zombie
 sfx.horn()           // wave horn
+sfx.alert()          // under-attack ping
 sfx.roar()           // boss roar
 ```
 
