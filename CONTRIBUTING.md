@@ -31,6 +31,14 @@ AI 会话走卡片流水线，不开 PR：每张卡一个分支 `card/<卡号>`�
 （`Merge card/<卡号>`）到 main，再由部署卡推送 main，不经 PR。上面的分支 / PR / squash 规则面向人工贡献者。
 两条流程共用 main 和同一个 CI。
 
+### 远端门禁（执行机）
+
+`bash scripts/gate/remote.sh <命令>`：设了 `GATE_REMOTE=<名>=<ssh>[,…]` 时，把检出同步到最闲的执行机，在
+`scripts/gate/linux.Dockerfile` 建的镜像里跑命令（`npm run check` / `bench` / `build`），输出实时回传，退出码即命令的；
+没设或为空就原样在本机跑。执行机连不上 / 全忙时打 `REMOTE_FALLBACK` 回落本机（`GATE_REMOTE_FALLBACK=fail` 改为 rc 75）。
+执行机不装任何东西，只用 docker；依赖全走局域网缓存。Playwright e2e 仍在本机跑。其余变量见脚本文件头；
+改脚本后跑 `bash scripts/gate/remote-sched-selftest.sh`（末行 `REMOTE_SCHED_OK`）。
+
 ## 3. CI 结构
 
 | 工作流 | 何时跑 | 内容 | 耗时 |
