@@ -126,21 +126,24 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   best: isBest,
 };
 
-/** Stored prefs over the defaults; unknown keys, invalid values and broken JSON fall back to the defaults. */
-export function parsePrefs(raw: string | null): Prefs {
+/** An untrusted object over the defaults: unknown keys and invalid values fall back to the defaults. */
+export function normalizePrefs(o: unknown): Prefs {
   const p: Prefs = { ...PREF_DEFAULTS };
-  let o: unknown = null;
-  try {
-    o = raw ? JSON.parse(raw) : null;
-  } catch {
-    return p;
-  }
   if (typeof o !== 'object' || !o) return p;
   for (const k of Object.keys(p) as (keyof Prefs)[]) {
     const v = (o as Record<string, unknown>)[k];
     if (VALID[k](v)) (p as unknown as Record<string, unknown>)[k] = v;
   }
   return p;
+}
+
+/** Stored prefs over the defaults; broken JSON falls back to the defaults. */
+export function parsePrefs(raw: string | null): Prefs {
+  try {
+    return normalizePrefs(raw ? JSON.parse(raw) : null);
+  } catch {
+    return { ...PREF_DEFAULTS };
+  }
 }
 
 /** localStorage, or null where reading it throws (sandboxed iframes such as published artifacts). */
@@ -181,4 +184,10 @@ export function recordBest(m: MapSpec, diff: number, score: number): boolean {
   for (const old of keys.slice(0, Math.max(0, keys.length - BEST_MAX))) delete next[old];
   setPref('best', next);
   return true;
+}
+
+/** Swaps every pref for `p` (a settings import) and stores it. */
+export function replacePrefs(p: Prefs): void {
+  Object.assign(PREFS, p);
+  storage()?.setItem(KEY, JSON.stringify(PREFS));
 }

@@ -9,6 +9,7 @@ import { pal } from '../palette.ts';
 import { PREFS, type Prefs, setPref } from '../prefs.ts';
 import { setGfx } from '../render.ts';
 import { Snd } from '../sound.ts';
+import { BackupButtons } from './settings-backup.tsx';
 import { KeyList, stopKeyWait } from './settings-keys.tsx';
 import { pressed, refresh, tick } from './state.ts';
 
@@ -98,6 +99,15 @@ export function applyPalette(): void {
   }
 }
 
+/** Makes an imported backup's prefs take effect without a reload. */
+function applyImported(): void {
+  applyUiScale();
+  applyPalette();
+  setGfx(PREFS.gfx);
+  for (const v of VOLUMES) Snd.setVolume(v.bus, PREFS[v.pref]);
+  refresh();
+}
+
 function UiTab(): JSX.Element {
   return (
     <>
@@ -153,6 +163,8 @@ function UiTab(): JSX.Element {
       <button type="button" class="bev" data-act="reset-hints" onClick={hintsReset}>
         重置提示
       </button>
+      <h4>备份</h4>
+      <BackupButtons onImported={applyImported} />
     </>
   );
 }
