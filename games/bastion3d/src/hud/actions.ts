@@ -14,7 +14,7 @@ import { cancelPlace, place } from '../place.ts';
 import { setPref } from '../prefs.ts';
 import { canvas } from '../render.ts';
 import { damagedBuildings, repairTargets } from '../repair.ts';
-import { ccSelected, groupRecall, groupStore, sameKindBuildings, sel, selCenter } from '../selection.ts';
+import { ccSelected, groupRecall, groupStore, sameKindBuildings, sel, selCenter, subCycle } from '../selection.ts';
 import { Snd } from '../sound.ts';
 import { SOL, type Soldier } from '../units.ts';
 import { Z } from '../zombies.ts';
@@ -191,6 +191,11 @@ export function selectAllSoldiers(): void {
   selectNone();
   for (const s of SOL) if (s.alive) sel.units.add(s);
   refresh();
+}
+
+/** Tab / Shift+Tab: the next / previous kind of a mixed selection becomes the active subgroup. */
+export function cycleSubgroup(back: boolean): void {
+  if (subCycle(back ? -1 : 1)) refresh();
 }
 
 /** Camera to the selected soldiers or buildings. */

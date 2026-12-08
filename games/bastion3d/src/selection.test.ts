@@ -5,6 +5,7 @@ import { ZTYPE } from './data/zombies.ts';
 import type { ZombieId } from './ids.ts';
 import { BINDINGS } from './keymap.ts';
 import {
+  activeKey,
   groupRecall,
   groupStore,
   groups,
@@ -15,6 +16,8 @@ import {
   selCenter,
   selClear,
   selPrune,
+  subCycle,
+  subKeys,
 } from './selection.ts';
 import type { Soldier } from './units.ts';
 import { Z, zClear, zKill, zRemove, zSpawn } from './zombies.ts';
@@ -129,5 +132,46 @@ describe('a selected zombie', () => {
     zKill(0);
     expect(selPrune([], [])).toBe(true);
     expect(sel.z).toBe(null);
+  });
+});
+
+describe('active subgroup (Tab)', () => {
+  const kind = (key: string, slot: number): Soldier => ({ slot, alive: true, x: 0, z: 0, def: { key } }) as Soldier;
+  const [a1, a2, b1, c1] = [kind('a', 0), kind('a', 1), kind('b', 2), kind('c', 3)];
+  beforeEach(selClear);
+
+  test('the first kind is active; cycling wraps both ways and needs two kinds', () => {
+    select(a1, a2);
+    expect([activeKey(), subCycle(1)]).toEqual(['a', false]);
+    select(a1, b1, c1, a2);
+    expect([subKeys(), activeKey()]).toEqual([['a', 'b', 'c'], 'a']);
+    const seen = [1, 1, 1, -1].map((d) => (subCycle(d as 1 | -1), activeKey()));
+    expect(seen).toEqual(['b', 'c', 'a', 'c']);
+  });
+
+  test('resets to the first kind when the active kind dies or the selection changes', () => {
+    select(a1, b1, c1);
+    subCycle(-1);
+    expect(activeKey()).toBe('c');
+    c1.alive = false;
+    expect(activeKey()).toBe('a');
+    c1.alive = true;
+    select(b1, c1);
+    expect(activeKey()).toBe('b');
+    subCycle(1);
+    select(c1, b1, a1);
+    expect(activeKey()).toBe('c');
+    selClear();
+    expect([activeKey(), subCycle(1)]).toEqual([null, false]);
+  });
+
+  test('the building card follows the active kind', () => {
+    const [x, y] = [building(1, { key: 'x' }), building(2, { key: 'y' })];
+    selClear();
+    sel.bs.add(x);
+    sel.bs.add(y);
+    expect(mainBuilding()).toBe(x);
+    subCycle(1);
+    expect([mainBuilding(), sameKindBuildings()]).toEqual([y, [y]]);
   });
 });

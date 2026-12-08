@@ -92,6 +92,7 @@ function IdlePanel(): JSX.Element {
 
 const buildingCell = (b: Building): Cell => ({
   id: b.id,
+  def: b.def,
   icon: b.def.key,
   name: b.def.name,
   f: b.hp / b.mhp,

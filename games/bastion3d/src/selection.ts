@@ -71,7 +71,7 @@ export function groupStore(n: number, add: boolean): boolean {
 export function groupRecall(n: number): boolean {
   const g = groups[n];
   if (!g || isEmpty(g)) return false;
-  clear(sel);
+  selClear();
   for (const b of g.bs) sel.bs.add(b);
   for (const s of g.units) sel.units.add(s);
   return true;
@@ -83,11 +83,52 @@ export function groupsClear(): void {
 
 export function selClear(): void {
   clear(sel);
+  sub.kinds = '';
 }
 
-/** The building whose details and commands the HUD shows: the first selected one still standing. */
+/** Kinds in the selection, first seen first: the live buildings', else the live soldiers' (the sorts never mix). */
+export function subKeys(): string[] {
+  const out: string[] = [];
+  const add = (key: string): void => {
+    if (!out.includes(key)) out.push(key);
+  };
+  for (const b of sel.bs) if (b.alive) add(b.def.key);
+  if (!out.length) for (const s of sel.units) if (s.alive) add(s.def.key);
+  return out;
+}
+
+/** The active subgroup: `key` is the highlighted kind, `kinds` the kinds it was valid for (a change resets it). */
+const sub = { key: '', kinds: '' };
+
+/** WC3 subgroup: the kind the card, portrait and hotkeys follow while several kinds are selected (orders still go to
+ *  all). The first kind until Tab picks another; falls back to the first when the selection's kinds change (the
+ *  active kind died, a new selection). Null when nothing of ours is selected. */
+export function activeKey(): string | null {
+  const keys = subKeys();
+  const sig = keys.join();
+  if (sig !== sub.kinds || !keys.includes(sub.key)) {
+    sub.kinds = sig;
+    sub.key = keys[0] ?? '';
+  }
+  return keys.length ? sub.key : null;
+}
+
+/** Tab / Shift+Tab: the next (`dir` 1) or previous (-1) kind becomes active, wrapping. False with fewer than two. */
+export function subCycle(dir: 1 | -1): boolean {
+  const keys = subKeys();
+  if (keys.length < 2) return false;
+  const at = keys.indexOf(activeKey() ?? '');
+  sub.key = keys[(at + dir + keys.length) % keys.length];
+  return true;
+}
+
+/** Whether a soldier or building of this kind belongs to the active subgroup. */
+export const inSubgroup = (def: { key: string }): boolean => activeKey() === def.key;
+
+/** The building whose details and commands the HUD shows: the first live one of the active kind. */
 export function mainBuilding(): Building | null {
-  for (const b of sel.bs) if (b.alive) return b;
+  const k = activeKey();
+  for (const b of sel.bs) if (b.alive && b.def.key === k) return b;
   return null;
 }
 
