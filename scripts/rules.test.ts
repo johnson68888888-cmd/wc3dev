@@ -2,7 +2,8 @@
 // (three as three/webgpu), input in one place, every e2e spec in a CI group, no commented-out code, no bare state
 // codes, a sim bench per game, window written only for `__` debug handles, no clock or Math.random in sim code, view
 // code writes no sim state, exported functions declare their return type, exported names are unique per game and
-// across packages, a game's repeated colours are palette variables.
+// across packages, card prompts get the architecture and performance rules for every sim file, a game's repeated
+// colours are palette variables.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -136,6 +137,30 @@ test('sim code reads no clock and no Math.random: time is the step count, random
   const sim = new Set(simGames.flatMap((g) => [...simGraph(g)]));
   expect(sim.size).toBeGreaterThan(20);
   expect(hits(/Math\.random|Date\.now|performance\.now|new Date\(/, (f) => sim.has(f))).toEqual([]);
+});
+
+/** cardsctl's path glob (fnmatch): `*` also crosses `/`. */
+const globRe = (g: string): RegExp =>
+  new RegExp(
+    `^${g
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*+/g, '.*')
+      .replace(/\?/g, '.')}$`,
+  );
+
+test('card prompts splice architecture.md and performance.md into every sim file (.claude/cards/config.json)', () => {
+  const cfg = JSON.parse(readFileSync('.claude/cards/config.json', 'utf8')) as {
+    rules: { paths: string[]; file: string }[];
+  };
+  const sim = [...new Set(simGames.flatMap((g) => [...simGraph(g)]))];
+  expect(sim.length).toBeGreaterThan(20);
+  for (const doc of ['architecture.md', 'performance.md']) {
+    const globs = cfg.rules.filter((r) => r.file.endsWith(`/${doc}`)).flatMap((r) => r.paths.map(globRe));
+    expect(
+      sim.filter((f) => !globs.some((re) => re.test(f))),
+      `${doc}: sim files without a rule glob`,
+    ).toEqual([]);
+  }
 });
 
 /** Writes in `f` to names it imports from sim files: assignments, ++ / --, mutating calls. */
