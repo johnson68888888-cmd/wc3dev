@@ -21,6 +21,7 @@ export function nearAltar(x: number, z: number): Building | undefined {
 export function craftCheck(): string {
   const s = heroUnit();
   const M = heroKindDef().artifact;
+  if (!M) return '这位英雄没有神器';
   if (!s) return '没有英雄';
   if (G.hero.level < M.heroLv) return `英雄 ${M.heroLv} 级后才能合成`;
   if (!nearAltar(s.x, s.z)) return '英雄需要在祭坛附近';
@@ -33,10 +34,11 @@ export function craftCheck(): string {
 /** Pays and puts the artifact, at the boss drop's item level, in the first free slot. */
 export function craftApply(): void {
   const M = heroKindDef().artifact;
+  if (!M) return;
   G.mats.essence -= M.essence;
   G.gold -= M.gold;
   const slot = G.hero.items.indexOf(null);
-  G.hero.items[slot] = rollArtifact(lootLevel(LOOT_SRC.midBoss), SR.loot);
+  G.hero.items[slot] = rollArtifact(M, lootLevel(LOOT_SRC.midBoss), SR.loot);
   heroRefresh();
   EV.emit(E.artMade, G.hero.x, 0, G.hero.z, 0, slot);
 }

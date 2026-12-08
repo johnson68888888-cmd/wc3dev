@@ -2,7 +2,7 @@
 // page pays its shards once. View side: reads carried gear, never the sim's state.
 import { CODEX } from './data/codex.ts';
 import { BLOODBLADE, SOULBOX } from './data/growth.ts';
-import { HERO_KINDS, HEROES } from './data/hero.ts';
+import { HERO_KINDS, HEROES, type HeroKindDef } from './data/hero.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
 import { SET_KEYS, SETS } from './data/sets.ts';
 import { G, heroKindDef } from './game-state.ts';
@@ -15,6 +15,9 @@ export interface CodexEntry {
   name: string;
 }
 /** Codex pages: legends, set pieces, special gear. */
+/** A hero kind's artifact entry, if it has an artifact. */
+const artEntry = ({ artifact: A }: HeroKindDef): CodexEntry[] => (A ? [{ id: A.codexId, name: A.name }] : []);
+
 export const CODEX_PAGES: readonly { key: string; name: string; entries: CodexEntry[] }[] = [
   { key: 'legend', name: '传奇', entries: LEGEND_KEYS.map((k) => ({ id: `leg:${k}`, name: LEGEND[k].name })) },
   {
@@ -28,7 +31,7 @@ export const CODEX_PAGES: readonly { key: string; name: string; entries: CodexEn
     entries: [
       { id: 'blade', name: BLOODBLADE.name },
       { id: 'box', name: SOULBOX.name },
-      ...HERO_KINDS.map((k) => ({ id: HEROES[k].artifact.codexId, name: HEROES[k].artifact.name })),
+      ...HERO_KINDS.flatMap((k) => artEntry(HEROES[k])),
     ],
   },
 ];
@@ -39,7 +42,7 @@ export function codexId(g: Gear): string {
   if (g.set) return `set:${g.set}:${g.piece ?? 0}`;
   if (g.grow !== undefined) return 'blade';
   if (g.ate) return 'box';
-  return g.art ? heroKindDef().artifact.codexId : '';
+  return g.art ? (heroKindDef().artifact?.codexId ?? '') : '';
 }
 
 /** Notes every carried item's entry; a page completed for the first time pays CODEX.reward shards. Returns the pages

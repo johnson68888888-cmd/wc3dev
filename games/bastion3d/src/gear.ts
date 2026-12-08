@@ -5,6 +5,7 @@ import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, GEAR_KEYS, type GearKey, KIND_P
 import type { CurseKey } from './data/curses.ts';
 import { UPGRADE } from './data/forge.ts';
 import { BLOODBLADE, SOULBOX } from './data/growth.ts';
+import type { ArtifactDef } from './data/hero.ts';
 import { LEGEND, LEGEND_KEYS, type LegendKey } from './data/legend.ts';
 import { LOOT } from './data/loot.ts';
 import { Q, QUALITY } from './data/quality.ts';
@@ -92,9 +93,8 @@ export function rollGrowth(lv: number, r: Rng): Gear {
   return g;
 }
 
-/** The hero's kind's artifact at item level lv. */
-export function rollArtifact(lv: number, r: Rng): Gear {
-  const A = heroKindDef().artifact;
+/** Artifact A at item level lv. */
+export function rollArtifact(A: ArtifactDef, lv: number, r: Rng): Gear {
   const g = rollOn(A.base, A.q, lv, r);
   g.art = true;
   return g;
@@ -176,7 +176,7 @@ export function gearSell(g: Gear): number {
 
 /** A legend, set piece, growth item or artifact: its own name; else quality and base. */
 function ownName(g: Gear): string {
-  if (g.art) return heroKindDef().artifact.name;
+  if (g.art) return heroKindDef().artifact?.name ?? '神器';
   if (g.grow !== undefined) return `${awakened(g) ? '觉醒·' : ''}${BLOODBLADE.name}`;
   if (g.ate) return `${awakened(g) ? '觉醒·' : ''}${SOULBOX.name}`;
   if (g.leg) return LEGEND[g.leg].name;

@@ -3,7 +3,7 @@
 import type { GearKey } from './affixes.ts';
 import { MORNINGSTAR } from './artifact.ts';
 import type { SkillKey, TalentTier } from './skills.ts';
-import { TALENTS } from './skills.ts';
+import { IRON_TALENTS, TALENTS } from './skills.ts';
 import type { UnitKey } from './units.ts';
 
 export const HERO = {
@@ -26,14 +26,24 @@ export const HERO = {
   bodyT: 3,
 } as const;
 
+/** A hero kind's artifact (data/artifact.ts): what it is and what crafting it at an altar takes. */
+export interface ArtifactDef {
+  name: string;
+  codexId: string;
+  base: GearKey;
+  q: number;
+  heroLv: number;
+  essence: number;
+  gold: number;
+}
 /** One hero kind: its unit (base stats), its skills in hotkey order (the ultimate, learnt by level, among them), its
- *  talent tiers and the artifact it crafts at an altar. */
+ *  talent tiers and the artifact it crafts at an altar (none yet for some kinds). */
 export interface HeroKindDef {
   unit: UnitKey;
   skills: readonly SkillKey[];
   ult: SkillKey;
   talents: readonly TalentTier[];
-  artifact: { name: string; codexId: string; base: GearKey; q: number; heroLv: number; essence: number; gold: number };
+  artifact?: ArtifactDef;
 }
 
 /** The heroes an altar summons, by kind (one hero per game; it keeps its kind across lives). */
@@ -44,6 +54,12 @@ export const HEROES = {
     ult: 'dawn',
     talents: TALENTS,
     artifact: MORNINGSTAR,
+  },
+  iron: {
+    unit: 'iron',
+    skills: ['stomp', 'bulwark', 'mend', 'cleave', 'unbowed'],
+    ult: 'unbowed',
+    talents: IRON_TALENTS,
   },
 } as const satisfies Record<string, HeroKindDef>;
 export type HeroKind = keyof typeof HEROES;

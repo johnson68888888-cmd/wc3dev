@@ -24,6 +24,8 @@ export interface UnitDef {
   critMul?: number;
   /** odds that a zombie's blow misses (area hits such as the boss's slam can't be dodged) */
   evade?: number;
+  /** strikes the zombie in reach at once instead of firing a projectile */
+  melee?: boolean;
 }
 /** Armor's damage cut per point (WC3), for soldiers and zombies alike. */
 export const ARMOR_K = 0.06;
@@ -78,6 +80,24 @@ const TABLE = {
     crit: 0.05,
     critMul: 2,
     evade: 0.05,
+  },
+  iron: {
+    name: '铸铁守卫',
+    gold: 200,
+    wood: 60,
+    pop: 3,
+    hp: 650,
+    range: 1.6,
+    dmg: 30,
+    rate: 1.2,
+    spd: 3.4,
+    bt: 15,
+    tint: [1, 1, 1],
+    sc: 1.35,
+    hero: true,
+    melee: true,
+    armor: 5,
+    critMul: 2,
   },
 } as const satisfies Record<string, Omit<UnitDef, 'key'>>;
 export type UnitKey = keyof typeof TABLE;

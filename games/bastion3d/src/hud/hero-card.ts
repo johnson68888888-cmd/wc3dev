@@ -131,10 +131,12 @@ function forgeCmds(): Record<ShopForge, CardCmd> {
   return { salvage: cmd('salvage'), gearUp: cmd('gearUp'), reroll: cmd('reroll'), socket: cmd('socket') };
 }
 
-/** The altar's craft button: the hero's artifact, greyed while it can't be made (the tip says why). */
-export function craftCmd(): CardCmd {
+/** The altar's craft button: the hero's artifact, greyed while it can't be made (the tip says why); null for a hero
+ *  kind without one. */
+export function craftCmd(): CardCmd | null {
   const why = craftCheck();
   const M = heroKindDef().artifact;
+  if (!M) return null;
   return {
     act: 'craft',
     icon: 'scope',

@@ -1,4 +1,5 @@
-// Hero skills and talents: four learnable skills, the ultimate learnt by level, talent picks. Balance changes go here.
+// Hero skills and talents of every hero kind: four learnable skills, the ultimate learnt by level, talent picks. Balance
+// changes go here.
 
 /** How a skill is used: aimed at a point, cast at once around the hero, or always on. */
 type SkillUse = 'point' | 'self' | 'passive';
@@ -54,12 +55,46 @@ export const SKILL = {
     stun: 2,
     heal: [150, 250],
   },
+  /** damage and stun every zombie whose body is within r m of the hero (the boss takes the damage, no stun) */
+  stomp: {
+    name: '震地',
+    use: 'self',
+    learnAt: [1, 3, 5],
+    cd: [12, 11, 10],
+    r: [5, 5.5, 6],
+    dmg: [50, 80, 110],
+    stun: [1.5, 2, 2.5],
+  },
+  /** for dur s the hero takes `take` × damage, and awake zombies within r m go for the hero (taunt) */
+  bulwark: {
+    name: '盾墙',
+    use: 'self',
+    learnAt: [1, 3, 5],
+    cd: [18, 16, 14],
+    dur: [4, 5, 6],
+    take: [0.7, 0.6, 0.5],
+    r: 10,
+  },
+  /** finished buildings within r m of the living hero regain hps hp a second */
+  mend: { name: '修补光环', use: 'passive', learnAt: [1, 3, 5], r: 12, hps: [4, 8, 12] },
+  /** each melee hit of the hero also deals pct × its damage to the other zombies within r m of its target */
+  cleave: { name: '顺劈', use: 'passive', learnAt: [1, 3, 5], r: 2.5, pct: [0.3, 0.45, 0.6] },
+  /** ultimate: the hero takes no damage for dur s, and awake zombies within r m go for the hero (taunt) */
+  unbowed: {
+    name: '不屈',
+    use: 'self',
+    ult: true,
+    learnAt: [6, 10],
+    cd: [75, 60],
+    dur: [4, 6],
+    r: 14,
+  },
 } as const satisfies Record<string, SkillDef & Record<string, unknown>>;
 export type SkillKey = keyof typeof SKILL;
 /** Skill order: card, panel, event payloads (the index). */
 export const SKILL_KEYS = Object.keys(SKILL) as SkillKey[];
 /** Skills with a damage number a talent can amplify. */
-export type DmgSkill = 'pierce' | 'flare' | 'dawn';
+export type DmgSkill = 'pierce' | 'flare' | 'dawn' | 'stomp' | 'cleave';
 
 /** One talent: stat bonuses like an item's (rate multiplies seconds per shot), plus skill changes. */
 export interface TalentDef {
@@ -68,9 +103,10 @@ export interface TalentDef {
   dmg?: number;
   range?: number;
   rate?: number;
+  armor?: number;
   /** multiplies a skill's damage */
   amp?: Partial<Record<DmgSkill, number>>;
-  /** adds m to the aura radius */
+  /** adds m to the radius of the hero's aura (aura, mend) */
   auraR?: number;
   /** multiplies every skill cooldown */
   cdMul?: number;
@@ -111,6 +147,37 @@ export const TALENTS = [
     picks: [
       { name: '沉着', cdMul: 0.75 },
       { name: '致命', crit: 0.1 },
+    ],
+  },
+] as const satisfies readonly TalentTier[];
+/** The iron guard's talent tiers (data/hero.ts HEROES). */
+export const IRON_TALENTS = [
+  {
+    at: 3,
+    picks: [
+      { name: '铁壁', hp: 250 },
+      { name: '重铠', armor: 3 },
+    ],
+  },
+  {
+    at: 5,
+    picks: [
+      { name: '余震', amp: { stomp: 1.5 } },
+      { name: '裂甲', amp: { cleave: 1.5 } },
+    ],
+  },
+  {
+    at: 7,
+    picks: [
+      { name: '匠心', auraR: 6 },
+      { name: '迅击', rate: 0.8 },
+    ],
+  },
+  {
+    at: 9,
+    picks: [
+      { name: '坚守', cdMul: 0.75 },
+      { name: '重锤', dmg: 20 },
     ],
   },
 ] as const satisfies readonly TalentTier[];
