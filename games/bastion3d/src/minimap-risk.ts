@@ -1,11 +1,10 @@
-// Minimap danger layer: flammable cells (standing trees, unlit flammable buildings) downwind of burning cells in sight.
+// Minimap danger layer: standing trees downwind of burning trees in sight (embers start from and land on trees only).
 // Derived from the fire words and the wind bucket, nothing saved; the list is rebuilt only when either changes.
 
-import { BLD } from './buildings.ts';
 import { FIRE_EMBER } from './data/fire.ts';
 import { MINIMAP_FIRE } from './data/minimap-fire.ts';
 import { G } from './game-state.ts';
-import { CELL, cellX, cellZ, gBld, gBlock, gFire, gFireWords, N } from './grid.ts';
+import { CELL, cellX, cellZ, gBlock, gFire, gFireWords, N } from './grid.ts';
 import { inSight, visionVer } from './vision.ts';
 import { windAt } from './wind-sim.ts';
 
@@ -45,9 +44,11 @@ export const windBucket = (dir: number): number =>
   ((Math.round((dir / TAU) * R.buckets) % R.buckets) + R.buckets) % R.buckets;
 
 /** Fills `out` with each cell that `flammable` accepts and that lies in the cone downwind of a cell with fire[c] > 0
- *  and `seen(c)`; one entry per cell. `mark` is scratch of n*n entries. */
+ *  and `seen(c)`; one entry per cell. `words` is `fire` read four cells at a time (skips empty words); `mark` is
+ *  scratch of n*n entries. */
 export function downwindCells(
   fire: Uint8Array,
+  words: Uint32Array,
   n: number,
   bucket: number,
   seen: (c: number) => boolean,
@@ -58,16 +59,29 @@ export function downwindCells(
   const off = coneOffsets(bucket);
   mark.fill(0, 0, n * n);
   out.n = 0;
-  for (let c = 0; c < n * n; c++) {
-    if (fire[c] === 0 || !seen(c)) continue;
-    for (let k = 0; k < off.length; k += 2) {
-      const tx = (c % n) + off[k];
-      const tz = ((c / n) | 0) + off[k + 1];
-      const t = tz * n + tx;
-      if (tx < 0 || tz < 0 || tx >= n || tz >= n || mark[t] !== 0 || fire[t] !== 0 || !flammable(t)) continue;
-      mark[t] = 1;
-      push(out, t);
-    }
+  for (let w = 0; w < words.length; w++) {
+    if (words[w] === 0) continue;
+    for (let c = w << 2; c < (w << 2) + 4; c++)
+      if (fire[c] !== 0 && seen(c)) spread(c, off, fire, n, flammable, mark, out);
+  }
+}
+
+function spread(
+  c: number,
+  off: Int16Array,
+  fire: Uint8Array,
+  n: number,
+  flammable: (c: number) => boolean,
+  mark: Uint8Array,
+  out: RiskList,
+): void {
+  for (let k = 0; k < off.length; k += 2) {
+    const tx = (c % n) + off[k];
+    const tz = ((c / n) | 0) + off[k + 1];
+    const t = tz * n + tx;
+    if (tx < 0 || tz < 0 || tx >= n || tz >= n || mark[t] !== 0 || fire[t] !== 0 || !flammable(t)) continue;
+    mark[t] = 1;
+    push(out, t);
   }
 }
 
@@ -88,8 +102,10 @@ let snap = new Uint32Array(0);
 let snapBucket = -2;
 let snapVision = -1;
 
-const flammableCell = (c: number): boolean =>
-  gBlock[c] === CELL.tree || (gBlock[c] === CELL.building && (BLD[gBld[c]]?.def.flammable ?? 0) > 0);
+/** Embers land on standing trees only (fire-embers.ts emberTarget). */
+export const flammableCell = (c: number): boolean => gBlock[c] === CELL.tree;
+/** Embers start from burning trees only (fire-spread.ts), and only those in sight count. */
+export const emberSource = (c: number): boolean => gBlock[c] === CELL.tree && inSight(cellX(c), cellZ(c));
 
 /** Risk cells for the current fire and wind (shared list: read before the next call); empty without fire or wind. */
 export function riskCells(): RiskList {
@@ -104,7 +120,7 @@ export function riskCells(): RiskList {
   snapBucket = bucket;
   snapVision = visionVer;
   if (bucket < 0) list.n = 0;
-  else downwindCells(gFire, N, bucket, (c) => inSight(cellX(c), cellZ(c)), flammableCell, mark, list);
+  else downwindCells(gFire, gFireWords, N, bucket, emberSource, flammableCell, mark, list);
   return list;
 }
 
