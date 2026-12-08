@@ -1,0 +1,52 @@
+// genMap cost per map size (it runs at every map pick and in the lobby preview worker), with a checksum of the
+// layout (gBlock, gLevel, gHeight, trees) so an optimisation can't change the map.
+// Run: npm run bench -- map-gen.bench.
+import { expect, test } from 'vitest';
+import { DEFAULT_MAP, MAP_SIZES, type MapSize } from './data/map.ts';
+import { gBlock, gHeight, gLevel, trees } from './grid.ts';
+import { genMap } from './map-gen.ts';
+
+/** Layout checksums of the unoptimised build (highland and lakes, seed 2026); an optimisation must keep them. */
+const EXPECTED: Record<MapSize, { trees: number; sum: number }> = {
+  small: { trees: 6642, sum: 1016669770 },
+  medium: { trees: 11825, sum: 554372066 },
+  large: { trees: 21852, sum: 3917059419 },
+};
+
+const f32 = new Float32Array(1);
+const u32 = new Uint32Array(f32.buffer);
+
+/** FNV-1a over the grids' bytes and every tree's fields. */
+function checksum(): number {
+  let h = 2166136261;
+  const mix = (v: number): void => {
+    h = Math.imul(h ^ v, 16777619) >>> 0;
+  };
+  const mixF = (v: number): void => {
+    f32[0] = v;
+    mix(u32[0]);
+  };
+  for (let i = 0; i < gBlock.length; i++) mix(gBlock[i] | (gLevel[i] << 8));
+  for (let i = 0; i < gHeight.length; i++) mixF(gHeight[i]);
+  for (const t of trees) {
+    mix(t.c);
+    mix(+t.dead);
+    mixF(t.x);
+    mixF(t.z);
+    mixF(t.s);
+    mixF(t.rot);
+  }
+  return h;
+}
+
+for (const size of Object.keys(MAP_SIZES) as MapSize[]) {
+  test(`genMap ${size}`, async ({ bench }) => {
+    const spec = { ...DEFAULT_MAP, size, water: 'lakes', relief: 'highland' } as const;
+    genMap(spec);
+    const got = { trees: trees.length, sum: checksum() };
+    console.log(`genMap ${size} checksum ${JSON.stringify(got)}`);
+    expect(got).toEqual(EXPECTED[size]);
+    const ms = (await bench(`genMap ${size}`, () => genMap(spec)).run({ time: 2000 })).latency.p50;
+    console.log(`genMap ${size}: median ${ms.toFixed(2)} ms`);
+  }, 60_000);
+}
