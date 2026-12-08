@@ -3,7 +3,7 @@ import type { Building } from './buildings.ts';
 import { COLLAPSE } from './data/collapse.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { nearestFree } from './flow.ts';
-import { cellIdx, cellX, cellZ, gBld, gBlock, CELL } from './grid.ts';
+import { CELL, cellIdx, cellX, cellZ, gBld, gBlock } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, uDamage } from './units.ts';
 import { Z, zDamageArea, zSpawn } from './zombies.ts';
@@ -41,7 +41,10 @@ const onHeap = (b: Building, x: number, z: number): boolean => {
   return c >= 0 && gBlock[c] === CELL.rubble && gBld[c] === b.id;
 };
 
-/** Moves every living zombie and soldier standing on b's fresh heap to the nearest free cell (flow has no way out of rubble). */
+/**
+ * Moves every living zombie and soldier standing on b's fresh heap to the nearest free cell (flow has no way out of
+ * rubble).
+ */
 function evictRubble(b: Building): void {
   if (b.rubble <= 0) return;
   for (let i = 0; i < Z.n; i++) {
