@@ -1,4 +1,5 @@
-// Slope speed: 1 on the flat, below 1 uphill, above 1 downhill, clamped; a seeded run on tilted ground stays deterministic.
+// Slope speed: 1 on the flat, below 1 uphill, above 1 downhill, clamped; a seeded run on tilted ground stays
+// deterministic.
 import { beforeEach, expect, test } from 'vitest';
 import { SLOPE } from './data/game.ts';
 import { EV } from './events.ts';

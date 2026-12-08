@@ -1,4 +1,5 @@
-// Walking speed factor from the ground's slope along the heading: slower uphill, a little faster downhill. No three / DOM.
+// Walking speed factor from the ground's slope along the heading: slower uphill, a little faster downhill. No three /
+// DOM.
 import { SLOPE } from './data/game.ts';
 import { soldierSpd } from './game-state.ts';
 import { groundY } from './heights.ts';
@@ -7,7 +8,9 @@ import { Z } from './zombies.ts';
 
 const { probe: PROBE, up: UP, down: DOWN, min: MIN, max: MAX } = SLOPE;
 
-/** Speed factor for a step from (x, z) by (dx, dz): rise over run of the ground height, 1 on the flat or a zero step. */
+/**
+ * Speed factor for a step from (x, z) by (dx, dz): rise over run of the ground height, 1 on the flat or a zero step.
+ */
 export function slopeSpeed(x: number, z: number, dx: number, dz: number): number {
   const run = Math.sqrt(dx * dx + dz * dz);
   if (run < 1e-6) return 1;

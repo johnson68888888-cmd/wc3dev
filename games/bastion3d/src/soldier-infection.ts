@@ -1,4 +1,5 @@
-// A fallen soldier's body: it rises as a walker after SOLDIER.riseT; the hero's body just vanishes (the altar revives it).
+// A fallen soldier's body: it rises as a walker after SOLDIER.riseT; the hero's body just vanishes (the altar revives
+// it).
 import { HERO } from './data/hero.ts';
 import { SOLDIER } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
