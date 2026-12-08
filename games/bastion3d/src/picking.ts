@@ -23,9 +23,11 @@ import {
 } from './picking-logic.ts';
 import { sel, selClear } from './selection.ts';
 import { SOL, type Soldier } from './units.ts';
-import { Z, ZSTATE } from './zombies.ts';
+import { MAX_RAD, Z, ZSTATE, zGather, zHits } from './zombies.ts';
 
 const _p = new V3();
+/** Hover search margin, m, for the height at which a zombie is aimed (its chest draws above its ground point). */
+const HOVER_AIM_M = 2;
 
 export function selectNone(): void {
   selClear();
@@ -33,7 +35,7 @@ export function selectNone(): void {
 }
 
 /** Live soldier drawn nearest to screen point (x, y), within `PLACE_VIEW.pickPx`. */
-function soldierAt(x: number, y: number): Soldier | null {
+export function soldierAt(x: number, y: number): Soldier | null {
   let best: Soldier | null = null;
   let bd = soldierPickD2();
   for (const s of SOL) {
@@ -48,18 +50,50 @@ function soldierAt(x: number, y: number): Soldier | null {
   return best;
 }
 
+/** Pick ratio (1 = at the edge) of zombie row i for a click at screen point (x, y); infinite when dying or behind the
+ *  camera. */
+function zombieRatio(i: number, x: number, y: number): number {
+  if (Z.state[i] === ZSTATE.dying) return Number.POSITIVE_INFINITY;
+  const T = ZT[Z.type[i]];
+  const [sx, sy, sz] = toScreen(Z.x[i], zombieAimY(T.hitY, Z.sc[i]), Z.z[i]);
+  return sz > 1 ? Number.POSITIVE_INFINITY : pickRatio(sx, sy, x, y, zombiePickR(T.rad));
+}
+
 /** Living zombie drawn nearest to screen point (x, y), bigger bodies picked from further away; -1 if none. */
 export function zombieAt(x: number, y: number): number {
   let best = -1;
   let bd = 1;
   for (let i = 0; i < Z.n; i++) {
-    if (Z.state[i] === ZSTATE.dying) continue;
-    const T = ZT[Z.type[i]];
-    const [sx, sy, sz] = toScreen(Z.x[i], zombieAimY(T.hitY, Z.sc[i]), Z.z[i]);
-    const d = pickRatio(sx, sy, x, y, zombiePickR(T.rad));
-    if (sz <= 1 && d < bd) {
+    const d = zombieRatio(i, x, y);
+    if (d < bd) {
       bd = d;
       best = i;
+    }
+  }
+  return best;
+}
+
+const _q = new V3();
+/** zombieAt for per-frame hover: only the zombies the spatial hash finds around the ground point under (x, y) are
+ *  projected, not all of them; falls back to zombieAt near the horizon. */
+export function zombieHover(x: number, y: number): number {
+  const reach = zombiePickR(MAX_RAD);
+  if (!groundAt(x, y, _p)) return -1;
+  const gx = _p.x;
+  const gz = _p.z;
+  if (!groundAt(x + reach, y, _q)) return zombieAt(x, y);
+  let r = Math.hypot(_q.x - gx, _q.z - gz);
+  if (!groundAt(x, y + reach, _q)) return zombieAt(x, y);
+  r = Math.max(r, Math.hypot(_q.x - gx, _q.z - gz)) + HOVER_AIM_M;
+  const n = zGather(gx, gz, r);
+  const hits = zHits();
+  let best = -1;
+  let bd = 1;
+  for (let k = 0; k < n; k++) {
+    const d = zombieRatio(hits[k], x, y);
+    if (d < bd) {
+      bd = d;
+      best = hits[k];
     }
   }
   return best;
@@ -84,7 +118,7 @@ export function dropAt(x: number, y: number): number {
 }
 
 /** Building on the ground under screen point (x, y). */
-function buildingAt(x: number, y: number): Building | null {
+export function buildingAt(x: number, y: number): Building | null {
   const c = groundAt(x, y, _p) ? cellIdx(_p.x, _p.z) : -1;
   return c >= 0 && gBlock[c] === CELL.building ? BLD[gBld[c]] : null;
 }

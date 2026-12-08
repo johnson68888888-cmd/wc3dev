@@ -91,6 +91,20 @@ body {
   &[hidden] {
     display: none;
   }
+  /* cursor.ts: the situation cursors replace the arrow (hotspot: middle of the 32 px image) */
+  &[data-cur]:not([data-cur="default"]) {
+    svg {
+      display: none;
+    }
+    &::before {
+      content: "";
+      display: block;
+      width: 32px;
+      height: 32px;
+      margin: -16px 0 0 -16px;
+      background: var(--cur) no-repeat;
+    }
+  }
 }
 button {
   font: inherit;
