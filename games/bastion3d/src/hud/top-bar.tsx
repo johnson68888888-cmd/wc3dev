@@ -8,7 +8,7 @@ import { popUsed } from '../units.ts';
 import { ZS } from '../zombies.ts';
 import { focusGame, setSpeed, toggleSound } from './actions.ts';
 import { hotkey } from './hotkeys.ts';
-import { Icon, type IconName } from './icons.tsx';
+import { Icon, type IconName } from './icons/icon.tsx';
 import { Settings } from './settings.tsx';
 import { pressed, SESSION, tick } from './state.ts';
 

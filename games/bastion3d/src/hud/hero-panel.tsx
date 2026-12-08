@@ -3,7 +3,6 @@
 // and the next click on a slot puts it there.
 import type { JSX } from 'preact';
 import { critChance } from '../combat-stats.ts';
-import { GEAR, type GearKind } from '../data/affixes.ts';
 import { HERO } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
@@ -13,7 +12,8 @@ import type { Soldier } from '../units.ts';
 import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, useItem } from './actions.ts';
 import { itemTip, soldierRows } from './describe.ts';
 import { gearTip, matsText, stonesText } from './gear-text.ts';
-import { Icon, type IconName } from './icons.tsx';
+import { carriedIcon } from './icons/carried.ts';
+import { Icon } from './icons/icon.tsx';
 import { Act, HpLine, Portrait, StatRows } from './parts.tsx';
 import { skillTip } from './skill-text.ts';
 import { forgeMode, heldItem } from './state.ts';
@@ -42,10 +42,6 @@ function slotClick(i: number, e: MouseEvent): void {
   else useItem(i);
 }
 
-/** Gear shows the shop icon of its kind. */
-const KIND_ICON = { weapon: 'sword', armor: 'armor', trinket: 'scope' } as const satisfies Record<GearKind, IconName>;
-const slotIcon = (it: Carried): IconName =>
-  typeof it === 'string' ? it : it.base === 'boots' ? 'boots' : KIND_ICON[GEAR[it.base].kind];
 const slotTip = (it: Carried | null): string =>
   !it ? '空' : typeof it === 'string' ? `${IDEF[it].name}：${itemTip(IDEF[it])}` : gearTip(it);
 
@@ -66,14 +62,14 @@ function Inventory(): JSX.Element {
             act="slot"
             class={cls}
             data-slot={i}
-            data-item={k ? slotIcon(k) : ''}
+            data-item={k ? carriedIcon(k).name : ''}
             data-q={typeof k === 'object' && k ? k.q : undefined}
             data-cursed={typeof k === 'object' && k?.curse ? '' : undefined}
             title={`${slotTip(k)}（点击使用 · Shift+点击 出售 · Ctrl+点击 丢下 · 右键 拿起）`}
             onClick={(e) => slotClick(i, e)}
             onContextMenu={(e) => slotPick(e, i)}
           >
-            {k && <Icon name={slotIcon(k)} />}
+            {k && <Icon {...carriedIcon(k)} />}
           </Act>
         );
       })}
@@ -93,7 +89,7 @@ function SkillRow(): JSX.Element {
         const left = 'cd' in d && cd > 0 ? cd / d.cd[lv - 1] : 0;
         return (
           <span key={k} class={lv ? 'sk' : 'sk off'} data-skill={k} title={`${d.name} ${lv} 级：${skillTip(k)}`}>
-            <Icon name={k} />
+            <Icon name={k} frame="skill" />
             {left > 0 && <i class="cd" style={{ height: `${Math.min(100, left * 100).toFixed(0)}%` }} />}
             {lv > 0 && <b>{lv}</b>}
           </span>
@@ -107,7 +103,7 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
   const [xp, need] = xpProgress();
   return (
     <>
-      <Portrait icon="hero">
+      <Portrait icon={s.def.key}>
         <h3>
           {s.def.name}
           <small class="lv">{G.hero.level} 级</small>

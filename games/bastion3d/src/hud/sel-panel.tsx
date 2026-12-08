@@ -11,7 +11,7 @@ import { selectBuilding } from './actions.ts';
 import { buildingInfo } from './describe.ts';
 import { GroupBar } from './group-bar.tsx';
 import { buildHelp } from './hotkeys.ts';
-import { Icon } from './icons.tsx';
+import { Icon } from './icons/icon.tsx';
 import { HpLine, Portrait } from './parts.tsx';
 import { tick } from './state.ts';
 import { type Cell, GroupPanel, selectedZombie, UnitsPanel } from './unit-panel.tsx';

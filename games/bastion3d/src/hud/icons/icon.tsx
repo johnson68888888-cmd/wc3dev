@@ -1,0 +1,114 @@
+// HUD icon: a glyph (tinted fill + stroke) by name, optionally in a frame coloured by item quality or kind, with
+// corner marks (a curse, a socket) and a text badge.
+import type { JSX } from 'preact';
+import { QUALITY } from '../../data/quality.ts';
+import type { SetKey } from '../../data/sets.ts';
+import type { Glyph } from './glyph.ts';
+import { CURSE_ICON, GEAR_ICON, ITEM_ICON, STONE_ICON } from './items.ts';
+import { ART_ICON, LEGEND_ICON, SET_ICON, SPECIAL_ICON } from './loot.ts';
+import { SKILL_ICON, TALENT_ICON } from './skills.ts';
+import { WORLD_ICON } from './world.ts';
+
+const FLAT = { ...WORLD_ICON, ...ITEM_ICON, ...SKILL_ICON };
+/** Tables whose names carry a group prefix (keys clash across groups: the legend cloak, the stone iron). */
+const GROUP = {
+  gear: GEAR_ICON,
+  leg: LEGEND_ICON,
+  stone: STONE_ICON,
+  curse: CURSE_ICON,
+  talent: TALENT_ICON,
+  art: ART_ICON,
+  special: SPECIAL_ICON,
+} as const;
+type Group = keyof typeof GROUP;
+
+/** Buildings, units, shop items, skills, orders and actions by key; other groups as `group:key`; set pieces as
+ *  `set:<set>:<piece>`. */
+export type IconName =
+  | keyof typeof FLAT
+  | { [G in Group]: `${G}:${keyof (typeof GROUP)[G] & string}` }[Group]
+  | { [S in SetKey]: `set:${S}:${0 | 1 | 2}` }[SetKey];
+
+/** The glyph of an icon name. */
+function glyphOf(name: IconName): Glyph {
+  const [g, k, i] = name.split(':');
+  if (k === undefined) return FLAT[name as keyof typeof FLAT];
+  if (g === 'set') return SET_ICON[k as SetKey][Number(i)];
+  return (GROUP[g as Group] as Readonly<Record<string, Glyph>>)[k];
+}
+
+type QualityKey = (typeof QUALITY)[number]['key'];
+const QUALITY_FRAME = {
+  white: 'bone-dim',
+  green: 'q1',
+  blue: 'q2',
+  purple: 'q3',
+  orange: 'q4',
+} as const satisfies Record<QualityKey, string>;
+const KIND_FRAME = { set: 'q-set', skill: 'xp' } as const;
+/** A frame: an item quality (QUALITY index) or a kind. */
+type Frame = number | keyof typeof KIND_FRAME;
+const frameVar = (f: Frame): string =>
+  `var(--${typeof f === 'number' ? QUALITY_FRAME[QUALITY[f].key] : KIND_FRAME[f]})`;
+
+export interface IconProps {
+  name: IconName;
+  frame?: Frame;
+  /** top-left mark (a curse) */
+  tl?: IconName;
+  /** top-right mark (a socket's stone) */
+  tr?: IconName;
+  /** bottom-right text (an upgrade level) */
+  badge?: string;
+}
+
+const paint = (g: Glyph): { color: string } | undefined => (g.c ? { color: `var(--${g.c})` } : undefined);
+
+function Paths({ g }: { g: Glyph }): JSX.Element {
+  return (
+    <>
+      {g.f && <path class="f" d={g.f} />}
+      <path d={g.d} />
+      {g.dash && <path d={g.dash} stroke-dasharray="2.5 2.5" />}
+    </>
+  );
+}
+
+/** A small glyph on a dark disc in a corner of a framed icon. */
+function Mark({ name, x }: { name: IconName; x: number }): JSX.Element {
+  const g = glyphOf(name);
+  return (
+    <svg class="mark" aria-hidden="true" x={x} y={-3} width={12} height={12} viewBox="-3 -3 32 32" style={paint(g)}>
+      <circle cx="13" cy="13" r="15" />
+      <Paths g={g} />
+    </svg>
+  );
+}
+
+export function Icon({ name, frame, tl, tr, badge }: IconProps): JSX.Element {
+  const g = glyphOf(name);
+  const framed = frame !== undefined;
+  return (
+    <svg
+      class="ic"
+      viewBox={framed ? '-3 -3 32 32' : '0 0 26 26'}
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      style={paint(g)}
+    >
+      {framed && <rect class="fr" x="-2" y="-2" width="30" height="30" rx="3" style={{ stroke: frameVar(frame) }} />}
+      <Paths g={g} />
+      {tl && <Mark name={tl} x={-3} />}
+      {tr && <Mark name={tr} x={17} />}
+      {badge && (
+        <text class="bd" x="28" y="28">
+          {badge}
+        </text>
+      )}
+    </svg>
+  );
+}

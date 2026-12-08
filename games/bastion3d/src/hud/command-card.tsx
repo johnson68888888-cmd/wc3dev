@@ -7,7 +7,7 @@ import { SKILL, type SkillKey } from '../data/skills.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { cardPage } from './card-pages.ts';
 import { hotkey } from './hotkeys.ts';
-import { Icon } from './icons.tsx';
+import { Icon } from './icons/icon.tsx';
 import { Act } from './parts.tsx';
 import { aim, hideTip, pressed, refresh, tick, tip } from './state.ts';
 
