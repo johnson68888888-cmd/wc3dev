@@ -216,11 +216,8 @@ function nearVisit(i: number, d2: number): void {
     near.best = i;
   }
 }
-/** Nearest living, targetable zombie (not a cloaked shade out of detector reach) within range of its body, dormant ones
- *  ranked farther (ZOMBIE.dormantFar); -1 if none. */
-export function zNearest(x: number, z: number, range: number): number {
-  return zNearestExcept(x, z, range, -1);
-}
+/** Nearest targetable zombie (no undetected shade) in range of its body, dormant ones ranked farther; -1 if none. */
+export const zNearest = (x: number, z: number, range: number): number => zNearestExcept(x, z, range, -1);
 export function zNearestExcept(x: number, z: number, range: number, skip: number): number {
   near.range = range;
   near.skip = skip;

@@ -11,7 +11,7 @@ import { loadGame, saveGame } from './save.ts';
 import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
 import { shadeRoll } from './waves.ts';
-import { Z, zIndex, zNearest, zSpawn } from './zombies.ts';
+import { Z, ZSTATE, zIndex, zNearest, zSpawn } from './zombies.ts';
 
 const TOWER = BDEF.tower;
 const DETECT = TOWER.detect ?? 0;
@@ -48,9 +48,9 @@ test('a shade is targetable only within a detector radius; plain zombies always'
   expect(isDetected(ring)).toBe(false);
   expect(isDetected(plain)).toBe(true);
   expect(zNearest(x, z, RANGE)).toBe(near);
-  Z.state[near] = 2;
+  Z.state[near] = ZSTATE.dying;
   expect(zNearest(x, z, RANGE)).toBe(plain);
-  Z.state[plain] = 2;
+  Z.state[plain] = ZSTATE.dying;
   expect(zNearest(x, z, RANGE)).toBe(-1);
 });
 

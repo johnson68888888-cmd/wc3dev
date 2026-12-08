@@ -8,7 +8,7 @@ import { HERO } from './data/hero.ts';
 import { SETS } from './data/sets.ts';
 import { SOLDIER } from './data/units.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
-import { isDetected } from './detect.ts';
+import { targetable } from './detect.ts';
 import { E, EV } from './events.ts';
 import { nearestFree } from './flow.ts';
 import { G, sight } from './game-state.ts';
@@ -157,12 +157,7 @@ function pickTarget(s: Soldier): number {
     const i = zRowOf(s.tid, s.tzi);
     s.tzi = i;
     if (i < 0) s.tid = -1;
-    else if (
-      Z.state[i] !== DYING &&
-      isDetected(i) &&
-      hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= acquireR(s) + ZT[Z.type[i]].rad
-    )
-      return i;
+    else if (targetable(i) && hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= acquireR(s) + ZT[Z.type[i]].rad) return i;
   }
   if (s.cd > 0 && s.path && !s.def.melee) return -1;
   const zi = zNearest(s.x, s.z, acquireR(s));

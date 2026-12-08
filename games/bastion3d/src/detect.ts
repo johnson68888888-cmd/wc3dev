@@ -5,9 +5,12 @@ import { BLD } from './buildings.ts';
 import { VISION } from './data/game.ts';
 import { cloakHides, DET, detectPush } from './detect-state.ts';
 import { G, sight } from './game-state.ts';
-import { Z } from './zombies.ts';
+import { Z, ZSTATE } from './zombies.ts';
 
-/** Zombie row i can be targeted and picked: not a shade, or one within a detector's radius. */
+/** Zombie row i is not dying and can be targeted: not a shade, or one within a detector's radius. */
+export const targetable = (i: number): boolean => Z.state[i] !== ZSTATE.dying && isDetected(i);
+
+/** Zombie row i is not a shade, or one within a detector's radius. */
 export const isDetected = (i: number): boolean => !cloakHides(Z.rank, Z.x, Z.z, i);
 
 /** Rebuilds the detector list from the finished buildings standing now (radius × the night factor like range). */
