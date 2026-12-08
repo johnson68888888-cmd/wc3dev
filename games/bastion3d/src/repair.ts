@@ -5,7 +5,7 @@ import { costText } from './cost-text.ts';
 import { BLD_RULES, type Cost, REPAIR_BASE, UPG } from './data/buildings.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { FLOW, LAYOUT } from './grid.ts';
+import { FLOW, wallTouched } from './grid.ts';
 import { wallRun } from './upgrade.ts';
 
 /** Build plus upgrade cost of b at its level. */
@@ -92,7 +92,7 @@ export function repairStep(b: Building, dt: number): void {
     b.rep = 0;
   }
   if (b.def.wall) {
-    LAYOUT.wallVer++;
+    wallTouched(b.id);
     FLOW.soft = true;
   }
 }

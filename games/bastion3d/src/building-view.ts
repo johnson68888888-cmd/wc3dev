@@ -1,5 +1,5 @@
 // Building view: one model per live building, following sim state (construction, turret, smoke, fire, repairs).
-import { lerpAngle } from '@wc3dev/core';
+import { angDiff, lerpAngle } from '@wc3dev/core';
 import { jet, ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { hpPush } from './bars.ts';
@@ -18,10 +18,10 @@ import { scene } from './render.ts';
 import { sel } from './selection.ts';
 import { siteUpdate, terrUpdate } from './site.ts';
 import { type SiteView, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
-import { wallsRebuild } from './wall-models.ts';
+import { wallsView } from './wall-models.ts';
 
 /** View state per building object: anchor group (position, flames), model instance slots, ballista turret anchor,
- *  fire, smoke timer, current model key. */
+ *  fire, smoke timer, current model key, ground height, whether the instances show the current state. */
 interface BuildingView {
   key: string;
   group: THREE.Group;
@@ -32,6 +32,8 @@ interface BuildingView {
   smokeT: number;
   /** construction view while the building is a site (the instance hides meanwhile) */
   site: SiteView | null;
+  y: number;
+  placed: boolean;
 }
 const views = new Map<Building, BuildingView>();
 /** Every building model instanced per (model, material), its shadow cast by one merged proxy per model (on the
@@ -40,7 +42,7 @@ const models = new ModelInstances(new Map(MODEL_KEYS.map((k) => [k, modelParts(k
 scene.add(models.group);
 const _m = new THREE.Matrix4();
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
-const seen = { ver: -1, terrVer: -1, wallVer: -1 };
+const seen = { ver: -1, terrVer: -1, mapVer: -1 };
 const { turret: TURRET, repairSparks: SPARKS } = BUILDING_FX;
 
 function modelKey(b: Building): string {
@@ -60,7 +62,10 @@ function create(b: Building): BuildingView {
     fire: null,
     smokeT: 0,
     site: b.done ? null : siteTake(b.def.key),
+    y: groundY(b.x, b.z),
+    placed: false,
   };
+  v.group.position.set(b.x, v.y, b.z);
   scene.add(v.group);
   if (b.def.key === 'ballista') {
     v.top = new THREE.Group();
@@ -83,10 +88,12 @@ function swapModel(b: Building, v: BuildingView): void {
     release(c); // flames' per-mesh GPU state
   }
   v.fire = null;
+  v.placed = false;
   addFlames(v, b.def.key);
 }
 /** Instance matrices follow the anchor and the turret. */
 function place(v: BuildingView): void {
+  v.placed = true;
   v.group.updateMatrix();
   models.set(v.slot, v.site ? HIDDEN : v.group.matrix);
   if (!v.top || v.topSlot === null) return;
@@ -104,6 +111,20 @@ function prune(): void {
     views.delete(b);
   }
 }
+/** A new map: ground heights moved under every building. */
+function reground(): void {
+  for (const [b, v] of views) {
+    v.y = groundY(b.x, b.z);
+    v.group.position.set(b.x, v.y, b.z);
+    v.placed = false;
+  }
+}
+/** Nothing to animate: built, unhurt enough to smoke, no fire or repairs, turret settled and recoiled. */
+function idle(b: Building, v: BuildingView): boolean {
+  if (v.site || v.fire || b.rep > 0 || b.hp < b.mhp * DAMAGE_FX.smoke) return false;
+  if (!v.top) return true;
+  return v.top.position.y === TURRET.y && Math.abs(angDiff(v.top.rotation.y, b.aimYaw)) < TURRET.still;
+}
 
 /** Per display frame: models follow building state. `dt` 0 when paused. */
 export function bView(dt: number): void {
@@ -112,14 +133,15 @@ export function bView(dt: number): void {
     prune();
     siteUpdate(BLD);
   }
+  if (seen.mapVer !== LAYOUT.mapVer) {
+    seen.mapVer = LAYOUT.mapVer;
+    reground();
+  }
   if (seen.terrVer !== LAYOUT.terrVer) {
     seen.terrVer = LAYOUT.terrVer;
     terrUpdate();
   }
-  if (seen.wallVer !== LAYOUT.wallVer) {
-    seen.wallVer = LAYOUT.wallVer;
-    wallsRebuild();
-  }
+  wallsView();
   for (const b of BLD) {
     if (!b.alive) continue;
     if (b.def.wall) {
@@ -128,6 +150,7 @@ export function bView(dt: number): void {
     }
     const v = views.get(b) ?? create(b);
     if (v.key !== modelKey(b)) swapModel(b, v);
+    if (v.placed && idle(b, v)) continue;
     viewOne(b, v, dt);
     place(v);
   }
@@ -136,8 +159,7 @@ export function bView(dt: number): void {
 }
 function viewOne(b: Building, v: BuildingView, dt: number): void {
   const def = b.def;
-  const g = groundY(b.x, b.z);
-  v.group.position.set(b.x, g, b.z);
+  const g = v.y;
   if (v.site && b.done) {
     siteGive(v.site);
     v.site = null;
@@ -197,7 +219,7 @@ export function bRenderBars(): void {
     if (barShown(b))
       hpPush(
         b.x,
-        groundY(b.x, b.z) + b.def.h + bar.y,
+        (views.get(b)?.y ?? groundY(b.x, b.z)) + b.def.h + bar.y,
         b.z,
         Math.min(bar.max, bar.size + b.def.w * bar.perW),
         b.hp / b.mhp,

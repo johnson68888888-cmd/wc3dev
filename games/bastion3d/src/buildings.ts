@@ -8,7 +8,7 @@ import type { UnitKey } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G, gameOver } from './game-state.ts';
-import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData } from './grid.ts';
+import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData, wallTouched } from './grid.ts';
 import { flatCells } from './heights.ts';
 import type { BuildingId } from './ids.ts';
 import { setLive } from './sets.ts';
@@ -165,7 +165,7 @@ function onBuildingDone(b: Building): void {
   b.done = true;
   b.prog = 1;
   b.hp = Math.max(b.hp, b.mhp * b.hpAtDone);
-  if (b.def.wall) LAYOUT.wallVer++;
+  if (b.def.wall) wallTouched(b.id);
   if (b.def.key === 'saw') sawClaim(b);
   if (b.def.terr) territoryUpdate();
   G.dirtyEco = true;
@@ -175,7 +175,7 @@ function onBuildingDone(b: Building): void {
 export function constructStep(b: Building, dt: number): void {
   b.prog = Math.min(1, b.prog + dt / b.def.bt);
   b.hp = Math.min(b.mhp, b.hp + (b.mhp * (1 - BLD_RULES.siteHp) * dt) / b.def.bt);
-  if (b.def.wall) LAYOUT.wallVer++;
+  if (b.def.wall) wallTouched(b.id);
   if (b.prog < 1) return;
   b.hpAtDone = b.hp / b.mhp;
   onBuildingDone(b);
@@ -232,7 +232,7 @@ export function bDamage(b: Building, dmg: number, atk: AtkType): void {
   const typed = dmg * dmgMul(atk, BUILDING_ARMOR);
   b.hp -= setLive('wall') >= 2 ? typed * SETS.wall.bldTake : typed;
   b.hitT = G.time;
-  if (b.def.wall) LAYOUT.wallVer++;
+  if (b.def.wall) wallTouched(b.id);
   EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);
   if (b.def.wall && b.mhp - b.hp > 0) FLOW.soft = true; // wall cost depends on hp
   if (b.hp <= 0) bDestroy(b);
