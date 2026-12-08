@@ -5,6 +5,7 @@ import { DIFFICULTIES, WAVES } from '../data/game.ts';
 import { G } from '../game-state.ts';
 import { isMap } from '../grid.ts';
 import { quickLoad, startGame } from '../session.ts';
+import { CodexPanel } from './codex-panel.tsx';
 import { cameraHelp, commandHelp } from './hotkeys.ts';
 import { EndLegacy, TreePanel, VaultPanel } from './legacy-panel.tsx';
 import { MapPicker } from './lobby.tsx';
@@ -68,6 +69,7 @@ export function Menu(): JSX.Element {
             <TrialPanel />
             <VaultPanel />
             <TreePanel />
+            <CodexPanel />
           </div>
           <MapPicker />
         </div>

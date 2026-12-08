@@ -1,4 +1,5 @@
 // Presentation of gear events: great drops announced, chain lightning, corpse bursts, forge results.
+import { codexSeen } from './codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_CEREMONY } from './data/event-fx.ts';
 import { UPGRADE } from './data/forge.ts';
 import { SOULBOX } from './data/growth.ts';
@@ -77,6 +78,7 @@ function ceremony(x: number, y: number, z: number, slot: number, text: string): 
   const g = G.hero.items[slot];
   if (typeof g === 'object' && g) lootBanner.value = { id: bannerId++, name: gearName(g), look: 'q4', flash: true };
   msg(text, 'good');
+  codexSeen();
 }
 
 /** Handlers by event kind, merged into present.ts's table. */

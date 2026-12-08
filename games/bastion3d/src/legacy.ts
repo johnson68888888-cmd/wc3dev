@@ -17,11 +17,14 @@ export interface LegacyRec {
   tree: TreeLevels;
   /** the highest trial unlocked (data/trials.ts; 0: none yet) */
   trial: number;
+  /** codex entries seen and codex pages paid (codex.ts) */
+  codex: string[];
+  paid: string[];
 }
 const VERSION = 1;
 const KEY = 'legacy';
 const store = createSaveSlots<LegacyRec>('bastion3d-legacy', VERSION);
-const fresh = (): LegacyRec => ({ v: VERSION, shards: 0, vault: [], tree: {}, trial: 0 });
+const fresh = (): LegacyRec => ({ v: VERSION, shards: 0, vault: [], tree: {}, trial: 0, codex: [], paid: [] });
 
 /** The record as last read or written. */
 export const legacy = signal<LegacyRec>(fresh());
@@ -35,7 +38,8 @@ export const trialPick = signal(0);
  *  Null while playing. */
 export const runEnd = signal<{ shards: number; stored: boolean; unlocked: number } | null>(null);
 
-function save(rec: LegacyRec): void {
+/** Writes the record. */
+export function saveLegacy(rec: LegacyRec): void {
   legacy.value = rec;
   void store.put(KEY, rec);
 }
@@ -51,7 +55,7 @@ export function settleRun(win: boolean): void {
   const up = win && G.diff >= TRIALS.fromDiff && G.trial === rec.trial && rec.trial < TRIALS.max;
   const trial = up ? rec.trial + 1 : rec.trial;
   runEnd.value = { shards, stored: false, unlocked: up ? trial : 0 };
-  save({ ...rec, shards: rec.shards + shards, trial });
+  saveLegacy({ ...rec, shards: rec.shards + shards, trial });
 }
 
 /** Why the gear in hero slot `slot` can't go to the vault now, or ''. */
@@ -68,14 +72,14 @@ export function storeGear(slot: number): void {
   const it = G.hero.items[slot];
   if (storeCheck(slot) || typeof it !== 'object' || !it) return;
   runEnd.value = { shards: runEnd.value?.shards ?? 0, stored: true, unlocked: runEnd.value?.unlocked ?? 0 };
-  save({ ...legacy.value, vault: [...legacy.value.vault, heirloom(it)] });
+  saveLegacy({ ...legacy.value, vault: [...legacy.value.vault, heirloom(it)] });
 }
 
 /** Throws vault item i away. */
 export function dropVault(i: number): void {
   if (carryPick.value === i) carryPick.value = -1;
   else if (carryPick.value > i) carryPick.value--;
-  save({ ...legacy.value, vault: legacy.value.vault.filter((_, k) => k !== i) });
+  saveLegacy({ ...legacy.value, vault: legacy.value.vault.filter((_, k) => k !== i) });
 }
 
 /** Why legacy talent k can't be raised a level now, or ''. */
@@ -91,7 +95,7 @@ export function treeBuy(k: TreeKey): void {
   if (treeBuyCheck(k)) return;
   const lv = legacy.value.tree[k] ?? 0;
   const rec = legacy.value;
-  save({ ...rec, shards: rec.shards - (TREE[k].cost[lv] as number), tree: { ...rec.tree, [k]: lv + 1 } });
+  saveLegacy({ ...rec, shards: rec.shards - (TREE[k].cost[lv] as number), tree: { ...rec.tree, [k]: lv + 1 } });
 }
 
 type LegacyCmd = { t: 'legacy'; gear: Gear | null; tree: TreeLevels; trial: number };

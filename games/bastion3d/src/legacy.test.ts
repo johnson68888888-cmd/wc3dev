@@ -86,7 +86,7 @@ test('the legacy command runs once, before the first step, and replays', () => {
 
 test('the record: settle shards, store one item per game into free vault slots, throw items away', () => {
   freshGame();
-  legacy.value = { v: 1, shards: 5, vault: [], tree: {}, trial: 0 };
+  legacy.value = { v: 1, shards: 5, vault: [], tree: {}, trial: 0, codex: [], paid: [] };
   G.hero.items[0] = bow(8);
   G.hero.items[1] = bow(6);
   expect(storeCheck(0)).toBe('对局结束后才能存入');
@@ -108,7 +108,7 @@ test('the record: settle shards, store one item per game into free vault slots, 
 
 test('legacy talents: bought with shards up to their cap, applied by the start command, skipped in a pure game', () => {
   freshGame();
-  legacy.value = { v: 1, shards: 1000, vault: [], tree: {}, trial: 0 };
+  legacy.value = { v: 1, shards: 1000, vault: [], tree: {}, trial: 0, codex: [], paid: [] };
   for (let n = 0; n < 6; n++) treeBuy('gold');
   treeBuy('rangers');
   treeBuy('heroHp');
