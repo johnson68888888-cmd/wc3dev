@@ -1,10 +1,14 @@
 // Wetness (wetness.ts): rain raises G.wet, clear weather dries it, wet buildings ignite slower, G.wet is saved.
 import { expect, test } from 'vitest';
 import { bBurning } from './building-fire.ts';
-import { type Building, placeBuilding } from './buildings.ts';
+import { BLD, type Building, placeBuilding } from './buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import { SMOKE_SIM } from './data/smoke.ts';
 import { WET_RATE, WET_RULE } from './data/wetness.ts';
 import { G } from './game-state.ts';
 import { loadGame, saveGame } from './save.ts';
+import { seedSim } from './sim-rng.ts';
+import { bldSmokeOdds, SMK, smokeReset, smokeStep } from './smoke.ts';
 import { findSpot, freshGame, runSim } from './test-fixtures.ts';
 import { wetStep } from './wetness.ts';
 
@@ -79,4 +83,38 @@ test('a save round trip keeps G.wet', () => {
   G.wet = 0;
   loadGame(s);
   expect(G.wet).toBe(wet);
+});
+
+/** Smoke ticks until a lone damaged building starts a cloud (Infinity if none within `ticks`), same seed each run. */
+function smokeTicks(wet: number, ticks: number): number {
+  freshGame(true);
+  G.wet = wet;
+  smokeReset();
+  seedSim(7);
+  const b = BLD.find((x) => x.alive);
+  if (!b) throw new Error('no building');
+  b.done = true;
+  b.hp = b.mhp * BLD_RULES.ignite * 0.5;
+  const dt = SMOKE_SIM.tick / 10;
+  for (let k = 1; k <= ticks * 10; k++) {
+    smokeStep(dt);
+    G.time += dt;
+    if (SMK.n > 0) return Math.ceil(k / 10);
+  }
+  return Number.POSITIVE_INFINITY;
+}
+
+test('bldSmokeOdds scales the building smoke odds by WET_RULE.smoke with G.wet', () => {
+  freshGame(true);
+  G.wet = 0;
+  expect(bldSmokeOdds()).toBe(SMOKE_SIM.bld);
+  G.wet = 1;
+  expect(bldSmokeOdds()).toBeCloseTo(SMOKE_SIM.bld * (1 + WET_RULE.smoke), 10);
+});
+
+test('a damaged wet building starts a smoke cloud at least as soon as a dry one', () => {
+  const dry = smokeTicks(0, 60);
+  const wet = smokeTicks(1, 60);
+  expect(dry).toBeLessThan(60);
+  expect(wet).toBeLessThanOrEqual(dry);
 });

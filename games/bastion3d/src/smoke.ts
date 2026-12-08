@@ -56,13 +56,16 @@ function emitFireCell(c: number): void {
   emit(x + 0.5 - HALF, (c - x) / N + 0.5 - HALF);
 }
 
+/** Per-tick odds that a damaged building emits a cloud; wet ground thickens it. */
+export const bldSmokeOdds = (): number => SMOKE_SIM.bld * (1 + WET_RULE.smoke * G.wet);
+
 function emitAll(): void {
   for (let w = 0; w < gFireWords.length; w++) {
     if (gFireWords[w] === 0) continue;
     const c0 = w << 2;
     for (let c = c0; c < c0 + 4; c++) emitFireCell(c);
   }
-  const bldOdds = SMOKE_SIM.bld * (1 + WET_RULE.smoke * G.wet);
+  const bldOdds = bldSmokeOdds();
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
     if (b.alive && b.done && b.hp < b.mhp * BLD_RULES.ignite && SR.smoke() < bldOdds) emit(b.x, b.z);
