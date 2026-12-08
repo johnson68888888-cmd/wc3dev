@@ -37,6 +37,7 @@ import { CELL, cellIdx, gBlock, HALF, MAP, type Tree, trees } from './grid.ts';
 import { groundH } from './ground.ts';
 import { groundY } from './heights.ts';
 import { M } from './materials.ts';
+import { pineDrawn } from './pine-scale.ts';
 import { camera, detail, scene, stage } from './render.ts';
 import { splatAt } from './splat.ts';
 import { createFall, fallReset, fallStep, standing } from './tree-fall.ts';
@@ -179,9 +180,8 @@ createFall([
 ]);
 
 function pineForest(list: readonly Tree[], fol: THREE.Material): void {
-  const n = PINE_VARIANTS.length;
-  const variants = list.map((_, j) => j % n);
-  const m = list.map((t, j) => matrixOf({ ...t, s: t.s * pineK[j % n] }));
+  const { variants, s: drawn } = pineDrawn(list, pineK);
+  const m = list.map((t, j) => matrixOf({ ...t, s: drawn[j] }));
   const near = (part: 'fol' | 'trunk', mat: THREE.Material): CellPart[] =>
     detailed.map((g, variant) => ({ geo: g[part], mat, variant }));
   const opts = { size: FOREST_CELLS.cell, receiveShadow: true, variants };
@@ -201,7 +201,7 @@ function pineForest(list: readonly Tree[], fol: THREE.Material): void {
   cells.push(shadowCells(m, [{ geo: far.fol, mat: fol }], [{ geo: distant.fol, mat: fol }], FOREST_CELLS.shadowCell));
   for (let id = 0; id < list.length; id++) {
     const t = list[id];
-    standing.set(t.c, { cells, id, kind: variants[id], s: t.s, rot: t.rot, tint: tints[id] });
+    standing.set(t.c, { cells, id, kind: variants[id], s: drawn[id], rot: t.rot, tint: tints[id] });
   }
 }
 
