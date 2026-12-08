@@ -13,7 +13,8 @@ export async function openGame(page: Page, name: string, hash = ''): Promise<voi
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
 }
 
-/** Fails loudly unless the page has a real (non-fallback) WebGPU adapter: PERF=1 runs must not measure SwiftShader. */
+/** Fails loudly unless the page has a real (non-fallback) WebGPU adapter, and the PERF_ADAPTER one ("vendor arch")
+ *  when that is set: PERF=1 runs must not measure SwiftShader. */
 export async function expectRealGPU(page: Page): Promise<string> {
   const a = await page.evaluate(async () => {
     const ad = await navigator.gpu?.requestAdapter();
@@ -24,7 +25,11 @@ export async function expectRealGPU(page: Page): Promise<string> {
     'no WebGPU adapter: is the realGPU launch preset (scripts/browser.ts) in use on a file:// page?',
   ).not.toBeNull();
   expect(a?.fallback, `fallback (software) WebGPU adapter: ${JSON.stringify(a)}`).toBe(false);
-  return `${a?.vendor} ${a?.arch}`;
+  const name = `${a?.vendor} ${a?.arch}`;
+  // set by scripts/gate/remote.sh on GPU executors: a container that lost the device must not measure another adapter
+  const want = process.env.PERF_ADAPTER;
+  if (want) expect(name, `WebGPU adapter is not the executor's ${want}: ${JSON.stringify(a)}`).toBe(want);
+  return name;
 }
 
 // what watchErrors collected per page (errors, and the last console messages of any kind), for timeout messages

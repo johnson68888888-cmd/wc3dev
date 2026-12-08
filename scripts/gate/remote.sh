@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Remote gate: run a CPU-heavy command (npm run check / bench / build) on an executor host; this host only coordinates.
+# Remote gate: run a heavy command (npm run check / bench / build / e2e) on an executor host; this host only coordinates.
 # Ported from gomon tools/gate/remote.sh (itself from gocdn), minus Go and project-specific steps.
 #
 #   bash scripts/gate/remote.sh <cmd> [args…]   runs <cmd> in the same checkout-relative directory
@@ -35,6 +35,10 @@
 #    LAN package hub: GATE_REMOTE_HUB=<host[:port]>, default taken from the local npm registry when it has the hub
 #    form http://<hub>/https/registry.npmjs.org/; image builds, npm and Playwright downloads go through it.
 #    GATE_REMOTE_PRE='<cmd>': run in the checkout root before the command (remote only, serialised per executor).
+#    Executors with /dev/dri/renderD128: the container gets --device /dev/dri and --group-add <its gid> (the host's
+#    groups stay as they are) plus PERF=1 (Playwright uses the real-GPU preset and runs @perf tests) and
+#    PERF_ADAPTER=GATE_REMOTE_GPU_ADAPTER (default "intel gen-12lp", the executors' iGPU; e2e fails on any other
+#    adapter, empty = any non-fallback one). GATE_REMOTE_ENV=PERF with PERF= empty turns it off for one call.
 #    GATE_REMOTE_TIMEOUT (default 7200 s) or a dropped ssh: a watchdog removes the container.
 #  6 Fallback: unreachable / all busy / executor lacks tools / image build failed / sync failed / ssh dropped mid-run
 #    (rc 255 that is not the command's own) → stderr `REMOTE_FALLBACK <why>` and run locally.
@@ -391,6 +395,7 @@ hub_setup() { # <host[:port]>: when reachable, fill hubenv (container -e) and hu
 
 agent_run() { # <id> <checkout dir> <rel dir> [VAR=value…] -- <cmd…>: run in the gate image, rc as is; infra problems rc=255
   local id=$1 dir=$2 rel=$3 envs=() df img home tmp rc slot card t0 u pp dp wd pw wdt=7200 cmd hub='' hubenv=() hubbuild=()
+  local gpu=() gpuad=''
   shift 3
   while [ $# -gt 0 ] && [ "$1" != -- ]; do
     case $1 in
@@ -402,6 +407,7 @@ agent_run() { # <id> <checkout dir> <rel dir> [VAR=value…] -- <cmd…>: run in
         ;;
       LC_ALL=* | LANG=*) envs+=(-e "$(ctr_locale "$1")") ;;
       GATE_REMOTE_HUB=*) hub=$(printf %s "${1#*=}" | tr -cd 'A-Za-z0-9.:-') ;;
+      GATE_REMOTE_GPU_ADAPTER=*) gpuad=${1#*=} ;;
       *) envs+=(-e "$1") ;;
     esac
     shift
@@ -439,11 +445,15 @@ agent_run() { # <id> <checkout dir> <rel dir> [VAR=value…] -- <cmd…>: run in
     mkdir -p "$home" "$tmp" || infra "preparing dirs failed"
   fi
   pw=$(ctr_users "$img" "$u" "$home") || infra "building the container user table failed"
+  # the iGPU goes to the container only (host groups untouched): e2e there runs the real-GPU preset and @perf tests
+  if [ -c /dev/dri/renderD128 ]; then
+    gpu=(--device /dev/dri --group-add "$(stat -c %g /dev/dri/renderD128)" -e PERF=1 -e "PERF_ADAPTER=$gpuad")
+  fi
   { cp -f "$pw.passwd" "$tmp.passwd" && cp -f "$pw.group" "$tmp.group"; } || infra "copying the container user table failed"
   docker run --rm --init --network host --label "$LABEL=$id" -u "$u" \
     -v "$dir:$dir" -v "$home:$home" -v "$tmp:$tmp" -v "$tmp.passwd:/etc/passwd:ro" -v "$tmp.group:/etc/group:ro" \
     -e GATE_REMOTE_INFRA="$tmp/.gate-infra" -e HOME="$home" -e TMPDIR="$tmp" -e GATE_REMOTE_ROOT="$dir" \
-    -e GATE_REMOTE_WD="$dir/$rel" -e npm_config_update_notifier=false ${hubenv[@]+"${hubenv[@]}"} ${envs[@]+"${envs[@]}"} -w "$dir" "$img" \
+    -e GATE_REMOTE_WD="$dir/$rel" -e npm_config_update_notifier=false ${hubenv[@]+"${hubenv[@]}"} ${gpu[@]+"${gpu[@]}"} ${envs[@]+"${envs[@]}"} -w "$dir" "$img" \
     bash -c "$IN_CTR" gate-remote "$@" < /dev/null &
   dp=$!
   # watchdog: ssh gone (parent died) or GATE_REMOTE_TIMEOUT reached → remove the container, nothing keeps running
@@ -698,6 +708,7 @@ local_main() {
   [ -z "${GATE_REMOTE_PRE:-}" ] || envs+=("GATE_REMOTE_PRE=$GATE_REMOTE_PRE")
   hub=${GATE_REMOTE_HUB-$(hub_default)}
   [ -z "$hub" ] || envs+=("GATE_REMOTE_HUB=$hub")
+  envs+=("GATE_REMOTE_GPU_ADAPTER=${GATE_REMOTE_GPU_ADAPTER-intel gen-12lp}")
 
   [ "$n" -gt 0 ] || fallback "GATE_REMOTE lists no host" "$@"
   # preferred host: card-shaped names use the pin table (used within pdays), others the last host that ran them

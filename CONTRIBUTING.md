@@ -36,8 +36,18 @@ AI 会话走卡片流水线，不开 PR：每张卡一个分支 `card/<卡号>`�
 `bash scripts/gate/remote.sh <命令>`：设了 `GATE_REMOTE=<名>=<ssh>[,…]` 时，把检出同步到最闲的执行机，在
 `scripts/gate/linux.Dockerfile` 建的镜像里跑命令（`npm run check` / `bench` / `build`），输出实时回传，退出码即命令的；
 没设或为空就原样在本机跑。执行机连不上 / 全忙时打 `REMOTE_FALLBACK` 回落本机（`GATE_REMOTE_FALLBACK=fail` 改为 rc 75）。
-执行机不装任何东西，只用 docker；依赖全走局域网缓存。Playwright e2e 仍在本机跑。其余变量见脚本文件头；
-改脚本后跑 `bash scripts/gate/remote-sched-selftest.sh`（末行 `REMOTE_SCHED_OK`）。
+执行机不装任何东西，只用 docker；依赖全走局域网缓存。其余变量见脚本文件头；改脚本后跑 `bash scripts/gate/remote-sched-selftest.sh`（末行 `REMOTE_SCHED_OK`）。
+
+执行机有核显（`/dev/dri/renderD128`）时，只把设备交给容器：`--device /dev/dri --group-add <宿主机 render 组 gid>`，
+宿主机不加组、不装浏览器。容器里自动设 `PERF=1`（Playwright 走 `scripts/browser.ts` 的 realGPU 预设、跑 `@perf` 用例）
+和 `PERF_ADAPTER`（默认 `intel gen-12lp`，`GATE_REMOTE_GPU_ADAPTER` 可改）；适配器不符或是 fallback 时 `@perf` 用例直接失败。
+例：`GATE_REMOTE=… bash scripts/gate/remote.sh npx playwright test @perf`
+（先 `npm run build`，或设 `GATE_REMOTE_PRE='npm run build'`）。
+
+e2e 分片：`bash scripts/gate/e2e-shards.sh [playwright 参数…]` 用 `remote.sh --idle` 取空闲执行机，每台一个
+`--shard=i/N`（各自先 `npm run build`，不含 `@perf`），blob 报告取回本机合并：终端出一份 line 报告，HTML 在
+`playwright-report/`，各分片日志在 `test-results/shards/`；退出码只有一个，任一分片失败或没跑成即非 0
+（无空闲机 / 分片没能远端跑 rc 75，不回落本机）。`GATE_E2E_SHARDS` 限制分片数。
 
 ## 3. CI 结构
 
