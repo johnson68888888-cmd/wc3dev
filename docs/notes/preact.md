@@ -6,7 +6,8 @@
   frame loop only when the value changed (signals dedupe equal primitives anyway).
 - `<dialog open={cond}>` works as a non-modal overlay; e2e selects by id (`#start`).
 - Live game objects (mutable, not signals): components read a shared `tick` signal and re-render when the game bumps
-  it (bastion3d: every 0.15 s and after UI actions). Per-frame data (placement tooltip, confirm bar) is compared to
+  it (bastion3d: every 0.15 s only when `hud/signature.ts`'s hash of what the HUD reads changed, and after UI actions;
+  a new HUD read of game objects must be added there). Per-frame data (placement tooltip, confirm bar) is compared to
   the last shown value first, so a new signal value (and object) is made only on change.
 - A signal passed as a JSX child (`{score}`, not `{score.value}`) binds to its text node: no component re-render.
   Derive coarser values with `computed` (`Math.ceil(time.value)`) so per-frame inputs update the DOM only on change.

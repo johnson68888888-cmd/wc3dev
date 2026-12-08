@@ -9,6 +9,7 @@ import { MsgLog } from './msg-log.tsx';
 import { BossBar, LootBanner, Messages, SelBox, Tip, TouchConfirm } from './overlays.tsx';
 import { EndScreen, Menu } from './screens.tsx';
 import { SelPanel } from './sel-panel.tsx';
+import { hudSignature } from './signature.ts';
 import { refresh } from './state.ts';
 import { TopBar } from './top-bar.tsx';
 import { WaveBanner } from './wave-banner.tsx';
@@ -46,11 +47,16 @@ export function mountHud(root: HTMLElement): void {
 }
 
 let wait = 0;
-/** Per frame: the minimap redraws on its own timer, the rest re-renders every `HUD.refreshS`. */
+let seen = 0;
+/** Per frame: the minimap redraws on its own timer; every `HUD.refreshS` the rest re-renders if its signature
+ *  changed. */
 export function hudUpdate(dt: number): void {
   minimapUpdate(dt);
   wait -= dt;
   if (wait > 0) return;
   wait = HUD.refreshS;
+  const sig = hudSignature();
+  if (sig === seen) return;
+  seen = sig;
   refresh();
 }
