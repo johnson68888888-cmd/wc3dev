@@ -56,7 +56,7 @@ test('clearLine: open ground is clear, a tree wall between blocks, the sides and
   expect(clearLine(X + 1, 0, X + 8, 0)).toBe(false);
 });
 
-test('clearLine: a foreign non-wall building blocks, the shooter\'s own and a wall do not, smoke does not', () => {
+test("clearLine: a foreign non-wall building blocks, the shooter's own and a wall do not, smoke does not", () => {
   const b = placeBuilding('house', X + 5, 0, true);
   for (let dz = -6; dz <= 6; dz++) gBlock[cellOf(X + 4, dz)] = CELL.free;
   expect(clearLine(X, 0, X + 12, 0)).toBe(false);

@@ -20,7 +20,7 @@ import { cleave } from './iron-skills.ts';
 import { auraShot } from './legend.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { setPieces } from './sets.ts';
-import { zClear, zNearestClear } from './shot-los.ts';
+import { zShotClear, zNearestClear } from './shot-los.ts';
 import { soldierSpeed } from './slope-speed.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { dyingStep } from './soldier-infection.ts';
@@ -117,7 +117,8 @@ function closeIn(s: Soldier, zi: number): void {
   s.yaw = lerpAngle(s.yaw, Math.atan2(dx / d, dz / d), Math.min(1, SOLDIER.turn / 20));
 }
 
-/** Attacking one zombie: its row once in range; until then walks toward it, re-pathing when it moved away. */
+/** Attacking one zombie: its row once in range with a clear line; until then walks toward it, re-pathing when it
+ *  moved away. */
 function chase(s: Soldier): number {
   const o = s.order;
   const i = zRowOf(o.target as ZombieId, s.tzi);
@@ -130,8 +131,10 @@ function chase(s: Soldier): number {
     return -1;
   }
   s.tid = o.target as ZombieId;
-  if (inRange(s, i)) return i;
-  if (hypot(Z.x[i] - o.x, Z.z[i] - o.z) > SOLDIER.chaseRepath) {
+  const clear = inRange(s, i) && (s.def.melee || zShotClear(s.x, s.z, i));
+  if (clear) return i;
+  // in range without a clear line (trees, cliffs): walks closer until the shot is free
+  if (hypot(Z.x[i] - o.x, Z.z[i] - o.z) > SOLDIER.chaseRepath || (!s.path && inRange(s, i))) {
     o.x = Z.x[i];
     o.z = Z.z[i];
     uGo(s);
@@ -148,7 +151,7 @@ function pickTarget(s: Soldier): number {
     else if (
       targetable(i) &&
       hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= acquireR(s) + ZT[Z.type[i]].rad &&
-      (s.cd > 0 || s.def.melee || zClear(s.x, s.z, i))
+      (s.cd > 0 || s.def.melee || zShotClear(s.x, s.z, i))
     )
       return i;
   }

@@ -18,6 +18,6 @@ export function zNearestClear(x: number, z: number, range: number, skip: number,
 }
 
 /** A shooter at (x, z) has a clear line to zombie row i. */
-export function zClear(x: number, z: number, i: number, own = -2): boolean {
+export function zShotClear(x: number, z: number, i: number, own = -2): boolean {
   return clearLine(x, z, Z.x[i], Z.z[i], own);
 }

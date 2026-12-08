@@ -10,9 +10,9 @@ import { sight } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import { fireProj } from './projectiles.ts';
 import { why } from './reason.ts';
+import { zNearestClear } from './shot-los.ts';
 import { uOrder } from './unit-orders.ts';
 import { SOL, type Soldier, UNIT_KEYS, uSpawn } from './units.ts';
-import { zNearestClear } from './shot-los.ts';
 
 /** Room left in b (0 when it can't hold soldiers now). */
 const room = (b: Building): number => (b.alive && b.done ? (b.def.garrison ?? 0) - b.garN : 0);
