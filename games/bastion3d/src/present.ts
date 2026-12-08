@@ -61,6 +61,7 @@ import { setPieces } from './sets.ts';
 import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
 import { sndAt } from './sound-at.ts';
+import { treeFelled } from './tree-fall.ts';
 import { UNIT_KEYS } from './units.ts';
 
 // presentation-only state
@@ -170,6 +171,7 @@ function ironCastFx(key: string, x: number, z: number, lv: number): void {
   else if (key === 'bulwark') play(EVENT_FX.bulwarkCast, x, 0, z);
   else if (key === 'unbowed') play(EVENT_FX.unbowedCast, x, 0, z);
 }
+ON[E.treeFelled] = (_x, _y, _z, _v, c) => treeFelled(c);
 ON[E.cleave] = (x, _y, z, r) => play(EVENT_FX.cleaveHit, x, 0, z, r);
 ON[E.flareBurn] = (x, _y, z, r) => {
   const [bx, bz] = discPoint(x, z, r, R() * Math.PI * 2, R());
@@ -222,9 +224,7 @@ ON[E.waveStart] = (total, _y, _z, k, sides) => {
   showBanner(banner.title, banner.sub, G.night || k >= WAVES);
   play(EVENT_FX.waveStart, 0, 0, 0);
 };
-ON[E.waveWarn] = (_x, _y, _z, k) => {
-  msg(waveWarnMsg(k), 'warn');
-};
+ON[E.waveWarn] = (_x, _y, _z, k) => msg(waveWarnMsg(k), 'warn');
 ON[E.bossSpawn] = () => {
   bossShown.value = true;
   msg('尸王出现了！', 'warn');

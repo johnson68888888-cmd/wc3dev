@@ -1,6 +1,7 @@
 // Map grid shared by sim and view: map spec and size, cell occupancy, levels and heights, the forest list, territory,
 // sliding collision. No three / DOM; map-gen.ts lays a map out.
 import { DEFAULT_MAP, MAP_SIZES, type MapSpec } from './data/map.ts';
+import { E, EV } from './events.ts';
 
 // Map dimensions and per-cell arrays: replaced by allocGrid (live bindings; hot code binds them to locals per call).
 /** Cells per map edge (1 m each); HALF = N / 2; NN = N * N. */
@@ -112,6 +113,17 @@ export function dropTrees(felled: ReadonlySet<number>): void {
   let n = 0;
   for (let i = 0; i < trees.length; i++) if (!felled.has(trees[i].c)) trees[n++] = trees[i];
   trees.length = n;
+}
+
+/** Fells the tree standing on cell c at run time: the cell turns free, the layout and flow field refresh, and a
+ *  treeFelled event lets the view play the fall. No tree on the cell (already felled): nothing happens. */
+export function fellTree(c: number): void {
+  if (c < 0 || c >= NN || gBlock[c] !== CELL.tree) return;
+  gBlock[c] = CELL.free;
+  dropTrees(new Set([c]));
+  LAYOUT.ver++;
+  FLOW.dirty = true;
+  EV.emit(E.treeFelled, cellX(c), 0, cellZ(c), 0, c);
 }
 
 /** Same spec as the map on the grid now? */

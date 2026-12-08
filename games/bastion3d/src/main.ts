@@ -137,7 +137,7 @@ function renderFrame(rdt: number): void {
   nightView(gdt);
   camera.updateMatrixWorld();
   frustumUpdate();
-  treesView();
+  treesView(gdt);
   grassView();
   placeUpdate();
   pathDebug?.frame();
