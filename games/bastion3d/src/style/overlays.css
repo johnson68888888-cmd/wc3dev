@@ -86,48 +86,6 @@
   color: var(--bone-dim);
   font-size: 11px;
 }
-.vault {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 12px;
-  padding: 6px 8px 8px;
-  border: 1px solid var(--trim);
-  border-radius: 4px;
-  & legend {
-    padding: 0 4px;
-    font-size: 13px;
-    color: var(--trim);
-  }
-  & .hint {
-    color: var(--bone-dim);
-    font-size: 12px;
-  }
-  & .heir {
-    display: flex;
-  }
-  & button {
-    padding: 5px 8px;
-    font-size: 13px;
-  }
-  & .x {
-    padding: 5px 6px;
-  }
-}
-.legacy-end .store {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 6px 0 10px;
-  & small {
-    width: 100%;
-    color: var(--bone-dim);
-  }
-  & button {
-    padding: 5px 8px;
-    font-size: 13px;
-  }
-}
 .go {
   width: 100%;
   margin-top: 6px;

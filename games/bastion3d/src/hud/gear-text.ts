@@ -1,6 +1,7 @@
 // Gear texts built from the data tables: affixes, legendary effects, set bonuses, the item tooltip, forge materials.
 import { AFFIX, type AffixKey } from '../data/affixes.ts';
 import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
+import { TREE, type TreeKey } from '../data/legacy.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
 import { G } from '../game-state.ts';
@@ -61,3 +62,6 @@ export const matsText = (): string => MAT_KEYS.map((k) => `${MATS[k]} ${G.mats[k
 /** A material cost, e.g. '铁屑 6、奥术尘 2'. */
 export const matCostText = (c: MatCost): string =>
   MAT_KEYS.flatMap((k) => (c[k] ? [`${MATS[k]} ${c[k]}`] : [])).join('、');
+
+/** What one level of legacy talent k adds, e.g. '+50' or '+2%'. */
+export const treeStep = (k: TreeKey): string => (TREE[k].per < 1 ? `+${pctOf(TREE[k].per)}` : `+${TREE[k].per}`);

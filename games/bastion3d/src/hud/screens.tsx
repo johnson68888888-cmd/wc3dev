@@ -6,7 +6,7 @@ import { G } from '../game-state.ts';
 import { isMap } from '../grid.ts';
 import { quickLoad, startGame } from '../session.ts';
 import { cameraHelp, commandHelp } from './hotkeys.ts';
-import { EndLegacy, VaultPanel } from './legacy-panel.tsx';
+import { EndLegacy, TreePanel, VaultPanel } from './legacy-panel.tsx';
 import { MapPicker } from './lobby.tsx';
 import { canContinue, difficulty, endResult, mapChoice, menuOpen, pressed, starting } from './state.ts';
 
@@ -65,6 +65,7 @@ export function Menu(): JSX.Element {
             </p>
             <Difficulty />
             <VaultPanel />
+            <TreePanel />
           </div>
           <MapPicker />
         </div>

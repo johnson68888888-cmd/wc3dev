@@ -1,11 +1,13 @@
 // Legacy rules in the sim (data/legacy.ts): a game's shards, vault copies of gear, the carried item growing back with
 // the nights, and the `legacy` start command that brings it in. No DOM.
 import { AFFIX, AFFIX_ROLL, GEAR } from './data/affixes.ts';
-import { WAVES } from './data/game.ts';
-import { LEGACY } from './data/legacy.ts';
+import { START_RANGER_Z, WAVES } from './data/game.ts';
+import { LEGACY, TREE, TREE_KEYS, type TreeKey, type TreeLevels } from './data/legacy.ts';
 import { G } from './game-state.ts';
 import type { Gear } from './gear.ts';
 import { heroRefresh } from './hero.ts';
+import { treeBonus } from './tree.ts';
+import { uSpawn } from './units.ts';
 
 /** Shards the game now ending earns (win: every night survived and the boss). */
 export function runShards(win: boolean): number {
@@ -42,14 +44,24 @@ export function heirGrow(): void {
   if (grown) heroRefresh();
 }
 
-/** Why the legacy start command can't apply: only before the first step, once, with a known gear base. */
-export function legacyCheck(g: Gear | null): string {
+const levelOk = (k: TreeKey, n: number | undefined): boolean =>
+  n === undefined || (Number.isInteger(n) && n >= 0 && n <= TREE[k].cost.length);
+
+/** Why the legacy start command can't apply: only before the first step, once, a known gear base, talent levels in
+ *  range. */
+export function legacyCheck(g: Gear | null, tree: TreeLevels): string {
   if (G.step > 0 || G.legacy) return '只能在开局时带入';
-  return !g || g.base in GEAR ? '' : '没有这件装备';
+  if (g && !(g.base in GEAR)) return '没有这件装备';
+  return TREE_KEYS.every((k) => levelOk(k, tree[k])) ? '' : '传承天赋等级无效';
 }
 
-/** The game starts with the vault item g (or none) in the first inventory slot. */
-export function legacyApply(g: Gear | null): void {
+/** The game starts with the vault item g (or none) in the first inventory slot and the legacy talents applied. */
+export function legacyApply(g: Gear | null, tree: TreeLevels): void {
   G.legacy = true;
   if (g) G.hero.items[0] = structuredClone(g);
+  G.tree = { ...tree };
+  G.gold += treeBonus('gold');
+  G.wood += treeBonus('wood');
+  const n = treeBonus('rangers');
+  for (let k = 0; k < n; k++) uSpawn('ranger', k - (n - 1) / 2, START_RANGER_Z - LEGACY.rangerRow);
 }

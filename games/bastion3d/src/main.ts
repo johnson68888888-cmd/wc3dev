@@ -6,6 +6,7 @@ import './style/bottom.css';
 import './style/sel-panel.css';
 import './style/card.css';
 import './style/overlays.css';
+import './style/legacy.css';
 import './style/lobby.css';
 import './style/float-text.css';
 import './style/settings.css';

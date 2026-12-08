@@ -1,10 +1,21 @@
-// Legacy UI: the menu's vault (shards, kept gear, the item to bring in) and the end screen's shards and store row.
+// Legacy UI: the menu's vault (shards, kept gear, the item to bring in), legacy talents, and the end screen's shards
+// and store row.
 import type { JSX } from 'preact';
-import { LEGACY } from '../data/legacy.ts';
+import { LEGACY, TREE, TREE_KEYS, type TreeKey } from '../data/legacy.ts';
 import { G } from '../game-state.ts';
 import { gearName } from '../gear.ts';
-import { carryPick, dropVault, legacy, runEnd, storeCheck, storeGear } from '../legacy.ts';
-import { gearTip } from './gear-text.ts';
+import {
+  carryPick,
+  dropVault,
+  legacy,
+  pureRun,
+  runEnd,
+  storeCheck,
+  storeGear,
+  treeBuy,
+  treeBuyCheck,
+} from '../legacy.ts';
+import { gearTip, treeStep } from './gear-text.ts';
 import { pressed } from './state.ts';
 
 /** Menu: shards and vault; click an item to bring it into the next game (a copy), × throws it away. */
@@ -37,6 +48,52 @@ export function VaultPanel(): JSX.Element {
         </span>
       ))}
     </fieldset>
+  );
+}
+
+/** One legacy talent: its levels, what they add, the next level's price. */
+function TreeButton({ k }: { k: TreeKey }): JSX.Element {
+  const n = TREE[k];
+  const lv = legacy.value.tree[k] ?? 0;
+  const why = treeBuyCheck(k);
+  const cost = n.cost[lv];
+  return (
+    <button
+      type="button"
+      class="bev"
+      data-tree={k}
+      disabled={!!why}
+      title={`${n.branch}：${n.name}每级 ${treeStep(k)}。${cost === undefined ? '已满级' : `下一级 ${cost} 碎片`}`}
+      onClick={() => treeBuy(k)}
+    >
+      {n.name} {lv}/{n.cost.length}
+      <small>{cost === undefined ? '满级' : `${cost} 碎片`}</small>
+    </button>
+  );
+}
+
+/** Menu: legacy talents bought with shards, and the pure-game switch. */
+export function TreePanel(): JSX.Element {
+  return (
+    <details class="tree">
+      <summary>传承天赋</summary>
+      <div class="nodes">
+        {TREE_KEYS.map((k) => (
+          <TreeButton key={k} k={k} />
+        ))}
+      </div>
+      <label>
+        <input
+          type="checkbox"
+          id="pure-run"
+          checked={pureRun.value}
+          onChange={(e) => {
+            pureRun.value = (e.currentTarget as HTMLInputElement).checked;
+          }}
+        />
+        纯净开局（不带传承装备和天赋）
+      </label>
+    </details>
   );
 }
 
