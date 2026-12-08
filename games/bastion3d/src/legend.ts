@@ -1,5 +1,6 @@
-// Legendary effects in play (data/legend.ts): who carries one, chain lightning, corpse bursts, the aura heal. No DOM.
+// Legend and artifact effects in play: who carries one, chain lightning, corpse bursts, the aura heal. No DOM.
 import { healable } from './curses.ts';
+import { MORNINGSTAR } from './data/artifact.ts';
 import { BLOODBLADE } from './data/growth.ts';
 import { LEGEND, type LegendKey } from './data/legend.ts';
 import { ZT } from './data/zombies.ts';
@@ -17,6 +18,16 @@ export function legendOn(k: LegendKey): boolean {
   for (let s = 0; s < items.length; s++) {
     const it = items[s];
     if (typeof it === 'object' && it?.leg === k) return true;
+  }
+  return false;
+}
+
+/** The hero carries its artifact (data/artifact.ts). */
+export function artOn(): boolean {
+  const items = G.hero.items;
+  for (let s = 0; s < items.length; s++) {
+    const it = items[s];
+    if (typeof it === 'object' && it?.art) return true;
   }
   return false;
 }
@@ -67,7 +78,7 @@ export function heroHit(i: number, dmg: number): void {
 
 // chain lightning scan: module-level visitor and scratch, no closure or array per shot
 const T = LEGEND.thunder;
-const struck = new Int32Array(T.jumps + 1);
+const struck = new Int32Array(Math.max(T.jumps, MORNINGSTAR.jumps) + 1);
 const chain = { n: 0, best: -1, d2: 0 };
 function chainVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying || d2 >= chain.d2) return;
@@ -76,22 +87,26 @@ function chainVisit(i: number, d2: number): void {
   chain.d2 = d2;
 }
 
-/** A hero shot landed on zombie i: a thunder bow may arc lightning from it to the nearest zombies, one at a time. */
+/** A hero shot landed on zombie i: a thunder bow may arc lightning from it. */
 export function heroShotLanded(i: number): void {
-  if (!legendOn('thunder') || SR.hero() >= T.chance) return;
+  if (legendOn('thunder') && SR.hero() < T.chance) arc(i, T.jumps, T.r, T.dmg);
+}
+
+/** Lightning from zombie i (already struck): `jumps` jumps, each to the nearest new zombie within r m, dmg each. */
+export function arc(i: number, jumps: number, r: number, dmg: number): void {
   struck[0] = i;
   chain.n = 1;
   EV.emit(E.chain, Z.x[i], ZT[Z.type[i]].hitY * Z.sc[i], Z.z[i], 0);
-  for (let j = 1; j <= T.jumps; j++) {
+  for (let j = 1; j <= jumps; j++) {
     const from = struck[j - 1] as number;
     chain.best = -1;
-    chain.d2 = T.r * T.r;
-    zEach(Z.x[from], Z.z[from], T.r, chainVisit);
+    chain.d2 = r * r;
+    zEach(Z.x[from], Z.z[from], r, chainVisit);
     const k = chain.best;
     if (k < 0) return;
     struck[chain.n++] = k;
     EV.emit(E.chain, Z.x[k], ZT[Z.type[k]].hitY * Z.sc[k], Z.z[k], j);
-    heroHit(k, T.dmg);
+    heroHit(k, dmg);
   }
 }
 

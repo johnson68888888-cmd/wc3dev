@@ -57,7 +57,8 @@ function gearHash(h: Hasher, g: Gear): void {
     .num(g.heir ?? 0)
     .str(g.sock === undefined ? '-' : (g.sock ?? ''))
     .str(g.curse ?? '')
-    .num(g.grow ?? -1);
+    .num(g.grow ?? -1)
+    .num(g.art ? 1 : 0);
   for (const a of g.aff) h.str(a.k).num(a.v);
 }
 

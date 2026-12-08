@@ -104,6 +104,8 @@ export const E = {
   purified: 51,
   /** x, z = the hero, id = inventory slot: growth gear reached its cap and awakened */
   awakened: 52,
+  /** x, z = the hero, id = inventory slot: the hero's artifact crafted at an altar */
+  artMade: 53,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */
