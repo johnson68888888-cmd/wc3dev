@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { HORDE_DUST as HD } from './data/horde-dust.ts';
-import { dustChance, dustSize } from './horde-dust.ts';
+import { dustChance, dustSize, dustWeather } from './horde-dust.ts';
 
 const RAD = HD.radRef;
 const fast = HD.minSpd + 1;
@@ -26,5 +26,10 @@ describe('horde dust', () => {
     expect(dustChance(fast, 'clear', RAD * 2)).toBeGreaterThan(dustChance(fast, 'clear', RAD));
     expect(dustSize(RAD * 2)).toBeGreaterThan(dustSize(RAD));
     expect(dustSize(RAD)).toBe(HD.size);
+  });
+  it('weather follows the played map: snow biome wins, else the sky', () => {
+    expect(dustWeather('snow', 'clear')).toBe('snow');
+    expect(dustWeather('temperate', 'rain')).toBe('rain');
+    expect(dustWeather('temperate', 'clear')).toBe('clear');
   });
 });
