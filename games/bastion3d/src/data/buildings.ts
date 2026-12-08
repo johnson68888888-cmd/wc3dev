@@ -42,6 +42,8 @@ export interface BuildingDef extends Cost, WeaponStats {
   trains?: readonly UnitKey[];
   /** sells items (data/items.ts) to a hero nearby */
   shop?: boolean;
+  /** radius, m (× night factor like range), within which it reveals cloaked zombies (detect.ts) */
+  detect?: number;
   /** soldiers it can hold (garrison.ts, GARRISON) */
   garrison?: number;
   /** rule text beyond the numbers (hud/describe.ts adds those) */
@@ -70,6 +72,7 @@ const TABLE = {
     terr: 16,
     h: 7,
     garrison: 4,
+    detect: 8,
     note: '营地核心。被摧毁即失败。',
   },
   house: {
@@ -138,6 +141,7 @@ const TABLE = {
     atkType: 'pierce',
     rate: 0.75,
     garrison: 2,
+    detect: 10,
   },
   ballista: {
     name: '弩炮',

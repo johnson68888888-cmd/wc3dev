@@ -9,7 +9,7 @@ import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
 import { BASE_SIZE } from './data/map.ts';
 import { ELITE } from './data/night.ts';
 import { TRIAL_RULES } from './data/trials.ts';
-import { ZRANK, ZTYPE } from './data/zombies.ts';
+import { SHADE, ZRANK, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G, ruleOn } from './game-state.ts';
@@ -159,6 +159,13 @@ function startWave(k: number): void {
   );
 }
 
+/** A wave walker of this id is a cloaked shade: an id hash decides, so no RNG stream shifts. */
+export function shadeRoll(type: number, wave: number, id: number): boolean {
+  return (
+    type === ZTYPE.walker && wave >= SHADE.from && ((Math.imul(id, 2654435761) >>> 8) & 0xffff) / 0x10000 < SHADE.share
+  );
+}
+
 /** Zombie i becomes an elite of kind e (data/night.ts ELITE). */
 function makeElite(i: number, e: number): void {
   const d = ELITE[e];
@@ -206,6 +213,7 @@ export function spawnFromQueue(): void {
     if (i < 0) continue;
     zEmpower(i, waveHp(q.wave), 1, false);
     if (q.elite) makeElite(i, q.elite);
+    else if (shadeRoll(q.type, q.wave, Z.id[i])) Z.rank[i] = ZRANK.shade;
   }
   if (!G.bossSpawnT || G.time < G.bossSpawnT || G.bossId >= 0 || Z.n >= MAXZ) return;
   let cells = G.sideCells[G.bossSide];
