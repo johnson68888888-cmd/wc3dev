@@ -173,6 +173,8 @@ export const BUILDING_FX = {
    * size + perW × width long, at most max */
   bar: { hitT: 5, y: 0.6, size: 0.8, perW: 0.45, max: 3 },
 } as const;
+/** Manual save slots 1..SAVE_SLOTS; slot 0 is the quick save / autosave (K, L, page hidden). */
+export const SAVE_SLOTS = 6;
 /** RTS camera: zoom (distance) range and pitch over it, speeds, menu orbit, start pose (pans within the map). */
 export const CAMERA = {
   /** distance to the look-at point, m; pitch eases from near to far across [zoomNear, zoomFar] */

@@ -7,6 +7,7 @@ import type { SkillKey } from '../data/skills.ts';
 import { HUD } from '../data/view.ts';
 import { TEST } from '../env.ts';
 import { G } from '../game-state.ts';
+import type { SaveMeta } from '../save-meta.ts';
 import type { IconProps } from './icons/icon.tsx';
 import { toast } from './toast.ts';
 
@@ -32,10 +33,12 @@ export const replayBar = signal<{
 } | null>(null);
 
 export const menuOpen = signal(true);
-/** In-game menu (Esc): closed, its main page, or its settings page. */
-export const gameMenu = signal<'' | 'main' | 'settings'>('');
-/** a quick save exists: the menu offers to continue */
+/** In-game menu (Esc): closed, its main page, its settings page or the save slot list. */
+export const gameMenu = signal<'' | 'main' | 'settings' | 'slots'>('');
+/** a save exists in some slot: the menu offers to continue */
 export const canContinue = signal(false);
+/** Meta of slots 0..SAVE_SLOTS (undefined: empty), kept fresh by session.ts. */
+export const slotList = signal<readonly (SaveMeta | undefined)[]>([]);
 /** null while playing; true / false once the end screen shows */
 export const endResult = signal<boolean | null>(null);
 /** The finished run's score, and whether it is a new best for its map + difficulty (present.ts, at game over). */

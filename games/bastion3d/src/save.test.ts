@@ -1,5 +1,6 @@
 // Save / load: a loaded game continues step for step like the original (same full snapshot), and survives cloning.
 
+import type { SaveSlots } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
@@ -9,6 +10,17 @@ import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { P } from './projectiles.ts';
 import { loadGame, type Save, saveGame } from './save.ts';
+import {
+  clearSlot,
+  LEGACY_KEY,
+  metaKey,
+  migrateLegacy,
+  newestSlot,
+  type SaveMeta,
+  slotKey,
+  slotMeta,
+  writeSlot,
+} from './save-meta.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
 import { SOL, uSpawn } from './units.ts';
@@ -85,4 +97,52 @@ test('a new game after playing equals a new game in a fresh process (no leaks ac
   stepTo(END);
   newGame(1, 7);
   expect(saveGame()).toEqual(fresh);
+});
+
+function fakeSlots<T>(db: Map<string, T>): SaveSlots<T> {
+  return {
+    put: async (k, v) => !!db.set(k, v),
+    get: async (k) => db.get(k),
+    remove: async (k) => void db.delete(k),
+  };
+}
+
+test('slot meta records what the list shows; the newest slot wins; clearing empties both records', async () => {
+  newGame(1.5, 5);
+  stepTo(SAVE_AT);
+  const s = saveGame();
+  const meta = slotMeta(s, 1000);
+  expect(meta).toEqual({
+    v: s.v,
+    time: 1000,
+    wave: G.wave,
+    map: '中图·温带',
+    difficulty: '困难',
+    heroLevel: G.hero.level,
+  });
+  const a = new Map<string, Save>();
+  const m = new Map<string, SaveMeta>();
+  const [saves, metas] = [fakeSlots(a), fakeSlots(m)];
+  expect(await writeSlot(saves, metas, 2, s, 1000)).toBe(true);
+  expect(await writeSlot(saves, metas, 0, s, 5000)).toBe(true);
+  expect(m.get(metaKey(2))).toEqual(meta);
+  expect(newestSlot([m.get(metaKey(0)), undefined, m.get(metaKey(2))])).toBe(0);
+  expect(newestSlot([undefined, undefined])).toBe(-1);
+  await clearSlot(saves, metas, 0);
+  expect([a.has(slotKey(0)), m.has(metaKey(0))]).toEqual([false, false]);
+});
+
+test('a save under the old single key moves into slot 0 with its meta; an existing slot 0 is kept', async () => {
+  newGame(1, 5);
+  const s = saveGame();
+  const a = new Map<string, Save>([[LEGACY_KEY, s]]);
+  const m = new Map<string, SaveMeta>();
+  await migrateLegacy(fakeSlots(a), fakeSlots(m));
+  expect([...a.keys()]).toEqual([slotKey(0)]);
+  expect(m.get(metaKey(0))).toEqual(slotMeta(s, 0));
+  const newer = { ...s, g: { ...s.g, wave: 7 } };
+  a.set(LEGACY_KEY, newer);
+  await migrateLegacy(fakeSlots(a), fakeSlots(m));
+  expect([...a.keys()]).toEqual([slotKey(0)]);
+  expect(a.get(slotKey(0))?.g.wave).toBe(s.g.wave);
 });

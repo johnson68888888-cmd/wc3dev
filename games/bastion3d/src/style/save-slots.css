@@ -1,0 +1,19 @@
+/* Save slot list inside the Esc game menu. */
+#game-menu {
+  & .slots {
+    display: grid;
+    gap: 6px;
+    text-align: left;
+  }
+  & .slot {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  & .slot-info {
+    flex: 1;
+    display: grid;
+    font-size: 13px;
+    color: var(--bone-dim);
+  }
+}
