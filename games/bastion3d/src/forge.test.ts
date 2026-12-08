@@ -35,23 +35,23 @@ test('salvage: each quality yields its materials; shop items and empty slots are
     for (const [k, n] of Object.entries(SALVAGE[q]))
       expect(G.mats[k as keyof typeof G.mats] - before[k as keyof typeof G.mats]).toBe(n);
   }
-  expect(command({ t: 'salvage', slot: 0 })).toBe('这一格是空的');
+  expect(command({ t: 'salvage', slot: 0 })).toBe('emptySlot');
   G.hero.items[1] = 'sword';
-  expect(command({ t: 'salvage', slot: 1 })).toBe('商店物品不能锻造');
+  expect(command({ t: 'salvage', slot: 1 })).toBe('shopNoForge');
 });
 
 test('the forge works only near a shop', () => {
   const { hero } = withHero();
   give(sword(Q.blue));
   hero.x += 60;
-  expect(command({ t: 'salvage', slot: 0 })).toBe('英雄需要在商店附近');
+  expect(command({ t: 'salvage', slot: 0 })).toBe('nearShop');
 });
 
 test('upgrades: costs, the main affix rises by step per level, up to max; failures keep the level', () => {
   withHero();
   const g = sword(Q.blue);
   give(g);
-  expect(command({ t: 'gearUp', slot: 0 })).toBe('材料不足');
+  expect(command({ t: 'gearUp', slot: 0 })).toBe('noMats');
   G.mats.scrap = 1000;
   G.mats.dust = 1000;
   let tries = 0;
@@ -60,7 +60,7 @@ test('upgrades: costs, the main affix rises by step per level, up to max; failur
   expect(gearStats(g).dmg).toBeCloseTo(10 * (1 + UPGRADE.step * UPGRADE.max));
   expect(gearStats(g).crit).toBe(0.03);
   expect(gearName(g)).toContain(`+${UPGRADE.max}`);
-  expect(command({ t: 'gearUp', slot: 0 })).toBe('已经强化到最高级');
+  expect(command({ t: 'gearUp', slot: 0 })).toBe('maxUp');
   const spent = UPGRADE.cost.reduce((n, c) => n + c.scrap, 0);
   expect(1000 - G.mats.scrap).toBeGreaterThanOrEqual(spent);
 });
@@ -84,7 +84,7 @@ test('reroll: one non-main affix becomes a kind the item lacks; costs dust', () 
   withHero();
   const g = sword(Q.blue);
   give(g);
-  expect(command({ t: 'reroll', slot: 0 })).toBe('材料不足');
+  expect(command({ t: 'reroll', slot: 0 })).toBe('noMats');
   G.mats.dust = REROLL.cost.dust * 3;
   for (let n = 0; n < 3; n++) {
     expect(command({ t: 'reroll', slot: 0 })).toBe('');
@@ -93,7 +93,7 @@ test('reroll: one non-main affix becomes a kind the item lacks; costs dust', () 
   }
   expect(G.mats.dust).toBe(0);
   give({ ...sword(Q.white), aff: [{ k: 'dmg', v: 5 }] }, 1);
-  expect(command({ t: 'reroll', slot: 1 })).toBe('没有可以重铸的词条');
+  expect(command({ t: 'reroll', slot: 1 })).toBe('noAffix');
 });
 
 test('saves keep materials and upgrades', () => {

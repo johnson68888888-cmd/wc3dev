@@ -86,7 +86,7 @@ describe('judging a row', () => {
       () => '',
       () => {},
     );
-    expect(r).toBe('资源不足');
+    expect(r).toBe('noRes');
     expect(fps.map((f) => f.ok)).toEqual([true, true, false]);
   });
 
@@ -150,7 +150,7 @@ describe('ghost, range and fade', () => {
 describe('commit', () => {
   it('counts the commands that went through and keeps the first refusal', () => {
     expect(commitOutcome([null, '太近了', undefined, '被挡住'])).toEqual({ built: 2, why: '太近了' });
-    expect(commitOutcome(['资源不足'])).toEqual({ built: 0, why: '资源不足' });
+    expect(commitOutcome(['noRes'])).toEqual({ built: 0, why: 'noRes' });
   });
 
   it('placement ends after a single non-wall build unless the multi key is held', () => {

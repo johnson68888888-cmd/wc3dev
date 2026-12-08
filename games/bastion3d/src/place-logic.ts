@@ -1,8 +1,10 @@
 // Building placement decisions without three / DOM: footprint centres along a drag, affordability, ghost keys, ranges.
+
 import { line4 } from '@wc3dev/rts/sim';
 import { BLD_RULES, type BuildingDef, type BuildingKey } from './data/buildings.ts';
 import { PLACE_VIEW } from './data/view.ts';
 import { CELL } from './grid.ts';
+import { why } from './reason.ts';
 
 /** Longest wall line, in cells. */
 const WALL_LINE_MAX = 200;
@@ -67,7 +69,7 @@ export function judgeFootprints<F extends { ok: boolean }>(
   for (let i = 0; i < fps.length; i++) {
     const fp = fps[i];
     let r = check(fp);
-    if (!r && (gold < cost.gold || wood < cost.wood)) r = '资源不足';
+    if (!r && (gold < cost.gold || wood < cost.wood)) r = why('noRes');
     else if (!r) {
       gold -= cost.gold;
       wood -= cost.wood;
@@ -113,12 +115,12 @@ export function territoryFadeStep(show: number, placing: boolean, dt: number): n
 /** Outcome of the build commands of a placement: how many went through and the first refusal. */
 export function commitOutcome(results: readonly (string | null | undefined)[]): { built: number; why: string } {
   let built = 0;
-  let why = '';
+  let first = '';
   for (const r of results) {
-    if (r) why ||= r;
+    if (r) first ||= r;
     else built++;
   }
-  return { built, why };
+  return { built, why: first };
 }
 
 /** After a commit the placement ends, except for walls and while the multi key is held. */

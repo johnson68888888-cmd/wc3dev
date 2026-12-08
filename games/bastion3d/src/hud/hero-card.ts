@@ -1,4 +1,5 @@
 // The hero's command card buttons: cast buttons and the learn-page opener, and the learn page (skills, talents, forge).
+
 import { craftCheck } from '../artifact.ts';
 import { REROLL, SALVAGE, UPGRADE } from '../data/forge.ts';
 import { SOULBOX } from '../data/growth.ts';
@@ -7,6 +8,7 @@ import { SKILL, type SkillKey } from '../data/skills.ts';
 import { G, heroKindDef } from '../game-state.ts';
 import { heroUnit, tradeCheck } from '../hero.ts';
 import { castCheck, learnCheck, skillPoints, talentCheck } from '../hero-skills.ts';
+import { reasonText, why } from '../reason.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { pctOf } from './describe.ts';
 import { artText, devourRule, matCostText, matsText, stonesText } from './gear-text.ts';
@@ -22,13 +24,23 @@ import { aim, type ForgeAct, forgeMode } from './state.ts';
 function castCmd(k: SkillKey): CardCmd {
   const lv = G.hero.skills[k];
   const h = selHero();
-  const why = h ? castCheck(k, h.x, h.z) : '';
+  const block = h ? castCheck(k, h.x, h.z) : '';
   const cd = G.hero.cd[k];
   const name = cd > 0 ? `${SKILL[k].name} ${Math.ceil(cd)}秒` : SKILL[k].name;
-  const tip = `${SKILL[k].name} ${lv} 级：${skillTip(k)}${why ? `。${why}` : ''}`;
+  const tip = `${SKILL[k].name} ${lv} 级：${skillTip(k)}${block ? `。${reasonText(block)}` : ''}`;
   const key = skillHotkey(heroKindDef().skills.indexOf(k));
   const run = (): void => castSkill(k);
-  return { act: 'cast', icon: k, name, key, tip, run, on: aim.value === k, disabled: !!why, data: { 'data-skill': k } };
+  return {
+    act: 'cast',
+    icon: k,
+    name,
+    key,
+    tip,
+    run,
+    on: aim.value === k,
+    disabled: !!block,
+    data: { 'data-skill': k },
+  };
 }
 
 /** The hero's extra buttons for the order page: [learn page opener, pierce, flare, dawn]. */
@@ -49,7 +61,7 @@ export function heroCmds(): [CardCmd, ...CardCmd[]] {
 
 function learnCmd(k: SkillKey): CardCmd {
   const lv = G.hero.skills[k];
-  const why = learnCheck(k);
+  const block = learnCheck(k);
   const max = SKILL[k].learnAt.length;
   return {
     act: 'learn',
@@ -57,9 +69,9 @@ function learnCmd(k: SkillKey): CardCmd {
     // two characters fit beside the level on a card button; the tip has the full name
     name: `${SKILL[k].name.slice(0, 2)} ${lv}/${max}`,
     key: skillHotkey(heroKindDef().skills.indexOf(k)),
-    tip: `${SKILL[k].name}：${skillTip(k)}${why ? `。${why}` : ''}`,
+    tip: `${SKILL[k].name}：${skillTip(k)}${block ? `。${reasonText(block)}` : ''}`,
     run: () => learnSkill(k),
-    disabled: !!why,
+    disabled: !!block,
     data: { 'data-skill': k },
   };
 }
@@ -75,8 +87,8 @@ function talentCmds(): (CardCmd | null)[] {
   if (tier < 0) return [null, null];
   const T = heroKindDef().talents[tier];
   return T.picks.map((t, pick): CardCmd => {
-    const why = talentCheck(tier, pick);
-    const tip = `${T.at} 级天赋（二选一）：${talentTip(t, heroKindDef().aura)}${why ? `。${why}` : ''}`;
+    const block = talentCheck(tier, pick);
+    const tip = `${T.at} 级天赋（二选一）：${talentTip(t, heroKindDef().aura)}${block ? `。${reasonText(block)}` : ''}`;
     const data = { 'data-talent': `${tier}-${pick}` };
     return {
       act: 'talent',
@@ -85,7 +97,7 @@ function talentCmds(): (CardCmd | null)[] {
       key: '',
       tip,
       run: () => pickTalent(tier, pick),
-      disabled: !!why,
+      disabled: !!block,
       data,
     };
   });
@@ -115,19 +127,19 @@ const forgeTip = (): Record<ShopForge, string> => ({
 
 /** Forge buttons of the learn page: pick an action, then click a gear slot (near a shop). */
 function forgeCmds(): Record<ShopForge, CardCmd> {
-  const why = selHero() ? tradeCheck() : '没有英雄';
+  const block = selHero() ? tradeCheck() : why('noHero');
   const tips = forgeTip();
   const cmd = (k: ShopForge): CardCmd => ({
     act: 'forge',
     icon: FORGE[k].icon,
     name: FORGE[k].name,
     key: '',
-    tip: `${tips[k]}。选好后点击物品栏里的装备。${why ? why : `材料：${matsText()}`}`,
+    tip: `${tips[k]}。选好后点击物品栏里的装备。${block ? reasonText(block) : `材料：${matsText()}`}`,
     run: () => {
       forgeMode.value = forgeMode.value === k ? '' : k;
     },
     on: forgeMode.value === k,
-    disabled: !!why,
+    disabled: !!block,
     data: { 'data-forge': k },
   });
   return { salvage: cmd('salvage'), gearUp: cmd('gearUp'), reroll: cmd('reroll'), socket: cmd('socket') };
@@ -136,18 +148,19 @@ function forgeCmds(): Record<ShopForge, CardCmd> {
 /** The altar's craft button: the hero's artifact, greyed while it can't be made (the tip says why); null for a hero
  *  kind without one. */
 export function craftCmd(): CardCmd | null {
-  const why = craftCheck();
+  const block = craftCheck();
   const M = heroKindDef().artifact;
   const icon = artIcon(G.hero.kind);
   if (!M || !icon) return null;
+  const refusal = block ? `。${reasonText(block)}` : '';
   return {
     act: 'craft',
     icon,
     name: M.name.slice(0, 2),
     key: '',
-    tip: `合成${M.name}（${M.essence} 传奇精华 + ${M.gold} 金，英雄 ${M.heroLv} 级）：${artText()}${why ? `。${why}` : ''}`,
+    tip: `合成${M.name}（${M.essence} 传奇精华 + ${M.gold} 金，英雄 ${M.heroLv} 级）：${artText()}${refusal}`,
     run: craftArtifact,
-    disabled: !!why,
+    disabled: !!block,
     data: { 'data-craft': '' },
   };
 }
@@ -155,18 +168,18 @@ export function craftCmd(): CardCmd | null {
 /** The altar's devour button: pick it, then click the gear to feed to the soul box carried. */
 export function devourCmd(): CardCmd {
   const box = G.hero.items.find((it) => typeof it === 'object' && it?.ate !== undefined);
-  const why = !heroUnit() ? '没有英雄' : box ? '' : `没有${SOULBOX.name}`;
+  const block = !heroUnit() ? why('noHero') : box ? '' : why('noSoulBox', SOULBOX.name);
   return {
     act: 'forge',
     icon: 'special:box',
     name: '吞噬',
     key: '',
-    tip: `${devourRule()}。选好后点击物品栏里的装备${why ? `。${why}` : ''}`,
+    tip: `${devourRule()}。选好后点击物品栏里的装备${block ? `。${reasonText(block)}` : ''}`,
     run: () => {
       forgeMode.value = forgeMode.value === 'devour' ? '' : 'devour';
     },
     on: forgeMode.value === 'devour',
-    disabled: !!why,
+    disabled: !!block,
     data: { 'data-forge': 'devour' },
   };
 }

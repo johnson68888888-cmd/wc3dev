@@ -12,8 +12,9 @@ import { BUILDING_FX, PLACE_VIEW } from './data/view.ts';
 import { G } from './game-state.ts';
 import { gBlock, HALF, N, terrData } from './grid.ts';
 import { groundY } from './heights.ts';
+import { refuse } from './hud/deny.ts';
 import { showPlaceTip } from './hud/place-tip.tsx';
-import { buildMenu, hideTip, msg, refresh, SESSION } from './hud/state.ts';
+import { buildMenu, hideTip, refresh, SESSION } from './hud/state.ts';
 import { selectNone } from './picking.ts';
 import {
   cellFree,
@@ -189,7 +190,7 @@ function placeCommit(): void {
   const def: BuildingDef = BDEF[key];
   const results = place.fps.map((fp) => command({ t: 'build', key, x: fp.cx, z: fp.cz }));
   const { built, why } = commitOutcome(results);
-  if (!built && why) msg(why);
+  if (!built && why) refuse(why);
   else if (built) Snd.thump(PLACE_VIEW.thump);
   if (endsPlacement(built, !!def.wall, input.held('multi'))) cancelPlace();
 }

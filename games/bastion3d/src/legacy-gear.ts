@@ -1,5 +1,6 @@
 // Legacy rules in the sim (data/legacy.ts): a game's shards, vault copies of gear, the carried item growing back with
 // the nights, and the `legacy` start command that brings it in. No DOM.
+
 import { AFFIX, AFFIX_ROLL, GEAR } from './data/affixes.ts';
 import { START_RANGER_Z, WAVES } from './data/game.ts';
 import { LEGACY, TREE, TREE_KEYS, type TreeKey, type TreeLevels } from './data/legacy.ts';
@@ -7,6 +8,7 @@ import { TRIALS } from './data/trials.ts';
 import { G } from './game-state.ts';
 import type { Gear } from './gear.ts';
 import { heroRefresh } from './hero.ts';
+import { why } from './reason.ts';
 import { treeBonus } from './tree.ts';
 import { uSpawn } from './units.ts';
 
@@ -52,10 +54,10 @@ const levelOk = (k: TreeKey, n: number | undefined): boolean =>
 /** Why the legacy start command can't apply: only before the first step, once, a known gear base, a trial and
  *  talent levels in range. */
 export function legacyCheck(g: Gear | null, tree: TreeLevels, trial: number): string {
-  if (G.step > 0 || G.legacy) return '只能在开局时带入';
-  if (g && !(g.base in GEAR)) return '没有这件装备';
-  if (!Number.isInteger(trial) || trial < 0 || trial > TRIALS.max) return '试炼等级无效';
-  return TREE_KEYS.every((k) => levelOk(k, tree[k])) ? '' : '传承天赋等级无效';
+  if (G.step > 0 || G.legacy) return why('legacyStart');
+  if (g && !(g.base in GEAR)) return why('noGear');
+  if (!Number.isInteger(trial) || trial < 0 || trial > TRIALS.max) return why('badTrial');
+  return TREE_KEYS.every((k) => levelOk(k, tree[k])) ? '' : why('badTree');
 }
 
 /** The game starts with the vault item g (or none) in the first inventory slot, the legacy talents applied, at the

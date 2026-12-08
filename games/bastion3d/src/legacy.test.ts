@@ -74,11 +74,11 @@ test('a carried heirloom grows one level each night, up to its own', () => {
 test('the legacy command runs once, before the first step, and replays', () => {
   freshGame();
   expect(command({ t: 'legacy', gear: bow(3), tree: {}, trial: 0 })).toBe('');
-  expect(command({ t: 'legacy', gear: null, tree: {}, trial: 0 })).toBe('只能在开局时带入');
+  expect(command({ t: 'legacy', gear: null, tree: {}, trial: 0 })).toBe('legacyStart');
   const log = structuredClone(CMD.log);
   freshGame();
   runSim(0.1);
-  expect(command({ t: 'legacy', gear: null, tree: {}, trial: 0 })).toBe('只能在开局时带入');
+  expect(command({ t: 'legacy', gear: null, tree: {}, trial: 0 })).toBe('legacyStart');
   replayGame(1, 1, log, 60);
   expect(G.hero.items[0]).toEqual(bow(3));
   expect(G.legacy).toBe(true);
@@ -123,7 +123,7 @@ test('legacy talents: bought with shards up to their cap, applied by the start c
   expect(start?.tree.gold).toBe(TREE.gold.cost.length);
   const gold = G.gold;
   const sol = SOL.length;
-  expect(command({ t: 'legacy', gear: null, tree: { gold: 9 }, trial: 0 })).toBe('传承天赋等级无效');
+  expect(command({ t: 'legacy', gear: null, tree: { gold: 9 }, trial: 0 })).toBe('badTree');
   expect(command(start as NonNullable<typeof start>)).toBe('');
   expect(G.gold).toBe(gold + TREE.gold.cost.length * TREE.gold.per);
   expect(SOL.length).toBe(sol + 1);

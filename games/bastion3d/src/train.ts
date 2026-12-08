@@ -9,6 +9,7 @@ import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { heroSpawned, heroUnit } from './hero.ts';
+import { why } from './reason.ts';
 import { SR } from './sim-rng.ts';
 import { reqMissing } from './tech.ts';
 import { popUsed, UNIT_KEYS, uGo, uSpawn } from './units.ts';
@@ -31,14 +32,14 @@ function heroTaken(def: UnitDef): boolean {
 /** Why building b can't train a `key` unit now, or ''. */
 export function trainCheck(b: Building | undefined, key: string): string {
   const def: UnitDef | undefined = UDEF[key as UnitKey];
-  if (!def || !b?.alive || !b.done || !b.def.trains?.includes(def.key)) return '无法训练';
+  if (!def || !b?.alive || !b.done || !b.def.trains?.includes(def.key)) return why('cantTrain');
   const need = reqMissing(def);
   if (need) return need;
-  if (b.queue.length >= BLD_RULES.queue) return '队列已满';
-  if (def.hero && heroTaken(def)) return '英雄只能有一位';
+  if (b.queue.length >= BLD_RULES.queue) return why('queueFull');
+  if (def.hero && heroTaken(def)) return why('heroOne');
   const c = trainCost(def);
-  if (G.gold < c.gold || G.wood < c.wood) return '资源不足';
-  if (popUsed() + def.pop > G.popCap) return '人口不足，请建造民居';
+  if (G.gold < c.gold || G.wood < c.wood) return why('noRes');
+  if (popUsed() + def.pop > G.popCap) return why('popCap');
   return '';
 }
 
@@ -51,7 +52,7 @@ export function trainApply(b: Building, key: UnitKey): void {
 
 /** Why queue entry `index` of b can't be cancelled, or ''. */
 export function trainCancelCheck(b: Building | undefined, index: number): string {
-  return b?.alive && Number.isInteger(index) && index >= 0 && index < b.queue.length ? '' : '无法取消';
+  return b?.alive && Number.isInteger(index) && index >= 0 && index < b.queue.length ? '' : why('cantCancel');
 }
 
 /** Removes queue entry `index`, refunds its full cost (a revival at its revival price); the head restarts the clock. */

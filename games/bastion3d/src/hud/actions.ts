@@ -22,7 +22,8 @@ import { armySoldiers, camMarkRecall, camMarkSave, doubleTap, nextIdle } from '.
 import { Snd } from '../sound.ts';
 import type { Soldier } from '../units.ts';
 import { Z } from '../zombies.ts';
-import { type Aim, aim, buildMenu, type ForgeAct, msg, refresh, SESSION } from './state.ts';
+import { refuse } from './deny.ts';
+import { type Aim, aim, buildMenu, type ForgeAct, refresh, SESSION } from './state.ts';
 
 /** Keyboard focus back to the battlefield after a HUD click, so hotkeys keep working. */
 export function focusGame(): void {
@@ -31,7 +32,7 @@ export function focusGame(): void {
 
 /** Shows a refusal (if any) and refreshes the HUD. */
 export function report(reason: string): void {
-  if (reason) msg(reason);
+  if (reason) refuse(reason);
   refresh();
 }
 

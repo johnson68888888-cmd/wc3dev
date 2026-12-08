@@ -1,4 +1,5 @@
 // The hero's artifact (its kind's, data/hero.ts HEROES): crafted at an altar from legend essence and gold. No DOM.
+
 import { BLD, type Building } from './buildings.ts';
 import { MORNINGSTAR } from './data/artifact.ts';
 import { LOOT_SRC } from './data/loot.ts';
@@ -8,6 +9,7 @@ import { rollArtifact } from './gear.ts';
 import { heroRefresh, heroUnit } from './hero.ts';
 import { artOn } from './legend.ts';
 import { lootLevel } from './loot.ts';
+import { why } from './reason.ts';
 import { SR } from './sim-rng.ts';
 
 /** A finished altar within reach of (x, z). */
@@ -21,14 +23,14 @@ export function nearAltar(x: number, z: number): Building | undefined {
 export function craftCheck(): string {
   const s = heroUnit();
   const M = heroKindDef().artifact;
-  if (!M) return '这位英雄没有神器';
-  if (!s) return '没有英雄';
-  if (G.hero.level < M.heroLv) return `英雄 ${M.heroLv} 级后才能合成`;
-  if (!nearAltar(s.x, s.z)) return '英雄需要在祭坛附近';
-  if (artOn()) return `已经带着${M.name}`;
-  if (!G.hero.items.includes(null)) return '背包已满';
-  if (G.mats.essence < M.essence) return '传奇精华不足';
-  return G.gold < M.gold ? '金币不足' : '';
+  if (!M) return why('noArtifact');
+  if (!s) return why('noHero');
+  if (G.hero.level < M.heroLv) return why('craftLv', M.heroLv);
+  if (!nearAltar(s.x, s.z)) return why('nearAltar');
+  if (artOn()) return why('artHeld', M.name);
+  if (!G.hero.items.includes(null)) return why('bagFull');
+  if (G.mats.essence < M.essence) return why('noEssence');
+  return G.gold < M.gold ? why('noGold') : '';
 }
 
 /** Pays and puts the artifact, at the boss drop's item level, in the first free slot. */

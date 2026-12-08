@@ -50,7 +50,7 @@ test('orange items roll a legend on its base and take its name; other qualities 
 test('the hero carries one item of a legend at a time', () => {
   withHero();
   carry('corpse');
-  expect(carryCheck(legendary('corpse'))).toBe('不能携带两件同名传奇');
+  expect(carryCheck(legendary('corpse'))).toBe('legendDup');
   expect(carryCheck(legendary('ember'))).toBe('');
 });
 

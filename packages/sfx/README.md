@@ -19,6 +19,7 @@ sfx.slam()           // boss ground slam
 sfx.groan()          // zombie
 sfx.horn()           // wave horn
 sfx.alert()          // under-attack ping
+sfx.deny()           // refused command
 sfx.roar()           // boss roar
 ```
 

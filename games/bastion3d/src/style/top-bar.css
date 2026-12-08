@@ -55,6 +55,16 @@
     color: var(--wood);
   }
 }
+/* a refused command for lack of money: the counter blinks red (hud/deny.ts) */
+.res-short b {
+  animation: res-short 0.6s ease-out;
+}
+@keyframes res-short {
+  30% {
+    color: var(--blood);
+    text-shadow: 0 0 10px var(--blood);
+  }
+}
 .plaque {
   position: absolute;
   left: 50%;

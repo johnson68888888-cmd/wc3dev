@@ -53,7 +53,7 @@ test('stomp damages and stuns zombies around the hero (not the boss), emits a ca
   expect(Z.stun[z]).toBe(S.stun[0]);
   expect(Z.stun[boss]).toBe(0);
   expect(Z.hp[far]).toBe(Z.mhp[far]);
-  expect(command({ t: 'cast', skill: 'stomp', x: 0, z: 0 })).toBe('技能冷却中');
+  expect(command({ t: 'cast', skill: 'stomp', x: 0, z: 0 })).toBe('skillCd');
   expect(G.hero.cd.stomp).toBe(S.cd[0]);
 });
 

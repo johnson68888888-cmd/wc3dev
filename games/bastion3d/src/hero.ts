@@ -1,5 +1,6 @@
 // Hero (data/hero.ts): stats from level and carried items, level-ups, the six-slot inventory (shop item stacks,
 // use cooldowns), shopping.
+
 import { BLD, type Building } from './buildings.ts';
 import { healable, purify, purifyGold } from './curses.ts';
 import { STAT_CAP } from './data/affixes.ts';
@@ -11,6 +12,7 @@ import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { type Gear, gearSell, gearStats } from './gear.ts';
+import { why } from './reason.ts';
 import { setPieces } from './sets.ts';
 import { socketedBonus } from './stones.ts';
 import { treeBonus } from './tree.ts';
@@ -148,8 +150,8 @@ function nearShop(s: Soldier): Building | undefined {
 /** Why the hero can't trade (or forge) now, or ''. */
 export function tradeCheck(): string {
   const s = heroUnit();
-  if (!s) return '没有英雄';
-  return nearShop(s) ? '' : '英雄需要在商店附近';
+  if (!s) return why('noHero');
+  return nearShop(s) ? '' : why('nearShop');
 }
 
 /** Most of shop item k one slot holds. */
@@ -173,11 +175,11 @@ function takeOne(slot: number): void {
 /** Why the hero can't buy item `key` now, or ''. */
 export function buyCheck(key: string): string {
   const it: ItemDef | undefined = IDEF[key as ItemKey];
-  if (!it) return '没有这件物品';
-  const why = tradeCheck();
-  if (why) return why;
-  if (buySlot(it.key) < 0) return '背包已满';
-  return G.gold < it.gold ? '金币不足' : '';
+  if (!it) return why('noItem');
+  const block = tradeCheck();
+  if (block) return block;
+  if (buySlot(it.key) < 0) return why('bagFull');
+  return G.gold < it.gold ? why('noGold') : '';
 }
 
 export function buyApply(key: ItemKey): void {
@@ -194,17 +196,17 @@ const itemAt = (slot: number): Carried | null => G.hero.items[slot] ?? null;
 /** Why the hero can't sell the item in `slot` now, or ''. */
 export function sellCheck(slot: number): string {
   const it = itemAt(slot);
-  if (!it) return '这一格是空的';
-  return typeof it === 'object' && it.curse ? '诅咒装备不能出售，需要净化' : tradeCheck();
+  if (!it) return why('emptySlot');
+  return typeof it === 'object' && it.curse ? why('cursedSell') : tradeCheck();
 }
 
 /** Why the cursed gear in `slot` can't be purified now, or ''. */
 export function purifyCheck(slot: number): string {
   const it = itemAt(slot);
-  if (typeof it !== 'object' || !it?.curse) return '这件物品没有诅咒';
-  const why = tradeCheck();
-  if (why) return why;
-  return G.gold < purifyGold(it) ? '金币不足' : '';
+  if (typeof it !== 'object' || !it?.curse) return why('noCurse');
+  const block = tradeCheck();
+  if (block) return block;
+  return G.gold < purifyGold(it) ? why('noGold') : '';
 }
 
 export function purifyApply(slot: number): void {
@@ -237,14 +239,14 @@ export function sellApply(slot: number): void {
  *  the stack per use, then their group cools down. */
 export function useCheck(slot: number): string {
   const key = itemAt(slot);
-  if (!key) return '这一格是空的';
+  if (!key) return why('emptySlot');
   const s = heroUnit();
-  if (!s) return '没有英雄';
-  if (typeof key === 'object' || !IDEF[key].heal) return '装备携带即生效';
+  if (!s) return why('noHero');
+  if (typeof key === 'object' || !IDEF[key].heal) return why('gearEffect');
   const group = IDEF[key].group;
-  if (group && G.hero.itemCd[group] > 0) return '物品冷却中';
-  if (!healable(s)) return '诅咒：无法治疗';
-  return s.hp >= s.def.hp ? '生命已满' : '';
+  if (group && G.hero.itemCd[group] > 0) return why('itemCd');
+  if (!healable(s)) return why('cursedHeal');
+  return s.hp >= s.def.hp ? why('hpFull') : '';
 }
 
 export function useApply(slot: number): void {

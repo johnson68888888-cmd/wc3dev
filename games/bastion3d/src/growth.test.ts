@@ -9,6 +9,7 @@ import { heroRefresh } from './hero.ts';
 import { heroKill, heroSteal } from './legend.ts';
 import { lootRoll } from './loot.ts';
 import { carryCheck } from './pickup.ts';
+import { why } from './reason.ts';
 import { freshGame, withHero } from './test-fixtures.ts';
 import { Z, zSpawn } from './zombies.ts';
 
@@ -51,5 +52,5 @@ test('at most GROWTH.carry growth items are carried', () => {
   withHero();
   const r = rngStream(2, 't');
   for (let k = 0; k < GROWTH.carry; k++) G.hero.items[k] = { ...rollGrowth(3, r), base: 'amulet' };
-  expect(carryCheck({ ...rollGrowth(3, r), base: 'ring' })).toBe(`最多携带 ${GROWTH.carry} 件成长装备`);
+  expect(carryCheck({ ...rollGrowth(3, r), base: 'ring' })).toBe(why('growthMax', GROWTH.carry));
 });

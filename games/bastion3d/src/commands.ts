@@ -40,6 +40,7 @@ import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck 
 import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
 import { legacyApply, legacyCheck } from './legacy-gear.ts';
 import { dropApply, dropCheck, pickupApply, pickupCheck } from './pickup.ts';
+import { why } from './reason.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
 import { runSettle } from './run-stats.ts';
 import { buildCheck } from './tech.ts';
@@ -113,7 +114,7 @@ const TABLE: CommandTable<World, Cmd> = {
     },
   },
   demolish: {
-    validate: (_w, c) => (alive(c.id) && alive(c.id)?.def.key !== 'cc' ? null : '无法拆除'),
+    validate: (_w, c) => (alive(c.id) && alive(c.id)?.def.key !== 'cc' ? null : why('cantDemolish')),
     apply: (w, c) => {
       const b = BLD[c.id];
       const refund = investedCost(b);
@@ -125,19 +126,19 @@ const TABLE: CommandTable<World, Cmd> = {
     },
   },
   order: {
-    validate: (_w, c) => (soldiers(c.ids).length ? null : '没有士兵'),
+    validate: (_w, c) => (soldiers(c.ids).length ? null : why('noSoldier')),
     apply: (_w, c) => uOrder(soldiers(c.ids), c.kind, c.x, c.z, c.queued),
   },
   halt: {
-    validate: (_w, c) => (soldiers(c.ids).length ? null : '没有士兵'),
+    validate: (_w, c) => (soldiers(c.ids).length ? null : why('noSoldier')),
     apply: (_w, c) => uHalt(soldiers(c.ids), c.kind),
   },
   attack: {
-    validate: (_w, c) => (!soldiers(c.ids).length ? '没有士兵' : zombieLive(c.zid) ? null : '目标已消失'),
+    validate: (_w, c) => (!soldiers(c.ids).length ? why('noSoldier') : zombieLive(c.zid) ? null : why('targetGone')),
     apply: (_w, c) => uAttack(soldiers(c.ids), c.zid, c.queued),
   },
   rally: {
-    validate: (_w, c) => (alive(c.id)?.def.trains ? null : '无法设置集结点'),
+    validate: (_w, c) => (alive(c.id)?.def.trains ? null : why('cantRally')),
     apply: (_w, c) => {
       BLD[c.id].rally = [c.x, c.z];
     },
@@ -159,50 +160,50 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => upgradeApply(BLD[c.id]),
   },
   callWave: {
-    validate: (w) => (w.wave < WAVES && !w.over ? null : '没有更多尸潮'),
+    validate: (w) => (w.wave < WAVES && !w.over ? null : why('noWaves')),
     apply: () => callWaveNow(),
   },
   buy: { validate: (_w, c) => buyCheck(c.item) || null, apply: (_w, c) => buyApply(c.item) },
   sell: {
-    validate: (_w, c) => (slotOk(c.slot) ? sellCheck(c.slot) || null : '没有这一格'),
+    validate: (_w, c) => (slotOk(c.slot) ? sellCheck(c.slot) || null : why('noSlot')),
     apply: (_w, c) => sellApply(c.slot),
   },
   use: {
-    validate: (_w, c) => (slotOk(c.slot) ? useCheck(c.slot) || null : '没有这一格'),
+    validate: (_w, c) => (slotOk(c.slot) ? useCheck(c.slot) || null : why('noSlot')),
     apply: (_w, c) => useApply(c.slot),
   },
   moveItem: {
-    validate: (_w, c) => (slotOk(c.from) && slotOk(c.to) && c.from !== c.to ? null : '没有这一格'),
+    validate: (_w, c) => (slotOk(c.from) && slotOk(c.to) && c.from !== c.to ? null : why('noSlot')),
     apply: (_w, c) => moveItem(c.from, c.to),
   },
   dropItem: {
-    validate: (_w, c) => (slotOk(c.slot) ? dropCheck(c.slot) || null : '没有这一格'),
+    validate: (_w, c) => (slotOk(c.slot) ? dropCheck(c.slot) || null : why('noSlot')),
     apply: (_w, c) => dropApply(c.slot),
   },
   pickup: { validate: (_w, c) => pickupCheck(c.drop) || null, apply: (_w, c) => pickupApply(c.drop) },
   salvage: {
-    validate: (_w, c) => (slotOk(c.slot) ? salvageCheck(c.slot) || null : '没有这一格'),
+    validate: (_w, c) => (slotOk(c.slot) ? salvageCheck(c.slot) || null : why('noSlot')),
     apply: (_w, c) => salvageApply(c.slot),
   },
   gearUp: {
-    validate: (_w, c) => (slotOk(c.slot) ? upCheck(c.slot) || null : '没有这一格'),
+    validate: (_w, c) => (slotOk(c.slot) ? upCheck(c.slot) || null : why('noSlot')),
     apply: (_w, c) => upApply(c.slot),
   },
   reroll: {
-    validate: (_w, c) => (slotOk(c.slot) ? rerollCheck(c.slot) || null : '没有这一格'),
+    validate: (_w, c) => (slotOk(c.slot) ? rerollCheck(c.slot) || null : why('noSlot')),
     apply: (_w, c) => rerollApply(c.slot),
   },
   purify: {
-    validate: (_w, c) => (slotOk(c.slot) ? purifyCheck(c.slot) || null : '没有这一格'),
+    validate: (_w, c) => (slotOk(c.slot) ? purifyCheck(c.slot) || null : why('noSlot')),
     apply: (_w, c) => purifyApply(c.slot),
   },
   craft: { validate: () => craftCheck() || null, apply: craftApply },
   devour: {
-    validate: (_w, c) => (slotOk(c.slot) ? devourCheck(c.slot) || null : '没有这一格'),
+    validate: (_w, c) => (slotOk(c.slot) ? devourCheck(c.slot) || null : why('noSlot')),
     apply: (_w, c) => devourApply(c.slot),
   },
   socket: {
-    validate: (_w, c) => (slotOk(c.slot) ? socketCheck(c.slot) || null : '没有这一格'),
+    validate: (_w, c) => (slotOk(c.slot) ? socketCheck(c.slot) || null : why('noSlot')),
     apply: (_w, c) => socketApply(c.slot),
   },
   legacy: {

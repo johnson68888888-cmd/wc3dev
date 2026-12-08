@@ -14,6 +14,7 @@ import { area, castEvent, heroArea } from './hero-area.ts';
 import { ironCast, ironStep } from './iron-skills.ts';
 import { arc, artOn, heroHit, legendOn } from './legend.ts';
 import { questStun } from './quests.ts';
+import { why } from './reason.ts';
 import { heroStatusAdd } from './status.ts';
 import { SOL, type Soldier } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
@@ -31,13 +32,13 @@ const isUlt = (k: SkillKey): boolean => 'ult' in SKILL[k];
 
 /** Why skill `key` can't be learnt (one level up) now, or ''. */
 export function learnCheck(key: string): string {
-  if (!ownSkill(key)) return '没有这个技能';
-  if (isUlt(key)) return `${G.hero.level < SKILL[key].learnAt[0] ? `${SKILL[key].learnAt[0]} 级时` : '已经'}自动领悟`;
+  if (!ownSkill(key)) return why('noSkill');
+  if (isUlt(key)) return G.hero.level < SKILL[key].learnAt[0] ? why('ultAt', SKILL[key].learnAt[0]) : why('ultHave');
   const lv = G.hero.skills[key];
   const need = SKILL[key].learnAt[lv];
-  if (need === undefined) return '技能已满级';
-  if (skillPoints() <= 0) return '没有技能点';
-  return G.hero.level < need ? `英雄需要 ${need} 级` : '';
+  if (need === undefined) return why('skillMax');
+  if (skillPoints() <= 0) return why('noPoints');
+  return G.hero.level < need ? why('needLv', need) : '';
 }
 
 export function learnApply(key: SkillKey): void {
@@ -48,9 +49,9 @@ export function learnApply(key: SkillKey): void {
 /** Why talent `pick` of tier `tier` can't be taken now, or ''. */
 export function talentCheck(tier: number, pick: number): string {
   const t = heroKindDef().talents[tier];
-  if (!t || (pick !== 0 && pick !== 1)) return '没有这个天赋';
-  if (G.hero.talents[tier] >= 0) return '这一层天赋已选';
-  return G.hero.level < t.at ? `英雄需要 ${t.at} 级` : '';
+  if (!t || (pick !== 0 && pick !== 1)) return why('noTalent');
+  if (G.hero.talents[tier] >= 0) return why('talentDone');
+  return G.hero.level < t.at ? why('needLv', t.at) : '';
 }
 
 export function talentApply(tier: number, pick: number): void {
@@ -68,15 +69,15 @@ const cdOf = (key: SkillKey, lv: number): number => {
 
 /** Why the hero can't cast `key` at (x, z) now, or ''. */
 export function castCheck(key: string, x: number, z: number): string {
-  if (!ownSkill(key)) return '没有这个技能';
+  if (!ownSkill(key)) return why('noSkill');
   const s = heroUnit();
-  if (!s) return '没有英雄';
+  if (!s) return why('noHero');
   const def = SKILL[key];
-  if (def.use === 'passive') return '被动技能，无需施放';
-  if (!G.hero.skills[key]) return '尚未学会';
-  if (G.hero.cd[key] > 0) return '技能冷却中';
-  if (key === 'flare' && hypot(x - s.x, z - s.z) > SKILL.flare.range) return '距离太远';
-  return Number.isFinite(x) && Number.isFinite(z) ? '' : '目标无效';
+  if (def.use === 'passive') return why('passive');
+  if (!G.hero.skills[key]) return why('notLearned');
+  if (G.hero.cd[key] > 0) return why('skillCd');
+  if (key === 'flare' && hypot(x - s.x, z - s.z) > SKILL.flare.range) return why('tooFar');
+  return Number.isFinite(x) && Number.isFinite(z) ? '' : why('badTarget');
 }
 
 export function castApply(key: SkillKey, x: number, z: number): void {

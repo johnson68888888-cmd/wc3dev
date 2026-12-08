@@ -8,6 +8,7 @@ import { Snd } from '../sound.ts';
 import { popUsed } from '../units.ts';
 import { ZS } from '../zombies.ts';
 import { focusGame, setSpeed, toggleSound } from './actions.ts';
+import { resFlash } from './deny.ts';
 import { openGameMenu } from './game-menu.tsx';
 import { hotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
@@ -44,9 +45,17 @@ const then = (f: () => void) => () => {
 };
 
 /** One resource on the strip: icon, amount, income. */
-function Res(p: { id?: string; icon: IconName; label: string; value: string | number; inc?: number }): JSX.Element {
+function Res(p: {
+  id?: string;
+  icon: IconName;
+  label: string;
+  value: string | number;
+  inc?: number;
+  flash?: number;
+}): JSX.Element {
+  // a new key remounts the counter, which replays the blink
   return (
-    <div class="res" id={p.id} title={p.label}>
+    <div key={p.flash} class={p.flash ? 'res res-short' : 'res'} id={p.id} title={p.label}>
       <Icon name={p.icon} />
       <b class="num">{p.value}</b>
       {p.inc !== undefined && <small class="num">+{p.inc}</small>}
@@ -57,8 +66,22 @@ function Res(p: { id?: string; icon: IconName; label: string; value: string | nu
 function Resources(): JSX.Element {
   return (
     <div class="strip frame resbar">
-      <Res id="c-gold" icon="gold" label="金币（每轮收入）" value={Math.floor(G.gold)} inc={G.incG} />
-      <Res id="c-wood" icon="wood" label="木材（每轮收入）" value={Math.floor(G.wood)} inc={G.incW} />
+      <Res
+        id="c-gold"
+        icon="gold"
+        label="金币（每轮收入）"
+        value={Math.floor(G.gold)}
+        inc={G.incG}
+        flash={resFlash.gold}
+      />
+      <Res
+        id="c-wood"
+        icon="wood"
+        label="木材（每轮收入）"
+        value={Math.floor(G.wood)}
+        inc={G.incW}
+        flash={resFlash.wood}
+      />
       <Res icon="pop" label="人口 / 上限" value={`${popUsed()}/${G.popCap}`} />
       <Res icon="zombie" label="存活僵尸" value={ZS.live} />
       <Res icon="kills" label="击杀" value={G.kills} />

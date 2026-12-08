@@ -28,16 +28,16 @@ test('one skill point per level; skill level k + 1 needs hero level learnAt[k]; 
   withHero();
   expect(skillPoints()).toBe(1);
   expect(command({ t: 'learn', skill: 'pierce' })).toBe('');
-  expect(command({ t: 'learn', skill: 'aura' })).toBe('没有技能点');
+  expect(command({ t: 'learn', skill: 'aura' })).toBe('noPoints');
   toLevel(2);
-  expect(command({ t: 'learn', skill: 'pierce' })).toBe(`英雄需要 ${SKILL.pierce.learnAt[1]} 级`);
+  expect(command({ t: 'learn', skill: 'pierce' })).toBe(`needLv:${SKILL.pierce.learnAt[1]}`);
   expect(command({ t: 'learn', skill: 'aura' })).toBe('');
-  expect(command({ t: 'learn', skill: 'dawn' })).toBe(`${SKILL.dawn.learnAt[0]} 级时自动领悟`);
-  expect(command({ t: 'learn', skill: 'nope' as 'aura' })).toBe('没有这个技能');
+  expect(command({ t: 'learn', skill: 'dawn' })).toBe(`ultAt:${SKILL.dawn.learnAt[0]}`);
+  expect(command({ t: 'learn', skill: 'nope' as 'aura' })).toBe('noSkill');
   toLevel(HERO.maxLevel);
   for (let k = 0; k < 4; k++) command({ t: 'learn', skill: 'pierce' });
   expect(G.hero.skills.pierce).toBe(SKILL.pierce.learnAt.length);
-  expect(command({ t: 'learn', skill: 'pierce' })).toBe('技能已满级');
+  expect(command({ t: 'learn', skill: 'pierce' })).toBe('skillMax');
 });
 
 test('the ultimate is learnt by itself at its levels, only while the hero lives', () => {
@@ -53,14 +53,14 @@ test('the ultimate is learnt by itself at its levels, only while the hero lives'
 
 test('pierce hits every zombie on its line and none beside it, then waits its cooldown', () => {
   const { hero } = withHero();
-  expect(command({ t: 'cast', skill: 'pierce', x: hero.x + 5, z: hero.z })).toBe('尚未学会');
+  expect(command({ t: 'cast', skill: 'pierce', x: hero.x + 5, z: hero.z })).toBe('notLearned');
   command({ t: 'learn', skill: 'pierce' });
   const on = [dummy(hero.x + 4, hero.z), dummy(hero.x + SKILL.pierce.len - 1, hero.z)];
   const off = [dummy(hero.x + 6, hero.z + 6), dummy(hero.x - 5, hero.z)];
   expect(command({ t: 'cast', skill: 'pierce', x: hero.x + 10, z: hero.z })).toBe('');
   for (const i of on) expect(Z.mhp[i] - Z.hp[i]).toBe(SKILL.pierce.dmg[0]);
   for (const i of off) expect(Z.hp[i]).toBe(Z.mhp[i]);
-  expect(command({ t: 'cast', skill: 'pierce', x: hero.x + 10, z: hero.z })).toBe('技能冷却中');
+  expect(command({ t: 'cast', skill: 'pierce', x: hero.x + 10, z: hero.z })).toBe('skillCd');
   runSim(SKILL.pierce.cd[0] + 0.1);
   expect(command({ t: 'cast', skill: 'pierce', x: hero.x + 10, z: hero.z })).toBe('');
 });
@@ -72,7 +72,7 @@ test('flare: within range only; burns dps × dur in total and slows the zombies 
   // only the flare hurts the target: the other soldiers are gone and the hero's arrows do nothing
   for (const u of SOL) if (u !== hero) u.alive = false;
   hero.def = { ...hero.def, dmg: 0 };
-  expect(command({ t: 'cast', skill: 'flare', x: hero.x + F.range + 2, z: hero.z })).toBe('距离太远');
+  expect(command({ t: 'cast', skill: 'flare', x: hero.x + F.range + 2, z: hero.z })).toBe('tooFar');
   const x = hero.x + 10;
   const id = Z.id[dummy(x, hero.z + 8)];
   expect(command({ t: 'cast', skill: 'flare', x, z: hero.z + 8 })).toBe('');
@@ -122,12 +122,12 @@ test('aura shortens shots near the living hero; instinct adds to the crit odds',
 test('talents: one pick per tier from its level; stats and skill changes apply', () => {
   const { hero } = withHero();
   const [t0, , t2, t3] = TALENTS;
-  expect(command({ t: 'talent', tier: 0, pick: 0 })).toBe(`英雄需要 ${t0.at} 级`);
+  expect(command({ t: 'talent', tier: 0, pick: 0 })).toBe(`needLv:${t0.at}`);
   toLevel(HERO.maxLevel);
   expect(command({ t: 'talent', tier: 0, pick: 0 })).toBe('');
   expect(hero.def.hp).toBe(UDEF.hero.hp + (HERO.maxLevel - 1) * HERO.perLevel.hp + (t0.picks[0].hp ?? 0));
-  expect(command({ t: 'talent', tier: 0, pick: 1 })).toBe('这一层天赋已选');
-  expect(command({ t: 'talent', tier: 9, pick: 0 })).toBe('没有这个天赋');
+  expect(command({ t: 'talent', tier: 0, pick: 1 })).toBe('talentDone');
+  expect(command({ t: 'talent', tier: 9, pick: 0 })).toBe('noTalent');
   command({ t: 'learn', skill: 'aura' });
   const edge = uSpawn('ranger', hero.x + SKILL.aura.r + 2, hero.z);
   expect(auraRate(edge)).toBe(1);

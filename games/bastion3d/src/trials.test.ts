@@ -51,7 +51,7 @@ test('the start command brings the picked trial (capped at the unlocked one), ev
   expect(command(start as NonNullable<typeof start>)).toBe('');
   expect(G.trial).toBe(2);
   freshGame();
-  expect(command({ t: 'legacy', gear: null, tree: {}, trial: TRIALS.max + 1 })).toBe('试炼等级无效');
+  expect(command({ t: 'legacy', gear: null, tree: {}, trial: TRIALS.max + 1 })).toBe('badTrial');
 });
 
 test('a trial game: zombie hp, shards and drop levels grow with the level', () => {

@@ -1,4 +1,5 @@
 // Command card pages (WC3: 4 × 3 slots): what the card offers for soldiers, a building, nothing, or the build menu.
+
 import { type Building, canAfford } from '../buildings.ts';
 import { BDEF, BUILD_ORDER, type Cost } from '../data/buildings.ts';
 import { FIRST_WAVE, WAVE_GAP, WAVES } from '../data/game.ts';
@@ -7,6 +8,7 @@ import { UDEF } from '../data/units.ts';
 import { G } from '../game-state.ts';
 import { buyCheck } from '../hero.ts';
 import { place, startPlace } from '../place.ts';
+import { reasonText } from '../reason.ts';
 import { repairQuote } from '../repair.ts';
 import { ccSelected, mainBuilding, sameKindBuildings, sel } from '../selection.ts';
 import { heroFallen, trainCost } from '../train.ts';
@@ -130,8 +132,8 @@ function trainCmds(b: Building, n: number): CardCmd[] {
 function shopCmds(): CardCmd[] {
   return SHOP_ORDER.map((k): CardCmd => {
     const it = IDEF[k];
-    const why = buyCheck(k);
-    const item = shopTip(it, `售价 ${it.gold} 金`, why || '卖给英雄');
+    const block = reasonText(buyCheck(k));
+    const item = shopTip(it, `售价 ${it.gold} 金`, block || '卖给英雄');
     const cost = { gold: it.gold, wood: 0 };
     const run = (): void => buyItem(k);
     const data = { 'data-item': k } as const;
@@ -185,7 +187,7 @@ function buildingPage(b: Building): CardPage {
     tip: `${up.label}：${up.tip}${up.run ? '（价格按段计）' : ''}${many}`,
     run: upgradeSelected,
     cost: up,
-    need: up.need,
+    need: reasonText(up.need),
     disabled: !!up.need || short(up),
   };
   const demolish: CardCmd | false = b.def.key !== 'cc' && {
