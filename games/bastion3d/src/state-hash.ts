@@ -2,6 +2,7 @@
 import { createHasher, type Hasher } from '@wc3dev/core';
 import { BLD } from './buildings.ts';
 import { MAT_KEYS } from './data/forge.ts';
+import { ITEM_CD_GROUPS } from './data/items.ts';
 import { TREE_KEYS } from './data/legacy.ts';
 import { SKILL_KEYS } from './data/skills.ts';
 import { STONE_KEYS } from './data/stones.ts';
@@ -32,7 +33,8 @@ const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd'] as const;
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep'] as const;
 const G_NUMS = ['step', 'gold', 'wood', 'wave', 'nextWave', 'kills', 'deaths', 'infected', 'bossId'] as const;
 
-/** The hero's progress: level, xp, skills, cooldowns, talents, flare patches, embers, ward, iron timers, items. */
+/** The hero's progress: level, xp, skills, cooldowns, talents, flare patches, embers, ward, iron timers, items with
+ *  their counts and use cooldowns. */
 function heroHash(h: Hasher): void {
   const g = G.hero;
   h.num(g.level).num(g.xp);
@@ -48,6 +50,8 @@ function heroHash(h: Hasher): void {
     if (typeof it === 'object' && it) gearHash(h, it);
     else h.str(it ?? '');
   }
+  for (const n of g.counts) h.num(n);
+  for (const k of ITEM_CD_GROUPS) h.num(g.itemCd[k]);
 }
 
 function gearHash(h: Hasher, g: Gear): void {

@@ -36,8 +36,9 @@ test('hero: the altar summons one hero, the shop sells items; the inventory uses
   const gold = await ev<number>(page, '__dbg.G.gold');
   await page.locator('#card [data-item="sword"]').click();
   await page.locator('#card [data-item="potion"]').click();
+  await page.locator('#card [data-item="potion"]').click(); // stacks in the same slot
   expect(await items(page)).toEqual(['sword', 'potion', null, null, null, null]);
-  expect(await ev(page, '__dbg.G.gold')).toBe(gold - IDEF.sword.gold - IDEF.potion.gold);
+  expect(await ev(page, '__dbg.G.gold')).toBe(gold - IDEF.sword.gold - 2 * IDEF.potion.gold);
 
   const [h] = await project(page, '__dbg.SOL.filter((s) => s.def.hero).map((s) => [s.x, 1, s.z])');
   await m.click(...h);
@@ -45,9 +46,14 @@ test('hero: the altar summons one hero, the shop sells items; the inventory uses
   const slots = page.locator('#inv [data-slot]');
   await expect(slots).toHaveCount(6);
   await ev(page, '{ const s = __dbg.SOL.find((s) => s.def.hero); s.hp = 100; }');
-  await slots.nth(1).click(); // drink the potion
-  expect(await items(page)).toEqual(['sword', null, null, null, null, null]);
+  await expect(slots.nth(1).locator('.bd')).toHaveText('2');
+  await slots.nth(1).click(); // drink one potion: the other stays, shaded while the heal group cools down
+  await frames(page);
+  await expect(slots.nth(1).locator('.bd')).toHaveText('1');
+  await expect(slots.nth(1).locator('.cd')).toHaveCount(1);
   expect(await ev(page, '__dbg.SOL.find((s) => s.def.hero).hp')).toBeGreaterThan(100);
+  await slots.nth(1).click({ modifiers: ['Shift'] }); // sell the last one
+  expect(await items(page)).toEqual(['sword', null, null, null, null, null]);
 
   await slots.nth(0).click({ button: 'right' }); // pick the sword up, drop it in the last slot
   await slots.nth(5).click();

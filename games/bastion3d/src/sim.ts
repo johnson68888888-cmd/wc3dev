@@ -10,6 +10,7 @@ import { computeFlow } from './flow.ts';
 import { gameUpdate, newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { FLOW } from './grid.ts';
+import { itemStep } from './hero.ts';
 import { legendStep } from './legend.ts';
 import { lootStep } from './pickup.ts';
 import { stepProjs } from './projectiles.ts';
@@ -39,6 +40,7 @@ export function simStep(dt: number): void {
   zUpdate(dt);
   stepProjs(dt);
   lootStep();
+  itemStep(dt);
   legendStep(dt);
   curseStep(dt);
   setStep();

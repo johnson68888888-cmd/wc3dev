@@ -58,9 +58,14 @@ export const trainTip = (d: UnitDef): string =>
 
 const ITEM_STAT = { hp: '生命', dmg: '攻击', range: '射程', spd: '移速', armor: '护甲' } as const;
 export const pctOf = (f: number): string => `${Math.round(f * 100)}%`;
-/** What an item does, as '攻击 +8（携带即生效）' or '恢复 250 生命（用完即消失）'. */
-export const itemTip = (it: ItemDef): string =>
-  `${itemStats(it).join('，')}（${it.heal ? '用完即消失' : '携带即生效'}）`;
+/** How an item works: '携带即生效', or for a potion '用完即消失', its stack and use cooldown. */
+export function itemUse(it: ItemDef): string {
+  if (!it.heal) return '携带即生效';
+  const stack = it.stack ? `，每格最多 ${it.stack} 个` : '';
+  return `用完即消失${stack}${it.cd ? `，冷却 ${it.cd} 秒` : ''}`;
+}
+/** What an item does, as '攻击 +8（携带即生效）' or '恢复 250 生命（用完即消失，…）'. */
+export const itemTip = (it: ItemDef): string => `${itemStats(it).join('，')}（${itemUse(it)}）`;
 /** An item's effects one by one, e.g. ['生命 +150', '护甲 +3'] or ['恢复 250 生命']. */
 export function itemStats(it: ItemDef): string[] {
   if (it.heal) return [`恢复 ${it.heal} 生命`];

@@ -1,9 +1,10 @@
-// Hero (data/hero.ts): stats from level and carried items, level-ups, the six-slot inventory, shopping.
+// Hero (data/hero.ts): stats from level and carried items, level-ups, the six-slot inventory (shop item stacks,
+// use cooldowns), shopping.
 import { BLD, type Building } from './buildings.ts';
 import { healable, purify, purifyGold } from './curses.ts';
 import { STAT_CAP } from './data/affixes.ts';
 import { HERO, HERO_KINDS, HEROES, type HeroKind } from './data/hero.ts';
-import { IDEF, type ItemDef, type ItemKey } from './data/items.ts';
+import { IDEF, ITEM_CD_GROUPS, type ItemCdGroup, type ItemDef, type ItemKey } from './data/items.ts';
 import { SETS } from './data/sets.ts';
 import type { DmgSkill, TalentDef } from './data/skills.ts';
 import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
@@ -151,19 +152,39 @@ export function tradeCheck(): string {
   return nearShop(s) ? '' : '英雄需要在商店附近';
 }
 
+/** Most of shop item k one slot holds. */
+export const stackOf = (k: ItemKey): number => IDEF[k].stack ?? 1;
+
+/** The slot buying k fills: a stack of k with room, else the first free slot (-1: none). */
+function buySlot(k: ItemKey): number {
+  const { items, counts } = G.hero;
+  for (let s = 0; s < items.length; s++) if (items[s] === k && counts[s] < stackOf(k)) return s;
+  return items.indexOf(null);
+}
+
+/** Removes one of the shop item in `slot`; the last one empties the slot. */
+function takeOne(slot: number): void {
+  const h = G.hero;
+  if (--h.counts[slot] > 0) return;
+  h.items[slot] = null;
+  h.counts[slot] = 0;
+}
+
 /** Why the hero can't buy item `key` now, or ''. */
 export function buyCheck(key: string): string {
   const it: ItemDef | undefined = IDEF[key as ItemKey];
   if (!it) return '没有这件物品';
   const why = tradeCheck();
   if (why) return why;
-  if (!G.hero.items.includes(null)) return '背包已满';
+  if (buySlot(it.key) < 0) return '背包已满';
   return G.gold < it.gold ? '金币不足' : '';
 }
 
 export function buyApply(key: ItemKey): void {
   G.gold -= IDEF[key].gold;
-  G.hero.items[G.hero.items.indexOf(null)] = key;
+  const slot = buySlot(key);
+  G.hero.items[slot] = key;
+  G.hero.counts[slot]++;
   heroRefresh();
   EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(key), 1);
 }
@@ -199,24 +220,29 @@ export const itemSell = (k: ItemKey): number => Math.floor(IDEF[k].gold * HERO.s
 export function sellApply(slot: number): void {
   const it = itemAt(slot);
   if (!it) return;
-  G.hero.items[slot] = null;
-  heroRefresh();
   if (typeof it === 'object') {
+    G.hero.items[slot] = null;
+    heroRefresh();
     G.gold += gearSell(it);
     EV.emit(E.gearSold, G.hero.x, 0, G.hero.z, gearSell(it), it.q);
     return;
   }
+  takeOne(slot);
+  heroRefresh();
   G.gold += itemSell(it);
   EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(it), 0);
 }
 
-/** Why the hero can't use the item in `slot` now, or ''. Equipment works while carried; potions are drunk. */
+/** Why the hero can't use the item in `slot` now, or ''. Equipment works while carried; potions are drunk, one of
+ *  the stack per use, then their group cools down. */
 export function useCheck(slot: number): string {
   const key = itemAt(slot);
   if (!key) return '这一格是空的';
   const s = heroUnit();
   if (!s) return '没有英雄';
   if (typeof key === 'object' || !IDEF[key].heal) return '装备携带即生效';
+  const group = IDEF[key].group;
+  if (group && G.hero.itemCd[group] > 0) return '物品冷却中';
   if (!healable(s)) return '诅咒：无法治疗';
   return s.hp >= s.def.hp ? '生命已满' : '';
 }
@@ -226,14 +252,36 @@ export function useApply(slot: number): void {
   const key = itemAt(slot);
   if (!s || !key || typeof key === 'object') return;
   const before = s.hp;
-  s.hp = Math.min(s.def.hp, s.hp + (IDEF[key].heal ?? 0));
-  G.hero.items[slot] = null;
+  const d = IDEF[key];
+  s.hp = Math.min(s.def.hp, s.hp + (d.heal ?? 0));
+  takeOne(slot);
+  if (d.group) G.hero.itemCd[d.group] = d.cd ?? 0;
   EV.emit(E.heroHeal, s.x, 0, s.z, s.hp - before);
 }
 
-/** Moves the item in slot `from` to slot `to`, swapping with what is there. */
+/** Moves the item in slot `from` to slot `to`: onto a stack of the same shop item with room as many as fit, else
+ *  swapping with what is there. */
 export function moveItem(from: number, to: number): void {
-  const it = G.hero.items;
+  const { items: it, counts: n } = G.hero;
+  const k = it[from];
+  const room = typeof k === 'string' && k === it[to] ? stackOf(k) - n[to] : 0;
+  if (room > 0) {
+    const m = Math.min(room, n[from]);
+    n[to] += m;
+    n[from] -= m;
+    if (n[from] === 0) it[from] = null;
+    return;
+  }
   [it[from], it[to]] = [it[to], it[from]];
+  [n[from], n[to]] = [n[to], n[from]];
+}
+
+/** Per step: item use cooldowns run down, also while the hero is down. Allocates nothing. */
+export function itemStep(dt: number): void {
+  const cd = G.hero.itemCd;
+  for (let i = 0; i < ITEM_CD_GROUPS.length; i++) {
+    const g = ITEM_CD_GROUPS[i] as ItemCdGroup;
+    if (cd[g] > 0) cd[g] = Math.max(0, cd[g] - dt);
+  }
 }
 export const slotOk = (n: number): boolean => Number.isInteger(n) && n >= 0 && n < HERO.slots;

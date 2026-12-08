@@ -28,6 +28,7 @@ test('inventory drag: move between slots, drop on the ground, sell on the card, 
     d.uSpawn('hero', p.x, p.z);
     d.G.hero.slot = d.SOL.length - 1;
     d.G.hero.items[0] = 'potion';
+    d.G.hero.counts[0] = 1;
     d.G.hero.items[1] = { base: 'ring', q: 3, lv: 5, aff: [{ k: 'dmg', v: 6 }] };`,
   );
   await frames(page);
