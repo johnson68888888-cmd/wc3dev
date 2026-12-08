@@ -1,7 +1,7 @@
 // Save / load: a loaded game continues step for step like the original (same full snapshot), and survives cloning.
 
 import type { SaveSlots } from '@wc3dev/core';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { ZTYPE } from './data/zombies.ts';
@@ -24,7 +24,7 @@ import {
 import { SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
 import { SOL, uSpawn } from './units.ts';
-import { type ZType, zSpawn } from './zombies.ts';
+import { type ZType, Z, zSpawn } from './zombies.ts';
 
 /** step number at `t` seconds of game time */
 const at = (t: number): number => t * SIM_HZ;
@@ -166,4 +166,34 @@ test('a save keeps the autocast flags and the state hash sees them', () => {
   expect(stateHash()).toBe(h);
   G.hero.auto.pierce = false;
   expect(stateHash()).not.toBe(h);
+});
+
+test('saveGame copies each zombie / projectile column once and the copies never alias the live columns', () => {
+  newGame(1, 5);
+  stepTo(SAVE_AT);
+  expect(Z.n).toBeGreaterThan(0);
+  const live = new Set<unknown>([...Object.values(Z), ...Object.values(P)].filter((v) => ArrayBuffer.isView(v)));
+  const columns = Object.keys(Z.save().cols).length + Object.keys(P.save().cols).length;
+  const proto = Object.getPrototypeOf(Uint8Array.prototype) as { slice: (...a: unknown[]) => unknown };
+  const slice = vi.spyOn(proto, 'slice');
+  const clone = vi.spyOn(globalThis, 'structuredClone');
+  let s: Save;
+  try {
+    s = saveGame();
+    const sliced = slice.mock.contexts.filter((c) => live.has(c)).length;
+    expect(sliced).toBe(columns);
+    expect(Object.keys(clone.mock.calls[0][0] as object)).not.toContain('z'); // columns are not cloned a second time
+    expect(Object.keys(clone.mock.calls[0][0] as object)).not.toContain('projs');
+  } finally {
+    slice.mockRestore();
+    clone.mockRestore();
+  }
+  for (const part of [s.z.cols, s.projs.cols]) for (const a of Object.values(part)) expect(live.has(a)).toBe(false);
+  const h = stateHash();
+  s.z.cols.x?.fill(0); // scribbling on the save leaves the live game alone
+  expect(stateHash()).toBe(h);
+  const again = saveGame();
+  newGame(2, 99);
+  loadGame(again, { owned: true });
+  expect(stateHash()).toBe(h);
 });
