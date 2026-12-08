@@ -65,17 +65,25 @@ export function merge(geos: readonly THREE.BufferGeometry[]): THREE.BufferGeomet
 
 /** Crowd / static instancing tags: vertex colour, rig part id, skin flag (other attributes dropped). */
 export function tag(geo: THREE.BufferGeometry, part: number, color: Rgb, skin = 0): THREE.BufferGeometry {
-  const g = indexed(geo).clone();
-  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  const src = indexed(geo);
+  // only position / normal / index / groups are copied: cloning every attribute just to delete most of them is waste
+  const g = new THREE.BufferGeometry();
+  if (src.index) g.setIndex(src.index.clone());
+  g.setAttribute('position', attr(src, 'position').clone());
+  if (src.attributes.normal) g.setAttribute('normal', attr(src, 'normal').clone());
+  for (const gr of src.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
   if (!g.attributes.normal) smoothNormals(g);
   const n = attr(g, 'position').count;
   const col = new Float32Array(n * 3);
-  const pa = new Float32Array(n).fill(part);
-  const sk = new Float32Array(n).fill(skin);
-  for (let i = 0; i < n; i++) col.set(color, i * 3);
+  const [r, gg, b] = color;
+  for (let i = 0; i < n * 3; i += 3) {
+    col[i] = r;
+    col[i + 1] = gg;
+    col[i + 2] = b;
+  }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.setAttribute('aPart', new THREE.BufferAttribute(pa, 1));
-  g.setAttribute('aSkin', new THREE.BufferAttribute(sk, 1));
+  g.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(n).fill(part), 1));
+  g.setAttribute('aSkin', new THREE.BufferAttribute(new Float32Array(n).fill(skin), 1));
   return g;
 }
 
