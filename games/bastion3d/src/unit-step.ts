@@ -3,6 +3,7 @@
 import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
 import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
+import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
 import { SETS } from './data/sets.ts';
 import { SOLDIER } from './data/units.ts';
@@ -40,6 +41,7 @@ export function uUpdate(dt: number): void {
     if (s.dying) dyingStep(s, dt);
     else if (s.alive) soldierStep(s, dt);
   }
+  campHealStep(dt);
   heroStep();
   skillStep(dt);
   autocastStep();
