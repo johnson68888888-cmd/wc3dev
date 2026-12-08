@@ -105,11 +105,11 @@ export function repairSelected(): void {
 
 const selIds = (): SoldierId[] => [...sel.units].map((s) => s.id);
 
-/** Orders the selected soldiers to (x, z), else moves the selected barracks' rally points there; the move marker
- *  shows when the command is accepted. False when nothing selected takes orders. */
-export function orderSelected(kind: PointOrder, x: number, z: number): boolean {
+/** Orders the selected soldiers to (x, z) (`queued`: after their queued orders), else moves the selected barracks'
+ *  rally points there; the move marker shows when the command is accepted. False when nothing selected takes orders. */
+export function orderSelected(kind: PointOrder, x: number, z: number, queued = false): boolean {
   if (sel.units.size) {
-    const reason = command({ t: 'order', kind, ids: selIds(), x, z });
+    const reason = command({ t: 'order', kind, ids: selIds(), x, z, ...(queued && { queued: true as const }) });
     report(reason);
     if (!reason) fxMarker(x, z, kind === 'attack');
     return true;
@@ -120,10 +120,10 @@ export function orderSelected(kind: PointOrder, x: number, z: number): boolean {
   return true;
 }
 
-/** The selected soldiers attack zombie `zid`. False when no soldier is selected. */
-export function attackSelected(zid: ZombieId): boolean {
+/** The selected soldiers attack zombie `zid` (`queued`: after their queued orders). False when none is selected. */
+export function attackSelected(zid: ZombieId, queued = false): boolean {
   if (!sel.units.size) return false;
-  const reason = command({ t: 'attack', ids: selIds(), zid });
+  const reason = command({ t: 'attack', ids: selIds(), zid, ...(queued && { queued: true as const }) });
   report(reason);
   const i = Z.id.indexOf(zid);
   if (!reason && i >= 0) fxMarker(Z.x[i], Z.z[i], true);

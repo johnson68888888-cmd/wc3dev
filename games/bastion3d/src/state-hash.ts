@@ -1,5 +1,6 @@
 // Hash of the whole simulation state: replay / determinism / save tests compare it.
 import { createHasher, type Hasher } from '@wc3dev/core';
+import type { UnitOrder } from '@wc3dev/rts/sim';
 import { BLD } from './buildings.ts';
 import { MAT_KEYS } from './data/forge.ts';
 import { ITEM_CD_GROUPS } from './data/items.ts';
@@ -100,6 +101,10 @@ function metaHash(h: Hasher): void {
   for (const k of TREE_KEYS) h.num(G.tree[k] ?? 0);
 }
 
+const orderHash = (h: Hasher, o: UnitOrder): void => {
+  h.str(o.kind).num(o.x).num(o.z).num(o.x2).num(o.z2).num(o.target);
+};
+
 export function stateHash(): string {
   const h = createHasher();
   for (const k of G_NUMS) h.num(G[k]);
@@ -113,6 +118,9 @@ export function stateHash(): string {
   for (const s of SOL) {
     h.num(s.alive ? 1 : 0);
     for (const k of SOL_NUMS) h.num(s[k]);
+    orderHash(h, s.order);
+    h.num(s.qn);
+    for (let i = 0; i < s.qn; i++) orderHash(h, s.queue[i] as UnitOrder);
   }
   for (const b of BLD) {
     h.num(b.alive ? 1 : 0).num(b.queue.length);

@@ -1,6 +1,7 @@
 // Default action map: each action's keyboard, mouse and touch triggers (handlers: controls.ts, rebinding: keymap.ts).
 import type { Bindings, KeyTrigger } from '@wc3dev/input';
 
+const SHIFT = ['key:ShiftLeft', 'key:ShiftRight'] as const satisfies KeyTrigger[];
 const digits = (mod: '' | 'Ctrl+'): KeyTrigger[] =>
   [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `key:${mod}Digit${n}` as const);
 
@@ -22,7 +23,9 @@ export const BINDING_DEFAULTS = {
   camRotLeft: ['key:KeyQ'],
   camRotRight: ['key:KeyE'],
   /** Held while placing: keep placing after a building is put down. */
-  multi: ['key:ShiftLeft', 'key:ShiftRight'],
+  multi: SHIFT,
+  /** Held while giving an order (WC3 Shift): it goes after each soldier's queued orders instead of replacing them. */
+  queueMod: SHIFT,
   /** Held: names of the items on the ground (WC3 Alt). */
   names: ['key:AltLeft', 'key:AltRight'],
   // commands; the build menu key opens the menu, then the nth build key builds BUILD_ORDER[n] (the build handler

@@ -10,15 +10,17 @@ export interface OrderRule {
   acquire: boolean;
   /** walks toward the order point */
   walk: boolean;
+  /** ends on its own (point reached, target gone), so an order queued behind it gets its turn */
+  ends: boolean;
 }
 
 export const ORDER_RULES = {
-  stop: { acquire: true, walk: false },
-  move: { acquire: false, walk: true },
-  attack: { acquire: true, walk: true },
-  target: { acquire: false, walk: true },
-  hold: { acquire: true, walk: false },
-  patrol: { acquire: true, walk: true },
+  stop: { acquire: true, walk: false, ends: false },
+  move: { acquire: false, walk: true, ends: true },
+  attack: { acquire: true, walk: true, ends: true },
+  target: { acquire: false, walk: true, ends: true },
+  hold: { acquire: true, walk: false, ends: false },
+  patrol: { acquire: true, walk: true, ends: false },
 } as const satisfies Record<OrderKind, OrderRule>;
 
 /** Orders given at a ground point. */

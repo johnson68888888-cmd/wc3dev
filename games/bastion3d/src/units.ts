@@ -1,7 +1,7 @@
-// Soldier store: spawning, damage, group orders in formation. No three / DOM.
+// Soldier store: spawning, damage, path to the order point. No three / DOM.
 
 import { TAU } from '@wc3dev/core';
-import { type HaltOrder, newOrder, type OrderKind, setOrder, setTarget, type UnitOrder } from '@wc3dev/rts/sim';
+import { newOrder, type UnitOrder } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { BLD } from './buildings.ts';
 import { type AtkType, dmgMul } from './data/damage.ts';
@@ -10,9 +10,8 @@ import { SETS } from './data/sets.ts';
 import { SKILL } from './data/skills.ts';
 import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
-import { astar, nearestFree, type Path } from './flow.ts';
+import { astar, type Path } from './flow.ts';
 import { G } from './game-state.ts';
-import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import type { SoldierId, ZombieId } from './ids.ts';
 import { SR } from './sim-rng.ts';
 
@@ -48,6 +47,9 @@ export interface Soldier {
   stuck: number;
   /** current order; its point is this soldier's own goal (a group order spreads them in formation) */
   order: UnitOrder;
+  /** orders queued (Shift) after the current one, SOLDIER.queueCap rows; the first qn are live, oldest first */
+  queue: UnitOrder[];
+  qn: number;
   /** zombies this soldier killed */
   kills: number;
   /** previous-step x / z / yaw / ph for render interpolation */
@@ -99,6 +101,8 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
     tzi: -1,
     stuck: 0,
     order: newOrder(x, z),
+    queue: Array.from({ length: SOLDIER.queueCap }, () => newOrder(x, z)),
+    qn: 0,
     kills: 0,
     px: x,
     pz: z,
@@ -169,63 +173,4 @@ export function uGo(s: Soldier): void {
   s.path = astar(s.x, s.z, s.order.x, s.order.z);
   s.pi = 0;
   s.stuck = 0;
-}
-
-/** Stop or hold position: stand where they are, drop the path and the target. */
-export function uHalt(units: Iterable<Soldier>, kind: HaltOrder): void {
-  for (const s of units) {
-    if (!s.alive) continue;
-    setOrder(s.order, kind, s.x, s.z, s.x, s.z);
-    s.path = null;
-    s.tid = -1;
-  }
-}
-
-/** Attack one zombie (its id): each soldier walks into range and fires at it alone. */
-export function uAttack(units: Iterable<Soldier>, target: ZombieId): void {
-  for (const s of units) {
-    if (!s.alive) continue;
-    setTarget(s.order, target);
-    // no point yet: the first step paths toward the zombie (later only once it moved away)
-    s.order.x = s.order.z = Number.POSITIVE_INFINITY;
-    s.path = null;
-  }
-}
-
-/** Orders a group to (x, z) in a loose grid formation facing it: move, attack-move or patrol. */
-export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: number): void {
-  const list = [...units].filter((s) => s.alive);
-  if (!list.length) return;
-  const n = list.length;
-  const cols = Math.ceil(Math.sqrt(n));
-  const sp = SOLDIER.formation;
-  let mx = 0;
-  let mz = 0;
-  for (const s of list) {
-    mx += s.x;
-    mz += s.z;
-  }
-  mx /= n;
-  mz /= n;
-  const a = Math.atan2(x - mx, z - mz);
-  const ca = Math.cos(a);
-  const sa = Math.sin(a);
-  // sort soldiers by their lateral position so paths cross less
-  list.sort((p, q) => (p.x - mx) * ca - (p.z - mz) * sa - ((q.x - mx) * ca - (q.z - mz) * sa));
-  for (const [i, s] of list.entries()) {
-    const ox = ((i % cols) - (cols - 1) / 2) * sp;
-    const oz = -Math.floor(i / cols) * sp;
-    const [tx, tz] = freeGoal(x + ox * ca + oz * sa, z - ox * sa + oz * ca, x, z);
-    setOrder(s.order, kind, tx, tz, s.x, s.z);
-    uGo(s);
-    s.tid = -1;
-  }
-}
-
-/** (tx, tz), or the nearest free cell when it is blocked, or the fallback when none is near. */
-function freeGoal(tx: number, tz: number, fx: number, fz: number): [number, number] {
-  if (!blockedAt(tx, tz)) return [tx, tz];
-  const c = cellIdx(tx, tz);
-  const f = c >= 0 ? nearestFree(c) : -1;
-  return f >= 0 ? [cellX(f), cellZ(f)] : [fx, fz];
 }

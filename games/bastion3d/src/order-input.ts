@@ -2,7 +2,7 @@
 // move) and the aimed orders and skills.
 import { V3 } from '@wc3dev/procgeo';
 import type { PointOrder } from '@wc3dev/rts/sim';
-import { groundAt } from './camera.ts';
+import { groundAt, input } from './camera.ts';
 import { attackSelected, orderSelected, takeAim } from './hud/actions.ts';
 import { aimedAt, pickupOrder } from './hud/hero-actions.ts';
 import type { ZombieId } from './ids.ts';
@@ -11,16 +11,18 @@ import { smartTarget } from './picking-logic.ts';
 import { Z } from './zombies.ts';
 
 const _g = new V3();
+/** Shift held: the order is queued after the ones each soldier has. */
+const queued = (): boolean => input.held('queueMod');
 
 /** `kind` at the ground under (sx, sy); false when nothing selected takes orders or the point misses the ground. */
 function groundOrder(kind: PointOrder, sx: number, sy: number): boolean {
-  return groundAt(sx, sy, _g) !== null && orderSelected(kind, _g.x, _g.z);
+  return groundAt(sx, sy, _g) !== null && orderSelected(kind, _g.x, _g.z, queued());
 }
 
 /** Attacks the zombie drawn under (sx, sy); false when there is none or no soldier is selected. */
 function zombieOrder(sx: number, sy: number): boolean {
   const i = zombieAt(sx, sy);
-  return i >= 0 && attackSelected(Z.id[i] as ZombieId);
+  return i >= 0 && attackSelected(Z.id[i] as ZombieId, queued());
 }
 
 /** Right click / long press (WC3 smart order): a zombie under the pointer is attacked, an item on the ground is
@@ -29,7 +31,7 @@ export function smartOrder(sx: number, sy: number): boolean {
   const zi = zombieAt(sx, sy);
   const k = zi < 0 ? dropAt(sx, sy) : -1;
   const to = smartTarget(zi >= 0, k >= 0);
-  if (to === 'zombie' && attackSelected(Z.id[zi] as ZombieId)) return true;
+  if (to === 'zombie' && attackSelected(Z.id[zi] as ZombieId, queued())) return true;
   if (to === 'drop' && pickupOrder(k)) return true;
   return groundOrder('move', sx, sy);
 }
@@ -40,6 +42,6 @@ export function aimedOrder(sx: number, sy: number): boolean {
   const kind = takeAim();
   if (!kind) return false;
   if (kind === 'attack' && zombieOrder(sx, sy)) return true;
-  if (groundAt(sx, sy, _g) !== null) aimedAt(kind, _g.x, _g.z);
+  if (groundAt(sx, sy, _g) !== null) aimedAt(kind, _g.x, _g.z, queued());
   return true;
 }

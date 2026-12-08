@@ -63,8 +63,8 @@ export function toggleLearnMenu(): void {
 }
 
 /** Gives the aimed order or skill at (x, z). False when nothing selected takes an order there. */
-export function aimedAt(kind: Aim, x: number, z: number): boolean {
-  if (!isSkill(kind)) return orderSelected(kind, x, z);
+export function aimedAt(kind: Aim, x: number, z: number, queued = false): boolean {
+  if (!isSkill(kind)) return orderSelected(kind, x, z, queued);
   report(command({ t: 'cast', skill: kind, x, z }));
   return true;
 }

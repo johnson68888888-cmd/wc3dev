@@ -52,6 +52,8 @@ export const UNIT_VIEW = {
   enemyRing: { color: [2.2, 0.35, 0.25], perRad: 2.6 },
   /** order marker: a ring of radius `size` m closing to `end` × size over `life` s; move / attack colours */
   marker: { size: 1.1, end: 0.3, life: 0.6, y: 0.08, move: [0.5, 2.2, 0.45], attack: [2.4, 0.45, 0.3] },
+  /** Shift-queued waypoints of selected soldiers: a line of at most `max` segments, `y` m over the ground */
+  queueLine: { max: 512, y: 0.12, color: [0.45, 1.6, 0.4], opacity: 0.55 },
 } as const;
 /** Hero drawing (守夜人, 铸铁守卫): per cast, the shot leaves `release` s into the pose (its effects wait for it) and the
  * pose ends after `dur` s. Glow of runes, lantern and bolt: `idle` at rest, `peak` at a release, fading `fade`/s. */

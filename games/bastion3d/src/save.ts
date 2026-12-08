@@ -25,8 +25,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // the hero's guard; 15: forge materials (g.mats), gear upgrades; 16: heirlooms, g.legacy; 17: legacy talents (g.tree);
 // 18: soul stones (g.stones, gear sockets); 19: cursed gear; 20: growth gear; 21: hero kinds, iron guard timers;
 // 22: status effects (g.hero.st / stFull, zombie stunFull / slowFull); 23: projectile attack types (P.atk);
-// 24: shop item stacks and use cooldowns (g.hero.counts / itemCd)
-export const SAVE_VERSION = 24;
+// 24: shop item stacks and use cooldowns (g.hero.counts / itemCd); 25: soldier order queues (queue / qn)
+export const SAVE_VERSION = 25;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

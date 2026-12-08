@@ -42,14 +42,17 @@ function randomCmd(r: Rnd): Cmd {
   return { t: 'callWave' };
 }
 
-/** A WC3 order for some soldiers: to a point, stop / hold, or attack a zombie. */
+/** A WC3 order for some soldiers: to a point, stop / hold, or attack a zombie; Shift-queued now and then. */
 function unitCmd(r: Rnd): Cmd {
   const ids = SOL.filter((s) => s.alive && r() < 0.5).map((s) => s.id);
   const v = r();
-  if (v < 0.6)
-    return { t: 'order', kind: pick(r, ['move', 'attack', 'patrol'] as const), ids, x: near(r, 40), z: near(r, 40) };
+  const q = r() < 0.3 ? { queued: true as const } : {};
+  if (v < 0.6) {
+    const kind = pick(r, ['move', 'attack', 'patrol'] as const);
+    return { t: 'order', kind, ids, x: near(r, 40), z: near(r, 40), ...q };
+  }
   if (v < 0.8) return { t: 'halt', kind: pick(r, ['stop', 'hold'] as const), ids };
-  return { t: 'attack', ids, zid: (Z.n ? Z.id[Math.floor(r() * Z.n)] : 1) as ZombieId };
+  return { t: 'attack', ids, zid: (Z.n ? Z.id[Math.floor(r() * Z.n)] : 1) as ZombieId, ...q };
 }
 
 /** An inventory or skill command, with a slot or tier out of range now and then. */
