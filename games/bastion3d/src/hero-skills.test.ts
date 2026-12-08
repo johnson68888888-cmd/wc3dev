@@ -11,9 +11,9 @@ import { G } from './game-state.ts';
 import { heroUnit } from './hero.ts';
 import { auraRate, skillPoints } from './hero-skills.ts';
 import { loadGame, saveGame } from './save.ts';
-import { runSim, withHero } from './test-fixtures.ts';
+import { dummy, runSim, toLevel, withHero } from './test-fixtures.ts';
 import { SOL, uSpawn } from './units.ts';
-import { Z, type ZType, zIndex, zRowOf, zSpawn } from './zombies.ts';
+import { Z, zRowOf } from './zombies.ts';
 
 test('every skill belongs to one hero kind; each kind has one ultimate, among its skills', () => {
   const owned = HERO_KINDS.flatMap((k) => HEROES[k].skills);
@@ -23,21 +23,6 @@ test('every skill belongs to one hero kind; each kind has one ultimate, among it
     expect(skills.filter((s) => 'ult' in SKILL[s])).toEqual([ult]);
   }
 });
-
-/** Raises the hero to level lv (xp from the table) and lets the sim apply it. */
-function toLevel(lv: number): void {
-  G.hero.xp = lv > 1 ? HERO.xpTo[lv - 2] : 0;
-  runSim(0.1);
-  expect(G.hero.level).toBe(lv);
-}
-
-/** An awake zombie at (x, z) too tough to die in the test, indexed for queries; its row. */
-function dummy(x: number, z: number, type: ZType = ZTYPE.fat): number {
-  const i = zSpawn(type, x, z, true);
-  Z.hp[i] = Z.mhp[i] = 1e6;
-  zIndex();
-  return i;
-}
 
 test('one skill point per level; skill level k + 1 needs hero level learnAt[k]; the ultimate costs no point', () => {
   withHero();

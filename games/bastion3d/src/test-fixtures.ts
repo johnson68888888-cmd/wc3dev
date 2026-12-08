@@ -3,7 +3,9 @@ import { TAU } from '@wc3dev/core';
 import { type Building, footprint, placeBuilding, placeCheck } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
-import { UDEF } from './data/units.ts';
+import { HERO } from './data/hero.ts';
+import { UDEF, type UnitKey } from './data/units.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { EV } from './events.ts';
 import { computeFlow, nearestFree } from './flow.ts';
 import { newGame } from './game.ts';
@@ -12,7 +14,7 @@ import { CELL, cellIdx, cellX, cellZ, gBlock, HALF, N } from './grid.ts';
 import { heroUnit } from './hero.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { SOL, type Soldier } from './units.ts';
-import { Z } from './zombies.ts';
+import { Z, type ZType, zIndex, zSpawn } from './zombies.ts';
 
 const STEP = 1 / SIM_HZ;
 
@@ -109,13 +111,28 @@ function spotBeside(key: BuildingKey, b: Building): [number, number] {
 }
 
 /** A fresh game with a finished altar, a finished shop beside it and the hero summoned (it stands by both). */
-export function withHero(): { altar: Building; shop: Building; hero: Soldier } {
+export function withHero(unit: UnitKey = 'hero'): { altar: Building; shop: Building; hero: Soldier } {
   freshGame();
   const altar = placeBuilding('altar', ...findSpot('altar'), true);
   const shop = placeBuilding('shop', ...spotBeside('shop', altar), true);
-  if (command({ t: 'train', id: altar.id, unit: 'hero' })) throw new Error('summon refused');
-  runSim(UDEF.hero.bt + 0.5);
+  if (command({ t: 'train', id: altar.id, unit })) throw new Error('summon refused');
+  runSim(UDEF[unit].bt + 0.5);
   const hero = heroUnit();
   if (!hero) throw new Error('no hero');
   return { altar, shop, hero };
+}
+
+/** Raises the hero to level lv (xp from the table) and lets the sim apply it. */
+export function toLevel(lv: number): void {
+  G.hero.xp = lv > 1 ? HERO.xpTo[lv - 2] : 0;
+  runSim(0.1);
+  if (G.hero.level !== lv) throw new Error(`hero level ${G.hero.level}, want ${lv}`);
+}
+
+/** An awake zombie at (x, z) too tough to die in the test, indexed for queries; its row. */
+export function dummy(x: number, z: number, type: ZType = ZTYPE.fat): number {
+  const i = zSpawn(type, x, z, true);
+  Z.hp[i] = Z.mhp[i] = 1e6;
+  zIndex();
+  return i;
 }
