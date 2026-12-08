@@ -10,6 +10,7 @@ import { place, startPlace } from '../place.ts';
 import { repairQuote } from '../repair.ts';
 import { ccSelected, mainBuilding, sameKindBuildings, sel } from '../selection.ts';
 import { heroFallen, trainCost } from '../train.ts';
+import type { Soldier } from '../units.ts';
 import { upgradeInfo } from '../upgrade.ts';
 import {
   buyItem,
@@ -249,6 +250,11 @@ function idlePage(): CardPage {
   return page([all, repair, null, wave], BUILD);
 }
 
+function anyAlive(units: ReadonlySet<Soldier>): boolean {
+  for (const s of units) if (s.alive) return true;
+  return false;
+}
+
 /** The card for the current selection; the build menu (or a building being placed) takes over the whole card.
  *  The menu closes once the town hall is no longer selected (controls.ts). */
 export function cardPage(): CardPage {
@@ -256,7 +262,7 @@ export function cardPage(): CardPage {
   const b = mainBuilding();
   if (b) return buildingPage(b);
   if (learnMenu.value && selHero()) return page(learnCmds(), LEARN_BACK);
-  if ([...sel.units].some((s) => s.alive)) return orderPage();
+  if (anyAlive(sel.units)) return orderPage();
   if (sel.z) return page([], BUILD);
   return idlePage();
 }

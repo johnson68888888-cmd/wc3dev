@@ -18,18 +18,23 @@ function statusTip({ k, left }: Shown): string {
   return left < 0 ? `${d.name}：${d.tip}` : `${d.name}：${d.tip}（剩余 ${left.toFixed(1)} 秒）`;
 }
 
+/** Reused by both builders: one status row shows at a time and reads the list in the same render pass. */
+const shown: Shown[] = [];
+
 /** Statuses on zombie row i. */
 export function zombieStatus(i: number): Shown[] {
-  return Z_STATUS.filter((k) => zStatusLeft(i, k) > 0).map((k) => ({
-    k,
-    left: zStatusLeft(i, k),
-    share: zStatusShare(i, k),
-  }));
+  shown.length = 0;
+  for (const k of Z_STATUS) {
+    const left = zStatusLeft(i, k);
+    if (left > 0) shown.push({ k, left, share: zStatusShare(i, k) });
+  }
+  return shown;
 }
 
 /** Auras soldier s stands in, and the hero's own timed statuses when s is the hero. */
 export function soldierStatus(s: Soldier): Shown[] {
-  const out: Shown[] = [];
+  const out = shown;
+  out.length = 0;
   if (s.def.hero) {
     const { st, stFull } = G.hero;
     for (const k of HERO_STATUS) {
