@@ -1,9 +1,10 @@
 // World sounds placed by the camera: gain by distance from its look-at point, pan by screen side (UI uses `Snd`).
-import type { Surface } from '@wc3dev/sfx';
+import type { Spot, Surface } from '@wc3dev/sfx';
 import { CAM } from './camera.ts';
 import { EVENT_PICK } from './data/event-fx.ts';
 import { delayFor } from './data/sound-delay.ts';
 import { SOUND_SPATIAL } from './data/view.ts';
+import { G } from './game-state.ts';
 import { Snd } from './sound.ts';
 import { soundReach } from './sound-block.ts';
 import { spotAt } from './spot.ts';
@@ -11,10 +12,19 @@ import { spotAt } from './spot.ts';
 let vol = 0;
 let surface: Surface = 'dirt';
 
-function fire(x: number, z: number, play: () => void, v: number, s: Surface): void {
+function fire(spot: Spot, play: () => void, v: number, s: Surface): void {
   vol = v;
   surface = s;
-  Snd.at(spotAt(x, z, CAM.tx, CAM.tz, CAM.yaw, SOUND_SPATIAL.range * soundReach(x, z, CAM.tx, CAM.tz)), play);
+  Snd.at(spot, play);
+}
+
+/** A delayed sound emitted at step `emitStep` is void once the clock is behind it (restart / load rewound it). */
+export function stale(emitStep: number, nowStep: number): boolean {
+  return emitStep > nowStep;
+}
+
+function fireLate(spot: Spot, play: () => void, v: number, s: Surface, emitStep: number): void {
+  if (!stale(emitStep, G.step)) fire(spot, play, v, s);
 }
 
 /** Plays what `play` starts (Snd calls) as if it came from ground point (x, z), `delayFor(distance)` seconds later. */
@@ -25,8 +35,9 @@ function sndAt(x: number, z: number, play: () => void, v = 0, s: Surface = 'dirt
   // reach only shrinks the range: past the plain range the sound is silent, skip the occlusion samples
   if (d2 >= SOUND_SPATIAL.range * SOUND_SPATIAL.range) return;
   const delay = delayFor(Math.sqrt(d2));
-  if (delay === 0) fire(x, z, play, v, s);
-  else setTimeout(fire, delay * 1000, x, z, play, v, s);
+  const spot = spotAt(x, z, CAM.tx, CAM.tz, CAM.yaw, SOUND_SPATIAL.range * soundReach(x, z, CAM.tx, CAM.tz));
+  if (delay === 0) fire(spot, play, v, s);
+  else setTimeout(fireLate, delay * 1000, spot, play, v, s, G.step);
 }
 
 // Per-event sounds below hand `Snd.at` a module-level function (arguments in module vars), so no closure per event;
