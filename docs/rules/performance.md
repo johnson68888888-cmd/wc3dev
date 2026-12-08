@@ -35,9 +35,10 @@ sieging the camp within budget; `smoke.spec.ts`).
   (`n += +!(d2 > rr)`, core spatial-hash scan): a branch there mispredicts, and dropping it cut bastion3d's siege
   step by 16 %.
 - Tight loops read typed arrays, not callbacks: cache per-cell rules into arrays (`createFlowField` does, 4×
-  faster) and re-read only the cells that changed (bastion3d `flow.ts` diffs its buildings), and bind imported tables to
-  locals first (each access to an imported binding is checked). Enum-like `as const` objects read per entity likewise:
-  `const { dying: DYING } = ZSTATE` at module level (property loads cost bastion3d's zombie step ≈ 3 %).
+  faster) and re-read only the cells that changed (bastion3d `flow.ts` diffs its buildings and takes felled tree
+  cells from `fellTree`; a missed cell strands zombies), and bind imported tables to locals first (each access to an
+  imported binding is checked). Enum-like `as const` objects read per entity likewise: `const { dying: DYING } =
+  ZSTATE` at module level (property loads cost bastion3d's zombie step ≈ 3 %).
 
 ## Rendering
 

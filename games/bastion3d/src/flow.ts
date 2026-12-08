@@ -4,7 +4,7 @@ import { createFlowField, createGridAStar, createGridRegions, nearestOpen } from
 import { BLD, type Building } from './buildings.ts';
 import { SOLDIER } from './data/units.ts';
 import { FLOW_DEF } from './data/zombies.ts';
-import { blockedAt, CELL, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, gWide, LAYOUT, N } from './grid.ts';
+import { blockedAt, CELL, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, gWide, LAYOUT, N, TREE_FELLS } from './grid.ts';
 
 // module constants for the per-cell rules (docs/rules/performance.md)
 const { building: BUILDING, free: FREE } = CELL;
@@ -64,13 +64,16 @@ const sig = (b: Building): number => (!b.alive ? (b.rubble > 0 ? -3 : -2) : b.de
 function readCells(cells: readonly number[]): void {
   for (let k = 0; k < cells.length; k++) field.readCell(cells[k]);
 }
-/** Re-reads only the cells of buildings that changed since the last computeFlow (all cells on a new map). */
+/** Re-reads only the cells of buildings that changed and trees felled since the last computeFlow (all cells on a new
+ *  map): a felled tree's cell read as a tree leaves zombies on it with no way to the camp. */
 function readChanged(): void {
   if (seen.map !== LAYOUT.mapVer) {
     field.readAll();
     seen.map = LAYOUT.mapVer;
     seenBld.length = 0;
   }
+  readCells(TREE_FELLS.cells);
+  TREE_FELLS.cells.length = 0;
   for (let id = 0; id < BLD.length; id++) {
     const b = BLD[id];
     const old = seenBld[id];

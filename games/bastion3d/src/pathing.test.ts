@@ -7,7 +7,7 @@ import { BLD, bDamage, bDestroy, footprint, placeBuilding, placeCheck } from './
 import { RUBBLE_LIFE } from './data/rubble.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { astar, computeFlow, fDist, flowGridEdited, fNext } from './flow.ts';
-import { CELL, cellIdx, gBld, gBlock, HALF, N } from './grid.ts';
+import { CELL, cellIdx, fellTree, gBld, gBlock, HALF, N, NN } from './grid.ts';
 import { rubbleStep } from './rubble.ts';
 import { loadGame, saveGame } from './save.ts';
 import { freeNear, freeNearFp, freshGame, runSim, wallRing } from './test-fixtures.ts';
@@ -76,6 +76,17 @@ test('a fat zombie facing a one-cell gap between trees squeezes through instead 
   computeFlow();
   zSpawn(ZTYPE.fat, gx - HALF - 5, 0.5, true);
   expect(runSim(40, () => Z.x[0] > gx - HALF + 3)).toBe(true);
+});
+
+test('the cell of a felled tree joins the flow field, so a zombie standing there still finds the camp', () => {
+  freshGame(true);
+  computeFlow();
+  // a forest-edge tree: the field reaches the cell beside it
+  let c = -1;
+  for (let k = N; k < NN && c < 0; k++) if (gBlock[k] === CELL.tree && fDist[k - 1] < Number.POSITIVE_INFINITY) c = k;
+  fellTree(c);
+  expect(staleCells()).toBe(0);
+  expect(fDist[c]).toBeLessThan(Number.POSITIVE_INFINITY);
 });
 
 /** Cells where the field computeFlow keeps (re-reading changed buildings only) differs from one read in full. */
