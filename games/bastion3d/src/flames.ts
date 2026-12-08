@@ -18,26 +18,39 @@ export interface Flame {
   lit: boolean;
   s: number;
   seed: number;
-  /** Scratch: frame stamp of the last light assignment. */
-  took: number;
+  /** Set by removeFlame / release (dispose event): dropped on the next stepFlames. */
+  removed: boolean;
 }
 const flames: Flame[] = [];
+/** Per flame i (same order as `flames`): world x/y/z at [3i..], parent local transform at [10i..] (px py pz qxyzw sxyz). */
+let wpos = new Float64Array(64 * 3);
+let sig = new Float64Array(64 * 10);
 const lights = Array.from({ length: FLAMES.lights }, () => {
   const L = new THREE.PointLight(FLAMES.color, 0, FLAMES.range, 2);
   scene.add(L);
   return L;
 });
 
-/** Adds a flame to `parent`; it is dropped once `parent` leaves the scene (or after removeFlame). */
+/**
+ * Adds a flame to `parent`; it is dropped after removeFlame or once `parent` is released (`release` from
+ * @wc3dev/render). `parent` must sit directly in the scene (or under static ancestors): its world matrix is
+ * refreshed only when its own position / rotation / scale change.
+ */
 export function addFlame(parent: THREE.Object3D, x: number, y: number, z: number, s = 1, lit = true): Flame {
   const anchor = new THREE.Object3D();
   anchor.position.set(x, y - FLAMES.sink * s, z);
   parent.add(anchor);
-  const f = { anchor, lit, s, seed: R() * 10, took: -1 };
+  const f: Flame = { anchor, lit, s, seed: R() * 10, removed: false };
+  anchor.addEventListener('dispose', () => {
+    f.removed = true;
+  });
+  grow(flames.length + 1);
+  sig.fill(Number.NaN, flames.length * 10, flames.length * 10 + 10); // NaN never matches: first step computes it
   flames.push(f);
   return f;
 }
 export function removeFlame(f: Flame): void {
+  f.removed = true;
   f.anchor.removeFromParent();
 }
 
@@ -46,37 +59,76 @@ export function pushFlame(x: number, y: number, z: number, s: number, seed: numb
   batch.push(x, y, z, s, seed, camera.position);
 }
 
-function inScene(o: THREE.Object3D): boolean {
-  for (let p = o.parent; p; p = p.parent) if (p === scene) return true;
-  return false;
+const _wp = new THREE.Vector3();
+const _v = new THREE.Vector3();
+
+function grow(n: number): void {
+  if (n * 3 <= wpos.length) return;
+  const w = new Float64Array(wpos.length * 2);
+  w.set(wpos);
+  wpos = w;
+  const g = new Float64Array(sig.length * 2);
+  g.set(sig);
+  sig = g;
 }
 
-const _wp = new THREE.Vector3();
-let frame = 0;
-/** Gives each pool light to the nearest lit flame not taken yet (O(lights × flames), a few dozen flames). */
+/** Recomputes flame i's world position when its parent's local transform differs from the cached one. */
+function refresh(i: number, f: Flame): void {
+  const p = f.anchor.parent;
+  if (!p) return;
+  const o = i * 10;
+  const { position: t, quaternion: q, scale: c } = p;
+  if (
+    sig[o] === t.x &&
+    sig[o + 1] === t.y &&
+    sig[o + 2] === t.z &&
+    sig[o + 3] === q.x &&
+    sig[o + 4] === q.y &&
+    sig[o + 5] === q.z &&
+    sig[o + 6] === q.w &&
+    sig[o + 7] === c.x &&
+    sig[o + 8] === c.y &&
+    sig[o + 9] === c.z
+  )
+    return;
+  sig.set([t.x, t.y, t.z, q.x, q.y, q.z, q.w, c.x, c.y, c.z], o);
+  p.updateWorldMatrix(true, false);
+  _v.copy(f.anchor.position).applyMatrix4(p.matrixWorld);
+  wpos[i * 3] = _v.x;
+  wpos[i * 3 + 1] = _v.y;
+  wpos[i * 3 + 2] = _v.z;
+}
+
+const pick = new Int32Array(FLAMES.lights);
+const pickD = new Float64Array(FLAMES.lights);
+let picked = 0;
+/** Keeps the `lights` nearest lit flames sorted by distance; ties keep insertion order. */
+function consider(i: number, d: number): void {
+  if (picked === pick.length && d >= pickD[picked - 1]) return;
+  let k = picked < pick.length ? picked++ : picked - 1;
+  while (k > 0 && pickD[k - 1] > d) {
+    pick[k] = pick[k - 1];
+    pickD[k] = pickD[k - 1];
+    k--;
+  }
+  pick[k] = i;
+  pickD[k] = d;
+}
+
+/** Gives each pool light to one of the nearest lit flames, nearest first (single pass over the cached positions). */
 function placeLights(t: number): void {
-  frame++;
-  for (const L of lights) {
-    let best: Flame | null = null;
-    let bd = Number.POSITIVE_INFINITY;
-    for (const f of flames) {
-      if (!f.lit || f.took === frame) continue;
-      const d = f.anchor.getWorldPosition(_wp).distanceToSquared(camera.position);
-      if (d < bd) {
-        bd = d;
-        best = f;
-      }
-    }
-    if (!best) {
+  for (let k = 0; k < lights.length; k++) {
+    const L = lights[k];
+    if (k >= picked) {
       L.intensity = 0;
       continue;
     }
-    best.took = frame;
-    best.anchor.getWorldPosition(L.position);
-    L.position.y += FLAMES.lightY * best.s;
-    L.distance = FLAMES.range * best.s;
+    const i = pick[k];
+    const f = flames[i];
+    L.position.set(wpos[i * 3], wpos[i * 3 + 1] + FLAMES.lightY * f.s, wpos[i * 3 + 2]);
+    L.distance = FLAMES.range * f.s;
     L.intensity =
-      FLAMES.intensity * best.s * (1 - FLAMES.flicker + FLAMES.flicker * noise3(t * FLAMES.flickerHz, best.seed, 0));
+      FLAMES.intensity * f.s * (1 - FLAMES.flicker + FLAMES.flicker * noise3(t * FLAMES.flickerHz, f.seed, 0));
   }
 }
 
@@ -87,18 +139,30 @@ function embers(s: number): void {
   jet(FX.embers, _wp.x + (R() - 0.5) * a, y, _wp.z + (R() - 0.5) * a, 0, 1, 0, 1, EMBER.jet);
 }
 
-/** Per frame: drops detached flames, draws the rest facing the camera, sheds embers, moves the light pool. */
+/** Per frame: drops removed flames, draws the rest facing the camera, sheds embers, moves the light pool. */
 export function stepFlames(): void {
-  for (let i = flames.length - 1; i >= 0; i--) {
+  const cam = camera.position;
+  picked = 0;
+  let w = 0;
+  for (let i = 0; i < flames.length; i++) {
     const f = flames[i];
-    if (!inScene(f.anchor)) {
-      flames.splice(i, 1);
-      continue;
+    if (f.removed) continue;
+    if (w !== i) {
+      wpos.copyWithin(w * 3, i * 3, i * 3 + 3);
+      sig.copyWithin(w * 10, i * 10, i * 10 + 10);
+      flames[w] = f;
     }
-    f.anchor.getWorldPosition(_wp);
-    batch.push(_wp.x, _wp.y, _wp.z, f.s, f.seed, camera.position);
+    refresh(w, f);
+    const x = wpos[w * 3];
+    const y = wpos[w * 3 + 1];
+    const z = wpos[w * 3 + 2];
+    _wp.set(x, y, z);
+    batch.push(x, y, z, f.s, f.seed, cam);
     embers(f.s);
+    if (f.lit) consider(w, (x - cam.x) ** 2 + (y - cam.y) ** 2 + (z - cam.z) ** 2);
+    w++;
   }
+  flames.length = w;
   batch.end();
   placeLights(GU.uTime.value);
 }
