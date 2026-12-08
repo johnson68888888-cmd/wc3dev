@@ -22,7 +22,7 @@ vi.mock('./materials.ts', async () => {
 vi.mock('./building-models.ts', async () => {
   const T = await import('three/webgpu');
   const part = { geo: new T.BoxGeometry(), mat: new T.MeshBasicNodeMaterial() };
-  return { FLAME_MOUNTS: {}, MODEL_KEYS: ['cc', 'house'], modelParts: () => [part] };
+  return { FLAME_MOUNTS: {}, MODEL_KEYS: ['cc', 'house', 'ballista', 'ballistaTop'], modelParts: () => [part] };
 });
 vi.mock('./particles.ts', () => ({ FX: {}, R: () => 0.999, fxDust: () => {}, fxSparks: () => {} }));
 vi.mock('./in-view.ts', () => ({ inView: () => false }));
@@ -31,8 +31,9 @@ vi.mock('./site.ts', () => ({ siteUpdate: () => {}, terrUpdate: () => {} }));
 
 const { ModelInstances } = await import('@wc3dev/render');
 const { bDamage, BLD, placeBuilding } = await import('./buildings.ts');
-const { bView } = await import('./building-view.ts');
-const { DAMAGE_FX } = await import('./data/view.ts');
+const { bldView, bView } = await import('./building-view.ts');
+const { BUILDING_FX, DAMAGE_FX } = await import('./data/view.ts');
+const { G } = await import('./game-state.ts');
 const grid = await import('./grid.ts'); // live bindings: the map is allocated later
 const { freeNearFp, freshGame } = await import('./test-fixtures.ts');
 const { wallMeshes } = await import('./wall-models.ts');
@@ -106,4 +107,21 @@ test('a building hurt below the smoke line is drawn again', () => {
   modelSets.mockClear();
   bView(1 / 60);
   expect(modelSets.mock.calls.length).toBe(1);
+});
+
+test('a settled ballista recoils on a shot at a stationary target; an idle one is still skipped', () => {
+  const T = BUILDING_FX.turret;
+  houses()[0].hp = houses()[0].mhp; // hurt by the previous test
+  const b = placeBuilding('ballista', ...freeNearFp('ballista', 0, 40), true);
+  bView(1 / 60);
+  const top = bldView(b)?.top;
+  if (!top) throw new Error('no turret');
+  expect(top.position.y).toBe(T.y);
+  modelSets.mockClear();
+  bView(1 / 60);
+  expect(modelSets.mock.calls.length).toBe(0);
+  b.shotT = G.time;
+  bView(1 / 60);
+  expect(top.position.y).toBeLessThan(T.y);
+  expect(modelSets.mock.calls.length).toBeGreaterThan(0);
 });

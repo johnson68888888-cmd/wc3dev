@@ -123,6 +123,7 @@ function reground(): void {
 function idle(b: Building, v: BuildingView): boolean {
   if (v.site || v.fire || b.rep > 0 || b.hp < b.mhp * DAMAGE_FX.smoke) return false;
   if (!v.top) return true;
+  if (G.time - b.shotT < 1 / TURRET.recoilBack) return false;
   return v.top.position.y === TURRET.y && Math.abs(angDiff(v.top.rotation.y, b.aimYaw)) < TURRET.still;
 }
 
