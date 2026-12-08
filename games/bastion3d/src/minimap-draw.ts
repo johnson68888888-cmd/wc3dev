@@ -70,8 +70,10 @@ function fillPath(ctx: Ctx, colour: string, p: Path2D): void {
   ctx.fill(p);
 }
 
+const byColour = new Map<string, Path2D>();
+
 export function drawBuildings(ctx: Ctx, scale: number): void {
-  const byColour = new Map<string, Path2D>();
+  byColour.clear();
   for (const b of BLD) {
     if (!b.alive) continue;
     const colour = buildingColor(b.def.key, !!b.def.wall);
@@ -83,18 +85,45 @@ export function drawBuildings(ctx: Ctx, scale: number): void {
   for (const [colour, p] of byColour) fillPath(ctx, colour, p);
 }
 
+const PX_AWAKE = 1;
+const PX_DORMANT = 2;
+let pxMap = new Uint8Array(0);
+let pxSide = 0;
+
+/** Marks each zombie in sight on the minimap pixel grid (awake / dormant bits), so a crowd costs one rect per pixel. */
+function markZombies(side: number, scale: number): void {
+  if (pxSide !== side) {
+    pxMap = new Uint8Array(side * side);
+    pxSide = side;
+  } else pxMap.fill(0);
+  const half = N / 2;
+  const fog = fogOn();
+  for (let i = 0; i < Z.n; i++) {
+    const st = Z.state[i];
+    if (st === ZSTATE.dying || Z.type[i] === ZTYPE.boss) continue;
+    if (fog && !zInSight(i)) continue;
+    const ix = Math.floor((Z.x[i] + half) * scale);
+    const iz = Math.floor((Z.z[i] + half) * scale);
+    if (ix < 0 || iz < 0 || ix >= side || iz >= side) continue;
+    pxMap[iz * side + ix] |= st === ZSTATE.dormant ? PX_DORMANT : PX_AWAKE;
+  }
+}
+
+/** One rect per marked pixel carrying `bit`, centred on the pixel. */
+function pixelPath(bit: number, size: number): Path2D {
+  const p = new Path2D();
+  for (let k = 0; k < pxMap.length; k++) {
+    if (pxMap[k] & bit) dot(p, (k % pxSide) + 0.5, Math.floor(k / pxSide) + 0.5, size);
+  }
+  return p;
+}
+
 /** Zombies in sight (awake, dormant), soldiers, camps with loot, then the boss, in this paint order. */
 export function drawUnits(ctx: Ctx, scale: number): void {
   const px = (w: number): number => worldToMini(w, N, scale);
-  const awake = new Path2D();
-  const dormant = new Path2D();
-  for (let i = 0; i < Z.n; i++) {
-    const st = Z.state[i];
-    if (st === ZSTATE.dying || Z.type[i] === ZTYPE.boss || !zInSight(i)) continue;
-    dot(st === ZSTATE.dormant ? dormant : awake, px(Z.x[i]), px(Z.z[i]), MM.zombieSize);
-  }
-  fillPath(ctx, pal().enemy, awake);
-  fillPath(ctx, pal().dormant, dormant);
+  markZombies(Math.ceil(N * scale), scale);
+  fillPath(ctx, pal().enemy, pixelPath(PX_AWAKE, MM.zombieSize));
+  fillPath(ctx, pal().dormant, pixelPath(PX_DORMANT, MM.zombieSize));
   const soldiers = new Path2D();
   for (const u of SOL) if (u.alive) dot(soldiers, px(u.x), px(u.z), MM.soldierSize);
   fillPath(ctx, pal().friend, soldiers);
