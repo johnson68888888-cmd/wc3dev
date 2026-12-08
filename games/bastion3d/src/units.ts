@@ -58,6 +58,9 @@ export interface Soldier {
   task: number;
   /** zombies this soldier killed */
   kills: number;
+  /** fatigue 0..1 as of G.time = tiredAt; the current value is tiredNow (combat-stats.ts) */
+  tired: number;
+  tiredAt: number;
   /** building it walks to garrison (garrison.ts); -1: none */
   enter: BuildingId | -1;
   /** previous-step x / z / yaw / ph for render interpolation */
@@ -118,6 +121,8 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
     postZ: z,
     task: TASK.post,
     kills: 0,
+    tired: 0,
+    tiredAt: 0,
     enter: -1,
     px: x,
     pz: z,

@@ -4,7 +4,7 @@ import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
 import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { campHealStep } from './camp-heal.ts';
-import { rollShot } from './combat-stats.ts';
+import { rollShot, tire } from './combat-stats.ts';
 import { SETS } from './data/sets.ts';
 import { SOLDIER } from './data/units.ts';
 import { ZT } from './data/zombies.ts';
@@ -176,6 +176,7 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   const f = SOLDIER.flashAhead;
   const o = sniper ? SOLDIER.sniperShot : SOLDIER.arrow;
   const r = rollShot(s);
+  tire(s);
   fireProj(s.x + sx * m, y, s.z + sz * m, zi, r.dmg, s.def.atkType, o, s.slot, r.crit);
   if (r.crit && s.def.hero) huntShot(s, s.x + sx * m, y, s.z + sz * m, zi, r.dmg);
   if (sniper) EV.emit(E.sniperShot, s.x + sx * f, y, s.z + sz * f);
@@ -185,6 +186,7 @@ function shoot(s: Soldier, dt: number, zi: number): void {
 function blow(s: Soldier, zi: number): void {
   if (zDodges(zi)) return;
   const r = rollShot(s);
+  tire(s);
   strike(zi, r.dmg, s.def.atkType, r.crit, s);
   if (s.def.hero) cleave(zi, r.dmg);
 }

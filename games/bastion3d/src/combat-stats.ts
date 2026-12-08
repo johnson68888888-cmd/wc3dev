@@ -1,5 +1,6 @@
 // WC3 combat stats of soldiers: crits on shots, evasion of zombie blows (armor: units.ts uDamage). Seeded, no DOM.
 import type { AtkType } from './data/damage.ts';
+import { FATIGUE } from './data/fatigue.ts';
 import { MORALE } from './data/morale.ts';
 import { NIGHT_AIM } from './data/night-aim.ts';
 import { SKILL } from './data/skills.ts';
@@ -21,14 +22,27 @@ export function critChance(d: UnitDef): number {
 /** One rolled shot; reused, read it before the next roll. */
 export const shot = { dmg: 0, crit: false };
 
-/** Rolls soldier s's next shot: damage (cut while shaken, and at night outside every light) and crit; draws (hero: own
- *  stream) only if s can crit. */
+/** s's fatigue now: the stored value less rest since it was set. */
+export function tiredNow(s: Soldier): number {
+  return Math.max(0, s.tired - (G.time - s.tiredAt) * FATIGUE.rest);
+}
+
+/** One shot fired by s: tires it (hero exempt). */
+export function tire(s: Soldier): void {
+  if (s.def.hero) return;
+  s.tired = Math.min(1, tiredNow(s) + FATIGUE.perShot);
+  s.tiredAt = G.time;
+}
+
+/** Rolls soldier s's next shot: damage (cut while shaken, tired, and at night outside every light) and crit; draws
+ *  (hero: own stream) only if s can crit. */
 export function rollShot(s: Soldier): typeof shot {
   const c = critChance(s.def);
   const roll = c > 0 ? (s.def.hero ? SR.hero() : SR.units()) : 1;
   shot.crit = roll < c;
   shot.dmg = shot.crit ? s.def.dmg * (s.def.critMul ?? 1) : s.def.dmg;
   if (shaken(s)) shot.dmg *= MORALE.dmg;
+  if (!s.def.hero) shot.dmg *= 1 - FATIGUE.max * tiredNow(s);
   if (G.night && !s.def.hero && !isWarm(s.x, s.z)) shot.dmg *= NIGHT_AIM.dark;
   return shot;
 }
