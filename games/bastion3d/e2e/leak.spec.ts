@@ -54,7 +54,15 @@ test('switching maps frees the old forest, grass, terrain and water', async ({ p
   await openGame(page, 'bastion3d', '#webgl');
   await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
   const first = await onMap(page);
-  await onMap(page, { seed: 4, size: 'large', water: 'sea', relief: 'highland', biome: 'snow', weather: 'clear' });
+  await onMap(page, {
+    seed: 4,
+    size: 'large',
+    water: 'sea',
+    relief: 'highland',
+    biome: 'snow',
+    weather: 'clear',
+    fog: 'on',
+  });
   const again = await onMap(page);
   for (const k of KEYS) expect(again[k], k).toBeLessThanOrEqual(first[k]);
   expect(errors).toEqual([]);

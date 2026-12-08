@@ -62,7 +62,15 @@ test('biome and weather change the look only: same forest, same game', () => {
 });
 
 test('loading a save puts its map back on the grid', () => {
-  const map: MapSpec = { seed: 77, size: 'large', water: 'sea', relief: 'highland', biome: 'snow', weather: 'rain' };
+  const map: MapSpec = {
+    seed: 77,
+    size: 'large',
+    water: 'sea',
+    relief: 'highland',
+    biome: 'snow',
+    weather: 'rain',
+    fog: 'on',
+  };
   newGame(1, 4, map);
   steps(40);
   const s = saveGame();

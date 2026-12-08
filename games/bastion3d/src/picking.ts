@@ -24,6 +24,7 @@ import {
 import { sel, selClear } from './selection.ts';
 import { ackSelected } from './unit-ack.ts';
 import { SOL, type Soldier } from './units.ts';
+import { zInSight } from './vision.ts';
 import { MAX_RAD, Z, ZSTATE, zGather, zHits } from './zombies.ts';
 
 const _p = new V3();
@@ -51,10 +52,10 @@ export function soldierAt(x: number, y: number): Soldier | null {
   return best;
 }
 
-/** Pick ratio (1 = at the edge) of zombie row i for a click at screen point (x, y); infinite when dying or behind the
- *  camera. */
+/** Pick ratio (1 = at the edge) of zombie row i for a click at screen point (x, y); infinite when dying, out of sight
+ *  (fog of war) or behind the camera. */
 function zombieRatio(i: number, x: number, y: number): number {
-  if (Z.state[i] === ZSTATE.dying) return Number.POSITIVE_INFINITY;
+  if (Z.state[i] === ZSTATE.dying || !zInSight(i)) return Number.POSITIVE_INFINITY;
   const T = ZT[Z.type[i]];
   const [sx, sy, sz] = toScreen(Z.x[i], zombieAimY(T.hitY, Z.sc[i]), Z.z[i]);
   return sz > 1 ? Number.POSITIVE_INFINITY : pickRatio(sx, sy, x, y, zombiePickR(T.rad));

@@ -75,3 +75,7 @@ export const DORMANT = {
   fatChance: 0.08,
   runnerChance: 0.1,
 } as const;
+
+/** Fog of war (vision.ts): vision cells are `cell` m across (a divisor of every MAP_SIZES edge), refreshed every
+ *  `step` sim steps from the `sight` of soldiers and buildings (× the night factor, game-state.ts sight). */
+export const VISION = { cell: 4, step: 5 } as const satisfies Record<string, number>;

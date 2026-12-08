@@ -22,6 +22,8 @@ export interface BuildingDef extends Cost, WeaponStats {
   /** BuildingKeys that must stand finished to build this (tech.ts; strings: BuildingKey derives from TABLE) */
   requires?: readonly string[];
   name: string;
+  /** vision radius, m (vision.ts; × night factor like range) */
+  sight: number;
   /** footprint size in cells */
   w: number;
   hp: number;
@@ -54,6 +56,7 @@ export interface LevelDef extends Cost, WeaponStats {
 const TABLE = {
   cc: {
     name: '指挥中心',
+    sight: 18,
     w: 5,
     hp: 2500,
     gold: 0,
@@ -68,6 +71,7 @@ const TABLE = {
   },
   house: {
     name: '民居',
+    sight: 10,
     w: 3,
     hp: 350,
     gold: 0,
@@ -80,6 +84,7 @@ const TABLE = {
   },
   saw: {
     name: '伐木场',
+    sight: 10,
     w: 3,
     hp: 400,
     gold: 40,
@@ -91,6 +96,7 @@ const TABLE = {
   },
   wall: {
     name: '木栅栏',
+    sight: 6,
     w: 1,
     hp: 250,
     gold: 0,
@@ -103,6 +109,7 @@ const TABLE = {
   },
   swall: {
     name: '石墙',
+    sight: 6,
     w: 1,
     hp: 900,
     gold: 8,
@@ -115,6 +122,7 @@ const TABLE = {
   },
   tower: {
     name: '箭塔',
+    sight: 20,
     w: 2,
     hp: 450,
     gold: 60,
@@ -129,6 +137,7 @@ const TABLE = {
   },
   ballista: {
     name: '弩炮',
+    sight: 22,
     w: 3,
     hp: 600,
     gold: 150,
@@ -145,6 +154,7 @@ const TABLE = {
   },
   barracks: {
     name: '兵营',
+    sight: 12,
     w: 4,
     hp: 800,
     gold: 120,
@@ -156,6 +166,7 @@ const TABLE = {
   },
   altar: {
     name: '英雄祭坛',
+    sight: 12,
     w: 3,
     hp: 700,
     gold: 150,
@@ -168,6 +179,7 @@ const TABLE = {
   },
   shop: {
     name: '商店',
+    sight: 12,
     w: 3,
     hp: 600,
     gold: 100,

@@ -1,4 +1,5 @@
-// Minimap: terrain base image, territory, buildings, zombies, soldiers and the camera view; click to look / order.
+// Minimap: terrain base image, territory, buildings, zombies, soldiers, fog of war and the camera view; click to look /
+// order.
 
 import { createInput, type Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
@@ -13,6 +14,7 @@ import { msg } from './hud/state.ts';
 import {
   drawAlerts,
   drawBuildings,
+  drawFog,
   drawTerritory,
   drawUnits,
   territoryCache,
@@ -81,6 +83,7 @@ export function minimapUpdate(dt: number): void {
   drawTerritory(ctx, territory, mini.width, () => document.createElement('canvas'));
   drawBuildings(ctx, scale);
   drawUnits(ctx, scale);
+  drawFog(ctx, scale);
   drawAlerts(ctx, scale);
   drawView();
 }

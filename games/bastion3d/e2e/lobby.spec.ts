@@ -17,7 +17,15 @@ test('lobby: pick size, water, relief, biome, weather and seed; preview; start b
   await expect(preview).toHaveAttribute('data-n', '144', { timeout: 60_000 });
   await page.click('#b-start');
   await expect(page.locator('#menu')).not.toHaveAttribute('open', '', { timeout: 120_000 });
-  const map = { seed: 42, size: 'small', water: 'lakes', relief: 'highland', biome: 'snow', weather: 'rain' };
+  const map = {
+    seed: 42,
+    size: 'small',
+    water: 'lakes',
+    relief: 'highland',
+    biome: 'snow',
+    weather: 'rain',
+    fog: 'on',
+  };
   expect(await page.evaluate('__dbg.G.map')).toEqual(map);
   // the end screen: 换地图 goes back to the lobby, which keeps the picked map
   await page.evaluate('__dbg.gameOver(false)');
