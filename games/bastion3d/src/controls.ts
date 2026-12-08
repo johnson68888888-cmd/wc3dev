@@ -5,7 +5,7 @@
 // draws the line (walls) or row (other buildings) and the confirm bar builds it.
 import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
-import { CAM, camPan, camZoomTo, groundAt, input } from './camera.ts';
+import { CAM, camPan, camWheel, camZoomTo, groundAt, input } from './camera.ts';
 import { type CursorHit, type CursorMode, type CursorState, cursorApply, cursorFor } from './cursor.ts';
 import { BUILD_ORDER } from './data/buildings.ts';
 import { SKILL } from './data/skills.ts';
@@ -176,9 +176,7 @@ input.on({
     CAM.tyaw -= (g.x - g.px) * CAMERA.rotDrag;
     CAM.rotating = g.phase !== 'end';
   }),
-  zoom: (g) => {
-    camZoomTo(CAM.tdist * CAMERA.wheel ** (g.wheel / 100));
-  },
+  zoom: (g) => camWheel(g.wheel),
   buildMenu: live(() => (buildMenu.value ? closeBuildMenu() : openBuildMenu())),
   build: live((g) => {
     const key = BUILD_ORDER[keyIndex('build', g)];

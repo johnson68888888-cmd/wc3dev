@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest';
 import { DEFAULT_MAP } from './data/map.ts';
 import { QUALITY } from './data/quality.ts';
+import { CAM_SPEEDS, UI_SCALES } from './data/settings.ts';
 import { bestKey, bestScore, lootBeamShown, PREF_DEFAULTS, PREFS, parsePrefs, recordBest, setPref } from './prefs.ts';
 
 test('prefs parse over the defaults and survive broken storage', () => {
@@ -20,6 +21,22 @@ test('prefs keep only valid choices; the loot beam filter compares grades', () =
   setPref('lootMin', 2);
   expect([0, 1, 2, 4].map(lootBeamShown)).toEqual([false, false, true, true]);
   setPref('lootMin', 0);
+});
+
+test('HUD scale and camera speed keep only listed choices; anything else falls back to the default', () => {
+  const ui = UI_SCALES[UI_SCALES.length - 1].key;
+  const cam = CAM_SPEEDS[0].key;
+  expect(parsePrefs(JSON.stringify({ uiScale: ui, camSpeed: cam }))).toEqual({
+    ...PREF_DEFAULTS,
+    uiScale: ui,
+    camSpeed: cam,
+  });
+  for (const bad of [0.9, '1.25', null, -1, 99])
+    expect(parsePrefs(JSON.stringify({ uiScale: bad, camSpeed: bad }))).toEqual(PREF_DEFAULTS);
+  expect(PREF_DEFAULTS.uiScale).toBe(1); // Node has no matchMedia: not a phone
+  setPref('camSpeed', cam);
+  expect(PREFS.camSpeed).toBe(cam);
+  setPref('camSpeed', PREF_DEFAULTS.camSpeed);
 });
 
 test('best scores: valid ones load, bad ones drop; recordBest keeps the higher score per map + difficulty', () => {

@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import { Fragment, type JSX } from 'preact';
 import { QUALITY } from '../data/quality.ts';
-import { GFX, HP_BARS, VOLUME_STEP, VOLUMES } from '../data/settings.ts';
+import { CAM_SPEEDS, GFX, HP_BARS, UI_SCALES, VOLUME_STEP, VOLUMES } from '../data/settings.ts';
 import { hintsReset } from '../hints.ts';
 import { PREFS, type Prefs, setPref } from '../prefs.ts';
 import { setGfx } from '../render.ts';
@@ -83,9 +83,32 @@ function GfxTab(): JSX.Element {
   );
 }
 
+/** Applies the HUD scale pref: `--ui-scale` on :root zooms #hud (style/base.css). */
+export function applyUiScale(): void {
+  document.documentElement.style.setProperty('--ui-scale', String(PREFS.uiScale));
+}
+
 function UiTab(): JSX.Element {
   return (
     <>
+      <Pick
+        name="uiScale"
+        label="界面缩放"
+        rows={UI_SCALES}
+        now={PREFS.uiScale}
+        set={(v) => {
+          setPref('uiScale', v);
+          applyUiScale();
+        }}
+      />
+      <Pick
+        name="camSpeed"
+        label="镜头速度"
+        rows={CAM_SPEEDS}
+        now={PREFS.camSpeed}
+        set={(v) => setPref('camSpeed', v)}
+      />
+      <p class="note">镜头速度影响按键、屏幕边缘平移和滚轮缩放；触屏拖动和双指缩放始终跟手。</p>
       <Pick name="hpBars" label="血条" rows={HP_BARS} now={PREFS.hpBars} set={(v) => setPref('hpBars', v)} />
       <Pick name="lootMin" label="掉落光柱" rows={LOOT} now={PREFS.lootMin} set={(v) => setPref('lootMin', v)} />
       <p class="note">低于所选品质的掉落不显示光柱（白、绿、蓝、紫、橙从低到高）。</p>

@@ -1,5 +1,6 @@
 // Playwright: the 设置 popover: rebinding a key (swap, card label, the new key orders, kept after a reload), graphics
-// presets, health bars, volumes, choices shown as selected at once, mouse lock with the drawn cursor.
+// presets, health bars, volumes, choices shown as selected at once, HUD scale and camera speed, mouse lock with the
+// drawn cursor.
 import { expect, type Page, test } from '@playwright/test';
 import { ev, open, soldierPoints } from './view.ts';
 
@@ -67,7 +68,7 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
   await expect(page.locator('#prefs [data-tab="ui"]')).toHaveAttribute('aria-selected', 'true');
   await page.click('#prefs [data-pref="hpBars:always"]');
   await page.click('#prefs [data-pref="lootMin:2"]');
-  await expect.poll(() => picked(page)).toEqual(['总是显示', '蓝+']);
+  await expect.poll(() => picked(page)).toEqual(['100%', '1×', '总是显示', '蓝+']);
   await ev(page, '__dbg.setSpeed(1)');
   await expect.poll(bars).toBeGreaterThan(0);
   await page.click('#prefs [data-pref="hpBars:hero"]');
@@ -77,6 +78,30 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
   await page.locator('#prefs [data-pref="volFx"]').fill('0.3');
   await expect(page.locator('#prefs .vol b').nth(1)).toHaveText('30');
   expect(await stored(page)).toMatchObject({ gfx: 'ultra', hpBars: 'hero', volFx: 0.3 });
+  expect(errors).toEqual([]);
+});
+
+test('HUD scale zooms the HUD at once; camera speed scales the wheel zoom step', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  const zoom = (): Promise<string> => ev(page, "getComputedStyle(document.getElementById('hud')).zoom");
+  /** Zoom ratio of one wheel notch over the battlefield, once the camera eased to it. */
+  const notch = async (): Promise<number> => {
+    const d0 = await ev<number>(page, '__dbg.CAM.tdist');
+    await page.mouse.move(640, 300);
+    await page.mouse.wheel(0, 100);
+    await expect.poll(() => ev<number>(page, '__dbg.CAM.tdist')).not.toBe(d0);
+    return (await ev<number>(page, '__dbg.CAM.tdist')) / d0;
+  };
+  expect(await zoom()).toBe('1');
+  const r1 = await notch();
+  await tab(page, 'ui');
+  await page.click('#prefs [data-pref="uiScale:1.25"]');
+  expect(await zoom()).toBe('1.25');
+  await page.click('#prefs [data-pref="camSpeed:2"]');
+  await expect.poll(() => picked(page)).toEqual(['125%', '2×', '受伤才显示', '全部']);
+  await page.click('#prefs-btn');
+  expect(await notch()).toBeCloseTo(r1 ** 2, 3);
+  expect(await stored(page)).toMatchObject({ uiScale: 1.25, camSpeed: 2 });
   expect(errors).toEqual([]);
 });
 
