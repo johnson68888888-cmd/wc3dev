@@ -1,7 +1,7 @@
 // Small pieces of the selection panel: buttons that give focus back to the game, health bars, stat rows, portrait.
 import type { ButtonHTMLAttributes, ComponentChildren, JSX } from 'preact';
 import { focusGame } from './actions.ts';
-import { Icon, type IconName } from './icons/icon.tsx';
+import { type Frame, Icon, type IconName } from './icons/icon.tsx';
 
 type ActProps = {
   act: string;
@@ -67,17 +67,19 @@ export function HpLine({ hp, mhp }: { hp: number; mhp: number }): JSX.Element {
 /** The framed portrait (an icon; red for enemies) next to the panel body. */
 export function Portrait({
   icon,
+  frame,
   foe,
   children,
 }: {
   icon: IconName;
+  frame?: Frame;
   foe?: boolean;
   children: ComponentChildren;
 }): JSX.Element {
   return (
     <>
       <div class={foe ? 'portrait well foe' : 'portrait well'}>
-        <Icon name={icon} />
+        <Icon name={icon} frame={frame} />
       </div>
       <div class="info">{children}</div>
     </>

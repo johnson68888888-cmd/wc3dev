@@ -47,9 +47,15 @@ const QUALITY_FRAME = {
   purple: 'q3',
   orange: 'q4',
 } as const satisfies Record<QualityKey, string>;
-const KIND_FRAME = { set: 'q-set', skill: 'xp' } as const;
+const KIND_FRAME = {
+  set: 'q-set',
+  skill: 'xp',
+  building: 'gold',
+  unit: 'k-unit',
+  enemy: 'blood',
+} as const;
 /** A frame: an item quality (QUALITY index) or a kind. */
-type Frame = number | keyof typeof KIND_FRAME;
+export type Frame = number | keyof typeof KIND_FRAME;
 const frameVar = (f: Frame): string =>
   `var(--${typeof f === 'number' ? QUALITY_FRAME[QUALITY[f].key] : KIND_FRAME[f]})`;
 
