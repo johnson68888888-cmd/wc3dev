@@ -3,12 +3,13 @@
 import { afterEach, expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { LOOT, LOOT_SRC } from './data/loot.ts';
-import { TRIALS } from './data/trials.ts';
+import { TRIAL_RULE_KEYS, TRIAL_RULES, TRIALS } from './data/trials.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
-import { G } from './game-state.ts';
+import { G, ruleOn, sight } from './game-state.ts';
 import { legacy, legacyCmd, pureRun, runEnd, settleRun, trialPick } from './legacy.ts';
 import { runShards } from './legacy-gear.ts';
 import { lootLevel } from './loot.ts';
+import { eliteCount } from './night.ts';
 import { freshGame } from './test-fixtures.ts';
 import { Z, zSpawn } from './zombies.ts';
 
@@ -66,4 +67,21 @@ test('a trial game: zombie hp, shards and drop levels grow with the level', () =
   G.wave = 9;
   expect(lootLevel(LOOT_SRC.king)).toBe(TRIALS.lvCap);
   expect(TRIALS.lvCap).toBeGreaterThan(LOOT.lvMax);
+});
+
+test('trial rules hold from their level on: darker nights, more elites, shorter gaps, a tougher boss', () => {
+  freshGame();
+  G.night = true;
+  const sight0 = sight();
+  const elites0 = eliteCount(8);
+  const boss0 = Z.mhp[zSpawn(ZTYPE.boss, 40, 40, true)];
+  G.trial = TRIAL_RULES.dark.at;
+  expect(ruleOn('dark')).toBe(true);
+  expect(ruleOn('king')).toBe(false);
+  expect(sight()).toBeCloseTo(sight0 * TRIAL_RULES.dark.mul);
+  G.trial = TRIALS.max;
+  for (const k of TRIAL_RULE_KEYS) expect(ruleOn(k)).toBe(true);
+  expect(eliteCount(8)).toBe(Math.round((elites0 / G.diff) * G.diff * TRIAL_RULES.elites.mul));
+  const boss = Z.mhp[zSpawn(ZTYPE.boss, 44, 40, true)];
+  expect(boss).toBeCloseTo(boss0 * TRIAL_RULES.king.mul * (1 + TRIALS.hp * TRIALS.max));
 });

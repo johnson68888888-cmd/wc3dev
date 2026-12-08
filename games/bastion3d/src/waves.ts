@@ -8,10 +8,11 @@ import { CAMPS } from './data/camps.ts';
 import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
 import { BASE_SIZE } from './data/map.ts';
 import { ELITE } from './data/night.ts';
+import { TRIAL_RULES } from './data/trials.ts';
 import { ZRANK, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
-import { G } from './game-state.ts';
+import { G, ruleOn } from './game-state.ts';
 import { blockedAt, CELL, cellX, cellZ, gBlock, gWide, HALF, MAP, NN } from './grid.ts';
 import { queueElites } from './night.ts';
 import { SR } from './sim-rng.ts';
@@ -115,7 +116,14 @@ export function waveClock(): void {
   G.wave++;
   G.warned = false;
   startWave(G.wave);
-  G.nextWave = G.time + WAVE_GAP;
+  G.nextWave = G.time + WAVE_GAP * (ruleOn('rush') ? TRIAL_RULES.rush.mul : 1);
+}
+
+/** Runners' share of wave k: from their wave on, growing; a runner trial brings them from the first, more. */
+function runnerShare(k: number): number {
+  const early = ruleOn('runners');
+  if (k < W.runners.from && !early) return 0;
+  return W.runners.base + W.runners.perWave * k + (early ? TRIAL_RULES.runners.add : 0);
 }
 
 function startWave(k: number): void {
@@ -123,7 +131,7 @@ function startWave(k: number): void {
   const final = k >= WAVES;
   const total = waveSize(k);
   const sides = final ? [0, 1, 2, 3] : k >= W.twoSidesFrom ? pickSides(2) : pickSides(1);
-  const runnerF = k >= W.runners.from ? W.runners.base + W.runners.perWave * k : 0;
+  const runnerF = runnerShare(k);
   const fatF = k >= W.fats.from ? W.fats.base + W.fats.perWave * k : 0;
   const spread = final ? W.spread.final : W.spread.base + k * W.spread.perWave;
   for (let i = 0; i < total; i++) {

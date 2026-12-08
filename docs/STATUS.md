@@ -115,9 +115,9 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   wood, hero hp / damage %, extra rangers; a pure-game switch skips the command. Purple / orange / set drops get a
   banner and a screen flash (`lootAnnounce`, `LOOT_CEREMONY`).
   Trials (`data/trials.ts`, `G.trial` from the start command, picked in the menu): a win at the top trial unlocks
-  the next; zombie hp, shards, drop levels grow. Codex (`codex.ts`, menu
-  panel): entries lit by carried gear, a full page pays shards once. Not yet: unlocks (heroes, loot pools,
-  blueprints), per-trial rules.
+  the next; zombie hp, shards, drop levels grow; rule changes stack every other level (`TRIAL_RULES`, `ruleOn`).
+  Codex (`codex.ts`, menu panel): entries lit by carried gear, a full page pays shards once.
+  Not yet: unlocks (heroes, loot pools, blueprints).
   Soul stones (`stones.ts`, `data/stones.ts`): orange gear and some purple have a socket
   (`Gear.sock`), stones come from chiefs / bosses and fused shards into `G.stones`; the learn page's 镶嵌 turns a
   socket through the stock; one bonus per kind (`socketedBonus` in `heroDef`).
