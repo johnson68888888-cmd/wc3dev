@@ -131,6 +131,11 @@ export const ZOMBIE = {
   pushSpeed: 3,
   /** crowding may always shove this far per step, m (so a packed crowd still untangles) */
   pushMin: 0.02,
+  /** a zombie walking into blocked ground for this many s squeezes through: only its centre must stay on free
+   * cells, so a fat zombie shoved off the wide passages can't wedge between two trees for good; it keeps squeezing
+   * for squeezeFor s of free walking */
+  squeezeAfter: 3,
+  squeezeFor: 1.5,
 } as const satisfies Record<string, number>;
 /** Boss behaviour. Timings match the boss animation (boss-poses.ts, data/boss-anim.ts): the view plays what the sim
  *  decides. */

@@ -278,7 +278,7 @@ function move(i: number, dt: number, T: ZombieType): void {
   // boxed doubles (36-220 KB per siege step; scripts/sim-alloc.ts). The probes pass whole cell coordinates (small
   // integers, never boxed) to blockedCell, and the axes that move are written straight to Z (no reassigned number
   // locals), so even a move V8 leaves out of line or in its mid tier allocates nothing.
-  const rad = T.rad;
+  const rad = T.rad * +(Z.jam[i] <= ZOMBIE.squeezeAfter);
   const side = rad * SLIDE_SIDE;
   const h = HALF;
   const ex = Math.floor(x + mx + Math.sign(mx) * rad + h) | 0;
@@ -288,6 +288,10 @@ function move(i: number, dt: number, T: ZombieType): void {
   const cx = Z.x[i];
   const zFree = !(blockedCell(Math.floor(cx + side + h) | 0, ez) || blockedCell(Math.floor(cx - side + h) | 0, ez));
   Z.z[i] = zFree ? z + mz : z;
+  // jammed (ZOMBIE.squeezeAfter): probe the centre only for squeezeFor s of free walking
+  const sq = ZOMBIE.squeezeAfter;
+  if (!(xFree && zFree)) Z.jam[i] = Z.jam[i] + dt > sq ? sq + ZOMBIE.squeezeFor : Z.jam[i] + dt;
+  else Z.jam[i] = Z.jam[i] > sq ? Z.jam[i] - dt : 0;
   const ix = Math.floor(Z.x[i] + h) | 0;
   if (blockedCell(ix, Math.floor(Z.z[i] + h) | 0) && !blockedCell(Math.floor(x + h) | 0, Math.floor(z + h) | 0)) {
     Z.x[i] = x; // a building was placed on us: step out
