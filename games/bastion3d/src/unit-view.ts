@@ -36,11 +36,13 @@ import { Z } from './zombies.ts';
 
 const { ring: RING } = UNIT_VIEW;
 const solMat = soldierMat();
+const guardMat = heroMat(guardPose);
 const solCrowds: Record<UnitKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
   hero: new Crowd(heroGeo, heroMat(), 1, { shadow: heroLo }),
-  iron: new Crowd(guardGeo, heroMat(guardPose), 1, { shadow: guardLo }),
+  iron: new Crowd(guardGeo, guardMat, 1, { shadow: guardLo }),
+  guardsman: new Crowd(guardGeo, guardMat, UNIT_VIEW.crowd, { shadow: guardLo }),
 };
 const allSolCrowds = Object.values(solCrowds);
 for (const c of allSolCrowds) scene.add(c.group);
@@ -50,6 +52,7 @@ const STYLE_BY_KEY: Record<UnitKey, number> = {
   sniper: SOL_STYLE.rifle,
   hero: SOL_STYLE.hero,
   iron: SOL_STYLE.hero,
+  guardsman: SOL_STYLE.hero,
 };
 
 // Preallocated per-slot view blend state (zero per-frame heap allocation; sim state stays untouched)

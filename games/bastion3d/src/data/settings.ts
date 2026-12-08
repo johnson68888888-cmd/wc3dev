@@ -77,6 +77,7 @@ export const KEY_SLOTS: readonly KeySlot[] = [
   { action: 'buildMenu', n: 0, name: '建造菜单' },
   { action: 'train', n: 0, name: '训练第一种士兵' },
   { action: 'train', n: 1, name: '训练第二种士兵' },
+  { action: 'train', n: 2, name: '训练第三种士兵' },
   { action: 'repair', n: 0, name: '修理' },
   { action: 'upgrade', n: 0, name: '升级' },
   { action: 'demolish', n: 0, name: '拆除' },
