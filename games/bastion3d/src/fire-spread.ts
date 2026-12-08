@@ -18,6 +18,9 @@ export const GROUND_TICKS = Math.max(1, Math.round(FIRE.ground / FIRE.tick));
 let fresh = new Uint8Array(0);
 let lit = new Int32Array(0);
 let out = new Int32Array(0);
+/** gFire read four cells at a time, to skip empty words; recreated when gFire is reallocated. Every map size has
+ *  NN % 4 === 0 (tested), so no tail cells are left over. */
+let words = new Uint32Array(0);
 
 /** Burning ground: every free cell whose centre lies in a patch that is still burning keeps burning. */
 function seedGround(): void {
@@ -92,10 +95,16 @@ function fireTick(): void {
   const ticks = burnTicks();
   let nLit = 0;
   let nOut = 0;
-  for (let c = 0; c < NN; c++) {
-    if (gFire[c] === 0 || fresh[c] === 1) continue;
-    nLit = spreadFrom(c, odds, ticks, nLit);
-    if (--gFire[c] === 0 && gBlock[c] === TREE) out[nOut++] = c;
+  if (words.buffer !== gFire.buffer) words = new Uint32Array(gFire.buffer, 0, NN >> 2);
+  const nw = NN >> 2;
+  // Cells lit during the scan are `fresh` and skipped, so a word read as zero never needs a revisit.
+  for (let w = 0; w < nw; w++) {
+    if (words[w] === 0) continue;
+    for (let c = w << 2; c < (w << 2) + 4; c++) {
+      if (gFire[c] === 0 || fresh[c] === 1) continue;
+      nLit = spreadFrom(c, odds, ticks, nLit);
+      if (--gFire[c] === 0 && gBlock[c] === TREE) out[nOut++] = c;
+    }
   }
   for (let i = 0; i < nLit; i++) fresh[lit[i]] = 0;
   for (let i = 0; i < nOut; i++) fellTree(out[i], (out[i] * 2.399963) % (Math.PI * 2));
