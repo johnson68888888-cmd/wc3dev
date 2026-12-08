@@ -1,6 +1,7 @@
 // Legacy UI: the menu's vault (shards, kept gear, the item to bring in), legacy talents, and the end screen's shards
 // and store row.
 import type { JSX } from 'preact';
+import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { LEGACY, TREE, TREE_KEYS, type TreeKey } from '../data/legacy.ts';
 import { G } from '../game-state.ts';
 import { gearName } from '../gear.ts';
@@ -101,6 +102,25 @@ export function TreePanel(): JSX.Element {
         />
         纯净开局（不带传承装备和天赋）
       </label>
+    </details>
+  );
+}
+
+/** Menu: the achievements, unlocked ones lit (read-only). */
+export function AchievementPanel(): JSX.Element {
+  const have = legacy.value.ach;
+  return (
+    <details class="achievements">
+      <summary>
+        成就 {have.length}/{ACHIEVEMENTS.length}
+      </summary>
+      <ul>
+        {ACHIEVEMENTS.map((a) => (
+          <li key={a.id} data-ach={a.id}>
+            {have.includes(a.id) ? '✔' : '○'} {a.name}：{a.desc}
+          </li>
+        ))}
+      </ul>
     </details>
   );
 }

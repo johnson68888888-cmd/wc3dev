@@ -7,7 +7,7 @@ import { isMap } from '../grid.ts';
 import { loadNewest, saveReplay, startGame } from '../session.ts';
 import { CodexPanel } from './codex-panel.tsx';
 import { cameraHelp, commandHelp } from './hotkeys.ts';
-import { EndLegacy, TreePanel, VaultPanel } from './legacy-panel.tsx';
+import { AchievementPanel, EndLegacy, TreePanel, VaultPanel } from './legacy-panel.tsx';
 import { MapPicker } from './lobby.tsx';
 import { ReplayLoad } from './replay-bar.tsx';
 import { RunTable } from './run-table.tsx';
@@ -71,6 +71,7 @@ export function Menu(): JSX.Element {
             <TrialPanel />
             <VaultPanel />
             <TreePanel />
+            <AchievementPanel />
             <CodexPanel />
           </div>
           <MapPicker />
