@@ -5,7 +5,7 @@
 // draws the line (walls) or row (other buildings) and the confirm bar builds it.
 import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
-import { CAM, camPan, camWheel, camZoomTo, groundAt, input } from './camera.ts';
+import { CAM, camDrag, camWheel, camZoomTo, groundAt, input } from './camera.ts';
 import { type CursorHit, type CursorMode, type CursorState, cursorApply, cursorFor } from './cursor.ts';
 import { BUILD_ORDER } from './data/buildings.ts';
 import { SKILL } from './data/skills.ts';
@@ -72,7 +72,7 @@ const liveEsc =
 // keep the ground point under screen point (sx0, sy0) under (sx1, sy1)
 function dragGround(sx0: number, sy0: number, sx1: number, sy1: number): void {
   if (!groundAt(sx0, sy0, _ta) || !groundAt(sx1, sy1, _tb)) return;
-  camPan(_ta.x - _tb.x, _ta.z - _tb.z);
+  camDrag(_ta.x - _tb.x, _ta.z - _tb.z);
 }
 function setCursor(x: number, y: number): void {
   input.pointer.x = x;

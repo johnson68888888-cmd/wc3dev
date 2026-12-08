@@ -31,3 +31,14 @@ export function followStep(
   cam.tx = clamp(cam.tx + (target.x - cam.tx) * k, -HALF, HALF);
   cam.tz = clamp(cam.tz + (target.z - cam.tz) * k, -HALF, HALF);
 }
+
+/** Moves the look-at point by (dx, dz) m, kept within the map. */
+export function panBy(cam: { tx: number; tz: number }, dx: number, dz: number): void {
+  cam.tx = clamp(cam.tx + dx, -HALF, HALF);
+  cam.tz = clamp(cam.tz + dz, -HALF, HALF);
+}
+/** Manual drag / pinch pan: ends follow, then moves the look-at point. */
+export function dragPanBy(cam: { tx: number; tz: number }, dx: number, dz: number): void {
+  followEnd();
+  panBy(cam, dx, dz);
+}
