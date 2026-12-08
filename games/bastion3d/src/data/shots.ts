@@ -10,7 +10,7 @@ export const SHOTS = {
   bolt: { spd: 30, scale: 2.4, arc: 1.2, noise: 1.25 },
   boltY: 2.1,
   boltOut: 1.3,
-  stone: { spd: 20, scale: 3.2, arc: 7, noise: 1.5 },
+  stone: { spd: 20, scale: 3.2, arc: 7, noise: 1.5, rock: true },
   stoneY: 2.8,
   idleScan: 0.15,
 } as const;

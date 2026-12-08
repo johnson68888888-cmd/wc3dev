@@ -1,4 +1,4 @@
-// Per-frame instanced overlays: projectile arrows, unit health bars (camera-facing) and soft blob shadows.
+// Per-frame instanced overlays: projectile arrows and stones, unit health bars (camera-facing) and soft blob shadows.
 import { instancedGeo, merge, xf } from '@wc3dev/procgeo';
 import { aimMatrix, setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import { attribute, length, mix, positionGeometry, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
@@ -26,16 +26,34 @@ arrowMesh.frustumCulled = false;
 showInstances(arrowMesh, 0);
 scene.add(arrowMesh);
 
-/** Draws every projectile as an arrow along its last step, extrapolated by `a` (loop alpha) so it lands on time. */
+const ROCK_R = 0.1;
+const rockMesh = new THREE.InstancedMesh(
+  new THREE.IcosahedronGeometry(ROCK_R, 1),
+  new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(0.32, 0.3, 0.28), roughness: 0.95, flatShading: true }),
+  PROJ_MAX,
+);
+rockMesh.frustumCulled = false;
+showInstances(rockMesh, 0);
+scene.add(rockMesh);
+
+/** Draws every projectile along its last step (arrows) or as a tumbling rock (stones), extrapolated by `a` (loop
+ *  alpha) so it lands on time. */
 export function projView(a: number): void {
   const out = arrowMesh.instanceMatrix.array as Float32Array;
+  let na = 0;
+  let nr = 0;
   for (let i = 0; i < P.n; i++) {
     const dx = P.x[i] - P.ox[i];
     const dy = P.y[i] - P.oy[i];
     const dz = P.z[i] - P.oz[i];
-    aimMatrix(out, i * 16, P.x[i] + dx * a, P.y[i] + dy * a, P.z[i] + dz * a, dx, dy, dz, P.scale[i]);
+    const x = P.x[i] + dx * a;
+    const y = P.y[i] + dy * a;
+    const z = P.z[i] + dz * a;
+    if (P.rock[i] === 1) setInstance(rockMesh, nr++, x, y, z, P.t[i] * 12, P.scale[i]);
+    else aimMatrix(out, na++ * 16, x, y, z, dx, dy, dz, P.scale[i]);
   }
-  showInstances(arrowMesh, P.n);
+  showInstances(arrowMesh, na);
+  showInstances(rockMesh, nr);
 }
 
 const { bar: BAR, blob: BLOB } = OVERLAYS;
