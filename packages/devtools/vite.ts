@@ -1,4 +1,6 @@
 // Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
+
+import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin, UserConfig } from 'vite';
@@ -41,6 +43,17 @@ function rename(name: string): Plugin {
   };
 }
 
+/** Short commit hash of the build (the crash report's build id), 'dev' outside a git checkout. */
+function buildId(): string {
+  try {
+    return execSync('git rev-parse --short HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+  } catch {
+    return 'dev';
+  }
+}
+
 /** Vite config for the game in `dir` (pass import.meta.dirname). */
 export function gameConfig(dir: string): UserConfig {
   const name = path.basename(dir);
@@ -48,6 +61,7 @@ export function gameConfig(dir: string): UserConfig {
     root: dir,
     plugins: [viteSingleFile({ removeViteModuleLoader: true }), rename(name), snapEndpoint()],
     build: { outDir: path.join(ROOT, 'dist'), emptyOutDir: false, target: 'esnext', reportCompressedSize: false },
+    define: { __BUILD_ID__: JSON.stringify(buildId()) },
     server: { port: 5173 },
   };
 }

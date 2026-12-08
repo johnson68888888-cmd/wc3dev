@@ -1,6 +1,6 @@
 // errorOverlay: error / rejection texts appended to its box, a slow-load note only until the first frame.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { errorOverlay, errorText, rejectionText, SLOW_LOAD_NOTE } from './error-overlay.ts';
+import { COPIED_LABEL, COPY_LABEL, errorOverlay, errorText, rejectionText, SLOW_LOAD_NOTE } from './error-overlay.ts';
 
 type Listener = (ev: unknown) => void;
 
@@ -11,21 +11,40 @@ function fakeWindow(): { win: Record<string, unknown>; fire(type: string, ev: un
 }
 
 /** A stubbed document: the overlay box it creates, or null before the first report. */
-type FakeBox = { id: string; textContent: string; style: { cssText: string }; removed: boolean; remove(): void };
-function fakeDocument(): { box(): FakeBox | null } {
+type FakeBox = {
+  id: string;
+  textContent: string;
+  style: { cssText: string };
+  removed: boolean;
+  remove(): void;
+  append(c: unknown): void;
+  children: unknown[];
+  onclick?: () => void;
+};
+function fakeDocument(): { box(): FakeBox | null; button(): FakeBox | null } {
   let made: FakeBox | null = null;
+  let btn: FakeBox | null = null;
   vi.stubGlobal('document', {
-    createElement: () => {
-      const box: FakeBox = { id: '', textContent: '', style: { cssText: '' }, removed: false, remove: () => {} };
+    createElement: (tag: string) => {
+      const box: FakeBox = {
+        id: '',
+        textContent: '',
+        style: { cssText: '' },
+        removed: false,
+        remove: () => {},
+        append: (c) => box.children.push(c),
+        children: [],
+      };
       box.remove = () => {
         box.removed = true;
       };
-      made = box;
-      return made;
+      if (tag === 'button') btn = box;
+      else made = box;
+      return box;
     },
     body: { append: vi.fn() },
   });
-  return { box: () => made };
+  return { box: () => made, button: () => btn };
 }
 
 afterEach(() => {
@@ -84,5 +103,50 @@ describe('errorOverlay', () => {
     errorOverlay(1000);
     vi.advanceTimersByTime(1000);
     expect(doc.box()).toBe(null);
+  });
+});
+
+describe('errorOverlay report context', () => {
+  it('without a context hook there is no report text and no button', () => {
+    const { win, fire } = fakeWindow();
+    vi.stubGlobal('window', win);
+    const doc = fakeDocument();
+    errorOverlay(1000);
+    fire('error', { message: 'boom', type: 'error', filename: '', lineno: 0 });
+    expect(doc.button()).toBe(null);
+  });
+
+  it('shows the context under the errors and a button that copies errors + context', async () => {
+    vi.useFakeTimers();
+    const { win, fire } = fakeWindow();
+    vi.stubGlobal('window', win);
+    const written: string[] = [];
+    vi.stubGlobal('navigator', { clipboard: { writeText: async (t: string) => void written.push(t) } });
+    const doc = fakeDocument();
+    let n = 0;
+    errorOverlay(1000, () => `ctx${++n}`);
+    vi.advanceTimersByTime(1000);
+    expect(doc.box()?.textContent).toBe(`${SLOW_LOAD_NOTE}\n`);
+    expect(doc.button()).toBe(null);
+    fire('error', { message: 'boom', type: 'error', filename: '', lineno: 0 });
+    const box = doc.box();
+    expect(box?.textContent).toBe(`${SLOW_LOAD_NOTE}\n错误：boom\n\nctx1\n`);
+    expect(doc.button()?.textContent).toBe(COPY_LABEL);
+    expect(box?.children).toEqual([doc.button()]);
+    doc.button()?.onclick?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(written).toEqual([`${SLOW_LOAD_NOTE}\n错误：boom\n\nctx2\n`]);
+    expect(doc.button()?.textContent).toBe(COPIED_LABEL);
+  });
+
+  it('a throwing context hook still shows the error', () => {
+    const { win, fire } = fakeWindow();
+    vi.stubGlobal('window', win);
+    const doc = fakeDocument();
+    errorOverlay(1000, () => {
+      throw new Error('bad');
+    });
+    fire('error', { message: 'boom', type: 'error', filename: '', lineno: 0 });
+    expect(doc.box()?.textContent).toBe('错误：boom\n\n报告生成失败：bad\n');
   });
 });
