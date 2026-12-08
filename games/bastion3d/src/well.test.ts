@@ -78,7 +78,7 @@ test('in the running sim a lit tree inside the radius is saved, one outside burn
   expect(gBlock[far]).not.toBe(CELL.tree);
 });
 
-test('a burning house in range is put out within ceil(GROUND_TICKS / cut) fire ticks and keeps more hp than its twin outside', () => {
+test('a burning house in range goes out within ceil(GROUND_TICKS / cut) ticks, keeping more hp than its twin', () => {
   const w = well();
   const near = placeBuilding('house', w.x + WELL.r - 2, w.z, true);
   const far = placeBuilding('house', w.x - WELL.r - 3, w.z, true);

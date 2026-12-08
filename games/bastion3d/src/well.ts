@@ -1,5 +1,6 @@
 // Wells: on each fire tick a finished well cuts the fire of every burning tree / ground cell within WELL.r m (a tree
-// put out stays standing, like firefighting) and cools the flammable buildings in range so they don't catch fire and puts out the ones already burning.
+// put out stays standing, like firefighting) and cools the flammable buildings in range so they don't catch fire and
+// puts out the ones already burning.
 import { bBurning } from './building-fire.ts';
 import { BLD, type Building } from './buildings.ts';
 import { FIRE } from './data/fire.ts';
