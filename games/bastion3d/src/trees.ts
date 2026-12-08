@@ -18,6 +18,7 @@ import {
   mix,
   positionGeometry,
   positionLocal,
+  positionWorld,
   smoothstep,
   texture,
   uv,
@@ -29,6 +30,7 @@ import { TX } from './bake.ts';
 import { viewFrustum } from './camera.ts';
 import { FOREST_CELLS, ROCKS, WIND } from './data/terrain.ts';
 import { SNOW_LOOK } from './data/weather.ts';
+import { fogLight } from './fog-tex.ts';
 import { CELL, cellIdx, gBlock, HALF, MAP, trees } from './grid.ts';
 import { groundH } from './ground.ts';
 import { groundY } from './heights.ts';
@@ -62,7 +64,7 @@ function foliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
   const leaf = tc.rgb.mul(tc.rgb).mul(mix(0.5, 1.2, smoothstep(0, 0.9, u)));
   // snow biome: frost settles on the outer branch tips
   const frost = GU.uSnow.mul(SNOW_LOOK.trees).mul(smoothstep(0.2, 0.8, u));
-  const rgb = mix(leaf, vec3(...SNOW_LOOK.frost), frost);
+  const rgb = mix(leaf, vec3(...SNOW_LOOK.frost), frost).mul(fogLight(positionWorld.xz));
   m.colorNode = vec4(rgb, clamp(A, 0, 1));
   m.emissiveNode = rgb.mul(vec3(0.16, 0.24, 0.16)).mul(smoothstep(0.3, 1, u));
   m.positionNode = sway();
@@ -73,7 +75,10 @@ function foliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
 function leanFoliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.82, alphaTest: 0.5 });
   const tc = texture(T.alb, uv());
-  const rgb = tc.rgb.mul(tc.rgb).mul(mix(0.5, 1.2, smoothstep(0, 0.9, uv().x)));
+  const rgb = tc.rgb
+    .mul(tc.rgb)
+    .mul(mix(0.5, 1.2, smoothstep(0, 0.9, uv().x)))
+    .mul(fogLight(positionWorld.xz));
   m.colorNode = vec4(rgb, tc.a);
   m.emissiveNode = rgb.mul(vec3(0.16, 0.24, 0.16)).mul(smoothstep(0.3, 1, uv().x));
   return m;

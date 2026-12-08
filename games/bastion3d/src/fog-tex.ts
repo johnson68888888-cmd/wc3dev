@@ -1,5 +1,6 @@
 // Fog of war on the terrain: a small R8 texture of the vision grid (explored / in sight), bilinear-smoothed, that the
-// ground shader multiplies its colour by. Refilled only when the vision grid changes (visionVer).
+// ground, grass and tree shaders multiply their colour by. Refilled only when the vision grid changes (visionVer).
+import { texture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { VISION } from './data/game.ts';
 import { MAP_SIZES } from './data/map.ts';
@@ -39,13 +40,16 @@ export function fogFill(
 }
 
 /** Texture coordinate of world `xz` in fogTex (one texel per vision cell from the map's corner). */
-export const fogUV = (xz: THREE.Node<'vec2'>): THREE.Node<'vec2'> => xz.add(GU.uMapHalf).div(FOG_N * VISION.cell);
+const fogUV = (xz: THREE.Node<'vec2'>): THREE.Node<'vec2'> => xz.add(GU.uMapHalf).div(FOG_N * VISION.cell);
 
 const data = new Uint8Array(FOG_N * FOG_N).fill(255);
 /** Terrain light per vision cell (R8, 255 = lit); sample at fogUV. */
 export const fogTex = new THREE.DataTexture(data, FOG_N, FOG_N, THREE.RedFormat, THREE.UnsignedByteType);
 fogTex.magFilter = fogTex.minFilter = THREE.LinearFilter;
 fogTex.needsUpdate = true;
+
+/** Terrain light (0..1) at world `xz`: every terrain-lit material multiplies its colour by it. */
+export const fogLight = (xz: THREE.Node<'vec2'>): THREE.Node<'float'> => texture(fogTex, fogUV(xz)).r;
 
 let seenVer = -1;
 let seenOn = true;

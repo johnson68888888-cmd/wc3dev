@@ -10,6 +10,7 @@ import {
   mix,
   normalize,
   positionGeometry,
+  positionWorld,
   sin,
   smoothstep,
   step,
@@ -23,6 +24,7 @@ import { TX } from './bake.ts';
 import { viewFrustum } from './camera.ts';
 import { GRASS, WIND } from './data/terrain.ts';
 import { SNOW_LOOK } from './data/weather.ts';
+import { fogLight } from './fog-tex.ts';
 import { CELL, cellIdx, gBlock, HALF } from './grid.ts';
 import { groundY } from './heights.ts';
 import { camera, detail, onDetail, scene } from './render.ts';
@@ -108,7 +110,7 @@ function grassMat(): THREE.MeshStandardNodeMaterial {
     .mul(tint)
     .mul(mix(0.45, 1, uv().y));
   const frost = GU.uSnow.mul(SNOW_LOOK.grass).mul(uv().y);
-  m.colorNode = vec4(mix(blade, vec3(...SNOW_LOOK.frost), frost), tc.a);
+  m.colorNode = vec4(mix(blade, vec3(...SNOW_LOOK.frost), frost).mul(fogLight(positionWorld.xz)), tc.a);
   m.positionNode = grassPosition();
   // lit like the ground under it
   m.normalNode = normalize(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz);
