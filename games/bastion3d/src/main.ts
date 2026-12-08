@@ -17,7 +17,7 @@ import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
 import { CAM, camFocus, camUpdate, frustumUpdate, groundAt, input, lockUpdate } from './camera.ts';
 import { NO_DRAW, SHOWCASE, TEST } from './env.ts';
 import { stepFx } from './fx.ts';
-import './guard-fx.ts';
+import { guardFx } from './guard-fx.ts';
 import { applyDetail, camera, post, renderer, scale, scene } from './render.ts';
 import './ground.ts';
 import { grassView } from './grass.ts';
@@ -33,6 +33,7 @@ import { floatsUpdate } from './float-text.ts';
 import { showcaseStep, startShowcase } from './gallery.ts';
 import { newGame } from './game.ts';
 import { G, gameOver } from './game-state.ts';
+import { heroSpawned, heroUnit } from './hero.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { menuOpen, SESSION } from './hud/state.ts';
@@ -169,6 +170,9 @@ window.__dbg = {
   gameOver,
   zSpawn,
   uSpawn,
+  heroSpawned,
+  heroUnit,
+  guardFx,
   placeBuilding,
   groundAt,
   boss,
