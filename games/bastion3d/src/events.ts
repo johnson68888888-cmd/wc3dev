@@ -120,6 +120,10 @@ export const E = {
   promoted: 59,
   /** x, z = the struck tree's cell centre or the rod building's centre: lightning hit (lightning-strike.ts) */
   lightning: 60,
+  /**
+   * x, z = the tree's cell centre, id = cell index: soldiers beat out a burning tree, it stands unburnt (fire-fight.ts)
+   */
+  treeDoused: 61,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

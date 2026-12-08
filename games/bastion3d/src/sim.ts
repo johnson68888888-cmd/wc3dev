@@ -9,6 +9,7 @@ import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { FLOW_DEF } from './data/zombies.ts';
 import { detectStep } from './detect.ts';
 import { EV } from './events.ts';
+import { fireFightStep } from './fire-fight.ts';
 import { fireStep } from './fire-spread.ts';
 import { computeFlow } from './flow.ts';
 import { gameUpdate, newGame } from './game.ts';
@@ -66,6 +67,7 @@ export function simStep(dt: number): void {
   crushStep(dt);
   fireStep(dt);
   heatHurtStep(dt);
+  fireFightStep(dt);
   rubbleStep(BLD, dt);
   lightningStep(dt);
   smokeStep(dt);

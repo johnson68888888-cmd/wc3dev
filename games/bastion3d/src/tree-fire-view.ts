@@ -1,4 +1,5 @@
-// Flames on burning trees: a flame and a scorch mark per lit tree cell (treeIgnited), removed when the tree is felled.
+// Flames on burning trees: a flame and a scorch mark per lit tree cell (treeIgnited), removed when the tree is felled
+// or beaten out (treeDoused).
 import * as THREE from 'three/webgpu';
 import { FIRE_VIEW } from './data/fire.ts';
 import { addFlame, type Flame, removeFlame } from './flames.ts';
@@ -20,7 +21,7 @@ export function treeIgnited(c: number): void {
   burning.set(c, addFlame(group, x, groundY(x, z) + FIRE_VIEW.y, z, FIRE_VIEW.size, false));
 }
 
-/** The tree on cell c was felled: its flame goes out. */
+/** The tree on cell c was felled or put out: its flame goes out. */
 export function treeBurnt(c: number): void {
   const f = burning.get(c);
   if (!f) return;
