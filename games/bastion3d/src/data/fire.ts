@@ -1,5 +1,7 @@
 // Fire spread rules (fire-spread.ts): burning ground lights the trees around it; weather factors are in weather-sim.ts.
 
+import type { BuildingKey } from './buildings.ts';
+
 /** The fire advances every `tick` s. Each burning cell lights each standing tree among its 8 neighbours with odds
  *  `spread` per s (× weather); a lit tree burns `burn` s (× weather), then is felled; ground under a flare patch keeps
  *  burning `ground` s after the patch last covered it. */
@@ -14,6 +16,14 @@ export const FIRE = {
   waterDamp: 0.5,
   waterMin: 0.1,
 } as const satisfies Record<string, number>;
+
+/** Burn-through (building-fire.ts): a burning wooden building of these keys keeps losing `dps` hp per s below the
+ *  BLD_RULES.ignite floor until it falls (houses release zombies, walls open the flow field). Stone never burns
+ *  through (data/material.ts), whatever is listed. */
+export const FIRE_THROUGH = {
+  wall: { dps: 4 },
+  house: { dps: 6 },
+} as const satisfies Partial<Record<BuildingKey, { dps: number }>>;
 
 /** Embers (fire-embers.ts): each fire tick a burning tree throws one with odds `odds` × weather spread × wind
  *  strength, landing `min`..`reach` cells away within `cone` rad of the wind direction. */
