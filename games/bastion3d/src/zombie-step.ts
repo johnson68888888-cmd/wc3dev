@@ -14,7 +14,7 @@ import { blockedCell, CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, SLIDE_SID
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
 import { zombieSlope } from './slope-speed.ts';
 import { SOL, type Soldier } from './units.ts';
-import { zStatusRun } from './zombie-burn.ts';
+import { zPanic, zStatusRun } from './zombie-burn.ts';
 import { zPow } from './zombie-power.ts';
 import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
 
@@ -99,6 +99,7 @@ function activeStep(i: number, dt: number, T: ZombieType): void {
   // stunned: stands (walk brakes it), attacks nothing, still pushed by the crowd
   if (stunned) steer.idle = true;
   else seek(i, dt, T);
+  if (Z.burn[i] > 0 && !stunned) zPanic(i, ST);
   if (!stunned && (steer.atkB || steer.atkU)) attack(i, dt, T);
   else walk(i, dt, T);
   move(i, dt, T);
