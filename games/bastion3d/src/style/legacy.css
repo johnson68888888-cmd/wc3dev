@@ -1,5 +1,6 @@
 /* Legacy in the menu and end screen: the vault, legacy talents, the store row. */
-.vault {
+.vault,
+.trials {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;

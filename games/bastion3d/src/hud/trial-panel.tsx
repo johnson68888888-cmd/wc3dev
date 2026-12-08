@@ -1,0 +1,41 @@
+// Menu trial picker: the trial levels unlocked so far (data/trials.ts) and what each one changes.
+import type { JSX } from 'preact';
+import { TRIALS } from '../data/trials.ts';
+import { legacy, trialPick } from '../legacy.ts';
+import { pctOf } from './describe.ts';
+import { pressed } from './state.ts';
+
+/** What trial k changes, in words. */
+export function trialText(k: number): string {
+  const T = TRIALS;
+  return `僵尸生命 +${pctOf(T.hp * k)}，传承碎片 +${pctOf(T.shards * k)}，掉落物品等级 +${k}（最高 ${T.lvCap} 级）`;
+}
+
+/** Menu: no trial or one of the levels unlocked; shown once the first is unlocked. */
+export function TrialPanel(): JSX.Element | null {
+  const top = legacy.value.trial;
+  if (top === 0) return null;
+  const levels = Array.from({ length: top + 1 }, (_, k) => k);
+  return (
+    <fieldset class="trials" aria-label="试炼">
+      <legend>
+        试炼（已解锁 {top}/{TRIALS.max}）
+      </legend>
+      {levels.map((k) => (
+        <button
+          type="button"
+          class="bev"
+          key={k}
+          data-trial={k}
+          aria-pressed={pressed(Math.min(trialPick.value, top) === k)}
+          title={k ? trialText(k) : '普通对局'}
+          onClick={() => {
+            trialPick.value = k;
+          }}
+        >
+          {k ? `试炼 ${k}` : '无'}
+        </button>
+      ))}
+    </fieldset>
+  );
+}

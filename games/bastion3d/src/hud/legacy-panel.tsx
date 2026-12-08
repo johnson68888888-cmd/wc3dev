@@ -17,6 +17,7 @@ import {
 } from '../legacy.ts';
 import { gearTip, treeStep } from './gear-text.ts';
 import { pressed } from './state.ts';
+import { trialText } from './trial-panel.tsx';
 
 /** Menu: shards and vault; click an item to bring it into the next game (a copy), × throws it away. */
 export function VaultPanel(): JSX.Element {
@@ -107,6 +108,11 @@ export function EndLegacy(): JSX.Element | null {
       <p>
         传承碎片 +<b id="run-shards">{end.shards}</b>（共 {legacy.value.shards}）
       </p>
+      {end.unlocked > 0 && (
+        <p class="unlock">
+          解锁试炼 {end.unlocked}：{trialText(end.unlocked)}
+        </p>
+      )}
       {end.stored ? (
         <p>已存入传承仓库</p>
       ) : (

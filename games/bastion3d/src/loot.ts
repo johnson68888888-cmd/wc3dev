@@ -4,15 +4,17 @@ import { GROWTH } from './data/growth.ts';
 import { LOOT, LOOT_SRC, type LootSource, type LootSourceKey } from './data/loot.ts';
 import { Q } from './data/quality.ts';
 import { SET_DROP } from './data/sets.ts';
+import { TRIALS } from './data/trials.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { type Gear, rollGear, rollGrowth, rollSetPiece, rollSoulbox } from './gear.ts';
 import { SR } from './sim-rng.ts';
 import { stoneRoll } from './stones.ts';
 
-/** Item level of a source's drop now: the night plus its bonus. */
+/** Item level of a source's drop now: the night plus its bonus and the trial level (a trial lifts the cap). */
 export function lootLevel(src: LootSource): number {
-  return clamp(Math.max(1, G.wave) + src.bonus, LOOT.lvMin, LOOT.lvMax);
+  const cap = G.trial > 0 ? TRIALS.lvCap : LOOT.lvMax;
+  return clamp(Math.max(1, G.wave) + src.bonus + G.trial, LOOT.lvMin, cap);
 }
 
 /** Rolls one quality from src's odds (orange odds × `boost`); non-boss orange below the gate drops purple. */

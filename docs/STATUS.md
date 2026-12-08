@@ -113,8 +113,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   level 3, growing a level per night back to their own), one brought in by the recorded `legacy` start command.
   Legacy talents (`TREE`, bought with shards in the menu; `G.tree` from the start command, `tree.ts`): start gold /
   wood, hero hp / damage %, extra rangers; a pure-game switch skips the command. Purple / orange / set drops get a
-  banner and a screen flash (`lootAnnounce`, `LOOT_CEREMONY`). Not yet: unlocks (heroes, loot pools, blueprints),
-  trial difficulties. Soul stones (`stones.ts`, `data/stones.ts`): orange gear and some purple have a socket
+  banner and a screen flash (`lootAnnounce`, `LOOT_CEREMONY`).
+  Trials (`data/trials.ts`, `G.trial` from the start command, picked in the menu): a win at the top trial unlocks
+  the next; zombie hp, shards, drop levels grow. Not yet: unlocks (heroes, loot pools, blueprints), per-trial rules.
+  Soul stones (`stones.ts`, `data/stones.ts`): orange gear and some purple have a socket
   (`Gear.sock`), stones come from chiefs / bosses and fused shards into `G.stones`; the learn page's 镶嵌 turns a
   socket through the stock; one bonus per kind (`socketedBonus` in `heroDef`).
   Cursed gear (`curse-roll.ts`, `curses.ts`): 8% of purple / orange drops, affixes × 1.6, thirst (`healable`) or

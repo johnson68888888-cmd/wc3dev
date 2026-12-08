@@ -3,6 +3,7 @@
 import { signal } from '@preact/signals';
 import { createSaveSlots } from '@wc3dev/core';
 import { LEGACY, TREE, TREE_KEYS, type TreeKey, type TreeLevels } from './data/legacy.ts';
+import { TRIALS } from './data/trials.ts';
 import { G } from './game-state.ts';
 import type { Gear } from './gear.ts';
 import { heirloom, runShards } from './legacy-gear.ts';
@@ -14,11 +15,13 @@ export interface LegacyRec {
   vault: Gear[];
   /** legacy talent levels bought (data/legacy.ts TREE) */
   tree: TreeLevels;
+  /** the highest trial unlocked (data/trials.ts; 0: none yet) */
+  trial: number;
 }
 const VERSION = 1;
 const KEY = 'legacy';
 const store = createSaveSlots<LegacyRec>('bastion3d-legacy', VERSION);
-const fresh = (): LegacyRec => ({ v: VERSION, shards: 0, vault: [], tree: {} });
+const fresh = (): LegacyRec => ({ v: VERSION, shards: 0, vault: [], tree: {}, trial: 0 });
 
 /** The record as last read or written. */
 export const legacy = signal<LegacyRec>(fresh());
@@ -26,8 +29,11 @@ export const legacy = signal<LegacyRec>(fresh());
 export const carryPick = signal(-1);
 /** The next game starts without legacy: no item, no talents. */
 export const pureRun = signal(false);
-/** The game that ended: shards it earned, whether an item of it went to the vault. Null while playing. */
-export const runEnd = signal<{ shards: number; stored: boolean } | null>(null);
+/** The trial level the next game is played at (0: none). */
+export const trialPick = signal(0);
+/** The game that ended: shards it earned, whether an item of it went to the vault, a trial it unlocked (0: none).
+ *  Null while playing. */
+export const runEnd = signal<{ shards: number; stored: boolean; unlocked: number } | null>(null);
 
 function save(rec: LegacyRec): void {
   legacy.value = rec;
@@ -37,11 +43,15 @@ export async function loadLegacy(): Promise<void> {
   legacy.value = { ...fresh(), ...(await store.get(KEY)) };
 }
 
-/** The game ended: its shards go to the record. */
+/** The game ended: its shards go to the record; a win at the highest trial unlocked (on a hard enough difficulty)
+ *  unlocks the next. */
 export function settleRun(win: boolean): void {
   const shards = runShards(win);
-  runEnd.value = { shards, stored: false };
-  save({ ...legacy.value, shards: legacy.value.shards + shards });
+  const rec = legacy.value;
+  const up = win && G.diff >= TRIALS.fromDiff && G.trial === rec.trial && rec.trial < TRIALS.max;
+  const trial = up ? rec.trial + 1 : rec.trial;
+  runEnd.value = { shards, stored: false, unlocked: up ? trial : 0 };
+  save({ ...rec, shards: rec.shards + shards, trial });
 }
 
 /** Why the gear in hero slot `slot` can't go to the vault now, or ''. */
@@ -57,7 +67,7 @@ export function storeCheck(slot: number): string {
 export function storeGear(slot: number): void {
   const it = G.hero.items[slot];
   if (storeCheck(slot) || typeof it !== 'object' || !it) return;
-  runEnd.value = { shards: runEnd.value?.shards ?? 0, stored: true };
+  runEnd.value = { shards: runEnd.value?.shards ?? 0, stored: true, unlocked: runEnd.value?.unlocked ?? 0 };
   save({ ...legacy.value, vault: [...legacy.value.vault, heirloom(it)] });
 }
 
@@ -84,11 +94,13 @@ export function treeBuy(k: TreeKey): void {
   save({ ...rec, shards: rec.shards - (TREE[k].cost[lv] as number), tree: { ...rec.tree, [k]: lv + 1 } });
 }
 
-/** The legacy start command for the next game (a copy of the vault item, the talents), or null for a pure game. */
-export function legacyCmd(): { t: 'legacy'; gear: Gear | null; tree: TreeLevels } | null {
-  if (pureRun.value) return null;
-  const gear = legacy.value.vault[carryPick.value] ?? null;
-  const tree = legacy.value.tree;
-  if (!gear && !TREE_KEYS.some((k) => tree[k])) return null;
-  return { t: 'legacy', gear: gear && structuredClone(gear), tree: { ...tree } };
+type LegacyCmd = { t: 'legacy'; gear: Gear | null; tree: TreeLevels; trial: number };
+/** The legacy start command for the next game (a copy of the vault item, the talents, the trial; a pure game brings
+ *  only the trial), or null when it brings nothing. */
+export function legacyCmd(): LegacyCmd | null {
+  const trial = Math.min(trialPick.value, legacy.value.trial);
+  const gear = pureRun.value ? null : (legacy.value.vault[carryPick.value] ?? null);
+  const tree = pureRun.value ? {} : legacy.value.tree;
+  if (!gear && !trial && !TREE_KEYS.some((k) => tree[k])) return null;
+  return { t: 'legacy', gear: gear && structuredClone(gear), tree: { ...tree }, trial };
 }

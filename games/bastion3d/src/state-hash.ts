@@ -89,7 +89,7 @@ function campHash(h: Hasher): void {
 function metaHash(h: Hasher): void {
   for (const k of MAT_KEYS) h.num(G.mats[k]);
   for (const k of STONE_KEYS) h.num(G.stones[k]);
-  h.num(G.legacy ? 1 : 0);
+  h.num(G.legacy ? 1 : 0).num(G.trial);
   for (const k of TREE_KEYS) h.num(G.tree[k] ?? 0);
 }
 

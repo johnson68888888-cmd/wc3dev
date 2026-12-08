@@ -9,6 +9,7 @@ import { cameraHelp, commandHelp } from './hotkeys.ts';
 import { EndLegacy, TreePanel, VaultPanel } from './legacy-panel.tsx';
 import { MapPicker } from './lobby.tsx';
 import { canContinue, difficulty, endResult, mapChoice, menuOpen, pressed, starting } from './state.ts';
+import { TrialPanel } from './trial-panel.tsx';
 
 /** Starts a game on the lobby's map: at once when it is the map shown, else the button reads 生成地图… first (laying
  *  a map out blocks the page). */
@@ -64,6 +65,7 @@ export function Menu(): JSX.Element {
               被僵尸杀死的士兵会变成僵尸，被攻破的民居会涌出僵尸。
             </p>
             <Difficulty />
+            <TrialPanel />
             <VaultPanel />
             <TreePanel />
           </div>

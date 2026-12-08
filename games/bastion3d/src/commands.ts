@@ -76,8 +76,8 @@ export type Cmd =
   | { t: 'devour'; slot: number }
   /** lifts a curse at a shop nearby, for gold */
   | { t: 'purify'; slot: number }
-  /** recorded at the start of a game: the vault item it brings in (legacy-gear.ts) */
-  | { t: 'legacy'; gear: Gear | null; tree: TreeLevels }
+  /** recorded at the start of a game: the vault item it brings in, legacy talents, the trial level (legacy-gear.ts) */
+  | { t: 'legacy'; gear: Gear | null; tree: TreeLevels; trial: number }
   /** hero skills: learn one level, pick a talent of a tier, cast (x / z: the target point; self casts ignore it) */
   | { t: 'learn'; skill: SkillKey }
   | { t: 'talent'; tier: number; pick: number }
@@ -192,8 +192,8 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => socketApply(c.slot),
   },
   legacy: {
-    validate: (_w, c) => legacyCheck(c.gear, c.tree) || null,
-    apply: (_w, c) => legacyApply(c.gear, c.tree),
+    validate: (_w, c) => legacyCheck(c.gear, c.tree, c.trial) || null,
+    apply: (_w, c) => legacyApply(c.gear, c.tree, c.trial),
   },
   learn: { validate: (_w, c) => learnCheck(c.skill) || null, apply: (_w, c) => learnApply(c.skill) },
   talent: { validate: (_w, c) => talentCheck(c.tier, c.pick) || null, apply: (_w, c) => talentApply(c.tier, c.pick) },

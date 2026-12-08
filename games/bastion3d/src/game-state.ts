@@ -121,6 +121,8 @@ export function freshState(diff: number, seed: number, map: MapSpec) {
     /** the legacy start command ran (legacy-gear.ts); the legacy talent levels it brought */
     legacy: false,
     tree: {} as TreeLevels,
+    /** the trial level this game is played at (data/trials.ts; 0: none), from the start command */
+    trial: 0,
     /** forge materials (forge.ts, data/forge.ts) */
     mats: Object.fromEntries(MAT_KEYS.map((k) => [k, 0])) as Record<MatKey, number>,
     /** soul stones in stock (stones.ts) */
