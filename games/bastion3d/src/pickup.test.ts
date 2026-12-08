@@ -3,10 +3,12 @@
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { LOOT } from './data/loot.ts';
+import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { type Gear, gearSell } from './gear.ts';
 import { dropGear } from './loot.ts';
 import { carryCheck } from './pickup.ts';
+import { SIM_HZ, simStep } from './sim.ts';
 import { runSim, withHero } from './test-fixtures.ts';
 
 const ring: Gear = { base: 'ring', q: 2, lv: 3, aff: [{ k: 'dmg', v: 4 }] };
@@ -69,4 +71,16 @@ test('selling gear at a shop pays its price', () => {
   expect(command({ t: 'sell', slot: 0 })).toBe('');
   expect(G.gold).toBe(g0 + gearSell(ring));
   expect(G.hero.items[0]).toBe(null);
+});
+
+test('the pickup event names the slot the gear went into (the first free one, not the last gear carried)', () => {
+  const { hero } = withHero();
+  G.hero.items[1] = structuredClone(bow);
+  dropGear(structuredClone(ring), hero.x, hero.z);
+  EV.clear();
+  simStep(1 / SIM_HZ);
+  let slot = -1;
+  for (let i = 0; i < EV.n; i++) if (EV.kind[i] === E.itemPick) slot = EV.id[i] as number;
+  expect(slot).toBe(0);
+  expect(G.hero.items[slot]).toEqual(ring);
 });

@@ -100,9 +100,9 @@ ON[E.itemDrop] = (x, _y, z, q, id) => {
   if (d && q >= PRESENT.lootMsgFrom) msg(`掉落了${gearName(d.gear)}！`, q >= Q.purple ? 'good' : '');
   if (d) lootAnnounce(d.gear);
 };
-ON[E.itemPick] = (x, _y, z) => {
+ON[E.itemPick] = (x, _y, z, _q, slot) => {
   play(EVENT_FX.lootPick, x, 0, z);
-  const it = G.hero.items.findLast((g) => typeof g === 'object' && g);
+  const it = G.hero.items[slot];
   if (typeof it !== 'object' || !it) return;
   const set = it.set ? `（${SETS[it.set].name} ${setPieces(it.set)}/${SETS[it.set].pieces.length}）` : '';
   msg(`拾取了${gearName(it)}${set}`, set ? 'good' : '');
