@@ -121,7 +121,7 @@ function chase(s: Soldier): number {
   const o = s.order;
   const i = zRowOf(o.target as ZombieId, s.tzi);
   s.tzi = i;
-  if (i < 0 || Z.state[i] === DYING) {
+  if (i < 0 || !targetable(i)) {
     orderLostTarget(o);
     s.tid = -1;
     s.path = null;

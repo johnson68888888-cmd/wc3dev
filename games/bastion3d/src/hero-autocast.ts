@@ -1,6 +1,7 @@
 // Hero skill autocast (WC3): a per-skill toggle; with it on, the hero casts the skill by itself when its rule fires.
 
 import { type AutoRule, SKILL, type SkillDef, type SkillKey } from './data/skills.ts';
+import { isDetected } from './detect.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { heroUnit } from './hero.ts';
 import { castApply, ownSkill } from './hero-skills.ts';
@@ -34,7 +35,7 @@ function ruleFires(s: Soldier, a: AutoRule): boolean {
   near = -1;
   for (let k = 0; k < n; k++) {
     const i = hits[k] as number;
-    if (Z.state[i] !== ACTIVE) continue;
+    if (Z.state[i] !== ACTIVE || !isDetected(i)) continue;
     awake++;
     if ((d2[k] as number) < best) {
       best = d2[k] as number;

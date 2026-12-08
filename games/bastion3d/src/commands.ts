@@ -10,6 +10,7 @@ import type { ItemKey } from './data/items.ts';
 import type { TreeLevels } from './data/legacy.ts';
 import type { SkillKey } from './data/skills.ts';
 import type { UnitKey } from './data/units.ts';
+import { isDetected } from './detect.ts';
 import { type CheatCmd, cheatApply, cheatCheck } from './dev-cheats.ts';
 import { devourApply, devourCheck } from './devour.ts';
 import { E, EV } from './events.ts';
@@ -107,9 +108,11 @@ const bld = (id: BuildingId): Building | undefined => BLD[id];
 const alive = (id: BuildingId): Building | undefined => (bld(id)?.alive ? bld(id) : undefined);
 const soldiers = (ids: readonly SoldierId[]) => SOL.filter((s) => s.alive && ids.includes(s.id));
 const buildings = (ids: readonly BuildingId[]): Building[] => ids.map(bld).filter((b) => b !== undefined);
-const zombieLive = (id: ZombieId): boolean => {
+/** Why zombie `id` can't be ordered attacked: gone or dying, or a shade no detector covers; '' when it can. */
+const zombieCheck = (id: ZombieId): string => {
   const i = zRowOf(id, -1);
-  return i >= 0 && Z.state[i] !== ZSTATE.dying;
+  if (i < 0 || Z.state[i] === ZSTATE.dying) return why('targetGone');
+  return isDetected(i) ? '' : why('targetHidden');
 };
 
 const TABLE: CommandTable<World, Cmd> = {
@@ -147,7 +150,7 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => uHalt(soldiers(c.ids), c.kind),
   },
   attack: {
-    validate: (_w, c) => (!soldiers(c.ids).length ? why('noSoldier') : zombieLive(c.zid) ? null : why('targetGone')),
+    validate: (_w, c) => (!soldiers(c.ids).length ? why('noSoldier') : zombieCheck(c.zid) || null),
     apply: (_w, c) => uAttack(soldiers(c.ids), c.zid, c.queued),
   },
   rally: {

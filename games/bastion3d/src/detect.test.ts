@@ -2,11 +2,13 @@
 // them within their radius; the list is derived (rebuilt on load) and the spawn roll is deterministic.
 import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from './buildings.ts';
+import { command } from './commands.ts';
 import { BDEF, BLD_RULES } from './data/buildings.ts';
 import { UDEF } from './data/units.ts';
 import { SHADE, ZRANK, ZTYPE } from './data/zombies.ts';
 import { bLit, detectUpdate, isDetected } from './detect.ts';
 import { DET } from './detect-state.ts';
+import type { ZombieId } from './ids.ts';
 import { loadGame, saveGame } from './save.ts';
 import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
@@ -140,4 +142,25 @@ test('the shade roll is a pure function of type, wave and id, at the data share,
     expect(shadeRoll(ZTYPE.runner, SHADE.from, id)).toBe(false);
   }
   expect(Math.abs(n / total - SHADE.share)).toBeLessThan(0.02);
+});
+
+test('an attack order on a shade is refused while hidden, and a chase drops the shade once detection ends', () => {
+  freshGame(true);
+  const far = 60;
+  const s = uSpawn('ranger', far, far);
+  const i = sleeper(far + UDEF.ranger.range * 0.5, far);
+  const zid = Z.id[i] as ZombieId;
+  expect(command({ t: 'attack', ids: [s.id], zid })).toBe('targetHidden');
+  const tower = placeBuilding('tower', ...freeNearFp('tower', far + 4, far - 6), true);
+  detectUpdate();
+  expect(command({ t: 'attack', ids: [s.id], zid })).toBe('');
+  expect(s.order.kind).toBe('target');
+  runSim(0.5);
+  expect(s.order.kind).toBe('target');
+  bDestroy(tower);
+  detectUpdate();
+  expect(isDetected(i)).toBe(false);
+  runSim(0.5);
+  expect(s.order.kind).not.toBe('target');
+  expect(s.tid).toBe(-1);
 });
