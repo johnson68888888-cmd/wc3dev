@@ -21,7 +21,7 @@ export function WeatherBadge(): JSX.Element {
   tick.value;
   const w = G.map.weather;
   const wind = windAt(G.time);
-  const amp = wind.amp;
+  const { dir, amp } = wind;
   const fc = windForecast(G.map.seed, G.map.weather, G.time);
   return (
     <div class="weather" id="c-weather">
@@ -37,7 +37,7 @@ export function WeatherBadge(): JSX.Element {
           ]),
         )}
       >
-        <i class="wind-arrow" style={{ rotate: `${windArrowDeg(wind.dir, CAM.yaw)}deg`, opacity: 0.35 + 0.65 * amp }}>
+        <i class="wind-arrow" style={{ rotate: `${windArrowDeg(dir, CAM.yaw)}deg`, opacity: 0.35 + 0.65 * amp }}>
           ➤
         </i>
         {windName(amp)}
