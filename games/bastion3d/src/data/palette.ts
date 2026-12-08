@@ -8,13 +8,16 @@ export const PALETTE_MODES = [
 export type PaletteKey = (typeof PALETTE_MODES)[number]['key'];
 
 /** friend / enemy / boss / dormant / alert: minimap dots and rings; hp*: HUD hp bars (high → low); bar*: world hp bar
- *  ends; bad: HUD danger text (--blood); q1..q4 + qSet: item grade names (data/quality.ts order, set drops). */
+ *  ends; placeOk / placeBad: placement preview glow (times PLACE_VIEW gains); bad: HUD danger text (--blood);
+ *  q1..q4 + qSet: item grade names (data/quality.ts order, set drops). */
 export interface PaletteDef {
   friend: string;
   enemy: string;
   boss: string;
   dormant: string;
   alert: string;
+  placeOk: string;
+  placeBad: string;
   hpHigh: string;
   hpMid: string;
   hpLow: string;
@@ -36,6 +39,8 @@ export const PALETTES = {
     boss: '#ff2a10',
     dormant: 'rgba(160,40,30,0.8)',
     alert: '#ff3030',
+    placeOk: '#33ff44',
+    placeBad: '#ff2415',
     hpHigh: '#58c255',
     hpMid: '#e0a83a',
     hpLow: '#e2452a',
@@ -54,6 +59,8 @@ export const PALETTES = {
     boss: '#ff8c00',
     dormant: 'rgba(170,125,0,0.8)',
     alert: '#ffc20a',
+    placeOk: '#3b9bff',
+    placeBad: '#ffb000',
     hpHigh: '#4da3ff',
     hpMid: '#d9d9d9',
     hpLow: '#ffb000',
@@ -72,6 +79,8 @@ export const PALETTES = {
     boss: '#ff0044',
     dormant: 'rgba(170,30,70,0.8)',
     alert: '#ff3b6b',
+    placeOk: '#56e2d4',
+    placeBad: '#ff3b6b',
     hpHigh: '#56e2d4',
     hpMid: '#e8e8e8',
     hpLow: '#ff3b6b',
@@ -105,4 +114,5 @@ export const PALETTE_PAIRS = [
   ['hpHigh', 'hpLow', 120],
   ['barHigh', 'barLow', 120],
   ['hpMid', 'hpLow', 40],
+  ['placeOk', 'placeBad', 120],
 ] as const satisfies readonly (readonly [PaletteRole, PaletteRole, number])[];

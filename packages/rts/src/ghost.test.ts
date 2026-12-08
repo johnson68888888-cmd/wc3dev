@@ -56,3 +56,26 @@ describe('PlacementGhost', () => {
     expect(rows.map((r) => (r as THREE.InstancedMesh).count)).toEqual([4, 4]);
   });
 });
+
+describe('PlacementGhost colours', () => {
+  it('setColors changes the colour written for ok / bad cells and the overlay uniforms', () => {
+    const scene = new THREE.Scene();
+    const ghost = new PlacementGhost(scene, { ok: [0, 1, 0], bad: [1, 0, 0] });
+    const cells = cellsOf(scene);
+    const draw = (): number[] => {
+      ghost.begin();
+      ghost.cell(0, 0, 1, true);
+      ghost.cell(1, 0, 1, false);
+      ghost.end();
+      return [...(cells.instanceColor?.array.slice(0, 6) ?? [])];
+    };
+    expect(draw()).toEqual([0, 1, 0, 1, 0, 0]);
+    ghost.setColors([0, 0, 1], [1, 1, 0]);
+    expect(draw()).toEqual([0, 0, 1, 1, 1, 0]);
+    const g = ghost.model('house', house, 0, 0, true);
+    const overlay = g.children.find((c) => c.renderOrder === 6) as THREE.Mesh;
+    ghost.setColors([0.5, 0.5, 0.5], [0.25, 0.25, 0.25]);
+    expect((overlay.material as THREE.MeshBasicNodeMaterial).colorNode).toBeDefined();
+    expect(draw()).toEqual([0.5, 0.5, 0.5, 0.25, 0.25, 0.25]);
+  });
+});

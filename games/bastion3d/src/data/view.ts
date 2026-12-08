@@ -260,6 +260,9 @@ export const LOAD_TIMEOUT_MS = 25_000;
  *  dragged row of non-wall buildings. */
 export const PLACE_VIEW = {
   range: { inner: 0.985, color: [1.6, 0.9, 0.3], opacity: 0.7, y: 0.07 },
+  /** glow gain applied to the palette's placeOk / placeBad colours (additive overlay is brighter than 1) */
+  okGain: 1.5,
+  badGain: 1.8,
   touchY: 0.45,
   thump: 0.2,
   pickPx: 26,
