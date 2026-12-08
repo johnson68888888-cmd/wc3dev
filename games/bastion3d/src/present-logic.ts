@@ -50,6 +50,11 @@ export function finalAssaultMsg(n: number): string | null {
   return n > 0 ? `地图上所有沉睡的僵尸（${n} 只，含未清剿的营地）一齐苏醒，向基地发起总攻！` : null;
 }
 
+/** HUD alert: gunfire woke the guards of a camp of tier `name`. */
+export function noiseWakeMsg(name: string): string {
+  return `枪声惊醒了${name}的守卫！`;
+}
+
 /** Hit effect recipe: the boss bleeds its own way, hard hits (over `EVENT_PICK.hardHit`) splash more; crits always. */
 export function hitFx(v: number, type: number, crit: boolean): (typeof EVENT_FX)[keyof typeof EVENT_FX] {
   if (type === ZTYPE.boss) return EVENT_FX.bossHit;

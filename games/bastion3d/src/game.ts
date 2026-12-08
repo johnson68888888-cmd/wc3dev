@@ -13,6 +13,7 @@ import { DEV, freshState, G, gameOver } from './game-state.ts';
 import { CELL, FLOW, fellTree, gBld, gBlock, gClaim, gCut, isMap, LAYOUT, N, NN, TREE_FELLS } from './grid.ts';
 import { genMap } from './map-gen.ts';
 import { nightStep } from './night.ts';
+import { noiseClear } from './noise.ts';
 import { P } from './projectiles.ts';
 import { IN, runGain, runReset } from './run-stats.ts';
 import { seedSim } from './sim-rng.ts';
@@ -116,6 +117,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): voi
   zClear();
   uClear();
   P.clear();
+  noiseClear();
   Object.assign(G, freshState(diff, seed, map));
   DEV.god = false;
   runReset();

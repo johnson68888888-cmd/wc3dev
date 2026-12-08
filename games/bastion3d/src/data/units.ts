@@ -166,8 +166,8 @@ export const SOLDIER = {
   /** shots leave this far ahead of the soldier, the sniper's muzzle flash shows this far ahead, m */
   muzzle: 0.4,
   flashAhead: 0.7,
-  arrow: { spd: 45 },
-  sniperShot: { spd: 70, arc: 0.3, scale: 1.3 },
+  arrow: { spd: 45, noise: 1 },
+  sniperShot: { spd: 70, arc: 0.3, scale: 1.3, noise: 1.5 },
   /** a path point counts as reached within waypoint m (the last one within arrive m); closing in, speed is capped
    * at brake × distance + creep m/s */
   waypoint: 0.5,

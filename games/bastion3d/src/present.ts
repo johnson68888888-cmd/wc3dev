@@ -46,6 +46,7 @@ import {
   learnMsg,
   lootMsg,
   nightFallMsg,
+  noiseWakeMsg,
   riseMsgDue,
   ruinPlan,
   shortfallMsg,
@@ -276,6 +277,10 @@ ON[E.nightFall] = (_x, _y, _z, k) => msg(nightFallMsg(k, eliteCount(k)), 'warn')
 ON[E.finalAssault] = (_x, _y, _z, n) => {
   const say = finalAssaultMsg(n);
   if (say) msg(say, 'warn');
+};
+ON[E.noiseWake] = (x, _y, z, _n, k) => {
+  const T = CAMPS.tiers[G.camps[k]?.tier ?? 0];
+  alertAt(x, z, noiseWakeMsg(T.name));
 };
 ON[E.dawn] = () => msg('天亮了，尸潮退去：趁白天去清剿野怪营地', 'good');
 
