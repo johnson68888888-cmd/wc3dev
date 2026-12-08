@@ -31,6 +31,7 @@ test('flow field over the siege base', async ({ bench }) => {
   siege();
   const budget = budgetMs('step + flow');
   const flowMs = (await bench('computeFlow', computeFlow).run({ time: 2000 })).latency.p50;
+  console.log(`step + flow: ${stepMs.toFixed(2)} + ${flowMs.toFixed(2)} ms (medians)`);
   expect(stepMs + flowMs).toBeLessThan(budget);
 }, 60_000);
 

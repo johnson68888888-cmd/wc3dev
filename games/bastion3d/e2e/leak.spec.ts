@@ -21,8 +21,8 @@ async function round(page: Page): Promise<Mem> {
   return Object.fromEntries(KEYS.map((k) => [k, m[k]])) as Mem;
 }
 
-/** Resource counts once a new game on `map` is running (its world built). */
-async function onMap(page: Page, map: Record<string, string | number>): Promise<Mem> {
+/** Resource counts once a new game on `map` (default: the default map) is running, its world built. */
+async function onMap(page: Page, map?: Record<string, string | number>): Promise<Mem> {
   await page.evaluate((m) => (window.__dbg.startGame as (d: number, m: unknown) => Promise<void>)(1, m), map);
   await page.evaluate('__dbg.setSpeed(0)');
   await nextFrames(page, 3);
@@ -47,15 +47,15 @@ test('restarting leaks no geometries, buffers or textures', async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
+// each map change bakes a splat map, ≈ 25 s on software GL in CI (more right after load, behind the warm-up draw):
+// the page opens on the default map, so the first count needs no bake; the config's 10 min timeout applies
 test('switching maps frees the old forest, grass, terrain and water', async ({ page }) => {
-  test.setTimeout(300_000);
   const errors = await watchErrors(page);
   await openGame(page, 'bastion3d', '#webgl');
   await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
-  const small = { seed: 3, size: 'small', water: 'none', relief: 'flat', biome: 'temperate', weather: 'clear' };
-  const first = await onMap(page, small);
+  const first = await onMap(page);
   await onMap(page, { seed: 4, size: 'large', water: 'sea', relief: 'highland', biome: 'snow', weather: 'clear' });
-  const again = await onMap(page, small);
+  const again = await onMap(page);
   for (const k of KEYS) expect(again[k], k).toBeLessThanOrEqual(first[k]);
   expect(errors).toEqual([]);
 });

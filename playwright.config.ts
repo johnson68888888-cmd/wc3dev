@@ -11,7 +11,7 @@ export default defineConfig({
   // CI only: the software GPU process of headless_shell now and then hangs mid-test (main thread blocked, browser
   // needs SIGKILL, no page error); a retry gets a fresh browser. Reported as flaky; real failures fail twice.
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? 'github' : 'line',
+  reporter: process.env.CI ? [['github'], ['list']] : 'line',
   grepInvert: process.env.PERF ? undefined : /@perf/,
   use: {
     viewport: { width: 1280, height: 800 },

@@ -39,7 +39,8 @@ jobs:
         env: { CI: "1", DEBUG: "pw:browser" }
   report:
     needs: e2e
-    if: always()
+    # main only: a run on demand on a branch says nothing about main
+    if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
