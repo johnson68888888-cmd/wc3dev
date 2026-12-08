@@ -19,7 +19,7 @@ test('hero: the altar summons one hero, the shop sells items; the inventory uses
   const m = page.mouse;
   await ev(
     page,
-    `__dbg.G.gold = 5000; __dbg.G.wood = 5000;
+    `__dbg.cheat('gold 5000'); __dbg.cheat('wood 5000');
     const p = __dbg.groundAt(640, 230, new (__dbg.camera.position.constructor)());
     __dbg.placeBuilding('altar', p.x, p.z, true);
     __dbg.placeBuilding('shop', p.x + 3, p.z, true);`,
@@ -67,7 +67,7 @@ test('hero skills: learn from the learn page, aim and cast from the card, the ul
   const errors = await open(page, (s) => page.click(s));
   await ev(
     page,
-    `__dbg.G.gold = 5000; __dbg.G.wood = 5000;
+    `__dbg.cheat('gold 5000'); __dbg.cheat('wood 5000');
     const p = __dbg.groundAt(640, 230, new (__dbg.camera.position.constructor)());
     const a = __dbg.placeBuilding('altar', p.x, p.z, true);
     __dbg.command({ t: 'train', id: a.id, unit: 'hero' });`,
@@ -105,7 +105,7 @@ test('hero skills: learn from the learn page, aim and cast from the card, the ul
   expect(await ev(page, '__dbg.G.hero.cd.pierce')).toBeGreaterThan(0);
   expect(await ev<number>(page, `{ ${hp} }`)).toBeGreaterThan(0);
 
-  await ev(page, '__dbg.G.hero.xp = 1e4');
+  await ev(page, "__dbg.cheat('levelup 9')");
   await run(page, 0.1);
   await frames(page);
   await page.keyboard.press('KeyT');
