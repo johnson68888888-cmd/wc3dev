@@ -1,7 +1,9 @@
 // Gear texts built from the data tables: affixes, legendary effects, the item tooltip.
 import { AFFIX, type AffixKey } from '../data/affixes.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
+import { SETS, type SetKey } from '../data/sets.ts';
 import { type Gear, gearName, gearSell } from '../gear.ts';
+import { setPieces } from '../sets.ts';
 import { pctOf } from './describe.ts';
 
 /** One rolled affix as text, e.g. '攻击 +9' or '暴击率 +4.5%'. */
@@ -24,9 +26,29 @@ const LEGEND_TEXT: Record<LegendKey, string> = {
 };
 export const legendText = (k: LegendKey): string => LEGEND_TEXT[k];
 
-/** A dropped item's name, affixes (the main one first), legendary effect and sale price. */
+const S = SETS;
+/** What each set gives at two and three distinct pieces, in words. */
+const SET_TEXT: Record<SetKey, readonly [string, string]> = {
+  hunter: [
+    `英雄暴击几率 +${pctOf(S.hunter.crit)}`,
+    `英雄暴击时向目标 ${S.hunter.homingR} 米内另一个僵尸射出追踪箭，造成 ${pctOf(S.hunter.homing)} 伤害`,
+  ],
+  wall: [
+    `建筑受到的伤害减少 ${pctOf(1 - S.wall.bldTake)}`,
+    `英雄在城墙 ${S.wall.wallR} 米内时，英雄 ${S.wall.armorR} 米内的士兵护甲 +${S.wall.armor}`,
+  ],
+};
+export const setText = (k: SetKey): readonly [string, string] => SET_TEXT[k];
+
+/** A set piece's set line: name, pieces carried, both bonuses. */
+function setLine(k: SetKey): string {
+  const [two, three] = setText(k);
+  return `。${S[k].name}（${setPieces(k)}/${S[k].pieces.length}）：2 件 ${two}；3 件 ${three}`;
+}
+
+/** A dropped item's name, affixes (the main one first), legendary effect or set, and sale price. */
 export function gearTip(g: Gear): string {
   const aff = g.aff.map((a) => affixText(a.k, a.v)).join('，');
-  const leg = g.leg ? `。传奇：${legendText(g.leg)}` : '';
+  const leg = g.leg ? `。传奇：${legendText(g.leg)}` : g.set ? setLine(g.set) : '';
   return `${gearName(g)}：${aff}${leg}（携带即生效，出售 ${gearSell(g)} 金）`;
 }

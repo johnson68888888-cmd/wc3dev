@@ -10,6 +10,7 @@ import { IDEF } from './data/items.ts';
 import { LEGEND } from './data/legend.ts';
 import { ELITE } from './data/night.ts';
 import { Q } from './data/quality.ts';
+import { SETS } from './data/sets.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { FLOAT_TEXT } from './data/view.ts';
@@ -28,6 +29,7 @@ import { legendOn } from './legend.ts';
 import { eliteCount } from './night.ts';
 import { fxBlood, fxDust, fxSparks, R } from './particles.ts';
 import { PREFS } from './prefs.ts';
+import { setPieces } from './sets.ts';
 import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
 import { UNIT_KEYS } from './units.ts';
@@ -111,7 +113,9 @@ ON[E.itemDrop] = (x, _y, z, q, id) => {
 ON[E.itemPick] = (x, _y, z) => {
   play(EVENT_FX.lootPick, x, 0, z);
   const it = G.hero.items.findLast((g) => typeof g === 'object' && g);
-  if (typeof it === 'object' && it) msg(`拾取了${gearName(it)}`);
+  if (typeof it !== 'object' || !it) return;
+  const set = it.set ? `（${SETS[it.set].name} ${setPieces(it.set)}/${SETS[it.set].pieces.length}）` : '';
+  msg(`拾取了${gearName(it)}${set}`, set ? 'good' : '');
 };
 ON[E.itemFly] = (x, _y, z) => play(EVENT_FX.lootFly, x, 0, z);
 ON[E.gearSold] = (x, y, z, gold) => {

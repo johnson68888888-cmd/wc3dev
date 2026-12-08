@@ -2,9 +2,10 @@
 import { clamp } from '@wc3dev/core';
 import { LOOT, LOOT_SRC, type LootSource, type LootSourceKey } from './data/loot.ts';
 import { Q } from './data/quality.ts';
+import { SET_DROP } from './data/sets.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { type Gear, rollGear } from './gear.ts';
+import { type Gear, rollGear, rollSetPiece } from './gear.ts';
 import { SR } from './sim-rng.ts';
 
 /** Item level of a source's drop now: the night plus its bonus. */
@@ -52,13 +53,22 @@ function scatterAt(x: number, z: number, i: number, n: number): [number, number]
   return [x + Math.cos(a) * d, z + Math.sin(a) * d];
 }
 
+/** An item of quality q from source `key`: a non-orange one may be a set piece (one draw where sets drop). */
+function rollItem(key: LootSourceKey, q: number, lv: number): Gear {
+  const odds = key in SET_DROP.chance ? SET_DROP.chance[key as keyof typeof SET_DROP.chance] : 0;
+  const set = odds > 0 && SR.loot() < odds;
+  if (!set || q >= Q.orange) return rollGear(q, lv, SR.loot);
+  if (LOOT_SRC[key].pity) G.loot.dry = 0; // a set piece is purple
+  return rollSetPiece(lv, SR.loot);
+}
+
 /** A kill of source `key` at (x, z): rolls whether and what it drops. One draw when nothing drops. */
 export function lootRoll(key: LootSourceKey, x: number, z: number): void {
   const src = LOOT_SRC[key];
   if (src.chance < 1 && SR.loot() >= src.chance) return;
   const lv = lootLevel(src);
   for (let i = 0; i < src.n; i++) {
-    const g = rollGear(nextQuality(key, lv, i === src.n - 1), lv, SR.loot);
+    const g = rollItem(key, nextQuality(key, lv, i === src.n - 1), lv);
     const [dx, dz] = scatterAt(x, z, i, src.n);
     dropGear(g, dx, dz);
   }
