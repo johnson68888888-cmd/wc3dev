@@ -1,8 +1,18 @@
 // ModelInstances: one InstancedMesh per (model, part), slots survive removals of other copies, a move
 // uploads one copy, buffers grow.
-import { BoxGeometry, type BufferAttribute, type InstancedMesh, Matrix4, MeshBasicMaterial } from 'three/webgpu';
+import {
+  BoxGeometry,
+  type BufferAttribute,
+  Euler,
+  type InstancedMesh,
+  Matrix4,
+  MeshBasicMaterial,
+  Quaternion,
+  type Sphere,
+  Vector3,
+} from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { ModelInstances } from './model-instances.ts';
+import { ModelInstances, type ModelSlot, REFIT_FRAMES } from './model-instances.ts';
 
 const geo = new BoxGeometry();
 const wood = new MeshBasicMaterial();
@@ -135,5 +145,60 @@ describe('ModelInstances per-instance floats', () => {
   it('rejects unknown floats', () => {
     const mi = new ModelInstances(models, { floats: ['cut'] });
     expect(() => mi.setFloat(mi.add('tower'), 'height', 1)).toThrow(/height/);
+  });
+});
+
+describe('ModelInstances culling bounds', () => {
+  // the copy's geometry sphere lies in the mesh's culling sphere (zero-scale copies draw nothing)
+  const inside = (m: InstancedMesh, i: number): boolean => {
+    m.geometry.computeBoundingSphere();
+    const s = (m.geometry.boundingSphere as Sphere)
+      .clone()
+      .applyMatrix4(new Matrix4().fromArray(m.instanceMatrix.array, i * 16));
+    const b = m.boundingSphere as Sphere;
+    return s.radius === 0 || s.center.distanceTo(b.center) + s.radius <= b.radius + 1e-4;
+  };
+  const outside = (mi: ModelInstances): number => {
+    let n = 0;
+    for (const m of mi.group.children as InstancedMesh[]) for (let i = 0; i < m.count; i++) n += +!inside(m, i);
+    return n;
+  };
+  let seed = 7;
+  const rnd = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed / 2147483647) * 2 - 1;
+  };
+  // turned, scaled (zero now and then: hidden) and moved anywhere in a 120 x 120 area
+  const randomMatrix = (hide: boolean): Matrix4 => {
+    const q = new Quaternion().setFromEuler(new Euler(rnd() * 3, rnd() * 3, 0));
+    const scale = new Vector3().setScalar(hide ? 0 : 1 + rnd() * 0.8);
+    return new Matrix4().compose(new Vector3(rnd() * 60, rnd() * 5, rnd() * 60), q, scale);
+  };
+  it('keeps every moved copy inside its batch sphere after update()', () => {
+    const mi = new ModelInstances(models, { capacity: 2 });
+    const slots = [...Array(12)].map((_, k) => mi.add(k % 3 ? 'house' : 'tower'));
+    let bad = 0;
+    for (let frame = 0; frame < 300; frame++) {
+      for (let n = 0; n < 4; n++)
+        mi.set(slots[Math.floor((rnd() + 1) * 6) % 12] as ModelSlot, randomMatrix(frame % 50 === 0));
+      mi.update();
+      bad += outside(mi);
+    }
+    expect(bad).toBe(0);
+  });
+
+  it('refits a sphere grown by a far move within REFIT_FRAMES updates', () => {
+    const mi = new ModelInstances(models);
+    const [a, b] = [mi.add('tower'), mi.add('tower')] as const;
+    mi.set(a, at(0));
+    mi.set(b, at(2));
+    mi.update();
+    const tower = meshesOf(mi, stone).find((m) => m.visible) as InstancedMesh;
+    const tight = (tower.boundingSphere as Sphere).radius;
+    mi.set(b, at(200));
+    expect(inside(tower, 1)).toBe(true);
+    mi.set(b, at(2));
+    for (let k = 0; k < REFIT_FRAMES; k++) mi.update();
+    expect((tower.boundingSphere as Sphere).radius).toBeCloseTo(tight);
   });
 });
