@@ -8,6 +8,7 @@ import { WET_RULE } from './data/wetness.ts';
 import { G } from './game-state.ts';
 import { gFire, gFireWords, HALF, N, NN } from './grid.ts';
 import { SR } from './sim-rng.ts';
+import { windAt } from './wind-sim.ts';
 
 const { cap: CAP, tick: TICK, ttl: TTL, merge: MERGE, r0: R0, rMax: RMAX, grow: GROW } = SMOKE_SIM;
 
@@ -93,12 +94,16 @@ function rasterize(): void {
   masked = SMK.n > 0;
 }
 
-/** Per step: clouds drift, grow and age (dead ones swap out); each time the clock crosses a multiple of the tick the
- *  burning sources emit and the sight mask is rebuilt. */
+/** Per step: clouds drift downwind, grow and age (dead ones swap out); each time the clock crosses a multiple of the
+ *  tick the burning sources emit and the sight mask is rebuilt. */
 export function smokeStep(dt: number): void {
+  const w = windAt(G.time);
+  const step = SMOKE_SIM.drift * w.amp * dt;
+  const dx = Math.cos(w.dir) * step;
+  const dz = Math.sin(w.dir) * step;
   for (let i = SMK.n - 1; i >= 0; i--) {
-    SMK.x[i] += SMOKE_SIM.driftX * dt;
-    SMK.z[i] += SMOKE_SIM.driftZ * dt;
+    SMK.x[i] += dx;
+    SMK.z[i] += dz;
     SMK.r[i] = Math.min(RMAX, SMK.r[i] + GROW * dt);
     SMK.ttl[i] -= dt;
     if (SMK.ttl[i] > 0) continue;

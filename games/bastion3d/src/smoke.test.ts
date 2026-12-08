@@ -55,10 +55,9 @@ test('a burning building emits a cloud', () => {
   expect(Math.hypot(SMK.x[0] - b.x, SMK.z[0] - b.z)).toBeLessThan(SMOKE_SIM.merge + 20);
 });
 
-test('clouds drift, grow and expire', () => {
+test('clouds grow and expire', () => {
   addCloud(0, 0, SMOKE_SIM.r0, 1);
   smokeStep(DT * 10);
-  expect(SMK.x[0]).toBeCloseTo(SMOKE_SIM.driftX * DT * 10);
   expect(SMK.r[0]).toBeGreaterThan(SMOKE_SIM.r0);
   smokeStep(1);
   expect(SMK.n).toBe(0);
