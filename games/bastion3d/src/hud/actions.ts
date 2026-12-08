@@ -8,14 +8,15 @@ import type { ItemKey } from '../data/items.ts';
 import type { UnitDef, UnitKey } from '../data/units.ts';
 import { HUD } from '../data/view.ts';
 import type { SoldierId, ZombieId } from '../ids.ts';
+import { fxMarker } from '../order-marker.ts';
 import { selectNone } from '../picking.ts';
 import { cancelPlace, place } from '../place.ts';
 import { canvas } from '../render.ts';
 import { damagedBuildings, repairTargets } from '../repair.ts';
 import { ccSelected, groupRecall, groupStore, sameKindBuildings, sel, selCenter } from '../selection.ts';
 import { Snd } from '../sound.ts';
-import { fxMarker } from '../unit-view.ts';
 import { SOL, type Soldier } from '../units.ts';
+import { Z } from '../zombies.ts';
 import { type Aim, aim, buildMenu, msg, refresh, SESSION } from './state.ts';
 
 /** Keyboard focus back to the battlefield after a HUD click, so hotkeys keep working. */
@@ -91,7 +92,7 @@ export function orderSelected(kind: PointOrder, x: number, z: number): boolean {
   if (sel.units.size) {
     const reason = command({ t: 'order', kind, ids: selIds(), x, z });
     report(reason);
-    if (!reason) fxMarker(x, z);
+    if (!reason) fxMarker(x, z, kind === 'attack');
     return true;
   }
   const rally = sameKindBuildings().filter((b) => b.def.trains);
@@ -103,7 +104,10 @@ export function orderSelected(kind: PointOrder, x: number, z: number): boolean {
 /** The selected soldiers attack zombie `zid`. False when no soldier is selected. */
 export function attackSelected(zid: ZombieId): boolean {
   if (!sel.units.size) return false;
-  report(command({ t: 'attack', ids: selIds(), zid }));
+  const reason = command({ t: 'attack', ids: selIds(), zid });
+  report(reason);
+  const i = Z.id.indexOf(zid);
+  if (!reason && i >= 0) fxMarker(Z.x[i], Z.z[i], true);
   return true;
 }
 

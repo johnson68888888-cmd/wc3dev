@@ -423,6 +423,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst / smoke / ember helpers; R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
 - `games/bastion3d/src/picking.ts` click (soldier, zombie, building), double-click (same kind on screen), box selection.
+- `games/bastion3d/src/order-marker.ts` order marker: a ring closing in on the point with inward chevrons (FxInstances); green move, red attack.
 - `games/bastion3d/src/order-input.ts` orders from a screen point: right click (zombie → attack, ground → move), aimed orders.
 - `games/bastion3d/src/place.ts` building placement: ghost preview, wall lines, range ring, commit.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
@@ -478,7 +479,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/uniforms.ts` shared TSL uniforms (GU): time, boss rage, ground impact slots, territory display.
 - `games/bastion3d/src/unit-orders.test.ts` Vitest: WC3 orders (move ignores zombies, attack-move, hold, stop, patrol, attack one zombie), kill credit.
 - `games/bastion3d/src/unit-step.ts` soldier step: orders (acquire / walk / chase one target / patrol legs), shooting, path following, crowd pushing, infection.
-- `games/bastion3d/src/unit-view.ts` soldier crowds, selection rings (red under a selected zombie), move-order marker.
+- `games/bastion3d/src/unit-view.ts` soldier crowds, selection rings (red under a selected zombie).
 - `games/bastion3d/src/units.ts` soldier store: spawning, damage, orders (formation, stop / hold, attack one zombie).
 - `games/bastion3d/src/upgrade.test.ts` Vitest: tower levels (keeping the damage fraction), wall runs to stone (as money allows), demolish refunds.
 - `games/bastion3d/src/upgrade.ts` building levels and upgrades, palisade runs to stone (levels in data/buildings.ts).
