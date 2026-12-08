@@ -1,6 +1,7 @@
 // Moonlit night stage: tone mapping, fog, sky-dome environment, hemisphere fill, shadowed moon, key light, sky dome.
 import { float } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { type HeightFog, heightFog } from './fog.ts';
 import { shadowTexelSize, snapToShadowTexels } from './math.ts';
 import { nightSky } from './sky.ts';
 
@@ -9,7 +10,8 @@ type Rgb = readonly [number, number, number];
 /** All numbers of a stage; games keep them in a data table. */
 export interface NightStageOpts {
   exposure: number;
-  fog: { color: Rgb; density: number };
+  /** Height fog: exp² `density` at y = 0, thinning as exp(-falloff · y); moon-facing rays tint to `moonTint`. */
+  fog: { color: Rgb; density: number; falloff: number; moonTint: Rgb; moonAmount: number; moonPower: number };
   envIntensity: number;
   hemi: { sky: Rgb; ground: Rgb; intensity: number };
   camera: { fov: number; near: number; far: number };
@@ -28,6 +30,8 @@ export interface NightStage {
   moon: THREE.DirectionalLight;
   key: THREE.DirectionalLight;
   fog: THREE.Color;
+  /** Live fog uniforms (density, falloff); the weather and night looks drive them. */
+  fogLook: HeightFog;
   moonDir: THREE.Vector3;
   /** Moves the moon (and its shadow box) and the key light onto a point. No allocation. */
   follow(x: number, y: number, z: number): void;
@@ -77,12 +81,13 @@ export function nightStage(renderer: THREE.WebGPURenderer, time: THREE.Node<'flo
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
   const fog = rgb(o.fog.color);
-  scene.fog = new THREE.FogExp2(fog, o.fog.density);
   scene.background = fog.clone();
   scene.environmentIntensity = o.envIntensity;
   const camera = new THREE.PerspectiveCamera(o.camera.fov, innerWidth / innerHeight, o.camera.near, o.camera.far);
   scene.add(new THREE.HemisphereLight(rgb(o.hemi.sky), rgb(o.hemi.ground), o.hemi.intensity));
   const moonDir = new THREE.Vector3(...o.moon.dir).normalize();
+  const fogLook = heightFog({ ...o.fog, color: fog, moonDir, moonTint: rgb(o.fog.moonTint) });
+  scene.fogNode = fogLook.node;
   scene.environment = skyEnvironment(renderer, fog, moonDir);
   const moon = moonLight(o);
   const key = new THREE.DirectionalLight(rgb(o.key.color), o.key.intensity);
@@ -111,5 +116,5 @@ export function nightStage(renderer: THREE.WebGPURenderer, time: THREE.Node<'flo
     moon.shadow.updateMatrices(moon);
     return moon.shadow.getFrustum();
   };
-  return { scene, camera, moon, key, fog, moonDir, follow, shadowFrustum };
+  return { scene, camera, moon, key, fog, fogLook, moonDir, follow, shadowFrustum };
 }

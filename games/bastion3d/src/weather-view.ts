@@ -1,9 +1,7 @@
 // Weather and biome of the map (view only, data/weather.ts): rain or snow falling around the camera target, fog
 // density, wet ground, snow cover (shader uniforms uSnow / uWet read by the ground, trees and grass).
 import { type Fall, weatherFall } from '@wc3dev/render';
-import type * as THREE from 'three/webgpu';
 import { CAM } from './camera.ts';
-import { STAGE } from './data/view.ts';
 import { WEATHER_LOOK } from './data/weather.ts';
 import { MAP } from './grid.ts';
 import { groundY } from './heights.ts';
@@ -23,7 +21,6 @@ for (const w of Object.values(WEATHER_LOOK))
 export function weatherBuild(): void {
   const w = WEATHER_LOOK[MAP.weather];
   for (const [look, f] of falls) f.show(look === w.fall ? 1 : 0);
-  (scene.fog as THREE.FogExp2).density = STAGE.fog.density * w.fog;
   GU.uWet.value = w.wet;
   GU.uSnow.value = MAP.biome === 'snow' ? 1 : 0;
   nightSnap();

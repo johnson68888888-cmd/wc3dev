@@ -38,13 +38,14 @@ const SNOWFALL: FallLook = {
   wind: [0.6, 0.3],
   round: true,
 };
-/** Per weather: the fall (if any), fog density × `fog`, ground wetness 0..1. */
+/** Per weather: the fall (if any), fog density × `fog`, fog height falloff × `fogFalloff` (lower = mist climbs higher),
+ *  ground wetness 0..1. */
 export const WEATHER_LOOK = {
-  clear: { fall: null, fog: 1, wet: 0 },
-  rain: { fall: RAIN, fog: 1.6, wet: 1 },
-  snow: { fall: SNOWFALL, fog: 1.5, wet: 0 },
-  fog: { fall: null, fog: 2.4, wet: 0.3 },
-} as const satisfies Record<string, { fall: FallLook | null; fog: number; wet: number }>;
+  clear: { fall: null, fog: 1, fogFalloff: 1, wet: 0 },
+  rain: { fall: RAIN, fog: 1.6, fogFalloff: 0.8, wet: 1 },
+  snow: { fall: SNOWFALL, fog: 1.5, fogFalloff: 0.8, wet: 0 },
+  fog: { fall: null, fog: 2.4, fogFalloff: 0.5, wet: 0.3 },
+} as const satisfies Record<string, { fall: FallLook | null; fog: number; fogFalloff: number; wet: number }>;
 /** Wet ground: darker × `dark`, roughness × `rough`, never below `minRough` (smoother ground mirrors the moon as a
  *  glaring spot). */
 export const WET = { dark: 0.7, rough: 0.8, minRough: 0.5 } as const;

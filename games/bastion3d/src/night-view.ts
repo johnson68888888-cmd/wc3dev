@@ -49,9 +49,9 @@ function applyLook(): void {
     hemi.color.copy(SKY_C[0]).lerp(SKY_C[1], k);
     hemi.groundColor.copy(GROUND_C[0]).lerp(GROUND_C[1], k);
   }
-  const fog = scene.fog as THREE.FogExp2;
-  fog.density = STAGE.fog.density * WEATHER_LOOK[MAP.weather].fog * lerp(1, L.fog, k);
+  const w = WEATHER_LOOK[MAP.weather];
+  stage.fogLook.density.value = STAGE.fog.density * w.fog * lerp(1, L.fog, k);
+  stage.fogLook.falloff.value = STAGE.fog.falloff * w.fogFalloff;
   stage.fog.copy(fogC).lerp(nightC, k);
-  fog.color.copy(stage.fog);
   if (scene.background instanceof THREE.Color) scene.background.copy(stage.fog);
 }
