@@ -24,7 +24,8 @@ interface StatusDef {
 
 /** Burning zombies (fire rain / flare ground sets it, `dur` s): `dps` of `atk` damage in hits every `tick` s; each
  *  burning zombie lights each not-burning neighbour within `radius` m with odds `spread` per s. Ground below `douse`
- *  m (shallows; `rainDouse` while it rains: the low ground floods) puts it out. */
+ *  m (shallows; `rainDouse` while it rains: the low ground floods) puts it out. Each burn tick it also lights one of
+ *  the standing trees in the 3x3 cells around it, each tried with odds `treeLight` (× the weather's fireSpread). */
 export const BURN = {
   dps: 12,
   dur: 4,
@@ -32,6 +33,7 @@ export const BURN = {
   atk: 'magic',
   radius: 1.2,
   spread: 0.3,
+  treeLight: 0.1,
   douse: -0.6,
   rainDouse: -0.15,
 } as const;

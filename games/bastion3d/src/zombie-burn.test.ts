@@ -4,10 +4,11 @@ import { beforeEach, expect, test } from 'vitest';
 import { dmgMul } from './data/damage.ts';
 import { SKILL } from './data/skills.ts';
 import { BURN, STATUS, Z_STATUS } from './data/status.ts';
+import { WEATHER_SIM } from './data/weather-sim.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
-import { gHeight, NN } from './grid.ts';
+import { CELL, cellIdx, gBlock, gFire, gHeight, N, NN } from './grid.ts';
 import { cornerHeights } from './heights.ts';
 import { heroArea } from './hero-area.ts';
 import { loadGame, saveGame } from './save.ts';
@@ -108,4 +109,50 @@ test('it is a zombie status and survives save / load', () => {
   expect(STATUS.burn.on).toBe('zombie');
   loadGame(saveGame());
   expect(zStatusLeft(0, 'burn')).toBe(3);
+});
+
+/**
+ * Burn ticks a stunned zombie at (0.5, 0.5) spends beside a lone tree; counts the tree's ignitions, putting it out each
+ * time.
+ */
+function treeIgnitions(burning: boolean, tree: boolean, ticks: number, weather: 'clear' | 'rain' = 'clear'): number {
+  newGame(1, 5);
+  freshGame(true);
+  G.map = { ...G.map, weather };
+  for (let c = 0; c < NN; c++) gHeight[c] = 0;
+  cornerHeights();
+  const c = cellIdx(0.5, 0.5);
+  for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) gBlock[c + dz * N + dx] = CELL.free;
+  gFire.fill(0);
+  if (tree) gBlock[c + 1] = CELL.tree;
+  const i = alone(0.5, 0.5);
+  zStatusAdd(i, 'stun', 1e6);
+  if (burning) zStatusAdd(i, 'burn', 100);
+  let n = 0;
+  for (let t = 0; t < ticks; t++) {
+    run(BURN.tick);
+    n += +(gFire[c + 1] > 0);
+    if (burning) zStatusAdd(i, 'burn', 100);
+    gFire.fill(0);
+  }
+  return n;
+}
+
+test('a burning zombie lights the tree beside it over enough ticks', () => {
+  expect(treeIgnitions(true, true, 200)).toBeGreaterThan(0);
+});
+
+test('no tree in the 3x3, nothing lit; an unburning zombie lights nothing', () => {
+  expect(treeIgnitions(true, false, 200)).toBe(0);
+  expect(gFire.every((v) => v === 0)).toBe(true);
+  expect(treeIgnitions(false, true, 200)).toBe(0);
+});
+
+test('rain lowers the tree-lighting rate by its fireSpread', () => {
+  const ticks = 2000;
+  const clear = treeIgnitions(true, true, ticks);
+  const rain = treeIgnitions(true, true, ticks, 'rain');
+  expect(clear / ticks).toBeGreaterThan(BURN.treeLight * 0.6);
+  expect(rain).toBeGreaterThan(0);
+  expect(rain).toBeLessThan(clear * (WEATHER_SIM.rain.fireSpread + 0.3));
 });
