@@ -14,6 +14,7 @@ import { BLD } from './buildings.ts';
 import { healable } from './curses.ts';
 import { SOLDIER } from './data/units.ts';
 import { nearestFree } from './flow.ts';
+import { formationSlots } from './formation-slots.ts';
 import { soldierSpd } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import type { ZombieId } from './ids.ts';
@@ -191,7 +192,6 @@ export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: 
   const list = [...units].filter((s) => s.alive);
   if (!list.length) return;
   const n = list.length;
-  const cols = Math.ceil(Math.sqrt(n));
   const sp = SOLDIER.formation;
   const fx = (s: Soldier): number => (queued ? endX(s) : s.x);
   const fz = (s: Soldier): number => (queued ? endZ(s) : s.z);
@@ -208,9 +208,13 @@ export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: 
   const sa = Math.sin(a);
   // sort soldiers by their lateral position so paths cross less
   list.sort((p, q) => (fx(p) - mx) * ca - (fz(p) - mz) * sa - ((fx(q) - mx) * ca - (fz(q) - mz) * sa));
+  const slots = formationSlots(
+    n,
+    list.map((s) => s.def.melee === true),
+  );
   for (const [i, s] of list.entries()) {
-    const ox = ((i % cols) - (cols - 1) / 2) * sp;
-    const oz = -Math.floor(i / cols) * sp;
+    const ox = slots[i].col * sp;
+    const oz = -slots[i].row * sp;
     const [tx, tz] = freeGoal(x + ox * ca + oz * sa, z - ox * sa + oz * ca, x, z);
     if (queued && enqueue(s, kind, tx, tz, -1)) continue;
     goTo(s, kind, tx, tz);

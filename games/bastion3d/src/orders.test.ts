@@ -51,3 +51,21 @@ test('order: refused when none of the ids is a live soldier', () => {
   live()[0].alive = false;
   expect(command({ t: 'order', kind: 'move', ids: [id], x: 5, z: 5 })).not.toBe('');
 });
+
+test('order: a mixed squad stands melee nearer the ordered point than its archers', () => {
+  freshGame(true);
+  for (let i = 0; i < 3; i++) uSpawn('iron', ...freeNear(i - 1, 4));
+  for (let i = 0; i < 6; i++) uSpawn('ranger', ...freeNear(i - 3, 6));
+  const ids = live().map((s) => s.id);
+  const [x, z] = freeNear(12, -10);
+  expect(command({ t: 'order', kind: 'move', ids, x, z })).toBe('');
+  expect(runSim(30, () => live().every(within(5, x, z)))).toBe(true);
+  runSim(2);
+  const mean = (melee: boolean): number => {
+    const d = live()
+      .filter((s) => (s.def.melee === true) === melee)
+      .map((s) => Math.hypot(s.x - x, s.z - z));
+    return d.reduce((a, b) => a + b, 0) / d.length;
+  };
+  expect(mean(true)).toBeLessThan(mean(false));
+});
