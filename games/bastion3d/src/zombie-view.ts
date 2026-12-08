@@ -21,9 +21,33 @@ const ZV = ZOMBIE_VIEW;
 const { camY: CAM_Y, seen: SEEN, blob: BLOB, barT: BAR_T, barY, barW } = ZV;
 const { after: SINK_AFTER, fat: SINK } = CORPSE_SINK;
 const zMats = [
-  crowdMat({ kind: 'zombie', piv: FIG_PIV, atk: ZT[ZTYPE.walker].atk, ns: 7, bump: 0.008, rim: [0.06, 0.1, 0.045] }),
-  crowdMat({ kind: 'runner', piv: FIG_PIV, atk: ZT[ZTYPE.runner].atk, ns: 7, bump: 0.008, rim: [0.1, 0.065, 0.04] }),
-  crowdMat({ kind: 'zombie', piv: FPIV, atk: ZT[ZTYPE.fat].atk, ns: 4, bump: 0.012, rim: [0.06, 0.11, 0.04] }),
+  crowdMat({
+    kind: 'zombie',
+    piv: FIG_PIV,
+    atk: ZT[ZTYPE.walker].atk,
+    ns: 7,
+    bump: 0.008,
+    rim: [0.06, 0.1, 0.045],
+    flash: ZV.flash,
+  }),
+  crowdMat({
+    kind: 'runner',
+    piv: FIG_PIV,
+    atk: ZT[ZTYPE.runner].atk,
+    ns: 7,
+    bump: 0.008,
+    rim: [0.1, 0.065, 0.04],
+    flash: ZV.flash,
+  }),
+  crowdMat({
+    kind: 'zombie',
+    piv: FPIV,
+    atk: ZT[ZTYPE.fat].atk,
+    ns: 4,
+    bump: 0.012,
+    rim: [0.06, 0.11, 0.04],
+    flash: ZV.flash,
+  }),
 ];
 const crowd = (geo: THREE.BufferGeometry, t: number, max: number, opts: CrowdOpts): Crowd => {
   const c = new Crowd(geo, zMats[t], max, opts);
@@ -92,6 +116,7 @@ function zDraw(i: number): void {
   m.r = Z.tint[k];
   m.g = Z.tint[k + 1];
   m.b = Z.tint[k + 2];
+  m.b0 = dead ? 0 : Math.max(0, 1 - (G.time - fv.lag - Z.hitT[i]) / ZV.flashT);
   cr.add();
   if (!dead && barShown(i)) hpPush(x, g + barY[type] * Z.sc[i], z, barW[type], Z.hp[i] / Z.mhp[i]);
 }

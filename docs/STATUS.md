@@ -86,18 +86,33 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   and hero xp (`rewards.ts`; guards and leaders drop gear). Night (`night.ts`, `data/night.ts`):
   `G.night` from dusk before a wave to dawn after it (never after the final wave): zombies faster and harder hitting,
   soldier / tower target range × `NIGHT.sight` (`sight()`), elites (`Z.rank`, `ZRANK`: elite, champion, camp leader)
-  and champions queued into night waves; `night-view.ts` dims the lights and tints the fog, the wave plaque shows 白天 /
-  夜晚. Ranked zombies draw their own figures (`zombie-elite-models.ts`, `zombie-brute-models.ts`; `ZVAR_RANK` in
-  `crowd-models.ts`) with the same materials, so no new pipelines. Zombie gaits (`zombie-pose.ts`,
-  `data/zombie-pose.ts`): limping shamble, runner sprint, claw swipe with an elbow snap, idle sway; feet stay planted
-  (`gait.test.ts`). `__zshow(lock, ranked)` is a close-up of the zombie figures. The final wave wakes every sleeping
-  zombie (`finalAssault` in `waves.ts`); camp guards drop their leash once `G.finalSpawned`. Next: more heroes.
+  and champions queued into night waves; `night-view.ts` eases an overcast-sun day look to dim moonlight and red
+  fog, the wave plaque shows 白天 / 夜晚. Ranked zombies draw their own figures (`zombie-elite-models.ts`,
+  `zombie-brute-models.ts`; `ZVAR_RANK` in `crowd-models.ts`) with the same materials, so no new pipelines. Zombie
+  gaits (`zombie-pose.ts`, `data/zombie-pose.ts`): limping shamble, runner sprint, claw swipe with an elbow snap, idle
+  sway; feet stay planted (`gait.test.ts`). `__zshow(lock, ranked)` is a close-up of the zombie figures. The final
+  wave wakes every sleeping zombie (`finalAssault` in `waves.ts`); camp guards drop their leash once
+  `G.finalSpawned`. Next: more heroes.
 - **bastion3d gear** (phase 1 of the gear design): kills roll drops on the `loot` rng stream (`loot.ts`; sources,
   odds and pity in `data/loot.ts`: zombie type, camp guard, `Z.rank` elite / champion / leader), item level from the
   night, five qualities (`data/quality.ts`), a base and random affixes (`data/affixes.ts`, `gear.ts`); items lie in
   `G.loot.drops` (saved, hashed), the hero picks them up walking by (`pickup.ts`: one weapon, a full pack leaves them,
   after 60 s they fly to it; `dropItem` puts gear down), sells them at a shop; `loot-view.ts` draws a gem and a
-  quality-coloured light pillar per item. Not yet: legendary effects, sets, salvage and upgrades, the legacy vault.
+  quality-coloured light pillar per item. Orange items roll a legend (`data/legend.ts`, `legend.ts`) on its fixed
+  base: chain lightning on hero hits, split pierce, ember ground after flare (`G.hero.embers`), corpse bursts (queued,
+  set off at the end of the step: `zEach` is not re-entrant), dawn plate (shorter cooldown, `G.hero.ward`), cloak (aura
+  shots heal); one of a name at a time. Sets (`data/sets.ts`, `sets.ts`): chiefs and bosses may drop set pieces
+  (purple, green-gold light); bonuses count distinct pieces (hunter: crit, homing arrow on crits; wall guard: building
+  damage cut, soldier armor near the hero by a wall via `G.hero.guard`, set at step end in `set-step.ts`).
+  Forge (`forge.ts`, `data/forge.ts`; near a shop, buttons on the hero's learn page then a slot click): salvage
+  into materials (`G.mats`), upgrades +1..+5 on the main affix (`Gear.up`, may fail from +4), reroll of a non-main
+  affix. Gear presentation lives in `present-gear.ts` (`fx-play.ts` plays recipes). Legacy (`legacy.ts` record in
+  its own IndexedDB store, rules in `legacy-gear.ts`): shards per game, a 3-slot vault of heirlooms (stored at item
+  level 3, growing a level per night back to their own), one brought in by the recorded `legacy` start command.
+  Legacy talents (`TREE`, bought with shards in the menu; `G.tree` from the start command, `tree.ts`): start gold /
+  wood, hero hp / damage %, extra rangers; a pure-game switch skips the command. Purple / orange / set drops get a
+  banner and a screen flash (`lootAnnounce`, `LOOT_CEREMONY`). Not yet: unlocks (heroes, loot pools, blueprints),
+  trial difficulties, soul stones.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`
@@ -116,6 +131,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 - Ground layers: two array texture pairs by size (`groundLayer`), so the ground shader samples 12 textures (≤ 16).
 - Buildings: `ModelInstances` (one InstancedMesh per model × material); triplanar surfaces are layers of one array
   texture (`SURF_MAT`, `mergeLayers`); one merged shadow proxy per model.
+- Hit feedback: a hit zombie glows `ZOMBIE_VIEW.flash` (emissive from `aBlend.x`, zombies only) for `flashT` s;
+  ruins puff smoke and embers (`smoke` / `embers` recipe parts, × building width).
 - Soldier & zombie crowds: 11-part hierarchical GPU skeletal FK (`crowd-pose.ts`, `soldier-pose.ts`, `data/pose.ts`)
   with real elbow / knee bending, biomechanical walk (swing-leg knee flex, heel strike, counter-swinging arms, hip
   sway / bob), breathing idle, two-handed crossbow / rifle aim + shot recoil, smooth view-side pose blending via one
@@ -161,7 +178,7 @@ and boxes the doubles it passes: these numbers are an upper bound; steady state 
   data, replay, save / load, restart without leaks, state invariants under random commands, quality, cells, effects,
   model parts, sound graph, input, boss director). `npm run bench` (bastion3d, template) fails over a sim step time
   or allocation budget. CI also fails when the committed `dist/` differs from the commit's `npm run build`.
-- Playwright 15 tests (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d
+- Playwright 16 tests (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d
   smoke + siege + horde budget (≤ 80 pipelines at load, none compiled during play; boss viewer too), no-WebGPU
   message, `#test-quick`, mouse + keyboard, touch, determinism, replay, save / load (and a failed save without
   storage), GPU leak on restart; boss smoke; template smoke, touch, autosave / continue.

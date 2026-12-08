@@ -21,8 +21,9 @@ import { Z, Z_IDS, type ZSave } from './zombies.ts';
 // 6: soldier orders and kills, projectile owners; 7: the map spec in g, grids sized by it; 8: water and relief;
 // 9: biome and weather; 10: the hero (g.hero, its soldier's def re-derived); 11: hero skills, talents, zombie
 // stun / slow, the hero rng stream; 12: neutral camps, night, elites (zombie camp / rank columns), gear (g.loot,
-// gear in g.hero.items), the loot rng stream
-export const SAVE_VERSION = 12;
+// gear in g.hero.items), the loot rng stream; 13: legends on gear, the hero's embers and ward; 14: set pieces,
+// the hero's guard; 15: forge materials (g.mats), gear upgrades; 16: heirlooms, g.legacy; 17: legacy talents (g.tree)
+export const SAVE_VERSION = 17;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

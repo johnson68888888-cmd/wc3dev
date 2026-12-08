@@ -1,14 +1,16 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages. The sim never calls these itself.
 
 import { BLD } from './buildings.ts';
-import { camShake, inView } from './camera.ts';
+import { inView } from './camera.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { CAMPS } from './data/camps.ts';
-import { EVENT_FX, EVENT_PICK, type FxRecipe, LOOT_FX, PRESENT } from './data/event-fx.ts';
+import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from './data/event-fx.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
 import { IDEF } from './data/items.ts';
+import { LEGEND } from './data/legend.ts';
 import { ELITE } from './data/night.ts';
 import { Q } from './data/quality.ts';
+import { SETS } from './data/sets.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { FLOAT_TEXT } from './data/view.ts';
@@ -16,16 +18,20 @@ import { ZTYPE } from './data/zombies.ts';
 import { TEST } from './env.ts';
 import { E, EV } from './events.ts';
 import { floatText } from './float-text.ts';
-import { fxCrack, fxDebris, fxDecal, fxFlash, fxShock } from './fx.ts';
+import { fxDecal } from './fx.ts';
+import { type OnEvent, play } from './fx-play.ts';
 import { G } from './game-state.ts';
 import { gearName } from './gear.ts';
-import { groundY } from './heights.ts';
 import { ITEM_KEYS } from './hero.ts';
 import { heroCastReset, heroCastStart } from './hero-view.ts';
-import { bossShown, endResult, msg } from './hud/state.ts';
+import { bossShown, endResult, msg, SESSION } from './hud/state.ts';
+import { settleRun } from './legacy.ts';
+import { legendOn } from './legend.ts';
 import { eliteCount } from './night.ts';
-import { fxBlood, fxDust, fxSparks, R } from './particles.ts';
+import { R } from './particles.ts';
 import { PREFS } from './prefs.ts';
+import { GEAR_ON, lootAnnounce, turned } from './present-gear.ts';
+import { setPieces } from './sets.ts';
 import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
 import { UNIT_KEYS } from './units.ts';
@@ -35,25 +41,9 @@ const SIDE_NAMES = ['东', '西', '南', '北'];
 let lastRiseMsg = -99;
 let wallDust = 0;
 
-/** Plays one effect recipe at (x, y, z); `size` scales its shock ring. */
-/** `y` is above the ground at (x, z), as every event's y is. */
-function play(r: FxRecipe, x: number, dy: number, z: number, size = 1): void {
-  const y = dy + groundY(x, z);
-  if (r.blood) fxBlood(x, y + r.blood[0], z, r.blood[1], r.blood[2]);
-  if (r.sparks) fxSparks(x, y + r.sparks[0], z, r.sparks[1], r.sparks[2]);
-  if (r.dust) fxDust(x, z, r.dust[0], r.dust[1], r.dust[2], r.dust[3]);
-  if (r.debris) fxDebris(x, z, r.debris[0], r.debris[1], r.debris[2]);
-  if (r.shock) fxShock(x, z, r.shock[0] * size, r.shock[1]);
-  if (r.flash) fxFlash(x, y + r.flash[0], z, r.flash[1]);
-  if (r.crack) fxCrack(x, z, r.crack);
-  if (r.thump) Snd.thump(r.thump);
-  if (r.sound) Snd[r.sound]();
-  if (r.shake && (r.seenR === undefined || inView(x, z, r.seenR))) camShake(r.shake);
-}
-
 /** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
-type OnEvent = (x: number, y: number, z: number, v: number, id: number) => void;
 const ON: OnEvent[] = [];
+for (const [k, fn] of GEAR_ON) ON[k] = fn;
 ON[E.zombieWake] = () => {
   if (R() < EVENT_PICK.groan) Snd.groan();
 };
@@ -105,11 +95,14 @@ ON[E.itemDrop] = (x, _y, z, q, id) => {
   play(LOOT_FX[q] ?? LOOT_FX[0], x, 0, z);
   const d = dropOf(id);
   if (d && q >= PRESENT.lootMsgFrom) msg(`掉落了${gearName(d.gear)}！`, q >= Q.purple ? 'good' : '');
+  if (d) lootAnnounce(d.gear);
 };
 ON[E.itemPick] = (x, _y, z) => {
   play(EVENT_FX.lootPick, x, 0, z);
   const it = G.hero.items.findLast((g) => typeof g === 'object' && g);
-  if (typeof it === 'object' && it) msg(`拾取了${gearName(it)}`);
+  if (typeof it !== 'object' || !it) return;
+  const set = it.set ? `（${SETS[it.set].name} ${setPieces(it.set)}/${SETS[it.set].pieces.length}）` : '';
+  msg(`拾取了${gearName(it)}${set}`, set ? 'good' : '');
 };
 ON[E.itemFly] = (x, _y, z) => play(EVENT_FX.lootFly, x, 0, z);
 ON[E.gearSold] = (x, y, z, gold) => {
@@ -122,10 +115,12 @@ ON[E.heroCast] = (x, _y, z, _lv, k) => {
   const hx = G.hero.x;
   const hz = G.hero.z;
   const r = G.hero.zones.at(-1)?.r ?? SKILL.flare.r[0];
+  const split = legendOn('split');
   heroCastStart(key, () => {
     if (key === 'pierce') {
       play(EVENT_FX.pierceCast, hx, 0, hz);
       fxPierce(hx, hz, x, z);
+      if (split) for (const s of [-1, 1]) fxPierce(hx, hz, ...turned(hx, hz, x, z, s * LEGEND.split.angle));
     } else if (key === 'flare') {
       play(EVENT_FX.flareCast, x, 0, z, r);
       fxFlare(x, z, r);
@@ -206,6 +201,7 @@ ON[E.bossDie] = () => {
 };
 ON[E.gameOver] = (_x, _y, _z, won) => {
   const win = won === 1;
+  if (SESSION.started) settleRun(win);
   if (!TEST)
     setTimeout(
       () => {

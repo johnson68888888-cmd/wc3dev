@@ -5,6 +5,7 @@ import { ORDER_RULES, orderArrived, orderLostTarget } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { rollShot } from './combat-stats.ts';
 import { HERO } from './data/hero.ts';
+import { SETS } from './data/sets.ts';
 import { SOLDIER } from './data/units.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
@@ -14,10 +15,24 @@ import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from './grid.ts';
 import { heroStep } from './hero.ts';
 import { auraRate, skillStep } from './hero-skills.ts';
 import type { ZombieId } from './ids.ts';
+import { auraShot } from './legend.ts';
 import { fireProj } from './projectiles.ts';
+import { setPieces } from './sets.ts';
 import { trainStep } from './train.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
-import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits, zId, zNearest, zRowOf, zSpawn } from './zombies.ts';
+import {
+  MAX_RAD,
+  Z,
+  ZSTATE,
+  zGather,
+  zHitD2,
+  zHits,
+  zId,
+  zNearest,
+  zNearestExcept,
+  zRowOf,
+  zSpawn,
+} from './zombies.ts';
 
 // module constant for the per-zombie loops (docs/rules/performance.md)
 const { dying: DYING } = ZSTATE;
@@ -127,7 +142,9 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   s.mode = ANIM.attack;
   if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= SOLDIER.aimTol) return;
   const sniper = s.def.key === 'sniper';
-  s.cd = rearm(s.cd, s.def.rate * auraRate(s), dt);
+  const aura = auraRate(s);
+  s.cd = rearm(s.cd, s.def.rate * aura, dt);
+  if (aura < 1) auraShot(s);
   s.shotT = 0;
   const sx = Math.sin(s.yaw);
   const sz = Math.cos(s.yaw);
@@ -137,7 +154,16 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   const o = sniper ? SOLDIER.sniperShot : SOLDIER.arrow;
   const r = rollShot(s);
   fireProj(s.x + sx * m, y, s.z + sz * m, zi, r.dmg, o, s.slot, r.crit);
+  if (r.crit && s.def.hero) huntShot(s.x + sx * m, y, s.z + sz * m, zi, r.dmg, s.slot);
   if (sniper) EV.emit(E.sniperShot, s.x + sx * f, y, s.z + sz * f);
+}
+
+/** A hero crit with three hunter pieces: a homing arrow at the nearest other zombie near its target. */
+function huntShot(x: number, y: number, z: number, zi: number, dmg: number, slot: number): void {
+  const H = SETS.hunter;
+  if (setPieces('hunter') < 3) return;
+  const j = zNearestExcept(Z.x[zi], Z.z[zi], H.homingR, zi);
+  if (j >= 0) fireProj(x, y, z, j, dmg * H.homing, SOLDIER.arrow, slot, false);
 }
 
 function followPath(s: Soldier, dt: number): void {

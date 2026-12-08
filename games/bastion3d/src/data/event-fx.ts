@@ -8,6 +8,9 @@ export interface FxRecipe {
   dust?: readonly [n: number, spd: number, size: number, life?: number];
   debris?: readonly [n: number, spd: number, size: number];
   shock?: readonly [size: number, hot: boolean];
+  /** smoke puffs and embers within ± w / 2 (× the size it is played with), smoke from up to y m */
+  smoke?: readonly [n: number, w: number, y: number];
+  embers?: readonly [n: number, w: number];
   flash?: readonly [y: number, power: number];
   crack?: number;
   thump?: number;
@@ -21,7 +24,7 @@ export const EVENT_FX = {
   zombieHit: { blood: [0, 3, 1.5] },
   zombieHitHard: { blood: [0, 6, 1.5] },
   bossHit: { blood: [0, 4, 3] },
-  zombieDie: { blood: [1, 10, 2.2] },
+  zombieDie: { blood: [1, 10, 2.2], dust: [3, 0.7, 0.5] },
   fatDie: { blood: [1, 26, 3.5], dust: [10, 1.5, 0.8], thump: 0.5 },
   soldierHit: { blood: [1.2, 3, 1.5] },
   soldierRise: { blood: [0.5, 12, 2] },
@@ -32,13 +35,23 @@ export const EVENT_FX = {
   wallPlaced: { dust: [3, 1.2, 0.5] },
   bldHitDust: { dust: [2, 1, 0.5] },
   bldHitHard: { debris: [2, 3, 0.1], thump: 0.25 },
-  ruin: { debris: [6, 4, 0.12], dust: [10, 1.8, 0.8, 2.2], sound: 'crash', shake: 0.1, seenR: 4 },
+  ruin: {
+    debris: [6, 4, 0.12],
+    dust: [10, 1.8, 0.8, 2.2],
+    smoke: [6, 1, 1],
+    embers: [8, 1],
+    sound: 'crash',
+    shake: 0.1,
+    seenR: 4,
+  },
   /** shock ring × the building width */
   bigRuin: {
     debris: [22, 7, 0.25],
     dust: [40, 3, 1.6, 2.2],
     shock: [2.2, false],
     flash: [2, 40],
+    smoke: [6, 0.8, 2],
+    embers: [10, 0.8],
     sound: 'crash',
     shake: 0.35,
     seenR: 4,
@@ -86,6 +99,13 @@ export const EVENT_FX = {
   campCleared: { sparks: [1.4, 30, 5], shock: [3, true], flash: [1.5, 25], thump: 0.3 },
   championDie: { dust: [12, 1.8, 0.9], shock: [3.5, false], thump: 0.5, shake: 0.2, seenR: 6 },
   champion: { sound: 'roar', shake: 0.2 },
+  /** chain lightning: at each zombie it reaches; `chainArc` at `chainDots` points along each jump */
+  chainHit: { sparks: [0, 12, 4], flash: [0.3, 18], thump: 0.08 },
+  chainArc: { sparks: [0, 2, 1.2] },
+  /** shock ring × the burst radius */
+  forge: { sparks: [0.8, 14, 3], thump: 0.15 },
+  forgeUp: { sparks: [1, 30, 5], flash: [1.2, 25], thump: 0.25 },
+  corpseBurst: { blood: [0.6, 22, 4], dust: [6, 1.8, 0.7], shock: [1, true], flash: [0.6, 20], thump: 0.3 },
 } as const satisfies Record<string, FxRecipe>;
 
 /** Picks between recipes: a woken zombie groans with odds `groan`; hits over `hardHit` damage use the hard recipe; a
@@ -101,6 +121,7 @@ export const EVENT_PICK = {
   upgradeH: 0.8,
   decal: { fat: 2.6, boss: 5, min: 1.3, range: 0.6 },
   twang: { bigScale: 1.5, big: 1, small: 0.35 },
+  chainDots: 5,
 } as const;
 
 /** Gear falls, by quality (data/quality.ts order): ever louder from white to orange. */
@@ -111,6 +132,9 @@ export const LOOT_FX = [
   { thump: 0.25, sparks: [0.8, 26, 4], flash: [1.5, 30], shock: [1.4, true] },
   { sparks: [1, 60, 7], flash: [2, 80], shock: [2.4, true], sound: 'horn', shake: 0.25 },
 ] as const satisfies readonly FxRecipe[];
+/** Drops of quality `from` (data/quality.ts) and better, and set pieces, get a banner across the screen and a flash in
+ *  their colour; the flash is skipped within `flashGap` s of the last one (busy nights). */
+export const LOOT_CEREMONY = { from: 3, flashGap: 5 } as const;
 /** The end screen opens `endWonMs` / `endLostMs` after the last event; at most one soldier-rose message per
  *  `riseMsgGap` s; at most `wallDust` wall-upgrade puffs per event batch, within `wallSeenR` m of the view; drops
  *  of quality `lootMsgFrom` (data/quality.ts) and better are announced. */

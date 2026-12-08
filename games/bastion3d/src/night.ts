@@ -4,10 +4,12 @@ import { ELITE, NIGHT, NIGHT_WAVE } from './data/night.ts';
 import { ZRANK } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
+import { heirGrow } from './legacy-gear.ts';
 
 function fall(wave: number): void {
   if (G.night) return;
   G.night = true;
+  heirGrow();
   EV.emit(E.nightFall, 0, 0, 0, wave);
 }
 

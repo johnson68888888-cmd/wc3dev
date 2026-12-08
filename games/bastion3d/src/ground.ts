@@ -128,7 +128,7 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
     .mul(0.45)
     .add(0.55)
     .mul(mix(1, WET.rough, GU.uWet));
-  m.roughnessNode = clamp(mix(rough, SNOW_LOOK.rough, snow), 0.2, 1);
+  m.roughnessNode = clamp(mix(rough, SNOW_LOOK.rough, snow), WET.minRough, 1);
   const tn = accN.xyz.mul(2).sub(1);
   const wn = normalWorldGeometry;
   const nw = normalize(vec3(tn.x.mul(1.2).add(wn.x), wn.y.mul(tn.z), tn.y.mul(1.2).add(wn.z)));

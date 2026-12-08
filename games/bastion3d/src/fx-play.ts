@@ -1,0 +1,28 @@
+// Plays an effect recipe (data/event-fx.ts) at a point: particles, flash, shock ring, sound, camera shake. View only.
+import { camShake, inView } from './camera.ts';
+import type { FxRecipe } from './data/event-fx.ts';
+import { fxCrack, fxDebris, fxFlash, fxShock } from './fx.ts';
+import { groundY } from './heights.ts';
+import { fxBlood, fxDust, fxEmbers, fxSmoke, fxSparks } from './particles.ts';
+import { Snd } from './sound.ts';
+
+/** Handler of one sim event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
+export type OnEvent = (x: number, y: number, z: number, v: number, id: number) => void;
+
+/** Plays one effect recipe at (x, y, z); `size` scales its shock ring. */
+/** `y` is above the ground at (x, z), as every event's y is. */
+export function play(r: FxRecipe, x: number, dy: number, z: number, size = 1): void {
+  const y = dy + groundY(x, z);
+  if (r.blood) fxBlood(x, y + r.blood[0], z, r.blood[1], r.blood[2]);
+  if (r.sparks) fxSparks(x, y + r.sparks[0], z, r.sparks[1], r.sparks[2]);
+  if (r.dust) fxDust(x, z, r.dust[0], r.dust[1], r.dust[2], r.dust[3]);
+  if (r.debris) fxDebris(x, z, r.debris[0], r.debris[1], r.debris[2]);
+  if (r.shock) fxShock(x, z, r.shock[0] * size, r.shock[1]);
+  if (r.flash) fxFlash(x, y + r.flash[0], z, r.flash[1]);
+  if (r.smoke) fxSmoke(x, z, Math.round(r.smoke[0] * size), r.smoke[1] * size, r.smoke[2]);
+  if (r.embers) fxEmbers(x, z, Math.round(r.embers[0] * size), r.embers[1] * size);
+  if (r.crack) fxCrack(x, z, r.crack);
+  if (r.thump) Snd.thump(r.thump);
+  if (r.sound) Snd[r.sound]();
+  if (r.shake && (r.seenR === undefined || inView(x, z, r.seenR))) camShake(r.shake);
+}

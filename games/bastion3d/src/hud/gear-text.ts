@@ -1,0 +1,67 @@
+// Gear texts built from the data tables: affixes, legendary effects, set bonuses, the item tooltip, forge materials.
+import { AFFIX, type AffixKey } from '../data/affixes.ts';
+import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
+import { TREE, type TreeKey } from '../data/legacy.ts';
+import { LEGEND, type LegendKey } from '../data/legend.ts';
+import { SETS, type SetKey } from '../data/sets.ts';
+import { G } from '../game-state.ts';
+import { type Gear, gearName, gearSell } from '../gear.ts';
+import { setPieces } from '../sets.ts';
+import { pctOf } from './describe.ts';
+
+/** One rolled affix as text, e.g. '攻击 +9' or '暴击率 +4.5%'. */
+function affixText(k: AffixKey, v: number): string {
+  const pct = k === 'rate' || k === 'crit' || k === 'evade' || k === 'critMul';
+  return `${AFFIX[k].name} +${pct ? `${+(v * 100).toFixed(1)}%` : +v.toFixed(2)}`;
+}
+
+const L = LEGEND;
+/** What each legendary effect does, in words. */
+const LEGEND_TEXT: Record<LegendKey, string> = {
+  thunder:
+    `英雄的攻击命中时 ${pctOf(L.thunder.chance)} 几率放出连锁闪电，` +
+    `依次跳向 ${L.thunder.r} 米内最近的 ${L.thunder.jumps} 个僵尸，每跳 ${L.thunder.dmg} 伤害`,
+  split: `穿刺箭向两侧 ${L.split.angle} 度各多射一支，造成 ${pctOf(L.split.dmg)} 伤害`,
+  ember: `火雨结束后原地留下 ${L.ember.dur} 秒火焰地面，每秒 ${L.ember.dps} 伤害`,
+  corpse: `英雄击杀的僵尸 ${pctOf(L.corpse.chance)} 几率爆炸，对 ${L.corpse.r} 米内的僵尸造成 ${L.corpse.dmg} 伤害`,
+  dawnplate: `破晓冷却减少 ${L.dawnplate.cd} 秒，施放后 ${L.dawnplate.ward} 秒内英雄受到的伤害减少 ${pctOf(1 - L.dawnplate.take)}`,
+  cloak: `守夜光环内的士兵每次攻击恢复 ${L.cloak.heal} 生命`,
+};
+export const legendText = (k: LegendKey): string => LEGEND_TEXT[k];
+
+const S = SETS;
+/** What each set gives at two and three distinct pieces, in words. */
+const SET_TEXT: Record<SetKey, readonly [string, string]> = {
+  hunter: [
+    `英雄暴击几率 +${pctOf(S.hunter.crit)}`,
+    `英雄暴击时向目标 ${S.hunter.homingR} 米内另一个僵尸射出追踪箭，造成 ${pctOf(S.hunter.homing)} 伤害`,
+  ],
+  wall: [
+    `建筑受到的伤害减少 ${pctOf(1 - S.wall.bldTake)}`,
+    `英雄在城墙 ${S.wall.wallR} 米内时，英雄 ${S.wall.armorR} 米内的士兵护甲 +${S.wall.armor}`,
+  ],
+};
+export const setText = (k: SetKey): readonly [string, string] => SET_TEXT[k];
+
+/** A set piece's set line: name, pieces carried, both bonuses. */
+function setLine(k: SetKey): string {
+  const [two, three] = setText(k);
+  return `。${S[k].name}（${setPieces(k)}/${S[k].pieces.length}）：2 件 ${two}；3 件 ${three}`;
+}
+
+/** A dropped item's name, affixes (the main one first), legendary effect or set, and sale price. */
+export function gearTip(g: Gear): string {
+  const aff = g.aff.map((a) => affixText(a.k, a.v)).join('，');
+  const leg = g.leg ? `。传奇：${legendText(g.leg)}` : g.set ? setLine(g.set) : '';
+  const heir = g.heir && g.lv < g.heir ? `。传承装备：每到夜晚物品等级 +1，最高 ${g.heir} 级` : '';
+  return `${gearName(g)}：${aff}${leg}${heir}（携带即生效，出售 ${gearSell(g)} 金）`;
+}
+
+/** Materials the forge holds, e.g. '铁屑 3 · 奥术尘 1 · 传奇精华 0 · 魂石碎片 0'. */
+export const matsText = (): string => MAT_KEYS.map((k) => `${MATS[k]} ${G.mats[k]}`).join(' · ');
+/** A material cost, e.g. '铁屑 6、奥术尘 2'. */
+export const matCostText = (c: MatCost): string =>
+  MAT_KEYS.flatMap((k) => (c[k] ? [`${MATS[k]} ${c[k]}`] : [])).join('、');
+
+/** What one level of legacy talent k adds, e.g. '+50' or '+2%'. */
+export const treeStep = (k: TreeKey): string => (TREE[k].per < 1 ? `+${pctOf(TREE[k].per)}` : `+${TREE[k].per}`);

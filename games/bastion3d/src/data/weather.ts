@@ -45,8 +45,19 @@ export const WEATHER_LOOK = {
   snow: { fall: SNOWFALL, fog: 1.5, wet: 0 },
   fog: { fall: null, fog: 2.4, wet: 0.3 },
 } as const satisfies Record<string, { fall: FallLook | null; fog: number; wet: number }>;
-/** Wet ground: darker × `dark`, roughness × `rough`. */
-export const WET = { dark: 0.72, rough: 0.55 } as const;
+/** Wet ground: darker × `dark`, roughness × `rough`, never below `minRough` (smoother ground mirrors the moon as a
+ *  glaring spot). */
+export const WET = { dark: 0.7, rough: 0.8, minRough: 0.5 } as const;
+/** Day look (the stage's lights retinted while not G.night): a pale overcast sun instead of blue moonlight, a
+ *  warmer, brighter fill, and a grey-blue fog; × `light` on the sun and fill. Night eases from these to STAGE's
+ *  moonlit colours, then dims by NIGHT_LOOK. */
+export const DAY_LOOK = {
+  sun: [1.0, 0.9, 0.76],
+  light: 1.25,
+  hemiSky: [0.52, 0.55, 0.6],
+  hemiGround: [0.12, 0.1, 0.07],
+  fogColor: [0.075, 0.085, 0.1],
+} as const;
 /** Night (data/night.ts) look, eased in and out at `rate` per s: lights × moon / fill, fog density × fog, fog and
  *  sky tint toward fogColor (linear RGB). Items on the ground glint: `glint.n` sparks every `glint.every` s. */
 export const NIGHT_LOOK = {

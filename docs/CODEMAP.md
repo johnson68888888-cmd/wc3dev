@@ -249,7 +249,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 ## games/bastion3d
 - `games/bastion3d/index.html` page: canvas, `#hud` root, loading screen, loads `src/main.ts`.
 - `games/bastion3d/DESIGN.md` gameplay, numbers (checked against data by design.test.ts), controls, tech notes (Chinese)
-- `games/bastion3d/e2e/hero.spec.ts` Playwright: altar summons one hero, the card sells items, inventory use / sell / move.
+- `games/bastion3d/e2e/hero.spec.ts` Playwright: altar summons one hero, the card sells items, inventory use / sell / move, forge salvage / upgrade, loot banner.
 - `games/bastion3d/e2e/hero-stats.spec.ts` Playwright: floating combat text (white hits, red crits), the 设置 switch and its persistence.
 - `games/bastion3d/e2e/hero-loot.spec.ts` Playwright: gear picked up at the hero's feet, quality on its slot, put down with Ctrl+click.
 - `games/bastion3d/e2e/leak.spec.ts` restart rounds must not grow renderer.info.memory (geometries, buffers, textures).
@@ -291,10 +291,15 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/skills.ts` hero skills (SKILL: pierce, flare, aura, instinct, dawn ultimate) and talent tiers (TALENTS).
 - `games/bastion3d/src/data/items.ts` items the altar sells (IDEF): price and stat bonuses or heal; shop order.
 - `games/bastion3d/src/data/quality.ts` item qualities white to orange (QUALITY): affix mult and count, light pillar, sale price.
+- `games/bastion3d/src/data/legend.ts` legendary effects (LEGEND): name, fixed gear base, effect numbers.
+- `games/bastion3d/src/data/sets.ts` gear sets (SETS): three pieces each, bonuses at two and three; set drop odds and light (SET_DROP).
+- `games/bastion3d/src/data/forge.ts` forge numbers: materials (MATS), salvage yields, upgrade costs and odds, reroll cost.
+- `games/bastion3d/src/data/legacy.ts` legacy numbers (LEGACY): shards per game, vault slots, heirloom level; legacy talents (TREE).
 - `games/bastion3d/src/data/affixes.ts` gear affixes (AFFIX) and their roll, stat caps, gear bases (GEAR) and affix pools per kind.
 - `games/bastion3d/src/data/loot.ts` drop sources (LOOT_SRC: chance, count, level bonus, quality odds), zombie sources, LOOT rules.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
+- `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend, set, forge and legacy rules match their data tables.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: soldier / zombie GPU gaits for crowdPosition and multi-surface PBR shading (cloth, skin, glow, metal, leather).
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
 - `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
@@ -306,6 +311,17 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/loot.test.ts` Vitest: quality odds, orange gate, item level, drop chance, the boss's drops, save / load.
 - `games/bastion3d/src/pickup.ts` gear and the hero: pickup with a free slot (one weapon), items fly to it after a while, put down.
 - `games/bastion3d/src/pickup.test.ts` Vitest: pickup and stats, full pack and second weapon, flying items, put down, selling gear.
+- `games/bastion3d/src/legend.ts` legendary effects in play: who carries one, chain lightning, corpse bursts at step end, aura heal, dawn ward.
+- `games/bastion3d/src/legend.test.ts` Vitest: orange rolls carry a legend, one of a name, each effect (split, ember, dawn plate, cloak, thunder, corpse).
+- `games/bastion3d/src/sets.ts` gear sets in play: distinct pieces of a set the hero carries (setPieces, setLive).
+- `games/bastion3d/src/set-step.ts` per-step set state: the wall guards' soldier armor near a wall (G.hero.guard).
+- `games/bastion3d/src/sets.test.ts` Vitest: set piece rolls and sources, distinct pieces, hunter crit and homing arrow, wall guard bonuses.
+- `games/bastion3d/src/forge.ts` the forge near a shop: salvage gear into materials, upgrade its main affix, reroll an affix.
+- `games/bastion3d/src/forge.test.ts` Vitest: salvage yields, shop range, upgrade costs / odds / failures, reroll, saves.
+- `games/bastion3d/src/legacy-gear.ts` legacy rules in the sim: a game's shards, vault heirlooms, heirlooms growing per night, the legacy start command.
+- `games/bastion3d/src/legacy.ts` the legacy record (IndexedDB): shards, vault, item to bring in; settles a game, stores an heirloom.
+- `games/bastion3d/src/legacy.test.ts` Vitest: shards, heirloom levels and growth, the start command and its replay, vault rules.
+- `games/bastion3d/src/tree.ts` legacy talents in play: what each adds in this game (treeBonus).
 - `games/bastion3d/src/loot-view.ts` gear on the ground: a gem per item and a light pillar in its quality's colour and height.
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items (shop items and gear).
 - `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura.
@@ -343,7 +359,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/terrain.ts` terrain look: ground grid (GROUND), hills, ground shading, roads, forest cells / LOD (FOREST_CELLS), wind sway, grass tufts, decorative rocks, per-cell ground maps (SITE).
 - `games/bastion3d/src/data/units.ts` soldier and hero numbers (UDEF): cost, hp, weapon, training time; shared behaviour (SOLDIER).
 - `games/bastion3d/src/data/view.ts` View-only tuning: detail levels, zombie / soldier drawing, corpse sinking, night stage, unit overlays, flames, building fx, RTS camera, moon shadow box, shake, placement (range ring, soldier pick), minimap, HUD timing and layout (HUD).
-- `games/bastion3d/src/data/weather.ts` biome and weather look: snow cover and frost (SNOW_LOOK), rain / snowfall, fog and wetness per weather (WEATHER_LOOK), wet ground (WET), the night look (NIGHT_LOOK).
+- `games/bastion3d/src/data/weather.ts` biome and weather look: snow cover and frost (SNOW_LOOK), rain / snowfall, fog and wetness per weather (WEATHER_LOOK), wet ground (WET), the day and night looks (DAY_LOOK, NIGHT_LOOK).
 - `games/bastion3d/src/data/zombies.ts` zombie type ids (ZTYPE) and numbers (ZT), behaviour (ZOMBIE: waking, alarm, retarget, corpses) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
@@ -368,6 +384,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/group-bar.tsx` Preact control group bar above the selection panel: key and size of each group; click recalls.
 - `games/bastion3d/src/hud/describe.test.ts` Vitest: building / soldier texts carry the table numbers.
 - `games/bastion3d/src/hud/describe.ts` building texts, soldier / zombie stat rows and order names from the data tables.
+- `games/bastion3d/src/hud/gear-text.ts` gear texts from the data tables: affixes, legends, set bonuses, item tooltip, materials.
+- `games/bastion3d/src/hud/legacy-panel.tsx` legacy UI: the menu's vault, legacy talents, pure-game switch; the end screen's shards and store row.
 - `games/bastion3d/src/hud/hotkeys.test.ts` Vitest: buildings, soldiers and groups have hotkeys; menu help names the keys.
 - `games/bastion3d/src/hud/hotkeys.ts` hotkey hints read from the action map (hotkey, buildKey, trainKey, groupKey, menu key help).
 - `games/bastion3d/src/hud/hud.tsx` HUD root (top bar, console: minimap | selection | card): `mountHud`, `hudUpdate`.
@@ -375,7 +393,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/layout.test.ts` Vitest: HUD tooltip room and minimap size agree with style/bottom.css.
 - `games/bastion3d/src/hud/lobby.tsx` `MapPicker`: seed (typed or rolled), size / water / relief / biome / weather rows, layout preview.
 - `games/bastion3d/src/hud/map-preview.ts` previewMap: asks the preview worker for a spec's layout (latest wins), paints it.
-- `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, box select rectangle, touch placement confirm bar.
+- `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, loot banner, box select rectangle, touch placement confirm bar.
 - `games/bastion3d/src/hud/place-tip.tsx` placement tooltip next to the cursor (re-renders only on change).
 - `games/bastion3d/src/hud/screens.tsx` start menu (difficulty, map lobby, start, continue, keys) and end screen (again, other map).
 - `games/bastion3d/src/hud/settings.tsx` top bar 设置 popover: tabs for graphics preset, interface (health bars, loot beams, combat text), volumes, keys.
@@ -398,14 +416,16 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
 - `games/bastion3d/src/night.ts` day and night: dusk before each wave, dawn after it (never after the final one); elites and champions queued into night waves.
 - `games/bastion3d/src/night.test.ts` Vitest: dusk and dawn timing, faster and harder zombies, shorter sight, elites and champion drops.
-- `games/bastion3d/src/night-view.ts` night look: lights dim and a red fog closes in while it is night; items on the ground glint.
+- `games/bastion3d/src/night-view.ts` day / night look: overcast sun by day, dim moonlight and red fog at night (eased); items on the ground glint.
 - `games/bastion3d/src/orders.test.ts` Vitest: order command (formation, blocked goal, no soldiers).
-- `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst helpers; R.
+- `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst / smoke / ember helpers; R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
 - `games/bastion3d/src/picking.ts` click (soldier, zombie, building), double-click (same kind on screen), box selection.
 - `games/bastion3d/src/order-input.ts` orders from a screen point: right click (zombie → attack, ground → move), aimed orders.
 - `games/bastion3d/src/place.ts` building placement: ghost preview, wall lines, range ring, commit.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
+- `games/bastion3d/src/fx-play.ts` plays an effect recipe at a point (particles, flash, shock, sound, shake); OnEvent type.
+- `games/bastion3d/src/present-gear.ts` presentation of gear events: great-drop banner and flash, chain lightning, corpse bursts, forge results.
 - `games/bastion3d/src/prefs.ts` player preferences in localStorage (view only): combat text, graphics, health bars, loot beam filter, volumes, keys.
 - `games/bastion3d/src/keymap.ts` live action map (BINDINGS): defaults plus rebound keys, rebinding with swaps, reset.
 - `games/bastion3d/src/keymap.test.ts` Vitest: rebinding moves / swaps keys, refuses fixed keys, stored keys apply only without clashes.
@@ -437,6 +457,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/state-hash.ts` hash of the whole sim state (determinism and replay tests).
 - `games/bastion3d/src/style/base.css` palette variables, page, canvas, HUD layer, `.frame` / `.well` / `.bev`.
 - `games/bastion3d/src/style/bottom.css` messages, console, minimap, group bar, tooltip, box select, touch confirm bar.
+- `games/bastion3d/src/style/legacy.css` legacy in the menu and end screen: vault, legacy talents, store row.
 - `games/bastion3d/src/style/card.css` command card grid and buttons, aiming hint.
 - `games/bastion3d/src/style/lobby.css` lobby: map settings rows, seed field, preview; menu in two columns when wide.
 - `games/bastion3d/src/style/float-text.css` floating combat text looks: white hit, big red crit pop, dim 闪避.

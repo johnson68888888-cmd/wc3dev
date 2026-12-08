@@ -27,6 +27,8 @@ export const endResult = signal<boolean | null>(null);
 export const bossShown = signal(false);
 /** boss hit points / max (boss-view.ts writes it every frame; the bar re-renders only when it changes) */
 export const bossHp = signal(1);
+/** A great drop's announcement: its name and look ('q3' purple, 'q4' orange, 'set'); `id` restarts the animation. */
+export const lootBanner = signal<{ id: number; name: string; look: string; flash: boolean } | null>(null);
 /** chosen difficulty (wave size multiplier), shared by the menu and the end screen */
 export const difficulty = signal(1);
 /** map picked in the lobby (the next game's map) */
@@ -43,6 +45,9 @@ export type Aim = PointOrder | SkillKey;
 export const aim = signal<Aim | null>(null);
 /** the hero's learn page is open: the skill keys learn instead of cast */
 export const learnMenu = signal(false);
+/** A forge action waiting for an inventory slot click (hero-card.ts forge buttons), or ''. */
+export type ForgeAct = '' | 'salvage' | 'gearUp' | 'reroll';
+export const forgeMode = signal<ForgeAct>('');
 /** box select rectangle in screen px while dragging, else null */
 export const selBox = signal<{ x: number; y: number; w: number; h: number } | null>(null);
 /** touch placement confirm bar: null hidden; n = buildable footprints of a dragged line or row, -1 for one building */

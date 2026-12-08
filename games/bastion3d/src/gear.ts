@@ -1,20 +1,32 @@
 // Gear instances (data/affixes.ts, data/quality.ts): rolling a dropped item, its stats, its name and price. No DOM.
 import type { Rng } from '@wc3dev/core';
 import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, GEAR_KEYS, type GearKey, KIND_POOL } from './data/affixes.ts';
+import { UPGRADE } from './data/forge.ts';
+import { LEGEND, LEGEND_KEYS, type LegendKey } from './data/legend.ts';
 import { LOOT } from './data/loot.ts';
-import { QUALITY } from './data/quality.ts';
+import { Q, QUALITY } from './data/quality.ts';
+import { SET_KEYS, SETS, type SetKey } from './data/sets.ts';
 
 /** A rolled affix: its key and value (rate: fraction off the seconds per shot). */
 interface Affix {
   k: AffixKey;
   v: number;
 }
-/** A dropped item: base, quality (QUALITY index), item level, affixes (the main one first). Plain data (saved). */
+/** A dropped item: base, quality (QUALITY index), item level, affixes (the main one first), an orange item's legend.
+ *  Plain data (saved). */
 export interface Gear {
   base: GearKey;
   q: number;
   lv: number;
   aff: Affix[];
+  leg?: LegendKey;
+  /** a set piece: its set and piece index (data/sets.ts) */
+  set?: SetKey;
+  piece?: number;
+  /** forge upgrade level, 1 to UPGRADE.max (data/forge.ts) */
+  up?: number;
+  /** a vault heirloom: the item level it grows back to (legacy-gear.ts) */
+  heir?: number;
 }
 
 /** The rolled value of affix k on an item of level lv and quality q; `roll` in [0, 1) picks within the spread. */
@@ -29,9 +41,27 @@ function pick<T>(list: readonly T[], r: Rng): T {
   return list[Math.floor(r() * list.length)] as T;
 }
 
-/** Rolls an item of quality q and level lv from stream r: a base, its main affix, then distinct random ones. */
+/** Rolls an item of quality q and level lv from stream r: a base (an orange item: a legend and its base), its main
+ *  affix, then distinct random ones. */
 export function rollGear(q: number, lv: number, r: Rng): Gear {
-  const base = pick(GEAR_KEYS, r);
+  const leg = q === Q.orange ? pick(LEGEND_KEYS, r) : undefined;
+  const g = rollOn(leg ? LEGEND[leg].base : pick(GEAR_KEYS, r), q, lv, r);
+  if (leg) g.leg = leg;
+  return g;
+}
+
+/** Rolls a set piece of item level lv from stream r: a set, a piece, then a purple item on the piece's base. */
+export function rollSetPiece(lv: number, r: Rng): Gear {
+  const set = pick(SET_KEYS, r);
+  const piece = Math.floor(r() * SETS[set].pieces.length);
+  const g = rollOn(SETS[set].pieces[piece].base, Q.purple, lv, r);
+  g.set = set;
+  g.piece = piece;
+  return g;
+}
+
+/** An item on `base`: its main affix, then distinct random ones. */
+function rollOn(base: GearKey, q: number, lv: number, r: Rng): Gear {
   const g = GEAR[base];
   const main = pick(g.main, r);
   const aff: Affix[] = [{ k: main, v: affixValue(main, lv, q, r()) }];
@@ -56,13 +86,15 @@ export interface GearStats {
   evade: number;
 }
 
-/** g's affixes as one stat bonus. */
+/** g's affixes as one stat bonus; forge upgrades raise the main one. */
 export function gearStats(g: Gear): GearStats {
   const b: GearStats = { hp: 0, dmg: 0, range: 0, spd: 0, rate: 1, armor: 0, crit: 0, critMul: 0, evade: 0 };
-  for (const a of g.aff) {
-    if (a.k === 'rate') b.rate *= 1 - a.v;
-    else b[a.k] += a.v;
-  }
+  const up = 1 + UPGRADE.step * (g.up ?? 0);
+  g.aff.forEach((a, i) => {
+    const v = i === 0 ? a.v * up : a.v;
+    if (a.k === 'rate') b.rate *= 1 - v;
+    else b[a.k] += v;
+  });
   return b;
 }
 
@@ -73,7 +105,12 @@ export function gearSell(g: Gear): number {
   return Math.round(QUALITY[g.q].sell * (LOOT.sellLvBase + LOOT.sellLvStep * g.lv));
 }
 
-/** Shown name: quality, base, item level. */
+/** Shown name: quality and base (a legend or set piece: its name), forge upgrade, item level. */
 export function gearName(g: Gear): string {
-  return `${QUALITY[g.q].grade}${GEAR[g.base].name}（${g.lv} 级）`;
+  const name = g.leg
+    ? LEGEND[g.leg].name
+    : g.set
+      ? SETS[g.set].pieces[g.piece ?? 0].name
+      : `${QUALITY[g.q].grade}${GEAR[g.base].name}`;
+  return `${name}${g.up ? ` +${g.up}` : ''}（${g.lv} 级）`;
 }

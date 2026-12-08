@@ -3,6 +3,7 @@ import { setInstance, showInstances } from '@wc3dev/render';
 import { float, sin, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { QUALITY } from './data/quality.ts';
+import { SET_DROP } from './data/sets.ts';
 import { LOOT_VIEW as V } from './data/view.ts';
 import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
@@ -43,12 +44,13 @@ export function lootView(): void {
   for (const d of G.loot.drops) {
     if (ng >= V.max) break;
     const q = QUALITY[d.gear.q];
+    const c = d.gear.set ? SET_DROP.beam : q.beam;
     const y = groundY(d.x, d.z);
     setInstance(gems, ng, d.x, y + V.gemY + Math.sin(t * 2 + d.id) * V.bob, d.z, t * V.spin + d.id);
-    gems.instanceColor?.setXYZ(ng++, q.beam[0], q.beam[1], q.beam[2]);
+    gems.instanceColor?.setXYZ(ng++, c[0], c[1], c[2]);
     if (q.beamH <= 0 || !lootBeamShown(d.gear.q)) continue;
     setInstance(beams, nb, d.x, y, d.z, 0, 1, q.beamH, 1);
-    beams.instanceColor?.setXYZ(nb++, q.beam[0], q.beam[1], q.beam[2]);
+    beams.instanceColor?.setXYZ(nb++, c[0], c[1], c[2]);
   }
   showInstances(gems, ng);
   showInstances(beams, nb);

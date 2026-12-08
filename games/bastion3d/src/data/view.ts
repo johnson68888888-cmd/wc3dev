@@ -17,6 +17,9 @@ export const ZOMBIE_VIEW = {
   barT: 4,
   barY: [2, 2, 2.3],
   barW: [0.7, 0.7, 1.1],
+  /** a hit zombie glows `flash` (emissive, bloom) fading out over `flashT` s */
+  flash: [0.24, 0.17, 0.11],
+  flashT: 0.16,
 } as const;
 /** Corpses start sinking `after` s into the death animation: crowd figures (GPU pose) at `crowd` m/s, fat zombies at
  *  `fat` m/s. The sim removes them later (ZOMBIE.corpseT). */

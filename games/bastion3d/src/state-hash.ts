@@ -1,6 +1,8 @@
 // Hash of the whole simulation state: replay / determinism / save tests compare it.
 import { createHasher, type Hasher } from '@wc3dev/core';
 import { BLD } from './buildings.ts';
+import { MAT_KEYS } from './data/forge.ts';
+import { TREE_KEYS } from './data/legacy.ts';
 import { SKILL_KEYS } from './data/skills.ts';
 import { G } from './game-state.ts';
 import type { Gear } from './gear.ts';
@@ -28,13 +30,15 @@ const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd'] as const;
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep'] as const;
 const G_NUMS = ['step', 'gold', 'wood', 'wave', 'nextWave', 'kills', 'deaths', 'infected', 'bossId'] as const;
 
-/** The hero's progress: level, xp, skills, cooldowns, talents, flare patches. */
+/** The hero's progress: level, xp, skills, cooldowns, talents, flare patches, embers, ward, items. */
 function heroHash(h: Hasher): void {
   const g = G.hero;
   h.num(g.level).num(g.xp);
   for (const k of SKILL_KEYS) h.num(g.skills[k]).num(g.cd[k]);
   for (const t of g.talents) h.num(t);
   for (const zn of g.zones) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
+  for (const zn of g.embers) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
+  h.num(g.ward).num(g.guard ? 1 : 0);
   for (const it of g.items) {
     if (typeof it === 'object' && it) gearHash(h, it);
     else h.str(it ?? '');
@@ -42,7 +46,14 @@ function heroHash(h: Hasher): void {
 }
 
 function gearHash(h: Hasher, g: Gear): void {
-  h.str(g.base).num(g.q).num(g.lv);
+  h.str(g.base)
+    .num(g.q)
+    .num(g.lv)
+    .str(g.leg ?? '')
+    .str(g.set ?? '')
+    .num(g.piece ?? -1)
+    .num(g.up ?? 0)
+    .num(g.heir ?? 0);
   for (const a of g.aff) h.str(a.k).num(a.v);
 }
 
@@ -68,9 +79,17 @@ function campHash(h: Hasher): void {
   for (const c of G.camps) h.num(c.left);
 }
 
+/** Forge materials and what the legacy start command brought. */
+function metaHash(h: Hasher): void {
+  for (const k of MAT_KEYS) h.num(G.mats[k]);
+  h.num(G.legacy ? 1 : 0);
+  for (const k of TREE_KEYS) h.num(G.tree[k] ?? 0);
+}
+
 export function stateHash(): string {
   const h = createHasher();
   for (const k of G_NUMS) h.num(G[k]);
+  metaHash(h);
   for (const s of rngStates()) h.num(s);
   heroHash(h);
   campHash(h);
