@@ -5,6 +5,7 @@ import { ANIM } from './anim-mode.ts';
 import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
 import { blowOn } from './combat-stats.ts';
+import { BURN_PANIC } from './data/burn-panic.ts';
 import { NIGHT } from './data/night.ts';
 import { SKILL } from './data/skills.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
@@ -98,7 +99,10 @@ function activeStep(i: number, dt: number, T: ZombieType): void {
   zStatusRun(i, dt);
   // stunned: stands (walk brakes it), attacks nothing, still pushed by the crowd
   if (stunned) steer.idle = true;
-  else seek(i, dt, T);
+  else {
+    seek(i, dt, T);
+    if (Z.burn[i] > 0) panic(i);
+  }
   if (!stunned && (steer.atkB || steer.atkU)) attack(i, dt, T);
   else walk(i, dt, T);
   move(i, dt, T);
@@ -132,6 +136,19 @@ function guardHome(i: number): boolean {
     ST[1] = GUARD.dz;
   }
   return true;
+}
+
+/** A burning zombie's steer heading is turned by a jitter hashed from (id, time slot): stateless, no RNG draw. A
+ *  target already in reach still gets attacked (seek set it); only the walk direction is shaken. */
+function panic(i: number): void {
+  const h0 = Math.imul((i + 1) ^ Math.imul(Math.floor(G.time / BURN_PANIC.period) + 1, 0x9e3779b1), 0x85ebca6b);
+  const h = h0 ^ (h0 >>> 13);
+  const a = (((h >>> 0) / 4294967296) * 2 - 1) * BURN_PANIC.maxTurn;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const x = ST[0];
+  ST[0] = x * c - ST[1] * s;
+  ST[1] = x * s + ST[1] * c;
 }
 
 function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): void {
@@ -210,7 +227,7 @@ function walk(i: number, dt: number, T: ZombieType): void {
   if (Z.mode[i] === ATTACK) Z.mt[i] = 0;
   Z.mode[i] = steer.idle ? IDLE : MOVE;
   zombieSlope(i, ST);
-  const sp = steer.idle ? 0 : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * ST[2];
+  const sp = steer.idle ? 0 : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * ST[2] * (Z.burn[i] > 0 ? BURN_PANIC.spdMul : 1);
   const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (ST[0] * sp - Z.vx[i]) * a;
   Z.vz[i] += (ST[1] * sp - Z.vz[i]) * a;
