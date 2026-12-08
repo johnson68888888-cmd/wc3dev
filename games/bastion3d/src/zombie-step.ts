@@ -5,6 +5,7 @@ import { ANIM } from './anim-mode.ts';
 import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
 import { blowOn } from './combat-stats.ts';
+import { pileBegin, pileSpeed } from './corpse-pile.ts';
 import { NIGHT } from './data/night.ts';
 import { SKILL } from './data/skills.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
@@ -16,7 +17,7 @@ import { zombieSlope } from './slope-speed.ts';
 import { SOL, type Soldier } from './units.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
 import { ZRANK_SPD, zBldPow, zPow } from './zombie-power.ts';
-import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
+import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zWake } from './zombies.ts';
 
 // module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
 const { attack: ATTACK, idle: IDLE, move: MOVE } = ANIM;
@@ -35,15 +36,11 @@ let spdK = 1;
 
 /** Advances every zombie by dt; refreshes ZS counts and removes finished corpses. */
 export function zUpdate(dt: number): void {
-  stepStart();
+  stepStart(dt);
   for (let i = Z.n - 1; i >= 0; i--) {
     const st = Z.state[i];
     const type = Z.type[i];
-    if (st === DYING) {
-      Z.mt[i] += dt;
-      if (Z.mt[i] > (type === BOSS ? ZOMBIE.bossCorpseT : ZOMBIE.corpseT)) zRemove(i);
-      continue;
-    }
+    if (st === DYING) continue;
     ZS.live++;
     ZS.byType[type]++;
     if (st === DORMANT) {
@@ -57,8 +54,9 @@ export function zUpdate(dt: number): void {
   }
 }
 
-/** Clears the ZS counts and reads this step's speed factor. */
-function stepStart(): void {
+/** Ages corpses (corpse-pile.ts), clears the ZS counts and reads this step's speed factor. */
+function stepStart(dt: number): void {
+  pileBegin(dt);
   ZS.live = 0;
   ZS.active = 0;
   ZS.dormant = 0;
@@ -212,7 +210,9 @@ function walk(i: number, dt: number, T: ZombieType): void {
   if (Z.mode[i] === ATTACK) Z.mt[i] = 0;
   Z.mode[i] = steer.idle ? IDLE : MOVE;
   zombieSlope(i, ST);
-  const sp = steer.idle ? 0 : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * ST[2] * RANK_SPD[Z.rank[i]];
+  const sp = steer.idle
+    ? 0
+    : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * ST[2] * RANK_SPD[Z.rank[i]] * pileSpeed(i);
   const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (ST[0] * sp - Z.vx[i]) * a;
   Z.vz[i] += (ST[1] * sp - Z.vz[i]) * a;
