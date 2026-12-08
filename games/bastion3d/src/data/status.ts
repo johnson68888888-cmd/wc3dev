@@ -38,6 +38,8 @@ export const BURN = {
   treeLight: 0.1,
   /** Heat a burning zombie adds to a flammable building beside it per burn tick, × flammable × weather fireHeat. */
   bldHeat: 0.25,
+  /** Odds per BURN.tick that a not-burning zombie standing on a burning free ground cell catches fire. */
+  walk: 0.5,
   douse: -0.6,
   rainDouse: -0.15,
 } as const;
