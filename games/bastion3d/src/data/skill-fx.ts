@@ -17,6 +17,8 @@ export const PIERCE_FX = {
   dust: [2, 0.8, 0.5, 0.6],
   endFlash: [1, 22],
   endRing: 2.4,
+  /** camera shake at the end of the line when it is in view */
+  endShake: 0.12,
 } as const;
 
 /** Fire rain: `rate` meteors / s per zone of radius 4 (× area), falling from `height` m at `speed` m/s, slanted by
@@ -39,6 +41,8 @@ export const FLARE_FX = {
   flashOdds: 0.18,
   flash: [0.8, 9],
   ring: 1.2,
+  /** camera shake per impact in view (they overlap into a rumble) */
+  shake: 0.035,
   ground: { pool: 6, y: 0.12, hot: [2.0, 0.55, 0.08], deep: [0.5, 0.07, 0.01], fadeIn: 0.08, fadeOut: 0.82 },
   flames: 9,
   flameS: [0.9, 1.8],

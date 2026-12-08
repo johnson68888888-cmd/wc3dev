@@ -83,7 +83,7 @@ export const EVENT_FX = {
   pierceTrail: { sparks: [1.2, 4, 2.5] },
   pierceCast: { flash: [1.4, 20], thump: 0.2 },
   /** shock ring × the patch radius */
-  flareCast: { flash: [3, 35], sparks: [3, 30, 4], shock: [1, true], thump: 0.3 },
+  flareCast: { flash: [3, 35], sparks: [3, 30, 4], shock: [1, true], thump: 0.3, shake: 0.15, seenR: 4 },
   flareBurn: { sparks: [0.2, 6, 2.5], dust: [2, 0.6, 0.6] },
   /** shock ring × the burst radius */
   dawnCast: {
