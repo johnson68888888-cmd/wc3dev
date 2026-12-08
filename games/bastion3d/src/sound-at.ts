@@ -4,11 +4,12 @@ import { CAM } from './camera.ts';
 import { EVENT_PICK } from './data/event-fx.ts';
 import { SOUND_SPATIAL } from './data/view.ts';
 import { Snd } from './sound.ts';
+import { soundReach } from './sound-block.ts';
 import { spotAt } from './spot.ts';
 
 /** Plays what `play` starts (Snd calls) as if it came from ground point (x, z). */
 export function sndAt(x: number, z: number, play: () => void): void {
-  Snd.at(spotAt(x, z, CAM.tx, CAM.tz, CAM.yaw, SOUND_SPATIAL.range), play);
+  Snd.at(spotAt(x, z, CAM.tx, CAM.tz, CAM.yaw, SOUND_SPATIAL.range * soundReach(x, z, CAM.tx, CAM.tz)), play);
 }
 
 // Per-event sounds below hand `Snd.at` a module-level function (arguments in module vars), so no closure per event.
