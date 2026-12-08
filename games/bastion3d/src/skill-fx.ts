@@ -1,13 +1,14 @@
 // Hero skill effects: the pierce bolt and its trail, fire rain (meteors, impacts, burning ground, flames), dawn burst.
 import { hypot } from '@wc3dev/core';
 import { FxInstances, type FxShot, jet } from '@wc3dev/render';
-import { camShake, inView } from './camera.ts';
+import { camShake } from './camera.ts';
 import { DAWN_FX, FLARE_FX, PIERCE_FX } from './data/skill-fx.ts';
 import { SKILL } from './data/skills.ts';
 import { pushFlame } from './flames.ts';
 import { fxFlash, fxShock, onFxStep } from './fx.ts';
 import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
+import { inView } from './in-view.ts';
 import { FX, fxDust, fxSparks, R } from './particles.ts';
 import { scene } from './render.ts';
 import {

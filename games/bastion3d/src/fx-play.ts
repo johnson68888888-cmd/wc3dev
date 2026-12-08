@@ -1,8 +1,9 @@
 // Plays an effect recipe (data/event-fx.ts) at a point: particles, flash, shock ring, sound, camera shake. View only.
-import { camShake, inView } from './camera.ts';
+import { camShake } from './camera.ts';
 import type { FxRecipe } from './data/event-fx.ts';
 import { fxCrack, fxDebris, fxFlash, fxShock } from './fx.ts';
 import { groundY } from './heights.ts';
+import { inView } from './in-view.ts';
 import { fxBlood, fxDust, fxEmbers, fxSmoke, fxSparks } from './particles.ts';
 import { Snd } from './sound.ts';
 
