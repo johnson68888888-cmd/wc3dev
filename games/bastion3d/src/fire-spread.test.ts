@@ -156,12 +156,12 @@ test('every map size has a cell count divisible by 4 (fire scan reads gFire as 3
 
 /** Outcomes of the scan with the word skip, the sim wind and embers, same seed.
  *  Hashes repinned when stateHash began covering rubble, qt, rally, corpse fields and the wave queue (W-240), and G.wet
- *  (W-264), then gCut, gBlock, ecoT, time and sawmill trees (W-275). */
+ *  (W-264), then gCut, gBlock, ecoT, time and sawmill trees (W-275), and wind-driven smoke (W-299). */
 const GOLD = [
   '0/0/7/7/938eada4',
-  '15/3/2973072993/18421348/f588d0db',
-  '23/0/2351909512/7/5847d53e',
-  '15/1/2851089562/36120/34139cd1',
+  '15/3/2973072993/18421348/2eb0b5de',
+  '23/0/2351909512/7/858cbc51',
+  '15/1/2851089562/36120/02696230',
 ];
 
 test('burning cells at word edges, row ends and the last cells spread and fell as pinned', () => {

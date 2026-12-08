@@ -94,8 +94,8 @@ function rasterize(): void {
   masked = SMK.n > 0;
 }
 
-/** Per step: clouds drift downwind, grow and age (dead ones swap out); each time the clock crosses a multiple of the tick the
- *  burning sources emit and the sight mask is rebuilt. */
+/** Per step: clouds drift downwind, grow and age (dead ones swap out); each time the clock crosses a multiple of the
+ *  tick the burning sources emit and the sight mask is rebuilt. */
 export function smokeStep(dt: number): void {
   const w = windAt(G.time);
   const step = SMOKE_SIM.drift * w.amp * dt;
