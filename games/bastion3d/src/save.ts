@@ -28,6 +28,7 @@ import { heroDef } from './hero.ts';
 import { P, type ProjSave } from './projectiles.ts';
 import { RUN, runReset } from './run-stats.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
+import { crushLoad, crushSave, type Fall } from './tree-crush.ts';
 import { type SmokeSave, smokeLoad, smokeSave } from './smoke.ts';
 import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.ts';
@@ -47,8 +48,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // income by source in RUN; 30: fog of war (vis, map spec fog); 31: skill autocast toggles (g.hero.auto); 32: garrison
 // (building garN / gar* columns, soldier enter); 33: zombie burn status (burn / burnFull columns, burn rng stream);
 // 34: sawmill tree stock (grid.cut); 35: fire cells (grid.fire), the fire rng stream; 36: smoke clouds; 37: building
-// heat
-export const SAVE_VERSION = 37;
+// heat; 38: pending tree falls (crush)
+export const SAVE_VERSION = 38;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -69,6 +70,7 @@ export interface Save {
   grid: { block: Uint8Array; bld: Int32Array; claim: Int32Array; cut: Uint16Array; fire: Uint8Array; terr: Uint8Array };
   vis: VisionSave;
   smoke: SmokeSave;
+  crush: Fall[];
 }
 
 /** Snapshot of the current game (between steps). */
@@ -87,6 +89,7 @@ export function saveGame(): Save {
     grid: { block: gBlock, bld: gBld, claim: gClaim, cut: gCut, fire: gFire, terr: terrData },
     vis: visionSave(),
     smoke: smokeSave(),
+    crush: crushSave(),
   });
   return { ...rest, z: { ...Z.save(), nextId: Z_IDS.next }, projs: P.save() };
 }
@@ -126,6 +129,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   dropTrees(felled);
   terrData.set(s.grid.terr);
   smokeLoad(s.smoke);
+  crushLoad(s.crush);
   visionLoad(s.vis);
   detectUpdate();
   LAYOUT.ver++;

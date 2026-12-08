@@ -13,6 +13,7 @@ import { gFire } from './grid.ts';
 import { RUN } from './run-stats.ts';
 import { rngStates } from './sim-rng.ts';
 import { SMK } from './smoke.ts';
+import { crushHash } from './tree-crush.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
 
@@ -129,6 +130,7 @@ export function stateHash(): string {
   lootHash(h);
   h.arr(gFire);
   smokeHash(h);
+  crushHash(h);
   h.num(Z.n);
   for (const c of Z_COLS) h.arr(Z[c], Z.n);
   soldiersHash(h);

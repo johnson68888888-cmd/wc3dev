@@ -5,6 +5,8 @@ import { BOSS_DEF as D, FELL, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { CELL, cellX, cellZ, fellTree, gBlock, type Tree, trees } from './grid.ts';
+import { loadGame, saveGame } from './save.ts';
+import { stateHash } from './state-hash.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { crushStep, trampleTrees } from './tree-crush.ts';
 import { uSpawn } from './units.ts';
@@ -82,4 +84,37 @@ test('the walking boss fells trees in its path through the sim', () => {
   BOSS.t = 0;
   runSim(0.5);
   expect(gBlock[t.c]).not.toBe(CELL.tree);
+});
+
+test('pending falls ride in the save: loading replaces other falls, and the saved one lands like in the unsaved run', () => {
+  const t = cellOf(trees[trees.length >> 1]);
+  clearAround(t);
+  const bx = t.x - 1.5;
+  const mkWalker = (): number => {
+    const w = zSpawn(ZTYPE.walker, t.x + FELL.reach * 0.5, t.z, true);
+    zIndex();
+    return w;
+  };
+  trampleTrees(bx, t.z);
+  crushStep(FELL.dur / 2);
+  const save = saveGame();
+  const hashSaved = stateHash();
+  // unsaved run: the saved fall lands on a walker under the line
+  let w = mkWalker();
+  const hpBefore = Z.hp[w];
+  crushStep(FELL.dur);
+  const hpLanded = Z.hp[w];
+  expect(hpLanded).toBeLessThan(hpBefore);
+  const hashLanded = stateHash();
+  // loaded game after a different fall started elsewhere: only the saved fall remains
+  freshGame(true);
+  const other = cellOf(trees[0]);
+  trampleTrees(other.x - 1.5, other.z);
+  loadGame(save);
+  expect(stateHash()).toBe(hashSaved);
+  w = mkWalker();
+  expect(Z.hp[w]).toBe(hpBefore);
+  crushStep(FELL.dur);
+  expect(Z.hp[w]).toBe(hpLanded);
+  expect(stateHash()).toBe(hashLanded);
 });
