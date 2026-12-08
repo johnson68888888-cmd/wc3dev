@@ -6,9 +6,11 @@ export function armySoldiers(): Soldier[] {
   return SOL.filter((s) => s.alive && !s.dying);
 }
 
-/** Soldiers standing around: order 'stop' with no target and no path to walk (the hero is never idle-picked). */
+/** Soldiers standing around: order 'stop' with no target, no path to walk and nothing queued (never the hero). */
 export function idleSoldiers(): Soldier[] {
-  return SOL.filter((s) => s.alive && !s.dying && s.order.kind === 'stop' && s.tid === -1 && !s.path && !s.def.hero);
+  return SOL.filter(
+    (s) => s.alive && !s.dying && s.order.kind === 'stop' && s.tid === -1 && !s.path && !s.qn && !s.def.hero,
+  );
 }
 
 /** The next idle soldier after `after` in slot order (wrapping), or undefined when none is idle. */

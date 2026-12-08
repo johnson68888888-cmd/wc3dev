@@ -16,7 +16,8 @@ import {
   nextIdle,
 } from './selection-quick.ts';
 import { freshGame, withHero } from './test-fixtures.ts';
-import { SOL, uHalt, uOrder, uSpawn } from './units.ts';
+import { uHalt, uOrder } from './unit-orders.ts';
+import { SOL, uSpawn } from './units.ts';
 import { zSpawn } from './zombies.ts';
 
 beforeEach(() => {
@@ -67,6 +68,11 @@ test('selectIdle cycles through idle soldiers in slot order and wraps', () => {
   expect(nextIdle(c)).toBe(a);
   uOrder([b], 'move', 30, 30);
   expect(nextIdle(a)).toBe(c);
+  uOrder([c], 'move', 30, 30);
+  uHalt([c], 'stop');
+  c.qn = 1;
+  expect(idleSoldiers()).not.toContain(c);
+  c.qn = 0;
   uHalt([b], 'stop');
   expect(idleSoldiers()).toContain(b);
   uOrder([a, b, c], 'move', 30, 30);
