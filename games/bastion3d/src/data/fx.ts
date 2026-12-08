@@ -90,3 +90,19 @@ export const IMPACT = {
   debris: { max: 120, y: 0.3, s0: 0.4, s1: 2, life: 5 },
   decal: { max: 900, y: 0.03, fadeIn: 0.25, fadeOut: [60, 90], dark: 0.6, alpha: 0.85, aspect: [0.8, 1.2] },
 } as const;
+
+/** Rubble heaps left by a destroyed building (rubble-view.ts): `max` rocks pooled, `perM` rocks per m of heap size
+ *  (at least `min`) scattered within size × `spread`, each size × s0..s1 wide; they last `life` s, sink by `sink` ×
+ *  their
+ *  size and shrink away over the last `fade` of it. */
+export const RUBBLE = {
+  max: 300,
+  perM: 2,
+  min: 4,
+  spread: 0.45,
+  s0: 0.12,
+  s1: 0.28,
+  life: 45,
+  sink: 0.8,
+  fade: 0.25,
+} as const;

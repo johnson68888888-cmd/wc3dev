@@ -16,11 +16,12 @@ vi.mock('./fx.ts', () => ({
   fxFlash: () => calls.push('flash'),
   fxShock: () => calls.push('shock'),
 }));
+vi.mock('./rubble-view.ts', () => ({ fxRubble: () => calls.push('rubble') }));
 vi.mock('./in-view.ts', () => ({ inView: () => seen }));
 vi.mock('./heights.ts', () => ({ groundY: () => 0 }));
 vi.mock('./camera.ts', () => ({ CAM: { tx: 0, tz: 0, yaw: 0 }, camShake: () => calls.push('shake') }));
 vi.mock('./sound.ts', () => ({
-  Snd: { at: (_s: unknown, p: () => void) => p(), thump: () => calls.push('thump') },
+  Snd: { at: (_s: unknown, p: () => void) => p(), thump: () => calls.push('thump'), crash: () => calls.push('crash') },
 }));
 
 const { play } = await import('./fx-play.ts');
@@ -46,5 +47,14 @@ describe('play', () => {
     calls.length = 0;
     play(EVENT_FX.fatDie, 0, 0, 0);
     expect(calls).toEqual(['blood', 'dust', 'thump']);
+  });
+
+  it('leaves a rubble heap only for recipes that have one', () => {
+    seen = true;
+    play(EVENT_FX.ruin, 0, 0, 0, 3);
+    expect(calls).toContain('rubble');
+    calls.length = 0;
+    play(EVENT_FX.zombieDie, 0, 0, 0);
+    expect(calls).not.toContain('rubble');
   });
 });
