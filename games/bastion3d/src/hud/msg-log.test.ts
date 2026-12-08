@@ -7,12 +7,13 @@ import { G } from '../game-state.ts';
 // env.ts reads location.hash and matchMedia (Node has neither)
 vi.stubGlobal('location', { hash: '' });
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
-const { logAt, logTime, msg, msgLogClear, msgLogSize, msgs } = await import('./state.ts');
+const { logAt, logTime, msg, msgLogClear, msgLogSize } = await import('./state.ts');
+const { toastClear, toasts } = await import('./toast.ts');
 
 beforeEach(() => {
   vi.useFakeTimers();
   msgLogClear();
-  msgs.value = [];
+  toastClear();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -36,9 +37,9 @@ test('an entry keeps its class, game time and position', () => {
 
 test('messages survive fading from the live line', () => {
   msg('金币不足', 'warn');
-  expect(msgs.value.length).toBe(1);
-  vi.advanceTimersByTime(HUD.msgShowMs + HUD.msgFadeMs + 1);
-  expect(msgs.value.length).toBe(0);
+  expect(toasts.value.length).toBe(1);
+  vi.advanceTimersByTime(HUD.toastTtlMs.warn + HUD.toastFadeMs + 5);
+  expect(toasts.value.length).toBe(0);
   expect(texts()).toEqual(['金币不足']);
 });
 

@@ -205,20 +205,20 @@ export const CAMERA = {
 export const SHADOW_BOX = { perDist: 0.95, min: 22, max: 80, step: 2 } as const;
 /** Camera shake (core createShake): decay 1/s, noise speed 1/s, offset m per unit amplitude. */
 export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
-/** HUD: live parts re-render every `refreshS` s; the minimap canvas is `miniPx` square; at most `msgMax` messages,
- *  each shown `msgShowMs` then fading for `msgFadeMs`, the deny sound of one refusal reason not repeating within
- *  `errSoundMs`, and the last `msgLogMax` kept in the message log; tooltips sit `tipGap` px from their element and
- *  the screen edges or `tipCursor` px from the pointer, show after hovering `tipDelayMs` (at once within `tipWarmMs`
- *  of the last one hiding) or a touch held `tipHoldMs`; a group key pressed twice within `groupJumpMs` moves the
- *  camera to the group.
+/** HUD: live parts re-render every `refreshS` s; the minimap canvas is `miniPx` square; at most `toastMax` toasts,
+ *  each shown `toastTtlMs[severity]` then fading for `toastFadeMs`, the deny sound of one refusal reason not
+ *  repeating within `errSoundMs`, and the last `msgLogMax` kept in the message log; tooltips sit `tipGap` px from
+ *  their element and the screen edges or `tipCursor` px from the pointer, show after hovering `tipDelayMs` (at
+ *  once within `tipWarmMs` of the last one hiding) or a touch held `tipHoldMs`; a group key pressed twice within
+ *  `groupJumpMs` moves the camera to the group.
  *  `miniPx` must agree with the stylesheet (hud/layout.test.ts). */
 export const HUD = {
   refreshS: 0.15,
   miniPx: 176,
-  msgMax: 4,
+  toastMax: 3,
   msgLogMax: 50,
-  msgShowMs: 4500,
-  msgFadeMs: 700,
+  toastTtlMs: { info: 3500, good: 3500, warn: 4500, bad: 6000 },
+  toastFadeMs: 700,
   errSoundMs: 600,
   tipGap: 8,
   tipCursor: 18,

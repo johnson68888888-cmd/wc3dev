@@ -1,20 +1,8 @@
-// Small HUD pieces: messages, boss bar, loot banner, box select rectangle, touch placement confirm bar.
+// Small HUD pieces: boss bar, loot banner, box select rectangle, touch placement confirm bar.
 import type { JSX } from 'preact';
 import { cancelPlace, commitPlace, place } from '../place.ts';
 import { focusGame } from './actions.ts';
-import { bossHp, bossShown, lootBanner, msgs, refresh, selBox, touchConfirm } from './state.ts';
-
-export function Messages(): JSX.Element {
-  return (
-    <div id="msgs" class="hud">
-      {msgs.value.map((m) => (
-        <div key={m.id} class={`msg ${m.cls}`} style={m.fading ? { opacity: 0 } : undefined}>
-          {m.text}
-        </div>
-      ))}
-    </div>
-  );
-}
+import { bossHp, bossShown, lootBanner, refresh, selBox, touchConfirm } from './state.ts';
 
 export function BossBar(): JSX.Element {
   return (

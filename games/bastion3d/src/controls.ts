@@ -14,6 +14,7 @@ import { heroKindDef } from './game-state.ts';
 import { HALF } from './grid.ts';
 import { castCheck } from './hero-skills.ts';
 import {
+  announceSpeed,
   callWave,
   camBookmark,
   camHome,
@@ -29,7 +30,6 @@ import {
   selectAllSoldiers,
   selectHero,
   selectIdle,
-  setSpeed,
   storeGroup,
   takeAim,
   trainSelected,
@@ -153,7 +153,7 @@ function pinch(g: Gesture): void {
 }
 
 function togglePause(): void {
-  setSpeed(SESSION.speed === 0 ? PREFS.speed : 0);
+  announceSpeed(SESSION.speed === 0 ? PREFS.speed : 0);
 }
 
 /** A digit recalls its control group (Shift: adds the selection) unless it picks a building (see data/bindings.ts). */
@@ -203,8 +203,8 @@ input.on({
   upgrade: live(upgradeSelected),
   callWave: live(callWave),
   pause: live(togglePause),
-  speedUp: live(() => setSpeed(stepSpeed(PREFS.speed, 1))),
-  speedDown: live(() => setSpeed(stepSpeed(PREFS.speed, -1))),
+  speedUp: live(() => announceSpeed(stepSpeed(PREFS.speed, 1))),
+  speedDown: live(() => announceSpeed(stepSpeed(PREFS.speed, -1))),
   quickSave: live(() => void quickSave()),
   quickLoad: () => void quickLoad(),
   home: live(camHome),

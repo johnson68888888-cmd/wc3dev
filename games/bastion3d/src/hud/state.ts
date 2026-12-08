@@ -8,6 +8,7 @@ import { HUD } from '../data/view.ts';
 import { TEST } from '../env.ts';
 import { G } from '../game-state.ts';
 import type { IconProps } from './icons/icon.tsx';
+import { toast } from './toast.ts';
 
 /** Bumped a few times a second and after UI actions: components reading live game objects re-render. */
 export const tick = signal(0);
@@ -62,12 +63,11 @@ export const selBox = signal<{ x: number; y: number; w: number; h: number } | nu
 export const touchConfirm = signal<{ ok: boolean; n: number } | null>(null);
 
 /** A message: cls '' | 'good' | 'warn' | 'bad'; x, z: where it happened (an attack alert), t: game time it was said. */
-export type Msg = { id: number; text: string; cls: string; fading: boolean; t: number; x?: number; z?: number };
-export const msgs = signal<readonly Msg[]>([]);
+export type Msg = { id: number; text: string; cls: string; t: number; x?: number; z?: number };
 let msgId = 0;
 
 /** The last HUD.msgLogMax messages, oldest first once read with logAt; a ring whose slots are reused. Bumped on
- *  each add (and clear): the log panel reads it. Messages stay here after they fade from the live line. */
+ *  each add (and clear): the log panel reads it. Messages stay here after their toast is gone. */
 const ring: Msg[] = [];
 let ringHead = 0;
 export const msgLogVersion = signal(0);
@@ -101,20 +101,12 @@ function logMsg(m: Msg): void {
   msgLogVersion.value++;
 }
 
-/** Message line under the top bar; cls '' | 'good' | 'warn'; `at`: world position, so the log can jump the camera
- *  there. Plain messages are muted in #test mode. */
+/** A short message: logged (with `at`, a world position the log can jump the camera to) and toasted. Plain messages
+ *  are muted in #test mode. */
 export function msg(text: string, cls = '', at?: { x: number; z: number }): void {
   if (TEST && !cls) return;
-  const id = msgId++;
-  const m: Msg = { id, text, cls, fading: false, t: G.time, x: at?.x, z: at?.z };
-  logMsg(m);
-  msgs.value = [...msgs.value, m].slice(-HUD.msgMax);
-  setTimeout(() => {
-    msgs.value = msgs.value.map((v) => (v.id === id ? { ...v, fading: true } : v));
-    setTimeout(() => {
-      msgs.value = msgs.value.filter((v) => v.id !== id);
-    }, HUD.msgFadeMs);
-  }, HUD.msgShowMs);
+  logMsg({ id: msgId++, text, cls, t: G.time, x: at?.x, z: at?.z });
+  toast(text, cls);
 }
 
 /** What a tip line says, for its colour: base stat, affix, set (on: piece carried / bonus active), legendary or

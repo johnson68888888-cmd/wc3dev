@@ -23,7 +23,7 @@ import { Snd } from '../sound.ts';
 import type { Soldier } from '../units.ts';
 import { Z } from '../zombies.ts';
 import { refuse } from './deny.ts';
-import { type Aim, aim, buildMenu, type ForgeAct, refresh, SESSION } from './state.ts';
+import { type Aim, aim, buildMenu, type ForgeAct, msg, refresh, SESSION } from './state.ts';
 
 /** Keyboard focus back to the battlefield after a HUD click, so hotkeys keep working. */
 export function focusGame(): void {
@@ -41,6 +41,12 @@ export function setSpeed(s: number): void {
   SESSION.speed = s;
   if (s > 0) setPref('speed', s);
   refresh();
+}
+
+/** A hotkey speed change: the top bar is often out of mind, so a toast says it. */
+export function announceSpeed(s: number): void {
+  setSpeed(s);
+  msg(s === 0 ? '已暂停' : `速度 ×${s}`);
 }
 
 export function toggleSound(): void {
