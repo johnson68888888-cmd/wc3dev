@@ -5,12 +5,12 @@ import { costText } from './cost-text.ts';
 import { AFFIX_ROLL, STAT_CAP } from './data/affixes.ts';
 import { BDEF, BLD_RULES, type BuildingDef, REPAIR_BASE, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
 import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from './data/game.ts';
-import { HERO } from './data/hero.ts';
+import { HERO, HERO_KINDS, HEROES, type HeroKind, type HeroKindDef } from './data/hero.ts';
 import { IDEF } from './data/items.ts';
 import { LOOT, LOOT_SRC } from './data/loot.ts';
 import { FOREST, GROVES, RELIEF, WATER_GEN } from './data/map.ts';
 import { Q, QUALITY } from './data/quality.ts';
-import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
+import { SKILL } from './data/skills.ts';
 import { ARMOR_K, UDEF } from './data/units.ts';
 import { DAMAGE_FX } from './data/view.ts';
 import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
@@ -159,23 +159,37 @@ test('DESIGN.md map rules match the map tables', () => {
   expect(md).toContain(`每层高 ${RELIEF.step} 米，营地 ${RELIEF.campR} 米内保持低地`);
 });
 
-test('DESIGN.md hero skill and talent tables match SKILL / TALENTS', () => {
-  const skills = table('英雄技能');
-  for (const k of SKILL_KEYS) {
-    const d = SKILL[k];
-    const [, learn, effect] = row(skills, d.name);
-    expect(learn).toBe(`${'ult' in d ? '自动领悟' : '技能点'}，${d.learnAt.join(' / ')} 级`);
-    expect(effect).toBe(skillTip(k));
+/** Each hero kind's DESIGN.md skill and talent sections. */
+const HERO_SECTIONS: Record<HeroKind, readonly [string, string]> = {
+  watcher: ['英雄技能', '天赋'],
+  iron: ['铸铁守卫技能', '铸铁守卫天赋'],
+};
+
+test('DESIGN.md hero skill and talent tables match each kind in HEROES', () => {
+  for (const kind of HERO_KINDS) {
+    const H: HeroKindDef = HEROES[kind];
+    const [skillSec, talentSec] = HERO_SECTIONS[kind];
+    const skills = table(skillSec);
+    for (const k of H.skills) {
+      const d = SKILL[k];
+      const [, learn, effect] = row(skills, d.name);
+      expect(learn).toBe(`${'ult' in d ? '自动领悟' : '技能点'}，${d.learnAt.join(' / ')} 级`);
+      expect(effect).toBe(skillTip(k));
+    }
+    expect(skills.length).toBe(H.skills.length);
+    const talents = table(talentSec);
+    for (const t of H.talents) {
+      const [, a, b] = row(talents, `${t.at} 级`);
+      expect([a, b]).toEqual(t.picks.map((p) => `${p.name}：${talentTip(p, H.aura)}`));
+    }
+    const U = SKILL[H.ult];
+    expect(md).toContain(
+      `「${U.name}」不花技能点，英雄达到 ${U.learnAt[0]} 级时自动领悟，${U.learnAt[1]} 级时自动强化`,
+    );
+    expect(md).toContain(`到 ${H.talents.map((t) => t.at).join('、')} 级时各解锁一层天赋`);
   }
-  expect(skills.length).toBe(SKILL_KEYS.length);
-  const talents = table('天赋');
-  for (const t of TALENTS) {
-    const [, a, b] = row(talents, `${t.at} 级`);
-    expect([a, b]).toEqual(t.picks.map((p) => `${p.name}：${talentTip(p)}`));
-  }
-  expect(md).toContain(`达到 ${SKILL.dawn.learnAt[0]} 级时自动领悟，${SKILL.dawn.learnAt[1]} 级时自动强化`);
   expect(md).toContain(`最高 ${HERO.maxLevel} 级共 ${HERO.maxLevel} 点`);
-  expect(md).toContain(`到 ${TALENTS.map((t) => t.at).join('、')} 级时各解锁一层天赋`);
+  expect(md).toContain(`基础护甲 ${UDEF.iron.armor}`);
 });
 
 test('DESIGN.md loot rules and tables match QUALITY / LOOT_SRC / LOOT', () => {
