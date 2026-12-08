@@ -1,7 +1,8 @@
 // Building sim: placement, construction, sawmills, territory, damage, destruction. No three / DOM.
 
 import { eachDiscCell } from '@wc3dev/rts/sim';
-import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import { BDEF, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from './data/damage.ts';
 import { materialMul } from './data/material.ts';
 import { SETS } from './data/sets.ts';

@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import { hpPush } from './bars.ts';
 import { FLAME_MOUNTS, MODEL_KEYS, modelParts } from './building-models.ts';
 import { BLD, type Building } from './buildings.ts';
-import { BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
 import { SMOKE } from './data/fx.ts';
 import { BUILDING_FX, DAMAGE_FX } from './data/view.ts';
 import { addFlame, type Flame, removeFlame } from './flames.ts';

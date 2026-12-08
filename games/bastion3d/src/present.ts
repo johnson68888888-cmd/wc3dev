@@ -3,7 +3,7 @@
 import { alertHit, alertsReset } from './alerts.ts';
 import { BLD } from './buildings.ts';
 import { codexSeen } from './codex.ts';
-import { BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
 import { CAMPS } from './data/camps.ts';
 import { CODEX } from './data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from './data/event-fx.ts';

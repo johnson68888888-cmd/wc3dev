@@ -2,7 +2,8 @@
 import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { BDEF, BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import { BDEF } from './data/buildings.ts';
 import { START_RANGERS } from './data/game.ts';
 import { UDEF } from './data/units.ts';
 import { ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';

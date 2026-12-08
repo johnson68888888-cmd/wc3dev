@@ -3,7 +3,7 @@ import { bossReset } from './boss-state.ts';
 import { BLD, type Building, placeBuilding, sawClaim } from './buildings.ts';
 import { placeCamps } from './camps.ts';
 import { CMD } from './commands.ts';
-import { BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
 import { ECO_TICK, START_RANGER_Z, START_RANGERS } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { upkeepGold } from './data/upkeep.ts';

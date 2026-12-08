@@ -141,6 +141,7 @@ export const MODELS: Record<string, (k: Kit) => void> = {
     }
   },
   ballista: ballistaModel,
+  catapult: catapultModel,
   ballistaTop(k: Kit): void {
     k.cyl('wood', 0.16, 0.24, 0.55, [0, 0.27, 0], [0, 0, 0], 8);
     for (const s of [-1, 1]) k.box('wood', 0.07, 0.45, 0.7, [s * 0.17, 0.65, -0.05], [0, 0, 0], 0.01);
@@ -233,4 +234,28 @@ function ballistaModel(k: Kit): void {
     k.cone('metal', 0.04, 0.14, [-1.05, 1.12 + i * 0.07, 0.68 + i * 0.05], 6, [Math.PI / 2, 0, 0]);
   }
   k.crate({ p: [0.95, 1.05, -0.95], s: 0.4, ry: 0.4 });
+}
+/** Counterweight catapult (front +z): wheeled deck, A-frames, arm cocked back with a loaded sling, spare stones. */
+function catapultModel(k: Kit): void {
+  k.box('planks', 2.4, 0.14, 2.6, [0, 0.55, 0], [0, 0, 0], 0.01);
+  for (const x of [-1.05, 1.05]) {
+    k.beam('wood', [x, 0.48, -1.35], [x, 0.48, 1.35], 0.2, 0.18);
+    for (const z of [-0.85, 0.85]) k.wheel({ p: [x * 1.1, 0.42, z], r: 0.42, ry: Math.PI / 2 });
+  }
+  // A-frames carrying the axle at (0, 1.75, 0.2)
+  for (const x of [-0.55, 0.55]) {
+    k.beam('wood', [x, 0.62, -0.75], [x, 1.8, 0.2], 0.14, 0.14);
+    k.beam('wood', [x, 0.62, 1.1], [x, 1.8, 0.2], 0.14, 0.14);
+  }
+  k.cyl('metal', 0.07, 0.07, 1.3, [0, 1.75, 0.2], [0, 0, Math.PI / 2], 8);
+  k.beam('wood', [0, 0.85, -1.25], [0, 2.15, 0.65], 0.16, 0.16);
+  k.box('rock', 0.8, 0.6, 0.6, [0, 2.0, 0.95], [-0.6, 0, 0], 0.04);
+  k.put('metal', xf(new THREE.TorusGeometry(0.22, 0.03, 4, 12), [0, 0.86, -1.3], [Math.PI / 2, 0, 0]));
+  k.put('rock', xf(new THREE.IcosahedronGeometry(0.2, 0), [0, 0.98, -1.3]));
+  for (const [x, z] of [
+    [0.75, -1.0],
+    [0.95, -0.7],
+    [0.7, -0.55],
+  ])
+    k.put('rock', xf(new THREE.IcosahedronGeometry(0.17, 0), [x, 0.78, z]));
 }

@@ -3,7 +3,7 @@
 // counted the timer down.
 import { bBurning, igniteBuilding } from './building-fire.ts';
 import { BLD } from './buildings.ts';
-import { BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
 import { BURN } from './data/status.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { burnTicks, lightTree } from './fire-spread.ts';

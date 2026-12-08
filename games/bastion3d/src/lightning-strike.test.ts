@@ -1,7 +1,7 @@
 // Lightning strikes (lightning-strike.ts): only in rain, a seeded tree is lit with rain's burn time.
 import { beforeEach, expect, test } from 'vitest';
 import { type Building, placeBuilding } from './buildings.ts';
-import { BLD_RULES } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
 import { FIRE } from './data/fire.ts';
 import { LIGHTNING } from './data/lightning.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';

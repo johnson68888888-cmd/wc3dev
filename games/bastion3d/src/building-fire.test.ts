@@ -3,7 +3,8 @@
 import { beforeEach, expect, test } from 'vitest';
 import { bBurning } from './building-fire.ts';
 import { BLD, type Building, placeBuilding } from './buildings.ts';
-import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey } from './data/buildings.ts';
+import { BLD_RULES } from './data/building-rules.ts';
+import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
 import { FIRE } from './data/fire.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { E, EV } from './events.ts';

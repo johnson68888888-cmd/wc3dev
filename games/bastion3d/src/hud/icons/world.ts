@@ -30,6 +30,16 @@ export const WORLD_ICON = {
     d: 'M4 21 H22 M8 21 V17 H18 V21 M5 10 Q13 16 21 10 M13 17 V8 M13 5 L13 8 M11 7 L13 4 L15 7',
     f: 'M8 21 V17 H18 V21 Z',
   },
+  // a cocked throwing arm on a wheeled frame, a stone in the sling
+  catapult: {
+    d: [
+      'M3 19 H23 M6 19 L11 12 L16 19 M11 12 L21 6 M11 12 L6 14',
+      o(7.5, 21, 1.8),
+      o(18.5, 21, 1.8),
+      o(21.5, 4.5, 2),
+    ].join(' '),
+    f: o(21.5, 4.5, 2),
+  },
   barracks: {
     d: 'M4 21 V12 L13 6 L22 12 V21 Z M10 21 V16 H16 V21 M20 6 V2 L24 4 L20 6',
     f: 'M4 21 V12 L13 6 L22 12 V21 Z',

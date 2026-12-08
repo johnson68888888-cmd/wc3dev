@@ -5,7 +5,7 @@ import { QUALITY } from './data/quality.ts';
 import { G } from './game-state.ts';
 
 /** Who dealt the damage now being applied (set by the code that starts a hit chain; `other` at each step start). */
-export const SRC = { tower: 0, ballista: 1, soldier: 2, hero: 3, skill: 4, other: 5 } as const;
+export const SRC = { tower: 0, siege: 1, soldier: 2, hero: 3, skill: 4, other: 5 } as const;
 export type Src = (typeof SRC)[keyof typeof SRC];
 const SRC_COUNT = 6;
 /** Where gold / wood came from (RUN slots goldBy / woodBy, index = IN value). */

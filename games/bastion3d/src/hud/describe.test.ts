@@ -1,6 +1,7 @@
 // Descriptions carry the current table numbers: weapon, population, income, sawmill and house rules, hotkeys, stats.
 import { expect, test } from 'vitest';
-import { BDEF, BLD_RULES } from '../data/buildings.ts';
+import { BLD_RULES } from '../data/building-rules.ts';
+import { BDEF } from '../data/buildings.ts';
 import { ARMOR_NAME, BUILDING_ARMOR, MATRIX } from '../data/damage.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { IDEF } from '../data/items.ts';
