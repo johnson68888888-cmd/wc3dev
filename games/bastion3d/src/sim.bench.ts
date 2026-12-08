@@ -3,7 +3,7 @@
 import { machineScale, simAllocBytes } from '@wc3dev/devtools/bench';
 import { expect, test } from 'vitest';
 import { computeFlow } from './flow.ts';
-import { siege, siegeStep } from './siege-fixture.ts';
+import { army, siege, siegeStep } from './siege-fixture.ts';
 
 /** Desktop sim budget per 20 Hz step, ms (docs/rules/performance.md); a step that rebuilds the flow field included. */
 const STEP_BUDGET_MS = 4;
@@ -37,5 +37,10 @@ test('flow field over the siege base', async ({ bench }) => {
 
 test('a siege step allocates almost nothing', () => {
   const a = simAllocBytes({ module: 'games/bastion3d/src/siege-fixture.ts', setup: 'siege', step: 'siegeStep' });
+  expect(a.bytes, a.top).toBeLessThan(STEP_ALLOC_BUDGET);
+}, 60_000);
+
+test('a step of the siege fought by soldiers and a geared hero allocates almost nothing', () => {
+  const a = simAllocBytes({ module: 'games/bastion3d/src/siege-fixture.ts', setup: army.name, step: siegeStep.name });
   expect(a.bytes, a.top).toBeLessThan(STEP_ALLOC_BUDGET);
 }, 60_000);

@@ -113,7 +113,8 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
 
 /** Remembers this step's pose for render interpolation; call at the start of every step. */
 export function uKeepPrev(): void {
-  for (const s of SOL) {
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k] as Soldier;
     s.px = s.x;
     s.pz = s.z;
     s.pyaw = s.yaw;

@@ -32,7 +32,9 @@ export function lootStep(): void {
   const drops = G.loot.drops;
   for (let k = drops.length - 1; k >= 0; k--) {
     const d = drops[k] as Drop;
-    const far = Math.hypot(d.x - s.x, d.z - s.z) > LOOT.pickR;
+    const dx = d.x - s.x;
+    const dz = d.z - s.z;
+    const far = dx * dx + dz * dz > LOOT.pickR * LOOT.pickR; // no Math.hypot call: its doubles are boxed per drop
     if (d.lock) d.lock = !far;
     else if (!far && carryCheck(d.gear) === '') take(k);
     else if (G.time - d.t >= LOOT.flyAfter && far) fly(d, s.x, s.z);

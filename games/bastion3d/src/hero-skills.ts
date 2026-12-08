@@ -206,13 +206,25 @@ function dawn(s: Soldier, lv: number): void {
 /** Per step: cooldowns, the ultimate learnt by level, burning flare patches. */
 export function skillStep(dt: number): void {
   const h = G.hero;
-  for (const k of SKILL_KEYS) if (h.cd[k] > 0) h.cd[k] = Math.max(0, h.cd[k] - dt);
+  // plain loops: this runs every step (docs/rules/performance.md, hot paths)
+  for (let i = 0; i < SKILL_KEYS.length; i++) {
+    const k = SKILL_KEYS[i] as SkillKey;
+    if (h.cd[k] > 0) h.cd[k] = Math.max(0, h.cd[k] - dt);
+  }
   if (heroUnit()) {
-    const ult = SKILL.dawn.learnAt.filter((at) => h.level >= at).length;
+    const ult = ultLevelAt(h.level);
     while (h.skills.dawn < ult) learnApply('dawn');
   }
   for (let k = h.zones.length - 1; k >= 0; k--) burn(h.zones, k, dt);
   for (let k = h.embers.length - 1; k >= 0; k--) burn(h.embers, k, dt);
+}
+
+/** The ultimate's level a hero of level `level` has learnt (one per `learnAt` entry reached). */
+function ultLevelAt(level: number): number {
+  const at = SKILL.dawn.learnAt;
+  let n = 0;
+  for (let i = 0; i < at.length; i++) if (level >= (at[i] as number)) n++;
+  return n;
 }
 
 type Patch = (typeof G.hero.zones)[number];
