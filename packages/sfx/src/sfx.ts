@@ -1,9 +1,9 @@
-// Synthesized sound effects (Web Audio): thumps, bow twangs, crashes, groans, horn, boss slam and roar. Off by default.
+// Synthesized sound effects (Web Audio): thumps, twangs, crashes, groans, horn, alert, slam, roar. Off by default.
 import type { AmbienceKind } from './ambience.ts';
 import type { MusicMood } from './music-score.ts';
+import { HORN, ROAR_CURVE, ROAR_DUR, ROAR_VOICES } from './sfx-data.ts';
 import { Soundtrack } from './soundtrack.ts';
 
-type Wave = OscillatorType;
 /** Envelope: attack seconds, peak gain, decay seconds. */
 type Env = readonly [a: number, peak: number, dec: number];
 
@@ -230,6 +230,15 @@ export class Sfx {
     }
   }
 
+  /** Under-attack alert: two short rising pings. */
+  alert(): void {
+    const c = this.ready('alert', 400);
+    if (!c) return;
+    const t = c.currentTime;
+    this.tone(c, t, 660, 660, 0.3, 0.12, 0.2);
+    this.tone(c, t + 0.14, 880, 880, 0.3, 0.18, 0.3);
+  }
+
   /** Boss roar: detuned saws and noise through a tanh distortion and a sweeping low-pass. */
   roar(): void {
     const c = this.ready('roar', 1500);
@@ -283,17 +292,3 @@ export class Sfx {
     return ws;
   }
 }
-
-const HORN: readonly (readonly [number, number])[] = [
-  [110, 0.25],
-  [165, 0.12],
-  [220, 0.06],
-];
-const ROAR_DUR = 1.9;
-/** Soft clipping for the roar's distortion. */
-const ROAR_CURVE = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh((i / 512 - 1) * 3.5));
-const ROAR_VOICES: readonly (readonly [number, Wave])[] = [
-  [58, 'sawtooth'],
-  [87, 'sawtooth'],
-  [43, 'square'],
-];

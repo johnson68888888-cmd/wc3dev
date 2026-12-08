@@ -1,5 +1,6 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages. The sim never calls these itself.
 
+import { alertHit, alertsReset } from './alerts.ts';
 import { BLD } from './buildings.ts';
 import { inView } from './camera.ts';
 import { codexSeen } from './codex.ts';
@@ -84,7 +85,16 @@ ON[E.zombieDie] = (x, _y, z, _v, type) => {
   fxDecal(x, z, decalSize(type, R()));
   play(fat ? EVENT_FX.fatDie : EVENT_FX.zombieDie, x, 0, z);
 };
-ON[E.soldierHit] = (x, y, z) => play(EVENT_FX.soldierHit, x, y, z);
+/** A hit off screen raises an alert (per area, throttled): minimap ping, sound and a message. */
+function alertAt(x: number, z: number, text: string): void {
+  if (inView(x, z, PRESENT.alertSeenR) || !alertHit(x, z, G.time)) return;
+  Snd.alert();
+  msg(text, 'warn');
+}
+ON[E.soldierHit] = (x, y, z) => {
+  play(EVENT_FX.soldierHit, x, y, z);
+  alertAt(x, z, '士兵正在遭到攻击');
+};
 ON[E.soldierRise] = (x, y, z) => {
   play(EVENT_FX.soldierRise, x, y, z);
   if (!riseMsgDue(G.time, lastRiseMsg)) return;
@@ -180,6 +190,7 @@ ON[E.bldHit] = (x, _y, z, dmg, id) => {
   const w = BLD[id].def.w;
   if (R() < EVENT_PICK.bldDust) play(EVENT_FX.bldHitDust, x + (R() - 0.5) * w, 0, z + (R() - 0.5) * w);
   if (dmg >= EVENT_PICK.bldHardHit) play(EVENT_FX.bldHitHard, x, 0, z);
+  alertAt(x, z, `${BLD[id].def.name}正在遭到攻击`);
 };
 ON[E.bldDestroyed] = (x, _y, z, _v, id) => {
   const def = BLD[id].def;
@@ -271,5 +282,6 @@ export function presentReset(): void {
   heroCastReset();
   skillFxReset();
   lastRiseMsg = -99;
+  alertsReset();
   bossShown.value = false;
 }
