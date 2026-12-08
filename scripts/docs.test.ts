@@ -49,7 +49,9 @@ test('package READMEs stay within 40 lines and name every exported value', () =>
 });
 
 test('lines fit in 120 characters (Biome wraps code, not comments, strings or Markdown)', () => {
-  const long = [...files, ...markdown].flatMap((f) =>
+  // the generated CODEMAP has one line per file
+  const docs = markdown.filter((d) => d !== 'docs/CODEMAP.md');
+  const long = [...files, ...docs].flatMap((f) =>
     readFileSync(f, 'utf8')
       .split('\n')
       .flatMap((line, i) => (line.length > 120 && !line.startsWith('|') ? [`${f}:${i + 1}`] : [])),
