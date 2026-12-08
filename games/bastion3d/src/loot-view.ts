@@ -1,4 +1,5 @@
-// Gear on the ground: a gem per item and a light pillar in its quality's colour and height (data/quality.ts).
+// Gear on the ground: a gem per item and a light pillar in its quality's colour and height (data/quality.ts); the
+// hovered item's gem is bigger and brighter.
 import { setInstance, showInstances } from '@wc3dev/render';
 import { float, sin, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
@@ -32,6 +33,9 @@ function colored(geo: THREE.BufferGeometry, mat: THREE.Material): THREE.Instance
   return im;
 }
 
+/** The drop id under the mouse (loot-hover.ts), -1 when none. */
+export const LOOT_SHOW = { hover: -1 };
+
 const beamGeo = new THREE.CylinderGeometry(V.beamR, V.beamR, 1, 10, 1, true).translate(0, 0.5, 0);
 const beams = colored(beamGeo, beamMat());
 const gems = colored(new THREE.OctahedronGeometry(V.gem / 2), new THREE.MeshBasicNodeMaterial());
@@ -46,8 +50,9 @@ export function lootView(): void {
     const q = QUALITY[d.gear.q];
     const c = d.gear.set ? SET_DROP.beam : q.beam;
     const y = groundY(d.x, d.z);
-    setInstance(gems, ng, d.x, y + V.gemY + Math.sin(t * 2 + d.id) * V.bob, d.z, t * V.spin + d.id);
-    gems.instanceColor?.setXYZ(ng++, c[0], c[1], c[2]);
+    const k = d.id === LOOT_SHOW.hover ? V.hoverScale : 1;
+    setInstance(gems, ng, d.x, y + V.gemY + Math.sin(t * 2 + d.id) * V.bob, d.z, t * V.spin + d.id, k);
+    gems.instanceColor?.setXYZ(ng++, c[0] * k, c[1] * k, c[2] * k);
     if (q.beamH <= 0 || !lootBeamShown(d.gear.q)) continue;
     setInstance(beams, nb, d.x, y, d.z, 0, 1, q.beamH, 1);
     beams.instanceColor?.setXYZ(nb++, c[0], c[1], c[2]);

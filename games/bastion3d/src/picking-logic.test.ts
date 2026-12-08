@@ -1,14 +1,16 @@
 // Vitest: pick radii, screen rectangles, click and box selection rules.
 import { describe, expect, it } from 'vitest';
 import { SOLDIER } from './data/units.ts';
-import { PLACE_VIEW } from './data/view.ts';
+import { LOOT_VIEW, PLACE_VIEW } from './data/view.ts';
 import {
   boxSelect,
   clickClears,
   clickOne,
+  dropPickRatio,
   inRect,
   type PickSel,
   pickRatio,
+  smartTarget,
   zombieAimY,
   zombiePickR,
 } from './picking-logic.ts';
@@ -33,6 +35,19 @@ describe('pick distances', () => {
 
   it('aims at the chest of the zombie, scaled with its size', () => {
     expect(zombieAimY(2, 1.5)).toBeCloseTo(2 * 1.5 * PLACE_VIEW.zombiePickY);
+  });
+});
+
+describe('items on the ground', () => {
+  it('a click within the drop radius hits the drop before the ground', () => {
+    const r = LOOT_VIEW.pickPx;
+    expect(smartTarget(false, dropPickRatio(100, 100, 0.5, 100 + r * 0.9, 100) < 1)).toBe('drop');
+    expect(smartTarget(false, dropPickRatio(100, 100, 0.5, 100 + r * 1.1, 100) < 1)).toBe('ground');
+  });
+
+  it('a zombie under the pointer comes first; a drop behind the camera is never hit', () => {
+    expect(smartTarget(true, dropPickRatio(100, 100, 0.5, 100, 100) < 1)).toBe('zombie');
+    expect(smartTarget(false, dropPickRatio(100, 100, 1.2, 100, 100) < 1)).toBe('ground');
   });
 });
 

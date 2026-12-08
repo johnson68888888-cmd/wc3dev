@@ -1,11 +1,14 @@
-// Gear on the ground and the hero: pickup when it walks by, items left too long fly to it, putting gear down. No DOM.
+// Gear on the ground and the hero: pickup when it walks by or is sent to an item, items left too long fly to it,
+// putting gear down. No DOM.
 import { GROWTH } from './data/growth.ts';
 import { LOOT } from './data/loot.ts';
 import { E, EV } from './events.ts';
 import { type Drop, G } from './game-state.ts';
 import { type Gear, isGrowth, isWeapon } from './gear.ts';
 import { heroRefresh, heroUnit } from './hero.ts';
+import type { DropId } from './ids.ts';
 import { dropGear } from './loot.ts';
+import { uOrder } from './units.ts';
 
 /** How many carried gear items pass f (a plain loop: lootStep asks per step for each drop at the hero's feet). */
 function carried(f: (it: Gear) => boolean): number {
@@ -83,4 +86,25 @@ export function dropApply(slot: number): void {
   G.hero.items[slot] = null;
   heroRefresh();
   dropGear(it, G.hero.x, G.hero.z, true);
+}
+
+const dropIndex = (id: DropId): number => G.loot.drops.findIndex((d) => d.id === id);
+
+/** Why the hero can't be sent to pick up drop `id`, or '' (it must still lie there and fit in the pack). */
+export function pickupCheck(id: DropId): string {
+  const k = dropIndex(id);
+  if (k < 0) return '物品已消失';
+  if (!heroUnit()) return '没有英雄';
+  return carryCheck((G.loot.drops[k] as Drop).gear);
+}
+
+/** Takes drop `id` now when the hero stands at it (even gear it put down itself), else walks the hero there:
+ *  lootStep takes it on arrival. No state is kept, so another order simply cancels the walk. */
+export function pickupApply(id: DropId): void {
+  const k = dropIndex(id);
+  const s = heroUnit();
+  if (k < 0 || !s) return;
+  const d = G.loot.drops[k] as Drop;
+  if ((d.x - s.x) ** 2 + (d.z - s.z) ** 2 <= LOOT.pickR * LOOT.pickR) take(k);
+  else uOrder([s], 'move', d.x, d.z);
 }

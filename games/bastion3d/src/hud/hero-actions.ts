@@ -1,8 +1,10 @@
 // HUD and hotkey actions on the hero's skills: learn, pick a talent, cast; aimed skills and orders get their target.
 import { command } from '../commands.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
+import { type Drop, G } from '../game-state.ts';
 import { heroUnit } from '../hero.ts';
 import { castCheck } from '../hero-skills.ts';
+import { fxMarker } from '../order-marker.ts';
 import { sel } from '../selection.ts';
 import type { Soldier } from '../units.ts';
 import { orderSelected, report } from './actions.ts';
@@ -14,6 +16,18 @@ const isSkill = (a: Aim): a is SkillKey => a in SKILL;
 export function selHero(): Soldier | undefined {
   const h = heroUnit();
   return h && sel.units.has(h) ? h : undefined;
+}
+
+/** Right click on item `k` on the ground: the selected hero goes to take it, other selected soldiers move there;
+ *  false when the hero is not selected. */
+export function pickupOrder(k: number): boolean {
+  const d = G.loot.drops[k] as Drop | undefined;
+  if (!d || !selHero()) return false;
+  const others = sel.units.size > 1 && orderSelected('move', d.x, d.z);
+  const why = command({ t: 'pickup', drop: d.id });
+  report(why);
+  if (!why && !others) fxMarker(d.x, d.z);
+  return true;
 }
 
 export const learnSkill = (skill: SkillKey): void => report(command({ t: 'learn', skill }));

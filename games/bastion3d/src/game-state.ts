@@ -13,7 +13,7 @@ import { STONE_KEYS, type StoneKey } from './data/stones.ts';
 import { TRIAL_RULES, type TrialRule } from './data/trials.ts';
 import { E, EV } from './events.ts';
 import type { Gear } from './gear.ts';
-import type { ZombieId } from './ids.ts';
+import type { DropId, ZombieId } from './ids.ts';
 import type { ZType } from './zombies.ts';
 
 /** A queued wave zombie: map side 0..3, type, spawn time, elite kind (data/night.ts ELITE, 0: none), its wave. */
@@ -46,7 +46,7 @@ interface Camp {
 /** An item on the ground (loot.ts): id, place, when it fell or last flew, the gear; `lock` while the hero that put
  *  it down still stands on it. */
 export interface Drop {
-  id: number;
+  id: DropId;
   x: number;
   z: number;
   t: number;
