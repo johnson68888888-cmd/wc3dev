@@ -7,6 +7,7 @@ import { GameMenu } from './game-menu.tsx';
 import { Hint } from './hint.tsx';
 import { MsgLog } from './msg-log.tsx';
 import { BossBar, LootBanner, SelBox, TouchConfirm } from './overlays.tsx';
+import { ReplayBar } from './replay-bar.tsx';
 import { EndScreen, Menu } from './screens.tsx';
 import { SelPanel } from './sel-panel.tsx';
 import { hudSignature } from './signature.ts';
@@ -26,6 +27,7 @@ function Hud(): JSX.Element {
       <MsgLog />
       <WaveBanner />
       <Hint />
+      <ReplayBar />
       <div id="console" class="hud frame">
         <div class="mini-wrap well">
           <canvas id="mini" width={HUD.miniPx} height={HUD.miniPx} aria-label="小地图，点击移动视角，右键下令" />

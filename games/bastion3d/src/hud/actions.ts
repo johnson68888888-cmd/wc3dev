@@ -40,7 +40,7 @@ export function report(reason: string): void {
 /** Sets the sim speed (0 = pause); a real speed is also remembered in the prefs. */
 export function setSpeed(s: number): void {
   SESSION.speed = s;
-  if (s > 0) setPref('speed', s);
+  if (s > 0 && !SESSION.replay) setPref('speed', s);
   refresh();
 }
 

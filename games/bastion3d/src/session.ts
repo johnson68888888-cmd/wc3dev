@@ -1,23 +1,25 @@
-// Session flow: start a new game, quick save / load (IndexedDB), autosave when the page is hidden.
+// Session flow: start a new game, quick save / load (IndexedDB), autosave when the page is hidden, replay files
+// (download, open, play read-only).
 import { createSaveSlots, createStepLoop } from '@wc3dev/core';
 import { CAM, camFocus, camStart } from './camera.ts';
-import { command } from './commands.ts';
+import { command, lockCommands } from './commands.ts';
 import { FIRST_WAVE } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { MAX_FRAME_STEPS } from './data/settings.ts';
-import { CAMERA } from './data/view.ts';
+import { CAMERA, REPLAY } from './data/view.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hotkey } from './hud/hotkeys.ts';
-import { buildMenu, canContinue, endResult, endScore, menuOpen, msg, SESSION } from './hud/state.ts';
+import { buildMenu, canContinue, endResult, endScore, menuOpen, msg, replayBar, SESSION } from './hud/state.ts';
 import { legacyCmd, runEnd } from './legacy.ts';
 import { nightSnap } from './night-view.ts';
 import { selectNone } from './picking.ts';
 import { cancelPlace } from './place.ts';
 import { PREFS } from './prefs.ts';
-import { presentReset } from './present.ts';
+import { presentEvents, presentReset } from './present.ts';
 import { canvas } from './render.ts';
+import { createReplayPlayer, parseReplay, type ReplayPlayer, replayFile } from './replay-play.ts';
 import { loadGame, SAVE_VERSION, type Save, saveGame } from './save.ts';
 import { groupsClear } from './selection.ts';
 import { camMarksClear } from './selection-quick.ts';
@@ -29,6 +31,7 @@ const SLOT = 'quick';
 const saves = createSaveSlots<Save>('bastion3d', SAVE_VERSION);
 
 function enter(): void {
+  endReplay();
   presentReset();
   nightSnap();
   loop.reset();
@@ -59,6 +62,7 @@ export function startGame(diff: number, map: MapSpec = DEFAULT_MAP): Promise<voi
 }
 export async function quickSave(quiet = false): Promise<void> {
   if (!SESSION.started || G.over) return;
+  if (SESSION.replay) return quiet ? undefined : msg('回放中不能存档');
   const ok = await saves.put(SLOT, saveGame());
   if (quiet) return;
   if (ok) msg(`已存档（${hotkey('quickLoad')} 读档）`, 'good');
@@ -82,3 +86,98 @@ export async function offerContinue(): Promise<void> {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') void quickSave(true);
 });
+
+let player: ReplayPlayer | null = null;
+function endReplay(): void {
+  player = null;
+  SESSION.replay = false;
+  lockCommands('');
+  replayBar.value = null;
+}
+/** Downloads the game as a replay file: the replay playing, else the live game from its start. */
+export function saveReplay(): void {
+  const f = player?.file ?? replayFile();
+  const url = URL.createObjectURL(new Blob([JSON.stringify(f)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `bastion3d-${f.seed}-${f.steps}.replay.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url));
+}
+/** Plays a replay file's text read-only from its start: '' once it plays, else why it can't. */
+export async function playReplay(text: string): Promise<string> {
+  const f = parseReplay(text);
+  if (typeof f === 'string') return f;
+  let p: ReplayPlayer;
+  try {
+    p = createReplayPlayer(f, REPLAY.keyEvery);
+  } catch {
+    return '回放文件已损坏';
+  }
+  runEnd.value = null;
+  await afterWorld(() => {
+    enter();
+    player = p;
+    SESSION.replay = true;
+    SESSION.speed = 1;
+    lockCommands('回放中只能观看');
+    camStart();
+    replaySync();
+    msg('回放开始：只能观看，镜头可自由移动', 'good');
+  });
+  return '';
+}
+/** Leaves the replay for the start menu. */
+export function quitReplay(): void {
+  endReplay();
+  SESSION.started = false;
+  menuOpen.value = true;
+}
+/** The bar's seek to step `to`. */
+export function replaySeek(to: number): void {
+  player?.seek(to);
+  replaySync();
+}
+/** The bar's speed (0 pauses); playing on from the end starts over. */
+export function replaySpeed(s: number): void {
+  if (!player) return;
+  if (s > 0 && G.step >= player.file.steps && player.target() < 0) player.seek(0);
+  SESSION.speed = s;
+  replaySync();
+}
+const replayStep = (): void => {
+  if (!player?.step()) SESSION.speed = 0;
+  presentEvents();
+};
+/** Per frame while a replay plays: a seek re-simulates for up to REPLAY.seekMs, else the replay runs at the bar's
+ *  speed and pauses at its end. */
+export function replayFrame(rdt: number): void {
+  const p = player;
+  if (!p) return;
+  if (p.target() >= 0) {
+    const end = performance.now() + REPLAY.seekMs;
+    while (p.seekStep() && performance.now() < end);
+    if (p.target() < 0) {
+      presentReset();
+      nightSnap();
+      loop.reset();
+    }
+  } else loop.advance(rdt * SESSION.speed, replayStep);
+  replaySync();
+}
+/** Updates the bar when what it shows changed (to the second). */
+function replaySync(): void {
+  const p = player;
+  if (!p) return;
+  const b = replayBar.value;
+  const seeking = p.target() >= 0;
+  const step = seeking ? p.target() : G.step;
+  const desync = p.desync();
+  const same =
+    b &&
+    Math.floor(b.step / SIM_HZ) === Math.floor(step / SIM_HZ) &&
+    b.seeking === seeking &&
+    b.speed === SESSION.speed &&
+    b.desync === desync;
+  if (!same) replayBar.value = { step, steps: p.file.steps, speed: SESSION.speed, seeking, desync };
+}

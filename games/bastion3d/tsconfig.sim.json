@@ -13,6 +13,7 @@
     "src/preview-worker.ts",
     "src/commands.ts",
     "src/state-hash.ts",
+    "src/replay-play.ts",
     "../../packages/core/src/index.ts"
   ]
 }

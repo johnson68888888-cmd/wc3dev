@@ -10,7 +10,7 @@ import { type OnEvent, play } from './fx-play.ts';
 import { G } from './game-state.ts';
 import { type Gear, gearLook, gearName } from './gear.ts';
 import { matsText } from './hud/gear-text.ts';
-import { lootBanner, msg } from './hud/state.ts';
+import { lootBanner, msg, SESSION } from './hud/state.ts';
 
 /** (x, z) turned `deg` degrees around (hx, hz). */
 export function turned(hx: number, hz: number, x: number, z: number, deg: number): [number, number] {
@@ -78,7 +78,7 @@ function ceremony(x: number, y: number, z: number, slot: number, text: string): 
   const g = G.hero.items[slot];
   if (typeof g === 'object' && g) lootBanner.value = { id: bannerId++, name: gearName(g), look: 'q4', flash: true };
   msg(text, 'good');
-  codexSeen();
+  if (!SESSION.replay) codexSeen();
 }
 
 /** Handlers by event kind, merged into present.ts's table. */

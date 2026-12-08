@@ -10,6 +10,7 @@ import './style/cooldown.css';
 import './style/overlays.css';
 import './style/legacy.css';
 import './style/lobby.css';
+import './style/replay.css';
 import './style/float-text.css';
 import './style/loot-names.css';
 import './style/settings.css';
@@ -55,7 +56,7 @@ import { damagedBuildings } from './repair.ts';
 import { loadGame, saveGame } from './save.ts';
 import { sel } from './selection.ts';
 import { runTests } from './selftest.ts';
-import { loop, offerContinue, startGame } from './session.ts';
+import { loop, offerContinue, replayFrame, startGame } from './session.ts';
 import { replayGame, SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
 import { GU } from './uniforms.ts';
@@ -92,7 +93,8 @@ function frame(rdt: number): void {
   GU.uTime.value += rdt;
   const t0 = performance.now();
   if (SESSION.started) {
-    loop.advance(rdt * SESSION.speed, stepAndPresent);
+    if (SESSION.replay) replayFrame(rdt);
+    else loop.advance(rdt * SESSION.speed, stepAndPresent);
     presentEvents();
     stepFx(rdt * SESSION.speed);
   } else stepFx(rdt);

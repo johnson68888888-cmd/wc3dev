@@ -1,0 +1,23 @@
+/* Replay bar (top centre while a replay plays) and the start menu's replay load error. */
+#replay-bar {
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(66px + env(safe-area-inset-top, 0px));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  & input[type="range"] {
+    width: min(320px, 30vw);
+  }
+  & .time {
+    font-family: var(--f-mono);
+    min-width: 7em;
+  }
+  & .desync {
+    color: var(--blood);
+  }
+}
+.replay-err {
+  color: var(--blood);
+}

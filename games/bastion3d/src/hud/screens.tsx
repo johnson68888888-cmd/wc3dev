@@ -1,14 +1,15 @@
 // Start menu (difficulty, legacy vault, map lobby, start, continue, key help) and the end screen (shards, store,
-// again, other map).
+// again, other map, save replay).
 import type { JSX } from 'preact';
 import { DIFFICULTIES, WAVES } from '../data/game.ts';
 import { G } from '../game-state.ts';
 import { isMap } from '../grid.ts';
-import { quickLoad, startGame } from '../session.ts';
+import { quickLoad, saveReplay, startGame } from '../session.ts';
 import { CodexPanel } from './codex-panel.tsx';
 import { cameraHelp, commandHelp } from './hotkeys.ts';
 import { EndLegacy, TreePanel, VaultPanel } from './legacy-panel.tsx';
 import { MapPicker } from './lobby.tsx';
+import { ReplayLoad } from './replay-bar.tsx';
 import { RunTable } from './run-table.tsx';
 import { canContinue, difficulty, endResult, mapChoice, menuOpen, pressed, starting } from './state.ts';
 import { TrialPanel } from './trial-panel.tsx';
@@ -94,6 +95,7 @@ export function Menu(): JSX.Element {
           <button type="button" class="go" id="b-load" hidden={!canContinue.value} onClick={quickLoad}>
             继续存档
           </button>
+          <ReplayLoad />
         </div>
       </div>
     </dialog>
@@ -123,6 +125,9 @@ export function EndScreen(): JSX.Element {
         </button>
         <button type="button" class="bev wide" id="b-other" onClick={otherMap}>
           换地图
+        </button>
+        <button type="button" class="bev wide" id="b-save-replay" onClick={saveReplay}>
+          保存回放
         </button>
       </div>
     </dialog>
