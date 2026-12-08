@@ -1,6 +1,7 @@
 // Fixed-step simulation entry points: one step, and replaying a recorded command log from a seed.
 import { type Recorded, replayer } from '@wc3dev/core';
 import { bUpdate } from './building-step.ts';
+import { BLD } from './buildings.ts';
 import { CMD, type Cmd } from './commands.ts';
 import { curseStep } from './curses.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
@@ -19,6 +20,7 @@ import { lightningStep } from './lightning-strike.ts';
 import { noiseWake } from './noise.ts';
 import { lootStep } from './pickup.ts';
 import { stepProjs } from './projectiles.ts';
+import { rubbleStep } from './rubble.ts';
 import { RUN_PERIOD, runPop, runSettle, runStepStart } from './run-stats.ts';
 import { setStep } from './set-step.ts';
 import { smokeStep } from './smoke.ts';
@@ -58,6 +60,7 @@ export function simStep(dt: number): void {
   zUpdate(dt);
   crushStep(dt);
   fireStep(dt);
+  rubbleStep(BLD, dt);
   lightningStep(dt);
   smokeStep(dt);
   runSettle();

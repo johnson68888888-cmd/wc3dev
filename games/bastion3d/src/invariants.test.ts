@@ -117,8 +117,11 @@ function checkBuildings(bad: string[]): void {
 function checkGrid(bad: string[]): void {
   for (let c = 0; c < NN; c++) {
     if (gBld[c] < 0) continue;
-    if (!BLD[gBld[c]]?.alive) bad.push(`cell ${c} points at dead building ${gBld[c]}`);
-    if (gBlock[c] !== CELL.building) bad.push(`cell ${c} of building ${gBld[c]} is ${gBlock[c]}`);
+    const b = BLD[gBld[c]];
+    const heap = gBlock[c] === CELL.rubble;
+    if (heap ? !b || b.alive || b.rubble <= 0 : !b?.alive) bad.push(`cell ${c} points at dead building ${gBld[c]}`);
+    if (gBlock[c] !== (heap ? CELL.rubble : CELL.building))
+      bad.push(`cell ${c} of building ${gBld[c]} is ${gBlock[c]}`);
   }
 }
 

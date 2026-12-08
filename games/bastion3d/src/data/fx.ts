@@ -2,6 +2,7 @@
 import { BREATH_POOL } from '@wc3dev/brute';
 import { type BurstShape, EMBERS, type JetShape, type PoolDef, SPARKS } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
+import { RUBBLE_LIFE } from './rubble.ts';
 
 const normal = THREE.NormalBlending;
 export const POOLS = {
@@ -93,8 +94,7 @@ export const IMPACT = {
 
 /** Rubble heaps left by a destroyed building (rubble-view.ts): `max` rocks pooled, `perM` rocks per m of heap size
  *  (at least `min`) scattered within size × `spread`, each size × s0..s1 wide; they last `life` s, sink by `sink` ×
- *  their
- *  size and shrink away over the last `fade` of it. */
+ *  their size and shrink away over the last `fade` of it. */
 export const RUBBLE = {
   max: 300,
   perM: 2,
@@ -102,7 +102,7 @@ export const RUBBLE = {
   spread: 0.45,
   s0: 0.12,
   s1: 0.28,
-  life: 45,
+  life: RUBBLE_LIFE,
   sink: 0.8,
   fade: 0.25,
 } as const;

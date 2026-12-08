@@ -13,9 +13,11 @@ import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData, wal
 import { flatCells } from './heights.ts';
 import type { BuildingId, SoldierId } from './ids.ts';
 import { why } from './reason.ts';
+import { leaveRubble } from './rubble.ts';
 import { runBuilt, runLost } from './run-stats.ts';
 import { setLive } from './sets.ts';
 import { SR } from './sim-rng.ts';
+import { territoryUpdate } from './territory.ts';
 import { Z, ZSTATE, zEach, zSpawn } from './zombies.ts';
 
 /** Stats of a building at its current level: the def merged with its upgrade row. */
@@ -54,6 +56,8 @@ export interface Building {
   shotT: number;
   /** hp fraction kept when construction finishes */
   hpAtDone: number;
+  /** s its rubble heap still blocks the cells after it was destroyed (rubble.ts) */
+  rubble: number;
   /** heat taken from burning cells next to it (building-fire.ts); it catches fire at BLD_RULES.igniteHeat */
   heat: number;
   /** soldiers inside (garrison.ts); the first garN slots of the gar* columns (length def.garrison) are live */
@@ -113,6 +117,7 @@ const BLOCKED_BY: Record<number, string> = {
   [CELL.building]: why('occupied'),
   [CELL.water]: why('water'),
   [CELL.cliff]: why('cliff'),
+  [CELL.rubble]: why('rubble'),
 };
 /** Why `def` can't be placed at fp, or ''. */
 export function placeCheck(def: BuildingDef, fp: Footprint, ignoreCost = false): string {
@@ -162,6 +167,7 @@ export function placeBuilding(key: BuildingKey, x: number, z: number, instant = 
     aimYaw: 0,
     shotT: -99,
     hpAtDone: 1,
+    rubble: 0,
     heat: 0,
     garN: 0,
     garU: garCol(def),
@@ -192,7 +198,7 @@ function onBuildingDone(b: Building): void {
   b.hp = Math.max(b.hp, b.mhp * b.hpAtDone);
   if (b.def.wall) wallTouched(b.id);
   if (b.def.key === 'saw') sawClaim(b);
-  if (b.def.terr) territoryUpdate();
+  if (b.def.terr) territoryUpdate(BLD);
   G.dirtyEco = true;
 }
 
@@ -236,20 +242,6 @@ export function sawWoodRate(trees: number): number {
   return Math.min(R.sawWood, Math.floor(Math.min(R.sawTrees, trees) / R.treesPerWood));
 }
 
-const claimTerritory = (c: number): void => {
-  terrData[c] = 255;
-};
-
-/** Recomputes the territory mask from finished buildings. */
-export function territoryUpdate(): void {
-  terrData.fill(0);
-  for (const b of BLD) {
-    if (!b.alive || !b.done || !b.def.terr) continue;
-    eachDiscCell(N, Math.floor(b.x + HALF), Math.floor(b.z + HALF), b.def.terr + b.def.w / 2, claimTerritory);
-  }
-  LAYOUT.terrVer++;
-}
-
 // ---------------------------------------------------------------- damage / destruction
 /** Damages building b by an atk hit of dmg, scaled by the building armor type. */
 export function bDamage(b: Building, dmg: number, atk: AtkType): void {
@@ -283,8 +275,9 @@ export function bDestroy(b: Building, quiet = false): void {
   b.alive = false;
   b.hp = 0;
   vacate(b);
+  if (!quiet) leaveRubble(b);
   FLOW.dirty = true;
-  if (b.done && b.def.terr) territoryUpdate();
+  if (b.done && b.def.terr) territoryUpdate(BLD);
   G.dirtyEco = true;
   if (quiet) return;
   EV.emit(E.bldDestroyed, b.x, 0, b.z, 0, b.id);

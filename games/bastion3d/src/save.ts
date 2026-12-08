@@ -48,8 +48,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // income by source in RUN; 30: fog of war (vis, map spec fog); 31: skill autocast toggles (g.hero.auto); 32: garrison
 // (building garN / gar* columns, soldier enter); 33: zombie burn status (burn / burnFull columns, burn rng stream);
 // 34: sawmill tree stock (grid.cut); 35: fire cells (grid.fire), the fire rng stream; 36: smoke clouds; 37: building
-// heat; 38: pending tree falls (crush)
-export const SAVE_VERSION = 38;
+// heat; 38: pending tree falls (crush); 39: building rubble heaps (building rubble, cell rubble)
+export const SAVE_VERSION = 39;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
