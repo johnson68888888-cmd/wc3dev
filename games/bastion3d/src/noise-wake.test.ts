@@ -1,9 +1,10 @@
-// Noise: shots, impacts and hero casts wake dormant camp guards within ZOMBIE.noiseR × loudness, by loudness; silent shots don't.
+// Noise: shots, impacts and hero casts wake dormant camp guards within noiseR × loudness; silent shots make none.
+// shots don't.
 import { hypot } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { SHOTS } from './data/buildings.ts';
-import { ZOMBIE } from './data/zombies.ts';
 import { SOLDIER } from './data/units.ts';
+import { ZOMBIE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';

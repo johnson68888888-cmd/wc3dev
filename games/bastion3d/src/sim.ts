@@ -15,6 +15,7 @@ import { garrisonStep } from './garrison.ts';
 import { FLOW } from './grid.ts';
 import { itemStep } from './hero.ts';
 import { legendStep } from './legend.ts';
+import { noiseWake } from './noise.ts';
 import { lootStep } from './pickup.ts';
 import { stepProjs } from './projectiles.ts';
 import { RUN_PERIOD, runPop, runSettle, runStepStart } from './run-stats.ts';
@@ -51,6 +52,7 @@ export function simStep(dt: number): void {
   garrisonStep(dt);
   runSettle();
   solIndex(); // soldiers moved and trained in uUpdate, garrisoned or let out
+  noiseWake(); // shots and casts since the last step reach sleepers before they think
   zUpdate(dt);
   crushStep(dt);
   fireStep(dt);

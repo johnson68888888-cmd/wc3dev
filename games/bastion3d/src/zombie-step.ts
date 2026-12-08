@@ -12,7 +12,6 @@ import { fDist, fNext } from './flow.ts';
 import { G, zombieSpd } from './game-state.ts';
 import { blockedCell, CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, SLIDE_SIDE } from './grid.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
-import { noiseWake } from './noise.ts';
 import { zombieSlope } from './slope-speed.ts';
 import { SOL, type Soldier } from './units.ts';
 import { zStatusRun } from './zombie-burn.ts';
@@ -34,7 +33,6 @@ let spdK = 1;
 /** Advances every zombie by dt; refreshes ZS counts and removes finished corpses. */
 export function zUpdate(dt: number): void {
   stepStart();
-  noiseWake();
   for (let i = Z.n - 1; i >= 0; i--) {
     const st = Z.state[i];
     const type = Z.type[i];

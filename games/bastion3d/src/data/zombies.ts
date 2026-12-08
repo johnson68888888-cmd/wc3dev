@@ -123,7 +123,7 @@ export const ZOMBIE = {
   alarmRand: 1.2,
   /** a shot or impact wakes dormant zombies within noiseR m × its loudness (a shot's `noise`, a hero skill's
    *  noiseSkill), after the alarm delay above */
-  noiseR: 16,
+  noiseR: 12,
   noiseSkill: 1.8,
   /** a splash landing (ballista bolt) */
   noiseImpact: 1.25,
