@@ -27,6 +27,7 @@ import { G, heroKindDef } from './game-state.ts';
 import { gearName } from './gear.ts';
 import { ITEM_KEYS } from './hero.ts';
 import { heroCastReset, heroCastStart } from './hero-view.ts';
+import { hintsNewGame, hintsScan } from './hints.ts';
 import { bossShown, endResult, msg, msgLogClear, SESSION } from './hud/state.ts';
 import { showBanner } from './hud/wave-banner.tsx';
 import { settleRun } from './legacy.ts';
@@ -274,6 +275,7 @@ ON[E.dawn] = () => msg('天亮了，尸潮退去：趁白天去清剿野怪营�
 export function presentEvents(): void {
   wallDust = 0;
   for (let i = 0; i < EV.n; i++) ON[EV.kind[i]]?.(EV.x[i], EV.y[i], EV.z[i], EV.v[i], EV.id[i]);
+  if (!TEST) hintsScan();
   EV.clear();
 }
 /** New game: forget presentation state of the previous one. */
@@ -284,5 +286,6 @@ export function presentReset(): void {
   lastRiseMsg = -99;
   alertsReset();
   msgLogClear();
+  hintsNewGame();
   bossShown.value = false;
 }

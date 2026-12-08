@@ -12,6 +12,7 @@ import './style/float-text.css';
 import './style/loot-names.css';
 import './style/settings.css';
 import './style/banner.css';
+import './style/hint.css';
 import { devSnap, perfHud } from '@wc3dev/devtools';
 import { runFrames, warmUp } from '@wc3dev/render';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
@@ -35,6 +36,7 @@ import { showcaseStep, startShowcase } from './gallery.ts';
 import { newGame } from './game.ts';
 import { G, gameOver } from './game-state.ts';
 import { heroSpawned, heroUnit } from './hero.ts';
+import { hintsStep } from './hints.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { menuOpen, SESSION } from './hud/state.ts';
@@ -72,6 +74,7 @@ declare global {
 function stepAndPresent(dt: number): void {
   simStep(dt);
   presentEvents();
+  if (!TEST) hintsStep(dt);
 }
 mountHud(document.getElementById('hud') as HTMLElement);
 newGame(1);

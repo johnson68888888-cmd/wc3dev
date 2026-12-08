@@ -3,6 +3,7 @@ import { signal } from '@preact/signals';
 import { Fragment, type JSX } from 'preact';
 import { QUALITY } from '../data/quality.ts';
 import { GFX, HP_BARS, VOLUME_STEP, VOLUMES } from '../data/settings.ts';
+import { hintsReset } from '../hints.ts';
 import { PREFS, type Prefs, setPref } from '../prefs.ts';
 import { setGfx } from '../render.ts';
 import { Snd } from '../sound.ts';
@@ -24,6 +25,7 @@ const SWITCHES: readonly [keyof Prefs, string, string?][] = [
   ['shake', '镜头震动（重击、建筑倒塌、大招）', '画面'],
   ['dmgText', '伤害数字（白字，含闪避）', '伤害飘字'],
   ['critText', '暴击数字（大红字）'],
+  ['hints', '首次遇到新情况时弹出说明（不挡操作，可随时关掉）', '提示'],
 ];
 /** 掉落光柱 choices: the lowest grade that still gets a beam ('蓝+': blue and better). */
 const LOOT = QUALITY.map((q, i) => ({
@@ -102,6 +104,9 @@ function UiTab(): JSX.Element {
           </label>
         </Fragment>
       ))}
+      <button type="button" class="bev" data-act="reset-hints" onClick={hintsReset}>
+        重置提示
+      </button>
     </>
   );
 }

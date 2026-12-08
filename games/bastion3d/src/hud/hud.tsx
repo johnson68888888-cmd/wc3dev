@@ -3,6 +3,7 @@ import { type JSX, render } from 'preact';
 import { HUD } from '../data/view.ts';
 import { minimapInit, minimapUpdate } from '../minimap.ts';
 import { CommandCard } from './command-card.tsx';
+import { Hint } from './hint.tsx';
 import { MsgLog } from './msg-log.tsx';
 import { BossBar, LootBanner, Messages, SelBox, Tip, TouchConfirm } from './overlays.tsx';
 import { EndScreen, Menu } from './screens.tsx';
@@ -20,6 +21,7 @@ function Hud(): JSX.Element {
       <Messages />
       <MsgLog />
       <WaveBanner />
+      <Hint />
       <div id="console" class="hud frame">
         <div class="mini-wrap well">
           <canvas id="mini" width={HUD.miniPx} height={HUD.miniPx} aria-label="小地图，点击移动视角，右键下令" />
