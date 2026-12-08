@@ -60,13 +60,14 @@ export function lootAnnounce(g: Gear): void {
   lootBanner.value = { id: bannerId++, name: gearName(g), look: g.set ? 'set' : `q${g.q}`, flash };
 }
 
+const stoneName = (k: number): string => STONE[STONE_KEYS[k] as StoneKey]?.name ?? '魂石';
 const stoneGot: OnEvent = (x, y, z, _v, k) => {
   play(EVENT_FX.forgeUp, x, y, z);
-  msg(`获得${STONE[STONE_KEYS[k] as StoneKey].name}`, 'good');
+  msg(`获得${stoneName(k)}`, 'good');
 };
 const socketed: OnEvent = (x, y, z, _v, k) => {
   play(EVENT_FX.forge, x, y, z);
-  msg(k < 0 ? '取下了魂石' : `镶嵌了${STONE[STONE_KEYS[k] as StoneKey].name}`);
+  msg(k < 0 ? '取下了魂石' : `镶嵌了${stoneName(k)}`);
 };
 
 /** Handlers by event kind, merged into present.ts's table. */
