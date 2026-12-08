@@ -42,6 +42,9 @@ export const LOOT = {
   kingFloor: Q.orange,
   /** pickup: the living hero takes an item within pickR m when a slot is free */
   pickR: 1.4,
+  /** most items on the ground (≤ LOOT_VIEW.max, so all are drawn); a new drop over it evicts the oldest lowest-quality
+   *  one that is not a hero put-down (no event) */
+  dropCap: 64,
   /** an item left this many s flies to the living hero (lands flyR m from it) */
   flyAfter: 60,
   flyR: 0.8,

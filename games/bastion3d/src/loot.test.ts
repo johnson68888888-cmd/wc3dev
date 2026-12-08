@@ -3,10 +3,14 @@
 import { expect, test } from 'vitest';
 import { LOOT, LOOT_SRC, type LootSource } from './data/loot.ts';
 import { Q } from './data/quality.ts';
+import { LOOT_VIEW } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
+import { EV } from './events.ts';
 import { G } from './game-state.ts';
-import { lootLevel, lootRoll, rollQuality } from './loot.ts';
+import { rollGear } from './gear.ts';
+import { dropGear, lootLevel, lootRoll, rollQuality } from './loot.ts';
 import { loadGame, saveGame } from './save.ts';
+import { SR } from './sim-rng.ts';
 import { stateHash } from './state-hash.ts';
 import { freshGame } from './test-fixtures.ts';
 import { zKill, zSpawn } from './zombies.ts';
@@ -47,7 +51,7 @@ test('drop chance per kill follows the table', () => {
   freshGame();
   const src = LOOT_SRC.fat;
   for (let i = 0; i < N; i++) lootRoll('fat', 0, 0);
-  expect(Math.abs(G.loot.drops.length / N - src.chance)).toBeLessThan(src.chance * 0.25);
+  expect(Math.abs((G.loot.next - 1) / N - src.chance)).toBeLessThan(src.chance * 0.25);
 });
 
 test('the boss drops its items around it, the last one orange; ids are unique', () => {
@@ -100,4 +104,32 @@ test('a late mid boss with no orange seen yet has boosted orange odds', () => {
   const o = src.odds[Q.orange];
   expect(share(LOOT.orangeBoost)).toBeCloseTo((o * LOOT.orangeBoost) / (total + o * (LOOT.orangeBoost - 1)), 1);
   expect(share(1)).toBeCloseTo(o / total, 1);
+});
+
+test('the ground holds at most dropCap items: the oldest lowest-quality non-lock one goes, silently', () => {
+  freshGame();
+  const at = (q: number, lock = false): number => {
+    dropGear(rollGear(q, 1, SR.loot), 0, 0, lock);
+    return G.loot.next - 1;
+  };
+  const lockedLow = at(Q.white, true);
+  const oldestLow = at(Q.white);
+  const newerLow = at(Q.white);
+  for (let i = 3; i < LOOT.dropCap; i++) at(Q.orange);
+  expect(G.loot.drops.length).toBe(LOOT.dropCap);
+  EV.clear();
+  const fresh = at(Q.orange);
+  const ids = G.loot.drops.map((d) => d.id);
+  expect(ids.length).toBe(LOOT.dropCap);
+  expect(ids).not.toContain(oldestLow);
+  expect(ids).toContain(lockedLow);
+  expect(ids).toContain(newerLow);
+  expect(ids).toContain(fresh);
+  expect(EV.n).toBe(1);
+  for (let i = 0; i < 500; i++) at(Q.purple);
+  expect(G.loot.drops.length).toBe(LOOT.dropCap);
+});
+
+test('every capped drop is drawn', () => {
+  expect(LOOT.dropCap).toBeLessThanOrEqual(LOOT_VIEW.max);
 });

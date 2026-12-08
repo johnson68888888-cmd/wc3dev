@@ -15,12 +15,20 @@ import { Z, zSpawn } from './zombies.ts';
 
 test('chiefs drop the blood blade now and then, plain at first', () => {
   freshGame();
-  for (let n = 0; n < 200; n++) lootRoll('chief', 0, 0);
-  const g = G.loot.drops.find((d) => d.gear.grow !== undefined)?.gear as Gear;
+  let g: Gear | undefined;
+  let count = 0;
+  for (let n = 0; n < 200; n++) {
+    lootRoll('chief', 0, 0);
+    const grown = G.loot.drops.filter((d) => d.gear.grow !== undefined);
+    count += grown.length;
+    g ??= grown[0]?.gear;
+    G.loot.drops.length = 0;
+  }
   expect(g).toBeDefined();
+  if (!g) return;
   expect(g.base).toBe(BLOODBLADE.base);
   expect(gearName(g)).toBe(`${BLOODBLADE.name}（${g.lv} 级）`);
-  expect(G.loot.drops.filter((d) => d.gear.grow !== undefined).length).toBeLessThan(200 * GROWTH.drop.chief * 2);
+  expect(count).toBeLessThan(200 * GROWTH.drop.chief * 2);
 });
 
 test('hero kills grow it a point per `per`, up to the cap; it then awakens and steals life', () => {

@@ -6,7 +6,7 @@ import { Q } from './data/quality.ts';
 import { SET_DROP } from './data/sets.ts';
 import { TRIALS } from './data/trials.ts';
 import { E, EV } from './events.ts';
-import { G } from './game-state.ts';
+import { type Drop, G } from './game-state.ts';
 import { type Gear, rollGear, rollGrowth, rollSetPiece, rollSoulbox } from './gear.ts';
 import type { DropId } from './ids.ts';
 import { runItem } from './run-stats.ts';
@@ -45,8 +45,24 @@ function nextQuality(key: LootSourceKey, lv: number, last: boolean): number {
   return q;
 }
 
-/** Puts gear g on the ground at (x, z). */
+/** Index of the drop to evict: the oldest of the lowest quality, put-downs (lock) last. */
+function evictIndex(drops: readonly Drop[]): number {
+  let at = -1;
+  let low = Number.POSITIVE_INFINITY;
+  for (let k = 0; k < drops.length; k++) {
+    const d = drops[k] as Drop;
+    const q = d.lock ? Number.POSITIVE_INFINITY : d.gear.q;
+    if (q < low) {
+      low = q;
+      at = k;
+    }
+  }
+  return Math.max(at, 0);
+}
+
+/** Puts gear g on the ground at (x, z); over LOOT.dropCap the oldest lowest-quality drop goes (silently). */
 export function dropGear(g: Gear, x: number, z: number, lock = false): void {
+  if (G.loot.drops.length >= LOOT.dropCap) G.loot.drops.splice(evictIndex(G.loot.drops), 1);
   const id = G.loot.next++ as DropId;
   G.loot.drops.push({ id, x, z, t: G.time, gear: g, lock });
   EV.emit(E.itemDrop, x, 0, z, g.q, id);
