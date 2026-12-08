@@ -1,5 +1,5 @@
-// Session flow: start a new game, save slots (IndexedDB; slot 0 = quick save), autosave when the page is hidden,
-// replay files (download, open, play read-only).
+// Session flow: start a new game, save slots (IndexedDB; slot 0 = quick save), autosave + pause when the page is
+// hidden, replay files (download, open, play read-only).
 import { createSaveSlots, createStepLoop } from '@wc3dev/core';
 import { CAM, camFocus, camStart } from './camera.ts';
 import { command, lockCommands } from './commands.ts';
@@ -7,6 +7,7 @@ import { FIRST_WAVE } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { MAX_FRAME_STEPS } from './data/settings.ts';
 import { CAMERA, REPLAY, SAVE_SLOTS } from './data/view.ts';
+import { focusBack, focusLost } from './focus-pause.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
@@ -120,7 +121,9 @@ export async function offerContinue(): Promise<void> {
   await refreshSlots();
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') void quickSave(true);
+  if (document.visibilityState !== 'hidden') return focusBack();
+  void quickSave(true);
+  focusLost();
 });
 
 let player: ReplayPlayer | null = null;

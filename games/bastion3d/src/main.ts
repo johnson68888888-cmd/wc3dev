@@ -41,15 +41,17 @@ import { debugViewOn } from './debug-path-logic.ts';
 import { devMode, runCheat } from './dev-cheats.ts';
 import { EV } from './events.ts';
 import { floatsUpdate } from './float-text.ts';
+import { initFocusPause } from './focus-pause.ts';
 import { fogUpdate } from './fog-tex.ts';
 import { showcaseStep, startShowcase } from './gallery.ts';
 import { newGame } from './game.ts';
 import { G, gameOver } from './game-state.ts';
 import { heroSpawned, heroUnit } from './hero.ts';
 import { hintsStep } from './hints.ts';
-import { setSpeed } from './hud/actions.ts';
+import { announceSpeed, setSpeed } from './hud/actions.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { menuOpen, SESSION } from './hud/state.ts';
+import { toast } from './hud/toast.ts';
 import { loadLegacy } from './legacy.ts';
 import { lootHoverUpdate } from './loot-hover.ts';
 import { lootLabelsUpdate } from './loot-labels.ts';
@@ -57,6 +59,7 @@ import { lootView } from './loot-view.ts';
 import { musicView } from './music-view.ts';
 import { nightView } from './night-view.ts';
 import { place, placeUpdate, startPlace, territoryFade } from './place.ts';
+import { PREFS } from './prefs.ts';
 import { presentEvents } from './present.ts';
 import { lootAnnounce } from './present-gear.ts';
 import { damagedBuildings } from './repair.ts';
@@ -90,6 +93,11 @@ mountHud(document.getElementById('hud') as HTMLElement);
 newGame(1);
 await worldView();
 void offerContinue();
+initFocusPause({
+  state: () => ({ pref: PREFS.pauseOnBlur, started: SESSION.started, replay: SESSION.replay, speed: SESSION.speed }),
+  pause: () => announceSpeed(0),
+  remind: () => toast('已暂停'),
+});
 void loadLegacy();
 
 const perf = perfHud(renderer);
