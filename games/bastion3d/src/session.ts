@@ -84,7 +84,7 @@ export const quickSave = (quiet = false): Promise<void> => saveSlot(0, quiet);
 export async function loadSlot(n: number): Promise<void> {
   const s = await saves.get(slotKey(n));
   if (!s) return msg('没有存档');
-  loadGame(s);
+  loadGame(s, { owned: true });
   await afterWorld(() => {
     enter();
     camFocus(CAMERA.startX, CAMERA.startZ);
