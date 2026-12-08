@@ -318,3 +318,7 @@ export const LOOT_VIEW = {
   hoverScale: 1.8,
   labelY: 1.1,
 } as const;
+
+/** Replay playback: the bar's speeds, a keyframe (a whole-sim snapshot) every `keyEvery` steps so a seek re-simulates
+ *  at most that many, and the ms per frame a seek may spend re-simulating. */
+export const REPLAY = { speeds: [0.5, 1, 2, 4, 8], keyEvery: 1200, seekMs: 20 } as const;

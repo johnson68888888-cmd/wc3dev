@@ -19,8 +19,17 @@ export function refresh(): void {
 /** aria-pressed value ("false" must be spelled out, not dropped) */
 export const pressed = (on: boolean): 'true' | 'false' => (on ? 'true' : 'false');
 
-/** The page session, not the game (neither saved nor hashed): a game is running; sim speed, 0 = paused. */
-export const SESSION = { started: false, speed: 1 };
+/** The page session, not the game (neither saved nor hashed): a game is running; sim speed, 0 = paused; the game is
+ *  a replay playing (read-only: nothing it does reaches the player's records). */
+export const SESSION = { started: false, speed: 1, replay: false };
+/** The replay bar while a replay plays: shown step of the last, a seek running, desync once the end is reached. */
+export const replayBar = signal<{
+  step: number;
+  steps: number;
+  speed: number;
+  seeking: boolean;
+  desync: boolean | null;
+} | null>(null);
 
 export const menuOpen = signal(true);
 /** In-game menu (Esc): closed, its main page, or its settings page. */

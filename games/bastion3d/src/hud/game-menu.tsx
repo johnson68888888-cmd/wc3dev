@@ -1,7 +1,8 @@
-// In-game menu (Esc with nothing to cancel): pauses the sim; continue, save, load, settings, restart, main menu.
+// In-game menu (Esc with nothing to cancel): pauses the sim; continue, save, load, save replay, settings, restart,
+// main menu.
 import type { JSX } from 'preact';
 import { G } from '../game-state.ts';
-import { offerContinue, quickLoad, quickSave, startGame } from '../session.ts';
+import { offerContinue, quickLoad, quickSave, saveReplay, startGame } from '../session.ts';
 import { focusGame, setSpeed } from './actions.ts';
 import { SettingsPane } from './settings.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
@@ -62,6 +63,9 @@ function MainPage(): JSX.Element {
       </button>
       <button type="button" class="bev wide" data-act="load" disabled={!canContinue.value} onClick={load}>
         读档
+      </button>
+      <button type="button" class="bev wide" data-act="replay" onClick={saveReplay}>
+        保存回放
       </button>
       <button type="button" class="bev wide" data-act="settings" onClick={() => (gameMenu.value = 'settings')}>
         设置

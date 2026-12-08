@@ -230,7 +230,13 @@ for (const e of Object.values(TABLE) as unknown as { apply: (w: World, c: Cmd) =
 }
 export const CMD = createCommands<World, Cmd>(TABLE);
 
+let locked = '';
+/** While `reason` is set, command() refuses with it (replay playback feeds CMD directly). */
+export function lockCommands(reason: string): void {
+  locked = reason;
+}
+
 /** Runs a command now (between steps) and records it for replay. Returns '' on success, else the reason. */
 export function command(c: Cmd): string {
-  return CMD.run(G, G.step, c) ?? '';
+  return locked || (CMD.run(G, G.step, c) ?? '');
 }

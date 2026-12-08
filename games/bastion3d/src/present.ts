@@ -137,7 +137,7 @@ ON[E.itemPick] = (x, _y, z, _q, slot) => {
   if (typeof it !== 'object' || !it) return;
   const set = it.set ? `（${SETS[it.set].name} ${setPieces(it.set)}/${SETS[it.set].pieces.length}）` : '';
   msg(`拾取了${gearName(it)}${set}`, set ? 'good' : '');
-  for (const page of codexSeen()) msg(`图鉴「${page}」集齐！传承碎片 +${CODEX.reward}`, 'good');
+  if (!SESSION.replay) for (const page of codexSeen()) msg(`图鉴「${page}」集齐！传承碎片 +${CODEX.reward}`, 'good');
 };
 ON[E.itemFly] = (x, _y, z) => play(EVENT_FX.lootFly, x, 0, z);
 ON[E.gearSold] = (x, y, z, gold) => {
@@ -239,13 +239,14 @@ ON[E.bossDie] = () => {
 };
 ON[E.gameOver] = (_x, _y, _z, won) => {
   const win = won === 1;
-  if (SESSION.started) {
+  // a replay's end stays on the replay bar and reaches none of the player's records
+  if (SESSION.started && !SESSION.replay) {
     settleRun(win);
     const score = runScore(win);
     endScore.value = { score, fresh: recordBest(G.map, G.diff, score) };
     bestRev.value++;
   }
-  if (!TEST)
+  if (!TEST && !SESSION.replay)
     setTimeout(
       () => {
         endResult.value = win;
