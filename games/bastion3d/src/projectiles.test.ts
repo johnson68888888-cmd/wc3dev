@@ -1,8 +1,10 @@
 // Projectile rules: an arrow follows its target when the target's row moves, and never hits whoever takes the row.
 
 import { expect, test } from 'vitest';
+import { HIGH_GROUND } from './data/damage.ts';
 import { SOLDIER } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
+import { gCorner } from './heights.ts';
 import { fireProj, P, stepProjs } from './projectiles.ts';
 import { freshGame } from './test-fixtures.ts';
 import { Z, zKill, zRemove, zSpawn } from './zombies.ts';
@@ -33,4 +35,27 @@ test('an arrow whose target died does not hit the zombie that takes its row', ()
   zSpawn(ZTYPE.walker, 30, 20, false); // reuses row a, at the arrow's landing spot
   land();
   expect(Z.hp[a]).toBe(Z.mhp[a]);
+});
+
+/** Raises the ground under x >= 0 by dy (corner heights), so a shot from there fires downhill at x < 0. */
+function raiseEast(dy: number): void {
+  const M = Math.sqrt(gCorner.length);
+  for (let iz = 0; iz < M; iz++) for (let ix = 0; ix < M; ix++) gCorner[iz * M + ix] = ix >= M / 2 ? dy : 0;
+}
+
+function shotDamage(fromX: number, toX: number): number {
+  const z = zSpawn(ZTYPE.walker, toX, 0, false);
+  fireProj(fromX, 1, 0, z, 10, 'chaos', SOLDIER.arrow);
+  land();
+  return Z.mhp[z] - Z.hp[z];
+}
+
+test('high ground: shots from above deal a bonus, from below a penalty, level ground is unchanged', () => {
+  freshGame();
+  raiseEast(0);
+  const flat = shotDamage(30, -30);
+  raiseEast(HIGH_GROUND.diff + 1);
+  expect(shotDamage(30, -30)).toBeCloseTo(flat * (1 + HIGH_GROUND.bonus));
+  expect(shotDamage(-30, 30)).toBeCloseTo(flat * (1 - HIGH_GROUND.penalty));
+  expect(shotDamage(30, 40)).toBeCloseTo(flat);
 });

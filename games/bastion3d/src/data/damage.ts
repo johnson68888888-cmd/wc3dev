@@ -38,3 +38,13 @@ export const SPELL_ATK: AtkType = 'chaos';
 const TABLE: Partial<Record<string, Partial<Record<string, number>>>> = MATRIX;
 /** Multiplier of an atk hit on armorType (unknown pairs: 1). The one place type multipliers are read. */
 export const dmgMul = (atk: AtkType, armorType: ArmorType): number => TABLE[atk]?.[armorType] ?? 1;
+
+/**
+ * WC3 high ground: a shot from `diff` m or more above its target deals ×(1 + bonus); from that far below, ×(1 −
+ * penalty).
+ */
+export const HIGH_GROUND = { diff: 2, bonus: 0.25, penalty: 0.25 } as const;
+
+/** Damage multiplier of a shot fired from `dy` m above the target's ground (negative: below it). */
+export const highGroundMul = (dy: number): number =>
+  dy >= HIGH_GROUND.diff ? 1 + HIGH_GROUND.bonus : dy <= -HIGH_GROUND.diff ? 1 - HIGH_GROUND.penalty : 1;
