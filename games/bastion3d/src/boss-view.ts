@@ -19,6 +19,7 @@ import { FX, fxDust, R } from './particles.ts';
 import { scene } from './render.ts';
 import { Snd } from './sound.ts';
 import { GU } from './uniforms.ts';
+import { zHiddenByFog } from './vision.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
 export const boss = new BruteRig(
@@ -55,7 +56,8 @@ export function bossView(dt: number, a: number): void {
     V.seq = BOSS.seq;
     boss.play(BOSS.act);
   }
-  if (alive) follow(i, dt, a);
+  if (alive && zHiddenByFog(i)) boss.shown = false;
+  else if (alive) follow(i, dt, a);
   else if (G.bossDead) fall(dt);
 }
 function follow(i: number, dt: number, a: number): void {

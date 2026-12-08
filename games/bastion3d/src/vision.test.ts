@@ -15,7 +15,8 @@ import { loadGame, saveGame } from './save.ts';
 import { SIM_HZ } from './sim.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { SOL, uSpawn } from './units.ts';
-import { explored, fogOn, inSight, VNN, vExplored, visionUpdate, vVisible } from './vision.ts';
+import { explored, fogOn, inSight, VNN, vExplored, visionUpdate, vVisible, zHiddenByFog } from './vision.ts';
+import { Z, ZSTATE, zSpawn } from './zombies.ts';
 
 const C = VISION.cell;
 /** World x / z of vision cell column (or row) k's centre. */
@@ -104,4 +105,17 @@ test('fog off: everything is in sight and explored', () => {
   expect(fogOn()).toBe(false);
   expect(inSight(HALF - 1, HALF - 1)).toBe(true);
   expect(explored(-HALF + 1, HALF - 1)).toBe(true);
+});
+
+test('the 3D view hides zombies, corpses included, only out of sight and only with fog on', () => {
+  freshGame(true);
+  const near = zSpawn(0, 0, 0);
+  const far = zSpawn(0, HALF - 2, 0);
+  Z.state[far] = ZSTATE.dying;
+  expect([zHiddenByFog(near), zHiddenByFog(far)]).toEqual([false, true]);
+  Z.state[near] = ZSTATE.dying;
+  expect(zHiddenByFog(near)).toBe(false);
+  newGame(1, 1, { ...DEFAULT_MAP, fog: 'off' });
+  const edge = zSpawn(0, HALF - 2, 0);
+  expect(zHiddenByFog(edge)).toBe(false);
 });

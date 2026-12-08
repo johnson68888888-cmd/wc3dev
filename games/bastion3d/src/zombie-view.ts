@@ -15,6 +15,7 @@ import { inView } from './in-view.ts';
 import { PREFS } from './prefs.ts';
 import { camera, detail, scene } from './render.ts';
 import { SIM_HZ } from './sim.ts';
+import { zHiddenByFog } from './vision.ts';
 import { MAXZ, Z, ZSTATE } from './zombies.ts';
 
 const ZV = ZOMBIE_VIEW;
@@ -94,7 +95,7 @@ export function zRender(a: number): void {
   fv.cy2 = camera.position.y ** 2 * CAM_Y;
   fv.cz = camera.position.z;
   for (const c of allCrowds) c.begin();
-  for (let i = 0; i < Z.n; i++) if (Z.type[i] !== ZTYPE.boss) zDraw(i);
+  for (let i = 0; i < Z.n; i++) if (Z.type[i] !== ZTYPE.boss && !zHiddenByFog(i)) zDraw(i);
   for (const c of allCrowds) c.end();
 }
 
