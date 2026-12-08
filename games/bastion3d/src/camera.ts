@@ -123,7 +123,7 @@ export function camUpdate(dt: number, target: { x: number; z: number } | null): 
     camera.lookAt(...CAM.fix.at);
   }
   shake.step(dt, performance.now() / 1000);
-  camera.position.add(_off.set(...shake.off));
+  if (shake.active) camera.position.add(_off.set(shake.off[0], shake.off[1], shake.off[2]));
   lightsFollow();
 }
 
