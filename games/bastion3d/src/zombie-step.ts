@@ -1,6 +1,6 @@
 // Zombie step: dormant waking, target choice, flow-field steering, attacks, separation, sliding movement.
 
-import { hypot, TAU } from '@wc3dev/core';
+import { hypot, lerpAngle, TAU } from '@wc3dev/core';
 import { ANIM } from './anim-mode.ts';
 import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
@@ -25,10 +25,10 @@ const { boss: BOSS } = ZTYPE;
 const { building: BUILDING, free: FREE } = CELL;
 const { slow: SLOW } = SKILL.flare;
 
-// steer direction and slope factor in a typed array: doubles in object fields may allocate (Node 27)
-const ST = new Float64Array(3); // dx, dz, slope factor
 /** What zombie i does this step; one shared record, so the hot loop allocates nothing. */
 const steer = { atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
+// steer dx, dz and the slope factor: in a typed array, as doubles in object fields or call arguments are boxed (Node 27)
+const ST = new Float64Array(3);
 /** Walking speed factor this step (night, weather), read once per step rather than per zombie. */
 let spdK = 1;
 
@@ -90,7 +90,10 @@ function dormantStep(i: number, dt: number): void {
 
 // one call site of move (a stunned zombie goes through walk / move too): a second makes V8 less likely to inline it
 function activeStep(i: number, dt: number, T: ZombieType): void {
-  resetSteer();
+  ST.fill(0);
+  steer.atkB = null;
+  steer.atkU = null;
+  steer.idle = false;
   const stunned = Z.stun[i] > 0;
   zStatusRun(i, dt);
   // stunned: stands (walk brakes it), attacks nothing, still pushed by the crowd
@@ -131,14 +134,6 @@ function guardHome(i: number): boolean {
   return true;
 }
 
-function resetSteer(): void {
-  ST[0] = 0;
-  ST[1] = 0;
-  steer.atkB = null;
-  steer.atkU = null;
-  steer.idle = false;
-}
-
 function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): void {
   Z.yaw[i] = lerpAngle(Z.yaw[i], Math.atan2(dx, dz), Math.min(1, dt * rate));
 }
@@ -162,9 +157,9 @@ function followFlow(i: number, T: ZombieType): void {
   const c = cellIdx(x, z);
   if (c < 0) {
     // off the map: head for the middle
-    const k = -1 / (Math.sqrt(x * x + z * z) + 1e-6);
-    ST[0] = x * k;
-    ST[1] = z * k;
+    const d = hypot(x, z) + 1e-6;
+    ST[0] = -x / d;
+    ST[1] = -z / d;
     return;
   }
   if (gBlock[c] === BUILDING) {
@@ -214,11 +209,8 @@ function attack(i: number, dt: number, T: ZombieType): void {
 function walk(i: number, dt: number, T: ZombieType): void {
   if (Z.mode[i] === ATTACK) Z.mt[i] = 0;
   Z.mode[i] = steer.idle ? IDLE : MOVE;
-  let sp = 0;
-  if (!steer.idle) {
-    zombieSlope(i, ST);
-    sp = (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * ST[2];
-  }
+  zombieSlope(i, ST);
+  const sp = steer.idle ? 0 : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * ST[2];
   const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (ST[0] * sp - Z.vx[i]) * a;
   Z.vz[i] += (ST[1] * sp - Z.vz[i]) * a;
