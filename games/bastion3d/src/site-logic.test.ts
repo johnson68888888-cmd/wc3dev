@@ -34,4 +34,8 @@ describe('site view logic', () => {
       expect(sx).toBeGreaterThanOrEqual(BDEF[k].w);
     }
   });
+
+  it('returns the same edge size reference on repeated calls', () => {
+    for (const k of SITE_KEYS) expect(edgeSize(k)).toBe(edgeSize(k));
+  });
 });
