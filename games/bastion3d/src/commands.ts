@@ -5,6 +5,7 @@ import { BLD, type Building, bDestroy, footprint, placeBuilding, placeCheck } fr
 import { BDEF, BLD_RULES, type BuildingKey } from './data/buildings.ts';
 import { WAVES } from './data/game.ts';
 import type { ItemKey } from './data/items.ts';
+import type { TreeLevels } from './data/legacy.ts';
 import type { SkillKey } from './data/skills.ts';
 import type { UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
@@ -46,7 +47,7 @@ export type Cmd =
   | { t: 'gearUp'; slot: number }
   | { t: 'reroll'; slot: number }
   /** recorded at the start of a game: the vault item it brings in (legacy-gear.ts) */
-  | { t: 'legacy'; gear: Gear | null }
+  | { t: 'legacy'; gear: Gear | null; tree: TreeLevels }
   /** hero skills: learn one level, pick a talent of a tier, cast (x / z: the target point; self casts ignore it) */
   | { t: 'learn'; skill: SkillKey }
   | { t: 'talent'; tier: number; pick: number }
@@ -147,7 +148,10 @@ const TABLE: CommandTable<World, Cmd> = {
     validate: (_w, c) => (slotOk(c.slot) ? rerollCheck(c.slot) || null : '没有这一格'),
     apply: (_w, c) => rerollApply(c.slot),
   },
-  legacy: { validate: (_w, c) => legacyCheck(c.gear) || null, apply: (_w, c) => legacyApply(c.gear) },
+  legacy: {
+    validate: (_w, c) => legacyCheck(c.gear, c.tree) || null,
+    apply: (_w, c) => legacyApply(c.gear, c.tree),
+  },
   learn: { validate: (_w, c) => learnCheck(c.skill) || null, apply: (_w, c) => learnApply(c.skill) },
   talent: { validate: (_w, c) => talentCheck(c.tier, c.pick) || null, apply: (_w, c) => talentApply(c.tier, c.pick) },
   cast: { validate: (_w, c) => castCheck(c.skill, c.x, c.z) || null, apply: (_w, c) => castApply(c.skill, c.x, c.z) },

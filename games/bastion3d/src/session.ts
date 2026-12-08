@@ -10,7 +10,7 @@ import { G } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hotkey } from './hud/hotkeys.ts';
 import { buildMenu, canContinue, endResult, menuOpen, msg, SESSION } from './hud/state.ts';
-import { carried, runEnd } from './legacy.ts';
+import { legacyCmd, runEnd } from './legacy.ts';
 import { nightSnap } from './night-view.ts';
 import { selectNone } from './picking.ts';
 import { cancelPlace } from './place.ts';
@@ -44,8 +44,8 @@ function enter(): void {
 export function startGame(diff: number, map: MapSpec = DEFAULT_MAP): Promise<void> | undefined {
   newGame(diff, (Math.random() * 2 ** 31) | 0, map);
   runEnd.value = null;
-  const gear = carried();
-  if (gear) command({ t: 'legacy', gear });
+  const start = legacyCmd();
+  if (start) command(start);
   return afterWorld(() => {
     enter();
     camStart();

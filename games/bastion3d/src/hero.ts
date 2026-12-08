@@ -10,6 +10,7 @@ import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { type Gear, gearSell, gearStats } from './gear.ts';
 import { setPieces } from './sets.ts';
+import { treeBonus } from './tree.ts';
 import { SOL, type Soldier } from './units.ts';
 
 type StatBonus = Pick<ItemDef, 'hp' | 'dmg' | 'range' | 'spd' | 'rate' | 'armor' | 'crit' | 'evade'> & {
@@ -46,7 +47,8 @@ export function pickedTalents(): TalentDef[] {
 export function heroDef(): UnitDef {
   const base = UDEF.hero;
   const lv = G.hero.level - 1;
-  const d: UnitDef = { ...base, hp: base.hp + lv * HERO.perLevel.hp, dmg: base.dmg + lv * HERO.perLevel.dmg };
+  const hp = (base.hp + lv * HERO.perLevel.hp) * (1 + treeBonus('heroHp'));
+  const d: UnitDef = { ...base, hp, dmg: (base.dmg + lv * HERO.perLevel.dmg) * (1 + treeBonus('heroDmg')) };
   for (const it of G.hero.items) if (it) addStats(d, carriedStats(it));
   for (const t of pickedTalents()) addStats(d, t);
   if (setPieces('hunter') >= 2) d.crit = (d.crit ?? 0) + SETS.hunter.crit;

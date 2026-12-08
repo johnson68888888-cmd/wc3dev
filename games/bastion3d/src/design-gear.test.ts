@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { GEAR } from './data/affixes.ts';
 import { REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from './data/forge.ts';
-import { LEGACY } from './data/legacy.ts';
+import { LEGACY, TREE, TREE_KEYS } from './data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
 import { QUALITY } from './data/quality.ts';
 import { SET_DROP, SET_KEYS, SETS } from './data/sets.ts';
 import { pctOf } from './hud/describe.ts';
-import { legendText, matCostText, setText } from './hud/gear-text.ts';
+import { legendText, matCostText, setText, treeStep } from './hud/gear-text.ts';
 
 const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
 
@@ -76,4 +76,10 @@ test('DESIGN.md legacy rules match LEGACY', () => {
   const L = LEGACY;
   expect(md).toContain(`每撑过一夜 ${L.perNight}，每 ${L.kills} 杀 ${L.perKills}，击杀尸王 ${L.boss}，胜利 ${L.win}`);
   expect(md).toContain(`传承仓库（共 ${L.vaultSlots} 格，每局只能存一件）：物品等级降到 ${L.vaultLv}`);
+});
+
+test('DESIGN.md legacy talent table matches TREE', () => {
+  expect(table('局外传承')).toEqual(
+    TREE_KEYS.map((k) => [TREE[k].name, TREE[k].branch, treeStep(k), TREE[k].cost.join(' / ')]),
+  );
 });
