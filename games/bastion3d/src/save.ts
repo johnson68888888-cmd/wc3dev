@@ -50,8 +50,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // (building garN / gar* columns, soldier enter); 33: zombie burn status (burn / burnFull columns, burn rng stream);
 // 34: sawmill tree stock (grid.cut); 35: fire cells (grid.fire), the fire rng stream; 36: smoke clouds; 37: building
 // heat; 38: pending tree falls (crush); 39: building rubble heaps (building rubble, cell rubble);
-// 40: wetness (g.wet)
-export const SAVE_VERSION = 40;
+// 40: wetness (g.wet); 41: soldier fatigue (tired / tiredAt)
+export const SAVE_VERSION = 41;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

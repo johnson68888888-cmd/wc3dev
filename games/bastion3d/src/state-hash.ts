@@ -48,6 +48,8 @@ const SOL_NUMS = [
   'enter',
   'mt',
   'kills',
+  'tired',
+  'tiredAt',
   'stuck',
 ] as const;
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat', 'rubble', 'qt'] as const;
