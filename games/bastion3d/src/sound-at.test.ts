@@ -7,8 +7,9 @@ import { SOUND_SPATIAL } from './data/view.ts';
 // camera.ts pulls in the renderer (needs a DOM): the sounds only read where it looks
 vi.mock('./camera.ts', () => ({ CAM: { tx: 0, tz: 0, yaw: 0 } }));
 
+import { G } from './game-state.ts';
 import { Snd } from './sound.ts';
-import { crashAt, groanAt, slamAt, stepAt, thumpAt, twangAt } from './sound-at.ts';
+import { crashAt, groanAt, slamAt, stale, stepAt, thumpAt, twangAt } from './sound-at.ts';
 
 type Play = () => void;
 const N = 1000;
@@ -115,6 +116,51 @@ describe('sound travel delay', () => {
       vi.advanceTimersByTime(2);
       expect(thump.mock.calls).toEqual([[0.5], [0.25]]);
     } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('delayed sound state', () => {
+  const far = SOUND_DELAY.minDist * 2;
+
+  it('stale: only a sound emitted after the current step', () => {
+    expect(stale(5, 5)).toBe(false);
+    expect(stale(4, 5)).toBe(false);
+    expect(stale(6, 5)).toBe(true);
+  });
+
+  it('spot (gain / pan) uses the camera at emit, not at fire', async () => {
+    const { CAM } = await import('./camera.ts');
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(Snd, 'thump').mockImplementation(() => {});
+      const at = vi.spyOn(Snd, 'at').mockImplementation(() => {});
+      thumpAt(far, 0, 0.25);
+      CAM.tx = far;
+      vi.advanceTimersByTime(delayFor(far) * 1000 + 1);
+      const spot = at.mock.calls[0]?.[0];
+      // listener moved onto the source meanwhile (would be pan 0, gain 1): the spot is the emit-time one
+      expect(spot?.pan).toBeGreaterThan(0);
+      expect(spot?.gain).toBeLessThan(1);
+    } finally {
+      CAM.tx = 0;
+      vi.useRealTimers();
+    }
+  });
+
+  it('a rewound G.step drops the delayed sound', () => {
+    vi.useFakeTimers();
+    const step = G.step;
+    try {
+      const at = vi.spyOn(Snd, 'at').mockImplementation(() => {});
+      G.step = 100;
+      thumpAt(far, 0, 0.25);
+      G.step = 0;
+      vi.advanceTimersByTime(delayFor(far) * 1000 + 1);
+      expect(at).not.toHaveBeenCalled();
+    } finally {
+      G.step = step;
       vi.useRealTimers();
     }
   });
