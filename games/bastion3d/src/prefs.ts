@@ -15,6 +15,8 @@ import {
   UI_SCALE_PHONE,
   UI_SCALES,
   type UiScale,
+  WEATHER_DENSITY,
+  type WeatherDensity,
 } from './data/settings.ts';
 
 export interface Prefs {
@@ -30,6 +32,8 @@ export interface Prefs {
   /** Graphics preset (data/settings.ts GFX). */
   gfx: GfxKey;
   hpBars: HpBarKey;
+  /** Rain / snow particle density (data/settings.ts WEATHER_DENSITY), read live by weather-view.ts. */
+  weatherDensity: WeatherDensity;
   /** Colour-vision palette (data/palette.ts), applied live: hud/settings.tsx applyPalette and palette.ts pal(). */
   palette: PaletteKey;
   /** HUD scale (data/settings.ts UI_SCALES), applied live by hud/settings.tsx applyUiScale. */
@@ -61,6 +65,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   pauseOnBlur: true,
   gfx: 'auto',
   hpBars: 'hurt',
+  weatherDensity: 1,
   palette: 'off',
   uiScale: globalThis.matchMedia?.(UI_SCALE_PHONE.query).matches ? UI_SCALE_PHONE.scale : 1,
   camSpeed: 1,
@@ -115,6 +120,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   pauseOnBlur: isBool,
   gfx: oneOf(GFX),
   hpBars: oneOf(HP_BARS),
+  weatherDensity: oneOf(WEATHER_DENSITY),
   palette: oneOf(PALETTE_MODES),
   uiScale: oneOf(UI_SCALES),
   camSpeed: oneOf(CAM_SPEEDS),

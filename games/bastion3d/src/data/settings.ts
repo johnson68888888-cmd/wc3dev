@@ -24,6 +24,15 @@ export const HP_BARS = [
 ] as const satisfies readonly { key: string; name: string }[];
 export type HpBarKey = (typeof HP_BARS)[number]['key'];
 
+/** Rain / snow particle density (view only): share of the fall's particles drawn; fog, wet ground and sound stay. */
+export const WEATHER_DENSITY = [
+  { key: 0, name: '关' },
+  { key: 0.35, name: '少' },
+  { key: 0.7, name: '中' },
+  { key: 1, name: '多' },
+] as const satisfies readonly { key: number; name: string }[];
+export type WeatherDensity = (typeof WEATHER_DENSITY)[number]['key'];
+
 /** HUD scale (CSS `zoom` on #hud via `--ui-scale`); phone-sized touch screens (`UI_SCALE_PHONE.query`) start at
  *  `UI_SCALE_PHONE.scale` for bigger touch targets, others at 1. */
 export const UI_SCALES = [

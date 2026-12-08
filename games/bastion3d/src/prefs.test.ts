@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { DEFAULT_MAP } from './data/map.ts';
 import { PALETTE_MODES } from './data/palette.ts';
 import { QUALITY } from './data/quality.ts';
-import { CAM_SPEEDS, UI_SCALES } from './data/settings.ts';
+import { CAM_SPEEDS, UI_SCALES, WEATHER_DENSITY } from './data/settings.ts';
 import { bestKey, bestScore, lootBeamShown, PREF_DEFAULTS, PREFS, parsePrefs, recordBest, setPref } from './prefs.ts';
 
 test('prefs parse over the defaults and survive broken storage', () => {
@@ -68,4 +68,12 @@ test('best scores: valid ones load, bad ones drop; recordBest keeps the higher s
   expect(Object.keys(PREFS.best).length).toBe(100);
   expect(bestKey(m, 1) in PREFS.best).toBe(false);
   setPref('best', {});
+});
+
+test('weather density defaults to the full fall and keeps only listed tiers', () => {
+  expect(PREF_DEFAULTS.weatherDensity).toBe(1);
+  const tier = WEATHER_DENSITY[1].key;
+  expect(parsePrefs(JSON.stringify({ weatherDensity: tier })).weatherDensity).toBe(tier);
+  for (const bad of [0.5, '1', null, -1, 2])
+    expect(parsePrefs(JSON.stringify({ weatherDensity: bad }))).toEqual(PREF_DEFAULTS);
 });
