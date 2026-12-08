@@ -33,6 +33,7 @@ import { bRenderBars, bView } from './building-view.ts';
 import { BLD, placeBuilding } from './buildings.ts';
 import { CMD, command } from './commands.ts';
 import { controlsUiUpdate } from './controls.ts';
+import { debugViewOn } from './debug-path-logic.ts';
 import { EV } from './events.ts';
 import { floatsUpdate } from './float-text.ts';
 import { showcaseStep, startShowcase } from './gallery.ts';
@@ -86,6 +87,8 @@ void offerContinue();
 void loadLegacy();
 
 const perf = perfHud(renderer);
+// dev overlay: loaded and built only when the hash asks (#debug=path)
+const pathDebug = debugViewOn(location.hash, 'path') ? new (await import('./debug-path-view.ts')).PathDebug() : null;
 function frame(rdt: number): void {
   // a map change bakes its splat map on the GPU: frames drawn meanwhile only queue behind it (software GL: 20 s of
   // bake took 80 s with the game drawing), and the sim waits for the new map's view anyway
@@ -123,6 +126,7 @@ function renderFrame(rdt: number): void {
   treesView();
   grassView();
   placeUpdate();
+  pathDebug?.frame();
   territoryFade(rdt);
   hpBegin();
   blobBegin();

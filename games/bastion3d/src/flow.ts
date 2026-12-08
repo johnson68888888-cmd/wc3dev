@@ -16,7 +16,7 @@ export type Path = [number, number][];
 const solid = (c: number): boolean => gBlock[c] !== FREE;
 /** Zombies walk free cells, keeping to the wide passages, and break through walls (cost = time to break them);
  *  trees, water and cliffs stop them; building interiors are sources only. */
-function enter(c: number): number {
+export function flowEnter(c: number): number {
   const b = gBlock[c];
   if (b === FREE) return gWide[c] ? 1 : FLOW_DEF.narrow;
   if (b !== BUILDING) return Number.POSITIVE_INFINITY;
@@ -27,7 +27,7 @@ const open = (c: number): boolean => gBlock[c] === FREE || (gBlock[c] === BUILDI
 
 // sized for the map: rebuilt by flowInit when its size changes (live bindings)
 let grid = { n: 0, solid };
-let field = createFlowField({ ...grid, enter, open });
+let field = createFlowField({ ...grid, enter: flowEnter, open });
 let search = createGridAStar(grid);
 let regions = createGridRegions(grid);
 /** Flow field cost to the nearest player building, and the next cell toward it, per cell. */
@@ -39,7 +39,7 @@ const seen = { ver: -1 };
 export function flowInit(): void {
   if (grid.n === N) return;
   grid = { n: N, solid };
-  field = createFlowField({ ...grid, enter, open });
+  field = createFlowField({ ...grid, enter: flowEnter, open });
   search = createGridAStar(grid);
   regions = createGridRegions(grid);
   fDist = field.dist;

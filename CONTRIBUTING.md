@@ -93,7 +93,8 @@ e2e 分片：`bash scripts/gate/e2e-shards.sh [playwright 参数…]` 用 `remot
 
 ## 7. 常用调试
 
-- 地址 hash：`#perf` 性能面板、`#webgl` WebGL 2 后端、`#nodraw` 只跑逻辑、`#test` / `#test-quick` 浏览器内自测。
+- 地址 hash：`#perf` 性能面板、`#webgl` WebGL 2 后端、`#nodraw` 只跑逻辑、
+  `#debug=path` 寻路调试层（格子、流场箭头、士兵路径、悬停格代价）、`#test` / `#test-quick` 浏览器内自测。
 - 控制台：`__gallery()` 全部模型、`__zshow()` 僵尸近景、`__view(x, z, 距离)` 固定镜头、`await __shot("名字")` 截图。
 - 性能：`npm run alloc -- bastion3d`（每帧分配）、`npm run alloc:sim`（每步分配）、`npm run loadtime -- dist/bastion3d.html`。
 - 复现 bug：同种子 + 命令记录可以回放到同一状态（`stateHash()`）。
