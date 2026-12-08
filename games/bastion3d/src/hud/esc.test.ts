@@ -1,6 +1,6 @@
 // Esc precedence: placement > aim > selection > game menu, and Esc inside the menu closes it.
 import { expect, test } from 'vitest';
-import { type EscState, escStep } from './esc.ts';
+import { type EscState, escStep, hotkeysBlocked } from './esc.ts';
 
 const idle: EscState = {
   gameMenu: false,
@@ -33,4 +33,12 @@ test('panels and a training queue go before the selection', () => {
   expect(escStep({ ...idle, msgLog: true, learn: true, selected: true })).toBe('msgLog');
   expect(escStep({ ...idle, buildMenu: true, queued: true, selected: true })).toBe('buildMenu');
   expect(escStep({ ...idle, queued: true, selected: true })).toBe('queue');
+});
+
+test('hotkeys (pause, speed) are blocked while a menu is open; Esc still closes the game menu', () => {
+  expect(hotkeysBlocked('', false)).toBe(false);
+  expect(hotkeysBlocked('main', false)).toBe(true);
+  expect(hotkeysBlocked('settings', false)).toBe(true);
+  expect(hotkeysBlocked('', true)).toBe(true);
+  expect(escStep({ ...idle, gameMenu: true })).toBe('closeMenu');
 });
