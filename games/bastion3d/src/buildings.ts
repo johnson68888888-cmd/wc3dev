@@ -5,20 +5,19 @@ import { BLD_RULES } from './data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from './data/damage.ts';
 import { materialMul } from './data/material.ts';
+import { BUILD_NOISE } from './data/noise-carry.ts';
 import { SETS } from './data/sets.ts';
 import type { UnitKey } from './data/units.ts';
 import { GARRISON } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { DEV, G, gameOver } from './game-state.ts';
-import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData, wallTouched } from './grid.ts';
-import { flatCells } from './heights.ts';
+import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, wallTouched } from './grid.ts';
 import type { BuildingId, SoldierId } from './ids.ts';
-import { why } from './reason.ts';
+import { noiseAt } from './noise.ts';
 import { leaveRubble } from './rubble.ts';
 import { runBuilt, runLost } from './run-stats.ts';
 import { setLive } from './sets.ts';
 import { territoryUpdate } from './territory.ts';
-import { Z, ZSTATE, zEach } from './zombies.ts';
 
 /** Stats of a building at its current level: the def merged with its upgrade row. */
 export type Stats = BuildingDef & Partial<Pick<LevelDef, 'model'>>;
@@ -101,43 +100,6 @@ export function canAfford(def: BuildingDef, n = 1): boolean {
   return G.gold >= def.gold * n && G.wood >= def.wood * n;
 }
 
-const onSpot = { blocked: false, x: 0, z: 0, half: 0 };
-function zombieOnSpot(i: number): void {
-  if (
-    Z.state[i] !== ZSTATE.dying &&
-    Math.abs(Z.x[i] - onSpot.x) < onSpot.half &&
-    Math.abs(Z.z[i] - onSpot.z) < onSpot.half
-  )
-    onSpot.blocked = true;
-}
-
-/** Why a footprint cell of this kind blocks a building. */
-const BLOCKED_BY: Record<number, string> = {
-  [CELL.tree]: why('tree'),
-  [CELL.building]: why('occupied'),
-  [CELL.water]: why('water'),
-  [CELL.cliff]: why('cliff'),
-  [CELL.rubble]: why('rubble'),
-};
-/** Why `def` can't be placed at fp, or ''. */
-export function placeCheck(def: BuildingDef, fp: Footprint, ignoreCost = false): string {
-  for (const c of fp.cells) {
-    if (c < 0) return why('offMap');
-    if (gBlock[c] !== CELL.free) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
-    if (def.key !== 'cc' && !terrData[c]) return why('outTerr');
-  }
-  if (!flatCells(fp.cells)) return why('notFlat');
-  onSpot.blocked = false;
-  onSpot.x = fp.cx;
-  onSpot.z = fp.cz;
-  onSpot.half = def.w / 2 + BLD_RULES.zombieClear;
-  // the circle around the square's corners
-  zEach(fp.cx, fp.cz, onSpot.half * Math.SQRT2, zombieOnSpot);
-  if (onSpot.blocked) return why('zombieNear');
-  if (!ignoreCost && !canAfford(def)) return why('noRes');
-  return '';
-}
-
 /** Places a building (no checks); `instant` skips construction. */
 export function placeBuilding(key: BuildingKey, x: number, z: number, instant = false): Building {
   const def: BuildingDef = BDEF[key];
@@ -204,7 +166,9 @@ function onBuildingDone(b: Building): void {
 
 /** Construction progress; hp grows with it. */
 export function constructStep(b: Building, dt: number): void {
+  const before = Math.floor(b.prog * BUILD_NOISE.steps);
   b.prog = Math.min(1, b.prog + dt / b.def.bt);
+  if (G.night && Math.floor(b.prog * BUILD_NOISE.steps) !== before) noiseAt(b.x, b.z, BUILD_NOISE.loud);
   b.hp = Math.min(b.mhp, b.hp + (b.mhp * (1 - BLD_RULES.siteHp) * dt) / b.def.bt);
   if (b.def.wall) wallTouched(b.id);
   if (b.prog < 1) return;

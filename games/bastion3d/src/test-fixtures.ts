@@ -1,6 +1,6 @@
 // Helpers for the Node rule tests: a quiet fresh game, stepping, free spots near a point, wall rings.
 import { TAU } from '@wc3dev/core';
-import { type Building, footprint, placeBuilding, placeCheck } from './buildings.ts';
+import { type Building, footprint, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { HERO } from './data/hero.ts';
@@ -13,6 +13,7 @@ import { G } from './game-state.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, N } from './grid.ts';
 import { heroUnit } from './hero.ts';
 import { SIM_HZ, simStep } from './sim.ts';
+import { placeCheck } from './tech.ts';
 import { SOL, type Soldier } from './units.ts';
 import { Z, type ZType, zIndex, zSpawn } from './zombies.ts';
 
