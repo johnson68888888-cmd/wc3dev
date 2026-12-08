@@ -1,13 +1,13 @@
-// Rubble heaps: a destroyed building (not a wall) leaves its cells blocked for RUBBLE.life s. Sim only; the
+// Rubble heaps: a destroyed building (not a wall) leaves its cells blocked for RUBBLE_LIFE s. Sim only; the
 // look is rubble-view.ts.
 import type { Building } from './buildings.ts';
-import { RUBBLE } from './data/fx.ts';
+import { RUBBLE_LIFE } from './data/rubble.ts';
 import { CELL, FLOW, gBld, gBlock, LAYOUT } from './grid.ts';
 
 /** Blocks b's (just vacated) cells with its heap. */
 export function leaveRubble(b: Building): void {
   if (b.def.wall) return;
-  b.rubble = RUBBLE.life;
+  b.rubble = RUBBLE_LIFE;
   for (const c of b.cells) {
     gBlock[c] = CELL.rubble;
     gBld[c] = b.id;

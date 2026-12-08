@@ -4,7 +4,7 @@ import { rng } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { ANIM } from './anim-mode.ts';
 import { BLD, bDamage, bDestroy, footprint, placeBuilding, placeCheck } from './buildings.ts';
-import { RUBBLE } from './data/fx.ts';
+import { RUBBLE_LIFE } from './data/rubble.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { astar, computeFlow, fDist, flowGridEdited, fNext } from './flow.ts';
 import { CELL, cellIdx, gBld, gBlock, HALF, N } from './grid.ts';
@@ -142,7 +142,7 @@ test('a destroyed building leaves a rubble heap that blocks the flow and placing
   expect(fNext[c]).toBe(-1);
   expect(fDist[c]).toBe(Number.POSITIVE_INFINITY);
   expect(staleCells()).toBe(0);
-  const half = RUBBLE.life / 2;
+  const half = RUBBLE_LIFE / 2;
   runSim(half);
   expect(gBlock[c]).toBe(CELL.rubble);
   runSim(half + 1);
@@ -170,6 +170,6 @@ test('walls and quiet demolitions leave no rubble; a saved heap comes back and c
   loadGame(saved);
   const c = house.cells[0];
   expect(gBlock[c]).toBe(CELL.rubble);
-  rubbleStep(BLD, RUBBLE.life + 1);
+  rubbleStep(BLD, RUBBLE_LIFE + 1);
   expect(gBlock[c]).toBe(CELL.free);
 });

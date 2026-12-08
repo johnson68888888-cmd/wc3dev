@@ -59,6 +59,9 @@
   "rules": [
     {
       "paths": [
+        "games/bastion3d/src/data/rubble.ts",
+        "games/bastion3d/src/rubble.ts",
+        "games/bastion3d/src/territory.ts",
         "packages/render/**",
         "packages/figure/**",
         "packages/procgeo/**",
@@ -200,6 +203,9 @@
     },
     {
       "paths": [
+        "games/bastion3d/src/data/rubble.ts",
+        "games/bastion3d/src/rubble.ts",
+        "games/bastion3d/src/territory.ts",
         "packages/core/**",
         "packages/rts/**",
         "games/*/src/**/*save*",
