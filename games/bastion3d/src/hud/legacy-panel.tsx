@@ -16,7 +16,8 @@ import {
   treeBuyCheck,
 } from '../legacy.ts';
 import { gearTip, treeStep } from './gear-text.ts';
-import { hideTip, pressed, showTip } from './state.ts';
+import { pressed } from './state.ts';
+import { hideTip, showTip } from './tooltip.tsx';
 import { trialText } from './trial-panel.tsx';
 
 /** Menu: shards and vault; click an item to bring it into the next game (a copy), × throws it away. */

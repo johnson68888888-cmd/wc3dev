@@ -10,26 +10,15 @@ import { CooldownSweep } from './cooldown.tsx';
 import { hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { Act } from './parts.tsx';
-import { aim, hideTip, pressed, refresh, showTip, tick } from './state.ts';
+import { aim, pressed, refresh, tick } from './state.ts';
+import { type TipContent, tipHandlers } from './tooltip.tsx';
 
 /** Build and train buttons carry the kind of what they make; other commands stay unframed. */
 const CMD_FRAME: Readonly<Record<string, 'building' | 'unit' | undefined>> = { place: 'building', train: 'unit' };
 
-function cmdTip(c: CardCmd, e: PointerEvent): void {
-  if (c.item) {
-    showTip({ item: c.item }, e);
-    return;
-  }
-  const body = (
-    <>
-      <b>{c.name}</b>
-      {c.key && <span class="hk">（{c.key}）</span>}
-      {c.cost && <div class="cost">{costText(c.cost, true)}</div>}
-      {c.need && <div class="need">{c.need}</div>}
-      {c.tip && <div>{c.tip}</div>}
-    </>
-  );
-  showTip({ body }, e);
+function cmdTip(c: CardCmd): TipContent {
+  if (c.item) return { item: c.item };
+  return { rich: { title: c.name, hotkey: c.key, cost: c.cost, need: c.need, lines: c.tip ? [c.tip] : [] } };
 }
 
 function CardButton({ c }: { c: CardCmd }): JSX.Element {
@@ -48,8 +37,7 @@ function CardButton({ c }: { c: CardCmd }): JSX.Element {
       aria-pressed={c.on === undefined ? undefined : pressed(c.on)}
       aria-label={c.name}
       onClick={run}
-      onPointerEnter={(e: PointerEvent) => cmdTip(c, e)}
-      onPointerLeave={hideTip}
+      {...tipHandlers(() => cmdTip(c))}
     >
       {c.key && <span class="k">{c.key}</span>}
       <Icon name={c.icon} frame={CMD_FRAME[c.act]} />

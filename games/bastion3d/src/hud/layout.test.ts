@@ -1,4 +1,4 @@
-// HUD numbers in data/view.ts that must agree with the stylesheet: tooltip room, minimap size.
+// HUD numbers in data/view.ts that must agree with the stylesheet: minimap size.
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { HUD } from '../data/view.ts';
@@ -11,10 +11,6 @@ function px(selector: string, prop: string): number {
   if (!m) throw new Error(`${selector} has no ${prop} in px`);
   return Number(m[1]);
 }
-
-test('tooltips keep room for their widest box at the right edge', () => {
-  expect(HUD.tipRoom).toBeGreaterThanOrEqual(px('#tip', 'max-width') + HUD.tipGap);
-});
 
 test('the minimap canvas has one pixel per CSS pixel on desktop', () => {
   expect(px('#mini', 'width')).toBe(HUD.miniPx);

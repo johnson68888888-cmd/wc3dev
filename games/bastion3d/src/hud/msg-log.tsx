@@ -5,6 +5,7 @@ import { camFocus } from '../camera.ts';
 import { focusGame } from './actions.ts';
 import { hotkey } from './hotkeys.ts';
 import { logAt, logTime, type Msg, msgLogOpen, msgLogSize, msgLogVersion, pressed } from './state.ts';
+import { tipHandlers } from './tooltip.tsx';
 
 export function toggleMsgLog(): void {
   msgLogOpen.value = !msgLogOpen.value;
@@ -57,7 +58,7 @@ export function MsgLogButton(): JSX.Element {
     <button
       type="button"
       class="tbtn bev"
-      title={`消息记录（${hotkey('msgLog')}）`}
+      {...tipHandlers(() => ({ rich: { title: '消息记录', hotkey: hotkey('msgLog') } }))}
       aria-pressed={pressed(msgLogOpen.value)}
       onClick={() => {
         toggleMsgLog();

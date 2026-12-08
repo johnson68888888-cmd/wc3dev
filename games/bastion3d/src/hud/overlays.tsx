@@ -1,24 +1,8 @@
-// Small HUD pieces: messages, tooltip (text or an item card), boss bar, loot banner, box select rectangle, touch
-// placement confirm bar.
-import { clamp } from '@wc3dev/core';
+// Small HUD pieces: messages, boss bar, loot banner, box select rectangle, touch placement confirm bar.
 import type { JSX } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
-import { HUD } from '../data/view.ts';
 import { cancelPlace, commitPlace, place } from '../place.ts';
 import { focusGame } from './actions.ts';
-import { Icon } from './icons/icon.tsx';
-import {
-  bossHp,
-  bossShown,
-  type ItemTip,
-  lootBanner,
-  msgs,
-  refresh,
-  selBox,
-  tip,
-  tipElement,
-  touchConfirm,
-} from './state.ts';
+import { bossHp, bossShown, lootBanner, msgs, refresh, selBox, touchConfirm } from './state.ts';
 
 export function Messages(): JSX.Element {
   return (
@@ -28,59 +12,6 @@ export function Messages(): JSX.Element {
           {m.text}
         </div>
       ))}
-    </div>
-  );
-}
-
-/** An item tip: icon and title in its quality colour, subtitle, coloured lines, then the compare block. */
-function ItemCard({ m }: { m: ItemTip }): JSX.Element {
-  return (
-    <div class="itip">
-      <header>
-        <Icon {...m.icon} />
-        <div>
-          <b class={m.look}>{m.title}</b>
-          <small>{m.sub}</small>
-        </div>
-      </header>
-      {m.lines.map((l, i) => (
-        // lines never reorder while shown
-        <div key={i} class={l.on === false ? `tl ${l.kind} off` : `tl ${l.kind}`}>
-          {l.text}
-        </div>
-      ))}
-      {m.vs && (
-        <div class="vs">
-          <small>对比 {m.vs.name}</small>
-          {m.vs.rows.length === 0 && <div class="tl flavour">属性相同</div>}
-          {m.vs.rows.map((r) => (
-            <div key={r.text} class={r.good ? 'up' : 'down'}>
-              {r.text}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Anchored tips sit above their element (below when there is no room); free tips are moved by the caller
- *  (moveTip). */
-export function Tip(): JSX.Element {
-  const t = tip.value;
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    tipElement(ref.current);
-    const el = ref.current;
-    const r = t?.anchor;
-    if (!el || !r) return;
-    const above = r.top - el.offsetHeight - HUD.tipGap;
-    el.style.left = `${clamp(r.left, HUD.tipGap, innerWidth - HUD.tipRoom)}px`;
-    el.style.top = `${above >= HUD.tipGap ? above : r.bottom + HUD.tipGap}px`;
-  }, [t]);
-  return (
-    <div id="tip" ref={ref} hidden={!t}>
-      {t?.item ? <ItemCard m={t.item} /> : t?.body}
     </div>
   );
 }

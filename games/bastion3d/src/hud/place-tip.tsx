@@ -1,13 +1,11 @@
 // Placement tooltip next to the cursor: cost, buildable count, sawmill yield, why it can't be built.
-
-import type { JSX } from 'preact';
 import { sawWoodRate } from '../buildings.ts';
 import { input } from '../camera.ts';
-import { costText } from '../cost-text.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { reasonText } from '../reason.ts';
-import { moveTip, type TipState, tip } from './state.ts';
+import { type RichTip, type TipState, tip } from './state.ts';
+import { moveTip } from './tooltip.tsx';
 
 /** trees: sawmill preview (-1 otherwise); n: buildable footprints of a dragged line or row (-1 for one). */
 type PlaceTipProps = { def: BuildingDef; n: number; trees: number; reason: string };
@@ -17,21 +15,11 @@ function hint(def: BuildingDef): string {
   return '左键放置，拖动成排建造，右键取消';
 }
 
-function PlaceTip({ def, n, trees, reason }: PlaceTipProps): JSX.Element {
-  return (
-    <>
-      <b>{def.name}</b>　{costText(def, true)}
-      {n >= 0 ? ` ×${n}` : ''}
-      {trees >= 0 && (
-        <>
-          <br />
-          可用树木 {trees} 棵 → 每 {ECO_TICK} 秒 +{sawWoodRate(trees)} 木
-        </>
-      )}
-      <br />
-      {reason ? <span style={{ color: 'var(--blood)' }}>{reasonText(reason)}</span> : hint(def)}
-    </>
-  );
+function placeTip({ def, n, trees, reason }: PlaceTipProps): RichTip {
+  const lines: string[] = [];
+  if (trees >= 0) lines.push(`可用树木 ${trees} 棵 → 每 ${ECO_TICK} 秒 +${sawWoodRate(trees)} 木`);
+  if (!reason) lines.push(hint(def));
+  return { title: n >= 0 ? `${def.name} ×${n}` : def.name, cost: def, need: reason && reasonText(reason), lines };
 }
 
 /** The last tip's inputs (no def before the first one). */
@@ -51,7 +39,7 @@ export function showPlaceTip(def: BuildingDef, n: number, trees: number, reason:
     last.n = n;
     last.trees = trees;
     last.reason = reason;
-    last.shown = { body: <PlaceTip def={def} n={n} trees={trees} reason={reason} />, anchor: null };
+    last.shown = { rich: placeTip({ def, n, trees, reason }), anchor: null };
     tip.value = last.shown;
   }
   moveTip(x, y);
