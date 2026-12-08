@@ -210,7 +210,8 @@
         "games/bastion3d/src/zombie-step.ts",
         "games/bastion3d/src/zombies.ts",
         "games/bastion3d/src/morale.ts",
-        "games/bastion3d/src/data/morale.ts"
+        "games/bastion3d/src/data/morale.ts",
+        "games/bastion3d/src/data/night-aim.ts"
       ],
       "file": "../../docs/rules/performance.md"
     },
@@ -356,7 +357,8 @@
         "games/bastion3d/src/zombie-step.ts",
         "games/bastion3d/src/zombies.ts",
         "games/bastion3d/src/morale.ts",
-        "games/bastion3d/src/data/morale.ts"
+        "games/bastion3d/src/data/morale.ts",
+        "games/bastion3d/src/data/night-aim.ts"
       ],
       "file": "../../docs/rules/architecture.md"
     },
