@@ -8,7 +8,7 @@ import { FIRE } from './data/fire.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { gFire, N } from './grid.ts';
+import { FLOW, gFire, N, WALL_TOUCHED } from './grid.ts';
 import { loadGame, saveGame } from './save.ts';
 import { stateHash } from './state-hash.ts';
 import { findSpot, freshGame, runSim } from './test-fixtures.ts';
@@ -159,4 +159,17 @@ test('save and load keep heat; a loaded game continues the same', () => {
   expect(BLD[b.id].heat).toBe(heat);
   runSim(10);
   expect(stateHash()).toBe(after);
+});
+
+test('a burning wall loses hp with the wall upkeep: flow cost flagged soft, model redraw recorded', () => {
+  const b = setup('wall');
+  expect(b.def.wall).toBe(true);
+  FLOW.soft = false;
+  const n0 = WALL_TOUCHED.n;
+  const hp0 = b.hp;
+  gFire[b.cells[0]] = 200;
+  runSim(5, () => b.hp < hp0);
+  expect(b.hp).toBeLessThan(hp0);
+  expect(FLOW.soft).toBe(true);
+  expect(WALL_TOUCHED.n).toBeGreaterThan(n0);
 });

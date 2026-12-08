@@ -47,6 +47,13 @@ export function wallTouched(id: number): void {
 }
 /** Flow field upkeep: recompute when dirty (layout changed); soft = wall hp changed, recompute soon. */
 export const FLOW = { dirty: true, last: -1, soft: false, softT: 0 };
+/**
+ * Wall `id` gained or lost hp: its model redraws and the zombie flow field re-reads the wall cost (it depends on hp).
+ */
+export function wallHpChanged(id: number): void {
+  wallTouched(id);
+  FLOW.soft = true;
+}
 
 // module constant for blockedAt, called per zombie several times a step (docs/rules/performance.md)
 const { free: FREE } = CELL;

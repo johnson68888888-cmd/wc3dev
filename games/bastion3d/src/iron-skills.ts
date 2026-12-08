@@ -5,7 +5,7 @@ import { SKILL, type SkillKey } from './data/skills.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { FLOW, wallTouched } from './grid.ts';
+import { wallHpChanged } from './grid.ts';
 import { heroUnit, talentAmp, talentSum } from './hero.ts';
 import { area, castEvent, heroArea } from './hero-area.ts';
 import { heroHit } from './legend.ts';
@@ -58,10 +58,7 @@ export function ironStep(dt: number): void {
     const b = BLD[k];
     if (!b?.alive || !b.done || b.hp >= b.mhp || hypot(b.x - h.x, b.z - h.z) > r) continue;
     b.hp = Math.min(b.mhp, b.hp + amt);
-    if (b.def.wall) {
-      wallTouched(b.id);
-      FLOW.soft = true; // wall cost depends on hp
-    }
+    if (b.def.wall) wallHpChanged(b.id);
   }
 }
 

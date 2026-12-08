@@ -6,7 +6,7 @@ import { costText } from './cost-text.ts';
 import { BLD_RULES, type Cost, REPAIR_BASE, UPG } from './data/buildings.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { FLOW, wallTouched } from './grid.ts';
+import { wallHpChanged } from './grid.ts';
 import { why } from './reason.ts';
 import { wallRun } from './upgrade.ts';
 
@@ -115,8 +115,5 @@ export function repairStep(b: Building, dt: number): void {
     b.hp = Math.min(b.mhp, b.hp);
     b.rep = 0;
   }
-  if (b.def.wall) {
-    wallTouched(b.id);
-    FLOW.soft = true;
-  }
+  if (b.def.wall) wallHpChanged(b.id);
 }
