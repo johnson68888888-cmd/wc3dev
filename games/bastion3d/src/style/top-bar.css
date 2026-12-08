@@ -216,3 +216,27 @@
     opacity: 0;
   }
 }
+
+/* weather, wind and cold marks at the end of the resource strip (hud/weather-badge.tsx) */
+.weather {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 12px;
+  border-left: 1px solid var(--bone-dim);
+  font-size: 14px;
+  white-space: nowrap;
+  & .wx {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  & .wind-arrow {
+    display: inline-block;
+    font-style: normal;
+    color: var(--bone-dim);
+  }
+  & .cold {
+    color: var(--xp);
+  }
+}

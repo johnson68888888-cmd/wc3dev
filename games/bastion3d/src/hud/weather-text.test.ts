@@ -1,0 +1,46 @@
+// Weather badge text: numbers come from the rule tables, the arrow follows the camera, cold shows with night snow.
+import { expect, test } from 'vitest';
+import { SLOPE } from '../data/game.ts';
+import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
+import { G } from '../game-state.ts';
+import { freshGame } from '../test-fixtures.ts';
+import { isCold } from '../warmth.ts';
+import { coldTipLines, weatherTipLines, windArrowDeg, windName, windTipLines } from './weather-text.ts';
+
+test('clear weather has no effects, rain / snow list their table numbers and wet slopes', () => {
+  expect(weatherTipLines('clear')).toEqual(['无特殊影响']);
+  const rain = weatherTipLines('rain').join('\n');
+  expect(rain).toContain(`×${WEATHER_SIM.rain.fireSpread}`);
+  expect(rain).toContain(`×${SLOPE.wet.rain.up}`);
+  expect(rain).not.toContain('僵尸移速 ×1');
+  const snow = weatherTipLines('snow').join('\n');
+  expect(snow).toContain(`士兵移速 ×${WEATHER_SIM.snow.sSpd}`);
+  expect(weatherTipLines('fog').join('\n')).toContain(`×${WEATHER_SIM.fog.sight}`);
+});
+
+test('cold tip shows the speed and warm radius from COLD', () => {
+  const t = coldTipLines().join('\n');
+  expect(t).toContain(`×${COLD.spd}`);
+  expect(t).toContain(`${COLD.warmR} 米`);
+});
+
+test('wind arrow: east wind seen from yaw 0 points right, yaw turns it with the camera', () => {
+  expect(windArrowDeg(0, 0)).toBe(0);
+  expect(windArrowDeg(Math.PI / 2, 0)).toBeCloseTo(90, 9);
+  expect(windArrowDeg(Math.PI / 2, -Math.PI / 2)).toBeCloseTo(0, 9);
+});
+
+test('wind strength words rise with amp', () => {
+  expect(windName(0)).toBe('微风');
+  expect(windName(1)).toBe('烈风');
+  expect(windTipLines(0.5)[0]).toContain('50%');
+});
+
+test('isCold: night on snow weather', () => {
+  freshGame();
+  G.map = { ...G.map, weather: 'snow' };
+  G.night = true;
+  expect(isCold()).toBe(true);
+  G.night = false;
+  expect(isCold()).toBe(false);
+});

@@ -1,0 +1,68 @@
+// Top-bar weather badge text: weather name / glyph, wind arrow angle and strength words, tip lines from the rule
+// tables.
+
+import { SLOPE } from '../data/game.ts';
+import type { MapSpec } from '../data/map.ts';
+import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
+
+type Weather = MapSpec['weather'];
+
+export const WEATHER_NAME = { clear: '晴', rain: '雨', snow: '雪', fog: '雾' } as const satisfies Record<
+  Weather,
+  string
+>;
+export const WEATHER_GLYPH = {
+  clear: '☀',
+  rain: '🌧',
+  snow: '❄',
+  fog: '🌫',
+} as const satisfies Record<Weather, string>;
+
+/** Wind strength bands: amp below `at` reads `name`. */
+const BANDS = [
+  { at: 0.2, name: '微风' },
+  { at: 0.45, name: '和风' },
+  { at: 0.7, name: '强风' },
+  { at: 1.01, name: '烈风' },
+] as const;
+
+/** CSS rotation (deg) of a right-pointing arrow so it shows the wind direction `dir` (rad, x = cos, z = sin) on a
+ *  screen whose camera sits at yaw `yaw` (camera.ts: offset (sin yaw, cos yaw)). */
+export const windArrowDeg = (dir: number, yaw: number): number => (((dir + yaw) * 180) / Math.PI) % 360;
+
+export function windName(amp: number): string {
+  for (const b of BANDS) if (amp < b.at) return b.name;
+  return BANDS[BANDS.length - 1].name;
+}
+
+const pct = (x: number): string => `${Math.round(x * 100)}%`;
+const times = (x: number): string => `×${x}`;
+
+/** Tip lines of the wind: strength and what it does to fire. */
+export function windTipLines(amp: number): string[] {
+  return [`${windName(amp)}（强度 ${pct(amp)}）`, '箭头指向风吹去的方向：火顺风蔓延更快，逆风更慢'];
+}
+
+/** Tip lines of the weather: every non-neutral rule from WEATHER_SIM / SLOPE. */
+export function weatherTipLines(w: Weather): string[] {
+  const s = WEATHER_SIM[w];
+  const out: string[] = [];
+  if (s.zSpd !== 1) out.push(`僵尸移速 ${times(s.zSpd)}`);
+  if (s.sSpd !== 1) out.push(`士兵移速 ${times(s.sSpd)}`);
+  if (s.sight !== 1) out.push(`索敌范围 ${times(s.sight)}`);
+  if (s.fireSpread !== 1) out.push(`火势蔓延概率 ${times(s.fireSpread)}`);
+  if (s.fireBurn !== 1) out.push(`树木燃烧时间 ${times(s.fireBurn)}`);
+  if (s.fireHeat !== 1) out.push(`建筑受热 ${times(s.fireHeat)}`);
+  if (w === 'rain' || w === 'snow') {
+    const k = SLOPE.wet[w];
+    out.push(`地面湿滑：上坡减速 ${times(k.up)}，下坡加速 ${times(k.down)}`);
+  }
+  if (!out.length) out.push('无特殊影响');
+  return out;
+}
+
+/** Tip lines of the cold mark. */
+export const coldTipLines = (): string[] => [
+  `寒夜：士兵移速 ${times(COLD.spd)}`,
+  `靠近火焰或点亮的建筑（${COLD.warmR} 米内）不受影响`,
+];

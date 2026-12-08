@@ -10,7 +10,7 @@ const R2 = COLD.warmR * COLD.warmR;
 const CELLS = Math.ceil(COLD.warmR);
 
 /** Whether the map is cold now: night on a snow biome or in snow weather. */
-const isCold = (): boolean => G.night && (G.map.biome === 'snow' || G.map.weather === 'snow');
+export const isCold = (): boolean => G.night && (G.map.biome === 'snow' || G.map.weather === 'snow');
 
 const nearLit = (x: number, z: number): boolean => {
   for (const b of BLD) {
