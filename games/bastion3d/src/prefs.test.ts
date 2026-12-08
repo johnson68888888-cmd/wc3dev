@@ -1,6 +1,7 @@
 // Preferences: stored values override the defaults, anything broken falls back to them.
 import { expect, test } from 'vitest';
 import { DEFAULT_MAP } from './data/map.ts';
+import { PALETTE_MODES } from './data/palette.ts';
 import { QUALITY } from './data/quality.ts';
 import { CAM_SPEEDS, UI_SCALES } from './data/settings.ts';
 import { bestKey, bestScore, lootBeamShown, PREF_DEFAULTS, PREFS, parsePrefs, recordBest, setPref } from './prefs.ts';
@@ -37,6 +38,15 @@ test('HUD scale and camera speed keep only listed choices; anything else falls b
   setPref('camSpeed', cam);
   expect(PREFS.camSpeed).toBe(cam);
   setPref('camSpeed', PREF_DEFAULTS.camSpeed);
+});
+
+test('colour-vision palette: listed modes persist, anything else falls back to off', () => {
+  expect(PREF_DEFAULTS.palette).toBe('off');
+  for (const m of PALETTE_MODES) expect(parsePrefs(JSON.stringify({ palette: m.key })).palette).toBe(m.key);
+  for (const bad of ['red', 1, null, true]) expect(parsePrefs(JSON.stringify({ palette: bad }))).toEqual(PREF_DEFAULTS);
+  setPref('palette', PALETTE_MODES[1].key);
+  expect(PREFS.palette).toBe(PALETTE_MODES[1].key);
+  setPref('palette', PREF_DEFAULTS.palette);
 });
 
 test('best scores: valid ones load, bad ones drop; recordBest keeps the higher score per map + difficulty', () => {

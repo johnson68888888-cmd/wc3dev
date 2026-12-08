@@ -11,7 +11,7 @@ import { BossBar, LootBanner, SelBox, TouchConfirm } from './overlays.tsx';
 import { ReplayBar } from './replay-bar.tsx';
 import { EndScreen, Menu } from './screens.tsx';
 import { SelPanel } from './sel-panel.tsx';
-import { applyUiScale } from './settings.tsx';
+import { applyPalette, applyUiScale } from './settings.tsx';
 import { hudSignature } from './signature.ts';
 import { refresh } from './state.ts';
 import { Toasts } from './toast.tsx';
@@ -50,6 +50,7 @@ function Hud(): JSX.Element {
 
 export function mountHud(root: HTMLElement): void {
   applyUiScale();
+  applyPalette();
   render(<Hud />, root);
   minimapInit(root.querySelector('#mini') as HTMLCanvasElement);
 }

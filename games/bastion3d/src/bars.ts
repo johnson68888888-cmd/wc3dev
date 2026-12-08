@@ -3,7 +3,9 @@ import { instancedGeo, merge, xf } from '@wc3dev/procgeo';
 import { aimMatrix, setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import { attribute, length, mix, positionGeometry, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import type { PaletteDef } from './data/palette.ts';
 import { OVERLAYS } from './data/view.ts';
+import { hexRgb, pal } from './palette.ts';
 import { P, PROJ_MAX } from './projectiles.ts';
 import { camera, scene } from './render.ts';
 
@@ -43,8 +45,11 @@ const hpAt = new THREE.InstancedBufferAttribute(new Float32Array(HPB_MAX * 4), 4
 const hpFill = new THREE.InstancedBufferAttribute(new Float32Array(HPB_MAX), 1).setUsage(THREE.DynamicDrawUsage);
 const uRight = uniform(new THREE.Vector3(1, 0, 0));
 const uUp = uniform(new THREE.Vector3(0, 1, 0));
+const uLow = uniform(new THREE.Vector3());
+const uHigh = uniform(new THREE.Vector3());
+let barPalette: PaletteDef | null = null;
 
-/** Bar (x, y, z, width) facing the camera; black border, red-to-green fill, dark remainder. */
+/** Bar (x, y, z, width) facing the camera; black border, palette low-to-high fill, dark remainder. */
 function hpMat(): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false });
   const at = attribute<'vec4'>('aBar', 'vec4');
@@ -57,7 +62,7 @@ function hpMat(): THREE.MeshBasicNodeMaterial {
     .add(step(at.w.sub(b), px.x))
     .add(step(px.y, b))
     .add(step(BAR_H - b, px.y));
-  const full = mix(vec3(...BAR.low), vec3(...BAR.high), smoothstep(BAR.lowAt, BAR.highAt, f));
+  const full = mix(uLow, uHigh, smoothstep(BAR.lowAt, BAR.highAt, f));
   const col = mix(vec3(...BAR.empty), full, step(uv().x, f));
   m.colorNode = vec4(col.mul(step(edge, 0)), BAR.alpha);
   return m;
@@ -74,6 +79,12 @@ const _z = new THREE.Vector3();
 export function hpBegin(): void {
   hpN = 0;
   camera.matrixWorld.extractBasis(uRight.value, uUp.value, _z);
+  const p = pal();
+  if (p !== barPalette) {
+    barPalette = p;
+    uLow.value.fromArray(hexRgb(p.barLow));
+    uHigh.value.fromArray(hexRgb(p.barHigh));
+  }
 }
 export function hpPush(x: number, y: number, z: number, w: number, f: number): void {
   if (hpN >= HPB_MAX) return;
