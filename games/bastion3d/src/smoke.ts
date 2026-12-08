@@ -48,12 +48,28 @@ function emit(x: number, z: number): void {
   SMK.ttl[i] = TTL;
 }
 
+/** Word view of gFire (rebuilt when the grid is reallocated): empty ground is skipped 4 cells per read. */
+let fireWords = new Uint32Array(0);
+let fireWordsOf: Uint8Array | null = null;
+
+function emitFireCell(c: number): void {
+  if (gFire[c] === 0 || SR.smoke() >= SMOKE_SIM.cell) return;
+  const x = c % N;
+  emit(x + 0.5 - HALF, (c - x) / N + 0.5 - HALF);
+}
+
 function emitAll(): void {
-  for (let c = 0; c < NN; c++) {
-    if (gFire[c] === 0 || SR.smoke() >= SMOKE_SIM.cell) continue;
-    const x = c % N;
-    emit(x + 0.5 - HALF, (c - x) / N + 0.5 - HALF);
+  const nw = NN >> 2;
+  if (fireWordsOf !== gFire || fireWords.length !== nw) {
+    fireWordsOf = gFire;
+    fireWords = new Uint32Array(gFire.buffer, gFire.byteOffset, nw);
   }
+  for (let w = 0; w < nw; w++) {
+    if (fireWords[w] === 0) continue;
+    const c0 = w << 2;
+    for (let c = c0; c < c0 + 4; c++) emitFireCell(c);
+  }
+  for (let c = nw << 2; c < NN; c++) emitFireCell(c);
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
     if (b.alive && b.done && b.hp < b.mhp * BLD_RULES.ignite && SR.smoke() < SMOKE_SIM.bld) emit(b.x, b.z);

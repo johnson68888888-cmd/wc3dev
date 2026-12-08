@@ -4,8 +4,10 @@ import { beforeEach, expect, test } from 'vitest';
 import { BLD } from './buildings.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { SMOKE_SIM } from './data/smoke.ts';
-import { CELL, cellX, cellZ, gBlock, gFire, gLevel, HALF, N } from './grid.ts';
+import { G } from './game-state.ts';
+import { CELL, cellX, cellZ, gBlock, gFire, gLevel, HALF, N, NN } from './grid.ts';
 import { loadGame, saveGame } from './save.ts';
+import { SR, seedSim } from './sim-rng.ts';
 import { gSmoke, SMK, smokeLoad, smokeReset, smokeStep, smokeVer } from './smoke.ts';
 import { stateHash } from './state-hash.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
@@ -107,4 +109,41 @@ test('clouds survive save / load with the same state hash', () => {
   loadGame(s);
   expect(SMK.n).toBe(n);
   expect(stateHash()).toBe(h);
+});
+
+/** Per-cell reference: clouds a plain gFire scan starts (merging within SMOKE_SIM.merge); leaves the RNG spent. */
+function referenceClouds(): number[][] {
+  const want: number[][] = [];
+  for (let c = 0; c < NN; c++) {
+    if (gFire[c] === 0 || SR.smoke() >= SMOKE_SIM.cell) continue;
+    const x = cellX(c);
+    const z = cellZ(c);
+    if (!want.some((w) => (w[0] - x) ** 2 + (w[1] - z) ** 2 <= SMOKE_SIM.merge ** 2)) want.push([x, z]);
+  }
+  return want;
+}
+
+test('the word-wise fire scan emits the same clouds as a per-cell reference, at word edges and the map end', () => {
+  const edges = [0, 1, 3, 4, 5, 7, 8, 9, 4 * N + 3, 4 * N + 4, (NN >> 1) + 2];
+  const cells = [...edges, NN - 9, NN - 5, NN - 4, NN - 3, NN - 2, NN - 1];
+  let emitted = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    freshGame(true);
+    for (const b of BLD) b.hp = b.mhp;
+    gFire.fill(0);
+    for (const c of cells) gFire[c] = 255;
+    smokeReset();
+    G.time = SMOKE_SIM.tick * 10;
+    seedSim(seed);
+    const want = referenceClouds();
+    const after = SR.smoke.state;
+    seedSim(seed);
+    smokeStep(DT);
+    expect(SR.smoke.state).toBe(after);
+    expect(SMK.n).toBe(want.length);
+    expect(Array.from(SMK.x.slice(0, SMK.n))).toEqual(want.map((w) => w[0]));
+    expect(Array.from(SMK.z.slice(0, SMK.n))).toEqual(want.map((w) => w[1]));
+    emitted += want.length;
+  }
+  expect(emitted).toBeGreaterThan(20);
 });
