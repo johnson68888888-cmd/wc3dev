@@ -12,6 +12,9 @@ sfx.volume: Record<SfxBus, number>
 sfx.setVolume(bus: 'master' | 'fx' | 'ambient' | 'music', v: number) // 0–1, any time
 // music and ambience; repeats are ignored, changes crossfade; kept while muted
 sfx.setMood(music: 'none' | 'calm' | 'dark' | 'tense' | 'battle', ambience: 'none' | 'day' | 'night')
+// weather sound on the ambient bus (rain hiss, snow wind swell; clear / fog: none); kept while muted
+sfx.setWeather(kind: 'clear' | 'rain' | 'snow' | 'fog')
+sfx.thunder(dist: number) // strike `dist` m away: starts after dist / 340 s, quieter when far; one per 0.8 s
 sfx.thump(v = 1)     // footstep / impact
 sfx.twang(v = 0.4)   // bow string
 sfx.crash()          // collapsing building
