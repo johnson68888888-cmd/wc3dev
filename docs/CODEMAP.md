@@ -376,7 +376,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/autoplay.ts` the scripted player's build plan, rings and habits (BOT_PLAN, BOT) and playtest limits (PLAYTEST).
 - `games/bastion3d/src/data/bindings.ts` default action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/data/hero-pose.ts` hero cast tables: fk-solved two-handed flare / dawn poses, lunge / kick / crouch.
-- `games/bastion3d/src/data/pose.ts` soldier pose tables: GaitTable, walk, idle breathing, two-handed aim, recoil, blend rates, FallTable / SOL_FALL.
+- `games/bastion3d/src/data/pose.ts` soldier pose tables: GaitTable, walk, idle breathing, two-handed aim, recoil, blend rates, FallTable / SOL_FALL, hit flinch SOL_FLINCH.
 - `games/bastion3d/src/data/zombie-pose.ts` zombie pose tables: shamble / sprint gaits, reaching arms, claw swipe, idle sway, flinch, fall.
 - `games/bastion3d/src/data/quality.ts` loot quality grades (QUALITY: white to orange), lowest first.
 - `games/bastion3d/src/data/settings.ts` settings choices: graphics presets (GFX), health bar modes, volume buses, rebindable key slots.
