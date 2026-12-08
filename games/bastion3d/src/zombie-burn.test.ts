@@ -9,6 +9,7 @@ import { dmgMul } from './data/damage.ts';
 import { SKILL } from './data/skills.ts';
 import { BURN, STATUS, Z_STATUS } from './data/status.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
+import { WET_RULE } from './data/wetness.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
@@ -206,4 +207,18 @@ test('rain slows the zombie heating a building by the weather fireHeat', () => {
   const rain = ticksToIgnite(r, j, 100);
   expect(rain).toBeGreaterThan(clear);
   expect(rain).toBeLessThanOrEqual(Math.ceil(clear / WEATHER_SIM.rain.fireHeat) + 1);
+});
+
+test('wet ground cuts the zombie heating a building by 1 - WET_RULE.heat', () => {
+  const heatAfterOneTick = (wet: number): number => {
+    const [b, i] = zombieBeside('house', 'clear');
+    G.wet = wet;
+    zStatusAdd(i, 'burn', 100);
+    run(BURN.tick);
+    return b.heat;
+  };
+  const dry = heatAfterOneTick(0);
+  const wet = heatAfterOneTick(1);
+  expect(dry).toBeGreaterThan(0);
+  expect(wet).toBeCloseTo(dry * (1 - WET_RULE.heat), 6);
 });
