@@ -3,9 +3,12 @@ import { type SurfOpts, type SurfUniforms, surfMat } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { BRUTE_SURF } from './data/mats.ts';
 
-/** Builds the boss materials; the rig mutates eye / pus each frame, so each rig needs its own set. */
-export function bruteMats(U: SurfUniforms) {
-  const S = (o: SurfOpts): THREE.MeshPhysicalNodeMaterial => surfMat(o, U);
+/** Builds the boss materials; the rig mutates eye / pus each frame, so each rig needs its own set.
+ *  `lite` (boss seen from far away): no clearcoat or sheen lobe (each costs per light and pixel), fewer noise
+ *  octaves, no bump. */
+export function bruteMats(U: SurfUniforms, lite = false) {
+  const S = (o: SurfOpts): THREE.MeshPhysicalNodeMaterial =>
+    surfMat(lite ? { ...o, cc: 0, sheen: 0, lite: true } : o, U);
   return {
     flesh: S(BRUTE_SURF.flesh),
     bone: S(BRUTE_SURF.bone),

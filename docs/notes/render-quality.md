@@ -204,3 +204,11 @@ share `zombie-view.ts` (chain 8 → 6). Measure-first (after 11): point-light re
 DETAIL 0, phone 30 vs 60 fps target.
 
 Not recommended now: CSM, TRAA / TAAU, SSR, VSM, POM, Worker + OffscreenCanvas, BatchedMesh migration.
+
+## Late-siege scene-pass growth (W-080)
+
+Live GPU timestamps, scene pass t25/t5 1.26 -> 1.10-1.13. Growth was crowd fragment noise and per-light cost (+5 ms)
+and boss physical materials (+3 ms); point lights stayed ~9 ms. Fix: zombie LODs lo/lo2/lo3 are flat (no noise / veins /
+bump), lo3 is also unlit (tint x `GU.uFarLight`, set in night-view.ts from hemi + moon); LOD distances far 50 /
+farthest 80; boss mats `lite` (no clearcoat / sheen, 2 noise octaves, no bump). The far-light factors in
+`data/view.ts` `FAR_LIGHT` were calibrated on a day screenshot only; check night if the look drifts.
