@@ -3,12 +3,14 @@
 import { TAU } from '@wc3dev/core';
 import { type AlertPing, alertPings, pingPhase } from './alerts.ts';
 import { bossIndex } from './boss.ts';
+import { bBurning } from './building-fire.ts';
 import { BLD } from './buildings.ts';
 import { VISION } from './data/game.ts';
+import { MINIMAP_FIRE as FIRE_MM } from './data/minimap-fire.ts';
 import { MINIMAP as MM } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
-import { LAYOUT, N, terrData } from './grid.ts';
+import { cellX, cellZ, gFire, LAYOUT, N, NN, terrData } from './grid.ts';
 import {
   buildingColor,
   buildingMarkerSize,
@@ -22,7 +24,7 @@ import {
 } from './minimap-logic.ts';
 import { pal } from './palette.ts';
 import { SOL } from './units.ts';
-import { fogOn, VN, vExplored, visionVer, vVisible, zInSight } from './vision.ts';
+import { fogOn, inSight, VN, vExplored, visionVer, vVisible, zInSight } from './vision.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -83,6 +85,47 @@ export function drawBuildings(ctx: Ctx, scale: number): void {
     p.rect(markerStart(b.x, s, N, scale), markerStart(b.z, s, N, scale), s, s);
   }
   for (const [colour, p] of byColour) fillPath(ctx, colour, p);
+}
+
+/** gFire read four cells at a time to skip empty words; recreated when gFire is reallocated (NN % 4 === 0). */
+let fireWords = new Uint32Array(0);
+
+/** Burning cells (trees, ground) in sight as small dots, burning buildings in sight as rings; nothing when no fire. */
+export function drawFire(ctx: Ctx, scale: number): void {
+  fireCells(ctx, scale);
+  fireRings(ctx, scale);
+}
+
+function fireCells(ctx: Ctx, scale: number): void {
+  if (fireWords.buffer !== gFire.buffer) fireWords = new Uint32Array(gFire.buffer, 0, NN >> 2);
+  const cells = new Path2D();
+  let any = false;
+  for (let w = 0; w < fireWords.length; w++) {
+    if (fireWords[w] === 0) continue;
+    for (let c = w * 4; c < w * 4 + 4; c++) {
+      if (gFire[c] === 0 || !inSight(cellX(c), cellZ(c))) continue;
+      dot(cells, ((c % N) + 0.5) * scale, (Math.floor(c / N) + 0.5) * scale, FIRE_MM.cellSize);
+      any = true;
+    }
+  }
+  if (any) fillPath(ctx, FIRE_MM.colour, cells);
+}
+
+function fireRings(ctx: Ctx, scale: number): void {
+  const rings = new Path2D();
+  let ringed = false;
+  for (const b of BLD) {
+    if (!b.alive || !bBurning(b) || !inSight(b.x, b.z)) continue;
+    const x = worldToMini(b.x, N, scale);
+    const r = buildingMarkerSize(b.def.w, scale) / 2 + FIRE_MM.ringPad;
+    rings.moveTo(x + r, worldToMini(b.z, N, scale));
+    rings.arc(x, worldToMini(b.z, N, scale), r, 0, TAU);
+    ringed = true;
+  }
+  if (!ringed) return;
+  ctx.strokeStyle = FIRE_MM.colour;
+  ctx.lineWidth = FIRE_MM.ringWidth;
+  ctx.stroke(rings);
 }
 
 const PX_AWAKE = 1;

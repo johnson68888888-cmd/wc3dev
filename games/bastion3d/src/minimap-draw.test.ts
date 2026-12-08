@@ -1,10 +1,12 @@
 // Vitest: minimap zombie dots are deduplicated per minimap pixel: a crowd costs one rect per pixel, same pixel set.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BLD } from './buildings.ts';
 import { DEFAULT_MAP } from './data/map.ts';
+import { MINIMAP_FIRE } from './data/minimap-fire.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { newGame } from './game.ts';
-import { MAP, N } from './grid.ts';
-import { drawUnits } from './minimap-draw.ts';
+import { gFire, MAP, N } from './grid.ts';
+import { drawFire, drawUnits } from './minimap-draw.ts';
 import { worldToMini } from './minimap-logic.ts';
 import { pal } from './palette.ts';
 import { zClear, zSpawn } from './zombies.ts';
@@ -73,5 +75,64 @@ describe('minimap zombie dots', () => {
     expect(awake?.pixels).toEqual(oldAwake);
     expect(dormant?.pixels).toEqual(oldDormant);
     expect(dormant?.rects).toBe(oldDormant.size);
+  });
+});
+
+describe('minimap fire layer', () => {
+  const fill = (): { fills: Map<string, number>; strokes: number; ctx: CanvasRenderingContext2D } => {
+    const r = { fills: new Map<string, number>(), strokes: 0 };
+    const ctx = {
+      fillStyle: '',
+      fill(p: RectPath) {
+        r.fills.set(this.fillStyle, (r.fills.get(this.fillStyle) ?? 0) + p.centres.length);
+      },
+      stroke() {
+        r.strokes++;
+      },
+    };
+    return {
+      ...r,
+      ctx: ctx as unknown as CanvasRenderingContext2D,
+      get strokes() {
+        return r.strokes;
+      },
+      get fills() {
+        return r.fills;
+      },
+    };
+  };
+
+  beforeEach(() => {
+    vi.stubGlobal('Path2D', RectPath);
+    newGame(1, 1, { ...DEFAULT_MAP, fog: 'off' });
+    MAP.fog = 'off';
+    scale = SIDE / N;
+    gFire.fill(0);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('paints no fire without fire', () => {
+    const f = fill();
+    drawFire(f.ctx, scale);
+    expect(f.fills.size).toBe(0);
+    expect(f.strokes).toBe(0);
+  });
+
+  it('paints one rect per lit cell in the fire colour', () => {
+    gFire[5 * N + 7] = 3;
+    gFire[40 * N + 90] = 9;
+    const f = fill();
+    drawFire(f.ctx, scale);
+    expect(f.fills.get(MINIMAP_FIRE.colour)).toBe(2);
+    expect(f.strokes).toBe(0);
+  });
+
+  it('rings a burning building', () => {
+    const b = BLD.find((x) => x.alive);
+    if (!b) throw new Error('no building');
+    gFire[b.cells[0]] = 4;
+    const f = fill();
+    drawFire(f.ctx, scale);
+    expect(f.strokes).toBe(1);
   });
 });
