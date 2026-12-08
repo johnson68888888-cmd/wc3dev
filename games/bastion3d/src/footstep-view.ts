@@ -3,8 +3,7 @@ import { CAM } from './camera.ts';
 import { FOOTSTEP } from './data/footstep.ts';
 import { surfaceFor, walkerStep } from './footsteps.ts';
 import { MAP } from './grid.ts';
-import { Snd } from './sound.ts';
-import { sndAt } from './sound-at.ts';
+import { stepAt } from './sound-at.ts';
 import { splatAt } from './splat.ts';
 import type { Soldier } from './units.ts';
 
@@ -24,5 +23,5 @@ export function footstep(s: Soldier, x: number, z: number): void {
   left--;
   const surface = surfaceFor(MAP.biome, MAP.weather, splatAt(x, z, 2));
   const v = FOOTSTEP.vol * (s.def.hero ? FOOTSTEP.heavy : 1);
-  sndAt(x, z, () => Snd.step(surface, v));
+  stepAt(x, z, surface, v);
 }

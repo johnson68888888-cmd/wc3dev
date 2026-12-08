@@ -60,7 +60,7 @@ import { runScore } from './run-stats.ts';
 import { setPieces } from './sets.ts';
 import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
-import { sndAt } from './sound-at.ts';
+import { groanAt, twangAt } from './sound-at.ts';
 import { treeFelled } from './tree-fall.ts';
 import { UNIT_KEYS } from './units.ts';
 
@@ -71,7 +71,7 @@ let wallDust = 0;
 /** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
 const ON: OnEvent[] = [];
 for (const [k, fn] of GEAR_ON) ON[k] = fn;
-ON[E.zombieWake] = (x, _y, z) => R() < EVENT_PICK.groan && sndAt(x, z, () => Snd.groan());
+ON[E.zombieWake] = (x, _y, z) => R() < EVENT_PICK.groan && groanAt(x, z);
 ON[E.zombieHit] = (x, y, z, v, type) => {
   play(hitFx(v, type, false), x, y, z);
   if (PREFS.dmgText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, floatDamageText(v, 'hit'), 'hit');
@@ -186,8 +186,7 @@ ON[E.talentPick] = (x, y, z, pick, tier) => {
   play(EVENT_FX.heroLearn, x, y, z);
   msg(`获得天赋「${heroKindDef().talents[tier]?.picks[pick]?.name}」`, 'good');
 };
-ON[E.projFired] = (x, _y, z, scale) =>
-  sndAt(x, z, () => Snd.twang(scale > EVENT_PICK.twang.bigScale ? EVENT_PICK.twang.big : EVENT_PICK.twang.small));
+ON[E.projFired] = (x, _y, z, scale) => twangAt(x, z, scale);
 ON[E.splash] = (x, _y, z, r) => play(EVENT_FX.splash, x, 0, z, r);
 ON[E.placed] = (x, _y, z, _v, id) => play(BLD[id].def.wall ? EVENT_FX.wallPlaced : EVENT_FX.placed, x, 0, z);
 ON[E.bldHit] = (x, _y, z, dmg, id) => {
