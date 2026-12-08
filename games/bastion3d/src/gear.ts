@@ -9,6 +9,7 @@ import { BLOODBLADE, SOULBOX } from './data/growth.ts';
 import { LEGEND, LEGEND_KEYS, type LegendKey } from './data/legend.ts';
 import { LOOT } from './data/loot.ts';
 import { Q, QUALITY } from './data/quality.ts';
+import { QUEST_KEYS, QUESTS, type QuestKey } from './data/quests.ts';
 import { SET_KEYS, SETS, type SetKey } from './data/sets.ts';
 import { STONES, type StoneKey } from './data/stones.ts';
 
@@ -41,6 +42,10 @@ export interface Gear {
   /** a soul box (data/growth.ts SOULBOX): the affixes it devoured, and which one awakening locked (× lockMul) */
   ate?: Affix[];
   lock?: number;
+  /** quest gear (data/quests.ts): its sealed condition, progress (quests.ts) and whether it awoke */
+  quest?: QuestKey;
+  qn?: number;
+  woke?: boolean;
   /** the hero's artifact (data/artifact.ts), crafted at an altar */
   art?: boolean;
 }
@@ -65,6 +70,7 @@ export function rollGear(q: number, lv: number, r: Rng): Gear {
   if (leg) g.leg = leg;
   socketRoll(g, r);
   curseRoll(g, r);
+  if (q === Q.purple && !g.curse && r() < QUESTS.chance) g.quest = pick(QUEST_KEYS, r);
   return g;
 }
 
@@ -145,13 +151,14 @@ function addAffix(b: GearStats, k: AffixKey, v: number): void {
   else b[k] += v;
 }
 
-/** g's affixes as one stat bonus; forge upgrades raise the main one. */
+/** g's affixes as one stat bonus; forge upgrades raise the main one, an awakened quest item all of them. */
 export function gearStats(g: Gear): GearStats {
   const b: GearStats = { hp: 0, dmg: 0, range: 0, spd: 0, rate: 1, armor: 0, crit: 0, critMul: 0, evade: 0 };
-  const up = 1 + UPGRADE.step * (g.up ?? 0);
+  const woke = g.woke ? QUESTS.mult : 1;
+  const up = (1 + UPGRADE.step * (g.up ?? 0)) * woke;
   b.dmg += growthDmg(g);
   g.aff.forEach((a, i) => {
-    addAffix(b, a.k, i === 0 ? a.v * up : a.v);
+    addAffix(b, a.k, i === 0 ? a.v * up : a.v * woke);
   });
   g.ate?.forEach((a, i) => {
     addAffix(b, a.k, i === g.lock ? a.v * SOULBOX.lockMul : a.v);
@@ -178,5 +185,5 @@ function ownName(g: Gear): string {
 
 /** Shown name: curse mark, own name, forge upgrade, item level. */
 export function gearName(g: Gear): string {
-  return `${g.curse ? '诅咒·' : ''}${ownName(g)}${g.up ? ` +${g.up}` : ''}（${g.lv} 级）`;
+  return `${g.curse ? '诅咒·' : g.woke ? '觉醒·' : ''}${ownName(g)}${g.up ? ` +${g.up}` : ''}（${g.lv} 级）`;
 }

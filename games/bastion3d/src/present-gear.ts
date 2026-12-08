@@ -88,7 +88,7 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
   [E.gearReroll, reroll],
   [E.stoneGot, stoneGot],
   [E.socketed, socketed],
-  [E.awakened, (x, y, z, _v, slot) => ceremony(x, y, z, slot, '成长装备觉醒了！')],
+  [E.awakened, (x, y, z, _v, slot) => ceremony(x, y, z, slot, '装备觉醒了！')],
   [
     E.devoured,
     (x, y, z, n) => {

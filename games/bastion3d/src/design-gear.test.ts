@@ -10,6 +10,7 @@ import { BLOODBLADE, GROWTH, SOULBOX } from './data/growth.ts';
 import { LEGACY, TREE, TREE_KEYS } from './data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
 import { QUALITY } from './data/quality.ts';
+import { QUEST, QUEST_KEYS, QUESTS } from './data/quests.ts';
 import { SET_DROP, SET_KEYS, SETS } from './data/sets.ts';
 import { STONE, STONE_KEYS, STONES } from './data/stones.ts';
 import { pctOf } from './hud/describe.ts';
@@ -135,4 +136,9 @@ test('DESIGN.md artifact rules match MORNINGSTAR', () => {
   expect(md).toContain(`英雄 ${M.heroLv} 级后站在英雄祭坛旁`);
   expect(md).toContain(`花 ${M.essence} 传奇精华 + ${M.gold} 金合成一把${QUALITY[M.q].grade}${GEAR[M.base].name}`);
   expect(md).toContain(`携带时${artText()}`);
+});
+
+test('DESIGN.md quest gear matches QUEST / QUESTS', () => {
+  expect(md).toContain(`有 ${pctOf(QUESTS.chance)} 带一个封印条件，达成后觉醒，所有词条 ×${QUESTS.mult}`);
+  expect(table('任务觉醒')).toEqual(QUEST_KEYS.map((k) => [k, QUEST[k].hint]));
 });
