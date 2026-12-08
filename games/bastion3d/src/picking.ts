@@ -22,6 +22,7 @@ import {
   zombiePickR,
 } from './picking-logic.ts';
 import { sel, selClear } from './selection.ts';
+import { ackSelected } from './unit-ack.ts';
 import { SOL, type Soldier } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zGather, zHits } from './zombies.ts';
 
@@ -142,6 +143,7 @@ export function clickSelect(x: number, y: number, add: boolean, taps = 1): void 
   const s = soldierAt(x, y);
   if (s) {
     clickOne(sel.units, s, add, taps, !!sel.z, selClear, () => soldiersIn(SCREEN(), s));
+    if (sel.units.has(s)) ackSelected('select');
     return;
   }
   const zi = zombieAt(x, y);
@@ -156,4 +158,5 @@ export function clickSelect(x: number, y: number, add: boolean, taps = 1): void 
 export function selectInRect(x0: number, y0: number, x1: number, y1: number, add: boolean): void {
   const r: Rect = [x0, y0, x1, y1];
   boxSelect(sel, soldiersIn(r, null), () => buildingsIn(r, null), add, selClear);
+  if (!add && sel.units.size) ackSelected('select');
 }

@@ -1,7 +1,9 @@
-// Synthesized sound effects (Web Audio): thump, twang, crash, groan, horn, alert, deny, slam, roar. Off by default.
+// Synthesized sound effects (Web Audio): thump, twang, crash, groan, horn, alert, deny, slam, roar, ack. Off at start.
+import { ACK_GAP, type AckKind, type AckVoice, playAck } from './ack.ts';
 import type { AmbienceKind } from './ambience.ts';
+import { playHorn } from './horn.ts';
 import type { MusicMood } from './music-score.ts';
-import { HORN, ROAR_CURVE, ROAR_DUR, ROAR_VOICES } from './sfx-data.ts';
+import { ROAR_CURVE, ROAR_DUR, ROAR_VOICES } from './sfx-data.ts';
 import { Soundtrack } from './soundtrack.ts';
 
 /** Envelope: attack seconds, peak gain, decay seconds. */
@@ -212,22 +214,15 @@ export class Sfx {
     this.voice(c, o, t, dur, [0.2, 0.08, dur - 0.2], this.filter(c, 'bandpass', 500 + Math.random() * 300, 3));
   }
 
+  /** Unit acknowledgement on select / order; one per `ACK_GAP` ms per unit kind `key`, on the fx bus. */
+  ack(key: string, voice: AckVoice, kind: AckKind): void {
+    const c = this.ready(`ack:${key}`, ACK_GAP);
+    if (c) playAck(c, this.out(), c.currentTime, voice, kind);
+  }
+
   horn(): void {
     const c = this.ready('horn', 2000);
-    if (!c) return;
-    const t = c.currentTime;
-    for (const [f0, v] of HORN) {
-      const o = c.createOscillator();
-      const g = c.createGain();
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(f0 * 0.94, t);
-      o.frequency.linearRampToValueAtTime(f0, t + 0.3);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(v, t + 0.3);
-      g.gain.setValueAtTime(v, t + 1.8);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
-      this.route(o, g, t, 2.7, this.filter(c, 'lowpass', 900));
-    }
+    if (c) playHorn(c, this.out(), c.currentTime);
   }
 
   /** Under-attack alert: two short rising pings. */
