@@ -1,0 +1,80 @@
+// Legacy UI: the menu's vault (shards, kept gear, the item to bring in) and the end screen's shards and store row.
+import type { JSX } from 'preact';
+import { LEGACY } from '../data/legacy.ts';
+import { G } from '../game-state.ts';
+import { gearName } from '../gear.ts';
+import { carryPick, dropVault, legacy, runEnd, storeCheck, storeGear } from '../legacy.ts';
+import { gearTip } from './gear-text.ts';
+import { pressed } from './state.ts';
+
+/** Menu: shards and vault; click an item to bring it into the next game (a copy), × throws it away. */
+export function VaultPanel(): JSX.Element {
+  const rec = legacy.value;
+  return (
+    <fieldset class="vault" aria-label="传承仓库">
+      <legend>
+        传承仓库 {rec.vault.length}/{LEGACY.vaultSlots} · 碎片 <b id="shards">{rec.shards}</b>
+      </legend>
+      {rec.vault.length === 0 && <small class="hint">对局结束时可以把一件装备存进来，下局带入</small>}
+      {rec.vault.map((g, i) => (
+        // the vault index is the identity
+        <span class="heir" key={i}>
+          <button
+            type="button"
+            class="bev"
+            data-vault={i}
+            aria-pressed={pressed(carryPick.value === i)}
+            title={`${gearTip(g)}（点击选择带入下一局）`}
+            onClick={() => {
+              carryPick.value = carryPick.value === i ? -1 : i;
+            }}
+          >
+            {gearName(g)}
+          </button>
+          <button type="button" class="bev x" title="丢弃" onClick={() => dropVault(i)}>
+            ×
+          </button>
+        </span>
+      ))}
+    </fieldset>
+  );
+}
+
+/** End screen: shards earned, and the hero's gear to store (one per game). */
+export function EndLegacy(): JSX.Element | null {
+  const end = runEnd.value;
+  if (!end) return null;
+  const gear = G.hero.items.flatMap((it, slot) => (typeof it === 'object' && it ? [{ g: it, slot }] : []));
+  return (
+    <div class="legacy-end">
+      <p>
+        传承碎片 +<b id="run-shards">{end.shards}</b>（共 {legacy.value.shards}）
+      </p>
+      {end.stored ? (
+        <p>已存入传承仓库</p>
+      ) : (
+        gear.length > 0 && (
+          <div class="store">
+            <small>选一件装备存入传承仓库（物品等级降到 {LEGACY.vaultLv}，下局随夜晚长回来）：</small>
+            {gear.map(({ g, slot }) => {
+              const why = storeCheck(slot);
+              return (
+                <button
+                  type="button"
+                  class="bev"
+                  key={slot}
+                  data-store={slot}
+                  disabled={!!why}
+                  title={why || gearTip(g)}
+                  onClick={() => storeGear(slot)}
+                >
+                  {gearName(g)}
+                </button>
+              );
+            })}
+          </div>
+        )
+      )}
+    </div>
+  );
+}

@@ -10,9 +10,11 @@ import type { UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { rerollApply, rerollCheck, salvageApply, salvageCheck, upApply, upCheck } from './forge.ts';
 import { callWaveNow, G } from './game-state.ts';
+import type { Gear } from './gear.ts';
 import { buyApply, buyCheck, moveItem, sellApply, sellCheck, slotOk, useApply, useCheck } from './hero.ts';
 import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck } from './hero-skills.ts';
 import type { BuildingId, SoldierId, ZombieId } from './ids.ts';
+import { legacyApply, legacyCheck } from './legacy-gear.ts';
 import { dropApply, dropCheck } from './pickup.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
 import { trainApply, trainCheck } from './train.ts';
@@ -43,6 +45,8 @@ export type Cmd =
   | { t: 'salvage'; slot: number }
   | { t: 'gearUp'; slot: number }
   | { t: 'reroll'; slot: number }
+  /** recorded at the start of a game: the vault item it brings in (legacy-gear.ts) */
+  | { t: 'legacy'; gear: Gear | null }
   /** hero skills: learn one level, pick a talent of a tier, cast (x / z: the target point; self casts ignore it) */
   | { t: 'learn'; skill: SkillKey }
   | { t: 'talent'; tier: number; pick: number }
@@ -143,6 +147,7 @@ const TABLE: CommandTable<World, Cmd> = {
     validate: (_w, c) => (slotOk(c.slot) ? rerollCheck(c.slot) || null : '没有这一格'),
     apply: (_w, c) => rerollApply(c.slot),
   },
+  legacy: { validate: (_w, c) => legacyCheck(c.gear) || null, apply: (_w, c) => legacyApply(c.gear) },
   learn: { validate: (_w, c) => learnCheck(c.skill) || null, apply: (_w, c) => learnApply(c.skill) },
   talent: { validate: (_w, c) => talentCheck(c.tier, c.pick) || null, apply: (_w, c) => talentApply(c.tier, c.pick) },
   cast: { validate: (_w, c) => castCheck(c.skill, c.x, c.z) || null, apply: (_w, c) => castApply(c.skill, c.x, c.z) },

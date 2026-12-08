@@ -24,7 +24,8 @@ import { G } from './game-state.ts';
 import { gearName } from './gear.ts';
 import { ITEM_KEYS } from './hero.ts';
 import { heroCastReset, heroCastStart } from './hero-view.ts';
-import { bossShown, endResult, msg } from './hud/state.ts';
+import { bossShown, endResult, msg, SESSION } from './hud/state.ts';
+import { settleRun } from './legacy.ts';
 import { legendOn } from './legend.ts';
 import { eliteCount } from './night.ts';
 import { R } from './particles.ts';
@@ -199,6 +200,7 @@ ON[E.bossDie] = () => {
 };
 ON[E.gameOver] = (_x, _y, _z, won) => {
   const win = won === 1;
+  if (SESSION.started) settleRun(win);
   if (!TEST)
     setTimeout(
       () => {

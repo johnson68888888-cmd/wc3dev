@@ -1,10 +1,12 @@
-// Start menu (difficulty, map lobby, start, continue, key help) and the end screen (again, other map).
+// Start menu (difficulty, legacy vault, map lobby, start, continue, key help) and the end screen (shards, store,
+// again, other map).
 import type { JSX } from 'preact';
 import { DIFFICULTIES, WAVES } from '../data/game.ts';
 import { G } from '../game-state.ts';
 import { isMap } from '../grid.ts';
 import { quickLoad, startGame } from '../session.ts';
 import { cameraHelp, commandHelp } from './hotkeys.ts';
+import { EndLegacy, VaultPanel } from './legacy-panel.tsx';
 import { MapPicker } from './lobby.tsx';
 import { canContinue, difficulty, endResult, mapChoice, menuOpen, pressed, starting } from './state.ts';
 
@@ -62,6 +64,7 @@ export function Menu(): JSX.Element {
               被僵尸杀死的士兵会变成僵尸，被攻破的民居会涌出僵尸。
             </p>
             <Difficulty />
+            <VaultPanel />
           </div>
           <MapPicker />
         </div>
@@ -107,6 +110,7 @@ export function EndScreen(): JSX.Element {
         <h1>{win ? '胜利' : '失败'}</h1>
         <div class="tag">{win ? '孤城屹立' : '孤城陷落'}</div>
         <p>{win === null ? '' : endText(win)}</p>
+        <EndLegacy />
         <button type="button" class="go" id="b-again" disabled={starting.value} onClick={start}>
           {startLabel('再来一局')}
         </button>

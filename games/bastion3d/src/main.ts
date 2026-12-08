@@ -32,6 +32,7 @@ import { G, gameOver } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { menuOpen, SESSION } from './hud/state.ts';
+import { loadLegacy } from './legacy.ts';
 import { lootView } from './loot-view.ts';
 import { musicView } from './music-view.ts';
 import { nightView } from './night-view.ts';
@@ -67,6 +68,7 @@ mountHud(document.getElementById('hud') as HTMLElement);
 newGame(1);
 await worldView();
 void offerContinue();
+void loadLegacy();
 
 const perf = perfHud(renderer);
 function frame(rdt: number): void {

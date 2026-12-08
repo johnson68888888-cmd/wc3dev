@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { GEAR } from './data/affixes.ts';
 import { REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from './data/forge.ts';
+import { LEGACY } from './data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
 import { QUALITY } from './data/quality.ts';
 import { SET_DROP, SET_KEYS, SETS } from './data/sets.ts';
@@ -69,4 +70,10 @@ test('DESIGN.md forge rules and tables match SALVAGE / UPGRADE / REROLL', () => 
   expect(QUALITY[SALVAGE_SHARD.q].grade).toBe('史诗');
   expect(md).toContain(`可强化到 +${UPGRADE.max}，每级主词条 +${pctOf(UPGRADE.step)}`);
   expect(md).toContain(`花 ${matCostText(REROLL.cost)} 随机重掷`);
+});
+
+test('DESIGN.md legacy rules match LEGACY', () => {
+  const L = LEGACY;
+  expect(md).toContain(`每撑过一夜 ${L.perNight}，每 ${L.kills} 杀 ${L.perKills}，击杀尸王 ${L.boss}，胜利 ${L.win}`);
+  expect(md).toContain(`传承仓库（共 ${L.vaultSlots} 格，每局只能存一件）：物品等级降到 ${L.vaultLv}`);
 });
