@@ -56,21 +56,21 @@ export interface Save {
 
 /** Snapshot of the current game (between steps). */
 export function saveGame(): Save {
-  return structuredClone({
+  // Z.save() / P.save() already return fresh column copies: attach them after the clone instead of copying twice.
+  const rest = structuredClone({
     v: SAVE_VERSION,
     g: G,
     rng: rngStates(),
     log: [...CMD.log],
-    z: { ...Z.save(), nextId: Z_IDS.next },
     sol: { next: SOL_IDS.next, list: SOL.map((s) => ({ ...s, def: s.def.key })) },
     bld: BLD.map(({ def, st: _st, ...b }) => ({ ...b, def: def.key })),
-    projs: P.save(),
     boss: BOSS,
     run: RUN,
     flow: { state: FLOW, dist: fDist, next: fNext },
     grid: { block: gBlock, bld: gBld, claim: gClaim, terr: terrData },
     vis: visionSave(),
   });
+  return { ...rest, z: { ...Z.save(), nextId: Z_IDS.next }, projs: P.save() };
 }
 
 /** Replaces the running game with `save`. Throws on a save from another version. The game takes over the save's
