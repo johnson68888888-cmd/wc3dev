@@ -247,6 +247,7 @@ export function zDamage(i: number, raw: number, atk: AtkType, crit = false, spel
   return true;
 }
 
+const KNOCK_STEP = 0.5;
 const area = { r: 0, dmg: 0, k: 0, x: 0, z: 0, atk: 'normal' as AtkType };
 function areaVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying) return;
@@ -254,12 +255,21 @@ function areaVisit(i: number, d2: number): void {
   zDamage(i, area.dmg, area.atk);
   area.k++;
   if (Z.state[i] === ZSTATE.dying) return;
-  if (!knockShove(Z.x[i] - area.x, Z.z[i] - area.z, Math.sqrt(d2), area.r, ZT[Z.type[i]].rad)) return;
-  const nx = Z.x[i] + SHOVE.x;
-  const nz = Z.z[i] + SHOVE.z;
-  if (blockedCell(Math.floor(nx + HALF), Math.floor(nz + HALF))) return;
-  Z.x[i] = nx;
-  Z.z[i] = nz;
+  const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, Math.sqrt(d2), area.r, ZT[Z.type[i]].rad);
+  if (!len) return;
+  // Walk the shove in <= KNOCK_STEP increments so a one-cell wall between start and end stops it.
+  const steps = Math.ceil(len / KNOCK_STEP);
+  const sx = SHOVE.x / steps;
+  const sz = SHOVE.z / steps;
+  let x = Z.x[i];
+  let z = Z.z[i];
+  for (let s = 0; s < steps; s++) {
+    if (blockedCell(Math.floor(x + sx + HALF), Math.floor(z + sz + HALF))) break;
+    x += sx;
+    z += sz;
+  }
+  Z.x[i] = x;
+  Z.z[i] = z;
 }
 /** Damages every living zombie whose body is within r of (x, z) by an atk hit; returns how many were hit. */
 export function zDamageArea(x: number, z: number, r: number, dmg: number, atk: AtkType): number {
