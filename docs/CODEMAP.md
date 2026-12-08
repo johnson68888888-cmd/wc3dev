@@ -249,7 +249,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 ## games/bastion3d
 - `games/bastion3d/index.html` page: canvas, `#hud` root, loading screen, loads `src/main.ts`.
 - `games/bastion3d/DESIGN.md` gameplay, numbers (checked against data by design.test.ts), controls, tech notes (Chinese)
-- `games/bastion3d/e2e/hero.spec.ts` Playwright: altar summons one hero, the card sells items, inventory use / sell / move, forge salvage / upgrade.
+- `games/bastion3d/e2e/hero.spec.ts` Playwright: altar summons one hero, the card sells items, inventory use / sell / move, forge salvage / upgrade, loot banner.
 - `games/bastion3d/e2e/hero-stats.spec.ts` Playwright: floating combat text (white hits, red crits), the 设置 switch and its persistence.
 - `games/bastion3d/e2e/hero-loot.spec.ts` Playwright: gear picked up at the hero's feet, quality on its slot, put down with Ctrl+click.
 - `games/bastion3d/e2e/leak.spec.ts` restart rounds must not grow renderer.info.memory (geometries, buffers, textures).
@@ -392,7 +392,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/layout.test.ts` Vitest: HUD tooltip room and minimap size agree with style/bottom.css.
 - `games/bastion3d/src/hud/lobby.tsx` `MapPicker`: seed (typed or rolled), size / water / relief / biome / weather rows, layout preview.
 - `games/bastion3d/src/hud/map-preview.ts` previewMap: asks the preview worker for a spec's layout (latest wins), paints it.
-- `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, box select rectangle, touch placement confirm bar.
+- `games/bastion3d/src/hud/overlays.tsx` messages, tooltip, boss bar, loot banner, box select rectangle, touch placement confirm bar.
 - `games/bastion3d/src/hud/place-tip.tsx` placement tooltip next to the cursor (re-renders only on change).
 - `games/bastion3d/src/hud/screens.tsx` start menu (difficulty, map lobby, start, continue, keys) and end screen (again, other map).
 - `games/bastion3d/src/hud/settings.tsx` top bar 设置 popover: tabs for graphics preset, interface (health bars, loot beams, combat text), volumes, keys.
@@ -424,7 +424,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/place.ts` building placement: ghost preview, wall lines, range ring, commit.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
 - `games/bastion3d/src/fx-play.ts` plays an effect recipe at a point (particles, flash, shock, sound, shake); OnEvent type.
-- `games/bastion3d/src/present-gear.ts` presentation of gear events: chain lightning, corpse bursts, forge results.
+- `games/bastion3d/src/present-gear.ts` presentation of gear events: great-drop banner and flash, chain lightning, corpse bursts, forge results.
 - `games/bastion3d/src/prefs.ts` player preferences in localStorage (view only): combat text, graphics, health bars, loot beam filter, volumes, keys.
 - `games/bastion3d/src/keymap.ts` live action map (BINDINGS): defaults plus rebound keys, rebinding with swaps, reset.
 - `games/bastion3d/src/keymap.test.ts` Vitest: rebinding moves / swaps keys, refuses fixed keys, stored keys apply only without clashes.

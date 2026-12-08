@@ -30,7 +30,7 @@ import { legendOn } from './legend.ts';
 import { eliteCount } from './night.ts';
 import { R } from './particles.ts';
 import { PREFS } from './prefs.ts';
-import { GEAR_ON, turned } from './present-gear.ts';
+import { GEAR_ON, lootAnnounce, turned } from './present-gear.ts';
 import { setPieces } from './sets.ts';
 import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
@@ -95,6 +95,7 @@ ON[E.itemDrop] = (x, _y, z, q, id) => {
   play(LOOT_FX[q] ?? LOOT_FX[0], x, 0, z);
   const d = dropOf(id);
   if (d && q >= PRESENT.lootMsgFrom) msg(`掉落了${gearName(d.gear)}！`, q >= Q.purple ? 'good' : '');
+  if (d) lootAnnounce(d.gear);
 };
 ON[E.itemPick] = (x, _y, z) => {
   play(EVENT_FX.lootPick, x, 0, z);

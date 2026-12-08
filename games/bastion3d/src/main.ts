@@ -39,6 +39,7 @@ import { musicView } from './music-view.ts';
 import { nightView } from './night-view.ts';
 import { place, placeUpdate, startPlace, territoryFade } from './place.ts';
 import { presentEvents } from './present.ts';
+import { lootAnnounce } from './present-gear.ts';
 import { damagedBuildings } from './repair.ts';
 import { loadGame, saveGame } from './save.ts';
 import { sel } from './selection.ts';
@@ -171,5 +172,6 @@ window.__dbg = {
   startPlace,
   place,
   input,
+  lootAnnounce,
   snap: (name: string) => devSnap(renderer.domElement, name),
 };

@@ -132,6 +132,9 @@ export const LOOT_FX = [
   { thump: 0.25, sparks: [0.8, 26, 4], flash: [1.5, 30], shock: [1.4, true] },
   { sparks: [1, 60, 7], flash: [2, 80], shock: [2.4, true], sound: 'horn', shake: 0.25 },
 ] as const satisfies readonly FxRecipe[];
+/** Drops of quality `from` (data/quality.ts) and better, and set pieces, get a banner across the screen and a flash in
+ *  their colour; the flash is skipped within `flashGap` s of the last one (busy nights). */
+export const LOOT_CEREMONY = { from: 3, flashGap: 5 } as const;
 /** The end screen opens `endWonMs` / `endLostMs` after the last event; at most one soldier-rose message per
  *  `riseMsgGap` s; at most `wallDust` wall-upgrade puffs per event batch, within `wallSeenR` m of the view; drops
  *  of quality `lootMsgFrom` (data/quality.ts) and better are announced. */
