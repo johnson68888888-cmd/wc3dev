@@ -19,6 +19,7 @@ const drawFog = vi.fn();
 vi.mock('./minimap-draw.ts', () => ({
   drawAlerts: () => {},
   drawBuildings: () => {},
+  drawFire: () => {},
   drawFog,
   fogCache: () => ({}),
   fogForget: () => {},

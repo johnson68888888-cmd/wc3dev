@@ -14,6 +14,7 @@ import { menuOpen, msg } from './hud/state.ts';
 import {
   drawAlerts,
   drawBuildings,
+  drawFire,
   drawFog,
   drawTerritory,
   drawUnits,
@@ -87,6 +88,7 @@ export function minimapUpdate(dt: number): void {
   ctx.drawImage(base, 0, 0, mini.width, mini.height);
   drawTerritory(ctx, territory, mini.width, newCanvas);
   drawBuildings(ctx, scale);
+  drawFire(ctx, scale);
   drawUnits(ctx, scale);
   drawFog(ctx, fog, mini.width, newCanvas);
   drawAlerts(ctx, scale);
