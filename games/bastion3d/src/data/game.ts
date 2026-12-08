@@ -81,5 +81,13 @@ export const DORMANT = {
 export const VISION = { cell: 4, step: 5 } as const satisfies Record<string, number>;
 
 /** Walking speed on relief: factor = 1 - rise/run × (`up` uphill, `down` downhill), measured over a `probe` m step
- *  and clamped to min..max (slope-speed.ts). */
-export const SLOPE = { probe: 0.8, up: 0.6, down: 0.25, min: 0.75, max: 1.15 } as const;
+ *  and clamped to min..max (slope-speed.ts). `wet` (rain / snow ground): × on the uphill penalty and × on the
+ *  downhill bonus. */
+export const SLOPE = {
+  probe: 0.8,
+  up: 0.6,
+  down: 0.25,
+  min: 0.75,
+  max: 1.15,
+  wet: { rain: { up: 1.8, down: 0.4 }, snow: { up: 2.2, down: 0.2 } },
+} as const;
