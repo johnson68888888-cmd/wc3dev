@@ -47,6 +47,9 @@ export interface CellOpts {
 /** Meshes of the hidden state (shown = -1); shared so update() allocates nothing. */
 const NONE: readonly InstancedMesh[] = [];
 
+/** Numeric cell key = cx * stride + cz (|cell index| < 2^25); the Map keeps first-occurrence order. */
+const CELL_STRIDE = 2 ** 26;
+
 /** Layer seen only by shadow cameras that enable it (main cameras see layer 0). */
 export const SHADOW_LAYER = 1;
 
@@ -91,12 +94,15 @@ export class InstanceCells {
     o: CellOpts,
   ) {
     this.levels = levels;
-    const key = (i: number): string => {
+    const groups = new Map<number, number[]>();
+    for (let i = 0; i < matrices.length; i++) {
       const e = matrices[i].elements;
-      return `${Math.floor(e[12] / o.size)},${Math.floor(e[14] / o.size)}`;
-    };
-    const groups = Object.groupBy(matrices.keys(), key);
-    for (const ids of Object.values(groups)) if (ids) this.cells.push(this.build(ids, matrices, colors, o));
+      const key = Math.floor(e[12] / o.size) * CELL_STRIDE + Math.floor(e[14] / o.size);
+      const ids = groups.get(key);
+      if (ids) ids.push(i);
+      else groups.set(key, [i]);
+    }
+    for (const ids of groups.values()) this.cells.push(this.build(ids, matrices, colors, o));
   }
 
   /** Number of cells (draw calls per part per visible cell). */
@@ -189,7 +195,7 @@ export class InstanceCells {
     const extra = o.attributes ? this.attributesOf(ids, o.attributes) : null;
     let shared: InstancedMesh | null = null;
     const mesh = (p: CellPart, lv: CellLevel, shown: boolean): InstancedMesh[] => {
-      const own = p.variant === undefined ? ids : ids.filter((id) => o.variants?.[id] === p.variant);
+      const own = p.variant === undefined ? ids : variantIds(ids, o.variants, p.variant);
       if (own.length === 0) return [];
       const im = new InstancedMesh(extra ? withAttributes(p.geo, extra) : p.geo, p.mat, own.length);
       const whole = own.length === ids.length;
@@ -210,9 +216,17 @@ export class InstanceCells {
     };
     const meshes = this.levels.map((lv, k) => lv.parts.flatMap((p) => mesh(p, lv, k === 0)));
     for (let k = 0; k < meshes.length; k++) this.apply(meshes[k], k);
-    const xs = ids.map((id) => matrices[id].elements[12]);
-    const zs = ids.map((id) => matrices[id].elements[14]);
-    const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    let x0 = Number.POSITIVE_INFINITY;
+    let x1 = Number.NEGATIVE_INFINITY;
+    let z0 = Number.POSITIVE_INFINITY;
+    let z1 = Number.NEGATIVE_INFINITY;
+    for (let i = 0; i < ids.length; i++) {
+      const e = matrices[ids[i]].elements;
+      x0 = Math.min(x0, e[12]);
+      x1 = Math.max(x1, e[12]);
+      z0 = Math.min(z0, e[14]);
+      z1 = Math.max(z1, e[14]);
+    }
     const rect = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
     return { ...rect, y: (box.min.y + box.max.y) / 2, box, meshes, shown: 0 };
   }
@@ -224,9 +238,11 @@ export class InstanceCells {
     const out: Record<string, InstancedBufferAttribute> = {};
     for (const [name, { size, data }] of Object.entries(attrs)) {
       const a = new InstancedBufferAttribute(new Float32Array(ids.length * size), size);
-      ids.forEach((id, i) => {
-        for (let k = 0; k < size; k++) a.array[i * size + k] = data[id * size + k];
-      });
+      const dst = a.array;
+      for (let i = 0; i < ids.length; i++) {
+        const src = ids[i] * size;
+        for (let k = 0; k < size; k++) dst[i * size + k] = data[src + k];
+      }
       out[name] = a;
       this.extra.push(a);
     }
@@ -250,10 +266,16 @@ function fill(
   matrices: readonly Matrix4[],
   colors: readonly Color[] | null,
 ): void {
-  own.forEach((id, i) => {
-    im.setMatrixAt(i, matrices[id]);
-    if (colors) im.setColorAt(i, colors[id]);
-  });
+  for (let i = 0; i < own.length; i++) {
+    im.setMatrixAt(i, matrices[own[i]]);
+    if (colors) im.setColorAt(i, colors[own[i]]);
+  }
+}
+
+function variantIds(ids: readonly number[], variants: readonly number[] | undefined, variant: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < ids.length; i++) if (variants?.[ids[i]] === variant) out.push(ids[i]);
+  return out;
 }
 
 /** `geo`'s attributes and index plus the per-instance `extra` attributes, as a geometry of its own. */
