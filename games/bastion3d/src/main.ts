@@ -88,7 +88,9 @@ function frame(rdt: number): void {
   } else stepFx(rdt);
   const t1 = performance.now();
   renderFrame(rdt);
-  perf?.span('sim', t1 - t0);
+  // sim runs per game second, not per frame: a GPU-bound frame catches up several steps, so 'sim' is scaled to the
+  // cost it would add to a 60 fps frame (the budget's rate)
+  perf?.span('sim', (t1 - t0) * Math.min(1, 1 / 60 / rdt));
   perf?.span('cpu render', performance.now() - t1);
 }
 function startTests(): void {
