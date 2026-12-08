@@ -7,6 +7,7 @@ import { BLD_RULES } from './data/buildings.ts';
 import { CAMPS } from './data/camps.ts';
 import { CODEX } from './data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from './data/event-fx.ts';
+import { FLOAT_TEXT } from './data/float-text.ts';
 import { WAVES } from './data/game.ts';
 import { IDEF } from './data/items.ts';
 import { LEGEND } from './data/legend.ts';
@@ -14,7 +15,6 @@ import { ELITE } from './data/night.ts';
 import { SETS } from './data/sets.ts';
 import { SKILL, SKILL_KEYS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
-import { FLOAT_TEXT } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { TEST } from './env.ts';
 import { E, EV } from './events.ts';
@@ -77,11 +77,11 @@ for (const [k, fn] of [...GEAR_ON, ...PLAY_ON, ...RANK_ON]) ON[k] = fn;
 ON[E.zombieWake] = (x, _y, z) => R() < EVENT_PICK.groan && groanAt(x, z);
 ON[E.zombieHit] = (x, y, z, v, type) => {
   play(hitFx(v, type, false), x, y, z);
-  if (PREFS.dmgText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, floatDamageText(v, 'hit'), 'hit');
+  if (PREFS.dmgText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, floatDamageText(v, 'hit'), 'hit', v, type);
 };
 ON[E.zombieCrit] = (x, y, z, v, type) => {
   play(hitFx(v, type, true), x, y, z);
-  if (PREFS.critText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, floatDamageText(v, 'crit'), 'crit');
+  if (PREFS.critText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, floatDamageText(v, 'crit'), 'crit', v, type);
 };
 ON[E.evaded] = (x, y, z) => PREFS.dmgText && inView(x, z, FLOAT_TEXT.seenR) && floatText(x, y, z, '闪避', 'miss');
 ON[E.zombieDie] = (x, _y, z, _v, type) => {
