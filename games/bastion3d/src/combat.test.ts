@@ -111,7 +111,7 @@ test('rally: a trained soldier walks to the barracks rally point; only barracks 
   expect(Math.hypot((u?.x ?? 0) - rx, (u?.z ?? 0) - rz)).toBeLessThan(1.5);
 });
 
-test('rally onto a friendly unit: new units head for its live position, then for the stored point after it dies', () => {
+test('rally onto a friendly unit: live position, stored point once it dies', () => {
   freshGame();
   const br = placeBuilding('barracks', ...findSpot('barracks'), true);
   const [fx, fz] = freeNear(br.x + 8, br.z);

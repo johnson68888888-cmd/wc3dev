@@ -52,7 +52,7 @@
 | 地图生成 | `map-gen.ts` `wide-paths.ts` `relief.ts` `ramps.ts` | `data/map.ts` `data/terrain.ts` | `world.ts` `ground.ts` `water-view.ts` | 种子 + 大小 + 水域 + 地势；大厅预览在 `preview-worker.ts` 后台生成 |
 | 经济 / 建造 | `buildings.ts` `site.ts` `upgrade.ts` `repair.ts` | `data/buildings.ts` | `building-view.ts` `site-view.ts` `place.ts` | 选中指挥中心才出建造页；拖动成排建造；工地是绿色外壳逐渐显现 |
 | 商店 / 物品 | `hero.ts`（6 格背包） | `data/items.ts` | `hud/hero-card.ts` | 商店附近买卖；商店也是锻造、净化的地点 |
-| 士兵 / 指令 | `unit-step.ts` `train.ts` `projectiles.ts` | `data/units.ts` | `unit-view.ts` `order-marker.ts` | 魔兽式 M/A/S/H/P 指令（`packages/rts` 的 orders） |
+| 士兵 / 指令 | `unit-step.ts` `train.ts` `projectiles.ts` | `data/units.ts` | `unit-view.ts` `order-marker.ts` `rally-view.ts` | 魔兽式 M/A/S/H/P 指令（`packages/rts` 的 orders） |
 | 英雄 | `hero.ts`（等级、背包、`heroDef` 汇总属性；`G.hero.kind` 查 `HEROES` 得单位、技能、天赋、神器） | `data/hero.ts` | `hero-view.ts` `hud/hero-panel.tsx` | 目前一种英雄「守夜人」，祭坛按种类列出，首次召唤定下种类，死亡可复活 |
 | 技能 / 天赋 | `hero-skills.ts` | `data/skills.ts` | `skill-fx.ts` `skill-mats.ts` `hud/skill-text.ts` | 穿刺箭 W、火雨 D、光环、本能、终极破晓 T；天赋 3/5/7/9 级二选一；只有冷却没有法力 |
 | 战斗属性 | `combat-stats.ts` | 各单位表 | `float-text.ts` | 护甲、暴击、闪避；伤害飘字可在设置里关 |
