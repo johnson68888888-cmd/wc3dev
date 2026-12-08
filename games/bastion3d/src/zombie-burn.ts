@@ -6,6 +6,7 @@ import { BLD } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { BURN } from './data/status.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
+import { WET_RULE } from './data/wetness.ts';
 import { burnTicks, lightTree } from './fire-spread.ts';
 import { G } from './game-state.ts';
 import { CELL, cellIdx, gBld, gBlock, gFire, N } from './grid.ts';
@@ -79,7 +80,7 @@ function heatBuilding(nc: number, heat: number): void {
 function heatNearBuildings(x: number, z: number): void {
   const c = cellIdx(x, z);
   if (c < 0) return;
-  const heat = BLD_HEAT * WEATHER_SIM[G.map.weather].fireHeat;
+  const heat = BLD_HEAT * WEATHER_SIM[G.map.weather].fireHeat * (1 - WET_RULE.heat * G.wet);
   nSeen = 0;
   const cx = c % N;
   const cz = (c - cx) / N;
