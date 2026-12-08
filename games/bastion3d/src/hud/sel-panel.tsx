@@ -17,6 +17,7 @@ import { buildHelp } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { HpLine, Portrait } from './parts.tsx';
 import { tick } from './state.ts';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 import { type Cell, GroupPanel, selectedZombie, UnitsPanel } from './unit-panel.tsx';
 
 function rallyText(b: Building): string {
@@ -50,7 +51,9 @@ function Queue({ b }: { b: Building }): JSX.Element | null {
           key={i}
           class="well"
           data-queue={i}
-          title={`取消${UDEF[k].name}，返还 ${costText(trainCost(UDEF[k]), true)}`}
+          {...tipHandlers(
+            tipOf(`取消${UDEF[k].name}`, undefined, () => [`返还 ${costText(trainCost(UDEF[k]), true)}`]),
+          )}
           onClick={() => cancelTrainAt(b, i)}
           onContextMenu={(e) => {
             e.preventDefault();

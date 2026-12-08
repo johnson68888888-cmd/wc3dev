@@ -43,6 +43,11 @@ export function showTip(t: TipContent, e: PointerEvent): void {
   else pend.timer = window.setTimeout(() => open(t, el), HUD.tipDelayMs);
 }
 
+/** A rich tip getter: title, optional hotkey, description lines read when the tip opens. */
+export const tipOf =
+  (title: string, hotkey?: string, lines: () => readonly string[] = () => []) =>
+  (): TipContent => ({ rich: { title, hotkey, lines: lines() } });
+
 export interface TipHandlers {
   onPointerEnter: (e: PointerEvent) => void;
   onPointerLeave: () => void;

@@ -7,15 +7,16 @@ import { auraRate } from '../hero-skills.ts';
 import { zStatusLeft, zStatusShare } from '../status.ts';
 import { guarded, type Soldier } from '../units.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 
 /** A shown status: s left and the share of its full time still to run; left < 0 for a lasting aura. */
 export type Shown = { k: StatusKey; left: number; share: number };
 
 const icon = (k: StatusKey): IconName => STATUS[k].icon;
 
-function statusTip({ k, left }: Shown): string {
+function statusLines({ k, left }: Shown): string[] {
   const d = STATUS[k];
-  return left < 0 ? `${d.name}：${d.tip}` : `${d.name}：${d.tip}（剩余 ${left.toFixed(1)} 秒）`;
+  return left < 0 ? [d.tip] : [d.tip, `剩余 ${left.toFixed(1)} 秒`];
 }
 
 /** Reused by both builders: one status row shows at a time and reads the list in the same render pass. */
@@ -51,7 +52,12 @@ export function StatusRow({ list }: { list: readonly Shown[] }): JSX.Element | n
   return (
     <div class="status">
       {list.map((x) => (
-        <span key={x.k} class="st" data-status={x.k} title={statusTip(x)}>
+        <span
+          key={x.k}
+          class="st"
+          data-status={x.k}
+          {...tipHandlers(tipOf(STATUS[x.k].name, undefined, () => statusLines(x)))}
+        >
           <Icon name={icon(x.k)} />
           {x.left >= 0 && (
             <i

@@ -4,6 +4,7 @@ import { TRIAL_RULE_KEYS, TRIAL_RULES, TRIALS } from '../data/trials.ts';
 import { legacy, trialPick } from '../legacy.ts';
 import { pctOf } from './describe.ts';
 import { pressed } from './state.ts';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 
 /** What trial k changes, in words. */
 export function trialText(k: number): string {
@@ -30,7 +31,7 @@ export function TrialPanel(): JSX.Element | null {
           key={k}
           data-trial={k}
           aria-pressed={pressed(Math.min(trialPick.value, top) === k)}
-          title={k ? trialText(k) : '普通对局'}
+          {...tipHandlers(tipOf(k ? trialText(k) : '普通对局'))}
           onClick={() => {
             trialPick.value = k;
           }}

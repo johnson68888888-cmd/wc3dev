@@ -18,6 +18,7 @@ import { hotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { Act, HpLine, hpColor, Portrait, StatRows } from './parts.tsx';
 import { StatusRow, soldierStatus, zombieStatus } from './status-row.tsx';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 
 function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
   return (
@@ -68,7 +69,7 @@ class CellButton extends Component<CellProps> {
       <Act
         act="unit"
         class={on ? 'u on' : 'u'}
-        title={`${c.name}（Shift 点击：移出选择 · Ctrl 点击：只选同类）`}
+        {...tipHandlers(tipOf(c.name, undefined, () => ['Shift 点击：移出选择 · Ctrl 点击：只选同类']))}
         onClick={this.click}
       >
         <Icon name={c.icon} frame={c.frame} />
@@ -116,7 +117,7 @@ export function GroupPanel(p: { noun: string; cells: readonly Cell[] }): JSX.Ele
           key={d.key}
           act="kind"
           class={d.key === key ? 'on' : undefined}
-          title={`只选${d.name}`}
+          {...tipHandlers(tipOf(`只选${d.name}`))}
           onClick={() => selectKind(d)}
         >
           {d.name} ×{k}

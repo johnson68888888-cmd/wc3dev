@@ -17,7 +17,7 @@ import {
 } from '../legacy.ts';
 import { gearTip, treeStep } from './gear-text.ts';
 import { pressed } from './state.ts';
-import { hideTip, showTip } from './tooltip.tsx';
+import { hideTip, showTip, tipHandlers, tipOf } from './tooltip.tsx';
 import { trialText } from './trial-panel.tsx';
 
 /** Menu: shards and vault; click an item to bring it into the next game (a copy), × throws it away. */
@@ -45,7 +45,7 @@ export function VaultPanel(): JSX.Element {
           >
             {gearName(g)}
           </button>
-          <button type="button" class="bev x" title="丢弃" onClick={() => dropVault(i)}>
+          <button type="button" class="bev x" {...tipHandlers(tipOf('丢弃'))} onClick={() => dropVault(i)}>
             ×
           </button>
         </span>
@@ -66,7 +66,12 @@ function TreeButton({ k }: { k: TreeKey }): JSX.Element {
       class="bev"
       data-tree={k}
       disabled={!!why}
-      title={`${n.branch}：${n.name}每级 ${treeStep(k)}。${cost === undefined ? '已满级' : `下一级 ${cost} 碎片`}`}
+      {...tipHandlers(
+        tipOf(`${n.branch}：${n.name}`, undefined, () => [
+          `每级 ${treeStep(k)}`,
+          cost === undefined ? '已满级' : `下一级 ${cost} 碎片`,
+        ]),
+      )}
       onClick={() => treeBuy(k)}
     >
       {n.name} {lv}/{n.cost.length}

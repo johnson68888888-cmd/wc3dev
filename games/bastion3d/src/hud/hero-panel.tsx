@@ -22,7 +22,7 @@ import { Act, HpLine, Portrait, StatRows } from './parts.tsx';
 import { skillTip } from './skill-text.ts';
 import { forgeMode, heldItem, type ItemTip } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
-import { hideTip, showTip } from './tooltip.tsx';
+import { hideTip, showTip, tipHandlers, tipOf } from './tooltip.tsx';
 
 const carriedName = (it: Carried): string => (typeof it === 'string' ? IDEF[it].name : gearName(it));
 
@@ -141,14 +141,22 @@ function Inventory(): JSX.Element {
 function SkillRow(): JSX.Element {
   const talents = pickedTalents().map((t) => t.name);
   return (
-    <div class="skills" title={talents.length ? `天赋：${talents.join('、')}` : '尚未选择天赋'}>
+    <div
+      class="skills"
+      {...tipHandlers(tipOf('天赋', undefined, () => [talents.length ? talents.join('、') : '尚未选择天赋']))}
+    >
       {heroKindDef().skills.map((k) => {
         const lv = G.hero.skills[k];
         const d = SKILL[k];
         const cd = G.hero.cd[k];
         const total = 'cd' in d ? d.cd[lv - 1] : 0;
         return (
-          <span key={k} class={lv ? 'sk' : 'sk off'} data-skill={k} title={`${d.name} ${lv} 级：${skillTip(k)}`}>
+          <span
+            key={k}
+            class={lv ? 'sk' : 'sk off'}
+            data-skill={k}
+            {...tipHandlers(tipOf(`${d.name} ${lv} 级`, undefined, () => [skillTip(k)]))}
+          >
             <Icon name={k} frame="skill" />
             <CooldownSweep left={cd} total={total} />
             {lv > 0 && <b>{lv}</b>}
@@ -169,7 +177,7 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
           <small class="lv">{G.hero.level} 级</small>
         </h3>
         <HpLine hp={s.hp} mhp={s.def.hp} />
-        <div class="xp" title={`经验 ${G.hero.xp}`}>
+        <div class="xp" {...tipHandlers(tipOf(`经验 ${G.hero.xp}`))}>
           <i style={{ width: `${((xp / need) * 100).toFixed(0)}%` }} />
         </div>
         <SkillRow />

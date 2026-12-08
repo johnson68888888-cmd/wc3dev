@@ -5,7 +5,7 @@ import { camFocus } from '../camera.ts';
 import { focusGame } from './actions.ts';
 import { hotkey } from './hotkeys.ts';
 import { logAt, logTime, type Msg, msgLogOpen, msgLogSize, msgLogVersion, pressed } from './state.ts';
-import { tipHandlers } from './tooltip.tsx';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 
 export function toggleMsgLog(): void {
   msgLogOpen.value = !msgLogOpen.value;
@@ -23,7 +23,7 @@ function Line({ m }: { m: Msg }): JSX.Element {
     <button
       type="button"
       class={`ml jump ${m.cls}`}
-      title="点击跳转到发生地点"
+      {...tipHandlers(tipOf('点击跳转到发生地点'))}
       onClick={() => {
         camFocus(x, z);
         focusGame();
