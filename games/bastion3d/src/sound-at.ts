@@ -8,7 +8,11 @@ import { soundReach } from './sound-block.ts';
 import { spotAt } from './spot.ts';
 
 /** Plays what `play` starts (Snd calls) as if it came from ground point (x, z). */
-export function sndAt(x: number, z: number, play: () => void): void {
+function sndAt(x: number, z: number, play: () => void): void {
+  const dx = x - CAM.tx;
+  const dz = z - CAM.tz;
+  // reach only shrinks the range: past the plain range the sound is silent, skip the occlusion samples
+  if (dx * dx + dz * dz >= SOUND_SPATIAL.range * SOUND_SPATIAL.range) return;
   Snd.at(spotAt(x, z, CAM.tx, CAM.tz, CAM.yaw, SOUND_SPATIAL.range * soundReach(x, z, CAM.tx, CAM.tz)), play);
 }
 
@@ -16,6 +20,7 @@ export function sndAt(x: number, z: number, play: () => void): void {
 let twangVol = 0;
 let stepSurface: Surface = 'dirt';
 let stepVol = 0;
+let thumpVol = 0;
 
 function groan(): void {
   Snd.groan();
@@ -25,6 +30,15 @@ function twang(): void {
 }
 function step(): void {
   Snd.step(stepSurface, stepVol);
+}
+function thump(): void {
+  Snd.thump(thumpVol);
+}
+function crash(): void {
+  Snd.crash();
+}
+function slam(): void {
+  Snd.slam();
 }
 
 export function groanAt(x: number, z: number): void {
@@ -41,4 +55,17 @@ export function stepAt(x: number, z: number, surface: Surface, v: number): void 
   stepSurface = surface;
   stepVol = v;
   sndAt(x, z, step);
+}
+
+export function thumpAt(x: number, z: number, v: number): void {
+  thumpVol = v;
+  sndAt(x, z, thump);
+}
+
+export function crashAt(x: number, z: number): void {
+  sndAt(x, z, crash);
+}
+
+export function slamAt(x: number, z: number): void {
+  sndAt(x, z, slam);
 }

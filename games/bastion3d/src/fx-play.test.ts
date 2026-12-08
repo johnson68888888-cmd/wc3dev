@@ -34,9 +34,9 @@ beforeEach(() => {
 describe('play', () => {
   it('spawns no particles off screen but keeps the sound', () => {
     seen = false;
-    play(EVENT_FX.zombieDie, 500, 0, 500);
+    play(EVENT_FX.zombieDie, 30, 0, 30);
     expect(calls).toEqual([]);
-    play(EVENT_FX.fatDie, 500, 0, 500);
+    play(EVENT_FX.fatDie, 30, 0, 30);
     expect(calls).toEqual(['thump']);
   });
 

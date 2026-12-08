@@ -7,15 +7,16 @@ import { inView } from './in-view.ts';
 import { fxBlood, fxDust, fxEmbers, fxSmoke, fxSparks } from './particles.ts';
 import { fxRubble } from './rubble-view.ts';
 import { Snd } from './sound.ts';
-import { sndAt } from './sound-at.ts';
+import { crashAt, slamAt, thumpAt } from './sound-at.ts';
 
 /** Handler of one sim event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
 export type OnEvent = (x: number, y: number, z: number, v: number, id: number) => void;
 
 /** Thump, crash and slam come from the point; roar and horn are heard map-wide (the boss, the waves). */
 function playSounds({ thump, sound }: FxRecipe, x: number, z: number): void {
-  if (thump) sndAt(x, z, () => Snd.thump(thump));
-  if (sound === 'crash' || sound === 'slam') sndAt(x, z, () => Snd[sound]());
+  if (thump) thumpAt(x, z, thump);
+  if (sound === 'crash') crashAt(x, z);
+  else if (sound === 'slam') slamAt(x, z);
   else if (sound) Snd[sound]();
 }
 
