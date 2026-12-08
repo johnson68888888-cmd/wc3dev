@@ -55,6 +55,7 @@ test('infection: a killed soldier rises as a walker', () => {
   const s = SOL[0];
   s.hp = 1;
   for (const o of SOL) if (o !== s) o.alive = false;
+  command({ t: 'halt', kind: 'hold', ids: [s.id] }); // on stop it would flee
   zSpawn(ZTYPE.walker, s.x + 0.6, s.z, true);
   runSim(6, () => G.infected >= 1);
   expect([G.infected, s.alive]).toEqual([1, false]);

@@ -32,6 +32,8 @@ export interface UnitDef {
   evade?: number;
   /** strikes the zombie in reach at once instead of firing a projectile */
   melee?: boolean;
+  /** WC3 flee: below this share of hp, a soldier on stop walks to the nearest building and rests there */
+  flee?: number;
 }
 /** Armor's damage cut per point (WC3), for soldiers and zombies alike. */
 export const ARMOR_K = 0.06;
@@ -53,6 +55,7 @@ const TABLE = {
     tint: [1.1, 1.1, 1.1],
     sc: 1.15,
     armor: 1,
+    flee: 0.3,
   },
   sniper: {
     name: '狙击手',
@@ -72,6 +75,7 @@ const TABLE = {
     sc: 1.18,
     crit: 0.2,
     critMul: 3,
+    flee: 0.3,
   },
   hero: {
     name: '守夜人',
@@ -129,8 +133,16 @@ export const SOLDIER = {
   /** a smoothed path keeps this clearance from blocked cells, checked every pathProbe m along each shortcut */
   pathClear: 0.3,
   pathProbe: 0.35,
-  /** a melee soldier on an order that walks goes after zombies within this many m, not just in reach */
+  /** a melee soldier on an order that walks, or on stop at its post, goes after zombies within this many m, not just
+   *  in reach */
   meleeAcquire: 7,
+  /** a soldier on stop drops a chase this many m from its post; a stop / hold soldier with no target walks back to
+   *  its post once it is over postTol m away */
+  leash: 12,
+  postTol: 1,
+  /** a fleeing soldier rests by the building, healing restHeal × its full hp per s, until restUntil × full hp */
+  restHeal: 0.04,
+  restUntil: 0.9,
   /** soldiers push each other apart to this centre distance, m */
   spacing: 0.7,
   /** m per walk cycle (animation) */

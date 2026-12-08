@@ -51,6 +51,11 @@ export interface Soldier {
   /** orders queued (Shift) after the current one, SOLDIER.queueCap rows; the first qn are live, oldest first */
   queue: UnitOrder[];
   qn: number;
+  /** guard post: where a stop / hold soldier stands; it walks back here after a chase or a rest */
+  postX: number;
+  postZ: number;
+  /** what a stop / hold soldier does about its post (TASK) */
+  task: number;
   /** zombies this soldier killed */
   kills: number;
   /** previous-step x / z / yaw / ph for render interpolation */
@@ -59,6 +64,9 @@ export interface Soldier {
   pyaw: number;
   pph: number;
 }
+
+/** Soldier.task: at its post, fighting off it, walking back to it, fleeing to a building, resting there. */
+export const TASK = { post: 0, fight: 1, back: 2, flee: 3, rest: 4 } as const;
 
 /** Unit kinds in UDEF order (event payloads carry the index). */
 export const UNIT_KEYS = Object.keys(UDEF) as UnitKey[];
@@ -104,6 +112,9 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
     order: newOrder(x, z),
     queue: Array.from({ length: SOLDIER.queueCap }, () => newOrder(x, z)),
     qn: 0,
+    postX: x,
+    postZ: z,
+    task: TASK.post,
     kills: 0,
     px: x,
     pz: z,
@@ -172,8 +183,11 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType): void {
 }
 
 /** Sends a soldier on a new path to its order point (also its goal when re-pathing after getting stuck). */
-export function uGo(s: Soldier): void {
-  s.path = astar(s.x, s.z, s.order.x, s.order.z);
+export const uGo = (s: Soldier): void => uPath(s, s.order.x, s.order.z);
+
+/** Sends a soldier on a new path to (x, z). */
+export function uPath(s: Soldier, x: number, z: number): void {
+  s.path = astar(s.x, s.z, x, z);
   s.pi = 0;
   s.stuck = 0;
 }

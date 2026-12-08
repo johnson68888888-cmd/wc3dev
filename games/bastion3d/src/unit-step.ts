@@ -1,7 +1,7 @@
 // Soldier step: targeting, shooting, path following, pushing, sliding, infection; then the hero and training.
 
 import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
-import { ORDER_RULES, orderArrived, orderLostTarget } from '@wc3dev/rts/sim';
+import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { rollShot } from './combat-stats.ts';
 import { HERO } from './data/hero.ts';
@@ -21,7 +21,7 @@ import { fireProj, strike } from './projectiles.ts';
 import { setPieces } from './sets.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { trainStep } from './train.ts';
-import { uNext } from './unit-orders.ts';
+import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
 import {
   MAX_RAD,
@@ -71,8 +71,10 @@ function soldierStep(s: Soldier, dt: number): void {
   if (s.qn && s.order.kind === 'stop') uNext(s); // halt clears the queue: stop with orders queued is an ended order
   s.cd -= dt;
   s.shotT += dt;
+  const walk = ORDER_RULES[s.order.kind].walk;
+  if (!walk) uGuard(s, dt);
   const zi = aim(s);
-  const moving = ORDER_RULES[s.order.kind].walk && !!s.path && s.pi < s.path.length;
+  const moving = (walk || uHeading(s)) && !!s.path && s.pi < s.path.length;
   if (zi >= 0 && !inRange(s, zi)) closeIn(s, zi);
   else if (zi >= 0) shoot(s, dt, zi);
   else if (moving) followPath(s, dt);
@@ -82,7 +84,7 @@ function soldierStep(s: Soldier, dt: number): void {
   pushApart(s, dt);
   const mv = hypot(s.x - ox, s.z - oz);
   s.ph += (mv * TAU) / SOLDIER.stride;
-  if (moving && s.mode === ANIM.move) stuckCheck(s, dt, mv);
+  if (moving && s.mode === ANIM.move) uStuckCheck(s, dt, mv);
 }
 
 /** Standing: brakes; a path just walked to its end is an arrival (a patrol sets off on its next leg). */
@@ -92,22 +94,25 @@ function stand(s: Soldier): void {
   s.mode = ANIM.idle;
   const arrived = !!s.path;
   s.path = null;
-  if (arrived && orderArrived(s.order)) uGo(s);
+  if (arrived) uArrived(s);
 }
 
 /** Row of the zombie to fire at now (in range), or -1. Only orders that acquire pick targets on their own. */
 function aim(s: Soldier): number {
   if (s.order.kind === 'target') return chase(s);
-  return ORDER_RULES[s.order.kind].acquire ? pickTarget(s) : -1;
+  return ORDER_RULES[s.order.kind].acquire && !uHeading(s) ? pickTarget(s) : -1;
 }
 
 const inRange = (s: Soldier, i: number): boolean =>
   hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= s.def.range * sight() + ZT[Z.type[i]].rad;
 
-/** Distance within which `s` picks a target: its range, or for a melee unit that can walk, the wider acquire radius. */
+/** Distance within which `s` picks a target: its range, or for a melee unit that can walk or guards its post on
+ *  stop, the wider acquire radius. */
 function acquireR(s: Soldier): number {
   const r = s.def.range * sight();
-  return s.def.melee && ORDER_RULES[s.order.kind].walk ? Math.max(r, SOLDIER.meleeAcquire) : r;
+  const k = s.order.kind;
+  const roam = ORDER_RULES[k].walk || (k === 'stop' && uOnPost(s));
+  return s.def.melee && roam ? Math.max(r, SOLDIER.meleeAcquire) : r;
 }
 
 /** Melee: walks straight at an acquired zombie not yet in reach. */
@@ -130,6 +135,7 @@ function chase(s: Soldier): number {
     orderLostTarget(o);
     s.tid = -1;
     s.path = null;
+    uSettle(s);
     return -1;
   }
   s.tid = o.target as ZombieId;
@@ -289,10 +295,4 @@ function slide(s: Soldier, mx: number, mz: number): void {
   }
   s.x = nx;
   s.z = nz;
-}
-
-/** Re-paths to the order goal after SOLDIER.stuckT s of barely moving. */
-function stuckCheck(s: Soldier, dt: number, moved: number): void {
-  s.stuck = moved >= s.def.spd * dt * SOLDIER.stuckFrac ? 0 : s.stuck + dt;
-  if (s.stuck > SOLDIER.stuckT) uGo(s);
 }
