@@ -23,6 +23,7 @@ describe('createFlowField', () => {
   it('measures 8-way distance to the nearest source and points back along it', () => {
     const m = map(['S....', '.....', '.....', '.....', '....S']);
     const f = createFlowField(m.rules);
+    f.readAll();
     f.reset();
     for (const s of m.sources) f.source(s);
     f.spread();
@@ -36,6 +37,7 @@ describe('createFlowField', () => {
   it('charges walls, never enters solid cells and does not cut corners', () => {
     const m = map(['S#...', '.#...', '.w...', '.#...', '.#...']);
     const f = createFlowField(m.rules);
+    f.readAll();
     f.reset();
     f.source(m.cell(0, 0));
     f.spread();
@@ -87,6 +89,7 @@ it('createFlowField matches relaxation to a fixed point, ties and steep wall cos
   const cost = (c: number): number => (m.rules.enter(c) === 5 ? 5 + (c % 7) * 14.3 : m.rules.enter(c));
   const rules = { ...m.rules, enter: cost };
   const f = createFlowField(rules);
+  f.readAll();
   f.reset();
   for (const s of m.sources) f.source(s);
   f.spread();

@@ -1,7 +1,7 @@
 // Zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers, on @wc3dev/rts grids.
 import { hypot } from '@wc3dev/core';
 import { createFlowField, createGridAStar, createGridRegions, nearestOpen } from '@wc3dev/rts/sim';
-import { BLD } from './buildings.ts';
+import { BLD, type Building } from './buildings.ts';
 import { SOLDIER } from './data/units.ts';
 import { FLOW_DEF } from './data/zombies.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, gWide, LAYOUT, N } from './grid.ts';
@@ -33,7 +33,8 @@ let regions = createGridRegions(grid);
 /** Flow field cost to the nearest player building, and the next cell toward it, per cell. */
 export let fDist = field.dist;
 export let fNext = field.next;
-const seen = { ver: -1 };
+/** Layout version the regions were labelled at; map version the field last read every cell at. */
+const seen = { ver: -1, map: -1 };
 
 /** Sizes the flow field, A* and regions for the map on the grid (after genMap). */
 export function flowInit(): void {
@@ -45,10 +46,47 @@ export function flowInit(): void {
   fDist = field.dist;
   fNext = field.next;
   seen.ver = -1;
+  seen.map = -1;
 }
 flowInit();
 
+/** The grid was written outside buildings and map generation (test setups): computeFlow re-reads every cell. */
+export function flowGridEdited(): void {
+  seen.map = -1;
+}
+
+// Per building id: the building whose cells the field last read, and its sig then. During a game only buildings
+// change cells (placed, vacated, wall hp); a new game or a load replaces the objects, so their old cells are re-read.
+const seenBld: Building[] = [];
+const seenSig: number[] = [];
+/** What a building's cells cost in the field depends on: gone, standing, or a wall's hp. */
+const sig = (b: Building): number => (!b.alive ? -2 : b.def.wall ? b.hp : -1);
+function readCells(cells: readonly number[]): void {
+  for (let k = 0; k < cells.length; k++) field.readCell(cells[k]);
+}
+/** Re-reads only the cells of buildings that changed since the last computeFlow (all cells on a new map). */
+function readChanged(): void {
+  if (seen.map !== LAYOUT.mapVer) {
+    field.readAll();
+    seen.map = LAYOUT.mapVer;
+    seenBld.length = 0;
+  }
+  for (let id = 0; id < BLD.length; id++) {
+    const b = BLD[id];
+    const old = seenBld[id];
+    if (old === b && seenSig[id] === sig(b)) continue;
+    if (old !== undefined && old !== b) readCells(old.cells);
+    readCells(b.cells);
+    seenBld[id] = b;
+    seenSig[id] = sig(b);
+  }
+  for (let id = BLD.length; id < seenBld.length; id++) readCells(seenBld[id].cells);
+  seenBld.length = BLD.length;
+  seenSig.length = BLD.length;
+}
+
 export function computeFlow(): void {
+  readChanged();
   field.reset();
   for (const b of BLD) if (b?.alive && !b.def.wall) for (const c of b.cells) field.source(c);
   field.spread();
