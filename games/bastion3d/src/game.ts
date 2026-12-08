@@ -115,6 +115,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): voi
   gBld.fill(-1);
   gClaim.fill(-1);
   gFire.fill(0);
+  gCut.fill(0);
   for (let c = 0; c < NN; c++) if (gBlock[c] === CELL.building) gBlock[c] = CELL.free;
   zClear();
   uClear();

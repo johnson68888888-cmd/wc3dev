@@ -10,7 +10,20 @@ import { EV } from './events.ts';
 import { fDist, fNext } from './flow.ts';
 import { useMap } from './game.ts';
 import { G, type Game } from './game-state.ts';
-import { CELL, dropTrees, FLOW, gBld, gBlock, gClaim, gCut, gFire, LAYOUT, terrData, trees } from './grid.ts';
+import {
+  CELL,
+  dropTrees,
+  FLOW,
+  gBld,
+  gBlock,
+  gClaim,
+  gCut,
+  gFire,
+  LAYOUT,
+  TREE_FELLS,
+  terrData,
+  trees,
+} from './grid.ts';
 import { heroDef } from './hero.ts';
 import { P, type ProjSave } from './projectiles.ts';
 import { RUN, runReset } from './run-stats.ts';
@@ -108,7 +121,9 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   gClaim.set(s.grid.claim);
   gCut.set(s.grid.cut);
   gFire.set(s.grid.fire);
-  dropTrees(new Set(trees.filter((t) => gBlock[t.c] !== CELL.tree).map((t) => t.c)));
+  const felled = new Set(trees.filter((t) => gBlock[t.c] !== CELL.tree).map((t) => t.c));
+  TREE_FELLS.felled += felled.size; // layout now differs from generated: a new game must regenerate
+  dropTrees(felled);
   terrData.set(s.grid.terr);
   smokeLoad(s.smoke);
   visionLoad(s.vis);
