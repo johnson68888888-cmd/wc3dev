@@ -1,5 +1,5 @@
 // Load time of built pages: a fresh browser per run, ms to __ready and to 3 more frames, pipelines at ready.
-// Usage: npm run loadtime -- <page.html>... [--hash '#webgl'] [--runs 3]   (A/B: git show HEAD:dist/x.html > old.html)
+// Usage: npm run loadtime -- <page.html>... [--hash '#webgl'] [--runs 3]   (A/B: build the old commit in a worktree)
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { launchSoftGL } from './browser.ts';

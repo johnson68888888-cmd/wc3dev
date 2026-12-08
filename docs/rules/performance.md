@@ -90,8 +90,8 @@ sieging the camp within budget; `smoke.spec.ts`).
 - JS allocation per sim step: `npm run alloc:sim -- <module.ts> <setup> <step>` (bundles with Vite, as Vitest's module
   transform changes inlining). Inlining depends on the whole caller chain's budget and on JIT timing, so the same
   code can allocate 6 KB in one run and 90 KB in the next: compare over many runs, not once.
-- Load time: `npm run loadtime -- <page.html>... [--runs 3]` (a fresh browser per run, median; for an A/B, write
-  the old page with `git show HEAD:dist/<game>.html` outside the repo). Poll `__ready` on a timer, not per frame:
+- Load time: `npm run loadtime -- <page.html>... [--runs 3]` (a fresh browser per run, median; for an A/B, build
+  the old commit in a `git worktree` outside the repo). Poll `__ready` on a timer, not per frame:
   per-frame polling waits on the page's slow first frames and once showed a 37 % gain that was 9 %.
 - Sim hot spots: every game has a `sim.bench.ts` (`npm run bench`, CI runs it) over a scenario module
   (`bench-fixture.ts` exporting setup / step; bastion3d `siege-fixture.ts`) that fails over the step-time budget and
