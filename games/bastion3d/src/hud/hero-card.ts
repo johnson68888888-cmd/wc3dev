@@ -12,23 +12,34 @@ import { reasonText, why } from '../reason.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { pctOf } from './describe.ts';
 import { artText, devourRule, matCostText, matsText, stonesText } from './gear-text.ts';
-import { castSkill, craftArtifact, learnSkill, pickTalent, selHero, toggleLearnMenu } from './hero-actions.ts';
+import {
+  castSkill,
+  craftArtifact,
+  learnSkill,
+  pickTalent,
+  selHero,
+  toggleAutocast,
+  toggleLearnMenu,
+} from './hero-actions.ts';
 import { hotkey, skillHotkey } from './hotkeys.ts';
 import { artIcon } from './icons/carried.ts';
 import type { IconName } from './icons/icon.tsx';
 import type { TalentName } from './icons/skills.ts';
-import { skillTip, talentTip } from './skill-text.ts';
+import { autoTip, skillTip, talentTip } from './skill-text.ts';
 import { aim, type ForgeAct, forgeMode } from './state.ts';
 
-/** Cast button of active skill k: lit while aimed, greyed while it can't be cast (the tip says why). */
+/** Cast button of active skill k: lit while aimed, ringed while autocast is on, greyed while it can't be cast (the tip
+ *  says why); right click flips autocast. */
 function castCmd(k: SkillKey): CardCmd {
   const lv = G.hero.skills[k];
   const h = selHero();
   const block = h ? castCheck(k, h.x, h.z) : '';
   const cd = G.hero.cd[k];
   const name = cd > 0 ? `${SKILL[k].name} ${Math.ceil(cd)}秒` : SKILL[k].name;
-  const tip = `${SKILL[k].name} ${lv} 级：${skillTip(k)}${block ? `。${reasonText(block)}` : ''}`;
   const key = skillHotkey(heroKindDef().skills.indexOf(k));
+  const auto = G.hero.auto[k];
+  const autoLine = `自动施放（右键 / Shift+${key || '技能键'}）：${auto ? '开' : '关'}，${autoTip(k)}`;
+  const tip = `${SKILL[k].name} ${lv} 级：${skillTip(k)}。${autoLine}${block ? `。${reasonText(block)}` : ''}`;
   const run = (): void => castSkill(k);
   return {
     act: 'cast',
@@ -38,6 +49,8 @@ function castCmd(k: SkillKey): CardCmd {
     tip,
     run,
     on: aim.value === k,
+    alt: () => toggleAutocast(k),
+    auto,
     disabled: !!block,
     data: { 'data-skill': k },
   };

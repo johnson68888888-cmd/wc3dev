@@ -80,6 +80,8 @@ function freshHero() {
     /** skill levels and cooldowns s (hero-skills.ts) */
     skills: Object.fromEntries(SKILL_KEYS.map((k) => [k, 0])) as Record<SkillKey, number>,
     cd: Object.fromEntries(SKILL_KEYS.map((k) => [k, 0])) as Record<SkillKey, number>,
+    /** autocast toggles (hero-autocast.ts) */
+    auto: Object.fromEntries(SKILL_KEYS.map((k) => [k, false])) as Record<SkillKey, boolean>,
     /** the pick per talent tier of the kind (data/hero.ts HEROES), -1 while not picked */
     talents: HEROES[kind].talents.map(() => -1),
     /** burning patches of the flare skill */

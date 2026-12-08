@@ -153,3 +153,46 @@ test('a save keeps skills, cooldowns, talents and burning patches', () => {
   expect(heroUnit()?.def).toEqual(def);
   expect(SOL.some((u) => u.alive && u.def.hero)).toBe(true);
 });
+
+test('autocast: toggles only learnt active skills of this hero; every active skill has a rule', () => {
+  withHero();
+  expect(command({ t: 'autocast', skill: 'pierce' })).toBe('notLearned');
+  expect(command({ t: 'autocast', skill: 'aura' })).toBe('passive');
+  expect(command({ t: 'autocast', skill: 'stomp' })).toBe('noSkill');
+  command({ t: 'learn', skill: 'pierce' });
+  expect(command({ t: 'autocast', skill: 'pierce' })).toBe('');
+  expect(G.hero.auto.pierce).toBe(true);
+  expect(command({ t: 'autocast', skill: 'pierce' })).toBe('');
+  expect(G.hero.auto.pierce).toBe(false);
+  for (const k of SKILL_KEYS) {
+    const d = SKILL[k];
+    expect('auto' in d, k).toBe(d.use !== 'passive');
+  }
+  expect(SKILL.flare.auto.r).toBeLessThanOrEqual(SKILL.flare.range);
+});
+
+test('autocast on: a ready skill casts at the nearest zombie in its rule range; off: never', () => {
+  for (const on of [true, false]) {
+    const { hero } = withHero();
+    for (const u of SOL) if (u !== hero) u.alive = false;
+    hero.def = { ...hero.def, dmg: 0 };
+    command({ t: 'learn', skill: 'pierce' });
+    if (on) command({ t: 'autocast', skill: 'pierce' });
+    const i = dummy(hero.x + 6, hero.z);
+    runSim(0.1);
+    expect(G.hero.cd.pierce > 0, `on=${on}`).toBe(on);
+    expect(Z.mhp[i] - Z.hp[i]).toBe(on ? SKILL.pierce.dmg[0] : 0);
+  }
+});
+
+test('autocast dawn fires on a hurt soldier near the hero with no zombies, not on a healthy one', () => {
+  const { hero } = withHero();
+  toLevel(SKILL.dawn.learnAt[0]);
+  command({ t: 'autocast', skill: 'dawn' });
+  const friend = uSpawn('ranger', hero.x + 2, hero.z);
+  runSim(0.1);
+  expect(G.hero.cd.dawn).toBe(0);
+  friend.hp = friend.def.hp * SKILL.dawn.auto.hurt - 1;
+  runSim(0.1);
+  expect(G.hero.cd.dawn).toBeGreaterThan(0);
+});

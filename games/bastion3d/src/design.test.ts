@@ -11,12 +11,12 @@ import { IDEF } from './data/items.ts';
 import { LOOT, LOOT_SRC } from './data/loot.ts';
 import { FOREST, GROVES, RELIEF, WATER_GEN } from './data/map.ts';
 import { Q, QUALITY } from './data/quality.ts';
-import { SKILL } from './data/skills.ts';
+import { SKILL, SKILL_KEYS } from './data/skills.ts';
 import { ARMOR_K, SOLDIER, UDEF } from './data/units.ts';
 import { DAMAGE_FX } from './data/view.ts';
 import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 import { itemTip } from './hud/describe.ts';
-import { skillTip, talentTip } from './hud/skill-text.ts';
+import { autoTip, skillTip, talentTip } from './hud/skill-text.ts';
 
 const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
 
@@ -220,6 +220,13 @@ test('DESIGN.md hero skill and talent tables match each kind in HEROES', () => {
   }
   expect(md).toContain(`最高 ${HERO.maxLevel} 级共 ${HERO.maxLevel} 点`);
   expect(md).toContain(`基础护甲 ${UDEF.iron.armor}`);
+});
+
+test('DESIGN.md autocast table matches every active skill rule', () => {
+  const rows = table('技能自动施放');
+  const active = SKILL_KEYS.filter((k) => SKILL[k].use !== 'passive');
+  for (const k of active) expect(row(rows, SKILL[k].name)[1]).toBe(autoTip(k));
+  expect(rows.length).toBe(active.length);
 });
 
 test('DESIGN.md loot rules and tables match QUALITY / LOOT_SRC / LOOT', () => {

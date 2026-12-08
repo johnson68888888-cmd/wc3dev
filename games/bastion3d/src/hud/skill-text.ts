@@ -1,5 +1,5 @@
 // Hero skill and talent descriptions built from data/skills.ts (card tooltips, panel, DESIGN.md test).
-import { SKILL, type SkillKey, type TalentDef } from '../data/skills.ts';
+import { type AutoRule, SKILL, type SkillDef, type SkillKey, type TalentDef } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
 
 const per = (a: readonly number[], unit = ''): string => a.map((v) => `${v}${unit}`).join(' / ');
@@ -62,6 +62,16 @@ export function skillTip(key: SkillKey): string {
       return `终极技能，${per(U.learnAt)} 级自动领悟 / 强化：${what}。${cd(U.cd)}`;
     }
   }
+}
+
+/** When autocast casts skill `key` (its data rule), '' for a passive. */
+export function autoTip(key: SkillKey): string {
+  const d: SkillDef = SKILL[key];
+  const a: AutoRule | undefined = d.auto;
+  if (!a) return '';
+  const hurt = a.hurt === undefined ? '' : `，或英雄 / ${a.r} 米内的士兵生命低于 ${pct(a.hurt)}`;
+  const aim = d.use === 'point' ? '，对准最近的僵尸' : '';
+  return `冷却好后，${a.r} 米内醒着的僵尸至少 ${a.n} 个${hurt}时施放${aim}`;
 }
 
 /** What a talent does, as '生命 +150' or '穿刺箭伤害 +50%'; auraR names the hero's aura skill `aura`. */

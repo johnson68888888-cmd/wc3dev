@@ -82,6 +82,6 @@ export const commandHelp = (): string =>
     `兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
     `英雄：${heroKindDef()
       .skills.map((k, i) => `${skillHotkey(i)} ${SKILL[k].name}`)
-      .join(' ')} · ${hotkey('learnMenu')} 学习技能 / 天赋`,
+      .join(' ')}（Shift+ 或右键按钮：自动施放）· ${hotkey('learnMenu')} 学习技能 / 天赋`,
     list(GAME_KEYS),
   ].join(' · ');

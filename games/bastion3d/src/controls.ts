@@ -195,7 +195,7 @@ input.on({
   }),
   skill: live((g) => {
     const k = heroKindDef().skills[keyIndex('skill', g)];
-    if (k) skillKey(k);
+    if (k) skillKey(k, g.shift);
   }),
   item: live((g) => useItem(keyIndex('item', g))),
   learnMenu: live(toggleLearnMenu),

@@ -156,3 +156,14 @@ test('a save under the old single key moves into slot 0 with its meta; an existi
   expect([...a.keys()]).toEqual([slotKey(0)]);
   expect(a.get(slotKey(0))?.g.wave).toBe(s.g.wave);
 });
+
+test('a save keeps the autocast flags and the state hash sees them', () => {
+  newGame(1, 5);
+  G.hero.auto.pierce = true;
+  const h = stateHash();
+  loadGame(saveGame());
+  expect(G.hero.auto.pierce).toBe(true);
+  expect(stateHash()).toBe(h);
+  G.hero.auto.pierce = false;
+  expect(stateHash()).not.toBe(h);
+});

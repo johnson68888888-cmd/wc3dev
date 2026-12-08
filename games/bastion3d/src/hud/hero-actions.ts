@@ -50,9 +50,16 @@ export function castSkill(skill: SkillKey): void {
   else report(command({ t: 'cast', skill, x: h.x, z: h.z }));
 }
 
-/** A skill's hotkey (slot n = the hero kind's nth skill): learns while the learn page is open, else casts. */
-export function skillKey(skill: SkillKey): void {
+/** Right click on a cast button / Shift + skill key: flips the skill's autocast. */
+export function toggleAutocast(skill: SkillKey): void {
+  if (selHero()) report(command({ t: 'autocast', skill }));
+}
+
+/** A skill's hotkey (slot n = the hero kind's nth skill): learns while the learn page is open, else casts; with
+ *  Shift (`alt`) flips its autocast. Ctrl+W / Ctrl+T close / open browser tabs, so Ctrl can't be the modifier. */
+export function skillKey(skill: SkillKey, alt = false): void {
   if (learnMenu.value) learnSkill(skill);
+  else if (alt) toggleAutocast(skill);
   else castSkill(skill);
 }
 

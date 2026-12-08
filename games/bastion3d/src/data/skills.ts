@@ -6,6 +6,15 @@ import type { AtkType } from './damage.ts';
 /** How a skill is used: aimed at a point, cast at once around the hero, or always on. */
 type SkillUse = 'point' | 'self' | 'passive';
 
+/** Autocast rule (hero-autocast.ts): with the toggle on and the cooldown ready, the hero casts the skill when at least
+ *  `n` awake zombies are within r m of it, or (with `hurt`) the hero or a soldier within r m is below hurt × its full
+ *  hp. Point skills aim at the nearest awake zombie within r m. */
+export interface AutoRule {
+  r: number;
+  n: number;
+  hurt?: number;
+}
+
 /** Per-level numbers are arrays indexed by skill level − 1. learnAt[k]: the hero level that level k + 1 needs. */
 export interface SkillDef {
   name: string;
@@ -17,6 +26,8 @@ export interface SkillDef {
   cd?: readonly number[];
   /** WC3 attack type of its damage (DmgSkill) */
   atkType?: AtkType;
+  /** every non-passive skill has one */
+  auto?: AutoRule;
 }
 
 export const SKILL = {
@@ -30,6 +41,7 @@ export const SKILL = {
     dmg: [80, 140, 200],
     len: 22,
     width: 1.2,
+    auto: { r: 20, n: 1 },
   },
   /** a burning patch at a point within `range` m: dps every `tick` s for `dur` s, and zombies in it walk at `slow` */
   flare: {
@@ -44,6 +56,7 @@ export const SKILL = {
     dur: 5,
     tick: 0.5,
     slow: 0.6,
+    auto: { r: 20, n: 3 },
   },
   /** soldiers (the hero too) within r m of the living hero shoot with `rate` × their seconds per shot */
   aura: { name: '守夜光环', use: 'passive', learnAt: [1, 3, 5], r: 12, rate: [0.9, 0.8, 0.7] },
@@ -61,6 +74,7 @@ export const SKILL = {
     dmg: [300, 450],
     stun: 2,
     heal: [150, 250],
+    auto: { r: 15, n: 8, hurt: 0.5 },
   },
   /** damage and stun every zombie whose body is within r m of the hero (the boss takes the damage, no stun) */
   stomp: {
@@ -72,6 +86,7 @@ export const SKILL = {
     r: [7, 7.5, 8],
     dmg: [100, 160, 220],
     stun: [1.5, 2, 2.5],
+    auto: { r: 7, n: 3 },
   },
   /** for dur s the hero takes `take` × damage, and awake zombies within r m go for the hero (taunt) */
   bulwark: {
@@ -82,6 +97,7 @@ export const SKILL = {
     dur: [4, 5, 6],
     take: [0.7, 0.6, 0.5],
     r: 10,
+    auto: { r: 10, n: 5, hurt: 0.5 },
   },
   /** finished buildings within r m of the living hero regain hps hp a second */
   mend: { name: '修补光环', use: 'passive', learnAt: [1, 3, 5], r: 12, hps: [4, 8, 12] },
@@ -96,6 +112,7 @@ export const SKILL = {
     cd: [75, 60],
     dur: [4, 6],
     r: 14,
+    auto: { r: 14, n: 10, hurt: 0.3 },
   },
 } as const satisfies Record<string, SkillDef & Record<string, unknown>>;
 export type SkillKey = keyof typeof SKILL;

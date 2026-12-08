@@ -25,6 +25,10 @@ export type CardCmd = {
   sweep?: { left: number; total: number };
   /** lit: the order being aimed, the building being placed */
   on?: boolean;
+  /** right click (works while disabled): a skill's autocast toggle */
+  alt?: () => void;
+  /** autocast on: a ring around the button (undefined: the command has no autocast) */
+  auto?: boolean;
   /** extra data-* attributes */
   data?: Record<`data-${string}`, string>;
 };
