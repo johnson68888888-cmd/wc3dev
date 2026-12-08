@@ -149,7 +149,11 @@ export function selCenter(): { x: number; z: number } | null {
   if (!n) return null;
   let x = 0;
   let z = 0;
-  for (const p of [...sel.units, ...sel.bs]) {
+  for (const p of sel.units) {
+    x += p.x;
+    z += p.z;
+  }
+  for (const p of sel.bs) {
     x += p.x;
     z += p.z;
   }

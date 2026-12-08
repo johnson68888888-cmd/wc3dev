@@ -3,6 +3,7 @@ import { clamp, createShake, lerp, smooth } from '@wc3dev/core';
 import { createInput } from '@wc3dev/input';
 import { groundPicker } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
+import { followEnd, followStep } from './camera-follow.ts';
 import { CAMERA, SHADOW_BOX, SHAKE } from './data/view.ts';
 import { REDUCED } from './env.ts';
 import { HALF } from './grid.ts';
@@ -43,7 +44,9 @@ const shake = createShake(SHAKE.decay, SHAKE.freq, SHAKE.scale);
 export function camShake(a: number): void {
   if (!REDUCED && PREFS.shake) shake.add(a);
 }
+/** Jumps the look-at point; ends follow mode. */
 export function camFocus(x: number, z: number): void {
+  followEnd();
   CAM.tx = x;
   CAM.tz = z;
 }
@@ -84,7 +87,8 @@ function panInput(): void {
   PAN.z = fz;
 }
 
-export function camUpdate(dt: number): void {
+/** `target`: where the selection stands, read only while follow mode is on. */
+export function camUpdate(dt: number, target: { x: number; z: number } | null): void {
   if (CAM.orbit) CAM.tyaw += dt * CAMERA.orbit;
   panInput();
   const fx = PAN.x;
@@ -96,6 +100,7 @@ export function camUpdate(dt: number): void {
   const cy = Math.cos(CAM.yaw);
   // screen-up on the ground is -(sin yaw, cos yaw); screen-right is (cos yaw, -sin yaw)
   camPan((fx * cy + fz * sy) * sp, (-fx * sy + fz * cy) * sp);
+  followStep(CAM, target, dt, fx !== 0 || fz !== 0);
   const ease = 1 - Math.exp(-dt * CAMERA.ease);
   CAM.dist += (CAM.tdist - CAM.dist) * ease;
   CAM.yaw += (CAM.tyaw - CAM.yaw) * ease;

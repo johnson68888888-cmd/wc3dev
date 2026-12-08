@@ -3,6 +3,7 @@ import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
 import { newestAlert } from '../alerts.ts';
 import { BLD, type Building } from '../buildings.ts';
 import { CAM, camFocus } from '../camera.ts';
+import { following, followToggle } from '../camera-follow.ts';
 import { command } from '../commands.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import type { ItemKey } from '../data/items.ts';
@@ -269,9 +270,19 @@ export function camHome(): void {
 }
 
 /** Camera to the selected soldiers or buildings. */
-export function focusSelection(): void {
+function focusSelection(): void {
   const c = selCenter();
   if (c) camFocus(c.x, c.z);
+}
+
+const focusTap = { id: -1, t: 0 };
+/** The focus key: Shift+key, or a second tap of it, makes the camera follow the selection; Shift+key while following
+ *  ends it, and so does any plain jump (`camFocus`) or manual pan. */
+export function focusKey(shift: boolean): void {
+  const was = following.value;
+  const twice = doubleTap(focusTap, 0, performance.now(), HUD.groupJumpMs);
+  focusSelection();
+  if (shift ? !was : twice && selCenter() !== null) followToggle();
 }
 
 const HERO_TAP = -2;

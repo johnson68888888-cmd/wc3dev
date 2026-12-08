@@ -193,6 +193,8 @@ export const CAMERA = {
   ease: 10,
   orbit: 0.05,
   edge: 6,
+  /** follow mode (Shift+focus key, or the focus key twice): look-at easing rate toward the selection, 1/s */
+  followEase: 4,
   /** look-at height, m */
   lookY: 0.5,
   /** menu pose and the pose a new game starts from */
