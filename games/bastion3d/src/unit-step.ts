@@ -15,8 +15,9 @@ import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from './grid.ts';
 import { heroStep } from './hero.ts';
 import { auraRate, skillStep } from './hero-skills.ts';
 import type { ZombieId } from './ids.ts';
+import { cleave } from './iron-skills.ts';
 import { auraShot } from './legend.ts';
-import { fireProj } from './projectiles.ts';
+import { fireProj, strike } from './projectiles.ts';
 import { setPieces } from './sets.ts';
 import { trainStep } from './train.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
@@ -24,6 +25,7 @@ import {
   MAX_RAD,
   Z,
   ZSTATE,
+  zDodges,
   zGather,
   zHitD2,
   zHits,
@@ -147,6 +149,10 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   s.cd = rearm(s.cd, s.def.rate * aura, dt);
   if (aura < 1) auraShot(s);
   s.shotT = 0;
+  if (s.def.melee) {
+    blow(s, zi);
+    return;
+  }
   const sx = Math.sin(s.yaw);
   const sz = Math.cos(s.yaw);
   const y = SOLDIER.shotY;
@@ -157,6 +163,14 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   fireProj(s.x + sx * m, y, s.z + sz * m, zi, r.dmg, o, s.slot, r.crit);
   if (r.crit && s.def.hero) huntShot(s.x + sx * m, y, s.z + sz * m, zi, r.dmg, s.slot);
   if (sniper) EV.emit(E.sniperShot, s.x + sx * f, y, s.z + sz * f);
+}
+
+/** A melee blow lands at once (no projectile); the hero's cleaves. */
+function blow(s: Soldier, zi: number): void {
+  if (zDodges(zi)) return;
+  const r = rollShot(s);
+  strike(zi, r.dmg, r.crit, s);
+  if (s.def.hero) cleave(zi, r.dmg);
 }
 
 /** A hero crit with three hunter pieces: a homing arrow at the nearest other zombie near its target. */

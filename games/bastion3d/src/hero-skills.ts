@@ -3,11 +3,13 @@ import { hypot } from '@wc3dev/core';
 import { healable } from './curses.ts';
 import { MORNINGSTAR } from './data/artifact.ts';
 import { LEGEND } from './data/legend.ts';
-import { type DmgSkill, SKILL, SKILL_KEYS, type SkillDef, type SkillKey, type TalentDef } from './data/skills.ts';
-import { ZT, ZTYPE } from './data/zombies.ts';
+import { SKILL, SKILL_KEYS, type SkillDef, type SkillKey } from './data/skills.ts';
+import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
-import { heroRefresh, heroUnit, pickedTalents } from './hero.ts';
+import { heroRefresh, heroUnit, talentAmp, talentCdMul, talentSum } from './hero.ts';
+import { area, castEvent, heroArea } from './hero-area.ts';
+import { ironCast, ironStep } from './iron-skills.ts';
 import { arc, artOn, heroHit, legendOn } from './legend.ts';
 import { questStun } from './quests.ts';
 import { SOL, type Soldier } from './units.ts';
@@ -54,24 +56,11 @@ export function talentApply(tier: number, pick: number): void {
   EV.emit(E.talentPick, G.hero.x, 0, G.hero.z, pick, tier);
 }
 
-/** Talent multipliers: skill damage, cooldowns (per cast, may allocate). */
-const amp = (k: DmgSkill): number => pickedTalents().reduce((m, t) => m * (t.amp?.[k] ?? 1), 1);
-const cdMul = (): number => pickedTalents().reduce((m, t) => m * (t.cdMul ?? 1), 1);
-/** Talent additions to the aura radius. A plain loop: called per shot, allocates nothing. */
-function talentSum(f: 'auraR'): number {
-  const tiers = heroKindDef().talents;
-  let n = 0;
-  for (let t = 0; t < tiers.length; t++) {
-    const p = G.hero.talents[t];
-    if (p >= 0) n += (tiers[t].picks[p] as TalentDef)[f] ?? 0;
-  }
-  return n;
-}
 /** Cooldown s of skill `key` at level lv (passives: 0). */
 const cdOf = (key: SkillKey, lv: number): number => {
   const d: SkillDef = SKILL[key];
   const cut = key === 'dawn' && legendOn('dawnplate') ? LEGEND.dawnplate.cd : 0;
-  return Math.max(0, (d.cd?.[lv - 1] ?? 0) * cdMul() - cut);
+  return Math.max(0, (d.cd?.[lv - 1] ?? 0) * talentCdMul() - cut);
 };
 
 /** Why the hero can't cast `key` at (x, z) now, or ''. */
@@ -95,9 +84,8 @@ export function castApply(key: SkillKey, x: number, z: number): void {
   if (key === 'pierce') pierce(s, x, z, lv);
   else if (key === 'flare') flare(x, z, lv);
   else if (key === 'dawn') dawn(s, lv);
+  else ironCast(key, s, lv);
 }
-const cast = (key: SkillKey, x: number, z: number, lv: number): void =>
-  EV.emit(E.heroCast, x, 0, z, lv, SKILL_KEYS.indexOf(key));
 
 // line / area query scratch: module-level visitors, no closure per cast
 // first: only note the nearest zombie on the line (best, bestT) instead of hitting each
@@ -143,7 +131,7 @@ function arrow(s: Soldier, a: number, dmg: number): void {
 function pierce(s: Soldier, x: number, z: number, lv: number): void {
   const P = SKILL.pierce;
   const a = hypot(x - s.x, z - s.z) > 1e-6 ? Math.atan2(x - s.x, z - s.z) : s.yaw;
-  const dmg = P.dmg[lv - 1] * amp('pierce');
+  const dmg = P.dmg[lv - 1] * talentAmp('pierce');
   s.yaw = a;
   arrow(s, a, dmg);
   if (legendOn('split')) {
@@ -152,53 +140,33 @@ function pierce(s: Soldier, x: number, z: number, lv: number): void {
     arrow(s, a - off, dmg * L.dmg);
     arrow(s, a + off, dmg * L.dmg);
   }
-  cast('pierce', s.x + Math.sin(a) * P.len, s.z + Math.cos(a) * P.len, lv);
+  castEvent('pierce', s.x + Math.sin(a) * P.len, s.z + Math.cos(a) * P.len, lv);
 }
 
 /** Flare: a burning patch; an ember heart leaves burning ground on it once it ends. */
 function flare(x: number, z: number, lv: number): void {
   const F = SKILL.flare;
-  const dmg = F.dps[lv - 1] * F.tick * amp('flare');
+  const dmg = F.dps[lv - 1] * F.tick * talentAmp('flare');
   const r = F.r[lv - 1];
   G.hero.zones.push({ x, z, r, dmg, left: F.dur, next: 0 });
   const L = LEGEND.ember;
   if (legendOn('ember')) G.hero.embers.push({ x, z, r, dmg: L.dps * F.tick, left: L.dur, next: F.dur });
-  cast('flare', x, z, lv);
-}
-
-const area = { x: 0, z: 0, r: 0, dmg: 0, stun: 0, slow: 0, stunned: 0 };
-function areaVisit(i: number, d2: number): void {
-  if (Z.state[i] === ZSTATE.dying || Math.sqrt(d2) - ZT[Z.type[i]].rad > area.r) return;
-  if (area.slow > 0) Z.slow[i] = Math.max(Z.slow[i], area.slow);
-  if (area.stun > 0 && Z.type[i] !== ZTYPE.boss) {
-    Z.stun[i] = Math.max(Z.stun[i], area.stun);
-    area.stunned++;
-  }
-  heroHit(i, area.dmg);
-}
-/** Damages (and stuns / slows) every living zombie whose body is within r of (x, z). */
-function heroArea(x: number, z: number, r: number, dmg: number, stun: number, slow: number): void {
-  area.r = r;
-  area.dmg = dmg;
-  area.stun = stun;
-  area.slow = slow;
-  area.stunned = 0;
-  zEach(x, z, r + MAX_RAD, areaVisit);
+  castEvent('flare', x, z, lv);
 }
 
 /** Dawn: damage and stun around the hero, heal the soldiers there. */
 function dawn(s: Soldier, lv: number): void {
   const D = SKILL.dawn;
-  heroArea(s.x, s.z, D.r, D.dmg[lv - 1] * amp('dawn'), D.stun + (artOn() ? MORNINGSTAR.stun : 0), 0);
+  heroArea(s.x, s.z, D.r, D.dmg[lv - 1] * talentAmp('dawn'), D.stun + (artOn() ? MORNINGSTAR.stun : 0), 0);
   questStun(area.stunned);
   if (legendOn('dawnplate')) G.hero.ward = LEGEND.dawnplate.ward;
   for (const o of SOL) {
     if (o.alive && healable(o) && hypot(o.x - s.x, o.z - s.z) <= D.r) o.hp = Math.min(o.def.hp, o.hp + D.heal[lv - 1]);
   }
-  cast('dawn', s.x, s.z, lv);
+  castEvent('dawn', s.x, s.z, lv);
 }
 
-/** Per step: cooldowns, the ultimate learnt by level, burning flare patches. */
+/** Per step: cooldowns, the ultimate learnt by level, burning flare patches, the iron guard's timers and aura. */
 export function skillStep(dt: number): void {
   const h = G.hero;
   // plain loops: this runs every step (docs/rules/performance.md, hot paths)
@@ -213,6 +181,7 @@ export function skillStep(dt: number): void {
   }
   for (let k = h.zones.length - 1; k >= 0; k--) burn(h.zones, k, dt);
   for (let k = h.embers.length - 1; k >= 0; k--) burn(h.embers, k, dt);
+  ironStep(dt);
 }
 
 /** The ultimate's level a hero of level `level` has learnt (one per `learnAt` entry reached). */

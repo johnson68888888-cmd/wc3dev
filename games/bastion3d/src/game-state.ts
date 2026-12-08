@@ -80,6 +80,9 @@ function freshHero() {
     embers: [] as FlareZone[],
     /** s left of dawn's damage ward (legend dawnplate) */
     ward: 0,
+    /** s left of the iron guard's shield wall (damage cut) and unbowed (no damage) (iron-skills.ts) */
+    bulwarkT: 0,
+    unbowedT: 0,
     /** soldiers near the hero have the wall guards' armor (set wall, three pieces; set-step.ts) */
     guard: false,
   };

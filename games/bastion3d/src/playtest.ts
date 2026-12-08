@@ -2,6 +2,7 @@
 import { botThink } from './autoplay.ts';
 import { BLD } from './buildings.ts';
 import { BOT, PLAYTEST } from './data/autoplay.ts';
+import { HERO_KINDS, type HeroKind } from './data/hero.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { EV } from './events.ts';
 import { newGame } from './game.ts';
@@ -74,8 +75,9 @@ function close(r: WaveReport, kills0: number, deaths0: number): void {
   r.wood = G.wood;
 }
 
-/** Plays one game with the scripted player until it ends or PLAYTEST.maxTime s pass. */
-export function playGame(seed: number, diff: number, map: MapSpec = DEFAULT_MAP): GameReport {
+/** Plays one game with the scripted player and hero kind `hero` until it ends or PLAYTEST.maxTime s pass. */
+export function playGame(seed: number, diff: number, hero = 'watcher', map: MapSpec = DEFAULT_MAP): GameReport {
+  if (!HERO_KINDS.includes(hero as HeroKind)) throw new Error(`no hero kind ${hero}; one of ${HERO_KINDS}`);
   newGame(diff, seed, map);
   const per = Math.round(BOT.think * SIM_HZ);
   const waves: WaveReport[] = [];
@@ -83,7 +85,7 @@ export function playGame(seed: number, diff: number, map: MapSpec = DEFAULT_MAP)
   let k0 = 0;
   let d0 = 0;
   for (let i = 0; !G.over && G.time < PLAYTEST.maxTime; i++) {
-    if (i % per === 0) botThink();
+    if (i % per === 0) botThink(hero as HeroKind);
     const gone = destroyed();
     simStep(1 / SIM_HZ);
     EV.clear();

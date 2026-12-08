@@ -16,7 +16,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `scripts/alloc.ts` `npm run alloc -- <game> [--cpu]`: unminified build + Chromium heap sampling (top allocation sites per frame, deopted ones marked) or CPU profile (self ms per frame).
 - `scripts/sim-alloc.ts` `npm run alloc:sim -- <module.ts> <setup> <step>`: Vite SSR bundle + Node heap sampling, bytes per sim step and top sites.
 - `scripts/bundle.ts` Vite SSR bundle of one module and its imports into a single ESM file (alloc:sim, playtest).
-- `scripts/playtest.ts` `npm run playtest -- [--seeds 1-8] [--diffs ...]`: whole games by a game's scripted player over seeds × difficulties on worker threads.
+- `scripts/playtest.ts` `npm run playtest -- [--seeds 1-8] [--diffs ...] [--variant <hero kind>]`: whole games by a game's scripted player over seeds × difficulties on worker threads.
 - `scripts/playtest-table.ts` playtest summary: wins per difficulty and one row per wave, each measure's median and range.
 - `scripts/profile-sites.ts` CDP profiles → top sites: self bytes per allocation site, self time per function (shared by alloc and alloc:sim).
 - `scripts/gpu-perf.ts` `npm run gpu-perf [-- --hash '#webgl#perf']`: real-GPU run (realGPU preset), 3000-zombie siege at every quality step, HUD fps / frame ms / main-thread ms / calls / tris.
@@ -359,6 +359,9 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items (shop items and gear).
 - `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura.
 - `games/bastion3d/src/hero-skills.test.ts` hero skill rules: points and level gates, ultimate by level, casts, cooldowns, passives, talents, save.
+- `games/bastion3d/src/hero-area.ts` shared hero-skill helpers: the cast event, area damage / stun around a point.
+- `games/bastion3d/src/iron-skills.ts` iron guard skills: stomp, shield wall and unbowed (taunts), mending aura, cleave on melee hits.
+- `games/bastion3d/src/iron-skills.test.ts` iron guard rules: each skill, the ultimate, cleave, each talent.
 - `games/bastion3d/src/hero-look.ts` hero surface classes (aSkin: cloth, skin, eye, metal, leather, glow) and palette.
 - `games/bastion3d/src/hero-model.ts` hero figure: cuirass, emblem, faulds, tabard, mantle and fur collar, hood, face, armoured limbs, cape.
 - `games/bastion3d/src/hero-gear.ts` hero gear: ember lantern, bolt case, arbalest (layered prod, runes, stirrup, loaded bolt).

@@ -12,7 +12,7 @@ import { IDEF } from './data/items.ts';
 import { LEGEND } from './data/legend.ts';
 import { ELITE } from './data/night.ts';
 import { SETS } from './data/sets.ts';
-import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
+import { SKILL, SKILL_KEYS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { FLOAT_TEXT } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
@@ -22,7 +22,7 @@ import { floatText } from './float-text.ts';
 import { floatDamageText } from './float-text-logic.ts';
 import { fxDecal } from './fx.ts';
 import { type OnEvent, play } from './fx-play.ts';
-import { G } from './game-state.ts';
+import { G, heroKindDef } from './game-state.ts';
 import { gearName } from './gear.ts';
 import { ITEM_KEYS } from './hero.ts';
 import { heroCastReset, heroCastStart } from './hero-view.ts';
@@ -146,7 +146,7 @@ ON[E.heroCast] = (x, _y, z, _lv, k) => {
     } else if (key === 'flare') {
       play(EVENT_FX.flareCast, x, 0, z, r);
       fxFlare(x, z, r);
-    } else {
+    } else if (key === 'dawn') {
       play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
       fxDawn(x, z);
     }
@@ -159,11 +159,11 @@ ON[E.flareBurn] = (x, _y, z, r) => {
 ON[E.heroLearn] = (x, y, z, lv, k) => {
   const d = SKILL[SKILL_KEYS[k]];
   play(EVENT_FX.heroLearn, x, y, z);
-  msg(learnMsg(UDEF.hero.name, d.name, lv, 'ult' in d), 'good');
+  msg(learnMsg(UDEF[heroKindDef().unit].name, d.name, lv, 'ult' in d), 'good');
 };
 ON[E.talentPick] = (x, y, z, pick, tier) => {
   play(EVENT_FX.heroLearn, x, y, z);
-  msg(`获得天赋「${TALENTS[tier].picks[pick].name}」`, 'good');
+  msg(`获得天赋「${heroKindDef().talents[tier]?.picks[pick]?.name}」`, 'good');
 };
 ON[E.projFired] = (_x, _y, _z, scale) =>
   Snd.twang(scale > EVENT_PICK.twang.bigScale ? EVENT_PICK.twang.big : EVENT_PICK.twang.small);

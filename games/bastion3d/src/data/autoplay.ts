@@ -1,6 +1,7 @@
 // Scripted balance player (autoplay.ts): build plan, rings, reserves, hero habits. Not part of the game.
 
 import type { BuildingKey } from './buildings.ts';
+import type { HeroKind } from './hero.ts';
 import type { SkillKey } from './skills.ts';
 
 /** Build plan in order: [building, how many in total], or ['upgrade', 0] to upgrade every weapon building first. */
@@ -54,10 +55,16 @@ export const BOT = {
   armyMin: 8,
   woodKeep: 40,
   repairBelow: 0.6,
-  learn: ['pierce', 'flare', 'aura', 'instinct'] as readonly SkillKey[],
-  /** zombies around the hero before it casts pierce / flare, and dawn */
+  /** skills learnt in this order, per hero kind (ultimates learn themselves) */
+  learn: {
+    watcher: ['pierce', 'flare', 'aura', 'instinct'],
+    iron: ['stomp', 'bulwark', 'cleave', 'mend'],
+  } as Record<HeroKind, readonly SkillKey[]>,
+  /** zombies near the hero before it casts pierce / flare or stomp / shield wall, and dawn / unbowed */
   castMin: 4,
   dawnMin: 12,
+  /** the iron guard also goes unbowed below this hp fraction */
+  unbowedHp: 0.4,
   /** soldiers and hero fight zombies within guardR m of the camp centre; the army stops at armyLean of the way */
   guardR: 26,
   armyLean: 0.6,

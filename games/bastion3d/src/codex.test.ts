@@ -3,7 +3,7 @@
 import { expect, test } from 'vitest';
 import { CODEX_PAGES, codexId, codexSeen } from './codex.ts';
 import { CODEX } from './data/codex.ts';
-import { HERO_KINDS, HEROES } from './data/hero.ts';
+import { HERO_KINDS, HEROES, type HeroKindDef } from './data/hero.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
 import { Q } from './data/quality.ts';
 import { G } from './game-state.ts';
@@ -23,9 +23,12 @@ test('every page entry has a unique id that codexId gives its gear', () => {
 test('the special page has every hero kind artifact; an artifact lights its kind entry', () => {
   freshGame();
   const ids = CODEX_PAGES.find((p) => p.key === 'special')?.entries.map((e) => e.id);
-  for (const k of HERO_KINDS) expect(ids).toContain(HEROES[k].artifact.codexId);
-  const art: Gear = { base: HEROES[G.hero.kind].artifact.base, q: Q.purple, lv: 5, aff: [], art: true };
-  expect(codexId(art)).toBe(HEROES[G.hero.kind].artifact.codexId);
+  const arts = HERO_KINDS.flatMap((k) => (HEROES[k] as HeroKindDef).artifact ?? []);
+  expect(arts.length).toBeGreaterThan(0);
+  for (const A of arts) expect(ids).toContain(A.codexId);
+  const A = HEROES.watcher.artifact;
+  G.hero.kind = 'watcher';
+  expect(codexId({ base: A.base, q: Q.purple, lv: 5, aff: [], art: true })).toBe(A.codexId);
 });
 
 test('carried gear lights its entry; the full legend page pays once', () => {

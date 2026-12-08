@@ -108,6 +108,8 @@ export const E = {
   artMade: 53,
   /** x, z = the hero, v = affixes the box holds now, id = its slot: a soul box devoured gear */
   devoured: 54,
+  /** x, z = the struck zombie, v = radius: the hero's melee hit cleaved the zombies around it */
+  cleave: 55,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

@@ -32,7 +32,7 @@ const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd'] as const;
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep'] as const;
 const G_NUMS = ['step', 'gold', 'wood', 'wave', 'nextWave', 'kills', 'deaths', 'infected', 'bossId'] as const;
 
-/** The hero's progress: level, xp, skills, cooldowns, talents, flare patches, embers, ward, items. */
+/** The hero's progress: level, xp, skills, cooldowns, talents, flare patches, embers, ward, iron timers, items. */
 function heroHash(h: Hasher): void {
   const g = G.hero;
   h.num(g.level).num(g.xp);
@@ -40,7 +40,10 @@ function heroHash(h: Hasher): void {
   for (const t of g.talents) h.num(t);
   for (const zn of g.zones) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
   for (const zn of g.embers) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
-  h.num(g.ward).num(g.guard ? 1 : 0);
+  h.num(g.ward)
+    .num(g.guard ? 1 : 0)
+    .num(g.bulwarkT)
+    .num(g.unbowedT);
   for (const it of g.items) {
     if (typeof it === 'object' && it) gearHash(h, it);
     else h.str(it ?? '');

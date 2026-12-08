@@ -1,5 +1,6 @@
 // Balance runs: whole games played by a game's scripted player over seeds × difficulties, in parallel, as a table.
-// Usage: npm run playtest -- [--seeds 1-8] [--diffs 0.6,1,1.5,2.2] [--game bastion3d] [--json out.json]
+// Usage: npm run playtest -- [--seeds 1-8] [--diffs 0.6,1,1.5,2.2] [--game bastion3d] [--variant <game's choice, e.g. a
+// hero kind>] [--json out.json]
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -12,13 +13,14 @@ interface Job {
   file: string;
   seed: number;
   diff: number;
+  variant?: string;
 }
-type Play = (seed: number, diff: number) => Report;
+type Play = (seed: number, diff: number, variant?: string) => Report;
 
 if (!isMainThread) {
-  const { file, seed, diff } = workerData as Job;
+  const { file, seed, diff, variant } = workerData as Job;
   const mod = (await import(pathToFileURL(file).href)) as { playGame: Play };
-  parentPort?.postMessage(mod.playGame(seed, diff));
+  parentPort?.postMessage(mod.playGame(seed, diff, variant));
 } else await main();
 
 function range(s: string): number[] {
@@ -53,12 +55,13 @@ async function main(): Promise<void> {
       seeds: { type: 'string', default: '1-8' },
       diffs: { type: 'string', default: '0.6,1,1.5,2.2' },
       game: { type: 'string', default: 'bastion3d' },
+      variant: { type: 'string' },
       json: { type: 'string' },
     },
   });
   const file = await bundle(`games/${o.game}/src/playtest.ts`, 'playtest');
   const diffs = o.diffs.split(',').map(Number);
-  const jobs = diffs.flatMap((diff) => range(o.seeds).map((seed) => ({ file, seed, diff })));
+  const jobs = diffs.flatMap((diff) => range(o.seeds).map((seed) => ({ file, seed, diff, variant: o.variant })));
   const reports = await runAll(jobs, availableParallelism());
   if (o.json) writeFileSync(o.json, JSON.stringify(reports));
   for (const diff of diffs) console.log(summary(reports.filter((r) => r.diff === diff)));
