@@ -270,13 +270,19 @@ function vacate(b: Building): void {
   for (const o of BLD) if (o.alive && o.done && o.def.key === 'saw') sawClaim(o);
 }
 
+/** Set by sim.ts to `collapseAt` (collapse.ts needs units.ts, which imports this module). */
+export const BLD_HOOK: { collapse: (b: Building) => void } = { collapse: () => {} };
+
 /** Removes b from the map; `quiet` (new game, demolish) skips events and consequences (house zombies, defeat). */
 export function bDestroy(b: Building, quiet = false): void {
   if (!b.alive) return;
   b.alive = false;
   b.hp = 0;
   vacate(b);
-  if (!quiet) leaveRubble(b);
+  if (!quiet) {
+    leaveRubble(b);
+    BLD_HOOK.collapse(b);
+  }
   FLOW.dirty = true;
   if (b.done && b.def.terr) territoryUpdate(BLD);
   G.dirtyEco = true;

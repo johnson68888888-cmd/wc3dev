@@ -1,7 +1,8 @@
 // Fixed-step simulation entry points: one step, and replaying a recorded command log from a seed.
 import { type Recorded, replayer } from '@wc3dev/core';
 import { bUpdate } from './building-step.ts';
-import { BLD } from './buildings.ts';
+import { BLD, BLD_HOOK } from './buildings.ts';
+import { collapseAt } from './collapse.ts';
 import { CMD, type Cmd } from './commands.ts';
 import { curseStep } from './curses.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
@@ -32,6 +33,8 @@ import { popUsed, uKeepPrev } from './units.ts';
 import { visionStep } from './vision.ts';
 import { zUpdate } from './zombie-step.ts';
 import { zIndex, zKeepPrev } from './zombies.ts';
+
+BLD_HOOK.collapse = collapseAt;
 
 /** Fixed simulation rate; views interpolate between the previous and the current step (loop.alpha). */
 export const SIM_HZ = 20;
