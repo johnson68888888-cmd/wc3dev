@@ -1,5 +1,6 @@
 // Hero (data/hero.ts): stats from level and carried items, level-ups, the six-slot inventory, shopping.
 import { BLD, type Building } from './buildings.ts';
+import { healable, purify, purifyGold } from './curses.ts';
 import { STAT_CAP } from './data/affixes.ts';
 import { HERO } from './data/hero.ts';
 import { IDEF, type ItemDef, type ItemKey } from './data/items.ts';
@@ -101,7 +102,7 @@ export function heroStep(): void {
   while (h.level < HERO.maxLevel && h.xp >= HERO.xpTo[h.level - 1]) h.level++;
   if (h.level === lv) return;
   heroRefresh();
-  s.hp = s.def.hp; // a level-up heals fully (WC3)
+  if (healable(s)) s.hp = s.def.hp; // a level-up heals fully (WC3)
   EV.emit(E.heroLevel, s.x, 0, s.z, h.level);
 }
 
@@ -139,7 +140,25 @@ const itemAt = (slot: number): Carried | null => G.hero.items[slot] ?? null;
 
 /** Why the hero can't sell the item in `slot` now, or ''. */
 export function sellCheck(slot: number): string {
-  return itemAt(slot) ? tradeCheck() : '这一格是空的';
+  const it = itemAt(slot);
+  if (!it) return '这一格是空的';
+  return typeof it === 'object' && it.curse ? '诅咒装备不能出售，需要净化' : tradeCheck();
+}
+
+/** Why the cursed gear in `slot` can't be purified now, or ''. */
+export function purifyCheck(slot: number): string {
+  const it = itemAt(slot);
+  if (typeof it !== 'object' || !it?.curse) return '这件物品没有诅咒';
+  const why = tradeCheck();
+  if (why) return why;
+  return G.gold < purifyGold(it) ? '金币不足' : '';
+}
+
+export function purifyApply(slot: number): void {
+  const it = itemAt(slot);
+  if (typeof it !== 'object' || !it?.curse) return;
+  purify(it);
+  heroRefresh();
 }
 
 export function sellApply(slot: number): void {
@@ -163,6 +182,7 @@ export function useCheck(slot: number): string {
   const s = heroUnit();
   if (!s) return '没有英雄';
   if (typeof key === 'object' || !IDEF[key].heal) return '装备携带即生效';
+  if (!healable(s)) return '诅咒：无法治疗';
   return s.hp >= s.def.hp ? '生命已满' : '';
 }
 

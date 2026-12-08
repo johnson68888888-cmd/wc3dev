@@ -21,7 +21,18 @@ import {
 } from './forge.ts';
 import { callWaveNow, G } from './game-state.ts';
 import type { Gear } from './gear.ts';
-import { buyApply, buyCheck, moveItem, sellApply, sellCheck, slotOk, useApply, useCheck } from './hero.ts';
+import {
+  buyApply,
+  buyCheck,
+  moveItem,
+  purifyApply,
+  purifyCheck,
+  sellApply,
+  sellCheck,
+  slotOk,
+  useApply,
+  useCheck,
+} from './hero.ts';
 import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck } from './hero-skills.ts';
 import type { BuildingId, SoldierId, ZombieId } from './ids.ts';
 import { legacyApply, legacyCheck } from './legacy-gear.ts';
@@ -56,6 +67,8 @@ export type Cmd =
   | { t: 'gearUp'; slot: number }
   | { t: 'reroll'; slot: number }
   | { t: 'socket'; slot: number }
+  /** lifts a curse at a shop nearby, for gold */
+  | { t: 'purify'; slot: number }
   /** recorded at the start of a game: the vault item it brings in (legacy-gear.ts) */
   | { t: 'legacy'; gear: Gear | null; tree: TreeLevels }
   /** hero skills: learn one level, pick a talent of a tier, cast (x / z: the target point; self casts ignore it) */
@@ -157,6 +170,10 @@ const TABLE: CommandTable<World, Cmd> = {
   reroll: {
     validate: (_w, c) => (slotOk(c.slot) ? rerollCheck(c.slot) || null : '没有这一格'),
     apply: (_w, c) => rerollApply(c.slot),
+  },
+  purify: {
+    validate: (_w, c) => (slotOk(c.slot) ? purifyCheck(c.slot) || null : '没有这一格'),
+    apply: (_w, c) => purifyApply(c.slot),
   },
   socket: {
     validate: (_w, c) => (slotOk(c.slot) ? socketCheck(c.slot) || null : '没有这一格'),

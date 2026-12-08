@@ -77,4 +77,11 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
   [E.gearReroll, reroll],
   [E.stoneGot, stoneGot],
   [E.socketed, socketed],
+  [
+    E.purified,
+    (x, y, z) => {
+      play(EVENT_FX.forgeUp, x, y, z);
+      msg('诅咒已净化', 'good');
+    },
+  ],
 ];

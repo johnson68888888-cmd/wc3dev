@@ -50,6 +50,7 @@ export function dropCheck(slot: number): string {
   const it = G.hero.items[slot];
   if (!it) return '这一格是空的';
   if (typeof it !== 'object') return '商店物品只能出售';
+  if (it.curse) return '诅咒装备不能丢下，需要净化';
   return heroUnit() ? '' : '没有英雄';
 }
 

@@ -65,6 +65,7 @@ export const dropItem = (slot: number): void => report(command({ t: 'dropItem', 
 /** A forge action on the gear in `slot` (hero-card.ts forge buttons, then a slot click). */
 export const forgeItem = (t: 'salvage' | 'gearUp' | 'reroll' | 'socket', slot: number): void =>
   report(command({ t, slot }));
+export const purifyItem = (slot: number): void => report(command({ t: 'purify', slot }));
 export const moveItemTo = (from: number, to: number): void => report(command({ t: 'moveItem', from, to }));
 
 /** One unit in each selected barracks or altar (WC3 multi-building training). */

@@ -1,6 +1,8 @@
 // Gear instances (data/affixes.ts, data/quality.ts): rolling a dropped item, its stats, its name and price. No DOM.
 import type { Rng } from '@wc3dev/core';
+import { curseRoll } from './curse-roll.ts';
 import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, GEAR_KEYS, type GearKey, KIND_POOL } from './data/affixes.ts';
+import type { CurseKey } from './data/curses.ts';
 import { UPGRADE } from './data/forge.ts';
 import { LEGEND, LEGEND_KEYS, type LegendKey } from './data/legend.ts';
 import { LOOT } from './data/loot.ts';
@@ -30,6 +32,8 @@ export interface Gear {
   heir?: number;
   /** a socket (null: empty) and the soul stone in it (stones.ts); undefined: no socket */
   sock?: StoneKey | null;
+  /** a curse (curses.ts): stronger affixes, a price, stuck until purified */
+  curse?: CurseKey;
 }
 
 /** The rolled value of affix k on an item of level lv and quality q; `roll` in [0, 1) picks within the spread. */
@@ -51,6 +55,7 @@ export function rollGear(q: number, lv: number, r: Rng): Gear {
   const g = rollOn(leg ? LEGEND[leg].base : pick(GEAR_KEYS, r), q, lv, r);
   if (leg) g.leg = leg;
   socketRoll(g, r);
+  curseRoll(g, r);
   return g;
 }
 
@@ -122,5 +127,5 @@ export function gearName(g: Gear): string {
     : g.set
       ? SETS[g.set].pieces[g.piece ?? 0].name
       : `${QUALITY[g.q].grade}${GEAR[g.base].name}`;
-  return `${name}${g.up ? ` +${g.up}` : ''}（${g.lv} 级）`;
+  return `${g.curse ? '诅咒·' : ''}${name}${g.up ? ` +${g.up}` : ''}（${g.lv} 级）`;
 }
