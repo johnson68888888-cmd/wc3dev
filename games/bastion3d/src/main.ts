@@ -43,7 +43,6 @@ import { EV } from './events.ts';
 import { floatsUpdate } from './float-text.ts';
 import { initFocusPause } from './focus-pause.ts';
 import { fogUpdate } from './fog-tex.ts';
-import { showcaseStep, startShowcase } from './gallery.ts';
 import { newGame } from './game.ts';
 import { G, gameOver } from './game-state.ts';
 import { heroSpawned, heroUnit } from './hero.ts';
@@ -65,7 +64,6 @@ import { lootAnnounce } from './present-gear.ts';
 import { damagedBuildings } from './repair.ts';
 import { loadGame, saveGame } from './save.ts';
 import { sel, selCenter } from './selection.ts';
-import { runTests } from './selftest.ts';
 import { loop, offerContinue, replayFrame, startGame } from './session.ts';
 import { replayGame, SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
@@ -103,6 +101,8 @@ void loadLegacy();
 const perf = perfHud(renderer);
 // dev overlay: loaded and built only when the hash asks (#debug=path)
 const pathDebug = debugViewOn(location.hash, 'path') ? new (await import('./debug-path-view.ts')).PathDebug() : null;
+// dev-only gallery (#units, console handles) and self-test (#test) stay out of the production bundle
+const gallery = SHOWCASE || TEST || import.meta.env.DEV ? await import('./gallery.ts') : null;
 function frame(rdt: number): void {
   // a map change bakes its splat map on the GPU: frames drawn meanwhile only queue behind it (software GL: 20 s of
   // bake took 80 s with the game drawing), and the sim waits for the new map's view anyway
@@ -124,12 +124,12 @@ function frame(rdt: number): void {
 }
 function startTests(): void {
   menuOpen.value = false;
-  setTimeout(() => runTests(), 50);
+  setTimeout(() => void import('./selftest.ts').then((m) => m.runTests()), 50);
 }
 function renderFrame(rdt: number): void {
   const a = SESSION.started ? loop.alpha : 1;
   const gdt = rdt * SESSION.speed; // game time: frozen while paused
-  showcaseStep(rdt);
+  gallery?.showcaseStep(rdt);
   camUpdate(rdt, following.value ? selCenter() : null);
   lockUpdate();
   weatherStep(rdt);
@@ -169,7 +169,7 @@ runFrames(renderer, frame, {
   scale,
   perf,
   loading: document.getElementById('loading'),
-  first: TEST ? startTests : SHOWCASE ? () => startShowcase() : undefined,
+  first: TEST ? startTests : SHOWCASE ? () => gallery?.startShowcase() : undefined,
 });
 // debugging handle (console): __dbg.G, __dbg.CAM ...
 window.__dbg = {
