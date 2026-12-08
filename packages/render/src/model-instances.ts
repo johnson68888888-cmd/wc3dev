@@ -1,6 +1,7 @@
 // Instanced models: many copies of a few multi-material models, one InstancedMesh per (model, part), growing slots.
 import * as THREE from 'three/webgpu';
 import { showInstances, uploadFirst, uploadItem } from './instance.ts';
+import { coverCopy, fitCopies, modelSphere } from './model-bounds.ts';
 import { type DrawPart, drawParts, type ModelPart, withAttributes } from './model-geo.ts';
 
 export type { ModelPart } from './model-geo.ts';
@@ -26,18 +27,30 @@ interface Batch {
   /** Slot of each instance index. */
   owner: Int32Array;
   count: number;
-  dirty: boolean;
+  /** Model sphere in its own space. */
+  readonly local: THREE.Sphere;
+  /** Culling sphere of every mesh of the batch (one shared object): holds every copy, maybe loosely. */
+  readonly sphere: THREE.Sphere;
+  /** A copy grew `sphere` or was added / removed since the last refit. */
+  loose: boolean;
+  fitAt: number;
 }
 
+/** A loose batch sphere is refit over all copies at most once per this many `update` calls. */
+export const REFIT_FRAMES = 30;
 const _m = new THREE.Matrix4();
 
 /**
  * One InstancedMesh per (model, part) in `group`, all created up front (so `warmUp` compiles them). Each frame:
- * `set` the moved copies, then `update()` (bounds of changed models, for culling).
+ * `set` the moved copies, then `update()`. Culling spheres grow at once when a copy leaves them and are refit tight
+ * (O(copies)) at most every REFIT_FRAMES updates.
  */
 export class ModelInstances {
   readonly group = new THREE.Group();
   private readonly batches = new Map<string, Batch>();
+  private readonly batchList: Batch[] = [];
+  private readonly floatIndex: Map<string, number>;
+  private frame = 0;
   private readonly slotBatch: (Batch | null)[] = [];
   private readonly slotIndex: number[] = [];
   private readonly freeSlots: ModelSlot[] = [];
@@ -49,17 +62,23 @@ export class ModelInstances {
 
   constructor(models: ReadonlyMap<string, readonly ModelPart[]>, opts: ModelInstancesOpts = {}) {
     this.opts = { capacity: 8, castShadow: true, receiveShadow: true, floats: [], ...opts };
+    this.floatIndex = new Map(this.opts.floats.map((n, k) => [n, k]));
     for (const [key, parts] of models) {
+      const drawn = drawParts(parts, this.opts.shadowLayer, this.opts.castShadow);
       const b: Batch = {
-        parts: drawParts(parts, this.opts.shadowLayer, this.opts.castShadow),
+        parts: drawn,
         meshes: [],
         floats: [],
         owner: new Int32Array(0),
         count: 0,
-        dirty: false,
+        local: modelSphere(drawn),
+        sphere: new THREE.Sphere(),
+        loose: false,
+        fitAt: Number.NEGATIVE_INFINITY,
       };
       this.alloc(b, this.opts.capacity);
       this.batches.set(key, b);
+      this.batchList.push(b);
     }
   }
 
@@ -78,6 +97,7 @@ export class ModelInstances {
     b.owner[b.count] = slot;
     for (const m of b.meshes) m.setMatrixAt(b.count, _m.identity());
     for (const f of b.floats) f.array[b.count] = 0;
+    coverCopy(b.sphere, b.local, b.meshes[0].instanceMatrix.array, b.count * 16);
     b.count++;
     this.sync(b);
     return slot;
@@ -87,23 +107,25 @@ export class ModelInstances {
   set(slot: ModelSlot, matrix: THREE.Matrix4): void {
     const b = this.slotBatch[slot];
     if (!b) throw new Error(`ModelInstances: slot ${slot} is not placed`);
-    const i = this.slotIndex[slot];
-    const first = b.meshes[0];
-    first.getMatrixAt(i, _m);
-    if (_m.equals(matrix)) return;
+    const o = this.slotIndex[slot] * 16;
+    const a = b.meshes[0].instanceMatrix.array;
+    const e = matrix.elements;
+    let k = 0;
+    while (k < 16 && a[o + k] === Math.fround(e[k])) k++;
+    if (k === 16) return;
     for (const m of b.meshes) {
-      m.setMatrixAt(i, matrix);
-      uploadItem(m.instanceMatrix, i);
+      m.instanceMatrix.array.set(e, o);
+      uploadItem(m.instanceMatrix, o / 16);
     }
-    b.dirty = true;
+    if (coverCopy(b.sphere, b.local, a, o)) b.loose = true;
   }
 
   /** Sets the per-instance float `name` (one of `floats`) of a copy; an unchanged value costs a compare only. */
   setFloat(slot: ModelSlot, name: string, v: number): void {
     const b = this.slotBatch[slot];
     if (!b) throw new Error(`ModelInstances: slot ${slot} is not placed`);
-    const k = this.opts.floats.indexOf(name);
-    if (k < 0) throw new Error(`ModelInstances: no float '${name}'`);
+    const k = this.floatIndex.get(name);
+    if (k === undefined) throw new Error(`ModelInstances: no float '${name}'`);
     const f = b.floats[k];
     const i = this.slotIndex[slot];
     if (f.array[i] === Math.fround(v)) return;
@@ -128,15 +150,17 @@ export class ModelInstances {
     this.sync(b);
   }
 
-  /** After this frame's `set` calls: refits the culling bounds of models that changed. Call once per frame. */
+  /** After this frame's `set` calls: refits loose culling spheres (throttled). Call once per frame. */
   update(): void {
     for (const m of this.disposeNext) m.dispose();
     this.disposeNext.length = 0;
     [this.disposeNext, this.retired] = [this.retired, this.disposeNext];
-    for (const b of this.batches.values()) {
-      if (!b.dirty) continue;
-      b.dirty = false;
-      for (const m of b.meshes) m.computeBoundingSphere();
+    const frame = ++this.frame;
+    for (const b of this.batchList) {
+      if (!b.loose || frame - b.fitAt < REFIT_FRAMES) continue;
+      b.loose = false;
+      b.fitAt = frame;
+      fitCopies(b.sphere, b.local, b.meshes[0].instanceMatrix.array, b.count);
     }
   }
 
@@ -147,7 +171,7 @@ export class ModelInstances {
   }
 
   private sync(b: Batch): void {
-    b.dirty = true;
+    b.loose = true;
     for (const m of b.meshes) showInstances(m, b.count);
     for (const f of b.floats) uploadFirst(f, b.count);
   }
@@ -170,6 +194,7 @@ export class ModelInstances {
       m.castShadow = p.castShadow ?? this.opts.castShadow;
       m.receiveShadow = p.layer === undefined && this.opts.receiveShadow;
       if (p.layer !== undefined) m.layers.set(p.layer);
+      m.boundingSphere = b.sphere;
       const prev = old[k];
       if (prev) m.instanceMatrix.array.set(prev.instanceMatrix.array.subarray(0, b.count * 16));
       this.group.add(m);
