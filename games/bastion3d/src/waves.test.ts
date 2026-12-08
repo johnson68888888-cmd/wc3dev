@@ -1,6 +1,6 @@
 // Wave rules: size by difficulty, hp per wave, mix, sides and spawn edge, the warning, final wave, victory.
 
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { bossIndex } from './boss.ts';
 import { command } from './commands.ts';
 import { DIFFICULTIES, WAVE_DEF, WAVES } from './data/game.ts';
@@ -185,4 +185,28 @@ test('dormant spawn: pinned zombie count and state hash (default map, large map)
   }
   process.stderr.write(`spawnDormant large map: ${best.toFixed(2)} ms (budget ${DORMANT_BUDGET_MS} ms)\n`);
   expect(best).toBeLessThan(DORMANT_BUDGET_MS);
+});
+
+test('draining a 3000-entry spawn queue never calls Array.prototype.shift', () => {
+  startWave(1).length = 0;
+  const rows = Array.from({ length: 3000 }, (_, k) => ({ side: k % 4, type: ZTYPE.walker, t: 0, elite: 0, wave: 1 }));
+  G.spawnQ.push(...rows);
+  const shift = vi.spyOn(Array.prototype, 'shift');
+  try {
+    while (G.spawnQ.length) {
+      const before = G.spawnQ.length;
+      spawnFromQueue();
+      if (G.spawnQ.length === before) zRemove(Z.n - 1);
+    }
+    expect(shift).toHaveBeenCalledTimes(0);
+  } finally {
+    shift.mockRestore();
+  }
+});
+
+test('a seeded night: queue draining keeps the state hash after 400 steps', () => {
+  newGame(0.6, 7);
+  command({ t: 'callWave' });
+  for (let s = 0; s < 400; s++) simStep(1 / SIM_HZ);
+  expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 554, 'd9779b1c']);
 });
