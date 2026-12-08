@@ -12,6 +12,7 @@ class FakeElement extends EventTarget {
 }
 const BINDINGS = {
   select: ['mouse:left:tap', 'touch:tap'],
+  ping: ['mouse:left:Alt+tap'],
   pan: ['mouse:middle:drag', 'touch:drag'],
   cancel: ['key:Escape', 'mouse:right:press'],
   zoom: ['wheel'],
@@ -29,12 +30,22 @@ const onDevice = vi.fn();
 /** An event of `type` carrying `props` (PointerEvent / KeyboardEvent / WheelEvent fields are plain values here). */
 function ev(type: string, props: Record<string, unknown> = {}): Event {
   const e = new Event(type, { cancelable: true });
-  for (const [k, v] of Object.entries({ timeStamp: 0, shiftKey: false, ...props }))
+  for (const [k, v] of Object.entries({ timeStamp: 0, shiftKey: false, altKey: false, ...props }))
     Object.defineProperty(e, k, { value: v });
   return e;
 }
-const mouse = (type: string, x: number, button = 0, buttons = 0): Event =>
-  ev(type, { pointerType: 'mouse', pointerId: 1, clientX: x, clientY: 0, button, buttons, movementX: 3, movementY: 0 });
+const mouse = (type: string, x: number, button = 0, buttons = 0, more: Record<string, unknown> = {}): Event =>
+  ev(type, {
+    pointerType: 'mouse',
+    pointerId: 1,
+    clientX: x,
+    clientY: 0,
+    button,
+    buttons,
+    movementX: 3,
+    movementY: 0,
+    ...more,
+  });
 const finger = (type: string, x: number): Event =>
   ev(type, { pointerType: 'touch', pointerId: 7, clientX: x, clientY: 0, button: 0, buttons: 1 });
 const key = (type: string, code: string, more: Record<string, unknown> = {}): Event =>
@@ -57,7 +68,13 @@ beforeEach(() => {
   log = [];
   onDevice.mockClear();
   input = createInput(el as unknown as HTMLElement, BINDINGS, { onDevice });
-  input.on({ select: record('select'), pan: record('pan'), cancel: record('cancel'), zoom: record('zoom') });
+  input.on({
+    select: record('select'),
+    pan: record('pan'),
+    cancel: record('cancel'),
+    zoom: record('zoom'),
+    ping: record('ping'),
+  });
 });
 afterEach(() => {
   input.destroy();
@@ -81,6 +98,15 @@ describe('createInput pointer', () => {
     win.dispatchEvent(mouse('pointerup', 50, 1));
     expect(log.map((l) => l.split('@')[0])).toEqual(['pan:start', 'pan:move', 'pan:end']);
     expect(input.pointer).toMatchObject({ x: 40, inside: true });
+  });
+
+  it('Alt+click fires the Alt+ binding instead of the plain one; without a binding Alt falls back to it', () => {
+    el.dispatchEvent(mouse('pointerdown', 10, 0, 1, { altKey: true }));
+    win.dispatchEvent(mouse('pointerup', 10, 0, 0, { altKey: true }));
+    expect(log).toEqual(['ping:once@10']);
+    log = [];
+    el.dispatchEvent(mouse('pointerdown', 10, 2, 2, { altKey: true }));
+    expect(log).toEqual(['cancel:once@10']);
   });
 
   it('a right button pressed while the left is held arrives as pointermove and still presses', () => {

@@ -84,6 +84,33 @@ describe('touch', () => {
     expect(log).toEqual(['touch:press:once', 'touch:longpress:once']);
   });
 
+  it('a long press starting soon after the previous one fired is a double long press, once', () => {
+    const { r, log } = setup();
+    r.down(5, 'touch', 0, 50, 50, 1000, false);
+    r.tick(1451);
+    r.up(5, 50, 50, false);
+    r.down(5, 'touch', 0, 50, 50, 1600, false);
+    r.tick(2100);
+    r.up(5, 50, 50, false);
+    r.down(5, 'touch', 0, 50, 50, 2200, false);
+    r.tick(2700);
+    expect(log.filter((l) => l.includes('long'))).toEqual([
+      'touch:longpress:once',
+      'touch:doublelongpress:once',
+      'touch:longpress:once',
+    ]);
+  });
+
+  it('a long press long after the previous one is a plain long press', () => {
+    const { r, log } = setup();
+    r.down(5, 'touch', 0, 50, 50, 1000, false);
+    r.tick(1451);
+    r.up(5, 50, 50, false);
+    r.down(5, 'touch', 0, 50, 50, 3000, false);
+    r.tick(3500);
+    expect(log.filter((l) => l.includes('long'))).toEqual(['touch:longpress:once', 'touch:longpress:once']);
+  });
+
   it('no long press after the finger started dragging', () => {
     const { r, log } = setup();
     r.down(5, 'touch', 0, 50, 50, 0, false);

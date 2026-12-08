@@ -172,3 +172,6 @@ export const ALERT = {
   pulse: 1.5,
   recent: 20,
 } as const;
+
+/** Player minimap ping (minimap-logic.ts): at most one per `cooldown` s, drawn for `life` s. */
+export const PLAYER_PING = { cooldown: 3, life: 4 } as const;

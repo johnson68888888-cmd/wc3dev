@@ -4,7 +4,9 @@ Pointer Events (mouse, touch, pen) + keyboard + wheel, routed through one action
 key, mouse and touch triggers in one place. Pen counts as touch.
 
 - Triggers: `key:<KeyboardEvent.code>`, `key:Ctrl+<code>` (Ctrl or ⌘ held; never `held`), `wheel`,
-  `mouse:<left|middle|right>:<press|tap|drag>`, `touch:<press|tap|drag|longpress|pinch>`. Alt combinations fire nothing.
+  `mouse:<left|middle|right>:[Alt+]<press|tap|drag>` (an `Alt+` trigger replaces the plain one while Alt is held),
+  `touch:<press|tap|drag|longpress|doublelongpress|pinch>` (double: starts within `doubleTapMs` of a long press
+  firing; that one still fires `longpress`). Alt + key fires nothing.
 - `createInput(el, bindings, opts?)` → `{ pointer, held(action), on(handlers), rebind(bindings), locked, unlock(),
   destroy() }`; `rebind` re-reads a changed action map (key rebinding), handlers stay.
   `pointer = { x, y, inside, touch }` (last mouse position, writable).
@@ -12,11 +14,10 @@ key, mouse and touch triggers in one place. Pen counts as touch.
   `el` locks the pointer when `auto()`; movement drives `cursor` (an element) inside the window, page elements under
   it get forwarded hover / press / click events (other inputs read only those). Esc or `unlock()` lets go.
 - `captureKey(take(code))` → cancel: the next key press goes to `take` only (rebinding menus).
-- `keyLabel(bindings, action, nth = 0)` → key-cap name of the action's nth key ('' if none), for hotkey hints:
-  'KeyR' → 'R', 'Digit3' → '3', 'Escape' → 'Esc', 'Ctrl+Digit1' → 'Ctrl+1'.
-- Handler gets one reused `Gesture`: `phase` (`once` | `start` | `move` | `end` for drag / pinch), `x, y`,
-  `px, py` (previous point), `x0, y0` (down point), `scale`, `rotate` (pinch increments), `wheel`, `shift`,
-  `taps` (2 for a double click / tap), `afterPinch`, `stop()` (ignore the rest of this pointer's gesture).
+- `keyLabel(bindings, action, nth = 0)` → key-cap name of the nth key ('' if none): 'KeyR' → 'R', 'Escape' → 'Esc'.
+- Handler gets one reused `Gesture`: `phase` (`once` | `start` | `move` | `end`), `x, y`, `px, py` (previous point),
+  `x0, y0` (down point), `scale`, `rotate` (pinch), `wheel`, `shift`, `alt`, `taps` (2: double click / tap),
+  `afterPinch`, `stop()` (ignore the rest of this gesture).
 - Press fires on down; then either tap (released within `tapPx`) or drag. Touch long press fires instead of tap.
   Two fingers: pinch (drag of the first finger ends); the finger left over continues as a drag (`afterPinch`).
 

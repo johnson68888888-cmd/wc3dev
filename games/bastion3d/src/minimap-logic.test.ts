@@ -1,5 +1,6 @@
 // Vitest: minimap pixel <-> world mapping, marker colours and sizes, outline corners.
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { PLAYER_PING } from './data/event-fx.ts';
 import { MINIMAP as MM } from './data/view.ts';
 import {
   buildingColor,
@@ -9,6 +10,9 @@ import {
   cornerY,
   markerStart,
   miniToWorld,
+  pingList,
+  pingPlace,
+  pingsReset,
   viewCorner,
   worldToMini,
 } from './minimap-logic.ts';
@@ -73,5 +77,29 @@ describe('minimap markers', () => {
   it('shows camps until cleared', () => {
     expect(campVisible(3)).toBe(true);
     expect(campVisible(0)).toBe(false);
+  });
+});
+
+describe('player pings', () => {
+  beforeEach(pingsReset);
+
+  it('rejects a second ping within the cooldown, accepts one after it', () => {
+    expect(pingPlace(1, 2, 10)).toBe(true);
+    expect(pingPlace(3, 4, 10 + PLAYER_PING.cooldown - 0.1)).toBe(false);
+    expect(pingList(10.5)).toEqual([{ x: 1, z: 2, t: 10 }]);
+    expect(pingPlace(3, 4, 10 + PLAYER_PING.cooldown)).toBe(true);
+    expect(pingList(10 + PLAYER_PING.cooldown)).toHaveLength(2);
+  });
+
+  it('expires a ping after its lifetime', () => {
+    pingPlace(1, 2, 0);
+    expect(pingList(PLAYER_PING.life)).toHaveLength(1);
+    expect(pingList(PLAYER_PING.life + 0.1)).toHaveLength(0);
+  });
+
+  it('a reset forgets the cooldown', () => {
+    pingPlace(1, 2, 0);
+    pingsReset();
+    expect(pingPlace(1, 2, 0.1)).toBe(true);
   });
 });

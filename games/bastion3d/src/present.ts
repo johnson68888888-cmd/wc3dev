@@ -32,6 +32,7 @@ import { bestRev, bossShown, endResult, endScore, msg, msgLogClear, SESSION } fr
 import { showBanner } from './hud/wave-banner.tsx';
 import { settleRun } from './legacy.ts';
 import { legendOn } from './legend.ts';
+import { pingsReset } from './minimap-logic.ts';
 import { eliteCount } from './night.ts';
 import { R } from './particles.ts';
 import { PREFS, recordBest } from './prefs.ts';
@@ -291,6 +292,7 @@ export function presentReset(): void {
   skillFxReset();
   lastRiseMsg = -99;
   alertsReset();
+  pingsReset();
   msgLogClear();
   hintsNewGame();
   bossShown.value = false;

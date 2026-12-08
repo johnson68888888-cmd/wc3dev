@@ -293,6 +293,8 @@ export const MINIMAP = {
   /** under-attack ping: ring colour and its largest radius, px */
   alert: '#ff3030',
   alertR: 9,
+  /** player ping ring colour */
+  ping: '#5ee0ff',
   view: 'rgba(255,255,255,0.7)',
   viewClamp: 150,
 } as const;

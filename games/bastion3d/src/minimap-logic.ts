@@ -1,5 +1,7 @@
-// Minimap decisions without DOM: pixel <-> world mapping, marker colours and sizes, the camera outline clamp.
+// Minimap decisions without DOM: pixel <-> world mapping, marker colours and sizes, the camera outline clamp,
+// player pings (cooldown, lifetime).
 import { clamp } from '@wc3dev/core';
+import { PLAYER_PING } from './data/event-fx.ts';
 import { MINIMAP as MM } from './data/view.ts';
 
 /** Where a minimap click lands in the world: client point (cx, cy) in the canvas box, map of `n` cells, centre 0. */
@@ -58,3 +60,33 @@ export function cornerY(k: number, height: number): number {
 
 /** Terrain cell sampled for the territory tint: every second cell in each direction. */
 export const TERR_STEP = 2;
+
+export interface MapPing {
+  x: number;
+  z: number;
+  /** time the ping was placed */
+  t: number;
+}
+
+/** Live player pings, oldest first (life > cooldown, so a few at most). */
+const pings: MapPing[] = [];
+let lastPing = Number.NEGATIVE_INFINITY;
+
+/** A player ping at (x, z) at time `now`: false (nothing placed) within PLAYER_PING.cooldown of the last one. */
+export function pingPlace(x: number, z: number, now: number): boolean {
+  if (now - lastPing < PLAYER_PING.cooldown) return false;
+  lastPing = now;
+  pings.push({ x, z, t: now });
+  return true;
+}
+
+/** Player pings still alive at `now`, oldest first. */
+export function pingList(now: number): readonly MapPing[] {
+  while (pings.length && now - pings[0].t > PLAYER_PING.life) pings.shift();
+  return pings;
+}
+
+export function pingsReset(): void {
+  pings.length = 0;
+  lastPing = Number.NEGATIVE_INFINITY;
+}
