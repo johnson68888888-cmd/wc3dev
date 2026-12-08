@@ -185,14 +185,26 @@ export function hand(F: Prims, sx: number, o: HandOpts): void {
   });
 }
 
+const NAIL: Rgb = [0.2, 0.18, 0.13];
+
+/** Zombie hand: four long bony fingers hooked forward, swollen knuckles and cracked dark nails. */
 function claws(F: Prims, h: Vec3, P: number, col: Rgb, skin: number): void {
-  for (let i = -1; i <= 1; i++) {
-    const pts = [
-      [h[0] + i * 0.024, h[1] - 0.04, h[2]],
-      [h[0] + i * 0.027, h[1] - 0.1, h[2] + 0.02],
-      [h[0] + i * 0.028, h[1] - 0.13, h[2] + 0.055],
-    ] as const;
-    F.T(pts, (t) => 0.013 * (1 - 0.5 * t), P, col, skin, { tub: 4, rad: 5, lump: 0 });
+  for (let i = 0; i < 4; i++) {
+    const x = h[0] + (i - 1.5) * 0.0145;
+    const len = 1 - Math.abs(i - 1.3) * 0.12;
+    const tip: Vec3 = [x * 1.0 + (i - 1.5) * 0.004, h[1] - 0.118 * len, h[2] + 0.036];
+    const pts: Vec3[] = [
+      [x, h[1] - 0.036, h[2] + 0.002],
+      [x + (i - 1.5) * 0.002, h[1] - 0.082 * len, h[2] + 0.012],
+      tip,
+    ];
+    F.T(pts, (t) => 0.0098 * (1 - 0.35 * t), P, col, skin, { tub: 4, rad: 5, lump: 0.05 });
+    F.B([0.0105, 0.009, 0.0105], pts[1], P, col, skin, 0.1, [5, 4]);
+    F.T([tip, [tip[0], tip[1] - 0.022, tip[2] + 0.02]], (t) => 0.0062 * (1 - 0.8 * t), P, NAIL, 0, {
+      tub: 2,
+      rad: 4,
+      lump: 0,
+    });
   }
 }
 
