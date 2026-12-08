@@ -1,7 +1,7 @@
-// Synthesized sound effects (Web Audio): thump, twang, crash, groan, horn, alert, deny, slam, roar, ack, step. Off at
-// start.
+// Synthesized sound effects (Web Audio): one-shots, music, ambience and weather / fire beds. Off at start.
 import { ACK_GAP, type AckKind, type AckVoice, playAck } from './ack.ts';
 import type { AmbienceKind } from './ambience.ts';
+import { FireBed } from './fire-bed.ts';
 import { playGroan } from './groan.ts';
 import { playHorn } from './horn.ts';
 import { type ImpactKit, playCrash, playSlam } from './impact.ts';
@@ -37,6 +37,7 @@ export class Sfx {
   private mood: [MusicMood, AmbienceKind] = ['none', 'none'];
   private weather: WeatherKind = 'clear';
   private bed: WeatherBed | null = null;
+  private readonly fireBed = new FireBed();
   private buf: AudioBuffer | null = null;
   private readonly last = new Map<string, number>();
   private readonly vox = new Voices();
@@ -73,6 +74,11 @@ export class Sfx {
     this.bed?.set(kind);
   }
 
+  /** Fire crackle level 0..1 (view state only; 0: silent) on the ambient bus; kept while muted. */
+  setFire(level: number): void {
+    this.fireBed.set(level);
+  }
+
   /** Sets one bus's volume (clamped to 0–1); works before sound is on. */
   setVolume(bus: SfxBus, v: number): void {
     this.volume[bus] = Math.min(1, Math.max(0, v));
@@ -104,6 +110,7 @@ export class Sfx {
     this.track.set(...this.mood);
     this.bed = new WeatherBed(c, this.buf, this.bus.ambient as GainNode);
     this.bed.set(this.weather);
+    this.fireBed.attach(c, this.bus.ambient as GainNode);
     return c;
   }
 

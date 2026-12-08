@@ -103,3 +103,16 @@ export const STEP_VOICE: Record<
     splash: false,
   },
 };
+
+/** Fire crackle bed: loop length `loop` s of sparse noise pops (`pops` per second, decay `dec` s) through a band-pass
+ *  at `freq` Hz / `q`, full-level gain `gain`, gain glides over `fade` s; level changes under `step` are ignored. */
+export const FIRE_BED = {
+  loop: 3,
+  pops: 14,
+  dec: 0.03,
+  freq: 2200,
+  q: 0.8,
+  gain: 0.12,
+  fade: 0.4,
+  step: 0.02,
+} as const;
