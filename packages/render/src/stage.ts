@@ -1,5 +1,5 @@
-// Moonlit night stage: tone mapping, fog, dim environment, hemisphere fill, shadowed moon, warm key light, sky dome.
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+// Moonlit night stage: tone mapping, fog, sky-dome environment, hemisphere fill, shadowed moon, key light, sky dome.
+import { float } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { snapToShadowTexels } from './math.ts';
 import { nightSky } from './sky.ts';
@@ -56,12 +56,15 @@ function moonLight(o: NightStageOpts): THREE.DirectionalLight {
   return moon;
 }
 
-/** Prefiltered RoomEnvironment map; the generator and the room are freed (their pipelines and buffers with them). */
-function roomEnvironment(renderer: THREE.WebGPURenderer): THREE.Texture {
+/** Prefiltered night sky (one static snapshot of the dome); the generator and the dome are freed with it. */
+function skyEnvironment(renderer: THREE.WebGPURenderer, fog: THREE.Color, moonDir: THREE.Vector3): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const tex = pmrem.fromScene(room, 0.04).texture;
-  room.dispose();
+  const scene = new THREE.Scene();
+  const sky = nightSky({ fog, moonDir, time: float(0), radius: 50 });
+  scene.add(sky);
+  const tex = pmrem.fromScene(scene, 0.04).texture;
+  sky.geometry.dispose();
+  (sky.material as THREE.Material).dispose();
   pmrem.dispose();
   return tex;
 }
@@ -76,11 +79,11 @@ export function nightStage(renderer: THREE.WebGPURenderer, time: THREE.Node<'flo
   const fog = rgb(o.fog.color);
   scene.fog = new THREE.FogExp2(fog, o.fog.density);
   scene.background = fog.clone();
-  scene.environment = roomEnvironment(renderer);
   scene.environmentIntensity = o.envIntensity;
   const camera = new THREE.PerspectiveCamera(o.camera.fov, innerWidth / innerHeight, o.camera.near, o.camera.far);
   scene.add(new THREE.HemisphereLight(rgb(o.hemi.sky), rgb(o.hemi.ground), o.hemi.intensity));
   const moonDir = new THREE.Vector3(...o.moon.dir).normalize();
+  scene.environment = skyEnvironment(renderer, fog, moonDir);
   const moon = moonLight(o);
   const key = new THREE.DirectionalLight(rgb(o.key.color), o.key.intensity);
   scene.add(moon, moon.target, key, key.target);

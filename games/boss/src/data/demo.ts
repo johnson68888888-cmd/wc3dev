@@ -69,7 +69,7 @@ export const DETAIL = [{ shadowMap: 4096 }, { shadowMap: 2048 }, { shadowMap: 10
 export const STAGE = {
   exposure: 1.2,
   fog: { color: [0.016, 0.022, 0.03], density: 0.019 },
-  envIntensity: 0.12,
+  envIntensity: 1,
   hemi: { sky: [0.26, 0.33, 0.45], ground: [0.05, 0.035, 0.025], intensity: 0.9 },
   camera: { fov: 38, near: 0.1, far: 700 },
   moon: { dir: [-0.45, 0.55, -0.7], color: [0.62, 0.72, 0.95], intensity: 2.4, dist: 40 },

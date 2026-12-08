@@ -78,7 +78,7 @@ export const DETAIL = [
 export const STAGE = {
   exposure: 1.25,
   fog: { color: [0.03, 0.04, 0.055], density: 0.0068 },
-  envIntensity: 0.14,
+  envIntensity: 1,
   hemi: { sky: [0.34, 0.42, 0.6], ground: [0.08, 0.06, 0.04], intensity: 1.45 },
   camera: { fov: 40, near: 0.5, far: 900 },
   moon: { dir: [-0.45, 0.62, -0.62], color: [0.66, 0.76, 1.0], intensity: 3.0, dist: 110 },
