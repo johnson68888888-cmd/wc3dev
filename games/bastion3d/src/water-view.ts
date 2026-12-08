@@ -33,18 +33,25 @@ const bedTex = new THREE.DataTexture(bedData, TN, TN, THREE.RedFormat, THREE.Hal
 bedTex.magFilter = THREE.LinearFilter;
 bedTex.minFilter = THREE.LinearFilter;
 
-/** Slope of the ripples along x and z: three travelling sine waves in different directions, fading with distance. */
+/** Slope of the ripples along x and z: three travelling sine waves in different directions, fading with distance;
+ *  wind steepens and speeds them and fades in a short steep chop wave. */
 function ripples(): [F, F] {
   const xz = positionWorld.xz;
   const t = GU.uTime;
+  const wind = GU.uWindAmp;
+  const gain = wind.mul(W.windGain).add(1);
+  const rate = wind.mul(W.windRate).add(1);
   const eye = cameraPosition.distance(positionWorld);
-  const dirs = [vec2(1, 0.3), vec2(-0.4, 1), vec2(0.7, -0.7)];
+  const dirs = [vec2(1, 0.3), vec2(-0.4, 1), vec2(0.7, -0.7), vec2(0.5, 0.85)];
+  const ks = [...W.rippleK, W.chopK];
+  const rates = [...W.rippleRate, W.rippleRate[2]];
   let dx: F = float(0);
   let dz: F = float(0);
   for (let i = 0; i < dirs.length; i++) {
     const d = dirs[i].normalize();
-    const fade = smoothstep(W.rippleFar / W.rippleK[i], 0, eye);
-    const s = cos(xz.dot(d).mul(W.rippleK[i]).add(t.mul(W.rippleRate[i]))).mul(fade.mul(W.ripple / (i + 1)));
+    const fade = smoothstep(W.rippleFar / ks[i], 0, eye);
+    const slope = i < 3 ? gain.mul(W.ripple / (i + 1)) : wind.mul(W.chop);
+    const s = cos(xz.dot(d).mul(ks[i]).add(t.mul(rate).mul(rates[i]))).mul(fade.mul(slope));
     dx = dx.add(s.mul(d.x));
     dz = dz.add(s.mul(d.y));
   }
