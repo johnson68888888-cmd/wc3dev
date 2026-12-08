@@ -121,6 +121,7 @@ test('DESIGN.md unit table matches UDEF', () => {
   );
   expect(md).toContain(`每秒恢复 ${pct(S.restHeal)} 满血，\n恢复到 ${pct(S.restUntil)} 后走回岗位`);
   expect(md).toContain(`攻击移动或停止站岗时会主动冲向 ${S.meleeAcquire} 米内的僵尸`);
+  expect(md).toContain(`嘲讽范围（\`taunt\`，${UDEF.guardsman.taunt} 米）内有盾卫`);
 });
 
 test('DESIGN.md attack × armor table and unit types match damage.ts and the unit tables', () => {

@@ -55,6 +55,11 @@ export const WORLD_ICON = {
   },
   // 铸铁守卫: a visored helm
   iron: { d: `${HELM} M6 10 H20 M13 10 V23 M9 7 H11 M15 7 H17`, f: HELM },
+  // 盾卫: a heater shield with a cross band
+  guardsman: {
+    d: 'M5 4 H21 V13 Q21 20 13 23 Q5 20 5 13 Z M13 4 V23 M5 11 H21',
+    f: 'M5 4 H21 V13 Q21 20 13 23 Q5 20 5 13 Z',
+  },
   zombie: { d: `${ZOMBIE} M11 22 V19.5 M15 22 V19.5 ${o(10, 12.5, 1.6)} ${o(16, 12.5, 1.6)}`, f: ZOMBIE },
   // orders
   move: { d: 'M5 21 L19 7 M11 7 H19 V15' },

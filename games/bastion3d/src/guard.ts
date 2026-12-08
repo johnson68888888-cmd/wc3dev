@@ -86,12 +86,16 @@ export function nearestSoldier(i: number): number {
   const n = solGather();
   const hits = solHits();
   let best = -1;
-  let bd = ZOMBIE.solRange ** 2;
+  const rr = ZOMBIE.solRange ** 2;
+  let bd = rr;
   for (let q = 0; q < n; q++) {
     const k = hits[q];
     const s = SOL[k];
     if (!s.alive) continue;
-    const d = (s.x - x) ** 2 + (s.z - z) ** 2;
+    let d = (s.x - x) ** 2 + (s.z - z) ** 2;
+    // a taunter in reach ranks before every other soldier (its score drops below 0)
+    const tr = s.def.taunt ?? 0;
+    if (d <= tr * tr) d -= rr;
     if (d < bd || (d === bd && k < best)) {
       bd = d;
       best = k;

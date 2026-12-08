@@ -34,6 +34,8 @@ export interface UnitDef {
   evade?: number;
   /** strikes the zombie in reach at once instead of firing a projectile */
   melee?: boolean;
+  /** awake zombies within this many m (≤ ZOMBIE.solRange) that pick a soldier to chase take this one first */
+  taunt?: number;
   /** WC3 flee: below this share of hp, a soldier on stop walks to the nearest building and rests there */
   flee?: number;
 }
@@ -123,6 +125,26 @@ const TABLE = {
     melee: true,
     armor: 5,
     critMul: 2,
+  },
+  guardsman: {
+    name: '盾卫',
+    atkType: 'normal',
+    armorType: 'heavy',
+    gold: 70,
+    wood: 20,
+    pop: 1,
+    hp: 360,
+    range: 1.5,
+    sight: 12,
+    dmg: 12,
+    rate: 1.1,
+    spd: 3.4,
+    bt: 9,
+    tint: [0.8, 0.95, 1.2],
+    sc: 1.1,
+    melee: true,
+    taunt: 6,
+    armor: 4,
   },
 } as const satisfies Record<string, Omit<UnitDef, 'key'>>;
 export type UnitKey = keyof typeof TABLE;
