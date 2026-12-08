@@ -30,7 +30,7 @@ export function castSkill(skill: SkillKey): void {
   else report(command({ t: 'cast', skill, x: h.x, z: h.z }));
 }
 
-/** Skill hotkey n (SKILL_KEYS order): learns while the learn page is open, else casts. */
+/** A skill's hotkey (slot n = the hero kind's nth skill): learns while the learn page is open, else casts. */
 export function skillKey(skill: SkillKey): void {
   if (learnMenu.value) learnSkill(skill);
   else castSkill(skill);

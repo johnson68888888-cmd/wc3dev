@@ -46,8 +46,17 @@ export function pickedTalents(): TalentDef[] {
   return G.hero.talents.flatMap((p, t): TalentDef[] => (p >= 0 ? [tiers[t].picks[p]] : []));
 }
 
-/** Talent multipliers: skill damage, cooldowns (per cast, may allocate). */
-export const talentAmp = (k: DmgSkill): number => pickedTalents().reduce((m, t) => m * (t.amp?.[k] ?? 1), 1);
+/** Talent multiplier of skill k's damage. A plain loop: cleave calls it per melee hit, allocates nothing. */
+export function talentAmp(k: DmgSkill): number {
+  const tiers = heroKindDef().talents;
+  let m = 1;
+  for (let t = 0; t < tiers.length; t++) {
+    const p = G.hero.talents[t];
+    if (p >= 0) m *= (tiers[t].picks[p] as TalentDef).amp?.[k] ?? 1;
+  }
+  return m;
+}
+/** Talent multiplier of every cooldown (per cast, may allocate). */
 export const talentCdMul = (): number => pickedTalents().reduce((m, t) => m * (t.cdMul ?? 1), 1);
 /** Talent additions to the aura radius. A plain loop: called per shot, allocates nothing. */
 export function talentSum(f: 'auraR'): number {
@@ -59,6 +68,7 @@ export function talentSum(f: 'auraR'): number {
   }
   return n;
 }
+
 /** The hero's stats now: its kind's base, plus its levels, plus what it carries, plus its talents. */
 export function heroDef(): UnitDef {
   const base = UDEF[heroKindDef().unit];

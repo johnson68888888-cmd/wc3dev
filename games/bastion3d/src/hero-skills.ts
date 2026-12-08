@@ -9,6 +9,7 @@ import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { heroRefresh, heroUnit, talentAmp, talentCdMul, talentSum } from './hero.ts';
 import { area, castEvent, heroArea } from './hero-area.ts';
+import { ironCast, ironStep } from './iron-skills.ts';
 import { arc, artOn, heroHit, legendOn } from './legend.ts';
 import { questStun } from './quests.ts';
 import { SOL, type Soldier } from './units.ts';
@@ -83,6 +84,7 @@ export function castApply(key: SkillKey, x: number, z: number): void {
   if (key === 'pierce') pierce(s, x, z, lv);
   else if (key === 'flare') flare(x, z, lv);
   else if (key === 'dawn') dawn(s, lv);
+  else ironCast(key, s, lv);
 }
 
 // line / area query scratch: module-level visitors, no closure per cast
@@ -164,7 +166,7 @@ function dawn(s: Soldier, lv: number): void {
   castEvent('dawn', s.x, s.z, lv);
 }
 
-/** Per step: cooldowns, the ultimate learnt by level, burning flare patches. */
+/** Per step: cooldowns, the ultimate learnt by level, burning flare patches, the iron guard's timers and aura. */
 export function skillStep(dt: number): void {
   const h = G.hero;
   // plain loops: this runs every step (docs/rules/performance.md, hot paths)
@@ -179,6 +181,7 @@ export function skillStep(dt: number): void {
   }
   for (let k = h.zones.length - 1; k >= 0; k--) burn(h.zones, k, dt);
   for (let k = h.embers.length - 1; k >= 0; k--) burn(h.embers, k, dt);
+  ironStep(dt);
 }
 
 /** The ultimate's level a hero of level `level` has learnt (one per `learnAt` entry reached). */

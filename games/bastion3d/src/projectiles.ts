@@ -4,7 +4,7 @@ import { FLIGHT } from './data/game.ts';
 import { E, EV } from './events.ts';
 import { groundY } from './heights.ts';
 import { heroKill, heroShotLanded, heroSteal } from './legend.ts';
-import { SOL } from './units.ts';
+import { SOL, type Soldier } from './units.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zDodges, zRowOf } from './zombies.ts';
 
 export const PROJ_MAX = 600;
@@ -143,17 +143,21 @@ export function stepProjs(dt: number): void {
   }
 }
 
-/** Projectile i hits its zombie: a kill counts for the soldier that fired it; a hero's shot may set off legends. */
+/** Projectile i hits its zombie (an owner that died and was replaced since gets no credit). */
 function land(i: number): void {
-  const zi = P.zi[i];
-  const kill = zDamage(zi, P.dmg[i], P.crit[i] === 1);
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
-  if (s?.id !== P.oid[i]) return;
+  strike(P.zi[i], P.dmg[i], P.crit[i] === 1, s?.id === P.oid[i] ? s : undefined);
+}
+
+/** Soldier s's shot or blow hits zombie zi: a kill counts for s; a hero's hit may set off legends. */
+export function strike(zi: number, dmg: number, crit: boolean, s: Soldier | undefined): void {
+  const kill = zDamage(zi, dmg, crit);
+  if (!s) return;
   if (!s.def.hero) {
     if (kill) s.kills++;
     return;
   }
   if (kill) heroKill(zi);
-  heroSteal(P.dmg[i]);
+  heroSteal(dmg);
   heroShotLanded(zi);
 }

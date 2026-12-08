@@ -51,7 +51,10 @@ export function skillTip(key: SkillKey): string {
       return `被动：英雄 ${SKILL.mend.r} 米内已建成的建筑每秒恢复 ${per(SKILL.mend.hps)} 生命`;
     case 'cleave': {
       const C = SKILL.cleave;
-      return `被动：英雄每次近战攻击，目标 ${C.r} 米内的其他僵尸受到 ${per(C.pct.map((f) => Math.round(f * 100)), '%')} 的伤害`;
+      return `被动：英雄每次近战攻击，目标 ${C.r} 米内的其他僵尸受到 ${per(
+        C.pct.map((f) => Math.round(f * 100)),
+        '%',
+      )} 的伤害`;
     }
     case 'unbowed': {
       const U = SKILL.unbowed;

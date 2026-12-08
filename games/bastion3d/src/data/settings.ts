@@ -1,7 +1,8 @@
 // Settings menu choices: graphics presets, health bar modes, volume buses, rebindable key slots.
 import type { SfxBus } from '@wc3dev/sfx';
-import type { BINDING_DEFAULTS } from './bindings.ts';
-import { SKILL, SKILL_KEYS } from './skills.ts';
+import { BINDING_DEFAULTS } from './bindings.ts';
+import { HERO_KINDS, HEROES } from './hero.ts';
+import { SKILL } from './skills.ts';
 
 /** Graphics presets: a fixed render scale and DETAIL level (data/view.ts), or adaptive (`auto`, no step). A preset
  *  holds the best quality-ladder step at least as cheap as its step (packages/render `pinStep`). */
@@ -33,6 +34,8 @@ export const VOLUMES = [
 export const VOLUME_STEP = 0.05;
 
 type Action = keyof typeof BINDING_DEFAULTS;
+/** Every hero kind's skill on hotkey slot n, as '穿刺箭 / 震地'. */
+const slotNames = (n: number): string => HERO_KINDS.map((k) => SKILL[HEROES[k].skills[n]].name).join(' / ');
 /** Keys the player can rebind: the nth key of an action. Every other key in the action map (digits, Esc, Shift,
  *  Ctrl+digits, Backspace) is fixed, and modifier / system keys can never be bound. */
 export const KEY_SLOTS: readonly KeySlot[] = [
@@ -47,7 +50,7 @@ export const KEY_SLOTS: readonly KeySlot[] = [
   { action: 'repair', n: 0, name: '修理' },
   { action: 'upgrade', n: 0, name: '升级' },
   { action: 'demolish', n: 0, name: '拆除' },
-  ...SKILL_KEYS.map((k, n) => ({ action: 'skill' as const, n, name: `技能：${SKILL[k].name}` })),
+  ...BINDING_DEFAULTS.skill.map((_, n) => ({ action: 'skill' as const, n, name: `技能 ${n + 1}：${slotNames(n)}` })),
   { action: 'learnMenu', n: 0, name: '学习技能 / 天赋' },
   { action: 'camUp', n: 0, name: '镜头上移' },
   { action: 'camDown', n: 0, name: '镜头下移' },

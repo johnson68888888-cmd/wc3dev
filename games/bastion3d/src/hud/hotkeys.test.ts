@@ -8,7 +8,7 @@ import { buildKey, cameraHelp, commandHelp, groupKey, hotkey, ORDER_KEYS, trainK
 test('one key per build-bar building and per trainable soldier', () => {
   expect(BUILD_ORDER.map(buildKey)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
   expect(BDEF.barracks.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X']);
-  expect(BDEF.altar.trains.map((_, i) => trainKey(i))).toEqual(['Z']);
+  expect(BDEF.altar.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X']);
 });
 
 test('control groups take the digits, building goes through the build menu key', () => {

@@ -6,6 +6,7 @@ import { ANIM } from './anim-mode.ts';
 import { BLD } from './buildings.ts';
 import { LEGEND } from './data/legend.ts';
 import { SETS } from './data/sets.ts';
+import { SKILL } from './data/skills.ts';
 import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { astar, nearestFree, type Path } from './flow.ts';
@@ -142,8 +143,11 @@ function guarded(s: Soldier): boolean {
 
 export function uDamage(s: Soldier, dmg: number): void {
   if (!s.alive) return;
-  const ward = s.def.hero && G.hero.ward > 0 ? LEGEND.dawnplate.take : 1;
-  s.hp -= dmg * armorTake(guarded(s) ? { armor: (s.def.armor ?? 0) + SETS.wall.armor } : s.def) * ward;
+  const h = G.hero;
+  if (s.def.hero && h.unbowedT > 0) return;
+  const ward = s.def.hero && h.ward > 0 ? LEGEND.dawnplate.take : 1;
+  const wall = s.def.hero && h.bulwarkT > 0 ? SKILL.bulwark.take[h.skills.bulwark - 1] : 1;
+  s.hp -= dmg * armorTake(guarded(s) ? { armor: (s.def.armor ?? 0) + SETS.wall.armor } : s.def) * ward * wall;
   s.hitT = G.time;
   EV.emit(E.soldierHit, s.x, 0, s.z);
   if (s.hp > 0) return;
