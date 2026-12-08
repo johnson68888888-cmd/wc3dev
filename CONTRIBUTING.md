@@ -22,8 +22,8 @@ npm run check    # 提交前必跑：Biome + tsc + knip + Vitest，全部通过�
 - PR 描述写清改了什么、为什么、怎么验证的（跑了哪些测试、playtest 结果、截图）。
 - **CI 绿了就可以合并**，不需要人工批准（仓库没有分支保护，规则靠自觉 + CI）。合并后删分支。
 - 合并前先 rebase 到最新 main；DESIGN.md、STATUS.md 是高频冲突文件，冲突时两边内容都保留。
-- 代码质量 / 性能审计 PR（Claude 提交，分支 `claude/audit-*`）走同一流程；和你的功能分支冲突时由审计方让路。
-  审计规则、提 PR 前的自查清单和待办发现见 [`docs/AUDIT.md`](docs/AUDIT.md)。
+- 代码质量 / 性能审计（Claude 云端会话）只读，不开 PR；规则和发现在分支 `claude/audit-cloud`，发现以卡片进 main。
+  流程和提 PR 前的自查清单见 [`docs/AUDIT.md`](docs/AUDIT.md)。
 
 ### AI 卡片流程（与上面的 PR 流程并行）
 
