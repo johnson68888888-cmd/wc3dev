@@ -1,6 +1,9 @@
 // Burning zombies: fire rain / flare ground ignites, damage over BURN.dur, spread to near neighbours, put out on
 // flooded ground; the status shows in the zombie status list.
 import { beforeEach, expect, test } from 'vitest';
+import { bBurning } from './building-fire.ts';
+import { type Building, placeBuilding } from './buildings.ts';
+import { BLD_RULES, type BuildingKey } from './data/buildings.ts';
 import { dmgMul } from './data/damage.ts';
 import { SKILL } from './data/skills.ts';
 import { BURN, STATUS, Z_STATUS } from './data/status.ts';
@@ -13,7 +16,7 @@ import { cornerHeights } from './heights.ts';
 import { heroArea } from './hero-area.ts';
 import { loadGame, saveGame } from './save.ts';
 import { zStatusAdd, zStatusLeft } from './status.ts';
-import { freshGame } from './test-fixtures.ts';
+import { findSpot, freshGame } from './test-fixtures.ts';
 import { zUpdate } from './zombie-step.ts';
 import { Z, zIndex, zSpawn } from './zombies.ts';
 
@@ -155,4 +158,51 @@ test('rain lowers the tree-lighting rate by its fireSpread', () => {
   expect(clear / ticks).toBeGreaterThan(BURN.treeLight * 0.6);
   expect(rain).toBeGreaterThan(0);
   expect(rain).toBeLessThan(clear * (WEATHER_SIM.rain.fireSpread + 0.3));
+});
+
+/** Places a finished building, stands a stunned burning zombie against its east edge; returns both. */
+function zombieBeside(key: BuildingKey, weather: 'clear' | 'rain'): [Building, number] {
+  freshGame(true);
+  G.map = { ...G.map, weather };
+  const [x, z] = findSpot(key, 8);
+  const b = placeBuilding(key, x, z, true);
+  const i = alone(b.x + b.def.w / 2 + 0.3, b.z);
+  zStatusAdd(i, 'stun', 1e6);
+  return [b, i];
+}
+
+/** Burn ticks until b burns (or `max`), keeping the zombie alight. */
+function ticksToIgnite(b: Building, i: number, max: number): number {
+  for (let t = 1; t <= max; t++) {
+    zStatusAdd(i, 'burn', 100);
+    run(BURN.tick);
+    if (bBurning(b)) return t;
+  }
+  return Number.POSITIVE_INFINITY;
+}
+
+test('a burning zombie beside a wooden house ignites it after bldHeat x flammable adds up to igniteHeat', () => {
+  const [b, i] = zombieBeside('house', 'clear');
+  const need = Math.ceil(BLD_RULES.igniteHeat / (BURN.bldHeat * (b.def.flammable ?? 0)));
+  const t = ticksToIgnite(b, i, need * 3);
+  expect(t).toBeGreaterThanOrEqual(need);
+  expect(t).toBeLessThanOrEqual(need + 1);
+});
+
+test('stone buildings (not flammable) and a zombie that is not burning leave buildings alone', () => {
+  const [stone, i] = zombieBeside('cc', 'clear');
+  expect(ticksToIgnite(stone, i, 40)).toBe(Number.POSITIVE_INFINITY);
+  expect(stone.heat).toBe(0);
+  const [house] = zombieBeside('house', 'clear');
+  run(BURN.tick * 40);
+  expect(house.heat).toBe(0);
+});
+
+test('rain slows the zombie heating a building by the weather fireHeat', () => {
+  const [b, i] = zombieBeside('house', 'clear');
+  const clear = ticksToIgnite(b, i, 100);
+  const [r, j] = zombieBeside('house', 'rain');
+  const rain = ticksToIgnite(r, j, 100);
+  expect(rain).toBeGreaterThan(clear);
+  expect(rain).toBeLessThanOrEqual(Math.ceil(clear / WEATHER_SIM.rain.fireHeat) + 1);
 });

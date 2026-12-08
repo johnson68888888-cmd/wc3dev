@@ -41,6 +41,12 @@ function burn(b: Building): void {
   EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);
 }
 
+/** Sets b alight (zombie fire, or heat from the ring): its cells burn from the next fire tick on. */
+export function igniteBuilding(b: Building): void {
+  b.heat = 0;
+  burn(b);
+}
+
 /** One fire tick of building b. */
 function tickBuilding(b: Building, heatMul: number): void {
   if (b.hp <= b.mhp * BLD_RULES.ignite) {
@@ -58,8 +64,7 @@ function tickBuilding(b: Building, heatMul: number): void {
   }
   b.heat += flammable(b) * BLD_RULES.heatRate * n * FIRE.tick * heatMul;
   if (b.heat < BLD_RULES.igniteHeat) return;
-  b.heat = 0;
-  burn(b);
+  igniteBuilding(b);
 }
 
 /** Per step: on each fire tick, heats and burns the flammable finished buildings. */
