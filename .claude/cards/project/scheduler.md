@@ -11,6 +11,9 @@
   (`pool.no_claim_until`) and is never the deploy host (lacks `deploy_lease_caps`).
 - Scheduling mode: `cardsctl board pool-sched single --host mac --duty linux4`.
 - Mac-side machine steps (grants, key paths, Mac-only setup) go to the gocdn main scheduler.
+- Cloud audit (read-only): the Mac scheduler fetches `origin claude/audit-cloud`, cards new `ledger.md` findings
+  (src key `audit:A<n>`) and records card ids in `replies/<date>.by-mac.md` on that branch, pushed from linux4
+  (the Mac has no GitHub key).
 
 ## Unattended
 - Left to the user (defer): GitHub releases/deploys, repo settings, anything outside this repo.
