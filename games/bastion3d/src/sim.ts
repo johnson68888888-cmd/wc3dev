@@ -28,6 +28,7 @@ import { rubbleStep } from './rubble.ts';
 import { RUN_PERIOD, runPop, runSettle, runStepStart } from './run-stats.ts';
 import { setStep } from './set-step.ts';
 import { smokeStep } from './smoke.ts';
+import { smokeChokeStep } from './smoke-choke.ts';
 import { solIndex } from './soldier-grid.ts';
 import { crushStep } from './tree-crush.ts';
 import { uUpdate } from './unit-step.ts';
@@ -74,6 +75,7 @@ export function simStep(dt: number): void {
   rubbleStep(BLD, dt);
   lightningStep(dt);
   smokeStep(dt);
+  smokeChokeStep(dt);
   runSettle();
   stepProjs(dt);
   lootStep();

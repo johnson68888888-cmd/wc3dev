@@ -7,6 +7,7 @@ import { MORALE } from '../data/morale.ts';
 import { NIGHT } from '../data/night.ts';
 import { NIGHT_AIM } from '../data/night-aim.ts';
 import { NOISE_CARRY } from '../data/noise-carry.ts';
+import { SMOKE_CHOKE } from '../data/smoke-choke.ts';
 import { UPKEEP } from '../data/upkeep.ts';
 import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
 import { rulesHelpLines } from './rules-help.ts';
@@ -23,7 +24,7 @@ const has = (head: string, vals: readonly (number | string)[]): void => {
 };
 
 test('one line per rule', () => {
-  expect(rulesHelpLines()).toHaveLength(11);
+  expect(rulesHelpLines()).toHaveLength(12);
 });
 test('night, cold, morale, night aim', () => {
   has('夜晚', [NIGHT.dusk, NIGHT.len, NIGHT.spd, NIGHT.dmg, NIGHT.sight]);
@@ -48,5 +49,6 @@ test('weather fire and speed', () => {
 test('collapse, heat hurt, slope', () => {
   has('坍塌', [COLLAPSE.dmgPerHp * 100, COLLAPSE.min, COLLAPSE.max, COLLAPSE.perCell]);
   has('热辐射', [HEAT_HURT.dps]);
+  has('浓烟', [SMOKE_CHOKE.dps]);
   has('坡度', [SLOPE.up, SLOPE.down, SLOPE.min, SLOPE.max, SLOPE.wet.rain.up, SLOPE.wet.snow.up]);
 });

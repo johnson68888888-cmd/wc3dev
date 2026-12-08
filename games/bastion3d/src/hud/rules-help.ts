@@ -7,6 +7,7 @@ import { MORALE } from '../data/morale.ts';
 import { NIGHT } from '../data/night.ts';
 import { NIGHT_AIM } from '../data/night-aim.ts';
 import { NOISE_CARRY } from '../data/noise-carry.ts';
+import { SMOKE_CHOKE } from '../data/smoke-choke.ts';
 import { UPKEEP } from '../data/upkeep.ts';
 import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
 import { WEATHER_NAME } from './weather-text.ts';
@@ -17,7 +18,7 @@ const WEATHERS = ['rain', 'snow', 'fog'] as const satisfies readonly Weather[];
 const per = (f: (w: Weather) => string): string => WEATHERS.map((w) => `${WEATHER_NAME[w]}${f(w)}`).join('、');
 
 /** One line per rule (night, cold, morale, night aim, upkeep, noise carry, weather fire / speed, collapse, heat hurt,
- *  slope). */
+ *  smoke choke, slope). */
 export function rulesHelpLines(): string[] {
   const tiers = UPKEEP.tiers.map((t) => `超过 ${t.over} 人 ×${t.factor}`).join('，');
   const wet = SLOPE.wet;
@@ -47,6 +48,7 @@ export function rulesHelpLines(): string[] {
       `（最低 ${COLLAPSE.min}、最高 ${COLLAPSE.max}），范围超出占地 ${COLLAPSE.perCell} 米`,
     ].join(''),
     `热辐射：站在燃烧的树或建筑旁的士兵每秒受 ${HEAT_HURT.dps} 点伤害`,
+    `浓烟：站在烟团里的士兵每秒受 ${SMOKE_CHOKE.dps} 点伤害（英雄不受影响）`,
     [
       `坡度：上坡每单位坡度减速 ${SLOPE.up}、下坡加速 ${SLOPE.down}，速度倍率限 ${SLOPE.min}～${SLOPE.max}；`,
       `雨天上坡减速 ×${wet.rain.up}，雪地 ×${wet.snow.up}`,
