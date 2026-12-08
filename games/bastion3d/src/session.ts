@@ -1,6 +1,7 @@
 // Session flow: start a new game, save slots (IndexedDB; slot 0 = quick save), autosave + pause when the page is
 // hidden, replay files (download, open, play read-only).
 import { createSaveSlots, createStepLoop } from '@wc3dev/core';
+import { bloodReset } from './blood-view.ts';
 import { CAM, camFocus, camStart } from './camera.ts';
 import { camMarksClear } from './camera-bookmarks.ts';
 import { command, lockCommands } from './commands.ts';
@@ -10,6 +11,7 @@ import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { MAX_FRAME_STEPS } from './data/settings.ts';
 import { CAMERA, REPLAY, SAVE_SLOTS } from './data/view.ts';
 import { focusBack, focusLost } from './focus-pause.ts';
+import { footprintReset } from './footprint-view.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
@@ -33,20 +35,31 @@ import { PREFS } from './prefs.ts';
 import { presentEvents, presentReset } from './present.ts';
 import { canvas } from './render.ts';
 import { createReplayPlayer, parseReplay, type ReplayPlayer, replayFile } from './replay-play.ts';
+import { rubbleViewReset } from './rubble-view.ts';
 import { loadGame, SAVE_VERSION, type Save, saveGame } from './save.ts';
 import { clearSlot, metaKey, migrateLegacy, newestSlot, type SaveMeta, slotKey, writeSlot } from './save-meta.ts';
 import { groupsClear } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
+import { fireViewReset } from './tree-fire-view.ts';
 import { afterWorld } from './world.ts';
 
 export const loop = createStepLoop(SIM_HZ, MAX_FRAME_STEPS);
 const saves = createSaveSlots<Save>('bastion3d', SAVE_VERSION);
 const metas = createSaveSlots<SaveMeta>('bastion3d', SAVE_VERSION);
 
+/** Drops every ground decal / heap; useMap() skips forestBuild (their other caller) on a same-map restart. */
+function groundViewReset(): void {
+  craterReset();
+  bloodReset();
+  footprintReset();
+  rubbleViewReset();
+  fireViewReset();
+}
+
 function enter(): void {
   endReplay();
   presentReset();
-  craterReset();
+  groundViewReset();
   nightSnap();
   loop.reset();
   cancelPlace();
@@ -200,7 +213,7 @@ export function replayFrame(rdt: number): void {
     while (p.seekStep() && performance.now() < end);
     if (p.target() < 0) {
       presentReset();
-      craterReset();
+      groundViewReset();
       nightSnap();
       loop.reset();
     }

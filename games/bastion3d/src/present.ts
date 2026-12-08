@@ -1,6 +1,7 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages. The sim never calls these itself.
 
 import { alertHit, alertsReset } from './alerts.ts';
+import { fxDecal } from './blood-view.ts';
 import { BLD } from './buildings.ts';
 import { codexSeen } from './codex.ts';
 import { BLD_RULES } from './data/building-rules.ts';
@@ -20,7 +21,6 @@ import { TEST } from './env.ts';
 import { E, EV } from './events.ts';
 import { floatText } from './float-text.ts';
 import { floatDamageText } from './float-text-logic.ts';
-import { fxDecal } from './fx.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { gearName } from './gear.ts';
