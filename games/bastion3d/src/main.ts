@@ -66,6 +66,7 @@ import { loadGame, saveGame } from './save.ts';
 import { sel, selCenter } from './selection.ts';
 import { loop, offerContinue, replayFrame, startGame } from './session.ts';
 import { replayGame, SIM_HZ, simStep } from './sim.ts';
+import { smokeView } from './smoke-view.ts';
 import { stateHash } from './state-hash.ts';
 import { GU } from './uniforms.ts';
 import { uRender } from './unit-view.ts';
@@ -149,6 +150,7 @@ function renderFrame(rdt: number): void {
   uRender(rdt, a);
   bRenderBars();
   bView(gdt);
+  smokeView(gdt);
   projView(a);
   hpEnd();
   blobEnd();

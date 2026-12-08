@@ -17,6 +17,7 @@ import { noiseClear } from './noise.ts';
 import { P } from './projectiles.ts';
 import { IN, runGain, runReset } from './run-stats.ts';
 import { seedSim } from './sim-rng.ts';
+import { smokeReset } from './smoke.ts';
 import { crushReset } from './tree-crush.ts';
 import { uClear, uSpawn } from './units.ts';
 import { visionReset, visionUpdate } from './vision.ts';
@@ -134,6 +135,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): voi
   placeCamps();
   spawnDormant(diff);
   ecoRecalc();
+  smokeReset();
   visionReset();
   visionUpdate();
   detectUpdate();
