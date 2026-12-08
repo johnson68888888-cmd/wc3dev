@@ -3,6 +3,7 @@
 import { eachDiscCell } from '@wc3dev/rts/sim';
 import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from './data/damage.ts';
+import { materialMul } from './data/material.ts';
 import { SETS } from './data/sets.ts';
 import type { UnitKey } from './data/units.ts';
 import { GARRISON } from './data/units.ts';
@@ -243,10 +244,10 @@ export function sawWoodRate(trees: number): number {
 }
 
 // ---------------------------------------------------------------- damage / destruction
-/** Damages building b by an atk hit of dmg, scaled by the building armor type. */
+/** Damages building b by an atk hit of dmg, scaled by the building armor type and material. */
 export function bDamage(b: Building, dmg: number, atk: AtkType): void {
   if (!b.alive || DEV.god) return;
-  const typed = dmg * dmgMul(atk, BUILDING_ARMOR) * (1 - GARRISON.armor * b.garN);
+  const typed = dmg * dmgMul(atk, BUILDING_ARMOR) * materialMul(b.def.key, atk) * (1 - GARRISON.armor * b.garN);
   b.hp -= setLive('wall') >= 2 ? typed * SETS.wall.bldTake : typed;
   b.hitT = G.time;
   if (b.def.wall) wallTouched(b.id);

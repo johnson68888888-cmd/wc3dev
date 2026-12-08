@@ -6,6 +6,7 @@ import { blowOn, critChance, rollShot } from './combat-stats.ts';
 import { command } from './commands.ts';
 import { ARMOR_TYPES, ATTACK_TYPES, type AtkType, BUILDING_ARMOR, dmgMul, MATRIX } from './data/damage.ts';
 import { IDEF } from './data/items.ts';
+import { materialMul } from './data/material.ts';
 import { ARMOR_K, SOLDIER, UDEF } from './data/units.ts';
 import { type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
@@ -124,6 +125,6 @@ test('zombie, soldier and building hits scale by the multiplier of their armor t
     }
     tower.hp = tower.mhp;
     bDamage(tower, 10, atk);
-    expect(tower.mhp - tower.hp).toBeCloseTo(10 * dmgMul(atk, BUILDING_ARMOR));
+    expect(tower.mhp - tower.hp).toBeCloseTo(10 * dmgMul(atk, BUILDING_ARMOR) * materialMul('tower', atk));
   }
 });
