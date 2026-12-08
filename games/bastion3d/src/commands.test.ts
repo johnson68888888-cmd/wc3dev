@@ -3,12 +3,15 @@
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from './buildings.ts';
 import { type Cmd, command } from './commands.ts';
+import { BDEF } from './data/buildings.ts';
 import { WAVES } from './data/game.ts';
+import { UDEF } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { CELL, cellX, cellZ, gBlock, NN } from './grid.ts';
 import { findSpot, freshGame } from './test-fixtures.ts';
-import { SOL } from './units.ts';
+import { trainStep } from './train.ts';
+import { popUsed, SOL } from './units.ts';
 import { zIndex, zSpawn } from './zombies.ts';
 
 /** Runs c and checks it changed no resources. */
@@ -71,4 +74,34 @@ test('order, repair, call wave: nothing to act on', () => {
   expect(refused({ t: 'repair', ids: [BLD[0].id] })).toBe('无法修理');
   G.wave = WAVES;
   expect(refused({ t: 'callWave' })).toBe('没有更多尸潮');
+});
+
+test('cancelTrain: refunds the exact cost, pop is freed, the new head starts its clock', () => {
+  freshGame();
+  const br = placeBuilding('barracks', ...findSpot('barracks'), true);
+  const [a, b] = BDEF.barracks.trains;
+  G.popCap = 99;
+  G.gold = 1000;
+  G.wood = 1000;
+  for (const u of [a, b, a]) expect(command({ t: 'train', id: br.id, unit: u })).toBe('');
+  const spent = [1000 - G.gold, 1000 - G.wood];
+  expect(spent).toEqual([UDEF[a].gold * 2 + UDEF[b].gold, UDEF[a].wood * 2 + UDEF[b].wood]);
+  trainStep(UDEF[a].bt / 2);
+  expect(br.qt).toBeGreaterThan(0);
+  const pop = popUsed();
+  // slot 1: the head keeps its progress
+  const qt = br.qt;
+  expect(command({ t: 'cancelTrain', id: br.id, index: 1 })).toBe('');
+  expect([G.gold, G.wood]).toEqual([1000 - UDEF[a].gold * 2, 1000 - UDEF[a].wood * 2]);
+  expect(br.queue).toEqual([a, a]);
+  expect([br.qt, popUsed()]).toEqual([qt, pop - UDEF[b].pop]);
+  // slot 0: refund, clock restarts for the next unit
+  expect(command({ t: 'cancelTrain', id: br.id, index: 0 })).toBe('');
+  expect([G.gold, G.wood]).toEqual([1000 - UDEF[a].gold, 1000 - UDEF[a].wood]);
+  expect([br.queue, br.qt]).toEqual([[a], 0]);
+  trainStep(UDEF[a].bt - 0.1);
+  expect(br.queue).toEqual([a]);
+  trainStep(0.2);
+  expect(br.queue).toEqual([]);
+  expect(refused({ t: 'cancelTrain', id: br.id, index: 0 })).toBe('无法取消');
 });

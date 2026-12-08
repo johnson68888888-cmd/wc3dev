@@ -41,7 +41,7 @@ import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
 import { legacyApply, legacyCheck } from './legacy-gear.ts';
 import { dropApply, dropCheck, pickupApply, pickupCheck } from './pickup.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
-import { trainApply, trainCheck } from './train.ts';
+import { trainApply, trainCancel, trainCancelCheck, trainCheck } from './train.ts';
 import { SOL, uAttack, uHalt, uOrder } from './units.ts';
 import { upgradeApply, upgradeCheck } from './upgrade.ts';
 import { Z, ZSTATE, zRowOf } from './zombies.ts';
@@ -55,6 +55,8 @@ export type Cmd =
   | { t: 'attack'; ids: SoldierId[]; zid: ZombieId }
   | { t: 'rally'; id: BuildingId; x: number; z: number }
   | { t: 'train'; id: BuildingId; unit: UnitKey }
+  /** removes entry `index` of a building's training queue and refunds it */
+  | { t: 'cancelTrain'; id: BuildingId; index: number }
   | { t: 'repair'; ids: BuildingId[] }
   | { t: 'upgrade'; id: BuildingId }
   | { t: 'callWave' }
@@ -111,8 +113,9 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (w, c) => {
       const b = BLD[c.id];
       const refund = investedCost(b);
-      w.gold += Math.floor(refund.gold * BLD_RULES.refund);
-      w.wood += Math.floor(refund.wood * BLD_RULES.refund);
+      const rate = b.done ? BLD_RULES.refund : BLD_RULES.cancelRefund;
+      w.gold += Math.floor(refund.gold * rate);
+      w.wood += Math.floor(refund.wood * rate);
       bDestroy(b, true);
       EV.emit(E.demolished, b.x, 0, b.z, 0, b.id);
     },
@@ -138,6 +141,10 @@ const TABLE: CommandTable<World, Cmd> = {
   train: {
     validate: (_w, c) => trainCheck(bld(c.id), c.unit) || null,
     apply: (_w, c) => trainApply(BLD[c.id], c.unit),
+  },
+  cancelTrain: {
+    validate: (_w, c) => trainCancelCheck(bld(c.id), c.index) || null,
+    apply: (_w, c) => trainCancel(BLD[c.id], c.index),
   },
   repair: {
     validate: (_w, c) => repairCheck(buildings(c.ids)) || null,

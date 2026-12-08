@@ -174,12 +174,14 @@
   display: flex;
   gap: 4px;
   margin-top: 6px;
-  & span {
+  & button {
     position: relative;
     display: grid;
     place-items: center;
     width: 30px;
     height: 30px;
+    padding: 0;
+    cursor: pointer;
   }
   & .ic {
     width: 20px;

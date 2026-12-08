@@ -46,6 +46,20 @@ export function trainApply(b: Building, key: UnitKey): void {
   b.queue.push(key);
 }
 
+/** Why queue entry `index` of b can't be cancelled, or ''. */
+export function trainCancelCheck(b: Building | undefined, index: number): string {
+  return b?.alive && Number.isInteger(index) && index >= 0 && index < b.queue.length ? '' : '无法取消';
+}
+
+/** Removes queue entry `index`, refunds its full cost (a revival at its revival price); the head restarts the clock. */
+export function trainCancel(b: Building, index: number): void {
+  const c = trainCost(UDEF[b.queue[index]]);
+  G.gold += c.gold;
+  G.wood += c.wood;
+  b.queue.splice(index, 1);
+  if (index === 0) b.qt = 0;
+}
+
 /** The head of each queue comes out when done and walks to the rally point. */
 export function trainStep(dt: number): void {
   for (const b of BLD) {
