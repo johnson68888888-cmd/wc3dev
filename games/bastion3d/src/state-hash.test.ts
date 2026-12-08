@@ -5,6 +5,7 @@ import { BURN } from './data/status.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
+import { gBlock, gCut } from './grid.ts';
 import { loadGame, saveGame } from './save.ts';
 import { stateHash } from './state-hash.ts';
 import { freeNearFp, freshGame } from './test-fixtures.ts';
@@ -152,4 +153,46 @@ test('a save / load round trip keeps the hash with the new fields set', () => {
   const hash = stateHash();
   loadGame(saveGame());
   expect(stateHash()).toBe(hash);
+});
+
+test('tree stock, felled cells, economy timer, game clock and sawmill trees change the hash', () => {
+  changes(
+    () => {
+      gCut[0] += 1;
+    },
+    () => {
+      gCut[0] -= 1;
+    },
+  );
+  changes(
+    () => {
+      gBlock[0] ^= 1;
+    },
+    () => {
+      gBlock[0] ^= 1;
+    },
+  );
+  for (const k of ['ecoT', 'time'] as const) {
+    changes(
+      () => {
+        G[k] += 1;
+      },
+      () => {
+        G[k] -= 1;
+      },
+    );
+  }
+  const b = placeBuilding('saw', ...freeNearFp('saw', 0, 0), true);
+  changes(
+    () => b.trees.push(7),
+    () => b.trees.pop(),
+  );
+  changes(
+    () => {
+      b.woodRate += 1;
+    },
+    () => {
+      b.woodRate -= 1;
+    },
+  );
 });
