@@ -1,4 +1,5 @@
 // First-time hints: one callout per moment, shown once ever (prefs.hintsSeen), pointing at a HUD element.
+import { HERO } from './hero.ts';
 
 /** `on`: the trigger key hints.ts fires; `target`: CSS selector of the element the callout points at;
  *  `side`: which side of the target it sits on. */
@@ -44,6 +45,27 @@ export const HINTS = [
     side: 'below',
     target: '#c-phase',
     text: '夜幕降临：视野变短，精英随尸潮而来，守住阵地等天亮。',
+  },
+  {
+    id: 'heroFell',
+    on: 'heroFell',
+    side: 'above',
+    target: '#card',
+    text: `英雄倒下了：回祭坛花召唤费用的 ${Math.round(HERO.revive * 100)}% 就能复活，等级和装备都保留。`,
+  },
+  {
+    id: 'popFull',
+    on: 'popFull',
+    side: 'below',
+    target: '#c-pop',
+    text: '人口满了：造不出更多单位，先建造民居扩充人口上限。',
+  },
+  {
+    id: 'champion',
+    on: 'champion',
+    side: 'below',
+    target: '#c-wave',
+    text: '这一波有冠军僵尸带队：让英雄集火它，别被它拖住阵线。',
   },
 ] as const satisfies readonly {
   id: string;

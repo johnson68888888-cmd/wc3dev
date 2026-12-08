@@ -64,6 +64,12 @@ export function hintsScan(): void {
       case E.nightFall:
         hintFire('night');
         break;
+      case E.heroFell:
+        hintFire('heroFell');
+        break;
+      case E.champion:
+        hintFire('champion');
+        break;
       case E.heroLevel:
         if (skillPoints() > 0) hintFire('levelUp');
         break;

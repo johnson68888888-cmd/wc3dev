@@ -1,6 +1,7 @@
 // Feedback for a refused command: the message line, a deny sound throttled per reason key, and a flash on the gold /
 // wood counters when the money is short.
 import { HUD } from '../data/view.ts';
+import { hintFire } from '../hints.ts';
 import { reasonKey, reasonText } from '../reason.ts';
 import { Snd } from '../sound.ts';
 import { msg } from './state.ts';
@@ -24,6 +25,7 @@ export function denyDue(key: string, now: number): boolean {
 export function refuse(code: string): void {
   msg(reasonText(code));
   const key = reasonKey(code);
+  if (key === 'popCap') hintFire('popFull');
   if (denyDue(key, performance.now())) Snd.deny();
   const gold = SHORT_GOLD.has(key) || SHORT_BOTH.has(key);
   const wood = SHORT_BOTH.has(key);
