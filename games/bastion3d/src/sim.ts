@@ -14,6 +14,7 @@ import { gameUpdate, newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { garrisonStep } from './garrison.ts';
 import { FLOW } from './grid.ts';
+import { heatHurtStep } from './heat-hurt.ts';
 import { itemStep } from './hero.ts';
 import { legendStep } from './legend.ts';
 import { lightningStep } from './lightning-strike.ts';
@@ -60,6 +61,7 @@ export function simStep(dt: number): void {
   zUpdate(dt);
   crushStep(dt);
   fireStep(dt);
+  heatHurtStep(dt);
   rubbleStep(BLD, dt);
   lightningStep(dt);
   smokeStep(dt);
