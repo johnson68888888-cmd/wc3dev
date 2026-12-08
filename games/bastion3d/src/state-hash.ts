@@ -32,7 +32,7 @@ const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd'] as const;
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep'] as const;
 const G_NUMS = ['step', 'gold', 'wood', 'wave', 'nextWave', 'kills', 'deaths', 'infected', 'bossId'] as const;
 
-/** The hero's progress: level, xp, skills, cooldowns, talents, flare patches, embers, ward, iron guard timers, items. */
+/** The hero's progress: level, xp, skills, cooldowns, talents, flare patches, embers, ward, iron timers, items. */
 function heroHash(h: Hasher): void {
   const g = G.hero;
   h.num(g.level).num(g.xp);

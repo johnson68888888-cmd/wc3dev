@@ -60,7 +60,7 @@ export const BOT = {
     watcher: ['pierce', 'flare', 'aura', 'instinct'],
     iron: ['stomp', 'bulwark', 'cleave', 'mend'],
   } as Record<HeroKind, readonly SkillKey[]>,
-  /** zombies around the hero before it casts its area skills (pierce / flare, stomp / shield wall), and dawn / unbowed */
+  /** zombies near the hero before it casts pierce / flare or stomp / shield wall, and dawn / unbowed */
   castMin: 4,
   dawnMin: 12,
   /** the iron guard also goes unbowed below this hp fraction */

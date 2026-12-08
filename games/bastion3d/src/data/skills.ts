@@ -1,5 +1,5 @@
-// Hero skills and talents of every hero kind: four learnable skills, the ultimate learnt by level, talent picks. Balance
-// changes go here.
+// Hero skills and talents of every hero kind: four learnable skills, the ultimate learnt by level, talent picks.
+// Balance changes go here.
 
 /** How a skill is used: aimed at a point, cast at once around the hero, or always on. */
 type SkillUse = 'point' | 'self' | 'passive';
