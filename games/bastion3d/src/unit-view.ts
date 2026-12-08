@@ -1,4 +1,4 @@
-// Soldier view: instanced crowds (with LOD 1 shadow proxies), smooth view-side pose blending, selection rings, marker.
+// Soldier view: instanced crowds (with LOD 1 shadow proxies), smooth view-side pose blending, selection rings.
 
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd, FIG_PIV } from '@wc3dev/figure';
@@ -16,6 +16,7 @@ import { groundY } from './heights.ts';
 import { heroGlowU, heroMat } from './hero-mat.ts';
 import { heroGeo, heroLo } from './hero-model.ts';
 import { heroCastMode, heroCastStep, heroCastTime, heroGlow } from './hero-view.ts';
+import { markerStep } from './order-marker.ts';
 import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { sel, selZombieRow } from './selection.ts';
@@ -24,28 +25,7 @@ import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
 import { SOL, type Soldier } from './units.ts';
 import { Z } from './zombies.ts';
 
-const { marker: MARK, ring: RING } = UNIT_VIEW;
-let markerT = 1;
-const marker = new THREE.Mesh(
-  new THREE.RingGeometry(MARK.inner, MARK.outer, 40).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({ color: new THREE.Color(...MARK.color), transparent: true, depthWrite: false }),
-);
-marker.visible = false;
-scene.add(marker);
-export function fxMarker(x: number, z: number): void {
-  marker.position.set(x, groundY(x, z) + MARK.y, z);
-  markerT = 0;
-  marker.visible = true;
-}
-function markerStep(dt: number): void {
-  if (markerT >= 1) {
-    marker.visible = false;
-    return;
-  }
-  markerT += dt * MARK.rate;
-  marker.scale.setScalar(1 + markerT * MARK.grow);
-  marker.material.opacity = 1 - markerT;
-}
+const { ring: RING } = UNIT_VIEW;
 const solMat = crowdMat({
   kind: 'soldier',
   piv: FIG_PIV,
