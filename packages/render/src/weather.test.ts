@@ -1,4 +1,4 @@
-// weatherFall: hidden until shown, strength scales the drawn count (clamped), the centre is shared with the shader.
+// weatherFall: hidden until shown, strength scales the drawn count (clamped), no look hides it.
 import { uniform } from 'three/tsl';
 import { expect, it } from 'vitest';
 import { weatherFall } from './weather.ts';
@@ -13,13 +13,17 @@ const RAIN = {
 } as const;
 
 it('draws strength × n drops, none (and hidden) at 0', () => {
-  const f = weatherFall(RAIN, uniform(0));
+  const f = weatherFall(uniform(0));
   expect(f.sprite.visible).toBe(false);
-  f.show(0.5);
+  f.show(RAIN, 0.5);
   expect(f.sprite.count).toBe(500);
   expect(f.sprite.visible).toBe(true);
-  f.show(3);
+  f.show(RAIN, 3);
   expect(f.sprite.count).toBe(RAIN.n);
-  f.show(0);
+  f.show(RAIN, 0);
+  expect(f.sprite.visible).toBe(false);
+  f.show({ ...RAIN, n: 10, round: true }, 1);
+  expect(f.sprite.count).toBe(10);
+  f.show(null, 1);
   expect(f.sprite.visible).toBe(false);
 });

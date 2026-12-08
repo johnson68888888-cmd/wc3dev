@@ -18,6 +18,8 @@ import { GU } from './uniforms.ts';
 function beamMat(): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
   m.blending = THREE.AdditiveBlending;
+  // additive: face order does not matter, so one pass (one pipeline, one draw call)
+  m.forceSinglePass = true;
   const pulse = float(1).add(sin(GU.uTime.mul(V.pulse)).mul(V.pulseAmt));
   const up = uv().y.oneMinus();
   const k = up.mul(up).mul(pulse).mul(V.beamAlpha);

@@ -26,12 +26,10 @@ const { footprintReset, stampPrint } = await import('./footprint-view.ts');
 const meshes = (): InstanceType<typeof T.InstancedMesh>[] =>
   scene.children.filter((o): o is InstanceType<typeof T.InstancedMesh> => o instanceof T.InstancedMesh);
 const rubble = (): InstanceType<typeof T.InstancedMesh> => meshes().find((m) => m.castShadow) as never;
-const byOffset = (f: number): InstanceType<typeof T.InstancedMesh> =>
-  meshes().find(
-    (m) => !m.castShadow && (m.material as { polygonOffsetFactor?: number }).polygonOffsetFactor === f,
-  ) as never;
-const prints = (): InstanceType<typeof T.InstancedMesh> => byOffset(-3);
-const blood = (): InstanceType<typeof T.InstancedMesh> => byOffset(-2);
+const { DECALS } = await import('./decal-ring.ts');
+/** Birth times of the first `n` slots of a decal kind (-999 = empty). */
+const born = (kind: 'blood' | 'footprint', n: number): number[] =>
+  Array.from((DECALS.born.array as Float32Array).subarray(DECALS.base[kind], DECALS.base[kind] + n));
 
 test('rubbleViewReset drops every heap', () => {
   fxRubble(3, 4, 6);
@@ -47,23 +45,26 @@ test('rubbleViewReset drops every heap', () => {
 test('footprintReset hides the prints and restarts the ring', () => {
   stampPrint(1, 2, 0, false);
   stampPrint(1, 3, 0, true);
-  expect(prints().visible).toBe(true);
-  expect(prints().count).toBe(2);
+  expect(DECALS.mesh.visible).toBe(true);
+  expect(born('footprint', 3).map((t) => t > -999)).toEqual([true, true, false]);
   footprintReset();
-  expect(prints().visible).toBe(false);
-  expect(prints().count).toBe(0);
+  expect(DECALS.mesh.visible).toBe(false);
+  expect(DECALS.mesh.count).toBe(0);
+  expect(born('footprint', 2)).toEqual([-999, -999]);
   stampPrint(5, 5, 0, false);
-  expect(prints().count).toBe(1);
+  expect(born('footprint', 2).map((t) => t > -999)).toEqual([true, false]);
+  footprintReset();
 });
 
 test('bloodReset hides the pools and restarts the ring at slot 0', () => {
   fxDecal(1, 1, 2);
   fxDecal(2, 2, 2);
-  expect(blood().visible).toBe(true);
-  expect(blood().count).toBe(2);
+  expect(DECALS.mesh.visible).toBe(true);
+  expect(born('blood', 3).map((t) => t > -999)).toEqual([true, true, false]);
   bloodReset();
-  expect(blood().visible).toBe(false);
-  expect(blood().count).toBe(0);
+  expect(DECALS.mesh.visible).toBe(false);
+  expect(DECALS.mesh.count).toBe(0);
+  expect(born('blood', 2)).toEqual([-999, -999]);
   fxDecal(5, 5, 2);
-  expect(blood().count).toBe(1);
+  expect(born('blood', 2).map((t) => t > -999)).toEqual([true, false]);
 });

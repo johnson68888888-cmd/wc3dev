@@ -13,6 +13,8 @@ function flameMat(time: THREE.Node<'float'>, seed?: THREE.Node<'float'>): THREE.
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   m.blending = THREE.AdditiveBlending;
   m.side = THREE.DoubleSide;
+  // additive: face order does not matter, so one pass (one pipeline, one draw call)
+  m.forceSinglePass = true;
   const p = vec2(uv().x.mul(2).sub(1), uv().y);
   const s = seed ?? dot(modelPosition, vec3(1.7, 0.31, 2.3));
   const n = fbm(vec3(p.x.mul(2.2), p.y.mul(2.5).sub(time.mul(2.8)), s));

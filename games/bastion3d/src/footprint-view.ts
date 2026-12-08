@@ -1,26 +1,19 @@
 // Footprint decals: one instanced ring buffer of dark ovals that fade in at a step and out over FOOTPRINT.life s.
-import { attribute, smoothstep, uv, vec4 } from 'three/tsl';
-import * as THREE from 'three/webgpu';
+import { smoothstep, uv, vec4 } from 'three/tsl';
 import { FOOTPRINT } from './data/footstep.ts';
-import { createDecalRing } from './decal-ring.ts';
+import { createDecalRing, type DecalColor } from './decal-ring.ts';
 import { groundY } from './heights.ts';
-import { GU } from './uniforms.ts';
 
 const { max: MAX, life: LIFE } = FOOTPRINT;
 
-function material(): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, alphaTest: 0.01 });
-  m.polygonOffset = true;
-  m.polygonOffsetFactor = -3;
-  const age = GU.uTime.sub(attribute<'float'>('aBorn', 'float'));
+const color: DecalColor = (age) => {
   const fade = smoothstep(0, FOOTPRINT.fadeIn, age).mul(smoothstep(LIFE - FOOTPRINT.fadeOut, LIFE, age).oneMinus());
   const p = uv().sub(0.5).mul(2);
   const oval = smoothstep(1, 0.6, p.dot(p));
-  m.colorNode = vec4(FOOTPRINT.dark, FOOTPRINT.dark, FOOTPRINT.dark, oval.mul(fade).mul(FOOTPRINT.alpha));
-  return m;
-}
+  return vec4(FOOTPRINT.dark, FOOTPRINT.dark, FOOTPRINT.dark, oval.mul(fade).mul(FOOTPRINT.alpha));
+};
 
-const { stamp, reset } = createDecalRing({ max: MAX, material: material() });
+const { stamp, reset } = createDecalRing('footprint', color);
 
 let next = 0;
 let right = false;

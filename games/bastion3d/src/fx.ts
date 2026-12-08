@@ -28,6 +28,9 @@ export function fxFlash(x: number, y: number, z: number, power: number): void {
 
 /** Rocks and splinters thrown up from (x, z). */
 const debris = new Debris(blobGeo(lumpy(1, 0.7, 0.9, 0.4, 2), 10, 8), M.rock, DEBRIS.max, R, undefined, groundY);
+// same shadow flags as the rubble heaps (same geo + M.rock): one shader variant, one pipeline
+debris.mesh.castShadow = true;
+debris.mesh.receiveShadow = true;
 scene.add(debris.mesh);
 export function fxDebris(x: number, z: number, n: number, spd = 6, size = 0.15): void {
   debris.burst(x, groundY(x, z) + DEBRIS.y, z, n, spd, size * DEBRIS.s0, size * DEBRIS.s1, DEBRIS.life);
