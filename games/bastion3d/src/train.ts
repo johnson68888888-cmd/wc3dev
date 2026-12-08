@@ -12,7 +12,7 @@ import { heroSpawned, heroUnit } from './hero.ts';
 import { why } from './reason.ts';
 import { SR } from './sim-rng.ts';
 import { reqMissing } from './tech.ts';
-import { popUsed, UNIT_KEYS, uGo, uSpawn } from './units.ts';
+import { popUsed, SOL, UNIT_KEYS, uGo, uSpawn } from './units.ts';
 
 /** The hero was summoned and is dead now: the altar revives it. */
 export const heroFallen = (): boolean => G.hero.summoned && !heroUnit();
@@ -64,6 +64,15 @@ export function trainCancel(b: Building, index: number): void {
   if (index === 0) b.qt = 0;
 }
 
+/** Where new units of `b` go: the followed soldier's live position, else the stored point (it died); null: none set. */
+export function rallyTarget(b: Building): readonly [number, number] | null {
+  if (b.rallyUnit !== null) {
+    const s = SOL.find((u) => u.id === b.rallyUnit);
+    if (s?.alive) return [s.x, s.z];
+  }
+  return b.rally;
+}
+
 /** The head of each queue comes out when done and walks to the rally point. */
 export function trainStep(dt: number): void {
   for (const b of BLD) {
@@ -76,8 +85,9 @@ export function trainStep(dt: number): void {
     const front = b.z + b.def.w / 2;
     const s = uSpawn(def.key, b.x, front + BLD_RULES.doorOut);
     if (def.hero) heroSpawned(s);
-    const rx = b.rally ? b.rally[0] : b.x + (SR.units() - 0.5) * BLD_RULES.rallySpread;
-    const rz = b.rally ? b.rally[1] : front + BLD_RULES.rallyAhead + SR.units() * BLD_RULES.rallyDepth;
+    const t = rallyTarget(b);
+    const rx = t ? t[0] : b.x + (SR.units() - 0.5) * BLD_RULES.rallySpread;
+    const rz = t ? t[1] : front + BLD_RULES.rallyAhead + SR.units() * BLD_RULES.rallyDepth;
     setOrder(s.order, 'attack', rx, rz, s.x, s.z);
     uGo(s);
     EV.emit(E.trained, s.x, 0, s.z, 0, UNIT_KEYS.indexOf(def.key));

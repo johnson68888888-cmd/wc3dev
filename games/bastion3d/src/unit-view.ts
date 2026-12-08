@@ -20,6 +20,7 @@ import { heroGeo, heroLo } from './hero-model.ts';
 import { heroCastMode, heroCastStep, heroCastTime, heroGlow } from './hero-view.ts';
 import { markerStep, queueLines } from './order-marker.ts';
 import { PREFS } from './prefs.ts';
+import { rallyFlags } from './rally-view.ts';
 import { scene } from './render.ts';
 import { sel, selZombieRow } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
@@ -146,6 +147,7 @@ export function uRender(dt: number, a: number): void {
   showInstances(ringMesh, ringN);
   enemyRingUpdate(a);
   queueLines(sel.units);
+  rallyFlags(sel.bs);
   for (const c of allSolCrowds) c.end();
 }
 

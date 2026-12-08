@@ -19,6 +19,11 @@ import { HpLine, Portrait } from './parts.tsx';
 import { tick } from './state.ts';
 import { type Cell, GroupPanel, selectedZombie, UnitsPanel } from './unit-panel.tsx';
 
+function rallyText(b: Building): string {
+  if (b.rallyUnit !== null) return '集结：跟随友军（阵亡后回到原集结点），右键地面或友军改动';
+  return b.rally ? '集结点已设（旗标），右键地面或友军改动' : '右键地面或友军设置集结点';
+}
+
 function buildingText(b: Building): string {
   const d = b.def;
   if (!b.done) return `建造中 ${Math.floor(b.prog * 100)}%`;
@@ -28,7 +33,7 @@ function buildingText(b: Building): string {
   else if (d.trains)
     text = b.queue.length
       ? `训练${UDEF[b.queue[0]].name}（${Math.floor(b.qt)}/${UDEF[b.queue[0]].bt} 秒）`
-      : '右键地面设置集结点';
+      : rallyText(b);
   return b.rep > 0 ? `修理中… ${text}` : text;
 }
 

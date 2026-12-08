@@ -10,7 +10,7 @@ import { E, EV } from './events.ts';
 import { G, gameOver } from './game-state.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData, wallTouched } from './grid.ts';
 import { flatCells } from './heights.ts';
-import type { BuildingId } from './ids.ts';
+import type { BuildingId, SoldierId } from './ids.ts';
 import { why } from './reason.ts';
 import { runBuilt, runLost } from './run-stats.ts';
 import { setLive } from './sets.ts';
@@ -47,6 +47,8 @@ export interface Building {
   /** training progress s */
   qt: number;
   rally: [number, number] | null;
+  /** friendly soldier the rally follows (new units go to its live position; `rally` is the fallback once it dies) */
+  rallyUnit: SoldierId | null;
   aimYaw: number;
   shotT: number;
   /** hp fraction kept when construction finishes */
@@ -146,6 +148,7 @@ export function placeBuilding(key: BuildingKey, x: number, z: number, instant = 
     queue: [],
     qt: 0,
     rally: null,
+    rallyUnit: null,
     aimYaw: 0,
     shotT: -99,
     hpAtDone: 1,
