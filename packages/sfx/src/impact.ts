@@ -1,0 +1,28 @@
+// Collapse sounds: the building crash and the boss slam (a thump plus a sweeping low-pass noise rumble).
+import type { StepVoice } from './step.ts';
+
+/** What the impacts need from `Sfx`: the thump, a noise source and the shared one-source player. */
+export type ImpactKit = { thump: (v: number) => void; noise: () => AudioBufferSourceNode; voice: StepVoice };
+
+/** Low-passed noise sweeping from `f0` down to `f1` over `sweep` seconds. */
+function rumble(c: AudioContext, k: ImpactKit, f0: number, f1: number, sweep: number, peak: number, dec: number): void {
+  const t = c.currentTime;
+  const f = c.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.setValueAtTime(f0, t);
+  f.frequency.exponentialRampToValueAtTime(f1, t + sweep);
+  k.voice(k.noise(), t, dec + 0.2, [0.01, peak, dec], f);
+}
+
+export function playCrash(c: AudioContext, k: ImpactKit): void {
+  k.thump(1.2);
+  rumble(c, k, 2600, 300, 1.0, 0.7, 1.1);
+}
+
+export function playSlam(c: AudioContext, k: ImpactKit): void {
+  k.thump(1.8);
+  rumble(c, k, 2200, 200, 1.4, 0.9, 1.6);
+  const o = c.createOscillator();
+  o.frequency.value = 38;
+  k.voice(o, c.currentTime, 1.7, [0.02, 0.7, 1.5]);
+}

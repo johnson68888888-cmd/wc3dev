@@ -1,14 +1,17 @@
-// Synthesized sound effects (Web Audio): thump, twang, crash, groan, horn, alert, deny, slam, roar, ack. Off at start.
+// Synthesized sound effects (Web Audio): thump, twang, crash, groan, horn, alert, deny, slam, roar, ack, step. Off at
+// start.
 import { ACK_GAP, type AckKind, type AckVoice, playAck } from './ack.ts';
 import type { AmbienceKind } from './ambience.ts';
 import { playGroan } from './groan.ts';
 import { playHorn } from './horn.ts';
+import { type ImpactKit, playCrash, playSlam } from './impact.ts';
 import type { MusicMood } from './music-score.ts';
 import { playThunder, WeatherBed } from './rain.ts';
 import { playRoar } from './roar.ts';
-import { NOISE_SEC, type Tier, type WeatherKind } from './sfx-data.ts';
+import { NOISE_SEC, type Surface, type Tier, type WeatherKind } from './sfx-data.ts';
 import { Soundtrack } from './soundtrack.ts';
 import { Placed, type Spot } from './spatial.ts';
+import { playStep, stepSources } from './step.ts';
 import { Voices } from './voices.ts';
 import { startWind } from './wind.ts';
 
@@ -139,14 +142,6 @@ export class Sfx {
     return s;
   }
 
-  private filter(c: AudioContext, type: BiquadFilterType, freq: number, q = 1): BiquadFilterNode {
-    const f = c.createBiquadFilter();
-    f.type = type;
-    f.frequency.value = freq;
-    f.Q.value = q;
-    return f;
-  }
-
   /** Attack `a` seconds up to `peak`, then exponential decay over `dec` seconds. */
   private env(g: GainNode, t: number, a: number, peak: number, dec: number): void {
     g.gain.setValueAtTime(0.0001, t);
@@ -178,7 +173,9 @@ export class Sfx {
   /** Low-pass / band-pass at fixed parameters, shared by every sound that asks for it. */
   private shared(c: AudioContext, type: BiquadFilterType, freq: number, q = 1): BiquadFilterNode {
     if (this.spot) {
-      const f = this.filter(c, type, freq, q);
+      const f = Object.assign(c.createBiquadFilter(), { type });
+      f.frequency.value = freq;
+      f.Q.value = q;
       f.connect(this.out());
       return f;
     }
@@ -226,30 +223,18 @@ export class Sfx {
     this.voice(c, this.noise(c), c.currentTime, 0.2, [0.003, 0.25 * v, 0.12], undefined, f);
   }
 
-  /** Low-passed noise sweeping from `f0` down to `f1` over `sweep` seconds. */
-  private rumble(c: AudioContext, f0: number, f1: number, sweep: number, peak: number, dec: number): void {
-    const t = c.currentTime;
-    const f = this.filter(c, 'lowpass', f0);
-    f.frequency.setValueAtTime(f0, t);
-    f.frequency.exponentialRampToValueAtTime(f1, t + sweep);
-    this.voice(c, this.noise(c), t, dec + 0.2, [0.01, peak, dec], f);
+  private impact(c: AudioContext): ImpactKit {
+    return { thump: (v) => this.thumpAt(c, v), noise: () => this.noise(c), voice: (...a) => this.voice(c, ...a) };
   }
 
   crash(): void {
     const c = this.ready('crash', 150, 3, 2);
-    if (!c) return;
-    this.thumpAt(c, 1.2);
-    this.rumble(c, 2600, 300, 1.0, 0.7, 1.1);
+    if (c) playCrash(c, this.impact(c));
   }
 
   slam(): void {
     const c = this.ready('slam', 200, 4, 2);
-    if (!c) return;
-    this.thumpAt(c, 1.8);
-    this.rumble(c, 2200, 200, 1.4, 0.9, 1.6);
-    const o = c.createOscillator();
-    o.frequency.value = 38;
-    this.voice(c, o, c.currentTime, 1.7, [0.02, 0.7, 1.5]);
+    if (c) playSlam(c, this.impact(c));
   }
 
   groan(): void {
@@ -291,6 +276,20 @@ export class Sfx {
     const c = this.ready('thunder', 800, 2, 2);
     if (!c) return;
     playThunder(c, this.out(), dist, this.buf as AudioBuffer, (s, t, d) => this.begin(s, t, d));
+  }
+
+  /** Footfall on `surface` (loudness `v`); tier 0 ambient chatter, one per 30 ms. */
+  step(surface: Surface, v = 1): void {
+    const c = this.ready('step', 30, stepSources(surface), 0);
+    if (c)
+      playStep(
+        c,
+        surface,
+        v,
+        () => this.noise(c),
+        (...f) => this.shared(c, ...f),
+        (...a) => this.voice(c, ...a),
+      );
   }
 
   /** Boss roar: detuned saws and noise through a tanh distortion and a sweeping low-pass. */

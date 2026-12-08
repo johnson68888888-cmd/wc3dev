@@ -23,6 +23,7 @@ sfx.groan()          // zombie
 sfx.horn()           // wave horn
 sfx.alert()          // under-attack ping
 sfx.deny()           // refused command
+sfx.step(surface: 'dirt' | 'snow' | 'wet' | 'stone', v = 1) // footfall; tier 0, one per 30 ms
 sfx.roar()           // boss roar
 sfx.at(spot: Spot, play: () => void) // sounds `play` starts get the spot's gain / pan; gain < 0.01 is skipped
 sfx.ack(key, voice: AckVoice, 'select' | 'order') // unit voice blips; one per 250 ms per key
