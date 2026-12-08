@@ -1,7 +1,15 @@
 // Forest and rocks per map: instanced fir / dead trees with swaying alpha-card foliage, a distant pine ring, rocks.
 import { hypot, rng, TAU } from '@wc3dev/core';
 import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import { type Baked, type CellLevel, type CellPart, InstanceCells, SHADOW_LAYER, yawMatrix } from '@wc3dev/render';
+import {
+  type Baked,
+  type CellLevel,
+  type CellPart,
+  InstanceCells,
+  SHADOW_LAYER,
+  showInstances,
+  yawMatrix,
+} from '@wc3dev/render';
 import {
   clamp,
   fwidth,
@@ -187,10 +195,16 @@ function forest(): void {
   visibleCells(rm, { far: { geo: ringPine.fol, mat: folMat }, tint: ring.map(tintOf), size });
 }
 
-const rockMesh = new THREE.InstancedMesh(blobGeo(lumpy(1, 0.6, 0.9, 0.35, 1.3, 3), 12, 8), M.rock, ROCKS.max);
-rockMesh.castShadow = true;
+const rockShape = lumpy(1, 0.6, 0.9, 0.35, 1.3, 3);
+const rockMesh = new THREE.InstancedMesh(blobGeo(rockShape, 12, 8), M.rock, ROCKS.max);
 rockMesh.receiveShadow = true;
 scene.add(rockMesh);
+/** Shadow-only copy on SHADOW_LAYER: a coarser blob (the outline is what counts) sharing the matrices. */
+const rockProxy = new THREE.InstancedMesh(blobGeo(rockShape, 7, 5), M.rock, ROCKS.max);
+rockProxy.instanceMatrix = rockMesh.instanceMatrix;
+rockProxy.castShadow = true;
+rockProxy.layers.set(SHADOW_LAYER);
+scene.add(rockProxy);
 /** Decorative rocks off the roads. */
 function rocks(): void {
   const r = rng(MAP.seed + 5);
@@ -208,9 +222,10 @@ function rocks(): void {
     _dummy.updateMatrix();
     im.setMatrixAt(n++, _dummy.matrix);
   }
-  im.count = n;
-  im.instanceMatrix.needsUpdate = true;
+  showInstances(im, n);
   im.computeBoundingSphere();
+  showInstances(rockProxy, n);
+  rockProxy.computeBoundingSphere();
 }
 
 /** Plants the forest, the distant ring and the rocks of the map on the grid (after genMap and the splat bake). */

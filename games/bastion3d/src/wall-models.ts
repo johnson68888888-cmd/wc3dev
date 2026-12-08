@@ -3,7 +3,7 @@
 import { rng } from '@wc3dev/core';
 import { stakeGeo } from '@wc3dev/kit';
 import { beamGeo, merge, roughBox, xf } from '@wc3dev/procgeo';
-import { setInstance, showInstances } from '@wc3dev/render';
+import { SHADOW_LAYER, setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { BLD } from './buildings.ts';
 import { M } from './materials.ts';
@@ -62,15 +62,29 @@ export const wallGeos: Record<WallKey, THREE.BufferGeometry> = {
   })(),
 };
 export const WALL_MAT: Record<WallKey, THREE.Material> = { wall: M.bark, swall: M.rock };
+/** Shadow stand-ins: a box per wall type (12 triangles instead of the stakes / blocks). */
+const wallProxyGeos: Record<WallKey, THREE.BufferGeometry> = {
+  wall: new THREE.BoxGeometry(0.64, 1.7, 0.64).translate(0, 0.85, 0),
+  swall: new THREE.BoxGeometry(1, 1.9, 1).translate(0, 0.95, 0),
+};
+const proxyMat = new THREE.MeshBasicNodeMaterial();
 export const wallMeshes = {} as Record<WallKey, THREE.InstancedMesh>;
+const wallProxies = {} as Record<WallKey, THREE.InstancedMesh>;
 for (const key of WALL_KEYS) {
   const im = new THREE.InstancedMesh(wallGeos[key], WALL_MAT[key], WALL_MAX);
   im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(WALL_MAX * 3).fill(1), 3);
-  im.castShadow = true;
   im.receiveShadow = true;
   showInstances(im, 0);
   scene.add(im);
   wallMeshes[key] = im;
+  // shadow-only copy on SHADOW_LAYER sharing the instance matrices
+  const px = new THREE.InstancedMesh(wallProxyGeos[key], proxyMat, WALL_MAX);
+  px.instanceMatrix = im.instanceMatrix;
+  px.castShadow = true;
+  px.layers.set(SHADOW_LAYER);
+  showInstances(px, 0);
+  scene.add(px);
+  wallProxies[key] = px;
 }
 /** Re-places every wall instance: sinks unfinished segments, darkens damaged ones. */
 export function wallsRebuild(): void {
@@ -90,5 +104,8 @@ export function wallsRebuild(): void {
     const im = wallMeshes[key];
     showInstances(im, cnt[key]);
     im.computeBoundingSphere(); // culled per pass against all placed segments
+    const px = wallProxies[key];
+    showInstances(px, cnt[key]);
+    px.computeBoundingSphere();
   }
 }
