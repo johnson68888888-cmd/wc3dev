@@ -50,8 +50,9 @@ function parseSpawn(args: string[]): CheatOp | null {
   const [what, kind, count, ...rest] = args;
   const n = int(count, 1, MAX_SPAWN, 1);
   if (n === null || rest.length || !kind) return null;
-  if (what === 'zombie' && kind in ZTYPE) return { k: 'spawnZ', type: ZTYPE[kind as keyof typeof ZTYPE], n };
-  if (what === 'unit' && kind in UDEF) return { k: 'spawnU', unit: kind as UnitKey, n };
+  if (what === 'zombie' && Object.hasOwn(ZTYPE, kind))
+    return { k: 'spawnZ', type: ZTYPE[kind as keyof typeof ZTYPE], n };
+  if (what === 'unit' && Object.hasOwn(UDEF, kind)) return { k: 'spawnU', unit: kind as UnitKey, n };
   return null;
 }
 
