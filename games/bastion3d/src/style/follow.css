@@ -1,0 +1,9 @@
+/* 跟随 badge: camera follows the selection. */
+#follow-badge {
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(112px + env(safe-area-inset-top, 0px));
+  padding: 2px 10px;
+  color: var(--gold);
+  pointer-events: none;
+}

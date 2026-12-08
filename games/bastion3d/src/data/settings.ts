@@ -65,7 +65,7 @@ export const KEY_SLOTS: readonly KeySlot[] = [
   { action: 'camRotLeft', n: 0, name: '镜头左转' },
   { action: 'camRotRight', n: 0, name: '镜头右转' },
   { action: 'home', n: 0, name: '跳到最近警报 / 回到指挥中心' },
-  { action: 'focusSelection', n: 0, name: '镜头对准选中' },
+  { action: 'focusSelection', n: 0, name: '镜头对准选中（Shift+ 或连按两下：持续跟随）' },
   { action: 'selectHero', n: 0, name: '选中英雄（连按镜头跳过去）' },
   { action: 'selectArmy', n: 0, name: '选中全部士兵' },
   { action: 'selectIdle', n: 0, name: '选中下一个闲置士兵' },

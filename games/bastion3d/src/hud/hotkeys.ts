@@ -66,7 +66,7 @@ export const cameraHelp = (): string =>
     '滚轮缩放',
     `${hotkey('camRotLeft')}/${hotkey('camRotRight')} 旋转`,
     `${hotkey('home')} 跳到最近警报（无则回指挥中心）`,
-    `${hotkey('focusSelection')} 镜头对准选中的单位`,
+    `${hotkey('focusSelection')} 镜头对准选中的单位（Shift+${hotkey('focusSelection')} 或连按两下：持续跟随，手动平移结束）`,
     `${keyLabel(BINDINGS, 'camRecall', 0)}–${keyLabel(BINDINGS, 'camRecall', 3)} 镜头书签（Shift+ 存储）`,
   ].join(' · ');
 

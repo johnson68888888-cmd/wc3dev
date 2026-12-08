@@ -3,6 +3,7 @@ import { type JSX, render } from 'preact';
 import { HUD } from '../data/view.ts';
 import { minimapInit, minimapUpdate } from '../minimap.ts';
 import { CommandCard } from './command-card.tsx';
+import { FollowBadge } from './follow-badge.tsx';
 import { GameMenu } from './game-menu.tsx';
 import { Hint } from './hint.tsx';
 import { MsgLog } from './msg-log.tsx';
@@ -28,6 +29,7 @@ function Hud(): JSX.Element {
       <WaveBanner />
       <Hint />
       <ReplayBar />
+      <FollowBadge />
       <div id="console" class="hud frame">
         <div class="mini-wrap well">
           <canvas id="mini" width={HUD.miniPx} height={HUD.miniPx} aria-label="小地图，点击移动视角，右键下令" />
