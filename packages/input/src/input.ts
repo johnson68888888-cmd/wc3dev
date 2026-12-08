@@ -1,5 +1,5 @@
 // DOM side: Pointer Events, keyboard and wheel on one element, routed through the action map to handlers.
-import { type Bindings, indexBindings, keyCodes } from './bindings.ts';
+import { type Bindings, indexBindings, type KeySlots, keyCodes, keySlots } from './bindings.ts';
 import { createRecognizer } from './gestures.ts';
 import { isForwarded, type LockOptions, lockActive, VirtualPointer } from './pointer-lock.ts';
 import {
@@ -70,10 +70,9 @@ class DomInput<A extends string> implements Input<A> {
   };
   private readonly gopts: GestureOptions;
   private byTrigger: ReturnType<typeof indexBindings>;
-  private codes: ReturnType<typeof keyCodes>;
+  private keys: KeySlots;
   private readonly hs: Record<string, ((g: Gesture) => void) | undefined> = {};
   private readonly rec: Recognizer;
-  private readonly keysDown = new Set<string>();
   private readonly kg = newGesture();
   private readonly ac = new AbortController();
   private lpTimer = 0;
@@ -90,7 +89,7 @@ class DomInput<A extends string> implements Input<A> {
     this.opts = opts;
     this.gopts = { ...GESTURE_DEFAULTS, ...opts };
     this.byTrigger = indexBindings(bindings);
-    this.codes = keyCodes(bindings);
+    this.keys = keySlots(keyCodes(bindings));
     this.rec = createRecognizer((g) => {
       const alt = g.alt ? this.byTrigger.get(altTrigger(g.trigger)) : undefined;
       for (const a of alt ?? this.byTrigger.get(g.trigger) ?? []) this.hs[a]?.(g);
@@ -102,7 +101,9 @@ class DomInput<A extends string> implements Input<A> {
   }
 
   held(action: A): boolean {
-    for (const c of this.codes.get(action) ?? []) if (this.keysDown.has(c)) return true;
+    const slots = this.keys.byAction.get(action);
+    if (!slots) return false;
+    for (let i = 0; i < slots.length; i++) if (this.keys.down[slots[i] as number]) return true;
     return false;
   }
   on(handlers: Handlers<A>): void {
@@ -110,8 +111,7 @@ class DomInput<A extends string> implements Input<A> {
   }
   rebind(bindings: Bindings): void {
     this.byTrigger = indexBindings(bindings);
-    this.codes = keyCodes(bindings);
-    this.keysDown.clear();
+    this.keys = keySlots(keyCodes(bindings));
   }
   get locked(): boolean {
     return this.vp?.locked ?? false;
@@ -220,20 +220,25 @@ class DomInput<A extends string> implements Input<A> {
 
   private bindKeys(): void {
     const on = { signal: this.ac.signal };
-    if (this.codes.size) {
+    if (this.keys.slot.size) {
       addEventListener('keydown', (e) => this.key(e), on);
-      addEventListener('keyup', (e) => this.keysDown.delete(e.code), on);
+      addEventListener('keyup', (e) => this.setKey(e.code, 0), on);
     }
     const blur = (): void => {
-      this.keysDown.clear();
+      this.keys.down.fill(0);
       for (let b = 0; b < 3; b++) this.rec.cancel(MOUSE_ID(b));
     };
     addEventListener('blur', blur, on);
   }
 
+  private setKey(code: string, v: 0 | 1): void {
+    const s = this.keys.slot.get(code);
+    if (s !== undefined) this.keys.down[s] = v;
+  }
+
   private key(e: KeyboardEvent): void {
     if (isEditable(e.target)) return;
-    this.keysDown.add(e.code);
+    this.setKey(e.code, 1);
     if (e.repeat || e.altKey) return;
     // Tab and Enter keep their native job (focus move, button activation) on a focused control.
     if ((e.code === 'Tab' || e.code === 'Enter') && e.target !== this.el && e.target !== document.body) return;

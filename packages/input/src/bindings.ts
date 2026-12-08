@@ -17,13 +17,37 @@ export function indexBindings(bindings: Bindings): Map<Trigger, string[]> {
 }
 
 /** action -> KeyboardEvent.code values, for `held()` (Ctrl+ keys are presses only, never held). */
-export function keyCodes(bindings: Bindings): Map<string, string[]> {
-  const out = new Map<string, string[]>();
+export function keyCodes(bindings: Bindings): Map<string, readonly string[]> {
+  const out = new Map<string, readonly string[]>();
   for (const [action, triggers] of Object.entries(bindings)) {
     const codes = triggers.filter((t) => t.startsWith('key:') && !t.startsWith('key:Ctrl+')).map((t) => t.slice(4));
-    if (codes.length) out.set(action, codes);
+    if (codes.length) out.set(action, Object.freeze(codes));
   }
   return out;
+}
+
+/** Bound key codes numbered densely, so pressed state is a Uint8Array and held() never hashes a code string. */
+export interface KeySlots {
+  /** KeyboardEvent.code -> slot (event path only). */
+  readonly slot: ReadonlyMap<string, number>;
+  /** action -> slots of its codes. */
+  readonly byAction: ReadonlyMap<string, readonly number[]>;
+  /** Pressed flag per slot. */
+  readonly down: Uint8Array;
+}
+
+export function keySlots(codes: ReadonlyMap<string, readonly string[]>): KeySlots {
+  const slot = new Map<string, number>();
+  const byAction = new Map<string, readonly number[]>();
+  for (const [action, list] of codes) {
+    const slots = list.map((c) => {
+      const n = slot.get(c) ?? slot.size;
+      slot.set(c, n);
+      return n;
+    });
+    byAction.set(action, Object.freeze(slots));
+  }
+  return { slot, byAction, down: new Uint8Array(slot.size) };
 }
 
 const KEY_NAMES: Readonly<Record<string, string>> = {

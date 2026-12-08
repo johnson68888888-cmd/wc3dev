@@ -174,6 +174,33 @@ describe('createInput keys and wheel', () => {
   });
 });
 
+describe('held() hot path', () => {
+  it('rebind clears pressed keys', () => {
+    win.dispatchEvent(key('keydown', 'KeyW'));
+    input.rebind(BINDINGS);
+    expect(input.held('up')).toBe(false);
+  });
+
+  it('1e6 held() calls (bound, unbound, pressed) do not allocate', () => {
+    win.dispatchEvent(key('keydown', 'KeyW'));
+    const run = (n: number): number => {
+      let hits = 0;
+      for (let i = 0; i < n; i++) {
+        if (input.held('up')) hits++;
+        if (input.held('pan')) hits++;
+        if (input.held('cancel')) hits++;
+      }
+      return hits;
+    };
+    run(100_000);
+    globalThis.gc?.();
+    const before = process.memoryUsage().heapUsed;
+    expect(run(1_000_000)).toBe(1_000_000);
+    const delta = process.memoryUsage().heapUsed - before;
+    expect(Math.abs(delta)).toBeLessThan(100_000);
+  });
+});
+
 describe('createInput rebinding', () => {
   it('rebind moves a key to another action; handlers stay', () => {
     input.rebind({ ...BINDINGS, cancel: ['key:KeyQ'], up: ['key:Escape'] });
