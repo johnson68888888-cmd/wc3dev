@@ -58,7 +58,7 @@ The siege rows vary by up to ± 8 calls between runs (zombies move between softw
 (`sites › …`, same setup, own page): opening 87 → + 10 house sites 96 → + 10 tower sites 100 calls, nothing
 compiled; sites are instanced per model kind and part with a per-instance cut height (`cutModel`).
 
-Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.90 ms per 20 Hz step (zombie separation ≈ 55 %);
+Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.75 ms per 20 Hz step (zombie separation ≈ 45 %);
 flow rebuild ≈ 1.6 ms. Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails
 above it, medians, × the runner's `machineScale()`).
 Allocation: a siege step with 3000 zombies allocates ≈ 6 KB (`npm run alloc:sim`); with 30 soldiers and a hero with
