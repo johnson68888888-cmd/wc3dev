@@ -112,7 +112,7 @@ Logs: `cards/logs/W-029/*.log`.
   content-driven (sim frozen = flat; fast-forward reproduces it). Fix: `If(d < R)` early-out in
   `packages/render/src/cracks.ts` (outside R the mask is 0, output unchanged): 59.5 ms with live slots = cleared.
   Remaining growth was zombies walking closer (770/778-tri LOD classes 0 → ~300 each) and point lights over more
-  covered pixels (late +3 ms); `CROWD_LOD` tightened 34/70/120 → 30/40/60 m (late scene pass −10 ms at ff25).
+  covered pixels (late +3 ms); `CROWD_LOD` tightened 34/70/120 → 26/34/50 m (late scene pass −10 ms at ff25; 30/40/60 gave live ratio 1.16).
   Before/after live scene-pass series: `cards/logs/W-040/live2-*.log`. MSAA is the largest remaining single switch but samples are
   fixed at pass creation (WebGPU: 1 or 4), so a per-step switch needs a second pass variant; not done.
 
