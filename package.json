@@ -14,6 +14,7 @@
     "test": "vitest run",
     "bench": "vitest bench --run --config vitest.bench.config.ts --reporter=verbose",
     "e2e": "playwright test",
+    "codemap": "node scripts/codemap.ts",
     "new-game": "node scripts/new-game.ts",
     "alloc": "node scripts/alloc.ts",
     "gpu-perf": "node scripts/gpu-perf.ts",

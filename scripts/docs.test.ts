@@ -1,17 +1,17 @@
-// Repository rules from CLAUDE.md and docs/rules: purpose line atop every source file, CODEMAP lists them all,
-// short package READMEs, docs name only files that exist, the stack table's versions are the installed ones,
+// Repository rules from CLAUDE.md and docs/rules: purpose line atop every source file (the generated CODEMAP lists
+// them), short package READMEs, docs name only files that exist, the stack table's versions are the installed ones,
 // performance.md budgets are the e2e and bench constants, source and Markdown lines fit in 120 characters, CLAUDE.md
 // names every package and game, README every package and npm script.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { codemap, purpose, sourceFiles } from './codemap.ts';
 
 const SOURCE = /\.(ts|tsx|mjs|js|css)$/;
 // untracked files too: a new file must be listed before it is committed
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
   .split('\n')
   .filter((f) => SOURCE.test(f) && !f.startsWith('dist/') && existsSync(f));
-const codemap = readFileSync('docs/CODEMAP.md', 'utf8');
 const markdown = execFileSync('git', ['ls-files', '*.md'], { encoding: 'utf8' }).split('\n').filter(Boolean);
 
 test('every source file starts with a one-line purpose comment', () => {
@@ -19,10 +19,10 @@ test('every source file starts with a one-line purpose comment', () => {
   expect(bare).toEqual([]);
 });
 
-test('docs/CODEMAP.md lists every source file and only files that exist', () => {
-  expect(files.filter((f) => !codemap.includes(`\`${f}\``))).toEqual([]);
-  const listed = [...codemap.matchAll(/`((?:packages|games|scripts)\/[^`\s*]+\.\w+)`/g)].map((m) => m[1]);
-  expect(listed.filter((f) => !existsSync(f))).toEqual([]);
+test('the generated code map lists every source file with its purpose', () => {
+  const map = codemap(sourceFiles(), (f) => readFileSync(f, 'utf8'));
+  expect(files.filter((f) => !map.includes(`\`${f}\``))).toEqual([]);
+  expect(files.filter((f) => !purpose(readFileSync(f, 'utf8')))).toEqual([]);
 });
 
 /** Value (non-type) names an entry file re-exports: `export { a, type B, c as d }` -> a, d. */
@@ -49,7 +49,7 @@ test('package READMEs stay within 40 lines and name every exported value', () =>
 });
 
 test('lines fit in 120 characters (Biome wraps code, not comments, strings or Markdown)', () => {
-  // CODEMAP is one line per file and a table row is one line
+  // the generated CODEMAP has one line per file
   const docs = markdown.filter((d) => d !== 'docs/CODEMAP.md');
   const long = [...files, ...docs].flatMap((f) =>
     readFileSync(f, 'utf8')
