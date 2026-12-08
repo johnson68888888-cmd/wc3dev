@@ -52,6 +52,26 @@ test('a wall cell blocks the move', () => {
   expect(Z.z[i]).toBe(Z0);
 });
 
+test('a one-cell wall crossed by the shove (not its end cell) leaves the zombie before it', () => {
+  const k = KNOCK as { dist: number };
+  const dist0 = k.dist;
+  k.dist = 4;
+  try {
+    const i = spawn(ZTYPE.walker, 0.8, 0);
+    const x0 = Z.x[i];
+    gBlock[cellIdx(X0 + 1.5, Z0)] = CELL.cliff;
+    blast();
+    expect(Z.x[i]).toBe(x0);
+    knockShove(0.8, 0, 0.8, R, ZT[ZTYPE.walker].rad);
+    expect(x0 + SHOVE.x).toBeGreaterThan(X0 + 2);
+    gBlock[cellIdx(X0 + 1.5, Z0)] = CELL.free;
+    blast();
+    expect(Z.x[i]).toBeCloseTo(x0 + SHOVE.x, 6);
+  } finally {
+    k.dist = dist0;
+  }
+});
+
 test('the boss and fat zombies are not moved', () => {
   const boss = spawn(ZTYPE.boss, 0, 1);
   const fat = spawn(ZTYPE.fat, 1, 0);
