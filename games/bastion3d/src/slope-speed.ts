@@ -54,7 +54,7 @@ export function zombieSlope(i: number, u: Float64Array): void {
 }
 
 /** Speed factor from hp: WOUNDED.spd below WOUNDED.below of max hp, else 1; the hero is exempt. */
-const woundedSpeed = (s: Soldier): number => (s.def.hero || s.hp >= WOUNDED.below * s.def.hp ? 1 : WOUNDED.spd);
+export const woundedSpeed = (s: Soldier): number => (s.def.hero || s.hp >= WOUNDED.below * s.def.hp ? 1 : WOUNDED.spd);
 
 /** Walking speed of soldier s toward the unit vector (ux, uz): its type's speed, weather, cold, wounds and slope. */
 export const soldierSpeed = (s: Soldier, ux: number, uz: number): number =>

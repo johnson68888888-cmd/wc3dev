@@ -6,16 +6,21 @@ import { SMOKE_CHOKE } from './data/smoke-choke.ts';
 import { G } from './game-state.ts';
 import { cellIdx } from './grid.ts';
 import { gSmoke } from './smoke.ts';
-import { SOL, uDamage } from './units.ts';
+import { SOL, type Soldier, uDamage } from './units.ts';
 
 const HIT = SMOKE_CHOKE.dps * SMOKE_SIM.tick;
+
+/** Whether soldier s coughs: alive, not the hero, on a smoke cell. */
+export function choking(s: Soldier): boolean {
+  if (!s.alive || s.def.hero) return false;
+  const c = cellIdx(s.x, s.z);
+  return c >= 0 && gSmoke[c] === 1;
+}
 
 /** Per step (after smokeStep): on a smoke tick, hurts every alive soldier on a smoke cell. */
 export function smokeChokeStep(dt: number): void {
   if (!crossed(G.time, dt, SMOKE_SIM.tick)) return;
   for (const s of SOL) {
-    if (!s.alive || s.def.hero) continue;
-    const c = cellIdx(s.x, s.z);
-    if (c >= 0 && gSmoke[c] === 1) uDamage(s, HIT, SMOKE_CHOKE.atk);
+    if (choking(s)) uDamage(s, HIT, SMOKE_CHOKE.atk);
   }
 }
