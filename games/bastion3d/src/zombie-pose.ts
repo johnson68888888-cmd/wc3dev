@@ -3,7 +3,6 @@ import type { CrowdAnim, PoseAngles } from '@wc3dev/figure';
 import { clamp, cos, float, fract, If, max, mix, sin, smoothstep, step } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 import { ANIM } from './anim-mode.ts';
-import { CORPSE_SINK } from './data/view.ts';
 import {
   RUNNER_RUN,
   RUNNER_UPPER,
@@ -14,6 +13,7 @@ import {
   ZOMBIE_SWIPE,
   ZOMBIE_WALK,
 } from './data/zombie-pose.ts';
+import { deathFall, type FallKey } from './death-fall.ts';
 import { gaitBob, gaitKnee, gaitLeg } from './gait.ts';
 import { GU } from './uniforms.ts';
 
@@ -102,26 +102,10 @@ function swipe(A: PoseAngles, atk: F, mt: F, vr: F): void {
   A.kneeR.assign(W.knee);
 }
 
-/** Death: knees buckle, then the body tips backward or face down (picked per zombie from vr); the corpse sinks. */
+/** Death fall, backward or face down (picked per zombie from vr). */
 function fall(A: PoseAngles, mt: F, vr: F): void {
-  const D = ZOMBIE_FALL;
-  const fwd = step(0.5, fract(vr.mul(7)));
-  const b = smoothstep(0, D.buckleT, mt);
-  const t = smoothstep(D.tipStart, D.tipEnd, mt);
-  A.fall.assign(t.mul(t).mul(mix(-D.tip, D.tip, fwd)));
-  A.kneeL.assign(b.mul(D.knee));
-  A.kneeR.assign(b.mul(D.knee * 0.8));
-  A.legL.assign(b.mul(D.knee * -0.4));
-  A.legR.assign(b.mul(D.knee * -0.3));
-  A.hipY.assign(b.mul(D.hipY).mul(t.oneMinus()));
-  A.lean.assign(b.mul(D.lean).mul(t.oneMinus()));
-  const arm = t.mul(mix(D.armBack, D.armFwd, fwd));
-  A.armL.assign(arm);
-  A.armR.assign(arm.mul(0.85));
-  A.elbowL.assign(t.mul(D.elbow));
-  A.elbowR.assign(t.mul(D.elbow * 1.2));
-  A.headX.assign(t.mul(mix(D.headBack, D.headFwd, fwd)));
-  A.sink.assign(max(mt.sub(CORPSE_SINK.after), 0).mul(CORPSE_SINK.crowd));
+  const P = deathFall(mt, step(0.5, fract(vr.mul(7))), ZOMBIE_FALL);
+  for (const k of Object.keys(P) as FallKey[]) A[k].assign(P[k]);
 }
 
 function idle(A: PoseAngles, vr: F): void {
