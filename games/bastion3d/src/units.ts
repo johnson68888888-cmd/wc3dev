@@ -155,6 +155,14 @@ export function popUsed(): number {
   return n;
 }
 
+/** Soldiers that cost upkeep: living ones plus those in a garrison; the hero is free. */
+export function armySize(): number {
+  let n = 0;
+  for (const s of SOL) if (s.alive && !s.dying && !s.def.hero) n++;
+  for (const b of BLD) if (b.alive) n += b.garN;
+  return n;
+}
+
 /** Share of damage that armor lets through (WC3: 1 / (1 + armor × ARMOR_K)). */
 export const armorTake = (d: Pick<UnitDef, 'armor'>): number => 1 / (1 + (d.armor ?? 0) * ARMOR_K);
 

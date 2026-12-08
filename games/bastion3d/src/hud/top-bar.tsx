@@ -4,10 +4,11 @@ import { BLD } from '../buildings.ts';
 import { ECO_TICK, WAVE_DEF, WAVES } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
 import { GAME_SPEEDS } from '../data/settings.ts';
+import { upkeepFactor } from '../data/upkeep.ts';
 import { G } from '../game-state.ts';
 import { IN_COUNT, RS, RUN } from '../run-stats.ts';
 import { Snd } from '../sound.ts';
-import { popUsed } from '../units.ts';
+import { armySize, popUsed } from '../units.ts';
 import { ZS } from '../zombies.ts';
 import { focusGame, setSpeed, toggleSound } from './actions.ts';
 import { resFlash } from './deny.ts';
@@ -37,9 +38,10 @@ function incomeTip(res: 'gold' | 'wood'): string[] {
     gold: b.def.ig || 0,
     wood: (b.def.iw || 0) + (b.def.key === 'saw' ? b.woodRate : 0),
   }));
+  const army = armySize();
   const at = res === 'gold' ? RS.goldBy : RS.woodBy;
   return [
-    ...incomeLines(breakdown(sources, ECO_TICK), res, incomeLog.last()),
+    ...incomeLines(breakdown(sources, ECO_TICK), res, incomeLog.last(), { size: army, factor: upkeepFactor(army) }),
     ...earnedLines(res, RUN.subarray(at, at + IN_COUNT)),
   ];
 }
