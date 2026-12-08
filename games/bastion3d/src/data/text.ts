@@ -17,6 +17,7 @@ export const REASON = {
   garrisonEmpty: '没有驻守士兵',
   noSoldier: '没有士兵',
   targetGone: '目标已消失',
+  targetHidden: '目标不可见',
   noWaves: '没有更多尸潮',
   noSlot: '没有这一格',
   noHero: '没有英雄',
