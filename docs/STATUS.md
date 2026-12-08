@@ -119,6 +119,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   bleed (`curseStep`); no sale / drop / salvage; Shift+click at a shop purifies (`purify` command).
   Growth gear (`data/growth.ts`): the blood blade from chiefs / mid bosses counts hero kills (`Gear.grow`, fed in
   `heroKill`), +1 attack per 100 up to 15, then awakens (lifesteal on hero shots, `heroSteal`); two carried at most.
+  Hero artifact (`artifact.ts`, `data/artifact.ts`): 晨星之弓 crafted at the altar (`craft` command, hero level 6,
+  essence + gold, `Gear.art`); pierce becomes chain lightning (`arc` in `legend.ts`), dawn stuns longer.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

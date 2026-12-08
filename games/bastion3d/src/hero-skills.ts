@@ -1,6 +1,7 @@
 // Hero skills (data/skills.ts): skill points, learning, talents, casting, cooldowns, flare patches and the aura.
 import { hypot } from '@wc3dev/core';
 import { healable } from './curses.ts';
+import { MORNINGSTAR } from './data/artifact.ts';
 import { LEGEND } from './data/legend.ts';
 import {
   type DmgSkill,
@@ -15,7 +16,7 @@ import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { heroRefresh, heroUnit, pickedTalents } from './hero.ts';
-import { heroHit, legendOn } from './legend.ts';
+import { arc, artOn, heroHit, legendOn } from './legend.ts';
 import { SOL, type Soldier } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 
@@ -103,7 +104,8 @@ const cast = (key: SkillKey, x: number, z: number, lv: number): void =>
   EV.emit(E.heroCast, x, 0, z, lv, SKILL_KEYS.indexOf(key));
 
 // line / area query scratch: module-level visitors, no closure per cast
-const line = { x: 0, z: 0, dx: 0, dz: 0, len: 0, w: 0, dmg: 0 };
+// first: only note the nearest zombie on the line (best, bestT) instead of hitting each
+const line = { x: 0, z: 0, dx: 0, dz: 0, len: 0, w: 0, dmg: 0, first: false, best: -1, bestT: 0 };
 function lineVisit(i: number): void {
   if (Z.state[i] === ZSTATE.dying) return;
   const rx = Z.x[i] - line.x;
@@ -112,12 +114,19 @@ function lineVisit(i: number): void {
   const off = Math.abs(rx * line.dz - rz * line.dx);
   const rad = ZT[Z.type[i]].rad;
   if (t < -rad || t > line.len + rad || off > line.w + rad) return;
-  heroHit(i, line.dmg);
+  if (!line.first) heroHit(i, line.dmg);
+  else if (line.best < 0 || t < line.bestT) {
+    line.best = i;
+    line.bestT = t;
+  }
 }
 
-/** One pierce arrow from s at yaw `a`, dealing dmg to every zombie whose body touches its line. */
+/** One pierce arrow from s at yaw `a`, dealing dmg to every zombie whose body touches its line; with the artifact,
+ *  chain lightning from the first zombie on the line instead. */
 function arrow(s: Soldier, a: number, dmg: number): void {
   const P = SKILL.pierce;
+  line.first = artOn();
+  line.best = -1;
   line.dx = Math.sin(a);
   line.dz = Math.cos(a);
   line.x = s.x;
@@ -127,6 +136,11 @@ function arrow(s: Soldier, a: number, dmg: number): void {
   line.dmg = dmg;
   const h = P.len / 2;
   zEach(s.x + line.dx * h, s.z + line.dz * h, h + P.width + MAX_RAD, lineVisit);
+  if (line.best < 0) return;
+  const M = MORNINGSTAR;
+  const i = line.best;
+  arc(i, M.jumps, M.r, dmg * M.dmg);
+  heroHit(i, dmg * M.dmg);
 }
 
 /** Pierce: an arrow from the hero toward (x, z); a split quiver adds one to each side, weaker. */
@@ -175,7 +189,7 @@ function heroArea(x: number, z: number, r: number, dmg: number, stun: number, sl
 /** Dawn: damage and stun around the hero, heal the soldiers there. */
 function dawn(s: Soldier, lv: number): void {
   const D = SKILL.dawn;
-  heroArea(s.x, s.z, D.r, D.dmg[lv - 1] * amp('dawn'), D.stun, 0);
+  heroArea(s.x, s.z, D.r, D.dmg[lv - 1] * amp('dawn'), D.stun + (artOn() ? MORNINGSTAR.stun : 0), 0);
   if (legendOn('dawnplate')) G.hero.ward = LEGEND.dawnplate.ward;
   for (const o of SOL) {
     if (o.alive && healable(o) && hypot(o.x - s.x, o.z - s.z) <= D.r) o.hp = Math.min(o.def.hp, o.hp + D.heal[lv - 1]);

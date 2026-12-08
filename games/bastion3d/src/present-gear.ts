@@ -70,6 +70,14 @@ const socketed: OnEvent = (x, y, z, _v, k) => {
   msg(k < 0 ? '取下了魂石' : `镶嵌了${stoneName(k)}`);
 };
 
+/** Gear in inventory slot `slot` became something great: the orange banner, a flash and a message. */
+function ceremony(x: number, y: number, z: number, slot: number, text: string): void {
+  play(EVENT_FX.forgeUp, x, y, z);
+  const g = G.hero.items[slot];
+  if (typeof g === 'object' && g) lootBanner.value = { id: bannerId++, name: gearName(g), look: 'q4', flash: true };
+  msg(text, 'good');
+}
+
 /** Handlers by event kind, merged into present.ts's table. */
 export const GEAR_ON: readonly [number, OnEvent][] = [
   [E.chain, chain],
@@ -79,15 +87,8 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
   [E.gearReroll, reroll],
   [E.stoneGot, stoneGot],
   [E.socketed, socketed],
-  [
-    E.awakened,
-    (x, y, z, _v, slot) => {
-      play(EVENT_FX.forgeUp, x, y, z);
-      const g = G.hero.items[slot];
-      if (typeof g === 'object' && g) lootBanner.value = { id: bannerId++, name: gearName(g), look: 'q4', flash: true };
-      msg('成长装备觉醒了！', 'good');
-    },
-  ],
+  [E.awakened, (x, y, z, _v, slot) => ceremony(x, y, z, slot, '成长装备觉醒了！')],
+  [E.artMade, (x, y, z, _v, slot) => ceremony(x, y, z, slot, '神器合成完成！')],
   [
     E.purified,
     (x, y, z) => {
