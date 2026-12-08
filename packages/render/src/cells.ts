@@ -1,10 +1,11 @@
 // Instances split into spatial cells: each cell is frustum-culled on its own (main and shadow passes) and picks a LOD.
 import {
   Box3,
-  type BufferGeometry,
+  BufferGeometry,
   type Color,
   type Frustum,
   Group,
+  InstancedBufferAttribute,
   InstancedMesh,
   type Material,
   type Matrix4,
@@ -25,6 +26,9 @@ export interface CellLevel {
   /** Used while the eye is nearer than this to the cell's instance rectangle, m. The last level is used beyond. */
   until: number;
   castShadow?: boolean;
+  /** Fraction of each cell's instances drawn, from the first one (list instances in random order: any prefix is an
+   *  even thinning). Default 1. */
+  share?: number;
 }
 
 export interface CellOpts {
@@ -36,6 +40,8 @@ export interface CellOpts {
   layer?: number;
   /** Variant of each instance, for parts drawn for one variant only (e.g. detailed variants, one shared far part). */
   variants?: readonly number[];
+  /** Extra per-instance vertex attributes for custom materials: `data` holds `size` numbers per instance id. */
+  attributes?: Readonly<Record<string, { size: number; data: ArrayLike<number> }>>;
 }
 
 /** Meshes of the hidden state (shown = -1); shared so update() allocates nothing. */
@@ -71,6 +77,8 @@ export class InstanceCells {
   private readonly cells: Cell[] = [];
 
   private readonly levels: readonly CellLevel[];
+  private thin = 1;
+  private readonly extra: InstancedBufferAttribute[] = [];
 
   constructor(
     levels: readonly CellLevel[],
@@ -108,12 +116,25 @@ export class InstanceCells {
     }
   }
 
+  private apply(ms: readonly InstancedMesh[], k: number): void {
+    const f = (this.levels[k].share ?? 1) * this.thin;
+    for (const m of ms) m.count = Math.round(m.instanceMatrix.count * f);
+  }
+
+  /** Scales every level's share (0..1, e.g. a quality setting). */
+  setThin(t: number): void {
+    this.thin = t;
+    for (const c of this.cells) for (let k = 0; k < c.meshes.length; k++) this.apply(c.meshes[k], k);
+  }
+
   /** Takes the cells out of the scene and frees their instance buffers; shared geometry and materials stay. */
   dispose(): void {
     this.group.removeFromParent();
     for (const m of this.group.children as InstancedMesh[]) m.dispose();
     this.group.clear();
     this.cells.length = 0;
+    for (const a of this.extra) a.dispose();
+    this.extra.length = 0;
   }
 
   private level(c: Cell, eye: Eye, lod: number): number {
@@ -129,14 +150,19 @@ export class InstanceCells {
   private build(ids: number[], matrices: readonly Matrix4[], colors: readonly Color[] | null, o: CellOpts): Cell {
     const box = this.bounds(ids, matrices);
     const sphere = box.getBoundingSphere(new Sphere());
+    const extra = o.attributes ? this.attributesOf(ids, o.attributes) : null;
+    let shared: InstancedMesh | null = null;
     const mesh = (p: CellPart, lv: CellLevel, shown: boolean): InstancedMesh[] => {
       const own = p.variant === undefined ? ids : ids.filter((id) => o.variants?.[id] === p.variant);
       if (own.length === 0) return [];
-      const im = new InstancedMesh(p.geo, p.mat, own.length);
-      own.forEach((id, i) => {
-        im.setMatrixAt(i, matrices[id]);
-        if (colors) im.setColorAt(i, colors[id]);
-      });
+      const im = new InstancedMesh(extra ? withAttributes(p.geo, extra) : p.geo, p.mat, own.length);
+      const whole = own.length === ids.length;
+      if (shared && whole) {
+        // every level of a cell draws the same instances: one matrix / colour buffer
+        im.instanceMatrix = shared.instanceMatrix;
+        im.instanceColor = shared.instanceColor;
+      } else fill(im, own, matrices, colors);
+      if (whole) shared ??= im;
       im.receiveShadow = o.receiveShadow ?? false;
       im.castShadow = lv.castShadow ?? false;
       im.visible = shown;
@@ -147,11 +173,28 @@ export class InstanceCells {
       return [im];
     };
     const meshes = this.levels.map((lv, k) => lv.parts.flatMap((p) => mesh(p, lv, k === 0)));
+    for (let k = 0; k < meshes.length; k++) this.apply(meshes[k], k);
     const xs = ids.map((id) => matrices[id].elements[12]);
     const zs = ids.map((id) => matrices[id].elements[14]);
     const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
     const rect = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
     return { ...rect, y: (box.min.y + box.max.y) / 2, box, meshes, shown: 0 };
+  }
+
+  private attributesOf(
+    ids: readonly number[],
+    attrs: NonNullable<CellOpts['attributes']>,
+  ): Record<string, InstancedBufferAttribute> {
+    const out: Record<string, InstancedBufferAttribute> = {};
+    for (const [name, { size, data }] of Object.entries(attrs)) {
+      const a = new InstancedBufferAttribute(new Float32Array(ids.length * size), size);
+      ids.forEach((id, i) => {
+        for (let k = 0; k < size; k++) a.array[i * size + k] = data[id * size + k];
+      });
+      out[name] = a;
+      this.extra.push(a);
+    }
+    return out;
   }
 
   private bounds(ids: number[], matrices: readonly Matrix4[]): Box3 {
@@ -163,6 +206,27 @@ export class InstanceCells {
       }
     return instancesBox(part, ids, matrices);
   }
+}
+
+function fill(
+  im: InstancedMesh,
+  own: readonly number[],
+  matrices: readonly Matrix4[],
+  colors: readonly Color[] | null,
+): void {
+  own.forEach((id, i) => {
+    im.setMatrixAt(i, matrices[id]);
+    if (colors) im.setColorAt(i, colors[id]);
+  });
+}
+
+/** `geo`'s attributes and index plus the per-instance `extra` attributes, as a geometry of its own. */
+function withAttributes(geo: BufferGeometry, extra: Record<string, InstancedBufferAttribute>): BufferGeometry {
+  const g = new BufferGeometry();
+  for (const [name, a] of Object.entries(geo.attributes)) g.setAttribute(name, a);
+  for (const [name, a] of Object.entries(extra)) g.setAttribute(name, a);
+  g.setIndex(geo.index);
+  return g;
 }
 
 /** World box of `part` placed by each of `matrices[ids]`: Box3.applyMatrix4 per instance without its 8 corners. */

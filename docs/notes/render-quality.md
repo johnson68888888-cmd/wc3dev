@@ -12,9 +12,9 @@ full detail (`scale.pin(0)`) for the siege and horde steps:
 
 | Scenario | Full detail | Cheapest step | Desktop budget | Phone budget |
 |---|---|---|---|---|
-| Opening view | 87 calls, 3.42 M tris | 73 calls, 1.65 M tris | 300 / 10 M | 150 / 3 M |
-| + 60 buildings, 30 soldiers, 300 zombies, boss | 129 calls, 4.51 M tris | 110 calls, 2.58 M tris | | |
-| + 3200 zombies (≈ 3500) | 136 calls, 4.94 M tris | 115 calls, 2.83 M tris | | |
+| Opening view | 93 calls, 3.30 M tris | 79 calls, 1.57 M tris | 300 / 10 M | 150 / 3 M |
+| + 60 buildings, 30 soldiers, 300 zombies, boss | 129 calls, 4.51 M tris (before grass cells) | 121 calls, 2.46 M tris | | |
+| + 3200 zombies (≈ 3500) | 136 calls, 4.94 M tris (before grass cells) | 126 calls, 2.54 M tris | | |
 
 - Desktop has ≈ 2× headroom on both axes. The phone step is the binding constraint: 94 % of its triangles and
   77 % of its draw calls in the horde. Any quality item that adds triangles must stay off on the cheapest step.
@@ -78,7 +78,7 @@ Availability checked in `node_modules/three` (0.187.0). "In use" = found in the 
 | Lever | State | Assessment |
 |---|---|---|
 | Instancing / batching | InstancedMesh everywhere; ModelInstances for buildings; W-006 (待开) moves sites to it | Draw calls are not the limit (136 / 300 desktop). BatchedMesh works in 0.187 WebGPU but buys nothing over the current instancing. |
-| Grass culling | one mesh, no culling | Put tufts in InstanceCells (40 m cells) with per-cell thinning by distance: off-screen tufts stop costing vertices and the tris counter (est. −40..70 % of grass tris, +≈ 6–10 draws). Low risk. |
+| Grass culling | InstanceCells (`GRASS.cell` 40 m): per-cell frustum cull, share of tufts by distance (`GRASS.levels`), `detail.grass` thins all | Done: opening view −0.12 M tris, +6 draws. |
 | Shadow casters | walls / rocks full geometry under one bounding sphere; debris casts | Debris shadows are invisible at RTS distance: drop. Rocks into cells; walls with a merged proxy like buildings. Small gain, low risk. |
 | GPU-driven crowds | CPU culls, buckets LOD and fills 16 floats per zombie; no compute in the repo | Upload the zombie SoA once, cull + LOD-bucket in a compute pass, draw indirect: CPU per frame → ≈ 0. But e2e runs the WebGL 2 backend (SwiftShader), which has no compute shaders or indirect draws; three emulates compute there only partly. A WebGPU-only path is one no test runs (rejected before for `compileAsync`, `docs/notes/three.md`). Spike first. |
 | CPU crowd fill | 2–3 `groundY` per visible zombie | One `groundY` per zombie shared by the crowd, blob and bar: trivial. |
@@ -93,7 +93,6 @@ Availability checked in `node_modules/three` (0.187.0). "In use" = found in the 
 |---|---|---|---|---|---|
 | 1 | Shadow texel snapping | no shimmer when panning | 0 | low | `packages/render/src/stage.ts`, `packages/render/src/math.ts` |
 | 2 | Night-sky IBL instead of RoomEnvironment | correct speculars, metal, wet looks | load-time bake, 0 per frame | low | `stage.ts`, `sky.ts`, game data `envIntensity` |
-| 3 | Grass in cells | none (perf, frees tris for #5 / #6) | −tris, +6–10 draws | low | `games/bastion3d/src/grass.ts` |
 | 4 | Height fog | depth, mood, horizon blend | ALU only | low | `stage.ts`, `games/bastion3d/src/data/weather.ts` |
 | 5 | GTAO on DETAIL 0, post toggles per DETAIL | contact depth everywhere | 1–2 ms iGPU, 0 draws | medium | `post.ts`, `games/bastion3d/src/render.ts`, `data/view.ts` |
 | 6 | 4th crowd LOD | none (phone tris headroom) | −0.5..1 M tris horde | medium | figure `prims.ts`, `crowd-models.ts`, `zombie-view.ts` |

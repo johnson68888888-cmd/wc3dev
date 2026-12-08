@@ -87,6 +87,14 @@ export const GRASS = {
   cardW: 0.75,
   cardH: 0.55,
   trample: [0.25, 0.55],
+  /** Cell edge, m: each cell is culled on its own. */
+  cell: 40,
+  /** Per cell, by eye distance to it: tufts drawn (share of the cell's tufts) until the distance, m. */
+  levels: [
+    { until: 50, share: 1 },
+    { until: 90, share: 0.5 },
+    { until: 1e9, share: 0.25 },
+  ],
 } as const;
 
 /** Splat map layout, m. `n` roads leave the camp at `angle` + k × 90° (rad), winding ± `wobble` m with spatial

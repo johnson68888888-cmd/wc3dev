@@ -19,6 +19,7 @@ import { NO_DRAW, SHOWCASE, TEST } from './env.ts';
 import { stepFx } from './fx.ts';
 import { applyDetail, camera, post, renderer, scale, scene } from './render.ts';
 import './ground.ts';
+import { grassView } from './grass.ts';
 import { treesView } from './trees.ts';
 import './grass.ts';
 import { boss, bossView } from './boss-view.ts';
@@ -106,6 +107,7 @@ function renderFrame(rdt: number): void {
   camera.updateMatrixWorld();
   frustumUpdate();
   treesView();
+  grassView();
   placeUpdate();
   territoryFade(rdt);
   hpBegin();
