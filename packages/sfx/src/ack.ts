@@ -1,4 +1,5 @@
 // Unit acknowledgement voice: a few short pitched blips, one voice description per unit kind (data lives in the game).
+import type { Track } from './voices.ts';
 
 /** One kind's voice: first blip pitch (Hz) and its glide factor, blip count and length, timbre, brightness. */
 export interface AckVoice {
@@ -19,14 +20,10 @@ export type AckKind = 'select' | 'order';
 const ORDER = { pitch: 1.25, len: 0.7 } as const;
 const PEAK = 0.22;
 
-/** Schedules the blips from `t` into `out`; every blip steps up a little (a rising greeting). */
-export function playAck(c: AudioContext, out: AudioNode, t: number, v: AckVoice, kind: AckKind): void {
+/** Schedules the blips from `t` into `out` (the voice's shared low-pass at `v.cut`); every blip steps up a little. */
+export function playAck(c: AudioContext, out: AudioNode, t: number, v: AckVoice, kind: AckKind, track: Track): void {
   const order = kind === 'order';
   const len = v.len * (order ? ORDER.len : 1);
-  const lp = c.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.value = v.cut;
-  lp.connect(out);
   for (let i = 0; i < v.blips; i++) {
     const t0 = t + i * len * 1.15;
     const f = v.hz * (order ? ORDER.pitch : 1) * 1.12 ** i;
@@ -38,7 +35,8 @@ export function playAck(c: AudioContext, out: AudioNode, t: number, v: AckVoice,
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(PEAK, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
-    o.connect(g).connect(lp);
+    o.connect(g).connect(out);
+    track(o);
     o.start(t0);
     o.stop(t0 + len + 0.02);
   }
