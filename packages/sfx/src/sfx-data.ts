@@ -18,7 +18,10 @@ export const ROAR_VOICES: readonly (readonly [number, Wave])[] = [
 
 /** Most one-shot sources alive at once; a sound is refused when it would pass its priority tier's share of this. */
 export const VOICE_CAP = 64;
-/** Share of the cap each priority tier may fill: 0 ambient chatter (groan, twang, thump, ack, deny), 1 alert, 2 crash / slam / horn / roar. */
+/**
+ * Share of the cap each priority tier may fill: 0 ambient chatter (groan, twang, thump, ack, deny), 1 alert, 2 crash /
+ * slam / horn / roar.
+ */
 export const TIER_LIMIT = [0.5, 0.75, 1] as const;
 export type Tier = 0 | 1 | 2;
 /** Length of the shared noise buffer, seconds. */
