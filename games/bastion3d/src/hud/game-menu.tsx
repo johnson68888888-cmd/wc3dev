@@ -2,11 +2,12 @@
 // main menu.
 import type { JSX } from 'preact';
 import { G } from '../game-state.ts';
-import { offerContinue, quickLoad, quickSave, saveReplay, startGame } from '../session.ts';
+import { offerContinue, saveReplay, startGame } from '../session.ts';
 import { focusGame, setSpeed } from './actions.ts';
+import { SaveSlotList } from './save-slots.tsx';
 import { SettingsPane } from './settings.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
-import { canContinue, gameMenu, menuOpen, SESSION } from './state.ts';
+import { gameMenu, menuOpen, SESSION } from './state.ts';
 
 /** the sim speed the menu found (0 if the player had paused), restored by 继续 */
 let resumeSpeed = 1;
@@ -24,27 +25,23 @@ function closeGameMenu(resume: boolean): void {
   if (resume) setSpeed(resumeSpeed);
   focusGame();
 }
-/** Esc inside: the settings page goes back to the main page, the main page closes the menu. */
+/** Esc inside: the settings and slot pages go back to the main page, the main page closes the menu. */
 export function escGameMenu(): void {
-  if (gameMenu.value === 'settings') {
+  if (gameMenu.value === 'settings' || gameMenu.value === 'slots') {
     stopKeyWait();
     gameMenu.value = 'main';
   } else closeGameMenu(true);
 }
 
-async function save(): Promise<void> {
-  await quickSave();
-  await offerContinue();
-}
-function load(): void {
+/** Loading closes the menu; the loaded game sets its own speed. */
+function loaded(): void {
   closeGameMenu(false);
-  void quickLoad();
 }
 function restart(): void {
   closeGameMenu(false);
   void startGame(G.diff, G.map);
 }
-/** Back to the start menu; the game stays paused behind it (its 继续存档 loads the last save). */
+/** Back to the start menu; the game stays paused behind it (its 继续存档 loads the newest save). */
 function toMainMenu(): void {
   closeGameMenu(false);
   menuOpen.value = true;
@@ -58,11 +55,8 @@ function MainPage(): JSX.Element {
       <button type="button" class="go" data-act="resume" onClick={() => closeGameMenu(true)}>
         继续
       </button>
-      <button type="button" class="bev wide" data-act="save" onClick={save}>
-        存档
-      </button>
-      <button type="button" class="bev wide" data-act="load" disabled={!canContinue.value} onClick={load}>
-        读档
+      <button type="button" class="bev wide" data-act="slots" onClick={() => (gameMenu.value = 'slots')}>
+        存档 / 读档
       </button>
       <button type="button" class="bev wide" data-act="replay" onClick={saveReplay}>
         保存回放
@@ -93,11 +87,25 @@ function SettingsPage(): JSX.Element {
   );
 }
 
+function SlotsPage(): JSX.Element {
+  return (
+    <>
+      <h1>存档 / 读档</h1>
+      <SaveSlotList onLoad={loaded} />
+      <button type="button" class="bev wide" data-act="back" onClick={() => escGameMenu()}>
+        返回
+      </button>
+    </>
+  );
+}
+
 export function GameMenu(): JSX.Element {
   const page = gameMenu.value;
   return (
     <dialog id="game-menu" class="ov" open={page !== ''}>
-      <div class="sheet frame">{page === 'settings' ? <SettingsPage /> : <MainPage />}</div>
+      <div class="sheet frame">
+        {page === 'settings' ? <SettingsPage /> : page === 'slots' ? <SlotsPage /> : <MainPage />}
+      </div>
     </dialog>
   );
 }

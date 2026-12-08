@@ -1,5 +1,5 @@
 // Playwright: Esc with nothing to cancel opens the game menu (sim paused); Esc closes it and resumes; the settings
-// page, a save that enables 读档, and back to the start menu.
+// page, a slot save that enables 读档, and back to the start menu.
 import { expect, test } from '@playwright/test';
 import { ev, open } from './view.ts';
 
@@ -22,9 +22,14 @@ test('Esc game menu: pause, resume, settings page, save, back to the start menu'
   await page.keyboard.press('Escape');
   await expect(menu.locator('[data-act="resume"]')).toBeVisible();
 
-  await menu.locator('[data-act="save"]').click();
-  await expect(page.locator('#msgs')).toContainText('已存档', { timeout: 20_000 });
-  await expect(menu.locator('[data-act="load"]')).toBeEnabled();
+  await menu.locator('[data-act="slots"]').click();
+  const slot = menu.locator('[data-slot="1"]');
+  await expect(slot.locator('[data-act="load"]')).toBeDisabled();
+  await slot.locator('[data-act="save"]').click();
+  await expect(page.locator('#msgs')).toContainText('已存入存档位 1', { timeout: 20_000 });
+  await expect(slot.locator('[data-act="load"]')).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(menu.locator('[data-act="resume"]')).toBeVisible();
   await menu.locator('[data-act="quit"]').click();
   await expect(menu).toBeHidden();
   await expect(page.locator('#menu')).toBeVisible();

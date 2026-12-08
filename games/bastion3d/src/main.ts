@@ -10,6 +10,7 @@ import './style/cooldown.css';
 import './style/overlays.css';
 import './style/legacy.css';
 import './style/lobby.css';
+import './style/save-slots.css';
 import './style/replay.css';
 import './style/float-text.css';
 import './style/loot-names.css';

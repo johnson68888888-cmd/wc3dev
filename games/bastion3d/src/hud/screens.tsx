@@ -4,7 +4,7 @@ import type { JSX } from 'preact';
 import { DIFFICULTIES, WAVES } from '../data/game.ts';
 import { G } from '../game-state.ts';
 import { isMap } from '../grid.ts';
-import { quickLoad, saveReplay, startGame } from '../session.ts';
+import { loadNewest, saveReplay, startGame } from '../session.ts';
 import { CodexPanel } from './codex-panel.tsx';
 import { cameraHelp, commandHelp } from './hotkeys.ts';
 import { EndLegacy, TreePanel, VaultPanel } from './legacy-panel.tsx';
@@ -92,7 +92,7 @@ export function Menu(): JSX.Element {
           <button type="button" class="go" id="b-start" disabled={starting.value} onClick={start}>
             {startLabel('开始')}
           </button>
-          <button type="button" class="go" id="b-load" hidden={!canContinue.value} onClick={quickLoad}>
+          <button type="button" class="go" id="b-load" hidden={!canContinue.value} onClick={loadNewest}>
             继续存档
           </button>
           <ReplayLoad />
