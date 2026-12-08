@@ -10,6 +10,7 @@ import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { heroSpawned, heroUnit } from './hero.ts';
 import { why } from './reason.ts';
+import { IN, runGain } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
 import { reqMissing } from './tech.ts';
 import { popUsed, SOL, UNIT_KEYS, uGo, uSpawn } from './units.ts';
@@ -60,6 +61,7 @@ export function trainCancel(b: Building, index: number): void {
   const c = trainCost(UDEF[b.queue[index]]);
   G.gold += c.gold;
   G.wood += c.wood;
+  runGain(IN.refund, c.gold, c.wood);
   b.queue.splice(index, 1);
   if (index === 0) b.qt = 0;
 }

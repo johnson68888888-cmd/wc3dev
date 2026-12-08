@@ -13,6 +13,7 @@ import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { type Gear, gearSell, gearStats } from './gear.ts';
 import { why } from './reason.ts';
+import { IN, runGain } from './run-stats.ts';
 import { setPieces } from './sets.ts';
 import { socketedBonus } from './stones.ts';
 import { treeBonus } from './tree.ts';
@@ -226,12 +227,14 @@ export function sellApply(slot: number): void {
     G.hero.items[slot] = null;
     heroRefresh();
     G.gold += gearSell(it);
+    runGain(IN.sale, gearSell(it), 0);
     EV.emit(E.gearSold, G.hero.x, 0, G.hero.z, gearSell(it), it.q);
     return;
   }
   takeOne(slot);
   heroRefresh();
   G.gold += itemSell(it);
+  runGain(IN.sale, itemSell(it), 0);
   EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(it), 0);
 }
 

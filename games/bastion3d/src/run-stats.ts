@@ -8,6 +8,10 @@ import { G } from './game-state.ts';
 export const SRC = { tower: 0, ballista: 1, soldier: 2, hero: 3, skill: 4, other: 5 } as const;
 export type Src = (typeof SRC)[keyof typeof SRC];
 const SRC_COUNT = 6;
+/** Where gold / wood came from (RUN slots goldBy / woodBy, index = IN value). */
+export const IN = { eco: 0, camp: 1, elite: 2, sale: 3, refund: 4, other: 5 } as const;
+export type In = (typeof IN)[keyof typeof IN];
+export const IN_COUNT = 6;
 /** Steps between peak-population samples. */
 export const RUN_PERIOD = 20;
 
@@ -27,8 +31,11 @@ export const RS = {
   item: SRC_COUNT + 9,
   /** buildings other than walls lost, per wave (index = G.wave: 0 before the first) */
   leak: SRC_COUNT + 9 + QUALITY.length,
+  /** gold / wood earned per source (IN); each row group sums to goldIn / woodIn */
+  goldBy: SRC_COUNT + 10 + QUALITY.length + WAVES,
+  woodBy: SRC_COUNT + 10 + QUALITY.length + WAVES + IN_COUNT,
 } as const;
-const RUN_SIZE = RS.leak + WAVES + 1;
+const RUN_SIZE = RS.woodBy + IN_COUNT;
 
 /** The counters of the game in progress. */
 export const RUN = new Float64Array(RUN_SIZE);
@@ -36,6 +43,9 @@ export const RUN = new Float64Array(RUN_SIZE);
 let src: Src = SRC.other;
 let lastGold = 0;
 let lastWood = 0;
+/** Gains booked by `runGain` since the last settle, per source. */
+const pendG = new Float64Array(IN_COUNT);
+const pendW = new Float64Array(IN_COUNT);
 
 export const setSrc = (s: Src): void => {
   src = s;
@@ -65,15 +75,47 @@ export function runItem(quality: number): void {
   RUN[RS.item + quality]++;
 }
 
-/** Books the change of gold and wood since the last call: a rise is earned, a fall spent. Called after every command
- *  and every system that pays or earns, so each segment moves one way. */
+/** Names the source of a gain at the place that pays it; the next `runSettle` books it under `by`. */
+export function runGain(by: In, gold: number, wood: number): void {
+  pendG[by] += gold;
+  pendW[by] += wood;
+}
+
+/** Splits a rise of `d` over the pending gains of `pend`; what no one named goes to `other`. */
+function spread(d: number, pend: Float64Array, slot: number): void {
+  let named = 0;
+  for (let k = 0; k < IN_COUNT; k++) {
+    const v = Math.min(pend[k], d - named);
+    if (v > 0) {
+      RUN[slot + k] += v;
+      named += v;
+    }
+    pend[k] = 0;
+  }
+  RUN[slot + IN.other] += d - named;
+}
+
+/** Books the change of gold and wood since the last call: a rise is earned (by source), a fall spent. Called after
+ *  every command and every system that pays or earns, so each segment moves one way. */
 export function runSettle(): void {
   const dg = G.gold - lastGold;
   const dw = G.wood - lastWood;
   lastGold = G.gold;
   lastWood = G.wood;
-  RUN[dg > 0 ? RS.goldIn : RS.goldOut] += Math.abs(dg);
-  RUN[dw > 0 ? RS.woodIn : RS.woodOut] += Math.abs(dw);
+  if (dg > 0) {
+    RUN[RS.goldIn] += dg;
+    spread(dg, pendG, RS.goldBy);
+  } else {
+    RUN[RS.goldOut] -= dg;
+    pendG.fill(0);
+  }
+  if (dw > 0) {
+    RUN[RS.woodIn] += dw;
+    spread(dw, pendW, RS.woodBy);
+  } else {
+    RUN[RS.woodOut] -= dw;
+    pendW.fill(0);
+  }
 }
 
 /** Start of a sim step. */
@@ -90,6 +132,8 @@ export function runReset(saved?: Float64Array): void {
   else RUN.fill(0);
   lastGold = G.gold;
   lastWood = G.wood;
+  pendG.fill(0);
+  pendW.fill(0);
   src = SRC.other;
 }
 

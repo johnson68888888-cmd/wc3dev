@@ -12,7 +12,7 @@ import { CELL, FLOW, gBld, gBlock, gClaim, isMap, LAYOUT, N, NN } from './grid.t
 import { genMap } from './map-gen.ts';
 import { nightStep } from './night.ts';
 import { P } from './projectiles.ts';
-import { runReset } from './run-stats.ts';
+import { IN, runGain, runReset } from './run-stats.ts';
 import { seedSim } from './sim-rng.ts';
 import { uClear, uSpawn } from './units.ts';
 import { spawnDormant, spawnFromQueue, waveClock } from './waves.ts';
@@ -42,6 +42,7 @@ export function gameUpdate(dt: number): void {
     G.ecoT += ECO_TICK;
     G.gold += G.incG;
     G.wood += G.incW;
+    runGain(IN.eco, G.incG, G.incW);
   }
   waveClock();
   nightStep();

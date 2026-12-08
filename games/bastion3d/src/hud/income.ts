@@ -1,6 +1,7 @@
 // Income breakdown behind the gold / wood chip tip: per-source rates per minute from the finished buildings, and the
 // gold / wood actually gained over the last minute from a sampler of the run counters.
-import { signed } from './format.ts';
+import { IN, IN_COUNT, type In } from '../run-stats.ts';
+import { compact, signed } from './format.ts';
 
 /** What a building contributes per economy tick (the fields of ecoRecalc's sum). */
 export interface IncomeSource {
@@ -85,4 +86,27 @@ export function incomeLines(
   const sec = Math.round(actual.span);
   lines.push(sec > 0 ? `近 ${sec} 秒实际 ${signed(actual[res])} ${unit}（含击杀、营地、出售）` : '实际收入统计中…');
   return lines;
+}
+
+/** Names of the earning sources (run-stats.ts IN), by IN value. */
+const IN_NAMES: Record<(typeof IN)[keyof typeof IN], string> = {
+  [IN.eco]: '建筑收入',
+  [IN.camp]: '营地',
+  [IN.elite]: '精英',
+  [IN.sale]: '出售',
+  [IN.refund]: '退还',
+  [IN.other]: '其他',
+};
+
+/** Rows of what this run earned so far per source (RUN goldBy / woodBy slice, index = IN value); they sum to the
+ *  run's total income. Sources that paid nothing are left out. */
+export function earnedLines(res: 'gold' | 'wood', by: ArrayLike<number>): string[] {
+  const unit = res === 'gold' ? '金' : '木';
+  const rows: string[] = [];
+  let total = 0;
+  for (let k = 0; k < IN_COUNT; k++) {
+    if (by[k] > 0) rows.push(`${IN_NAMES[k as In]}  累计 ${compact(by[k])} ${unit}`);
+    total += by[k];
+  }
+  return total > 0 ? [...rows, `本局累计 ${compact(total)} ${unit}`] : [];
 }
