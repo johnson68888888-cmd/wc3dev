@@ -252,6 +252,8 @@ export const BLD_RULES = {
   sawReach: 9,
   sawTrees: 32,
   treesPerWood: 4,
+  /** wood a claimed tree holds: the sawmill's output is taken from its trees, an empty one is felled */
+  woodPerTree: 60,
   sawWood: 8,
   /** training queue length */
   queue: 6,

@@ -218,7 +218,7 @@ export function sawPreview(x: number, z: number, ignore = -1): number {
 }
 
 /** Adds unclaimed trees in reach to sawmill b, up to sawTrees (again when a neighbour frees some). */
-function sawClaim(b: Building): void {
+export function sawClaim(b: Building): void {
   eachSawCell(b.x, b.z, (c) => {
     if (gBlock[c] !== CELL.tree || gClaim[c] >= 0 || b.trees.length >= BLD_RULES.sawTrees) return;
     gClaim[c] = b.id;

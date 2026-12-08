@@ -1,15 +1,16 @@
 // Game flow: economy ticks, win check, new game (the state itself is game-state.ts).
 import { bossReset } from './boss-state.ts';
-import { BLD, placeBuilding, territoryUpdate } from './buildings.ts';
+import { BLD, type Building, placeBuilding, sawClaim, territoryUpdate } from './buildings.ts';
 import { placeCamps } from './camps.ts';
 import { CMD } from './commands.ts';
+import { BLD_RULES } from './data/buildings.ts';
 import { ECO_TICK, START_RANGER_Z, START_RANGERS } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { detectUpdate } from './detect.ts';
 import { EV } from './events.ts';
 import { computeFlow, flowInit } from './flow.ts';
 import { DEV, freshState, G, gameOver } from './game-state.ts';
-import { CELL, FLOW, gBld, gBlock, gClaim, isMap, LAYOUT, N, NN } from './grid.ts';
+import { CELL, FLOW, fellTree, gBld, gBlock, gClaim, gCut, isMap, LAYOUT, N, NN, TREE_FELLS } from './grid.ts';
 import { genMap } from './map-gen.ts';
 import { nightStep } from './night.ts';
 import { P } from './projectiles.ts';
@@ -37,6 +38,37 @@ export function ecoRecalc(): void {
   G.dirtyEco = false;
 }
 
+// Sawmill depletion: the wood a sawmill produced comes out of its claimed trees; an empty tree is felled and the mill
+// claims the next free one in reach.
+/** Takes `need` wood from the trees of sawmill b in claim order; returns true when a tree ran empty and was felled. */
+function cutTrees(b: Building, need: number): boolean {
+  let felled = false;
+  let left = need;
+  for (let i = 0; left > 0 && i < b.trees.length; ) {
+    const c = b.trees[i];
+    const take = Math.min(left, BLD_RULES.woodPerTree - gCut[c]);
+    gCut[c] += take;
+    left -= take;
+    if (gCut[c] < BLD_RULES.woodPerTree) break;
+    gCut[c] = 0;
+    gClaim[c] = -1;
+    b.trees.splice(i, 1);
+    fellTree(c);
+    felled = true;
+  }
+  return felled;
+}
+
+/** Economy tick, after the income was paid: sawmills use up their trees, fell the empty ones and claim more. */
+export function sawDeplete(): void {
+  for (const b of BLD) {
+    if (!b.alive || !b.done || b.def.key !== 'saw' || b.woodRate <= 0) continue;
+    if (!cutTrees(b, b.woodRate)) continue;
+    sawClaim(b);
+    G.dirtyEco = true;
+  }
+}
+
 export function gameUpdate(dt: number): void {
   if (G.dirtyEco) ecoRecalc();
   G.ecoT -= dt;
@@ -44,6 +76,7 @@ export function gameUpdate(dt: number): void {
     G.ecoT += ECO_TICK;
     G.gold += G.incG;
     G.wood += G.incW;
+    sawDeplete();
     runGain(IN.eco, G.incG, G.incW);
   }
   waveClock();
@@ -63,7 +96,7 @@ function winCheck(): void {
 
 /** Puts map `m` on the grid (a no-op when it is there already) and sizes the systems that index it. */
 export function useMap(m: MapSpec): void {
-  if (N > 0 && isMap(m)) return;
+  if (N > 0 && isMap(m) && !TREE_FELLS.felled) return;
   genMap(m);
   flowInit();
   zGridInit();

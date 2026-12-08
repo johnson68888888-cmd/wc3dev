@@ -16,6 +16,8 @@ export let gBlock = new Uint8Array(0);
 export let gBld = new Int32Array(0);
 /** tree cell claimed by sawmill id, -1 if none */
 export let gClaim = new Int32Array(0);
+/** wood already taken from the tree on the cell by its sawmill (0 = untouched; felled at BLD_RULES.woodPerTree) */
+export let gCut = new Uint16Array(0);
 /** 255 where the player may build */
 export let terrData = new Uint8Array(0);
 /** cliff level per cell (0 low ground, water) */
@@ -108,6 +110,9 @@ export interface Tree {
 /** Forest layout of the map (map-gen.ts); the view instances meshes from it. */
 export const trees: Tree[] = [];
 
+/** Trees felled since the map was laid out: the grid no longer matches its spec until genMap runs again. */
+export const TREE_FELLS = { felled: 0 };
+
 /** Drops the trees standing on the felled cells, in place and keeping the order of the rest. */
 export function dropTrees(felled: ReadonlySet<number>): void {
   let n = 0;
@@ -120,6 +125,7 @@ export function dropTrees(felled: ReadonlySet<number>): void {
 export function fellTree(c: number): void {
   if (c < 0 || c >= NN || gBlock[c] !== CELL.tree) return;
   gBlock[c] = CELL.free;
+  TREE_FELLS.felled++;
   dropTrees(new Set([c]));
   LAYOUT.ver++;
   FLOW.dirty = true;
@@ -138,6 +144,8 @@ export function allocGrid(m: MapSpec): void {
   gBlock = new Uint8Array(NN);
   gBld = new Int32Array(NN).fill(-1);
   gClaim = new Int32Array(NN).fill(-1);
+  gCut = new Uint16Array(NN);
+  TREE_FELLS.felled = 0;
   terrData = new Uint8Array(NN);
   gLevel = new Uint8Array(NN);
   gWide = new Uint8Array(NN);
