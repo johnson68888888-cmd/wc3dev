@@ -5,6 +5,7 @@ import { CMD, type Cmd } from './commands.ts';
 import { curseStep } from './curses.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { FLOW_DEF } from './data/zombies.ts';
+import { detectStep } from './detect.ts';
 import { EV } from './events.ts';
 import { computeFlow } from './flow.ts';
 import { gameUpdate, newGame } from './game.ts';
@@ -58,6 +59,7 @@ export function simStep(dt: number): void {
   setStep();
   runSettle();
   visionStep();
+  detectStep();
   if (G.step % RUN_PERIOD === 0) runPop(popUsed());
 }
 

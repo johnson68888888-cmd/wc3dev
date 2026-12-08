@@ -5,6 +5,7 @@ import { placeCamps } from './camps.ts';
 import { CMD } from './commands.ts';
 import { ECO_TICK, START_RANGER_Z, START_RANGERS } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
+import { detectUpdate } from './detect.ts';
 import { EV } from './events.ts';
 import { computeFlow, flowInit } from './flow.ts';
 import { DEV, freshState, G, gameOver } from './game-state.ts';
@@ -98,4 +99,5 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): voi
   ecoRecalc();
   visionReset();
   visionUpdate();
+  detectUpdate();
 }

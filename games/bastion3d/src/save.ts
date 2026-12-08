@@ -5,6 +5,7 @@ import { BLD, type Building } from './buildings.ts';
 import { CMD, type Cmd } from './commands.ts';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { UDEF, type UnitKey } from './data/units.ts';
+import { detectUpdate } from './detect.ts';
 import { EV } from './events.ts';
 import { fDist, fNext } from './flow.ts';
 import { useMap } from './game.ts';
@@ -102,6 +103,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   gClaim.set(s.grid.claim);
   terrData.set(s.grid.terr);
   visionLoad(s.vis);
+  detectUpdate();
   LAYOUT.ver++;
   LAYOUT.terrVer++;
   LAYOUT.wallVer++;
