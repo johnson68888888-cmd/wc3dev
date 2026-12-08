@@ -33,9 +33,11 @@ import { BINDINGS } from './keymap.ts';
 import { aimedOrder, smartOrder } from './order-input.ts';
 import { clickSelect, selectInRect, selectNone } from './picking.ts';
 import { _gp, buildableCount, cancelPlace, commitPlace, place, startPlace } from './place.ts';
+import { PREFS } from './prefs.ts';
 import { canvas } from './render.ts';
 import { ccSelected, mainBuilding } from './selection.ts';
 import { quickLoad, quickSave } from './session.ts';
+import { stepSpeed } from './speed.ts';
 
 const _ta = new V3();
 const _tb = new V3();
@@ -131,10 +133,8 @@ function pinch(g: Gesture): void {
   dragGround(g.px, g.py, g.x, g.y);
 }
 
-let lastSpeed = 1;
 function togglePause(): void {
-  if (SESSION.speed !== 0) lastSpeed = SESSION.speed;
-  setSpeed(SESSION.speed === 0 ? lastSpeed : 0);
+  setSpeed(SESSION.speed === 0 ? PREFS.speed : 0);
 }
 
 /** Esc: drop an aimed order, else stop placing, else close the build or learn menu, else clear the selection. */
@@ -190,6 +190,8 @@ input.on({
   upgrade: live(upgradeSelected),
   callWave: live(callWave),
   pause: live(togglePause),
+  speedUp: live(() => setSpeed(stepSpeed(PREFS.speed, 1))),
+  speedDown: live(() => setSpeed(stepSpeed(PREFS.speed, -1))),
   quickSave: live(() => void quickSave()),
   quickLoad: () => void quickLoad(),
   home: live(() => {

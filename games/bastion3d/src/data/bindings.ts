@@ -54,6 +54,8 @@ export const BINDING_DEFAULTS = {
   upgrade: ['key:KeyU'],
   callWave: ['key:KeyN'],
   pause: ['key:Backquote', 'key:Pause'],
+  speedUp: ['key:Equal', 'key:NumpadAdd'],
+  speedDown: ['key:Minus', 'key:NumpadSubtract'],
   quickSave: ['key:KeyK'],
   quickLoad: ['key:KeyL'],
   home: ['key:Space'],

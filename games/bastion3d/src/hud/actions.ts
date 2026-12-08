@@ -11,6 +11,7 @@ import type { SoldierId, ZombieId } from '../ids.ts';
 import { fxMarker } from '../order-marker.ts';
 import { selectNone } from '../picking.ts';
 import { cancelPlace, place } from '../place.ts';
+import { setPref } from '../prefs.ts';
 import { canvas } from '../render.ts';
 import { damagedBuildings, repairTargets } from '../repair.ts';
 import { ccSelected, groupRecall, groupStore, sameKindBuildings, sel, selCenter } from '../selection.ts';
@@ -30,8 +31,10 @@ export function report(reason: string): void {
   refresh();
 }
 
+/** Sets the sim speed (0 = pause); a real speed is also remembered in the prefs. */
 export function setSpeed(s: number): void {
   SESSION.speed = s;
+  if (s > 0) setPref('speed', s);
   refresh();
 }
 

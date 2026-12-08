@@ -46,6 +46,8 @@ const COMMANDS = [
 const GAME_KEYS = [
   ['callWave', '提前来袭'],
   ['pause', '暂停'],
+  ['speedUp', '加速'],
+  ['speedDown', '减速'],
   ['quickSave', '存档'],
   ['quickLoad', '读档'],
 ] as const satisfies readonly (readonly [keyof typeof BINDINGS, string])[];
