@@ -234,7 +234,8 @@
         "games/bastion3d/src/data/fatigue.ts",
         "games/bastion3d/src/data/bloat.ts",
         "games/bastion3d/src/bloat.ts",
-        "games/bastion3d/src/bloat-state.ts"
+        "games/bastion3d/src/bloat-state.ts",
+        "games/bastion3d/src/data/ram.ts"
       ],
       "file": "../../docs/rules/performance.md"
     },
@@ -404,7 +405,8 @@
         "games/bastion3d/src/data/fatigue.ts",
         "games/bastion3d/src/data/bloat.ts",
         "games/bastion3d/src/bloat.ts",
-        "games/bastion3d/src/bloat-state.ts"
+        "games/bastion3d/src/bloat-state.ts",
+        "games/bastion3d/src/data/ram.ts"
       ],
       "file": "../../docs/rules/architecture.md"
     },

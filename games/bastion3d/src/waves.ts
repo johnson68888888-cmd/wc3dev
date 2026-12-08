@@ -9,6 +9,7 @@ import { CAMPS } from './data/camps.ts';
 import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
 import { BASE_SIZE } from './data/map.ts';
 import { ELITE } from './data/night.ts';
+import { RAM } from './data/ram.ts';
 import { TRIAL_RULES } from './data/trials.ts';
 import { SHADE, ZRANK, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
@@ -208,6 +209,13 @@ export function bloatRoll(type: number, wave: number, id: number): boolean {
   );
 }
 
+/** A wave walker of this id that is no shade or bloater is a ram (data/ram.ts): an id hash of its own decides. */
+export function ramRoll(type: number, wave: number, id: number): boolean {
+  return (
+    type === ZTYPE.walker && wave >= RAM.from && ((Math.imul(id, 0xc2b2ae35) >>> 8) & 0xffff) / 0x10000 < RAM.share
+  );
+}
+
 /** Zombie i becomes an elite of kind e (data/night.ts ELITE). */
 function makeElite(i: number, e: number): void {
   const d = ELITE[e];
@@ -259,6 +267,10 @@ export function spawnFromQueue(): void {
     if (q.elite) makeElite(i, q.elite);
     else if (shadeRoll(q.type, q.wave, Z.id[i])) Z.rank[i] = ZRANK.shade;
     else if (bloatRoll(q.type, q.wave, Z.id[i])) Z.rank[i] = ZRANK.bloat;
+    else if (ramRoll(q.type, q.wave, Z.id[i])) {
+      Z.rank[i] = ZRANK.ram;
+      zEmpower(i, RAM.hp, RAM.sc, false);
+    }
   }
   if (used) queue.splice(0, used);
   spawnBoss();
