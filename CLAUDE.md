@@ -6,7 +6,7 @@
 本文件每次会话都会加载，只放必须常驻的规则；细则按需读：
 - 做模拟 / 状态 / 命令 / 存档 / Worker 相关工作前读 `docs/rules/architecture.md`
 - 做渲染 / 热路径 / 性能相关工作前读 `docs/rules/performance.md`
-- 分支 / PR / CI 流程见 `CONTRIBUTING.md`；各系统入口和已知问题见 `docs/HANDOFF.md`
+- 分支 / PR / CI 流程见 `CONTRIBUTING.md`；各系统入口和已知问题见 `docs/HANDOFF.md`；审计规则和待办见 `docs/AUDIT.md`
 - 每次开工先读 `docs/STATUS.md`（当前进度、下一步、已知问题），收工前更新它
 
 ## 1. 原则

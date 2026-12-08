@@ -94,7 +94,8 @@ sieging the camp within budget; `smoke.spec.ts`).
   the old commit in a `git worktree` outside the repo). Poll `__ready` on a timer, not per frame:
   per-frame polling waits on the page's slow first frames and once showed a 37 % gain that was 9 %.
 - Sim hot spots: every game has a `sim.bench.ts` (`npm run bench`, CI runs it) over a scenario module
-  (`bench-fixture.ts` exporting setup / step; bastion3d `siege-fixture.ts`) that fails over the step-time budget and
+  (`bench-fixture.ts` exporting setup / step; bastion3d `siege-fixture.ts`: `siege` towers only, `army` with
+  soldiers and a geared hero) that fails over the step-time budget and
   over a per-step allocation budget (`simAllocBytes` from `@wc3dev/devtools/bench`). Times are medians, and the
   budget is multiplied by `machineScale()` (same package): a fixed reference workload (a grid Dijkstra plus
   cache-bound scattered writes; frozen, no game code) is timed just before each bench and compared with
