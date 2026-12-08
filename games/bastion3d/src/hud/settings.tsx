@@ -1,4 +1,4 @@
-// Top bar 设置 popover in four tabs: graphics preset, interface (health bars, loot beams, combat text), volumes, keys.
+// Settings in four tabs (top bar 设置 popover, game menu page): graphics, interface, volumes, keys.
 import { signal } from '@preact/signals';
 import { Fragment, type JSX } from 'preact';
 import { QUALITY } from '../data/quality.ts';
@@ -141,37 +141,46 @@ function SoundTab(): JSX.Element {
 
 const PANES: Record<Tab, () => JSX.Element> = { gfx: GfxTab, ui: UiTab, sound: SoundTab, keys: KeyList };
 
-export function Settings(): JSX.Element {
+/** The tabs and the open tab's pane: the top bar popover and the game menu's settings page. */
+export function SettingsPane(): JSX.Element {
   // a component that reads a signal re-renders only on its own signals (signals' shouldComponentUpdate), so read
   // the HUD tick too: a choice changes PREFS, then refresh() bumps the tick
   tick.value;
   const Pane = PANES[tab.value];
   return (
     <>
+      <div class="tabs" role="tablist">
+        {TABS.map(([k, name]) => (
+          <button
+            type="button"
+            role="tab"
+            class="bev"
+            key={k}
+            data-tab={k}
+            aria-selected={pressed(tab.value === k)}
+            onClick={() => {
+              tab.value = k;
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div class="pane" role="tabpanel">
+        <Pane />
+      </div>
+    </>
+  );
+}
+
+export function Settings(): JSX.Element {
+  return (
+    <>
       <button type="button" class="tbtn bev" popovertarget="prefs" id="prefs-btn">
         设置
       </button>
       <div id="prefs" popover="auto" class="prefs frame" onToggle={stopKeyWait}>
-        <div class="tabs" role="tablist">
-          {TABS.map(([k, name]) => (
-            <button
-              type="button"
-              role="tab"
-              class="bev"
-              key={k}
-              data-tab={k}
-              aria-selected={pressed(tab.value === k)}
-              onClick={() => {
-                tab.value = k;
-              }}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        <div class="pane" role="tabpanel">
-          <Pane />
-        </div>
+        <SettingsPane />
       </div>
     </>
   );

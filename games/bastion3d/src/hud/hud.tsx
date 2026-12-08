@@ -3,6 +3,7 @@ import { type JSX, render } from 'preact';
 import { HUD } from '../data/view.ts';
 import { minimapInit, minimapUpdate } from '../minimap.ts';
 import { CommandCard } from './command-card.tsx';
+import { GameMenu } from './game-menu.tsx';
 import { Hint } from './hint.tsx';
 import { MsgLog } from './msg-log.tsx';
 import { BossBar, LootBanner, Messages, SelBox, Tip, TouchConfirm } from './overlays.tsx';
@@ -34,6 +35,7 @@ function Hud(): JSX.Element {
       <Tip />
       <Menu />
       <EndScreen />
+      <GameMenu />
     </>
   );
 }

@@ -22,6 +22,8 @@ export const pressed = (on: boolean): 'true' | 'false' => (on ? 'true' : 'false'
 export const SESSION = { started: false, speed: 1 };
 
 export const menuOpen = signal(true);
+/** In-game menu (Esc): closed, its main page, or its settings page. */
+export const gameMenu = signal<'' | 'main' | 'settings'>('');
 /** a quick save exists: the menu offers to continue */
 export const canContinue = signal(false);
 /** null while playing; true / false once the end screen shows */

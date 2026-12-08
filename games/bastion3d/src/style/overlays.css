@@ -108,6 +108,17 @@
 #end h1 {
   color: var(--ember);
 }
+/* Esc game menu: a narrow column of buttons; its settings page scrolls inside the sheet */
+#game-menu .sheet {
+  width: min(420px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  & .prefs {
+    display: grid;
+    gap: 6px;
+    text-align: left;
+  }
+}
 #loading {
   position: fixed;
   inset: 0;

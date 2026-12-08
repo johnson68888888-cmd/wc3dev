@@ -1,0 +1,99 @@
+// In-game menu (Esc with nothing to cancel): pauses the sim; continue, save, load, settings, restart, main menu.
+import type { JSX } from 'preact';
+import { G } from '../game-state.ts';
+import { offerContinue, quickLoad, quickSave, startGame } from '../session.ts';
+import { focusGame, setSpeed } from './actions.ts';
+import { SettingsPane } from './settings.tsx';
+import { stopKeyWait } from './settings-keys.tsx';
+import { canContinue, gameMenu, menuOpen, SESSION } from './state.ts';
+
+/** the sim speed the menu found (0 if the player had paused), restored by 继续 */
+let resumeSpeed = 1;
+
+export function openGameMenu(): void {
+  resumeSpeed = SESSION.speed;
+  setSpeed(0);
+  gameMenu.value = 'main';
+  void offerContinue();
+}
+/** Closes the menu; `resume`: back to the speed it found (a load or new game sets its own). */
+function closeGameMenu(resume: boolean): void {
+  stopKeyWait();
+  gameMenu.value = '';
+  if (resume) setSpeed(resumeSpeed);
+  focusGame();
+}
+/** Esc inside: the settings page goes back to the main page, the main page closes the menu. */
+export function escGameMenu(): void {
+  if (gameMenu.value === 'settings') {
+    stopKeyWait();
+    gameMenu.value = 'main';
+  } else closeGameMenu(true);
+}
+
+async function save(): Promise<void> {
+  await quickSave();
+  await offerContinue();
+}
+function load(): void {
+  closeGameMenu(false);
+  void quickLoad();
+}
+function restart(): void {
+  closeGameMenu(false);
+  void startGame(G.diff, G.map);
+}
+/** Back to the start menu; the game stays paused behind it (its 继续存档 loads the last save). */
+function toMainMenu(): void {
+  closeGameMenu(false);
+  menuOpen.value = true;
+}
+
+function MainPage(): JSX.Element {
+  return (
+    <>
+      <h1>暂停</h1>
+      <div class="tag">游戏菜单</div>
+      <button type="button" class="go" data-act="resume" onClick={() => closeGameMenu(true)}>
+        继续
+      </button>
+      <button type="button" class="bev wide" data-act="save" onClick={save}>
+        存档
+      </button>
+      <button type="button" class="bev wide" data-act="load" disabled={!canContinue.value} onClick={load}>
+        读档
+      </button>
+      <button type="button" class="bev wide" data-act="settings" onClick={() => (gameMenu.value = 'settings')}>
+        设置
+      </button>
+      <button type="button" class="bev wide" data-act="restart" onClick={restart}>
+        重新开始
+      </button>
+      <button type="button" class="bev wide" data-act="quit" onClick={toMainMenu}>
+        返回主菜单
+      </button>
+    </>
+  );
+}
+
+function SettingsPage(): JSX.Element {
+  return (
+    <>
+      <div class="prefs">
+        <SettingsPane />
+      </div>
+      <button type="button" class="bev wide" data-act="back" onClick={() => escGameMenu()}>
+        返回
+      </button>
+    </>
+  );
+}
+
+export function GameMenu(): JSX.Element {
+  const page = gameMenu.value;
+  return (
+    <dialog id="game-menu" class="ov" open={page !== ''}>
+      <div class="sheet frame">{page === 'settings' ? <SettingsPage /> : <MainPage />}</div>
+    </dialog>
+  );
+}

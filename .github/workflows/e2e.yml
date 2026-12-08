@@ -26,7 +26,7 @@ jobs:
           - { part: budget, args: --grep=budget }
           - { part: leak + smoke, args: --grep-invert=budget bastion3d/e2e/leak bastion3d/e2e/smoke _template/e2e }
           - { part: controls + save + sites, args: e2e/controls e2e/panels e2e/save e2e/settings e2e/sites }
-          - { part: replay + lobby + hero + boss, args: e2e/determinism e2e/lobby e2e/hero boss/e2e }
+          - { part: replay + lobby + hero + boss, args: e2e/determinism e2e/lobby e2e/hero e2e/game-menu boss/e2e }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
