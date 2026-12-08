@@ -35,10 +35,36 @@ const Z_COLS = [
   'camp',
   'rank',
 ] as const;
-const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd', 'postX', 'postZ', 'task', 'enter', 'mt', 'kills', 'stuck'] as const;
+const SOL_NUMS = [
+  'id',
+  'x',
+  'z',
+  'hp',
+  'tid',
+  'cd',
+  'postX',
+  'postZ',
+  'task',
+  'enter',
+  'mt',
+  'kills',
+  'stuck',
+] as const;
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat', 'rubble', 'qt'] as const;
 const GAR_COLS = ['garU', 'garHp', 'garKills', 'garCd'] as const;
-const G_NUMS = ['step', 'gold', 'wood', 'wave', 'nextWave', 'kills', 'deaths', 'infected', 'bossId', 'bossSpawnT', 'waveLeft'] as const;
+const G_NUMS = [
+  'step',
+  'gold',
+  'wood',
+  'wave',
+  'nextWave',
+  'kills',
+  'deaths',
+  'infected',
+  'bossId',
+  'bossSpawnT',
+  'waveLeft',
+] as const;
 
 /** The hero's progress: level, xp, skills, cooldowns, autocast toggles, talents, flare patches, embers, ward, iron
  *  timers, items with their counts and use cooldowns. */

@@ -1,8 +1,8 @@
 // stateHash covers every sim column: states differing only in a zombie's burn time hash differently.
 import { beforeEach, expect, test } from 'vitest';
+import { placeBuilding } from './buildings.ts';
 import { BURN } from './data/status.ts';
 import { ZTYPE } from './data/zombies.ts';
-import { placeBuilding } from './buildings.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { loadGame, saveGame } from './save.ts';
