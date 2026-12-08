@@ -2,8 +2,10 @@
 import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
 import { ATTACK_TYPES, type AtkType, highGroundMul } from './data/damage.ts';
 import { FLIGHT } from './data/game.ts';
+import { WIND_PROJ } from './data/proj-wind.ts';
 import { ZOMBIE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
+import { G } from './game-state.ts';
 import { CELL, cellIdx, gBlock } from './grid.ts';
 import { groundY } from './heights.ts';
 import { heroKill, heroShotLanded, heroSteal } from './legend.ts';
@@ -12,11 +14,14 @@ import { SRC, setSrc } from './run-stats.ts';
 import { rankPromote } from './soldier-rank.ts';
 import { SOL, type Soldier } from './units.ts';
 import { shotCellBlocked } from './vision.ts';
+import { windAt } from './wind-sim.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zDodges, zRowOf } from './zombies.ts';
 
 export const PROJ_MAX = 600;
 // module constant for the per-projectile flight (docs/rules/performance.md)
 const { hitY: HIT_Y } = FLIGHT;
+const { k: STONE_K } = WIND_PROJ.stone;
+const { k: ARROW_K } = WIND_PROJ.arrow;
 const F = Float64Array;
 const P_COLS = {
   /** start, target and current position; o* = position one step ago (the view orients arrows with it) */
@@ -75,6 +80,14 @@ function target(i: number): number {
   return P.zi[i];
 }
 
+/** Moves projectile i's landing point (tx, tz) downwind by k × wind strength × its flight distance. */
+function drift(i: number, k: number): void {
+  const w = windAt(G.time);
+  const d = hypot(P.tx[i] - P.sx[i], P.tz[i] - P.sz[i]) * k * w.amp;
+  P.tx[i] += Math.cos(w.dir) * d;
+  P.tz[i] += Math.sin(w.dir) * d;
+}
+
 /**
  * Fires an atk-type shot of dmg (scaled by the height gap to the target) at zombie row zi; `own`: shooter's SOL slot
  * (-1: a building); `crit`: a crit.
@@ -111,6 +124,7 @@ export function fireProj(
   P.tz[i] = tz;
   P.zi[i] = zi;
   P.zid[i] = Z.id[zi];
+  if (o.rock) drift(i, STONE_K);
   P.spd[i] = o.spd;
   P.arc[i] = o.arc ?? Math.min(FLIGHT.arcMax, dist * FLIGHT.arcPerM);
   P.t[i] = 0;
@@ -129,11 +143,13 @@ export function fireProj(
 
 /** Moves projectile i one step; true when it arrived. */
 function fly(i: number, dt: number): boolean {
+  const homing = P.zi[i] >= 0;
   const zi = target(i);
   if (zi >= 0) {
     P.tx[i] = Z.x[zi];
     P.tz[i] = Z.z[zi];
-  }
+    if (P.rock[i] === 1) drift(i, STONE_K);
+  } else if (homing && P.rock[i] === 0) drift(i, ARROW_K);
   const sx = P.sx[i];
   const sz = P.sz[i];
   const tx = P.tx[i];
