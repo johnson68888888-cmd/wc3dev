@@ -12,6 +12,14 @@ import { wallRun } from './upgrade.ts';
 
 /** Build plus upgrade cost of b at its level. */
 export function investedCost(b: Building): Cost {
+  invested(b);
+  return { gold: SCR.gold, wood: SCR.wood };
+}
+
+const SCR = { gold: 0, wood: 0 };
+
+/** Writes the invested cost of b into SCR (no allocation). */
+function invested(b: Building): void {
   const key = b.def.key;
   const base = REPAIR_BASE[key] || b.def;
   let gold = base.gold;
@@ -21,39 +29,53 @@ export function investedCost(b: Building): Cost {
     gold += L[l - 2].gold;
     wood += L[l - 2].wood;
   }
-  return { gold, wood };
+  SCR.gold = gold;
+  SCR.wood = wood;
+}
+
+/** True when b is a finished, living building, not being repaired, missing at least repairMin of its hp. */
+export function needsRepair(b: Building | undefined): boolean {
+  if (!b?.alive || !b.done || b.rep > 0) return false;
+  return 1 - b.hp / b.mhp >= BLD_RULES.repairMin;
+}
+
+/** Repair price of b into SCR; call only when needsRepair(b). */
+function priceInto(b: Building): void {
+  const miss = 1 - b.hp / b.mhp;
+  invested(b);
+  const gold = Math.ceil(SCR.gold * BLD_RULES.repairCost * miss);
+  const wood = Math.ceil(SCR.wood * BLD_RULES.repairCost * miss);
+  SCR.gold = gold;
+  SCR.wood = gold + wood ? wood : 1;
 }
 
 /** Cost to bring b back to full: part of the invested cost, scaled by missing hp; null if b needs no repair. */
 export function repairCost(b: Building | undefined): Cost | null {
-  if (!b?.alive || !b.done || b.rep > 0) return null;
-  const miss = 1 - b.hp / b.mhp;
-  if (miss < BLD_RULES.repairMin) return null;
-  const c = investedCost(b);
-  const gold = Math.ceil(c.gold * BLD_RULES.repairCost * miss);
-  const wood = Math.ceil(c.wood * BLD_RULES.repairCost * miss);
-  return { gold, wood: gold + wood ? wood : 1 };
+  if (!b || !needsRepair(b)) return null;
+  priceInto(b);
+  return { gold: SCR.gold, wood: SCR.wood };
 }
 
 /** Repair targets for one command: a wall repairs its whole connected run, anything else itself. */
 export function repairTargets(b: Building): Building[] {
-  if (b.def.wall) return wallRun(b, (w) => !!repairCost(w));
-  return repairCost(b) ? [b] : [];
+  if (b.def.wall) return wallRun(b, needsRepair);
+  return needsRepair(b) ? [b] : [];
 }
 
 export function repairQuote(list: readonly Building[]): Cost & { n: number } {
   let gold = 0;
   let wood = 0;
   for (const b of list) {
-    const c = repairCost(b);
-    gold += c?.gold ?? 0;
-    wood += c?.wood ?? 0;
+    if (!needsRepair(b)) continue;
+    priceInto(b);
+    gold += SCR.gold;
+    wood += SCR.wood;
   }
   return { gold, wood, n: list.length };
 }
 
 export function damagedBuildings(): Building[] {
-  return BLD.filter((b) => repairCost(b));
+  return BLD.filter(needsRepair);
 }
 
 /** Why none of `list` can be repaired now, or ''. */
@@ -63,7 +85,7 @@ export function repairCheck(list: readonly Building[]): string {
     const c = repairCost(b);
     if (c && G.gold >= c.gold && G.wood >= c.wood) return '';
   }
-  if (!list.some((b) => repairCost(b))) return why('cantRepair');
+  if (!list.some(needsRepair)) return why('cantRepair');
   return why('repairShort', costText(repairQuote(list), true));
 }
 
