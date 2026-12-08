@@ -4,6 +4,7 @@
 import { bBurning, igniteBuilding } from './building-fire.ts';
 import { BLD } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
+import { BURN_PANIC } from './data/burn-panic.ts';
 import { BURN } from './data/status.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { burnTicks, lightTree } from './fire-spread.ts';
@@ -117,4 +118,17 @@ function burnStep(i: number, dt: number): void {
   lightNearTree(lit.x, lit.z);
   heatNearBuildings(lit.x, lit.z);
   heroHit(i, HIT, ATK);
+}
+
+/** Turns a burning zombie's steer (st[0], st[1]) by a jitter hashed from (id, time slot) and scales it by spdMul:
+ *  stateless, no RNG draw. A target already in reach is still attacked (seek set it); only the walk direction is shaken. */
+export function zPanic(i: number, st: Float64Array): void {
+  const h0 = Math.imul((i + 1) ^ Math.imul(Math.floor(G.time / BURN_PANIC.period) + 1, 0x9e3779b1), 0x85ebca6b);
+  const h = h0 ^ (h0 >>> 13);
+  const a = (((h >>> 0) / 4294967296) * 2 - 1) * BURN_PANIC.maxTurn;
+  const c = Math.cos(a) * BURN_PANIC.spdMul;
+  const s = Math.sin(a) * BURN_PANIC.spdMul;
+  const x = st[0];
+  st[0] = x * c - st[1] * s;
+  st[1] = x * s + st[1] * c;
 }

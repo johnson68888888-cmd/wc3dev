@@ -3,14 +3,14 @@ import { beforeEach, expect, test } from 'vitest';
 import { BURN_PANIC } from './data/burn-panic.ts';
 import { BURN } from './data/status.ts';
 import { ZTYPE } from './data/zombies.ts';
-import { newGame } from './game.ts';
 import { fNext } from './flow.ts';
+import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { CELL, cellX, cellZ, gBlock, NN } from './grid.ts';
 import { zStatusAdd } from './status.ts';
 import { freshGame } from './test-fixtures.ts';
 import { zUpdate } from './zombie-step.ts';
-import { Z, zIndex, zSpawn, zWake } from './zombies.ts';
+import { Z, type ZType, zIndex, zSpawn, zWake } from './zombies.ts';
 
 const DT = 0.05;
 
@@ -25,8 +25,10 @@ function openSpot(): [number, number] {
   throw new Error('no open spot');
 }
 
-/** Velocity direction (angle) of one zombie of `type` on the open spot, burning or not, after `steps` steps at time `t`. */
-function heading(type: number, burning: boolean, t = 0, steps = 3): number {
+/**
+ * Velocity direction (angle) of one zombie of `type` on the open spot, burning or not, after `steps` steps at time `t`.
+ */
+function heading(type: ZType, burning: boolean, t = 0, steps = 3): number {
   newGame(1, 5);
   freshGame(true);
   G.time = t;
