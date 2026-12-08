@@ -10,7 +10,7 @@ import { G } from './game-state.ts';
 import { eliteCount, hasChampion } from './night.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
-import { waveClock } from './waves.ts';
+import { waveClock, waveHp } from './waves.ts';
 import { Z, zKill, zPow, zSpawn } from './zombies.ts';
 
 const STEP = 0.05;
@@ -97,7 +97,7 @@ test('elites join waves from NIGHT_WAVE.from; a champion leads every champEvery-
   for (const s of startWave(NIGHT_WAVE.champEvery)) s.t = 0;
   runSim(0.1);
   const c = [...Array(Z.n).keys()].find((i) => Z.rank[i] === ZRANK.champion) ?? -1;
-  expect(Z.mhp[c]).toBe(ZT[ELITE[2].type].hp * ELITE[2].hp);
+  expect(Z.mhp[c]).toBe(ZT[ELITE[2].type].hp * waveHp(NIGHT_WAVE.champEvery) * ELITE[2].hp);
   const gold = G.gold;
   zKill(c);
   expect(G.gold - gold).toBe(ELITE[2].gold);
