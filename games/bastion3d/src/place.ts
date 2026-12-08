@@ -126,9 +126,14 @@ export function territoryFade(dt: number): void {
 /** Buildable footprints of a dragged line or row, or -1 for a single footprint. */
 export const buildableCount = (): number => countBuildable(place.fps);
 
+let prunedStep = -1;
 /** Per frame and after input: prunes the selection, then shows the placement preview or the selected range. */
 export function placeUpdate(): void {
-  if (selPrune(SOL, BLD)) refresh(); // the sim killed or destroyed something selected
+  // selection goes stale only when the sim steps (a new / loaded game changes the step too)
+  if (G.step !== prunedStep) {
+    prunedStep = G.step;
+    if (selPrune(SOL, BLD)) refresh(); // the sim killed or destroyed something selected
+  }
   if (!place.key) {
     showSelectedRange();
     return;
