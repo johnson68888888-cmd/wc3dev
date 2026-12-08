@@ -52,7 +52,8 @@ function setLine(k: SetKey): string {
 export function gearTip(g: Gear): string {
   const aff = g.aff.map((a) => affixText(a.k, a.v)).join('，');
   const leg = g.leg ? `。传奇：${legendText(g.leg)}` : g.set ? setLine(g.set) : '';
-  return `${gearName(g)}：${aff}${leg}（携带即生效，出售 ${gearSell(g)} 金）`;
+  const heir = g.heir && g.lv < g.heir ? `。传承装备：每到夜晚物品等级 +1，最高 ${g.heir} 级` : '';
+  return `${gearName(g)}：${aff}${leg}${heir}（携带即生效，出售 ${gearSell(g)} 金）`;
 }
 
 /** Materials the forge holds, e.g. '铁屑 3 · 奥术尘 1 · 传奇精华 0 · 魂石碎片 0'. */

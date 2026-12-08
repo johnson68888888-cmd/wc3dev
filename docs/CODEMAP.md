@@ -294,11 +294,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/legend.ts` legendary effects (LEGEND): name, fixed gear base, effect numbers.
 - `games/bastion3d/src/data/sets.ts` gear sets (SETS): three pieces each, bonuses at two and three; set drop odds and light (SET_DROP).
 - `games/bastion3d/src/data/forge.ts` forge numbers: materials (MATS), salvage yields, upgrade costs and odds, reroll cost.
+- `games/bastion3d/src/data/legacy.ts` legacy numbers (LEGACY): shards per game, vault slots and heirloom level.
 - `games/bastion3d/src/data/affixes.ts` gear affixes (AFFIX) and their roll, stat caps, gear bases (GEAR) and affix pools per kind.
 - `games/bastion3d/src/data/loot.ts` drop sources (LOOT_SRC: chance, count, level bonus, quality odds), zombie sources, LOOT rules.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
-- `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend, set and forge tables match data/legend.ts, sets.ts, forge.ts.
+- `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend, set, forge and legacy rules match their data tables.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: GPU skeletal gaits for crowdPosition and multi-surface PBR shading (cloth, skin, glow, metal, leather).
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
 - `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
@@ -317,6 +318,9 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/sets.test.ts` Vitest: set piece rolls and sources, distinct pieces, hunter crit and homing arrow, wall guard bonuses.
 - `games/bastion3d/src/forge.ts` the forge near a shop: salvage gear into materials, upgrade its main affix, reroll an affix.
 - `games/bastion3d/src/forge.test.ts` Vitest: salvage yields, shop range, upgrade costs / odds / failures, reroll, saves.
+- `games/bastion3d/src/legacy-gear.ts` legacy rules in the sim: a game's shards, vault heirlooms, heirlooms growing per night, the legacy start command.
+- `games/bastion3d/src/legacy.ts` the legacy record (IndexedDB): shards, vault, item to bring in; settles a game, stores an heirloom.
+- `games/bastion3d/src/legacy.test.ts` Vitest: shards, heirloom levels and growth, the start command and its replay, vault rules.
 - `games/bastion3d/src/loot-view.ts` gear on the ground: a gem per item and a light pillar in its quality's colour and height.
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items (shop items and gear).
 - `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura.
@@ -379,6 +383,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/describe.test.ts` Vitest: building / soldier texts carry the table numbers.
 - `games/bastion3d/src/hud/describe.ts` building texts, soldier / zombie stat rows and order names from the data tables.
 - `games/bastion3d/src/hud/gear-text.ts` gear texts from the data tables: affixes, legends, set bonuses, item tooltip, materials.
+- `games/bastion3d/src/hud/legacy-panel.tsx` legacy UI: the menu's vault (shards, item to bring in) and the end screen's shards and store row.
 - `games/bastion3d/src/hud/hotkeys.test.ts` Vitest: buildings, soldiers and groups have hotkeys; menu help names the keys.
 - `games/bastion3d/src/hud/hotkeys.ts` hotkey hints read from the action map (hotkey, buildKey, trainKey, groupKey, menu key help).
 - `games/bastion3d/src/hud/hud.tsx` HUD root (top bar, console: minimap | selection | card): `mountHud`, `hudUpdate`.

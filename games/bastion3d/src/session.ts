@@ -1,6 +1,7 @@
 // Session flow: start a new game, quick save / load (IndexedDB), autosave when the page is hidden.
 import { createSaveSlots, createStepLoop } from '@wc3dev/core';
 import { CAM, camFocus, camStart } from './camera.ts';
+import { command } from './commands.ts';
 import { FIRST_WAVE } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { CAMERA } from './data/view.ts';
@@ -9,6 +10,7 @@ import { G } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hotkey } from './hud/hotkeys.ts';
 import { buildMenu, canContinue, endResult, menuOpen, msg, SESSION } from './hud/state.ts';
+import { carried, runEnd } from './legacy.ts';
 import { nightSnap } from './night-view.ts';
 import { selectNone } from './picking.ts';
 import { cancelPlace } from './place.ts';
@@ -41,6 +43,9 @@ function enter(): void {
 /** New game on `map`; it begins at once when the view already shows that map, else once the map is built. */
 export function startGame(diff: number, map: MapSpec = DEFAULT_MAP): Promise<void> | undefined {
   newGame(diff, (Math.random() * 2 ** 31) | 0, map);
+  runEnd.value = null;
+  const gear = carried();
+  if (gear) command({ t: 'legacy', gear });
   return afterWorld(() => {
     enter();
     camStart();
