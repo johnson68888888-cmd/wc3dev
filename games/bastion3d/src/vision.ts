@@ -3,10 +3,12 @@
 // deterministic and saved; the minimap and picking read it, sim rules (targeting) don't.
 import { eachDiscCell } from '@wc3dev/rts/sim';
 import { BLD } from './buildings.ts';
+import { highGroundMul } from './data/damage.ts';
 import { VISION } from './data/game.ts';
 import { bLit } from './detect.ts';
 import { G, sight } from './game-state.ts';
 import { CELL, gBld, gBlock, gLevel, HALF, LAYOUT, MAP, N } from './grid.ts';
+import { groundY } from './heights.ts';
 import { gSmoke, smokeVer } from './smoke.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
@@ -39,6 +41,8 @@ const see = (c: number): void => {
 // Line of sight: the ray from a source to a vision cell centre is sampled every RAY_STEP m on the 1 m grid and stops
 // at a tree / building cell, a cliff cell above the source's level or a cell under smoke (smoke.ts). The source's
 // surroundings and the target's own cell never block, so one sees the face of a wall and walks out of a forest.
+// Shots (clearLine, shotCellBlocked) use the same cells, except that smoke and walls (a palisade is shot over) don't
+// block them and a high-ground shooter shoots over trees.
 const RAY_STEP = 0.5;
 const NEAR = 1.5;
 const { tree: TREE, building: BUILDING, cliff: CLIFF } = CELL;
@@ -48,32 +52,69 @@ let sLevel = 0;
 const NO_OWN = -2;
 /** building id whose footprint never blocks its own sight, NO_OWN for a soldier */
 let sOwn = NO_OWN;
+/** the ray is a shot's: smoke and walls don't block it */
+let sShot = false;
+/** the shot's source stands high above its target: trees don't block it */
+let sHigh = false;
+/** ray vector from (sx, sz) */
+let rdx = 0;
+let rdz = 0;
 
-/** Whether the grid cell c blocks sight for the current source. */
+/** Whether the grid cell c blocks the current ray. */
 function blocks(c: number): boolean {
   const k = gBlock[c];
-  if (k === TREE) return true;
-  if (k === BUILDING) return gBld[c] !== sOwn;
-  return (k === CLIFF && gLevel[c] > sLevel) || gSmoke[c] === 1;
+  if (k === TREE) return !sHigh;
+  if (k === BUILDING) return gBld[c] !== sOwn && !(sShot && BLD[gBld[c]]?.def.wall === true);
+  return (k === CLIFF && gLevel[c] > sLevel) || (!sShot && gSmoke[c] === 1);
 }
 
-/** Nothing between the current source and the centre of vision cell vc blocks the view. Takes the integer index, so
- *  no double crosses the call (docs/rules/performance.md). */
-function clearTo(vc: number): boolean {
-  const dx = ((vc % VN) + 0.5) * CELL_M - HALF - sx;
-  const dz = (((vc / VN) | 0) + 0.5) * CELL_M - HALF - sz;
-  const d = Math.sqrt(dx * dx + dz * dz);
-  const goal = Math.floor(sz + dz + HALF) * N + Math.floor(sx + dx + HALF);
+/** Nothing between (sx, sz) and the point (sx, sz) + (rdx, rdz) blocks the ray. No arguments, so no double crosses
+ *  the call (docs/rules/performance.md). */
+function march(): boolean {
+  const d = Math.sqrt(rdx * rdx + rdz * rdz);
+  const goal = Math.floor(sz + rdz + HALF) * N + Math.floor(sx + rdx + HALF);
   const n = Math.ceil(d / RAY_STEP);
   for (let i = Math.ceil(NEAR / RAY_STEP); i < n; i++) {
     const t = (i * RAY_STEP) / d;
-    const ix = Math.floor(sx + dx * t + HALF);
-    const iz = Math.floor(sz + dz * t + HALF);
+    const ix = Math.floor(sx + rdx * t + HALF);
+    const iz = Math.floor(sz + rdz * t + HALF);
     if (ix < 0 || iz < 0 || ix >= N || iz >= N) return false;
     const c = iz * N + ix;
     if (c !== goal && blocks(c)) return false;
   }
   return true;
+}
+
+/** Nothing between the current source and the centre of vision cell vc blocks the view. */
+function clearTo(vc: number): boolean {
+  rdx = ((vc % VN) + 0.5) * CELL_M - HALF - sx;
+  rdz = (((vc / VN) | 0) + 0.5) * CELL_M - HALF - sz;
+  return march();
+}
+
+/** A shooter at (x0, z0) has a clear line for a shot to (x1, z1): no cliff above its level, foreign non-wall building
+ *  or (unless it stands high above the target, highGroundMul) tree between. `own`: id of the shooter's building. */
+export function clearLine(x0: number, z0: number, x1: number, z1: number, own = NO_OWN): boolean {
+  const g = Math.floor(z0 + HALF) * N + Math.floor(x0 + HALF);
+  sx = x0;
+  sz = z0;
+  rdx = x1 - x0;
+  rdz = z1 - z0;
+  sOwn = own;
+  sLevel = g >= 0 && g < N * N ? gLevel[g] : 0;
+  sShot = true;
+  sHigh = highGroundMul(groundY(x0, z0) - groundY(x1, z1)) > 1;
+  return march();
+}
+
+/** Whether grid cell c stops a shot fired from cell c0; `high`: the shooter ignores trees. For a flying projectile
+ *  (ints only, nothing boxed); the caller leaves out the cells near the shooter and the target's own. */
+export function shotCellBlocked(c: number, c0: number, high: boolean): boolean {
+  sOwn = gBld[c0];
+  sLevel = gLevel[c0];
+  sShot = true;
+  sHigh = high;
+  return blocks(c);
 }
 
 const seeLos = (c: number): void => {
@@ -90,6 +131,8 @@ function stamp(x: number, z: number, r: number, own: number): void {
   sz = z;
   sOwn = own;
   sLevel = g >= 0 && g < N * N ? gLevel[g] : 0;
+  sShot = false;
+  sHigh = false;
   eachDiscCell(VN, ix, iz, r / CELL_M, seeLos);
 }
 

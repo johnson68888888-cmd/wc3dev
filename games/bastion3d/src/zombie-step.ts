@@ -26,7 +26,9 @@ const { building: BUILDING, free: FREE } = CELL;
 const { slow: SLOW } = SKILL.flare;
 
 /** What zombie i does this step; one shared record, so the hot loop allocates nothing. */
-const steer = { dx: 0, dz: 0, atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
+const steer = { atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
+// steer dx, dz and the slope factor in a typed array: doubles in object fields or call arguments are boxed (Node 27)
+const ST = new Float64Array(3);
 /** Walking speed factor this step (night, weather), read once per step rather than per zombie. */
 let spdK = 1;
 
@@ -88,7 +90,10 @@ function dormantStep(i: number, dt: number): void {
 
 // one call site of move (a stunned zombie goes through walk / move too): a second makes V8 less likely to inline it
 function activeStep(i: number, dt: number, T: ZombieType): void {
-  resetSteer();
+  ST.fill(0);
+  steer.atkB = null;
+  steer.atkU = null;
+  steer.idle = false;
   const stunned = Z.stun[i] > 0;
   zStatusRun(i, dt);
   // stunned: stands (walk brakes it), attacks nothing, still pushed by the crowd
@@ -123,18 +128,10 @@ function guardHome(i: number): boolean {
   if (g === GUARD.chase) return false;
   if (g === GUARD.slept) steer.idle = true;
   else {
-    steer.dx = GUARD.dx;
-    steer.dz = GUARD.dz;
+    ST[0] = GUARD.dx;
+    ST[1] = GUARD.dz;
   }
   return true;
-}
-
-function resetSteer(): void {
-  steer.dx = 0;
-  steer.dz = 0;
-  steer.atkB = null;
-  steer.atkU = null;
-  steer.idle = false;
 }
 
 function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): void {
@@ -147,8 +144,8 @@ function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): void {
   const d = hypot(ex, ez) + 1e-6;
   if (d < T.rad + ZOMBIE.reachSoldier) steer.atkU = tg;
   else {
-    steer.dx = ex / d;
-    steer.dz = ez / d;
+    ST[0] = ex / d;
+    ST[1] = ez / d;
   }
   turnTo(i, dt, ex, ez, ZOMBIE.aimTurn);
 }
@@ -161,8 +158,8 @@ function followFlow(i: number, T: ZombieType): void {
   if (c < 0) {
     // off the map: head for the middle
     const d = hypot(x, z) + 1e-6;
-    steer.dx = -x / d;
-    steer.dz = -z / d;
+    ST[0] = -x / d;
+    ST[1] = -z / d;
     return;
   }
   if (gBlock[c] === BUILDING) {
@@ -188,8 +185,8 @@ function aimAt(x: number, z: number, nx: number): void {
   const dx = tx - x;
   const dz = tz - z;
   const d = hypot(dx, dz);
-  steer.dx = d > 1e-6 ? dx / d : dx;
-  steer.dz = d > 1e-6 ? dz / d : dz;
+  ST[0] = d > 1e-6 ? dx / d : dx;
+  ST[1] = d > 1e-6 ? dz / d : dz;
 }
 
 /** Hits at ZOMBIE.hitAt of each attack cycle. */
@@ -212,10 +209,11 @@ function attack(i: number, dt: number, T: ZombieType): void {
 function walk(i: number, dt: number, T: ZombieType): void {
   if (Z.mode[i] === ATTACK) Z.mt[i] = 0;
   Z.mode[i] = steer.idle ? IDLE : MOVE;
-  const sp = steer.idle ? 0 : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * zombieSlope(i, steer.dx, steer.dz);
+  zombieSlope(i, ST);
+  const sp = steer.idle ? 0 : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * ST[2];
   const a = Math.min(1, dt * ZOMBIE.accel);
-  Z.vx[i] += (steer.dx * sp - Z.vx[i]) * a;
-  Z.vz[i] += (steer.dz * sp - Z.vz[i]) * a;
+  Z.vx[i] += (ST[0] * sp - Z.vx[i]) * a;
+  Z.vz[i] += (ST[1] * sp - Z.vz[i]) * a;
   if (hypot(Z.vx[i], Z.vz[i]) > ZOMBIE.turnMinSpd) turnTo(i, dt, Z.vx[i], Z.vz[i], ZOMBIE.walkTurn);
 }
 

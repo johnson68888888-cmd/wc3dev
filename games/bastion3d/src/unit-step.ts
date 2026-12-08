@@ -20,25 +20,15 @@ import { cleave } from './iron-skills.ts';
 import { auraShot } from './legend.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { setPieces } from './sets.ts';
+import { zNearestClear, zShotClear } from './shot-los.ts';
 import { soldierSpeed } from './slope-speed.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { dyingStep } from './soldier-infection.ts';
 import { trainStep } from './train.ts';
 import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
-import {
-  MAX_RAD,
-  Z,
-  ZSTATE,
-  zDodges,
-  zGather,
-  zHitD2,
-  zHits,
-  zId,
-  zNearest,
-  zNearestExcept,
-  zRowOf,
-} from './zombies.ts';
+import { zNearest, zNearestExcept } from './z-nearest.ts';
+import { MAX_RAD, Z, ZSTATE, zDodges, zGather, zHitD2, zHits, zId, zRowOf } from './zombies.ts';
 
 // module constant for the per-zombie loops (docs/rules/performance.md)
 const { dying: DYING } = ZSTATE;
@@ -116,7 +106,8 @@ function closeIn(s: Soldier, zi: number): void {
   s.yaw = lerpAngle(s.yaw, Math.atan2(dx / d, dz / d), Math.min(1, SOLDIER.turn / 20));
 }
 
-/** Attacking one zombie: its row once in range; until then walks toward it, re-pathing when it moved away. */
+/** Attacking one zombie: its row once in range with a clear line; until then walks toward it, re-pathing when it
+ *  moved away. */
 function chase(s: Soldier): number {
   const o = s.order;
   const i = zRowOf(o.target as ZombieId, s.tzi);
@@ -129,8 +120,10 @@ function chase(s: Soldier): number {
     return -1;
   }
   s.tid = o.target as ZombieId;
-  if (inRange(s, i)) return i;
-  if (hypot(Z.x[i] - o.x, Z.z[i] - o.z) > SOLDIER.chaseRepath) {
+  const clear = inRange(s, i) && (s.def.melee || zShotClear(s.x, s.z, i));
+  if (clear) return i;
+  // in range without a clear line (trees, cliffs): walks closer until the shot is free
+  if (hypot(Z.x[i] - o.x, Z.z[i] - o.z) > SOLDIER.chaseRepath || (!s.path && inRange(s, i))) {
     o.x = Z.x[i];
     o.z = Z.z[i];
     uGo(s);
@@ -144,10 +137,15 @@ function pickTarget(s: Soldier): number {
     const i = zRowOf(s.tid, s.tzi);
     s.tzi = i;
     if (i < 0) s.tid = -1;
-    else if (targetable(i) && hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= acquireR(s) + ZT[Z.type[i]].rad) return i;
+    else if (
+      targetable(i) &&
+      hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= acquireR(s) + ZT[Z.type[i]].rad &&
+      (s.cd > 0 || s.def.melee || zShotClear(s.x, s.z, i))
+    )
+      return i;
   }
   if (s.cd > 0 && s.path && !s.def.melee) return -1;
-  const zi = zNearest(s.x, s.z, acquireR(s));
+  const zi = s.def.melee ? zNearest(s.x, s.z, acquireR(s)) : zNearestClear(s.x, s.z, acquireR(s), -1);
   s.tid = zi >= 0 ? zId(zi) : -1;
   s.tzi = zi;
   return zi;

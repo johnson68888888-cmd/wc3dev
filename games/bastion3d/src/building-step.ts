@@ -10,7 +10,8 @@ import { G, sight } from './game-state.ts';
 import { FLOW } from './grid.ts';
 import { fireProj, type ProjOpts } from './projectiles.ts';
 import { repairStep } from './repair.ts';
-import { Z, zNearest, zNearestExcept } from './zombies.ts';
+import { zNearestClear } from './shot-los.ts';
+import { Z } from './zombies.ts';
 
 export function bUpdate(dt: number): void {
   buildingFireStep(dt);
@@ -43,7 +44,7 @@ function weaponStep(b: Building, dt: number): void {
   const atk = b.def.atkType ?? 'normal';
   b.cd -= dt;
   if (b.cd > 0) return;
-  const zi = zNearest(b.x, b.z, range);
+  const zi = zNearestClear(b.x, b.z, range, -1, b.id);
   if (zi < 0) {
     b.cd = SHOTS.idleScan;
     return;
@@ -52,7 +53,7 @@ function weaponStep(b: Building, dt: number): void {
   if (b.def.key === 'tower') {
     fireProj(b.x, SHOTS.arrowY, b.z, zi, dmg, atk, SHOTS.arrow);
     if ((st.multi ?? 1) <= 1) return;
-    const z2 = zNearestExcept(b.x, b.z, range, zi);
+    const z2 = zNearestClear(b.x, b.z, range, zi, b.id);
     if (z2 >= 0) fireProj(b.x + SHOTS.arrow2, SHOTS.arrowY, b.z - SHOTS.arrow2, z2, dmg, atk, SHOTS.arrow);
     return;
   }

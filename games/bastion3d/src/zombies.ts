@@ -16,7 +16,6 @@ import { RANK_LOOT, ZOMBIE_LOOT } from './data/loot.ts';
 import { TRIAL_RULES, TRIALS } from './data/trials.ts';
 import { ARMOR_K } from './data/units.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
-import { cloakHides } from './detect-state.ts';
 import { E, EV } from './events.ts';
 import { G, heroXp, ruleOn } from './game-state.ts';
 import { cellX, cellZ, N } from './grid.ts';
@@ -204,29 +203,6 @@ export function zGather(x: number, z: number, r: number): number {
 }
 export const zHits = (): Int32Array => grid.hits;
 export const zHitD2 = (): Float64Array => grid.hitD2;
-
-// zNearestExcept scratch: one module-level visitor instead of a closure per query (hot path)
-const near = { range: 0, skip: -1, best: -1, bd: 0 };
-function nearVisit(i: number, d2: number): void {
-  if (Z.state[i] === ZSTATE.dying || i === near.skip || cloakHides(Z.rank, Z.x, Z.z, i)) return;
-  const d = Math.sqrt(d2) - ZT[Z.type[i]].rad;
-  if (d > near.range) return;
-  const s = Z.state[i] === ZSTATE.dormant ? d * ZOMBIE.dormantFar + ZOMBIE.dormantAdd : d;
-  if (s < near.bd) {
-    near.bd = s;
-    near.best = i;
-  }
-}
-/** Nearest targetable zombie (no undetected shade) in range of its body, dormant ones ranked farther; -1 if none. */
-export const zNearest = (x: number, z: number, range: number): number => zNearestExcept(x, z, range, -1);
-export function zNearestExcept(x: number, z: number, range: number, skip: number): number {
-  near.range = range;
-  near.skip = skip;
-  near.best = -1;
-  near.bd = Number.POSITIVE_INFINITY;
-  zEach(x, z, range + MAX_RAD, nearVisit);
-  return near.best;
-}
 
 /** Distance from a point to the square of cell c. */
 export function distToCell(x: number, z: number, c: number): number {

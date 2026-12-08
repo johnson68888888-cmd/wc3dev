@@ -4,11 +4,13 @@ import { ATTACK_TYPES, type AtkType, highGroundMul } from './data/damage.ts';
 import { FLIGHT } from './data/game.ts';
 import { ZOMBIE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
+import { CELL, cellIdx, gBlock } from './grid.ts';
 import { groundY } from './heights.ts';
 import { heroKill, heroShotLanded, heroSteal } from './legend.ts';
 import { noiseAt } from './noise.ts';
 import { SRC, setSrc } from './run-stats.ts';
 import { SOL, type Soldier } from './units.ts';
+import { shotCellBlocked } from './vision.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zDodges, zRowOf } from './zombies.ts';
 
 export const PROJ_MAX = 600;
@@ -144,10 +146,40 @@ function fly(i: number, dt: number): boolean {
   return pt >= 1;
 }
 
-/** Moves every projectile; arrivals deal damage and are removed (swap with the last, order is still seeded). */
+const { tree: TREE } = CELL;
+const NEAR = 1.5;
+const SAMPLE = 0.5;
+
+/** Projectile i crossed a cell that stops a shot (vision.ts shotCellBlocked) during its last step, not near the
+ *  shooter and not the target's own cell (a shooter high above the target shoots over trees): moves it to that
+ *  point and returns true. */
+function blockedInFlight(i: number): boolean {
+  const c0 = cellIdx(P.sx[i], P.sz[i]);
+  const goal = cellIdx(P.tx[i], P.tz[i]);
+  const n = Math.ceil(hypot(P.x[i] - P.ox[i], P.z[i] - P.oz[i]) / SAMPLE);
+  for (let k = 1; k <= n; k++) {
+    const f = k / n;
+    const x = lerp(P.ox[i], P.x[i], f);
+    const z = lerp(P.oz[i], P.z[i], f);
+    const c = cellIdx(x, z);
+    if (c < 0 || c === goal || hypot(x - P.sx[i], z - P.sz[i]) < NEAR) continue;
+    const high = gBlock[c] === TREE && highGroundMul(groundY(P.sx[i], P.sz[i]) - groundY(P.tx[i], P.tz[i])) > 1;
+    if (!shotCellBlocked(c, c0, high)) continue;
+    P.y[i] = lerp(P.oy[i], P.y[i], f);
+    P.x[i] = x;
+    P.z[i] = z;
+    return true;
+  }
+  return false;
+}
+
+/** Moves every projectile; arrivals deal damage and are removed (swap with the last, order is still seeded). A
+ *  projectile that crosses a blocking cell ends there: a splash shot explodes, any other is gone. */
 export function stepProjs(dt: number): void {
   for (let i = P.n - 1; i >= 0; i--) {
-    if (!fly(i, dt)) continue;
+    const arrived = fly(i, dt);
+    const stopped = blockedInFlight(i);
+    if (!arrived && !stopped) continue;
     const x = P.x[i];
     const z = P.z[i];
     const splash = P.splash[i];
@@ -156,7 +188,7 @@ export function stepProjs(dt: number): void {
       zDamageArea(x, z, splash, P.dmg[i], ATTACK_TYPES[P.atk[i]] as AtkType);
       EV.emit(E.splash, x, 0, z, splash);
       noiseAt(x, z, ZOMBIE.noiseImpact);
-    } else if (target(i) >= 0 && !zDodges(P.zi[i])) land(i);
+    } else if (!stopped && target(i) >= 0 && !zDodges(P.zi[i])) land(i);
     P.remove(i);
   }
 }
