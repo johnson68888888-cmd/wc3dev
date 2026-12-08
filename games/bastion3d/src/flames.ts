@@ -5,6 +5,7 @@ import { Flames, jet } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { EMBER } from './data/fx.ts';
 import { FLAMES } from './data/view.ts';
+import { hazeEnd, hazeNear, hazePush } from './heat-haze.ts';
 import { poolBegin, poolEnd, poolPush } from './light-pool.ts';
 import { FX, R } from './particles.ts';
 import { camera, scene } from './render.ts';
@@ -149,6 +150,7 @@ function embers(s: number): void {
  *  the ground pools when the flames changed. */
 export function stepFlames(): void {
   const cam = camera.position;
+  const t = GU.uTime.value;
   picked = 0;
   let w = 0;
   for (let i = 0; i < flames.length; i++) {
@@ -169,12 +171,17 @@ export function stepFlames(): void {
     _wp.set(x, y, z);
     batch.push(x, y, z, f.s, f.seed, cam);
     embers(f.s);
-    if (f.lit) consider(w, (x - cam.x) ** 2 + (y - cam.y) ** 2 + (z - cam.z) ** 2);
+    if (f.lit) {
+      const d = (x - cam.x) ** 2 + (y - cam.y) ** 2 + (z - cam.z) ** 2;
+      consider(w, d);
+      if (hazeNear(d)) hazePush(x, y, z, f.s, f.seed, cam, t);
+    }
     w++;
   }
   flames.length = w;
   batch.end();
-  placeLights(GU.uTime.value);
+  hazeEnd();
+  placeLights(t);
   if (poolDirty) pools();
 }
 
