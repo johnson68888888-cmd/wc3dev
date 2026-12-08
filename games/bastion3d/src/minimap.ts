@@ -1,6 +1,6 @@
 // Minimap: terrain base image, territory, buildings, zombies, soldiers and the camera view; click to look / order.
 
-import { clamp, TAU } from '@wc3dev/core';
+import { TAU } from '@wc3dev/core';
 import { createInput, type Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
 import { bossIndex } from './boss.ts';
@@ -10,9 +10,21 @@ import { MINIMAP_BINDINGS } from './data/bindings.ts';
 import { MINIMAP as MM } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
-import { gBlock, gLevel, HALF, MAP, N, terrData } from './grid.ts';
+import { gBlock, gLevel, MAP, N, terrData } from './grid.ts';
 import { orderSelected, takeAim } from './hud/actions.ts';
 import { aimedAt } from './hud/hero-actions.ts';
+import {
+  buildingColor,
+  buildingMarkerSize,
+  campVisible,
+  cornerX,
+  cornerY,
+  markerStart,
+  miniToWorld,
+  TERR_STEP,
+  viewCorner,
+  worldToMini,
+} from './minimap-logic.ts';
 import { terrainImage } from './terrain-image.ts';
 import { SOL } from './units.ts';
 import { Z, ZSTATE } from './zombies.ts';
@@ -24,7 +36,7 @@ let ctx: CanvasRenderingContext2D;
 let scale = 1;
 let wait = 0;
 /** World x or z to minimap pixels. */
-const px = (w: number): number => (w + HALF) * scale;
+const px = (w: number): number => worldToMini(w, N, scale);
 
 /** Hooks the minimap canvas (rendered by the HUD) to drawing and input. */
 export function minimapInit(canvas: HTMLCanvasElement): void {
@@ -32,10 +44,7 @@ export function minimapInit(canvas: HTMLCanvasElement): void {
   ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
   const at = { x: 0, z: 0 };
   const toWorld = (g: Gesture): typeof at => {
-    const r = mini.getBoundingClientRect();
-    at.x = ((g.x - r.left) / r.width) * N - HALF;
-    at.z = ((g.y - r.top) / r.height) * N - HALF;
-    return at;
+    return miniToWorld(g.x, g.y, mini.getBoundingClientRect(), N, at);
   };
   createInput(mini, MINIMAP_BINDINGS).on({
     look: (g) => {
@@ -73,22 +82,17 @@ export function minimapUpdate(dt: number): void {
 
 function drawTerritory(): void {
   ctx.fillStyle = MM.territory;
-  for (let iz = 0; iz < N; iz += 2)
-    for (let ix = 0; ix < N; ix += 2)
-      if (terrData[iz * N + ix]) ctx.fillRect(ix * scale, iz * scale, scale * 2, scale * 2);
-}
-
-function buildingColor(key: string, wall: boolean): string {
-  if (wall) return key === 'wall' ? MM.woodWall : MM.stoneWall;
-  return key === 'cc' ? MM.cc : MM.building;
+  for (let iz = 0; iz < N; iz += TERR_STEP)
+    for (let ix = 0; ix < N; ix += TERR_STEP)
+      if (terrData[iz * N + ix]) ctx.fillRect(ix * scale, iz * scale, scale * TERR_STEP, scale * TERR_STEP);
 }
 
 function drawBuildings(): void {
   for (const b of BLD) {
     if (!b.alive) continue;
-    const s = Math.max(b.def.w * scale, MM.buildingMin);
+    const s = buildingMarkerSize(b.def.w, scale);
     ctx.fillStyle = buildingColor(b.def.key, !!b.def.wall);
-    ctx.fillRect(px(b.x) - s / 2, px(b.z) - s / 2, s, s);
+    ctx.fillRect(markerStart(b.x, s, N, scale), markerStart(b.z, s, N, scale), s, s);
   }
 }
 
@@ -111,7 +115,7 @@ function drawCamps(): void {
   ctx.strokeStyle = MM.camp;
   ctx.lineWidth = 1;
   for (const c of G.camps) {
-    if (c.left <= 0) continue;
+    if (!campVisible(c.left)) continue;
     ctx.beginPath();
     ctx.arc(px(c.x), px(c.z), MM.campR, 0, TAU);
     ctx.stroke();
@@ -135,16 +139,14 @@ const corners = [new V3(), new V3(), new V3(), new V3()];
 /** Outline of the ground the camera sees (skipped when a screen corner looks above the horizon). */
 function drawView(): void {
   for (let k = 0; k < 4; k++) {
-    const sx = k === 1 || k === 2 ? innerWidth : 0;
-    const sy = k >= 2 ? innerHeight : 0;
-    if (!groundAt(sx, sy, corners[k])) return;
+    if (!groundAt(cornerX(k, innerWidth), cornerY(k, innerHeight), corners[k])) return;
   }
   ctx.strokeStyle = MM.view;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let k = 0; k < 4; k++) {
-    const X = px(clamp(corners[k].x, -MM.viewClamp, MM.viewClamp));
-    const Y = px(clamp(corners[k].z, -MM.viewClamp, MM.viewClamp));
+    const X = px(viewCorner(corners[k].x));
+    const Y = px(viewCorner(corners[k].z));
     if (k) ctx.lineTo(X, Y);
     else ctx.moveTo(X, Y);
   }

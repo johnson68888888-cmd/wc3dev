@@ -7,11 +7,10 @@ import { BLD_RULES } from './data/buildings.ts';
 import { CAMPS } from './data/camps.ts';
 import { CODEX } from './data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from './data/event-fx.ts';
-import { WAVE_DEF, WAVES } from './data/game.ts';
+import { WAVES } from './data/game.ts';
 import { IDEF } from './data/items.ts';
 import { LEGEND } from './data/legend.ts';
 import { ELITE } from './data/night.ts';
-import { Q } from './data/quality.ts';
 import { SETS } from './data/sets.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
@@ -20,6 +19,7 @@ import { ZTYPE } from './data/zombies.ts';
 import { TEST } from './env.ts';
 import { E, EV } from './events.ts';
 import { floatText } from './float-text.ts';
+import { floatDamageText } from './float-text-logic.ts';
 import { fxDecal } from './fx.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { G } from './game-state.ts';
@@ -34,12 +34,30 @@ import { eliteCount } from './night.ts';
 import { R } from './particles.ts';
 import { PREFS } from './prefs.ts';
 import { GEAR_ON, lootAnnounce, turned } from './present-gear.ts';
+import {
+  campClearedMsg,
+  decalSize,
+  discPoint,
+  finalAssaultMsg,
+  hitFx,
+  learnMsg,
+  lootMsg,
+  nightFallMsg,
+  riseMsgDue,
+  ruinPlan,
+  shortfallMsg,
+  tradeMsg,
+  trainedMsg,
+  wallDustDue,
+  waveBanner,
+  waveStartMsg,
+  waveWarnMsg,
+} from './present-logic.ts';
 import { setPieces } from './sets.ts';
 import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
 import { UNIT_KEYS } from './units.ts';
 
-const SIDE_NAMES = ['东', '西', '南', '北'];
 // presentation-only state
 let lastRiseMsg = -99;
 let wallDust = 0;
@@ -51,34 +69,32 @@ ON[E.zombieWake] = () => {
   if (R() < EVENT_PICK.groan) Snd.groan();
 };
 ON[E.zombieHit] = (x, y, z, v, type) => {
-  const hard = v > EVENT_PICK.hardHit ? EVENT_FX.zombieHitHard : EVENT_FX.zombieHit;
-  play(type === ZTYPE.boss ? EVENT_FX.bossHit : hard, x, y, z);
-  if (PREFS.dmgText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, `${Math.round(v)}`, 'hit');
+  play(hitFx(v, type, false), x, y, z);
+  if (PREFS.dmgText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, floatDamageText(v, 'hit'), 'hit');
 };
 ON[E.zombieCrit] = (x, y, z, v, type) => {
-  play(type === ZTYPE.boss ? EVENT_FX.bossHit : EVENT_FX.zombieHitHard, x, y, z);
-  if (PREFS.critText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, `${Math.round(v)}!`, 'crit');
+  play(hitFx(v, type, true), x, y, z);
+  if (PREFS.critText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, floatDamageText(v, 'crit'), 'crit');
 };
 ON[E.evaded] = (x, y, z) => {
   if (PREFS.dmgText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, '闪避', 'miss');
 };
 ON[E.zombieDie] = (x, _y, z, _v, type) => {
   const fat = type === ZTYPE.fat;
-  const d = EVENT_PICK.decal;
-  fxDecal(x, z, fat ? d.fat : type === ZTYPE.boss ? d.boss : d.min + R() * d.range);
+  fxDecal(x, z, decalSize(type, R()));
   play(fat ? EVENT_FX.fatDie : EVENT_FX.zombieDie, x, 0, z);
 };
 ON[E.soldierHit] = (x, y, z) => play(EVENT_FX.soldierHit, x, y, z);
 ON[E.soldierRise] = (x, y, z) => {
   play(EVENT_FX.soldierRise, x, y, z);
-  if (G.time - lastRiseMsg <= PRESENT.riseMsgGap) return;
+  if (!riseMsgDue(G.time, lastRiseMsg)) return;
   lastRiseMsg = G.time;
   msg('一名士兵倒下，化作了行尸', 'warn');
 };
 ON[E.sniperShot] = (x, y, z) => play(EVENT_FX.sniperShot, x, y, z);
 ON[E.trained] = (_x, _y, _z, _v, kind) => {
   const d = UDEF[UNIT_KEYS[kind]];
-  msg(d.hero ? `英雄${d.name}已就位` : `${d.name}训练完成`, 'good');
+  msg(trainedMsg(d.name, !!d.hero), 'good');
 };
 ON[E.heroLevel] = (x, y, z, lv) => {
   play(EVENT_FX.heroLevel, x, y, z);
@@ -91,14 +107,16 @@ ON[E.heroFell] = (x, y, z) => {
 ON[E.heroHeal] = (x, y, z) => play(EVENT_FX.heroHeal, x, y, z);
 ON[E.itemTrade] = (x, y, z, item, bought) => {
   play(EVENT_FX.itemTrade, x, y, z);
-  msg(`${bought ? '购买' : '出售'}了${IDEF[ITEM_KEYS[item]].name}`);
+  msg(tradeMsg(!!bought, IDEF[ITEM_KEYS[item]].name));
 };
 const dropOf = (id: number) => G.loot.drops.find((d) => d.id === id);
 ON[E.itemDrop] = (x, _y, z, q, id) => {
   play(LOOT_FX[q] ?? LOOT_FX[0], x, 0, z);
   const d = dropOf(id);
-  if (d && q >= PRESENT.lootMsgFrom) msg(`掉落了${gearName(d.gear)}！`, q >= Q.purple ? 'good' : '');
-  if (d) lootAnnounce(d.gear);
+  if (!d) return;
+  const say = lootMsg(q, gearName(d.gear));
+  if (say) msg(say.text, say.tone);
+  lootAnnounce(d.gear);
 };
 ON[E.itemPick] = (x, _y, z, _q, slot) => {
   play(EVENT_FX.lootPick, x, 0, z);
@@ -135,17 +153,13 @@ ON[E.heroCast] = (x, _y, z, _lv, k) => {
   });
 };
 ON[E.flareBurn] = (x, _y, z, r) => {
-  const a = R() * Math.PI * 2;
-  const d = Math.sqrt(R()) * r;
-  play(EVENT_FX.flareBurn, x + Math.cos(a) * d, 0, z + Math.sin(a) * d);
+  const [bx, bz] = discPoint(x, z, r, R() * Math.PI * 2, R());
+  play(EVENT_FX.flareBurn, bx, 0, bz);
 };
 ON[E.heroLearn] = (x, y, z, lv, k) => {
   const d = SKILL[SKILL_KEYS[k]];
   play(EVENT_FX.heroLearn, x, y, z);
-  msg(
-    'ult' in d ? `${UDEF.hero.name}领悟了终极技能「${d.name}」（${lv} 级）` : `学会了「${d.name}」（${lv} 级）`,
-    'good',
-  );
+  msg(learnMsg(UDEF.hero.name, d.name, lv, 'ult' in d), 'good');
 };
 ON[E.talentPick] = (x, y, z, pick, tier) => {
   play(EVENT_FX.heroLearn, x, y, z);
@@ -162,41 +176,34 @@ ON[E.bldHit] = (x, _y, z, dmg, id) => {
 };
 ON[E.bldDestroyed] = (x, _y, z, _v, id) => {
   const def = BLD[id].def;
-  play(def.w >= EVENT_PICK.bigW ? EVENT_FX.bigRuin : EVENT_FX.ruin, x, 0, z, def.w);
-  if (def.key === 'house') msg(`民居被攻破，涌出 ${BLD_RULES.houseZombies} 只行尸！`, 'warn');
-  else if (!def.wall && def.key !== 'cc') msg(`${def.name}被摧毁`, 'warn');
+  const { big, say } = ruinPlan(def, BLD_RULES.houseZombies);
+  play(big ? EVENT_FX.bigRuin : EVENT_FX.ruin, x, 0, z, def.w);
+  if (say) msg(say.text, say.tone);
 };
 ON[E.demolished] = (x, _y, z) => play(EVENT_FX.demolished, x, 0, z);
 ON[E.upgraded] = (x, _y, z, _v, id) => {
   const def = BLD[id].def;
   if (!def.wall) play(EVENT_FX.upgraded, x, def.h * EVENT_PICK.upgradeH, z);
-  else if (wallDust++ < PRESENT.wallDust && inView(x, z, PRESENT.wallSeenR)) play(EVENT_FX.wallUpgraded, x, 0, z);
+  else if (wallDustDue(wallDust++, inView(x, z, PRESENT.wallSeenR))) play(EVENT_FX.wallUpgraded, x, 0, z);
 };
 ON[E.wallsUpgraded] = (_x, _y, _z, n, asked) => {
   play(EVENT_FX.wallsUpgraded, 0, 0, 0);
-  if (n < asked) msg(`资源不足，只升级了 ${n} / ${asked} 段`);
+  const short = shortfallMsg('只升级了', n, asked, '段');
+  if (short) msg(short);
 };
 ON[E.repairsStarted] = (_x, _y, _z, n, asked) => {
   play(EVENT_FX.repairsStarted, 0, 0, 0);
-  if (n < asked) msg(`资源不足，先修理了 ${n} / ${asked} 处`);
+  const short = shortfallMsg('先修理了', n, asked, '处');
+  if (short) msg(short);
 };
 ON[E.waveStart] = (total, _y, _z, k, sides) => {
-  const names = SIDE_NAMES.filter((_, s) => sides & (1 << s)).join('、');
-  msg(
-    k >= WAVES ? `最终尸潮！四面八方 ${total} 只僵尸，尸王亲临！` : `第 ${k} 波尸潮从${names}面来袭（${total} 只）`,
-    'warn',
-  );
-  const final = k >= WAVES;
-  showBanner(
-    final ? '最终尸潮' : `第 ${k} 波尸潮`,
-    final ? '四面八方，尸王亲临' : `从${names}面来袭`,
-    G.night || final,
-  );
+  msg(waveStartMsg(k, total, sides), 'warn');
+  const banner = waveBanner(k, sides);
+  showBanner(banner.title, banner.sub, G.night || k >= WAVES);
   play(EVENT_FX.waveStart, 0, 0, 0);
 };
 ON[E.waveWarn] = (_x, _y, _z, k) => {
-  const s = WAVE_DEF.warnBefore;
-  msg(k >= WAVES ? `最终尸潮将在 ${s} 秒后到来……` : `第 ${k} 波尸潮将在 ${s} 秒后到来`, 'warn');
+  msg(waveWarnMsg(k), 'warn');
 };
 ON[E.bossSpawn] = () => {
   bossShown.value = true;
@@ -227,7 +234,7 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
 ON[E.campCleared] = (x, _y, z, gold, k) => {
   play(EVENT_FX.campCleared, x, 0, z);
   const T = CAMPS.tiers[G.camps[k]?.tier ?? 0];
-  msg(`清剿了${T.name}：+${gold} 金币，英雄 +${T.xp} 经验`, 'good');
+  msg(campClearedMsg(T.name, gold, T.xp), 'good');
 };
 ON[E.eliteDie] = (x, _y, z, gold, e) => {
   if (e !== 2) return;
@@ -238,13 +245,10 @@ ON[E.champion] = (x, _y, z) => {
   play(EVENT_FX.champion, x, 0, z);
   msg(`${ELITE[2].name}领着尸潮来了！`, 'warn');
 };
-ON[E.nightFall] = (_x, _y, _z, k) =>
-  msg(
-    k >= WAVES ? '最后的长夜降临了……' : `夜幕降临：尸群更快更凶，视野缩小${eliteCount(k) ? '，精英混在尸潮里' : ''}`,
-    'warn',
-  );
+ON[E.nightFall] = (_x, _y, _z, k) => msg(nightFallMsg(k, eliteCount(k)), 'warn');
 ON[E.finalAssault] = (_x, _y, _z, n) => {
-  if (n > 0) msg(`地图上所有沉睡的僵尸（${n} 只，含未清剿的营地）一齐苏醒，向基地发起总攻！`, 'warn');
+  const say = finalAssaultMsg(n);
+  if (say) msg(say, 'warn');
 };
 ON[E.dawn] = () => msg('天亮了，尸潮退去：趁白天去清剿野怪营地', 'good');
 

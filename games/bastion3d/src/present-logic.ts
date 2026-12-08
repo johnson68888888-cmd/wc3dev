@@ -1,0 +1,123 @@
+// Decisions of event presentation without DOM / three / sim state: which effect, which message, where.
+import { EVENT_FX, EVENT_PICK, PRESENT } from './data/event-fx.ts';
+import { WAVE_DEF, WAVES } from './data/game.ts';
+import { Q } from './data/quality.ts';
+import { ZTYPE } from './data/zombies.ts';
+
+/** Message tone (hud/state.ts `msg` class). */
+type Tone = '' | 'good' | 'warn' | 'bad';
+/** A HUD message with its tone. */
+export interface Say {
+  text: string;
+  tone: Tone;
+}
+
+const SIDE_NAMES = ['东', '西', '南', '北'];
+/** "东、南" for a wave's side bit mask (bit 0 east … bit 3 north). */
+export function sideNames(sides: number): string {
+  return SIDE_NAMES.filter((_, s) => sides & (1 << s)).join('、');
+}
+
+const isFinal = (k: number): boolean => k >= WAVES;
+
+/** Message of wave `k` (1-based) with `total` zombies from `sides`. */
+export function waveStartMsg(k: number, total: number, sides: number): string {
+  return isFinal(k)
+    ? `最终尸潮！四面八方 ${total} 只僵尸，尸王亲临！`
+    : `第 ${k} 波尸潮从${sideNames(sides)}面来袭（${total} 只）`;
+}
+
+/** Banner title and subtitle of wave `k`. */
+export function waveBanner(k: number, sides: number): { title: string; sub: string } {
+  return isFinal(k)
+    ? { title: '最终尸潮', sub: '四面八方，尸王亲临' }
+    : { title: `第 ${k} 波尸潮`, sub: `从${sideNames(sides)}面来袭` };
+}
+
+/** Warning `WAVE_DEF.warnBefore` s ahead of wave `k`. */
+export function waveWarnMsg(k: number): string {
+  const s = WAVE_DEF.warnBefore;
+  return isFinal(k) ? `最终尸潮将在 ${s} 秒后到来……` : `第 ${k} 波尸潮将在 ${s} 秒后到来`;
+}
+
+/** Message when night `k` falls; `elites` > 0 adds the elite hint. */
+export function nightFallMsg(k: number, elites: number): string {
+  return isFinal(k) ? '最后的长夜降临了……' : `夜幕降临：尸群更快更凶，视野缩小${elites ? '，精英混在尸潮里' : ''}`;
+}
+
+/** The final assault wakes `n` sleepers; nothing to say when none. */
+export function finalAssaultMsg(n: number): string | null {
+  return n > 0 ? `地图上所有沉睡的僵尸（${n} 只，含未清剿的营地）一齐苏醒，向基地发起总攻！` : null;
+}
+
+/** Hit effect recipe: the boss bleeds its own way, hard hits (over `EVENT_PICK.hardHit`) splash more; crits always. */
+export function hitFx(v: number, type: number, crit: boolean): (typeof EVENT_FX)[keyof typeof EVENT_FX] {
+  if (type === ZTYPE.boss) return EVENT_FX.bossHit;
+  return crit || v > EVENT_PICK.hardHit ? EVENT_FX.zombieHitHard : EVENT_FX.zombieHit;
+}
+
+/** Blood decal size of a dying zombie; `r` in [0, 1) varies the ordinary ones. */
+export function decalSize(type: number, r: number): number {
+  const d = EVENT_PICK.decal;
+  return type === ZTYPE.fat ? d.fat : type === ZTYPE.boss ? d.boss : d.min + r * d.range;
+}
+
+/** The "a soldier rose as a zombie" message is repeated at most once per `PRESENT.riseMsgGap` s. */
+export function riseMsgDue(now: number, last: number): boolean {
+  return now - last > PRESENT.riseMsgGap;
+}
+
+/** Announcement of a dropped item of quality `q`; null below `PRESENT.lootMsgFrom`. */
+export function lootMsg(q: number, gearName: string): Say | null {
+  return q >= PRESENT.lootMsgFrom ? { text: `掉落了${gearName}！`, tone: q >= Q.purple ? 'good' : '' } : null;
+}
+
+/** Point `r` m from (x, z) at angle `a` (rad); `u` in [0, 1) picks the radius so burns spread evenly over the disc. */
+export function discPoint(x: number, z: number, r: number, a: number, u: number): [number, number] {
+  const d = Math.sqrt(u) * r;
+  return [x + Math.cos(a) * d, z + Math.sin(a) * d];
+}
+
+/** "Not enough resources" note when a bulk order (walls upgraded, repairs) went through for only `n` of `asked`. */
+export function shortfallMsg(lead: string, n: number, asked: number, unit: string): string | null {
+  return n < asked ? `资源不足，${lead} ${n} / ${asked} ${unit}` : null;
+}
+
+/** Item trade message. */
+export function tradeMsg(bought: boolean, itemName: string): string {
+  return `${bought ? '购买' : '出售'}了${itemName}`;
+}
+
+/** Skill learned: ultimates get their own wording. */
+export function learnMsg(heroName: string, skillName: string, lv: number, ult: boolean): string {
+  return ult ? `${heroName}领悟了终极技能「${skillName}」（${lv} 级）` : `学会了「${skillName}」（${lv} 级）`;
+}
+
+/** Training done: heroes "arrive". */
+export function trainedMsg(name: string, hero: boolean): string {
+  return hero ? `英雄${name}已就位` : `${name}训练完成`;
+}
+
+/** Message and ruin recipe when a building of width `w` falls; ordinary walls and the camp centre stay quiet. */
+export function ruinPlan(
+  def: { key: string; w: number; wall?: boolean; name: string },
+  houseZombies: number,
+): {
+  big: boolean;
+  say: Say | null;
+} {
+  const big = def.w >= EVENT_PICK.bigW;
+  if (def.key === 'house') return { big, say: { text: `民居被攻破，涌出 ${houseZombies} 只行尸！`, tone: 'warn' } };
+  if (!def.wall && def.key !== 'cc') return { big, say: { text: `${def.name}被摧毁`, tone: 'warn' } };
+  return { big, say: null };
+}
+
+/** A wall upgrade puff is drawn for the first `PRESENT.wallDust` in a batch, and only near the view. */
+export function wallDustDue(drawn: number, near: boolean): boolean {
+  return drawn < PRESENT.wallDust && near;
+}
+
+/** Camp cleared message. */
+export function campClearedMsg(tierName: string, gold: number, xp: number): string {
+  return `清剿了${tierName}：+${gold} 金币，英雄 +${xp} 经验`;
+}

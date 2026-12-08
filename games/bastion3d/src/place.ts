@@ -2,20 +2,31 @@
 
 import { V3 } from '@wc3dev/procgeo';
 import { PlacementGhost } from '@wc3dev/rts';
-import { line4 } from '@wc3dev/rts/sim';
 import * as THREE from 'three/webgpu';
 import { modelFor } from './building-models.ts';
 import { BLD, type Footprint, footprint, placeCheck, sawPreview } from './buildings.ts';
 import { groundAt, input } from './camera.ts';
 import { command } from './commands.ts';
-import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey } from './data/buildings.ts';
+import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
 import { BUILDING_FX, PLACE_VIEW } from './data/view.ts';
 import { G } from './game-state.ts';
-import { CELL, gBlock, HALF, N, terrData } from './grid.ts';
+import { gBlock, HALF, N, terrData } from './grid.ts';
 import { groundY } from './heights.ts';
 import { showPlaceTip } from './hud/place-tip.tsx';
 import { buildMenu, hideTip, msg, refresh, SESSION } from './hud/state.ts';
 import { selectNone } from './picking.ts';
+import {
+  cellFree,
+  commitOutcome,
+  countBuildable,
+  endsPlacement,
+  judgeFootprints,
+  placeCentres,
+  placeRange,
+  rowKey,
+  selectedRange,
+  territoryFadeStep,
+} from './place-logic.ts';
 import { scene } from './render.ts';
 import { mainBuilding, selPrune } from './selection.ts';
 import { Snd } from './sound.ts';
@@ -83,9 +94,6 @@ export function cancelPlace(): void {
 }
 
 const fpPool: PlaceFootprint[] = [];
-/** Longest wall line, in cells. */
-const WALL_LINE_MAX = 200;
-const lineCells = new Int32Array(WALL_LINE_MAX * 2);
 /** Appends the pooled footprint of `def` at (x, z) to place.fps. */
 function addFootprint(def: BuildingDef, x: number, z: number): void {
   const n = place.fps.length;
@@ -95,42 +103,26 @@ function addFootprint(def: BuildingDef, x: number, z: number): void {
   fp.ok = false;
   place.fps.push(fp);
 }
+// the building being previewed, for the per-footprint callbacks below (module-level so the frame allocates no closures)
+let current: BuildingDef = BDEF.house;
+const emitFootprint = (x: number, z: number): void => addFootprint(current, x, z);
+const checkFootprint = (fp: PlaceFootprint): string => placeCheck(current, fp, true);
+const ghostFootprint = (fp: PlaceFootprint, i: number): void => ghostAt(current, current.key, fp, i);
 /** place.fps = footprints under the cursor, or along the drag (walls: a line, others: a row); reuses pooled objects. */
 function placeCells(def: BuildingDef): void {
   place.fps.length = 0;
   if (!groundAt(input.pointer.x, input.pointer.y, _gp)) return;
-  const bx = Math.floor(_gp.x + HALF);
-  const bz = Math.floor(_gp.z + HALF);
-  const d = place.drag;
-  if (!d || (d[0] === bx && d[1] === bz)) addFootprint(def, _gp.x, _gp.z);
-  else if (def.wall) {
-    const n = line4(d[0], d[1], bx, bz, lineCells);
-    for (let k = 0; k < n; k++) addFootprint(def, lineCells[2 * k] - HALF + 0.5, lineCells[2 * k + 1] - HALF + 0.5);
-  } else rowCells(def, d[0], d[1], bx, bz);
-}
-/** Non-wall drag: footprints side by side from the start cell along the longer axis toward the cursor. */
-function rowCells(def: BuildingDef, ax: number, az: number, bx: number, bz: number): void {
-  const alongX = Math.abs(bx - ax) >= Math.abs(bz - az);
-  const len = alongX ? bx - ax : bz - az;
-  const n = Math.min(Math.floor(Math.abs(len) / def.w) + 1, PLACE_VIEW.rowMax);
-  const step = Math.sign(len) * def.w;
-  const x = ax - HALF + 0.5;
-  const z = az - HALF + 0.5;
-  for (let k = 0; k < n; k++) addFootprint(def, alongX ? x + k * step : x, alongX ? z : z + k * step);
+  current = def;
+  placeCentres(def, _gp.x, _gp.z, place.drag, HALF, emitFootprint);
 }
 /** Per frame: fades the ground's territory overlay in while placing a building, out otherwise. */
 export function territoryFade(dt: number): void {
   const show = GU.uShowTerr;
-  show.value += ((place.key ? 1 : 0) - show.value) * Math.min(1, dt * PLACE_VIEW.terrFade);
+  show.value = territoryFadeStep(show.value, !!place.key, dt);
 }
 /** Buildable footprints of a dragged line or row, or -1 for a single footprint. */
-export function buildableCount(): number {
-  const fps = place.fps;
-  if (fps.length <= 1) return -1;
-  let n = 0;
-  for (const f of fps) n += f.ok ? 1 : 0;
-  return n;
-}
+export const buildableCount = (): number => countBuildable(place.fps);
+
 /** Per frame and after input: prunes the selection, then shows the placement preview or the selected range. */
 export function placeUpdate(): void {
   if (selPrune(SOL, BLD)) refresh(); // the sim killed or destroyed something selected
@@ -140,21 +132,22 @@ export function placeUpdate(): void {
   }
   const def: BuildingDef = BDEF[place.key];
   placeCells(def);
-  judge(def, place.fps);
+  judge(def);
   const fp = place.fps[0];
-  if (fp && (def.range || def.key === 'saw')) {
+  const reach = placeRange(def);
+  if (fp && reach) {
     rangeRing.visible = true;
     rangeRing.position.set(fp.cx, groundY(fp.cx, fp.cz) + RANGE.y, fp.cz);
-    rangeRing.scale.setScalar(def.range || BLD_RULES.sawReach);
+    rangeRing.scale.setScalar(reach);
   } else rangeRing.visible = false;
   const trees = def.key === 'saw' && fp ? sawPreview(fp.cx, fp.cz) : -1;
-  showPlaceTip(def, buildableCount(), trees, place.reason, input.pointer.x, input.pointer.y);
+  showPlaceTip(def, countBuildable(place.fps), trees, place.reason, input.pointer.x, input.pointer.y);
 }
 
 /** Selected tower / ballista: ring at its current range. */
 function showSelectedRange(): void {
   const b = mainBuilding();
-  const r = b?.alive && b.done ? (b.st.range ?? 0) : 0;
+  const r = selectedRange(b);
   rangeRing.visible = r > 0;
   if (!b || r <= 0) return;
   rangeRing.position.set(b.x, groundY(b.x, b.z) + RANGE.y, b.z);
@@ -162,41 +155,14 @@ function showSelectedRange(): void {
 }
 
 /** Checks each footprint (cost adds up along a dragged line or row), sets place.ok / reason and draws the ghosts. */
-function judge(def: BuildingDef, fps: PlaceFootprint[]): void {
-  const key = def.key;
-  let gold = G.gold;
-  let wood = G.wood;
-  place.ok = true;
-  place.reason = '';
+function judge(def: BuildingDef): void {
+  current = def;
   ghost.begin();
-  for (let i = 0; i < fps.length; i++) {
-    const fp = fps[i];
-    let r = placeCheck(def, fp, true);
-    if (!r && (gold < def.gold || wood < def.wood)) r = '资源不足';
-    else if (!r) {
-      gold -= def.gold;
-      wood -= def.wood;
-    }
-    if (r) {
-      place.ok = false;
-      place.reason ||= r;
-    }
-    fp.ok = !r;
-    ghostAt(def, key, fp, i);
-  }
+  place.reason = judgeFootprints(place.fps, def, G, checkFootprint, ghostFootprint);
+  place.ok = !place.reason;
   ghost.end();
 }
 
-/** Ghost model cache keys of a dragged row: one cached ghost per building and position in the row. */
-const rowKeys = new Map<BuildingKey, string[]>();
-function rowKey(key: BuildingKey, i: number): string {
-  let keys = rowKeys.get(key);
-  if (!keys) {
-    keys = Array.from({ length: PLACE_VIEW.rowMax }, (_, n) => `${key}#${n}`);
-    rowKeys.set(key, keys);
-  }
-  return keys[i];
-}
 /** Ghost of footprint `i` of the preview. */
 function ghostAt(def: BuildingDef, key: BuildingKey, fp: PlaceFootprint, i: number): void {
   if (def.wall) {
@@ -206,7 +172,7 @@ function ghostAt(def: BuildingDef, key: BuildingKey, fp: PlaceFootprint, i: numb
   // per-cell footprint: red where this cell itself is blocked, else the verdict of the whole placement
   for (const c of fp.cells) {
     if (c < 0) continue;
-    const cellOk = gBlock[c] === CELL.free && (key === 'cc' || !!terrData[c]);
+    const cellOk = cellFree(gBlock[c], terrData[c], key);
     ghost.cell((c % N) - HALF + 0.5, Math.floor(c / N) - HALF + 0.5, 1, cellOk && fp.ok);
   }
 }
@@ -220,18 +186,9 @@ function placeCommit(): void {
   if (!place.key) return;
   const key = place.key;
   const def: BuildingDef = BDEF[key];
-  const fps = place.fps;
-  let built = 0;
-  let why = '';
-  for (const fp of fps) {
-    const r = command({ t: 'build', key, x: fp.cx, z: fp.cz });
-    if (r) {
-      why = why || r;
-      continue;
-    }
-    built++;
-  }
+  const results = place.fps.map((fp) => command({ t: 'build', key, x: fp.cx, z: fp.cz }));
+  const { built, why } = commitOutcome(results);
   if (!built && why) msg(why);
   else if (built) Snd.thump(PLACE_VIEW.thump);
-  if (built && !def.wall && !input.held('multi')) cancelPlace();
+  if (endsPlacement(built, !!def.wall, input.held('multi'))) cancelPlace();
 }

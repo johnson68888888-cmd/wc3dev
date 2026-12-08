@@ -1,0 +1,60 @@
+// Minimap decisions without DOM: pixel <-> world mapping, marker colours and sizes, the camera outline clamp.
+import { clamp } from '@wc3dev/core';
+import { MINIMAP as MM } from './data/view.ts';
+
+/** Where a minimap click lands in the world: client point (cx, cy) in the canvas box, map of `n` cells, centre 0. */
+export function miniToWorld(
+  cx: number,
+  cy: number,
+  box: { left: number; top: number; width: number; height: number },
+  n: number,
+  out: { x: number; z: number },
+): { x: number; z: number } {
+  out.x = ((cx - box.left) / box.width) * n - n / 2;
+  out.z = ((cy - box.top) / box.height) * n - n / 2;
+  return out;
+}
+
+/** World x or z to minimap pixels (`scale` pixels per world unit, map of `n` cells). */
+export function worldToMini(w: number, n: number, scale: number): number {
+  return (w + n / 2) * scale;
+}
+
+/** Fill colour of a building marker: walls by material, the camp centre, everything else. */
+export function buildingColor(key: string, wall: boolean): string {
+  if (wall) return key === 'wall' ? MM.woodWall : MM.stoneWall;
+  return key === 'cc' ? MM.cc : MM.building;
+}
+
+/** Side of a building marker, px: its footprint, never smaller than a dot. */
+export function buildingMarkerSize(w: number, scale: number): number {
+  return Math.max(w * scale, MM.buildingMin);
+}
+
+/** Top-left of a square marker of side `size` centred on world coordinate `w`. */
+export function markerStart(w: number, size: number, n: number, scale: number): number {
+  return worldToMini(w, n, scale) - size / 2;
+}
+
+/** A camp ring is drawn while any of its zombies are left. */
+export function campVisible(left: number): boolean {
+  return left > 0;
+}
+
+/** Camera outline corner (world coordinate) kept inside the map margin. */
+export function viewCorner(w: number): number {
+  return clamp(w, -MM.viewClamp, MM.viewClamp);
+}
+
+/** Screen x of outline corner k (0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left) of a `width` wide screen. */
+export function cornerX(k: number, width: number): number {
+  return k === 1 || k === 2 ? width : 0;
+}
+
+/** Screen y of outline corner k of a `height` high screen. */
+export function cornerY(k: number, height: number): number {
+  return k >= 2 ? height : 0;
+}
+
+/** Terrain cell sampled for the territory tint: every second cell in each direction. */
+export const TERR_STEP = 2;

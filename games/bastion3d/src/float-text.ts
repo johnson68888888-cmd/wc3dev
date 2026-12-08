@@ -1,9 +1,15 @@
 // Floating combat text (WC3): a pool of DOM labels over the battlefield that rise and fade above a hit.
 import { toScreen } from './camera.ts';
 import { FLOAT_TEXT } from './data/view.ts';
-
-/** Label looks (style/float-text.css): an ordinary hit, a crit, a dodge. */
-export type FloatKind = 'hit' | 'crit' | 'miss';
+import {
+  type FloatKind,
+  fanOffset,
+  floatDone,
+  floatHeight,
+  floatLife,
+  floatOpacity,
+  floatTransform,
+} from './float-text-logic.ts';
 
 interface Label {
   el: HTMLElement;
@@ -30,7 +36,7 @@ function label(): Label {
     pool.push({ el, x: 0, y: 0, z: 0, age: 0, life: 0, dx: 0 });
   }
   const l = pool[next % pool.length];
-  l.dx = ((next % FLOAT_TEXT.fan) - (FLOAT_TEXT.fan - 1) / 2) * FLOAT_TEXT.fanPx;
+  l.dx = fanOffset(next);
   next = (next + 1) % FLOAT_TEXT.max;
   return l;
 }
@@ -42,7 +48,7 @@ export function floatText(x: number, y: number, z: number, text: string, kind: F
   l.y = y + FLOAT_TEXT.y;
   l.z = z;
   l.age = 0;
-  l.life = kind === 'crit' ? FLOAT_TEXT.critLife : FLOAT_TEXT.life;
+  l.life = floatLife(kind);
   l.el.textContent = text;
   l.el.className = `ft ${kind}`;
   l.el.hidden = false;
@@ -53,12 +59,12 @@ export function floatsUpdate(dt: number): void {
   for (const l of pool) {
     if (l.el.hidden) continue;
     l.age += dt;
-    const [sx, sy, d] = toScreen(l.x, l.y + l.age * FLOAT_TEXT.rise, l.z);
-    if (l.age >= l.life || d > 1) {
+    const [sx, sy, d] = toScreen(l.x, floatHeight(l.y, l.age), l.z);
+    if (floatDone(l.age, l.life, d)) {
       l.el.hidden = true;
       continue;
     }
-    l.el.style.transform = `translate(${(sx + l.dx).toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
-    l.el.style.opacity = (1 - (l.age / l.life) ** 2).toFixed(2);
+    l.el.style.transform = floatTransform(sx, sy, l.dx);
+    l.el.style.opacity = floatOpacity(l.age, l.life);
   }
 }
