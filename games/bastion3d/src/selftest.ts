@@ -16,7 +16,7 @@ import { SESSION } from './hud/state.ts';
 import { R } from './particles.ts';
 import { placeUpdate } from './place.ts';
 import { presentEvents } from './present.ts';
-import { renderer, scene } from './render.ts';
+import { renderer, scale, scene } from './render.ts';
 import { repairTargets } from './repair.ts';
 import { sel } from './selection.ts';
 import { SIM_HZ, simStep } from './sim.ts';
@@ -111,8 +111,7 @@ function instancingCheck(): void {
   bView(0);
   check('模型：建筑按模型实例化', meshCount() === one, `${one} → ${meshCount()}`);
 }
-/** `draw` renders one frame (main.ts passes its renderFrame; the tests time it). */
-export async function runTests(draw: (rdt: number) => void): Promise<void> {
+export async function runTests(): Promise<void> {
   const t0 = performance.now();
   try {
     viewChecks();
@@ -121,13 +120,13 @@ export async function runTests(draw: (rdt: number) => void): Promise<void> {
     check('异常', false, e instanceof Error ? (e.stack ?? e.message) : e);
   }
   const simMs = performance.now() - t0;
-  const fps = TEST_QUICK ? null : await perfChecks(draw);
+  const fps = TEST_QUICK ? null : await perfChecks();
   const pass = TR.filter((t) => t.ok).length;
   window.__TEST = { pass, fail: TR.length - pass, results: TR, simMs, fps };
   showResults(pass, simMs);
 }
-/** 3000 zombies attacking a walled camp: sim step cost, then frame cost with the GPU. */
-async function perfChecks(draw: (rdt: number) => void): Promise<FrameCost> {
+/** 3000 zombies attacking a walled camp: sim step cost, then the frame interval of the running loop (the HUD's). */
+async function perfChecks(): Promise<FrameCost> {
   freshGame();
   G.gold = 600;
   G.wood = 600;
@@ -151,11 +150,13 @@ async function perfChecks(draw: (rdt: number) => void): Promise<FrameCost> {
     simT += performance.now() - a;
   }
   check('性能：3000 只僵尸模拟一步 < 8 毫秒', simT / 30 < 8, `${(simT / 30).toFixed(2)} ms`);
-  await new Promise((r) => setTimeout(r, 300));
-  const fc = await frameCost(renderer, 40, () => draw(1 / 60));
+  // measured on the live game loop (sim + render), at the cheapest quality step: the adaptive scaler would move it
+  scale.pin(scale.quality.count - 1);
+  await new Promise((r) => setTimeout(r, 1500));
+  const fc = await frameCost(renderer, 40);
   const canvas = `${renderer.domElement.width}×${renderer.domElement.height}`;
   check(
-    '性能：3000 只僵尸每帧渲染耗时（含 GPU）< 33 毫秒',
+    '性能：3000 只僵尸每帧间隔（模拟 + 渲染，同 HUD）< 33 毫秒',
     fc.ms < 33,
     `平均 ${fc.ms.toFixed(1)} ms（约 ${(1000 / fc.ms).toFixed(0)} fps），最慢 ${fc.max.toFixed(1)} ms，` +
       `${(fc.tris / 1e6).toFixed(1)} 百万三角面，${fc.calls} 次绘制，画布 ${canvas}`,

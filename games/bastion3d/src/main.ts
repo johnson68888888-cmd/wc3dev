@@ -93,7 +93,7 @@ function frame(rdt: number): void {
 }
 function startTests(): void {
   menuOpen.value = false;
-  setTimeout(() => runTests(renderFrame), 50);
+  setTimeout(() => runTests(), 50);
 }
 function renderFrame(rdt: number): void {
   const a = SESSION.started ? loop.alpha : 1;

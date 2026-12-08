@@ -75,8 +75,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/core/src/step-loop.ts` Fixed-step simulation clock with render interpolation alpha.
 - `packages/devtools/src/error-overlay.test.ts` errorOverlay: error / rejection texts, load-timeout note only before __ready.
 - `packages/devtools/src/error-overlay.ts` on-page error report: uncaught errors, rejections, load timeout (errorOverlay).
-- `packages/devtools/src/frame-cost.test.ts` frameCost: GPU wait per frame (WebGPU / WebGL 2), warm-up frames dropped.
-- `packages/devtools/src/frame-cost.ts` `frameCost`: mean / worst frame time including GPU work, last frame's stats.
+- `packages/devtools/src/frame-cost.test.ts` frameCost: animation-frame intervals of the running loop, warm-up frames dropped.
+- `packages/devtools/src/frame-cost.ts` `frameCost`: mean / worst frame interval of the running loop (the HUD's), last frame's stats.
 - `packages/devtools/src/index.ts` public API (browser side).
 - `packages/devtools/src/perf-hud.test.ts` perfHud: off without #perf, span averages, refresh text, data-calls / data-tris.
 - `packages/devtools/src/perf-hud.ts` perfHud: on-screen HUD (#perf) with fps, frame ms, spans, draw calls, triangles, pixel ratio.

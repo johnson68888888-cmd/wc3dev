@@ -1,13 +1,12 @@
-// Frame cost including GPU work: draw, wait for the GPU queue to drain, repeat; for in-browser perf checks.
+// Frame cost as the player gets it: intervals between animation frames of the running game loop (what perfHud shows).
 
-/** The parts of a three renderer frameCost reads: backend (WebGPU device or WebGL 2 context) and draw stats. */
+/** The parts of a three renderer frameCost reads: the draw stats of the last frame. */
 export interface FrameCostSource {
-  backend: unknown;
   info: { render: { drawCalls: number; triangles: number } };
 }
 
 export interface FrameCost {
-  /** Mean and worst frame time, ms, after the first `warm` frames. */
+  /** Mean and worst frame interval, ms, after the first `warm` frames. */
   ms: number;
   max: number;
   /** Triangles and draw calls of the last frame. */
@@ -15,21 +14,15 @@ export interface FrameCost {
   calls: number;
 }
 
-/** Waits until the GPU has finished the submitted work (WebGPU queue, or gl.finish on the WebGL 2 backend). */
-async function gpuIdle(r: FrameCostSource): Promise<void> {
-  const b = r.backend as { device?: GPUDevice; gl?: WebGL2RenderingContext };
-  if (b.device) await b.device.queue.onSubmittedWorkDone();
-  else b.gl?.finish();
-}
-
-/** Times `frames` calls of `draw` (render one frame), each until the GPU is idle; the first `warm` are dropped. */
-export async function frameCost(r: FrameCostSource, frames: number, draw: () => void, warm = 5): Promise<FrameCost> {
+/** Measures `frames` intervals of the loop that is already running (never draws itself: extra draws queue behind the
+ *  loop's own and read 4-10x slow); the first `warm` are dropped. Same clock as the HUD's frame ms. */
+export async function frameCost(r: FrameCostSource, frames: number, warm = 5): Promise<FrameCost> {
   const ts: number[] = [];
-  for (let k = 0; k < frames; k++) {
-    const a = performance.now();
-    draw();
-    await gpuIdle(r);
-    ts.push(performance.now() - a);
+  let last = await new Promise<number>((res) => requestAnimationFrame(res));
+  while (ts.length < frames) {
+    const now = await new Promise<number>((res) => requestAnimationFrame(res));
+    ts.push(now - last);
+    last = now;
   }
   const t = ts.slice(warm);
   const { triangles: tris, drawCalls: calls } = r.info.render;
