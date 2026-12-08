@@ -163,3 +163,39 @@ it('dispose frees every mesh and leaves the shared geometry', () => {
   expect(freed).toHaveLength(4);
   expect([c.count, c.group.children.length, geoFreed]).toEqual([0, 0, false]);
 });
+
+it('skips the cull and LOD pass while eye, lod and frustum are unchanged', () => {
+  const c = new InstanceCells(levels, [at(0, 0), at(100, 0), at(0, 100)], null, { size: 10 });
+  const cam = new OrthographicCamera(-20, 20, 20, -20, 1, 100);
+  cam.position.set(0, 50, 0);
+  cam.lookAt(0, 0, 0);
+  cam.updateMatrixWorld();
+  const f = new Frustum().setFromProjectionMatrix(
+    new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+  );
+  let calls = 0;
+  const test = f.intersectsBox.bind(f);
+  f.intersectsBox = (b) => {
+    calls++;
+    return test(b);
+  };
+  const eye = { x: 0, y: 5, z: 0 };
+  c.update(eye, 1, f);
+  expect(calls).toBe(3);
+  c.update(eye, 1, f);
+  expect(calls).toBe(3);
+  c.update({ ...eye, x: 1 }, 1, f);
+  expect(calls).toBe(6);
+  c.update({ ...eye, x: 1 }, 0.5, f);
+  expect(calls).toBe(9);
+  // the same eye turning the camera moves the plane normals, not only the constants
+  cam.rotation.z += 0.3;
+  cam.updateMatrixWorld();
+  f.setFromProjectionMatrix(new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  c.update({ ...eye, x: 1 }, 0.5, f);
+  expect(calls).toBe(12);
+  // dropping the frustum is a change too
+  c.update({ ...eye, x: 1 }, 0.5);
+  expect(calls).toBe(12);
+  expect(meshes(c).map((x) => x.visible)).toEqual([true, false, false, true, false, true]);
+});
