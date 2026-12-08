@@ -33,7 +33,8 @@ import {
 } from './hud/actions.ts';
 import { selHero, skillKey, toggleLearnMenu } from './hud/hero-actions.ts';
 import { cancelDrag, dragging } from './hud/inv-drag.ts';
-import { aim, buildMenu, hideTip, learnMenu, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
+import { toggleMsgLog } from './hud/msg-log.tsx';
+import { aim, buildMenu, hideTip, learnMenu, msgLogOpen, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
 import { BINDINGS } from './keymap.ts';
 import { aimedOrder, smartOrder } from './order-input.ts';
 import { buildingAt, clickSelect, dropAt, selectInRect, selectNone, soldierAt, zombieHover } from './picking.ts';
@@ -142,15 +143,16 @@ function togglePause(): void {
   setSpeed(SESSION.speed === 0 ? PREFS.speed : 0);
 }
 
-/** Esc: stop an inventory drag, else drop an aimed order, else stop placing, else close a menu, else cancel the last
- *  queued unit of a selected training building, else deselect. */
+/** Esc: stop an inventory drag, else drop an aimed order, else close the message log, else stop placing, else close
+ *  a menu, else cancel the last queued unit of a selected training building, else deselect. */
 function cancel(): void {
   if (dragging()) {
     cancelDrag();
     return;
   }
   if (takeAim()) return;
-  if (learnMenu.value) toggleLearnMenu();
+  if (msgLogOpen.value) toggleMsgLog();
+  else if (learnMenu.value) toggleLearnMenu();
   else if (place.key) cancelPlace();
   else if (buildMenu.value) buildMenu.value = false;
   else if (!cancelLastQueued()) selectNone();
@@ -213,6 +215,7 @@ input.on({
     const to = hit ?? cc;
     if (to) camFocus(to.x, to.z);
   }),
+  msgLog: live(toggleMsgLog),
   focusSelection: live(focusSelection),
   move: live(() => giveOrder('move')),
   attack: live(() => giveOrder('attack')),

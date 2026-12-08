@@ -27,7 +27,7 @@ import { G, heroKindDef } from './game-state.ts';
 import { gearName } from './gear.ts';
 import { ITEM_KEYS } from './hero.ts';
 import { heroCastReset, heroCastStart } from './hero-view.ts';
-import { bossShown, endResult, msg, SESSION } from './hud/state.ts';
+import { bossShown, endResult, msg, msgLogClear, SESSION } from './hud/state.ts';
 import { showBanner } from './hud/wave-banner.tsx';
 import { settleRun } from './legacy.ts';
 import { legendOn } from './legend.ts';
@@ -89,7 +89,7 @@ ON[E.zombieDie] = (x, _y, z, _v, type) => {
 function alertAt(x: number, z: number, text: string): void {
   if (inView(x, z, PRESENT.alertSeenR) || !alertHit(x, z, G.time)) return;
   Snd.alert();
-  msg(text, 'warn');
+  msg(text, 'warn', { x, z });
 }
 ON[E.soldierHit] = (x, y, z) => {
   play(EVENT_FX.soldierHit, x, y, z);
@@ -283,5 +283,6 @@ export function presentReset(): void {
   skillFxReset();
   lastRiseMsg = -99;
   alertsReset();
+  msgLogClear();
   bossShown.value = false;
 }

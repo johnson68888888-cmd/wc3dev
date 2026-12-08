@@ -46,6 +46,7 @@ const COMMANDS = [
 const GAME_KEYS = [
   ['callWave', '提前来袭'],
   ['pause', '暂停'],
+  ['msgLog', '消息记录'],
   ['speedUp', '加速'],
   ['speedDown', '减速'],
   ['quickSave', '存档'],
