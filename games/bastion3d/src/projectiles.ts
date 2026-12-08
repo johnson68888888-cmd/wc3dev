@@ -2,9 +2,11 @@
 import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
 import { ATTACK_TYPES, type AtkType, highGroundMul } from './data/damage.ts';
 import { FLIGHT } from './data/game.ts';
+import { ZOMBIE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { groundY } from './heights.ts';
 import { heroKill, heroShotLanded, heroSteal } from './legend.ts';
+import { noiseAt } from './noise.ts';
 import { SRC, setSrc } from './run-stats.ts';
 import { SOL, type Soldier } from './units.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zDodges, zRowOf } from './zombies.ts';
@@ -55,6 +57,8 @@ export interface ProjOpts {
   splash?: number;
   scale?: number;
   sound?: boolean;
+  /** loudness: multiplies ZOMBIE.noiseR (1 when absent); a silent shot (`sound: false`) makes none */
+  noise?: number;
 }
 
 /** Row of projectile i's target while it lives (followed when its row moves); -1 for good once it dies. */
@@ -111,7 +115,9 @@ export function fireProj(
   P.scale[i] = scale;
   P.own[i] = own;
   P.oid[i] = own >= 0 ? SOL[own].id : 0;
-  if (o.sound !== false) EV.emit(E.projFired, sx, sy, sz, scale);
+  if (o.sound === false) return;
+  EV.emit(E.projFired, sx, sy, sz, scale);
+  noiseAt(sx, sz, o.noise ?? 1);
 }
 
 /** Moves projectile i one step; true when it arrived. */
@@ -149,6 +155,7 @@ export function stepProjs(dt: number): void {
     if (splash > 0) {
       zDamageArea(x, z, splash, P.dmg[i], ATTACK_TYPES[P.atk[i]] as AtkType);
       EV.emit(E.splash, x, 0, z, splash);
+      noiseAt(x, z, ZOMBIE.noiseImpact);
     } else if (target(i) >= 0 && !zDodges(P.zi[i])) land(i);
     P.remove(i);
   }

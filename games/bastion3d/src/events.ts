@@ -114,6 +114,8 @@ export const E = {
   treeFelled: 56,
   /** x, z = the tree's cell centre, v = seconds it will burn, id = cell index: a tree caught fire (fire-spread.ts) */
   treeIgnited: 57,
+  /** x, z = the noise, v = sleepers it alarmed, id = camp index in G.camps: gunfire woke a camp's guards */
+  noiseWake: 58,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

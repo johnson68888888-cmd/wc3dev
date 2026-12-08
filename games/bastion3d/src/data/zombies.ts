@@ -121,6 +121,12 @@ export const ZOMBIE = {
   alarmR: 8,
   alarmMin: 0.25,
   alarmRand: 1.2,
+  /** a shot or impact wakes dormant zombies within noiseR m × its loudness (a shot's `noise`, a hero skill's
+   *  noiseSkill), after the alarm delay above */
+  noiseR: 12,
+  noiseSkill: 1.8,
+  /** a splash landing (ballista bolt) */
+  noiseImpact: 1.25,
   /** active: pick the nearest soldier within solRange m every retarget..2·retarget s */
   retarget: 0.25,
   solRange: 7,

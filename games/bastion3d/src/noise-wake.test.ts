@@ -1,0 +1,96 @@
+// Noise: shots, impacts and hero casts wake dormant camp guards within noiseR × loudness; silent shots make none.
+// shots don't.
+import { hypot } from '@wc3dev/core';
+import { expect, test } from 'vitest';
+import { SHOTS } from './data/buildings.ts';
+import { SOLDIER } from './data/units.ts';
+import { ZOMBIE } from './data/zombies.ts';
+import { E, EV } from './events.ts';
+import { newGame } from './game.ts';
+import { G } from './game-state.ts';
+import { castEvent } from './hero-area.ts';
+import { noiseAt } from './noise.ts';
+import { fireProj, P, type ProjOpts } from './projectiles.ts';
+import { SIM_HZ, simStep } from './sim.ts';
+import { runSim } from './test-fixtures.ts';
+import { Z, ZSTATE, zRemove } from './zombies.ts';
+
+const rows = (): number[] => [...Array(Z.n).keys()];
+const awake = (): boolean => rows().some((i) => Z.state[i] !== ZSTATE.dormant);
+/** Whether any guard wakes within 3 s (home guards with nobody to chase soon fall asleep again). */
+const wakes = (): boolean => runSim(3, awake);
+/** Fires a harmless shot: only its noise counts, so its flight is dropped. */
+function shot(x: number, z: number, o: ProjOpts): void {
+  fireProj(x, 1, z, 0, 0, 'pierce', o);
+  P.clear();
+}
+
+/** Only camp 0's sleeping guards; returns a point west of the camp whose nearest guard is `dist` m away. */
+function campAt(dist: number): { x: number; z: number; far: number } {
+  newGame(1);
+  G.nextWave = 1e9;
+  for (let i = Z.n - 1; i >= 0; i--) if (Z.camp[i] !== 1) zRemove(i);
+  const xs = rows().map((i) => Z.x[i]);
+  const z = Z.z[0];
+  let x = Math.min(...xs) - dist;
+  const dists = (): number[] => rows().map((i) => hypot(Z.x[i] - x, Z.z[i] - z));
+  for (let k = 0; k < 3; k++) x -= dist - Math.min(...dists());
+  return { x, z, far: Math.max(...dists()) };
+}
+
+test('a noise wakes the guards within noiseR; a farther one does not', () => {
+  const R = ZOMBIE.noiseR;
+  let c = campAt(R + 2);
+  noiseAt(c.x, c.z, 1);
+  expect(wakes()).toBe(false);
+  c = campAt(R - 0.5);
+  noiseAt(c.x, c.z, 1);
+  expect(wakes()).toBe(true);
+});
+
+test('a louder shot reaches farther: a sniper shot wakes what an arrow does not', () => {
+  const c = campAt(ZOMBIE.noiseR + 1);
+  expect(c.far).toBeLessThan(ZOMBIE.noiseR * SOLDIER.sniperShot.noise);
+  expect(SOLDIER.sniperShot.noise).toBeGreaterThan(SOLDIER.arrow.noise);
+  shot(c.x, c.z, SOLDIER.arrow);
+  expect(wakes()).toBe(false);
+  shot(c.x, c.z, SOLDIER.sniperShot);
+  expect(wakes()).toBe(true);
+});
+
+test('a ballista bolt and a hero cast are louder than an arrow', () => {
+  expect(SHOTS.bolt.noise).toBeGreaterThan(SHOTS.arrow.noise);
+  expect(ZOMBIE.noiseSkill).toBeGreaterThan(1);
+  const c = campAt(ZOMBIE.noiseR + 2);
+  castEvent('flare', c.x, c.z, 1);
+  expect(wakes()).toBe(true);
+});
+
+test('a silent shot makes no noise', () => {
+  const c = campAt(2);
+  shot(c.x, c.z, { ...SHOTS.arrow, sound: false });
+  expect(wakes()).toBe(false);
+});
+
+test('waking is staggered through wakeT and raises one camp alert with the count', () => {
+  const c = campAt(2);
+  const n = Z.n;
+  noiseAt(c.x, c.z, 1);
+  simStep(1 / SIM_HZ);
+  const alerts = [...Array(EV.n).keys()].filter((k) => EV.kind[k] === E.noiseWake);
+  expect(alerts.length).toBe(1);
+  expect(EV.v[alerts[0]]).toBe(n);
+  expect(EV.id[alerts[0]]).toBe(0);
+  expect(rows().every((i) => Z.wakeT[i] > 0 || Z.state[i] !== ZSTATE.dormant)).toBe(true);
+  EV.clear();
+});
+
+test('noises are forgotten once used: a second step makes no alert', () => {
+  const c = campAt(2);
+  noiseAt(c.x, c.z, 1);
+  simStep(1 / SIM_HZ);
+  EV.clear();
+  simStep(1 / SIM_HZ);
+  expect([...Array(EV.n).keys()].some((k) => EV.kind[k] === E.noiseWake)).toBe(false);
+  EV.clear();
+});

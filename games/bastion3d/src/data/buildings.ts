@@ -284,10 +284,10 @@ export const BLD_RULES = {
 /** Tower arrows and ballista bolts: projectile, muzzle height / offset m, re-scan delay s while nothing is in range.
  *  A tower's second arrow (level 3) leaves `arrow2` m off the first along x and -z. */
 export const SHOTS = {
-  arrow: { spd: 40 },
+  arrow: { spd: 40, noise: 1 },
   arrowY: 5.4,
   arrow2: 0.3,
-  bolt: { spd: 30, scale: 2.4, arc: 1.2 },
+  bolt: { spd: 30, scale: 2.4, arc: 1.2, noise: 1.25 },
   boltY: 2.1,
   boltOut: 1.3,
   idleScan: 0.15,
