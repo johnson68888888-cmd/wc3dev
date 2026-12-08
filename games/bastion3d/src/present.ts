@@ -46,7 +46,6 @@ import {
   learnMsg,
   lootMsg,
   nightFallMsg,
-  noiseWakeMsg,
   riseMsgDue,
   ruinPlan,
   shortfallMsg,
@@ -82,9 +81,7 @@ ON[E.zombieCrit] = (x, y, z, v, type) => {
   play(hitFx(v, type, true), x, y, z);
   if (PREFS.critText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, floatDamageText(v, 'crit'), 'crit');
 };
-ON[E.evaded] = (x, y, z) => {
-  if (PREFS.dmgText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, '闪避', 'miss');
-};
+ON[E.evaded] = (x, y, z) => PREFS.dmgText && inView(x, z, FLOAT_TEXT.seenR) && floatText(x, y, z, '闪避', 'miss');
 ON[E.zombieDie] = (x, _y, z, _v, type) => {
   const fat = type === ZTYPE.fat;
   fxDecal(x, z, decalSize(type, R()));
@@ -278,7 +275,7 @@ ON[E.finalAssault] = (_x, _y, _z, n) => {
   const say = finalAssaultMsg(n);
   if (say) msg(say, 'warn');
 };
-ON[E.noiseWake] = (x, _y, z, _n, k) => alertAt(x, z, noiseWakeMsg(CAMPS.tiers[G.camps[k]?.tier ?? 0].name));
+ON[E.noiseWake] = (x, _y, z, _n, k) => alertAt(x, z, `枪声惊醒了${CAMPS.tiers[G.camps[k]?.tier ?? 0].name}的守卫！`);
 ON[E.dawn] = () => msg('天亮了，尸潮退去：趁白天去清剿野怪营地', 'good');
 
 /** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */
