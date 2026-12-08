@@ -12,7 +12,7 @@ import { LOOT, LOOT_SRC } from './data/loot.ts';
 import { FOREST, GROVES, RELIEF, WATER_GEN } from './data/map.ts';
 import { Q, QUALITY } from './data/quality.ts';
 import { SKILL } from './data/skills.ts';
-import { ARMOR_K, UDEF } from './data/units.ts';
+import { ARMOR_K, SOLDIER, UDEF } from './data/units.ts';
 import { DAMAGE_FX } from './data/view.ts';
 import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 import { itemTip } from './hud/describe.ts';
@@ -101,8 +101,15 @@ test('DESIGN.md unit table matches UDEF', () => {
       `${d.hp}`,
       `${d.range}`,
       `${d.dmg} / ${d.rate} 秒`,
+      d.flee ? `低于 ${pct(d.flee)} 血` : '不撤退',
     ]);
   }
+  const S = SOLDIER;
+  expect(md).toContain(
+    `因战斗离开岗位超过 ${S.postTol} 米，打完就走回岗位；停止的近战士兵追击离岗位超过 ${S.leash} 米时`,
+  );
+  expect(md).toContain(`每秒恢复 ${pct(S.restHeal)} 满血，\n恢复到 ${pct(S.restUntil)} 后走回岗位`);
+  expect(md).toContain(`攻击移动或停止站岗时会主动冲向 ${S.meleeAcquire} 米内的僵尸`);
 });
 
 test('DESIGN.md attack × armor table and unit types match damage.ts and the unit tables', () => {

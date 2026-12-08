@@ -31,7 +31,7 @@ const Z_COLS = [
   'camp',
   'rank',
 ] as const;
-const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd'] as const;
+const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd', 'postX', 'postZ', 'task'] as const;
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep'] as const;
 const G_NUMS = ['step', 'gold', 'wood', 'wave', 'nextWave', 'kills', 'deaths', 'infected', 'bossId'] as const;
 

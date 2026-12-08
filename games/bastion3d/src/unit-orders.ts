@@ -1,11 +1,25 @@
-// Unit orders: group orders in formation, stop / hold, attack one zombie, and each soldier's Shift order queue.
+// Unit orders: group orders in formation, stop / hold, attack one zombie, each soldier's Shift order queue, and the
+// guard post of a stop / hold soldier (leash back after a chase, WC3 flee to a building and rest when hurt).
 
-import { type HaltOrder, ORDER_RULES, type OrderKind, setOrder, setTarget, type UnitOrder } from '@wc3dev/rts/sim';
+import {
+  type HaltOrder,
+  ORDER_RULES,
+  type OrderKind,
+  orderArrived,
+  setOrder,
+  setTarget,
+  type UnitOrder,
+} from '@wc3dev/rts/sim';
+import { BLD } from './buildings.ts';
+import { healable } from './curses.ts';
 import { SOLDIER } from './data/units.ts';
 import { nearestFree } from './flow.ts';
 import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import type { ZombieId } from './ids.ts';
-import { type Soldier, uGo } from './units.ts';
+import { type Soldier, TASK, uGo, uPath } from './units.ts';
+
+// module constants for the per-soldier step (docs/rules/performance.md)
+const { post: POST, fight: FIGHT, back: BACK, flee: FLEE, rest: REST } = TASK;
 
 /** Stop or hold position: stand where they are, drop the path, the target and the queue. */
 export function uHalt(units: Iterable<Soldier>, kind: HaltOrder): void {
@@ -15,7 +29,92 @@ export function uHalt(units: Iterable<Soldier>, kind: HaltOrder): void {
     s.path = null;
     s.tid = -1;
     s.qn = 0;
+    uSettle(s);
   }
+}
+
+/** Soldier s stands guard where it is now (a halt, or an order that ended in standing). */
+export function uSettle(s: Soldier): void {
+  s.postX = s.x;
+  s.postZ = s.z;
+  s.task = POST;
+}
+
+/** s walks back to its post or to a refuge, ignoring zombies on the way. */
+export const uHeading = (s: Soldier): boolean => s.task === BACK || s.task === FLEE;
+/** s stands at its post or fights near it (not heading somewhere, not resting). */
+export const uOnPost = (s: Soldier): boolean => s.task === POST || s.task === FIGHT;
+
+/** A stop / hold soldier, each step before targeting: drops a chase past the leash, walks back once its fight that
+ *  took it off its post is over, flees when hurt (stop only), heals while resting, then walks back. Pushed off its
+ *  post without a fight, it stays (WC3). */
+export function uGuard(s: Soldier, dt: number): void {
+  const task = s.task;
+  if (task === REST) rest(s, dt);
+  if (task === REST || task === FLEE) return;
+  const d = s.def;
+  if (s.order.kind === 'stop' && d.flee && s.hp < d.flee * d.hp && flee(s)) return;
+  if (task === BACK) return;
+  const dx = s.x - s.postX;
+  const dz = s.z - s.postZ;
+  const d2 = dx * dx + dz * dz;
+  const tol2 = SOLDIER.postTol * SOLDIER.postTol;
+  if (s.tid !== -1) {
+    if (d2 > SOLDIER.leash * SOLDIER.leash) goBack(s);
+    else if (d2 > tol2) s.task = FIGHT;
+  } else if (task === FIGHT) {
+    if (d2 > tol2) goBack(s);
+    else s.task = POST;
+  }
+}
+
+function goBack(s: Soldier): void {
+  s.tid = -1;
+  s.task = BACK;
+  uPath(s, s.postX, s.postZ);
+  if (!s.path) uSettle(s);
+}
+
+/** Starts walking to the nearest building that is not a wall; false when there is none. */
+function flee(s: Soldier): boolean {
+  let best = -1;
+  let bd = Number.POSITIVE_INFINITY;
+  for (let k = 0; k < BLD.length; k++) {
+    const b = BLD[k];
+    if (!b.alive || !b.done || b.def.wall) continue;
+    const d2 = (b.x - s.x) ** 2 + (b.z - s.z) ** 2;
+    if (d2 < bd) {
+      bd = d2;
+      best = k;
+    }
+  }
+  if (best < 0) return false;
+  s.tid = -1;
+  s.task = FLEE;
+  uPath(s, BLD[best].x, BLD[best].z);
+  if (!s.path) s.task = REST;
+  return true;
+}
+
+function rest(s: Soldier, dt: number): void {
+  const full = s.def.hp;
+  if (healable(s)) s.hp = Math.min(full, s.hp + full * SOLDIER.restHeal * dt);
+  if (s.hp >= full * SOLDIER.restUntil) goBack(s);
+}
+
+/** s walked its path to the end: back at its post, at its refuge (rests), or at its order point. */
+export function uArrived(s: Soldier): void {
+  if (s.task === FLEE) s.task = REST;
+  else if (s.task !== BACK && orderArrived(s.order)) uGo(s);
+  else uSettle(s);
+}
+
+/** Re-paths to the same goal (order point, post or refuge) after SOLDIER.stuckT s of barely moving. */
+export function uStuckCheck(s: Soldier, dt: number, moved: number): void {
+  s.stuck = moved >= s.def.spd * dt * SOLDIER.stuckFrac ? 0 : s.stuck + dt;
+  if (s.stuck <= SOLDIER.stuckT) return;
+  if (s.task === BACK) goBack(s);
+  else if (s.task !== FLEE || !flee(s)) uGo(s);
 }
 
 /** Soldier s walks to its own goal (tx, tz) on a point order; a patrol runs between there and where s stands. */
@@ -23,6 +122,7 @@ function goTo(s: Soldier, kind: OrderKind, tx: number, tz: number): void {
   setOrder(s.order, kind, tx, tz, s.x, s.z);
   uGo(s);
   s.tid = -1;
+  s.task = POST;
 }
 
 /** Soldier s attacks one zombie; no point yet: the first step paths toward it (later only once it moved away). */
@@ -30,6 +130,7 @@ function aimAt(s: Soldier, target: ZombieId): void {
   setTarget(s.order, target);
   s.order.x = s.order.z = Number.POSITIVE_INFINITY;
   s.path = null;
+  s.task = POST;
 }
 
 /** The order s carries out last: its newest queued one, else its current one if it ends (null: it never ends). */
