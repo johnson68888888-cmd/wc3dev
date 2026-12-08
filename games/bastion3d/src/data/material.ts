@@ -1,0 +1,30 @@
+// Building material: wood takes more normal and less siege damage than stone. Derived from the key, not saved.
+
+import type { BuildingKey } from './buildings.ts';
+import type { AtkType } from './damage.ts';
+
+export type Material = 'wood' | 'stone';
+
+export const BLD_MATERIAL = {
+  house: 'wood',
+  saw: 'wood',
+  barracks: 'wood',
+  shop: 'wood',
+  wall: 'wood',
+  ballista: 'wood',
+  cc: 'stone',
+  swall: 'stone',
+  tower: 'stone',
+  altar: 'stone',
+  brazier: 'stone',
+} as const satisfies Record<BuildingKey, Material>;
+
+/** Damage multiplier per material per attack type, on top of the armor-type multiplier; a type left out is 1. */
+export const MATERIAL_TAKE = {
+  wood: { normal: 1.25, siege: 0.85 },
+  stone: { normal: 0.85, siege: 1.1 },
+} as const satisfies Record<Material, Partial<Record<AtkType, number>>>;
+
+const TAKE: Record<Material, Partial<Record<AtkType, number>>> = MATERIAL_TAKE;
+
+export const materialMul = (key: BuildingKey, atk: AtkType): number => TAKE[BLD_MATERIAL[key]][atk] ?? 1;
