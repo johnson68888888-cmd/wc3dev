@@ -1,15 +1,19 @@
-// Wall segments: shared palisade / stone geometry and one instanced mesh per type, rebuilt when walls change.
+// Wall segments: shared palisade / stone geometry and one instanced mesh per type; rebuilt when walls come or go,
+// else only touched walls are rewritten.
 
 import { rng } from '@wc3dev/core';
 import { stakeGeo } from '@wc3dev/kit';
 import { beamGeo, merge, roughBox, xf } from '@wc3dev/procgeo';
-import { SHADOW_LAYER, setInstance, showInstances } from '@wc3dev/render';
+import { SHADOW_LAYER, setInstance, showInstances, uploadItem } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
-import { BLD } from './buildings.ts';
+import { BLD, type Building } from './buildings.ts';
+import { LAYOUT, WALL_TOUCHED } from './grid.ts';
 import { M } from './materials.ts';
 import { scene } from './render.ts';
 
 const WALL_MAX = 2000;
+/** Depth an unbuilt segment sinks, m (rises with construction progress). */
+const SINK = 1.6;
 type WallKey = 'wall' | 'swall';
 const WALL_KEYS: WallKey[] = ['wall', 'swall'];
 export const wallGeos: Record<WallKey, THREE.BufferGeometry> = {
@@ -86,26 +90,57 @@ for (const key of WALL_KEYS) {
   scene.add(px);
   wallProxies[key] = px;
 }
-/** Re-places every wall instance: sinks unfinished segments, darkens damaged ones. */
-export function wallsRebuild(): void {
+/** Instance row of each wall by building id (-1: none), filled by wallsRebuild. */
+let rowOf = new Int32Array(256);
+const seen = { ver: -1, touched: 0 };
+
+/** Writes wall b's instance i: sinks an unfinished segment, darkens a damaged one. */
+function wallSet(im: THREE.InstancedMesh, i: number, b: Building): void {
+  const prog = b.done ? 1 : b.prog;
+  const f = b.hp / b.mhp;
+  setInstance(im, i, b.x, -(1 - prog) * SINK, b.z, ((b.cells[0] % 4) * Math.PI) / 2);
+  const dk = (0.45 + 0.55 * f) * (b.def.key === 'wall' ? 1.7 : 1.1);
+  im.instanceColor?.setXYZ(i, dk, dk * (0.9 + 0.1 * f), dk * (0.85 + 0.15 * f));
+}
+function wallShow(im: THREE.InstancedMesh, n: number): void {
+  showInstances(im, n);
+  im.computeBoundingSphere();
+  if (im.boundingSphere) im.boundingSphere.radius += SINK;
+}
+/** Re-places every wall instance; culling bounds cover the segments raised to full height too. */
+function wallsRebuild(): void {
   const cnt: Record<WallKey, number> = { wall: 0, swall: 0 };
+  if (rowOf.length < BLD.length) rowOf = new Int32Array(BLD.length * 2);
+  rowOf.fill(-1);
   for (const b of BLD) {
     if (!b.alive || !b.def.wall) continue;
     const key = b.def.key as WallKey;
-    const im = wallMeshes[key];
     const i = cnt[key]++;
-    const prog = b.done ? 1 : b.prog;
-    const f = b.hp / b.mhp;
-    setInstance(im, i, b.x, -(1 - prog) * 1.6, b.z, ((b.cells[0] % 4) * Math.PI) / 2);
-    const dk = (0.45 + 0.55 * f) * (b.def.key === 'wall' ? 1.7 : 1.1);
-    im.instanceColor?.setXYZ(i, dk, dk * (0.9 + 0.1 * f), dk * (0.85 + 0.15 * f));
+    rowOf[b.id] = i;
+    wallSet(wallMeshes[key], i, b);
   }
   for (const key of WALL_KEYS) {
-    const im = wallMeshes[key];
-    showInstances(im, cnt[key]);
-    im.computeBoundingSphere(); // culled per pass against all placed segments
-    const px = wallProxies[key];
-    showInstances(px, cnt[key]);
-    px.computeBoundingSphere();
+    wallShow(wallMeshes[key], cnt[key]);
+    wallShow(wallProxies[key], cnt[key]);
+  }
+}
+/** Per display frame: a full rebuild when the set of walls changed, else rewrites and uploads only touched walls. */
+export function wallsView(): void {
+  const t = WALL_TOUCHED;
+  if (seen.ver !== LAYOUT.wallVer || t.n - seen.touched > t.ids.length) {
+    seen.ver = LAYOUT.wallVer;
+    seen.touched = t.n;
+    wallsRebuild();
+    return;
+  }
+  for (; seen.touched < t.n; seen.touched++) {
+    const b = BLD[t.ids[seen.touched % t.ids.length]];
+    if (!b?.alive || !b.def.wall || b.id >= rowOf.length) continue;
+    const i = rowOf[b.id];
+    if (i < 0) continue;
+    const im = wallMeshes[b.def.key as WallKey];
+    wallSet(im, i, b);
+    uploadItem(im.instanceMatrix, i); // shared with the shadow proxy
+    if (im.instanceColor) uploadItem(im.instanceColor, i);
   }
 }

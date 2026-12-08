@@ -156,8 +156,9 @@ export const BUILDING_FX = {
   siteDust: { rate: 6, spd: 0.6, size: 0.6 },
   /** repair sparks within ± area / 2 of the width, between yMin and yMin + yRange × height; walls at wallY m */
   repairSparks: { rate: 5, wallRate: 1.5, n: 3, spd: 2.5, area: 0.8, yMin: 0.3, yRange: 0.5, wallY: 1.4 },
-  /** ballista turret: pivot height, aim catch-up rate, recoil depth (m) that recovers at recoilBack per s */
-  turret: { y: 1.1, aim: 6, recoil: 0.05, recoilBack: 3 },
+  /** ballista turret: pivot height, aim catch-up rate, recoil depth (m) that recovers at recoilBack per s; aim
+   *  error (rad) below which a turret counts as settled and its view stops updating */
+  turret: { y: 1.1, aim: 6, recoil: 0.05, recoilBack: 3, still: 1e-3 },
   /** a fire sits within ± area / 2 of the width at y × height, scale size + perW × width */
   fire: { area: 0.4, y: 0.45, size: 0.9, perW: 0.15 },
   /** the hp bar shows for hitT s after a hit (always while building, repairing or selected), y m above the roof,
