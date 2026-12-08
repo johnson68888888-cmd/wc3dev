@@ -19,6 +19,7 @@ import { cleave } from './iron-skills.ts';
 import { auraShot } from './legend.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { setPieces } from './sets.ts';
+import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { trainStep } from './train.ts';
 import { uNext } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
@@ -247,14 +248,13 @@ function pushApart(s: Soldier, dt: number): void {
   push.px = 0;
   push.pz = 0;
   const gap = SOLDIER.spacing;
-  for (let k = 0; k < SOL.length; k++) {
-    const o = SOL[k];
-    if (o === s || !o.alive) continue;
+  const m = solNear(s.slot);
+  const near = solNearSlots();
+  for (let q = 0; q < m; q++) {
+    const o = SOL[near[q]];
     const dx = s.x - o.x;
     const dz = s.z - o.z;
-    const d2 = dx * dx + dz * dz;
-    if (d2 >= gap * gap || d2 <= 1e-6) continue;
-    const d = Math.sqrt(d2);
+    const d = Math.sqrt(dx * dx + dz * dz);
     const p = ((gap - d) / d) * 0.5;
     push.px += dx * p;
     push.pz += dz * p;
@@ -264,6 +264,7 @@ function pushApart(s: Soldier, dt: number): void {
   const pm = SOLDIER.pushSpeed * dt + SOLDIER.pushMin;
   const k = pl > pm ? pm / pl : 1;
   slide(s, s.vx * dt + push.px * k, s.vz * dt + push.pz * k);
+  solMoved(s.slot);
 }
 
 /** Moves by (mx, mz) with sliding collision; never ends inside a blocked cell. */

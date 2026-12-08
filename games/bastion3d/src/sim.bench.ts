@@ -27,6 +27,23 @@ test('siege, 3000 zombies', async ({ bench }) => {
   expect(stepMs).toBeLessThan(budget);
 }, 60_000);
 
+/** Steps timed per fresh army: its soldiers thin the horde to a quarter within ≈ 1200 steps. */
+const ARMY_WINDOW = 200;
+let armySteps = 0;
+function armyRefresh(): void {
+  if (armySteps++ % ARMY_WINDOW) return;
+  army();
+  for (let i = 0; i < 40; i++) siegeStep();
+}
+
+test('siege fought by 60 soldiers and a geared hero', async ({ bench }) => {
+  const budget = budgetMs('army step');
+  const run = bench('simStep, army (20 Hz)', { beforeEach: armyRefresh }, siegeStep).run({ time: 3000 });
+  const ms = (await run).latency.p50;
+  console.log(`army step: ${ms.toFixed(2)} ms (median)`);
+  expect(ms).toBeLessThan(budget);
+}, 60_000);
+
 test('flow field over the siege base', async ({ bench }) => {
   siege();
   const budget = budgetMs('step + flow');
