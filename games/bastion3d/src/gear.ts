@@ -152,14 +152,18 @@ function addAffix(b: GearStats, k: AffixKey, v: number): void {
   else b[k] += v;
 }
 
-/** g's affixes as one stat bonus; forge upgrades raise the main one, an awakened quest item all of them. */
+/** What scales g's affix i: forge upgrades the main one (i = 0), an awakened quest item all of them. */
+export function affixMul(g: Gear, i: number): number {
+  const woke = g.woke ? QUESTS.mult : 1;
+  return i === 0 ? (1 + UPGRADE.step * (g.up ?? 0)) * woke : woke;
+}
+
+/** g's affixes (affixMul applied) and devoured ones as one stat bonus. */
 export function gearStats(g: Gear): GearStats {
   const b: GearStats = { hp: 0, dmg: 0, range: 0, spd: 0, rate: 1, armor: 0, crit: 0, critMul: 0, evade: 0 };
-  const woke = g.woke ? QUESTS.mult : 1;
-  const up = (1 + UPGRADE.step * (g.up ?? 0)) * woke;
   b.dmg += growthDmg(g);
   g.aff.forEach((a, i) => {
-    addAffix(b, a.k, i === 0 ? a.v * up : a.v * woke);
+    addAffix(b, a.k, a.v * affixMul(g, i));
   });
   g.ate?.forEach((a, i) => {
     addAffix(b, a.k, i === g.lock ? a.v * SOULBOX.lockMul : a.v);
@@ -184,7 +188,10 @@ function ownName(g: Gear): string {
   return `${QUALITY[g.q].grade}${GEAR[g.base].name}`;
 }
 
-/** Shown name: curse mark, own name, forge upgrade, item level. */
-export function gearName(g: Gear): string {
-  return `${g.curse ? '诅咒·' : g.woke ? '觉醒·' : ''}${ownName(g)}${g.up ? ` +${g.up}` : ''}（${g.lv} 级）`;
-}
+/** Shown name without the level: curse mark, own name, forge upgrade. */
+export const gearTitle = (g: Gear): string =>
+  `${g.curse ? '诅咒·' : g.woke ? '觉醒·' : ''}${ownName(g)}${g.up ? ` +${g.up}` : ''}`;
+/** g's look class: 'set' or 'q<quality>' (the --q palette colours). */
+export const gearLook = (g: Gear): string => (g.set ? 'set' : `q${g.q}`);
+/** Shown name: title and item level. */
+export const gearName = (g: Gear): string => `${gearTitle(g)}（${g.lv} 级）`;

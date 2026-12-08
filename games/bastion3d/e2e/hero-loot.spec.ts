@@ -1,5 +1,5 @@
-// Playwright: gear lying at the hero's feet is picked up; the inventory slot shows its quality and its tip; Ctrl+click
-// puts it down again.
+// Playwright: gear lying at the hero's feet is picked up; the inventory slot shows its quality and its item tip;
+// Ctrl+click puts it down again.
 import { expect, type Page, test } from '@playwright/test';
 import { ev, frames, open, project } from './view.ts';
 
@@ -25,7 +25,8 @@ test('gear: picked up at the hero feet, quality on its slot, put down with Ctrl+
   await page.mouse.click(...h);
   const slot = page.locator('#inv [data-slot="0"]');
   await expect(slot).toHaveAttribute('data-q', '3');
-  await expect(slot).toHaveAttribute('title', /史诗戒指（5 级）：攻击 \+6，暴击率 \+4%/);
+  await slot.hover();
+  await expect(page.locator('#tip .itip')).toContainText(/史诗戒指.*攻击 \+6.*暴击率 \+4%/);
   await slot.click({ modifiers: ['Control'] });
   await run(page, 0.5);
   expect(await ev(page, '__dbg.G.loot.drops.length')).toBe(1);

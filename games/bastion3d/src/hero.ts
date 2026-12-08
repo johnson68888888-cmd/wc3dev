@@ -193,6 +193,9 @@ export function purifyApply(slot: number): void {
   heroRefresh();
 }
 
+/** Gold for selling shop item k back. */
+export const itemSell = (k: ItemKey): number => Math.floor(IDEF[k].gold * HERO.sell);
+
 export function sellApply(slot: number): void {
   const it = itemAt(slot);
   if (!it) return;
@@ -203,7 +206,7 @@ export function sellApply(slot: number): void {
     EV.emit(E.gearSold, G.hero.x, 0, G.hero.z, gearSell(it), it.q);
     return;
   }
-  G.gold += Math.floor(IDEF[it].gold * HERO.sell);
+  G.gold += itemSell(it);
   EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(it), 0);
 }
 

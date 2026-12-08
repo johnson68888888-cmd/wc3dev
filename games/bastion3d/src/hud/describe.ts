@@ -53,9 +53,12 @@ export const trainTip = (d: UnitDef): string =>
 
 const ITEM_STAT = { hp: '生命', dmg: '攻击', range: '射程', spd: '移速', armor: '护甲' } as const;
 export const pctOf = (f: number): string => `${Math.round(f * 100)}%`;
-/** What an item does, as '攻击 +8' or '恢复 250 生命（用完即消失）'. */
-export function itemTip(it: ItemDef): string {
-  if (it.heal) return `恢复 ${it.heal} 生命（用完即消失）`;
+/** What an item does, as '攻击 +8（携带即生效）' or '恢复 250 生命（用完即消失）'. */
+export const itemTip = (it: ItemDef): string =>
+  `${itemStats(it).join('，')}（${it.heal ? '用完即消失' : '携带即生效'}）`;
+/** An item's effects one by one, e.g. ['生命 +150', '护甲 +3'] or ['恢复 250 生命']. */
+export function itemStats(it: ItemDef): string[] {
+  if (it.heal) return [`恢复 ${it.heal} 生命`];
   const parts = Object.entries(ITEM_STAT).flatMap(([k, name]) => {
     const v = it[k as keyof typeof ITEM_STAT];
     return v ? [`${name} +${v}`] : [];
@@ -63,7 +66,7 @@ export function itemTip(it: ItemDef): string {
   if (it.rate) parts.push(`攻速 +${Math.round((1 / it.rate - 1) * 100)}%`);
   if (it.crit) parts.push(`暴击几率 +${pctOf(it.crit)}`);
   if (it.evade) parts.push(`闪避 +${pctOf(it.evade)}`);
-  return `${parts.join('，')}（携带即生效）`;
+  return parts;
 }
 
 type Rows = [string, string | number][];

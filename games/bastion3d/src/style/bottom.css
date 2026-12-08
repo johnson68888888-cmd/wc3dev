@@ -127,7 +127,8 @@ body:not(.touch) .keys-touch {
 }
 #tip {
   position: fixed;
-  z-index: 4;
+  /* above the menu and end screens: the vault shows item tips */
+  z-index: 10;
   max-width: 260px;
   padding: 8px 10px;
   background: linear-gradient(#1d1a15, #0d0c0a);
@@ -148,6 +149,71 @@ body:not(.touch) .keys-touch {
 #tip .cost {
   font-family: var(--f-mono);
   color: var(--bone-dim);
+}
+/* item tip (hud/state.ts ItemTip): title by quality, lines by kind, compare deltas */
+#tip .itip {
+  header {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .ic {
+    flex: none;
+    width: 34px;
+    height: 34px;
+  }
+  small {
+    display: block;
+    color: var(--bone-dim);
+  }
+  .q0 {
+    color: var(--bone);
+  }
+  .q1 {
+    color: var(--q1);
+  }
+  .q2 {
+    color: var(--q2);
+  }
+  .q3 {
+    color: var(--q3);
+  }
+  .q4 {
+    color: var(--q4);
+  }
+  .set {
+    color: var(--q-set);
+  }
+  .affix {
+    color: var(--q2);
+  }
+  .legend {
+    color: var(--q4);
+  }
+  .socket {
+    color: var(--gold);
+  }
+  .curse {
+    color: var(--blood);
+  }
+  .flavour {
+    color: var(--bone-dim);
+  }
+  .off {
+    opacity: 0.45;
+  }
+  .vs {
+    margin-top: 6px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+  }
+  .up {
+    color: var(--hp-high);
+  }
+  .down {
+    color: var(--blood);
+  }
 }
 #box {
   position: fixed;

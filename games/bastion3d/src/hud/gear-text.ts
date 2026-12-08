@@ -1,7 +1,7 @@
 // Gear texts built from the data tables: affixes, legendary effects, set bonuses, the item tooltip, forge materials.
 
 import { purifyGold } from '../curses.ts';
-import { AFFIX, type AffixKey } from '../data/affixes.ts';
+import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR } from '../data/affixes.ts';
 import { MORNINGSTAR } from '../data/artifact.ts';
 import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
 import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
@@ -13,15 +13,34 @@ import { QUEST, QUESTS, type QuestKey } from '../data/quests.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
 import { STONE, STONE_KEYS, type StoneDef, type StoneKey } from '../data/stones.ts';
 import { G } from '../game-state.ts';
-import { awakened, type Gear, gearName, gearSell, growthDmg } from '../gear.ts';
-import { setPieces } from '../sets.ts';
-import { pctOf } from './describe.ts';
+import type { ItemDef } from '../data/items.ts';
+import {
+  affixMul,
+  awakened,
+  type Gear,
+  type GearStats,
+  gearLook,
+  gearName,
+  gearSell,
+  gearStats,
+  gearTitle,
+  growthDmg,
+} from '../gear.ts';
+import type { Carried } from '../hero.ts';
+import { setMask, setPieces } from '../sets.ts';
+import { itemStats, pctOf } from './describe.ts';
+import { carriedIcon } from './icons/carried.ts';
+import type { ItemTip, TipDelta, TipLine, TipLineKind } from './state.ts';
 
-/** One rolled affix as text, e.g. '攻击 +9' or '暴击率 +4.5%'. */
-function affixText(k: AffixKey, v: number): string {
-  const pct = k === 'rate' || k === 'crit' || k === 'evade' || k === 'critMul';
-  return `${AFFIX[k].name} +${pct ? `${+(v * 100).toFixed(1)}%` : +v.toFixed(2)}`;
+const PCT_AFFIX: ReadonlySet<AffixKey> = new Set(['rate', 'crit', 'evade', 'critMul']);
+/** An affix value signed, e.g. '+9', '-0.5' or '+4.5%'; '' when it rounds to nothing. */
+function affixNum(k: AffixKey, v: number): string {
+  const pct = PCT_AFFIX.has(k);
+  const n = pct ? +(v * 100).toFixed(1) : +v.toFixed(2);
+  return n === 0 ? '' : `${n > 0 ? '+' : ''}${n}${pct ? '%' : ''}`;
 }
+/** One rolled affix as text, e.g. '攻击 +9' or '暴击率 +4.5%'. */
+const affixText = (k: AffixKey, v: number): string => `${AFFIX[k].name} ${affixNum(k, v)}`;
 
 const L = LEGEND;
 /** What each legendary effect does, in words. */
@@ -51,32 +70,11 @@ const SET_TEXT: Record<SetKey, readonly [string, string]> = {
 };
 export const setText = (k: SetKey): readonly [string, string] => SET_TEXT[k];
 
-/** A set piece's set line: name, pieces carried, both bonuses. */
-function setLine(k: SetKey): string {
-  const [two, three] = setText(k);
-  return `。${S[k].name}（${setPieces(k)}/${S[k].pieces.length}）：2 件 ${two}；3 件 ${three}`;
-}
-
 /** What the hero's artifact does, e.g. '穿刺箭变成连锁闪电…'. */
 export function artText(): string {
   const M = MORNINGSTAR;
   const chain = `击中线上第一只僵尸后再跳 ${M.jumps} 次（${M.r} 米内），每次造成穿刺箭伤害`;
   return `穿刺箭变成连锁闪电：${chain}；破晓眩晕 +${M.stun} 秒`;
-}
-
-/** A dropped item's name, affixes (the main one first), legendary effect or set, and sale price. */
-export function gearTip(g: Gear): string {
-  const aff = g.aff.map((a) => affixText(a.k, a.v)).join('，');
-  const leg = g.leg ? `。传奇：${legendText(g.leg)}` : g.set ? setLine(g.set) : '';
-  const sock =
-    g.sock === undefined ? '' : g.sock ? `。镶嵌：${STONE[g.sock].name}（${stoneText(g.sock)}）` : '。镶嵌孔：空';
-  const curse = g.curse
-    ? `。诅咒「${CURSE[g.curse].name}」：${curseText(g.curse)}；不能出售、丢下或分解，Shift+点击 在商店花 ${purifyGold(g)} 金净化`
-    : '';
-  const grow = g.grow !== undefined ? `。${growthText(g)}` : g.ate ? `。${soulboxText(g)}` : '';
-  const art = g.art ? `。神器：${artText()}` : g.quest ? `。${questText(g)}` : '';
-  const heir = g.heir && g.lv < g.heir ? `。传承装备：每到夜晚物品等级 +1，最高 ${g.heir} 级` : '';
-  return `${gearName(g)}：${aff}${leg}${art}${grow}${sock}${curse}${heir}（携带即生效，出售 ${gearSell(g)} 金）`;
 }
 
 /** Soul stones in stock, e.g. '火魂石 1 · 铁魂石 2', or '无'. */
@@ -141,3 +139,83 @@ export const matCostText = (c: MatCost): string =>
 
 /** What one level of legacy talent k adds, e.g. '+50' or '+2%'. */
 export const treeStep = (k: TreeKey): string => (TREE[k].per < 1 ? `+${pctOf(TREE[k].per)}` : `+${TREE[k].per}`);
+
+const line = (kind: TipLineKind, text: string, on?: boolean): TipLine =>
+  on === undefined ? { kind, text } : { kind, text, on };
+
+/** Set k's lines: name with pieces carried (n/m), each piece (on: carried), both bonuses (on: active). */
+function setLines(k: SetKey): TipLine[] {
+  const S = SETS[k];
+  const mask = setMask(k);
+  const n = setPieces(k);
+  const [two, three] = setText(k);
+  return [
+    line('set', `${S.name}（${n}/${S.pieces.length}）`),
+    ...S.pieces.map((p, i) => line('set', `· ${p.name}`, ((mask >> i) & 1) === 1)),
+    line('set', `2 件：${two}`, n >= 2),
+    line('set', `3 件：${three}`, n >= 3),
+  ];
+}
+
+/** What makes g special: legend, set, artifact or seal, growth, socket, curse, heirloom. */
+function specialLines(g: Gear): TipLine[] {
+  const out: TipLine[] = [];
+  if (g.leg) out.push(line('legend', `传奇：${legendText(g.leg)}`));
+  if (g.set) out.push(...setLines(g.set));
+  if (g.art) out.push(line('legend', `神器：${artText()}`));
+  else if (g.quest) out.push(line('legend', questText(g)));
+  if (g.grow !== undefined) out.push(line('legend', growthText(g)));
+  else if (g.ate) out.push(line('legend', soulboxText(g)));
+  if (g.sock !== undefined)
+    out.push(line('socket', g.sock ? `镶嵌：${STONE[g.sock].name}（${stoneText(g.sock)}）` : '镶嵌孔：空'));
+  if (g.curse) {
+    out.push(line('curse', `诅咒「${CURSE[g.curse].name}」：${curseText(g.curse)}`));
+    out.push(line('curse', `不能出售、丢下或分解，Shift+点击 在商店花 ${purifyGold(g)} 金净化`));
+  }
+  if (g.heir && g.lv < g.heir) out.push(line('flavour', `传承装备：每到夜晚物品等级 +1，最高 ${g.heir} 级`));
+  return out;
+}
+
+/** g's tip: title, quality, base and level, affixes at their effective value (the main one as the base stat),
+ *  special lines, price, `hint` (controls) and a compare block against `vs`. */
+export function gearTip(g: Gear, vs: Gear | null = null, hint = ''): ItemTip {
+  const lines = [
+    ...g.aff.map((a, i) => line(i ? 'affix' : 'stat', affixText(a.k, a.v * affixMul(g, i)))),
+    ...specialLines(g),
+    line('flavour', g.curse ? '携带即生效' : `携带即生效 · 出售 ${gearSell(g)} 金`),
+  ];
+  if (hint) lines.push(line('flavour', hint));
+  const sub = `${g.set ? '套装' : QUALITY[g.q].grade}${GEAR[g.base].name} · 物品等级 ${g.lv}`;
+  const compare = vs && { name: gearName(vs), rows: gearDeltas(g, vs) };
+  return { title: gearTitle(g), look: gearLook(g), icon: carriedIcon(g), sub, lines, vs: compare };
+}
+
+/** Stat k as its affix counts it: attack speed as the fraction off seconds per shot. */
+const statOf = (s: GearStats, k: AffixKey): number => (k === 'rate' ? 1 - s.rate : s[k]);
+/** Per stat, what g changes against vs (signed, affix units); unchanged stats are left out. */
+export function gearDeltas(g: Gear, vs: Gear): TipDelta[] {
+  const a = gearStats(g);
+  const b = gearStats(vs);
+  return AFFIX_KEYS.flatMap((k) => {
+    const d = statOf(a, k) - statOf(b, k);
+    const n = affixNum(k, d);
+    return n ? [{ text: `${AFFIX[k].name} ${n}`, good: d > 0 }] : [];
+  });
+}
+
+/** The carried gear g is weighed against: another of its base, else of its kind (weapon, armour, trinket). */
+export function compareTarget(g: Gear, items: readonly (Carried | null)[], self = -1): Gear | null {
+  const others = items.filter((it, i): it is Gear => i !== self && typeof it === 'object' && it !== null && it !== g);
+  const kind = GEAR[g.base].kind;
+  return others.find((o) => o.base === g.base) ?? others.find((o) => GEAR[o.base].kind === kind) ?? null;
+}
+
+/** A shop item's tip: its effects, how it works, `price` and `hint` (why it can't be bought now, or controls). */
+export function shopTip(it: ItemDef, price: string, hint: string): ItemTip {
+  const lines = [
+    ...itemStats(it).map((t) => line('stat', t)),
+    line('flavour', `${it.heal ? '用完即消失' : '携带即生效'} · ${price}`),
+  ];
+  if (hint) lines.push(line('flavour', hint));
+  return { title: it.name, look: 'q0', icon: carriedIcon(it.key), sub: it.heal ? '消耗品' : '商店物品', lines, vs: null };
+}

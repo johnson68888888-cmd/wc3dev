@@ -7,16 +7,19 @@ import { HERO } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
 import { G, heroKindDef } from '../game-state.ts';
-import { type Carried, pickedTalents } from '../hero.ts';
+import { gearName } from '../gear.ts';
+import { type Carried, itemSell, pickedTalents } from '../hero.ts';
 import type { Soldier } from '../units.ts';
 import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, useItem } from './actions.ts';
-import { itemTip, soldierRows } from './describe.ts';
-import { gearTip, matsText, stonesText } from './gear-text.ts';
+import { soldierRows } from './describe.ts';
+import { compareTarget, gearTip, matsText, shopTip, stonesText } from './gear-text.ts';
 import { carriedIcon } from './icons/carried.ts';
 import { Icon } from './icons/icon.tsx';
 import { Act, HpLine, Portrait, StatRows } from './parts.tsx';
 import { skillTip } from './skill-text.ts';
-import { forgeMode, heldItem } from './state.ts';
+import { forgeMode, heldItem, hideTip, type ItemTip, showTip } from './state.ts';
+
+const carriedName = (it: Carried): string => (typeof it === 'string' ? IDEF[it].name : gearName(it));
 
 /** XP into the current level over what the level needs (both 1 at the top level). */
 function xpProgress(): [number, number] {
@@ -42,8 +45,18 @@ function slotClick(i: number, e: MouseEvent): void {
   else useItem(i);
 }
 
-const slotTip = (it: Carried | null): string =>
-  !it ? '空' : typeof it === 'string' ? `${IDEF[it].name}：${itemTip(IDEF[it])}` : gearTip(it);
+const SLOT_HINT = '点击使用 · Shift+点击 出售 · Ctrl+点击 丢下 · 右键 拿起';
+/** Slot i's item tip, compared with other carried gear of its kind; null when empty. */
+function slotTip(i: number): ItemTip | null {
+  const it = G.hero.items[i];
+  if (!it) return null;
+  if (typeof it === 'string') return shopTip(IDEF[it], `出售 ${itemSell(it)} 金`, SLOT_HINT);
+  return gearTip(it, compareTarget(it, G.hero.items, i), SLOT_HINT);
+}
+function slotHover(i: number, e: PointerEvent): void {
+  const item = slotTip(i);
+  if (item) showTip({ item }, e);
+}
 
 function slotPick(e: MouseEvent, i: number): void {
   e.preventDefault();
@@ -65,8 +78,10 @@ function Inventory(): JSX.Element {
             data-item={k ? carriedIcon(k).name : ''}
             data-q={typeof k === 'object' && k ? k.q : undefined}
             data-cursed={typeof k === 'object' && k?.curse ? '' : undefined}
-            title={`${slotTip(k)}（点击使用 · Shift+点击 出售 · Ctrl+点击 丢下 · 右键 拿起）`}
+            aria-label={k ? carriedName(k) : '空'}
             onClick={(e) => slotClick(i, e)}
+            onPointerEnter={(e: PointerEvent) => slotHover(i, e)}
+            onPointerLeave={hideTip}
             onContextMenu={(e) => slotPick(e, i)}
           >
             {k && <Icon {...carriedIcon(k)} />}
