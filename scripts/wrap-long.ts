@@ -188,12 +188,31 @@ export function lintedFiles(): string[] {
     .filter((f) => existsSync(f));
 }
 
+/** Rewrite of `text` for a file of this name; null when the writer would leave it as is. */
+function rewrite(file: string, text: string): string | null {
+  if (overlong(text).length === 0) return null;
+  const next = wrapLong(text, file.slice(file.lastIndexOf('.') + 1));
+  return next === text ? null : next;
+}
+
+/** `file:line` of over-long lines the writer would re-flow; reads only, never writes. */
+export function pendingWraps(files: string[], read: (f: string) => string = (f) => readFileSync(f, 'utf8')): string[] {
+  return files.flatMap((f) => {
+    const text = read(f);
+    return rewrite(f, text) === null ? [] : overlong(text).map((n) => `${f}:${n}`);
+  });
+}
+
 if (import.meta.main) {
+  if (process.argv.includes('--check')) {
+    const pending = pendingWraps(lintedFiles());
+    for (const p of pending) console.log(`${p}: would be wrapped, run npm run fix`);
+    process.exit(pending.length > 0 ? 1 : 0);
+  }
   let left = 0;
   for (const f of lintedFiles()) {
     const text = readFileSync(f, 'utf8');
-    const kind = f.slice(f.lastIndexOf('.') + 1);
-    const next = overlong(text).length > 0 ? wrapLong(text, kind) : text;
+    const next = rewrite(f, text) ?? text;
     if (next !== text) writeFileSync(f, next);
     for (const n of overlong(next)) {
       console.log(`${f}:${n}: over ${WIDTH} characters, wrap by hand`);
