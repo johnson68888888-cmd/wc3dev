@@ -150,10 +150,15 @@ export function waveClock(): void {
 }
 
 /** Runners' share of wave k: from their wave on, growing; a runner trial brings them from the first, more. */
-function runnerShare(k: number): number {
+export function runnerShare(k: number): number {
   const early = ruleOn('runners');
   if (k < W.runners.from && !early) return 0;
   return W.runners.base + W.runners.perWave * k + (early ? TRIAL_RULES.runners.add : 0);
+}
+
+/** Fat zombies' share of wave k. */
+export function fatShare(k: number): number {
+  return k >= W.fats.from ? W.fats.base + W.fats.perWave * k : 0;
 }
 
 function startWave(k: number): void {
@@ -162,7 +167,7 @@ function startWave(k: number): void {
   const total = waveSize(k);
   const sides = final ? [0, 1, 2, 3] : k >= W.twoSidesFrom ? pickSides(2) : pickSides(1);
   const runnerF = runnerShare(k);
-  const fatF = k >= W.fats.from ? W.fats.base + W.fats.perWave * k : 0;
+  const fatF = fatShare(k);
   const spread = final ? W.spread.final : W.spread.base + k * W.spread.perWave;
   for (let i = 0; i < total; i++) {
     const side = sides[i % sides.length];

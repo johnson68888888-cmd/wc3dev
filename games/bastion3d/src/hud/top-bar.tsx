@@ -20,6 +20,7 @@ import { MsgLogButton } from './msg-log.tsx';
 import { Settings } from './settings.tsx';
 import { pressed, SESSION, tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
+import { waveTipLines } from './wave-tip.ts';
 
 const incomeLog = new IncomeLog();
 
@@ -124,7 +125,11 @@ const PHASE_TIP = `夜晚僵尸移速 ×${NIGHT.spd}、伤害 ×${NIGHT.dmg}，�
 function WavePlaque(): JSX.Element {
   const w = waveChip();
   return (
-    <div class={w.alarm ? 'plaque frame alarm' : 'plaque frame'} id="c-wave">
+    <div
+      class={w.alarm ? 'plaque frame alarm' : 'plaque frame'}
+      id="c-wave"
+      {...tipHandlers(tipOf(w.label, undefined, () => waveTipLines(G.wave + 1)))}
+    >
       <small>{w.label}</small>
       <b class="num">{w.value}</b>
       <small
