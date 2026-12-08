@@ -9,6 +9,7 @@ import './style/overlays.css';
 import './style/lobby.css';
 import './style/float-text.css';
 import './style/settings.css';
+import './style/banner.css';
 import { devSnap, perfHud } from '@wc3dev/devtools';
 import { runFrames, warmUp } from '@wc3dev/render';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';

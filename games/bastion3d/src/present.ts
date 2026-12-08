@@ -25,6 +25,7 @@ import { gearName } from './gear.ts';
 import { ITEM_KEYS } from './hero.ts';
 import { heroCastReset, heroCastStart } from './hero-view.ts';
 import { bossShown, endResult, msg } from './hud/state.ts';
+import { showBanner } from './hud/wave-banner.tsx';
 import { legendOn } from './legend.ts';
 import { eliteCount } from './night.ts';
 import { R } from './particles.ts';
@@ -179,6 +180,12 @@ ON[E.waveStart] = (total, _y, _z, k, sides) => {
   msg(
     k >= WAVES ? `最终尸潮！四面八方 ${total} 只僵尸，尸王亲临！` : `第 ${k} 波尸潮从${names}面来袭（${total} 只）`,
     'warn',
+  );
+  const final = k >= WAVES;
+  showBanner(
+    final ? '最终尸潮' : `第 ${k} 波尸潮`,
+    final ? '四面八方，尸王亲临' : `从${names}面来袭`,
+    G.night || final,
   );
   play(EVENT_FX.waveStart, 0, 0, 0);
 };

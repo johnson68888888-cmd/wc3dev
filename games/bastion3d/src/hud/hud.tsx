@@ -8,6 +8,7 @@ import { EndScreen, Menu } from './screens.tsx';
 import { SelPanel } from './sel-panel.tsx';
 import { refresh } from './state.ts';
 import { TopBar } from './top-bar.tsx';
+import { WaveBanner } from './wave-banner.tsx';
 
 function Hud(): JSX.Element {
   return (
@@ -15,6 +16,7 @@ function Hud(): JSX.Element {
       <TopBar />
       <BossBar />
       <Messages />
+      <WaveBanner />
       <div id="console" class="hud frame">
         <div class="mini-wrap well">
           <canvas id="mini" width={HUD.miniPx} height={HUD.miniPx} aria-label="小地图，点击移动视角，右键下令" />
