@@ -1,26 +1,42 @@
 // Top bar: resource strip (gold, wood, population, zombies, kills), hanging wave plaque, speed and sound.
 import type { JSX } from 'preact';
-import { WAVE_DEF, WAVES } from '../data/game.ts';
+import { BLD } from '../buildings.ts';
+import { ECO_TICK, WAVE_DEF, WAVES } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
 import { GAME_SPEEDS } from '../data/settings.ts';
 import { G } from '../game-state.ts';
+import { RS, RUN } from '../run-stats.ts';
 import { Snd } from '../sound.ts';
 import { popUsed } from '../units.ts';
 import { ZS } from '../zombies.ts';
 import { focusGame, setSpeed, toggleSound } from './actions.ts';
 import { resFlash } from './deny.ts';
+import { mmss } from './format.ts';
 import { openGameMenu } from './game-menu.tsx';
 import { hotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
+import { breakdown, IncomeLog, incomeLines } from './income.ts';
 import { MsgLogButton } from './msg-log.tsx';
 import { Settings } from './settings.tsx';
 import { pressed, SESSION, tick } from './state.ts';
 import { type TipContent, tipHandlers } from './tooltip.tsx';
 
-/** m:ss, rounded up */
-function clock(seconds: number): string {
-  const s = Math.max(0, Math.ceil(seconds));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const incomeLog = new IncomeLog();
+
+/** Feeds the last-minute actual of the income tip; called with the HUD refresh timer. */
+export function sampleIncome(): void {
+  incomeLog.add(G.time, RUN[RS.goldIn], RUN[RS.woodIn]);
+}
+
+/** Tip lines of the gold / wood chip: income by building kind, total, last-minute actual. */
+function incomeTip(res: 'gold' | 'wood'): string[] {
+  const sources = BLD.filter((b) => b.alive && b.done).map((b) => ({
+    key: b.def.key,
+    name: b.def.name,
+    gold: b.def.ig || 0,
+    wood: (b.def.iw || 0) + (b.def.key === 'saw' ? b.woodRate : 0),
+  }));
+  return incomeLines(breakdown(sources, ECO_TICK), res, incomeLog.last());
 }
 
 /** Label, value and alarm state of the wave plaque. */
@@ -29,7 +45,7 @@ function waveChip(): { label: string; value: string; alarm: boolean } {
     const left = G.nextWave - G.time;
     return {
       label: G.wave + 1 >= WAVES ? '最终波' : `第 ${G.wave + 1} 波`,
-      value: clock(left),
+      value: mmss(Math.ceil(left)),
       alarm: left <= WAVE_DEF.warnBefore,
     };
   }
@@ -40,9 +56,11 @@ function waveChip(): { label: string; value: string; alarm: boolean } {
   };
 }
 
-const tipOf = (title: string, hotkey?: string, line?: string) => (): TipContent => ({
-  rich: { title, hotkey, lines: line ? [line] : [] },
-});
+const tipOf =
+  (title: string, hotkey?: string, lines: () => readonly string[] = () => []) =>
+  (): TipContent => ({
+    rich: { title, hotkey, lines: lines() },
+  });
 
 const then = (f: () => void) => () => {
   f();
@@ -57,10 +75,16 @@ function Res(p: {
   value: string | number;
   inc?: number;
   flash?: number;
+  lines?: () => readonly string[];
 }): JSX.Element {
   // a new key remounts the counter, which replays the blink
   return (
-    <div key={p.flash} class={p.flash ? 'res res-short' : 'res'} id={p.id} {...tipHandlers(tipOf(p.label))}>
+    <div
+      key={p.flash}
+      class={p.flash ? 'res res-short' : 'res'}
+      id={p.id}
+      {...tipHandlers(tipOf(p.label, undefined, p.lines))}
+    >
       <Icon name={p.icon} />
       <b class="num">{p.value}</b>
       {p.inc !== undefined && <small class="num">+{p.inc}</small>}
@@ -78,6 +102,7 @@ function Resources(): JSX.Element {
         value={Math.floor(G.gold)}
         inc={G.incG}
         flash={resFlash.gold}
+        lines={() => incomeTip('gold')}
       />
       <Res
         id="c-wood"
@@ -86,6 +111,7 @@ function Resources(): JSX.Element {
         value={Math.floor(G.wood)}
         inc={G.incW}
         flash={resFlash.wood}
+        lines={() => incomeTip('wood')}
       />
       <Res icon="pop" label="人口 / 上限" value={`${popUsed()}/${G.popCap}`} />
       <Res icon="zombie" label="存活僵尸" value={ZS.live} />
@@ -106,7 +132,7 @@ function WavePlaque(): JSX.Element {
       <small
         id="c-phase"
         class={G.night ? 'phase night' : 'phase'}
-        {...tipHandlers(tipOf(G.night ? '夜晚' : '白天', undefined, PHASE_TIP))}
+        {...tipHandlers(tipOf(G.night ? '夜晚' : '白天', undefined, () => [PHASE_TIP]))}
       >
         {G.night ? '夜晚' : '白天'}
       </small>

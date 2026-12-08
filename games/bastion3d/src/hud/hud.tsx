@@ -14,7 +14,7 @@ import { hudSignature } from './signature.ts';
 import { refresh } from './state.ts';
 import { Toasts } from './toast.tsx';
 import { Tooltip } from './tooltip.tsx';
-import { TopBar } from './top-bar.tsx';
+import { sampleIncome, TopBar } from './top-bar.tsx';
 import { WaveBanner } from './wave-banner.tsx';
 
 function Hud(): JSX.Element {
@@ -59,6 +59,7 @@ export function hudUpdate(dt: number): void {
   wait -= dt;
   if (wait > 0) return;
   wait = HUD.refreshS;
+  sampleIncome();
   const sig = hudSignature();
   if (sig === seen) return;
   seen = sig;

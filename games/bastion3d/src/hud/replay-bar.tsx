@@ -5,14 +5,12 @@ import type { JSX } from 'preact';
 import { REPLAY } from '../data/view.ts';
 import { playReplay, quitReplay, replaySeek, replaySpeed } from '../session.ts';
 import { SIM_HZ } from '../sim.ts';
+import { mmss } from './format.ts';
 import { pressed, replayBar } from './state.ts';
 
 /** the speed 播放 goes back to after a pause */
 let resume = 1;
-const clock = (step: number): string => {
-  const s = Math.floor(step / SIM_HZ);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
+const clock = (step: number): string => mmss(step / SIM_HZ);
 const pick = (s: number): void => {
   resume = s;
   replaySpeed(s);
