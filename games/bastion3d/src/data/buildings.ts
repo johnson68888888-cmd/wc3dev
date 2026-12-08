@@ -1,5 +1,6 @@
 // Building numbers: cost, hp, build time, economy, weapons, upgrade levels. Balance changes go here.
 import { withKeys } from '@wc3dev/core';
+import { HERO_KINDS, HEROES } from './hero.ts';
 import type { UnitKey } from './units.ts';
 
 export interface Cost {
@@ -152,7 +153,7 @@ const TABLE = {
     bt: 12,
     terr: 6,
     h: 4,
-    trains: ['hero'],
+    trains: HERO_KINDS.map((k) => HEROES[k].unit),
     note: '召唤唯一的英雄，阵亡后可在此复活（保留等级和物品）。',
   },
   shop: {

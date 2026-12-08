@@ -2,7 +2,6 @@
 import type { Rng } from '@wc3dev/core';
 import { curseRoll } from './curse-roll.ts';
 import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, GEAR_KEYS, type GearKey, KIND_POOL } from './data/affixes.ts';
-import { MORNINGSTAR } from './data/artifact.ts';
 import type { CurseKey } from './data/curses.ts';
 import { UPGRADE } from './data/forge.ts';
 import { BLOODBLADE, SOULBOX } from './data/growth.ts';
@@ -12,6 +11,7 @@ import { Q, QUALITY } from './data/quality.ts';
 import { QUEST_KEYS, QUESTS, type QuestKey } from './data/quests.ts';
 import { SET_KEYS, SETS, type SetKey } from './data/sets.ts';
 import { STONES, type StoneKey } from './data/stones.ts';
+import { heroKindDef } from './game-state.ts';
 
 /** A rolled affix: its key and value (rate: fraction off the seconds per shot). */
 interface Affix {
@@ -92,9 +92,10 @@ export function rollGrowth(lv: number, r: Rng): Gear {
   return g;
 }
 
-/** The hero's artifact at item level lv. */
+/** The hero's kind's artifact at item level lv. */
 export function rollArtifact(lv: number, r: Rng): Gear {
-  const g = rollOn(MORNINGSTAR.base, MORNINGSTAR.q, lv, r);
+  const A = heroKindDef().artifact;
+  const g = rollOn(A.base, A.q, lv, r);
   g.art = true;
   return g;
 }
@@ -175,7 +176,7 @@ export function gearSell(g: Gear): number {
 
 /** A legend, set piece, growth item or artifact: its own name; else quality and base. */
 function ownName(g: Gear): string {
-  if (g.art) return MORNINGSTAR.name;
+  if (g.art) return heroKindDef().artifact.name;
   if (g.grow !== undefined) return `${awakened(g) ? '觉醒·' : ''}${BLOODBLADE.name}`;
   if (g.ate) return `${awakened(g) ? '觉醒·' : ''}${SOULBOX.name}`;
   if (g.leg) return LEGEND[g.leg].name;

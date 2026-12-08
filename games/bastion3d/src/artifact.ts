@@ -1,9 +1,9 @@
-// The hero's artifact (data/artifact.ts): crafted at an altar from legend essence and gold. No DOM.
+// The hero's artifact (its kind's, data/hero.ts HEROES): crafted at an altar from legend essence and gold. No DOM.
 import { BLD, type Building } from './buildings.ts';
 import { MORNINGSTAR } from './data/artifact.ts';
 import { LOOT_SRC } from './data/loot.ts';
 import { E, EV } from './events.ts';
-import { G } from './game-state.ts';
+import { G, heroKindDef } from './game-state.ts';
 import { rollArtifact } from './gear.ts';
 import { heroRefresh, heroUnit } from './hero.ts';
 import { artOn } from './legend.ts';
@@ -20,7 +20,7 @@ export function nearAltar(x: number, z: number): Building | undefined {
 /** Why the hero can't craft its artifact now, or ''. */
 export function craftCheck(): string {
   const s = heroUnit();
-  const M = MORNINGSTAR;
+  const M = heroKindDef().artifact;
   if (!s) return '没有英雄';
   if (G.hero.level < M.heroLv) return `英雄 ${M.heroLv} 级后才能合成`;
   if (!nearAltar(s.x, s.z)) return '英雄需要在祭坛附近';
@@ -32,7 +32,7 @@ export function craftCheck(): string {
 
 /** Pays and puts the artifact, at the boss drop's item level, in the first free slot. */
 export function craftApply(): void {
-  const M = MORNINGSTAR;
+  const M = heroKindDef().artifact;
   G.mats.essence -= M.essence;
   G.gold -= M.gold;
   const slot = G.hero.items.indexOf(null);

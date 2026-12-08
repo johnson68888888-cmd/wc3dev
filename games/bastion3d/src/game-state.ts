@@ -2,12 +2,12 @@
 
 import { MAT_KEYS, type MatKey } from './data/forge.ts';
 import { ECO_TICK, FIRST_WAVE, START, WAVES } from './data/game.ts';
-import { HERO } from './data/hero.ts';
+import { HERO, HERO_KINDS, HEROES, type HeroKind, type HeroKindDef } from './data/hero.ts';
 import type { ItemKey } from './data/items.ts';
 import type { TreeLevels } from './data/legacy.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { NIGHT } from './data/night.ts';
-import { SKILL_KEYS, type SkillKey, TALENTS } from './data/skills.ts';
+import { SKILL_KEYS, type SkillKey } from './data/skills.ts';
 import { STONE_KEYS, type StoneKey } from './data/stones.ts';
 import { TRIAL_RULES, type TrialRule } from './data/trials.ts';
 import { E, EV } from './events.ts';
@@ -53,9 +53,13 @@ export interface Drop {
   lock: boolean;
 }
 
-/** The hero across lives (hero.ts): level, xp and items stay when it falls; `slot` is its SOL index while alive. */
+/** The hero across lives (hero.ts): kind, level, xp and items stay when it falls; `slot` is its SOL index while
+ *  alive. */
 function freshHero() {
+  const kind: HeroKind = HERO_KINDS[0];
   return {
+    /** set by the altar's first summon (hero.ts heroSpawned) */
+    kind,
     level: 1,
     xp: 0,
     items: Array<ItemKey | Gear | null>(HERO.slots).fill(null),
@@ -68,8 +72,8 @@ function freshHero() {
     /** skill levels and cooldowns s (hero-skills.ts) */
     skills: Object.fromEntries(SKILL_KEYS.map((k) => [k, 0])) as Record<SkillKey, number>,
     cd: Object.fromEntries(SKILL_KEYS.map((k) => [k, 0])) as Record<SkillKey, number>,
-    /** the pick per talent tier (data/skills.ts TALENTS), -1 while not picked */
-    talents: TALENTS.map(() => -1),
+    /** the pick per talent tier of the kind (data/hero.ts HEROES), -1 while not picked */
+    talents: HEROES[kind].talents.map(() => -1),
     /** burning patches of the flare skill */
     zones: [] as FlareZone[],
     /** burning ground a flare patch leaves (legend ember), same shape: starts burning when `next` runs out */
@@ -146,6 +150,9 @@ export function callWaveNow(): void {
   G.nextWave = G.time;
   G.warned = true;
 }
+
+/** The hero's kind: its unit, skills, talents, artifact (data/hero.ts). */
+export const heroKindDef = (): HeroKindDef => HEROES[G.hero.kind];
 
 /** A zombie of full health `hp` died at (x, z): the living hero within xpRange earns xp from it. */
 export function heroXp(x: number, z: number, hp: number): void {

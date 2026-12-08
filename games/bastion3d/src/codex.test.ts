@@ -3,6 +3,7 @@
 import { expect, test } from 'vitest';
 import { CODEX_PAGES, codexId, codexSeen } from './codex.ts';
 import { CODEX } from './data/codex.ts';
+import { HERO_KINDS, HEROES } from './data/hero.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
 import { Q } from './data/quality.ts';
 import { G } from './game-state.ts';
@@ -17,6 +18,14 @@ test('every page entry has a unique id that codexId gives its gear', () => {
   expect(new Set(ids).size).toBe(ids.length);
   expect(codexId(leg('thunder'))).toBe('leg:thunder');
   expect(codexId({ base: 'bow', q: 0, lv: 1, aff: [] })).toBe('');
+});
+
+test('the special page has every hero kind artifact; an artifact lights its kind entry', () => {
+  freshGame();
+  const ids = CODEX_PAGES.find((p) => p.key === 'special')?.entries.map((e) => e.id);
+  for (const k of HERO_KINDS) expect(ids).toContain(HEROES[k].artifact.codexId);
+  const art: Gear = { base: HEROES[G.hero.kind].artifact.base, q: Q.purple, lv: 5, aff: [], art: true };
+  expect(codexId(art)).toBe(HEROES[G.hero.kind].artifact.codexId);
 });
 
 test('carried gear lights its entry; the full legend page pays once', () => {

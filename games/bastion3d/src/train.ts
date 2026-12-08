@@ -1,4 +1,5 @@
-// Training at the barracks and the altar: queue rules and costs, the one-hero rule, units walking to the rally point.
+// Training at the barracks and the altar: queue rules and costs, the one-hero rule (any kind until the first summon,
+// then only that kind's revival), units walking to the rally point.
 
 import { setOrder } from '@wc3dev/rts/sim';
 import { BLD, type Building } from './buildings.ts';
@@ -6,7 +7,7 @@ import { BLD_RULES, type Cost } from './data/buildings.ts';
 import { HERO } from './data/hero.ts';
 import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
-import { G } from './game-state.ts';
+import { G, heroKindDef } from './game-state.ts';
 import { heroSpawned, heroUnit } from './hero.ts';
 import { SR } from './sim-rng.ts';
 import { popUsed, UNIT_KEYS, uGo, uSpawn } from './units.ts';
@@ -20,8 +21,9 @@ export function trainCost(def: UnitDef): Cost {
   return { gold: Math.round(def.gold * HERO.revive), wood: Math.round(def.wood * HERO.revive) };
 }
 
-/** The hero is alive or on its way out of an altar. */
-function heroTaken(): boolean {
+/** The hero is alive or on its way out of an altar, or `def` is another kind than the one summoned. */
+function heroTaken(def: UnitDef): boolean {
+  if (G.hero.summoned && def.key !== heroKindDef().unit) return true;
   return !!heroUnit() || BLD.some((b) => b.alive && b.queue.some((k) => UDEF[k].hero));
 }
 
@@ -30,7 +32,7 @@ export function trainCheck(b: Building | undefined, key: string): string {
   const def: UnitDef | undefined = UDEF[key as UnitKey];
   if (!def || !b?.alive || !b.done || !b.def.trains?.includes(def.key)) return '无法训练';
   if (b.queue.length >= BLD_RULES.queue) return '队列已满';
-  if (def.hero && heroTaken()) return '英雄只能有一位';
+  if (def.hero && heroTaken(def)) return '英雄只能有一位';
   const c = trainCost(def);
   if (G.gold < c.gold || G.wood < c.wood) return '资源不足';
   if (popUsed() + def.pop > G.popCap) return '人口不足，请建造民居';

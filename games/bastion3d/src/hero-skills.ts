@@ -3,18 +3,10 @@ import { hypot } from '@wc3dev/core';
 import { healable } from './curses.ts';
 import { MORNINGSTAR } from './data/artifact.ts';
 import { LEGEND } from './data/legend.ts';
-import {
-  type DmgSkill,
-  SKILL,
-  SKILL_KEYS,
-  type SkillDef,
-  type SkillKey,
-  TALENTS,
-  type TalentDef,
-} from './data/skills.ts';
+import { type DmgSkill, SKILL, SKILL_KEYS, type SkillDef, type SkillKey, type TalentDef } from './data/skills.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
-import { G } from './game-state.ts';
+import { G, heroKindDef } from './game-state.ts';
 import { heroRefresh, heroUnit, pickedTalents } from './hero.ts';
 import { arc, artOn, heroHit, legendOn } from './legend.ts';
 import { questStun } from './quests.ts';
@@ -22,17 +14,19 @@ import { SOL, type Soldier } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 
 const isSkill = (k: string): k is SkillKey => k in SKILL;
+/** k is one of the hero's kind's skills. */
+const ownSkill = (k: string): k is SkillKey => isSkill(k) && heroKindDef().skills.includes(k);
 
 /** Skill points left: one per hero level, less the levels learnt (the ultimate costs none). */
 export function skillPoints(): number {
-  const spent = SKILL_KEYS.reduce((n, k) => n + (isUlt(k) ? 0 : G.hero.skills[k]), 0);
+  const spent = heroKindDef().skills.reduce((n, k) => n + (isUlt(k) ? 0 : G.hero.skills[k]), 0);
   return G.hero.level - spent;
 }
 const isUlt = (k: SkillKey): boolean => 'ult' in SKILL[k];
 
 /** Why skill `key` can't be learnt (one level up) now, or ''. */
 export function learnCheck(key: string): string {
-  if (!isSkill(key)) return '没有这个技能';
+  if (!ownSkill(key)) return '没有这个技能';
   if (isUlt(key)) return `${G.hero.level < SKILL[key].learnAt[0] ? `${SKILL[key].learnAt[0]} 级时` : '已经'}自动领悟`;
   const lv = G.hero.skills[key];
   const need = SKILL[key].learnAt[lv];
@@ -48,7 +42,7 @@ export function learnApply(key: SkillKey): void {
 
 /** Why talent `pick` of tier `tier` can't be taken now, or ''. */
 export function talentCheck(tier: number, pick: number): string {
-  const t = TALENTS[tier];
+  const t = heroKindDef().talents[tier];
   if (!t || (pick !== 0 && pick !== 1)) return '没有这个天赋';
   if (G.hero.talents[tier] >= 0) return '这一层天赋已选';
   return G.hero.level < t.at ? `英雄需要 ${t.at} 级` : '';
@@ -65,10 +59,11 @@ const amp = (k: DmgSkill): number => pickedTalents().reduce((m, t) => m * (t.amp
 const cdMul = (): number => pickedTalents().reduce((m, t) => m * (t.cdMul ?? 1), 1);
 /** Talent additions to the aura radius. A plain loop: called per shot, allocates nothing. */
 function talentSum(f: 'auraR'): number {
+  const tiers = heroKindDef().talents;
   let n = 0;
-  for (let t = 0; t < TALENTS.length; t++) {
+  for (let t = 0; t < tiers.length; t++) {
     const p = G.hero.talents[t];
-    if (p >= 0) n += (TALENTS[t].picks[p] as TalentDef)[f] ?? 0;
+    if (p >= 0) n += (tiers[t].picks[p] as TalentDef)[f] ?? 0;
   }
   return n;
 }
@@ -81,7 +76,7 @@ const cdOf = (key: SkillKey, lv: number): number => {
 
 /** Why the hero can't cast `key` at (x, z) now, or ''. */
 export function castCheck(key: string, x: number, z: number): string {
-  if (!isSkill(key)) return '没有这个技能';
+  if (!ownSkill(key)) return '没有这个技能';
   const s = heroUnit();
   if (!s) return '没有英雄';
   const def = SKILL[key];
@@ -212,16 +207,17 @@ export function skillStep(dt: number): void {
     if (h.cd[k] > 0) h.cd[k] = Math.max(0, h.cd[k] - dt);
   }
   if (heroUnit()) {
-    const ult = ultLevelAt(h.level);
-    while (h.skills.dawn < ult) learnApply('dawn');
+    const ult = heroKindDef().ult;
+    const lv = ultLevelAt(ult, h.level);
+    while (h.skills[ult] < lv) learnApply(ult);
   }
   for (let k = h.zones.length - 1; k >= 0; k--) burn(h.zones, k, dt);
   for (let k = h.embers.length - 1; k >= 0; k--) burn(h.embers, k, dt);
 }
 
 /** The ultimate's level a hero of level `level` has learnt (one per `learnAt` entry reached). */
-function ultLevelAt(level: number): number {
-  const at = SKILL.dawn.learnAt;
+function ultLevelAt(ult: SkillKey, level: number): number {
+  const at: readonly number[] = SKILL[ult].learnAt;
   let n = 0;
   for (let i = 0; i < at.length; i++) if (level >= (at[i] as number)) n++;
   return n;

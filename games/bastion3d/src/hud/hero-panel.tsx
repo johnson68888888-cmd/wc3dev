@@ -6,8 +6,8 @@ import { critChance } from '../combat-stats.ts';
 import { GEAR, type GearKind } from '../data/affixes.ts';
 import { HERO } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
-import { SKILL, SKILL_KEYS } from '../data/skills.ts';
-import { G } from '../game-state.ts';
+import { SKILL } from '../data/skills.ts';
+import { G, heroKindDef } from '../game-state.ts';
 import { type Carried, pickedTalents } from '../hero.ts';
 import type { Soldier } from '../units.ts';
 import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, useItem } from './actions.ts';
@@ -86,7 +86,7 @@ function SkillRow(): JSX.Element {
   const talents = pickedTalents().map((t) => t.name);
   return (
     <div class="skills" title={talents.length ? `天赋：${talents.join('、')}` : '尚未选择天赋'}>
-      {SKILL_KEYS.map((k) => {
+      {heroKindDef().skills.map((k) => {
         const lv = G.hero.skills[k];
         const d = SKILL[k];
         const cd = G.hero.cd[k];

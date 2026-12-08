@@ -8,8 +8,8 @@ import { V3 } from '@wc3dev/procgeo';
 import { BLD } from './buildings.ts';
 import { CAM, camFocus, camPan, camZoomTo, groundAt, input } from './camera.ts';
 import { BUILD_ORDER } from './data/buildings.ts';
-import { SKILL_KEYS } from './data/skills.ts';
 import { CAMERA } from './data/view.ts';
+import { heroKindDef } from './game-state.ts';
 import { HALF } from './grid.ts';
 import {
   callWave,
@@ -181,7 +181,7 @@ input.on({
     if (kind) trainSelected(kind);
   }),
   skill: live((g) => {
-    const k = SKILL_KEYS[keyIndex('skill', g)];
+    const k = heroKindDef().skills[keyIndex('skill', g)];
     if (k) skillKey(k);
   }),
   learnMenu: live(toggleLearnMenu),
