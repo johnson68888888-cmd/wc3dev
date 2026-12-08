@@ -108,6 +108,7 @@
         "games/bastion3d/src/data/growth.ts",
         "games/bastion3d/src/data/hero.ts",
         "games/bastion3d/src/data/items.ts",
+        "games/bastion3d/src/data/knockback.ts",
         "games/bastion3d/src/data/legacy.ts",
         "games/bastion3d/src/data/legend.ts",
         "games/bastion3d/src/data/lightning.ts",
@@ -200,6 +201,7 @@
         "games/bastion3d/src/wide-paths.ts",
         "games/bastion3d/src/wind-sim.ts",
         "games/bastion3d/src/zombie-burn.ts",
+        "games/bastion3d/src/zombie-knock.ts",
         "games/bastion3d/src/zombie-power.ts",
         "games/bastion3d/src/zombie-step.ts",
         "games/bastion3d/src/zombies.ts"
@@ -246,6 +248,7 @@
         "games/bastion3d/src/data/growth.ts",
         "games/bastion3d/src/data/hero.ts",
         "games/bastion3d/src/data/items.ts",
+        "games/bastion3d/src/data/knockback.ts",
         "games/bastion3d/src/data/legacy.ts",
         "games/bastion3d/src/data/legend.ts",
         "games/bastion3d/src/data/lightning.ts",
@@ -338,6 +341,7 @@
         "games/bastion3d/src/wide-paths.ts",
         "games/bastion3d/src/wind-sim.ts",
         "games/bastion3d/src/zombie-burn.ts",
+        "games/bastion3d/src/zombie-knock.ts",
         "games/bastion3d/src/zombie-power.ts",
         "games/bastion3d/src/zombie-step.ts",
         "games/bastion3d/src/zombies.ts"
