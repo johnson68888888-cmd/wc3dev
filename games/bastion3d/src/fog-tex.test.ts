@@ -51,3 +51,36 @@ test('the texture follows the vision grid and refills only on a new version', ()
   fogUpdate();
   expect(fogTex.version).toBe(v0 + 1);
 });
+
+/** The per-texel definition fogFill must reproduce byte for byte. */
+function refTexel(x: number, z: number, vn: number, ex: Uint8Array, vis: Uint8Array): number {
+  if (x >= vn || z >= vn) return byte(FOG_LIGHT.dark);
+  if (vis[z * vn + x]) return byte(FOG_LIGHT.none);
+  return byte(ex[z * vn + x] ? FOG_LIGHT.dim : FOG_LIGHT.dark);
+}
+
+function fogFillRef(n: number, vn: number, ex: Uint8Array, vis: Uint8Array, fogOff: boolean): Uint8Array {
+  return Uint8Array.from({ length: n * n }, (_, o) => (fogOff ? 255 : refTexel(o % n, Math.floor(o / n), vn, ex, vis)));
+}
+
+test('fogFill matches the per-texel reference on random grids (n > vn, n == vn, fog on / off)', () => {
+  let seed = 12345;
+  const rnd = (): number => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (const [n, vn] of [
+    [7, 4],
+    [9, 9],
+    [16, 1],
+    [33, 20],
+  ]) {
+    const ex = Uint8Array.from({ length: vn * vn }, () => +(rnd() < 0.6));
+    const vis = Uint8Array.from({ length: vn * vn }, () => +(rnd() < 0.3));
+    for (const fogOff of [false, true]) {
+      const out = new Uint8Array(n * n).fill(77);
+      fogFill(out, n, vn, ex, vis, fogOff);
+      expect([...out], `${n}/${vn}/${fogOff}`).toEqual([...fogFillRef(n, vn, ex, vis, fogOff)]);
+    }
+  }
+});
