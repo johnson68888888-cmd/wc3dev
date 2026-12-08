@@ -278,6 +278,18 @@ export function captureKey(take: (code: string) => void): () => void {
   return () => ac.abort();
 }
 
+/** Key presses `take` returns true for are consumed (default and every input's handlers skipped) until the returned
+ *  cancel runs: modal key sets such as replay controls. Capture phase on window. */
+export function interceptKeys(take: (e: KeyboardEvent) => boolean): () => void {
+  const key = (e: KeyboardEvent): void => {
+    if (!take(e)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  addEventListener('keydown', key, true);
+  return () => removeEventListener('keydown', key, true);
+}
+
 export function createInput<const B extends Bindings>(
   el: HTMLElement,
   bindings: B,
