@@ -8,7 +8,8 @@ export type MapSize = keyof typeof MAP_SIZES;
 type Choices<K extends string> = { label: string; options: Record<K, string> };
 /** Lobby choices per map setting: label and option names (the option keys are the spec values). Water: none,
  *  lakes or a sea along one side. Relief: flat, or highland plateaus (two cliff levels) reached by ramps. Biome:
- *  temperate or snow (snow cover and frost) and weather: the view only. Fog of war: vision.ts (off: all in sight). */
+ *  temperate or snow (snow cover and frost) and weather (look: data/weather.ts; speed and sight: data/weather-sim.ts).
+ *  Fog of war: vision.ts (off: all in sight). */
 export const MAP_CHOICES = {
   size: { label: '大小', options: { small: '小', medium: '中', large: '大' } },
   water: { label: '水域', options: { none: '无', lakes: '湖泊', sea: '海' } },

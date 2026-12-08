@@ -11,7 +11,7 @@ import { ZT, ZTYPE } from './data/zombies.ts';
 import { targetable } from './detect.ts';
 import { E, EV } from './events.ts';
 import { nearestFree } from './flow.ts';
-import { G, sight } from './game-state.ts';
+import { G, sight, soldierSpd } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from './grid.ts';
 import { heroStep } from './hero.ts';
 import { autocastStep } from './hero-autocast.ts';
@@ -124,8 +124,8 @@ function closeIn(s: Soldier, zi: number): void {
   const dz = Z.z[zi] - s.z;
   const d = hypot(dx, dz);
   s.mode = ANIM.move;
-  s.vx += ((dx / d) * s.def.spd - s.vx) * Math.min(1, SOLDIER.accel / 20);
-  s.vz += ((dz / d) * s.def.spd - s.vz) * Math.min(1, SOLDIER.accel / 20);
+  s.vx += ((dx / d) * s.def.spd * soldierSpd() - s.vx) * Math.min(1, SOLDIER.accel / 20);
+  s.vz += ((dz / d) * s.def.spd * soldierSpd() - s.vz) * Math.min(1, SOLDIER.accel / 20);
   s.yaw = lerpAngle(s.yaw, Math.atan2(dx / d, dz / d), Math.min(1, SOLDIER.turn / 20));
 }
 
@@ -223,7 +223,7 @@ function followPath(s: Soldier, dt: number): void {
     s.stuck = 0;
     return;
   }
-  const sp = Math.min(s.def.spd, d * SOLDIER.brake + SOLDIER.creep);
+  const sp = Math.min(s.def.spd * soldierSpd(), d * SOLDIER.brake + SOLDIER.creep);
   const a = Math.min(1, dt * SOLDIER.accel);
   s.vx += ((dx / d) * sp - s.vx) * a;
   s.vz += ((dz / d) * sp - s.vz) * a;

@@ -12,6 +12,7 @@ import { SKILL_KEYS, type SkillKey } from './data/skills.ts';
 import { HERO_STATUS, type HeroStatusKey } from './data/status.ts';
 import { STONE_KEYS, type StoneKey } from './data/stones.ts';
 import { TRIAL_RULES, type TrialRule } from './data/trials.ts';
+import { WEATHER_SIM } from './data/weather-sim.ts';
 import { E, EV } from './events.ts';
 import type { Gear } from './gear.ts';
 import type { DropId, ZombieId } from './ids.ts';
@@ -179,10 +180,17 @@ export function heroXp(x: number, z: number, hp: number): void {
 /** Trial rule k holds in this game (data/trials.ts). */
 export const ruleOn = (k: TrialRule): boolean => G.trial >= TRIAL_RULES[k].at;
 
-/** Soldiers' and towers' target range factor: sight shrinks at night, more on a dark trial. */
+/** Soldiers' and towers' target range factor: sight shrinks in rain and fog and at night, more on a dark trial. */
 export function sight(): number {
-  return G.night ? NIGHT.sight * (ruleOn('dark') ? TRIAL_RULES.dark.mul : 1) : 1;
+  const w = WEATHER_SIM[G.map.weather].sight;
+  return G.night ? w * NIGHT.sight * (ruleOn('dark') ? TRIAL_RULES.dark.mul : 1) : w;
 }
+
+/** Zombies' walking speed factor (rain, snow). */
+export const zombieSpd = (): number => WEATHER_SIM[G.map.weather].zSpd;
+
+/** Soldiers' walking speed factor (snow). */
+export const soldierSpd = (): number => WEATHER_SIM[G.map.weather].sSpd;
 
 export function gameOver(win: boolean): void {
   if (G.over) return;
