@@ -1,6 +1,8 @@
 // Frame cost of the bastion3d siege (≈ 3000 zombies) at every quality step, read from the #perf HUD on the real GPU.
 // Usage: npm run gpu-perf [-- --hash '#perf' | '#webgl#perf'] [--zombies 3000 (0: opening view only)] [--secs 6]
-//   [--dist <camera m>] [--steps 0,5] [--off shadow,lights]   (needs `npm run build`)
+//   [--dist <camera m>] [--steps 0,5] [--off shadow,lights] [--series 30]   (needs `npm run build`)
+// --series N: instead of the table, print the frame ms of each second for N s after the siege starts (growth over time;
+// a second with another process on the iGPU is marked `shared`).
 // --off switches parts off: shadow = moon shadow pass, lights = point lights (flames), buildings / soldiers / boss =
 // left out of the siege.
 // Page toggles in the hash (`#notrees`, `#msaa0`) exist only in throwaway patches, see render-quality.md.
@@ -19,6 +21,7 @@ const { values: o } = parseArgs({
     dist: { type: 'string', default: '0' },
     steps: { type: 'string', default: '' },
     off: { type: 'string', default: '' },
+    series: { type: 'string', default: '0' },
   },
 });
 
@@ -84,9 +87,11 @@ function foreignGpuUsers(own: number): number[] {
   }
   return out;
 }
+const only0 = (steps: string): string => steps.split(',')[0] || '5';
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-const browser = await launchRealGPU();
 const ownPid = process.pid;
+if (Number(o.series) > 0) while (foreignGpuUsers(ownPid).length) await sleep(2000);
+const browser = await launchRealGPU();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors: string[] = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -118,6 +123,19 @@ console.log(
     ` · ${steps} quality steps · load ${load}`,
 );
 console.log('step | ratio | detail | fps | frame ms | best ms | max ms | sim ms | cpu render ms | calls | k tris');
+if (Number(o.series) > 0) {
+  const s = Number(only0(o.steps));
+  await page.evaluate((s) => (window as unknown as W).__dbg.scale.pin(s), s);
+  const t0 = Date.now();
+  for (let k = 0; k < Number(o.series); k++) {
+    await page.waitForTimeout(1000);
+    const ms = parseHud((await page.locator('#perf-hud').textContent()) ?? '')[1] ?? 0;
+    const shared = foreignGpuUsers(ownPid).length ? ' shared' : '';
+    console.log(`t=${((Date.now() - t0) / 1000).toFixed(0)}s step ${s} ${ms.toFixed(1)} ms${shared}`);
+  }
+  await browser.close();
+  process.exit(0);
+}
 const only = o.steps ? o.steps.split(',').map(Number) : null;
 for (let s = 0; s < steps; s++) {
   if (only && !only.includes(s)) continue;
