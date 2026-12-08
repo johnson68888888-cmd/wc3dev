@@ -1,5 +1,6 @@
 // Lightning strikes: in rain, now and then a bolt hits the highest of a few sampled trees, or a tower / ballista (it
 // then burns and spreads as usual).
+import { crossed } from '@wc3dev/core';
 import { BLD, type Building } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { BDEF } from './data/buildings.ts';
@@ -78,7 +79,7 @@ function strikeTree(): void {
 /** Per step: each time the clock crosses a multiple of LIGHTNING.period (rain only), maybe strike a rod or a tree. */
 export function lightningStep(dt: number): void {
   if (G.map.weather !== 'rain') return;
-  if (Math.floor(G.time / LIGHTNING.period) <= Math.floor((G.time - dt) / LIGHTNING.period)) return;
+  if (!crossed(G.time, dt, LIGHTNING.period)) return;
   if (SR.fire() >= LIGHTNING.odds) return;
   const rod = tallestRod();
   if (rod && SR.fire() < LIGHTNING.rodOdds) strikeRod(rod);

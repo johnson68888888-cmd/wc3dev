@@ -20,6 +20,8 @@ export let gClaim = new Int32Array(0);
 export let gCut = new Uint16Array(0);
 /** burn timer per cell, in FIRE.tick units (0 = not burning; fire-spread.ts) */
 export let gFire = new Uint8Array(0);
+/** gFire read four cells at a time to skip empty words; reassigned with gFire (NN % 4 === 0, tested). */
+export let gFireWords = new Uint32Array(0);
 /** 255 where the player may build */
 export let terrData = new Uint8Array(0);
 /** cliff level per cell (0 low ground, water) */
@@ -159,6 +161,7 @@ export function allocGrid(m: MapSpec): void {
   gClaim = new Int32Array(NN).fill(-1);
   gCut = new Uint16Array(NN);
   gFire = new Uint8Array(NN);
+  gFireWords = new Uint32Array(gFire.buffer, 0, NN >> 2);
   TREE_FELLS.felled = 0;
   TREE_FELLS.cells.length = 0;
   terrData = new Uint8Array(NN);
