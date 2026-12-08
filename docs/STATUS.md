@@ -186,7 +186,8 @@ pushes, ~9 ns per neighbour test: testing the distance before the cell flags gav
 Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails above it, medians, × the
 runner's `machineScale()` against the CI reference).
 Allocation: a siege step with 3000 zombies allocates ≈ 6 KB (`npm run alloc:sim`; the seeded rng's boxed results);
-soldier scans that pass doubles, or a call out of the zombie slide, raise it to 17–90 KB. The bench fails a step over
+soldier scans that pass doubles, or a call out of the zombie slide, raise it to 17–90 KB.
+The same siege fought by 30 soldiers and a hero with three legends (`army`) ≈ 9 KB. The bench fails a step over
 12 KB. Per frame (`npm run alloc -- <game>`, software GL, 3000-zombie horde) ≈ 0.3 MB: zombie instance
 fill ≈ 35–65 KB, the rest three's render (uniform binding, attribute updates, per draw call). Software GL draws about
 one frame a second, so per-frame code (`zDraw` included) stays in Maglev (no TurboFan within 40 s, `--trace-opt`)
