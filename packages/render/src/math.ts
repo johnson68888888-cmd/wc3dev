@@ -24,6 +24,11 @@ export function opaque(rgb: THREE.Node<'vec3'>): THREE.Node<'vec4'> {
   return c;
 }
 
+/** World size of one texel of an orthographic shadow camera's live extent (games may resize it per frame). */
+export function shadowTexelSize(left: number, right: number, mapWidth: number): number {
+  return (right - left) / mapWidth;
+}
+
 /**
  * Snaps `p` to whole shadow texels in the light's view plane (basis of three's lookAt with up = +Y; `dir` points from
  * the target towards the light), keeping the depth component. A panning shadow box then moves in texel steps, so the
