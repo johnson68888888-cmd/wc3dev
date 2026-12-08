@@ -1,0 +1,162 @@
+// Vitest: placement footprints along a drag, affordability along a row, ghost keys, ranges, commit outcome.
+import { describe, expect, it } from 'vitest';
+import { BDEF, BLD_RULES } from './data/buildings.ts';
+import { PLACE_VIEW } from './data/view.ts';
+import { CELL } from './grid.ts';
+import {
+  cellCentre,
+  cellFree,
+  commitOutcome,
+  countBuildable,
+  endsPlacement,
+  judgeFootprints,
+  placeCentres,
+  placeRange,
+  rowKey,
+  selectedRange,
+  territoryFadeStep,
+} from './place-logic.ts';
+
+const HALF = 50;
+const centres = (def: { w: number; wall?: boolean }, gx: number, gz: number, drag: [number, number] | null) => {
+  const out: [number, number][] = [];
+  placeCentres(def, gx, gz, drag, HALF, (x, z) => out.push([x, z]));
+  return out;
+};
+
+describe('footprint centres', () => {
+  it('one footprint at the cursor without a drag or while still on the start cell', () => {
+    expect(centres(BDEF.house, 3.2, -4.7, null)).toEqual([[3.2, -4.7]]);
+    const bx = Math.floor(3.2 + HALF);
+    const bz = Math.floor(-4.7 + HALF);
+    expect(centres(BDEF.house, 3.2, -4.7, [bx, bz])).toEqual([[3.2, -4.7]]);
+  });
+
+  it('a wall drag fills the line of cells between start and cursor', () => {
+    const out = centres(BDEF.wall, 4.5, 0.5, [HALF, HALF]);
+    expect(out[0]).toEqual([0.5, 0.5]);
+    expect(out.at(-1)).toEqual([4.5, 0.5]);
+    expect(out).toHaveLength(5);
+  });
+
+  it('a row of buildings runs along the longer axis, spaced by the building width', () => {
+    const w = BDEF.house.w;
+    const out = centres(BDEF.house, 0.5, 3 * w + 0.5, [HALF, HALF]);
+    expect(out).toHaveLength(4);
+    expect(out.map((c) => c[1])).toEqual([0, 1, 2, 3].map((k) => 0.5 + k * w));
+    expect(new Set(out.map((c) => c[0]))).toEqual(new Set([0.5]));
+  });
+
+  it('a row drawn backwards counts down, and is capped at rowMax', () => {
+    const w = BDEF.house.w;
+    const back = centres(BDEF.house, -2 * w + 0.5, 0.5, [HALF, HALF]);
+    expect(back.map((c) => c[0])).toEqual([0.5, 0.5 - w, 0.5 - 2 * w]);
+    const long = centres(BDEF.house, -HALF + 0.5, 0.5, [HALF + 40, HALF]);
+    expect(long).toHaveLength(PLACE_VIEW.rowMax);
+  });
+
+  it('cell centres sit half a cell in', () => {
+    expect(cellCentre(HALF, HALF)).toBe(0.5);
+  });
+});
+
+describe('judging a row', () => {
+  const fps = [{ ok: false }, { ok: false }, { ok: false }];
+  const cost = { gold: 10, wood: 5 };
+
+  it('all pass with enough funds', () => {
+    const seen: number[] = [];
+    const r = judgeFootprints(
+      fps,
+      cost,
+      { gold: 30, wood: 15 },
+      () => '',
+      (_f, i) => seen.push(i),
+    );
+    expect(r).toBe('');
+    expect(fps.every((f) => f.ok)).toBe(true);
+    expect(seen).toEqual([0, 1, 2]);
+  });
+
+  it('cost adds up along the row: the last ones run out of funds', () => {
+    const r = judgeFootprints(
+      fps,
+      cost,
+      { gold: 25, wood: 100 },
+      () => '',
+      () => {},
+    );
+    expect(r).toBe('资源不足');
+    expect(fps.map((f) => f.ok)).toEqual([true, true, false]);
+  });
+
+  it('a blocked footprint reports its reason without spending, and the first reason wins', () => {
+    const reasons = ['', '太近了', '被挡住'];
+    let i = 0;
+    const r = judgeFootprints(
+      fps,
+      cost,
+      { gold: 20, wood: 10 },
+      () => reasons[i++],
+      () => {},
+    );
+    expect(r).toBe('太近了');
+    expect(fps.map((f) => f.ok)).toEqual([true, false, false]);
+  });
+
+  it('counts the buildable ones of a row, -1 for a single footprint', () => {
+    expect(countBuildable([{ ok: true }])).toBe(-1);
+    expect(countBuildable([{ ok: true }, { ok: false }, { ok: true }])).toBe(2);
+  });
+});
+
+describe('ghost, range and fade', () => {
+  it('a ghost cell is free on open ground inside the territory; the camp centre ignores territory', () => {
+    expect(cellFree(CELL.free, 255, 'house')).toBe(true);
+    expect(cellFree(CELL.free, 0, 'house')).toBe(false);
+    expect(cellFree(CELL.free, 0, 'cc')).toBe(true);
+    expect(cellFree(CELL.tree, 255, 'cc')).toBe(false);
+  });
+
+  it('row ghost keys are stable per building and position', () => {
+    expect(rowKey('house', 3)).toBe('house#3');
+    expect(rowKey('house', 3)).toBe(rowKey('house', 3));
+    expect(rowKey('tower', 0)).toBe('tower#0');
+  });
+
+  it('shows the range ring for towers and the sawmill reach, none for plain buildings', () => {
+    expect(placeRange({ key: 'tower', range: BDEF.tower.range })).toBe(BDEF.tower.range);
+    expect(placeRange(BDEF.saw)).toBe(BLD_RULES.sawReach);
+    expect(placeRange(BDEF.house)).toBe(0);
+  });
+
+  it('the selected-building ring needs a living, finished building with a range', () => {
+    expect(selectedRange(null)).toBe(0);
+    expect(selectedRange({ alive: true, done: true, st: { range: 17 } })).toBe(17);
+    expect(selectedRange({ alive: true, done: false, st: { range: 17 } })).toBe(0);
+    expect(selectedRange({ alive: false, done: true, st: { range: 17 } })).toBe(0);
+    expect(selectedRange({ alive: true, done: true, st: {} })).toBe(0);
+  });
+
+  it('the territory overlay eases toward 1 while placing and 0 after, never overshooting', () => {
+    const up = territoryFadeStep(0, true, 0.01);
+    expect(up).toBeGreaterThan(0);
+    expect(up).toBeLessThan(1);
+    expect(territoryFadeStep(0.5, true, 100)).toBe(1);
+    expect(territoryFadeStep(1, false, 100)).toBe(0);
+  });
+});
+
+describe('commit', () => {
+  it('counts the commands that went through and keeps the first refusal', () => {
+    expect(commitOutcome([null, '太近了', undefined, '被挡住'])).toEqual({ built: 2, why: '太近了' });
+    expect(commitOutcome(['资源不足'])).toEqual({ built: 0, why: '资源不足' });
+  });
+
+  it('placement ends after a single non-wall build unless the multi key is held', () => {
+    expect(endsPlacement(1, false, false)).toBe(true);
+    expect(endsPlacement(1, false, true)).toBe(false);
+    expect(endsPlacement(3, true, false)).toBe(false);
+    expect(endsPlacement(0, false, false)).toBe(false);
+  });
+});

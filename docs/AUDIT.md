@@ -26,6 +26,8 @@
 4. 新的可见物体优先进已有的实例池（`ModelInstances`、`FxInstances`、`InstanceCells`）；每个独立 `Mesh` 至少一个
    draw call，有阴影再加一个。手机预算 150。
 5. 事件载荷（`events.ts`）直接带表现层要用的实体 / 格号，别让表现层去「猜」是哪个（拾取提示曾因此显示错物品）。
+6. 表现层（`present` / `place` / `minimap` / `picking` / `float-text`）：「显示什么、放哪、选谁」的判断写成不依赖 DOM / three /
+   camera 的纯函数放进 `*-logic.ts` 并加 Vitest，绘制文件只调用它们。
 
 ## 3. 怎么测
 
@@ -48,9 +50,6 @@
   拖动成排建造最多 20 个（`PLACE_VIEW.rowMax`），最低画质档也会超手机预算 150。
   方案：工地改用 `ModelInstances` + 逐实例「切割高度」属性，在片元着色器里按高度丢弃 / 换外壳色（一种模型一个
   draw call，新增 2 条管线，需要 warmUp 和 e2e 管线计数一起改）。改动大、要真 GPU 验证，留给后续批次。
-- **表现层没有单元测试**：`present.ts`、`place.ts`、`minimap.ts`、`picking.ts`、`float-text.ts` 等行覆盖率 0
-  （依赖 DOM / three，只由 e2e 覆盖）。模拟代码覆盖率高。表现层的 bug（如 PR 62）只能靠 e2e 或读代码发现；
-  新的表现层逻辑尽量写成不依赖 DOM 的纯函数放进可测文件。
 - 云端每帧分配采样（400 僵尸 + 30 士兵 + 40 建筑，软件渲染）约 390 KB / 帧，大头在 three 的 uniform 绑定和
   属性更新（随 draw call 数增长），其次是 `zDraw`、`uDraw` 的 double 装箱（Maglev，真机 TurboFan 后会少）。
   需要真 GPU 上复测再决定是否处理。

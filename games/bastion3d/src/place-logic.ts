@@ -1,0 +1,127 @@
+// Building placement decisions without three / DOM: footprint centres along a drag, affordability, ghost keys, ranges.
+import { line4 } from '@wc3dev/rts/sim';
+import { BLD_RULES, type BuildingDef, type BuildingKey } from './data/buildings.ts';
+import { PLACE_VIEW } from './data/view.ts';
+import { CELL } from './grid.ts';
+
+/** Longest wall line, in cells. */
+const WALL_LINE_MAX = 200;
+const lineCells = new Int32Array(WALL_LINE_MAX * 2);
+
+/** Centre of cell (ix, iz) in world coordinates, map of `half * 2` cells. */
+export function cellCentre(i: number, half: number): number {
+  return i - half + 0.5;
+}
+
+/** Non-wall drag: footprints side by side from the start cell along the longer axis toward the cursor cell. */
+function rowCentres(w: number, a: readonly [number, number], bx: number, bz: number, half: number, emit: Emit): void {
+  const alongX = Math.abs(bx - a[0]) >= Math.abs(bz - a[1]);
+  const len = alongX ? bx - a[0] : bz - a[1];
+  const n = Math.min(Math.floor(Math.abs(len) / w) + 1, PLACE_VIEW.rowMax);
+  const step = Math.sign(len) * w;
+  const x = cellCentre(a[0], half);
+  const z = cellCentre(a[1], half);
+  for (let k = 0; k < n; k++) emit(alongX ? x + k * step : x, alongX ? z : z + k * step);
+}
+
+type Emit = (x: number, z: number) => void;
+
+/** Footprint centres under the ground point (gx, gz), or along the drag from `drag` (walls: a line, others: a row). */
+export function placeCentres(
+  def: Pick<BuildingDef, 'w' | 'wall'>,
+  gx: number,
+  gz: number,
+  drag: readonly [number, number] | null,
+  half: number,
+  emit: Emit,
+): void {
+  const bx = Math.floor(gx + half);
+  const bz = Math.floor(gz + half);
+  if (!drag || (drag[0] === bx && drag[1] === bz)) emit(gx, gz);
+  else if (def.wall) {
+    const n = line4(drag[0], drag[1], bx, bz, lineCells);
+    for (let k = 0; k < n; k++) emit(cellCentre(lineCells[2 * k], half), cellCentre(lineCells[2 * k + 1], half));
+  } else rowCentres(def.w, drag, bx, bz, half, emit);
+}
+
+/** Buildable footprints of a dragged line or row, or -1 for a single footprint. */
+export function countBuildable(fps: readonly { ok: boolean }[]): number {
+  if (fps.length <= 1) return -1;
+  let n = 0;
+  for (const f of fps) n += f.ok ? 1 : 0;
+  return n;
+}
+
+/** Judges each footprint in order (cost adds up along a dragged line or row): sets `fp.ok`, calls `each(fp, i)` and
+ *  returns the first reason a footprint cannot be built ('' when all can). `check` gives a footprint's own verdict. */
+export function judgeFootprints<F extends { ok: boolean }>(
+  fps: readonly F[],
+  cost: { gold: number; wood: number },
+  funds: { gold: number; wood: number },
+  check: (fp: F) => string,
+  each: (fp: F, i: number) => void,
+): string {
+  let gold = funds.gold;
+  let wood = funds.wood;
+  let reason = '';
+  for (let i = 0; i < fps.length; i++) {
+    const fp = fps[i];
+    let r = check(fp);
+    if (!r && (gold < cost.gold || wood < cost.wood)) r = '资源不足';
+    else if (!r) {
+      gold -= cost.gold;
+      wood -= cost.wood;
+    }
+    reason ||= r;
+    fp.ok = !r;
+    each(fp, i);
+  }
+  return reason;
+}
+
+/** Ghost model cache keys of a dragged row: one cached ghost per building and position in the row. */
+const rowKeys = new Map<BuildingKey, string[]>();
+export function rowKey(key: BuildingKey, i: number): string {
+  let keys = rowKeys.get(key);
+  if (!keys) {
+    keys = Array.from({ length: PLACE_VIEW.rowMax }, (_, n) => `${key}#${n}`);
+    rowKeys.set(key, keys);
+  }
+  return keys[i];
+}
+
+/** A footprint cell shows green: free ground inside the territory (the camp centre may go anywhere free). */
+export function cellFree(block: number, territory: number, key: BuildingKey): boolean {
+  return block === CELL.free && (key === 'cc' || !!territory);
+}
+
+/** Radius, m, of the range ring shown while placing: the building's range, a sawmill's reach, else 0 (no ring). */
+export function placeRange(def: Pick<BuildingDef, 'key' | 'range'>): number {
+  return def.range || (def.key === 'saw' ? BLD_RULES.sawReach : 0);
+}
+
+/** Radius of the ring around a selected building: its current range once built, else 0. */
+export function selectedRange(b: { alive: boolean; done: boolean; st: { range?: number } } | null | undefined): number {
+  return b?.alive && b.done ? (b.st.range ?? 0) : 0;
+}
+
+/** Next value of the territory overlay fade: eases toward 1 while placing, 0 otherwise. */
+export function territoryFadeStep(show: number, placing: boolean, dt: number): number {
+  return show + ((placing ? 1 : 0) - show) * Math.min(1, dt * PLACE_VIEW.terrFade);
+}
+
+/** Outcome of the build commands of a placement: how many went through and the first refusal. */
+export function commitOutcome(results: readonly (string | null | undefined)[]): { built: number; why: string } {
+  let built = 0;
+  let why = '';
+  for (const r of results) {
+    if (r) why ||= r;
+    else built++;
+  }
+  return { built, why };
+}
+
+/** After a commit the placement ends, except for walls and while the multi key is held. */
+export function endsPlacement(built: number, wall: boolean, multiHeld: boolean): boolean {
+  return built > 0 && !wall && !multiHeld;
+}

@@ -399,6 +399,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/flames.ts` building flames: anchors drawn by one Flames batch, embers, light pool on the nearest flames.
 - `games/bastion3d/src/flow.ts` bastion's grid rules for the rts flow field (zombies) and A* (soldiers); string-pulled paths.
 - `games/bastion3d/src/float-text.ts` floating combat text: pooled DOM labels rising over hits (white, big red crit, 闪避).
+- `games/bastion3d/src/float-text-logic.test.ts` Vitest: float text fan-out, life, fade, transform.
+- `games/bastion3d/src/float-text-logic.ts` floating text decisions without DOM: fan offset, life per kind, fade, label transform.
 - `games/bastion3d/src/fx.ts` one-shot effects: shock rings, flashes, debris, ground cracks, blood decals; stepFx.
 - `games/bastion3d/src/gallery.ts` Dev console & #units close-up showcase: __gallery(), __showcase(), __view, __shot.
 - `games/bastion3d/src/game.ts` game flow: economy ticks, win check, new game.
@@ -447,6 +449,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/materials.ts` shared materials (M): boss surfaces, triplanar surfaces (triMat); SURF_MAT: all surfaces in one.
 - `games/bastion3d/src/music-view.ts` soundtrack mood per frame from G.night and the boss: calm / dark / battle music, day / night ambience (view only).
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
+- `games/bastion3d/src/minimap-logic.test.ts` Vitest: minimap pixel / world mapping, marker colours and sizes, outline corners.
+- `games/bastion3d/src/minimap-logic.ts` minimap decisions without DOM: click to world, marker colour / size, camera outline corners.
 - `games/bastion3d/src/night.ts` day and night: dusk before each wave, dawn after it (never after the final one); elites and champions queued into night waves.
 - `games/bastion3d/src/night.test.ts` Vitest: dusk and dawn timing, faster and harder zombies, shorter sight, elites and champion drops.
 - `games/bastion3d/src/night-view.ts` day / night look: overcast sun by day, dim moonlight and red fog at night (eased); items on the ground glint.
@@ -456,10 +460,16 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/playtest.ts` balance runs: a whole game by the scripted player, measured wave by wave (peak, leaks, hp, losses, economy).
 - `games/bastion3d/src/playtest.test.ts` Vitest: the scripted player wins a whole 简单 game.
 - `games/bastion3d/src/picking.ts` click (soldier, zombie, building), double-click (same kind on screen), box selection.
+- `games/bastion3d/src/picking-logic.test.ts` Vitest: pick radii, screen rectangles, click and box selection rules.
+- `games/bastion3d/src/picking-logic.ts` selection decisions without DOM / camera: pick radius, rectangle test, click and box selection rules.
 - `games/bastion3d/src/order-marker.ts` order marker: a ring closing in on the point with inward chevrons (FxInstances); green move, red attack.
 - `games/bastion3d/src/order-input.ts` orders from a screen point: right click (zombie → attack, ground → move), aimed orders.
 - `games/bastion3d/src/place.ts` building placement: ghost preview, wall lines, range ring, commit.
+- `games/bastion3d/src/place-logic.test.ts` Vitest: footprints along a drag, row affordability, ghost keys, ranges, commit outcome.
+- `games/bastion3d/src/place-logic.ts` placement decisions without three / DOM: footprint centres along a drag, row judging, ranges, fade, commit outcome.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
+- `games/bastion3d/src/present-logic.test.ts` Vitest: effect picks and messages per sim event.
+- `games/bastion3d/src/present-logic.ts` event presentation decisions without DOM: which effect, which message, where (wave, night, loot, ruin texts).
 - `games/bastion3d/src/fx-play.ts` plays an effect recipe at a point (particles, flash, shock, sound, shake); OnEvent type.
 - `games/bastion3d/src/present-gear.ts` presentation of gear events: great-drop banner and flash, chain lightning, corpse bursts, forge results.
 - `games/bastion3d/src/prefs.ts` player preferences in localStorage (view only): combat text, graphics, health bars, loot beam filter, volumes, keys.
