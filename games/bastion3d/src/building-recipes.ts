@@ -4,7 +4,7 @@ import type { Kit } from '@wc3dev/kit';
 import { tubeGeo, xf } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 import { altarModel } from './altar-model.ts';
-import { towerModel } from './tower-model.ts';
+import { lookoutModel, towerModel } from './tower-model.ts';
 
 /** The town centre's braziers sit at (±x, z) on posts `post` m high, model space m. */
 export const CC_BRAZIER = { x: 1.2, z: 2.6, post: 0.55 } as const;
@@ -122,6 +122,7 @@ export const MODELS: Record<string, (k: Kit) => void> = {
   tower3(k: Kit): void {
     towerModel(k, 3);
   },
+  lookout: lookoutModel,
   ballista2(k: Kit): void {
     // reinforced: iron bands round the plinth, corner braziers, banner, more bolts
     ballistaModel(k);

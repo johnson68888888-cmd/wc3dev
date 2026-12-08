@@ -1,4 +1,4 @@
-// WC3 command card: 4 × 3 icon buttons for the current page (orders, building actions, build menu) with hotkey,
+// WC3 command card: 4 × 3+ icon buttons for the current page (orders, building actions, build menu) with hotkey,
 // name and cost; hover shows the description. A point order being aimed shows a hint above the card.
 import type { JSX } from 'preact';
 import { input } from '../camera.ts';

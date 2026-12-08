@@ -93,7 +93,7 @@ const EXPECT: Record<string, Built> = {
   hero: { verts: 9904, sum: 1018696155 },
   guard: { verts: 7746, sum: 3772878798 },
   boss: { verts: 37622, sum: 2467578898 },
-  buildings: { verts: 64610, sum: 417532271 },
+  buildings: { verts: 70828, sum: 159057694 },
 };
 
 const median = (a: number[]): number => [...a].sort((x, y) => x - y)[a.length >> 1];

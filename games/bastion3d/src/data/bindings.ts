@@ -43,6 +43,7 @@ export const BINDING_DEFAULTS = {
     'key:Digit9',
     'key:Digit0',
     'key:BracketLeft',
+    'key:BracketRight',
   ],
   /** The nth key recalls control group n (Shift: the selection joins it; twice quickly: the camera jumps there). */
   group: digits(''),

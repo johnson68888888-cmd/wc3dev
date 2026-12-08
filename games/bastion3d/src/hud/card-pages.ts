@@ -1,4 +1,5 @@
-// Command card pages (WC3: 4 × 3 slots): what the card offers for soldiers, a building, nothing, or the build menu.
+// Command card pages (WC3: 4 × 3 slots, more rows when needed): what the card offers for soldiers, a building,
+// nothing, or the build menu.
 
 import { type Building, canAfford } from '../buildings.ts';
 import { BDEF, BUILD_ORDER, type Cost } from '../data/buildings.ts';
@@ -27,7 +28,7 @@ import {
   trainSelected,
   upgradeSelected,
 } from './actions.ts';
-import type { CardCmd, CardPage } from './card-cmd.ts';
+import { type CardCmd, type CardPage, cardSlots } from './card-cmd.ts';
 import { buildingInfo, needLine, ORDER_TIP, trainTip } from './describe.ts';
 import { unloadCmd } from './garrison-actions.ts';
 import { shopTip } from './gear-text.ts';
@@ -36,7 +37,6 @@ import { craftCmd, devourCmd, heroCmds, learnCmds } from './hero-card.ts';
 import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
 import { aim, buildMenu, learnMenu } from './state.ts';
 
-const CARD_SLOTS = 12;
 const noop = (): void => {};
 const short = (c: Cost): boolean => G.gold < c.gold || G.wood < c.wood;
 
@@ -53,8 +53,9 @@ const BACK: CardCmd = { act: 'back', icon: 'back', name: '返回', key: hotkey('
 /** `cmds` from the first slot on, `last` in the bottom-right slot (WC3 keeps build / back there); the build
  *  button only shows with the town hall selected. */
 function page(cmds: readonly (CardCmd | null | false)[], last: CardCmd): CardPage {
-  const out: (CardCmd | null)[] = Array.from({ length: CARD_SLOTS }, (_, i) => cmds[i] || null);
-  out[CARD_SLOTS - 1] = last !== BUILD || ccSelected() ? last : null;
+  const n = cardSlots(cmds.length);
+  const out: (CardCmd | null)[] = Array.from({ length: n }, (_, i) => cmds[i] || null);
+  out[n - 1] = last !== BUILD || ccSelected() ? last : null;
   return out;
 }
 

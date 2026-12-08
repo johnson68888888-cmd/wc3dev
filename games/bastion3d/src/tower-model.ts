@@ -1,4 +1,4 @@
-// Watchtower model by level: timber frame, platform and roof, level 2 / 3 extras.
+// Arrow tower model by level (timber frame, platform and roof, level 2 / 3 extras) and the lookout on the same frame.
 import type { Kit } from '@wc3dev/kit';
 import { xf } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
@@ -86,4 +86,27 @@ export function towerModel(k: Kit, lvl: number): void {
   towerTop(k, lvl);
   if (lvl >= 2) towerIron(k);
   if (lvl >= 3) towerCrown(k);
+}
+/** Lookout: the arrow tower's frame, a slimmer upper stage, an open railed platform and a pennant; no weapon. */
+export function lookoutModel(k: Kit): void {
+  towerFrame(k, 1);
+  k.box('planks', 2.0, 0.14, 2.0, [0, 4.6, 0], [0, 0, 0], 0.01);
+  const lo = 0.85;
+  const hi = 0.55;
+  const top = 6.4;
+  for (const x of [-1, 1])
+    for (const z of [-1, 1]) k.beam('wood', [x * lo, 4.6, z * lo], [x * hi, top, z * hi], 0.14, 0.14);
+  for (const s of [-1, 1]) {
+    k.beam('wood', [-lo, 4.7, s * lo], [hi, top - 0.1, s * hi], 0.07, 0.07);
+    k.beam('wood', [s * lo, 4.7, -lo], [s * hi, top - 0.1, hi], 0.07, 0.07);
+  }
+  k.ladder({ p: [0, 4.67, 0.8], h: top - 4.67, lean: 0.1 });
+  k.box('planks', 1.5, 0.12, 1.5, [0, top + 0.06, 0], [0, 0, 0], 0.01);
+  for (const x of [-1, 1])
+    for (const z of [-1, 1]) k.box('wood', 0.08, 0.75, 0.08, [x * 0.7, top + 0.45, z * 0.7], [0, 0, 0], 0.006);
+  for (const s of [-1, 1]) {
+    k.box('wood', 1.5, 0.06, 0.06, [0, top + 0.8, s * 0.7], [0, 0, 0], 0);
+    k.box('wood', 0.06, 0.06, 1.5, [s * 0.7, top + 0.8, 0], [0, 0, 0], 0);
+  }
+  k.banner({ p: [-0.7, top + 0.12, -0.7], h: 1.7, w: 0.3, len: 0.5, ry: Math.PI * 0.75 });
 }
