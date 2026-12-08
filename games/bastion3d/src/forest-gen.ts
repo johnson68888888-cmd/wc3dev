@@ -4,7 +4,7 @@
 import { fbm3, hypot, noise3, rng, smooth, TAU } from '@wc3dev/core';
 import { each4, labelPatches } from '@wc3dev/rts/sim';
 import { FOREST, GROVES } from './data/map.ts';
-import { CELL, cellIdx, cellX, cellZ, gBlock, HALF, MAP, N, NN, trees } from './grid.ts';
+import { CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, HALF, MAP, N, NN, trees } from './grid.ts';
 
 /** Where the seed puts the map on the layout noise. */
 interface Patch {
@@ -76,7 +76,8 @@ export function openPockets(): void {
   const home = id[cellIdx(0, 0)];
   const prev = trails(id, home);
   const first = new Map<number, number>();
-  for (const c of prev.order) {
+  for (let i = 0; i < prev.reached; i++) {
+    const c = prev.order[i];
     const p = id[c];
     if (p >= 0 && p !== home && size[p] > FOREST.pocket && !first.has(p)) first.set(p, c);
   }
@@ -87,15 +88,16 @@ export function openPockets(): void {
         gBlock[c] = CELL.free;
         felled.add(c);
       }
-  if (felled.size) trees.splice(0, trees.length, ...trees.filter((t) => !felled.has(t.c)));
+  if (felled.size) dropTrees(felled);
 }
 
 /** 0-1 BFS from the camp's patch over free (cost 0) and tree (cost 1) cells: the cells in the order reached, and
  *  where each was reached from (-1: the camp, -2: never). */
-function trails(id: Int32Array, home: number): { order: number[]; from: Int32Array } {
+function trails(id: Int32Array, home: number): { order: Int32Array; reached: number; from: Int32Array } {
   const from = new Int32Array(NN).fill(-2);
   const queue = new Int32Array(2 * NN + 2);
-  const order: number[] = [];
+  const order = new Int32Array(NN);
+  let reached = 0;
   let head = NN;
   let tail = NN;
   for (let c = 0; c < NN; c++)
@@ -113,8 +115,8 @@ function trails(id: Int32Array, home: number): { order: number[]; from: Int32Arr
   };
   while (head < tail) {
     at = queue[head++];
-    order.push(at);
+    order[reached++] = at;
     each4(N, at, step);
   }
-  return { order, from };
+  return { order, reached, from };
 }

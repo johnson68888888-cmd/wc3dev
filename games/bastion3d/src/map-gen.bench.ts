@@ -39,14 +39,23 @@ function checksum(): number {
   return h;
 }
 
+const RUNS = 7;
+
 for (const size of Object.keys(MAP_SIZES) as MapSize[]) {
-  test(`genMap ${size}`, async ({ bench }) => {
+  test(`genMap ${size}`, () => {
     const spec = { ...DEFAULT_MAP, size, water: 'lakes', relief: 'highland' } as const;
     genMap(spec);
     const got = { trees: trees.length, sum: checksum() };
     console.log(`genMap ${size} checksum ${JSON.stringify(got)}`);
     expect(got).toEqual(EXPECTED[size]);
-    const ms = (await bench(`genMap ${size}`, () => genMap(spec)).run({ time: 2000 })).latency.p50;
-    console.log(`genMap ${size}: median ${ms.toFixed(2)} ms`);
-  }, 60_000);
+    const times: number[] = [];
+    for (let i = 0; i < RUNS; i++) {
+      const t0 = performance.now();
+      genMap(spec);
+      times.push(performance.now() - t0);
+    }
+    times.sort((a, b) => a - b);
+    console.log(`genMap ${size}: median ${times[RUNS >> 1].toFixed(1)} ms of ${RUNS}`);
+    expect(checksum()).toBe(EXPECTED[size].sum);
+  }, 120_000);
 }
