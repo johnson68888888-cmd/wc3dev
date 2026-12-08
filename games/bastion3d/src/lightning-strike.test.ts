@@ -1,12 +1,14 @@
 // Lightning strikes (lightning-strike.ts): only in rain, a seeded tree is lit with rain's burn time.
 import { beforeEach, expect, test } from 'vitest';
+import { type Building, placeBuilding } from './buildings.ts';
+import { BLD_RULES } from './data/buildings.ts';
 import { FIRE } from './data/fire.ts';
 import { LIGHTNING } from './data/lightning.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { gFire } from './grid.ts';
-import { freshGame, runSim } from './test-fixtures.ts';
+import { CELL, gBlock, gFire, N } from './grid.ts';
+import { findSpot, freshGame, runSim } from './test-fixtures.ts';
 
 type Weather = keyof typeof WEATHER_SIM;
 const SPAN = LIGHTNING.period * 80;
@@ -58,4 +60,39 @@ test('the same seed strikes the same cell at the same time', () => {
   const b = firstStrike('rain');
   expect(a).not.toBeNull();
   expect(b).toEqual(a);
+});
+
+/** Rain game with one finished tower on a tree-ringed spot; returns it. */
+function rodGame(): Building {
+  freshGame(true);
+  G.map = { ...G.map, weather: 'rain' };
+  const [x, z] = findSpot('tower', 8);
+  const b = placeBuilding('tower', x, z, true);
+  const x0 = (b.cells[0] % N) - 1;
+  const z0 = Math.floor(b.cells[0] / N) - 1;
+  gBlock[z0 * N + x0] = CELL.tree;
+  return b;
+}
+
+test('a strike can hit a finished tower: rodDmg hp, bldHit event, adjacent tree lit', () => {
+  const b = rodGame();
+  const ring = b.cells[0] - N - 1;
+  let hit: number | null = null;
+  runSim(
+    LIGHTNING.period * 400,
+    () => hit !== null,
+    () => {
+      for (let i = 0; i < EV.n; i++) if (EV.kind[i] === E.bldHit && EV.id[i] === b.id && hit === null) hit = EV.v[i];
+    },
+  );
+  expect(hit).toBe(LIGHTNING.rodDmg);
+  expect(b.hp).toBe(b.mhp - LIGHTNING.rodDmg);
+  expect(gFire[ring]).toBeGreaterThan(0);
+});
+
+test('a rod strike never takes hp below the ignite floor', () => {
+  const b = rodGame();
+  b.hp = b.mhp * BLD_RULES.ignite + 1;
+  runSim(LIGHTNING.period * 400, () => b.hp <= b.mhp * BLD_RULES.ignite);
+  expect(b.hp).toBeGreaterThanOrEqual(b.mhp * BLD_RULES.ignite);
 });
