@@ -1,0 +1,80 @@
+// Sawmill depletion: output comes out of the claimed trees, empty trees are felled and replaced, the stock is saved.
+import { expect, test } from 'vitest';
+import { placeBuilding } from './buildings.ts';
+import { BDEF, BLD_RULES } from './data/buildings.ts';
+import { E, EV } from './events.ts';
+import { ecoRecalc, newGame, sawDeplete } from './game.ts';
+import { G } from './game-state.ts';
+import { CELL, gBlock, gClaim, gCut, trees } from './grid.ts';
+import { loadGame, saveGame } from './save.ts';
+import { freeNearFp, freshGame } from './test-fixtures.ts';
+
+function sawAtForest() {
+  freshGame();
+  const gx = Math.cos(0.6) * 25 * 0.68;
+  const gz = Math.sin(0.6) * 25 * 0.68;
+  return placeBuilding('saw', ...freeNearFp('saw', gx, gz), true);
+}
+
+test('a tick takes the wood produced out of the first claimed tree', () => {
+  const s = sawAtForest();
+  const first = s.trees[0];
+  expect(s.woodRate).toBeGreaterThan(0);
+  sawDeplete();
+  expect(gCut[first]).toBe(s.woodRate);
+  expect(gBlock[first]).toBe(CELL.tree);
+});
+
+test('an empty tree is felled and released, the mill claims the next free tree in reach', () => {
+  const s = sawAtForest();
+  const n = s.trees.length;
+  const first = s.trees[0];
+  const events: number[] = [];
+  EV.clear();
+  gCut[first] = BLD_RULES.woodPerTree - 1;
+  sawDeplete();
+  expect(gBlock[first]).toBe(CELL.free);
+  expect(gClaim[first]).toBe(-1);
+  expect(trees.some((t) => t.c === first)).toBe(false);
+  expect(s.trees.includes(first)).toBe(false);
+  expect(s.trees.length).toBeGreaterThanOrEqual(Math.min(n, BLD_RULES.sawTrees));
+  expect(s.trees.every((c) => gClaim[c] === s.id && gBlock[c] === CELL.tree)).toBe(true);
+  for (let i = 0; i < EV.n; i++) if (EV.kind[i] === E.treeFelled) events.push(EV.id[i]);
+  expect(events).toEqual([first]);
+});
+
+test('a sawmill whose trees are used up stops producing', () => {
+  const s = sawAtForest();
+  for (let i = 0; i < 5000 && s.woodRate > 0; i++) sawDeplete();
+  expect(s.woodRate).toBe(0);
+  expect(s.trees.length).toBeLessThan(BLD_RULES.treesPerWood);
+  ecoRecalc();
+  expect(G.incW).toBe(BDEF.cc.iw);
+});
+
+test('save and load keep the remaining stock and the felled trees', () => {
+  const s = sawAtForest();
+  const first = s.trees[0];
+  gCut[first] = BLD_RULES.woodPerTree - 1;
+  sawDeplete();
+  const mid = s.trees[0];
+  sawDeplete();
+  const cut = gCut[mid];
+  const save = saveGame();
+  newGame(1);
+  loadGame(save);
+  expect(gCut[mid]).toBe(cut);
+  expect(gBlock[first]).toBe(CELL.free);
+  expect(trees.some((t) => t.c === first)).toBe(false);
+});
+
+test('a new game on the same map brings the felled trees back', () => {
+  const s = sawAtForest();
+  const first = s.trees[0];
+  gCut[first] = BLD_RULES.woodPerTree - 1;
+  sawDeplete();
+  expect(gBlock[first]).toBe(CELL.free);
+  newGame(1);
+  expect(gBlock[first]).toBe(CELL.tree);
+  expect(gCut[first]).toBe(0);
+});

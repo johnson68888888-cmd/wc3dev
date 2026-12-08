@@ -30,7 +30,10 @@ function buildingText(b: Building): string {
   if (!b.done) return `建造中 ${Math.floor(b.prog * 100)}%`;
   let text = buildingInfo(d);
   if (b.st.range) text = `${statLine(b.st)}。`;
-  else if (d.key === 'saw') text = `范围内树木 ${b.trees.length} 棵 → 每 ${ECO_TICK} 秒 +${b.woodRate} 木`;
+  else if (d.key === 'saw')
+    text = b.trees.length
+      ? `范围内树木 ${b.trees.length} 棵 → 每 ${ECO_TICK} 秒 +${b.woodRate} 木`
+      : '林地已枯竭，不再产出木材';
   else if (d.trains)
     text = b.queue.length
       ? `训练${UDEF[b.queue[0]].name}（${Math.floor(b.qt)}/${UDEF[b.queue[0]].bt} 秒）`
