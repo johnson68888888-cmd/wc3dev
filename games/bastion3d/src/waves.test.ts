@@ -8,8 +8,8 @@ import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
-import { freshGame, runSim } from './test-fixtures.ts';
 import { SIM_HZ, simStep } from './sim.ts';
+import { freshGame, runSim } from './test-fixtures.ts';
 import { spawnFromQueue, waveClock, waveHp, waveSize } from './waves.ts';
 import { MAXZ, Z, ZSTATE, zDamage, zKill, zRemove, zSpawn } from './zombies.ts';
 
