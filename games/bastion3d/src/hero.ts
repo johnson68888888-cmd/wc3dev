@@ -10,6 +10,7 @@ import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { type Gear, gearSell, gearStats } from './gear.ts';
 import { setPieces } from './sets.ts';
+import { socketedBonus } from './stones.ts';
 import { treeBonus } from './tree.ts';
 import { SOL, type Soldier } from './units.ts';
 
@@ -51,6 +52,7 @@ export function heroDef(): UnitDef {
   const d: UnitDef = { ...base, hp, dmg: (base.dmg + lv * HERO.perLevel.dmg) * (1 + treeBonus('heroDmg')) };
   for (const it of G.hero.items) if (it) addStats(d, carriedStats(it));
   for (const t of pickedTalents()) addStats(d, t);
+  for (const b of socketedBonus()) addStats(d, b);
   if (setPieces('hunter') >= 2) d.crit = (d.crit ?? 0) + SETS.hunter.crit;
   d.crit = Math.min(d.crit ?? 0, STAT_CAP.crit);
   d.evade = Math.min(d.evade ?? 0, STAT_CAP.evade);

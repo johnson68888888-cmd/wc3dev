@@ -7,7 +7,7 @@ import { tradeCheck } from '../hero.ts';
 import { castCheck, learnCheck, skillPoints, talentCheck } from '../hero-skills.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { pctOf } from './describe.ts';
-import { matCostText, matsText } from './gear-text.ts';
+import { matCostText, matsText, stonesText } from './gear-text.ts';
 import { castSkill, learnSkill, pickTalent, selHero, toggleLearnMenu } from './hero-actions.ts';
 import { hotkey, skillHotkey } from './hotkeys.ts';
 import type { IconName } from './icons.tsx';
@@ -86,27 +86,30 @@ function talentCmds(): (CardCmd | null)[] {
   });
 }
 
-/** The learn page: the five skills, then the current talent pair, then the forge row. */
+/** The learn page: the five skills and the socket button, the current talent pair, then the forge row. */
 export function learnCmds(): (CardCmd | null)[] {
-  return [...SKILL_KEYS.map(learnCmd), null, ...talentCmds(), ...forgeCmds()];
+  const f = forgeCmds();
+  return [...SKILL_KEYS.map(learnCmd), f.socket, ...talentCmds(), f.salvage, f.gearUp, f.reroll];
 }
 
 const FORGE = {
   salvage: { icon: 'demolish', name: '分解' },
   gearUp: { icon: 'upgrade', name: '强化' },
   reroll: { icon: 'talent', name: '重铸' },
+  socket: { icon: 'scope', name: '镶嵌' },
 } as const satisfies Record<Exclude<ForgeAct, ''>, { icon: IconName; name: string }>;
 const forgeTip = (): Record<Exclude<ForgeAct, ''>, string> => ({
   salvage: `把装备分解成材料：${SALVAGE.map((c, q) => `${QUALITY[q].grade} ${matCostText(c)}`).join('，')}`,
   gearUp: `主词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}；+4、+5 可能失败（只扣材料）`,
   reroll: `花 ${matCostText(REROLL.cost)} 随机重掷一条非主词条`,
+  socket: `点击有孔的装备轮换镶嵌的魂石（同类魂石不叠加）。魂石：${stonesText()}`,
 });
 
-/** The forge row of the learn page: pick an action, then click a gear slot (near a shop). */
-function forgeCmds(): CardCmd[] {
+/** Forge buttons of the learn page: pick an action, then click a gear slot (near a shop). */
+function forgeCmds(): Record<Exclude<ForgeAct, ''>, CardCmd> {
   const why = selHero() ? tradeCheck() : '没有英雄';
   const tips = forgeTip();
-  return (Object.keys(FORGE) as Exclude<ForgeAct, ''>[]).map((k) => ({
+  const cmd = (k: Exclude<ForgeAct, ''>): CardCmd => ({
     act: 'forge',
     icon: FORGE[k].icon,
     name: FORGE[k].name,
@@ -118,5 +121,6 @@ function forgeCmds(): CardCmd[] {
     on: forgeMode.value === k,
     disabled: !!why,
     data: { 'data-forge': k },
-  }));
+  });
+  return { salvage: cmd('salvage'), gearUp: cmd('gearUp'), reroll: cmd('reroll'), socket: cmd('socket') };
 }

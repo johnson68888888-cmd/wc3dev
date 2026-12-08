@@ -9,7 +9,16 @@ import type { TreeLevels } from './data/legacy.ts';
 import type { SkillKey } from './data/skills.ts';
 import type { UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
-import { rerollApply, rerollCheck, salvageApply, salvageCheck, upApply, upCheck } from './forge.ts';
+import {
+  rerollApply,
+  rerollCheck,
+  salvageApply,
+  salvageCheck,
+  socketApply,
+  socketCheck,
+  upApply,
+  upCheck,
+} from './forge.ts';
 import { callWaveNow, G } from './game-state.ts';
 import type { Gear } from './gear.ts';
 import { buyApply, buyCheck, moveItem, sellApply, sellCheck, slotOk, useApply, useCheck } from './hero.ts';
@@ -46,6 +55,7 @@ export type Cmd =
   | { t: 'salvage'; slot: number }
   | { t: 'gearUp'; slot: number }
   | { t: 'reroll'; slot: number }
+  | { t: 'socket'; slot: number }
   /** recorded at the start of a game: the vault item it brings in (legacy-gear.ts) */
   | { t: 'legacy'; gear: Gear | null; tree: TreeLevels }
   /** hero skills: learn one level, pick a talent of a tier, cast (x / z: the target point; self casts ignore it) */
@@ -147,6 +157,10 @@ const TABLE: CommandTable<World, Cmd> = {
   reroll: {
     validate: (_w, c) => (slotOk(c.slot) ? rerollCheck(c.slot) || null : '没有这一格'),
     apply: (_w, c) => rerollApply(c.slot),
+  },
+  socket: {
+    validate: (_w, c) => (slotOk(c.slot) ? socketCheck(c.slot) || null : '没有这一格'),
+    apply: (_w, c) => socketApply(c.slot),
   },
   legacy: {
     validate: (_w, c) => legacyCheck(c.gear, c.tree) || null,

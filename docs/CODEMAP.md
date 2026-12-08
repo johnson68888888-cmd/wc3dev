@@ -295,11 +295,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/sets.ts` gear sets (SETS): three pieces each, bonuses at two and three; set drop odds and light (SET_DROP).
 - `games/bastion3d/src/data/forge.ts` forge numbers: materials (MATS), salvage yields, upgrade costs and odds, reroll cost.
 - `games/bastion3d/src/data/legacy.ts` legacy numbers (LEGACY): shards per game, vault slots, heirloom level; legacy talents (TREE).
+- `games/bastion3d/src/data/stones.ts` soul stones (STONE): kinds and bonuses; sources, fusing, socket odds (STONES).
 - `games/bastion3d/src/data/affixes.ts` gear affixes (AFFIX) and their roll, stat caps, gear bases (GEAR) and affix pools per kind.
 - `games/bastion3d/src/data/loot.ts` drop sources (LOOT_SRC: chance, count, level bonus, quality odds), zombie sources, LOOT rules.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
-- `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend, set, forge and legacy rules match their data tables.
+- `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend, set, forge, stone and legacy rules match their data tables.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: soldier / zombie GPU gaits for crowdPosition and multi-surface PBR shading (cloth, skin, glow, metal, leather).
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
 - `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
@@ -316,12 +317,14 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/sets.ts` gear sets in play: distinct pieces of a set the hero carries (setPieces, setLive).
 - `games/bastion3d/src/set-step.ts` per-step set state: the wall guards' soldier armor near a wall (G.hero.guard).
 - `games/bastion3d/src/sets.test.ts` Vitest: set piece rolls and sources, distinct pieces, hunter crit and homing arrow, wall guard bonuses.
-- `games/bastion3d/src/forge.ts` the forge near a shop: salvage gear into materials, upgrade its main affix, reroll an affix.
+- `games/bastion3d/src/forge.ts` the forge near a shop: salvage into materials, upgrade the main affix, reroll an affix, turn a socket.
 - `games/bastion3d/src/forge.test.ts` Vitest: salvage yields, shop range, upgrade costs / odds / failures, reroll, saves.
 - `games/bastion3d/src/legacy-gear.ts` legacy rules in the sim: a game's shards, vault heirlooms, heirlooms growing per night, the legacy start command.
 - `games/bastion3d/src/legacy.ts` the legacy record (IndexedDB): shards, vault, item to bring in; settles a game, stores an heirloom.
 - `games/bastion3d/src/legacy.test.ts` Vitest: shards, heirloom levels and growth, the start command and its replay, vault rules.
 - `games/bastion3d/src/tree.ts` legacy talents in play: what each adds in this game (treeBonus).
+- `games/bastion3d/src/stones.ts` soul stones in play: stock, stones from great kills and fused shards, turning a socket, bonus per kind.
+- `games/bastion3d/src/stones.test.ts` Vitest: socket odds, stone sources and fusing, socket turning, kinds not stacking, salvage returns.
 - `games/bastion3d/src/loot-view.ts` gear on the ground: a gem per item and a light pillar in its quality's colour and height.
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items (shop items and gear).
 - `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura.
@@ -421,6 +424,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst / smoke / ember helpers; R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
 - `games/bastion3d/src/picking.ts` click (soldier, zombie, building), double-click (same kind on screen), box selection.
+- `games/bastion3d/src/order-marker.ts` order marker: a ring closing in on the point with inward chevrons (FxInstances); green move, red attack.
 - `games/bastion3d/src/order-input.ts` orders from a screen point: right click (zombie → attack, ground → move), aimed orders.
 - `games/bastion3d/src/place.ts` building placement: ghost preview, wall lines, range ring, commit.
 - `games/bastion3d/src/present.ts` turns sim events into effects, sounds, camera shake and messages (plays EVENT_FX recipes).
@@ -476,7 +480,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/uniforms.ts` shared TSL uniforms (GU): time, boss rage, ground impact slots, territory display.
 - `games/bastion3d/src/unit-orders.test.ts` Vitest: WC3 orders (move ignores zombies, attack-move, hold, stop, patrol, attack one zombie), kill credit.
 - `games/bastion3d/src/unit-step.ts` soldier step: orders (acquire / walk / chase one target / patrol legs), shooting, path following, crowd pushing, infection.
-- `games/bastion3d/src/unit-view.ts` soldier crowds, selection rings (red under a selected zombie), move-order marker.
+- `games/bastion3d/src/unit-view.ts` soldier crowds, selection rings (red under a selected zombie).
 - `games/bastion3d/src/units.ts` soldier store: spawning, damage, orders (formation, stop / hold, attack one zombie).
 - `games/bastion3d/src/upgrade.test.ts` Vitest: tower levels (keeping the damage fraction), wall runs to stone (as money allows), demolish refunds.
 - `games/bastion3d/src/upgrade.ts` building levels and upgrades, palisade runs to stone (levels in data/buildings.ts).

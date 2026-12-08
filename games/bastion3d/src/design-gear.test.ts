@@ -8,8 +8,9 @@ import { LEGACY, TREE, TREE_KEYS } from './data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
 import { QUALITY } from './data/quality.ts';
 import { SET_DROP, SET_KEYS, SETS } from './data/sets.ts';
+import { STONE, STONE_KEYS, STONES } from './data/stones.ts';
 import { pctOf } from './hud/describe.ts';
-import { legendText, matCostText, setText, treeStep } from './hud/gear-text.ts';
+import { legendText, matCostText, setText, stoneText, treeStep } from './hud/gear-text.ts';
 
 const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
 
@@ -88,4 +89,13 @@ test('DESIGN.md legacy talent table matches TREE', () => {
 test('DESIGN.md loot ceremony matches LOOT_CEREMONY', () => {
   expect(QUALITY[LOOT_CEREMONY.from].grade).toBe('史诗');
   expect(md).toContain(`（${LOOT_CEREMONY.flashGap} 秒内只闪一次`);
+});
+
+test('DESIGN.md soul stone rules and table match STONE / STONES', () => {
+  expect(table('魂石镶嵌')).toEqual(STONE_KEYS.map((k) => [STONE[k].name, stoneText(k)]));
+  const D = STONES.drop;
+  expect(md).toContain(`史诗装备（含套装件）${pctOf(STONES.purpleSocket)} 带孔`);
+  expect(md).toContain(`营地首领 ${pctOf(D.chief)}、腐化巨尸 ${pctOf(D.midBoss)}、尸王必定`);
+  expect(D.king).toBe(1);
+  expect(md).toContain(`魂石碎片每 ${STONES.fuse} 个自动合成一颗`);
 });

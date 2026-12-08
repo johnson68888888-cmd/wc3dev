@@ -7,6 +7,7 @@ import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { type Gear, rollGear, rollSetPiece } from './gear.ts';
 import { SR } from './sim-rng.ts';
+import { stoneRoll } from './stones.ts';
 
 /** Item level of a source's drop now: the night plus its bonus. */
 export function lootLevel(src: LootSource): number {
@@ -66,6 +67,7 @@ function rollItem(key: LootSourceKey, q: number, lv: number): Gear {
 export function lootRoll(key: LootSourceKey, x: number, z: number): void {
   const src = LOOT_SRC[key];
   if (src.chance < 1 && SR.loot() >= src.chance) return;
+  stoneRoll(key, x, z);
   const lv = lootLevel(src);
   for (let i = 0; i < src.n; i++) {
     const g = rollItem(key, nextQuality(key, lv, i === src.n - 1), lv);

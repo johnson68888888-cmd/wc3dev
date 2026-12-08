@@ -96,6 +96,10 @@ export const E = {
   gearUp: 47,
   /** x, z = the hero, v = the gear's quality: an affix rerolled */
   gearReroll: 48,
+  /** x, z = where, id = stone index in STONE_KEYS: a soul stone went into the stock */
+  stoneGot: 49,
+  /** x, z = the hero, id = stone index in STONE_KEYS (-1: socket emptied): a socket turned */
+  socketed: 50,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

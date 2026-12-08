@@ -112,7 +112,9 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   Legacy talents (`TREE`, bought with shards in the menu; `G.tree` from the start command, `tree.ts`): start gold /
   wood, hero hp / damage %, extra rangers; a pure-game switch skips the command. Purple / orange / set drops get a
   banner and a screen flash (`lootAnnounce`, `LOOT_CEREMONY`). Not yet: unlocks (heroes, loot pools, blueprints),
-  trial difficulties, soul stones.
+  trial difficulties. Soul stones (`stones.ts`, `data/stones.ts`): orange gear and some purple have a socket
+  (`Gear.sock`), stones come from chiefs / bosses and fused shards into `G.stones`; the learn page's 镶嵌 turns a
+  socket through the stock; one bonus per kind (`socketedBonus` in `heroDef`).
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`
