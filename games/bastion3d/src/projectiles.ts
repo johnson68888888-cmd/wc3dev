@@ -3,7 +3,7 @@ import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSch
 import { FLIGHT } from './data/game.ts';
 import { E, EV } from './events.ts';
 import { groundY } from './heights.ts';
-import { heroKill, heroShotLanded } from './legend.ts';
+import { heroKill, heroShotLanded, heroSteal } from './legend.ts';
 import { SOL } from './units.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zDodges, zRowOf } from './zombies.ts';
 
@@ -154,5 +154,6 @@ function land(i: number): void {
     return;
   }
   if (kill) heroKill(zi);
+  heroSteal(P.dmg[i]);
   heroShotLanded(zi);
 }

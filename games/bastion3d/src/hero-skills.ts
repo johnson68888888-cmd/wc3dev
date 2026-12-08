@@ -1,5 +1,6 @@
 // Hero skills (data/skills.ts): skill points, learning, talents, casting, cooldowns, flare patches and the aura.
 import { hypot } from '@wc3dev/core';
+import { healable } from './curses.ts';
 import { LEGEND } from './data/legend.ts';
 import {
   type DmgSkill,
@@ -177,7 +178,7 @@ function dawn(s: Soldier, lv: number): void {
   heroArea(s.x, s.z, D.r, D.dmg[lv - 1] * amp('dawn'), D.stun, 0);
   if (legendOn('dawnplate')) G.hero.ward = LEGEND.dawnplate.ward;
   for (const o of SOL) {
-    if (o.alive && hypot(o.x - s.x, o.z - s.z) <= D.r) o.hp = Math.min(o.def.hp, o.hp + D.heal[lv - 1]);
+    if (o.alive && healable(o) && hypot(o.x - s.x, o.z - s.z) <= D.r) o.hp = Math.min(o.def.hp, o.hp + D.heal[lv - 1]);
   }
   cast('dawn', s.x, s.z, lv);
 }
