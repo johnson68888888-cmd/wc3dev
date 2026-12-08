@@ -29,7 +29,7 @@ export function createSim(seed: number, onReject?: (cmd: Cmd, why: string) => vo
   const run = (dt: number, step: number): void => {
     cmds.flush(world, step);
     if (world.phase !== 'play') return;
-    for (const sys of SYSTEMS) sys(world, dt);
+    for (let i = 0; i < SYSTEMS.length; i++) SYSTEMS[i](world, dt);
   };
   return {
     world,
