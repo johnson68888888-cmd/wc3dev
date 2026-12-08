@@ -35,6 +35,7 @@ function weaponStep(b: Building, dt: number): void {
   const st = b.st;
   const range = (st.range ?? 0) * sight();
   const dmg = st.dmg ?? 0;
+  const atk = b.def.atkType ?? 'normal';
   b.cd -= dt;
   if (b.cd > 0) return;
   const zi = zNearest(b.x, b.z, range);
@@ -44,15 +45,15 @@ function weaponStep(b: Building, dt: number): void {
   }
   b.cd = rearm(b.cd, st.rate ?? 1, dt);
   if (b.def.key === 'tower') {
-    fireProj(b.x, SHOTS.arrowY, b.z, zi, dmg, SHOTS.arrow);
+    fireProj(b.x, SHOTS.arrowY, b.z, zi, dmg, atk, SHOTS.arrow);
     if ((st.multi ?? 1) <= 1) return;
     const z2 = zNearestExcept(b.x, b.z, range, zi);
-    if (z2 >= 0) fireProj(b.x + SHOTS.arrow2, SHOTS.arrowY, b.z - SHOTS.arrow2, z2, dmg, SHOTS.arrow);
+    if (z2 >= 0) fireProj(b.x + SHOTS.arrow2, SHOTS.arrowY, b.z - SHOTS.arrow2, z2, dmg, atk, SHOTS.arrow);
     return;
   }
   b.aimYaw = Math.atan2(Z.x[zi] - b.x, Z.z[zi] - b.z);
   const out = SHOTS.boltOut;
   bolt.splash = st.splash;
-  fireProj(b.x + Math.sin(b.aimYaw) * out, SHOTS.boltY, b.z + Math.cos(b.aimYaw) * out, zi, dmg, bolt);
+  fireProj(b.x + Math.sin(b.aimYaw) * out, SHOTS.boltY, b.z + Math.cos(b.aimYaw) * out, zi, dmg, atk, bolt);
   b.shotT = G.time;
 }

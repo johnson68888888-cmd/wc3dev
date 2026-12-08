@@ -97,6 +97,7 @@
         "games/bastion3d/src/data/buildings.ts",
         "games/bastion3d/src/data/camps.ts",
         "games/bastion3d/src/data/curses.ts",
+        "games/bastion3d/src/data/damage.ts",
         "games/bastion3d/src/data/forge.ts",
         "games/bastion3d/src/data/game.ts",
         "games/bastion3d/src/data/growth.ts",
@@ -161,6 +162,7 @@
         "games/bastion3d/src/waters.ts",
         "games/bastion3d/src/waves.ts",
         "games/bastion3d/src/wide-paths.ts",
+        "games/bastion3d/src/zombie-power.ts",
         "games/bastion3d/src/zombie-step.ts",
         "games/bastion3d/src/zombies.ts"
       ],
@@ -195,6 +197,7 @@
         "games/bastion3d/src/data/buildings.ts",
         "games/bastion3d/src/data/camps.ts",
         "games/bastion3d/src/data/curses.ts",
+        "games/bastion3d/src/data/damage.ts",
         "games/bastion3d/src/data/forge.ts",
         "games/bastion3d/src/data/game.ts",
         "games/bastion3d/src/data/growth.ts",
@@ -259,6 +262,7 @@
         "games/bastion3d/src/waters.ts",
         "games/bastion3d/src/waves.ts",
         "games/bastion3d/src/wide-paths.ts",
+        "games/bastion3d/src/zombie-power.ts",
         "games/bastion3d/src/zombie-step.ts",
         "games/bastion3d/src/zombies.ts"
       ],

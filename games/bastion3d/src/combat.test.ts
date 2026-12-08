@@ -26,7 +26,7 @@ test('dormant: a far pack sleeps; hitting one wakes the rest', () => {
   for (let k = 0; k < 5; k++) zSpawn(ZTYPE.walker, ...freeNear(40 + k * 0.6, 40), false);
   runSim(2);
   expect([...Z.state.slice(0, 5)]).toEqual([0, 0, 0, 0, 0]);
-  zDamage(0, 1);
+  zDamage(0, 1, 'chaos');
   runSim(2.5);
   expect([...Z.state.slice(0, 5)]).toEqual([1, 1, 1, 1, 1]);
 });

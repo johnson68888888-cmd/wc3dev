@@ -18,7 +18,7 @@ import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 export function ironCast(key: SkillKey, s: Soldier, lv: number): void {
   if (key === 'stomp') {
     const S = SKILL.stomp;
-    heroArea(s.x, s.z, S.r[lv - 1], S.dmg[lv - 1] * talentAmp('stomp'), S.stun[lv - 1], 0);
+    heroArea(s.x, s.z, S.r[lv - 1], S.dmg[lv - 1] * talentAmp('stomp'), S.stun[lv - 1], 0, S.atkType);
     questStun(area.stunned);
   } else if (key === 'bulwark') {
     heroStatusAdd('bulwark', SKILL.bulwark.dur[lv - 1]);
@@ -69,7 +69,7 @@ export function ironStep(dt: number): void {
 const cl = { i: -1, r: 0, dmg: 0 };
 function cleaveVisit(i: number, d2: number): void {
   if (i === cl.i || Z.state[i] === ZSTATE.dying || Math.sqrt(d2) - ZT[Z.type[i]].rad > cl.r) return;
-  heroHit(i, cl.dmg);
+  heroHit(i, cl.dmg, SKILL.cleave.atkType);
 }
 /** The hero's melee hit for dmg landed on zombie zi: cleave hurts the other zombies around it. */
 export function cleave(zi: number, dmg: number): void {

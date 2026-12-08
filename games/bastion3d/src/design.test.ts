@@ -4,6 +4,7 @@ import { expect, test } from 'vitest';
 import { costText } from './cost-text.ts';
 import { AFFIX_ROLL, STAT_CAP } from './data/affixes.ts';
 import { BDEF, BLD_RULES, type BuildingDef, REPAIR_BASE, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
+import { ARMOR_NAME, ARMOR_TYPES, ATK_NAME, ATTACK_TYPES, BUILDING_ARMOR, dmgMul } from './data/damage.ts';
 import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from './data/game.ts';
 import { HERO, HERO_KINDS, HEROES, type HeroKind, type HeroKindDef } from './data/hero.ts';
 import { IDEF } from './data/items.ts';
@@ -93,6 +94,19 @@ test('DESIGN.md unit table matches UDEF', () => {
       `${d.dmg} / ${d.rate} 秒`,
     ]);
   }
+});
+
+test('DESIGN.md attack × armor table and unit types match damage.ts and the unit tables', () => {
+  const h = '攻击类型与护甲类型';
+  const sec = md.split(`\n## ${h}`)[1]?.split('\n## ')[0] ?? '';
+  for (const a of ATTACK_TYPES)
+    expect(row(table(h), ATK_NAME[a]).slice(1)).toEqual(ARMOR_TYPES.map((r) => `${dmgMul(a, r)}`));
+  for (const d of [...Object.values(UDEF), ...ZT])
+    expect(sec).toMatch(new RegExp(`${d.name}[^；\n]* ${ATK_NAME[d.atkType]} / ${ARMOR_NAME[d.armorType]}`));
+  expect(sec).toContain(`全部${ARMOR_NAME[BUILDING_ARMOR]}`);
+  for (const d of [BDEF.tower, BDEF.ballista]) expect(sec).toContain(`${d.name} ${ATK_NAME[d.atkType ?? 'normal']}`);
+  for (const k of ['pierce', 'flare', 'dawn', 'stomp', 'cleave'] as const)
+    expect(sec).toMatch(new RegExp(`${SKILL[k].name}[^；\n]* ${ATK_NAME[SKILL[k].atkType]}`));
 });
 
 test('DESIGN.md hero rules and item table match HERO / IDEF', () => {

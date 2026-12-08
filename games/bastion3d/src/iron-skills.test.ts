@@ -26,7 +26,7 @@ function castSeen(key: SkillKey): boolean {
 function lossOf(s: Soldier, dmg: number): number {
   const hp0 = s.def.hp;
   s.hp = hp0;
-  uDamage(s, dmg);
+  uDamage(s, dmg, 'chaos');
   const lost = hp0 - s.hp;
   s.hp = hp0;
   return lost;

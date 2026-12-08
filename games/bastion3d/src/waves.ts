@@ -17,7 +17,8 @@ import { blockedAt, CELL, cellX, cellZ, gBlock, gWide, HALF, MAP, NN } from './g
 import { queueElites } from './night.ts';
 import { SR } from './sim-rng.ts';
 import { inSideBand } from './wide-paths.ts';
-import { MAXZ, Z, ZSTATE, zEmpower, zId, zSpawn } from './zombies.ts';
+import { zEmpower } from './zombie-power.ts';
+import { MAXZ, Z, ZSTATE, zId, zSpawn } from './zombies.ts';
 
 /** Zombies in wave k (difficulty applied). */
 export function waveSize(k: number): number {

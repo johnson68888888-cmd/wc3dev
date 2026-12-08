@@ -1,5 +1,6 @@
 // Building numbers: cost, hp, build time, economy, weapons, upgrade levels. Balance changes go here.
 import { withKeys } from '@wc3dev/core';
+import type { AtkType } from './damage.ts';
 import { HERO_KINDS, HEROES } from './hero.ts';
 import type { UnitKey } from './units.ts';
 
@@ -13,6 +14,8 @@ export interface WeaponStats {
   rate?: number;
   splash?: number;
   multi?: number;
+  /** WC3 attack type of the weapon (armor: every building is BUILDING_ARMOR, data/damage.ts) */
+  atkType?: AtkType;
 }
 export interface BuildingDef extends Cost, WeaponStats {
   key: BuildingKey;
@@ -117,6 +120,7 @@ const TABLE = {
     h: 6,
     range: 15,
     dmg: 14,
+    atkType: 'pierce',
     rate: 0.75,
   },
   ballista: {
@@ -130,6 +134,7 @@ const TABLE = {
     h: 3.5,
     range: 19,
     dmg: 32,
+    atkType: 'siege',
     rate: 2,
     splash: 2.6,
   },

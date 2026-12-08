@@ -1,6 +1,8 @@
 // Hero skills and talents of every hero kind: four learnable skills, the ultimate learnt by level, talent picks.
 // Balance changes go here.
 
+import type { AtkType } from './damage.ts';
+
 /** How a skill is used: aimed at a point, cast at once around the hero, or always on. */
 type SkillUse = 'point' | 'self' | 'passive';
 
@@ -13,12 +15,15 @@ export interface SkillDef {
   ult?: boolean;
   /** cooldown s per level */
   cd?: readonly number[];
+  /** WC3 attack type of its damage (DmgSkill) */
+  atkType?: AtkType;
 }
 
 export const SKILL = {
   /** an arrow from the hero toward the point: every zombie whose body touches the line of length `len` m */
   pierce: {
     name: '穿刺箭',
+    atkType: 'pierce',
     use: 'point',
     learnAt: [1, 3, 5],
     cd: [10, 9, 8],
@@ -29,6 +34,7 @@ export const SKILL = {
   /** a burning patch at a point within `range` m: dps every `tick` s for `dur` s, and zombies in it walk at `slow` */
   flare: {
     name: '火雨',
+    atkType: 'chaos',
     use: 'point',
     learnAt: [1, 3, 5],
     cd: [16, 15, 14],
@@ -46,6 +52,7 @@ export const SKILL = {
   /** ultimate: damage and stun every zombie within r m (the boss is not stunned), heal soldiers within r m */
   dawn: {
     name: '破晓',
+    atkType: 'chaos',
     use: 'self',
     ult: true,
     learnAt: [6, 10],
@@ -58,6 +65,7 @@ export const SKILL = {
   /** damage and stun every zombie whose body is within r m of the hero (the boss takes the damage, no stun) */
   stomp: {
     name: '震地',
+    atkType: 'siege',
     use: 'self',
     learnAt: [1, 3, 5],
     cd: [6, 5.5, 5],
@@ -78,7 +86,7 @@ export const SKILL = {
   /** finished buildings within r m of the living hero regain hps hp a second */
   mend: { name: '修补光环', use: 'passive', learnAt: [1, 3, 5], r: 12, hps: [4, 8, 12] },
   /** each melee hit of the hero also deals pct × its damage to the other zombies within r m of its target */
-  cleave: { name: '顺劈', use: 'passive', learnAt: [1, 3, 5], r: 2.5, pct: [0.6, 0.9, 1.2] },
+  cleave: { name: '顺劈', use: 'passive', atkType: 'normal', learnAt: [1, 3, 5], r: 2.5, pct: [0.6, 0.9, 1.2] },
   /** ultimate: the hero takes no damage for dur s, and awake zombies within r m go for the hero (taunt) */
   unbowed: {
     name: '不屈',

@@ -12,8 +12,9 @@ import {
 import { ANIM } from './anim-mode.ts';
 import { bossDied } from './boss-state.ts';
 import { CAMPS } from './data/camps.ts';
+import { type AtkType, dmgMul } from './data/damage.ts';
 import { RANK_LOOT, ZOMBIE_LOOT } from './data/loot.ts';
-import { ELITE, ELITE_TINT, NIGHT } from './data/night.ts';
+import { ELITE, NIGHT } from './data/night.ts';
 import { TRIAL_RULES, TRIALS } from './data/trials.ts';
 import { ARMOR_K } from './data/units.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
@@ -236,11 +237,11 @@ export function zDodges(i: number): boolean {
   EV.emit(E.evaded, Z.x[i], ZT[Z.type[i]].hitY * Z.sc[i], Z.z[i]);
   return true;
 }
-/** Damages zombie i by dmg, cut by armor unless `spell` (hero skills, WC3); `crit` shows as one. Returns if it died. */
-export function zDamage(i: number, raw: number, crit = false, spell = false): boolean {
+/** Damages zombie i by an atk hit × its armor-type multiplier, cut by armor unless `spell`. Returns if it died. */
+export function zDamage(i: number, raw: number, atk: AtkType, crit = false, spell = false): boolean {
   if (i < 0 || i >= Z.n || Z.state[i] === ZSTATE.dying) return false;
   const type = Z.type[i];
-  const dmg = spell ? raw : raw * Z_TAKE[type];
+  const dmg = raw * dmgMul(atk, ZT[type].armorType) * (spell ? 1 : Z_TAKE[type]);
   Z.hp[i] -= dmg;
   Z.hitT[i] = G.time;
   if (Z.state[i] === ZSTATE.dormant) zWake(i);
@@ -250,17 +251,18 @@ export function zDamage(i: number, raw: number, crit = false, spell = false): bo
   return true;
 }
 
-const area = { r: 0, dmg: 0, k: 0, x: 0, z: 0 };
+const area = { r: 0, dmg: 0, k: 0, x: 0, z: 0, atk: 'normal' as AtkType };
 function areaVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying) return;
   if (Math.sqrt(d2) - ZT[Z.type[i]].rad > area.r) return;
-  zDamage(i, area.dmg);
+  zDamage(i, area.dmg, area.atk);
   area.k++;
 }
-/** Damages every living zombie whose body is within r of (x, z); returns how many were hit. */
-export function zDamageArea(x: number, z: number, r: number, dmg: number): number {
+/** Damages every living zombie whose body is within r of (x, z) by an atk hit; returns how many were hit. */
+export function zDamageArea(x: number, z: number, r: number, dmg: number, atk: AtkType): number {
   area.r = r;
   area.dmg = dmg;
+  area.atk = atk;
   area.k = 0;
   zEach(x, z, r + MAX_RAD, areaVisit);
   return area.k;
@@ -279,16 +281,6 @@ export function zKill(i: number): void {
   if (rank) eliteDied(rank, Z.x[i], Z.z[i]);
   if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
   lootRoll(RANK_LOOT[rank] ?? (camp ? 'camp' : ZOMBIE_LOOT[Z.type[i] as ZType]), Z.x[i], Z.z[i]);
-}
-
-/** Makes zombie i tougher: hp × hpMul (full health), drawn × sc; elites are tinted toward red. */
-export function zEmpower(i: number, hpMul: number, sc: number, red: boolean): void {
-  Z.mhp[i] = Z.hp[i] = Z.mhp[i] * hpMul;
-  Z.sc[i] *= sc;
-  if (!red) return;
-  Z.tint[i * 3] *= ELITE_TINT[0];
-  Z.tint[i * 3 + 1] *= ELITE_TINT[1];
-  Z.tint[i * 3 + 2] *= ELITE_TINT[2];
 }
 
 /** Hit multiplier of zombie i: its elite kind (rank) or camp tier, then night. */

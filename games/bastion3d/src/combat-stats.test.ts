@@ -1,15 +1,17 @@
 // WC3 combat stats: crits at their odds (shown as crit hits), armor cutting damage, evasion of blows and shots,
 // and items and talents adding to them.
 import { expect, test } from 'vitest';
+import { bDamage, placeBuilding } from './buildings.ts';
 import { blowOn, critChance, rollShot } from './combat-stats.ts';
 import { command } from './commands.ts';
+import { ARMOR_TYPES, ATTACK_TYPES, type AtkType, BUILDING_ARMOR, dmgMul, MATRIX } from './data/damage.ts';
 import { IDEF } from './data/items.ts';
 import { ARMOR_K, SOLDIER, UDEF } from './data/units.ts';
-import { ZT, ZTYPE } from './data/zombies.ts';
+import { type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { fireProj, stepProjs } from './projectiles.ts';
-import { withHero } from './test-fixtures.ts';
+import { findSpot, withHero } from './test-fixtures.ts';
 import { armorTake, uDamage, uSpawn } from './units.ts';
 import { Z, zDamage, zDodges, zIndex, zSpawn } from './zombies.ts';
 
@@ -49,8 +51,8 @@ test('a critical shot lands as a crit hit; an ordinary one as a plain hit', () =
   Z.hp[zi] = Z.mhp[zi] = 1e6;
   zIndex();
   EV.clear();
-  fireProj(hero.x, 1, hero.z, zi, 50, SOLDIER.arrow, hero.slot, true);
-  fireProj(hero.x, 1, hero.z, zi, 10, SOLDIER.arrow, hero.slot);
+  fireProj(hero.x, 1, hero.z, zi, 50, 'chaos', SOLDIER.arrow, hero.slot, true);
+  fireProj(hero.x, 1, hero.z, zi, 10, 'chaos', SOLDIER.arrow, hero.slot);
   for (let k = 0; k < 20; k++) stepProjs(0.05);
   expect(count(E.zombieCrit)).toBe(1);
   expect(count(E.zombieHit)).toBe(1);
@@ -60,7 +62,7 @@ test('zombie armor cuts every hit; evasive zombies dodge single shots, never spl
   withHero();
   const fat = zSpawn(ZTYPE.fat, 0, 0, true);
   const hp0 = Z.hp[fat];
-  zDamage(fat, 100);
+  zDamage(fat, 100, 'chaos');
   expect(hp0 - Z.hp[fat]).toBeCloseTo(100 / (1 + (ZT[ZTYPE.fat].armor ?? 0) * ARMOR_K));
   const run = zSpawn(ZTYPE.runner, 30, 30, true);
   const n = 4000;
@@ -76,17 +78,52 @@ test('armor cuts damage by armor × k / (1 + armor × k); evasion dodges blows',
   const ranger = uSpawn('ranger', hero.x + 2, hero.z);
   ranger.def = { ...ranger.def, armor: 0 };
   const hp0 = hero.hp;
-  uDamage(hero, 100);
+  uDamage(hero, 100, 'chaos');
   const a = UDEF.hero.armor ?? 0;
   expect(hp0 - hero.hp).toBeCloseTo(100 / (1 + a * ARMOR_K));
   expect(armorTake(ranger.def)).toBe(1);
   hero.def.evade = 1;
   const hp1 = hero.hp;
   EV.clear();
-  blowOn(hero, 30);
+  blowOn(hero, 30, 'chaos');
   expect(hero.hp).toBe(hp1);
   expect(count(E.evaded)).toBe(1);
   const r0 = ranger.hp;
-  blowOn(ranger, 30);
+  blowOn(ranger, 30, 'chaos');
   expect(r0 - ranger.hp).toBe(30);
+});
+
+test('attack type × armor type: every table cell is the multiplier, pairs left out and unknown types are 1', () => {
+  const table: Record<string, Partial<Record<string, number>>> = MATRIX;
+  for (const a of ATTACK_TYPES) for (const r of ARMOR_TYPES) expect(dmgMul(a, r)).toBe(table[a][r] ?? 1);
+  expect(Object.keys(MATRIX).sort()).toEqual([...ATTACK_TYPES].sort());
+  for (const row of Object.values(table)) for (const r of Object.keys(row)) expect(ARMOR_TYPES).toContain(r);
+  expect(dmgMul('chaos', 'light')).toBe(1);
+  expect(dmgMul('normal', 'heavy')).toBe(1);
+  expect(dmgMul('laser' as AtkType, 'light')).toBe(1);
+  expect(dmgMul('pierce', 'cloth' as (typeof ARMOR_TYPES)[number])).toBe(1);
+});
+
+test('zombie, soldier and building hits scale by the multiplier of their armor type', () => {
+  const { hero } = withHero();
+  const ranger = uSpawn('ranger', hero.x + 2, hero.z);
+  const tower = placeBuilding('tower', ...findSpot('tower'), true);
+  for (const atk of ATTACK_TYPES) {
+    for (const t of [ZTYPE.walker, ZTYPE.runner, ZTYPE.fat]) {
+      const i = zSpawn(t, 40, -40, true);
+      const hp0 = Z.hp[i];
+      zDamage(i, 10, atk);
+      expect(hp0 - Z.hp[i]).toBeCloseTo(
+        (10 * dmgMul(atk, ZT[t].armorType)) / (1 + ((ZT[t] as ZombieType).armor ?? 0) * ARMOR_K),
+      );
+    }
+    for (const s of [hero, ranger]) {
+      s.hp = s.def.hp;
+      uDamage(s, 10, atk);
+      expect(s.def.hp - s.hp).toBeCloseTo(10 * dmgMul(atk, s.def.armorType) * armorTake(s.def));
+    }
+    tower.hp = tower.mhp;
+    bDamage(tower, 10, atk);
+    expect(tower.mhp - tower.hp).toBeCloseTo(10 * dmgMul(atk, BUILDING_ARMOR));
+  }
 });

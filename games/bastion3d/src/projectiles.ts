@@ -1,5 +1,6 @@
 // Projectiles (arrows, ballista bolts): flight toward a zombie, hit or splash on arrival. Sim only.
 import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
+import { ATTACK_TYPES, type AtkType } from './data/damage.ts';
 import { FLIGHT } from './data/game.ts';
 import { E, EV } from './events.ts';
 import { groundY } from './heights.ts';
@@ -32,6 +33,8 @@ const P_COLS = {
   /** flight progress 0..1 */
   t: F,
   dmg: F,
+  /** attack type, as its ATTACK_TYPES index */
+  atk: Uint8Array,
   /** 1: a critical shot (its hit shows as one) */
   crit: Uint8Array,
   splash: F,
@@ -61,13 +64,14 @@ function target(i: number): number {
   return P.zi[i];
 }
 
-/** Fires at zombie row zi; `own` is the shooting soldier's SOL slot (-1: a building); `crit`: a critical shot. */
+/** Fires an atk-type shot of dmg at zombie row zi; `own`: shooter's SOL slot (-1: a building); `crit`: a crit. */
 export function fireProj(
   sx: number,
   sy: number,
   sz: number,
   zi: number,
   dmg: number,
+  atk: AtkType,
   o: ProjOpts,
   own = -1,
   crit = false,
@@ -96,6 +100,7 @@ export function fireProj(
   P.arc[i] = o.arc ?? Math.min(FLIGHT.arcMax, dist * FLIGHT.arcPerM);
   P.t[i] = 0;
   P.dmg[i] = dmg;
+  P.atk[i] = ATTACK_TYPES.indexOf(atk);
   P.crit[i] = crit ? 1 : 0;
   P.splash[i] = o.splash ?? 0;
   P.scale[i] = scale;
@@ -136,7 +141,7 @@ export function stepProjs(dt: number): void {
     const z = P.z[i];
     const splash = P.splash[i];
     if (splash > 0) {
-      zDamageArea(x, z, splash, P.dmg[i]);
+      zDamageArea(x, z, splash, P.dmg[i], ATTACK_TYPES[P.atk[i]] as AtkType);
       EV.emit(E.splash, x, 0, z, splash);
     } else if (target(i) >= 0 && !zDodges(P.zi[i])) land(i);
     P.remove(i);
@@ -146,12 +151,12 @@ export function stepProjs(dt: number): void {
 /** Projectile i hits its zombie (an owner that died and was replaced since gets no credit). */
 function land(i: number): void {
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
-  strike(P.zi[i], P.dmg[i], P.crit[i] === 1, s?.id === P.oid[i] ? s : undefined);
+  strike(P.zi[i], P.dmg[i], ATTACK_TYPES[P.atk[i]] as AtkType, P.crit[i] === 1, s?.id === P.oid[i] ? s : undefined);
 }
 
-/** Soldier s's shot or blow hits zombie zi: a kill counts for s; a hero's hit may set off legends. */
-export function strike(zi: number, dmg: number, crit: boolean, s: Soldier | undefined): void {
-  const kill = zDamage(zi, dmg, crit);
+/** Soldier s's atk shot or blow hits zombie zi: a kill counts for s; a hero's hit may set off legends. */
+export function strike(zi: number, dmg: number, atk: AtkType, crit: boolean, s: Soldier | undefined): void {
+  const kill = zDamage(zi, dmg, atk, crit);
   if (!s) return;
   if (!s.def.hero) {
     if (kill) s.kills++;

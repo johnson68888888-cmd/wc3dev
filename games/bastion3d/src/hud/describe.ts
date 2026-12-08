@@ -1,6 +1,7 @@
 // Building, soldier and zombie descriptions built from the data tables, so the numbers in them never go stale.
 import type { HaltOrder, OrderKind, PointOrder } from '@wc3dev/rts/sim';
 import { BLD_RULES, type BuildingDef } from '../data/buildings.ts';
+import { ARMOR_NAME, ARMOR_TYPES, ATK_NAME, type AtkType, BUILDING_ARMOR, dmgMul } from '../data/damage.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';
 import type { ItemDef } from '../data/items.ts';
@@ -14,7 +15,7 @@ import { trainKey } from './hotkeys.ts';
 export function buildingInfo(d: BuildingDef): string {
   const R = BLD_RULES;
   let s = d.note ?? '';
-  if (d.range) s += `${statLine(d)}。`;
+  if (d.range) s += `${statLine(d)}。${atkText(d.atkType ?? 'normal')}。`;
   if (d.pop) s += `+${d.pop} 人口。`;
   const income = [d.ig ? `+${d.ig} 金` : '', d.iw ? `+${d.iw} 木` : ''].filter(Boolean).join(' ');
   if (income) s += `每 ${ECO_TICK} 秒 ${income}。`;
@@ -23,8 +24,12 @@ export function buildingInfo(d: BuildingDef): string {
   if (d.key === 'house') s += `被攻破时涌出 ${R.houseZombies} 只行尸。`;
   if (d.trains && d.key !== 'altar')
     s += `训练${d.trains.map((k, i) => `${UDEF[k].name}（${trainKey(i)}）`).join('和')}。`;
-  return s;
+  return `${s}护甲：${ARMOR_NAME[BUILDING_ARMOR]}。`;
 }
+
+/** Attack type name with its multiplier vs each armor type, e.g. `穿刺（轻甲 ×2 / 中甲 ×0.75 / …）`. */
+export const atkText = (atk: AtkType): string =>
+  `${ATK_NAME[atk]}（${ARMOR_TYPES.map((a) => `${ARMOR_NAME[a]} ×${dmgMul(atk, a)}`).join(' / ')}）`;
 
 /** What a soldier is doing, by order kind. */
 export const ORDER_NAME = {
@@ -84,6 +89,8 @@ export const soldierRows = (d: UnitDef, kills: number, order: OrderKind, crit = 
   ['射程', d.range],
   ['攻速', `${+d.rate.toFixed(2)} 秒`],
   ['移速', +d.spd.toFixed(2)],
+  ['攻击类型', atkText(d.atkType)],
+  ['护甲类型', ARMOR_NAME[d.armorType]],
   ...combatRows(d, crit),
   ['击杀', kills],
   ['状态', ORDER_NAME[order]],
@@ -97,6 +104,8 @@ export const zombieRows = (t: ZombieType, asleep: boolean, pow = 1): Rows => [
   ],
   ['攻速', `${t.atk} 秒`],
   ['移速', t.spd],
+  ['攻击类型', atkText(t.atkType)],
+  ['护甲类型', ARMOR_NAME[t.armorType]],
   ...armorRow(t.armor ?? 0),
   ...(t.evade ? ([['闪避', pctOf(t.evade)]] as Rows) : []),
   ['状态', asleep ? '沉睡' : '进攻'],

@@ -1,4 +1,5 @@
 // Zombie type numbers: hp, speed, damage, attack period, size. Balance changes go here.
+import type { ArmorType, AtkType } from './damage.ts';
 
 export interface ZombieType {
   name: string;
@@ -20,6 +21,9 @@ export interface ZombieType {
   tint: readonly [number, number, number];
   /** random tint shift per zombie, RGB, times a 0..1 roll (absent: no roll) */
   tintVary?: readonly [number, number, number];
+  /** WC3 attack and armor types (data/damage.ts MATRIX) */
+  atkType: AtkType;
+  armorType: ArmorType;
   /** WC3 armor against every hit (ARMOR_K in data/units.ts) */
   armor?: number;
   /** odds that a single-target shot misses (splash and hero skills always land) */
@@ -35,6 +39,8 @@ const PALE = { tint: [0.95, 1, 0.95], tintVary: [0.075, 0.05, -0.075] } as const
 export const ZT = [
   {
     name: '行尸',
+    atkType: 'normal',
+    armorType: 'heavy',
     hp: 40,
     spd: 1.7,
     dmg: 8,
@@ -48,6 +54,8 @@ export const ZT = [
   },
   {
     name: '疾尸',
+    atkType: 'normal',
+    armorType: 'light',
     hp: 25,
     spd: 4.6,
     dmg: 5,
@@ -62,6 +70,8 @@ export const ZT = [
   },
   {
     name: '胖尸',
+    atkType: 'siege',
+    armorType: 'heavy',
     hp: 320,
     spd: 1.2,
     dmg: 45,
@@ -76,6 +86,8 @@ export const ZT = [
   },
   {
     name: '尸王',
+    atkType: 'chaos',
+    armorType: 'heavy',
     hp: 8000,
     spd: 1.6,
     dmg: 150,

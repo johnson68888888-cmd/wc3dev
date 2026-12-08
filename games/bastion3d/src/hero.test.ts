@@ -42,7 +42,7 @@ test('a fallen hero leaves no walker; the altar revives it for less, keeping lev
   runSim(0.1);
   const lv = G.hero.level;
   const zombies = G.infected;
-  uDamage(hero, 1e6);
+  uDamage(hero, 1e6, 'chaos');
   runSim(HERO.bodyT + 1);
   expect(G.infected).toBe(zombies);
   expect(SOL.some((s) => (s.dying || s.alive ? s.def.hero : false))).toBe(false);

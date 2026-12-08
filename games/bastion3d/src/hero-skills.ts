@@ -3,6 +3,7 @@
 import { hypot } from '@wc3dev/core';
 import { healable } from './curses.ts';
 import { MORNINGSTAR } from './data/artifact.ts';
+import { SPELL_ATK } from './data/damage.ts';
 import { LEGEND } from './data/legend.ts';
 import { SKILL, SKILL_KEYS, type SkillDef, type SkillKey } from './data/skills.ts';
 import { ZT } from './data/zombies.ts';
@@ -100,7 +101,7 @@ function lineVisit(i: number): void {
   const off = Math.abs(rx * line.dz - rz * line.dx);
   const rad = ZT[Z.type[i]].rad;
   if (t < -rad || t > line.len + rad || off > line.w + rad) return;
-  if (!line.first) heroHit(i, line.dmg);
+  if (!line.first) heroHit(i, line.dmg, SKILL.pierce.atkType);
   else if (line.best < 0 || t < line.bestT) {
     line.best = i;
     line.bestT = t;
@@ -125,8 +126,8 @@ function arrow(s: Soldier, a: number, dmg: number): void {
   if (line.best < 0) return;
   const M = MORNINGSTAR;
   const i = line.best;
-  arc(i, M.jumps, M.r, dmg * M.dmg);
-  heroHit(i, dmg * M.dmg);
+  arc(i, M.jumps, M.r, dmg * M.dmg, SPELL_ATK);
+  heroHit(i, dmg * M.dmg, SPELL_ATK);
 }
 
 /** Pierce: an arrow from the hero toward (x, z); a split quiver adds one to each side, weaker. */
@@ -159,7 +160,7 @@ function flare(x: number, z: number, lv: number): void {
 /** Dawn: damage and stun around the hero, heal the soldiers there. */
 function dawn(s: Soldier, lv: number): void {
   const D = SKILL.dawn;
-  heroArea(s.x, s.z, D.r, D.dmg[lv - 1] * talentAmp('dawn'), D.stun + (artOn() ? MORNINGSTAR.stun : 0), 0);
+  heroArea(s.x, s.z, D.r, D.dmg[lv - 1] * talentAmp('dawn'), D.stun + (artOn() ? MORNINGSTAR.stun : 0), 0, D.atkType);
   questStun(area.stunned);
   if (legendOn('dawnplate')) heroStatusAdd('ward', LEGEND.dawnplate.ward);
   for (const o of SOL) {
@@ -203,7 +204,7 @@ function burn(list: Patch[], k: number, dt: number): void {
   while (zn.next <= 0 && zn.left > 0) {
     zn.next += F.tick;
     zn.left -= F.tick;
-    heroArea(zn.x, zn.z, zn.r, zn.dmg, 0, F.tick * 2);
+    heroArea(zn.x, zn.z, zn.r, zn.dmg, 0, F.tick * 2, F.atkType);
     EV.emit(E.flareBurn, zn.x, 0, zn.z, zn.r);
   }
   if (zn.left <= 0) list.splice(k, 1);

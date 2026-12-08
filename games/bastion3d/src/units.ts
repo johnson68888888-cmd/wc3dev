@@ -4,6 +4,7 @@ import { TAU } from '@wc3dev/core';
 import { type HaltOrder, newOrder, type OrderKind, setOrder, setTarget, type UnitOrder } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { BLD } from './buildings.ts';
+import { type AtkType, dmgMul } from './data/damage.ts';
 import { LEGEND } from './data/legend.ts';
 import { SETS } from './data/sets.ts';
 import { SKILL } from './data/skills.ts';
@@ -134,20 +135,25 @@ export function popUsed(): number {
 /** Share of damage that armor lets through (WC3: 1 / (1 + armor × ARMOR_K)). */
 export const armorTake = (d: Pick<UnitDef, 'armor'>): number => 1 / (1 + (d.armor ?? 0) * ARMOR_K);
 
-/** Damages soldier s by dmg, cut by its armor. */
 /** Soldier s stands within the wall guards' reach of the hero while their third piece holds (G.hero.guard). */
 export function guarded(s: Soldier): boolean {
   const h = G.hero;
   return h.guard && Math.hypot(s.x - h.x, s.z - h.z) <= SETS.wall.armorR;
 }
 
-export function uDamage(s: Soldier, dmg: number): void {
+/** Damages soldier s by an atk hit of dmg, scaled by its armor type and cut by its armor. */
+export function uDamage(s: Soldier, dmg: number, atk: AtkType): void {
   if (!s.alive) return;
   const h = G.hero;
   if (s.def.hero && h.st.unbowed > 0) return;
   const ward = s.def.hero && h.st.ward > 0 ? LEGEND.dawnplate.take : 1;
   const wall = s.def.hero && h.st.bulwark > 0 ? SKILL.bulwark.take[h.skills.bulwark - 1] : 1;
-  s.hp -= dmg * armorTake(guarded(s) ? { armor: (s.def.armor ?? 0) + SETS.wall.armor } : s.def) * ward * wall;
+  s.hp -=
+    dmg *
+    dmgMul(atk, s.def.armorType) *
+    armorTake(guarded(s) ? { armor: (s.def.armor ?? 0) + SETS.wall.armor } : s.def) *
+    ward *
+    wall;
   s.hitT = G.time;
   EV.emit(E.soldierHit, s.x, 0, s.z);
   if (s.hp > 0) return;
