@@ -1,11 +1,11 @@
 // Boss tramples trees: felled trees fall away from the boss and crush units under their fall line when they land.
-import { hypot } from '@wc3dev/core';
+import { type Hasher, hypot } from '@wc3dev/core';
 import { BOSS_DEF as D, FELL, ZT, ZTYPE } from './data/zombies.ts';
 import { CELL, cellX, cellZ, fellTree, gBlock, HALF, inMap, N, trees } from './grid.ts';
 import { SOL, uDamage } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zDamage, zEach } from './zombies.ts';
 
-interface Fall {
+export interface Fall {
   x: number;
   z: number;
   dx: number;
@@ -17,6 +17,21 @@ const falls: Fall[] = [];
 
 export function crushReset(): void {
   falls.length = 0;
+}
+
+/** Pending falls as plain data (a copy). */
+export const crushSave = (): Fall[] => falls.map((f) => ({ ...f }));
+
+/** Replaces the pending falls with saved ones. */
+export function crushLoad(saved: Fall[]): void {
+  falls.length = 0;
+  for (const f of saved) falls.push({ ...f });
+}
+
+/** Folds the pending falls into the state hash. */
+export function crushHash(h: Hasher): void {
+  h.num(falls.length);
+  for (const f of falls) h.num(f.x).num(f.z).num(f.dx).num(f.dz).num(f.len).num(f.t);
 }
 
 /** Distance from (px, pz) to the fall segment. */
