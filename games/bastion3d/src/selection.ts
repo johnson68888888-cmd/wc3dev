@@ -24,6 +24,7 @@ export const groups: readonly Selection[] = Array.from({ length: BINDINGS.group.
 
 /** Drops what died or was replaced by a new game (`units[s.slot] !== s`). True if it changed. */
 function prune(s: Selection, units: readonly unknown[], buildings: readonly unknown[]): boolean {
+  if (isEmpty(s)) return false; // no Set iterator allocation on the per-frame path
   let changed = false;
   for (const u of s.units) {
     if (u.alive && units[u.slot] === u) continue;

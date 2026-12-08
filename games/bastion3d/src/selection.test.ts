@@ -178,3 +178,28 @@ describe('active subgroup (Tab)', () => {
     expect([mainBuilding(), sameKindBuildings()]).toEqual([y, [y]]);
   });
 });
+
+describe('per-frame prune cost', () => {
+  test('empty selection and groups make no Set iterator calls; dead units are still pruned', () => {
+    selClear();
+    for (let n = 0; n < BINDINGS.group.length; n++) groups[n].units.clear();
+    const orig = Set.prototype[Symbol.iterator];
+    let calls = 0;
+    Set.prototype[Symbol.iterator] = function (this: Set<unknown>) {
+      calls++;
+      return orig.call(this);
+    } as typeof orig;
+    try {
+      expect(selPrune([], [])).toBe(false);
+      expect(calls).toBe(0);
+    } finally {
+      Set.prototype[Symbol.iterator] = orig;
+    }
+    const a = soldier(0);
+    select(a);
+    groupStore(2, false);
+    a.alive = false;
+    expect(selPrune([a], [])).toBe(true);
+    expect(sel.units.size + groups[2].units.size).toBe(0);
+  });
+});
