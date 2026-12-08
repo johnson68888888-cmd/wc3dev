@@ -1,0 +1,10 @@
+// Event handlers that only play an effect recipe at the event's point; merged into present.ts's table.
+import { EVENT_FX } from './data/event-fx.ts';
+import { E } from './events.ts';
+import { type OnEvent, play } from './fx-play.ts';
+
+export const PLAY_ON: readonly [number, OnEvent][] = [
+  [E.bossImpact, (x, _y, z) => play(EVENT_FX.bossImpact, x, 0, z)],
+  [E.bossRoar, () => play(EVENT_FX.bossRoar, 0, 0, 0)],
+  [E.lightning, (x, _y, z) => play(EVENT_FX.lightning, x, 0, z)],
+];

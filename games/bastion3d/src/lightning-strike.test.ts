@@ -7,7 +7,7 @@ import { LIGHTNING } from './data/lightning.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { CELL, gBlock, gFire, N } from './grid.ts';
+import { CELL, cellX, cellZ, gBlock, gFire, N } from './grid.ts';
 import { findSpot, freshGame, runSim } from './test-fixtures.ts';
 
 type Weather = keyof typeof WEATHER_SIM;
@@ -55,6 +55,30 @@ test('in rain over many periods a tree is struck, on a period boundary, with rai
   expect(s.at % LIGHTNING.period).toBeLessThan(0.1);
 });
 
+test('a tree strike emits one lightning event at the struck cell', () => {
+  let bolts = 0;
+  let at: [number, number] | null = null;
+  let tree = -1;
+  freshGame(true);
+  G.map = { ...G.map, weather: 'rain' };
+  runSim(
+    LIGHTNING.period * 80,
+    () => tree >= 0,
+    () => {
+      for (let i = 0; i < EV.n; i++) {
+        if (EV.kind[i] === E.lightning) {
+          bolts++;
+          at = [EV.x[i], EV.z[i]];
+        }
+        if (EV.kind[i] === E.treeIgnited) tree = EV.id[i];
+      }
+    },
+  );
+  expect(tree).toBeGreaterThanOrEqual(0);
+  expect(bolts).toBe(1);
+  expect(at).toEqual([cellX(tree), cellZ(tree)]);
+});
+
 test('the same seed strikes the same cell at the same time', () => {
   const a = firstStrike('rain');
   const b = firstStrike('rain');
@@ -78,14 +102,19 @@ test('a strike can hit a finished tower: rodDmg hp, bldHit event, adjacent tree 
   const b = rodGame();
   const ring = b.cells[0] - N - 1;
   let hit: number | null = null;
+  let bolt: [number, number] | null = null;
   runSim(
     LIGHTNING.period * 400,
     () => hit !== null,
     () => {
-      for (let i = 0; i < EV.n; i++) if (EV.kind[i] === E.bldHit && EV.id[i] === b.id && hit === null) hit = EV.v[i];
+      for (let i = 0; i < EV.n; i++) {
+        if (EV.kind[i] === E.lightning) bolt = [EV.x[i], EV.z[i]];
+        if (EV.kind[i] === E.bldHit && EV.id[i] === b.id && hit === null) hit = EV.v[i];
+      }
     },
   );
   expect(hit).toBe(LIGHTNING.rodDmg);
+  expect(bolt).toEqual([b.x, b.z]);
   expect(b.hp).toBe(b.mhp - LIGHTNING.rodDmg);
   expect(gFire[ring]).toBeGreaterThan(0);
 });
