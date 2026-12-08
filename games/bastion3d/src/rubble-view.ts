@@ -57,6 +57,16 @@ export function fxRubble(x: number, z: number, heapSize: number): void {
   showInstances(mesh, used);
 }
 
+/** Drops every heap (new map / loaded game). */
+export function rubbleViewReset(): void {
+  for (let i = 0; i < used; i++) setInstance(mesh, i, 0, 0, 0, 0, 0);
+  age.fill(LIFE);
+  next = 0;
+  used = 0;
+  active = false;
+  showInstances(mesh, 0);
+}
+
 onFxStep((dt) => {
   if (!active) return;
   let live = 0;

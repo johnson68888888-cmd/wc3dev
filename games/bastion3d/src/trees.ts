@@ -32,6 +32,7 @@ import { viewFrustum } from './camera.ts';
 import { FOREST_CELLS, ROCKS, WIND } from './data/terrain.ts';
 import { SNOW_LOOK } from './data/weather.ts';
 import { fogLight } from './fog-tex.ts';
+import { footprintReset } from './footprint-view.ts';
 import { farRing, type TreeAt } from './forest-ring.ts';
 import { CELL, cellIdx, gBlock, HALF, MAP, type Tree, trees } from './grid.ts';
 import { groundH } from './ground.ts';
@@ -39,6 +40,7 @@ import { groundY } from './heights.ts';
 import { M } from './materials.ts';
 import { pineDrawn, pineStanding } from './pine-scale.ts';
 import { camera, detail, scene, stage } from './render.ts';
+import { rubbleViewReset } from './rubble-view.ts';
 import { splatAt } from './splat.ts';
 import { createFall, fallReset, fallStep, standing } from './tree-fall.ts';
 import { fireViewReset } from './tree-fire-view.ts';
@@ -275,6 +277,8 @@ export function forestBuild(): void {
   shadowOnly.length = 0;
   fallReset();
   fireViewReset();
+  rubbleViewReset();
+  footprintReset();
   forest();
   rocks();
 }

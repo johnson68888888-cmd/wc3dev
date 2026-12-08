@@ -32,13 +32,26 @@ mesh.renderOrder = 1;
 // hidden until the first print (warmUp still compiles it), then drawn only up to the highest slot used
 mesh.visible = false;
 scene.add(mesh);
-{
+function zeroMatrices(): void {
   const m = new THREE.Matrix4().makeScale(0, 0, 0);
   for (let i = 0; i < MAX; i++) mesh.setMatrixAt(i, m);
 }
+zeroMatrices();
 
 let next = 0;
 let right = false;
+
+/** Drops every print (new map / loaded game). */
+export function footprintReset(): void {
+  next = 0;
+  right = false;
+  (born.array as Float32Array).fill(-999);
+  born.needsUpdate = true;
+  zeroMatrices();
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.count = 0;
+  mesh.visible = false;
+}
 
 /** A footprint at (x, z) for a walker heading `yaw`; feet alternate sides. */
 export function stampPrint(x: number, z: number, yaw: number, hero: boolean): void {
