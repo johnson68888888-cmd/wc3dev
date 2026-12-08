@@ -5,10 +5,13 @@ import { DEFAULT_MAP } from './data/map.ts';
 import { MINIMAP_FIRE } from './data/minimap-fire.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { newGame } from './game.ts';
-import { gFire, MAP, N } from './grid.ts';
+import { G } from './game-state.ts';
+import { CELL, gBlock, gFire, MAP, N } from './grid.ts';
 import { drawFire, drawUnits } from './minimap-draw.ts';
 import { worldToMini } from './minimap-logic.ts';
+import { coneOffsets, windBucket } from './minimap-risk.ts';
 import { pal } from './palette.ts';
+import { windAt } from './wind-sim.ts';
 import { zClear, zSpawn } from './zombies.ts';
 
 const SIDE = 200;
@@ -78,30 +81,30 @@ describe('minimap zombie dots', () => {
   });
 });
 
-describe('minimap fire layer', () => {
-  const fill = (): { fills: Map<string, number>; strokes: number; ctx: CanvasRenderingContext2D } => {
-    const r = { fills: new Map<string, number>(), strokes: 0 };
-    const ctx = {
-      fillStyle: '',
-      fill(p: RectPath) {
-        r.fills.set(this.fillStyle, (r.fills.get(this.fillStyle) ?? 0) + p.centres.length);
-      },
-      stroke() {
-        r.strokes++;
-      },
-    };
-    return {
-      ...r,
-      ctx: ctx as unknown as CanvasRenderingContext2D,
-      get strokes() {
-        return r.strokes;
-      },
-      get fills() {
-        return r.fills;
-      },
-    };
+const fill = (): { fills: Map<string, number>; strokes: number; ctx: CanvasRenderingContext2D } => {
+  const r = { fills: new Map<string, number>(), strokes: 0 };
+  const ctx = {
+    fillStyle: '',
+    fill(p: RectPath) {
+      r.fills.set(this.fillStyle, (r.fills.get(this.fillStyle) ?? 0) + p.centres.length);
+    },
+    stroke() {
+      r.strokes++;
+    },
   };
+  return {
+    ...r,
+    ctx: ctx as unknown as CanvasRenderingContext2D,
+    get strokes() {
+      return r.strokes;
+    },
+    get fills() {
+      return r.fills;
+    },
+  };
+};
 
+describe('minimap fire layer', () => {
   beforeEach(() => {
     vi.stubGlobal('Path2D', RectPath);
     newGame(1, 1, { ...DEFAULT_MAP, fog: 'off' });
@@ -134,5 +137,35 @@ describe('minimap fire layer', () => {
     const f = fill();
     drawFire(f.ctx, scale);
     expect(f.strokes).toBe(1);
+  });
+});
+
+describe('minimap fire risk layer', () => {
+  beforeEach(() => {
+    vi.stubGlobal('Path2D', RectPath);
+    newGame(1, 1, { ...DEFAULT_MAP, fog: 'off' });
+    MAP.fog = 'off';
+    scale = SIDE / N;
+    gFire.fill(0);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('paints amber risk squares for trees downwind of a fire, under the fire dots', () => {
+    const cx = 100;
+    const cz = 100;
+    for (let z = cz - 12; z <= cz + 12; z++) for (let x = cx - 12; x <= cx + 12; x++) gBlock[z * N + x] = CELL.tree;
+    gFire[cz * N + cx] = 5;
+    const w = windAt(G.time);
+    const expected = new Set<number>();
+    for (let k = 0, o = coneOffsets(windBucket(w.dir)); k < o.length; k += 2)
+      expected.add((cz + o[k + 1]) * N + cx + o[k]);
+    const f = fill();
+    drawFire(f.ctx, scale);
+    expect(f.fills.get(MINIMAP_FIRE.risk.colour)).toBe(expected.size);
+    expect([...f.fills.keys()]).toEqual([MINIMAP_FIRE.risk.colour, MINIMAP_FIRE.colour]);
+    gFire.fill(0);
+    const g = fill();
+    drawFire(g.ctx, scale);
+    expect(g.fills.size).toBe(0);
   });
 });

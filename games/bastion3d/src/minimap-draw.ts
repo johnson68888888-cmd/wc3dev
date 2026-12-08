@@ -22,6 +22,7 @@ import {
   TERR_STEP,
   worldToMini,
 } from './minimap-logic.ts';
+import { riskCells } from './minimap-risk.ts';
 import { pal } from './palette.ts';
 import { SOL } from './units.ts';
 import { fogOn, inSight, VN, vExplored, visionVer, vVisible, zInSight } from './vision.ts';
@@ -87,10 +88,24 @@ export function drawBuildings(ctx: Ctx, scale: number): void {
   for (const [colour, p] of byColour) fillPath(ctx, colour, p);
 }
 
-/** Burning cells (trees, ground) in sight as small dots, burning buildings in sight as rings; nothing when no fire. */
+/** Burning cells (trees, ground) in sight as small dots, burning buildings in sight as rings, flammable cells downwind
+ * of them as amber squares beneath; nothing when no fire. */
 export function drawFire(ctx: Ctx, scale: number): void {
+  riskSquares(ctx, scale);
   fireCells(ctx, scale);
   fireRings(ctx, scale);
+}
+
+/** Flammable cells downwind of burning cells in sight, translucent amber under the fire dots. */
+function riskSquares(ctx: Ctx, scale: number): void {
+  const r = riskCells();
+  if (r.n === 0) return;
+  const p = new Path2D();
+  for (let i = 0; i < r.n; i++) {
+    const c = r.cells[i];
+    dot(p, ((c % N) + 0.5) * scale, (Math.floor(c / N) + 0.5) * scale, FIRE_MM.risk.cellSize);
+  }
+  fillPath(ctx, FIRE_MM.risk.colour, p);
 }
 
 function fireCells(ctx: Ctx, scale: number): void {
