@@ -5,7 +5,7 @@ import { DEFAULT_MAP } from './data/map.ts';
 import { E, EV } from './events.ts';
 import { CELL, FLOW, fellTree, gBlock, LAYOUT, trees } from './grid.ts';
 import { genMap } from './map-gen.ts';
-import { pineDrawn } from './pine-scale.ts';
+import { pineDrawn, pineStanding } from './pine-scale.ts';
 
 beforeAll(() => genMap(DEFAULT_MAP));
 beforeEach(() => EV.clear());
@@ -41,16 +41,18 @@ test('felling the same cell again, or a cell without a tree, changes nothing', (
   expect(FLOW.dirty).toBe(false);
 });
 
-test('each pine variant records t.s * its variant factor, matching the standing instance matrix scale', () => {
+test('the pine standing record takes variant and drawn scale (not t.s) from pineStanding, as the instance matrix does', () => {
   const k = [1.107, 1];
   const list = [{ s: 0.9 }, { s: 1.2 }, { s: 1.05 }, { s: 0.8 }];
-  const { variants, s } = pineDrawn(list, k);
-  expect(new Set(variants)).toEqual(new Set([0, 1]));
+  const d = pineDrawn(list, k);
+  expect(new Set(d.variants)).toEqual(new Set([0, 1]));
   list.forEach((t, j) => {
-    expect(s[j]).toBeCloseTo(t.s * k[variants[j]], 12);
+    const st = pineStanding(d, j);
+    expect(st.kind).toBe(d.variants[j]);
+    expect(st.s).toBeCloseTo(t.s * k[st.kind], 12);
     const m = new Float32Array(16);
-    yawMatrix(m, 0, 0, 0, 0, 0, s[j]);
-    expect(m[5]).toBeCloseTo(s[j], 5);
+    yawMatrix(m, 0, 0, 0, 0, 0, st.s);
+    expect(m[5]).toBeCloseTo(st.s, 5);
   });
-  expect(s[0]).not.toBeCloseTo(list[0].s, 3);
+  expect(pineStanding(d, 0).s).not.toBeCloseTo(list[0].s, 3);
 });
