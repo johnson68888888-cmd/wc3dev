@@ -7,7 +7,7 @@ import { ZTYPE } from './data/zombies.ts';
 import { CELL, gBld, gBlock, gHeight, gLevel, HALF, N } from './grid.ts';
 import { cornerHeights } from './heights.ts';
 import { fireProj, P, stepProjs } from './projectiles.ts';
-import { zNearestClear } from './shot-los.ts';
+import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear } from './shot-los.ts';
 import { gSmoke } from './smoke.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { SOL, uSpawn } from './units.ts';
@@ -86,12 +86,20 @@ test('clearLine: a cliff above the shooter blocks, at its level it does not; hig
   expect(clearLine(X, 0, X + 8, 0)).toBe(true);
 });
 
+function nearestClear(x: number, z: number, range: number, skip: number): number {
+  SHOT[SHOT_X] = x;
+  SHOT[SHOT_Z] = z;
+  SHOT[SHOT_RANGE] = range;
+  SHOT[SHOT_MIN] = 0;
+  return zNearestClear(skip);
+}
+
 test('target pick: the nearest zombie behind a tree wall is skipped for a clear one farther away', () => {
   sleeper(X + 6, 0);
   const clear = sleeper(X - 9, 0);
-  expect(zNearestClear(X, 0, 20, -1)).toBe(clear);
-  expect(zNearestClear(X, 0, 20, clear)).toBe(-1);
-  expect(zNearestClear(X, 0, 5, -1)).toBe(-1);
+  expect(nearestClear(X, 0, 20, -1)).toBe(clear);
+  expect(nearestClear(X, 0, 20, clear)).toBe(-1);
+  expect(nearestClear(X, 0, 5, -1)).toBe(-1);
 });
 
 test('tower: shoots the clear zombie, never the one behind a tree wall', () => {

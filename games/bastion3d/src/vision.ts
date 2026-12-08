@@ -3,12 +3,12 @@
 // deterministic and saved; the minimap and picking read it, sim rules (targeting) don't.
 import { eachDiscCell } from '@wc3dev/rts/sim';
 import { BLD } from './buildings.ts';
-import { highGroundMul } from './data/damage.ts';
+import { HIGH_GROUND } from './data/damage.ts';
 import { VISION } from './data/game.ts';
 import { bLit } from './detect.ts';
 import { G, sight } from './game-state.ts';
 import { CELL, gBld, gBlock, gLevel, HALF, LAYOUT, MAP, N } from './grid.ts';
-import { groundY } from './heights.ts';
+import { GY, groundYIdx } from './heights.ts';
 import { gSmoke, smokeVer } from './smoke.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
@@ -46,8 +46,14 @@ const see = (c: number): void => {
 const RAY_STEP = 0.5;
 const NEAR = 1.5;
 const { tree: TREE, building: BUILDING, cliff: CLIFF } = CELL;
-let sx = 0;
-let sz = 0;
+/** ray scratch in a typed array: a module-level double written per call is a heap number each time */
+const RAY = new Float64Array(6);
+const SX = 0;
+const SZ = 1;
+const RDX = 2;
+const RDZ = 3;
+const TX = 4;
+const TZ = 5;
 let sLevel = 0;
 const NO_OWN = -2;
 /** building id whose footprint never blocks its own sight, NO_OWN for a soldier */
@@ -56,9 +62,6 @@ let sOwn = NO_OWN;
 let sShot = false;
 /** the shot's source stands high above its target: trees don't block it */
 let sHigh = false;
-/** ray vector from (sx, sz) */
-let rdx = 0;
-let rdz = 0;
 
 /** Whether the grid cell c blocks the current ray. */
 function blocks(c: number): boolean {
@@ -71,6 +74,10 @@ function blocks(c: number): boolean {
 /** Nothing between (sx, sz) and the point (sx, sz) + (rdx, rdz) blocks the ray. No arguments, so no double crosses
  *  the call (docs/rules/performance.md). */
 function march(): boolean {
+  const sx = RAY[SX];
+  const sz = RAY[SZ];
+  const rdx = RAY[RDX];
+  const rdz = RAY[RDZ];
   const d = Math.sqrt(rdx * rdx + rdz * rdz);
   const goal = Math.floor(sz + rdz + HALF) * N + Math.floor(sx + rdx + HALF);
   const n = Math.ceil(d / RAY_STEP);
@@ -87,23 +94,51 @@ function march(): boolean {
 
 /** Nothing between the current source and the centre of vision cell vc blocks the view. */
 function clearTo(vc: number): boolean {
-  rdx = ((vc % VN) + 0.5) * CELL_M - HALF - sx;
-  rdz = (((vc / VN) | 0) + 0.5) * CELL_M - HALF - sz;
+  RAY[RDX] = ((vc % VN) + 0.5) * CELL_M - HALF - RAY[SX];
+  RAY[RDZ] = (((vc / VN) | 0) + 0.5) * CELL_M - HALF - RAY[SZ];
   return march();
 }
 
 /** A shooter at (x0, z0) has a clear line for a shot to (x1, z1): no cliff above its level, foreign non-wall building
  *  or (unless it stands high above the target, highGroundMul) tree between. `own`: id of the shooter's building. */
 export function clearLine(x0: number, z0: number, x1: number, z1: number, own = NO_OWN): boolean {
+  RAY[SX] = x0;
+  RAY[SZ] = z0;
+  RAY[RDX] = x1 - x0;
+  RAY[RDZ] = z1 - z0;
+  return shotRay(own);
+}
+
+/** clearLine from the point (src[xi], src[zi]) to (tx[ti], tz[ti]): hot callers pass arrays and indices, no doubles. */
+export function clearLineIdx(
+  src: ArrayLike<number>,
+  xi: number,
+  zi: number,
+  tx: ArrayLike<number>,
+  tz: ArrayLike<number>,
+  ti: number,
+  own: number,
+): boolean {
+  RAY[SX] = src[xi] as number;
+  RAY[SZ] = src[zi] as number;
+  RAY[RDX] = (tx[ti] as number) - (src[xi] as number);
+  RAY[RDZ] = (tz[ti] as number) - (src[zi] as number);
+  return shotRay(own);
+}
+
+/** The shot along RAY from its source: sets the shot's level and height, then marches. */
+function shotRay(own: number): boolean {
+  const x0 = RAY[SX];
+  const z0 = RAY[SZ];
   const g = Math.floor(z0 + HALF) * N + Math.floor(x0 + HALF);
-  sx = x0;
-  sz = z0;
-  rdx = x1 - x0;
-  rdz = z1 - z0;
   sOwn = own;
   sLevel = g >= 0 && g < N * N ? gLevel[g] : 0;
   sShot = true;
-  sHigh = highGroundMul(groundY(x0, z0) - groundY(x1, z1)) > 1;
+  RAY[TX] = x0 + RAY[RDX];
+  RAY[TZ] = z0 + RAY[RDZ];
+  groundYIdx(RAY, SX, RAY, SZ);
+  groundYIdx(RAY, TX, RAY, TZ, 1);
+  sHigh = GY[0] - GY[1] >= HIGH_GROUND.diff;
   return march();
 }
 
@@ -127,8 +162,8 @@ function stamp(x: number, z: number, r: number, own: number): void {
   const ix = Math.floor((x + HALF) / CELL_M);
   const iz = Math.floor((z + HALF) / CELL_M);
   const g = Math.floor(z + HALF) * N + Math.floor(x + HALF);
-  sx = x;
-  sz = z;
+  RAY[SX] = x;
+  RAY[SZ] = z;
   sOwn = own;
   sLevel = g >= 0 && g < N * N ? gLevel[g] : 0;
   sShot = false;
