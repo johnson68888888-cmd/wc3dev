@@ -77,7 +77,8 @@ export function soldierNear(i: number): boolean {
   return false;
 }
 
-/** Index in SOL of the nearest living soldier within ZOMBIE.solRange × zombieSee() of zombie i (lowest index on a tie), or -1. */
+/** Index in SOL of the nearest living soldier within ZOMBIE.solRange × zombieSee() of zombie i (lowest index on a
+ *  tie), or -1. */
 export function nearestSoldier(i: number): number {
   const x = Z.x[i];
   const z = Z.z[i];
