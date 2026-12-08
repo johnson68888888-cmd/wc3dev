@@ -6,7 +6,7 @@ import { BLD } from './buildings.ts';
 import { VISION } from './data/game.ts';
 import { bLit } from './detect.ts';
 import { G, sight } from './game-state.ts';
-import { HALF, MAP, N } from './grid.ts';
+import { CELL, gBld, gBlock, gLevel, HALF, MAP, N } from './grid.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
 
@@ -31,19 +31,69 @@ const see = (c: number): void => {
   vExplored[c] = 1;
 };
 
-/** Marks the disc of `r` m around (x, z). Called a few hundred times per refresh, not per step. */
-function stamp(x: number, z: number, r: number): void {
+// Line of sight: the ray from a source to a vision cell centre is sampled every RAY_STEP m on the 1 m grid and stops
+// at a tree / building cell or a cliff cell above the source's level. The source's surroundings and the target's own
+// cell never block, so one sees the face of a wall and walks out of a forest.
+const RAY_STEP = 0.5;
+const NEAR = 1.5;
+const { tree: TREE, building: BUILDING, cliff: CLIFF } = CELL;
+let sx = 0;
+let sz = 0;
+let sLevel = 0;
+const NO_OWN = -2;
+/** building id whose footprint never blocks its own sight, NO_OWN for a soldier */
+let sOwn = NO_OWN;
+
+/** Whether the grid cell c blocks sight for the current source. */
+function blocks(c: number): boolean {
+  const k = gBlock[c];
+  if (k === TREE) return true;
+  if (k === BUILDING) return gBld[c] !== sOwn;
+  return k === CLIFF && gLevel[c] > sLevel;
+}
+
+/** Nothing between the current source and the centre of vision cell vc blocks the view. Takes the integer index, so
+ *  no double crosses the call (docs/rules/performance.md). */
+function clearTo(vc: number): boolean {
+  const dx = ((vc % VN) + 0.5) * CELL_M - HALF - sx;
+  const dz = (((vc / VN) | 0) + 0.5) * CELL_M - HALF - sz;
+  const d = Math.sqrt(dx * dx + dz * dz);
+  const goal = Math.floor(sz + dz + HALF) * N + Math.floor(sx + dx + HALF);
+  const n = Math.ceil(d / RAY_STEP);
+  for (let i = Math.ceil(NEAR / RAY_STEP); i < n; i++) {
+    const t = (i * RAY_STEP) / d;
+    const ix = Math.floor(sx + dx * t + HALF);
+    const iz = Math.floor(sz + dz * t + HALF);
+    if (ix < 0 || iz < 0 || ix >= N || iz >= N) return false;
+    const c = iz * N + ix;
+    if (c !== goal && blocks(c)) return false;
+  }
+  return true;
+}
+
+const seeLos = (c: number): void => {
+  if (clearTo(c)) see(c);
+};
+
+/** Marks the vision cells within `r` m of (x, z) that the source at (x, z) has a clear line to. Called a few hundred
+ *  times per refresh, not per step. */
+function stamp(x: number, z: number, r: number, own: number): void {
   const ix = Math.floor((x + HALF) / CELL_M);
   const iz = Math.floor((z + HALF) / CELL_M);
-  eachDiscCell(VN, ix, iz, r / CELL_M, see);
+  const g = Math.floor(z + HALF) * N + Math.floor(x + HALF);
+  sx = x;
+  sz = z;
+  sOwn = own;
+  sLevel = g >= 0 && g < N * N ? gLevel[g] : 0;
+  eachDiscCell(VN, ix, iz, r / CELL_M, seeLos);
 }
 
 /** Recomputes what is in sight now and adds it to what was explored. */
 export function visionUpdate(): void {
   vVisible.fill(0);
   const f = sight();
-  for (const s of SOL) if (s.alive) stamp(s.x, s.z, s.def.sight * f);
-  for (const b of BLD) if (b.alive) stamp(b.x, b.z, bLit(b) ? b.def.sight : b.def.sight * f);
+  for (const s of SOL) if (s.alive) stamp(s.x, s.z, s.def.sight * f, NO_OWN);
+  for (const b of BLD) if (b.alive) stamp(b.x, b.z, bLit(b) ? b.def.sight : b.def.sight * f, b.id);
   visionVer++;
 }
 
