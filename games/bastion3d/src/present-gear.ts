@@ -5,6 +5,7 @@ import { QUALITY } from './data/quality.ts';
 import { STONE, STONE_KEYS, type StoneKey } from './data/stones.ts';
 import { E } from './events.ts';
 import { type OnEvent, play } from './fx-play.ts';
+import { G } from './game-state.ts';
 import { type Gear, gearName } from './gear.ts';
 import { matsText } from './hud/gear-text.ts';
 import { lootBanner, msg } from './hud/state.ts';
@@ -77,6 +78,15 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
   [E.gearReroll, reroll],
   [E.stoneGot, stoneGot],
   [E.socketed, socketed],
+  [
+    E.awakened,
+    (x, y, z, _v, slot) => {
+      play(EVENT_FX.forgeUp, x, y, z);
+      const g = G.hero.items[slot];
+      if (typeof g === 'object' && g) lootBanner.value = { id: bannerId++, name: gearName(g), look: 'q4', flash: true };
+      msg('成长装备觉醒了！', 'good');
+    },
+  ],
   [
     E.purified,
     (x, y, z) => {

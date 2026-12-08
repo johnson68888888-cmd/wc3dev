@@ -1,4 +1,5 @@
 // Gear on the ground and the hero: pickup when it walks by, items left too long fly to it, putting gear down. No DOM.
+import { GROWTH } from './data/growth.ts';
 import { LOOT } from './data/loot.ts';
 import { E, EV } from './events.ts';
 import { type Drop, G } from './game-state.ts';
@@ -12,6 +13,8 @@ export function carryCheck(g: Gear): string {
   if (!items.includes(null)) return '背包已满';
   const gear = items.filter((it): it is Gear => typeof it === 'object' && it !== null);
   if (isWeapon(g) && gear.some(isWeapon)) return '只能携带一把武器';
+  if (g.grow !== undefined && gear.filter((o) => o.grow !== undefined).length >= GROWTH.carry)
+    return `最多携带 ${GROWTH.carry} 件成长装备`;
   return g.leg && gear.some((o) => o.leg === g.leg) ? '不能携带两件同名传奇' : '';
 }
 
