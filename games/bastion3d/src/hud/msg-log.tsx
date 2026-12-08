@@ -1,4 +1,4 @@
-// Message log: the last HUD.msgLogMax messages with game time in a scrollable panel; a line with a position jumps the camera.
+// Message log panel: the last HUD.msgLogMax messages with game time; a line with a position jumps the camera.
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { camFocus } from '../camera.ts';

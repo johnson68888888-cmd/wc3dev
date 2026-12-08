@@ -197,9 +197,10 @@ export const SHADOW_BOX = { perDist: 0.95, min: 22, max: 80, step: 2 } as const;
 /** Camera shake (core createShake): decay 1/s, noise speed 1/s, offset m per unit amplitude. */
 export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
 /** HUD: live parts re-render every `refreshS` s; the minimap canvas is `miniPx` square; at most `msgMax` messages,
- *  `msgLogMax` kept in the message log, each shown `msgShowMs` then fading for `msgFadeMs`; tooltips keep `tipRoom` px at the right edge (#tip's max-width
- *  in style/bottom.css + a margin), sit `tipGap` px from their element or `tipCursor` px from the pointer; a group
- *  key pressed twice within `groupJumpMs` moves the camera to the group.
+ *  each shown `msgShowMs` then fading for `msgFadeMs`, and the last `msgLogMax` kept in the message log; tooltips
+ *  keep `tipRoom` px at the right edge (#tip's max-width in style/bottom.css + a margin), sit `tipGap` px from their
+ *  element or `tipCursor` px from the pointer; a group key pressed twice within `groupJumpMs` moves the camera to
+ *  the group.
  *  `miniPx` and `tipRoom` must agree with the stylesheet (hud/layout.test.ts). */
 export const HUD = {
   refreshS: 0.15,
