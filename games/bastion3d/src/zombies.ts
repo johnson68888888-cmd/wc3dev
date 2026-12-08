@@ -11,10 +11,8 @@ import {
 } from '@wc3dev/core';
 import { ANIM } from './anim-mode.ts';
 import { bossDied } from './boss-state.ts';
-import { CAMPS } from './data/camps.ts';
 import { type AtkType, dmgMul } from './data/damage.ts';
 import { RANK_LOOT, ZOMBIE_LOOT } from './data/loot.ts';
-import { ELITE, NIGHT } from './data/night.ts';
 import { TRIAL_RULES, TRIALS } from './data/trials.ts';
 import { ARMOR_K } from './data/units.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
@@ -77,6 +75,8 @@ export type ZSave = PackedSave<typeof Z_COLS>;
 export const Z: Packed<typeof Z_COLS> = createPacked(Z_COLS, MAXZ);
 /** The next zombie id (ids are never reused). */
 export const Z_IDS = { next: 1 };
+/** Row of each zombie id, kept by zSpawn / zRemove / zReindexIds; stale for dead ids, so zRowOf checks Z.id. */
+let rowById = new Int32Array(8192);
 /** Counts, refreshed by zUpdate every step. */
 export const ZS = { live: 0, active: 0, dormant: 0, byType: [0, 0, 0, 0] };
 
@@ -106,7 +106,10 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.mt[i] = 0;
   Z.vr[i] = SR.zombies();
   Z.sc[i] = T.sc[0] + SR.zombies() * (T.sc[1] - T.sc[0]);
-  Z.id[i] = Z_IDS.next++;
+  const id = Z_IDS.next++;
+  if (id >= rowById.length) growIds(id);
+  Z.id[i] = id;
+  rowById[id] = i;
   Z.tgt[i] = -1;
   Z.think[i] = SR.zombies() * ZOMBIE.firstThink;
   Z.wakeT[i] = 0;
@@ -125,14 +128,24 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   return i;
 }
 
-/** Remembers this step's pose for render interpolation; call at the start of every step. */
+/** Remembers this step's pose for render interpolation; call at the start of every step. Copies whole columns (rows
+ *  >= Z.n are never read): a subarray per column would allocate every step. */
 export function zKeepPrev(): void {
-  for (let i = 0; i < Z.n; i++) {
-    Z.px[i] = Z.x[i];
-    Z.pz[i] = Z.z[i];
-    Z.pyaw[i] = Z.yaw[i];
-    Z.pph[i] = Z.ph[i];
-  }
+  Z.px.set(Z.x);
+  Z.pz.set(Z.z);
+  Z.pyaw.set(Z.yaw);
+  Z.pph.set(Z.ph);
+}
+
+function growIds(id: number): void {
+  const a = new Int32Array(Math.max(rowById.length * 2, id + 1));
+  a.set(rowById);
+  rowById = a;
+}
+/** Rebuilds the id -> row index from Z (after a save is loaded into Z and Z_IDS). */
+export function zReindexIds(): void {
+  if (Z_IDS.next >= rowById.length) growIds(Z_IDS.next);
+  for (let i = 0; i < Z.n; i++) rowById[Z.id[i]] = i;
 }
 
 function setTint(k: number, T: ZombieType, v: number): void {
@@ -142,17 +155,21 @@ function setTint(k: number, T: ZombieType, v: number): void {
 
 /** Swap-removes zombie i (the last one takes its index). */
 export function zRemove(i: number): void {
+  const last = Z.n - 1;
+  if (i !== last) rowById[Z.id[last]] = i;
   Z.remove(i);
 }
 
 /** Id of the zombie in row i (ids stay with a zombie when rows move). */
 export const zId = (i: number): ZombieId => Z.id[i] as ZombieId;
 
-/** Row of zombie `id`, last seen in `row`: swap-removal moves the last row, so check it and search only if it moved. */
+/** Row of zombie `id` (last seen in `row`), -1 once it is gone: swap-removal moves the last row, so a held row is
+ *  checked and, if it moved, looked up in the id index. */
 export function zRowOf(id: number, row: number): number {
   if (row >= 0 && row < Z.n && Z.id[row] === id) return row;
-  if (id > 0) for (let i = 0; i < Z.n; i++) if (Z.id[i] === id) return i;
-  return -1;
+  if (id <= 0 || id >= rowById.length) return -1;
+  const r = rowById[id];
+  return r < Z.n && Z.id[r] === id ? r : -1;
 }
 
 // ---------------------------------------------------------------- spatial hash (2 m cells over the map)
@@ -281,12 +298,4 @@ export function zKill(i: number): void {
   if (rank) eliteDied(rank, Z.x[i], Z.z[i]);
   if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
   lootRoll(RANK_LOOT[rank] ?? (camp ? 'camp' : ZOMBIE_LOOT[Z.type[i] as ZType]), Z.x[i], Z.z[i]);
-}
-
-/** Hit multiplier of zombie i: its elite kind (rank) or camp tier, then night. */
-export function zPow(i: number): number {
-  const e = ELITE[Z.rank[i]];
-  const c = Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;
-  const p = e ? e.pow : c ? CAMPS.tiers[c.tier].pow : 1;
-  return G.night ? p * NIGHT.dmg : p;
 }
