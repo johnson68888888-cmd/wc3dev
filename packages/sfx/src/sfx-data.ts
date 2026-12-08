@@ -46,3 +46,60 @@ export const THUNDER = {
   far: 0.35,
   sub: 42,
 } as const;
+
+export type Surface = 'dirt' | 'snow' | 'wet' | 'stone';
+/** Footfall per surface: noise through a `type` filter at `freq` Hz / `q`, attack `a` s, decay `dec` s, noise gain;
+ *  a sine `tone` Hz (0: none) of gain `tg`, decay `td` s; `splash` adds a second, brighter noise burst (wet). */
+export const STEP_VOICE: Record<
+  Surface,
+  {
+    type: BiquadFilterType;
+    freq: number;
+    q: number;
+    a: number;
+    dec: number;
+    gain: number;
+    tone: number;
+    tg: number;
+    td: number;
+    splash: boolean;
+  }
+> = {
+  dirt: {
+    type: 'lowpass',
+    freq: 700,
+    q: 0.7,
+    a: 0.006,
+    dec: 0.09,
+    gain: 0.5,
+    tone: 85,
+    tg: 0.35,
+    td: 0.08,
+    splash: false,
+  },
+  snow: { type: 'bandpass', freq: 2400, q: 0.6, a: 0.012, dec: 0.14, gain: 0.35, tone: 0, tg: 0, td: 0, splash: false },
+  wet: {
+    type: 'bandpass',
+    freq: 1100,
+    q: 0.9,
+    a: 0.005,
+    dec: 0.12,
+    gain: 0.5,
+    tone: 70,
+    tg: 0.2,
+    td: 0.07,
+    splash: true,
+  },
+  stone: {
+    type: 'bandpass',
+    freq: 2800,
+    q: 2.5,
+    a: 0.002,
+    dec: 0.05,
+    gain: 0.55,
+    tone: 210,
+    tg: 0.25,
+    td: 0.04,
+    splash: false,
+  },
+};

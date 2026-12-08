@@ -10,6 +10,7 @@ import { POSE_BLEND, SOL_FLINCH, SOL_STYLE } from './data/pose.ts';
 import type { UnitKey } from './data/units.ts';
 import { UNIT_VIEW } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
+import { footstep, footstepsFrame } from './footstep-view.ts';
 import { G } from './game-state.ts';
 import { guardGeo, guardLo } from './guard-model.ts';
 import { guardPose, guardSwing } from './guard-pose.ts';
@@ -142,6 +143,7 @@ export function uRender(dt: number, a: number): void {
   heroGlowU.value = heroGlow();
   for (const c of allSolCrowds) c.begin();
   ringN = 0;
+  footstepsFrame();
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, dt, a, lag);
   for (const b of sel.bs) if (b.alive) ring(b.x, b.z, b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad);
   showInstances(ringMesh, ringN);
@@ -185,6 +187,7 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   }
   cr.add();
   if (!s.alive) return;
+  footstep(s, x, z);
   if (PREFS.hpBars === 'always' || (PREFS.hpBars === 'hero' ? s.def.hero : s.hp < s.def.hp))
     hpPush(x, y + UNIT_VIEW.barY, z, UNIT_VIEW.barW, s.hp / s.def.hp);
   if (sel.units.has(s)) ring(x, z, 1);
