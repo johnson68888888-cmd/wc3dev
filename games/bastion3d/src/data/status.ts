@@ -1,7 +1,9 @@
 // Status effects: timed effects the sim puts on zombies or the hero (store: status.ts), and the lasting auras
 // soldiers stand in (derived each frame, never stored). The HUD shows them as an icon row.
 import { LEGEND } from './legend.ts';
+import { MORALE } from './morale.ts';
 import { SKILL } from './skills.ts';
+import { COLD } from './weather-sim.ts';
 
 /** zombie: a packed column pair on Z; hero: G.hero.st; soldier: derived from where the soldier stands. */
 type On = 'zombie' | 'hero' | 'soldier';
@@ -71,6 +73,18 @@ export const STATUS = {
   bulwark: { name: '盾墙', tip: '受到的伤害降低', icon: 'bulwark', on: 'hero', stack: 'set', tick: 'early' },
   unbowed: { name: '不屈', tip: '不受伤害', icon: 'unbowed', on: 'hero', stack: 'set', tick: 'early' },
   aura: { name: '光环', tip: '射击间隔缩短（英雄光环内）', icon: 'aura', on: 'soldier' },
+  shaken: {
+    name: '士气动摇',
+    tip: `${MORALE.r} 米内醒着的僵尸至少 ${MORALE.minZombies} 只且超过友军 ${MORALE.ratio} 倍，射击伤害降低 ${pct(MORALE.dmg)}`,
+    icon: 'status:stun',
+    on: 'soldier',
+  },
+  cold: {
+    name: '寒冷',
+    tip: `雪地或雪天的夜里，行走速度降低 ${pct(COLD.spd)}（靠近点亮的建筑或火堆 ${COLD.warmR} 米内可取暖）`,
+    icon: 'status:slow',
+    on: 'soldier',
+  },
   guard: { name: '坚壁', tip: '护甲提高（坚壁套装，英雄附近）', icon: 'set:wall:2', on: 'soldier' },
 } as const satisfies Record<string, StatusDef>;
 
