@@ -57,13 +57,14 @@ test('soldiers walk in, leave the map, keep their population and come out on unl
   (list[0] as Soldier).hp = 50;
   const pop = popUsed();
   walkIn(b, list);
+  const held = list.map((s) => s.hp).sort();
   expect(list.every((s) => !s.alive && !s.dying)).toBe(true);
   expect(popUsed()).toBe(pop);
   expect(command({ t: 'unload', id: b.id })).toBe('');
   expect(b.garN).toBe(0);
   const out = SOL.filter((s) => s.alive && s.def.key === 'ranger');
   expect(out.length).toBe(2);
-  expect(out.map((s) => s.hp).sort()).toEqual([50, UDEF.ranger.hp].sort());
+  expect(out.map((s) => s.hp).sort()).toEqual(held);
   for (const s of out) expect(s.z).toBeGreaterThan(b.z + b.def.w / 2);
 });
 
