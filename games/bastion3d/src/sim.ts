@@ -19,6 +19,7 @@ import { stepProjs } from './projectiles.ts';
 import { RUN_PERIOD, runPop, runSettle, runStepStart } from './run-stats.ts';
 import { setStep } from './set-step.ts';
 import { solIndex } from './soldier-grid.ts';
+import { crushStep } from './tree-crush.ts';
 import { uUpdate } from './unit-step.ts';
 import { popUsed, uKeepPrev } from './units.ts';
 import { visionStep } from './vision.ts';
@@ -50,6 +51,7 @@ export function simStep(dt: number): void {
   runSettle();
   solIndex(); // soldiers moved and trained in uUpdate, garrisoned or let out
   zUpdate(dt);
+  crushStep(dt);
   runSettle();
   stepProjs(dt);
   lootStep();

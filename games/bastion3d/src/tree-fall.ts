@@ -3,11 +3,10 @@
 import { hideInstance, type InstanceCells, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { EVENT_FX } from './data/event-fx.ts';
-import { FELL } from './data/terrain.ts';
+import { FELL } from './data/zombies.ts';
 import { play } from './fx-play.ts';
 import { cellX, cellZ } from './grid.ts';
 import { groundY } from './heights.ts';
-import { R } from './particles.ts';
 import { scene } from './render.ts';
 
 /** A standing tree of the map: the cell lists drawing it (and its index in each), and what the fall copy needs. */
@@ -75,7 +74,7 @@ export function fallReset(): void {
 }
 
 /** The tree on grid cell c was felled in the sim: hide it and start its fall. */
-export function treeFelled(c: number): void {
+export function treeFelled(c: number, yaw: number): void {
   const t = standing.get(c);
   if (!t) return;
   standing.delete(c);
@@ -84,9 +83,8 @@ export function treeFelled(c: number): void {
   const z = cellZ(c);
   play(EVENT_FX.treeFell, x, 0, z);
   if (falling.length >= FELL.max) land(falling.shift() as Falling);
-  const a = R() * Math.PI * 2;
-  const dx = Math.cos(a);
-  const dz = Math.sin(a);
+  const dx = Math.cos(yaw);
+  const dz = Math.sin(yaw);
   falling.push({ kind: t.kind, x, y: groundY(x, z), z, s: t.s, rot: t.rot, tint: t.tint, dx, dz, t: 0 });
   drawFalls();
 }

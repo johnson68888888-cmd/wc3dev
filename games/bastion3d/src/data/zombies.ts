@@ -181,7 +181,17 @@ export const BOSS_DEF = {
   /** body half-width for wall collision, m; small zombies within shoveR are pushed aside */
   bodyR: 1.3,
   shoveR: 2.2,
+  /** trees whose cell centre is within trampleR of the boss's feet are felled away from it; a felled tree crushes
+   *  zombies and soldiers within crushW of its fall line (base to top) for crushDmg (chaos) when it lands */
+  trampleR: 2.6,
+  crushW: 1.2,
+  crushDmg: 120,
 } as const;
+/** A felled tree's fall (view and the sim's crush timer, tree-crush.ts): `dur` s to tip over about its base
+ * (accelerating, `ease` power), at most `max` at once,
+ *  its top landing `reach` m (× tree scale) from the base. */
+export const FELL = { dur: 0.8, ease: 2, max: 16, reach: 6 } as const;
+
 /** Horde flow field: rebuilt at most every `minGap` s after the layout changes, `wallHpGap` s after wall hp changes;
  * entering a wall costs wallBase + hp / wallHpPer (≈ the time to break it, so weak walls attract the horde); a free
  * cell off the wide passages (grid.ts gWide) costs `narrow`, so the horde keeps to ground fat zombies fit through. */

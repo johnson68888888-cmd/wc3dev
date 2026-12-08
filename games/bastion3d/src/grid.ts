@@ -120,16 +120,17 @@ export function dropTrees(felled: ReadonlySet<number>): void {
   trees.length = n;
 }
 
-/** Fells the tree standing on cell c at run time: the cell turns free, the layout and flow field refresh, and a
- *  treeFelled event lets the view play the fall. No tree on the cell (already felled): nothing happens. */
-export function fellTree(c: number): void {
+/** Fells the tree standing on cell c at run time, falling toward angle `yaw` (dx = cos, dz = sin): the cell turns
+ *  free, the layout and flow field refresh, and a treeFelled event (v = yaw) lets the view play the fall. No tree on
+ *  the cell (already felled): nothing happens. */
+export function fellTree(c: number, yaw = 0): void {
   if (c < 0 || c >= NN || gBlock[c] !== CELL.tree) return;
   gBlock[c] = CELL.free;
   TREE_FELLS.felled++;
   dropTrees(new Set([c]));
   LAYOUT.ver++;
   FLOW.dirty = true;
-  EV.emit(E.treeFelled, cellX(c), 0, cellZ(c), 0, c);
+  EV.emit(E.treeFelled, cellX(c), 0, cellZ(c), yaw, c);
 }
 
 /** Same spec as the map on the grid now? */

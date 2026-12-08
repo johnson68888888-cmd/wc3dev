@@ -171,7 +171,7 @@ function ironCastFx(key: string, x: number, z: number, lv: number): void {
   else if (key === 'bulwark') play(EVENT_FX.bulwarkCast, x, 0, z);
   else if (key === 'unbowed') play(EVENT_FX.unbowedCast, x, 0, z);
 }
-ON[E.treeFelled] = (_x, _y, _z, _v, c) => treeFelled(c);
+ON[E.treeFelled] = (_x, _y, _z, v, c) => treeFelled(c, v);
 ON[E.cleave] = (x, _y, z, r) => play(EVENT_FX.cleaveHit, x, 0, z, r);
 ON[E.flareBurn] = (x, _y, z, r) => {
   const [bx, bz] = discPoint(x, z, r, R() * Math.PI * 2, R());
