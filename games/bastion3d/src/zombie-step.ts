@@ -158,8 +158,8 @@ function followFlow(i: number, T: ZombieType): void {
   const x = Z.x[i];
   const z = Z.z[i];
   const c = cellIdx(x, z);
-  if (c < 0) {
-    // off the map: head for the middle
+  // off the map, or on a cell the flow never reaches (a narrow gap a chase led it into): head for the middle
+  if (c < 0 || (gBlock[c] !== BUILDING && fDist[c] === Number.POSITIVE_INFINITY)) {
     const d = hypot(x, z) + 1e-6;
     steer.dx = -x / d;
     steer.dz = -z / d;
