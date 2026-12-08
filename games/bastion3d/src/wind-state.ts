@@ -1,5 +1,6 @@
 // Wind of the map (view only, never in the sim or a save): the direction comes from the sim wind (wind-sim.ts), the
-// strength is a wandering base plus gusts from its own seeded stream. weather-view.ts steps it and feeds the shader uniforms.
+// strength is a wandering base plus gusts from its own seeded stream. weather-view.ts steps it and feeds the shader
+// uniforms.
 import { type Rng, rngStream } from '@wc3dev/core';
 import type { WindVel } from '@wc3dev/render';
 import type { MapSpec } from './data/map.ts';

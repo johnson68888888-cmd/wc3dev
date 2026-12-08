@@ -85,7 +85,8 @@ export const NIGHT_LOOK = {
   glint: { every: 0.3, n: 3, spd: 1.6, y: 0.9, seenR: 3, cap: 24 },
 } as const;
 
-/** Wind (view only, wind-state.ts; the direction is the sim wind's, data/fire.ts WIND_SIM): strength 0..1 wanders over `base` (re-rolled every `baseEvery` s, eased at `baseEase`/s)
+/** Wind (view only, wind-state.ts; the direction is the sim wind's, data/fire.ts WIND_SIM): strength 0..1 wanders over
+ * `base` (re-rolled every `baseEvery` s, eased at `baseEase`/s)
  *  plus gusts: every `gap` s one of height `gust` that rises at `attack`/s and falls at `decay`/s. `speed` = m/s at
  *  strength 1 (smoke and ember drift). Per weather: rain is the storm. */
 export const WIND_STATE = {
