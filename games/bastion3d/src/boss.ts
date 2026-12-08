@@ -8,6 +8,7 @@ import { fNext } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, gBlock, HALF, inMap, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
+import { mudSpeed } from './slope-speed.ts';
 import { trampleTrees } from './tree-crush.ts';
 import { SOL, uDamage } from './units.ts';
 import { distToCell, Z, ZSTATE, zEach, zRowOf } from './zombies.ts';
@@ -137,7 +138,7 @@ function walk(i: number, dt: number): void {
   Z.yaw[i] = lerpAngle(Z.yaw[i], want, Math.min(1, dt * D.turn));
   const fx = Math.sin(Z.yaw[i]);
   const fz = Math.cos(Z.yaw[i]);
-  const sp = ZT[ZTYPE.boss].spd * smooth(D.turnSlow, 1, Math.cos(angDiff(Z.yaw[i], want)));
+  const sp = ZT[ZTYPE.boss].spd * smooth(D.turnSlow, 1, Math.cos(angDiff(Z.yaw[i], want))) * mudSpeed();
   let nx = x + fx * sp * dt;
   let nz = z + fz * sp * dt;
   if (blockedAt(nx + Math.sign(fx) * D.bodyR, z)) nx = x;

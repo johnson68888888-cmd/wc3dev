@@ -14,7 +14,7 @@ const { rain: RAIN, snow: SNOW } = WET;
 const MUD_SLOW = MUD.slow;
 
 /** Mud speed factor: 1 - MUD.slow * G.wet outside the snow biome, else 1. */
-const mudSpeed = (): number => (G.map.biome === 'snow' ? 1 : 1 - MUD_SLOW * G.wet);
+export const mudSpeed = (): number => (G.map.biome === 'snow' ? 1 : 1 - MUD_SLOW * G.wet);
 
 /**
  * Speed factor for a step from (x, z) by (dx, dz): rise over run of the ground height, 1 on the flat or a zero step;
@@ -40,7 +40,7 @@ export function zombieSlope(i: number, u: Float64Array): void {
   const dz = u[1] * PROBE;
   const run = Math.sqrt(dx * dx + dz * dz);
   if (run < 1e-6) {
-    u[2] = G.map.biome === 'snow' ? 1 : 1 - MUD_SLOW * G.wet;
+    u[2] = mudSpeed();
     return;
   }
   const x = Z.x[i];
@@ -50,7 +50,7 @@ export function zombieSlope(i: number, u: Float64Array): void {
   const up = w === 'rain' ? UP * RAIN.up : w === 'snow' ? UP * SNOW.up : UP;
   const down = w === 'rain' ? DOWN * RAIN.down : w === 'snow' ? DOWN * SNOW.down : DOWN;
   const k = 1 - g * (g > 0 ? up : down);
-  u[2] = (k < MIN ? MIN : Math.min(k, MAX)) * (G.map.biome === 'snow' ? 1 : 1 - MUD_SLOW * G.wet);
+  u[2] = (k < MIN ? MIN : Math.min(k, MAX)) * mudSpeed();
 }
 
 /** Speed factor from hp: WOUNDED.spd below WOUNDED.below of max hp, else 1; the hero is exempt. */
