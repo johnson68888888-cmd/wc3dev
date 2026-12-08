@@ -6,6 +6,7 @@ import { type Fall, FlashLights, weatherFall } from '@wc3dev/render';
 import { CAM } from './camera.ts';
 import { STORM, WEATHER_LOOK } from './data/weather.ts';
 import { NO_DRAW } from './env.ts';
+import { fireLevel } from './fire-sound.ts';
 import { G } from './game-state.ts';
 import { MAP } from './grid.ts';
 import { groundY } from './heights.ts';
@@ -56,6 +57,7 @@ export function weatherStep(dt: number): void {
   if (f && w.fall) f.show(PREFS.weatherDensity);
   if (f && w.fall) f.centre.set(CAM.tx, groundY(CAM.tx, CAM.tz) + w.fall.box[1] / 2, CAM.tz);
   bolt.step(dt);
+  if (!NO_DRAW && Snd.on) Snd.setFire(fireLevel(CAM.tx, CAM.tz));
   if (!storm || NO_DRAW || !Snd.on) return;
   if (flicker > 0) {
     flicker -= dt;

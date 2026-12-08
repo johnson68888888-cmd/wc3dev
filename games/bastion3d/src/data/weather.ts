@@ -114,3 +114,7 @@ export interface WindMood {
   readonly gust: readonly [number, number];
   readonly gap: readonly [number, number];
 }
+
+/** Fire crackle level (fire-sound.ts): each burning cell adds `perCell` × its distance weight (1 at the look-at point,
+ *  0 at SOUND_SPATIAL.range); the sum saturates towards 1. */
+export const FIRE_SOUND = { perCell: 0.12 } as const;
