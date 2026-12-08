@@ -81,6 +81,27 @@ const DARK: MusicStyle = {
   level: 1,
 };
 
+/** Threat near the base: D minor at 96 bpm, strings, a kick-and-heartbeat pulse, a low chromatic ostinato and a slow
+ *  riser; between the night's dark and the boss's battle. */
+const TENSE: MusicStyle = {
+  bpm: 96,
+  barsPerChord: 2,
+  chords: [
+    [38, 57, 62, 65],
+    [34, 58, 62, 65],
+    [31, 55, 58, 62],
+    [33, 55, 61, 64],
+  ],
+  pad: { voice: 'strings', gain: 0.045 },
+  bass: { steps: [0, -1, 0, -1, 0, -1, 7, -1], gain: 0.15, drive: false },
+  lead: { odds: 0.3, scale: [50, 53, 55, 57, 58, 60, 62], voice: 'cello', gain: 0.07 },
+  drums: { steps: 'k..h..k.k..h..x.', fill: 'k..k..k.ttttss..', gain: 0.6 },
+  ostinato: { steps: [0, -1, 0, -1, 1, -1, 0, -1, 0, -1, 0, -1, 1, -1, 0, -1], octave: 12, gain: 0.03 },
+  riser: { every: 8, gain: 0.06 },
+  wet: 0.4,
+  level: 1.2,
+};
+
 /** Boss: D minor at 140 bpm. Tension comes from the writing: a chromatic low-string ostinato (D–E♭), tremolo strings,
  *  a brass horn call that grinds on the minor sixth and the leading tone, ♭II and A7 chords, a riser into a boom and
  *  crash every 8 bars, and a semitone climb each time round. Louder than the other styles. */
@@ -156,5 +177,5 @@ const BATTLE: MusicStyle = {
 };
 
 /** Music moods a game picks from; `none` fades out. */
-export const MUSIC_STYLES = { calm: CALM, dark: DARK, battle: BATTLE } as const;
+export const MUSIC_STYLES = { calm: CALM, dark: DARK, tense: TENSE, battle: BATTLE } as const;
 export type MusicMood = keyof typeof MUSIC_STYLES | 'none';

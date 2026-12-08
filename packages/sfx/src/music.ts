@@ -54,7 +54,12 @@ export class Music {
       duck.connect(bus);
       return { c, out: duck, hit: bus, echo, noise };
     };
-    this.rigs = { calm: rig(MUSIC_STYLES.calm), dark: rig(MUSIC_STYLES.dark), battle: rig(MUSIC_STYLES.battle) };
+    this.rigs = {
+      calm: rig(MUSIC_STYLES.calm),
+      dark: rig(MUSIC_STYLES.dark),
+      tense: rig(MUSIC_STYLES.tense),
+      battle: rig(MUSIC_STYLES.battle),
+    };
   }
 
   /** Switches mood: the old style fades out over its last notes, the new one starts on the next bar. */

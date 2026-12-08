@@ -49,7 +49,7 @@ function expectWellFormed(now: number, nodes: readonly FakeNode[]): void {
 }
 
 describe('Music', () => {
-  it.each(['calm', 'dark', 'battle'] as const)('%s: plays notes ahead of time for minutes', (m) => {
+  it.each(['calm', 'dark', 'tense', 'battle'] as const)('%s: plays notes ahead of time for minutes', (m) => {
     const { c } = start(m, 'none');
     const before = c.nodes.length;
     for (let k = 0; k < 12; k++) {
@@ -102,6 +102,29 @@ describe('Music', () => {
       return sources(c.nodes).map((v) => v.started);
     };
     expect(notes()).toEqual(notes());
+  });
+});
+
+describe('Tense mood', () => {
+  it('tense has its own pattern, between calm and battle in tempo and loudness', () => {
+    const { calm, tense, battle } = MUSIC_STYLES;
+    expect(tense.bpm).toBeGreaterThan(calm.bpm);
+    expect(tense.bpm).toBeLessThan(battle.bpm);
+    expect(tense.level).toBeLessThan(battle.level);
+    expect(tense.drums?.steps).not.toBe(battle.drums?.steps);
+  });
+
+  it('tense crossfades with calm: calm fades out, tense fades in to its level', () => {
+    const { s, c } = start('calm', 'day');
+    run(c, 3);
+    const n = c.nodes.length;
+    s.setMood('tense', 'day');
+    const to = (v: number): FakeNode[] =>
+      c.nodes.filter((x) => x.gain.calls.some(([k, val, t]) => k === 'exp' && t > c.currentTime && val === v));
+    expect(to(MUSIC_STYLES.tense.level).length).toBe(1);
+    expect(to(0.0001).length).toBeGreaterThan(0);
+    run(c, 3);
+    expect(c.nodes.length).toBeGreaterThan(n);
   });
 });
 
