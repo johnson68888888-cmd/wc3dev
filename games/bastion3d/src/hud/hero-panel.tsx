@@ -63,31 +63,35 @@ function slotPick(e: MouseEvent, i: number): void {
   heldItem.value = heldItem.value === i || !G.hero.items[i] ? -1 : i;
 }
 
+function Slot({ k, i }: { k: Carried | null; i: number }): JSX.Element {
+  const cls = heldItem.value === i ? 'slot held' : forgeMode.value && k ? 'slot forge' : 'slot';
+  const gear = typeof k === 'object' ? k : null;
+  return (
+    <Act
+      act="slot"
+      class={cls}
+      data-slot={i}
+      data-item={k ? carriedIcon(k).name : ''}
+      data-q={gear?.q}
+      data-cursed={gear?.curse ? '' : undefined}
+      aria-label={k ? carriedName(k) : '空'}
+      onClick={(e) => slotClick(i, e)}
+      onPointerEnter={(e: PointerEvent) => slotHover(i, e)}
+      onPointerLeave={hideTip}
+      onContextMenu={(e) => slotPick(e, i)}
+    >
+      {k && <Icon {...carriedIcon(k)} />}
+    </Act>
+  );
+}
+
 function Inventory(): JSX.Element {
   return (
     <div id="inv" class="inv">
-      {G.hero.items.map((k, i) => {
-        const cls = heldItem.value === i ? 'slot held' : forgeMode.value && k ? 'slot forge' : 'slot';
-        return (
-          <Act
-            // the slot index is the identity
-            key={i}
-            act="slot"
-            class={cls}
-            data-slot={i}
-            data-item={k ? carriedIcon(k).name : ''}
-            data-q={typeof k === 'object' && k ? k.q : undefined}
-            data-cursed={typeof k === 'object' && k?.curse ? '' : undefined}
-            aria-label={k ? carriedName(k) : '空'}
-            onClick={(e) => slotClick(i, e)}
-            onPointerEnter={(e: PointerEvent) => slotHover(i, e)}
-            onPointerLeave={hideTip}
-            onContextMenu={(e) => slotPick(e, i)}
-          >
-            {k && <Icon {...carriedIcon(k)} />}
-          </Act>
-        );
-      })}
+      {G.hero.items.map((k, i) => (
+        // the slot index is the identity
+        <Slot key={i} k={k} i={i} />
+      ))}
     </div>
   );
 }
