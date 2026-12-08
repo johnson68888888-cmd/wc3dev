@@ -2,7 +2,7 @@
 import { positionWorld, sin } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { opaque, snapToShadowTexels } from './math.ts';
+import { opaque, shadowTexelSize, snapToShadowTexels } from './math.ts';
 
 describe('opaque', () => {
   it('gives a constant 1 for .a and .w, and keeps the colour for .rgb', () => {
@@ -45,5 +45,21 @@ describe('snapToShadowTexels', () => {
     const a = snap(0.01, 0, 0.01);
     const dx = new THREE.Vector3(-dir.z, 0, dir.x).normalize().multiplyScalar(texel * 1.1);
     expect(snap(0.01 + dx.x, 0, 0.01 + dx.z).distanceTo(a)).toBeGreaterThan(texel * 0.9);
+  });
+});
+
+describe('shadowTexelSize', () => {
+  it('follows the live camera extent, not the stage default half', () => {
+    const stageHalf = 40;
+    const liveHalf = 66;
+    const map = 2048;
+    const texel = shadowTexelSize(-liveHalf, liveHalf, map);
+    expect(texel).toBeCloseTo((2 * liveHalf) / map, 12);
+    expect(texel).not.toBeCloseTo((2 * stageHalf) / map, 6);
+    const dir = new THREE.Vector3(0.3, 0.8, 0.5).normalize();
+    const out = snapToShadowTexels(new THREE.Vector3(3.3, 0, 7.1), dir, texel, new THREE.Vector3());
+    const m = new THREE.Matrix4().lookAt(dir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)).elements;
+    const lx = out.x * m[0] + out.y * m[1] + out.z * m[2];
+    expect(Math.abs(lx / texel - Math.round(lx / texel))).toBeLessThan(1e-9);
   });
 });
