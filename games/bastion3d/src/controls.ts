@@ -28,6 +28,7 @@ import {
   upgradeSelected,
 } from './hud/actions.ts';
 import { skillKey, toggleLearnMenu } from './hud/hero-actions.ts';
+import { cancelDrag, dragging } from './hud/inv-drag.ts';
 import { aim, buildMenu, hideTip, learnMenu, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
 import { BINDINGS } from './keymap.ts';
 import { aimedOrder, smartOrder } from './order-input.ts';
@@ -137,8 +138,12 @@ function togglePause(): void {
   setSpeed(SESSION.speed === 0 ? PREFS.speed : 0);
 }
 
-/** Esc: drop an aimed order, else stop placing, else close the build or learn menu, else clear the selection. */
+/** Esc: stop an inventory drag, else drop an aimed order, else stop placing, else close a menu, else deselect. */
 function cancel(): void {
+  if (dragging()) {
+    cancelDrag();
+    return;
+  }
   if (takeAim()) return;
   if (learnMenu.value) toggleLearnMenu();
   else if (place.key) cancelPlace();
