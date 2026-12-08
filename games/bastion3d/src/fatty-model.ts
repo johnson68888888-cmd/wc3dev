@@ -1,5 +1,5 @@
 // Fatty zombie figure: bloated body with pustules, torn overalls and straps, wide rig pivots (FPIV).
-import { FIG_COL, type Figure, PART } from '@wc3dev/figure';
+import { FIG_COL, FIG_PIV, type Figure, PART } from '@wc3dev/figure';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 
 /** Rig pivots of the fatty (wider shoulders, hips, elbows and knees than FIG_PIV). */
@@ -153,3 +153,26 @@ export const fattyB = (F: Figure): void => {
     fattyLeg(F, sx);
   }
 };
+
+/** Moves the parts added since `from` so the fatty pivot `a` lands on the walker pivot `b`, scaled by `s` about it. */
+function refit(F: Figure, from: number, a: Vec3, b: Vec3, s: Vec3): void {
+  for (let k = from; k < F.parts.length; k++)
+    F.parts[k].translate(-a[0], -a[1], -a[2]).scale(s[0], s[1], s[2]).translate(b[0], b[1], b[2]);
+}
+
+/** Fatty body, arms and legs scaled onto the walker rig (FIG_PIV): body, arms and legs each × their scale. */
+export function fattyOnWalker(F: Figure, body: Vec3, arm: Vec3, leg: Vec3): void {
+  let k = F.parts.length;
+  fattyBody(F);
+  refit(F, k, FPIV[PART.torso], FIG_PIV[PART.torso], body);
+  for (const sx of [-1, 1]) {
+    const pa = sx > 0 ? PART.armL : PART.armR;
+    const pl = sx > 0 ? PART.legL : PART.legR;
+    k = F.parts.length;
+    fattyArm(F, sx);
+    refit(F, k, FPIV[pa], FIG_PIV[pa], arm);
+    k = F.parts.length;
+    fattyLeg(F, sx);
+    refit(F, k, FPIV[pl], FIG_PIV[pl], leg);
+  }
+}

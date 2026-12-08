@@ -1,6 +1,10 @@
 // Elites and camp guards made tougher than their type: more hp, bigger, tinted red, harder hits (at night too).
+import type { BuildingKey } from './data/buildings.ts';
 import { CAMPS } from './data/camps.ts';
+import { BLD_MATERIAL } from './data/material.ts';
 import { ELITE, ELITE_TINT, NIGHT } from './data/night.ts';
+import { RAM } from './data/ram.ts';
+import { ZRANK } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { Z } from './zombies.ts';
 
@@ -21,3 +25,12 @@ export function zPow(i: number): number {
   const p = e ? e.pow : c ? CAMPS.tiers[c.tier].pow : 1;
   return G.night ? p * NIGHT.dmg : p;
 }
+
+/** Hit multiplier of zombie i on a building of this key: a ram hits wood RAM.woodMul times harder (data/ram.ts). */
+export function zBldPow(i: number, key: BuildingKey): number {
+  const p = zPow(i);
+  return Z.rank[i] === ZRANK.ram && BLD_MATERIAL[key] === 'wood' ? p * RAM.woodMul : p;
+}
+
+/** Walk speed factor by Z.rank: rams are slower (data/ram.ts). */
+export const ZRANK_SPD = Float64Array.from(Object.values(ZRANK), (r) => (r === ZRANK.ram ? RAM.spd : 1));

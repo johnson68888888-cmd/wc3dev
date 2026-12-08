@@ -1,14 +1,8 @@
 // Bloater figure (ZRANK.bloat) on the walker rig (FIG_PIV): the fatty's body, arms and legs (fatty-model.ts) scaled
 // onto the human pivots, with a swollen, glowing belly.
-import { FIG_COL, FIG_PIV, type Figure, PART } from '@wc3dev/figure';
+import { FIG_COL, type Figure, PART } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
-import { FPIV, fattyArm, fattyBody, fattyLeg } from './fatty-model.ts';
-
-/** Moves the parts added since `from` so the fatty pivot `a` lands on the walker pivot `b`, scaled by `s` about it. */
-function refit(F: Figure, from: number, a: Vec3, b: Vec3, s: Vec3): void {
-  for (let k = from; k < F.parts.length; k++)
-    F.parts[k].translate(-a[0], -a[1], -a[2]).scale(s[0], s[1], s[2]).translate(b[0], b[1], b[2]);
-}
+import { fattyOnWalker } from './fatty-model.ts';
 
 /** Pus green of the belly's blisters (emissive). */
 const PUS: Vec3 = [0.35, 0.55, 0.12];
@@ -30,18 +24,6 @@ function belly(F: Figure): void {
 
 /** The bloater figure (rig pivots FIG_PIV). */
 export const walkerBloat = (F: Figure): void => {
-  let k = F.parts.length;
-  fattyBody(F);
-  refit(F, k, FPIV[PART.torso], FIG_PIV[PART.torso], BODY_S);
+  fattyOnWalker(F, BODY_S, ARM_S, LEG_S);
   belly(F);
-  for (const sx of [-1, 1]) {
-    const arm = sx > 0 ? PART.armL : PART.armR;
-    const leg = sx > 0 ? PART.legL : PART.legR;
-    k = F.parts.length;
-    fattyArm(F, sx);
-    refit(F, k, FPIV[arm], FIG_PIV[arm], ARM_S);
-    k = F.parts.length;
-    fattyLeg(F, sx);
-    refit(F, k, FPIV[leg], FIG_PIV[leg], LEG_S);
-  }
 };

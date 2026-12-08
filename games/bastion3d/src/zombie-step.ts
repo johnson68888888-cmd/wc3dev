@@ -15,7 +15,7 @@ import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
 import { zombieSlope } from './slope-speed.ts';
 import { SOL, type Soldier } from './units.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
-import { zPow } from './zombie-power.ts';
+import { ZRANK_SPD, zBldPow, zPow } from './zombie-power.ts';
 import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
 
 // module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
@@ -24,6 +24,7 @@ const { dormant: DORMANT, dying: DYING } = ZSTATE;
 const { boss: BOSS } = ZTYPE;
 const { building: BUILDING, free: FREE } = CELL;
 const { slow: SLOW } = SKILL.flare;
+const RANK_SPD = ZRANK_SPD;
 
 /** What zombie i does this step; one shared record, so the hot loop allocates nothing. */
 const steer = { atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
@@ -201,7 +202,7 @@ function attack(i: number, dt: number, T: ZombieType): void {
   const u1 = (Z.mt[i] / T.atk + Z.vr[i]) % 1;
   if (u0 < ZOMBIE.hitAt && (u1 >= ZOMBIE.hitAt || u1 < u0)) {
     if (steer.atkU) blowOn(steer.atkU, T.dmg * zPow(i), T.atkType);
-    else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg * zPow(i), T.atkType);
+    else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key), T.atkType);
   }
   Z.vx[i] *= ZOMBIE.atkBrake;
   Z.vz[i] *= ZOMBIE.atkBrake;
@@ -211,7 +212,7 @@ function walk(i: number, dt: number, T: ZombieType): void {
   if (Z.mode[i] === ATTACK) Z.mt[i] = 0;
   Z.mode[i] = steer.idle ? IDLE : MOVE;
   zombieSlope(i, ST);
-  const sp = steer.idle ? 0 : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * ST[2];
+  const sp = steer.idle ? 0 : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * ST[2] * RANK_SPD[Z.rank[i]];
   const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (ST[0] * sp - Z.vx[i]) * a;
   Z.vz[i] += (ST[1] * sp - Z.vz[i]) * a;

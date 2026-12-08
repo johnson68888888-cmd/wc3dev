@@ -7,6 +7,7 @@ import { fattyB } from './fatty-model.ts';
 import { walkerBloat } from './zombie-bloat-model.ts';
 import { fattyChampion, fattyLeader } from './zombie-brute-models.ts';
 import { runnerElite, walkerLeader } from './zombie-elite-models.ts';
+import { walkerRam } from './zombie-ram-model.ts';
 
 const ZK: Record<string, Rgb> = {
   shirt: [0.13, 0.11, 0.085],
@@ -93,7 +94,7 @@ export const ZGEO: {
   lo2: THREE.BufferGeometry;
   lo3: THREE.BufferGeometry;
 }[][] = [
-  [walkerA, walkerB, walkerLeader, walkerBloat],
+  [walkerA, walkerB, walkerLeader, walkerBloat, walkerRam],
   [runnerB, runnerElite],
   [fattyB, fattyLeader, fattyChampion],
 ].map((vs) =>
@@ -106,10 +107,10 @@ export const ZGEO: {
 );
 /** Common variants per type. */
 export const ZVAR_COMMON = [2, 1, 1] as const;
-/** Variant of each type per Z.rank (data/zombies.ts ZRANK: none, elite, champion, leader, shade, bloat); -1 or
- *  absent: a common one. */
+/** Variant of each type per Z.rank (data/zombies.ts ZRANK: none, elite, champion, leader, shade, bloat, ram); -1
+ *  or absent: a common one. */
 export const ZVAR_RANK: readonly (readonly number[])[] = [
-  [-1, -1, -1, 2, -1, 3],
+  [-1, -1, -1, 2, -1, 3, 4],
   [-1, 1, -1, -1],
   [-1, -1, 2, 1],
 ];
