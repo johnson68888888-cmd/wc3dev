@@ -26,9 +26,9 @@ import {
 } from './actions.ts';
 import type { CardCmd, CardPage } from './card-cmd.ts';
 import { buildingInfo, ORDER_TIP, trainTip } from './describe.ts';
+import { shopTip } from './gear-text.ts';
 import { selHero, toggleLearnMenu } from './hero-actions.ts';
 import { craftCmd, devourCmd, heroCmds, learnCmds } from './hero-card.ts';
-import { shopTip } from './gear-text.ts';
 import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
 import { aim, buildMenu, learnMenu } from './state.ts';
 

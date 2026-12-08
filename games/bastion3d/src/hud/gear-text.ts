@@ -6,6 +6,7 @@ import { MORNINGSTAR } from '../data/artifact.ts';
 import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
 import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
+import type { ItemDef } from '../data/items.ts';
 import { TREE, type TreeKey } from '../data/legacy.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
 import { QUALITY } from '../data/quality.ts';
@@ -13,7 +14,6 @@ import { QUEST, QUESTS, type QuestKey } from '../data/quests.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
 import { STONE, STONE_KEYS, type StoneDef, type StoneKey } from '../data/stones.ts';
 import { G } from '../game-state.ts';
-import type { ItemDef } from '../data/items.ts';
 import {
   affixMul,
   awakened,
@@ -217,5 +217,12 @@ export function shopTip(it: ItemDef, price: string, hint: string): ItemTip {
     line('flavour', `${it.heal ? '用完即消失' : '携带即生效'} · ${price}`),
   ];
   if (hint) lines.push(line('flavour', hint));
-  return { title: it.name, look: 'q0', icon: carriedIcon(it.key), sub: it.heal ? '消耗品' : '商店物品', lines, vs: null };
+  return {
+    title: it.name,
+    look: 'q0',
+    icon: carriedIcon(it.key),
+    sub: it.heal ? '消耗品' : '商店物品',
+    lines,
+    vs: null,
+  };
 }

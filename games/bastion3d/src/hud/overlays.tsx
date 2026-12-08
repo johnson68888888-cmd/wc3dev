@@ -1,4 +1,5 @@
-// Small HUD pieces: messages, tooltip (text or an item card), boss bar, loot banner, box select rectangle, touch placement confirm bar.
+// Small HUD pieces: messages, tooltip (text or an item card), boss bar, loot banner, box select rectangle, touch
+// placement confirm bar.
 import { clamp } from '@wc3dev/core';
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';

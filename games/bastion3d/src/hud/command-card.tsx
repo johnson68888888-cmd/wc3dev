@@ -12,7 +12,10 @@ import { Act } from './parts.tsx';
 import { aim, hideTip, pressed, refresh, showTip, tick } from './state.ts';
 
 function cmdTip(c: CardCmd, e: PointerEvent): void {
-  if (c.item) return showTip({ item: c.item }, e);
+  if (c.item) {
+    showTip({ item: c.item }, e);
+    return;
+  }
   const body = (
     <>
       <b>{c.name}</b>
