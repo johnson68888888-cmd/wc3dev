@@ -25,6 +25,8 @@ export interface Gear {
   piece?: number;
   /** forge upgrade level, 1 to UPGRADE.max (data/forge.ts) */
   up?: number;
+  /** a vault heirloom: the item level it grows back to (legacy-gear.ts) */
+  heir?: number;
 }
 
 /** The rolled value of affix k on an item of level lv and quality q; `roll` in [0, 1) picks within the spread. */

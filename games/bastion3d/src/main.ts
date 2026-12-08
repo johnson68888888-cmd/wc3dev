@@ -6,6 +6,7 @@ import './style/bottom.css';
 import './style/sel-panel.css';
 import './style/card.css';
 import './style/overlays.css';
+import './style/legacy.css';
 import './style/lobby.css';
 import './style/float-text.css';
 import './style/settings.css';
@@ -32,11 +33,13 @@ import { G, gameOver } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { menuOpen, SESSION } from './hud/state.ts';
+import { loadLegacy } from './legacy.ts';
 import { lootView } from './loot-view.ts';
 import { musicView } from './music-view.ts';
 import { nightView } from './night-view.ts';
 import { place, placeUpdate, startPlace, territoryFade } from './place.ts';
 import { presentEvents } from './present.ts';
+import { lootAnnounce } from './present-gear.ts';
 import { damagedBuildings } from './repair.ts';
 import { loadGame, saveGame } from './save.ts';
 import { sel } from './selection.ts';
@@ -67,6 +70,7 @@ mountHud(document.getElementById('hud') as HTMLElement);
 newGame(1);
 await worldView();
 void offerContinue();
+void loadLegacy();
 
 const perf = perfHud(renderer);
 function frame(rdt: number): void {
@@ -168,5 +172,6 @@ window.__dbg = {
   startPlace,
   place,
   input,
+  lootAnnounce,
   snap: (name: string) => devSnap(renderer.domElement, name),
 };

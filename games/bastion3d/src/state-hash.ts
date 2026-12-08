@@ -2,6 +2,7 @@
 import { createHasher, type Hasher } from '@wc3dev/core';
 import { BLD } from './buildings.ts';
 import { MAT_KEYS } from './data/forge.ts';
+import { TREE_KEYS } from './data/legacy.ts';
 import { SKILL_KEYS } from './data/skills.ts';
 import { G } from './game-state.ts';
 import type { Gear } from './gear.ts';
@@ -51,7 +52,8 @@ function gearHash(h: Hasher, g: Gear): void {
     .str(g.leg ?? '')
     .str(g.set ?? '')
     .num(g.piece ?? -1)
-    .num(g.up ?? 0);
+    .num(g.up ?? 0)
+    .num(g.heir ?? 0);
   for (const a of g.aff) h.str(a.k).num(a.v);
 }
 
@@ -77,10 +79,17 @@ function campHash(h: Hasher): void {
   for (const c of G.camps) h.num(c.left);
 }
 
+/** Forge materials and what the legacy start command brought. */
+function metaHash(h: Hasher): void {
+  for (const k of MAT_KEYS) h.num(G.mats[k]);
+  h.num(G.legacy ? 1 : 0);
+  for (const k of TREE_KEYS) h.num(G.tree[k] ?? 0);
+}
+
 export function stateHash(): string {
   const h = createHasher();
   for (const k of G_NUMS) h.num(G[k]);
-  for (const k of MAT_KEYS) h.num(G.mats[k]);
+  metaHash(h);
   for (const s of rngStates()) h.num(s);
   heroHash(h);
   campHash(h);

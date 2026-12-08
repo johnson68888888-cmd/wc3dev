@@ -1,5 +1,5 @@
 // Playwright: the altar summons one hero; the shop beside it sells items; the inventory uses, sells and moves them;
-// the forge on the learn page salvages and upgrades gear.
+// the forge on the learn page salvages and upgrades gear; great drops are announced.
 import { expect, type Page, test } from '@playwright/test';
 import { IDEF } from '../src/data/items.ts';
 import { ev, frames, open, type Pt, project } from './view.ts';
@@ -134,5 +134,10 @@ test('forge: near a shop the learn page salvages and upgrades the gear clicked n
   await slots.nth(1).click();
   expect(await ev(page, '__dbg.G.hero.items[1].up')).toBe(1);
   await expect(page.locator('#sel')).toContainText('铁屑 1');
+  // a great drop is announced across the screen
+  await ev(page, `__dbg.lootAnnounce({ base: 'bow', q: 4, lv: 8, aff: [], leg: 'thunder' })`);
+  await expect(page.locator('#loot-banner')).toContainText('雷鸣长弓');
+  await expect(page.locator('#loot-flash')).toHaveCount(1);
+  await expect(page.locator('#loot-banner')).toHaveCount(0, { timeout: 6000 });
   expect(errors).toEqual([]);
 });
