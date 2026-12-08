@@ -1,7 +1,9 @@
 // Noise: shots, impacts and hero casts this step wake dormant zombies near them (staggered by wakeT, like an alarm).
 
+import { NOISE_CARRY } from './data/noise-carry.ts';
 import { ZOMBIE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
+import { G } from './game-state.ts';
 import { SR } from './sim-rng.ts';
 import { Z, ZSTATE, zEach } from './zombies.ts';
 
@@ -12,12 +14,15 @@ const nr = new Float64Array(MAX);
 let n = 0;
 const { dormant: DORMANT } = ZSTATE;
 
-/** Records a noise at (x, z) of loudness `loud` (× ZOMBIE.noiseR m); zUpdate wakes the sleepers it reaches. */
+/** Records a noise at (x, z) of loudness `loud` (× ZOMBIE.noiseR m, × weather and night carry); zUpdate wakes the
+ *  sleepers it reaches. */
 export function noiseAt(x: number, z: number, loud: number): void {
   if (n >= MAX) return;
   nx[n] = x;
   nz[n] = z;
-  nr[n] = ZOMBIE.noiseR * loud;
+  const w = G.map.weather;
+  const carry = (w === 'clear' ? 1 : NOISE_CARRY[w]) * (G.night ? NOISE_CARRY.night : 1);
+  nr[n] = ZOMBIE.noiseR * loud * carry;
   n++;
 }
 
