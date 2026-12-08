@@ -346,7 +346,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/terrain.ts` terrain look: ground grid (GROUND), hills, ground shading, roads, forest cells / LOD (FOREST_CELLS), wind sway, grass tufts, decorative rocks, per-cell ground maps (SITE).
 - `games/bastion3d/src/data/units.ts` soldier and hero numbers (UDEF): cost, hp, weapon, training time; shared behaviour (SOLDIER).
 - `games/bastion3d/src/data/view.ts` View-only tuning: detail levels, zombie / soldier drawing, corpse sinking, night stage, unit overlays, flames, building fx, RTS camera, moon shadow box, shake, placement (range ring, soldier pick), minimap, HUD timing and layout (HUD).
-- `games/bastion3d/src/data/weather.ts` biome and weather look: snow cover and frost (SNOW_LOOK), rain / snowfall, fog and wetness per weather (WEATHER_LOOK), wet ground (WET), the night look (NIGHT_LOOK).
+- `games/bastion3d/src/data/weather.ts` biome and weather look: snow cover and frost (SNOW_LOOK), rain / snowfall, fog and wetness per weather (WEATHER_LOOK), wet ground (WET), the day and night looks (DAY_LOOK, NIGHT_LOOK).
 - `games/bastion3d/src/data/zombies.ts` zombie type ids (ZTYPE) and numbers (ZT), behaviour (ZOMBIE: waking, alarm, retarget, corpses) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).
@@ -402,7 +402,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/minimap.ts` minimap canvas: terrain, territory, buildings, units, camera view; look / order input.
 - `games/bastion3d/src/night.ts` day and night: dusk before each wave, dawn after it (never after the final one); elites and champions queued into night waves.
 - `games/bastion3d/src/night.test.ts` Vitest: dusk and dawn timing, faster and harder zombies, shorter sight, elites and champion drops.
-- `games/bastion3d/src/night-view.ts` night look: lights dim and a red fog closes in while it is night; items on the ground glint.
+- `games/bastion3d/src/night-view.ts` day / night look: overcast sun by day, dim moonlight and red fog at night (eased); items on the ground glint.
 - `games/bastion3d/src/orders.test.ts` Vitest: order command (formation, blocked goal, no soldiers).
 - `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst helpers; R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.

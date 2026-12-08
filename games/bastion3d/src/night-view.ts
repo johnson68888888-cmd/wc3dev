@@ -1,9 +1,9 @@
-// Night look (data/weather.ts NIGHT_LOOK): lights dim and a reddish fog closes in while G.night; items on the ground
-// (G.loot) glint so the hero can find them. View only.
+// Day / night look (data/weather.ts DAY_LOOK, NIGHT_LOOK): overcast sun by day; dim moonlight and reddish fog at
+// night; items on the ground (G.loot) glint so the hero can find them. View only.
 import { lerp } from '@wc3dev/core';
 import * as THREE from 'three/webgpu';
 import { STAGE } from './data/view.ts';
-import { NIGHT_LOOK as L, WEATHER_LOOK } from './data/weather.ts';
+import { DAY_LOOK as D, NIGHT_LOOK as L, WEATHER_LOOK } from './data/weather.ts';
 import { G } from './game-state.ts';
 import { MAP } from './grid.ts';
 import { groundY } from './heights.ts';
@@ -11,8 +11,12 @@ import { fxSparks } from './particles.ts';
 import { scene, stage } from './render.ts';
 
 const hemi = scene.children.find((o): o is THREE.HemisphereLight => o instanceof THREE.HemisphereLight);
-const fogC = new THREE.Color(...STAGE.fog.color);
+const fogC = new THREE.Color(...D.fogColor);
 const nightC = new THREE.Color(...L.fogColor);
+/** [day, night] colour pairs of the lights: day retints, night is the stage's moonlit look */
+const MOON_C = [new THREE.Color(...D.sun), new THREE.Color(...STAGE.moon.color)];
+const SKY_C = [new THREE.Color(...D.hemiSky), new THREE.Color(...STAGE.hemi.sky)];
+const GROUND_C = [new THREE.Color(...D.hemiGround), new THREE.Color(...STAGE.hemi.ground)];
 /** 0 day .. 1 night, eased */
 let k = 0;
 let glint = 0;
@@ -37,9 +41,14 @@ export function nightSnap(): void {
 }
 
 function applyLook(): void {
-  stage.moon.intensity = STAGE.moon.intensity * lerp(1, L.moon, k);
+  stage.moon.intensity = STAGE.moon.intensity * lerp(D.light, L.moon, k);
+  stage.moon.color.copy(MOON_C[0]).lerp(MOON_C[1], k);
   stage.key.intensity = STAGE.key.intensity * lerp(1, L.fill, k);
-  if (hemi) hemi.intensity = STAGE.hemi.intensity * lerp(1, L.fill, k);
+  if (hemi) {
+    hemi.intensity = STAGE.hemi.intensity * lerp(D.light, L.fill, k);
+    hemi.color.copy(SKY_C[0]).lerp(SKY_C[1], k);
+    hemi.groundColor.copy(GROUND_C[0]).lerp(GROUND_C[1], k);
+  }
   const fog = scene.fog as THREE.FogExp2;
   fog.density = STAGE.fog.density * WEATHER_LOOK[MAP.weather].fog * lerp(1, L.fog, k);
   stage.fog.copy(fogC).lerp(nightC, k);
