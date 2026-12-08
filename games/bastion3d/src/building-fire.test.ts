@@ -108,7 +108,13 @@ test('heat gain per tick is flammable x heatRate x burning ring cells, for every
 
 test('rain halves heat gain: ignition takes about twice as long', () => {
   const clear = timeToBurn(setup('house', 'clear'), 60);
-  const rain = timeToBurn(setup('house', 'rain'), 60);
+  const rainHouse = setup('house', 'rain');
+  let rain = 0;
+  runSim(60, () => {
+    G.wet = 0; // wetness has its own test (wetness.test.ts)
+    rain = G.time;
+    return bBurning(rainHouse);
+  });
   expect(clear).toBeGreaterThan(0);
   expect(rain / clear).toBeGreaterThan(1.7);
   expect(rain / clear).toBeLessThan(2.3);

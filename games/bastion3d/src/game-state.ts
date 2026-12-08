@@ -98,6 +98,9 @@ function freshHero() {
   };
 }
 
+/** night.ts: night now; dawn at this time (0: not set); the wave whose night it is */
+const freshNight = () => ({ night: false, dawnAt: 0, nightWave: 0 });
+
 /** Everything a new game resets. */
 export function freshState(diff: number, seed: number, map: MapSpec) {
   return {
@@ -121,6 +124,8 @@ export function freshState(diff: number, seed: number, map: MapSpec) {
     kills: 0,
     deaths: 0,
     infected: 0,
+    /** 0..1 wetness from rain / snow (wetness.ts) */
+    wet: 0,
     warned: false,
     lastInfMsg: -99,
     spawnQ: [] as Spawn[],
@@ -146,10 +151,7 @@ export function freshState(diff: number, seed: number, map: MapSpec) {
     mats: Object.fromEntries(MAT_KEYS.map((k) => [k, 0])) as Record<MatKey, number>,
     /** soul stones in stock (stones.ts) */
     stones: Object.fromEntries(STONE_KEYS.map((k) => [k, 0])) as Record<StoneKey, number>,
-    /** night.ts: night now; dawn at this time (0: not set); the wave whose night it is */
-    night: false,
-    dawnAt: 0,
-    nightWave: 0,
+    ...freshNight(),
   };
 }
 

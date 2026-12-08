@@ -1,10 +1,11 @@
 // Building fire: burning cells (flare patches, burning trees, other burning buildings) next to a flammable building
 // heat it; at BLD_RULES.igniteHeat it burns, losing hp until the hp fraction where the view shows its flame, and its
-// cells keep lighting the trees and buildings around it (fire-spread.ts). Rain slows the heating.
+// cells keep lighting the trees and buildings around it (fire-spread.ts). Rain slows the heating, and so does wetness.
 import { BLD, type Building } from './buildings.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { FIRE } from './data/fire.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
+import { WET_RULE } from './data/wetness.ts';
 import { E, EV } from './events.ts';
 import { crossesFireTick, GROUND_TICKS } from './fire-spread.ts';
 import { DEV, G } from './game-state.ts';
@@ -70,6 +71,6 @@ function tickBuilding(b: Building, heatMul: number): void {
 /** Per step: on each fire tick, heats and burns the flammable finished buildings. */
 export function buildingFireStep(dt: number): void {
   if (!crossesFireTick(dt)) return;
-  const heatMul = WEATHER_SIM[G.map.weather].fireHeat;
+  const heatMul = WEATHER_SIM[G.map.weather].fireHeat * (1 - WET_RULE.heat * G.wet);
   for (const b of BLD) if (b.alive && b.done && flammable(b) > 0) tickBuilding(b, heatMul);
 }

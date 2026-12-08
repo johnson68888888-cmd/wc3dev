@@ -3,6 +3,7 @@
 import { BLD } from './buildings.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { SMOKE_SIM } from './data/smoke.ts';
+import { WET_RULE } from './data/wetness.ts';
 import { G } from './game-state.ts';
 import { gFire, HALF, N, NN } from './grid.ts';
 import { SR } from './sim-rng.ts';
@@ -70,9 +71,10 @@ function emitAll(): void {
     for (let c = c0; c < c0 + 4; c++) emitFireCell(c);
   }
   for (let c = nw << 2; c < NN; c++) emitFireCell(c);
+  const bldOdds = SMOKE_SIM.bld * (1 + WET_RULE.smoke * G.wet);
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (b.alive && b.done && b.hp < b.mhp * BLD_RULES.ignite && SR.smoke() < SMOKE_SIM.bld) emit(b.x, b.z);
+    if (b.alive && b.done && b.hp < b.mhp * BLD_RULES.ignite && SR.smoke() < bldOdds) emit(b.x, b.z);
   }
 }
 

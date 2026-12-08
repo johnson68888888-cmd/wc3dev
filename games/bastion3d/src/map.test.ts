@@ -55,6 +55,7 @@ test('biome and weather change the look only: same forest, same game', () => {
   const run = (m: MapSpec): string => {
     newGame(1, 2, m);
     steps(40);
+    G.wet = 0; // snow wets the ground by design (wetness.ts)
     return `${layout()}|${stateHash()}`;
   };
   const plain = run({ ...DEFAULT_MAP, seed: 8, size: 'small' });
