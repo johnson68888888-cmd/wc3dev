@@ -197,8 +197,7 @@ describe('held() hot path', () => {
     const before = process.memoryUsage().heapUsed;
     expect(run(1_000_000)).toBe(1_000_000);
     const delta = process.memoryUsage().heapUsed - before;
-    console.log(`held-alloc heapDelta=${delta}`);
-    expect(delta).toBeLessThan(1_000_000);
+    expect(Math.abs(delta)).toBeLessThan(100_000);
   });
 });
 
