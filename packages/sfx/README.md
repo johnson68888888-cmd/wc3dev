@@ -21,6 +21,7 @@ sfx.horn()           // wave horn
 sfx.alert()          // under-attack ping
 sfx.deny()           // refused command
 sfx.roar()           // boss roar
+sfx.ack(key, voice: AckVoice, 'select' | 'order') // unit voice blips; one per 250 ms per key
 ```
 
 ```ts

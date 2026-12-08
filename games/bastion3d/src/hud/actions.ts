@@ -20,6 +20,7 @@ import { damagedBuildings, repairTargets } from '../repair.ts';
 import { ccSelected, groupRecall, groupStore, sameKindBuildings, sel, selCenter, subCycle } from '../selection.ts';
 import { armySoldiers, camMarkRecall, camMarkSave, doubleTap, nextIdle } from '../selection-quick.ts';
 import { Snd } from '../sound.ts';
+import { ackSelected } from '../unit-ack.ts';
 import type { Soldier } from '../units.ts';
 import { Z } from '../zombies.ts';
 import { refuse } from './deny.ts';
@@ -122,7 +123,10 @@ export function orderSelected(kind: PointOrder, x: number, z: number, queued = f
   if (sel.units.size) {
     const reason = command({ t: 'order', kind, ids: selIds(), x, z, ...(queued && { queued: true as const }) });
     report(reason);
-    if (!reason) fxMarker(x, z, kind === 'attack');
+    if (!reason) {
+      fxMarker(x, z, kind === 'attack');
+      ackSelected('order');
+    }
     return true;
   }
   const rally = sameKindBuildings().filter((b) => b.def.trains);
@@ -147,6 +151,7 @@ export function attackSelected(zid: ZombieId, queued = false): boolean {
   const reason = command({ t: 'attack', ids: selIds(), zid, ...(queued && { queued: true as const }) });
   report(reason);
   const i = Z.id.indexOf(zid);
+  if (!reason) ackSelected('order');
   if (!reason && i >= 0) fxMarker(Z.x[i], Z.z[i], true);
   return true;
 }
@@ -154,8 +159,11 @@ export function attackSelected(zid: ZombieId, queued = false): boolean {
 /** Command card / hotkey: stop and hold act at once, the point orders wait for a target click (`aim`). */
 export function giveOrder(kind: PointOrder | HaltOrder): void {
   if (!sel.units.size) return;
-  if (kind === 'stop' || kind === 'hold') report(command({ t: 'halt', kind, ids: selIds() }));
-  else aim.value = kind;
+  if (kind === 'stop' || kind === 'hold') {
+    const reason = command({ t: 'halt', kind, ids: selIds() });
+    report(reason);
+    if (!reason) ackSelected('order');
+  } else aim.value = kind;
 }
 
 /** The order or skill waiting for a target, now taken (null when none). */
@@ -208,6 +216,7 @@ export function selectUnit(s: Soldier, drop: boolean): void {
   if (!drop) sel.units.clear();
   if (drop) sel.units.delete(s);
   else sel.units.add(s);
+  if (!drop) ackSelected('select');
   refresh();
 }
 
@@ -215,6 +224,7 @@ export function selectUnit(s: Soldier, drop: boolean): void {
 export function selectAllSoldiers(): void {
   selectNone();
   for (const s of armySoldiers()) sel.units.add(s);
+  ackSelected('select');
   refresh();
 }
 
@@ -224,6 +234,7 @@ export function selectHero(): void {
   if (!h) return;
   selectNone();
   sel.units.add(h);
+  ackSelected('select');
   if (doubleTap(lastTap, HERO_TAP, performance.now(), HUD.groupJumpMs)) focusSelection();
   refresh();
 }
@@ -235,6 +246,7 @@ export function selectIdle(): void {
   if (!s) return;
   selectNone();
   sel.units.add(s);
+  ackSelected('select');
   refresh();
 }
 
