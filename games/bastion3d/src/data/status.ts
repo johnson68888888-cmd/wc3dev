@@ -1,9 +1,12 @@
 // Status effects: timed effects the sim puts on zombies or the hero (store: status.ts), and the lasting auras
 // soldiers stand in (derived each frame, never stored). The HUD shows them as an icon row.
+import { FATIGUE } from './fatigue.ts';
 import { LEGEND } from './legend.ts';
 import { MORALE } from './morale.ts';
 import { SKILL } from './skills.ts';
+import { SMOKE_CHOKE } from './smoke-choke.ts';
 import { COLD } from './weather-sim.ts';
+import { WOUNDED } from './wounded.ts';
 
 /** zombie: a packed column pair on Z; hero: G.hero.st; soldier: derived from where the soldier stands. */
 type On = 'zombie' | 'hero' | 'soldier';
@@ -87,6 +90,24 @@ export const STATUS = {
     name: '寒冷',
     tip: `雪地或雪天的夜里，行走速度降低 ${pct(COLD.spd)}（靠近点亮的建筑或火堆 ${COLD.warmR} 米内可取暖）`,
     icon: 'status:slow',
+    on: 'soldier',
+  },
+  tired: {
+    name: '疲劳',
+    tip: `连续射击积累疲劳，射击伤害最多降低 ${pct(1 - FATIGUE.max)}（停火后缓慢恢复）`,
+    icon: 'status:slow',
+    on: 'soldier',
+  },
+  wounded: {
+    name: '负伤',
+    tip: `生命低于 ${Math.round(WOUNDED.below * 100)}% 时，行走速度降低 ${pct(WOUNDED.spd)}`,
+    icon: 'status:stun',
+    on: 'soldier',
+  },
+  choke: {
+    name: '呛烟',
+    tip: `站在烟雾里每秒受到 ${SMOKE_CHOKE.dps} 点伤害（离开烟雾即停止）`,
+    icon: 'status:burn',
     on: 'soldier',
   },
   guard: { name: '坚壁', tip: '护甲提高（坚壁套装，英雄附近）', icon: 'set:wall:2', on: 'soldier' },
