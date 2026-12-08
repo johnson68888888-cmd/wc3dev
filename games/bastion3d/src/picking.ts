@@ -33,7 +33,7 @@ export function selectNone(): void {
 }
 
 /** Live soldier drawn nearest to screen point (x, y), within `PLACE_VIEW.pickPx`. */
-function soldierAt(x: number, y: number): Soldier | null {
+export function soldierAt(x: number, y: number): Soldier | null {
   let best: Soldier | null = null;
   let bd = soldierPickD2();
   for (const s of SOL) {
@@ -84,7 +84,7 @@ export function dropAt(x: number, y: number): number {
 }
 
 /** Building on the ground under screen point (x, y). */
-function buildingAt(x: number, y: number): Building | null {
+export function buildingAt(x: number, y: number): Building | null {
   const c = groundAt(x, y, _p) ? cellIdx(_p.x, _p.z) : -1;
   return c >= 0 && gBlock[c] === CELL.building ? BLD[gBld[c]] : null;
 }
