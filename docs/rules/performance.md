@@ -31,6 +31,9 @@ sieging the camp within budget; `smoke.spec.ts`).
   Seeded draws (`SR.x()`) return a double too, so per-entity per-step jitter is hashed in place (zombie `rethink`).
 - Grid searches (`packages/rts`): Dijkstra with step costs ≥ 1 uses `createBucketQueue` (O(1) push / pop, not a
   heap); before an A* to a target that may be cut off, check `createGridRegions` ids, so no search runs to its limit.
+- A filter that keeps a minority of items in a tight loop writes every item and advances its count by the test
+  (`n += +!(d2 > rr)`, core spatial-hash scan): a branch there mispredicts, and dropping it cut bastion3d's siege
+  step by 16 %.
 - Tight loops read typed arrays, not callbacks: cache per-cell rules into arrays once per pass (`createFlowField`
   does, 4× faster), and bind imported tables to locals first (each access to an imported binding is checked).
   Enum-like `as const` objects read per entity likewise: `const { dying: DYING } = ZSTATE` at module level (property

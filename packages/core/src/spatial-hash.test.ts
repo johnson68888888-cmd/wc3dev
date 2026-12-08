@@ -55,3 +55,10 @@ it('allows a query from inside an each visitor', () => {
   });
   expect(pairs.sort()).toEqual(['0-2', '0-3', '1-2', '1-3']);
 });
+
+it('keeps points exactly at the radius and drops those just past it', () => {
+  const g = createGridHash({ cell: 2, minX: 0, minZ: 0, cols: 4, rows: 4 });
+  g.build(4, [1, 3, 1, 1.5], [1, 1, 3.000001, 1]);
+  expect([...g.hits.subarray(0, g.gather(1, 1, 2))].sort()).toEqual([0, 1, 3]);
+  expect(g.gather(1, 1, 2, 1)).toBe(1);
+});
