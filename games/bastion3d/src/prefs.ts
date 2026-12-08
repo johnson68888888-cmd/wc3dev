@@ -1,6 +1,7 @@
 // Player preferences kept in localStorage across visits (view only: never saved with a game, hashed or replayed).
 import { HINTS } from './data/hints.ts';
 import type { MapSpec } from './data/map.ts';
+import { PALETTE_MODES, type PaletteKey } from './data/palette.ts';
 import { QUALITY } from './data/quality.ts';
 import {
   CAM_SPEEDS,
@@ -27,6 +28,8 @@ export interface Prefs {
   /** Graphics preset (data/settings.ts GFX). */
   gfx: GfxKey;
   hpBars: HpBarKey;
+  /** Colour-vision palette (data/palette.ts), applied live: hud/settings.tsx applyPalette and palette.ts pal(). */
+  palette: PaletteKey;
   /** HUD scale (data/settings.ts UI_SCALES), applied live by hud/settings.tsx applyUiScale. */
   uiScale: UiScale;
   /** Camera pan / wheel zoom sensitivity (data/settings.ts CAM_SPEEDS), read by camera.ts. */
@@ -55,6 +58,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   shake: true,
   gfx: 'auto',
   hpBars: 'hurt',
+  palette: 'off',
   uiScale: globalThis.matchMedia?.(UI_SCALE_PHONE.query).matches ? UI_SCALE_PHONE.scale : 1,
   camSpeed: 1,
   lootMin: 0,
@@ -107,6 +111,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   shake: isBool,
   gfx: oneOf(GFX),
   hpBars: oneOf(HP_BARS),
+  palette: oneOf(PALETTE_MODES),
   uiScale: oneOf(UI_SCALES),
   camSpeed: oneOf(CAM_SPEEDS),
   lootMin: intIn(0, QUALITY.length - 1),

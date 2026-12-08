@@ -105,7 +105,8 @@ export const STAGE = {
   key: { color: [1.0, 0.62, 0.38], intensity: 0.45, offset: [30, 25, 40] },
 } as const satisfies NightStageOpts;
 
-/** Unit overlays. Health bars: `h` m tall with a `border` m black edge, red (`low`) to green (`high`) between those
+/** Unit overlays. Health bars: `h` m tall with a `border` m black edge, low to high colour (data/palette.ts) between
+ * those
  * fill fractions over a dark `empty` remainder. Blob shadows: solid to `core` of the radius, then fading. */
 export const OVERLAYS = {
   bar: {
@@ -113,8 +114,6 @@ export const OVERLAYS = {
     max: 1500,
     h: 0.16,
     border: 0.03,
-    low: [0.9, 0.15, 0.05],
-    high: [0.25, 0.85, 0.2],
     lowAt: 0.25,
     highAt: 0.6,
     empty: [0.06, 0.03, 0.03],
@@ -284,20 +283,15 @@ export const MINIMAP = {
   cc: '#ffb347',
   building: '#e6dcc6',
   buildingMin: 1.5,
-  zombie: '#ff4a3a',
-  dormant: 'rgba(160,40,30,0.8)',
   zombieSize: 1.6,
-  boss: '#ff2a10',
   bossSize: 5,
   /** neutral camps (rings, px radius) and items on the ground */
   camp: '#ffd27a',
   campR: 4,
   loot: '#7fe7ff',
   lootSize: 2.6,
-  soldier: '#7dff6a',
   soldierSize: 2.4,
-  /** under-attack ping: ring colour and its largest radius, px */
-  alert: '#ff3030',
+  /** under-attack ping: largest ring radius, px (colours: data/palette.ts) */
   alertR: 9,
   /** player ping ring colour */
   ping: '#5ee0ff',

@@ -1,9 +1,11 @@
 // Settings in four tabs (top bar 设置 popover, game menu page): graphics, interface, volumes, keys.
 import { signal } from '@preact/signals';
 import { Fragment, type JSX } from 'preact';
+import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
 import { CAM_SPEEDS, GFX, HP_BARS, UI_SCALES, VOLUME_STEP, VOLUMES } from '../data/settings.ts';
 import { hintsReset } from '../hints.ts';
+import { pal } from '../palette.ts';
 import { PREFS, type Prefs, setPref } from '../prefs.ts';
 import { setGfx } from '../render.ts';
 import { Snd } from '../sound.ts';
@@ -88,6 +90,14 @@ export function applyUiScale(): void {
   document.documentElement.style.setProperty('--ui-scale', String(PREFS.uiScale));
 }
 
+/** Applies the colour-vision palette pref to the HUD's palette variables on :root (the canvas views read pal()). */
+export function applyPalette(): void {
+  const p = pal();
+  for (const [role, v] of Object.entries(PALETTE_VARS)) {
+    document.documentElement.style.setProperty(v, p[role as keyof typeof PALETTE_VARS]);
+  }
+}
+
 function UiTab(): JSX.Element {
   return (
     <>
@@ -110,6 +120,17 @@ function UiTab(): JSX.Element {
       />
       <p class="note">镜头速度影响按键、屏幕边缘平移和滚轮缩放；触屏拖动和双指缩放始终跟手。</p>
       <Pick name="hpBars" label="血条" rows={HP_BARS} now={PREFS.hpBars} set={(v) => setPref('hpBars', v)} />
+      <Pick
+        name="palette"
+        label="色盲配色"
+        rows={PALETTE_MODES}
+        now={PREFS.palette}
+        set={(v) => {
+          setPref('palette', v);
+          applyPalette();
+        }}
+      />
+      <p class="note">改变小地图敌我点、血条、警报和物品品质的颜色，立即生效。</p>
       <Pick name="lootMin" label="掉落光柱" rows={LOOT} now={PREFS.lootMin} set={(v) => setPref('lootMin', v)} />
       <p class="note">低于所选品质的掉落不显示光柱（白、绿、蓝、紫、橙从低到高）。</p>
       {SWITCHES.map(([k, label, head]) => (

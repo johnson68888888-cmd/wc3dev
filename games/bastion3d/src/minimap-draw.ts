@@ -20,6 +20,7 @@ import {
   TERR_STEP,
   worldToMini,
 } from './minimap-logic.ts';
+import { pal } from './palette.ts';
 import { SOL } from './units.ts';
 import { fogOn, VN, vExplored, vVisible, zInSight } from './vision.ts';
 import { Z, ZSTATE } from './zombies.ts';
@@ -92,17 +93,17 @@ export function drawUnits(ctx: Ctx, scale: number): void {
     if (st === ZSTATE.dying || Z.type[i] === ZTYPE.boss || !zInSight(i)) continue;
     dot(st === ZSTATE.dormant ? dormant : awake, px(Z.x[i]), px(Z.z[i]), MM.zombieSize);
   }
-  fillPath(ctx, MM.zombie, awake);
-  fillPath(ctx, MM.dormant, dormant);
+  fillPath(ctx, pal().enemy, awake);
+  fillPath(ctx, pal().dormant, dormant);
   const soldiers = new Path2D();
   for (const u of SOL) if (u.alive) dot(soldiers, px(u.x), px(u.z), MM.soldierSize);
-  fillPath(ctx, MM.soldier, soldiers);
+  fillPath(ctx, pal().friend, soldiers);
   drawCamps(ctx, px);
   const b = bossIndex();
   if (b < 0 || Z.state[b] === ZSTATE.dying || !zInSight(b)) return;
   const boss = new Path2D();
   dot(boss, px(Z.x[b]), px(Z.z[b]), MM.bossSize);
-  fillPath(ctx, MM.boss, boss);
+  fillPath(ctx, pal().boss, boss);
 }
 
 /** Uncleared neutral camps as rings (one stroke), items on the ground as dots. */
@@ -145,7 +146,7 @@ export function drawFog(ctx: Ctx, scale: number): void {
 
 /** Under-attack pings (red) and the player's own (blue): rings growing from the spot, repeating while they live. */
 export function drawAlerts(ctx: Ctx, scale: number): void {
-  drawRings(ctx, scale, alertPings(G.time), MM.alert);
+  drawRings(ctx, scale, alertPings(G.time), pal().alert);
   drawRings(ctx, scale, pingList(G.time), MM.ping);
 }
 

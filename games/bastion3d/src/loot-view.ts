@@ -9,6 +9,7 @@ import { SET_DROP } from './data/sets.ts';
 import { LOOT_VIEW as V } from './data/view.ts';
 import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
+import { gradeColour, SET_GRADE } from './palette.ts';
 import { lootBeamShown, PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { GU } from './uniforms.ts';
@@ -55,8 +56,8 @@ const beamGeo = new THREE.CylinderGeometry(V.beamR, V.beamR, 1, 10, 1, true).tra
 const beams = colored(beamGeo, beamMat());
 const phases = new THREE.InstancedBufferAttribute(new Float32Array(V.max), 1);
 const gems = colored(new THREE.OctahedronGeometry(V.gem / 2), gemMat(phases));
-/** What the rows were last written for: count, last id, hover, beam filter, sums of x and z. */
-const SIG = { len: -1, last: 0, hover: 0, min: 0, x: 0, z: 0 };
+/** What the rows were last written for: count, last id, hover, beam filter, palette, sums of x and z. */
+const SIG = { len: -1, last: 0, hover: 0, min: 0, x: 0, z: 0, palette: '' };
 
 /** Per frame: one gem per item on the ground, one pillar per item whose quality has one; rows rewritten only when the
  *  drop set (count, last id, positions: items fly to the hero), the hover or the beam filter changed. */
@@ -77,6 +78,7 @@ export function lootView(): void {
     SIG.last === last &&
     SIG.hover === hover &&
     SIG.min === min &&
+    SIG.palette === PREFS.palette &&
     SIG.x === sx &&
     SIG.z === sz
   )
@@ -85,6 +87,7 @@ export function lootView(): void {
   SIG.last = last;
   SIG.hover = hover;
   SIG.min = min;
+  SIG.palette = PREFS.palette;
   SIG.x = sx;
   SIG.z = sz;
   let nb = 0;
@@ -92,7 +95,9 @@ export function lootView(): void {
   for (const d of drops) {
     if (ng >= V.max) break;
     const q = QUALITY[d.gear.q];
-    const c = d.gear.set ? SET_DROP.beam : q.beam;
+    const c = d.gear.set
+      ? gradeColour(PREFS.palette, SET_GRADE, SET_DROP.beam)
+      : gradeColour(PREFS.palette, d.gear.q, q.beam);
     const y = groundY(d.x, d.z);
     const k = d.id === LOOT_SHOW.hover ? V.hoverScale : 1;
     setInstance(gems, ng, d.x, y + V.gemY, d.z, 0, k);

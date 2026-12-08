@@ -5,6 +5,7 @@ import { BLD, placeBuilding } from './buildings.ts';
 import { PLAYER_PING } from './data/event-fx.ts';
 import { VISION } from './data/game.ts';
 import { DEFAULT_MAP } from './data/map.ts';
+import { PALETTES } from './data/palette.ts';
 import { MINIMAP as MM } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { newGame } from './game.ts';
@@ -178,13 +179,13 @@ function drawPerItem(ctx: CanvasRenderingContext2D, scale: number): void {
   }
   perItemZombies(ctx, px, false);
   perItemZombies(ctx, px, true);
-  ctx.fillStyle = MM.soldier;
+  ctx.fillStyle = PALETTES.off.friend;
   const s = MM.soldierSize;
   for (const u of SOL) if (u.alive) ctx.fillRect(px(u.x) - s / 2, px(u.z) - s / 2, s, s);
 }
 
 function perItemZombies(ctx: CanvasRenderingContext2D, px: (w: number) => number, dormant: boolean): void {
-  ctx.fillStyle = dormant ? MM.dormant : MM.zombie;
+  ctx.fillStyle = dormant ? PALETTES.off.dormant : PALETTES.off.enemy;
   const s = MM.zombieSize;
   for (let i = 0; i < Z.n; i++) {
     const st = Z.state[i];
@@ -272,7 +273,9 @@ describe('fog of war on the minimap', () => {
     expect(shown).toBeGreaterThan(0);
     expect(shown).toBeLessThan(Z.n);
     drawUnits(fakeCtx(), SIZE / N);
-    expect((painted.get(MM.zombie)?.length ?? 0) + (painted.get(MM.dormant)?.length ?? 0)).toBe(shown);
+    expect((painted.get(PALETTES.off.enemy)?.length ?? 0) + (painted.get(PALETTES.off.dormant)?.length ?? 0)).toBe(
+      shown,
+    );
   });
 
   it('covers every vision cell out of sight, in runs along rows', () => {
