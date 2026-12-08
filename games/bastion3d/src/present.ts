@@ -56,6 +56,7 @@ import {
   waveStartMsg,
   waveWarnMsg,
 } from './present-logic.ts';
+import { RANK_ON } from './present-rank.ts';
 import { runScore } from './run-stats.ts';
 import { setPieces } from './sets.ts';
 import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
@@ -71,7 +72,7 @@ let wallDust = 0;
 
 /** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
 const ON: OnEvent[] = [];
-for (const [k, fn] of GEAR_ON) ON[k] = fn;
+for (const [k, fn] of [...GEAR_ON, ...RANK_ON]) ON[k] = fn;
 ON[E.zombieWake] = (x, _y, z) => R() < EVENT_PICK.groan && groanAt(x, z);
 ON[E.zombieHit] = (x, y, z, v, type) => {
   play(hitFx(v, type, false), x, y, z);

@@ -11,6 +11,7 @@ import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import { fireProj } from './projectiles.ts';
 import { why } from './reason.ts';
 import { zNearestClear } from './shot-los.ts';
+import { rankSync } from './soldier-rank.ts';
 import { uOrder } from './unit-orders.ts';
 import { SOL, type Soldier, UNIT_KEYS, uSpawn } from './units.ts';
 
@@ -50,6 +51,7 @@ export function garrisonRelease(b: Building): void {
     const s = uSpawn(UNIT_KEYS[b.garU[i] as number] as UnitKey, x, zz);
     s.hp = b.garHp[i] as number;
     s.kills = b.garKills[i] as number;
+    rankSync(s);
   }
   b.garN = 0;
 }

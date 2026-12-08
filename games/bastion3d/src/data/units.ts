@@ -227,3 +227,12 @@ export const GARRISON = {
   out: 0.8,
   spread: 0.9,
 } as const satisfies Record<string, number>;
+/** Soldier ranks (soldier-rank.ts): reaching `kills` zombies killed promotes a soldier one step; each step adds its
+ *  bonuses to the ones before. dmg / hp are shares of the base; crit is added odds (RANK_CRIT_MUL where a kind has no
+ *  critMul). */
+export const RANKS = [
+  { name: '老兵', kills: 10, dmg: 0.1, hp: 0.1, crit: 0.02 },
+  { name: '精锐', kills: 30, dmg: 0.1, hp: 0.1, crit: 0.03 },
+  { name: '英雄之师', kills: 60, dmg: 0.15, hp: 0.15, crit: 0.05 },
+] as const satisfies readonly { name: string; kills: number; dmg: number; hp: number; crit: number }[];
+export const RANK_CRIT_MUL = 2;

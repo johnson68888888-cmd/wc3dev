@@ -116,6 +116,8 @@ export const E = {
   treeIgnited: 57,
   /** x, z = the noise, v = sleepers it alarmed, id = camp index in G.camps: gunfire woke a camp's guards */
   noiseWake: 58,
+  /** x, z = the soldier, v = its new rank (1-based, data/units.ts RANKS), id = its soldier id */
+  promoted: 59,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */
