@@ -8,6 +8,8 @@ export interface Prefs {
   critText: boolean;
   /** Pointer lock on a battlefield press (Esc lets go), so edge panning works in a window. */
   lockMouse: boolean;
+  /** Camera shake on slams, ruins and big skills (off: the camera never shakes). */
+  shake: boolean;
   /** Graphics preset (data/settings.ts GFX). */
   gfx: GfxKey;
   hpBars: HpBarKey;
@@ -25,6 +27,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   critText: true,
   // scripted browsers (Playwright) start unlocked, so their absolute mouse clicks land where they aim
   lockMouse: !globalThis.navigator?.webdriver,
+  shake: true,
   gfx: 'auto',
   hpBars: 'hurt',
   lootMin: 0,
@@ -60,6 +63,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   dmgText: isBool,
   critText: isBool,
   lockMouse: isBool,
+  shake: isBool,
   gfx: oneOf(GFX),
   hpBars: oneOf(HP_BARS),
   lootMin: intIn(0, QUALITY.length - 1),

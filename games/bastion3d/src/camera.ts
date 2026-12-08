@@ -41,7 +41,7 @@ export function lockUpdate(): void {
 const _off = new THREE.Vector3();
 const shake = createShake(SHAKE.decay, SHAKE.freq, SHAKE.scale);
 export function camShake(a: number): void {
-  if (!REDUCED) shake.add(a);
+  if (!REDUCED && PREFS.shake) shake.add(a);
 }
 export function camFocus(x: number, z: number): void {
   CAM.tx = x;
