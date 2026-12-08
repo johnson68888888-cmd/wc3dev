@@ -7,8 +7,10 @@ import { DIFFICULTIES, WAVE_DEF, WAVES } from './data/game.ts';
 import { DEFAULT_MAP } from './data/map.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
+import { fDist } from './flow.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
+import { cellIdx } from './grid.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
@@ -209,4 +211,17 @@ test('a seeded night: queue draining keeps the state hash after 400 steps', () =
   command({ t: 'callWave' });
   for (let s = 0; s < 400; s++) simStep(1 / SIM_HZ);
   expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 554, '855b836b']);
+});
+
+test('no sleeper starts on a cell the flow field cannot reach (it would never wake or move)', () => {
+  const maps = [
+    { seed: 8, size: 'large', water: 'sea', relief: 'highland' },
+    { seed: 4, size: 'medium', water: 'lakes', relief: 'highland' },
+  ] as const;
+  for (const m of maps) {
+    newGame(1, 1, { ...DEFAULT_MAP, ...m });
+    let stuck = 0;
+    for (let i = 0; i < Z.n; i++) if (fDist[cellIdx(Z.x[i], Z.z[i])] === Number.POSITIVE_INFINITY) stuck++;
+    expect(stuck, `${m.size} ${m.water} ${m.relief} seed ${m.seed}`).toBe(0);
+  }
 });

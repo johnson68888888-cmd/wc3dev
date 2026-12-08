@@ -13,7 +13,7 @@ import { SHADE, ZRANK, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G, ruleOn } from './game-state.ts';
-import { blockedAt, CELL, cellX, cellZ, gBlock, gWide, HALF, MAP, N, NN } from './grid.ts';
+import { blockedAt, CELL, cellIdx, cellX, cellZ, gBlock, gWide, HALF, MAP, N, NN } from './grid.ts';
 import { queueElites } from './night.ts';
 import { SR } from './sim-rng.ts';
 import { inSideBand } from './wide-paths.ts';
@@ -109,7 +109,7 @@ function spawnGroup(r: () => number, x: number, z: number): number {
     const rr = Math.sqrt(r()) * DORMANT.radius;
     const px = x + Math.cos(a) * rr;
     const pz = z + Math.sin(a) * rr;
-    if (blockedAt(px, pz)) continue;
+    if (blockedAt(px, pz) || fDist[cellIdx(px, pz)] === Number.POSITIVE_INFINITY) continue;
     const type =
       d > DORMANT.fatFrom && r() < DORMANT.fatChance
         ? ZTYPE.fat
