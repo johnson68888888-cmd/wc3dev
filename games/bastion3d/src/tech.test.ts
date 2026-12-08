@@ -1,0 +1,67 @@
+// Tech requirements: a missing building blocks build / train / upgrade with its name; finishing it unblocks.
+import { expect, test } from 'vitest';
+import { bDestroy, placeBuilding } from './buildings.ts';
+import { command } from './commands.ts';
+import { BDEF, UPG } from './data/buildings.ts';
+import { UDEF } from './data/units.ts';
+import { G } from './game-state.ts';
+import { needLine } from './hud/describe.ts';
+import { reqMissing } from './tech.ts';
+import { findSpot, freshGame, runSim } from './test-fixtures.ts';
+
+const need = (k: keyof typeof BDEF): string => `需要${BDEF[k].name}`;
+
+test('reqMissing: empty without requires, names the first missing building otherwise', () => {
+  freshGame();
+  expect(reqMissing(BDEF.house)).toBe('');
+  expect(reqMissing(BDEF.ballista)).toBe(need('barracks'));
+  expect(reqMissing({ requires: ['barracks', 'altar'] })).toBe(need('barracks'));
+});
+
+test('build: a missing requirement blocks the command until the building is finished', () => {
+  freshGame();
+  G.gold = G.wood = 9999;
+  const at = findSpot('ballista');
+  expect(command({ t: 'build', key: 'ballista', x: at[0], z: at[1] })).toBe(need('barracks'));
+  const br = placeBuilding('barracks', ...findSpot('barracks'));
+  expect(command({ t: 'build', key: 'ballista', x: at[0], z: at[1] })).toBe(need('barracks'));
+  expect(runSim(BDEF.barracks.bt + 1, () => br.done)).toBe(true);
+  const at2 = findSpot('ballista');
+  expect(command({ t: 'build', key: 'ballista', x: at2[0], z: at2[1] })).toBe('');
+  bDestroy(br);
+  expect(reqMissing(BDEF.ballista)).toBe(need('barracks'));
+});
+
+test('train: a unit whose requirement is missing is refused, then trains', () => {
+  freshGame();
+  G.gold = G.wood = 9999;
+  const br = placeBuilding('barracks', ...findSpot('barracks'), true);
+  expect(UDEF.sniper.requires).toEqual(['tower']);
+  expect(command({ t: 'train', id: br.id, unit: 'sniper' })).toBe(need('tower'));
+  expect(br.queue.length).toBe(0);
+  expect(command({ t: 'train', id: br.id, unit: 'ranger' })).toBe('');
+  placeBuilding('tower', ...findSpot('tower'), true);
+  expect(command({ t: 'train', id: br.id, unit: 'sniper' })).toBe('');
+});
+
+test('upgrade: a level whose requirement is missing is refused, then upgrades', () => {
+  freshGame();
+  G.gold = G.wood = 9999;
+  const tw = placeBuilding('tower', ...findSpot('tower'), true);
+  expect(command({ t: 'upgrade', id: tw.id })).toBe('');
+  expect(UPG.tower?.[1].requires).toEqual(['barracks']);
+  expect(command({ t: 'upgrade', id: tw.id })).toBe(need('barracks'));
+  expect(tw.lv).toBe(2);
+  placeBuilding('barracks', ...findSpot('barracks'), true);
+  expect(command({ t: 'upgrade', id: tw.id })).toBe('');
+  expect(tw.lv).toBe(3);
+});
+
+test('describe: the red requires line shows while missing and disappears once met', () => {
+  freshGame();
+  expect(needLine(BDEF.ballista)).toBe(need('barracks'));
+  expect(needLine(UDEF.sniper)).toBe(need('tower'));
+  expect(needLine(BDEF.house)).toBe('');
+  placeBuilding('barracks', ...findSpot('barracks'), true);
+  expect(needLine(BDEF.ballista)).toBe('');
+});

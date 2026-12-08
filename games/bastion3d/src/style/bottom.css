@@ -180,6 +180,9 @@ body:not(.touch) .keys-touch {
 #tip .hk {
   color: var(--gold);
 }
+#tip .need {
+  color: var(--blood);
+}
 #tip .cost {
   font-family: var(--f-mono);
   color: var(--bone-dim);

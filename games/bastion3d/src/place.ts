@@ -4,7 +4,7 @@ import { V3 } from '@wc3dev/procgeo';
 import { PlacementGhost } from '@wc3dev/rts';
 import * as THREE from 'three/webgpu';
 import { modelFor } from './building-models.ts';
-import { BLD, type Footprint, footprint, placeCheck, sawPreview } from './buildings.ts';
+import { BLD, type Footprint, footprint, sawPreview } from './buildings.ts';
 import { groundAt, input } from './camera.ts';
 import { command } from './commands.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
@@ -29,6 +29,7 @@ import {
 } from './place-logic.ts';
 import { scene } from './render.ts';
 import { mainBuilding, selPrune } from './selection.ts';
+import { buildCheck } from './tech.ts';
 import { Snd } from './sound.ts';
 import { GU } from './uniforms.ts';
 import { SOL } from './units.ts';
@@ -106,7 +107,7 @@ function addFootprint(def: BuildingDef, x: number, z: number): void {
 // the building being previewed, for the per-footprint callbacks below (module-level so the frame allocates no closures)
 let current: BuildingDef = BDEF.house;
 const emitFootprint = (x: number, z: number): void => addFootprint(current, x, z);
-const checkFootprint = (fp: PlaceFootprint): string => placeCheck(current, fp, true);
+const checkFootprint = (fp: PlaceFootprint): string => buildCheck(current, fp, true);
 const ghostFootprint = (fp: PlaceFootprint, i: number): void => ghostAt(current, current.key, fp, i);
 /** place.fps = footprints under the cursor, or along the drag (walls: a line, others: a row); reuses pooled objects. */
 function placeCells(def: BuildingDef): void {

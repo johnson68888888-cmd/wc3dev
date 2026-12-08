@@ -45,6 +45,7 @@ test('demolish, rally, upgrade: only where they apply', () => {
   expect(refused({ t: 'demolish', id: cc })).toBe('无法拆除');
   const tw = placeBuilding('tower', ...findSpot('tower'), true);
   expect(refused({ t: 'rally', id: tw.id, x: 5, z: 5 })).toBe('无法设置集结点');
+  placeBuilding('barracks', ...findSpot('barracks'), true);
   command({ t: 'upgrade', id: tw.id });
   command({ t: 'upgrade', id: tw.id });
   expect(refused({ t: 'upgrade', id: tw.id })).toBe('无法升级');
@@ -79,6 +80,7 @@ test('order, repair, call wave: nothing to act on', () => {
 test('cancelTrain: refunds the exact cost, pop is freed, the new head starts its clock', () => {
   freshGame();
   const br = placeBuilding('barracks', ...findSpot('barracks'), true);
+  placeBuilding('tower', ...findSpot('tower'), true);
   const [a, b] = BDEF.barracks.trains;
   G.popCap = 99;
   G.gold = 1000;

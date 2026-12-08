@@ -10,6 +10,7 @@ import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { heroSpawned, heroUnit } from './hero.ts';
 import { SR } from './sim-rng.ts';
+import { reqMissing } from './tech.ts';
 import { popUsed, UNIT_KEYS, uGo, uSpawn } from './units.ts';
 
 /** The hero was summoned and is dead now: the altar revives it. */
@@ -31,6 +32,8 @@ function heroTaken(def: UnitDef): boolean {
 export function trainCheck(b: Building | undefined, key: string): string {
   const def: UnitDef | undefined = UDEF[key as UnitKey];
   if (!def || !b?.alive || !b.done || !b.def.trains?.includes(def.key)) return '无法训练';
+  const need = reqMissing(def);
+  if (need) return need;
   if (b.queue.length >= BLD_RULES.queue) return '队列已满';
   if (def.hero && heroTaken(def)) return '英雄只能有一位';
   const c = trainCost(def);
