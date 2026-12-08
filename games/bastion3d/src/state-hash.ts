@@ -24,6 +24,7 @@ const Z_COLS = [
   'wakeT',
   'stun',
   'slow',
+  'jam',
   'camp',
   'rank',
 ] as const;

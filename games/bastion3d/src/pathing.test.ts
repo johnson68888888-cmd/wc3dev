@@ -1,11 +1,11 @@
-// Path rules: walkers reach the camp, detour through gaps, break walls; soldier paths cross the map or stop short.
+// Path rules: walkers reach the camp, detour through gaps, break walls, fat zombies squeeze through tree gaps;
 
 import { expect, test } from 'vitest';
 import { ANIM } from './anim-mode.ts';
 import { BLD } from './buildings.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { astar, computeFlow, fDist, fNext } from './flow.ts';
-import { CELL, cellIdx, gBld, gBlock } from './grid.ts';
+import { CELL, cellIdx, gBld, gBlock, HALF, N } from './grid.ts';
 import { freeNear, freshGame, runSim, wallRing } from './test-fixtures.ts';
 import { Z, ZSTATE, zSpawn } from './zombies.ts';
 
@@ -58,4 +58,17 @@ test('an order past a closed wall ring ends at the nearest cell inside it', () =
   const path = astar(...freeNear(3, 0), 10, 0.5);
   expect(path?.at(-1)).toEqual([6.5, 0.5]);
   expect(astar(...freeNear(3, 0), 40, 0.5)).toBeNull();
+});
+
+test('a fat zombie facing a one-cell gap between trees squeezes through instead of wedging for good', () => {
+  freshGame(true);
+  const gx = HALF - 25;
+  for (let iz = HALF - 22; iz <= HALF + 22; iz++)
+    for (let ix = gx - 10; ix <= gx + 8; ix++) {
+      const wall = ix === gx && iz !== HALF && Math.abs(iz - HALF) <= 20;
+      gBlock[iz * N + ix] = wall ? CELL.tree : CELL.free;
+    }
+  computeFlow();
+  zSpawn(ZTYPE.fat, gx - HALF - 5, 0.5, true);
+  expect(runSim(40, () => Z.x[0] > gx - HALF + 3)).toBe(true);
 });

@@ -58,6 +58,8 @@ const Z_COLS = {
   /** s left stunned (stands still) / slowed (data/skills.ts flare) by the hero's skills */
   stun: F,
   slow: F,
+  /** s this zombie has been walking into blocked ground on an axis; past ZOMBIE.squeezeAfter it squeezes through */
+  jam: F,
   /** neutral camp guard: camp index + 1 (0: none); rank: data/zombies.ts ZRANK (also indexes data/night.ts ELITE) */
   camp: U8,
   rank: U8,
@@ -105,6 +107,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.tgt[i] = -1;
   Z.think[i] = SR.zombies() * ZOMBIE.firstThink;
   Z.wakeT[i] = 0;
+  Z.jam[i] = 0;
   Z.hitT[i] = -99;
   Z.wave[i] = wave;
   Z.stun[i] = 0;
