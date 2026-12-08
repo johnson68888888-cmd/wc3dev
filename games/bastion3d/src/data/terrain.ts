@@ -155,7 +155,9 @@ export const SITE = {
 /** Water surface at `y` m: `shallow` to `deep` colour as the depth goes 0 → `deepAt` m, opacity `alpha[0]` → `alpha[1]`
  *  by `clearAt` m, a light rim within `foamAt` m of the shore; ripples of `ripple` slope at spatial frequencies
  *  `rippleK` (per m) moving at `rippleRate` (rad / s), each gone `rippleFar` / k m from the eye (no shimmer far off);
- *  roughness `rough`. */
+ *  roughness `rough`. Wind (uWindAmp 0..1) scales every ripple's slope by 1 + `windGain` × amp and its travel rate by
+ *  1 + `windRate` × amp, and fades in one short steep chop wave (`chop` slope, `chopK` per m, at the fastest
+ *  ripple rate) with amp alone. */
 export const WATER_LOOK = {
   y: -0.3,
   shallow: [0.05, 0.11, 0.1],
@@ -169,5 +171,9 @@ export const WATER_LOOK = {
   rippleK: [0.9, 1.7, 2.9],
   rippleRate: [1.1, 1.6, 2.3],
   rippleFar: 60,
+  windGain: 1.5,
+  windRate: 0.8,
+  chopK: 5.2,
+  chop: 0.14,
   rough: 0.07,
 } as const;
