@@ -25,10 +25,20 @@ export interface LegacyRec {
   /** achievements unlocked (data/achievements.ts ids) */
   ach: string[];
 }
-const VERSION = 1;
+/** The record's current shape version. */
+export const LEGACY_VERSION = 1;
 const KEY = 'legacy';
-const store = createSaveSlots<LegacyRec>('bastion3d-legacy', VERSION);
-const fresh = (): LegacyRec => ({ v: VERSION, shards: 0, vault: [], tree: {}, trial: 0, codex: [], paid: [], ach: [] });
+const store = createSaveSlots<LegacyRec>('bastion3d-legacy', LEGACY_VERSION);
+const fresh = (): LegacyRec => ({
+  v: LEGACY_VERSION,
+  shards: 0,
+  vault: [],
+  tree: {},
+  trial: 0,
+  codex: [],
+  paid: [],
+  ach: [],
+});
 
 /** The record as last read or written. */
 export const legacy = signal<LegacyRec>(fresh());
