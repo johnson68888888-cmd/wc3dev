@@ -199,3 +199,94 @@ it('skips the cull and LOD pass while eye, lod and frustum are unchanged', () =>
   expect(calls).toBe(12);
   expect(meshes(c).map((x) => x.visible)).toEqual([true, false, false, true, false, true]);
 });
+
+interface CellView {
+  box: Box3;
+  x: number;
+  z: number;
+  hx: number;
+  hz: number;
+  meshes: InstancedMesh[][];
+}
+
+/** Random matrices with the pre-W-136 string-key grouping as the reference. */
+function randomScene(n: number, size: number): { m: Matrix4[]; variants: number[]; ref: number[][] } {
+  let s = 12345;
+  const rnd = (): number => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  const m: Matrix4[] = [];
+  const variants: number[] = [];
+  for (let i = 0; i < n; i++) {
+    m.push(new Matrix4().makeTranslation((rnd() - 0.5) * 400, rnd() * 3, (rnd() - 0.5) * 400));
+    variants.push(Math.floor(rnd() * 2));
+  }
+  const key = (i: number): string => `${Math.floor(m[i].elements[12] / size)},${Math.floor(m[i].elements[14] / size)}`;
+  const ref = Object.values(Object.groupBy(m.keys(), key)) as number[][];
+  return { m, variants, ref };
+}
+
+it('builds the same cells, boxes and mesh counts as the string-key grouping (5000 random matrices)', () => {
+  const { m, variants, ref } = randomScene(5000, 20);
+  const lv = [
+    {
+      parts: [
+        { geo, mat, variant: 0 },
+        { geo, mat, variant: 1 },
+      ],
+      until: 30,
+    },
+    { parts: [{ geo, mat }], until: Number.POSITIVE_INFINITY },
+  ];
+  const attr = new Float32Array(m.length * 2).map((_, i) => i);
+  const c = new InstanceCells(lv, m, null, { size: 20, variants, attributes: { w: { size: 2, data: attr } } });
+  const cells = (c as unknown as { cells: CellView[] }).cells;
+  expect(c.count).toBe(ref.length);
+  const unit = new Box3(new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5));
+  ref.forEach((ids, ci) => {
+    const cell = cells[ci];
+    expect(cell.box).toEqual(instancesBox(unit, ids, m));
+    const xs = ids.map((id) => m[id].elements[12]);
+    const zs = ids.map((id) => m[id].elements[14]);
+    expect([cell.x, cell.z, cell.hx, cell.hz]).toEqual([
+      (Math.min(...xs) + Math.max(...xs)) / 2,
+      (Math.min(...zs) + Math.max(...zs)) / 2,
+      (Math.max(...xs) - Math.min(...xs)) / 2,
+      (Math.max(...zs) - Math.min(...zs)) / 2,
+    ]);
+    const v0 = ids.filter((id) => variants[id] === 0).length;
+    const v1 = ids.length - v0;
+    const counts = cell.meshes.map((ms) => ms.map((x) => x.instanceMatrix.count));
+    expect(counts[0]).toEqual([v0, v1].filter((n) => n > 0));
+    expect(counts[1]).toEqual([ids.length]);
+    // matrices follow instance order
+    const last = cell.meshes[1][0];
+    expect(last.instanceMatrix.array[12]).toBe(Math.fround(m[ids[0]].elements[12]));
+    expect(last.geometry.getAttribute('w').array[0]).toBe(ids[0] * 2);
+  });
+});
+
+it('builds 60 000 instances within the load budget', () => {
+  const n = 60_000;
+  let s = 7;
+  const m: Matrix4[] = [];
+  for (let i = 0; i < n; i++) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    const a = s / 4294967296;
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    m.push(at((a - 0.5) * 600, (s / 4294967296 - 0.5) * 600));
+  }
+  const runs: number[] = [];
+  for (let r = 0; r < 3; r++) {
+    const t = performance.now();
+    const c = new InstanceCells(levels, m, null, { size: 16 });
+    runs.push(performance.now() - t);
+    c.dispose();
+  }
+  runs.sort((a, b) => a - b);
+  console.log(
+    `InstanceCells 60k build: median ${runs[1].toFixed(1)} ms (runs ${runs.map((x) => x.toFixed(1)).join(', ')})`,
+  );
+  expect(runs[1]).toBeLessThan(1500);
+});
