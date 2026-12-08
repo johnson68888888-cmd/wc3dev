@@ -12,13 +12,14 @@ import { why } from './reason.ts';
 import { loadGame, saveGame } from './save.ts';
 import { garrisoned, STEP_ALLOC_BUDGET, siegeStep } from './siege-fixture.ts';
 import { stateHash } from './state-hash.ts';
-import { dummy, freeNear, freeNearFp, freshGame, runSim, withHero } from './test-fixtures.ts';
+import { dummy, freeNear, freeNearFp, freshGame, openGround, runSim, withHero } from './test-fixtures.ts';
 import { popUsed, SOL, type Soldier, uSpawn } from './units.ts';
 
 /** A finished tower at a free spot near (12, 0) and `n` rangers standing a few metres from it. */
 function towerWith(n: number): { b: Building; list: Soldier[] } {
   freshGame(true);
   const [x, z] = freeNearFp('tower', 12, 0);
+  openGround(x, z, (BDEF.tower.range ?? 0) + GARRISON.range * 1.5 + 3);
   const b = placeBuilding('tower', x, z, true);
   const list: Soldier[] = [];
   for (let i = 0; i < n; i++) list.push(uSpawn('ranger', ...freeNear(x - 4 + i, z + 4)));

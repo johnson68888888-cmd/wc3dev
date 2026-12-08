@@ -10,7 +10,7 @@ import { EV } from './events.ts';
 import { computeFlow, nearestFree } from './flow.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
-import { CELL, cellIdx, cellX, cellZ, gBlock, HALF, N } from './grid.ts';
+import { CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, N } from './grid.ts';
 import { heroUnit } from './hero.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { SOL, type Soldier } from './units.ts';
@@ -135,4 +135,18 @@ export function dummy(x: number, z: number, type: ZType = ZTYPE.fat): number {
   Z.hp[i] = Z.mhp[i] = 1e6;
   zIndex();
   return i;
+}
+
+/** Frees the map (no trees, buildings or cliffs) within r m of (x, z), so sight is a plain disc there. */
+export function openGround(x: number, z: number, r: number): void {
+  for (let dz = -r; dz <= r; dz++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const ix = Math.floor(x + dx + HALF);
+      const iz = Math.floor(z + dz + HALF);
+      if (ix < 0 || iz < 0 || ix >= N || iz >= N) continue;
+      const c = iz * N + ix;
+      if (gBlock[c] !== CELL.water) gBlock[c] = CELL.free;
+      gLevel[c] = 0;
+    }
+  }
 }

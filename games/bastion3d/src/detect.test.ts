@@ -10,10 +10,11 @@ import { bLit, detectUpdate, isDetected } from './detect.ts';
 import { DET } from './detect-state.ts';
 import type { ZombieId } from './ids.ts';
 import { loadGame, saveGame } from './save.ts';
-import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
+import { freeNearFp, freshGame, openGround, runSim } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
 import { shadeRoll } from './waves.ts';
-import { Z, ZSTATE, zIndex, zNearest, zSpawn } from './zombies.ts';
+import { zNearest } from './z-nearest.ts';
+import { Z, ZSTATE, zIndex, zSpawn } from './zombies.ts';
 
 const TOWER = BDEF.tower;
 const DETECT = TOWER.detect ?? 0;
@@ -23,6 +24,7 @@ const RANGE = TOWER.range;
 function towerAt(): { x: number; z: number } {
   freshGame(true);
   const [x, z] = freeNearFp('tower', 45, 0);
+  openGround(x, z, RANGE + 3);
   placeBuilding('tower', x, z, true);
   detectUpdate();
   return { x, z };

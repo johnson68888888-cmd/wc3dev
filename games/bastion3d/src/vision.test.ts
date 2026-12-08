@@ -13,7 +13,7 @@ import { G, sight } from './game-state.ts';
 import { CELL, gBlock, gLevel, HALF, N } from './grid.ts';
 import { loadGame, saveGame } from './save.ts';
 import { SIM_HZ } from './sim.ts';
-import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
+import { freeNearFp, freshGame, openGround, runSim } from './test-fixtures.ts';
 import { SOL, uSpawn } from './units.ts';
 import {
   explored,
@@ -32,20 +32,6 @@ import { Z, ZSTATE, zSpawn } from './zombies.ts';
 const C = VISION.cell;
 /** World x / z of vision cell column (or row) k's centre. */
 const centre = (k: number): number => (k + 0.5) * C - HALF;
-/** Frees the map (no trees, buildings or cliffs) within r m of (x, z), so sight is a plain disc there. */
-function openGround(x: number, z: number, r: number): void {
-  for (let dz = -r; dz <= r; dz++) {
-    for (let dx = -r; dx <= r; dx++) {
-      const ix = Math.floor(x + dx + HALF);
-      const iz = Math.floor(z + dz + HALF);
-      if (ix < 0 || iz < 0 || ix >= N || iz >= N) continue;
-      const c = iz * N + ix;
-      if (gBlock[c] !== CELL.water) gBlock[c] = CELL.free;
-      gLevel[c] = 0;
-    }
-  }
-}
-
 /** A ranger alone on a vision cell centre far east of the camp, on open ground; returns its column. */
 function loneRanger(): number {
   freshGame(true);

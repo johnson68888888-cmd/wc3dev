@@ -20,26 +20,15 @@ import { cleave } from './iron-skills.ts';
 import { auraShot } from './legend.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { setPieces } from './sets.ts';
-import { zShotClear, zNearestClear } from './shot-los.ts';
+import { zNearestClear, zShotClear } from './shot-los.ts';
 import { soldierSpeed } from './slope-speed.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { dyingStep } from './soldier-infection.ts';
 import { trainStep } from './train.ts';
 import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
-import {
-  MAX_RAD,
-  Z,
-  ZSTATE,
-  zDodges,
-  zGather,
-  zHitD2,
-  zHits,
-  zId,
-  zNearest,
-  zNearestExcept,
-  zRowOf,
-} from './zombies.ts';
+import { zNearest, zNearestExcept } from './z-nearest.ts';
+import { MAX_RAD, Z, ZSTATE, zDodges, zGather, zHitD2, zHits, zId, zRowOf } from './zombies.ts';
 
 // module constant for the per-zombie loops (docs/rules/performance.md)
 const { dying: DYING } = ZSTATE;

@@ -1,7 +1,8 @@
 // Shot line of sight: towers, ballistas, garrisons and soldiers only pick targets they have a clear line to
 // (vision.ts clearLine), so a zombie behind cliffs, trees or a foreign building is skipped for the next candidate.
 import { clearLine } from './vision.ts';
-import { Z, zNearestWhere } from './zombies.ts';
+import { zNearestExcept } from './z-nearest.ts';
+import { Z } from './zombies.ts';
 
 // scratch for the filter below: one module-level function instead of a closure per scan (hot path)
 let ox = 0;
@@ -14,7 +15,7 @@ export function zNearestClear(x: number, z: number, range: number, skip: number,
   ox = x;
   oz = z;
   oOwn = own;
-  return zNearestWhere(x, z, range, skip, clearTo);
+  return zNearestExcept(x, z, range, skip, clearTo);
 }
 
 /** A shooter at (x, z) has a clear line to zombie row i. */
