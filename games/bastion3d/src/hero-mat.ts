@@ -1,6 +1,6 @@
-// Hero material (TSL): posed by heroPose, the shared surface look (surface-look.ts) per hero class (hero-look.ts), and
+// Hero material (TSL): posed per hero, the shared surface look (surface-look.ts) per hero class (hero-look.ts), and
 // ember runes / eyes whose glow the cast view drives (`heroGlowU`).
-import { crowdPosition, FIG_PIV } from '@wc3dev/figure';
+import { type CrowdAnim, crowdPosition, FIG_PIV, type PoseAngles } from '@wc3dev/figure';
 import { bumpNormal, opaque, uRgb } from '@wc3dev/render';
 import { abs, attribute, dot, positionGeometry, positionViewDirection, pow, sin, uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
@@ -22,10 +22,11 @@ const LOOK = {
   rim: [0.05, 0.065, 0.11],
 } as const;
 
-/** The hero's crowd material: one instance, its own program (pose, classes and glow differ from the soldiers'). */
-export function heroMat(): THREE.MeshStandardNodeMaterial {
+/** A hero's crowd material, posed by `pose` (守夜人 heroPose, 铸铁守卫 guardPose): one instance, its own program
+ *  (pose, classes and glow differ from the soldiers'). */
+export function heroMat(pose: (A: PoseAngles, anim: CrowdAnim) => void = heroPose): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
-  m.positionNode = crowdPosition(FIG_PIV, heroPose);
+  m.positionNode = crowdPosition(FIG_PIV, pose);
   const S = surfaces(HSKIN);
   const tint = attribute<'vec4'>('aTint', 'vec4').rgb;
   m.colorNode = opaque(tint.mul(surfShade(S)));

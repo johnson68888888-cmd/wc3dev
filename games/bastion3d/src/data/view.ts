@@ -53,13 +53,16 @@ export const UNIT_VIEW = {
   /** order marker: a ring of radius `size` m closing to `end` × size over `life` s; move / attack colours */
   marker: { size: 1.1, end: 0.3, life: 0.6, y: 0.08, move: [0.5, 2.2, 0.45], attack: [2.4, 0.45, 0.3] },
 } as const;
-/** Hero (守夜人) drawing: per cast, the shot leaves `release` s into the pose (its effects wait for it) and the
+/** Hero drawing (守夜人, 铸铁守卫): per cast, the shot leaves `release` s into the pose (its effects wait for it) and the
  * pose ends after `dur` s. Glow of runes, lantern and bolt: `idle` at rest, `peak` at a release, fading `fade`/s. */
 export const HERO_VIEW = {
   cast: {
     pierce: { release: 0.22, dur: 0.95 },
     flare: { release: 0.2, dur: 0.9 },
     dawn: { release: 0.32, dur: 1.4 },
+    stomp: { release: 0.42, dur: 1.05 },
+    bulwark: { release: 0.25, dur: 0.9 },
+    unbowed: { release: 0.35, dur: 1.3 },
   },
   glow: { idle: 0.35, peak: 3, fade: 2.5 },
 } as const;

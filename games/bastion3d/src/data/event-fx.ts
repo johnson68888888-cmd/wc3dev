@@ -105,6 +105,18 @@ export const EVENT_FX = {
   /** shock ring × the burst radius */
   forge: { sparks: [0.8, 14, 3], thump: 0.15 },
   forgeUp: { sparks: [1, 30, 5], flash: [1.2, 25], thump: 0.25 },
+  /** iron guard: shock ring × the stomp radius; cleave's × the cleave radius */
+  stompCast: {
+    shock: [1, true],
+    dust: [24, 2.5, 1, 1.2],
+    debris: [6, 4, 0.12],
+    thump: 0.45,
+    shake: 0.25,
+    seenR: 6,
+  },
+  bulwarkCast: { flash: [1.2, 30], sparks: [1.2, 18, 3], thump: 0.3 },
+  unbowedCast: { flash: [2, 45], sparks: [2.2, 36, 4], shock: [2, true], sound: 'horn', shake: 0.15, seenR: 6 },
+  cleaveHit: { sparks: [0.8, 8, 3], dust: [4, 1, 0.5], shock: [1, false] },
   corpseBurst: { blood: [0.6, 22, 4], dust: [6, 1.8, 0.7], shock: [1, true], flash: [0.6, 20], thump: 0.3 },
 } as const satisfies Record<string, FxRecipe>;
 

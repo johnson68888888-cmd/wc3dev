@@ -1,4 +1,4 @@
-// Hero (守夜人) look: surface classes (aSkin) shared by the model and its material, and the palette.
+// Hero looks (守夜人, 铸铁守卫): surface classes (aSkin) shared by the model and its material, and the palette.
 import type { Rgb } from '@wc3dev/procgeo';
 
 /** aSkin surface classes read by the hero material (hero-mat.ts). */
@@ -17,4 +17,15 @@ export const HCOL = {
   hair: [0.09, 0.06, 0.04],
   wood: [0.2, 0.11, 0.05],
   ember: [1, 0.55, 0.18],
+} as const satisfies Record<string, Rgb>;
+
+/** Iron guard (铸铁守卫) palette: blackened cast iron, bronze trim, a dark blue surcoat, ember-hot seams. */
+export const GCOL = {
+  iron: [0.11, 0.11, 0.12],
+  ironHi: [0.2, 0.2, 0.215],
+  bronze: [0.42, 0.25, 0.09],
+  coat: [0.035, 0.05, 0.1],
+  mail: [0.15, 0.15, 0.16],
+  leather: [0.1, 0.06, 0.035],
+  wood: [0.17, 0.1, 0.05],
 } as const satisfies Record<string, Rgb>;

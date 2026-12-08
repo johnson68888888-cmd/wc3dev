@@ -1,4 +1,5 @@
-// Hero skill fx geometry and additive TSL materials: pierce streak, meteor, burning ground, dawn pillar, sun disc.
+// Hero skill fx geometry and additive TSL materials: pierce streak, meteor, burning ground, dawn pillar, sun disc,
+// the iron guard's ward dome and golden aura.
 import { type FxIn, fbm, snoise, sstep, uRgb, voronoiEdge } from '@wc3dev/render';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
@@ -18,7 +19,7 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { DAWN_FX, FLARE_FX, PIERCE_FX } from './data/skill-fx.ts';
+import { DAWN_FX, FLARE_FX, GUARD_FX, PIERCE_FX } from './data/skill-fx.ts';
 import { SKILL } from './data/skills.ts';
 import { GU } from './uniforms.ts';
 
@@ -163,3 +164,45 @@ export function sunMat({ t }: FxIn): THREE.MeshBasicNodeMaterial {
 }
 /** 1 within ±w of radius c, soft edges. */
 const band = (r: F, c: number, w: number): F => sstep(w * 2, w, abs(r.sub(c)));
+
+/** Upper unit hemisphere (the ward dome). */
+export const domeGeo = (): THREE.BufferGeometry => new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+
+/** 盾墙 ward: bright where the dome is seen edge-on, bands rising up it; k (0..1) fades it in and out. */
+export function wardMat(k: F): THREE.MeshBasicNodeMaterial {
+  const W = GUARD_FX.ward;
+  const rim = pow(float(1).sub(abs(normalView.z)), 2.5);
+  const bands = pow(
+    sin(positionGeometry.y.mul(W.bands).sub(GU.uTime.mul(3)))
+      .mul(0.5)
+      .add(0.5),
+    6,
+  );
+  const top = smoothstep(1, 0.6, positionGeometry.y);
+  return additive(uRgb(W.color).mul(rim.mul(1.4).add(bands.mul(0.35)).add(0.04).mul(top).mul(k)));
+}
+
+/** 不屈 aura: a turning rayed golden ring on the unit disc; k (0..1) fades it in and out. */
+export function auraMat(k: F): THREE.MeshBasicNodeMaterial {
+  const A = GUARD_FX.aura;
+  const p = positionGeometry.xz;
+  const r = p.length();
+  const ang = atan(p.y, p.x).add(GU.uTime.mul(A.spin));
+  const rays = pow(sin(ang.mul(A.rays)).mul(0.5).add(0.5), 6)
+    .mul(smoothstep(0.35, 0.85, r))
+    .mul(sstep(1, 0.9, r));
+  const ring = band(r, 0.88, 0.02).add(band(r, 0.62, 0.008));
+  const m = additive(
+    uRgb(A.color).mul(
+      rays
+        .mul(0.6)
+        .add(ring.mul(1.6))
+        .add(exp(r.mul(-4)).mul(0.25))
+        .mul(k),
+    ),
+    THREE.FrontSide,
+  );
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -2;
+  return m;
+}

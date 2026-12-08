@@ -45,7 +45,7 @@ function simCape(A: PoseAngles, { ph, mode, mt, vr, b0, b2 }: CrowdAnim): void {
 }
 
 /** Cast timing: charge 0..1 up to the release, recoil decaying after it, blend back to the guard over the last 40 %. */
-function phases(mt: F, d: { release: number; dur: number }): { c: F; rec: F; back: F } {
+export function phases(mt: F, d: { release: number; dur: number }): { c: F; rec: F; back: F } {
   const c = smoothstep(0, d.release, mt);
   const rec = step(d.release, mt).mul(exp(max(mt.sub(d.release), 0).mul(-6)));
   return { c, rec, back: smoothstep(d.dur * 0.6, d.dur, mt).oneMinus() };
