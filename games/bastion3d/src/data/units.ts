@@ -114,6 +114,8 @@ export const SOLDIER = {
   /** a smoothed path keeps this clearance from blocked cells, checked every pathProbe m along each shortcut */
   pathClear: 0.3,
   pathProbe: 0.35,
+  /** a melee soldier on an order that walks goes after zombies within this many m, not just in reach */
+  meleeAcquire: 7,
   /** soldiers push each other apart to this centre distance, m */
   spacing: 0.7,
   /** m per walk cycle (animation) */
