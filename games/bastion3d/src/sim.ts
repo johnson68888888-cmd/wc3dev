@@ -14,9 +14,10 @@ import { itemStep } from './hero.ts';
 import { legendStep } from './legend.ts';
 import { lootStep } from './pickup.ts';
 import { stepProjs } from './projectiles.ts';
+import { RUN_PERIOD, runPop, runSettle, runStepStart } from './run-stats.ts';
 import { setStep } from './set-step.ts';
 import { uUpdate } from './unit-step.ts';
-import { uKeepPrev } from './units.ts';
+import { popUsed, uKeepPrev } from './units.ts';
 import { zUpdate } from './zombie-step.ts';
 import { zIndex, zKeepPrev } from './zombies.ts';
 
@@ -27,6 +28,7 @@ export const SIM_HZ = 20;
 export function simStep(dt: number): void {
   G.step++;
   G.time += dt;
+  runStepStart();
   zKeepPrev();
   uKeepPrev();
   zIndex();
@@ -35,15 +37,21 @@ export function simStep(dt: number): void {
     FLOW.last = G.time;
   }
   gameUpdate(dt);
+  runSettle();
   bUpdate(dt);
+  runSettle();
   uUpdate(dt);
+  runSettle();
   zUpdate(dt);
+  runSettle();
   stepProjs(dt);
   lootStep();
   itemStep(dt);
   legendStep(dt);
   curseStep(dt);
   setStep();
+  runSettle();
+  if (G.step % RUN_PERIOD === 0) runPop(popUsed());
 }
 
 /** Starts a new game on `map` and re-applies `log` (from CMD.log) for `steps` steps. Events are dropped. */

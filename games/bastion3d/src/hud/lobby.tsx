@@ -5,7 +5,8 @@ import { useEffect, useRef } from 'preact/hooks';
 import { MAP_CHOICES, MAP_SIZES, type MapField, type MapSpec } from '../data/map.ts';
 import { LOBBY } from '../data/view.ts';
 import { previewMap } from './map-preview.ts';
-import { mapChoice, pressed } from './state.ts';
+import { bestLabel } from './run-table.tsx';
+import { bestRev, difficulty, mapChoice, pressed } from './state.ts';
 
 const FIELDS = Object.keys(MAP_CHOICES) as MapField[];
 const SEED_MAX = 2 ** 31 - 1;
@@ -64,10 +65,17 @@ function Preview(): JSX.Element {
   return <canvas ref={ref} id="map-preview" class="preview" aria-label="地图预览" />;
 }
 
+function BestRun(): JSX.Element | null {
+  // reading bestRev subscribes the lobby to newly stored bests
+  const label = bestRev.value >= 0 ? bestLabel(mapChoice.value, difficulty.value) : null;
+  return label ? <div id="map-best">{label}</div> : null;
+}
+
 export function MapPicker(): JSX.Element {
   return (
     <section class="lobby" aria-label="地图">
       <Preview />
+      <BestRun />
       <div class="picks">
         <label class="seed">
           种子

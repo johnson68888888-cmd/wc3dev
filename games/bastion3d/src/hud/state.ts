@@ -28,6 +28,10 @@ export const gameMenu = signal<'' | 'main' | 'settings'>('');
 export const canContinue = signal(false);
 /** null while playing; true / false once the end screen shows */
 export const endResult = signal<boolean | null>(null);
+/** The finished run's score, and whether it is a new best for its map + difficulty (present.ts, at game over). */
+export const endScore = signal<{ score: number; fresh: boolean } | null>(null);
+/** Bumped when a best score is stored, so the lobby re-reads it. */
+export const bestRev = signal(0);
 export const bossShown = signal(false);
 /** boss hit points / max (boss-view.ts writes it every frame; the bar re-renders only when it changes) */
 export const bossHp = signal(1);

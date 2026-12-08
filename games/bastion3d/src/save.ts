@@ -12,6 +12,7 @@ import { G, type Game } from './game-state.ts';
 import { FLOW, gBld, gBlock, gClaim, LAYOUT, terrData } from './grid.ts';
 import { heroDef } from './hero.ts';
 import { P, type ProjSave } from './projectiles.ts';
+import { RUN, runReset } from './run-stats.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
 import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.ts';
@@ -25,8 +26,9 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // the hero's guard; 15: forge materials (g.mats), gear upgrades; 16: heirlooms, g.legacy; 17: legacy talents (g.tree);
 // 18: soul stones (g.stones, gear sockets); 19: cursed gear; 20: growth gear; 21: hero kinds, iron guard timers;
 // 22: status effects (g.hero.st / stFull, zombie stunFull / slowFull); 23: projectile attack types (P.atk);
-// 24: shop item stacks and use cooldowns (g.hero.counts / itemCd); 25: soldier order queues (queue / qn)
-export const SAVE_VERSION = 25;
+// 24: shop item stacks and use cooldowns (g.hero.counts / itemCd); 25: soldier order queues (queue / qn);
+// 26: run statistics (RUN)
+export const SAVE_VERSION = 26;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -42,6 +44,7 @@ export interface Save {
   bld: SavedBuilding[];
   projs: ProjSave;
   boss: typeof BOSS;
+  run: Float64Array;
   flow: { state: typeof FLOW; dist: Float32Array; next: Int32Array };
   grid: { block: Uint8Array; bld: Int32Array; claim: Int32Array; terr: Uint8Array };
 }
@@ -58,6 +61,7 @@ export function saveGame(): Save {
     bld: BLD.map(({ def, st: _st, ...b }) => ({ ...b, def: def.key })),
     projs: P.save(),
     boss: BOSS,
+    run: RUN,
     flow: { state: FLOW, dist: fDist, next: fNext },
     grid: { block: gBlock, bld: gBld, claim: gClaim, terr: terrData },
   });
@@ -82,6 +86,7 @@ export function loadGame(save: Save): void {
   for (const b of s.bld) BLD.push({ ...b, def: BDEF[b.def], st: levelStats(b.def, b.lv) });
   P.load(s.projs);
   Object.assign(BOSS, s.boss);
+  runReset(s.run);
   Object.assign(FLOW, s.flow.state);
   fDist.set(s.flow.dist);
   fNext.set(s.flow.next);

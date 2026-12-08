@@ -11,6 +11,7 @@ import { G, gameOver } from './game-state.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData, wallTouched } from './grid.ts';
 import { flatCells } from './heights.ts';
 import type { BuildingId } from './ids.ts';
+import { runBuilt, runLost } from './run-stats.ts';
 import { setLive } from './sets.ts';
 import { SR } from './sim-rng.ts';
 import { Z, ZSTATE, zEach, zSpawn } from './zombies.ts';
@@ -155,8 +156,10 @@ export function placeBuilding(key: BuildingKey, x: number, z: number, instant = 
   }
   LAYOUT.ver++;
   if (def.wall) LAYOUT.wallVer++;
-  if (!instant) EV.emit(E.placed, b.x, 0, b.z, 0, b.id);
-  else onBuildingDone(b);
+  if (!instant) {
+    EV.emit(E.placed, b.x, 0, b.z, 0, b.id);
+    runBuilt();
+  } else onBuildingDone(b);
   FLOW.dirty = true;
   return b;
 }
@@ -263,6 +266,7 @@ export function bDestroy(b: Building, quiet = false): void {
   G.dirtyEco = true;
   if (quiet) return;
   EV.emit(E.bldDestroyed, b.x, 0, b.z, 0, b.id);
+  runLost(!!b.def.wall);
   if (b.def.key === 'house') {
     const n = BLD_RULES.houseZombies;
     const s = BLD_RULES.houseSpread;

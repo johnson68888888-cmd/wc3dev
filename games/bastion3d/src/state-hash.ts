@@ -9,6 +9,7 @@ import { SKILL_KEYS } from './data/skills.ts';
 import { STONE_KEYS } from './data/stones.ts';
 import { G } from './game-state.ts';
 import type { Gear } from './gear.ts';
+import { RUN } from './run-stats.ts';
 import { rngStates } from './sim-rng.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
@@ -109,6 +110,7 @@ export function stateHash(): string {
   const h = createHasher();
   for (const k of G_NUMS) h.num(G[k]);
   metaHash(h);
+  h.arr(RUN);
   for (const s of rngStates()) h.num(s);
   heroHash(h);
   campHash(h);

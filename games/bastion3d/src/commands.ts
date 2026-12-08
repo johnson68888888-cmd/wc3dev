@@ -41,6 +41,7 @@ import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
 import { legacyApply, legacyCheck } from './legacy-gear.ts';
 import { dropApply, dropCheck, pickupApply, pickupCheck } from './pickup.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
+import { runSettle } from './run-stats.ts';
 import { buildCheck } from './tech.ts';
 import { trainApply, trainCancel, trainCancelCheck, trainCheck } from './train.ts';
 import { uAttack, uHalt, uOrder } from './unit-orders.ts';
@@ -213,6 +214,15 @@ const TABLE: CommandTable<World, Cmd> = {
   cast: { validate: (_w, c) => castCheck(c.skill, c.x, c.z) || null, apply: (_w, c) => castApply(c.skill, c.x, c.z) },
 };
 
+// every command books the gold and wood it moved (run-stats.ts)
+for (const e of Object.values(TABLE) as unknown as { apply: (w: World, c: Cmd) => void }[]) {
+  const apply = e.apply;
+  e.apply = (w, c) => {
+    runSettle();
+    apply(w, c);
+    runSettle();
+  };
+}
 export const CMD = createCommands<World, Cmd>(TABLE);
 
 /** Runs a command now (between steps) and records it for replay. Returns '' on success, else the reason. */

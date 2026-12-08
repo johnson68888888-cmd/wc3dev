@@ -5,6 +5,7 @@ import { FLIGHT } from './data/game.ts';
 import { E, EV } from './events.ts';
 import { groundY } from './heights.ts';
 import { heroKill, heroShotLanded, heroSteal } from './legend.ts';
+import { SRC, setSrc } from './run-stats.ts';
 import { SOL, type Soldier } from './units.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zDodges, zRowOf } from './zombies.ts';
 
@@ -140,6 +141,7 @@ export function stepProjs(dt: number): void {
     const x = P.x[i];
     const z = P.z[i];
     const splash = P.splash[i];
+    setSrc(P.own[i] >= 0 ? SRC.soldier : splash > 0 ? SRC.ballista : SRC.tower);
     if (splash > 0) {
       zDamageArea(x, z, splash, P.dmg[i], ATTACK_TYPES[P.atk[i]] as AtkType);
       EV.emit(E.splash, x, 0, z, splash);
@@ -156,6 +158,7 @@ function land(i: number): void {
 
 /** Soldier s's atk shot or blow hits zombie zi: a kill counts for s; a hero's hit may set off legends. */
 export function strike(zi: number, dmg: number, atk: AtkType, crit: boolean, s: Soldier | undefined): void {
+  if (s) setSrc(s.def.hero ? SRC.hero : SRC.soldier);
   const kill = zDamage(zi, dmg, atk, crit);
   if (!s) return;
   if (!s.def.hero) {

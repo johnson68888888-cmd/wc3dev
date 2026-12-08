@@ -10,7 +10,7 @@ import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hotkey } from './hud/hotkeys.ts';
-import { buildMenu, canContinue, endResult, menuOpen, msg, SESSION } from './hud/state.ts';
+import { buildMenu, canContinue, endResult, endScore, menuOpen, msg, SESSION } from './hud/state.ts';
 import { legacyCmd, runEnd } from './legacy.ts';
 import { nightSnap } from './night-view.ts';
 import { selectNone } from './picking.ts';
@@ -41,6 +41,7 @@ function enter(): void {
   CAM.orbit = false;
   menuOpen.value = false;
   endResult.value = null;
+  endScore.value = null;
   setSpeed(PREFS.speed);
   canvas.focus();
 }

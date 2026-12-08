@@ -1,0 +1,111 @@
+// Run statistics (the end screen's table and grade): one typed array fed by the sim where its events fire; saved and
+// hashed with the game. Imports only leaves, so any sim module may call it.
+import { GRADES, SCORE, WAVES } from './data/game.ts';
+import { QUALITY } from './data/quality.ts';
+import { G } from './game-state.ts';
+
+/** Who dealt the damage now being applied (set by the code that starts a hit chain; `other` at each step start). */
+export const SRC = { tower: 0, ballista: 1, soldier: 2, hero: 3, skill: 4, other: 5 } as const;
+export type Src = (typeof SRC)[keyof typeof SRC];
+const SRC_COUNT = 6;
+/** Steps between peak-population samples. */
+export const RUN_PERIOD = 20;
+
+/** Slots of RUN: kills by source (index = SRC value), then these. */
+export const RS = {
+  /** damage dealt by the hero (shots and skills), damage taken by the hero (after armor) */
+  dealt: SRC_COUNT,
+  taken: SRC_COUNT + 1,
+  goldIn: SRC_COUNT + 2,
+  goldOut: SRC_COUNT + 3,
+  woodIn: SRC_COUNT + 4,
+  woodOut: SRC_COUNT + 5,
+  built: SRC_COUNT + 6,
+  lost: SRC_COUNT + 7,
+  peakPop: SRC_COUNT + 8,
+  /** gear dropped, per quality (data/quality.ts index) */
+  item: SRC_COUNT + 9,
+  /** buildings other than walls lost, per wave (index = G.wave: 0 before the first) */
+  leak: SRC_COUNT + 9 + QUALITY.length,
+} as const;
+const RUN_SIZE = RS.leak + WAVES + 1;
+
+/** The counters of the game in progress. */
+export const RUN = new Float64Array(RUN_SIZE);
+
+let src: Src = SRC.other;
+let lastGold = 0;
+let lastWood = 0;
+
+export const setSrc = (s: Src): void => {
+  src = s;
+};
+
+/** Zombie killed by the current source (also counts G.kills). */
+export function runKill(): void {
+  G.kills++;
+  RUN[src]++;
+}
+/** The current source dealt `dmg` to a zombie. */
+export function runDealt(dmg: number): void {
+  if (src === SRC.hero || src === SRC.skill) RUN[RS.dealt] += dmg;
+}
+export function runTaken(dmg: number): void {
+  RUN[RS.taken] += dmg;
+}
+export function runBuilt(): void {
+  RUN[RS.built]++;
+}
+/** A building was destroyed in battle; a wall breach is no leak. */
+export function runLost(wall: boolean): void {
+  RUN[RS.lost]++;
+  if (!wall) RUN[RS.leak + Math.min(G.wave, WAVES)]++;
+}
+export function runItem(quality: number): void {
+  RUN[RS.item + quality]++;
+}
+
+/** Books the change of gold and wood since the last call: a rise is earned, a fall spent. Called after every command
+ *  and every system that pays or earns, so each segment moves one way. */
+export function runSettle(): void {
+  const dg = G.gold - lastGold;
+  const dw = G.wood - lastWood;
+  lastGold = G.gold;
+  lastWood = G.wood;
+  RUN[dg > 0 ? RS.goldIn : RS.goldOut] += Math.abs(dg);
+  RUN[dw > 0 ? RS.woodIn : RS.woodOut] += Math.abs(dw);
+}
+
+/** Start of a sim step. */
+export function runStepStart(): void {
+  src = SRC.other;
+}
+export function runPop(used: number): void {
+  if (used > RUN[RS.peakPop]) RUN[RS.peakPop] = used;
+}
+
+/** New game (after G is reset) or a loaded one (`saved`: its counters). */
+export function runReset(saved?: Float64Array): void {
+  if (saved) RUN.set(saved);
+  else RUN.fill(0);
+  lastGold = G.gold;
+  lastWood = G.wood;
+  src = SRC.other;
+}
+
+/** Score 0..100: a win, the waves reached, a clean base, minus leaks and fallen soldiers. */
+export function runScore(won: boolean): number {
+  let leaks = 0;
+  for (let w = 0; w <= WAVES; w++) leaks += RUN[RS.leak + w];
+  const s =
+    (won ? SCORE.win : 0) +
+    (SCORE.progress * Math.min(G.wave, WAVES)) / WAVES +
+    SCORE.base -
+    SCORE.leak * leaks -
+    SCORE.fallen * G.deaths;
+  return Math.max(0, Math.min(100, Math.round(s)));
+}
+
+/** Letter grade of a score (data/game.ts GRADES, highest first). */
+export const gradeOf = (score: number): string =>
+  (GRADES.find((g) => score >= g.min) ?? GRADES[GRADES.length - 1]).grade;

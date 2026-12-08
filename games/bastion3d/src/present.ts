@@ -28,13 +28,13 @@ import { gearName } from './gear.ts';
 import { ITEM_KEYS } from './hero.ts';
 import { heroCastReset, heroCastStart } from './hero-view.ts';
 import { hintsNewGame, hintsScan } from './hints.ts';
-import { bossShown, endResult, msg, msgLogClear, SESSION } from './hud/state.ts';
+import { bestRev, bossShown, endResult, endScore, msg, msgLogClear, SESSION } from './hud/state.ts';
 import { showBanner } from './hud/wave-banner.tsx';
 import { settleRun } from './legacy.ts';
 import { legendOn } from './legend.ts';
 import { eliteCount } from './night.ts';
 import { R } from './particles.ts';
-import { PREFS } from './prefs.ts';
+import { PREFS, recordBest } from './prefs.ts';
 import { GEAR_ON, lootAnnounce, turned } from './present-gear.ts';
 import {
   campClearedMsg,
@@ -55,6 +55,7 @@ import {
   waveStartMsg,
   waveWarnMsg,
 } from './present-logic.ts';
+import { runScore } from './run-stats.ts';
 import { setPieces } from './sets.ts';
 import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
@@ -237,7 +238,12 @@ ON[E.bossDie] = () => {
 };
 ON[E.gameOver] = (_x, _y, _z, won) => {
   const win = won === 1;
-  if (SESSION.started) settleRun(win);
+  if (SESSION.started) {
+    settleRun(win);
+    const score = runScore(win);
+    endScore.value = { score, fresh: recordBest(G.map, G.diff, score) };
+    bestRev.value++;
+  }
   if (!TEST)
     setTimeout(
       () => {
