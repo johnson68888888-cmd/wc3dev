@@ -252,3 +252,15 @@ export const SOL_FALL = {
   headBack: -0.35,
   headFwd: 0.35,
 } as const satisfies FallTable;
+
+/** Hit flinch of a soldier: torso and head snap back, knees give (arms follow the torso, so the grip holds). The view
+ *  packs the 0..1 flinch into aBlend.w beside the style id: w = style + flinch × encode. */
+export const SOL_FLINCH = {
+  time: 0.3,
+  encode: 0.4,
+  lean: -0.14,
+  headX: -0.28,
+  twist: 0.1,
+  knee: 0.12,
+  hipY: -0.02,
+} as const satisfies Record<string, number>;

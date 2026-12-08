@@ -1,11 +1,12 @@
 // Soldier GPU pose (TSL): breathing idle, biomechanical walk (hero: two-handed carry), aiming + recoil, blending.
 import type { CrowdAnim, PoseAngles } from '@wc3dev/figure';
-import { clamp, cos, float, max, mix, sin, step } from 'three/tsl';
+import { clamp, cos, float, fract, max, mix, sin, step } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 import { ANIM } from './anim-mode.ts';
 import {
   SOL_AIM_POSE,
   SOL_FALL,
+  SOL_FLINCH,
   SOL_IDLE_MOTION,
   SOL_IDLE_POSE,
   SOL_RECOIL,
@@ -231,4 +232,17 @@ export function soldierPose(A: PoseAngles, anim: CrowdAnim): void {
     const live = mix(mix(I[k], W[k], walkW), K[k], atkW);
     A[k].assign(mix(live, D[k], dieW));
   }
+  flinch(A, fract(anim.b3).div(SOL_FLINCH.encode).mul(dieW.oneMinus()), anim.vr);
+}
+
+/** Hit flinch on top of the live pose; `h` (0..1) is unpacked from aBlend.w. */
+function flinch(A: PoseAngles, h: F, vr: F): void {
+  const K = SOL_FLINCH;
+  const e = h.mul(h);
+  A.lean.addAssign(e.mul(K.lean));
+  A.headX.addAssign(e.mul(K.headX));
+  A.twist.addAssign(e.mul(vr.sub(0.5).sign().mul(K.twist)));
+  A.kneeL.addAssign(e.mul(K.knee));
+  A.kneeR.addAssign(e.mul(K.knee));
+  A.hipY.addAssign(e.mul(K.hipY));
 }
