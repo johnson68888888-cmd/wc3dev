@@ -33,3 +33,12 @@ export type CardCmd = {
   data?: Record<`data-${string}`, string>;
 };
 export type CardPage = readonly (CardCmd | null)[];
+
+/** Columns of the card grid (style/card.css). */
+const CARD_COLS = 4;
+/** WC3 base card: 4 × 3. */
+const CARD_SLOTS = 12;
+/** Slots for a page of `cmds` commands plus the bottom-right one: at least 4 × 3, more rows when needed. */
+export function cardSlots(cmds: number): number {
+  return Math.max(CARD_SLOTS, Math.ceil((cmds + 1) / CARD_COLS) * CARD_COLS);
+}

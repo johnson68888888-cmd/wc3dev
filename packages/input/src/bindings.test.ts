@@ -27,6 +27,7 @@ it('key labels for hotkey hints', () => {
   expect(keyName('KeyR')).toBe('R');
   expect(keyName('Digit7')).toBe('7');
   expect(keyName('Escape')).toBe('Esc');
+  expect(keyName('BracketRight')).toBe(']');
   expect(keyName('Numpad7')).toBe('Num7');
   expect(keyName('Space')).toBe('Space');
   expect(keyLabel(B, 'up')).toBe('W');

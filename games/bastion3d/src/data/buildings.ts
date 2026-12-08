@@ -195,6 +195,20 @@ const TABLE = {
     rate: 3.5,
     splash: 4.5,
   },
+  lookout: {
+    name: '瞭望塔',
+    flammable: 0.8,
+    sight: 32,
+    w: 2,
+    hp: 280,
+    gold: 0,
+    wood: 35,
+    bt: 6,
+    terr: 3,
+    h: 7,
+    garrison: 2,
+    note: '没有武器，视野很远；驻守的士兵从塔上射击。',
+  },
   barracks: {
     name: '兵营',
     flammable: 0.8,
@@ -266,6 +280,7 @@ export const BUILD_ORDER = [
   'shop',
   'brazier',
   'catapult',
+  'lookout',
 ] as const satisfies readonly BuildingKey[];
 
 /** Levels 2.. of each upgradable building; the cost is what that step costs. */

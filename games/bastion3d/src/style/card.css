@@ -1,4 +1,4 @@
-/* Command card: 4 × 3 bevelled icon buttons with a hotkey corner, name and cost; the aiming hint above it. */
+/* Command card: 4 × 3+ bevelled icon buttons (a long page adds rows), hotkey corner, name, cost; aiming hint above. */
 .card-wrap {
   position: relative;
 }

@@ -52,6 +52,14 @@ export const WORLD_ICON = {
     d: 'M4 22 H22 M6 22 V18 H20 V22 M8 18 V14 H18 V18 M13 14 V10 M10.5 7 Q13 2 15.5 7 Q13 11 10.5 7',
     f: 'M10.5 7 Q13 2 15.5 7 Q13 11 10.5 7 Z',
   },
+  // a tall open lattice tower: braced legs, railed platform, pennant
+  lookout: {
+    d: [
+      'M9 23 L11 10 M17 23 L15 10 M9.5 19 L16 14 M10 14 L16.5 19',
+      'M8 10 H18 M8 10 V6 M18 10 V6 M8 7 H18 M13 7 V2 L18 3.5 L13 5',
+    ].join(' '),
+    f: 'M13 2 L18 3.5 L13 5 Z',
+  },
   brazier: {
     d: 'M13 2 Q17.5 6.5 13 10.5 Q8.5 6.5 13 2 M7 11 H19 L16.5 15 H9.5 Z M13 15 V21 M9 22 H17',
     f: 'M7 11 H19 L16.5 15 H9.5 Z',
