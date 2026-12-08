@@ -11,6 +11,8 @@ import { CELL, cellIdx, fellTree, gBld, gBlock, HALF, N, NN } from './grid.ts';
 import { rubbleStep } from './rubble.ts';
 import { loadGame, saveGame } from './save.ts';
 import { freeNear, freeNearFp, freshGame, runSim, wallRing } from './test-fixtures.ts';
+import { BLD_RULES } from './data/buildings.ts';
+import { uSpawn } from './units.ts';
 import { Z, ZSTATE, zSpawn } from './zombies.ts';
 
 test('a walker 40 m out reaches the camp and attacks', () => {
@@ -162,6 +164,31 @@ test('a destroyed building leaves a rubble heap that blocks the flow and placing
   computeFlow();
   expect(fDist[c]).toBeLessThan(Number.POSITIVE_INFINITY);
   expect(staleCells()).toBe(0);
+});
+
+test('a fallen house frees its walkers and evicts units standing on the heap', () => {
+  freshGame(true);
+  const [hx, hz] = freeNearFp('house', 30, 0);
+  const house = placeBuilding('house', hx, hz, true);
+  zSpawn(ZTYPE.walker, hx + 0.3, hz - 0.4, true);
+  const sol = uSpawn('ranger', hx - 0.5, hz + 0.5);
+  bDestroy(house);
+  computeFlow();
+  const onHeap = (x: number, z: number): boolean => gBlock[cellIdx(x, z)] === CELL.rubble;
+  expect(Z.n).toBe(BLD_RULES.houseZombies + 1);
+  expect(onHeap(sol.x, sol.z)).toBe(false);
+  sol.alive = false; // a live ranger would shoot the walkers
+  const start = new Map<number, [number, number]>();
+  for (let i = 0; i < Z.n; i++) {
+    expect(onHeap(Z.x[i], Z.z[i])).toBe(false);
+    expect(fNext[cellIdx(Z.x[i], Z.z[i])]).toBeGreaterThanOrEqual(0);
+    start.set(Z.id[i], [Z.x[i], Z.z[i]]);
+  }
+  runSim(5);
+  for (let i = 0; i < Z.n; i++) {
+    const [x0, z0] = start.get(Z.id[i]) as [number, number];
+    expect(Math.hypot(Z.x[i] - x0, Z.z[i] - z0)).toBeGreaterThan(1);
+  }
 });
 
 test('walls and quiet demolitions leave no rubble; a saved heap comes back and clears on time', () => {

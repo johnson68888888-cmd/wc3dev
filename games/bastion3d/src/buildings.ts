@@ -7,7 +7,6 @@ import { materialMul } from './data/material.ts';
 import { SETS } from './data/sets.ts';
 import type { UnitKey } from './data/units.ts';
 import { GARRISON } from './data/units.ts';
-import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { DEV, G, gameOver } from './game-state.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData, wallTouched } from './grid.ts';
@@ -17,9 +16,8 @@ import { why } from './reason.ts';
 import { leaveRubble } from './rubble.ts';
 import { runBuilt, runLost } from './run-stats.ts';
 import { setLive } from './sets.ts';
-import { SR } from './sim-rng.ts';
 import { territoryUpdate } from './territory.ts';
-import { Z, ZSTATE, zEach, zSpawn } from './zombies.ts';
+import { Z, ZSTATE, zEach } from './zombies.ts';
 
 /** Stats of a building at its current level: the def merged with its upgrade row. */
 export type Stats = BuildingDef & Partial<Pick<LevelDef, 'model'>>;
@@ -270,8 +268,11 @@ function vacate(b: Building): void {
   for (const o of BLD) if (o.alive && o.done && o.def.key === 'saw') sawClaim(o);
 }
 
-/** Set by sim.ts to `collapseAt` (collapse.ts needs units.ts, which imports this module). */
-export const BLD_HOOK: { collapse: (b: Building) => void } = { collapse: () => {} };
+/** Set by sim.ts to collapse.ts's `collapseAt` / `releaseHouse` (collapse.ts needs units.ts, which imports this module). */
+export const BLD_HOOK: { collapse: (b: Building) => void; release: (b: Building, n: number, spread: number) => void } = {
+  collapse: () => {},
+  release: () => {},
+};
 
 /** Removes b from the map; `quiet` (new game, demolish) skips events and consequences (house zombies, defeat). */
 export function bDestroy(b: Building, quiet = false): void {
@@ -291,9 +292,7 @@ export function bDestroy(b: Building, quiet = false): void {
   runLost(!!b.def.wall);
   if (b.def.key === 'house') {
     const n = BLD_RULES.houseZombies;
-    const s = BLD_RULES.houseSpread;
-    for (let k = 0; k < n; k++)
-      zSpawn(ZTYPE.walker, b.x + (SR.buildings() - 0.5) * s, b.z + (SR.buildings() - 0.5) * s, true);
+    BLD_HOOK.release(b, n, BLD_RULES.houseSpread);
     G.infected += n;
   } else if (b.def.key === 'cc') gameOver(false);
 }
