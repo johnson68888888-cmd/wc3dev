@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { codemap, purpose, sourceFiles } from './codemap.ts';
+import { lintedFiles, overlong } from './wrap-long.ts';
 
 const SOURCE = /\.(ts|tsx|mjs|js|css)$/;
 // untracked files too: a new file must be listed before it is committed
@@ -49,14 +50,8 @@ test('package READMEs stay within 40 lines and name every exported value', () =>
 });
 
 test('lines fit in 120 characters (Biome wraps code, not comments, strings or Markdown)', () => {
-  // the generated CODEMAP has one line per file
-  const docs = markdown.filter((d) => d !== 'docs/CODEMAP.md');
-  const long = [...files, ...docs].flatMap((f) =>
-    readFileSync(f, 'utf8')
-      .split('\n')
-      .flatMap((line, i) => (line.length > 120 && !line.startsWith('|') ? [`${f}:${i + 1}`] : [])),
-  );
-  expect(long).toEqual([]);
+  const long = lintedFiles().flatMap((f) => overlong(readFileSync(f, 'utf8')).map((n) => `${f}:${n}`));
+  expect(long, 'wrap by hand, or run npm run fix to re-flow comments and Markdown').toEqual([]);
 });
 
 test('docs name only source files that exist', () => {
