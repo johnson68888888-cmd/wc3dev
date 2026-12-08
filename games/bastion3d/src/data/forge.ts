@@ -1,0 +1,31 @@
+// The forge at a shop: salvaging gear into materials, upgrading an item's main affix, rerolling a random affix.
+// Balance changes go here.
+
+/** Materials and their names (G.mats). */
+export const MATS = { scrap: '铁屑', dust: '奥术尘', essence: '传奇精华', shard: '魂石碎片' } as const;
+export type MatKey = keyof typeof MATS;
+export const MAT_KEYS = Object.keys(MATS) as MatKey[];
+export type MatCost = Partial<Record<MatKey, number>>;
+
+/** What salvaging gear of each quality (QUALITY order) yields; a purple item also gives a shard with odds `shard`.
+ *  Set pieces are purple. */
+export const SALVAGE = [
+  { scrap: 1 },
+  { scrap: 2 },
+  { scrap: 3, dust: 1 },
+  { dust: 2 },
+  { essence: 1 },
+] as const satisfies readonly MatCost[];
+export const SALVAGE_SHARD = { q: 3, odds: 0.2 } as const;
+
+/** Upgrades +1 to +max: each adds `step` × the main affix; cost and success odds per level (index = level − 1).
+ *  A failure spends the materials and keeps the level. */
+export const UPGRADE = {
+  max: 5,
+  step: 0.08,
+  cost: [{ scrap: 2 }, { scrap: 4 }, { scrap: 6 }, { scrap: 6, dust: 2 }, { scrap: 8, dust: 3 }],
+  odds: [1, 1, 1, 0.7, 0.5],
+} as const satisfies { max: number; step: number; cost: readonly MatCost[]; odds: readonly number[] };
+
+/** Rerolling one random affix besides the main one (a new kind, never one the item has): its cost. */
+export const REROLL = { cost: { dust: 2 } } as const satisfies { cost: MatCost };

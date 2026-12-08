@@ -1,11 +1,11 @@
-// Small HUD pieces: messages, tooltip, boss bar, box select rectangle, touch placement confirm bar.
+// Small HUD pieces: messages, tooltip, boss bar, loot banner, box select rectangle, touch placement confirm bar.
 import { clamp } from '@wc3dev/core';
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { HUD } from '../data/view.ts';
 import { cancelPlace, commitPlace, place } from '../place.ts';
 import { focusGame } from './actions.ts';
-import { bossHp, bossShown, msgs, refresh, selBox, tip, tipElement, touchConfirm } from './state.ts';
+import { bossHp, bossShown, lootBanner, msgs, refresh, selBox, tip, tipElement, touchConfirm } from './state.ts';
 
 export function Messages(): JSX.Element {
   return (
@@ -46,6 +46,21 @@ export function BossBar(): JSX.Element {
         <div class="fill" style={{ width: `${(100 * bossHp.value).toFixed(1)}%` }} />
       </div>
     </div>
+  );
+}
+
+/** A great drop: its name across the screen, and a flash in its colour (skipped when one flashed just before). */
+export function LootBanner(): JSX.Element | null {
+  const b = lootBanner.value;
+  if (!b) return null;
+  return (
+    <>
+      {b.flash && <div key={`f${b.id}`} id="loot-flash" class={b.look} />}
+      <div key={b.id} id="loot-banner" class={`hud ${b.look}`} onAnimationEnd={() => (lootBanner.value = null)}>
+        <small>{b.look === 'set' ? '套装' : b.look === 'q4' ? '传奇掉落' : '史诗掉落'}</small>
+        {b.name}
+      </div>
+    </>
   );
 }
 

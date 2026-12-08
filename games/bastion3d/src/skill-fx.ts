@@ -1,5 +1,6 @@
 // Hero skill effects: the pierce bolt and its trail, fire rain (meteors, impacts, burning ground, flames), dawn burst.
 import { FxInstances, type FxShot, jet } from '@wc3dev/render';
+import { camShake, inView } from './camera.ts';
 import { DAWN_FX, FLARE_FX, PIERCE_FX } from './data/skill-fx.ts';
 import { SKILL } from './data/skills.ts';
 import { pushFlame } from './flames.ts';
@@ -76,6 +77,7 @@ function stepBolts(dt: number): void {
     const ez = b.z + b.dz * len;
     fxFlash(ex, groundY(ex, ez) + P.endFlash[0], ez, P.endFlash[1]);
     fxShock(ex, ez, P.endRing);
+    if (inView(ex, ez, 2)) camShake(P.endShake);
     b.d = -1;
   }
 }
@@ -133,6 +135,7 @@ function impact(x: number, z: number): void {
   fxDust(x, z, ...M.dust);
   fxShock(x, z, M.ring, R() < 0.5);
   if (R() < M.flashOdds) fxFlash(x, y + M.flash[0], z, M.flash[1]);
+  if (inView(x, z, 2)) camShake(M.shake);
 }
 
 /** The fire rain of a new patch at (x, z), radius r: burning ground and a first volley. */
