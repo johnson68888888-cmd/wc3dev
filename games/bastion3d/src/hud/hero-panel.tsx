@@ -12,7 +12,7 @@ import { type Carried, pickedTalents } from '../hero.ts';
 import type { Soldier } from '../units.ts';
 import { dropItem, forgeItem, moveItemTo, sellItem, useItem } from './actions.ts';
 import { itemTip, soldierRows } from './describe.ts';
-import { gearTip, matsText } from './gear-text.ts';
+import { gearTip, matsText, stonesText } from './gear-text.ts';
 import { Icon, type IconName } from './icons.tsx';
 import { Act, HpLine, Portrait, StatRows } from './parts.tsx';
 import { skillTip } from './skill-text.ts';
@@ -113,7 +113,13 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
           <i style={{ width: `${((xp / need) * 100).toFixed(0)}%` }} />
         </div>
         <SkillRow />
-        <StatRows rows={[...soldierRows(s.def, s.kills, s.order.kind, critChance(s.def)), ['材料', matsText()]]} />
+        <StatRows
+          rows={[
+            ...soldierRows(s.def, s.kills, s.order.kind, critChance(s.def)),
+            ['材料', matsText()],
+            ['魂石', stonesText()],
+          ]}
+        />
       </Portrait>
       <Inventory />
     </>

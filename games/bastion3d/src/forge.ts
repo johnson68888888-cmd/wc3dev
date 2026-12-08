@@ -1,11 +1,14 @@
-// The forge (data/forge.ts): salvage gear into materials, upgrade its main affix, reroll an affix; near a shop. No DOM.
+// The forge (data/forge.ts): salvage gear into materials, upgrade its main affix, reroll an affix, turn a socket; near
+// a shop. No DOM.
 import { type AffixKey, GEAR, KIND_POOL } from './data/affixes.ts';
 import { MAT_KEYS, type MatCost, REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from './data/forge.ts';
+import { STONE_KEYS } from './data/stones.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { affixValue, type Gear } from './gear.ts';
 import { heroRefresh, tradeCheck } from './hero.ts';
 import { SR } from './sim-rng.ts';
+import { fuseShards, nextStone, socketTurn } from './stones.ts';
 
 /** The gear in `slot`, if it holds gear. */
 function gearAt(slot: number): Gear | undefined {
@@ -34,6 +37,8 @@ export function salvageApply(slot: number): void {
   heroRefresh();
   pay(SALVAGE[g.q] ?? {}, 1);
   if (g.q === SALVAGE_SHARD.q && SR.loot() < SALVAGE_SHARD.odds) G.mats.shard++;
+  if (g.sock) G.stones[g.sock]++;
+  fuseShards();
   EV.emit(E.salvaged, G.hero.x, 0, G.hero.z, g.q);
 }
 
@@ -82,4 +87,22 @@ export function rerollApply(slot: number): void {
   g.aff[i] = { k, v: affixValue(k, g.lv, g.q, SR.loot()) };
   heroRefresh();
   EV.emit(E.gearReroll, G.hero.x, 0, G.hero.z, g.q);
+}
+
+/** Why the socket of the gear in `slot` can't turn now, or ''. */
+export function socketCheck(slot: number): string {
+  const why = forgeCheck(slot);
+  if (why) return why;
+  const g = gearAt(slot) as Gear;
+  if (g.sock === undefined) return '这件装备没有镶嵌孔';
+  return g.sock || nextStone(g) ? '' : '没有魂石';
+}
+
+/** Turns the socket of the gear in `slot` to the next stone in stock (or empties it). */
+export function socketApply(slot: number): void {
+  const g = gearAt(slot);
+  if (!g) return;
+  socketTurn(g);
+  heroRefresh();
+  EV.emit(E.socketed, G.hero.x, 0, G.hero.z, 0, g.sock ? STONE_KEYS.indexOf(g.sock) : -1);
 }
