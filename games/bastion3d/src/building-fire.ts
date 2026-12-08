@@ -1,7 +1,8 @@
 // Building fire: burning cells (flare patches, burning trees, other burning buildings) next to a flammable building
-// heat it; at BLD_RULES.igniteHeat it burns, losing hp until the hp fraction where the view shows its flame, and its
-// cells keep lighting the trees and buildings around it (fire-spread.ts). Rain slows the heating, and so does wetness.
-import { BLD, bDestroy, type Building } from './buildings.ts';
+// heat it; at BLD_RULES.igniteHeat it burns, losing hp until the hp fraction where the view shows its flame (wood in
+// FIRE_THROUGH burns on until it falls), and its cells keep lighting the trees and buildings around it
+// (fire-spread.ts). Rain slows the heating, and so does wetness.
+import { BLD, type Building, bDestroy } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { FIRE, FIRE_THROUGH } from './data/fire.ts';
 import { BLD_MATERIAL } from './data/material.ts';
@@ -16,7 +17,9 @@ const flammable = (b: Building): number => b.def.flammable ?? 0;
 
 /** Burn-through dps of b below the hp floor; 0 for buildings that never fall to fire (stone, not listed). */
 const throughDps = (b: Building): number =>
-  BLD_MATERIAL[b.def.key] === 'wood' ? ((FIRE_THROUGH as Partial<Record<string, { dps: number }>>)[b.def.key]?.dps ?? 0) : 0;
+  BLD_MATERIAL[b.def.key] === 'wood'
+    ? ((FIRE_THROUGH as Partial<Record<string, { dps: number }>>)[b.def.key]?.dps ?? 0)
+    : 0;
 
 /** A building burns while its footprint cells are lit (the cells are saved, so no extra state). */
 export const bBurning = (b: Building): boolean => gFire[b.cells[0]] > 0;
