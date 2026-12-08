@@ -174,6 +174,8 @@ export const BUILDING_FX = {
 } as const;
 /** Manual save slots 1..SAVE_SLOTS; slot 0 is the quick save / autosave (K, L, page hidden). */
 export const SAVE_SLOTS = 6;
+/** World sounds (sound-at.ts): heard up to `range` m from the camera's look-at point, quieter with distance. */
+export const SOUND_SPATIAL = { range: 80 } as const;
 /** RTS camera: zoom (distance) range and pitch over it, speeds, menu orbit, start pose (pans within the map). */
 export const CAMERA = {
   /** distance to the look-at point, m; pitch eases from near to far across [zoomNear, zoomFar] */

@@ -6,7 +6,9 @@ import type { MusicMood } from './music-score.ts';
 import { playRoar } from './roar.ts';
 import { NOISE_SEC, type Tier } from './sfx-data.ts';
 import { Soundtrack } from './soundtrack.ts';
+import { Placed, type Spot } from './spatial.ts';
 import { Voices } from './voices.ts';
+import { startWind } from './wind.ts';
 
 /** Envelope: attack seconds, peak gain, decay seconds. */
 type Env = readonly [a: number, peak: number, dec: number];
@@ -15,6 +17,8 @@ type Env = readonly [a: number, peak: number, dec: number];
 export type SfxBus = 'master' | 'fx' | 'ambient' | 'music';
 /** Master gain at full volume (headroom for the compressor). */
 const MASTER = 0.7;
+/** Placed sounds quieter than this are not played at all (they would only use up voices). */
+const MIN_SPOT_GAIN = 0.01;
 
 /** One per page; every effect is a no-op until toggle() turns sound on (needs a user gesture). */
 export class Sfx {
@@ -29,6 +33,8 @@ export class Sfx {
   private buf: AudioBuffer | null = null;
   private readonly last = new Map<string, number>();
   private readonly vox = new Voices();
+  /** Placement of the sound `at()` is playing. */
+  private spot: Placed | null = null;
 
   /** One-shot sources currently alive (never above the voice cap). */
   get voices(): number {
@@ -78,28 +84,10 @@ export class Sfx {
     this.buf = c.createBuffer(1, c.sampleRate * NOISE_SEC, c.sampleRate);
     const d = this.buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    this.wind(c);
+    startWind(c, this.buf, this.bus.ambient as GainNode);
     this.track = new Soundtrack(c, this.bus.music as GainNode, this.bus.ambient as GainNode, this.buf);
     this.track.set(...this.mood);
     return c;
-  }
-
-  /** Low, slowly sweeping wind bed. */
-  private wind(c: AudioContext): void {
-    const w = this.noise(c);
-    const f = this.filter(c, 'bandpass', 380, 0.6);
-    const g = c.createGain();
-    g.gain.value = 0.04;
-    const lfo = c.createOscillator();
-    lfo.frequency.value = 0.09;
-    const lg = c.createGain();
-    lg.gain.value = 160;
-    lfo.connect(lg).connect(f.frequency);
-    w.connect(f)
-      .connect(g)
-      .connect(this.bus.ambient as GainNode);
-    w.start();
-    lfo.start();
   }
 
   /** Audio context if sound is on, `key` has not played within `gap` ms and `cost` more sources fit its `tier`. */
@@ -113,9 +101,22 @@ export class Sfx {
     return this.ctx;
   }
 
-  /** The effects bus every one-shot sound plays into. */
-  private out(): GainNode {
-    return this.bus.fx as GainNode;
+  /** Plays the sounds `play` starts at `spot` (`spatial()`): quieter and panned. Voice cap and rate limits apply as
+   *  usual; sounds too far away to hear are skipped before they count. */
+  at(spot: Spot, play: () => void): void {
+    if (!this.on || !this.ctx || spot.gain < MIN_SPOT_GAIN) return;
+    this.spot = new Placed(spot);
+    try {
+      play();
+    } finally {
+      this.spot = null;
+    }
+  }
+
+  /** The bus every one-shot sound plays into: the effects bus, or the placed sound's own gain + panner. */
+  private out(): AudioNode {
+    const fx = this.bus.fx as GainNode;
+    return this.spot && this.ctx ? this.spot.input(this.ctx, fx) : fx;
   }
 
   private noise(c: AudioContext): AudioBufferSourceNode {
@@ -163,6 +164,11 @@ export class Sfx {
 
   /** Low-pass / band-pass at fixed parameters, shared by every sound that asks for it. */
   private shared(c: AudioContext, type: BiquadFilterType, freq: number, q = 1): BiquadFilterNode {
+    if (this.spot) {
+      const f = this.filter(c, type, freq, q);
+      f.connect(this.out());
+      return f;
+    }
     return this.vox.shared(c, this.out(), type, freq, q);
   }
 
