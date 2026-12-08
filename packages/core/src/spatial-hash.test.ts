@@ -1,7 +1,7 @@
-// Tests: grid hash finds exactly the points within the radius (same as brute force), via each and gather.
+// Tests: grid hash equals brute force via each and gather (examples plus seeded property tests: clamping, limit, NaN, nesting).
 import { expect, it } from 'vitest';
 import { rng } from './math.ts';
-import { createGridHash } from './spatial-hash.ts';
+import { createGridHash, type GridHash } from './spatial-hash.ts';
 
 it('matches brute force', () => {
   const r = rng(3);
@@ -61,4 +61,129 @@ it('keeps points exactly at the radius and drops those just past it', () => {
   g.build(4, [1, 3, 1, 1.5], [1, 1, 3.000001, 1]);
   expect([...g.hits.subarray(0, g.gather(1, 1, 2))].sort()).toEqual([0, 1, 3]);
   expect(g.gather(1, 1, 2, 1)).toBe(1);
+});
+
+const CASES = 200;
+const O = { cell: 3, minX: -20, minZ: -10, cols: 14, rows: 9 };
+const asc = (a: number, b: number): number => a - b;
+
+interface Points {
+  n: number;
+  xs: Float64Array;
+  zs: Float64Array;
+}
+
+/** Points spread over ~2x the grid, so many fall outside and are clamped to border cells. */
+function randomSet(r: () => number, nanChance: number): Points {
+  const n = Math.floor(r() * 80);
+  const xs = new Float64Array(n);
+  const zs = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    xs[i] = r() * 100 - 50;
+    zs[i] = r() * 70 - 35;
+    if (r() < nanChance) (r() < 0.5 ? xs : zs)[i] = Number.NaN;
+  }
+  return { n, xs, zs };
+}
+
+const brute = (s: Points, x: number, z: number, r: number, limit: number): number[] => {
+  const out: number[] = [];
+  for (let i = 0; i < s.n; i++) {
+    const dx = s.xs[i] - x;
+    const dz = s.zs[i] - z;
+    if (dx * dx + dz * dz <= r * r && i < limit) out.push(i);
+  }
+  return out;
+};
+
+const gathered = (g: GridHash, n: number): number[] => [...g.hits.subarray(0, n)].sort(asc);
+
+function randomQuery(r: () => number, n: number): [number, number, number, number] {
+  const rad = r() < 0.15 ? 150 : r() * 25;
+  const limit = r() < 0.5 ? Number.POSITIVE_INFINITY : Math.floor(r() * (n + 1));
+  return [r() * 120 - 60, r() * 90 - 45, rad, limit];
+}
+
+it('each and gather equal a brute-force filter (outside points, huge r, limit)', () => {
+  const r = rng(111);
+  for (let c = 0; c < CASES; c++) {
+    const s = randomSet(r, 0);
+    const g = createGridHash(O);
+    g.build(s.n, s.xs, s.zs);
+    for (let q = 0; q < 6; q++) {
+      const [x, z, rad, limit] = randomQuery(r, s.n);
+      const want = brute(s, x, z, rad, limit);
+      const got: number[] = [];
+      g.each(
+        x,
+        z,
+        rad,
+        (i, d2) => {
+          got.push(i);
+          expect(d2).toBe((s.xs[i] - x) ** 2 + (s.zs[i] - z) ** 2);
+        },
+        limit,
+      );
+      expect(got.sort(asc), `case ${c} q ${q}`).toEqual(want);
+      const k = g.gather(x, z, rad, limit);
+      expect(gathered(g, k), `case ${c} q ${q}`).toEqual(want);
+    }
+  }
+});
+
+it('a rebuilt hash forgets its previous points', () => {
+  const r = rng(7);
+  const g = createGridHash(O);
+  for (let c = 0; c < CASES; c++) {
+    const s = randomSet(r, 0);
+    g.build(s.n, s.xs, s.zs);
+    const [x, z, rad] = randomQuery(r, s.n);
+    expect(gathered(g, g.gather(x, z, rad))).toEqual(brute(s, x, z, rad, Number.POSITIVE_INFINITY));
+  }
+});
+
+it('NaN positions never hide or corrupt the finite points', () => {
+  const r = rng(42);
+  for (let c = 0; c < CASES; c++) {
+    const s = randomSet(r, 0.15);
+    const g = createGridHash(O);
+    g.build(s.n, s.xs, s.zs);
+    const [x, z, rad, limit] = randomQuery(r, s.n);
+    const finite = (i: number): boolean => Number.isFinite(s.xs[i]) && Number.isFinite(s.zs[i]);
+    const want = brute(s, x, z, rad, limit);
+    const got = gathered(g, g.gather(x, z, rad, limit)).filter(finite);
+    expect(got, `case ${c}`).toEqual(want);
+    const each: number[] = [];
+    g.each(x, z, rad, (i) => each.push(i), limit);
+    expect(each.filter(finite).sort(asc), `case ${c}`).toEqual(want);
+    for (const i of gathered(g, g.gather(x, z, rad, limit))) expect(i).toBeLessThan(s.n);
+  }
+});
+
+it('nested each and gather inside a visitor give each level its own full result', () => {
+  const r = rng(5);
+  for (let c = 0; c < CASES; c++) {
+    const s = randomSet(r, 0);
+    const g = createGridHash(O);
+    g.build(s.n, s.xs, s.zs);
+    const outer = randomQuery(r, s.n);
+    const inner = randomQuery(r, s.n);
+    const wantOuter = brute(s, outer[0], outer[1], outer[2], outer[3]);
+    const wantInner = brute(s, inner[0], inner[1], inner[2], inner[3]);
+    const seen: number[] = [];
+    g.each(
+      outer[0],
+      outer[1],
+      outer[2],
+      (i) => {
+        seen.push(i);
+        const nested: number[] = [];
+        g.each(inner[0], inner[1], inner[2], (j) => nested.push(j), inner[3]);
+        expect(nested.sort(asc)).toEqual(wantInner);
+        expect(gathered(g, g.gather(inner[0], inner[1], inner[2], inner[3]))).toEqual(wantInner);
+      },
+      outer[3],
+    );
+    expect(seen.sort(asc), `case ${c}`).toEqual(wantOuter);
+  }
 });

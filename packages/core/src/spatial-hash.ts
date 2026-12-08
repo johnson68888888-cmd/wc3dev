@@ -1,6 +1,5 @@
 // Uniform-grid spatial hash rebuilt each step by counting sort: O(n) build, no allocation after warm-up.
 import { resized } from './grow.ts';
-import { clamp } from './math.ts';
 
 export interface GridHashOptions {
   /** Cell size in world units. */
@@ -138,12 +137,15 @@ export class GridHash {
     this.hitD2 = new Float64Array(cap);
   }
 
+  // NaN falls into cell 0: a NaN key would skip the count but still place the point, overwriting another cell's slot
   private cx(x: number): number {
-    return clamp(Math.floor((x - this.o.minX) / this.o.cell), 0, this.o.cols - 1);
+    const c = Math.floor((x - this.o.minX) / this.o.cell);
+    return c > 0 ? Math.min(c, this.o.cols - 1) : 0;
   }
 
   private cz(z: number): number {
-    return clamp(Math.floor((z - this.o.minZ) / this.o.cell), 0, this.o.rows - 1);
+    const c = Math.floor((z - this.o.minZ) / this.o.cell);
+    return c > 0 ? Math.min(c, this.o.rows - 1) : 0;
   }
 }
 
