@@ -1,10 +1,11 @@
 // Fire spread: burning ground (hero flare patches, legend embers) lights the standing trees next to it, a lit tree
 // lights its neighbours, and a burnt-out tree is felled. Rain and snow slow the spread and shorten the burn; water
-// slows it.
+// slows it. A burning tree also throws embers downwind (fire-embers.ts).
 import { FIRE } from './data/fire.ts';
 import { LEGEND } from './data/legend.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { E, EV } from './events.ts';
+import { emberTarget, prepareEmbers } from './fire-embers.ts';
 import { G } from './game-state.ts';
 import { CELL, cellX, cellZ, fellTree, gBlock, gFire, N, NN } from './grid.ts';
 import { SR } from './sim-rng.ts';
@@ -110,6 +111,9 @@ function spreadFrom(c: number, odds: number, ticks: number, n: number): number {
     if (gBlock[nc] !== TREE || gFire[nc] !== 0) continue;
     if (SR.fire() < odds * windMul[k >> 1] * WATER_MUL[waterAround(nx, nz)]) lit1 = ignite(nc, ticks, lit1);
   }
+  if (gBlock[c] !== TREE) return lit1;
+  const t = emberTarget(c);
+  if (t >= 0 && SR.fire() < WATER_MUL[waterAround(t % N, (t / N) | 0)]) lit1 = ignite(t, ticks, lit1);
   return lit1;
 }
 
@@ -151,6 +155,7 @@ function fireTick(): void {
   }
   seedGround();
   setWind();
+  prepareEmbers();
   const W = WEATHER_SIM[G.map.weather];
   const odds = FIRE.spread * FIRE.tick * W.fireSpread;
   const ticks = burnTicks();

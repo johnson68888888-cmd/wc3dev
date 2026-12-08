@@ -15,6 +15,10 @@ export const FIRE = {
   waterMin: 0.1,
 } as const satisfies Record<string, number>;
 
+/** Embers (fire-embers.ts): each fire tick a burning tree throws one with odds `odds` × weather spread × wind
+ *  strength, landing `min`..`reach` cells away within `cone` rad of the wind direction. */
+export const FIRE_EMBER = { odds: 0.15, min: 3, reach: 8, cone: 0.25 } as const satisfies Record<string, number>;
+
 /** Sim wind (wind-sim.ts), a pure function of map seed, weather and time. Direction = seeded start + two slow sines
  *  (`period` s, `swing` rad); strength = per-weather `base` + `gust` × two sines of `gustPeriod` s, clamped to 0..1.
  *  Fire spread odds toward a neighbour × (1 + FIRE.wind × strength × cos(angle to the wind)). */
