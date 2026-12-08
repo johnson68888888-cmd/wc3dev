@@ -1,7 +1,7 @@
 // Terrain rules: plateaus behind cliffs with ramps up, the camp low and flat, walkers reach the plateaus, water and
 // cliffs stop walkers and builders, buildings need flat ground, units stand on groundY.
 import { expect, test } from 'vitest';
-import { footprint, placeCheck } from './buildings.ts';
+import { footprint } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF } from './data/buildings.ts';
 import { DEFAULT_MAP, type MapSpec, RELIEF } from './data/map.ts';
@@ -10,6 +10,7 @@ import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock, gHeight, gLevel, NN, terrData } from './grid.ts';
 import { flatCells, groundY } from './heights.ts';
+import { placeCheck } from './place-check.ts';
 import { runSim } from './test-fixtures.ts';
 import { Z } from './zombies.ts';
 

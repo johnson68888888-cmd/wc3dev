@@ -1,7 +1,8 @@
 // Tech requirements: a def (building, unit, upgrade level) may need finished buildings of given keys.
-import { BLD, type Footprint, placeCheck } from './buildings.ts';
+import { BLD, type Footprint } from './buildings.ts';
 import { BDEF, type BuildingDef, type LevelDef } from './data/buildings.ts';
 import type { UnitDef } from './data/units.ts';
+import { placeCheck } from './place-check.ts';
 import { why } from './reason.ts';
 
 /** Anything that can carry `requires`. */

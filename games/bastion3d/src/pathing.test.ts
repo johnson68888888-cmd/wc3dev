@@ -3,12 +3,13 @@
 import { rng } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { ANIM } from './anim-mode.ts';
-import { BLD, bDamage, bDestroy, footprint, placeBuilding, placeCheck } from './buildings.ts';
+import { BLD, bDamage, bDestroy, footprint, placeBuilding } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { RUBBLE_LIFE } from './data/rubble.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { astar, computeFlow, fDist, flowGridEdited, fNext } from './flow.ts';
 import { CELL, cellIdx, fellTree, gBld, gBlock, HALF, N, NN } from './grid.ts';
+import { placeCheck } from './place-check.ts';
 import { rubbleStep } from './rubble.ts';
 import { loadGame, saveGame } from './save.ts';
 import { freeNear, freeNearFp, freshGame, runSim, wallRing } from './test-fixtures.ts';

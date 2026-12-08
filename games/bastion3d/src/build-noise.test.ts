@@ -1,4 +1,4 @@
-// Construction noise: at night each 10 % of build progress knocks (BUILD_NOISE) and wakes nearby dormant camps; days are silent.
+// Night construction knocks (BUILD_NOISE) wake nearby dormant camps; daytime sites are silent.
 import { hypot } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { constructStep, placeBuilding } from './buildings.ts';

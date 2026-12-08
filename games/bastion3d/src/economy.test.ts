@@ -1,6 +1,6 @@
 // Economy and building rules: income tick, houses, placement limits, sawmill trees, wall lines, footprints.
 import { expect, test } from 'vitest';
-import { bDestroy, footprint, placeBuilding, placeCheck, sawPreview, sawWoodRate } from './buildings.ts';
+import { bDestroy, footprint, placeBuilding, sawPreview, sawWoodRate } from './buildings.ts';
 import { command } from './commands.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { BDEF } from './data/buildings.ts';
@@ -8,6 +8,7 @@ import { ECO_TICK } from './data/game.ts';
 import { ecoRecalc } from './game.ts';
 import { G } from './game-state.ts';
 import { gClaim } from './grid.ts';
+import { placeCheck } from './place-check.ts';
 import { findSpot, freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 
 test('income: every economy tick the camp pays its income', () => {
