@@ -41,7 +41,8 @@ export const UNIT_VIEW = {
   ring: { max: 400, inner: 0.42, outer: 0.52, color: [0.5, 2.0, 0.45], opacity: 0.85, y: 0.06 },
   /** ring under a selected zombie: red, its radius per m of body radius */
   enemyRing: { color: [2.2, 0.35, 0.25], perRad: 2.6 },
-  marker: { inner: 0.55, outer: 0.75, color: [0.6, 2.2, 0.5], y: 0.08, rate: 1.6, grow: 0.6 },
+  /** order marker: a ring of radius `size` m closing to `end` × size over `life` s; move / attack colours */
+  marker: { size: 1.1, end: 0.3, life: 0.6, y: 0.08, move: [0.5, 2.2, 0.45], attack: [2.4, 0.45, 0.3] },
 } as const;
 /** Hero (守夜人) drawing: per cast, the shot leaves `release` s into the pose (its effects wait for it) and the
  * pose ends after `dur` s. Glow of runes, lantern and bolt: `idle` at rest, `peak` at a release, fading `fade`/s. */

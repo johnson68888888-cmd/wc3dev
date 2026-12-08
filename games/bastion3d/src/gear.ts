@@ -6,6 +6,7 @@ import { LEGEND, LEGEND_KEYS, type LegendKey } from './data/legend.ts';
 import { LOOT } from './data/loot.ts';
 import { Q, QUALITY } from './data/quality.ts';
 import { SET_KEYS, SETS, type SetKey } from './data/sets.ts';
+import { STONES, type StoneKey } from './data/stones.ts';
 
 /** A rolled affix: its key and value (rate: fraction off the seconds per shot). */
 interface Affix {
@@ -25,6 +26,10 @@ export interface Gear {
   piece?: number;
   /** forge upgrade level, 1 to UPGRADE.max (data/forge.ts) */
   up?: number;
+  /** a vault heirloom: the item level it grows back to (legacy-gear.ts) */
+  heir?: number;
+  /** a socket (null: empty) and the soul stone in it (stones.ts); undefined: no socket */
+  sock?: StoneKey | null;
 }
 
 /** The rolled value of affix k on an item of level lv and quality q; `roll` in [0, 1) picks within the spread. */
@@ -45,6 +50,7 @@ export function rollGear(q: number, lv: number, r: Rng): Gear {
   const leg = q === Q.orange ? pick(LEGEND_KEYS, r) : undefined;
   const g = rollOn(leg ? LEGEND[leg].base : pick(GEAR_KEYS, r), q, lv, r);
   if (leg) g.leg = leg;
+  socketRoll(g, r);
   return g;
 }
 
@@ -55,7 +61,13 @@ export function rollSetPiece(lv: number, r: Rng): Gear {
   const g = rollOn(SETS[set].pieces[piece].base, Q.purple, lv, r);
   g.set = set;
   g.piece = piece;
+  socketRoll(g, r);
   return g;
+}
+
+/** Orange gear has a socket; purple gear has one with its odds (one draw for purple). */
+function socketRoll(g: Gear, r: Rng): void {
+  if (g.q === Q.orange || (g.q === Q.purple && r() < STONES.purpleSocket)) g.sock = null;
 }
 
 /** An item on `base`: its main affix, then distinct random ones. */

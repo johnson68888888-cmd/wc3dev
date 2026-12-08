@@ -2,12 +2,15 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { GEAR } from './data/affixes.ts';
+import { LOOT_CEREMONY } from './data/event-fx.ts';
 import { REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from './data/forge.ts';
+import { LEGACY, TREE, TREE_KEYS } from './data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
 import { QUALITY } from './data/quality.ts';
 import { SET_DROP, SET_KEYS, SETS } from './data/sets.ts';
+import { STONE, STONE_KEYS, STONES } from './data/stones.ts';
 import { pctOf } from './hud/describe.ts';
-import { legendText, matCostText, setText } from './hud/gear-text.ts';
+import { legendText, matCostText, setText, stoneText, treeStep } from './hud/gear-text.ts';
 
 const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
 
@@ -69,4 +72,30 @@ test('DESIGN.md forge rules and tables match SALVAGE / UPGRADE / REROLL', () => 
   expect(QUALITY[SALVAGE_SHARD.q].grade).toBe('史诗');
   expect(md).toContain(`可强化到 +${UPGRADE.max}，每级主词条 +${pctOf(UPGRADE.step)}`);
   expect(md).toContain(`花 ${matCostText(REROLL.cost)} 随机重掷`);
+});
+
+test('DESIGN.md legacy rules match LEGACY', () => {
+  const L = LEGACY;
+  expect(md).toContain(`每撑过一夜 ${L.perNight}，每 ${L.kills} 杀 ${L.perKills}，击杀尸王 ${L.boss}，胜利 ${L.win}`);
+  expect(md).toContain(`传承仓库（共 ${L.vaultSlots} 格，每局只能存一件）：物品等级降到 ${L.vaultLv}`);
+});
+
+test('DESIGN.md legacy talent table matches TREE', () => {
+  expect(table('局外传承')).toEqual(
+    TREE_KEYS.map((k) => [TREE[k].name, TREE[k].branch, treeStep(k), TREE[k].cost.join(' / ')]),
+  );
+});
+
+test('DESIGN.md loot ceremony matches LOOT_CEREMONY', () => {
+  expect(QUALITY[LOOT_CEREMONY.from].grade).toBe('史诗');
+  expect(md).toContain(`（${LOOT_CEREMONY.flashGap} 秒内只闪一次`);
+});
+
+test('DESIGN.md soul stone rules and table match STONE / STONES', () => {
+  expect(table('魂石镶嵌')).toEqual(STONE_KEYS.map((k) => [STONE[k].name, stoneText(k)]));
+  const D = STONES.drop;
+  expect(md).toContain(`史诗装备（含套装件）${pctOf(STONES.purpleSocket)} 带孔`);
+  expect(md).toContain(`营地首领 ${pctOf(D.chief)}、腐化巨尸 ${pctOf(D.midBoss)}、尸王必定`);
+  expect(D.king).toBe(1);
+  expect(md).toContain(`魂石碎片每 ${STONES.fuse} 个自动合成一颗`);
 });

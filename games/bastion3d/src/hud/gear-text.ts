@@ -1,8 +1,10 @@
 // Gear texts built from the data tables: affixes, legendary effects, set bonuses, the item tooltip, forge materials.
 import { AFFIX, type AffixKey } from '../data/affixes.ts';
 import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
+import { TREE, type TreeKey } from '../data/legacy.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
+import { STONE, STONE_KEYS, type StoneDef, type StoneKey } from '../data/stones.ts';
 import { G } from '../game-state.ts';
 import { type Gear, gearName, gearSell } from '../gear.ts';
 import { setPieces } from '../sets.ts';
@@ -52,7 +54,23 @@ function setLine(k: SetKey): string {
 export function gearTip(g: Gear): string {
   const aff = g.aff.map((a) => affixText(a.k, a.v)).join('，');
   const leg = g.leg ? `。传奇：${legendText(g.leg)}` : g.set ? setLine(g.set) : '';
-  return `${gearName(g)}：${aff}${leg}（携带即生效，出售 ${gearSell(g)} 金）`;
+  const sock =
+    g.sock === undefined ? '' : g.sock ? `。镶嵌：${STONE[g.sock].name}（${stoneText(g.sock)}）` : '。镶嵌孔：空';
+  const heir = g.heir && g.lv < g.heir ? `。传承装备：每到夜晚物品等级 +1，最高 ${g.heir} 级` : '';
+  return `${gearName(g)}：${aff}${leg}${sock}${heir}（携带即生效，出售 ${gearSell(g)} 金）`;
+}
+
+/** Soul stones in stock, e.g. '火魂石 1 · 铁魂石 2', or '无'. */
+export const stonesText = (): string =>
+  STONE_KEYS.flatMap((k) => (G.stones[k] ? [`${STONE[k].name} ${G.stones[k]}`] : [])).join(' · ') || '无';
+/** What stone kind k gives while socketed. */
+export function stoneText(k: StoneKey): string {
+  const s: StoneDef = STONE[k];
+  if (s.dmg) return `攻击 +${s.dmg}`;
+  if (s.hp) return `生命 +${s.hp}`;
+  if (s.armor) return `护甲 +${s.armor}`;
+  if (s.rate) return `攻速 +${pctOf(1 / s.rate - 1)}`;
+  return `暴击率 +${pctOf(s.crit ?? 0)}`;
 }
 
 /** Materials the forge holds, e.g. '铁屑 3 · 奥术尘 1 · 传奇精华 0 · 魂石碎片 0'. */
@@ -60,3 +78,6 @@ export const matsText = (): string => MAT_KEYS.map((k) => `${MATS[k]} ${G.mats[k
 /** A material cost, e.g. '铁屑 6、奥术尘 2'. */
 export const matCostText = (c: MatCost): string =>
   MAT_KEYS.flatMap((k) => (c[k] ? [`${MATS[k]} ${c[k]}`] : [])).join('、');
+
+/** What one level of legacy talent k adds, e.g. '+50' or '+2%'. */
+export const treeStep = (k: TreeKey): string => (TREE[k].per < 1 ? `+${pctOf(TREE[k].per)}` : `+${TREE[k].per}`);

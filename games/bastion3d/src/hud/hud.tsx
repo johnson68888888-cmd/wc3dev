@@ -3,7 +3,7 @@ import { type JSX, render } from 'preact';
 import { HUD } from '../data/view.ts';
 import { minimapInit, minimapUpdate } from '../minimap.ts';
 import { CommandCard } from './command-card.tsx';
-import { BossBar, Messages, SelBox, Tip, TouchConfirm } from './overlays.tsx';
+import { BossBar, LootBanner, Messages, SelBox, Tip, TouchConfirm } from './overlays.tsx';
 import { EndScreen, Menu } from './screens.tsx';
 import { SelPanel } from './sel-panel.tsx';
 import { refresh } from './state.ts';
@@ -15,6 +15,7 @@ function Hud(): JSX.Element {
     <>
       <TopBar />
       <BossBar />
+      <LootBanner />
       <Messages />
       <WaveBanner />
       <div id="console" class="hud frame">

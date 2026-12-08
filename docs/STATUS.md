@@ -104,7 +104,15 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   damage cut, soldier armor near the hero by a wall via `G.hero.guard`, set at step end in `set-step.ts`).
   Forge (`forge.ts`, `data/forge.ts`; near a shop, buttons on the hero's learn page then a slot click): salvage
   into materials (`G.mats`), upgrades +1..+5 on the main affix (`Gear.up`, may fail from +4), reroll of a non-main
-  affix. Gear presentation lives in `present-gear.ts` (`fx-play.ts` plays recipes). Not yet: the legacy vault.
+  affix. Gear presentation lives in `present-gear.ts` (`fx-play.ts` plays recipes). Legacy (`legacy.ts` record in
+  its own IndexedDB store, rules in `legacy-gear.ts`): shards per game, a 3-slot vault of heirlooms (stored at item
+  level 3, growing a level per night back to their own), one brought in by the recorded `legacy` start command.
+  Legacy talents (`TREE`, bought with shards in the menu; `G.tree` from the start command, `tree.ts`): start gold /
+  wood, hero hp / damage %, extra rangers; a pure-game switch skips the command. Purple / orange / set drops get a
+  banner and a screen flash (`lootAnnounce`, `LOOT_CEREMONY`). Not yet: unlocks (heroes, loot pools, blueprints),
+  trial difficulties. Soul stones (`stones.ts`, `data/stones.ts`): orange gear and some purple have a socket
+  (`Gear.sock`), stones come from chiefs / bosses and fused shards into `G.stones`; the learn page's 镶嵌 turns a
+  socket through the stock; one bonus per kind (`socketedBonus` in `heroDef`).
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`
