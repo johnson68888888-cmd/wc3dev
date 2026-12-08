@@ -24,7 +24,7 @@ import {
 import { SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
 import { SOL, uSpawn } from './units.ts';
-import { type ZType, Z, zSpawn } from './zombies.ts';
+import { Z, type ZType, zSpawn } from './zombies.ts';
 
 /** step number at `t` seconds of game time */
 const at = (t: number): number => t * SIM_HZ;
