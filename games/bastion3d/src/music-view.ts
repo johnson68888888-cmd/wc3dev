@@ -5,26 +5,21 @@ import type { MusicMood } from '@wc3dev/sfx';
 import { BLD } from './buildings.ts';
 import { MOOD } from './data/music.ts';
 import { G } from './game-state.ts';
+import { HALF, N } from './grid.ts';
 import { heroUnit } from './hero.ts';
 import { bossShown, SESSION } from './hud/state.ts';
-import { freshMoodState, type MoodInput, moodStep } from './music-mood.ts';
+import { freshMoodState, type MoodInput, moodStep, NEAR_CELL, type NearResult, nearBase } from './music-mood.ts';
 import { Snd } from './sound.ts';
-import { MAXZ, Z, ZSTATE, zEach } from './zombies.ts';
+import { Z, ZSTATE } from './zombies.ts';
 
 const state = freshMoodState();
 const input: MoodInput = { over: false, boss: false, night: false, near: 0, waveOn: false, heroHp: 1 };
 let mood: MusicMood = 'none';
 let tick = -1;
-/** zombie rows already counted this sample (a zombie between two buildings counts once) */
-const seen = new Int32Array(MAXZ);
-let epoch = 0;
-let nearCount = 0;
-
-function count(i: number): void {
-  if (Z.state[i] !== ZSTATE.active || seen[i] === epoch) return;
-  seen[i] = epoch;
-  nearCount++;
-}
+let grid = new Uint8Array(0);
+const res: NearResult = { near: 0, waveOn: false };
+let bx = new Float32Array(64);
+let bz = new Float32Array(64);
 
 /** Per frame: hands the mood to the soundtrack (it ignores repeats and crossfades changes on its own clock). */
 export function musicView(): void {
@@ -43,14 +38,21 @@ function sample(night: boolean): void {
   input.boss = bossShown.value;
   input.night = night;
   input.waveOn = G.spawnQ.length > 0;
-  epoch++;
-  nearCount = 0;
-  for (let i = 0; i < Z.n; i++) if (Z.wave[i] > 0 && Z.state[i] !== ZSTATE.dying) input.waveOn = true;
+  const cols = N / NEAR_CELL;
+  if (grid.length !== cols * cols) grid = new Uint8Array(cols * cols);
+  if (bx.length < BLD.length) {
+    bx = new Float32Array(BLD.length * 2);
+    bz = new Float32Array(BLD.length * 2);
+  }
+  let nb = 0;
   for (const b of BLD) {
     if (!b.alive || !b.done || b.def.wall) continue;
-    zEach(b.x, b.z, MOOD.radius, count);
+    bx[nb] = b.x;
+    bz[nb++] = b.z;
   }
-  input.near = nearCount;
+  nearBase(grid, cols, HALF, MOOD.radius, bx, bz, nb, Z.x, Z.z, Z.state, Z.wave, Z.n, ZSTATE.active, ZSTATE.dying, res);
+  input.near = res.near;
+  input.waveOn ||= res.waveOn;
   const h = heroUnit();
   input.heroHp = h ? h.hp / h.def.hp : 1;
 }
