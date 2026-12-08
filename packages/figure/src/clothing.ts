@@ -221,12 +221,20 @@ function hoodHat(F: Prims, p: Vec3, col: Rgb, col2: Rgb): void {
   const halfN = pos.count;
   let vi = 0;
   // stay on SKIN.cloth (0) so vertex interpolation never crosses SKIN.glow (2)
+  const out: [number, number, number, number] = [0, 0, 0, SKIN.cloth];
   const paint = (): readonly [number, number, number, number] => {
     const k = vi++;
-    const isRim = rimFlag[k % halfN];
-    if (trimCol && isRim) return [...trimCol, SKIN.cloth];
+    if (trimCol && rimFlag[k % halfN]) {
+      out[0] = trimCol[0];
+      out[1] = trimCol[1];
+      out[2] = trimCol[2];
+      return out;
+    }
     const shade = k >= halfN ? 0.45 : 1; // dark shadowed inner cowl lining
-    return [col[0] * shade, col[1] * shade, col[2] * shade, SKIN.cloth];
+    out[0] = col[0] * shade;
+    out[1] = col[1] * shade;
+    out[2] = col[2] * shade;
+    return out;
   };
   F.parts.push(tagBy(twoSided(cowl, 0.008), PART.head, paint));
   // shoulder cowl drape connecting hood cleanly into mantle

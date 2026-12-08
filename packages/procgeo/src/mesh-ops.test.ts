@@ -1,7 +1,7 @@
 // Mesh ops: instancedGeo copies the source and starts with a defined instance count; triCount counts drawn triangles.
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { instancedGeo, tag, triCount } from './mesh-ops.ts';
+import { instancedGeo, tag, tagBy, triCount } from './mesh-ops.ts';
 
 test('instancedGeo copies attributes and index and sets instanceCount (a plain copy leaves it undefined)', () => {
   const src = new THREE.PlaneGeometry(1, 1);
@@ -45,4 +45,20 @@ test('tag welds a non-indexed input and computes normals when missing', () => {
   const g = tag(new THREE.BoxGeometry().toNonIndexed().deleteAttribute('normal'), 0, [1, 1, 1]);
   expect(g.index).not.toBeNull();
   expect(g.getAttribute('normal').count).toBe(g.getAttribute('position').count);
+});
+
+test('tagBy reads the returned tuple at once: one scratch array reused per call gives the same colour and skin', () => {
+  const src = new THREE.BoxGeometry(1, 1, 1, 2, 2, 2);
+  const fresh = tagBy(src, 1, (x, y) => (y > 0 ? [x, 0.5, 0.25, 1] : [0.1, x, 0.2]));
+  const out: [number, number, number, number] = [0, 0, 0, 0];
+  const reused = tagBy(src, 1, (x, y) => {
+    out[0] = y > 0 ? x : 0.1;
+    out[1] = y > 0 ? 0.5 : x;
+    out[2] = y > 0 ? 0.25 : 0.2;
+    out[3] = y > 0 ? 1 : 0;
+    return out;
+  });
+  expect(Array.from(reused.getAttribute('color').array)).toEqual(Array.from(fresh.getAttribute('color').array));
+  expect(Array.from(reused.getAttribute('aSkin').array)).toEqual(Array.from(fresh.getAttribute('aSkin').array));
+  expect(new Set(fresh.getAttribute('aSkin').array)).toEqual(new Set([0, 1]));
 });

@@ -87,7 +87,10 @@ export function tag(geo: THREE.BufferGeometry, part: number, color: Rgb, skin = 
   return g;
 }
 
-/** Colour and skin flag per vertex from fn(x, y, z) -> [r, g, b, skin?] (one limb with painted-on boundaries). */
+/**
+ * Colour and skin flag per vertex from fn(x, y, z) -> [r, g, b, skin?] (one limb with painted-on boundaries).
+ * The returned tuple is consumed immediately, so fn may return the same scratch array every call.
+ */
 export function tagBy(
   geo: THREE.BufferGeometry,
   part: number,

@@ -34,8 +34,16 @@ export function leg(F: Prims, sx: number, o: LegOpts): void {
   const an = F.J.an(sx);
   const cut = pants === 'long' ? -9 : pants === 'none' ? 9 : pants === 'shorts' ? kn[1] + 0.14 : kn[1] - 0.07;
   const jag = pants === 'torn' ? 0.05 : 0.008;
-  const paint: Paint = (x, y, z) =>
-    y + jag * noise3(x * 40 + seed, y * 40, z * 40) > cut ? [...col, SKIN.cloth] : [...skin, SKIN.skin];
+  const out: [number, number, number, number] = [0, 0, 0, 0];
+  const paint: Paint = (x, y, z) => {
+    const cloth = y + jag * noise3(x * 40 + seed, y * 40, z * 40) > cut;
+    const c = cloth ? col : skin;
+    out[0] = c[0];
+    out[1] = c[1];
+    out[2] = c[2];
+    out[3] = cloth ? SKIN.cloth : SKIN.skin;
+    return out;
+  };
   F.TC(
     [
       [hp[0], hp[1] + 0.03, hp[2]],
