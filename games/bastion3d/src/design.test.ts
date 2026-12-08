@@ -3,16 +3,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { costText } from './cost-text.ts';
 import { AFFIX_ROLL, STAT_CAP } from './data/affixes.ts';
-import {
-  BDEF,
-  BLD_RULES,
-  type BuildingDef,
-  GARRISON,
-  REPAIR_BASE,
-  UPG,
-  WALL_UP,
-  type WeaponStats,
-} from './data/buildings.ts';
+import { BDEF, BLD_RULES, type BuildingDef, REPAIR_BASE, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
 import { ARMOR_NAME, ARMOR_TYPES, ATK_NAME, ATTACK_TYPES, BUILDING_ARMOR, dmgMul } from './data/damage.ts';
 import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from './data/game.ts';
 import { HERO, HERO_KINDS, HEROES, type HeroKind, type HeroKindDef } from './data/hero.ts';
@@ -21,7 +12,7 @@ import { LOOT, LOOT_SRC } from './data/loot.ts';
 import { FOREST, GROVES, RELIEF, WATER_GEN } from './data/map.ts';
 import { Q, QUALITY } from './data/quality.ts';
 import { SKILL, SKILL_KEYS } from './data/skills.ts';
-import { ARMOR_K, SOLDIER, UDEF } from './data/units.ts';
+import { ARMOR_K, GARRISON, SOLDIER, UDEF } from './data/units.ts';
 import { DAMAGE_FX } from './data/view.ts';
 import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 import { itemTip } from './hud/describe.ts';
@@ -110,7 +101,7 @@ test('DESIGN.md upgrade table and repair rules match UPG / BLD_RULES', () => {
   expect(R.repairHitSpeed).toBe(0.5); // DESIGN.md: 速度减半
   expect(md).toContain(`指挥中心按 ${costText(REPAIR_BASE.cc ?? WALL_UP, true)}计`);
   const fx = DAMAGE_FX;
-  expect(md).toContain(`低于 ${pct(fx.smoke)} 冒烟、低于 ${pct(fx.ignite)} 起火，回到 ${pct(fx.douse)} 以上灭火`);
+  expect(md).toContain(`低于 ${pct(fx.smoke)} 冒烟、低于 ${pct(R.ignite)} 起火，回到 ${pct(fx.douse)} 以上灭火`);
 });
 
 test('DESIGN.md unit table matches UDEF', () => {

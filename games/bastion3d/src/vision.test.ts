@@ -1,19 +1,19 @@
 // Fog of war rules: sight covers weapon range, explored only grows, sight follows soldiers, night shrinks it, the
 // grid survives save / load, and a map with fog off sees everything.
 import { expect, test } from 'vitest';
-import { BLD } from './buildings.ts';
+import { BLD, type Building, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { BDEF, UPG } from './data/buildings.ts';
+import { BDEF, BLD_RULES, type BuildingKey, UPG } from './data/buildings.ts';
 import { VISION } from './data/game.ts';
 import { DEFAULT_MAP } from './data/map.ts';
 import { NIGHT } from './data/night.ts';
 import { UDEF } from './data/units.ts';
 import { newGame } from './game.ts';
-import { G } from './game-state.ts';
+import { G, sight } from './game-state.ts';
 import { HALF } from './grid.ts';
 import { loadGame, saveGame } from './save.ts';
 import { SIM_HZ } from './sim.ts';
-import { freshGame, runSim } from './test-fixtures.ts';
+import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 import { SOL, uSpawn } from './units.ts';
 import { explored, fogOn, inSight, VNN, vExplored, visionUpdate, vVisible, zHiddenByFog } from './vision.ts';
 import { Z, ZSTATE, zSpawn } from './zombies.ts';
@@ -83,6 +83,35 @@ test('night shrinks sight by NIGHT.sight', () => {
   visionUpdate();
   expect(inSight(centre(k + far), z)).toBe(false);
   expect(inSight(centre(k), z)).toBe(true);
+});
+
+/** In-sight flags of the cells b's full sight reaches but a sight shrunk by sight() does not (asserted non-empty). */
+function ring(b: Building): boolean[] {
+  const r = b.def.sight / C;
+  const lo = (r * sight()) ** 2;
+  const out: boolean[] = [];
+  for (let dz = -Math.floor(r); dz <= r; dz++)
+    for (let dx = -Math.floor(r); dx <= r; dx++) {
+      const d = dx * dx + dz * dz;
+      if (d > lo && d <= r * r) out.push(inSight(b.x + dx * C, b.z + dz * C));
+    }
+  expect(out.length, b.def.key).toBeGreaterThan(0);
+  return out;
+}
+
+test('at night lit buildings (brazier, cc, a burning house) keep full sight; an intact house shrinks', () => {
+  freshGame(true);
+  const at = (key: BuildingKey, x: number, z: number): Building => placeBuilding(key, ...freeNearFp(key, x, z), true);
+  const brazier = at('brazier', 45, 0);
+  const cc = at('cc', -45, 0);
+  const burning = at('house', 0, 45);
+  const intact = at('house', 0, -45);
+  burning.hp = burning.mhp * BLD_RULES.ignite * 0.5;
+  G.night = true;
+  expect(sight()).toBeLessThan(1);
+  visionUpdate();
+  for (const b of [brazier, cc, burning]) expect(ring(b), b.def.key).not.toContain(false);
+  expect(ring(intact)).not.toContain(true);
 });
 
 test('save round-trip keeps the vision grid', () => {

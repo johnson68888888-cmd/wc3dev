@@ -8,6 +8,7 @@ import { G } from './game-state.ts';
 import { glintDrops } from './glint.ts';
 import { MAP } from './grid.ts';
 import { groundY } from './heights.ts';
+import { lightPoolLook } from './light-pool.ts';
 import { fxSparks } from './particles.ts';
 import { scene, stage } from './render.ts';
 import { GU } from './uniforms.ts';
@@ -48,6 +49,7 @@ export function nightSnap(): void {
 }
 
 function applyLook(): void {
+  lightPoolLook(k);
   stage.moon.intensity = STAGE.moon.intensity * lerp(D.light, L.moon, k);
   stage.moon.color.copy(MOON_C[0]).lerp(MOON_C[1], k);
   stage.key.intensity = STAGE.key.intensity * lerp(1, L.fill, k);

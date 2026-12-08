@@ -1,7 +1,8 @@
 // Building step: construction, repair, tower and ballista fire, deferred flow-field refresh after wall damage.
 import { rearm } from '@wc3dev/core';
 import { BLD, type Building, constructStep } from './buildings.ts';
-import { GARRISON, SHOTS } from './data/buildings.ts';
+import { SHOTS } from './data/buildings.ts';
+import { GARRISON } from './data/units.ts';
 import { FLOW_DEF } from './data/zombies.ts';
 import { G, sight } from './game-state.ts';
 import { FLOW } from './grid.ts';

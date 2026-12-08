@@ -4,7 +4,7 @@ import { Kit } from '@wc3dev/kit';
 import { type ModelPart, mergeLayers } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { ALTAR_BRAZIER } from './altar-model.ts';
-import { CC_BRAZIER, MODELS } from './building-recipes.ts';
+import { BRAZIER_FLAME, BRAZIER_POST, CC_BRAZIER, MODELS } from './building-recipes.ts';
 import { M, SURF_LAYER, SURF_MAT } from './materials.ts';
 import { TOWER_BRAZIER } from './tower-model.ts';
 import { LAYER_ATTR } from './tri-mat.ts';
@@ -22,9 +22,16 @@ export interface FlameMount {
 }
 /** Flames per building key, on the braziers its models carry. */
 export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = {
-  cc: [-1, 1].map((s) => ({ x: s * CC_BRAZIER.x, y: 0.8, z: CC_BRAZIER.z, s: 0.7, lit: true })),
-  tower: [{ ...TOWER_BRAZIER, y: TOWER_BRAZIER.y + 0.15, s: 0.45, lit: false }],
+  cc: [-1, 1].map((s) => ({
+    x: s * CC_BRAZIER.x,
+    y: CC_BRAZIER.post + BRAZIER_FLAME,
+    z: CC_BRAZIER.z,
+    s: 0.7,
+    lit: true,
+  })),
+  tower: [{ ...TOWER_BRAZIER, y: TOWER_BRAZIER.y + 0.15, s: 0.45, lit: true }],
   altar: [{ ...ALTAR_BRAZIER, s: 0.55, lit: true }],
+  brazier: [{ x: 0, y: BRAZIER_POST + BRAZIER_FLAME, z: 0, s: 0.7, lit: true }],
 };
 
 const MODEL_CACHE = new Map<string, ModelPart[]>();

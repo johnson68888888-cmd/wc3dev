@@ -140,8 +140,17 @@ export const FLAMES = {
   flicker: 0.2,
   flickerHz: 7,
 } as const satisfies Record<string, number>;
-/** Damaged buildings (hp fraction): smoke below `smoke`, catch fire below `ignite`, the fire goes out above `douse`. */
-export const DAMAGE_FX = { smoke: 0.6, ignite: 0.3, douse: 0.45 } as const satisfies Record<string, number>;
+/** Ground light pools (light-pool.ts), one per lit flame (FLAMES.max): radius `radius` m per unit of flame size,
+ *  strength the size (at most `maxR` / `maxStrength`), `y` m up; dark by day, × `night` at full night (night-view). */
+export const LIGHT_POOL = {
+  radius: 20,
+  maxR: 18,
+  maxStrength: 1.3,
+  y: 0.06,
+  night: 0.35,
+} as const satisfies Record<string, number>;
+/** Damaged buildings (hp fraction): smoke below `smoke`, fire below BLD_RULES.ignite, out again above `douse`. */
+export const DAMAGE_FX = { smoke: 0.6, douse: 0.45 } as const satisfies Record<string, number>;
 /** Building view feel; rates are per second. */
 export const BUILDING_FX = {
   /** a site: the model shows below a cut rising to top × height with progress, a green shell (rgb; brightness base
