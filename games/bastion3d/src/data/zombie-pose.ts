@@ -114,3 +114,19 @@ export const ZOMBIE_FLINCH = {
   twist: 0.12,
   knee: 0.1,
 } as const satisfies Record<string, number>;
+
+/** Death: the knees buckle first, then the body tips over, backward or (about half the zombies) face down. */
+export const ZOMBIE_FALL = {
+  buckleT: 0.3,
+  tipStart: 0.15,
+  tipEnd: 0.7,
+  tip: 1.5,
+  knee: 0.85,
+  hipY: -0.14,
+  lean: 0.35,
+  armBack: -2.3,
+  armFwd: -2.8,
+  elbow: -0.5,
+  headBack: -0.4,
+  headFwd: 0.35,
+} as const satisfies Record<string, number>;

@@ -1,0 +1,57 @@
+// Vitest: a zombie's death fall ends lying on the ground, backward or face down, with no part sunk into it.
+import { evalPosePoint, FIG_PIV, PART, type PoseValues, zeroPose } from '@wc3dev/figure';
+import type { Vec3 } from '@wc3dev/procgeo';
+import { describe, expect, it } from 'vitest';
+import { ZOMBIE_FALL } from './data/zombie-pose.ts';
+
+const smooth = (a: number, b: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** Numeric mirror of zombie-pose.ts `fall` at time mt; fwd 0 = backward, 1 = face down. */
+function fallPose(mt: number, fwd: number): PoseValues {
+  const D = ZOMBIE_FALL;
+  const b = smooth(0, D.buckleT, mt);
+  const t = smooth(D.tipStart, D.tipEnd, mt);
+  const arm = t * (fwd ? D.armFwd : D.armBack);
+  return zeroPose({
+    fall: t * t * (fwd ? D.tip : -D.tip),
+    kneeL: b * D.knee,
+    kneeR: b * D.knee * 0.8,
+    legL: b * D.knee * -0.4,
+    legR: b * D.knee * -0.3,
+    hipY: b * D.hipY * (1 - t),
+    lean: b * D.lean * (1 - t),
+    armL: arm,
+    armR: arm * 0.85,
+    elbowL: t * D.elbow,
+    elbowR: t * D.elbow * 1.2,
+    headX: t * (fwd ? D.headFwd : D.headBack),
+  });
+}
+
+const PTS: readonly [number, Vec3][] = [
+  [PART.head, [0, 1.72, 0.05]],
+  [PART.torso, [0, 1.35, 0.12]],
+  [PART.torso, [0, 1.35, -0.12]],
+  [PART.torso, [0, 1.0, 0.1]],
+  [PART.forearmL, [0.24, 0.8, 0.035]],
+  [PART.forearmR, [-0.24, 0.8, 0.035]],
+  [PART.shinL, [0.105, 0.05, 0.04]],
+  [PART.shinR, [-0.105, 0.05, 0.04]],
+];
+
+describe('zombie death fall', () => {
+  it.each([
+    ['backward', 0],
+    ['face down', 1],
+  ] as const)('falls %s and lies on the ground without sinking into it', (_, fwd) => {
+    for (const mt of [0.1, 0.3, 0.5, 1.2]) {
+      const p = fallPose(mt, fwd);
+      for (const [part, q] of PTS) expect(evalPosePoint(p, FIG_PIV, part, q)[1]).toBeGreaterThan(-0.08);
+    }
+    const head = evalPosePoint(fallPose(1.2, fwd), FIG_PIV, PART.head, [0, 1.72, 0.05]);
+    expect(head[1]).toBeLessThan(0.45);
+  });
+});
