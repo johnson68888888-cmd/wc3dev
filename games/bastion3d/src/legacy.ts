@@ -64,7 +64,8 @@ export function storeCheck(slot: number): string {
   if (runEnd.value.stored) return '每局只能存入一件';
   if (legacy.value.vault.length >= LEGACY.vaultSlots) return '传承仓库已满';
   const it = G.hero.items[slot];
-  return typeof it === 'object' && it ? '' : '只能存入装备';
+  if (typeof it !== 'object' || !it) return '只能存入装备';
+  return it.art ? '神器不能存入传承仓库' : '';
 }
 
 /** Stores the gear in hero slot `slot` as a vault heirloom. */

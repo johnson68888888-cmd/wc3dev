@@ -129,3 +129,14 @@ test('legacy talents: bought with shards up to their cap, applied by the start c
   expect(SOL.length).toBe(sol + 1);
   expect(heroDef().hp).toBeCloseTo(UDEF.hero.hp * (1 + TREE.heroHp.per));
 });
+
+test('the hero artifact can not be stored in the vault', () => {
+  freshGame();
+  legacy.value = { v: 1, shards: 0, vault: [], tree: {}, trial: 0, codex: [], paid: [] };
+  G.hero.items[0] = { ...bow(8), art: true };
+  settleRun(false);
+  expect(storeCheck(0)).toBe('神器不能存入传承仓库');
+  storeGear(0);
+  expect(legacy.value.vault).toEqual([]);
+  expect(runEnd.value?.stored).toBe(false);
+});
