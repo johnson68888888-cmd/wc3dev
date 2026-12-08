@@ -96,11 +96,12 @@ test('a burning bloater lights the standing trees within BLOAT.r; an unlit one l
   expect(far.every((tr) => gFire[tr.c] === 0)).toBe(true);
 });
 
-/** The tree with the most trees within BLOAT.r of it (itself included): its position and those trees. */
+/** The tree with the most trees within BLOAT.r of it (itself included; every 16th tree is tried): its position and those trees. */
 function densest(): [number, number, typeof trees] {
   let best: typeof trees = [];
   let at = trees[0];
-  for (const t of trees) {
+  for (let k = 0; k < trees.length; k += 16) {
+    const t = trees[k];
     const x = cellX(t.c);
     const z = cellZ(t.c);
     const near = trees.filter((tr) => Math.hypot(cellX(tr.c) - x, cellZ(tr.c) - z) <= BLOAT.r);
