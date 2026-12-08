@@ -1,6 +1,6 @@
 // Menu trial picker: the trial levels unlocked so far (data/trials.ts) and what each one changes.
 import type { JSX } from 'preact';
-import { TRIALS } from '../data/trials.ts';
+import { TRIAL_RULE_KEYS, TRIAL_RULES, TRIALS } from '../data/trials.ts';
 import { legacy, trialPick } from '../legacy.ts';
 import { pctOf } from './describe.ts';
 import { pressed } from './state.ts';
@@ -8,7 +8,9 @@ import { pressed } from './state.ts';
 /** What trial k changes, in words. */
 export function trialText(k: number): string {
   const T = TRIALS;
-  return `僵尸生命 +${pctOf(T.hp * k)}，传承碎片 +${pctOf(T.shards * k)}，掉落物品等级 +${k}（最高 ${T.lvCap} 级）`;
+  const rules = TRIAL_RULE_KEYS.filter((r) => k >= TRIAL_RULES[r].at).map((r) => TRIAL_RULES[r].text);
+  const nums = `僵尸生命 +${pctOf(T.hp * k)}，传承碎片 +${pctOf(T.shards * k)}，掉落物品等级 +${k}（最高 ${T.lvCap} 级）`;
+  return rules.length ? `${nums}；${rules.join('，')}` : nums;
 }
 
 /** Menu: no trial or one of the levels unlocked; shown once the first is unlocked. */

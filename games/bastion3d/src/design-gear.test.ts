@@ -17,7 +17,7 @@ import { QUALITY } from './data/quality.ts';
 import { QUEST, QUEST_KEYS, QUESTS } from './data/quests.ts';
 import { SET_DROP, SET_KEYS, SETS } from './data/sets.ts';
 import { STONE, STONE_KEYS, STONES } from './data/stones.ts';
-import { TRIALS } from './data/trials.ts';
+import { TRIAL_RULE_KEYS, TRIAL_RULES, TRIALS } from './data/trials.ts';
 import { pctOf } from './hud/describe.ts';
 import {
   artText,
@@ -154,6 +154,7 @@ test('DESIGN.md trials match TRIALS', () => {
   expect(md).toContain(`僵尸生命 +${pctOf(T.hp)}×k，传承碎片 +${pctOf(T.shards)}×k，掉落物品等级 +k`);
   expect(md).toContain(`上限从 ${LOOT.lvMax} 级提高到 ${T.lvCap} 级`);
   expect(DIFFICULTIES.find((d) => d.v === T.fromDiff)?.name).toBe('普通');
+  expect(table('试炼')).toEqual(TRIAL_RULE_KEYS.map((k) => [`${TRIAL_RULES[k].at}`, TRIAL_RULES[k].text]));
 });
 
 test('DESIGN.md codex matches CODEX / CODEX_PAGES', () => {

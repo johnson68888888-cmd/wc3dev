@@ -1,9 +1,10 @@
 // Day and night (data/night.ts): night falls before each wave and dawn breaks after it; elites join night waves.
 import { WAVES } from './data/game.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from './data/night.ts';
+import { TRIAL_RULES } from './data/trials.ts';
 import { ZRANK } from './data/zombies.ts';
 import { E, EV } from './events.ts';
-import { G } from './game-state.ts';
+import { G, ruleOn } from './game-state.ts';
 import { heirGrow } from './legacy-gear.ts';
 import { questDawn, questNight } from './quests.ts';
 
@@ -33,7 +34,8 @@ export function nightStep(): void {
 
 /** Elites in wave k (difficulty applied). */
 export function eliteCount(k: number): number {
-  return k < NIGHT_WAVE.from ? 0 : Math.round((NIGHT_WAVE.base + NIGHT_WAVE.perWave * k) * G.diff);
+  const mul = G.diff * (ruleOn('elites') ? TRIAL_RULES.elites.mul : 1);
+  return k < NIGHT_WAVE.from ? 0 : Math.round((NIGHT_WAVE.base + NIGHT_WAVE.perWave * k) * mul);
 }
 
 /** Whether a champion leads wave k. */

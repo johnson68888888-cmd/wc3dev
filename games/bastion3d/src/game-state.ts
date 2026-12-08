@@ -9,6 +9,7 @@ import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { NIGHT } from './data/night.ts';
 import { SKILL_KEYS, type SkillKey, TALENTS } from './data/skills.ts';
 import { STONE_KEYS, type StoneKey } from './data/stones.ts';
+import { TRIAL_RULES, type TrialRule } from './data/trials.ts';
 import { E, EV } from './events.ts';
 import type { Gear } from './gear.ts';
 import type { ZombieId } from './ids.ts';
@@ -152,9 +153,12 @@ export function heroXp(x: number, z: number, hp: number): void {
   h.xp += Math.round(hp * HERO.xpPerHp);
 }
 
-/** Soldiers' and towers' target range factor: sight shrinks at night. */
+/** Trial rule k holds in this game (data/trials.ts). */
+export const ruleOn = (k: TrialRule): boolean => G.trial >= TRIAL_RULES[k].at;
+
+/** Soldiers' and towers' target range factor: sight shrinks at night, more on a dark trial. */
 export function sight(): number {
-  return G.night ? NIGHT.sight : 1;
+  return G.night ? NIGHT.sight * (ruleOn('dark') ? TRIAL_RULES.dark.mul : 1) : 1;
 }
 
 export function gameOver(win: boolean): void {
