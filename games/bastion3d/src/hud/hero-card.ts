@@ -2,14 +2,15 @@
 import { craftCheck } from '../artifact.ts';
 import { MORNINGSTAR } from '../data/artifact.ts';
 import { REROLL, SALVAGE, UPGRADE } from '../data/forge.ts';
+import { SOULBOX } from '../data/growth.ts';
 import { QUALITY } from '../data/quality.ts';
 import { SKILL, SKILL_KEYS, type SkillKey, TALENTS } from '../data/skills.ts';
 import { G } from '../game-state.ts';
-import { tradeCheck } from '../hero.ts';
+import { heroUnit, tradeCheck } from '../hero.ts';
 import { castCheck, learnCheck, skillPoints, talentCheck } from '../hero-skills.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { pctOf } from './describe.ts';
-import { artText, matCostText, matsText, stonesText } from './gear-text.ts';
+import { artText, devourRule, matCostText, matsText, stonesText } from './gear-text.ts';
 import { castSkill, craftArtifact, learnSkill, pickTalent, selHero, toggleLearnMenu } from './hero-actions.ts';
 import { hotkey, skillHotkey } from './hotkeys.ts';
 import type { IconName } from './icons.tsx';
@@ -94,13 +95,16 @@ export function learnCmds(): (CardCmd | null)[] {
   return [...SKILL_KEYS.map(learnCmd), f.socket, ...talentCmds(), f.salvage, f.gearUp, f.reroll];
 }
 
+/** Forge actions at a shop (the learn page); the soul box's devour is at the altar. */
+type ShopForge = Exclude<ForgeAct, '' | 'devour'>;
+
 const FORGE = {
   salvage: { icon: 'demolish', name: '分解' },
   gearUp: { icon: 'upgrade', name: '强化' },
   reroll: { icon: 'talent', name: '重铸' },
   socket: { icon: 'scope', name: '镶嵌' },
-} as const satisfies Record<Exclude<ForgeAct, ''>, { icon: IconName; name: string }>;
-const forgeTip = (): Record<Exclude<ForgeAct, ''>, string> => ({
+} as const satisfies Record<ShopForge, { icon: IconName; name: string }>;
+const forgeTip = (): Record<ShopForge, string> => ({
   salvage: `把装备分解成材料：${SALVAGE.map((c, q) => `${QUALITY[q].grade} ${matCostText(c)}`).join('，')}`,
   gearUp: `主词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}；+4、+5 可能失败（只扣材料）`,
   reroll: `花 ${matCostText(REROLL.cost)} 随机重掷一条非主词条`,
@@ -108,10 +112,10 @@ const forgeTip = (): Record<Exclude<ForgeAct, ''>, string> => ({
 });
 
 /** Forge buttons of the learn page: pick an action, then click a gear slot (near a shop). */
-function forgeCmds(): Record<Exclude<ForgeAct, ''>, CardCmd> {
+function forgeCmds(): Record<ShopForge, CardCmd> {
   const why = selHero() ? tradeCheck() : '没有英雄';
   const tips = forgeTip();
-  const cmd = (k: Exclude<ForgeAct, ''>): CardCmd => ({
+  const cmd = (k: ShopForge): CardCmd => ({
     act: 'forge',
     icon: FORGE[k].icon,
     name: FORGE[k].name,
@@ -140,5 +144,24 @@ export function craftCmd(): CardCmd {
     run: craftArtifact,
     disabled: !!why,
     data: { 'data-craft': '' },
+  };
+}
+
+/** The altar's devour button: pick it, then click the gear to feed to the soul box carried. */
+export function devourCmd(): CardCmd {
+  const box = G.hero.items.find((it) => typeof it === 'object' && it?.ate !== undefined);
+  const why = !heroUnit() ? '没有英雄' : box ? '' : `没有${SOULBOX.name}`;
+  return {
+    act: 'forge',
+    icon: 'demolish',
+    name: '吞噬',
+    key: '',
+    tip: `${devourRule()}。选好后点击物品栏里的装备${why ? `。${why}` : ''}`,
+    run: () => {
+      forgeMode.value = forgeMode.value === 'devour' ? '' : 'devour';
+    },
+    on: forgeMode.value === 'devour',
+    disabled: !!why,
+    data: { 'data-forge': 'devour' },
   };
 }
