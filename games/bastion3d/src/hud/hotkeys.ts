@@ -72,7 +72,7 @@ export const commandHelp = (): string =>
   [
     `${buildHelp()} · 右键 / ${hotkey('cancel')} 取消`,
     groupHelp,
-    `士兵：${list(ORDER_KEYS)}`,
+    `士兵：${list(ORDER_KEYS)} · ${hotkey('subgroup')} 切换子组（多种单位时，指令卡 / 技能键跟随高亮的一类，命令仍给全体；Ctrl+点击 只选一类）`,
     list(COMMANDS),
     `兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
     `英雄：${heroKindDef()

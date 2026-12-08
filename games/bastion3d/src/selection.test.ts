@@ -145,7 +145,10 @@ describe('active subgroup (Tab)', () => {
     expect([activeKey(), subCycle(1)]).toEqual(['a', false]);
     select(a1, b1, c1, a2);
     expect([subKeys(), activeKey()]).toEqual([['a', 'b', 'c'], 'a']);
-    const seen = [1, 1, 1, -1].map((d) => (subCycle(d as 1 | -1), activeKey()));
+    const seen = ([1, 1, 1, -1] as const).map((d) => {
+      subCycle(d);
+      return activeKey();
+    });
     expect(seen).toEqual(['b', 'c', 'a', 'c']);
   });
 

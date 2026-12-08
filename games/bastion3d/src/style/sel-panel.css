@@ -170,11 +170,6 @@
     height: 3px;
   }
 }
-#sel .u.on,
-#sel .acts button.on {
-  outline: 2px solid var(--gold);
-  outline-offset: -2px;
-}
 #sel .queue {
   display: flex;
   gap: 4px;
