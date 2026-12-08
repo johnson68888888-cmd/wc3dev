@@ -8,10 +8,12 @@ export function dustWeather(biome: MapSpec['biome'], weather: MapSpec['weather']
   return biome === 'snow' ? 'snow' : weather;
 }
 
-/** Chance of a puff per visit: 0 on wet or snowy ground or below `minSpd`, rising with speed (m/s) and body radius. */
-export function dustChance(speed: number, weather: MapSpec['weather'] | 'snow', rad: number): number {
+/** Chance of a puff per visit of `dt` s (`HD.refDt` gives the base chance): 0 on wet or snowy ground or below `minSpd`,
+ *  rising with speed (m/s) and body radius. */
+export function dustChance(speed: number, weather: MapSpec['weather'] | 'snow', rad: number, dt: number): number {
   if (weather === 'rain' || weather === 'snow' || speed <= HD.minSpd) return 0;
-  return Math.min(1, HD.chance * (speed - HD.minSpd) * (rad / HD.radRef));
+  const p = Math.min(1, HD.chance * (speed - HD.minSpd) * (rad / HD.radRef));
+  return 1 - (1 - p) ** (dt / HD.refDt);
 }
 
 /** Puff size for body radius `rad`. */
