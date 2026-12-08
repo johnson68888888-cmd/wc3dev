@@ -14,6 +14,7 @@ import { G, heroKindDef } from './game-state.ts';
 import { HALF } from './grid.ts';
 import {
   callWave,
+  cancelLastQueued,
   closeBuildMenu,
   demolishSelected,
   focusSelection,
@@ -138,7 +139,8 @@ function togglePause(): void {
   setSpeed(SESSION.speed === 0 ? PREFS.speed : 0);
 }
 
-/** Esc: stop an inventory drag, else drop an aimed order, else stop placing, else close a menu, else deselect. */
+/** Esc: stop an inventory drag, else drop an aimed order, else stop placing, else close a menu, else cancel the last
+ *  queued unit of a selected training building, else deselect. */
 function cancel(): void {
   if (dragging()) {
     cancelDrag();
@@ -148,7 +150,7 @@ function cancel(): void {
   if (learnMenu.value) toggleLearnMenu();
   else if (place.key) cancelPlace();
   else if (buildMenu.value) buildMenu.value = false;
-  else selectNone();
+  else if (!cancelLastQueued()) selectNone();
 }
 
 /** A digit recalls its control group (Shift: adds the selection) unless it picks a building (see data/bindings.ts). */
@@ -181,7 +183,10 @@ input.on({
   group: live(group),
   groupSet: live((g) => storeGroup(keyIndex('groupSet', g), false)),
   cancel: live(cancel),
-  demolish: live(demolishSelected),
+  demolish: live((g) => {
+    if (g.trigger === 'key:Backspace' && cancelLastQueued()) return;
+    demolishSelected();
+  }),
   train: live((g) => {
     const kind = mainBuilding()?.def.trains?.[keyIndex('train', g)];
     if (kind) trainSelected(kind);

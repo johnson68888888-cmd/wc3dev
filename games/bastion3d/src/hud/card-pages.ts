@@ -150,11 +150,11 @@ function buildingPage(b: Building): CardPage {
     disabled: short(up),
   };
   const demolish: CardCmd | false = b.def.key !== 'cc' && {
-    act: 'demolish',
+    act: b.done ? 'demolish' : 'cancelbuild',
     icon: 'demolish',
-    name: '拆除',
+    name: b.done ? '拆除' : '取消',
     key: hotkey('demolish'),
-    tip: `拆除建筑，返还一半造价${sel.bs.size > 1 ? `（选中的 ${sel.bs.size} 座）` : ''}`,
+    tip: `${b.done ? '拆除建筑，返还一半造价' : '取消施工，返还全部造价'}${sel.bs.size > 1 ? `（选中的 ${sel.bs.size} 座）` : ''}`,
     run: demolishSelected,
   };
   if (b.def.shop && b.done) {

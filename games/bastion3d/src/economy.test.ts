@@ -79,3 +79,23 @@ test('footprint: writes into `out`, replacing its cells', () => {
   expect(out.cells).toHaveLength(1);
   expect([out.cx, out.cz]).toEqual([3.5, 3.5]);
 });
+
+test('demolish: a site under construction refunds everything, a finished building a part', () => {
+  freshGame();
+  const [x, z] = findSpot('house');
+  const site = placeBuilding('house', x, z);
+  expect(site.done).toBe(false);
+  const [g0, w0] = [G.gold, G.wood];
+  expect(command({ t: 'demolish', id: site.id })).toBe('');
+  expect([G.gold - g0, G.wood - w0]).toEqual([
+    Math.floor(BDEF.house.gold * BLD_RULES.cancelRefund),
+    Math.floor(BDEF.house.wood * BLD_RULES.cancelRefund),
+  ]);
+  const done = placeBuilding('house', x, z, true);
+  const [g1, w1] = [G.gold, G.wood];
+  expect(command({ t: 'demolish', id: done.id })).toBe('');
+  expect([G.gold - g1, G.wood - w1]).toEqual([
+    Math.floor(BDEF.house.gold * BLD_RULES.refund),
+    Math.floor(BDEF.house.wood * BLD_RULES.refund),
+  ]);
+});

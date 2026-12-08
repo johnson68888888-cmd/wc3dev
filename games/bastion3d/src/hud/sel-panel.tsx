@@ -3,11 +3,13 @@
 import type { JSX } from 'preact';
 import type { Building } from '../buildings.ts';
 import { input } from '../camera.ts';
+import { costText } from '../cost-text.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { UDEF } from '../data/units.ts';
 import { sel } from '../selection.ts';
+import { trainCost } from '../train.ts';
 import { maxLevel, statLine } from '../upgrade.ts';
-import { selectBuilding } from './actions.ts';
+import { cancelTrainAt, selectBuilding } from './actions.ts';
 import { buildingInfo } from './describe.ts';
 import { GroupBar } from './group-bar.tsx';
 import { buildHelp } from './hotkeys.ts';
@@ -37,10 +39,21 @@ function Queue({ b }: { b: Building }): JSX.Element | null {
     <div class="queue">
       {b.queue.map((k, i) => (
         // the queue position is the identity
-        <span key={i} class="well">
+        <button
+          type="button"
+          key={i}
+          class="well"
+          data-queue={i}
+          title={`取消${UDEF[k].name}，返还 ${costText(trainCost(UDEF[k]), true)}`}
+          onClick={() => cancelTrainAt(b, i)}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            cancelTrainAt(b, i);
+          }}
+        >
           <Icon name={k} />
           {i === 0 && <i class="bar" style={{ width: `${(f * 100).toFixed(0)}%` }} />}
-        </span>
+        </button>
       ))}
     </div>
   );

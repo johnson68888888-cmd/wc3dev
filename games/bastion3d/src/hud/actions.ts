@@ -75,6 +75,19 @@ export function trainSelected(unit: UnitKey): void {
   eachBuilding(sameKindBuildings(), (b) => command({ t: 'train', id: b.id, unit }));
 }
 
+/** Cancels queue entry `index` of building b (refunded in full). */
+export function cancelTrainAt(b: Building, index: number): void {
+  report(command({ t: 'cancelTrain', id: b.id, index }));
+  focusGame();
+}
+
+/** Esc / Backspace: cancels the last queue entry of each selected training building; false when none has one. */
+export function cancelLastQueued(): boolean {
+  const qs = [...sel.bs].filter((b) => b.alive && b.queue.length);
+  for (const b of qs) report(command({ t: 'cancelTrain', id: b.id, index: b.queue.length - 1 }));
+  return qs.length > 0;
+}
+
 /** What a repair fixes: the selected buildings with their wall runs, or every damaged building when nothing is
  *  selected. */
 export function repairList(): Building[] {
