@@ -32,13 +32,14 @@ import {
   trainSelected,
   upgradeSelected,
 } from './hud/actions.ts';
+import { escPress } from './hud/esc-press.ts';
 import { selHeroAny, skillKey, toggleLearnMenu } from './hud/hero-actions.ts';
-import { cancelDrag, dragging } from './hud/inv-drag.ts';
+import { dragging } from './hud/inv-drag.ts';
 import { toggleMsgLog } from './hud/msg-log.tsx';
-import { aim, buildMenu, hideTip, learnMenu, msgLogOpen, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
+import { aim, buildMenu, hideTip, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
 import { BINDINGS } from './keymap.ts';
 import { aimedOrder, smartOrder } from './order-input.ts';
-import { buildingAt, clickSelect, dropAt, selectInRect, selectNone, soldierAt, zombieHover } from './picking.ts';
+import { buildingAt, clickSelect, dropAt, selectInRect, soldierAt, zombieHover } from './picking.ts';
 import { _gp, buildableCount, cancelPlace, commitPlace, place, startPlace } from './place.ts';
 import { PREFS } from './prefs.ts';
 import { canvas } from './render.ts';
@@ -144,21 +145,6 @@ function togglePause(): void {
   setSpeed(SESSION.speed === 0 ? PREFS.speed : 0);
 }
 
-/** Esc: stop an inventory drag, else drop an aimed order, else close the message log, else stop placing, else close
- *  a menu, else cancel the last queued unit of a selected training building, else deselect. */
-function cancel(): void {
-  if (dragging()) {
-    cancelDrag();
-    return;
-  }
-  if (takeAim()) return;
-  if (msgLogOpen.value) toggleMsgLog();
-  else if (learnMenu.value) toggleLearnMenu();
-  else if (place.key) cancelPlace();
-  else if (buildMenu.value) buildMenu.value = false;
-  else if (!cancelLastQueued()) selectNone();
-}
-
 /** A digit recalls its control group (Shift: adds the selection) unless it picks a building (see data/bindings.ts). */
 function group(g: Gesture): void {
   if (buildMenu.value || place.key) return;
@@ -188,7 +174,7 @@ input.on({
   }),
   group: live(group),
   groupSet: live((g) => storeGroup(keyIndex('groupSet', g), false)),
-  cancel: live(cancel),
+  cancel: live(escPress),
   demolish: live((g) => {
     if (g.trigger === 'key:Backspace' && cancelLastQueued()) return;
     demolishSelected();

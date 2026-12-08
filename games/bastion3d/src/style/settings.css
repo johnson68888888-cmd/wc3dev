@@ -1,4 +1,4 @@
-/* Settings popover under the top bar's 设置 button: tabs, choice rows, volume sliders, key list. */
+/* Settings tabs: the top bar 设置 popover and the game menu page; choice rows, volume sliders, key list. */
 #prefs {
   inset: auto;
   top: 52px;
@@ -10,6 +10,9 @@
   padding: 10px 14px;
   color: var(--bone);
   border: 0;
+}
+/* the tabs' contents, in the popover and on the game menu's settings page */
+.prefs {
   h4 {
     margin: 10px 0 4px;
     color: var(--trim);
