@@ -1,0 +1,36 @@
+// The codex: carried legends, set pieces and special gear light their entries in the legacy record; a full page
+// pays CODEX.reward shards once.
+import { expect, test } from 'vitest';
+import { CODEX_PAGES, codexId, codexSeen } from './codex.ts';
+import { CODEX } from './data/codex.ts';
+import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
+import { Q } from './data/quality.ts';
+import { G } from './game-state.ts';
+import type { Gear } from './gear.ts';
+import { legacy } from './legacy.ts';
+import { freshGame } from './test-fixtures.ts';
+
+const leg = (k: (typeof LEGEND_KEYS)[number]): Gear => ({ base: LEGEND[k].base, q: Q.orange, lv: 5, aff: [], leg: k });
+
+test('every page entry has a unique id that codexId gives its gear', () => {
+  const ids = CODEX_PAGES.flatMap((p) => p.entries.map((e) => e.id));
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(codexId(leg('thunder'))).toBe('leg:thunder');
+  expect(codexId({ base: 'bow', q: 0, lv: 1, aff: [] })).toBe('');
+});
+
+test('carried gear lights its entry; the full legend page pays once', () => {
+  freshGame();
+  legacy.value = { v: 1, shards: 0, vault: [], tree: {}, trial: 0, codex: [], paid: [] };
+  G.hero.items[0] = leg('thunder');
+  expect(codexSeen()).toEqual([]);
+  expect(legacy.value.codex).toEqual(['leg:thunder']);
+  LEGEND_KEYS.forEach((k, i) => {
+    G.hero.items[i % G.hero.items.length] = leg(k);
+    codexSeen();
+  });
+  expect(legacy.value.paid).toEqual(['legend']);
+  expect(legacy.value.shards).toBe(CODEX.reward);
+  expect(codexSeen()).toEqual([]);
+  expect(legacy.value.shards).toBe(CODEX.reward);
+});

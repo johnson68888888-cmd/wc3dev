@@ -1,8 +1,10 @@
 // DESIGN.md's legend, set and forge sections match data/legend.ts, data/sets.ts, data/forge.ts and the game's texts.
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { CODEX_PAGES } from './codex.ts';
 import { GEAR } from './data/affixes.ts';
 import { MORNINGSTAR } from './data/artifact.ts';
+import { CODEX } from './data/codex.ts';
 import { CURSE, CURSE_KEYS, CURSED } from './data/curses.ts';
 import { LOOT_CEREMONY } from './data/event-fx.ts';
 import { REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from './data/forge.ts';
@@ -152,4 +154,8 @@ test('DESIGN.md trials match TRIALS', () => {
   expect(md).toContain(`僵尸生命 +${pctOf(T.hp)}×k，传承碎片 +${pctOf(T.shards)}×k，掉落物品等级 +k`);
   expect(md).toContain(`上限从 ${LOOT.lvMax} 级提高到 ${T.lvCap} 级`);
   expect(DIFFICULTIES.find((d) => d.v === T.fromDiff)?.name).toBe('普通');
+});
+
+test('DESIGN.md codex matches CODEX / CODEX_PAGES', () => {
+  expect(md).toContain(`${CODEX_PAGES.map((p) => p.name).join('、')}三页，每集齐一页奖励 ${CODEX.reward} 传承碎片`);
 });

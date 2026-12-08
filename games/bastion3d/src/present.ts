@@ -2,8 +2,10 @@
 
 import { BLD } from './buildings.ts';
 import { inView } from './camera.ts';
+import { codexSeen } from './codex.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { CAMPS } from './data/camps.ts';
+import { CODEX } from './data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from './data/event-fx.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
 import { IDEF } from './data/items.ts';
@@ -104,6 +106,7 @@ ON[E.itemPick] = (x, _y, z) => {
   if (typeof it !== 'object' || !it) return;
   const set = it.set ? `（${SETS[it.set].name} ${setPieces(it.set)}/${SETS[it.set].pieces.length}）` : '';
   msg(`拾取了${gearName(it)}${set}`, set ? 'good' : '');
+  for (const page of codexSeen()) msg(`图鉴「${page}」集齐！传承碎片 +${CODEX.reward}`, 'good');
 };
 ON[E.itemFly] = (x, _y, z) => play(EVENT_FX.lootFly, x, 0, z);
 ON[E.gearSold] = (x, y, z, gold) => {

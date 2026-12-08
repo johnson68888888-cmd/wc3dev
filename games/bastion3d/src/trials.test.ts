@@ -13,7 +13,7 @@ import { freshGame } from './test-fixtures.ts';
 import { Z, zSpawn } from './zombies.ts';
 
 const rec = (trial: number): void => {
-  legacy.value = { v: 1, shards: 0, vault: [], tree: {}, trial };
+  legacy.value = { v: 1, shards: 0, vault: [], tree: {}, trial, codex: [], paid: [] };
 };
 afterEach(() => {
   trialPick.value = 0;
