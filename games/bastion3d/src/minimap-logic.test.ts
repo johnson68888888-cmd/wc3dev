@@ -169,10 +169,15 @@ function drawPerItem(ctx: CanvasRenderingContext2D, scale: number): void {
 function perItemZombies(ctx: CanvasRenderingContext2D, px: (w: number) => number, dormant: boolean): void {
   ctx.fillStyle = dormant ? PALETTES.off.dormant : PALETTES.off.enemy;
   const s = MM.zombieSize;
+  const seen = new Set<string>();
   for (let i = 0; i < Z.n; i++) {
     const st = Z.state[i];
     if (st === ZSTATE.dying || (st === ZSTATE.dormant) !== dormant || Z.type[i] === ZTYPE.boss) continue;
-    ctx.fillRect(px(Z.x[i]) - s / 2, px(Z.z[i]) - s / 2, s, s);
+    const x = Math.floor(px(Z.x[i]));
+    const y = Math.floor(px(Z.z[i]));
+    if (seen.has(`${x},${y}`)) continue;
+    seen.add(`${x},${y}`);
+    ctx.fillRect(x + 0.5 - s / 2, y + 0.5 - s / 2, s, s);
   }
 }
 

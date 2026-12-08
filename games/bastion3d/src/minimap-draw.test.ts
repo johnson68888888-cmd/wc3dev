@@ -1,0 +1,77 @@
+// Vitest: minimap zombie dots are deduplicated per minimap pixel: a crowd costs one rect per pixel, same pixel set.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_MAP } from './data/map.ts';
+import { ZTYPE } from './data/zombies.ts';
+import { newGame } from './game.ts';
+import { MAP, N } from './grid.ts';
+import { drawUnits } from './minimap-draw.ts';
+import { worldToMini } from './minimap-logic.ts';
+import { pal } from './palette.ts';
+import { zClear, zSpawn } from './zombies.ts';
+
+const SIDE = 200;
+let scale = 1;
+const CLUSTERS = 50;
+const PER_CLUSTER = 60;
+
+class RectPath {
+  centres: [number, number][] = [];
+  rect(x: number, y: number, w: number, h: number): void {
+    this.centres.push([x + w / 2, y + h / 2]);
+  }
+  moveTo(): void {}
+  arc(): void {}
+}
+
+/** Pixels (floor of the centre) painted per fill colour, plus the rect count per colour. */
+function paint(): Map<string, { pixels: Set<number>; rects: number }> {
+  const out = new Map<string, { pixels: Set<number>; rects: number }>();
+  const ctx = {
+    fillStyle: '',
+    fill(p: RectPath) {
+      const e = out.get(this.fillStyle) ?? { pixels: new Set<number>(), rects: 0 };
+      out.set(this.fillStyle, e);
+      e.rects += p.centres.length;
+      for (const [x, y] of p.centres) e.pixels.add(Math.floor(y) * SIDE + Math.floor(x));
+    },
+    stroke() {},
+  };
+  drawUnits(ctx as unknown as CanvasRenderingContext2D, scale);
+  return out;
+}
+
+describe('minimap zombie dots', () => {
+  beforeEach(() => {
+    vi.stubGlobal('Path2D', RectPath);
+    newGame(1, 1, { ...DEFAULT_MAP, fog: 'off' });
+    MAP.fog = 'off';
+    scale = SIDE / N;
+    zClear();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('paints a clustered crowd with one rect per pixel and the same pixel set as per-zombie dots', () => {
+    const oldAwake = new Set<number>();
+    const oldDormant = new Set<number>();
+    const pixel = (x: number, z: number): number =>
+      Math.floor(worldToMini(z, N, scale)) * SIDE + Math.floor(worldToMini(x, N, scale));
+    for (let c = 0; c < CLUSTERS; c++) {
+      const cx = ((c % 10) * 17 + 20.5) / scale - N / 2;
+      const cz = (Math.floor(c / 10) * 17 + 20.5) / scale - N / 2;
+      for (let k = 0; k < PER_CLUSTER; k++) {
+        const x = cx + (k % 6) * 0.02;
+        const z = cz + (Math.floor(k / 6) % 6) * 0.02;
+        const dormant = c % 5 === 4;
+        zSpawn(ZTYPE.walker, x, z, !dormant);
+        (dormant ? oldDormant : oldAwake).add(pixel(x, z));
+      }
+    }
+    const out = paint();
+    const awake = out.get(pal().enemy);
+    const dormant = out.get(pal().dormant);
+    expect(awake?.rects).toBeLessThanOrEqual(CLUSTERS);
+    expect(awake?.pixels).toEqual(oldAwake);
+    expect(dormant?.pixels).toEqual(oldDormant);
+    expect(dormant?.rects).toBe(oldDormant.size);
+  });
+});
