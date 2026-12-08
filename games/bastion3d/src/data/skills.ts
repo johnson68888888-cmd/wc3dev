@@ -60,9 +60,9 @@ export const SKILL = {
     name: '震地',
     use: 'self',
     learnAt: [1, 3, 5],
-    cd: [12, 11, 10],
-    r: [5, 5.5, 6],
-    dmg: [50, 80, 110],
+    cd: [6, 5.5, 5],
+    r: [7, 7.5, 8],
+    dmg: [100, 160, 220],
     stun: [1.5, 2, 2.5],
   },
   /** for dur s the hero takes `take` × damage, and awake zombies within r m go for the hero (taunt) */
@@ -78,7 +78,7 @@ export const SKILL = {
   /** finished buildings within r m of the living hero regain hps hp a second */
   mend: { name: '修补光环', use: 'passive', learnAt: [1, 3, 5], r: 12, hps: [4, 8, 12] },
   /** each melee hit of the hero also deals pct × its damage to the other zombies within r m of its target */
-  cleave: { name: '顺劈', use: 'passive', learnAt: [1, 3, 5], r: 2.5, pct: [0.3, 0.45, 0.6] },
+  cleave: { name: '顺劈', use: 'passive', learnAt: [1, 3, 5], r: 2.5, pct: [0.6, 0.9, 1.2] },
   /** ultimate: the hero takes no damage for dur s, and awake zombies within r m go for the hero (taunt) */
   unbowed: {
     name: '不屈',

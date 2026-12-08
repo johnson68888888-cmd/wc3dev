@@ -70,7 +70,8 @@ function soldierStep(s: Soldier, dt: number): void {
   s.shotT += dt;
   const zi = aim(s);
   const moving = ORDER_RULES[s.order.kind].walk && !!s.path && s.pi < s.path.length;
-  if (zi >= 0) shoot(s, dt, zi);
+  if (zi >= 0 && !inRange(s, zi)) closeIn(s, zi);
+  else if (zi >= 0) shoot(s, dt, zi);
   else if (moving) followPath(s, dt);
   else stand(s);
   const ox = s.x;
@@ -100,6 +101,23 @@ function aim(s: Soldier): number {
 const inRange = (s: Soldier, i: number): boolean =>
   hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= s.def.range * sight() + ZT[Z.type[i]].rad;
 
+/** Distance within which `s` picks a target: its range, or for a melee unit that can walk, the wider acquire radius. */
+function acquireR(s: Soldier): number {
+  const r = s.def.range * sight();
+  return s.def.melee && ORDER_RULES[s.order.kind].walk ? Math.max(r, SOLDIER.meleeAcquire) : r;
+}
+
+/** Melee: walks straight at an acquired zombie not yet in reach. */
+function closeIn(s: Soldier, zi: number): void {
+  const dx = Z.x[zi] - s.x;
+  const dz = Z.z[zi] - s.z;
+  const d = hypot(dx, dz);
+  s.mode = ANIM.move;
+  s.vx += ((dx / d) * s.def.spd - s.vx) * Math.min(1, SOLDIER.accel / 20);
+  s.vz += ((dz / d) * s.def.spd - s.vz) * Math.min(1, SOLDIER.accel / 20);
+  s.yaw = lerpAngle(s.yaw, Math.atan2(dx / d, dz / d), Math.min(1, SOLDIER.turn / 20));
+}
+
 /** Attacking one zombie: its row once in range; until then walks toward it, re-pathing when it moved away. */
 function chase(s: Soldier): number {
   const o = s.order;
@@ -127,10 +145,10 @@ function pickTarget(s: Soldier): number {
     const i = zRowOf(s.tid, s.tzi);
     s.tzi = i;
     if (i < 0) s.tid = -1;
-    else if (Z.state[i] !== DYING && inRange(s, i)) return i;
+    else if (Z.state[i] !== DYING && hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= acquireR(s) + ZT[Z.type[i]].rad) return i;
   }
-  if (s.cd > 0 && s.path) return -1;
-  const zi = zNearest(s.x, s.z, s.def.range * sight());
+  if (s.cd > 0 && s.path && !s.def.melee) return -1;
+  const zi = zNearest(s.x, s.z, acquireR(s));
   s.tid = zi >= 0 ? zId(zi) : -1;
   s.tzi = zi;
   return zi;
