@@ -6,7 +6,9 @@
   "shared": [],
   "merge_reserve": "",
   "path_prepend": [],
-  "env": {},
+  "env": {
+    "GATE_REMOTE": "linux5=dev@192.168.1.142,linux6=dev@192.168.1.149"
+  },
   "repos": [
     {
       "dir": ".",
@@ -24,13 +26,13 @@
     "prefix": "W-",
     "width": 3
   },
-  "global_max_parallel": 3,
-  "global_max_parallel_why": "12-08 3→5 by user, 5→4→3 by scheduler after vitest timeouts under load; back to 5 once W-027 (gates on linux5/6) merges and gates stay green. Claude accounts are shared with gocdn/gomon; start low, raise when quota allows.",
+  "global_max_parallel": 5,
+  "global_max_parallel_why": "12-08 3→5 by user, 5→4→3 by scheduler after vitest timeouts under load on linux4. Since W-036 gates (submit_checks, check suite) run on linux5/6 via scripts/gate/remote.sh, so back to 5. Claude accounts are shared with gocdn/gomon; lower again if quota or gates go red under load.",
   "quick_check": "npm run check",
   "submit_checks": [
-    "cd {wt} && npm run check"
+    "cd {wt} && bash scripts/gate/remote.sh npm run check"
   ],
-  "submit_checks_why": "Project gate per CONTRIBUTING.md: npm run check (biome + tsc + vitest, ~40s; submit_checks time out at 2 min).",
+  "submit_checks_why": "Project gate per CONTRIBUTING.md: npm run check (biome + tsc + vitest) run on linux5/6 through remote.sh (container wc3dev-gate has deps).",
   "card_check_crit": "npm run check 退出码 0,末行 check ok:",
   "suites": [
     {
@@ -38,11 +40,11 @@
       "paths": [
         "**"
       ],
-      "cmd": "npm ci --prefer-offline --no-audit --no-fund >/dev/null && npm run check",
+      "cmd": "bash scripts/gate/remote.sh npm run check",
       "marker": "check ok:"
     }
   ],
-  "suites_why": "Post-merge gate on main checkout = same npm run check; npm ci reads only the shared ~/.npm cache (--prefer-offline), no per-batch download.",
+  "suites_why": "Post-merge gate on main checkout = same npm run check, run on linux5/6 through remote.sh (image has deps, no npm ci). No bench/build/e2e suites defined.",
   "overlap_ignore": [
     "docs/CODEMAP.md"
   ],
@@ -94,5 +96,16 @@
       "file": "../../docs/rules/testing.md"
     }
   ],
-  "rules_why": "Repo docs/rules/*.md spliced by changed path, so CLAUDE.md stays at always-needed rules (fixed-read budget)."
+  "rules_why": "Repo docs/rules/*.md spliced by changed path, so CLAUDE.md stays at always-needed rules (fixed-read budget).",
+  "exec_hosts": [
+    {
+      "name": "linux5",
+      "ssh": "dev@192.168.1.142"
+    },
+    {
+      "name": "linux6",
+      "ssh": "dev@192.168.1.149"
+    }
+  ],
+  "exec_gate_base": "/var/tmp/cards-gate-wc3dev"
 }
