@@ -5,13 +5,14 @@ import { GEAR } from './data/affixes.ts';
 import { CURSE, CURSE_KEYS, CURSED } from './data/curses.ts';
 import { LOOT_CEREMONY } from './data/event-fx.ts';
 import { REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from './data/forge.ts';
+import { BLOODBLADE, GROWTH } from './data/growth.ts';
 import { LEGACY, TREE, TREE_KEYS } from './data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
 import { QUALITY } from './data/quality.ts';
 import { SET_DROP, SET_KEYS, SETS } from './data/sets.ts';
 import { STONE, STONE_KEYS, STONES } from './data/stones.ts';
 import { pctOf } from './hud/describe.ts';
-import { curseText, legendText, matCostText, setText, stoneText, treeStep } from './hud/gear-text.ts';
+import { curseText, growthRule, legendText, matCostText, setText, stoneText, treeStep } from './hud/gear-text.ts';
 
 const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
 
@@ -107,4 +108,14 @@ test('DESIGN.md cursed gear rules and table match CURSE / CURSED', () => {
   expect(md).toContain(`有 ${pctOf(C.odds)} 几率是诅咒装备`);
   expect(md).toContain(`词条数值 ×${C.mult}`);
   expect(md).toContain(`花 ${C.gold} + ${C.perLv} × 物品等级 金币净化，净化后词条保留诅咒数值的 ${pctOf(C.keep)}`);
+});
+
+test('DESIGN.md growth gear rules match BLOODBLADE / GROWTH', () => {
+  const D = GROWTH.drop;
+  expect(md).toContain(
+    `营地首领掉落的史诗以下装备有 ${pctOf(D.chief)}、腐化巨尸有 ${pctOf(D.midBoss)} 换成${BLOODBLADE.name}`,
+  );
+  expect(md).toContain(`一把${QUALITY[BLOODBLADE.q].grade}${GEAR[BLOODBLADE.base].name}`);
+  expect(md).toContain(growthRule());
+  expect(md).toContain(`最多同时携带 ${GROWTH.carry} 件成长装备`);
 });

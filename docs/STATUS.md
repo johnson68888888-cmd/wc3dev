@@ -115,6 +115,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   socket through the stock; one bonus per kind (`socketedBonus` in `heroDef`).
   Cursed gear (`curse-roll.ts`, `curses.ts`): 8% of purple / orange drops, affixes × 1.6, thirst (`healable`) or
   bleed (`curseStep`); no sale / drop / salvage; Shift+click at a shop purifies (`purify` command).
+  Growth gear (`data/growth.ts`): the blood blade from chiefs / mid bosses counts hero kills (`Gear.grow`, fed in
+  `heroKill`), +1 attack per 100 up to 15, then awakens (lifesteal on hero shots, `heroSteal`); two carried at most.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

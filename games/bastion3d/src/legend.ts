@@ -1,9 +1,12 @@
 // Legendary effects in play (data/legend.ts): who carries one, chain lightning, corpse bursts, the aura heal. No DOM.
 import { healable } from './curses.ts';
+import { BLOODBLADE } from './data/growth.ts';
 import { LEGEND, type LegendKey } from './data/legend.ts';
 import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
+import { awakened, growthDmg } from './gear.ts';
+import { heroRefresh } from './hero.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, type Soldier } from './units.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zEach } from './zombies.ts';
@@ -25,7 +28,36 @@ const bursts: number[] = [];
 export function heroKill(i: number): void {
   const s = G.hero.slot >= 0 ? SOL[G.hero.slot] : undefined;
   if (s?.alive) s.kills++;
+  growKill();
   if (legendOn('corpse') && SR.hero() < LEGEND.corpse.chance) bursts.push(Z.x[i], Z.z[i]);
+}
+
+/** A hero kill feeds the growth gear it carries; a new attack point re-derives the hero, the cap awakens it. */
+function growKill(): void {
+  const items = G.hero.items;
+  for (let k = 0; k < items.length; k++) {
+    const g = items[k];
+    if (typeof g !== 'object' || g?.grow === undefined || awakened(g)) continue;
+    const before = growthDmg(g);
+    g.grow++;
+    if (growthDmg(g) === before) continue;
+    heroRefresh();
+    if (awakened(g)) EV.emit(E.awakened, G.hero.x, 0, G.hero.z, k);
+  }
+}
+
+/** A hero shot of `dmg` landed: an awakened growth weapon heals the hero by its share. */
+export function heroSteal(dmg: number): void {
+  const items = G.hero.items;
+  const s = G.hero.slot >= 0 ? SOL[G.hero.slot] : undefined;
+  if (!s?.alive || !healable(s)) return;
+  for (let k = 0; k < items.length; k++) {
+    const g = items[k];
+    if (typeof g === 'object' && g && awakened(g)) {
+      s.hp = Math.min(s.def.hp, s.hp + dmg * BLOODBLADE.steal);
+      return;
+    }
+  }
 }
 
 /** Damages zombie i for the hero (skills, lightning: no armor); a kill counts for it. */

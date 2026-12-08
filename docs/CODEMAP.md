@@ -297,11 +297,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/legacy.ts` legacy numbers (LEGACY): shards per game, vault slots, heirloom level; legacy talents (TREE).
 - `games/bastion3d/src/data/stones.ts` soul stones (STONE): kinds and bonuses; sources, fusing, socket odds (STONES).
 - `games/bastion3d/src/data/curses.ts` curses (CURSE: thirst, bleed) and cursed-gear numbers (CURSED: odds, mult, purify).
+- `games/bastion3d/src/data/growth.ts` growth gear: the blood blade (BLOODBLADE: growth per kills, cap, lifesteal) and drops (GROWTH).
 - `games/bastion3d/src/data/affixes.ts` gear affixes (AFFIX) and their roll, stat caps, gear bases (GEAR) and affix pools per kind.
 - `games/bastion3d/src/data/loot.ts` drop sources (LOOT_SRC: chance, count, level bonus, quality odds), zombie sources, LOOT rules.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
-- `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend, set, forge, curse, stone and legacy rules match their data tables.
+- `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend, set, forge, growth, curse, stone and legacy rules match their data.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: GPU skeletal gaits for crowdPosition and multi-surface PBR shading (cloth, skin, glow, metal, leather).
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
 - `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
@@ -313,7 +314,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/loot.test.ts` Vitest: quality odds, orange gate, item level, drop chance, the boss's drops, save / load.
 - `games/bastion3d/src/pickup.ts` gear and the hero: pickup with a free slot (one weapon), items fly to it after a while, put down.
 - `games/bastion3d/src/pickup.test.ts` Vitest: pickup and stats, full pack and second weapon, flying items, put down, selling gear.
-- `games/bastion3d/src/legend.ts` legendary effects in play: who carries one, chain lightning, corpse bursts at step end, aura heal, dawn ward.
+- `games/bastion3d/src/legend.ts` legendary effects in play (chain lightning, corpse bursts at step end, aura heal); hero kills feed growth gear, lifesteal.
 - `games/bastion3d/src/legend.test.ts` Vitest: orange rolls carry a legend, one of a name, each effect (split, ember, dawn plate, cloak, thunder, corpse).
 - `games/bastion3d/src/sets.ts` gear sets in play: distinct pieces of a set the hero carries (setPieces, setLive).
 - `games/bastion3d/src/set-step.ts` per-step set state: the wall guards' soldier armor near a wall (G.hero.guard).
@@ -329,6 +330,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/curse-roll.ts` rolling a curse onto a purple / orange drop and scaling cursed affixes.
 - `games/bastion3d/src/curses.ts` cursed gear in play: healable (thirst), the bleed drain per step, purifying for gold.
 - `games/bastion3d/src/curses.test.ts` Vitest: curse odds and names, cursed gear stuck, thirst and bleed, purifying.
+- `games/bastion3d/src/growth.test.ts` Vitest: blood blade drops, growth per kills, awakening and lifesteal, carry limit.
 - `games/bastion3d/src/loot-view.ts` gear on the ground: a gem per item and a light pillar in its quality's colour and height.
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items (shop items and gear).
 - `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura.
