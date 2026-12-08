@@ -4,6 +4,7 @@ import { FIG_COL, type Figure, figureGeo } from '@wc3dev/figure';
 import type { Rgb } from '@wc3dev/procgeo';
 import type * as THREE from 'three/webgpu';
 import { fattyB } from './fatty-model.ts';
+import { walkerBloat } from './zombie-bloat-model.ts';
 import { fattyChampion, fattyLeader } from './zombie-brute-models.ts';
 import { runnerElite, walkerLeader } from './zombie-elite-models.ts';
 
@@ -92,7 +93,7 @@ export const ZGEO: {
   lo2: THREE.BufferGeometry;
   lo3: THREE.BufferGeometry;
 }[][] = [
-  [walkerA, walkerB, walkerLeader],
+  [walkerA, walkerB, walkerLeader, walkerBloat],
   [runnerB, runnerElite],
   [fattyB, fattyLeader, fattyChampion],
 ].map((vs) =>
@@ -105,9 +106,10 @@ export const ZGEO: {
 );
 /** Common variants per type. */
 export const ZVAR_COMMON = [2, 1, 1] as const;
-/** Variant of each type per Z.rank (data/zombies.ts ZRANK: none, elite, champion, leader); -1: a common one. */
+/** Variant of each type per Z.rank (data/zombies.ts ZRANK: none, elite, champion, leader, shade, bloat); -1 or
+ *  absent: a common one. */
 export const ZVAR_RANK: readonly (readonly number[])[] = [
-  [-1, -1, -1, 2],
+  [-1, -1, -1, 2, -1, 3],
   [-1, 1, -1, -1],
   [-1, -1, 2, 1],
 ];
