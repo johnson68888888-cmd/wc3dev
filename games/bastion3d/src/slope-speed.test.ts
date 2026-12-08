@@ -12,6 +12,7 @@ import { cornerHeights } from './heights.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { slopeSpeed } from './slope-speed.ts';
 import { stateHash } from './state-hash.ts';
+import { G } from './game-state.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
 import { Z, zSpawn } from './zombies.ts';
@@ -98,4 +99,23 @@ test('a soldier on a move order covers less ground uphill than on the flat and m
   const down = soldierRun(0.1, -1);
   expect(up).toBeLessThan(flat * 0.98);
   expect(down).toBeGreaterThan(flat * 1.02);
+});
+
+test('rain and snow make climbs slower and descents less rewarding; flat stays 1; clamp holds', () => {
+  const at = (weather: 'clear' | 'rain' | 'snow' | 'fog', rise: number, dir: number): number => {
+    G.map = { ...G.map, weather };
+    tilt(rise);
+    return slopeSpeed(0, 0, dir * SLOPE.probe, 0);
+  };
+  for (const w of ['rain', 'snow'] as const) {
+    expect(at(w, 0.1, 1)).toBeLessThan(at('clear', 0.1, 1));
+    expect(at(w, 0.1, 1)).toBeCloseTo(1 - 0.1 * SLOPE.up * SLOPE.wet[w].up, 4);
+    expect(at(w, 0.1, -1)).toBeLessThan(at('clear', 0.1, -1));
+    expect(at(w, 0.1, -1)).toBeCloseTo(1 + 0.1 * SLOPE.down * SLOPE.wet[w].down, 4);
+    expect(at(w, 0.1, -1)).toBeGreaterThan(1);
+    expect(at(w, 5, 1)).toBe(SLOPE.min);
+    expect(at(w, 5, -1)).toBe(SLOPE.max);
+  }
+  expect(at('fog', 0.1, 1)).toBe(at('clear', 0.1, 1));
+  for (const w of ['clear', 'rain', 'snow', 'fog'] as const) expect(at(w, 0, 1)).toBe(1);
 });
