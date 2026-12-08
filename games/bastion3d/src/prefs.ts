@@ -1,4 +1,5 @@
 // Player preferences kept in localStorage across visits (view only: never saved with a game, hashed or replayed).
+import { HINTS } from './data/hints.ts';
 import { QUALITY } from './data/quality.ts';
 import { GAME_SPEEDS, GFX, type GfxKey, HP_BARS, type HpBarKey, KEY_SLOTS } from './data/settings.ts';
 
@@ -23,6 +24,9 @@ export interface Prefs {
   speed: number;
   /** Rebound keys: `action.n` slot id (data/settings.ts KEY_SLOTS) → KeyboardEvent.code. */
   keys: Readonly<Record<string, string>>;
+  /** First-time hints (data/hints.ts) on or off, and the ids already shown (hints.ts). */
+  hints: boolean;
+  hintsSeen: readonly string[];
 }
 export const PREF_DEFAULTS: Readonly<Prefs> = {
   dmgText: true,
@@ -39,6 +43,8 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   volMusic: 1,
   speed: 1,
   keys: {},
+  hints: true,
+  hintsSeen: [],
 };
 const KEY = 'bastion3d.prefs';
 
@@ -56,6 +62,9 @@ const intIn =
   (v: unknown): v is number =>
     Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
 const isUnit = (v: unknown): v is number => typeof v === 'number' && v >= 0 && v <= 1;
+const HINT_IDS = new Set<string>(HINTS.map((h) => h.id));
+const isSeen = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((x) => typeof x === 'string' && HINT_IDS.has(x));
 const isKeys = (v: unknown): v is Record<string, string> =>
   typeof v === 'object' &&
   v !== null &&
@@ -76,6 +85,8 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   volMusic: isUnit,
   speed: (v): v is number => (GAME_SPEEDS as readonly unknown[]).includes(v),
   keys: isKeys,
+  hints: isBool,
+  hintsSeen: isSeen,
 };
 
 /** Stored prefs over the defaults; unknown keys, invalid values and broken JSON fall back to the defaults. */

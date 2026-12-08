@@ -1,0 +1,37 @@
+/* First-time hint callout (hud/hint.tsx): sits beside its target with an arrow; only its button takes the pointer. */
+#hint {
+  position: fixed;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: 300px;
+  padding: 8px 12px;
+  background: var(--panel-solid);
+  color: var(--bone);
+  font-size: 14px;
+  pointer-events: none;
+  & p {
+    margin: 0;
+  }
+  & button {
+    pointer-events: auto;
+    flex: none;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    left: calc(50% + var(--arrow, 0px));
+    translate: -50% 0;
+    border: 8px solid transparent;
+  }
+  &.above::after {
+    top: 100%;
+    border-top-color: var(--trim);
+  }
+  &.below::after {
+    bottom: 100%;
+    border-bottom-color: var(--trim);
+  }
+}
