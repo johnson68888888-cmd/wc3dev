@@ -336,6 +336,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hero-mat.ts` hero material (TSL): per-class cloth weave, worn plate, cracked leather, ember glow, rim.
 - `games/bastion3d/src/hero-view.ts` hero cast presentation: cast pose timing, effects held to the release, glow level.
 - `games/bastion3d/src/hero-view.test.ts` Vitest: cast poses last their duration, effects wait for the release, glow eases back.
+- `games/bastion3d/src/hud/wave-banner.tsx` wave banner: big title when a wave starts (night waves blood red), CSS fade.
 - `games/bastion3d/src/hud/hero-panel.tsx` hero panel: portrait, level, hp and xp bars, skill levels and cooldowns, stats, the 6-slot inventory.
 - `games/bastion3d/src/hud/hero-actions.ts` hero skill actions: learn, pick a talent, cast (point skills aim), aimed order / skill dispatch.
 - `games/bastion3d/src/hud/hero-card.ts` hero command card buttons: learn page opener, cast buttons, the learn page (skills, talents).
@@ -467,6 +468,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/style/settings.css` settings popover under the top bar.
 - `games/bastion3d/src/style/sel-panel.css` selection panel: portrait, health line, stats, unit grid, training queue.
 - `games/bastion3d/src/style/overlays.css` menu and end screen sheets, loading / error screens, test panel, narrow layouts.
+- `games/bastion3d/src/style/banner.css` wave banner band: flare in, hold, fade (calmer with reduced motion).
 - `games/bastion3d/src/style/top-bar.css` resource strip, wave plaque, speed / sound controls, boss health bar.
 - `games/bastion3d/src/test-fixtures.ts` helpers for rule tests and selftest: freshGame, runSim, freeNear, findSpot, wallRing, withHero.
 - `games/bastion3d/src/tower-model.ts` watchtower model by level: timber frame, platform and roof, level 2 / 3 extras.

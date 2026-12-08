@@ -1,0 +1,67 @@
+/* Wave banner (hud/wave-banner.tsx): a title band across the upper middle that flares in, holds and fades. */
+#wave-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 22vh;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 14px 0 12px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--panel) 25%, var(--panel) 75%, transparent);
+  border-block: 1px solid var(--trim-dim);
+  animation: banner-in-out 3.4s ease-out both;
+
+  & strong {
+    font-family: var(--f-display);
+    font-size: clamp(28px, 5vw, 54px);
+    font-weight: normal;
+    letter-spacing: 0.12em;
+    color: var(--gold);
+    text-shadow: 0 0 18px var(--ember);
+  }
+  & small {
+    font-size: 15px;
+    color: var(--bone);
+  }
+  &.night strong {
+    color: var(--blood);
+    text-shadow: 0 0 22px var(--blood);
+  }
+}
+
+@keyframes banner-in-out {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  8% {
+    opacity: 1;
+    transform: scaleY(1.08);
+  }
+  14% {
+    transform: none;
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #wave-banner {
+    animation-name: banner-fade;
+  }
+}
+@keyframes banner-fade {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
