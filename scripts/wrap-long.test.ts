@@ -78,3 +78,12 @@ test('npm run fix on a clean tree changes nothing', () => {
   execFileSync('node', ['scripts/wrap-long.ts'], { encoding: 'utf8' });
   expect(status()).toBe(before);
 });
+
+test('a long // line inside a multi-line template literal is left alone and still reported', () => {
+  const words = Array.from({ length: 30 }, (_, i) => `word${i}`).join(' ');
+  const src = `const s = \`\n// ${words}\n\`;\n// ${words}\n`;
+  const out = wrapLong(src, 'ts');
+  expect(out.split('\n').slice(0, 3).join('\n')).toBe(src.split('\n').slice(0, 3).join('\n'));
+  expect(out.split('\n')[3].length).toBeLessThan(121);
+  expect(overlong(src)).toEqual([2, 4]);
+});
