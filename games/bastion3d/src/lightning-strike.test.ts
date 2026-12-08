@@ -7,7 +7,9 @@ import { LIGHTNING } from './data/lightning.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { CELL, cellX, cellZ, gBlock, gFire, N } from './grid.ts';
+import { CELL, cellX, cellZ, gBlock, gFire, gHeight, N, NN } from './grid.ts';
+import { cornerHeights } from './heights.ts';
+import { lightningStep } from './lightning-strike.ts';
 import { findSpot, freshGame, runSim } from './test-fixtures.ts';
 
 type Weather = keyof typeof WEATHER_SIM;
@@ -124,4 +126,30 @@ test('a rod strike never takes hp below the ignite floor', () => {
   b.hp = b.mhp * BLD_RULES.ignite + 1;
   runSim(LIGHTNING.period * 400, () => b.hp <= b.mhp * BLD_RULES.ignite);
   expect(b.hp).toBeGreaterThanOrEqual(b.mhp * BLD_RULES.ignite);
+});
+
+test('a tree strike picks the highest of the sampled trees: nearly all bolts land on the high half', () => {
+  freshGame(true);
+  G.map = { ...G.map, weather: 'rain' };
+  const hiZ = N / 2;
+  for (let c = 0; c < NN; c++) {
+    gBlock[c] = CELL.tree;
+    gHeight[c] = Math.floor(c / N) >= hiZ ? 5 : 0;
+  }
+  cornerHeights();
+  let high = 0;
+  let low = 0;
+  for (let k = 1; k <= 400; k++) {
+    gFire.fill(0);
+    EV.clear();
+    G.time = k * LIGHTNING.period;
+    lightningStep(0.05);
+    for (let i = 0; i < EV.n; i++) {
+      if (EV.kind[i] !== E.treeIgnited) continue;
+      if (Math.floor(EV.id[i] / N) >= hiZ) high++;
+      else low++;
+    }
+  }
+  expect(high).toBeGreaterThan(20);
+  expect(low).toBe(0);
 });
