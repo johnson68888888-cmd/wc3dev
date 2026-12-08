@@ -124,7 +124,7 @@ function renderFrame(rdt: number): void {
   showcaseStep(rdt);
   camUpdate(rdt, following.value ? selCenter() : null);
   lockUpdate();
-  weatherStep();
+  weatherStep(rdt);
   musicView();
   nightView(gdt);
   camera.updateMatrixWorld();

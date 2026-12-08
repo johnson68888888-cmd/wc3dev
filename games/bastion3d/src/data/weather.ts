@@ -46,6 +46,20 @@ export const WEATHER_LOOK = {
   snow: { fall: SNOWFALL, fog: 1.5, fogFalloff: 0.8, wet: 0 },
   fog: { fall: null, fog: 2.4, fogFalloff: 0.5, wet: 0.3 },
 } as const satisfies Record<string, { fall: FallLook | null; fog: number; fogFalloff: number; wet: number }>;
+/** Lightning while it rains: a strike every `gap[0]`..`gap[1]` s (seeded), `dist` m away (thunder follows at the speed
+ *  of sound); the flash is a pool light `h` m above the camera target, `power` at the nearest strike and `far` of
+ *  that at the farthest, fading at `decay` per s, with a second flicker `flicker` s after the first. */
+export const STORM = {
+  gap: [6, 22],
+  dist: [300, 3000],
+  h: 45,
+  power: 9000,
+  far: 0.4,
+  decay: 22,
+  flicker: 0.1,
+  color: 0xc8d8ff,
+  range: 200,
+} as const;
 /** Wet ground: darker × `dark`, roughness × `rough`, never below `minRough` (smoother ground mirrors the moon as a
  *  glaring spot). */
 export const WET = { dark: 0.7, rough: 0.8, minRough: 0.5 } as const;

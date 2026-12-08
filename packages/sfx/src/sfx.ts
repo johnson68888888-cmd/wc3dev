@@ -1,10 +1,12 @@
 // Synthesized sound effects (Web Audio): thump, twang, crash, groan, horn, alert, deny, slam, roar, ack. Off at start.
 import { ACK_GAP, type AckKind, type AckVoice, playAck } from './ack.ts';
 import type { AmbienceKind } from './ambience.ts';
+import { playGroan } from './groan.ts';
 import { playHorn } from './horn.ts';
 import type { MusicMood } from './music-score.ts';
+import { playThunder, WeatherBed } from './rain.ts';
 import { playRoar } from './roar.ts';
-import { NOISE_SEC, type Tier } from './sfx-data.ts';
+import { NOISE_SEC, type Tier, type WeatherKind } from './sfx-data.ts';
 import { Soundtrack } from './soundtrack.ts';
 import { Placed, type Spot } from './spatial.ts';
 import { Voices } from './voices.ts';
@@ -30,6 +32,8 @@ export class Sfx {
   readonly volume: Record<SfxBus, number> = { master: 1, fx: 1, ambient: 1, music: 1 };
   private track: Soundtrack | null = null;
   private mood: [MusicMood, AmbienceKind] = ['none', 'none'];
+  private weather: WeatherKind = 'clear';
+  private bed: WeatherBed | null = null;
   private buf: AudioBuffer | null = null;
   private readonly last = new Map<string, number>();
   private readonly vox = new Voices();
@@ -56,6 +60,13 @@ export class Sfx {
     if (music === this.mood[0] && ambience === this.mood[1]) return;
     this.mood = [music, ambience];
     this.track?.set(music, ambience);
+  }
+
+  /** Weather sound (view state only): rain hiss or snow wind on the ambient bus; kept while muted. */
+  setWeather(kind: WeatherKind): void {
+    if (kind === this.weather) return;
+    this.weather = kind;
+    this.bed?.set(kind);
   }
 
   /** Sets one bus's volume (clamped to 0–1); works before sound is on. */
@@ -87,6 +98,8 @@ export class Sfx {
     startWind(c, this.buf, this.bus.ambient as GainNode);
     this.track = new Soundtrack(c, this.bus.music as GainNode, this.bus.ambient as GainNode, this.buf);
     this.track.set(...this.mood);
+    this.bed = new WeatherBed(c, this.buf, this.bus.ambient as GainNode);
+    this.bed.set(this.weather);
     return c;
   }
 
@@ -241,23 +254,10 @@ export class Sfx {
 
   groan(): void {
     const c = this.ready('groan', 900, 1, 0);
-    if (!c) return;
-    const t = c.currentTime;
-    const dur = 0.9 + Math.random() * 0.8;
-    const f0 = 70 + Math.random() * 60;
-    const o = c.createOscillator();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(f0, t);
-    o.frequency.linearRampToValueAtTime(f0 * 0.7, t + dur);
-    this.voice(
-      c,
-      o,
-      t,
-      dur,
-      [0.2, 0.08, dur - 0.2],
-      undefined,
-      this.shared(c, 'bandpass', 500 + Math.floor(Math.random() * 4) * 100, 3),
-    );
+    if (c)
+      playGroan(c, this.shared(c, 'bandpass', 500 + Math.floor(Math.random() * 4) * 100, 3), (...a) =>
+        this.voice(c, ...a),
+      );
   }
 
   /** Unit acknowledgement on select / order; one per `ACK_GAP` ms per unit kind `key`, on the fx bus. */
@@ -284,6 +284,13 @@ export class Sfx {
   deny(): void {
     const c = this.ready('deny', 150, 1, 0);
     if (c) this.tone(c, c.currentTime, 240, 120, 0.3, 0.12, 0.3);
+  }
+
+  /** Thunder from a strike `dist` m away: starts after the sound's travel time, quieter the farther it is. */
+  thunder(dist: number): void {
+    const c = this.ready('thunder', 800, 2, 2);
+    if (!c) return;
+    playThunder(c, this.out(), dist, this.buf as AudioBuffer, (s, t, d) => this.begin(s, t, d));
   }
 
   /** Boss roar: detuned saws and noise through a tanh distortion and a sweeping low-pass. */
