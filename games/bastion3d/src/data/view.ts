@@ -226,6 +226,10 @@ export const FLOAT_TEXT = {
   seenR: 2,
   fan: 5,
   fanPx: 10,
+  /** style writes are skipped while the position stays in the same `posStepPx` cell and the opacity in the same
+   *  1/`opacitySteps` step */
+  posStepPx: 1,
+  opacitySteps: 10,
 } as const;
 /** Lobby: the preview is laid out once the settings rest for `previewWait` ms; the camp dot is `campDot` × the
  *  preview's width on each side of the centre. */

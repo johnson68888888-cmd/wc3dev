@@ -2,12 +2,15 @@
 import { describe, expect, it } from 'vitest';
 import { FLOAT_TEXT } from './data/view.ts';
 import {
+  type FloatShown,
   fanOffset,
   floatDamageText,
   floatDone,
   floatHeight,
   floatLife,
   floatOpacity,
+  floatShow,
+  floatSnap,
   floatTransform,
 } from './float-text-logic.ts';
 
@@ -38,18 +41,84 @@ describe('float text', () => {
     expect(floatDone(0.1, 1, 1)).toBe(false);
   });
 
-  it('fades quadratically from opaque to clear', () => {
-    expect(floatOpacity(0, 1)).toBe('1.00');
-    expect(floatOpacity(0.5, 1)).toBe('0.75');
-    expect(floatOpacity(1, 1)).toBe('0.00');
+  it('fades quadratically from opaque to clear, in 1/opacitySteps steps', () => {
+    expect(floatOpacity(0, 1)).toBe(1);
+    expect(floatOpacity(0.5, 1)).toBe(0.8);
+    expect(floatOpacity(1, 1)).toBe(0);
+    expect(floatOpacity(0.3, 1) * FLOAT_TEXT.opacitySteps).toBeCloseTo(
+      Math.round(floatOpacity(0.3, 1) * FLOAT_TEXT.opacitySteps),
+    );
   });
 
-  it('places the label bottom-centre at the fanned screen point', () => {
-    expect(floatTransform(100, 50.04, -10)).toBe('translate(90.0px, 50.0px) translate(-50%, -100%)');
+  it('places the label bottom-centre at the snapped screen point', () => {
+    expect(floatTransform(90, 50)).toBe('translate(90px, 50px) translate(-50%, -100%)');
+    expect(Math.abs(floatSnap(50.04) - 50.04)).toBeLessThanOrEqual(FLOAT_TEXT.posStepPx / 2);
   });
 
   it('rounds damage and marks crits', () => {
     expect(floatDamageText(12.6, 'hit')).toBe('13');
     expect(floatDamageText(12.6, 'crit')).toBe('13!');
+  });
+});
+
+/** Element style that counts writes and remembers the last transform's x / y. */
+class FakeStyle {
+  writes = 0;
+  x = Number.NaN;
+  y = Number.NaN;
+  last = '';
+  set transform(v: string) {
+    this.writes++;
+    this.last = v;
+    const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(v);
+    this.x = Number(m?.[1]);
+    this.y = Number(m?.[2]);
+  }
+  get transform(): string {
+    return this.last;
+  }
+  set opacity(_v: string) {
+    this.writes++;
+  }
+  get opacity(): string {
+    return '';
+  }
+}
+
+const fresh = (): FloatShown => ({ x: Number.NaN, y: Number.NaN, op: Number.NaN });
+
+describe('float text style writes', () => {
+  it('writes style only when the snapped position or opacity changes', () => {
+    const style = new FakeStyle();
+    const shown = fresh();
+    floatShow(shown, style, 100, 50, -10, 0, 1);
+    expect(style.writes).toBe(2);
+    floatShow(shown, style, 100, 50, -10, 0, 1);
+    floatShow(shown, style, 100.2, 50.1, -10, 0.001, 1);
+    expect(style.writes).toBe(2);
+    expect(style.transform).toBe(floatTransform(90, 50));
+  });
+
+  it('cuts style writes per label-second at 60 fps from 120 to <= 40, position error <= 0.5 px', () => {
+    const pxPerM = 16; // zoomed-out fight view, static camera
+    const fps = 60;
+    const labels = 60;
+    let writes = 0;
+    let maxErr = 0;
+    for (let k = 0; k < labels; k++) {
+      const dx = fanOffset(k);
+      const baseX = 400 + k * 7.3;
+      const style = new FakeStyle();
+      const shown = fresh();
+      for (let f = 0; f < fps; f++) {
+        const age = f / fps;
+        const sy = 600.37 - floatHeight(0, age) * pxPerM;
+        floatShow(shown, style, baseX, sy, dx, age, 1);
+        maxErr = Math.max(maxErr, Math.abs(style.x - (baseX + dx)), Math.abs(style.y - sy));
+      }
+      writes += style.writes;
+    }
+    expect(writes / labels).toBeLessThanOrEqual(40);
+    expect(maxErr).toBeLessThanOrEqual(0.5);
   });
 });
