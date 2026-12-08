@@ -8,7 +8,7 @@ import { coldSpeed } from './warmth.ts';
 import { Z } from './zombies.ts';
 
 const { probe: PROBE, up: UP, down: DOWN, min: MIN, max: MAX, wet: WET } = SLOPE;
-const DRY = { up: 1, down: 1 } as const;
+const { rain: RAIN, snow: SNOW } = WET;
 
 /**
  * Speed factor for a step from (x, z) by (dx, dz): rise over run of the ground height, 1 on the flat or a zero step;
@@ -19,14 +19,33 @@ export function slopeSpeed(x: number, z: number, dx: number, dz: number): number
   if (run < 1e-6) return 1;
   const g = (groundY(x + dx, z + dz) - groundY(x, z)) / run;
   const w = G.map.weather;
-  const wet = w === 'rain' ? WET.rain : w === 'snow' ? WET.snow : DRY;
-  const k = 1 - g * (g > 0 ? UP * wet.up : DOWN * wet.down);
+  const up = w === 'rain' ? UP * RAIN.up : w === 'snow' ? UP * SNOW.up : UP;
+  const down = w === 'rain' ? DOWN * RAIN.down : w === 'snow' ? DOWN * SNOW.down : DOWN;
+  const k = 1 - g * (g > 0 ? up : down);
   return k < MIN ? MIN : Math.min(k, MAX);
 }
 
-/** Slope factor for zombie row i heading along the unit vector (ux, uz). */
-export const zombieSlope = (i: number, ux: number, uz: number): number =>
-  slopeSpeed(Z.x[i], Z.z[i], ux * PROBE, uz * PROBE);
+/**
+ * Slope factor for zombie row i heading along the unit vector (u[0], u[1]); written to u[2]. Alloc-free: this runs per
+ * zombie per step, and doubles passed to or returned from a call that isn't inlined are boxed.
+ */
+export function zombieSlope(i: number, u: Float64Array): void {
+  const dx = u[0] * PROBE;
+  const dz = u[1] * PROBE;
+  const run = Math.sqrt(dx * dx + dz * dz);
+  if (run < 1e-6) {
+    u[2] = 1;
+    return;
+  }
+  const x = Z.x[i];
+  const z = Z.z[i];
+  const g = (groundY(x + dx, z + dz) - groundY(x, z)) / run;
+  const w = G.map.weather;
+  const up = w === 'rain' ? UP * RAIN.up : w === 'snow' ? UP * SNOW.up : UP;
+  const down = w === 'rain' ? DOWN * RAIN.down : w === 'snow' ? DOWN * SNOW.down : DOWN;
+  const k = 1 - g * (g > 0 ? up : down);
+  u[2] = k < MIN ? MIN : Math.min(k, MAX);
+}
 
 /** Walking speed of soldier s toward the unit vector (ux, uz): its type's speed, weather, cold and slope. */
 export const soldierSpeed = (s: Soldier, ux: number, uz: number): number =>

@@ -1,6 +1,6 @@
 // Zombie step: dormant waking, target choice, flow-field steering, attacks, separation, sliding movement.
 
-import { hypot, lerpAngle, TAU } from '@wc3dev/core';
+import { hypot, TAU } from '@wc3dev/core';
 import { ANIM } from './anim-mode.ts';
 import { bossStep } from './boss.ts';
 import { BLD, type Building, bDamage } from './buildings.ts';
@@ -25,8 +25,10 @@ const { boss: BOSS } = ZTYPE;
 const { building: BUILDING, free: FREE } = CELL;
 const { slow: SLOW } = SKILL.flare;
 
+// steer direction and slope factor in a typed array: doubles in object fields may allocate (Node 27)
+const ST = new Float64Array(3); // dx, dz, slope factor
 /** What zombie i does this step; one shared record, so the hot loop allocates nothing. */
-const steer = { dx: 0, dz: 0, atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
+const steer = { atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
 /** Walking speed factor this step (night, weather), read once per step rather than per zombie. */
 let spdK = 1;
 
@@ -123,15 +125,15 @@ function guardHome(i: number): boolean {
   if (g === GUARD.chase) return false;
   if (g === GUARD.slept) steer.idle = true;
   else {
-    steer.dx = GUARD.dx;
-    steer.dz = GUARD.dz;
+    ST[0] = GUARD.dx;
+    ST[1] = GUARD.dz;
   }
   return true;
 }
 
 function resetSteer(): void {
-  steer.dx = 0;
-  steer.dz = 0;
+  ST[0] = 0;
+  ST[1] = 0;
   steer.atkB = null;
   steer.atkU = null;
   steer.idle = false;
@@ -147,24 +149,22 @@ function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): void {
   const d = hypot(ex, ez) + 1e-6;
   if (d < T.rad + ZOMBIE.reachSoldier) steer.atkU = tg;
   else {
-    steer.dx = ex / d;
-    steer.dz = ez / d;
+    ST[0] = ex / d;
+    ST[1] = ez / d;
   }
   turnTo(i, dt, ex, ez, ZOMBIE.aimTurn);
 }
 
-/**
- * Steers along the flow field to the camp (off the map or on an unreached free cell: the middle); buildings in the way
- * get hit.
- */
+/** Steers along the flow field toward the camp; a building in the way (or under the zombie) becomes the target. */
 function followFlow(i: number, T: ZombieType): void {
   const x = Z.x[i];
   const z = Z.z[i];
   const c = cellIdx(x, z);
-  if (c < 0 || (gBlock[c] === FREE && fDist[c] === Number.POSITIVE_INFINITY)) {
+  if (c < 0) {
+    // off the map: head for the middle
     const k = -1 / (Math.sqrt(x * x + z * z) + 1e-6);
-    steer.dx = x * k;
-    steer.dz = z * k;
+    ST[0] = x * k;
+    ST[1] = z * k;
     return;
   }
   if (gBlock[c] === BUILDING) {
@@ -190,8 +190,8 @@ function aimAt(x: number, z: number, nx: number): void {
   const dx = tx - x;
   const dz = tz - z;
   const d = hypot(dx, dz);
-  steer.dx = d > 1e-6 ? dx / d : dx;
-  steer.dz = d > 1e-6 ? dz / d : dz;
+  ST[0] = d > 1e-6 ? dx / d : dx;
+  ST[1] = d > 1e-6 ? dz / d : dz;
 }
 
 /** Hits at ZOMBIE.hitAt of each attack cycle. */
@@ -214,12 +214,15 @@ function attack(i: number, dt: number, T: ZombieType): void {
 function walk(i: number, dt: number, T: ZombieType): void {
   if (Z.mode[i] === ATTACK) Z.mt[i] = 0;
   Z.mode[i] = steer.idle ? IDLE : MOVE;
-  const sp = steer.idle ? 0 : (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * zombieSlope(i, steer.dx, steer.dz);
+  let sp = 0;
+  if (!steer.idle) {
+    zombieSlope(i, ST);
+    sp = (Z.slow[i] > 0 ? T.spd * SLOW : T.spd) * spdK * ST[2];
+  }
   const a = Math.min(1, dt * ZOMBIE.accel);
-  Z.vx[i] += (steer.dx * sp - Z.vx[i]) * a;
-  Z.vz[i] += (steer.dz * sp - Z.vz[i]) * a;
-  if (hypot(Z.vx[i], Z.vz[i]) > ZOMBIE.turnMinSpd)
-    Z.yaw[i] = lerpAngle(Z.yaw[i], Math.atan2(Z.vx[i], Z.vz[i]), Math.min(1, dt * ZOMBIE.walkTurn));
+  Z.vx[i] += (ST[0] * sp - Z.vx[i]) * a;
+  Z.vz[i] += (ST[1] * sp - Z.vz[i]) * a;
+  if (hypot(Z.vx[i], Z.vz[i]) > ZOMBIE.turnMinSpd) turnTo(i, dt, Z.vx[i], Z.vz[i], ZOMBIE.walkTurn);
 }
 
 // separation push from separate(): a typed array, as a double stored in an object field may allocate (Node 27)
