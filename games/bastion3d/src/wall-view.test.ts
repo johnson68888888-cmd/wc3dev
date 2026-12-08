@@ -25,6 +25,7 @@ vi.mock('./building-models.ts', async () => {
   return { FLAME_MOUNTS: {}, MODEL_KEYS: ['cc', 'house', 'ballista', 'ballistaTop'], modelParts: () => [part] };
 });
 vi.mock('./particles.ts', () => ({ FX: {}, R: () => 0.999, fxDust: () => {}, fxSparks: () => {} }));
+vi.mock('./heat-haze.ts', () => ({ hazeNear: () => false, hazePush: () => {}, hazeEnd: () => {} }));
 vi.mock('./in-view.ts', () => ({ inView: () => false }));
 vi.mock('./site-view.ts', () => ({ siteTake: () => ({}), siteGive: () => {}, siteSet: () => {}, siteFrame: () => {} }));
 vi.mock('./site.ts', () => ({ siteUpdate: () => {}, terrUpdate: () => {} }));

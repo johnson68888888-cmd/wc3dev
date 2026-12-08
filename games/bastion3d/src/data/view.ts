@@ -140,6 +140,21 @@ export const FLAMES = {
   flicker: 0.2,
   flickerHz: 7,
 } as const satisfies Record<string, number>;
+/** Heat haze (heat-haze.ts): `max` quads of `w` × `h` m (× flame size) at `y` m up over flames within `range` m;
+ *  UV offset up to `strength` (full at flame size 1), pulsing by `pulse`; noise `scale` scrolling at `speed`. */
+export const HAZE = {
+  max: 24,
+  w: 1.2,
+  h: 1.8,
+  y: 0.5,
+  range: 45,
+  strength: 0.012,
+  pulse: 0.4,
+  scale: 2.5,
+  speed: 1.2,
+  edge: 0.35,
+  night: 0.5,
+} as const satisfies Record<string, number>;
 /** Ground light pools (light-pool.ts), one per lit flame (FLAMES.max): radius `radius` m per unit of flame size,
  *  strength the size (at most `maxR` / `maxStrength`), `y` m up; dark by day, × `night` at full night (night-view). */
 export const LIGHT_POOL = {
