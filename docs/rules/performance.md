@@ -73,7 +73,7 @@ sieging the camp within budget; `smoke.spec.ts`).
 ## Measuring
 
 - `devtools` perf HUD (`#perf` in the URL hash): fps, frame time (max), named spans (sim / cpu render), draw calls,
-  triangles, pixel ratio.
+  triangles, pixel ratio. `sim` is scaled to a 60 fps frame: a GPU-bound frame catches up several steps.
 - Every game's smoke test opens it with `#perf` and checks the desktop draw-call / triangle budget
   (`expectInBudget` in `e2e-utils.ts`; runs in the cloud too, counts don't need a GPU). Games with detail levels
   also pin the cheapest quality step (`scale.pin(scale.quality.count - 1)`) and check `PHONE_BUDGET`.

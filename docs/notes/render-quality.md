@@ -28,7 +28,12 @@ full detail (`scale.pin(0)`) for the siege and horde steps:
 is a fallback one). Adapter: vendor intel, architecture gen-12lp, `isFallbackAdapter` false. Siege: 60 buildings,
 30 soldiers, boss, 3000 zombies at 30–80 m (all LODs). Each step pinned, 3 s settle, median of six 1 s HUD readings;
 the HUD frame interval is quantised to the 60 Hz vsync (16.7 ms multiples). Camera at `startDist` 42 m unless noted.
-Main-thread ms = HUD spans `sim` + `cpu render`. Raw logs: `cards/logs/W-023/gpu-*.log`, `extra/all.log`.
+Main-thread ms = HUD spans `sim` + `cpu render`. `sim` is scaled to the cost per 60 fps frame: at 8 fps the loop
+runs ≈ 3–8 catch-up steps per frame (≈ 0.7 ms each), so the raw span said 2–4 ms where a 60 fps frame pays ≈ 0.25 ms.
+Before the scaling the step-0 total read 5.7–7.1 ms; after: sim 0.3–1.0 + cpu render 2.7–4 ms (spikes of 6–10 ms only
+under machine load ≥ 5). The cpu render rest is flat three per-draw cost (≈ 35 µs × ≈ 70 main + 38 shadow objects,
+mostly forest cells), no single hot spot.
+Raw logs: `cards/logs/W-023/gpu-*.log`, `extra/all.log`.
 **Machine load at run time: load average 0.4–1.1 (idle) for the table; a first pass under load average 25–33 gave
 the same frame times within ±15 %, so the GPU is the limit, not CPU contention.**
 
