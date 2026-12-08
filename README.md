@@ -35,5 +35,5 @@ npm run gpu-perf   # 真 GPU（Vulkan）逐档位测 3000 僵尸围城帧耗时�
 npm run playtest -- --seeds 1-8          # 脚本玩家整局对战，各难度各波统计（平衡）
 ```
 
-页面地址的 hash 开关（bastion3d）：`#perf` 性能面板，`#webgl` 用 WebGL 2 后端（没有 WebGPU 的环境），`#nodraw` 只跑逻辑不绘制，
+页面地址的 hash 开关（bastion3d）：`#perf` 性能面板，`#webgl` 用 WebGL 2 后端（没有 WebGPU 的环境），`#nodraw` 只跑逻辑不绘制，`#debug=path` 寻路调试层，
 `#test`（浏览器内自测，含性能，需要 GPU）/ `#test-quick`。
