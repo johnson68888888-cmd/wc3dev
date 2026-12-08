@@ -31,9 +31,9 @@ pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, f
   // burst(pool, x, y, z, n, BurstShape, spd?, size?, life?): radial puff; jet(pool, x, y, z, dx, dy, dz, n, JetShape)
 autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, levels? }) → { quality, frame(ms),
   pin, pinStep }: adaptive scale + detail; pin(null) resumes; pinStep({ ratio, detail }): best step that cheap
-new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow? }[], matrices, colors | null, opts)
-  // opts { size, layer?, variants? }; .group; .update(eye, lod?, frustum?) per frame: distance LOD + cell culling
-  // variant parts: variants[i] only; SHADOW_LAYER + castShadow: shadow-only; .dispose() keeps shared geo / mats
+new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow?, share? }[], matrices, colors, opts)
+  // opts { size, layer?, variants?, attributes? }; .update(eye, lod?, frustum?) per frame: distance LOD + cell culling
+  // variants[i]-only parts; share: prefix drawn (.setThin(t) scales); SHADOW_LAYER + castShadow: shadow-only
 const renderer = await rendererOrStop(canvas, loadingEl);
 const { scene, camera, follow } = nightStage(renderer, uTime, STAGE); fitWindow(renderer, camera); // follow(x, 0, z)
 const post = gradedPipeline(renderer, scene, camera, { time: uTime }); runFrames(renderer, () => post.render());

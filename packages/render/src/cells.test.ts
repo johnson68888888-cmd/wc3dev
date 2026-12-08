@@ -77,6 +77,38 @@ describe('InstanceCells', () => {
   });
 });
 
+it('InstanceCells draws a prefix share per level (scaled by setThin) from one shared matrix buffer', () => {
+  const lv = [
+    { parts: [{ geo, mat }], until: 30 },
+    { parts: [{ geo, mat }], until: Number.POSITIVE_INFINITY, share: 0.25 },
+  ];
+  const c = new InstanceCells(
+    lv,
+    Array.from({ length: 8 }, () => at(1, 1)),
+    null,
+    { size: 10 },
+  );
+  const [near, far] = meshes(c);
+  expect([near?.count, far?.count]).toEqual([8, 2]);
+  expect(far?.instanceMatrix).toBe(near?.instanceMatrix);
+  c.setThin(0.5);
+  expect([near?.count, far?.count]).toEqual([4, 1]);
+});
+
+it('InstanceCells gives each cell its own slice of the per-instance attributes', () => {
+  const data = [0, 1, 2, 3];
+  const c = new InstanceCells(levels.slice(0, 1), [at(1, 1), at(55, 1), at(2, 2), at(56, 2)], null, {
+    size: 10,
+    attributes: { aTag: { size: 1, data } },
+  });
+  const tags = meshes(c).map((m) => Array.from(m.geometry.getAttribute('aTag').array));
+  expect(tags).toEqual([
+    [0, 2],
+    [1, 3],
+  ]);
+  expect(meshes(c)[0]?.geometry.getAttribute('position')).toBe(geo.getAttribute('position'));
+});
+
 it('draws variant parts for their own instances only, shared parts for all, and skips empty ones', () => {
   const near = [0, 1, 2].map((variant) => ({ geo, mat, variant }));
   const lv = [
