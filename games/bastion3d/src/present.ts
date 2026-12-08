@@ -7,6 +7,7 @@ import { CAMPS } from './data/camps.ts';
 import { EVENT_FX, EVENT_PICK, type FxRecipe, LOOT_FX, PRESENT } from './data/event-fx.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
 import { IDEF } from './data/items.ts';
+import { LEGEND } from './data/legend.ts';
 import { ELITE } from './data/night.ts';
 import { Q } from './data/quality.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
@@ -23,6 +24,7 @@ import { groundY } from './heights.ts';
 import { ITEM_KEYS } from './hero.ts';
 import { heroCastReset, heroCastStart } from './hero-view.ts';
 import { bossShown, endResult, msg } from './hud/state.ts';
+import { legendOn } from './legend.ts';
 import { eliteCount } from './night.ts';
 import { fxBlood, fxDust, fxSparks, R } from './particles.ts';
 import { PREFS } from './prefs.ts';
@@ -122,10 +124,12 @@ ON[E.heroCast] = (x, _y, z, _lv, k) => {
   const hx = G.hero.x;
   const hz = G.hero.z;
   const r = G.hero.zones.at(-1)?.r ?? SKILL.flare.r[0];
+  const split = legendOn('split');
   heroCastStart(key, () => {
     if (key === 'pierce') {
       play(EVENT_FX.pierceCast, hx, 0, hz);
       fxPierce(hx, hz, x, z);
+      if (split) for (const s of [-1, 1]) fxPierce(hx, hz, ...turned(hx, hz, x, z, s * LEGEND.split.angle));
     } else if (key === 'flare') {
       play(EVENT_FX.flareCast, x, 0, z, r);
       fxFlare(x, z, r);
@@ -135,6 +139,29 @@ ON[E.heroCast] = (x, _y, z, _lv, k) => {
     }
   });
 };
+/** (x, z) turned `deg` degrees around (hx, hz). */
+function turned(hx: number, hz: number, x: number, z: number, deg: number): [number, number] {
+  const a = (deg * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return [hx + (x - hx) * c + (z - hz) * s, hz - (x - hx) * s + (z - hz) * c];
+}
+const arcFrom = { x: 0, y: 0, z: 0 };
+ON[E.chain] = (x, y, z, j) => {
+  const n = EVENT_PICK.chainDots;
+  for (let k = 1; j > 0 && k < n; k++) {
+    const t = k / n;
+    play(
+      EVENT_FX.chainArc,
+      arcFrom.x + (x - arcFrom.x) * t,
+      arcFrom.y + (y - arcFrom.y) * t,
+      arcFrom.z + (z - arcFrom.z) * t,
+    );
+  }
+  if (j > 0) play(EVENT_FX.chainHit, x, y, z);
+  Object.assign(arcFrom, { x, y, z });
+};
+ON[E.corpseBurst] = (x, _y, z, r) => play(EVENT_FX.corpseBurst, x, 0, z, r);
 ON[E.flareBurn] = (x, _y, z, r) => {
   const a = R() * Math.PI * 2;
   const d = Math.sqrt(R()) * r;

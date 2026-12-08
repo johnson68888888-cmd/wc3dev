@@ -66,6 +66,10 @@ function freshHero() {
     talents: TALENTS.map(() => -1),
     /** burning patches of the flare skill */
     zones: [] as FlareZone[],
+    /** burning ground a flare patch leaves (legend ember), same shape: starts burning when `next` runs out */
+    embers: [] as FlareZone[],
+    /** s left of dawn's damage ward (legend dawnplate) */
+    ward: 0,
   };
 }
 

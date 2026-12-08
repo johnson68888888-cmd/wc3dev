@@ -1,13 +1,11 @@
 // Building, soldier and zombie descriptions built from the data tables, so the numbers in them never go stale.
 import type { HaltOrder, OrderKind, PointOrder } from '@wc3dev/rts/sim';
-import { AFFIX, type AffixKey } from '../data/affixes.ts';
 import { BLD_RULES, type BuildingDef } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';
 import type { ItemDef } from '../data/items.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
 import type { ZombieType } from '../data/zombies.ts';
-import { type Gear, gearName, gearSell } from '../gear.ts';
 import { armorTake } from '../units.ts';
 import { statLine } from '../upgrade.ts';
 import { trainKey } from './hotkeys.ts';
@@ -54,7 +52,7 @@ export const trainTip = (d: UnitDef): string =>
     : `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
 
 const ITEM_STAT = { hp: '生命', dmg: '攻击', range: '射程', spd: '移速', armor: '护甲' } as const;
-const pctOf = (f: number): string => `${Math.round(f * 100)}%`;
+export const pctOf = (f: number): string => `${Math.round(f * 100)}%`;
 /** What an item does, as '攻击 +8' or '恢复 250 生命（用完即消失）'. */
 export function itemTip(it: ItemDef): string {
   if (it.heal) return `恢复 ${it.heal} 生命（用完即消失）`;
@@ -67,15 +65,6 @@ export function itemTip(it: ItemDef): string {
   if (it.evade) parts.push(`闪避 +${pctOf(it.evade)}`);
   return `${parts.join('，')}（携带即生效）`;
 }
-
-/** One rolled affix as text, e.g. '攻击 +9' or '暴击率 +4.5%'. */
-function affixText(k: AffixKey, v: number): string {
-  const pct = k === 'rate' || k === 'crit' || k === 'evade' || k === 'critMul';
-  return `${AFFIX[k].name} +${pct ? `${+(v * 100).toFixed(1)}%` : +v.toFixed(2)}`;
-}
-/** A dropped item's name, affixes (the main one first) and sale price. */
-export const gearTip = (g: Gear): string =>
-  `${gearName(g)}：${g.aff.map((a) => affixText(a.k, a.v)).join('，')}（携带即生效，出售 ${gearSell(g)} 金）`;
 
 type Rows = [string, string | number][];
 const armorRow = (a: number): Rows => (a ? [['护甲', `${a}（减伤 ${pctOf(1 - armorTake({ armor: a }))}）`]] : []);

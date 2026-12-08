@@ -3,6 +3,7 @@ import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSch
 import { FLIGHT } from './data/game.ts';
 import { E, EV } from './events.ts';
 import { groundY } from './heights.ts';
+import { heroKill, heroShotLanded } from './legend.ts';
 import { SOL } from './units.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zDodges, zRowOf } from './zombies.ts';
 
@@ -137,13 +138,21 @@ export function stepProjs(dt: number): void {
     if (splash > 0) {
       zDamageArea(x, z, splash, P.dmg[i]);
       EV.emit(E.splash, x, 0, z, splash);
-    } else if (target(i) >= 0 && !zDodges(P.zi[i]) && zDamage(P.zi[i], P.dmg[i], P.crit[i] === 1)) credit(i);
+    } else if (target(i) >= 0 && !zDodges(P.zi[i])) land(i);
     P.remove(i);
   }
 }
 
-/** Counts a kill for the soldier that fired projectile i. */
-function credit(i: number): void {
+/** Projectile i hits its zombie: a kill counts for the soldier that fired it; a hero's shot may set off legends. */
+function land(i: number): void {
+  const zi = P.zi[i];
+  const kill = zDamage(zi, P.dmg[i], P.crit[i] === 1);
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
-  if (s?.id === P.oid[i]) s.kills++;
+  if (s?.id !== P.oid[i]) return;
+  if (!s.def.hero) {
+    if (kill) s.kills++;
+    return;
+  }
+  if (kill) heroKill(zi);
+  heroShotLanded(zi);
 }
