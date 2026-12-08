@@ -2,8 +2,11 @@
 
 export type Device = 'mouse' | 'touch';
 export type MouseButton = 'left' | 'middle' | 'right';
-export type MouseTrigger = `mouse:${MouseButton}:${'press' | 'tap' | 'drag'}`;
-export type TouchTrigger = `touch:${'press' | 'tap' | 'drag' | 'longpress' | 'pinch'}`;
+/** `Alt+press` etc.: the gesture with Alt held; it replaces the plain trigger of that gesture when bound. */
+export type MouseTrigger = `mouse:${MouseButton}:${'' | 'Alt+'}${'press' | 'tap' | 'drag'}`;
+/** `doublelongpress`: a long press that starts within `doubleTapMs` of the previous long press firing (that one
+ *  still fires `longpress`). */
+export type TouchTrigger = `touch:${'press' | 'tap' | 'drag' | 'longpress' | 'doublelongpress' | 'pinch'}`;
 export type GestureTrigger = MouseTrigger | TouchTrigger;
 /** `key:<KeyboardEvent.code>`; `key:Ctrl+<code>` fires with Ctrl (or ⌘) held instead of the plain one. */
 export type KeyTrigger = `key:${string}`;
@@ -30,6 +33,7 @@ export interface Gesture {
   /** Wheel: vertical delta in pixels. */
   wheel: number;
   shift: boolean;
+  alt: boolean;
   /** Tap: 1, or 2, 3 … for quick repeats at the same spot (double click / double tap); 1 for everything else. */
   taps: number;
   /** Touch drag that continues with the finger left over from a pinch. */
@@ -52,9 +56,9 @@ export const GESTURE_DEFAULTS: GestureOptions = {
 };
 
 export interface Recognizer {
-  down(id: number, device: Device, button: number, x: number, y: number, t: number, shift: boolean): void;
-  move(id: number, x: number, y: number, shift: boolean): void;
-  up(id: number, x: number, y: number, shift: boolean): void;
+  down(id: number, device: Device, button: number, x: number, y: number, t: number, shift: boolean, alt?: boolean): void;
+  move(id: number, x: number, y: number, shift: boolean, alt?: boolean): void;
+  up(id: number, x: number, y: number, shift: boolean, alt?: boolean): void;
   /** Pointer lost (pointercancel, blur): end the gesture without a tap. */
   cancel(id: number): void;
   /** Fires due long presses; call when a timer set for `longPressMs` runs out. */
@@ -77,6 +81,7 @@ export function newGesture(): Gesture {
     rotate: 0,
     wheel: 0,
     shift: false,
+    alt: false,
     taps: 1,
     afterPinch: false,
     stop() {},

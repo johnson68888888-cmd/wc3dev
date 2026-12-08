@@ -3,7 +3,7 @@
 import { TAU } from '@wc3dev/core';
 import { createInput, type Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
-import { alertPings, pingPhase } from './alerts.ts';
+import { type AlertPing, alertPings, pingPhase } from './alerts.ts';
 import { bossIndex } from './boss.ts';
 import { BLD } from './buildings.ts';
 import { camFocus, groundAt } from './camera.ts';
@@ -14,6 +14,7 @@ import { G } from './game-state.ts';
 import { gBlock, gLevel, MAP, N, terrData } from './grid.ts';
 import { orderSelected, takeAim } from './hud/actions.ts';
 import { aimedAt } from './hud/hero-actions.ts';
+import { msg } from './hud/state.ts';
 import {
   buildingColor,
   buildingMarkerSize,
@@ -22,10 +23,14 @@ import {
   cornerY,
   markerStart,
   miniToWorld,
+  pingList,
+  pingPlace,
   TERR_STEP,
   viewCorner,
   worldToMini,
 } from './minimap-logic.ts';
+import { fxMarker } from './order-marker.ts';
+import { Snd } from './sound.ts';
 import { terrainImage } from './terrain-image.ts';
 import { SOL } from './units.ts';
 import { Z, ZSTATE } from './zombies.ts';
@@ -57,6 +62,13 @@ export function minimapInit(canvas: HTMLCanvasElement): void {
     order: (g) => {
       toWorld(g);
       if (!takeAim()) orderSelected('move', at.x, at.z);
+    },
+    ping: (g) => {
+      toWorld(g);
+      if (!pingPlace(at.x, at.z, G.time)) return;
+      fxMarker(at.x, at.z);
+      Snd.ping();
+      msg('你发出了信号', 'good', at);
     },
   });
 }
@@ -112,11 +124,16 @@ function drawUnits(): void {
   ctx.fillRect(px(Z.x[b]) - MM.bossSize / 2, px(Z.z[b]) - MM.bossSize / 2, MM.bossSize, MM.bossSize);
 }
 
-/** Under-attack pings: a ring growing from the spot, repeating while the alert lives. */
+/** Under-attack pings (red) and the player's own (blue): rings growing from the spot, repeating while they live. */
 function drawAlerts(): void {
-  ctx.strokeStyle = MM.alert;
+  drawRings(alertPings(G.time), MM.alert);
+  drawRings(pingList(G.time), MM.ping);
+}
+
+function drawRings(list: readonly AlertPing[], colour: string): void {
+  ctx.strokeStyle = colour;
   ctx.lineWidth = 1.5;
-  for (const p of alertPings(G.time)) {
+  for (const p of list) {
     ctx.beginPath();
     ctx.arc(px(p.x), px(p.z), MM.alertR * (0.3 + pingPhase(G.time - p.t)), 0, TAU);
     ctx.stroke();

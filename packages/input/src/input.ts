@@ -55,6 +55,9 @@ const WHEEL_PAGE = 800;
 const isEditable = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
+/** `mouse:left:press` -> `mouse:left:Alt+press` (a trigger without a third part stays as it is). */
+const altTrigger = (t: Trigger): Trigger => t.replace(/^(mouse:\w+:)/, '$1Alt+') as Trigger;
+
 const device = (e: PointerEvent): Device => (e.pointerType === 'mouse' ? 'mouse' : 'touch');
 const pointerKey = (e: PointerEvent): number => (e.pointerType === 'mouse' ? MOUSE_ID(e.button) : e.pointerId);
 
@@ -89,7 +92,8 @@ class DomInput<A extends string> implements Input<A> {
     this.byTrigger = indexBindings(bindings);
     this.codes = keyCodes(bindings);
     this.rec = createRecognizer((g) => {
-      for (const a of this.byTrigger.get(g.trigger) ?? []) this.hs[a]?.(g);
+      const alt = g.alt ? this.byTrigger.get(altTrigger(g.trigger)) : undefined;
+      for (const a of alt ?? this.byTrigger.get(g.trigger) ?? []) this.hs[a]?.(g);
     }, this.gopts);
     el.style.touchAction = 'none';
     this.vp = opts.lock ? new VirtualPointer(el, opts.lock, this.ac.signal) : null;
@@ -173,7 +177,7 @@ class DomInput<A extends string> implements Input<A> {
       clearTimeout(this.lpTimer);
       this.lpTimer = window.setTimeout(() => this.rec.tick(performance.now()), this.gopts.longPressMs + 1);
     }
-    this.rec.down(pointerKey(e), d, e.button, this.ex, this.ey, e.timeStamp, e.shiftKey);
+    this.rec.down(pointerKey(e), d, e.button, this.ex, this.ey, e.timeStamp, e.shiftKey, e.altKey);
   }
 
   private move(e: PointerEvent): void {
@@ -184,7 +188,7 @@ class DomInput<A extends string> implements Input<A> {
     }
     if (!this.at(e)) return;
     if (e.pointerType !== 'mouse') {
-      rec.move(e.pointerId, this.ex, this.ey, e.shiftKey);
+      rec.move(e.pointerId, this.ex, this.ey, e.shiftKey, e.altKey);
       return;
     }
     this.pointer.x = this.ex;
@@ -192,20 +196,20 @@ class DomInput<A extends string> implements Input<A> {
     this.pointer.inside = true;
     if (e.movementX ** 2 + e.movementY ** 2 > 4) this.setTouch(false);
     if (e.button >= 0 && rec.active) this.chord(e);
-    for (let b = 0; b < 3; b++) rec.move(MOUSE_ID(b), this.ex, this.ey, e.shiftKey);
+    for (let b = 0; b < 3; b++) rec.move(MOUSE_ID(b), this.ex, this.ey, e.shiftKey, e.altKey);
   }
 
   private up(e: PointerEvent): void {
     if (!this.at(e) || (this.locked && !isForwarded(e) && this.vp?.forwardUp(e))) return;
-    this.rec.up(pointerKey(e), this.ex, this.ey, e.shiftKey);
+    this.rec.up(pointerKey(e), this.ex, this.ey, e.shiftKey, e.altKey);
   }
 
   /** A second mouse button pressed or released while another is held arrives as pointermove. */
   private chord(e: PointerEvent): void {
     const pressed = (e.buttons & (BUTTON_BIT[e.button] ?? 0)) !== 0;
     const id = MOUSE_ID(e.button);
-    if (pressed) this.rec.down(id, 'mouse', e.button, this.ex, this.ey, e.timeStamp, e.shiftKey);
-    else this.rec.up(id, this.ex, this.ey, e.shiftKey);
+    if (pressed) this.rec.down(id, 'mouse', e.button, this.ex, this.ey, e.timeStamp, e.shiftKey, e.altKey);
+    else this.rec.up(id, this.ex, this.ey, e.shiftKey, e.altKey);
   }
 
   private setTouch(touch: boolean): void {
@@ -241,7 +245,7 @@ class DomInput<A extends string> implements Input<A> {
     const actions = this.byTrigger.get(trigger);
     if (!actions) return false;
     const kg = this.kg;
-    Object.assign(kg, { trigger, phase: 'once', wheel, shift, afterPinch: false });
+    Object.assign(kg, { trigger, phase: 'once', wheel, shift, alt: false, afterPinch: false });
     kg.x = kg.px = kg.x0 = this.pointer.x;
     kg.y = kg.py = kg.y0 = this.pointer.y;
     let handled = false;

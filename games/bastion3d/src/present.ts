@@ -1,6 +1,7 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages. The sim never calls these itself.
 
 import { alertHit, alertsReset } from './alerts.ts';
+import { pingsReset } from './minimap-logic.ts';
 import { BLD } from './buildings.ts';
 import { inView } from './camera.ts';
 import { codexSeen } from './codex.ts';
@@ -291,6 +292,7 @@ export function presentReset(): void {
   skillFxReset();
   lastRiseMsg = -99;
   alertsReset();
+  pingsReset();
   msgLogClear();
   hintsNewGame();
   bossShown.value = false;

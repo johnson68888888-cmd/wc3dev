@@ -84,4 +84,6 @@ export const BINDING_DEFAULTS = {
 export const MINIMAP_BINDINGS = {
   look: ['mouse:left:press', 'mouse:left:drag', 'touch:press', 'touch:drag'],
   order: ['mouse:right:press', 'touch:longpress'],
+  /** player signal: Alt+click / double long press; replaces look and order for that gesture */
+  ping: ['mouse:left:Alt+press', 'touch:doublelongpress'],
 } as const satisfies Bindings;

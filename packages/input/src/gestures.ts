@@ -51,6 +51,8 @@ class GestureRecognizer implements Recognizer {
   /** The last tap (trigger, press time, point, count), for double taps; `taps` is the count the next fire reports. */
   private readonly lastTap = { trigger: '', t: 0, x: 0, y: 0, n: 0 };
   private taps = 1;
+  /** Time the last long press fired (0: none, or it was a double). */
+  private lastLong = 0;
 
   private readonly emit: (g: Gesture) => void;
   private readonly opts: GestureOptions;
@@ -67,10 +69,11 @@ class GestureRecognizer implements Recognizer {
     return this.tracks.size;
   }
 
-  down(id: number, device: Device, button: number, x: number, y: number, t: number, shift: boolean): void {
+  down(id: number, device: Device, button: number, x: number, y: number, t: number, shift: boolean, alt = false): void {
     const b = BUTTONS[button];
     if (device === 'mouse' && !b) return;
     this.g.shift = shift;
+    this.g.alt = alt;
     const tr: Track = {
       id,
       device,
@@ -94,10 +97,11 @@ class GestureRecognizer implements Recognizer {
     this.fire(tr, name(tr, 'press'), 'once', x, y);
   }
 
-  move(id: number, x: number, y: number, shift: boolean): void {
+  move(id: number, x: number, y: number, shift: boolean, alt = false): void {
     const t = this.tracks.get(id);
     if (!t || (t.x === x && t.y === y)) return;
     this.g.shift = shift;
+    this.g.alt = alt;
     const px = t.x;
     const py = t.y;
     t.x = x;
@@ -114,10 +118,10 @@ class GestureRecognizer implements Recognizer {
     if (t.state === 'drag') this.fire(t, name(t, 'drag'), 'move', px, py);
   }
 
-  up(id: number, x: number, y: number, shift: boolean): void {
+  up(id: number, x: number, y: number, shift: boolean, alt = false): void {
     const t = this.tracks.get(id);
     if (!t) return;
-    this.move(id, x, y, shift);
+    this.move(id, x, y, shift, alt);
     this.tracks.delete(id);
     if (t.state === 'pinch') {
       const P = this.pinch;
@@ -143,7 +147,10 @@ class GestureRecognizer implements Recognizer {
     for (const t of this.tracks.values()) {
       if (t.device !== 'touch' || t.state !== 'pending' || now - t.t0 < this.opts.longPressMs) continue;
       t.state = 'done';
-      this.fire(t, 'touch:longpress', 'once', t.x, t.y);
+      const L = this.lastLong;
+      const double = L > 0 && t.t0 - L <= this.opts.doubleTapMs;
+      this.lastLong = double ? 0 : now;
+      this.fire(t, double ? 'touch:doublelongpress' : 'touch:longpress', 'once', t.x, t.y);
     }
   }
 

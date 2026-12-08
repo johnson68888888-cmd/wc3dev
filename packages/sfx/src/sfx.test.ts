@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeContext, type FakeNode } from './fake-audio.ts';
 import { Sfx } from './sfx.ts';
 
-const EFFECTS = ['thump', 'twang', 'crash', 'slam', 'groan', 'horn', 'alert', 'deny', 'roar'] as const;
+const EFFECTS = ['thump', 'twang', 'crash', 'slam', 'groan', 'horn', 'alert', 'ping', 'deny', 'roar'] as const;
 let now = 0;
 beforeEach(() => {
   vi.stubGlobal('AudioContext', FakeContext);
