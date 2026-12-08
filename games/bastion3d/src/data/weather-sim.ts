@@ -1,11 +1,20 @@
-// Weather rules (MAP.weather): zombie and soldier walking speed and soldiers' / towers' sight; the look is
-// data/weather.ts.
+// Weather rules (MAP.weather): zombie and soldier walking speed, soldiers' / towers' sight, and how fast fire spreads
+// and how long trees burn; the look is data/weather.ts.
 import type { MapSpec } from './map.ts';
 
-/** Per weather: zombie speed ×, soldier speed ×, sight × (target range, stacks with night's). Clear is all 1. */
+interface WeatherSim {
+  zSpd: number;
+  sSpd: number;
+  sight: number;
+  fireSpread: number;
+  fireBurn: number;
+}
+
+/** Per weather: zombie speed ×, soldier speed ×, sight × (target range, stacks with night's), fire spread odds ×,
+ *  tree burn time ×. Clear is all 1. */
 export const WEATHER_SIM = {
-  clear: { zSpd: 1, sSpd: 1, sight: 1 },
-  rain: { zSpd: 0.92, sSpd: 1, sight: 0.9 },
-  snow: { zSpd: 0.85, sSpd: 0.92, sight: 1 },
-  fog: { zSpd: 1, sSpd: 1, sight: 0.6 },
-} as const satisfies Record<MapSpec['weather'], { zSpd: number; sSpd: number; sight: number }>;
+  clear: { zSpd: 1, sSpd: 1, sight: 1, fireSpread: 1, fireBurn: 1 },
+  rain: { zSpd: 0.92, sSpd: 1, sight: 0.9, fireSpread: 0.35, fireBurn: 0.5 },
+  snow: { zSpd: 0.85, sSpd: 0.92, sight: 1, fireSpread: 0.5, fireBurn: 0.7 },
+  fog: { zSpd: 1, sSpd: 1, sight: 0.6, fireSpread: 1, fireBurn: 1 },
+} as const satisfies Record<MapSpec['weather'], WeatherSim>;

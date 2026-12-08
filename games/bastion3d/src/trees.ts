@@ -40,6 +40,7 @@ import { M } from './materials.ts';
 import { camera, detail, scene, stage } from './render.ts';
 import { splatAt } from './splat.ts';
 import { createFall, fallReset, fallStep, standing } from './tree-fall.ts';
+import { fireViewReset } from './tree-fire-view.ts';
 import { deadTreeGeo, pineGeos } from './tree-geo.ts';
 import { GU } from './uniforms.ts';
 import { windSway } from './wind.ts';
@@ -272,6 +273,7 @@ export function forestBuild(): void {
   mainCells.length = 0;
   shadowOnly.length = 0;
   fallReset();
+  fireViewReset();
   forest();
   rocks();
 }

@@ -1,0 +1,130 @@
+// Fire spread (fire-spread.ts): burning ground lights adjacent trees, lit trees spread and are felled, weather slows
+// it.
+import { beforeEach, expect, test } from 'vitest';
+import { FIRE } from './data/fire.ts';
+import { LEGEND } from './data/legend.ts';
+import { WEATHER_SIM } from './data/weather-sim.ts';
+import { E, EV } from './events.ts';
+import { G } from './game-state.ts';
+import { CELL, cellX, cellZ, gBlock, gFire, N, NN, TREE_FELLS, trees } from './grid.ts';
+import { loadGame, saveGame } from './save.ts';
+import { stateHash } from './state-hash.ts';
+import { freshGame, runSim } from './test-fixtures.ts';
+
+type Weather = keyof typeof WEATHER_SIM;
+
+/** A free cell next to a tree, in the middle of the forest as far as the layout allows. */
+function edge(): number {
+  const mid = (N / 2) | 0;
+  let best = -1;
+  let bestD = Number.POSITIVE_INFINITY;
+  for (let c = 0; c < NN; c++) {
+    if (gBlock[c] !== CELL.free) continue;
+    let near = 0;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) near += +(gBlock[c + dz * N + dx] === CELL.tree);
+    const d = Math.hypot((c % N) - mid, Math.floor(c / N) - mid);
+    if (near >= 3 && d < bestD) {
+      best = c;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+function setup(weather: Weather, left = 1e6): number {
+  freshGame(true);
+  G.map = { ...G.map, weather };
+  const c = edge();
+  G.hero.zones.push({ x: cellX(c), z: cellZ(c), r: 3, dmg: 0, left, next: 1e6 });
+  return c;
+}
+
+interface Run {
+  ignited: number[];
+  felled: number[];
+  burnSec: number[];
+}
+function burnFor(sec: number): Run {
+  const out: Run = { ignited: [], felled: [], burnSec: [] };
+  runSim(sec, undefined, () => {
+    for (let i = 0; i < EV.n; i++) {
+      if (EV.kind[i] === E.treeIgnited) {
+        out.ignited.push(EV.id[i]);
+        out.burnSec.push(EV.v[i]);
+      }
+      if (EV.kind[i] === E.treeFelled) out.felled.push(EV.id[i]);
+    }
+  });
+  return out;
+}
+
+beforeEach(() => EV.clear());
+
+test('no burning ground: no cell burns and no tree is felled', () => {
+  freshGame(true);
+  const n = trees.length;
+  const r = burnFor(20);
+  expect(r.ignited).toEqual([]);
+  expect(gFire.every((v) => v === 0)).toBe(true);
+  expect(trees.length).toBe(n);
+});
+
+test('a burning patch lights the trees beside it, then they spread and are felled', () => {
+  setup('clear');
+  const n = trees.length;
+  const r = burnFor(60);
+  expect(r.ignited.length).toBeGreaterThan(0);
+  expect(r.felled.length).toBeGreaterThan(0);
+  for (const c of r.felled) expect(r.ignited).toContain(c);
+  for (const c of r.felled) expect(gBlock[c]).toBe(CELL.free);
+  expect(new Set(r.felled).size).toBe(r.felled.length);
+  expect(trees.length).toBe(n - r.felled.length);
+  expect(TREE_FELLS.felled).toBe(r.felled.length);
+  // the fire went further than the patch's 3 m: some ignited tree stands outside it
+  const c0 = edge();
+  expect(r.ignited.some((c) => Math.hypot(cellX(c) - cellX(c0), cellZ(c) - cellZ(c0)) > 4)).toBe(true);
+});
+
+test('a tree burns FIRE.burn s (× weather) before it falls', () => {
+  setup('clear');
+  const r = burnFor(30);
+  for (const s of r.burnSec) expect(s).toBeCloseTo(FIRE.burn * WEATHER_SIM.clear.fireBurn, 6);
+  setup('rain');
+  const w = burnFor(30);
+  expect(w.burnSec.length).toBeGreaterThan(0);
+  for (const s of w.burnSec) expect(s).toBeCloseTo(FIRE.burn * WEATHER_SIM.rain.fireBurn, 6);
+});
+
+test('rain and snow spread the fire to fewer trees than clear weather', () => {
+  const reach = (w: Weather): number => {
+    setup(w);
+    return new Set(burnFor(40).ignited).size;
+  };
+  const clear = reach('clear');
+  expect(clear).toBeGreaterThan(0);
+  expect(reach('rain')).toBeLessThan(clear);
+  expect(reach('snow')).toBeLessThan(clear);
+});
+
+test('an ember patch that has not started burning, or a spent patch, lights nothing', () => {
+  const c = setup('clear', 0);
+  G.hero.embers.push({ x: cellX(c), z: cellZ(c), r: 3, dmg: 0, left: LEGEND.ember.dur, next: 1e6 });
+  expect(burnFor(20).ignited).toEqual([]);
+  G.hero.embers[0].left -= 1;
+  expect(burnFor(20).ignited.length).toBeGreaterThan(0);
+});
+
+test('save and hash carry the fire; a loaded game continues the same', () => {
+  setup('clear');
+  burnFor(8);
+  expect(gFire.some((v) => v > 0)).toBe(true);
+  const save = saveGame();
+  const hash = stateHash();
+  burnFor(10);
+  const after = stateHash();
+  expect(after).not.toBe(hash);
+  loadGame(save);
+  expect(stateHash()).toBe(hash);
+  burnFor(10);
+  expect(stateHash()).toBe(after);
+});
