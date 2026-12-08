@@ -9,7 +9,7 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 - **Stack**: npm workspaces, Vite 8 single-file builds (`dist/<game>.html`), TypeScript 7 (native tsc), Biome 2,
   Vitest 5, Playwright, knip, CI (PRs: check + bench, ≈ 1 min; `e2e.yml`: 4 e2e jobs on main after merges, daily
   and on demand, a failure opens an `e2e-failure` issue, so run the e2e specs a change touches locally before
-  merging); main deploys `dist/` to GitHub Pages (`pages.yml`).
+  merging); main builds `dist/` and deploys it to GitHub Pages (`pages.yml`); `dist/` is not committed.
   three 0.187 WebGPURenderer + TSL only, no GLSL (`docs/notes/three.md`). Without a WebGPU adapter pages show
   「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
 - **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass.
@@ -185,7 +185,7 @@ and boxes the doubles it passes: these numbers are an upper bound; steady state 
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, every command refusal, DESIGN.md numbers =
   data, replay, save / load, restart without leaks, state invariants under random commands, quality, cells, effects,
   model parts, sound graph, input, boss director). `npm run bench` (bastion3d, template) fails over a sim step time
-  or allocation budget. CI also fails when the committed `dist/` differs from the commit's `npm run build`.
+  or allocation budget. CI also runs `npm run build`.
 - Playwright 16 tests (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d
   smoke + siege + horde budget (≤ 80 pipelines at load, none compiled during play; boss viewer too), no-WebGPU
   message, `#test-quick`, mouse + keyboard, touch, determinism, replay, save / load (and a failed save without

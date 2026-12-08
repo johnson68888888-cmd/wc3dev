@@ -10,7 +10,7 @@
 | `games/boss/` | 程序化 boss 模型展示 |
 | `games/_template/` | 新游戏模板（`npm run new-game <名字>` 从它生成） |
 | `packages/` | 共享包：core、input、render、procgeo、kit、figure、brute、sfx、rts、devtools，各自有 README |
-| `dist/` | 打包好的单文件游戏，可直接用浏览器打开 |
+| `dist/` | `npm run build` 打包出的单文件游戏（不提交，GitHub Pages 发布时现场构建），可直接用浏览器打开 |
 
 ## 命令
 
