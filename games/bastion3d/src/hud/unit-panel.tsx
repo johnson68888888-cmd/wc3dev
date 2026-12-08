@@ -36,6 +36,8 @@ export type Cell = {
   id: number;
   def: UnitDef | BuildingDef;
   icon: IconName;
+  /** icon frame kind: a soldier's or a building's colour */
+  frame: 'unit' | 'building';
   name: string;
   f: number;
   badge?: number;
@@ -69,7 +71,7 @@ class CellButton extends Component<CellProps> {
         title={`${c.name}（Shift 点击：移出选择 · Ctrl 点击：只选同类）`}
         onClick={this.click}
       >
-        <Icon name={c.icon} frame="unit" />
+        <Icon name={c.icon} frame={c.frame} />
         {badge ? <b class="badge num">{badge}</b> : null}
         <i style={{ width: `${q * (100 / F_STEPS)}%`, background: hpColor(q / F_STEPS) }} />
       </Act>
@@ -95,9 +97,13 @@ export function GroupPanel(p: { noun: string; cells: readonly Cell[] }): JSX.Ele
   const key = activeKey();
   kindCount.clear();
   let active: UnitDef | BuildingDef | undefined;
-  for (const { def } of p.cells) {
+  let activeFrame: Cell['frame'] = 'unit';
+  for (const { def, frame } of p.cells) {
     kindCount.set(def, (kindCount.get(def) ?? 0) + 1);
-    if (def.key === key) active = def;
+    if (def.key === key) {
+      active = def;
+      activeFrame = frame;
+    }
   }
   const n = p.cells.length;
   const mixed = kindCount.size > 1;
@@ -121,7 +127,7 @@ export function GroupPanel(p: { noun: string; cells: readonly Cell[] }): JSX.Ele
   return (
     <>
       {mixed && active && (
-        <Portrait icon={active.key} frame="unit">
+        <Portrait icon={active.key} frame={activeFrame}>
           <h3>{active.name}</h3>
           <div class="sub">{`${hotkey('subgroup')} 切换子组`}</div>
         </Portrait>
@@ -142,7 +148,15 @@ const cellList: Cell[] = [];
 function soldierCell(s: Soldier): Cell {
   let c = soldierCells.get(s);
   if (!c) {
-    c = { id: s.id, def: s.def, icon: s.def.key, name: s.def.name, f: 1, pick: (drop) => selectUnit(s, drop) };
+    c = {
+      id: s.id,
+      def: s.def,
+      icon: s.def.key,
+      frame: 'unit',
+      name: s.def.name,
+      f: 1,
+      pick: (drop) => selectUnit(s, drop),
+    };
     soldierCells.set(s, c);
   }
   if (c.def !== s.def) {
