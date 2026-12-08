@@ -25,7 +25,7 @@ import * as THREE from 'three/webgpu';
 import { type GroundName, groundLayer, SURF, SURF_NAMES } from './bake.ts';
 import { GROUND, GROUND_LOOK, groundGrid, hillsFor } from './data/terrain.ts';
 import { SNOW_LOOK, WET } from './data/weather.ts';
-import { fogTex, fogUV } from './fog-tex.ts';
+import { fogLight } from './fog-tex.ts';
 import { HALF } from './grid.ts';
 import { groundY } from './heights.ts';
 import { scene } from './render.ts';
@@ -124,7 +124,7 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
     hit.rgb.mul(vec3(...GROUND_LOOK.tint)).add(vec3(...GROUND_LOOK.lift)),
     smoothstep(0.3, 0.55, terr).mul(show),
   );
-  m.colorNode = opaque(col.mul(mix(0.55, 1, inMapE)).mul(texture(fogTex, fogUV(xz)).r));
+  m.colorNode = opaque(col.mul(mix(0.55, 1, inMapE)).mul(fogLight(xz)));
   const rough = accN.a
     .mul(0.45)
     .add(0.55)
