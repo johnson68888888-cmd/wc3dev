@@ -1,12 +1,14 @@
 // Path rules: walkers reach the camp, detour through gaps, break walls, fat zombies squeeze through tree gaps;
 
+import { rng } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { ANIM } from './anim-mode.ts';
-import { BLD } from './buildings.ts';
+import { BLD, bDamage, bDestroy, placeBuilding } from './buildings.ts';
 import { ZTYPE } from './data/zombies.ts';
-import { astar, computeFlow, fDist, fNext } from './flow.ts';
+import { astar, computeFlow, fDist, flowGridEdited, fNext } from './flow.ts';
 import { CELL, cellIdx, gBld, gBlock, HALF, N } from './grid.ts';
-import { freeNear, freshGame, runSim, wallRing } from './test-fixtures.ts';
+import { loadGame, saveGame } from './save.ts';
+import { freeNear, freeNearFp, freshGame, runSim, wallRing } from './test-fixtures.ts';
 import { Z, ZSTATE, zSpawn } from './zombies.ts';
 
 test('a walker 40 m out reaches the camp and attacks', () => {
@@ -68,7 +70,60 @@ test('a fat zombie facing a one-cell gap between trees squeezes through instead 
       const wall = ix === gx && iz !== HALF && Math.abs(iz - HALF) <= 20;
       gBlock[iz * N + ix] = wall ? CELL.tree : CELL.free;
     }
+  flowGridEdited();
   computeFlow();
   zSpawn(ZTYPE.fat, gx - HALF - 5, 0.5, true);
   expect(runSim(40, () => Z.x[0] > gx - HALF + 3)).toBe(true);
+});
+
+/** Cells where the field computeFlow keeps (re-reading changed buildings only) differs from one read in full. */
+function staleCells(): number {
+  computeFlow();
+  const dist = fDist.slice();
+  const next = fNext.slice();
+  flowGridEdited();
+  computeFlow();
+  let bad = 0;
+  for (let c = 0; c < dist.length; c++) bad += +(!Object.is(dist[c], fDist[c]) || next[c] !== fNext[c]);
+  return bad;
+}
+
+test('the flow field re-reading only changed buildings equals one re-read in full', () => {
+  freshGame(true);
+  const ring = wallRing('wall', 89, 89, 103, 103);
+  const r = rng(7);
+  const stale: number[] = [];
+  const check = (): void => {
+    stale.push(staleCells());
+  };
+  const house = (): void => {
+    placeBuilding('house', ...freeNearFp('house', (r() - 0.5) * 50, (r() - 0.5) * 50), true);
+  };
+  for (let round = 0; round < 6; round++) {
+    for (let k = 0; k < 8; k++) {
+      const w = ring[(r() * ring.length) | 0];
+      if (w.alive) bDamage(w, w.mhp * r() * 0.5, 'normal');
+    }
+    check();
+    house();
+    house();
+    check();
+    const houses = BLD.filter((b) => b.alive && b.def.key === 'house');
+    bDestroy(houses[(r() * houses.length) | 0], true);
+    check();
+  }
+  // a load brings back other buildings under ids in use: the cells of both are re-read
+  const before = saveGame();
+  house();
+  const after = saveGame();
+  check();
+  loadGame(before);
+  check();
+  house();
+  check();
+  loadGame(after);
+  check();
+  freshGame(true);
+  check();
+  expect(stale).toEqual(stale.map(() => 0));
 });

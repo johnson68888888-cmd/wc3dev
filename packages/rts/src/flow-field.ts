@@ -14,7 +14,11 @@ export interface FlowField {
   readonly dist: Float32Array;
   /** Next cell toward the nearest source (-1 at sources and unreachable cells). */
   readonly next: Int32Array;
-  /** Starts a new field: clears it; then add sources and call spread(). */
+  /** Reads every cell's rules into the field: before the first reset, and after changes not passed to readCell. */
+  readAll(): void;
+  /** Re-reads cell c's rules after they changed. */
+  readCell(c: number): void;
+  /** Starts a new field over the rules last read: clears it; then add sources and call spread(). */
   reset(): void;
   source(c: number): void;
   spread(): void;
@@ -27,7 +31,7 @@ const DX = DX8;
 const DZ = DZ8;
 const LEN = LEN8;
 
-/** Allocates once for the grid; reset / source / spread never allocate. reset() reads the rules into arrays. */
+/** Allocates once for the grid; nothing after that allocates. Rules are read only by readAll / readCell. */
 export function createFlowField(rules: FlowRules): FlowField {
   const n = rules.n;
   const nn = n * n;
@@ -35,17 +39,14 @@ export function createFlowField(rules: FlowRules): FlowField {
   const next = new Int32Array(nn).fill(-1);
   // every step costs ≥ 1, so whole-number buckets settle cells exactly (Dial's algorithm)
   const heap = createBucketQueue(nn * 2);
-  // the rules cached per cell: the Dijkstra loop below reads only typed arrays
-  const enter = new Float64Array(nn);
-  // flags on a grid padded by one empty ring: no neighbour step leaves it, so the loop needs no bounds checks
+  const enter = new Float64Array(nn); // rules cached per cell: the Dijkstra loop reads only typed arrays
   const w = n + 2;
-  const flags = new Uint8Array(w * w);
+  const flags = new Uint8Array(w * w); // padded by an empty ring: no neighbour step leaves it, no bounds checks
   const [off, pad] = [n, w].map((row) => Int32Array.from(DX, (dx, k) => dx + DZ[k] * row));
   /** Padded cell p's neighbour k is open, and a diagonal step there does not cut past a solid corner. */
   const canStep = (p: number, k: number): boolean =>
     (flags[p + pad[k]] & OPEN) !== 0 && (k < 4 || ((flags[p + DX[k]] | flags[p + DZ[k] * w]) & SOLID) === 0);
-  // a tie goes to the predecessor nearer the source (the longer step first), then to the lower cell: the field
-  // then does not depend on the order cells come off the queue
+  // ties go to the predecessor nearer the source (longer step first), then the lower cell: queue order is moot
   const nearer = (a: number, b: number): boolean => dist[a] < dist[b] || (dist[a] === dist[b] && a < b);
   const relax = (c: number, d: number): void => {
     // whatever stands on a neighbour pays the cost of entering c
@@ -62,17 +63,21 @@ export function createFlowField(rules: FlowRules): FlowField {
       next[nc] = c;
     }
   };
+  const readCell = (c: number): void => {
+    enter[c] = rules.enter(c);
+    flags[c + 2 * ((c / n) | 0) + w + 1] = (rules.solid(c) ? SOLID : 0) | (rules.open(c) ? OPEN : 0);
+  };
   return {
     dist,
     next,
+    readAll(): void {
+      for (let c = 0; c < nn; c++) readCell(c);
+    },
+    readCell,
     reset(): void {
       dist.fill(Number.POSITIVE_INFINITY);
       next.fill(-1);
       heap.clear();
-      for (let c = 0; c < nn; c++) {
-        enter[c] = rules.enter(c);
-        flags[c + 2 * ((c / n) | 0) + w + 1] = (rules.solid(c) ? SOLID : 0) | (rules.open(c) ? OPEN : 0);
-      }
     },
     source(c: number): void {
       dist[c] = 0;
