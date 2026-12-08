@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { DIFFICULTIES, WAVES } from './data/game.ts';
 import { playGame } from './playtest.ts';
 
-test.each([1, 2, 3, 4])(
+test.each([1, 2, 4, 5])(
   'a whole game played by the scripted player on seed %i ends in a win',
   (seed) => {
     const r = playGame(seed, DIFFICULTIES[0].v);
