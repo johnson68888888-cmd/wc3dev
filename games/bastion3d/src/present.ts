@@ -132,7 +132,7 @@ ON[E.gearSold] = (x, y, z, gold) => {
   msg(`出售装备，获得 ${gold} 金`);
 };
 // the effects wait for the shot to leave the hero's cast pose (hero-view.ts)
-ON[E.heroCast] = (x, _y, z, _lv, k) => {
+ON[E.heroCast] = (x, _y, z, lv, k) => {
   const key = SKILL_KEYS[k];
   const hx = G.hero.x;
   const hz = G.hero.z;
@@ -149,9 +149,16 @@ ON[E.heroCast] = (x, _y, z, _lv, k) => {
     } else if (key === 'dawn') {
       play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
       fxDawn(x, z);
-    }
+    } else ironCastFx(key, x, z, lv);
   });
 };
+/** The iron guard's casts at its feet (x, z), at level lv. */
+function ironCastFx(key: string, x: number, z: number, lv: number): void {
+  if (key === 'stomp') play(EVENT_FX.stompCast, x, 0, z, SKILL.stomp.r[lv - 1]);
+  else if (key === 'bulwark') play(EVENT_FX.bulwarkCast, x, 0, z);
+  else if (key === 'unbowed') play(EVENT_FX.unbowedCast, x, 0, z);
+}
+ON[E.cleave] = (x, _y, z, r) => play(EVENT_FX.cleaveHit, x, 0, z, r);
 ON[E.flareBurn] = (x, _y, z, r) => {
   const [bx, bz] = discPoint(x, z, r, R() * Math.PI * 2, R());
   play(EVENT_FX.flareBurn, bx, 0, bz);

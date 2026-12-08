@@ -18,8 +18,8 @@ import { gaitBob, gaitKnee, gaitLeg } from './gait.ts';
 import { GU } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;
-type PoseKey = Exclude<keyof PoseAngles, 'cape' | 'capeWave' | 'capePh'>;
-type PoseRec = Record<PoseKey, F>;
+export type PoseKey = Exclude<keyof PoseAngles, 'cape' | 'capeWave' | 'capePh'>;
+export type PoseRec = Record<PoseKey, F>;
 
 const Z = float(0);
 
@@ -69,7 +69,7 @@ function soldierIdle(vr: F, rifle: F): PoseRec {
 }
 
 /** Soldier walk cycle: swing-leg knee flex, heel strike, hip sway & bob, counter-swinging left arm, natural carry. */
-function soldierWalk(ph: F): PoseRec {
+export function soldierWalk(ph: F): PoseRec {
   const W = SOL_WALK;
   const pR = ph.add(Math.PI);
   const s = sin(ph);
@@ -172,7 +172,7 @@ function soldierDie(mt: F): PoseRec {
 }
 
 /** Arm and weapon keys the hero keeps from its two-handed guard while walking (left hand stays on the forend). */
-const CARRY: readonly PoseKey[] = [
+export const CARRY: readonly PoseKey[] = [
   'armL',
   'armR',
   'armLy',
@@ -186,7 +186,7 @@ const CARRY: readonly PoseKey[] = [
   'wpnZ',
 ];
 
-const KEYS: readonly PoseKey[] = [
+export const POSE_KEYS: readonly PoseKey[] = [
   'legL',
   'legR',
   'legLz',
@@ -220,15 +220,19 @@ const KEYS: readonly PoseKey[] = [
 export function soldierPose(A: PoseAngles, anim: CrowdAnim): void {
   const rifle = step(0.5, anim.b3).mul(step(anim.b3, 1.5));
   const hero = step(1.5, anim.b3);
-  const walkW = clamp(anim.b0, 0, 1);
-  const atkW = clamp(anim.b1, 0, 1);
-  const dieW = step(ANIM.die - 0.5, anim.mode).mul(step(anim.mode, ANIM.die + 0.5));
   const I = soldierIdle(anim.vr, rifle);
   const W = soldierWalk(anim.ph);
   for (const k of CARRY) W[k] = mix(W[k], I[k], hero);
-  const K = soldierAim(rifle, hero, anim.b2);
+  blendLive(A, anim, I, W, soldierAim(rifle, hero, anim.b2));
+}
+
+/** Blends idle I / walk W / attack K by the aBlend weights, the death fall over them, then the hit flinch. */
+export function blendLive(A: PoseAngles, anim: CrowdAnim, I: PoseRec, W: PoseRec, K: PoseRec): void {
+  const walkW = clamp(anim.b0, 0, 1);
+  const atkW = clamp(anim.b1, 0, 1);
+  const dieW = step(ANIM.die - 0.5, anim.mode).mul(step(anim.mode, ANIM.die + 0.5));
   const D = soldierDie(anim.mt);
-  for (const k of KEYS) {
+  for (const k of POSE_KEYS) {
     const live = mix(mix(I[k], W[k], walkW), K[k], atkW);
     A[k].assign(mix(live, D[k], dieW));
   }

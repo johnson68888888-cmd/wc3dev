@@ -12,6 +12,8 @@ import type { UnitKey } from './data/units.ts';
 import { UNIT_VIEW } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
 import { G } from './game-state.ts';
+import { guardGeo, guardLo } from './guard-model.ts';
+import { guardPose, guardSwing } from './guard-pose.ts';
 import { groundY } from './heights.ts';
 import { heroGlowU, heroMat } from './hero-mat.ts';
 import { heroGeo, heroLo } from './hero-model.ts';
@@ -32,8 +34,7 @@ const solCrowds: Record<UnitKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
   hero: new Crowd(heroGeo, heroMat(), 1, { shadow: heroLo }),
-  // placeholder until the iron guard gets its own model
-  iron: new Crowd(heroGeo, heroMat(), 1, { shadow: heroLo }),
+  iron: new Crowd(guardGeo, heroMat(guardPose), 1, { shadow: guardLo }),
 };
 const allSolCrowds = Object.values(solCrowds);
 for (const c of allSolCrowds) scene.add(c.group);
@@ -172,7 +173,7 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   m.b = t[2];
   m.b0 = bWalk[s.slot];
   m.b1 = bAtk[s.slot];
-  m.b2 = recoil;
+  m.b2 = s.def.melee ? guardSwing(Math.max(0, s.shotT - lag), s.cd) : recoil;
   const hit = s.alive ? Math.max(0, 1 - (G.time - lag - s.hitT) / SOL_FLINCH.time) : 0;
   m.b3 = STYLE_BY_KEY[s.def.key] + Math.min(hit, 0.999) * SOL_FLINCH.encode;
   if (s.def.hero && s.alive && heroCastMode() >= 0) {

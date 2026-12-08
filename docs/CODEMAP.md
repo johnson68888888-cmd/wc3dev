@@ -301,7 +301,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
 - `games/bastion3d/src/data/hero.ts` hero numbers (HERO): levels and xp, revive cost, inventory slots, shop range, sell refund; hero kinds (HEROES: unit, skills, ultimate, talents, artifact).
-- `games/bastion3d/src/data/skill-fx.ts` hero skill looks: pierce streak (PIERCE_FX), fire rain meteors, impacts, burning ground and flames (FLARE_FX), dawn pillar, sun disc and motes (DAWN_FX).
+- `games/bastion3d/src/data/skill-fx.ts` hero skill looks: pierce streak (PIERCE_FX), fire rain meteors, impacts, burning ground and flames (FLARE_FX), dawn pillar, sun disc and motes (DAWN_FX), iron guard ward / aura / mend sparkles (GUARD_FX).
 - `games/bastion3d/src/data/skills.ts` hero skills (SKILL: pierce, flare, aura, instinct, dawn ultimate) and talent tiers (TALENTS).
 - `games/bastion3d/src/data/items.ts` items the altar sells (IDEF): price and stat bonuses or heal; shop order.
 - `games/bastion3d/src/data/quality.ts` item qualities white to orange (QUALITY): affix mult and count, light pillar, sale price.
@@ -369,9 +369,13 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/iron-skills.test.ts` iron guard rules: each skill, the ultimate, cleave, each talent.
 - `games/bastion3d/src/hero-look.ts` hero surface classes (aSkin: cloth, skin, eye, metal, leather, glow) and palette.
 - `games/bastion3d/src/hero-model.ts` hero figure: cuirass, emblem, faulds, tabard, mantle and fur collar, hood, face, armoured limbs, cape.
+- `games/bastion3d/src/guard-model.ts` iron guard figure (铸铁守卫): great helm, plate cuirass, mail, war hammer, kite shield (GUARD_GEAR), LOD 1.
+- `games/bastion3d/src/guard-pose.ts` iron guard gaits (TSL): shield-up idle, march, melee swing (guardSwing phase), casts 震地 / 盾墙 / 不屈.
+- `games/bastion3d/src/guard-pose.test.ts` Vitest: guard pose tables place hammer head and shield per gait / cast; swing phases.
+- `games/bastion3d/src/guard-fx.ts` iron guard lasting fx: 盾墙 ward dome, 不屈 golden aura, 修补光环 sparkles on damaged buildings.
 - `games/bastion3d/src/hero-gear.ts` hero gear: ember lantern, bolt case, arbalest (layered prod, runes, stirrup, loaded bolt).
 - `games/bastion3d/src/hero-pose.ts` hero gaits (TSL): soldier rig idle / two-handed walk / aim, cloak, casts (pierce, flare, dawn).
-- `games/bastion3d/src/hero-mat.ts` hero material (TSL): heroPose, the shared surface look on hero classes, ember runes / eyes glow.
+- `games/bastion3d/src/hero-mat.ts` hero material (TSL): heroPose (or a given pose), the shared surface look on hero classes, ember runes / eyes glow.
 - `games/bastion3d/src/hero-view.ts` hero cast presentation: cast pose timing, effects held to the release, glow level.
 - `games/bastion3d/src/hero-view.test.ts` Vitest: cast poses last their duration, effects wait for the release, glow eases back.
 - `games/bastion3d/src/hud/wave-banner.tsx` wave banner: big title when a wave starts (night waves blood red), CSS fade.
@@ -381,14 +385,14 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/skill-text.ts` skill and talent descriptions from data/skills.ts.
 - `games/bastion3d/src/hud/card-cmd.ts` command card button type (CardCmd, CardPage).
 - `games/bastion3d/src/skill-fx.ts` hero skill effects: pierce bolt and trail sparks, fire rain (meteors, impacts, burning ground, flames), dawn burst.
-- `games/bastion3d/src/skill-mats.ts` hero skill effect geometry (crossed streak quads, disc, pillar) and additive TSL materials.
+- `games/bastion3d/src/skill-mats.ts` hero skill effect geometry (crossed streak quads, disc, pillar, dome) and additive TSL materials (incl. guard ward / aura).
 - `games/bastion3d/src/soldier-mat.ts` soldier material (TSL): soldierPose and the shared surface look on figure classes.
 - `games/bastion3d/src/soldier-models.ts` detailed soldier figures (ranger, sniper, hero 守夜人) and LOD 1 shadow proxies.
 - `games/bastion3d/src/soldier-pose.ts` soldier GPU pose (TSL): breathing idle, walk (hero carries two-handed), aim + recoil, blending.
-- `games/bastion3d/src/pose.test.ts` Vitest: soldier aim / idle and hero cast hand-on-forend alignment, LOD triangle budgets.
+- `games/bastion3d/src/pose.test.ts` Vitest: soldier aim / idle and hero cast hand-on-forend alignment, LOD triangle budgets (incl. iron guard).
 - `games/bastion3d/src/data/autoplay.ts` the scripted player's build plan, rings and habits (BOT_PLAN, BOT) and playtest limits (PLAYTEST).
 - `games/bastion3d/src/data/bindings.ts` default action map: each action's keyboard, mouse and touch triggers.
-- `games/bastion3d/src/data/hero-pose.ts` hero cast tables: fk-solved two-handed flare / dawn poses, lunge / kick / crouch.
+- `games/bastion3d/src/data/hero-pose.ts` hero cast tables: fk-solved two-handed flare / dawn poses, lunge / kick / crouch; iron guard tables (GUARD_*_POSE, GUARD_MOTION).
 - `games/bastion3d/src/data/pose.ts` soldier pose tables: GaitTable, walk, idle breathing, two-handed aim, recoil, blend rates, FallTable / SOL_FALL, hit flinch SOL_FLINCH.
 - `games/bastion3d/src/data/zombie-pose.ts` zombie pose tables: shamble / sprint gaits, reaching arms, claw swipe, idle sway, flinch, fall.
 - `games/bastion3d/src/data/quality.ts` loot quality grades (QUALITY: white to orange), lowest first.

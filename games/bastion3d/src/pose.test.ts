@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ZGEO, ZVAR_COMMON } from './crowd-models.ts';
 import { HERO_DAWN_POSE, HERO_FLARE_POSE } from './data/hero-pose.ts';
 import { SOL_AIM_POSE, SOL_IDLE_POSE, type WeaponPose } from './data/pose.ts';
+import { guardGeo, guardLo } from './guard-model.ts';
 import { heroGeo, heroLo } from './hero-model.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
 
@@ -65,6 +66,7 @@ describe('LOD budgets', () => {
       [rangerGeo, rangerLo],
       [sniperGeo, sniperLo],
       [heroGeo, heroLo],
+      [guardGeo, guardLo],
     ]) {
       expect(triCount(lo)).toBeLessThan(triCount(hi) * 0.35);
       expect(triCount(lo)).toBeLessThan(1800);

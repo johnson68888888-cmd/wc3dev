@@ -41,7 +41,8 @@ test.describe('budget', () => {
   });
 });
 
-/** New game: 60 buildings in rings around the keep, 30 soldiers, 300 zombies and the boss closing in (~120 calls). */
+/** New game: 60 buildings in rings around the keep, 30 soldiers and an iron guard, 300 zombies and the boss closing
+ *  in (~120 calls). */
 function buildSiege(page: Page): Promise<number> {
   return page.evaluate(() => {
     const D = (window as unknown as { __dbg: SiegeDbg }).__dbg;
@@ -52,6 +53,10 @@ function buildSiege(page: Page): Promise<number> {
       D.placeBuilding(keys[i % keys.length], Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r), true);
     }
     for (let i = 0; i < 30; i++) D.uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 6) - 3, 2 + Math.floor(i / 6));
+    // the iron guard's model, and its ward / aura round the hero (meshes warmUp compiled while hidden)
+    D.uSpawn('iron', 0, 4);
+    D.G.hero.bulwarkT = 99;
+    D.G.hero.unbowedT = 99;
     for (let i = 0; i < 300; i++) D.zSpawn(i % 3, Math.cos(i) * 30, Math.sin(i) * 30, true);
     // the boss shows when bossId names a live zombie; its eye light, in the scene while hidden, recompiles nothing
     D.G.bossId = D.Z.id[D.zSpawn(3, 24, 6, true)] ?? -1;
@@ -78,7 +83,7 @@ interface SiegeDbg {
   uSpawn(key: string, x: number, z: number): void;
   zSpawn(type: number, x: number, z: number, active: boolean): number;
   BLD: unknown[];
-  G: { bossId: number };
+  G: { bossId: number; hero: { bulwarkT: number; unbowedT: number } };
   Z: { n: number; id: Int32Array };
 }
 

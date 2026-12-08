@@ -17,6 +17,7 @@ import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
 import { CAM, camFocus, camUpdate, frustumUpdate, groundAt, input, lockUpdate } from './camera.ts';
 import { NO_DRAW, SHOWCASE, TEST } from './env.ts';
 import { stepFx } from './fx.ts';
+import './guard-fx.ts';
 import { applyDetail, camera, post, renderer, scale, scene } from './render.ts';
 import './ground.ts';
 import { grassView } from './grass.ts';

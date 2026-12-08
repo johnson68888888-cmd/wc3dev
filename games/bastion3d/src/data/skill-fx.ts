@@ -60,3 +60,12 @@ export const DAWN_FX = {
   moteJet: { speed: [2.5, 6], jitter: 1.2, life: [1.2, 2.4], size: [0.06, 0.14] },
   flash: [4, 90],
 } as const;
+
+/** Iron guard: while 盾墙 holds, a ward dome (`r` wide, `h` tall) round the hero with a bright rim and rising bands;
+ *  while 不屈 holds, a golden ring `r` wide on the ground turning at `spin` rad/s; both ease in and out over `ease` s.
+ *  修补光环: every `every` s, `n` sparks `y` m above each damaged building it reaches. */
+export const GUARD_FX = {
+  ward: { r: 1.25, h: 1.25, color: [0.45, 0.85, 1.7], bands: 14, ease: 0.3 },
+  aura: { r: 2.4, y: 0.12, color: [2.2, 1.5, 0.45], rays: 16, spin: 0.8, ease: 0.3 },
+  mend: { every: 0.6, y: 1.2, n: 3, spd: 1.4 },
+} as const;
