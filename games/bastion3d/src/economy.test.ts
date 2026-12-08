@@ -8,7 +8,7 @@ import { ECO_TICK } from './data/game.ts';
 import { ecoRecalc } from './game.ts';
 import { G } from './game-state.ts';
 import { gClaim } from './grid.ts';
-import { placeCheck } from './place-check.ts';
+import { placeCheck } from './tech.ts';
 import { findSpot, freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 
 test('income: every economy tick the camp pays its income', () => {

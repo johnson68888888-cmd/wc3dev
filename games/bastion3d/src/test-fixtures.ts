@@ -12,8 +12,8 @@ import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, N } from './grid.ts';
 import { heroUnit } from './hero.ts';
-import { placeCheck } from './place-check.ts';
 import { SIM_HZ, simStep } from './sim.ts';
+import { placeCheck } from './tech.ts';
 import { SOL, type Soldier } from './units.ts';
 import { Z, type ZType, zIndex, zSpawn } from './zombies.ts';
 

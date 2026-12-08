@@ -10,7 +10,7 @@ import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock, gHeight, gLevel, NN, terrData } from './grid.ts';
 import { flatCells, groundY } from './heights.ts';
-import { placeCheck } from './place-check.ts';
+import { placeCheck } from './tech.ts';
 import { runSim } from './test-fixtures.ts';
 import { Z } from './zombies.ts';
 
