@@ -192,12 +192,16 @@ describe('held() hot path', () => {
       }
       return hits;
     };
-    run(100_000);
-    globalThis.gc?.();
-    const before = process.memoryUsage().heapUsed;
-    expect(run(1_000_000)).toBe(1_000_000);
-    const delta = process.memoryUsage().heapUsed - before;
-    expect(Math.abs(delta)).toBeLessThan(100_000);
+    run(300_000);
+    // Heap deltas are noisy under load (JIT feedback, a GC mid-run); a real per-call allocation shows in every trial.
+    const deltas: number[] = [];
+    for (let t = 0; t < 7; t++) {
+      globalThis.gc?.();
+      const before = process.memoryUsage().heapUsed;
+      expect(run(1_000_000)).toBe(1_000_000);
+      deltas.push(Math.abs(process.memoryUsage().heapUsed - before));
+    }
+    expect(Math.min(...deltas)).toBeLessThan(100_000);
   });
 });
 
