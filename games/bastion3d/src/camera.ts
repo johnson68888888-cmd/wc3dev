@@ -51,17 +51,12 @@ export function camFocus(x: number, z: number): void {
   CAM.tz = z;
 }
 /** Moves the look-at point by (dx, dz) m, kept within the map. */
-export function camPan(dx: number, dz: number): void {
+function camPan(dx: number, dz: number): void {
   panBy(CAM, dx, dz);
 }
 /** Mouse / touch drag and pinch pan: ends follow mode. */
 export function camDrag(dx: number, dz: number): void {
   dragPanBy(CAM, dx, dz);
-}
-/** Manual drag / pinch pan: ends follow, then moves the look-at point. */
-export function camDrag(dx: number, dz: number): void {
-  followEnd();
-  camPan(dx, dz);
 }
 /** Sets the zoom target, kept within the zoom range. */
 export function camZoomTo(dist: number): void {
