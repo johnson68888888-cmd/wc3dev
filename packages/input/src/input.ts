@@ -231,7 +231,8 @@ class DomInput<A extends string> implements Input<A> {
     if (isEditable(e.target)) return;
     this.keysDown.add(e.code);
     if (e.repeat || e.altKey) return;
-    if (e.code === 'Tab' && e.target !== this.el && e.target !== document.body) return;
+    // Tab and Enter keep their native job (focus move, button activation) on a focused control.
+    if ((e.code === 'Tab' || e.code === 'Enter') && e.target !== this.el && e.target !== document.body) return;
     const trigger: Trigger = e.ctrlKey || e.metaKey ? `key:Ctrl+${e.code}` : `key:${e.code}`;
     if (this.fireKeyLike(trigger, 0, e.shiftKey)) e.preventDefault();
   }
