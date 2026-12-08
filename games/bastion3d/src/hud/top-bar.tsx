@@ -111,7 +111,7 @@ function Resources(): JSX.Element {
         flash={resFlash.wood}
         lines={() => incomeTip('wood')}
       />
-      <Res icon="pop" label="人口 / 上限" value={`${popUsed()}/${G.popCap}`} />
+      <Res id="c-pop" icon="pop" label="人口 / 上限" value={`${popUsed()}/${G.popCap}`} />
       <Res icon="zombie" label="存活僵尸" value={ZS.live} />
       <Res icon="kills" label="击杀" value={G.kills} />
     </div>

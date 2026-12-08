@@ -2,6 +2,8 @@
 import { expect, test, vi } from 'vitest';
 import { REASON } from '../data/text.ts';
 import { HUD } from '../data/view.ts';
+import { hintDismiss, hintShown, hintsNewGame, hintsReset } from '../hints.ts';
+import { PREFS, setPref } from '../prefs.ts';
 import { reasonKey, reasonText, why } from '../reason.ts';
 
 // env.ts reads location.hash and matchMedia (Node has neither)
@@ -24,6 +26,18 @@ test('refuse flashes gold for noGold, both counters for noRes, neither for other
   expect(resFlash).toEqual({ gold: at.gold + 2, wood: at.wood + 1 });
   refuse(why('queueFull'));
   expect(resFlash).toEqual({ gold: at.gold + 2, wood: at.wood + 1 });
+});
+
+test('a popCap refusal fires the popFull hint once, then never again', () => {
+  setPref('hints', true);
+  hintsReset();
+  hintsNewGame();
+  refuse(why('popCap'));
+  expect(hintShown.value?.id).toBe('popFull');
+  hintDismiss();
+  refuse(why('popCap'));
+  expect(hintShown.value).toBeNull();
+  expect(PREFS.hintsSeen).toContain('popFull');
 });
 
 test('reason codes read as text with their arguments; every key has a text', () => {

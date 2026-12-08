@@ -209,12 +209,11 @@ function checkGearRefs(): void {
 }
 
 function checkHints(): void {
-  const fired = readFileSync(new URL('./hints.ts', import.meta.url), 'utf8');
   const ids = new Set<string>();
   for (const h of HINTS) {
     gap(`hint ${h.id} duplicated`, !ids.has(h.id));
     ids.add(h.id);
-    gap(`hint ${h.id}: trigger '${h.on}' is fired nowhere in hints.ts`, fired.includes(`hintFire('${h.on}')`));
+    gap(`hint ${h.id}: trigger '${h.on}' is fired nowhere in src`, code.includes(`hintFire('${h.on}')`));
     const id = h.target.replace(/^#/, '');
     gap(
       `hint ${h.id}: target ${h.target} is no element id in the HUD`,

@@ -42,6 +42,8 @@ test('each event trigger shows its hint once', () => {
     [E.waveWarn, 'waveWarn'],
     [E.itemDrop, 'itemDrop'],
     [E.nightFall, 'night'],
+    [E.heroFell, 'heroFell'],
+    [E.champion, 'champion'],
   ];
   for (const [kind, id] of cases) {
     emit(kind);
