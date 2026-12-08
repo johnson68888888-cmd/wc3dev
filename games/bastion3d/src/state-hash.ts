@@ -1,7 +1,7 @@
 // Hash of the whole simulation state: replay / determinism / save tests compare it.
 import { createHasher, type Hasher } from '@wc3dev/core';
 import type { UnitOrder } from '@wc3dev/rts/sim';
-import { BLD } from './buildings.ts';
+import { BLD, type Building } from './buildings.ts';
 import { MAT_KEYS } from './data/forge.ts';
 import { ITEM_CD_GROUPS } from './data/items.ts';
 import { TREE_KEYS } from './data/legacy.ts';
@@ -9,7 +9,7 @@ import { SKILL_KEYS } from './data/skills.ts';
 import { STONE_KEYS } from './data/stones.ts';
 import { G } from './game-state.ts';
 import type { Gear } from './gear.ts';
-import { gFire } from './grid.ts';
+import { gBlock, gCut, gFire } from './grid.ts';
 import { RUN } from './run-stats.ts';
 import { rngStates } from './sim-rng.ts';
 import { SMK } from './smoke.ts';
@@ -52,7 +52,7 @@ const SOL_NUMS = [
   'tiredAt',
   'stuck',
 ] as const;
-const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat', 'rubble', 'qt'] as const;
+const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat', 'rubble', 'qt', 'woodRate'] as const;
 const GAR_COLS = ['garU', 'garHp', 'garKills', 'garCd'] as const;
 const G_NUMS = [
   'step',
@@ -67,6 +67,8 @@ const G_NUMS = [
   'bossId',
   'bossSpawnT',
   'waveLeft',
+  'ecoT',
+  'time',
 ] as const;
 
 /** The hero's progress: level, xp, skills, cooldowns, autocast toggles, talents, flare patches, embers, ward, iron
@@ -169,6 +171,8 @@ export function stateHash(): string {
   campHash(h);
   lootHash(h);
   h.arr(gFire);
+  h.arr(gCut);
+  h.arr(gBlock);
   smokeHash(h);
   crushHash(h);
   h.num(Z.n);
@@ -194,7 +198,14 @@ function buildingsHash(h: Hasher): void {
   for (const b of BLD) {
     h.num(b.alive ? 1 : 0).num(b.queue.length);
     for (const k of BLD_NUMS) h.num(b[k]);
+    treesHash(h, b);
     h.num(b.rally ? b.rally[0] : -1).num(b.rally ? b.rally[1] : -1);
     for (const k of GAR_COLS) for (let i = 0; i < b.garN; i++) h.num(b[k][i] as number);
   }
+}
+
+/** The tree cells a sawmill has claimed. */
+function treesHash(h: Hasher, b: Building): void {
+  h.num(b.trees.length);
+  for (const c of b.trees) h.num(c);
 }
