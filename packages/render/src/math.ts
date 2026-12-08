@@ -43,7 +43,7 @@ export function snapToShadowTexels(
   // x = up × dir (normalised), y = dir × x
   let xx = dir.z;
   let xz = -dir.x;
-  const xl = Math.hypot(xx, xz);
+  const xl = Math.sqrt(xx * xx + xz * xz);
   if (xl < 1e-6 || !(texel > 0)) return out.copy(p);
   xx /= xl;
   xz /= xl;

@@ -1,5 +1,6 @@
 // Game state shared by every sim module: resources, wave clock, win / lose flags; no sim imports (a leaf).
 
+import { hypot } from '@wc3dev/core';
 import { MAT_KEYS, type MatKey } from './data/forge.ts';
 import { ECO_TICK, FIRST_WAVE, START, WAVES } from './data/game.ts';
 import { HERO, HERO_KINDS, HEROES, type HeroKind, type HeroKindDef } from './data/hero.ts';
@@ -166,7 +167,7 @@ export const heroKindDef = (): HeroKindDef => HEROES[G.hero.kind];
 /** A zombie of full health `hp` died at (x, z): the living hero within xpRange earns xp from it. */
 export function heroXp(x: number, z: number, hp: number): void {
   const h = G.hero;
-  if (h.slot < 0 || h.level >= HERO.maxLevel || Math.hypot(x - h.x, z - h.z) > HERO.xpRange) return;
+  if (h.slot < 0 || h.level >= HERO.maxLevel || hypot(x - h.x, z - h.z) > HERO.xpRange) return;
   h.xp += Math.round(hp * HERO.xpPerHp);
 }
 

@@ -1,5 +1,6 @@
 // Iron guard lasting effects, read from the sim each frame: the 盾墙 ward dome and the 不屈 golden aura round the hero,
 // sparkles over the damaged buildings the 修补光环 reaches. Meshes join the scene at import so warmUp compiles them.
+import { hypot } from '@wc3dev/core';
 import { uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { BLD } from './buildings.ts';
@@ -49,7 +50,7 @@ function mendSparkle(x: number, z: number): void {
   const M = GUARD_FX.mend;
   const r = SKILL.mend.r + talentSum('auraR');
   for (const b of BLD) {
-    if (!b?.alive || !b.done || b.hp >= b.mhp || Math.hypot(b.x - x, b.z - z) > r) continue;
+    if (!b?.alive || !b.done || b.hp >= b.mhp || hypot(b.x - x, b.z - z) > r) continue;
     fxSparks(b.x, groundY(b.x, b.z) + M.y, b.z, M.n, M.spd);
   }
 }
