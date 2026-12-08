@@ -1,7 +1,6 @@
 // wrap-long: over-120 comments and Markdown are re-flowed; code, strings, fences and tables are left alone.
-import { execFileSync } from 'node:child_process';
 import { expect, test } from 'vitest';
-import { overlong, wrapLong } from './wrap-long.ts';
+import { lintedFiles, overlong, pendingWraps, wrapLong } from './wrap-long.ts';
 
 const words = (n: number): string => Array.from({ length: n }, (_, i) => `word${i}`).join(' ');
 const fits = (text: string): boolean => text.split('\n').every((l) => l.length <= 120);
@@ -72,11 +71,13 @@ test('wrapping is idempotent', () => {
   expect(wrapLong(md, 'md')).toBe(md);
 });
 
-test('npm run fix on a clean tree changes nothing', () => {
-  const status = (): string => execFileSync('git', ['diff'], { encoding: 'utf8', maxBuffer: 1 << 28 });
-  const before = status();
-  execFileSync('node', ['scripts/wrap-long.ts'], { encoding: 'utf8' });
-  expect(status()).toBe(before);
+test('the tracked tree has nothing for npm run fix to wrap (read-only check)', () => {
+  expect(pendingWraps(lintedFiles())).toEqual([]);
+});
+
+test('pendingWraps reports file:line of wrappable lines without writing', () => {
+  const files: Record<string, string> = { 'a.ts': `// ${words(40)}\n`, 'b.ts': '// short\n' };
+  expect(pendingWraps(Object.keys(files), (f) => files[f])).toEqual(['a.ts:1']);
 });
 
 test('a long // line inside a multi-line template literal is left alone and still reported', () => {
