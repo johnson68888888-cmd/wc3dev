@@ -14,6 +14,7 @@ export const REASON = {
   cantRally: '无法设置集结点',
   cantGarrison: '无法驻守',
   garrisonFull: '驻守已满',
+  garrisonBurning: '建筑着火，无法驻守',
   garrisonEmpty: '没有驻守士兵',
   noSoldier: '没有士兵',
   targetGone: '目标已消失',
