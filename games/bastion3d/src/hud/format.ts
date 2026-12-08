@@ -2,7 +2,10 @@
 
 const UNITS = ['', 'k', 'M', 'B'] as const;
 
-/** Rounded count; from 1000 up one decimal with a unit suffix (1.2k, 3.4M), no trailing ".0". Unit chosen after rounding. */
+/**
+ * Rounded count; from 1000 up one decimal with a unit suffix (1.2k, 3.4M), no trailing ".0". Unit chosen after
+ * rounding.
+ */
 export function compact(v: number): string {
   let a = Math.abs(v);
   const whole = Math.round(a);
