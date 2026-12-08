@@ -1,0 +1,42 @@
+// Top-bar weather badge: weather glyph and name, wind arrow with strength, 寒冷 mark while cold.
+import type { JSX } from 'preact';
+import { CAM } from '../camera.ts';
+import { G } from '../game-state.ts';
+import { isCold } from '../warmth.ts';
+import { windAt } from '../wind-sim.ts';
+import { tick } from './state.ts';
+import { tipHandlers, tipOf } from './tooltip.tsx';
+import {
+  coldTipLines,
+  WEATHER_GLYPH,
+  WEATHER_NAME,
+  weatherTipLines,
+  windArrowDeg,
+  windName,
+  windTipLines,
+} from './weather-text.ts';
+
+export function WeatherBadge(): JSX.Element {
+  tick.value;
+  const w = G.map.weather;
+  const wind = windAt(G.time);
+  const amp = wind.amp;
+  return (
+    <div class="weather" id="c-weather">
+      <span class="wx" {...tipHandlers(tipOf(WEATHER_NAME[w], undefined, () => weatherTipLines(w)))}>
+        {WEATHER_GLYPH[w]} {WEATHER_NAME[w]}
+      </span>
+      <span class="wx" {...tipHandlers(tipOf('风', undefined, () => windTipLines(windAt(G.time).amp)))}>
+        <i class="wind-arrow" style={{ rotate: `${windArrowDeg(wind.dir, CAM.yaw)}deg`, opacity: 0.35 + 0.65 * amp }}>
+          ➤
+        </i>
+        {windName(amp)}
+      </span>
+      {isCold() && (
+        <span class="wx cold" {...tipHandlers(tipOf('寒冷', undefined, coldTipLines))}>
+          寒冷
+        </span>
+      )}
+    </div>
+  );
+}

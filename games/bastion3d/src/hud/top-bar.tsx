@@ -22,6 +22,7 @@ import { Settings } from './settings.tsx';
 import { pressed, SESSION, tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 import { waveTipLines } from './wave-tip.ts';
+import { WeatherBadge } from './weather-badge.tsx';
 
 const incomeLog = new IncomeLog();
 
@@ -117,6 +118,7 @@ function Resources(): JSX.Element {
       <Res id="c-pop" icon="pop" label="人口 / 上限" value={`${popUsed()}/${G.popCap}`} />
       <Res icon="zombie" label="存活僵尸" value={ZS.live} />
       <Res icon="kills" label="击杀" value={G.kills} />
+      <WeatherBadge />
     </div>
   );
 }

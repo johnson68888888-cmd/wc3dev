@@ -9,7 +9,11 @@ import { hudUpdate, mountHud } from './hud.tsx';
 
 vi.mock('../minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {} }));
 vi.mock('./map-preview.ts', () => ({ previewMap: () => {} }));
-vi.mock('../camera.ts', () => ({ input: { pointer: { touch: false }, locked: false }, camFocus: () => {} }));
+vi.mock('../camera.ts', () => ({
+  input: { pointer: { touch: false }, locked: false },
+  camFocus: () => {},
+  CAM: { yaw: 0 },
+}));
 // render.ts awaits a WebGPU renderer at import: stand in no-op objects for everything it exports
 vi.mock('../render.ts', () => {
   const noop: object = new Proxy(() => noop, {
