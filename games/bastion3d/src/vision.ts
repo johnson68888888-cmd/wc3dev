@@ -17,6 +17,9 @@ export let vExplored = new Uint8Array(0);
 /** 1 where one sees it now (as of the last refresh) */
 export let vVisible = new Uint8Array(0);
 
+/** Bumped whenever vExplored / vVisible change (refresh, reset, load); views redraw on a new value. */
+export let visionVer = 0;
+
 const { cell: CELL_M, step: STEP } = VISION;
 
 /** Fog of war is on for the map on the grid (off: everything counts as in sight). */
@@ -40,6 +43,7 @@ export function visionUpdate(): void {
   const f = sight();
   for (const s of SOL) if (s.alive) stamp(s.x, s.z, s.def.sight * f);
   for (const b of BLD) if (b.alive) stamp(b.x, b.z, b.def.sight * f);
+  visionVer++;
 }
 
 /** System: refreshes the grid every VISION.step steps while fog of war is on. */
@@ -57,6 +61,7 @@ export function visionReset(): void {
   }
   vExplored.fill(0);
   vVisible.fill(0);
+  visionVer++;
 }
 
 /** Vision cell of world point (x, z), -1 off the map. */
@@ -98,4 +103,5 @@ export function visionLoad(s: VisionSave): void {
   visionReset();
   vExplored.set(s.explored);
   vVisible.set(s.visible);
+  visionVer++;
 }

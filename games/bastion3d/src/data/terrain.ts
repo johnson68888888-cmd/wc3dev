@@ -30,6 +30,9 @@ export const GROUND_LOOK = {
   wetTo: -0.6,
 } as const;
 
+/** Terrain brightness by minimap FOG_SHADE: in sight, explored but out of sight, never seen. */
+export const FOG_LIGHT = { none: 1, dim: 0.5, dark: 0.04 } as const;
+
 export const FOREST_CELLS = {
   /** Cell edge, m: each cell is culled on its own in the main and shadow passes. */
   cell: 40,

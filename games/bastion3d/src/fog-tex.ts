@@ -1,0 +1,61 @@
+// Fog of war on the terrain: a small R8 texture of the vision grid (explored / in sight), bilinear-smoothed, that the
+// ground shader multiplies its colour by. Refilled only when the vision grid changes (visionVer).
+import * as THREE from 'three/webgpu';
+import { VISION } from './data/game.ts';
+import { MAP_SIZES } from './data/map.ts';
+import { FOG_LIGHT } from './data/terrain.ts';
+import { FOG_SHADE, fogShade } from './minimap-logic.ts';
+import { GU } from './uniforms.ts';
+import { fogOn, VN, vExplored, visionVer, vVisible } from './vision.ts';
+
+/** Texels per texture edge: the vision cells of the largest map. */
+export const FOG_N = Math.ceil(Math.max(...Object.values(MAP_SIZES)) / VISION.cell);
+
+/** Texel byte by FOG_SHADE. */
+const LIGHT_BYTE = new Uint8Array(3);
+LIGHT_BYTE[FOG_SHADE.none] = Math.round(FOG_LIGHT.none * 255);
+LIGHT_BYTE[FOG_SHADE.dim] = Math.round(FOG_LIGHT.dim * 255);
+LIGHT_BYTE[FOG_SHADE.dark] = Math.round(FOG_LIGHT.dark * 255);
+
+/** Fills the `n` × `n` texel grid `out` from a `vn` × `vn` vision grid: brightness by FOG_SHADE; texels beyond the
+ *  grid count as never seen, `fogOff` lights everything. */
+export function fogFill(
+  out: Uint8Array,
+  n: number,
+  vn: number,
+  explored: Uint8Array,
+  visible: Uint8Array,
+  fogOff: boolean,
+): void {
+  const dark = LIGHT_BYTE[FOG_SHADE.dark];
+  for (let z = 0; z < n; z++) {
+    for (let x = 0; x < n; x++) {
+      const o = z * n + x;
+      if (fogOff) out[o] = 255;
+      else if (x >= vn || z >= vn) out[o] = dark;
+      else out[o] = LIGHT_BYTE[fogShade(explored[z * vn + x], visible[z * vn + x])];
+    }
+  }
+}
+
+/** Texture coordinate of world `xz` in fogTex (one texel per vision cell from the map's corner). */
+export const fogUV = (xz: THREE.Node<'vec2'>): THREE.Node<'vec2'> => xz.add(GU.uMapHalf).div(FOG_N * VISION.cell);
+
+const data = new Uint8Array(FOG_N * FOG_N).fill(255);
+/** Terrain light per vision cell (R8, 255 = lit); sample at fogUV. */
+export const fogTex = new THREE.DataTexture(data, FOG_N, FOG_N, THREE.RedFormat, THREE.UnsignedByteType);
+fogTex.magFilter = fogTex.minFilter = THREE.LinearFilter;
+fogTex.needsUpdate = true;
+
+let seenVer = -1;
+let seenOn = true;
+
+/** Per display frame: refills the texture when the vision grid or the fog switch changed. */
+export function fogUpdate(): void {
+  const on = fogOn();
+  if (seenVer === visionVer && seenOn === on) return;
+  seenVer = visionVer;
+  seenOn = on;
+  fogFill(data, FOG_N, VN, vExplored, vVisible, !on);
+  fogTex.needsUpdate = true;
+}

@@ -71,7 +71,7 @@ sieging the camp within budget; `smoke.spec.ts`).
   again (bastion3d splat map: 9 s → 0 per new map in software GL, where CI timed out).
 - At most 16 sampled textures per shader stage (WebGPU's default limit; shadow and environment maps count): a material
   over it does not draw on such devices. Many layers of one size go in one array texture (`bakeLayers`). The smoke
-  test checks every material (`expectSampledTextures`); bastion3d's ground samples 12.
+  test checks every material (`expectSampledTextures`); bastion3d's ground samples 13.
 
 ## Measuring
 
