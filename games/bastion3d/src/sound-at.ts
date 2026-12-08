@@ -2,37 +2,46 @@
 import type { Surface } from '@wc3dev/sfx';
 import { CAM } from './camera.ts';
 import { EVENT_PICK } from './data/event-fx.ts';
+import { delayFor } from './data/sound-delay.ts';
 import { SOUND_SPATIAL } from './data/view.ts';
 import { Snd } from './sound.ts';
 import { soundReach } from './sound-block.ts';
 import { spotAt } from './spot.ts';
 
-/** Plays what `play` starts (Snd calls) as if it came from ground point (x, z). */
-function sndAt(x: number, z: number, play: () => void): void {
-  const dx = x - CAM.tx;
-  const dz = z - CAM.tz;
-  // reach only shrinks the range: past the plain range the sound is silent, skip the occlusion samples
-  if (dx * dx + dz * dz >= SOUND_SPATIAL.range * SOUND_SPATIAL.range) return;
+let vol = 0;
+let surface: Surface = 'dirt';
+
+function fire(x: number, z: number, play: () => void, v: number, s: Surface): void {
+  vol = v;
+  surface = s;
   Snd.at(spotAt(x, z, CAM.tx, CAM.tz, CAM.yaw, SOUND_SPATIAL.range * soundReach(x, z, CAM.tx, CAM.tz)), play);
 }
 
-// Per-event sounds below hand `Snd.at` a module-level function (arguments in module vars), so no closure per event.
-let twangVol = 0;
-let stepSurface: Surface = 'dirt';
-let stepVol = 0;
-let thumpVol = 0;
+/** Plays what `play` starts (Snd calls) as if it came from ground point (x, z), `delayFor(distance)` seconds later. */
+function sndAt(x: number, z: number, play: () => void, v = 0, s: Surface = 'dirt'): void {
+  const dx = x - CAM.tx;
+  const dz = z - CAM.tz;
+  const d2 = dx * dx + dz * dz;
+  // reach only shrinks the range: past the plain range the sound is silent, skip the occlusion samples
+  if (d2 >= SOUND_SPATIAL.range * SOUND_SPATIAL.range) return;
+  const delay = delayFor(Math.sqrt(d2));
+  if (delay === 0) fire(x, z, play, v, s);
+  else setTimeout(fire, delay * 1000, x, z, play, v, s);
+}
 
+// Per-event sounds below hand `Snd.at` a module-level function (arguments in module vars), so no closure per event;
+// a delayed one carries its arguments through setTimeout.
 function groan(): void {
   Snd.groan();
 }
 function twang(): void {
-  Snd.twang(twangVol);
+  Snd.twang(vol);
 }
 function step(): void {
-  Snd.step(stepSurface, stepVol);
+  Snd.step(surface, vol);
 }
 function thump(): void {
-  Snd.thump(thumpVol);
+  Snd.thump(vol);
 }
 function crash(): void {
   Snd.crash();
@@ -47,19 +56,15 @@ export function groanAt(x: number, z: number): void {
 
 /** Bow twang of a bolt of `scale`: loud for big bolts. */
 export function twangAt(x: number, z: number, scale: number): void {
-  twangVol = scale > EVENT_PICK.twang.bigScale ? EVENT_PICK.twang.big : EVENT_PICK.twang.small;
-  sndAt(x, z, twang);
+  sndAt(x, z, twang, scale > EVENT_PICK.twang.bigScale ? EVENT_PICK.twang.big : EVENT_PICK.twang.small);
 }
 
-export function stepAt(x: number, z: number, surface: Surface, v: number): void {
-  stepSurface = surface;
-  stepVol = v;
-  sndAt(x, z, step);
+export function stepAt(x: number, z: number, s: Surface, v: number): void {
+  sndAt(x, z, step, v, s);
 }
 
 export function thumpAt(x: number, z: number, v: number): void {
-  thumpVol = v;
-  sndAt(x, z, thump);
+  sndAt(x, z, thump, v);
 }
 
 export function crashAt(x: number, z: number): void {

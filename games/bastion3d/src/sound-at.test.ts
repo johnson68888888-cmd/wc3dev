@@ -1,6 +1,7 @@
 // Vitest: world sound triggers hand Snd.at one module-level callback (no closure per event) and play the right sound.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EVENT_PICK } from './data/event-fx.ts';
+import { delayFor, SOUND_DELAY } from './data/sound-delay.ts';
 import { SOUND_SPATIAL } from './data/view.ts';
 
 // camera.ts pulls in the renderer (needs a DOM): the sounds only read where it looks
@@ -27,7 +28,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('sound-at triggers', () => {
   it('zombie groan: same callback every call, plays groan', () => {
     const groan = vi.spyOn(Snd, 'groan').mockImplementation(() => {});
-    const plays = capture((i) => groanAt(i % 50, 2));
+    const plays = capture((i) => groanAt(i % SOUND_DELAY.minDist, 2));
     expect(plays).toHaveLength(N);
     expect(plays[0]).toBe(plays[N - 1]);
     expect(groan).toHaveBeenCalledTimes(N);
@@ -86,7 +87,35 @@ describe('sound-at triggers: thump, crash, slam, range', () => {
     crashAt(0, -far);
     slamAt(far * 2, 0);
     expect(at).not.toHaveBeenCalled();
-    groanAt(far - 1, 0);
+    groanAt(SOUND_DELAY.minDist - 1, 0);
     expect(at).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('sound travel delay', () => {
+  it('delayFor: instant under minDist, dist / speed after, capped at maxDelay', () => {
+    expect(delayFor(0)).toBe(0);
+    expect(delayFor(SOUND_DELAY.minDist - 0.01)).toBe(0);
+    const mid = SOUND_DELAY.minDist * 2;
+    expect(delayFor(mid)).toBeCloseTo(mid / SOUND_DELAY.speed);
+    expect(delayFor(SOUND_DELAY.maxDelay * SOUND_DELAY.speed * 10)).toBe(SOUND_DELAY.maxDelay);
+  });
+
+  it('far sound plays after its delay with its own arguments, near one at once', () => {
+    vi.useFakeTimers();
+    try {
+      const thump = vi.spyOn(Snd, 'thump').mockImplementation(() => {});
+      vi.spyOn(Snd, 'at').mockImplementation((_spot, play) => play());
+      const far = SOUND_DELAY.minDist * 2;
+      thumpAt(far, 0, 0.25);
+      thumpAt(0, 0, 0.5);
+      expect(thump.mock.calls).toEqual([[0.5]]);
+      vi.advanceTimersByTime(delayFor(far) * 1000 - 1);
+      expect(thump).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(2);
+      expect(thump.mock.calls).toEqual([[0.5], [0.25]]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
