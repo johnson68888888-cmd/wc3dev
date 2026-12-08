@@ -64,6 +64,8 @@ export const BINDING_DEFAULTS = {
   /** Message log panel (the last HUD.msgLogMax messages). */
   msgLog: ['key:Enter'],
   focusSelection: ['key:KeyF'],
+  /** Next kind of the selection as the active subgroup (Shift: previous); Tab only fires with the game focused. */
+  subgroup: ['key:Tab'],
   /** hero skill slots, the hero kind's skills in order (data/hero.ts HEROES): cast (point skills wait for a target
    *  click), or learn while the learn page is open; WC3's Q / W / E / R are taken by the camera and repair */
   skill: ['key:KeyW', 'key:KeyD', 'key:KeyC', 'key:KeyV', 'key:KeyT'],

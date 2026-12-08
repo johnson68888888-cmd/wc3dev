@@ -5,24 +5,30 @@ import { type Drop, G } from '../game-state.ts';
 import { heroUnit } from '../hero.ts';
 import { castCheck } from '../hero-skills.ts';
 import { fxMarker } from '../order-marker.ts';
-import { sel } from '../selection.ts';
+import { inSubgroup, sel } from '../selection.ts';
 import type { Soldier } from '../units.ts';
 import { orderSelected, report } from './actions.ts';
 import { type Aim, aim, learnMenu, refresh } from './state.ts';
 
 const isSkill = (a: Aim): a is SkillKey => a in SKILL;
 
-/** The living hero when it is selected. */
-export function selHero(): Soldier | undefined {
+/** The living hero when it is selected (pickup orders). */
+export function selHeroAny(): Soldier | undefined {
   const h = heroUnit();
   return h && sel.units.has(h) ? h : undefined;
+}
+
+/** The hero when it is selected and its kind is the active subgroup: the card, skill hotkeys and panel follow it. */
+export function selHero(): Soldier | undefined {
+  const h = selHeroAny();
+  return h && inSubgroup(h.def) ? h : undefined;
 }
 
 /** Right click on item `k` on the ground: the selected hero goes to take it, other selected soldiers move there;
  *  false when the hero is not selected. */
 export function pickupOrder(k: number): boolean {
   const d = G.loot.drops[k] as Drop | undefined;
-  if (!d || !selHero()) return false;
+  if (!d || !selHeroAny()) return false;
   const others = sel.units.size > 1 && orderSelected('move', d.x, d.z);
   const why = command({ t: 'pickup', drop: d.id });
   report(why);

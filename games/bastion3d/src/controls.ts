@@ -19,6 +19,7 @@ import {
   callWave,
   cancelLastQueued,
   closeBuildMenu,
+  cycleSubgroup,
   demolishSelected,
   focusSelection,
   giveOrder,
@@ -31,7 +32,7 @@ import {
   trainSelected,
   upgradeSelected,
 } from './hud/actions.ts';
-import { selHero, skillKey, toggleLearnMenu } from './hud/hero-actions.ts';
+import { selHeroAny, skillKey, toggleLearnMenu } from './hud/hero-actions.ts';
 import { cancelDrag, dragging } from './hud/inv-drag.ts';
 import { toggleMsgLog } from './hud/msg-log.tsx';
 import { aim, buildMenu, hideTip, learnMenu, msgLogOpen, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
@@ -217,6 +218,7 @@ input.on({
   }),
   msgLog: live(toggleMsgLog),
   focusSelection: live(focusSelection),
+  subgroup: live((g) => cycleSubgroup(g.shift)),
   move: live(() => giveOrder('move')),
   attack: live(() => giveOrder('attack')),
   stop: live(() => giveOrder('stop')),
@@ -256,7 +258,7 @@ export function controlsUiUpdate(): void {
 function cursorHit(x: number, y: number): CursorHit {
   if (soldierAt(x, y)) return 'own';
   if (zombieHover(x, y) >= 0) return sel.units.size > 0 ? 'enemy' : 'none';
-  if (dropAt(x, y) >= 0 && selHero()) return 'drop';
+  if (dropAt(x, y) >= 0 && selHeroAny()) return 'drop';
   return buildingAt(x, y) ? 'own' : 'none';
 }
 function cursorMode(x: number, y: number): CursorMode {

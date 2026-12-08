@@ -26,9 +26,14 @@ test('a key another slot holds swaps the two; the nth key of a multi-key action 
 });
 
 test('fixed keys (digits, Esc, modifiers, keys outside the slots) are refused', () => {
-  for (const code of ['Digit1', 'Escape', 'ShiftLeft', 'Backspace', 'Tab'])
+  for (const code of ['Digit1', 'Escape', 'ShiftLeft', 'Backspace'])
     expect([code, rebindKey(slot('move'), code)]).toEqual([code, 'fixed']);
   expect(hotkey('move')).toBe('M');
+});
+
+test('Tab is the subgroup key and can be rebound; another action may take it by swapping', () => {
+  expect([hotkey('subgroup'), rebindKey(slot('move'), 'Tab')]).toEqual(['Tab', slot('subgroup')]);
+  expect([slotCode(slot('move')), slotCode(slot('subgroup'))]).toEqual(['Tab', 'KeyM']);
 });
 
 test('every key stays bound once after rebinding and reset', () => {

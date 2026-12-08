@@ -7,12 +7,13 @@ import { ELITE } from '../data/night.ts';
 import type { UnitDef } from '../data/units.ts';
 import { ZRANK, ZT } from '../data/zombies.ts';
 import { G } from '../game-state.ts';
-import { sel, selZombieRow, type ZombieRef } from '../selection.ts';
+import { activeKey, sel, selZombieRow, type ZombieRef } from '../selection.ts';
 import type { Soldier } from '../units.ts';
 import { Z, ZSTATE, zPow } from '../zombies.ts';
 import { selectKind, selectUnit } from './actions.ts';
 import { soldierRows, zombieRows } from './describe.ts';
 import { HeroPanel } from './hero-panel.tsx';
+import { hotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { Act, HpLine, hpColor, Portrait, StatRows } from './parts.tsx';
 import { StatusRow, soldierStatus, zombieStatus } from './status-row.tsx';
@@ -28,9 +29,11 @@ function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
   );
 }
 
-/** One cell of a group grid: icon and health; click keeps only it, Shift-click drops it from the selection. */
+/** One cell of a group grid: icon and health; click keeps only it, Shift-click drops it from the selection, Ctrl-click
+ *  keeps every one of its kind. */
 export type Cell = {
   id: number;
+  def: UnitDef | BuildingDef;
   icon: IconName;
   name: string;
   f: number;
@@ -45,9 +48,9 @@ function CellGrid({ cells }: { cells: readonly Cell[] }): JSX.Element {
         <Act
           key={c.id}
           act="unit"
-          class="u"
-          title={`${c.name}（Shift 点击：移出选择）`}
-          onClick={(e) => c.pick(e.shiftKey)}
+          class={c.def.key === activeKey() ? 'u on' : 'u'}
+          title={`${c.name}（Shift 点击：移出选择 · Ctrl 点击：只选同类）`}
+          onClick={(e) => (e.ctrlKey || e.metaKey ? selectKind(c.def) : c.pick(e.shiftKey))}
         >
           <Icon name={c.icon} />
           {c.badge ? <b class="badge num">{c.badge}</b> : null}
@@ -68,25 +71,41 @@ export function GroupPanel<D extends UnitDef | BuildingDef>(p: {
   for (const d of p.defs) count.set(d, (count.get(d) ?? 0) + 1);
   const [first] = p.defs;
   const title = count.size === 1 ? `${first.name} ×${p.defs.length}` : `已选 ${p.defs.length} ${p.noun}`;
+  const active = p.defs.find((d) => d.key === activeKey());
   return (
-    <div class="info wide">
-      <h3>{title}</h3>
-      <CellGrid cells={p.cells} />
-      {count.size > 1 && (
-        <div class="acts">
-          {[...count].map(([d, n]) => (
-            <Act key={d.key} act="kind" title={`只选${d.name}`} onClick={() => selectKind(d)}>
-              {d.name} ×{n}
-            </Act>
-          ))}
-        </div>
+    <>
+      {count.size > 1 && active && (
+        <Portrait icon={active.key}>
+          <h3>{active.name}</h3>
+          <div class="sub">{`${hotkey('subgroup')} 切换子组`}</div>
+        </Portrait>
       )}
-    </div>
+      <div class="info wide">
+        <h3>{title}</h3>
+        <CellGrid cells={p.cells} />
+        {count.size > 1 && (
+          <div class="acts">
+            {[...count].map(([d, n]) => (
+              <Act
+                key={d.key}
+                act="kind"
+                class={d.key === activeKey() ? 'on' : undefined}
+                title={`只选${d.name}`}
+                onClick={() => selectKind(d)}
+              >
+                {d.name} ×{n}
+              </Act>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 
 const soldierCell = (s: Soldier): Cell => ({
   id: s.id,
+  def: s.def,
   icon: s.def.key,
   name: s.def.name,
   f: s.hp / s.def.hp,

@@ -1,0 +1,6 @@
+/* the active subgroup's grid cell and kind button (selection.ts activeKey) */
+#sel .u.on,
+#sel .acts button.on {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
