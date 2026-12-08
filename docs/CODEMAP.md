@@ -186,6 +186,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/release.ts` release(root): dispose events so the renderer frees per-object state of dropped meshes.
 - `packages/render/src/shock-rings.test.ts` ShockRings: growth, hiding after life, oldest-slot reuse, live rings drawn.
 - `packages/render/src/shock-rings.ts` ShockRings: pool of expanding noisy-band ground rings (slams, blasts), one draw.
+- `packages/render/src/fog.ts` heightFog: scene.fogNode, exp² distance fog thinning with height, moon in-scatter tint.
 - `packages/render/src/sky.ts` nightSky: moon, stars, clouds and fog horizon dome that follows the camera.
 - `packages/render/src/stage.ts` nightStage: tone mapping, fog, env light, hemi, shadowed moon, key light, sky dome; follow().
 - `packages/render/src/surf-mat.ts` surfMat: procedural noise surfaces (veins, cracks, rust, glow) with time / rage uniforms.
@@ -398,7 +399,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/terrain.ts` terrain look: ground grid (GROUND), hills, ground shading, roads, forest cells / LOD (FOREST_CELLS), wind sway, grass tufts, decorative rocks, per-cell ground maps (SITE).
 - `games/bastion3d/src/data/units.ts` soldier and hero numbers (UDEF): cost, hp, weapon, training time; shared behaviour (SOLDIER).
 - `games/bastion3d/src/data/view.ts` View-only tuning: detail levels, zombie / soldier drawing, corpse sinking, night stage, unit overlays, flames, building fx, RTS camera, moon shadow box, shake, placement (range ring, soldier pick), minimap, HUD timing and layout (HUD).
-- `games/bastion3d/src/data/weather.ts` biome and weather look: snow cover and frost (SNOW_LOOK), rain / snowfall, fog and wetness per weather (WEATHER_LOOK), wet ground (WET), the day and night looks (DAY_LOOK, NIGHT_LOOK).
+- `games/bastion3d/src/data/weather.ts` biome and weather look: snow cover and frost (SNOW_LOOK), rain / snowfall, fog density, fog height falloff and wetness per weather (WEATHER_LOOK), wet ground (WET), the day and night looks (DAY_LOOK, NIGHT_LOOK).
 - `games/bastion3d/src/data/zombies.ts` zombie type ids (ZTYPE) and numbers (ZT), behaviour (ZOMBIE: waking, alarm, retarget, corpses) and boss behaviour (BOSS_DEF).
 - `games/bastion3d/src/economy.test.ts` Vitest: income tick, houses, placement limits, sawmill trees.
 - `games/bastion3d/src/env.ts` page flags from the URL hash and media queries (TEST, TEST_QUICK, NO_DRAW, ALLOW_WEBGL, REDUCED).

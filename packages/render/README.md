@@ -15,8 +15,8 @@ bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, imp): vec4 → crackGlow(vec4): vec3
 sstep(a, b, x): float // a > b ok (WGSL); uRgb([r, g, b]): colour uniform; opaque(rgb): colorNode, constant alpha 1
 surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise surface; bumpNormal(height, scale): vec3
-nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, moonDir, follow(x, y, z), shadowFrustum() }
-  // tone mapping, fog, env, hemi, shadowed moon, key light, sky dome (follows the camera); numbers: STAGE table
+nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, fogLook, moonDir, follow(x, y, z), shadowFrustum() }
+  // tone mapping, height fog (fogLook uniforms), env, hemi, shadowed moon, key light, sky dome; numbers: STAGE table
 gradedPipeline(renderer, scene, camera, { time, bloom?, variants?: {ao, bloom}[] }): { set(f), render(), renderAll() }
 new ShockRings(n, HOT_RING | DUST_RING, segs?).mesh, new FlashLights({ n, color, range, decay }).group: fire, step(dt)
 new Debris(geo, mat, n, rng, grav?, ground?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks

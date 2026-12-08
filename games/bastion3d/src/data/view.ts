@@ -78,7 +78,14 @@ export const DETAIL = [
 /** Night stage (packages/render nightStage): colours are linear RGB; the shadow box grows with zoom (camera.ts). */
 export const STAGE = {
   exposure: 1.25,
-  fog: { color: [0.03, 0.04, 0.055], density: 0.0068 },
+  fog: {
+    color: [0.03, 0.04, 0.055],
+    density: 0.0068,
+    falloff: 0.03,
+    moonTint: [0.12, 0.17, 0.26],
+    moonAmount: 0.6,
+    moonPower: 6,
+  },
   envIntensity: 1,
   hemi: { sky: [0.34, 0.42, 0.6], ground: [0.08, 0.06, 0.04], intensity: 1.45 },
   camera: { fov: 40, near: 0.5, far: 900 },
