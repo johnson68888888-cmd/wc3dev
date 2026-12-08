@@ -1,14 +1,20 @@
 // Slope speed: 1 on the flat, below 1 uphill, above 1 downhill, clamped; a seeded run on tilted ground stays
 // deterministic.
 import { beforeEach, expect, test } from 'vitest';
+import { command } from './commands.ts';
 import { SLOPE } from './data/game.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { EV } from './events.ts';
+import { computeFlow } from './flow.ts';
 import { newGame } from './game.ts';
 import { CELL, cellX, gBlock, gHeight, HALF, NN } from './grid.ts';
 import { cornerHeights } from './heights.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { slopeSpeed } from './slope-speed.ts';
 import { stateHash } from './state-hash.ts';
+import { freshGame, runSim } from './test-fixtures.ts';
+import { SOL, uSpawn } from './units.ts';
+import { Z, zSpawn } from './zombies.ts';
 
 /** Ground rising `rise` m per metre along +x over the whole map. */
 function tilt(rise: number): void {
@@ -53,4 +59,44 @@ test('a seeded run on tilted ground gives the same state hash', () => {
   };
   const a = run();
   expect(run()).toBe(a);
+});
+
+const WALK_SEC = 3;
+
+/** Distance a lone active walker covers in WALK_SEC walking toward the camp from (x0, 0) over ground rising `rise`. */
+function zombieRun(rise: number, x0: number): number {
+  freshGame(true);
+  tilt(rise);
+  computeFlow();
+  const i = zSpawn(ZTYPE.walker, x0, 0, true);
+  const [sx, sz] = [Z.x[i], Z.z[i]];
+  runSim(WALK_SEC);
+  return Math.hypot(Z.x[i] - sx, Z.z[i] - sz);
+}
+
+/** Distance a ranger covers in WALK_SEC on a far move order along `dir` (+1 = +x) over ground rising `rise`. */
+function soldierRun(rise: number, dir: number): number {
+  freshGame(true);
+  tilt(rise);
+  const s = uSpawn('ranger', 0, 0);
+  expect(command({ t: 'order', kind: 'move', ids: [s.id], x: dir * 40, z: 0 })).toBe('');
+  runSim(WALK_SEC);
+  return Math.hypot(s.x, s.z);
+}
+
+test('a walking zombie covers less ground uphill than on the flat and more downhill', () => {
+  const flat = zombieRun(0, 20);
+  const up = zombieRun(0.1, -20); // walks +x, up the rise
+  const down = zombieRun(0.1, 20); // walks -x, down the rise
+  expect(up).toBeLessThan(flat * 0.98);
+  expect(down).toBeGreaterThan(flat * 1.02);
+});
+
+test('a soldier on a move order covers less ground uphill than on the flat and more downhill', () => {
+  const flat = soldierRun(0, 1);
+  const up = soldierRun(0.1, 1);
+  const down = soldierRun(0.1, -1);
+  expect(SOL.length).toBeGreaterThan(0);
+  expect(up).toBeLessThan(flat * 0.98);
+  expect(down).toBeGreaterThan(flat * 1.02);
 });
