@@ -124,6 +124,8 @@ export const E = {
    * x, z = the tree's cell centre, id = cell index: soldiers beat out a burning tree, it stands unburnt (fire-fight.ts)
    */
   treeDoused: 61,
+  /** x, z = where it died, v = burst radius, id = 1 if it was burning: a bloater burst (bloat.ts) */
+  bloatBurst: 62,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

@@ -3,6 +3,7 @@
 import { eachDiscCell } from '@wc3dev/rts/sim';
 import { BURST } from './bloat-state.ts';
 import { BLOAT } from './data/bloat.ts';
+import { E, EV } from './events.ts';
 import { burnTicks, lightTree } from './fire-spread.ts';
 import { CELL, cellIdx, gBlock, gFire, N } from './grid.ts';
 import { SOL, uDamage } from './units.ts';
@@ -16,6 +17,7 @@ function lightCell(c: number): void {
 
 /** Every living soldier within BLOAT.r of (x, z) takes the burst; `burning` also lights the trees there. */
 function burst(x: number, z: number, burning: boolean): void {
+  EV.emit(E.bloatBurst, x, 0, z, R, +burning);
   for (let k = 0; k < SOL.length; k++) {
     const s = SOL[k];
     const dx = s.x - x;

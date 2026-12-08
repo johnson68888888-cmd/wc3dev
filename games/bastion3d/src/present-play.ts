@@ -6,5 +6,9 @@ import { type OnEvent, play } from './fx-play.ts';
 export const PLAY_ON: readonly [number, OnEvent][] = [
   [E.bossImpact, (x, _y, z) => play(EVENT_FX.bossImpact, x, 0, z)],
   [E.bossRoar, () => play(EVENT_FX.bossRoar, 0, 0, 0)],
+  [
+    E.bloatBurst,
+    (x, _y, z, r, burning) => play(burning ? EVENT_FX.bloatBurstBurning : EVENT_FX.bloatBurst, x, 0, z, r),
+  ],
   [E.lightning, (x, _y, z) => play(EVENT_FX.lightning, x, 0, z)],
 ];

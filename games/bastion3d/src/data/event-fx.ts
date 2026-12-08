@@ -137,6 +137,19 @@ export const EVENT_FX = {
   cleaveHit: { sparks: [0.8, 8, 3], dust: [4, 1, 0.5], shock: [1, false] },
   treeFell: { dust: [5, 0.8, 0.5] },
   treeLand: { dust: [8, 1.4, 0.7], thump: 0.2, shake: 0.05, seenR: 4 },
+  /** a bloater bursts: shock ring × the burst radius; a burning one also throws flame */
+  bloatBurst: { blood: [0.8, 30, 3.5], dust: [14, 2, 1, 1.4], shock: [1, false], thump: 0.35, shake: 0.08, seenR: 6 },
+  bloatBurstBurning: {
+    blood: [0.8, 30, 3.5],
+    dust: [14, 2, 1, 1.4],
+    shock: [1, true],
+    flash: [1, 40],
+    smoke: [4, 0.4, 1.5],
+    embers: [10, 0.4],
+    thump: 0.35,
+    shake: 0.08,
+    seenR: 6,
+  },
   corpseBurst: { blood: [0.6, 22, 4], dust: [6, 1.8, 0.7], shock: [1, true], flash: [0.6, 20], thump: 0.3 },
 } as const satisfies Record<string, FxRecipe>;
 
