@@ -1,5 +1,6 @@
 // Building levels and upgrades (tower 1-3, ballista 1-2, palisade -> stone wall runs).
 // A building keeps b.lv, b.st (stats of its level: range / dmg / rate / splash / multi) and b.mhp (max hp).
+
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { BLD, type Building, type Stats } from './buildings.ts';
 import { costText } from './cost-text.ts';
@@ -7,6 +8,7 @@ import { BDEF, type BuildingKey, UPG, WALL_UP, type WeaponStats } from './data/b
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { FLOW, gBld, inMap, LAYOUT, N } from './grid.ts';
+import { why } from './reason.ts';
 import { reqMissing } from './tech.ts';
 
 export function maxLevel(key: BuildingKey): number {
@@ -31,7 +33,7 @@ export interface UpgradeInfo {
   wood: number;
   label: string;
   tip: string;
-  /** why the upgrade is locked ('需要<建筑名>'), or '' */
+  /** reason code of the missing requirement, or '' */
   need: string;
   /** palisade segments to convert; null for a level upgrade */
   run: Building[] | null;
@@ -68,9 +70,9 @@ export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
 /** Why b can't be upgraded now, or ''. Walls need money for at least one segment. */
 export function upgradeCheck(b: Building | undefined): string {
   const u = upgradeInfo(b);
-  if (!u) return '无法升级';
+  if (!u) return why('cantUpgrade');
   if (u.need) return u.need;
-  if (G.gold < u.gold || G.wood < u.wood) return '资源不足';
+  if (G.gold < u.gold || G.wood < u.wood) return why('noRes');
   return '';
 }
 

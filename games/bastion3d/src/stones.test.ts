@@ -46,7 +46,7 @@ test('a socket turns through the stones in stock and back to empty; kinds do not
   G.hero.items[0] = a;
   G.hero.items[1] = b;
   heroRefresh();
-  expect(command({ t: 'socket', slot: 0 })).toBe('没有魂石');
+  expect(command({ t: 'socket', slot: 0 })).toBe('noStone');
   G.stones.fire = 2;
   G.stones.iron = 1;
   const dmg = heroDef().dmg;
@@ -62,7 +62,7 @@ test('a socket turns through the stones in stock and back to empty; kinds do not
   expect(b.sock).toBe(null);
   expect(G.stones).toMatchObject({ fire: 1, iron: 1 });
   G.hero.items[2] = { ...holed(), sock: undefined };
-  expect(command({ t: 'socket', slot: 2 })).toBe('这件装备没有镶嵌孔');
+  expect(command({ t: 'socket', slot: 2 })).toBe('noSocket');
   expect(command({ t: 'salvage', slot: 0 })).toBe('');
   expect(G.stones.fire).toBe(2);
 });

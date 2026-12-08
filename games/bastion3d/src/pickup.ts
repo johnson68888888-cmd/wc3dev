@@ -1,5 +1,6 @@
 // Gear on the ground and the hero: pickup when it walks by or is sent to an item, items left too long fly to it,
 // putting gear down. No DOM.
+
 import { GROWTH } from './data/growth.ts';
 import { LOOT } from './data/loot.ts';
 import { E, EV } from './events.ts';
@@ -8,6 +9,7 @@ import { type Gear, isGrowth, isWeapon } from './gear.ts';
 import { heroRefresh, heroUnit } from './hero.ts';
 import type { DropId } from './ids.ts';
 import { dropGear } from './loot.ts';
+import { why } from './reason.ts';
 import { uOrder } from './unit-orders.ts';
 
 /** How many carried gear items pass f (a plain loop: lootStep asks per step for each drop at the hero's feet). */
@@ -31,10 +33,10 @@ function carriesLegend(leg: string): boolean {
 
 /** Why the hero can't carry g now, or '' (a free slot; one weapon at most). Allocates nothing. */
 export function carryCheck(g: Gear): string {
-  if (!G.hero.items.includes(null)) return '背包已满';
-  if (isWeapon(g) && carried(isWeapon) > 0) return '只能携带一把武器';
-  if (isGrowth(g) && carried(isGrowth) >= GROWTH.carry) return `最多携带 ${GROWTH.carry} 件成长装备`;
-  return g.leg && carriesLegend(g.leg) ? '不能携带两件同名传奇' : '';
+  if (!G.hero.items.includes(null)) return why('bagFull');
+  if (isWeapon(g) && carried(isWeapon) > 0) return why('oneWeapon');
+  if (isGrowth(g) && carried(isGrowth) >= GROWTH.carry) return why('growthMax', GROWTH.carry);
+  return g.leg && carriesLegend(g.leg) ? why('legendDup') : '';
 }
 
 function take(k: number): void {
@@ -73,10 +75,10 @@ function fly(d: Drop, x: number, z: number): void {
 /** Why the hero can't put down the item in `slot` now, or '' (gear only: shop items are sold). */
 export function dropCheck(slot: number): string {
   const it = G.hero.items[slot];
-  if (!it) return '这一格是空的';
-  if (typeof it !== 'object') return '商店物品只能出售';
-  if (it.curse) return '诅咒装备不能丢下，需要净化';
-  return heroUnit() ? '' : '没有英雄';
+  if (!it) return why('emptySlot');
+  if (typeof it !== 'object') return why('shopSellOnly');
+  if (it.curse) return why('cursedDrop');
+  return heroUnit() ? '' : why('noHero');
 }
 
 /** The hero puts the gear in `slot` down where it stands; it is not picked up again until the hero walks off. */
@@ -93,8 +95,8 @@ const dropIndex = (id: DropId): number => G.loot.drops.findIndex((d) => d.id ===
 /** Why the hero can't be sent to pick up drop `id`, or '' (it must still lie there and fit in the pack). */
 export function pickupCheck(id: DropId): string {
   const k = dropIndex(id);
-  if (k < 0) return '物品已消失';
-  if (!heroUnit()) return '没有英雄';
+  if (k < 0) return why('dropGone');
+  if (!heroUnit()) return why('noHero');
   return carryCheck((G.loot.drops[k] as Drop).gear);
 }
 

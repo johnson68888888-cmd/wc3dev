@@ -1,4 +1,5 @@
 // Repairs: cost from what was invested and the missing hp, wall runs repaired together, repair over time.
+
 import type { Building } from './buildings.ts';
 import { BLD } from './buildings.ts';
 import { costText } from './cost-text.ts';
@@ -6,6 +7,7 @@ import { BLD_RULES, type Cost, REPAIR_BASE, UPG } from './data/buildings.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { FLOW, wallTouched } from './grid.ts';
+import { why } from './reason.ts';
 import { wallRun } from './upgrade.ts';
 
 /** Build plus upgrade cost of b at its level. */
@@ -56,13 +58,13 @@ export function damagedBuildings(): Building[] {
 
 /** Why none of `list` can be repaired now, or ''. */
 export function repairCheck(list: readonly Building[]): string {
-  if (!list.length) return '没有需要修理的建筑';
+  if (!list.length) return why('noRepair');
   for (const b of list) {
     const c = repairCost(b);
     if (c && G.gold >= c.gold && G.wood >= c.wood) return '';
   }
-  if (!list.some((b) => repairCost(b))) return '无法修理';
-  return `资源不足（需要 ${costText(repairQuote(list), true)}）`;
+  if (!list.some((b) => repairCost(b))) return why('cantRepair');
+  return why('repairShort', costText(repairQuote(list), true));
 }
 
 /** Repair command (after repairCheck): pays and starts repairs, most damaged first, as far as the money goes. */

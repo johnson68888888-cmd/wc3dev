@@ -1,4 +1,4 @@
-// Synthesized sound effects (Web Audio): thumps, twangs, crashes, groans, horn, alert, slam, roar. Off by default.
+// Synthesized sound effects (Web Audio): thump, twang, crash, groan, horn, alert, deny, slam, roar. Off by default.
 import type { AmbienceKind } from './ambience.ts';
 import type { MusicMood } from './music-score.ts';
 import { HORN, ROAR_CURVE, ROAR_DUR, ROAR_VOICES } from './sfx-data.ts';
@@ -237,6 +237,12 @@ export class Sfx {
     const t = c.currentTime;
     this.tone(c, t, 660, 660, 0.3, 0.12, 0.2);
     this.tone(c, t + 0.14, 880, 880, 0.3, 0.18, 0.3);
+  }
+
+  /** Refused command: one falling tone. */
+  deny(): void {
+    const c = this.ready('deny', 150);
+    if (c) this.tone(c, c.currentTime, 240, 120, 0.3, 0.12, 0.3);
   }
 
   /** Boss roar: detuned saws and noise through a tanh distortion and a sweeping low-pass. */

@@ -93,9 +93,9 @@ test('attack one zombie: walks into range and kills only it; then stops', () => 
 
 test('attack: refused without soldiers or when the zombie is gone', () => {
   const { s, zid } = ranger();
-  expect(command({ t: 'attack', ids: [s.id], zid: 99999 as ZombieId })).toBe('目标已消失');
+  expect(command({ t: 'attack', ids: [s.id], zid: 99999 as ZombieId })).toBe('targetGone');
   s.alive = false;
-  expect(command({ t: 'attack', ids: [s.id], zid })).toBe('没有士兵');
+  expect(command({ t: 'attack', ids: [s.id], zid })).toBe('noSoldier');
   expect(SOL.some((u) => u.alive)).toBe(false);
 });
 

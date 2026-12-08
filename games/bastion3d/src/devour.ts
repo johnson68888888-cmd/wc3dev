@@ -7,6 +7,7 @@ import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { awakened, type Gear } from './gear.ts';
 import { heroRefresh, heroUnit } from './hero.ts';
+import { why } from './reason.ts';
 import { SR } from './sim-rng.ts';
 
 /** The inventory slot of a soul box that can still devour, or -1. */
@@ -17,13 +18,13 @@ function hungryBox(): number {
 /** Why the gear in `slot` can't be fed to the soul box now, or ''. */
 export function devourCheck(slot: number): string {
   const s = heroUnit();
-  if (!s) return '没有英雄';
+  if (!s) return why('noHero');
   const g = G.hero.items[slot];
-  if (typeof g !== 'object' || !g) return '只能吞噬装备';
-  if (g.ate || g.grow !== undefined || g.art) return '成长装备和神器不能被吞噬';
-  if (g.curse) return '诅咒装备需要先净化';
-  if (hungryBox() < 0) return `没有可以吞噬的${SOULBOX.name}`;
-  return nearAltar(s.x, s.z) ? '' : '英雄需要在祭坛附近';
+  if (typeof g !== 'object' || !g) return why('onlyGear');
+  if (g.ate || g.grow !== undefined || g.art) return why('noEat');
+  if (g.curse) return why('cursedEat');
+  if (hungryBox() < 0) return why('noBox', SOULBOX.name);
+  return nearAltar(s.x, s.z) ? '' : why('nearAltar');
 }
 
 /** The box takes one random affix of the gear in `slot` at its quality's share (a stone in it goes to the stock);

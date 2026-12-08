@@ -29,12 +29,12 @@ test('the hero picks up gear at its feet and gains its stats', () => {
 test('a full pack or a second weapon leaves the item on the ground', () => {
   const { hero } = withHero();
   G.hero.items[0] = structuredClone(bow);
-  expect(carryCheck(bow)).toBe('只能携带一把武器');
+  expect(carryCheck(bow)).toBe('oneWeapon');
   dropGear(structuredClone(bow), hero.x, hero.z);
   runSim(0.1);
   expect(G.loot.drops.length).toBe(1);
   G.hero.items.fill('potion');
-  expect(carryCheck(ring)).toBe('背包已满');
+  expect(carryCheck(ring)).toBe('bagFull');
 });
 
 test('an item left flyAfter s flies to the hero', () => {
@@ -54,7 +54,7 @@ test('gear put down stays down until the hero walks off; shop items cannot be pu
   const { hero } = withHero();
   G.hero.items[0] = structuredClone(ring);
   G.hero.items[1] = 'potion';
-  expect(command({ t: 'dropItem', slot: 1 })).toBe('商店物品只能出售');
+  expect(command({ t: 'dropItem', slot: 1 })).toBe('shopSellOnly');
   expect(command({ t: 'dropItem', slot: 0 })).toBe('');
   runSim(0.5);
   expect(G.loot.drops.length).toBe(1);
@@ -103,7 +103,7 @@ test('with a full pack the pickup command is refused and the item stays on the g
   const { hero } = withHero();
   G.hero.items.fill('potion');
   dropGear(structuredClone(ring), ...freeNear(hero.x + 8, hero.z));
-  expect(command({ t: 'pickup', drop: firstDrop() })).toBe('背包已满');
+  expect(command({ t: 'pickup', drop: firstDrop() })).toBe('bagFull');
   runSim(2);
   expect(G.loot.drops.length).toBe(1);
   expect(G.hero.items.every((it) => it === 'potion')).toBe(true);
@@ -115,5 +115,5 @@ test('the pickup command takes gear the hero put down at its feet', () => {
   expect(command({ t: 'dropItem', slot: 0 })).toBe('');
   expect(command({ t: 'pickup', drop: firstDrop() })).toBe('');
   expect(G.hero.items[0]).toEqual(ring);
-  expect(command({ t: 'pickup', drop: 999 as DropId })).toBe('物品已消失');
+  expect(command({ t: 'pickup', drop: 999 as DropId })).toBe('dropGone');
 });

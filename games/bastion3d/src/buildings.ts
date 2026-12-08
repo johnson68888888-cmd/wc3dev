@@ -11,6 +11,7 @@ import { G, gameOver } from './game-state.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData, wallTouched } from './grid.ts';
 import { flatCells } from './heights.ts';
 import type { BuildingId } from './ids.ts';
+import { why } from './reason.ts';
 import { runBuilt, runLost } from './run-stats.ts';
 import { setLive } from './sets.ts';
 import { SR } from './sim-rng.ts';
@@ -96,27 +97,27 @@ function zombieOnSpot(i: number): void {
 
 /** Why a footprint cell of this kind blocks a building. */
 const BLOCKED_BY: Record<number, string> = {
-  [CELL.tree]: '有树木',
-  [CELL.building]: '被占用',
-  [CELL.water]: '在水面上',
-  [CELL.cliff]: '在悬崖上',
+  [CELL.tree]: why('tree'),
+  [CELL.building]: why('occupied'),
+  [CELL.water]: why('water'),
+  [CELL.cliff]: why('cliff'),
 };
 /** Why `def` can't be placed at fp, or ''. */
 export function placeCheck(def: BuildingDef, fp: Footprint, ignoreCost = false): string {
   for (const c of fp.cells) {
-    if (c < 0) return '超出地图';
-    if (gBlock[c] !== CELL.free) return BLOCKED_BY[gBlock[c]] ?? '被占用';
-    if (def.key !== 'cc' && !terrData[c]) return '不在领地内';
+    if (c < 0) return why('offMap');
+    if (gBlock[c] !== CELL.free) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
+    if (def.key !== 'cc' && !terrData[c]) return why('outTerr');
   }
-  if (!flatCells(fp.cells)) return '地面不平';
+  if (!flatCells(fp.cells)) return why('notFlat');
   onSpot.blocked = false;
   onSpot.x = fp.cx;
   onSpot.z = fp.cz;
   onSpot.half = def.w / 2 + BLD_RULES.zombieClear;
   // the circle around the square's corners
   zEach(fp.cx, fp.cz, onSpot.half * Math.SQRT2, zombieOnSpot);
-  if (onSpot.blocked) return '有僵尸';
-  if (!ignoreCost && !canAfford(def)) return '资源不足';
+  if (onSpot.blocked) return why('zombieNear');
+  if (!ignoreCost && !canAfford(def)) return why('noRes');
   return '';
 }
 

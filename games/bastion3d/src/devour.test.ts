@@ -50,18 +50,18 @@ test('the last meal awakens the box and locks its strongest affix', () => {
   expect(box().lock).toBe(1);
   expect(gearName(box()).startsWith('觉醒·')).toBe(true);
   G.hero.items[1] = meal(Q.purple, 5);
-  expect(command({ t: 'devour', slot: 1 })).toBe(`没有可以吞噬的${S.name}`);
+  expect(command({ t: 'devour', slot: 1 })).toBe(`noBox:${S.name}`);
 });
 
 test('no box, cursed or growth gear, or away from the altar: refused', () => {
   const { hero } = withHero();
   G.hero.items[1] = meal(Q.blue, 5);
-  expect(command({ t: 'devour', slot: 1 })).toBe(`没有可以吞噬的${S.name}`);
+  expect(command({ t: 'devour', slot: 1 })).toBe(`noBox:${S.name}`);
   G.hero.items[0] = rollSoulbox(5, rngStream(2, 't'));
   G.hero.items[2] = { ...rollGear(Q.purple, 5, rngStream(3, 't')), curse: 'thirst' };
-  expect(command({ t: 'devour', slot: 2 })).toBe('诅咒装备需要先净化');
+  expect(command({ t: 'devour', slot: 2 })).toBe('cursedEat');
   G.hero.items[3] = rollSoulbox(5, rngStream(4, 't'));
-  expect(command({ t: 'devour', slot: 3 })).toBe('成长装备和神器不能被吞噬');
+  expect(command({ t: 'devour', slot: 3 })).toBe('noEat');
   hero.x += 40;
-  expect(command({ t: 'devour', slot: 1 })).toBe('英雄需要在祭坛附近');
+  expect(command({ t: 'devour', slot: 1 })).toBe('nearAltar');
 });

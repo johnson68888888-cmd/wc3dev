@@ -32,10 +32,10 @@ const lost = (i: number): number => Z.mhp[i] - Z.hp[i];
 test('crafting needs the hero level, the altar, the price and a free slot; it pays and gives the bow', () => {
   ready();
   G.hero.level = M.heroLv - 1;
-  expect(command({ t: 'craft' })).toBe(`英雄 ${M.heroLv} 级后才能合成`);
+  expect(command({ t: 'craft' })).toBe(`craftLv:${M.heroLv}`);
   G.hero.level = M.heroLv;
   G.gold = M.gold - 1;
-  expect(command({ t: 'craft' })).toBe('金币不足');
+  expect(command({ t: 'craft' })).toBe('noGold');
   G.gold = M.gold;
   expect(command({ t: 'craft' })).toBe('');
   const g = G.hero.items.find((it) => typeof it === 'object' && it?.art) as Gear;
@@ -46,13 +46,13 @@ test('crafting needs the hero level, the altar, the price and a free slot; it pa
   expect(G.gold).toBe(0);
   G.mats.essence = M.essence;
   G.gold = M.gold;
-  expect(command({ t: 'craft' })).toBe(`已经带着${M.name}`);
+  expect(command({ t: 'craft' })).toBe(`artHeld:${M.name}`);
 });
 
 test('away from an altar the hero cannot craft', () => {
   const { hero } = ready();
   hero.x += 40;
-  expect(command({ t: 'craft' })).toBe('英雄需要在祭坛附近');
+  expect(command({ t: 'craft' })).toBe('nearAltar');
 });
 
 test('with the bow, pierce strikes the first zombie on its line and jumps on from there', () => {

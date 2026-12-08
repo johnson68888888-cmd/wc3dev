@@ -34,10 +34,10 @@ test('house: build command pays, adds pop and income only when done', () => {
 test('placement: not outside territory, not on a building, not without money', () => {
   freshGame();
   const [ox, oz] = freeNearFp('house', 50, 0);
-  expect(placeCheck(BDEF.house, footprint(BDEF.house, ox, oz))).toBe('不在领地内');
+  expect(placeCheck(BDEF.house, footprint(BDEF.house, ox, oz))).toBe('outTerr');
   const [x, z] = findSpot('house');
   placeBuilding('house', x, z, true);
-  expect(placeCheck(BDEF.house, footprint(BDEF.house, x, z))).toBe('被占用');
+  expect(placeCheck(BDEF.house, footprint(BDEF.house, x, z))).toBe('occupied');
   const [tx, tz] = findSpot('tower');
   G.gold = 0;
   G.wood = 0;

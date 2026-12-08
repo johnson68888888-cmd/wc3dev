@@ -1,10 +1,12 @@
 // Placement tooltip next to the cursor: cost, buildable count, sawmill yield, why it can't be built.
+
 import type { JSX } from 'preact';
 import { sawWoodRate } from '../buildings.ts';
 import { input } from '../camera.ts';
 import { costText } from '../cost-text.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
+import { reasonText } from '../reason.ts';
 import { moveTip, type TipState, tip } from './state.ts';
 
 /** trees: sawmill preview (-1 otherwise); n: buildable footprints of a dragged line or row (-1 for one). */
@@ -27,7 +29,7 @@ function PlaceTip({ def, n, trees, reason }: PlaceTipProps): JSX.Element {
         </>
       )}
       <br />
-      {reason ? <span style={{ color: 'var(--blood)' }}>{reason}</span> : hint(def)}
+      {reason ? <span style={{ color: 'var(--blood)' }}>{reasonText(reason)}</span> : hint(def)}
     </>
   );
 }

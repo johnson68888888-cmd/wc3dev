@@ -1,5 +1,6 @@
 // The forge (data/forge.ts): salvage gear into materials, upgrade its main affix, reroll an affix, turn a socket; near
 // a shop. No DOM.
+
 import { type AffixKey, GEAR, KIND_POOL } from './data/affixes.ts';
 import { MAT_KEYS, type MatCost, REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from './data/forge.ts';
 import { STONE_KEYS } from './data/stones.ts';
@@ -7,6 +8,7 @@ import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { affixValue, type Gear } from './gear.ts';
 import { heroRefresh, tradeCheck } from './hero.ts';
+import { why } from './reason.ts';
 import { SR } from './sim-rng.ts';
 import { fuseShards, nextStone, socketTurn } from './stones.ts';
 
@@ -17,8 +19,8 @@ function gearAt(slot: number): Gear | undefined {
 }
 /** Why the hero can't work the gear in `slot` at a forge now, or ''. */
 function forgeCheck(slot: number): string {
-  if (!G.hero.items[slot]) return '这一格是空的';
-  if (!gearAt(slot)) return '商店物品不能锻造';
+  if (!G.hero.items[slot]) return why('emptySlot');
+  if (!gearAt(slot)) return why('shopNoForge');
   return tradeCheck();
 }
 
@@ -28,8 +30,7 @@ function pay(c: MatCost, sign: number): void {
 }
 
 /** Why the gear in `slot` can't be salvaged now, or '' (cursed gear must be purified first). */
-export const salvageCheck = (slot: number): string =>
-  gearAt(slot)?.curse ? '诅咒装备不能分解，需要净化' : forgeCheck(slot);
+export const salvageCheck = (slot: number): string => (gearAt(slot)?.curse ? why('cursedSalvage') : forgeCheck(slot));
 
 /** Breaks the gear in `slot` into materials (a purple item may also give a shard). */
 export function salvageApply(slot: number): void {
@@ -46,11 +47,11 @@ export function salvageApply(slot: number): void {
 
 /** Why the gear in `slot` can't be upgraded now, or ''. */
 export function upCheck(slot: number): string {
-  const why = forgeCheck(slot);
-  if (why) return why;
+  const block = forgeCheck(slot);
+  if (block) return block;
   const up = gearAt(slot)?.up ?? 0;
-  if (up >= UPGRADE.max) return '已经强化到最高级';
-  return afford(UPGRADE.cost[up]) ? '' : '材料不足';
+  if (up >= UPGRADE.max) return why('maxUp');
+  return afford(UPGRADE.cost[up]) ? '' : why('noMats');
 }
 
 /** Spends the next level's materials; the upgrade holds with its odds. */
@@ -70,12 +71,12 @@ const fresh = (g: Gear): AffixKey[] => KIND_POOL[GEAR[g.base].kind].filter((k) =
 
 /** Why the gear in `slot` can't be rerolled now, or ''. */
 export function rerollCheck(slot: number): string {
-  const why = forgeCheck(slot);
-  if (why) return why;
+  const block = forgeCheck(slot);
+  if (block) return block;
   const g = gearAt(slot) as Gear;
-  if (g.aff.length < 2) return '没有可以重铸的词条';
-  if (fresh(g).length === 0) return '没有别的词条可换';
-  return afford(REROLL.cost) ? '' : '材料不足';
+  if (g.aff.length < 2) return why('noAffix');
+  if (fresh(g).length === 0) return why('noOtherAffix');
+  return afford(REROLL.cost) ? '' : why('noMats');
 }
 
 /** Replaces one random affix besides the main one with a new kind, rolled at the item's level and quality. */
@@ -93,11 +94,11 @@ export function rerollApply(slot: number): void {
 
 /** Why the socket of the gear in `slot` can't turn now, or ''. */
 export function socketCheck(slot: number): string {
-  const why = forgeCheck(slot);
-  if (why) return why;
+  const block = forgeCheck(slot);
+  if (block) return block;
   const g = gearAt(slot) as Gear;
-  if (g.sock === undefined) return '这件装备没有镶嵌孔';
-  return g.sock || nextStone(g) ? '' : '没有魂石';
+  if (g.sock === undefined) return why('noSocket');
+  return g.sock || nextStone(g) ? '' : why('noStone');
 }
 
 /** Turns the socket of the gear in `slot` to the next stone in stock (or empties it). */

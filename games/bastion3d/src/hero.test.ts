@@ -20,12 +20,12 @@ import { zKill, zSpawn } from './zombies.ts';
 test('one hero: a second summon is refused, at this altar or another, until it falls', () => {
   const { altar, hero } = withHero();
   expect(hero.def.hp).toBe(UDEF.hero.hp);
-  expect(command({ t: 'train', id: altar.id, unit: 'hero' })).toBe('英雄只能有一位');
+  expect(command({ t: 'train', id: altar.id, unit: 'hero' })).toBe('heroOne');
   const other = placeBuilding('altar', ...findSpot('altar'), true);
-  expect(command({ t: 'train', id: other.id, unit: 'hero' })).toBe('英雄只能有一位');
+  expect(command({ t: 'train', id: other.id, unit: 'hero' })).toBe('heroOne');
   const barracks = placeBuilding('barracks', ...findSpot('barracks'), true);
-  expect(command({ t: 'train', id: barracks.id, unit: 'hero' })).toBe('无法训练');
-  expect(command({ t: 'train', id: altar.id, unit: 'ranger' })).toBe('无法训练');
+  expect(command({ t: 'train', id: barracks.id, unit: 'hero' })).toBe('cantTrain');
+  expect(command({ t: 'train', id: altar.id, unit: 'ranger' })).toBe('cantTrain');
 });
 
 test('the altar trains one hero per kind; the summon fixes the kind, whose unit gives the base stats', () => {
@@ -82,30 +82,30 @@ test('shopping: near a shop only; items add stats; a full pack refuses; selling 
   command({ t: 'buy', item: 'gloves' });
   expect(hero.def.rate).toBeCloseTo(UDEF.hero.rate * (IDEF.gloves.rate ?? 1));
   for (let k = 2; k < HERO.slots; k++) expect(command({ t: 'buy', item: 'boots' })).toBe('');
-  expect(command({ t: 'buy', item: 'potion' })).toBe('背包已满');
+  expect(command({ t: 'buy', item: 'potion' })).toBe('bagFull');
   const g1 = G.gold;
   expect(command({ t: 'sell', slot: 0 })).toBe('');
   expect(G.gold).toBe(g1 + Math.floor(IDEF.sword.gold * HERO.sell));
   expect(hero.def.dmg).toBe(UDEF.hero.dmg);
   hero.x = shop.x + shop.def.w / 2 + HERO.shopR + 4;
   runSim(0.05);
-  expect(command({ t: 'buy', item: 'potion' })).toBe('英雄需要在商店附近');
-  expect(command({ t: 'sell', slot: 1 })).toBe('英雄需要在商店附近');
+  expect(command({ t: 'buy', item: 'potion' })).toBe('nearShop');
+  expect(command({ t: 'sell', slot: 1 })).toBe('nearShop');
 });
 
 test('a potion heals up to full and is used up; equipment cannot be used; slots can be rearranged', () => {
   const { hero } = withHero();
   command({ t: 'buy', item: 'potion' });
   command({ t: 'buy', item: 'armor' });
-  expect(command({ t: 'use', slot: 0 })).toBe('生命已满');
-  expect(command({ t: 'use', slot: 1 })).toBe('装备携带即生效');
+  expect(command({ t: 'use', slot: 0 })).toBe('hpFull');
+  expect(command({ t: 'use', slot: 1 })).toBe('gearEffect');
   hero.hp = 10;
   expect(command({ t: 'use', slot: 0 })).toBe('');
   expect(hero.hp).toBe(10 + (IDEF.potion.heal ?? 0));
   expect(G.hero.items[0]).toBe(null);
   expect(command({ t: 'moveItem', from: 1, to: 5 })).toBe('');
   expect(G.hero.items[5]).toBe('armor');
-  expect(command({ t: 'moveItem', from: 1, to: 9 })).toBe('没有这一格');
+  expect(command({ t: 'moveItem', from: 1, to: 9 })).toBe('noSlot');
 });
 
 test('a save keeps the hero: kind, level, items and its derived stats', () => {
@@ -142,7 +142,7 @@ test('potions stack: a buy fills a stack before a new slot, even with a full pac
   for (let k = 2; k < HERO.slots; k++) command({ t: 'buy', item: 'boots' });
   expect(command({ t: 'buy', item: 'potion' })).toBe('');
   expect(counts()[1]).toBe(2);
-  expect(command({ t: 'buy', item: 'boots' })).toBe('背包已满');
+  expect(command({ t: 'buy', item: 'boots' })).toBe('bagFull');
   const g = G.gold;
   expect(command({ t: 'sell', slot: 1 })).toBe('');
   expect(G.gold).toBe(g + Math.floor(P.gold * HERO.sell));
@@ -179,9 +179,9 @@ test('drinking takes one of the stack and cools the heal group down; the last on
   expect(counts()[0]).toBe(1);
   expect(G.hero.itemCd.heal).toBe(P.cd);
   hero.hp = 10;
-  expect(command({ t: 'use', slot: 0 })).toBe('物品冷却中');
+  expect(command({ t: 'use', slot: 0 })).toBe('itemCd');
   runSim((P.cd ?? 0) - 0.5);
-  expect(command({ t: 'use', slot: 0 })).toBe('物品冷却中');
+  expect(command({ t: 'use', slot: 0 })).toBe('itemCd');
   runSim(0.6);
   hero.hp = 10;
   expect(command({ t: 'use', slot: 0 })).toBe('');

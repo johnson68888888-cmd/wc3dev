@@ -24,57 +24,57 @@ function refused(c: Cmd): string {
 
 test('build: off the map, on trees, on a building, on a zombie, without money', () => {
   freshGame();
-  expect(refused({ t: 'build', key: 'wall', x: 999, z: 0 })).toBe('超出地图');
+  expect(refused({ t: 'build', key: 'wall', x: 999, z: 0 })).toBe('offMap');
   let tree = 0;
   while (tree < NN && gBlock[tree] !== CELL.tree) tree++;
-  expect(refused({ t: 'build', key: 'wall', x: cellX(tree), z: cellZ(tree) })).toBe('有树木');
-  expect(refused({ t: 'build', key: 'wall', x: 0, z: 0 })).toBe('被占用');
+  expect(refused({ t: 'build', key: 'wall', x: cellX(tree), z: cellZ(tree) })).toBe('tree');
+  expect(refused({ t: 'build', key: 'wall', x: 0, z: 0 })).toBe('occupied');
   const [x, z] = findSpot('house');
   zSpawn(ZTYPE.walker, x, z, false);
   zIndex();
-  expect(refused({ t: 'build', key: 'house', x, z })).toBe('有僵尸');
+  expect(refused({ t: 'build', key: 'house', x, z })).toBe('zombieNear');
   const [tx, tz] = findSpot('tower');
   G.gold = 0;
   G.wood = 0;
-  expect(refused({ t: 'build', key: 'tower', x: tx, z: tz })).toBe('资源不足');
+  expect(refused({ t: 'build', key: 'tower', x: tx, z: tz })).toBe('noRes');
 });
 
 test('demolish, rally, upgrade: only where they apply', () => {
   freshGame();
   const cc = BLD[0].id;
-  expect(refused({ t: 'demolish', id: cc })).toBe('无法拆除');
+  expect(refused({ t: 'demolish', id: cc })).toBe('cantDemolish');
   const tw = placeBuilding('tower', ...findSpot('tower'), true);
-  expect(refused({ t: 'rally', id: tw.id, x: 5, z: 5 })).toBe('无法设置集结点');
+  expect(refused({ t: 'rally', id: tw.id, x: 5, z: 5 })).toBe('cantRally');
   placeBuilding('barracks', ...findSpot('barracks'), true);
   command({ t: 'upgrade', id: tw.id });
   command({ t: 'upgrade', id: tw.id });
-  expect(refused({ t: 'upgrade', id: tw.id })).toBe('无法升级');
+  expect(refused({ t: 'upgrade', id: tw.id })).toBe('cantUpgrade');
   const house = placeBuilding('house', ...findSpot('house'), true);
-  expect(refused({ t: 'upgrade', id: house.id })).toBe('无法升级');
+  expect(refused({ t: 'upgrade', id: house.id })).toBe('cantUpgrade');
   command({ t: 'demolish', id: tw.id });
-  expect(refused({ t: 'demolish', id: tw.id })).toBe('无法拆除');
+  expect(refused({ t: 'demolish', id: tw.id })).toBe('cantDemolish');
 });
 
 test('train: barracks only, queue limit, population cap', () => {
   freshGame();
   const tw = placeBuilding('tower', ...findSpot('tower'), true);
-  expect(refused({ t: 'train', id: tw.id, unit: 'ranger' })).toBe('无法训练');
+  expect(refused({ t: 'train', id: tw.id, unit: 'ranger' })).toBe('cantTrain');
   const br = placeBuilding('barracks', ...findSpot('barracks'), true);
   G.popCap = 99;
   for (let k = 0; k < 6; k++) expect(command({ t: 'train', id: br.id, unit: 'ranger' })).toBe('');
-  expect(refused({ t: 'train', id: br.id, unit: 'ranger' })).toBe('队列已满');
+  expect(refused({ t: 'train', id: br.id, unit: 'ranger' })).toBe('queueFull');
   br.queue.length = 0;
   G.popCap = 4;
-  expect(refused({ t: 'train', id: br.id, unit: 'ranger' })).toBe('人口不足，请建造民居');
+  expect(refused({ t: 'train', id: br.id, unit: 'ranger' })).toBe('popCap');
 });
 
 test('order, repair, call wave: nothing to act on', () => {
   freshGame(true);
-  expect(refused({ t: 'order', kind: 'attack', ids: SOL.map((s) => s.id), x: 5, z: 5 })).toBe('没有士兵');
-  expect(refused({ t: 'repair', ids: [] })).toBe('没有需要修理的建筑');
-  expect(refused({ t: 'repair', ids: [BLD[0].id] })).toBe('无法修理');
+  expect(refused({ t: 'order', kind: 'attack', ids: SOL.map((s) => s.id), x: 5, z: 5 })).toBe('noSoldier');
+  expect(refused({ t: 'repair', ids: [] })).toBe('noRepair');
+  expect(refused({ t: 'repair', ids: [BLD[0].id] })).toBe('cantRepair');
   G.wave = WAVES;
-  expect(refused({ t: 'callWave' })).toBe('没有更多尸潮');
+  expect(refused({ t: 'callWave' })).toBe('noWaves');
 });
 
 test('cancelTrain: refunds the exact cost, pop is freed, the new head starts its clock', () => {
@@ -105,5 +105,5 @@ test('cancelTrain: refunds the exact cost, pop is freed, the new head starts its
   expect(br.queue).toEqual([a]);
   trainStep(0.2);
   expect(br.queue).toEqual([]);
-  expect(refused({ t: 'cancelTrain', id: br.id, index: 0 })).toBe('无法取消');
+  expect(refused({ t: 'cancelTrain', id: br.id, index: 0 })).toBe('cantCancel');
 });

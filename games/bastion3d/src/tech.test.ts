@@ -9,7 +9,7 @@ import { needLine } from './hud/describe.ts';
 import { type Gated, reqMissing } from './tech.ts';
 import { findSpot, freshGame, runSim } from './test-fixtures.ts';
 
-const need = (k: keyof typeof BDEF): string => `需要${BDEF[k].name}`;
+const need = (k: keyof typeof BDEF): string => `needBld:${BDEF[k].name}`;
 
 test('reqMissing: empty without requires, names the first missing building otherwise', () => {
   freshGame();
@@ -64,8 +64,8 @@ test('upgrade: a level whose requirement is missing is refused, then upgrades', 
 
 test('describe: the red requires line shows while missing and disappears once met', () => {
   freshGame();
-  expect(needLine(BDEF.ballista)).toBe(need('barracks'));
-  expect(needLine(UDEF.sniper)).toBe(need('tower'));
+  expect(needLine(BDEF.ballista)).toBe(`需要${BDEF.barracks.name}`);
+  expect(needLine(UDEF.sniper)).toBe(`需要${BDEF.tower.name}`);
   expect(needLine(BDEF.house)).toBe('');
   placeBuilding('barracks', ...findSpot('barracks'), true);
   expect(needLine(BDEF.ballista)).toBe('');

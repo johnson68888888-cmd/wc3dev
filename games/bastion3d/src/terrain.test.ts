@@ -62,11 +62,11 @@ test('water, cliffs and slopes refuse buildings, each with its reason', () => {
   const wall = BDEF.wall;
   const at = (c: number): string => placeCheck(wall, footprint(wall, cellX(c), cellZ(c)), true);
   const first = (pred: (c: number) => boolean): number => cellsOf(pred)[0] ?? -1;
-  expect(at(first((c) => gBlock[c] === CELL.water))).toBe('在水面上');
-  expect(at(first((c) => gBlock[c] === CELL.cliff))).toBe('在悬崖上');
+  expect(at(first((c) => gBlock[c] === CELL.water))).toBe('water');
+  expect(at(first((c) => gBlock[c] === CELL.cliff))).toBe('cliff');
   const ramp = first(isRamp);
   expect(flatCells([ramp])).toBe(false);
-  expect(at(ramp)).toBe('地面不平');
+  expect(at(ramp)).toBe('notFlat');
   expect(at(first((c) => gLevel[c] > 0 && plain(c)))).toBe('');
 });
 

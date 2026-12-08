@@ -38,15 +38,15 @@ test('cursed gear sticks: no sale, drop or salvage; purify at a shop for gold', 
   const g = cursed('thirst');
   G.hero.items[0] = g;
   heroRefresh();
-  expect(command({ t: 'sell', slot: 0 })).toBe('诅咒装备不能出售，需要净化');
-  expect(command({ t: 'dropItem', slot: 0 })).toBe('诅咒装备不能丢下，需要净化');
-  expect(command({ t: 'salvage', slot: 0 })).toBe('诅咒装备不能分解，需要净化');
+  expect(command({ t: 'sell', slot: 0 })).toBe('cursedSell');
+  expect(command({ t: 'dropItem', slot: 0 })).toBe('cursedDrop');
+  expect(command({ t: 'salvage', slot: 0 })).toBe('cursedSalvage');
   const gold = G.gold;
   expect(command({ t: 'purify', slot: 0 })).toBe('');
   expect(G.gold).toBe(gold - CURSED.gold - CURSED.perLv * g.lv);
   expect(g.curse).toBeUndefined();
   expect(g.aff[0].v).toBe(10 * CURSED.keep);
-  expect(command({ t: 'purify', slot: 0 })).toBe('这件物品没有诅咒');
+  expect(command({ t: 'purify', slot: 0 })).toBe('noCurse');
 });
 
 test('thirst blocks the hero heals; bleed drains it down to the floor', () => {
@@ -55,7 +55,7 @@ test('thirst blocks the hero heals; bleed drains it down to the floor', () => {
   G.hero.items[1] = 'potion';
   heroRefresh();
   hero.hp = 50;
-  expect(command({ t: 'use', slot: 1 })).toBe('诅咒：无法治疗');
+  expect(command({ t: 'use', slot: 1 })).toBe('cursedHeal');
   G.hero.items[0] = cursed('bleed');
   heroRefresh();
   hero.hp = hero.def.hp;
