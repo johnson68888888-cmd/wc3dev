@@ -5,8 +5,9 @@ import { BDEF } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { ecoRecalc } from '../game.ts';
 import { G } from '../game-state.ts';
+import { IN, IN_COUNT, RS, RUN, runGain, runReset, runSettle } from '../run-stats.ts';
 import { findSpot, freshGame } from '../test-fixtures.ts';
-import { ACTUAL_SPAN, breakdown, IncomeLog, type IncomeSource, incomeLines } from './income.ts';
+import { ACTUAL_SPAN, breakdown, earnedLines, IncomeLog, type IncomeSource, incomeLines } from './income.ts';
 
 function liveSources(): IncomeSource[] {
   return BLD.filter((b) => b.alive && b.done).map((b) => ({
@@ -61,4 +62,29 @@ test('lines: a row per source, the total, then the actual', () => {
   expect(lines).toHaveLength(3);
   expect(lines[1]).toContain(`+${b.gold}`);
   expect(incomeLines(b, 'gold', { gold: 0, wood: 0, span: 0 })[2]).toContain('统计中');
+});
+
+test('earned rows by source sum to the run goldIn / woodIn through settles', () => {
+  freshGame();
+  runReset();
+  G.gold += 30;
+  runGain(IN.eco, 30, 0);
+  runSettle();
+  G.gold += 50;
+  G.wood += 7;
+  runGain(IN.camp, 50, 0);
+  runSettle();
+  G.gold -= 20;
+  runSettle();
+  G.gold += 5; // a gain nobody named
+  runSettle();
+  const g = RUN.subarray(RS.goldBy, RS.goldBy + IN_COUNT);
+  const w = RUN.subarray(RS.woodBy, RS.woodBy + IN_COUNT);
+  expect(g.reduce((t, v) => t + v, 0)).toBe(RUN[RS.goldIn]);
+  expect(w.reduce((t, v) => t + v, 0)).toBe(RUN[RS.woodIn]);
+  expect([g[IN.eco], g[IN.camp], g[IN.other]]).toEqual([30, 50, 5]);
+  expect(RUN[RS.goldOut]).toBe(20);
+  const lines = earnedLines('gold', g);
+  expect(lines).toHaveLength(4);
+  expect(lines[3]).toContain('85');
 });

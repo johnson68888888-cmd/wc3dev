@@ -9,7 +9,7 @@ import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { lootRoll } from './loot.ts';
-import { gradeOf, RS, RUN, runScore, SRC, setSrc } from './run-stats.ts';
+import { gradeOf, IN, IN_COUNT, RS, RUN, runScore, SRC, setSrc } from './run-stats.ts';
 import { loadGame, saveGame } from './save.ts';
 import { stateHash } from './state-hash.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
@@ -114,4 +114,19 @@ test('score follows the rules and the grade follows the thresholds table', () =>
   }
   expect(gradeOf(100)).toBe(GRADES[0].grade);
   expect(gradeOf(0)).toBe(GRADES[GRADES.length - 1].grade);
+});
+
+test('income by source sums to goldIn / woodIn over a real sim with eco ticks, demolish refund and cancel', () => {
+  freshGame();
+  const [x, z] = findSpot('house');
+  placeBuilding('house', x, z, true);
+  const b = BLD.find((u) => u.alive && u.def.key === 'house');
+  runSim(30);
+  if (b) command({ t: 'demolish', id: b.id });
+  runSim(5);
+  const by = (at: number): number => RUN.subarray(at, at + IN_COUNT).reduce((t, v) => t + v, 0);
+  expect(RUN[RS.goldIn]).toBeGreaterThan(0);
+  expect([by(RS.goldBy), by(RS.woodBy)]).toEqual([RUN[RS.goldIn], RUN[RS.woodIn]]);
+  expect(RUN[RS.goldBy + IN.eco]).toBeGreaterThan(0);
+  expect(RUN[RS.goldBy + IN.refund] + RUN[RS.woodBy + IN.refund]).toBeGreaterThan(0);
 });

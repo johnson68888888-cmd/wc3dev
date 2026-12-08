@@ -43,7 +43,7 @@ import { legacyApply, legacyCheck } from './legacy-gear.ts';
 import { dropApply, dropCheck, pickupApply, pickupCheck } from './pickup.ts';
 import { why } from './reason.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
-import { runSettle } from './run-stats.ts';
+import { IN, runGain, runSettle } from './run-stats.ts';
 import { buildCheck } from './tech.ts';
 import { trainApply, trainCancel, trainCancelCheck, trainCheck } from './train.ts';
 import { uAttack, uHalt, uOrder } from './unit-orders.ts';
@@ -122,8 +122,11 @@ const TABLE: CommandTable<World, Cmd> = {
       const b = BLD[c.id];
       const refund = investedCost(b);
       const rate = b.done ? BLD_RULES.refund : BLD_RULES.cancelRefund;
-      w.gold += Math.floor(refund.gold * rate);
-      w.wood += Math.floor(refund.wood * rate);
+      const rg = Math.floor(refund.gold * rate);
+      const rw = Math.floor(refund.wood * rate);
+      w.gold += rg;
+      w.wood += rw;
+      runGain(IN.refund, rg, rw);
       bDestroy(b, true);
       EV.emit(E.demolished, b.x, 0, b.z, 0, b.id);
     },

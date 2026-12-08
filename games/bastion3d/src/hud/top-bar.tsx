@@ -5,7 +5,7 @@ import { ECO_TICK, WAVE_DEF, WAVES } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
 import { GAME_SPEEDS } from '../data/settings.ts';
 import { G } from '../game-state.ts';
-import { RS, RUN } from '../run-stats.ts';
+import { IN_COUNT, RS, RUN } from '../run-stats.ts';
 import { Snd } from '../sound.ts';
 import { popUsed } from '../units.ts';
 import { ZS } from '../zombies.ts';
@@ -15,7 +15,7 @@ import { mmss } from './format.ts';
 import { openGameMenu } from './game-menu.tsx';
 import { hotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
-import { breakdown, IncomeLog, incomeLines } from './income.ts';
+import { breakdown, earnedLines, IncomeLog, incomeLines } from './income.ts';
 import { MsgLogButton } from './msg-log.tsx';
 import { Settings } from './settings.tsx';
 import { pressed, SESSION, tick } from './state.ts';
@@ -36,7 +36,11 @@ function incomeTip(res: 'gold' | 'wood'): string[] {
     gold: b.def.ig || 0,
     wood: (b.def.iw || 0) + (b.def.key === 'saw' ? b.woodRate : 0),
   }));
-  return incomeLines(breakdown(sources, ECO_TICK), res, incomeLog.last());
+  const at = res === 'gold' ? RS.goldBy : RS.woodBy;
+  return [
+    ...incomeLines(breakdown(sources, ECO_TICK), res, incomeLog.last()),
+    ...earnedLines(res, RUN.subarray(at, at + IN_COUNT)),
+  ];
 }
 
 /** Label, value and alarm state of the wave plaque. */
