@@ -107,6 +107,13 @@ export interface Tree {
 /** Forest layout of the map (map-gen.ts); the view instances meshes from it. */
 export const trees: Tree[] = [];
 
+/** Drops the trees standing on the felled cells, in place and keeping the order of the rest. */
+export function dropTrees(felled: ReadonlySet<number>): void {
+  let n = 0;
+  for (let i = 0; i < trees.length; i++) if (!felled.has(trees[i].c)) trees[n++] = trees[i];
+  trees.length = n;
+}
+
 /** Same spec as the map on the grid now? */
 export const isMap = (m: MapSpec): boolean => (Object.keys(MAP) as (keyof MapSpec)[]).every((k) => m[k] === MAP[k]);
 

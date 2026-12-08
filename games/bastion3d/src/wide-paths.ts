@@ -4,7 +4,7 @@ import { createBucketQueue } from '@wc3dev/core';
 import { DIRS4, each4, labelPatches, someAround } from '@wc3dev/rts/sim';
 import { WAVE_DEF } from './data/game.ts';
 import { FOREST, WIDE } from './data/map.ts';
-import { CELL, cellIdx, cellX, cellZ, gBlock, gWide, HALF, N, NN, trees } from './grid.ts';
+import { CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gWide, HALF, N, NN } from './grid.ts';
 
 /** Cell c and its 8 neighbours lie on the map and none is water or a cliff (trees can be felled). */
 function clearable(c: number): boolean {
@@ -70,7 +70,7 @@ function search(group: Int32Array): { from: Int32Array; firsts: number[] } {
       q.push(0, c);
     }
   const firsts: number[] = [];
-  const seen = new Set<number>();
+  const seen = new Uint8Array(4 + NN);
   let at = 0;
   const step = (o: number): void => {
     if (!clearable(o)) return;
@@ -84,8 +84,8 @@ function search(group: Int32Array): { from: Int32Array; firsts: number[] } {
     at = q.pop();
     if (q.topKey > dist[at]) continue;
     const g = group[at];
-    if (g >= 0 && !seen.has(g)) {
-      seen.add(g);
+    if (g >= 0 && !seen[g]) {
+      seen[g] = 1;
       firsts.push(at);
     }
     each4(N, at, step);
@@ -106,6 +106,6 @@ export function openWidePaths(): void {
     return false;
   };
   for (const end of firsts) for (let c = end; c >= 0; c = from[c]) someAround(N, c, fell);
-  if (felled.size) trees.splice(0, trees.length, ...trees.filter((t) => !felled.has(t.c)));
+  if (felled.size) dropTrees(felled);
   markWide();
 }
