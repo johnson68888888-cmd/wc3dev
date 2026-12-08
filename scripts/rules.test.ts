@@ -1,8 +1,8 @@
-// Code rules from CLAUDE.md that a text scan can check: package layering, no HTML strings, TSL only (three as
-// three/webgpu), input in one place, every e2e spec in a CI group, no commented-out code, no bare state codes, a sim
-// bench per game, window written only for `__` debug handles, no clock or Math.random in sim code, view code writes no
-// sim state, exported functions declare their return type, exported names are unique per game and across packages,
-// a game's repeated colours are palette variables.
+// Code rules from CLAUDE.md and docs/rules that a text scan can check: package layering, no HTML strings, TSL only
+// (three as three/webgpu), input in one place, every e2e spec in a CI group, no commented-out code, no bare state
+// codes, a sim bench per game, window written only for `__` debug handles, no clock or Math.random in sim code, view
+// code writes no sim state, exported functions declare their return type, exported names are unique per game and
+// across packages, a game's repeated colours are palette variables.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';

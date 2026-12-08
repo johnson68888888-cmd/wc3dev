@@ -1,0 +1,14 @@
+# Testing and delivery rules
+
+Read before writing tests or changing what a game builds.
+
+- One Vitest test per gameplay rule, next to the code (`*.test.ts`): drive the sim with commands and assert state,
+  never touch rendering; expected values come from the data tables, never hard-coded numbers (balancing never edits
+  tests).
+- Replay test (same seed + same commands → same state hash), save/load test, restart-without-leaks test.
+- Playwright: smoke (load, start a game, no console errors), pointer and touch interaction, key screenshots;
+  performance tests carry the `@perf` tag and run only on machines with a GPU.
+- Cloud environments have no GPU: run only logic tests and smoke tests.
+- `npm run build` outputs one single-file `dist/<game>.html` per game, which opens directly or publishes as a Claude
+  Artifact.
+- One commit does one thing; its message says what changed and why (later sessions learn the history from `git log`).

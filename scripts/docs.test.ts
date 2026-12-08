@@ -1,5 +1,5 @@
-// Repository rules from CLAUDE.md: purpose line atop every source file, CODEMAP lists them all, short package READMEs,
-// docs name only files that exist, the stack table's versions are the installed ones,
+// Repository rules from CLAUDE.md and docs/rules: purpose line atop every source file, CODEMAP lists them all,
+// short package READMEs, docs name only files that exist, the stack table's versions are the installed ones,
 // performance.md budgets are the e2e and bench constants, source and Markdown lines fit in 120 characters, CLAUDE.md
 // names every package and game, README every package and npm script.
 import { execFileSync } from 'node:child_process';
@@ -112,7 +112,7 @@ test('the budgets in performance.md are the ones the tests enforce', () => {
 
 test('CLAUDE.md names every package and game; README every package and npm script', () => {
   const claude = readFileSync('CLAUDE.md', 'utf8');
-  const map = claude.slice(claude.indexOf('## 3.'), claude.indexOf('## 4.'));
+  const map = claude.slice(claude.indexOf('## 3.'));
   const readme = readFileSync('README.md', 'utf8');
   const dirs = ['packages', 'games'].flatMap((root) =>
     readdirSync(root, { withFileTypes: true })

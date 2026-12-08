@@ -5,3 +5,7 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 dist/
+
+# cards skill: runtime state and per-machine config stay local
+/cards/
+.claude/cards/local.json*

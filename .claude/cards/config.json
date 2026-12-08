@@ -1,0 +1,98 @@
+{
+  "name": "wc3dev",
+  "resources": [
+    "main-checkout"
+  ],
+  "shared": [],
+  "merge_reserve": "",
+  "path_prepend": [],
+  "env": {},
+  "repos": [
+    {
+      "dir": ".",
+      "base": "main",
+      "wt": "../wc3dev-wt",
+      "push": "origin",
+      "bootstrap": "/home/dev/project/wc3dev/.claude/cards/scripts/wt-bootstrap.sh"
+    }
+  ],
+  "repos_why": "Absolute bootstrap path: worktrees branched before .claude/cards was tracked lack the script; only linux4 claims cards.",
+  "retro_hour": 8,
+  "port": 8769,
+  "port_why": "8766 gocdn / 8768 gomon on other machines; 8769 unique so /p/<name>/ never collides. cardsd binds 127.0.0.1; LAN access via user unit wc3dev-board-lan.socket (systemd-socket-proxyd).",
+  "pool": {
+    "prefix": "W-",
+    "width": 3
+  },
+  "global_max_parallel": 3,
+  "global_max_parallel_why": "12-08 3→5 by user, 5→4→3 by scheduler after vitest timeouts under load; back to 5 once W-027 (gates on linux5/6) merges and gates stay green. Claude accounts are shared with gocdn/gomon; start low, raise when quota allows.",
+  "quick_check": "npm run check",
+  "submit_checks": [
+    "cd {wt} && npm run check"
+  ],
+  "submit_checks_why": "Project gate per CONTRIBUTING.md: npm run check (biome + tsc + vitest, ~40s; submit_checks time out at 2 min).",
+  "card_check_crit": "npm run check 退出码 0,末行 check ok:",
+  "suites": [
+    {
+      "name": "check",
+      "paths": [
+        "**"
+      ],
+      "cmd": "npm ci --prefer-offline --no-audit --no-fund >/dev/null && npm run check",
+      "marker": "check ok:"
+    }
+  ],
+  "suites_why": "Post-merge gate on main checkout = same npm run check; npm ci reads only the shared ~/.npm cache (--prefer-offline), no per-batch download.",
+  "overlap_ignore": [
+    "docs/CODEMAP.md"
+  ],
+  "rules": [
+    {
+      "paths": [
+        "packages/render/**",
+        "packages/figure/**",
+        "packages/procgeo/**",
+        "packages/brute/**",
+        "games/*/src/**/*view*",
+        "games/*/src/**/*present*",
+        "games/*/src/**/*fx*",
+        "games/*/src/**/*scene*"
+      ],
+      "file": "../../docs/rules/performance.md"
+    },
+    {
+      "paths": [
+        "packages/core/**",
+        "packages/rts/**",
+        "games/*/src/sim/**",
+        "games/*/src/**/*save*"
+      ],
+      "file": "../../docs/rules/architecture.md"
+    },
+    {
+      "paths": [
+        "packages/**",
+        "games/**",
+        "scripts/**",
+        "*.ts",
+        "*.md",
+        "docs/**"
+      ],
+      "file": "../../docs/rules/ai-writing.md"
+    },
+    {
+      "paths": [
+        "**/*.test.ts",
+        "**/*.bench.ts",
+        "**/e2e/**",
+        "e2e-utils.ts",
+        "playwright.config.ts",
+        "vitest.config.ts",
+        "vitest.bench.config.ts",
+        "games/*/vite.config.ts"
+      ],
+      "file": "../../docs/rules/testing.md"
+    }
+  ],
+  "rules_why": "Repo docs/rules/*.md spliced by changed path, so CLAUDE.md stays at always-needed rules (fixed-read budget)."
+}
