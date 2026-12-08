@@ -58,7 +58,8 @@ export function clickClears(add: boolean, zombieHit: boolean): boolean {
 }
 
 /** Box select result: the soldiers hit, or the buildings when none (WC3 order); `add` keeps the old selection only
- *  when the new things are of the same sort. */
+ *  when the new things are of the same sort;
+ *  a shift box that hits nothing leaves the selection untouched. */
 export function boxSelect<U, B>(
   sel: PickSel<U, B>,
   units: readonly U[],
@@ -67,6 +68,7 @@ export function boxSelect<U, B>(
   clear: () => void,
 ): void {
   const bs = units.length || (add && sel.units.size) ? [] : buildingsIn();
+  if (add && !units.length && !bs.length) return;
   const set: Set<unknown> = units.length ? sel.units : sel.bs;
   if (!add || sel.z || !set.size) clear();
   for (const u of units) sel.units.add(u);

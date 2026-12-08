@@ -108,6 +108,14 @@ describe('box selection', () => {
     expect([...s.bs]).toEqual(['b0', 'b1']);
   });
 
+  it('a shift box that hits nothing keeps the soldier selection', () => {
+    const s = mk();
+    s.units.add('u0');
+    boxSelect(s, [], () => ['b1'], true, clear(s));
+    boxSelect(s, [], () => [], true, clear(s));
+    expect([[...s.units], [...s.bs]]).toEqual([['u0'], []]);
+  });
+
   it('a plain box over nothing clears the selection', () => {
     const s = mk();
     s.units.add('u0');
