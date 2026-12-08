@@ -18,12 +18,13 @@ import { ARMOR_K } from './data/units.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G, heroXp, ruleOn } from './game-state.ts';
-import { cellX, cellZ, N } from './grid.ts';
+import { blockedCell, cellX, cellZ, HALF, N } from './grid.ts';
 import type { ZombieId } from './ids.ts';
 import { lootRoll } from './loot.ts';
 import { eliteDied, guardDied } from './rewards.ts';
 import { runDealt, runKill } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
+import { knockShove, SHOVE } from './zombie-knock.ts';
 
 export const MAXZ = 4200;
 /** Zombie type index into ZT (ZTYPE). */
@@ -252,9 +253,18 @@ function areaVisit(i: number, d2: number): void {
   if (Math.sqrt(d2) - ZT[Z.type[i]].rad > area.r) return;
   zDamage(i, area.dmg, area.atk);
   area.k++;
+  if (Z.state[i] === ZSTATE.dying) return;
+  if (!knockShove(Z.x[i] - area.x, Z.z[i] - area.z, Math.sqrt(d2), area.r, ZT[Z.type[i]].rad)) return;
+  const nx = Z.x[i] + SHOVE.x;
+  const nz = Z.z[i] + SHOVE.z;
+  if (blockedCell(Math.floor(nx + HALF), Math.floor(nz + HALF))) return;
+  Z.x[i] = nx;
+  Z.z[i] = nz;
 }
 /** Damages every living zombie whose body is within r of (x, z) by an atk hit; returns how many were hit. */
 export function zDamageArea(x: number, z: number, r: number, dmg: number, atk: AtkType): number {
+  area.x = x;
+  area.z = z;
   area.r = r;
   area.dmg = dmg;
   area.atk = atk;
