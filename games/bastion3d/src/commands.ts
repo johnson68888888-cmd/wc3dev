@@ -30,6 +30,7 @@ import type { Gear } from './gear.ts';
 import {
   buyApply,
   buyCheck,
+  heroUnit,
   moveItem,
   purifyApply,
   purifyCheck,
@@ -41,6 +42,7 @@ import {
 } from './hero.ts';
 import { autocastApply, autocastCheck } from './hero-autocast.ts';
 import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck } from './hero-skills.ts';
+import { sortBag } from './hero-sort.ts';
 import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
 import { legacyApply, legacyCheck } from './legacy-gear.ts';
 import { dropApply, dropCheck, pickupApply, pickupCheck } from './pickup.ts';
@@ -77,6 +79,7 @@ export type Cmd =
   | { t: 'sell'; slot: number }
   | { t: 'use'; slot: number }
   | { t: 'moveItem'; from: number; to: number }
+  | { t: 'sortBag' }
   /** the hero puts dropped gear down where it stands */
   | { t: 'dropItem'; slot: number }
   /** the hero walks to an item on the ground and takes it */
@@ -200,6 +203,10 @@ const TABLE: CommandTable<World, Cmd> = {
   moveItem: {
     validate: (_w, c) => (slotOk(c.from) && slotOk(c.to) && c.from !== c.to ? null : why('noSlot')),
     apply: (_w, c) => moveItem(c.from, c.to),
+  },
+  sortBag: {
+    validate: () => (heroUnit() ? null : why('noHero')),
+    apply: () => sortBag(G.hero.items, G.hero.counts),
   },
   dropItem: {
     validate: (_w, c) => (slotOk(c.slot) ? dropCheck(c.slot) || null : why('noSlot')),
