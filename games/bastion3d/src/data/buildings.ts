@@ -19,6 +19,8 @@ export interface WeaponStats {
 }
 export interface BuildingDef extends Cost, WeaponStats {
   key: BuildingKey;
+  /** BuildingKeys that must stand finished to build this (tech.ts; strings: BuildingKey derives from TABLE) */
+  requires?: readonly string[];
   name: string;
   /** footprint size in cells */
   w: number;
@@ -42,6 +44,8 @@ export interface BuildingDef extends Cost, WeaponStats {
   note?: string;
 }
 export interface LevelDef extends Cost, WeaponStats {
+  /** finished buildings that must stand to upgrade to this level */
+  requires?: readonly string[];
   hp: number;
   /** model key of this level */
   model: string;
@@ -132,6 +136,7 @@ const TABLE = {
     bt: 12,
     terr: 5,
     h: 3.5,
+    requires: ['barracks'],
     range: 19,
     dmg: 32,
     atkType: 'siege',
@@ -193,7 +198,7 @@ export const BUILD_ORDER = [
 export const UPG: Partial<Record<BuildingKey, readonly LevelDef[]>> = {
   tower: [
     { gold: 70, wood: 40, hp: 650, range: 17, dmg: 20, rate: 0.62, model: 'tower2' },
-    { gold: 120, wood: 60, hp: 850, range: 19, dmg: 26, rate: 0.5, multi: 2, model: 'tower3' },
+    { gold: 120, wood: 60, requires: ['barracks'], hp: 850, range: 19, dmg: 26, rate: 0.5, multi: 2, model: 'tower3' },
   ],
   ballista: [{ gold: 160, wood: 80, hp: 900, range: 21, dmg: 50, rate: 1.8, splash: 3.3, model: 'ballista2' }],
 };

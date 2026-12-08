@@ -63,6 +63,15 @@ test('DESIGN.md economy table matches BDEF', () => {
   expect(row(table('经济'), BDEF.house.name)[4]).toContain(`涌出 ${BLD_RULES.houseZombies} 只行尸`);
 });
 
+test('DESIGN.md tech requirements match the requires fields', () => {
+  const need = (k: keyof typeof BDEF): string => BDEF[k].name;
+  expect(BDEF.ballista.requires).toEqual(['barracks']);
+  expect(UDEF.sniper.requires).toEqual(['tower']);
+  expect(UPG.tower?.[1]?.requires).toEqual(['barracks']);
+  const [bal, sn, tw] = [BDEF.ballista.name, UDEF.sniper.name, BDEF.tower.name];
+  expect(md).toContain(`${bal}需要${need('barracks')}，${sn}需要${need('tower')}，${tw}升 3 级需要${need('barracks')}`);
+});
+
 test('DESIGN.md upgrade table and repair rules match UPG / BLD_RULES', () => {
   const rows = table('升级与修理');
   for (const [key, levels] of Object.entries(UPG)) {

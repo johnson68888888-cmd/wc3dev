@@ -1,6 +1,6 @@
 // A scripted player for balance runs: builds by a fixed plan, trains, repairs, levels and casts with the hero.
 import { TAU } from '@wc3dev/core';
-import { BLD, type Building, footprint, placeCheck, sawPreview } from './buildings.ts';
+import { BLD, type Building, footprint, sawPreview } from './buildings.ts';
 import { command } from './commands.ts';
 import { BOT, BOT_PLAN } from './data/autoplay.ts';
 import { BDEF, type BuildingKey, UPG } from './data/buildings.ts';
@@ -12,6 +12,7 @@ import { G, heroKindDef } from './game-state.ts';
 import { heroUnit } from './hero.ts';
 import { skillPoints } from './hero-skills.ts';
 import type { SoldierId } from './ids.ts';
+import { buildCheck } from './tech.ts';
 import { popUsed, SOL, type Soldier } from './units.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
@@ -29,7 +30,7 @@ function spot(key: BuildingKey, rMin: number, rMax: number): [number, number] | 
   for (let r = rMin; r <= rMax; r += 1)
     for (let a = 0; a < TAU; a += 0.2) {
       const fp = footprint(def, Math.cos(a) * r, Math.sin(a) * r);
-      if (placeCheck(def, fp)) continue;
+      if (buildCheck(def, fp)) continue;
       const v = spotValue(key, fp.cx, fp.cz, r, towers);
       if (v > bestV) [best, bestV] = [[fp.cx, fp.cz], v];
     }

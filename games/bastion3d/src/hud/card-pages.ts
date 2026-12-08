@@ -25,7 +25,7 @@ import {
   upgradeSelected,
 } from './actions.ts';
 import type { CardCmd, CardPage } from './card-cmd.ts';
-import { buildingInfo, ORDER_TIP, trainTip } from './describe.ts';
+import { buildingInfo, needLine, ORDER_TIP, trainTip } from './describe.ts';
 import { shopTip } from './gear-text.ts';
 import { selHero, toggleLearnMenu } from './hero-actions.ts';
 import { craftCmd, devourCmd, heroCmds, learnCmds } from './hero-card.ts';
@@ -59,7 +59,19 @@ function buildPage(): CardPage {
     const d = BDEF[k];
     const tip = buildingInfo(d);
     const run = (): void => startPlace(k);
-    return { act: 'place', icon: k, name: d.name, key: buildKey(k), tip, run, cost: d, poor: !canAfford(d) };
+    const need = needLine(d);
+    return {
+      act: 'place',
+      icon: k,
+      name: d.name,
+      key: buildKey(k),
+      tip,
+      run,
+      cost: d,
+      poor: !canAfford(d),
+      need,
+      disabled: !!need,
+    };
   });
   for (const c of cmds) c.on = place.key === c.icon;
   return page(cmds, BACK);
@@ -107,9 +119,10 @@ function trainCmds(b: Building, n: number): CardCmd[] {
       const name = d.hero && heroFallen() ? `复活${d.name}` : d.name;
       // the head of the queue shows its training progress
       const sweep = b.queue[0] === k ? { left: d.bt - b.qt, total: d.bt } : undefined;
-      return { act: 'train', icon: k, name, key: trainKey(i), tip: trainTip(d) + many, run, cost, data, sweep };
+      const need = needLine(d);
+      return { act: 'train', icon: k, name, key: trainKey(i), tip: trainTip(d) + many, run, cost, data, sweep, need };
     })
-    .map((c) => ({ ...c, disabled: !!c.cost && short(c.cost) }));
+    .map((c) => ({ ...c, disabled: !!c.need || (!!c.cost && short(c.cost)) }));
 }
 
 /** The shop's card: one button per item; it says why the hero can't buy it now. */
@@ -171,7 +184,8 @@ function buildingPage(b: Building): CardPage {
     tip: `${up.label}：${up.tip}${up.run ? '（价格按段计）' : ''}${many}`,
     run: upgradeSelected,
     cost: up,
-    disabled: short(up),
+    need: up.need,
+    disabled: !!up.need || short(up),
   };
   const demolish: CardCmd | false = b.def.key !== 'cc' && {
     act: b.done ? 'demolish' : 'cancelbuild',

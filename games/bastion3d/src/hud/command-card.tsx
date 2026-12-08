@@ -22,6 +22,7 @@ function cmdTip(c: CardCmd, e: PointerEvent): void {
       <b>{c.name}</b>
       {c.key && <span class="hk">（{c.key}）</span>}
       {c.cost && <div class="cost">{costText(c.cost, true)}</div>}
+      {c.need && <div class="need">{c.need}</div>}
       {c.tip && <div>{c.tip}</div>}
     </>
   );

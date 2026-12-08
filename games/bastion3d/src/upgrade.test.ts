@@ -32,6 +32,7 @@ test('tower: an upgrade keeps the damage fraction', () => {
 test('tower: level 3 hits two targets and is the max level', () => {
   freshGame();
   const tw = placeBuilding('tower', ...freeNearFp('tower', 6, -6), true);
+  placeBuilding('barracks', ...freeNearFp('barracks', -8, 6), true);
   command({ t: 'upgrade', id: tw.id });
   expect(command({ t: 'upgrade', id: tw.id })).toBe('');
   expect([tw.lv, tw.st.multi]).toEqual([3, L3.multi]);
@@ -47,6 +48,7 @@ test('tower: level 3 hits two targets and is the max level', () => {
 test('demolish: refunds a share of build plus upgrade cost', () => {
   freshGame();
   const tw = placeBuilding('tower', ...freeNearFp('tower', 6, -6), true);
+  placeBuilding('barracks', ...freeNearFp('barracks', -8, 6), true);
   command({ t: 'upgrade', id: tw.id });
   command({ t: 'upgrade', id: tw.id });
   G.gold = 5000;

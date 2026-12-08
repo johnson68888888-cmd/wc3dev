@@ -7,6 +7,7 @@ import { BDEF, type BuildingKey, UPG, WALL_UP, type WeaponStats } from './data/b
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { FLOW, gBld, inMap, LAYOUT, N } from './grid.ts';
+import { reqMissing } from './tech.ts';
 
 export function maxLevel(key: BuildingKey): number {
   return 1 + (UPG[key]?.length ?? 0);
@@ -30,6 +31,8 @@ export interface UpgradeInfo {
   wood: number;
   label: string;
   tip: string;
+  /** why the upgrade is locked ('需要<建筑名>'), or '' */
+  need: string;
   /** palisade segments to convert; null for a level upgrade */
   run: Building[] | null;
 }
@@ -43,6 +46,7 @@ export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
       run,
       gold: WALL_UP.gold,
       wood: WALL_UP.wood,
+      need: '',
       label: `升级为石墙（${n} 段）`,
       tip: `相连的 ${n} 段木栅栏升级为石墙，每段 ${costText(WALL_UP, true)}；血量 ${BDEF.wall.hp} → ${BDEF.swall.hp}`,
     };
@@ -55,6 +59,7 @@ export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
     run: null,
     gold: nx.gold,
     wood: nx.wood,
+    need: reqMissing(nx),
     label: `升到 ${b.lv + 1} 级`,
     tip: `${b.def.name} ${b.lv + 1} 级：${statLine(levelStats(key, b.lv + 1))}，血量 ${nx.hp}`,
   };
@@ -64,6 +69,7 @@ export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
 export function upgradeCheck(b: Building | undefined): string {
   const u = upgradeInfo(b);
   if (!u) return '无法升级';
+  if (u.need) return u.need;
   if (G.gold < u.gold || G.wood < u.wood) return '资源不足';
   return '';
 }

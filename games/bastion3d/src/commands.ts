@@ -3,7 +3,7 @@
 import { type CommandTable, createCommands } from '@wc3dev/core';
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
 import { craftApply, craftCheck } from './artifact.ts';
-import { BLD, type Building, bDestroy, footprint, placeBuilding, placeCheck } from './buildings.ts';
+import { BLD, type Building, bDestroy, footprint, placeBuilding } from './buildings.ts';
 import { BDEF, BLD_RULES, type BuildingKey } from './data/buildings.ts';
 import { WAVES } from './data/game.ts';
 import type { ItemKey } from './data/items.ts';
@@ -41,6 +41,7 @@ import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
 import { legacyApply, legacyCheck } from './legacy-gear.ts';
 import { dropApply, dropCheck, pickupApply, pickupCheck } from './pickup.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
+import { buildCheck } from './tech.ts';
 import { trainApply, trainCancel, trainCancelCheck, trainCheck } from './train.ts';
 import { SOL, uAttack, uHalt, uOrder } from './units.ts';
 import { upgradeApply, upgradeCheck } from './upgrade.ts';
@@ -99,7 +100,7 @@ const zombieLive = (id: ZombieId): boolean => {
 
 const TABLE: CommandTable<World, Cmd> = {
   build: {
-    validate: (_w, c) => placeCheck(BDEF[c.key], footprint(BDEF[c.key], c.x, c.z)) || null,
+    validate: (_w, c) => buildCheck(BDEF[c.key], footprint(BDEF[c.key], c.x, c.z)) || null,
     apply: (w, c) => {
       const def = BDEF[c.key];
       const fp = footprint(def, c.x, c.z);

@@ -8,6 +8,8 @@ export interface UnitDef {
   gold: number;
   wood: number;
   pop: number;
+  /** BuildingKeys of finished buildings that must stand to train it (tech.ts) */
+  requires?: readonly string[];
   hp: number;
   range: number;
   dmg: number;
@@ -59,6 +61,7 @@ const TABLE = {
     gold: 80,
     wood: 20,
     pop: 2,
+    requires: ['tower'],
     hp: 90,
     range: 20,
     dmg: 45,
