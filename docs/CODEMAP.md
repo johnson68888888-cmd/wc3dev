@@ -27,6 +27,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `scripts/new-game.ts` `npm run new-game <name>`: copies games/_template, lists it in CODEMAP, CLAUDE.md and CI.
 - `scripts/new-game.test.ts` Vitest: the copy leaves no `_template` behind, skips node_modules, is listed in CODEMAP and CLAUDE.md and gets a CI e2e group.
 - `scripts/gate/remote.sh` `bash scripts/gate/remote.sh <cmd>`: with GATE_REMOTE set, runs the command on the idlest executor inside the gate image (sync, slots, fallback); unset = local.
+- `scripts/gate/e2e-shards.sh` `bash scripts/gate/e2e-shards.sh [pw args]`: one Playwright shard per idle executor via remote.sh, blob reports merged into one report and one rc.
 - `scripts/gate/linux.Dockerfile` gate image wc3dev-gate:<hash>: Node, git, Playwright chromium, mesa Vulkan; every download via the LAN hub.
 - `scripts/gate/remote-sched-selftest.sh` remote.sh scheduling selftest with fake executors (slots, pick, pins, --idle); last line REMOTE_SCHED_OK.
 - `scripts/gate/remote-selftest.sh` remote.sh live selftest against two real executors; last line REMOTE_SELFTEST_OK.
