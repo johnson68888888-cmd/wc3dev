@@ -18,6 +18,9 @@ export const GROUND_TICKS = Math.max(1, Math.round(FIRE.ground / FIRE.tick));
 let fresh = new Uint8Array(0);
 let lit = new Int32Array(0);
 let out = new Int32Array(0);
+/** gFire read four cells at a time, to skip empty words; recreated when gFire is reallocated. Every map size has
+ *  NN % 4 === 0 (tested), so no tail cells are left over. */
+let words = new Uint32Array(0);
 
 /** Burning ground: every free cell whose centre lies in a patch that is still burning keeps burning. */
 function seedGround(): void {
@@ -79,6 +82,27 @@ function spreadFrom(c: number, odds: number, ticks: number, n: number): number {
   return lit1;
 }
 
+/** Cells lit / burnt out by the last scan. */
+let scanLit = 0;
+let scanOut = 0;
+
+/** Visits the burning cells in index order, skipping 4-cell words that are all zero. Cells lit during the scan are
+ *  `fresh` and skipped, so a word read as zero never needs a revisit. */
+function scanBurning(odds: number, ticks: number): void {
+  let nLit = 0;
+  let nOut = 0;
+  for (let w = 0; w < words.length; w++) {
+    if (words[w] === 0) continue;
+    for (let c = w << 2; c < (w << 2) + 4; c++) {
+      if (gFire[c] === 0 || fresh[c] === 1) continue;
+      nLit = spreadFrom(c, odds, ticks, nLit);
+      if (--gFire[c] === 0 && gBlock[c] === TREE) out[nOut++] = c;
+    }
+  }
+  scanLit = nLit;
+  scanOut = nOut;
+}
+
 /** One fire tick: seed the ground, let each burning cell try its standing neighbours, count timers down, fell. */
 function fireTick(): void {
   if (fresh.length < NN) {
@@ -90,15 +114,10 @@ function fireTick(): void {
   const W = WEATHER_SIM[G.map.weather];
   const odds = FIRE.spread * FIRE.tick * W.fireSpread;
   const ticks = burnTicks();
-  let nLit = 0;
-  let nOut = 0;
-  for (let c = 0; c < NN; c++) {
-    if (gFire[c] === 0 || fresh[c] === 1) continue;
-    nLit = spreadFrom(c, odds, ticks, nLit);
-    if (--gFire[c] === 0 && gBlock[c] === TREE) out[nOut++] = c;
-  }
-  for (let i = 0; i < nLit; i++) fresh[lit[i]] = 0;
-  for (let i = 0; i < nOut; i++) fellTree(out[i], (out[i] * 2.399963) % (Math.PI * 2));
+  if (words.buffer !== gFire.buffer) words = new Uint32Array(gFire.buffer, 0, NN >> 2);
+  scanBurning(odds, ticks);
+  for (let i = 0; i < scanLit; i++) fresh[lit[i]] = 0;
+  for (let i = 0; i < scanOut; i++) fellTree(out[i], (out[i] * 2.399963) % (Math.PI * 2));
 }
 
 /** Whether this step crosses a multiple of FIRE.tick. */

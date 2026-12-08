@@ -3,6 +3,7 @@
 import { beforeEach, expect, test } from 'vitest';
 import { FIRE } from './data/fire.ts';
 import { LEGEND } from './data/legend.ts';
+import { MAP_SIZES } from './data/map.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
@@ -127,4 +128,46 @@ test('save and hash carry the fire; a loaded game continues the same', () => {
   expect(stateHash()).toBe(hash);
   burnFor(10);
   expect(stateHash()).toBe(after);
+});
+
+/** Burning cells at word edges, row ends and the map's last cells, each in a patch of trees; digest of the outcome. */
+function edgeScenario(burning: number[]): string {
+  freshGame(true);
+  EV.clear();
+  trees.length = 0;
+  for (const b of burning) {
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const c = b + dz * N + dx;
+        if (c >= 0 && c < NN && Math.abs((c % N) - (b % N)) <= 2) gBlock[c] = CELL.tree;
+      }
+    }
+    gFire[b] = 40;
+  }
+  const r = burnFor(8);
+  const order = (a: number[]): number => a.reduce((h, c) => (Math.imul(h, 31) + c) >>> 0, 7);
+  return `${r.ignited.length}/${r.felled.length}/${order(r.ignited)}/${order(r.felled)}/${stateHash()}`;
+}
+
+test('every map size has a cell count divisible by 4 (fire scan reads gFire as 32-bit words)', () => {
+  for (const n of Object.values(MAP_SIZES)) expect((n * n) % 4).toBe(0);
+});
+
+/** Outcomes of the plain per-cell scan (before the word skip), same seed. */
+const GOLD = [
+  '0/0/7/7/f0b4bebc',
+  '18/1/2057615554/18558/8460903e',
+  '18/0/1420554590/7/02020704',
+  '9/0/3871380541/7/4269ae8a',
+];
+
+test('burning cells at word edges, row ends and the last cells spread and fell as the plain scan did', () => {
+  const mid = (N >> 1) * N + (N >> 1);
+  const cases: [string, number[]][] = [
+    ['empty', []],
+    ['word edges', [mid - (mid % 4), mid - (mid % 4) + 3, mid - (mid % 4) + 4]],
+    ['row ends', [N * 5 - 1, N * 6, 2 * N + 3]],
+    ['first and last cells', [0, 1, NN - 2, NN - 1]],
+  ];
+  for (const [i, [name, cells]] of cases.entries()) expect(`${name}:${edgeScenario(cells)}`).toBe(`${name}:${GOLD[i]}`);
 });
