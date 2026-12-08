@@ -1,4 +1,5 @@
-// Playwright: the altar summons one hero; the shop beside it sells items; the inventory uses, sells and moves them.
+// Playwright: the altar summons one hero; the shop beside it sells items; the inventory uses, sells and moves them;
+// the forge on the learn page salvages and upgrades gear.
 import { expect, type Page, test } from '@playwright/test';
 import { IDEF } from '../src/data/items.ts';
 import { ev, frames, open, type Pt, project } from './view.ts';
@@ -104,5 +105,34 @@ test('hero skills: learn from the learn page, aim and cast from the card, the ul
   await page.keyboard.press('KeyT');
   expect(await ev(page, '__dbg.G.hero.cd.dawn')).toBeGreaterThan(0);
   await expect(page.locator('#sel .skills .sk')).toHaveCount(5);
+  expect(errors).toEqual([]);
+});
+
+test('forge: near a shop the learn page salvages and upgrades the gear clicked next', async ({ page }) => {
+  const errors = await open(page, (s) => page.click(s));
+  await ev(
+    page,
+    `const p = __dbg.groundAt(640, 230, new (__dbg.camera.position.constructor)());
+    const a = __dbg.placeBuilding('altar', p.x, p.z, true);
+    __dbg.placeBuilding('shop', p.x + 3, p.z, true);
+    __dbg.G.gold = 5000;
+    __dbg.command({ t: 'train', id: a.id, unit: 'hero' });`,
+  );
+  await run(page, 20);
+  const bow = (q: number) => `{ base: 'bow', q: ${q}, lv: 5, aff: [{ k: 'dmg', v: 8 }] }`;
+  await ev(page, `__dbg.G.hero.items[0] = ${bow(2)}; __dbg.G.hero.items[1] = ${bow(1)};`);
+  await frames(page);
+  const [h] = await project(page, '__dbg.SOL.filter((s) => s.def.hero).map((s) => [s.x, 1, s.z])');
+  await page.mouse.click(...h);
+  await page.locator('#card [data-act="learnMenu"]').click();
+  const slots = page.locator('#inv [data-slot]');
+  await page.locator('#card [data-forge="salvage"]').click();
+  await slots.nth(0).click();
+  expect(await ev(page, '__dbg.G.hero.items[0]')).toBe(null);
+  expect(await ev(page, '__dbg.G.mats')).toMatchObject({ scrap: 3, dust: 1 });
+  await page.locator('#card [data-forge="gearUp"]').click();
+  await slots.nth(1).click();
+  expect(await ev(page, '__dbg.G.hero.items[1].up')).toBe(1);
+  await expect(page.locator('#sel')).toContainText('铁屑 1');
   expect(errors).toEqual([]);
 });

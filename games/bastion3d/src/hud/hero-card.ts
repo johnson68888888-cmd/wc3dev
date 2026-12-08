@@ -1,12 +1,18 @@
-// The hero's command card buttons: cast buttons and the learn-page opener, and the learn page (skills, talents).
+// The hero's command card buttons: cast buttons and the learn-page opener, and the learn page (skills, talents, forge).
+import { REROLL, SALVAGE, UPGRADE } from '../data/forge.ts';
+import { QUALITY } from '../data/quality.ts';
 import { SKILL, SKILL_KEYS, type SkillKey, TALENTS } from '../data/skills.ts';
 import { G } from '../game-state.ts';
+import { tradeCheck } from '../hero.ts';
 import { castCheck, learnCheck, skillPoints, talentCheck } from '../hero-skills.ts';
 import type { CardCmd } from './card-cmd.ts';
+import { pctOf } from './describe.ts';
+import { matCostText, matsText } from './gear-text.ts';
 import { castSkill, learnSkill, pickTalent, selHero, toggleLearnMenu } from './hero-actions.ts';
 import { hotkey, skillHotkey } from './hotkeys.ts';
+import type { IconName } from './icons.tsx';
 import { skillTip, talentTip } from './skill-text.ts';
-import { aim } from './state.ts';
+import { aim, type ForgeAct, forgeMode } from './state.ts';
 
 /** Cast button of active skill k: lit while aimed, greyed while it can't be cast (the tip says why). */
 function castCmd(k: SkillKey): CardCmd {
@@ -80,7 +86,37 @@ function talentCmds(): (CardCmd | null)[] {
   });
 }
 
-/** The learn page: the five skills, then the current talent pair. */
+/** The learn page: the five skills, then the current talent pair, then the forge row. */
 export function learnCmds(): (CardCmd | null)[] {
-  return [...SKILL_KEYS.map(learnCmd), null, ...talentCmds()];
+  return [...SKILL_KEYS.map(learnCmd), null, ...talentCmds(), ...forgeCmds()];
+}
+
+const FORGE = {
+  salvage: { icon: 'demolish', name: '分解' },
+  gearUp: { icon: 'upgrade', name: '强化' },
+  reroll: { icon: 'talent', name: '重铸' },
+} as const satisfies Record<Exclude<ForgeAct, ''>, { icon: IconName; name: string }>;
+const forgeTip = (): Record<Exclude<ForgeAct, ''>, string> => ({
+  salvage: `把装备分解成材料：${SALVAGE.map((c, q) => `${QUALITY[q].grade} ${matCostText(c)}`).join('，')}`,
+  gearUp: `主词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}；+4、+5 可能失败（只扣材料）`,
+  reroll: `花 ${matCostText(REROLL.cost)} 随机重掷一条非主词条`,
+});
+
+/** The forge row of the learn page: pick an action, then click a gear slot (near a shop). */
+function forgeCmds(): CardCmd[] {
+  const why = selHero() ? tradeCheck() : '没有英雄';
+  const tips = forgeTip();
+  return (Object.keys(FORGE) as Exclude<ForgeAct, ''>[]).map((k) => ({
+    act: 'forge',
+    icon: FORGE[k].icon,
+    name: FORGE[k].name,
+    key: '',
+    tip: `${tips[k]}。选好后点击物品栏里的装备。${why ? why : `材料：${matsText()}`}`,
+    run: () => {
+      forgeMode.value = forgeMode.value === k ? '' : k;
+    },
+    on: forgeMode.value === k,
+    disabled: !!why,
+    data: { 'data-forge': k },
+  }));
 }

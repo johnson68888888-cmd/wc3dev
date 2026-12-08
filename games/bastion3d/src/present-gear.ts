@@ -1,0 +1,56 @@
+// Presentation of gear events: chain lightning, corpse bursts, forge results (salvage, upgrade, reroll).
+import { EVENT_FX, EVENT_PICK } from './data/event-fx.ts';
+import { UPGRADE } from './data/forge.ts';
+import { QUALITY } from './data/quality.ts';
+import { E } from './events.ts';
+import { type OnEvent, play } from './fx-play.ts';
+import { matsText } from './hud/gear-text.ts';
+import { msg } from './hud/state.ts';
+
+/** (x, z) turned `deg` degrees around (hx, hz). */
+export function turned(hx: number, hz: number, x: number, z: number, deg: number): [number, number] {
+  const a = (deg * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return [hx + (x - hx) * c + (z - hz) * s, hz - (x - hx) * s + (z - hz) * c];
+}
+const arcFrom = { x: 0, y: 0, z: 0 };
+const chain: OnEvent = (x, y, z, j) => {
+  const n = EVENT_PICK.chainDots;
+  for (let k = 1; j > 0 && k < n; k++) {
+    const t = k / n;
+    play(
+      EVENT_FX.chainArc,
+      arcFrom.x + (x - arcFrom.x) * t,
+      arcFrom.y + (y - arcFrom.y) * t,
+      arcFrom.z + (z - arcFrom.z) * t,
+    );
+  }
+  if (j > 0) play(EVENT_FX.chainHit, x, y, z);
+  Object.assign(arcFrom, { x, y, z });
+};
+
+const salvaged: OnEvent = (x, y, z, q) => {
+  play(EVENT_FX.forge, x, y, z);
+  msg(`分解了一件${QUALITY[q]?.grade ?? ''}装备。材料：${matsText()}`);
+};
+const gearUp: OnEvent = (x, y, z, lv, ok) => {
+  play(ok ? EVENT_FX.forgeUp : EVENT_FX.forge, x, y, z);
+  msg(
+    ok ? `强化成功：+${lv}` : `强化失败（+${lv + 1} 成功率 ${Math.round(UPGRADE.odds[lv] * 100)}%），材料已消耗`,
+    ok ? 'good' : '',
+  );
+};
+const reroll: OnEvent = (x, y, z) => {
+  play(EVENT_FX.forge, x, y, z);
+  msg('重铸完成');
+};
+
+/** Handlers by event kind, merged into present.ts's table. */
+export const GEAR_ON: readonly [number, OnEvent][] = [
+  [E.chain, chain],
+  [E.corpseBurst, (x, _y, z, r) => play(EVENT_FX.corpseBurst, x, 0, z, r)],
+  [E.salvaged, salvaged],
+  [E.gearUp, gearUp],
+  [E.gearReroll, reroll],
+];

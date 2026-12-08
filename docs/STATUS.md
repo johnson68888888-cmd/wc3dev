@@ -102,7 +102,9 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   shots heal); one of a name at a time. Sets (`data/sets.ts`, `sets.ts`): chiefs and bosses may drop set pieces
   (purple, green-gold light); bonuses count distinct pieces (hunter: crit, homing arrow on crits; wall guard: building
   damage cut, soldier armor near the hero by a wall via `G.hero.guard`, set at step end in `set-step.ts`).
-  Not yet: salvage and upgrades, the legacy vault.
+  Forge (`forge.ts`, `data/forge.ts`; near a shop, buttons on the hero's learn page then a slot click): salvage
+  into materials (`G.mats`), upgrades +1..+5 on the main affix (`Gear.up`, may fail from +4), reroll of a non-main
+  affix. Gear presentation lives in `present-gear.ts` (`fx-play.ts` plays recipes). Not yet: the legacy vault.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`
@@ -168,7 +170,7 @@ and boxes the doubles it passes: these numbers are an upper bound; steady state 
   data, replay, save / load, restart without leaks, state invariants under random commands, quality, cells, effects,
   model parts, sound graph, input, boss director). `npm run bench` (bastion3d, template) fails over a sim step time
   or allocation budget. CI also fails when the committed `dist/` differs from the commit's `npm run build`.
-- Playwright 15 tests (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d
+- Playwright 16 tests (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d
   smoke + siege + horde budget (≤ 80 pipelines at load, none compiled during play; boss viewer too), no-WebGPU
   message, `#test-quick`, mouse + keyboard, touch, determinism, replay, save / load (and a failed save without
   storage), GPU leak on restart; boss smoke; template smoke, touch, autosave / continue.

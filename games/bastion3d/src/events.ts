@@ -90,6 +90,12 @@ export const E = {
   chain: 44,
   /** x, z, v = radius: a corpse burst (legend corpse) */
   corpseBurst: 45,
+  /** x, z = the hero, v = the gear's quality: gear salvaged at a forge */
+  salvaged: 46,
+  /** x, z = the hero, v = the gear's upgrade level now, id = 1 held / 0 failed */
+  gearUp: 47,
+  /** x, z = the hero, v = the gear's quality: an affix rerolled */
+  gearReroll: 48,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

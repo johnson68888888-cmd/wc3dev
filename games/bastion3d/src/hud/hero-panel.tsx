@@ -10,13 +10,13 @@ import { SKILL, SKILL_KEYS } from '../data/skills.ts';
 import { G } from '../game-state.ts';
 import { type Carried, pickedTalents } from '../hero.ts';
 import type { Soldier } from '../units.ts';
-import { dropItem, moveItemTo, sellItem, useItem } from './actions.ts';
+import { dropItem, forgeItem, moveItemTo, sellItem, useItem } from './actions.ts';
 import { itemTip, soldierRows } from './describe.ts';
-import { gearTip } from './gear-text.ts';
+import { gearTip, matsText } from './gear-text.ts';
 import { Icon, type IconName } from './icons.tsx';
 import { Act, HpLine, Portrait, StatRows } from './parts.tsx';
 import { skillTip } from './skill-text.ts';
-import { heldItem } from './state.ts';
+import { forgeMode, heldItem } from './state.ts';
 
 /** XP into the current level over what the level needs (both 1 at the top level). */
 function xpProgress(): [number, number] {
@@ -28,8 +28,11 @@ function xpProgress(): [number, number] {
 
 function slotClick(i: number, e: MouseEvent): void {
   const from = heldItem.value;
+  const forge = forgeMode.value;
   heldItem.value = -1;
-  if (from >= 0) {
+  forgeMode.value = '';
+  if (forge) forgeItem(forge, i);
+  else if (from >= 0) {
     if (from !== i) moveItemTo(from, i);
   } else if (e.shiftKey) sellItem(i);
   else if (e.ctrlKey) dropItem(i);
@@ -52,7 +55,7 @@ function Inventory(): JSX.Element {
   return (
     <div id="inv" class="inv">
       {G.hero.items.map((k, i) => {
-        const cls = heldItem.value === i ? 'slot held' : 'slot';
+        const cls = heldItem.value === i ? 'slot held' : forgeMode.value && k ? 'slot forge' : 'slot';
         return (
           <Act
             // the slot index is the identity
@@ -110,7 +113,7 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
           <i style={{ width: `${((xp / need) * 100).toFixed(0)}%` }} />
         </div>
         <SkillRow />
-        <StatRows rows={soldierRows(s.def, s.kills, s.order.kind, critChance(s.def))} />
+        <StatRows rows={[...soldierRows(s.def, s.kills, s.order.kind, critChance(s.def)), ['材料', matsText()]]} />
       </Portrait>
       <Inventory />
     </>

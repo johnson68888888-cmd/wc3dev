@@ -61,6 +61,8 @@ export const buyItem = (item: ItemKey): void => report(command({ t: 'buy', item 
 export const useItem = (slot: number): void => report(command({ t: 'use', slot }));
 export const sellItem = (slot: number): void => report(command({ t: 'sell', slot }));
 export const dropItem = (slot: number): void => report(command({ t: 'dropItem', slot }));
+/** A forge action on the gear in `slot` (hero-card.ts forge buttons, then a slot click). */
+export const forgeItem = (t: 'salvage' | 'gearUp' | 'reroll', slot: number): void => report(command({ t, slot }));
 export const moveItemTo = (from: number, to: number): void => report(command({ t: 'moveItem', from, to }));
 
 /** One unit in each selected barracks or altar (WC3 multi-building training). */

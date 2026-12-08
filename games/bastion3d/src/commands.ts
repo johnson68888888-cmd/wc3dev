@@ -8,6 +8,7 @@ import type { ItemKey } from './data/items.ts';
 import type { SkillKey } from './data/skills.ts';
 import type { UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
+import { rerollApply, rerollCheck, salvageApply, salvageCheck, upApply, upCheck } from './forge.ts';
 import { callWaveNow, G } from './game-state.ts';
 import { buyApply, buyCheck, moveItem, sellApply, sellCheck, slotOk, useApply, useCheck } from './hero.ts';
 import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck } from './hero-skills.ts';
@@ -38,6 +39,10 @@ export type Cmd =
   | { t: 'moveItem'; from: number; to: number }
   /** the hero puts dropped gear down where it stands */
   | { t: 'dropItem'; slot: number }
+  /** the forge at a shop nearby: salvage, upgrade or reroll the gear in a slot */
+  | { t: 'salvage'; slot: number }
+  | { t: 'gearUp'; slot: number }
+  | { t: 'reroll'; slot: number }
   /** hero skills: learn one level, pick a talent of a tier, cast (x / z: the target point; self casts ignore it) */
   | { t: 'learn'; skill: SkillKey }
   | { t: 'talent'; tier: number; pick: number }
@@ -125,6 +130,18 @@ const TABLE: CommandTable<World, Cmd> = {
   dropItem: {
     validate: (_w, c) => (slotOk(c.slot) ? dropCheck(c.slot) || null : '没有这一格'),
     apply: (_w, c) => dropApply(c.slot),
+  },
+  salvage: {
+    validate: (_w, c) => (slotOk(c.slot) ? salvageCheck(c.slot) || null : '没有这一格'),
+    apply: (_w, c) => salvageApply(c.slot),
+  },
+  gearUp: {
+    validate: (_w, c) => (slotOk(c.slot) ? upCheck(c.slot) || null : '没有这一格'),
+    apply: (_w, c) => upApply(c.slot),
+  },
+  reroll: {
+    validate: (_w, c) => (slotOk(c.slot) ? rerollCheck(c.slot) || null : '没有这一格'),
+    apply: (_w, c) => rerollApply(c.slot),
   },
   learn: { validate: (_w, c) => learnCheck(c.skill) || null, apply: (_w, c) => learnApply(c.skill) },
   talent: { validate: (_w, c) => talentCheck(c.tier, c.pick) || null, apply: (_w, c) => talentApply(c.tier, c.pick) },

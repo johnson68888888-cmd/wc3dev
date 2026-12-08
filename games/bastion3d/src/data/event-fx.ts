@@ -103,6 +103,8 @@ export const EVENT_FX = {
   chainHit: { sparks: [0, 12, 4], flash: [0.3, 18], thump: 0.08 },
   chainArc: { sparks: [0, 2, 1.2] },
   /** shock ring × the burst radius */
+  forge: { sparks: [0.8, 14, 3], thump: 0.15 },
+  forgeUp: { sparks: [1, 30, 5], flash: [1.2, 25], thump: 0.25 },
   corpseBurst: { blood: [0.6, 22, 4], dust: [6, 1.8, 0.7], shock: [1, true], flash: [0.6, 20], thump: 0.3 },
 } as const satisfies Record<string, FxRecipe>;
 
