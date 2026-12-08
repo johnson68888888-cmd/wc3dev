@@ -8,6 +8,7 @@ import { CAMERA, SHADOW_BOX, SHAKE } from './data/view.ts';
 import { REDUCED } from './env.ts';
 import { HALF } from './grid.ts';
 import { groundY, RELIEF_SPAN } from './heights.ts';
+import { inViewUpdate } from './in-view.ts';
 import { BINDINGS } from './keymap.ts';
 import { PREFS } from './prefs.ts';
 import { camera, canvas, moon, stage } from './render.ts';
@@ -160,11 +161,5 @@ export const viewFrustum = new THREE.Frustum();
 const _pm = new THREE.Matrix4();
 export function frustumUpdate(): void {
   viewFrustum.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-}
-const _sph = new THREE.Sphere();
-/** Whether a sphere of radius r, 1 m above the ground at (x, z), is (partly) on screen this frame. */
-export function inView(x: number, z: number, r: number): boolean {
-  _sph.center.set(x, groundY(x, z) + 1, z);
-  _sph.radius = r;
-  return viewFrustum.intersectsSphere(_sph);
+  inViewUpdate(viewFrustum);
 }

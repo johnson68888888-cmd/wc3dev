@@ -2,7 +2,6 @@
 
 import { alertHit, alertsReset } from './alerts.ts';
 import { BLD } from './buildings.ts';
-import { inView } from './camera.ts';
 import { codexSeen } from './codex.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { CAMPS } from './data/camps.ts';
@@ -30,6 +29,7 @@ import { heroCastReset, heroCastStart } from './hero-view.ts';
 import { hintsNewGame, hintsScan } from './hints.ts';
 import { bestRev, bossShown, endResult, endScore, msg, msgLogClear, SESSION } from './hud/state.ts';
 import { showBanner } from './hud/wave-banner.tsx';
+import { inView } from './in-view.ts';
 import { settleRun } from './legacy.ts';
 import { legendOn } from './legend.ts';
 import { pingsReset } from './minimap-logic.ts';
