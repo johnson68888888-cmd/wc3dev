@@ -46,13 +46,13 @@ export type Cell = {
 const F_STEPS = 50;
 const quantF = (f: number): number => Math.round(Math.min(1, Math.max(0, f)) * F_STEPS);
 
-type CellProps = { c: Cell; q: number; on: boolean; badge: number };
+type CellProps = { c: Cell; icon: IconName; q: number; on: boolean; badge: number };
 
-/** One grid button; re-renders only when its health step, badge or active-kind highlight changes. */
+/** One grid button; re-renders only when its icon, health step, badge or active-kind highlight changes. */
 class CellButton extends Component<CellProps> {
   override shouldComponentUpdate(n: CellProps): boolean {
     const p = this.props;
-    return n.c !== p.c || n.q !== p.q || n.on !== p.on || n.badge !== p.badge;
+    return n.c !== p.c || n.icon !== p.icon || n.q !== p.q || n.on !== p.on || n.badge !== p.badge;
   }
 
   private readonly click = (e: MouseEvent): void => {
@@ -82,7 +82,7 @@ function CellGrid({ cells }: { cells: readonly Cell[] }): JSX.Element {
   return (
     <div class="ugrid">
       {cells.map((c) => (
-        <CellButton key={c.id} c={c} q={quantF(c.f)} on={c.def.key === key} badge={c.badge ?? 0} />
+        <CellButton key={c.id} c={c} icon={c.icon} q={quantF(c.f)} on={c.def.key === key} badge={c.badge ?? 0} />
       ))}
     </div>
   );
@@ -138,12 +138,17 @@ export function GroupPanel(p: { noun: string; cells: readonly Cell[] }): JSX.Ele
 const soldierCells = new WeakMap<Soldier, Cell>();
 const cellList: Cell[] = [];
 
-/** The soldier's grid cell: built once per soldier (so `pick` is one closure), only its health is refreshed. */
+/** The soldier's grid cell: built once per soldier (so `pick` is one closure), its health and def are refreshed. */
 function soldierCell(s: Soldier): Cell {
   let c = soldierCells.get(s);
   if (!c) {
     c = { id: s.id, def: s.def, icon: s.def.key, name: s.def.name, f: 1, pick: (drop) => selectUnit(s, drop) };
     soldierCells.set(s, c);
+  }
+  if (c.def !== s.def) {
+    c.def = s.def;
+    c.icon = s.def.key;
+    c.name = s.def.name;
   }
   c.f = s.hp / s.def.hp;
   return c;

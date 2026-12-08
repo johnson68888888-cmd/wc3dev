@@ -101,19 +101,25 @@ const cellList: Cell[] = [];
 const aliveUnits: Soldier[] = [];
 const aliveBs: Building[] = [];
 
-/** The building's grid cell, built once (one `pick` closure); health and queue badge are refreshed per tick. */
+/** The building's grid cell, built once (one `pick` closure); def, health and queue badge are refreshed per tick
+ *  (walls upgrade in place, so the def can change). */
 function buildingCell(b: Building): Cell {
   let c = buildingCells.get(b);
   if (!c) {
     c = { id: b.id, def: b.def, icon: b.def.key, name: b.def.name, f: 1, pick: (drop) => selectBuilding(b, drop) };
     buildingCells.set(b, c);
   }
+  if (c.def !== b.def) {
+    c.def = b.def;
+    c.icon = b.def.key;
+    c.name = b.def.name;
+  }
   c.f = b.hp / b.mhp;
   c.badge = b.queue.length;
   return c;
 }
 
-function BuildingsPanel({ bs }: { bs: readonly Building[] }): JSX.Element {
+export function BuildingsPanel({ bs }: { bs: readonly Building[] }): JSX.Element {
   if (bs.length === 1) return <BuildingPanel b={bs[0]} />;
   cellList.length = 0;
   for (const b of bs) cellList.push(buildingCell(b));
