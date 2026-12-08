@@ -294,7 +294,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/commands.ts` player command table (build, demolish, order, halt, attack, rally, train, repair, upgrade, callWave).
 - `games/bastion3d/src/controls.ts` handlers for every action in data/bindings.ts (mouse, touch, keyboard), touch confirm bar.
 - `games/bastion3d/src/cost-text.ts` cost formatting for HUD text and command reasons.
-- `games/bastion3d/src/data/hero.ts` hero numbers (HERO): levels and xp, revive cost, inventory slots, shop range, sell refund.
+- `games/bastion3d/src/data/hero.ts` hero numbers (HERO): levels and xp, revive cost, inventory slots, shop range, sell refund; hero kinds (HEROES: unit, skills, ultimate, talents, artifact).
 - `games/bastion3d/src/data/skill-fx.ts` hero skill looks: pierce streak (PIERCE_FX), fire rain meteors, impacts, burning ground and flames (FLARE_FX), dawn pillar, sun disc and motes (DAWN_FX).
 - `games/bastion3d/src/data/skills.ts` hero skills (SKILL: pierce, flare, aura, instinct, dawn ultimate) and talent tiers (TALENTS).
 - `games/bastion3d/src/data/items.ts` items the altar sells (IDEF): price and stat bonuses or heal; shop order.
@@ -321,7 +321,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 4 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
 - `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
 - `games/bastion3d/src/fatty-model.ts` fatty zombie figure (split limbs) and its 11-pivot rig (FPIV).
-- `games/bastion3d/src/hero.test.ts` Vitest: one hero, fall and revive, xp and levels, shopping, potions and slots, save.
+- `games/bastion3d/src/hero.test.ts` Vitest: one hero, altar kinds, fall and revive, xp and levels, shopping, potions and slots, save.
 - `games/bastion3d/src/gear.ts` gear instances: rolling base, quality and affixes on a stream, stats, name, sale price.
 - `games/bastion3d/src/gear.test.ts` Vitest: affix values, affix counts and pools per quality and kind, gear stats on the hero, caps.
 - `games/bastion3d/src/loot.ts` drops: item level from the night, quality roll with the orange gate, pity, a kill's roll, gear onto the ground.

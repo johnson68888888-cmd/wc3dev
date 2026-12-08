@@ -1,11 +1,10 @@
 // The hero's command card buttons: cast buttons and the learn-page opener, and the learn page (skills, talents, forge).
 import { craftCheck } from '../artifact.ts';
-import { MORNINGSTAR } from '../data/artifact.ts';
 import { REROLL, SALVAGE, UPGRADE } from '../data/forge.ts';
 import { SOULBOX } from '../data/growth.ts';
 import { QUALITY } from '../data/quality.ts';
-import { SKILL, SKILL_KEYS, type SkillKey, TALENTS } from '../data/skills.ts';
-import { G } from '../game-state.ts';
+import { SKILL, type SkillKey } from '../data/skills.ts';
+import { G, heroKindDef } from '../game-state.ts';
 import { heroUnit, tradeCheck } from '../hero.ts';
 import { castCheck, learnCheck, skillPoints, talentCheck } from '../hero-skills.ts';
 import type { CardCmd } from './card-cmd.ts';
@@ -25,7 +24,7 @@ function castCmd(k: SkillKey): CardCmd {
   const cd = G.hero.cd[k];
   const name = cd > 0 ? `${SKILL[k].name} ${Math.ceil(cd)}秒` : SKILL[k].name;
   const tip = `${SKILL[k].name} ${lv} 级：${skillTip(k)}${why ? `。${why}` : ''}`;
-  const key = skillHotkey(SKILL_KEYS.indexOf(k));
+  const key = skillHotkey(heroKindDef().skills.indexOf(k));
   const run = (): void => castSkill(k);
   return { act: 'cast', icon: k, name, key, tip, run, on: aim.value === k, disabled: !!why, data: { 'data-skill': k } };
 }
@@ -42,7 +41,7 @@ export function heroCmds(): [CardCmd, ...CardCmd[]] {
     run: toggleLearnMenu,
     on: n > 0,
   };
-  const active = SKILL_KEYS.filter((k) => SKILL[k].use !== 'passive' && G.hero.skills[k] > 0);
+  const active = heroKindDef().skills.filter((k) => SKILL[k].use !== 'passive' && G.hero.skills[k] > 0);
   return [learn, ...active.map(castCmd)];
 }
 
@@ -55,7 +54,7 @@ function learnCmd(k: SkillKey): CardCmd {
     icon: k,
     // two characters fit beside the level on a card button; the tip has the full name
     name: `${SKILL[k].name.slice(0, 2)} ${lv}/${max}`,
-    key: skillHotkey(SKILL_KEYS.indexOf(k)),
+    key: skillHotkey(heroKindDef().skills.indexOf(k)),
     tip: `${SKILL[k].name}：${skillTip(k)}${why ? `。${why}` : ''}`,
     run: () => learnSkill(k),
     disabled: !!why,
@@ -65,16 +64,17 @@ function learnCmd(k: SkillKey): CardCmd {
 
 /** The talent tier to show: the first one open and not picked, else the next one locked (null when all picked). */
 function talentTier(): number {
-  const open = TALENTS.findIndex((t, i) => G.hero.talents[i] < 0 && G.hero.level >= t.at);
+  const open = heroKindDef().talents.findIndex((t, i) => G.hero.talents[i] < 0 && G.hero.level >= t.at);
   return open >= 0 ? open : G.hero.talents.indexOf(-1);
 }
 
 function talentCmds(): (CardCmd | null)[] {
   const tier = talentTier();
   if (tier < 0) return [null, null];
-  return TALENTS[tier].picks.map((t, pick): CardCmd => {
+  const T = heroKindDef().talents[tier];
+  return T.picks.map((t, pick): CardCmd => {
     const why = talentCheck(tier, pick);
-    const tip = `${TALENTS[tier].at} 级天赋（二选一）：${talentTip(t)}${why ? `。${why}` : ''}`;
+    const tip = `${T.at} 级天赋（二选一）：${talentTip(t)}${why ? `。${why}` : ''}`;
     const data = { 'data-talent': `${tier}-${pick}` };
     return {
       act: 'talent',
@@ -92,7 +92,7 @@ function talentCmds(): (CardCmd | null)[] {
 /** The learn page: the five skills and the socket button, the current talent pair, then the forge row. */
 export function learnCmds(): (CardCmd | null)[] {
   const f = forgeCmds();
-  return [...SKILL_KEYS.map(learnCmd), f.socket, ...talentCmds(), f.salvage, f.gearUp, f.reroll];
+  return [...heroKindDef().skills.map(learnCmd), f.socket, ...talentCmds(), f.salvage, f.gearUp, f.reroll];
 }
 
 /** Forge actions at a shop (the learn page); the soul box's devour is at the altar. */
@@ -134,7 +134,7 @@ function forgeCmds(): Record<ShopForge, CardCmd> {
 /** The altar's craft button: the hero's artifact, greyed while it can't be made (the tip says why). */
 export function craftCmd(): CardCmd {
   const why = craftCheck();
-  const M = MORNINGSTAR;
+  const M = heroKindDef().artifact;
   return {
     act: 'craft',
     icon: 'scope',

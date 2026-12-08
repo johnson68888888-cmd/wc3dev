@@ -6,6 +6,8 @@ import { Q } from './quality.ts';
  *  new zombie within r m, each hit dealing `dmg` × the pierce damage; dawn stuns `stun` s longer. */
 export const MORNINGSTAR = {
   name: '晨星之弓',
+  /** its codex entry (codex.ts) */
+  codexId: 'art',
   base: 'bow',
   q: Q.purple,
   heroLv: 6,

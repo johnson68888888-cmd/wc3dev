@@ -78,7 +78,12 @@ export interface TalentDef {
   crit?: number;
 }
 
-/** Talent tiers: reaching level `at` lets the player pick one of two, for good. */
+/** A talent tier: reaching level `at` lets the player pick one of two, for good. */
+export interface TalentTier {
+  at: number;
+  picks: readonly [TalentDef, TalentDef];
+}
+/** The watcher's talent tiers (data/hero.ts HEROES). */
 export const TALENTS = [
   {
     at: 3,
@@ -108,4 +113,4 @@ export const TALENTS = [
       { name: '致命', crit: 0.1 },
     ],
   },
-] as const satisfies readonly { at: number; picks: readonly [TalentDef, TalentDef] }[];
+] as const satisfies readonly TalentTier[];

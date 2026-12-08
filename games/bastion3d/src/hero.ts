@@ -2,13 +2,13 @@
 import { BLD, type Building } from './buildings.ts';
 import { healable, purify, purifyGold } from './curses.ts';
 import { STAT_CAP } from './data/affixes.ts';
-import { HERO } from './data/hero.ts';
+import { HERO, HERO_KINDS, HEROES, type HeroKind } from './data/hero.ts';
 import { IDEF, type ItemDef, type ItemKey } from './data/items.ts';
 import { SETS } from './data/sets.ts';
-import { TALENTS, type TalentDef } from './data/skills.ts';
-import { UDEF, type UnitDef } from './data/units.ts';
+import type { TalentDef } from './data/skills.ts';
+import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
-import { G } from './game-state.ts';
+import { G, heroKindDef } from './game-state.ts';
 import { type Gear, gearSell, gearStats } from './gear.ts';
 import { setPieces } from './sets.ts';
 import { socketedBonus } from './stones.ts';
@@ -42,12 +42,13 @@ const carriedStats = (it: Carried): StatBonus => (typeof it === 'string' ? IDEF[
 
 /** The talents picked so far. */
 export function pickedTalents(): TalentDef[] {
-  return G.hero.talents.flatMap((p, t): TalentDef[] => (p >= 0 ? [TALENTS[t].picks[p]] : []));
+  const tiers = heroKindDef().talents;
+  return G.hero.talents.flatMap((p, t): TalentDef[] => (p >= 0 ? [tiers[t].picks[p]] : []));
 }
 
-/** The hero's stats now: base, plus its levels, plus what it carries, plus its talents. */
+/** The hero's stats now: its kind's base, plus its levels, plus what it carries, plus its talents. */
 export function heroDef(): UnitDef {
-  const base = UDEF.hero;
+  const base = UDEF[heroKindDef().unit];
   const lv = G.hero.level - 1;
   const hp = (base.hp + lv * HERO.perLevel.hp) * (1 + treeBonus('heroHp'));
   const d: UnitDef = { ...base, hp, dmg: (base.dmg + lv * HERO.perLevel.dmg) * (1 + treeBonus('heroDmg')) };
@@ -75,9 +76,17 @@ export function heroRefresh(): void {
   s.def = d;
 }
 
-/** A summoned or revived hero walks out of the altar. */
+/** The hero kind whose unit is `unit`. */
+const heroKindOf = (unit: UnitKey): HeroKind | undefined => HERO_KINDS.find((k) => HEROES[k].unit === unit);
+
+/** A summoned or revived hero walks out of the altar; the first summon fixes the hero's kind. */
 export function heroSpawned(s: Soldier): void {
   const h = G.hero;
+  const kind = heroKindOf(s.def.key);
+  if (!h.summoned && kind) {
+    h.kind = kind;
+    h.talents = HEROES[kind].talents.map(() => -1);
+  }
   h.summoned = true;
   h.slot = s.slot;
   h.x = s.x;

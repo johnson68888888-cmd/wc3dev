@@ -1,4 +1,10 @@
-// Hero rules: one at a time, levels from kills nearby, the inventory, shopping at the altar. Balance changes go here.
+// Hero rules: one at a time, levels from kills nearby, the inventory, shopping at the altar; the hero kinds the altar
+// summons. Balance changes go here.
+import type { GearKey } from './affixes.ts';
+import { MORNINGSTAR } from './artifact.ts';
+import type { SkillKey, TalentTier } from './skills.ts';
+import { TALENTS } from './skills.ts';
+import type { UnitKey } from './units.ts';
 
 export const HERO = {
   maxLevel: 10,
@@ -19,3 +25,27 @@ export const HERO = {
   /** the fallen hero's body lies this many s, then vanishes (it does not rise) */
   bodyT: 3,
 } as const;
+
+/** One hero kind: its unit (base stats), its skills in hotkey order (the ultimate, learnt by level, among them), its
+ *  talent tiers and the artifact it crafts at an altar. */
+export interface HeroKindDef {
+  unit: UnitKey;
+  skills: readonly SkillKey[];
+  ult: SkillKey;
+  talents: readonly TalentTier[];
+  artifact: { name: string; codexId: string; base: GearKey; q: number; heroLv: number; essence: number; gold: number };
+}
+
+/** The heroes an altar summons, by kind (one hero per game; it keeps its kind across lives). */
+export const HEROES = {
+  watcher: {
+    unit: 'hero',
+    skills: ['pierce', 'flare', 'aura', 'instinct', 'dawn'],
+    ult: 'dawn',
+    talents: TALENTS,
+    artifact: MORNINGSTAR,
+  },
+} as const satisfies Record<string, HeroKindDef>;
+export type HeroKind = keyof typeof HEROES;
+/** Hero kinds in altar order (the altar's train page). */
+export const HERO_KINDS = Object.keys(HEROES) as HeroKind[];

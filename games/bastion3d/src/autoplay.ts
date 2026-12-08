@@ -4,10 +4,10 @@ import { BLD, type Building, footprint, placeCheck, sawPreview } from './buildin
 import { command } from './commands.ts';
 import { BOT, BOT_PLAN } from './data/autoplay.ts';
 import { BDEF, type BuildingKey, UPG } from './data/buildings.ts';
-import { SKILL, type SkillKey, TALENTS } from './data/skills.ts';
+import { SKILL, type SkillKey } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
-import { G } from './game-state.ts';
+import { G, heroKindDef } from './game-state.ts';
 import { heroUnit } from './hero.ts';
 import { skillPoints } from './hero-skills.ts';
 import type { SoldierId } from './ids.ts';
@@ -116,7 +116,7 @@ function heroStep(): void {
   const s = heroUnit();
   if (!s) return;
   for (const k of BOT.learn) if (skillPoints() > 0) command({ t: 'learn', skill: k });
-  TALENTS.forEach((_t, tier) => {
+  heroKindDef().talents.forEach((_t, tier) => {
     if (G.hero.talents[tier] < 0) command({ t: 'talent', tier, pick: 0 });
   });
   castAll(s);

@@ -3,8 +3,8 @@
 import { expect, test } from 'vitest';
 import { critChance } from './combat-stats.ts';
 import { command } from './commands.ts';
-import { HERO } from './data/hero.ts';
-import { SKILL, TALENTS } from './data/skills.ts';
+import { HERO, HERO_KINDS, HEROES } from './data/hero.ts';
+import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
@@ -14,6 +14,15 @@ import { loadGame, saveGame } from './save.ts';
 import { runSim, withHero } from './test-fixtures.ts';
 import { SOL, uSpawn } from './units.ts';
 import { Z, type ZType, zIndex, zRowOf, zSpawn } from './zombies.ts';
+
+test('every skill belongs to one hero kind; each kind has one ultimate, among its skills', () => {
+  const owned = HERO_KINDS.flatMap((k) => HEROES[k].skills);
+  expect([...owned].sort()).toEqual([...SKILL_KEYS].sort());
+  for (const k of HERO_KINDS) {
+    const { skills, ult } = HEROES[k];
+    expect(skills.filter((s) => 'ult' in SKILL[s])).toEqual([ult]);
+  }
+});
 
 /** Raises the hero to level lv (xp from the table) and lets the sim apply it. */
 function toLevel(lv: number): void {
