@@ -53,3 +53,24 @@ test('stored keys apply together (swaps included); a clash keeps the defaults', 
   applyKeys({ 'stop.0': 'Digit2' });
   expect([hotkey('move'), hotkey('stop')]).toEqual(['M', 'S']);
 });
+
+test('msgLog is a rebindable slot: Enter by default, any free key after, other slots never take Enter', () => {
+  const log = slot('msgLog');
+  expect(log).toBeDefined();
+  expect(slotCode(log)).toBe('Enter');
+  expect(rebindKey(slot('move'), 'Enter')).toBe('fixed');
+  expect(rebindKey(log, slotCode(slot('move')))).toBe('fixed');
+  expect(rebindKey(log, 'KeyJ')).toBe(null);
+  expect(BINDINGS.msgLog).toEqual(['key:KeyJ']);
+  expect(rebindKey(slot('move'), 'Enter')).toBe('fixed');
+  expect(rebindKey(log, 'Enter')).toBe(null);
+  expect(slotCode(log)).toBe('Enter');
+});
+
+test('default Enter on msgLog is no clash in applyKeys; a stored msgLog key applies', () => {
+  applyKeys({ 'move.0': 'KeyJ' });
+  expect([hotkey('move'), slotCode(slot('msgLog'))]).toEqual(['J', 'Enter']);
+  resetKeys();
+  applyKeys({ 'msgLog.0': 'KeyJ' });
+  expect(BINDINGS.msgLog).toEqual(['key:KeyJ']);
+});

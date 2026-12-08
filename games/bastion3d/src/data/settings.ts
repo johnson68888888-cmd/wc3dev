@@ -71,6 +71,7 @@ export const KEY_SLOTS: readonly KeySlot[] = [
   { action: 'subgroup', n: 0, name: '切换子组（Shift 反向）' },
   { action: 'callWave', n: 0, name: '提前来袭' },
   { action: 'pause', n: 0, name: '暂停' },
+  { action: 'msgLog', n: 0, name: '消息记录' },
   { action: 'speedUp', n: 0, name: '加快游戏速度' },
   { action: 'speedDown', n: 0, name: '减慢游戏速度' },
   { action: 'quickSave', n: 0, name: '存档' },
@@ -81,7 +82,8 @@ export interface KeySlot {
   n: number;
   name: string;
 }
-/** Keys that never take a binding: modifiers, Esc (cancels a rebind), Enter (buttons), Win / ⌘. */
+/** Keys that never take a binding: modifiers, Esc (cancels a rebind), Enter (buttons), Win / ⌘. A slot may still keep a
+ *  never-key as its own default (msgLog on Enter). */
 export const KEY_NEVER = [
   'ShiftLeft',
   'ShiftRight',
