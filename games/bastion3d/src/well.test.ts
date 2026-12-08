@@ -1,10 +1,12 @@
 // Wells (well.ts): a finished well puts out burning trees and ground within WELL.r m on each fire tick and cools the
 // flammable buildings in range; fire beyond the radius, or around an unfinished well, burns on.
 import { beforeEach, expect, test } from 'vitest';
+import { bBurning, igniteBuilding } from './building-fire.ts';
 import { type Building, placeBuilding } from './buildings.ts';
 import { FIRE } from './data/fire.ts';
 import { WELL } from './data/well.ts';
 import { E, EV } from './events.ts';
+import { GROUND_TICKS } from './fire-spread.ts';
 import { G } from './game-state.ts';
 import { CELL, cellIdx, gBlock, gFire, HALF } from './grid.ts';
 import { freeNearFp, freshGame, openGround, runSim } from './test-fixtures.ts';
@@ -74,4 +76,21 @@ test('in the running sim a lit tree inside the radius is saved, one outside burn
   runSim(FIRE.burn + 1);
   expect([gBlock[tree], gFire[tree]]).toEqual([CELL.tree, 0]);
   expect(gBlock[far]).not.toBe(CELL.tree);
+});
+
+test('a burning house in range goes out within ceil(GROUND_TICKS / cut) ticks, keeping more hp than its twin', () => {
+  const w = well();
+  const near = placeBuilding('house', w.x + WELL.r - 2, w.z, true);
+  const far = placeBuilding('house', w.x - WELL.r - 3, w.z, true);
+  igniteBuilding(near);
+  igniteBuilding(far);
+  expect([bBurning(near), bBurning(far)]).toEqual([true, true]);
+  const ticks = Math.ceil(GROUND_TICKS / WELL.cut);
+  for (let i = 0; i < ticks; i++) tick();
+  expect(bBurning(near)).toBe(false);
+  expect(near.heat).toBe(0);
+  expect(bBurning(far)).toBe(true);
+  runSim(FIRE.burn);
+  expect(near.alive && !bBurning(near)).toBe(true);
+  expect(near.hp).toBeGreaterThan(far.alive ? far.hp : 0);
 });
