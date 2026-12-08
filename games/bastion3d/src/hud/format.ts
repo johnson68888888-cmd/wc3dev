@@ -2,18 +2,23 @@
 
 const UNITS = ['', 'k', 'M', 'B'] as const;
 
-/** Rounded count; from 1000 up one decimal with a unit suffix (1.2k, 3.4M), no trailing ".0". */
+/**
+ * Rounded count; from 1000 up one decimal with a unit suffix (1.2k, 3.4M), no trailing ".0". Unit chosen after
+ * rounding.
+ */
 export function compact(v: number): string {
-  const sign = v < 0 ? '-' : '';
   let a = Math.abs(v);
-  if (a < 1000) return `${sign}${Math.round(a)}`;
+  const whole = Math.round(a);
+  if (whole < 1000) return whole === 0 ? '0' : `${v < 0 ? '-' : ''}${whole}`;
   let u = 0;
-  while (a >= 1000 && u < UNITS.length - 1) {
+  let tenths = whole * 10;
+  while (tenths >= 10_000 && u < UNITS.length - 1) {
     a /= 1000;
     u++;
+    tenths = Math.round(a * 10);
   }
-  const s = a.toFixed(1);
-  return `${sign}${s.endsWith('.0') ? s.slice(0, -2) : s}${UNITS[u]}`;
+  const s = (tenths / 10).toFixed(1);
+  return `${v < 0 ? '-' : ''}${s.endsWith('.0') ? s.slice(0, -2) : s}${UNITS[u]}`;
 }
 
 /** m:ss of whole seconds (fractions dropped; negative counts as 0). */
