@@ -1,7 +1,7 @@
 # 开发流程与规则
 
 新加入先读：[`docs/HANDOFF.md`](docs/HANDOFF.md)（交接：架构、各系统、已知问题、未完成设计）→ 本文（流程）→
-[`CLAUDE.md`](CLAUDE.md)（代码规则全文，AI 会话每次自动加载，人也按它写）。
+[`CLAUDE.md`](CLAUDE.md)（代码规则，AI 会话每次自动加载，细则在 `docs/rules/`；人也按它写）。
 
 ## 1. 环境
 
@@ -59,7 +59,7 @@ AI 会话走卡片流水线，不开 PR：每张卡一个分支 `card/<卡号>`�
 - 目标基线：简单、普通、困难稳定能赢，噩梦约三成胜率。偏离基线要在 PR 里说明是有意的。
 - `playtest.test.ts` 在 check 里跑一整局简单难度，打不完就失败。
 
-## 6. 代码约定（摘要，全文见 CLAUDE.md）
+## 6. 代码约定（摘要，全文见 CLAUDE.md 和 `docs/rules/`）
 
 - **数值只放 `data/*.ts`**；改了数值同步改 `games/bastion3d/DESIGN.md`（`design.test.ts` 会核对）。
 - **改状态只通过命令**（`commands.ts`）；模拟代码不碰 DOM / three，不用 `Math.random` / `Date.now`，随机数用种子流。
