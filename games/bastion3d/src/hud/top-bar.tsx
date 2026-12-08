@@ -19,7 +19,7 @@ import { breakdown, earnedLines, IncomeLog, incomeLines } from './income.ts';
 import { MsgLogButton } from './msg-log.tsx';
 import { Settings } from './settings.tsx';
 import { pressed, SESSION, tick } from './state.ts';
-import { type TipContent, tipHandlers } from './tooltip.tsx';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 
 const incomeLog = new IncomeLog();
 
@@ -59,12 +59,6 @@ function waveChip(): { label: string; value: string; alarm: boolean } {
     alarm: !G.bossDead,
   };
 }
-
-const tipOf =
-  (title: string, hotkey?: string, lines: () => readonly string[] = () => []) =>
-  (): TipContent => ({
-    rich: { title, hotkey, lines: lines() },
-  });
 
 const then = (f: () => void) => () => {
   f();

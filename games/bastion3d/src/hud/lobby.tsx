@@ -7,6 +7,7 @@ import { LOBBY } from '../data/view.ts';
 import { previewMap } from './map-preview.ts';
 import { bestLabel } from './run-table.tsx';
 import { bestRev, difficulty, mapChoice, pressed } from './state.ts';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 
 const FIELDS = Object.keys(MAP_CHOICES) as MapField[];
 const SEED_MAX = 2 ** 31 - 1;
@@ -80,7 +81,7 @@ export function MapPicker(): JSX.Element {
         <label class="seed">
           种子
           <input id="map-seed" type="number" min={0} max={SEED_MAX} value={mapChoice.value.seed} onChange={typed} />
-          <button type="button" class="bev" id="b-roll" onClick={roll} title="随机种子">
+          <button type="button" class="bev" id="b-roll" onClick={roll} {...tipHandlers(tipOf('随机种子'))}>
             随机
           </button>
         </label>

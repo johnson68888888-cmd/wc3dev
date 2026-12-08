@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import { CODEX_PAGES } from '../codex.ts';
 import { CODEX } from '../data/codex.ts';
 import { legacy } from '../legacy.ts';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 
 export function CodexPanel(): JSX.Element {
   const rec = legacy.value;
@@ -14,7 +15,7 @@ export function CodexPanel(): JSX.Element {
         图鉴 {CODEX_PAGES.reduce((n, p) => n + p.entries.filter((e) => seen.has(e.id)).length, 0)}/{all}
       </summary>
       {CODEX_PAGES.map((p) => (
-        <div class="page" key={p.key} title={`集齐一页得 ${CODEX.reward} 传承碎片`}>
+        <div class="page" key={p.key} {...tipHandlers(tipOf(`集齐一页得 ${CODEX.reward} 传承碎片`))}>
           <b>
             {p.name}
             {rec.paid.includes(p.key) ? ' ✓' : ''}
