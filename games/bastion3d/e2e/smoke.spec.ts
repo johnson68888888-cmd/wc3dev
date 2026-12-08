@@ -5,6 +5,7 @@ import {
   expectInBudget,
   expectNoWebGPUMessage,
   expectPipelines,
+  expectRealGPU,
   expectSampledTextures,
   openGame,
   PHONE_BUDGET,
@@ -84,8 +85,9 @@ interface SiegeDbg {
 test('asks for a newer browser when WebGPU is missing', ({ page }) => expectNoWebGPUMessage(page, 'bastion3d'));
 
 /** Opens the page with an in-browser test hash and returns the report it publishes as `window.__TEST`. */
-async function inPageTests(page: Page, hash: string): Promise<TestResult> {
+async function inPageTests(page: Page, hash: string, afterGoto?: () => Promise<void>): Promise<TestResult> {
   await page.goto(distUrl('bastion3d', hash));
+  await afterGoto?.();
   const r = await page.waitForFunction(() => (window as { __TEST?: TestResult }).__TEST, null, {
     timeout: 540_000,
     polling: 1000,
@@ -102,6 +104,6 @@ test('in-browser view checks pass (#test-quick)', async ({ page }) => {
 });
 
 test('performance checks pass (#test) @perf', async ({ page }) => {
-  const r = await inPageTests(page, '#test');
+  const r = await inPageTests(page, '#test', async () => console.log(`perf adapter: ${await expectRealGPU(page)}`));
   expect(r.results.filter((t) => !t.ok)).toEqual([]);
 });

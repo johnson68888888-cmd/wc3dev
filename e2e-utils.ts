@@ -13,6 +13,20 @@ export async function openGame(page: Page, name: string, hash = ''): Promise<voi
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
 }
 
+/** Fails loudly unless the page has a real (non-fallback) WebGPU adapter: PERF=1 runs must not measure SwiftShader. */
+export async function expectRealGPU(page: Page): Promise<string> {
+  const a = await page.evaluate(async () => {
+    const ad = await navigator.gpu?.requestAdapter();
+    return ad ? { vendor: ad.info.vendor, arch: ad.info.architecture, fallback: ad.info.isFallbackAdapter } : null;
+  });
+  expect(
+    a,
+    'no WebGPU adapter: is the realGPU launch preset (scripts/browser.ts) in use on a file:// page?',
+  ).not.toBeNull();
+  expect(a?.fallback, `fallback (software) WebGPU adapter: ${JSON.stringify(a)}`).toBe(false);
+  return `${a?.vendor} ${a?.arch}`;
+}
+
 // what watchErrors collected per page (errors, and the last console messages of any kind), for timeout messages
 const pageErrors = new WeakMap<Page, string[]>();
 const pageConsole = new WeakMap<Page, string[]>();

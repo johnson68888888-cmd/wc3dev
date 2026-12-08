@@ -90,6 +90,8 @@ sieging the camp within budget; `smoke.spec.ts`).
 - JS allocation per sim step: `npm run alloc:sim -- <module.ts> <setup> <step>` (bundles with Vite, as Vitest's module
   transform changes inlining). Inlining depends on the whole caller chain's budget and on JIT timing, so the same
   code can allocate 6 KB in one run and 90 KB in the next: compare over many runs, not once.
+- Real GPU: `PERF=1 npx playwright test -g 'performance checks pass'` and `npm run gpu-perf` use the `realGPU`
+  launch preset (`scripts/browser.ts`; Vulkan, needs a file:// page); a fallback adapter fails the test.
 - Load time: `npm run loadtime -- <page.html>... [--runs 3]` (a fresh browser per run, median; for an A/B, build
   the old commit in a `git worktree` outside the repo). Poll `__ready` on a timer, not per frame:
   per-frame polling waits on the page's slow first frames and once showed a 37 % gain that was 9 %.
