@@ -1,0 +1,31 @@
+diff --git a/games/bastion3d/src/soldier-grid.ts b/games/bastion3d/src/soldier-grid.ts
+index 0c12621..3d2adf0 100644
+--- a/games/bastion3d/src/soldier-grid.ts
++++ b/games/bastion3d/src/soldier-grid.ts
+@@ -44,7 +44,9 @@ export function solIndex(): void {
+ /** Soldier in slot k has moved since the build: later queries widen by its distance from the indexed spot. */
+ export function solMoved(k: number): void {
+   if (SOL.length <= SCAN_MAX) return;
+-  const d = Math.hypot(SOL[k].x - bx[k], SOL[k].z - bz[k]);
++  const dx = SOL[k].x - bx[k];
++  const dz = SOL[k].z - bz[k];
++  const d = Math.sqrt(dx * dx + dz * dz);
+   if (d > drift) drift = d;
+ }
+ 
+diff --git a/games/bastion3d/src/unit-orders.ts b/games/bastion3d/src/unit-orders.ts
+index 15a63a0..f1b823b 100644
+--- a/games/bastion3d/src/unit-orders.ts
++++ b/games/bastion3d/src/unit-orders.ts
+@@ -49,6 +49,11 @@ export const uOnPost = (s: Soldier): boolean => s.task === POST || s.task === FI
+  *  took it off its post is over, flees when hurt (stop only), heals while resting, then walks back. Pushed off its
+  *  post without a fight, it stays (WC3). */
+ export function uGuard(s: Soldier, dt: number): void {
++  if (s.task === POST && s.tid === -1 && !(s.def.flee && s.hp < s.def.flee * s.def.hp)) return;
++  guardSlow(s, dt);
++}
++
++function guardSlow(s: Soldier, dt: number): void {
+   const task = s.task;
+   if (task === REST) rest(s, dt);
+   if (task === REST || task === FLEE) return;
