@@ -35,9 +35,11 @@ full detail (`scale.pin(0)`) for the siege and horde steps:
   `packages/render/src/cells.ts:100`), rocks 1, walls 2, buildings 1 per model × part (`model-instances.ts`),
   zombies up to 8 variants × 3 LODs, soldiers 3, boss ≈ 9 skinned, overlays (bars, blobs, arrows, decals, rings,
   flames, particles) 1 each when non-empty.
-- Shadow-pass draws: forest SHADOW_LAYER cells with coarse proxies, one merged proxy per building model, walls and
-  rocks with full geometry (`wall-models.ts:69`, `trees.ts:191`), debris (`packages/render/src/debris.ts:50`),
-  near zombies via their LOD 1 geometry (`zombie-view.ts:58`), soldiers via LOD 2 proxies, boss.
+- Shadow-pass draws: forest SHADOW_LAYER cells with coarse proxies, one merged proxy per building model, walls
+  (box per type) and rocks (7 × 5 blob) as SHADOW_LAYER copies sharing the visible mesh's matrices; debris casts
+  nothing. Rock cells in `InstanceCells` were tried and cost +5 draw calls (map-origin cell split), so rocks stay
+  one mesh each for the main pass and the shadow pass.
+  Also near zombies via their LOD 1 geometry (`zombie-view.ts:58`), soldiers via LOD 2 proxies, boss.
 - Fragment-heavy shaders: the ground (8 albedo + 8 normal array samples, splat, site, territory, cliff, cracks,
   snow; `ground.ts`), triplanar surfaces (3 array samples per map on buildings, walls, rocks, trunks;
   `tri-mat.ts:79`), and 7 point lights (4 flame, 3 flash, kept at intensity 0 when idle so pipelines never

@@ -47,7 +47,6 @@ export class Debris {
     this.grav = grav;
     this.ground = ground;
     this.mesh = new THREE.InstancedMesh(geo, mat, n);
-    this.mesh.castShadow = true;
     // chunks fly anywhere; the instanced bounds would go stale
     this.mesh.frustumCulled = false;
     showInstances(this.mesh, 0);
