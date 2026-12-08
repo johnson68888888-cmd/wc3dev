@@ -303,7 +303,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
 - `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend, set, forge, growth, curse, stone and legacy rules match their data.
-- `games/bastion3d/src/crowd-mat.ts` crowd node material: soldier / zombie GPU gaits for crowdPosition and multi-surface PBR shading (cloth, skin, glow, metal, leather).
+- `games/bastion3d/src/crowd-mat.ts` zombie crowd material: GPU gaits (zombie-pose.ts) and skin / vein / glow / metal / leather PBR shading.
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
 - `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
 - `games/bastion3d/src/fatty-model.ts` fatty zombie figure (split limbs) and its 11-pivot rig (FPIV).
@@ -339,7 +339,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hero-model.ts` hero figure: cuirass, emblem, faulds, tabard, mantle and fur collar, hood, face, armoured limbs, cape.
 - `games/bastion3d/src/hero-gear.ts` hero gear: ember lantern, bolt case, arbalest (layered prod, runes, stirrup, loaded bolt).
 - `games/bastion3d/src/hero-pose.ts` hero gaits (TSL): soldier rig idle / two-handed walk / aim, cloak, casts (pierce, flare, dawn).
-- `games/bastion3d/src/hero-mat.ts` hero material (TSL): per-class cloth weave, worn plate, cracked leather, ember glow, rim.
+- `games/bastion3d/src/hero-mat.ts` hero material (TSL): heroPose, the shared surface look on hero classes, ember runes / eyes glow.
 - `games/bastion3d/src/hero-view.ts` hero cast presentation: cast pose timing, effects held to the release, glow level.
 - `games/bastion3d/src/hero-view.test.ts` Vitest: cast poses last their duration, effects wait for the release, glow eases back.
 - `games/bastion3d/src/hud/wave-banner.tsx` wave banner: big title when a wave starts (night waves blood red), CSS fade.
@@ -350,6 +350,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/card-cmd.ts` command card button type (CardCmd, CardPage).
 - `games/bastion3d/src/skill-fx.ts` hero skill effects: pierce bolt and trail sparks, fire rain (meteors, impacts, burning ground, flames), dawn burst.
 - `games/bastion3d/src/skill-mats.ts` hero skill effect geometry (crossed streak quads, disc, pillar) and additive TSL materials.
+- `games/bastion3d/src/soldier-mat.ts` soldier material (TSL): soldierPose and the shared surface look on figure classes.
 - `games/bastion3d/src/soldier-models.ts` detailed soldier figures (ranger, sniper, hero 守夜人) and LOD 1 shadow proxies.
 - `games/bastion3d/src/soldier-pose.ts` soldier GPU pose (TSL): breathing idle, walk (hero carries two-handed), aim + recoil, blending.
 - `games/bastion3d/src/pose.test.ts` Vitest: soldier aim / idle and hero cast hand-on-forend alignment, LOD triangle budgets.
@@ -481,6 +482,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/tower-model.ts` watchtower model by level: timber frame, platform and roof, level 2 / 3 extras.
 - `games/bastion3d/src/train.ts` training at barracks and the altar: queue checks and costs, the one-hero rule, rally walk.
 - `games/bastion3d/src/tree-geo.ts` tree geometry: fir trunks with alpha-card branch whorls, bare dead tree.
+- `games/bastion3d/src/surface-look.ts` shared figure surface look (TSL): woven cloth, scratched plate, cracked leather, skin grain.
 - `games/bastion3d/src/terrain.test.ts` Terrain rules: cliffs and ramps, plateaus reachable, water / cliff / slope refuse buildings, coast spawns.
 - `games/bastion3d/src/terrain-image.ts` terrainImage: one pixel per cell (trees, water, cliffs, levels, snow tints) for the minimap and the lobby preview.
 - `games/bastion3d/src/trees.ts` forest (instanced firs with swaying foliage, dead trees, distant pine ring) and rocks.

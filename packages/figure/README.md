@@ -21,7 +21,7 @@ Rig parts (`PART`): 0 torso, 1 head, 2/3 upper arm L/R, 4/5 thigh L/R, 6 weapon 
 forearm), 7/8 forearm + hand L/R, 9/10 shin + boot L/R, 11 cape; 11 pivots `FIG_PIV`, joint positions `JOINT`
 (`F.J`), colours `FIG_COL` (`F.C`).
 Surface flags (`SKIN`): 0 cloth, 1 skin (veins), 2 emissive glow, 3 PBR metal, 4 leather / wood.
-- Body: `torso`, `hips`, `neck`, `head({zombie, jaw, s, nose, ears, brow, beard})`, `hair`.
+- Body: `torso`, `hips`, `neck`, `head({zombie, jaw, s, nose, ears, brow, beard, stubble, moustache})`, `hair`.
 - Split limbs (overlapping rounded elbow / knee caps): `arm(side, {sleeve, glove, bracer, elbowPad, cuff, grip, claw})`,
   `leg(side, {pants, boot, bootH, bootSkin, kneePad, cuff})`, `hand`.
 - Clothing & armor: `cuirass`, `tassets`, `coat`, `pauldron(side, {trim, lames})`, `bracer` (forearm), `knee` (shin),

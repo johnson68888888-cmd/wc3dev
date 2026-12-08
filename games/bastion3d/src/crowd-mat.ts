@@ -1,4 +1,4 @@
-// Crowd material (TSL): soldier / zombie GPU gaits (soldier-pose.ts, zombie-pose.ts) and multi-surface PBR shading.
+// Zombie crowd material (TSL): GPU gaits (zombie-pose.ts) and skin / vein / glow / metal / leather PBR shading.
 
 import { crowdPosition } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
@@ -20,13 +20,12 @@ import {
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { soldierPose } from './soldier-pose.ts';
 import { GU } from './uniforms.ts';
 import { zombiePose } from './zombie-pose.ts';
 
 type F = THREE.Node<'float'>;
 type Rgb = readonly [number, number, number];
-type CrowdKind = 'zombie' | 'soldier' | 'runner';
+type CrowdKind = 'zombie' | 'runner';
 
 export interface CrowdMatOpts {
   kind: CrowdKind;
@@ -97,10 +96,6 @@ export function crowdMat(o: CrowdMatOpts): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: o.rough ?? 0.78, metalness: 0 });
   const atk = uniform(o.atk);
   m.positionNode = crowdPosition(o.piv, (A, anim) => {
-    if (o.kind === 'soldier') {
-      soldierPose(A, anim);
-      return;
-    }
     zombiePose(A, anim, o.kind === 'runner', atk);
   });
   applyShading(m, o);

@@ -15,6 +15,7 @@ const SK = {
   roll: [0.22, 0.19, 0.13],
   hair: [0.07, 0.045, 0.028],
   hairFair: [0.2, 0.13, 0.06],
+  stubble: [0.36, 0.26, 0.2],
   plate: [0.3, 0.32, 0.36],
   steelDark: [0.18, 0.2, 0.23],
 } as const satisfies Record<string, Rgb>;
@@ -36,7 +37,7 @@ const rangerB = (F: Figure): void => {
   });
   F.neck({ col: sk });
   F.scarf({ col: SK.scarf, y: 1.48 });
-  F.head({ col: sk, brow: SK.hair });
+  F.head({ col: sk, brow: SK.hair, stubble: SK.stubble, moustache: SK.hair });
   F.hair({ col: SK.hair, style: 'short' });
   F.hat('kettle', { col: SK.plate, col2: SK.trim });
   F.quiver({ trim: SK.trim });
@@ -82,7 +83,7 @@ const sniperB = (F: Figure): void => {
   F.collar({ col: SK.coat, y: 1.485 });
   F.neck({ col: sk });
   F.scarf({ col: SK.scarf, y: 1.48 });
-  F.head({ col: sk, brow: SK.hairFair, beard: SK.hairFair });
+  F.head({ col: sk, brow: SK.hairFair, beard: SK.hairFair, moustache: SK.hairFair });
   F.hair({ col: SK.hairFair, style: 'short' });
   F.hat('brim', { col: SK.hat, col2: SK.scarf });
   F.pack({ col: SK.coatDark, roll: SK.roll, trim: SK.trim });

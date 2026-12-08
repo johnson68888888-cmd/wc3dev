@@ -142,8 +142,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 - Soldier & zombie crowds: 11-part hierarchical GPU skeletal FK (`crowd-pose.ts`, `soldier-pose.ts`, `data/pose.ts`)
   with real elbow / knee bending, biomechanical walk (swing-leg knee flex, heel strike, counter-swinging arms, hip
   sway / bob), breathing idle, two-handed crossbow / rifle aim + shot recoil, smooth view-side pose blending via one
-  interleaved instance buffer (6 vertex buffers ≤ 8), and multi-surface PBR shading (cloth / skin / glow / brushed
-  metal / leather). Soldiers (ranger, sniper, hero 守夜人) cast shadows via cheap LOD 2 proxies (`#units` shows them
+  interleaved instance buffer (6 vertex buffers ≤ 8), and multi-surface PBR shading: soldiers and the hero share
+  `surface-look.ts` (woven cloth, scratched plate, cracked leather, skin grain), zombies keep veined skin
+  (`crowd-mat.ts`). Ranger: stubble and moustache, sniper: beard and moustache (figure `head`). Soldiers (ranger,
+  sniper, hero 守夜人) cast shadows via cheap LOD 2 proxies (`#units` shows them
   up close); zombies use three LODs (≤ 1.6k / 0.85k triangles at LOD 1 / 2), near ones cast with LOD 1 (`CROWD_LOD`).
 - Terrain (both games): procgeo `heightField`, spacing grows toward the horizon.
 - Boss viewer: props merged with `bakeStatic`, rig with `bakeRigid`: 61 draw calls. bastion3d builds the boss at
