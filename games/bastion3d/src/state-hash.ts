@@ -12,6 +12,7 @@ import type { Gear } from './gear.ts';
 import { gFire } from './grid.ts';
 import { RUN } from './run-stats.ts';
 import { rngStates } from './sim-rng.ts';
+import { SMK } from './smoke.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
 
@@ -111,6 +112,12 @@ const orderHash = (h: Hasher, o: UnitOrder): void => {
   h.str(o.kind).num(o.x).num(o.z).num(o.x2).num(o.z2).num(o.target);
 };
 
+/** Smoke clouds. */
+function smokeHash(h: Hasher): void {
+  h.num(SMK.n);
+  for (const col of [SMK.x, SMK.z, SMK.r, SMK.ttl]) h.arr(col, SMK.n);
+}
+
 export function stateHash(): string {
   const h = createHasher();
   for (const k of G_NUMS) h.num(G[k]);
@@ -121,6 +128,7 @@ export function stateHash(): string {
   campHash(h);
   lootHash(h);
   h.arr(gFire);
+  smokeHash(h);
   h.num(Z.n);
   for (const c of Z_COLS) h.arr(Z[c], Z.n);
   soldiersHash(h);
