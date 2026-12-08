@@ -1,6 +1,6 @@
 // Hero selection panel (WC3): level and xp bar, skill levels, stats, and the six-slot inventory. Click uses an item,
 // Shift+click sells it at a shop nearby (purifies cursed gear), Ctrl+click puts gear down, right click picks it up
-// and the next click on a slot puts it there.
+// and the next click on a slot puts it there. Dragging a slot moves, drops or sells it (inv-drag.ts).
 import type { JSX } from 'preact';
 import { critChance } from '../combat-stats.ts';
 import { HERO } from '../data/hero.ts';
@@ -15,6 +15,7 @@ import { soldierRows } from './describe.ts';
 import { compareTarget, gearTip, matsText, shopTip, stonesText } from './gear-text.ts';
 import { carriedIcon } from './icons/carried.ts';
 import { Icon } from './icons/icon.tsx';
+import { cancelDrag, consumeDragClick, slotDown, slotMove, slotUp } from './inv-drag.ts';
 import { Act, HpLine, Portrait, StatRows } from './parts.tsx';
 import { skillTip } from './skill-text.ts';
 import { forgeMode, heldItem, hideTip, type ItemTip, showTip } from './state.ts';
@@ -31,6 +32,7 @@ function xpProgress(): [number, number] {
 }
 
 function slotClick(i: number, e: MouseEvent): void {
+  if (consumeDragClick()) return;
   const from = heldItem.value;
   const forge = forgeMode.value;
   heldItem.value = -1;
@@ -45,6 +47,15 @@ function slotClick(i: number, e: MouseEvent): void {
   } else if (e.ctrlKey) dropItem(i);
   else useItem(i);
 }
+
+const DRAG = {
+  start: () => {
+    heldItem.value = -1;
+  },
+  move: moveItemTo,
+  drop: dropItem,
+  sell: sellItem,
+};
 
 const SLOT_HINT = '点击使用 · Shift+点击 出售 · Ctrl+点击 丢下 · 右键 拿起';
 /** Slot i's item tip, compared with other carried gear of its kind; null when empty. */
@@ -77,6 +88,10 @@ function Slot({ k, i }: { k: Carried | null; i: number }): JSX.Element {
       data-cursed={gear?.curse ? '' : undefined}
       aria-label={k ? carriedName(k) : '空'}
       onClick={(e) => slotClick(i, e)}
+      onPointerDown={(e: PointerEvent) => k && slotDown(e, i, DRAG)}
+      onPointerMove={slotMove}
+      onPointerUp={slotUp}
+      onPointerCancel={cancelDrag}
       onPointerEnter={(e: PointerEvent) => slotHover(i, e)}
       onPointerLeave={hideTip}
       onContextMenu={(e) => slotPick(e, i)}
