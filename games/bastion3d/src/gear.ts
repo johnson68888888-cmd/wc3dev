@@ -4,6 +4,7 @@ import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, GEAR_KEYS, type GearKey, KIND_P
 import { LEGEND, LEGEND_KEYS, type LegendKey } from './data/legend.ts';
 import { LOOT } from './data/loot.ts';
 import { Q, QUALITY } from './data/quality.ts';
+import { SET_KEYS, SETS, type SetKey } from './data/sets.ts';
 
 /** A rolled affix: its key and value (rate: fraction off the seconds per shot). */
 interface Affix {
@@ -18,6 +19,9 @@ export interface Gear {
   lv: number;
   aff: Affix[];
   leg?: LegendKey;
+  /** a set piece: its set and piece index (data/sets.ts) */
+  set?: SetKey;
+  piece?: number;
 }
 
 /** The rolled value of affix k on an item of level lv and quality q; `roll` in [0, 1) picks within the spread. */
@@ -36,7 +40,23 @@ function pick<T>(list: readonly T[], r: Rng): T {
  *  affix, then distinct random ones. */
 export function rollGear(q: number, lv: number, r: Rng): Gear {
   const leg = q === Q.orange ? pick(LEGEND_KEYS, r) : undefined;
-  const base = leg ? LEGEND[leg].base : pick(GEAR_KEYS, r);
+  const g = rollOn(leg ? LEGEND[leg].base : pick(GEAR_KEYS, r), q, lv, r);
+  if (leg) g.leg = leg;
+  return g;
+}
+
+/** Rolls a set piece of item level lv from stream r: a set, a piece, then a purple item on the piece's base. */
+export function rollSetPiece(lv: number, r: Rng): Gear {
+  const set = pick(SET_KEYS, r);
+  const piece = Math.floor(r() * SETS[set].pieces.length);
+  const g = rollOn(SETS[set].pieces[piece].base, Q.purple, lv, r);
+  g.set = set;
+  g.piece = piece;
+  return g;
+}
+
+/** An item on `base`: its main affix, then distinct random ones. */
+function rollOn(base: GearKey, q: number, lv: number, r: Rng): Gear {
   const g = GEAR[base];
   const main = pick(g.main, r);
   const aff: Affix[] = [{ k: main, v: affixValue(main, lv, q, r()) }];
@@ -45,7 +65,7 @@ export function rollGear(q: number, lv: number, r: Rng): Gear {
     const k = pool.splice(Math.floor(r() * pool.length), 1)[0] as AffixKey;
     aff.push({ k, v: affixValue(k, lv, q, r()) });
   }
-  return leg ? { base, q, lv, aff, leg } : { base, q, lv, aff };
+  return { base, q, lv, aff };
 }
 
 /** Stat bonus of a carried item, in data/items.ts terms (rate multiplies seconds per shot). */
@@ -78,8 +98,12 @@ export function gearSell(g: Gear): number {
   return Math.round(QUALITY[g.q].sell * (LOOT.sellLvBase + LOOT.sellLvStep * g.lv));
 }
 
-/** Shown name: quality and base (a legend: its name), item level. */
+/** Shown name: quality and base (a legend or set piece: its name), item level. */
 export function gearName(g: Gear): string {
-  const name = g.leg ? LEGEND[g.leg].name : `${QUALITY[g.q].grade}${GEAR[g.base].name}`;
+  const name = g.leg
+    ? LEGEND[g.leg].name
+    : g.set
+      ? SETS[g.set].pieces[g.piece ?? 0].name
+      : `${QUALITY[g.q].grade}${GEAR[g.base].name}`;
   return `${name}（${g.lv} 级）`;
 }
