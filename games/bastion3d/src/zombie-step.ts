@@ -27,7 +27,7 @@ const { slow: SLOW } = SKILL.flare;
 
 /** What zombie i does this step; one shared record, so the hot loop allocates nothing. */
 const steer = { atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
-// steer dx, dz and the slope factor: in a typed array, as doubles in object fields or call arguments are boxed (Node 27)
+// steer dx, dz and the slope factor in a typed array: doubles in object fields or call arguments are boxed (Node 27)
 const ST = new Float64Array(3);
 /** Walking speed factor this step (night, weather), read once per step rather than per zombie. */
 let spdK = 1;
