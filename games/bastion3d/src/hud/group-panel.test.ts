@@ -1,6 +1,8 @@
 // A 60-soldier selection re-renders no cell while health is unchanged; the HUD tick builds no per-soldier closures.
 import { h, render } from 'preact';
 import { describe, expect, it, vi } from 'vitest';
+import type { Building } from '../buildings.ts';
+import { BDEF } from '../data/buildings.ts';
 import { UDEF } from '../data/units.ts';
 import type { Soldier } from '../units.ts';
 
@@ -14,9 +16,11 @@ vi.mock('./icons/icon.tsx', () => ({
 
 vi.mock('./actions.ts', () => ({ selectKind: () => {}, selectUnit: () => {}, focusGame: () => {} }));
 vi.mock('./hero-panel.tsx', () => ({ HeroPanel: () => null }));
+vi.mock('../camera.ts', () => ({ input: { pointer: { touch: false } } }));
 vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {} }));
 vi.stubGlobal('location', { hash: '', search: '' });
 const { UnitsPanel } = await import('./unit-panel.tsx');
+const { BuildingsPanel } = await import('./sel-panel.tsx');
 
 /** Just enough DOM for preact to mount and patch: elements, text, attributes, children. */
 class FakeNode {
@@ -107,6 +111,27 @@ describe('UnitsPanel cells', () => {
   it('renders no cell over 1000 unchanged ticks', () => {
     iconRenders.n = 0;
     for (let i = 0; i < 1000; i++) show();
+    expect(iconRenders.n).toBe(0);
+  });
+});
+
+describe('BuildingsPanel cells', () => {
+  const walls = [1, 2].map((id) => ({ id, def: BDEF.wall, hp: 10, mhp: 10, queue: [] }) as unknown as Building);
+  const root = new FakeNode(1, 'DIV');
+  const show = (): void => render(h(BuildingsPanel, { bs: walls }), root as unknown as HTMLElement);
+  const text = (n: FakeNode): string => n.data + n.childNodes.map(text).join('');
+
+  it('shows the upgraded wall after def changes in place', () => {
+    show();
+    expect(text(root)).toContain(`${BDEF.wall.name} ×2`);
+    iconRenders.n = 0;
+    for (const w of walls) w.def = BDEF.swall;
+    show();
+    expect(iconRenders.n).toBe(2);
+    expect(text(root)).toContain(`${BDEF.swall.name} ×2`);
+    expect(text(root)).not.toContain(`${BDEF.wall.name} ×2`);
+    iconRenders.n = 0;
+    show();
     expect(iconRenders.n).toBe(0);
   });
 });
