@@ -104,7 +104,7 @@ function zDraw(i: number): void {
   const d2 = (x - fv.cx) ** 2 + fv.cy2 + (z - fv.cz) ** 2;
   const rv = ZVAR_RANK[type][Z.rank[i]] ?? -1;
   const cr = pickCrowd(type, rv >= 0 ? rv : ZVAR_COMMON[type] > 1 && Z.vr[i] > 0.5 ? 1 : 0, d2);
-  if (!dead || mt < SINK_AFTER) blobPush(x, z, ZT[type].rad * BLOB * Z.sc[i]);
+  if (!dead || mt < SINK_AFTER) blobPush(x, g, z, ZT[type].rad * BLOB * Z.sc[i]);
   const k = i * 3;
   const m = cr.next;
   m.x = x;
