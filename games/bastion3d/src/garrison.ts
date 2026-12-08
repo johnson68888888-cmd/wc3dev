@@ -12,7 +12,7 @@ import { fireProj } from './projectiles.ts';
 import { why } from './reason.ts';
 import { uOrder } from './unit-orders.ts';
 import { SOL, type Soldier, UNIT_KEYS, uSpawn } from './units.ts';
-import { zNearest } from './zombies.ts';
+import { zNearestClear } from './shot-los.ts';
 
 /** Room left in b (0 when it can't hold soldiers now). */
 const room = (b: Building): number => (b.alive && b.done ? (b.def.garrison ?? 0) - b.garN : 0);
@@ -92,7 +92,7 @@ function garrisonFire(b: Building, dt: number): void {
     b.garCd[i] = cd;
     if (cd > 0) continue;
     const d = UDEF[UNIT_KEYS[b.garU[i] as number] as UnitKey];
-    const zi = zNearest(b.x, b.z, (d.range + GARRISON.shotRange) * sh);
+    const zi = zNearestClear(b.x, b.z, (d.range + GARRISON.shotRange) * sh, -1, b.id);
     if (zi < 0) {
       b.garCd[i] = SHOTS.idleScan;
       continue;

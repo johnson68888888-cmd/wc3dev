@@ -20,6 +20,7 @@ import { cleave } from './iron-skills.ts';
 import { auraShot } from './legend.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { setPieces } from './sets.ts';
+import { zClear, zNearestClear } from './shot-los.ts';
 import { soldierSpeed } from './slope-speed.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { dyingStep } from './soldier-infection.ts';
@@ -144,10 +145,15 @@ function pickTarget(s: Soldier): number {
     const i = zRowOf(s.tid, s.tzi);
     s.tzi = i;
     if (i < 0) s.tid = -1;
-    else if (targetable(i) && hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= acquireR(s) + ZT[Z.type[i]].rad) return i;
+    else if (
+      targetable(i) &&
+      hypot(Z.x[i] - s.x, Z.z[i] - s.z) <= acquireR(s) + ZT[Z.type[i]].rad &&
+      (s.cd > 0 || s.def.melee || zClear(s.x, s.z, i))
+    )
+      return i;
   }
   if (s.cd > 0 && s.path && !s.def.melee) return -1;
-  const zi = zNearest(s.x, s.z, acquireR(s));
+  const zi = s.def.melee ? zNearest(s.x, s.z, acquireR(s)) : zNearestClear(s.x, s.z, acquireR(s), -1);
   s.tid = zi >= 0 ? zId(zi) : -1;
   s.tzi = zi;
   return zi;
