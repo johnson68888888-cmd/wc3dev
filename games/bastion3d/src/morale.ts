@@ -1,7 +1,7 @@
 // Morale: whether a soldier is outnumbered by awake zombies close by (stateless, no RNG, no allocation).
 import { MORALE } from './data/morale.ts';
 import { SQ, solGather, solHits } from './soldier-grid.ts';
-import { type Soldier, SOL } from './units.ts';
+import { SOL, type Soldier } from './units.ts';
 import { Z, ZSTATE, zEach } from './zombies.ts';
 
 const { active: ACTIVE } = ZSTATE;
