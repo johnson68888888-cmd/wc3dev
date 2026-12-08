@@ -14,7 +14,7 @@ import { FPIV } from './fatty-model.ts';
 import { G } from './game-state.ts';
 import { MAP } from './grid.ts';
 import { groundY } from './heights.ts';
-import { dustChance, dustSize } from './horde-dust.ts';
+import { dustChance, dustSize, dustWeather } from './horde-dust.ts';
 import { inView } from './in-view.ts';
 import { fxDust, R } from './particles.ts';
 import { PREFS } from './prefs.ts';
@@ -109,7 +109,6 @@ export function zRender(a: number): void {
 }
 
 const HD = HORDE_DUST;
-const DUST_WEATHER = MAP.biome === 'snow' ? 'snow' : MAP.weather;
 let dustFrom = 0;
 /** Zombie i is awake, moved this step, and is within `range` m of the camera and on screen. */
 function dustCandidate(i: number): boolean {
@@ -122,7 +121,8 @@ function dustCandidate(i: number): boolean {
 
 /** Dust under up to `cap` awake, moving zombies near the camera; the start index rotates so all get a turn. */
 function hordeDust(): void {
-  if (DUST_WEATHER === 'rain' || DUST_WEATHER === 'snow') return;
+  const weather = dustWeather(MAP.biome, MAP.weather);
+  if (weather === 'rain' || weather === 'snow') return;
   const n = Z.n;
   let left = HD.cap;
   let i = n > 0 ? dustFrom % n : 0;
@@ -131,7 +131,7 @@ function hordeDust(): void {
     left--;
     const rad = ZT[Z.type[i]].rad * Z.sc[i];
     const speed = Math.hypot(Z.x[i] - Z.px[i], Z.z[i] - Z.pz[i]) * SIM_HZ;
-    if (R() < dustChance(speed, DUST_WEATHER, rad)) fxDust(Z.x[i], Z.z[i], 1, 1, dustSize(rad));
+    if (R() < dustChance(speed, weather, rad)) fxDust(Z.x[i], Z.z[i], 1, 1, dustSize(rad));
   }
   dustFrom = i;
 }
