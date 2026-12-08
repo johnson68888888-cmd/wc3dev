@@ -32,6 +32,10 @@ export class FakeNode {
   curve: Float32Array | null = null;
   started = Number.NaN;
   stopped = Number.NaN;
+  /** Buffer offset passed to start(), seconds (NaN when none). */
+  offset = Number.NaN;
+  ended = false;
+  onended: (() => void) | null = null;
   readonly kind: string;
   constructor(kind: string) {
     this.kind = kind;
@@ -40,8 +44,15 @@ export class FakeNode {
     this.out.push(n);
     return n;
   }
-  start(t = 0): void {
+  start(t = 0, offset?: number): void {
     this.started = t;
+    if (offset !== undefined) this.offset = offset;
+  }
+  /** Simulates the browser finishing playback: fires onended once. */
+  end(): void {
+    if (this.ended) return;
+    this.ended = true;
+    this.onended?.();
   }
   stop(t = 0): void {
     this.stopped = t;
