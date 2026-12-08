@@ -40,6 +40,7 @@ import { debugViewOn } from './debug-path-logic.ts';
 import { devMode, runCheat } from './dev-cheats.ts';
 import { EV } from './events.ts';
 import { floatsUpdate } from './float-text.ts';
+import { fogUpdate } from './fog-tex.ts';
 import { showcaseStep, startShowcase } from './gallery.ts';
 import { newGame } from './game.ts';
 import { G, gameOver } from './game-state.ts';
@@ -132,6 +133,7 @@ function renderFrame(rdt: number): void {
   placeUpdate();
   pathDebug?.frame();
   territoryFade(rdt);
+  fogUpdate();
   hpBegin();
   blobBegin();
   zRender(a);
