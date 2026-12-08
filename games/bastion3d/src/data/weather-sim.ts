@@ -22,5 +22,5 @@ export const WEATHER_SIM = {
 } as const satisfies Record<MapSpec['weather'], WeatherSim>;
 
 /** Snow biome or snow weather at night: soldiers walk `spd` × unless within `warmR` m of a warm source (a lit
- *  building, a burning cell). */
-export const COLD = { spd: 0.9, warmR: 6 } as const;
+ *  building, a burning cell); zombies walk `zSpd` × unless burning (the boss is exempt). */
+export const COLD = { spd: 0.9, warmR: 6, zSpd: 0.85 } as const;

@@ -5,6 +5,7 @@ import { COLD } from './data/weather-sim.ts';
 import { bLit } from './detect.ts';
 import { G } from './game-state.ts';
 import { cellIdx, gFire, N } from './grid.ts';
+import { Z } from './zombies.ts';
 
 const R2 = COLD.warmR * COLD.warmR;
 const CELLS = Math.ceil(COLD.warmR);
@@ -38,3 +39,7 @@ export const isWarm = (x: number, z: number): boolean => nearLit(x, z) || nearFi
 
 /** Walking speed factor of a soldier at (x, z): COLD.spd when it is cold and no fire is near, else 1. */
 export const coldSpeed = (x: number, z: number): number => (isCold() && !isWarm(x, z) ? COLD.spd : 1);
+
+/** Walking speed factor of zombie row i: COLD.zSpd when it is cold and the zombie is not burning, else 1. (The boss
+ *  walks in boss.ts and never asks.) */
+export const zColdSpeed = (i: number): number => (isCold() && !(Z.burn[i] > 0) ? COLD.zSpd : 1);
