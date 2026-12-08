@@ -7,7 +7,7 @@ import { SETS } from './data/sets.ts';
 import type { UnitKey } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
-import { G, gameOver } from './game-state.ts';
+import { DEV, G, gameOver } from './game-state.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData, wallTouched } from './grid.ts';
 import { flatCells } from './heights.ts';
 import type { BuildingId, SoldierId } from './ids.ts';
@@ -235,7 +235,7 @@ export function territoryUpdate(): void {
 // ---------------------------------------------------------------- damage / destruction
 /** Damages building b by an atk hit of dmg, scaled by the building armor type. */
 export function bDamage(b: Building, dmg: number, atk: AtkType): void {
-  if (!b.alive) return;
+  if (!b.alive || DEV.god) return;
   const typed = dmg * dmgMul(atk, BUILDING_ARMOR);
   b.hp -= setLive('wall') >= 2 ? typed * SETS.wall.bldTake : typed;
   b.hitT = G.time;

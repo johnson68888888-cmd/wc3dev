@@ -7,7 +7,7 @@ import { ECO_TICK, START_RANGER_Z, START_RANGERS } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { EV } from './events.ts';
 import { computeFlow, flowInit } from './flow.ts';
-import { freshState, G, gameOver } from './game-state.ts';
+import { DEV, freshState, G, gameOver } from './game-state.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, isMap, LAYOUT, N, NN } from './grid.ts';
 import { genMap } from './map-gen.ts';
 import { nightStep } from './night.ts';
@@ -80,6 +80,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): voi
   uClear();
   P.clear();
   Object.assign(G, freshState(diff, seed, map));
+  DEV.god = false;
   runReset();
   bossReset();
   placeBuilding('cc', 0, 0, true);

@@ -154,6 +154,9 @@ export function freshState(diff: number, seed: number, map: MapSpec) {
 export type Game = ReturnType<typeof freshState>;
 export const G: Game = freshState(1, 1, DEFAULT_MAP);
 
+/** Dev cheat `god` (dev-cheats.ts): soldiers and buildings take no damage. Not saved; newGame clears it. */
+export const DEV = { god: false };
+
 /** Starts the next wave now (the warning is skipped). */
 export function callWaveNow(): void {
   if (G.wave >= WAVES || G.over) return;

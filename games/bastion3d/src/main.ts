@@ -37,6 +37,7 @@ import { BLD, placeBuilding } from './buildings.ts';
 import { CMD, command } from './commands.ts';
 import { controlsUiUpdate } from './controls.ts';
 import { debugViewOn } from './debug-path-logic.ts';
+import { devMode, runCheat } from './dev-cheats.ts';
 import { EV } from './events.ts';
 import { floatsUpdate } from './float-text.ts';
 import { showcaseStep, startShowcase } from './gallery.ts';
@@ -181,6 +182,7 @@ window.__dbg = {
   saveGame,
   loadGame,
   command,
+  cheat: (line: string) => runCheat(line, devMode(location.search, navigator.webdriver), command),
   CMD,
   EV,
   stateHash,

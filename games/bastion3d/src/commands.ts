@@ -10,6 +10,7 @@ import type { ItemKey } from './data/items.ts';
 import type { TreeLevels } from './data/legacy.ts';
 import type { SkillKey } from './data/skills.ts';
 import type { UnitKey } from './data/units.ts';
+import { type CheatCmd, cheatApply, cheatCheck } from './dev-cheats.ts';
 import { devourApply, devourCheck } from './devour.ts';
 import { E, EV } from './events.ts';
 import {
@@ -90,7 +91,9 @@ export type Cmd =
   /** hero skills: learn one level, pick a talent of a tier, cast (x / z: the target point; self casts ignore it) */
   | { t: 'learn'; skill: SkillKey }
   | { t: 'talent'; tier: number; pick: number }
-  | { t: 'cast'; skill: SkillKey; x: number; z: number };
+  | { t: 'cast'; skill: SkillKey; x: number; z: number }
+  /** dev console (dev-cheats.ts); recorded like any command */
+  | CheatCmd;
 
 type World = typeof G;
 const bld = (id: BuildingId): Building | undefined => BLD[id];
@@ -217,6 +220,7 @@ const TABLE: CommandTable<World, Cmd> = {
   learn: { validate: (_w, c) => learnCheck(c.skill) || null, apply: (_w, c) => learnApply(c.skill) },
   talent: { validate: (_w, c) => talentCheck(c.tier, c.pick) || null, apply: (_w, c) => talentApply(c.tier, c.pick) },
   cast: { validate: (_w, c) => castCheck(c.skill, c.x, c.z) || null, apply: (_w, c) => castApply(c.skill, c.x, c.z) },
+  cheat: { validate: (_w, c) => cheatCheck(c.op) || null, apply: (_w, c) => cheatApply(c.op) },
 };
 
 // every command books the gold and wood it moved (run-stats.ts)

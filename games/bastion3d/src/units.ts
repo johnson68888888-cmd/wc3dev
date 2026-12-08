@@ -11,7 +11,7 @@ import { SKILL } from './data/skills.ts';
 import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { astar, type Path } from './flow.ts';
-import { G } from './game-state.ts';
+import { DEV, G } from './game-state.ts';
 import type { SoldierId, ZombieId } from './ids.ts';
 import { runTaken } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
@@ -159,7 +159,7 @@ export function guarded(s: Soldier): boolean {
 
 /** Damages soldier s by an atk hit of dmg, scaled by its armor type and cut by its armor. */
 export function uDamage(s: Soldier, dmg: number, atk: AtkType): void {
-  if (!s.alive) return;
+  if (!s.alive || DEV.god) return;
   const h = G.hero;
   if (s.def.hero && h.st.unbowed > 0) return;
   const ward = s.def.hero && h.st.ward > 0 ? LEGEND.dawnplate.take : 1;
