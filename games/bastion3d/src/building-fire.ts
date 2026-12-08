@@ -1,9 +1,11 @@
 // Building fire: burning cells (flare patches, burning trees, other burning buildings) next to a flammable building
-// heat it; at BLD_RULES.igniteHeat it burns, losing hp until the hp fraction where the view shows its flame, and its
-// cells keep lighting the trees and buildings around it (fire-spread.ts). Rain slows the heating, and so does wetness.
-import { BLD, type Building } from './buildings.ts';
+// heat it; at BLD_RULES.igniteHeat it burns, losing hp until the hp fraction where the view shows its flame (wood in
+// FIRE_THROUGH burns on until it falls), and its cells keep lighting the trees and buildings around it
+// (fire-spread.ts). Rain slows the heating, and so does wetness.
+import { BLD, type Building, bDestroy } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
-import { FIRE } from './data/fire.ts';
+import { FIRE, FIRE_THROUGH } from './data/fire.ts';
+import { BLD_MATERIAL } from './data/material.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { WET_RULE } from './data/wetness.ts';
 import { E, EV } from './events.ts';
@@ -12,6 +14,12 @@ import { DEV, G } from './game-state.ts';
 import { gFire, N, wallHpChanged } from './grid.ts';
 
 const flammable = (b: Building): number => b.def.flammable ?? 0;
+
+/** Burn-through dps of b below the hp floor; 0 for buildings that never fall to fire (stone, not listed). */
+const throughDps = (b: Building): number =>
+  BLD_MATERIAL[b.def.key] === 'wood'
+    ? ((FIRE_THROUGH as Partial<Record<string, { dps: number }>>)[b.def.key]?.dps ?? 0)
+    : 0;
 
 /** A building burns while its footprint cells are lit (the cells are saved, so no extra state). */
 export const bBurning = (b: Building): boolean => gFire[b.cells[0]] > 0;
@@ -33,13 +41,19 @@ const lit = (x: number, z: number): number => +(x >= 0 && z >= 0 && x < N && z <
 
 function burn(b: Building): void {
   for (let i = 0; i < b.cells.length; i++) gFire[b.cells[i]] = GROUND_TICKS;
+  if (DEV.god) return;
   const floor = b.mhp * BLD_RULES.ignite;
-  const dmg = Math.min(b.hp - floor, BLD_RULES.burnDps * flammable(b) * FIRE.tick);
-  if (dmg <= 0 || DEV.god) return;
+  const through = throughDps(b);
+  const dmg =
+    b.hp > floor
+      ? Math.min(b.hp - floor, BLD_RULES.burnDps * flammable(b) * FIRE.tick)
+      : Math.min(b.hp, through * FIRE.tick);
+  if (dmg <= 0) return;
   b.hp -= dmg;
   b.hitT = G.time;
   if (b.def.wall) wallHpChanged(b.id);
   EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);
+  if (b.hp <= 0) bDestroy(b);
 }
 
 /** Sets b alight (zombie fire, or heat from the ring): its cells burn from the next fire tick on. */
@@ -50,7 +64,7 @@ export function igniteBuilding(b: Building): void {
 
 /** One fire tick of building b. */
 function tickBuilding(b: Building, heatMul: number): void {
-  if (b.hp <= b.mhp * BLD_RULES.ignite) {
+  if (b.hp <= b.mhp * BLD_RULES.ignite && throughDps(b) === 0) {
     b.heat = 0;
     return;
   }

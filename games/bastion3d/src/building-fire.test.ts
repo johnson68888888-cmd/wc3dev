@@ -1,15 +1,16 @@
 // Building fire (building-fire.ts): burning cells next to a flammable building heat it until it burns, burning
 // buildings spread to their neighbours, rain slows the heating.
 import { beforeEach, expect, test } from 'vitest';
-import { bBurning } from './building-fire.ts';
+import { bBurning, igniteBuilding } from './building-fire.ts';
 import { BLD, type Building, placeBuilding } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
-import { FIRE } from './data/fire.ts';
+import { FIRE, FIRE_THROUGH } from './data/fire.ts';
+import { BLD_MATERIAL } from './data/material.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { FLOW, gFire, N, WALL_TOUCHED } from './grid.ts';
+import { CELL, FLOW, gBlock, gFire, N, WALL_TOUCHED } from './grid.ts';
 import { loadGame, saveGame } from './save.ts';
 import { stateHash } from './state-hash.ts';
 import { findSpot, freshGame, runSim } from './test-fixtures.ts';
@@ -66,12 +67,50 @@ test('a house next to burning ground heats up, ignites and loses hp at burnDps x
   expect(hp0 - b.hp).toBeCloseTo(BURN_DPS(b) * 2, 0);
 });
 
-test('burning stops at the hp fraction where the view shows flame; the building stands', () => {
-  const b = setup('house');
+test('a building outside FIRE_THROUGH stops burning at the hp fraction where the view shows flame and stands', () => {
+  expect('tower' in FIRE_THROUGH).toBe(false);
+  const b = setup('tower');
   runSim(120);
   expect(b.alive).toBe(true);
   expect(b.hp).toBeCloseTo(b.mhp * BLD_RULES.ignite, 6);
   expect(bBurning(b)).toBe(false);
+});
+
+test('burn-through: a burning house falls at FIRE_THROUGH.house.dps below the floor', () => {
+  const b = setup('house');
+  runSim(60, () => b.hp < b.mhp * BLD_RULES.ignite - 1e-6);
+  const t0 = G.time;
+  const hp0 = b.hp;
+  expect(b.alive).toBe(true);
+  runSim(5);
+  expect(hp0 - b.hp).toBeCloseTo(FIRE_THROUGH.house.dps * (G.time - t0), 0);
+  runSim(60, () => !b.alive);
+  expect(b.alive).toBe(false);
+  expect(b.hp).toBe(0);
+});
+
+test('burn-through: a burning wooden wall is destroyed and its cells open for the flow field', () => {
+  const b = setup('wall');
+  const cell = b.cells[0];
+  const n0 = WALL_TOUCHED.n;
+  gFire[cell] = 200;
+  runSim(120, () => !b.alive);
+  expect(b.alive).toBe(false);
+  expect(gBlock[cell]).toBe(CELL.free);
+  expect(FLOW.dirty).toBe(true);
+  expect(WALL_TOUCHED.n).toBeGreaterThan(n0);
+});
+
+test('burn-through: a stone wall set alight is not destroyed', () => {
+  expect(BLD_MATERIAL.swall).toBe('stone');
+  freshGame(true);
+  const [x, z] = findSpot('swall', 8);
+  const b = placeBuilding('swall', x, z, true);
+  const hp0 = b.hp;
+  igniteBuilding(b);
+  runSim(120);
+  expect(b.alive).toBe(true);
+  expect(b.hp).toBe(hp0);
 });
 
 test('buildings with flammable 0 never catch fire', () => {
