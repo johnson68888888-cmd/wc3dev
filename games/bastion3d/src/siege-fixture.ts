@@ -1,4 +1,5 @@
-// Benchmark scenario: the DESIGN.md scale target, 3000 active zombies closing in on a walled, defended camp.
+// Benchmark scenarios: the DESIGN.md scale target, 3000 active zombies closing in on a walled, defended camp, and the
+// same siege fought by soldiers and a geared hero (the per-step paths of units, skills and legends).
 
 import { rng, TAU } from '@wc3dev/core';
 import { placeBuilding } from './buildings.ts';
@@ -6,9 +7,12 @@ import { ZTYPE } from './data/zombies.ts';
 import { EV } from './events.ts';
 import { computeFlow } from './flow.ts';
 import { G } from './game-state.ts';
+import type { Gear } from './gear.ts';
 import { HALF } from './grid.ts';
+import { heroSpawned } from './hero.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { freshGame, wallRing } from './test-fixtures.ts';
+import { uSpawn } from './units.ts';
 import { zSpawn } from './zombies.ts';
 
 const SIEGE_ZOMBIES = 3000;
@@ -39,6 +43,23 @@ export function siege(): void {
     );
   }
   G.gold = 0;
+}
+
+const ARMY_SOLDIERS = 30;
+/** Legendary gear whose effects fire per shot, kill or aura shot (data/legend.ts). */
+const ARMY_GEAR: Gear[] = [
+  { base: 'bow', q: 4, lv: 5, aff: [{ k: 'dmg', v: 6 }], leg: 'thunder' },
+  { base: 'ring', q: 4, lv: 5, aff: [{ k: 'dmg', v: 4 }], leg: 'corpse' },
+  { base: 'mail', q: 4, lv: 5, aff: [{ k: 'hp', v: 40 }], leg: 'cloak' },
+];
+
+/** The siege with ARMY_SOLDIERS rangers and snipers and a hero carrying ARMY_GEAR, its aura learnt, in the camp. */
+export function army(): void {
+  siege();
+  for (let i = 0; i < ARMY_SOLDIERS; i++) uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 6) - 3, 2 + Math.floor(i / 6));
+  heroSpawned(uSpawn('hero', 0, 0));
+  for (let i = 0; i < ARMY_GEAR.length; i++) G.hero.items[i] = structuredClone(ARMY_GEAR[i] as Gear);
+  G.hero.skills.aura = 3;
 }
 
 /** One sim step with events drained, as the game loop does. */

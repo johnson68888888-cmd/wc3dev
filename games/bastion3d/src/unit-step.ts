@@ -39,7 +39,8 @@ const { dying: DYING } = ZSTATE;
 
 /** Advances every soldier by dt, then the hero's bookkeeping and training. */
 export function uUpdate(dt: number): void {
-  for (const s of SOL) {
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k] as Soldier;
     if (s.dying) dyingStep(s, dt);
     else if (s.alive) soldierStep(s, dt);
   }
