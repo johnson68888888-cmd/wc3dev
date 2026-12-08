@@ -6,6 +6,7 @@ import {
   type CellLevel,
   type CellPart,
   InstanceCells,
+  opaque,
   SHADOW_LAYER,
   showInstances,
   yawMatrix,
@@ -83,6 +84,15 @@ function leanFoliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
   m.emissiveNode = rgb.mul(vec3(0.16, 0.24, 0.16)).mul(smoothstep(0.3, 1, uv().x));
   return m;
 }
+
+/** Fog-lit clone of a shared triplanar material (M.bark / M.rock stay plain for walls and debris). */
+function fogged(src: THREE.MeshStandardNodeMaterial): THREE.MeshStandardNodeMaterial {
+  const m = src.clone();
+  m.colorNode = opaque((src.colorNode as THREE.Node<'vec4'>).rgb.mul(fogLight(positionWorld.xz)));
+  return m;
+}
+const barkFog = fogged(M.bark);
+const rockFog = fogged(M.rock);
 
 interface TreeAt {
   x: number;
@@ -196,7 +206,7 @@ function pineForest(list: readonly TreeAt[], fol: THREE.Material): void {
   add(new InstanceCells(fols, m, list.map(tintOf), opts));
   // trunks are hidden under the canopy beyond FOREST_CELLS.farAt
   const trunks = [
-    { parts: near('trunk', M.bark), until: FOREST_CELLS.farAt },
+    { parts: near('trunk', barkFog), until: FOREST_CELLS.farAt },
     { parts: [], until: Number.POSITIVE_INFINITY },
   ];
   add(new InstanceCells(trunks, m, null, opts));
@@ -209,9 +219,14 @@ function forest(): void {
     folMat,
   );
   const dead = trees.filter((t) => t.dead).map(matrixOf);
-  const deadFar = { geo: DEAD[1], mat: M.bark };
-  visibleCells(dead, { near: { geo: DEAD[0], mat: M.bark }, far: deadFar, farthest: { geo: DEAD[2], mat: M.bark } });
-  shadowCells(dead, [deadFar], [{ geo: DEAD[2], mat: M.bark }], FOREST_CELLS.deadShadowCell);
+  const visible = {
+    near: { geo: DEAD[0], mat: barkFog },
+    far: { geo: DEAD[1], mat: barkFog },
+    farthest: { geo: DEAD[2], mat: barkFog },
+  };
+  visibleCells(dead, visible);
+  // shadow casters keep the plain material
+  shadowCells(dead, [{ geo: DEAD[1], mat: M.bark }], [{ geo: DEAD[2], mat: M.bark }], FOREST_CELLS.deadShadowCell);
   // outside the map: always coarse foliage only, no shadows
   const ring = farRing();
   const rm = ring.map(matrixOf);
@@ -220,7 +235,7 @@ function forest(): void {
 }
 
 const rockShape = lumpy(1, 0.6, 0.9, 0.35, 1.3, 3);
-const rockMesh = new THREE.InstancedMesh(blobGeo(rockShape, 12, 8), M.rock, ROCKS.max);
+const rockMesh = new THREE.InstancedMesh(blobGeo(rockShape, 12, 8), rockFog, ROCKS.max);
 rockMesh.receiveShadow = true;
 scene.add(rockMesh);
 /** Shadow-only copy on SHADOW_LAYER: a coarser blob (the outline is what counts) sharing the matrices. */
