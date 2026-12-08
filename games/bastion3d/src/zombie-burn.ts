@@ -121,7 +121,7 @@ function burnStep(i: number, dt: number): void {
 }
 
 /** Turns a burning zombie's steer (st[0], st[1]) by a jitter hashed from (id, time slot) and scales it by spdMul:
- *  stateless, no RNG draw. A target already in reach is still attacked (seek set it); only the walk direction is shaken. */
+ *  stateless, no RNG draw. A target already in reach is still attacked (seek set it); only the walk is shaken. */
 export function zPanic(i: number, st: Float64Array): void {
   const h0 = Math.imul((i + 1) ^ Math.imul(Math.floor(G.time / BURN_PANIC.period) + 1, 0x9e3779b1), 0x85ebca6b);
   const h = h0 ^ (h0 >>> 13);
