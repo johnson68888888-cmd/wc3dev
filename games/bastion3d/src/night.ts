@@ -5,11 +5,13 @@ import { ZRANK } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { heirGrow } from './legacy-gear.ts';
+import { questDawn, questNight } from './quests.ts';
 
 function fall(wave: number): void {
   if (G.night) return;
   G.night = true;
   heirGrow();
+  questNight();
   EV.emit(E.nightFall, 0, 0, 0, wave);
 }
 
@@ -24,6 +26,7 @@ export function nightStep(): void {
   else if (G.night && G.dawnAt > 0 && G.time >= G.dawnAt) {
     G.night = false;
     G.dawnAt = 0;
+    questDawn();
     EV.emit(E.dawn, 0, 0, 0);
   }
 }

@@ -3,11 +3,12 @@ import { healable } from './curses.ts';
 import { MORNINGSTAR } from './data/artifact.ts';
 import { BLOODBLADE } from './data/growth.ts';
 import { LEGEND, type LegendKey } from './data/legend.ts';
-import { ZT } from './data/zombies.ts';
+import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { awakened, growthDmg } from './gear.ts';
 import { heroRefresh } from './hero.ts';
+import { questBoss } from './quests.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, type Soldier } from './units.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zEach } from './zombies.ts';
@@ -40,6 +41,7 @@ export function heroKill(i: number): void {
   const s = G.hero.slot >= 0 ? SOL[G.hero.slot] : undefined;
   if (s?.alive) s.kills++;
   growKill();
+  if (Z.type[i] === ZTYPE.boss) questBoss();
   if (legendOn('corpse') && SR.hero() < LEGEND.corpse.chance) bursts.push(Z.x[i], Z.z[i]);
 }
 

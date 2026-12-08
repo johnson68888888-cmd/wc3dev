@@ -121,6 +121,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   `heroKill`), +1 attack per 100 up to 15, then awakens (lifesteal on hero shots, `heroSteal`); two carried at most.
   The soul box (`SOULBOX`, `devour.ts`, `Gear.ate` / `lock`) shares those drops; at the altar it devours gear
   (`devour` command), one affix each, and awakens at the last.
+  Quest gear (`data/quests.ts`, `quests.ts`): some purple drops carry a sealed condition (`Gear.quest`, progress
+  `qn`; hooks at nightfall / dawn, dawn's stuns, hero boss kills); met, the item awakens (`woke`, affixes × 1.3).
   Hero artifact (`artifact.ts`, `data/artifact.ts`): 晨星之弓 crafted at the altar (`craft` command, hero level 6,
   essence + gold, `Gear.art`); pierce becomes chain lightning (`arc` in `legend.ts`), dawn stuns longer.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.

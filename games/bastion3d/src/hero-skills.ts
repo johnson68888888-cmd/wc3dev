@@ -17,6 +17,7 @@ import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { heroRefresh, heroUnit, pickedTalents } from './hero.ts';
 import { arc, artOn, heroHit, legendOn } from './legend.ts';
+import { questStun } from './quests.ts';
 import { SOL, type Soldier } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 
@@ -170,11 +171,14 @@ function flare(x: number, z: number, lv: number): void {
   cast('flare', x, z, lv);
 }
 
-const area = { x: 0, z: 0, r: 0, dmg: 0, stun: 0, slow: 0 };
+const area = { x: 0, z: 0, r: 0, dmg: 0, stun: 0, slow: 0, stunned: 0 };
 function areaVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying || Math.sqrt(d2) - ZT[Z.type[i]].rad > area.r) return;
   if (area.slow > 0) Z.slow[i] = Math.max(Z.slow[i], area.slow);
-  if (area.stun > 0 && Z.type[i] !== ZTYPE.boss) Z.stun[i] = Math.max(Z.stun[i], area.stun);
+  if (area.stun > 0 && Z.type[i] !== ZTYPE.boss) {
+    Z.stun[i] = Math.max(Z.stun[i], area.stun);
+    area.stunned++;
+  }
   heroHit(i, area.dmg);
 }
 /** Damages (and stuns / slows) every living zombie whose body is within r of (x, z). */
@@ -183,6 +187,7 @@ function heroArea(x: number, z: number, r: number, dmg: number, stun: number, sl
   area.dmg = dmg;
   area.stun = stun;
   area.slow = slow;
+  area.stunned = 0;
   zEach(x, z, r + MAX_RAD, areaVisit);
 }
 
@@ -190,6 +195,7 @@ function heroArea(x: number, z: number, r: number, dmg: number, stun: number, sl
 function dawn(s: Soldier, lv: number): void {
   const D = SKILL.dawn;
   heroArea(s.x, s.z, D.r, D.dmg[lv - 1] * amp('dawn'), D.stun + (artOn() ? MORNINGSTAR.stun : 0), 0);
+  questStun(area.stunned);
   if (legendOn('dawnplate')) G.hero.ward = LEGEND.dawnplate.ward;
   for (const o of SOL) {
     if (o.alive && healable(o) && hypot(o.x - s.x, o.z - s.z) <= D.r) o.hp = Math.min(o.def.hp, o.hp + D.heal[lv - 1]);

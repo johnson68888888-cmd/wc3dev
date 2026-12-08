@@ -9,6 +9,7 @@ import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import { TREE, type TreeKey } from '../data/legacy.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
 import { QUALITY } from '../data/quality.ts';
+import { QUEST, QUESTS, type QuestKey } from '../data/quests.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
 import { STONE, STONE_KEYS, type StoneDef, type StoneKey } from '../data/stones.ts';
 import { G } from '../game-state.ts';
@@ -73,7 +74,7 @@ export function gearTip(g: Gear): string {
     ? `。诅咒「${CURSE[g.curse].name}」：${curseText(g.curse)}；不能出售、丢下或分解，Shift+点击 在商店花 ${purifyGold(g)} 金净化`
     : '';
   const grow = g.grow !== undefined ? `。${growthText(g)}` : g.ate ? `。${soulboxText(g)}` : '';
-  const art = g.art ? `。神器：${artText()}` : '';
+  const art = g.art ? `。神器：${artText()}` : g.quest ? `。${questText(g)}` : '';
   const heir = g.heir && g.lv < g.heir ? `。传承装备：每到夜晚物品等级 +1，最高 ${g.heir} 级` : '';
   return `${gearName(g)}：${aff}${leg}${art}${grow}${sock}${curse}${heir}（携带即生效，出售 ${gearSell(g)} 金）`;
 }
@@ -115,6 +116,14 @@ export function devourRule(): string {
   const S = SOULBOX;
   const share = [1, 2, 3].map((q) => `${QUALITY[q].grade} ${pctOf(S.share[q])}`).join('、');
   return `在祭坛吞噬别的装备，随机继承它的 1 条词条（${share}），最多 ${S.max} 条；吞满觉醒，最强的一条 ×${S.lockMul}`;
+}
+
+/** A quest item's seal or awakening, with progress where it counts. */
+function questText(g: Gear): string {
+  const k = g.quest as QuestKey;
+  if (g.woke) return `已觉醒：词条 ×${QUESTS.mult}`;
+  const n = k === 'dawn' && G.night ? `（今夜 ${g.qn ?? 0} / ${QUEST.dawn.need}）` : '';
+  return `封印：${QUEST[k].hint}${n}，达成后觉醒（词条 ×${QUESTS.mult}）`;
 }
 
 /** What a curse costs the hero, in words. */

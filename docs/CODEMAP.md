@@ -296,6 +296,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/items.ts` items the altar sells (IDEF): price and stat bonuses or heal; shop order.
 - `games/bastion3d/src/data/quality.ts` item qualities white to orange (QUALITY): affix mult and count, light pillar, sale price.
 - `games/bastion3d/src/data/artifact.ts` the hero's artifact (MORNINGSTAR): craft price and level, chain and stun numbers.
+- `games/bastion3d/src/data/quests.ts` quest gear conditions (QUEST: hint, numbers) and odds / awakening mult (QUESTS).
 - `games/bastion3d/src/data/legend.ts` legendary effects (LEGEND): name, fixed gear base, effect numbers.
 - `games/bastion3d/src/data/sets.ts` gear sets (SETS): three pieces each, bonuses at two and three; set drop odds and light (SET_DROP).
 - `games/bastion3d/src/data/forge.ts` forge numbers: materials (MATS), salvage yields, upgrade costs and odds, reroll cost.
@@ -323,6 +324,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/artifact.test.ts` artifact crafting rules, chain-lightning pierce, longer dawn stun.
 - `games/bastion3d/src/devour.ts` the soul box devouring gear at an altar (devourCheck / devourApply), awakening lock.
 - `games/bastion3d/src/devour.test.ts` soul box drops, devour shares, awakening lock, refusals.
+- `games/bastion3d/src/quests.ts` quest gear progress hooks (night, dawn, dawn stuns, boss kills) and awakening.
+- `games/bastion3d/src/quests.test.ts` quest drops and each condition awakening its item.
 - `games/bastion3d/src/legend.ts` legendary and artifact effects in play (artOn, arc: chain lightning, corpse bursts at step end, aura heal); hero kills feed growth gear, lifesteal.
 - `games/bastion3d/src/legend.test.ts` Vitest: orange rolls carry a legend, one of a name, each effect (split, ember, dawn plate, cloak, thunder, corpse).
 - `games/bastion3d/src/sets.ts` gear sets in play: distinct pieces of a set the hero carries (setPieces, setLive).
