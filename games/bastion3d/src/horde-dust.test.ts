@@ -1,3 +1,5 @@
+// Vitest: horde dust chance is 0 in rain, snow and when slow, rises with speed and body size.
+
 import { describe, expect, it } from 'vitest';
 import { HORDE_DUST as HD } from './data/horde-dust.ts';
 import { dustChance, dustSize } from './horde-dust.ts';
