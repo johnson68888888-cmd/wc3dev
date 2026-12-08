@@ -2,10 +2,10 @@
 import { expect, test } from 'vitest';
 import { BLD, type Building, bDamage, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { BDEF, BLD_RULES } from './data/buildings.ts';
+import { BDEF, BLD_RULES, type Cost } from './data/buildings.ts';
 import { G } from './game-state.ts';
 import type { BuildingId } from './ids.ts';
-import { damagedBuildings, repairCost, repairTargets } from './repair.ts';
+import { damagedBuildings, investedCost, needsRepair, repairCost, repairQuote, repairTargets } from './repair.ts';
 import { freeNearFp, freshGame, runSim } from './test-fixtures.ts';
 
 const ids = (list: Building[]): BuildingId[] => list.map((b) => b.id);
@@ -80,4 +80,70 @@ test('repair-all: most damaged first, as far as the money goes', () => {
   expect(command({ t: 'repair', ids: ids(damagedBuildings()) })).toBe('');
   expect(hs.map((h) => h.rep > 0)).toEqual([false, true, true]);
   expect(G.wood).toBe(0);
+});
+
+/** The pre-W-186 implementation: allocates a Cost per building. */
+function oldCost(b: Building): Cost | null {
+  if (!b.alive || !b.done || b.rep > 0) return null;
+  const miss = 1 - b.hp / b.mhp;
+  if (miss < BLD_RULES.repairMin) return null;
+  const c = investedCost(b);
+  const gold = Math.ceil(c.gold * BLD_RULES.repairCost * miss);
+  const wood = Math.ceil(c.wood * BLD_RULES.repairCost * miss);
+  return { gold, wood: gold + wood ? wood : 1 };
+}
+
+function oldQuote(list: readonly Building[]): { gold: number; wood: number; n: number } {
+  let gold = 0;
+  let wood = 0;
+  for (const b of list) {
+    const c = oldCost(b);
+    gold += c?.gold ?? 0;
+    wood += c?.wood ?? 0;
+  }
+  return { gold, wood, n: list.length };
+}
+
+function wallField(count: number): Building[] {
+  const ws: Building[] = [];
+  for (let z = 0; ws.length < count && z < 60; z++) {
+    for (let x = 0; ws.length < count && x < 60; x++) {
+      const w = placeBuilding(x % 2 ? 'swall' : 'wall', -30 + x + 0.5, -30 + z * 2 + 0.5, true);
+      if (w) ws.push(w);
+    }
+  }
+  return ws;
+}
+
+test('repair: needsRepair / quote match the allocating implementation on 600 walls', () => {
+  freshGame();
+  const ws = wallField(600);
+  expect(ws.length).toBe(600);
+  ws.forEach((w, i) => {
+    if (i % 3 === 0) bDamage(w, w.mhp * (0.05 + (i % 17) / 20), 'chaos');
+    if (i % 50 === 0) w.rep = 5;
+  });
+  const old = BLD.filter((b) => oldCost(b));
+  expect(old.length).toBeGreaterThan(100);
+  expect(damagedBuildings()).toEqual(old);
+  expect(repairQuote(damagedBuildings())).toEqual(oldQuote(old));
+  expect(repairQuote(BLD)).toEqual(oldQuote(BLD));
+  for (const b of BLD) {
+    expect(needsRepair(b)).toBe(oldCost(b) !== null);
+    expect(repairCost(b)).toEqual(oldCost(b));
+  }
+});
+
+test('repair: undamaged buildings never reach the cost tables', () => {
+  freshGame();
+  const ws = wallField(600);
+  let defReads = 0;
+  const read = (w: Building): Building['def'] => {
+    defReads++;
+    return w.def;
+  };
+  const probes = ws.map((w) => Object.create(w, { def: { get: () => read(w) } }) as Building);
+  expect(probes.filter(needsRepair)).toEqual([]);
+  expect(repairQuote(probes)).toEqual({ gold: 0, wood: 0, n: 600 });
+  expect(defReads).toBe(0);
 });
