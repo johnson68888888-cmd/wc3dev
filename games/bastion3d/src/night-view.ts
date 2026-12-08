@@ -5,6 +5,7 @@ import * as THREE from 'three/webgpu';
 import { FAR_LIGHT, STAGE } from './data/view.ts';
 import { DAY_LOOK as D, NIGHT_LOOK as L, WEATHER_LOOK } from './data/weather.ts';
 import { G } from './game-state.ts';
+import { glintDrops } from './glint.ts';
 import { MAP } from './grid.ts';
 import { groundY } from './heights.ts';
 import { fxSparks } from './particles.ts';
@@ -33,7 +34,11 @@ export function nightView(dt: number): void {
   glint -= dt;
   if (glint > 0 || !G.loot.drops.length) return;
   glint = L.glint.every;
-  for (const l of G.loot.drops) fxSparks(l.x, groundY(l.x, l.z) + L.glint.y, l.z, L.glint.n, L.glint.spd);
+  glintDrops(G.loot.drops, L.glint.seenR, sparkAt, L.glint.cap);
+}
+
+function sparkAt(x: number, z: number): void {
+  fxSparks(x, groundY(x, z) + L.glint.y, z, L.glint.n, L.glint.spd);
 }
 
 /** Sets the look for the current state at once (new game, load). */
