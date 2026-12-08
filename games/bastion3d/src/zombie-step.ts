@@ -159,10 +159,10 @@ function followFlow(i: number, T: ZombieType): void {
   const z = Z.z[i];
   const c = cellIdx(x, z);
   // off the map, or on a cell the flow never reaches (a narrow gap a chase led it into): head for the middle
-  if (c < 0 || (gBlock[c] !== BUILDING && fDist[c] === Number.POSITIVE_INFINITY)) {
-    const d = hypot(x, z) + 1e-6;
-    steer.dx = -x / d;
-    steer.dz = -z / d;
+  if (c < 0 || (gBlock[c] === FREE && fDist[c] === Number.POSITIVE_INFINITY)) {
+    const k = -1 / (Math.sqrt(x * x + z * z) + 1e-6);
+    steer.dx = x * k;
+    steer.dz = z * k;
     return;
   }
   if (gBlock[c] === BUILDING) {
@@ -216,7 +216,8 @@ function walk(i: number, dt: number, T: ZombieType): void {
   const a = Math.min(1, dt * ZOMBIE.accel);
   Z.vx[i] += (steer.dx * sp - Z.vx[i]) * a;
   Z.vz[i] += (steer.dz * sp - Z.vz[i]) * a;
-  if (hypot(Z.vx[i], Z.vz[i]) > ZOMBIE.turnMinSpd) turnTo(i, dt, Z.vx[i], Z.vz[i], ZOMBIE.walkTurn);
+  if (hypot(Z.vx[i], Z.vz[i]) > ZOMBIE.turnMinSpd)
+    Z.yaw[i] = lerpAngle(Z.yaw[i], Math.atan2(Z.vx[i], Z.vz[i]), Math.min(1, dt * ZOMBIE.walkTurn));
 }
 
 // separation push from separate(): a typed array, as a double stored in an object field may allocate (Node 27)
