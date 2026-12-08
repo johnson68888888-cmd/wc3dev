@@ -9,7 +9,7 @@ import { NIGHT } from './data/night.ts';
 import { SKILL } from './data/skills.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from './data/zombies.ts';
 import { fDist, fNext } from './flow.ts';
-import { G } from './game-state.ts';
+import { G, zombieSpd } from './game-state.ts';
 import { blockedCell, CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, SLIDE_SIDE } from './grid.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
 import { zStatusStep } from './status.ts';
@@ -26,7 +26,7 @@ const { slow: SLOW } = SKILL.flare;
 
 /** What zombie i does this step; one shared record, so the hot loop allocates nothing. */
 const steer = { dx: 0, dz: 0, atkB: null as Building | null, atkU: null as Soldier | null, idle: false };
-/** Walking speed factor this step (faster at night), read once per step rather than per zombie. */
+/** Walking speed factor this step (night, weather), read once per step rather than per zombie. */
 let spdK = 1;
 
 /** Advances every zombie by dt; refreshes ZS counts and removes finished corpses. */
@@ -59,7 +59,7 @@ function stepStart(): void {
   ZS.active = 0;
   ZS.dormant = 0;
   ZS.byType.fill(0);
-  spdK = G.night ? NIGHT.spd : 1;
+  spdK = (G.night ? NIGHT.spd : 1) * zombieSpd();
 }
 
 /** Next think of zombie i in base × [1, 2), base by state, hashed from (i, step) rather than drawn from a stream.

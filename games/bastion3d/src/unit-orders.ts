@@ -14,6 +14,7 @@ import { BLD } from './buildings.ts';
 import { healable } from './curses.ts';
 import { SOLDIER } from './data/units.ts';
 import { nearestFree } from './flow.ts';
+import { soldierSpd } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import type { ZombieId } from './ids.ts';
 import { type Soldier, TASK, uGo, uPath } from './units.ts';
@@ -112,7 +113,7 @@ export function uArrived(s: Soldier): void {
 
 /** Re-paths to the same goal (order point, post or refuge) after SOLDIER.stuckT s of barely moving. */
 export function uStuckCheck(s: Soldier, dt: number, moved: number): void {
-  s.stuck = moved >= s.def.spd * dt * SOLDIER.stuckFrac ? 0 : s.stuck + dt;
+  s.stuck = moved >= s.def.spd * soldierSpd() * dt * SOLDIER.stuckFrac ? 0 : s.stuck + dt;
   if (s.stuck <= SOLDIER.stuckT) return;
   if (s.task === BACK) goBack(s);
   else if (s.task !== FLEE || !flee(s)) uGo(s);
