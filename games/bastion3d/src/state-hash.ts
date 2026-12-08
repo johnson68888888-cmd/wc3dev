@@ -30,6 +30,7 @@ const Z_COLS = [
   'wakeT',
   'stun',
   'slow',
+  'burn',
   'jam',
   'camp',
   'rank',
