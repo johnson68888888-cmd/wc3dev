@@ -83,6 +83,9 @@ export function explored(x: number, z: number): boolean {
 /** Zombie row i stands in sight. */
 export const zInSight = (i: number): boolean => inSight(Z.x[i], Z.z[i]);
 
+/** The 3D view skips zombie row i (corpses and the boss included): fog is on and it stands out of sight. */
+export const zHiddenByFog = (i: number): boolean => !zInSight(i);
+
 export interface VisionSave {
   explored: Uint8Array;
   visible: Uint8Array;
