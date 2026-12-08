@@ -39,6 +39,7 @@ Round 1 done (Z1). Next round: new merges since this pointer, then rotation zone
 | A2 | P2 | death-fall side ratios (0.8, −0.4, −0.3, 0.85, 1.2) are literals, copied into death-fall.test.ts | games/bastion3d/src/death-fall.ts:31 | rule only (load-time, 0 runtime) | open |
 | A3 | P3 | `nearAltar` / `nearShop` duplicate the "finished building of kind K within reach" rule | games/bastion3d/src/artifact.ts:14, hero.ts:142 | rule only (per command) | open |
 | A4 | P3 | inventory-slot guard repeated in 9 command validators | games/bastion3d/src/commands.ts:154 | rule only (per command) | open |
+| A5 | P3 | docs/AUDIT.md §1 + intro, CONTRIBUTING.md:25, HANDOFF.md:11 still describe the retired audit PR / squash-merge flow | docs/AUDIT.md:3 | docs only | open |
 
 ## Replies
 The Mac writes `replies/<YYYYMMDD>.by-mac.md`, one line per item: `A<n> → W-xxx` / `A<n> wontfix: <why>` /
