@@ -1,4 +1,5 @@
-// Synthesized sound effects (Web Audio): thump, twang, crash, groan, horn, alert, deny, slam, roar, ack, step. Off at start.
+// Synthesized sound effects (Web Audio): thump, twang, crash, groan, horn, alert, deny, slam, roar, ack, step. Off at
+// start.
 import { ACK_GAP, type AckKind, type AckVoice, playAck } from './ack.ts';
 import type { AmbienceKind } from './ambience.ts';
 import { playGroan } from './groan.ts';

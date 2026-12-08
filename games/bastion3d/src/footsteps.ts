@@ -20,7 +20,9 @@ export function surfaceFor(biome: MapSpec['biome'], weather: MapSpec['weather'],
   return cobble >= FOOTSTEP.cobble ? 'stone' : 'dirt';
 }
 
-/** Per-walker state indexed by soldier slot; `id` guards a reused slot (a new game's reused id is caught by the jump). */
+/**
+ * Per-walker state indexed by soldier slot; `id` guards a reused slot (a new game's reused id is caught by the jump).
+ */
 let acc = new Float64Array(256);
 let lastX = new Float64Array(256);
 let lastZ = new Float64Array(256);
