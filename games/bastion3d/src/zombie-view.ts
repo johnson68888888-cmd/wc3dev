@@ -111,24 +111,26 @@ export function zRender(a: number): void {
 const HD = HORDE_DUST;
 const DUST_WEATHER = MAP.biome === 'snow' ? 'snow' : MAP.weather;
 let dustFrom = 0;
+/** Zombie i is awake, moved this step, and is within `range` m of the camera and on screen. */
+function dustCandidate(i: number): boolean {
+  if (Z.state[i] !== ZSTATE.active || Z.type[i] === ZTYPE.boss || (Z.x[i] === Z.px[i] && Z.z[i] === Z.pz[i]))
+    return false;
+  const cx = Z.x[i] - fv.cx;
+  const cz = Z.z[i] - fv.cz;
+  return cx * cx + cz * cz <= HD.range * HD.range && inView(Z.x[i], Z.z[i], SEEN);
+}
+
 /** Dust under up to `cap` awake, moving zombies near the camera; the start index rotates so all get a turn. */
 function hordeDust(): void {
-  if (DUST_WEATHER === 'rain' || DUST_WEATHER === 'snow' || Z.n === 0) return;
-  const r2 = HD.range * HD.range;
+  if (DUST_WEATHER === 'rain' || DUST_WEATHER === 'snow') return;
   const n = Z.n;
   let left = HD.cap;
-  let i = dustFrom % n;
+  let i = n > 0 ? dustFrom % n : 0;
   for (let k = 0; k < n && left > 0; k++, i = i + 1 < n ? i + 1 : 0) {
-    if (Z.state[i] !== ZSTATE.active || Z.type[i] === ZTYPE.boss) continue;
-    const dx = Z.x[i] - Z.px[i];
-    const dz = Z.z[i] - Z.pz[i];
-    if (dx === 0 && dz === 0) continue;
-    const cx = Z.x[i] - fv.cx;
-    const cz = Z.z[i] - fv.cz;
-    if (cx * cx + cz * cz > r2 || !inView(Z.x[i], Z.z[i], SEEN)) continue;
+    if (!dustCandidate(i)) continue;
     left--;
     const rad = ZT[Z.type[i]].rad * Z.sc[i];
-    const speed = Math.sqrt(dx * dx + dz * dz) * SIM_HZ;
+    const speed = Math.hypot(Z.x[i] - Z.px[i], Z.z[i] - Z.pz[i]) * SIM_HZ;
     if (R() < dustChance(speed, DUST_WEATHER, rad)) fxDust(Z.x[i], Z.z[i], 1, 1, dustSize(rad));
   }
   dustFrom = i;
