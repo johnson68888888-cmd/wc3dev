@@ -1,6 +1,5 @@
 // Soldier numbers: cost, hp, weapon, training time. Balance changes go here.
 import { withKeys } from '@wc3dev/core';
-import type { BuildingKey } from './buildings.ts';
 import type { ArmorType, AtkType } from './damage.ts';
 
 export interface UnitDef {
@@ -9,8 +8,8 @@ export interface UnitDef {
   gold: number;
   wood: number;
   pop: number;
-  /** finished buildings that must stand to train it (tech.ts) */
-  requires?: readonly BuildingKey[];
+  /** BuildingKeys of finished buildings that must stand to train it (tech.ts) */
+  requires?: readonly string[];
   hp: number;
   range: number;
   dmg: number;

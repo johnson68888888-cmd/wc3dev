@@ -29,8 +29,8 @@ import {
 } from './place-logic.ts';
 import { scene } from './render.ts';
 import { mainBuilding, selPrune } from './selection.ts';
-import { buildCheck } from './tech.ts';
 import { Snd } from './sound.ts';
+import { buildCheck } from './tech.ts';
 import { GU } from './uniforms.ts';
 import { SOL } from './units.ts';
 import { WALL_MAT, wallGeos } from './wall-models.ts';

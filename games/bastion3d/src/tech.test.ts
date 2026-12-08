@@ -6,7 +6,7 @@ import { BDEF, UPG } from './data/buildings.ts';
 import { UDEF } from './data/units.ts';
 import { G } from './game-state.ts';
 import { needLine } from './hud/describe.ts';
-import { reqMissing } from './tech.ts';
+import { type Gated, reqMissing } from './tech.ts';
 import { findSpot, freshGame, runSim } from './test-fixtures.ts';
 
 const need = (k: keyof typeof BDEF): string => `需要${BDEF[k].name}`;
@@ -15,7 +15,12 @@ test('reqMissing: empty without requires, names the first missing building other
   freshGame();
   expect(reqMissing(BDEF.house)).toBe('');
   expect(reqMissing(BDEF.ballista)).toBe(need('barracks'));
-  expect(reqMissing({ requires: ['barracks', 'altar'] })).toBe(need('barracks'));
+  expect(reqMissing({ ...BDEF.house, requires: ['barracks', 'altar'] })).toBe(need('barracks'));
+});
+
+test('every requires entry names a building', () => {
+  const defs: Gated[] = [...Object.values(BDEF), ...Object.values(UDEF), ...Object.values(UPG).flat()];
+  for (const d of defs) for (const k of d.requires ?? []) expect(Object.keys(BDEF)).toContain(k);
 });
 
 test('build: a missing requirement blocks the command until the building is finished', () => {

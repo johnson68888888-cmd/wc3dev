@@ -67,10 +67,9 @@ test('DESIGN.md tech requirements match the requires fields', () => {
   const need = (k: keyof typeof BDEF): string => BDEF[k].name;
   expect(BDEF.ballista.requires).toEqual(['barracks']);
   expect(UDEF.sniper.requires).toEqual(['tower']);
-  expect(UPG.tower?.[1].requires).toEqual(['barracks']);
-  expect(md).toContain(
-    `${BDEF.ballista.name}需要${need('barracks')}，${UDEF.sniper.name}需要${need('tower')}，${BDEF.tower.name}升 3 级需要${need('barracks')}`,
-  );
+  expect(UPG.tower?.[1]?.requires).toEqual(['barracks']);
+  const [bal, sn, tw] = [BDEF.ballista.name, UDEF.sniper.name, BDEF.tower.name];
+  expect(md).toContain(`${bal}需要${need('barracks')}，${sn}需要${need('tower')}，${tw}升 3 级需要${need('barracks')}`);
 });
 
 test('DESIGN.md upgrade table and repair rules match UPG / BLD_RULES', () => {

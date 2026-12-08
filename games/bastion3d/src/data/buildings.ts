@@ -19,8 +19,8 @@ export interface WeaponStats {
 }
 export interface BuildingDef extends Cost, WeaponStats {
   key: BuildingKey;
-  /** finished buildings that must stand to build this (tech.ts) */
-  requires?: readonly BuildingKey[];
+  /** BuildingKeys that must stand finished to build this (tech.ts; strings: BuildingKey derives from TABLE) */
+  requires?: readonly string[];
   name: string;
   /** footprint size in cells */
   w: number;
@@ -45,7 +45,7 @@ export interface BuildingDef extends Cost, WeaponStats {
 }
 export interface LevelDef extends Cost, WeaponStats {
   /** finished buildings that must stand to upgrade to this level */
-  requires?: readonly BuildingKey[];
+  requires?: readonly string[];
   hp: number;
   /** model key of this level */
   model: string;

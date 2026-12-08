@@ -7,7 +7,7 @@ import { HERO } from '../data/hero.ts';
 import type { ItemDef } from '../data/items.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
 import type { ZombieType } from '../data/zombies.ts';
-import { reqMissing } from '../tech.ts';
+import { type Gated, reqMissing } from '../tech.ts';
 import { armorTake } from '../units.ts';
 import { statLine } from '../upgrade.ts';
 import { trainKey } from './hotkeys.ts';
@@ -29,7 +29,7 @@ export function buildingInfo(d: BuildingDef): string {
 }
 
 /** The red 'requires' line of a building, unit or upgrade level: '需要<建筑名>' while a requirement is missing, else ''. */
-export const needLine = (d: Parameters<typeof reqMissing>[0]): string => reqMissing(d);
+export const needLine = (d: Gated): string => reqMissing(d);
 
 /** Attack type name with its multiplier vs each armor type, e.g. `穿刺（轻甲 ×2 / 中甲 ×0.75 / …）`. */
 export const atkText = (atk: AtkType): string =>
