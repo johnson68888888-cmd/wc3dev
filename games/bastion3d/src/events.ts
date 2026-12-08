@@ -86,6 +86,10 @@ export const E = {
   itemFly: 42,
   /** v = gold received, id = quality: the hero sold gear */
   gearSold: 43,
+  /** x, y = hit height, z, v = jump (0: the struck zombie it starts from): chain lightning reached a zombie */
+  chain: 44,
+  /** x, z, v = radius: a corpse burst (legend corpse) */
+  corpseBurst: 45,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

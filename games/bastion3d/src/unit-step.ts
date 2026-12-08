@@ -14,6 +14,7 @@ import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from './grid.ts';
 import { heroStep } from './hero.ts';
 import { auraRate, skillStep } from './hero-skills.ts';
 import type { ZombieId } from './ids.ts';
+import { auraShot } from './legend.ts';
 import { fireProj } from './projectiles.ts';
 import { trainStep } from './train.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
@@ -127,7 +128,9 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   s.mode = ANIM.attack;
   if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= SOLDIER.aimTol) return;
   const sniper = s.def.key === 'sniper';
-  s.cd = rearm(s.cd, s.def.rate * auraRate(s), dt);
+  const aura = auraRate(s);
+  s.cd = rearm(s.cd, s.def.rate * aura, dt);
+  if (aura < 1) auraShot(s);
   s.shotT = 0;
   const sx = Math.sin(s.yaw);
   const sz = Math.cos(s.yaw);

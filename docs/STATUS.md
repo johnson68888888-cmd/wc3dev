@@ -95,7 +95,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   night, five qualities (`data/quality.ts`), a base and random affixes (`data/affixes.ts`, `gear.ts`); items lie in
   `G.loot.drops` (saved, hashed), the hero picks them up walking by (`pickup.ts`: one weapon, a full pack leaves them,
   after 60 s they fly to it; `dropItem` puts gear down), sells them at a shop; `loot-view.ts` draws a gem and a
-  quality-coloured light pillar per item. Not yet: legendary effects, sets, salvage and upgrades, the legacy vault.
+  quality-coloured light pillar per item. Orange items roll a legend (`data/legend.ts`, `legend.ts`) on its fixed
+  base: chain lightning on hero hits, split pierce, ember ground after flare (`G.hero.embers`), corpse bursts (queued,
+  set off at the end of the step: `zEach` is not re-entrant), dawn plate (shorter cooldown, `G.hero.ward`), cloak (aura
+  shots heal); one of a name at a time. Not yet: sets, salvage and upgrades, the legacy vault.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
 - **_template**: small coin game on the target stack (rules, replay, save / load and random-command invariant
   tests, sim bench with time and allocation budgets, autosave on hide + 「继续上一局」); `npm run new-game <name>`

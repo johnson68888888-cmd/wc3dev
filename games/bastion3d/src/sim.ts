@@ -9,6 +9,7 @@ import { computeFlow } from './flow.ts';
 import { gameUpdate, newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { FLOW } from './grid.ts';
+import { legendStep } from './legend.ts';
 import { lootStep } from './pickup.ts';
 import { stepProjs } from './projectiles.ts';
 import { uUpdate } from './unit-step.ts';
@@ -36,6 +37,7 @@ export function simStep(dt: number): void {
   zUpdate(dt);
   stepProjs(dt);
   lootStep();
+  legendStep(dt);
 }
 
 /** Starts a new game on `map` and re-applies `log` (from CMD.log) for `steps` steps. Events are dropped. */

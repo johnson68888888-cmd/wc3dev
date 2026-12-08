@@ -1,5 +1,6 @@
 // Hero skills (data/skills.ts): skill points, learning, talents, casting, cooldowns, flare patches and the aura.
 import { hypot } from '@wc3dev/core';
+import { LEGEND } from './data/legend.ts';
 import {
   type DmgSkill,
   SKILL,
@@ -13,8 +14,9 @@ import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { heroRefresh, heroUnit, pickedTalents } from './hero.ts';
+import { heroHit, legendOn } from './legend.ts';
 import { SOL, type Soldier } from './units.ts';
-import { MAX_RAD, Z, ZSTATE, zDamage, zEach } from './zombies.ts';
+import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 
 const isSkill = (k: string): k is SkillKey => k in SKILL;
 
@@ -70,7 +72,8 @@ function talentSum(f: 'auraR'): number {
 /** Cooldown s of skill `key` at level lv (passives: 0). */
 const cdOf = (key: SkillKey, lv: number): number => {
   const d: SkillDef = SKILL[key];
-  return (d.cd?.[lv - 1] ?? 0) * cdMul();
+  const cut = key === 'dawn' && legendOn('dawnplate') ? LEGEND.dawnplate.cd : 0;
+  return Math.max(0, (d.cd?.[lv - 1] ?? 0) * cdMul() - cut);
 };
 
 /** Why the hero can't cast `key` at (x, z) now, or ''. */
@@ -98,14 +101,6 @@ export function castApply(key: SkillKey, x: number, z: number): void {
 const cast = (key: SkillKey, x: number, z: number, lv: number): void =>
   EV.emit(E.heroCast, x, 0, z, lv, SKILL_KEYS.indexOf(key));
 
-/** Damages zombie i for the hero; a kill counts for it. */
-function heroHit(i: number, dmg: number): void {
-  if (zDamage(i, dmg, false, true)) {
-    const s = heroUnit();
-    if (s) s.kills++;
-  }
-}
-
 // line / area query scratch: module-level visitors, no closure per cast
 const line = { x: 0, z: 0, dx: 0, dz: 0, len: 0, w: 0, dmg: 0 };
 function lineVisit(i: number): void {
@@ -119,27 +114,44 @@ function lineVisit(i: number): void {
   heroHit(i, line.dmg);
 }
 
-/** Pierce: one arrow along the line from the hero toward (x, z), hitting every zombie it touches. */
-function pierce(s: Soldier, x: number, z: number, lv: number): void {
-  const d = hypot(x - s.x, z - s.z);
+/** One pierce arrow from s at yaw `a`, dealing dmg to every zombie whose body touches its line. */
+function arrow(s: Soldier, a: number, dmg: number): void {
   const P = SKILL.pierce;
-  line.dx = d > 1e-6 ? (x - s.x) / d : Math.sin(s.yaw);
-  line.dz = d > 1e-6 ? (z - s.z) / d : Math.cos(s.yaw);
+  line.dx = Math.sin(a);
+  line.dz = Math.cos(a);
   line.x = s.x;
   line.z = s.z;
   line.len = P.len;
   line.w = P.width / 2;
-  line.dmg = P.dmg[lv - 1] * amp('pierce');
-  s.yaw = Math.atan2(line.dx, line.dz);
+  line.dmg = dmg;
   const h = P.len / 2;
   zEach(s.x + line.dx * h, s.z + line.dz * h, h + P.width + MAX_RAD, lineVisit);
-  cast('pierce', s.x + line.dx * P.len, s.z + line.dz * P.len, lv);
 }
 
+/** Pierce: an arrow from the hero toward (x, z); a split quiver adds one to each side, weaker. */
+function pierce(s: Soldier, x: number, z: number, lv: number): void {
+  const P = SKILL.pierce;
+  const a = hypot(x - s.x, z - s.z) > 1e-6 ? Math.atan2(x - s.x, z - s.z) : s.yaw;
+  const dmg = P.dmg[lv - 1] * amp('pierce');
+  s.yaw = a;
+  arrow(s, a, dmg);
+  if (legendOn('split')) {
+    const L = LEGEND.split;
+    const off = (L.angle * Math.PI) / 180;
+    arrow(s, a - off, dmg * L.dmg);
+    arrow(s, a + off, dmg * L.dmg);
+  }
+  cast('pierce', s.x + Math.sin(a) * P.len, s.z + Math.cos(a) * P.len, lv);
+}
+
+/** Flare: a burning patch; an ember heart leaves burning ground on it once it ends. */
 function flare(x: number, z: number, lv: number): void {
   const F = SKILL.flare;
   const dmg = F.dps[lv - 1] * F.tick * amp('flare');
-  G.hero.zones.push({ x, z, r: F.r[lv - 1], dmg, left: F.dur, next: 0 });
+  const r = F.r[lv - 1];
+  G.hero.zones.push({ x, z, r, dmg, left: F.dur, next: 0 });
+  const L = LEGEND.ember;
+  if (legendOn('ember')) G.hero.embers.push({ x, z, r, dmg: L.dps * F.tick, left: L.dur, next: F.dur });
   cast('flare', x, z, lv);
 }
 
@@ -163,6 +175,7 @@ function heroArea(x: number, z: number, r: number, dmg: number, stun: number, sl
 function dawn(s: Soldier, lv: number): void {
   const D = SKILL.dawn;
   heroArea(s.x, s.z, D.r, D.dmg[lv - 1] * amp('dawn'), D.stun, 0);
+  if (legendOn('dawnplate')) G.hero.ward = LEGEND.dawnplate.ward;
   for (const o of SOL) {
     if (o.alive && hypot(o.x - s.x, o.z - s.z) <= D.r) o.hp = Math.min(o.def.hp, o.hp + D.heal[lv - 1]);
   }
@@ -177,12 +190,14 @@ export function skillStep(dt: number): void {
     const ult = SKILL.dawn.learnAt.filter((at) => h.level >= at).length;
     while (h.skills.dawn < ult) learnApply('dawn');
   }
-  for (let k = h.zones.length - 1; k >= 0; k--) burn(k, dt);
+  for (let k = h.zones.length - 1; k >= 0; k--) burn(h.zones, k, dt);
+  for (let k = h.embers.length - 1; k >= 0; k--) burn(h.embers, k, dt);
 }
 
-/** Flare patch k: a tick of damage and slow every `tick` s while it lasts (the overshoot carries over). */
-function burn(k: number, dt: number): void {
-  const zn = G.hero.zones[k];
+type Patch = (typeof G.hero.zones)[number];
+/** Patch k of `list`: a tick of damage and slow every `tick` s while it lasts (the overshoot carries over). */
+function burn(list: Patch[], k: number, dt: number): void {
+  const zn = list[k] as Patch;
   const F = SKILL.flare;
   zn.next -= dt;
   while (zn.next <= 0 && zn.left > 0) {
@@ -191,7 +206,7 @@ function burn(k: number, dt: number): void {
     heroArea(zn.x, zn.z, zn.r, zn.dmg, 0, F.tick * 2);
     EV.emit(E.flareBurn, zn.x, 0, zn.z, zn.r);
   }
-  if (zn.left <= 0) G.hero.zones.splice(k, 1);
+  if (zn.left <= 0) list.splice(k, 1);
 }
 
 /** Aura: the seconds-per-shot multiplier for soldier s (1 when outside the living hero's aura). */

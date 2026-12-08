@@ -10,8 +10,9 @@ import { dropGear } from './loot.ts';
 export function carryCheck(g: Gear): string {
   const items = G.hero.items;
   if (!items.includes(null)) return '背包已满';
-  const weapon = items.some((it) => typeof it === 'object' && it !== null && isWeapon(it));
-  return weapon && isWeapon(g) ? '只能携带一把武器' : '';
+  const gear = items.filter((it): it is Gear => typeof it === 'object' && it !== null);
+  if (isWeapon(g) && gear.some(isWeapon)) return '只能携带一把武器';
+  return g.leg && gear.some((o) => o.leg === g.leg) ? '不能携带两件同名传奇' : '';
 }
 
 function take(k: number): void {

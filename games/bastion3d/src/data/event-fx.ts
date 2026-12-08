@@ -99,6 +99,11 @@ export const EVENT_FX = {
   campCleared: { sparks: [1.4, 30, 5], shock: [3, true], flash: [1.5, 25], thump: 0.3 },
   championDie: { dust: [12, 1.8, 0.9], shock: [3.5, false], thump: 0.5, shake: 0.2, seenR: 6 },
   champion: { sound: 'roar', shake: 0.2 },
+  /** chain lightning: at each zombie it reaches; `chainArc` at `chainDots` points along each jump */
+  chainHit: { sparks: [0, 12, 4], flash: [0.3, 18], thump: 0.08 },
+  chainArc: { sparks: [0, 2, 1.2] },
+  /** shock ring × the burst radius */
+  corpseBurst: { blood: [0.6, 22, 4], dust: [6, 1.8, 0.7], shock: [1, true], flash: [0.6, 20], thump: 0.3 },
 } as const satisfies Record<string, FxRecipe>;
 
 /** Picks between recipes: a woken zombie groans with odds `groan`; hits over `hardHit` damage use the hard recipe; a
@@ -114,6 +119,7 @@ export const EVENT_PICK = {
   upgradeH: 0.8,
   decal: { fat: 2.6, boss: 5, min: 1.3, range: 0.6 },
   twang: { bigScale: 1.5, big: 1, small: 0.35 },
+  chainDots: 5,
 } as const;
 
 /** Gear falls, by quality (data/quality.ts order): ever louder from white to orange. */
