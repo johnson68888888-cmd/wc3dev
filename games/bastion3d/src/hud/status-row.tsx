@@ -4,8 +4,10 @@ import type { JSX } from 'preact';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
 import { G } from '../game-state.ts';
 import { auraRate } from '../hero-skills.ts';
+import { shaken } from '../morale.ts';
 import { zStatusLeft, zStatusShare } from '../status.ts';
 import { guarded, type Soldier } from '../units.ts';
+import { coldSpeed } from '../warmth.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
@@ -44,6 +46,8 @@ export function soldierStatus(s: Soldier): Shown[] {
   }
   if (auraRate(s) < 1) out.push({ k: 'aura', left: -1, share: 1 });
   if (guarded(s)) out.push({ k: 'guard', left: -1, share: 1 });
+  if (shaken(s)) out.push({ k: 'shaken', left: -1, share: 1 });
+  if (coldSpeed(s.x, s.z) < 1) out.push({ k: 'cold', left: -1, share: 1 });
   return out;
 }
 
