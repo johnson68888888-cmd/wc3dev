@@ -23,6 +23,11 @@ export function waveSize(k: number): number {
   return Math.round((k >= WAVES ? W.size.final : W.size.base + W.size.perWave * k) * G.diff);
 }
 
+/** Hp factor of wave k's zombies. */
+export function waveHp(k: number): number {
+  return 1 + W.hpPerWave * (k - 1);
+}
+
 /** A zombie may appear on cell c: free, on a wide passage to the camp, reached by the flow field. */
 const spawnable = (c: number): boolean =>
   gBlock[c] === CELL.free && gWide[c] === 1 && fDist[c] < Number.POSITIVE_INFINITY;
@@ -189,7 +194,9 @@ export function spawnFromQueue(): void {
     const c = cells[Math.floor(SR.waves() * cells.length)];
     const j = W.jitter;
     const i = zSpawn(q.type, cellX(c) + (SR.waves() - 0.5) * j, cellZ(c) + (SR.waves() - 0.5) * j, true, G.wave);
-    if (q.elite && i >= 0) makeElite(i, q.elite);
+    if (i < 0) continue;
+    zEmpower(i, waveHp(G.wave), 1, false);
+    if (q.elite) makeElite(i, q.elite);
   }
   if (!G.bossSpawnT || G.time < G.bossSpawnT || G.bossId >= 0 || Z.n >= MAXZ) return;
   G.bossSpawnT = 0;

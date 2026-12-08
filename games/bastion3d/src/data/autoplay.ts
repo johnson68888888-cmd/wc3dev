@@ -28,6 +28,11 @@ export const BOT_PLAN: readonly (readonly [BuildingKey | 'upgrade', number])[] =
   ['ballista', 5],
   ['upgrade', 0],
   ['tower', 16],
+  ['ballista', 7],
+  ['upgrade', 0],
+  ['tower', 22],
+  ['ballista', 9],
+  ['upgrade', 0],
 ];
 
 export const BOT = {
@@ -37,8 +42,8 @@ export const BOT = {
   ring: {
     default: [6, 16],
     saw: [7, 22],
-    tower: [8, 14],
-    ballista: [6, 11],
+    tower: [8, 18],
+    ballista: [6, 14],
   } as Partial<Record<BuildingKey | 'default', readonly [number, number]>> & { default: readonly [number, number] },
   /** a new tower prefers spots at least this far from the others, m */
   towerSpacing: 6,

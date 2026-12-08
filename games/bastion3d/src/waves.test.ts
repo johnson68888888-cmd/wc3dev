@@ -1,4 +1,4 @@
-// Wave rules: size by difficulty, mix, sides and spawn edge, the warning, final wave with the boss, victory.
+// Wave rules: size by difficulty, hp per wave, mix, sides and spawn edge, the warning, final wave, victory.
 
 import { expect, test } from 'vitest';
 import { bossIndex } from './boss.ts';
@@ -25,6 +25,21 @@ test('wave 1: base + perWave walkers from the map edge', () => {
   }
   expect([G.wave, n, waveSize(1)]).toEqual([1, waveSize(1), WAVE_DEF.size.base + WAVE_DEF.size.perWave]);
   expect(edge).toBeGreaterThanOrEqual(n * 0.8);
+});
+
+test('wave zombies get tougher: wave k has hp x (1 + hpPerWave (k - 1))', () => {
+  freshGame();
+  const hp = (k: number): number[] => {
+    expect(command({ t: 'callWave' })).toBe('');
+    runSim(40, () => !G.spawnQ.length && G.wave === k);
+    const out = new Set<number>();
+    for (let i = 0; i < Z.n; i++)
+      if (Z.wave[i] === k && Z.rank[i] === 0 && Z.type[i] === ZTYPE.walker) out.add(Z.mhp[i]);
+    return [...out];
+  };
+  const walker = ZT[ZTYPE.walker].hp;
+  expect(hp(1)).toEqual([walker]);
+  expect(hp(2)).toEqual([Math.fround(walker * (1 + WAVE_DEF.hpPerWave))]);
 });
 
 test('final wave: the final size of walkers and the boss; killing everything wins', () => {

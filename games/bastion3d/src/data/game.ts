@@ -26,9 +26,11 @@ export const WAVE_GAP = 150;
 
 /** Wave k: size = (base + perWave * k) * difficulty, final wave `final`; mixes grow from wave `from`. */
 export const WAVE_DEF = {
-  size: { base: 40, perWave: 35, final: 1200 },
+  size: { base: 40, perWave: 60, final: 1200 },
   runners: { from: 2, base: 0.12, perWave: 0.02 },
   fats: { from: 4, base: 0.04, perWave: 0.012 },
+  /** wave k's zombies have hp × (1 + hpPerWave × (k - 1)) (elites on top) */
+  hpPerWave: 0.25,
   /** seconds over which a wave's zombies arrive */
   spread: { base: 12, perWave: 1.5, final: 35 },
   /** waves from this one attack from two sides */

@@ -144,7 +144,9 @@ test('DESIGN.md wave rules match the wave tables', () => {
   const W = WAVE_DEF;
   expect(md).toContain(`难度：${DIFFICULTIES.map((d) => `${d.name} ${d.v.toFixed(1)}`).join(' / ')}。`);
   expect(md).toContain(`第 1 波 ${FIRST_WAVE / 60} 分钟，之后每 ${WAVE_GAP} 秒一波`);
-  expect(md).toContain(`\`(${W.size.base} + ${W.size.perWave}k) × 难度\``);
+  expect(md).toContain(
+    `\`(${W.size.base} + ${W.size.perWave}k) × 难度\`，第 k 波僵尸血量 × \`1 + ${W.hpPerWave}(k − 1)\``,
+  );
   expect(md).toContain(
     `第 ${WAVES} 波四面同时来袭约 \`${W.size.final} × 难度\` 只 + 尸王。来袭前 ${W.warnBefore} 秒预警`,
   );

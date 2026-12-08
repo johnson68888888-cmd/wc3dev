@@ -181,9 +181,11 @@ soldier scans that pass doubles, or a call out of the zombie slide, raise it to 
 fill ≈ 35–65 KB, the rest three's render (uniform binding, attribute updates, per draw call). Software GL draws about
 one frame a second, so per-frame code (`zDraw` included) stays in Maglev (no TurboFan within 40 s, `--trace-opt`)
 and boxes the doubles it passes: these numbers are an upper bound; steady state needs a real GPU.
-Balance (`npm run playtest`: the scripted player `autoplay.ts`, 8 seeds × 4 difficulties, ≈ 40 s on 4 cores): it
-builds a 16-tower + 5-ballista ring, 35 soldiers and the hero, no walls, no camps, no gear; it wins every game at every
-difficulty, the command centre is never hit, and gold and wood pile up past 5000 by the final wave.
+Balance (`npm run playtest`: the scripted player `autoplay.ts`, seeds × the 4 difficulties, ≈ 40 s for 32 games on
+4 cores). The bot builds a tower + ballista ring (22 + 9 at most, all upgraded), 35 soldiers and the hero; no walls,
+camps or gear. With wave hp × (1 + 0.25 (k − 1)) and sizes 40 + 60k, over 16 seeds it wins 简单 / 普通 / 困难 every
+time (普通 loses ≈ 5 buildings in the final wave, 困难 ≈ 25 and once half the command centre) and 噩梦 5 of 16; the
+champion waves (3, 6) are the mid-game spikes. Re-run it after any change to waves, zombies, towers or the economy.
 
 ## Tests
 
