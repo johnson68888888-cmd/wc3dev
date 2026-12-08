@@ -1,20 +1,10 @@
-// Quick select (hero, army, idle soldiers), the double tap and camera bookmarks: pure helpers over SOL, no DOM.
+// Quick select (hero, army, idle soldiers), the double tap: pure helpers over SOL, no DOM.
 import { beforeEach, expect, test } from 'vitest';
 import { BLD } from './buildings.ts';
 import { BINDING_DEFAULTS } from './data/bindings.ts';
 import { HUD } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
-import {
-  armySoldiers,
-  type CamPose,
-  camMarkRecall,
-  camMarkSave,
-  camMarks,
-  camMarksClear,
-  doubleTap,
-  idleSoldiers,
-  nextIdle,
-} from './selection-quick.ts';
+import { armySoldiers, doubleTap, idleSoldiers, nextIdle } from './selection-quick.ts';
 import { freshGame, withHero } from './test-fixtures.ts';
 import { uHalt, uOrder } from './unit-orders.ts';
 import { SOL, uSpawn } from './units.ts';
@@ -22,7 +12,6 @@ import { zSpawn } from './zombies.ts';
 
 beforeEach(() => {
   freshGame(true);
-  camMarksClear();
 });
 const clearOthers = (): void => {
   for (const s of SOL) if (!s.def.hero) s.alive = false;
@@ -87,22 +76,7 @@ test('a second tap of the same key within the jump window is a double tap', () =
   expect(doubleTap(last, 3, 1000 + 3 * HUD.groupJumpMs, HUD.groupJumpMs)).toBe(false);
 });
 
-test('a camera bookmark restores the saved target, zoom and yaw; an empty one changes nothing', () => {
-  const cam: CamPose = { tx: 10, tz: -20, tdist: 40, tyaw: 1.5 };
-  camMarkSave(1, cam);
-  Object.assign(cam, { tx: 0, tz: 0, tdist: 90, tyaw: 0 });
-  expect(camMarkRecall(1, cam)).toBe(true);
-  expect(cam).toEqual({ tx: 10, tz: -20, tdist: 40, tyaw: 1.5 });
-  Object.assign(cam, { tx: 5 });
-  expect(camMarkRecall(2, cam)).toBe(false);
-  expect(cam.tx).toBe(5);
-  expect(camMarks).toHaveLength(BINDING_DEFAULTS.camRecall.length);
-  camMarkSave(9, cam);
-  expect(camMarks.filter(Boolean)).toHaveLength(1);
-});
-
-test('the F-key bindings match: F1 hero, F2 / Ctrl+A army, F5–F8 bookmarks (Shift stores)', () => {
+test('the F-key bindings match: F1 hero, F2 / Ctrl+A army', () => {
   expect(BINDING_DEFAULTS.selectHero).toEqual(['key:F1']);
   expect(BINDING_DEFAULTS.selectArmy).toEqual(['key:F2', 'key:Ctrl+KeyA']);
-  expect(BINDING_DEFAULTS.camRecall).toHaveLength(camMarks.length);
 });

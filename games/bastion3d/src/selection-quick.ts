@@ -1,4 +1,4 @@
-// WC3 quick-select helpers over SOL / heroUnit and session camera bookmarks (no DOM, not part of the sim).
+// WC3 quick-select helpers over SOL / heroUnit (no DOM, not part of the sim).
 import { SOL, type Soldier } from './units.ts';
 
 /** Every living soldier on the field, hero included (WC3 Ctrl+A / F2). */
@@ -27,33 +27,4 @@ export function doubleTap(last: { id: number; t: number }, id: number, now: numb
   last.id = id;
   last.t = now;
   return twice;
-}
-
-export interface CamPose {
-  tx: number;
-  tz: number;
-  tdist: number;
-  tyaw: number;
-}
-/** Camera bookmarks F5–F8 (session state: the sim never reads them). */
-export const camMarks: (CamPose | null)[] = [null, null, null, null];
-
-export function camMarksClear(): void {
-  camMarks.fill(null);
-}
-
-export function camMarkSave(n: number, cam: CamPose): void {
-  if (n < 0 || n >= camMarks.length) return;
-  camMarks[n] = { tx: cam.tx, tz: cam.tz, tdist: cam.tdist, tyaw: cam.tyaw };
-}
-
-/** Moves the camera targets to bookmark n; false when it is empty. */
-export function camMarkRecall(n: number, cam: CamPose): boolean {
-  const m = camMarks[n];
-  if (!m) return false;
-  cam.tx = m.tx;
-  cam.tz = m.tz;
-  cam.tdist = m.tdist;
-  cam.tyaw = m.tyaw;
-  return true;
 }

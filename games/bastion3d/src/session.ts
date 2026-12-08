@@ -2,6 +2,7 @@
 // replay files (download, open, play read-only).
 import { createSaveSlots, createStepLoop } from '@wc3dev/core';
 import { CAM, camFocus, camStart } from './camera.ts';
+import { camMarksClear } from './camera-bookmarks.ts';
 import { command, lockCommands } from './commands.ts';
 import { FIRST_WAVE } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
@@ -33,7 +34,6 @@ import { createReplayPlayer, parseReplay, type ReplayPlayer, replayFile } from '
 import { loadGame, SAVE_VERSION, type Save, saveGame } from './save.ts';
 import { clearSlot, metaKey, migrateLegacy, newestSlot, type SaveMeta, slotKey, writeSlot } from './save-meta.ts';
 import { groupsClear } from './selection.ts';
-import { camMarksClear } from './selection-quick.ts';
 import { SIM_HZ } from './sim.ts';
 import { afterWorld } from './world.ts';
 

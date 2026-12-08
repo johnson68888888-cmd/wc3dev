@@ -3,6 +3,7 @@ import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
 import { newestAlert } from '../alerts.ts';
 import { BLD, type Building } from '../buildings.ts';
 import { CAM, camFocus } from '../camera.ts';
+import { camMarkRecall, camMarkSave } from '../camera-bookmarks.ts';
 import { following, followToggle } from '../camera-follow.ts';
 import { command } from '../commands.ts';
 import type { BuildingDef } from '../data/buildings.ts';
@@ -19,7 +20,7 @@ import { setPref } from '../prefs.ts';
 import { canvas } from '../render.ts';
 import { damagedBuildings, repairTargets } from '../repair.ts';
 import { ccSelected, groupRecall, groupStore, sameKindBuildings, sel, selCenter, subCycle } from '../selection.ts';
-import { armySoldiers, camMarkRecall, camMarkSave, doubleTap, nextIdle } from '../selection-quick.ts';
+import { armySoldiers, doubleTap, nextIdle } from '../selection-quick.ts';
 import { Snd } from '../sound.ts';
 import { ackSelected } from '../unit-ack.ts';
 import type { Soldier } from '../units.ts';
@@ -253,8 +254,10 @@ export function selectIdle(): void {
 
 /** Shift+F5–F8 stores the camera, F5–F8 goes back to it (a stored view, not a selection). */
 export function camBookmark(n: number, save: boolean): void {
-  if (save) camMarkSave(n, CAM);
-  else camMarkRecall(n, CAM);
+  if (save) {
+    camMarkSave(n, CAM);
+    msg(`镜头位置 ${n + 1} 已记录`);
+  } else if (!camMarkRecall(n, CAM)) msg(`镜头位置 ${n + 1} 为空`, 'warn');
 }
 
 /** Tab / Shift+Tab: the next / previous kind of a mixed selection becomes the active subgroup. */
