@@ -10,7 +10,7 @@ import { command } from './commands.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
 import { BUILDING_FX, PLACE_VIEW } from './data/view.ts';
 import { G } from './game-state.ts';
-import { gBlock, HALF, N, terrData } from './grid.ts';
+import { gBlock, HALF, LAYOUT, N, terrData } from './grid.ts';
 import { groundY } from './heights.ts';
 import { refuse } from './hud/deny.ts';
 import { showPlaceTip } from './hud/place-tip.tsx';
@@ -23,9 +23,12 @@ import {
   countBuildable,
   endsPlacement,
   judgeFootprints,
+  newPreviewKey,
   placeCentres,
   placeRange,
+  previewKey,
   rowKey,
+  samePreview,
   selectedRange,
   territoryFadeStep,
 } from './place-logic.ts';
@@ -81,6 +84,7 @@ export function startPlace(key: BuildingKey): void {
   }
   place.key = key;
   place.drag = null;
+  lastKey.key = null;
   selectNone();
   if (input.pointer.touch) {
     // touch: preview starts mid-screen
@@ -90,12 +94,17 @@ export function startPlace(key: BuildingKey): void {
 }
 export function cancelPlace(): void {
   place.key = null;
+  lastKey.key = null;
   place.drag = null;
   ghost.hide();
   rangeRing.visible = false;
   hideTip();
 }
 
+// last judged preview inputs (a still frame skips placeCells / judge) and its saw-tree count for the tip
+let lastKey = newPreviewKey();
+let curKey = newPreviewKey();
+let tipTrees = -1;
 const fpPool: PlaceFootprint[] = [];
 /** Appends the pooled footprint of `def` at (x, z) to place.fps. */
 function addFootprint(def: BuildingDef, x: number, z: number): void {
@@ -111,10 +120,13 @@ let current: BuildingDef = BDEF.house;
 const emitFootprint = (x: number, z: number): void => addFootprint(current, x, z);
 const checkFootprint = (fp: PlaceFootprint): string => buildCheck(current, fp, true);
 const ghostFootprint = (fp: PlaceFootprint, i: number): void => ghostAt(current, current.key, fp, i);
-/** place.fps = footprints under the cursor, or along the drag (walls: a line, others: a row); reuses pooled objects. */
+const makeGhost = (): THREE.Object3D => ghostModel(current.key);
+/**
+ * place.fps = footprints under the ground point `_gp`, or along the drag (walls: a line, others: a row); reuses pooled
+ * objects.
+ */
 function placeCells(def: BuildingDef): void {
   place.fps.length = 0;
-  if (!groundAt(input.pointer.x, input.pointer.y, _gp)) return;
   current = def;
   placeCentres(def, _gp.x, _gp.z, place.drag, HALF, emitFootprint);
 }
@@ -139,17 +151,25 @@ export function placeUpdate(): void {
     return;
   }
   const def: BuildingDef = BDEF[place.key];
-  placeCells(def);
-  judge(def);
-  const fp = place.fps[0];
-  const reach = placeRange(def);
-  if (fp && reach) {
-    rangeRing.visible = true;
-    rangeRing.position.set(fp.cx, groundY(fp.cx, fp.cz) + RANGE.y, fp.cz);
-    rangeRing.scale.setScalar(reach);
-  } else rangeRing.visible = false;
-  const trees = def.key === 'saw' && fp ? sawPreview(fp.cx, fp.cz) : -1;
-  showPlaceTip(def, countBuildable(place.fps), trees, place.reason, input.pointer.x, input.pointer.y);
+  const hit = groundAt(input.pointer.x, input.pointer.y, _gp);
+  previewKey(curKey, place.key, hit ? _gp.x : -1e9, hit ? _gp.z : -1e9, place.drag, LAYOUT, G);
+  if (!samePreview(curKey, lastKey)) {
+    const t = lastKey;
+    lastKey = curKey;
+    curKey = t;
+    placeCells(def);
+    judge(def);
+    const fp = place.fps[0];
+    const reach = placeRange(def);
+    if (fp && reach) {
+      rangeRing.visible = true;
+      rangeRing.position.set(fp.cx, groundY(fp.cx, fp.cz) + RANGE.y, fp.cz);
+      rangeRing.scale.setScalar(reach);
+    } else rangeRing.visible = false;
+    tipTrees = def.key === 'saw' && fp ? sawPreview(fp.cx, fp.cz) : -1;
+  }
+  // every frame: the tip follows the pointer even while the verdict stands
+  showPlaceTip(def, countBuildable(place.fps), tipTrees, place.reason, input.pointer.x, input.pointer.y);
 }
 
 /** Selected tower / ballista: ring at its current range. */
@@ -176,7 +196,7 @@ function ghostAt(def: BuildingDef, key: BuildingKey, fp: PlaceFootprint, i: numb
   if (def.wall) {
     const wall = key as keyof typeof wallGeos;
     ghost.inst(key, wallGeos[wall], WALL_MAT[wall], fp.cx, fp.cz, fp.ok);
-  } else ghost.model(rowKey(key, i), () => ghostModel(key), fp.cx, fp.cz, fp.ok);
+  } else ghost.model(rowKey(key, i), makeGhost, fp.cx, fp.cz, fp.ok);
   // per-cell footprint: red where this cell itself is blocked, else the verdict of the whole placement
   for (const c of fp.cells) {
     if (c < 0) continue;
