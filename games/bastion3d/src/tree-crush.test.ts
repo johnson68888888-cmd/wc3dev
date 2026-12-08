@@ -17,7 +17,9 @@ beforeEach(() => {
 
 /** The tree's cell centre (trees keep a jittered position; the sim fells by cell). */
 const cellOf = (t: Tree): Tree => ({ ...t, x: cellX(t.c), z: cellZ(t.c) });
-/** Fells every other tree within 12 m, so only `t` falls when the boss steps up (other falls would crush the dummies). */
+/**
+ * Fells every other tree within 12 m, so only `t` falls when the boss steps up (other falls would crush the dummies).
+ */
 function clearAround(t: Tree): void {
   for (const o of [...trees]) if (o.c !== t.c && Math.hypot(cellX(o.c) - t.x, cellZ(o.c) - t.z) < 12) fellTree(o.c);
   EV.clear();
