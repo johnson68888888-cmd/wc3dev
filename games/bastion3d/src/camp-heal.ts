@@ -11,7 +11,7 @@ const R2 = HEAL.r * HEAL.r;
 const nearLit = (x: number, z: number): boolean => {
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (!b || !b.alive) continue;
+    if (!b?.alive) continue;
     const dx = b.x - x;
     const dz = b.z - z;
     if (dx * dx + dz * dz <= R2 && bLit(b)) return true;
