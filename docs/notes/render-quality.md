@@ -123,6 +123,11 @@ Logs: `cards/logs/W-029/*.log`.
   (box per type) and rocks (7 × 5 blob) as SHADOW_LAYER copies sharing the visible mesh's matrices; debris casts
   nothing. Rock cells in `InstanceCells` were tried and cost +5 draw calls (map-origin cell split), so rocks stay
   one mesh each for the main pass and the shadow pass.
+  Forest cell sizes (W-035, step 0 siege, 3 runs each, base 135 calls / 4.5 M tris / cpu render 3.3 ms): shadow cells
+  40 → 80 m (dead 60 → 120) cut 15 calls, +1.1 M shadow tris, cpu 3.0–3.2 ms (kept). Main cells 40 → 60 m with farAt
+  45 → 35: 113 calls but 6.5 M tris (kept at 40 / 45). Dead-tree main cells 80 m and ring cells 120 m: no calls saved
+  (ring: +7), more tris. cpu render is noisy (±0.3 ms) and the iGPU is the limit at 7 fps, so calls alone move it
+  little.
   Also near zombies via their LOD 1 geometry (`zombie-view.ts:58`), soldiers via LOD 2 proxies, boss.
 - Fragment-heavy shaders: the ground (8 albedo + 8 normal array samples, splat, site, territory, cliff, cracks,
   snow; `ground.ts`), triplanar surfaces (3 array samples per map on buildings, walls, rocks, trunks;
