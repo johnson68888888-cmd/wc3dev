@@ -41,7 +41,7 @@ test('orange items roll a legend on its base and take its name; other qualities 
     const k = g.leg as LegendKey;
     seen.add(k);
     expect(g.base).toBe(LEGEND[k].base);
-    expect(gearName(g)).toBe(`${LEGEND[k].name}（8 级）`);
+    expect(gearName(g)).toBe(`${g.curse ? '诅咒·' : ''}${LEGEND[k].name}（8 级）`);
     expect(rollGear(Q.purple, 8, r).leg).toBeUndefined();
   }
   expect(seen.size).toBe(LEGEND_KEYS.length);

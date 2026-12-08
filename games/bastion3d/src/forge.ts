@@ -27,7 +27,9 @@ function pay(c: MatCost, sign: number): void {
   for (const k of MAT_KEYS) G.mats[k] += sign * (c[k] ?? 0);
 }
 
-export const salvageCheck = forgeCheck;
+/** Why the gear in `slot` can't be salvaged now, or '' (cursed gear must be purified first). */
+export const salvageCheck = (slot: number): string =>
+  gearAt(slot)?.curse ? '诅咒装备不能分解，需要净化' : forgeCheck(slot);
 
 /** Breaks the gear in `slot` into materials (a purple item may also give a shard). */
 export function salvageApply(slot: number): void {

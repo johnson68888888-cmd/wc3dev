@@ -1,7 +1,10 @@
 // Gear instances (data/affixes.ts, data/quality.ts): rolling a dropped item, its stats, its name and price. No DOM.
 import type { Rng } from '@wc3dev/core';
+import { curseRoll } from './curse-roll.ts';
 import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, GEAR_KEYS, type GearKey, KIND_POOL } from './data/affixes.ts';
+import type { CurseKey } from './data/curses.ts';
 import { UPGRADE } from './data/forge.ts';
+import { BLOODBLADE } from './data/growth.ts';
 import { LEGEND, LEGEND_KEYS, type LegendKey } from './data/legend.ts';
 import { LOOT } from './data/loot.ts';
 import { Q, QUALITY } from './data/quality.ts';
@@ -30,6 +33,10 @@ export interface Gear {
   heir?: number;
   /** a socket (null: empty) and the soul stone in it (stones.ts); undefined: no socket */
   sock?: StoneKey | null;
+  /** a curse (curses.ts): stronger affixes, a price, stuck until purified */
+  curse?: CurseKey;
+  /** growth gear (data/growth.ts): hero kills while carried */
+  grow?: number;
 }
 
 /** The rolled value of affix k on an item of level lv and quality q; `roll` in [0, 1) picks within the spread. */
@@ -51,6 +58,7 @@ export function rollGear(q: number, lv: number, r: Rng): Gear {
   const g = rollOn(leg ? LEGEND[leg].base : pick(GEAR_KEYS, r), q, lv, r);
   if (leg) g.leg = leg;
   socketRoll(g, r);
+  curseRoll(g, r);
   return g;
 }
 
@@ -64,6 +72,18 @@ export function rollSetPiece(lv: number, r: Rng): Gear {
   socketRoll(g, r);
   return g;
 }
+
+/** The growth weapon at item level lv: plain, with its kill count at 0. */
+export function rollGrowth(lv: number, r: Rng): Gear {
+  const g = rollOn(BLOODBLADE.base, BLOODBLADE.q, lv, r);
+  g.grow = 0;
+  return g;
+}
+
+/** Attack a growth item adds now. */
+export const growthDmg = (g: Gear): number => Math.min(BLOODBLADE.cap, Math.floor((g.grow ?? 0) / BLOODBLADE.per));
+/** A growth item at its cap: awakened. */
+export const awakened = (g: Gear): boolean => g.grow !== undefined && growthDmg(g) >= BLOODBLADE.cap;
 
 /** Orange gear has a socket; purple gear has one with its odds (one draw for purple). */
 function socketRoll(g: Gear, r: Rng): void {
@@ -100,6 +120,7 @@ export interface GearStats {
 export function gearStats(g: Gear): GearStats {
   const b: GearStats = { hp: 0, dmg: 0, range: 0, spd: 0, rate: 1, armor: 0, crit: 0, critMul: 0, evade: 0 };
   const up = 1 + UPGRADE.step * (g.up ?? 0);
+  b.dmg += growthDmg(g);
   g.aff.forEach((a, i) => {
     const v = i === 0 ? a.v * up : a.v;
     if (a.k === 'rate') b.rate *= 1 - v;
@@ -117,10 +138,13 @@ export function gearSell(g: Gear): number {
 
 /** Shown name: quality and base (a legend or set piece: its name), forge upgrade, item level. */
 export function gearName(g: Gear): string {
-  const name = g.leg
-    ? LEGEND[g.leg].name
-    : g.set
-      ? SETS[g.set].pieces[g.piece ?? 0].name
-      : `${QUALITY[g.q].grade}${GEAR[g.base].name}`;
-  return `${name}${g.up ? ` +${g.up}` : ''}（${g.lv} 级）`;
+  const name =
+    g.grow !== undefined
+      ? `${awakened(g) ? '觉醒·' : ''}${BLOODBLADE.name}`
+      : g.leg
+        ? LEGEND[g.leg].name
+        : g.set
+          ? SETS[g.set].pieces[g.piece ?? 0].name
+          : `${QUALITY[g.q].grade}${GEAR[g.base].name}`;
+  return `${g.curse ? '诅咒·' : ''}${name}${g.up ? ` +${g.up}` : ''}（${g.lv} 级）`;
 }

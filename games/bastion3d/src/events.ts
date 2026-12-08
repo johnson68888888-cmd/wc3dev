@@ -100,6 +100,10 @@ export const E = {
   stoneGot: 49,
   /** x, z = the hero, id = stone index in STONE_KEYS (-1: socket emptied): a socket turned */
   socketed: 50,
+  /** x, z = the hero, v = quality: cursed gear purified */
+  purified: 51,
+  /** x, z = the hero, id = inventory slot: growth gear reached its cap and awakened */
+  awakened: 52,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

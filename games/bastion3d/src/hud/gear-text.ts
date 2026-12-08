@@ -1,12 +1,16 @@
 // Gear texts built from the data tables: affixes, legendary effects, set bonuses, the item tooltip, forge materials.
+
+import { purifyGold } from '../curses.ts';
 import { AFFIX, type AffixKey } from '../data/affixes.ts';
+import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
 import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
+import { BLOODBLADE } from '../data/growth.ts';
 import { TREE, type TreeKey } from '../data/legacy.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
 import { STONE, STONE_KEYS, type StoneDef, type StoneKey } from '../data/stones.ts';
 import { G } from '../game-state.ts';
-import { type Gear, gearName, gearSell } from '../gear.ts';
+import { awakened, type Gear, gearName, gearSell, growthDmg } from '../gear.ts';
 import { setPieces } from '../sets.ts';
 import { pctOf } from './describe.ts';
 
@@ -56,8 +60,12 @@ export function gearTip(g: Gear): string {
   const leg = g.leg ? `。传奇：${legendText(g.leg)}` : g.set ? setLine(g.set) : '';
   const sock =
     g.sock === undefined ? '' : g.sock ? `。镶嵌：${STONE[g.sock].name}（${stoneText(g.sock)}）` : '。镶嵌孔：空';
+  const curse = g.curse
+    ? `。诅咒「${CURSE[g.curse].name}」：${curseText(g.curse)}；不能出售、丢下或分解，Shift+点击 在商店花 ${purifyGold(g)} 金净化`
+    : '';
+  const grow = g.grow === undefined ? '' : `。${growthText(g)}`;
   const heir = g.heir && g.lv < g.heir ? `。传承装备：每到夜晚物品等级 +1，最高 ${g.heir} 级` : '';
-  return `${gearName(g)}：${aff}${leg}${sock}${heir}（携带即生效，出售 ${gearSell(g)} 金）`;
+  return `${gearName(g)}：${aff}${leg}${grow}${sock}${curse}${heir}（携带即生效，出售 ${gearSell(g)} 金）`;
 }
 
 /** Soul stones in stock, e.g. '火魂石 1 · 铁魂石 2', or '无'. */
@@ -71,6 +79,25 @@ export function stoneText(k: StoneKey): string {
   if (s.armor) return `护甲 +${s.armor}`;
   if (s.rate) return `攻速 +${pctOf(1 / s.rate - 1)}`;
   return `暴击率 +${pctOf(s.crit ?? 0)}`;
+}
+
+/** Growth gear: what it gained and what is next. */
+function growthText(g: Gear): string {
+  const B = BLOODBLADE;
+  if (awakened(g)) return `已觉醒：攻击 +${B.cap}，英雄射击按伤害的 ${pctOf(B.steal)} 回血`;
+  return `成长：英雄击杀 ${g.grow} / ${B.per * B.cap}，攻击 +${growthDmg(g)}（每 ${B.per} 杀 +1，满 ${B.cap} 觉醒）`;
+}
+/** The growth rule in words (DESIGN.md). */
+export const growthRule = (): string => {
+  const B = BLOODBLADE;
+  return `携带时英雄每击杀 ${B.per} 只僵尸攻击 +1，最多 +${B.cap}；满 ${B.per * B.cap} 杀觉醒，英雄射击按伤害的 ${pctOf(B.steal)} 回血`;
+};
+
+/** What a curse costs the hero, in words. */
+export function curseText(k: CurseKey): string {
+  const c: CurseDef = CURSE[k];
+  if (c.noHeal) return '英雄无法被治疗（药水、破晓、升级、披风都无效）';
+  return `英雄每秒失去 ${pctOf(c.drain ?? 0)} 最大生命（最低降到 ${pctOf(c.floor ?? 0)}）`;
 }
 
 /** Materials the forge holds, e.g. '铁屑 3 · 奥术尘 1 · 传奇精华 0 · 魂石碎片 0'. */

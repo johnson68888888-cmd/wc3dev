@@ -23,8 +23,8 @@ import { Z, Z_IDS, type ZSave } from './zombies.ts';
 // stun / slow, the hero rng stream; 12: neutral camps, night, elites (zombie camp / rank columns), gear (g.loot,
 // gear in g.hero.items), the loot rng stream; 13: legends on gear, the hero's embers and ward; 14: set pieces,
 // the hero's guard; 15: forge materials (g.mats), gear upgrades; 16: heirlooms, g.legacy; 17: legacy talents (g.tree);
-// 18: soul stones (g.stones, gear sockets)
-export const SAVE_VERSION = 18;
+// 18: soul stones (g.stones, gear sockets); 19: cursed gear; 20: growth gear
+export const SAVE_VERSION = 20;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
