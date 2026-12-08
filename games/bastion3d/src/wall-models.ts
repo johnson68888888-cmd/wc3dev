@@ -1,5 +1,5 @@
-// Wall segments: shared palisade / stone geometry and one instanced mesh per type; rebuilt when walls come or go,
-// else only touched walls are rewritten.
+// Wall segments: shared palisade / stone geometry and one instanced mesh per type; rebuilt after a load / map change /
+// upgrade, else only touched walls are rewritten, added or dropped.
 
 import { rng } from '@wc3dev/core';
 import { stakeGeo } from '@wc3dev/kit';
@@ -90,9 +90,13 @@ for (const key of WALL_KEYS) {
   scene.add(px);
   wallProxies[key] = px;
 }
-/** Instance row of each wall by building id (-1: none), filled by wallsRebuild. */
+/**
+ * Instance row of each wall by building id (-1: none), and the building in each row of a type; wallsRebuild fills them.
+ */
 let rowOf = new Int32Array(256);
+const rowBld: Record<WallKey, Int32Array> = { wall: new Int32Array(WALL_MAX), swall: new Int32Array(WALL_MAX) };
 const seen = { ver: -1, touched: 0 };
+const grow = new THREE.Sphere();
 
 /** Writes wall b's instance i: sinks an unfinished segment, darkens a damaged one. */
 function wallSet(im: THREE.InstancedMesh, i: number, b: Building): void {
@@ -105,7 +109,7 @@ function wallSet(im: THREE.InstancedMesh, i: number, b: Building): void {
 function wallShow(im: THREE.InstancedMesh, n: number): void {
   showInstances(im, n);
   im.computeBoundingSphere();
-  if (im.boundingSphere) im.boundingSphere.radius += SINK;
+  if (im.boundingSphere && im.boundingSphere.radius >= 0) im.boundingSphere.radius += SINK;
 }
 /** Re-places every wall instance; culling bounds cover the segments raised to full height too. */
 function wallsRebuild(): void {
@@ -117,6 +121,7 @@ function wallsRebuild(): void {
     const key = b.def.key as WallKey;
     const i = cnt[key]++;
     rowOf[b.id] = i;
+    rowBld[key][i] = b.id;
     wallSet(wallMeshes[key], i, b);
   }
   for (const key of WALL_KEYS) {
@@ -124,7 +129,73 @@ function wallsRebuild(): void {
     wallShow(wallProxies[key], cnt[key]);
   }
 }
-/** Per display frame: a full rebuild when the set of walls changed, else rewrites and uploads only touched walls. */
+/** Sets the drawn count without re-uploading rows (a shrunk bounding sphere stays valid until the next rebuild). */
+function wallCount(key: WallKey, n: number): void {
+  wallMeshes[key].count = wallProxies[key].count = n;
+  wallMeshes[key].visible = wallProxies[key].visible = n > 0;
+}
+/** Widens the culling sphere of `m` to cover a segment at (x, z). */
+function wallGrow(m: THREE.InstancedMesh, x: number, z: number): void {
+  const g = m.geometry;
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  const gs = g.boundingSphere as THREE.Sphere;
+  grow.center.set(x + gs.center.x, gs.center.y, z + gs.center.z);
+  grow.radius = gs.radius + SINK + Math.hypot(gs.center.x, gs.center.z);
+  if (m.boundingSphere) m.boundingSphere.union(grow);
+  else m.boundingSphere = grow.clone();
+}
+/** A new wall takes the next row. */
+function wallAdd(b: Building): void {
+  const key = b.def.key as WallKey;
+  const im = wallMeshes[key];
+  const i = im.count;
+  if (i >= WALL_MAX) return;
+  if (b.id >= rowOf.length) {
+    const old = rowOf;
+    rowOf = new Int32Array(Math.max(BLD.length, b.id + 1) * 2).fill(-1);
+    rowOf.set(old);
+  }
+  rowOf[b.id] = i;
+  rowBld[key][i] = b.id;
+  wallSet(im, i, b);
+  uploadItem(im.instanceMatrix, i);
+  if (im.instanceColor) uploadItem(im.instanceColor, i);
+  wallCount(key, i + 1);
+  wallGrow(im, b.x, b.z);
+  wallGrow(wallProxies[key], b.x, b.z);
+}
+/** A gone wall's row takes the last row's wall. */
+function wallDrop(b: Building): void {
+  const key = b.def.key as WallKey;
+  const im = wallMeshes[key];
+  const i = rowOf[b.id];
+  const last = im.count - 1;
+  rowOf[b.id] = -1;
+  if (i !== last) {
+    const o = BLD[rowBld[key][last]];
+    rowOf[o.id] = i;
+    rowBld[key][i] = o.id;
+    wallSet(im, i, o);
+    uploadItem(im.instanceMatrix, i);
+    if (im.instanceColor) uploadItem(im.instanceColor, i);
+  }
+  wallCount(key, last);
+}
+/** Brings wall b's row up to date: added, dropped or rewritten, uploading only its rows. */
+function wallSync(b: Building): void {
+  const i = b.id < rowOf.length ? rowOf[b.id] : -1;
+  if (!b.alive) {
+    if (i >= 0) wallDrop(b);
+  } else if (i < 0) wallAdd(b);
+  else {
+    const im = wallMeshes[b.def.key as WallKey];
+    wallSet(im, i, b);
+    uploadItem(im.instanceMatrix, i); // shared with the shadow proxy
+    if (im.instanceColor) uploadItem(im.instanceColor, i);
+  }
+}
+/** Per display frame: a full rebuild when the walls were replaced wholesale (load, map, upgrade), else the touched
+ *  walls one at a time. */
 export function wallsView(): void {
   const t = WALL_TOUCHED;
   if (seen.ver !== LAYOUT.wallVer || t.n - seen.touched > t.ids.length) {
@@ -135,12 +206,6 @@ export function wallsView(): void {
   }
   for (; seen.touched < t.n; seen.touched++) {
     const b = BLD[t.ids[seen.touched % t.ids.length]];
-    if (!b?.alive || !b.def.wall || b.id >= rowOf.length) continue;
-    const i = rowOf[b.id];
-    if (i < 0) continue;
-    const im = wallMeshes[b.def.key as WallKey];
-    wallSet(im, i, b);
-    uploadItem(im.instanceMatrix, i); // shared with the shadow proxy
-    if (im.instanceColor) uploadItem(im.instanceColor, i);
+    if (b?.def.wall) wallSync(b);
   }
 }

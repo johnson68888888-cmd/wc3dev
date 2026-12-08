@@ -171,7 +171,7 @@ export function placeBuilding(key: BuildingKey, x: number, z: number, instant = 
     gBld[c] = b.id;
   }
   LAYOUT.ver++;
-  if (def.wall) LAYOUT.wallVer++;
+  if (def.wall) wallTouched(b.id);
   if (!instant) {
     EV.emit(E.placed, b.x, 0, b.z, 0, b.id);
     runBuilt();
@@ -266,7 +266,7 @@ function vacate(b: Building): void {
     gBld[c] = -1;
   }
   LAYOUT.ver++;
-  if (b.def.wall) LAYOUT.wallVer++;
+  if (b.def.wall) wallTouched(b.id);
   if (!b.trees.length) return;
   for (const c of b.trees) if (gClaim[c] === b.id) gClaim[c] = -1;
   b.trees = [];

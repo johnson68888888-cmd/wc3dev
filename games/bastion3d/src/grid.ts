@@ -26,13 +26,15 @@ export let gWide = new Uint8Array(0);
 export let gHeight = new Float32Array(0);
 /** The map on the grid now. */
 export const MAP: { -readonly [K in keyof MapSpec]: MapSpec[K] } = { ...DEFAULT_MAP };
-/** Bumped by the sim: ver on footprint changes, terrVer on territory, wallVer when the set of walls changes (placed,
- *  destroyed, upgraded, loaded), mapVer on a new map (genMap); views redraw then. */
+/** Bumped by the sim: ver on footprint changes, terrVer on territory, wallVer when walls are replaced wholesale
+ *  (upgraded, loaded, new game; single walls placed or destroyed go through `wallTouched`), mapVer on a new map
+ *  (genMap); views redraw then. */
 export const LAYOUT = { ver: 0, terrVer: 0, wallVer: 0, mapVer: 0 };
-/** Ids of walls whose hp or progress changed, a ring: entry k at ids[k % length], n written so far. The wall view
- *  redraws entries since the n it last saw (all walls when it fell more than a ring behind); not hashed. */
+/** Ids of walls whose hp, progress or existence (placed, destroyed) changed, a ring: entry k at ids[k % length], n
+ *  written so far. The wall view redraws entries since the n it last saw (all walls when it fell more than a ring
+ *  behind); not hashed. */
 export const WALL_TOUCHED = { ids: new Int32Array(4096), n: 0 };
-/** Records that wall `id` changed looks (hp, construction progress). */
+/** Records that wall `id` changed (hp, construction progress, placed, destroyed). */
 export function wallTouched(id: number): void {
   const t = WALL_TOUCHED;
   t.ids[t.n % t.ids.length] = id;

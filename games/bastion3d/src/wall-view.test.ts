@@ -29,6 +29,7 @@ vi.mock('./in-view.ts', () => ({ inView: () => false }));
 vi.mock('./site-view.ts', () => ({ siteTake: () => ({}), siteGive: () => {}, siteSet: () => {}, siteFrame: () => {} }));
 vi.mock('./site.ts', () => ({ siteUpdate: () => {}, terrUpdate: () => {} }));
 
+const THREE = await import('three/webgpu');
 const { ModelInstances } = await import('@wc3dev/render');
 const { bDamage, BLD, placeBuilding } = await import('./buildings.ts');
 const { bldView, bView } = await import('./building-view.ts');
@@ -43,6 +44,7 @@ const HOUSES = 60;
 const HITS = 5;
 const FRAMES = 4;
 const modelSets = vi.spyOn(ModelInstances.prototype, 'set');
+const boundsCalc = vi.spyOn(THREE.InstancedMesh.prototype, 'computeBoundingSphere');
 const walls = (): (typeof BLD)[number][] => BLD.filter((b) => b.alive && b.def.wall);
 const houses = (): (typeof BLD)[number][] => BLD.filter((b) => b.alive && b.def.key === 'house');
 
@@ -61,6 +63,7 @@ beforeAll(() => {
 });
 afterAll(() => {
   modelSets.mockRestore();
+  boundsCalc.mockRestore();
 });
 
 /** Per frame: hit HITS walls (one round of the siege), draw; setInstance and model set calls per frame. */
@@ -99,6 +102,64 @@ test('touched-wall updates leave the same instances as a full rebuild', () => {
   bView(1 / 60);
   expect(calls.setInstance).toBe(WALLS);
   expect(part).toEqual([Float32Array.from(im.instanceMatrix.array), Float32Array.from(im.instanceColor?.array ?? [])]);
+});
+
+/** Sorted "matrix|colour" strings of the drawn rows: a swap-remove keeps no order, a rebuild does. */
+function rows(): string[] {
+  const out: string[] = [];
+  for (const im of Object.values(wallMeshes)) {
+    const m = im.instanceMatrix.array;
+    const c = im.instanceColor?.array ?? [];
+    for (let i = 0; i < im.count; i++) out.push(`${m.slice(i * 16, i * 16 + 16)}|${c.slice(i * 3, i * 3 + 3)}`);
+  }
+  return out.sort();
+}
+function incrementalEqualsRebuild(): void {
+  const part = rows();
+  const counts = [wallMeshes.wall.count, wallMeshes.swall.count];
+  grid.LAYOUT.wallVer++;
+  bView(1 / 60);
+  expect([wallMeshes.wall.count, wallMeshes.swall.count]).toEqual(counts);
+  expect(part).toEqual(rows());
+}
+
+test('placing one wall appends a row: <= 2 setInstance, no bounds recompute, same rows as a rebuild', () => {
+  bView(1 / 60);
+  const before = wallMeshes.wall.count;
+  calls.setInstance = 0;
+  boundsCalc.mockClear();
+  const b = placeBuilding('wall', ...freeNearFp('wall', 0, -45), true);
+  bView(1 / 60);
+  expect(calls.setInstance).toBeLessThanOrEqual(2);
+  expect(boundsCalc).not.toHaveBeenCalled();
+  expect(wallMeshes.wall.count).toBe(before + 1);
+  const sphere = wallMeshes.wall.boundingSphere;
+  expect(sphere?.containsPoint(new THREE.Vector3(b.x, 0, b.z))).toBe(true);
+  incrementalEqualsRebuild();
+});
+
+test('destroying one wall swaps the last row in: <= 2 setInstance, no bounds recompute, same rows as a rebuild', () => {
+  const ws = walls();
+  const before = wallMeshes.wall.count;
+  calls.setInstance = 0;
+  boundsCalc.mockClear();
+  bDamage(ws[3], 1e9, 'normal');
+  bView(1 / 60);
+  expect(ws[3].alive).toBe(false);
+  expect(calls.setInstance).toBeLessThanOrEqual(2);
+  expect(boundsCalc).not.toHaveBeenCalled();
+  expect(wallMeshes.wall.count).toBe(before - 1);
+  incrementalEqualsRebuild();
+});
+
+test('a wall placed and destroyed between two frames leaves no row', () => {
+  bView(1 / 60);
+  const before = wallMeshes.wall.count;
+  const b = placeBuilding('wall', ...freeNearFp('wall', 5, -45), true);
+  bDamage(b, 1e9, 'normal');
+  bView(1 / 60);
+  expect(wallMeshes.wall.count).toBe(before);
+  incrementalEqualsRebuild();
 });
 
 test('a building hurt below the smoke line is drawn again', () => {
