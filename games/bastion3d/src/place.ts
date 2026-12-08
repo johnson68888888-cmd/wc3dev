@@ -16,6 +16,7 @@ import { refuse } from './hud/deny.ts';
 import { showPlaceTip } from './hud/place-tip.tsx';
 import { buildMenu, refresh, SESSION } from './hud/state.ts';
 import { hideTip } from './hud/tooltip.tsx';
+import { hexRgb, pal } from './palette.ts';
 import { selectNone } from './picking.ts';
 import {
   cellFree,
@@ -32,6 +33,7 @@ import {
   selectedRange,
   territoryFadeStep,
 } from './place-logic.ts';
+import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { mainBuilding, selPrune } from './selection.ts';
 import { Snd } from './sound.ts';
@@ -139,8 +141,23 @@ export function territoryFade(dt: number): void {
 export const buildableCount = (): number => countBuildable(place.fps);
 
 let prunedStep = -1;
+let paletteSeen: typeof PREFS.palette | null = null;
+/** The ghost's ok / bad glow follows the colour-vision palette; a change redraws the preview. */
+function syncPalette(): void {
+  if (paletteSeen === PREFS.palette) return;
+  paletteSeen = PREFS.palette;
+  const p = pal();
+  const ok = hexRgb(p.placeOk);
+  const bad = hexRgb(p.placeBad);
+  ghost.setColors(
+    [ok[0] * PLACE_VIEW.okGain, ok[1] * PLACE_VIEW.okGain, ok[2] * PLACE_VIEW.okGain],
+    [bad[0] * PLACE_VIEW.badGain, bad[1] * PLACE_VIEW.badGain, bad[2] * PLACE_VIEW.badGain],
+  );
+  lastKey.key = null;
+}
 /** Per frame and after input: prunes the selection, then shows the placement preview or the selected range. */
 export function placeUpdate(): void {
+  syncPalette();
   // selection goes stale only when the sim steps (a new / loaded game changes the step too)
   if (G.step !== prunedStep) {
     prunedStep = G.step;

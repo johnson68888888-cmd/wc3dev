@@ -26,7 +26,7 @@ const BAD_RGB: Rgb = [1.8, 0.25, 0.15];
 const WHITE: Rgb = [1, 1, 1];
 
 /** Additive fresnel + scan-line overlay in `col` (instanced meshes multiply in their instance colour). */
-function ghostOverlayMat(time: Time, col: Rgb = OK_RGB): THREE.MeshBasicNodeMaterial {
+function ghostOverlayMat(time: Time, col: THREE.UniformNode<'color', THREE.Color>): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   m.blending = THREE.AdditiveBlending;
   m.polygonOffset = true;
@@ -35,7 +35,7 @@ function ghostOverlayMat(time: Time, col: Rgb = OK_RGB): THREE.MeshBasicNodeMate
   const f = abs(dot(normalView, positionViewDirection)).oneMinus().pow(2);
   const scan = smoothstep(0.75, 1, sin(positionWorld.y.mul(9).sub(time.mul(5))));
   // colour as a uniform: the ok / bad / instanced overlays share one shader program
-  m.colorNode = opaque(uRgb(col).mul(f.mul(0.75).add(0.16).add(scan.mul(0.25))));
+  m.colorNode = opaque(col.mul(f.mul(0.75).add(0.16).add(scan.mul(0.25))));
   return m;
 }
 
@@ -76,6 +76,8 @@ export class PlacementGhost {
   readonly #maxCells: number;
   readonly #ok: THREE.Color;
   readonly #bad: THREE.Color;
+  readonly #okU: THREE.UniformNode<'color', THREE.Color>;
+  readonly #badU: THREE.UniformNode<'color', THREE.Color>;
   readonly #overOk: THREE.MeshBasicNodeMaterial;
   readonly #overBad: THREE.MeshBasicNodeMaterial;
   readonly #overInst: THREE.MeshBasicNodeMaterial;
@@ -93,8 +95,12 @@ export class PlacementGhost {
     this.#y = o.y ?? 0.05;
     this.#ground = o.ground ?? (() => 0);
     this.#maxCells = o.maxCells ?? 400;
-    this.#ok = new THREE.Color(...(o.ok ?? OK_RGB));
-    this.#bad = new THREE.Color(...(o.bad ?? BAD_RGB));
+    const ok = o.ok ?? OK_RGB;
+    const bad = o.bad ?? BAD_RGB;
+    this.#ok = new THREE.Color(...ok);
+    this.#bad = new THREE.Color(...bad);
+    this.#okU = uRgb(ok);
+    this.#badU = uRgb(bad);
     const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const cells = new THREE.InstancedMesh(plane, cellMaterial(time), this.#maxCells);
     cells.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.#maxCells * 3), 3);
@@ -103,9 +109,18 @@ export class PlacementGhost {
     cells.renderOrder = 5;
     scene.add(cells);
     this.#cells = cells;
-    this.#overOk = ghostOverlayMat(time, o.ok);
-    this.#overBad = ghostOverlayMat(time, o.bad ?? BAD_RGB);
-    this.#overInst = ghostOverlayMat(time, WHITE);
+    this.#overOk = ghostOverlayMat(time, this.#okU);
+    this.#overBad = ghostOverlayMat(time, this.#badU);
+    this.#overInst = ghostOverlayMat(time, uRgb(WHITE));
+  }
+
+  /** New ok / bad colours (e.g. a colour-vision palette). Cells and instanced rows already drawn keep the old colour
+   *  until the next begin() .. end(). */
+  setColors(ok: Rgb, bad: Rgb): void {
+    this.#ok.setRGB(ok[0], ok[1], ok[2]);
+    this.#bad.setRGB(bad[0], bad[1], bad[2]);
+    this.#okU.value.copy(this.#ok);
+    this.#badU.value.copy(this.#bad);
   }
 
   begin(): void {
