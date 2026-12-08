@@ -112,6 +112,8 @@ export const E = {
   cleave: 55,
   /** x, z = the tree's cell centre, v = fall angle, id = cell index: a tree was felled (grid.ts fellTree) */
   treeFelled: 56,
+  /** x, z = the tree's cell centre, v = seconds it will burn, id = cell index: a tree caught fire (fire-spread.ts) */
+  treeIgnited: 57,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

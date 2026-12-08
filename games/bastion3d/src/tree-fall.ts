@@ -8,6 +8,7 @@ import { play } from './fx-play.ts';
 import { cellX, cellZ } from './grid.ts';
 import { groundY } from './heights.ts';
 import { scene } from './render.ts';
+import { treeBurnt } from './tree-fire-view.ts';
 
 /** A standing tree of the map: the cell lists drawing it (and its index in each), and what the fall copy needs. */
 export interface Standing {
@@ -75,6 +76,7 @@ export function fallReset(): void {
 
 /** The tree on grid cell c was felled in the sim: hide it and start its fall. */
 export function treeFelled(c: number, yaw: number): void {
+  treeBurnt(c);
   const t = standing.get(c);
   if (!t) return;
   standing.delete(c);

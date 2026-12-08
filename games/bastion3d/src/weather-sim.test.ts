@@ -57,7 +57,7 @@ test("fog cuts a ranger's reach: a zombie inside range × fog sight is hit, one 
 });
 
 test('clear weather leaves the sim as before: factors are 1 and the state hash matches a default game', () => {
-  expect(WEATHER_SIM.clear).toEqual({ zSpd: 1, sSpd: 1, sight: 1 });
+  expect(WEATHER_SIM.clear).toEqual({ zSpd: 1, sSpd: 1, sight: 1, fireSpread: 1, fireBurn: 1 });
   freshGame(true);
   const a = zSpawn(ZTYPE.walker, 0, 50);
   runSim(2);

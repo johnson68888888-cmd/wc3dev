@@ -7,6 +7,7 @@ import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { FLOW_DEF } from './data/zombies.ts';
 import { detectStep } from './detect.ts';
 import { EV } from './events.ts';
+import { fireStep } from './fire-spread.ts';
 import { computeFlow } from './flow.ts';
 import { gameUpdate, newGame } from './game.ts';
 import { G } from './game-state.ts';
@@ -52,6 +53,7 @@ export function simStep(dt: number): void {
   solIndex(); // soldiers moved and trained in uUpdate, garrisoned or let out
   zUpdate(dt);
   crushStep(dt);
+  fireStep(dt);
   runSettle();
   stepProjs(dt);
   lootStep();

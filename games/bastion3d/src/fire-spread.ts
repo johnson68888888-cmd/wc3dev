@@ -1,0 +1,98 @@
+// Fire spread: burning ground (hero flare patches, legend embers) lights the standing trees next to it, a lit tree
+// lights its neighbours, and a burnt-out tree is felled. Rain and snow slow the spread and shorten the burn.
+import { FIRE } from './data/fire.ts';
+import { LEGEND } from './data/legend.ts';
+import { WEATHER_SIM } from './data/weather-sim.ts';
+import { E, EV } from './events.ts';
+import { G } from './game-state.ts';
+import { CELL, cellX, cellZ, fellTree, gBlock, gFire, N, NN } from './grid.ts';
+import { SR } from './sim-rng.ts';
+
+const { tree: TREE, free: FREE } = CELL;
+/** Neighbour offsets (dx, dz) of a cell, 8 of them. */
+const NB = [-1, -1, 0, -1, 1, -1, -1, 0, 1, 0, -1, 1, 0, 1, 1, 1] as const;
+const GROUND_TICKS = Math.max(1, Math.round(FIRE.ground / FIRE.tick));
+
+/** Cells lit this tick (they start spreading next tick) and trees burnt out this tick; grown to the map once. */
+let fresh = new Uint8Array(0);
+let lit = new Int32Array(0);
+let out = new Int32Array(0);
+
+/** Burning ground: every free cell whose centre lies in a patch that is still burning keeps burning. */
+function seedGround(): void {
+  const h = G.hero;
+  for (let k = 0; k < h.zones.length; k++) seedPatch(h.zones[k]);
+  for (let k = 0; k < h.embers.length; k++) {
+    const e = h.embers[k];
+    if (e.left < LEGEND.ember.dur) seedPatch(e); // an ember patch burns only once its first tick has run
+  }
+}
+
+function seedPatch(p: { x: number; z: number; r: number; left: number }): void {
+  if (p.left <= 0) return;
+  const half = N / 2;
+  const x0 = Math.max(0, Math.floor(p.x + half - p.r));
+  const x1 = Math.min(N - 1, Math.floor(p.x + half + p.r));
+  const z0 = Math.max(0, Math.floor(p.z + half - p.r));
+  const z1 = Math.min(N - 1, Math.floor(p.z + half + p.r));
+  const rr = p.r * p.r;
+  for (let iz = z0; iz <= z1; iz++) {
+    for (let ix = x0; ix <= x1; ix++) {
+      const c = iz * N + ix;
+      const dx = ix - half + 0.5 - p.x;
+      const dz = iz - half + 0.5 - p.z;
+      if (gBlock[c] === FREE && dx * dx + dz * dz <= rr && gFire[c] < GROUND_TICKS) gFire[c] = GROUND_TICKS;
+    }
+  }
+}
+
+/** Lights tree cell c for `ticks` fire ticks. */
+function ignite(c: number, ticks: number, n: number): number {
+  gFire[c] = ticks;
+  fresh[c] = 1;
+  lit[n] = c;
+  EV.emit(E.treeIgnited, cellX(c), 0, cellZ(c), ticks * FIRE.tick, c);
+  return n + 1;
+}
+
+/** Burning cell c tries each standing, not yet burning tree among its 8 neighbours; returns the new lit count. */
+function spreadFrom(c: number, odds: number, ticks: number, n: number): number {
+  const x = c % N;
+  const z = (c - x) / N;
+  let lit1 = n;
+  for (let k = 0; k < NB.length; k += 2) {
+    const nx = x + NB[k];
+    const nz = z + NB[k + 1];
+    if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
+    const nc = nz * N + nx;
+    if (gBlock[nc] === TREE && gFire[nc] === 0 && SR.fire() < odds) lit1 = ignite(nc, ticks, lit1);
+  }
+  return lit1;
+}
+
+/** One fire tick: seed the ground, let each burning cell try its standing neighbours, count timers down, fell. */
+function fireTick(): void {
+  if (fresh.length < NN) {
+    fresh = new Uint8Array(NN);
+    lit = new Int32Array(NN);
+    out = new Int32Array(NN);
+  }
+  seedGround();
+  const W = WEATHER_SIM[G.map.weather];
+  const odds = FIRE.spread * FIRE.tick * W.fireSpread;
+  const burnTicks = Math.min(255, Math.max(1, Math.round((FIRE.burn / FIRE.tick) * W.fireBurn)));
+  let nLit = 0;
+  let nOut = 0;
+  for (let c = 0; c < NN; c++) {
+    if (gFire[c] === 0 || fresh[c] === 1) continue;
+    nLit = spreadFrom(c, odds, burnTicks, nLit);
+    if (--gFire[c] === 0 && gBlock[c] === TREE) out[nOut++] = c;
+  }
+  for (let i = 0; i < nLit; i++) fresh[lit[i]] = 0;
+  for (let i = 0; i < nOut; i++) fellTree(out[i], (out[i] * 2.399963) % (Math.PI * 2));
+}
+
+/** Per step: runs a fire tick each time the clock crosses a multiple of FIRE.tick. */
+export function fireStep(dt: number): void {
+  if (Math.floor(G.time / FIRE.tick) > Math.floor((G.time - dt) / FIRE.tick)) fireTick();
+}

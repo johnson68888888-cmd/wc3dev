@@ -18,6 +18,8 @@ export let gBld = new Int32Array(0);
 export let gClaim = new Int32Array(0);
 /** wood already taken from the tree on the cell by its sawmill (0 = untouched; felled at BLD_RULES.woodPerTree) */
 export let gCut = new Uint16Array(0);
+/** burn timer per cell, in FIRE.tick units (0 = not burning; fire-spread.ts) */
+export let gFire = new Uint8Array(0);
 /** 255 where the player may build */
 export let terrData = new Uint8Array(0);
 /** cliff level per cell (0 low ground, water) */
@@ -146,6 +148,7 @@ export function allocGrid(m: MapSpec): void {
   gBld = new Int32Array(NN).fill(-1);
   gClaim = new Int32Array(NN).fill(-1);
   gCut = new Uint16Array(NN);
+  gFire = new Uint8Array(NN);
   TREE_FELLS.felled = 0;
   terrData = new Uint8Array(NN);
   gLevel = new Uint8Array(NN);
