@@ -5,12 +5,13 @@ import { expect, test } from 'vitest';
 import { BLD, type Building, bDamage, bDestroy, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF } from './data/buildings.ts';
-import { GARRISON, UDEF } from './data/units.ts';
+import { GARRISON, RANKS, UDEF } from './data/units.ts';
 import { G } from './game-state.ts';
 import { P } from './projectiles.ts';
 import { why } from './reason.ts';
 import { loadGame, saveGame } from './save.ts';
 import { garrisoned, STEP_ALLOC_BUDGET, siegeStep } from './siege-fixture.ts';
+import { rankedDef } from './soldier-rank.ts';
 import { stateHash } from './state-hash.ts';
 import { dummy, freeNear, freeNearFp, freshGame, openGround, runSim, withHero } from './test-fixtures.ts';
 import { popUsed, SOL, type Soldier, uSpawn } from './units.ts';
@@ -97,6 +98,21 @@ test('soldiers inside fire their own weapon from the building', () => {
   runSim(0.05);
   expect(P.n).toBe(2);
   for (let i = 0; i < P.n; i++) expect(P.dmg[i]).toBe(UDEF.ranger.dmg);
+});
+
+test('a ranked soldier inside fires with its rank bonuses', () => {
+  const { b, list } = towerWith(1);
+  (list[0] as Soldier).kills = RANKS[0].kills;
+  walkIn(b, list);
+  G.night = false;
+  dummy(b.x + UDEF.ranger.range + GARRISON.shotRange - 1, b.z);
+  P.n = 0;
+  b.cd = 1;
+  b.garCd.fill(0);
+  runSim(0.05);
+  expect(P.n).toBe(1);
+  expect(P.dmg[0]).toBe(rankedDef(UDEF.ranger, 1).dmg);
+  expect(P.dmg[0]).toBeGreaterThan(UDEF.ranger.dmg);
 });
 
 test('a fallen building lets its garrison out, as does demolishing it', () => {
