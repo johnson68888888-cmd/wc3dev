@@ -61,6 +61,8 @@ export const BINDING_DEFAULTS = {
   quickSave: ['key:KeyK'],
   quickLoad: ['key:KeyL'],
   home: ['key:Space'],
+  /** Message log panel (the last HUD.msgLogMax messages). */
+  msgLog: ['key:Enter'],
   focusSelection: ['key:KeyF'],
   /** hero skill slots, the hero kind's skills in order (data/hero.ts HEROES): cast (point skills wait for a target
    *  click), or learn while the learn page is open; WC3's Q / W / E / R are taken by the camera and repair */
