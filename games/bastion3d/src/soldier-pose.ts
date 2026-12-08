@@ -3,8 +3,16 @@ import type { CrowdAnim, PoseAngles } from '@wc3dev/figure';
 import { clamp, cos, float, max, mix, sin, step } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 import { ANIM } from './anim-mode.ts';
-import { SOL_AIM_POSE, SOL_IDLE_MOTION, SOL_IDLE_POSE, SOL_RECOIL, SOL_WALK, type WeaponPose } from './data/pose.ts';
-import { CORPSE_SINK } from './data/view.ts';
+import {
+  SOL_AIM_POSE,
+  SOL_FALL,
+  SOL_IDLE_MOTION,
+  SOL_IDLE_POSE,
+  SOL_RECOIL,
+  SOL_WALK,
+  type WeaponPose,
+} from './data/pose.ts';
+import { deathFall } from './death-fall.ts';
 import { gaitBob, gaitKnee, gaitLeg } from './gait.ts';
 import { GU } from './uniforms.ts';
 
@@ -141,36 +149,24 @@ function soldierAim(rifle: F, hero: F, recoil: F): PoseRec {
 
 /** Death fall pose applied when mode === ANIM.die. */
 function soldierDie(mt: F): PoseRec {
+  const P = deathFall(mt, 0, SOL_FALL);
   const f = clamp(mt.mul(2.2), 0, 1);
-  const f2 = f.mul(f);
   return {
-    legL: f.mul(0.22),
-    legR: f.mul(-0.12),
+    ...P,
     legLz: f.mul(0.1),
     legRz: f.mul(-0.1),
-    kneeL: f.mul(0.35),
-    kneeR: f.mul(0.5),
-    armL: f.mul(-2.1),
-    armR: f.mul(-1.8),
     armLy: Z,
     armRy: Z,
     armLz: f.mul(0.35),
     armRz: f.mul(-0.35),
-    elbowL: f.mul(-0.5),
-    elbowR: f.mul(-0.6),
     wpnX: Z,
     wpnY: Z,
     wpnZ: Z,
     wpnRecoil: Z,
-    lean: Z,
     twist: Z,
     roll: Z,
-    headX: f.mul(-0.35),
     headY: Z,
     hipX: Z,
-    hipY: Z,
-    fall: f2.mul(-1.5),
-    sink: max(mt.sub(CORPSE_SINK.after), 0).mul(CORPSE_SINK.crowd),
   };
 }
 

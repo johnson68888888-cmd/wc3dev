@@ -220,3 +220,35 @@ export const SOL_WALK = {
   wpnY: -0.119,
   wpnZ: -0.096,
 } as const satisfies Record<string, number>;
+
+/** Death fall timing and angles (death-fall.ts): buckle, tip over, limbs and head as the body lands. */
+export interface FallTable {
+  readonly buckleT: number;
+  readonly tipStart: number;
+  readonly tipEnd: number;
+  readonly tip: number;
+  readonly knee: number;
+  readonly hipY: number;
+  readonly lean: number;
+  readonly armBack: number;
+  readonly armFwd: number;
+  readonly elbow: number;
+  readonly headBack: number;
+  readonly headFwd: number;
+}
+
+/** Soldier death: knees give, a stagger forward, then the soldier falls on his back, arms thrown out. */
+export const SOL_FALL = {
+  buckleT: 0.25,
+  tipStart: 0.12,
+  tipEnd: 0.6,
+  tip: 1.5,
+  knee: 0.7,
+  hipY: -0.1,
+  lean: 0.3,
+  armBack: -2.1,
+  armFwd: -2.8,
+  elbow: -0.5,
+  headBack: -0.35,
+  headFwd: 0.35,
+} as const satisfies FallTable;

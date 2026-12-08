@@ -1,5 +1,5 @@
 // Zombie skeletal animation tables: shamble / sprint gait curves, loose reaching arms, claw swipe, idle sway.
-import type { GaitTable } from './pose.ts';
+import type { FallTable, GaitTable } from './pose.ts';
 
 /** Walker / fatty shamble: short stride, soft knees; the bob keeps the stance foot planted (pose.test.ts). */
 export const ZOMBIE_WALK = {
@@ -129,4 +129,4 @@ export const ZOMBIE_FALL = {
   elbow: -0.5,
   headBack: -0.4,
   headFwd: 0.35,
-} as const satisfies Record<string, number>;
+} as const satisfies FallTable;
