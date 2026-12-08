@@ -59,10 +59,11 @@ The siege rows vary by up to ± 8 calls between runs (zombies move between softw
 compiled; sites are instanced per model kind and part with a per-instance cut height (`cutModel`).
 
 Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.75 ms per 20 Hz step (zombie separation ≈ 45 %);
-flow rebuild ≈ 1.6 ms. Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`; the bench fails
-above it, medians, × the runner's `machineScale()`).
-Allocation: a siege step with 3000 zombies allocates ≈ 6 KB (`npm run alloc:sim`); with 30 soldiers and a hero with
-three legends ≈ 9 KB; the bench fails over 12 KB. Per frame (`npm run alloc -- <game>`, software GL, 3000-zombie
+flow rebuild ≈ 1.6 ms; the same siege fought by 60 soldiers and a geared hero ≈ 1.1 ms (soldier scans go through
+`soldier-grid.ts` above 16 soldiers). Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`;
+the bench fails above it, medians, × the runner's `machineScale()`).
+Allocation: a siege step with 3000 zombies allocates ≈ 1 KB (`npm run alloc:sim`); with 60 soldiers and a hero with
+three legends ≈ 4.5 KB; the bench fails over 12 KB. Per frame (`npm run alloc -- <game>`, software GL, 3000-zombie
 horde) ≈ 0.3 MB, mostly three's render. Software GL draws about one frame a second, so these are upper bounds;
 steady state needs a real GPU.
 Balance (`npm run playtest`, ≈ 40 s for 32 games on 4 cores): over 16 seeds the bot wins 简单 / 普通 / 困难 every time

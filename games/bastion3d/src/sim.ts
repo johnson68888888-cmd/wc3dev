@@ -16,6 +16,7 @@ import { lootStep } from './pickup.ts';
 import { stepProjs } from './projectiles.ts';
 import { RUN_PERIOD, runPop, runSettle, runStepStart } from './run-stats.ts';
 import { setStep } from './set-step.ts';
+import { solIndex } from './soldier-grid.ts';
 import { uUpdate } from './unit-step.ts';
 import { popUsed, uKeepPrev } from './units.ts';
 import { zUpdate } from './zombie-step.ts';
@@ -40,8 +41,10 @@ export function simStep(dt: number): void {
   runSettle();
   bUpdate(dt);
   runSettle();
+  solIndex(); // soldiers moved by commands / spawned in bUpdate
   uUpdate(dt);
   runSettle();
+  solIndex(); // soldiers moved and trained in uUpdate
   zUpdate(dt);
   runSettle();
   stepProjs(dt);

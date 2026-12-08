@@ -35,7 +35,8 @@ export class GridHash {
   constructor(o: GridHashOptions) {
     this.o = o;
     this.start = new Int32Array(o.cols * o.rows + 1);
-    this.fill = new Int32Array(o.cols * o.rows);
+    // one spare entry so build() can memcpy all of start without a subarray view
+    this.fill = new Int32Array(o.cols * o.rows + 1);
   }
 
   /** Index points 0..n-1 at (xs[i], zs[i]). Positions are copied: queries measure from where points were here. */
@@ -44,7 +45,7 @@ export class GridHash {
     this.count = n;
     this.top = 0;
     const { start, fill, key, list, sx, sz } = this;
-    const cells = fill.length;
+    const cells = fill.length - 1;
     start.fill(0);
     for (let i = 0; i < n; i++) {
       const k = this.cx(xs[i]) + this.cz(zs[i]) * this.o.cols;
@@ -52,7 +53,7 @@ export class GridHash {
       start[k + 1]++;
     }
     for (let k = 1; k <= cells; k++) start[k] += start[k - 1];
-    fill.set(start.subarray(0, cells));
+    fill.set(start);
     for (let i = 0; i < n; i++) {
       const q = fill[key[i]]++;
       list[q] = i;

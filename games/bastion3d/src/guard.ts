@@ -6,6 +6,7 @@ import { ANIM } from './anim-mode.ts';
 import { CAMPS } from './data/camps.ts';
 import { ZOMBIE } from './data/zombies.ts';
 import { G } from './game-state.ts';
+import { SQ, solGather, solHits } from './soldier-grid.ts';
 import { SOL } from './units.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
@@ -38,13 +39,19 @@ export function guardLeash(i: number): number {
 
 /** Index in SOL of the living soldier nearest to zombie i among those within CAMPS.leash of (cx, cz), or -1. */
 function campIntruder(i: number, cx: number, cz: number): number {
+  SQ[0] = cx;
+  SQ[1] = cz;
+  SQ[2] = CAMPS.leash;
+  const n = solGather();
+  const hits = solHits();
   let best = -1;
   let bd = Number.POSITIVE_INFINITY;
-  for (let k = 0; k < SOL.length; k++) {
+  for (let q = 0; q < n; q++) {
+    const k = hits[q];
     const s = SOL[k];
     if (!s.alive || (s.x - cx) ** 2 + (s.z - cz) ** 2 >= CAMPS.leash ** 2) continue;
     const d = (s.x - Z.x[i]) ** 2 + (s.z - Z.z[i]) ** 2;
-    if (d < bd) {
+    if (d < bd || (d === bd && k < best)) {
       bd = d;
       best = k;
     }
@@ -57,24 +64,35 @@ export function soldierNear(i: number): boolean {
   const x = Z.x[i];
   const z = Z.z[i];
   const rr = ZOMBIE.wakeSoldier ** 2;
-  for (let k = 0; k < SOL.length; k++) {
-    const s = SOL[k];
+  SQ[0] = x;
+  SQ[1] = z;
+  SQ[2] = ZOMBIE.wakeSoldier;
+  const n = solGather();
+  const hits = solHits();
+  for (let q = 0; q < n; q++) {
+    const s = SOL[hits[q]];
     if (s.alive && (s.x - x) ** 2 + (s.z - z) ** 2 < rr) return true;
   }
   return false;
 }
 
-/** Index in SOL of the nearest living soldier within ZOMBIE.solRange of zombie i, or -1. */
+/** Index in SOL of the nearest living soldier within ZOMBIE.solRange of zombie i (lowest index on a tie), or -1. */
 export function nearestSoldier(i: number): number {
   const x = Z.x[i];
   const z = Z.z[i];
+  SQ[0] = x;
+  SQ[1] = z;
+  SQ[2] = ZOMBIE.solRange;
+  const n = solGather();
+  const hits = solHits();
   let best = -1;
   let bd = ZOMBIE.solRange ** 2;
-  for (let k = 0; k < SOL.length; k++) {
+  for (let q = 0; q < n; q++) {
+    const k = hits[q];
     const s = SOL[k];
     if (!s.alive) continue;
     const d = (s.x - x) ** 2 + (s.z - z) ** 2;
-    if (d < bd) {
+    if (d < bd || (d === bd && k < best)) {
       bd = d;
       best = k;
     }
