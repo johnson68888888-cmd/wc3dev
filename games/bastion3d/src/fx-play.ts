@@ -1,5 +1,7 @@
 // Plays an effect recipe (data/event-fx.ts) at a point: particles, flash, shock ring, sound, camera shake. View only.
 import { camShake } from './camera.ts';
+import { stampCrater } from './crater-view.ts';
+import { craterRadius } from './data/crater.ts';
 import { type FxRecipe, PRESENT } from './data/event-fx.ts';
 import { fxCrack, fxDebris, fxFlash, fxShock } from './fx.ts';
 import { groundY } from './heights.ts';
@@ -36,6 +38,7 @@ function playShapes(r: FxRecipe, x: number, y: number, z: number, size: number):
   if (r.shock) fxShock(x, z, r.shock[0] * size, r.shock[1]);
   if (r.flash) fxFlash(x, y + r.flash[0], z, r.flash[1]);
   if (r.crack) fxCrack(x, z, r.crack);
+  if (r.crater) stampCrater(x, z, craterRadius(r.crater, size));
 }
 
 /** Plays one effect recipe at (x, y, z); `size` scales its shock ring. Visuals are skipped off screen; sounds are not.

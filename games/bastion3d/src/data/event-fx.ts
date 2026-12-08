@@ -15,6 +15,8 @@ export interface FxRecipe {
   /** a rubble heap this many m wide (× the size it is played with) stays behind and sinks away */
   rubble?: number;
   crack?: number;
+  /** a lasting crater this many m in radius (× the size it is played with) stays on the ground */
+  crater?: number;
   thump?: number;
   sound?: 'crash' | 'slam' | 'roar' | 'horn';
   /** camera shake amplitude; only when the point is within `seenR` m of the view, if given */
@@ -68,6 +70,7 @@ export const EVENT_FX = {
   waveStart: { sound: 'horn', shake: 0.15 },
   bossImpact: {
     crack: 1,
+    crater: 3.4,
     shock: [9, true],
     debris: [18, 7, 0.16],
     dust: [50, 4, 1.3, 2],
