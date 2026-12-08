@@ -6,6 +6,7 @@ import { type Fall, FlashLights, weatherFall } from '@wc3dev/render';
 import { CAM } from './camera.ts';
 import { STORM, WEATHER_LOOK } from './data/weather.ts';
 import { NO_DRAW } from './env.ts';
+import { G } from './game-state.ts';
 import { MAP } from './grid.ts';
 import { groundY } from './heights.ts';
 import { nightSnap } from './night-view.ts';
@@ -45,7 +46,7 @@ export function weatherBuild(): void {
 
 /** Per frame (real time dt): the falling box follows the camera target; lightning and thunder while it rains. */
 export function weatherStep(dt: number): void {
-  wind.step(dt);
+  wind.step(dt, G.time);
   GU.uWindDir.value.set(Math.cos(wind.dir), Math.sin(wind.dir));
   GU.uWindAmp.value = wind.amp;
   GU.uWaterT.value = wind.waterT;

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { WATER_LOOK } from './data/terrain.ts';
 import { WIND_STATE as S } from './data/weather.ts';
+import { windOf } from './wind-sim.ts';
 import { WindState } from './wind-state.ts';
 
 function run(seed: number, weather: keyof typeof S.weather, secs: number) {
@@ -10,7 +11,7 @@ function run(seed: number, weather: keyof typeof S.weather, secs: number) {
   const amps: number[] = [];
   const dirs: number[] = [w.dir];
   for (let i = 0; i < secs * 10; i++) {
-    w.step(0.1);
+    w.step(0.1, (i + 1) * 0.1);
     amps.push(w.amp);
     dirs.push(w.dir);
   }
@@ -35,11 +36,13 @@ describe('wind state', () => {
     }
   });
 
-  it('the direction turns slowly, never faster than the data limit', () => {
-    const { dirs } = run(5, 'rain', 600);
-    for (let i = 1; i < dirs.length; i++)
-      expect(Math.abs(dirs[i] - dirs[i - 1])).toBeLessThanOrEqual(S.turn * 0.1 + 1e-9);
-    expect(Math.abs(dirs[dirs.length - 1] - dirs[0])).toBeGreaterThan(0);
+  it('the direction is the sim wind direction at the same time', () => {
+    const w = new WindState();
+    w.reset(5, 'rain');
+    for (const t of [0, 10, 333.5, 1200]) {
+      w.step(0.1, t);
+      expect(w.dir).toBe(windOf(5, 'rain', t).dir);
+    }
   });
 
   it('gusts peak harder in rain than in clear weather, and the wind is never constant', () => {
@@ -61,7 +64,7 @@ describe('wind state', () => {
     let minAmp = 1;
     let maxAmp = 0;
     for (let i = 0; i < 20 * 3600; i++) {
-      w.step(dt);
+      w.step(dt, (i + 1) * dt);
       const d = w.waterT - prev;
       expect(d).toBeGreaterThanOrEqual(dt - 1e-9);
       expect(d).toBeLessThanOrEqual(dt * (1 + WATER_LOOK.windRate) + 1e-9);

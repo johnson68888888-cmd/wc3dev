@@ -85,14 +85,11 @@ export const NIGHT_LOOK = {
   glint: { every: 0.3, n: 3, spd: 1.6, y: 0.9, seenR: 3, cap: 24 },
 } as const;
 
-/** Wind (view only, wind-state.ts): direction turns at up to `turn` rad/s (target re-rolled every `turnEvery` s,
- *  eased at `turnEase`/s); strength 0..1 wanders over `base` (re-rolled every `baseEvery` s, eased at `baseEase`/s)
+/** Wind (view only, wind-state.ts; the direction is the sim wind's, data/fire.ts WIND_SIM): strength 0..1 wanders over
+ * `base` (re-rolled every `baseEvery` s, eased at `baseEase`/s)
  *  plus gusts: every `gap` s one of height `gust` that rises at `attack`/s and falls at `decay`/s. `speed` = m/s at
  *  strength 1 (smoke and ember drift). Per weather: rain is the storm. */
 export const WIND_STATE = {
-  turn: 0.12,
-  turnEvery: [6, 16],
-  turnEase: 0.4,
   baseEvery: [10, 25],
   baseEase: 0.15,
   attack: 2.5,
@@ -105,9 +102,6 @@ export const WIND_STATE = {
     fog: { base: [0.05, 0.2], gust: [0.05, 0.15], gap: [10, 25] },
   },
 } as const satisfies {
-  turn: number;
-  turnEvery: readonly [number, number];
-  turnEase: number;
   baseEvery: readonly [number, number];
   baseEase: number;
   attack: number;
