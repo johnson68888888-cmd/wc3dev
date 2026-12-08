@@ -20,6 +20,7 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { GU } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;
 type V3 = THREE.Node<'vec3'>;
@@ -39,6 +40,8 @@ export interface TriLayer {
   metal?: number;
   /** emissive colour (HDR) */
   glow?: readonly [number, number, number];
+  /** share of `glow` left in daylight (× mix(dayGlow, 1, GU.uNight)); default 1 = always full */
+  dayGlow?: number;
 }
 
 /** Vertex attribute holding the surface layer of merged multi-layer geometry. */
@@ -50,15 +53,22 @@ function axisNormal(t: V4, nstr: F, wn2: THREE.Node<'vec2'>, wz: F): V3 {
   return vec3(n.xy.mul(nstr).add(wn2), abs(n.z).mul(wz));
 }
 
-/** Per-layer numbers as uniform arrays: (scale, rough0, rough1, nstr), (tint, ao), (glow, metal), texture layer. */
-function layerParams(layers: readonly TriLayer[], li: THREE.Node<'int'>): [V4, V4, V4, THREE.Node<'int'>] {
+/**
+ * Per-layer numbers as uniform arrays: (scale, rough0, rough1, nstr), (tint, ao), (glow, metal), texture layer, day
+ * glow.
+ */
+function layerParams(
+  layers: readonly TriLayer[],
+  li: THREE.Node<'int'>,
+): [V4, V4, V4, THREE.Node<'int'>, THREE.Node<'float'>] {
   const a = layers.map((l) => new THREE.Vector4(l.scale ?? 1, l.rough?.[0] ?? 0, l.rough?.[1] ?? 1, l.nstr ?? 1));
   const b = layers.map((l) => new THREE.Vector4(...(l.tint ?? [1, 1, 1]), l.ao ?? 0.45));
   const c = layers.map((l) => new THREE.Vector4(...(l.glow ?? [0, 0, 0]), l.metal ?? 0));
   const t = layers.map((l, i) => l.tex ?? i);
+  const d = layers.map((l) => l.dayGlow ?? 1);
   const at = <T extends 'vec4' | 'float'>(v: (T extends 'vec4' ? THREE.Vector4 : number)[], type: T) =>
     uniformArray<T>(v, type).element(li);
-  return [at(a, 'vec4'), at(b, 'vec4'), at(c, 'vec4'), at(t, 'float').toInt()];
+  return [at(a, 'vec4'), at(b, 'vec4'), at(c, 'vec4'), at(t, 'float').toInt(), at(d, 'float')];
 }
 
 /**
@@ -69,7 +79,7 @@ export function triMat(T: Baked, layers: readonly TriLayer[], layer: number | nu
   const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, roughness: 1 });
   // a fixed layer is a uniform, not a constant, so every single-layer material shares one shader program
   const li = layer === null ? attribute<'float'>(LAYER_ATTR).round().toInt() : uniform(layer, 'int');
-  const [pa, pb, pc, ti] = layerParams(layers, li);
+  const [pa, pb, pc, ti, pd] = layerParams(layers, li);
   const wn = normalWorldGeometry;
   const bw0 = pow(abs(wn), vec3(4));
   const bw = bw0.div(dot(bw0, vec3(1)));
@@ -86,7 +96,7 @@ export function triMat(T: Baked, layers: readonly TriLayer[], layer: number | nu
       .mul(mix(pb.w.oneMinus(), 1, a.a))
       .mul(pb.xyz),
   );
-  m.emissiveNode = pc.xyz;
+  m.emissiveNode = pc.xyz.mul(mix(pd, 1, GU.uNight));
   m.metalnessNode = pc.w;
   const [nx, ny, nz, nb] = blend(T.nrm);
   m.roughnessNode = clamp(mix(pa.y, pa.z, nb.a), 0.04, 1);

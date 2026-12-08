@@ -13,6 +13,8 @@ export const GU = {
   /** snow biome 0..1 and ground wetness 0..1 (weather-view.ts sets them per map) */
   uSnow: uniform(0),
   uWet: uniform(0),
+  /** 0 day .. 1 night, eased (night-view.ts); lit windows scale by it */
+  uNight: uniform(0),
   /** ambient colour the unlit farthest zombies are tinted with (night-view.ts keeps it at the day / night look) */
   uFarLight: uniform(new THREE.Color(0.1, 0.1, 0.1)),
 };

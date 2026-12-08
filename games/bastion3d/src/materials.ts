@@ -21,7 +21,7 @@ const TRI_LAYERS = SURF_NAMES.map((n) => TRI[n]);
 /** Layers past the baked surfaces, for the merged building models: iron fittings and lit windows. */
 const EXTRA = {
   iron: { tex: SURF_NAMES.indexOf('rock'), scale: 1.6, rough: [0.25, 0.6], metal: 1, tint: [1.2, 1.15, 1.1] },
-  glow: { tint: [0, 0, 0], glow: [2.4, 1.1, 0.35], rough: [1, 1], tex: 0 },
+  glow: { tint: [0, 0, 0], glow: [2.4, 1.1, 0.35], dayGlow: 0.08, rough: [1, 1], tex: 0 },
   burlap: { tex: SURF_NAMES.indexOf('cloth'), scale: 2.4, rough: [0.9, 1.0], nstr: 1.4, tint: [0.95, 0.72, 0.42] },
 } as const satisfies Record<string, TriLayer>;
 const ALL_LAYERS = [...TRI_LAYERS, ...Object.values(EXTRA)];
