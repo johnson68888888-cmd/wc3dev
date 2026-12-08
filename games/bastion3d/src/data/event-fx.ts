@@ -136,7 +136,7 @@ export const EVENT_FX = {
   unbowedCast: { flash: [2, 45], sparks: [2.2, 36, 4], shock: [2, true], sound: 'horn', shake: 0.15, seenR: 6 },
   cleaveHit: { sparks: [0.8, 8, 3], dust: [4, 1, 0.5], shock: [1, false] },
   treeFell: { dust: [5, 0.8, 0.5] },
-  treeLand: { dust: [8, 1.4, 0.7], thump: 0.2 },
+  treeLand: { dust: [8, 1.4, 0.7], thump: 0.2, shake: 0.05, seenR: 4 },
   corpseBurst: { blood: [0.6, 22, 4], dust: [6, 1.8, 0.7], shock: [1, true], flash: [0.6, 20], thump: 0.3 },
 } as const satisfies Record<string, FxRecipe>;
 
