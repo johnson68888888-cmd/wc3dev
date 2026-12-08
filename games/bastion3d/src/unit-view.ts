@@ -113,7 +113,8 @@ ringMesh.frustumCulled = false;
 showInstances(ringMesh, 0);
 ringMesh.renderOrder = 3;
 scene.add(ringMesh);
-const enemyRing = new THREE.Mesh(
+// one-instance InstancedMesh: same shader as the selection rings, so no pipeline of its own
+const enemyRing = new THREE.InstancedMesh(
   ringMesh.geometry,
   new THREE.MeshBasicMaterial({
     color: new THREE.Color(...RING.color).setRGB(...UNIT_VIEW.enemyRing.color),
@@ -121,6 +122,7 @@ const enemyRing = new THREE.Mesh(
     opacity: RING.opacity,
     depthWrite: false,
   }),
+  1,
 );
 enemyRing.renderOrder = 3;
 enemyRing.visible = false;

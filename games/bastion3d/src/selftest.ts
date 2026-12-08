@@ -21,7 +21,7 @@ import { repairTargets } from './repair.ts';
 import { sel } from './selection.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { freeNear, freeNearFp, freshGame, runSim as stepSim, wallRing } from './test-fixtures.ts';
-import { SOL, uSpawn } from './units.ts';
+import { SOL, uDamage, uSpawn } from './units.ts';
 import { wallMeshes } from './wall-models.ts';
 import { Z, zDamage, zId, zSpawn } from './zombies.ts';
 
@@ -78,13 +78,14 @@ function viewChecks(): void {
   check('起火：修满后灭火', h.hp === h.mhp && !bldView(h)?.fire);
   const s = SOL[0];
   sel.units.add(s);
-  s.hp = 1;
   for (const o of SOL) if (o !== s) o.alive = false;
-  zSpawn(ZTYPE.walker, s.x + 0.6, s.z, true);
-  runSim(6, () => !s.alive);
+  // a direct kill: a hurt ranger flees and rests out of a walker's reach
+  uDamage(s, 1e6, 'chaos');
+  runSim(0.5);
   placeUpdate();
   check('选择：阵亡士兵移出选择', !s.alive && !sel.units.has(s));
-  const i = zSpawn(ZTYPE.boss, ...freeNear(30, 0), true);
+  // inside the camp's sight: fog of war hides the boss farther out
+  const i = zSpawn(ZTYPE.boss, ...freeNear(15, 0), true);
   G.bossId = zId(i);
   bossSpawned();
   runSim(0.5);

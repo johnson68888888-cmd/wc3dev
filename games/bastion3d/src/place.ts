@@ -64,7 +64,8 @@ const ghostModel = (key: BuildingKey): THREE.Object3D => {
   }
   return g;
 };
-const rangeRing = new THREE.Mesh(
+// one-instance InstancedMesh: shares the unit selection rings' shader (no pipeline of its own)
+const rangeRing = new THREE.InstancedMesh(
   new THREE.RingGeometry(RANGE.inner, 1, 128).rotateX(-Math.PI / 2),
   new THREE.MeshBasicMaterial({
     color: new THREE.Color(...RANGE.color),
@@ -72,6 +73,7 @@ const rangeRing = new THREE.Mesh(
     opacity: RANGE.opacity,
     depthWrite: false,
   }),
+  1,
 );
 rangeRing.visible = false;
 rangeRing.renderOrder = 4;

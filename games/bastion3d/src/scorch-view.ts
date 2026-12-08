@@ -1,9 +1,8 @@
 // Scorch decals: one instanced ring buffer of dark blots stamped under a tree that catches fire; they grow in over the
 // burn, stay long after the tree is felled and wear off faster in rain.
-import { attribute, smoothstep, uv, vec4 } from 'three/tsl';
-import * as THREE from 'three/webgpu';
+import { smoothstep, uv, vec4 } from 'three/tsl';
 import { SCORCH } from './data/scorch.ts';
-import { createDecalRing } from './decal-ring.ts';
+import { createDecalRing, type DecalColor } from './decal-ring.ts';
 import { cellX, cellZ } from './grid.ts';
 import { groundY } from './heights.ts';
 import { ringSlot } from './present-logic.ts';
@@ -11,20 +10,16 @@ import { GU } from './uniforms.ts';
 
 const { max: MAX, life: LIFE } = SCORCH;
 
-function material(): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, alphaTest: 0.01 });
-  m.polygonOffset = true;
-  m.polygonOffsetFactor = -2;
-  const age = GU.uTime.sub(attribute<'float'>('aBorn', 'float')).mul(GU.uWet.mul(SCORCH.rain - 1).add(1));
+const color: DecalColor = (t) => {
+  const age = t.mul(GU.uWet.mul(SCORCH.rain - 1).add(1));
   const grow = smoothstep(0, SCORCH.grow, age).mul(0.7).add(0.3);
   const fade = smoothstep(LIFE - SCORCH.fadeOut, LIFE, age).oneMinus();
   const p = uv().sub(0.5).mul(2).div(grow);
   const blot = smoothstep(1, 0.35, p.dot(p));
-  m.colorNode = vec4(SCORCH.dark, SCORCH.dark, SCORCH.dark, blot.mul(fade).mul(SCORCH.alpha));
-  return m;
-}
+  return vec4(SCORCH.dark, SCORCH.dark, SCORCH.dark, blot.mul(fade).mul(SCORCH.alpha));
+};
 
-const { stamp, reset } = createDecalRing({ max: MAX, material: material() });
+const { stamp, reset } = createDecalRing('scorch', color);
 
 let next = 0;
 

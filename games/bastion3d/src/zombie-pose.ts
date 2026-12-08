@@ -140,9 +140,12 @@ function flinch(A: PoseAngles, h: F, vr: F): void {
   A.kneeR.addAssign(e.mul(K.knee));
 }
 
-/** The zombie `crowdPosition` pose by mode plus the hit flinch; `runner`: sprint gait, `atk`: attack cycle (s). */
-export function zombiePose(A: PoseAngles, { ph, mode, mt, vr, b0 }: CrowdAnim, runner: boolean, atk: F): void {
-  If(mode.lessThan(ANIM.move + 0.5), () => (runner ? sprint(A, ph) : shamble(A, ph, vr)))
+/** The zombie `crowdPosition` pose by mode plus the hit flinch; `runner` (uniform 0/1): sprint gait, `atk`: attack
+ *  cycle (s). Both as uniforms so every zombie type shares one program (one pipeline per LOD). */
+export function zombiePose(A: PoseAngles, { ph, mode, mt, vr, b0 }: CrowdAnim, runner: F, atk: F): void {
+  If(mode.lessThan(ANIM.move + 0.5), () => {
+    If(runner.greaterThan(0.5), () => sprint(A, ph)).Else(() => shamble(A, ph, vr));
+  })
     .ElseIf(mode.lessThan(ANIM.attack + 0.5), () => swipe(A, atk, mt, vr))
     .ElseIf(mode.lessThan(ANIM.die + 0.5), () => fall(A, mt, vr))
     .Else(() => idle(A, vr));

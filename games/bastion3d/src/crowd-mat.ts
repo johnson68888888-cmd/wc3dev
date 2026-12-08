@@ -102,13 +102,14 @@ function applyShading(m: THREE.MeshStandardNodeMaterial, o: CrowdMatOpts): void 
     .add(o.flash ? uRgb(o.flash).mul(attribute<'vec4'>('aBlend', 'vec4').x).mul(fres.mul(2).add(0.5)) : vec3(0));
 }
 
-/** Standard material posed and shaded on the GPU; one per figure kind (pivots and attack timing differ). */
+/** Standard material posed and shaded on the GPU; one per figure kind (pivots, gait and attack timing are uniforms). */
 export function crowdMat(o: CrowdMatOpts): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: o.rough ?? 0.78, metalness: 0 });
   const atk = uniform(o.atk);
+  const runner = uniform(o.kind === 'runner' ? 1 : 0);
   if (o.unlit) m.lights = false;
   m.positionNode = crowdPosition(o.piv, (A, anim) => {
-    zombiePose(A, anim, o.kind === 'runner', atk);
+    zombiePose(A, anim, runner, atk);
   });
   applyShading(m, o);
   return m;
