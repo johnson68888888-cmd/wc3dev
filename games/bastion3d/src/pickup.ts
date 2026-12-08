@@ -7,22 +7,40 @@ import { type Gear, isGrowth, isWeapon } from './gear.ts';
 import { heroRefresh, heroUnit } from './hero.ts';
 import { dropGear } from './loot.ts';
 
-/** Why the hero can't carry g now, or '' (a free slot; one weapon at most). */
-export function carryCheck(g: Gear): string {
+/** How many carried gear items pass f (a plain loop: lootStep asks per step for each drop at the hero's feet). */
+function carried(f: (it: Gear) => boolean): number {
   const items = G.hero.items;
-  if (!items.includes(null)) return '背包已满';
-  const gear = items.filter((it): it is Gear => typeof it === 'object' && it !== null);
-  if (isWeapon(g) && gear.some(isWeapon)) return '只能携带一把武器';
-  if (isGrowth(g) && gear.filter(isGrowth).length >= GROWTH.carry) return `最多携带 ${GROWTH.carry} 件成长装备`;
-  return g.leg && gear.some((o) => o.leg === g.leg) ? '不能携带两件同名传奇' : '';
+  let n = 0;
+  for (let s = 0; s < items.length; s++) {
+    const it = items[s];
+    if (typeof it === 'object' && it && f(it)) n++;
+  }
+  return n;
+}
+function carriesLegend(leg: string): boolean {
+  const items = G.hero.items;
+  for (let s = 0; s < items.length; s++) {
+    const it = items[s];
+    if (typeof it === 'object' && it?.leg === leg) return true;
+  }
+  return false;
+}
+
+/** Why the hero can't carry g now, or '' (a free slot; one weapon at most). Allocates nothing. */
+export function carryCheck(g: Gear): string {
+  if (!G.hero.items.includes(null)) return '背包已满';
+  if (isWeapon(g) && carried(isWeapon) > 0) return '只能携带一把武器';
+  if (isGrowth(g) && carried(isGrowth) >= GROWTH.carry) return `最多携带 ${GROWTH.carry} 件成长装备`;
+  return g.leg && carriesLegend(g.leg) ? '不能携带两件同名传奇' : '';
 }
 
 function take(k: number): void {
   const d = G.loot.drops[k] as Drop;
   G.loot.drops.splice(k, 1);
-  G.hero.items[G.hero.items.indexOf(null)] = d.gear;
+  const slot = G.hero.items.indexOf(null);
+  G.hero.items[slot] = d.gear;
   heroRefresh();
-  EV.emit(E.itemPick, d.x, 0, d.z, d.gear.q, d.id);
+  EV.emit(E.itemPick, d.x, 0, d.z, d.gear.q, slot);
 }
 
 /** Per step: items near the living hero are picked up, items left too long fly to it. */

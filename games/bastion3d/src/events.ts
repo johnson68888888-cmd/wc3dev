@@ -68,7 +68,7 @@ export const E = {
   evaded: 33,
   /** x, z = where it lies, v = quality, id = drop id: gear fell to the ground (loot.ts) */
   itemDrop: 34,
-  /** x, z, v = quality, id = drop id: the hero picked it up */
+  /** x, z, v = quality, id = the inventory slot it went into: the hero picked it up */
   itemPick: 35,
   /** x, z = its centre, v = gold, id = camp index in G.camps: a neutral camp was cleared */
   campCleared: 36,
