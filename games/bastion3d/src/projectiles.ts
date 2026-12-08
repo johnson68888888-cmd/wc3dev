@@ -1,6 +1,6 @@
 // Projectiles (arrows, ballista bolts): flight toward a zombie, hit or splash on arrival. Sim only.
 import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
-import { ATTACK_TYPES, type AtkType } from './data/damage.ts';
+import { ATTACK_TYPES, type AtkType, highGroundMul } from './data/damage.ts';
 import { FLIGHT } from './data/game.ts';
 import { E, EV } from './events.ts';
 import { groundY } from './heights.ts';
@@ -65,7 +65,10 @@ function target(i: number): number {
   return P.zi[i];
 }
 
-/** Fires an atk-type shot of dmg at zombie row zi; `own`: shooter's SOL slot (-1: a building); `crit`: a crit. */
+/**
+ * Fires an atk-type shot of dmg (scaled by the height gap to the target) at zombie row zi; `own`: shooter's SOL slot
+ * (-1: a building); `crit`: a crit.
+ */
 export function fireProj(
   sx: number,
   sy: number,
@@ -83,7 +86,8 @@ export function fireProj(
   const tz = Z.z[zi];
   const dist = hypot(tx - sx, tz - sz) + 0.01;
   const scale = o.scale ?? 1;
-  const gy = sy + groundY(sx, sz);
+  const base = groundY(sx, sz);
+  const gy = sy + base;
   P.sx[i] = sx;
   P.x[i] = sx;
   P.ox[i] = sx;
@@ -100,7 +104,7 @@ export function fireProj(
   P.spd[i] = o.spd;
   P.arc[i] = o.arc ?? Math.min(FLIGHT.arcMax, dist * FLIGHT.arcPerM);
   P.t[i] = 0;
-  P.dmg[i] = dmg;
+  P.dmg[i] = dmg * highGroundMul(base - groundY(tx, tz));
   P.atk[i] = ATTACK_TYPES.indexOf(atk);
   P.crit[i] = crit ? 1 : 0;
   P.splash[i] = o.splash ?? 0;
