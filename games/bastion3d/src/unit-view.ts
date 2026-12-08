@@ -151,10 +151,10 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   if (!inView(x, z, UNIT_VIEW.seen)) return;
   const t = s.def.tint;
   const mt = Math.max(0, s.mt - lag);
-  blobPush(x, z, UNIT_VIEW.blob);
+  const y = groundY(x, z);
+  blobPush(x, y, z, UNIT_VIEW.blob);
   const cr = solCrowds[s.def.key];
   const m = cr.next;
-  const y = groundY(x, z);
   m.x = x;
   m.y = y;
   m.z = z;
