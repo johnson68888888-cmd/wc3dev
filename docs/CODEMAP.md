@@ -408,7 +408,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/night.test.ts` Vitest: dusk and dawn timing, faster and harder zombies, shorter sight, elites and champion drops.
 - `games/bastion3d/src/night-view.ts` night look: lights dim and a red fog closes in while it is night; items on the ground glint.
 - `games/bastion3d/src/orders.test.ts` Vitest: order command (formation, blocked goal, no soldiers).
-- `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst helpers; R.
+- `games/bastion3d/src/particles.ts` the game's particle pools (dust, smoke, blood, sparks, embers, breath) and burst / smoke / ember helpers; R.
 - `games/bastion3d/src/pathing.test.ts` Vitest: walkers reach the camp, detour through gaps, break closed rings.
 - `games/bastion3d/src/picking.ts` click (soldier, zombie, building), double-click (same kind on screen), box selection.
 - `games/bastion3d/src/order-input.ts` orders from a screen point: right click (zombie → attack, ground → move), aimed orders.
