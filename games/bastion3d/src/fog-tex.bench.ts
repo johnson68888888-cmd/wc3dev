@@ -4,7 +4,7 @@ import { machineScale } from '@wc3dev/devtools/bench';
 import { expect, test } from 'vitest';
 import { FOG_N, fogFill } from './fog-tex.ts';
 
-/** Desktop budget per refill, ms: ≈ 3× the time measured on the reference machine (0.006 ms).*/
+/** Desktop budget per refill, ms: ≈ 3× the time measured on the reference machine (0.006 ms). */
 const FILL_BUDGET_MS = 0.02;
 
 test('fogFill, largest map, fog on', async ({ bench }) => {
