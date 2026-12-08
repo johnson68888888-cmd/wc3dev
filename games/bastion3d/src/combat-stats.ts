@@ -34,8 +34,8 @@ export function tire(s: Soldier): void {
   s.tiredAt = G.time;
 }
 
-/** Rolls soldier s's next shot: damage (cut while shaken, tired, and at night outside every light) and crit; draws (hero: own
- *  stream) only if s can crit. */
+/** Rolls soldier s's next shot: damage (cut while shaken, tired, and at night outside every light) and crit; draws
+ *  (hero: own stream) only if s can crit. */
 export function rollShot(s: Soldier): typeof shot {
   const c = critChance(s.def);
   const roll = c > 0 ? (s.def.hero ? SR.hero() : SR.units()) : 1;
