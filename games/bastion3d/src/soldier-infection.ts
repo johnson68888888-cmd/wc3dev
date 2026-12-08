@@ -1,10 +1,11 @@
 // A fallen soldier's body: it rises as a walker after SOLDIER.riseT; the hero's body just vanishes (the altar revives it).
 import { HERO } from './data/hero.ts';
 import { SOLDIER } from './data/units.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import type { Soldier } from './units.ts';
-import { ZTYPE, zSpawn } from './zombies.ts';
+import { zSpawn } from './zombies.ts';
 
 /** Advances a dying soldier's body by dt. */
 export function dyingStep(s: Soldier, dt: number): void {
