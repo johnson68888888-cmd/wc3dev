@@ -3,12 +3,12 @@ import { toScreen } from './camera.ts';
 import { FLOAT_TEXT } from './data/view.ts';
 import {
   type FloatKind,
+  type FloatShown,
   fanOffset,
   floatDone,
   floatHeight,
   floatLife,
-  floatOpacity,
-  floatTransform,
+  floatShow,
 } from './float-text-logic.ts';
 
 interface Label {
@@ -20,6 +20,7 @@ interface Label {
   life: number;
   /** sideways nudge, px: labels at one spot fan out instead of stacking */
   dx: number;
+  shown: FloatShown;
 }
 
 const layer = document.createElement('div');
@@ -33,7 +34,16 @@ function label(): Label {
   if (pool.length < FLOAT_TEXT.max) {
     const el = document.createElement('span');
     layer.append(el);
-    pool.push({ el, x: 0, y: 0, z: 0, age: 0, life: 0, dx: 0 });
+    pool.push({
+      el,
+      x: 0,
+      y: 0,
+      z: 0,
+      age: 0,
+      life: 0,
+      dx: 0,
+      shown: { x: Number.NaN, y: Number.NaN, op: Number.NaN },
+    });
   }
   const l = pool[next % pool.length];
   l.dx = fanOffset(next);
@@ -49,6 +59,9 @@ export function floatText(x: number, y: number, z: number, text: string, kind: F
   l.z = z;
   l.age = 0;
   l.life = floatLife(kind);
+  l.shown.x = Number.NaN;
+  l.shown.y = Number.NaN;
+  l.shown.op = Number.NaN;
   l.el.textContent = text;
   l.el.className = `ft ${kind}`;
   l.el.hidden = false;
@@ -64,7 +77,6 @@ export function floatsUpdate(dt: number): void {
       l.el.hidden = true;
       continue;
     }
-    l.el.style.transform = floatTransform(sx, sy, l.dx);
-    l.el.style.opacity = floatOpacity(l.age, l.life);
+    floatShow(l.shown, l.el.style, sx, sy, l.dx, l.age, l.life);
   }
 }

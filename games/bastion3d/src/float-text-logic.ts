@@ -24,14 +24,56 @@ export function floatDone(age: number, life: number, depth: number): boolean {
   return age >= life || depth > 1;
 }
 
-/** CSS opacity: stays strong, fades out at the end of the life. */
-export function floatOpacity(age: number, life: number): string {
-  return (1 - (age / life) ** 2).toFixed(2);
+/** Opacity quantised to 1/`opacitySteps`: stays strong, fades out at the end of the life. */
+export function floatOpacity(age: number, life: number): number {
+  return Math.round((1 - (age / life) ** 2) * FLOAT_TEXT.opacitySteps) / FLOAT_TEXT.opacitySteps;
 }
 
-/** CSS transform placing the label's bottom centre at screen point (sx + dx, sy). */
-export function floatTransform(sx: number, sy: number, dx: number): string {
-  return `translate(${(sx + dx).toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
+/** Screen coordinate snapped to the `posStepPx` grid (error <= half a step). */
+export function floatSnap(v: number): number {
+  return Math.round(v / FLOAT_TEXT.posStepPx) * FLOAT_TEXT.posStepPx;
+}
+
+/** CSS transform placing the label's bottom centre at screen point (x, y). */
+export function floatTransform(x: number, y: number): string {
+  return `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+}
+
+/** What a label last wrote to its element; NaN = nothing yet. */
+export interface FloatShown {
+  x: number;
+  y: number;
+  op: number;
+}
+
+/** The element style slots a label writes. */
+export interface FloatStyle {
+  transform: string;
+  opacity: string;
+}
+
+/** Writes the label's position and opacity to `style`, only the part whose snapped value changed. */
+export function floatShow(
+  s: FloatShown,
+  style: FloatStyle,
+  sx: number,
+  sy: number,
+  dx: number,
+  age: number,
+  life: number,
+): void {
+  const x = floatSnap(sx + dx);
+  const y = floatSnap(sy);
+  if (x !== s.x || y !== s.y) {
+    s.x = x;
+    s.y = y;
+    style.transform = floatTransform(x, y);
+  }
+  const op = floatOpacity(age, life);
+  if (op !== s.op) {
+    s.op = op;
+    style.opacity = `${op}`;
+  }
 }
 
 /** Text of a damage number: crits get a "!". */
