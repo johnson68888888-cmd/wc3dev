@@ -86,7 +86,7 @@ test('the walking boss fells trees in its path through the sim', () => {
   expect(gBlock[t.c]).not.toBe(CELL.tree);
 });
 
-test('pending falls ride in the save: loading replaces other falls, and the saved one lands like in the unsaved run', () => {
+test('pending falls ride in the save: loading replaces other falls; the saved one lands as in the unsaved run', () => {
   const t = cellOf(trees[trees.length >> 1]);
   clearAround(t);
   const bx = t.x - 1.5;
