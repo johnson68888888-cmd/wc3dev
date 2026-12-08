@@ -302,7 +302,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/legacy.ts` legacy numbers (LEGACY): shards per game, vault slots, heirloom level; legacy talents (TREE).
 - `games/bastion3d/src/data/stones.ts` soul stones (STONE): kinds and bonuses; sources, fusing, socket odds (STONES).
 - `games/bastion3d/src/data/curses.ts` curses (CURSE: thirst, bleed) and cursed-gear numbers (CURSED: odds, mult, purify).
-- `games/bastion3d/src/data/growth.ts` growth gear: the blood blade (BLOODBLADE: growth per kills, cap, lifesteal) and drops (GROWTH).
+- `games/bastion3d/src/data/growth.ts` growth gear: the blood blade (BLOODBLADE), the soul box (SOULBOX: shares, max, lock) and drops (GROWTH).
 - `games/bastion3d/src/data/affixes.ts` gear affixes (AFFIX) and their roll, stat caps, gear bases (GEAR) and affix pools per kind.
 - `games/bastion3d/src/data/loot.ts` drop sources (LOOT_SRC: chance, count, level bonus, quality odds), zombie sources, LOOT rules.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
@@ -321,6 +321,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/pickup.test.ts` Vitest: pickup and stats, full pack and second weapon, flying items, put down, selling gear.
 - `games/bastion3d/src/artifact.ts` crafting the hero's artifact at an altar (craftCheck / craftApply).
 - `games/bastion3d/src/artifact.test.ts` artifact crafting rules, chain-lightning pierce, longer dawn stun.
+- `games/bastion3d/src/devour.ts` the soul box devouring gear at an altar (devourCheck / devourApply), awakening lock.
+- `games/bastion3d/src/devour.test.ts` soul box drops, devour shares, awakening lock, refusals.
 - `games/bastion3d/src/legend.ts` legendary and artifact effects in play (artOn, arc: chain lightning, corpse bursts at step end, aura heal); hero kills feed growth gear, lifesteal.
 - `games/bastion3d/src/legend.test.ts` Vitest: orange rolls carry a legend, one of a name, each effect (split, ember, dawn plate, cloak, thunder, corpse).
 - `games/bastion3d/src/sets.ts` gear sets in play: distinct pieces of a set the hero carries (setPieces, setLive).
@@ -365,7 +367,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/bindings.ts` default action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/data/hero-pose.ts` hero cast tables: fk-solved two-handed flare / dawn poses, lunge / kick / crouch.
 - `games/bastion3d/src/data/pose.ts` soldier pose tables: GaitTable, walk, idle breathing, two-handed aim, recoil, blend rates.
-- `games/bastion3d/src/data/zombie-pose.ts` zombie pose tables: shamble / sprint gaits, reaching arms, claw swipe, idle sway.
+- `games/bastion3d/src/data/zombie-pose.ts` zombie pose tables: shamble / sprint gaits, reaching arms, claw swipe, idle sway, hit flinch.
 - `games/bastion3d/src/data/quality.ts` loot quality grades (QUALITY: white to orange), lowest first.
 - `games/bastion3d/src/data/settings.ts` settings choices: graphics presets (GFX), health bar modes, volume buses, rebindable key slots.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrades, repair, tower / ballista shots (SHOTS), BLD_RULES.
@@ -516,7 +518,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/gait.ts` shared leg gait curves (TSL): hip swing, swing-phase knee flex, pelvis bob (GaitTable).
 - `games/bastion3d/src/gait.test.ts` Vitest: soldier / zombie / fatty / runner gaits plant the stance foot and lift the swing foot.
 - `games/bastion3d/src/gallery-zombies.ts` dev close-up of the zombie figures walking / idling / attacking in place (`__zshow`).
-- `games/bastion3d/src/zombie-pose.ts` zombie GPU gaits (TSL): limping shamble, runner sprint, claw swipe with elbow snap, idle, fall.
+- `games/bastion3d/src/zombie-pose.ts` zombie GPU gaits (TSL): limping shamble, runner sprint, claw swipe with elbow snap, idle, fall, hit flinch.
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, camp guards walking home, attacks (elite / night power), separation, sliding movement.
 - `games/bastion3d/src/zombie-elite-models.ts` ranked figures on the human rig: camp chieftain (horns, bone cage, hides, bone club) and night elite runner (flayed, bone plates, forearm blades); RANK_COL, spike.
 - `games/bastion3d/src/zombie-brute-models.ts` ranked fatty figures: camp butcher brute (iron collar, chains, apron, cleaver, bone crown) and night champion (spiked hump, open belly, tumours, horns, shackles).

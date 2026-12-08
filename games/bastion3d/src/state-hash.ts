@@ -59,8 +59,11 @@ function gearHash(h: Hasher, g: Gear): void {
     .str(g.sock === undefined ? '-' : (g.sock ?? ''))
     .str(g.curse ?? '')
     .num(g.grow ?? -1)
-    .num(g.art ? 1 : 0);
+    .num(g.art ? 1 : 0)
+    .num(g.ate ? g.ate.length : -1)
+    .num(g.lock ?? -1);
   for (const a of g.aff) h.str(a.k).num(a.v);
+  for (const a of g.ate ?? []) h.str(a.k).num(a.v);
 }
 
 /** Items on the ground. */

@@ -1,6 +1,7 @@
 // Presentation of gear events: great drops announced, chain lightning, corpse bursts, forge results.
 import { EVENT_FX, EVENT_PICK, LOOT_CEREMONY } from './data/event-fx.ts';
 import { UPGRADE } from './data/forge.ts';
+import { SOULBOX } from './data/growth.ts';
 import { QUALITY } from './data/quality.ts';
 import { STONE, STONE_KEYS, type StoneKey } from './data/stones.ts';
 import { E } from './events.ts';
@@ -88,6 +89,13 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
   [E.stoneGot, stoneGot],
   [E.socketed, socketed],
   [E.awakened, (x, y, z, _v, slot) => ceremony(x, y, z, slot, '成长装备觉醒了！')],
+  [
+    E.devoured,
+    (x, y, z, n) => {
+      play(EVENT_FX.forge, x, y, z);
+      msg(`${SOULBOX.name}吞噬了一件装备（${n} / ${SOULBOX.max}）`, 'good');
+    },
+  ],
   [E.artMade, (x, y, z, _v, slot) => ceremony(x, y, z, slot, '神器合成完成！')],
   [
     E.purified,

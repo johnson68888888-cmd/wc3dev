@@ -6,7 +6,7 @@ import { MORNINGSTAR } from './data/artifact.ts';
 import { CURSE, CURSE_KEYS, CURSED } from './data/curses.ts';
 import { LOOT_CEREMONY } from './data/event-fx.ts';
 import { REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from './data/forge.ts';
-import { BLOODBLADE, GROWTH } from './data/growth.ts';
+import { BLOODBLADE, GROWTH, SOULBOX } from './data/growth.ts';
 import { LEGACY, TREE, TREE_KEYS } from './data/legacy.ts';
 import { LEGEND, LEGEND_KEYS } from './data/legend.ts';
 import { QUALITY } from './data/quality.ts';
@@ -16,6 +16,7 @@ import { pctOf } from './hud/describe.ts';
 import {
   artText,
   curseText,
+  devourRule,
   growthRule,
   legendText,
   matCostText,
@@ -122,11 +123,10 @@ test('DESIGN.md cursed gear rules and table match CURSE / CURSED', () => {
 
 test('DESIGN.md growth gear rules match BLOODBLADE / GROWTH', () => {
   const D = GROWTH.drop;
-  expect(md).toContain(
-    `营地首领掉落的史诗以下装备有 ${pctOf(D.chief)}、腐化巨尸有 ${pctOf(D.midBoss)} 换成${BLOODBLADE.name}`,
-  );
+  expect(md).toContain(`营地首领掉落的史诗以下装备有 ${pctOf(D.chief)}、腐化巨尸有 ${pctOf(D.midBoss)} 换成成长装备`);
   expect(md).toContain(`一把${QUALITY[BLOODBLADE.q].grade}${GEAR[BLOODBLADE.base].name}`);
   expect(md).toContain(growthRule());
+  expect(md).toContain(`${SOULBOX.name}：一个${QUALITY[SOULBOX.q].grade}${GEAR[SOULBOX.base].name}，${devourRule()}`);
   expect(md).toContain(`最多同时携带 ${GROWTH.carry} 件成长装备`);
 });
 

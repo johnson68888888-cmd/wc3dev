@@ -5,9 +5,10 @@ import { AFFIX, type AffixKey } from '../data/affixes.ts';
 import { MORNINGSTAR } from '../data/artifact.ts';
 import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
 import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
-import { BLOODBLADE } from '../data/growth.ts';
+import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import { TREE, type TreeKey } from '../data/legacy.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
+import { QUALITY } from '../data/quality.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
 import { STONE, STONE_KEYS, type StoneDef, type StoneKey } from '../data/stones.ts';
 import { G } from '../game-state.ts';
@@ -71,7 +72,7 @@ export function gearTip(g: Gear): string {
   const curse = g.curse
     ? `。诅咒「${CURSE[g.curse].name}」：${curseText(g.curse)}；不能出售、丢下或分解，Shift+点击 在商店花 ${purifyGold(g)} 金净化`
     : '';
-  const grow = g.grow === undefined ? '' : `。${growthText(g)}`;
+  const grow = g.grow !== undefined ? `。${growthText(g)}` : g.ate ? `。${soulboxText(g)}` : '';
   const art = g.art ? `。神器：${artText()}` : '';
   const heir = g.heir && g.lv < g.heir ? `。传承装备：每到夜晚物品等级 +1，最高 ${g.heir} 级` : '';
   return `${gearName(g)}：${aff}${leg}${art}${grow}${sock}${curse}${heir}（携带即生效，出售 ${gearSell(g)} 金）`;
@@ -101,6 +102,20 @@ export const growthRule = (): string => {
   const B = BLOODBLADE;
   return `携带时英雄每击杀 ${B.per} 只僵尸攻击 +1，最多 +${B.cap}；满 ${B.per * B.cap} 杀觉醒，英雄射击按伤害的 ${pctOf(B.steal)} 回血`;
 };
+
+/** A soul box's meals so far, e.g. '吞噬 2 / 4：攻击 +4，生命 +60'. */
+function soulboxText(g: Gear): string {
+  const ate = g.ate ?? [];
+  const list = ate.map((a, i) => affixText(a.k, i === g.lock ? a.v * SOULBOX.lockMul : a.v)).join('，');
+  const head = awakened(g) ? '已觉醒' : `吞噬 ${ate.length} / ${SOULBOX.max}`;
+  return `${head}${list ? `：${list}` : '：在祭坛选中「吞噬」再点击别的装备'}`;
+}
+/** The soul box rule in words (DESIGN.md, the altar's button). */
+export function devourRule(): string {
+  const S = SOULBOX;
+  const share = [1, 2, 3].map((q) => `${QUALITY[q].grade} ${pctOf(S.share[q])}`).join('、');
+  return `在祭坛吞噬别的装备，随机继承它的 1 条词条（${share}），最多 ${S.max} 条；吞满觉醒，最强的一条 ×${S.lockMul}`;
+}
 
 /** What a curse costs the hero, in words. */
 export function curseText(k: CurseKey): string {

@@ -104,3 +104,13 @@ export const ZOMBIE_IDLE = {
   shiftHip: 0.025,
   roll: 0.07,
 } as const satisfies Record<string, number>;
+
+/** Hit flinch added on top of any live pose, scaled by the hit flash (aBlend.x, 1 → 0 over ZOMBIE_VIEW.flashT). */
+export const ZOMBIE_FLINCH = {
+  lean: -0.22,
+  headX: -0.35,
+  arm: 0.3,
+  elbow: -0.25,
+  twist: 0.12,
+  knee: 0.1,
+} as const satisfies Record<string, number>;

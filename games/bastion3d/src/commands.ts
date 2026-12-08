@@ -10,6 +10,7 @@ import type { ItemKey } from './data/items.ts';
 import type { TreeLevels } from './data/legacy.ts';
 import type { SkillKey } from './data/skills.ts';
 import type { UnitKey } from './data/units.ts';
+import { devourApply, devourCheck } from './devour.ts';
 import { E, EV } from './events.ts';
 import {
   rerollApply,
@@ -71,6 +72,8 @@ export type Cmd =
   | { t: 'socket'; slot: number }
   /** crafts the hero's artifact at an altar nearby */
   | { t: 'craft' }
+  /** feeds the gear in a slot to the soul box carried, at an altar nearby */
+  | { t: 'devour'; slot: number }
   /** lifts a curse at a shop nearby, for gold */
   | { t: 'purify'; slot: number }
   /** recorded at the start of a game: the vault item it brings in (legacy-gear.ts) */
@@ -180,6 +183,10 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => purifyApply(c.slot),
   },
   craft: { validate: () => craftCheck() || null, apply: craftApply },
+  devour: {
+    validate: (_w, c) => (slotOk(c.slot) ? devourCheck(c.slot) || null : '没有这一格'),
+    apply: (_w, c) => devourApply(c.slot),
+  },
   socket: {
     validate: (_w, c) => (slotOk(c.slot) ? socketCheck(c.slot) || null : '没有这一格'),
     apply: (_w, c) => socketApply(c.slot),

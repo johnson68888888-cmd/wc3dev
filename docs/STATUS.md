@@ -89,10 +89,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   and champions queued into night waves; `night-view.ts` eases an overcast-sun day look to dim moonlight and red
   fog, the wave plaque shows 白天 / 夜晚. Ranked zombies draw their own figures (`zombie-elite-models.ts`,
   `zombie-brute-models.ts`; `ZVAR_RANK` in `crowd-models.ts`) with the same materials, so no new pipelines. Zombie
-  gaits (`zombie-pose.ts`, `data/zombie-pose.ts`): limping shamble, runner sprint, claw swipe with an elbow snap, idle
-  sway; feet stay planted (`gait.test.ts`). `__zshow(lock, ranked)` is a close-up of the zombie figures. The final
-  wave wakes every sleeping zombie (`finalAssault` in `waves.ts`); camp guards drop their leash once
-  `G.finalSpawned`. Next: more heroes.
+  gaits (`zombie-pose.ts`, `data/zombie-pose.ts`): limping shamble, runner sprint, claw swipe with an elbow snap,
+  a flinch when hit, idle sway; feet stay planted (`gait.test.ts`). `__zshow(lock, ranked)` is a close-up of the
+  zombie figures. The final wave wakes every sleeping zombie (`finalAssault` in `waves.ts`); camp guards drop their
+  leash once `G.finalSpawned`. Next: more heroes.
 - **bastion3d gear** (phase 1 of the gear design): kills roll drops on the `loot` rng stream (`loot.ts`; sources,
   odds and pity in `data/loot.ts`: zombie type, camp guard, `Z.rank` elite / champion / leader), item level from the
   night, five qualities (`data/quality.ts`), a base and random affixes (`data/affixes.ts`, `gear.ts`); items lie in
@@ -119,6 +119,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   bleed (`curseStep`); no sale / drop / salvage; Shift+click at a shop purifies (`purify` command).
   Growth gear (`data/growth.ts`): the blood blade from chiefs / mid bosses counts hero kills (`Gear.grow`, fed in
   `heroKill`), +1 attack per 100 up to 15, then awakens (lifesteal on hero shots, `heroSteal`); two carried at most.
+  The soul box (`SOULBOX`, `devour.ts`, `Gear.ate` / `lock`) shares those drops; at the altar it devours gear
+  (`devour` command), one affix each, and awakens at the last.
   Hero artifact (`artifact.ts`, `data/artifact.ts`): 晨星之弓 crafted at the altar (`craft` command, hero level 6,
   essence + gold, `Gear.art`); pierce becomes chain lightning (`arc` in `legend.ts`), dawn stuns longer.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
