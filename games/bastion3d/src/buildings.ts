@@ -2,6 +2,7 @@
 
 import { eachDiscCell } from '@wc3dev/rts/sim';
 import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
+import { SETS } from './data/sets.ts';
 import type { UnitKey } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
@@ -9,6 +10,7 @@ import { G, gameOver } from './game-state.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, terrData } from './grid.ts';
 import { flatCells } from './heights.ts';
 import type { BuildingId } from './ids.ts';
+import { setLive } from './sets.ts';
 import { SR } from './sim-rng.ts';
 import { Z, ZSTATE, zEach, zSpawn } from './zombies.ts';
 
@@ -225,7 +227,7 @@ export function territoryUpdate(): void {
 // ---------------------------------------------------------------- damage / destruction
 export function bDamage(b: Building, dmg: number): void {
   if (!b.alive) return;
-  b.hp -= dmg;
+  b.hp -= setLive('wall') >= 2 ? dmg * SETS.wall.bldTake : dmg;
   b.hitT = G.time;
   if (b.def.wall) LAYOUT.wallVer++;
   EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);

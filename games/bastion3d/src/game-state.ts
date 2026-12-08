@@ -70,6 +70,8 @@ function freshHero() {
     embers: [] as FlareZone[],
     /** s left of dawn's damage ward (legend dawnplate) */
     ward: 0,
+    /** soldiers near the hero have the wall guards' armor (set wall, three pieces; set-step.ts) */
+    guard: false,
   };
 }
 
