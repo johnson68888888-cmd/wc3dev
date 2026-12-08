@@ -1,6 +1,7 @@
 // Walking speed factor from the ground's slope along the heading: slower uphill, a little faster downhill. No three /
 // DOM.
 import { SLOPE } from './data/game.ts';
+import { WOUNDED } from './data/wounded.ts';
 import { G, soldierSpd } from './game-state.ts';
 import { groundY } from './heights.ts';
 import type { Soldier } from './units.ts';
@@ -47,6 +48,9 @@ export function zombieSlope(i: number, u: Float64Array): void {
   u[2] = k < MIN ? MIN : Math.min(k, MAX);
 }
 
-/** Walking speed of soldier s toward the unit vector (ux, uz): its type's speed, weather, cold and slope. */
+/** Speed factor from hp: WOUNDED.spd below WOUNDED.below of max hp, else 1; the hero is exempt. */
+const woundedSpeed = (s: Soldier): number => (s.def.hero || s.hp >= WOUNDED.below * s.def.hp ? 1 : WOUNDED.spd);
+
+/** Walking speed of soldier s toward the unit vector (ux, uz): its type's speed, weather, cold, wounds and slope. */
 export const soldierSpeed = (s: Soldier, ux: number, uz: number): number =>
-  s.def.spd * soldierSpd() * coldSpeed(s.x, s.z) * slopeSpeed(s.x, s.z, ux * PROBE, uz * PROBE);
+  s.def.spd * soldierSpd() * coldSpeed(s.x, s.z) * woundedSpeed(s) * slopeSpeed(s.x, s.z, ux * PROBE, uz * PROBE);
