@@ -135,6 +135,7 @@ export function dropTrees(felled: ReadonlySet<number>): void {
 export function fellTree(c: number, yaw = 0): void {
   if (c < 0 || c >= NN || gBlock[c] !== CELL.tree) return;
   gBlock[c] = CELL.free;
+  gFire[c] = 0;
   TREE_FELLS.felled++;
   dropTrees(new Set([c]));
   LAYOUT.ver++;
