@@ -23,3 +23,31 @@ export function opaque(rgb: THREE.Node<'vec3'>): THREE.Node<'vec4'> {
   for (const k of ['a', 'w']) Object.defineProperty(c, k, { value: one });
   return c;
 }
+
+/**
+ * Snaps `p` to whole shadow texels in the light's view plane (basis of three's lookAt with up = +Y; `dir` points from
+ * the target towards the light), keeping the depth component. A panning shadow box then moves in texel steps, so the
+ * sampled shadow pattern stays put instead of shimmering. Writes into `out` (may be `p`); no allocation.
+ */
+export function snapToShadowTexels(
+  p: THREE.Vector3,
+  dir: THREE.Vector3,
+  texel: number,
+  out: THREE.Vector3,
+): THREE.Vector3 {
+  // x = up × dir (normalised), y = dir × x
+  let xx = dir.z;
+  let xz = -dir.x;
+  const xl = Math.hypot(xx, xz);
+  if (xl < 1e-6 || !(texel > 0)) return out.copy(p);
+  xx /= xl;
+  xz /= xl;
+  const yx = dir.y * xz;
+  const yy = dir.z * xx - dir.x * xz;
+  const yz = -dir.y * xx;
+  const dx = p.x * xx + p.z * xz;
+  const dy = p.x * yx + p.y * yy + p.z * yz;
+  const sx = Math.round(dx / texel) * texel - dx;
+  const sy = Math.round(dy / texel) * texel - dy;
+  return out.set(p.x + sx * xx + sy * yx, p.y + sy * yy, p.z + sx * xz + sy * yz);
+}

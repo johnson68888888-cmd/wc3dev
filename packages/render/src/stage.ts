@@ -1,6 +1,7 @@
 // Moonlit night stage: tone mapping, fog, dim environment, hemisphere fill, shadowed moon, warm key light, sky dome.
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as THREE from 'three/webgpu';
+import { snapToShadowTexels } from './math.ts';
 import { nightSky } from './sky.ts';
 
 type Rgb = readonly [number, number, number];
@@ -85,9 +86,12 @@ export function nightStage(renderer: THREE.WebGPURenderer, time: THREE.Node<'flo
   scene.add(moon, moon.target, key, key.target);
   scene.add(nightSky({ fog, moonDir, time, radius: o.skyRadius }));
   const [kx, ky, kz] = o.key.offset;
+  const snapIn = new THREE.Vector3();
+  const snapOut = new THREE.Vector3();
   const follow = (x: number, y: number, z: number): void => {
-    moon.target.position.set(x, y, z);
-    moon.position.set(x, y, z).addScaledVector(moonDir, o.moon.dist);
+    snapToShadowTexels(snapIn.set(x, y, z), moonDir, (2 * o.shadow.half) / moon.shadow.mapSize.x, snapOut);
+    moon.target.position.copy(snapOut);
+    moon.position.copy(snapOut).addScaledVector(moonDir, o.moon.dist);
     key.target.position.set(x, y, z);
     key.position.set(x + kx, y + ky, z + kz);
   };
