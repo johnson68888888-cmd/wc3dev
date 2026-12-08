@@ -58,13 +58,6 @@ export interface BuildingDef extends Cost, WeaponStats {
   /** rule text beyond the numbers (hud/describe.ts adds those) */
   note?: string;
 }
-export interface LevelDef extends Cost, WeaponStats {
-  /** finished buildings that must stand to upgrade to this level */
-  requires?: readonly string[];
-  hp: number;
-  /** model key of this level */
-  model: string;
-}
 
 const TABLE = {
   cc: {
@@ -209,6 +202,18 @@ const TABLE = {
     garrison: 2,
     note: '没有武器，视野很远；驻守的士兵从塔上射击。',
   },
+  well: {
+    name: '水井',
+    sight: 10,
+    w: 2,
+    hp: 500,
+    gold: 40,
+    wood: 20,
+    bt: 8,
+    terr: 3,
+    h: 2.4,
+    note: '自动扑灭周围的地火和着火的树，并给附近的建筑降温，防止起火。',
+  },
   barracks: {
     name: '兵营',
     flammable: 0.8,
@@ -281,17 +286,5 @@ export const BUILD_ORDER = [
   'brazier',
   'catapult',
   'lookout',
+  'well',
 ] as const satisfies readonly BuildingKey[];
-
-/** Levels 2.. of each upgradable building; the cost is what that step costs. */
-export const UPG: Partial<Record<BuildingKey, readonly LevelDef[]>> = {
-  tower: [
-    { gold: 70, wood: 40, hp: 650, range: 17, dmg: 20, rate: 0.62, model: 'tower2' },
-    { gold: 120, wood: 60, requires: ['barracks'], hp: 850, range: 19, dmg: 26, rate: 0.5, multi: 2, model: 'tower3' },
-  ],
-  ballista: [{ gold: 160, wood: 80, hp: 900, range: 21, dmg: 50, rate: 1.8, splash: 3.3, model: 'ballista2' }],
-};
-/** Repair cost base for buildings with no build cost. */
-export const REPAIR_BASE: Partial<Record<BuildingKey, Cost>> = { cc: { gold: 150, wood: 100 } };
-/** Cost of upgrading one palisade segment to stone wall. */
-export const WALL_UP: Cost = { gold: BDEF.swall.gold - BDEF.wall.gold, wood: BDEF.swall.wood - BDEF.wall.wood };

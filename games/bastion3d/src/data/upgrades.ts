@@ -1,0 +1,23 @@
+// Upgrade levels, repair cost base and the palisade-to-stone cost. Balance changes go here.
+import { BDEF, type BuildingKey, type Cost, type WeaponStats } from './buildings.ts';
+
+export interface LevelDef extends Cost, WeaponStats {
+  /** finished buildings that must stand to upgrade to this level */
+  requires?: readonly string[];
+  hp: number;
+  /** model key of this level */
+  model: string;
+}
+
+/** Levels 2.. of each upgradable building; the cost is what that step costs. */
+export const UPG: Partial<Record<BuildingKey, readonly LevelDef[]>> = {
+  tower: [
+    { gold: 70, wood: 40, hp: 650, range: 17, dmg: 20, rate: 0.62, model: 'tower2' },
+    { gold: 120, wood: 60, requires: ['barracks'], hp: 850, range: 19, dmg: 26, rate: 0.5, multi: 2, model: 'tower3' },
+  ],
+  ballista: [{ gold: 160, wood: 80, hp: 900, range: 21, dmg: 50, rate: 1.8, splash: 3.3, model: 'ballista2' }],
+};
+/** Repair cost base for buildings with no build cost. */
+export const REPAIR_BASE: Partial<Record<BuildingKey, Cost>> = { cc: { gold: 150, wood: 100 } };
+/** Cost of upgrading one palisade segment to stone wall. */
+export const WALL_UP: Cost = { gold: BDEF.swall.gold - BDEF.wall.gold, wood: BDEF.swall.wood - BDEF.wall.wood };

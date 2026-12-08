@@ -4,7 +4,8 @@
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { BLD, type Building, type Stats } from './buildings.ts';
 import { costText } from './cost-text.ts';
-import { BDEF, type BuildingKey, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
+import { BDEF, type BuildingKey, type WeaponStats } from './data/buildings.ts';
+import { UPG, WALL_UP } from './data/upgrades.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { FLOW, gBld, inMap, LAYOUT, N } from './grid.ts';
