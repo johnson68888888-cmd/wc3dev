@@ -3,13 +3,10 @@
 import { machineScale, simAllocBytes } from '@wc3dev/devtools/bench';
 import { expect, test } from 'vitest';
 import { computeFlow } from './flow.ts';
-import { army, siege, siegeStep } from './siege-fixture.ts';
+import { army, STEP_ALLOC_BUDGET, siege, siegeStep } from './siege-fixture.ts';
 
 /** Desktop sim budget per 20 Hz step, ms (docs/rules/performance.md); a step that rebuilds the flow field included. */
 const STEP_BUDGET_MS = 4;
-/** Bytes a siege step may allocate (docs/rules/performance.md: hot paths don't allocate; the seeded rng's boxed
- *  results are the ≈ 6 KB left). */
-const STEP_ALLOC_BUDGET = 12 * 1024;
 let stepMs = 0;
 /** The time budget on this machine, measured just before each timed bench: CI runners differ by up to ~1.6× in
  *  speed, and a shared runner's speed drifts within a run (docs/rules/performance.md, Benchmarks). */

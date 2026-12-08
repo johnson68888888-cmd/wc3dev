@@ -83,7 +83,24 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
       <HpLine hp={b.hp} mhp={b.mhp} />
       <div class="sub">{buildingText(b)}</div>
       <Queue b={b} />
+      <Garrison b={b} />
     </Portrait>
+  );
+}
+
+/** One pip per garrison slot, the first garN lit (garrison.ts). */
+function Garrison({ b }: { b: Building }): JSX.Element | null {
+  const n = b.def.garrison ?? 0;
+  if (!n) return null;
+  return (
+    <div
+      class="garrison"
+      {...tipHandlers(tipOf(`驻守 ${b.garN} / ${n}`, undefined, () => ['右键建筑让选中的士兵进驻']))}
+    >
+      {Array.from({ length: n }, (_, i) => (
+        <i key={i} class={i < b.garN ? 'on' : undefined} />
+      ))}
+    </div>
   );
 }
 

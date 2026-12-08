@@ -1,7 +1,7 @@
 // Building sim: placement, construction, sawmills, territory, damage, destruction. No three / DOM.
 
 import { eachDiscCell } from '@wc3dev/rts/sim';
-import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey, type LevelDef } from './data/buildings.ts';
+import { BDEF, BLD_RULES, type BuildingDef, type BuildingKey, GARRISON, type LevelDef } from './data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from './data/damage.ts';
 import { SETS } from './data/sets.ts';
 import type { UnitKey } from './data/units.ts';
@@ -53,6 +53,13 @@ export interface Building {
   shotT: number;
   /** hp fraction kept when construction finishes */
   hpAtDone: number;
+  /** soldiers inside (garrison.ts); the first garN slots of the gar* columns (length def.garrison) are live */
+  garN: number;
+  /** per slot: UNIT_KEYS index, hp, kills, shot cooldown s */
+  garU: number[];
+  garHp: number[];
+  garKills: number[];
+  garCd: number[];
 }
 
 export interface Footprint {
@@ -152,6 +159,11 @@ export function placeBuilding(key: BuildingKey, x: number, z: number, instant = 
     aimYaw: 0,
     shotT: -99,
     hpAtDone: 1,
+    garN: 0,
+    garU: garCol(def),
+    garHp: garCol(def),
+    garKills: garCol(def),
+    garCd: garCol(def),
   };
   BLD.push(b);
   for (const c of fp.cells) {
@@ -167,6 +179,8 @@ export function placeBuilding(key: BuildingKey, x: number, z: number, instant = 
   FLOW.dirty = true;
   return b;
 }
+
+const garCol = (def: BuildingDef): number[] => Array.from({ length: def.garrison ?? 0 }, () => 0);
 
 function onBuildingDone(b: Building): void {
   b.done = true;
@@ -236,7 +250,7 @@ export function territoryUpdate(): void {
 /** Damages building b by an atk hit of dmg, scaled by the building armor type. */
 export function bDamage(b: Building, dmg: number, atk: AtkType): void {
   if (!b.alive || DEV.god) return;
-  const typed = dmg * dmgMul(atk, BUILDING_ARMOR);
+  const typed = dmg * dmgMul(atk, BUILDING_ARMOR) * (1 - GARRISON.armor * b.garN);
   b.hp -= setLive('wall') >= 2 ? typed * SETS.wall.bldTake : typed;
   b.hitT = G.time;
   if (b.def.wall) wallTouched(b.id);

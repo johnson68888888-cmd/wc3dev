@@ -24,6 +24,7 @@ import {
   upCheck,
 } from './forge.ts';
 import { callWaveNow, G } from './game-state.ts';
+import { garrisonApply, garrisonCheck, garrisonRelease, unloadCheck } from './garrison.ts';
 import type { Gear } from './gear.ts';
 import {
   buyApply,
@@ -61,6 +62,9 @@ export type Cmd =
   | { t: 'halt'; ids: SoldierId[]; kind: HaltOrder }
   | { t: 'attack'; ids: SoldierId[]; zid: ZombieId; queued?: true }
   | { t: 'rally'; id: BuildingId; x: number; z: number; unit?: SoldierId }
+  /** soldiers walk into a building with garrison slots; unload lets everyone inside out (garrison.ts) */
+  | { t: 'garrison'; ids: SoldierId[]; id: BuildingId }
+  | { t: 'unload'; id: BuildingId }
   | { t: 'train'; id: BuildingId; unit: UnitKey }
   /** removes entry `index` of a building's training queue and refunds it */
   | { t: 'cancelTrain'; id: BuildingId; index: number }
@@ -156,6 +160,11 @@ const TABLE: CommandTable<World, Cmd> = {
       BLD[c.id].rallyUnit = c.unit ?? null;
     },
   },
+  garrison: {
+    validate: (_w, c) => garrisonCheck(soldiers(c.ids), bld(c.id)) || null,
+    apply: (_w, c) => garrisonApply(soldiers(c.ids), BLD[c.id]),
+  },
+  unload: { validate: (_w, c) => unloadCheck(bld(c.id)) || null, apply: (_w, c) => garrisonRelease(BLD[c.id]) },
   train: {
     validate: (_w, c) => trainCheck(bld(c.id), c.unit) || null,
     apply: (_w, c) => trainApply(BLD[c.id], c.unit),

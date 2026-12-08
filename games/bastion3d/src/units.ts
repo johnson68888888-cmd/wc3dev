@@ -12,7 +12,7 @@ import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from './data/units
 import { E, EV } from './events.ts';
 import { astar, type Path } from './flow.ts';
 import { DEV, G } from './game-state.ts';
-import type { SoldierId, ZombieId } from './ids.ts';
+import type { BuildingId, SoldierId, ZombieId } from './ids.ts';
 import { runTaken } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
 
@@ -58,6 +58,8 @@ export interface Soldier {
   task: number;
   /** zombies this soldier killed */
   kills: number;
+  /** building it walks to garrison (garrison.ts); -1: none */
+  enter: BuildingId | -1;
   /** previous-step x / z / yaw / ph for render interpolation */
   px: number;
   pz: number;
@@ -116,6 +118,7 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
     postZ: z,
     task: TASK.post,
     kills: 0,
+    enter: -1,
     px: x,
     pz: z,
     pyaw: Math.PI,
@@ -140,11 +143,15 @@ export function uKeepPrev(): void {
   }
 }
 
-/** Population used by living soldiers and training queues. */
+/** Population used by living soldiers, soldiers in a garrison and training queues. */
 export function popUsed(): number {
   let n = 0;
   for (const s of SOL) if (s.alive) n += s.def.pop;
-  for (const b of BLD) if (b.alive) for (const q of b.queue) n += UDEF[q].pop;
+  for (const b of BLD) {
+    if (!b.alive) continue;
+    for (const q of b.queue) n += UDEF[q].pop;
+    for (let i = 0; i < b.garN; i++) n += UDEF[UNIT_KEYS[b.garU[i] as number] as UnitKey].pop;
+  }
   return n;
 }
 

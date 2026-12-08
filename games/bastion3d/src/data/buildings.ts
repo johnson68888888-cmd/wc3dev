@@ -42,6 +42,8 @@ export interface BuildingDef extends Cost, WeaponStats {
   trains?: readonly UnitKey[];
   /** sells items (data/items.ts) to a hero nearby */
   shop?: boolean;
+  /** soldiers it can hold (garrison.ts, GARRISON) */
+  garrison?: number;
   /** rule text beyond the numbers (hud/describe.ts adds those) */
   note?: string;
 }
@@ -67,6 +69,7 @@ const TABLE = {
     iw: 5,
     terr: 16,
     h: 7,
+    garrison: 4,
     note: '营地核心。被摧毁即失败。',
   },
   house: {
@@ -134,6 +137,7 @@ const TABLE = {
     dmg: 14,
     atkType: 'pierce',
     rate: 0.75,
+    garrison: 2,
   },
   ballista: {
     name: '弩炮',
@@ -261,6 +265,22 @@ export const SHOTS = {
   boltOut: 1.3,
   idleScan: 0.15,
 } as const;
+/** Garrison (garrison.ts): soldiers ordered into a building with `garrison` slots leave the map, strengthen it and
+ *  shoot from it; they come out on unload or when it falls. */
+export const GARRISON = {
+  /** a soldier walking in enters once within reach m of the footprint's edge */
+  reach: 1.5,
+  /** per soldier inside: the building's weapon range + range m and damage + dmg; damage it takes − armor share */
+  range: 1,
+  dmg: 3,
+  armor: 0.1,
+  /** a soldier inside shoots its own weapon with range + shotRange m, from shotY m up */
+  shotRange: 3,
+  shotY: 5,
+  /** soldiers coming out stand out m in front of the footprint, spread m apart */
+  out: 0.8,
+  spread: 0.9,
+} as const satisfies Record<string, number>;
 /** Repair cost base for buildings with no build cost. */
 export const REPAIR_BASE: Partial<Record<BuildingKey, Cost>> = { cc: { gold: 150, wood: 100 } };
 /** Cost of upgrading one palisade segment to stone wall. */

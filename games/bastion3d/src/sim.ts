@@ -9,6 +9,7 @@ import { EV } from './events.ts';
 import { computeFlow } from './flow.ts';
 import { gameUpdate, newGame } from './game.ts';
 import { G } from './game-state.ts';
+import { garrisonStep } from './garrison.ts';
 import { FLOW } from './grid.ts';
 import { itemStep } from './hero.ts';
 import { legendStep } from './legend.ts';
@@ -44,8 +45,9 @@ export function simStep(dt: number): void {
   runSettle();
   solIndex(); // soldiers moved by commands / spawned in bUpdate
   uUpdate(dt);
+  garrisonStep(dt);
   runSettle();
-  solIndex(); // soldiers moved and trained in uUpdate
+  solIndex(); // soldiers moved and trained in uUpdate, garrisoned or let out
   zUpdate(dt);
   runSettle();
   stepProjs(dt);

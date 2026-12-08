@@ -4,6 +4,7 @@ import './style/base.css';
 import './style/top-bar.css';
 import './style/bottom.css';
 import './style/sel-panel.css';
+import './style/garrison.css';
 import './style/subgroup.css';
 import './style/card.css';
 import './style/cooldown.css';

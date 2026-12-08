@@ -3,7 +3,16 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { costText } from './cost-text.ts';
 import { AFFIX_ROLL, STAT_CAP } from './data/affixes.ts';
-import { BDEF, BLD_RULES, type BuildingDef, REPAIR_BASE, UPG, WALL_UP, type WeaponStats } from './data/buildings.ts';
+import {
+  BDEF,
+  BLD_RULES,
+  type BuildingDef,
+  GARRISON,
+  REPAIR_BASE,
+  UPG,
+  WALL_UP,
+  type WeaponStats,
+} from './data/buildings.ts';
 import { ARMOR_NAME, ARMOR_TYPES, ATK_NAME, ATTACK_TYPES, BUILDING_ARMOR, dmgMul } from './data/damage.ts';
 import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from './data/game.ts';
 import { HERO, HERO_KINDS, HEROES, type HeroKind, type HeroKindDef } from './data/hero.ts';
@@ -49,7 +58,9 @@ function checkBuilding(d: BuildingDef): void {
   if (d.ig) expect(income).toContain(`+${d.ig} 金`);
   if (d.iw) expect(income).toContain(`+${d.iw} 木`);
   if (d.pop) expect(other).toContain(`+${d.pop} 人口`);
-  if (d.range) expect(other).toBe(weapon(d));
+  const gar = d.garrison ? `，驻守 ${d.garrison} 人` : '';
+  if (d.range) expect(other).toBe(weapon(d) + gar);
+  else if (gar) expect(other).toContain(gar);
   if (d.wall) expect(other).toContain(`${d.hp} 血`);
 }
 
@@ -61,6 +72,15 @@ test('DESIGN.md economy table matches BDEF', () => {
     `${BLD_RULES.sawReach} 米内每 ${BLD_RULES.treesPerWood} 棵树 +1 木（最多 +${BLD_RULES.sawWood}），树不能被两个伐木场共用`,
   );
   expect(row(table('经济'), BDEF.house.name)[4]).toContain(`涌出 ${BLD_RULES.houseZombies} 只行尸`);
+});
+
+test('DESIGN.md garrison rules match GARRISON', () => {
+  const g = GARRISON;
+  expect(md).toContain(
+    `走到建筑边 ${g.reach} 米内进入，离开地图但仍占人口。` +
+      `每名驻守士兵让建筑射程 +${g.range}、伤害 +${g.dmg}、受到的伤害 −${pct(g.armor)}，并从建筑上用自己的武器射击\n`,
+  );
+  expect(md).toContain(`\n（射程 +${g.shotRange}）。选中建筑点「卸下」全部出来`);
 });
 
 test('DESIGN.md tech requirements match the requires fields', () => {
