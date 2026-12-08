@@ -113,11 +113,19 @@ function codeLine(line: string, inBlock: boolean, slashes: boolean): Desc | null
   return { first: line.slice(0, line.length - m[2].length), rest: `${m[1]} * `, text: m[2], cont: false };
 }
 
+const oddBackticks = (line: string): boolean => (line.replace(/\\./g, '').match(/`/g)?.length ?? 0) % 2 === 1;
+
 const classifyCode =
   (slashes: boolean): Classify =>
   (lines) => {
     let inBlock = false;
+    let inTemplate = false;
     return lines.map((line) => {
+      if (inTemplate || (!inBlock && !/^\s*(\/\/|\/\*)/.test(line))) {
+        // Code or template-literal content: never a comment, only the backtick parity matters.
+        if (oddBackticks(line)) inTemplate = !inTemplate;
+        return null;
+      }
       const d = codeLine(line, inBlock, slashes);
       if (inBlock) inBlock = !line.includes('*/');
       else if (/^\s*\/\*/.test(line)) inBlock = !line.includes('*/', line.indexOf('/*') + 2);
