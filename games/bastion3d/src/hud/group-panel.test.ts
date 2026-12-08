@@ -6,10 +6,11 @@ import { BDEF } from '../data/buildings.ts';
 import { UDEF } from '../data/units.ts';
 import type { Soldier } from '../units.ts';
 
-const iconRenders = vi.hoisted(() => ({ n: 0 }));
+const iconRenders = vi.hoisted(() => ({ n: 0, frames: [] as unknown[] }));
 vi.mock('./icons/icon.tsx', () => ({
-  Icon: () => {
+  Icon: (p: { frame?: unknown }) => {
     iconRenders.n++;
+    iconRenders.frames.push(p.frame);
     return null;
   },
 }));
@@ -112,6 +113,23 @@ describe('UnitsPanel cells', () => {
     iconRenders.n = 0;
     for (let i = 0; i < 1000; i++) show();
     expect(iconRenders.n).toBe(0);
+  });
+});
+
+describe('group frames', () => {
+  const root = new FakeNode(1, 'DIV');
+  const mount = (c: unknown): string[] => {
+    iconRenders.frames.length = 0;
+    render(c as ReturnType<typeof h>, root as unknown as HTMLElement);
+    return iconRenders.frames.map(String);
+  };
+
+  it('frames building cells as buildings and soldier cells as units', () => {
+    const bs = [1, 2].map((id) => ({ id, def: BDEF.wall, hp: 10, mhp: 10, queue: [] }) as unknown as Building);
+    expect(mount(h(BuildingsPanel, { bs }))).toEqual(['building', 'building']);
+    const us = [soldier(1, 10), soldier(2, 10)];
+    for (const u of us) u.hp = u.def.hp;
+    expect(mount(h(UnitsPanel, { units: us }))).toEqual(['unit', 'unit']);
   });
 });
 

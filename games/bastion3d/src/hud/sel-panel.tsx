@@ -106,7 +106,15 @@ const aliveBs: Building[] = [];
 function buildingCell(b: Building): Cell {
   let c = buildingCells.get(b);
   if (!c) {
-    c = { id: b.id, def: b.def, icon: b.def.key, name: b.def.name, f: 1, pick: (drop) => selectBuilding(b, drop) };
+    c = {
+      id: b.id,
+      def: b.def,
+      icon: b.def.key,
+      frame: 'building',
+      name: b.def.name,
+      f: 1,
+      pick: (drop) => selectBuilding(b, drop),
+    };
     buildingCells.set(b, c);
   }
   if (c.def !== b.def) {
