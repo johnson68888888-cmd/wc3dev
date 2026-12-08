@@ -36,7 +36,7 @@ import { cancelDrag, dragging } from './hud/inv-drag.ts';
 import { aim, buildMenu, hideTip, learnMenu, refresh, SESSION, selBox, touchConfirm } from './hud/state.ts';
 import { BINDINGS } from './keymap.ts';
 import { aimedOrder, smartOrder } from './order-input.ts';
-import { buildingAt, clickSelect, dropAt, selectInRect, selectNone, soldierAt, zombieAt } from './picking.ts';
+import { buildingAt, clickSelect, dropAt, selectInRect, selectNone, soldierAt, zombieHover } from './picking.ts';
 import { _gp, buildableCount, cancelPlace, commitPlace, place, startPlace } from './place.ts';
 import { PREFS } from './prefs.ts';
 import { canvas } from './render.ts';
@@ -252,7 +252,7 @@ export function controlsUiUpdate(): void {
 
 function cursorHit(x: number, y: number): CursorHit {
   if (soldierAt(x, y)) return 'own';
-  if (zombieAt(x, y) >= 0) return sel.units.size > 0 ? 'enemy' : 'none';
+  if (zombieHover(x, y) >= 0) return sel.units.size > 0 ? 'enemy' : 'none';
   if (dropAt(x, y) >= 0 && selHero()) return 'drop';
   return buildingAt(x, y) ? 'own' : 'none';
 }
@@ -262,10 +262,18 @@ function cursorMode(x: number, y: number): CursorMode {
   if (!a) return 'normal';
   return a in SKILL && groundAt(x, y, _ta) && castCheck(a, _ta.x, _ta.z) ? 'aimBlocked' : 'aim';
 }
+const cursorMoved = { x: -1, y: -1, frame: 0 };
+const CURSOR_REFRESH_FRAMES = 8;
 /** Per frame: the mouse cursor for what is under the pointer and the input mode (cursor.ts); touch keeps the arrow. A
- *  locked pointer is drawn as #vcursor, so a HUD panel under it counts as no hit. */
+ *  locked pointer is drawn as #vcursor, so a HUD panel under it counts as no hit. The hit search runs when the pointer
+ *  moved, else every few frames (zombies walk, the selection changes). */
 function cursorUpdate(): void {
   const p = input.pointer;
+  const c = cursorMoved;
+  c.frame++;
+  if (p.x === c.x && p.y === c.y && c.frame % CURSOR_REFRESH_FRAMES) return;
+  c.x = p.x;
+  c.y = p.y;
   let s: CursorState = 'default';
   if (
     SESSION.started &&
