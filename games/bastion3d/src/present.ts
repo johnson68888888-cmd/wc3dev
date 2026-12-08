@@ -64,7 +64,7 @@ import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
 import { groanAt, twangAt } from './sound-at.ts';
 import { treeFelled } from './tree-fall.ts';
-import { treeIgnited } from './tree-fire-view.ts';
+import { treeBurnt, treeIgnited } from './tree-fire-view.ts';
 import { UNIT_KEYS } from './units.ts';
 
 // presentation-only state
@@ -174,6 +174,7 @@ function ironCastFx(key: string, x: number, z: number, lv: number): void {
 }
 ON[E.treeFelled] = (_x, _y, _z, v, c) => treeFelled(c, v);
 ON[E.treeIgnited] = (_x, _y, _z, _v, c) => treeIgnited(c);
+ON[E.treeDoused] = (_x, _y, _z, _v, c) => treeBurnt(c);
 ON[E.cleave] = (x, _y, z, r) => play(EVENT_FX.cleaveHit, x, 0, z, r);
 ON[E.flareBurn] = (x, _y, z, r) => {
   const [bx, bz] = discPoint(x, z, r, R() * Math.PI * 2, R());
