@@ -6,6 +6,7 @@ import { CMD } from './commands.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { ECO_TICK, START_RANGER_Z, START_RANGERS } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
+import { upkeepFactor } from './data/upkeep.ts';
 import { detectUpdate } from './detect.ts';
 import { EV } from './events.ts';
 import { computeFlow, flowInit } from './flow.ts';
@@ -20,7 +21,7 @@ import { seedSim } from './sim-rng.ts';
 import { smokeReset } from './smoke.ts';
 import { territoryUpdate } from './territory.ts';
 import { crushReset } from './tree-crush.ts';
-import { uClear, uSpawn } from './units.ts';
+import { armySize, uClear, uSpawn } from './units.ts';
 import { visionReset, visionUpdate } from './vision.ts';
 import { spawnDormant, spawnFromQueue, waveClock } from './waves.ts';
 import { Z, ZSTATE, zClear, zGridInit } from './zombies.ts';
@@ -78,10 +79,11 @@ export function gameUpdate(dt: number): void {
   G.ecoT -= dt;
   if (G.ecoT <= 0) {
     G.ecoT += ECO_TICK;
-    G.gold += G.incG;
+    const gold = Math.round(G.incG * upkeepFactor(armySize()));
+    G.gold += gold;
     G.wood += G.incW;
     sawDeplete();
-    runGain(IN.eco, G.incG, G.incW);
+    runGain(IN.eco, gold, G.incW);
   }
   waveClock();
   nightStep();
