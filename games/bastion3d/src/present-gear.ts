@@ -2,6 +2,7 @@
 import { EVENT_FX, EVENT_PICK, LOOT_CEREMONY } from './data/event-fx.ts';
 import { UPGRADE } from './data/forge.ts';
 import { QUALITY } from './data/quality.ts';
+import { STONE, STONE_KEYS, type StoneKey } from './data/stones.ts';
 import { E } from './events.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { type Gear, gearName } from './gear.ts';
@@ -58,6 +59,15 @@ export function lootAnnounce(g: Gear): void {
   lootBanner.value = { id: bannerId++, name: gearName(g), look: g.set ? 'set' : `q${g.q}`, flash };
 }
 
+const stoneGot: OnEvent = (x, y, z, _v, k) => {
+  play(EVENT_FX.forgeUp, x, y, z);
+  msg(`获得${STONE[STONE_KEYS[k] as StoneKey].name}`, 'good');
+};
+const socketed: OnEvent = (x, y, z, _v, k) => {
+  play(EVENT_FX.forge, x, y, z);
+  msg(k < 0 ? '取下了魂石' : `镶嵌了${STONE[STONE_KEYS[k] as StoneKey].name}`);
+};
+
 /** Handlers by event kind, merged into present.ts's table. */
 export const GEAR_ON: readonly [number, OnEvent][] = [
   [E.chain, chain],
@@ -65,4 +75,6 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
   [E.salvaged, salvaged],
   [E.gearUp, gearUp],
   [E.gearReroll, reroll],
+  [E.stoneGot, stoneGot],
+  [E.socketed, socketed],
 ];

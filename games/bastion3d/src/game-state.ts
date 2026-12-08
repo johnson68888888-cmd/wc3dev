@@ -8,6 +8,7 @@ import type { TreeLevels } from './data/legacy.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { NIGHT } from './data/night.ts';
 import { SKILL_KEYS, type SkillKey, TALENTS } from './data/skills.ts';
+import { STONE_KEYS, type StoneKey } from './data/stones.ts';
 import { E, EV } from './events.ts';
 import type { Gear } from './gear.ts';
 import type { ZombieId } from './ids.ts';
@@ -122,6 +123,8 @@ export function freshState(diff: number, seed: number, map: MapSpec) {
     tree: {} as TreeLevels,
     /** forge materials (forge.ts, data/forge.ts) */
     mats: Object.fromEntries(MAT_KEYS.map((k) => [k, 0])) as Record<MatKey, number>,
+    /** soul stones in stock (stones.ts) */
+    stones: Object.fromEntries(STONE_KEYS.map((k) => [k, 0])) as Record<StoneKey, number>,
     /** night.ts: night now; dawn at this time (0: not set); the wave whose night it is */
     night: false,
     dawnAt: 0,
