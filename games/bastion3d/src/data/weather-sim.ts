@@ -19,3 +19,7 @@ export const WEATHER_SIM = {
   snow: { zSpd: 0.85, sSpd: 0.92, sight: 1, fireSpread: 0.5, fireBurn: 0.7, fireHeat: 1 },
   fog: { zSpd: 1, sSpd: 1, sight: 0.6, fireSpread: 1, fireBurn: 1, fireHeat: 1 },
 } as const satisfies Record<MapSpec['weather'], WeatherSim>;
+
+/** Snow biome or snow weather at night: soldiers walk `spd` × unless within `warmR` m of a warm source (a lit
+ *  building, a burning cell). */
+export const COLD = { spd: 0.9, warmR: 6 } as const;
