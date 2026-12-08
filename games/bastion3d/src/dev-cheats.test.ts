@@ -38,6 +38,10 @@ test('parse: unknown or malformed lines return an error string, never throw', ()
     'god maybe',
     'constructor',
     '__proto__ 1',
+    'spawn zombie constructor',
+    'spawn zombie __proto__',
+    'spawn unit constructor',
+    'spawn unit tostring',
   );
   for (const l of lines) {
     const r = parseCheat(l);
