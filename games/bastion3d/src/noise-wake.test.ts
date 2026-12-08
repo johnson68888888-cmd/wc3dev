@@ -2,6 +2,7 @@
 // shots don't.
 import { hypot } from '@wc3dev/core';
 import { expect, test } from 'vitest';
+import { NOISE_CARRY } from './data/noise-carry.ts';
 import { SHOTS } from './data/shots.ts';
 import { SOLDIER } from './data/units.ts';
 import { ZOMBIE } from './data/zombies.ts';
@@ -93,4 +94,39 @@ test('noises are forgotten once used: a second step makes no alert', () => {
   simStep(1 / SIM_HZ);
   expect([...Array(EV.n).keys()].some((k) => EV.kind[k] === E.noiseWake)).toBe(false);
   EV.clear();
+});
+
+test('rain and snow muffle noise: a shot that wakes in clear day does not', () => {
+  const R = ZOMBIE.noiseR;
+  for (const w of ['rain', 'snow', 'fog'] as const) {
+    const d = (R * (NOISE_CARRY[w] + 1)) / 2;
+    let c = campAt(d);
+    noiseAt(c.x, c.z, 1);
+    expect(wakes()).toBe(true);
+    c = campAt(d);
+    G.map = { ...G.map, weather: w };
+    noiseAt(c.x, c.z, 1);
+    expect(wakes()).toBe(false);
+  }
+});
+
+test('night air carries noise farther: a shot out of day range wakes at night', () => {
+  const c = campAt((ZOMBIE.noiseR * (NOISE_CARRY.night + 1)) / 2);
+  noiseAt(c.x, c.z, 1);
+  expect(wakes()).toBe(false);
+  const c2 = campAt((ZOMBIE.noiseR * (NOISE_CARRY.night + 1)) / 2);
+  G.night = true;
+  noiseAt(c2.x, c2.z, 1);
+  expect(wakes()).toBe(true);
+});
+
+test('weather and night carry multiply', () => {
+  const R = ZOMBIE.noiseR;
+  const d = (R * (NOISE_CARRY.rain * NOISE_CARRY.night + 1)) / 2;
+  const c = campAt(d);
+  G.map = { ...G.map, weather: 'rain' };
+  G.night = true;
+  noiseAt(c.x, c.z, 1);
+  expect(wakes()).toBe(false);
+  expect(NOISE_CARRY.rain * NOISE_CARRY.night).toBeLessThan(1);
 });
