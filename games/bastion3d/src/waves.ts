@@ -13,7 +13,7 @@ import { SHADE, ZRANK, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G, ruleOn } from './game-state.ts';
-import { blockedAt, CELL, cellX, cellZ, gBlock, gWide, HALF, MAP, NN } from './grid.ts';
+import { blockedAt, CELL, cellX, cellZ, gBlock, gWide, HALF, MAP, N, NN } from './grid.ts';
 import { queueElites } from './night.ts';
 import { SR } from './sim-rng.ts';
 import { inSideBand } from './wide-paths.ts';
@@ -34,10 +34,42 @@ export function waveHp(k: number): number {
 const spawnable = (c: number): boolean =>
   gBlock[c] === CELL.free && gWide[c] === 1 && fDist[c] < Number.POSITIVE_INFINITY;
 
-/** Spawnable cells whose centre satisfies pred. */
-export function freeCellsWhere(pred: (x: number, z: number) => boolean): number[] {
+let discMask = new Uint8Array(0);
+
+/** Marks (1) the cells whose centre lies within r of a camp centre; returns the module-scratch mask. */
+function campDiscMask(r: number): Uint8Array {
+  if (discMask.length < NN) discMask = new Uint8Array(NN);
+  const m = discMask;
+  m.fill(0, 0, NN);
+  const rr = r * r;
+  const k = Math.ceil(r) + 1;
+  for (const camp of G.camps) {
+    const cx = Math.floor(camp.x + HALF);
+    const cz = Math.floor(camp.z + HALF);
+    for (let iz = Math.max(0, cz - k); iz <= Math.min(N - 1, cz + k); iz++) {
+      const dz = iz - HALF + 0.5 - camp.z;
+      for (let ix = Math.max(0, cx - k); ix <= Math.min(N - 1, cx + k); ix++) {
+        const dx = ix - HALF + 0.5 - camp.x;
+        if (dx * dx + dz * dz < rr) m[iz * N + ix] = 1;
+      }
+    }
+  }
+  return m;
+}
+
+/** Spawnable cells whose centre is more than `near` and less than `far` m from the camp (cell order), not marked in
+ *  `skip`. */
+export function freeCellsInRing(near: number, far: number, skip?: Uint8Array): number[] {
   const out: number[] = [];
-  for (let c = 0; c < NN; c++) if (spawnable(c) && pred(cellX(c), cellZ(c))) out.push(c);
+  const n2 = near * near;
+  const f2 = far * far;
+  for (let c = 0; c < NN; c++) {
+    if (skip !== undefined && skip[c] === 1) continue;
+    const x = cellX(c);
+    const z = cellZ(c);
+    const d2 = x * x + z * z;
+    if (d2 > n2 && d2 < f2 && spawnable(c)) out.push(c);
+  }
   return out;
 }
 
@@ -51,10 +83,7 @@ export function dormantGroups(half: number): number {
 export function spawnDormant(diff: number): number {
   const r = rng(MAP.seed + Math.floor(diff * 10));
   const r1 = HALF - DORMANT.edge;
-  const cand = freeCellsWhere((x, z) => {
-    const d = hypot(x, z);
-    return d > DORMANT.near && d < r1 && !G.camps.some((c) => hypot(c.x - x, c.z - z) < CAMPS.clear);
-  });
+  const cand = freeCellsInRing(DORMANT.near, r1, campDiscMask(CAMPS.clear));
   const centers: [number, number][] = [];
   const groups = dormantGroups(HALF);
   for (let k = 0; k < DORMANT.tries && centers.length < groups; k++) {

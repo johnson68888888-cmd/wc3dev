@@ -5,7 +5,7 @@ import { BASE_SIZE } from './data/map.ts';
 import { ZRANK } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { blockedAt, cellX, cellZ, HALF, MAP } from './grid.ts';
-import { freeCellsWhere } from './waves.ts';
+import { freeCellsInRing } from './waves.ts';
 import { zEmpower } from './zombie-power.ts';
 import { Z, type ZType, zSpawn } from './zombies.ts';
 
@@ -22,10 +22,7 @@ export const campTier = (d: number): number => CAMPS.tiers.findIndex((t) => d <=
 export function placeCamps(): void {
   const r = rng(MAP.seed * 7 + 3);
   const r1 = HALF - CAMPS.edge;
-  const cand = freeCellsWhere((x, z) => {
-    const d = hypot(x, z);
-    return d > CAMPS.near && d < r1;
-  });
+  const cand = freeCellsInRing(CAMPS.near, r1);
   const want = campCount(HALF);
   for (let k = 0; k < CAMPS.tries && G.camps.length < want; k++) {
     const c = cand[Math.floor(r() * cand.length)];

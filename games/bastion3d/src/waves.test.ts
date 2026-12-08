@@ -4,14 +4,18 @@ import { expect, test } from 'vitest';
 import { bossIndex } from './boss.ts';
 import { command } from './commands.ts';
 import { DIFFICULTIES, WAVE_DEF, WAVES } from './data/game.ts';
+import { DEFAULT_MAP } from './data/map.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { SIM_HZ, simStep } from './sim.ts';
+import { stateHash } from './state-hash.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
-import { spawnFromQueue, waveClock, waveHp, waveSize } from './waves.ts';
-import { MAXZ, Z, ZSTATE, zDamage, zKill, zRemove, zSpawn } from './zombies.ts';
+import { spawnDormant, spawnFromQueue, waveClock, waveHp, waveSize } from './waves.ts';
+import { MAXZ, Z, ZSTATE, zClear, zDamage, zKill, zRemove, zSpawn } from './zombies.ts';
+
+const DORMANT_BUDGET_MS = 50;
 
 test('wave 1: base + perWave walkers from the map edge', () => {
   freshGame();
@@ -166,3 +170,19 @@ test('a seeded game with waves called every 400 steps never has a non-finite zom
   }
   expect(bad).toBe(0);
 }, 60_000);
+
+test('dormant spawn: pinned zombie count and state hash (default map, large map), large map within budget', () => {
+  newGame(1);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([655, 7, 'be9091bc']);
+  newGame(1, 1, { ...DEFAULT_MAP, size: 'large' });
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([1404, 17, '01df5306']);
+  let best = Number.POSITIVE_INFINITY;
+  for (let k = 0; k < 5; k++) {
+    zClear();
+    const t0 = performance.now();
+    spawnDormant(1);
+    best = Math.min(best, performance.now() - t0);
+  }
+  process.stderr.write(`spawnDormant large map: ${best.toFixed(2)} ms (budget ${DORMANT_BUDGET_MS} ms)\n`);
+  expect(best).toBeLessThan(DORMANT_BUDGET_MS);
+});
