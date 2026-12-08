@@ -1,5 +1,6 @@
 // Wind state: seeded and repeatable, strength within 0..1, slow turning, harder gusts in rain.
 import { describe, expect, it } from 'vitest';
+import { WATER_LOOK } from './data/terrain.ts';
 import { WIND_STATE as S } from './data/weather.ts';
 import { WindState } from './wind-state.ts';
 
@@ -50,5 +51,26 @@ describe('wind state', () => {
     expect(peak('rain')).toBeGreaterThan(peak('clear'));
     const { amps } = run(2, 'rain', 600);
     expect(Math.max(...amps) - Math.min(...amps)).toBeGreaterThan(S.weather.rain.gust[0]);
+  });
+
+  it('the water clock is continuous: a step adds dt..dt*(1+windRate), even late in a session across gusts', () => {
+    const w = new WindState();
+    w.reset(4, 'rain');
+    const dt = 0.05;
+    let prev = w.waterT;
+    let minAmp = 1;
+    let maxAmp = 0;
+    for (let i = 0; i < 20 * 3600; i++) {
+      w.step(dt);
+      const d = w.waterT - prev;
+      expect(d).toBeGreaterThanOrEqual(dt - 1e-9);
+      expect(d).toBeLessThanOrEqual(dt * (1 + WATER_LOOK.windRate) + 1e-9);
+      prev = w.waterT;
+      if (i > 20 * 3000) {
+        minAmp = Math.min(minAmp, w.amp);
+        maxAmp = Math.max(maxAmp, w.amp);
+      }
+    }
+    expect(maxAmp - minAmp).toBeGreaterThan(0.1);
   });
 });

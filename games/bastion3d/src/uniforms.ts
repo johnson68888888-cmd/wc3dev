@@ -16,6 +16,8 @@ export const GU = {
   /** wind direction (unit x, z) and strength 0..1 (weather-view.ts sets them from wind-state.ts) */
   uWindDir: uniform(new THREE.Vector2(1, 0)),
   uWindAmp: uniform(0),
+  /** water ripple clock, wind-scaled and accumulated on the CPU (wind-state.ts waterT) */
+  uWaterT: uniform(0),
   /** 0 day .. 1 night, eased (night-view.ts); lit windows scale by it */
   uNight: uniform(0),
   /** ambient colour the unlit farthest zombies are tinted with (night-view.ts keeps it at the day / night look) */
