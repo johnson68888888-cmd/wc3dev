@@ -1,6 +1,6 @@
 // ModelInstances: one InstancedMesh per (model, part), slots survive removals of other copies, a move
 // uploads one copy, buffers grow.
-import { BoxGeometry, type InstancedMesh, Matrix4, MeshBasicMaterial } from 'three/webgpu';
+import { BoxGeometry, type BufferAttribute, type InstancedMesh, Matrix4, MeshBasicMaterial } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { ModelInstances } from './model-instances.ts';
 
@@ -98,5 +98,42 @@ describe('ModelInstances growth', () => {
     expect(disposed).toBe(0);
     mi.update();
     expect(disposed).toBe(1);
+  });
+});
+
+describe('ModelInstances per-instance floats', () => {
+  const cutOf = (m: InstancedMesh): ArrayLike<number> => m.geometry.getAttribute('cut').array;
+  it('gives every part of a model one shared attribute, leaving the source geometry alone', () => {
+    const mi = new ModelInstances(models, { floats: ['cut'] });
+    const [a, b] = mi.group.children.filter((c) => (c as InstancedMesh).count !== undefined) as InstancedMesh[];
+    expect(a?.geometry.getAttribute('cut')).toBe(b?.geometry.getAttribute('cut'));
+    expect(a?.geometry.getAttribute('position')).toBe(geo.getAttribute('position'));
+    expect(geo.getAttribute('cut')).toBeUndefined();
+  });
+
+  it('sets, uploads and follows copies through removals and growth', () => {
+    const mi = new ModelInstances(models, { capacity: 2, floats: ['cut'] });
+    const slots = [1, 2, 3].map((v) => {
+      const s = mi.add('tower');
+      mi.setFloat(s, 'cut', v);
+      return s;
+    });
+    const live = (): InstancedMesh => meshesOf(mi, stone).filter((m) => m.visible)[0] as InstancedMesh;
+    expect(Array.from(cutOf(live())).slice(0, 3)).toEqual([1, 2, 3]);
+    mi.remove(slots[0] as (typeof slots)[0]);
+    expect(Array.from(cutOf(live())).slice(0, 2)).toEqual([3, 2]);
+    const attr = live().geometry.getAttribute('cut') as BufferAttribute;
+    attr.clearUpdateRanges();
+    mi.setFloat(slots[1] as (typeof slots)[0], 'cut', 2);
+    expect(attr.updateRanges).toEqual([]);
+    mi.setFloat(slots[2] as (typeof slots)[0], 'cut', 0.1);
+    expect(attr.updateRanges).toEqual([{ start: 0, count: 1 }]);
+    expect(mi.add('tower')).toBeDefined();
+    expect(cutOf(live())[2]).toBe(0);
+  });
+
+  it('rejects unknown floats', () => {
+    const mi = new ModelInstances(models, { floats: ['cut'] });
+    expect(() => mi.setFloat(mi.add('tower'), 'height', 1)).toThrow(/height/);
   });
 });

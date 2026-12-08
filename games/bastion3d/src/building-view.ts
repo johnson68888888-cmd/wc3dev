@@ -17,7 +17,7 @@ import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { sel } from './selection.ts';
 import { siteUpdate, terrUpdate } from './site.ts';
-import { type SiteView, siteGive, siteSet, siteTake, siteWarm } from './site-view.ts';
+import { type SiteView, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
 import { wallsRebuild } from './wall-models.ts';
 
 /** View state per building object: anchor group (position, flames), model instance slots, ballista turret anchor,
@@ -40,7 +40,6 @@ const models = new ModelInstances(new Map(MODEL_KEYS.map((k) => [k, modelParts(k
 scene.add(models.group);
 const _m = new THREE.Matrix4();
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
-siteWarm();
 const seen = { ver: -1, terrVer: -1, wallVer: -1 };
 const { turret: TURRET, repairSparks: SPARKS } = BUILDING_FX;
 
@@ -133,6 +132,7 @@ export function bView(dt: number): void {
     place(v);
   }
   models.update();
+  siteFrame();
 }
 function viewOne(b: Building, v: BuildingView, dt: number): void {
   const def = b.def;

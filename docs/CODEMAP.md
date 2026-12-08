@@ -148,6 +148,8 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/cells.ts` InstanceCells: instances split into spatial cells (per-cell culling in main and shadow passes) with distance LOD.
 - `packages/render/src/cracks.test.ts` Vitest: Impacts slot ring.
 - `packages/render/src/cracks.ts` Impacts (slam slot ring) + impactCracks: radial / cellular slam cracks from impact slots that darken, glow and fade; crackGlow (their emissive colour).
+- `packages/render/src/cut-model.test.ts` Vitest: cutMat copies per (material, side), physical copies without warnings; cutModel shell.
+- `packages/render/src/cut-model.ts` cutMat / cutModel: model parts masked below a per-instance float cut height, one merged shell above it.
 - `packages/render/src/data/fire.ts` Fire particle pool defs without a size (sparks, embers), shared by every game.
 - `packages/render/src/data/rings.ts` shared shock ring looks: hot additive inner ring, slower dust ring.
 - `packages/render/src/debris.test.ts` Debris: flight, landing then hidden, only live chunks drawn.
@@ -168,8 +170,9 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/render/src/math.ts` Small TSL helpers: sstep (WGSL-safe falling edges), uRgb colour uniforms, opaque colour.
 - `packages/render/src/merge-layers.test.ts` Vitest: mergeLayers merge, layer tags, pass-through.
 - `packages/render/src/merge-layers.ts` mergeLayers: parts sharing one layered material folded into one part with a per-vertex layer attribute.
-- `packages/render/src/model-instances.test.ts` ModelInstances: up-front meshes, stable slots on removal, growth.
-- `packages/render/src/model-instances.ts` ModelInstances: many copies of multi-material models, one InstancedMesh per (model, part).
+- `packages/render/src/model-geo.ts` ModelPart / DrawPart: mergeParts, drawParts (shadow proxies), withAttributes (geometry view + instance attributes).
+- `packages/render/src/model-instances.test.ts` ModelInstances: up-front meshes, stable slots on removal, growth, per-instance floats.
+- `packages/render/src/model-instances.ts` ModelInstances: many copies of multi-material models, one InstancedMesh per (model, part), per-instance floats.
 - `packages/render/src/noise.ts` TSL noise: snoise, fbm, hash22, voronoiEdge.
 - `packages/render/src/particles.test.ts` particle pools: emit ring, gravity / drag / floor, fade, live count.
 - `packages/render/src/particles.ts` Points pools: instanced soft sprites, emit, radial burst, directed jet, stepPoints (no allocation); pointPools from a table.
@@ -264,6 +267,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/e2e/determinism.spec.ts` Playwright: same seed + commands give the same state hash; replaying the command log reproduces a game.
 - `games/bastion3d/e2e/settings.spec.ts` Playwright: 设置 popover: key rebinding (swap, card label, new key orders, kept), graphics presets, health bars, volumes.
 - `games/bastion3d/e2e/save.spec.ts` Playwright: K saves to IndexedDB, L loads, the menu offers to continue after a reload.
+- `games/bastion3d/e2e/sites.spec.ts` Playwright: 10 house + 10 tower sites add a few draw calls per model kind and compile no pipeline (`#webgl`).
 - `games/bastion3d/src/altar-model.ts` hero altar model (Kit): dais, glowing runes, brazier, obelisks, banners.
 - `games/bastion3d/src/autoplay.ts` scripted player for balance runs: build plan, training, repairs, hero skills and orders, all by commands.
 - `games/bastion3d/src/anim-mode.ts` ANIM: soldier / zombie animation modes, shared by the sim stores and the crowd shader.
@@ -496,7 +500,9 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/sim.test.ts` Vitest: a seeded game runs headless in Node and is deterministic.
 - `games/bastion3d/src/sim.ts` fixed-step simulation: simStep and replayGame (seed + command log).
 - `games/bastion3d/src/site.ts` site map (trampled ground, contact AO, forest floor) and territory textures, updated on the CPU (`SITE` numbers); `mapUV`.
-- `games/bastion3d/src/site-view.ts` construction sites: the model shows below a rising cut (ClippingGroup) inside a green see-through shell; pooled per building, warmed at load (`BUILDING_FX.site`).
+- `games/bastion3d/src/site-logic.test.ts` Vitest: site model keys, cut height per progress, edge slab size.
+- `games/bastion3d/src/site-logic.ts` construction-site numbers: SITE_KEYS (models with sites), siteCut (cut height), edgeSize.
+- `games/bastion3d/src/site-view.ts` construction sites: one ModelInstances, the model below a per-instance cut height inside a green see-through shell (`BUILDING_FX.site`).
 - `games/bastion3d/src/sound.ts` Snd: the game's Sfx instance.
 - `games/bastion3d/src/spawn-paths.test.ts` Vitest: every size / water / relief and seed spawns waves on wide routes to the camp; fat zombies walk them; same spec, same passages.
 - `games/bastion3d/src/splat.ts` ground splat map baked on the GPU and read back for prop placement (splatAt).
