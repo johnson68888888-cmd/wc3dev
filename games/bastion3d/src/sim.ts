@@ -32,6 +32,7 @@ import { crushStep } from './tree-crush.ts';
 import { uUpdate } from './unit-step.ts';
 import { popUsed, uKeepPrev } from './units.ts';
 import { visionStep } from './vision.ts';
+import { wetStep } from './wetness.ts';
 import { zUpdate } from './zombie-step.ts';
 import { zIndex, zKeepPrev } from './zombies.ts';
 
@@ -65,6 +66,7 @@ export function simStep(dt: number): void {
   noiseWake(); // shots and casts since the last step reach sleepers before they think
   zUpdate(dt);
   crushStep(dt);
+  wetStep(dt);
   fireStep(dt);
   heatHurtStep(dt);
   fireFightStep(dt);

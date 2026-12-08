@@ -61,6 +61,7 @@ const G_NUMS = [
   'kills',
   'deaths',
   'infected',
+  'wet',
   'bossId',
   'bossSpawnT',
   'waveLeft',
