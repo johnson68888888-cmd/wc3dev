@@ -3,9 +3,11 @@
 import type { JSX } from 'preact';
 import { screenshot, screenshotName, toggleFullscreen } from '../capture.ts';
 import { G } from '../game-state.ts';
+import { hintsReset } from '../hints.ts';
 import { canvas, post } from '../render.ts';
 import { offerContinue, saveReplay, startGame } from '../session.ts';
 import { focusGame, setSpeed } from './actions.ts';
+import { cameraHelpLines, commandHelpLines } from './hotkeys.ts';
 import { SaveSlotList } from './save-slots.tsx';
 import { SettingsPane } from './settings.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
@@ -27,9 +29,9 @@ function closeGameMenu(resume: boolean): void {
   if (resume) setSpeed(resumeSpeed);
   focusGame();
 }
-/** Esc inside: the settings and slot pages go back to the main page, the main page closes the menu. */
+/** Esc inside: the settings, slot and help pages go back to the main page, the main page closes the menu. */
 export function escGameMenu(): void {
-  if (gameMenu.value === 'settings' || gameMenu.value === 'slots') {
+  if (gameMenu.value === 'settings' || gameMenu.value === 'slots' || gameMenu.value === 'help') {
     stopKeyWait();
     gameMenu.value = 'main';
   } else closeGameMenu(true);
@@ -77,6 +79,9 @@ function MainPage(): JSX.Element {
       <button type="button" class="bev wide" data-act="settings" onClick={() => (gameMenu.value = 'settings')}>
         设置
       </button>
+      <button type="button" class="bev wide" data-act="help" onClick={() => (gameMenu.value = 'help')}>
+        操作说明
+      </button>
       <button type="button" class="bev wide" data-act="restart" onClick={restart}>
         重新开始
       </button>
@@ -93,6 +98,34 @@ function SettingsPage(): JSX.Element {
       <div class="prefs">
         <SettingsPane />
       </div>
+      <button type="button" class="bev wide" data-act="back" onClick={() => escGameMenu()}>
+        返回
+      </button>
+    </>
+  );
+}
+
+function HelpPage(): JSX.Element {
+  return (
+    <>
+      <h1>操作说明</h1>
+      <div class="prefs">
+        <h2>镜头</h2>
+        <ul>
+          {cameraHelpLines().map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+        <h2>指令</h2>
+        <ul>
+          {commandHelpLines().map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      </div>
+      <button type="button" class="bev" data-act="reset-hints" onClick={hintsReset}>
+        重置提示
+      </button>
       <button type="button" class="bev wide" data-act="back" onClick={() => escGameMenu()}>
         返回
       </button>
@@ -117,7 +150,15 @@ export function GameMenu(): JSX.Element {
   return (
     <dialog id="game-menu" class="ov" open={page !== ''}>
       <div class="sheet frame">
-        {page === 'settings' ? <SettingsPage /> : page === 'slots' ? <SlotsPage /> : <MainPage />}
+        {page === 'settings' ? (
+          <SettingsPage />
+        ) : page === 'slots' ? (
+          <SlotsPage />
+        ) : page === 'help' ? (
+          <HelpPage />
+        ) : (
+          <MainPage />
+        )}
       </div>
     </dialog>
   );

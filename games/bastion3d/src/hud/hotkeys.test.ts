@@ -4,7 +4,18 @@ import { expect, test } from 'vitest';
 import { BDEF, BUILD_ORDER } from '../data/buildings.ts';
 import { HERO } from '../data/hero.ts';
 import { BINDINGS } from '../keymap.ts';
-import { buildKey, cameraHelp, commandHelp, groupKey, hotkey, itemKey, ORDER_KEYS, trainKey } from './hotkeys.ts';
+import {
+  buildKey,
+  cameraHelp,
+  cameraHelpLines,
+  commandHelp,
+  commandHelpLines,
+  groupKey,
+  hotkey,
+  itemKey,
+  ORDER_KEYS,
+  trainKey,
+} from './hotkeys.ts';
 
 test('every carried item slot has a key cap', () => {
   expect(BINDINGS.item).toHaveLength(HERO.slots);
@@ -51,4 +62,10 @@ test('UI text names keys through the action map, never as literals like （P）'
   const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /(?<!\.test)\.tsx?$/.test(f));
   const hits = files.filter((f) => /（[A-Z0-9]( |）)/.test(readFileSync(new URL(f, src), 'utf8')));
   expect(hits).toEqual([]);
+});
+
+test('help line lists join into the help strings, no empty line', () => {
+  expect(cameraHelpLines().join(' · ')).toBe(cameraHelp());
+  expect(commandHelpLines().join(' · ')).toBe(commandHelp());
+  for (const l of [...cameraHelpLines(), ...commandHelpLines()]) expect(l).not.toBe('');
 });

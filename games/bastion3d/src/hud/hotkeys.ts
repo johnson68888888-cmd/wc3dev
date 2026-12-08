@@ -60,28 +60,28 @@ const list = (keys: readonly (readonly [keyof typeof BINDINGS, string])[]): stri
 /** The pan keys, as '↑←↓→'. */
 const pan = (): string => (['camUp', 'camLeft', 'camDown', 'camRight'] as const).map((a) => hotkey(a)).join('');
 /** Menu key help for the camera: pan, zoom, rotate, home, focus on the selected soldiers. */
-export const cameraHelp = (): string =>
-  [
-    `${pan()} / 屏幕边缘 平移`,
-    '滚轮缩放',
-    `${hotkey('camRotLeft')}/${hotkey('camRotRight')} 旋转`,
-    `${hotkey('home')} 跳到最近警报（无则回指挥中心）`,
-    `${hotkey('focusSelection')} 镜头对准选中的单位（Shift+${hotkey('focusSelection')} 或连按两下：持续跟随，手动平移结束）`,
-    `${keyLabel(BINDINGS, 'camRecall', 0)}–${keyLabel(BINDINGS, 'camRecall', 3)} 镜头书签（Shift+ 存储）`,
-  ].join(' · ');
+export const cameraHelpLines = (): string[] => [
+  `${pan()} / 屏幕边缘 平移`,
+  '滚轮缩放',
+  `${hotkey('camRotLeft')}/${hotkey('camRotRight')} 旋转`,
+  `${hotkey('home')} 跳到最近警报（无则回指挥中心）`,
+  `${hotkey('focusSelection')} 镜头对准选中的单位（Shift+${hotkey('focusSelection')} 或连按两下：持续跟随，手动平移结束）`,
+  `${keyLabel(BINDINGS, 'camRecall', 0)}–${keyLabel(BINDINGS, 'camRecall', 3)} 镜头书签（Shift+ 存储）`,
+];
+export const cameraHelp = (): string => cameraHelpLines().join(' · ');
 
 /** Menu key help for commands: build, cancel, groups, repair … load. */
-export const commandHelp = (): string =>
-  [
-    `${buildHelp()} · 右键 / ${hotkey('cancel')} 取消`,
-    groupHelp,
-    `士兵：${list(ORDER_KEYS)} · ${hotkey('subgroup')} 切换子组（多种单位时，指令卡 / 技能键跟随高亮的一类，命令仍给全体；Ctrl+点击 只选一类）`,
-    `${hotkey('selectHero')} 选中英雄（连按两下 镜头跳过去）`,
-    `${hotkey('selectArmy')} / ${keyLabel(BINDINGS, 'selectArmy', 1)} 全部士兵 · ${hotkey('selectIdle')} 下一个闲置士兵`,
-    list(COMMANDS),
-    `兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
-    `英雄：${heroKindDef()
-      .skills.map((k, i) => `${skillHotkey(i)} ${SKILL[k].name}`)
-      .join(' ')}（Shift+ 或右键按钮：自动施放）· ${hotkey('learnMenu')} 学习技能 / 天赋`,
-    list(GAME_KEYS),
-  ].join(' · ');
+export const commandHelpLines = (): string[] => [
+  `${buildHelp()} · 右键 / ${hotkey('cancel')} 取消`,
+  groupHelp,
+  `士兵：${list(ORDER_KEYS)} · ${hotkey('subgroup')} 切换子组（多种单位时，指令卡 / 技能键跟随高亮的一类，命令仍给全体；Ctrl+点击 只选一类）`,
+  `${hotkey('selectHero')} 选中英雄（连按两下 镜头跳过去）`,
+  `${hotkey('selectArmy')} / ${keyLabel(BINDINGS, 'selectArmy', 1)} 全部士兵 · ${hotkey('selectIdle')} 下一个闲置士兵`,
+  list(COMMANDS),
+  `兵营：${BDEF.barracks.trains.map((k, i) => `${trainKey(i)} ${UDEF[k].name}`).join(' ')}`,
+  `英雄：${heroKindDef()
+    .skills.map((k, i) => `${skillHotkey(i)} ${SKILL[k].name}`)
+    .join(' ')}（Shift+ 或右键按钮：自动施放）· ${hotkey('learnMenu')} 学习技能 / 天赋`,
+  list(GAME_KEYS),
+];
+export const commandHelp = (): string => commandHelpLines().join(' · ');
