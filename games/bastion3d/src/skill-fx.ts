@@ -1,4 +1,5 @@
 // Hero skill effects: the pierce bolt and its trail, fire rain (meteors, impacts, burning ground, flames), dawn burst.
+import { hypot } from '@wc3dev/core';
 import { FxInstances, type FxShot, jet } from '@wc3dev/render';
 import { camShake, inView } from './camera.ts';
 import { DAWN_FX, FLARE_FX, PIERCE_FX } from './data/skill-fx.ts';
@@ -40,7 +41,7 @@ let nextBolt = 0;
 /** The pierce bolt from the hero at (hx, hz) to the line's end (x, z). */
 export function fxPierce(hx: number, hz: number, x: number, z: number): void {
   const P = PIERCE_FX;
-  const len = Math.hypot(x - hx, z - hz) || 1;
+  const len = hypot(x - hx, z - hz) || 1;
   const y = groundY(hx, hz) + P.y;
   const dy = groundY(x, z) + P.y - y;
   bolts.fire({
@@ -52,7 +53,7 @@ export function fxPierce(hx: number, hz: number, x: number, z: number): void {
     dz: z - hz,
     sx: P.w,
     sy: P.w,
-    sz: Math.hypot(len, dy),
+    sz: hypot(len, dy),
     life: P.flight + P.fade,
   });
   const b = flying[nextBolt];
@@ -109,7 +110,7 @@ function meteor(x: number, z: number, r: number): void {
   // falling direction: down, slanted by `slant` along a shared wind direction ± a little
   const sx = M.slant * Math.cos(0.7 + w);
   const sz = M.slant * Math.sin(0.7 + w);
-  const n = Math.hypot(sx, 1, sz);
+  const n = Math.sqrt(sx * sx + 1 + sz * sz);
   const life = (h * n) / M.speed;
   const s = drop;
   s.vx = s.dx = (sx / n) * M.speed;

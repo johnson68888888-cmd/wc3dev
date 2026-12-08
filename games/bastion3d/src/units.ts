@@ -1,6 +1,6 @@
 // Soldier store: spawning, damage, path to the order point. No three / DOM.
 
-import { TAU } from '@wc3dev/core';
+import { hypot, TAU } from '@wc3dev/core';
 import { newOrder, type UnitOrder } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { BLD } from './buildings.ts';
@@ -143,7 +143,7 @@ export const armorTake = (d: Pick<UnitDef, 'armor'>): number => 1 / (1 + (d.armo
 /** Soldier s stands within the wall guards' reach of the hero while their third piece holds (G.hero.guard). */
 export function guarded(s: Soldier): boolean {
   const h = G.hero;
-  return h.guard && Math.hypot(s.x - h.x, s.z - h.z) <= SETS.wall.armorR;
+  return h.guard && hypot(s.x - h.x, s.z - h.z) <= SETS.wall.armorR;
 }
 
 /** Damages soldier s by an atk hit of dmg, scaled by its armor type and cut by its armor. */

@@ -47,12 +47,12 @@ export function aimMatrix(
   dz: number,
   s = 1,
 ): void {
-  const l = Math.hypot(dx, dy, dz);
+  const l = Math.sqrt(dx * dx + dy * dy + dz * dz);
   const zx = l > 0 ? dx / l : 0;
   const zy = l > 0 ? dy / l : 0;
   const zz = l > 0 ? dz / l : 1;
   // x = up × z, y = z × x
-  const xl = Math.hypot(zz, zx);
+  const xl = Math.sqrt(zz * zz + zx * zx);
   const xx = xl > 1e-6 ? zz / xl : 1;
   const xz = xl > 1e-6 ? -zx / xl : 0;
   out[o] = xx * s;
