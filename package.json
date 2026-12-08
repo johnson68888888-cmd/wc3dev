@@ -10,7 +10,7 @@
     "dev": "npm run dev -w @wc3dev/bastion3d",
     "build": "npm run build --workspaces --if-present",
     "check": "node scripts/check.ts",
-    "fix": "biome check --write .",
+    "fix": "biome check --write . && node scripts/wrap-long.ts",
     "test": "vitest run",
     "bench": "vitest bench --run --config vitest.bench.config.ts --reporter=verbose",
     "e2e": "playwright test",

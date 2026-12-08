@@ -22,7 +22,7 @@ npm install
 npm run dev      # bastion3d 开发服务器（热更新），打开终端里显示的地址
 npm run build    # 每个游戏输出 dist/<游戏>.html 单文件
 npm run check    # Biome + TypeScript + knip + Vitest 并行；全部通过只输出一行
-npm run fix      # Biome 自动修复和格式化
+npm run fix      # Biome 自动修复和格式化,并把超 120 字的注释和 Markdown 折行
 npm run test     # 只跑 Vitest（可加文件名）
 npm run e2e      # Playwright 冒烟测试（先 build）
 npm run bench    # 模拟性能基准（Node）
