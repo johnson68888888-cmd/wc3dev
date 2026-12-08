@@ -59,6 +59,10 @@ export function camPan(dx: number, dz: number): void {
 export function camZoomTo(dist: number): void {
   CAM.tdist = clamp(dist, CAMERA.minDist, CAMERA.maxDist);
 }
+/** Wheel zoom by `delta` (wheel units, 100 = one notch), scaled by the 镜头速度 pref. */
+export function camWheel(delta: number): void {
+  camZoomTo(CAM.tdist * CAMERA.wheel ** ((delta / 100) * PREFS.camSpeed));
+}
 /** The pose a new game starts from. */
 export function camStart(): void {
   camFocus(CAMERA.startX, CAMERA.startZ);
@@ -95,7 +99,7 @@ export function camUpdate(dt: number, target: { x: number; z: number } | null): 
   const fz = PAN.z;
   if (input.held('camRotLeft')) CAM.tyaw += dt * CAMERA.rotKeys;
   if (input.held('camRotRight')) CAM.tyaw -= dt * CAMERA.rotKeys;
-  const sp = CAM.dist * CAMERA.pan * dt;
+  const sp = CAM.dist * CAMERA.pan * PREFS.camSpeed * dt;
   const sy = Math.sin(CAM.yaw);
   const cy = Math.cos(CAM.yaw);
   // screen-up on the ground is -(sin yaw, cos yaw); screen-right is (cos yaw, -sin yaw)

@@ -4,6 +4,7 @@ import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { costText } from '../cost-text.ts';
 import { HUD } from '../data/view.ts';
+import { PREFS } from '../prefs.ts';
 import { Icon } from './icons/icon.tsx';
 import { type ItemTip, type RichTip, type TipState, tip } from './state.ts';
 import { placeAtBox, placeAtPoint, type Size, type TipPos } from './tooltip-place.ts';
@@ -81,9 +82,10 @@ export function tipHandlers(get: () => TipContent): TipHandlers {
   };
 }
 
+/** `p` is in viewport px; #hud's zoom (界面缩放) scales the tip's own insets, so divide by it. */
 function put(el: HTMLElement, p: TipPos): void {
-  el.style.left = `${p.x}px`;
-  el.style.top = `${p.y}px`;
+  el.style.left = `${p.x / PREFS.uiScale}px`;
+  el.style.top = `${p.y / PREFS.uiScale}px`;
 }
 
 function measureView(): Size {
@@ -156,8 +158,9 @@ export function Tooltip(): JSX.Element {
     const el = ref.current;
     box.el = el;
     if (!el || !t) return;
-    box.w = el.offsetWidth;
-    box.h = el.offsetHeight;
+    const r = el.getBoundingClientRect();
+    box.w = r.width;
+    box.h = r.height;
     if (t.anchor) put(el, placeAtBox(t.anchor, box, measureView(), HUD.tipGap, at));
     else if (!Number.isNaN(box.x)) {
       // re-place at the last pointer position with the new size

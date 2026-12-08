@@ -266,6 +266,7 @@ body:not(.touch) .keys-touch {
   }
 }
 #box {
+  zoom: calc(1 / var(--ui-scale));
   position: fixed;
   z-index: 3;
   border: 1px solid var(--wood);

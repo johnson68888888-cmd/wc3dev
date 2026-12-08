@@ -2,7 +2,19 @@
 import { HINTS } from './data/hints.ts';
 import type { MapSpec } from './data/map.ts';
 import { QUALITY } from './data/quality.ts';
-import { GAME_SPEEDS, GFX, type GfxKey, HP_BARS, type HpBarKey, KEY_SLOTS } from './data/settings.ts';
+import {
+  CAM_SPEEDS,
+  type CamSpeed,
+  GAME_SPEEDS,
+  GFX,
+  type GfxKey,
+  HP_BARS,
+  type HpBarKey,
+  KEY_SLOTS,
+  UI_SCALE_PHONE,
+  UI_SCALES,
+  type UiScale,
+} from './data/settings.ts';
 
 export interface Prefs {
   /** Floating combat text: white numbers for ordinary hits (and 闪避 on a dodge), big red ones for crits. */
@@ -15,6 +27,10 @@ export interface Prefs {
   /** Graphics preset (data/settings.ts GFX). */
   gfx: GfxKey;
   hpBars: HpBarKey;
+  /** HUD scale (data/settings.ts UI_SCALES), applied live by hud/settings.tsx applyUiScale. */
+  uiScale: UiScale;
+  /** Camera pan / wheel zoom sensitivity (data/settings.ts CAM_SPEEDS), read by camera.ts. */
+  camSpeed: CamSpeed;
   /** Lowest loot grade (data/quality.ts) whose drops get a light beam. */
   lootMin: number;
   volMaster: number;
@@ -39,6 +55,8 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   shake: true,
   gfx: 'auto',
   hpBars: 'hurt',
+  uiScale: globalThis.matchMedia?.(UI_SCALE_PHONE.query).matches ? UI_SCALE_PHONE.scale : 1,
+  camSpeed: 1,
   lootMin: 0,
   volMaster: 1,
   volFx: 1,
@@ -58,7 +76,7 @@ const SLOT_IDS = new Set(KEY_SLOTS.map(slotId));
 
 const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
 const oneOf =
-  <T extends string>(rows: readonly { key: T }[]) =>
+  <T extends string | number>(rows: readonly { key: T }[]) =>
   (v: unknown): v is T =>
     rows.some((r) => r.key === v);
 const intIn =
@@ -89,6 +107,8 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   shake: isBool,
   gfx: oneOf(GFX),
   hpBars: oneOf(HP_BARS),
+  uiScale: oneOf(UI_SCALES),
+  camSpeed: oneOf(CAM_SPEEDS),
   lootMin: intIn(0, QUALITY.length - 1),
   volMaster: isUnit,
   volFx: isUnit,

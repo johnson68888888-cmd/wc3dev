@@ -1,4 +1,4 @@
-// Settings menu choices: graphics presets, health bar modes, volume buses, rebindable key slots.
+// Settings menu choices: graphics presets, health bar modes, HUD scales, camera speeds, volume buses, key slots.
 import type { SfxBus } from '@wc3dev/sfx';
 import { BINDING_DEFAULTS } from './bindings.ts';
 import { HERO_KINDS, HEROES } from './hero.ts';
@@ -23,6 +23,31 @@ export const HP_BARS = [
   { key: 'hero', name: '只显示英雄' },
 ] as const satisfies readonly { key: string; name: string }[];
 export type HpBarKey = (typeof HP_BARS)[number]['key'];
+
+/** HUD scale (CSS `zoom` on #hud via `--ui-scale`); phone-sized touch screens (`UI_SCALE_PHONE.query`) start at
+ *  `UI_SCALE_PHONE.scale` for bigger touch targets, others at 1. */
+export const UI_SCALES = [
+  { key: 0.8, name: '80%' },
+  { key: 1, name: '100%' },
+  { key: 1.25, name: '125%' },
+  { key: 1.5, name: '150%' },
+] as const satisfies readonly { key: number; name: string }[];
+export type UiScale = (typeof UI_SCALES)[number]['key'];
+export const UI_SCALE_PHONE = {
+  query: '(pointer: coarse) and (max-width: 900px), (pointer: coarse) and (max-height: 500px)',
+  scale: 1.25,
+} as const satisfies { query: string; scale: UiScale };
+
+/** Camera sensitivity: multiplies key / edge pan speed and the wheel zoom step (data/view.ts CAMERA.pan, .wheel);
+ *  touch drag and pinch follow the fingers and are not scaled. */
+export const CAM_SPEEDS = [
+  { key: 0.5, name: '0.5×' },
+  { key: 0.75, name: '0.75×' },
+  { key: 1, name: '1×' },
+  { key: 1.5, name: '1.5×' },
+  { key: 2, name: '2×' },
+] as const satisfies readonly { key: number; name: string }[];
+export type CamSpeed = (typeof CAM_SPEEDS)[number]['key'];
 
 /** Game speeds the player picks (sim steps per real step interval; the sim itself is unchanged), and the cap on
  *  steps run in one frame: a slow device at 3× falls behind in game time instead of spiralling. */
