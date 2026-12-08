@@ -11,6 +11,7 @@ import { CELL, cellX, cellZ, gBlock, gFire, N, NN, TREE_FELLS, trees } from './g
 import { loadGame, saveGame } from './save.ts';
 import { stateHash } from './state-hash.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
+import { windAt } from './wind-sim.ts';
 
 type Weather = keyof typeof WEATHER_SIM;
 
@@ -153,15 +154,15 @@ test('every map size has a cell count divisible by 4 (fire scan reads gFire as 3
   for (const n of Object.values(MAP_SIZES)) expect((n * n) % 4).toBe(0);
 });
 
-/** Outcomes of the plain per-cell scan (before the word skip), same seed. */
+/** Outcomes of the scan with the word skip and the sim wind, same seed (first pinned on the plain per-cell scan). */
 const GOLD = [
   '0/0/7/7/f0b4bebc',
-  '18/1/2057615554/18558/8460903e',
-  '18/0/1420554590/7/02020704',
+  '18/1/2418413316/18558/23f8eefe',
+  '15/0/3222238715/7/bc2caf13',
   '9/0/3871380541/7/4269ae8a',
 ];
 
-test('burning cells at word edges, row ends and the last cells spread and fell as the plain scan did', () => {
+test('burning cells at word edges, row ends and the last cells spread and fell as pinned', () => {
   const mid = (N >> 1) * N + (N >> 1);
   const cases: [string, number[]][] = [
     ['empty', []],
@@ -170,4 +171,36 @@ test('burning cells at word edges, row ends and the last cells spread and fell a
     ['first and last cells', [0, 1, NN - 2, NN - 1]],
   ];
   for (const [i, [name, cells]] of cases.entries()) expect(`${name}:${edgeScenario(cells)}`).toBe(`${name}:${GOLD[i]}`);
+});
+
+/** Burning ground cells 4 apart, each ringed by trees (cell offset -1 / 0 / +1 from `n % 4` = 1 / 2 / 3). */
+function ringedBurners(): void {
+  for (let z = 2; z < N - 1; z += 4) {
+    for (let x = 2; x < N - 1; x += 4) {
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) gBlock[(z + dz) * N + x + dx] = CELL.tree;
+      gBlock[z * N + x] = CELL.free;
+      gFire[z * N + x] = 255;
+    }
+  }
+}
+const ringOffset = (n: number): number => (n % 4) - 2;
+
+test('the wind pushes the fire: trees downwind of a burning cell light more often than upwind ones', () => {
+  freshGame(true);
+  let t0 = 0;
+  while (windAt(t0).amp < 0.8) t0 += 0.25;
+  G.time = t0;
+  ringedBurners();
+  const r = burnFor(0.25);
+  const w = windAt(G.time);
+  let down = 0;
+  let up = 0;
+  for (const c of r.ignited) {
+    const along = ringOffset(c % N) * Math.cos(w.dir) + ringOffset(Math.floor(c / N)) * Math.sin(w.dir);
+    if (along > 0) down++;
+    else up++;
+  }
+  expect(w.amp).toBeGreaterThan(0.7);
+  expect(r.ignited.length).toBeGreaterThan(100);
+  expect(down).toBeGreaterThan(up * (1 + FIRE.wind * w.amp * 0.5));
 });

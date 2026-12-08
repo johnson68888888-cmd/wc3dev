@@ -8,7 +8,25 @@ export const FIRE = {
   spread: 0.05,
   burn: 6,
   ground: 1,
+  wind: 0.8,
 } as const satisfies Record<string, number>;
+
+/** Sim wind (wind-sim.ts), a pure function of map seed, weather and time. Direction = seeded start + two slow sines
+ *  (`period` s, `swing` rad); strength = per-weather `base` + `gust` × two sines of `gustPeriod` s, clamped to 0..1.
+ *  Fire spread odds toward a neighbour × (1 + FIRE.wind × strength × cos(angle to the wind)). */
+export const WIND_SIM = {
+  turn: [
+    { period: 410, swing: 1.6 },
+    { period: 130, swing: 0.5 },
+  ],
+  gustPeriod: [47, 13],
+  weather: {
+    clear: { base: 0.5, gust: 0.45 },
+    rain: { base: 0.15, gust: 0.1 },
+    snow: { base: 0.3, gust: 0.2 },
+    fog: { base: 0.1, gust: 0.1 },
+  },
+} as const;
 
 /** Flames on burning trees (tree-fire-view.ts): `size` flame scale, `y` m above the ground. */
 export const FIRE_VIEW = { size: 1.4, y: 0.6 } as const satisfies Record<string, number>;

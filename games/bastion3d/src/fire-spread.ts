@@ -7,12 +7,16 @@ import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { CELL, cellX, cellZ, fellTree, gBlock, gFire, N, NN } from './grid.ts';
 import { SR } from './sim-rng.ts';
+import { windAt } from './wind-sim.ts';
 
 const { tree: TREE, free: FREE } = CELL;
 /** Neighbour offsets (dx, dz) of a cell, 8 of them. */
 const NB = [-1, -1, 0, -1, 1, -1, -1, 0, 1, 0, -1, 1, 0, 1, 1, 1] as const;
 /** Fire ticks a lit ground cell (flare patch, burning building) keeps burning after it was last lit. */
 export const GROUND_TICKS = Math.max(1, Math.round(FIRE.ground / FIRE.tick));
+
+/** Per neighbour of NB: odds × for the wind of this tick (downwind > 1, upwind < 1, never below 0). */
+const windMul = new Float64Array(NB.length / 2).fill(1);
 
 /** Cells lit this tick (they start spreading next tick) and trees burnt out this tick; grown to the map once. */
 let fresh = new Uint8Array(0);
@@ -67,6 +71,17 @@ function ignite(c: number, ticks: number, n: number): number {
   return n + 1;
 }
 
+/** Sets windMul from the sim wind at the current time. */
+function setWind(): void {
+  const w = windAt(G.time);
+  const wx = Math.cos(w.dir);
+  const wz = Math.sin(w.dir);
+  for (let k = 0; k < NB.length; k += 2) {
+    const cos = (NB[k] * wx + NB[k + 1] * wz) / Math.hypot(NB[k], NB[k + 1]);
+    windMul[k >> 1] = Math.max(0, 1 + FIRE.wind * w.amp * cos);
+  }
+}
+
 /** Burning cell c tries each standing, not yet burning tree among its 8 neighbours; returns the new lit count. */
 function spreadFrom(c: number, odds: number, ticks: number, n: number): number {
   const x = c % N;
@@ -77,7 +92,7 @@ function spreadFrom(c: number, odds: number, ticks: number, n: number): number {
     const nz = z + NB[k + 1];
     if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
     const nc = nz * N + nx;
-    if (gBlock[nc] === TREE && gFire[nc] === 0 && SR.fire() < odds) lit1 = ignite(nc, ticks, lit1);
+    if (gBlock[nc] === TREE && gFire[nc] === 0 && SR.fire() < odds * windMul[k >> 1]) lit1 = ignite(nc, ticks, lit1);
   }
   return lit1;
 }
@@ -111,6 +126,7 @@ function fireTick(): void {
     out = new Int32Array(NN);
   }
   seedGround();
+  setWind();
   const W = WEATHER_SIM[G.map.weather];
   const odds = FIRE.spread * FIRE.tick * W.fireSpread;
   const ticks = burnTicks();
