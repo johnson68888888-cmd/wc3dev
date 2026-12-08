@@ -149,8 +149,19 @@
   gap: 4px;
 }
 #groups button {
-  padding: 3px 8px;
+  position: relative;
+  padding: 3px 8px 6px;
   font: 12px var(--f-mono);
+}
+#groups .ghp {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--hp-high);
+  &.low {
+    background: var(--hp-low);
+  }
 }
 #groups b {
   margin-right: 4px;

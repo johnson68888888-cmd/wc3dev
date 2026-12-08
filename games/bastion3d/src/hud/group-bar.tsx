@@ -2,6 +2,7 @@
 import type { JSX } from 'preact';
 import { groups, type Selection } from '../selection.ts';
 import { focusGame, recallGroup } from './actions.ts';
+import { groupHp } from './group-hp.ts';
 import { groupKey } from './hotkeys.ts';
 import { tick } from './state.ts';
 
@@ -10,6 +11,11 @@ function label(g: Selection): string {
   const [b] = g.bs;
   if (!b) return `×${g.units.size}`;
   return g.bs.size > 1 ? `${b.def.name}×${g.bs.size}` : b.def.name;
+}
+
+function HpBar({ g }: { g: Selection }): JSX.Element {
+  const { frac, low } = groupHp(g);
+  return <i class={low ? 'ghp low' : 'ghp'} style={{ width: `${Math.round(frac * 100)}%` }} />;
 }
 
 export function GroupBar(): JSX.Element {
@@ -30,6 +36,7 @@ export function GroupBar(): JSX.Element {
           >
             <b>{groupKey(n)}</b>
             {label(g)}
+            <HpBar g={g} />
           </button>
         ) : null,
       )}
