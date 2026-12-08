@@ -52,6 +52,7 @@ function strikeRod(b: Building): void {
     b.hitT = G.time;
     EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);
   }
+  EV.emit(E.lightning, b.x, 0, b.z);
   lightRing(b);
 }
 
@@ -68,7 +69,9 @@ function strikeTree(): void {
       best = c;
     }
   }
-  if (best >= 0) lightTree(best, burnTicks());
+  if (best < 0) return;
+  EV.emit(E.lightning, cellX(best), 0, cellZ(best));
+  lightTree(best, burnTicks());
 }
 
 /** Per step: each time the clock crosses a multiple of LIGHTNING.period (rain only), maybe strike a rod or a tree. */

@@ -56,6 +56,7 @@ import {
   waveStartMsg,
   waveWarnMsg,
 } from './present-logic.ts';
+import { PLAY_ON } from './present-play.ts';
 import { RANK_ON } from './present-rank.ts';
 import { runScore } from './run-stats.ts';
 import { setPieces } from './sets.ts';
@@ -72,7 +73,7 @@ let wallDust = 0;
 
 /** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
 const ON: OnEvent[] = [];
-for (const [k, fn] of [...GEAR_ON, ...RANK_ON]) ON[k] = fn;
+for (const [k, fn] of [...GEAR_ON, ...PLAY_ON, ...RANK_ON]) ON[k] = fn;
 ON[E.zombieWake] = (x, _y, z) => R() < EVENT_PICK.groan && groanAt(x, z);
 ON[E.zombieHit] = (x, y, z, v, type) => {
   play(hitFx(v, type, false), x, y, z);
@@ -229,8 +230,6 @@ ON[E.bossSpawn] = () => {
   bossShown.value = true;
   msg('尸王出现了！', 'warn');
 };
-ON[E.bossImpact] = (x, _y, z) => play(EVENT_FX.bossImpact, x, 0, z);
-ON[E.bossRoar] = () => play(EVENT_FX.bossRoar, 0, 0, 0);
 ON[E.bossDie] = () => {
   bossShown.value = false;
   Snd.roar();

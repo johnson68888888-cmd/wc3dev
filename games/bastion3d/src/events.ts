@@ -118,6 +118,8 @@ export const E = {
   noiseWake: 58,
   /** x, z = the soldier, v = its new rank (1-based, data/units.ts RANKS), id = its soldier id */
   promoted: 59,
+  /** x, z = the struck tree's cell centre or the rod building's centre: lightning hit (lightning-strike.ts) */
+  lightning: 60,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */
