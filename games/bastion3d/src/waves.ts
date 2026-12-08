@@ -232,8 +232,10 @@ function pickSides(n: number): number[] {
 /** Spawns queued wave zombies whose time has come, then the boss when due; while the horde store is full they wait
  * (a dropped boss would make the game unwinnable: 噩梦 waves add up to more than MAXZ). */
 export function spawnFromQueue(): void {
-  while (G.spawnQ.length && G.spawnQ[0].t <= G.time && Z.n < MAXZ) {
-    const q = G.spawnQ.shift() as (typeof G.spawnQ)[number];
+  const queue = G.spawnQ;
+  let used = 0;
+  while (used < queue.length && queue[used].t <= G.time && Z.n < MAXZ) {
+    const q = queue[used++];
     const cells = G.sideCells[q.side];
     if (!cells.length) continue;
     const c = cells[Math.floor(SR.waves() * cells.length)];
@@ -244,6 +246,11 @@ export function spawnFromQueue(): void {
     if (q.elite) makeElite(i, q.elite);
     else if (shadeRoll(q.type, q.wave, Z.id[i])) Z.rank[i] = ZRANK.shade;
   }
+  if (used) queue.splice(0, used);
+  spawnBoss();
+}
+
+function spawnBoss(): void {
   if (!G.bossSpawnT || G.time < G.bossSpawnT || G.bossId >= 0 || Z.n >= MAXZ) return;
   let cells = G.sideCells[G.bossSide];
   for (let k = 1; !cells?.length && k < 4; k++) cells = G.sideCells[(G.bossSide + k) % 4];
