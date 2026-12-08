@@ -2,6 +2,9 @@
 
 全部画面由代码生成：没有贴图文件，也没有外部模型。
 
+> **新接手开发先读**：[`docs/HANDOFF.md`](docs/HANDOFF.md)（交接：架构、各系统、已知问题、未完成设计）和
+> [`CONTRIBUTING.md`](CONTRIBUTING.md)（分支 / PR 流程、CI、平衡验证、代码约定）。
+
 开发规则见 [`CLAUDE.md`](CLAUDE.md)，当前进度见 [`docs/STATUS.md`](docs/STATUS.md)，文件索引见 [`docs/CODEMAP.md`](docs/CODEMAP.md)。
 
 | 目录 | 内容 |

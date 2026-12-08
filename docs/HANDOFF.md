@@ -1,0 +1,126 @@
+# 交接文档（2026-12-08）
+
+给接手主导开发的同学：先读本文和 [`CONTRIBUTING.md`](../CONTRIBUTING.md)，再按需读下面链接的细则。
+本文是「地图」，细节以代码、`docs/STATUS.md`（英文，当前状态）和 `games/bastion3d/DESIGN.md`（中文，玩法和数值）为准。
+
+## 0. 分工
+
+- **主导开发**：新同学。决定做什么功能、怎么做。
+- **代码质量和性能审计**：Claude 会话。读 main 上的新代码，发现问题以 PR 形式提交修复（性能、死代码、规则违例、
+  测试缺口）。审计 PR 也走同一套 CI，CI 通过即合并；如果和你正在做的分支冲突，以你的分支为准，审计方负责 rebase。
+- 截至本文，所有功能线程都已收尾（最后合并的是 PR 58 士兵受击后仰），没有进行中的分支和未合并的 PR。
+
+## 1. 项目是什么
+
+- 浏览器 3D 游戏合集（单仓库，npm workspaces）。主力是 `games/bastion3d`：**尸潮孤城 3D**，魔兽争霸 3 风格的
+  殖民地生存 + 尸潮塔防，3000 只僵尸同屏。另有 `games/boss`（尸王模型展示）和 `games/_template`（新游戏模板）。
+- **全部程序生成**：没有贴图文件、没有外部模型、没有音频文件。模型由代码拼装，贴图在启动时 GPU 烘焙，
+  音乐和音效由 Web Audio 实时合成。
+- 只支持最新版桌面 / 移动浏览器，渲染用 three 0.187 **WebGPURenderer + TSL**（不写 GLSL）；没有 WebGPU 的
+  浏览器显示「需要最新版浏览器」，`#webgl` 用 WebGL 2 后端（云端测试都走它）。
+- 发布：main 上的提交由 `pages.yml` 构建 `dist/` 并发布到 GitHub Pages，`dist/` 不进仓库。
+
+## 2. 架构（一页版）
+
+细则：`docs/rules/architecture.md`（模拟、命令、存档、Worker）、`docs/rules/performance.md`（预算、热路径）。
+
+```
+输入 / UI / AI / 测试 ──命令 command()──▶ 模拟 sim（固定 20 Hz，纯 TS，无 DOM / three）
+                                           │ 状态 G.* + 每步事件队列
+                                           ▼
+                           表现层 present.ts ──▶ 特效 / 音效 / 飘字 / 横幅 / 视图插值绘制
+```
+
+- **命令是唯一改状态的方式**（`commands.ts`，每种命令一处 `validate` + `apply`），全部记录，
+  同种子 + 同命令 ⇒ 同 `stateHash()`。回放、存档、bug 复现、平衡脚本都靠它。
+- **模拟里禁止** `Math.random` / `Date.now` / 访问 DOM 或 three；随机数用 `sim-rng.ts` 里按子系统分开的种子流。
+  `tsconfig.sim.json` 和 `scripts/rules.test.ts` 会强制检查。
+- **事件驱动表现**：模拟只发事件，`present.ts` / `present-gear.ts` 把事件变成特效（配方表 `data/event-fx.ts`，
+  播放 `fx-play.ts`）、声音和 UI 提示。
+- **数据和逻辑分离**：所有数值在 `games/bastion3d/src/data/*.ts`；`design.test.ts` 等测试核对 DESIGN.md 里的
+  数字与数据表一致，所以改数值要同时改 DESIGN.md。
+- 大量实体用 `core` 的 packed / SoA 存储（僵尸 `zombies.ts`），实体之间只用 branded 整数 id（`ids.ts`）。
+- 共享包在 `packages/`（core、input、render、procgeo、kit、figure、brute、sfx、rts、devtools），
+  每个包的 README ≤ 40 行写导出 API；游戏只写规则、数据、内容。文件索引见 `docs/CODEMAP.md`。
+
+## 3. 各系统速查（bastion3d，路径相对 `games/bastion3d/src/`）
+
+| 系统 | 规则 / 模拟 | 数据 | 表现 / UI | 说明 |
+|---|---|---|---|---|
+| 地图生成 | `map-gen.ts` `wide-paths.ts` `relief.ts` `ramps.ts` | `data/map.ts` `data/terrain.ts` | `world.ts` `ground.ts` `water-view.ts` | 种子 + 大小 + 水域 + 地势；大厅预览在 `preview-worker.ts` 后台生成 |
+| 经济 / 建造 | `buildings.ts` `site.ts` `upgrade.ts` `repair.ts` | `data/buildings.ts` | `building-view.ts` `site-view.ts` `place.ts` | 选中指挥中心才出建造页；拖动成排建造；工地是绿色外壳逐渐显现 |
+| 商店 / 物品 | `hero.ts`（6 格背包） | `data/items.ts` | `hud/hero-card.ts` | 商店附近买卖；商店也是锻造、净化的地点 |
+| 士兵 / 指令 | `unit-step.ts` `train.ts` `projectiles.ts` | `data/units.ts` | `unit-view.ts` `order-marker.ts` | 魔兽式 M/A/S/H/P 指令（`packages/rts` 的 orders） |
+| 英雄 | `hero.ts`（等级、背包、`heroDef` 汇总属性） | `data/hero.ts` | `hero-view.ts` `hud/hero-panel.tsx` | 一个英雄「守夜人」，祭坛召唤，死亡可复活 |
+| 技能 / 天赋 | `hero-skills.ts` | `data/skills.ts` | `skill-fx.ts` `skill-mats.ts` `hud/skill-text.ts` | 穿刺箭 W、火雨 D、光环、本能、终极破晓 T；天赋 3/5/7/9 级二选一；只有冷却没有法力 |
+| 战斗属性 | `combat-stats.ts` | 各单位表 | `float-text.ts` | 护甲、暴击、闪避；伤害飘字可在设置里关 |
+| 僵尸 / 波次 | `zombie-step.ts` `waves.ts` `flow.ts` | `data/zombies.ts` `data/game.ts` | `zombie-view.ts` `crowd-*.ts` | 流场寻路；第 k 波血量 × (1 + 0.25(k−1))；第 9 波尸王 + 全图苏醒总攻 |
+| 营地 / 尸潮夜晚 | `camps.ts` `guard.ts` `night.ts` `rewards.ts` | `data/camps.ts` `data/night.ts` | `night-view.ts` `hud/wave-banner.tsx` | 中立营地守卫有拴绳；波前入夜，僵尸更强、视野变小；精英和腐化巨尸领队 |
+| 装备一期 | `loot.ts` `gear.ts` `pickup.ts` | `data/loot.ts` `data/quality.ts` `data/affixes.ts` | `loot-view.ts`（宝石 + 品质光柱） | 5 种品质、物品等级、随机词条、保底 |
+| 装备二期 | `legend.ts` `sets.ts` `forge.ts` `stones.ts` `curses.ts` `devour.ts` `quests.ts` `artifact.ts` | `data/legend.ts` `data/sets.ts` `data/forge.ts` `data/stones.ts` `data/curses.ts` `data/growth.ts` `data/quests.ts` `data/artifact.ts` | `present-gear.ts` | 传奇特效、套装、锻造、魂石、诅咒、成长（嗜血之刃 / 噬魂匣）、任务觉醒、神器晨星之弓 |
+| 局外传承 | `legacy.ts` `legacy-gear.ts` `tree.ts` `codex.ts` | `data/legacy.ts` `data/trials.ts` `data/codex.ts` | `hud/legacy-panel.tsx` `hud/trial-panel.tsx` `hud/codex-panel.tsx` | 碎片、3 格传家宝仓库、天赋树、试炼 1–10（每两级叠一条规则）、图鉴；存在单独的 IndexedDB 库 |
+| 存档 | `save.ts` | — | `hud/screens.tsx` | IndexedDB 存档位，切后台自动存；改存档结构要升 `SAVE_VERSION` |
+| 设置 | `prefs.ts` `keymap.ts`（只影响表现，不进存档） | `data/settings.ts` `data/bindings.ts` | `hud/settings.tsx` `hud/settings-keys.tsx` | 画质、血条、光柱过滤、镜头震动、飘字、四路音量、改键、鼠标锁定 |
+| 音乐 / 音效 | — | — | `music-view.ts` `sound.ts`，合成器在 `packages/sfx` | 白天舒缓、夜晚低沉、尸王战斗乐；鸟鸣 / 虫鸣环境声；全部实时合成 |
+| 界面 | — | — | `hud/*.tsx`，样式 `style/*.css`（调色板变量在 `style/base.css`） | Preact；锻铁风格顶栏 + 底部控制台（小地图 / 选中面板 / 4×3 指令卡） |
+
+### 模型、骨骼、动画
+
+- 人形用 `packages/figure`：11 个部件的层级骨骼（含肘、膝），GPU 上做前向运动学，实例化绘制（`Crowd`）。
+  士兵和僵尸的姿势在 `soldier-pose.ts` / `zombie-pose.ts` / `crowd-pose.ts`，姿势表在 `data/pose.ts`、
+  `data/zombie-pose.ts`；死亡倒地共用 `death-fall.ts`；`gait.test.ts` 检查走路时脚不打滑。
+- 英雄单独一套：`hero-model.ts`（几何）、`hero-gear.ts`（装备件）、`hero-mat.ts` + `hero-look.ts`（材质分区）、
+  `hero-pose.ts` + `data/hero-pose.ts`（施法动作，`pose.test.ts` 测）。披风是第 11 个骨骼部件。
+  施法动作只在表现层，由 `hero-view.ts` 计时，技能特效等到出手那一帧才播放。
+- 僵尸精英 / 首领有各自模型（`zombie-elite-models.ts`、`zombie-brute-models.ts`），共用材质，不新增管线。
+- 建筑用 `packages/kit` 部件拼装（`building-models.ts`、`tower-model.ts`、`wall-models.ts`、`altar-model.ts`）。
+- 11 个部件编号：躯干 0、头 1、上臂 L/R 2/3、大腿 L/R 4/5、武器 6（挂在右前臂下）、前臂 + 手 L/R 7/8、
+  小腿 + 靴 L/R 9/10、披风 11。枢轴 `FIG_PIV`，关节 `JOINT`。姿态全在 TSL 顶点着色器里算
+  （`crowdPosition(FIG_PIV, poseFn)`），逐实例数据 `CrowdAnim`：ph、mode、mt、vr、b0..b3。
+- 通道约定：士兵 b0 行走、b1 攻击、b2 后坐，b3 = 风格 id（弩 0、步枪 1、英雄 2）+ 受击 × 0.4（两个值打包在
+  一个通道，比较脆弱，新增风格或通道前先改编码）；僵尸 b0 是受击闪白。实例顶点缓冲已用 6 个，上限 8。
+- 姿态测试走 CPU：`packages/figure/src/fk.ts` 的 `evalPosePoint` / `zeroPose` 复刻 GPU 的 FK，用来断言握持、
+  落脚、倒地。**改了 `crowd-pose.ts` 必须同步改 `fk.ts`**。LOD 1、2 档跳过 `F.fine` 细节，三角形预算由
+  `pose.test.ts` 和 `crowd-variants.test.ts` 检查，阴影用 LOD 2 代理。
+- 调试：控制台 `__gallery()` 摆出全部模型，`__showcase` / `__zshow()` / `__heroCast` / `__view`（都在 `gallery.ts`），
+  `#units` 看阴影代理。规则测试只允许文件名带 gallery / fixture / selftest 的视图文件写模拟状态。
+- 只有英雄有会动的披风，士兵没有；胖子首领的砍刀绑在左前臂上，截图里不太清楚，未处理。
+
+### 特效与光照
+
+- 技能特效：`skill-fx.ts`，外观数值 `data/skill-fx.ts`，用 `packages/render` 的 `FxInstances`（叠加混合 + 实例池，
+  每个池一个 draw call）。**注意**：`positionNode` 在实例变换之后生效，形状变化要写在 CPU 侧的形状回调里，不能写进着色器。
+- WebGPU 每个着色阶段最多 16 张采样纹理；地面已用数组纹理压到 12 张。冒烟测试会检查，新加材质时留意。
+- 白天色调 `data/weather.ts`，夜晚 `night-view.ts`，天气（雨 / 雪 / 雾）`weather-view.ts`，雨天地面粗糙度有下限。
+- 其他：受击闪白、废墟冒烟火星（`data/event-fx.ts`）、移动指令标记、波次横幅、镜头震动（可关）。
+- 所有管线在开局前 `warmUp` 预编译，游戏中不允许再编译着色器（e2e 预算测试检查）。
+
+## 4. 平衡
+
+- `npm run playtest -- --seeds 1-8`：脚本玩家（`autoplay.ts`，建造计划 `data/autoplay.ts`）按四个难度整局对战，
+  输出每难度每波的统计表。4 核约 40 秒跑 32 局。
+- 当前结果（16 个种子）：简单 / 普通 / 困难全胜，噩梦 5/16。第 3、6 波（腐化巨尸领队）是中期难点。
+- 局限：脚本玩家不造墙、不打营地、不用装备和物品，结果偏保守（真人玩家更强）。
+- **改了波次、僵尸、塔、经济之后必须重跑**，并把新结果写进 `docs/STATUS.md` 的 Numbers 一节。
+
+## 5. 已知问题
+
+- 晨星之弓（神器）可以存进传承仓库，下一局带入就不用再合成。
+- 英雄学习页 12 格已用满，再加锻造类按钮要换位置或分页。
+- 传承记录的版本号仍是 1，新字段靠读取时合并默认值补上；结构再改大一点就该升版本。
+- 某一波的僵尸若在下一波开始后才刷出，会按新一波的血量倍数计算（影响很小）。
+- 「挤过树」机制会让卡住的胖尸短时间和树模型重叠。
+- `leak.spec.ts` 切换地图的超时偶发过一次，重跑通过。
+- 真实 GPU 上的性能还没测：云端只有软件渲染（SwiftShader），目前判断是 GPU 瓶颈、每帧 JS 只占几毫秒。
+  需要在真机上开 `#perf` 截图确认，并在真手机上调 `DETAIL` 画质档位。
+- 其余底层注意点（V8 隐藏类、热路径装箱、触屏测试的延时等）见 `docs/STATUS.md` 的 Known issues 一节。
+
+## 6. 设计稿里还没做的
+
+- **更多英雄**（目前只有守夜人）及其专属神器。
+- 局外解锁：新英雄、掉落池、建筑蓝图。
+- 大件掉落的慢动作 + 镜头拉近，以及设置里的关闭开关。
+- 图鉴的外观奖励（头像框、光柱颜色），现在只给碎片。
+- 觉醒装备的新外观和特效，现在只有横幅、改名和数值。
+- 与设计稿的差异：噬魂匣吞满后设计是玩家选一条词条锁定，现在自动锁最强的；试炼规则设计是每级一条，现在每两级一条。
+- 技术方向（`docs/STATUS.md` Next）：模拟搬进 Worker、僵尸群改 TSL compute，都等到单步超预算再做。
