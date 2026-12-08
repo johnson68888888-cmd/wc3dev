@@ -56,7 +56,16 @@ export const GESTURE_DEFAULTS: GestureOptions = {
 };
 
 export interface Recognizer {
-  down(id: number, device: Device, button: number, x: number, y: number, t: number, shift: boolean, alt?: boolean): void;
+  down(
+    id: number,
+    device: Device,
+    button: number,
+    x: number,
+    y: number,
+    t: number,
+    shift: boolean,
+    alt?: boolean,
+  ): void;
   move(id: number, x: number, y: number, shift: boolean, alt?: boolean): void;
   up(id: number, x: number, y: number, shift: boolean, alt?: boolean): void;
   /** Pointer lost (pointercancel, blur): end the gesture without a tap. */

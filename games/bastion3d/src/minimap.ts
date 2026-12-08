@@ -67,7 +67,7 @@ export function minimapInit(canvas: HTMLCanvasElement): void {
       toWorld(g);
       if (!pingPlace(at.x, at.z, G.time)) return;
       fxMarker(at.x, at.z);
-      Snd.ping();
+      Snd.alert();
       msg('你发出了信号', 'good', at);
     },
   });

@@ -70,7 +70,7 @@ export interface MapPing {
 
 /** Live player pings, oldest first (life > cooldown, so a few at most). */
 const pings: MapPing[] = [];
-let lastPing = -Infinity;
+let lastPing = Number.NEGATIVE_INFINITY;
 
 /** A player ping at (x, z) at time `now`: false (nothing placed) within PLAYER_PING.cooldown of the last one. */
 export function pingPlace(x: number, z: number, now: number): boolean {
@@ -88,5 +88,5 @@ export function pingList(now: number): readonly MapPing[] {
 
 export function pingsReset(): void {
   pings.length = 0;
-  lastPing = -Infinity;
+  lastPing = Number.NEGATIVE_INFINITY;
 }

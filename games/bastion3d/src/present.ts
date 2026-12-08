@@ -1,7 +1,6 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages. The sim never calls these itself.
 
 import { alertHit, alertsReset } from './alerts.ts';
-import { pingsReset } from './minimap-logic.ts';
 import { BLD } from './buildings.ts';
 import { inView } from './camera.ts';
 import { codexSeen } from './codex.ts';
@@ -33,6 +32,7 @@ import { bestRev, bossShown, endResult, endScore, msg, msgLogClear, SESSION } fr
 import { showBanner } from './hud/wave-banner.tsx';
 import { settleRun } from './legacy.ts';
 import { legendOn } from './legend.ts';
+import { pingsReset } from './minimap-logic.ts';
 import { eliteCount } from './night.ts';
 import { R } from './particles.ts';
 import { PREFS, recordBest } from './prefs.ts';

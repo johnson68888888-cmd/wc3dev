@@ -35,7 +35,17 @@ function ev(type: string, props: Record<string, unknown> = {}): Event {
   return e;
 }
 const mouse = (type: string, x: number, button = 0, buttons = 0, more: Record<string, unknown> = {}): Event =>
-  ev(type, { pointerType: 'mouse', pointerId: 1, clientX: x, clientY: 0, button, buttons, movementX: 3, movementY: 0, ...more });
+  ev(type, {
+    pointerType: 'mouse',
+    pointerId: 1,
+    clientX: x,
+    clientY: 0,
+    button,
+    buttons,
+    movementX: 3,
+    movementY: 0,
+    ...more,
+  });
 const finger = (type: string, x: number): Event =>
   ev(type, { pointerType: 'touch', pointerId: 7, clientX: x, clientY: 0, button: 0, buttons: 1 });
 const key = (type: string, code: string, more: Record<string, unknown> = {}): Event =>
@@ -58,7 +68,13 @@ beforeEach(() => {
   log = [];
   onDevice.mockClear();
   input = createInput(el as unknown as HTMLElement, BINDINGS, { onDevice });
-  input.on({ select: record('select'), pan: record('pan'), cancel: record('cancel'), zoom: record('zoom'), ping: record('ping') });
+  input.on({
+    select: record('select'),
+    pan: record('pan'),
+    cancel: record('cancel'),
+    zoom: record('zoom'),
+    ping: record('ping'),
+  });
 });
 afterEach(() => {
   input.destroy();

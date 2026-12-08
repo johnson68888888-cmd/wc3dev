@@ -1,4 +1,4 @@
-// Synthesized sound effects (Web Audio): thump, twang, crash, groan, horn, alert, ping, deny, slam, roar. Off by default.
+// Synthesized sound effects (Web Audio): thump, twang, crash, groan, horn, alert, deny, slam, roar. Off by default.
 import type { AmbienceKind } from './ambience.ts';
 import type { MusicMood } from './music-score.ts';
 import { HORN, ROAR_CURVE, ROAR_DUR, ROAR_VOICES } from './sfx-data.ts';
@@ -237,12 +237,6 @@ export class Sfx {
     const t = c.currentTime;
     this.tone(c, t, 660, 660, 0.3, 0.12, 0.2);
     this.tone(c, t + 0.14, 880, 880, 0.3, 0.18, 0.3);
-  }
-
-  /** Player-placed map signal: one soft rising ping. */
-  ping(): void {
-    const c = this.ready('ping', 400);
-    if (c) this.tone(c, c.currentTime, 520, 1040, 0.25, 0.25, 0.3);
   }
 
   /** Refused command: one falling tone. */
