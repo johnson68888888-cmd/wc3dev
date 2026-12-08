@@ -11,7 +11,7 @@ import { lootLevel } from './loot.ts';
 import { SR } from './sim-rng.ts';
 
 /** A finished altar within reach of (x, z). */
-function nearAltar(x: number, z: number): Building | undefined {
+export function nearAltar(x: number, z: number): Building | undefined {
   const near = (b: Building): boolean =>
     Math.max(Math.abs(x - b.x), Math.abs(z - b.z)) <= b.def.w / 2 + MORNINGSTAR.altarR;
   return BLD.find((b) => b.alive && b.done && b.def.key === 'altar' && near(b));

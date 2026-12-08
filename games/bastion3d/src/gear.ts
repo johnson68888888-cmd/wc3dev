@@ -5,7 +5,7 @@ import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, GEAR_KEYS, type GearKey, KIND_P
 import { MORNINGSTAR } from './data/artifact.ts';
 import type { CurseKey } from './data/curses.ts';
 import { UPGRADE } from './data/forge.ts';
-import { BLOODBLADE } from './data/growth.ts';
+import { BLOODBLADE, SOULBOX } from './data/growth.ts';
 import { LEGEND, LEGEND_KEYS, type LegendKey } from './data/legend.ts';
 import { LOOT } from './data/loot.ts';
 import { Q, QUALITY } from './data/quality.ts';
@@ -38,6 +38,9 @@ export interface Gear {
   curse?: CurseKey;
   /** growth gear (data/growth.ts): hero kills while carried */
   grow?: number;
+  /** a soul box (data/growth.ts SOULBOX): the affixes it devoured, and which one awakening locked (× lockMul) */
+  ate?: Affix[];
+  lock?: number;
   /** the hero's artifact (data/artifact.ts), crafted at an altar */
   art?: boolean;
 }
@@ -90,10 +93,21 @@ export function rollArtifact(lv: number, r: Rng): Gear {
   return g;
 }
 
+/** The soul box at item level lv, empty. */
+export function rollSoulbox(lv: number, r: Rng): Gear {
+  const g = rollOn(SOULBOX.base, SOULBOX.q, lv, r);
+  g.ate = [];
+  return g;
+}
+
+/** Growth gear: the blood blade or a soul box (GROWTH.carry of them at most). */
+export const isGrowth = (g: Gear): boolean => g.grow !== undefined || g.ate !== undefined;
+
 /** Attack a growth item adds now. */
 export const growthDmg = (g: Gear): number => Math.min(BLOODBLADE.cap, Math.floor((g.grow ?? 0) / BLOODBLADE.per));
 /** A growth item at its cap: awakened. */
-export const awakened = (g: Gear): boolean => g.grow !== undefined && growthDmg(g) >= BLOODBLADE.cap;
+export const awakened = (g: Gear): boolean =>
+  g.ate ? g.ate.length >= SOULBOX.max : g.grow !== undefined && growthDmg(g) >= BLOODBLADE.cap;
 
 /** Orange gear has a socket; purple gear has one with its odds (one draw for purple). */
 function socketRoll(g: Gear, r: Rng): void {
@@ -126,15 +140,21 @@ export interface GearStats {
   evade: number;
 }
 
+function addAffix(b: GearStats, k: AffixKey, v: number): void {
+  if (k === 'rate') b.rate *= 1 - v;
+  else b[k] += v;
+}
+
 /** g's affixes as one stat bonus; forge upgrades raise the main one. */
 export function gearStats(g: Gear): GearStats {
   const b: GearStats = { hp: 0, dmg: 0, range: 0, spd: 0, rate: 1, armor: 0, crit: 0, critMul: 0, evade: 0 };
   const up = 1 + UPGRADE.step * (g.up ?? 0);
   b.dmg += growthDmg(g);
   g.aff.forEach((a, i) => {
-    const v = i === 0 ? a.v * up : a.v;
-    if (a.k === 'rate') b.rate *= 1 - v;
-    else b[a.k] += v;
+    addAffix(b, a.k, i === 0 ? a.v * up : a.v);
+  });
+  g.ate?.forEach((a, i) => {
+    addAffix(b, a.k, i === g.lock ? a.v * SOULBOX.lockMul : a.v);
   });
   return b;
 }
@@ -150,6 +170,7 @@ export function gearSell(g: Gear): number {
 function ownName(g: Gear): string {
   if (g.art) return MORNINGSTAR.name;
   if (g.grow !== undefined) return `${awakened(g) ? '觉醒·' : ''}${BLOODBLADE.name}`;
+  if (g.ate) return `${awakened(g) ? '觉醒·' : ''}${SOULBOX.name}`;
   if (g.leg) return LEGEND[g.leg].name;
   if (g.set) return SETS[g.set].pieces[g.piece ?? 0].name;
   return `${QUALITY[g.q].grade}${GEAR[g.base].name}`;

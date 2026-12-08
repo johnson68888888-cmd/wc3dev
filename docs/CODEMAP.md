@@ -298,7 +298,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/legacy.ts` legacy numbers (LEGACY): shards per game, vault slots, heirloom level; legacy talents (TREE).
 - `games/bastion3d/src/data/stones.ts` soul stones (STONE): kinds and bonuses; sources, fusing, socket odds (STONES).
 - `games/bastion3d/src/data/curses.ts` curses (CURSE: thirst, bleed) and cursed-gear numbers (CURSED: odds, mult, purify).
-- `games/bastion3d/src/data/growth.ts` growth gear: the blood blade (BLOODBLADE: growth per kills, cap, lifesteal) and drops (GROWTH).
+- `games/bastion3d/src/data/growth.ts` growth gear: the blood blade (BLOODBLADE), the soul box (SOULBOX: shares, max, lock) and drops (GROWTH).
 - `games/bastion3d/src/data/affixes.ts` gear affixes (AFFIX) and their roll, stat caps, gear bases (GEAR) and affix pools per kind.
 - `games/bastion3d/src/data/loot.ts` drop sources (LOOT_SRC: chance, count, level bonus, quality odds), zombie sources, LOOT rules.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
@@ -317,6 +317,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/pickup.test.ts` Vitest: pickup and stats, full pack and second weapon, flying items, put down, selling gear.
 - `games/bastion3d/src/artifact.ts` crafting the hero's artifact at an altar (craftCheck / craftApply).
 - `games/bastion3d/src/artifact.test.ts` artifact crafting rules, chain-lightning pierce, longer dawn stun.
+- `games/bastion3d/src/devour.ts` the soul box devouring gear at an altar (devourCheck / devourApply), awakening lock.
+- `games/bastion3d/src/devour.test.ts` soul box drops, devour shares, awakening lock, refusals.
 - `games/bastion3d/src/legend.ts` legendary and artifact effects in play (artOn, arc: chain lightning, corpse bursts at step end, aura heal); hero kills feed growth gear, lifesteal.
 - `games/bastion3d/src/legend.test.ts` Vitest: orange rolls carry a legend, one of a name, each effect (split, ember, dawn plate, cloak, thunder, corpse).
 - `games/bastion3d/src/sets.ts` gear sets in play: distinct pieces of a set the hero carries (setPieces, setLive).

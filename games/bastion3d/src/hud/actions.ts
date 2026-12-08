@@ -17,7 +17,7 @@ import { ccSelected, groupRecall, groupStore, sameKindBuildings, sel, selCenter 
 import { Snd } from '../sound.ts';
 import { SOL, type Soldier } from '../units.ts';
 import { Z } from '../zombies.ts';
-import { type Aim, aim, buildMenu, msg, refresh, SESSION } from './state.ts';
+import { type Aim, aim, buildMenu, type ForgeAct, msg, refresh, SESSION } from './state.ts';
 
 /** Keyboard focus back to the battlefield after a HUD click, so hotkeys keep working. */
 export function focusGame(): void {
@@ -63,8 +63,7 @@ export const useItem = (slot: number): void => report(command({ t: 'use', slot }
 export const sellItem = (slot: number): void => report(command({ t: 'sell', slot }));
 export const dropItem = (slot: number): void => report(command({ t: 'dropItem', slot }));
 /** A forge action on the gear in `slot` (hero-card.ts forge buttons, then a slot click). */
-export const forgeItem = (t: 'salvage' | 'gearUp' | 'reroll' | 'socket', slot: number): void =>
-  report(command({ t, slot }));
+export const forgeItem = (t: Exclude<ForgeAct, ''>, slot: number): void => report(command({ t, slot }));
 export const purifyItem = (slot: number): void => report(command({ t: 'purify', slot }));
 export const moveItemTo = (from: number, to: number): void => report(command({ t: 'moveItem', from, to }));
 

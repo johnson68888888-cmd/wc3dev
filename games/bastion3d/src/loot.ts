@@ -6,7 +6,7 @@ import { Q } from './data/quality.ts';
 import { SET_DROP } from './data/sets.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { type Gear, rollGear, rollGrowth, rollSetPiece } from './gear.ts';
+import { type Gear, rollGear, rollGrowth, rollSetPiece, rollSoulbox } from './gear.ts';
 import { SR } from './sim-rng.ts';
 import { stoneRoll } from './stones.ts';
 
@@ -58,7 +58,7 @@ function scatterAt(x: number, z: number, i: number, n: number): [number, number]
 /** An item of quality q from source `key`: a non-orange one may be a set piece (one draw where sets drop). */
 function rollItem(key: LootSourceKey, q: number, lv: number): Gear {
   const grow = key in GROWTH.drop ? GROWTH.drop[key as keyof typeof GROWTH.drop] : 0;
-  if (grow > 0 && SR.loot() < grow && q < Q.purple) return rollGrowth(lv, SR.loot);
+  if (grow > 0 && SR.loot() < grow && q < Q.purple) return (SR.loot() < 0.5 ? rollGrowth : rollSoulbox)(lv, SR.loot);
   const odds = key in SET_DROP.chance ? SET_DROP.chance[key as keyof typeof SET_DROP.chance] : 0;
   const set = odds > 0 && SR.loot() < odds;
   if (!set || q >= Q.orange) return rollGear(q, lv, SR.loot);

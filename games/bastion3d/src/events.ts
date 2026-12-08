@@ -102,10 +102,12 @@ export const E = {
   socketed: 50,
   /** x, z = the hero, v = quality: cursed gear purified */
   purified: 51,
-  /** x, z = the hero, id = inventory slot: growth gear reached its cap and awakened */
+  /** x, z = the hero, id = inventory slot: growth gear reached its cap (or a soul box its last meal) and awakened */
   awakened: 52,
   /** x, z = the hero, id = inventory slot: the hero's artifact crafted at an altar */
   artMade: 53,
+  /** x, z = the hero, v = affixes the box holds now, id = its slot: a soul box devoured gear */
+  devoured: 54,
 } as const;
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */

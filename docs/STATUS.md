@@ -119,6 +119,8 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   bleed (`curseStep`); no sale / drop / salvage; Shift+click at a shop purifies (`purify` command).
   Growth gear (`data/growth.ts`): the blood blade from chiefs / mid bosses counts hero kills (`Gear.grow`, fed in
   `heroKill`), +1 attack per 100 up to 15, then awakens (lifesteal on hero shots, `heroSteal`); two carried at most.
+  The soul box (`SOULBOX`, `devour.ts`, `Gear.ate` / `lock`) shares those drops; at the altar it devours gear
+  (`devour` command), one affix each, and awakens at the last.
   Hero artifact (`artifact.ts`, `data/artifact.ts`): 晨星之弓 crafted at the altar (`craft` command, hero level 6,
   essence + gold, `Gear.art`); pierce becomes chain lightning (`arc` in `legend.ts`), dawn stuns longer.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
