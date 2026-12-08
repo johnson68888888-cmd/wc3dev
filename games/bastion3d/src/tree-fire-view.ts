@@ -1,10 +1,11 @@
-// Flames on burning trees: a flame per lit tree cell (treeIgnited), removed when the tree is felled.
+// Flames on burning trees: a flame and a scorch mark per lit tree cell (treeIgnited), removed when the tree is felled.
 import * as THREE from 'three/webgpu';
 import { FIRE_VIEW } from './data/fire.ts';
 import { addFlame, type Flame, removeFlame } from './flames.ts';
 import { CELL, cellX, cellZ, gBlock, gFire, NN } from './grid.ts';
 import { groundY } from './heights.ts';
 import { scene } from './render.ts';
+import { scorchReset, scorchStamp } from './scorch-view.ts';
 
 const group = new THREE.Group();
 scene.add(group);
@@ -15,6 +16,7 @@ export function treeIgnited(c: number): void {
   if (burning.has(c)) return;
   const x = cellX(c);
   const z = cellZ(c);
+  scorchStamp(c);
   burning.set(c, addFlame(group, x, groundY(x, z) + FIRE_VIEW.y, z, FIRE_VIEW.size, false));
 }
 
@@ -30,5 +32,6 @@ export function treeBurnt(c: number): void {
 export function fireViewReset(): void {
   for (const f of burning.values()) removeFlame(f);
   burning.clear();
+  scorchReset();
   for (let c = 0; c < NN; c++) if (gFire[c] > 0 && gBlock[c] === CELL.tree) treeIgnited(c);
 }

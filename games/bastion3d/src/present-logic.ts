@@ -62,6 +62,11 @@ export function decalSize(type: number, r: number): number {
   return type === ZTYPE.fat ? d.fat : type === ZTYPE.boss ? d.boss : d.min + r * d.range;
 }
 
+/** Slot of the n-th item stamped into a ring buffer of `max` slots (the oldest is overwritten first). */
+export function ringSlot(n: number, max: number): number {
+  return n % max;
+}
+
 /** The "a soldier rose as a zombie" message is repeated at most once per `PRESENT.riseMsgGap` s. */
 export function riseMsgDue(now: number, last: number): boolean {
   return now - last > PRESENT.riseMsgGap;
