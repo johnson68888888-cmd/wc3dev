@@ -10,9 +10,11 @@ import { E, EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { castEvent } from './hero-area.ts';
-import { noiseAt } from './noise.ts';
+import { noiseAt, noiseClear } from './noise.ts';
 import { fireProj, P, type ProjOpts } from './projectiles.ts';
+import { loadGame, saveGame } from './save.ts';
 import { SIM_HZ, simStep } from './sim.ts';
+import { stateHash } from './state-hash.ts';
 import { runSim } from './test-fixtures.ts';
 import { Z, ZSTATE, zRemove } from './zombies.ts';
 
@@ -129,4 +131,27 @@ test('weather and night carry multiply', () => {
   noiseAt(c.x, c.z, 1);
   expect(wakes()).toBe(false);
   expect(NOISE_CARRY.rain * NOISE_CARRY.night).toBeLessThan(1);
+});
+
+test('an impact noise wakes in its own step and a save/load in between changes nothing', () => {
+  const c = campAt(4);
+  // a stone lands on the camp's first guard within one step; its launch noise is dropped
+  fireProj(c.x, 1, c.z, 0, 0, 'pierce', { spd: 1e6, splash: 0.5 });
+  noiseClear();
+  simStep(1 / SIM_HZ);
+  expect(Z.wakeT[0]).toBeGreaterThan(0);
+  const save = saveGame();
+  simStep(1 / SIM_HZ);
+  const hash = stateHash();
+  loadGame(save);
+  simStep(1 / SIM_HZ);
+  expect(stateHash()).toBe(hash);
+});
+
+test('a load drops the noises pending in the game it replaces', () => {
+  const c = campAt(ZOMBIE.noiseR - 0.5);
+  const save = saveGame();
+  noiseAt(c.x, c.z, 1);
+  loadGame(save);
+  expect(wakes()).toBe(false);
 });

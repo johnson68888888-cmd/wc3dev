@@ -78,6 +78,7 @@ export function simStep(dt: number): void {
   smokeChokeStep(dt);
   runSettle();
   stepProjs(dt);
+  noiseWake(); // shots and impacts from the projectile step wake sleepers now: no noise is pending between steps
   lootStep();
   itemStep(dt);
   legendStep(dt);

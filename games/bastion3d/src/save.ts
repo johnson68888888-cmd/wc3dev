@@ -25,6 +25,7 @@ import {
   trees,
 } from './grid.ts';
 import { heroDef } from './hero.ts';
+import { noiseClear } from './noise.ts';
 import { P, type ProjSave } from './projectiles.ts';
 import { RUN, runReset } from './run-stats.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
@@ -107,6 +108,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   setRngStates(s.rng);
   CMD.restore(s.log);
   EV.clear();
+  noiseClear();
   Z.load(s.z);
   Z_IDS.next = s.z.nextId;
   zReindexIds();
