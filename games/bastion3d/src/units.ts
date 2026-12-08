@@ -4,6 +4,7 @@ import { TAU } from '@wc3dev/core';
 import { type HaltOrder, newOrder, type OrderKind, setOrder, setTarget, type UnitOrder } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { BLD } from './buildings.ts';
+import { LEGEND } from './data/legend.ts';
 import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { astar, nearestFree, type Path } from './flow.ts';
@@ -133,7 +134,8 @@ export const armorTake = (d: Pick<UnitDef, 'armor'>): number => 1 / (1 + (d.armo
 /** Damages soldier s by dmg, cut by its armor. */
 export function uDamage(s: Soldier, dmg: number): void {
   if (!s.alive) return;
-  s.hp -= dmg * armorTake(s.def);
+  const ward = s.def.hero && G.hero.ward > 0 ? LEGEND.dawnplate.take : 1;
+  s.hp -= dmg * armorTake(s.def) * ward;
   s.hitT = G.time;
   EV.emit(E.soldierHit, s.x, 0, s.z);
   if (s.hp > 0) return;

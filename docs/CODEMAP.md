@@ -291,10 +291,12 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/data/skills.ts` hero skills (SKILL: pierce, flare, aura, instinct, dawn ultimate) and talent tiers (TALENTS).
 - `games/bastion3d/src/data/items.ts` items the altar sells (IDEF): price and stat bonuses or heal; shop order.
 - `games/bastion3d/src/data/quality.ts` item qualities white to orange (QUALITY): affix mult and count, light pillar, sale price.
+- `games/bastion3d/src/data/legend.ts` legendary effects (LEGEND): name, fixed gear base, effect numbers.
 - `games/bastion3d/src/data/affixes.ts` gear affixes (AFFIX) and their roll, stat caps, gear bases (GEAR) and affix pools per kind.
 - `games/bastion3d/src/data/loot.ts` drop sources (LOOT_SRC: chance, count, level bonus, quality odds), zombie sources, LOOT rules.
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
+- `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legendary gear table matches data/legend.ts and the effect texts.
 - `games/bastion3d/src/crowd-mat.ts` crowd node material: GPU skeletal gaits for crowdPosition and multi-surface PBR shading (cloth, skin, glow, metal, leather).
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
 - `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
@@ -306,6 +308,8 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/loot.test.ts` Vitest: quality odds, orange gate, item level, drop chance, the boss's drops, save / load.
 - `games/bastion3d/src/pickup.ts` gear and the hero: pickup with a free slot (one weapon), items fly to it after a while, put down.
 - `games/bastion3d/src/pickup.test.ts` Vitest: pickup and stats, full pack and second weapon, flying items, put down, selling gear.
+- `games/bastion3d/src/legend.ts` legendary effects in play: who carries one, chain lightning, corpse bursts at step end, aura heal, dawn ward.
+- `games/bastion3d/src/legend.test.ts` Vitest: orange rolls carry a legend, one of a name, each effect (split, ember, dawn plate, cloak, thunder, corpse).
 - `games/bastion3d/src/loot-view.ts` gear on the ground: a gem per item and a light pillar in its quality's colour and height.
 - `games/bastion3d/src/hero.ts` hero rules: derived stats from level, items and talents, xp and levels, fall, buy / sell / use / move items (shop items and gear).
 - `games/bastion3d/src/hero-skills.ts` hero skills: skill points, learn, talents, cast (pierce line, flare patches, dawn burst), cooldowns, aura.
@@ -367,6 +371,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/group-bar.tsx` Preact control group bar above the selection panel: key and size of each group; click recalls.
 - `games/bastion3d/src/hud/describe.test.ts` Vitest: building / soldier texts carry the table numbers.
 - `games/bastion3d/src/hud/describe.ts` building texts, soldier / zombie stat rows and order names from the data tables.
+- `games/bastion3d/src/hud/gear-text.ts` gear texts from the data tables: affixes, legendary effects, the item tooltip.
 - `games/bastion3d/src/hud/hotkeys.test.ts` Vitest: buildings, soldiers and groups have hotkeys; menu help names the keys.
 - `games/bastion3d/src/hud/hotkeys.ts` hotkey hints read from the action map (hotkey, buildKey, trainKey, groupKey, menu key help).
 - `games/bastion3d/src/hud/hud.tsx` HUD root (top bar, console: minimap | selection | card): `mountHud`, `hudUpdate`.
