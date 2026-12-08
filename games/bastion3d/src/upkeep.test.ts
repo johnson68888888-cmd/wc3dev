@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { BDEF } from './data/buildings.ts';
 import { ECO_TICK } from './data/game.ts';
-import { UPKEEP, upkeepFactor } from './data/upkeep.ts';
+import { UPKEEP, upkeepFactor, upkeepGold } from './data/upkeep.ts';
 import { G } from './game-state.ts';
 import { incomeLines } from './hud/income.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
@@ -48,4 +48,15 @@ test('income tip names the army size and factor only when upkeep bites', () => {
   expect(incomeLines(b, 'gold', act, { size: 3, factor: 1 }).some((l) => l.includes('军队'))).toBe(false);
   expect(incomeLines(b, 'gold', act, { size: 30, factor: 0.7 }).some((l) => l.includes('×0.7'))).toBe(true);
   expect(incomeLines(b, 'wood', act, { size: 30, factor: 0.7 }).some((l) => l.includes('军队'))).toBe(false);
+});
+
+test('upkeepGold matches the gold paid per tick at each tier', () => {
+  freshGame();
+  const inc = BDEF.cc.ig;
+  for (const size of [0, UPKEEP.free, ...UPKEEP.tiers.map((t) => t.over + 1)]) {
+    while (armySize() < size) uSpawn('ranger', 0, 0);
+    const [paid] = payout();
+    expect(upkeepGold(G.incG, armySize())).toBe(paid);
+    expect(upkeepGold(inc, size)).toBe(Math.round(inc * upkeepFactor(size)));
+  }
 });

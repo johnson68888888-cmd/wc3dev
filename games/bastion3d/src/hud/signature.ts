@@ -12,7 +12,7 @@ import { place } from '../place.ts';
 import { groups, sel, selZombieRow } from '../selection.ts';
 import { Snd } from '../sound.ts';
 import { zStatusLeft } from '../status.ts';
-import { guarded, popUsed, type Soldier } from '../units.ts';
+import { armySize, guarded, popUsed, type Soldier } from '../units.ts';
 import { Z, ZS } from '../zombies.ts';
 import { resFlash } from './deny.ts';
 import { SESSION } from './state.ts';
@@ -96,6 +96,7 @@ export function hudSignature(): number {
   mix(Math.floor(G.gold));
   mix(Math.floor(G.wood));
   mix(G.incG);
+  mix(armySize());
   mix(G.incW);
   mix(resFlash.gold);
   mix(resFlash.wood);

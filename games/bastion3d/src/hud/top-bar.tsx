@@ -4,7 +4,7 @@ import { BLD } from '../buildings.ts';
 import { ECO_TICK, WAVE_DEF, WAVES } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
 import { GAME_SPEEDS } from '../data/settings.ts';
-import { upkeepFactor } from '../data/upkeep.ts';
+import { upkeepFactor, upkeepGold } from '../data/upkeep.ts';
 import { G } from '../game-state.ts';
 import { IN_COUNT, RS, RUN } from '../run-stats.ts';
 import { Snd } from '../sound.ts';
@@ -102,7 +102,7 @@ function Resources(): JSX.Element {
         icon="gold"
         label="金币（每轮收入）"
         value={Math.floor(G.gold)}
-        inc={G.incG}
+        inc={upkeepGold(G.incG, armySize())}
         flash={resFlash.gold}
         lines={() => incomeTip('gold')}
       />

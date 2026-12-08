@@ -6,7 +6,7 @@ import { CMD } from './commands.ts';
 import { BLD_RULES } from './data/buildings.ts';
 import { ECO_TICK, START_RANGER_Z, START_RANGERS } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
-import { upkeepFactor } from './data/upkeep.ts';
+import { upkeepGold } from './data/upkeep.ts';
 import { detectUpdate } from './detect.ts';
 import { EV } from './events.ts';
 import { computeFlow, flowInit } from './flow.ts';
@@ -79,7 +79,7 @@ export function gameUpdate(dt: number): void {
   G.ecoT -= dt;
   if (G.ecoT <= 0) {
     G.ecoT += ECO_TICK;
-    const gold = Math.round(G.incG * upkeepFactor(armySize()));
+    const gold = upkeepGold(G.incG, armySize());
     G.gold += gold;
     G.wood += G.incW;
     sawDeplete();
