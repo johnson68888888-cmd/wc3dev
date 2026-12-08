@@ -103,7 +103,7 @@ export function zStatusRun(i: number, dt: number): void {
   if (Z.burn[i] === 0) walkIntoFire(i, dt);
 }
 
-/** An awake not-burning zombie on a burning free ground cell (not tree / building, not flooded) ignites, once per tick. */
+/** An awake not-burning zombie on a burning free ground cell (not flooded) catches fire, once per BURN.tick. */
 function walkIntoFire(i: number, dt: number): void {
   if (Z.state[i] === ZSTATE.dying || !crossed(G.time, dt, TICK)) return;
   const x = Z.x[i];
