@@ -36,7 +36,14 @@ function CardButton({ c }: { c: CardCmd }): JSX.Element {
       aria-disabled={c.disabled ? 'true' : undefined}
       aria-pressed={c.on === undefined ? undefined : pressed(c.on)}
       aria-label={c.name}
+      data-auto={c.auto === undefined ? undefined : pressed(c.auto)}
       onClick={run}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        if (!c.alt) return;
+        c.alt();
+        refresh();
+      }}
       {...tipHandlers(() => cmdTip(c))}
     >
       {c.key && <span class="k">{c.key}</span>}

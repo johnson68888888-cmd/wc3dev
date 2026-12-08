@@ -53,6 +53,21 @@
     cursor: default;
     filter: grayscale(1) brightness(0.55);
   }
+  /* WC3 autocast: a gold dashed ring that keeps showing over the cooldown sweep */
+  &[data-auto="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border: 2px dashed var(--gold);
+    border-radius: 4px;
+    pointer-events: none;
+    animation: auto-glow 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes auto-glow {
+  to {
+    border-color: var(--ember);
+  }
 }
 body.touch #card .k {
   display: none;

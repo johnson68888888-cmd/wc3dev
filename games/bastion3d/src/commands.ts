@@ -37,6 +37,7 @@ import {
   useApply,
   useCheck,
 } from './hero.ts';
+import { autocastApply, autocastCheck } from './hero-autocast.ts';
 import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck } from './hero-skills.ts';
 import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
 import { legacyApply, legacyCheck } from './legacy-gear.ts';
@@ -92,6 +93,8 @@ export type Cmd =
   | { t: 'learn'; skill: SkillKey }
   | { t: 'talent'; tier: number; pick: number }
   | { t: 'cast'; skill: SkillKey; x: number; z: number }
+  /** flips a skill's autocast (hero-autocast.ts) */
+  | { t: 'autocast'; skill: SkillKey }
   /** dev console (dev-cheats.ts); recorded like any command */
   | CheatCmd;
 
@@ -223,6 +226,7 @@ const TABLE: CommandTable<World, Cmd> = {
   learn: { validate: (_w, c) => learnCheck(c.skill) || null, apply: (_w, c) => learnApply(c.skill) },
   talent: { validate: (_w, c) => talentCheck(c.tier, c.pick) || null, apply: (_w, c) => talentApply(c.tier, c.pick) },
   cast: { validate: (_w, c) => castCheck(c.skill, c.x, c.z) || null, apply: (_w, c) => castApply(c.skill, c.x, c.z) },
+  autocast: { validate: (_w, c) => autocastCheck(c.skill) || null, apply: (_w, c) => autocastApply(c.skill) },
   cheat: { validate: (_w, c) => cheatCheck(c.op) || null, apply: (_w, c) => cheatApply(c.op) },
 };
 

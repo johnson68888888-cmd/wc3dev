@@ -35,12 +35,15 @@ const SOL_NUMS = ['id', 'x', 'z', 'hp', 'tid', 'cd', 'postX', 'postZ', 'task'] a
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep'] as const;
 const G_NUMS = ['step', 'gold', 'wood', 'wave', 'nextWave', 'kills', 'deaths', 'infected', 'bossId'] as const;
 
-/** The hero's progress: level, xp, skills, cooldowns, talents, flare patches, embers, ward, iron timers, items with
- *  their counts and use cooldowns. */
+/** The hero's progress: level, xp, skills, cooldowns, autocast toggles, talents, flare patches, embers, ward, iron
+ *  timers, items with their counts and use cooldowns. */
 function heroHash(h: Hasher): void {
   const g = G.hero;
   h.num(g.level).num(g.xp);
-  for (const k of SKILL_KEYS) h.num(g.skills[k]).num(g.cd[k]);
+  for (const k of SKILL_KEYS)
+    h.num(g.skills[k])
+      .num(g.cd[k])
+      .num(g.auto[k] ? 1 : 0);
   for (const t of g.talents) h.num(t);
   for (const zn of g.zones) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
   for (const zn of g.embers) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);

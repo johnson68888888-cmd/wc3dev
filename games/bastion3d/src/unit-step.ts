@@ -13,6 +13,7 @@ import { nearestFree } from './flow.ts';
 import { G, sight } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from './grid.ts';
 import { heroStep } from './hero.ts';
+import { autocastStep } from './hero-autocast.ts';
 import { auraRate, skillStep } from './hero-skills.ts';
 import type { ZombieId } from './ids.ts';
 import { cleave } from './iron-skills.ts';
@@ -50,6 +51,7 @@ export function uUpdate(dt: number): void {
   }
   heroStep();
   skillStep(dt);
+  autocastStep();
   trainStep(dt);
 }
 

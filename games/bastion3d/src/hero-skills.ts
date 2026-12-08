@@ -21,7 +21,7 @@ import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 
 const isSkill = (k: string): k is SkillKey => k in SKILL;
 /** k is one of the hero's kind's skills. */
-const ownSkill = (k: string): k is SkillKey => isSkill(k) && heroKindDef().skills.includes(k);
+export const ownSkill = (k: string): k is SkillKey => isSkill(k) && heroKindDef().skills.includes(k);
 
 /** Skill points left: one per hero level, less the levels learnt (the ultimate costs none). */
 export function skillPoints(): number {
