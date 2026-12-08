@@ -6,7 +6,7 @@ import { WOUNDED } from './data/wounded.ts';
 import { G, soldierSpd } from './game-state.ts';
 import { groundY } from './heights.ts';
 import type { Soldier } from './units.ts';
-import { coldSpeed } from './warmth.ts';
+import { coldSpeed, zColdSpeed } from './warmth.ts';
 import { Z } from './zombies.ts';
 
 const { probe: PROBE, up: UP, down: DOWN, min: MIN, max: MAX, wet: WET } = SLOPE;
@@ -32,7 +32,7 @@ export function slopeSpeed(x: number, z: number, dx: number, dz: number): number
 }
 
 /**
- * Slope factor for zombie row i heading along the unit vector (u[0], u[1]); written to u[2]. Alloc-free: this runs per
+ * Slope, mud and cold factor for zombie row i heading along the unit vector (u[0], u[1]); written to u[2]. Alloc-free: this runs per
  * zombie per step, and doubles passed to or returned from a call that isn't inlined are boxed.
  */
 export function zombieSlope(i: number, u: Float64Array): void {
@@ -40,7 +40,7 @@ export function zombieSlope(i: number, u: Float64Array): void {
   const dz = u[1] * PROBE;
   const run = Math.sqrt(dx * dx + dz * dz);
   if (run < 1e-6) {
-    u[2] = mudSpeed();
+    u[2] = mudSpeed() * zColdSpeed(i);
     return;
   }
   const x = Z.x[i];
@@ -50,7 +50,7 @@ export function zombieSlope(i: number, u: Float64Array): void {
   const up = w === 'rain' ? UP * RAIN.up : w === 'snow' ? UP * SNOW.up : UP;
   const down = w === 'rain' ? DOWN * RAIN.down : w === 'snow' ? DOWN * SNOW.down : DOWN;
   const k = 1 - g * (g > 0 ? up : down);
-  u[2] = (k < MIN ? MIN : Math.min(k, MAX)) * mudSpeed();
+  u[2] = (k < MIN ? MIN : Math.min(k, MAX)) * mudSpeed() * zColdSpeed(i);
 }
 
 /** Speed factor from hp: WOUNDED.spd below WOUNDED.below of max hp, else 1; the hero is exempt. */
