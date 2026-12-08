@@ -153,12 +153,14 @@ function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): void {
   turnTo(i, dt, ex, ez, ZOMBIE.aimTurn);
 }
 
-/** Steers along the flow field toward the camp; a building in the way (or under the zombie) becomes the target. */
+/**
+ * Steers along the flow field to the camp (off the map or on an unreached free cell: the middle); buildings in the way
+ * get hit.
+ */
 function followFlow(i: number, T: ZombieType): void {
   const x = Z.x[i];
   const z = Z.z[i];
   const c = cellIdx(x, z);
-  // off the map, or on a cell the flow never reaches (a narrow gap a chase led it into): head for the middle
   if (c < 0 || (gBlock[c] === FREE && fDist[c] === Number.POSITIVE_INFINITY)) {
     const k = -1 / (Math.sqrt(x * x + z * z) + 1e-6);
     steer.dx = x * k;
