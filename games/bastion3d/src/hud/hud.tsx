@@ -6,11 +6,12 @@ import { CommandCard } from './command-card.tsx';
 import { GameMenu } from './game-menu.tsx';
 import { Hint } from './hint.tsx';
 import { MsgLog } from './msg-log.tsx';
-import { BossBar, LootBanner, Messages, SelBox, TouchConfirm } from './overlays.tsx';
+import { BossBar, LootBanner, SelBox, TouchConfirm } from './overlays.tsx';
 import { EndScreen, Menu } from './screens.tsx';
 import { SelPanel } from './sel-panel.tsx';
 import { hudSignature } from './signature.ts';
 import { refresh } from './state.ts';
+import { Toasts } from './toast.tsx';
 import { Tooltip } from './tooltip.tsx';
 import { TopBar } from './top-bar.tsx';
 import { WaveBanner } from './wave-banner.tsx';
@@ -21,7 +22,7 @@ function Hud(): JSX.Element {
       <TopBar />
       <BossBar />
       <LootBanner />
-      <Messages />
+      <Toasts />
       <MsgLog />
       <WaveBanner />
       <Hint />
