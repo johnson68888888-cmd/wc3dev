@@ -1,16 +1,10 @@
 // Screen-to-ground picking for full-window canvases: the point on the ground under a client point (a horizontal
 // plane, or a height field marched between its lowest and highest points).
 import * as THREE from 'three/webgpu';
-import type { Ground } from './particles.ts';
+import type { Relief } from './particles.ts';
 
 /** Writes the ground point under client point (x, y px) into `out`; null when the ray misses it. */
 export type GroundPick = (clientX: number, clientY: number, out: THREE.Vector3) => THREE.Vector3 | null;
-
-/** A height field: `at(x, z)`, and its range (read on every pick, so it may change per map). */
-export interface Relief {
-  readonly at: Ground;
-  readonly span: { readonly lo: number; readonly hi: number };
-}
 
 /** March step along the ray (m) and refinement passes once the ray is under the ground. */
 const STEP = 0.25;
