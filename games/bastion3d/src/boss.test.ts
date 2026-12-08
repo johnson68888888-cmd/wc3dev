@@ -1,10 +1,12 @@
-// Boss rules: it enters roaring and wakes dormant zombies within wakeR; its slam hits soldiers and buildings.
+// Boss rules: it enters roaring and wakes dormant zombies within wakeR; its slam hits soldiers and buildings;
+// walking through a crowd it shoves zombies aside, never off the map or into trees.
 import { expect, test } from 'vitest';
 import { BOSS, bossSpawned } from './boss-state.ts';
 import { placeBuilding } from './buildings.ts';
 import { SOLDIER } from './data/units.ts';
 import { BOSS_DEF, ZT, ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
+import { blockedAt } from './grid.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
 import { Z, zId, zSpawn } from './zombies.ts';
@@ -54,4 +56,26 @@ test('boss: a soldier inside its body is pushed out', () => {
   runSim(1);
   expect(BOSS.act).toBe('roar');
   expect(Math.hypot(s.x - Z.x[i], s.z - Z.z[i])).toBeGreaterThan(ZT[ZTYPE.boss].rad + SOLDIER.rad - 0.05);
+});
+
+test('boss: walking through a packed crowd shoves zombies a little, never onto blocked ground', () => {
+  freshGame(true);
+  const [bx, bz] = freeNear(-30, -30);
+  const i = spawnBoss(bx, bz);
+  BOSS.roarT = -1e9;
+  BOSS.act = 'walk';
+  for (let k = 0; k < 80; k++) zSpawn(ZTYPE.walker, ...freeNear(bx + (k % 9) * 0.3 - 1.2, bz + 1 + (k / 9) * 0.4));
+  const px = Float64Array.from(Z.x);
+  const pz = Float64Array.from(Z.z);
+  let worst = 0;
+  runSim(8, () => {
+    for (let j = 0; j < Z.n; j++) {
+      if (j === i) continue;
+      worst = Math.max(worst, Math.hypot(Z.x[j] - px[j], Z.z[j] - pz[j]), blockedAt(Z.x[j], Z.z[j]) ? 1e9 : 0);
+      px[j] = Z.x[j];
+      pz[j] = Z.z[j];
+    }
+    return false;
+  });
+  expect(worst).toBeLessThan(BOSS_DEF.shoveR);
 });

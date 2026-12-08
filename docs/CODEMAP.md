@@ -81,7 +81,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/devtools/vite.ts` Shared Vite config for games: single-file build to <repo>/dist/<name>.html, dev snapshot endpoint.
 - `packages/figure/src/armor.ts` capes (own rig part, bent by the pose), layered pauldrons, bracers, knee cops (on the thigh), gorget.
 - `packages/figure/src/body-armor.ts` breastplate cuirass, hip tassets, tailored split coat.
-- `packages/figure/src/body.ts` sculpted torso, hips, neck, head (living / zombie face), hair.
+- `packages/figure/src/body.ts` sculpted torso, hips, neck, head (living face with facial hair / zombie face with torn cheek), hair.
 - `packages/figure/src/clothing.ts` skirts, belts, baldric straps, pouches, collars, layered scarves, sculpted hats / hoods, wounds.
 - `packages/figure/src/crowd-pose.ts` crowdPosition (TSL): 11-part hierarchical GPU skeletal FK (weapon, elbows, knees, shoulders, hips, torso).
 - `packages/figure/src/crowd.test.ts` Crowd: per-frame fill, capacity, visibility, shared-attribute shadow proxy.
@@ -93,7 +93,7 @@ One line per file. Keep in sync when adding, removing or renaming files.
 - `packages/figure/src/gear.ts` detailed quiver, backpack, weapons (crossbow, ornate war-crossbow, rifle, club) anchored at right hand.
 - `packages/figure/src/index.ts` public API (re-exports).
 - `packages/figure/src/legs.ts` split thighs and shins with rounded knee overlap, knee guards, boots and bare feet.
-- `packages/figure/src/limbs.ts` split upper arms and forearms with rounded elbow overlap, bracers, cuffs and grip hands.
+- `packages/figure/src/limbs.ts` split upper arms and forearms with rounded elbow overlap, bracers, cuffs, grip hands, zombie elbow bone.
 - `packages/figure/src/parts.test.ts` Vitest: every figure part variant builds finite geometry at each LOD on its rig part.
 - `packages/figure/src/prims.ts` Prims: tagged tube / blob / box / beam / rag primitives and the low LOD.
 - `packages/figure/src/rig.ts` PART, SKIN, 11-pivot FIG_PIV, FIG_COL, JOINT, side part helpers.
