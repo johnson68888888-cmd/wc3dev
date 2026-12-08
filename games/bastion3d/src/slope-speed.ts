@@ -4,6 +4,7 @@ import { SLOPE } from './data/game.ts';
 import { G, soldierSpd } from './game-state.ts';
 import { groundY } from './heights.ts';
 import type { Soldier } from './units.ts';
+import { coldSpeed } from './warmth.ts';
 import { Z } from './zombies.ts';
 
 const { probe: PROBE, up: UP, down: DOWN, min: MIN, max: MAX, wet: WET } = SLOPE;
@@ -27,6 +28,6 @@ export function slopeSpeed(x: number, z: number, dx: number, dz: number): number
 export const zombieSlope = (i: number, ux: number, uz: number): number =>
   slopeSpeed(Z.x[i], Z.z[i], ux * PROBE, uz * PROBE);
 
-/** Walking speed of soldier s toward the unit vector (ux, uz): its type's speed, weather and slope. */
+/** Walking speed of soldier s toward the unit vector (ux, uz): its type's speed, weather, cold and slope. */
 export const soldierSpeed = (s: Soldier, ux: number, uz: number): number =>
-  s.def.spd * soldierSpd() * slopeSpeed(s.x, s.z, ux * PROBE, uz * PROBE);
+  s.def.spd * soldierSpd() * coldSpeed(s.x, s.z) * slopeSpeed(s.x, s.z, ux * PROBE, uz * PROBE);
