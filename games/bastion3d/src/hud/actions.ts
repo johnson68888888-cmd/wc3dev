@@ -1,12 +1,15 @@
 // HUD and hotkey actions on the selection and the session (speed, sound, waves); results go to messages.
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
-import type { Building } from '../buildings.ts';
-import { camFocus } from '../camera.ts';
+import { newestAlert } from '../alerts.ts';
+import { BLD, type Building } from '../buildings.ts';
+import { CAM, camFocus } from '../camera.ts';
 import { command } from '../commands.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import type { ItemKey } from '../data/items.ts';
 import type { UnitDef, UnitKey } from '../data/units.ts';
 import { HUD } from '../data/view.ts';
+import { G } from '../game-state.ts';
+import { heroUnit } from '../hero.ts';
 import type { SoldierId, ZombieId } from '../ids.ts';
 import { fxMarker } from '../order-marker.ts';
 import { selectNone } from '../picking.ts';
@@ -15,8 +18,9 @@ import { setPref } from '../prefs.ts';
 import { canvas } from '../render.ts';
 import { damagedBuildings, repairTargets } from '../repair.ts';
 import { ccSelected, groupRecall, groupStore, sameKindBuildings, sel, selCenter, subCycle } from '../selection.ts';
+import { armySoldiers, camMarkRecall, camMarkSave, doubleTap, nextIdle } from '../selection-quick.ts';
 import { Snd } from '../sound.ts';
-import { SOL, type Soldier } from '../units.ts';
+import type { Soldier } from '../units.ts';
 import { Z } from '../zombies.ts';
 import { type Aim, aim, buildMenu, type ForgeAct, msg, refresh, SESSION } from './state.ts';
 
@@ -190,15 +194,49 @@ export function selectUnit(s: Soldier, drop: boolean): void {
   refresh();
 }
 
+/** Ctrl+A / F2 and the card's 全选士兵: every soldier on the field; buildings and a zombie drop out. */
 export function selectAllSoldiers(): void {
   selectNone();
-  for (const s of SOL) if (s.alive) sel.units.add(s);
+  for (const s of armySoldiers()) sel.units.add(s);
   refresh();
+}
+
+/** F1: selects the hero; twice within `HUD.groupJumpMs` the camera also moves to it. */
+export function selectHero(): void {
+  const h = heroUnit();
+  if (!h) return;
+  selectNone();
+  sel.units.add(h);
+  if (doubleTap(lastTap, HERO_TAP, performance.now(), HUD.groupJumpMs)) focusSelection();
+  refresh();
+}
+
+/** Period: selects the next idle soldier after the one selected now (cycling); no idle soldier: nothing changes. */
+export function selectIdle(): void {
+  const cur = sel.units.size === 1 && !sel.bs.size ? [...sel.units][0] : undefined;
+  const s = nextIdle(cur);
+  if (!s) return;
+  selectNone();
+  sel.units.add(s);
+  refresh();
+}
+
+/** Shift+F5–F8 stores the camera, F5–F8 goes back to it (a stored view, not a selection). */
+export function camBookmark(n: number, save: boolean): void {
+  if (save) camMarkSave(n, CAM);
+  else camMarkRecall(n, CAM);
 }
 
 /** Tab / Shift+Tab: the next / previous kind of a mixed selection becomes the active subgroup. */
 export function cycleSubgroup(back: boolean): void {
   if (subCycle(back ? -1 : 1)) refresh();
+}
+
+/** Camera to the newest alert, else to the command center. */
+export function camHome(): void {
+  const hit = newestAlert(G.time);
+  const to = hit ?? BLD.find((b) => b.alive && b.def.key === 'cc');
+  if (to) camFocus(to.x, to.z);
 }
 
 /** Camera to the selected soldiers or buildings. */
@@ -207,14 +245,12 @@ export function focusSelection(): void {
   if (c) camFocus(c.x, c.z);
 }
 
-const lastRecall = { n: -1, t: 0 };
+const HERO_TAP = -2;
+const lastTap = { id: -1, t: 0 };
 /** Selects control group n; recalling the same group again within `HUD.groupJumpMs` also moves the camera there. */
 export function recallGroup(n: number): void {
   if (!groupRecall(n)) return;
-  const now = performance.now();
-  if (lastRecall.n === n && now - lastRecall.t < HUD.groupJumpMs) focusSelection();
-  lastRecall.n = n;
-  lastRecall.t = now;
+  if (doubleTap(lastTap, n, performance.now(), HUD.groupJumpMs)) focusSelection();
   refresh();
 }
 

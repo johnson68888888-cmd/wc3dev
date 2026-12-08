@@ -20,6 +20,7 @@ import { presentReset } from './present.ts';
 import { canvas } from './render.ts';
 import { loadGame, SAVE_VERSION, type Save, saveGame } from './save.ts';
 import { groupsClear } from './selection.ts';
+import { camMarksClear } from './selection-quick.ts';
 import { SIM_HZ } from './sim.ts';
 import { afterWorld } from './world.ts';
 
@@ -34,6 +35,7 @@ function enter(): void {
   cancelPlace();
   buildMenu.value = false;
   groupsClear();
+  camMarksClear();
   selectNone();
   SESSION.started = true;
   CAM.orbit = false;

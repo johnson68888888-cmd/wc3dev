@@ -67,6 +67,12 @@ export const BINDING_DEFAULTS = {
   /** Message log panel (the last HUD.msgLogMax messages). */
   msgLog: ['key:Enter'],
   focusSelection: ['key:KeyF'],
+  /** WC3 quick select: the hero (F1; twice: camera goes there), every soldier (F2 / Ctrl+A), the next idle one. */
+  selectHero: ['key:F1'],
+  selectArmy: ['key:F2', 'key:Ctrl+KeyA'],
+  selectIdle: ['key:Period'],
+  /** Camera bookmarks: F5–F8 go back to the stored view, Shift+F5–F8 store it (session only). */
+  camRecall: ['key:F5', 'key:F6', 'key:F7', 'key:F8'],
   /** Next kind of the selection as the active subgroup (Shift: previous); Tab only fires with the game focused. */
   subgroup: ['key:Tab'],
   /** hero skill slots, the hero kind's skills in order (data/hero.ts HEROES): cast (point skills wait for a target
