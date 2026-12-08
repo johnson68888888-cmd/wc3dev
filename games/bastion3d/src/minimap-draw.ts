@@ -1,0 +1,138 @@
+// Minimap layers (territory, buildings, units, camps, alerts) drawn with few canvas calls: squares of one colour go
+// into one Path2D and are filled once; the territory layer is cached until LAYOUT.terrVer changes.
+import { TAU } from '@wc3dev/core';
+import { type AlertPing, alertPings, pingPhase } from './alerts.ts';
+import { bossIndex } from './boss.ts';
+import { BLD } from './buildings.ts';
+import { MINIMAP as MM } from './data/view.ts';
+import { ZTYPE } from './data/zombies.ts';
+import { G } from './game-state.ts';
+import { LAYOUT, N, terrData } from './grid.ts';
+import {
+  buildingColor,
+  buildingMarkerSize,
+  campVisible,
+  markerStart,
+  pingList,
+  TERR_STEP,
+  worldToMini,
+} from './minimap-logic.ts';
+import { SOL } from './units.ts';
+import { Z, ZSTATE } from './zombies.ts';
+
+type Ctx = CanvasRenderingContext2D;
+
+/** Territory layer: one canvas holding the tint, rebuilt only when the territory mask or the canvas size changes. */
+export interface TerritoryCache {
+  canvas: HTMLCanvasElement | null;
+  ver: number;
+  size: number;
+}
+
+export const territoryCache = (): TerritoryCache => ({ canvas: null, ver: -1, size: 0 });
+
+/** Forgets the cached layer (new map: terrData is a new array and terrVer may repeat). */
+export function territoryForget(c: TerritoryCache): void {
+  c.ver = -1;
+}
+
+/** Composites the territory tint (1 drawImage); rebuilds it first when stale. */
+export function drawTerritory(ctx: Ctx, c: TerritoryCache, size: number, newCanvas: () => HTMLCanvasElement): void {
+  if (!c.canvas) c.canvas = newCanvas();
+  if (c.ver !== LAYOUT.terrVer || c.size !== size) {
+    c.ver = LAYOUT.terrVer;
+    c.size = size;
+    c.canvas.width = c.canvas.height = size;
+    paintTerritory(c.canvas.getContext('2d') as Ctx, size / N);
+  }
+  ctx.drawImage(c.canvas, 0, 0);
+}
+
+function paintTerritory(ctx: Ctx, scale: number): void {
+  const path = new Path2D();
+  const s = scale * TERR_STEP;
+  for (let iz = 0; iz < N; iz += TERR_STEP)
+    for (let ix = 0; ix < N; ix += TERR_STEP) if (terrData[iz * N + ix]) path.rect(ix * scale, iz * scale, s, s);
+  ctx.fillStyle = MM.territory;
+  ctx.fill(path);
+}
+
+/** Squares of side `s` centred on pixel (x, y), added to the path of their colour. */
+const dot = (p: Path2D, x: number, y: number, s: number): void => p.rect(x - s / 2, y - s / 2, s, s);
+
+function fillPath(ctx: Ctx, colour: string, p: Path2D): void {
+  ctx.fillStyle = colour;
+  ctx.fill(p);
+}
+
+export function drawBuildings(ctx: Ctx, scale: number): void {
+  const byColour = new Map<string, Path2D>();
+  for (const b of BLD) {
+    if (!b.alive) continue;
+    const colour = buildingColor(b.def.key, !!b.def.wall);
+    const p = byColour.get(colour) ?? new Path2D();
+    byColour.set(colour, p);
+    const s = buildingMarkerSize(b.def.w, scale);
+    p.rect(markerStart(b.x, s, N, scale), markerStart(b.z, s, N, scale), s, s);
+  }
+  for (const [colour, p] of byColour) fillPath(ctx, colour, p);
+}
+
+/** Zombies (awake, dormant), soldiers, camps with loot, then the boss, in this paint order. */
+export function drawUnits(ctx: Ctx, scale: number): void {
+  const px = (w: number): number => worldToMini(w, N, scale);
+  const awake = new Path2D();
+  const dormant = new Path2D();
+  for (let i = 0; i < Z.n; i++) {
+    const st = Z.state[i];
+    if (st === ZSTATE.dying || Z.type[i] === ZTYPE.boss) continue;
+    dot(st === ZSTATE.dormant ? dormant : awake, px(Z.x[i]), px(Z.z[i]), MM.zombieSize);
+  }
+  fillPath(ctx, MM.zombie, awake);
+  fillPath(ctx, MM.dormant, dormant);
+  const soldiers = new Path2D();
+  for (const u of SOL) if (u.alive) dot(soldiers, px(u.x), px(u.z), MM.soldierSize);
+  fillPath(ctx, MM.soldier, soldiers);
+  drawCamps(ctx, px);
+  const b = bossIndex();
+  if (b < 0 || Z.state[b] === ZSTATE.dying) return;
+  const boss = new Path2D();
+  dot(boss, px(Z.x[b]), px(Z.z[b]), MM.bossSize);
+  fillPath(ctx, MM.boss, boss);
+}
+
+/** Uncleared neutral camps as rings (one stroke), items on the ground as dots. */
+function drawCamps(ctx: Ctx, px: (w: number) => number): void {
+  const rings = new Path2D();
+  for (const c of G.camps) {
+    if (!campVisible(c.left)) continue;
+    rings.moveTo(px(c.x) + MM.campR, px(c.z));
+    rings.arc(px(c.x), px(c.z), MM.campR, 0, TAU);
+  }
+  ctx.strokeStyle = MM.camp;
+  ctx.lineWidth = 1;
+  ctx.stroke(rings);
+  const loot = new Path2D();
+  for (const l of G.loot.drops) dot(loot, px(l.x), px(l.z), MM.lootSize);
+  fillPath(ctx, MM.loot, loot);
+}
+
+/** Under-attack pings (red) and the player's own (blue): rings growing from the spot, repeating while they live. */
+export function drawAlerts(ctx: Ctx, scale: number): void {
+  drawRings(ctx, scale, alertPings(G.time), MM.alert);
+  drawRings(ctx, scale, pingList(G.time), MM.ping);
+}
+
+function drawRings(ctx: Ctx, scale: number, list: readonly AlertPing[], colour: string): void {
+  if (!list.length) return;
+  const rings = new Path2D();
+  for (const p of list) {
+    const x = worldToMini(p.x, N, scale);
+    const r = MM.alertR * (0.3 + pingPhase(G.time - p.t));
+    rings.moveTo(x + r, worldToMini(p.z, N, scale));
+    rings.arc(x, worldToMini(p.z, N, scale), r, 0, TAU);
+  }
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = 1.5;
+  ctx.stroke(rings);
+}
