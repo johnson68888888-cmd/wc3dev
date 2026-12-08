@@ -1,5 +1,5 @@
 // Selection panel for soldiers (one: portrait and stats; many: a unit grid) and for a looked-at zombie.
-import type { JSX } from 'preact';
+import { Component, type JSX } from 'preact';
 import { critChance } from '../combat-stats.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
@@ -42,40 +42,85 @@ export type Cell = {
   pick: (drop: boolean) => void;
 };
 
+/** Health bar steps: cells whose bar moves less than one step skip re-rendering. */
+const F_STEPS = 50;
+const quantF = (f: number): number => Math.round(Math.min(1, Math.max(0, f)) * F_STEPS);
+
+type CellProps = { c: Cell; q: number; on: boolean; badge: number };
+
+/** One grid button; re-renders only when its health step, badge or active-kind highlight changes. */
+class CellButton extends Component<CellProps> {
+  override shouldComponentUpdate(n: CellProps): boolean {
+    const p = this.props;
+    return n.c !== p.c || n.q !== p.q || n.on !== p.on || n.badge !== p.badge;
+  }
+
+  private readonly click = (e: MouseEvent): void => {
+    const { c } = this.props;
+    if (e.ctrlKey || e.metaKey) selectKind(c.def);
+    else c.pick(e.shiftKey);
+  };
+
+  render({ c, q, on, badge }: CellProps): JSX.Element {
+    return (
+      <Act
+        act="unit"
+        class={on ? 'u on' : 'u'}
+        title={`${c.name}（Shift 点击：移出选择 · Ctrl 点击：只选同类）`}
+        onClick={this.click}
+      >
+        <Icon name={c.icon} />
+        {badge ? <b class="badge num">{badge}</b> : null}
+        <i style={{ width: `${q * (100 / F_STEPS)}%`, background: hpColor(q / F_STEPS) }} />
+      </Act>
+    );
+  }
+}
+
 function CellGrid({ cells }: { cells: readonly Cell[] }): JSX.Element {
+  const key = activeKey();
   return (
     <div class="ugrid">
       {cells.map((c) => (
-        <Act
-          key={c.id}
-          act="unit"
-          class={c.def.key === activeKey() ? 'u on' : 'u'}
-          title={`${c.name}（Shift 点击：移出选择 · Ctrl 点击：只选同类）`}
-          onClick={(e) => (e.ctrlKey || e.metaKey ? selectKind(c.def) : c.pick(e.shiftKey))}
-        >
-          <Icon name={c.icon} />
-          {c.badge ? <b class="badge num">{c.badge}</b> : null}
-          <i style={{ width: `${(c.f * 100).toFixed(0)}%`, background: hpColor(c.f) }} />
-        </Act>
+        <CellButton key={c.id} c={c} q={quantF(c.f)} on={c.def.key === key} badge={c.badge ?? 0} />
       ))}
     </div>
   );
 }
 
+const kindCount = new Map<UnitDef | BuildingDef, number>();
+
 /** Several soldiers or buildings: a title, the cell grid and, when kinds mix, one button per kind. */
-export function GroupPanel<D extends UnitDef | BuildingDef>(p: {
-  defs: readonly D[];
-  noun: string;
-  cells: readonly Cell[];
-}): JSX.Element {
-  const count = new Map<D, number>();
-  for (const d of p.defs) count.set(d, (count.get(d) ?? 0) + 1);
-  const [first] = p.defs;
-  const title = count.size === 1 ? `${first.name} ×${p.defs.length}` : `已选 ${p.defs.length} ${p.noun}`;
-  const active = p.defs.find((d) => d.key === activeKey());
+export function GroupPanel(p: { noun: string; cells: readonly Cell[] }): JSX.Element {
+  const key = activeKey();
+  kindCount.clear();
+  let active: UnitDef | BuildingDef | undefined;
+  for (const { def } of p.cells) {
+    kindCount.set(def, (kindCount.get(def) ?? 0) + 1);
+    if (def.key === key) active = def;
+  }
+  const n = p.cells.length;
+  const mixed = kindCount.size > 1;
+  const title = mixed ? `已选 ${n} ${p.noun}` : `${p.cells[0].def.name} ×${n}`;
+  const kinds: JSX.Element[] = [];
+  if (mixed) {
+    for (const [d, k] of kindCount) {
+      kinds.push(
+        <Act
+          key={d.key}
+          act="kind"
+          class={d.key === key ? 'on' : undefined}
+          title={`只选${d.name}`}
+          onClick={() => selectKind(d)}
+        >
+          {d.name} ×{k}
+        </Act>,
+      );
+    }
+  }
   return (
     <>
-      {count.size > 1 && active && (
+      {mixed && active && (
         <Portrait icon={active.key}>
           <h3>{active.name}</h3>
           <div class="sub">{`${hotkey('subgroup')} 切换子组`}</div>
@@ -84,38 +129,31 @@ export function GroupPanel<D extends UnitDef | BuildingDef>(p: {
       <div class="info wide">
         <h3>{title}</h3>
         <CellGrid cells={p.cells} />
-        {count.size > 1 && (
-          <div class="acts">
-            {[...count].map(([d, n]) => (
-              <Act
-                key={d.key}
-                act="kind"
-                class={d.key === activeKey() ? 'on' : undefined}
-                title={`只选${d.name}`}
-                onClick={() => selectKind(d)}
-              >
-                {d.name} ×{n}
-              </Act>
-            ))}
-          </div>
-        )}
+        {mixed && <div class="acts">{kinds}</div>}
       </div>
     </>
   );
 }
 
-const soldierCell = (s: Soldier): Cell => ({
-  id: s.id,
-  def: s.def,
-  icon: s.def.key,
-  name: s.def.name,
-  f: s.hp / s.def.hp,
-  pick: (drop) => selectUnit(s, drop),
-});
+const soldierCells = new WeakMap<Soldier, Cell>();
+const cellList: Cell[] = [];
+
+/** The soldier's grid cell: built once per soldier (so `pick` is one closure), only its health is refreshed. */
+function soldierCell(s: Soldier): Cell {
+  let c = soldierCells.get(s);
+  if (!c) {
+    c = { id: s.id, def: s.def, icon: s.def.key, name: s.def.name, f: 1, pick: (drop) => selectUnit(s, drop) };
+    soldierCells.set(s, c);
+  }
+  c.f = s.hp / s.def.hp;
+  return c;
+}
 
 export function UnitsPanel({ units }: { units: readonly Soldier[] }): JSX.Element {
   if (units.length === 1) return units[0].def.hero ? <HeroPanel s={units[0]} /> : <SoldierPanel s={units[0]} />;
-  return <GroupPanel defs={units.map((s) => s.def)} noun="名士兵" cells={units.map(soldierCell)} />;
+  cellList.length = 0;
+  for (const s of units) cellList.push(soldierCell(s));
+  return <GroupPanel noun="名士兵" cells={cellList} />;
 }
 
 /** Name of zombie i: a champion, an elite, a camp's leader or guard, or just its type. */

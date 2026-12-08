@@ -8,6 +8,7 @@ import { ECO_TICK } from '../data/game.ts';
 import { UDEF } from '../data/units.ts';
 import { sel } from '../selection.ts';
 import { trainCost } from '../train.ts';
+import type { Soldier } from '../units.ts';
 import { maxLevel, statLine } from '../upgrade.ts';
 import { cancelTrainAt, selectBuilding } from './actions.ts';
 import { buildingInfo } from './describe.ts';
@@ -90,25 +91,38 @@ function IdlePanel(): JSX.Element {
   );
 }
 
-const buildingCell = (b: Building): Cell => ({
-  id: b.id,
-  def: b.def,
-  icon: b.def.key,
-  name: b.def.name,
-  f: b.hp / b.mhp,
-  badge: b.queue.length,
-  pick: (drop) => selectBuilding(b, drop),
-});
+const buildingCells = new WeakMap<Building, Cell>();
+const cellList: Cell[] = [];
+const aliveUnits: Soldier[] = [];
+const aliveBs: Building[] = [];
+
+/** The building's grid cell, built once (one `pick` closure); health and queue badge are refreshed per tick. */
+function buildingCell(b: Building): Cell {
+  let c = buildingCells.get(b);
+  if (!c) {
+    c = { id: b.id, def: b.def, icon: b.def.key, name: b.def.name, f: 1, pick: (drop) => selectBuilding(b, drop) };
+    buildingCells.set(b, c);
+  }
+  c.f = b.hp / b.mhp;
+  c.badge = b.queue.length;
+  return c;
+}
 
 function BuildingsPanel({ bs }: { bs: readonly Building[] }): JSX.Element {
   if (bs.length === 1) return <BuildingPanel b={bs[0]} />;
-  return <GroupPanel defs={bs.map((b) => b.def)} noun="座建筑" cells={bs.map(buildingCell)} />;
+  cellList.length = 0;
+  for (const b of bs) cellList.push(buildingCell(b));
+  return <GroupPanel noun="座建筑" cells={cellList} />;
 }
 
 export function SelPanel(): JSX.Element {
   tick.value;
-  const units = [...sel.units].filter((s) => s.alive);
-  const bs = [...sel.bs].filter((b) => b.alive);
+  aliveUnits.length = 0;
+  for (const s of sel.units) if (s.alive) aliveUnits.push(s);
+  aliveBs.length = 0;
+  for (const b of sel.bs) if (b.alive) aliveBs.push(b);
+  const units = aliveUnits;
+  const bs = aliveBs;
   const body = bs.length ? <BuildingsPanel bs={bs} /> : units.length ? <UnitsPanel units={units} /> : null;
   return (
     <div id="sel" class="well">
