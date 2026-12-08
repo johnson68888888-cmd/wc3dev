@@ -4,6 +4,7 @@ import { BLD, type Building, footprint, placeCheck, sawPreview } from './buildin
 import { command } from './commands.ts';
 import { BOT, BOT_PLAN } from './data/autoplay.ts';
 import { BDEF, type BuildingKey, UPG } from './data/buildings.ts';
+import { HEROES, type HeroKind } from './data/hero.ts';
 import { SKILL, type SkillKey } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
@@ -76,10 +77,10 @@ function upgradeOne(): number {
 }
 
 /** Trains soldiers with gold beyond `keep`, and summons or revives the hero first. */
-function trainStep(keep: number): void {
+function trainStep(keep: number, hero: HeroKind): void {
   const altar = has('altar').find((b) => b.done);
   if (altar && !heroUnit() && !altar.queue.length) {
-    command({ t: 'train', id: altar.id, unit: 'hero' });
+    command({ t: 'train', id: altar.id, unit: HEROES[hero].unit });
     return;
   }
   for (const b of has('barracks')) {
@@ -112,14 +113,15 @@ function crowd(x: number, z: number, r: number): { n: number; x: number; z: numb
   return n ? { n, x: sx / n, z: sz / n } : { n, x, z };
 }
 
-function heroStep(): void {
+function heroStep(hero: HeroKind): void {
   const s = heroUnit();
   if (!s) return;
-  for (const k of BOT.learn) if (skillPoints() > 0) command({ t: 'learn', skill: k });
+  for (const k of BOT.learn[hero]) if (skillPoints() > 0) command({ t: 'learn', skill: k });
   heroKindDef().talents.forEach((_t, tier) => {
     if (G.hero.talents[tier] < 0) command({ t: 'talent', tier, pick: 0 });
   });
-  castAll(s);
+  if (hero === 'iron') ironCasts(s);
+  else castAll(s);
   const near = crowd(0, 0, BOT.guardR);
   const [x, z] = near.n ? [near.x, near.z] : [0, BOT.heroHome];
   orderIf(GOALS.hero, [s.id], x, z);
@@ -139,13 +141,22 @@ function castAll(s: Soldier): void {
   const c = crowd(s.x, s.z, SKILL.flare.range);
   if (c.n >= BOT.castMin)
     for (const k of ['pierce', 'flare'] as SkillKey[]) command({ t: 'cast', skill: k, x: c.x, z: c.z });
-  if (crowd(s.x, s.z, SKILL.dawn.r).n >= BOT.dawnMin || bossNear(s))
+  if (crowd(s.x, s.z, SKILL.dawn.r).n >= BOT.dawnMin || bossNear(s, SKILL.dawn.r))
     command({ t: 'cast', skill: 'dawn', x: s.x, z: s.z });
 }
 
-function bossNear(s: Soldier): boolean {
-  for (let i = 0; i < Z.n; i++)
-    if (Z.type[i] === ZTYPE.boss && Math.hypot(Z.x[i] - s.x, Z.z[i] - s.z) < SKILL.dawn.r) return true;
+/** The iron guard stomps and walls up in a crowd, and goes unbowed in a big one, by the boss or when hurt. */
+function ironCasts(s: Soldier): void {
+  if (crowd(s.x, s.z, SKILL.stomp.r[0]).n >= BOT.castMin) command({ t: 'cast', skill: 'stomp', x: s.x, z: s.z });
+  if (crowd(s.x, s.z, SKILL.bulwark.r).n >= BOT.castMin) command({ t: 'cast', skill: 'bulwark', x: s.x, z: s.z });
+  const U = SKILL.unbowed;
+  const hurt = s.hp < s.def.hp * BOT.unbowedHp;
+  if (hurt || crowd(s.x, s.z, U.r).n >= BOT.dawnMin || bossNear(s, U.r))
+    command({ t: 'cast', skill: 'unbowed', x: s.x, z: s.z });
+}
+
+function bossNear(s: Soldier, r: number): boolean {
+  for (let i = 0; i < Z.n; i++) if (Z.type[i] === ZTYPE.boss && Math.hypot(Z.x[i] - s.x, Z.z[i] - s.z) < r) return true;
   return false;
 }
 
@@ -158,13 +169,13 @@ function armyStep(): void {
   orderIf(GOALS.army, ids, x, z);
 }
 
-/** One decision round of the bot; call every BOT.think s of sim time. */
-export function botThink(): void {
+/** One decision round of the bot playing hero kind `hero`; call every BOT.think s of sim time. */
+export function botThink(hero: HeroKind): void {
   if (G.step === 0) GOALS.hero[0] = GOALS.army[0] = 1e9;
   if (G.over) return;
   repairStep();
   const wait = buildStep();
-  trainStep(soldiers() < BOT.armyMin ? 0 : wait);
-  heroStep();
+  trainStep(soldiers() < BOT.armyMin ? 0 : wait, hero);
+  heroStep(hero);
   armyStep();
 }
