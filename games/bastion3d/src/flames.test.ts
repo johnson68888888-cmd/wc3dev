@@ -1,4 +1,4 @@
-// Flames: world positions are cached (no per-frame getWorldPosition walk) and the light pool still goes to the nearest lit flames.
+// Flames: world positions are cached (no per-frame getWorldPosition walk); lights still go to the nearest lit flames.
 import * as THREE from 'three/webgpu';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FLAMES } from './data/view.ts';
@@ -69,10 +69,9 @@ function countCalls(): { gwp: number; uwm: number } {
   const gwp = vi.spyOn(THREE.Object3D.prototype, 'getWorldPosition');
   const uwm = vi.spyOn(THREE.Object3D.prototype, 'updateWorldMatrix');
   stepFlames();
-  console.info(
-    `W-068 stepFlames calls per frame (N=${N}): getWorldPosition=${gwp.mock.calls.length} updateWorldMatrix=${uwm.mock.calls.length}`,
-  );
-  return { gwp: gwp.mock.calls.length, uwm: uwm.mock.calls.length };
+  const [g, u] = [gwp.mock.calls.length, uwm.mock.calls.length];
+  console.info(`W-068 per frame (N=${N}): getWorldPosition=${g} updateWorldMatrix=${u}`);
+  return { gwp: g, uwm: u };
 }
 
 const groups: THREE.Group[] = [];

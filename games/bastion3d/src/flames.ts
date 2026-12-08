@@ -22,7 +22,7 @@ export interface Flame {
   removed: boolean;
 }
 const flames: Flame[] = [];
-/** Per flame i (same order as `flames`): world x/y/z at [3i..], parent local transform at [10i..] (px py pz qxyzw sxyz). */
+/** Per flame i (order of `flames`): world xyz at [3i..]; parent local transform (pos, quat, scale) at [10i..]. */
 let wpos = new Float64Array(64 * 3);
 let sig = new Float64Array(64 * 10);
 const lights = Array.from({ length: FLAMES.lights }, () => {
