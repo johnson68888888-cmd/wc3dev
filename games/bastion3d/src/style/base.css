@@ -213,3 +213,16 @@ button:focus-visible {
     text-anchor: end;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  *:not(#wave-banner),
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat every component's animation */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat every component's animation */
+    animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat every component's animation */
+    transition-duration: 0.01ms !important;
+  }
+}
