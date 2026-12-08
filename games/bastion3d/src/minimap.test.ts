@@ -6,19 +6,23 @@ import { G } from './game-state.ts';
 import { menuOpen } from './hud/state.ts';
 
 vi.mock('@wc3dev/input', () => ({ createInput: () => ({ on: () => {} }) }));
-vi.mock('./camera.ts', () => ({ camFocus: () => {}, groundAt: () => false }));
+const groundAt = vi.fn(() => true);
+const CAM = { tx: 0, tz: 0, dist: 10, yaw: 0 };
+vi.mock('./camera.ts', () => ({ CAM, camFocus: () => {}, groundAt }));
 vi.mock('./hud/actions.ts', () => ({ orderSelected: () => {}, takeAim: () => null }));
 vi.mock('./hud/hero-actions.ts', () => ({ aimedAt: () => {} }));
 vi.mock('./order-marker.ts', () => ({ fxMarker: () => {} }));
 vi.mock('./sound.ts', () => ({ Snd: { alert: () => {} } }));
 vi.mock('./terrain-image.ts', () => ({ terrainImage: () => ({}) }));
+const drawTerritory = vi.fn();
+const drawFog = vi.fn();
 vi.mock('./minimap-draw.ts', () => ({
   drawAlerts: () => {},
   drawBuildings: () => {},
-  drawFog: () => {},
+  drawFog,
   fogCache: () => ({}),
   fogForget: () => {},
-  drawTerritory: () => {},
+  drawTerritory,
   drawUnits: () => {},
   territoryCache: () => ({}),
   territoryForget: () => {},
@@ -61,5 +65,21 @@ describe('minimap redraw skip', () => {
     G.over = true;
     due();
     expect(calls).toEqual([]);
+  });
+
+  it('re-casts the view corners only when the camera moved, and passes one stable canvas factory', () => {
+    CAM.tx = 500;
+    due();
+    groundAt.mockClear();
+    drawTerritory.mockClear();
+    drawFog.mockClear();
+    due();
+    due();
+    expect(groundAt).toHaveBeenCalledTimes(0);
+    CAM.tx = 600;
+    due();
+    expect(groundAt).toHaveBeenCalledTimes(4);
+    expect(drawTerritory.mock.calls[0][3]).toBe(drawTerritory.mock.calls[2][3]);
+    expect(drawFog.mock.calls[0][3]).toBe(drawTerritory.mock.calls[0][3]);
   });
 });
