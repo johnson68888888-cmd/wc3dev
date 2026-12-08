@@ -72,18 +72,22 @@ function dashes(x0: number, z0: number, x1: number, z1: number): void {
   }
 }
 
+let flagN = 0;
+
+function flagOne(b: Building): void {
+  if (!b.alive || !b.done || !b.def.trains || flagN >= R.max) return;
+  const t = rallyTarget(b);
+  if (!t) return;
+  setInstance(flags, flagN++, t[0], groundY(t[0], t[1]), t[1]);
+  dashes(b.x, b.z, t[0], t[1]);
+}
+
 /** Per frame: the flag and dashed line of each selected training building that has a rally point. */
-export function rallyFlags(selected: Iterable<Building>): void {
+export function rallyFlags(selected: ReadonlySet<Building>): void {
   ln = 0;
-  let n = 0;
-  for (const b of selected) {
-    if (!b.alive || !b.done || !b.def.trains || n >= R.max) continue;
-    const t = rallyTarget(b);
-    if (!t) continue;
-    setInstance(flags, n++, t[0], groundY(t[0], t[1]), t[1]);
-    dashes(b.x, b.z, t[0], t[1]);
-  }
-  showInstances(flags, n);
+  flagN = 0;
+  if (selected.size) selected.forEach(flagOne);
+  showInstances(flags, flagN);
   line.visible = ln > 0;
   geo.setDrawRange(0, ln * 2);
   uploadFirst(attr, ln * 6);
