@@ -2,15 +2,19 @@
 // night; items on the ground (G.loot) glint so the hero can find them. View only.
 import { lerp } from '@wc3dev/core';
 import * as THREE from 'three/webgpu';
+import { WAVE_GAP } from './data/game.ts';
+import { NIGHT } from './data/night.ts';
+import { TRIAL_RULES } from './data/trials.ts';
 import { FAR_LIGHT, STAGE } from './data/view.ts';
 import { DAY_LOOK as D, NIGHT_LOOK as L, WEATHER_LOOK } from './data/weather.ts';
-import { G } from './game-state.ts';
+import { G, ruleOn } from './game-state.ts';
 import { glintDrops } from './glint.ts';
 import { MAP } from './grid.ts';
 import { groundY } from './heights.ts';
 import { lightPoolLook } from './light-pool.ts';
 import { fxSparks } from './particles.ts';
 import { scene, stage } from './render.ts';
+import { sunDir } from './sun-arc.ts';
 import { GU } from './uniforms.ts';
 
 const hemi = scene.children.find((o): o is THREE.HemisphereLight => o instanceof THREE.HemisphereLight);
@@ -34,10 +38,35 @@ export function nightView(dt: number): void {
     k = Math.abs(want - k) < 1e-3 ? want : k + (want - k) * Math.min(1, dt * L.rate);
     applyLook();
   }
+  sunStep();
   glint -= dt;
   if (glint > 0 || !G.loot.drops.length) return;
   glint = L.glint.every;
   glintDrops(G.loot.drops, L.glint.seenR, sparkAt, L.glint.cap);
+}
+
+const sun: [number, number, number] = [0, 0, 0];
+const nightDir = new THREE.Vector3(...STAGE.moon.dir).normalize();
+
+/** Day progress 0..1: dawn (game start, or `NIGHT.len` s into the last wave's gap) to the next wave's dusk. */
+function dayT(): number {
+  const gap = WAVE_GAP * (ruleOn('rush') ? TRIAL_RULES.rush.mul : 1);
+  const dawn = G.wave === 0 ? 0 : G.nextWave - gap + NIGHT.len;
+  const span = G.nextWave - NIGHT.dusk - dawn;
+  return span > 0 ? (G.time - dawn) / span : 0.5;
+}
+
+/** Aims the light along the sun arc by day, blended into the fixed moon direction as night falls. */
+function sunStep(): void {
+  if (k >= 1) {
+    stage.setMoonDir(nightDir.x, nightDir.y, nightDir.z);
+    return;
+  }
+  sunDir(dayT(), sun);
+  const x = lerp(sun[0], nightDir.x, k);
+  const y = lerp(sun[1], nightDir.y, k);
+  const z = lerp(sun[2], nightDir.z, k);
+  stage.setMoonDir(x, y, z);
 }
 
 function sparkAt(x: number, z: number): void {
