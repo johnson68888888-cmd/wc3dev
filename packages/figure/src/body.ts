@@ -1,5 +1,5 @@
 // Figure body: anatomically shaped torso, hips, neck, sculpted head (living / zombie face) and hair.
-import { fbm3, rng, smooth, TAU } from '@wc3dev/core';
+import { fbm3, rng, smooth } from '@wc3dev/core';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 import type * as THREE from 'three/webgpu';
 import type { Prims } from './prims.ts';
@@ -224,6 +224,10 @@ function zombieFace(F: Prims, col: Rgb, s: number, jaw: number, f: (x: number, y
     for (let i = -1.5; i <= 1.5; i++) {
       F.B([0.006 * s, 0.01 * s, 0.005 * s], f(i * 0.013, -0.082 - jaw, 0.095), PART.head, C.bone, 0, 0.2, [4, 3]);
     }
+    // torn left cheek showing the back teeth
+    F.B([0.018 * s, 0.012 * s, 0.012 * s], f(-0.056, -0.045, 0.072), PART.head, C.dark, 0, 0.25, [6, 4]);
+    for (let i = 0; i < 3; i++)
+      F.B([0.004 * s, 0.007 * s, 0.004 * s], f(-0.048 - i * 0.008, -0.045, 0.081), PART.head, C.bone, 0, 0, [4, 3]);
     for (const sx of [-1, 1]) {
       F.B([0.032 * s, 0.011 * s, 0.016 * s], f(sx * 0.04, 0.052, 0.094), PART.head, ridge, SKIN.skin, 0.2, [6, 4]);
       F.B([0.006 * s, 0.009 * s, 0.004 * s], f(sx * 0.008, -0.018, 0.112), PART.head, C.dark, 0, 0, [4, 3]);
@@ -231,23 +235,42 @@ function zombieFace(F: Prims, col: Rgb, s: number, jaw: number, f: (x: number, y
   });
 }
 
+/** Zombie hair: a few matted patches on a balding scalp with lank strands hanging from them. */
+function lankHair(F: Prims, col: Rgb, p: Vec3, seed: number): void {
+  const R = rng(seed + 3);
+  const scalp = (a: number, e: number, r: number): Vec3 => [
+    p[0] + Math.sin(a) * Math.cos(e) * r,
+    p[1] + 0.01 + Math.sin(e) * r * 1.05,
+    p[2] - 0.02 + Math.cos(a) * Math.cos(e) * r,
+  ];
+  for (let i = 0; i < (F.lo ? 2 : 3); i++) {
+    const a = Math.PI + (R() - 0.5) * 3.6;
+    F.B([0.042, 0.016, 0.042], scalp(a, 0.5 + R() * 0.6, 0.088), PART.head, col, 0, 0.45, [7, 4]);
+  }
+  F.fine(() => {
+    for (let i = 0; i < 11; i++) {
+      const a = Math.PI + (R() - 0.5) * 4.2;
+      const e = 0.15 + R() * 0.9;
+      const root = scalp(a, e, 0.1);
+      const out = [Math.sin(a) * 0.02, 0, Math.cos(a) * 0.02];
+      const len = 0.06 + R() * 0.09;
+      const pts: Vec3[] = [
+        root,
+        [root[0] + out[0], root[1] - len * 0.35, root[2] + out[2]],
+        [root[0] + out[0] * 1.4 + (R() - 0.5) * 0.02, root[1] - len, root[2] + out[2] * 1.4 - 0.01],
+      ];
+      F.T(pts, (t) => 0.0065 * (1 - 0.7 * t), PART.head, col, 0, { tub: 3, rad: 4, lump: 0.1 });
+    }
+  });
+}
+
 export type HairOpts = { col: Rgb; p?: Vec3; style?: 'short' | 'long' | 'tufts'; seed?: number };
 
-/** Hair: 'tufts' (patchy, zombies), 'short' (fitted crop + sides), 'long' (layered crown + back fall). */
+/** Hair: 'tufts' (zombie: matted patches, lank strands), 'short' (crop + sides), 'long' (crown + back fall). */
 export function hair(F: Prims, o: HairOpts): void {
   const { col, p = [0, 1.63, 0.025], style = 'short', seed = 0 } = o;
   if (style === 'tufts') {
-    const R = rng(seed + 3);
-    for (let i = 0; i < (F.lo ? 2 : 5); i++) {
-      const a = R() * TAU;
-      const e = 0.3 + R() * 0.9;
-      const q: Vec3 = [
-        p[0] + Math.sin(a) * Math.cos(e) * 0.085,
-        p[1] + Math.sin(e) * 0.1,
-        p[2] - 0.03 + Math.cos(a) * Math.cos(e) * 0.085,
-      ];
-      F.B([0.045, 0.03, 0.045], q, PART.head, col, 0, 0.5, [7, 5]);
-    }
+    lankHair(F, col, p, seed);
     return;
   }
   F.B(

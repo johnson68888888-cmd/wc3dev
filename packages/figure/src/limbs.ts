@@ -48,6 +48,19 @@ export function arm(F: Prims, sx: number, o: ArmOpts): void {
   armTubes(F, sx, paint, sleeve === 'none', col, skin, clothSkin, sk, r, seed);
   armTrim(F, sx, o, cut);
   hand(F, sx, { col: glove ?? skin, skin: glove ? gloveSkin : sk, claw, grip, r });
+  // a zombie's bare elbow: the bone point pushing through the skin, on the forearm so it turns with the joint
+  if (claw && sleeve !== 'long')
+    F.fine(() =>
+      F.B(
+        [0.016 * r, 0.022 * r, 0.014 * r],
+        [el[0], el[1] - 0.012, el[2] - 0.05 * r],
+        forearmPart(sx),
+        F.C.bone,
+        0,
+        0.2,
+        [6, 5],
+      ),
+    );
 }
 
 function armTubes(
