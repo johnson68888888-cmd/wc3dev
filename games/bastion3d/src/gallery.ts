@@ -3,6 +3,7 @@ import { devSnap } from '@wc3dev/devtools';
 import { ANIM } from './anim-mode.ts';
 import { placeBuilding } from './buildings.ts';
 import { CAM } from './camera.ts';
+import { zShowStep } from './gallery-zombies.ts';
 import { heroCastHold } from './hero-view.ts';
 import { setSpeed } from './hud/actions.ts';
 import { difficulty, menuOpen, SESSION } from './hud/state.ts';
@@ -99,6 +100,7 @@ function stepShowcaseUnit(s: Soldier, i: number, phase: 'idle' | 'walk' | 'aim',
 
 /** Advances the #units showcase poses (idle -> walk -> aim + recoil) and inspection orbit. */
 export function showcaseStep(dt: number): void {
+  zShowStep(dt);
   if (!SHOW.on) return;
   SHOW.t += dt;
   const phase = showcasePhase();

@@ -85,6 +85,10 @@ export type HeadOpts = {
   brow?: Rgb;
   /** optional chin / jaw beard colour */
   beard?: Rgb | null;
+  /** optional stubble shadow over the jaw and upper lip */
+  stubble?: Rgb | null;
+  /** optional moustache colour */
+  moustache?: Rgb | null;
 };
 
 export function head(F: Prims, o: HeadOpts): void {
@@ -96,6 +100,7 @@ export function head(F: Prims, o: HeadOpts): void {
   if (ears) earsMesh(F, col, s, f);
   if (zombie) zombieFace(F, col, s, o.jaw ?? 0, f);
   else if (o.eyes !== false) F.fine(() => livingFace(F, col, o.brow ?? HAIR_DARK, o.beard ?? null, s, f));
+  if (!zombie) F.fine(() => facialHair(F, o.stubble ?? null, o.moustache ?? null, s, f));
 }
 
 function headShape(r: number, zombie: boolean): (v: THREE.Vector3) => void {
@@ -166,6 +171,40 @@ function livingFace(
       SKIN.cloth,
       [10, 7],
     );
+  }
+}
+
+/** Stubble shell hugging the jaw, chin and upper lip; a drooping two-lobed moustache under the nose. */
+function facialHair(
+  F: Prims,
+  stubble: Rgb | null,
+  moustache: Rgb | null,
+  s: number,
+  f: (x: number, y: number, z: number) => Vec3,
+): void {
+  if (stubble) {
+    F.D(
+      (v) => {
+        const jaw = Math.max(0, -v.y);
+        v.set(v.x * 0.083 * s, v.y * 0.052 * s, (v.z * 0.5 + 0.5) * 0.064 * s * (0.75 + 0.25 * jaw));
+      },
+      f(0, -0.048, 0.03),
+      PART.head,
+      stubble,
+      SKIN.skin,
+      [10, 6],
+    );
+  }
+  if (moustache) {
+    for (const sx of [-1, 1])
+      F.T(
+        [f(sx * 0.004, -0.026, 0.104), f(sx * 0.024, -0.032, 0.098), f(sx * 0.032, -0.05, 0.09)],
+        (t) => (0.007 - 0.004 * t) * s,
+        PART.head,
+        moustache,
+        SKIN.cloth,
+        { tub: 3, rad: 5, lump: 0 },
+      );
   }
 }
 

@@ -303,7 +303,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/design.test.ts` Vitest: DESIGN.md tables and rule numbers match the data tables.
 - `games/bastion3d/src/design-camps.test.ts` Vitest: DESIGN.md camp table and night / elite rules match data/camps.ts and data/night.ts.
 - `games/bastion3d/src/design-gear.test.ts` Vitest: DESIGN.md legend, set, forge, growth, curse, stone and legacy rules match their data.
-- `games/bastion3d/src/crowd-mat.ts` crowd node material: GPU skeletal gaits for crowdPosition and multi-surface PBR shading (cloth, skin, glow, metal, leather).
+- `games/bastion3d/src/crowd-mat.ts` zombie crowd material: GPU gaits (zombie-pose.ts) and skin / vein / glow / metal / leather PBR shading.
 - `games/bastion3d/src/crowd-models.ts` zombie crowd geometry: walker / runner figures, ZGEO (every variant, 3 LODs), common and ranked variants (ZVAR_COMMON, ZVAR_RANK).
 - `games/bastion3d/src/crowd-variants.test.ts` Vitest: every elite, champion and camp leader draws a ranked figure of its type, within triangle budgets.
 - `games/bastion3d/src/fatty-model.ts` fatty zombie figure (split limbs) and its 11-pivot rig (FPIV).
@@ -339,7 +339,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hero-model.ts` hero figure: cuirass, emblem, faulds, tabard, mantle and fur collar, hood, face, armoured limbs, cape.
 - `games/bastion3d/src/hero-gear.ts` hero gear: ember lantern, bolt case, arbalest (layered prod, runes, stirrup, loaded bolt).
 - `games/bastion3d/src/hero-pose.ts` hero gaits (TSL): soldier rig idle / two-handed walk / aim, cloak, casts (pierce, flare, dawn).
-- `games/bastion3d/src/hero-mat.ts` hero material (TSL): per-class cloth weave, worn plate, cracked leather, ember glow, rim.
+- `games/bastion3d/src/hero-mat.ts` hero material (TSL): heroPose, the shared surface look on hero classes, ember runes / eyes glow.
 - `games/bastion3d/src/hero-view.ts` hero cast presentation: cast pose timing, effects held to the release, glow level.
 - `games/bastion3d/src/hero-view.test.ts` Vitest: cast poses last their duration, effects wait for the release, glow eases back.
 - `games/bastion3d/src/hud/wave-banner.tsx` wave banner: big title when a wave starts (night waves blood red), CSS fade.
@@ -350,12 +350,14 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/hud/card-cmd.ts` command card button type (CardCmd, CardPage).
 - `games/bastion3d/src/skill-fx.ts` hero skill effects: pierce bolt and trail sparks, fire rain (meteors, impacts, burning ground, flames), dawn burst.
 - `games/bastion3d/src/skill-mats.ts` hero skill effect geometry (crossed streak quads, disc, pillar) and additive TSL materials.
+- `games/bastion3d/src/soldier-mat.ts` soldier material (TSL): soldierPose and the shared surface look on figure classes.
 - `games/bastion3d/src/soldier-models.ts` detailed soldier figures (ranger, sniper, hero 守夜人) and LOD 1 shadow proxies.
 - `games/bastion3d/src/soldier-pose.ts` soldier GPU pose (TSL): breathing idle, walk (hero carries two-handed), aim + recoil, blending.
-- `games/bastion3d/src/pose.test.ts` Vitest: soldier aim / idle and hero cast hand-on-forend alignment, walk foot clearance.
+- `games/bastion3d/src/pose.test.ts` Vitest: soldier aim / idle and hero cast hand-on-forend alignment, LOD triangle budgets.
 - `games/bastion3d/src/data/bindings.ts` default action map: each action's keyboard, mouse and touch triggers.
 - `games/bastion3d/src/data/hero-pose.ts` hero cast tables: fk-solved two-handed flare / dawn poses, lunge / kick / crouch.
-- `games/bastion3d/src/data/pose.ts` skeletal pose & animation tables: soldier walk, idle breathing, two-handed aim, recoil, blend rates, zombie bends.
+- `games/bastion3d/src/data/pose.ts` soldier pose tables: GaitTable, walk, idle breathing, two-handed aim, recoil, blend rates.
+- `games/bastion3d/src/data/zombie-pose.ts` zombie pose tables: shamble / sprint gaits, reaching arms, claw swipe, idle sway.
 - `games/bastion3d/src/data/quality.ts` loot quality grades (QUALITY: white to orange), lowest first.
 - `games/bastion3d/src/data/settings.ts` settings choices: graphics presets (GFX), health bar modes, volume buses, rebindable key slots.
 - `games/bastion3d/src/data/buildings.ts` building numbers: BDEF, build order, upgrades, repair, tower / ballista shots (SHOTS), BLD_RULES.
@@ -480,6 +482,7 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/tower-model.ts` watchtower model by level: timber frame, platform and roof, level 2 / 3 extras.
 - `games/bastion3d/src/train.ts` training at barracks and the altar: queue checks and costs, the one-hero rule, rally walk.
 - `games/bastion3d/src/tree-geo.ts` tree geometry: fir trunks with alpha-card branch whorls, bare dead tree.
+- `games/bastion3d/src/surface-look.ts` shared figure surface look (TSL): woven cloth, scratched plate, cracked leather, skin grain.
 - `games/bastion3d/src/terrain.test.ts` Terrain rules: cliffs and ramps, plateaus reachable, water / cliff / slope refuse buildings, coast spawns.
 - `games/bastion3d/src/terrain-image.ts` terrainImage: one pixel per cell (trees, water, cliffs, levels, snow tints) for the minimap and the lobby preview.
 - `games/bastion3d/src/trees.ts` forest (instanced firs with swaying foliage, dead trees, distant pine ring) and rocks.
@@ -500,6 +503,10 @@ New-game template: tiny coin-collecting game showing the full stack (sim / comma
 - `games/bastion3d/src/wide-paths.ts` wide passages of a new map (3 × 3 clear, joined to the camp): fells trees so every spawn side and larger clearing has one; spawn bands.
 - `games/bastion3d/src/wind.ts` wind sway offset shared by the tree and grass shaders (WIND look in data/terrain.ts).
 - `games/bastion3d/src/world.ts` map view: rebuilds terrain, splat, forest, grass, ground textures, minimap on a new map.
+- `games/bastion3d/src/gait.ts` shared leg gait curves (TSL): hip swing, swing-phase knee flex, pelvis bob (GaitTable).
+- `games/bastion3d/src/gait.test.ts` Vitest: soldier / zombie / fatty / runner gaits plant the stance foot and lift the swing foot.
+- `games/bastion3d/src/gallery-zombies.ts` dev close-up of the zombie figures walking / idling / attacking in place (`__zshow`).
+- `games/bastion3d/src/zombie-pose.ts` zombie GPU gaits (TSL): limping shamble, runner sprint, claw swipe with elbow snap, idle, fall.
 - `games/bastion3d/src/zombie-step.ts` zombie step: waking, flow-field steering, camp guards walking home, attacks (elite / night power), separation, sliding movement.
 - `games/bastion3d/src/zombie-elite-models.ts` ranked figures on the human rig: camp chieftain (horns, bone cage, hides, bone club) and night elite runner (flayed, bone plates, forearm blades); RANK_COL, spike.
 - `games/bastion3d/src/zombie-brute-models.ts` ranked fatty figures: camp butcher brute (iron collar, chains, apron, cleaver, bone crown) and night champion (spiked hump, open belly, tumours, horns, shackles).

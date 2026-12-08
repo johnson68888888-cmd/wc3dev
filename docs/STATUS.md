@@ -9,7 +9,7 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 - **Stack**: npm workspaces, Vite 8 single-file builds (`dist/<game>.html`), TypeScript 7 (native tsc), Biome 2,
   Vitest 5, Playwright, knip, CI (PRs: check + bench, ≈ 1 min; `e2e.yml`: 4 e2e jobs on main after merges, daily
   and on demand, a failure opens an `e2e-failure` issue, so run the e2e specs a change touches locally before
-  merging); main deploys `dist/` to GitHub Pages (`pages.yml`).
+  merging); main builds `dist/` and deploys it to GitHub Pages (`pages.yml`); `dist/` is not committed.
   three 0.187 WebGPURenderer + TSL only, no GLSL (`docs/notes/three.md`). Without a WebGPU adapter pages show
   「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
 - **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass.
@@ -88,9 +88,11 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
   soldier / tower target range × `NIGHT.sight` (`sight()`), elites (`Z.rank`, `ZRANK`: elite, champion, camp leader)
   and champions queued into night waves; `night-view.ts` eases an overcast-sun day look to dim moonlight and red
   fog, the wave plaque shows 白天 / 夜晚. Ranked zombies draw their own figures (`zombie-elite-models.ts`,
-  `zombie-brute-models.ts`; `ZVAR_RANK` in
-  `crowd-models.ts`) with the same materials, so no new pipelines. The final wave wakes every sleeping zombie
-  (`finalAssault` in `waves.ts`); camp guards drop their leash once `G.finalSpawned`. Next: more heroes.
+  `zombie-brute-models.ts`; `ZVAR_RANK` in `crowd-models.ts`) with the same materials, so no new pipelines. Zombie
+  gaits (`zombie-pose.ts`, `data/zombie-pose.ts`): limping shamble, runner sprint, claw swipe with an elbow snap, idle
+  sway; feet stay planted (`gait.test.ts`). `__zshow(lock, ranked)` is a close-up of the zombie figures. The final
+  wave wakes every sleeping zombie (`finalAssault` in `waves.ts`); camp guards drop their leash once
+  `G.finalSpawned`. Next: more heroes.
 - **bastion3d gear** (phase 1 of the gear design): kills roll drops on the `loot` rng stream (`loot.ts`; sources,
   odds and pity in `data/loot.ts`: zombie type, camp guard, `Z.rank` elite / champion / leader), item level from the
   night, five qualities (`data/quality.ts`), a base and random affixes (`data/affixes.ts`, `gear.ts`); items lie in
@@ -140,8 +142,10 @@ The migration to this structure is done (no `lib/` or JS sources left); work now
 - Soldier & zombie crowds: 11-part hierarchical GPU skeletal FK (`crowd-pose.ts`, `soldier-pose.ts`, `data/pose.ts`)
   with real elbow / knee bending, biomechanical walk (swing-leg knee flex, heel strike, counter-swinging arms, hip
   sway / bob), breathing idle, two-handed crossbow / rifle aim + shot recoil, smooth view-side pose blending via one
-  interleaved instance buffer (6 vertex buffers ≤ 8), and multi-surface PBR shading (cloth / skin / glow / brushed
-  metal / leather). Soldiers (ranger, sniper, hero 守夜人) cast shadows via cheap LOD 2 proxies (`#units` shows them
+  interleaved instance buffer (6 vertex buffers ≤ 8), and multi-surface PBR shading: soldiers and the hero share
+  `surface-look.ts` (woven cloth, scratched plate, cracked leather, skin grain), zombies keep veined skin
+  (`crowd-mat.ts`). Ranger: stubble and moustache, sniper: beard and moustache (figure `head`). Soldiers (ranger,
+  sniper, hero 守夜人) cast shadows via cheap LOD 2 proxies (`#units` shows them
   up close); zombies use three LODs (≤ 1.6k / 0.85k triangles at LOD 1 / 2), near ones cast with LOD 1 (`CROWD_LOD`).
 - Terrain (both games): procgeo `heightField`, spacing grows toward the horizon.
 - Boss viewer: props merged with `bakeStatic`, rig with `bakeRigid`: 61 draw calls. bastion3d builds the boss at
@@ -181,7 +185,7 @@ and boxes the doubles it passes: these numbers are an upper bound; steady state 
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest (rules, every command refusal, DESIGN.md numbers =
   data, replay, save / load, restart without leaks, state invariants under random commands, quality, cells, effects,
   model parts, sound graph, input, boss director). `npm run bench` (bastion3d, template) fails over a sim step time
-  or allocation budget. CI also fails when the committed `dist/` differs from the commit's `npm run build`.
+  or allocation budget. CI also runs `npm run build`.
 - Playwright 16 tests (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d
   smoke + siege + horde budget (≤ 80 pipelines at load, none compiled during play; boss viewer too), no-WebGPU
   message, `#test-quick`, mouse + keyboard, touch, determinism, replay, save / load (and a failed save without
