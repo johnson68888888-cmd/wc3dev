@@ -38,6 +38,9 @@ export function worldView(): Promise<void> | null {
   return building;
 }
 
+/** A rebuild is under way (its GPU bake not read back yet). */
+export const worldBuilding = (): boolean => building !== null;
+
 /** Runs `then` once the view shows the map on the grid: right away when it already does. */
 export function afterWorld(then: () => void): Promise<void> | undefined {
   const p = worldView();

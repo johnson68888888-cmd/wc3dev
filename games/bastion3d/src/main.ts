@@ -49,7 +49,7 @@ import { uRender } from './unit-view.ts';
 import { SOL, uSpawn } from './units.ts';
 import { setLevel } from './upgrade.ts';
 import { weatherStep } from './weather-view.ts';
-import { worldView } from './world.ts';
+import { worldBuilding, worldView } from './world.ts';
 import { zRender } from './zombie-view.ts';
 import { Z, ZS, zSpawn } from './zombies.ts';
 
@@ -70,6 +70,9 @@ void offerContinue();
 
 const perf = perfHud(renderer);
 function frame(rdt: number): void {
+  // a map change bakes its splat map on the GPU: frames drawn meanwhile only queue behind it (software GL: 20 s of
+  // bake took 80 s with the game drawing), and the sim waits for the new map's view anyway
+  if (worldBuilding()) return;
   GU.uTime.value += rdt;
   const t0 = performance.now();
   if (SESSION.started) {
