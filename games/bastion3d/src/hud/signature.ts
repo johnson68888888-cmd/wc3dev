@@ -1,0 +1,119 @@
+// HUD change signature: a hash of what the polled HUD parts read from game objects, computed without allocating, so
+// the refresh timer re-renders only when it changed. Signals and refresh() after UI actions bypass it.
+
+import type { Building } from '../buildings.ts';
+import { MAT_KEYS } from '../data/forge.ts';
+import { FIRST_WAVE, WAVE_GAP, WAVES } from '../data/game.ts';
+import { HERO_STATUS, Z_STATUS } from '../data/status.ts';
+import { STONE_KEYS } from '../data/stones.ts';
+import { G } from '../game-state.ts';
+import { auraRate } from '../hero-skills.ts';
+import { place } from '../place.ts';
+import { groups, sel, selZombieRow } from '../selection.ts';
+import { Snd } from '../sound.ts';
+import { zStatusLeft } from '../status.ts';
+import { guarded, popUsed, type Soldier } from '../units.ts';
+import { Z, ZS } from '../zombies.ts';
+import { SESSION } from './state.ts';
+
+let h = 0;
+/** Folds an integer into the hash. */
+function mix(n: number): void {
+  h = Math.imul(h ^ (n | 0), 16777619);
+}
+/** seconds as tenths, rounded up: what a countdown or sweep shows */
+const tenths = (s: number): number => (s > 0 ? Math.ceil(s * 10) : 0);
+
+function mixText(s: string): void {
+  for (let i = 0; i < s.length; i++) mix(s.charCodeAt(i));
+}
+
+function mixSoldier(s: Soldier): void {
+  mix(s.id);
+  mix(Math.ceil(s.hp));
+  mix(s.kills);
+  mix(s.cd > 0 ? 1 : 0);
+  mixText(s.order.kind);
+  mix(auraRate(s) < 1 ? 1 : 0);
+  mix(guarded(s) ? 1 : 0);
+}
+
+function mixBuilding(b: Building): void {
+  mix(b.id);
+  mix(Math.ceil(b.hp));
+  mix(Math.ceil(b.mhp));
+  mix(b.lv);
+  mix(b.done ? 1 : 0);
+  mix(Math.floor(b.prog * 100));
+  mix(b.rep > 0 ? 1 : 0);
+  mix(b.trees.length);
+  mix(b.queue.length);
+  if (b.queue.length) mix(Math.floor(b.qt));
+  for (let i = 0; i < b.queue.length; i++) mixText(b.queue[i]);
+}
+
+function mixHero(): void {
+  const o = G.hero;
+  mix(o.level);
+  mix(o.xp);
+  mix(o.slot);
+  mix(o.guard ? 1 : 0);
+  for (const k in o.skills) {
+    mix(o.skills[k as keyof typeof o.skills]);
+    mix(tenths(o.cd[k as keyof typeof o.cd]));
+  }
+  for (const k in o.itemCd) mix(tenths(o.itemCd[k as keyof typeof o.itemCd]));
+  for (let i = 0; i < o.items.length; i++) {
+    mix(o.items[i] ? 1 : 0);
+    mix(o.counts[i]);
+  }
+  for (const k of HERO_STATUS) mix(tenths(o.st[k]));
+  for (const k of o.talents) mix(k);
+  for (const k of MAT_KEYS) mix(G.mats[k]);
+  for (const k of STONE_KEYS) mix(G.stones[k]);
+}
+
+function mixSel(): void {
+  mix(sel.units.size);
+  mix(sel.bs.size);
+  sel.units.forEach(mixSoldier);
+  sel.bs.forEach(mixBuilding);
+  const z = sel.z;
+  if (!z) return;
+  const i = selZombieRow(z);
+  mix(i);
+  if (i < 0) return;
+  mix(z.id);
+  mix(Math.ceil(Z.hp[i]));
+  mix(Z.state[i]);
+  for (const k of Z_STATUS) mix(tenths(zStatusLeft(i, k)));
+}
+
+/** The hash of everything the timer-refreshed HUD shows; equal hashes mean nothing visible changed. */
+export function hudSignature(): number {
+  h = 2166136261;
+  mix(Math.floor(G.gold));
+  mix(Math.floor(G.wood));
+  mix(G.incG);
+  mix(G.incW);
+  mix(popUsed());
+  mix(G.popCap);
+  mix(ZS.live);
+  mix(G.kills);
+  mix(G.wave);
+  const left = G.nextWave - G.time;
+  mix(Math.ceil(left));
+  if (G.wave < WAVES) mix(Math.floor((left / (G.wave === 0 ? FIRST_WAVE : WAVE_GAP)) * 100));
+  mix(G.waveLeft || 0);
+  mix((G.bossDead ? 1 : 0) | (G.night ? 2 : 0) | (G.over ? 4 : 0) | (Snd.on ? 8 : 0));
+  mix(SESSION.speed);
+  mix(innerWidth * 4096 + innerHeight);
+  if (place.key) mixText(place.key);
+  mixHero();
+  mixSel();
+  for (let i = 0; i < groups.length; i++) {
+    mix(groups[i].units.size);
+    mix(groups[i].bs.size);
+  }
+  return h;
+}

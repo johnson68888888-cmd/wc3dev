@@ -7,9 +7,9 @@ const GAP = 12;
 const MARGIN = 150;
 
 export function Hint(): JSX.Element | null {
-  tick.value; // re-measure with the HUD refresh: the target may move
   const h = hintShown.value;
   if (!h) return null;
+  tick.value; // re-measure with the HUD refresh: the target may move
   const r = (document.querySelector(h.target) ?? document.querySelector('#console'))?.getBoundingClientRect();
   if (!r) return null;
   const x = Math.min(Math.max(r.left + r.width / 2, MARGIN), innerWidth - MARGIN);

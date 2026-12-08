@@ -18,6 +18,8 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 const tab = signal<Tab>('gfx');
+/** The top bar popover is open: its pane renders (and follows the HUD tick) only then. */
+const prefsOpen = signal(false);
 
 /** Checkbox prefs: key, label, and the heading that opens a group. */
 const SWITCHES: readonly [keyof Prefs, string, string?][] = [
@@ -173,14 +175,20 @@ export function SettingsPane(): JSX.Element {
   );
 }
 
+function onToggle(e: ToggleEvent): void {
+  prefsOpen.value = e.newState === 'open';
+  stopKeyWait();
+}
+
 export function Settings(): JSX.Element {
+  const open = prefsOpen.value;
   return (
     <>
       <button type="button" class="tbtn bev" popovertarget="prefs" id="prefs-btn">
         设置
       </button>
-      <div id="prefs" popover="auto" class="prefs frame" onToggle={stopKeyWait}>
-        <SettingsPane />
+      <div id="prefs" popover="auto" class="prefs frame" onToggle={onToggle}>
+        {open && <SettingsPane />}
       </div>
     </>
   );
