@@ -110,5 +110,8 @@ sieging the camp within budget; `smoke.spec.ts`).
   scatter loop ranked the EPYC 9V74 fastest and its benches failed). Each bench prints the reference and CPU: check
   a new reference against the bench on every runner kind. Frame performance:
   Playwright `@perf` tests (GPU machines only).
+- Model build at load: `npm run bench -- models.bench` (bastion3d: crowd LODs, hero, guard, boss, buildings in Node;
+  vertex checksums pin the output, so a faster build can't silently change a model). Warm build ≈ 135 ms in total:
+  noise, curve sampling and three's geometry constructors dominate, `tag` / `xf` / `mergeVertices` are under 5 %.
 - A regression of more than 10% versus the last recorded result is a bug. Optimization commits include
   before/after numbers.
