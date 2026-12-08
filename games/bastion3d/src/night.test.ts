@@ -11,7 +11,8 @@ import { eliteCount, hasChampion } from './night.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
 import { waveClock, waveHp } from './waves.ts';
-import { Z, zKill, zPow, zSpawn } from './zombies.ts';
+import { zPow } from './zombie-power.ts';
+import { Z, zKill, zSpawn } from './zombies.ts';
 
 const STEP = 0.05;
 

@@ -15,7 +15,7 @@ import { P, type ProjSave } from './projectiles.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
 import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.ts';
-import { Z, Z_IDS, type ZSave } from './zombies.ts';
+import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 
 // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses; 4: packed projectiles; 5: no session fields in g;
 // 6: soldier orders and kills, projectile owners; 7: the map spec in g, grids sized by it; 8: water and relief;
@@ -74,6 +74,7 @@ export function loadGame(save: Save): void {
   EV.clear();
   Z.load(s.z);
   Z_IDS.next = s.z.nextId;
+  zReindexIds();
   SOL.length = 0;
   for (const u of s.sol.list) SOL.push({ ...u, def: UDEF[u.def].hero ? heroDef() : UDEF[u.def] });
   SOL_IDS.next = s.sol.next;

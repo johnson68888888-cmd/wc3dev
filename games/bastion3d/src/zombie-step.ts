@@ -14,7 +14,8 @@ import { blockedCell, CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, SLIDE_SID
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
 import { zStatusStep } from './status.ts';
 import { SOL, type Soldier } from './units.ts';
-import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zPow, zRemove, zWake } from './zombies.ts';
+import { zPow } from './zombie-power.ts';
+import { distToCell, Z, ZS, ZSTATE, zGather, zHitD2, zHits, zRemove, zWake } from './zombies.ts';
 
 // module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
 const { attack: ATTACK, idle: IDLE, move: MOVE } = ANIM;
@@ -218,8 +219,7 @@ function walk(i: number, dt: number, T: ZombieType): void {
   if (hypot(Z.vx[i], Z.vz[i]) > ZOMBIE.turnMinSpd) turnTo(i, dt, Z.vx[i], Z.vz[i], ZOMBIE.walkTurn);
 }
 
-// separation push, written by separate() (module scratch: no allocation per zombie)
-// a typed array, not an object: a double stored in an object field may allocate a new heap number (Node 27)
+// separation push from separate(): a typed array, as a double stored in an object field may allocate (Node 27)
 const SEP = new Float64Array(2);
 /** Largest small-zombie radius: every overlap with them lies within rad + SEP_R. The boss is left out (a wider
  *  query for every zombie would cost); it shoves small zombies aside itself (boss.ts walk). */
