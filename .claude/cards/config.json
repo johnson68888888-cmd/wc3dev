@@ -45,9 +45,6 @@
     }
   ],
   "suites_why": "Post-merge gate on main checkout = same npm run check, run on linux5/6 through remote.sh (image has deps, no npm ci). No bench/build/e2e suites defined.",
-  "overlap_ignore": [
-    "docs/CODEMAP.md"
-  ],
   "rules": [
     {
       "paths": [

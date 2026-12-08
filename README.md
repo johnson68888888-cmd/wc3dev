@@ -5,7 +5,7 @@
 > **新接手开发先读**：[`docs/HANDOFF.md`](docs/HANDOFF.md)（交接：架构、各系统、已知问题、未完成设计）和
 > [`CONTRIBUTING.md`](CONTRIBUTING.md)（分支 / PR 流程、CI、平衡验证、代码约定）。
 
-开发规则见 [`CLAUDE.md`](CLAUDE.md)，当前进度见 [`docs/STATUS.md`](docs/STATUS.md)，文件索引见 [`docs/CODEMAP.md`](docs/CODEMAP.md)。
+开发规则见 [`CLAUDE.md`](CLAUDE.md)，当前进度见 [`docs/STATUS.md`](docs/STATUS.md)，文件索引见 `npm run codemap`（生成 `docs/CODEMAP.md`）。
 
 | 目录 | 内容 |
 |---|---|
@@ -26,6 +26,7 @@ npm run fix      # Biome 自动修复和格式化
 npm run test     # 只跑 Vitest（可加文件名）
 npm run e2e      # Playwright 冒烟测试（先 build）
 npm run bench    # 模拟性能基准（Node）
+npm run codemap  # 生成 docs/CODEMAP.md（文件索引，不入库，首行用途注释汇总）
 npm run new-game <名字>   # 从 games/_template 生成新游戏
 npm run alloc -- bastion3d   # 每帧 JS 内存分配
 npm run alloc:sim -- <模块.ts> <准备> <单步>   # 每个模拟步的内存分配（Node）

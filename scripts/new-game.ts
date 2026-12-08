@@ -1,5 +1,5 @@
-// Creates games/<name> from games/_template: copies the files, renames `_template` everywhere, lists the new files in
-// docs/CODEMAP.md, names the game in CLAUDE.md's directory map, gives its e2e specs a CI group, installs.
+// Creates games/<name> from games/_template: copies the files, renames `_template` everywhere, names the game in
+// CLAUDE.md's directory map, gives its e2e specs a CI group, installs.
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -16,13 +16,6 @@ export function copyTemplate(name: string, dir: string): void {
     const text = readFileSync(file, 'utf8');
     if (text.includes('_template')) writeFileSync(file, text.replaceAll('_template', name));
   }
-}
-
-/** CODEMAP with the template's section copied for `name` at the end (the new files start with the same purposes). */
-export function codemapWith(codemap: string, name: string): string {
-  const section = /^## games\/_template\n[\s\S]*?(?=^## |(?![\s\S]))/m.exec(codemap)?.[0];
-  if (!section) throw new Error('docs/CODEMAP.md has no "## games/_template" section');
-  return `${codemap.trimEnd()}\n\n${section.replaceAll('_template', name).trimEnd()}\n`;
 }
 
 /** e2e workflow with an e2e group of its own for `name`'s specs, after the last group. */
@@ -42,7 +35,6 @@ export function claudeWith(claude: string, name: string): string {
 }
 
 const CLAUDE = 'CLAUDE.md';
-const CODEMAP = 'docs/CODEMAP.md';
 const CI = '.github/workflows/e2e.yml';
 
 if (import.meta.main) {
@@ -57,7 +49,6 @@ if (import.meta.main) {
     process.exit(1);
   }
   copyTemplate(name, dir);
-  writeFileSync(CODEMAP, codemapWith(readFileSync(CODEMAP, 'utf8'), name));
   writeFileSync(CI, ciWith(readFileSync(CI, 'utf8'), name));
   writeFileSync(CLAUDE, claudeWith(readFileSync(CLAUDE, 'utf8'), name));
   execFileSync('npm', ['install'], { stdio: 'inherit' });

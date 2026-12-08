@@ -40,7 +40,7 @@ packages/  core (no three / DOM: math, seeded random, loop, commands / events, S
            render  procgeo  kit  figure  brute (lich model)  sfx (synth sfx)  input  rts (sim / view entries)  devtools
            (`ui`: create when a 2nd game shares HUD components)
 games/     bastion3d  boss  _template (new-game template)
-docs/      STATUS.md  rules/  notes/  CODEMAP.md
+docs/      STATUS.md  rules/  notes/  CODEMAP.md (generated: `npm run codemap`, untracked)
 ```
 
 - Dependencies: `games → packages`, one-way between packages, `core` at the bottom. Packages export only from

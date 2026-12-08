@@ -3,7 +3,7 @@
 Current state only — history is in `git log`. Card (AI pipeline) sessions do not touch this file per card (it is a
 merge-conflict hotspot): update it only when a change alters what it states (stack, budgets, numbers, known issues).
 Systems and rules live elsewhere: package READMEs (API), `games/bastion3d/DESIGN.md` (gameplay, numbers),
-`docs/HANDOFF.md` §3 (system map), `docs/CODEMAP.md` (files).
+`docs/HANDOFF.md` §3 (system map), `npm run codemap` (generated file index `docs/CODEMAP.md`, untracked).
 
 ## Now
 
@@ -28,7 +28,7 @@ Work now is optimisation and new content.
   (structured clone, IndexedDB); every model is procedural (figure / kit / procgeo) and shaded in TSL. Systems:
   `docs/HANDOFF.md` §3, rules and numbers: `DESIGN.md`. `#nodraw` runs the game without rendering.
 - **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
-- **_template**: small coin game on the target stack; `npm run new-game <name>` copies it and wires CODEMAP,
+- **_template**: small coin game on the target stack; `npm run new-game <name>` copies it and wires
   CLAUDE.md and CI, so `npm run check` passes at once.
 
 ## Rendering facts (bastion3d unless noted)

@@ -44,7 +44,7 @@
   数字与数据表一致，所以改数值要同时改 DESIGN.md。
 - 大量实体用 `core` 的 packed / SoA 存储（僵尸 `zombies.ts`），实体之间只用 branded 整数 id（`ids.ts`）。
 - 共享包在 `packages/`（core、input、render、procgeo、kit、figure、brute、sfx、rts、devtools），
-  每个包的 README ≤ 40 行写导出 API；游戏只写规则、数据、内容。文件索引见 `docs/CODEMAP.md`。
+  每个包的 README ≤ 40 行写导出 API；游戏只写规则、数据、内容。文件索引：`npm run codemap` 生成 `docs/CODEMAP.md`。
 
 ## 3. 各系统速查（bastion3d，路径相对 `games/bastion3d/src/`）
 

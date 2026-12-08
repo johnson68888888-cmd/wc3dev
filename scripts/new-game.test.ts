@@ -1,10 +1,10 @@
-// Vitest: `npm run new-game` copies the template cleanly, lists the copy in CODEMAP and CLAUDE.md, gives its e2e a CI
+// Vitest: `npm run new-game` copies the template cleanly, names the copy in CLAUDE.md, gives its e2e a CI
 // group.
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { ciWith, claudeWith, codemapWith, copyTemplate } from './new-game.ts';
+import { ciWith, claudeWith, copyTemplate } from './new-game.ts';
 
 describe('new-game', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'new-game-'));
@@ -19,19 +19,6 @@ describe('new-game', () => {
     expect(files.length).toBeGreaterThan(10);
     const left = files.filter((e) => readFileSync(path.join(e.parentPath, e.name), 'utf8').includes('_template'));
     expect(left.map((e) => e.name)).toEqual([]);
-  });
-
-  it('lists every copied source file in CODEMAP, once', () => {
-    const codemap = codemapWith(readFileSync('docs/CODEMAP.md', 'utf8'), 'zz-test');
-    const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
-    // the same files scripts/docs.test.ts requires in CODEMAP
-    const rel = files
-      .map((e) => path.relative(root, path.join(e.parentPath, e.name)).replaceAll('\\', '/'))
-      .filter((f) => /\.(ts|tsx|mjs|js|css)$/.test(f));
-    const missing = rel.filter((f) => !codemap.includes(`\`games/${f}\``));
-    expect(rel.length).toBeGreaterThan(10);
-    expect(missing).toEqual([]);
-    expect(codemap.match(/^## games\/zz-test$/gm)).toHaveLength(1);
   });
 
   it("gives the copy's e2e specs a CI group of their own", () => {
