@@ -1,8 +1,6 @@
 // Warcraft III–style top-left F1 hero portrait dock: shows the hero's icon, F1 keycap, level, skill-point alert,
 // live HP & XP bars; click selects the hero, double-click jumps the camera to it (fallen: jumps to the altar).
 import type { JSX } from 'preact';
-import { BLD } from '../buildings.ts';
-import { camFocus } from '../camera.ts';
 import { HERO } from '../data/hero.ts';
 import { UDEF } from '../data/units.ts';
 import { G, heroKindDef } from '../game-state.ts';
@@ -26,13 +24,9 @@ function hpTone(f: number): string {
   return f > 0.6 ? 'high' : f > 0.3 ? 'mid' : 'low';
 }
 
-function clickDock(h: ReturnType<typeof heroUnit>): void {
+function clickDock(): void {
   hideTip();
-  if (h) selectHero();
-  else {
-    const altar = BLD.find((b) => b.alive && b.def.key === 'altar');
-    if (altar) camFocus(altar.x, altar.z);
-  }
+  selectHero();
   focusGame();
 }
 
@@ -64,7 +58,7 @@ export function HeroDock(): JSX.Element | null {
         class={cls}
         data-act="select-hero"
         aria-label={`${def.name}（${hk}）`}
-        onClick={() => clickDock(h)}
+        onClick={clickDock}
         {...tipHandlers(tipOf(`${def.name} · ${G.hero.level} 级`, hk, dockLines(h, pts)))}
       >
         <div class="hd-art">

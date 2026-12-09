@@ -92,15 +92,17 @@ async function mouseGroups(page: Page): Promise<void> {
   const kind = '__dbg.SOL.filter((s) => s.alive && s.def === __dbg.SOL.find((t) => t.alive).def).length';
   expect(await ev(page, '__dbg.sel.units.size')).toBe(await ev<number>(page, kind));
 }
-/** Without the town hall B and the build keys do nothing; selecting it shows the build page at once. */
+/** Idle quick-build works directly on unbound digit keys; B opens the build menu from anywhere. */
 async function hallBuildPage(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Digit5');
+  expect(await ev(page, '__dbg.place.key')).toBe('tower');
+  await page.keyboard.press('Escape');
   expect(await ev(page, '__dbg.place.key')).toBe(null);
   await page.keyboard.press('KeyB');
-  expect(await page.locator('#card [data-act="build"]').count()).toBe(0);
   await page.keyboard.press('Digit5');
-  expect(await ev(page, '__dbg.place.key')).toBe(null);
+  expect(await ev(page, '__dbg.place.key')).toBe('tower');
+  await page.keyboard.press('Escape');
   await selectHall(page);
   await expect(page.locator('#card [data-act="place"]').first()).toBeVisible();
 }

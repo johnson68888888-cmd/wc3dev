@@ -1,18 +1,39 @@
 // Dedicated idle quick-action dock on the right edge of #sel (beside the default building grid):
 // 全选士兵 (select all), 提前来袭 (call wave), and 全部修理 (repair all damaged buildings).
 import type { JSX } from 'preact';
+import { BLD } from '../buildings.ts';
 import { costText } from '../cost-text.ts';
 import { FIRST_WAVE, WAVE_GAP, WAVES } from '../data/game.ts';
 import { G } from '../game-state.ts';
 import { repairQuote } from '../repair.ts';
 import { armySoldiers } from '../selection-quick.ts';
-import { callWave, repairList, repairSelected, selectAllSoldiers } from './actions.ts';
+import { callWave, focusGame, repairList, repairSelected, selectAllSoldiers } from './actions.ts';
+import { mmss } from './format.ts';
 import { hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
+function garrisonTotal(): number {
+  let n = 0;
+  for (let i = 0; i < BLD.length; i++) if (BLD[i].alive) n += BLD[i].garN;
+  return n;
+}
+
+function armySub(field: number, gar: number): string {
+  if (field > 0 && gar > 0) return `${field} 野外 · ${gar} 驻守`;
+  if (field > 0) return `${field} 名可用`;
+  return gar > 0 ? `${gar} 名驻守中` : '暂无士兵';
+}
+
+const act = (fn: () => void) => (): void => {
+  hideTip();
+  fn();
+  focusGame();
+};
+
 export function IdleDock(): JSX.Element {
   const armyN = armySoldiers().length;
+  const garN = garrisonTotal();
   const q = repairQuote(repairList());
   const poor = q.n > 0 && (G.gold < q.gold || G.wood < q.wood);
   const waveLeft = Math.max(0, G.nextWave - G.time);
@@ -25,18 +46,19 @@ export function IdleDock(): JSX.Element {
         class="bev dock-btn"
         data-act="allsol"
         disabled={armyN === 0}
-        onClick={() => {
-          hideTip();
-          selectAllSoldiers();
-        }}
-        {...tipHandlers(tipOf('全选士兵', hotkey('selectArmy'), () => ['选中地图上全部存活的士兵']))}
+        onClick={act(selectAllSoldiers)}
+        {...tipHandlers(
+          tipOf('全选士兵', hotkey('selectArmy'), () => [
+            garN > 0 ? `选中地图上全部野外士兵（另有 ${garN} 名在建筑内驻守）` : '选中地图上全部存活的士兵',
+          ]),
+        )}
       >
         <span class="dock-ic">
           <Icon name="allsol" />
         </span>
         <span class="dock-copy">
           <b>全选士兵</b>
-          <small>{armyN > 0 ? `${armyN} 名可用` : '暂无士兵'}</small>
+          <small>{armySub(armyN, garN)}</small>
         </span>
         <span class="k">{hotkey('selectArmy')}</span>
       </button>
@@ -46,10 +68,7 @@ export function IdleDock(): JSX.Element {
         class="bev dock-btn"
         data-act="wave"
         disabled={waveDone}
-        onClick={() => {
-          hideTip();
-          callWave();
-        }}
+        onClick={act(callWave)}
         {...tipHandlers(tipOf('提前来袭', hotkey('callWave'), () => ['立即召唤下一波尸潮']))}
       >
         <span class="dock-ic">
@@ -57,7 +76,7 @@ export function IdleDock(): JSX.Element {
         </span>
         <span class="dock-copy">
           <b>提前来袭</b>
-          <small>{waveDone ? '终波已至' : `${Math.ceil(waveLeft)}s 后到达`}</small>
+          <small>{waveDone ? '终波已至' : `${mmss(Math.ceil(waveLeft))} 后到达`}</small>
         </span>
         <span class="k">{hotkey('callWave')}</span>
         {!waveDone && (
@@ -73,10 +92,7 @@ export function IdleDock(): JSX.Element {
         class={poor ? 'bev dock-btn poor' : 'bev dock-btn'}
         data-act="repairall"
         disabled={q.n === 0}
-        onClick={() => {
-          hideTip();
-          repairSelected();
-        }}
+        onClick={act(repairSelected)}
         {...tipHandlers(
           tipOf('全部修理', hotkey('repair'), () => [
             q.n > 0 ? `修理 ${q.n} 处受损建筑（最残的优先），需 ${costText(q)}` : '当前所有建筑完好无损',

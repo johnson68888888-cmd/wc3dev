@@ -1,12 +1,13 @@
 // HUD change signature: a hash of what the polled HUD parts read from game objects, computed without allocating, so
 // the refresh timer re-renders only when it changed. Signals and refresh() after UI actions bypass it.
 
-import type { Building } from '../buildings.ts';
+import { BLD, type Building } from '../buildings.ts';
 import { MAT_KEYS } from '../data/forge.ts';
 import { FIRST_WAVE, WAVE_GAP, WAVES } from '../data/game.ts';
 import { HERO_STATUS, Z_STATUS } from '../data/status.ts';
 import { STONE_KEYS } from '../data/stones.ts';
 import { G } from '../game-state.ts';
+import { heroUnit } from '../hero.ts';
 import { auraRate } from '../hero-skills.ts';
 import { place } from '../place.ts';
 import { groups, sel, selZombieRow } from '../selection.ts';
@@ -48,6 +49,11 @@ function mixBuilding(b: Building): void {
   mix(Math.floor(b.prog * 100));
   mix(b.rep > 0 ? 1 : 0);
   mix(b.trees.length);
+  mix(b.garN);
+  for (let i = 0; i < b.garN; i++) {
+    mix(b.garU[i] as number);
+    mix(Math.ceil(b.garHp[i] as number));
+  }
   mix(b.queue.length);
   if (b.queue.length) mix(Math.floor(b.qt));
   for (let i = 0; i < b.queue.length; i++) mixText(b.queue[i]);
@@ -55,6 +61,9 @@ function mixBuilding(b: Building): void {
 
 function mixHero(): void {
   const o = G.hero;
+  const hu = heroUnit();
+  mix(o.summoned ? 1 : 0);
+  mix(hu ? Math.ceil(hu.hp) : -1);
   mix(o.level);
   mix(o.xp);
   mix(o.slot);
@@ -90,6 +99,19 @@ function mixSel(): void {
   for (const k of Z_STATUS) mix(tenths(zStatusLeft(i, k)));
 }
 
+function mixWorldCounts(): void {
+  let dmgN = 0;
+  let garN = 0;
+  for (let i = 0; i < BLD.length; i++) {
+    const b = BLD[i];
+    if (!b.alive) continue;
+    if (b.done && b.hp < b.mhp && b.rep <= 0) dmgN++;
+    garN += b.garN;
+  }
+  mix(dmgN);
+  mix(garN);
+}
+
 /** The hash of everything the timer-refreshed HUD shows; equal hashes mean nothing visible changed. */
 export function hudSignature(): number {
   h = 2166136261;
@@ -113,6 +135,7 @@ export function hudSignature(): number {
   mix(SESSION.speed);
   mix(innerWidth * 4096 + innerHeight);
   if (place.key) mixText(place.key);
+  mixWorldCounts();
   mixHero();
   mixSel();
   for (let i = 0; i < groups.length; i++) {

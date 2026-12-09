@@ -7,7 +7,7 @@ import { castCheck } from '../hero-skills.ts';
 import { fxMarker } from '../order-marker.ts';
 import { inSubgroup, sel } from '../selection.ts';
 import type { Soldier } from '../units.ts';
-import { orderSelected, report } from './actions.ts';
+import { orderSelected, report, resumeIfPaused } from './actions.ts';
 import { type Aim, aim, learnMenu, refresh } from './state.ts';
 
 const isSkill = (a: Aim): a is SkillKey => a in SKILL;
@@ -47,7 +47,11 @@ export function castSkill(skill: SkillKey): void {
   const why = castCheck(skill, h.x, h.z);
   if (why) report(why);
   else if (SKILL[skill].use === 'point') aim.value = skill;
-  else report(command({ t: 'cast', skill, x: h.x, z: h.z }));
+  else {
+    const err = command({ t: 'cast', skill, x: h.x, z: h.z });
+    report(err);
+    if (!err) resumeIfPaused();
+  }
 }
 
 /** Right click on a cast button / Shift + skill key: flips the skill's autocast. */
@@ -72,6 +76,8 @@ export function toggleLearnMenu(): void {
 /** Gives the aimed order or skill at (x, z). False when nothing selected takes an order there. */
 export function aimedAt(kind: Aim, x: number, z: number, queued = false): boolean {
   if (!isSkill(kind)) return orderSelected(kind, x, z, queued);
-  report(command({ t: 'cast', skill: kind, x, z }));
+  const err = command({ t: 'cast', skill: kind, x, z });
+  report(err);
+  if (!err) resumeIfPaused();
   return true;
 }

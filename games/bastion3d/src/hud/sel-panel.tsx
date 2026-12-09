@@ -84,7 +84,7 @@ function idleKeyChips(): readonly [string, string, string][] {
     [hotkey('home'), '警报 / 基地', '跳到最近受攻击警报；无警报时回到指挥中心'],
     [foc, '聚焦选中', `镜头对准选中的单位；Shift+${foc} 或连按两下持续跟随`],
     [marks, '镜头书签', `Shift+${marks} 存储视角，按对应键快速跳回`],
-    [hotkey('buildMenu'), '建造', `右侧默认显示建筑栏可直接点选；选中指挥中心按 ${buildHelp()}`],
+    [hotkey('buildMenu'), '建造', `未选中时直接按 1–0、[、]、\\、; 快速建造；任意状态按 ${buildHelp()}`],
   ];
 }
 

@@ -68,6 +68,12 @@ export function groupStore(n: number, add: boolean): boolean {
   return true;
 }
 
+/** Whether control group n currently holds any live soldiers or buildings. */
+export function hasGroup(n: number): boolean {
+  const g = groups[n];
+  return !!g && !isEmpty(g);
+}
+
 /** The selection becomes group n. False when the group is empty (the selection is kept). */
 export function groupRecall(n: number): boolean {
   const g = groups[n];

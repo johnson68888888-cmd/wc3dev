@@ -8,7 +8,7 @@ import { MINIMAP_BINDINGS } from './data/bindings.ts';
 import { MINIMAP as MM } from './data/view.ts';
 import { G } from './game-state.ts';
 import { gBlock, gLevel, MAP, N } from './grid.ts';
-import { orderSelected, takeAim } from './hud/actions.ts';
+import { orderSelected, resumeIfPaused, takeAim } from './hud/actions.ts';
 import { aimedAt } from './hud/hero-actions.ts';
 import { menuOpen, msg } from './hud/state.ts';
 import {
@@ -24,7 +24,6 @@ import {
   territoryForget,
 } from './minimap-draw.ts';
 import { cornerX, cornerY, miniToWorld, pingPlace, viewCorner, worldToMini } from './minimap-logic.ts';
-import { resumeOnMove } from './order-input.ts';
 import { fxMarker } from './order-marker.ts';
 import { Snd } from './sound.ts';
 import { terrainImage } from './terrain-image.ts';
@@ -53,12 +52,13 @@ export function minimapInit(canvas: HTMLCanvasElement): void {
     look: (g) => {
       toWorld(g);
       const kind = g.phase === 'once' ? takeAim() : null;
-      if (kind) aimedAt(kind, at.x, at.z);
-      else camFocus(at.x, at.z);
+      if (kind) {
+        if (aimedAt(kind, at.x, at.z)) resumeIfPaused();
+      } else camFocus(at.x, at.z);
     },
     order: (g) => {
       toWorld(g);
-      if (!takeAim() && orderSelected('move', at.x, at.z)) resumeOnMove();
+      if (!takeAim() && orderSelected('move', at.x, at.z)) resumeIfPaused();
     },
     ping: (g) => {
       toWorld(g);

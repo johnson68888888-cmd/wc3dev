@@ -20,7 +20,8 @@ function placeTip({ def, n, trees, wood, reason }: PlaceTipProps): RichTip {
   const lines: string[] = [];
   if (trees >= 0) lines.push(sawTipText(trees, wood, sawWoodRate(trees), ECO_TICK));
   if (!reason) lines.push(hint(def));
-  return { title: n >= 0 ? `${def.name} ×${n}` : def.name, cost: def, need: reason && reasonText(reason), lines };
+  const cost = n > 1 ? { gold: def.gold * n, wood: def.wood * n } : def;
+  return { title: n >= 0 ? `${def.name} ×${n}` : def.name, cost, need: reason && reasonText(reason), lines };
 }
 
 /** The last tip's inputs (no def before the first one). */

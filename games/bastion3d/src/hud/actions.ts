@@ -1,10 +1,7 @@
 // HUD and hotkey actions on the selection and the session (speed, sound, waves); results go to messages.
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
-import { newestAlert } from '../alerts.ts';
 import { BLD, type Building } from '../buildings.ts';
-import { CAM, camFocus } from '../camera.ts';
-import { camMarkRecall, camMarkSave } from '../camera-bookmarks.ts';
-import { following, followToggle } from '../camera-follow.ts';
+import { camFocus } from '../camera.ts';
 import { command } from '../commands.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import type { ItemKey } from '../data/items.ts';
@@ -19,12 +16,13 @@ import { cancelPlace, place } from '../place.ts';
 import { setPref } from '../prefs.ts';
 import { canvas } from '../render.ts';
 import { damagedBuildings, repairTargets } from '../repair.ts';
-import { ccSelected, groupRecall, groupStore, sameKindBuildings, sel, selCenter, subCycle } from '../selection.ts';
+import { groupRecall, groupStore, sameKindBuildings, sel, subCycle } from '../selection.ts';
 import { armySoldiers, doubleTap, nextIdle } from '../selection-quick.ts';
 import { Snd } from '../sound.ts';
 import { ackSelected } from '../unit-ack.ts';
 import type { Soldier } from '../units.ts';
 import { Z } from '../zombies.ts';
+import { focusSelection } from './cam-actions.ts';
 import { refuse } from './deny.ts';
 import { type Aim, aim, buildMenu, type ForgeAct, msg, refresh, SESSION } from './state.ts';
 
@@ -44,6 +42,10 @@ export function setSpeed(s: number): void {
   SESSION.speed = s;
   if (s > 0 && !SESSION.replay) setPref('speed', s);
   refresh();
+}
+/** Resumes paused gameplay to 1× when the player issues a direct unit movement/combat/skill order. */
+export function resumeIfPaused(): void {
+  if (SESSION.speed === 0 && !SESSION.replay) setSpeed(1);
 }
 
 /** A hotkey speed change: the top bar is often out of mind, so a toast says it. */
@@ -176,9 +178,8 @@ export function takeAim(): Aim | null {
   return kind;
 }
 
-/** Shows the build page of the command card (stops placing a building first); only with the town hall selected. */
+/** Shows the build page of the command card (stops placing a building first); works from any selection. */
 export function openBuildMenu(): void {
-  if (!ccSelected()) return;
   if (place.key) cancelPlace();
   buildMenu.value = true;
   refresh();
@@ -231,10 +232,19 @@ export function selectAllSoldiers(): void {
   refresh();
 }
 
-/** F1: selects the hero; twice within `HUD.groupJumpMs` the camera also moves to it. */
+/** F1: selects the hero (twice within `HUD.groupJumpMs` jumps camera); when fallen, selects & jumps to the altar. */
 export function selectHero(): void {
   const h = heroUnit();
-  if (!h) return;
+  if (!h) {
+    if (!G.hero.summoned) return;
+    const altar = BLD.find((b) => b.alive && b.def.key === 'altar');
+    if (!altar) return;
+    selectNone();
+    sel.bs.add(altar);
+    camFocus(altar.x, altar.z);
+    refresh();
+    return;
+  }
   selectNone();
   sel.units.add(h);
   ackSelected('select');
@@ -253,40 +263,9 @@ export function selectIdle(): void {
   refresh();
 }
 
-/** Shift+F5–F8 stores the camera, F5–F8 goes back to it (a stored view, not a selection). */
-export function camBookmark(n: number, save: boolean): void {
-  if (save) {
-    camMarkSave(n, CAM);
-    msg(`镜头位置 ${n + 1} 已记录`);
-  } else if (!camMarkRecall(n, CAM)) msg(`镜头位置 ${n + 1} 为空`, 'warn');
-}
-
 /** Tab / Shift+Tab: the next / previous kind of a mixed selection becomes the active subgroup. */
 export function cycleSubgroup(back: boolean): void {
   if (subCycle(back ? -1 : 1)) refresh();
-}
-
-/** Camera to the newest alert, else to the command center. */
-export function camHome(): void {
-  const hit = newestAlert(G.time);
-  const to = hit ?? BLD.find((b) => b.alive && b.def.key === 'cc');
-  if (to) camFocus(to.x, to.z);
-}
-
-/** Camera to the selected soldiers or buildings. */
-function focusSelection(): void {
-  const c = selCenter();
-  if (c) camFocus(c.x, c.z);
-}
-
-const focusTap = { id: -1, t: 0 };
-/** The focus key: Shift+key, or a second tap of it, makes the camera follow the selection; Shift+key while following
- *  ends it, and so does any plain jump (`camFocus`) or manual pan. */
-export function focusKey(shift: boolean): void {
-  const was = following.value;
-  const twice = doubleTap(focusTap, 0, performance.now(), HUD.groupJumpMs);
-  focusSelection();
-  if (shift ? !was : twice && selCenter() !== null) followToggle();
 }
 
 const HERO_TAP = -2;

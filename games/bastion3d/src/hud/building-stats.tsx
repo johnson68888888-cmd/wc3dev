@@ -156,7 +156,10 @@ export function GarrisonRoster({ b }: { b: Building }): JSX.Element | null {
             }}
           >
             <Icon name={k} frame="unit" badge={rk > 0 ? '★'.repeat(rk) : undefined} />
-            <i class="hpbar" style={{ width: `${(f * 100).toFixed(0)}%` }} />
+            <i
+              class={`hpbar ${f > 0.6 ? 'high' : f > 0.3 ? 'mid' : 'low'}`}
+              style={{ width: `${(f * 100).toFixed(0)}%` }}
+            />
           </button>
         );
       })}

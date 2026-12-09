@@ -83,8 +83,8 @@ function buildAndHeroGroups(): HelpGroup[] {
       rows: [
         {
           keys: [hotkey('buildMenu'), '1–0 [ ] \\ ;'],
-          desc: '打开建造菜单并选建筑',
-          tip: `右键或 ${hotkey('cancel')} 取消放置并退出建造菜单`,
+          desc: '快速建造 / 打开建造菜单',
+          tip: `未选中目标时直接按 1–0、[、]、\\、; 快速放置；任意状态按 ${hotkey('buildMenu')} 打开建造菜单，右键或 ${hotkey('cancel')} 取消`,
         },
         {
           keys: ['按住拖动'],
@@ -104,7 +104,11 @@ function buildAndHeroGroups(): HelpGroup[] {
           desc: '施放英雄技能',
           tip: `${skills}（Shift+键或右键按钮开关自动施放）`,
         },
-        { keys: [hotkey('learnMenu'), 'Num1–8'], desc: '学习技能天赋 · 使用物品' },
+        {
+          keys: [hotkey('learnMenu'), 'Num1–8'],
+          desc: '学习天赋 · 装备与 6 格背包',
+          tip: '上方 6 格提供属性与快捷使用，整理下方 6 格为无属性背包；长按拖到地板丢弃，拖到 3D 商店直接出售',
+        },
         { keys: [hotkey('pause'), hotkey('speedUp'), hotkey('speedDown')], desc: '暂停 / 加速 / 减速' },
         {
           keys: [hotkey('callWave'), hotkey('quickSave'), hotkey('quickLoad'), hotkey('msgLog')],

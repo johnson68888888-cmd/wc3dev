@@ -5,7 +5,7 @@ import { command } from '../commands.ts';
 import { fxMarker } from '../order-marker.ts';
 import { sel } from '../selection.ts';
 import { ackSelected } from '../unit-ack.ts';
-import { report } from './actions.ts';
+import { focusGame, report } from './actions.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { refresh } from './state.ts';
 import { hideTip } from './tooltip.tsx';
@@ -26,6 +26,7 @@ export function garrisonOn(b: Building): boolean {
 export function unloadOne(b: Building, slot: number): void {
   hideTip();
   report(command({ t: 'unload', id: b.id, slot }));
+  focusGame();
   refresh();
 }
 
@@ -33,6 +34,7 @@ export function unloadOne(b: Building, slot: number): void {
 export function unloadAll(b: Building): void {
   hideTip();
   report(command({ t: 'unload', id: b.id }));
+  focusGame();
   refresh();
 }
 

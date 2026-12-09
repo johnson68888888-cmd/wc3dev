@@ -14,29 +14,8 @@ import { CAMERA } from './data/view.ts';
 import { heroKindDef } from './game-state.ts';
 import { HALF } from './grid.ts';
 import { castCheck } from './hero-skills.ts';
-import {
-  announceSpeed,
-  callWave,
-  camBookmark,
-  camHome,
-  cancelLastQueued,
-  closeBuildMenu,
-  cycleSubgroup,
-  demolishSelected,
-  focusKey,
-  giveOrder,
-  openBuildMenu,
-  recallGroup,
-  repairSelected,
-  selectAllSoldiers,
-  selectHero,
-  selectIdle,
-  storeGroup,
-  takeAim,
-  trainSelected,
-  upgradeSelected,
-  useItem,
-} from './hud/actions.ts';
+import * as act from './hud/actions.ts';
+import { camBookmark, camHome, focusKey } from './hud/cam-actions.ts';
 import { hotkeysBlocked } from './hud/esc.ts';
 import { escPress } from './hud/esc-press.ts';
 import { selHeroAny, skillKey, toggleLearnMenu } from './hud/hero-actions.ts';
@@ -50,7 +29,7 @@ import { buildingAt, clickSelect, dropAt, selectInRect, soldierAt, zombieHover }
 import { _gp, buildableCount, cancelPlace, commitPlace, place, startPlace } from './place.ts';
 import { PREFS } from './prefs.ts';
 import { canvas } from './render.ts';
-import { ccSelected, mainBuilding, sel } from './selection.ts';
+import { ccSelected, hasGroup, mainBuilding, sel } from './selection.ts';
 import { quickLoad, quickSave } from './session.ts';
 import { stepSpeed } from './speed.ts';
 
@@ -133,7 +112,7 @@ function order(g: Gesture): void {
     if (!isTouch(g)) cancelPlace();
     return;
   }
-  if (takeAim()) return;
+  if (act.takeAim()) return;
   if (smartOrder(g.x0, g.y0)) {
     if (isTouch(g)) navigator.vibrate?.(15);
   } else if (isTouch(g)) {
@@ -157,15 +136,22 @@ function pinch(g: Gesture): void {
 }
 
 function togglePause(): void {
-  announceSpeed(SESSION.speed === 0 ? PREFS.speed : 0);
+  act.announceSpeed(SESSION.speed === 0 ? PREFS.speed : 0);
 }
+
+/** True when nothing is selected (the idle command card already shows the building grid). */
+const isIdle = (): boolean => !sel.units.size && !sel.bs.size && !sel.z;
+/**
+ * Build key `n` starts placement when the build menu/placement is active, or when idle without a bound group on `n`.
+ */
+const wantsBuildKey = (n: number): boolean => buildMenu.value || !!place.key || (isIdle() && !hasGroup(n));
 
 /** A digit recalls its control group (Shift: adds the selection) unless it picks a building (see data/bindings.ts). */
 function group(g: Gesture): void {
-  if (buildMenu.value || place.key) return;
   const n = keyIndex('group', g);
-  if (g.shift) storeGroup(n, true);
-  else recallGroup(n);
+  if (!g.shift && wantsBuildKey(n)) return;
+  if (g.shift) act.storeGroup(n, true);
+  else act.recallGroup(n);
 }
 
 input.on({
@@ -180,49 +166,50 @@ input.on({
     CAM.rotating = g.phase !== 'end';
   }),
   zoom: (g) => camWheel(g.wheel),
-  buildMenu: live(() => (buildMenu.value ? closeBuildMenu() : openBuildMenu())),
+  buildMenu: live(() => (buildMenu.value ? act.closeBuildMenu() : act.openBuildMenu())),
   build: live((g) => {
-    const key = BUILD_ORDER[keyIndex('build', g)];
-    if ((buildMenu.value || place.key) && key) startPlace(key);
+    const n = keyIndex('build', g);
+    const key = BUILD_ORDER[n];
+    if (!g.shift && key && wantsBuildKey(n)) startPlace(key);
   }),
   group: live(group),
-  groupSet: live((g) => storeGroup(keyIndex('groupSet', g), false)),
+  groupSet: live((g) => act.storeGroup(keyIndex('groupSet', g), false)),
   cancel: liveEsc(escPress),
   demolish: live((g) => {
-    if (g.trigger === 'key:Backspace' && cancelLastQueued()) return;
-    demolishSelected();
+    if (g.trigger === 'key:Backspace' && act.cancelLastQueued()) return;
+    act.demolishSelected();
   }),
   train: live((g) => {
     const kind = mainBuilding()?.def.trains?.[keyIndex('train', g)];
-    if (kind) trainSelected(kind);
+    if (kind) act.trainSelected(kind);
   }),
   skill: live((g) => {
     const k = heroKindDef().skills[keyIndex('skill', g)];
     if (k) skillKey(k, g.shift);
   }),
-  item: live((g) => useItem(keyIndex('item', g))),
+  item: live((g) => act.useItem(keyIndex('item', g))),
   learnMenu: live(toggleLearnMenu),
-  repair: live(repairSelected),
-  upgrade: live(upgradeSelected),
-  callWave: live(callWave),
+  repair: live(act.repairSelected),
+  upgrade: live(act.upgradeSelected),
+  callWave: live(act.callWave),
   pause: live(togglePause),
-  speedUp: live(() => announceSpeed(stepSpeed(PREFS.speed, 1))),
-  speedDown: live(() => announceSpeed(stepSpeed(PREFS.speed, -1))),
+  speedUp: live(() => act.announceSpeed(stepSpeed(PREFS.speed, 1))),
+  speedDown: live(() => act.announceSpeed(stepSpeed(PREFS.speed, -1))),
   quickSave: live(() => void quickSave()),
   quickLoad: () => void quickLoad(),
   home: live(camHome),
   msgLog: live(toggleMsgLog),
   focusSelection: live((g) => focusKey(g.shift)),
-  subgroup: live((g) => cycleSubgroup(g.shift)),
-  selectHero: live(selectHero),
-  selectArmy: live(selectAllSoldiers),
-  selectIdle: live(selectIdle),
+  subgroup: live((g) => act.cycleSubgroup(g.shift)),
+  selectHero: live(act.selectHero),
+  selectArmy: live(act.selectAllSoldiers),
+  selectIdle: live(act.selectIdle),
   camRecall: live((g) => camBookmark(keyIndex('camRecall', g), g.shift)),
-  move: live(() => giveOrder('move')),
-  attack: live(() => giveOrder('attack')),
-  stop: live(() => giveOrder('stop')),
-  hold: live(() => giveOrder('hold')),
-  patrol: live(() => giveOrder('patrol')),
+  move: live(() => act.giveOrder('move')),
+  attack: live(() => act.giveOrder('attack')),
+  stop: live(() => act.giveOrder('stop')),
+  hold: live(() => act.giveOrder('hold')),
+  patrol: live(() => act.giveOrder('patrol')),
 });
 
 /** Which of the action's keys fired: picks the nth building / soldier / group. */

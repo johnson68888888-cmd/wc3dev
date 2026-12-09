@@ -4,6 +4,7 @@ import type { JSX } from 'preact';
 import { input } from '../camera.ts';
 import { costText } from '../cost-text.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
+import { focusGame } from './actions.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { cardPage } from './card-pages.ts';
 import { CooldownSweep } from './cooldown.tsx';
@@ -26,6 +27,7 @@ function CardButton({ c }: { c: CardCmd }): JSX.Element {
     if (c.disabled) return;
     hideTip();
     c.run();
+    focusGame();
     refresh();
   };
   return (

@@ -39,7 +39,7 @@ import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { mainBuilding, selPrune } from './selection.ts';
 import { Snd } from './sound.ts';
-import { buildCheck } from './tech.ts';
+import { buildCheck, reqMissing } from './tech.ts';
 import { GU } from './uniforms.ts';
 import { SOL } from './units.ts';
 import { WALL_MAT, wallGeos } from './wall-models.ts';
@@ -83,6 +83,11 @@ export const _gp = new V3();
 
 export function startPlace(key: BuildingKey): void {
   if (!SESSION.started || G.over) return;
+  const req = reqMissing(BDEF[key]);
+  if (req) {
+    refuse(req);
+    return;
+  }
   buildMenu.value = false;
   if (place.key === key) {
     cancelPlace();
@@ -97,6 +102,7 @@ export function startPlace(key: BuildingKey): void {
     input.pointer.x = innerWidth / 2;
     input.pointer.y = innerHeight * PLACE_VIEW.touchY;
   }
+  refresh();
 }
 export function cancelPlace(): void {
   place.key = null;
@@ -105,6 +111,7 @@ export function cancelPlace(): void {
   ghost.hide();
   rangeRing.visible = false;
   hideTip();
+  refresh();
 }
 
 // last judged preview inputs (a still frame skips placeCells / judge) and its saw-tree count for the tip

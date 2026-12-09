@@ -49,7 +49,15 @@
       height: 3px;
       max-width: calc(100% - 4px);
       border-radius: 1px;
-      background: var(--hp-high);
+      &.high {
+        background: var(--hp-high);
+      }
+      &.mid {
+        background: var(--hp-mid);
+      }
+      &.low {
+        background: var(--hp-low);
+      }
     }
   }
   & .gar-out {
