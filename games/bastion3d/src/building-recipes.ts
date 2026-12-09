@@ -199,6 +199,7 @@ export const MODELS: Record<string, (k: Kit) => void> = {
   },
   altar: altarModel,
   well: wellModel,
+  oil: oilModel,
   brazier(k: Kit): void {
     k.box('rock', 0.7, 0.18, 0.7, [0, 0.09, 0], [0, 0, 0], 0.03);
     brazier(k, 0, 0, BRAZIER_POST, 'stone');
@@ -277,4 +278,13 @@ function wellModel(k: Kit): void {
   k.roof('roof', 0.9, 0.45, 1.9, [0, 1.6, 0], [0, Math.PI / 2, 0], 0.12);
   k.beam('burlap', [0, 1.4, 0], [0, 0.7, 0], 0.02, 0.02);
   k.barrel({ p: [0.62, 0.78, 0.45], r: 0.14, h: 0.24 });
+}
+/** Oil barrels: three barrels on a timber pallet over a dark spill. */
+function oilModel(k: Kit): void {
+  k.cyl('dark', 0.5, 0.5, 0.01, [0.08, 0.005, 0.1], [0, 0, 0], 12);
+  for (const z of [-0.32, 0, 0.32]) k.beam('wood', [-0.4, 0.04, z], [0.4, 0.04, z], 0.06, 0.08);
+  for (const x of [-0.36, 0.36]) k.beam('wood', [x, 0.11, -0.4], [x, 0.11, 0.4], 0.1, 0.06);
+  k.barrel({ p: [-0.18, 0.14, -0.16], r: 0.2, h: 0.55 });
+  k.barrel({ p: [0.2, 0.14, -0.12], r: 0.2, h: 0.55 });
+  k.barrel({ p: [0, 0.14, 0.22], r: 0.2, h: 0.5 });
 }

@@ -1,13 +1,11 @@
-// Building numbers: cost, hp, build time, economy, weapons, upgrade levels. Balance changes go here.
+// Building numbers: cost, hp, build time, economy, weapons (upgrade levels: upgrades.ts). Balance changes go here.
 import { withKeys } from '@wc3dev/core';
 import type { AtkType } from './damage.ts';
 import { HERO_KINDS, HEROES } from './hero.ts';
+import { OIL } from './oil.ts';
 import type { UnitKey } from './units.ts';
 
-export interface Cost {
-  gold: number;
-  wood: number;
-}
+export type Cost = { gold: number; wood: number };
 export interface WeaponStats {
   range?: number;
   /** targets nearer than this (to the body, m) can't be hit */
@@ -46,10 +44,7 @@ export interface BuildingDef extends Cost, WeaponStats {
   shop?: boolean;
   /** radius, m, within which it reveals cloaked zombies while lit (detect.ts); default `sight` */
   detect?: number;
-  /**
-   * how readily it catches fire from burning cells next to it, 0..1 (building-fire.ts); burn damage × this; default 0 =
-   * never
-   */
+  /** how readily it catches fire from burning cells beside it, 0..1 (building-fire.ts); burn dmg × this; 0 = never */
   flammable?: number;
   /** carries a lit brazier: lit once built (detect.ts `bLit`; a burning building is lit too) */
   light?: boolean;
@@ -214,6 +209,19 @@ const TABLE = {
     h: 2.4,
     note: '自动扑灭周围的地火和着火的树，并给附近的建筑降温，防止起火。',
   },
+  oil: {
+    name: '火油桶',
+    flammable: 1,
+    sight: 4,
+    w: 1,
+    hp: 60,
+    gold: 15,
+    wood: 10,
+    bt: 2,
+    terr: 0,
+    h: 1.1,
+    note: `着火 ${OIL.fuse} 秒后爆炸：${OIL.r} 米内的僵尸受到 ${OIL.dmg} 点伤害并着火，士兵也会被波及；点燃周围的地面、树和建筑，附近的火油桶连环爆炸。`,
+  },
   barracks: {
     name: '兵营',
     flammable: 0.8,
@@ -287,4 +295,5 @@ export const BUILD_ORDER = [
   'catapult',
   'lookout',
   'well',
+  'oil',
 ] as const satisfies readonly BuildingKey[];

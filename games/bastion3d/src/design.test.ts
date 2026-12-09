@@ -11,6 +11,7 @@ import { HERO, HERO_KINDS, HEROES, type HeroKind, type HeroKindDef } from './dat
 import { IDEF } from './data/items.ts';
 import { LOOT, LOOT_SRC } from './data/loot.ts';
 import { FOREST, GROVES, RELIEF, WATER_GEN } from './data/map.ts';
+import { OIL } from './data/oil.ts';
 import { Q, QUALITY } from './data/quality.ts';
 import { SKILL, SKILL_KEYS } from './data/skills.ts';
 import { ARMOR_K, GARRISON, SOLDIER, UDEF } from './data/units.ts';
@@ -65,6 +66,12 @@ test('DESIGN.md economy table matches BDEF', () => {
     `${BLD_RULES.sawReach} 米内每 ${BLD_RULES.treesPerWood} 棵树 +1 木（最多 +${BLD_RULES.sawWood}），树不能被两个伐木场共用`,
   );
   expect(row(table('经济'), BDEF.house.name)[4]).toContain(`涌出 ${BLD_RULES.houseZombies} 只行尸`);
+});
+
+test('DESIGN.md oil barrel row matches OIL', () => {
+  expect(row(table('经济'), BDEF.oil.name)[4]).toContain(
+    `${BDEF.oil.hp} 血，着火 ${OIL.fuse} 秒后爆炸：${OIL.r} 米内的僵尸受到 ${OIL.dmg} 点${ATK_NAME[OIL.atk]}伤害并着火`,
+  );
 });
 
 test('DESIGN.md garrison rules match GARRISON', () => {

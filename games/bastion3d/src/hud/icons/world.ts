@@ -69,6 +69,11 @@ export const WORLD_ICON = {
     ].join(' '),
     f: 'M6 15 V22 H20 V15 Z',
   },
+  // three barrels on a pallet
+  oil: {
+    d: 'M3 22 H23 M4 20 H22 M6 10 H12 V20 H6 Z M14 10 H20 V20 H14 Z M9 3 H17 V10 H9 Z M6 13 H12 M14 13 H20 M9 6 H17',
+    f: 'M6 10 H12 V20 H6 Z M14 10 H20 V20 H14 Z M9 3 H17 V10 H9 Z',
+  },
   brazier: {
     d: 'M13 2 Q17.5 6.5 13 10.5 Q8.5 6.5 13 2 M7 11 H19 L16.5 15 H9.5 Z M13 15 V21 M9 22 H17',
     f: 'M7 11 H19 L16.5 15 H9.5 Z',
