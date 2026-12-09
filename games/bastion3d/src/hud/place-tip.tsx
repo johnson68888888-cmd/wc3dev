@@ -3,21 +3,22 @@ import { sawWoodRate } from '../buildings.ts';
 import { input } from '../camera.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
+import { sawTipText } from '../place-logic.ts';
 import { reasonText } from '../reason.ts';
 import { type RichTip, type TipState, tip } from './state.ts';
 import { moveTip } from './tooltip.tsx';
 
 /** trees: sawmill preview (-1 otherwise); n: buildable footprints of a dragged line or row (-1 for one). */
-type PlaceTipProps = { def: BuildingDef; n: number; trees: number; reason: string };
+type PlaceTipProps = { def: BuildingDef; n: number; trees: number; wood: number; reason: string };
 
 function hint(def: BuildingDef): string {
   if (input.pointer.touch) return `单指拖动成${def.wall ? '线' : '排'}，点「建造」确认`;
   return '左键放置，拖动成排建造，右键取消';
 }
 
-function placeTip({ def, n, trees, reason }: PlaceTipProps): RichTip {
+function placeTip({ def, n, trees, wood, reason }: PlaceTipProps): RichTip {
   const lines: string[] = [];
-  if (trees >= 0) lines.push(`可用树木 ${trees} 棵 → 每 ${ECO_TICK} 秒 +${sawWoodRate(trees)} 木`);
+  if (trees >= 0) lines.push(sawTipText(trees, wood, sawWoodRate(trees), ECO_TICK));
   if (!reason) lines.push(hint(def));
   return { title: n >= 0 ? `${def.name} ×${n}` : def.name, cost: def, need: reason && reasonText(reason), lines };
 }
@@ -27,19 +28,29 @@ const last: Omit<PlaceTipProps, 'def'> & { def: BuildingDef | null; shown: TipSt
   def: null,
   n: -2,
   trees: -1,
+  wood: 0,
   reason: '',
   shown: null,
 };
 
 /** Called every frame while placing: re-renders only when the content changed, then follows the pointer. */
-export function showPlaceTip(def: BuildingDef, n: number, trees: number, reason: string, x: number, y: number): void {
-  const same = last.def === def && last.n === n && last.trees === trees && last.reason === reason;
+export function showPlaceTip(
+  def: BuildingDef,
+  n: number,
+  trees: number,
+  wood: number,
+  reason: string,
+  x: number,
+  y: number,
+): void {
+  const same = last.def === def && last.n === n && last.trees === trees && last.wood === wood && last.reason === reason;
   if (!same || tip.value !== last.shown) {
     last.def = def;
     last.n = n;
     last.trees = trees;
+    last.wood = wood;
     last.reason = reason;
-    last.shown = { rich: placeTip({ def, n, trees, reason }), anchor: null };
+    last.shown = { rich: placeTip({ def, n, trees, wood, reason }), anchor: null };
     tip.value = last.shown;
   }
   moveTip(x, y);

@@ -101,3 +101,16 @@ test('a new game after loading a save with a felled tree matches a fresh new gam
   expect(trees.length).toBe(fresh.trees);
   expect(gBlock).toEqual(fresh.block);
 });
+
+test('a sawmill raises one sawDry event when its wood runs out', () => {
+  const s = sawAtForest();
+  EV.clear();
+  let dry = 0;
+  for (let i = 0; i < 5000; i++) {
+    sawDeplete();
+    for (let k = 0; k < EV.n; k++) if (EV.kind[k] === E.sawDry && EV.id[k] === s.id) dry++;
+    EV.clear();
+  }
+  expect(s.woodRate).toBe(0);
+  expect(dry).toBe(1);
+});

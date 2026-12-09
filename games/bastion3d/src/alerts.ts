@@ -1,5 +1,6 @@
 // Under-attack alerts: hits throttled per map cell into alerts (minimap pings, sound, message, Space jump); no DOM.
 
+import { BLD_RULES } from './data/building-rules.ts';
 import { ALERT } from './data/event-fx.ts';
 
 export interface AlertPing {
@@ -49,4 +50,9 @@ export function pingPhase(age: number): number {
 export function alertsReset(): void {
   cellAt.clear();
   pings.length = 0;
+}
+
+/** Message of a sawmill whose wood ran out: what happened and what to do with it. */
+export function sawDryText(): string {
+  return `伐木场附近的树砍光了，可拆除返还 ${Math.round(BLD_RULES.refund * 100)}%`;
 }

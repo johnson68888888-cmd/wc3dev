@@ -1,6 +1,7 @@
 // Vitest: alert throttle per cell, newest alert, ping lifetime.
 import { beforeEach, expect, test } from 'vitest';
-import { alertCell, alertHit, alertPings, alertsReset, newestAlert, pingPhase } from './alerts.ts';
+import { alertCell, alertHit, alertPings, alertsReset, newestAlert, pingPhase, sawDryText } from './alerts.ts';
+import { BLD_RULES } from './data/building-rules.ts';
 import { ALERT } from './data/event-fx.ts';
 
 beforeEach(alertsReset);
@@ -38,4 +39,8 @@ test('pulse phase repeats in 0..1', () => {
   expect(pingPhase(0)).toBe(0);
   expect(pingPhase(1 / ALERT.pulse / 2)).toBeCloseTo(0.5);
   expect(pingPhase(1 / ALERT.pulse)).toBeCloseTo(0);
+});
+
+test('the sawmill-dry message names the demolish refund from the rules', () => {
+  expect(sawDryText()).toBe(`伐木场附近的树砍光了，可拆除返还 ${Math.round(BLD_RULES.refund * 100)}%`);
 });

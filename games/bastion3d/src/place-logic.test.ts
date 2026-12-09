@@ -19,6 +19,7 @@ import {
   previewKey,
   rowKey,
   samePreview,
+  sawTipText,
   selectedRange,
   territoryFadeStep,
 } from './place-logic.ts';
@@ -228,5 +229,14 @@ describe('pointer off the ground', () => {
     const hit = previewKey(newPreviewKey(), 'house', 3.2, -4.7, null, layout, funds);
     const miss = previewKey(newPreviewKey(), 'house', GROUND_MISS, GROUND_MISS, null, layout, funds);
     expect(samePreview(hit, miss)).toBe(false);
+  });
+});
+
+describe('sawmill placement tip', () => {
+  it('names the claimable trees, the wood they hold and the yield per tick', () => {
+    const text = sawTipText(BLD_RULES.sawTrees, BLD_RULES.sawTrees * BLD_RULES.woodPerTree, 8, 5);
+    expect(text).toContain(`${BLD_RULES.sawTrees} 棵`);
+    expect(text).toContain(`${BLD_RULES.sawTrees * BLD_RULES.woodPerTree} 木`);
+    expect(text).toContain('+8 木');
   });
 });

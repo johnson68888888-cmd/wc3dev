@@ -126,6 +126,8 @@ export const E = {
   treeDoused: 61,
   /** x, z = where it died, v = burst radius, id = 1 if it was burning: a bloater burst (bloat.ts) */
   bloatBurst: 62,
+  /** x, z = the sawmill, id = building id: its wood ran out (once per sawmill, game.ts sawDeplete) */
+  sawDry: 63,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

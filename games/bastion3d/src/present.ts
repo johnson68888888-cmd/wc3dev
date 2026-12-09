@@ -1,6 +1,6 @@
 // Presentation of simulation events: effects, sounds, camera shake and messages. The sim never calls these itself.
 
-import { alertHit, alertsReset } from './alerts.ts';
+import { alertHit, alertsReset, sawDryText } from './alerts.ts';
 import { fxDecal } from './blood-view.ts';
 import { BLD } from './buildings.ts';
 import { codexSeen } from './codex.ts';
@@ -78,11 +78,12 @@ ON[E.zombieDie] = (x, _y, z, _v, type) => {
   play(fat ? EVENT_FX.fatDie : EVENT_FX.zombieDie, x, 0, z);
 };
 /** A hit off screen raises an alert (per area, throttled): minimap ping, sound and a message. */
-function alertAt(x: number, z: number, text: string): void {
-  if (inView(x, z, PRESENT.alertSeenR) || !alertHit(x, z, G.time)) return;
+function alertAt(x: number, z: number, text: string, always = false): void {
+  if ((!always && inView(x, z, PRESENT.alertSeenR)) || !alertHit(x, z, G.time)) return;
   Snd.alert();
   msg(text, 'warn', { x, z });
 }
+ON[E.sawDry] = (x, _y, z) => alertAt(x, z, sawDryText(), true);
 ON[E.soldierHit] = (x, y, z) => {
   play(EVENT_FX.soldierHit, x, y, z);
   alertAt(x, z, '士兵正在遭到攻击');
@@ -266,7 +267,6 @@ ON[E.finalAssault] = (_x, _y, _z, n) => {
 };
 ON[E.noiseWake] = (x, _y, z, _n, k) => alertAt(x, z, `枪声惊醒了${CAMPS.tiers[G.camps[k]?.tier ?? 0].name}的守卫！`);
 ON[E.dawn] = () => msg('天亮了，尸潮退去：趁白天去清剿野怪营地', 'good');
-
 /** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */
 export function presentEvents(): void {
   wallDust = 0;

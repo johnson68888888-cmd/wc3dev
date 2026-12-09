@@ -12,7 +12,7 @@ import { GARRISON } from './data/units.ts';
 import type { LevelDef } from './data/upgrades.ts';
 import { E, EV } from './events.ts';
 import { DEV, G, gameOver } from './game-state.ts';
-import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, wallTouched } from './grid.ts';
+import { CELL, FLOW, gBld, gBlock, gClaim, gCut, HALF, inMap, LAYOUT, N, wallTouched } from './grid.ts';
 import type { BuildingId, SoldierId } from './ids.ts';
 import { noiseAt } from './noise.ts';
 import { leaveRubble } from './rubble.ts';
@@ -46,6 +46,8 @@ export interface Building {
   /** claimed tree cells (sawmill) */
   trees: number[];
   woodRate: number;
+  /** sawmill: its wood ran out and the player was told (once) */
+  dry: boolean;
   queue: UnitKey[];
   /** training progress s */
   qt: number;
@@ -123,6 +125,7 @@ export function placeBuilding(key: BuildingKey, x: number, z: number, instant = 
     hitT: -99,
     trees: [],
     woodRate: 0,
+    dry: false,
     queue: [],
     qt: 0,
     rally: null,
@@ -189,6 +192,18 @@ export function sawPreview(x: number, z: number, ignore = -1): number {
     if (gBlock[c] === CELL.tree && (gClaim[c] < 0 || gClaim[c] === ignore)) n++;
   });
   return n;
+}
+
+/** Wood left in the trees a sawmill at (x, z) would claim (same scan order, at most sawTrees of them). */
+export function sawPreviewWood(x: number, z: number): number {
+  let n = 0;
+  let wood = 0;
+  eachSawCell(x, z, (c) => {
+    if (gBlock[c] !== CELL.tree || gClaim[c] >= 0 || n >= BLD_RULES.sawTrees) return;
+    n++;
+    wood += BLD_RULES.woodPerTree - gCut[c];
+  });
+  return wood;
 }
 
 /** Adds unclaimed trees in reach to sawmill b, up to sawTrees (again when a neighbour frees some). */
