@@ -122,3 +122,18 @@ export const zombieRows = (t: ZombieType, asleep: boolean, pow = 1): Rows => [
   ...(t.evade ? ([['闪避', pctOf(t.evade)]] as Rows) : []),
   ['状态', asleep ? '沉睡' : '进攻'],
 ];
+
+/** A stat row as the selection panel lays it out: value pieces that never break inside, whole line or grid cell. */
+export type StatLine = { k: string; segs: string[]; wide: boolean };
+/** Text width in half-width units (CJK and full-width forms count 2); past this a value needs a whole line. */
+const CELL_UNITS = 14;
+const units = (s: string): number => [...s].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e80 ? 2 : 1), 0);
+/** Rows in grid order: short values in the aligned cell grid first, then long ones (attack table, materials) a
+ *  line each, split after ' / ' and ' · ' so they only wrap between whole entries. */
+export function statLines(rows: readonly (readonly [string, string | number])[]): StatLine[] {
+  const lines = rows.map(([k, v]): StatLine => {
+    const s = String(v);
+    return { k, segs: s.split(/(?<= [/·] )/), wide: units(s) > CELL_UNITS };
+  });
+  return [...lines.filter((l) => !l.wide), ...lines.filter((l) => l.wide)];
+}

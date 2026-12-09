@@ -7,7 +7,7 @@ import { ECO_TICK } from '../data/game.ts';
 import { IDEF } from '../data/items.ts';
 import { UDEF } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
-import { atkText, buildingInfo, itemTip, ORDER_NAME, soldierRows, zombieRows } from './describe.ts';
+import { atkText, buildingInfo, itemTip, ORDER_NAME, soldierRows, statLines, zombieRows } from './describe.ts';
 import { trainKey } from './hotkeys.ts';
 
 test('building and soldier texts are built from the data tables', () => {
@@ -61,4 +61,20 @@ test('item tips come from the item table', () => {
   expect(itemTip(IDEF.sword)).toBe(`攻击 +${IDEF.sword.dmg}（携带即生效）`);
   expect(itemTip(IDEF.gloves)).toContain('攻速 +25%');
   expect(itemTip(IDEF.potion)).toContain(`恢复 ${IDEF.potion.heal} 生命`);
+});
+
+test('stat lines: short values fill the cell grid first, long ones follow a line each, split between entries', () => {
+  const rows = soldierRows(UDEF.hero, 0, 'stop', 0.05);
+  const lines = statLines([...rows, ['材料', '铁屑 12 · 奥术尘 12 · 传奇精华 12 · 魂石碎片 12']]);
+  const firstWide = lines.findIndex((l) => l.wide);
+  expect(lines.slice(firstWide).every((l) => l.wide)).toBe(true);
+  expect(lines.filter((l) => l.wide).map((l) => l.k)).toEqual(['攻击类型', '材料']);
+  expect(lines.find((l) => l.k === '材料')?.segs).toEqual([
+    '铁屑 12 · ',
+    '奥术尘 12 · ',
+    '传奇精华 12 · ',
+    '魂石碎片 12',
+  ]);
+  expect(lines.find((l) => l.k === '暴击')?.segs).toHaveLength(1);
+  expect(lines).toHaveLength(rows.length + 1);
 });
