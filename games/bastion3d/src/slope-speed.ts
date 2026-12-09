@@ -18,7 +18,8 @@ const MUD_SLOW = MUD.slow;
 export const mudSpeed = (): number => (G.map.biome === 'snow' ? 1 : 1 - MUD_SLOW * G.wet);
 
 /** Snow depth factor 1 - SNOW_RULE.slow * G.snow; 1 within reach of a fire (it melts the snow there). */
-export const snowSpeed = (x: number, z: number): number => (isWarm(x, z) ? 1 : 1 - SNOW_RULE.slow * G.snow);
+export const snowSpeed = (x: number, z: number): number =>
+  G.snow === 0 || isWarm(x, z) ? 1 : 1 - SNOW_RULE.slow * G.snow;
 
 /**
  * Speed factor for a step from (x, z) by (dx, dz): rise over run of the ground height, 1 on the flat or a zero step;
