@@ -9,6 +9,7 @@ import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { CELL, cellX, cellZ, gBlock, gFire, trees } from './grid.ts';
 import { SIM_HZ } from './sim.ts';
+import { zStatusLeft } from './status.ts';
 import { freeNear, freshGame, openGround, runSim } from './test-fixtures.ts';
 import { type Soldier, uSpawn } from './units.ts';
 import { bloatRoll, shadeRoll } from './waves.ts';
@@ -93,6 +94,46 @@ test('a burning bloater lights the standing trees within BLOAT.r; an unlit one l
   expect(inReach.every((tr) => gBlock[tr.c] !== CELL.tree || gFire[tr.c] > 0)).toBe(true);
   const far = trees.filter((tr) => Math.hypot(cellX(tr.c) - x, cellZ(tr.c) - z) > BLOAT.r + 3);
   expect(far.every((tr) => gFire[tr.c] === 0)).toBe(true);
+});
+
+/** The (every 16th) tree with the most trees within BLOAT.r of it: its position and the trees in reach. */
+function densest(): [number, number, typeof trees] {
+  let best: typeof trees = [];
+  let at = trees[0];
+  for (let k = 0; k < trees.length; k += 16) {
+    const t = trees[k];
+    const x = cellX(t.c);
+    const z = cellZ(t.c);
+    const near = trees.filter((tr) => Math.hypot(cellX(tr.c) - x, cellZ(tr.c) - z) <= BLOAT.r);
+    if (near.length > best.length) [best, at] = [near, t];
+  }
+  return [cellX(at.c), cellZ(at.c), best];
+}
+
+test('in rain a burning bloater lights fewer of the trees in reach than in clear weather', () => {
+  const lit = (weather: 'clear' | 'rain'): [number, number] => {
+    freshGame(true);
+    G.map = { ...G.map, weather };
+    const [x, z, near] = densest();
+    dieAt(x, z, ZRANK.bloat, true);
+    return [near.filter((tr) => gFire[tr.c] > 0).length, near.length];
+  };
+  const [clear, n] = lit('clear');
+  const [rain] = lit('rain');
+  expect(n).toBeGreaterThan(10);
+  expect(clear).toBe(n);
+  expect(rain).toBeLessThan(clear);
+});
+
+test('a burning bloater sets the zombies within BLOAT.r alight, not the ones beyond it or after an unlit burst', () => {
+  const [, , cx, cz] = pair();
+  const inner = zSpawn(ZTYPE.walker, cx + BLOAT.r - 0.2, cz, true);
+  const outer = zSpawn(ZTYPE.walker, cx + BLOAT.r + 0.5, cz, true);
+  dieAt(cx, cz, ZRANK.bloat);
+  expect([zStatusLeft(inner, 'burn'), zStatusLeft(outer, 'burn')]).toEqual([0, 0]);
+  dieAt(cx, cz, ZRANK.bloat, true);
+  expect(zStatusLeft(inner, 'burn')).toBeGreaterThan(0);
+  expect(zStatusLeft(outer, 'burn')).toBe(0);
 });
 
 test('the bloat roll is a pure function of type, wave and id, at the data share, walkers from BLOAT.from', () => {
