@@ -1,5 +1,5 @@
-// Fog of war rules: sight covers weapon range, explored only grows, sight follows soldiers, night shrinks it, the
-// grid survives save / load, and a map with fog off sees everything.
+// Fog of war rules: sight covers weapon range, explored only grows, sight follows soldiers, night shrinks it, burning
+// ground lights it, the grid survives save / load, and a map with fog off sees everything.
 import { expect, test } from 'vitest';
 import { BLD, type Building, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
@@ -8,6 +8,7 @@ import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { VISION } from './data/game.ts';
 import { DEFAULT_MAP } from './data/map.ts';
 import { NIGHT } from './data/night.ts';
+import { SKILL } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { UPG } from './data/upgrades.ts';
 import { newGame } from './game.ts';
@@ -252,4 +253,25 @@ test('save / load keeps line-of-sight results (grid saved as is)', () => {
   loadGame(s);
   expect(inSight(centre(k + 3), z)).toBe(false);
   expect(inSight(centre(k + 1), z)).toBe(true);
+});
+
+test('at night a burning flare patch lights r + VISION.fireLight around it; a spent patch does not', () => {
+  const k = loneRanger();
+  for (const s of SOL) s.alive = false;
+  const x = centre(k);
+  const z = centre(Math.floor(HALF / C));
+  const r = SKILL.flare.r[0];
+  const lit = r + VISION.fireLight;
+  G.night = true;
+  visionUpdate();
+  expect(inSight(x, z)).toBe(false);
+  const zone: (typeof G.hero.zones)[number] = { x, z, r, dmg: 1, left: SKILL.flare.dur, next: 0 };
+  G.hero.zones.push(zone);
+  visionUpdate();
+  expect(inSight(x, z)).toBe(true);
+  expect(inSight(x + Math.floor(lit / C) * C, z)).toBe(true);
+  expect(inSight(x + Math.ceil(lit / C + 1) * C, z)).toBe(false);
+  zone.left = 0;
+  visionUpdate();
+  expect(inSight(x, z)).toBe(false);
 });

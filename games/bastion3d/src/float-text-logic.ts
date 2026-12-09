@@ -1,14 +1,61 @@
-// Floating combat text decisions without DOM: fan-out offset, life per kind, fade and the label transform.
+// Floating combat text decisions without DOM: per-target merging, spread slots, life, fade and the label transform.
 import { FLOAT_TEXT } from './data/float-text.ts';
 import { ZT } from './data/zombies.ts';
 
 /** Label looks (style/float-text.css): an ordinary hit, a crit, a dodge. */
 export type FloatKind = 'hit' | 'crit' | 'miss';
 
-/** Sideways nudge, px, of the `n`th label: labels at one spot fan out around the middle instead of stacking. */
+/** Sideways nudge, px, of spread slot `n`: 0, +1, -1, +2, -2 … × fanPx, `fan` slots per row. */
 export function fanOffset(n: number): number {
-  return ((n % FLOAT_TEXT.fan) - (FLOAT_TEXT.fan - 1) / 2) * FLOAT_TEXT.fanPx;
+  const k = n % FLOAT_TEXT.fan;
+  return ((k % 2 === 1 ? k + 1 : 0 - k) / 2) * FLOAT_TEXT.fanPx;
 }
+
+/** Upward nudge, px, of spread slot `n`: each full row of `fan` slots stacks one rowPx higher. */
+export function fanRise(n: number): number {
+  return Math.floor(n / FLOAT_TEXT.fan) * FLOAT_TEXT.rowPx;
+}
+
+/** What merging and spreading read of a pooled label. */
+export interface FloatSlot {
+  live: boolean;
+  /** struck target (hitTarget), -1: never merges */
+  key: number;
+  kind: FloatKind;
+  age: number;
+  /** anchor on the ground, m */
+  x: number;
+  z: number;
+  /** spread slot (fanOffset / fanRise) */
+  slot: number;
+}
+
+/** Index of the live label a new `kind` hit on target `key` adds to (same target and kind, younger than
+ *  FLOAT_TEXT.merge s), -1 for none. */
+export function floatMergeInto(pool: readonly FloatSlot[], key: number, kind: FloatKind): number {
+  if (key < 0) return -1;
+  for (let i = 0; i < pool.length; i++) {
+    const l = pool[i];
+    if (l.live && l.key === key && l.kind === kind && l.age < FLOAT_TEXT.merge) return i;
+  }
+  return -1;
+}
+
+/** Lowest spread slot no live label within FLOAT_TEXT.near m of (x, z) holds, so numbers on a crowd sit side by
+ *  side instead of on top of each other. */
+export function floatFreeSlot(pool: readonly FloatSlot[], x: number, z: number): number {
+  const rr = FLOAT_TEXT.near * FLOAT_TEXT.near;
+  let used = 0;
+  for (const l of pool) {
+    if (!l.live || l.slot >= SLOTS || (l.x - x) ** 2 + (l.z - z) ** 2 > rr) continue;
+    used |= 1 << l.slot;
+  }
+  for (let n = 0; n < SLOTS; n++) if ((used & (1 << n)) === 0) return n;
+  return SLOTS;
+}
+
+/** Spread slots tracked per spot (bits of an int); a crowd beyond takes the last. */
+const SLOTS = 30;
 
 /** Seconds a label of this kind stays up. */
 export function floatLife(kind: FloatKind): number {
@@ -59,12 +106,12 @@ export function floatShow(
   style: FloatStyle,
   sx: number,
   sy: number,
-  dx: number,
+  slot: number,
   age: number,
   life: number,
 ): void {
-  const x = floatSnap(sx + dx);
-  const y = floatSnap(sy);
+  const x = floatSnap(sx + fanOffset(slot));
+  const y = floatSnap(sy - fanRise(slot));
   if (x !== s.x || y !== s.y) {
     s.x = x;
     s.y = y;

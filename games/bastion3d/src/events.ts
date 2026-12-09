@@ -5,7 +5,7 @@ import { createEvents } from '@wc3dev/core';
 export const E = {
   /** x, z */
   zombieWake: 1,
-  /** x, y = hit height, z, v = damage, id = zombie type */
+  /** x, y = hit height, z, v = damage, id = hitId(zombie id, zombie type) */
   zombieHit: 2,
   /** x, z, v = corpse decal size, id = zombie type */
   zombieDie: 3,
@@ -62,7 +62,7 @@ export const E = {
   talentPick: 30,
   /** x, z, v = radius: a flare patch burns (once per tick) */
   flareBurn: 31,
-  /** x, y = hit height, z, v = damage, id = zombie type: a critical shot (instead of zombieHit) */
+  /** x, y = hit height, z, v = damage, id = hitId(zombie id, zombie type): a critical shot (instead of zombieHit) */
   zombieCrit: 32,
   /** x, y = height, z: a soldier evaded a zombie's blow, or a zombie a shot */
   evaded: 33,
@@ -127,6 +127,12 @@ export const E = {
   /** x, z = where it died, v = burst radius, id = 1 if it was burning: a bloater burst (bloat.ts) */
   bloatBurst: 62,
 } as const;
+
+/** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */
+const HIT_TYPES = 8;
+export const hitId = (zid: number, type: number): number => zid * HIT_TYPES + type;
+export const hitType = (id: number): number => id % HIT_TYPES;
+export const hitTarget = (id: number): number => Math.floor(id / HIT_TYPES);
 
 /** Cleared at the start of every sim step; the presenter drains it after the step. */
 export const EV = createEvents(1024);
