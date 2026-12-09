@@ -64,6 +64,7 @@ const G_NUMS = [
   'deaths',
   'infected',
   'wet',
+  'snow',
   'bossId',
   'bossSpawnT',
   'waveLeft',
