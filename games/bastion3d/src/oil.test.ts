@@ -8,7 +8,7 @@ import { E, EV } from './events.ts';
 import { cellIdx, gFire } from './grid.ts';
 import { oilStep } from './oil.ts';
 import { zStatusLeft } from './status.ts';
-import { dummy, freeNearFp, freshGame, openGround } from './test-fixtures.ts';
+import { dummy, freeNearFp, freshGame, openGround, withHero } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
 import { Z } from './zombies.ts';
 
@@ -69,4 +69,37 @@ test('a barrel in range catches fire and blows up a fuse later; one beyond the r
   run(OIL.fuse + 2 * DT);
   expect(near.alive).toBe(false);
   expect(far.alive).toBe(true);
+});
+
+test('a barrel put out before its fuse ends stays alive and can relight with a fresh fuse', () => {
+  const b = barrel(0);
+  igniteBuilding(b);
+  run(OIL.fuse / 2);
+  for (const c of b.cells) gFire[c] = 0;
+  run(OIL.fuse);
+  expect(b.alive).toBe(true);
+  expect(b.cd).toBe(0);
+  let splash = 0;
+  for (let i = 0; i < EV.n; i++) if (EV.kind[i] === E.splash) splash++;
+  expect(splash).toBe(0);
+  igniteBuilding(b);
+  run(OIL.fuse - 3 * DT);
+  expect(b.alive).toBe(true);
+});
+
+test('a barrel blast kill is not credited to the hero, and the zombie still burns', () => {
+  const { hero } = withHero();
+  EV.clear();
+  openGround(X, 0, 3 * OIL.r + 4);
+  const b = barrel(0);
+  const near = dummy(b.x + 1, b.z);
+  const weak = dummy(b.x - (OIL.r - 0.5), b.z);
+  Z.hp[weak] = Z.mhp[weak] = 1;
+  const kills = hero.kills;
+  igniteBuilding(b);
+  run(OIL.fuse + 2 * DT);
+  expect(b.alive).toBe(false);
+  expect(Z.hp[weak]).toBeLessThanOrEqual(0);
+  expect(zStatusLeft(near, 'burn')).toBeGreaterThan(0);
+  expect(hero.kills).toBe(kills);
 });
