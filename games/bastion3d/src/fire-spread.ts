@@ -194,7 +194,7 @@ function fireTick(): void {
   const ticks = burnTicks();
   scanBurning(odds, ticks);
   for (let i = 0; i < scanLit; i++) fresh[lit[i]] = 0;
-  for (let i = 0; i < scanOut; i++) fellTree(out[i], (out[i] * 2.399963) % (Math.PI * 2));
+  for (let i = 0; i < scanOut; i++) fellTree(out[i], (out[i] * 2.399963) % (Math.PI * 2), true);
   fireNoise();
 }
 

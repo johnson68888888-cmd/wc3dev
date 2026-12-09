@@ -45,6 +45,8 @@ import { splatAt } from './splat.ts';
 import { createFall, fallReset, fallStep, standing } from './tree-fall.ts';
 import { fireViewReset } from './tree-fire-view.ts';
 import { deadTreeGeo, pineGeos } from './tree-geo.ts';
+import { regrowing } from './tree-regrow.ts';
+import { regrowViewReset, regrowViewStep } from './tree-regrow-view.ts';
 import { GU } from './uniforms.ts';
 import { windSway } from './wind.ts';
 
@@ -204,15 +206,14 @@ function pineForest(list: readonly Tree[], fol: THREE.Material): void {
   cells.push(shadowCells(m, [{ geo: far.fol, mat: fol }], [{ geo: distant.fol, mat: fol }], FOREST_CELLS.shadowCell));
   for (let id = 0; id < list.length; id++) {
     const t = list[id];
-    standing.set(t.c, { cells, id, ...pineStanding(d, id), rot: t.rot, tint: tints[id] });
+    standing.set(t.c, { cells, id, x: t.x, z: t.z, ...pineStanding(d, id), rot: t.rot, tint: tints[id] });
   }
 }
 
 function forest(): void {
-  pineForest(
-    trees.filter((t) => !t.dead),
-    folMat,
-  );
+  // stumps and saplings keep their instance (hidden or small) for the tree to come back into
+  const stumped = regrowing().map((e): Tree => ({ x: e.x, z: e.z, c: e.c, dead: false, s: e.s, rot: e.rot }));
+  pineForest([...trees.filter((t) => !t.dead), ...stumped], folMat);
   const deadList = trees.filter((t) => t.dead);
   const dead = deadList.map(matrixOf);
   const visible = {
@@ -228,7 +229,7 @@ function forest(): void {
   const deadKind = PINE_VARIANTS.length;
   for (let id = 0; id < deadList.length; id++) {
     const t = deadList[id];
-    standing.set(t.c, { cells: deadCells, id, kind: deadKind, s: t.s, rot: t.rot, tint: null });
+    standing.set(t.c, { cells: deadCells, id, x: t.x, z: t.z, kind: deadKind, s: t.s, rot: t.rot, tint: null });
   }
   // outside the map: always coarse foliage only, no shadows
   const ring = farRing();
@@ -280,6 +281,7 @@ export function forestBuild(): void {
   rubbleViewReset();
   footprintReset();
   forest();
+  regrowViewReset();
   rocks();
 }
 
@@ -287,6 +289,7 @@ export function forestBuild(): void {
  *  and is hidden when its box is outside the only pass that draws it. */
 export function treesView(gdt: number): void {
   fallStep(gdt);
+  regrowViewStep(gdt);
   for (const c of mainCells) c.update(camera.position, detail.lod, viewFrustum);
   const sf = stage.shadowFrustum();
   for (const c of shadowOnly) c.update(camera.position, detail.lod, sf);

@@ -14,6 +14,8 @@ import { treeBurnt } from './tree-fire-view.ts';
 export interface Standing {
   cells: InstanceCells[];
   id: number;
+  x: number;
+  z: number;
   /** index into the kinds given to `createFall` */
   kind: number;
   s: number;
@@ -22,6 +24,8 @@ export interface Standing {
 }
 /** Standing trees by grid cell; refilled with the forest of each map. */
 export const standing = new Map<number, Standing>();
+/** Felled trees whose instance is hidden, by cell: tree-regrow-view.ts gives it back as the tree regrows. */
+export const stumps = new Map<number, Standing>();
 
 interface Falling {
   kind: number;
@@ -70,6 +74,7 @@ export function createFall(shapes: readonly (readonly FallPart[])[]): void {
 /** Forgets the standing trees and the falls in progress (new map). */
 export function fallReset(): void {
   standing.clear();
+  stumps.clear();
   falling.length = 0;
   drawFalls();
 }
@@ -80,6 +85,7 @@ export function treeFelled(c: number, yaw: number): void {
   const t = standing.get(c);
   if (!t) return;
   standing.delete(c);
+  stumps.set(c, t);
   for (const cl of t.cells) hideInstance(cl, t.id);
   const x = cellX(c);
   const z = cellZ(c);

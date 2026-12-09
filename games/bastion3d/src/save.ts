@@ -20,6 +20,7 @@ import {
   gCut,
   gFire,
   LAYOUT,
+  type Stump,
   TREE_FELLS,
   terrData,
   trees,
@@ -32,6 +33,7 @@ import { rngStates, setRngStates } from './sim-rng.ts';
 import { type SmokeSave, smokeLoad, smokeSave } from './smoke.ts';
 import { rankedDef, rankOf } from './soldier-rank.ts';
 import { crushLoad, crushSave, type Fall } from './tree-crush.ts';
+import { regrowLoad, regrowSave } from './tree-regrow.ts';
 import { SOL, SOL_IDS, type Soldier } from './units.ts';
 import { levelStats } from './upgrade.ts';
 import { type VisionSave, visionLoad, visionSave } from './vision.ts';
@@ -51,8 +53,9 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // (building garN / gar* columns, soldier enter); 33: zombie burn status (burn / burnFull columns, burn rng stream);
 // 34: sawmill tree stock (grid.cut); 35: fire cells (grid.fire), the fire rng stream; 36: smoke clouds; 37: building
 // heat; 38: pending tree falls (crush); 39: building rubble heaps (building rubble, cell rubble);
-// 40: wetness (g.wet); 41: soldier fatigue (tired / tiredAt); 42: projectile rock flag (P.rock); 43: snow depth G.snow
-export const SAVE_VERSION = 43;
+// 40: wetness (g.wet); 41: soldier fatigue (tired / tiredAt); 42: projectile rock flag (P.rock); 43: snow depth G.snow;
+// 44: tree regrow queue (regrow), the regrow rng stream
+export const SAVE_VERSION = 44;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -74,11 +77,13 @@ export interface Save {
   vis: VisionSave;
   smoke: SmokeSave;
   crush: Fall[];
+  regrow: Stump[];
 }
 
 /** Snapshot of the current game (between steps). */
 export function saveGame(): Save {
   // Z.save() / P.save() already return fresh column copies: attach them after the clone instead of copying twice.
+  const regrow = regrowSave(); // schedules fresh stumps (draws the regrow stream), so before rngStates()
   const rest = structuredClone({
     v: SAVE_VERSION,
     g: G,
@@ -93,6 +98,7 @@ export function saveGame(): Save {
     vis: visionSave(),
     smoke: smokeSave(),
     crush: crushSave(),
+    regrow,
   });
   return { ...rest, z: { ...Z.save(), nextId: Z_IDS.next }, projs: P.save() };
 }
@@ -136,6 +142,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   terrData.set(s.grid.terr);
   smokeLoad(s.smoke);
   crushLoad(s.crush);
+  regrowLoad(s.regrow);
   visionLoad(s.vis);
   detectUpdate();
   LAYOUT.ver++;

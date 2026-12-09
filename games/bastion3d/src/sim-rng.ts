@@ -1,7 +1,7 @@
 // Seeded random streams for the simulation, one per subsystem; visual-only randomness uses particles.ts R instead.
 import { type Rng, rngStream } from '@wc3dev/core';
 
-const NAMES = ['waves', 'zombies', 'units', 'buildings', 'hero', 'loot', 'burn', 'fire', 'smoke'] as const;
+const NAMES = ['waves', 'zombies', 'units', 'buildings', 'hero', 'loot', 'burn', 'fire', 'smoke', 'regrow'] as const;
 export type StreamName = (typeof NAMES)[number];
 
 export const SR = Object.fromEntries(NAMES.map((n) => [n, rngStream(0, n)])) as Record<StreamName, Rng>;
