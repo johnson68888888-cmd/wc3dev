@@ -21,6 +21,7 @@ import {
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { WET_UNIT } from './data/weather.ts';
 import { GU } from './uniforms.ts';
 import { zombiePose } from './zombie-pose.ts';
 
@@ -81,11 +82,14 @@ function applyShading(m: THREE.MeshStandardNodeMaterial, o: CrowdMatOpts): void 
   const surfShade = mix(shade, mix(float(1), shade, 0.5), isMetal);
   m.colorNode = o.unlit
     ? opaque(tint.mul(GU.uFarLight))
-    : opaque(tint.mul(mix(vec3(surfShade), vec3(0.45, 0.75, 0.4).mul(shade), vein)));
+    : opaque(
+        tint.mul(mix(vec3(surfShade), vec3(0.45, 0.75, 0.4).mul(shade), vein)).mul(mix(1, WET_UNIT.dark, GU.uWet)),
+      );
   m.metalnessNode = isMetal.mul(0.66).add(isLeather.mul(0.08));
   const baseRough = mix(mix(uniform(o.rough ?? 0.8), float(0.62), isSkin), float(0.46), isLeather);
   const rough = mix(baseRough, float(0.38), isMetal);
-  m.roughnessNode = clamp(rough.add(crev.mul(0.16)).sub(vein.mul(0.3)), 0.12, 1);
+  const wetRough = mix(1, WET_UNIT.rough, GU.uWet);
+  m.roughnessNode = clamp(rough.add(crev.mul(0.16)).sub(vein.mul(0.3)).mul(wetRough), 0.12, 1);
   const normal = o.flat
     ? normalView
     : bumpNormal(n1.mul(0.6).add(n3.mul(0.25)), uniform(o.bump).mul(mix(float(1), float(0.35), isMetal)));

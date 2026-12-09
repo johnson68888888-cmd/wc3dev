@@ -1,11 +1,13 @@
 // Soldier material (TSL): posed by soldierPose, shaded with the shared surface look (surface-look.ts).
 import { crowdPosition, FIG_PIV, SKIN } from '@wc3dev/figure';
 import { bumpNormal, opaque, uRgb } from '@wc3dev/render';
-import { abs, attribute, dot, positionViewDirection, pow, uniform } from 'three/tsl';
+import { abs, attribute, dot, mix, positionViewDirection, pow, uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { SOLDIER_LOOK } from './data/view.ts';
+import { WET_UNIT } from './data/weather.ts';
 import { soldierPose } from './soldier-pose.ts';
 import { surfaces, surfHeight, surfRough, surfShade } from './surface-look.ts';
+import { GU } from './uniforms.ts';
 
 /** The shared soldier crowd material (ranger, sniper): one program, the weapon style comes per instance. */
 export function soldierMat(): THREE.MeshStandardNodeMaterial {
@@ -14,8 +16,8 @@ export function soldierMat(): THREE.MeshStandardNodeMaterial {
   m.positionNode = crowdPosition(FIG_PIV, soldierPose);
   const S = surfaces(SKIN);
   const tint = attribute<'vec4'>('aTint', 'vec4').rgb;
-  m.colorNode = opaque(tint.mul(surfShade(S)));
-  m.roughnessNode = surfRough(S, L.rough);
+  m.colorNode = opaque(tint.mul(surfShade(S)).mul(mix(1, WET_UNIT.dark, GU.uWet)));
+  m.roughnessNode = surfRough(S, L.rough).mul(mix(1, WET_UNIT.rough, GU.uWet));
   m.metalnessNode = S.metal.mul(L.metal);
   const normal = bumpNormal(surfHeight(S), uniform(L.bump));
   m.normalNode = normal;
