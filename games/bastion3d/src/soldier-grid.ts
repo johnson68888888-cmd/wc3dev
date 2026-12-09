@@ -44,7 +44,9 @@ export function solIndex(): void {
 /** Soldier in slot k has moved since the build: later queries widen by its distance from the indexed spot. */
 export function solMoved(k: number): void {
   if (SOL.length <= SCAN_MAX) return;
-  const d = Math.hypot(SOL[k].x - bx[k], SOL[k].z - bz[k]);
+  const dx = SOL[k].x - bx[k];
+  const dz = SOL[k].z - bz[k];
+  const d = Math.sqrt(dx * dx + dz * dz);
   if (d > drift) drift = d;
 }
 

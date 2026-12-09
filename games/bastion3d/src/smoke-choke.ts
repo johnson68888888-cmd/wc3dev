@@ -20,7 +20,8 @@ export function choking(s: Soldier): boolean {
 /** Per step (after smokeStep): on a smoke tick, hurts every alive soldier on a smoke cell. */
 export function smokeChokeStep(dt: number): void {
   if (!crossed(G.time, dt, SMOKE_SIM.tick)) return;
-  for (const s of SOL) {
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k];
     if (choking(s)) uDamage(s, HIT, SMOKE_CHOKE.atk);
   }
 }

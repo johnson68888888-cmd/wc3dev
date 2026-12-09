@@ -38,7 +38,9 @@ export function walkerStep(slot: number, id: number, x: number, z: number): bool
     lastZ[slot] = z;
     return false;
   }
-  const d = Math.hypot(x - lastX[slot], z - lastZ[slot]);
+  const dx = x - lastX[slot];
+  const dz = z - lastZ[slot];
+  const d = Math.sqrt(dx * dx + dz * dz);
   lastX[slot] = x;
   lastZ[slot] = z;
   const n = strideCount(acc[slot], d, FOOTSTEP.stride);

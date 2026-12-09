@@ -25,7 +25,8 @@ export function collapseAt(b: Building): void {
     const r = collapseRadius(b);
     zDamageArea(b.x, b.z, r, dmg, COLLAPSE.atk);
     const r2 = r * r;
-    for (const s of SOL) {
+    for (let k = 0; k < SOL.length; k++) {
+      const s = SOL[k];
       if (!s.alive) continue;
       const dx = s.x - b.x;
       const dz = s.z - b.z;
@@ -54,7 +55,8 @@ function evictRubble(b: Building): void {
     Z.x[i] = Z.px[i] = cellX(f);
     Z.z[i] = Z.pz[i] = cellZ(f);
   }
-  for (const s of SOL) {
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k];
     if (!s.alive || !onHeap(b, s.x, s.z)) continue;
     const f = nearestFree(cellIdx(s.x, s.z));
     if (f < 0) continue;

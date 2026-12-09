@@ -21,7 +21,10 @@ export const bLit = (b: Building): boolean => b.done && (b.def.light === true ||
 /** Rebuilds the detector list from the lit buildings standing now: radius `detect`, else sight; night keeps it. */
 export function detectUpdate(): void {
   DET.n = 0;
-  for (const b of BLD) if (b.alive && bLit(b)) detectPush(b.x, b.z, b.def.detect ?? b.def.sight);
+  for (let k = 0; k < BLD.length; k++) {
+    const b = BLD[k];
+    if (b.alive && bLit(b)) detectPush(b.x, b.z, b.def.detect ?? b.def.sight);
+  }
 }
 
 /** System: refreshes the list every VISION.step steps. */

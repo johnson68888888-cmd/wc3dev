@@ -44,7 +44,10 @@ function unitNear(c: number): boolean {
   const z = cellZ(c);
   const r = 0.5 + REGROW.clear;
   for (let i = 0; i < Z.n; i++) if (Math.abs(Z.x[i] - x) <= r && Math.abs(Z.z[i] - z) <= r) return true;
-  for (const s of SOL) if (s.alive && Math.abs(s.x - x) <= r && Math.abs(s.z - z) <= r) return true;
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k];
+    if (s.alive && Math.abs(s.x - x) <= r && Math.abs(s.z - z) <= r) return true;
+  }
   return false;
 }
 
@@ -83,7 +86,9 @@ function advance(e: Stump): void {
 
 /** Gives the stumps felled since the last call their due time. */
 function schedule(): void {
-  for (const e of fresh) {
+  if (!fresh.length) return;
+  for (let k = 0; k < fresh.length; k++) {
+    const e = fresh[k];
     e.at = G.time + delay(REGROW.stump, e.burnt);
     enqueue(e);
   }

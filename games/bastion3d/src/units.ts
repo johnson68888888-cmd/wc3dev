@@ -151,10 +151,11 @@ export function uKeepPrev(): void {
 /** Population used by living soldiers, soldiers in a garrison and training queues. */
 export function popUsed(): number {
   let n = 0;
-  for (const s of SOL) if (s.alive) n += s.def.pop;
-  for (const b of BLD) {
+  for (let k = 0; k < SOL.length; k++) if (SOL[k].alive) n += SOL[k].def.pop;
+  for (let j = 0; j < BLD.length; j++) {
+    const b = BLD[j];
     if (!b.alive) continue;
-    for (const q of b.queue) n += UDEF[q].pop;
+    for (let q = 0; q < b.queue.length; q++) n += UDEF[b.queue[q]].pop;
     for (let i = 0; i < b.garN; i++) n += UDEF[UNIT_KEYS[b.garU[i] as number] as UnitKey].pop;
   }
   return n;
@@ -163,8 +164,11 @@ export function popUsed(): number {
 /** Soldiers that cost upkeep: living ones plus those in a garrison; the hero is free. */
 export function armySize(): number {
   let n = 0;
-  for (const s of SOL) if (s.alive && !s.dying && !s.def.hero) n++;
-  for (const b of BLD) if (b.alive) n += b.garN;
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k];
+    if (s.alive && !s.dying && !s.def.hero) n++;
+  }
+  for (let j = 0; j < BLD.length; j++) if (BLD[j].alive) n += BLD[j].garN;
   return n;
 }
 

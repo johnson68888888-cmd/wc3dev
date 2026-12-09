@@ -48,7 +48,8 @@ function heated(c: number): boolean {
 /** Per step: on a fire tick, hurts every alive soldier next to burning trees / buildings. */
 export function heatHurtStep(dt: number): void {
   if (!crossesFireTick(dt)) return;
-  for (const s of SOL) {
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k];
     if (!s.alive) continue;
     const c = cellIdx(s.x, s.z);
     if (c >= 0 && heated(c)) uDamage(s, HIT, HEAT_HURT.atk);

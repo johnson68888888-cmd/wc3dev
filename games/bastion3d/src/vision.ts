@@ -16,20 +16,14 @@ import { Z } from './zombies.ts';
 /** Vision cells per map edge; VNN = VN * VN. Replaced by visionReset (live bindings). */
 export let VN = 0;
 export let VNN = 0;
-/** 1 where a soldier or building has ever seen the cell */
+/** 1 where a soldier or building has ever seen the cell; vVisible: seen as of the last refresh. */
 export let vExplored = new Uint8Array(0);
-/** 1 where one sees it now (as of the last refresh) */
 export let vVisible = new Uint8Array(0);
-
 /** Bumped whenever vExplored / vVisible change (refresh, reset, load); views redraw on a new value. */
 export let visionVer = 0;
-
 const { cell: CELL_M, step: STEP, fireLight: FIRE_LIGHT } = VISION;
-
 /** Fog of war is on for the map on the grid (off: everything counts as in sight). */
 export const fogOn = (): boolean => MAP.fog !== 'off';
-
-/** A refresh explored a cell that was unexplored. */
 let grew = false;
 
 const see = (c: number): void => {
@@ -48,12 +42,7 @@ const NEAR = 1.5;
 const { tree: TREE, building: BUILDING, cliff: CLIFF } = CELL;
 /** ray scratch in a typed array: a module-level double written per call is a heap number each time */
 const RAY = new Float64Array(6);
-const SX = 0;
-const SZ = 1;
-const RDX = 2;
-const RDZ = 3;
-const TX = 4;
-const TZ = 5;
+const [SX, SZ, RDX, RDZ, TX, TZ] = [0, 1, 2, 3, 4, 5] as const;
 let sLevel = 0;
 const NO_OWN = -2;
 /** building id whose footprint never blocks its own sight, NO_OWN for a soldier */
@@ -208,7 +197,10 @@ function stampBuildings(f: number): void {
     return;
   }
   vVisible.fill(0);
-  for (const b of BLD) if (b.alive) stamp(b.x, b.z, bLit(b) ? b.def.sight : b.def.sight * f, b.id);
+  for (let k = 0; k < BLD.length; k++) {
+    const b = BLD[k];
+    if (b.alive) stamp(b.x, b.z, bLit(b) ? b.def.sight : b.def.sight * f, b.id);
+  }
   base.set(vVisible);
   baseValid = true;
   baseLayout = LAYOUT.ver;
@@ -224,7 +216,10 @@ export function visionUpdate(): void {
   grew = false;
   const f = sight();
   stampBuildings(f);
-  for (const s of SOL) if (s.alive) stamp(s.x, s.z, s.def.sight * f, NO_OWN);
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k];
+    if (s.alive) stamp(s.x, s.z, s.def.sight * f, NO_OWN);
+  }
   eachBurningPatch(stampFire);
   let diff = grew;
   for (let c = 0; c < VNN && !diff; c++) diff = vVisible[c] !== prevVis[c];

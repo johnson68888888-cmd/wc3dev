@@ -66,7 +66,8 @@ function cutTrees(b: Building, need: number): boolean {
 
 /** Economy tick, after the income was paid: sawmills use up their trees, fell the empty ones and claim more. */
 export function sawDeplete(): void {
-  for (const b of BLD) {
+  for (let k = 0; k < BLD.length; k++) {
+    const b = BLD[k];
     if (!b.alive || !b.done || b.def.key !== 'saw' || b.woodRate <= 0) continue;
     if (!cutTrees(b, b.woodRate)) continue;
     sawClaim(b);

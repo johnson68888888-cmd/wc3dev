@@ -38,5 +38,8 @@ function fight(s: Soldier): void {
 /** Per step: on a fire tick, every idle soldier fights the fire beside it. */
 export function fireFightStep(dt: number): void {
   if (!crossesFireTick(dt)) return;
-  for (const s of SOL) if (s.alive && !s.dying && !s.def.hero && s.mode === ANIM.idle) fight(s);
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k];
+    if (s.alive && !s.dying && !s.def.hero && s.mode === ANIM.idle) fight(s);
+  }
 }

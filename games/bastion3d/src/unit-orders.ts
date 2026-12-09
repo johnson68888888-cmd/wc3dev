@@ -52,6 +52,11 @@ export const uOnPost = (s: Soldier): boolean => s.task === POST || s.task === FI
  *  took it off its post is over, flees when hurt (stop only), heals while resting, then walks back. Pushed off its
  *  post without a fight, it stays (WC3). */
 export function uGuard(s: Soldier, dt: number): void {
+  if (s.task === POST && s.tid === -1 && !(s.def.flee && s.hp < s.def.flee * s.def.hp)) return;
+  guardSlow(s, dt);
+}
+
+function guardSlow(s: Soldier, dt: number): void {
   const task = s.task;
   if (task === REST) rest(s, dt);
   if (task === REST || task === FLEE) return;
