@@ -8,4 +8,5 @@ export const ACK = {
   hero: { hz: 260, glide: 1.2, blips: 3, len: 0.1, wave: 'sawtooth', cut: 1400 },
   iron: { hz: 140, glide: 0.8, blips: 2, len: 0.14, wave: 'square', cut: 900 },
   guardsman: { hz: 180, glide: 0.85, blips: 2, len: 0.12, wave: 'square', cut: 1100 },
+  firebearer: { hz: 410, glide: 1.25, blips: 3, len: 0.08, wave: 'sawtooth', cut: 2000 },
 } as const satisfies Record<UnitKey, AckVoice>;

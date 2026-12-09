@@ -25,7 +25,7 @@ test('every carried item slot has a key cap', () => {
 
 test('one key per build-bar building and per trainable soldier', () => {
   expect(BUILD_ORDER.map(buildKey)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '[', ']', '\\', ';']);
-  expect(BDEF.barracks.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X', 'G']);
+  expect(BDEF.barracks.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X', 'G', 'Y']);
   expect(BDEF.altar.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X']);
 });
 

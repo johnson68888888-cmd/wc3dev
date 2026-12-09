@@ -146,6 +146,24 @@ const TABLE = {
     taunt: 6,
     armor: 4,
   },
+  firebearer: {
+    name: '纵火兵',
+    atkType: 'magic',
+    armorType: 'light',
+    gold: 60,
+    wood: 30,
+    pop: 1,
+    hp: 110,
+    range: 9,
+    sight: 13,
+    dmg: 6,
+    rate: 2.4,
+    spd: 3.5,
+    bt: 8,
+    tint: [1.15, 0.95, 0.85],
+    sc: 1,
+    flee: 0.3,
+  },
 } as const satisfies Record<string, Omit<UnitDef, 'key'>>;
 export type UnitKey = keyof typeof TABLE;
 export const UDEF: Readonly<Record<UnitKey, UnitDef>> = withKeys(TABLE);

@@ -59,7 +59,7 @@ export const BINDING_DEFAULTS = {
   patrol: ['key:KeyP'],
   cancel: ['key:Escape'],
   demolish: ['key:Delete', 'key:Backspace'],
-  train: ['key:KeyZ', 'key:KeyX', 'key:KeyG'],
+  train: ['key:KeyZ', 'key:KeyX', 'key:KeyG', 'key:KeyY'],
   repair: ['key:KeyR'],
   upgrade: ['key:KeyU'],
   callWave: ['key:KeyN'],

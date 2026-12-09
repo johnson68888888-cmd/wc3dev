@@ -5,6 +5,7 @@ import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { campHealStep } from './camp-heal.ts';
 import { rollShot, tire } from './combat-stats.ts';
+import { FIRE_POT } from './data/firebearer.ts';
 import { SETS } from './data/sets.ts';
 import { SOLDIER } from './data/units.ts';
 import { ZT } from './data/zombies.ts';
@@ -182,7 +183,7 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   const y = SOLDIER.shotY;
   const m = SOLDIER.muzzle;
   const f = SOLDIER.flashAhead;
-  const o = sniper ? SOLDIER.sniperShot : SOLDIER.arrow;
+  const o = sniper ? SOLDIER.sniperShot : s.def.key === 'firebearer' ? FIRE_POT.shot : SOLDIER.arrow;
   const r = rollShot(s);
   tire(s);
   fireProj(s.x + sx * m, y, s.z + sz * m, zi, r.dmg, s.def.atkType, o, s.slot, r.crit);

@@ -12,6 +12,7 @@ import { POSE_BLEND, SOL_FLINCH, SOL_STYLE } from './data/pose.ts';
 import type { UnitKey } from './data/units.ts';
 import { UNIT_VIEW } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
+import { firebearerGeo, firebearerLo } from './firebearer-model.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';
 import { G } from './game-state.ts';
 import { guardGeo, guardLo } from './guard-model.ts';
@@ -43,6 +44,7 @@ const solCrowds: Record<UnitKey, Crowd> = {
   hero: new Crowd(heroGeo, heroMat(), 1, { shadow: heroLo }),
   iron: new Crowd(guardGeo, guardMat, 1, { shadow: guardLo }),
   guardsman: new Crowd(guardGeo, guardMat, UNIT_VIEW.crowd, { shadow: guardLo }),
+  firebearer: new Crowd(firebearerGeo, solMat, UNIT_VIEW.crowd, { shadow: firebearerLo }),
 };
 const allSolCrowds = Object.values(solCrowds);
 for (const c of allSolCrowds) scene.add(c.group);
@@ -53,6 +55,7 @@ const STYLE_BY_KEY: Record<UnitKey, number> = {
   hero: SOL_STYLE.hero,
   iron: SOL_STYLE.hero,
   guardsman: SOL_STYLE.hero,
+  firebearer: SOL_STYLE.crossbow,
 };
 
 // Preallocated per-slot view blend state (zero per-frame heap allocation; sim state stays untouched)

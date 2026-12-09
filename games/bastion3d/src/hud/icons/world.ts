@@ -92,6 +92,11 @@ export const WORLD_ICON = {
     d: 'M5 4 H21 V13 Q21 20 13 23 Q5 20 5 13 Z M13 4 V23 M5 11 H21',
     f: 'M5 4 H21 V13 Q21 20 13 23 Q5 20 5 13 Z',
   },
+  // 纵火兵: a clay pot with a burning wick
+  firebearer: {
+    d: `${o(13, 16.5, 6.5)} M11 10.5 V8 H15 V10.5 M13 7 Q9.5 4.5 13 1.5 Q16.5 4.5 13 7`,
+    f: 'M13 7 Q9.5 4.5 13 1.5 Q16.5 4.5 13 7 Z',
+  },
   zombie: { d: `${ZOMBIE} M11 22 V19.5 M15 22 V19.5 ${o(10, 12.5, 1.6)} ${o(16, 12.5, 1.6)}`, f: ZOMBIE },
   // orders
   move: { d: 'M5 21 L19 7 M11 7 H19 V15' },

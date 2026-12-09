@@ -5,6 +5,7 @@ import { FLIGHT } from './data/game.ts';
 import { WIND_PROJ } from './data/proj-wind.ts';
 import { ZOMBIE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
+import { firePotBurst } from './firebearer.ts';
 import { soldierArea } from './friendly-splash.ts';
 import { G } from './game-state.ts';
 import { CELL, cellIdx, gBlock } from './grid.ts';
@@ -195,11 +196,14 @@ function blockedInFlight(i: number): boolean {
   return false;
 }
 
-/** Projectile i's splash at (x, z): zombies in radius take it; a building's stone also hurts soldiers there. */
+/** Projectile i's splash at (x, z): zombies in radius take it; a building's stone also hurts soldiers there; a
+ *  firebearer's pot (its owner still in the slot, as land() checks) sets them and the ground alight. */
 function explode(i: number, x: number, z: number, splash: number): void {
   const atk = ATTACK_TYPES[P.atk[i]] as AtkType;
   zDamageArea(x, z, splash, P.dmg[i], atk);
   if (P.rock[i] === 1 && P.own[i] < 0) soldierArea(x, z, splash, P.dmg[i], atk);
+  const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
+  if (s?.id === P.oid[i] && s.def.key === 'firebearer') firePotBurst(x, z);
 }
 
 /** Moves every projectile; arrivals deal damage and are removed (swap with the last, order is still seeded). A

@@ -1,4 +1,5 @@
-// Soldier figures (ranger, sniper): detailed procedural armour and clothing, plus LOD 2 shadow proxies.
+// Soldier figures (ranger, sniper; rangerBody is shared): detailed procedural armour and clothing, plus LOD 2
+// shadow proxies.
 import { FIG_COL, type Figure, figureGeo, PART, SKIN } from '@wc3dev/figure';
 import type { Rgb } from '@wc3dev/procgeo';
 
@@ -20,8 +21,9 @@ const SK = {
   steelDark: [0.18, 0.2, 0.23],
 } as const satisfies Record<string, Rgb>;
 
-/** 游侠 (Ranger): steel kettle helmet, crimson scarf, navy surcoat over steel breastplate, pauldrons, crossbow. */
-const rangerB = (F: Figure): void => {
+/** 游侠 (Ranger) body: steel kettle helmet, crimson scarf, navy surcoat over steel breastplate, pauldrons; no gear
+ *  (the firebearer wears it too). */
+export const rangerBody = (F: Figure): void => {
   const C = FIG_COL;
   const sk = C.skin;
   F.torso({ col: SK.navy, w: 0.182, h: 0.26, d: 0.112 });
@@ -40,7 +42,6 @@ const rangerB = (F: Figure): void => {
   F.head({ col: sk, brow: SK.hair, stubble: SK.stubble, moustache: SK.hair });
   F.hair({ col: SK.hair, style: 'short' });
   F.hat('kettle', { col: SK.plate, col2: SK.trim });
-  F.quiver({ trim: SK.trim });
   F.pauldron(1, { col: SK.plate, trim: SK.trim, skin: SKIN.metal, lames: 2 });
   F.pauldron(-1, { col: SK.plate, trim: SK.trim, skin: SKIN.metal, lames: 2, s: 0.9 });
   for (const s of [1, -1]) {
@@ -55,6 +56,12 @@ const rangerB = (F: Figure): void => {
     });
     F.leg(s, { col: SK.pants, skin: sk, boot: C.leather, bootH: 0.29, cuff: SK.trim, kneePad: SK.steelDark });
   }
+};
+
+/** 游侠 (Ranger): the body with a quiver and a crossbow. */
+const rangerB = (F: Figure): void => {
+  rangerBody(F);
+  F.quiver({ trim: SK.trim });
   F.weapon('crossbow', { metal: SK.plate, brass: SK.trim });
 };
 
