@@ -42,8 +42,6 @@ export interface BuildingDef extends Cost, WeaponStats {
   trains?: readonly UnitKey[];
   /** sells items (data/items.ts) to a hero nearby */
   shop?: boolean;
-  /** radius, m, within which it reveals cloaked zombies while lit (detect.ts); default `sight` */
-  detect?: number;
   /** how readily it catches fire from burning cells beside it, 0..1 (building-fire.ts); burn dmg × this; 0 = never */
   flammable?: number;
   /** carries a lit brazier: lit once built (detect.ts `bLit`; a burning building is lit too) */
@@ -69,7 +67,6 @@ const TABLE = {
     terr: 16,
     h: 7,
     garrison: 4,
-    detect: 8,
     light: true,
     note: '营地核心。被摧毁即失败。',
   },
@@ -143,7 +140,6 @@ const TABLE = {
     atkType: 'pierce',
     rate: 0.75,
     garrison: 2,
-    detect: 10,
     light: true,
   },
   ballista: {
@@ -275,7 +271,7 @@ const TABLE = {
     terr: 0,
     h: 1.6,
     light: true,
-    note: '火光照亮四周：视野夜里不缩小，能看破范围内的幽影。',
+    note: '火光照亮四周：视野夜里不缩小，提供温暖与夜间瞄准照明。',
   },
 } as const satisfies Record<string, Omit<BuildingDef, 'key'>>;
 export type BuildingKey = keyof typeof TABLE;

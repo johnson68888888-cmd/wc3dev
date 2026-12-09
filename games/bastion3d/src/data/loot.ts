@@ -24,14 +24,13 @@ export type LootSourceKey = keyof typeof SOURCE_TABLE;
 export const LOOT_SRC: Readonly<Record<LootSourceKey, LootSource>> = SOURCE_TABLE;
 /** Drop source of each zombie type, by ZTYPE index (walker, runner, fat, boss). */
 export const ZOMBIE_LOOT = ['walker', 'walker', 'fat', 'king'] as const satisfies readonly LootSourceKey[];
-/** Drop source by Z.rank (data/zombies.ts ZRANK: none, elite, champion, camp leader, shade,
- *  bloat, ram); none: by camp or type. */
+/** Drop source by Z.rank (data/zombies.ts ZRANK: none, elite, champion, camp leader, bloat, ram);
+ *  none: by camp or type. */
 export const RANK_LOOT = [
   null,
   'elite',
   'midBoss',
   'chief',
-  null,
   null,
   null,
 ] as const satisfies readonly (LootSourceKey | null)[];

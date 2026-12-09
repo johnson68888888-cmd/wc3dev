@@ -9,7 +9,6 @@ import { eachBurningPatch } from './fire-spread.ts';
 import { G, sight } from './game-state.ts';
 import { CELL, gBld, gBlock, gLevel, HALF, LAYOUT, MAP, N } from './grid.ts';
 import { GY, groundYIdx } from './heights.ts';
-import { gSmoke, smokeVer } from './smoke.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';
 
@@ -33,10 +32,10 @@ const see = (c: number): void => {
 };
 
 // Line of sight: the ray from a source to a vision cell centre is sampled every RAY_STEP m on the 1 m grid and stops
-// at a tree / building cell, a cliff cell above the source's level or a cell under smoke (smoke.ts). The source's
-// surroundings and the target's own cell never block, so one sees the face of a wall and walks out of a forest.
-// Shots (clearLine, shotCellBlocked) use the same cells, except that smoke and walls (a palisade is shot over) don't
-// block them and a high-ground shooter shoots over trees.
+// at a tree / building cell or a cliff cell above the source's level. The source's surroundings and the target's own
+// cell never block, so one sees the face of a wall and walks out of a forest.
+// Shots (clearLine, shotCellBlocked) use the same cells, except that walls (a palisade is shot over) don't block them
+// and a high-ground shooter shoots over trees.
 const RAY_STEP = 0.5;
 const NEAR = 1.5;
 const { tree: TREE, building: BUILDING, cliff: CLIFF } = CELL;
@@ -47,7 +46,7 @@ let sLevel = 0;
 const NO_OWN = -2;
 /** building id whose footprint never blocks its own sight, NO_OWN for a soldier */
 let sOwn = NO_OWN;
-/** the ray is a shot's: smoke and walls don't block it */
+/** the ray is a shot's: walls don't block it */
 let sShot = false;
 /** the shot's source stands high above its target: trees don't block it */
 let sHigh = false;
@@ -57,7 +56,7 @@ function blocks(c: number): boolean {
   const k = gBlock[c];
   if (k === TREE) return !sHigh;
   if (k === BUILDING) return gBld[c] !== sOwn && !(sShot && BLD[gBld[c]]?.def.wall === true);
-  return (k === CLIFF && gLevel[c] > sLevel) || (!sShot && gSmoke[c] === 1);
+  return k === CLIFF && gLevel[c] > sLevel;
 }
 
 /** Nothing between (sx, sz) and the point (sx, sz) + (rdx, rdz) blocks the ray. No arguments, so no double crosses
@@ -166,7 +165,6 @@ let base = new Uint8Array(0);
 let baseValid = false;
 let baseLayout = -1;
 let baseMap = -1;
-let baseSmoke = -1;
 let baseRad = new Float64Array(0);
 let prevVis = new Uint8Array(0);
 
@@ -190,8 +188,7 @@ export function visionDropBase(): void {
 
 /** Rebuilds the building layer when stale, then copies it into the visible grid. */
 function stampBuildings(f: number): void {
-  const stale =
-    radiiChanged(f) || !baseValid || baseLayout !== LAYOUT.ver || baseMap !== LAYOUT.mapVer || baseSmoke !== smokeVer;
+  const stale = radiiChanged(f) || !baseValid || baseLayout !== LAYOUT.ver || baseMap !== LAYOUT.mapVer;
   if (!stale) {
     vVisible.set(base);
     return;
@@ -205,7 +202,6 @@ function stampBuildings(f: number): void {
   baseValid = true;
   baseLayout = LAYOUT.ver;
   baseMap = LAYOUT.mapVer;
-  baseSmoke = smokeVer;
 }
 
 /** Burning ground lights its surroundings like a lit building, day and night. */

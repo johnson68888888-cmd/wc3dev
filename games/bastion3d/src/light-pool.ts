@@ -4,13 +4,14 @@
 // up. Rows are rewritten only when the flames change; the brightness follows the night look. Soldier torch pools
 // (soldier-torch.ts) sit after the flame rows and are rewritten only when one moved or the count changed.
 import { uploadFirst } from '@wc3dev/render';
-import { attribute, float, positionGeometry, uniform, vec3, vec4 } from 'three/tsl';
+import { attribute, float, mix, positionGeometry, sin, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { cornerHeight } from './corner-tex.ts';
 import { LIGHT_POOL as P } from './data/light-pool.ts';
 import { TORCH } from './data/torch.ts';
 import { FLAMES } from './data/view.ts';
 import { scene, stage } from './render.ts';
+import { GU } from './uniforms.ts';
 
 const ROWS = FLAMES.max + TORCH.max;
 /** Brightness now: 0 (day) .. P.night (lightPoolLook). */
@@ -21,9 +22,9 @@ aPool.setUsage(THREE.DynamicDrawUsage);
 
 function poolMat(): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  // screen: dst + src × (1 - dst), so stacked pools approach white-hot instead of blowing out
+  // multiplicative additive: dst + src × dst = dst × (1 + src), preserving ground texture contrast & crisp shadows
   m.blending = THREE.CustomBlending;
-  m.blendSrc = THREE.OneMinusDstColorFactor;
+  m.blendSrc = THREE.DstColorFactor;
   m.blendDst = THREE.OneFactor;
   m.blendSrcAlpha = THREE.ZeroFactor;
   m.blendDstAlpha = THREE.OneFactor;
@@ -32,12 +33,20 @@ function poolMat(): THREE.MeshBasicNodeMaterial {
   const row = attribute<'vec4'>('aPool', 'vec4');
   const xz = positionGeometry.xz.mul(row.z).add(row.xy);
   m.positionNode = vec3(xz.x, cornerHeight(xz).add(P.y), xz.y);
-  // (1 - d²)³ / (1 + peak·d²): bright under the flame, a long soft tail, value and slope 0 at the rim (no edge)
+  // (1 - d²)³ / (1 + peak·d²) with subtle per-flame breathing and warm core-to-ember temperature gradient
   const d2 = positionGeometry.xz.dot(positionGeometry.xz);
   const f = float(1).sub(d2).clamp(0, 1);
-  const k = f.mul(f).mul(f).div(d2.mul(P.peak).add(1)).mul(row.w).mul(uLight);
-  // fog: false, faded by the fog factor instead: fogging the pool would tint it fog-red up to its rim
-  m.colorNode = vec4(uniform(new THREE.Color(P.color)).mul(k).mul(float(1).sub(stage.fogLook.factor)), 1);
+  const ph = row.x.mul(1.73).add(row.y.mul(2.41));
+  const breath = float(1).add(
+    sin(GU.uTime.mul(4.6).add(ph))
+      .mul(0.6)
+      .add(sin(GU.uTime.mul(7.9).add(ph.mul(1.7))).mul(0.4))
+      .mul(P.flicker),
+  );
+  const k = f.mul(f).mul(f).div(d2.mul(P.peak).add(1)).mul(row.w).mul(uLight).mul(breath);
+  const tint = mix(uniform(new THREE.Color(P.edgeColor)), uniform(new THREE.Color(P.color)), smoothstep(0.55, 0, d2));
+  // fog: false, faded by the fog factor instead: fogging the pool would tint it up to its rim
+  m.colorNode = vec4(tint.mul(k).mul(float(1).sub(stage.fogLook.factor)), 1);
   return m;
 }
 

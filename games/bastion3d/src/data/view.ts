@@ -127,36 +127,23 @@ export const FLAMES = {
   /** Flames drawn at most (torches, braziers, burning buildings). */
   max: 256,
   /** Billboard quad width and height, m. */
-  w: 0.6,
-  h: 1,
+  w: 0.56,
+  h: 0.94,
   /** Base sinks this far into its anchor per unit of size, m. */
   sink: 0.05,
-  lights: 4,
-  color: 0xff7a2e,
-  /** Light intensity and range per unit of flame size, `lightY` above it, dimmed by up to 2 × `flicker` (noise, Hz). */
-  intensity: 18,
-  range: 16,
-  lightY: 0.55,
-  flicker: 0.2,
-  flickerHz: 7,
+  lights: 8,
+  color: 0xff9842,
+  /** Light intensity and range per unit of flame size, `lightY` above it, dimmed by up to 2 × `flicker` (noise, Hz),
+   *  softened to `dayScale` by day so midday braziers don't glare while nighttime glows richly. */
+  intensity: 14,
+  dayScale: 0.35,
+  range: 14,
+  lightY: 0.72,
+  flicker: 0.11,
+  flickerHz: 4.2,
 } as const satisfies Record<string, number>;
-/** Heat haze (heat-haze.ts): `max` quads of `w` × `h` m (× flame size) at `y` m up over flames within `range` m;
- *  UV offset up to `strength` (full at flame size 1), pulsing by `pulse`; noise `scale` scrolling at `speed`. */
-export const HAZE = {
-  max: 24,
-  w: 1.2,
-  h: 1.8,
-  y: 0.5,
-  range: 45,
-  strength: 0.012,
-  pulse: 0.4,
-  scale: 2.5,
-  speed: 1.2,
-  edge: 0.35,
-  night: 0.5,
-} as const satisfies Record<string, number>;
-/** Damaged buildings (hp fraction): smoke below `smoke`, fire below BLD_RULES.ignite, out again above `douse`. */
-export const DAMAGE_FX = { smoke: 0.6, douse: 0.45 } as const satisfies Record<string, number>;
+/** Damaged buildings (hp fraction): fire below BLD_RULES.ignite, out again above `douse`. */
+export const DAMAGE_FX = { douse: 0.45 } as const satisfies Record<string, number>;
 /** Building view feel; rates are per second. */
 export const BUILDING_FX = {
   /** a site: the model shows below a cut rising to top × height with progress, a faint neutral outline (rgb;

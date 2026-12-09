@@ -6,7 +6,7 @@ import { type FxRecipe, PRESENT } from './data/event-fx.ts';
 import { fxCrack, fxDebris, fxFlash, fxShock } from './fx.ts';
 import { groundY } from './heights.ts';
 import { inView } from './in-view.ts';
-import { fxBlood, fxDust, fxEmbers, fxSmoke, fxSparks } from './particles.ts';
+import { fxBlood, fxDust, fxEmbers, fxSparks } from './particles.ts';
 import { fxRubble } from './rubble-view.ts';
 import { Snd } from './sound.ts';
 import { crashAt, slamAt, thumpAt } from './sound-at.ts';
@@ -27,7 +27,6 @@ function playParticles(r: FxRecipe, x: number, y: number, z: number, size: numbe
   if (r.blood) fxBlood(x, y + r.blood[0], z, r.blood[1], r.blood[2]);
   if (r.sparks) fxSparks(x, y + r.sparks[0], z, r.sparks[1], r.sparks[2]);
   if (r.dust) fxDust(x, z, r.dust[0], r.dust[1], r.dust[2], r.dust[3]);
-  if (r.smoke) fxSmoke(x, z, Math.round(r.smoke[0] * size), r.smoke[1] * size, r.smoke[2]);
   if (r.embers) fxEmbers(x, z, Math.round(r.embers[0] * size), r.embers[1] * size);
 }
 

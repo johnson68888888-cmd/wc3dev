@@ -1,5 +1,5 @@
 // Ground light pools: every lit flame (building braziers and burning buildings) gets one pool row; the pools are
-// dark by day and glow at night; overlaps saturate (screen blending) and rows stay within the LIGHT_POOL caps.
+// dark by day and glow at night; multiplicative-additive blending preserves shadows and rows stay within caps.
 import { expect, test, vi } from 'vitest';
 
 vi.mock('@wc3dev/render', async (orig) => ({ ...(await orig<typeof import('@wc3dev/render')>()), jet: () => {} }));
@@ -24,7 +24,7 @@ vi.mock('./building-models.ts', async (orig) => {
   return { ...m, modelParts: () => [part] };
 });
 vi.mock('./particles.ts', () => ({ FX: { embers: {} }, R: () => 0.5, fxDust: () => {}, fxSparks: () => {} }));
-vi.mock('./heat-haze.ts', () => ({ hazeNear: () => false, hazePush: () => {}, hazeEnd: () => {} }));
+vi.mock('./night-view.ts', () => ({ nightLook: () => 1 }));
 vi.mock('./in-view.ts', () => ({ inView: () => false }));
 vi.mock('./site-view.ts', () => ({ siteTake: () => ({}), siteGive: () => {}, siteSet: () => {}, siteFrame: () => {} }));
 vi.mock('./site.ts', () => ({ siteUpdate: () => {}, terrUpdate: () => {} }));
@@ -59,14 +59,14 @@ test('the pools are dark by day and glow at night', () => {
   expect(lightPoolState().light).toBeGreaterThan(0);
 });
 
-test('pools saturate (screen blend), unfogged (no fog-red rims), rows within the LIGHT_POOL caps', () => {
+test('pools multiply scene colour (DstColorFactor), unfogged, rows within the LIGHT_POOL caps', () => {
   const mesh = scene.children.find(
     (o): o is InstanceType<typeof T.Mesh> => o instanceof T.Mesh && o.geometry.hasAttribute('aPool'),
   );
   const rows = mesh?.geometry.getAttribute('aPool');
   if (!mesh || !rows) throw new Error('no pool mesh');
   const m = mesh.material as InstanceType<typeof T.MeshBasicNodeMaterial>;
-  expect([m.blending, m.blendSrc, m.blendDst]).toEqual([T.CustomBlending, T.OneMinusDstColorFactor, T.OneFactor]);
+  expect([m.blending, m.blendSrc, m.blendDst]).toEqual([T.CustomBlending, T.DstColorFactor, T.OneFactor]);
   expect(m.fog).toBe(false);
   const n = lightPoolState().count;
   expect(n).toBeGreaterThan(0);

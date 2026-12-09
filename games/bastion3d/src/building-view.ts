@@ -1,19 +1,18 @@
-// Building view: one model per live building, following sim state (construction, turret, smoke, fire, repairs).
+// Building view: one model per live building, following sim state (construction, turret, fire, repairs).
 import { angDiff, lerpAngle } from '@wc3dev/core';
-import { jet, ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
+import { ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { hpPush } from './bars.ts';
 import { FLAME_MOUNTS, MODEL_KEYS, modelParts } from './building-models.ts';
 import { BLD, type Building } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
-import { SMOKE } from './data/fx.ts';
 import { BUILDING_FX, DAMAGE_FX } from './data/view.ts';
 import { addFlame, type Flame, removeFlame } from './flames.ts';
 import { G } from './game-state.ts';
 import { LAYOUT } from './grid.ts';
 import { groundY } from './heights.ts';
 import { inView } from './in-view.ts';
-import { FX, fxDust, fxSparks, R } from './particles.ts';
+import { fxDust, fxSparks, R } from './particles.ts';
 import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { sel } from './selection.ts';
@@ -22,7 +21,7 @@ import { type SiteView, siteFrame, siteGive, siteSet, siteTake } from './site-vi
 import { wallsView } from './wall-models.ts';
 
 /** View state per building object: anchor group (position, flames), model instance slots, ballista turret anchor,
- *  fire, smoke timer, current model key, ground height, whether the instances show the current state. */
+ *  fire, current model key, ground height, whether the instances show the current state. */
 interface BuildingView {
   key: string;
   group: THREE.Group;
@@ -30,7 +29,6 @@ interface BuildingView {
   top: THREE.Group | null;
   topSlot: ModelSlot | null;
   fire: Flame | null;
-  smokeT: number;
   /** construction view while the building is a site (the instance hides meanwhile) */
   site: SiteView | null;
   y: number;
@@ -61,7 +59,6 @@ function create(b: Building): BuildingView {
     top: null,
     topSlot: null,
     fire: null,
-    smokeT: 0,
     site: b.done ? null : siteTake(b.def.key),
     y: groundY(b.x, b.z),
     placed: false,
@@ -120,9 +117,9 @@ function reground(): void {
     v.placed = false;
   }
 }
-/** Nothing to animate: built, unhurt enough to smoke, no fire or repairs, turret settled and recoiled. */
+/** Nothing to animate: built, unhurt enough to burn, no fire or repairs, turret settled and recoiled. */
 function idle(b: Building, v: BuildingView): boolean {
-  if (v.site || v.fire || b.rep > 0 || b.hp < b.mhp * DAMAGE_FX.smoke) return false;
+  if (v.site || v.fire || b.rep > 0 || b.hp < b.mhp * BLD_RULES.ignite) return false;
   if (!v.top) return true;
   if (G.time - b.shotT < 1 / TURRET.recoilBack) return false;
   return v.top.position.y === TURRET.y && Math.abs(angDiff(v.top.rotation.y, b.aimYaw)) < TURRET.still;
@@ -187,20 +184,11 @@ function viewOne(b: Building, v: BuildingView, dt: number): void {
     const y = g + def.h * (SPARKS.yMin + R() * SPARKS.yRange);
     fxSparks(b.x + (R() - 0.5) * a, y, b.z + (R() - 0.5) * a, SPARKS.n, SPARKS.spd);
   }
-  if (f >= DAMAGE_FX.smoke) return;
-  smoke(b, v, f, dt, g);
   if (f < BLD_RULES.ignite && !v.fire) {
     const { area, y, size, perW } = BUILDING_FX.fire;
     const a = def.w * area;
     v.fire = addFlame(v.group, (R() - 0.5) * a, def.h * y, (R() - 0.5) * a, size + perW * def.w);
   }
-}
-function smoke(b: Building, v: BuildingView, f: number, dt: number, g: number): void {
-  v.smokeT -= dt;
-  if (v.smokeT > 0) return;
-  v.smokeT = SMOKE.every + f * SMOKE.everyPerHp;
-  const a = b.def.w * SMOKE.area;
-  jet(FX.smoke, b.x + (R() - 0.5) * a, g + b.def.h * SMOKE.y, b.z + (R() - 0.5) * a, 0, 1, 0, 1, SMOKE.jet);
 }
 /** Walls have no per-building model; repairs still spark. */
 function wallSparks(b: Building, dt: number): void {

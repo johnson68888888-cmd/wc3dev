@@ -16,7 +16,6 @@ import { NIGHT_AIM } from '../data/night-aim.ts';
 import { NOISE_CARRY } from '../data/noise-carry.ts';
 import { OIL } from '../data/oil.ts';
 import { RAM } from '../data/ram.ts';
-import { SMOKE_CHOKE } from '../data/smoke-choke.ts';
 import { UPKEEP } from '../data/upkeep.ts';
 import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
 import { WELL } from '../data/well.ts';
@@ -118,13 +117,6 @@ function fireEntries(): RuleEntry[] {
       '热辐射',
       `紧贴燃烧物每秒 ${HEAT_HURT.dps} 伤`,
       `站在燃烧的树或建筑旁的士兵每秒受 ${HEAT_HURT.dps} 点伤害`,
-    ),
-    entry(
-      'fire',
-      'stat:evade',
-      '浓烟',
-      `烟团内士兵每秒 ${SMOKE_CHOKE.dps} 伤`,
-      `站在烟团里的士兵每秒受 ${SMOKE_CHOKE.dps} 点伤害（英雄不受影响）`,
     ),
     entry(
       'fire',

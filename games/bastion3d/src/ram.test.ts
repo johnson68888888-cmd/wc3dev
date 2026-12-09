@@ -7,7 +7,7 @@ import { BLD_MATERIAL } from './data/material.ts';
 import { RAM } from './data/ram.ts';
 import { ZRANK, ZTYPE } from './data/zombies.ts';
 import { dummy, findSpot, freshGame, runSim } from './test-fixtures.ts';
-import { bloatRoll, ramRoll, shadeRoll } from './waves.ts';
+import { bloatRoll, ramRoll } from './waves.ts';
 import { Z } from './zombies.ts';
 
 /** Hp a fresh `key` building loses to the first blow of a walker of `rank` standing on it. */
@@ -40,9 +40,9 @@ test('the ram roll is a pure function of type, wave and id, at the data share, w
     expect(ramRoll(ZTYPE.walker, RAM.from - 1, id)).toBe(false);
     expect(ramRoll(ZTYPE.runner, RAM.from, id)).toBe(false);
     n += +r;
-    other += +(r && (shadeRoll(ZTYPE.walker, RAM.from, id) || bloatRoll(ZTYPE.walker, RAM.from, id)));
+    other += +(r && bloatRoll(ZTYPE.walker, RAM.from, id));
   }
   expect(Math.abs(n / total - RAM.share)).toBeLessThan(0.02);
-  // its own hash: rams are not a slice of the shades or bloaters
+  // its own hash: rams are not a slice of the bloaters
   expect(other / n).toBeLessThan(0.5);
 });

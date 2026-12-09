@@ -5,8 +5,8 @@ import { Flames, jet } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { EMBER } from './data/fx.ts';
 import { FLAMES } from './data/view.ts';
-import { hazeEnd, hazeNear, hazePush } from './heat-haze.ts';
 import { poolBegin, poolEnd, poolPush } from './light-pool.ts';
+import { nightLook } from './night-view.ts';
 import { FX, R } from './particles.ts';
 import { camera, scene } from './render.ts';
 import { GU } from './uniforms.ts';
@@ -124,6 +124,7 @@ function consider(i: number, d: number): void {
 
 /** Gives each pool light to one of the nearest lit flames, nearest first (single pass over the cached positions). */
 function placeLights(t: number): void {
+  const tod = FLAMES.dayScale + (1 - FLAMES.dayScale) * nightLook();
   for (let k = 0; k < lights.length; k++) {
     const L = lights[k];
     if (k >= picked) {
@@ -135,7 +136,7 @@ function placeLights(t: number): void {
     L.position.set(wpos[i * 3], wpos[i * 3 + 1] + FLAMES.lightY * f.s, wpos[i * 3 + 2]);
     L.distance = FLAMES.range * f.s;
     L.intensity =
-      FLAMES.intensity * f.s * (1 - FLAMES.flicker + FLAMES.flicker * noise3(t * FLAMES.flickerHz, f.seed, 0));
+      FLAMES.intensity * tod * f.s * (1 - FLAMES.flicker + FLAMES.flicker * noise3(t * FLAMES.flickerHz, f.seed, 0));
   }
 }
 
@@ -174,13 +175,11 @@ export function stepFlames(): void {
     if (f.lit) {
       const d = (x - cam.x) ** 2 + (y - cam.y) ** 2 + (z - cam.z) ** 2;
       consider(w, d);
-      if (hazeNear(d)) hazePush(x, y, z, f.s, f.seed, cam, t);
     }
     w++;
   }
   flames.length = w;
   batch.end();
-  hazeEnd();
   placeLights(t);
   if (poolDirty) pools();
 }

@@ -1,28 +1,34 @@
 // 3D view of garrisoned soldiers standing on their building's battlements/platforms (They Are Billions style):
 // reuses unit-view's instanced Crowd meshes (zero extra draw calls, zero per-frame heap allocation) and smoothly
-// tracks awake zombies in range with real weapon aim & shot recoil animations.
+// tracks living zombies in range with real weapon aim & shot recoil animations.
 import { lerpAngle } from '@wc3dev/core';
 import type { Crowd } from '@wc3dev/figure';
 import { ANIM } from './anim-mode.ts';
 import { BLD, type Building } from './buildings.ts';
 import { garrisonPerch } from './data/garrison-slots.ts';
 import { POSE_BLEND } from './data/pose.ts';
+import { SHOTS } from './data/shots.ts';
 import { GARRISON, UDEF, type UnitKey } from './data/units.ts';
 import { UNIT_VIEW } from './data/view.ts';
-import { G, sight } from './game-state.ts';
+import { sight } from './game-state.ts';
 import { guardSwing } from './guard-pose.ts';
 import { groundY } from './heights.ts';
+import type { ZombieId } from './ids.ts';
 import { inView } from './in-view.ts';
 import { UNIT_KEYS } from './units.ts';
-import { Z, ZSTATE } from './zombies.ts';
+import { Z, ZSTATE, zRowOf } from './zombies.ts';
 
 const MAX_SLOTS = 4;
 const PERCH_SCALE = 0.9;
-const TURN_RATE = 9;
+const TURN_RATE = 8;
+/** Only cooldown jumps above `idleScan` count as a real shot (idle re-scan resets cd to SHOTS.idleScan). */
+const REAL_SHOT_CD = SHOTS.idleScan + 0.05;
+const SWITCH_D2_FACTOR = 0.75;
 
 // Preallocated view-side animation state indexed by `b.id * MAX_SLOTS + slot`
 let cap = 128;
 let vGen = new Int32Array(cap);
+let vTarget = new Int32Array(cap);
 let vPrevCd = new Float32Array(cap);
 let vShotAge = new Float32Array(cap);
 let vYaw = new Float32Array(cap);
@@ -42,16 +48,25 @@ function ensureCap(idx: number): void {
     return out;
   };
   vGen = growI(vGen);
+  vTarget = growI(vTarget);
   vPrevCd = growF(vPrevCd);
   vShotAge = growF(vShotAge);
   vYaw = growF(vYaw);
   vAtk = growF(vAtk);
 }
 
-/** Nearest living zombie within `range` m of (x, z), or -1 if none. */
-function nearestTarget(x: number, z: number, range: number): number {
-  let best = -1;
-  let bestD2 = range * range;
+/** Keeps the current zombie target while alive & in range; only switches to a noticeably closer zombie. */
+function pickTarget(idx: number, x: number, z: number, range: number): number {
+  const r2 = range * range;
+  let best = vTarget[idx] > 0 ? zRowOf(vTarget[idx] as ZombieId, -1) : -1;
+  let bestD2 = r2;
+  if (best >= 0 && Z.state[best] !== ZSTATE.dying) {
+    const dx = Z.x[best] - x;
+    const dz = Z.z[best] - z;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < r2) bestD2 = d2 * SWITCH_D2_FACTOR;
+    else best = -1;
+  } else best = -1;
   for (let i = 0; i < Z.n; i++) {
     if (Z.state[i] === ZSTATE.dying) continue;
     const dx = Z.x[i] - x;
@@ -62,6 +77,7 @@ function nearestTarget(x: number, z: number, range: number): number {
       best = i;
     }
   }
+  vTarget[idx] = best >= 0 ? Z.id[best] : 0;
   return best;
 }
 
@@ -83,21 +99,20 @@ function stepSlot(
   zi: number,
   dt: number,
 ): number {
-  ensureCap(idx);
   if (vGen[idx] !== tag) {
     vGen[idx] = tag;
+    vTarget[idx] = 0;
     vPrevCd[idx] = cd;
     vShotAge[idx] = 2;
     vYaw[idx] = idleYaw;
     vAtk[idx] = 0;
   } else {
-    if (cd > vPrevCd[idx] + 0.05) vShotAge[idx] = 0;
-    else vShotAge[idx] = Math.min(5, vShotAge[idx] + dt);
+    if (cd > REAL_SHOT_CD && cd > vPrevCd[idx] + 0.05) vShotAge[idx] = 0;
+    else if (dt > 0) vShotAge[idx] = Math.min(5, vShotAge[idx] + dt);
     vPrevCd[idx] = cd;
   }
   const wantAtk = zi >= 0 || vShotAge[idx] < 0.7 ? 1 : 0;
-  const goalYaw =
-    zi >= 0 ? Math.atan2(Z.x[zi] - wx, Z.z[zi] - wz) : idleYaw + Math.sin(G.time * 0.65 + idx * 1.37) * 0.32;
+  const goalYaw = zi >= 0 ? Math.atan2(Z.x[zi] - wx, Z.z[zi] - wz) : idleYaw;
   if (dt > 0) {
     vYaw[idx] = lerpAngle(vYaw[idx], goalYaw, 1 - Math.exp(-dt * TURN_RATE));
     const rate = wantAtk > vAtk[idx] ? POSE_BLEND.atkIn : POSE_BLEND.atkOut;
@@ -121,7 +136,8 @@ function drawSlot(
   const wx = b.x + p.x;
   const wz = b.z + p.z;
   const idx = b.id * MAX_SLOTS + i;
-  const zi = nearestTarget(b.x, b.z, (def.range + GARRISON.shotRange) * sh);
+  ensureCap(idx);
+  const zi = pickTarget(idx, b.x, b.z, (def.range + GARRISON.shotRange) * sh);
   const wantAtk = stepSlot(idx, b.id * 10 + (b.garU[i] as number) + 1, b.garCd[i] as number, p.yaw, wx, wz, zi, dt);
   const cr = crowds[k];
   const m = cr.next;
@@ -130,10 +146,10 @@ function drawSlot(
   m.z = wz;
   m.yaw = vYaw[idx];
   m.s = def.sc * PERCH_SCALE;
-  m.ph = G.time * 1.3 + b.id * 1.1 + i * 1.7;
+  m.ph = 0;
   m.mode = wantAtk ? ANIM.attack : ANIM.idle;
   m.mt = vShotAge[idx];
-  m.vr = 0;
+  m.vr = ((b.id * 7 + i * 3) % 11) / 11;
   m.r = def.tint[0];
   m.g = def.tint[1];
   m.b = def.tint[2];

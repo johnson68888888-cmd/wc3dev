@@ -3,7 +3,6 @@
 import { PILE } from './data/corpse-pile.ts';
 import { ZOMBIE, ZTYPE } from './data/zombies.ts';
 import { cellIdx, gFire, HALF, N } from './grid.ts';
-import { smokeAt } from './smoke.ts';
 import { Z, ZSTATE, zRemove } from './zombies.ts';
 
 const { dying: DYING } = ZSTATE;
@@ -20,12 +19,11 @@ function pileCell(x: number, z: number): number {
   return ix < 0 || iz < 0 || ix >= side || iz >= side ? -1 : iz * side + ix;
 }
 
-/** Whether corpse i is past its time (silent) or on burning ground (cremated: smoke, and fuel for the cell). */
+/** Whether corpse i is past its time (silent) or on burning ground (cremated: fuels the cell). */
 function gone(i: number): boolean {
   if (Z.mt[i] > (Z.type[i] === BOSS ? ZOMBIE.bossCorpseT : ZOMBIE.corpseT)) return true;
   const c = cellIdx(Z.x[i], Z.z[i]);
   if (c < 0 || gFire[c] === 0) return false;
-  smokeAt(Z.x[i], Z.z[i]);
   gFire[c] = Math.min(255, gFire[c] + PILE.fuel);
   return true;
 }

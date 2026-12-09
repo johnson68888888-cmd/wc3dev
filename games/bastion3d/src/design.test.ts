@@ -115,7 +115,7 @@ test('DESIGN.md upgrade table and repair rules match UPG / BLD_RULES', () => {
   expect(R.repairHitSpeed).toBe(0.5); // DESIGN.md: 速度减半
   expect(md).toContain(`指挥中心按 ${costText(REPAIR_BASE.cc ?? WALL_UP, true)}计`);
   const fx = DAMAGE_FX;
-  expect(md).toContain(`低于 ${pct(fx.smoke)} 冒烟、低于 ${pct(R.ignite)} 起火，回到 ${pct(fx.douse)} 以上灭火`);
+  expect(md).toContain(`低于 ${pct(R.ignite)} 起火，回到 ${pct(fx.douse)} 以上灭火`);
 });
 
 test('DESIGN.md unit table matches UDEF', () => {

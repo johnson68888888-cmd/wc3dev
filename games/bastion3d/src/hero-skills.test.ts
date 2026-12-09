@@ -8,8 +8,7 @@ import { HERO, HERO_KINDS, HEROES } from './data/hero.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { BURN } from './data/status.ts';
 import { UDEF } from './data/units.ts';
-import { ZRANK, ZT, ZTYPE } from './data/zombies.ts';
-import { detectUpdate } from './detect.ts';
+import { ZT, ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { heroUnit } from './hero.ts';
 import { auraRate, skillPoints } from './hero-skills.ts';
@@ -201,24 +200,4 @@ test('autocast dawn fires on a hurt soldier near the hero with no zombies, not o
   friend.hp = friend.def.hp * SKILL.dawn.auto.hurt - 1;
   runSim(0.1);
   expect(G.hero.cd.dawn).toBeGreaterThan(0);
-});
-
-test('autocast ignores an undetected shade: no cast, no aim; a plain zombie beside it is the target', () => {
-  const { hero } = withHero();
-  for (const u of SOL) if (u !== hero) u.alive = false;
-  hero.def = { ...hero.def, dmg: 0 };
-  hero.x = hero.z = 60;
-  command({ t: 'learn', skill: 'pierce' });
-  command({ t: 'autocast', skill: 'pierce' });
-  detectUpdate();
-  const shade = dummy(hero.x + 6, hero.z);
-  Z.rank[shade] = ZRANK.shade;
-  runSim(0.1);
-  expect(G.hero.cd.pierce).toBe(0);
-  expect(Z.hp[shade]).toBe(Z.mhp[shade]);
-  const plain = dummy(hero.x, hero.z + 8);
-  runSim(0.1);
-  expect(G.hero.cd.pierce).toBeGreaterThan(0);
-  expect(Z.mhp[plain] - Z.hp[plain]).toBe(SKILL.pierce.dmg[0]);
-  expect(Z.hp[shade]).toBe(Z.mhp[shade]);
 });

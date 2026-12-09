@@ -1,4 +1,4 @@
-// Effect numbers: particle pools, bursts and jets, smoke, embers, impacts (rings, flash, debris, decals), boss feel.
+// Effect numbers: particle pools, bursts and jets, embers, impacts (rings, flash, debris, decals), boss feel.
 import { BREATH_POOL } from '@wc3dev/brute';
 import { type BurstShape, EMBERS, type JetShape, type PoolDef, SPARKS } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
@@ -11,12 +11,6 @@ export const POOLS = {
     color: [0.1, 0.09, 0.075],
     blending: normal,
     motion: { grav: 0.5, drag: 1.6, grow: 2.5, floor: 0.05, fadeIn: 0.08, peak: 0.55, wind: 0.4 },
-  },
-  smoke: {
-    n: 900,
-    color: [0.05, 0.048, 0.045],
-    blending: normal,
-    motion: { grav: -0.9, drag: 0.8, grow: 3, fadeIn: 0.15, peak: 0.45, swirl: 0.4, wind: 0.4 },
   },
   blood: {
     n: 2400,
@@ -39,15 +33,6 @@ export const BREATH = {
   odds: 0.6,
   jet: { speed: [3, 3], jitter: 1, up: [-0.6, -0.1], life: [1, 1.6], size: [0.35, 0.65] },
 } as const satisfies { odds: number; jet: JetShape };
-/** A damaged building smokes every `every` + hp fraction × `everyPerHp` s: a puff rising from `y` × its height,
- * within ± area / 2 of its width around its centre. */
-export const SMOKE = {
-  every: 0.12,
-  everyPerHp: 0.4,
-  y: 0.6,
-  area: 0.6,
-  jet: { speed: [1.2, 2.2], jitter: 0.3, life: [3, 5], size: [1.2, 2.2] },
-} as const satisfies Record<string, number | JetShape>;
 /** A flame of scale s sheds an ember on `odds` of frames, from y × s + lift above it, within ± area / 2. */
 export const EMBER = {
   odds: 0.08,

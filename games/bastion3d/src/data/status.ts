@@ -4,7 +4,6 @@ import { FATIGUE } from './fatigue.ts';
 import { LEGEND } from './legend.ts';
 import { MORALE } from './morale.ts';
 import { SKILL } from './skills.ts';
-import { SMOKE_CHOKE } from './smoke-choke.ts';
 import { COLD } from './weather-sim.ts';
 import { WOUNDED } from './wounded.ts';
 
@@ -102,12 +101,6 @@ export const STATUS = {
     name: '负伤',
     tip: `生命低于 ${Math.round(WOUNDED.below * 100)}% 时，行走速度降低 ${pct(WOUNDED.spd)}`,
     icon: 'status:stun',
-    on: 'soldier',
-  },
-  choke: {
-    name: '呛烟',
-    tip: `站在烟雾里每秒受到 ${SMOKE_CHOKE.dps} 点伤害（离开烟雾即停止）`,
-    icon: 'status:burn',
     on: 'soldier',
   },
   guard: { name: '坚壁', tip: '护甲提高（坚壁套装，英雄附近）', icon: 'set:wall:2', on: 'soldier' },

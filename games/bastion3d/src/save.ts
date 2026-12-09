@@ -5,7 +5,6 @@ import { BLD, type Building } from './buildings.ts';
 import { CMD, type Cmd } from './commands.ts';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { UDEF, type UnitKey } from './data/units.ts';
-import { detectUpdate } from './detect.ts';
 import { EV } from './events.ts';
 import { fDist, flowGridEdited, fNext } from './flow.ts';
 import { useMap } from './game.ts';
@@ -30,7 +29,6 @@ import { noiseClear } from './noise.ts';
 import { P, type ProjSave } from './projectiles.ts';
 import { RUN, runReset } from './run-stats.ts';
 import { rngStates, setRngStates } from './sim-rng.ts';
-import { type SmokeSave, smokeLoad, smokeSave } from './smoke.ts';
 import { rankedDef, rankOf } from './soldier-rank.ts';
 import { crushLoad, crushSave, type Fall } from './tree-crush.ts';
 import { regrowLoad, regrowSave } from './tree-regrow.ts';
@@ -54,8 +52,9 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // 34: sawmill tree stock (grid.cut); 35: fire cells (grid.fire), the fire rng stream; 36: smoke clouds; 37: building
 // heat; 38: pending tree falls (crush); 39: building rubble heaps (building rubble, cell rubble);
 // 40: wetness (g.wet); 41: soldier fatigue (tired / tiredAt); 42: projectile rock flag (P.rock); 43: snow depth G.snow;
-// 44: tree regrow queue (regrow), the regrow rng stream; 45: hero 6-slot passive backpack (12 slots total)
-export const SAVE_VERSION = 45;
+// 44: tree regrow queue (regrow), the regrow rng stream; 45: hero 6-slot passive backpack (12 slots total);
+// 46: removed smoke clouds and stealth shade zombies
+export const SAVE_VERSION = 46;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -75,7 +74,6 @@ export interface Save {
   flow: { state: typeof FLOW; dist: Float32Array; next: Int32Array };
   grid: { block: Uint8Array; bld: Int32Array; claim: Int32Array; cut: Uint16Array; fire: Uint8Array; terr: Uint8Array };
   vis: VisionSave;
-  smoke: SmokeSave;
   crush: Fall[];
   regrow: Stump[];
 }
@@ -96,7 +94,6 @@ export function saveGame(): Save {
     flow: { state: FLOW, dist: fDist, next: fNext },
     grid: { block: gBlock, bld: gBld, claim: gClaim, cut: gCut, fire: gFire, terr: terrData },
     vis: visionSave(),
-    smoke: smokeSave(),
     crush: crushSave(),
     regrow,
   });
@@ -140,11 +137,9 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   dropTrees(felled);
   flowGridEdited(); // the saved trees differ from the field's cached cells
   terrData.set(s.grid.terr);
-  smokeLoad(s.smoke);
   crushLoad(s.crush);
   regrowLoad(s.regrow);
   visionLoad(s.vis);
-  detectUpdate();
   LAYOUT.ver++;
   LAYOUT.terrVer++;
   LAYOUT.wallVer++;

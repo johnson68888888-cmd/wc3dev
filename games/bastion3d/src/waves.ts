@@ -11,7 +11,7 @@ import { BASE_SIZE } from './data/map.ts';
 import { ELITE } from './data/night.ts';
 import { RAM } from './data/ram.ts';
 import { TRIAL_RULES } from './data/trials.ts';
-import { SHADE, ZRANK, ZTYPE } from './data/zombies.ts';
+import { ZRANK, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G, ruleOn } from './game-state.ts';
@@ -195,21 +195,14 @@ function startWave(k: number): void {
   );
 }
 
-/** A wave walker of this id is a cloaked shade: an id hash decides, so no RNG stream shifts. */
-export function shadeRoll(type: number, wave: number, id: number): boolean {
-  return (
-    type === ZTYPE.walker && wave >= SHADE.from && ((Math.imul(id, 2654435761) >>> 8) & 0xffff) / 0x10000 < SHADE.share
-  );
-}
-
-/** A wave walker of this id that is no shade is a bloater (data/bloat.ts): an id hash of its own decides. */
+/** A wave walker of this id is a bloater (data/bloat.ts): an id hash decides, so no RNG stream shifts. */
 export function bloatRoll(type: number, wave: number, id: number): boolean {
   return (
     type === ZTYPE.walker && wave >= BLOAT.from && ((Math.imul(id, 0x85ebca6b) >>> 8) & 0xffff) / 0x10000 < BLOAT.share
   );
 }
 
-/** A wave walker of this id that is no shade or bloater is a ram (data/ram.ts): an id hash of its own decides. */
+/** A wave walker of this id that is no bloater is a ram (data/ram.ts): an id hash of its own decides. */
 export function ramRoll(type: number, wave: number, id: number): boolean {
   return (
     type === ZTYPE.walker && wave >= RAM.from && ((Math.imul(id, 0xc2b2ae35) >>> 8) & 0xffff) / 0x10000 < RAM.share
@@ -265,7 +258,6 @@ export function spawnFromQueue(): void {
     if (i < 0) continue;
     zEmpower(i, waveHp(q.wave), 1, false);
     if (q.elite) makeElite(i, q.elite);
-    else if (shadeRoll(q.type, q.wave, Z.id[i])) Z.rank[i] = ZRANK.shade;
     else if (bloatRoll(q.type, q.wave, Z.id[i])) Z.rank[i] = ZRANK.bloat;
     else if (ramRoll(q.type, q.wave, Z.id[i])) {
       Z.rank[i] = ZRANK.ram;

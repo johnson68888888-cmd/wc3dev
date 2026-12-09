@@ -8,8 +8,7 @@ import { crowdMat } from './crowd-mat.ts';
 import { ZGEO, ZVAR_COMMON, ZVAR_RANK } from './crowd-models.ts';
 import { HORDE_DUST } from './data/horde-dust.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from './data/view.ts';
-import { SHADE, ZT, ZTYPE } from './data/zombies.ts';
-import { isDetected } from './detect.ts';
+import { ZT, ZTYPE } from './data/zombies.ts';
 import { FPIV } from './fatty-model.ts';
 import { G } from './game-state.ts';
 import { MAP } from './grid.ts';
@@ -24,8 +23,6 @@ import { zFogFrame, zHiddenByFogFast } from './vision.ts';
 import { MAXZ, Z, ZSTATE } from './zombies.ts';
 
 const ZV = ZOMBIE_VIEW;
-/** Tint factors by drawn undetected shade (0) or not (1). */
-const GHOST = [SHADE.ghost, [1, 1, 1]] as const;
 const { camY: CAM_Y, seen: SEEN, blob: BLOB, barT: BAR_T, barY, barW } = ZV;
 const { after: SINK_AFTER, fat: SINK } = CORPSE_SINK;
 /** Per type (walker, runner, fat): the full material, the flat one of the far LODs, the unlit one of the farthest. */
@@ -179,10 +176,9 @@ function zDraw(i: number): void {
   m.mode = Z.mode[i];
   m.mt = mt;
   m.vr = Z.vr[i];
-  const ghost = dead || isDetected(i) ? 1 : 0;
-  m.r = Z.tint[k] * GHOST[ghost][0];
-  m.g = Z.tint[k + 1] * GHOST[ghost][1];
-  m.b = Z.tint[k + 2] * GHOST[ghost][2];
+  m.r = Z.tint[k];
+  m.g = Z.tint[k + 1];
+  m.b = Z.tint[k + 2];
   m.b0 = dead ? 0 : Math.max(0, 1 - (G.time - fv.lag - Z.hitT[i]) / ZV.flashT);
   cr.add();
   if (!dead && barShown(i)) hpPush(x, g + barY[type] * Z.sc[i], z, barW[type], Z.hp[i] / Z.mhp[i]);

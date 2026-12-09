@@ -11,7 +11,6 @@ import type { ItemKey } from './data/items.ts';
 import type { TreeLevels } from './data/legacy.ts';
 import type { SkillKey } from './data/skills.ts';
 import type { UnitKey } from './data/units.ts';
-import { isDetected } from './detect.ts';
 import { type CheatCmd, cheatApply, cheatCheck } from './dev-cheats.ts';
 import { devourApply, devourCheck } from './devour.ts';
 import { E, EV } from './events.ts';
@@ -112,11 +111,10 @@ const bld = (id: BuildingId): Building | undefined => BLD[id];
 const alive = (id: BuildingId): Building | undefined => (bld(id)?.alive ? bld(id) : undefined);
 const soldiers = (ids: readonly SoldierId[]) => SOL.filter((s) => s.alive && ids.includes(s.id));
 const buildings = (ids: readonly BuildingId[]): Building[] => ids.map(bld).filter((b) => b !== undefined);
-/** Why zombie `id` can't be ordered attacked: gone or dying, or a shade no detector covers; '' when it can. */
+/** Why zombie `id` can't be ordered attacked: gone or dying; '' when it can. */
 const zombieCheck = (id: ZombieId): string => {
   const i = zRowOf(id, -1);
-  if (i < 0 || Z.state[i] === ZSTATE.dying) return why('targetGone');
-  return isDetected(i) ? '' : why('targetHidden');
+  return i < 0 || Z.state[i] === ZSTATE.dying ? why('targetGone') : '';
 };
 
 /** Command entry for an inventory-slot action: checks `slotOk` before calling `check` / `apply`. */

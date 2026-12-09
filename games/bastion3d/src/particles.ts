@@ -1,6 +1,6 @@
-// Particle pools of the game (dust, smoke, blood, sparks, embers, breath) and helpers that emit bursts.
+// Particle pools of the game (dust, blood, sparks, embers, breath) and helpers that emit bursts.
 import { burst, jet, pointPools } from '@wc3dev/render';
-import { BURSTS, EMBER, POOLS, SMOKE } from './data/fx.ts';
+import { BURSTS, EMBER, POOLS } from './data/fx.ts';
 import { groundY, RELIEF_SPAN } from './heights.ts';
 import { scene } from './render.ts';
 import { GU } from './uniforms.ts';
@@ -26,14 +26,6 @@ export function fxSparks(x: number, y: number, z: number, n: number, spd = 6): v
   burst(FX.sparks, x, y, z, n, BURSTS.sparks, spd);
 }
 
-/** n smoke puffs rising from within ± w / 2 of (x, z), from y m above the ground. */
-export function fxSmoke(x: number, z: number, n: number, w: number, y: number): void {
-  for (let i = 0; i < n; i++) {
-    const px = x + (R() - 0.5) * w;
-    const pz = z + (R() - 0.5) * w;
-    jet(FX.smoke, px, groundY(px, pz) + y * R(), pz, 0, 1, 0, 1, SMOKE.jet);
-  }
-}
 /** n embers rising from within ± w / 2 of (x, z). */
 export function fxEmbers(x: number, z: number, n: number, w: number): void {
   for (let i = 0; i < n; i++) {

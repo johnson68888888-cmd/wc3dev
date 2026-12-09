@@ -8,9 +8,9 @@ export const TORCH = {
   /** Only soldiers within this many m of the camera look-at carry a torch. */
   reach: 45,
   /** Pool size, as a flame's `s` (light-pool.ts LIGHT_POOL: radius and strength follow it). */
-  size: 0.3,
+  size: 0.22,
   /** Point light: intensity at full night, range m, height above the ground m. */
-  intensity: 6,
-  range: 9,
-  lightY: 1.6,
+  intensity: 3.5,
+  range: 7,
+  lightY: 1.5,
 } as const satisfies Record<string, number>;

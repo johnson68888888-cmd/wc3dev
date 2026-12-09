@@ -28,7 +28,7 @@ vi.mock('./building-models.ts', async () => {
   return { FLAME_MOUNTS: {}, MODEL_KEYS: ['cc', 'house', 'ballista', 'ballistaTop'], modelParts: () => [part] };
 });
 vi.mock('./particles.ts', () => ({ FX: {}, R: () => 0.999, fxDust: () => {}, fxSparks: () => {} }));
-vi.mock('./heat-haze.ts', () => ({ hazeNear: () => false, hazePush: () => {}, hazeEnd: () => {} }));
+vi.mock('./night-view.ts', () => ({ nightLook: () => 0 }));
 vi.mock('./in-view.ts', () => ({ inView: () => false }));
 vi.mock('./site-view.ts', () => ({ siteTake: () => ({}), siteGive: () => {}, siteSet: () => {}, siteFrame: () => {} }));
 vi.mock('./site.ts', () => ({ siteUpdate: () => {}, terrUpdate: () => {} }));
@@ -37,7 +37,8 @@ const THREE = await import('three/webgpu');
 const { ModelInstances } = await import('@wc3dev/render');
 const { bDamage, BLD, placeBuilding } = await import('./buildings.ts');
 const { bldView, bView } = await import('./building-view.ts');
-const { BUILDING_FX, DAMAGE_FX } = await import('./data/view.ts');
+const { BLD_RULES } = await import('./data/building-rules.ts');
+const { BUILDING_FX } = await import('./data/view.ts');
 const { G } = await import('./game-state.ts');
 const grid = await import('./grid.ts'); // live bindings: the map is allocated later
 const { freeNearFp, freshGame } = await import('./test-fixtures.ts');
@@ -166,9 +167,9 @@ test('a wall placed and destroyed between two frames leaves no row', () => {
   incrementalEqualsRebuild();
 });
 
-test('a building hurt below the smoke line is drawn again', () => {
+test('a building hurt below the ignite line is drawn again', () => {
   const h = houses()[0];
-  h.hp = h.mhp * DAMAGE_FX.smoke * 0.9;
+  h.hp = h.mhp * BLD_RULES.ignite * 0.9;
   modelSets.mockClear();
   bView(1 / 60);
   expect(modelSets.mock.calls.length).toBe(1);

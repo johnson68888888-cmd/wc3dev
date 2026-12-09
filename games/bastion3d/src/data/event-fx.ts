@@ -8,8 +8,7 @@ export interface FxRecipe {
   dust?: readonly [n: number, spd: number, size: number, life?: number];
   debris?: readonly [n: number, spd: number, size: number];
   shock?: readonly [size: number, hot: boolean];
-  /** smoke puffs and embers within ± w / 2 (× the size it is played with), smoke from up to y m */
-  smoke?: readonly [n: number, w: number, y: number];
+  /** embers within ± w / 2 (× the size it is played with) */
   embers?: readonly [n: number, w: number];
   flash?: readonly [y: number, power: number];
   /** a rubble heap this many m wide (× the size it is played with) stays behind and sinks away */
@@ -42,7 +41,6 @@ export const EVENT_FX = {
   ruin: {
     debris: [6, 4, 0.12],
     dust: [10, 1.8, 0.8, 2.2],
-    smoke: [6, 1, 1],
     embers: [8, 1],
     rubble: 0.8,
     sound: 'crash',
@@ -55,7 +53,6 @@ export const EVENT_FX = {
     dust: [40, 3, 1.6, 2.2],
     shock: [2.2, false],
     flash: [2, 40],
-    smoke: [6, 0.8, 2],
     embers: [10, 0.8],
     rubble: 0.9,
     sound: 'crash',
@@ -85,7 +82,6 @@ export const EVENT_FX = {
   lightning: {
     flash: [3, 120],
     sparks: [0.5, 30, 6],
-    smoke: [4, 0.8, 1.5],
     embers: [8, 0.8],
     sound: 'crash',
     shake: 0.3,
@@ -144,7 +140,6 @@ export const EVENT_FX = {
     dust: [14, 2, 1, 1.4],
     shock: [1, true],
     flash: [1, 40],
-    smoke: [4, 0.4, 1.5],
     embers: [10, 0.4],
     thump: 0.35,
     shake: 0.08,

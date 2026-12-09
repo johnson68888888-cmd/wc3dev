@@ -7,7 +7,6 @@ import { BLD_RULES } from './data/building-rules.ts';
 import { ECO_TICK, START_RANGER_Z, START_RANGERS } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { upkeepGold } from './data/upkeep.ts';
-import { detectUpdate } from './detect.ts';
 import { E, EV } from './events.ts';
 import { computeFlow, flowInit } from './flow.ts';
 import { DEV, freshState, G, gameOver } from './game-state.ts';
@@ -18,7 +17,6 @@ import { noiseClear } from './noise.ts';
 import { P } from './projectiles.ts';
 import { IN, runGain, runReset } from './run-stats.ts';
 import { seedSim } from './sim-rng.ts';
-import { smokeReset } from './smoke.ts';
 import { territoryUpdate } from './territory.ts';
 import { crushReset } from './tree-crush.ts';
 import { armySize, uClear, uSpawn } from './units.ts';
@@ -144,8 +142,6 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): voi
   placeCamps();
   spawnDormant(diff);
   ecoRecalc();
-  smokeReset();
   visionReset();
   visionUpdate();
-  detectUpdate();
 }

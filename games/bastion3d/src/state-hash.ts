@@ -13,7 +13,6 @@ import type { Gear } from './gear.ts';
 import { gBlock, gCut, gFire } from './grid.ts';
 import { RUN } from './run-stats.ts';
 import { rngStates } from './sim-rng.ts';
-import { SMK } from './smoke.ts';
 import { crushHash } from './tree-crush.ts';
 import { regrowHash } from './tree-regrow.ts';
 import { SOL } from './units.ts';
@@ -169,12 +168,6 @@ function waveHash(h: Hasher): void {
   for (const q of G.spawnQ) h.num(q.side).num(q.type).num(q.t).num(q.elite).num(q.wave);
 }
 
-/** Smoke clouds. */
-function smokeHash(h: Hasher): void {
-  h.num(SMK.n);
-  for (const col of [SMK.x, SMK.z, SMK.r, SMK.ttl]) h.arr(col, SMK.n);
-}
-
 export function stateHash(): string {
   const h = createHasher();
   for (const k of G_NUMS) h.num(G[k]);
@@ -188,7 +181,6 @@ export function stateHash(): string {
   h.arr(gFire);
   h.arr(gCut);
   h.arr(gBlock);
-  smokeHash(h);
   crushHash(h);
   regrowHash(h);
   h.num(Z.n);

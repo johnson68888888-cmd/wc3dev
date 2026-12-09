@@ -5,7 +5,6 @@ import { BLD, type Building } from './buildings.ts';
 import { groundAt, toScreen } from './camera.ts';
 import { LOOT_VIEW } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
-import { isDetected } from './detect.ts';
 import { G } from './game-state.ts';
 import { CELL, cellIdx, gBld, gBlock } from './grid.ts';
 import { refresh } from './hud/state.ts';
@@ -56,7 +55,7 @@ export function soldierAt(x: number, y: number): Soldier | null {
 /** Pick ratio (1 = at the edge) of zombie row i for a click at screen point (x, y); infinite when dying, out of sight
  *  (fog of war) or behind the camera. */
 function zombieRatio(i: number, x: number, y: number): number {
-  if (Z.state[i] === ZSTATE.dying || !zInSight(i) || !isDetected(i)) return Number.POSITIVE_INFINITY;
+  if (Z.state[i] === ZSTATE.dying || !zInSight(i)) return Number.POSITIVE_INFINITY;
   const T = ZT[Z.type[i]];
   const [sx, sy, sz] = toScreen(Z.x[i], zombieAimY(T.hitY, Z.sc[i]), Z.z[i]);
   return sz > 1 ? Number.POSITIVE_INFINITY : pickRatio(sx, sy, x, y, zombiePickR(T.rad));

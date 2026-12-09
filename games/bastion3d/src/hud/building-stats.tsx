@@ -84,7 +84,7 @@ function specialPills(b: Building): JSX.Element[] {
   if (d.key === 'well')
     out.push(<StatPill key="well" icon="stat:water" text={`灭火 ${WELL.r}m`} tip={`自动扑灭 ${WELL.r} 米内火势`} />);
   if (d.key === 'brazier')
-    out.push(<StatPill key="fire" icon="stat:flame" text="照明 · 暖源" tip="驱散夜暗、侦测幽影并提供温暖" />);
+    out.push(<StatPill key="fire" icon="stat:flame" text="照明 · 暖源" tip="驱散夜暗、保持视野并提供温暖" />);
   if (d.key === 'oil')
     out.push(
       <StatPill

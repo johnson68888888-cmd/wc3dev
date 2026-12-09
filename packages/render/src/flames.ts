@@ -24,8 +24,8 @@ function flameMat(time: THREE.Node<'float'>, seed?: THREE.Node<'float'>): THREE.
     .oneMinus()
     .mul(sstep(1, 0.2, p.y.add(n.mul(0.35))))
     .mul(smoothstep(0, 0.12, p.y));
-  const col = mix(vec3(1, 0.18, 0.02), vec3(1, 0.75, 0.35), smoothstep(0.3, 0.9, body));
-  m.colorNode = vec4(col.mul(body).mul(5), body);
+  const col = mix(vec3(1, 0.32, 0.05), vec3(1, 0.84, 0.44), smoothstep(0.28, 0.88, body));
+  m.colorNode = vec4(col.mul(body).mul(3.2), body);
   return m;
 }
 

@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FLAMES } from './data/view.ts';
 
-const mocks = vi.hoisted(() => ({ pushed: 0, haze: [] as number[][], hazeEnds: 0 }));
+const mocks = vi.hoisted(() => ({ pushed: 0 }));
 vi.mock('@wc3dev/render', async (orig) => ({
   ...(await orig<typeof import('@wc3dev/render')>()),
   Flames: class {
@@ -15,15 +15,7 @@ vi.mock('@wc3dev/render', async (orig) => ({
   },
   jet: () => {},
 }));
-vi.mock('./heat-haze.ts', () => ({
-  hazeNear: (d2: number) => d2 < 45 * 45,
-  hazePush: (...a: number[]) => {
-    mocks.haze.push(a);
-  },
-  hazeEnd: () => {
-    mocks.hazeEnds++;
-  },
-}));
+vi.mock('./night-view.ts', () => ({ nightLook: () => 1 }));
 vi.mock('./render.ts', async () => {
   const T = await import('three/webgpu');
   const { float } = await import('three/tsl');
@@ -34,7 +26,10 @@ vi.mock('./render.ts', async () => {
   };
 });
 vi.mock('./particles.ts', () => ({ FX: { embers: {} }, R: () => 0.999 }));
-vi.mock('./uniforms.ts', () => ({ GU: { uTime: { value: 0 } } }));
+vi.mock('./uniforms.ts', async () => {
+  const { uniform } = await import('three/tsl');
+  return { GU: { uTime: uniform(0) } };
+});
 
 const { addFlame, removeFlame, stepFlames } = await import('./flames.ts');
 const { scene, camera } = await import('./render.ts');
@@ -178,21 +173,5 @@ describe('flames', () => {
     mocks.pushed = 0;
     stepFlames();
     expect(mocks.pushed).toBe(before - 1);
-  });
-});
-
-describe('flames haze', () => {
-  it('feeds the haze the world position and size of each lit flame near the camera', () => {
-    mocks.haze.length = 0;
-    stepFlames();
-    const near = refs.filter(
-      (r) =>
-        r.lit &&
-        (r.x - camera.position.x) ** 2 + (r.y - camera.position.y) ** 2 + (r.z - camera.position.z) ** 2 < 45 * 45,
-    );
-    expect(mocks.haze.length).toBe(near.length);
-    for (const [x, y, z, s] of mocks.haze)
-      expect(near.some((r) => r.x === x && r.y === y && r.z === z && r.s === s)).toBe(true);
-    expect(mocks.hazeEnds).toBeGreaterThan(0);
   });
 });

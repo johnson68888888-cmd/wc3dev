@@ -1,5 +1,5 @@
 // Shot line of sight: targets behind cliffs, trees or foreign buildings are skipped, and a flying shot that crosses a
-// blocking cell is stopped (a splash bolt explodes there); high ground shoots over trees, walls and smoke don't block.
+// blocking cell is stopped (a splash bolt explodes there); high ground shoots over trees and walls don't block.
 import { beforeEach, expect, test } from 'vitest';
 import { BLD, placeBuilding } from './buildings.ts';
 import { ATTACK_TYPES } from './data/damage.ts';
@@ -8,7 +8,6 @@ import { CELL, gBld, gBlock, gHeight, gLevel, HALF, N } from './grid.ts';
 import { cornerHeights } from './heights.ts';
 import { fireProj, P, stepProjs } from './projectiles.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear } from './shot-los.ts';
-import { gSmoke } from './smoke.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { SOL, uSpawn } from './units.ts';
 import { clearLine } from './vision.ts';
@@ -56,7 +55,7 @@ test('clearLine: open ground is clear, a tree wall between blocks, the sides and
   expect(clearLine(X + 1, 0, X + 8, 0)).toBe(false);
 });
 
-test("clearLine: a foreign non-wall building blocks, the shooter's own and a wall do not, smoke does not", () => {
+test("clearLine: a foreign non-wall building blocks, the shooter's own and a wall do not", () => {
   const b = placeBuilding('house', X + 5, 0, true);
   for (let dz = -6; dz <= 6; dz++) gBlock[cellOf(X + 4, dz)] = CELL.free;
   expect(clearLine(X, 0, X + 12, 0)).toBe(false);
@@ -65,9 +64,6 @@ test("clearLine: a foreign non-wall building blocks, the shooter's own and a wal
   for (const c of b.cells) gBlock[c] = CELL.free;
   const w = placeBuilding('wall', X + 5, 0, true);
   expect(BLD[w.id].def.wall).toBe(true);
-  expect(clearLine(X, 0, X + 12, 0)).toBe(true);
-  for (const c of w.cells) gBlock[c] = CELL.free;
-  gSmoke[cellOf(X + 6, 0)] = 1;
   expect(clearLine(X, 0, X + 12, 0)).toBe(true);
 });
 

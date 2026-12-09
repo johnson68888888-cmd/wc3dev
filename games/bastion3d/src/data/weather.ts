@@ -80,10 +80,10 @@ export const DAY_LOOK = {
  *  only for drops within `glint.seenR` m of the view and at most `glint.cap` per tick. */
 export const NIGHT_LOOK = {
   rate: 0.6,
-  moon: 0.3,
-  fill: 0.45,
-  fog: 2.2,
-  fogColor: [0.045, 0.012, 0.014],
+  moon: 0.38,
+  fill: 0.44,
+  fog: 1.05,
+  fogColor: [0.015, 0.023, 0.04],
   glint: { every: 0.3, n: 3, spd: 1.6, y: 0.9, seenR: 3, cap: 24 },
 } as const;
 

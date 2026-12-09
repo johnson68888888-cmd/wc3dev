@@ -8,7 +8,6 @@ import { CMD, type Cmd } from './commands.ts';
 import { curseStep } from './curses.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { FLOW_DEF } from './data/zombies.ts';
-import { detectStep } from './detect.ts';
 import { EV } from './events.ts';
 import { fireFightStep } from './fire-fight.ts';
 import { fireStep } from './fire-spread.ts';
@@ -27,8 +26,6 @@ import { stepProjs } from './projectiles.ts';
 import { rubbleStep } from './rubble.ts';
 import { RUN_PERIOD, runPop, runSettle, runStepStart } from './run-stats.ts';
 import { setStep } from './set-step.ts';
-import { smokeStep } from './smoke.ts';
-import { smokeChokeStep } from './smoke-choke.ts';
 import { solIndex } from './soldier-grid.ts';
 import { crushStep } from './tree-crush.ts';
 import { regrowStep } from './tree-regrow.ts';
@@ -76,8 +73,6 @@ export function simStep(dt: number): void {
   fireFightStep(dt);
   rubbleStep(BLD, dt);
   lightningStep(dt);
-  smokeStep(dt);
-  smokeChokeStep(dt);
   runSettle();
   stepProjs(dt);
   noiseWake(); // shots and impacts from the projectile step wake sleepers now: no noise is pending between steps
@@ -89,7 +84,6 @@ export function simStep(dt: number): void {
   setStep();
   runSettle();
   visionStep();
-  detectStep();
   if (G.step % RUN_PERIOD === 0) runPop(popUsed());
 }
 

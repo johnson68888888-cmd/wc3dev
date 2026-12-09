@@ -152,8 +152,8 @@ function buildingRing(b: Building): void {
   if (b.alive) ring(b.x, b.z, b.def.w * UNIT_VIEW.ringPerW + UNIT_VIEW.ringPad);
 }
 
-/** Per display frame (dt real seconds, a = loop.alpha): soldier crowds, selection rings, order marker, queue lines. */
-export function uRender(dt: number, a: number): void {
+/** Per display frame (dt real seconds, gdt game seconds, a = loop.alpha): soldier crowds, rings, markers. */
+export function uRender(dt: number, gdt: number, a: number): void {
   const lag = (1 - a) / SIM_HZ;
   markerStep(dt);
   heroCastStep(dt);
@@ -162,7 +162,7 @@ export function uRender(dt: number, a: number): void {
   ringN = 0;
   footstepsFrame();
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, dt, a, lag);
-  garrisonRender(solCrowds, STYLE_BY_KEY, dt);
+  garrisonRender(solCrowds, STYLE_BY_KEY, gdt);
   if (sel.bs.size) sel.bs.forEach(buildingRing);
   showInstances(ringMesh, ringN);
   torchFrame(SOL, a, CAM.tx, CAM.tz, nightLook());

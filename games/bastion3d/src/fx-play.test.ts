@@ -7,7 +7,6 @@ vi.mock('./particles.ts', () => ({
   fxBlood: () => calls.push('blood'),
   fxSparks: () => calls.push('sparks'),
   fxDust: () => calls.push('dust'),
-  fxSmoke: () => calls.push('smoke'),
   fxEmbers: () => calls.push('embers'),
 }));
 vi.mock('./fx.ts', () => ({

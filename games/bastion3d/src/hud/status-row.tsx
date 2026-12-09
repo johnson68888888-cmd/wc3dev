@@ -8,7 +8,6 @@ import { G } from '../game-state.ts';
 import { auraRate } from '../hero-skills.ts';
 import { shaken } from '../morale.ts';
 import { woundedSpeed } from '../slope-speed.ts';
-import { choking } from '../smoke-choke.ts';
 import { zStatusLeft, zStatusShare } from '../status.ts';
 import { guarded, type Soldier } from '../units.ts';
 import { coldSpeed } from '../warmth.ts';
@@ -47,7 +46,6 @@ function derivedStatus(s: Soldier, out: Shown[]): void {
     ['cold', coldSpeed(s.x, s.z) < 1],
     ['tired', tiredNow(s) > FATIGUE.show],
     ['wounded', woundedSpeed(s) < 1],
-    ['choke', choking(s)],
   ];
   for (const [k, on] of lasting) if (on) out.push({ k, left: -1, share: 1 });
 }

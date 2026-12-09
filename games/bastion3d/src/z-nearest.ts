@@ -1,7 +1,6 @@
 // Nearest-zombie search for shooters and units (optional per-candidate filter). No three / DOM.
 
 import { ZOMBIE, ZT } from './data/zombies.ts';
-import { cloakHides } from './detect-state.ts';
 import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits } from './zombies.ts';
 
 /** Query point and range for zNearestScan, written by hot callers (a double passed to a call is a heap number). */
@@ -9,7 +8,7 @@ export const NQ = new Float64Array(3);
 export const NQ_X = 0;
 export const NQ_Z = 1;
 export const NQ_RANGE = 2;
-/** Nearest targetable zombie (no undetected shade) in range of its body, dormant ones ranked farther; -1 if none. */
+/** Nearest living zombie in range of its body, dormant ones ranked farther; -1 if none. */
 export const zNearest = (x: number, z: number, range: number): number => zNearestExcept(x, z, range, -1);
 /**
  * Nearest zombie as zNearest, skipping `skip` and any `ok` rejects (null: all); `ok` must not search zombies itself.
@@ -44,7 +43,7 @@ export function zNearestScan(
   let bd = Number.POSITIVE_INFINITY;
   for (let k = 0; k < n; k++) {
     const i = hits[k] as number;
-    if (Z.state[i] === ZSTATE.dying || i === skip || cloakHides(Z.rank, Z.x, Z.z, i)) continue;
+    if (Z.state[i] === ZSTATE.dying || i === skip) continue;
     const d = Math.sqrt(hd2[k] as number) - ZT[Z.type[i]].rad;
     if (d > range || (reach !== null && !reach(i))) continue;
     const s = Z.state[i] === ZSTATE.dormant ? d * ZOMBIE.dormantFar + ZOMBIE.dormantAdd : d;

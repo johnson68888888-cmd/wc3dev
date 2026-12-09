@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { BURST } from './bloat-state.ts';
 import { BLOAT } from './data/bloat.ts';
 import { SOLDIER } from './data/units.ts';
-import { SHADE, ZRANK, ZTYPE } from './data/zombies.ts';
+import { ZRANK, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { CELL, cellX, cellZ, gBlock, gFire, trees } from './grid.ts';
@@ -12,7 +12,7 @@ import { SIM_HZ } from './sim.ts';
 import { zStatusLeft } from './status.ts';
 import { freeNear, freshGame, openGround, runSim } from './test-fixtures.ts';
 import { type Soldier, uSpawn } from './units.ts';
-import { bloatRoll, shadeRoll } from './waves.ts';
+import { bloatRoll } from './waves.ts';
 import { Z, ZSTATE, zDamage, zSpawn } from './zombies.ts';
 
 const STEP = 1 / SIM_HZ;
@@ -138,7 +138,6 @@ test('a burning bloater sets the zombies within BLOAT.r alight, not the ones bey
 
 test('the bloat roll is a pure function of type, wave and id, at the data share, walkers from BLOAT.from', () => {
   let n = 0;
-  let both = 0;
   const total = 20000;
   for (let id = 1; id <= total; id++) {
     const b = bloatRoll(ZTYPE.walker, BLOAT.from, id);
@@ -146,9 +145,6 @@ test('the bloat roll is a pure function of type, wave and id, at the data share,
     expect(bloatRoll(ZTYPE.walker, BLOAT.from - 1, id)).toBe(false);
     expect(bloatRoll(ZTYPE.runner, BLOAT.from, id)).toBe(false);
     n += +b;
-    both += +(b && shadeRoll(ZTYPE.walker, Math.max(BLOAT.from, SHADE.from), id));
   }
   expect(Math.abs(n / total - BLOAT.share)).toBeLessThan(0.02);
-  // its own hash: bloaters are not a slice of the shades
-  expect(both / n).toBeLessThan(SHADE.share * 2);
 });
