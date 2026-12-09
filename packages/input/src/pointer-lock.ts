@@ -6,6 +6,8 @@ export interface LockOptions {
   cursor: HTMLElement;
   /** Asked on each mouse press on the element while unlocked: true requests the lock (needs that press). */
   auto(): boolean;
+  /** Multiplier applied to locked pointer movementX / movementY (default 1). */
+  sensitivity?: () => number;
 }
 
 /** Copies of locked mouse events sent to page elements; inputs other than the lock owner read only these. */
@@ -71,8 +73,9 @@ export class VirtualPointer {
       this.fresh = false;
       return;
     }
-    this.x = Math.min(Math.max(this.x + dx, 0), innerWidth - 1);
-    this.y = Math.min(Math.max(this.y + dy, 0), innerHeight - 1);
+    const s = this.o.sensitivity?.() ?? 1;
+    this.x = Math.min(Math.max(this.x + dx * s, 0), innerWidth - 1);
+    this.y = Math.min(Math.max(this.y + dy * s, 0), innerHeight - 1);
     this.draw();
   }
 

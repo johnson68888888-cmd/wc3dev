@@ -4,7 +4,7 @@ import type { JSX } from 'preact';
 import { toggleFullscreen } from '../capture.ts';
 import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
-import { CAM_SPEEDS, GFX, HP_BARS, UI_SCALES, VOLUMES, WEATHER_DENSITY } from '../data/settings.ts';
+import { CAM_SPEEDS, GFX, HP_BARS, MOUSE_SENS, UI_SCALES, VOLUMES, WEATHER_DENSITY } from '../data/settings.ts';
 import { hintsReset } from '../hints.ts';
 import { pal } from '../palette.ts';
 import { PREFS, type Prefs, setPref } from '../prefs.ts';
@@ -218,6 +218,14 @@ function UiTab(): JSX.Element {
           rows={CAM_SPEEDS}
           now={PREFS.camSpeed}
           set={(v) => setPref('camSpeed', v)}
+        />
+        <Pick
+          name="mouseSens"
+          label="鼠标灵敏度"
+          tip="调节「鼠标锁定在窗口内」时的虚拟光标移速，以及中键拖拽旋转灵敏度"
+          rows={MOUSE_SENS}
+          now={PREFS.mouseSens}
+          set={(v) => setPref('mouseSens', v)}
         />
         <SwitchList rows={UI_SWITCHES} />
       </section>

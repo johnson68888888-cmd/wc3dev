@@ -15,6 +15,7 @@ import { ZT } from './data/zombies.ts';
 import { firebearerGeo, firebearerLo } from './firebearer-model.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';
 import { G } from './game-state.ts';
+import { garrisonRender } from './garrison-view.ts';
 import { guardGeo, guardLo } from './guard-model.ts';
 import { guardPose, guardSwing } from './guard-pose.ts';
 import { groundY } from './heights.ts';
@@ -161,6 +162,7 @@ export function uRender(dt: number, a: number): void {
   ringN = 0;
   footstepsFrame();
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, dt, a, lag);
+  garrisonRender(solCrowds, STYLE_BY_KEY, dt);
   if (sel.bs.size) sel.bs.forEach(buildingRing);
   showInstances(ringMesh, ringN);
   torchFrame(SOL, a, CAM.tx, CAM.tz, nightLook());

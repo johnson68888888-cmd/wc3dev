@@ -16,6 +16,7 @@ vi.mock('./icons/icon.tsx', () => ({
 }));
 
 vi.mock('./actions.ts', () => ({ selectKind: () => {}, selectUnit: () => {}, focusGame: () => {} }));
+vi.mock('./garrison-actions.ts', () => ({ unloadOne: () => {}, unloadAll: () => {} }));
 vi.mock('./hero-panel.tsx', () => ({ HeroPanel: () => null }));
 vi.mock('../camera.ts', () => ({ input: { pointer: { touch: false } } }));
 vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {} }));

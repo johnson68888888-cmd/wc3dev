@@ -4,6 +4,7 @@
 import { rearm } from '@wc3dev/core';
 import { bBurning } from './building-fire.ts';
 import { BLD, type Building } from './buildings.ts';
+import { garrisonPerch } from './data/garrison-slots.ts';
 import { SHOTS } from './data/shots.ts';
 import { GARRISON, UDEF, type UnitKey } from './data/units.ts';
 import { nearestFree } from './flow.ts';
@@ -34,27 +35,45 @@ export function garrisonApply(list: readonly Soldier[], b: Building): void {
   for (const s of go) s.enter = b.id;
 }
 
-export const unloadCheck = (b: Building | undefined): string => (b?.alive && b.garN > 0 ? '' : why('garrisonEmpty'));
+export const unloadCheck = (b: Building | undefined, slot?: number): string => {
+  if (!b?.alive || b.garN <= 0) return why('garrisonEmpty');
+  if (slot !== undefined && (!Number.isInteger(slot) || slot < 0 || slot >= b.garN)) return why('garrisonEmpty');
+  return '';
+};
 
-/** Everyone inside b comes out in a row in front of it (+z), on the nearest free cell where that spot is blocked. */
-export function garrisonRelease(b: Building): void {
-  const n = b.garN;
-  const z = b.z + b.def.w / 2 + GARRISON.out;
-  for (let i = 0; i < n; i++) {
-    let x = b.x + (i - (n - 1) / 2) * GARRISON.spread;
-    let zz = z;
-    if (blockedAt(x, zz)) {
-      const f = nearestFree(cellIdx(x, zz));
-      if (f >= 0) {
-        x = cellX(f);
-        zz = cellZ(f);
-      }
+/** Spawns the soldier held in garrison slot `i` at `(x, zz)` (or the nearest free cell if blocked). */
+function spawnSlot(b: Building, i: number, x: number, zz: number): void {
+  let sx = x;
+  let sz = zz;
+  if (blockedAt(sx, sz)) {
+    const f = nearestFree(cellIdx(sx, sz));
+    if (f >= 0) {
+      sx = cellX(f);
+      sz = cellZ(f);
     }
-    const s = uSpawn(UNIT_KEYS[b.garU[i] as number] as UnitKey, x, zz);
-    s.hp = b.garHp[i] as number;
-    s.kills = b.garKills[i] as number;
-    rankSync(s);
   }
+  const s = uSpawn(UNIT_KEYS[b.garU[i] as number] as UnitKey, sx, sz);
+  s.hp = b.garHp[i] as number;
+  s.kills = b.garKills[i] as number;
+  rankSync(s);
+}
+
+/** Releases one garrisoned slot (when `slot` is set) or everyone inside b in a row in front of it (+z). */
+export function garrisonRelease(b: Building, slot?: number): void {
+  const z = b.z + b.def.w / 2 + GARRISON.out;
+  if (slot !== undefined) {
+    spawnSlot(b, slot, b.x, z);
+    for (let i = slot + 1; i < b.garN; i++) {
+      b.garU[i - 1] = b.garU[i] as number;
+      b.garHp[i - 1] = b.garHp[i] as number;
+      b.garKills[i - 1] = b.garKills[i] as number;
+      b.garCd[i - 1] = b.garCd[i] as number;
+    }
+    b.garN--;
+    return;
+  }
+  const n = b.garN;
+  for (let i = 0; i < n; i++) spawnSlot(b, i, b.x + (i - (n - 1) / 2) * GARRISON.spread, z);
   b.garN = 0;
 }
 
@@ -106,6 +125,7 @@ function garrisonFire(b: Building, dt: number): void {
       continue;
     }
     b.garCd[i] = rearm(cd, d.rate, dt);
-    fireProj(b.x, GARRISON.shotY, b.z, zi, d.dmg, d.atkType, SHOTS.arrow);
+    const p = garrisonPerch(b.def.key, i);
+    fireProj(b.x + p.x, p.y + 1.15, b.z + p.z, zi, d.dmg, d.atkType, SHOTS.arrow);
   }
 }

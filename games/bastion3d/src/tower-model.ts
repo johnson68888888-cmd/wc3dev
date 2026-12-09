@@ -48,10 +48,10 @@ function towerTop(k: Kit, lvl: number): void {
     k.box('wood', 0.12, 0.08, 2.1, [s * 0.97, 5.38, 0], [0, 0, 0], 0);
   }
   for (const x of [-1, 1])
-    for (const z of [-1, 1]) k.box('wood', 0.12, 1.5, 0.12, [x * 0.9, 5.4, z * 0.9], [0, 0, 0], 0.008);
-  k.hip({ w: 1.9, h: lvl >= 3 ? 1.35 : 1.15, y: 6.15, mat: lvl >= 3 ? 'roof' : 'thatch', over: 0.28, thick: 0.15 });
+    for (const z of [-1, 1]) k.box('wood', 0.12, 2.15, 0.12, [x * 0.9, 5.72, z * 0.9], [0, 0, 0], 0.008);
+  k.hip({ w: 1.9, h: lvl >= 3 ? 1.35 : 1.15, y: 6.72, mat: lvl >= 3 ? 'roof' : 'thatch', over: 0.24, thick: 0.15 });
   k.cyl('metal', 0.15, 0.09, 0.16, [TOWER_BRAZIER.x, TOWER_BRAZIER.y, TOWER_BRAZIER.z], [0, 0, 0], 8);
-  k.banner({ p: [-0.9, 6.1, -0.9], h: 1.6, w: 0.38, len: 0.6, ry: Math.PI * 0.75 });
+  k.banner({ p: [-0.9, 6.68, -0.9], h: 1.6, w: 0.38, len: 0.6, ry: Math.PI * 0.75 });
 }
 /** Level 2: iron bands and round shields hung on the parapet, two per side. */
 function towerIron(k: Kit): void {
@@ -72,9 +72,9 @@ function towerIron(k: Kit): void {
 }
 /** Level 3: finial, second banner, braziers. */
 function towerCrown(k: Kit): void {
-  k.cone('metal', 0.07, 0.7, [0, 7.85, 0], 6);
-  k.put('metal', xf(new THREE.SphereGeometry(0.09, 8, 6), [0, 7.55, 0]));
-  k.banner({ p: [0.9, 6.1, 0.9], h: 1.6, w: 0.38, len: 0.6, ry: -Math.PI * 0.25 });
+  k.cone('metal', 0.07, 0.7, [0, 8.42, 0], 6);
+  k.put('metal', xf(new THREE.SphereGeometry(0.09, 8, 6), [0, 8.12, 0]));
+  k.banner({ p: [0.9, 6.68, 0.9], h: 1.6, w: 0.38, len: 0.6, ry: -Math.PI * 0.25 });
   for (const s of [-1, 1]) {
     k.box('rock', 0.36, 0.5, 0.36, [s * 1.35, 0.25, 1.35], [0, 0, 0], 0.03);
     k.cyl('metal', 0.26, 0.14, 0.2, [s * 1.35, 0.6, 1.35], [0, 0, 0], 10);

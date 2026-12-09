@@ -145,3 +145,20 @@ it('unlocking while hovering a page element dispatches leave events so hover/too
   input.unlock();
   expect(button.got).toEqual(['pointerout', 'mouseout', 'pointerleave', 'mouseleave']);
 });
+
+it('locked: sensitivity scales virtual cursor movement', () => {
+  input.destroy();
+  let sens = 2;
+  input = createInput(canvas as unknown as HTMLElement, BINDINGS, {
+    lock: { cursor: cursor as unknown as HTMLElement, auto: () => allow, sensitivity: () => sens },
+  });
+  canvas.dispatchEvent(ev('pointerdown', { clientX: 100, clientY: 100 }));
+  win.dispatchEvent(ev('pointerup', { clientX: 100, clientY: 100 }));
+  lock();
+  move(0, 0);
+  move(20, -10);
+  expect([input.pointer.x, input.pointer.y]).toEqual([140, 80]);
+  sens = 0.5;
+  move(20, 20);
+  expect([input.pointer.x, input.pointer.y]).toEqual([150, 90]);
+});

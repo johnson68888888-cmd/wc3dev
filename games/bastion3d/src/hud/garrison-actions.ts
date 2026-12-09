@@ -1,5 +1,5 @@
-// Garrison orders from the HUD: right click on a building with slots sends the selected soldiers in; the building's
-// card offers unload while anyone is inside (garrison.ts holds the rules).
+// Garrison orders from the HUD: right click on a building with slots sends the selected soldiers in; unloading works
+// from the building's selection roster (one soldier or all) and from the building's command card.
 import type { Building } from '../buildings.ts';
 import { command } from '../commands.ts';
 import { fxMarker } from '../order-marker.ts';
@@ -7,6 +7,8 @@ import { sel } from '../selection.ts';
 import { ackSelected } from '../unit-ack.ts';
 import { report } from './actions.ts';
 import type { CardCmd } from './card-cmd.ts';
+import { refresh } from './state.ts';
+import { hideTip } from './tooltip.tsx';
 
 /** The selected soldiers walk into `b`; false when `b` has no slots or no soldier is selected. */
 export function garrisonOn(b: Building): boolean {
@@ -20,16 +22,30 @@ export function garrisonOn(b: Building): boolean {
   return true;
 }
 
+/** Releases one garrisoned soldier by slot index and refreshes the HUD. */
+export function unloadOne(b: Building, slot: number): void {
+  hideTip();
+  report(command({ t: 'unload', id: b.id, slot }));
+  refresh();
+}
+
+/** Releases every soldier garrisoned inside `b` and refreshes the HUD. */
+export function unloadAll(b: Building): void {
+  hideTip();
+  report(command({ t: 'unload', id: b.id }));
+  refresh();
+}
+
 /** Unload button for `b`'s card; false while nobody is inside. */
 export function unloadCmd(b: Building): CardCmd | false {
   return (
     b.garN > 0 && {
       act: 'unload',
       icon: 'unload',
-      name: '卸下',
+      name: '全部撤出',
       key: '',
-      tip: `驻守的 ${b.garN} 名士兵全部出来`,
-      run: () => report(command({ t: 'unload', id: b.id })),
+      tip: `将驻守的 ${b.garN} 名士兵全部撤出建筑`,
+      run: () => unloadAll(b),
     }
   );
 }

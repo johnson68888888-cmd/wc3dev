@@ -68,6 +68,22 @@ test('soldiers walk in, leave the map, keep their population and come out on unl
   for (const s of out) expect(s.z).toBeGreaterThan(b.z + b.def.w / 2);
 });
 
+test('unload with a slot releases only that soldier and preserves the rest', () => {
+  const { b, list } = towerWith(2);
+  (list[0] as Soldier).hp = 40;
+  (list[1] as Soldier).hp = 95;
+  walkIn(b, list);
+  const hp0 = b.garHp[0] as number;
+  const hp1 = b.garHp[1] as number;
+  expect(command({ t: 'unload', id: b.id, slot: 2 })).toBe(why('garrisonEmpty'));
+  expect(command({ t: 'unload', id: b.id, slot: 0 })).toBe('');
+  expect(b.garN).toBe(1);
+  expect(b.garHp[0]).toBe(hp1);
+  const out = SOL.filter((s) => s.alive && s.def.key === 'ranger');
+  expect(out.length).toBe(1);
+  expect(out[0]?.hp).toBe(hp0);
+});
+
 test('a garrison adds range, damage and armor to the building', () => {
   const { b, list } = towerWith(2);
   walkIn(b, list);

@@ -36,6 +36,7 @@ export const input = createInput(canvas, BINDINGS, {
   lock: {
     cursor: document.getElementById('vcursor') as HTMLElement,
     auto: () => PREFS.lockMouse && !overlayOpen(),
+    sensitivity: () => PREFS.mouseSens,
   },
 });
 /** Lets the mouse go while an overlay is up (call per frame; cheap unless locked). */

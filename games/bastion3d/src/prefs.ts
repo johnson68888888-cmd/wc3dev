@@ -12,6 +12,8 @@ import {
   HP_BARS,
   type HpBarKey,
   KEY_SLOTS,
+  MOUSE_SENS,
+  type MouseSens,
   UI_SCALE_PHONE,
   UI_SCALES,
   type UiScale,
@@ -40,6 +42,8 @@ export interface Prefs {
   uiScale: UiScale;
   /** Camera pan / wheel zoom sensitivity (data/settings.ts CAM_SPEEDS), read by camera.ts. */
   camSpeed: CamSpeed;
+  /** Pointer-lock virtual cursor & drag-rotation sensitivity (data/settings.ts MOUSE_SENS), read by camera/controls. */
+  mouseSens: MouseSens;
   /** Lowest loot grade (data/quality.ts) whose drops get a light beam. */
   lootMin: number;
   volMaster: number;
@@ -69,6 +73,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   palette: 'off',
   uiScale: globalThis.matchMedia?.(UI_SCALE_PHONE.query).matches ? UI_SCALE_PHONE.scale : 1,
   camSpeed: 1,
+  mouseSens: 1,
   lootMin: 0,
   volMaster: 1,
   volFx: 1,
@@ -124,6 +129,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   palette: oneOf(PALETTE_MODES),
   uiScale: oneOf(UI_SCALES),
   camSpeed: oneOf(CAM_SPEEDS),
+  mouseSens: oneOf(MOUSE_SENS),
   lootMin: intIn(0, QUALITY.length - 1),
   volMaster: isUnit,
   volFx: isUnit,

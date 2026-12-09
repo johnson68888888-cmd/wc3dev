@@ -5,10 +5,15 @@ import type { Building } from '../buildings.ts';
 import { BUILDING_ARMOR } from '../data/damage.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { OIL } from '../data/oil.ts';
-import { GARRISON } from '../data/units.ts';
+import { GARRISON, RANKS, UDEF, type UnitKey } from '../data/units.ts';
 import { WELL } from '../data/well.ts';
+import { rankedDef, rankOf } from '../soldier-rank.ts';
+import { UNIT_KEYS } from '../units.ts';
 import { buildingInfo } from './describe.ts';
+import { unloadAll, unloadOne } from './garrison-actions.ts';
+import { Icon } from './icons/icon.tsx';
 import { ArmorBadge, AttackBadge, StatPill } from './stat-chips.tsx';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 
 function GarrisonPill({ b }: { b: Building }): JSX.Element | null {
   const n = b.def.garrison ?? 0;
@@ -23,7 +28,7 @@ function GarrisonPill({ b }: { b: Building }): JSX.Element | null {
       text={`${b.garN}/${n}`}
       tone={b.garN ? 'good' : undefined}
       tip={`驻守 ${b.garN} / ${n}`}
-      lines={() => [bonus, '右键建筑让选中的士兵进驻；着火时自动撤出']}
+      lines={() => [bonus, '右键建筑让选中的士兵进驻；点击下方驻军头像逐个撤出，或点「全部撤出」；着火自动撤出']}
     >
       <span class="gar-pips">
         {Array.from({ length: n }, (_, i) => (
@@ -117,6 +122,56 @@ function weaponPills(b: Building, garRng: number): JSX.Element[] {
       ? [<StatPill key="spl" icon="stat:splash" text={`溅射 ${b.st.splash}`} tip={`溅射半径 ${b.st.splash} 米`} />]
       : []),
   ];
+}
+
+/** Clickable garrisoned-soldier slots + one-click 全部撤出 (always visible on selected buildings, even on CC). */
+export function GarrisonRoster({ b }: { b: Building }): JSX.Element | null {
+  if (!b.garN) return null;
+  return (
+    <div class="gar-roster">
+      {Array.from({ length: b.garN }, (_, i) => {
+        const k = UNIT_KEYS[b.garU[i] as number] as UnitKey;
+        const kills = b.garKills[i] as number;
+        const rk = rankOf(kills);
+        const def = rankedDef(UDEF[k], rk);
+        const hp = Math.ceil(b.garHp[i] as number);
+        const f = Math.max(0, Math.min(1, hp / def.hp));
+        const rankLabel = rk > 0 ? ` · ${RANKS[rk - 1].name}` : '';
+        return (
+          <button
+            type="button"
+            key={i}
+            class="well gar-unit"
+            data-gar-slot={i}
+            {...tipHandlers(
+              tipOf(`${def.name}（驻守）`, undefined, () => [
+                `生命 ${hp} / ${def.hp} · 击杀 ${kills}${rankLabel}`,
+                '点击立即撤出该士兵',
+              ]),
+            )}
+            onClick={() => unloadOne(b, i)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              unloadOne(b, i);
+            }}
+          >
+            <Icon name={k} frame="unit" badge={rk > 0 ? '★'.repeat(rk) : undefined} />
+            <i class="hpbar" style={{ width: `${(f * 100).toFixed(0)}%` }} />
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        class="bev gar-out"
+        data-act="unload-all"
+        {...tipHandlers(tipOf('全部撤出', undefined, () => [`将驻守的 ${b.garN} 名士兵全部撤出建筑`]))}
+        onClick={() => unloadAll(b)}
+      >
+        <Icon name="unload" />
+        <span>全部撤出</span>
+      </button>
+    </div>
+  );
 }
 
 /** WC3-style iconic stats for a selected building. */

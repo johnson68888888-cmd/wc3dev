@@ -176,7 +176,7 @@ input.on({
   pan: live(pan),
   pinch: live(pinch),
   rotate: live((g) => {
-    CAM.tyaw -= (g.x - g.px) * CAMERA.rotDrag;
+    CAM.tyaw -= (g.x - g.px) * CAMERA.rotDrag * (input.locked ? 1 : PREFS.mouseSens);
     CAM.rotating = g.phase !== 'end';
   }),
   zoom: (g) => camWheel(g.wheel),

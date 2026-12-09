@@ -108,10 +108,11 @@ test('HUD scale zooms the HUD at once; camera speed scales the wheel zoom step',
   await page.click('#game-menu [data-pref="uiScale:1.25"]');
   expect(await zoom()).toBe('1.25');
   await page.click('#game-menu [data-pref="camSpeed:2"]');
-  await expect.poll(() => picked(page)).toEqual(['125%', '2×']);
+  await page.click('#game-menu [data-pref="mouseSens:1.5"]');
+  await expect.poll(() => picked(page)).toEqual(['125%', '2×', '1.5×']);
   await closeMenu(page);
   expect(await notch()).toBeCloseTo(r1 ** 2, 3);
-  expect(await stored(page)).toMatchObject({ uiScale: 1.25, camSpeed: 2 });
+  expect(await stored(page)).toMatchObject({ uiScale: 1.25, camSpeed: 2, mouseSens: 1.5 });
   expect(errors).toEqual([]);
 });
 

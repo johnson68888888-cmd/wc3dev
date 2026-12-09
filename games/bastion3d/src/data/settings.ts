@@ -57,6 +57,15 @@ export const CAM_SPEEDS = [
   { key: 2, name: '2×' },
 ] as const satisfies readonly { key: number; name: string }[];
 export type CamSpeed = (typeof CAM_SPEEDS)[number]['key'];
+/** Window mouse sensitivity: scales the locked virtual cursor (pointer-lock.ts) and unlocked middle-drag rotation. */
+export const MOUSE_SENS = [
+  { key: 0.5, name: '0.5×' },
+  { key: 0.75, name: '0.75×' },
+  { key: 1, name: '1×' },
+  { key: 1.5, name: '1.5×' },
+  { key: 2, name: '2×' },
+] as const satisfies readonly { key: number; name: string }[];
+export type MouseSens = (typeof MOUSE_SENS)[number]['key'];
 
 /** Game speeds the player picks (sim steps per real step interval; the sim itself is unchanged), and the cap on
  *  steps run in one frame: a slow device at 3× falls behind in game time instead of spiralling. */

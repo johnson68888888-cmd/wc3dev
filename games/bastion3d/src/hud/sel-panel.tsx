@@ -12,7 +12,7 @@ import { trainCost } from '../train.ts';
 import type { Soldier } from '../units.ts';
 import { maxLevel } from '../upgrade.ts';
 import { cancelTrainAt, selectBuilding } from './actions.ts';
-import { BuildingStats } from './building-stats.tsx';
+import { BuildingStats, GarrisonRoster } from './building-stats.tsx';
 import { GroupBar } from './group-bar.tsx';
 import { buildHelp, hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
@@ -65,6 +65,7 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
       </h3>
       <HpLine hp={b.hp} mhp={b.mhp} />
       <BuildingStats b={b} />
+      <GarrisonRoster b={b} />
       <Queue b={b} />
     </Portrait>
   );

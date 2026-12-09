@@ -82,7 +82,7 @@ test('DESIGN.md garrison rules match GARRISON', () => {
     `走到建筑边 ${g.reach} 米内进入，离开地图但仍占人口。` +
       `每名驻守士兵让建筑射程 +${g.range}、伤害 +${g.dmg}、受到的伤害 −${pct(g.armor)}，并从建筑上用自己的武器射击\n`,
   );
-  expect(md).toContain(`\n（射程 +${g.shotRange}）。选中建筑点「卸下」全部出来`);
+  expect(md).toContain(`\n（射程 +${g.shotRange}）。驻守士兵在建筑楼顶/箭楼垛口可见并朝僵尸瞄准射击`);
 });
 
 test('DESIGN.md tech requirements match the requires fields', () => {

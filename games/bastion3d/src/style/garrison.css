@@ -1,4 +1,4 @@
-/* garrison pips inside the building's garrison stat pill */
+/* garrison pips inside the building's garrison stat pill + clickable garrison roster & 全部撤出 bar */
 #sel .gar-pips {
   display: inline-flex;
   gap: 3px;
@@ -13,5 +13,57 @@
   & i.on {
     background: var(--k-unit);
     box-shadow: 0 0 4px var(--k-unit);
+  }
+}
+#sel .gar-roster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  & .gar-unit {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid rgb(from var(--k-unit) r g b / 0.5);
+    border-radius: 4px;
+    cursor: pointer;
+    transition:
+      border-color 0.12s,
+      transform 0.12s;
+    &:hover {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+    & .ic {
+      width: 24px;
+      height: 24px;
+    }
+    & .hpbar {
+      position: absolute;
+      left: 2px;
+      bottom: 2px;
+      height: 3px;
+      max-width: calc(100% - 4px);
+      border-radius: 1px;
+      background: var(--hp-high);
+    }
+  }
+  & .gar-out {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 11px;
+    font-size: 12px;
+    color: var(--gold);
+    cursor: pointer;
+    & .ic {
+      width: 15px;
+      height: 15px;
+    }
   }
 }

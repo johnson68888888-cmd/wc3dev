@@ -4,6 +4,7 @@ import type { Kit } from '@wc3dev/kit';
 import { tubeGeo, xf } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 import { altarModel } from './altar-model.ts';
+import { ccModel } from './cc-model.ts';
 import { lookoutModel, towerModel } from './tower-model.ts';
 
 /** The town centre's braziers sit at (±x, z) on posts `post` m high, model space m. */
@@ -20,44 +21,7 @@ function brazier(k: Kit, x: number, z: number, post: number, mat: string): void 
 }
 export const MODELS: Record<string, (k: Kit) => void> = {
   cc(k: Kit): void {
-    k.foundation({ w: 4.8, d: 4.4, h: 0.6, block: 0.75, seed: 3 });
-    // stone ground floor, jettied timber-framed upper floor, front-facing gable
-    k.walls({ w: 3.9, d: 3.3, h: 1.7, y: 0.6, mat: 'stone', frame: null });
-    k.box('wood', 4.3, 0.18, 3.7, [0, 2.38, 0], [0, 0, 0], 0.01);
-    for (const x of [-1.6, -0.55, 0.55, 1.6]) k.beam('wood', [x, 1.9, 1.66], [x, 2.3, 1.86], 0.12, 0.12);
-    k.walls({ w: 4.1, d: 3.5, h: 1.4, y: 2.47, mat: 'plaster', rail: false });
-    k.gable({ w: 4.1, d: 3.5, h: 1.9, y: 3.87, mat: 'roof', end: 'plaster', thick: 0.14, over: 0.4 });
-    k.window({ p: [0, 4.45, 1.76], w: 0.42, h: 0.5 });
-    k.door({ p: [0, 0.6, 1.66], w: 1.1, h: 1.5, arch: true, double: true, step: null });
-    for (const x of [-1.3, 1.3]) k.window({ p: [x, 1.6, 1.66], w: 0.4, h: 0.5, shutters: null });
-    for (const x of [-1.15, 1.15]) k.window({ p: [x, 3.15, 1.76], w: 0.5, h: 0.55 });
-    for (const s of [-1, 1]) {
-      k.window({ p: [s * 2.06, 3.15, 0.5], ry: (s * Math.PI) / 2, w: 0.5, h: 0.55 });
-      k.window({ p: [s * 1.96, 1.6, -0.2], ry: (s * Math.PI) / 2, w: 0.4, h: 0.5, shutters: null });
-    }
-    for (let i = 0; i < 3; i++)
-      k.box('rock', 1.6 - i * 0.2, 0.2, 0.35, [0, 0.1 + i * 0.2, 2.35 - i * 0.3], [0, 0, 0], 0.03);
-    // keep tower at the back-left corner
-    const tx = -1.55;
-    const tz = -1.45;
-    k.foundation({ w: 2.0, d: 2.0, h: 0.8, x: tx, z: tz, block: 0.6, seed: 9 });
-    k.box('stone', 1.75, 5.4, 1.75, [tx, 3.3, tz], [0, 0, 0], 0.03);
-    k.box('rock', 2.05, 0.2, 2.05, [tx, 6.05, tz], [0, 0, 0], 0.03);
-    k.crenels({ w: 2.05, d: 2.05, x: tx, z: tz, y: 6.15, h: 0.45, t: 0.26, mat: 'rock', step: 0.55 });
-    k.hip({ w: 1.5, h: 1.6, y: 6.3, x: tx, z: tz, over: 0.12 });
-    k.window({ p: [tx, 5.0, tz + 0.88], w: 0.28, h: 0.45, shutters: null, sill: false });
-    k.window({ p: [tx - 0.88, 4.0, tz], ry: -Math.PI / 2, w: 0.28, h: 0.45, shutters: null, sill: false });
-    k.banner({ p: [tx, 7.95, tz], h: 1.6, w: 0.5, len: 0.8 });
-    // braziers either side of the steps
-    for (const s of [-1, 1]) brazier(k, s * CC_BRAZIER.x, CC_BRAZIER.z, CC_BRAZIER.post, 'rock');
-    // stores
-    k.crate({ p: [2.05, 0, 1.9], s: 0.55, ry: 0.3 });
-    k.crate({ p: [2.0, 0.55, 1.95], s: 0.42, ry: 0.9 });
-    k.barrel({ p: [2.15, 0, 1.15] });
-    k.barrel({ p: [-2.15, 0, 1.6] });
-    k.sack({ p: [-2.1, 0, 2.15], mat: 'burlap' });
-    k.sack({ p: [-1.8, 0, 2.3], mat: 'burlap', seed: 4 });
-    k.logs({ p: [2.05, 0, -0.6], n: 3, len: 1.3, r: 0.12, ry: Math.PI / 2 });
+    ccModel(k, brazier, CC_BRAZIER);
   },
   house(k: Kit): void {
     k.foundation({ w: 2.8, d: 2.5, h: 0.4 });

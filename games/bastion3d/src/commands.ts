@@ -68,7 +68,7 @@ export type Cmd =
   | { t: 'rally'; id: BuildingId; x: number; z: number; unit?: SoldierId }
   /** soldiers walk into a building with garrison slots; unload lets everyone inside out (garrison.ts) */
   | { t: 'garrison'; ids: SoldierId[]; id: BuildingId }
-  | { t: 'unload'; id: BuildingId }
+  | { t: 'unload'; id: BuildingId; slot?: number }
   | { t: 'train'; id: BuildingId; unit: UnitKey }
   /** removes entry `index` of a building's training queue and refunds it */
   | { t: 'cancelTrain'; id: BuildingId; index: number }
@@ -183,7 +183,10 @@ const TABLE: CommandTable<World, Cmd> = {
     validate: (_w, c) => garrisonCheck(soldiers(c.ids), bld(c.id)) || null,
     apply: (_w, c) => garrisonApply(soldiers(c.ids), BLD[c.id]),
   },
-  unload: { validate: (_w, c) => unloadCheck(bld(c.id)) || null, apply: (_w, c) => garrisonRelease(BLD[c.id]) },
+  unload: {
+    validate: (_w, c) => unloadCheck(bld(c.id), c.slot) || null,
+    apply: (_w, c) => garrisonRelease(BLD[c.id], c.slot),
+  },
   train: {
     validate: (_w, c) => trainCheck(bld(c.id), c.unit) || null,
     apply: (_w, c) => trainApply(BLD[c.id], c.unit),
