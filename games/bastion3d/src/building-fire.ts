@@ -6,6 +6,7 @@ import { BLD, type Building, bDestroy } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { FIRE, FIRE_THROUGH } from './data/fire.ts';
 import { BLD_MATERIAL } from './data/material.ts';
+import { FIRE_SPREAD_MUL } from './data/rules.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { WET_RULE } from './data/wetness.ts';
 import { E, EV } from './events.ts';
@@ -85,6 +86,7 @@ function tickBuilding(b: Building, heatMul: number): void {
 /** Per step: on each fire tick, heats and burns the flammable finished buildings. */
 export function buildingFireStep(dt: number): void {
   if (!crossesFireTick(dt)) return;
-  const heatMul = WEATHER_SIM[G.map.weather].fireHeat * (1 - WET_RULE.heat * G.wet);
+  const heatMul =
+    WEATHER_SIM[G.map.weather].fireHeat * (1 - WET_RULE.heat * G.wet) * FIRE_SPREAD_MUL[G.rules.fireSpread];
   for (const b of BLD) if (b.alive && b.done && flammable(b) > 0) tickBuilding(b, heatMul);
 }

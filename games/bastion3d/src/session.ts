@@ -1,6 +1,6 @@
 // Session flow: start a new game, save slots (IndexedDB; slot 0 = quick save), autosave + pause when the page is
 // hidden, replay files (download, open, play read-only).
-import { createSaveSlots, createStepLoop } from '@wc3dev/core';
+import { createStepLoop } from '@wc3dev/core';
 import { bloodReset } from './blood-view.ts';
 import { BLD } from './buildings.ts';
 import { CAM, camFocus, camStart } from './camera.ts';
@@ -10,7 +10,7 @@ import { craterReset } from './crater-view.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { DEFAULT_RULES, type GameRules } from './data/rules.ts';
 import { MAX_FRAME_STEPS } from './data/settings.ts';
-import { CAMERA, REPLAY, SAVE_SLOTS } from './data/view.ts';
+import { CAMERA, REPLAY } from './data/view.ts';
 import { focusBack, focusLost } from './focus-pause.ts';
 import { footprintReset } from './footprint-view.ts';
 import { newGame } from './game.ts';
@@ -18,18 +18,7 @@ import { G } from './game-state.ts';
 import { CAMP } from './grid.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hotkey } from './hud/hotkeys.ts';
-import {
-  buildMenu,
-  canContinue,
-  endResult,
-  endScore,
-  menuOpen,
-  msg,
-  refresh,
-  replayBar,
-  SESSION,
-  slotList,
-} from './hud/state.ts';
+import { buildMenu, endResult, endScore, menuOpen, msg, refresh, replayBar, SESSION } from './hud/state.ts';
 import { legacyCmd, runEnd } from './legacy.ts';
 import { minimapDirty } from './minimap.ts';
 import { nightSnap } from './night-view.ts';
@@ -40,16 +29,30 @@ import { presentEvents, presentReset } from './present.ts';
 import { canvas } from './render.ts';
 import { createReplayPlayer, parseReplay, type ReplayPlayer, replayFile } from './replay-play.ts';
 import { rubbleViewReset } from './rubble-view.ts';
-import { loadGame, SAVE_VERSION, type Save, saveGame } from './save.ts';
-import { clearSlot, metaKey, migrateLegacy, newestSlot, type SaveMeta, slotKey, writeSlot } from './save-meta.ts';
+import { loadGame, saveGame } from './save.ts';
+import { clearSlot, newestSlot, slotKey, writeSlot } from './save-meta.ts';
+import { metas, readMetas, refreshSlots, saves } from './save-store.ts';
 import { groupsClear } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
 import { fireViewReset } from './tree-fire-view.ts';
-import { afterWorld } from './world.ts';
+import { worldView } from './world.ts';
 
 export const loop = createStepLoop(SIM_HZ, MAX_FRAME_STEPS);
-const saves = createSaveSlots<Save>('bastion3d', SAVE_VERSION);
-const metas = createSaveSlots<SaveMeta>('bastion3d', SAVE_VERSION);
+
+let beforeEnter: { needs: () => boolean; run: () => Promise<void> | void } | null = null;
+/** Registered by engine.ts to warm GPU pipelines once after the first map view finishes building. */
+export function setBeforeEnter(needs: () => boolean, run: () => Promise<void> | void): void {
+  beforeEnter = { needs, run };
+}
+
+function afterEnter(then: () => void): Promise<void> | undefined {
+  const p = worldView();
+  if (!p && !beforeEnter?.needs()) {
+    then();
+    return undefined;
+  }
+  return (p ?? Promise.resolve()).then(() => beforeEnter?.run()).then(then);
+}
 
 /** Drops every ground decal / heap; useMap() skips forestBuild (their other caller) on a same-map restart. */
 function groundViewReset(): void {
@@ -91,7 +94,7 @@ export function startGame(
   runEnd.value = null;
   const start = legacyCmd();
   if (start) command(start);
-  return afterWorld(() => {
+  return afterEnter(() => {
     enter();
     camStart();
     const mins = +(G.rules.firstWave / 60).toFixed(1);
@@ -112,7 +115,7 @@ export async function loadSlot(n: number): Promise<void> {
   const s = await saves.get(slotKey(n));
   if (!s) return msg('没有存档');
   loadGame(s, { owned: true });
-  await afterWorld(() => {
+  await afterEnter(() => {
     enter();
     const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
     camFocus((cc?.x ?? CAMP.x) + CAMERA.startX, (cc?.z ?? CAMP.z) + CAMERA.startZ);
@@ -127,24 +130,6 @@ export async function loadNewest(): Promise<void> {
 }
 export async function deleteSlot(n: number): Promise<void> {
   await clearSlot(saves, metas, n);
-  await refreshSlots();
-}
-function readMetas(): Promise<(SaveMeta | undefined)[]> {
-  return Promise.all(Array.from({ length: SAVE_SLOTS + 1 }, (_, n) => metas.get(metaKey(n))));
-}
-/** Re-reads the slot metas into `slotList` and the continue button's visibility. */
-async function refreshSlots(): Promise<void> {
-  const list = await readMetas();
-  slotList.value = list;
-  canContinue.value = newestSlot(list) >= 0;
-}
-let migrated = false;
-/** Shows the continue button when a save exists (first call also moves a pre-slot save into slot 0). */
-export async function offerContinue(): Promise<void> {
-  if (!migrated) {
-    migrated = true;
-    await migrateLegacy(saves, metas);
-  }
   await refreshSlots();
 }
 document.addEventListener('visibilitychange', () => {
@@ -181,7 +166,7 @@ export async function playReplay(text: string): Promise<string> {
     return '回放文件已损坏';
   }
   runEnd.value = null;
-  await afterWorld(() => {
+  await afterEnter(() => {
     enter();
     player = p;
     SESSION.replay = true;

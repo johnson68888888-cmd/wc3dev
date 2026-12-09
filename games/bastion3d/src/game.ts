@@ -3,7 +3,7 @@ import { bossReset } from './boss-state.ts';
 import { BLD, type Building, placeBuilding, sawClaim } from './buildings.ts';
 import { placeCamps } from './camps.ts';
 import { CMD } from './commands.ts';
-import { ECO_TICK, START_RANGER_Z, START_RANGERS } from './data/game.ts';
+import { ECO_TICK, START_RANGER_Z } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { DEFAULT_RULES, type GameRules } from './data/rules.ts';
 import { upkeepGold } from './data/upkeep.ts';
@@ -154,8 +154,10 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP, rule
   placeBuilding('cc', CAMP.x, CAMP.z, true);
   territoryUpdate(BLD);
   LAYOUT.wallVer++;
-  for (let k = 0; k < START_RANGERS; k++)
-    uSpawn('ranger', CAMP.x + k - (START_RANGERS - 1) / 2, CAMP.z + START_RANGER_Z);
+  const rangers = G.rules.startRangers;
+  const cols = Math.min(rangers, 4);
+  for (let k = 0; k < rangers; k++)
+    uSpawn('ranger', CAMP.x + (k % 4) - (cols - 1) / 2, CAMP.z + START_RANGER_Z + Math.floor(k / 4));
   computeFlow();
   FLOW.last = 0;
   FLOW.soft = false;

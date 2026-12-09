@@ -1,0 +1,178 @@
+/* Launcher Play pane: live map preview, 5-swatch terrain legend, seed bar, quick presets, map grid & difficulty. */
+.play-pane {
+  display: grid;
+  grid-template-columns: 266px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.play-left,
+.play-right {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.preview-wrap {
+  padding: 8px;
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+}
+.preview {
+  width: 100%;
+  max-width: 244px;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  border: 1px solid var(--trim-dim);
+  border-radius: 3px;
+  background: var(--well);
+  filter: brightness(1.3) saturate(1.15);
+  &:not([data-n]) {
+    opacity: 0.45;
+  }
+}
+.preview-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 9px;
+  font-size: 11px;
+  color: var(--bone-dim);
+}
+.pleg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  & .sw {
+    width: 8px;
+    height: 8px;
+    border-radius: 1px;
+    border: 1px solid rgb(255 255 255 / 0.22);
+  }
+  & .sw-camp {
+    background: var(--ember);
+    box-shadow: 0 0 5px var(--ember);
+  }
+  & .sw-tree {
+    background: #23532c;
+  }
+  & .sw-open {
+    background: #5c5343;
+  }
+  & .sw-water {
+    background: #2b6088;
+  }
+  & .sw-high {
+    background: #928878;
+  }
+}
+#map-best {
+  text-align: center;
+  color: var(--gold);
+  font-size: 12px;
+}
+.seed {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--bone-dim);
+  & span {
+    flex: none;
+    width: 3em;
+  }
+  & input {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 8px;
+    background: var(--well);
+    color: var(--bone);
+    border: 1px solid var(--trim-dim);
+    border-radius: 3px;
+    font: 12.5px var(--f-mono);
+  }
+  & button {
+    padding: 5px 11px;
+    font-size: 12.5px;
+  }
+}
+.quick-presets {
+  padding: 9px 10px;
+  display: grid;
+  gap: 7px;
+}
+.qp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--trim);
+}
+.link-btn {
+  padding: 0;
+  font-size: 11.5px;
+  color: var(--ember);
+  &:hover {
+    text-decoration: underline;
+  }
+}
+.picks {
+  --label: 4.3em;
+  display: grid;
+  gap: 6px;
+}
+.pick {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  & legend {
+    float: left;
+    flex: none;
+    width: var(--label);
+    padding: 0;
+    white-space: nowrap;
+    font-size: 12.5px;
+    color: var(--bone-dim);
+    &.has-tip {
+      cursor: help;
+      text-decoration: underline dotted rgb(from var(--trim) r g b / 0.45);
+      text-underline-offset: 3px;
+      &:hover {
+        color: var(--gold);
+      }
+    }
+  }
+  & .seg {
+    flex: 1;
+    display: flex;
+    gap: 4px;
+    min-width: 0;
+  }
+  & button {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 4px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  & small {
+    margin-left: 3px;
+    color: var(--bone-dim);
+    font-size: 10px;
+  }
+}
+.play-right .diff {
+  margin: 0;
+  gap: 7px;
+  & button {
+    padding: 7px 6px;
+    font-size: 13.5px;
+  }
+}
+@media (max-width: 960px) {
+  .play-pane {
+    grid-template-columns: 1fr;
+  }
+}

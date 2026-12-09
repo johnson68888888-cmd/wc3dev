@@ -94,6 +94,11 @@
 #end h1 {
   color: var(--ember);
 }
+.bev.wide {
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px;
+}
 .run-stats {
   & .grade {
     display: flex;
@@ -135,7 +140,7 @@
   color: var(--bone-dim);
   letter-spacing: 0.3em;
   font-size: 15px;
-  transition: opacity 0.8s;
+  transition: opacity 0.22s;
 }
 #testp {
   position: fixed;

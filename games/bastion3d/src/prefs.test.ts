@@ -78,3 +78,23 @@ test('weather density defaults to the full fall and keeps only listed tiers', ()
   for (const bad of [0.5, '1', null, -1, 2])
     expect(parsePrefs(JSON.stringify({ weatherDensity: bad }))).toEqual(PREF_DEFAULTS);
 });
+
+test('launcher map and difficulty prefs persist valid values and reject unknown choices', () => {
+  const raw = JSON.stringify({
+    lobbyDiff: 1.5,
+    lobbyMap: { seed: 42, size: 'giant', spawn: 'edge', trees: 'lush', water: 'sea', fog: 'off' },
+  });
+  const parsed = parsePrefs(raw);
+  expect(parsed.lobbyDiff).toBe(1.5);
+  expect(parsed.lobbyMap).toMatchObject({
+    seed: 42,
+    size: 'giant',
+    spawn: 'edge',
+    trees: 'lush',
+    water: 'sea',
+    fog: 'off',
+  });
+  const bad = parsePrefs(JSON.stringify({ lobbyDiff: 99, lobbyMap: { seed: -5, size: 'mega', spawn: 'sky' } }));
+  expect(bad.lobbyDiff).toBe(PREF_DEFAULTS.lobbyDiff);
+  expect(bad.lobbyMap).toEqual(PREF_DEFAULTS.lobbyMap);
+});

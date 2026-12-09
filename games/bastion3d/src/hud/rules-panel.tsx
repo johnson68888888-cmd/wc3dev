@@ -1,11 +1,12 @@
-// ARK-style custom world & match rules tab inside the launcher: presets + 2×2 categorized rule cards.
+// ARK-style custom world & match rules tab inside the launcher: presets + 2×2 categorized cards with live summaries.
 import type { JSX } from 'preact';
+import { BDEF } from '../data/buildings.ts';
 import { MAP_CHOICES, type MapSpec } from '../data/map.ts';
 import {
+  customRuleCount,
   DEFAULT_RULES,
   estMatchMinutes,
   type GameRules,
-  isDefaultRules,
   RULE_OPTIONS,
   RULE_PRESETS,
   type RuleKey,
@@ -13,7 +14,7 @@ import {
   type RulePreset,
 } from '../data/rules.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
-import { mapChoice, pressed, rulesChoice, setRulesChoice } from './state.ts';
+import { mapChoice, pressed, rulesChoice, setMapChoice, setRulesChoice } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
 function setRule<K extends RuleKey>(k: K, v: GameRules[K]): void {
@@ -22,7 +23,7 @@ function setRule<K extends RuleKey>(k: K, v: GameRules[K]): void {
 
 function applyPreset(p: RulePreset): void {
   setRulesChoice({ ...p.rules });
-  if (p.trees) mapChoice.value = { ...mapChoice.value, trees: p.trees };
+  if (p.trees) setMapChoice({ ...mapChoice.value, trees: p.trees });
 }
 
 function activePresetKey(): string {
@@ -39,8 +40,10 @@ function RuleRow<K extends RuleKey>({ k, label, tip }: { k: K; label: string; ti
   const now = rulesChoice.value[k];
   const opts = RULE_OPTIONS[k] as unknown as readonly RuleOption<GameRules[K]>[];
   return (
-    <div class="rrow" {...tipHandlers(tipOf(label, undefined, () => [tip]))}>
-      <span class="rlbl">{label}</span>
+    <div class="rrow">
+      <span class="rlbl has-tip" {...tipHandlers(tipOf(label, undefined, () => [tip]))}>
+        {label}
+      </span>
       <div class="rseg">
         {opts.map((o) => (
           <button
@@ -62,13 +65,15 @@ function RuleRow<K extends RuleKey>({ k, label, tip }: { k: K; label: string; ti
 function ForestRow(): JSX.Element {
   const now = mapChoice.value.trees;
   return (
-    <div
-      class="rrow"
-      {...tipHandlers(
-        tipOf('森林树木密度', undefined, () => ['直接影响全图森林覆盖率与营地周边树林数量（同步更新地图预览）']),
-      )}
-    >
-      <span class="rlbl">树木密度</span>
+    <div class="rrow">
+      <span
+        class="rlbl has-tip"
+        {...tipHandlers(
+          tipOf('森林树木密度', undefined, () => ['直接影响全图森林覆盖率与营地周边树林数量（同步更新地图预览）']),
+        )}
+      >
+        树木密度
+      </span>
       <div class="rseg">
         {Object.entries(MAP_CHOICES.trees.options).map(([v, name]) => (
           <button
@@ -77,9 +82,7 @@ function ForestRow(): JSX.Element {
             key={v}
             data-rule={`trees:${v}`}
             aria-pressed={pressed(now === v)}
-            onClick={() => {
-              mapChoice.value = { ...mapChoice.value, trees: v as MapSpec['trees'] };
-            }}
+            onClick={() => setMapChoice({ ...mapChoice.value, trees: v as MapSpec['trees'] })}
           >
             {name}
           </button>
@@ -92,10 +95,12 @@ function ForestRow(): JSX.Element {
 function Card({
   icon,
   title,
+  summary,
   children,
 }: {
   icon: IconName;
   title: string;
+  summary: string;
   children: JSX.Element | JSX.Element[];
 }): JSX.Element {
   return (
@@ -103,6 +108,7 @@ function Card({
       <header class="rcard-head">
         <Icon name={icon} />
         <h3>{title}</h3>
+        <small class="rcard-sum num">{summary}</small>
       </header>
       <div class="rcard-body">{children}</div>
     </section>
@@ -131,9 +137,15 @@ export function PresetStrip({ compact = false }: { compact?: boolean }): JSX.Ele
   );
 }
 
+function terrSummary(r: GameRules): string {
+  const terr = r.terrMul === 0 ? '全图建造' : `基地领土 ${Math.round(BDEF.cc.terr * r.terrMul)} 格`;
+  const rub = RULE_OPTIONS.rubble.find((o) => o.v === r.rubble)?.label ?? '';
+  return `${terr} · ${rub}`;
+}
+
 export function RulesPane(): JSX.Element {
   const r = rulesChoice.value;
-  const custom = !isDefaultRules(r) || mapChoice.value.trees !== 'normal';
+  const count = customRuleCount(r, mapChoice.value.trees);
   return (
     <div class="rules-pane">
       <div class="rules-top">
@@ -144,52 +156,64 @@ export function RulesPane(): JSX.Element {
             type="button"
             class="bev reset-btn"
             id="b-rules-reset"
-            disabled={!custom}
+            disabled={count === 0}
             onClick={() => {
               setRulesChoice({ ...DEFAULT_RULES });
-              mapChoice.value = { ...mapChoice.value, trees: 'normal' };
+              setMapChoice({ ...mapChoice.value, trees: 'normal' });
             }}
           >
-            恢复默认
+            {count > 0 ? `恢复默认 (${count})` : '已为默认'}
           </button>
         </div>
       </div>
 
       <div class="rules-grid">
-        <Card icon="stat:rate" title="时长与波次">
-          <RuleRow k="waves" label="总波次数" tip="设置本局总尸潮波数，最后一波将触发全图总攻与尸王降临" />
+        <Card icon="stat:rate" title="时长与波次" summary={`首波 ${Math.round(r.firstWave / 60)}分 · ${r.waves} 波`}>
+          <RuleRow k="waves" label="总波次数" tip="设置本局总尸潮波数，最后一波触发全图总攻与尸王降临" />
           <RuleRow k="firstWave" label="开局备战" tip="第一波尸潮到来前的和平发育时长" />
           <RuleRow k="waveGap" label="波次间隔" tip="每两波尸潮之间的休整与建设时间" />
           <RuleRow k="nightLen" label="黑夜时长" tip="夜晚持续时长倍率（夜间僵尸更强、视野缩小）" />
         </Card>
 
-        <Card icon="wood" title="资源与森林">
+        <Card icon="wood" title="资源与森林" summary={`${r.startGold}金 / ${r.startWood}木 · ${r.incomeMul}×产出`}>
           <ForestRow />
-          <RuleRow k="woodPerTree" label="单树含木" tip="每棵树可开采的木材总量；选「无限」则森林永不枯竭" />
+          <RuleRow k="woodPerTree" label="单树含木" tip="每棵树可开采木材量；选「无限」则森林永不枯竭" />
           <RuleRow k="startGold" label="初始金币" tip="开局指挥中心自带的启动金币数量" />
           <RuleRow k="startWood" label="初始木材" tip="开局指挥中心自带的启动木材数量" />
           <RuleRow k="incomeMul" label="产出倍率" tip="民居税收、指挥中心与伐木场的每轮产出倍率" />
         </Card>
 
-        <Card icon="tower" title="建造与领土">
-          <RuleRow
-            k="terrMul"
-            label="领土扩充"
-            tip="各建筑提供的可建造领土半径倍率（基础范围已全面增强）；选「全图」可随时随地自由建造"
-          />
+        <Card icon="tower" title="建造与领土" summary={terrSummary(r)}>
+          <RuleRow k="terrMul" label="领土扩充" tip="各建筑提供的可建造领土半径倍率；选「全图」可随时随地自由建造" />
           <RuleRow
             k="rubble"
             label="倒塌废墟"
-            tip="建筑被摧毁后原地是否残留阻挡废墟：「原地重建」立即可在原址补建，「永久废墟」则永远占格"
+            tip="建筑摧毁后原地是否残留阻挡废墟：「原地重建」立即可补建，「永久废墟」永远占格"
           />
-          <RuleRow k="buildSpeed" label="建造速度" tip="建筑施工进度与兵营/祭坛训练速度倍率" />
+          <RuleRow k="buildSpeed" label="建造速度" tip="建筑施工进度与兵营 / 祭坛训练速度倍率" />
+          <RuleRow
+            k="fireSpread"
+            label="火势蔓延"
+            tip="森林野火与建筑引燃蔓延速度；选「关闭」后火焰不再烧毁森林或引燃周围木质建筑"
+          />
         </Card>
 
-        <Card icon="zombie" title="战斗与掉落">
+        <Card
+          icon="zombie"
+          title="战斗与掉落"
+          summary={`${r.startRangers}兵 · 营地${r.campMul}× · 经验${r.heroXpMul}×`}
+        >
+          <RuleRow k="startRangers" label="开局士兵" tip="开局指挥中心旁自带的游侠守军人数（2～8 名）" />
+          <RuleRow k="campMul" label="野怪营地" tip="全图野外精英营地数量倍率；刷装与探索党推荐 1.5×～2×" />
+          <RuleRow k="heroXpMul" label="英雄经验" tip="英雄击杀僵尸获取经验值的倍率，更快解锁高级技能与天赋" />
           <RuleRow k="zombieHp" label="僵尸血量" tip="全体僵尸与尸王的生命值倍率（叠加在难度与试炼之上）" />
           <RuleRow k="lootRate" label="装备掉率" tip="野怪营地、精英与尸潮掉落装备的概率与额外件数倍率" />
         </Card>
       </div>
+
+      <p class="rules-foot-note">
+        所有自定义规则自动保存至本机并随存档 / 回放记录；悬停左侧带虚线标签可查看每项规则的详细生效说明。
+      </p>
     </div>
   );
 }

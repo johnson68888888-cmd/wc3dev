@@ -1,6 +1,7 @@
 // Player preferences kept in localStorage across visits (view only: never saved with a game, hashed or replayed).
+import { DIFFICULTIES } from './data/game.ts';
 import { HINTS } from './data/hints.ts';
-import type { MapSpec } from './data/map.ts';
+import { LOBBY_DEFAULT_MAP, MAP_CHOICES, type MapField, type MapSpec } from './data/map.ts';
 import { PALETTE_MODES, type PaletteKey } from './data/palette.ts';
 import { QUALITY } from './data/quality.ts';
 import { DEFAULT_RULES, type GameRules, normalizeRules } from './data/rules.ts';
@@ -62,6 +63,10 @@ export interface Prefs {
   best: Readonly<Record<string, number>>;
   /** Last custom ARK-style match rules picked in the launcher (restored on next launch). */
   rules: GameRules;
+  /** Last launcher map configuration (restored on next launch). */
+  lobbyMap: MapSpec;
+  /** Last launcher difficulty multiplier (restored on next launch). */
+  lobbyDiff: number;
 }
 export const PREF_DEFAULTS: Readonly<Prefs> = {
   dmgText: true,
@@ -88,6 +93,8 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   hintsSeen: [],
   best: {},
   rules: { ...DEFAULT_RULES },
+  lobbyMap: { ...LOBBY_DEFAULT_MAP },
+  lobbyDiff: 1,
 };
 const KEY = 'bastion3d.prefs';
 
@@ -120,6 +127,21 @@ const isBest = (v: unknown): v is Record<string, number> =>
   Object.keys(v).length <= BEST_MAX &&
   Object.entries(v).every(([k, n]) => /^[\w.]{1,60}$/.test(k) && intIn(0, 100)(n));
 
+const MAP_FIELDS = Object.keys(MAP_CHOICES) as MapField[];
+const SEED_MAX = 2 ** 31 - 1;
+
+function normalizeLobbyMap(v: unknown): MapSpec {
+  const out: Record<string, unknown> = { ...LOBBY_DEFAULT_MAP };
+  if (typeof v !== 'object' || !v) return out as unknown as MapSpec;
+  const o = v as Record<string, unknown>;
+  if (typeof o.seed === 'number' && Number.isInteger(o.seed) && o.seed >= 0 && o.seed <= SEED_MAX) out.seed = o.seed;
+  for (const f of MAP_FIELDS) {
+    const pick = o[f];
+    if (typeof pick === 'string' && Object.hasOwn(MAP_CHOICES[f].options, pick)) out[f] = pick;
+  }
+  return out as unknown as MapSpec;
+}
+
 /** Validity check per pref: a stored value that fails it falls back to the default. */
 const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   dmgText: isBool,
@@ -145,15 +167,18 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   hintsSeen: isSeen,
   best: isBest,
   rules: (v): v is GameRules => typeof v === 'object' && v !== null,
+  lobbyMap: (v): v is MapSpec => typeof v === 'object' && v !== null,
+  lobbyDiff: (v): v is number => DIFFICULTIES.some((d) => d.v === v),
 };
 
 /** An untrusted object over the defaults: unknown keys and invalid values fall back to the defaults. */
 export function normalizePrefs(o: unknown): Prefs {
-  const p: Prefs = { ...PREF_DEFAULTS, rules: { ...DEFAULT_RULES } };
+  const p: Prefs = { ...PREF_DEFAULTS, rules: { ...DEFAULT_RULES }, lobbyMap: { ...LOBBY_DEFAULT_MAP } };
   if (typeof o !== 'object' || !o) return p;
   for (const k of Object.keys(p) as (keyof Prefs)[]) {
     const v = (o as Record<string, unknown>)[k];
     if (k === 'rules') p.rules = normalizeRules(v);
+    else if (k === 'lobbyMap') p.lobbyMap = normalizeLobbyMap(v);
     else if (VALID[k](v)) (p as unknown as Record<string, unknown>)[k] = v;
   }
   return p;

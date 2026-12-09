@@ -1,13 +1,15 @@
 // Customizable ARK-style world & match rules: wave count/duration, resources, tree yield, territory expansion,
 // rubble rebuild policy, build speed, zombie health and loot rate. Plain serializable values (saved, replayed, hashed).
 import { BLD_RULES } from './building-rules.ts';
-import { FIRST_WAVE, START, WAVE_GAP, WAVES } from './game.ts';
+import { FIRST_WAVE, START, START_RANGERS, WAVE_GAP, WAVES } from './game.ts';
 import { RUBBLE_LIFE } from './rubble.ts';
 
 /**
  * What happens to a destroyed building's footprint: immediate rebuild, short/normal rubble delay, or permanent ruin.
  */
 export type RubbleMode = 'off' | 'short' | 'normal' | 'permanent';
+/** Forest and building fire spread policy: off (no spread), low (slowed), or normal. */
+export type FireSpreadMode = 'off' | 'low' | 'normal';
 
 export interface GameRules {
   /** Total waves including the final boss assault (5..15). */
@@ -31,6 +33,14 @@ export interface GameRules {
   readonly rubble: RubbleMode;
   /** Multiplier on building construction and unit training speed. */
   readonly buildSpeed: number;
+  /** Forest and building fire spread intensity. */
+  readonly fireSpread: FireSpreadMode;
+  /** Starting ranger squad size around the command centre (2..8). */
+  readonly startRangers: number;
+  /** Multiplier on neutral camp count across the map. */
+  readonly campMul: number;
+  /** Multiplier on hero kill XP gain. */
+  readonly heroXpMul: number;
   /** Multiplier on all zombie max HP. */
   readonly zombieHp: number;
   /** Multiplier on gear drop chance. */
@@ -53,8 +63,19 @@ export const DEFAULT_RULES: Readonly<GameRules> = {
   terrMul: 1,
   rubble: 'normal',
   buildSpeed: 1,
+  fireSpread: 'normal',
+  startRangers: START_RANGERS,
+  campMul: 1,
+  heroXpMul: 1,
   zombieHp: 1,
   lootRate: 1,
+};
+
+/** Fire spread & building heat multiplier for each fireSpread policy. */
+export const FIRE_SPREAD_MUL: Readonly<Record<FireSpreadMode, number>> = {
+  off: 0,
+  low: 0.4,
+  normal: 1,
 };
 
 /** Rubble block duration in seconds for each rubble policy (0 = instant rebuild, Infinity = permanent). */
@@ -70,93 +91,35 @@ export interface RuleOption<V> {
   readonly label: string;
 }
 
+const opt = <V>(v: V, label: string): RuleOption<V> => ({ v, label });
+
 export const RULE_OPTIONS = {
-  waves: [
-    { v: 5, label: '5 波' },
-    { v: 7, label: '7 波' },
-    { v: 9, label: '9 波' },
-    { v: 12, label: '12 波' },
-    { v: 15, label: '15 波' },
-  ],
-  firstWave: [
-    { v: 120, label: '2 分' },
-    { v: 180, label: '3 分' },
-    { v: 240, label: '4 分' },
-    { v: 300, label: '5 分' },
-    { v: 480, label: '8 分' },
-  ],
-  waveGap: [
-    { v: 90, label: '1.5 分' },
-    { v: 150, label: '2.5 分' },
-    { v: 210, label: '3.5 分' },
-    { v: 300, label: '5 分' },
-  ],
-  nightLen: [
-    { v: 0.5, label: '0.5×' },
-    { v: 1, label: '1×' },
-    { v: 1.5, label: '1.5×' },
-    { v: 2, label: '2×' },
-  ],
-  woodPerTree: [
-    { v: 30, label: '30' },
-    { v: 60, label: '60' },
-    { v: 120, label: '120' },
-    { v: 240, label: '240' },
-    { v: 0, label: '无限' },
-  ],
-  startGold: [
-    { v: 150, label: '150' },
-    { v: 250, label: '250' },
-    { v: 500, label: '500' },
-    { v: 1000, label: '1000' },
-    { v: 2500, label: '2500' },
-  ],
-  startWood: [
-    { v: 100, label: '100' },
-    { v: 150, label: '150' },
-    { v: 300, label: '300' },
-    { v: 600, label: '600' },
-    { v: 1500, label: '1500' },
-  ],
-  incomeMul: [
-    { v: 0.75, label: '0.75×' },
-    { v: 1, label: '1×' },
-    { v: 1.5, label: '1.5×' },
-    { v: 2, label: '2×' },
-    { v: 3, label: '3×' },
-  ],
-  terrMul: [
-    { v: 0.75, label: '0.75×' },
-    { v: 1, label: '1×' },
-    { v: 1.5, label: '1.5×' },
-    { v: 2, label: '2×' },
-    { v: 0, label: '全图' },
-  ],
+  waves: [opt(5, '5 波'), opt(7, '7 波'), opt(9, '9 波'), opt(12, '12 波'), opt(15, '15 波')],
+  firstWave: [opt(120, '2 分'), opt(180, '3 分'), opt(240, '4 分'), opt(300, '5 分'), opt(480, '8 分')],
+  waveGap: [opt(90, '1.5 分'), opt(150, '2.5 分'), opt(210, '3.5 分'), opt(300, '5 分')],
+  nightLen: [opt(0.5, '0.5×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×')],
+  woodPerTree: [opt(30, '30'), opt(60, '60'), opt(120, '120'), opt(240, '240'), opt(0, '无限')],
+  startGold: [opt(150, '150'), opt(250, '250'), opt(500, '500'), opt(1000, '1000'), opt(2500, '2500')],
+  startWood: [opt(100, '100'), opt(150, '150'), opt(300, '300'), opt(600, '600'), opt(1500, '1500')],
+  incomeMul: [opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(3, '3×')],
+  terrMul: [opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(0, '全图')],
   rubble: [
-    { v: 'off' as RubbleMode, label: '原地重建' },
-    { v: 'short' as RubbleMode, label: '15 秒' },
-    { v: 'normal' as RubbleMode, label: '45 秒' },
-    { v: 'permanent' as RubbleMode, label: '永久废墟' },
+    opt<RubbleMode>('off', '原地重建'),
+    opt<RubbleMode>('short', '15 秒'),
+    opt<RubbleMode>('normal', '45 秒'),
+    opt<RubbleMode>('permanent', '永久废墟'),
   ],
-  buildSpeed: [
-    { v: 1, label: '1×' },
-    { v: 1.5, label: '1.5×' },
-    { v: 2, label: '2×' },
-    { v: 10, label: '极速' },
+  buildSpeed: [opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(10, '极速')],
+  fireSpread: [
+    opt<FireSpreadMode>('off', '关闭'),
+    opt<FireSpreadMode>('low', '减缓'),
+    opt<FireSpreadMode>('normal', '标准'),
   ],
-  zombieHp: [
-    { v: 0.5, label: '0.5×' },
-    { v: 0.75, label: '0.75×' },
-    { v: 1, label: '1×' },
-    { v: 1.5, label: '1.5×' },
-    { v: 2, label: '2×' },
-  ],
-  lootRate: [
-    { v: 1, label: '1×' },
-    { v: 1.5, label: '1.5×' },
-    { v: 2, label: '2×' },
-    { v: 3, label: '3×' },
-  ],
+  startRangers: [opt(2, '2 兵'), opt(4, '4 兵'), opt(6, '6 兵'), opt(8, '8 兵')],
+  campMul: [opt(0.5, '0.5×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×')],
+  heroXpMul: [opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(3, '3×')],
+  zombieHp: [opt(0.5, '0.5×'), opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×')],
+  lootRate: [opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(3, '3×')],
 } as const satisfies { [K in keyof GameRules]: readonly RuleOption<GameRules[K]>[] };
 
 export type RuleKey = keyof GameRules;
@@ -181,7 +144,7 @@ export const RULE_PRESETS: readonly RulePreset[] = [
   {
     key: 'builder',
     name: '种田基建',
-    desc: '5 分备战 · 茂密森林 · 2× 领土 · 倒塌原地重建',
+    desc: '5 分备战 · 2× 领土 · 禁火蔓延 · 原地重建 · 6 兵开局',
     trees: 'dense',
     rules: {
       ...DEFAULT_RULES,
@@ -194,12 +157,14 @@ export const RULE_PRESETS: readonly RulePreset[] = [
       terrMul: 2,
       rubble: 'off',
       buildSpeed: 1.5,
+      fireSpread: 'off',
+      startRangers: 6,
     },
   },
   {
     key: 'arcade',
     name: '爽快割草',
-    desc: '高资源 · 全图建造 · 极速建造 · 2× 装备掉率',
+    desc: '全图建造 · 8 兵 · 2× 营地/经验/掉率 · 无限木材',
     trees: 'lush',
     rules: {
       ...DEFAULT_RULES,
@@ -211,6 +176,10 @@ export const RULE_PRESETS: readonly RulePreset[] = [
       terrMul: 0,
       rubble: 'off',
       buildSpeed: 2,
+      fireSpread: 'low',
+      startRangers: 8,
+      campMul: 2,
+      heroXpMul: 2,
       zombieHp: 0.75,
       lootRate: 2,
     },
@@ -218,7 +187,7 @@ export const RULE_PRESETS: readonly RulePreset[] = [
   {
     key: 'hardcore',
     name: '极限求生',
-    desc: '12 波高压 · 稀疏林地 · 永久废墟不可原地重建',
+    desc: '12 波高压 · 2 兵开局 · 稀疏林地 · 永久废墟不可重建',
     trees: 'sparse',
     rules: {
       ...DEFAULT_RULES,
@@ -230,6 +199,8 @@ export const RULE_PRESETS: readonly RulePreset[] = [
       startWood: 100,
       incomeMul: 0.75,
       rubble: 'permanent',
+      startRangers: 2,
+      campMul: 1.5,
       zombieHp: 1.5,
     },
   },
@@ -249,6 +220,11 @@ export function normalizeRules(o: unknown): GameRules {
 /** True when every field of `r` equals `DEFAULT_RULES`. */
 export const isDefaultRules = (r: GameRules): boolean =>
   (Object.keys(DEFAULT_RULES) as RuleKey[]).every((k) => r[k] === DEFAULT_RULES[k]);
+
+/** Number of customized rule fields (including non-standard forest density when passed). */
+export const customRuleCount = (r: GameRules, trees = 'normal'): number =>
+  (Object.keys(DEFAULT_RULES) as RuleKey[]).reduce((n, k) => n + (r[k] === DEFAULT_RULES[k] ? 0 : 1), 0) +
+  (trees === 'normal' ? 0 : 1);
 
 /** Estimated total match length in minutes (prep + waves + final fight margin). */
 export const estMatchMinutes = (r: GameRules): number =>

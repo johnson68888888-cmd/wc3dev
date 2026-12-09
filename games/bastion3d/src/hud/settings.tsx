@@ -5,10 +5,10 @@ import { toggleFullscreen } from '../capture.ts';
 import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
 import { CAM_SPEEDS, GFX, HP_BARS, MOUSE_SENS, UI_SCALES, VOLUMES, WEATHER_DENSITY } from '../data/settings.ts';
+import { applyGfxLive } from '../engine-bridge.ts';
 import { hintsReset } from '../hints.ts';
 import { pal } from '../palette.ts';
 import { PREFS, type Prefs, setPref } from '../prefs.ts';
-import { setGfx } from '../render.ts';
 import { Snd } from '../sound.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { BackupButtons } from './settings-backup.tsx';
@@ -126,14 +126,14 @@ export function applyPalette(): void {
 function applyImported(): void {
   applyUiScale();
   applyPalette();
-  setGfx(PREFS.gfx);
+  applyGfxLive(PREFS.gfx);
   for (const v of VOLUMES) Snd.setVolume(v.bus, PREFS[v.pref]);
   refresh();
 }
 
 const setGfxPref = (v: Prefs['gfx']): void => {
   setPref('gfx', v);
-  setGfx(v);
+  applyGfxLive(v);
 };
 const setPalettePref = (v: Prefs['palette']): void => {
   setPref('palette', v);

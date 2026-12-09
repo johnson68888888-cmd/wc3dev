@@ -140,25 +140,92 @@
 }
 .guide-pane {
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
-.guide-cards {
+.guide-pillars {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.guide-pillar {
+  cursor: help;
+  padding: 8px 11px;
+  gap: 5px;
+  & .lcard-head {
+    padding-bottom: 4px;
+  }
   & p {
     margin: 0;
-    font-size: 12.5px;
-    line-height: 1.6;
+    font-size: 12px;
+    line-height: 1.45;
     color: var(--bone-dim);
   }
+  &:hover {
+    border-color: rgb(from var(--gold) r g b / 0.5);
+  }
 }
-.guide-keys .keys {
+.guide-keys-grid {
   display: grid;
-  gap: 6px;
-  font-size: 12.5px;
-  line-height: 1.7;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.guide-kcard {
+  padding: 8px 11px;
+  gap: 5px;
+  & .lcard-head {
+    padding-bottom: 4px;
+  }
+}
+.gk-rows {
+  display: grid;
+  gap: 4px;
+}
+.gk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 7px;
+  border: 1px solid rgb(from var(--trim) r g b / 0.16);
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.25);
+  &.has-tip {
+    cursor: help;
+    &:hover {
+      border-color: rgb(from var(--gold) r g b / 0.5);
+      background: rgb(from var(--trim) r g b / 0.08);
+    }
+  }
+}
+.gk-caps {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  flex: none;
+  & kbd {
+    padding: 1px 5px;
+    border: 1px solid rgb(from var(--trim) r g b / 0.45);
+    border-radius: 3px;
+    background: rgb(0 0 0 / 0.55);
+    font: 11px / 1.35 var(--f-mono);
+    color: var(--gold);
+  }
+}
+.gk-lbl {
+  font-size: 11.5px;
   color: var(--bone);
+  text-align: right;
+}
+.guide-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 2px;
+}
+.guide-note {
+  font-size: 11.5px;
+  color: var(--bone-dim);
 }
 .legacy-end .store {
   display: flex;
@@ -176,8 +243,13 @@
 }
 @media (max-width: 900px) {
   .archive-pane,
-  .guide-cards {
+  .guide-pillars,
+  .guide-keys-grid {
     grid-template-columns: 1fr;
+  }
+  .guide-foot {
+    flex-direction: column;
+    align-items: flex-start;
   }
   .tree .nodes {
     grid-template-columns: repeat(2, minmax(0, 1fr));

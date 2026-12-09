@@ -5,6 +5,7 @@ import { crossed } from '@wc3dev/core';
 import { FIRE } from './data/fire.ts';
 import { FIRE_NOISE } from './data/fire-noise.ts';
 import { LEGEND } from './data/legend.ts';
+import { FIRE_SPREAD_MUL } from './data/rules.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
 import { E, EV } from './events.ts';
 import { emberTarget, prepareEmbers } from './fire-embers.ts';
@@ -107,6 +108,7 @@ function setWind(): void {
 
 /** Burning cell c tries each standing, not yet burning tree among its 8 neighbours; returns the new lit count. */
 function spreadFrom(c: number, odds: number, ticks: number, n: number): number {
+  if (odds <= 0) return n;
   const x = c % N;
   const z = (c - x) / N;
   let lit1 = n;
@@ -190,7 +192,7 @@ function fireTick(): void {
   setWind();
   prepareEmbers();
   const W = WEATHER_SIM[G.map.weather];
-  const odds = FIRE.spread * FIRE.tick * W.fireSpread;
+  const odds = FIRE.spread * FIRE.tick * W.fireSpread * FIRE_SPREAD_MUL[G.rules.fireSpread];
   const ticks = burnTicks();
   scanBurning(odds, ticks);
   for (let i = 0; i < scanLit; i++) fresh[lit[i]] = 0;

@@ -54,8 +54,9 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // 40: wetness (g.wet); 41: soldier fatigue (tired / tiredAt); 42: projectile rock flag (P.rock); 43: snow depth G.snow;
 // 44: tree regrow queue (regrow), the regrow rng stream; 45: hero 6-slot passive backpack (12 slots total);
 // 46: removed smoke clouds and stealth shade zombies;
-// 47: larger map sizes, dynamic camp spawn, forest density and customizable G.rules
-export const SAVE_VERSION = 47;
+// 47: larger map sizes, dynamic camp spawn, forest density and customizable G.rules;
+// 48: fireSpread, startRangers, campMul and heroXpMul in G.rules
+export const SAVE_VERSION = 48;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

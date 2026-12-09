@@ -3,7 +3,6 @@ import type { JSX } from 'preact';
 import { VOLUME_STEP, VOLUMES } from '../data/settings.ts';
 import { PREFS, setPref } from '../prefs.ts';
 import { Snd } from '../sound.ts';
-import { toggleSound } from './actions.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { pressed, refresh } from './state.ts';
 
@@ -53,7 +52,7 @@ export function SoundTab(): JSX.Element {
             class="bev"
             aria-pressed={pressed(Snd.on)}
             onClick={() => {
-              toggleSound();
+              Snd.toggle();
               refresh();
             }}
           >

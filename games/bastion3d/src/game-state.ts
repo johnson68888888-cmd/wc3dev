@@ -181,7 +181,7 @@ export const heroKindDef = (): HeroKindDef => HEROES[G.hero.kind];
 export function heroXp(x: number, z: number, hp: number): void {
   const h = G.hero;
   if (h.slot < 0 || h.level >= HERO.maxLevel || hypot(x - h.x, z - h.z) > HERO.xpRange) return;
-  h.xp += Math.round(hp * HERO.xpPerHp);
+  h.xp += Math.round(hp * HERO.xpPerHp * G.rules.heroXpMul);
 }
 
 /** Trial rule k holds in this game (data/trials.ts). */

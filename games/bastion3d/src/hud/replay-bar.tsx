@@ -1,11 +1,9 @@
-// Replay controls while a replay plays (play / pause, speeds, seek slider, time, desync warning, quit) and the start
-// menu's 载入回放 button.
-import { signal } from '@preact/signals';
+// Replay controls while a replay plays (play / pause, speeds, seek slider, time, desync warning, quit).
 import { interceptKeys } from '@wc3dev/input';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { REPLAY } from '../data/view.ts';
-import { playReplay, quitReplay, replaySeek, replaySpeed } from '../session.ts';
+import { quitReplay, replaySeek, replaySpeed } from '../session.ts';
 import { SIM_HZ } from '../sim.ts';
 import { mmss } from './format.ts';
 import { replayKey } from './replay-keys.ts';
@@ -76,26 +74,5 @@ export function ReplayBar(): JSX.Element | null {
         退出回放
       </button>
     </div>
-  );
-}
-
-const loadErr = signal('');
-async function open(e: Event): Promise<void> {
-  const input = e.currentTarget as HTMLInputElement;
-  const f = input.files?.[0];
-  input.value = '';
-  if (f) loadErr.value = await playReplay(await f.text());
-}
-
-/** 载入回放: a replay file from disk plays read-only; a file that can't play says why. */
-export function ReplayLoad(): JSX.Element {
-  return (
-    <>
-      <label class="bev replay-load" id="b-replay">
-        载入回放
-        <input type="file" accept=".json,application/json" hidden onChange={open} />
-      </label>
-      {loadErr.value ? <div class="replay-err">{loadErr.value}</div> : null}
-    </>
   );
 }

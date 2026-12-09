@@ -164,6 +164,10 @@ function metaHash(h: Hasher): void {
       .num(r.terrMul)
       .str(r.rubble)
       .num(r.buildSpeed)
+      .str(r.fireSpread)
+      .num(r.startRangers)
+      .num(r.campMul)
+      .num(r.heroXpMul)
       .num(r.zombieHp)
       .num(r.lootRate);
   }

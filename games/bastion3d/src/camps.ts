@@ -23,8 +23,9 @@ export function placeCamps(): void {
   const r = rng(MAP.seed * 7 + 3);
   const r1 = HALF - CAMPS.edge;
   const cand = freeCellsInRing(CAMPS.near, r1);
-  const want = campCount(HALF);
-  for (let k = 0; k < CAMPS.tries && G.camps.length < want; k++) {
+  const want = Math.max(0, Math.round(campCount(HALF) * G.rules.campMul));
+  const tries = Math.round(CAMPS.tries * Math.max(1, G.rules.campMul));
+  for (let k = 0; k < tries && G.camps.length < want; k++) {
     const c = cand[Math.floor(r() * cand.length)];
     if (c === undefined) break;
     const x = cellX(c);
