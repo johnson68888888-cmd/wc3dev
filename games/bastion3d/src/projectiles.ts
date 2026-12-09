@@ -5,6 +5,7 @@ import { FLIGHT } from './data/game.ts';
 import { WIND_PROJ } from './data/proj-wind.ts';
 import { ZOMBIE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
+import { soldierArea } from './friendly-splash.ts';
 import { G } from './game-state.ts';
 import { CELL, cellIdx, gBlock } from './grid.ts';
 import { groundY } from './heights.ts';
@@ -194,6 +195,13 @@ function blockedInFlight(i: number): boolean {
   return false;
 }
 
+/** Projectile i's splash at (x, z): zombies in radius take it; a building's stone also hurts soldiers there. */
+function explode(i: number, x: number, z: number, splash: number): void {
+  const atk = ATTACK_TYPES[P.atk[i]] as AtkType;
+  zDamageArea(x, z, splash, P.dmg[i], atk);
+  if (P.rock[i] === 1 && P.own[i] < 0) soldierArea(x, z, splash, P.dmg[i], atk);
+}
+
 /** Moves every projectile; arrivals deal damage and are removed (swap with the last, order is still seeded). A
  *  projectile that crosses a blocking cell ends there: a splash shot explodes, any other is gone. */
 export function stepProjs(dt: number): void {
@@ -206,7 +214,7 @@ export function stepProjs(dt: number): void {
     const splash = P.splash[i];
     setSrc(P.own[i] >= 0 ? SRC.soldier : splash > 0 ? SRC.siege : SRC.tower);
     if (splash > 0) {
-      zDamageArea(x, z, splash, P.dmg[i], ATTACK_TYPES[P.atk[i]] as AtkType);
+      explode(i, x, z, splash);
       EV.emit(E.splash, x, 0, z, splash);
       noiseAt(x, z, ZOMBIE.noiseImpact);
     } else if (!stopped && target(i) >= 0 && !zDodges(P.zi[i])) land(i);
