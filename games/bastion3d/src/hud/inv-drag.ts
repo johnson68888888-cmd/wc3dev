@@ -131,6 +131,10 @@ export function slotDown(e: PointerEvent, i: number, h: DragHandlers): void {
   if (e.button !== 0 || e.shiftKey || e.ctrlKey) return;
   stop();
   const src = e.currentTarget as HTMLElement;
-  src.setPointerCapture(e.pointerId);
+  try {
+    src.setPointerCapture(e.pointerId);
+  } catch {
+    return; // pointer already inactive or slot re-rendered: no capture, no drag
+  }
   drag = { cancelled: false, h, from: i, x: e.clientX, y: e.clientY, ghost: null, src };
 }
