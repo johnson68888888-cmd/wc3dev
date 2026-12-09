@@ -1,32 +1,43 @@
-// Playwright: the 设置 popover: rebinding a key (swap, card label, the new key orders, kept after a reload), graphics
-// presets, health bars, volumes, choices shown as selected at once, HUD scale and camera speed, mouse lock with the
-// drawn cursor.
+// Playwright: unified 菜单 → 设置 sheet: rebinding a key (swap, card label, the new key orders, kept after a reload),
+// graphics presets, health bars, volumes, choices shown as selected at once, HUD scale and camera speed, mouse lock
+// with the drawn cursor.
 import { expect, type Page, test } from '@playwright/test';
 import { ev, open, soldierPoints } from './view.ts';
 
 const tab = async (page: Page, name: string): Promise<void> => {
-  if (!(await page.locator('#prefs').evaluate((e) => e.matches(':popover-open')))) await page.click('#prefs-btn');
-  await page.click(`#prefs [data-tab="${name}"]`);
+  if (!(await page.locator('#game-menu[open] .prefs').isVisible())) {
+    if (!(await page.locator('#game-menu[open]').isVisible())) await page.click('#top [data-act="menu"]');
+    await page.click('#game-menu [data-act="settings"]');
+  }
+  await page.click(`#game-menu [data-tab="${name}"]`);
+};
+const closeMenu = async (page: Page): Promise<void> => {
+  if (await page.locator('#game-menu [data-act="back"]').isVisible()) {
+    await page.click('#game-menu [data-act="back"]');
+  }
+  if (await page.locator('#game-menu [data-act="resume"]').isVisible()) {
+    await page.click('#game-menu [data-act="resume"]');
+  }
 };
 /** The choice row's pressed button text (one per row), so a pick shows as selected at once. */
 const picked = (page: Page): Promise<string[]> =>
-  page.locator('#prefs .pick [aria-pressed="true"]').evaluateAll((b) => b.map((e) => e.textContent ?? ''));
+  page.locator('#game-menu .pick [aria-pressed="true"]').evaluateAll((b) => b.map((e) => e.textContent ?? ''));
 const stored = async (page: Page): Promise<Record<string, unknown>> =>
   JSON.parse((await ev<string>(page, "localStorage.getItem('bastion3d.prefs')")) ?? '{}');
 
 test('keys: rebinding swaps, relabels the card and orders with the new key; kept after a reload', async ({ page }) => {
   const errors = await open(page, (s) => page.click(s));
   await tab(page, 'keys');
-  await page.click('#prefs [data-key="move.0"]');
-  await expect(page.locator('#prefs [data-key="move.0"]')).toHaveText('按下新按键…');
+  await page.click('#game-menu [data-key="move.0"]');
+  await expect(page.locator('#game-menu [data-key="move.0"]')).toHaveText('按下新按键…');
   await page.keyboard.press('KeyA');
-  await expect(page.locator('#prefs [data-key="move.0"]')).toHaveText('A');
-  await expect(page.locator('#prefs [data-key="attack.0"]')).toHaveText('M');
-  await page.click('#prefs [data-key="stop.0"]');
+  await expect(page.locator('#game-menu [data-key="move.0"]')).toHaveText('A');
+  await expect(page.locator('#game-menu [data-key="attack.0"]')).toHaveText('M');
+  await page.click('#game-menu [data-key="stop.0"]');
   await page.keyboard.press('Digit1');
-  await expect(page.locator('#prefs .note')).toContainText('不能使用');
+  await expect(page.locator('#game-menu .note')).toContainText('不能使用');
   expect(await stored(page)).toMatchObject({ keys: { 'move.0': 'KeyA', 'attack.0': 'KeyM' } });
-  await page.click('#prefs-btn');
+  await closeMenu(page);
 
   await page.mouse.dblclick(...(await soldierPoints(page))[0]);
   await expect(page.locator('#card [data-order="move"]')).toContainText('A');
@@ -40,9 +51,9 @@ test('keys: rebinding swaps, relabels the card and orders with the new key; kept
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
   await page.click('#b-start');
   await tab(page, 'keys');
-  await expect(page.locator('#prefs [data-key="move.0"]')).toHaveText('A');
-  await page.click('#prefs .keys ~ button');
-  await expect(page.locator('#prefs [data-key="move.0"]')).toHaveText('M');
+  await expect(page.locator('#game-menu [data-key="move.0"]')).toHaveText('A');
+  await page.click('#game-menu .keys ~ button');
+  await expect(page.locator('#game-menu [data-key="move.0"]')).toHaveText('M');
   expect(await stored(page)).toMatchObject({ keys: {} });
   expect(errors).toEqual([]);
 });
@@ -51,12 +62,12 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
   const errors = await open(page, (s) => page.click(s));
   const level = (): Promise<number[]> => ev(page, '[__dbg.scale.quality.level, __dbg.scale.quality.count]');
   await tab(page, 'gfx');
-  await expect.poll(() => picked(page)).toEqual(['自动']);
-  await page.click('#prefs [data-pref="gfx:low"]');
-  await expect.poll(() => picked(page)).toEqual(['低']);
+  await expect.poll(() => picked(page)).toEqual(['自动', '多', '受伤才显示', '关闭', '全部']);
+  await page.click('#game-menu [data-pref="gfx:low"]');
+  await expect.poll(() => picked(page)).toEqual(['低', '多', '受伤才显示', '关闭', '全部']);
   const [low, n] = await level();
   expect(low).toBe(n - 1);
-  await page.click('#prefs [data-pref="gfx:ultra"]');
+  await page.click('#game-menu [data-pref="gfx:ultra"]');
   expect((await level())[0]).toBe(0);
 
   const bars = (): Promise<number> =>
@@ -64,19 +75,18 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
       page,
       '__dbg.scene.children.find((m) => m.renderOrder === 10 && m.geometry.attributes.aFill).geometry.instanceCount',
     );
-  await tab(page, 'ui');
-  await expect(page.locator('#prefs [data-tab="ui"]')).toHaveAttribute('aria-selected', 'true');
-  await page.click('#prefs [data-pref="hpBars:always"]');
-  await page.click('#prefs [data-pref="lootMin:2"]');
-  await expect.poll(() => picked(page)).toEqual(['100%', '1×', '总是显示', '蓝+']);
+  await page.click('#game-menu [data-pref="hpBars:always"]');
+  await page.click('#game-menu [data-pref="lootMin:2"]');
+  await expect.poll(() => picked(page)).toEqual(['极致', '多', '总是显示', '关闭', '蓝+']);
   await ev(page, '__dbg.setSpeed(1)');
   await expect.poll(bars).toBeGreaterThan(0);
-  await page.click('#prefs [data-pref="hpBars:hero"]');
+  await page.click('#game-menu [data-pref="hpBars:hero"]');
   await expect.poll(bars).toBe(0);
 
   await tab(page, 'sound');
-  await page.locator('#prefs [data-pref="volFx"]').fill('0.3');
-  await expect(page.locator('#prefs .vol b').nth(1)).toHaveText('30');
+  await expect(page.locator('#game-menu [data-tab="sound"]')).toHaveAttribute('aria-selected', 'true');
+  await page.locator('#game-menu [data-pref="volFx"]').fill('0.3');
+  await expect(page.locator('#game-menu .vol b').nth(1)).toHaveText('30');
   expect(await stored(page)).toMatchObject({ gfx: 'ultra', hpBars: 'hero', volFx: 0.3 });
   expect(errors).toEqual([]);
 });
@@ -95,29 +105,29 @@ test('HUD scale zooms the HUD at once; camera speed scales the wheel zoom step',
   expect(await zoom()).toBe('1');
   const r1 = await notch();
   await tab(page, 'ui');
-  await page.click('#prefs [data-pref="uiScale:1.25"]');
+  await page.click('#game-menu [data-pref="uiScale:1.25"]');
   expect(await zoom()).toBe('1.25');
-  await page.click('#prefs [data-pref="camSpeed:2"]');
-  await expect.poll(() => picked(page)).toEqual(['125%', '2×', '受伤才显示', '全部']);
-  await page.click('#prefs-btn');
+  await page.click('#game-menu [data-pref="camSpeed:2"]');
+  await expect.poll(() => picked(page)).toEqual(['125%', '2×']);
+  await closeMenu(page);
   expect(await notch()).toBeCloseTo(r1 ** 2, 3);
   expect(await stored(page)).toMatchObject({ uiScale: 1.25, camSpeed: 2 });
   expect(errors).toEqual([]);
 });
 
-test('mouse lock: a battlefield press locks the pointer and shows the drawn cursor; a popover unlocks', async ({
+test('mouse lock: a battlefield press locks the pointer and shows the drawn cursor; opening the menu unlocks', async ({
   page,
 }) => {
   const errors = await open(page, (s) => page.click(s));
   const state = (): Promise<[string, boolean]> =>
     ev(page, "[String(document.pointerLockElement?.id), document.getElementById('vcursor').hidden]");
   await tab(page, 'ui');
-  await page.locator('#prefs [data-pref="lockMouse"]').check(); // scripted browsers start with it off
-  await page.click('#prefs-btn');
+  await page.locator('#game-menu [data-pref="lockMouse"]').check(); // scripted browsers start with it off
+  await closeMenu(page);
   await page.mouse.click(640, 300);
   await expect.poll(state).toEqual(['c', false]);
   await expect(page.locator('#vcursor')).toHaveAttribute('style', /translate\(640px, 300px\)/);
-  await ev(page, "document.getElementById('prefs').showPopover()");
+  await page.click('#top [data-act="menu"]');
   await expect.poll(state).toEqual(['undefined', true]);
   expect(await stored(page)).toMatchObject({ lockMouse: true });
   expect(errors).toEqual([]);

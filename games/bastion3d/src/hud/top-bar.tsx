@@ -18,7 +18,6 @@ import { hotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { breakdown, earnedLines, IncomeLog, incomeLines } from './income.ts';
 import { MsgLogButton } from './msg-log.tsx';
-import { Settings } from './settings.tsx';
 import { pressed, SESSION, tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 import { waveTipLines } from './wave-tip.ts';
@@ -177,7 +176,6 @@ function Controls(): JSX.Element {
         声音：{Snd.on ? '开' : '关'}
       </button>
       <MsgLogButton />
-      <Settings />
       <button
         type="button"
         class="tbtn bev"

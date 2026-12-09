@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 // Idle HUD ticks re-render nothing; a gold change re-renders the top bar within one tick; the settings pane exists
-// only while its popover is open.
+// only while the game menu's settings page is open.
 import { options, type VNode } from 'preact';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { HUD } from '../data/view.ts';
 import { G } from '../game-state.ts';
 import { hudUpdate, mountHud } from './hud.tsx';
+import { gameMenu } from './state.ts';
 
 vi.mock('../minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {}, minimapDirty: () => {} }));
 vi.mock('./map-preview.ts', () => ({ previewMap: () => {} }));
@@ -83,28 +84,25 @@ test('a gold change re-renders the top bar within one tick', async () => {
   expect(document.querySelector('#c-gold b')?.textContent).toBe(String(Math.floor(G.gold)));
 });
 
-test('the settings pane renders only while the popover is open and stops following the tick when closed', async () => {
-  const prefs = document.querySelector('#prefs') as HTMLElement;
-  const toggle = (newState: 'open' | 'closed'): void => {
-    prefs.dispatchEvent(Object.assign(new Event('toggle'), { newState }));
-  };
+test('the settings pane renders only while the settings page is open', async () => {
+  const menu = document.querySelector('#game-menu') as HTMLElement;
   reset();
   G.gold += 1;
   await ticks(3);
   expect(renders.SettingsPane ?? 0).toBe(0);
-  expect(prefs.querySelector('.pane')).toBeNull();
+  expect(menu.querySelector('.pane')).toBeNull();
 
-  toggle('open');
+  gameMenu.value = 'settings';
   await settle();
-  expect(prefs.querySelector('.pane')).not.toBeNull();
+  expect(menu.querySelector('.pane')).not.toBeNull();
   reset();
   G.gold += 1;
   await ticks(1);
   expect(renders.SettingsPane).toBeGreaterThanOrEqual(1);
 
-  toggle('closed');
+  gameMenu.value = '';
   await settle();
-  expect(prefs.querySelector('.pane')).toBeNull();
+  expect(menu.querySelector('.pane')).toBeNull();
   reset();
   G.gold += 1;
   await ticks(3);

@@ -1,18 +1,59 @@
-/* Game menu wide sheets, 2-column main menu grid, save slots, help columns and rule cards (no desktop scroll). */
+/* Unified game menu: compact main pause sheet and adaptive fixed-size settings/slots sheet (no height jumping). */
 #game-menu {
   & .sheet {
-    width: min(600px, 100%);
+    width: min(440px, calc(100vw - 32px));
     max-height: calc(100vh - 32px);
-    padding: 22px 24px 18px;
+    padding: 24px 26px 22px;
   }
-  & .sheet.wide-sheet {
-    width: min(1220px, calc(100vw - 32px));
-    & h1 {
-      font-size: clamp(32px, 5vw, 44px);
+  & .sheet.fixed-sheet {
+    box-sizing: border-box;
+    width: min(960px, calc(100vw - 40px));
+    height: min(640px, calc(100vh - 44px));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 22px 14px;
+    overflow: hidden;
+  }
+  & .sheet-head {
+    flex: none;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--trim-dim);
+    text-align: left;
+    & h2 {
+      margin: 0;
+      font-family: var(--f-display);
+      font-weight: 400;
+      font-size: 32px;
+      line-height: 1;
+      color: var(--trim);
     }
-    & .tag {
-      margin: 4px 0 12px;
-      padding-bottom: 8px;
+    & .sheet-sub {
+      font-size: 12px;
+      color: var(--bone-dim);
+      letter-spacing: 0.1em;
+    }
+  }
+  & .sheet-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  & .sheet-foot {
+    flex: none;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--trim-dim);
+    & button {
+      min-width: 112px;
+      padding: 8px 20px;
+      font-size: 14px;
     }
   }
   & .menu-grid {
@@ -24,27 +65,27 @@
       padding: 10px 12px;
       font-size: 14px;
     }
-    & .full {
-      grid-column: 1 / -1;
-    }
   }
   & .slots {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-    gap: 8px 12px;
-    margin-bottom: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 10px 12px;
     text-align: left;
   }
   & .slot {
     display: flex;
     gap: 6px;
     align-items: center;
-    padding: 8px 10px;
+    padding: 10px 12px;
     border: 1px solid rgb(from var(--trim) r g b / 0.25);
-    border-radius: 5px;
-    background: rgb(0 0 0 / 0.25);
+    border-radius: 6px;
+    background: rgb(0 0 0 / 0.28);
+    &[data-slot="0"] {
+      grid-column: 1 / -1;
+      border-color: rgb(from var(--gold) r g b / 0.45);
+    }
     & button {
-      padding: 5px 10px;
+      padding: 5px 11px;
       font-size: 13px;
     }
   }
@@ -59,67 +100,15 @@
       font-size: 13.5px;
     }
   }
-  & .help-cols {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-    gap: 14px;
-    margin-bottom: 12px;
-    text-align: left;
-    & section {
-      padding: 10px 14px;
-      border: 1px solid rgb(from var(--trim) r g b / 0.22);
-      border-radius: 6px;
-      background: rgb(0 0 0 / 0.24);
-    }
-    & h2 {
-      margin: 0 0 8px;
-      font-size: 15px;
-      color: var(--trim);
-    }
-    & ul {
-      margin: 0;
-      padding-left: 16px;
-      font-size: 13px;
-      line-height: 1.65;
-      color: var(--bone);
-    }
-  }
-  & .rules-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
-    gap: 7px 10px;
-    margin-bottom: 10px;
-    text-align: left;
-  }
-  & .rule-card {
-    padding: 6px 10px;
-    border: 1px solid rgb(from var(--trim) r g b / 0.22);
-    border-radius: 5px;
-    background: rgb(0 0 0 / 0.26);
-    font-size: 12px;
-    line-height: 1.45;
-    color: var(--bone);
-    & b {
-      margin-right: 6px;
-      color: var(--gold);
-      font-weight: 600;
-    }
-  }
-  & .menu-foot {
-    display: flex;
-    gap: 10px;
-    & button {
-      flex: 1;
-      padding: 9px 12px;
-    }
-  }
 }
 @media (max-width: 600px) {
   #game-menu {
+    & .sheet.fixed-sheet {
+      height: calc(100vh - 24px);
+      padding: 14px 14px 12px;
+    }
     & .menu-grid,
-    & .slots,
-    & .help-cols,
-    & .rules-grid {
+    & .slots {
       grid-template-columns: 1fr;
     }
   }

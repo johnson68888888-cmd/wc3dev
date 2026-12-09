@@ -75,48 +75,66 @@ export const VOLUME_STEP = 0.05;
 type Action = keyof typeof BINDING_DEFAULTS;
 /** Every hero kind's skill on hotkey slot n, as '穿刺箭 / 震地'. */
 const slotNames = (n: number): string => HERO_KINDS.map((k) => SKILL[HEROES[k].skills[n]].name).join(' / ');
-/** Keys the player can rebind: the nth key of an action. Every other key in the action map (digits, Esc, Shift,
- *  Ctrl+digits, Backspace) is fixed, and modifier / system keys can never be bound. */
+export type KeyGroup = 'unit' | 'hero' | 'build' | 'sys';
+export const KEY_GROUPS: readonly { key: KeyGroup; name: string }[] = [
+  { key: 'unit', name: '单位与战斗' },
+  { key: 'hero', name: '英雄技能与物品' },
+  { key: 'build', name: '建筑与生产' },
+  { key: 'sys', name: '镜头与系统' },
+];
+/** Keys the player can rebind: the nth key of an action, grouped for structured settings layout. Every other key in
+ *  the action map (digits, Esc, Shift, Ctrl+digits, Backspace) is fixed, and modifier / system keys are never bound. */
 export const KEY_SLOTS: readonly KeySlot[] = [
-  { action: 'move', n: 0, name: '移动' },
-  { action: 'attack', n: 0, name: '攻击' },
-  { action: 'stop', n: 0, name: '停止' },
-  { action: 'hold', n: 0, name: '保持' },
-  { action: 'patrol', n: 0, name: '巡逻' },
-  { action: 'buildMenu', n: 0, name: '建造菜单' },
-  { action: 'train', n: 0, name: '训练兵种 1' },
-  { action: 'train', n: 1, name: '训练兵种 2' },
-  { action: 'train', n: 2, name: '训练兵种 3' },
-  { action: 'train', n: 3, name: '训练兵种 4' },
-  { action: 'repair', n: 0, name: '修理' },
-  { action: 'upgrade', n: 0, name: '升级' },
-  { action: 'demolish', n: 0, name: '拆除' },
-  ...BINDING_DEFAULTS.skill.map((_, n) => ({ action: 'skill' as const, n, name: slotNames(n) })),
-  { action: 'learnMenu', n: 0, name: '学习技能 / 天赋' },
-  ...BINDING_DEFAULTS.item.map((_, n) => ({ action: 'item' as const, n, name: `物品栏 ${n + 1}` })),
-  { action: 'camUp', n: 0, name: '镜头上移' },
-  { action: 'camDown', n: 0, name: '镜头下移' },
-  { action: 'camLeft', n: 0, name: '镜头左移' },
-  { action: 'camRight', n: 0, name: '镜头右移' },
-  { action: 'camRotLeft', n: 0, name: '镜头左转' },
-  { action: 'camRotRight', n: 0, name: '镜头右转' },
-  { action: 'home', n: 0, name: '警报 / 回指挥中心' },
-  { action: 'focusSelection', n: 0, name: '镜头对准选中' },
-  { action: 'selectHero', n: 0, name: '选中英雄' },
-  { action: 'selectArmy', n: 0, name: '选中全部士兵' },
-  { action: 'selectIdle', n: 0, name: '下一个闲置士兵' },
-  { action: 'subgroup', n: 0, name: '切换子组' },
-  { action: 'callWave', n: 0, name: '提前来袭' },
-  { action: 'pause', n: 0, name: '暂停' },
-  { action: 'msgLog', n: 0, name: '消息记录' },
-  { action: 'speedUp', n: 0, name: '加快速度' },
-  { action: 'speedDown', n: 0, name: '减慢速度' },
-  { action: 'quickSave', n: 0, name: '存档' },
-  { action: 'quickLoad', n: 0, name: '读档' },
+  { action: 'move', n: 0, group: 'unit', name: '移动' },
+  { action: 'attack', n: 0, group: 'unit', name: '攻击' },
+  { action: 'stop', n: 0, group: 'unit', name: '停止' },
+  { action: 'hold', n: 0, group: 'unit', name: '保持' },
+  { action: 'patrol', n: 0, group: 'unit', name: '巡逻' },
+  { action: 'subgroup', n: 0, group: 'unit', name: '切换子组' },
+  { action: 'selectHero', n: 0, group: 'unit', name: '选中英雄' },
+  { action: 'selectArmy', n: 0, group: 'unit', name: '全部士兵' },
+  { action: 'selectIdle', n: 0, group: 'unit', name: '闲置士兵' },
+  ...BINDING_DEFAULTS.skill.map((_, n) => ({
+    action: 'skill' as const,
+    n,
+    group: 'hero' as const,
+    name: slotNames(n),
+  })),
+  { action: 'learnMenu', n: 0, group: 'hero', name: '学习技能 / 天赋' },
+  ...BINDING_DEFAULTS.item.map((_, n) => ({
+    action: 'item' as const,
+    n,
+    group: 'hero' as const,
+    name: `物品栏 ${n + 1}`,
+  })),
+  { action: 'buildMenu', n: 0, group: 'build', name: '建造菜单' },
+  { action: 'repair', n: 0, group: 'build', name: '修理' },
+  { action: 'upgrade', n: 0, group: 'build', name: '升级' },
+  { action: 'demolish', n: 0, group: 'build', name: '拆除' },
+  { action: 'train', n: 0, group: 'build', name: '训练兵种 1' },
+  { action: 'train', n: 1, group: 'build', name: '训练兵种 2' },
+  { action: 'train', n: 2, group: 'build', name: '训练兵种 3' },
+  { action: 'train', n: 3, group: 'build', name: '训练兵种 4' },
+  { action: 'camUp', n: 0, group: 'sys', name: '镜头上移' },
+  { action: 'camDown', n: 0, group: 'sys', name: '镜头下移' },
+  { action: 'camLeft', n: 0, group: 'sys', name: '镜头左移' },
+  { action: 'camRight', n: 0, group: 'sys', name: '镜头右移' },
+  { action: 'camRotLeft', n: 0, group: 'sys', name: '镜头左转' },
+  { action: 'camRotRight', n: 0, group: 'sys', name: '镜头右转' },
+  { action: 'home', n: 0, group: 'sys', name: '警报 / 回基地' },
+  { action: 'focusSelection', n: 0, group: 'sys', name: '镜头聚焦选中' },
+  { action: 'callWave', n: 0, group: 'sys', name: '提前来袭' },
+  { action: 'pause', n: 0, group: 'sys', name: '暂停' },
+  { action: 'msgLog', n: 0, group: 'sys', name: '消息记录' },
+  { action: 'speedUp', n: 0, group: 'sys', name: '加快速度' },
+  { action: 'speedDown', n: 0, group: 'sys', name: '减慢速度' },
+  { action: 'quickSave', n: 0, group: 'sys', name: '快速存档' },
+  { action: 'quickLoad', n: 0, group: 'sys', name: '快速读档' },
 ];
 export interface KeySlot {
   action: Action;
   n: number;
+  group: KeyGroup;
   name: string;
 }
 /** Keys that never take a binding: modifiers, Esc (cancels a rebind), Enter (buttons), Win / ⌘. A slot may still keep a

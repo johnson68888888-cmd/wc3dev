@@ -1,10 +1,10 @@
-// Settings 按键 tab: rebindable keys; click one, press the new key (Esc cancels); clashes swap, fixed keys refuse.
+// Settings 按键 tab: rebindable keys grouped into four structured category cards; clashes swap, fixed keys refuse.
 import { signal } from '@preact/signals';
 import { captureKey, keyLabel } from '@wc3dev/input';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { input } from '../camera.ts';
-import { KEY_SLOTS, type KeySlot } from '../data/settings.ts';
+import { KEY_GROUPS, KEY_SLOTS, type KeySlot } from '../data/settings.ts';
 import { BINDINGS, rebindKey, resetKeys } from '../keymap.ts';
 import { slotId } from '../prefs.ts';
 import { refresh, tick } from './state.ts';
@@ -22,7 +22,6 @@ function changed(): void {
 
 let cancel: (() => void) | null = null;
 
-/** Waits for the next key press for slot `s` (or stops waiting when s is null). */
 function wait(s: KeySlot | null): void {
   cancel?.();
   cancel = null;
@@ -30,10 +29,9 @@ function wait(s: KeySlot | null): void {
   if (s) cancel = captureKey((code) => bind(s, code));
 }
 
-/** Stops waiting for a key (the settings popover closed or opened). */
+/** Stops waiting for a key (the settings page closed or switched). */
 export const stopKeyWait = (): void => wait(null);
 
-/** Binds the pressed key to the slot; Esc only stops waiting. */
 function bind(s: KeySlot, code: string): void {
   cancel = null;
   waiting.value = null;
@@ -48,32 +46,40 @@ function bind(s: KeySlot, code: string): void {
 }
 
 export function KeyList(): JSX.Element {
-  tick.value; // re-render on refresh() too (see Settings)
+  tick.value;
   useEffect(() => () => wait(null), []);
   return (
-    <>
+    <div class="keys-wrap">
       <div class="keys">
-        {KEY_SLOTS.map((s) => (
-          <label key={slotId(s)}>
-            <span>{s.name}</span>
-            <button
-              type="button"
-              class="bev key"
-              data-key={slotId(s)}
-              aria-pressed={waiting.value === s ? 'true' : 'false'}
-              onClick={() => wait(waiting.value === s ? null : s)}
-            >
-              {waiting.value === s ? '按下新按键…' : label(s)}
-            </button>
-          </label>
+        {KEY_GROUPS.map((g) => (
+          <section key={g.key} class="set-card key-card" data-group={g.key}>
+            <h4>{g.name}</h4>
+            <div class="key-grid">
+              {KEY_SLOTS.filter((s) => s.group === g.key).map((s) => (
+                <label key={slotId(s)}>
+                  <span>{s.name}</span>
+                  <button
+                    type="button"
+                    class="bev key"
+                    data-key={slotId(s)}
+                    aria-pressed={waiting.value === s ? 'true' : 'false'}
+                    onClick={() => wait(waiting.value === s ? null : s)}
+                  >
+                    {waiting.value === s ? '按下新按键…' : label(s)}
+                  </button>
+                </label>
+              ))}
+            </div>
+          </section>
         ))}
       </div>
       <p class="note" aria-live="polite">
-        {note.value || '点按键再按下新按键，Esc 取消。按到已占用的键会和它交换。'}
+        {note.value || '点击按键后按下新键，Esc 取消；按到已占用的键会自动交换。'}
       </p>
       <button
         type="button"
-        class="bev wide"
+        class="bev key-reset"
+        data-act="reset-keys"
         onClick={() => {
           resetKeys();
           note.value = '已恢复默认按键';
@@ -82,6 +88,6 @@ export function KeyList(): JSX.Element {
       >
         恢复默认
       </button>
-    </>
+    </div>
   );
 }

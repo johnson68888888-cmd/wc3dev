@@ -34,7 +34,7 @@ export const replayBar = signal<{
 
 export const menuOpen = signal(true);
 /** In-game menu (Esc): closed, its main page, its settings page or the save slot list. */
-export const gameMenu = signal<'' | 'main' | 'settings' | 'slots' | 'help' | 'rules'>('');
+export const gameMenu = signal<'' | 'main' | 'settings' | 'slots'>('');
 /** a save exists in some slot: the menu offers to continue */
 export const canContinue = signal(false);
 /** Meta of slots 0..SAVE_SLOTS (undefined: empty), kept fresh by session.ts. */

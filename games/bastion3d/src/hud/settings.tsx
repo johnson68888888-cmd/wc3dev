@@ -1,7 +1,7 @@
-// Settings in four tabs (top bar 设置 popover, game menu page): graphics, interface, volumes, keys.
+// Unified settings pane (inside the game menu): six tabs — 画面, 界面, 声音, 按键, 操作, 机制 — in structured cards.
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
-import { input } from '../camera.ts';
+import { toggleFullscreen } from '../capture.ts';
 import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
 import { CAM_SPEEDS, GFX, HP_BARS, UI_SCALES, VOLUME_STEP, VOLUMES, WEATHER_DENSITY } from '../data/settings.ts';
@@ -10,38 +10,39 @@ import { pal } from '../palette.ts';
 import { PREFS, type Prefs, setPref } from '../prefs.ts';
 import { setGfx } from '../render.ts';
 import { Snd } from '../sound.ts';
+import { toggleSound } from './actions.ts';
 import { BackupButtons } from './settings-backup.tsx';
+import { HelpTab, RulesTab } from './settings-info.tsx';
 import { KeyList, stopKeyWait } from './settings-keys.tsx';
 import { pressed, refresh, tick } from './state.ts';
-import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 
 const TABS = [
   ['gfx', '画面'],
   ['ui', '界面'],
   ['sound', '声音'],
   ['keys', '按键'],
+  ['help', '操作'],
+  ['rules', '机制'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 const tab = signal<Tab>('gfx');
-/** The top bar popover is open: its pane renders (and follows the HUD tick) only then. */
-const prefsOpen = signal(false);
 
-/** Checkbox prefs: key, short label, hover detail. */
-const SWITCHES: readonly [keyof Prefs, string, string][] = [
-  ['lockMouse', '鼠标锁定在窗口内', '点战场锁定光标，Esc 解锁；适合全屏边缘滚屏'],
+const GFX_SWITCHES: readonly [keyof Prefs, string, string][] = [
   ['shake', '镜头震动', '重击、建筑倒塌与终极技能时触发画面震动'],
-  ['pauseOnBlur', '切走窗口自动暂停', '切回页面后按暂停键继续'],
   ['dmgText', '普通伤害数字', '白字伤害与闪避飘字'],
   ['critText', '暴击伤害数字', '大红字暴击飘字'],
+];
+const UI_SWITCHES: readonly [keyof Prefs, string, string][] = [
+  ['lockMouse', '鼠标锁定在窗口内', '点战场锁定光标，Esc 解锁；适合全屏边缘滚屏'],
+  ['pauseOnBlur', '切走窗口自动暂停', '切回页面后按暂停键继续'],
   ['hints', '新手事件提示', '首次遇到新情况时在右下角弹出说明'],
 ];
-/** 掉落光柱 choices: the lowest grade that still gets a beam ('蓝+': blue and better). */
 const LOOT = QUALITY.map((q, i) => ({
   key: i,
   name: i === 0 ? '全部' : `${q.name[0]}${i < QUALITY.length - 1 ? '+' : ''}`,
 }));
 
-/** One row of exclusive choices (lobby `.pick` look); `data-pref="name:value"` for tests. */
 function Pick<T extends string | number>(p: {
   name: keyof Prefs;
   label: string;
@@ -50,12 +51,9 @@ function Pick<T extends string | number>(p: {
   now: T;
   set: (v: T) => void;
 }): JSX.Element {
+  const tip = p.tip;
   return (
-    <fieldset
-      class="pick"
-      aria-label={p.label}
-      {...(p.tip ? tipHandlers(tipOf(p.label, undefined, () => [p.tip as string])) : {})}
-    >
+    <fieldset class="pick" aria-label={p.label} {...(tip ? tipHandlers(tipOf(p.label, undefined, () => [tip])) : {})}>
       <legend>{p.label}</legend>
       {p.rows.map((r) => (
         <button
@@ -76,21 +74,24 @@ function Pick<T extends string | number>(p: {
   );
 }
 
-function GfxTab(): JSX.Element {
+function SwitchList({ rows }: { rows: readonly [keyof Prefs, string, string][] }): JSX.Element {
   return (
-    <>
-      <Pick
-        name="gfx"
-        label="画质"
-        rows={GFX}
-        now={PREFS.gfx}
-        set={(v) => {
-          setPref('gfx', v);
-          setGfx(v);
-        }}
-      />
-      <p class="note">自动：按帧率自动调整分辨率和阴影、植被细节。其他档位固定不变。</p>
-    </>
+    <div class="switch-list">
+      {rows.map(([k, label, tip]) => (
+        <label key={k} {...tipHandlers(tipOf(label, undefined, () => [tip]))}>
+          <input
+            type="checkbox"
+            data-pref={k}
+            checked={PREFS[k] as boolean}
+            onChange={(e) => {
+              setPref(k, e.currentTarget.checked);
+              refresh();
+            }}
+          />
+          <span>{label}</span>
+        </label>
+      ))}
+    </div>
   );
 }
 
@@ -107,7 +108,6 @@ export function applyPalette(): void {
   }
 }
 
-/** Makes an imported backup's prefs take effect without a reload. */
 function applyImported(): void {
   applyUiScale();
   applyPalette();
@@ -116,66 +116,32 @@ function applyImported(): void {
   refresh();
 }
 
-function UiSwitches(): JSX.Element {
-  return (
-    <div class="ui-col">
-      <h4>显示与操作开关</h4>
-      <div class="switch-grid">
-        {SWITCHES.map(([k, label, tip]) => (
-          <label key={k} {...tipHandlers(tipOf(label, undefined, () => [tip]))}>
-            <input
-              type="checkbox"
-              data-pref={k}
-              checked={PREFS[k] as boolean}
-              onChange={(e) => {
-                setPref(k, e.currentTarget.checked);
-                refresh();
-              }}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-      <h4>提示与备份</h4>
-      <div class="action-row">
-        <button
-          type="button"
-          class="bev"
-          data-act="reset-hints"
-          {...tipHandlers(tipOf('重置提示', undefined, () => ['重新启用所有首次遇到新情况的新手提示']))}
-          onClick={hintsReset}
-        >
-          重置提示
-        </button>
-        <BackupButtons onImported={applyImported} />
-      </div>
-    </div>
-  );
+function setGfxPref(v: Prefs['gfx']): void {
+  setPref('gfx', v);
+  setGfx(v);
+}
+function setPalettePref(v: Prefs['palette']): void {
+  setPref('palette', v);
+  applyPalette();
+}
+function setScalePref(v: Prefs['uiScale']): void {
+  setPref('uiScale', v);
+  applyUiScale();
 }
 
-function UiTab(): JSX.Element {
+function GfxTab(): JSX.Element {
   return (
-    <div class="ui-grid">
-      <div class="ui-col">
+    <div class="set-cols">
+      <section class="set-card">
+        <h4>渲染与显示</h4>
         <Pick
-          name="uiScale"
-          label="界面缩放"
-          rows={UI_SCALES}
-          now={PREFS.uiScale}
-          set={(v) => {
-            setPref('uiScale', v);
-            applyUiScale();
-          }}
+          name="gfx"
+          label="画质"
+          tip="自动：按帧率自动调整分辨率、阴影与植被细节；其他档位固定不变"
+          rows={GFX}
+          now={PREFS.gfx}
+          set={setGfxPref}
         />
-        <Pick
-          name="camSpeed"
-          label="镜头速度"
-          tip="影响按键、屏幕边缘平移和滚轮缩放速度；触屏拖动与缩放始终跟手"
-          rows={CAM_SPEEDS}
-          now={PREFS.camSpeed}
-          set={(v) => setPref('camSpeed', v)}
-        />
-        <Pick name="hpBars" label="血条" rows={HP_BARS} now={PREFS.hpBars} set={(v) => setPref('hpBars', v)} />
         <Pick
           name="weatherDensity"
           label="雨雪密度"
@@ -183,16 +149,14 @@ function UiTab(): JSX.Element {
           now={PREFS.weatherDensity}
           set={(v) => setPref('weatherDensity', v)}
         />
+        <Pick name="hpBars" label="血条" rows={HP_BARS} now={PREFS.hpBars} set={(v) => setPref('hpBars', v)} />
         <Pick
           name="palette"
           label="色盲配色"
           tip="改变小地图敌我点、血条、警报和物品品质的颜色，立即生效"
           rows={PALETTE_MODES}
           now={PREFS.palette}
-          set={(v) => {
-            setPref('palette', v);
-            applyPalette();
-          }}
+          set={setPalettePref}
         />
         <Pick
           name="lootMin"
@@ -202,15 +166,73 @@ function UiTab(): JSX.Element {
           now={PREFS.lootMin}
           set={(v) => setPref('lootMin', v)}
         />
-      </div>
-      <UiSwitches />
+      </section>
+      <section class="set-card">
+        <h4>画面特效与窗口</h4>
+        <SwitchList rows={GFX_SWITCHES} />
+        <div class="action-row">
+          <button type="button" class="bev" data-act="fullscreen" onClick={() => void toggleFullscreen()}>
+            全屏 / 退出全屏
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function UiTab(): JSX.Element {
+  return (
+    <div class="set-cols">
+      <section class="set-card">
+        <h4>操控与缩放</h4>
+        <Pick name="uiScale" label="界面缩放" rows={UI_SCALES} now={PREFS.uiScale} set={setScalePref} />
+        <Pick
+          name="camSpeed"
+          label="镜头速度"
+          tip="影响按键、屏幕边缘平移和滚轮缩放速度；触屏拖动与缩放始终跟手"
+          rows={CAM_SPEEDS}
+          now={PREFS.camSpeed}
+          set={(v) => setPref('camSpeed', v)}
+        />
+        <SwitchList rows={UI_SWITCHES} />
+      </section>
+      <section class="set-card">
+        <h4>提示与数据备份</h4>
+        <p class="note">备份包含全部设置、最佳成绩与传承存档（碎片、仓库、天赋、图鉴、成就），导入会覆盖当前数据。</p>
+        <div class="action-row">
+          <button
+            type="button"
+            class="bev"
+            data-act="reset-hints"
+            {...tipHandlers(tipOf('重置提示', undefined, () => ['重新启用所有首次遇到新情况的新手提示']))}
+            onClick={hintsReset}
+          >
+            重置提示
+          </button>
+          <BackupButtons onImported={applyImported} />
+        </div>
+      </section>
     </div>
   );
 }
 
 function SoundTab(): JSX.Element {
   return (
-    <>
+    <section class="set-card sound-card">
+      <div class="card-head">
+        <h4>音频与声道</h4>
+        <button
+          type="button"
+          class="bev"
+          aria-pressed={pressed(Snd.on)}
+          onClick={() => {
+            toggleSound();
+            refresh();
+          }}
+        >
+          总开关：{Snd.on ? '开' : '关'}
+        </button>
+      </div>
       <div class="vol-grid">
         {VOLUMES.map((v) => (
           <label key={v.bus} class="vol" {...tipHandlers(tipOf(v.name, undefined, () => [v.tip]))}>
@@ -233,17 +255,21 @@ function SoundTab(): JSX.Element {
           </label>
         ))}
       </div>
-      <p class="note">声音开关在顶栏「声音」按钮；悬停滑块可查看说明。</p>
-    </>
+    </section>
   );
 }
 
-const PANES: Record<Tab, () => JSX.Element> = { gfx: GfxTab, ui: UiTab, sound: SoundTab, keys: KeyList };
+const PANES: Record<Tab, () => JSX.Element> = {
+  gfx: GfxTab,
+  ui: UiTab,
+  sound: SoundTab,
+  keys: KeyList,
+  help: HelpTab,
+  rules: RulesTab,
+};
 
-/** The tabs and the open tab's pane: the top bar popover and the game menu's settings page. */
+/** The six-tab settings panel rendered inside the fixed-size game menu sheet. */
 export function SettingsPane(): JSX.Element {
-  // a component that reads a signal re-renders only on its own signals (signals' shouldComponentUpdate), so read
-  // the HUD tick too: a choice changes PREFS, then refresh() bumps the tick
   tick.value;
   const Pane = PANES[tab.value];
   return (
@@ -258,6 +284,7 @@ export function SettingsPane(): JSX.Element {
             data-tab={k}
             aria-selected={pressed(tab.value === k)}
             onClick={() => {
+              stopKeyWait();
               tab.value = k;
             }}
           >
@@ -267,30 +294,6 @@ export function SettingsPane(): JSX.Element {
       </div>
       <div class="pane" role="tabpanel">
         <Pane />
-      </div>
-    </>
-  );
-}
-
-function onToggle(e: ToggleEvent): void {
-  const open = e.newState === 'open';
-  prefsOpen.value = open;
-  if (open) {
-    hideTip();
-    input.unlock();
-  }
-  stopKeyWait();
-}
-
-export function Settings(): JSX.Element {
-  const open = prefsOpen.value;
-  return (
-    <>
-      <button type="button" class="tbtn bev" popovertarget="prefs" id="prefs-btn">
-        设置
-      </button>
-      <div id="prefs" popover="auto" class="prefs frame" onToggle={onToggle}>
-        {open && <SettingsPane />}
       </div>
     </>
   );

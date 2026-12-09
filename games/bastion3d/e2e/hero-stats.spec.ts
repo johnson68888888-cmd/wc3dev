@@ -1,5 +1,5 @@
-// Playwright: floating combat text: white hit numbers and big red crits over the battlefield, switched off from the
-// top bar's 设置 popover, the switch kept across a reload.
+// Playwright: floating combat text: white hit numbers and big red crits over the battlefield, switched off from
+// 菜单 → 设置 → 画面, the switch kept across a reload.
 import { expect, type Page, test } from '@playwright/test';
 import { ev, open } from './view.ts';
 
@@ -28,10 +28,12 @@ test('floating text: white hits, red crits; the 设置 switch hides them and is 
   await ev(page, '__dbg.SOL.forEach((s) => { s.def = { ...s.def, crit: 0 }; })');
   await expect(shown(page, 'hit').first()).toBeVisible({ timeout: 15_000 });
 
-  await page.click('#prefs-btn');
-  await page.click('#prefs [data-tab="ui"]');
-  await page.locator('#prefs [data-pref="dmgText"]').uncheck();
-  await page.keyboard.press('Escape');
+  await page.click('#top [data-act="menu"]');
+  await page.click('#game-menu [data-act="settings"]');
+  await page.click('#game-menu [data-tab="gfx"]');
+  await page.locator('#game-menu [data-pref="dmgText"]').uncheck();
+  await page.click('#game-menu [data-act="back"]');
+  await page.click('#game-menu [data-act="resume"]');
   await page.waitForTimeout(2000); // every label shown before the switch has faded
   await expect(shown(page, 'hit')).toHaveCount(0);
   expect(JSON.parse((await ev<string>(page, "localStorage.getItem('bastion3d.prefs')")) ?? '{}')).toMatchObject({
@@ -40,9 +42,10 @@ test('floating text: white hits, red crits; the 设置 switch hides them and is 
   await page.reload();
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
   await page.click('#b-start');
-  await page.click('#prefs-btn');
-  await page.click('#prefs [data-tab="ui"]');
-  await expect(page.locator('#prefs [data-pref="dmgText"]')).not.toBeChecked();
-  await expect(page.locator('#prefs [data-pref="critText"]')).toBeChecked();
+  await page.click('#top [data-act="menu"]');
+  await page.click('#game-menu [data-act="settings"]');
+  await page.click('#game-menu [data-tab="gfx"]');
+  await expect(page.locator('#game-menu [data-pref="dmgText"]')).not.toBeChecked();
+  await expect(page.locator('#game-menu [data-pref="critText"]')).toBeChecked();
   expect(errors).toEqual([]);
 });
