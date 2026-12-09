@@ -6,6 +6,8 @@ import { tick } from './state.ts';
 
 const GAP = 12;
 const MARGIN = 150;
+/** The console's crest plate rides this far above its top edge (bottom.css #console::before). */
+const CREST = 15;
 
 export function Hint(): JSX.Element | null {
   const h = hintShown.value;
@@ -15,10 +17,12 @@ export function Hint(): JSX.Element | null {
   if (!r) return null;
   // r is in viewport px; #hud's zoom (界面缩放) scales this element's insets, so they are divided by it
   const s = PREFS.uiScale;
+  // a bubble above a target inside the console must clear the console band (and its crest), not just the target
+  const top = Math.min(r.top, (document.querySelector('#console')?.getBoundingClientRect().top ?? r.top) - CREST);
   const x = Math.min(Math.max(r.left + r.width / 2, MARGIN * s), innerWidth - MARGIN * s);
   const pos =
     h.side === 'above'
-      ? { left: `${x / s}px`, bottom: `${(innerHeight - r.top) / s + GAP}px` }
+      ? { left: `${x / s}px`, bottom: `${(innerHeight - top) / s + GAP}px` }
       : { left: `${x / s}px`, top: `${r.bottom / s + GAP}px` };
   const arrow = `${(r.left + r.width / 2 - x) / s}px`;
   return (
