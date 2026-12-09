@@ -6,7 +6,6 @@ import { craftApply, craftCheck } from './artifact.ts';
 import { BLD, type Building, bDestroy, footprint, placeBuilding } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
-import { WAVES } from './data/game.ts';
 import type { ItemKey } from './data/items.ts';
 import type { TreeLevels } from './data/legacy.ts';
 import type { SkillKey } from './data/skills.ts';
@@ -202,7 +201,7 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => upgradeApply(BLD[c.id]),
   },
   callWave: {
-    validate: (w) => (w.wave < WAVES && !w.over ? null : why('noWaves')),
+    validate: (w) => (w.wave < w.rules.waves && !w.over ? null : why('noWaves')),
     apply: () => callWaveNow(),
   },
   buy: { validate: (_w, c) => buyCheck(c.item) || null, apply: (_w, c) => buyApply(c.item) },

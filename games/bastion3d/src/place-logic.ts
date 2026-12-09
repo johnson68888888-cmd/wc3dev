@@ -184,9 +184,10 @@ export function cellFree(block: number, territory: number, key: BuildingKey): bo
   return block === CELL.free && (key === 'cc' || !!territory);
 }
 
-/** Placement tip line of a sawmill spot: claimable trees, the wood they hold and the yield per economy tick. */
+/** Placement tip line of a sawmill spot: claimable trees, the wood they hold (negative = infinite) and tick yield. */
 export function sawTipText(trees: number, wood: number, rate: number, tick: number): string {
-  return `可用树木 ${trees} 棵，共 ${wood} 木 → 每 ${tick} 秒 +${rate} 木`;
+  const stock = wood < 0 ? '储量无限' : `共 ${wood} 木`;
+  return `可用树木 ${trees} 棵，${stock} → 每 ${tick} 秒 +${rate} 木`;
 }
 
 /** Radius, m, of the range ring shown while placing: the building's range, a sawmill's reach, else 0 (no ring). */

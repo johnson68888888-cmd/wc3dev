@@ -180,12 +180,13 @@ function onBuildingDone(b: Building): void {
   G.dirtyEco = true;
 }
 
-/** Construction progress; hp grows with it. */
+/** Construction progress; hp grows with it (scaled by G.rules.buildSpeed). */
 export function constructStep(b: Building, dt: number): void {
+  const eff = dt * G.rules.buildSpeed;
   const before = Math.floor(b.prog * BUILD_NOISE.steps);
-  b.prog = Math.min(1, b.prog + dt / b.def.bt);
+  b.prog = Math.min(1, b.prog + eff / b.def.bt);
   if (G.night && Math.floor(b.prog * BUILD_NOISE.steps) !== before) noiseAt(b.x, b.z, BUILD_NOISE.loud);
-  b.hp = Math.min(b.mhp, b.hp + (b.mhp * (1 - BLD_RULES.siteHp) * dt) / b.def.bt);
+  b.hp = Math.min(b.mhp, b.hp + (b.mhp * (1 - BLD_RULES.siteHp) * eff) / b.def.bt);
   if (b.def.wall) wallTouched(b.id);
   if (b.prog < 1) return;
   b.hpAtDone = b.hp / b.mhp;
@@ -206,14 +207,16 @@ export function sawPreview(x: number, z: number, ignore = -1): number {
   return n;
 }
 
-/** Wood left in the trees a sawmill at (x, z) would claim (same scan order, at most sawTrees of them). */
+/** Wood left in the trees a sawmill at (x, z) would claim (-1 when trees hold infinite wood). */
 export function sawPreviewWood(x: number, z: number): number {
+  const cap = G.rules.woodPerTree;
+  if (cap <= 0) return -1;
   let n = 0;
   let wood = 0;
   eachSawCell(x, z, (c) => {
     if (gBlock[c] !== CELL.tree || gClaim[c] >= 0 || n >= BLD_RULES.sawTrees) return;
     n++;
-    wood += BLD_RULES.woodPerTree - gCut[c];
+    wood += cap - gCut[c];
   });
   return wood;
 }

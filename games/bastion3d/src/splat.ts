@@ -5,6 +5,7 @@ import { abs, cos, dot, Fn, float, length, max, sin, smoothstep, uniform, uv, ve
 import * as THREE from 'three/webgpu';
 import { MAP_SIZES } from './data/map.ts';
 import { GROUND, ROADS } from './data/terrain.ts';
+import { CAMP } from './grid.ts';
 import { renderer } from './render.ts';
 import { GU } from './uniforms.ts';
 
@@ -15,24 +16,26 @@ const SPLAT_N = 1024;
 /** World size covered by the splat map (centred on the camp): the largest map's ground. */
 export const SPLAT_W = 2 * (Math.max(...Object.values(MAP_SIZES)) / 2 + GROUND.out);
 
-/** Per map: the roads' turn (rad) and the noise offset (m), both from the map seed. */
+/** Per map: the roads' turn (rad), noise offset (m) and camp centre (m). */
 const uTurn = uniform(0);
 const uShift = uniform(new THREE.Vector2());
+const uCamp = uniform(new THREE.Vector2());
 
 const f3 = (p: V2, s: number, z: number): F => fbm(vec3(p.add(uShift).mul(s), z));
 
 /** Winding roads from the camp out to the map edge (ROADS). */
-function roads(p: V2): F {
+function roads(p: V2, q: V2): F {
   let road: F = float(0);
   const half = GU.uMapHalf;
+  const edge = max(abs(p.x), abs(p.y));
+  const fade = smoothstep(half.sub(ROADS.fadeTo), half.add(ROADS.end), edge).oneMinus();
   for (let k = 0; k < ROADS.n; k++) {
     const a = uTurn.add(ROADS.angle + (k * Math.PI) / 2);
     const [dx, dz] = [cos(a), sin(a)];
-    const along = dot(p, vec2(dx, dz));
-    const perp = dot(p, vec2(dz.negate(), dx)).add(sin(along.mul(ROADS.wobbleK).add(k * 2)).mul(ROADS.wobble));
+    const along = dot(q, vec2(dx, dz));
+    const perp = dot(q, vec2(dz.negate(), dx)).add(sin(along.mul(ROADS.wobbleK).add(k * 2)).mul(ROADS.wobble));
     const w = f3(p, 0.1, k).mul(ROADS.widthNoise).add(ROADS.width);
     const on = smoothstep(w, w.add(ROADS.edge), abs(perp)).oneMinus();
-    const fade = smoothstep(half.sub(ROADS.fadeTo), half.add(ROADS.end), along).oneMinus();
     road = max(road, on.mul(smoothstep(0, ROADS.from, along)).mul(fade));
   }
   return road;
@@ -42,10 +45,11 @@ const splat = Fn(() => {
   const p = uv()
     .mul(SPLAT_W)
     .sub(SPLAT_W / 2);
+  const q = p.sub(uCamp);
   const g0 = smoothstep(-0.12, 0.28, f3(p, 0.03, 1).add(f3(p, 0.11, 4).mul(0.25)));
   const mud0 = smoothstep(0.28, 0.5, fbm(vec3(p.add(uShift).mul(0.04).add(11), 2)).add(f3(p, 0.2, 6).mul(0.15)));
-  const d = length(p);
-  const road = roads(p);
+  const d = length(q);
+  const road = roads(p, q);
   const offPlaza = smoothstep(ROADS.plaza, ROADS.plaza + ROADS.plazaEdge, d.add(f3(p, 0.25, 7).mul(ROADS.plazaNoise)));
   const cobbled = smoothstep(ROADS.cobbleFrom, ROADS.cobbleTo, d.add(f3(p, 0.2, 3).mul(ROADS.cobbleNoise)));
   const cob = max(offPlaza.oneMinus(), road.mul(cobbled.oneMinus()));
@@ -70,6 +74,7 @@ export async function splatBake(seed: number): Promise<void> {
   const r = rng(seed);
   uTurn.value = (r() * TAU) / 4;
   uShift.value.set((r() - 0.5) * 2000, (r() - 0.5) * 2000);
+  uCamp.value.set(CAMP.x, CAMP.z);
   bakePass(renderer, splatRT, splatMat);
   splatCPU = (await renderer.readRenderTargetPixelsAsync(splatRT, 0, 0, SPLAT_N, SPLAT_N)) as Uint8Array;
 }

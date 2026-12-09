@@ -5,7 +5,9 @@ import { blobGeo, lumpy } from '@wc3dev/procgeo';
 import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { RUBBLE } from './data/fx.ts';
+import { RUBBLE_SEC } from './data/rules.ts';
 import { onFxStep } from './fx.ts';
+import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
 import { M } from './materials.ts';
 import { R } from './particles.ts';
@@ -26,6 +28,7 @@ const py = new Float32Array(MAX);
 const size = new Float32Array(MAX);
 const yaw = new Float32Array(MAX);
 const age = new Float32Array(MAX).fill(LIFE);
+const lifeOf = new Float32Array(MAX).fill(LIFE);
 let next = 0;
 let used = 0;
 let active = false;
@@ -36,8 +39,10 @@ function place(i: number, t: number): void {
   setInstance(mesh, i, px[i], py[i] - SINK * size[i] * t, pz[i], yaw[i], s, s * 0.7, s);
 }
 
-/** A heap about `heapSize` m wide at (x, z), resting on the ground. */
+/** A heap about `heapSize` m wide at (x, z), resting on the ground (skipped when rubble rule is 'off'). */
 export function fxRubble(x: number, z: number, heapSize: number): void {
+  const dur = RUBBLE_SEC[G.rules.rubble];
+  if (dur <= 0) return;
   const n = Math.max(RUBBLE.min, Math.round(RUBBLE.perM * heapSize));
   for (let j = 0; j < n; j++) {
     const i = next;
@@ -51,6 +56,7 @@ export function fxRubble(x: number, z: number, heapSize: number): void {
     py[i] = groundY(px[i], pz[i]) + size[i] * 0.2;
     yaw[i] = R() * TAU;
     age[i] = 0;
+    lifeOf[i] = dur;
     place(i, 0);
   }
   active = true;
@@ -61,6 +67,7 @@ export function fxRubble(x: number, z: number, heapSize: number): void {
 export function rubbleViewReset(): void {
   for (let i = 0; i < used; i++) setInstance(mesh, i, 0, 0, 0, 0, 0);
   age.fill(LIFE);
+  lifeOf.fill(LIFE);
   next = 0;
   used = 0;
   active = false;
@@ -71,11 +78,16 @@ onFxStep((dt) => {
   if (!active) return;
   let live = 0;
   for (let i = 0; i < used; i++) {
-    if (age[i] >= LIFE) continue;
+    const dur = lifeOf[i];
+    if (age[i] >= dur) continue;
+    if (!Number.isFinite(dur)) {
+      live++;
+      continue;
+    }
     age[i] += dt;
-    if (age[i] >= LIFE) setInstance(mesh, i, 0, 0, 0, 0, 0);
+    if (age[i] >= dur) setInstance(mesh, i, 0, 0, 0, 0, 0);
     else {
-      place(i, age[i] / LIFE);
+      place(i, age[i] / dur);
       live++;
     }
   }

@@ -1,5 +1,4 @@
 // Day and night (data/night.ts): night falls before each wave and dawn breaks after it; elites join night waves.
-import { WAVES } from './data/game.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from './data/night.ts';
 import { TRIAL_RULES } from './data/trials.ts';
 import { ZRANK } from './data/zombies.ts';
@@ -19,11 +18,12 @@ function fall(wave: number): void {
 /** Per step after the wave clock: dusk `NIGHT.dusk` s before a wave, dawn `NIGHT.len` s after it started (none after
  *  the final wave). A wave called early brings the night at once. */
 export function nightStep(): void {
+  const waves = G.rules.waves;
   if (G.wave > G.nightWave) {
     G.nightWave = G.wave;
-    G.dawnAt = G.wave >= WAVES ? 0 : G.time + NIGHT.len;
+    G.dawnAt = G.wave >= waves ? 0 : G.time + NIGHT.len * G.rules.nightLen;
     fall(G.wave);
-  } else if (!G.night && G.wave < WAVES && G.nextWave - G.time <= NIGHT.dusk) fall(G.wave + 1);
+  } else if (!G.night && G.wave < waves && G.nextWave - G.time <= NIGHT.dusk) fall(G.wave + 1);
   else if (G.night && G.dawnAt > 0 && G.time >= G.dawnAt) {
     G.night = false;
     G.dawnAt = 0;
@@ -39,7 +39,7 @@ export function eliteCount(k: number): number {
 }
 
 /** Whether a champion leads wave k. */
-export const hasChampion = (k: number): boolean => k < WAVES && k % NIGHT_WAVE.champEvery === 0;
+export const hasChampion = (k: number): boolean => k < G.rules.waves && k % NIGHT_WAVE.champEvery === 0;
 
 /** Queues wave k's elites over its `spread` s from the given sides, and its champion early on. */
 export function queueElites(k: number, sides: readonly number[], spread: number): void {

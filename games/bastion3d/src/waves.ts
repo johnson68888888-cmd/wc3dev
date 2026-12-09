@@ -6,7 +6,7 @@ import { ANIM } from './anim-mode.ts';
 import { bossSpawned } from './boss-state.ts';
 import { BLOAT } from './data/bloat.ts';
 import { CAMPS } from './data/camps.ts';
-import { DORMANT, WAVE_DEF as W, WAVE_GAP, WAVES } from './data/game.ts';
+import { DORMANT, WAVE_DEF as W } from './data/game.ts';
 import { BASE_SIZE } from './data/map.ts';
 import { ELITE } from './data/night.ts';
 import { RAM } from './data/ram.ts';
@@ -15,7 +15,7 @@ import { ZRANK, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G, ruleOn } from './game-state.ts';
-import { blockedAt, CELL, cellIdx, cellX, cellZ, gBlock, gWide, HALF, MAP, N, NN } from './grid.ts';
+import { blockedAt, CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gWide, HALF, MAP, N, NN } from './grid.ts';
 import { queueElites } from './night.ts';
 import { SR } from './sim-rng.ts';
 import { inSideBand } from './wide-paths.ts';
@@ -24,7 +24,7 @@ import { MAXZ, Z, ZSTATE, zId, zSpawn } from './zombies.ts';
 
 /** Zombies in wave k (difficulty applied). */
 export function waveSize(k: number): number {
-  return Math.round((k >= WAVES ? W.size.final : W.size.base + W.size.perWave * k) * G.diff);
+  return Math.round((k >= G.rules.waves ? W.size.final : W.size.base + W.size.perWave * k) * G.diff);
 }
 
 /** Hp factor of wave k's zombies. */
@@ -59,18 +59,21 @@ function campDiscMask(r: number): Uint8Array {
   return m;
 }
 
-/** Spawnable cells whose centre is more than `near` and less than `far` m from the camp (cell order), not marked in
- *  `skip`. */
+/** Spawnable cells whose centre is more than `near` m from the camp and within `far` of the map centre (square bound
+ *  for off-centre spawns so far corners populate too), not marked in `skip`. */
 export function freeCellsInRing(near: number, far: number, skip?: Uint8Array): number[] {
   const out: number[] = [];
   const n2 = near * near;
   const f2 = far * far;
+  const centred = CAMP.x === 0 && CAMP.z === 0;
   for (let c = 0; c < NN; c++) {
     if (skip !== undefined && skip[c] === 1) continue;
     const x = cellX(c);
     const z = cellZ(c);
-    const d2 = x * x + z * z;
-    if (d2 > n2 && d2 < f2 && spawnable(c)) out.push(c);
+    const dx = x - CAMP.x;
+    const dz = z - CAMP.z;
+    const inBound = centred ? x * x + z * z < f2 : Math.abs(x) < far && Math.abs(z) < far;
+    if (dx * dx + dz * dz > n2 && inBound && spawnable(c)) out.push(c);
   }
   return out;
 }
@@ -103,7 +106,7 @@ export function spawnDormant(diff: number): number {
 
 function spawnGroup(r: () => number, x: number, z: number): number {
   const S = DORMANT.size;
-  const d = hypot(x, z);
+  const d = hypot(x - CAMP.x, z - CAMP.z);
   const cnt = Math.round((S.base + r() * S.rand + d * S.perMetre) * Math.sqrt(G.diff));
   let n = 0;
   for (let i = 0; i < cnt; i++) {
@@ -128,17 +131,21 @@ function spawnGroup(r: () => number, x: number, z: number): number {
 function computeSideCells(): void {
   const sideCells: number[][] = DIRS4.map(() => []);
   const far: number[] = [];
+  const minCamp = 26;
   for (let c = 0; c < NN; c++) {
     if (!spawnable(c)) continue;
+    const cx = cellX(c);
+    const cz = cellZ(c);
+    if (hypot(cx - CAMP.x, cz - CAMP.z) < minCamp) continue;
     for (let k = 0; k < 4; k++) if (inSideBand(k, c)) sideCells[k].push(c);
-    if (Math.max(Math.abs(cellX(c)), Math.abs(cellZ(c))) > HALF - W.edge.far) far.push(c);
+    if (Math.max(Math.abs(cx), Math.abs(cz)) > HALF - W.edge.far) far.push(c);
   }
   G.sideCells = sideCells.map((cells) => (cells.length ? cells : [...far]));
 }
 
 /** Warns before the next wave and starts it on time. */
 export function waveClock(): void {
-  if (G.wave >= WAVES) return;
+  if (G.wave >= G.rules.waves) return;
   const left = G.nextWave - G.time;
   if (left <= W.warnBefore && !G.warned) {
     G.warned = true;
@@ -148,7 +155,7 @@ export function waveClock(): void {
   G.wave++;
   G.warned = false;
   startWave(G.wave);
-  G.nextWave = G.time + WAVE_GAP * (ruleOn('rush') ? TRIAL_RULES.rush.mul : 1);
+  G.nextWave = G.time + G.rules.waveGap * (ruleOn('rush') ? TRIAL_RULES.rush.mul : 1);
 }
 
 /** Runners' share of wave k: from their wave on, growing; a runner trial brings them from the first, more. */
@@ -165,7 +172,7 @@ export function fatShare(k: number): number {
 
 function startWave(k: number): void {
   computeSideCells();
-  const final = k >= WAVES;
+  const final = k >= G.rules.waves;
   const total = waveSize(k);
   const sides = final ? [0, 1, 2, 3] : k >= W.twoSidesFrom ? pickSides(2) : pickSides(1);
   const runnerF = runnerShare(k);
@@ -275,7 +282,7 @@ function spawnBoss(): void {
   if (!cells?.length) return;
   G.bossSpawnT = 0;
   const c = cells[Math.floor(SR.waves() * cells.length)];
-  const i = zSpawn(ZTYPE.boss, cellX(c), cellZ(c), true, WAVES);
+  const i = zSpawn(ZTYPE.boss, cellX(c), cellZ(c), true, G.rules.waves);
   G.bossId = zId(i);
   bossSpawned();
   EV.emit(E.bossSpawn, Z.x[i], 0, Z.z[i]);

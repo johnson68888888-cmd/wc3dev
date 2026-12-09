@@ -32,9 +32,10 @@ function closeGameMenu(resume: boolean): void {
   if (resume) setSpeed(resumeSpeed);
   focusGame();
 }
-/** Esc inside: settings and save slots return to the main page; the main page closes the menu. */
+/** Esc inside: when opened from the launcher, closes back to the launcher; in-game returns to main then closes. */
 export function escGameMenu(): void {
-  if (gameMenu.value !== 'main') {
+  if (menuOpen.value) closeGameMenu(false);
+  else if (gameMenu.value !== 'main') {
     stopKeyWait();
     hideTip();
     gameMenu.value = 'main';
@@ -46,7 +47,7 @@ function loaded(): void {
 }
 function restart(): void {
   closeGameMenu(false);
-  void startGame(G.diff, G.map);
+  void startGame(G.diff, G.map, G.rules);
 }
 function toMainMenu(): void {
   closeGameMenu(false);
@@ -102,7 +103,7 @@ function SettingsPage(): JSX.Element {
       </div>
       <div class="sheet-foot">
         <span class="foot-hint">
-          <kbd>Esc</kbd> 返回菜单
+          <kbd>Esc</kbd> {menuOpen.value ? '返回登录器' : '返回菜单'}
         </span>
         <button type="button" class="bev" data-act="back" onClick={() => escGameMenu()}>
           返回
@@ -124,7 +125,7 @@ function SlotsPage(): JSX.Element {
       </div>
       <div class="sheet-foot">
         <span class="foot-hint">
-          <kbd>Esc</kbd> 返回菜单
+          <kbd>Esc</kbd> {menuOpen.value ? '返回登录器' : '返回菜单'}
         </span>
         <button type="button" class="bev" data-act="back" onClick={() => escGameMenu()}>
           返回

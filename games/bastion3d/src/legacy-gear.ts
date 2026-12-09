@@ -2,11 +2,12 @@
 // the nights, and the `legacy` start command that brings it in. No DOM.
 
 import { AFFIX, AFFIX_ROLL, GEAR } from './data/affixes.ts';
-import { START_RANGER_Z, WAVES } from './data/game.ts';
+import { START_RANGER_Z } from './data/game.ts';
 import { LEGACY, TREE, TREE_KEYS, type TreeKey, type TreeLevels } from './data/legacy.ts';
 import { TRIALS } from './data/trials.ts';
 import { G } from './game-state.ts';
 import type { Gear } from './gear.ts';
+import { CAMP } from './grid.ts';
 import { heroRefresh } from './hero.ts';
 import { why } from './reason.ts';
 import { treeBonus } from './tree.ts';
@@ -15,7 +16,7 @@ import { uSpawn } from './units.ts';
 /** Shards the game now ending earns (win: every night survived and the boss), more on a trial. */
 export function runShards(win: boolean): number {
   const L = LEGACY;
-  const nights = win ? WAVES : Math.max(0, G.wave - 1);
+  const nights = win ? G.rules.waves : Math.max(0, G.wave - 1);
   const kills = Math.floor(G.kills / L.kills) * L.perKills;
   const base = nights * L.perNight + kills + (G.bossDead ? L.boss : 0) + (win ? L.win : 0);
   return Math.round(base * (1 + TRIALS.shards * G.trial));
@@ -70,5 +71,5 @@ export function legacyApply(g: Gear | null, tree: TreeLevels, trial: number): vo
   G.gold += treeBonus('gold');
   G.wood += treeBonus('wood');
   const n = treeBonus('rangers');
-  for (let k = 0; k < n; k++) uSpawn('ranger', k - (n - 1) / 2, START_RANGER_Z - LEGACY.rangerRow);
+  for (let k = 0; k < n; k++) uSpawn('ranger', CAMP.x + k - (n - 1) / 2, CAMP.z + START_RANGER_Z - LEGACY.rangerRow);
 }

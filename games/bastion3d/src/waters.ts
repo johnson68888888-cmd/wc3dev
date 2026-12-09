@@ -3,7 +3,7 @@
 import { fbm3, hypot, rng } from '@wc3dev/core';
 import { DIRS4, each4, labelPatches, some4, someAround } from '@wc3dev/rts/sim';
 import { WATER_GEN as W } from './data/map.ts';
-import { CELL, cellX, cellZ, gBlock, gHeight, gLevel, HALF, MAP, N, NN } from './grid.ts';
+import { CAMP, CELL, cellX, cellZ, gBlock, gHeight, gLevel, HALF, MAP, N, NN } from './grid.ts';
 
 /** The sea of the map on the grid: its side (DIRS4 index, -1 without a sea) and the patch of its shore noise. */
 const SEA = { side: -1, o: 0, shore: new Float64Array(0) };
@@ -56,7 +56,8 @@ function lakes(): void {
   for (let c = 0; c < NN; c++) {
     const x = cellX(c);
     const z = cellZ(c);
-    if (hypot(x, z) < W.lakeClear || Math.max(Math.abs(x), Math.abs(z)) > edge || !lowAround(c)) continue;
+    if (hypot(x - CAMP.x, z - CAMP.z) < W.lakeClear || Math.max(Math.abs(x), Math.abs(z)) > edge || !lowAround(c))
+      continue;
     if (fbm3((x + ox) * W.lakeFreq, 9, (z + oz) * W.lakeFreq, W.lakeOctaves) > W.lakeT) gBlock[c] = CELL.water;
   }
   const { id, size } = labelPatches(N, (c) => (gBlock[c] === CELL.water ? 0 : -1));

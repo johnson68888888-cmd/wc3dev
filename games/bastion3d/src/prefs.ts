@@ -3,6 +3,7 @@ import { HINTS } from './data/hints.ts';
 import type { MapSpec } from './data/map.ts';
 import { PALETTE_MODES, type PaletteKey } from './data/palette.ts';
 import { QUALITY } from './data/quality.ts';
+import { DEFAULT_RULES, type GameRules, normalizeRules } from './data/rules.ts';
 import {
   CAM_SPEEDS,
   type CamSpeed,
@@ -59,6 +60,8 @@ export interface Prefs {
   hintsSeen: readonly string[];
   /** Best run score (0..100, run-stats.ts) per map + difficulty (bestKey), oldest first. */
   best: Readonly<Record<string, number>>;
+  /** Last custom ARK-style match rules picked in the launcher (restored on next launch). */
+  rules: GameRules;
 }
 export const PREF_DEFAULTS: Readonly<Prefs> = {
   dmgText: true,
@@ -84,6 +87,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   hints: true,
   hintsSeen: [],
   best: {},
+  rules: { ...DEFAULT_RULES },
 };
 const KEY = 'bastion3d.prefs';
 
@@ -140,15 +144,17 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   hints: isBool,
   hintsSeen: isSeen,
   best: isBest,
+  rules: (v): v is GameRules => typeof v === 'object' && v !== null,
 };
 
 /** An untrusted object over the defaults: unknown keys and invalid values fall back to the defaults. */
 export function normalizePrefs(o: unknown): Prefs {
-  const p: Prefs = { ...PREF_DEFAULTS };
+  const p: Prefs = { ...PREF_DEFAULTS, rules: { ...DEFAULT_RULES } };
   if (typeof o !== 'object' || !o) return p;
   for (const k of Object.keys(p) as (keyof Prefs)[]) {
     const v = (o as Record<string, unknown>)[k];
-    if (VALID[k](v)) (p as unknown as Record<string, unknown>)[k] = v;
+    if (k === 'rules') p.rules = normalizeRules(v);
+    else if (VALID[k](v)) (p as unknown as Record<string, unknown>)[k] = v;
   }
   return p;
 }

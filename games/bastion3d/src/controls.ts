@@ -44,11 +44,11 @@ const live =
     muteBuildingHover();
     f(g);
   };
-/** Like `live`, but menus do not block it (Esc closes the game menu). */
+/** Like `live`, but menus do not block it (Esc closes the game menu, including settings opened from the launcher). */
 const liveEsc =
   (f: (g: Gesture) => void) =>
   (g: Gesture): void => {
-    if (SESSION.started) f(g);
+    if (SESSION.started || gameMenu.value !== '') f(g);
   };
 
 // keep the ground point under screen point (sx0, sy0) under (sx1, sy1)

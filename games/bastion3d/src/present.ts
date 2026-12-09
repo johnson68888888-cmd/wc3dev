@@ -9,7 +9,6 @@ import { BLD_RULES } from './data/building-rules.ts';
 import { CAMPS } from './data/camps.ts';
 import { CODEX } from './data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from './data/event-fx.ts';
-import { WAVES } from './data/game.ts';
 import { IDEF } from './data/items.ts';
 import { LEGEND } from './data/legend.ts';
 import { ELITE } from './data/night.ts';
@@ -214,12 +213,13 @@ ON[E.repairsStarted] = (_x, _y, _z, n, asked) => {
   if (short) msg(short);
 };
 ON[E.waveStart] = (total, _y, _z, k, sides) => {
-  msg(waveStartMsg(k, total, sides), 'warn');
-  const banner = waveBanner(k, sides);
-  showBanner(banner.title, banner.sub, G.night || k >= WAVES);
+  const waves = G.rules.waves;
+  msg(waveStartMsg(k, total, sides, waves), 'warn');
+  const banner = waveBanner(k, sides, waves);
+  showBanner(banner.title, banner.sub, G.night || k >= waves);
   play(EVENT_FX.waveStart, 0, 0, 0);
 };
-ON[E.waveWarn] = (_x, _y, _z, k) => msg(waveWarnMsg(k), 'warn');
+ON[E.waveWarn] = (_x, _y, _z, k) => msg(waveWarnMsg(k, G.rules.waves), 'warn');
 ON[E.bossSpawn] = () => {
   bossShown.value = true;
   msg('尸王出现了！', 'warn');
@@ -264,7 +264,7 @@ ON[E.champion] = (x, _y, z) => {
   play(EVENT_FX.champion, x, 0, z);
   msg(`${ELITE[2].name}领着尸潮来了！`, 'warn');
 };
-ON[E.nightFall] = (_x, _y, _z, k) => msg(nightFallMsg(k, eliteCount(k)), 'warn');
+ON[E.nightFall] = (_x, _y, _z, k) => msg(nightFallMsg(k, eliteCount(k), G.rules.waves), 'warn');
 ON[E.finalAssault] = (_x, _y, _z, n) => {
   const say = finalAssaultMsg(n);
   if (say) msg(say, 'warn');

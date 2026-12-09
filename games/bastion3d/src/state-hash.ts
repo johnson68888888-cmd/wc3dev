@@ -3,15 +3,17 @@ import { createHasher, type Hasher } from '@wc3dev/core';
 import type { UnitOrder } from '@wc3dev/rts/sim';
 import { BLD, type Building } from './buildings.ts';
 import { MAT_KEYS } from './data/forge.ts';
+import { WAVES } from './data/game.ts';
 import { HERO } from './data/hero.ts';
 import { ITEM_CD_GROUPS } from './data/items.ts';
 import { TREE_KEYS } from './data/legacy.ts';
+import { isDefaultRules } from './data/rules.ts';
 import { SKILL_KEYS } from './data/skills.ts';
 import { STONE_KEYS } from './data/stones.ts';
 import { G } from './game-state.ts';
 import type { Gear } from './gear.ts';
 import { gBlock, gCut, gFire } from './grid.ts';
-import { RUN } from './run-stats.ts';
+import { RS, RUN } from './run-stats.ts';
 import { rngStates } from './sim-rng.ts';
 import { crushHash } from './tree-crush.ts';
 import { regrowHash } from './tree-regrow.ts';
@@ -147,8 +149,24 @@ function campHash(h: Hasher): void {
   for (const c of G.camps) h.num(c.left);
 }
 
-/** Forge materials and what the legacy start command brought. */
+/** Forge materials, custom rules (only when non-default) and what the legacy start command brought. */
 function metaHash(h: Hasher): void {
+  const r = G.rules;
+  if (!isDefaultRules(r)) {
+    h.num(r.waves)
+      .num(r.firstWave)
+      .num(r.waveGap)
+      .num(r.nightLen)
+      .num(r.woodPerTree)
+      .num(r.startGold)
+      .num(r.startWood)
+      .num(r.incomeMul)
+      .num(r.terrMul)
+      .str(r.rubble)
+      .num(r.buildSpeed)
+      .num(r.zombieHp)
+      .num(r.lootRate);
+  }
   for (const k of MAT_KEYS) h.num(G.mats[k]);
   for (const k of STONE_KEYS) h.num(G.stones[k]);
   h.num(G.legacy ? 1 : 0).num(G.trial);
@@ -173,7 +191,8 @@ export function stateHash(): string {
   for (const k of G_NUMS) h.num(G[k]);
   waveHash(h);
   metaHash(h);
-  h.arr(RUN);
+  h.arr(RUN, RS.extraLeak);
+  if (G.rules.waves > WAVES) h.arr(RUN.subarray(RS.extraLeak));
   for (const s of rngStates()) h.num(s);
   heroHash(h);
   campHash(h);

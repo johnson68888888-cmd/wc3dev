@@ -14,6 +14,7 @@ import './style/cooldown.css';
 import './style/overlays.css';
 import './style/legacy.css';
 import './style/lobby.css';
+import './style/launcher-rules.css';
 import './style/save-slots.css';
 import './style/follow.css';
 import './style/replay.css';

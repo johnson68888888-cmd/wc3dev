@@ -3,14 +3,29 @@ import { bossReset } from './boss-state.ts';
 import { BLD, type Building, placeBuilding, sawClaim } from './buildings.ts';
 import { placeCamps } from './camps.ts';
 import { CMD } from './commands.ts';
-import { BLD_RULES } from './data/building-rules.ts';
 import { ECO_TICK, START_RANGER_Z, START_RANGERS } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
+import { DEFAULT_RULES, type GameRules } from './data/rules.ts';
 import { upkeepGold } from './data/upkeep.ts';
 import { E, EV } from './events.ts';
 import { computeFlow, flowInit } from './flow.ts';
 import { DEV, freshState, G, gameOver } from './game-state.ts';
-import { CELL, FLOW, fellTree, gBld, gBlock, gClaim, gCut, gFire, isMap, LAYOUT, N, NN, TREE_FELLS } from './grid.ts';
+import {
+  CAMP,
+  CELL,
+  FLOW,
+  fellTree,
+  gBld,
+  gBlock,
+  gClaim,
+  gCut,
+  gFire,
+  isMap,
+  LAYOUT,
+  N,
+  NN,
+  TREE_FELLS,
+} from './grid.ts';
 import { genMap } from './map-gen.ts';
 import { nightStep } from './night.ts';
 import { noiseClear } from './noise.ts';
@@ -35,24 +50,27 @@ export function ecoRecalc(): void {
     pop += b.def.pop || 0;
     if (b.def.key === 'saw') w += b.woodRate;
   }
-  G.incG = g;
-  G.incW = w;
+  const mul = G.rules.incomeMul;
+  G.incG = mul === 1 ? g : Math.round(g * mul);
+  G.incW = mul === 1 ? w : Math.round(w * mul);
   G.popCap = pop;
   G.dirtyEco = false;
 }
 
 // Sawmill depletion: the wood a sawmill produced comes out of its claimed trees; an empty tree is felled and the mill
-// claims the next free one in reach.
+// claims the next free one in reach. When G.rules.woodPerTree <= 0, trees never run dry.
 /** Takes `need` wood from the trees of sawmill b in claim order; returns true when a tree ran empty and was felled. */
 function cutTrees(b: Building, need: number): boolean {
+  const cap = G.rules.woodPerTree;
+  if (cap <= 0) return false;
   let felled = false;
   let left = need;
   for (let i = 0; left > 0 && i < b.trees.length; ) {
     const c = b.trees[i];
-    const take = Math.min(left, BLD_RULES.woodPerTree - gCut[c]);
+    const take = Math.min(left, cap - gCut[c]);
     gCut[c] += take;
     left -= take;
-    if (gCut[c] < BLD_RULES.woodPerTree) break;
+    if (gCut[c] < cap) break;
     gCut[c] = 0;
     gClaim[c] = -1;
     b.trees.splice(i, 1);
@@ -110,8 +128,10 @@ export function useMap(m: MapSpec): void {
   zGridInit();
 }
 
-/** Clears the map and starts over: command centre, four rangers, sleeping groups. Same seed + map, same game. */
-export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): void {
+/**
+ * Clears the map and starts over: command centre, four rangers, sleeping groups. Same seed + map + rules, same game.
+ */
+export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP, rules: GameRules = DEFAULT_RULES): void {
   useMap(map);
   seedSim(seed);
   EV.clear();
@@ -126,15 +146,16 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP): voi
   uClear();
   P.clear();
   noiseClear();
-  Object.assign(G, freshState(diff, seed, map));
+  Object.assign(G, freshState(diff, seed, map, rules));
   DEV.god = false;
   runReset();
   bossReset();
   crushReset();
-  placeBuilding('cc', 0, 0, true);
+  placeBuilding('cc', CAMP.x, CAMP.z, true);
   territoryUpdate(BLD);
   LAYOUT.wallVer++;
-  for (let k = 0; k < START_RANGERS; k++) uSpawn('ranger', k - (START_RANGERS - 1) / 2, START_RANGER_Z);
+  for (let k = 0; k < START_RANGERS; k++)
+    uSpawn('ranger', CAMP.x + k - (START_RANGERS - 1) / 2, CAMP.z + START_RANGER_Z);
   computeFlow();
   FLOW.last = 0;
   FLOW.soft = false;

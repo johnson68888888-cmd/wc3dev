@@ -1,5 +1,4 @@
-// Legacy UI: the menu's vault (shards, kept gear, the item to bring in), legacy talents, and the end screen's shards
-// and store row.
+// Legacy UI: launcher vault (shards, kept gear, heirloom bring-in), talent tree, achievements, and end-screen store.
 import type { JSX } from 'preact';
 import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { LEGACY, TREE, TREE_KEYS, type TreeKey } from '../data/legacy.ts';
@@ -17,41 +16,49 @@ import {
   treeBuyCheck,
 } from '../legacy.ts';
 import { gearTip, treeStep } from './gear-text.ts';
+import { Icon } from './icons/icon.tsx';
 import { pressed } from './state.ts';
 import { hideTip, showTip, tipHandlers, tipOf } from './tooltip.tsx';
 import { trialText } from './trial-panel.tsx';
 
-/** Menu: shards and vault; click an item to bring it into the next game (a copy), × throws it away. */
+/** Launcher: shards and vault; click an item to bring it into the next game (a copy), × throws it away. */
 export function VaultPanel(): JSX.Element {
   const rec = legacy.value;
   return (
-    <fieldset class="vault" aria-label="传承仓库">
-      <legend>
-        传承仓库 {rec.vault.length}/{LEGACY.vaultSlots} · 碎片 <b id="shards">{rec.shards}</b>
-      </legend>
-      {rec.vault.length === 0 && <small class="hint">对局结束时可以把一件装备存进来，下局带入</small>}
-      {rec.vault.map((g, i) => (
-        // the vault index is the identity
-        <span class="heir" key={i}>
-          <button
-            type="button"
-            class="bev"
-            data-vault={i}
-            aria-pressed={pressed(carryPick.value === i)}
-            onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, null, '点击选择带入下一局') }, e)}
-            onPointerLeave={hideTip}
-            onClick={() => {
-              carryPick.value = carryPick.value === i ? -1 : i;
-            }}
-          >
-            {gearName(g)}
-          </button>
-          <button type="button" class="bev x" {...tipHandlers(tipOf('丢弃'))} onClick={() => dropVault(i)}>
-            ×
-          </button>
+    <section class="lcard well vault-card" aria-label="传承仓库">
+      <header class="lcard-head">
+        <Icon name="altar" />
+        <h3>
+          传承仓库 {rec.vault.length}/{LEGACY.vaultSlots}
+        </h3>
+        <span class="shard-pill">
+          传承碎片 <b id="shards">{rec.shards}</b>
         </span>
-      ))}
-    </fieldset>
+      </header>
+      <div class="vault-body">
+        {rec.vault.length === 0 && <small class="hint">对局结束时可存入一件装备，下局由英雄带入并随夜晚成长</small>}
+        {rec.vault.map((g, i) => (
+          <span class="heir" key={i}>
+            <button
+              type="button"
+              class="bev"
+              data-vault={i}
+              aria-pressed={pressed(carryPick.value === i)}
+              onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, null, '点击选择带入下一局') }, e)}
+              onPointerLeave={hideTip}
+              onClick={() => {
+                carryPick.value = carryPick.value === i ? -1 : i;
+              }}
+            >
+              {gearName(g)}
+            </button>
+            <button type="button" class="bev x" {...tipHandlers(tipOf('丢弃'))} onClick={() => dropVault(i)}>
+              ×
+            </button>
+          </span>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -75,56 +82,69 @@ function TreeButton({ k }: { k: TreeKey }): JSX.Element {
       )}
       onClick={() => treeBuy(k)}
     >
-      {n.name} {lv}/{n.cost.length}
+      <b>
+        {n.name} {lv}/{n.cost.length}
+      </b>
       <small>{cost === undefined ? '满级' : `${cost} 碎片`}</small>
     </button>
   );
 }
 
-/** Menu: legacy talents bought with shards, and the pure-game switch. */
+/** Launcher: legacy talents bought with shards, and the pure-game switch. */
 export function TreePanel(): JSX.Element {
   return (
-    <details class="fold tree">
-      <summary>传承天赋</summary>
+    <section class="lcard well tree">
+      <header class="lcard-head">
+        <Icon name="hero" />
+        <h3>传承天赋</h3>
+        <label class="pure-opt">
+          <input
+            type="checkbox"
+            id="pure-run"
+            checked={pureRun.value}
+            onChange={(e) => {
+              pureRun.value = (e.currentTarget as HTMLInputElement).checked;
+            }}
+          />
+          <span>纯净开局（不带传承装备与天赋）</span>
+        </label>
+      </header>
       <div class="nodes">
         {TREE_KEYS.map((k) => (
           <TreeButton key={k} k={k} />
         ))}
       </div>
-      <label>
-        <input
-          type="checkbox"
-          id="pure-run"
-          checked={pureRun.value}
-          onChange={(e) => {
-            pureRun.value = (e.currentTarget as HTMLInputElement).checked;
-          }}
-        />
-        纯净开局（不带传承装备和天赋）
-      </label>
-    </details>
+    </section>
   );
 }
 
-/** Menu: the achievements, unlocked ones lit (read-only). */
+/** Launcher: the achievements, unlocked ones lit (read-only). */
 export function AchievementPanel(): JSX.Element {
   const have = legacy.value.ach;
   return (
-    <details class="fold achievements">
-      <summary>
-        成就
-        <span class="n">
+    <section class="lcard well achievements">
+      <header class="lcard-head">
+        <Icon name="kills" />
+        <h3>战局成就</h3>
+        <span class="lcard-sub num">
           {have.length}/{ACHIEVEMENTS.length}
         </span>
-      </summary>
+      </header>
       <ul>
-        {ACHIEVEMENTS.map((a) => (
-          <li key={a.id} data-ach={a.id}>
-            {have.includes(a.id) ? '✔' : '○'} {a.name}：{a.desc}
-          </li>
-        ))}
+        {ACHIEVEMENTS.map((a) => {
+          const on = have.includes(a.id);
+          return (
+            <li key={a.id} class={on ? 'ach-lit' : undefined} data-ach={a.id}>
+              <span class="ach-mark">{on ? '✔' : '○'}</span>
+              <span>
+                <span class="ach-name">{a.name}</span>
+                <span class="ach-desc">{a.desc}</span>
+              </span>
+            </li>
+          );
+        })}
       </ul>
-    </details>
+    </section>
   );
 }
 

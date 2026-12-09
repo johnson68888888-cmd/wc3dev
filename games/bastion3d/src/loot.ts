@@ -86,15 +86,19 @@ function rollItem(key: LootSourceKey, q: number, lv: number): Gear {
   return rollSetPiece(lv, SR.loot);
 }
 
-/** A kill of source `key` at (x, z): rolls whether and what it drops. One draw when nothing drops. */
+/** A kill of source `key` at (x, z): rolls whether and what it drops (scaled by G.rules.lootRate). */
 export function lootRoll(key: LootSourceKey, x: number, z: number): void {
   const src = LOOT_SRC[key];
-  if (src.chance < 1 && SR.loot() >= src.chance) return;
+  const rate = G.rules.lootRate;
+  const eff = src.chance * rate;
+  if (eff < 1 && SR.loot() >= eff) return;
   stoneRoll(key, x, z);
   const lv = lootLevel(src);
-  for (let i = 0; i < src.n; i++) {
-    const g = rollItem(key, nextQuality(key, lv, i === src.n - 1), lv);
-    const [dx, dz] = scatterAt(x, z, i, src.n);
+  const extra = rate > 1 && eff > 1 ? Math.floor(eff - 1) + (SR.loot() < eff - Math.floor(eff) ? 1 : 0) : 0;
+  const count = src.n + extra;
+  for (let i = 0; i < count; i++) {
+    const g = rollItem(key, nextQuality(key, lv, i === count - 1), lv);
+    const [dx, dz] = scatterAt(x, z, i, count);
     dropGear(g, dx, dz);
     runItem(g.q);
   }

@@ -1,11 +1,11 @@
 // Dev console cheats: `__dbg.cheat('gold 500')` parses a line into a recorded `cheat` command (replayable, hashed).
 
 import { BLD } from './buildings.ts';
-import { WAVES } from './data/game.ts';
 import { HERO } from './data/hero.ts';
 import { UDEF, type UnitKey } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { callWaveNow, DEV, G } from './game-state.ts';
+import { CAMP } from './grid.ts';
 import { heroUnit } from './hero.ts';
 import { why } from './reason.ts';
 import { SOL, uSpawn } from './units.ts';
@@ -65,7 +65,7 @@ function parseOp(verb: string, args: string[]): CheatOp | null {
       return n === null || b !== undefined ? null : { k: verb, n };
     }
     case 'wave': {
-      const n = int(a, 1, WAVES);
+      const n = int(a, 1, G.rules.waves);
       return n === null || b !== undefined ? null : { k: 'wave', n };
     }
     case 'levelup': {
@@ -98,7 +98,7 @@ export function cheatCheck(op: CheatOp): string {
 
 function spawnAt(i: number): [number, number] {
   const h = heroUnit();
-  const [ax, az] = h ? [h.x, h.z] : [0, 0];
+  const [ax, az] = h ? [h.x, h.z] : [CAMP.x, CAMP.z];
   return [ax + ((i % SPAWN_ROW) - SPAWN_ROW / 2) * SPAWN_GAP, az + SPAWN_AHEAD + Math.floor(i / SPAWN_ROW) * SPAWN_GAP];
 }
 

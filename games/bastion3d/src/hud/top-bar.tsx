@@ -1,7 +1,7 @@
 // Top bar: resource strip (gold, wood, population, zombies, kills), hanging wave plaque, speed and sound.
 import type { JSX } from 'preact';
 import { BLD } from '../buildings.ts';
-import { ECO_TICK, WAVE_DEF, WAVES } from '../data/game.ts';
+import { ECO_TICK, WAVE_DEF } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
 import { GAME_SPEEDS } from '../data/settings.ts';
 import { upkeepFactor, upkeepGold } from '../data/upkeep.ts';
@@ -48,10 +48,11 @@ function incomeTip(res: 'gold' | 'wood'): string[] {
 
 /** Label, value and alarm state of the wave plaque. */
 function waveChip(): { label: string; value: string; alarm: boolean } {
-  if (G.wave < WAVES) {
+  const waves = G.rules.waves;
+  if (G.wave < waves) {
     const left = G.nextWave - G.time;
     return {
-      label: G.wave + 1 >= WAVES ? '最终波' : `第 ${G.wave + 1} 波`,
+      label: G.wave + 1 >= waves ? '最终波' : `第 ${G.wave + 1} 波`,
       value: mmss(Math.ceil(left)),
       alarm: left <= WAVE_DEF.warnBefore,
     };

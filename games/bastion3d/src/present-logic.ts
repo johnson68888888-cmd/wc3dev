@@ -18,31 +18,33 @@ export function sideNames(sides: number): string {
   return SIDE_NAMES.filter((_, s) => sides & (1 << s)).join('、');
 }
 
-const isFinal = (k: number): boolean => k >= WAVES;
+const isFinal = (k: number, waves = WAVES): boolean => k >= waves;
 
 /** Message of wave `k` (1-based) with `total` zombies from `sides`. */
-export function waveStartMsg(k: number, total: number, sides: number): string {
-  return isFinal(k)
+export function waveStartMsg(k: number, total: number, sides: number, waves = WAVES): string {
+  return isFinal(k, waves)
     ? `最终尸潮！四面八方 ${total} 只僵尸，尸王亲临！`
     : `第 ${k} 波尸潮从${sideNames(sides)}面来袭（${total} 只）`;
 }
 
 /** Banner title and subtitle of wave `k`. */
-export function waveBanner(k: number, sides: number): { title: string; sub: string } {
-  return isFinal(k)
+export function waveBanner(k: number, sides: number, waves = WAVES): { title: string; sub: string } {
+  return isFinal(k, waves)
     ? { title: '最终尸潮', sub: '四面八方，尸王亲临' }
     : { title: `第 ${k} 波尸潮`, sub: `从${sideNames(sides)}面来袭` };
 }
 
 /** Warning `WAVE_DEF.warnBefore` s ahead of wave `k`. */
-export function waveWarnMsg(k: number): string {
+export function waveWarnMsg(k: number, waves = WAVES): string {
   const s = WAVE_DEF.warnBefore;
-  return isFinal(k) ? `最终尸潮将在 ${s} 秒后到来……` : `第 ${k} 波尸潮将在 ${s} 秒后到来`;
+  return isFinal(k, waves) ? `最终尸潮将在 ${s} 秒后到来……` : `第 ${k} 波尸潮将在 ${s} 秒后到来`;
 }
 
 /** Message when night `k` falls; `elites` > 0 adds the elite hint. */
-export function nightFallMsg(k: number, elites: number): string {
-  return isFinal(k) ? '最后的长夜降临了……' : `夜幕降临：尸群更快更凶，视野缩小${elites ? '，精英混在尸潮里' : ''}`;
+export function nightFallMsg(k: number, elites: number, waves = WAVES): string {
+  return isFinal(k, waves)
+    ? '最后的长夜降临了……'
+    : `夜幕降临：尸群更快更凶，视野缩小${elites ? '，精英混在尸潮里' : ''}`;
 }
 
 /** The final assault wakes `n` sleepers; nothing to say when none. */

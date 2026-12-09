@@ -2,11 +2,13 @@
 import { signal } from '@preact/signals';
 import type { PointOrder } from '@wc3dev/rts/sim';
 import type { Cost } from '../data/buildings.ts';
-import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
+import { LOBBY_DEFAULT_MAP, type MapSpec } from '../data/map.ts';
+import type { GameRules } from '../data/rules.ts';
 import type { SkillKey } from '../data/skills.ts';
 import { HUD } from '../data/view.ts';
 import { TEST } from '../env.ts';
 import { G } from '../game-state.ts';
+import { PREFS, setPref } from '../prefs.ts';
 import type { SaveMeta } from '../save-meta.ts';
 import type { IconProps } from './icons/icon.tsx';
 import { toast } from './toast.ts';
@@ -54,8 +56,15 @@ export const lootBanner = signal<{ id: number; name: string; look: string; flash
 );
 /** chosen difficulty (wave size multiplier), shared by the menu and the end screen */
 export const difficulty = signal(1);
-/** map picked in the lobby (the next game's map) */
-export const mapChoice = signal<MapSpec>(DEFAULT_MAP);
+/** map picked in the launcher (the next game's map; defaults to off-centre random spawn) */
+export const mapChoice = signal<MapSpec>(LOBBY_DEFAULT_MAP);
+/** customizable ARK-style match rules picked in the launcher (persisted in PREFS.rules) */
+export const rulesChoice = signal<GameRules>({ ...PREFS.rules });
+/** Updates the launcher's custom rules and saves them to localStorage prefs. */
+export function setRulesChoice(next: GameRules): void {
+  rulesChoice.value = next;
+  setPref('rules', next);
+}
 /** a new game's map is being laid out and built: the start buttons say so */
 export const starting = signal(false);
 /** the build menu is open: the build keys pick a building instead of recalling a control group */

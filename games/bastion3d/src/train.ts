@@ -92,7 +92,7 @@ export function trainStep(dt: number): void {
   for (const b of BLD) {
     if (!b.alive || !b.done || !b.queue.length) continue;
     const def = UDEF[b.queue[0]];
-    b.qt += dt;
+    b.qt += dt * G.rules.buildSpeed;
     if (b.qt < def.bt) continue;
     b.queue.shift();
     b.qt = b.queue.length ? b.qt - def.bt : 0; // the next unit keeps the step overshoot

@@ -3,7 +3,6 @@
 
 import { BLD, type Building } from '../buildings.ts';
 import { MAT_KEYS } from '../data/forge.ts';
-import { FIRST_WAVE, WAVE_GAP, WAVES } from '../data/game.ts';
 import { HERO_STATUS, Z_STATUS } from '../data/status.ts';
 import { STONE_KEYS } from '../data/stones.ts';
 import { G } from '../game-state.ts';
@@ -129,7 +128,7 @@ export function hudSignature(): number {
   mix(G.wave);
   const left = G.nextWave - G.time;
   mix(Math.ceil(left));
-  if (G.wave < WAVES) mix(Math.floor((left / (G.wave === 0 ? FIRST_WAVE : WAVE_GAP)) * 100));
+  if (G.wave < G.rules.waves) mix(Math.floor((left / (G.wave === 0 ? G.rules.firstWave : G.rules.waveGap)) * 100));
   mix(G.waveLeft || 0);
   mix((G.bossDead ? 1 : 0) | (G.night ? 2 : 0) | (G.over ? 4 : 0) | (Snd.on ? 8 : 0));
   mix(SESSION.speed);

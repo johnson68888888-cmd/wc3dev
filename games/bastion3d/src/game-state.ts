@@ -2,12 +2,13 @@
 
 import { hypot } from '@wc3dev/core';
 import { MAT_KEYS, type MatKey } from './data/forge.ts';
-import { ECO_TICK, FIRST_WAVE, START, WAVES } from './data/game.ts';
+import { ECO_TICK, START } from './data/game.ts';
 import { HERO, HERO_KINDS, HERO_TOTAL_SLOTS, HEROES, type HeroKind, type HeroKindDef } from './data/hero.ts';
 import { ITEM_CD_GROUPS, type ItemCdGroup, type ItemKey } from './data/items.ts';
 import type { TreeLevels } from './data/legacy.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { NIGHT } from './data/night.ts';
+import { DEFAULT_RULES, type GameRules } from './data/rules.ts';
 import { SKILL_KEYS, type SkillKey } from './data/skills.ts';
 import { HERO_STATUS, type HeroStatusKey } from './data/status.ts';
 import { STONE_KEYS, type StoneKey } from './data/stones.ts';
@@ -100,9 +101,20 @@ function freshHero() {
 
 /** night.ts: night now; dawn at this time (0: not set); the wave whose night it is */
 const freshNight = () => ({ night: false, dawnAt: 0, nightWave: 0 });
+const freshLoot = () => ({ drops: [] as Drop[], next: 1, dry: 0, orange: false });
+const freshWave = () => ({
+  spawnQ: [] as Spawn[],
+  sideCells: [] as number[][],
+  bossId: -1 as ZombieId | -1,
+  bossDead: false,
+  finalSpawned: false,
+  bossSpawnT: 0,
+  bossSide: 0,
+  waveLeft: 0,
+});
 
 /** Everything a new game resets. */
-export function freshState(diff: number, seed: number, map: MapSpec) {
+export function freshState(diff: number, seed: number, map: MapSpec, rules: GameRules = DEFAULT_RULES) {
   return {
     over: false,
     won: false,
@@ -112,15 +124,17 @@ export function freshState(diff: number, seed: number, map: MapSpec) {
     diff,
     /** the map this game is played on (grid.ts genMap) */
     map: { ...map } as MapSpec,
-    gold: START.gold as number,
-    wood: START.wood as number,
+    /** customizable ARK-style match rules (data/rules.ts) */
+    rules: { ...rules } as GameRules,
+    gold: (rules.startGold ?? START.gold) as number,
+    wood: (rules.startWood ?? START.wood) as number,
     popCap: 0,
     incG: 0,
     incW: 0,
     ecoT: ECO_TICK as number,
     dirtyEco: true,
     wave: 0,
-    nextWave: FIRST_WAVE as number,
+    nextWave: rules.firstWave as number,
     kills: 0,
     deaths: 0,
     infected: 0,
@@ -129,20 +143,10 @@ export function freshState(diff: number, seed: number, map: MapSpec) {
     snow: 0,
     warned: false,
     lastInfMsg: -99,
-    spawnQ: [] as Spawn[],
-    /** wave spawn cells per map side, fixed when a wave starts */
-    sideCells: [] as number[][],
-    bossId: -1 as ZombieId | -1,
-    bossDead: false,
-    finalSpawned: false,
-    bossSpawnT: 0,
-    bossSide: 0,
-    /** wave zombies still alive once the final wave and boss are out */
-    waveLeft: 0,
+    ...freshWave(),
     hero: freshHero(),
     camps: [] as Camp[],
-    /** items on the ground, the next drop id, pity-source drops in a row below purple, an orange seen (loot.ts) */
-    loot: { drops: [] as Drop[], next: 1, dry: 0, orange: false },
+    loot: freshLoot(),
     /** the legacy start command ran (legacy-gear.ts); the legacy talent levels it brought */
     legacy: false,
     tree: {} as TreeLevels,
@@ -165,7 +169,7 @@ export const DEV = { god: false };
 
 /** Starts the next wave now (the warning is skipped). */
 export function callWaveNow(): void {
-  if (G.wave >= WAVES || G.over) return;
+  if (G.wave >= G.rules.waves || G.over) return;
   G.nextWave = G.time;
   G.warned = true;
 }

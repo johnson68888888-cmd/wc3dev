@@ -2,7 +2,6 @@
 // night; items on the ground (G.loot) glint so the hero can find them. View only.
 import { lerp } from '@wc3dev/core';
 import * as THREE from 'three/webgpu';
-import { WAVE_GAP } from './data/game.ts';
 import { NIGHT } from './data/night.ts';
 import { TRIAL_RULES } from './data/trials.ts';
 import { FAR_LIGHT, STAGE } from './data/view.ts';
@@ -48,10 +47,12 @@ export function nightView(dt: number): void {
 const sun: [number, number, number] = [0, 0, 0];
 const nightDir = new THREE.Vector3(...STAGE.moon.dir).normalize();
 
-/** Day progress 0..1: dawn (game start, or `NIGHT.len` s into the last wave's gap) to the next wave's dusk. */
+/**
+ * Day progress 0..1: dawn (game start, or `NIGHT.len * nightLen` s into the last wave's gap) to the next wave's dusk.
+ */
 function dayT(): number {
-  const gap = WAVE_GAP * (ruleOn('rush') ? TRIAL_RULES.rush.mul : 1);
-  const dawn = G.wave === 0 ? 0 : G.nextWave - gap + NIGHT.len;
+  const gap = G.rules.waveGap * (ruleOn('rush') ? TRIAL_RULES.rush.mul : 1);
+  const dawn = G.wave === 0 ? 0 : G.nextWave - gap + NIGHT.len * G.rules.nightLen;
   const span = G.nextWave - NIGHT.dusk - dawn;
   return span > 0 ? (G.time - dawn) / span : 0.5;
 }

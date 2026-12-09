@@ -105,7 +105,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.yaw[i] = SR.zombies() * TAU;
   Z.type[i] = type;
   const boss = type === ZTYPE.boss ? G.diff * (ruleOn('king') ? TRIAL_RULES.king.mul : 1) : 1;
-  Z.mhp[i] = Z.hp[i] = T.hp * boss * (1 + TRIALS.hp * G.trial);
+  Z.mhp[i] = Z.hp[i] = T.hp * boss * (1 + TRIALS.hp * G.trial) * G.rules.zombieHp;
   Z.state[i] = active ? ZSTATE.active : ZSTATE.dormant;
   Z.mode[i] = active ? ANIM.move : ANIM.idle;
   Z.ph[i] = SR.zombies() * TAU;

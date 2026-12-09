@@ -2,16 +2,24 @@
 // trees, groves), highland relief and water.
 // Any change here moves trees, so saves and replays of an older layout no longer match.
 
-/** Map edge in cells (1 m each), camp in the middle; even, so the 2 m zombie hash tiles it. */
-export const MAP_SIZES = { small: 144, medium: 192, large: 256 } as const satisfies Record<string, number>;
+/** Map edge in cells (1 m each); divisible by 4 and 16 (vision, threat grid, 2 m zombie hash). */
+export const MAP_SIZES = {
+  small: 144,
+  medium: 192,
+  large: 256,
+  huge: 320,
+  giant: 384,
+} as const satisfies Record<string, number>;
 export type MapSize = keyof typeof MAP_SIZES;
 type Choices<K extends string> = { label: string; options: Record<K, string> };
-/** Lobby choices per map setting: label and option names (the option keys are the spec values). Water: none,
- *  lakes or a sea along one side. Relief: flat, or highland plateaus (two cliff levels) reached by ramps. Biome:
- *  temperate or snow (snow cover and frost) and weather (look: data/weather.ts; speed and sight: data/weather-sim.ts).
- *  Fog of war: vision.ts (off: all in sight). */
+/** Lobby choices per map setting: label and option names (the option keys are the spec values). Spawn: random
+ *  off-centre, defensive edge/corner, or classic centre. Trees: forest density. Water: none, lakes or a sea along one
+ *  side. Relief: flat, or highland plateaus (two cliff levels) reached by ramps. Biome: temperate or snow and weather
+ *  (look: data/weather.ts; speed and sight: data/weather-sim.ts). Fog of war: vision.ts (off: all in sight). */
 export const MAP_CHOICES = {
-  size: { label: '大小', options: { small: '小', medium: '中', large: '大' } },
+  size: { label: '大小', options: { small: '小', medium: '中', large: '大', huge: '超大', giant: '巨型' } },
+  spawn: { label: '出生', options: { random: '随机', edge: '边角', center: '中央' } },
+  trees: { label: '森林', options: { sparse: '稀疏', normal: '标准', dense: '茂密', lush: '密林' } },
   water: { label: '水域', options: { none: '无', lakes: '湖泊', sea: '海' } },
   relief: { label: '地势', options: { flat: '平原', highland: '高地' } },
   biome: { label: '环境', options: { temperate: '温带', snow: '雪原' } },
@@ -23,15 +31,36 @@ type Option<K extends MapField> = keyof (typeof MAP_CHOICES)[K]['options'];
 /** What the player picks for a game: the map seed (forest, relief, water, sleeping groups, rocks) and the settings
  *  above. */
 export type MapSpec = { readonly seed: number } & { readonly [K in MapField]: Option<K> };
+/** Sim / test default map (keeps camp at centre for deterministic test baselines). */
 export const DEFAULT_MAP: MapSpec = {
   seed: 2026,
   size: 'medium',
+  spawn: 'center',
+  trees: 'normal',
   water: 'none',
   relief: 'flat',
   biome: 'temperate',
   weather: 'clear',
   fog: 'on',
 };
+/** Launcher default map: starts on a large 256×256 map with off-centre random spawn. */
+export const LOBBY_DEFAULT_MAP: MapSpec = { ...DEFAULT_MAP, size: 'large', spawn: 'random' };
+/** Forest density multipliers applied by forest-gen.ts for each `MAP_CHOICES.trees` setting. */
+export const TREE_DENSITY = {
+  sparse: { thShift: 0.14, loneMul: 0.45, groves: 3, r2Mul: 0.75 },
+  normal: { thShift: 0, loneMul: 1, groves: 4, r2Mul: 1 },
+  dense: { thShift: -0.1, loneMul: 2.2, groves: 6, r2Mul: 1.35 },
+  lush: { thShift: -0.2, loneMul: 3.8, groves: 8, r2Mul: 1.7 },
+} as const satisfies Record<MapSpec['trees'], { thShift: number; loneMul: number; groves: number; r2Mul: number }>;
+/** Spawn margin from map edge & sea shore when placing the camp off-centre (map-gen.ts). */
+export const SPAWN_ZONE = {
+  edgeMargin: 38,
+  seaMargin: 36,
+  randomMin: 0.18,
+  randomMax: 0.56,
+  edgeMin: 0.52,
+  edgeMax: 0.76,
+} as const satisfies Record<string, number>;
 /** The map size every distance in data/game.ts was tuned on: counts that fill the map scale with its area. */
 export const BASE_SIZE = MAP_SIZES.medium;
 

@@ -34,7 +34,7 @@ import { SNOW_LOOK } from './data/weather.ts';
 import { fogLight } from './fog-tex.ts';
 import { footprintReset } from './footprint-view.ts';
 import { farRing, type TreeAt } from './forest-ring.ts';
-import { CELL, cellIdx, gBlock, HALF, MAP, type Tree, trees } from './grid.ts';
+import { CAMP, CELL, cellIdx, gBlock, HALF, MAP, type Tree, trees } from './grid.ts';
 import { groundH } from './ground.ts';
 import { groundY } from './heights.ts';
 import { M } from './materials.ts';
@@ -261,7 +261,8 @@ function rocks(): void {
   for (let i = 0; i < ROCKS.tries && n < ROCKS.max; i++) {
     const x = (r() - 0.5) * span;
     const z = (r() - 0.5) * span;
-    if (hypot(x, z) < ROCKS.campR || splatAt(x, z, 2) > ROCKS.road || gBlock[cellIdx(x, z)] !== CELL.free) continue;
+    const near = hypot(x - CAMP.x, z - CAMP.z) < ROCKS.campR;
+    if (near || splatAt(x, z, 2) > ROCKS.road || gBlock[cellIdx(x, z)] !== CELL.free) continue;
     const s = ROCKS.minSize + r() * r() * ROCKS.sizeRange;
     _dummy.position.set(x, groundY(x, z) - s * ROCKS.sink, z);
     _dummy.rotation.set(r(), r() * 6, r());

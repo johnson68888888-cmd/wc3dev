@@ -2,6 +2,7 @@
 // hashed with the game. Imports only leaves, so any sim module may call it.
 import { GRADES, SCORE, WAVES } from './data/game.ts';
 import { QUALITY } from './data/quality.ts';
+import { MAX_WAVES } from './data/rules.ts';
 import { G } from './game-state.ts';
 
 /** Who dealt the damage now being applied (set by the code that starts a hit chain; `other` at each step start). */
@@ -34,8 +35,13 @@ export const RS = {
   /** gold / wood earned per source (IN); each row group sums to goldIn / woodIn */
   goldBy: SRC_COUNT + 10 + QUALITY.length + WAVES,
   woodBy: SRC_COUNT + 10 + QUALITY.length + WAVES + IN_COUNT,
+  /** extra leak slots for custom wave counts beyond classic WAVES (waves WAVES+1..MAX_WAVES) */
+  extraLeak: SRC_COUNT + 10 + QUALITY.length + WAVES + IN_COUNT * 2,
 } as const;
-const RUN_SIZE = RS.woodBy + IN_COUNT;
+const RUN_SIZE = RS.extraLeak + (MAX_WAVES - WAVES);
+
+/** Leak counter index in RUN for wave w (0..MAX_WAVES). */
+export const leakSlot = (w: number): number => (w <= WAVES ? RS.leak + w : RS.extraLeak + (w - WAVES - 1));
 
 /** The counters of the game in progress. */
 export const RUN = new Float64Array(RUN_SIZE);
@@ -69,7 +75,7 @@ export function runBuilt(): void {
 /** A building was destroyed in battle; a wall breach is no leak. */
 export function runLost(wall: boolean): void {
   RUN[RS.lost]++;
-  if (!wall) RUN[RS.leak + Math.min(G.wave, WAVES)]++;
+  if (!wall) RUN[leakSlot(Math.min(G.wave, MAX_WAVES))]++;
 }
 export function runItem(quality: number): void {
   RUN[RS.item + quality]++;
@@ -139,11 +145,12 @@ export function runReset(saved?: Float64Array): void {
 
 /** Score 0..100: a win, the waves reached, a clean base, minus leaks and fallen soldiers. */
 export function runScore(won: boolean): number {
+  const waves = G.rules.waves;
   let leaks = 0;
-  for (let w = 0; w <= WAVES; w++) leaks += RUN[RS.leak + w];
+  for (let w = 0; w <= waves; w++) leaks += RUN[leakSlot(w)];
   const s =
     (won ? SCORE.win : 0) +
-    (SCORE.progress * Math.min(G.wave, WAVES)) / WAVES +
+    (SCORE.progress * Math.min(G.wave, waves)) / waves +
     SCORE.base -
     SCORE.leak * leaks -
     SCORE.fallen * G.deaths;

@@ -66,6 +66,8 @@ test('loading a save puts its map back on the grid', () => {
   const map: MapSpec = {
     seed: 77,
     size: 'large',
+    spawn: 'random',
+    trees: 'dense',
     water: 'sea',
     relief: 'highland',
     biome: 'snow',

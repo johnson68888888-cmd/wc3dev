@@ -33,6 +33,8 @@ export let gWide = new Uint8Array(0);
 export let gHeight = new Float32Array(0);
 /** The map on the grid now. */
 export const MAP: { -readonly [K in keyof MapSpec]: MapSpec[K] } = { ...DEFAULT_MAP };
+/** Camp / Command Centre world spawn coordinates (whole integers; planned per map in map-gen.ts). */
+export const CAMP = { x: 0, z: 0 };
 /** Bumped by the sim: ver on footprint changes, terrVer on territory, wallVer when walls are replaced wholesale
  *  (upgraded, loaded, new game; single walls placed or destroyed go through `wallTouched`), mapVer on a new map
  *  (genMap); views redraw then. */
@@ -168,6 +170,8 @@ export const isMap = (m: MapSpec): boolean => (Object.keys(MAP) as (keyof MapSpe
 /** Sizes the grid for `m` with every cell free and level, no trees (map-gen.ts lays the map out). */
 export function allocGrid(m: MapSpec): void {
   Object.assign(MAP, m);
+  CAMP.x = 0;
+  CAMP.z = 0;
   N = MAP_SIZES[m.size];
   HALF = N / 2;
   NN = N * N;

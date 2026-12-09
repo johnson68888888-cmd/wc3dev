@@ -2,6 +2,7 @@
 import type { Recorded } from '@wc3dev/core';
 import { CMD, type Cmd } from './commands.ts';
 import type { MapSpec } from './data/map.ts';
+import { DEFAULT_RULES, type GameRules } from './data/rules.ts';
 import { EV } from './events.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
@@ -16,6 +17,7 @@ export interface ReplayFile {
   diff: number;
   seed: number;
   map: MapSpec;
+  rules?: GameRules;
   log: Recorded<Cmd>[];
   steps: number;
   hash: string;
@@ -28,6 +30,7 @@ export function replayFile(): ReplayFile {
     diff: G.diff,
     seed: G.seed,
     map: structuredClone(G.map),
+    rules: structuredClone(G.rules),
     log: structuredClone([...CMD.log]),
     steps: G.step,
     hash: stateHash(),
@@ -89,7 +92,7 @@ export function createReplayPlayer(file: ReplayFile, keyEvery: number): ReplayPl
     simStep(1 / SIM_HZ);
     arrive();
   };
-  newGame(file.diff, file.seed, file.map);
+  newGame(file.diff, file.seed, file.map, file.rules ?? DEFAULT_RULES);
   arrive();
   return {
     file,

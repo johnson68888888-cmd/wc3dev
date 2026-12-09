@@ -3,7 +3,6 @@
 import type { JSX } from 'preact';
 import { BLD } from '../buildings.ts';
 import { costText } from '../cost-text.ts';
-import { FIRST_WAVE, WAVE_GAP, WAVES } from '../data/game.ts';
 import { G } from '../game-state.ts';
 import { repairQuote } from '../repair.ts';
 import { armySoldiers } from '../selection-quick.ts';
@@ -37,8 +36,8 @@ export function IdleDock(): JSX.Element {
   const q = repairQuote(repairList());
   const poor = q.n > 0 && (G.gold < q.gold || G.wood < q.wood);
   const waveLeft = Math.max(0, G.nextWave - G.time);
-  const waveTotal = G.wave === 0 ? FIRST_WAVE : WAVE_GAP;
-  const waveDone = G.wave >= WAVES;
+  const waveTotal = G.wave === 0 ? G.rules.firstWave : G.rules.waveGap;
+  const waveDone = G.wave >= G.rules.waves;
   return (
     <div id="idle-dock" class="idle-dock">
       <button

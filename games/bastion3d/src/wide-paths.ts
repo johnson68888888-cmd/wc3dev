@@ -4,7 +4,7 @@ import { createBucketQueue } from '@wc3dev/core';
 import { DIRS4, each4, labelPatches, someAround } from '@wc3dev/rts/sim';
 import { WAVE_DEF } from './data/game.ts';
 import { FOREST, WIDE } from './data/map.ts';
-import { CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gWide, HALF, N, NN } from './grid.ts';
+import { CAMP, CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gWide, HALF, N, NN } from './grid.ts';
 
 /** Cell c and its 8 neighbours lie on the map and none is water or a cliff (trees can be felled). */
 function clearable(c: number): boolean {
@@ -28,7 +28,7 @@ function treesAround(c: number): number {
 /** Fills gWide: 1 on roomy cells joined to the camp's roomy ground through roomy cells, else 0. */
 function markWide(): void {
   const { id } = labelPatches(N, (c) => (roomy(c) ? 0 : -1));
-  const home = id[cellIdx(0, 0)];
+  const home = id[cellIdx(CAMP.x, CAMP.z)];
   for (let c = 0; c < NN; c++) gWide[c] = home >= 0 && id[c] === home ? 1 : 0;
 }
 

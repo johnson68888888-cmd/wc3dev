@@ -1,9 +1,9 @@
 // End-screen run statistics (run-stats.ts RUN): kills by source, hero damage, economy, buildings, drops, leaks, grade.
 import type { JSX } from 'preact';
-import { WAVES } from '../data/game.ts';
 import { QUALITY } from '../data/quality.ts';
+import { MAX_WAVES } from '../data/rules.ts';
 import { bestScore } from '../prefs.ts';
-import { gradeOf, RS, RUN, SRC } from '../run-stats.ts';
+import { gradeOf, leakSlot, RS, RUN, SRC } from '../run-stats.ts';
 import { compact } from './format.ts';
 import { endScore } from './state.ts';
 
@@ -20,7 +20,7 @@ export function RunTable(): JSX.Element | null {
   const sc = endScore.value;
   if (!sc) return null;
   const items = QUALITY.map((q, i) => ({ name: q.name, k: RUN[RS.item + i] })).filter((q) => q.k > 0);
-  const leaks = Array.from({ length: WAVES + 1 }, (_, w) => ({ w, k: RUN[RS.leak + w] })).filter((l) => l.k > 0);
+  const leaks = Array.from({ length: MAX_WAVES + 1 }, (_, w) => ({ w, k: RUN[leakSlot(w)] })).filter((l) => l.k > 0);
   const rows: [string, string][] = [
     [
       '击杀',

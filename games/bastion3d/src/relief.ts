@@ -4,7 +4,7 @@
 import { fbm3, hypot, rng, smooth } from '@wc3dev/core';
 import { each4, labelPatches, someAround } from '@wc3dev/rts/sim';
 import { RELIEF as R } from './data/map.ts';
-import { CELL, cellIdx, cellX, cellZ, gBlock, gHeight, gLevel, MAP, N, NN } from './grid.ts';
+import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gHeight, gLevel, MAP, N, NN } from './grid.ts';
 import { inlandCell } from './waters.ts';
 
 /** Lays out cliff levels (all 0 on a flat map); the sea's shore stays low. */
@@ -16,7 +16,7 @@ export function genLevels(): void {
   for (let c = 0; c < NN; c++) {
     const x = cellX(c);
     const z = cellZ(c);
-    const camp = 1 - smooth(R.campR - R.campFade, R.campR, hypot(x, z));
+    const camp = 1 - smooth(R.campR - R.campFade, R.campR, hypot(x - CAMP.x, z - CAMP.z));
     const sea = 1 - smooth(0, R.campFade, inlandCell(c));
     const n = fbm3((x + ox) * R.freq, 2, (z + oz) * R.freq, R.octaves) - R.campDrop * Math.max(camp, sea);
     gLevel[c] = n > R.t2 ? 2 : n > R.t1 ? 1 : 0;
@@ -86,7 +86,7 @@ export function genCliffs(): void {
 /** Lowers by one level every plateau none of whose ground the camp can walk to; true if any was. */
 export function lowerStranded(): boolean {
   const walk = labelPatches(N, (c) => (gBlock[c] === CELL.free ? 0 : -1));
-  const home = walk.id[cellIdx(0, 0)];
+  const home = walk.id[cellIdx(CAMP.x, CAMP.z)];
   const lv = labelPatches(N, (c) => (gBlock[c] === CELL.water ? -1 : gLevel[c]));
   const reached = new Uint8Array(lv.size.length);
   for (let c = 0; c < NN; c++) if (walk.id[c] === home && lv.id[c] >= 0) reached[lv.id[c]] = 1;

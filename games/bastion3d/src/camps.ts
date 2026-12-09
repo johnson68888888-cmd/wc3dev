@@ -4,7 +4,7 @@ import { CAMPS } from './data/camps.ts';
 import { BASE_SIZE } from './data/map.ts';
 import { ZRANK } from './data/zombies.ts';
 import { G } from './game-state.ts';
-import { blockedAt, cellX, cellZ, HALF, MAP } from './grid.ts';
+import { blockedAt, CAMP, cellX, cellZ, HALF, MAP } from './grid.ts';
 import { freeCellsInRing } from './waves.ts';
 import { zEmpower } from './zombie-power.ts';
 import { Z, type ZType, zSpawn } from './zombies.ts';
@@ -36,7 +36,7 @@ export function placeCamps(): void {
 
 /** One camp at (x, z): the leader in the middle, the guards around it, all asleep. */
 function spawnCamp(r: () => number, x: number, z: number): void {
-  const tier = campTier(hypot(x, z));
+  const tier = campTier(hypot(x - CAMP.x, z - CAMP.z));
   const T = CAMPS.tiers[tier];
   const k = G.camps.length;
   const camp = { x, z, tier, left: 0 };

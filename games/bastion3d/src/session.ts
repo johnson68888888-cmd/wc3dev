@@ -2,18 +2,20 @@
 // hidden, replay files (download, open, play read-only).
 import { createSaveSlots, createStepLoop } from '@wc3dev/core';
 import { bloodReset } from './blood-view.ts';
+import { BLD } from './buildings.ts';
 import { CAM, camFocus, camStart } from './camera.ts';
 import { camMarksClear } from './camera-bookmarks.ts';
 import { command, lockCommands } from './commands.ts';
 import { craterReset } from './crater-view.ts';
-import { FIRST_WAVE } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
+import { DEFAULT_RULES, type GameRules } from './data/rules.ts';
 import { MAX_FRAME_STEPS } from './data/settings.ts';
 import { CAMERA, REPLAY, SAVE_SLOTS } from './data/view.ts';
 import { focusBack, focusLost } from './focus-pause.ts';
 import { footprintReset } from './footprint-view.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
+import { CAMP } from './grid.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hotkey } from './hud/hotkeys.ts';
 import {
@@ -79,16 +81,21 @@ function enter(): void {
   refresh();
   canvas.focus();
 }
-/** New game on `map`; it begins at once when the view already shows that map, else once the map is built. */
-export function startGame(diff: number, map: MapSpec = DEFAULT_MAP): Promise<void> | undefined {
-  newGame(diff, (Math.random() * 2 ** 31) | 0, map);
+/** New game on `map` with `rules`; begins at once when the view already shows that map, else once built. */
+export function startGame(
+  diff: number,
+  map: MapSpec = DEFAULT_MAP,
+  rules: GameRules = DEFAULT_RULES,
+): Promise<void> | undefined {
+  newGame(diff, (Math.random() * 2 ** 31) | 0, map, rules);
   runEnd.value = null;
   const start = legacyCmd();
   if (start) command(start);
   return afterWorld(() => {
     enter();
     camStart();
-    msg(`建造民居和伐木场发展经济，第一波尸潮 ${FIRST_WAVE / 60} 分钟后到来`, 'good');
+    const mins = +(G.rules.firstWave / 60).toFixed(1);
+    msg(`建造民居和伐木场发展经济，第一波尸潮 ${mins} 分钟后到来`, 'good');
   });
 }
 /** Writes slot `n` (0: quick save). `quiet`: no message (autosave). */
@@ -107,7 +114,8 @@ export async function loadSlot(n: number): Promise<void> {
   loadGame(s, { owned: true });
   await afterWorld(() => {
     enter();
-    camFocus(CAMERA.startX, CAMERA.startZ);
+    const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
+    camFocus((cc?.x ?? CAMP.x) + CAMERA.startX, (cc?.z ?? CAMP.z) + CAMERA.startZ);
     msg(`已读档：第 ${G.wave} 波`, 'good');
   });
 }

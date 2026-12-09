@@ -6,6 +6,7 @@ import * as THREE from 'three/webgpu';
 import { dragPanBy, followEnd, followStep, panBy } from './camera-follow.ts';
 import { CAMERA, SHADOW_BOX, SHAKE } from './data/view.ts';
 import { REDUCED } from './env.ts';
+import { CAMP } from './grid.ts';
 import { groundY, RELIEF_SPAN } from './heights.ts';
 import { inViewUpdate } from './in-view.ts';
 import { BINDINGS } from './keymap.ts';
@@ -70,9 +71,9 @@ export function camZoomTo(dist: number): void {
 export function camWheel(delta: number): void {
   camZoomTo(CAM.tdist * CAMERA.wheel ** ((delta / 100) * PREFS.camSpeed));
 }
-/** The pose a new game starts from. */
+/** The pose a new game starts from (centred on the map's camp spawn). */
 export function camStart(): void {
-  camFocus(CAMERA.startX, CAMERA.startZ);
+  camFocus(CAMP.x + CAMERA.startX, CAMP.z + CAMERA.startZ);
   CAM.tdist = CAMERA.startDist;
   CAM.tyaw = CAMERA.startYaw;
 }

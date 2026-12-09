@@ -61,6 +61,7 @@
       "paths": [
         "games/bastion3d/src/data/collapse.ts",
         "games/bastion3d/src/data/rubble.ts",
+        "games/bastion3d/src/data/rules.ts",
         "games/bastion3d/src/rubble.ts",
         "games/bastion3d/src/soldier-rank.ts",
         "games/bastion3d/src/territory.ts",
@@ -252,6 +253,7 @@
       "paths": [
         "games/bastion3d/src/data/collapse.ts",
         "games/bastion3d/src/data/rubble.ts",
+        "games/bastion3d/src/data/rules.ts",
         "games/bastion3d/src/rubble.ts",
         "games/bastion3d/src/soldier-rank.ts",
         "games/bastion3d/src/territory.ts",

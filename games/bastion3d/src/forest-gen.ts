@@ -3,8 +3,8 @@
 // trees. No three / DOM.
 import { fbm3, hypot, noise3, rng, smooth, TAU } from '@wc3dev/core';
 import { each4, labelPatches } from '@wc3dev/rts/sim';
-import { FOREST, GROVES } from './data/map.ts';
-import { CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, HALF, MAP, N, NN, trees } from './grid.ts';
+import { FOREST, GROVES, TREE_DENSITY } from './data/map.ts';
+import { CAMP, CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, HALF, MAP, N, NN, trees } from './grid.ts';
 
 /** Where the seed puts the map on the layout noise. */
 interface Patch {
@@ -15,16 +15,17 @@ interface Patch {
 /** Tree at (x, z)? Consumes `r` only for the lone-tree roll. */
 function forestAt(r: () => number, p: Patch, x: number, z: number): boolean {
   const F = FOREST;
-  const d = hypot(x, z);
+  const D = TREE_DENSITY[MAP.trees];
+  const d = hypot(x - CAMP.x, z - CAMP.z);
   const e = Math.max(Math.abs(x), Math.abs(z));
   const nx = x + p.ox;
   const nz = z + p.oz;
   const f = fbm3(nx * F.freq, 0, nz * F.freq, F.octaves) + F.detail * noise3(nx * F.detailFreq, 3, nz * F.detailFreq);
-  let th = F.threshold - F.denser * smooth(F.denseFrom, F.denseTo, d);
+  let th = F.threshold + D.thShift - F.denser * smooth(F.denseFrom, F.denseTo, d);
   if (d < F.clearR) th = Number.POSITIVE_INFINITY;
   else if (d < F.edgeR) th += (F.edgeR - d) * F.edgeRamp;
   let tree = f > th;
-  if (!tree && d > F.loneFrom && r() < F.loneOdds) tree = true;
+  if (!tree && d > F.loneFrom && r() < F.loneOdds * D.loneMul) tree = true;
   return tree || e > HALF - F.border;
 }
 function addTree(r: () => number, c: number, x: number, z: number, pineOdds: number, sRange: number): void {
@@ -51,17 +52,18 @@ export function genForests(keep: Uint8Array): void {
       if (forestAt(r, p, x, z)) addTree(r, c, x, z, FOREST.pineOdds, FOREST.scaleRange);
     }
   }
-  for (let k = 0; k < GROVES.count; k++) {
-    const a = (k * TAU) / GROVES.count + GROVES.angle;
-    grove(r, keep, Math.cos(a) * GROVES.r, Math.sin(a) * GROVES.r);
+  const D = TREE_DENSITY[MAP.trees];
+  for (let k = 0; k < D.groves; k++) {
+    const a = (k * TAU) / D.groves + GROVES.angle;
+    grove(r, keep, CAMP.x + Math.cos(a) * GROVES.r, CAMP.z + Math.sin(a) * GROVES.r, D.r2Mul);
   }
 }
 /** A roughly round clump of trees around (gx, gz) on the open cells. */
-function grove(r: () => number, keep: Uint8Array, gx: number, gz: number): void {
-  // ±4 cells: one roll per cell of this square, so widening it would move every later tree
-  for (let iz = -4; iz <= 4; iz++) {
-    for (let ix = -4; ix <= 4; ix++) {
-      if (ix * ix + iz * iz > GROVES.r2 + r() * GROVES.r2Vary) continue;
+function grove(r: () => number, keep: Uint8Array, gx: number, gz: number, r2Mul: number): void {
+  const span = r2Mul > 1 ? 5 : 4;
+  for (let iz = -span; iz <= span; iz++) {
+    for (let ix = -span; ix <= span; ix++) {
+      if (ix * ix + iz * iz > GROVES.r2 * r2Mul + r() * GROVES.r2Vary * r2Mul) continue;
       const c = cellIdx(gx + ix, gz + iz);
       if (c < 0 || gBlock[c] || keep[c]) continue;
       addTree(r, c, cellX(c), cellZ(c), GROVES.pineOdds, GROVES.scaleRange);
@@ -73,7 +75,7 @@ function grove(r: () => number, keep: Uint8Array, gx: number, gz: number): void 
  *  pocket's first cell reached from the camp traces its trail back. */
 export function openPockets(): void {
   const { id, size } = labelPatches(N, (c) => (gBlock[c] === CELL.free ? 0 : -1));
-  const home = id[cellIdx(0, 0)];
+  const home = id[cellIdx(CAMP.x, CAMP.z)];
   const prev = trails(id, home);
   const first = new Map<number, number>();
   for (let i = 0; i < prev.reached; i++) {

@@ -182,11 +182,11 @@ export const SOUND_SPATIAL = { range: 80 } as const;
 export const CAMERA = {
   /** distance to the look-at point, m; pitch eases from near to far across [zoomNear, zoomFar] */
   minDist: 14,
-  maxDist: 110,
+  maxDist: 130,
   pitchNear: 0.72,
   pitchFar: 1.08,
   zoomNear: 14,
-  zoomFar: 100,
+  zoomFar: 115,
   /** pan speed per m of distance, 1/s; key rotation rad/s; drag rotation rad per px; wheel zoom per 100 delta */
   pan: 1.1,
   rotKeys: 1.6,
@@ -286,7 +286,7 @@ export const MINIMAP = {
   /** player ping ring colour */
   ping: '#5ee0ff',
   view: 'rgba(255,255,255,0.7)',
-  viewClamp: 150,
+  viewClamp: 220,
   /** fog of war: never-seen ground, and explored ground out of sight */
   fogDark: '#030405',
   fogDim: 'rgba(0,0,0,0.5)',
