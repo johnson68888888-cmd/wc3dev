@@ -1,5 +1,7 @@
 // Ground loot nameplates (ARPG / Legend-of-Mir style): high-grade drops (Blue+, Set, Legendary, Cursed or hovered)
-// automatically display iconic plates above their pillars; holding Alt reveals every drop. Pooled DOM + anti-overlap.
+// automatically display iconic plates above their pillars; holding Alt reveals every drop.
+// Stability: DOM nodes stay bound by drop.id, on-screen drops are stacked in invariant (tier DESC, id ASC) order using
+// real cached widths + horizontal hysteresis, and vertical stack offsets ease smoothly while pillar anchors stay 0-lag.
 import { render } from 'preact';
 import { input, overlayOpen, toScreen } from './camera.ts';
 import { LOOT_VIEW as V } from './data/view.ts';
@@ -16,92 +18,160 @@ interface Label {
   el: HTMLDivElement;
   id: number;
   hover: boolean;
+  w: number;
+  offY: number;
+  fresh: boolean;
+  gen: number;
   x: number;
   y: number;
 }
+
+const EDGE_X = 140;
+const EDGE_TOP = -60;
+const EDGE_BOT_PAD = 120;
+const CONSOLE_H = 190;
+const HYST_X = 12;
+const GAP_X = 6;
+const FALLBACK_W = 132;
+const EASE_RATE = 24;
 
 const layer = document.createElement('div');
 layer.id = 'loot-names';
 layer.className = 'hud';
 document.body.insertBefore(layer, document.getElementById('hud'));
 
-const pool: Label[] = [];
+const active = new Map<number, Label>();
+const free: Label[] = [];
 const picks: Drop[] = [];
+const pickedLabels: Label[] = [];
 const xs = new Float32Array(V.max);
 const ys = new Float32Array(V.max);
-const order = new Int32Array(V.max);
-let shown = 0;
+const baseY = new Float32Array(V.max);
+const ws = new Float32Array(V.max);
+const pads = new Float32Array(V.max);
+let frameGen = 0;
 
-function label(i: number): Label {
-  if (i === pool.length) {
-    const el = document.createElement('div');
-    layer.append(el);
-    pool.push({ el, id: -1, hover: false, x: Number.NaN, y: Number.NaN });
-  }
-  return pool[i] as Label;
-}
-
-const platePriority = (d: Drop): number =>
-  (d.id === LOOT_SHOW.hover ? 100 : 0) + (d.gear.set ? 45 : d.gear.q * 10) + (d.gear.curse ? 3 : 0);
-
+/** Strictly invariant stack priority (never depends on hover, screen coords or camera movement). */
+const plateTier = (d: Drop): number => (d.gear.set ? 45 : d.gear.q * 10) + (d.gear.curse ? 3 : 0);
+const byStableOrder = (a: Drop, b: Drop): number => plateTier(b) - plateTier(a) || a.id - b.id;
 const autoShown = (d: Drop): boolean =>
   d.id === LOOT_SHOW.hover || !!d.gear.set || !!d.gear.curse || d.gear.q >= S.autoLabelMin;
 
-function collect(all: boolean): number {
+function acquire(d: Drop): Label {
+  const existing = active.get(d.id);
+  if (existing) {
+    existing.gen = frameGen;
+    return existing;
+  }
+  const l: Label = free.pop() ?? createLabel();
+  l.id = d.id;
+  l.hover = d.id === LOOT_SHOW.hover;
+  l.offY = 0;
+  l.fresh = true;
+  l.gen = frameGen;
+  l.x = Number.NaN;
+  l.y = Number.NaN;
+  const look = gearLook(d.gear);
+  l.el.className = `ln ${look}${d.gear.curse ? ' cursed' : ''}${l.hover ? ' hover' : ''}`;
+  render(LootPlate({ gear: d.gear }), l.el);
+  l.el.hidden = false;
+  l.w = Math.max(72, Math.ceil(l.el.getBoundingClientRect().width) + GAP_X) || FALLBACK_W;
+  active.set(d.id, l);
+  return l;
+}
+
+function createLabel(): Label {
+  const el = document.createElement('div');
+  layer.append(el);
+  return { el, id: -1, hover: false, w: FALLBACK_W, offY: 0, fresh: true, gen: 0, x: Number.NaN, y: Number.NaN };
+}
+
+function onScreen(d: Drop, maxY: number): boolean {
+  const [sx, sy, sz] = toScreen(d.x, V.labelY, d.z);
+  return sz <= 1 && sx >= -EDGE_X && sx <= innerWidth + EDGE_X && sy >= EDGE_TOP && sy <= maxY;
+}
+
+function collectVisible(all: boolean): number {
   picks.length = 0;
   const drops = G.loot.drops;
+  const maxY = innerHeight - CONSOLE_H + EDGE_BOT_PAD;
+  let hoveredDrop: Drop | null = null;
   for (let k = 0; k < drops.length; k++) {
     const d = drops[k] as Drop;
-    if (!lootBeamShown(d.gear.q) && d.id !== LOOT_SHOW.hover) continue;
-    if (!all && !autoShown(d)) continue;
+    const isHov = d.id === LOOT_SHOW.hover;
+    if ((!lootBeamShown(d.gear.q) && !isHov) || (!all && !autoShown(d)) || !onScreen(d, maxY)) continue;
+    if (isHov) hoveredDrop = d;
     picks.push(d);
   }
+  picks.sort(byStableOrder);
   const cap = all ? V.max : S.autoLabelMax;
   if (picks.length > cap) {
-    picks.sort((a, b) => platePriority(b) - platePriority(a));
     picks.length = cap;
+    if (hoveredDrop && !picks.includes(hoveredDrop)) picks[cap - 1] = hoveredDrop;
   }
   return picks.length;
 }
 
-function put(i: number, d: Drop, x: number, y: number): void {
-  const l = label(i);
+function releaseStale(): void {
+  for (const [id, l] of active) {
+    if (l.gen === frameGen) continue;
+    l.el.hidden = true;
+    l.id = -1;
+    active.delete(id);
+    free.push(l);
+  }
+}
+
+function placeLabel(l: Label, d: Drop, x: number, targetY: number, anchorY: number, ease: number): void {
   const hov = d.id === LOOT_SHOW.hover;
-  if (l.id !== d.id) {
-    l.id = d.id;
-    l.hover = hov;
-    const look = gearLook(d.gear);
-    l.el.className = `ln ${look}${d.gear.curse ? ' cursed' : ''}${hov ? ' hover' : ''}`;
-    render(LootPlate({ gear: d.gear }), l.el);
-  } else if (l.hover !== hov) {
+  if (l.hover !== hov) {
     l.hover = hov;
     l.el.classList.toggle('hover', hov);
   }
-  if (l.el.hidden) l.el.hidden = false;
-  if (l.x === x && l.y === y) return;
-  l.x = x;
-  l.y = y;
-  l.el.style.translate = `${x}px ${y}px`;
+  const wantOff = targetY - anchorY;
+  if (l.fresh) {
+    l.offY = wantOff;
+    l.fresh = false;
+  } else {
+    const diff = wantOff - l.offY;
+    l.offY = Math.abs(diff) < 0.25 ? wantOff : l.offY + diff * ease;
+  }
+  const rx = Math.round(x * 2) / 2;
+  const ry = Math.round((anchorY + l.offY) * 2) / 2;
+  if (l.x === rx && l.y === ry) return;
+  l.x = rx;
+  l.y = ry;
+  l.el.style.translate = `${rx}px ${ry}px`;
 }
 
-/** Per frame: projects visible ground loot plates, stacks overlapping plates cleanly and hides behind overlays. */
-export function lootLabelsUpdate(): void {
-  let n = 0;
+/** Per frame: projects visible ground loot plates, stacks overlapping plates stably and eases stack shifts. */
+export function lootLabelsUpdate(dt: number): void {
+  frameGen++;
   if (SESSION.started && !overlayOpen()) {
-    const count = collect(input.held('names'));
-    const maxY = innerHeight - 190;
-    for (let k = 0; k < count && n < V.max; k++) {
-      const d = picks[k] as Drop;
-      const [sx, sy, sz] = toScreen(d.x, V.labelY, d.z);
-      if (sz > 1 || sx < -80 || sx > innerWidth + 80 || sy < 48 || sy > maxY) continue;
-      picks[n] = d;
-      xs[n] = Math.round(sx);
-      ys[n] = Math.round(sy);
-      n++;
+    const n = collectVisible(input.held('names'));
+    pickedLabels.length = n;
+    for (let i = 0; i < n; i++) {
+      const d = picks[i] as Drop;
+      const [sx, sy] = toScreen(d.x, V.labelY, d.z);
+      const l = acquire(d);
+      pickedLabels[i] = l;
+      xs[i] = sx;
+      ys[i] = sy;
+      baseY[i] = sy;
+      ws[i] = l.w;
+      pads[i] = l.offY < -1 ? HYST_X : 0;
     }
-    if (n > 1) stackLootLabels(xs, ys, n, S.labelStackW, S.labelStackH, order);
-    for (let i = 0; i < n; i++) put(i, picks[i] as Drop, xs[i] as number, ys[i] as number);
+    if (n > 1) stackLootLabels(xs, ys, ws, pads, n, S.labelStackH);
+    const ease = dt > 0 ? 1 - Math.exp(-Math.min(0.1, dt) * EASE_RATE) : 1;
+    for (let i = 0; i < n; i++)
+      placeLabel(
+        pickedLabels[i] as Label,
+        picks[i] as Drop,
+        xs[i] as number,
+        ys[i] as number,
+        baseY[i] as number,
+        ease,
+      );
   }
-  for (let i = n; i < shown; i++) (pool[i] as Label).el.hidden = true;
-  shown = n;
+  releaseStale();
 }

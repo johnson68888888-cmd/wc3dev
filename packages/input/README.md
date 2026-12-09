@@ -12,7 +12,7 @@ and touch triggers in one place. Pen counts as touch.
   `pointer = { x, y, inside, touch }` (last mouse position, writable).
   `opts`: `tapPx`, `longPressMs`, `doubleTapMs`, `onDevice(touch)`, `lock: { cursor, auto() }`: a mouse press on
   `el` locks the pointer when `auto()`; movement drives `cursor` (an element) inside the window, page elements under
-  it get forwarded hover / press / click events (other inputs read only those). Esc or `unlock()` lets go.
+  it get forwarded hover / press / click events (`isForwarded(e)` marks them). Esc or `unlock()` lets go.
 - `captureKey(take(code))` → cancel: next key press goes to `take` only; `interceptKeys(take(event))` → cancel:
   presses `take` returns true for are consumed (replay controls).
 - `keyLabel(bindings, action, nth = 0)` → key-cap name of the nth key ('' if none): 'KeyR' → 'R', 'Escape' → 'Esc'.

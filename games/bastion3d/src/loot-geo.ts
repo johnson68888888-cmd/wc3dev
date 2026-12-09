@@ -35,9 +35,8 @@ export const LOOT_STYLE = {
   setRingR: 3.25,
   flare: 0.95,
   autoLabelMin: 2,
-  autoLabelMax: 16,
-  labelStackW: 184,
-  labelStackH: 34,
+  autoLabelMax: 24,
+  labelStackH: 32,
 } as const;
 
 type Attr = THREE.InstancedBufferAttribute;

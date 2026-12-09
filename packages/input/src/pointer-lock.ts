@@ -90,7 +90,7 @@ export class VirtualPointer {
     const t = this.hud();
     if (t !== this.over) this.hover(this.over, t, e);
     this.over = t;
-    const to = this.press ?? t;
+    const to = this.press?.isConnected ? this.press : t;
     if (to) this.send(to, MOUSE_TYPES.move, e);
   }
 
@@ -98,18 +98,20 @@ export class VirtualPointer {
   forwardDown(e: PointerEvent): boolean {
     const t = this.hud();
     if (!t) return false;
-    this.press = t;
+    this.press = ('closest' in t ? t.closest('button, a') : null) ?? t;
     this.send(t, MOUSE_TYPES.down, e);
     return true;
   }
 
-  /** Release of a forwarded press: up, then click (left) or contextmenu (right) when still on the same element. */
+  /**
+   * Release of a forwarded press: pointerup goes to the pressed element (like pointer capture), click when still on it.
+   */
   forwardUp(e: PointerEvent): boolean {
     const p = this.press;
     if (!p) return false;
     this.press = null;
     const t = this.hud() ?? this.el;
-    this.send(t, MOUSE_TYPES.up, e);
+    this.send(p.isConnected ? p : t, MOUSE_TYPES.up, e);
     if (p === t || p.contains(t)) this.send(p, [e.button === 2 ? 'contextmenu' : 'click'], e);
     return true;
   }
@@ -157,7 +159,9 @@ export class VirtualPointer {
     if (on) this.draw();
     else {
       const prev = this.over;
+      const pressed = this.press;
       this.over = this.press = null;
+      if (pressed?.isConnected) this.send(pressed, ['pointercancel'], LEAVE_EVT);
       if (prev) this.hover(prev, null, LEAVE_EVT);
     }
   }

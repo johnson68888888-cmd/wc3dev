@@ -1,5 +1,6 @@
 // Inventory drag and drop (mouse and touch): hold or drag a slot → another slot moves/equips, onto the 3D ground
 // drops directly, onto a 3D shop building or the command card sells; Escape or right click cancels.
+import { isForwarded } from '@wc3dev/input';
 /** What the pointer is over when released. */
 export type DragHit = { kind: 'slot'; slot: number } | { kind: 'shop' } | { kind: 'ground' } | { kind: 'hud' };
 export type DropAction =
@@ -40,7 +41,8 @@ function hitOf(el: Element | null, x: number, y: number, h?: DragHandlers): Drag
   const slot = el?.closest<HTMLElement>('#inv [data-slot]');
   if (slot) return { kind: 'slot', slot: Number(slot.dataset.slot) };
   if (el?.closest('#card')) return { kind: 'shop' };
-  if (el?.id === 'c' || el?.closest('#loot-names')) return h?.shopAt?.(x, y) ? { kind: 'shop' } : { kind: 'ground' };
+  if (!el || el.id === 'c' || el.id === 'hud' || el === document.body || el.closest('#loot-names'))
+    return h?.shopAt?.(x, y) ? { kind: 'shop' } : { kind: 'ground' };
   return { kind: 'hud' };
 }
 
@@ -54,6 +56,8 @@ type Drag = {
   from: number;
   x: number;
   y: number;
+  cx: number;
+  cy: number;
   ghost: HTMLElement | null;
   tag: HTMLElement | null;
   holdTimer: number;
@@ -94,6 +98,7 @@ function liftGhost(d: Drag, x: number, y: number): void {
   d.holdTimer = 0;
   const g = d.src.cloneNode(true) as HTMLElement;
   g.removeAttribute('data-slot');
+  g.querySelector('.hk')?.remove();
   g.classList.add('inv-ghost');
   const tag = document.createElement('span');
   tag.className = 'drag-tag';
@@ -144,6 +149,8 @@ export function slotMove(e: PointerEvent): void {
     return;
   }
   if (!drag.ghost) {
+    drag.cx = e.clientX;
+    drag.cy = e.clientY;
     if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_PX) return;
     liftGhost(drag, e.clientX, e.clientY);
     return;
@@ -167,12 +174,17 @@ export function slotUp(e: PointerEvent): void {
 /** Pointerdown on an item slot: captures pointer; moving past DRAG_PX or holding HOLD_MS lifts the item. */
 export function slotDown(e: PointerEvent, i: number, h: DragHandlers): void {
   if (e.button !== 0 || e.shiftKey || e.ctrlKey) return;
+  if (e.pointerType === 'mouse') e.preventDefault?.();
   stop();
   const src = e.currentTarget as HTMLElement;
-  try {
-    src.setPointerCapture(e.pointerId);
-  } catch {
-    return; // pointer already inactive or slot re-rendered: no capture, no drag
+  // Pointer-lock forwarded events already stay captured on VirtualPointer's pressed element and cannot call
+  // setPointerCapture (Chrome throws InvalidStateError on locked pointers).
+  if (!isForwarded(e)) {
+    try {
+      src.setPointerCapture(e.pointerId);
+    } catch {
+      return; // pointer already inactive or slot re-rendered: no capture, no drag
+    }
   }
   const d: Drag = {
     cancelled: false,
@@ -180,13 +192,15 @@ export function slotDown(e: PointerEvent, i: number, h: DragHandlers): void {
     from: i,
     x: e.clientX,
     y: e.clientY,
+    cx: e.clientX,
+    cy: e.clientY,
     ghost: null,
     tag: null,
     holdTimer: 0,
     src,
   };
   d.holdTimer = globalThis.setTimeout?.(() => {
-    if (drag === d) liftGhost(d, d.x, d.y);
+    if (drag === d) liftGhost(d, d.cx, d.cy);
   }, HOLD_MS) as unknown as number;
   drag = d;
 }

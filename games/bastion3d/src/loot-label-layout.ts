@@ -1,29 +1,21 @@
-// Anti-overlap vertical stacking for projected ground loot plates: bottom-most stays put, colliding plates lift up.
-// Pure and allocation-free (operates on caller-owned typed arrays).
+// Anti-overlap vertical stacking for projected ground loot plates: caller passes plates in a fixed invariant order
+// (tier DESC, id ASC) so camera pan / zoom / shake / hover never flip stack order. Uses real per-plate widths plus
+// optional horizontal hysteresis (`pad`) to prevent 1 px boundary oscillation. Pure and allocation-free.
 
-function sortDescY(ys: Float32Array, n: number, order: Int32Array): void {
-  for (let i = 0; i < n; i++) order[i] = i;
-  for (let i = 1; i < n; i++) {
-    const idx = order[i] as number;
-    const y = ys[idx] as number;
-    let j = i - 1;
-    while (j >= 0 && (ys[order[j] as number] as number) < y) {
-      order[j + 1] = order[j] as number;
-      j--;
-    }
-    order[j + 1] = idx;
-  }
+/** Horizontal overlap test between plate `i` and already-placed plate `j` using their half-widths plus hysteresis. */
+function hitsX(xi: number, wi: number, xj: number, wj: number, pad: number): boolean {
+  return Math.abs(xi - xj) < (wi + wj) * 0.5 + pad;
 }
 
-function liftOne(xs: Float32Array, ys: Float32Array, order: Int32Array, k: number, w: number, h: number): void {
-  const i = order[k] as number;
-  const xi = xs[i] as number;
+function liftOne(xs: Float32Array, ys: Float32Array, ws: Float32Array, pads: Float32Array, k: number, h: number): void {
+  const xi = xs[k] as number;
+  const wi = ws[k] as number;
+  const pad = pads[k] as number;
   for (let pass = 0; pass < k; pass++) {
     let bumped = false;
-    for (let m = 0; m < k; m++) {
-      const j = order[m] as number;
-      if (Math.abs(xi - (xs[j] as number)) < w && Math.abs((ys[i] as number) - (ys[j] as number)) < h) {
-        ys[i] = (ys[j] as number) - h;
+    for (let j = 0; j < k; j++) {
+      if (hitsX(xi, wi, xs[j] as number, ws[j] as number, pad) && Math.abs((ys[k] as number) - (ys[j] as number)) < h) {
+        ys[k] = (ys[j] as number) - h;
         bumped = true;
       }
     }
@@ -31,15 +23,15 @@ function liftOne(xs: Float32Array, ys: Float32Array, order: Int32Array, k: numbe
   }
 }
 
-/** Separates overlapping plates in `xs[0..n-1]`, `ys[0..n-1]` by lifting higher/colliding plates by `h` px. */
+/** Separates overlapping plates in `xs[0..n-1]`, `ys[0..n-1]` in caller-provided stable order by lifting colliding
+ *  later plates upward by `h` px. `ws` holds each plate's width; `pads` holds extra horizontal hysteresis (px). */
 export function stackLootLabels(
   xs: Float32Array,
   ys: Float32Array,
+  ws: Float32Array,
+  pads: Float32Array,
   n: number,
-  w: number,
   h: number,
-  order: Int32Array,
 ): void {
-  sortDescY(ys, n, order);
-  for (let k = 1; k < n; k++) liftOne(xs, ys, order, k, w, h);
+  for (let k = 1; k < n; k++) liftOne(xs, ys, ws, pads, k, h);
 }

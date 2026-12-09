@@ -2,10 +2,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Bindings } from './bindings.ts';
 import { createInput, type Input } from './input.ts';
+import { isForwarded } from './pointer-lock.ts';
 
 class FakeElement extends EventTarget {
   tagName = 'DIV';
   isContentEditable = false;
+  isConnected = true;
   hidden = false;
   style: Record<string, string> = {};
   parentElement: FakeElement | null = null;
@@ -161,4 +163,25 @@ it('locked: sensitivity scales virtual cursor movement', () => {
   sens = 0.5;
   move(20, 20);
   expect([input.pointer.x, input.pointer.y]).toEqual([150, 90]);
+});
+
+it('locked: dragging from a page element to the canvas keeps pointermove/up on the pressed element', () => {
+  const forwardedTypes: string[] = [];
+  for (const type of ['pointerdown', 'pointermove', 'pointerup'])
+    button.addEventListener(type, (e) => {
+      if (isForwarded(e)) forwardedTypes.push(e.type);
+    });
+  lock();
+  move(0, 0);
+  under = button;
+  move(10, 10);
+  button.got.length = 0;
+  forwardedTypes.length = 0;
+  canvas.dispatchEvent(ev('pointerdown', { clientX: 5, clientY: 5, buttons: 1 }));
+  under = canvas;
+  move(50, -30);
+  win.dispatchEvent(ev('pointerup', { clientX: 5, clientY: 5, buttons: 0 }));
+  expect(forwardedTypes).toEqual(['pointerdown', 'pointermove', 'pointerup']);
+  expect(button.got).not.toContain('click');
+  expect(taps).toEqual([]);
 });

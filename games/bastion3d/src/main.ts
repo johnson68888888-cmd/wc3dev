@@ -162,7 +162,7 @@ function renderFrame(rdt: number): void {
   lootHoverUpdate();
   buildingHoverUpdate();
   lootView();
-  lootLabelsUpdate();
+  lootLabelsUpdate(rdt);
   hudUpdate(rdt);
   floatsUpdate(rdt);
   controlsUiUpdate();

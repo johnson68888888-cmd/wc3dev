@@ -4,6 +4,7 @@ export { keyLabel } from './bindings.ts';
 export type { Handlers, Input, InputOptions, PointerState } from './input.ts';
 export { captureKey, createInput, interceptKeys } from './input.ts';
 export type { LockOptions } from './pointer-lock.ts';
+export { isForwarded } from './pointer-lock.ts';
 export type {
   Device,
   Gesture,
