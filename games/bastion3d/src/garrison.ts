@@ -1,7 +1,8 @@
 // Garrison: soldiers ordered into a friendly building with `garrison` slots walk there and leave the map; each one
 // inside adds range / damage / armor to the building (building-step.ts, buildings.ts bDamage) and shoots its own
-// weapon from it. They come out on unload or when the building falls. Zero allocation per step.
+// weapon from it. They come out on unload, when the building falls or when it catches fire. Zero allocation per step.
 import { rearm } from '@wc3dev/core';
+import { bBurning } from './building-fire.ts';
 import { BLD, type Building } from './buildings.ts';
 import { SHOTS } from './data/shots.ts';
 import { GARRISON, UDEF, type UnitKey } from './data/units.ts';
@@ -22,6 +23,7 @@ const room = (b: Building): number => (b.alive && b.done ? (b.def.garrison ?? 0)
 export function garrisonCheck(list: readonly Soldier[], b: Building | undefined): string {
   if (!list.some((s) => !s.def.hero)) return why('noSoldier');
   if (!b?.alive || !b.done || !b.def.garrison) return why('cantGarrison');
+  if (bBurning(b)) return why('garrisonBurning');
   return room(b) > 0 ? '' : why('garrisonFull');
 }
 
@@ -69,7 +71,7 @@ function enter(s: Soldier, b: Building): void {
   s.enter = -1;
 }
 
-/** Soldiers walking in enter once in reach; fallen buildings let theirs out; everyone inside shoots. */
+/** Soldiers walking in enter once in reach; fallen or burning buildings let theirs out; everyone inside shoots. */
 export function garrisonStep(dt: number): void {
   for (let k = 0; k < SOL.length; k++) {
     const s = SOL[k] as Soldier;
@@ -81,7 +83,7 @@ export function garrisonStep(dt: number): void {
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k] as Building;
     if (!b.garN) continue;
-    if (!b.alive) garrisonRelease(b);
+    if (!b.alive || bBurning(b)) garrisonRelease(b);
     else garrisonFire(b, dt);
   }
 }
