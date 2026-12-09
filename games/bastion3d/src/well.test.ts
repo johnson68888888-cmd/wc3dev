@@ -94,3 +94,20 @@ test('a burning house in range goes out within ceil(GROUND_TICKS / cut) ticks, k
   expect(near.alive && !bBurning(near)).toBe(true);
   expect(near.hp).toBeGreaterThan(far.alive ? far.hp : 0);
 });
+
+test('one wellStep quenches a burning and cools a heated house in range, leaves one beyond WELL.r alone', () => {
+  const w = well();
+  const burn = placeBuilding('house', w.x + WELL.r - 2, w.z, true);
+  const warm = placeBuilding('house', w.x - WELL.r + 2, w.z, true);
+  const far = placeBuilding('house', w.x, w.z - WELL.r - 4, true);
+  igniteBuilding(burn);
+  igniteBuilding(far);
+  warm.heat = 0.5;
+  const farHeat = far.heat;
+  const farFire = far.cells.map((c) => gFire[c]);
+  const burnFire = burn.cells.map((c) => gFire[c]);
+  tick();
+  expect(burn.cells.map((c) => gFire[c])).toEqual(burnFire.map((f) => Math.max(0, f - WELL.cut)));
+  expect(warm.heat).toBeCloseTo(0.5 - WELL.cool * FIRE.tick);
+  expect([far.heat, far.cells.map((c) => gFire[c])]).toEqual([farHeat, farFire]);
+});
