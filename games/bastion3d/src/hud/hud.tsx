@@ -1,5 +1,6 @@
 // HUD root: top bar, bottom console (minimap | selection | command card), overlays; refreshes the live parts.
 import { type JSX, render } from 'preact';
+import { alertEdgeUpdate } from '../alert-edge.ts';
 import { HUD } from '../data/view.ts';
 import { minimapInit, minimapUpdate } from '../minimap.ts';
 import { CommandCard } from './command-card.tsx';
@@ -61,6 +62,7 @@ let seen = 0;
  *  changed. */
 export function hudUpdate(dt: number): void {
   minimapUpdate(dt);
+  alertEdgeUpdate();
   wait -= dt;
   if (wait > 0) return;
   wait = HUD.refreshS;
