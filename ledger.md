@@ -6,7 +6,8 @@ audited main@6c07636870db4418ab7d1e4cc852fca6bffe067c
 audited main@174c7fc4f634a4ad330f24ae020b2513637b51ee
 audited main@a0258d6f356ee1041c0bf2d6f499d1fb10f5d53e
 audited main@ce67973ee5745fb182f76d300fafeadbfbf03130
-Round 4 done (new merges W-110 … W-236, 8084 lines, pattern scan + benches). Next round: pending diff zone below, then new merges, then rotation zone Z3.
+audited main@fcd30d68c77f6f159f78e0df935240b996f8b70d
+Round 5 done (all new merges to fcd30d68c7, 5212 lines). Next round: new merges, then rotation zone Z3.
 
 ## Rotation
 | Zone | Last audited | Mode | Date |
@@ -23,16 +24,16 @@ Round 4 done (new merges W-110 … W-236, 8084 lines, pattern scan + benches). N
 | Z10 | - | - | - |
 
 ## Pending diff zones
-- main@ce67973ee5..main@fa9a73539e: 50 merges, 2521 product lines, not read.
-- main@174c7fc4f6..main@ce67973ee5: `hud/`, `data/`, `style/`, `scripts/` diffs not read line by line (rounds 3–4).
+- main@174c7fc4f6..main@fcd30d68c7: `hud/`, `data/`, `style/`, `scripts/` diffs not read line by line (rounds 3–5).
 
 ## Baselines
 | Metric | Value | Commit | Source |
 |---|---|---|---|
-| siege step (3000 zombies) | 0.97 ms median (budget 4.87 ms, scale 1.22) | main@ce67973ee5 | `npm run bench`, cloud |
-| flow rebuild | 1.76 ms median (step + flow budget 4.42 ms) | main@ce67973ee5 | `npm run bench`, cloud |
-| army step alloc (60 soldiers + geared hero, fixture since W-070) | 11.8 KB median of 11.8 / 11.9 / 11.8 (Node 22; CI green) | main@ce67973ee5 |
-| siege step alloc | 4.6 KB median of 4.6 / 4.5 / 4.6 (Node 22) | main@ce67973ee5 | `alloc:sim … army siegeStep` ×3 |
+| siege step (3000 zombies) | 1.25 ms median (budget 6.56 ms, scale 1.64) | main@fcd30d68c7 | `npm run bench`, cloud |
+| flow rebuild | 2.27 ms median | main@fcd30d68c7 | `npm run bench`, cloud |
+| army step alloc (60 soldiers + geared hero, fixture since W-070) | 7.0 KB median of 7.0 / 7.0 / 7.0 (Node 22) | main@fcd30d68c7 |
+| siege step alloc | 8.8 KB median of 8.8 / 8.8 / 8.8 (Node 22; A10) | main@fcd30d68c7 |
+| army step time | 2.47 ms median (budget 5.91 ms, scale 1.48) | main@fcd30d68c7 | `alloc:sim … army siegeStep` ×3 |
 | draw calls: fresh camp / +10 house sites / +10 tower sites | 94 / 103 / 107 | main@6c07636870 | temp spec, `BUDGET_LOG=1`, 640 × 400 |
 | per-step alloc budget | 12 KB | docs/AUDIT.md §3 | - |
 | per-frame alloc (400 zombies + 30 soldiers + 40 buildings) | ≈ 390 KB (software GL, upper bound) | docs/AUDIT.md §4 | A1 |
@@ -47,8 +48,10 @@ Round 4 done (new merges W-110 … W-236, 8084 lines, pattern scan + benches). N
 | A5 | P3 | docs/AUDIT.md §1 + intro, CONTRIBUTING.md:25, HANDOFF.md:11 still describe the retired audit PR / squash-merge flow | docs/AUDIT.md:3 | docs only | fixed: 8f84c4e (W-037) |
 | A6 | P2 | far pine LOD material (`leanFoliageMat`) drops snow frost and duplicates the leaf colour graph | games/bastion3d/src/trees.ts:73 | visual seam at 80 m in snow (unverified) + rule | open (grew: fogLight duplicated by W-142, round 4) |
 | A7 | P2 | army step alloc 12.1–13.3 KB > 12 KB on Node 22: `Math.hypot` in `solMoved` + `uGuard` cold branches; patch in patches/A7-army-step-alloc.patch | games/bastion3d/src/soldier-grid.ts:47, unit-orders.ts:51 | −3.3 to −3.5 KB/step (measured) | open |
-| A8 | P2 | vision LOS writes ray doubles into module `let`s: 3.1–3.3 KB/step; patch in patches/A8-vision-ray-scratch.patch | games/bastion3d/src/vision.ts:90 | siege −3.1 KB, army −4.0 KB/step (measured) | open |
+| A8 | P2 | vision LOS writes ray doubles into module `let`s: 3.1–3.3 KB/step; patch in patches/A8-vision-ray-scratch.patch | games/bastion3d/src/vision.ts:90 | siege −3.1 KB, army −4.0 KB/step (measured) | done @ d655623 (W-280) |
 | A9 | P3 | `walkerStep` `Math.hypot` per soldier per frame | games/bastion3d/src/footsteps.ts:41 | ≈ 90–135 KB/s (estimate) | open |
+| A10 | P2 | `walkIntoFire` calls `crossed(G.time, dt, TICK)` per zombie per step: 7.3 KB/step; patch in patches/A10-burn-walk-tick.patch | games/bastion3d/src/zombie-burn.ts:108 | siege −7.1 KB/step (measured) | open |
+| A11 | P3 | for…of SOL / BLD in per-tick sim systems (`fireFightStep`, `popUsed`, +5 same pattern); patch in patches/A11-sol-indexed-loops.patch | games/bastion3d/src/fire-fight.ts:41, units.ts:157 | ≈ 0.95 KB/step army (measured) | open |
 
 ## Decided
 - 2026-12-09: no Node install in the cloud; CI (Node latest) is the reference for bench pass/fail, Node 22 numbers here are noted as such in reports.

@@ -1,0 +1,33 @@
+diff --git a/games/bastion3d/src/fire-fight.ts b/games/bastion3d/src/fire-fight.ts
+index ee696d2..c95ca60 100644
+--- a/games/bastion3d/src/fire-fight.ts
++++ b/games/bastion3d/src/fire-fight.ts
+@@ -38,5 +38,8 @@ function fight(s: Soldier): void {
+ /** Per step: on a fire tick, every idle soldier fights the fire beside it. */
+ export function fireFightStep(dt: number): void {
+   if (!crossesFireTick(dt)) return;
+-  for (const s of SOL) if (s.alive && !s.dying && !s.def.hero && s.mode === ANIM.idle) fight(s);
++  for (let k = 0; k < SOL.length; k++) {
++    const s = SOL[k];
++    if (s.alive && !s.dying && !s.def.hero && s.mode === ANIM.idle) fight(s);
++  }
+ }
+diff --git a/games/bastion3d/src/units.ts b/games/bastion3d/src/units.ts
+index c0cab50..c7c6eb2 100644
+--- a/games/bastion3d/src/units.ts
++++ b/games/bastion3d/src/units.ts
+@@ -151,10 +151,11 @@ export function uKeepPrev(): void {
+ /** Population used by living soldiers, soldiers in a garrison and training queues. */
+ export function popUsed(): number {
+   let n = 0;
+-  for (const s of SOL) if (s.alive) n += s.def.pop;
+-  for (const b of BLD) {
++  for (let k = 0; k < SOL.length; k++) if (SOL[k].alive) n += SOL[k].def.pop;
++  for (let j = 0; j < BLD.length; j++) {
++    const b = BLD[j];
+     if (!b.alive) continue;
+-    for (const q of b.queue) n += UDEF[q].pop;
++    for (let q = 0; q < b.queue.length; q++) n += UDEF[b.queue[q]].pop;
+     for (let i = 0; i < b.garN; i++) n += UDEF[UNIT_KEYS[b.garU[i] as number] as UnitKey].pop;
+   }
+   return n;

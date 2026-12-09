@@ -1,0 +1,24 @@
+diff --git a/games/bastion3d/src/zombie-burn.ts b/games/bastion3d/src/zombie-burn.ts
+index bb4ff4f..e287b5b 100644
+--- a/games/bastion3d/src/zombie-burn.ts
++++ b/games/bastion3d/src/zombie-burn.ts
+@@ -1,7 +1,6 @@
+ // Burning zombies: damage in hits every BURN.tick s while the status runs, put out on flooded low ground, and spread
+ // to not-burning neighbours and to the trees beside them (data/status.ts BURN). Runs after zStatusStep, which already
+ // counted the timer down.
+-import { crossed } from '@wc3dev/core';
+ import { bBurning, igniteBuilding } from './building-fire.ts';
+ import { BLD } from './buildings.ts';
+ import { BLD_RULES } from './data/building-rules.ts';
+@@ -105,7 +104,10 @@ export function zStatusRun(i: number, dt: number): void {
+ 
+ /** An awake not-burning zombie on a burning free ground cell (not flooded) catches fire, once per BURN.tick. */
+ function walkIntoFire(i: number, dt: number): void {
+-  if (Z.state[i] === ZSTATE.dying || !crossed(G.time, dt, TICK)) return;
++  if (Z.state[i] === ZSTATE.dying) return;
++  // crossed(G.time, dt, TICK) written out: per zombie per step, and a call V8 does not inline boxes its doubles
++  const t = G.time;
++  if (Math.floor(t / TICK) <= Math.floor((t - dt) / TICK)) return;
+   const x = Z.x[i];
+   const z = Z.z[i];
+   const c = cellIdx(x, z);
