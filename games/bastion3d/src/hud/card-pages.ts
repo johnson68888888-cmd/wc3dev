@@ -1,4 +1,4 @@
-// Command card pages (WC3: 4 × 3 slots, more rows when needed): what the card offers for soldiers, a building,
+// Command card pages (WC3: 4 × 4 slots, more rows when needed): what the card offers for soldiers, a building,
 // nothing, or the build menu.
 
 import { type Building, canAfford } from '../buildings.ts';
