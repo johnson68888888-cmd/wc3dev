@@ -32,9 +32,8 @@ pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, f
 autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, levels? }) → { quality, frame(ms),
   pin, pinStep }: adaptive scale + detail; pin(null) resumes; pinStep({ ratio, detail }): best step that cheap
 new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow?, share? }[], matrices, colors, opts)
-  // opts { size, layer?, variants?, attributes? }; .update(eye, lod?, frustum?) per frame: distance LOD + cell culling
-  // variants[i]-only parts; share: prefix drawn (.setThin(t)); SHADOW_LAYER+castShadow: shadow-only;
-  // hideInstance(c, i) / showInstance(c, i, matrix)
+  // opts { size, layer?, variants?, attributes? }; .update(eye, lod?, frustum?) per frame: LOD + cell culling
+  // variants[i]-only parts; share: prefix (.setThin); SHADOW_LAYER+castShadow: shadow-only; hideInstance/showInstance
 const renderer = await rendererOrStop(canvas, loadingEl);
 const { scene, camera, follow } = nightStage(renderer, uTime, STAGE); fitWindow(renderer, camera); // follow(x, 0, z)
 const post = gradedPipeline(renderer, scene, camera, { time: uTime }); runFrames(renderer, () => post.render());
