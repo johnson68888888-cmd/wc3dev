@@ -17,14 +17,17 @@ export const HERO = {
   xpPerHp: 0.2,
   /** reviving a fallen hero costs this fraction of the summon cost (level and items are kept) */
   revive: 0.6,
-  /** inventory slots */
+  /** active carried slots (grant stats, sets, legends, curses, item hotkeys) */
   slots: 6,
+  /** extra passive backpack slots below 整理 (storage only: no carried stats or effects) */
+  bagSlots: 6,
   /** the hero buys and sells within shopR m of a shop's edge; selling refunds `sell` of the price */
   shopR: 6,
   sell: 0.5,
   /** the fallen hero's body lies this many s, then vanishes (it does not rise) */
   bodyT: 3,
 } as const;
+export const HERO_TOTAL_SLOTS = HERO.slots + HERO.bagSlots;
 
 /** A hero kind's artifact (data/artifact.ts): what it is and what crafting it at an altar takes. */
 export interface ArtifactDef {

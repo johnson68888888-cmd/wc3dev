@@ -3,7 +3,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { ev, frames, open, project } from './view.ts';
 
-const items = (page: Page): Promise<unknown[]> => ev(page, '__dbg.G.hero.items');
+const activeItems = (page: Page): Promise<unknown[]> => ev(page, '__dbg.G.hero.items.slice(0, 6)');
 
 /** Press on `from`, move through `to`'s centre and leave the button down there. */
 async function dragTo(page: Page, from: Locator, to: { x: number; y: number }): Promise<void> {
@@ -42,7 +42,7 @@ test('inventory drag: move between slots, drop on the ground, sell on the card, 
   await expect(page.locator('.inv-ghost')).toHaveCount(1);
   await page.mouse.up();
   await expect(page.locator('.inv-ghost')).toHaveCount(0);
-  expect(await items(page)).toEqual([null, gear, null, null, 'potion', null]);
+  expect(await activeItems(page)).toEqual([null, gear, null, null, 'potion', null]);
 
   await dragTo(page, slot(4), await centre(slot(2)));
   await page.keyboard.press('Escape'); // cancel
@@ -50,18 +50,18 @@ test('inventory drag: move between slots, drop on the ground, sell on the card, 
   await dragTo(page, slot(4), await centre(slot(2)));
   await page.mouse.click(300, 200, { button: 'right' });
   await page.mouse.up();
-  expect(await items(page)).toEqual([null, gear, null, null, 'potion', null]);
+  expect(await activeItems(page)).toEqual([null, gear, null, null, 'potion', null]);
   expect(await ev(page, '__dbg.G.loot.drops.length')).toBe(0);
 
   await dragTo(page, slot(1), { x: 300, y: 200 }); // onto the ground
   await page.mouse.up();
-  expect(await items(page)).toEqual([null, null, null, null, 'potion', null]);
+  expect(await activeItems(page)).toEqual([null, null, null, null, 'potion', null]);
   expect(await ev(page, '__dbg.G.loot.drops.length')).toBe(1);
 
   const gold = await ev<number>(page, '__dbg.G.gold');
   await dragTo(page, slot(4), await centre(page.locator('#card')));
   await page.mouse.up();
-  expect(await items(page)).toEqual([null, null, null, null, null, null]);
+  expect(await activeItems(page)).toEqual([null, null, null, null, null, null]);
   expect(await ev<number>(page, '__dbg.G.gold')).toBeGreaterThan(gold);
   expect(errors).toEqual([]);
 });

@@ -2,6 +2,7 @@
 // long fly to it, gear put down is not picked up again until the hero walks off, selling gear at a shop pays its price.
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
+import { HERO, HERO_TOTAL_SLOTS } from './data/hero.ts';
 import { LOOT } from './data/loot.ts';
 import { E, EV } from './events.ts';
 import { type Drop, G } from './game-state.ts';
@@ -26,9 +27,21 @@ test('the hero picks up gear at its feet and gains its stats', () => {
   expect(hero.def.dmg).toBe(dmg + 4);
 });
 
-test('a full pack or a second weapon leaves the item on the ground', () => {
+test('extra weapons and overflow items land in the passive backpack (no stats); full backpack refuses', () => {
   const { hero } = withHero();
+  const baseDmg = hero.def.dmg;
   G.hero.items[0] = structuredClone(bow);
+  const bow2: Gear = { base: 'bow', q: 2, lv: 3, aff: [{ k: 'dmg', v: 12 }] };
+  expect(carryCheck(bow2)).toBe('');
+  dropGear(structuredClone(bow2), hero.x, hero.z);
+  runSim(0.1);
+  expect(G.loot.drops.length).toBe(0);
+  expect(G.hero.items[HERO.slots]).toEqual(bow2);
+  expect(hero.def.dmg).toBe(baseDmg); // backpack slot grants no carried stats
+  expect(command({ t: 'moveItem', from: HERO.slots, to: 1 })).toBe('oneWeapon');
+  expect(command({ t: 'moveItem', from: HERO.slots, to: 0 })).toBe(''); // swapping weapons directly works
+  expect(hero.def.dmg).toBe(baseDmg + 12);
+  for (let s = HERO.slots; s < HERO_TOTAL_SLOTS; s++) G.hero.items[s] = 'potion';
   expect(carryCheck(bow)).toBe('oneWeapon');
   dropGear(structuredClone(bow), hero.x, hero.z);
   runSim(0.1);

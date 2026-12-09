@@ -77,7 +77,11 @@ test('sortBag command: refused without a hero, otherwise sorts G.hero in place',
   G.hero.counts[1] = 1;
   G.hero.items[4] = k;
   G.hero.counts[4] = 2;
+  const gBag = rollGear(Q.orange, 5, rng());
+  G.hero.items[8] = gBag;
   expect(command({ t: 'sortBag' })).toBe('');
+  expect(G.hero.items[0]).toBe(k);
+  expect(G.hero.items[6]).toEqual(gBag); // backpack stays sorted within slots 6..11, never enters active 0..5
   expect(G.hero.items[0]).toBe(k);
   expect(G.hero.counts[0]).toBe(3);
   expect(G.hero.items[1]).toBe(null);

@@ -52,6 +52,7 @@ async function mouseSelect(page: Page): Promise<void> {
 
   await m.click(640, 300, { button: 'right' });
   expect(await ev(page, '[...__dbg.sel.units].filter((s) => s.path).length')).toBeGreaterThan(0);
+  expect(await ev(page, '__dbg.SESSION.speed')).toBe(1); // paused right-click move resumes 1×
 }
 /** Wheel zoom, middle-drag rotation, the pause key pauses / resumes. */
 async function mouseCamera(page: Page): Promise<void> {
@@ -68,6 +69,8 @@ async function mouseCamera(page: Page): Promise<void> {
   await m.up({ button: 'middle' });
   expect(await ev<number>(page, '__dbg.CAM.tyaw')).not.toBeCloseTo(yaw0);
   expect(await ev(page, '__dbg.CAM.rotating')).toBe(false);
+  await page.keyboard.press('Backquote');
+  expect(await ev(page, '__dbg.SESSION.speed')).toBe(0);
   await page.keyboard.press('Backquote');
   expect(await ev(page, '__dbg.SESSION.speed')).toBe(1);
   await page.keyboard.press('Backquote');
@@ -207,8 +210,8 @@ async function touchOrders(page: Page, cdp: CDPSession): Promise<void> {
   await tap(page, cdp, sp as Pt);
   expect(await ev(page, '__dbg.sel.units.size')).toBe(1);
 
-  await ev(page, '__dbg.sel.units.clear()'); // the idle command card offers "all soldiers"
-  await tapEl(page, cdp, '#card [data-act="allsol"]');
+  await ev(page, '__dbg.sel.units.clear()'); // the idle quick-action dock offers "all soldiers"
+  await tapEl(page, cdp, '#idle-dock [data-act="allsol"]');
   expect(await ev<number>(page, '__dbg.sel.units.size')).toBeGreaterThan(1);
   await tap(page, cdp, [300, 250], 700);
   expect(await ev(page, '[...__dbg.sel.units].filter((s) => s.path).length')).toBeGreaterThan(0);

@@ -9,6 +9,7 @@ import { SKILL } from '../data/skills.ts';
 import { G, heroKindDef } from '../game-state.ts';
 import { gearName } from '../gear.ts';
 import { type Carried, itemSell, pickedTalents } from '../hero.ts';
+import { shopAt } from '../picking.ts';
 import type { Soldier } from '../units.ts';
 import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
 import { CooldownSweep } from './cooldown.tsx';
@@ -54,29 +55,35 @@ function slotClick(i: number, e: MouseEvent): void {
 const DRAG = {
   start: () => {
     heldItem.value = -1;
+    hideTip();
   },
   move: moveItemTo,
   drop: dropItem,
   sell: sellItem,
+  shopAt,
 };
 
-/** Slot key cap: the slots sit in numpad order, so a numpad key shows as its digit alone. */
-const slotKeyCap = (i: number): string => itemKey(i).replace(/^Num(?=\d$)/, '');
+/** Slot key cap: active slots 0..5 sit in numpad order; passive backpack slots 6..11 have no hotkey. */
+const slotKeyCap = (i: number): string => (i < HERO.slots ? itemKey(i).replace(/^Num(?=\d$)/, '') : '');
 
-/** Control hint tailored to what `it` can actually do (potions use, cursed gear purifies, gear drops). */
-function slotHint(it: Carried): string {
+/** Control hint tailored to what `it` can actually do and whether it sits in the passive backpack. */
+function slotHint(it: Carried, passive: boolean): string {
+  const drag = '长按拖到地面丢弃 · 拖到商店出售';
+  if (passive) return `背包存放（无携带属性）· 拖入上方装备栏生效 · ${drag}`;
   if (typeof it === 'string') {
-    return IDEF[it].heal ? '点击使用 · Shift+点击 出售 · 右键 拿起' : 'Shift+点击 出售 · 右键 拿起';
+    return IDEF[it].heal ? `点击使用 · ${drag}` : drag;
   }
-  return it.curse ? 'Shift+点击 净化 · 右键 拿起' : 'Shift+点击 出售 · Ctrl+点击 丢下 · 右键 拿起';
+  return it.curse ? 'Shift+点击 净化 · 诅咒物品不可丢弃' : `${drag} · Shift+点击 出售`;
 }
 
-/** Slot i's item tip, compared with other carried gear of its kind; null when empty. */
+/** Slot i's item tip, compared against active equipped gear (0..5); null when empty. */
 function slotTip(i: number): ItemTip | null {
   const it = G.hero.items[i];
   if (!it) return null;
-  if (typeof it === 'string') return shopTip(IDEF[it], `出售 ${itemSell(it)} 金`, slotHint(it));
-  return gearTip(it, compareTarget(it, G.hero.items, i), slotHint(it));
+  const passive = i >= HERO.slots;
+  if (typeof it === 'string') return shopTip(IDEF[it], `出售 ${itemSell(it)} 金`, slotHint(it, passive));
+  const active = G.hero.items.slice(0, HERO.slots);
+  return gearTip(it, compareTarget(it, active, passive ? -1 : i), slotHint(it, passive));
 }
 function slotHover(i: number, e: PointerEvent): void {
   const item = slotTip(i);
@@ -108,8 +115,11 @@ function Slot({
   left: number;
   total: number;
 }): JSX.Element {
-  const cls = heldItem.value === i ? 'slot held' : forgeMode.value && k ? 'slot forge' : 'slot';
+  const bag = i >= HERO.slots;
+  const base = bag ? 'slot bag' : 'slot';
+  const cls = heldItem.value === i ? `${base} held` : forgeMode.value && k ? `${base} forge` : base;
   const gear = typeof k === 'object' ? k : null;
+  const hk = slotKeyCap(i);
   return (
     <Act
       act="slot"
@@ -118,7 +128,7 @@ function Slot({
       data-item={k ? carriedIcon(k).name : ''}
       data-q={gear?.q}
       data-cursed={gear?.curse ? '' : undefined}
-      aria-label={k ? carriedName(k) : '空'}
+      aria-label={k ? carriedName(k) : bag ? '背包空位' : '空'}
       onClick={(e) => slotClick(i, e)}
       onPointerDown={(e: PointerEvent) => k && slotDown(e, i, DRAG)}
       onPointerMove={slotMove}
@@ -129,23 +139,42 @@ function Slot({
       onContextMenu={(e) => slotPick(e, i)}
     >
       {k && <Icon {...carriedIcon(k, n)} />}
-      <kbd class="hk">{slotKeyCap(i)}</kbd>
+      {hk && <kbd class="hk">{hk}</kbd>}
       <CooldownSweep left={left} total={total} />
     </Act>
   );
 }
 
+function renderSlots(from: number, to: number): JSX.Element[] {
+  const out: JSX.Element[] = [];
+  for (let i = from; i < to; i++) {
+    const k = G.hero.items[i] ?? null;
+    const [left, total] = itemCd(k);
+    out.push(<Slot key={i} k={k} i={i} n={G.hero.counts[i] ?? 0} left={left} total={total} />);
+  }
+  return out;
+}
+
 function Inventory(): JSX.Element {
   return (
     <div id="inv" class="inv">
-      {G.hero.items.map((k, i) => {
-        const [left, total] = itemCd(k);
-        // the slot index is the identity
-        return <Slot key={i} k={k} i={i} n={G.hero.counts[i]} left={left} total={total} />;
-      })}
+      {renderSlots(0, HERO.slots)}
       <button type="button" class="bev sort" onClick={sortHeroBag}>
         整理
       </button>
+      <div
+        class="bag-head"
+        {...tipHandlers(
+          tipOf('扩展背包（6格）', undefined, () => [
+            '仅用于存放物品，不提供携带属性与套装效果',
+            '拖入上方 6 格装备生效；拖到地面丢弃；拖到商店出售',
+          ]),
+        )}
+      >
+        <span>背包</span>
+        <small>无属性</small>
+      </div>
+      {renderSlots(HERO.slots, G.hero.items.length)}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { hypot } from '@wc3dev/core';
 import { MAT_KEYS, type MatKey } from './data/forge.ts';
 import { ECO_TICK, FIRST_WAVE, START, WAVES } from './data/game.ts';
-import { HERO, HERO_KINDS, HEROES, type HeroKind, type HeroKindDef } from './data/hero.ts';
+import { HERO, HERO_KINDS, HERO_TOTAL_SLOTS, HEROES, type HeroKind, type HeroKindDef } from './data/hero.ts';
 import { ITEM_CD_GROUPS, type ItemCdGroup, type ItemKey } from './data/items.ts';
 import type { TreeLevels } from './data/legacy.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
@@ -67,9 +67,9 @@ function freshHero() {
     kind,
     level: 1,
     xp: 0,
-    items: Array<ItemKey | Gear | null>(HERO.slots).fill(null),
+    items: Array<ItemKey | Gear | null>(HERO_TOTAL_SLOTS).fill(null),
     /** how many of the shop item in each slot (0 for gear and empty slots) */
-    counts: Array<number>(HERO.slots).fill(0),
+    counts: Array<number>(HERO_TOTAL_SLOTS).fill(0),
     /** s left of each item use-cooldown group (hero.ts itemStep) */
     itemCd: Object.fromEntries(ITEM_CD_GROUPS.map((k) => [k, 0])) as Record<ItemCdGroup, number>,
     /** summoned at least once (then the altar revives it, cheaper) */

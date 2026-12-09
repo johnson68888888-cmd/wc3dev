@@ -3,6 +3,7 @@
 import { rngStream } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { BLOODBLADE, GROWTH } from './data/growth.ts';
+import { HERO, HERO_TOTAL_SLOTS } from './data/hero.ts';
 import { G } from './game-state.ts';
 import { awakened, type Gear, gearName, gearStats, rollGrowth } from './gear.ts';
 import { heroRefresh } from './hero.ts';
@@ -56,9 +57,12 @@ test('hero kills grow it a point per `per`, up to the cap; it then awakens and s
   expect(Z.n).toBeGreaterThan(0);
 });
 
-test('at most GROWTH.carry growth items are carried', () => {
+test('at most GROWTH.carry growth items are actively equipped; overflow spills to passive backpack', () => {
   withHero();
   const r = rngStream(2, 't');
   for (let k = 0; k < GROWTH.carry; k++) G.hero.items[k] = { ...rollGrowth(3, r), base: 'amulet' };
-  expect(carryCheck({ ...rollGrowth(3, r), base: 'ring' })).toBe(why('growthMax', GROWTH.carry));
+  const extra = { ...rollGrowth(3, r), base: 'ring' as const };
+  expect(carryCheck(extra)).toBe(''); // spills into passive backpack 6..11
+  for (let s = HERO.slots; s < HERO_TOTAL_SLOTS; s++) G.hero.items[s] = 'potion';
+  expect(carryCheck(extra)).toBe(why('growthMax', GROWTH.carry));
 });

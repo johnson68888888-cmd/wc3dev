@@ -1,0 +1,88 @@
+// Warcraft III–style top-left F1 hero portrait dock: shows the hero's icon, F1 keycap, level, skill-point alert,
+// live HP & XP bars; click selects the hero, double-click jumps the camera to it (fallen: jumps to the altar).
+import type { JSX } from 'preact';
+import { BLD } from '../buildings.ts';
+import { camFocus } from '../camera.ts';
+import { HERO } from '../data/hero.ts';
+import { UDEF } from '../data/units.ts';
+import { G, heroKindDef } from '../game-state.ts';
+import { heroUnit } from '../hero.ts';
+import { skillPoints } from '../hero-skills.ts';
+import { sel } from '../selection.ts';
+import { focusGame, selectHero } from './actions.ts';
+import { hotkey } from './hotkeys.ts';
+import { Icon } from './icons/icon.tsx';
+import { tick } from './state.ts';
+import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
+
+function xpRatio(): number {
+  const lv = G.hero.level;
+  if (lv >= HERO.maxLevel) return 1;
+  const from = lv > 1 ? HERO.xpTo[lv - 2] : 0;
+  return Math.max(0, Math.min(1, (G.hero.xp - from) / (HERO.xpTo[lv - 1] - from)));
+}
+
+function hpTone(f: number): string {
+  return f > 0.6 ? 'high' : f > 0.3 ? 'mid' : 'low';
+}
+
+function clickDock(h: ReturnType<typeof heroUnit>): void {
+  hideTip();
+  if (h) selectHero();
+  else {
+    const altar = BLD.find((b) => b.alive && b.def.key === 'altar');
+    if (altar) camFocus(altar.x, altar.z);
+  }
+  focusGame();
+}
+
+function dockLines(h: ReturnType<typeof heroUnit>, pts: number): () => string[] {
+  return () =>
+    h
+      ? [
+          `生命 ${Math.ceil(h.hp)} / ${Math.ceil(h.def.hp)}`,
+          ...(pts > 0 ? [`可分配技能点 +${pts}（按 ${hotkey('learnMenu')} 学习）`] : []),
+          '左键选中 · 双击跳转镜头',
+        ]
+      : ['英雄已阵亡，前往英雄祭坛复活'];
+}
+
+export function HeroDock(): JSX.Element | null {
+  tick.value;
+  const h = heroUnit();
+  if (!h && !G.hero.summoned) return null;
+  const def = UDEF[heroKindDef().unit];
+  const hk = hotkey('selectHero');
+  const active = !!h && sel.units.has(h);
+  const pts = h ? skillPoints() : 0;
+  const hpF = h ? Math.max(0, Math.min(1, h.hp / h.def.hp)) : 0;
+  const cls = active ? 'hero-btn frame active' : h ? 'hero-btn frame' : 'hero-btn frame dead';
+  return (
+    <div id="hero-dock" class="hud">
+      <button
+        type="button"
+        class={cls}
+        data-act="select-hero"
+        aria-label={`${def.name}（${hk}）`}
+        onClick={() => clickDock(h)}
+        {...tipHandlers(tipOf(`${def.name} · ${G.hero.level} 级`, hk, dockLines(h, pts)))}
+      >
+        <div class="hd-art">
+          <Icon name={def.key} />
+          <kbd class="hd-key">{hk}</kbd>
+          {pts > 0 && <span class="hd-pts">+{pts}</span>}
+          <span class="hd-lv">{G.hero.level}</span>
+          {!h && <span class="hd-dead">阵亡</span>}
+        </div>
+        <div class="hd-bars">
+          <div class="hd-bar">
+            <i class={`hp ${hpTone(hpF)}`} style={{ width: `${(hpF * 100).toFixed(0)}%` }} />
+          </div>
+          <div class="hd-bar">
+            <i class="xp" style={{ width: `${(xpRatio() * 100).toFixed(0)}%` }} />
+          </div>
+        </div>
+      </button>
+    </div>
+  );
+}

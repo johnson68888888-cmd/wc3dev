@@ -1,4 +1,5 @@
 // Quest gear in play (data/quests.ts): progress on the carried items, awakening when a condition is met. No DOM.
+import { HERO } from './data/hero.ts';
 import { QUEST, type QuestKey } from './data/quests.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
@@ -8,7 +9,7 @@ import { heroRefresh, heroUnit } from './hero.ts';
 /** Each sealed carried item with quest k and its slot. */
 function each(k: QuestKey, f: (g: Gear, slot: number) => void): void {
   const items = G.hero.items;
-  for (let s = 0; s < items.length; s++) {
+  for (let s = 0; s < HERO.slots; s++) {
     const g = items[s];
     if (typeof g === 'object' && g?.quest === k && !g.woke) f(g, s);
   }

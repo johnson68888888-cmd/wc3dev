@@ -126,6 +126,31 @@ export function buildingAt(x: number, y: number): Building | null {
   return c >= 0 && gBlock[c] === CELL.building ? BLD[gBld[c]] : null;
 }
 
+function buildingScreenHit(b: Building, x: number, y: number): boolean {
+  const hw = b.def.w / 2;
+  let x0 = Number.POSITIVE_INFINITY;
+  let y0 = Number.POSITIVE_INFINITY;
+  let x1 = Number.NEGATIVE_INFINITY;
+  let y1 = Number.NEGATIVE_INFINITY;
+  let visible = false;
+  for (let c = 0; c < 8; c++) {
+    const [px, py, pz] = toScreen(b.x + (c & 1 ? hw : -hw), c & 4 ? b.def.h : 0, b.z + (c & 2 ? hw : -hw));
+    visible = visible || pz <= 1;
+    x0 = Math.min(x0, px);
+    x1 = Math.max(x1, px);
+    y0 = Math.min(y0, py);
+    y1 = Math.max(y1, py);
+  }
+  return visible && x >= x0 && x <= x1 && y >= y0 && y <= y1;
+}
+
+/** True when screen point (x, y) rests anywhere on a finished 3D shop building (footprint, walls or roof). */
+export function shopAt(x: number, y: number): boolean {
+  const hit = buildingAt(x, y);
+  if (hit?.def.shop && hit.done) return true;
+  return BLD.some((b) => b.alive && b.done && b.def.shop && buildingScreenHit(b, x, y));
+}
+
 const SCREEN = (): Rect => [0, 0, innerWidth, innerHeight];
 
 /** World point (x, z) is drawn inside the screen rectangle (and in front of the camera). */

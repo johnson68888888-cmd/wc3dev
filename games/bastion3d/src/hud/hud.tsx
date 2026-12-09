@@ -6,6 +6,7 @@ import { minimapInit, minimapUpdate } from '../minimap.ts';
 import { CommandCard } from './command-card.tsx';
 import { FollowBadge } from './follow-badge.tsx';
 import { GameMenu } from './game-menu.tsx';
+import { HeroDock } from './hero-dock.tsx';
 import { Hint } from './hint.tsx';
 import { MsgLog } from './msg-log.tsx';
 import { BossBar, LootBanner, SelBox, TouchConfirm } from './overlays.tsx';
@@ -24,6 +25,7 @@ function Hud(): JSX.Element {
   return (
     <>
       <TopBar />
+      <HeroDock />
       <BossBar />
       <LootBanner />
       <Toasts />

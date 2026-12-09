@@ -1,32 +1,73 @@
-/* Hero inventory beside the selection panel stats: 3 × 2 slots, numpad key caps, sort button, drag ghost. */
+/* Hero inventory beside the selection panel stats: 3 × 2 active slots, sort button, and 3 × 2 passive backpack. */
 /* the icon that follows the pointer while an inventory slot is dragged (inv-drag.ts) */
 .inv-ghost {
   position: fixed;
   left: 0;
   top: 0;
   z-index: 50;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.92;
   & .ic {
     width: 100%;
     height: 100%;
     color: var(--gold);
+  }
+  & .drag-tag {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 4px);
+    transform: translateX(-50%);
+    padding: 1px 6px;
+    border: 1px solid var(--trim);
+    border-radius: 3px;
+    background: rgb(10 9 7 / 0.92);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--bone);
+    &[data-act="sell"] {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    &[data-act="drop"] {
+      border-color: var(--ember);
+      color: var(--ember);
+    }
   }
 }
 
 #sel .inv {
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: repeat(3, 38px);
-  grid-auto-rows: 38px;
+  grid-template-columns: repeat(3, 34px);
+  grid-template-rows: 34px 34px 22px 14px 34px 34px;
   gap: 3px;
   align-content: start;
   & .sort {
     grid-column: 1 / -1;
+    height: 22px;
+    padding: 0;
+    font-size: 11.5px;
+    line-height: 1;
+  }
+  & .bag-head {
+    grid-column: 1 / -1;
+    height: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+    font-size: 10.5px;
+    color: var(--trim);
+    cursor: help;
+    & small {
+      font-size: 9.5px;
+      color: var(--bone-dim);
+    }
   }
   & .slot {
     position: relative;
@@ -35,6 +76,11 @@
     place-items: center;
     padding: 0;
     touch-action: none;
+    &.bag {
+      border-style: dashed;
+      border-color: rgb(from var(--trim) r g b / 0.35);
+      background: rgb(0 0 0 / 0.42);
+    }
     &.dragging {
       opacity: 0.4;
     }

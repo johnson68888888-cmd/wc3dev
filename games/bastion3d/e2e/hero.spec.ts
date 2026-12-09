@@ -4,7 +4,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { IDEF } from '../src/data/items.ts';
 import { ev, frames, open, type Pt, project } from './view.ts';
 
-const items = (page: Page): Promise<(string | null)[]> => ev(page, '__dbg.G.hero.items');
+const items = (page: Page): Promise<(string | null)[]> => ev(page, '__dbg.G.hero.items.slice(0, 6)');
 const buildingPoint = async (page: Page, key: string): Promise<Pt> =>
   (await project(page, `__dbg.BLD.filter((b) => b.def.key === '${key}').map((b) => [b.x, 0, b.z])`))[0];
 
@@ -44,7 +44,7 @@ test('hero: the altar summons one hero, the shop sells items; the inventory uses
   await m.click(...h);
   await expect(page.locator('#sel .xp')).toHaveCount(1);
   const slots = page.locator('#inv [data-slot]');
-  await expect(slots).toHaveCount(6);
+  await expect(slots).toHaveCount(12);
   await ev(page, '{ const s = __dbg.SOL.find((s) => s.def.hero); s.hp = 100; }');
   await expect(slots.nth(1).locator('.bd')).toHaveText('2');
   await slots.nth(1).click(); // drink one potion: the other stays, shaded while the heal group cools down

@@ -4,6 +4,7 @@ import { healable } from './curses.ts';
 import { MORNINGSTAR } from './data/artifact.ts';
 import { type AtkType, SPELL_ATK } from './data/damage.ts';
 import { BLOODBLADE } from './data/growth.ts';
+import { HERO } from './data/hero.ts';
 import { LEGEND, type LegendKey } from './data/legend.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
@@ -20,7 +21,7 @@ import { Z, ZSTATE, zDamage, zDamageArea, zEach } from './zombies.ts';
 /** The hero carries an item with legend k. A plain loop: called per shot, allocates nothing. */
 export function legendOn(k: LegendKey): boolean {
   const items = G.hero.items;
-  for (let s = 0; s < items.length; s++) {
+  for (let s = 0; s < HERO.slots; s++) {
     const it = items[s];
     if (typeof it === 'object' && it?.leg === k) return true;
   }
@@ -30,7 +31,7 @@ export function legendOn(k: LegendKey): boolean {
 /** The hero carries its artifact (data/artifact.ts). */
 export function artOn(): boolean {
   const items = G.hero.items;
-  for (let s = 0; s < items.length; s++) {
+  for (let s = 0; s < HERO.slots; s++) {
     const it = items[s];
     if (typeof it === 'object' && it?.art) return true;
   }
@@ -52,7 +53,7 @@ export function heroKill(i: number): void {
 /** A hero kill feeds the growth gear it carries; a new attack point re-derives the hero, the cap awakens it. */
 function growKill(): void {
   const items = G.hero.items;
-  for (let k = 0; k < items.length; k++) {
+  for (let k = 0; k < HERO.slots; k++) {
     const g = items[k];
     if (typeof g !== 'object' || g?.grow === undefined || awakened(g)) continue;
     const before = growthDmg(g);
@@ -68,7 +69,7 @@ export function heroSteal(dmg: number): void {
   const items = G.hero.items;
   const s = G.hero.slot >= 0 ? SOL[G.hero.slot] : undefined;
   if (!s?.alive || !healable(s)) return;
-  for (let k = 0; k < items.length; k++) {
+  for (let k = 0; k < HERO.slots; k++) {
     const g = items[k];
     if (typeof g === 'object' && g && awakened(g)) {
       s.hp = Math.min(s.def.hp, s.hp + dmg * BLOODBLADE.steal);

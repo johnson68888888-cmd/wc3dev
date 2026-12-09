@@ -1,5 +1,5 @@
-// Inventory drag and drop (mouse and touch): slot → slot moves, off the HUD onto the ground drops, onto the command
-// card (the shop panel) sells; Escape or a right click cancels. The icon follows the pointer while dragging.
+// Inventory drag and drop (mouse and touch): hold or drag a slot → another slot moves/equips, onto the 3D ground
+// drops directly, onto a 3D shop building or the command card sells; Escape or right click cancels.
 /** What the pointer is over when released. */
 export type DragHit = { kind: 'slot'; slot: number } | { kind: 'shop' } | { kind: 'ground' } | { kind: 'hud' };
 export type DropAction =
@@ -14,6 +14,8 @@ export type DragHandlers = {
   move: (from: number, to: number) => void;
   drop: (slot: number) => void;
   sell: (slot: number) => void;
+  /** True when viewport point (x, y) rests over a friendly 3D shop building on the canvas. */
+  shopAt?: (x: number, y: number) => boolean;
 };
 
 const NONE: DropAction = { kind: 'none' };
@@ -33,17 +35,18 @@ export function dropAction(from: number, hit: DragHit, cancelled: boolean): Drop
   }
 }
 
-/** Classifies the element under the pointer. */
-function hitOf(el: Element | null): DragHit {
+/** Classifies the release / hover point (x, y), detecting both the shop card and 3D shop buildings on canvas. */
+function hitOf(el: Element | null, x: number, y: number, h?: DragHandlers): DragHit {
   const slot = el?.closest<HTMLElement>('#inv [data-slot]');
   if (slot) return { kind: 'slot', slot: Number(slot.dataset.slot) };
   if (el?.closest('#card')) return { kind: 'shop' };
-  if (el?.id === 'c') return { kind: 'ground' };
+  if (el?.id === 'c' || el?.closest('#loot-names')) return h?.shopAt?.(x, y) ? { kind: 'shop' } : { kind: 'ground' };
   return { kind: 'hud' };
 }
 
-/** Pointer travel (px) before a press on a slot becomes a drag; below it the click still uses the item. */
+/** Pointer travel (px) or hold duration (ms) before a press on a slot lifts into a drag. */
 const DRAG_PX = 6;
+const HOLD_MS = 220;
 
 type Drag = {
   cancelled: boolean;
@@ -52,6 +55,8 @@ type Drag = {
   x: number;
   y: number;
   ghost: HTMLElement | null;
+  tag: HTMLElement | null;
+  holdTimer: number;
   src: HTMLElement;
 };
 let drag: Drag | null = null;
@@ -64,11 +69,46 @@ export function consumeDragClick(): boolean {
   return was;
 }
 
-function moveGhost(g: HTMLElement, e: PointerEvent): void {
-  g.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
+function updateGhost(d: Drag, x: number, y: number): void {
+  if (!d.ghost) return;
+  d.ghost.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+  const hit = hitOf(document.elementFromPoint(x, y), x, y, d.h);
+  const act = dropAction(d.from, hit, false);
+  if (!d.tag) return;
+  if (act.kind === 'sell') {
+    d.tag.textContent = '出售';
+    d.tag.dataset.act = 'sell';
+    d.tag.hidden = false;
+  } else if (act.kind === 'drop') {
+    d.tag.textContent = '丢弃';
+    d.tag.dataset.act = 'drop';
+    d.tag.hidden = false;
+  } else {
+    d.tag.hidden = true;
+  }
+}
+
+function liftGhost(d: Drag, x: number, y: number): void {
+  if (d.ghost || d.cancelled) return;
+  clearTimeout(d.holdTimer);
+  d.holdTimer = 0;
+  const g = d.src.cloneNode(true) as HTMLElement;
+  g.removeAttribute('data-slot');
+  g.classList.add('inv-ghost');
+  const tag = document.createElement('span');
+  tag.className = 'drag-tag';
+  tag.hidden = true;
+  g.append(tag);
+  document.body.append(g);
+  d.ghost = g;
+  d.tag = tag;
+  d.src.classList.add('dragging');
+  d.h.start();
+  updateGhost(d, x, y);
 }
 
 function stop(): void {
+  if (drag?.holdTimer) clearTimeout(drag.holdTimer);
   drag?.ghost?.remove();
   drag?.src.classList.remove('dragging');
   drag = null;
@@ -85,6 +125,8 @@ function muteClick(): void {
 /** Esc, a right click or a lost pointer: put the item back where it was. */
 export function cancelDrag(): void {
   if (!drag) return;
+  if (drag.holdTimer) clearTimeout(drag.holdTimer);
+  drag.holdTimer = 0;
   drag.cancelled = true;
   drag.ghost?.remove();
   drag.src.classList.remove('dragging');
@@ -103,22 +145,18 @@ export function slotMove(e: PointerEvent): void {
   }
   if (!drag.ghost) {
     if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_PX) return;
-    const g = drag.src.cloneNode(true) as HTMLElement;
-    g.removeAttribute('data-slot');
-    g.classList.add('inv-ghost');
-    document.body.append(g);
-    drag.ghost = g;
-    drag.src.classList.add('dragging');
-    drag.h.start();
+    liftGhost(drag, e.clientX, e.clientY);
+    return;
   }
-  moveGhost(drag.ghost, e);
+  updateGhost(drag, e.clientX, e.clientY);
 }
 
 /** Pointerup on the captured slot: runs what the release point decides. */
 export function slotUp(e: PointerEvent): void {
   if (!drag) return;
   const { from, ghost, h, cancelled } = drag;
-  const act = ghost ? dropAction(from, hitOf(document.elementFromPoint(e.clientX, e.clientY)), cancelled) : NONE;
+  const hit = ghost ? hitOf(document.elementFromPoint(e.clientX, e.clientY), e.clientX, e.clientY, h) : null;
+  const act = hit ? dropAction(from, hit, cancelled) : NONE;
   if (ghost) muteClick();
   stop();
   if (act.kind === 'move') h.move(act.from, act.to);
@@ -126,7 +164,7 @@ export function slotUp(e: PointerEvent): void {
   else if (act.kind === 'sell') h.sell(act.slot);
 }
 
-/** Pointerdown on an item slot: the slot captures the pointer; a later move past the threshold starts a drag. */
+/** Pointerdown on an item slot: captures pointer; moving past DRAG_PX or holding HOLD_MS lifts the item. */
 export function slotDown(e: PointerEvent, i: number, h: DragHandlers): void {
   if (e.button !== 0 || e.shiftKey || e.ctrlKey) return;
   stop();
@@ -136,5 +174,19 @@ export function slotDown(e: PointerEvent, i: number, h: DragHandlers): void {
   } catch {
     return; // pointer already inactive or slot re-rendered: no capture, no drag
   }
-  drag = { cancelled: false, h, from: i, x: e.clientX, y: e.clientY, ghost: null, src };
+  const d: Drag = {
+    cancelled: false,
+    h,
+    from: i,
+    x: e.clientX,
+    y: e.clientY,
+    ghost: null,
+    tag: null,
+    holdTimer: 0,
+    src,
+  };
+  d.holdTimer = globalThis.setTimeout?.(() => {
+    if (drag === d) liftGhost(d, d.x, d.y);
+  }, HOLD_MS) as unknown as number;
+  drag = d;
 }

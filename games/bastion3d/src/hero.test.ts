@@ -5,7 +5,7 @@ import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { BDEF } from './data/buildings.ts';
-import { HERO, HERO_KINDS, HEROES } from './data/hero.ts';
+import { HERO, HERO_KINDS, HERO_TOTAL_SLOTS, HEROES } from './data/hero.ts';
 import { IDEF } from './data/items.ts';
 import { UDEF } from './data/units.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
@@ -81,7 +81,7 @@ test('shopping: near a shop only; items add stats; a full pack refuses; selling 
   expect(hero.def.dmg).toBe(UDEF.hero.dmg + (IDEF.sword.dmg ?? 0));
   command({ t: 'buy', item: 'gloves' });
   expect(hero.def.rate).toBeCloseTo(UDEF.hero.rate * (IDEF.gloves.rate ?? 1));
-  for (let k = 2; k < HERO.slots; k++) expect(command({ t: 'buy', item: 'boots' })).toBe('');
+  for (let k = 2; k < HERO_TOTAL_SLOTS; k++) expect(command({ t: 'buy', item: 'boots' })).toBe('');
   expect(command({ t: 'buy', item: 'potion' })).toBe('bagFull');
   const g1 = G.gold;
   expect(command({ t: 'sell', slot: 0 })).toBe('');
@@ -105,7 +105,11 @@ test('a potion heals up to full and is used up; equipment cannot be used; slots 
   expect(G.hero.items[0]).toBe(null);
   expect(command({ t: 'moveItem', from: 1, to: 5 })).toBe('');
   expect(G.hero.items[5]).toBe('armor');
-  expect(command({ t: 'moveItem', from: 1, to: 9 })).toBe('noSlot');
+  expect(command({ t: 'moveItem', from: 5, to: HERO.slots })).toBe('');
+  expect(hero.def.armor).toBe(UDEF.hero.armor);
+  expect(command({ t: 'moveItem', from: HERO.slots, to: 0 })).toBe('');
+  expect(hero.def.armor).toBe((UDEF.hero.armor ?? 0) + (IDEF.armor.armor ?? 0));
+  expect(command({ t: 'moveItem', from: 1, to: HERO_TOTAL_SLOTS + 1 })).toBe('noSlot');
 });
 
 test('a save keeps the hero: kind, level, items and its derived stats', () => {
@@ -139,7 +143,7 @@ test('potions stack: a buy fills a stack before a new slot, even with a full pac
   command({ t: 'buy', item: 'potion' }); // a full stack splits into the next free slot
   expect(G.hero.items[1]).toBe('potion');
   expect(counts()[1]).toBe(1);
-  for (let k = 2; k < HERO.slots; k++) command({ t: 'buy', item: 'boots' });
+  for (let k = 2; k < HERO_TOTAL_SLOTS; k++) command({ t: 'buy', item: 'boots' });
   expect(command({ t: 'buy', item: 'potion' })).toBe('');
   expect(counts()[1]).toBe(2);
   expect(command({ t: 'buy', item: 'boots' })).toBe('bagFull');

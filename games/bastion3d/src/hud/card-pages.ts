@@ -3,7 +3,6 @@
 
 import { type Building, canAfford } from '../buildings.ts';
 import { BDEF, BUILD_ORDER, type Cost } from '../data/buildings.ts';
-import { FIRST_WAVE, WAVE_GAP, WAVES } from '../data/game.ts';
 import { IDEF, SHOP_ORDER } from '../data/items.ts';
 import { UDEF } from '../data/units.ts';
 import { G } from '../game-state.ts';
@@ -17,14 +16,12 @@ import type { Soldier } from '../units.ts';
 import { upgradeInfo } from '../upgrade.ts';
 import {
   buyItem,
-  callWave,
   closeBuildMenu,
   demolishSelected,
   giveOrder,
   openBuildMenu,
   repairList,
   repairSelected,
-  selectAllSoldiers,
   trainSelected,
   upgradeSelected,
 } from './actions.ts';
@@ -52,14 +49,14 @@ const BACK: CardCmd = { act: 'back', icon: 'back', name: '返回', key: hotkey('
 
 /** `cmds` from the first slot on, `last` in the bottom-right slot (WC3 keeps build / back there); the build
  *  button only shows with the town hall selected. */
-function page(cmds: readonly (CardCmd | null | false)[], last: CardCmd): CardPage {
+function page(cmds: readonly (CardCmd | null | false)[], last: CardCmd | null): CardPage {
   const n = cardSlots(cmds.length);
   const out: (CardCmd | null)[] = Array.from({ length: n }, (_, i) => cmds[i] || null);
-  out[n - 1] = last !== BUILD || ccSelected() ? last : null;
+  out[n - 1] = last && (last !== BUILD || ccSelected()) ? last : null;
   return out;
 }
 
-function buildPage(): CardPage {
+function buildPage(withBack: boolean): CardPage {
   const cmds = BUILD_ORDER.map((k): CardCmd => {
     const d = BDEF[k];
     const tip = buildingInfo(d);
@@ -79,7 +76,7 @@ function buildPage(): CardPage {
     };
   });
   for (const c of cmds) c.on = place.key === c.icon;
-  return page(cmds, BACK);
+  return page(cmds, withBack ? BACK : null);
 }
 
 /** Unit orders; with the hero selected also its learn button and cast buttons (row 2 end, row 3). */
@@ -210,57 +207,18 @@ function buildingPage(b: Building): CardPage {
   return page(packCard(buildingTop(b, train), [fix, upgrade, unloadCmd(b), demolish]), BUILD);
 }
 
-function idlePage(): CardPage {
-  const q = repairQuote(repairList());
-  const tip = `修理 ${q.n} 处受损建筑，最残的先修`;
-  const all: CardCmd = {
-    act: 'allsol',
-    icon: 'allsol',
-    name: '全选士兵',
-    key: '',
-    tip: '选中全部士兵',
-    run: selectAllSoldiers,
-  };
-  const repair: CardCmd | false = q.n > 0 && {
-    act: 'repairall',
-    icon: 'repair',
-    name: '全部修理',
-    key: hotkey('repair'),
-    tip,
-    run: repairSelected,
-    cost: q,
-    poor: short(q),
-  };
-  const wave: CardCmd = {
-    act: 'wave',
-    icon: 'callWave',
-    name: '提前来袭',
-    key: hotkey('callWave'),
-    tip: '立即召唤下一波尸潮',
-    run: callWave,
-    disabled: G.wave >= WAVES,
-    // time to the next wave, from the full gap (the first wave has its own)
-    sweep: G.wave < WAVES ? { left: G.nextWave - G.time, total: G.wave === 0 ? FIRST_WAVE : WAVE_GAP } : undefined,
-  };
-  return page(
-    [all, wave, repair].filter((c): c is CardCmd => !!c),
-    BUILD,
-  );
-}
-
 function anyAlive(units: ReadonlySet<Soldier>): boolean {
   for (const s of units) if (s.alive) return true;
   return false;
 }
 
-/** The card for the current selection; the build menu (or a building being placed) takes over the whole card.
- *  The menu closes once the town hall is no longer selected (controls.ts). */
+/** The card for the current selection; idle defaults directly to the building grid (global actions sit in IdleDock). */
 export function cardPage(): CardPage {
-  if (buildMenu.value || place.key) return buildPage();
+  if (buildMenu.value || place.key) return buildPage(true);
   const b = mainBuilding();
   if (b) return buildingPage(b);
   if (learnMenu.value && selHero()) return page(learnCmds(), LEARN_BACK);
   if (anyAlive(sel.units)) return orderPage();
   if (sel.z) return page([], BUILD);
-  return idlePage();
+  return buildPage(false);
 }

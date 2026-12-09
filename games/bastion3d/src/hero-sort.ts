@@ -1,13 +1,15 @@
 // Hero bag tidy-up: merge same-key stacks, potions in ITEM_KEYS order, gear by quality descending, empties last.
+// Active slots (0..HERO.slots-1) and passive backpack slots (HERO.slots..) are sorted separately so sorting never
+// swaps unequipped loot into active slots.
 
+import { HERO } from './data/hero.ts';
 import type { Gear } from './gear.ts';
 import { type Carried, ITEM_KEYS, stackOf } from './hero.ts';
 
-/** Rearranges the bag in place. Counts are conserved; gear keeps its relative order within a quality (stable). */
-export function sortBag(items: Array<Carried | null>, counts: number[]): void {
+function sortRange(items: Array<Carried | null>, counts: number[], start: number, end: number): void {
   const total = new Map<string, number>();
   const gear: Array<[Gear, number]> = [];
-  for (let s = 0; s < items.length; s++) {
+  for (let s = start; s < end; s++) {
     const it = items[s];
     if (it === null) continue;
     if (typeof it === 'string') total.set(it, (total.get(it) ?? 0) + counts[s]);
@@ -24,8 +26,16 @@ export function sortBag(items: Array<Carried | null>, counts: number[]): void {
     }
   }
   out.push(...gear);
-  for (let s = 0; s < items.length; s++) {
-    items[s] = out[s]?.[0] ?? null;
-    counts[s] = out[s]?.[1] ?? 0;
+  for (let s = start; s < end; s++) {
+    const entry = out[s - start];
+    items[s] = entry?.[0] ?? null;
+    counts[s] = entry?.[1] ?? 0;
   }
+}
+
+/** Rearranges active slots and passive backpack slots in place without moving items across the boundary. */
+export function sortBag(items: Array<Carried | null>, counts: number[]): void {
+  const split = Math.min(HERO.slots, items.length);
+  sortRange(items, counts, 0, split);
+  if (items.length > split) sortRange(items, counts, split, items.length);
 }

@@ -16,6 +16,7 @@ import { BuildingStats, GarrisonRoster } from './building-stats.tsx';
 import { GroupBar } from './group-bar.tsx';
 import { buildHelp, hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
+import { IdleDock } from './idle-dock.tsx';
 import { HpLine, Portrait } from './parts.tsx';
 import { tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
@@ -83,7 +84,7 @@ function idleKeyChips(): readonly [string, string, string][] {
     [hotkey('home'), '警报 / 基地', '跳到最近受攻击警报；无警报时回到指挥中心'],
     [foc, '聚焦选中', `镜头对准选中的单位；Shift+${foc} 或连按两下持续跟随`],
     [marks, '镜头书签', `Shift+${marks} 存储视角，按对应键快速跳回`],
-    [hotkey('buildMenu'), '建造', `选中指挥中心后按 ${buildHelp()}`],
+    [hotkey('buildMenu'), '建造', `右侧默认显示建筑栏可直接点选；选中指挥中心按 ${buildHelp()}`],
   ];
 }
 
@@ -92,20 +93,23 @@ function IdlePanel(): JSX.Element {
     ? '点选单位或建筑 · 单指拖动平移 · 双指缩放旋转 · 长按下令'
     : '左键选控 · 框选编队 · 右键移动或攻击';
   return (
-    <Portrait icon="cc">
-      <h3 class="title">尸潮孤城</h3>
-      <div class="sub">{how}</div>
-      {!input.pointer.touch && (
-        <div class="key-chips">
-          {idleKeyChips().map(([k, name, detail]) => (
-            <span key={name} class="key-chip" {...tipHandlers(tipOf(name, k, () => [detail]))}>
-              <kbd>{k}</kbd>
-              <span>{name}</span>
-            </span>
-          ))}
-        </div>
-      )}
-    </Portrait>
+    <>
+      <Portrait icon="cc">
+        <h3 class="title">尸潮孤城</h3>
+        <div class="sub">{how}</div>
+        {!input.pointer.touch && (
+          <div class="key-chips">
+            {idleKeyChips().map(([k, name, detail]) => (
+              <span key={name} class="key-chip" {...tipHandlers(tipOf(name, k, () => [detail]))}>
+                <kbd>{k}</kbd>
+                <span>{name}</span>
+              </span>
+            ))}
+          </div>
+        )}
+      </Portrait>
+      <IdleDock />
+    </>
   );
 }
 

@@ -3,6 +3,7 @@ import { createHasher, type Hasher } from '@wc3dev/core';
 import type { UnitOrder } from '@wc3dev/rts/sim';
 import { BLD, type Building } from './buildings.ts';
 import { MAT_KEYS } from './data/forge.ts';
+import { HERO } from './data/hero.ts';
 import { ITEM_CD_GROUPS } from './data/items.ts';
 import { TREE_KEYS } from './data/legacy.ts';
 import { SKILL_KEYS } from './data/skills.ts';
@@ -89,12 +90,24 @@ function heroHash(h: Hasher): void {
     .num(g.guard ? 1 : 0)
     .num(g.st.bulwark)
     .num(g.st.unbowed);
-  for (const it of g.items) {
-    if (typeof it === 'object' && it) gearHash(h, it);
-    else h.str(it ?? '');
-  }
-  for (const n of g.counts) h.num(n);
+  heroItemsHash(h);
   for (const k of ITEM_CD_GROUPS) h.num(g.itemCd[k]);
+}
+
+function slotHash(h: Hasher, it: Gear | string | null): void {
+  if (typeof it === 'object' && it) gearHash(h, it);
+  else h.str(it ?? '');
+}
+
+function heroItemsHash(h: Hasher): void {
+  const g = G.hero;
+  for (let s = 0; s < HERO.slots; s++) slotHash(h, g.items[s]);
+  for (let s = 0; s < HERO.slots; s++) h.num(g.counts[s]);
+  for (let s = HERO.slots; s < g.items.length; s++) {
+    if (g.items[s] === null && g.counts[s] === 0) continue;
+    h.num(s).num(g.counts[s]);
+    slotHash(h, g.items[s]);
+  }
 }
 
 function gearHash(h: Hasher, g: Gear): void {

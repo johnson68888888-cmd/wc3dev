@@ -24,6 +24,7 @@ import {
   territoryForget,
 } from './minimap-draw.ts';
 import { cornerX, cornerY, miniToWorld, pingPlace, viewCorner, worldToMini } from './minimap-logic.ts';
+import { resumeOnMove } from './order-input.ts';
 import { fxMarker } from './order-marker.ts';
 import { Snd } from './sound.ts';
 import { terrainImage } from './terrain-image.ts';
@@ -57,7 +58,7 @@ export function minimapInit(canvas: HTMLCanvasElement): void {
     },
     order: (g) => {
       toWorld(g);
-      if (!takeAim()) orderSelected('move', at.x, at.z);
+      if (!takeAim() && orderSelected('move', at.x, at.z)) resumeOnMove();
     },
     ping: (g) => {
       toWorld(g);

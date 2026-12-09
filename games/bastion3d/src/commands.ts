@@ -46,7 +46,7 @@ import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck 
 import { sortBag } from './hero-sort.ts';
 import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
 import { legacyApply, legacyCheck } from './legacy-gear.ts';
-import { dropApply, dropCheck, pickupApply, pickupCheck } from './pickup.ts';
+import { dropApply, dropCheck, moveCheck, pickupApply, pickupCheck } from './pickup.ts';
 import { why } from './reason.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
 import { IN, runGain, runSettle } from './run-stats.ts';
@@ -211,7 +211,7 @@ const TABLE: CommandTable<World, Cmd> = {
   sell: slotCmd(sellCheck, sellApply),
   use: slotCmd(useCheck, useApply),
   moveItem: {
-    validate: (_w, c) => (slotOk(c.from) && slotOk(c.to) && c.from !== c.to ? null : why('noSlot')),
+    validate: (_w, c) => moveCheck(c.from, c.to) || null,
     apply: (_w, c) => moveItem(c.from, c.to),
   },
   sortBag: {

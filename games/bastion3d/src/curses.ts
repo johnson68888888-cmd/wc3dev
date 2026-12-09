@@ -2,6 +2,7 @@
 
 import { curseScale } from './curse-roll.ts';
 import { CURSE, CURSED } from './data/curses.ts';
+import { HERO } from './data/hero.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import type { Gear } from './gear.ts';
@@ -10,7 +11,7 @@ import { SOL } from './units.ts';
 /** The hero carries a cursed item whose curse has flag f. A plain loop: called per heal, allocates nothing. */
 function cursed(f: 'noHeal' | 'drain'): boolean {
   const items = G.hero.items;
-  for (let s = 0; s < items.length; s++) {
+  for (let s = 0; s < HERO.slots; s++) {
     const it = items[s];
     if (typeof it === 'object' && it?.curse && CURSE[it.curse][f]) return true;
   }

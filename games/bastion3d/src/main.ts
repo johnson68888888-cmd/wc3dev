@@ -7,6 +7,7 @@ import './style/sel-panel.css';
 import './style/stat-chips.css';
 import './style/inventory.css';
 import './style/garrison.css';
+import './style/idle-dock.css';
 import './style/subgroup.css';
 import './style/card.css';
 import './style/cooldown.css';

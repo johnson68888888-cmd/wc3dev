@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { BLD, type Building, placeBuilding } from './buildings.ts';
 import { type Cmd, command } from './commands.ts';
 import { BUILD_ORDER } from './data/buildings.ts';
-import { HERO } from './data/hero.ts';
+import { HERO, HERO_TOTAL_SLOTS } from './data/hero.ts';
 import { IDEF, ITEM_CD_GROUPS, SHOP_ORDER } from './data/items.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
@@ -61,7 +61,7 @@ function unitCmd(r: Rnd): Cmd {
 
 /** An inventory or skill command, with a slot or tier out of range now and then. */
 function itemCmd(r: Rnd): Cmd {
-  const slot = (): number => Math.floor(r() * (HERO.slots + 2)) - 1;
+  const slot = (): number => Math.floor(r() * (HERO_TOTAL_SLOTS + 2)) - 1;
   const v = r();
   if (v < 0.25) return { t: 'buy', item: pick(r, SHOP_ORDER) };
   if (v < 0.35) return { t: 'use', slot: slot() };
@@ -138,11 +138,11 @@ function checkSoldiersAndStock(bad: string[]): void {
 
 function checkHero(bad: string[]): void {
   const h = G.hero;
-  if (h.items.length !== HERO.slots) bad.push(`inventory of ${h.items.length} slots`);
+  if (h.items.length !== HERO_TOTAL_SLOTS) bad.push(`inventory of ${h.items.length} slots`);
   if (h.level < 1 || h.level > HERO.maxLevel) bad.push(`hero level ${h.level}`);
   if (skillPoints() < 0) bad.push(`skill points ${skillPoints()}`);
   for (const k of SKILL_KEYS) if (h.skills[k] > SKILL[k].learnAt.length) bad.push(`${k} level ${h.skills[k]}`);
-  const weapons = h.items.filter((it) => typeof it === 'object' && it && isWeapon(it)).length;
+  const weapons = h.items.slice(0, HERO.slots).filter((it) => typeof it === 'object' && it && isWeapon(it)).length;
   if (weapons > 1) bad.push(`${weapons} weapons carried`);
   h.items.forEach((it, s) => {
     const n = h.counts[s];

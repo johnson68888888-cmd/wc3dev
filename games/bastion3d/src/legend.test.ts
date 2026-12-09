@@ -4,7 +4,7 @@ import { rngStream } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { dmgMul } from './data/damage.ts';
-import { HERO } from './data/hero.ts';
+import { HERO, HERO_TOTAL_SLOTS } from './data/hero.ts';
 import { LEGEND, LEGEND_KEYS, type LegendKey } from './data/legend.ts';
 import { Q } from './data/quality.ts';
 import { SKILL } from './data/skills.ts';
@@ -49,10 +49,15 @@ test('orange items roll a legend on its base and take its name; other qualities 
   expect(seen.size).toBe(LEGEND_KEYS.length);
 });
 
-test('the hero carries one item of a legend at a time', () => {
+test('the hero actively equips one item of a legend at a time; duplicates spill to passive backpack', () => {
   withHero();
   carry('corpse');
-  expect(carryCheck(legendary('corpse'))).toBe('legendDup');
+  const dup = legendary('corpse');
+  expect(carryCheck(dup)).toBe(''); // spills into passive backpack 6..11
+  G.hero.items[HERO.slots] = dup;
+  expect(command({ t: 'moveItem', from: HERO.slots, to: 1 })).toBe('legendDup');
+  for (let s = HERO.slots; s < HERO_TOTAL_SLOTS; s++) G.hero.items[s] = 'potion';
+  expect(carryCheck(dup)).toBe('legendDup');
   expect(carryCheck(legendary('ember'))).toBe('');
 });
 

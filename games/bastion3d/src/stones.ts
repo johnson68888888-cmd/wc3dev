@@ -1,5 +1,6 @@
 // Soul stones in play (data/stones.ts): the stock, stones from great kills and fused shards, sockets and their
 // bonus. No DOM.
+import { HERO } from './data/hero.ts';
 import { STONE, STONE_KEYS, STONES, type StoneDef, type StoneKey } from './data/stones.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
@@ -45,6 +46,9 @@ export function socketTurn(g: Gear): void {
 /** The distinct stone kinds socketed in what the hero carries, each once. */
 export function socketedBonus(): StoneDef[] {
   const kinds = new Set<StoneKey>();
-  for (const it of G.hero.items) if (typeof it === 'object' && it?.sock) kinds.add(it.sock);
+  for (let s = 0; s < HERO.slots; s++) {
+    const it = G.hero.items[s];
+    if (typeof it === 'object' && it?.sock) kinds.add(it.sock);
+  }
   return [...kinds].map((k) => STONE[k]);
 }

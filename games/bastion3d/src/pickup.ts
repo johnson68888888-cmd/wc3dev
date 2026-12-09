@@ -1,50 +1,95 @@
-// Gear on the ground and the hero: pickup when it walks by or is sent to an item, items left too long fly to it,
-// putting gear down. No DOM.
+// Gear on the ground and the hero: pickup into active slots (0..HERO.slots-1) or extra passive backpack slots
+// (HERO.slots..HERO_TOTAL_SLOTS-1), items left too long fly to the hero, putting gear down, active equip checks. No
+// DOM.
 
 import { GROWTH } from './data/growth.ts';
+import { HERO, HERO_TOTAL_SLOTS } from './data/hero.ts';
 import { LOOT } from './data/loot.ts';
 import { E, EV } from './events.ts';
 import { type Drop, G } from './game-state.ts';
 import { type Gear, isGrowth, isWeapon } from './gear.ts';
-import { heroRefresh, heroUnit } from './hero.ts';
+import { heroRefresh, heroUnit, slotOk } from './hero.ts';
 import type { DropId } from './ids.ts';
 import { dropGear } from './loot.ts';
 import { why } from './reason.ts';
 import { uOrder } from './unit-orders.ts';
 
-/** How many carried gear items pass f (a plain loop: lootStep asks per step for each drop at the hero's feet). */
-function carried(f: (it: Gear) => boolean): number {
+/** How many active carried gear items (slots 0..HERO.slots-1, skipping `skip`) pass f. Allocates nothing. */
+function activeCarried(f: (it: Gear) => boolean, skip = -1): number {
   const items = G.hero.items;
   let n = 0;
-  for (let s = 0; s < items.length; s++) {
+  for (let s = 0; s < HERO.slots; s++) {
+    if (s === skip) continue;
     const it = items[s];
     if (typeof it === 'object' && it && f(it)) n++;
   }
   return n;
 }
-function carriesLegend(leg: string): boolean {
+function activeLegend(leg: string, skip = -1): boolean {
   const items = G.hero.items;
-  for (let s = 0; s < items.length; s++) {
+  for (let s = 0; s < HERO.slots; s++) {
+    if (s === skip) continue;
     const it = items[s];
     if (typeof it === 'object' && it?.leg === leg) return true;
   }
   return false;
 }
 
-/** Why the hero can't carry g now, or '' (a free slot; one weapon at most). Allocates nothing. */
+function freeSlot(from: number, to: number): number {
+  const items = G.hero.items;
+  for (let s = from; s < to; s++) if (items[s] === null) return s;
+  return -1;
+}
+
+/** Why `g` cannot occupy an active equipped slot (skipping `skip` when swapping into that slot), or ''. */
+function equipCheck(g: Gear, skip = -1): string {
+  if (isWeapon(g) && activeCarried(isWeapon, skip) > 0) return why('oneWeapon');
+  if (isGrowth(g) && activeCarried(isGrowth, skip) >= GROWTH.carry) return why('growthMax', GROWTH.carry);
+  return g.leg && activeLegend(g.leg, skip) ? why('legendDup') : '';
+}
+
+/** First slot `g` can land in on pickup: active 0..5 if equippable with room, else passive backpack 6..11, else -1. */
+function pickupSlot(g: Gear): number {
+  if (equipCheck(g) === '') {
+    const active = freeSlot(0, HERO.slots);
+    if (active >= 0) return active;
+  }
+  return freeSlot(HERO.slots, HERO_TOTAL_SLOTS);
+}
+
+/** Why the hero can't carry g now, or ''. Extra weapons / overflow gear land in the passive 6-slot backpack. */
 export function carryCheck(g: Gear): string {
-  if (!G.hero.items.includes(null)) return why('bagFull');
-  if (isWeapon(g) && carried(isWeapon) > 0) return why('oneWeapon');
-  if (isGrowth(g) && carried(isGrowth) >= GROWTH.carry) return why('growthMax', GROWTH.carry);
-  return g.leg && carriesLegend(g.leg) ? why('legendDup') : '';
+  if (pickupSlot(g) >= 0) return '';
+  return freeSlot(0, HERO.slots) >= 0 ? equipCheck(g) : why('bagFull');
+}
+
+/** Why moving / swapping `from` and `to` is refused (active equip limits and curse lock), or ''. */
+export function moveCheck(from: number, to: number): string {
+  if (!slotOk(from) || !slotOk(to) || from === to) return why('noSlot');
+  const a = G.hero.items[from];
+  const b = G.hero.items[to];
+  const aActive = from < HERO.slots;
+  const bActive = to < HERO.slots;
+  if (aActive && !bActive && typeof a === 'object' && a?.curse) return why('cursedDrop');
+  if (bActive && !aActive && typeof b === 'object' && b?.curse) return why('cursedDrop');
+  if (!aActive && bActive && typeof a === 'object' && a) {
+    const r = equipCheck(a, to);
+    if (r) return r;
+  }
+  if (!bActive && aActive && typeof b === 'object' && b) {
+    const r = equipCheck(b, from);
+    if (r) return r;
+  }
+  return '';
 }
 
 function take(k: number): void {
   const d = G.loot.drops[k] as Drop;
+  const slot = pickupSlot(d.gear);
+  if (slot < 0) return;
   G.loot.drops.splice(k, 1);
-  const slot = G.hero.items.indexOf(null);
   G.hero.items[slot] = d.gear;
-  heroRefresh();
+  if (slot < HERO.slots) heroRefresh();
   EV.emit(E.itemPick, d.x, 0, d.z, d.gear.q, slot);
 }
 
@@ -86,7 +131,7 @@ export function dropApply(slot: number): void {
   const it = G.hero.items[slot];
   if (!it || typeof it !== 'object') return;
   G.hero.items[slot] = null;
-  heroRefresh();
+  if (slot < HERO.slots) heroRefresh();
   dropGear(it, G.hero.x, G.hero.z, true);
 }
 
