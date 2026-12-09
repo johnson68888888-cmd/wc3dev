@@ -27,6 +27,9 @@ export const CAM = {
 };
 /** A menu, dialog or popover is up: its sliders and fields need the real mouse, so no pointer lock. */
 const overlayOpen = (): boolean => document.querySelector('dialog[open], [popover]:popover-open') !== null;
+/** True only when the pointer rests directly over the 3D battlefield canvas (never through menus, popovers or HUD). */
+export const pointerOnWorld = (): boolean =>
+  !overlayOpen() && document.elementFromPoint(input.pointer.x, input.pointer.y) === canvas;
 // handlers are attached in controls.ts; the camera reads held keys and the mouse position here. The pointer locks
 // on a press on the battlefield (setting 鼠标锁定), so edge panning works when the mouse would leave the window.
 export const input = createInput(canvas, BINDINGS, {

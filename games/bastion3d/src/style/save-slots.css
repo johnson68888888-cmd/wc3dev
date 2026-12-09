@@ -1,19 +1,126 @@
-/* Save slot list inside the Esc game menu. */
+/* Game menu wide sheets, 2-column main menu grid, save slots, help columns and rule cards (no desktop scroll). */
 #game-menu {
+  & .sheet {
+    width: min(600px, 100%);
+    max-height: calc(100vh - 32px);
+    padding: 22px 24px 18px;
+  }
+  & .sheet.wide-sheet {
+    width: min(1220px, calc(100vw - 32px));
+    & h1 {
+      font-size: clamp(32px, 5vw, 44px);
+    }
+    & .tag {
+      margin: 4px 0 12px;
+      padding-bottom: 8px;
+    }
+  }
+  & .menu-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+    & button {
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    & .full {
+      grid-column: 1 / -1;
+    }
+  }
   & .slots {
     display: grid;
-    gap: 6px;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 8px 12px;
+    margin-bottom: 10px;
     text-align: left;
   }
   & .slot {
     display: flex;
     gap: 6px;
     align-items: center;
+    padding: 8px 10px;
+    border: 1px solid rgb(from var(--trim) r g b / 0.25);
+    border-radius: 5px;
+    background: rgb(0 0 0 / 0.25);
+    & button {
+      padding: 5px 10px;
+      font-size: 13px;
+    }
   }
   & .slot-info {
     flex: 1;
     display: grid;
-    font-size: 13px;
+    gap: 2px;
+    font-size: 12.5px;
     color: var(--bone-dim);
+    & b {
+      color: var(--bone);
+      font-size: 13.5px;
+    }
+  }
+  & .help-cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 14px;
+    margin-bottom: 12px;
+    text-align: left;
+    & section {
+      padding: 10px 14px;
+      border: 1px solid rgb(from var(--trim) r g b / 0.22);
+      border-radius: 6px;
+      background: rgb(0 0 0 / 0.24);
+    }
+    & h2 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: var(--trim);
+    }
+    & ul {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--bone);
+    }
+  }
+  & .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+    gap: 7px 10px;
+    margin-bottom: 10px;
+    text-align: left;
+  }
+  & .rule-card {
+    padding: 6px 10px;
+    border: 1px solid rgb(from var(--trim) r g b / 0.22);
+    border-radius: 5px;
+    background: rgb(0 0 0 / 0.26);
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--bone);
+    & b {
+      margin-right: 6px;
+      color: var(--gold);
+      font-weight: 600;
+    }
+  }
+  & .menu-foot {
+    display: flex;
+    gap: 10px;
+    & button {
+      flex: 1;
+      padding: 9px 12px;
+    }
+  }
+}
+@media (max-width: 600px) {
+  #game-menu {
+    & .menu-grid,
+    & .slots,
+    & .help-cols,
+    & .rules-grid {
+      grid-template-columns: 1fr;
+    }
   }
 }

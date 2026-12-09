@@ -1,6 +1,6 @@
 // Mouse over an item on the ground: its gem lights up (loot-view.ts) and the item tip follows the pointer.
 
-import { input } from './camera.ts';
+import { input, pointerOnWorld } from './camera.ts';
 import { createGate } from './change-gate.ts';
 import { LOOT_VIEW } from './data/view.ts';
 import { type Drop, G } from './game-state.ts';
@@ -49,7 +49,7 @@ function search(x: number, y: number): number {
 /** The drop under the mouse, or -1: none while touching, placing, aiming or while another tip shows. */
 function hovered(): number {
   const p = input.pointer;
-  if (!SESSION.started || p.touch || !p.inside || place.key || aim.value) return -1;
+  if (!SESSION.started || p.touch || !p.inside || !pointerOnWorld() || place.key || aim.value) return -1;
   if (tip.value && tip.value !== mine) return -1;
   return search(p.x, p.y);
 }

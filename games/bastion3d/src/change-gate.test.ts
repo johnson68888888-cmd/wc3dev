@@ -8,7 +8,10 @@ vi.mock('./picking.ts', () => ({
     return -1;
   },
 }));
-vi.mock('./camera.ts', () => ({ input: { pointer: { x: 0, y: 0, inside: true, touch: false } } }));
+vi.mock('./camera.ts', () => ({
+  input: { pointer: { x: 0, y: 0, inside: true, touch: false } },
+  pointerOnWorld: (): boolean => true,
+}));
 vi.mock('./hud/state.ts', () => ({ aim: { value: null }, SESSION: { started: true }, tip: { value: null } }));
 vi.mock('./hud/tooltip.tsx', () => ({ hideTip: (): void => {}, moveTip: (): void => {} }));
 vi.mock('./hud/gear-text.ts', () => ({ compareTarget: (): null => null, gearTip: (): null => null }));

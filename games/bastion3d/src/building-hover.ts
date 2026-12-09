@@ -1,6 +1,6 @@
 // Mouse over a building in the world: its tip (hud/building-hover-text.ts) follows the pointer; view only.
 import { bBurning } from './building-fire.ts';
-import { input } from './camera.ts';
+import { input, pointerOnWorld } from './camera.ts';
 import { buildingHoverText } from './hud/building-hover-text.ts';
 import { aim, SESSION, type TipState, tip } from './hud/state.ts';
 import { hideTip, moveTip } from './hud/tooltip.tsx';
@@ -35,6 +35,7 @@ export function buildingHoverUpdate(): void {
     p.touch ||
     !p.inside ||
     input.locked ||
+    !pointerOnWorld() ||
     performance.now() < mutedUntil ||
     !!place.key ||
     !!aim.value;

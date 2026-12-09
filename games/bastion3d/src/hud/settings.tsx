@@ -1,6 +1,6 @@
 // Settings in four tabs (top bar 设置 popover, game menu page): graphics, interface, volumes, keys.
 import { signal } from '@preact/signals';
-import { Fragment, type JSX } from 'preact';
+import type { JSX } from 'preact';
 import { input } from '../camera.ts';
 import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
@@ -26,14 +26,14 @@ const tab = signal<Tab>('gfx');
 /** The top bar popover is open: its pane renders (and follows the HUD tick) only then. */
 const prefsOpen = signal(false);
 
-/** Checkbox prefs: key, short label, hover detail, and optional group heading. */
-const SWITCHES: readonly [keyof Prefs, string, string, string?][] = [
-  ['lockMouse', '鼠标锁定在窗口内', '点战场锁定光标，Esc 解锁；适合全屏边缘滚屏', '鼠标'],
-  ['shake', '镜头震动', '重击、建筑倒塌与终极技能时触发画面震动', '画面'],
-  ['pauseOnBlur', '切走窗口自动暂停', '切回页面后按暂停键继续', '暂停'],
-  ['dmgText', '普通伤害数字', '白字伤害与闪避飘字', '伤害飘字'],
+/** Checkbox prefs: key, short label, hover detail. */
+const SWITCHES: readonly [keyof Prefs, string, string][] = [
+  ['lockMouse', '鼠标锁定在窗口内', '点战场锁定光标，Esc 解锁；适合全屏边缘滚屏'],
+  ['shake', '镜头震动', '重击、建筑倒塌与终极技能时触发画面震动'],
+  ['pauseOnBlur', '切走窗口自动暂停', '切回页面后按暂停键继续'],
+  ['dmgText', '普通伤害数字', '白字伤害与闪避飘字'],
   ['critText', '暴击伤害数字', '大红字暴击飘字'],
-  ['hints', '新手事件提示', '首次遇到新情况时在右下角弹出说明', '提示'],
+  ['hints', '新手事件提示', '首次遇到新情况时在右下角弹出说明'],
 ];
 /** 掉落光柱 choices: the lowest grade that still gets a beam ('蓝+': blue and better). */
 const LOOT = QUALITY.map((q, i) => ({
@@ -45,12 +45,17 @@ const LOOT = QUALITY.map((q, i) => ({
 function Pick<T extends string | number>(p: {
   name: keyof Prefs;
   label: string;
+  tip?: string;
   rows: readonly { key: T; name: string }[];
   now: T;
   set: (v: T) => void;
 }): JSX.Element {
   return (
-    <fieldset class="pick" aria-label={p.label}>
+    <fieldset
+      class="pick"
+      aria-label={p.label}
+      {...(p.tip ? tipHandlers(tipOf(p.label, undefined, () => [p.tip as string])) : {})}
+    >
       <legend>{p.label}</legend>
       {p.rows.map((r) => (
         <button
@@ -111,52 +116,13 @@ function applyImported(): void {
   refresh();
 }
 
-function UiTab(): JSX.Element {
+function UiSwitches(): JSX.Element {
   return (
-    <>
-      <Pick
-        name="uiScale"
-        label="界面缩放"
-        rows={UI_SCALES}
-        now={PREFS.uiScale}
-        set={(v) => {
-          setPref('uiScale', v);
-          applyUiScale();
-        }}
-      />
-      <Pick
-        name="camSpeed"
-        label="镜头速度"
-        rows={CAM_SPEEDS}
-        now={PREFS.camSpeed}
-        set={(v) => setPref('camSpeed', v)}
-      />
-      <p class="note">镜头速度影响按键、屏幕边缘平移和滚轮缩放；触屏拖动和双指缩放始终跟手。</p>
-      <Pick name="hpBars" label="血条" rows={HP_BARS} now={PREFS.hpBars} set={(v) => setPref('hpBars', v)} />
-      <Pick
-        name="weatherDensity"
-        label="雨雪密度"
-        rows={WEATHER_DENSITY}
-        now={PREFS.weatherDensity}
-        set={(v) => setPref('weatherDensity', v)}
-      />
-      <Pick
-        name="palette"
-        label="色盲配色"
-        rows={PALETTE_MODES}
-        now={PREFS.palette}
-        set={(v) => {
-          setPref('palette', v);
-          applyPalette();
-        }}
-      />
-      <p class="note">改变小地图敌我点、血条、警报和物品品质的颜色，立即生效。</p>
-      <Pick name="lootMin" label="掉落光柱" rows={LOOT} now={PREFS.lootMin} set={(v) => setPref('lootMin', v)} />
-      <p class="note">低于所选品质的掉落不显示光柱（白、绿、蓝、紫、橙从低到高）。</p>
-      {SWITCHES.map(([k, label, tip, head]) => (
-        <Fragment key={k}>
-          {head && <h4>{head}</h4>}
-          <label {...tipHandlers(tipOf(label, undefined, () => [tip]))}>
+    <div class="ui-col">
+      <h4>显示与操作开关</h4>
+      <div class="switch-grid">
+        {SWITCHES.map(([k, label, tip]) => (
+          <label key={k} {...tipHandlers(tipOf(label, undefined, () => [tip]))}>
             <input
               type="checkbox"
               data-pref={k}
@@ -168,41 +134,106 @@ function UiTab(): JSX.Element {
             />
             {label}
           </label>
-        </Fragment>
-      ))}
-      <button type="button" class="bev" data-act="reset-hints" onClick={hintsReset}>
-        重置提示
-      </button>
-      <h4>备份</h4>
-      <BackupButtons onImported={applyImported} />
-    </>
+        ))}
+      </div>
+      <h4>提示与备份</h4>
+      <div class="action-row">
+        <button
+          type="button"
+          class="bev"
+          data-act="reset-hints"
+          {...tipHandlers(tipOf('重置提示', undefined, () => ['重新启用所有首次遇到新情况的新手提示']))}
+          onClick={hintsReset}
+        >
+          重置提示
+        </button>
+        <BackupButtons onImported={applyImported} />
+      </div>
+    </div>
+  );
+}
+
+function UiTab(): JSX.Element {
+  return (
+    <div class="ui-grid">
+      <div class="ui-col">
+        <Pick
+          name="uiScale"
+          label="界面缩放"
+          rows={UI_SCALES}
+          now={PREFS.uiScale}
+          set={(v) => {
+            setPref('uiScale', v);
+            applyUiScale();
+          }}
+        />
+        <Pick
+          name="camSpeed"
+          label="镜头速度"
+          tip="影响按键、屏幕边缘平移和滚轮缩放速度；触屏拖动与缩放始终跟手"
+          rows={CAM_SPEEDS}
+          now={PREFS.camSpeed}
+          set={(v) => setPref('camSpeed', v)}
+        />
+        <Pick name="hpBars" label="血条" rows={HP_BARS} now={PREFS.hpBars} set={(v) => setPref('hpBars', v)} />
+        <Pick
+          name="weatherDensity"
+          label="雨雪密度"
+          rows={WEATHER_DENSITY}
+          now={PREFS.weatherDensity}
+          set={(v) => setPref('weatherDensity', v)}
+        />
+        <Pick
+          name="palette"
+          label="色盲配色"
+          tip="改变小地图敌我点、血条、警报和物品品质的颜色，立即生效"
+          rows={PALETTE_MODES}
+          now={PREFS.palette}
+          set={(v) => {
+            setPref('palette', v);
+            applyPalette();
+          }}
+        />
+        <Pick
+          name="lootMin"
+          label="掉落光柱"
+          tip="低于所选品质的掉落不显示光柱（白、绿、蓝、紫、橙从低到高）"
+          rows={LOOT}
+          now={PREFS.lootMin}
+          set={(v) => setPref('lootMin', v)}
+        />
+      </div>
+      <UiSwitches />
+    </div>
   );
 }
 
 function SoundTab(): JSX.Element {
   return (
     <>
-      {VOLUMES.map((v) => (
-        <label key={v.bus} class="vol">
-          <span>{v.name}</span>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={VOLUME_STEP}
-            value={PREFS[v.pref]}
-            data-pref={v.pref}
-            onInput={(e) => {
-              const x = Number(e.currentTarget.value);
-              setPref(v.pref, x);
-              Snd.setVolume(v.bus, x);
-              refresh();
-            }}
-          />
-          <b class="num">{Math.round(PREFS[v.pref] * 100)}</b>
-        </label>
-      ))}
-      <p class="note">声音开关在顶栏「声音」按钮。</p>
+      <div class="vol-grid">
+        {VOLUMES.map((v) => (
+          <label key={v.bus} class="vol" {...tipHandlers(tipOf(v.name, undefined, () => [v.tip]))}>
+            <span>{v.name}</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={VOLUME_STEP}
+              value={PREFS[v.pref]}
+              data-pref={v.pref}
+              onInput={(e) => {
+                const x = Number(e.currentTarget.value);
+                setPref(v.pref, x);
+                Snd.setVolume(v.bus, x);
+                refresh();
+              }}
+            />
+            <b class="num">{Math.round(PREFS[v.pref] * 100)}</b>
+          </label>
+        ))}
+      </div>
+      <p class="note">声音开关在顶栏「声音」按钮；悬停滑块可查看说明。</p>
     </>
   );
 }

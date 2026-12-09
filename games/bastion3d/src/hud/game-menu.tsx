@@ -69,33 +69,35 @@ function MainPage(): JSX.Element {
       <button type="button" class="go" data-act="resume" onClick={() => closeGameMenu(true)}>
         继续
       </button>
-      <button type="button" class="bev wide" data-act="slots" onClick={() => (gameMenu.value = 'slots')}>
-        存档 / 读档
-      </button>
-      <button type="button" class="bev wide" data-act="replay" onClick={saveReplay}>
-        保存回放
-      </button>
-      <button type="button" class="bev wide" data-act="screenshot" onClick={() => void takeScreenshot()}>
-        截图
-      </button>
-      <button type="button" class="bev wide" data-act="fullscreen" onClick={() => void toggleFullscreen()}>
-        全屏 / 退出全屏
-      </button>
-      <button type="button" class="bev wide" data-act="settings" onClick={() => (gameMenu.value = 'settings')}>
-        设置
-      </button>
-      <button type="button" class="bev wide" data-act="help" onClick={() => (gameMenu.value = 'help')}>
-        操作说明
-      </button>
-      <button type="button" class="bev wide" data-act="rules" onClick={() => (gameMenu.value = 'rules')}>
-        机制说明
-      </button>
-      <button type="button" class="bev wide" data-act="restart" onClick={restart}>
-        重新开始
-      </button>
-      <button type="button" class="bev wide" data-act="quit" onClick={toMainMenu}>
-        返回主菜单
-      </button>
+      <div class="menu-grid">
+        <button type="button" class="bev" data-act="slots" onClick={() => (gameMenu.value = 'slots')}>
+          存档 / 读档
+        </button>
+        <button type="button" class="bev" data-act="settings" onClick={() => (gameMenu.value = 'settings')}>
+          设置
+        </button>
+        <button type="button" class="bev" data-act="replay" onClick={saveReplay}>
+          保存回放
+        </button>
+        <button type="button" class="bev" data-act="screenshot" onClick={() => void takeScreenshot()}>
+          截图
+        </button>
+        <button type="button" class="bev" data-act="fullscreen" onClick={() => void toggleFullscreen()}>
+          全屏 / 退出全屏
+        </button>
+        <button type="button" class="bev" data-act="help" onClick={() => (gameMenu.value = 'help')}>
+          操作说明
+        </button>
+        <button type="button" class="bev" data-act="rules" onClick={() => (gameMenu.value = 'rules')}>
+          机制说明
+        </button>
+        <button type="button" class="bev" data-act="restart" onClick={restart}>
+          重新开始
+        </button>
+        <button type="button" class="bev full" data-act="quit" onClick={toMainMenu}>
+          返回主菜单
+        </button>
+      </div>
     </>
   );
 }
@@ -118,26 +120,32 @@ function HelpPage(): JSX.Element {
     <>
       <h1>操作说明</h1>
       <div class="tag">键鼠与触屏操作</div>
-      <div class="prefs">
-        <h2>镜头</h2>
-        <ul>
-          {cameraHelpLines().map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
-        <h2>指令</h2>
-        <ul>
-          {commandHelpLines().map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
+      <div class="help-cols">
+        <section>
+          <h2>镜头</h2>
+          <ul>
+            {cameraHelpLines().map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h2>指令</h2>
+          <ul>
+            {commandHelpLines().map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+        </section>
       </div>
-      <button type="button" class="bev" data-act="reset-hints" onClick={hintsReset}>
-        重置提示
-      </button>
-      <button type="button" class="bev wide" data-act="back" onClick={() => escGameMenu()}>
-        返回
-      </button>
+      <div class="menu-foot">
+        <button type="button" class="bev" data-act="reset-hints" onClick={hintsReset}>
+          重置提示
+        </button>
+        <button type="button" class="bev" data-act="back" onClick={() => escGameMenu()}>
+          返回
+        </button>
+      </div>
     </>
   );
 }
@@ -147,12 +155,22 @@ function RulesPage(): JSX.Element {
     <>
       <h1>机制说明</h1>
       <div class="tag">环境、战斗与建筑规则</div>
-      <div class="prefs">
-        <ul>
-          {rulesHelpLines().map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
+      <div class="rules-grid">
+        {rulesHelpLines().map((l) => {
+          const i = l.indexOf('：');
+          return (
+            <div key={l} class="rule-card">
+              {i > 0 ? (
+                <>
+                  <b>{l.slice(0, i)}</b>
+                  <span>{l.slice(i + 1)}</span>
+                </>
+              ) : (
+                l
+              )}
+            </div>
+          );
+        })}
       </div>
       <button type="button" class="bev wide" data-act="back" onClick={() => escGameMenu()}>
         返回
@@ -176,9 +194,10 @@ function SlotsPage(): JSX.Element {
 
 export function GameMenu(): JSX.Element {
   const page = gameMenu.value;
+  const wide = page !== '' && page !== 'main';
   return (
     <dialog id="game-menu" class="ov" open={page !== ''}>
-      <div class="sheet frame">
+      <div class={wide ? 'sheet frame wide-sheet' : 'sheet frame'}>
         {page === 'settings' ? (
           <SettingsPage />
         ) : page === 'slots' ? (

@@ -65,11 +65,11 @@ export const MAX_FRAME_STEPS = 8;
 
 /** Volume sliders: sfx bus, the pref that keeps it, label; 0–100 % in `VOLUME_STEP` steps. */
 export const VOLUMES = [
-  { bus: 'master', pref: 'volMaster', name: '总音量' },
-  { bus: 'fx', pref: 'volFx', name: '音效' },
-  { bus: 'ambient', pref: 'volAmbient', name: '环境（风声、鸟鸣、虫鸣）' },
-  { bus: 'music', pref: 'volMusic', name: '音乐' },
-] as const satisfies readonly { bus: SfxBus; pref: string; name: string }[];
+  { bus: 'master', pref: 'volMaster', name: '总音量', tip: '调节全部游戏音量' },
+  { bus: 'fx', pref: 'volFx', name: '音效', tip: '射击、技能、建造与警报音效' },
+  { bus: 'ambient', pref: 'volAmbient', name: '环境', tip: '风声、鸟鸣、虫鸣与雨雪环境声' },
+  { bus: 'music', pref: 'volMusic', name: '音乐', tip: '背景音乐音量' },
+] as const satisfies readonly { bus: SfxBus; pref: string; name: string; tip: string }[];
 export const VOLUME_STEP = 0.05;
 
 type Action = keyof typeof BINDING_DEFAULTS;
