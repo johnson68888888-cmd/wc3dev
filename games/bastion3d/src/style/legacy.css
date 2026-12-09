@@ -1,4 +1,4 @@
-/* Legacy in the menu and end screen: the vault, legacy talents, the store row. */
+/* Legacy in the menu and end screen: the vault, legacy talents, achievements, codex, the store row. */
 .vault,
 .trials {
   display: flex;
@@ -29,18 +29,10 @@
   }
 }
 .tree {
-  margin: -4px 0 12px;
-  & summary {
-    width: fit-content;
-    cursor: pointer;
-    font-size: 13px;
-    color: var(--trim);
-  }
   & .nodes {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     gap: 6px;
-    margin: 6px 0;
   }
   & button {
     padding: 5px 6px;
@@ -52,22 +44,19 @@
     font-size: 11px;
   }
   & label {
-    font-size: 13px;
+    display: block;
   }
 }
+.achievements ul {
+  padding: 0;
+  list-style: none;
+  line-height: 1.7;
+}
 .codex {
-  margin: -4px 0 12px;
-  font-size: 13px;
-  & summary {
-    width: fit-content;
-    cursor: pointer;
-    color: var(--trim);
-  }
   & .page {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 10px;
-    margin: 6px 0;
   }
   & .lit {
     color: var(--gold);

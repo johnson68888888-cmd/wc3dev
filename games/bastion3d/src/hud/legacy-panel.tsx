@@ -84,7 +84,7 @@ function TreeButton({ k }: { k: TreeKey }): JSX.Element {
 /** Menu: legacy talents bought with shards, and the pure-game switch. */
 export function TreePanel(): JSX.Element {
   return (
-    <details class="tree">
+    <details class="fold tree">
       <summary>传承天赋</summary>
       <div class="nodes">
         {TREE_KEYS.map((k) => (
@@ -110,9 +110,12 @@ export function TreePanel(): JSX.Element {
 export function AchievementPanel(): JSX.Element {
   const have = legacy.value.ach;
   return (
-    <details class="achievements">
+    <details class="fold achievements">
       <summary>
-        成就 {have.length}/{ACHIEVEMENTS.length}
+        成就
+        <span class="n">
+          {have.length}/{ACHIEVEMENTS.length}
+        </span>
       </summary>
       <ul>
         {ACHIEVEMENTS.map((a) => (

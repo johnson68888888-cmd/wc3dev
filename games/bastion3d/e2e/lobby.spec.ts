@@ -37,3 +37,42 @@ test('lobby: pick size, water, relief, biome, weather and seed; preview; start b
   await expect(page.locator('#map-seed')).not.toHaveValue('42');
   expect(errors).toEqual([]);
 });
+
+/** Menu layout facts: label widths, labels past one line, fold summary fonts, elements outside the sheet. */
+function menuLayout(): { labels: number[]; wrapped: string[]; folds: string[]; spill: string[] } {
+  const box = (e: Element): DOMRect => e.getBoundingClientRect();
+  const labels = [...document.querySelectorAll('#menu .seed > span, #menu .pick > legend')];
+  const sheet = box(document.querySelector('#menu .sheet') as Element);
+  return {
+    labels: labels.map((e) => Math.round(box(e).width)),
+    wrapped: labels
+      .filter((e) => box(e).height > 2 * Number.parseFloat(getComputedStyle(e).fontSize))
+      .map((e) => e.textContent ?? ''),
+    folds: [...document.querySelectorAll('#menu details')].map(
+      (d) => `${d.classList.contains('fold')} ${getComputedStyle(d.querySelector('summary') as Element).fontSize}`,
+    ),
+    spill: [...document.querySelectorAll('#menu .sheet *')]
+      .filter((e) => box(e).width > 0 && (box(e).left < sheet.left || box(e).right > sheet.right))
+      .map((e) => e.id || e.className || e.tagName),
+  };
+}
+
+test('lobby layout: one-line aligned labels, one fold style, one primary button, nothing spills', async ({ page }) => {
+  const errors = await watchErrors(page);
+  await openGame(page, 'bastion3d', '#nodraw');
+  await expect(page.locator('#b-start')).toHaveClass('go');
+  for (const id of ['#b-load', '#b-replay']) await expect(page.locator(id)).not.toHaveClass(/\bgo\b/);
+  for (const [width, height] of [
+    [1920, 1080],
+    [1366, 768],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const m = await page.evaluate(menuLayout);
+    expect(new Set(m.labels).size, `label widths ${m.labels} at ${width}`).toBe(1);
+    expect(m.wrapped, `at ${width}`).toEqual([]);
+    expect(new Set(m.folds), `at ${width}`).toEqual(new Set([m.folds[0]]));
+    expect(m.folds[0]).toMatch(/^true /);
+    expect(m.spill, `at ${width}`).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});

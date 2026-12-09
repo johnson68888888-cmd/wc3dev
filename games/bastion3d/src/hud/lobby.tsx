@@ -75,11 +75,13 @@ function BestRun(): JSX.Element | null {
 export function MapPicker(): JSX.Element {
   return (
     <section class="lobby" aria-label="地图">
-      <Preview />
-      <BestRun />
+      <div class="map-side">
+        <Preview />
+        <BestRun />
+      </div>
       <div class="picks">
         <label class="seed">
-          种子
+          <span>种子</span>
           <input id="map-seed" type="number" min={0} max={SEED_MAX} value={mapChoice.value.seed} onChange={typed} />
           <button type="button" class="bev" id="b-roll" onClick={roll} {...tipHandlers(tipOf('随机种子'))}>
             随机

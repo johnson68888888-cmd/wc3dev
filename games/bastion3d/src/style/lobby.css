@@ -1,4 +1,4 @@
-/* Lobby: the start menu's map settings (seed, choice rows) and the layout preview; two columns on wide screens. */
+/* Start menu layout: intro and map settings in two columns, a stack of folds, then one row of start buttons. */
 #menu .sheet {
   width: min(920px, 100%);
   max-height: 100%;
@@ -9,16 +9,88 @@
 .menu-go {
   position: sticky;
   bottom: -22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0 -28px -22px;
-  padding: 4px 28px 22px;
+  padding: 10px 28px 22px;
   background: linear-gradient(transparent, var(--frame-b) 14px);
+  /* 开始 is the one primary action; 继续存档 and 载入回放 are secondary */
+  & .go {
+    flex: 2 1 0;
+    min-width: 200px;
+    margin: 0;
+  }
+  & .bev {
+    flex: 1 1 0;
+    min-width: 120px;
+    padding: 10px 12px;
+    font-size: 14px;
+    letter-spacing: 0.1em;
+    color: var(--bone);
+    text-align: center;
+    cursor: pointer;
+  }
+  & .replay-load {
+    display: grid;
+    place-items: center;
+  }
+  & .replay-err {
+    flex-basis: 100%;
+    font-size: 13px;
+  }
 }
 .menu-cols {
   display: grid;
   gap: 22px;
-  margin-bottom: 10px;
+  margin-bottom: 14px;
   @container (width > 720px) {
     grid-template-columns: 1fr 1fr;
+  }
+  & > div > :last-child {
+    margin-bottom: 0;
+  }
+}
+/* collapsible rows (传承天赋 / 成就 / 图鉴 / 操作说明): one bar style, a count on the right */
+.folds {
+  display: grid;
+  gap: 4px;
+}
+.fold {
+  border: 1px solid var(--trim-dim);
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.25);
+  font-size: 13px;
+  & > summary {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 10px;
+    list-style: none;
+    cursor: pointer;
+    color: var(--trim);
+    &::before {
+      content: "▶";
+      font-size: 9px;
+      transition: rotate 0.12s;
+    }
+    &:hover {
+      color: var(--ember);
+    }
+  }
+  &[open] > summary {
+    border-bottom: 1px solid var(--trim-dim);
+    &::before {
+      rotate: 90deg;
+    }
+  }
+  & > :not(summary) {
+    margin: 8px 10px;
+  }
+  & .n {
+    margin-left: auto;
+    color: var(--bone-dim);
+    font-family: var(--f-mono);
   }
 }
 .lobby {
@@ -29,6 +101,18 @@
   @container (width < 420px) {
     grid-template-columns: 1fr;
   }
+}
+.map-side {
+  display: grid;
+  gap: 6px;
+  @container (width < 420px) {
+    justify-items: center;
+  }
+}
+#map-best {
+  color: var(--gold);
+  font-size: 12px;
+  line-height: 1.4;
 }
 .preview {
   width: 148px;
@@ -41,7 +125,6 @@
   /* the minimap palette is dim for the dark console; the lobby shows it brighter */
   filter: brightness(1.3) saturate(1.15);
   @container (width < 420px) {
-    justify-self: center;
     width: 180px;
   }
   &:not([data-n]) {
@@ -49,15 +132,21 @@
   }
 }
 .picks {
+  /* one label column: the longest label (战争迷雾) fits on one line */
+  --label: 4.3em;
   display: grid;
   gap: 6px;
 }
 .seed {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
   font-size: 13px;
   color: var(--bone-dim);
+  span {
+    flex: none;
+    width: var(--label);
+  }
   input {
     flex: 1;
     min-width: 0;
@@ -81,7 +170,10 @@
   border: 0;
   legend {
     float: left;
-    width: 3em;
+    flex: none;
+    width: var(--label);
+    padding: 0;
+    white-space: nowrap;
     font-size: 13px;
     color: var(--bone-dim);
   }
