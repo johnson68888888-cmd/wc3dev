@@ -3,7 +3,12 @@ import { expect, test, vi } from 'vitest';
 
 vi.mock('./render.ts', async () => {
   const T = await import('three/webgpu');
-  return { camera: { position: new T.Vector3(0, 30, 0) }, scene: new T.Scene() };
+  const { float } = await import('three/tsl');
+  return {
+    camera: { position: new T.Vector3(0, 30, 0) },
+    scene: new T.Scene(),
+    stage: { fogLook: { factor: float(0) } },
+  };
 });
 
 const { TORCH } = await import('./data/torch.ts');
@@ -60,17 +65,20 @@ test('dead soldiers and soldiers beyond TORCH.reach carry nothing', () => {
 });
 
 test('rows are rewritten only when a torch moved or the count changed', () => {
-  const mesh = scene.children.find((o): o is InstanceType<typeof T.InstancedMesh> => o instanceof T.InstancedMesh);
-  if (!mesh) throw new Error('no pool mesh');
+  const mesh = scene.children.find(
+    (o): o is InstanceType<typeof T.Mesh> => o instanceof T.Mesh && o.geometry.hasAttribute('aPool'),
+  );
+  const rows = mesh?.geometry.getAttribute('aPool') as InstanceType<typeof T.BufferAttribute> | undefined;
+  if (!rows) throw new Error('no pool mesh');
   const crew = crowd(4);
   torchFrame(crew, 1, 0, 0, 1);
-  const v = mesh.instanceMatrix.version;
+  const v = rows.version;
   torchFrame(crew, 1, 0, 0, 1);
-  expect(mesh.instanceMatrix.version).toBe(v);
+  expect(rows.version).toBe(v);
   crew[2].x += 0.5;
   crew[2].px = crew[2].x;
   torchFrame(crew, 1, 0, 0, 1);
-  expect(mesh.instanceMatrix.version).toBeGreaterThan(v);
+  expect(rows.version).toBeGreaterThan(v);
 });
 
 test('back to day clears the pools and lights', () => {

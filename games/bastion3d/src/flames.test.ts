@@ -26,7 +26,12 @@ vi.mock('./heat-haze.ts', () => ({
 }));
 vi.mock('./render.ts', async () => {
   const T = await import('three/webgpu');
-  return { camera: { position: new T.Vector3(3, 5, -2) }, scene: new T.Scene() };
+  const { float } = await import('three/tsl');
+  return {
+    camera: { position: new T.Vector3(3, 5, -2) },
+    scene: new T.Scene(),
+    stage: { fogLook: { factor: float(0) } },
+  };
 });
 vi.mock('./particles.ts', () => ({ FX: { embers: {} }, R: () => 0.999 }));
 vi.mock('./uniforms.ts', () => ({ GU: { uTime: { value: 0 } } }));

@@ -16,6 +16,8 @@ export interface HeightFogOpts {
 
 export interface HeightFog {
   node: THREE.Node<'vec4'>;
+  /** 0 clear .. 1 fully fogged at the fragment: additive layers drawn with `fog: false` scale by 1 - factor. */
+  factor: THREE.Node<'float'>;
   /** Tuned per frame / weather; the colour object passed in is read live. */
   density: THREE.UniformNode<'float', number>;
   falloff: THREE.UniformNode<'float', number>;
@@ -30,5 +32,6 @@ export function heightFog(o: HeightFogOpts): HeightFog {
   const glow = max(view.dot(uMoon), 0).pow(o.moonPower).mul(o.moonAmount);
   const tinted = mix(uColor, uniform(o.moonTint), glow);
   const local = density.mul(exp(max(positionWorld.y, 0).mul(falloff).negate()));
-  return { node: fog(tinted, densityFogFactor(local)), density, falloff };
+  const factor = densityFogFactor(local);
+  return { node: fog(tinted, factor), factor, density, falloff };
 }

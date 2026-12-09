@@ -1,6 +1,7 @@
 // Map view: rebuilds what the map shapes (terrain, water, splat, forest, grass, ground textures, minimap,
 // weather) when it changes.
 import { BLD } from './buildings.ts';
+import { cornerTexBuild } from './corner-tex.ts';
 import { grassBuild } from './grass.ts';
 import { HALF, LAYOUT, MAP } from './grid.ts';
 import { groundBuild } from './ground.ts';
@@ -19,6 +20,7 @@ async function rebuild(): Promise<void> {
   built = LAYOUT.mapVer;
   GU.uMapHalf.value = HALF;
   groundBuild();
+  cornerTexBuild();
   waterBuild();
   await splatBake(MAP.seed);
   siteMap();

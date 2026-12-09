@@ -13,7 +13,10 @@ vi.mock('@wc3dev/render', async (orig) => {
     },
   };
 });
-vi.mock('./render.ts', async () => ({ scene: new (await import('three/webgpu')).Scene() }));
+vi.mock('./render.ts', async () => ({
+  scene: new (await import('three/webgpu')).Scene(),
+  stage: { fogLook: { factor: (await import('three/tsl')).float(0) } },
+}));
 vi.mock('./materials.ts', async () => {
   const T = await import('three/webgpu');
   const mat = new T.MeshBasicNodeMaterial();
