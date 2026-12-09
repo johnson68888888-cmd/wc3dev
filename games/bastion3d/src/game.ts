@@ -8,7 +8,7 @@ import { ECO_TICK, START_RANGER_Z, START_RANGERS } from './data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { upkeepGold } from './data/upkeep.ts';
 import { detectUpdate } from './detect.ts';
-import { EV } from './events.ts';
+import { E, EV } from './events.ts';
 import { computeFlow, flowInit } from './flow.ts';
 import { DEV, freshState, G, gameOver } from './game-state.ts';
 import { CELL, FLOW, fellTree, gBld, gBlock, gClaim, gCut, gFire, isMap, LAYOUT, N, NN, TREE_FELLS } from './grid.ts';
@@ -71,6 +71,9 @@ export function sawDeplete(): void {
     if (!cutTrees(b, b.woodRate)) continue;
     sawClaim(b);
     G.dirtyEco = true;
+    if (b.woodRate > 0 || b.dry) continue;
+    b.dry = true;
+    EV.emit(E.sawDry, b.x, 0, b.z, 0, b.id);
   }
 }
 

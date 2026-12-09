@@ -1,6 +1,7 @@
 // Selection panel (the console's middle): portrait and details of the selected buildings, soldiers or zombie, else
 // the game title and how to play. Actions live on the command card.
 import type { JSX } from 'preact';
+import { sawDryText } from '../alerts.ts';
 import type { Building } from '../buildings.ts';
 import { input } from '../camera.ts';
 import { costText } from '../cost-text.ts';
@@ -31,9 +32,9 @@ function buildingText(b: Building): string {
   let text = buildingInfo(d);
   if (b.st.range) text = `${statLine(b.st)}。`;
   else if (d.key === 'saw')
-    text = b.trees.length
+    text = b.woodRate
       ? `范围内树木 ${b.trees.length} 棵 → 每 ${ECO_TICK} 秒 +${b.woodRate} 木`
-      : '林地已枯竭，不再产出木材';
+      : `林地已枯竭，不再产出木材。${sawDryText()}`;
   else if (d.trains)
     text = b.queue.length
       ? `训练${UDEF[b.queue[0]].name}（${Math.floor(b.qt)}/${UDEF[b.queue[0]].bt} 秒）`

@@ -184,6 +184,11 @@ export function cellFree(block: number, territory: number, key: BuildingKey): bo
   return block === CELL.free && (key === 'cc' || !!territory);
 }
 
+/** Placement tip line of a sawmill spot: claimable trees, the wood they hold and the yield per economy tick. */
+export function sawTipText(trees: number, wood: number, rate: number, tick: number): string {
+  return `可用树木 ${trees} 棵，共 ${wood} 木 → 每 ${tick} 秒 +${rate} 木`;
+}
+
 /** Radius, m, of the range ring shown while placing: the building's range, a sawmill's reach, else 0 (no ring). */
 export function placeRange(def: Pick<BuildingDef, 'key' | 'range'>): number {
   return def.range || (def.key === 'saw' ? BLD_RULES.sawReach : 0);

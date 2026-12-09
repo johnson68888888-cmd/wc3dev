@@ -4,9 +4,10 @@ import { V3 } from '@wc3dev/procgeo';
 import { PlacementGhost } from '@wc3dev/rts';
 import * as THREE from 'three/webgpu';
 import { modelFor } from './building-models.ts';
-import { BLD, type Footprint, footprint, sawPreview } from './buildings.ts';
+import { BLD, type Footprint, footprint, sawPreview, sawPreviewWood } from './buildings.ts';
 import { groundAt, input } from './camera.ts';
 import { command } from './commands.ts';
+import { BLD_RULES } from './data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
 import { BUILDING_FX, PLACE_VIEW } from './data/view.ts';
 import { G } from './game-state.ts';
@@ -110,6 +111,7 @@ export function cancelPlace(): void {
 let lastKey = newPreviewKey();
 let curKey = newPreviewKey();
 let tipTrees = -1;
+let tipWood = 0;
 const fpPool: PlaceFootprint[] = [];
 /** Appends the pooled footprint of `def` at (x, z) to place.fps. */
 function addFootprint(def: BuildingDef, x: number, z: number): void {
@@ -186,10 +188,11 @@ export function placeUpdate(): void {
       rangeRing.position.set(fp.cx, groundY(fp.cx, fp.cz) + RANGE.y, fp.cz);
       rangeRing.scale.setScalar(reach);
     } else rangeRing.visible = false;
-    tipTrees = def.key === 'saw' && fp ? sawPreview(fp.cx, fp.cz) : -1;
+    tipTrees = def.key === 'saw' && fp ? Math.min(sawPreview(fp.cx, fp.cz), BLD_RULES.sawTrees) : -1;
+    tipWood = tipTrees >= 0 && fp ? sawPreviewWood(fp.cx, fp.cz) : 0;
   }
   // every frame: the tip follows the pointer even while the verdict stands
-  showPlaceTip(def, countBuildable(place.fps), tipTrees, place.reason, input.pointer.x, input.pointer.y);
+  showPlaceTip(def, countBuildable(place.fps), tipTrees, tipWood, place.reason, input.pointer.x, input.pointer.y);
 }
 
 /** Selected tower / ballista: ring at its current range. */
