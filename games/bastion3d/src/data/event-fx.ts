@@ -197,7 +197,8 @@ export const PRESENT = {
 } as const;
 
 /** Under-attack alerts (alerts.ts): one per `gap` s per `cell` m square (cells `stride` apart in the key), at most
- *  `max` minimap pings living `life` s and pulsing `pulse` times a second; Space jumps to one up to `recent` s old. */
+ *  `max` minimap pings living `life` s and pulsing `pulse` times a second; Space jumps to one up to `recent` s old;
+ *  `edgeMargin` px: inset of the off-screen edge arrows (alert-edge.ts). */
 export const ALERT = {
   gap: 8,
   cell: 20,
@@ -206,6 +207,7 @@ export const ALERT = {
   life: 6,
   pulse: 1.5,
   recent: 20,
+  edgeMargin: 28,
 } as const;
 
 /** Player minimap ping (minimap-logic.ts): at most one per `cooldown` s, drawn for `life` s. */

@@ -106,6 +106,7 @@ export const PALETTE_VARS = {
   q3: '--q3',
   q4: '--q4',
   qSet: '--q-set',
+  alert: '--alert',
 } as const satisfies Partial<Record<PaletteRole, string>>;
 
 /** Pairs that must stay apart in every mode, with the least colour distance (palette.test.ts) each needs. */

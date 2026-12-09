@@ -16,6 +16,7 @@ import './style/follow.css';
 import './style/replay.css';
 import './style/float-text.css';
 import './style/loot-names.css';
+import './style/alert-edge.css';
 import './style/settings.css';
 import './style/banner.css';
 import './style/hint.css';
