@@ -1,8 +1,8 @@
 // Noise: shots, impacts and hero casts wake dormant camp guards within noiseR × loudness; silent shots make none.
 // shots don't.
 import { hypot } from '@wc3dev/core';
-import { expect, test } from 'vitest';
-import { NOISE_CARRY } from './data/noise-carry.ts';
+import { expect, test, vi } from 'vitest';
+import { NOISE_CARRY, NOISE_WIND } from './data/noise-carry.ts';
 import { SHOTS } from './data/shots.ts';
 import { SOLDIER } from './data/units.ts';
 import { ZOMBIE } from './data/zombies.ts';
@@ -17,6 +17,9 @@ import { SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
 import { runSim } from './test-fixtures.ts';
 import { Z, ZSTATE, zRemove } from './zombies.ts';
+
+const wind = { dir: 0, amp: 0 };
+vi.mock('./wind-sim.ts', () => ({ windAt: () => wind }));
 
 const rows = (): number[] => [...Array(Z.n).keys()];
 const awake = (): boolean => rows().some((i) => Z.state[i] !== ZSTATE.dormant);
@@ -153,5 +156,35 @@ test('a load drops the noises pending in the game it replaces', () => {
   const save = saveGame();
   noiseAt(c.x, c.z, 1);
   loadGame(save);
+  expect(wakes()).toBe(false);
+});
+
+test('wind carries noise downwind: a guard past the base radius wakes downwind, not upwind', () => {
+  const d = ZOMBIE.noiseR * (1 + NOISE_WIND.gain / 2);
+  wind.amp = 1;
+  // camps lie east of the noise, so dir 0 blows from the noise toward them
+  wind.dir = 0;
+  let c = campAt(d);
+  noiseAt(c.x, c.z, 1);
+  expect(wakes()).toBe(true);
+  wind.dir = Math.PI;
+  c = campAt(d);
+  noiseAt(c.x, c.z, 1);
+  expect(wakes()).toBe(false);
+});
+
+test('wind shrinks upwind reach, and a calm (amp 0) is the plain circle', () => {
+  const d = ZOMBIE.noiseR * (1 - NOISE_WIND.gain / 2);
+  wind.dir = Math.PI;
+  wind.amp = 1;
+  let c = campAt(d);
+  noiseAt(c.x, c.z, 1);
+  expect(wakes()).toBe(false);
+  wind.amp = 0;
+  c = campAt(d);
+  noiseAt(c.x, c.z, 1);
+  expect(wakes()).toBe(true);
+  c = campAt(ZOMBIE.noiseR * (1 + NOISE_WIND.gain / 2));
+  noiseAt(c.x, c.z, 1);
   expect(wakes()).toBe(false);
 });
