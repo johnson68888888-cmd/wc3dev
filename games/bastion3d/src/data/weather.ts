@@ -63,6 +63,8 @@ export const STORM = {
 /** Wet ground: darker × `dark`, roughness × `rough`, never below `minRough` (smoother ground mirrors the moon as a
  *  glaring spot). */
 export const WET = { dark: 0.7, rough: 0.8, minRough: 0.5 } as const;
+/** Wet units in rain (lit LODs only): colour × `dark`, roughness × `rough`, scaled by uWet. */
+export const WET_UNIT = { dark: 0.82, rough: 0.7 } as const;
 /** Day look (the stage's lights retinted while not G.night): a pale overcast sun instead of blue moonlight, a
  *  warmer, brighter fill, and a grey-blue fog; × `light` on the sun and fill. Night eases from these to STAGE's
  *  moonlit colours, then dims by NIGHT_LOOK. */
