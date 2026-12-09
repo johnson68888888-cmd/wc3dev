@@ -1,40 +1,61 @@
-// Ground light pools: one additive warm disc per lit flame (flames.ts), so every fire lights the ground around it at
-// night however many there are (the point-light pool covers only the nearest few). Rows are rewritten only when the
-// flames change; the brightness follows the night look. Soldier torch pools (soldier-torch.ts) sit after the flame rows
-// and are rewritten only when one moved or the count changed.
-import { setInstance, showInstances } from '@wc3dev/render';
-import { float, uniform, uv, vec4 } from 'three/tsl';
+// Ground light pools: one warm glow per lit flame (flames.ts), so every fire lights the ground around it at night
+// however many there are (the point-light pool covers only the nearest few). One instanced draw of a subdivided disc
+// whose vertices follow the terrain (corner-tex.ts); screen blending lets overlapping pools saturate instead of adding
+// up. Rows are rewritten only when the flames change; the brightness follows the night look. Soldier torch pools
+// (soldier-torch.ts) sit after the flame rows and are rewritten only when one moved or the count changed.
+import { uploadFirst } from '@wc3dev/render';
+import { attribute, float, positionGeometry, uniform, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { cornerHeight } from './corner-tex.ts';
+import { LIGHT_POOL as P } from './data/light-pool.ts';
 import { TORCH } from './data/torch.ts';
-import { FLAMES, LIGHT_POOL as P } from './data/view.ts';
-import { groundY } from './heights.ts';
-import { scene } from './render.ts';
+import { FLAMES } from './data/view.ts';
+import { scene, stage } from './render.ts';
 
+const ROWS = FLAMES.max + TORCH.max;
 /** Brightness now: 0 (day) .. P.night (lightPoolLook). */
 const uLight = uniform(0);
+/** Per row: centre x, z, radius, strength. */
+const aPool = new THREE.InstancedBufferAttribute(new Float32Array(ROWS * 4), 4);
+aPool.setUsage(THREE.DynamicDrawUsage);
 
 function poolMat(): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  m.blending = THREE.AdditiveBlending;
-  const fall = float(1).sub(uv().sub(0.5).length().mul(2)).clamp(0, 1);
-  const k = fall.mul(fall).mul(uLight);
-  m.colorNode = vec4(k, k, k, 1);
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+  // screen: dst + src × (1 - dst), so stacked pools approach white-hot instead of blowing out
+  m.blending = THREE.CustomBlending;
+  m.blendSrc = THREE.OneMinusDstColorFactor;
+  m.blendDst = THREE.OneFactor;
+  m.blendSrcAlpha = THREE.ZeroFactor;
+  m.blendDstAlpha = THREE.OneFactor;
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = P.offset;
+  const row = attribute<'vec4'>('aPool', 'vec4');
+  const xz = positionGeometry.xz.mul(row.z).add(row.xy);
+  m.positionNode = vec3(xz.x, cornerHeight(xz).add(P.y), xz.y);
+  // (1 - d²)³ / (1 + peak·d²): bright under the flame, a long soft tail, value and slope 0 at the rim (no edge)
+  const d2 = positionGeometry.xz.dot(positionGeometry.xz);
+  const f = float(1).sub(d2).clamp(0, 1);
+  const k = f.mul(f).mul(f).div(d2.mul(P.peak).add(1)).mul(row.w).mul(uLight);
+  // fog: false, faded by the fog factor instead: fogging the pool would tint it fog-red up to its rim
+  m.colorNode = vec4(uniform(new THREE.Color(P.color)).mul(k).mul(float(1).sub(stage.fogLook.factor)), 1);
   return m;
 }
 
-const geo = new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2);
-/** The pool discs; instance colour = flame colour × strength. */
-const lightPool = new THREE.InstancedMesh(geo, poolMat(), FLAMES.max + TORCH.max);
-lightPool.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array((FLAMES.max + TORCH.max) * 3), 3);
-lightPool.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+const ring = new THREE.RingGeometry(0, 1, P.segs, P.rings).rotateX(-Math.PI / 2);
+const geo = new THREE.InstancedBufferGeometry();
+geo.setIndex(ring.getIndex());
+geo.setAttribute('position', ring.getAttribute('position'));
+geo.setAttribute('aPool', aPool);
+geo.instanceCount = 0;
+/** The pools, drawn rows 0 .. n + nt. */
+const lightPool = new THREE.Mesh(geo, poolMat());
 lightPool.frustumCulled = false;
 lightPool.renderOrder = 1;
+lightPool.visible = false;
 scene.add(lightPool);
-const tint = new THREE.Color(FLAMES.color);
 /** Flame rows, then torch rows (nt) after them. */
 let n = 0;
 let nt = 0;
-showInstances(lightPool, 0);
 
 /** Clears the rows before poolPush calls. */
 export function poolBegin(): void {
@@ -46,16 +67,12 @@ export function poolPush(x: number, z: number, s: number): void {
   row(n++, x, z, s);
 }
 function row(i: number, x: number, z: number, s: number): void {
-  const r = Math.min(P.maxR, P.radius * s);
-  setInstance(lightPool, i, x, groundY(x, z) + P.y, z, 0, r, 1, r);
-  const k = Math.min(P.maxStrength, s);
-  lightPool.instanceColor?.setXYZ(i, tint.r * k, tint.g * k, tint.b * k);
+  aPool.setXYZW(i, x, z, Math.min(P.maxR, P.radius * s), Math.min(P.maxStrength, s));
 }
-/** Draws and uploads (matrices and colours) the rows pushed since poolBegin; the torch rows move behind them. */
+/** Draws and uploads the rows pushed since poolBegin; the torch rows move behind them. */
 export function poolEnd(): void {
   syncTorches();
-  showInstances(lightPool, n + nt);
-  show();
+  draw();
 }
 
 /** Torch pools: x, z, s per slot of the last torchEnd (the rows hold exactly these). */
@@ -82,7 +99,11 @@ export function torchEnd(): void {
   if (!tMoved && tn === nt) return;
   nt = tn;
   syncTorches();
-  showInstances(lightPool, n + nt);
+  draw();
+}
+function draw(): void {
+  geo.instanceCount = n + nt;
+  uploadFirst(aPool, (n + nt) * 4);
   show();
 }
 function syncTorches(): void {

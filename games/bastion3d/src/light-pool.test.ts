@@ -1,11 +1,16 @@
 // Ground light pools: every lit flame (building braziers and burning buildings) gets one pool row; the pools are
-// dark by day and glow at night.
+// dark by day and glow at night; overlaps saturate (screen blending) and rows stay within the LIGHT_POOL caps.
 import { expect, test, vi } from 'vitest';
 
 vi.mock('@wc3dev/render', async (orig) => ({ ...(await orig<typeof import('@wc3dev/render')>()), jet: () => {} }));
 vi.mock('./render.ts', async () => {
   const T = await import('three/webgpu');
-  return { camera: { position: new T.Vector3(0, 30, 0) }, scene: new T.Scene() };
+  const { float } = await import('three/tsl');
+  return {
+    camera: { position: new T.Vector3(0, 30, 0) },
+    scene: new T.Scene(),
+    stage: { fogLook: { factor: float(0) } },
+  };
 });
 vi.mock('./materials.ts', async () => {
   const T = await import('three/webgpu');
@@ -30,6 +35,9 @@ const { BLD_RULES } = await import('./data/building-rules.ts');
 const { stepFlames } = await import('./flames.ts');
 const { lightPoolLook, lightPoolState } = await import('./light-pool.ts');
 const { freeNearFp, freshGame } = await import('./test-fixtures.ts');
+const { LIGHT_POOL } = await import('./data/light-pool.ts');
+const { scene } = await import('./render.ts');
+const T = await import('three/webgpu');
 
 test('one pool per lit flame: cc x2, altar, tower, brazier and a burning house; an intact house none', () => {
   freshGame(true);
@@ -49,4 +57,22 @@ test('the pools are dark by day and glow at night', () => {
   expect(lightPoolState().light).toBe(0);
   lightPoolLook(1);
   expect(lightPoolState().light).toBeGreaterThan(0);
+});
+
+test('pools saturate (screen blend), unfogged (no fog-red rims), rows within the LIGHT_POOL caps', () => {
+  const mesh = scene.children.find(
+    (o): o is InstanceType<typeof T.Mesh> => o instanceof T.Mesh && o.geometry.hasAttribute('aPool'),
+  );
+  const rows = mesh?.geometry.getAttribute('aPool');
+  if (!mesh || !rows) throw new Error('no pool mesh');
+  const m = mesh.material as InstanceType<typeof T.MeshBasicNodeMaterial>;
+  expect([m.blending, m.blendSrc, m.blendDst]).toEqual([T.CustomBlending, T.OneMinusDstColorFactor, T.OneFactor]);
+  expect(m.fog).toBe(false);
+  const n = lightPoolState().count;
+  expect(n).toBeGreaterThan(0);
+  for (let i = 0; i < n; i++) {
+    expect(rows.getZ(i)).toBeLessThanOrEqual(LIGHT_POOL.maxR);
+    expect(rows.getW(i)).toBeLessThanOrEqual(LIGHT_POOL.maxStrength);
+    expect(rows.getW(i)).toBeGreaterThan(0);
+  }
 });
