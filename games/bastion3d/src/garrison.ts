@@ -16,8 +16,8 @@ import { rankedDef, rankOf, rankSync } from './soldier-rank.ts';
 import { uOrder } from './unit-orders.ts';
 import { SOL, type Soldier, UNIT_KEYS, uSpawn } from './units.ts';
 
-/** Room left in b (0 when it can't hold soldiers now). */
-const room = (b: Building): number => (b.alive && b.done ? (b.def.garrison ?? 0) - b.garN : 0);
+/** Room left in b (0 when it can't hold soldiers now: unfinished, fallen or burning). */
+const room = (b: Building): number => (b.alive && b.done && !bBurning(b) ? (b.def.garrison ?? 0) - b.garN : 0);
 
 /** Why `list` (live soldiers named by the command) can't garrison b, or ''. Heroes don't garrison. */
 export function garrisonCheck(list: readonly Soldier[], b: Building | undefined): string {

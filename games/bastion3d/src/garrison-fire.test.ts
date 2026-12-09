@@ -54,3 +54,22 @@ test('entry into a burning building is refused', () => {
   igniteBuilding(b);
   expect(command({ t: 'garrison', ids: [extra.id], id: b.id })).toBe(why('garrisonBurning'));
 });
+
+test('a soldier walking to a tower that ignites stays the same soldier', () => {
+  freshGame(true);
+  const [x, z] = freeNearFp('tower', 12, 0);
+  openGround(x, z, 12);
+  const b = placeBuilding('tower', x, z, true);
+  const s = uSpawn('ranger', ...freeNear(x - 8, z + 8));
+  const id = s.id;
+  const rangers = SOL.filter((u) => u.def.key === 'ranger').length;
+  expect(command({ t: 'garrison', ids: [id], id: b.id })).toBe('');
+  igniteBuilding(b);
+  runSim(15, () => false);
+  expect(SOL.includes(s)).toBe(true);
+  expect(s.alive).toBe(true);
+  expect(s.id).toBe(id);
+  expect(s.enter).toBe(-1);
+  expect(b.garN).toBe(0);
+  expect(SOL.filter((u) => u.def.key === 'ranger').length).toBe(rangers);
+});
