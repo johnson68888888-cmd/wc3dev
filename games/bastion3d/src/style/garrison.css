@@ -1,16 +1,17 @@
-/* garrison slots: lit pips are soldiers inside */
-#sel .garrison {
-  display: flex;
-  gap: 4px;
-  margin-top: 4px;
+/* garrison pips inside the building's garrison stat pill */
+#sel .gar-pips {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 3px;
   & i {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border: 1px solid var(--trim);
     border-radius: 50%;
     background: var(--well);
   }
   & i.on {
     background: var(--k-unit);
+    box-shadow: 0 0 4px var(--k-unit);
   }
 }

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { GEAR_KEYS } from '../../data/affixes.ts';
 import { BDEF } from '../../data/buildings.ts';
 import { CURSE_KEYS } from '../../data/curses.ts';
+import { ARMOR_TYPES, ATTACK_TYPES } from '../../data/damage.ts';
 import { HEROES } from '../../data/hero.ts';
 import { SHOP_ORDER } from '../../data/items.ts';
 import { LEGEND_KEYS } from '../../data/legend.ts';
@@ -13,6 +14,7 @@ import { STATUS, STATUS_KEYS } from '../../data/status.ts';
 import { STONE_KEYS } from '../../data/stones.ts';
 import { UDEF } from '../../data/units.ts';
 import { Icon, type IconName, type IconProps } from './icon.tsx';
+import { STAT_ICON } from './stats.ts';
 import { WORLD_ICON } from './world.ts';
 
 /** Every icon name, built from the data keys (plus the orders and actions only the world table has). */
@@ -32,6 +34,9 @@ function allNames(): IconName[] {
     ...heroes.flatMap((h) => h.talents.flatMap((t) => t.picks.map((p) => `talent:${p.name}`))),
     ...Object.entries(HEROES).flatMap(([k, h]) => ('artifact' in h ? [`art:${k}`] : [])),
     ...STATUS_KEYS.map((k) => STATUS[k].icon),
+    ...ATTACK_TYPES.map((k) => `atk:${k}`),
+    ...ARMOR_TYPES.map((k) => `arm:${k}`),
+    ...Object.keys(STAT_ICON).map((k) => `stat:${k}`),
     'special:blade',
     'special:box',
   ];

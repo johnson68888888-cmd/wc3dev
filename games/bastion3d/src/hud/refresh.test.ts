@@ -7,10 +7,10 @@ import { HUD } from '../data/view.ts';
 import { G } from '../game-state.ts';
 import { hudUpdate, mountHud } from './hud.tsx';
 
-vi.mock('../minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {} }));
+vi.mock('../minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {}, minimapDirty: () => {} }));
 vi.mock('./map-preview.ts', () => ({ previewMap: () => {} }));
 vi.mock('../camera.ts', () => ({
-  input: { pointer: { touch: false }, locked: false },
+  input: { pointer: { touch: false }, locked: false, unlock: () => {} },
   camFocus: () => {},
   CAM: { yaw: 0 },
 }));

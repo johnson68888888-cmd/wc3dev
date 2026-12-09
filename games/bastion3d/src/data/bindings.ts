@@ -20,8 +20,8 @@ export const BINDING_DEFAULTS = {
   camDown: ['key:ArrowDown'],
   camLeft: ['key:ArrowLeft'],
   camRight: ['key:ArrowRight'],
-  camRotLeft: ['key:KeyQ'],
-  camRotRight: ['key:KeyE'],
+  camRotLeft: ['key:KeyC'],
+  camRotRight: ['key:KeyV'],
   /** Held while placing: keep placing after a building is put down. */
   multi: SHIFT,
   /** Held while giving an order (WC3 Shift): it goes after each soldier's queued orders instead of replacing them. */
@@ -60,7 +60,7 @@ export const BINDING_DEFAULTS = {
   cancel: ['key:Escape'],
   demolish: ['key:Delete', 'key:Backspace'],
   train: ['key:KeyZ', 'key:KeyX', 'key:KeyG', 'key:KeyY'],
-  repair: ['key:KeyR'],
+  repair: ['key:KeyT'],
   upgrade: ['key:KeyU'],
   callWave: ['key:KeyN'],
   pause: ['key:Backquote', 'key:Pause'],
@@ -81,8 +81,8 @@ export const BINDING_DEFAULTS = {
   /** Next kind of the selection as the active subgroup (Shift: previous); Tab only fires with the game focused. */
   subgroup: ['key:Tab'],
   /** hero skill slots, the hero kind's skills in order (data/hero.ts HEROES): cast (point skills wait for a target
-   *  click), or learn while the learn page is open; WC3's Q / W / E / R are taken by the camera and repair */
-  skill: ['key:KeyW', 'key:KeyD', 'key:KeyC', 'key:KeyV', 'key:KeyT'],
+   *  click), or learn while the learn page is open; Q / W / E / D for normal skills and R for the ultimate */
+  skill: ['key:KeyQ', 'key:KeyW', 'key:KeyE', 'key:KeyD', 'key:KeyR'],
   learnMenu: ['key:KeyO'],
   /** carried item slots 0–5 (data/hero.ts slots), WC3's numpad layout: 7 8 / 4 5 / 1 2; each uses its item */
   item: ['key:Numpad7', 'key:Numpad8', 'key:Numpad4', 'key:Numpad5', 'key:Numpad1', 'key:Numpad2'],

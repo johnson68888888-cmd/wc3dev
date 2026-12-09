@@ -78,11 +78,16 @@ export function minimapBase(): void {
   fogForget(fog);
 }
 
+/** Forces the next minimapUpdate() to redraw at once (entering a game or loading a save). */
+export function minimapDirty(): void {
+  wait = 0;
+}
+
 export function minimapUpdate(dt: number): void {
+  if (!ctx || menuOpen.value || G.over) return;
   wait -= dt;
-  if (wait > 0 || !ctx) return;
+  if (wait > 0) return;
   wait = MM.redraw;
-  if (menuOpen.value || G.over) return;
   scale = mini.width / N;
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(base, 0, 0, mini.width, mini.height);

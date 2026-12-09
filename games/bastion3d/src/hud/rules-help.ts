@@ -57,7 +57,7 @@ function envLines(): string[] {
       `士兵移速 ${per((w) => ` ×${WEATHER_SIM[w].sSpd}`)}`,
     ].join(''),
     [
-      `坍塌：非静默建筑被摧毁时压伤周围单位，伤害为建筑生命的 ${COLLAPSE.dmgPerHp * 100}%`,
+      `坍塌：非城墙建筑（指挥中心除外）被摧毁时压伤周围单位，伤害为建筑生命的 ${COLLAPSE.dmgPerHp * 100}%`,
       `（最低 ${COLLAPSE.min}、最高 ${COLLAPSE.max}），范围超出占地 ${COLLAPSE.perCell} 米`,
     ].join(''),
     `热辐射：站在燃烧的树或建筑旁的士兵每秒受 ${HEAT_HURT.dps} 点伤害`,

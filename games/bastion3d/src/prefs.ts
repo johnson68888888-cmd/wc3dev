@@ -59,8 +59,8 @@ export interface Prefs {
 export const PREF_DEFAULTS: Readonly<Prefs> = {
   dmgText: true,
   critText: true,
-  // scripted browsers (Playwright) start unlocked, so their absolute mouse clicks land where they aim
-  lockMouse: !globalThis.navigator?.webdriver,
+  // opt-in: pointer lock freezes the OS cursor at the lock point, so clicking HUD menus unlocks back there
+  lockMouse: false,
   shake: true,
   pauseOnBlur: true,
   gfx: 'auto',

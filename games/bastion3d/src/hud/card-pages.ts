@@ -28,7 +28,7 @@ import {
   trainSelected,
   upgradeSelected,
 } from './actions.ts';
-import { type CardCmd, type CardPage, cardSlots } from './card-cmd.ts';
+import { type CardCmd, type CardPage, cardSlots, packCard } from './card-cmd.ts';
 import { buildingInfo, needLine, ORDER_TIP, trainTip } from './describe.ts';
 import { unloadCmd } from './garrison-actions.ts';
 import { shopTip } from './gear-text.ts';
@@ -174,6 +174,13 @@ function repairCmd(b: Building, repair: Building[]): CardCmd | false {
   );
 }
 
+function buildingTop(b: Building, train: CardCmd[]): (CardCmd | null)[] {
+  if (!b.done) return [];
+  if (b.def.shop) return shopCmds();
+  if (b.def.key === 'altar') return [...train, craftCmd(), devourCmd()];
+  return [...train];
+}
+
 function buildingPage(b: Building): CardPage {
   const n = sameKindBuildings().length;
   const many = n > 1 ? `（选中的 ${n} 座同时执行）` : '';
@@ -200,23 +207,7 @@ function buildingPage(b: Building): CardPage {
     tip: `${b.done ? '拆除建筑，返还一半造价' : '取消施工，返还全部造价'}${sel.bs.size > 1 ? `（选中的 ${sel.bs.size} 座）` : ''}`,
     run: demolishSelected,
   };
-  if (b.def.shop && b.done) {
-    return page([...shopCmds(), fix, demolish], BUILD);
-  }
-  return page(
-    [
-      train[0],
-      train[1],
-      b.def.key === 'altar' && craftCmd(),
-      b.def.key === 'altar' && devourCmd(),
-      fix,
-      upgrade,
-      unloadCmd(b),
-      null,
-      demolish,
-    ],
-    BUILD,
-  );
+  return page(packCard(buildingTop(b, train), [fix, upgrade, unloadCmd(b), demolish]), BUILD);
 }
 
 function idlePage(): CardPage {
@@ -251,7 +242,10 @@ function idlePage(): CardPage {
     // time to the next wave, from the full gap (the first wave has its own)
     sweep: G.wave < WAVES ? { left: G.nextWave - G.time, total: G.wave === 0 ? FIRST_WAVE : WAVE_GAP } : undefined,
   };
-  return page([all, repair, null, wave], BUILD);
+  return page(
+    [all, wave, repair].filter((c): c is CardCmd => !!c),
+    BUILD,
+  );
 }
 
 function anyAlive(units: ReadonlySet<Soldier>): boolean {

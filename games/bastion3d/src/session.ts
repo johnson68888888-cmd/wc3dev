@@ -23,11 +23,13 @@ import {
   endScore,
   menuOpen,
   msg,
+  refresh,
   replayBar,
   SESSION,
   slotList,
 } from './hud/state.ts';
 import { legacyCmd, runEnd } from './legacy.ts';
+import { minimapDirty } from './minimap.ts';
 import { nightSnap } from './night-view.ts';
 import { selectNone } from './picking.ts';
 import { cancelPlace } from './place.ts';
@@ -73,6 +75,8 @@ function enter(): void {
   endResult.value = null;
   endScore.value = null;
   setSpeed(PREFS.speed);
+  minimapDirty();
+  refresh();
   canvas.focus();
 }
 /** New game on `map`; it begins at once when the view already shows that map, else once the map is built. */

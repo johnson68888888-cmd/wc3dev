@@ -1,6 +1,7 @@
 // In-game menu (Esc with nothing to cancel): pauses the sim; continue, save, load, save replay, screenshot, fullscreen,
 // settings, help, rules, restart, main menu.
 import type { JSX } from 'preact';
+import { input } from '../camera.ts';
 import { screenshot, screenshotName, toggleFullscreen } from '../capture.ts';
 import { G } from '../game-state.ts';
 import { hintsReset } from '../hints.ts';
@@ -13,11 +14,14 @@ import { SaveSlotList } from './save-slots.tsx';
 import { SettingsPane } from './settings.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
 import { gameMenu, menuOpen, msg, SESSION } from './state.ts';
+import { hideTip } from './tooltip.tsx';
 
 /** the sim speed the menu found (0 if the player had paused), restored by 继续 */
 let resumeSpeed = 1;
 
 export function openGameMenu(): void {
+  hideTip();
+  input.unlock();
   resumeSpeed = SESSION.speed;
   setSpeed(0);
   gameMenu.value = 'main';
@@ -113,6 +117,7 @@ function HelpPage(): JSX.Element {
   return (
     <>
       <h1>操作说明</h1>
+      <div class="tag">键鼠与触屏操作</div>
       <div class="prefs">
         <h2>镜头</h2>
         <ul>
@@ -141,6 +146,7 @@ function RulesPage(): JSX.Element {
   return (
     <>
       <h1>机制说明</h1>
+      <div class="tag">环境、战斗与建筑规则</div>
       <div class="prefs">
         <ul>
           {rulesHelpLines().map((l) => (
@@ -159,6 +165,7 @@ function SlotsPage(): JSX.Element {
   return (
     <>
       <h1>存档 / 读档</h1>
+      <div class="tag">快速存档与手动存档位</div>
       <SaveSlotList onLoad={loaded} />
       <button type="button" class="bev wide" data-act="back" onClick={() => escGameMenu()}>
         返回

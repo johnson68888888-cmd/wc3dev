@@ -1,46 +1,25 @@
-// Selection panel (the console's middle): portrait and details of the selected buildings, soldiers or zombie, else
-// the game title and how to play. Actions live on the command card.
+// Selection panel (the console's middle): portrait and WC3-style iconic stats of the selected buildings, soldiers or
+// zombie, else the game title and compact shortcut key-caps. Actions live on the command card.
+import { keyLabel } from '@wc3dev/input';
 import type { JSX } from 'preact';
-import { sawDryText } from '../alerts.ts';
 import type { Building } from '../buildings.ts';
 import { input } from '../camera.ts';
 import { costText } from '../cost-text.ts';
-import { ECO_TICK } from '../data/game.ts';
 import { UDEF } from '../data/units.ts';
+import { BINDINGS } from '../keymap.ts';
 import { sel } from '../selection.ts';
 import { trainCost } from '../train.ts';
 import type { Soldier } from '../units.ts';
-import { maxLevel, statLine } from '../upgrade.ts';
+import { maxLevel } from '../upgrade.ts';
 import { cancelTrainAt, selectBuilding } from './actions.ts';
-import { buildingInfo } from './describe.ts';
+import { BuildingStats } from './building-stats.tsx';
 import { GroupBar } from './group-bar.tsx';
-import { buildHelp, cameraHelpLines } from './hotkeys.ts';
+import { buildHelp, hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { HpLine, Portrait } from './parts.tsx';
 import { tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 import { type Cell, GroupPanel, selectedZombie, UnitsPanel } from './unit-panel.tsx';
-
-function rallyText(b: Building): string {
-  if (b.rallyUnit !== null) return '集结：跟随友军（阵亡后回到原集结点），右键地面或友军改动';
-  return b.rally ? '集结点已设（旗标），右键地面或友军改动' : '右键地面或友军设置集结点';
-}
-
-function buildingText(b: Building): string {
-  const d = b.def;
-  if (!b.done) return `建造中 ${Math.floor(b.prog * 100)}%`;
-  let text = buildingInfo(d);
-  if (b.st.range) text = `${statLine(b.st)}。`;
-  else if (d.key === 'saw')
-    text = b.woodRate
-      ? `范围内树木 ${b.trees.length} 棵 → 每 ${ECO_TICK} 秒 +${b.woodRate} 木`
-      : `林地已枯竭，不再产出木材。${sawDryText()}`;
-  else if (d.trains)
-    text = b.queue.length
-      ? `训练${UDEF[b.queue[0]].name}（${Math.floor(b.qt)}/${UDEF[b.queue[0]].bt} 秒）`
-      : rallyText(b);
-  return b.rep > 0 ? `修理中… ${text}` : text;
-}
 
 /** Training queue (barracks, altar): one icon per soldier, the first with its progress. */
 function Queue({ b }: { b: Building }): JSX.Element | null {
@@ -85,43 +64,45 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
         )}
       </h3>
       <HpLine hp={b.hp} mhp={b.mhp} />
-      <div class="sub">{buildingText(b)}</div>
+      <BuildingStats b={b} />
       <Queue b={b} />
-      <Garrison b={b} />
     </Portrait>
   );
 }
 
-/** One pip per garrison slot, the first garN lit (garrison.ts). */
-function Garrison({ b }: { b: Building }): JSX.Element | null {
-  const n = b.def.garrison ?? 0;
-  if (!n) return null;
-  return (
-    <div
-      class="garrison"
-      {...tipHandlers(tipOf(`驻守 ${b.garN} / ${n}`, undefined, () => ['右键建筑让选中的士兵进驻']))}
-    >
-      {Array.from({ length: n }, (_, i) => (
-        <i key={i} class={i < b.garN ? 'on' : undefined} />
-      ))}
-    </div>
-  );
+/** Compact shortcut badges for the idle panel: short key-cap + label, hover reveals the full tip. */
+function idleKeyChips(): readonly [string, string, string][] {
+  const rot = `${hotkey('camRotLeft')}/${hotkey('camRotRight')}`;
+  const foc = hotkey('focusSelection');
+  const marks = `${keyLabel(BINDINGS, 'camRecall', 0)}–${keyLabel(BINDINGS, 'camRecall', 3)}`;
+  return [
+    ['↑←↓→', '平移', '方向键或鼠标移至屏幕边缘平移镜头'],
+    [rot, '旋转', '按键或按住鼠标中键拖动旋转视角'],
+    ['滚轮', '缩放', '滚动鼠标滚轮缩放镜头远近'],
+    [hotkey('home'), '警报 / 基地', '跳到最近受攻击警报；无警报时回到指挥中心'],
+    [foc, '聚焦选中', `镜头对准选中的单位；Shift+${foc} 或连按两下持续跟随`],
+    [marks, '镜头书签', `Shift+${marks} 存储视角，按对应键快速跳回`],
+    [hotkey('buildMenu'), '建造', `选中指挥中心后按 ${buildHelp()}`],
+  ];
 }
 
 function IdlePanel(): JSX.Element {
   const how = input.pointer.touch
-    ? '点选单位或建筑，单指拖动平移，双指缩放 / 旋转，长按地面下令。'
-    : `左键选择，拖动框选，右键移动或攻击。${buildHelp()}。`;
+    ? '点选单位或建筑 · 单指拖动平移 · 双指缩放旋转 · 长按下令'
+    : '左键选控 · 框选编队 · 右键移动或攻击';
   return (
     <Portrait icon="cc">
       <h3 class="title">尸潮孤城</h3>
       <div class="sub">{how}</div>
       {!input.pointer.touch && (
-        <ul class="keys">
-          {cameraHelpLines().map((l) => (
-            <li key={l}>{l}</li>
+        <div class="key-chips">
+          {idleKeyChips().map(([k, name, detail]) => (
+            <span key={name} class="key-chip" {...tipHandlers(tipOf(name, k, () => [detail]))}>
+              <kbd>{k}</kbd>
+              <span>{name}</span>
+            </span>
           ))}
-        </ul>
+        </div>
       )}
     </Portrait>
   );

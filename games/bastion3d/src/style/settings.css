@@ -1,10 +1,11 @@
 /* Settings tabs: the top bar 设置 popover and the game menu page; choice rows, volume sliders, key list. */
 #prefs {
+  box-sizing: border-box;
   inset: auto;
   top: 52px;
   right: 8px;
-  width: min(420px, calc(100vw - 16px));
-  max-height: calc(100vh - 70px);
+  width: min(460px, calc(100vw - 16px));
+  max-height: max(220px, min(640px, calc(100vh - 316px)));
   overflow: auto;
   margin: 0;
   padding: 10px 14px;
@@ -18,11 +19,19 @@
     color: var(--trim);
     font-weight: 600;
   }
-  label {
+  label:not(.bev) {
     display: flex;
     gap: 8px;
     align-items: center;
     padding: 4px 0;
+    cursor: pointer;
+  }
+  .pane > .bev {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 6px 10px;
+    font-size: 13px;
     cursor: pointer;
   }
   input {
@@ -74,7 +83,7 @@
       font-size: 13px;
     }
     .key {
-      min-width: 5.5em;
+      min-width: 4.4em;
       padding: 3px 6px;
     }
     .key[aria-pressed="true"] {

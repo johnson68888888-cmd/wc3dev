@@ -19,6 +19,15 @@ const MOUSE_TYPES = {
   down: ['pointerdown', 'mousedown'],
   up: ['pointerup', 'mouseup'],
 };
+const LEAVE_EVT = {
+  button: -1,
+  buttons: 0,
+  shiftKey: false,
+  ctrlKey: false,
+  altKey: false,
+  metaKey: false,
+  pointerId: 1,
+} as PointerEvent;
 
 export class VirtualPointer {
   x = 0;
@@ -143,7 +152,11 @@ export class VirtualPointer {
     const on = this.locked;
     this.o.cursor.hidden = !on;
     if (on) this.draw();
-    else this.over = this.press = null;
+    else {
+      const prev = this.over;
+      this.over = this.press = null;
+      if (prev) this.hover(prev, null, LEAVE_EVT);
+    }
   }
 
   private draw(): void {

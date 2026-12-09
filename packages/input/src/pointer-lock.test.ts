@@ -135,3 +135,13 @@ it('locked: hover, press and click over a page element go to it, not to the game
   move(1, 1);
   expect(button.got.slice(-4)).toEqual(['pointerout', 'mouseout', 'pointerleave', 'mouseleave']);
 });
+
+it('unlocking while hovering a page element dispatches leave events so hover/tooltips do not stick', () => {
+  lock();
+  move(0, 0);
+  under = button;
+  move(1, 1);
+  button.got.length = 0;
+  input.unlock();
+  expect(button.got).toEqual(['pointerout', 'mouseout', 'pointerleave', 'mouseleave']);
+});

@@ -1,6 +1,7 @@
 // Settings in four tabs (top bar 设置 popover, game menu page): graphics, interface, volumes, keys.
 import { signal } from '@preact/signals';
 import { Fragment, type JSX } from 'preact';
+import { input } from '../camera.ts';
 import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
 import { CAM_SPEEDS, GFX, HP_BARS, UI_SCALES, VOLUME_STEP, VOLUMES, WEATHER_DENSITY } from '../data/settings.ts';
@@ -12,6 +13,7 @@ import { Snd } from '../sound.ts';
 import { BackupButtons } from './settings-backup.tsx';
 import { KeyList, stopKeyWait } from './settings-keys.tsx';
 import { pressed, refresh, tick } from './state.ts';
+import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
 const TABS = [
   ['gfx', '画面'],
@@ -24,14 +26,14 @@ const tab = signal<Tab>('gfx');
 /** The top bar popover is open: its pane renders (and follows the HUD tick) only then. */
 const prefsOpen = signal(false);
 
-/** Checkbox prefs: key, label, and the heading that opens a group. */
-const SWITCHES: readonly [keyof Prefs, string, string?][] = [
-  ['lockMouse', '鼠标锁定在窗口内（点战场锁定，Esc 解锁），移到边缘就能滚屏', '鼠标'],
-  ['shake', '镜头震动（重击、建筑倒塌、大招）', '画面'],
-  ['pauseOnBlur', '切走页面或窗口时自动暂停（回来后按暂停键继续）', '暂停'],
-  ['dmgText', '伤害数字（白字，含闪避）', '伤害飘字'],
-  ['critText', '暴击数字（大红字）'],
-  ['hints', '首次遇到新情况时弹出说明（不挡操作，可随时关掉）', '提示'],
+/** Checkbox prefs: key, short label, hover detail, and optional group heading. */
+const SWITCHES: readonly [keyof Prefs, string, string, string?][] = [
+  ['lockMouse', '鼠标锁定在窗口内', '点战场锁定光标，Esc 解锁；适合全屏边缘滚屏', '鼠标'],
+  ['shake', '镜头震动', '重击、建筑倒塌与终极技能时触发画面震动', '画面'],
+  ['pauseOnBlur', '切走窗口自动暂停', '切回页面后按暂停键继续', '暂停'],
+  ['dmgText', '普通伤害数字', '白字伤害与闪避飘字', '伤害飘字'],
+  ['critText', '暴击伤害数字', '大红字暴击飘字'],
+  ['hints', '新手事件提示', '首次遇到新情况时在右下角弹出说明', '提示'],
 ];
 /** 掉落光柱 choices: the lowest grade that still gets a beam ('蓝+': blue and better). */
 const LOOT = QUALITY.map((q, i) => ({
@@ -151,10 +153,10 @@ function UiTab(): JSX.Element {
       <p class="note">改变小地图敌我点、血条、警报和物品品质的颜色，立即生效。</p>
       <Pick name="lootMin" label="掉落光柱" rows={LOOT} now={PREFS.lootMin} set={(v) => setPref('lootMin', v)} />
       <p class="note">低于所选品质的掉落不显示光柱（白、绿、蓝、紫、橙从低到高）。</p>
-      {SWITCHES.map(([k, label, head]) => (
+      {SWITCHES.map(([k, label, tip, head]) => (
         <Fragment key={k}>
           {head && <h4>{head}</h4>}
-          <label>
+          <label {...tipHandlers(tipOf(label, undefined, () => [tip]))}>
             <input
               type="checkbox"
               data-pref={k}
@@ -240,7 +242,12 @@ export function SettingsPane(): JSX.Element {
 }
 
 function onToggle(e: ToggleEvent): void {
-  prefsOpen.value = e.newState === 'open';
+  const open = e.newState === 'open';
+  prefsOpen.value = open;
+  if (open) {
+    hideTip();
+    input.unlock();
+  }
   stopKeyWait();
 }
 

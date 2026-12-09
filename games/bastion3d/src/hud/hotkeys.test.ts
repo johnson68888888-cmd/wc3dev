@@ -14,6 +14,7 @@ import {
   hotkey,
   itemKey,
   ORDER_KEYS,
+  skillHotkey,
   trainKey,
 } from './hotkeys.ts';
 
@@ -62,6 +63,11 @@ test('UI text names keys through the action map, never as literals like （P）'
   const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /(?<!\.test)\.tsx?$/.test(f));
   const hits = files.filter((f) => /（[A-Z0-9]( |）)/.test(readFileSync(new URL(f, src), 'utf8')));
   expect(hits).toEqual([]);
+});
+
+test('hero skills default to QWER (Q W E D R) and symbol keys render cleanly', () => {
+  expect(BINDINGS.skill.map((_, i) => skillHotkey(i))).toEqual(['Q', 'W', 'E', 'D', 'R']);
+  expect([hotkey('selectIdle'), hotkey('speedUp'), hotkey('speedDown')]).toEqual(['.', '+', '-']);
 });
 
 test('help line lists join into the help strings, no empty line', () => {

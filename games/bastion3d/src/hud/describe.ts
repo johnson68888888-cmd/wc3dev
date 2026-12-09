@@ -3,15 +3,21 @@
 import type { HaltOrder, OrderKind, PointOrder } from '@wc3dev/rts/sim';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { BuildingDef } from '../data/buildings.ts';
-import { ARMOR_NAME, ARMOR_TYPES, ATK_NAME, type AtkType, BUILDING_ARMOR, dmgMul } from '../data/damage.ts';
+import {
+  ARMOR_NAME,
+  ARMOR_TYPES,
+  type ArmorType,
+  ATK_NAME,
+  type AtkType,
+  BUILDING_ARMOR,
+  dmgMul,
+} from '../data/damage.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';
 import type { ItemDef } from '../data/items.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
-import type { ZombieType } from '../data/zombies.ts';
 import { reasonText } from '../reason.ts';
 import { type Gated, reqMissing } from '../tech.ts';
-import { armorTake } from '../units.ts';
 import { statLine } from '../upgrade.ts';
 import { trainKey } from './hotkeys.ts';
 
@@ -37,6 +43,12 @@ export const needLine = (d: Gated): string => reasonText(reqMissing(d));
 /** Attack type name with its multiplier vs each armor type, e.g. `穿刺（轻甲 ×2 / 中甲 ×0.75 / …）`. */
 export const atkText = (atk: AtkType): string =>
   `${ATK_NAME[atk]}（${ARMOR_TYPES.map((a) => `${ARMOR_NAME[a]} ×${dmgMul(atk, a)}`).join(' / ')}）`;
+
+/** Per-armor damage multipliers for `atk`, split into two short tooltip lines. */
+export function atkMatrixLines(atk: AtkType): string[] {
+  const pair = (a: ArmorType): string => `${ARMOR_NAME[a]} ×${dmgMul(atk, a)}`;
+  return [ARMOR_TYPES.slice(0, 3).map(pair).join(' · '), ARMOR_TYPES.slice(3).map(pair).join(' · ')];
+}
 
 /** What a soldier is doing, by order kind. */
 export const ORDER_NAME = {
@@ -84,56 +96,4 @@ export function itemStats(it: ItemDef): string[] {
   if (it.crit) parts.push(`暴击几率 +${pctOf(it.crit)}`);
   if (it.evade) parts.push(`闪避 +${pctOf(it.evade)}`);
   return parts;
-}
-
-type Rows = [string, string | number][];
-const armorRow = (a: number): Rows => (a ? [['护甲', `${a}（减伤 ${pctOf(1 - armorTake({ armor: a }))}）`]] : []);
-/** WC3 combat rows a unit has: armor with its damage cut, crit odds × multiplier, evasion. */
-function combatRows(d: UnitDef, crit: number): Rows {
-  const rows: Rows = armorRow(d.armor ?? 0);
-  if (crit) rows.push(['暴击', `${pctOf(crit)} × ${d.critMul ?? 1}`]);
-  if (d.evade) rows.push(['闪避', pctOf(d.evade)]);
-  return rows;
-}
-/** Stat rows of a soldier: weapon, speed, combat stats (`crit`: its odds now), kills and its current order. */
-export const soldierRows = (d: UnitDef, kills: number, order: OrderKind, crit = 0): Rows => [
-  ['攻击', d.dmg],
-  ['射程', d.range],
-  ['攻速', `${+d.rate.toFixed(2)} 秒`],
-  ['移速', +d.spd.toFixed(2)],
-  ['攻击类型', atkText(d.atkType)],
-  ['护甲类型', ARMOR_NAME[d.armorType]],
-  ...combatRows(d, crit),
-  ['击杀', kills],
-  ['状态', ORDER_NAME[order]],
-];
-/** Stat rows of a zombie: its attack on soldiers and buildings, speed and whether it sleeps. */
-/** A zombie's stat rows; `pow` multiplies its hits (elites, camp guards, night). */
-export const zombieRows = (t: ZombieType, asleep: boolean, pow = 1): Rows => [
-  [
-    '攻击',
-    t.dmg === t.bdmg ? Math.round(t.dmg * pow) : `${Math.round(t.dmg * pow)}（建筑 ${Math.round(t.bdmg * pow)}）`,
-  ],
-  ['攻速', `${t.atk} 秒`],
-  ['移速', t.spd],
-  ['攻击类型', atkText(t.atkType)],
-  ['护甲类型', ARMOR_NAME[t.armorType]],
-  ...armorRow(t.armor ?? 0),
-  ...(t.evade ? ([['闪避', pctOf(t.evade)]] as Rows) : []),
-  ['状态', asleep ? '沉睡' : '进攻'],
-];
-
-/** A stat row as the selection panel lays it out: value pieces that never break inside, whole line or grid cell. */
-export type StatLine = { k: string; segs: string[]; wide: boolean };
-/** Text width in half-width units (CJK and full-width forms count 2); past this a value needs a whole line. */
-const CELL_UNITS = 14;
-const units = (s: string): number => [...s].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e80 ? 2 : 1), 0);
-/** Rows in grid order: short values in the aligned cell grid first, then long ones (attack table, materials) a
- *  line each, split after ' / ' and ' · ' so they only wrap between whole entries. */
-export function statLines(rows: readonly (readonly [string, string | number])[]): StatLine[] {
-  const lines = rows.map(([k, v]): StatLine => {
-    const s = String(v);
-    return { k, segs: s.split(/(?<= [/·] )/), wide: units(s) > CELL_UNITS };
-  });
-  return [...lines.filter((l) => !l.wide), ...lines.filter((l) => l.wide)];
 }

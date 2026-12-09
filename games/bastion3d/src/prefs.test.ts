@@ -12,6 +12,7 @@ test('prefs parse over the defaults and survive broken storage', () => {
   expect(parsePrefs('7')).toEqual(PREF_DEFAULTS);
   expect(parsePrefs('{"dmgText":false,"critText":"no","x":1}')).toEqual({ ...PREF_DEFAULTS, dmgText: false });
   expect(parsePrefs('{"shake":false}').shake).toBe(false);
+  expect(PREF_DEFAULTS.lockMouse).toBe(false);
 });
 
 test('prefs keep only valid choices; the loot beam filter compares grades', () => {

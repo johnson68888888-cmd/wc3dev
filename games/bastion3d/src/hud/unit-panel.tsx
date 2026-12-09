@@ -13,11 +13,11 @@ import type { Soldier } from '../units.ts';
 import { zPow } from '../zombie-power.ts';
 import { Z, ZSTATE } from '../zombies.ts';
 import { selectKind, selectUnit } from './actions.ts';
-import { soldierRows, zombieRows } from './describe.ts';
 import { HeroPanel } from './hero-panel.tsx';
 import { hotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
-import { Act, HpLine, hpColor, Portrait, StatRows } from './parts.tsx';
+import { Act, HpLine, hpColor, Portrait } from './parts.tsx';
+import { SoldierStats, ZombieStats } from './stat-chips.tsx';
 import { StatusRow, soldierStatus, zombieStatus } from './status-row.tsx';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
@@ -40,7 +40,7 @@ function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
       </h3>
       <HpLine hp={s.hp} mhp={s.def.hp} />
       <StatusRow list={soldierStatus(s)} />
-      <StatRows rows={soldierRows(s.def, s.kills, s.order.kind, critChance(s.def))} />
+      <SoldierStats d={s.def} kills={s.kills} order={s.order.kind} crit={critChance(s.def)} />
     </Portrait>
   );
 }
@@ -211,7 +211,7 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
       <h3 class="foe">{zombieName(i)}</h3>
       <HpLine hp={Z.hp[i]} mhp={Z.mhp[i]} />
       <StatusRow list={zombieStatus(i)} />
-      <StatRows rows={zombieRows(t, Z.state[i] === ZSTATE.dormant, zPow(i))} />
+      <ZombieStats t={t} asleep={Z.state[i] === ZSTATE.dormant} pow={zPow(i)} />
     </Portrait>
   );
 }

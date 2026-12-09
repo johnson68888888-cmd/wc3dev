@@ -189,6 +189,12 @@ button:focus-visible {
       inset 0 0 0 1px var(--ember),
       0 0 10px rgb(from var(--ember) r g b / 0.55);
   }
+  &:disabled {
+    cursor: default;
+    opacity: 0.45;
+    filter: grayscale(0.8);
+    pointer-events: none;
+  }
 }
 /* icons (hud/icons/icon.tsx): tinted fill under the stroke, quality frame, corner marks, text badge */
 .ic {

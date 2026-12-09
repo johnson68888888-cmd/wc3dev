@@ -42,3 +42,14 @@ const CARD_SLOTS = 16;
 export function cardSlots(cmds: number): number {
   return Math.max(CARD_SLOTS, Math.ceil((cmds + 1) / CARD_COLS) * CARD_COLS);
 }
+
+/** Packs `top` buttons into complete rows of CARD_COLS (omitted when empty), followed by compacted `util` buttons. */
+export function packCard(
+  top: readonly (CardCmd | null | false)[],
+  util: readonly (CardCmd | null | false)[],
+): (CardCmd | null)[] {
+  const out: (CardCmd | null)[] = top.map((c) => c || null);
+  while (out.length % CARD_COLS) out.push(null);
+  for (const c of util) if (c) out.push(c);
+  return out;
+}

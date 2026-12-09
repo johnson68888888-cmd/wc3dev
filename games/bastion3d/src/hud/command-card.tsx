@@ -11,7 +11,7 @@ import { hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { Act } from './parts.tsx';
 import { aim, pressed, refresh, tick } from './state.ts';
-import { type TipContent, tipHandlers } from './tooltip.tsx';
+import { hideTip, type TipContent, tipHandlers } from './tooltip.tsx';
 
 /** Build and train buttons carry the kind of what they make; other commands stay unframed. */
 const CMD_FRAME: Readonly<Record<string, 'building' | 'unit' | undefined>> = { place: 'building', train: 'unit' };
@@ -24,6 +24,7 @@ function cmdTip(c: CardCmd): TipContent {
 function CardButton({ c }: { c: CardCmd }): JSX.Element {
   const run = (): void => {
     if (c.disabled) return;
+    hideTip();
     c.run();
     refresh();
   };

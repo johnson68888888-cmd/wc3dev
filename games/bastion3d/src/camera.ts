@@ -74,24 +74,29 @@ export function camStart(): void {
 }
 
 const PAN = { x: 0, z: 0 };
-/** Pan direction from held keys and (mouse only, not while rotating or orbiting) the screen edges, into PAN. */
-function panInput(): void {
-  let fx = 0;
-  let fz = 0;
-  if (input.held('camUp')) fz -= 1;
-  if (input.held('camDown')) fz += 1;
-  if (input.held('camLeft')) fx -= 1;
-  if (input.held('camRight')) fx += 1;
+const edgeOnHud = (x: number, y: number): boolean => {
+  const hit = document.elementFromPoint(x, y);
+  return !!hit && hit !== canvas && hit.closest('button, a, input, label, #top') !== null;
+};
+
+/** Edge pan contribution into PAN, skipped over interactive HUD / top bar or while an overlay is open. */
+function edgePan(): void {
   const p = input.pointer;
-  if (p.inside && !p.touch && !CAM.rotating && !CAM.orbit) {
-    const m = CAMERA.edge;
-    if (p.x <= m) fx -= 1;
-    if (p.x >= innerWidth - m) fx += 1;
-    if (p.y <= m) fz -= 1;
-    if (p.y >= innerHeight - m) fz += 1;
+  if (!p.inside || p.touch || CAM.rotating || CAM.orbit || overlayOpen()) return;
+  const m = CAMERA.edge;
+  const dx = (p.x >= innerWidth - m ? 1 : 0) - (p.x <= m ? 1 : 0);
+  const dz = (p.y >= innerHeight - m ? 1 : 0) - (p.y <= m ? 1 : 0);
+  if ((dx || dz) && !edgeOnHud(p.x, p.y)) {
+    PAN.x += dx;
+    PAN.z += dz;
   }
-  PAN.x = fx;
-  PAN.z = fz;
+}
+
+/** Pan direction from held keys and (mouse only, not while rotating, orbiting or over an overlay/top bar) edges. */
+function panInput(): void {
+  PAN.x = (input.held('camRight') ? 1 : 0) - (input.held('camLeft') ? 1 : 0);
+  PAN.z = (input.held('camDown') ? 1 : 0) - (input.held('camUp') ? 1 : 0);
+  edgePan();
 }
 
 /** `target`: where the selection stands, read only while follow mode is on. */

@@ -260,11 +260,8 @@
   }
   .mini-wrap,
   #sel .portrait,
-  #sel .keys {
+  #sel .key-chips {
     display: none;
-  }
-  #sel .stats {
-    grid-template-columns: 1fr;
   }
   #card {
     grid-template-columns: repeat(4, 42px);

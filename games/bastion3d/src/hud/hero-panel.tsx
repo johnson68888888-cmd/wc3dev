@@ -12,14 +12,14 @@ import { type Carried, itemSell, pickedTalents } from '../hero.ts';
 import type { Soldier } from '../units.ts';
 import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
 import { CooldownSweep } from './cooldown.tsx';
-import { soldierRows } from './describe.ts';
-import { compareTarget, gearTip, matsText, shopTip, stonesText } from './gear-text.ts';
+import { compareTarget, gearTip, shopTip } from './gear-text.ts';
 import { itemKey } from './hotkeys.ts';
 import { carriedIcon } from './icons/carried.ts';
 import { Icon } from './icons/icon.tsx';
 import { cancelDrag, consumeDragClick, slotDown, slotMove, slotUp } from './inv-drag.ts';
-import { Act, HpLine, Portrait, StatRows } from './parts.tsx';
+import { Act, HpLine, Portrait } from './parts.tsx';
 import { skillTip } from './skill-text.ts';
+import { HeroResourcePills, SoldierStats } from './stat-chips.tsx';
 import { forgeMode, heldItem, type ItemTip } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
 import { hideTip, showTip, tipHandlers, tipOf } from './tooltip.tsx';
@@ -199,12 +199,12 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
         <div class="xp" {...tipHandlers(tipOf(`经验 ${G.hero.xp}`))}>
           <i style={{ width: `${((xp / need) * 100).toFixed(0)}%` }} />
         </div>
-        <StatRows
-          rows={[
-            ...soldierRows(s.def, s.kills, s.order.kind, critChance(s.def)),
-            ['材料', matsText()],
-            ['魂石', stonesText()],
-          ]}
+        <SoldierStats
+          d={s.def}
+          kills={s.kills}
+          order={s.order.kind}
+          crit={critChance(s.def)}
+          extra={<HeroResourcePills />}
         />
       </Portrait>
       <Inventory />

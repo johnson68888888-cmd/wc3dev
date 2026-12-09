@@ -79,7 +79,7 @@ test('hero skills: learn from the learn page, aim and cast from the card, the ul
   await expect(page.locator('#card [data-act="learnMenu"]')).toHaveCount(1);
   await page.keyboard.press('KeyO');
   await expect(page.locator('#card [data-act="learn"]')).toHaveCount(5);
-  await page.keyboard.press('KeyW');
+  await page.keyboard.press('KeyQ');
   expect(await ev(page, '__dbg.G.hero.skills.pierce')).toBe(1);
   await page.keyboard.press('Escape');
   await expect(page.locator('#card [data-act="cast"][data-skill="pierce"]')).toHaveCount(1);
@@ -108,7 +108,7 @@ test('hero skills: learn from the learn page, aim and cast from the card, the ul
   await ev(page, "__dbg.cheat('levelup 9')");
   await run(page, 0.1);
   await frames(page);
-  await page.keyboard.press('KeyT');
+  await page.keyboard.press('KeyR');
   expect(await ev(page, '__dbg.G.hero.cd.dawn')).toBeGreaterThan(0);
   await expect(page.locator('#sel .skills .sk')).toHaveCount(5);
   expect(errors).toEqual([]);
