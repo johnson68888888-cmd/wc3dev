@@ -10,8 +10,13 @@ import { Z } from './zombies.ts';
 const R2 = COLD.warmR * COLD.warmR;
 const CELLS = Math.ceil(COLD.warmR);
 
+const snowMap = (): boolean => G.map.biome === 'snow' || G.map.weather === 'snow';
+
 /** Whether the map is cold now: night on a snow biome or in snow weather. */
-export const isCold = (): boolean => G.night && (G.map.biome === 'snow' || G.map.weather === 'snow');
+export const isCold = (): boolean => G.night && snowMap();
+
+/** Whether a soldier is cold now: the cold night, or a soaked soldier (G.wet >= COLD.wetAt) on snow by day. */
+export const soldierCold = (): boolean => isCold() || (snowMap() && G.wet >= COLD.wetAt);
 
 const nearLit = (x: number, z: number): boolean => {
   for (const b of BLD) {
@@ -37,8 +42,10 @@ const nearFire = (x: number, z: number): boolean => {
  *  cell. */
 export const isWarm = (x: number, z: number): boolean => nearLit(x, z) || nearFire(x, z);
 
-/** Walking speed factor of a soldier at (x, z): COLD.spd when it is cold and no fire is near, else 1. */
-export const coldSpeed = (x: number, z: number): number => (isCold() && !isWarm(x, z) ? COLD.spd : 1);
+/** Walking speed factor of a soldier at (x, z): COLD.spd - COLD.wet * G.wet (at least COLD.min) when it is cold for
+ *  soldiers and no fire is near, else 1. */
+export const coldSpeed = (x: number, z: number): number =>
+  soldierCold() && !isWarm(x, z) ? Math.max(COLD.min, COLD.spd - COLD.wet * G.wet) : 1;
 
 /** Walking speed factor of zombie row i: COLD.zSpd when it is cold and the zombie is not burning, else 1. (The boss
  *  walks in boss.ts and never asks.) */

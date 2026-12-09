@@ -8,7 +8,7 @@ import { cellIdx, gFire } from './grid.ts';
 import { soldierSpeed } from './slope-speed.ts';
 import { freshGame } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
-import { coldSpeed, isWarm } from './warmth.ts';
+import { coldSpeed, isCold, isWarm, soldierCold } from './warmth.ts';
 
 const AT = 30;
 
@@ -17,6 +17,7 @@ beforeEach(() => {
   for (const b of BLD) b.alive = false;
   gFire.fill(0);
   G.night = true;
+  G.wet = 0;
   G.map = { ...G.map, biome: 'snow', weather: 'clear' };
 });
 
@@ -62,4 +63,29 @@ test('soldierSpeed carries the cold factor', () => {
   gFire[cellIdx(AT, AT)] = 100;
   const warm = soldierSpeed(s, 1, 0);
   expect(cold).toBeCloseTo(warm * COLD.spd, 6);
+});
+
+test('a wet soldier chills faster at night, floored at COLD.min; a warm spot cancels it', () => {
+  G.wet = 0.5;
+  expect(coldSpeed(AT, AT)).toBeCloseTo(Math.max(COLD.min, COLD.spd - COLD.wet * 0.5), 6);
+  expect(coldSpeed(AT, AT)).toBeLessThan(COLD.spd);
+  G.wet = 1;
+  expect(coldSpeed(AT, AT)).toBeCloseTo(Math.max(COLD.min, COLD.spd - COLD.wet), 6);
+  gFire[cellIdx(AT, AT)] = 100;
+  expect(coldSpeed(AT, AT)).toBe(1);
+});
+
+test('a soaked soldier on snow is cold by day; a dry one is not; isCold stays night-only', () => {
+  G.night = false;
+  G.wet = COLD.wetAt;
+  expect(isCold()).toBe(false);
+  expect(soldierCold()).toBe(true);
+  expect(coldSpeed(AT, AT)).toBeCloseTo(Math.max(COLD.min, COLD.spd - COLD.wet * COLD.wetAt), 6);
+  G.wet = COLD.wetAt - 0.01;
+  expect(coldSpeed(AT, AT)).toBe(1);
+  G.wet = 0;
+  expect(coldSpeed(AT, AT)).toBe(1);
+  G.map = { ...G.map, biome: 'temperate', weather: 'rain' };
+  G.wet = 1;
+  expect(coldSpeed(AT, AT)).toBe(1);
 });
