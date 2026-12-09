@@ -60,6 +60,9 @@ const DRAG = {
   sell: sellItem,
 };
 
+/** Slot key cap: the slots sit in numpad order, so a numpad key shows as its digit alone. */
+const slotKeyCap = (i: number): string => itemKey(i).replace(/^Num(?=\d$)/, '');
+
 const SLOT_HINT = '点击使用 · Shift+点击 出售 · Ctrl+点击 丢下 · 右键 拿起';
 /** Slot i's item tip, compared with other carried gear of its kind; null when empty. */
 function slotTip(i: number): ItemTip | null {
@@ -119,7 +122,7 @@ function Slot({
       onContextMenu={(e) => slotPick(e, i)}
     >
       {k && <Icon {...carriedIcon(k, n)} />}
-      <kbd class="hk">{itemKey(i)}</kbd>
+      <kbd class="hk">{slotKeyCap(i)}</kbd>
       <CooldownSweep left={left} total={total} />
     </Act>
   );
@@ -175,17 +178,19 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
   return (
     <>
       <Portrait icon={s.def.key} frame="unit">
-        <h3>
-          {s.def.name}
-          <small class="lv">{G.hero.level} 级</small>
-        </h3>
+        <div class="head">
+          <h3>
+            {s.def.name}
+            <small class="lv">{G.hero.level} 级</small>
+          </h3>
+          <div class="icon-row">
+            <SkillRow />
+            <StatusRow list={soldierStatus(s)} />
+          </div>
+        </div>
         <HpLine hp={s.hp} mhp={s.def.hp} />
         <div class="xp" {...tipHandlers(tipOf(`经验 ${G.hero.xp}`))}>
           <i style={{ width: `${((xp / need) * 100).toFixed(0)}%` }} />
-        </div>
-        <div class="icon-row">
-          <SkillRow />
-          <StatusRow list={soldierStatus(s)} />
         </div>
         <StatRows
           rows={[

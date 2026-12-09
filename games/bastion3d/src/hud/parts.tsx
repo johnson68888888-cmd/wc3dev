@@ -1,6 +1,7 @@
 // Small pieces of the selection panel: buttons that give focus back to the game, health bars, stat rows, portrait.
 import type { ButtonHTMLAttributes, ComponentChildren, JSX } from 'preact';
 import { focusGame } from './actions.ts';
+import { statLines } from './describe.ts';
 import { type Frame, Icon, type IconName } from './icons/icon.tsx';
 
 type ActProps = {
@@ -38,17 +39,19 @@ function HpBar({ f, colored }: { f: number; colored: boolean }): JSX.Element {
   );
 }
 
-/** Values longer than this take a whole line of the stat grid. */
-const WIDE_STAT = 16;
-
-/** Label / value rows (attack, range, speed, ...). */
+/** Label / value rows (attack, range, speed, ...): an aligned cell grid, long values a whole line below it. */
 export function StatRows({ rows }: { rows: readonly (readonly [string, string | number])[] }): JSX.Element {
   return (
     <dl class="stats">
-      {rows.map(([k, v]) => (
-        <div key={k} class={String(v).length > WIDE_STAT ? 'wide' : undefined}>
+      {statLines(rows).map(({ k, segs, wide }) => (
+        <div key={k} class={wide ? 'wide' : undefined}>
           <dt>{k}</dt>
-          <dd>{v}</dd>
+          <dd>
+            {segs.map((t, i) => (
+              // the piece index is the identity
+              <span key={i}>{t}</span>
+            ))}
+          </dd>
         </div>
       ))}
     </dl>

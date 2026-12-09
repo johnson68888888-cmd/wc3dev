@@ -105,29 +105,36 @@
     background: var(--xp);
   }
 }
+/* stat grid: fixed label column so every value starts at the same x; columns never stretch apart */
 #sel .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(156px, 180px));
   max-width: 1120px;
-  gap: 0 18px;
+  gap: 0 16px;
   margin: 0;
   font-size: 12px;
   & div {
     display: flex;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
+    min-width: 0;
   }
-  /* a long value (attack table, materials) takes a whole line */
+  /* a long value (attack table, materials) takes a whole line, wrapping only between its entries */
   & .wide {
     grid-column: 1 / -1;
-    justify-content: flex-start;
   }
   & dt {
+    flex: 0 0 4em;
+    white-space: nowrap;
     color: var(--bone-dim);
   }
   & dd {
+    min-width: 0;
     margin: 0;
     font-family: var(--f-mono);
+  }
+  /* breaks fall only between pieces (dd wraps normally at the space ending each piece) */
+  & dd span {
+    white-space: nowrap;
   }
 }
 #sel .acts {
@@ -253,7 +260,17 @@
     inset: 0;
   }
 }
-/* skills and status effects share one line under the xp bar */
+/* hero name, then its skills and status effects on the same line */
+#sel .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  & .skills,
+  & .status {
+    margin: 0;
+  }
+}
 #sel .icon-row {
   display: flex;
   flex-wrap: wrap;
