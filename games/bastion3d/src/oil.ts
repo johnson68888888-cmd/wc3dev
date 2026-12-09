@@ -5,10 +5,12 @@ import { bBurning, igniteBuilding } from './building-fire.ts';
 import { BLD, type Building, bDestroy } from './buildings.ts';
 import { OIL } from './data/oil.ts';
 import { BURN } from './data/status.ts';
+import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { lightGround } from './fire-spread.ts';
 import { soldierArea } from './friendly-splash.ts';
-import { heroArea } from './hero-area.ts';
+import { zStatusAdd } from './status.ts';
+import { MAX_RAD, Z, ZSTATE, zDamageArea, zEach } from './zombies.ts';
 
 const RR = OIL.r * OIL.r;
 
@@ -23,11 +25,18 @@ function igniteAround(x: number, z: number): void {
   }
 }
 
+/** Sets a living zombie whose body is within OIL.r of the blast alight (zEach's visitor, no closure per blast). */
+function burnVisit(i: number, d2: number): void {
+  if (Z.state[i] === ZSTATE.dying || Math.sqrt(d2) - ZT[Z.type[i]].rad > OIL.r) return;
+  zStatusAdd(i, 'burn', BURN.dur);
+}
+
 function explode(b: Building): void {
   const x = b.x;
   const z = b.z;
   bDestroy(b);
-  heroArea(x, z, OIL.r, OIL.dmg, 0, 0, OIL.atk, BURN.dur);
+  zEach(x, z, OIL.r + MAX_RAD, burnVisit);
+  zDamageArea(x, z, OIL.r, OIL.dmg, OIL.atk);
   soldierArea(x, z, OIL.r, OIL.dmg, OIL.atk);
   lightGround(x, z, OIL.r);
   igniteAround(x, z);
@@ -40,6 +49,10 @@ export function oilStep(dt: number): void {
     const b = BLD[i];
     if (!b.alive || !b.done || b.def.key !== 'oil') continue;
     if (b.cd > 0) {
+      if (!bBurning(b)) {
+        b.cd = 0;
+        continue;
+      }
       b.cd -= dt;
       if (b.cd <= 0) explode(b);
     } else if (bBurning(b)) b.cd = OIL.fuse;
