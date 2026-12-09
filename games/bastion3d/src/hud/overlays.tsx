@@ -23,7 +23,7 @@ export function LootBanner(): JSX.Element | null {
     <>
       {b.flash && <div key={`f${b.id}`} id="loot-flash" class={b.look} />}
       <div key={b.id} id="loot-banner" class={`hud ${b.look}`} onAnimationEnd={() => (lootBanner.value = null)}>
-        <small>{b.look === 'set' ? '套装' : b.look === 'q4' ? '传奇掉落' : '史诗掉落'}</small>
+        <small>{b.label ?? (b.look === 'set' ? '套装' : b.look === 'q4' ? '传奇掉落' : '史诗掉落')}</small>
         {b.name}
       </div>
     </>

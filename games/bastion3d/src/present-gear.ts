@@ -73,10 +73,12 @@ const socketed: OnEvent = (x, y, z, _v, k) => {
 };
 
 /** Gear in inventory slot `slot` became something great: the orange banner, a flash and a message. */
-function ceremony(x: number, y: number, z: number, slot: number, text: string): void {
+function ceremony(x: number, y: number, z: number, slot: number, text: string, label: string): void {
   play(EVENT_FX.forgeUp, x, y, z);
   const g = G.hero.items[slot];
-  if (typeof g === 'object' && g) lootBanner.value = { id: bannerId++, name: gearName(g), look: 'q4', flash: true };
+  if (typeof g === 'object' && g) {
+    lootBanner.value = { id: bannerId++, name: gearName(g), look: 'q4', flash: true, label };
+  }
   msg(text, 'good');
   if (!SESSION.replay) codexSeen();
 }
@@ -90,7 +92,7 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
   [E.gearReroll, reroll],
   [E.stoneGot, stoneGot],
   [E.socketed, socketed],
-  [E.awakened, (x, y, z, _v, slot) => ceremony(x, y, z, slot, '装备觉醒了！')],
+  [E.awakened, (x, y, z, _v, slot) => ceremony(x, y, z, slot, '装备觉醒了！', '装备觉醒')],
   [
     E.devoured,
     (x, y, z, n) => {
@@ -98,7 +100,7 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
       msg(`${SOULBOX.name}吞噬了一件装备（${n} / ${SOULBOX.max}）`, 'good');
     },
   ],
-  [E.artMade, (x, y, z, _v, slot) => ceremony(x, y, z, slot, '神器合成完成！')],
+  [E.artMade, (x, y, z, _v, slot) => ceremony(x, y, z, slot, '神器合成完成！', '英雄神器')],
   [
     E.purified,
     (x, y, z) => {

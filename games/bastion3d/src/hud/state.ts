@@ -48,8 +48,10 @@ export const bestRev = signal(0);
 export const bossShown = signal(false);
 /** boss hit points / max (boss-view.ts writes it every frame; the bar re-renders only when it changes) */
 export const bossHp = signal(1);
-/** A great drop's announcement: its name and look ('q3' purple, 'q4' orange, 'set'); `id` restarts the animation. */
-export const lootBanner = signal<{ id: number; name: string; look: string; flash: boolean } | null>(null);
+/** A great drop's announcement: its name, look ('q3' purple, 'q4' orange, 'set') and optional header label. */
+export const lootBanner = signal<{ id: number; name: string; look: string; flash: boolean; label?: string } | null>(
+  null,
+);
 /** chosen difficulty (wave size multiplier), shared by the menu and the end screen */
 export const difficulty = signal(1);
 /** map picked in the lobby (the next game's map) */

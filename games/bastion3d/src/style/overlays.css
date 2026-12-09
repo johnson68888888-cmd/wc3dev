@@ -258,10 +258,9 @@
       height: 16px;
     }
   }
-  .mini-wrap {
-    display: none;
-  }
-  #sel .portrait {
+  .mini-wrap,
+  #sel .portrait,
+  #sel .keys {
     display: none;
   }
   #sel .stats {
@@ -273,11 +272,19 @@
   #card button .cost {
     font-size: 8px;
   }
+  .ctl {
+    gap: 4px;
+    padding: 4px 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
   .speed button,
   .tbtn {
-    padding: 4px 7px;
+    padding: 3px 5px;
+    font-size: 11px;
   }
+  #msgs,
   #bossbar {
-    top: calc(84px + env(safe-area-inset-top, 0px));
+    top: calc(152px + env(safe-area-inset-top, 0px));
   }
 }

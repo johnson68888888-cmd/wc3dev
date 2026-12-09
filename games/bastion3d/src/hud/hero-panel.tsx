@@ -63,13 +63,20 @@ const DRAG = {
 /** Slot key cap: the slots sit in numpad order, so a numpad key shows as its digit alone. */
 const slotKeyCap = (i: number): string => itemKey(i).replace(/^Num(?=\d$)/, '');
 
-const SLOT_HINT = '点击使用 · Shift+点击 出售 · Ctrl+点击 丢下 · 右键 拿起';
+/** Control hint tailored to what `it` can actually do (potions use, cursed gear purifies, gear drops). */
+function slotHint(it: Carried): string {
+  if (typeof it === 'string') {
+    return IDEF[it].heal ? '点击使用 · Shift+点击 出售 · 右键 拿起' : 'Shift+点击 出售 · 右键 拿起';
+  }
+  return it.curse ? 'Shift+点击 净化 · 右键 拿起' : 'Shift+点击 出售 · Ctrl+点击 丢下 · 右键 拿起';
+}
+
 /** Slot i's item tip, compared with other carried gear of its kind; null when empty. */
 function slotTip(i: number): ItemTip | null {
   const it = G.hero.items[i];
   if (!it) return null;
-  if (typeof it === 'string') return shopTip(IDEF[it], `出售 ${itemSell(it)} 金`, SLOT_HINT);
-  return gearTip(it, compareTarget(it, G.hero.items, i), SLOT_HINT);
+  if (typeof it === 'string') return shopTip(IDEF[it], `出售 ${itemSell(it)} 金`, slotHint(it));
+  return gearTip(it, compareTarget(it, G.hero.items, i), slotHint(it));
 }
 function slotHover(i: number, e: PointerEvent): void {
   const item = slotTip(i);
