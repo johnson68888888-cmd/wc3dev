@@ -10,7 +10,6 @@ import './style/subgroup.css';
 import './style/card.css';
 import './style/cooldown.css';
 import './style/overlays.css';
-import './style/console-narrow.css';
 import './style/legacy.css';
 import './style/lobby.css';
 import './style/save-slots.css';
