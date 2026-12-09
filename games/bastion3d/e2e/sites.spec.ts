@@ -2,7 +2,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import { expectPipelines, measureFrame, openGame, watchErrors } from '../../../e2e-utils.ts';
 
-/** Most draw calls one site kind may add: its solid parts, its shell and the shared edge slabs (per-site copies cost
+/** Most draw calls one site kind may add: its solid parts, its shell and the shared scaffold poles (per-site copies
+ * cost
  *  ~5 calls each before instancing). */
 const PER_KIND = 15;
 

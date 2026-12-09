@@ -50,7 +50,7 @@
 | 系统 | 规则 / 模拟 | 数据 | 表现 / UI | 说明 |
 |---|---|---|---|---|
 | 地图生成 | `map-gen.ts` `wide-paths.ts` `relief.ts` `ramps.ts` | `data/map.ts` `data/terrain.ts` | `world.ts` `ground.ts` `water-view.ts` | 种子 + 大小 + 水域 + 地势；大厅预览在 `preview-worker.ts` 后台生成 |
-| 经济 / 建造 | `buildings.ts` `site.ts` `upgrade.ts` `repair.ts` | `data/buildings.ts` `data/upgrades.ts` | `building-view.ts` `site-view.ts` `place.ts` | 选中指挥中心才出建造页；拖动成排建造；工地是绿色外壳逐渐显现 |
+| 经济 / 建造 | `buildings.ts` `site.ts` `upgrade.ts` `repair.ts` | `data/buildings.ts` `data/upgrades.ts` | `building-view.ts` `site-view.ts` `place.ts` | 选中指挥中心才出建造页；拖动成排建造；工地是脚手架 + 淡色轮廓，实体逐渐显现 |
 | 商店 / 物品 | `hero.ts`（6 格背包） | `data/items.ts` | `hud/hero-card.ts` | 商店附近买卖；商店也是锻造、净化的地点 |
 | 士兵 / 指令 | `unit-step.ts` `train.ts` `projectiles.ts` | `data/units.ts` | `unit-view.ts` `order-marker.ts` `rally-view.ts` | 魔兽式 M/A/S/H/P 指令（`packages/rts` 的 orders） |
 | 英雄 | `hero.ts`（等级、背包、`heroDef` 汇总属性；`G.hero.kind` 查 `HEROES` 得单位、技能、天赋、神器） | `data/hero.ts` | `hero-view.ts` `hud/hero-panel.tsx` | 目前一种英雄「守夜人」，祭坛按种类列出，首次召唤定下种类，死亡可复活 |
