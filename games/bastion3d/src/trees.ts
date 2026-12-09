@@ -57,24 +57,30 @@ const sway = (): THREE.Node<'vec3'> => {
   return p.add(windSway(p.x, p.z, h, WIND.tree));
 };
 
+/** Leaf colour: darkens toward the stem, adds snow frost on outer branch tips and applies fog of war. */
+function leafColor(rgb: THREE.Node<'vec3'>, u: THREE.Node<'float'>): THREE.Node<'vec3'> {
+  const leaf = rgb.mul(rgb).mul(mix(0.5, 1.2, smoothstep(0, 0.9, u)));
+  const frost = GU.uSnow.mul(SNOW_LOOK.trees).mul(smoothstep(0.2, 0.8, u));
+  return mix(leaf, vec3(...SNOW_LOOK.frost), frost).mul(fogLight(positionWorld.xz));
+}
+const leafEmissive = (rgb: THREE.Node<'vec3'>, u: THREE.Node<'float'>): THREE.Node<'vec3'> =>
+  rgb.mul(vec3(0.16, 0.24, 0.16)).mul(smoothstep(0.3, 1, u));
+
 /** Alpha-tested branch cards; alpha sharpened by its screen derivative (crisp at any distance with coverage AA). */
 function foliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.82, alphaTest: 0.5 });
   m.alphaToCoverage = true;
   const tc = texture(T.alb, uv());
   const u = uv().x;
-  const mipK = max(0, log2(max(fwidth(uv().x), fwidth(uv().y)).mul(512)));
+  const mipK = max(0, log2(max(fwidth(u), fwidth(uv().y)).mul(512)));
   const A = tc.a
     .mul(mipK.mul(0.3).add(1))
     .sub(0.42)
     .div(max(fwidth(tc.a), 0.0001))
     .add(0.5);
-  const leaf = tc.rgb.mul(tc.rgb).mul(mix(0.5, 1.2, smoothstep(0, 0.9, u)));
-  // snow biome: frost settles on the outer branch tips
-  const frost = GU.uSnow.mul(SNOW_LOOK.trees).mul(smoothstep(0.2, 0.8, u));
-  const rgb = mix(leaf, vec3(...SNOW_LOOK.frost), frost).mul(fogLight(positionWorld.xz));
+  const rgb = leafColor(tc.rgb, u);
   m.colorNode = vec4(rgb, clamp(A, 0, 1));
-  m.emissiveNode = rgb.mul(vec3(0.16, 0.24, 0.16)).mul(smoothstep(0.3, 1, u));
+  m.emissiveNode = leafEmissive(rgb, u);
   m.positionNode = sway();
   return m;
 }
@@ -83,12 +89,10 @@ function foliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
 function leanFoliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.82, alphaTest: 0.5 });
   const tc = texture(T.alb, uv());
-  const rgb = tc.rgb
-    .mul(tc.rgb)
-    .mul(mix(0.5, 1.2, smoothstep(0, 0.9, uv().x)))
-    .mul(fogLight(positionWorld.xz));
+  const u = uv().x;
+  const rgb = leafColor(tc.rgb, u);
   m.colorNode = vec4(rgb, tc.a);
-  m.emissiveNode = rgb.mul(vec3(0.16, 0.24, 0.16)).mul(smoothstep(0.3, 1, uv().x));
+  m.emissiveNode = leafEmissive(rgb, u);
   return m;
 }
 

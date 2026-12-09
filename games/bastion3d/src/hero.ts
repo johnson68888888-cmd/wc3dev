@@ -1,7 +1,7 @@
 // Hero (data/hero.ts): stats from level and carried items, level-ups, the six-slot inventory (shop item stacks,
 // use cooldowns), shopping.
 
-import { BLD, type Building } from './buildings.ts';
+import { type Building, nearBuilding } from './buildings.ts';
 import { healable, purify, purifyGold } from './curses.ts';
 import { STAT_CAP } from './data/affixes.ts';
 import { HERO, HERO_KINDS, HEROES, type HeroKind } from './data/hero.ts';
@@ -143,10 +143,7 @@ export function heroStep(): void {
 }
 
 /** A shop the hero stands near: within shopR m of its footprint. */
-function nearShop(s: Soldier): Building | undefined {
-  const near = (b: Building): boolean => Math.max(Math.abs(s.x - b.x), Math.abs(s.z - b.z)) <= b.def.w / 2 + HERO.shopR;
-  return BLD.find((b) => b.alive && b.done && b.def.shop && near(b));
-}
+const nearShop = (s: Soldier): Building | undefined => nearBuilding(s.x, s.z, HERO.shopR, (b) => b.def.shop === true);
 
 /** Why the hero can't trade (or forge) now, or ''. */
 export function tradeCheck(): string {

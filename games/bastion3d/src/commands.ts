@@ -119,6 +119,18 @@ const zombieCheck = (id: ZombieId): string => {
   return isDetected(i) ? '' : why('targetHidden');
 };
 
+/** Command entry for an inventory-slot action: checks `slotOk` before calling `check` / `apply`. */
+const slotCmd = (
+  check: (slot: number) => string,
+  apply: (slot: number) => void,
+): {
+  validate: (_w: World, c: { slot: number }) => string | null;
+  apply: (_w: World, c: { slot: number }) => void;
+} => ({
+  validate: (_w, c) => (slotOk(c.slot) ? check(c.slot) || null : why('noSlot')),
+  apply: (_w, c) => apply(c.slot),
+});
+
 const TABLE: CommandTable<World, Cmd> = {
   build: {
     validate: (_w, c) => buildCheck(BDEF[c.key], footprint(BDEF[c.key], c.x, c.z)) || null,
@@ -193,14 +205,8 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: () => callWaveNow(),
   },
   buy: { validate: (_w, c) => buyCheck(c.item) || null, apply: (_w, c) => buyApply(c.item) },
-  sell: {
-    validate: (_w, c) => (slotOk(c.slot) ? sellCheck(c.slot) || null : why('noSlot')),
-    apply: (_w, c) => sellApply(c.slot),
-  },
-  use: {
-    validate: (_w, c) => (slotOk(c.slot) ? useCheck(c.slot) || null : why('noSlot')),
-    apply: (_w, c) => useApply(c.slot),
-  },
+  sell: slotCmd(sellCheck, sellApply),
+  use: slotCmd(useCheck, useApply),
   moveItem: {
     validate: (_w, c) => (slotOk(c.from) && slotOk(c.to) && c.from !== c.to ? null : why('noSlot')),
     apply: (_w, c) => moveItem(c.from, c.to),
@@ -209,36 +215,15 @@ const TABLE: CommandTable<World, Cmd> = {
     validate: () => (heroUnit() ? null : why('noHero')),
     apply: () => sortBag(G.hero.items, G.hero.counts),
   },
-  dropItem: {
-    validate: (_w, c) => (slotOk(c.slot) ? dropCheck(c.slot) || null : why('noSlot')),
-    apply: (_w, c) => dropApply(c.slot),
-  },
+  dropItem: slotCmd(dropCheck, dropApply),
   pickup: { validate: (_w, c) => pickupCheck(c.drop) || null, apply: (_w, c) => pickupApply(c.drop) },
-  salvage: {
-    validate: (_w, c) => (slotOk(c.slot) ? salvageCheck(c.slot) || null : why('noSlot')),
-    apply: (_w, c) => salvageApply(c.slot),
-  },
-  gearUp: {
-    validate: (_w, c) => (slotOk(c.slot) ? upCheck(c.slot) || null : why('noSlot')),
-    apply: (_w, c) => upApply(c.slot),
-  },
-  reroll: {
-    validate: (_w, c) => (slotOk(c.slot) ? rerollCheck(c.slot) || null : why('noSlot')),
-    apply: (_w, c) => rerollApply(c.slot),
-  },
-  purify: {
-    validate: (_w, c) => (slotOk(c.slot) ? purifyCheck(c.slot) || null : why('noSlot')),
-    apply: (_w, c) => purifyApply(c.slot),
-  },
+  salvage: slotCmd(salvageCheck, salvageApply),
+  gearUp: slotCmd(upCheck, upApply),
+  reroll: slotCmd(rerollCheck, rerollApply),
+  purify: slotCmd(purifyCheck, purifyApply),
   craft: { validate: () => craftCheck() || null, apply: craftApply },
-  devour: {
-    validate: (_w, c) => (slotOk(c.slot) ? devourCheck(c.slot) || null : why('noSlot')),
-    apply: (_w, c) => devourApply(c.slot),
-  },
-  socket: {
-    validate: (_w, c) => (slotOk(c.slot) ? socketCheck(c.slot) || null : why('noSlot')),
-    apply: (_w, c) => socketApply(c.slot),
-  },
+  devour: slotCmd(devourCheck, devourApply),
+  socket: slotCmd(socketCheck, socketApply),
   legacy: {
     validate: (_w, c) => legacyCheck(c.gear, c.tree, c.trial) || null,
     apply: (_w, c) => legacyApply(c.gear, c.tree, c.trial),

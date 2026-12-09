@@ -82,6 +82,18 @@ export interface Footprint {
 
 export const BLD: Building[] = []; // index = building id; destroyed buildings stay with alive = false
 
+/** A finished building matching `match` whose footprint edge is within `reach` m of (x, z) (Chebyshev distance). */
+export function nearBuilding(
+  x: number,
+  z: number,
+  reach: number,
+  match: (b: Building) => boolean,
+): Building | undefined {
+  return BLD.find(
+    (b) => b.alive && b.done && match(b) && Math.max(Math.abs(x - b.x), Math.abs(z - b.z)) <= b.def.w / 2 + reach,
+  );
+}
+
 // ---------------------------------------------------------------- placement
 /** Footprint of `def` centred near (x, z), written into `out` (reused by the per-frame placement preview). */
 export function footprint(def: BuildingDef, x: number, z: number, out: Footprint = emptyFootprint()): Footprint {

@@ -237,6 +237,15 @@ export interface FallTable {
   readonly headFwd: number;
 }
 
+/** Left/right limb ratios shared by every death fall (death-fall.ts): kneeR, legL/R vs knee, armR, elbowR. */
+export const FALL_SIDE = {
+  kneeR: 0.8,
+  legL: -0.4,
+  legR: -0.3,
+  armR: 0.85,
+  elbowR: 1.2,
+} as const satisfies Record<string, number>;
+
 /** Soldier death: knees give, a stagger forward, then the soldier falls on his back, arms thrown out. */
 export const SOL_FALL = {
   buckleT: 0.25,

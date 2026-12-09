@@ -2,7 +2,7 @@
 import { evalPosePoint, FIG_PIV, PART, type PoseValues, zeroPose } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
 import { describe, expect, it } from 'vitest';
-import { type FallTable, SOL_FALL } from './data/pose.ts';
+import { FALL_SIDE, type FallTable, SOL_FALL } from './data/pose.ts';
 import { ZOMBIE_FALL } from './data/zombie-pose.ts';
 
 const smooth = (a: number, b: number, x: number): number => {
@@ -18,15 +18,15 @@ function fallPose(mt: number, fwd: number, D: FallTable): PoseValues {
   return zeroPose({
     fall: t * t * (fwd ? D.tip : -D.tip),
     kneeL: b * D.knee,
-    kneeR: b * D.knee * 0.8,
-    legL: b * D.knee * -0.4,
-    legR: b * D.knee * -0.3,
+    kneeR: b * D.knee * FALL_SIDE.kneeR,
+    legL: b * D.knee * FALL_SIDE.legL,
+    legR: b * D.knee * FALL_SIDE.legR,
     hipY: b * D.hipY * (1 - t),
     lean: b * D.lean * (1 - t),
     armL: arm,
-    armR: arm * 0.85,
+    armR: arm * FALL_SIDE.armR,
     elbowL: t * D.elbow,
-    elbowR: t * D.elbow * 1.2,
+    elbowR: t * D.elbow * FALL_SIDE.elbowR,
     headX: t * (fwd ? D.headFwd : D.headBack),
   });
 }
