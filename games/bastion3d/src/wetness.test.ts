@@ -4,13 +4,17 @@ import { bBurning } from './building-fire.ts';
 import { BLD, type Building, placeBuilding } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { SMOKE_SIM } from './data/smoke.ts';
-import { WET_RATE, WET_RULE } from './data/wetness.ts';
+import { SNOW_RULE, WET_RATE, WET_RULE } from './data/wetness.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { loadGame, saveGame } from './save.ts';
 import { seedSim } from './sim-rng.ts';
+import { snowSpeed, soldierSpeed, zombieSlope } from './slope-speed.ts';
 import { bldSmokeOdds, SMK, smokeReset, smokeStep } from './smoke.ts';
 import { findSpot, freshGame, runSim } from './test-fixtures.ts';
+import { uSpawn } from './units.ts';
 import { wetStep } from './wetness.ts';
+import { Z, zSpawn } from './zombies.ts';
 
 type Weather = keyof typeof WET_RATE;
 
@@ -117,4 +121,60 @@ test('a damaged wet building starts a smoke cloud at least as soon as a dry one'
   const wet = smokeTicks(1, 60);
   expect(dry).toBeLessThan(60);
   expect(wet).toBeLessThanOrEqual(dry);
+});
+
+test('G.snow rises in snow weather at SNOW_RULE.rise, melts otherwise at SNOW_RULE.melt, within 0..1', () => {
+  setWeather('snow');
+  expect(G.snow).toBe(0);
+  wetStep(10);
+  expect(G.snow).toBeCloseTo(SNOW_RULE.rise * 10, 9);
+  wetStep(1e6);
+  expect(G.snow).toBe(1);
+  for (const w of ['clear', 'rain', 'fog'] as const) {
+    G.map = { ...G.map, weather: w };
+    G.snow = 0.5;
+    wetStep(10);
+    expect(G.snow).toBeCloseTo(0.5 - SNOW_RULE.melt * 10, 9);
+    wetStep(1e6);
+    expect(G.snow).toBe(0);
+  }
+});
+
+test('a save round trip keeps G.snow', () => {
+  setWeather('snow');
+  runSim(10);
+  const snow = G.snow;
+  expect(snow).toBeGreaterThan(0);
+  const s = saveGame();
+  G.snow = 0;
+  loadGame(s);
+  expect(G.snow).toBe(snow);
+});
+
+test('snow depth slows soldiers and zombies by 1 - slow * snow, except near a fire or when burning', () => {
+  setWeather('clear');
+  G.wet = 0;
+  const [x, z] = findSpot('house', 8);
+  const s = uSpawn('ranger', x, z);
+  zSpawn(ZTYPE.walker, x, z);
+  const row = Z.n - 1;
+  const u = new Float64Array(3);
+  const zSpd = (): number => {
+    u[0] = 1;
+    u[1] = 0;
+    zombieSlope(row, u);
+    return u[2];
+  };
+  G.snow = 0;
+  const sol0 = soldierSpeed(s, 0, 0);
+  const z0 = zSpd();
+  G.snow = 1;
+  expect(snowSpeed(x, z)).toBeCloseTo(1 - SNOW_RULE.slow, 9);
+  expect(soldierSpeed(s, 0, 0)).toBeCloseTo(sol0 * (1 - SNOW_RULE.slow), 9);
+  expect(zSpd()).toBeCloseTo(z0 * (1 - SNOW_RULE.slow), 9);
+  Z.burn[row] = 1;
+  expect(zSpd()).toBeCloseTo(z0, 9);
+  placeBuilding('brazier', x, z, true);
+  expect(snowSpeed(x, z)).toBe(1);
+  expect(soldierSpeed(s, 0, 0)).toBeCloseTo(sol0, 9);
 });

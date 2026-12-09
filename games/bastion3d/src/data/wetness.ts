@@ -10,6 +10,10 @@ export const WET_RATE = {
   fog: -0.003,
 } as const satisfies Record<MapSpec['weather'], number>;
 
+/** G.snow (0..1) per second: `rise` in snow weather, `melt` otherwise; at full depth soldiers and zombies walk
+ *  (1 - `slow`) as fast, except near a fire or when burning. */
+export const SNOW_RULE = { rise: 0.01, melt: 0.02, slow: 0.4 } as const satisfies Record<string, number>;
+
 /** At full wetness: building heat gain is cut by `heat` (× 1 - heat), smoke emission odds of burning buildings grow by
  *  `smoke` (× 1 + smoke). Stacks with WEATHER_SIM fireHeat. */
 export const WET_RULE = { heat: 0.6, smoke: 1.5 } as const satisfies Record<string, number>;

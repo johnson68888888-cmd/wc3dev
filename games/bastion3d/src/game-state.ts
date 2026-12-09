@@ -124,8 +124,9 @@ export function freshState(diff: number, seed: number, map: MapSpec) {
     kills: 0,
     deaths: 0,
     infected: 0,
-    /** 0..1 wetness from rain / snow (wetness.ts) */
+    /** 0..1 wetness from rain / snow, and snow depth that slows walking (wetness.ts, slope-speed.ts) */
     wet: 0,
+    snow: 0,
     warned: false,
     lastInfMsg: -99,
     spawnQ: [] as Spawn[],
