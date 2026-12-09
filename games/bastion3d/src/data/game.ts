@@ -77,8 +77,9 @@ export const DORMANT = {
 } as const;
 
 /** Fog of war (vision.ts): vision cells are `cell` m across (a divisor of every MAP_SIZES edge), refreshed every
- *  `step` sim steps from the `sight` of soldiers and buildings (× the night factor, game-state.ts sight). */
-export const VISION = { cell: 4, step: 5 } as const satisfies Record<string, number>;
+ *  `step` sim steps from the `sight` of soldiers and buildings (× the night factor, game-state.ts sight); burning
+ *  hero patches light `fireLight` m beyond their radius, day and night. */
+export const VISION = { cell: 4, step: 5, fireLight: 6 } as const satisfies Record<string, number>;
 
 /** Walking speed on relief: factor = 1 - rise/run × (`up` uphill, `down` downhill), measured over a `probe` m step
  *  and clamped to min..max (slope-speed.ts). `wet` (rain / snow ground): × on the uphill penalty and × on the

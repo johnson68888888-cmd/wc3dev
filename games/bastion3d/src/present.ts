@@ -8,7 +8,6 @@ import { BLD_RULES } from './data/building-rules.ts';
 import { CAMPS } from './data/camps.ts';
 import { CODEX } from './data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from './data/event-fx.ts';
-import { FLOAT_TEXT } from './data/float-text.ts';
 import { WAVES } from './data/game.ts';
 import { IDEF } from './data/items.ts';
 import { LEGEND } from './data/legend.ts';
@@ -19,8 +18,6 @@ import { UDEF } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { TEST } from './env.ts';
 import { E, EV } from './events.ts';
-import { floatText } from './float-text.ts';
-import { floatDamageText } from './float-text-logic.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { gearName } from './gear.ts';
@@ -35,14 +32,14 @@ import { legendOn } from './legend.ts';
 import { pingsReset } from './minimap-logic.ts';
 import { eliteCount } from './night.ts';
 import { R } from './particles.ts';
-import { PREFS, recordBest } from './prefs.ts';
+import { recordBest } from './prefs.ts';
 import { GEAR_ON, lootAnnounce, turned } from './present-gear.ts';
+import { HIT_ON } from './present-hit.ts';
 import {
   campClearedMsg,
   decalSize,
   discPoint,
   finalAssaultMsg,
-  hitFx,
   learnMsg,
   lootMsg,
   nightFallMsg,
@@ -73,17 +70,8 @@ let wallDust = 0;
 
 /** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
 const ON: OnEvent[] = [];
-for (const [k, fn] of [...GEAR_ON, ...PLAY_ON, ...RANK_ON]) ON[k] = fn;
+for (const [k, fn] of [...GEAR_ON, ...PLAY_ON, ...RANK_ON, ...HIT_ON]) ON[k] = fn;
 ON[E.zombieWake] = (x, _y, z) => R() < EVENT_PICK.groan && groanAt(x, z);
-ON[E.zombieHit] = (x, y, z, v, type) => {
-  play(hitFx(v, type, false), x, y, z);
-  if (PREFS.dmgText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, floatDamageText(v, 'hit'), 'hit', v, type);
-};
-ON[E.zombieCrit] = (x, y, z, v, type) => {
-  play(hitFx(v, type, true), x, y, z);
-  if (PREFS.critText && inView(x, z, FLOAT_TEXT.seenR)) floatText(x, y, z, floatDamageText(v, 'crit'), 'crit', v, type);
-};
-ON[E.evaded] = (x, y, z) => PREFS.dmgText && inView(x, z, FLOAT_TEXT.seenR) && floatText(x, y, z, '闪避', 'miss');
 ON[E.zombieDie] = (x, _y, z, _v, type) => {
   const fat = type === ZTYPE.fat;
   fxDecal(x, z, decalSize(type, R()));

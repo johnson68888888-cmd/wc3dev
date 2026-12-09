@@ -1,11 +1,11 @@
-// Fog of war: a coarse vision grid (VISION.cell m per cell) of explored and in-sight cells, stamped every
-// VISION.step steps from the sight of living soldiers and buildings (lit ones keep theirs at night). Sim-side,
-// deterministic and saved; the minimap and picking read it, sim rules (targeting) don't.
+// Fog of war (saved, deterministic; minimap and picking read it, targeting doesn't): VISION.cell m cells explored / in
+// sight, stamped every VISION.step steps by soldiers, buildings (lit ones keep night sight) and burning hero patches.
 import { eachDiscCell } from '@wc3dev/rts/sim';
 import { BLD } from './buildings.ts';
 import { HIGH_GROUND } from './data/damage.ts';
 import { VISION } from './data/game.ts';
 import { bLit } from './detect.ts';
+import { eachBurningPatch } from './fire-spread.ts';
 import { G, sight } from './game-state.ts';
 import { CELL, gBld, gBlock, gLevel, HALF, LAYOUT, MAP, N } from './grid.ts';
 import { GY, groundYIdx } from './heights.ts';
@@ -24,7 +24,7 @@ export let vVisible = new Uint8Array(0);
 /** Bumped whenever vExplored / vVisible change (refresh, reset, load); views redraw on a new value. */
 export let visionVer = 0;
 
-const { cell: CELL_M, step: STEP } = VISION;
+const { cell: CELL_M, step: STEP, fireLight: FIRE_LIGHT } = VISION;
 
 /** Fog of war is on for the map on the grid (off: everything counts as in sight). */
 export const fogOn = (): boolean => MAP.fog !== 'off';
@@ -216,6 +216,8 @@ function stampBuildings(f: number): void {
   baseSmoke = smokeVer;
 }
 
+/** Burning ground lights its surroundings like a lit building, day and night. */
+const stampFire = (p: { x: number; z: number; r: number }): void => stamp(p.x, p.z, p.r + FIRE_LIGHT, NO_OWN);
 /** Recomputes what is in sight now and adds it to what was explored; visionVer moves only if either grid changed. */
 export function visionUpdate(): void {
   prevVis.set(vVisible);
@@ -223,6 +225,7 @@ export function visionUpdate(): void {
   const f = sight();
   stampBuildings(f);
   for (const s of SOL) if (s.alive) stamp(s.x, s.z, s.def.sight * f, NO_OWN);
+  eachBurningPatch(stampFire);
   let diff = grew;
   for (let c = 0; c < VNN && !diff; c++) diff = vVisible[c] !== prevVis[c];
   if (diff) visionVer++;

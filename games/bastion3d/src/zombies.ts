@@ -17,7 +17,7 @@ import { RANK_LOOT, ZOMBIE_LOOT } from './data/loot.ts';
 import { TRIAL_RULES, TRIALS } from './data/trials.ts';
 import { ARMOR_K } from './data/units.ts';
 import { ZOMBIE, type ZombieType, ZRANK, ZT, ZTYPE } from './data/zombies.ts';
-import { E, EV } from './events.ts';
+import { E, EV, hitId } from './events.ts';
 import { G, heroXp, ruleOn } from './game-state.ts';
 import { blockedCell, cellX, cellZ, HALF, N } from './grid.ts';
 import type { ZombieId } from './ids.ts';
@@ -243,7 +243,7 @@ export function zDamage(i: number, raw: number, atk: AtkType, crit = false, spel
   runDealt(dmg);
   Z.hitT[i] = G.time;
   if (Z.state[i] === ZSTATE.dormant) zWake(i);
-  EV.emit(crit ? E.zombieCrit : E.zombieHit, Z.x[i], ZT[type].hitY * Z.sc[i], Z.z[i], dmg, type);
+  EV.emit(crit ? E.zombieCrit : E.zombieHit, Z.x[i], ZT[type].hitY * Z.sc[i], Z.z[i], dmg, hitId(Z.id[i], type));
   if (Z.hp[i] > 0) return false;
   zKill(i);
   return true;

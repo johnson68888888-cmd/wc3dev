@@ -42,19 +42,22 @@ let fresh = new Uint8Array(0);
 let lit = new Int32Array(0);
 let out = new Int32Array(0);
 
-/** Burning ground: every free cell whose centre lies in a patch that is still burning keeps burning. */
-function seedGround(): void {
+type BurningPatch = { x: number; z: number; r: number; left: number };
+
+/** Calls `fn` for each hero patch (flare, legend ember) burning now. */
+export function eachBurningPatch(fn: (p: BurningPatch) => void): void {
   const h = G.hero;
-  for (let k = 0; k < h.zones.length; k++) seedPatch(h.zones[k]);
+  for (let k = 0; k < h.zones.length; k++) if (h.zones[k].left > 0) fn(h.zones[k]);
   for (let k = 0; k < h.embers.length; k++) {
     const e = h.embers[k];
-    if (e.left < LEGEND.ember.dur) seedPatch(e); // an ember patch burns only once its first tick has run
+    if (e.left > 0 && e.left < LEGEND.ember.dur) fn(e); // an ember patch burns only once its first tick has run
   }
 }
 
-function seedPatch(p: { x: number; z: number; r: number; left: number }): void {
-  if (p.left > 0) lightGround(p.x, p.z, p.r);
-}
+const seedPatch = (p: BurningPatch): void => lightGround(p.x, p.z, p.r);
+
+/** Burning ground: every free cell whose centre lies in a patch that is still burning keeps burning. */
+const seedGround = (): void => eachBurningPatch(seedPatch);
 
 /** Every free cell whose centre lies within r m of (x, z) burns at least GROUND_TICKS more fire ticks. */
 export function lightGround(x: number, z: number, r: number): void {
