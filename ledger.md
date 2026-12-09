@@ -5,7 +5,8 @@ audited main@0000000000000000000000000000000000000000
 audited main@6c07636870db4418ab7d1e4cc852fca6bffe067c
 audited main@174c7fc4f634a4ad330f24ae020b2513637b51ee
 audited main@a0258d6f356ee1041c0bf2d6f499d1fb10f5d53e
-Round 3 done (new merges W-042 … W-109, 8028 lines, pattern scan + benches). Next round: pending diff zone below, then new merges, then rotation zone Z3.
+audited main@ce67973ee5745fb182f76d300fafeadbfbf03130
+Round 4 done (new merges W-110 … W-236, 8084 lines, pattern scan + benches). Next round: pending diff zone below, then new merges, then rotation zone Z3.
 
 ## Rotation
 | Zone | Last audited | Mode | Date |
@@ -22,15 +23,16 @@ Round 3 done (new merges W-042 … W-109, 8028 lines, pattern scan + benches). N
 | Z10 | - | - | - |
 
 ## Pending diff zones
-- main@a0258d6f35..main@9169f4ff5c: 66 merges, 4846 product lines (W-110 … W-171), not read; includes a failing `models.bench.ts`.
-- main@174c7fc4f6..main@a0258d6f35: `hud/`, `data/`, `style/`, `scripts/` diffs not read line by line (round 3).
+- main@ce67973ee5..main@fa9a73539e: 50 merges, 2521 product lines, not read.
+- main@174c7fc4f6..main@ce67973ee5: `hud/`, `data/`, `style/`, `scripts/` diffs not read line by line (rounds 3–4).
 
 ## Baselines
 | Metric | Value | Commit | Source |
 |---|---|---|---|
-| siege step (3000 zombies) | 1.01 ms median (budget 4.98 ms, scale 1.25) | main@174c7fc4f6 | `npm run bench`, cloud |
-| flow rebuild | 2.02 ms median (step + flow budget 4.60 ms) | main@174c7fc4f6 | `npm run bench`, cloud |
-| army step alloc (60 soldiers + geared hero, fixture since W-070) | 12.7 KB median of 12.8 / 12.7 / 12.1 (Node 22, over budget; CI green) | main@a0258d6f35 | `alloc:sim … army siegeStep` ×3 |
+| siege step (3000 zombies) | 0.97 ms median (budget 4.87 ms, scale 1.22) | main@ce67973ee5 | `npm run bench`, cloud |
+| flow rebuild | 1.76 ms median (step + flow budget 4.42 ms) | main@ce67973ee5 | `npm run bench`, cloud |
+| army step alloc (60 soldiers + geared hero, fixture since W-070) | 11.8 KB median of 11.8 / 11.9 / 11.8 (Node 22; CI green) | main@ce67973ee5 |
+| siege step alloc | 4.6 KB median of 4.6 / 4.5 / 4.6 (Node 22) | main@ce67973ee5 | `alloc:sim … army siegeStep` ×3 |
 | draw calls: fresh camp / +10 house sites / +10 tower sites | 94 / 103 / 107 | main@6c07636870 | temp spec, `BUDGET_LOG=1`, 640 × 400 |
 | per-step alloc budget | 12 KB | docs/AUDIT.md §3 | - |
 | per-frame alloc (400 zombies + 30 soldiers + 40 buildings) | ≈ 390 KB (software GL, upper bound) | docs/AUDIT.md §4 | A1 |
@@ -43,8 +45,10 @@ Round 3 done (new merges W-042 … W-109, 8028 lines, pattern scan + benches). N
 | A3 | P3 | `nearAltar` / `nearShop` duplicate the "finished building of kind K within reach" rule | games/bastion3d/src/artifact.ts:14, hero.ts:142 | rule only (per command) | open |
 | A4 | P3 | inventory-slot guard repeated in 9 command validators | games/bastion3d/src/commands.ts:154 | rule only (per command) | open |
 | A5 | P3 | docs/AUDIT.md §1 + intro, CONTRIBUTING.md:25, HANDOFF.md:11 still describe the retired audit PR / squash-merge flow | docs/AUDIT.md:3 | docs only | fixed: 8f84c4e (W-037) |
-| A6 | P2 | far pine LOD material (`leanFoliageMat`) drops snow frost and duplicates the leaf colour graph | games/bastion3d/src/trees.ts:73 | visual seam at 80 m in snow (unverified) + rule | open |
+| A6 | P2 | far pine LOD material (`leanFoliageMat`) drops snow frost and duplicates the leaf colour graph | games/bastion3d/src/trees.ts:73 | visual seam at 80 m in snow (unverified) + rule | open (grew: fogLight duplicated by W-142, round 4) |
 | A7 | P2 | army step alloc 12.1–13.3 KB > 12 KB on Node 22: `Math.hypot` in `solMoved` + `uGuard` cold branches; patch in patches/A7-army-step-alloc.patch | games/bastion3d/src/soldier-grid.ts:47, unit-orders.ts:51 | −3.3 to −3.5 KB/step (measured) | open |
+| A8 | P2 | vision LOS writes ray doubles into module `let`s: 3.1–3.3 KB/step; patch in patches/A8-vision-ray-scratch.patch | games/bastion3d/src/vision.ts:90 | siege −3.1 KB, army −4.0 KB/step (measured) | open |
+| A9 | P3 | `walkerStep` `Math.hypot` per soldier per frame | games/bastion3d/src/footsteps.ts:41 | ≈ 90–135 KB/s (estimate) | open |
 
 ## Replies
 The Mac writes `replies/<YYYYMMDD>.by-mac.md`, one line per item: `A<n> → W-xxx` / `A<n> wontfix: <why>` /

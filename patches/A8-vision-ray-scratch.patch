@@ -1,0 +1,73 @@
+diff --git a/games/bastion3d/src/vision.ts b/games/bastion3d/src/vision.ts
+index 1d9dac3..c045cef 100644
+--- a/games/bastion3d/src/vision.ts
++++ b/games/bastion3d/src/vision.ts
+@@ -46,8 +46,8 @@ const see = (c: number): void => {
+ const RAY_STEP = 0.5;
+ const NEAR = 1.5;
+ const { tree: TREE, building: BUILDING, cliff: CLIFF } = CELL;
+-let sx = 0;
+-let sz = 0;
++/** ray source x, z and vector dx, dz (a Float64Array: a double written to a module `let` is boxed on each write) */
++const RAY = new Float64Array(4);
+ let sLevel = 0;
+ const NO_OWN = -2;
+ /** building id whose footprint never blocks its own sight, NO_OWN for a soldier */
+@@ -56,9 +56,6 @@ let sOwn = NO_OWN;
+ let sShot = false;
+ /** the shot's source stands high above its target: trees don't block it */
+ let sHigh = false;
+-/** ray vector from (sx, sz) */
+-let rdx = 0;
+-let rdz = 0;
+ 
+ /** Whether the grid cell c blocks the current ray. */
+ function blocks(c: number): boolean {
+@@ -71,6 +68,10 @@ function blocks(c: number): boolean {
+ /** Nothing between (sx, sz) and the point (sx, sz) + (rdx, rdz) blocks the ray. No arguments, so no double crosses
+  *  the call (docs/rules/performance.md). */
+ function march(): boolean {
++  const sx = RAY[0];
++  const sz = RAY[1];
++  const rdx = RAY[2];
++  const rdz = RAY[3];
+   const d = Math.sqrt(rdx * rdx + rdz * rdz);
+   const goal = Math.floor(sz + rdz + HALF) * N + Math.floor(sx + rdx + HALF);
+   const n = Math.ceil(d / RAY_STEP);
+@@ -87,8 +88,8 @@ function march(): boolean {
+ 
+ /** Nothing between the current source and the centre of vision cell vc blocks the view. */
+ function clearTo(vc: number): boolean {
+-  rdx = ((vc % VN) + 0.5) * CELL_M - HALF - sx;
+-  rdz = (((vc / VN) | 0) + 0.5) * CELL_M - HALF - sz;
++  RAY[2] = ((vc % VN) + 0.5) * CELL_M - HALF - RAY[0];
++  RAY[3] = (((vc / VN) | 0) + 0.5) * CELL_M - HALF - RAY[1];
+   return march();
+ }
+ 
+@@ -96,10 +97,10 @@ function clearTo(vc: number): boolean {
+  *  or (unless it stands high above the target, highGroundMul) tree between. `own`: id of the shooter's building. */
+ export function clearLine(x0: number, z0: number, x1: number, z1: number, own = NO_OWN): boolean {
+   const g = Math.floor(z0 + HALF) * N + Math.floor(x0 + HALF);
+-  sx = x0;
+-  sz = z0;
+-  rdx = x1 - x0;
+-  rdz = z1 - z0;
++  RAY[0] = x0;
++  RAY[1] = z0;
++  RAY[2] = x1 - x0;
++  RAY[3] = z1 - z0;
+   sOwn = own;
+   sLevel = g >= 0 && g < N * N ? gLevel[g] : 0;
+   sShot = true;
+@@ -127,8 +128,8 @@ function stamp(x: number, z: number, r: number, own: number): void {
+   const ix = Math.floor((x + HALF) / CELL_M);
+   const iz = Math.floor((z + HALF) / CELL_M);
+   const g = Math.floor(z + HALF) * N + Math.floor(x + HALF);
+-  sx = x;
+-  sz = z;
++  RAY[0] = x;
++  RAY[1] = z;
+   sOwn = own;
+   sLevel = g >= 0 && g < N * N ? gLevel[g] : 0;
+   sShot = false;
