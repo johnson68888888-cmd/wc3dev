@@ -168,21 +168,21 @@ export const LIGHT_POOL = {
 export const DAMAGE_FX = { smoke: 0.6, douse: 0.45 } as const satisfies Record<string, number>;
 /** Building view feel; rates are per second. */
 export const BUILDING_FX = {
-  /** a site: the model shows below a cut rising to top × height with progress, a green shell (rgb; brightness base
-   *  + rim × fresnel + scan × scan lines of freq per m moving speed m/s; alpha × brightness) above it, and an
-   *  additive edge slab (edgeW × width, edgeH m) at the cut; dust rises meanwhile */
+  /** a site: the model shows below a cut rising to top × height with progress, a faint neutral outline (rgb;
+   *  brightness rim × fresnel + scan × scan lines of freq per m moving speed m/s; alpha × brightness) above it, and
+   *  wooden scaffolding: corner posts (pole m thick) on a square of span × width reaching above m over the cut, with
+   *  beams ringing the cut; dust rises meanwhile */
   site: {
     top: 1.3,
-    rgb: [0.35, 1.4, 0.5],
-    base: 0.35,
-    rim: 0.9,
-    scan: 0.35,
+    rgb: [0.8, 0.78, 0.7],
+    rim: 0.55,
+    scan: 0.12,
     scanFreq: 7,
     scanSpeed: 1.5,
-    alpha: 0.55,
-    edge: 0.1,
-    edgeW: 1.04,
-    edgeH: 0.04,
+    alpha: 0.3,
+    span: 1.08,
+    pole: 0.12,
+    above: 0.5,
   },
   siteDust: { rate: 6, spd: 0.6, size: 0.6 },
   /** repair sparks within ± area / 2 of the width, between yMin and yMin + yRange × height; walls at wallY m */
