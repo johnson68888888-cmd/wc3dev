@@ -1,16 +1,23 @@
 // Lightning strikes (lightning-strike.ts): only in rain, a seeded tree is lit with rain's burn time.
+import { hypot } from '@wc3dev/core';
 import { beforeEach, expect, test } from 'vitest';
 import { type Building, placeBuilding } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { FIRE } from './data/fire.ts';
 import { LIGHTNING } from './data/lightning.ts';
+import { DEFAULT_MAP } from './data/map.ts';
+import { NOISE_CARRY } from './data/noise-carry.ts';
 import { WEATHER_SIM } from './data/weather-sim.ts';
+import { ZOMBIE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
+import { newGame } from './game.ts';
 import { G } from './game-state.ts';
 import { CELL, cellX, cellZ, gBlock, gFire, gHeight, N, NN } from './grid.ts';
 import { cornerHeights } from './heights.ts';
 import { lightningStep } from './lightning-strike.ts';
+import { noiseWake } from './noise.ts';
 import { findSpot, freshGame, runSim } from './test-fixtures.ts';
+import { Z, ZSTATE, zIndex, zRemove } from './zombies.ts';
 
 type Weather = keyof typeof WEATHER_SIM;
 const SPAN = LIGHTNING.period * 80;
@@ -152,4 +159,68 @@ test('a tree strike picks the highest of the sampled trees: nearly all bolts lan
   }
   expect(high).toBeGreaterThan(20);
   expect(low).toBe(0);
+});
+
+const THUNDER = ZOMBIE.noiseR * LIGHTNING.loud * NOISE_CARRY.rain;
+
+/** Rain game (a fresh map: earlier tests fill the grid with trees) with only camp 1's sleeping guards and no trees. */
+function sleepyCamp(): void {
+  newGame(1, 1, { ...DEFAULT_MAP, weather: 'rain' });
+  G.nextWave = 1e9;
+  for (let i = Z.n - 1; i >= 0; i--) if (Z.camp[i] !== 1) zRemove(i);
+  for (let c = 0; c < NN; c++) if (gBlock[c] === CELL.tree) gBlock[c] = CELL.free;
+  zIndex();
+}
+
+/** Steps lightning period by period until a bolt lands; returns its spot and whether it alarmed the camp. */
+function bolt(): { x: number; z: number; woke: boolean } {
+  for (let k = 1; k <= 400; k++) {
+    EV.clear();
+    G.time = k * LIGHTNING.period;
+    for (let i = 0; i < Z.n; i++) Z.wakeT[i] = 0;
+    lightningStep(0.05);
+    noiseWake();
+    let at: { x: number; z: number; woke: boolean } | null = null;
+    for (let i = 0; i < EV.n; i++) if (EV.kind[i] === E.lightning) at = { x: EV.x[i], z: EV.z[i], woke: false };
+    if (!at) continue;
+    for (let i = 0; i < EV.n; i++) if (EV.kind[i] === E.noiseWake) at.woke = true;
+    return at;
+  }
+  throw new Error('no bolt');
+}
+
+test('a bolt on a rod wakes a camp within thunder range and not one beyond it', () => {
+  for (const [dist, woke] of [
+    [THUNDER * 0.5, true],
+    [THUNDER + 10, false],
+  ] as const) {
+    sleepyCamp();
+    let west = 0;
+    for (let i = 1; i < Z.n; i++) if (Z.x[i] < Z.x[west]) west = i;
+    const b = placeBuilding('tower', Z.x[west] - dist, Z.z[west], true);
+    expect(hypot(b.x - Z.x[west], b.z - Z.z[west])).toBeGreaterThan(dist - 1);
+    const s = bolt();
+    expect([s.x, s.z]).toEqual([b.x, b.z]);
+    expect(s.woke).toBe(woke);
+    expect(Z.state.slice(0, Z.n).every((v) => v === ZSTATE.dormant)).toBe(true);
+  }
+});
+
+test('a bolt on a tree wakes exactly the camps within thunder range', () => {
+  sleepyCamp();
+  for (let c = 0; c < NN; c++) if (gBlock[c] === CELL.free) gBlock[c] = CELL.tree;
+  let near = 0;
+  let far = 0;
+  for (let k = 0; k < 60; k++) {
+    gFire.fill(0);
+    const s = bolt();
+    let d = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < Z.n; i++) d = Math.min(d, hypot(Z.x[i] - s.x, Z.z[i] - s.z));
+    if (Math.abs(d - THUNDER) < 0.5) continue;
+    expect(s.woke).toBe(d < THUNDER);
+    if (s.woke) near++;
+    else far++;
+  }
+  expect(near).toBeGreaterThan(0);
+  expect(far).toBeGreaterThan(0);
 });
