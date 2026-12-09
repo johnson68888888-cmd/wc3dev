@@ -8,7 +8,8 @@ audited main@a0258d6f356ee1041c0bf2d6f499d1fb10f5d53e
 audited main@ce67973ee5745fb182f76d300fafeadbfbf03130
 audited main@fcd30d68c77f6f159f78e0df935240b996f8b70d
 audited main@3fd083e5228a40b280047fd0e10ff5f7842e7ece
-Round 6 done (11 merges to 3fd083e522, 4091 lines; dev fixed A2–A4, A6, A7, A9–A11). Next round: new merges, then rotation zone Z3.
+audited main@6e15b663535749e7dfaf744c7cda7b1a45624203
+Round 7 done (6 merges to 6e15b66353, 4667 lines). Next round: isolate the army shooting alloc (round 7 note), new merges, then rotation zone Z3.
 
 ## Rotation
 | Zone | Last audited | Mode | Date |
@@ -25,16 +26,16 @@ Round 6 done (11 merges to 3fd083e522, 4091 lines; dev fixed A2–A4, A6, A7, A9
 | Z10 | - | - | - |
 
 ## Pending diff zones
-- main@174c7fc4f6..main@3fd083e522: `hud/`, `data/`, `style/`, `scripts/` diffs not read line by line (rounds 3–6).
+- main@174c7fc4f6..main@6e15b66353: `hud/`, `data/`, `style/`, `scripts/` diffs not read line by line (rounds 3–7).
 
 ## Baselines
 | Metric | Value | Commit | Source |
 |---|---|---|---|
-| siege step (3000 zombies) | 0.89 ms median (budget 4.92 ms, scale 1.23) | main@3fd083e522 | `npm run bench`, cloud |
-| flow rebuild | 1.77 ms median | main@3fd083e522 | `npm run bench`, cloud |
-| army step alloc (60 soldiers + geared hero, fixture since W-070) | 5.8 KB median of 5.8 / 5.8 / 5.8 (Node 22) | main@3fd083e522 |
-| siege step alloc | 1.7 KB median of 1.7 / 1.7 / 1.7 (Node 22) | main@3fd083e522 |
-| army step time | 1.67 ms median (budget 4.94 ms, scale 1.23) | main@3fd083e522 | `alloc:sim … army siegeStep` ×3 |
+| siege step (3000 zombies) | 0.89 ms median (budget 4.95 ms, scale 1.24) | main@6e15b66353 | `npm run bench`, cloud |
+| flow rebuild | 2.66 ms median | main@6e15b66353 | `npm run bench`, cloud |
+| army step alloc (60 soldiers + geared hero, fixture since W-070) | 11.4 KB median of 11.4 / 11.4 / 11.7 (Node 22; first baseline with shooting, see round 7) | main@6e15b66353 |
+| siege step alloc | 1.4 KB median of 1.4 / 1.4 / 1.4 (Node 22) | main@6e15b66353 |
+| army step time | 2.49 ms median (budget 8.20 ms, scale 2.05) | main@6e15b66353 | `alloc:sim … army siegeStep` ×3 |
 | draw calls: fresh camp / +10 house sites / +10 tower sites | 94 / 103 / 107 | main@6c07636870 | temp spec, `BUDGET_LOG=1`, 640 × 400 |
 | per-step alloc budget | 12 KB | docs/AUDIT.md §3 | - |
 | per-frame alloc (400 zombies + 30 soldiers + 40 buildings) | ≈ 390 KB (software GL, upper bound) | docs/AUDIT.md §4 | A1 |
@@ -53,8 +54,9 @@ Round 6 done (11 merges to 3fd083e522, 4091 lines; dev fixed A2–A4, A6, A7, A9
 | A9 | P3 | `walkerStep` `Math.hypot` per soldier per frame | games/bastion3d/src/footsteps.ts:41 | ≈ 90–135 KB/s (estimate) | done @ 7223e9f84c |
 | A10 | P2 | `walkIntoFire` calls `crossed(G.time, dt, TICK)` per zombie per step: 7.3 KB/step; patch in patches/A10-burn-walk-tick.patch | games/bastion3d/src/zombie-burn.ts:108 | siege −7.1 KB/step (measured) | done @ 7223e9f84c |
 | A11 | P3 | for…of SOL / BLD in per-tick sim systems (`fireFightStep`, `popUsed`, +5 same pattern); patch in patches/A11-sol-indexed-loops.patch | games/bastion3d/src/fire-fight.ts:41, units.ts:157 | ≈ 0.95 KB/step army (measured) | done @ 7223e9f84c |
-| A12 | P2 | garrisoned soldiers scan all zombies per slot per frame to aim; use zGather (3.38 → 0.85 ms / 40 slots measured) | games/bastion3d/src/garrison-view.ts:52 | −2.5 ms per frame at 40 slots, 2498 zombies (cloud) | open |
-| A13 | P3 | garrison-view animation numbers are code literals, not a data table | games/bastion3d/src/garrison-view.ts:100 | rule | open |
+| A12 | P2 | garrisoned soldiers scan all zombies per slot per frame to aim; use zGather (3.38 → 0.85 ms / 40 slots measured) | games/bastion3d/src/garrison-view.ts:59 (`pickTarget` since cc94ad3bf2) | −2.5 ms per frame at 40 slots, 2498 zombies (cloud) | open |
+| A13 | P3 | garrison-view animation numbers are code literals, not a data table | games/bastion3d/src/garrison-view.ts:26 | rule | open (grew in cc94ad3bf2) |
+| A14 | P3 | loot nameplates `for (const [id, l] of active)` per frame (Map entry arrays); use `active.forEach` | games/bastion3d/src/loot-labels.ts:116 | ≈ 58 KB/s at 30 labels (estimate) | open |
 
 ## Decided
 - 2026-12-09: no Node install in the cloud; CI (Node latest) is the reference for bench pass/fail, Node 22 numbers here are noted as such in reports.
