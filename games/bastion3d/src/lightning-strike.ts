@@ -10,6 +10,7 @@ import { burnTicks, lightTree } from './fire-spread.ts';
 import { DEV, G } from './game-state.ts';
 import { CELL, cellX, cellZ, gBlock, gFire, N, NN } from './grid.ts';
 import { groundY } from './heights.ts';
+import { noiseAt } from './noise.ts';
 import { SR } from './sim-rng.ts';
 
 const isRod = (b: Building): boolean => LIGHTNING_RODS.some((k) => BDEF[k] === b.def);
@@ -55,6 +56,7 @@ function strikeRod(b: Building): void {
     EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);
   }
   EV.emit(E.lightning, b.x, 0, b.z);
+  noiseAt(b.x, b.z, LIGHTNING.loud);
   lightRing(b);
 }
 
@@ -73,6 +75,7 @@ function strikeTree(): void {
   }
   if (best < 0) return;
   EV.emit(E.lightning, cellX(best), 0, cellZ(best));
+  noiseAt(cellX(best), cellZ(best), LIGHTNING.loud);
   lightTree(best, burnTicks());
 }
 
