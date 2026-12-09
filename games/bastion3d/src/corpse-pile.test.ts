@@ -7,6 +7,7 @@ import { ZOMBIE, ZTYPE } from './data/zombies.ts';
 import { computeFlow } from './flow.ts';
 import { newGame } from './game.ts';
 import { CELL, cellIdx, gBlock, gFire } from './grid.ts';
+import { SMK, smokeReset } from './smoke.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { Z, ZSTATE, zIndex, zSpawn } from './zombies.ts';
 
@@ -73,4 +74,36 @@ test('a corpse on a burning cell is removed next step, one on a cold cell stays 
   expect(ids).not.toContain(hotId);
   expect(ids).toContain(coldId);
   expect(ZOMBIE.corpseT).toBeGreaterThan(0.1);
+});
+
+test('a cremated corpse leaves a cloud and fuels the cell, an aged-out one makes no smoke', () => {
+  freshGame(true);
+  smokeReset();
+  const c = cellIdx(0.5, 0.5);
+  gBlock[c] = CELL.free;
+  gFire[c] = 10;
+  corpse(0.5, 0.5);
+  zIndex();
+  pileBegin(0.05);
+  expect(gFire[c]).toBe(10 + PILE.fuel);
+  expect(SMK.n).toBe(1);
+  expect(Math.hypot(SMK.x[0] - 0.5, SMK.z[0] - 0.5)).toBeLessThan(1);
+  gFire[c] = 250;
+  corpse(0.5, 0.5);
+  zIndex();
+  pileBegin(0.05);
+  expect(gFire[c]).toBe(255);
+
+  smokeReset();
+  const d = cellIdx(8.5, 8.5);
+  gBlock[d] = CELL.free;
+  gFire[d] = 0;
+  const old = corpse(8.5, 8.5);
+  Z.mt[old] = ZOMBIE.corpseT + 1;
+  zIndex();
+  const n = Z.n;
+  pileBegin(0.05);
+  expect(Z.n).toBe(n - 1);
+  expect(SMK.n).toBe(0);
+  expect(gFire[d]).toBe(0);
 });

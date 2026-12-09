@@ -51,6 +51,11 @@ function emit(x: number, z: number): void {
   SMK.ttl[i] = TTL;
 }
 
+/** A cloud at (x, z) from outside the burning-cell emitters (a cremated corpse). */
+export function smokeAt(x: number, z: number): void {
+  emit(x, z);
+}
+
 function emitFireCell(c: number): void {
   if (gFire[c] === 0 || SR.smoke() >= SMOKE_SIM.cell) return;
   const x = c % N;
