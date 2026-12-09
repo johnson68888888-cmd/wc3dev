@@ -128,6 +128,9 @@ export const E = {
   bloatBurst: 62,
   /** x, z = the sawmill, id = building id: its wood ran out (once per sawmill, game.ts sawDeplete) */
   sawDry: 63,
+  /** x, z = the tree's cell centre, id = cell index, v = seconds until it is full-grown (> 0: a sapling sprouted),
+   *  0 = full-grown, -1 = the sapling was lost: a felled tree regrows (tree-regrow.ts) */
+  treeRegrow: 64,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

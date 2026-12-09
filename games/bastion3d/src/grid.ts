@@ -121,9 +121,22 @@ export interface Tree {
 /** Forest layout of the map (map-gen.ts); the view instances meshes from it. */
 export const trees: Tree[] = [];
 
+/** A felled pine waiting to regrow (tree-regrow.ts): `stage` 0 stump, 1 sapling; due at game time `at`. */
+export interface Stump {
+  c: number;
+  at: number;
+  stage: 0 | 1;
+  burnt: boolean;
+  x: number;
+  z: number;
+  s: number;
+  rot: number;
+}
+
 /** Trees felled since the map was laid out: the grid no longer matches its spec until genMap runs again. `cells`:
- *  cells felled since the flow field last re-read them (flow.ts drains it). */
-export const TREE_FELLS = { felled: 0, cells: [] as number[] };
+ *  cells felled since the flow field last re-read them (flow.ts drains it). `fresh`: stumps not yet scheduled;
+ *  `queue`: scheduled stumps and saplings, ordered by `at` (tree-regrow.ts). */
+export const TREE_FELLS = { felled: 0, cells: [] as number[], fresh: [] as Stump[], queue: [] as Stump[] };
 
 /** Drops the trees standing on the felled cells, in place and keeping the order of the rest. */
 export function dropTrees(felled: ReadonlySet<number>): void {
@@ -134,9 +147,11 @@ export function dropTrees(felled: ReadonlySet<number>): void {
 
 /** Fells the tree standing on cell c at run time, falling toward angle `yaw` (dx = cos, dz = sin): the cell turns
  *  free, the layout and flow field refresh, and a treeFelled event (v = yaw) lets the view play the fall. No tree on
- *  the cell (already felled): nothing happens. */
-export function fellTree(c: number, yaw = 0): void {
+ *  the cell (already felled): nothing happens. A living pine leaves a stump that regrows; `burnt` slows that. */
+export function fellTree(c: number, yaw = 0, burnt = false): void {
   if (c < 0 || c >= NN || gBlock[c] !== CELL.tree) return;
+  const t = trees.find((o) => o.c === c);
+  if (t && !t.dead) TREE_FELLS.fresh.push({ c, at: 0, stage: 0, burnt, x: t.x, z: t.z, s: t.s, rot: t.rot });
   gBlock[c] = CELL.free;
   gFire[c] = 0;
   TREE_FELLS.felled++;
@@ -164,6 +179,8 @@ export function allocGrid(m: MapSpec): void {
   gFireWords = new Uint32Array(gFire.buffer, 0, NN >> 2);
   TREE_FELLS.felled = 0;
   TREE_FELLS.cells.length = 0;
+  TREE_FELLS.fresh.length = 0;
+  TREE_FELLS.queue.length = 0;
   terrData = new Uint8Array(NN);
   gLevel = new Uint8Array(NN);
   gWide = new Uint8Array(NN);

@@ -31,6 +31,7 @@ import { smokeStep } from './smoke.ts';
 import { smokeChokeStep } from './smoke-choke.ts';
 import { solIndex } from './soldier-grid.ts';
 import { crushStep } from './tree-crush.ts';
+import { regrowStep } from './tree-regrow.ts';
 import { uUpdate } from './unit-step.ts';
 import { popUsed, uKeepPrev } from './units.ts';
 import { visionStep } from './vision.ts';
@@ -70,6 +71,7 @@ export function simStep(dt: number): void {
   crushStep(dt);
   wetStep(dt);
   fireStep(dt);
+  regrowStep();
   heatHurtStep(dt);
   fireFightStep(dt);
   rubbleStep(BLD, dt);
