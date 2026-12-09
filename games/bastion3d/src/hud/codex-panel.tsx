@@ -10,9 +10,12 @@ export function CodexPanel(): JSX.Element {
   const seen = new Set(rec.codex);
   const all = CODEX_PAGES.reduce((n, p) => n + p.entries.length, 0);
   return (
-    <details class="codex">
+    <details class="fold codex">
       <summary>
-        图鉴 {CODEX_PAGES.reduce((n, p) => n + p.entries.filter((e) => seen.has(e.id)).length, 0)}/{all}
+        图鉴
+        <span class="n">
+          {CODEX_PAGES.reduce((n, p) => n + p.entries.filter((e) => seen.has(e.id)).length, 0)}/{all}
+        </span>
       </summary>
       {CODEX_PAGES.map((p) => (
         <div class="page" key={p.key} {...tipHandlers(tipOf(`集齐一页得 ${CODEX.reward} 传承碎片`))}>

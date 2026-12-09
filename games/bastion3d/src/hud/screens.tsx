@@ -70,36 +70,44 @@ export function Menu(): JSX.Element {
             <Difficulty />
             <TrialPanel />
             <VaultPanel />
-            <TreePanel />
-            <AchievementPanel />
-            <CodexPanel />
           </div>
           <MapPicker />
         </div>
-        <details class="help">
-          <summary>操作说明</summary>
-          <div class="keys keys-mouse">
-            {cameraHelp()}
-            <br />
-            {commandHelp()}
-          </div>
-          <div class="keys keys-touch">
-            单指拖动 平移 · 双指 缩放 / 旋转 · 点选单位或建筑 · 长按地面 让选中的士兵攻击移动
-            <br />
-            建造：点底栏按钮，拖动预览到位置后点「建造」；木栅栏 / 石墙 用单指画线
-          </div>
-        </details>
+        <div class="folds">
+          <TreePanel />
+          <AchievementPanel />
+          <CodexPanel />
+          <HelpPanel />
+        </div>
         <div class="menu-go">
           <button type="button" class="go" id="b-start" disabled={starting.value} onClick={start}>
             {startLabel('开始')}
           </button>
-          <button type="button" class="go" id="b-load" hidden={!canContinue.value} onClick={loadNewest}>
+          <button type="button" class="bev" id="b-load" hidden={!canContinue.value} onClick={loadNewest}>
             继续存档
           </button>
           <ReplayLoad />
         </div>
       </div>
     </dialog>
+  );
+}
+
+function HelpPanel(): JSX.Element {
+  return (
+    <details class="fold help">
+      <summary>操作说明</summary>
+      <div class="keys keys-mouse">
+        {cameraHelp()}
+        <br />
+        {commandHelp()}
+      </div>
+      <div class="keys keys-touch">
+        单指拖动 平移 · 双指 缩放 / 旋转 · 点选单位或建筑 · 长按地面 让选中的士兵攻击移动
+        <br />
+        建造：点底栏按钮，拖动预览到位置后点「建造」；木栅栏 / 石墙 用单指画线
+      </div>
+    </details>
   );
 }
 
