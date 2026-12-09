@@ -183,8 +183,10 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
         <div class="xp" {...tipHandlers(tipOf(`经验 ${G.hero.xp}`))}>
           <i style={{ width: `${((xp / need) * 100).toFixed(0)}%` }} />
         </div>
-        <SkillRow />
-        <StatusRow list={soldierStatus(s)} />
+        <div class="icon-row">
+          <SkillRow />
+          <StatusRow list={soldierStatus(s)} />
+        </div>
         <StatRows
           rows={[
             ...soldierRows(s.def, s.kills, s.order.kind, critChance(s.def)),

@@ -38,12 +38,15 @@ function HpBar({ f, colored }: { f: number; colored: boolean }): JSX.Element {
   );
 }
 
+/** Values longer than this take a whole line of the stat grid. */
+const WIDE_STAT = 16;
+
 /** Label / value rows (attack, range, speed, ...). */
 export function StatRows({ rows }: { rows: readonly (readonly [string, string | number])[] }): JSX.Element {
   return (
     <dl class="stats">
       {rows.map(([k, v]) => (
-        <div key={k}>
+        <div key={k} class={String(v).length > WIDE_STAT ? 'wide' : undefined}>
           <dt>{k}</dt>
           <dd>{v}</dd>
         </div>

@@ -65,7 +65,7 @@
 | 存档 | `save.ts` | — | `hud/screens.tsx` | IndexedDB 存档位，切后台自动存；改存档结构要升 `SAVE_VERSION` |
 | 设置 | `prefs.ts` `keymap.ts`（只影响表现，不进存档） | `data/settings.ts` `data/bindings.ts` | `hud/settings.tsx` `hud/settings-keys.tsx` | 画质、界面缩放、镜头速度、血条、光柱过滤、镜头震动、飘字、四路音量、改键、鼠标锁定、切走自动暂停 |
 | 音乐 / 音效 | — | — | `music-view.ts` `sound.ts`，合成器在 `packages/sfx` | 白天舒缓、夜晚低沉、尸王战斗乐；鸟鸣 / 虫鸣环境声；全部实时合成 |
-| 界面 | — | — | `hud/*.tsx`，样式 `style/*.css`（调色板变量在 `style/base.css`） | Preact；锻铁风格顶栏 + 底部控制台（小地图 / 选中面板 / 4×3 指令卡） |
+| 界面 | — | — | `hud/*.tsx`，样式 `style/*.css`（调色板变量在 `style/base.css`） | Preact；锻铁风格顶栏 + 底部控制台（小地图 / 选中面板 / 4×4 指令卡） |
 
 ### 模型、骨骼、动画
 

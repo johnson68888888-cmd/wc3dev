@@ -243,7 +243,7 @@ export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
  *  `miniPx` must agree with the stylesheet (hud/layout.test.ts). */
 export const HUD = {
   refreshS: 0.15,
-  miniPx: 176,
+  miniPx: 200,
   toastMax: 3,
   msgLogMax: 50,
   toastTtlMs: { info: 3500, good: 3500, warn: 4500, bad: 6000 },

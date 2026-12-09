@@ -13,7 +13,7 @@ import { maxLevel, statLine } from '../upgrade.ts';
 import { cancelTrainAt, selectBuilding } from './actions.ts';
 import { buildingInfo } from './describe.ts';
 import { GroupBar } from './group-bar.tsx';
-import { buildHelp } from './hotkeys.ts';
+import { buildHelp, cameraHelpLines } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { HpLine, Portrait } from './parts.tsx';
 import { tick } from './state.ts';
@@ -115,6 +115,13 @@ function IdlePanel(): JSX.Element {
     <Portrait icon="cc">
       <h3 class="title">尸潮孤城</h3>
       <div class="sub">{how}</div>
+      {!input.pointer.touch && (
+        <ul class="keys">
+          {cameraHelpLines().map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      )}
     </Portrait>
   );
 }
