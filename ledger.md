@@ -50,6 +50,10 @@ Round 4 done (new merges W-110 … W-236, 8084 lines, pattern scan + benches). N
 | A8 | P2 | vision LOS writes ray doubles into module `let`s: 3.1–3.3 KB/step; patch in patches/A8-vision-ray-scratch.patch | games/bastion3d/src/vision.ts:90 | siege −3.1 KB, army −4.0 KB/step (measured) | open |
 | A9 | P3 | `walkerStep` `Math.hypot` per soldier per frame | games/bastion3d/src/footsteps.ts:41 | ≈ 90–135 KB/s (estimate) | open |
 
+## Decided
+- 2026-12-09: no Node install in the cloud; CI (Node latest) is the reference for bench pass/fail, Node 22 numbers here are noted as such in reports.
+- 2026-12-09: the "scratch doubles in a Float64Array, not module `let`s" rule stays a report suggestion (round 4 Decisions 2); the dev decides whether it enters docs/rules.
+
 ## Replies
 The Mac writes `replies/<YYYYMMDD>.by-mac.md`, one line per item: `A<n> → W-xxx` / `A<n> wontfix: <why>` /
 `A<n> question: <text>`.
