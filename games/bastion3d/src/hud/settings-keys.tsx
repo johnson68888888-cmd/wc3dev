@@ -4,10 +4,18 @@ import { captureKey, keyLabel } from '@wc3dev/input';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { input } from '../camera.ts';
-import { KEY_GROUPS, KEY_SLOTS, type KeySlot } from '../data/settings.ts';
+import { KEY_GROUPS, KEY_SLOTS, type KeyGroup, type KeySlot } from '../data/settings.ts';
 import { BINDINGS, rebindKey, resetKeys } from '../keymap.ts';
 import { slotId } from '../prefs.ts';
+import { Icon, type IconName } from './icons/icon.tsx';
 import { refresh, tick } from './state.ts';
+
+const GROUP_ICON: Record<KeyGroup, IconName> = {
+  unit: 'atk:normal',
+  hero: 'hero',
+  build: 'build',
+  sys: 'stat:sight',
+};
 
 /** The slot waiting for a key press, and the last result line. */
 const waiting = signal<KeySlot | null>(null);
@@ -53,7 +61,10 @@ export function KeyList(): JSX.Element {
       <div class="keys">
         {KEY_GROUPS.map((g) => (
           <section key={g.key} class="set-card key-card" data-group={g.key}>
-            <h4>{g.name}</h4>
+            <h4>
+              <Icon name={GROUP_ICON[g.key]} />
+              <span>{g.name}</span>
+            </h4>
             <div class="key-grid">
               {KEY_SLOTS.filter((s) => s.group === g.key).map((s) => (
                 <label key={slotId(s)}>

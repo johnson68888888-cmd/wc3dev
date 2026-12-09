@@ -101,6 +101,9 @@ function SettingsPage(): JSX.Element {
         <SettingsPane />
       </div>
       <div class="sheet-foot">
+        <span class="foot-hint">
+          <kbd>Esc</kbd> 返回菜单
+        </span>
         <button type="button" class="bev" data-act="back" onClick={() => escGameMenu()}>
           返回
         </button>
@@ -120,6 +123,9 @@ function SlotsPage(): JSX.Element {
         <SaveSlotList onLoad={loaded} />
       </div>
       <div class="sheet-foot">
+        <span class="foot-hint">
+          <kbd>Esc</kbd> 返回菜单
+        </span>
         <button type="button" class="bev" data-act="back" onClick={() => escGameMenu()}>
           返回
         </button>

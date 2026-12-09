@@ -1,42 +1,53 @@
-// Unified settings pane (inside the game menu): six tabs — 画面, 界面, 声音, 按键, 操作, 机制 — in structured cards.
+// Unified settings pane (inside the fixed-size game menu): six icon-headed tabs with WC3 toggle switches & cards.
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { toggleFullscreen } from '../capture.ts';
 import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
-import { CAM_SPEEDS, GFX, HP_BARS, UI_SCALES, VOLUME_STEP, VOLUMES, WEATHER_DENSITY } from '../data/settings.ts';
+import { CAM_SPEEDS, GFX, HP_BARS, UI_SCALES, VOLUMES, WEATHER_DENSITY } from '../data/settings.ts';
 import { hintsReset } from '../hints.ts';
 import { pal } from '../palette.ts';
 import { PREFS, type Prefs, setPref } from '../prefs.ts';
 import { setGfx } from '../render.ts';
 import { Snd } from '../sound.ts';
-import { toggleSound } from './actions.ts';
+import { Icon, type IconName } from './icons/icon.tsx';
 import { BackupButtons } from './settings-backup.tsx';
 import { HelpTab, RulesTab } from './settings-info.tsx';
 import { KeyList, stopKeyWait } from './settings-keys.tsx';
+import { SoundTab } from './settings-sound.tsx';
 import { pressed, refresh, tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
-const TABS = [
-  ['gfx', '画面'],
-  ['ui', '界面'],
-  ['sound', '声音'],
-  ['keys', '按键'],
-  ['help', '操作'],
-  ['rules', '机制'],
-] as const;
-type Tab = (typeof TABS)[number][0];
+const TABS: readonly [Tab, string, IconName][] = [
+  ['gfx', '画面', 'brazier'],
+  ['ui', '界面', 'lookout'],
+  ['sound', '声音', 'callWave'],
+  ['keys', '按键', 'attack'],
+  ['help', '操作', 'allsol'],
+  ['rules', '机制', 'hold'],
+];
+type Tab = 'gfx' | 'ui' | 'sound' | 'keys' | 'help' | 'rules';
 const tab = signal<Tab>('gfx');
 
-const GFX_SWITCHES: readonly [keyof Prefs, string, string][] = [
-  ['shake', '镜头震动', '重击、建筑倒塌与终极技能时触发画面震动'],
-  ['dmgText', '普通伤害数字', '白字伤害与闪避飘字'],
-  ['critText', '暴击伤害数字', '大红字暴击飘字'],
+interface SwitchItem {
+  key: keyof Prefs;
+  label: string;
+  sub: string;
+}
+const GFX_SWITCHES: readonly SwitchItem[] = [
+  { key: 'shake', label: '镜头震动', sub: '重击、建筑倒塌与大招时触发' },
+  { key: 'dmgText', label: '普通伤害数字', sub: '战场显示白字伤害与闪避飘字' },
+  { key: 'critText', label: '暴击伤害数字', sub: '高亮放大显示红色暴击数字' },
 ];
-const UI_SWITCHES: readonly [keyof Prefs, string, string][] = [
-  ['lockMouse', '鼠标锁定在窗口内', '点战场锁定光标，Esc 解锁；适合全屏边缘滚屏'],
-  ['pauseOnBlur', '切走窗口自动暂停', '切回页面后按暂停键继续'],
-  ['hints', '新手事件提示', '首次遇到新情况时在右下角弹出说明'],
+const UI_SWITCHES: readonly SwitchItem[] = [
+  { key: 'lockMouse', label: '鼠标锁定在窗口内', sub: '点战场锁光标，适合全屏滚屏（Esc 解锁）' },
+  { key: 'pauseOnBlur', label: '切走窗口自动暂停', sub: '离开页面时自动冻结战局进度' },
+  { key: 'hints', label: '新手事件提示', sub: '首次触发新机制时在右下角简短提示' },
+];
+const BACKUP_TAGS: readonly [IconName, string][] = [
+  ['stat:sight', '偏好设置'],
+  ['stat:crit', '最佳战绩'],
+  ['stat:stone', '传承与图鉴'],
 ];
 const LOOT = QUALITY.map((q, i) => ({
   key: i,
@@ -74,21 +85,25 @@ function Pick<T extends string | number>(p: {
   );
 }
 
-function SwitchList({ rows }: { rows: readonly [keyof Prefs, string, string][] }): JSX.Element {
+function SwitchList({ rows }: { rows: readonly SwitchItem[] }): JSX.Element {
   return (
     <div class="switch-list">
-      {rows.map(([k, label, tip]) => (
-        <label key={k} {...tipHandlers(tipOf(label, undefined, () => [tip]))}>
+      {rows.map((r) => (
+        <label key={r.key} class="toggle-row">
+          <span class="toggle-copy">
+            <b>{r.label}</b>
+            <small>{r.sub}</small>
+          </span>
           <input
             type="checkbox"
-            data-pref={k}
-            checked={PREFS[k] as boolean}
+            class="toggle"
+            data-pref={r.key}
+            checked={PREFS[r.key] as boolean}
             onChange={(e) => {
-              setPref(k, e.currentTarget.checked);
+              setPref(r.key, e.currentTarget.checked);
               refresh();
             }}
           />
-          <span>{label}</span>
         </label>
       ))}
     </div>
@@ -116,24 +131,27 @@ function applyImported(): void {
   refresh();
 }
 
-function setGfxPref(v: Prefs['gfx']): void {
+const setGfxPref = (v: Prefs['gfx']): void => {
   setPref('gfx', v);
   setGfx(v);
-}
-function setPalettePref(v: Prefs['palette']): void {
+};
+const setPalettePref = (v: Prefs['palette']): void => {
   setPref('palette', v);
   applyPalette();
-}
-function setScalePref(v: Prefs['uiScale']): void {
+};
+const setScalePref = (v: Prefs['uiScale']): void => {
   setPref('uiScale', v);
   applyUiScale();
-}
+};
 
 function GfxTab(): JSX.Element {
   return (
     <div class="set-cols">
       <section class="set-card">
-        <h4>渲染与显示</h4>
+        <h4>
+          <Icon name="stat:flame" />
+          <span>渲染与显示</span>
+        </h4>
         <Pick
           name="gfx"
           label="画质"
@@ -166,9 +184,13 @@ function GfxTab(): JSX.Element {
           now={PREFS.lootMin}
           set={(v) => setPref('lootMin', v)}
         />
+        <p class="note">悬停选项可查看说明，所有画面调整实时生效。</p>
       </section>
       <section class="set-card">
-        <h4>画面特效与窗口</h4>
+        <h4>
+          <Icon name="stat:crit" />
+          <span>画面特效与窗口</span>
+        </h4>
         <SwitchList rows={GFX_SWITCHES} />
         <div class="action-row">
           <button type="button" class="bev" data-act="fullscreen" onClick={() => void toggleFullscreen()}>
@@ -184,7 +206,10 @@ function UiTab(): JSX.Element {
   return (
     <div class="set-cols">
       <section class="set-card">
-        <h4>操控与缩放</h4>
+        <h4>
+          <Icon name="stat:sight" />
+          <span>操控与缩放</span>
+        </h4>
         <Pick name="uiScale" label="界面缩放" rows={UI_SCALES} now={PREFS.uiScale} set={setScalePref} />
         <Pick
           name="camSpeed"
@@ -197,65 +222,34 @@ function UiTab(): JSX.Element {
         <SwitchList rows={UI_SWITCHES} />
       </section>
       <section class="set-card">
-        <h4>提示与数据备份</h4>
-        <p class="note">备份包含全部设置、最佳成绩与传承存档（碎片、仓库、天赋、图鉴、成就），导入会覆盖当前数据。</p>
+        <h4>
+          <Icon name="stat:mats" />
+          <span>提示与数据备份</span>
+        </h4>
+        <div class="backup-tags">
+          {BACKUP_TAGS.map(([icon, name]) => (
+            <span key={name} class="btag">
+              <Icon name={icon} />
+              <span>{name}</span>
+            </span>
+          ))}
+        </div>
+        <p class="note">导出为单个 JSON 文件；导入会覆盖当前全部本机数据与传承进度。</p>
         <div class="action-row">
-          <button
-            type="button"
-            class="bev"
-            data-act="reset-hints"
-            {...tipHandlers(tipOf('重置提示', undefined, () => ['重新启用所有首次遇到新情况的新手提示']))}
-            onClick={hintsReset}
-          >
+          <BackupButtons onImported={applyImported} />
+        </div>
+        <div class="card-sep" />
+        <div class="hint-row">
+          <span class="toggle-copy">
+            <b>重置新手提示</b>
+            <small>重新启用首次触发事件时的引导提示</small>
+          </span>
+          <button type="button" class="bev" data-act="reset-hints" onClick={hintsReset}>
             重置提示
           </button>
-          <BackupButtons onImported={applyImported} />
         </div>
       </section>
     </div>
-  );
-}
-
-function SoundTab(): JSX.Element {
-  return (
-    <section class="set-card sound-card">
-      <div class="card-head">
-        <h4>音频与声道</h4>
-        <button
-          type="button"
-          class="bev"
-          aria-pressed={pressed(Snd.on)}
-          onClick={() => {
-            toggleSound();
-            refresh();
-          }}
-        >
-          总开关：{Snd.on ? '开' : '关'}
-        </button>
-      </div>
-      <div class="vol-grid">
-        {VOLUMES.map((v) => (
-          <label key={v.bus} class="vol" {...tipHandlers(tipOf(v.name, undefined, () => [v.tip]))}>
-            <span>{v.name}</span>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={VOLUME_STEP}
-              value={PREFS[v.pref]}
-              data-pref={v.pref}
-              onInput={(e) => {
-                const x = Number(e.currentTarget.value);
-                setPref(v.pref, x);
-                Snd.setVolume(v.bus, x);
-                refresh();
-              }}
-            />
-            <b class="num">{Math.round(PREFS[v.pref] * 100)}</b>
-          </label>
-        ))}
-      </div>
-    </section>
   );
 }
 
@@ -275,7 +269,7 @@ export function SettingsPane(): JSX.Element {
   return (
     <>
       <div class="tabs" role="tablist">
-        {TABS.map(([k, name]) => (
+        {TABS.map(([k, name, icon]) => (
           <button
             type="button"
             role="tab"
@@ -288,7 +282,8 @@ export function SettingsPane(): JSX.Element {
               tab.value = k;
             }}
           >
-            {name}
+            <Icon name={icon} />
+            <span>{name}</span>
           </button>
         ))}
       </div>

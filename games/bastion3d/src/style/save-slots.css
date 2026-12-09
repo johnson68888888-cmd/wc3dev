@@ -46,10 +46,26 @@
   & .sheet-foot {
     flex: none;
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
     gap: 10px;
     padding-top: 10px;
     border-top: 1px solid var(--trim-dim);
+    & .foot-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--bone-dim);
+      & kbd {
+        padding: 1px 6px;
+        border: 1px solid rgb(from var(--trim) r g b / 0.4);
+        border-radius: 3px;
+        background: rgb(0 0 0 / 0.45);
+        font: 11px var(--f-mono);
+        color: var(--trim);
+      }
+    }
     & button {
       min-width: 112px;
       padding: 8px 20px;
