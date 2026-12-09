@@ -6,14 +6,15 @@ import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { CELL, cellX, cellZ, fellTree, gBlock, gClaim, gCut, TREE_FELLS, trees } from './grid.ts';
 import { loadGame, saveGame } from './save.ts';
-import { SR } from './sim-rng.ts';
 import { simStep } from './sim.ts';
+import { SR } from './sim-rng.ts';
 import { stateHash } from './state-hash.ts';
 import { dummy, freshGame } from './test-fixtures.ts';
 import { regrowStep } from './tree-regrow.ts';
 import { Z } from './zombies.ts';
 
 const { queue } = TREE_FELLS;
+const STREAM_SEED = 12345;
 const LONGEST = REGROW.stump[1] + REGROW.grow[1];
 
 interface Seen {
@@ -74,7 +75,7 @@ test('the sapling stage stays open ground, the tree blocks again only when full-
 
 /** Delay the first stage gets for a pine felled now, with the regrow stream at the same state. */
 function stumpDelay(burnt: boolean): number {
-  SR.regrow.state = 12345;
+  SR.regrow.state = STREAM_SEED;
   fellTree(pine().c, 0, burnt);
   regrowStep();
   const e = queue[queue.length - 1];

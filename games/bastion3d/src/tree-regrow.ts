@@ -4,7 +4,20 @@ import type { Hasher } from '@wc3dev/core';
 import { REGROW } from './data/regrow.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { CELL, cellX, cellZ, FLOW, gBlock, gClaim, gCut, gFire, LAYOUT, type Stump, TREE_FELLS, trees } from './grid.ts';
+import {
+  CELL,
+  cellX,
+  cellZ,
+  FLOW,
+  gBlock,
+  gClaim,
+  gCut,
+  gFire,
+  LAYOUT,
+  type Stump,
+  TREE_FELLS,
+  trees,
+} from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL } from './units.ts';
 import { Z } from './zombies.ts';

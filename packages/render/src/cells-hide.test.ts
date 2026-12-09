@@ -26,7 +26,12 @@ it('showInstance puts a hidden instance back with a new matrix in every level', 
     { parts: [part], until: 30 },
     { parts: [part], until: Number.POSITIVE_INFINITY },
   ];
-  const c = new InstanceCells(levels, [1, 2].map((x) => new Matrix4().makeTranslation(x, 0, 0)), null, { size: 100 });
+  const c = new InstanceCells(
+    levels,
+    [1, 2].map((x) => new Matrix4().makeTranslation(x, 0, 0)),
+    null,
+    { size: 100 },
+  );
   hideInstance(c, 0);
   showInstance(c, 0, new Matrix4().makeScale(2, 2, 2).setPosition(7, 0, 0));
   for (const im of c.group.children as InstancedMesh[]) {

@@ -5,8 +5,8 @@ import * as THREE from 'three/webgpu';
 import { REGROW } from './data/regrow.ts';
 import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
-import { regrowing } from './tree-regrow.ts';
 import { standing, stumps } from './tree-fall.ts';
+import { regrowing } from './tree-regrow.ts';
 
 /** Redraw a sapling when it has grown this much (of full size): each redraw re-uploads its forest cells. */
 const STEP = 0.05;

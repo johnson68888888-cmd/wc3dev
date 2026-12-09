@@ -246,7 +246,9 @@
         "games/bastion3d/src/data/bloat.ts",
         "games/bastion3d/src/bloat.ts",
         "games/bastion3d/src/bloat-state.ts",
-        "games/bastion3d/src/data/ram.ts"
+        "games/bastion3d/src/data/ram.ts",
+        "games/bastion3d/src/data/regrow.ts",
+        "games/bastion3d/src/tree-regrow.ts"
       ],
       "file": "../../docs/rules/performance.md"
     },
@@ -428,7 +430,9 @@
         "games/bastion3d/src/data/bloat.ts",
         "games/bastion3d/src/bloat.ts",
         "games/bastion3d/src/bloat-state.ts",
-        "games/bastion3d/src/data/ram.ts"
+        "games/bastion3d/src/data/ram.ts",
+        "games/bastion3d/src/data/regrow.ts",
+        "games/bastion3d/src/tree-regrow.ts"
       ],
       "file": "../../docs/rules/architecture.md"
     },

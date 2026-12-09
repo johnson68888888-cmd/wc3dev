@@ -43,10 +43,10 @@ import { camera, detail, scene, stage } from './render.ts';
 import { rubbleViewReset } from './rubble-view.ts';
 import { splatAt } from './splat.ts';
 import { createFall, fallReset, fallStep, standing } from './tree-fall.ts';
-import { regrowing } from './tree-regrow.ts';
-import { regrowViewReset, regrowViewStep } from './tree-regrow-view.ts';
 import { fireViewReset } from './tree-fire-view.ts';
 import { deadTreeGeo, pineGeos } from './tree-geo.ts';
+import { regrowing } from './tree-regrow.ts';
+import { regrowViewReset, regrowViewStep } from './tree-regrow-view.ts';
 import { GU } from './uniforms.ts';
 import { windSway } from './wind.ts';
 

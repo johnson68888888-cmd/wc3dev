@@ -61,8 +61,8 @@ import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
 import { groanAt, twangAt } from './sound-at.ts';
 import { treeFelled } from './tree-fall.ts';
-import { treeRegrow } from './tree-regrow-view.ts';
 import { treeBurnt, treeIgnited } from './tree-fire-view.ts';
+import { treeRegrow } from './tree-regrow-view.ts';
 import { UNIT_KEYS } from './units.ts';
 
 // presentation-only state

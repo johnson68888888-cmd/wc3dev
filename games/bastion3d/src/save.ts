@@ -53,7 +53,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // (building garN / gar* columns, soldier enter); 33: zombie burn status (burn / burnFull columns, burn rng stream);
 // 34: sawmill tree stock (grid.cut); 35: fire cells (grid.fire), the fire rng stream; 36: smoke clouds; 37: building
 // heat; 38: pending tree falls (crush); 39: building rubble heaps (building rubble, cell rubble);
-// 40: wetness (g.wet); 41: soldier fatigue (tired / tiredAt); 42: projectile rock flag (P.rock); 43: snow depth G.snow; 44: tree regrow queue (regrow), the regrow rng stream
+// 40: wetness (g.wet); 41: soldier fatigue (tired / tiredAt); 42: projectile rock flag (P.rock); 43: snow depth G.snow;
+// 44: tree regrow queue (regrow), the regrow rng stream
 export const SAVE_VERSION = 44;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
@@ -82,6 +83,7 @@ export interface Save {
 /** Snapshot of the current game (between steps). */
 export function saveGame(): Save {
   // Z.save() / P.save() already return fresh column copies: attach them after the clone instead of copying twice.
+  const regrow = regrowSave(); // schedules fresh stumps (draws the regrow stream), so before rngStates()
   const rest = structuredClone({
     v: SAVE_VERSION,
     g: G,
@@ -96,7 +98,7 @@ export function saveGame(): Save {
     vis: visionSave(),
     smoke: smokeSave(),
     crush: crushSave(),
-    regrow: regrowSave(),
+    regrow,
   });
   return { ...rest, z: { ...Z.save(), nextId: Z_IDS.next }, projs: P.save() };
 }
