@@ -21,9 +21,9 @@ for (const [w, h] of [
     const box = await bubble.boundingBox();
     const bar = await page.locator('#console').boundingBox();
     const text = await bubble.locator('p').boundingBox();
-    expect(box && bar && text).toBeTruthy();
-    expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y);
-    expect(text!.y + text!.height).toBeLessThanOrEqual(bar!.y);
+    if (!(box && bar && text)) throw new Error('hint or console not laid out');
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+    expect(text.y + text.height).toBeLessThanOrEqual(bar.y);
     expect(errors).toEqual([]);
   });
 }
