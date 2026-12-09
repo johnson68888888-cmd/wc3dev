@@ -304,23 +304,20 @@ export const MINIMAP = {
   fogDark: '#030405',
   fogDim: 'rgba(0,0,0,0.5)',
 } as const;
-/** Gear on the ground (loot-view.ts): up to `max` shown; light pillar radius and pulse (per s, ± share of its
- *  brightness); the gem floats `gemY` m up, bobs ± `bob` m, turns `spin` rad/s and is `gem` m across; picked within
- *  `pickPx` of its gem on screen, the hovered gem is drawn `hoverScale` × bigger; Alt name labels float `labelY` m
- *  up. */
+/** Gear on the ground (loot-view.ts, loot-labels.ts): up to `max` shown; sky pillars, rune circles, relics, plates. */
 export const LOOT_VIEW = {
   max: 64,
-  beamR: 0.16,
-  pulse: 2.4,
-  pulseAmt: 0.25,
-  beamAlpha: 0.55,
-  gem: 0.32,
-  gemY: 0.45,
-  bob: 0.08,
-  spin: 1.6,
-  pickPx: 22,
-  hoverScale: 1.8,
-  labelY: 1.1,
+  beamR: 0.22,
+  pulse: 2.6,
+  pulseAmt: 0.22,
+  beamAlpha: 0.62,
+  gem: 0.4,
+  gemY: 0.58,
+  bob: 0.11,
+  spin: 1.8,
+  pickPx: 24,
+  hoverScale: 1.55,
+  labelY: 1.35,
 } as const;
 
 /** Replay playback: the bar's speeds, a keyframe (a whole-sim snapshot) every `keyEvery` steps so a seek re-simulates

@@ -1,45 +1,27 @@
-// Gear on the ground: a gem per item and a light pillar in its quality's colour and height (data/quality.ts); the
-// hovered item's gem is bigger and brighter. Bob and spin run in the gem's shader (per-instance phase), so the rows
-// are rewritten and uploaded only when the drops, the hover or the beam filter change.
+// Gear on the ground (ARPG / Legend-of-Mir style): instanced ground rune circles, flared swirling sky pillars with
+// blazing HDR cores, mythic relic crystals, starburst glints and periodic rising embers on Epic / Set / Legendary.
 import { setInstance, showInstances, uploadFirst } from '@wc3dev/render';
-import { cos, float, instancedBufferAttribute, positionLocal, sin, uv, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { QUALITY } from './data/quality.ts';
 import { SET_DROP } from './data/sets.ts';
 import { LOOT_VIEW as V } from './data/view.ts';
-import { G } from './game-state.ts';
+import { type Drop, G } from './game-state.ts';
 import { groundY } from './heights.ts';
+import {
+  lootBeamMat,
+  lootCoreMat,
+  lootFlareGeo,
+  lootFlareMat,
+  lootGemMat,
+  lootRelicGeo,
+  lootRingMat,
+  LOOT_STYLE as S,
+} from './loot-geo.ts';
 import { gradeColour, SET_GRADE } from './palette.ts';
+import { fxEmbers } from './particles.ts';
 import { lootBeamShown, PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { GU } from './uniforms.ts';
-
-/** Additive pillar: bright at the foot, fading upward, gently pulsing; tinted per instance. */
-function beamMat(): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  m.blending = THREE.AdditiveBlending;
-  // additive: face order does not matter, so one pass (one pipeline, one draw call)
-  m.forceSinglePass = true;
-  const pulse = float(1).add(sin(GU.uTime.mul(V.pulse)).mul(V.pulseAmt));
-  const up = uv().y.oneMinus();
-  const k = up.mul(up).mul(pulse).mul(V.beamAlpha);
-  m.colorNode = vec4(k, k, k, 1);
-  return m;
-}
-
-/** Gem: turns and bobs by GU.uTime, offset per item by its drop id (`aPhase`); the bob is in local space, so a
- *  hovered gem bobs `hoverScale` × higher. */
-function gemMat(phase: THREE.InstancedBufferAttribute): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial();
-  const ph = float(instancedBufferAttribute(phase, 'float') as unknown as number);
-  const a = GU.uTime.mul(V.spin).add(ph);
-  const c = cos(a);
-  const s = sin(a);
-  const p = positionLocal;
-  const bob = sin(GU.uTime.mul(2).add(ph)).mul(V.bob);
-  m.positionNode = vec3(p.x.mul(c).add(p.z.mul(s)), p.y.add(bob), p.z.mul(c).sub(p.x.mul(s)));
-  return m;
-}
 
 function colored(geo: THREE.BufferGeometry, mat: THREE.Material): THREE.InstancedMesh {
   const im = new THREE.InstancedMesh(geo, mat, V.max);
@@ -51,65 +33,127 @@ function colored(geo: THREE.BufferGeometry, mat: THREE.Material): THREE.Instance
   return im;
 }
 
+const attr2 = (): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(new Float32Array(V.max * 2), 2);
+const attr3 = (): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(new Float32Array(V.max * 3), 3);
+const TIER = [0, 0.3, 0.55, 0.85, 1] as const;
+
 /** The drop id under the mouse (loot-hover.ts), -1 when none. */
 export const LOOT_SHOW = { hover: -1 };
 
-const beamGeo = new THREE.CylinderGeometry(V.beamR, V.beamR, 1, 10, 1, true).translate(0, 0.5, 0);
-const beams = colored(beamGeo, beamMat());
-const phases = new THREE.InstancedBufferAttribute(new Float32Array(V.max), 1);
-const gems = colored(new THREE.OctahedronGeometry(V.gem / 2), gemMat(phases));
-/** What the rows were last written for: count, last id, hover, beam filter, palette, sums of x and z. */
-const SIG = { len: -1, last: 0, hover: 0, min: 0, x: 0, z: 0, palette: '' };
+const beamMeta = attr2();
+const coreMeta = attr2();
+const ringMeta = attr2();
+const gemMeta = attr3();
+const beamGeo = new THREE.CylinderGeometry(V.beamR * 0.72, V.beamR * 2.1, 1, 16, 1, true).translate(0, 0.5, 0);
+const coreGeo = new THREE.CylinderGeometry(V.beamR * 0.22, V.beamR * 0.52, 1, 10, 1, true).translate(0, 0.5, 0);
+const ringGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const beams = colored(beamGeo, lootBeamMat(beamMeta));
+const gems = colored(lootRelicGeo(V.gem), lootGemMat(gemMeta));
+const cores = colored(coreGeo, lootCoreMat(coreMeta));
+const rings = colored(ringGeo, lootRingMat(ringMeta));
+const flares = colored(lootFlareGeo(S.flare), lootFlareMat(gemMeta));
 
-/** Per frame: one gem per item on the ground, one pillar per item whose quality has one; rows rewritten only when the
- *  drop set (count, last id, positions: items fly to the hero), the hover or the beam filter changed. */
+const SIG = { len: -1, last: 0, hover: 0, min: 0, x: 0, z: 0, palette: '' };
+const counts = { ng: 0, nb: 0, nc: 0 };
+
+function writeDrop(d: Drop): void {
+  const q = QUALITY[d.gear.q];
+  const isSet = !!d.gear.set;
+  const c = isSet ? gradeColour(PREFS.palette, SET_GRADE, SET_DROP.beam) : gradeColour(PREFS.palette, d.gear.q, q.beam);
+  const tier = isSet ? 0.95 : (TIER[d.gear.q] ?? 0);
+  const y = groundY(d.x, d.z);
+  const isHov = d.id === LOOT_SHOW.hover;
+  const hov = isHov ? V.hoverScale : 1;
+  const ng = counts.ng++;
+  const gScale = (0.9 + tier * 0.45) * hov;
+  setInstance(gems, ng, d.x, y + V.gemY, d.z, 0, gScale);
+  setInstance(flares, ng, d.x, y + V.gemY, d.z, 0, (0.75 + tier * 0.85) * hov);
+  gemMeta.setXYZ(ng, d.id, tier, gScale);
+  const gain = 1 + hov * 0.25;
+  gems.instanceColor?.setXYZ(ng, c[0] * gain, c[1] * gain, c[2] * gain);
+  flares.instanceColor?.setXYZ(ng, c[0] * 1.3 + 0.35, c[1] * 1.3 + 0.35, c[2] * 1.3 + 0.35);
+  const rr = (isSet ? S.setRingR : (S.ringR[d.gear.q] ?? 1.1)) * (isHov ? 1.2 : 1);
+  setInstance(rings, ng, d.x, y + S.ringY, d.z, 0, rr, 1, rr);
+  ringMeta.setXY(ng, d.id, tier);
+  rings.instanceColor?.setXYZ(ng, c[0], c[1], c[2]);
+  const beamH = isSet ? S.setBeamH : q.beamH * S.beamHScale;
+  if (beamH <= 0 || !lootBeamShown(d.gear.q)) return;
+  const bw = 0.85 + tier * 0.65;
+  const nb = counts.nb++;
+  setInstance(beams, nb, d.x, y, d.z, 0, bw, beamH, bw);
+  beamMeta.setXY(nb, d.id, tier);
+  beams.instanceColor?.setXYZ(nb, c[0], c[1], c[2]);
+  if (d.gear.q < 2 && !isSet) return;
+  const nc = counts.nc++;
+  setInstance(cores, nc, d.x, y, d.z, 0, bw, beamH * 0.92, bw);
+  coreMeta.setXY(nc, d.id, tier);
+  cores.instanceColor?.setXYZ(nc, c[0] * 0.75 + 0.85, c[1] * 0.75 + 0.85, c[2] * 0.75 + 0.85);
+}
+
+function syncInstances(): void {
+  counts.ng = counts.nb = counts.nc = 0;
+  const drops = G.loot.drops;
+  for (let i = 0; i < drops.length && counts.ng < V.max; i++) writeDrop(drops[i] as Drop);
+  showInstances(gems, counts.ng);
+  showInstances(flares, counts.ng);
+  showInstances(rings, counts.ng);
+  uploadFirst(gemMeta, counts.ng);
+  uploadFirst(ringMeta, counts.ng);
+  showInstances(beams, counts.nb);
+  uploadFirst(beamMeta, counts.nb);
+  showInstances(cores, counts.nc);
+  uploadFirst(coreMeta, counts.nc);
+}
+
+let nextSpark = 0;
+let sparkIdx = 0;
+/** Emits rising embers inside Epic / Set / Legendary pillars so high-tier loot crackles on the ground. */
+function lootAmbientSparks(): void {
+  const t = GU.uTime.value;
+  if (t < nextSpark) return;
+  nextSpark = t + 0.18;
+  const drops = G.loot.drops;
+  const n = Math.min(drops.length, V.max);
+  for (let i = 0; i < n; i++) {
+    const d = drops[(sparkIdx + i) % n];
+    if (d && (d.gear.q >= 3 || d.gear.set)) {
+      sparkIdx = (sparkIdx + i + 1) % n;
+      fxEmbers(d.x, d.z, d.gear.q >= 4 ? 2 : 1, 0.55);
+      return;
+    }
+  }
+}
+
+/** Per frame: updates all instanced ground loot layers only when drops, hover, filter or palette changed. */
 export function lootView(): void {
+  lootAmbientSparks();
   const drops = G.loot.drops;
   const n = Math.min(drops.length, V.max);
   let sx = 0;
   let sz = 0;
   for (let i = 0; i < n; i++) {
-    sx += (drops[i] as { x: number }).x;
-    sz += (drops[i] as { z: number }).z;
+    sx += (drops[i] as Drop).x;
+    sz += (drops[i] as Drop).z;
   }
-  const last = n > 0 ? (drops[n - 1] as { id: number }).id : 0;
-  const hover = LOOT_SHOW.hover;
-  const min = PREFS.lootMin;
+  const last = n > 0 ? (drops[n - 1] as Drop).id : 0;
   if (
     SIG.len === drops.length &&
     SIG.last === last &&
-    SIG.hover === hover &&
-    SIG.min === min &&
+    SIG.hover === LOOT_SHOW.hover &&
+    SIG.min === PREFS.lootMin &&
     SIG.palette === PREFS.palette &&
     SIG.x === sx &&
     SIG.z === sz
   )
     return;
-  SIG.len = drops.length;
-  SIG.last = last;
-  SIG.hover = hover;
-  SIG.min = min;
-  SIG.palette = PREFS.palette;
-  SIG.x = sx;
-  SIG.z = sz;
-  let nb = 0;
-  let ng = 0;
-  for (const d of drops) {
-    if (ng >= V.max) break;
-    const q = QUALITY[d.gear.q];
-    const c = d.gear.set
-      ? gradeColour(PREFS.palette, SET_GRADE, SET_DROP.beam)
-      : gradeColour(PREFS.palette, d.gear.q, q.beam);
-    const y = groundY(d.x, d.z);
-    const k = d.id === LOOT_SHOW.hover ? V.hoverScale : 1;
-    setInstance(gems, ng, d.x, y + V.gemY, d.z, 0, k);
-    phases.setX(ng, d.id);
-    gems.instanceColor?.setXYZ(ng++, c[0] * k, c[1] * k, c[2] * k);
-    if (q.beamH <= 0 || !lootBeamShown(d.gear.q)) continue;
-    setInstance(beams, nb, d.x, y, d.z, 0, 1, q.beamH, 1);
-    beams.instanceColor?.setXYZ(nb++, c[0], c[1], c[2]);
-  }
-  showInstances(gems, ng);
-  uploadFirst(phases, ng);
-  showInstances(beams, nb);
+  Object.assign(SIG, {
+    len: drops.length,
+    last,
+    hover: LOOT_SHOW.hover,
+    min: PREFS.lootMin,
+    palette: PREFS.palette,
+    x: sx,
+    z: sz,
+  });
+  syncInstances();
 }

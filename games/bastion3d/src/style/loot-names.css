@@ -1,4 +1,4 @@
-/* Alt-held names over items on the ground (loot-labels.ts), in their quality colour; centred above the gem. */
+/* ARPG / Legend-of-Mir ground loot plates (loot-labels.ts): iconic equipment frames, tiered glows & mythic shimmer. */
 #loot-names {
   inset: 0;
   pointer-events: none;
@@ -8,26 +8,134 @@
   position: absolute;
   left: 0;
   top: 0;
-  translate: -50% -100%;
-  padding: 1px 6px;
-  font: 600 13px var(--f-body);
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px 2px 4px;
+  border: 1px solid rgb(from var(--bone-dim) r g b / 0.55);
+  border-radius: 4px;
+  background: linear-gradient(rgb(20 18 16 / 0.92), rgb(8 7 6 / 0.96));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 3px 10px rgb(0 0 0 / 0.78);
+  font: 600 12.5px / 1.25 var(--f-body);
   color: var(--bone);
-  background: rgb(0 0 0 / 0.55);
-  border-radius: 3px;
+  text-shadow: 0 1px 2px #000;
   white-space: nowrap;
+  overflow: hidden;
+  transition: transform 0.12s;
+  & .lp-ic {
+    display: grid;
+    place-items: center;
+    width: 19px;
+    height: 19px;
+    flex: none;
+  }
+  & .ic {
+    width: 100%;
+    height: 100%;
+  }
+  & .lp-crest {
+    font-size: 11px;
+    line-height: 1;
+  }
+  & .lp-tag {
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    background: rgb(0 0 0 / 0.5);
+    border: 1px solid currentColor;
+  }
   &.q1 {
     color: var(--q1);
+    border-color: rgb(from var(--q1) r g b / 0.65);
+    box-shadow:
+      0 0 8px rgb(from var(--q1) r g b / 0.25),
+      0 3px 10px rgb(0 0 0 / 0.8);
   }
   &.q2 {
     color: var(--q2);
+    border-color: rgb(from var(--q2) r g b / 0.75);
+    background: linear-gradient(rgb(14 22 36 / 0.93), rgb(7 10 18 / 0.96));
+    box-shadow:
+      0 0 12px rgb(from var(--q2) r g b / 0.35),
+      0 3px 10px rgb(0 0 0 / 0.85);
   }
   &.q3 {
     color: var(--q3);
-  }
-  &.q4 {
-    color: var(--q4);
+    border-color: rgb(from var(--q3) r g b / 0.88);
+    background: linear-gradient(rgb(30 14 44 / 0.94), rgb(12 6 20 / 0.97));
+    box-shadow:
+      inset 0 0 0 1px rgb(from var(--q3) r g b / 0.35),
+      0 0 16px rgb(from var(--q3) r g b / 0.48),
+      0 4px 12px rgb(0 0 0 / 0.85);
   }
   &.set {
+    padding: 3px 9px 3px 5px;
+    font-size: 13px;
     color: var(--q-set);
+    border-color: var(--q-set);
+    background: linear-gradient(rgb(14 34 16 / 0.95), rgb(6 16 8 / 0.98));
+    box-shadow:
+      inset 0 0 0 1px rgb(from var(--q-set) r g b / 0.4),
+      0 0 18px rgb(from var(--q-set) r g b / 0.55),
+      0 4px 14px rgb(0 0 0 / 0.9);
+  }
+  &.q4 {
+    padding: 4px 10px 4px 5px;
+    font-size: 13.5px;
+    color: var(--q4);
+    border: 1.5px solid var(--gold);
+    background: linear-gradient(180deg, rgb(52 24 6 / 0.96), rgb(20 9 3 / 0.98));
+    box-shadow:
+      inset 0 0 0 1px rgb(from var(--q4) r g b / 0.55),
+      0 0 22px rgb(from var(--q4) r g b / 0.65),
+      0 0 8px rgb(from var(--gold) r g b / 0.5),
+      0 4px 14px rgb(0 0 0 / 0.92);
+    & .lp-ic {
+      width: 22px;
+      height: 22px;
+    }
+    & .lp-tag {
+      color: var(--on-ember);
+      background: linear-gradient(var(--gold), var(--q4));
+      border-color: var(--gold);
+      text-shadow: none;
+    }
+  }
+  &.q4::after,
+  &.set::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 35%, rgb(255 245 200 / 0.32) 50%, transparent 65%);
+    translate: -140% 0;
+    animation: loot-sheen 2.6s ease-in-out infinite;
+  }
+  &.cursed {
+    box-shadow:
+      inset 0 0 0 1px var(--blood),
+      0 0 16px rgb(from var(--blood) r g b / 0.6),
+      0 4px 12px rgb(0 0 0 / 0.9);
+  }
+  &.hover {
+    z-index: 3;
+    transform: translate(-50%, -100%) scale(1.08);
+    border-color: var(--gold);
+    box-shadow:
+      0 0 20px rgb(from var(--gold) r g b / 0.7),
+      0 4px 14px rgb(0 0 0 / 0.92);
+  }
+}
+@keyframes loot-sheen {
+  0%,
+  55% {
+    translate: -140% 0;
+  }
+  100% {
+    translate: 140% 0;
   }
 }

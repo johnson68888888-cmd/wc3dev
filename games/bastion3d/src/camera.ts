@@ -26,7 +26,7 @@ export const CAM = {
   fix: null as { pos: [number, number, number]; at: [number, number, number] } | null,
 };
 /** A menu, dialog or popover is up: its sliders and fields need the real mouse, so no pointer lock. */
-const overlayOpen = (): boolean => document.querySelector('dialog[open], [popover]:popover-open') !== null;
+export const overlayOpen = (): boolean => document.querySelector('dialog[open], [popover]:popover-open') !== null;
 /** True only when the pointer rests directly over the 3D battlefield canvas (never through menus, popovers or HUD). */
 export const pointerOnWorld = (): boolean =>
   !overlayOpen() && document.elementFromPoint(input.pointer.x, input.pointer.y) === canvas;

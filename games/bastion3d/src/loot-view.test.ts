@@ -15,6 +15,7 @@ vi.mock('@wc3dev/render', async (orig) => {
 });
 vi.mock('./render.ts', async () => ({ scene: new (await import('three/webgpu')).Scene() }));
 vi.mock('./heights.ts', () => ({ groundY: () => 0 }));
+vi.mock('./particles.ts', () => ({ fxEmbers: () => {} }));
 
 const { QUALITY } = await import('./data/quality.ts');
 const { LOOT_VIEW } = await import('./data/view.ts');
