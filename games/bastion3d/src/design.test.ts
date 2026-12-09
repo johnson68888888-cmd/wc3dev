@@ -6,6 +6,7 @@ import { AFFIX_ROLL, STAT_CAP } from './data/affixes.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { BDEF, type BuildingDef, type WeaponStats } from './data/buildings.ts';
 import { ARMOR_NAME, ARMOR_TYPES, ATK_NAME, ATTACK_TYPES, BUILDING_ARMOR, dmgMul } from './data/damage.ts';
+import { FIRE_POT } from './data/firebearer.ts';
 import { DIFFICULTIES, ECO_TICK, FIRST_WAVE, WAVE_DEF, WAVE_GAP, WAVES } from './data/game.ts';
 import { HERO, HERO_KINDS, HEROES, type HeroKind, type HeroKindDef } from './data/hero.ts';
 import { IDEF } from './data/items.ts';
@@ -14,6 +15,7 @@ import { FOREST, GROVES, RELIEF, WATER_GEN } from './data/map.ts';
 import { OIL } from './data/oil.ts';
 import { Q, QUALITY } from './data/quality.ts';
 import { SKILL, SKILL_KEYS } from './data/skills.ts';
+import { BURN } from './data/status.ts';
 import { ARMOR_K, GARRISON, SOLDIER, UDEF } from './data/units.ts';
 import { REPAIR_BASE, UPG, WALL_UP } from './data/upgrades.ts';
 import { DAMAGE_FX } from './data/view.ts';
@@ -134,6 +136,7 @@ test('DESIGN.md unit table matches UDEF', () => {
   expect(md).toContain(`每秒恢复 ${pct(S.restHeal)} 满血，\n恢复到 ${pct(S.restUntil)} 后走回岗位`);
   expect(md).toContain(`攻击移动或停止站岗时会主动冲向 ${S.meleeAcquire} 米内的僵尸`);
   expect(md).toContain(`嘲讽范围（\`taunt\`，${UDEF.guardsman.taunt} 米）内有盾卫`);
+  expect(md).toContain(`落点 ${FIRE_POT.r} 米内的僵尸受到溅射伤害并着火（燃烧 ${BURN.dur} 秒）`);
 });
 
 test('DESIGN.md attack × armor table and unit types match damage.ts and the unit tables', () => {

@@ -233,7 +233,7 @@ const TABLE = {
     bt: 12,
     terr: 7,
     h: 5,
-    trains: ['ranger', 'sniper', 'guardsman'],
+    trains: ['ranger', 'sniper', 'guardsman', 'firebearer'],
   },
   altar: {
     name: '英雄祭坛',
