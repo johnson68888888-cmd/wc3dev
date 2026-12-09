@@ -53,18 +53,22 @@ function seedGround(): void {
 }
 
 function seedPatch(p: { x: number; z: number; r: number; left: number }): void {
-  if (p.left <= 0) return;
+  if (p.left > 0) lightGround(p.x, p.z, p.r);
+}
+
+/** Every free cell whose centre lies within r m of (x, z) burns at least GROUND_TICKS more fire ticks. */
+export function lightGround(x: number, z: number, r: number): void {
   const half = N / 2;
-  const x0 = Math.max(0, Math.floor(p.x + half - p.r));
-  const x1 = Math.min(N - 1, Math.floor(p.x + half + p.r));
-  const z0 = Math.max(0, Math.floor(p.z + half - p.r));
-  const z1 = Math.min(N - 1, Math.floor(p.z + half + p.r));
-  const rr = p.r * p.r;
+  const x0 = Math.max(0, Math.floor(x + half - r));
+  const x1 = Math.min(N - 1, Math.floor(x + half + r));
+  const z0 = Math.max(0, Math.floor(z + half - r));
+  const z1 = Math.min(N - 1, Math.floor(z + half + r));
+  const rr = r * r;
   for (let iz = z0; iz <= z1; iz++) {
     for (let ix = x0; ix <= x1; ix++) {
       const c = iz * N + ix;
-      const dx = ix - half + 0.5 - p.x;
-      const dz = iz - half + 0.5 - p.z;
+      const dx = ix - half + 0.5 - x;
+      const dz = iz - half + 0.5 - z;
       if (gBlock[c] === FREE && dx * dx + dz * dz <= rr && gFire[c] < GROUND_TICKS) gFire[c] = GROUND_TICKS;
     }
   }

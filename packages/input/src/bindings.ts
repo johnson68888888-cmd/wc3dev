@@ -62,6 +62,7 @@ const KEY_NAMES: Readonly<Record<string, string>> = {
   BracketLeft: '[',
   BracketRight: ']',
   Backslash: '\\',
+  Semicolon: ';',
   ShiftLeft: 'Shift',
   ShiftRight: 'Shift',
 };
