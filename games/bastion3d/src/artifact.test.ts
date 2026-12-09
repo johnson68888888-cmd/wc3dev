@@ -1,22 +1,27 @@
-// The hero's artifact: crafted at an altar once the hero reaches heroLv, for essence and gold; it turns pierce into
-// chain lightning from the first zombie on the line and lengthens dawn's stun.
+// The hero's artifact: crafted at an altar once the hero reaches heroLv, for essence and gold; watcher's bow turns
+// pierce into chain lightning and lengthens dawn's stun, iron guard's shield widens / ignites stomp and mends on
+// unbowed.
 import { expect, test } from 'vitest';
+import { placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { MORNINGSTAR as M } from './data/artifact.ts';
+import { FORGESHIELD as F, MORNINGSTAR as M } from './data/artifact.ts';
+import { HEROES } from './data/hero.ts';
 import { SKILL } from './data/skills.ts';
+import type { UnitKey } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { type Gear, gearName } from './gear.ts';
-import { runSim, withHero } from './test-fixtures.ts';
+import { freeNearFp, runSim, withHero } from './test-fixtures.ts';
 import { SOL } from './units.ts';
 import { Z, zIndex, zSpawn } from './zombies.ts';
 
 /** A hero of heroLv at an altar with the essence and gold to craft. */
-function ready(): ReturnType<typeof withHero> {
-  const w = withHero();
-  G.hero.level = M.heroLv;
-  G.mats.essence = M.essence;
-  G.gold = M.gold;
+function ready(unit: UnitKey = HEROES.watcher.unit): ReturnType<typeof withHero> {
+  const w = withHero(unit);
+  const A = unit === HEROES.iron.unit ? F : M;
+  G.hero.level = A.heroLv;
+  G.mats.essence = A.essence;
+  G.gold = A.gold;
   return w;
 }
 /** An awake, stunned walker at (x, z) too tough to die, indexed for queries; its row. */
@@ -82,4 +87,33 @@ test('with the bow, dawn stuns stun s longer', () => {
   expect(command({ t: 'cast', skill: 'dawn', x: 0, z: 0 })).toBe('');
   expect(Z.stun[i]).toBe(SKILL.dawn.stun + M.stun);
   runSim(0.1);
+});
+
+test('the iron guard crafts its shield; stomp widens and ignites, unbowed lasts longer and mends buildings', () => {
+  const { hero } = ready(HEROES.iron.unit);
+  expect(command({ t: 'craft' })).toBe('');
+  const g = G.hero.items.find((it) => typeof it === 'object' && it?.art) as Gear;
+  expect(g.base).toBe(F.base);
+  expect(g.q).toBe(F.q);
+  expect(gearName(g).startsWith(F.name)).toBe(true);
+  command({ t: 'learn', skill: 'stomp' });
+  for (const u of SOL) if (u !== hero) u.alive = false;
+  // stands past base stomp radius but inside the widened artifact radius
+  const outer = dummy(hero.x + SKILL.stomp.r[0] + F.stompR * 0.7, hero.z);
+  const far = dummy(hero.x + SKILL.stomp.r[0] + F.stompR + 2, hero.z);
+  expect(command({ t: 'cast', skill: 'stomp', x: 0, z: 0 })).toBe('');
+  expect(lost(outer)).toBe(SKILL.stomp.dmg[0]);
+  expect(Z.burn[outer]).toBe(F.burn);
+  expect(lost(far)).toBe(0);
+  const nearPt = freeNearFp('house', hero.x + 6, hero.z);
+  const bNear = placeBuilding('house', nearPt[0], nearPt[1], true);
+  const farPt = freeNearFp('house', hero.x + SKILL.unbowed.r + 6, hero.z);
+  const bFar = placeBuilding('house', farPt[0], farPt[1], true);
+  bNear.hp = 10;
+  bFar.hp = 10;
+  G.hero.skills.unbowed = 1;
+  expect(command({ t: 'cast', skill: 'unbowed', x: 0, z: 0 })).toBe('');
+  expect(G.hero.st.unbowed).toBe(SKILL.unbowed.dur[0] + F.unbowedDur);
+  expect(bNear.hp).toBe(Math.min(bNear.mhp, 10 + F.mend));
+  expect(bFar.hp).toBe(10);
 });

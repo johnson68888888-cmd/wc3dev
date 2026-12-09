@@ -2,16 +2,18 @@
 
 import { purifyGold } from '../curses.ts';
 import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR } from '../data/affixes.ts';
-import { MORNINGSTAR } from '../data/artifact.ts';
+import { FORGESHIELD, MORNINGSTAR } from '../data/artifact.ts';
 import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
 import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
+import type { HeroKind } from '../data/hero.ts';
 import type { ItemDef } from '../data/items.ts';
 import { TREE, type TreeKey } from '../data/legacy.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
 import { QUALITY } from '../data/quality.ts';
 import { QUEST, QUESTS, type QuestKey } from '../data/quests.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
+import { SKILL } from '../data/skills.ts';
 import { STONE, STONE_KEYS, type StoneDef, type StoneKey } from '../data/stones.ts';
 import { G } from '../game-state.ts';
 import {
@@ -70,8 +72,12 @@ const SET_TEXT: Record<SetKey, readonly [string, string]> = {
 };
 export const setText = (k: SetKey): readonly [string, string] => SET_TEXT[k];
 
-/** What the hero's artifact does, e.g. '穿刺箭变成连锁闪电…'. */
-export function artText(): string {
+/** What hero kind `kind`'s artifact does (default: the active hero's kind). */
+export function artText(kind: HeroKind = G.hero.kind): string {
+  if (kind === 'iron') {
+    const F = FORGESHIELD;
+    return `震地范围 +${F.stompR} 米并点燃僵尸 ${F.burn} 秒；不屈持续 +${F.unbowedDur} 秒，施放时为 ${SKILL.unbowed.r} 米内己方建筑恢复 ${F.mend} 生命`;
+  }
   const M = MORNINGSTAR;
   const chain = `击中线上第一只僵尸后再跳 ${M.jumps} 次（${M.r} 米内），每次造成穿刺箭伤害`;
   return `穿刺箭变成连锁闪电：${chain}；破晓眩晕 +${M.stun} 秒`;

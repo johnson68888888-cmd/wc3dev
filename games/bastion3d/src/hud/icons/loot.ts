@@ -2,7 +2,7 @@
 import type { ArtifactDef, HEROES, HeroKind } from '../../data/hero.ts';
 import type { LegendKey } from '../../data/legend.ts';
 import type { SetKey } from '../../data/sets.ts';
-import { BOOT, BOW, BOW_FILL, CLOAK, type Glyph, HEART, o } from './glyph.ts';
+import { BOOT, BOW, BOW_FILL, CLOAK, type Glyph, HEART, o, SHIELD } from './glyph.ts';
 
 const PLATE = 'M7 6 L13 9 L19 6 L22 10 L19 13 V23 H7 V13 L4 10 Z';
 const STAR = 'M13 12 L14 14.5 L16.5 15 L14 15.5 L13 18 L12 15.5 L9.5 15 L12 14.5 Z';
@@ -49,6 +49,12 @@ export const ART_ICON = {
   watcher: {
     d: `${BOW} M17 7 L18.5 11.5 L23 13 L18.5 14.5 L17 19 L15.5 14.5 L11 13 L15.5 11.5 Z`,
     f: 'M17 7 L18.5 11.5 L23 13 L18.5 14.5 L17 19 L15.5 14.5 L11 13 L15.5 11.5 Z',
+  },
+  /** 熔火壁垒 */
+  iron: {
+    d: `${SHIELD} M13 8 Q17 12 15.5 16.5 Q14.5 19.5 13 19.5 Q11.5 19.5 10.5 16.5 Q9 12 13 8 Z M8 8 H10 M16 8 H18`,
+    f: 'M13 8 Q17 12 15.5 16.5 Q14.5 19.5 13 19.5 Q11.5 19.5 10.5 16.5 Q9 12 13 8 Z',
+    c: 'ember',
   },
 } as const satisfies Record<ArtHero, Glyph>;
 

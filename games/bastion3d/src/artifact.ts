@@ -1,7 +1,7 @@
 // The hero's artifact (its kind's, data/hero.ts HEROES): crafted at an altar from legend essence and gold. No DOM.
 
 import { type Building, nearBuilding } from './buildings.ts';
-import { MORNINGSTAR } from './data/artifact.ts';
+import { ALTAR_REACH } from './data/artifact.ts';
 import { LOOT_SRC } from './data/loot.ts';
 import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
@@ -14,7 +14,7 @@ import { SR } from './sim-rng.ts';
 
 /** A finished altar within reach of (x, z). */
 export function nearAltar(x: number, z: number): Building | undefined {
-  return nearBuilding(x, z, MORNINGSTAR.altarR, (b) => b.def.key === 'altar');
+  return nearBuilding(x, z, ALTAR_REACH, (b) => b.def.key === 'altar');
 }
 
 /** Why the hero can't craft its artifact now, or ''. */

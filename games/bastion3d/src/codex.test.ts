@@ -26,9 +26,11 @@ test('the special page has every hero kind artifact; an artifact lights its kind
   const arts = HERO_KINDS.flatMap((k) => (HEROES[k] as HeroKindDef).artifact ?? []);
   expect(arts.length).toBeGreaterThan(0);
   for (const A of arts) expect(ids).toContain(A.codexId);
-  const A = HEROES.watcher.artifact;
-  G.hero.kind = 'watcher';
-  expect(codexId({ base: A.base, q: Q.purple, lv: 5, aff: [], art: true })).toBe(A.codexId);
+  for (const k of HERO_KINDS) {
+    const A = HEROES[k].artifact;
+    G.hero.kind = k;
+    expect(codexId({ base: A.base, q: Q.purple, lv: 5, aff: [], art: true })).toBe(A.codexId);
+  }
 });
 
 test('carried gear lights its entry; the full legend page pays once', () => {

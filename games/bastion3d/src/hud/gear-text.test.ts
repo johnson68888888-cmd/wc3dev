@@ -1,13 +1,14 @@
 // Item tips (gear-text.ts): set pieces carried and live bonuses, legend and socket lines, compare deltas against
 // carried gear of the same kind, shop items on the same model.
 import { beforeEach, expect, test } from 'vitest';
+import { FORGESHIELD } from '../data/artifact.ts';
 import { IDEF } from '../data/items.ts';
 import { Q } from '../data/quality.ts';
 import { SETS } from '../data/sets.ts';
 import { G } from '../game-state.ts';
 import type { Gear } from '../gear.ts';
 import { freshGame } from '../test-fixtures.ts';
-import { compareTarget, gearDeltas, gearTip, shopTip } from './gear-text.ts';
+import { artText, compareTarget, gearDeltas, gearTip, shopTip } from './gear-text.ts';
 import type { TipLine } from './state.ts';
 
 const H = SETS.hunter;
@@ -95,4 +96,13 @@ test('shop items and potions use the same tip', () => {
   const P = IDEF.potion;
   const use = `用完即消失，每格最多 ${P.stack} 个，冷却 ${P.cd} 秒`;
   expect(of(t.lines, 'flavour')).toEqual([`${use} · 售价 40 金`, '卖给英雄']);
+});
+
+test('an artifact tip follows the active hero kind', () => {
+  G.hero.kind = 'iron';
+  const g: Gear = { base: FORGESHIELD.base, q: FORGESHIELD.q, lv: 8, aff: [{ k: 'armor', v: 4 }], art: true };
+  const t = gearTip(g);
+  expect(t.title).toBe(FORGESHIELD.name);
+  expect(t.icon.name).toBe('art:iron');
+  expect(of(t.lines, 'legend')).toEqual([`神器：${artText('iron')}`]);
 });

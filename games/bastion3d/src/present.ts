@@ -4,6 +4,7 @@ import { alertHit, alertsReset, sawDryText } from './alerts.ts';
 import { fxDecal } from './blood-view.ts';
 import { BLD } from './buildings.ts';
 import { codexSeen } from './codex.ts';
+import { FORGESHIELD } from './data/artifact.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { CAMPS } from './data/camps.ts';
 import { CODEX } from './data/codex.ts';
@@ -28,7 +29,7 @@ import { bestRev, bossShown, endResult, endScore, msg, msgLogClear, SESSION } fr
 import { showBanner } from './hud/wave-banner.tsx';
 import { inView } from './in-view.ts';
 import { settleRun } from './legacy.ts';
-import { legendOn } from './legend.ts';
+import { artOn, legendOn } from './legend.ts';
 import { pingsReset } from './minimap-logic.ts';
 import { eliteCount } from './night.ts';
 import { R } from './particles.ts';
@@ -142,6 +143,7 @@ ON[E.heroCast] = (x, _y, z, lv, k) => {
   const hz = G.hero.z;
   const r = G.hero.zones.at(-1)?.r ?? SKILL.flare.r[0];
   const split = legendOn('split');
+  const art = artOn();
   heroCastStart(key, () => {
     if (key === 'pierce') {
       play(EVENT_FX.pierceCast, hx, 0, hz);
@@ -153,12 +155,12 @@ ON[E.heroCast] = (x, _y, z, lv, k) => {
     } else if (key === 'dawn') {
       play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
       fxDawn(x, z);
-    } else ironCastFx(key, x, z, lv);
+    } else ironCastFx(key, x, z, lv, art);
   });
 };
 /** The iron guard's casts at its feet (x, z), at level lv. */
-function ironCastFx(key: string, x: number, z: number, lv: number): void {
-  if (key === 'stomp') play(EVENT_FX.stompCast, x, 0, z, SKILL.stomp.r[lv - 1]);
+function ironCastFx(key: string, x: number, z: number, lv: number, art: boolean): void {
+  if (key === 'stomp') play(EVENT_FX.stompCast, x, 0, z, SKILL.stomp.r[lv - 1] + (art ? FORGESHIELD.stompR : 0));
   else if (key === 'bulwark') play(EVENT_FX.bulwarkCast, x, 0, z);
   else if (key === 'unbowed') play(EVENT_FX.unbowedCast, x, 0, z);
 }

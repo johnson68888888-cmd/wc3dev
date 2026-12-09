@@ -1,6 +1,6 @@
 // The iron guard's skills (data/skills.ts): stomp, shield wall and unbowed (both taunt), the mending aura, cleave.
-import { hypot } from '@wc3dev/core';
 import { BLD } from './buildings.ts';
+import { FORGESHIELD } from './data/artifact.ts';
 import { SKILL, type SkillKey } from './data/skills.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
@@ -8,7 +8,7 @@ import { G } from './game-state.ts';
 import { wallHpChanged } from './grid.ts';
 import { heroUnit, talentAmp, talentSum } from './hero.ts';
 import { area, castEvent, heroArea } from './hero-area.ts';
-import { heroHit } from './legend.ts';
+import { artOn, heroHit } from './legend.ts';
 import { questStun } from './quests.ts';
 import { heroStatusAdd, heroStatusStep } from './status.ts';
 import type { Soldier } from './units.ts';
@@ -18,14 +18,18 @@ import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 export function ironCast(key: SkillKey, s: Soldier, lv: number): void {
   if (key === 'stomp') {
     const S = SKILL.stomp;
-    heroArea(s.x, s.z, S.r[lv - 1], S.dmg[lv - 1] * talentAmp('stomp'), S.stun[lv - 1], 0, S.atkType);
+    const art = artOn();
+    const r = S.r[lv - 1] + (art ? FORGESHIELD.stompR : 0);
+    heroArea(s.x, s.z, r, S.dmg[lv - 1] * talentAmp('stomp'), S.stun[lv - 1], 0, S.atkType, art ? FORGESHIELD.burn : 0);
     questStun(area.stunned);
   } else if (key === 'bulwark') {
     heroStatusAdd('bulwark', SKILL.bulwark.dur[lv - 1]);
     taunt(s, SKILL.bulwark.r, G.hero.st.bulwark);
   } else if (key === 'unbowed') {
-    heroStatusAdd('unbowed', SKILL.unbowed.dur[lv - 1]);
+    const art = artOn();
+    heroStatusAdd('unbowed', SKILL.unbowed.dur[lv - 1] + (art ? FORGESHIELD.unbowedDur : 0));
     taunt(s, SKILL.unbowed.r, G.hero.st.unbowed);
+    if (art) mendBuildings(s.x, s.z, SKILL.unbowed.r, FORGESHIELD.mend);
   } else return;
   castEvent(key, s.x, s.z, lv);
 }
@@ -46,20 +50,27 @@ function taunt(s: Soldier, r: number, t: number): void {
   zEach(s.x, s.z, r, tauntVisit);
 }
 
+/** Heals every alive finished damaged building within r m of (x, z) by amt hp. */
+function mendBuildings(x: number, z: number, r: number, amt: number): void {
+  const r2 = r * r;
+  for (let k = 0; k < BLD.length; k++) {
+    const b = BLD[k];
+    if (!b?.alive || !b.done || b.hp >= b.mhp) continue;
+    const dx = b.x - x;
+    const dz = b.z - z;
+    if (dx * dx + dz * dz > r2) continue;
+    b.hp = Math.min(b.mhp, b.hp + amt);
+    if (b.def.wall) wallHpChanged(b.id);
+  }
+}
+
 /** Per step: early hero statuses run down; the mending aura heals buildings near the living hero. */
 export function ironStep(dt: number): void {
   const h = G.hero;
   heroStatusStep('early', dt);
   const lv = h.skills.mend;
   if (!lv || !heroUnit()) return;
-  const r = SKILL.mend.r + talentSum('auraR');
-  const amt = SKILL.mend.hps[lv - 1] * dt;
-  for (let k = 0; k < BLD.length; k++) {
-    const b = BLD[k];
-    if (!b?.alive || !b.done || b.hp >= b.mhp || hypot(b.x - h.x, b.z - h.z) > r) continue;
-    b.hp = Math.min(b.mhp, b.hp + amt);
-    if (b.def.wall) wallHpChanged(b.id);
-  }
+  mendBuildings(h.x, h.z, SKILL.mend.r + talentSum('auraR'), SKILL.mend.hps[lv - 1] * dt);
 }
 
 // cleave scan: a module-level visitor, no closure per hit
