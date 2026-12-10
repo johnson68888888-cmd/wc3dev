@@ -8,7 +8,7 @@ import { type ImpactKit, playCrash, playSlam } from './impact.ts';
 import type { MusicMood } from './music-score.ts';
 import { playThunder, WeatherBed } from './rain.ts';
 import { playRoar } from './roar.ts';
-import { NOISE_SEC, type Surface, type Tier, type WeatherKind } from './sfx-data.ts';
+import { MASTER, MIN_SPOT_GAIN, NOISE_SEC, type Surface, type Tier, type WeatherKind } from './sfx-data.ts';
 import { Soundtrack } from './soundtrack.ts';
 import { type Bucket, quantize, type Spot, SpotBuses } from './spatial.ts';
 import { playStep, stepSources } from './step.ts';
@@ -20,10 +20,6 @@ type Env = readonly [a: number, peak: number, dec: number];
 
 /** Mixer buses: everything, the effects, the ambient wind bed (and birds / crickets), the music. */
 export type SfxBus = 'master' | 'fx' | 'ambient' | 'music';
-/** Master gain at full volume (headroom for the compressor). */
-const MASTER = 0.7;
-/** Placed sounds quieter than this are not played at all (they would only use up voices). */
-const MIN_SPOT_GAIN = 0.01;
 
 /** One per page; every effect is a no-op until toggle() turns sound on (needs a user gesture). */
 export class Sfx {

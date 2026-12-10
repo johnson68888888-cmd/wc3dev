@@ -14,7 +14,8 @@ import { why } from './reason.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
 import { trainStep } from './train.ts';
 import { popUsed, SOL, uSpawn } from './units.ts';
-import { Z, zDamage, zSpawn } from './zombies.ts';
+import { zDamage } from './zombie-damage.ts';
+import { Z, zSpawn } from './zombies.ts';
 
 test('tower: shoots a walker in range', () => {
   freshGame();

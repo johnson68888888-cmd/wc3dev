@@ -1,7 +1,7 @@
 // Vitest: hero cast poses play for their duration, hold their effects until the release, and brighten the glow.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HERO_ANIM } from './anim-mode.ts';
-import { HERO_VIEW } from './data/view.ts';
+import { HERO_VIEW } from './data/view-units.ts';
 import { heroCastMode, heroCastReset, heroCastStart, heroCastStep, heroCastTime, heroGlow } from './hero-view.ts';
 
 const STEP = 1 / 60;

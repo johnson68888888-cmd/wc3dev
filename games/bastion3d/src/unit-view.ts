@@ -10,7 +10,7 @@ import type { Building } from './buildings.ts';
 import { CAM } from './camera.ts';
 import { POSE_BLEND, SOL_FLINCH, SOL_STYLE } from './data/pose.ts';
 import type { UnitKey } from './data/units.ts';
-import { UNIT_VIEW } from './data/view.ts';
+import { UNIT_VIEW } from './data/view-units.ts';
 import { ZT } from './data/zombies.ts';
 import { firebearerGeo, firebearerLo } from './firebearer-model.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';

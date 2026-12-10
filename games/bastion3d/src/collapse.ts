@@ -6,7 +6,8 @@ import { nearestFree } from './flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBld, gBlock } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL, uDamage } from './units.ts';
-import { Z, zDamageArea, zSpawn } from './zombies.ts';
+import { zDamageArea } from './zombie-damage.ts';
+import { Z, zSpawn } from './zombies.ts';
 
 /** Crush damage and radius of b's collapse; 0 for walls and the command centre. */
 export function collapseDamage(b: Building): number {

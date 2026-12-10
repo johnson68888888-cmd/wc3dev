@@ -3,7 +3,7 @@
 import { setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import type { Building } from './buildings.ts';
-import { UNIT_VIEW } from './data/view.ts';
+import { UNIT_VIEW } from './data/view-units.ts';
 import { groundY } from './heights.ts';
 import { scene } from './render.ts';
 import { rallyTarget } from './train.ts';

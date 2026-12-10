@@ -15,7 +15,8 @@ import { loadGame, saveGame } from './save.ts';
 import { stateHash } from './state-hash.ts';
 import { findSpot, freshGame, runSim, withHero } from './test-fixtures.ts';
 import { SOL, uDamage } from './units.ts';
-import { zKill, zSpawn } from './zombies.ts';
+import { zKill } from './zombie-damage.ts';
+import { zSpawn } from './zombies.ts';
 
 test('one hero: a second summon is refused, at this altar or another, until it falls', () => {
   const { altar, hero } = withHero();

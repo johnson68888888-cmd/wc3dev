@@ -4,7 +4,8 @@ import { EV } from './events.ts';
 import { siege } from './siege-fixture.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { SOL } from './units.ts';
-import { Z, zDamage } from './zombies.ts';
+import { zDamage } from './zombie-damage.ts';
+import { Z } from './zombies.ts';
 
 /** Pose of every zombie and soldier by id: the current one, or the remembered previous-step one. */
 function poses(prev: boolean): Map<string, string> {

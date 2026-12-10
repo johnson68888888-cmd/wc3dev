@@ -14,7 +14,8 @@ import { G } from './game-state.ts';
 import { fireProj, stepProjs } from './projectiles.ts';
 import { findSpot, withHero } from './test-fixtures.ts';
 import { armorTake, uDamage, uSpawn } from './units.ts';
-import { Z, zDamage, zDodges, zIndex, zSpawn } from './zombies.ts';
+import { zDamage, zDodges } from './zombie-damage.ts';
+import { Z, zIndex, zSpawn } from './zombies.ts';
 
 const count = (kind: number): number => {
   let n = 0;

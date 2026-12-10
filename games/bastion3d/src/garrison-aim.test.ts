@@ -1,6 +1,6 @@
 // Garrison aim: the spatial-hash search picks the same zombie as a scan of every zombie, and keeps a target it has.
 import { expect, test } from 'vitest';
-import { GARRISON_VIEW } from './data/view.ts';
+import { GARRISON_VIEW } from './data/view-units.ts';
 import { garrisonAim } from './garrison-aim.ts';
 import { siege, siegeStep } from './siege-fixture.ts';
 import { Z, ZSTATE } from './zombies.ts';

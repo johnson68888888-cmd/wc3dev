@@ -1,6 +1,6 @@
 // Garrisoned soldiers' aim (garrison-view.ts): the zombie a soldier on the battlements tracks, from the spatial hash's
 // candidates instead of every zombie. View logic without three, so it is testable in Node.
-import { GARRISON_VIEW } from './data/view.ts';
+import { GARRISON_VIEW } from './data/view-units.ts';
 import { Z, ZSTATE, zGather, zHits } from './zombies.ts';
 
 /** Row of the living zombie to aim at within `range` m of (x, z), or -1. Row `keep` (-1: none) stays the target while

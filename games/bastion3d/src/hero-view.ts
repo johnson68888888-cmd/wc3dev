@@ -1,6 +1,6 @@
 // Hero cast presentation: which cast pose plays and for how long, its effects held until the shot leaves, rune glow.
 import { HERO_ANIM } from './anim-mode.ts';
-import { HERO_VIEW } from './data/view.ts';
+import { HERO_VIEW } from './data/view-units.ts';
 
 type CastKey = keyof typeof HERO_ANIM;
 const isCastKey = (k: string): k is CastKey => k in HERO_ANIM;

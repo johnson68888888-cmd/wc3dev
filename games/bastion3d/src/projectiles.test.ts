@@ -7,7 +7,8 @@ import { ZTYPE } from './data/zombies.ts';
 import { gCorner } from './heights.ts';
 import { fireProj, P, stepProjs } from './projectiles.ts';
 import { freshGame } from './test-fixtures.ts';
-import { Z, zKill, zRemove, zSpawn } from './zombies.ts';
+import { zKill } from './zombie-damage.ts';
+import { Z, zRemove, zSpawn } from './zombies.ts';
 
 /** Steps projectiles until none is left in flight. */
 function land(): void {

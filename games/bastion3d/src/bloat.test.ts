@@ -13,7 +13,8 @@ import { zStatusLeft } from './status.ts';
 import { freeNear, freshGame, openGround, runSim } from './test-fixtures.ts';
 import { type Soldier, uSpawn } from './units.ts';
 import { bloatRoll } from './waves.ts';
-import { Z, ZSTATE, zDamage, zSpawn } from './zombies.ts';
+import { zDamage } from './zombie-damage.ts';
+import { Z, ZSTATE, zSpawn } from './zombies.ts';
 
 const STEP = 1 / SIM_HZ;
 

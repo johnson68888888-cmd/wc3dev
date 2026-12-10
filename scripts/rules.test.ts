@@ -27,6 +27,11 @@ function hits(re: RegExp, only: (f: string) => boolean = () => true): string[] {
 const pkgOf = (f: string): string | undefined => /^packages\/([^/]+)\//.exec(f)?.[1];
 const imports = (f: string): string[] => [...(text.get(f) ?? '').matchAll(/from '([^']+)'/g)].map((m) => m[1]);
 
+test('source files stay within 300 lines (docs/rules/ai-writing.md; Biome counts only code lines)', () => {
+  const long = files.filter((f) => (text.get(f) ?? '').split('\n').length - 1 > 300);
+  expect(long).toEqual([]);
+});
+
 test('core has no three, DOM or other package', () => {
   const core = (f: string): boolean => f.startsWith('packages/core/') && !f.endsWith('.test.ts');
   expect(hits(/from '(three|@wc3dev\/)|\b(document|window)\./, core)).toEqual([]);
