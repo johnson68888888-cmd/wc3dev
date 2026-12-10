@@ -32,13 +32,17 @@ test('rallyTarget on a followed soldier allocates under 4 KB over 10k calls', ()
   const s = uSpawn('ranger', 10, 20);
   b.rallyUnit = s.id;
   expect(SOL.includes(s)).toBe(true);
+  const hit = rallyTarget(b);
+  expect(hit).toEqual([s.x, s.z]);
   let sink = 0;
-  for (let i = 0; i < 5000; i++) sink += (rallyTarget(b) as readonly [number, number])[0];
+  // count hits (small ints) rather than summing coordinates: an unoptimized test loop boxes each double sum, and under
+  // load (the full suite) the optimizing compiler can lag past all rounds
+  for (let i = 0; i < 5000; i++) if (rallyTarget(b) === hit) sink++;
   let least = Number.POSITIVE_INFINITY;
   for (let r = 0; r < 8; r++) {
     globalThis.gc?.();
     const before = process.memoryUsage().heapUsed;
-    for (let i = 0; i < 10000; i++) sink += (rallyTarget(b) as readonly [number, number])[0];
+    for (let i = 0; i < 10000; i++) if (rallyTarget(b) === hit) sink++;
     least = Math.min(least, process.memoryUsage().heapUsed - before);
   }
   expect(sink).toBeGreaterThan(0);
