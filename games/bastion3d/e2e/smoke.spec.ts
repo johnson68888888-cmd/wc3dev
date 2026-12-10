@@ -7,10 +7,12 @@ import {
   expectPipelines,
   expectRealGPU,
   expectSampledTextures,
+  matchStarted,
   openGame,
   PHONE_BUDGET,
   watchErrors,
 } from '../../../e2e-utils.ts';
+import { classicMap } from './view.ts';
 
 type TestResult = { pass: number; fail: number; results: { name: string; ok: boolean; info: string }[] };
 
@@ -21,10 +23,11 @@ test.describe('budget', () => {
   test('the opening view, a base under siege by the boss and a 3500-zombie horde fit the budgets', async ({ page }) => {
     const errors = await watchErrors(page);
     // cloud browsers have no WebGPU adapter: run the WebGPU renderer on its WebGL 2 backend
+    await classicMap(page);
     await openGame(page, 'bastion3d', '#webgl#perf');
     // a real click waits for the button to hold still over several frames, and software frames take seconds here
     await page.locator('#b-start').dispatchEvent('click');
-    await expect(page.locator('#menu')).toBeHidden();
+    await matchStarted(page);
     await expectInBudget(page);
     const noNewPipelines = await expectPipelines(page);
     // the cheapest quality step (lowest detail, smallest render scale) must fit a mid-range phone

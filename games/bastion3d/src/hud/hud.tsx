@@ -15,7 +15,7 @@ import { EndScreen, Menu } from './screens.tsx';
 import { SelPanel } from './sel-panel.tsx';
 import { applyPalette, applyUiScale } from './settings.tsx';
 import { hudSignature } from './signature.ts';
-import { refresh } from './state.ts';
+import { refresh, tick } from './state.ts';
 import { Toasts } from './toast.tsx';
 import { Tooltip } from './tooltip.tsx';
 import { sampleIncome, TopBar } from './top-bar.tsx';
@@ -60,8 +60,10 @@ export function mountHud(root: HTMLElement): void {
 
 let wait = 0;
 let seen = 0;
+let seenTick = -1;
 /** Per frame: the minimap redraws on its own timer; every `HUD.refreshS` the rest re-renders if its signature
- *  changed. */
+ *  changed. A `refresh()` from elsewhere renders a state the last signature never saw, so the next sample re-renders
+ *  even on an equal signature (a change undone within one sample would stay on screen otherwise). */
 export function hudUpdate(dt: number): void {
   minimapUpdate(dt);
   alertEdgeUpdate();
@@ -70,7 +72,8 @@ export function hudUpdate(dt: number): void {
   wait = HUD.refreshS;
   sampleIncome();
   const sig = hudSignature();
-  if (sig === seen) return;
+  if (sig === seen && tick.value === seenTick) return;
   seen = sig;
   refresh();
+  seenTick = tick.value;
 }

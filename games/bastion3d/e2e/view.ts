@@ -1,6 +1,7 @@
 // Shared by the bastion3d interaction specs: open the game paused with the camera settled, project world points.
 import type { Page } from '@playwright/test';
-import { nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
+import { matchStarted, nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
+import { DEFAULT_MAP } from '../src/data/map.ts';
 
 export type Pt = [number, number];
 export const ev = <T>(page: Page, js: string): Promise<T> => page.evaluate(js) as Promise<T>;
@@ -9,11 +10,25 @@ export const frames = (page: Page): Promise<void> => nextFrames(page, 2);
 /** Opens the game without GPU drawing (#nodraw: logic, camera and DOM still run), started paused, camera settled. */
 export async function open(page: Page, start: (sel: string) => Promise<void>): Promise<string[]> {
   const errors = await watchErrors(page);
+  await classicMap(page);
   await openGame(page, 'bastion3d', '#nodraw');
   await start('#b-start');
+  await matchStarted(page);
   await ev(page, '__dbg.setSpeed(0); __dbg.camFocus(0, 6); __dbg.CAM.tdist = 40');
   await settle(page);
   return errors;
+}
+
+/** The launcher starts on DEFAULT_MAP (medium, camp at the centre) instead of its large random-spawn default: the
+ *  specs place things around the origin. Only on the tab's first load: a reload within a spec keeps its prefs (the
+ *  script can see an empty localStorage then, so a session flag, not the prefs, marks it done). */
+export async function classicMap(page: Page): Promise<void> {
+  await page.addInitScript((map) => {
+    if (sessionStorage.getItem('e2e.classicMap')) return;
+    sessionStorage.setItem('e2e.classicMap', '1');
+    const prefs = JSON.parse(localStorage.getItem('bastion3d.prefs') ?? '{}');
+    localStorage.setItem('bastion3d.prefs', JSON.stringify({ lobbyMap: map, ...prefs }));
+  }, DEFAULT_MAP);
 }
 
 /** Ends camera easing (zoom / rotation), so a screen point stays on the same ground spot between checks. */

@@ -1,7 +1,7 @@
 // Instances split into spatial cells: each cell is frustum-culled on its own (main and shadow passes) and picks a LOD.
 import {
   Box3,
-  BufferGeometry,
+  type BufferGeometry,
   type Color,
   type Frustum,
   Group,
@@ -10,8 +10,8 @@ import {
   type Material,
   type Matrix4,
   Sphere,
-  Vector3,
 } from 'three/webgpu';
+import { cellGeometry, fill, instancesBox, variantIds } from './cell-instances.ts';
 
 export interface CellPart {
   geo: BufferGeometry;
@@ -86,6 +86,8 @@ export class InstanceCells {
   private readonly key = new Float64Array(5 + 24);
   private keyed = false;
   private readonly extra: InstancedBufferAttribute[] = [];
+  /** Per-cell geometries that add the extra attributes to a part's shared one (freed by dispose). */
+  private readonly geos: BufferGeometry[] = [];
 
   constructor(
     levels: readonly CellLevel[],
@@ -165,7 +167,8 @@ export class InstanceCells {
     for (const c of this.cells) for (let k = 0; k < c.meshes.length; k++) this.apply(c.meshes[k], k);
   }
 
-  /** Takes the cells out of the scene and frees their instance buffers; shared geometry and materials stay. */
+  /** Takes the cells out of the scene and frees their instance buffers and per-cell geometries; the parts' shared
+   *  geometry and materials stay. */
   dispose(): void {
     this.group.removeFromParent();
     for (const m of this.group.children as InstancedMesh[]) m.dispose();
@@ -173,6 +176,8 @@ export class InstanceCells {
     this.cells.length = 0;
     for (const a of this.extra) a.dispose();
     this.extra.length = 0;
+    for (const g of this.geos) g.dispose();
+    this.geos.length = 0;
   }
 
   private level(c: Cell, eye: Eye, lod: number): number {
@@ -197,7 +202,7 @@ export class InstanceCells {
     const mesh = (p: CellPart, lv: CellLevel, shown: boolean): InstancedMesh[] => {
       const own = p.variant === undefined ? ids : variantIds(ids, o.variants, p.variant);
       if (own.length === 0) return [];
-      const im = new InstancedMesh(extra ? withAttributes(p.geo, extra) : p.geo, p.mat, own.length);
+      const im = new InstancedMesh(extra ? this.track(cellGeometry(p.geo, extra)) : p.geo, p.mat, own.length);
       const whole = own.length === ids.length;
       if (shared && whole) {
         // every level of a cell draws the same instances: one matrix / colour buffer
@@ -231,6 +236,11 @@ export class InstanceCells {
     return { ...rect, y: (box.min.y + box.max.y) / 2, box, meshes, shown: 0 };
   }
 
+  private track(g: BufferGeometry): BufferGeometry {
+    this.geos.push(g);
+    return g;
+  }
+
   private attributesOf(
     ids: readonly number[],
     attrs: NonNullable<CellOpts['attributes']>,
@@ -258,50 +268,4 @@ export class InstanceCells {
       }
     return instancesBox(part, ids, matrices);
   }
-}
-
-function fill(
-  im: InstancedMesh,
-  own: readonly number[],
-  matrices: readonly Matrix4[],
-  colors: readonly Color[] | null,
-): void {
-  for (let i = 0; i < own.length; i++) {
-    im.setMatrixAt(i, matrices[own[i]]);
-    if (colors) im.setColorAt(i, colors[own[i]]);
-  }
-}
-
-function variantIds(ids: readonly number[], variants: readonly number[] | undefined, variant: number): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < ids.length; i++) if (variants?.[ids[i]] === variant) out.push(ids[i]);
-  return out;
-}
-
-/** `geo`'s attributes and index plus the per-instance `extra` attributes, as a geometry of its own. */
-function withAttributes(geo: BufferGeometry, extra: Record<string, InstancedBufferAttribute>): BufferGeometry {
-  const g = new BufferGeometry();
-  for (const [name, a] of Object.entries(geo.attributes)) g.setAttribute(name, a);
-  for (const [name, a] of Object.entries(extra)) g.setAttribute(name, a);
-  g.setIndex(geo.index);
-  return g;
-}
-
-/** World box of `part` placed by each of `matrices[ids]`: Box3.applyMatrix4 per instance without its 8 corners. */
-export function instancesBox(part: Box3, ids: readonly number[], matrices: readonly Matrix4[]): Box3 {
-  const c = part.getCenter(new Vector3());
-  const h = part.getSize(new Vector3()).multiplyScalar(0.5);
-  const lo = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
-  const hi = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
-  for (const id of ids) {
-    const e = matrices[id].elements;
-    // centre moves with the matrix; the half extents through its absolute 3 x 3 part (exact for an affine matrix)
-    for (let r = 0; r < 3; r++) {
-      const m = e[r] * c.x + e[4 + r] * c.y + e[8 + r] * c.z + e[12 + r];
-      const x = Math.abs(e[r]) * h.x + Math.abs(e[4 + r]) * h.y + Math.abs(e[8 + r]) * h.z;
-      lo[r] = Math.min(lo[r], m - x);
-      hi[r] = Math.max(hi[r], m + x);
-    }
-  }
-  return new Box3(new Vector3().fromArray(lo), new Vector3().fromArray(hi));
 }
