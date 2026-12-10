@@ -61,6 +61,24 @@ export const UNIT_VIEW = {
    *  dashes `dash` m long every `dash + gap` m, `y` m over the ground */
   rally: { max: 32, h: 1.5, w: 0.7, dash: 0.6, gap: 0.5, y: 0.12, segs: 1024, color: [0.5, 2.2, 0.45], opacity: 0.7 },
 } as const;
+/** Garrisoned soldiers on battlements (garrison-view.ts): drawn at `perchScale`, turning toward their aim at `turnRate`
+ *  /s; a kept target yields only to a zombie under `switchD2` × its squared distance. A cooldown jump over `shotCdJump`
+ *  s is a shot: the recoil plays for `recoilMax` s, the attack pose holds `aimHold` s, and the shot age stops counting
+ *  at `shotAgeMax` (a new slot starts at `shotAgeStart`). Idle variant per slot: (building × vrBld + slot × vrSlot)
+ *  mod vrMod. */
+export const GARRISON_VIEW = {
+  perchScale: 0.9,
+  turnRate: 8,
+  switchD2: 0.75,
+  shotCdJump: 0.05,
+  recoilMax: 1.2,
+  aimHold: 0.7,
+  shotAgeMax: 5,
+  shotAgeStart: 2,
+  vrBld: 7,
+  vrSlot: 3,
+  vrMod: 11,
+} as const satisfies Record<string, number>;
 /** Hero drawing (守夜人, 铸铁守卫): per cast, the shot leaves `release` s into the pose (its effects wait for it) and the
  * pose ends after `dur` s. Glow of runes, lantern and bolt: `idle` at rest, `peak` at a release, fading `fade`/s. */
 export const HERO_VIEW = {

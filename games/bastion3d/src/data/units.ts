@@ -1,6 +1,7 @@
 // Soldier numbers: cost, hp, weapon, training time. Balance changes go here.
 import { withKeys } from '@wc3dev/core';
 import type { ArmorType, AtkType } from './damage.ts';
+import { unitDef } from './def-shape.ts';
 
 export interface UnitDef {
   key: UnitKey;
@@ -166,7 +167,9 @@ const TABLE = {
   },
 } as const satisfies Record<string, Omit<UnitDef, 'key'>>;
 export type UnitKey = keyof typeof TABLE;
-export const UDEF: Readonly<Record<UnitKey, UnitDef>> = withKeys(TABLE);
+const KEYED: Record<UnitKey, UnitDef> = withKeys(TABLE);
+for (const k of Object.keys(KEYED) as UnitKey[]) KEYED[k] = unitDef(KEYED[k]);
+export const UDEF: Readonly<Record<UnitKey, UnitDef>> = KEYED;
 /** Behaviour every soldier shares. */
 export const SOLDIER = {
   /** body radius (walls, zombie bodies), m */

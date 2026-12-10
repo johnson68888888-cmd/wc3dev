@@ -1,6 +1,7 @@
 // Building numbers: cost, hp, build time, economy, weapons (upgrade levels: upgrades.ts). Balance changes go here.
 import { withKeys } from '@wc3dev/core';
 import type { AtkType } from './damage.ts';
+import { buildingDef } from './def-shape.ts';
 import { HERO_KINDS, HEROES } from './hero.ts';
 import { OIL } from './oil.ts';
 import type { UnitKey } from './units.ts';
@@ -275,7 +276,10 @@ const TABLE = {
   },
 } as const satisfies Record<string, Omit<BuildingDef, 'key'>>;
 export type BuildingKey = keyof typeof TABLE;
-export const BDEF = withKeys(TABLE);
+const KEYED = withKeys(TABLE);
+for (const k of Object.keys(KEYED) as BuildingKey[])
+  (KEYED as Record<BuildingKey, BuildingDef>)[k] = buildingDef(KEYED[k]);
+export const BDEF: typeof KEYED = KEYED;
 /** Build bar order; the nth `build` key builds BUILD_ORDER[n]. */
 export const BUILD_ORDER = [
   'house',

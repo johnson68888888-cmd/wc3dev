@@ -43,14 +43,21 @@ function freeSlot(from: number, to: number): number {
 
 /** Why `g` cannot occupy an active equipped slot (skipping `skip` when swapping into that slot), or ''. */
 function equipCheck(g: Gear, skip = -1): string {
-  if (isWeapon(g) && activeCarried(isWeapon, skip) > 0) return why('oneWeapon');
-  if (isGrowth(g) && activeCarried(isGrowth, skip) >= GROWTH.carry) return why('growthMax', GROWTH.carry);
-  return g.leg && activeLegend(g.leg, skip) ? why('legendDup') : '';
+  const k = equipLimit(g, skip);
+  return k === 'growthMax' ? why(k, GROWTH.carry) : k === '' ? '' : why(k);
+}
+
+/** The equip limit `g` breaks in an active slot, or '': equipCheck without building the code (lootStep asks per
+ *  step). */
+function equipLimit(g: Gear, skip = -1): 'oneWeapon' | 'growthMax' | 'legendDup' | '' {
+  if (isWeapon(g) && activeCarried(isWeapon, skip) > 0) return 'oneWeapon';
+  if (isGrowth(g) && activeCarried(isGrowth, skip) >= GROWTH.carry) return 'growthMax';
+  return g.leg && activeLegend(g.leg, skip) ? 'legendDup' : '';
 }
 
 /** First slot `g` can land in on pickup: active 0..5 if equippable with room, else passive backpack 6..11, else -1. */
 function pickupSlot(g: Gear): number {
-  if (equipCheck(g) === '') {
+  if (equipLimit(g) === '') {
     const active = freeSlot(0, HERO.slots);
     if (active >= 0) return active;
   }
@@ -104,7 +111,7 @@ export function lootStep(): void {
     const dz = d.z - s.z;
     const far = dx * dx + dz * dz > LOOT.pickR * LOOT.pickR; // no Math.hypot call: its doubles are boxed per drop
     if (d.lock) d.lock = !far;
-    else if (!far && carryCheck(d.gear) === '') take(k);
+    else if (!far && pickupSlot(d.gear) >= 0) take(k);
     else if (G.time - d.t >= LOOT.flyAfter && far) fly(d, s.x, s.z);
   }
 }

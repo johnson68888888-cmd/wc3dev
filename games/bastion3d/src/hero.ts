@@ -4,6 +4,7 @@
 import { type Building, nearBuilding } from './buildings.ts';
 import { healable, purify, purifyGold } from './curses.ts';
 import { STAT_CAP } from './data/affixes.ts';
+import { unitDef } from './data/def-shape.ts';
 import { HERO, HERO_KINDS, HERO_TOTAL_SLOTS, HEROES, type HeroKind } from './data/hero.ts';
 import { IDEF, ITEM_CD_GROUPS, type ItemCdGroup, type ItemDef, type ItemKey } from './data/items.ts';
 import { SETS } from './data/sets.ts';
@@ -78,7 +79,7 @@ export function heroDef(): UnitDef {
   const base = UDEF[heroKindDef().unit];
   const lv = G.hero.level - 1;
   const hp = (base.hp + lv * HERO.perLevel.hp) * (1 + treeBonus('heroHp'));
-  const d: UnitDef = { ...base, hp, dmg: (base.dmg + lv * HERO.perLevel.dmg) * (1 + treeBonus('heroDmg')) };
+  const d = unitDef({ ...base, hp, dmg: (base.dmg + lv * HERO.perLevel.dmg) * (1 + treeBonus('heroDmg')) });
   for (let s = 0; s < HERO.slots; s++) {
     const it = G.hero.items[s];
     if (it) addStats(d, carriedStats(it));

@@ -3,7 +3,7 @@
 import { expect, test } from 'vitest';
 import { BLD, type Building, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
-import { BDEF } from './data/buildings.ts';
+import { BDEF, type BuildingDef } from './data/buildings.ts';
 import { VISION } from './data/game.ts';
 import { GARRISON, UDEF } from './data/units.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
@@ -30,7 +30,7 @@ function lonely(): Building {
 const walkerAt = (b: Building, d: number): number => zSpawn(ZTYPE.walker, ...freeNear(b.x + d, b.z), false);
 
 test('lookout: built by command for wood alone, no weapon, sees farther than every armed building', () => {
-  expect([L.gold, 'range' in L, L.garrison]).toEqual([0, false, 2]);
+  expect([L.gold, (L as BuildingDef).range, L.garrison]).toEqual([0, undefined, 2]);
   for (const k of ['tower', 'ballista', 'catapult'] as const) expect(L.sight).toBeGreaterThan(BDEF[k].sight);
   freshGame(true);
   G.gold = 0;

@@ -63,9 +63,9 @@ flow rebuild ≈ 1.6 ms; the same siege fought by 60 soldiers and a geared hero 
 `soldier-grid.ts` above 16 soldiers). Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`;
 the bench fails above it, medians, × the runner's `machineScale()`).
 Allocation: a siege step with 3000 zombies allocates ≈ 1 KB (`npm run alloc:sim`); with 60 soldiers and a hero with
-three legends ≈ 4.5 KB; the bench fails over 12 KB. Per frame (`npm run alloc -- <game>`, software GL, 3000-zombie
-horde) ≈ 0.3 MB, mostly three's render. Software GL draws about one frame a second, so these are upper bounds;
-steady state needs a real GPU.
+three legends ≈ 8 KB, shots in flight (Node 22); the bench fails over 12 KB. Per frame (`npm run alloc -- <game>`,
+software GL, 3000-zombie horde) ≈ 0.3 MB, mostly three's render. Software GL draws about one frame a second, so these
+are upper bounds; steady state needs a real GPU.
 Balance (`npm run playtest`, ≈ 40 s for 32 games on 4 cores): over 16 seeds the bot wins 简单 / 普通 / 困难 every time
 (普通 loses ≈ 5 buildings in the final wave, 困难 ≈ 25) and 噩梦 5 of 16; the champion waves (3, 6) are the mid-game
 spikes. `--variant iron` plays the 铸铁守卫 instead (seeds 1-8: 简单 / 普通 / 困难 8/8, 噩梦 3/8; the 守夜人 on the
