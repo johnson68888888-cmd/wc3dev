@@ -86,6 +86,8 @@ export class InstanceCells {
   private readonly key = new Float64Array(5 + 24);
   private keyed = false;
   private readonly extra: InstancedBufferAttribute[] = [];
+  /** Per-cell geometries that add the extra attributes to a part's shared one (freed by dispose). */
+  private readonly geos: BufferGeometry[] = [];
 
   constructor(
     levels: readonly CellLevel[],
@@ -165,7 +167,8 @@ export class InstanceCells {
     for (const c of this.cells) for (let k = 0; k < c.meshes.length; k++) this.apply(c.meshes[k], k);
   }
 
-  /** Takes the cells out of the scene and frees their instance buffers; shared geometry and materials stay. */
+  /** Takes the cells out of the scene and frees their instance buffers and per-cell geometries; the parts' shared
+   *  geometry and materials stay. */
   dispose(): void {
     this.group.removeFromParent();
     for (const m of this.group.children as InstancedMesh[]) m.dispose();
@@ -173,6 +176,8 @@ export class InstanceCells {
     this.cells.length = 0;
     for (const a of this.extra) a.dispose();
     this.extra.length = 0;
+    for (const g of this.geos) g.dispose();
+    this.geos.length = 0;
   }
 
   private level(c: Cell, eye: Eye, lod: number): number {
@@ -197,7 +202,7 @@ export class InstanceCells {
     const mesh = (p: CellPart, lv: CellLevel, shown: boolean): InstancedMesh[] => {
       const own = p.variant === undefined ? ids : variantIds(ids, o.variants, p.variant);
       if (own.length === 0) return [];
-      const im = new InstancedMesh(extra ? withAttributes(p.geo, extra) : p.geo, p.mat, own.length);
+      const im = new InstancedMesh(extra ? this.track(withAttributes(p.geo, extra)) : p.geo, p.mat, own.length);
       const whole = own.length === ids.length;
       if (shared && whole) {
         // every level of a cell draws the same instances: one matrix / colour buffer
@@ -229,6 +234,11 @@ export class InstanceCells {
     }
     const rect = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
     return { ...rect, y: (box.min.y + box.max.y) / 2, box, meshes, shown: 0 };
+  }
+
+  private track(g: BufferGeometry): BufferGeometry {
+    this.geos.push(g);
+    return g;
   }
 
   private attributesOf(

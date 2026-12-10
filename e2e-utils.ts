@@ -13,6 +13,19 @@ export async function openGame(page: Page, name: string, hash = ''): Promise<voi
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
 }
 
+/** Waits until a match runs after 开始 / 继续: the launcher boots the 3D engine and builds the map lazily, so the
+ *  click returns long before the game exists. */
+export async function matchStarted(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const w = window as { __dbg?: { SESSION?: { started?: boolean } } };
+      return w.__dbg?.SESSION?.started === true && !document.querySelector<HTMLDialogElement>('#menu')?.open;
+    },
+    null,
+    { timeout: 120_000 },
+  );
+}
+
 /** Fails loudly unless the page has a real (non-fallback) WebGPU adapter, and the PERF_ADAPTER one ("vendor arch")
  *  when that is set: PERF=1 runs must not measure SwiftShader. */
 export async function expectRealGPU(page: Page): Promise<string> {

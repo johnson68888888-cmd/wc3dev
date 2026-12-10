@@ -2,6 +2,7 @@
 // graphics presets, health bars, volumes, choices shown as selected at once, HUD scale and camera speed, mouse lock
 // with the drawn cursor.
 import { expect, type Page, test } from '@playwright/test';
+import { matchStarted } from '../../../e2e-utils.ts';
 import { ev, open, soldierPoints } from './view.ts';
 
 const tab = async (page: Page, name: string): Promise<void> => {
@@ -50,6 +51,7 @@ test('keys: rebinding swaps, relabels the card and orders with the new key; kept
   await page.reload();
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
   await page.click('#b-start');
+  await matchStarted(page);
   await tab(page, 'keys');
   await expect(page.locator('#game-menu [data-key="move.0"]')).toHaveText('A');
   await page.click('#game-menu .keys ~ button');

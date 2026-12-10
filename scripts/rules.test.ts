@@ -73,7 +73,13 @@ test('raw input events are handled only in packages/input; no mouse / touch hand
 
 test('every e2e spec file runs in one of the CI e2e groups', () => {
   const ci = readFileSync('.github/workflows/e2e.yml', 'utf8');
-  const filters = [...ci.matchAll(/args: (.+) \}/g)].flatMap((m) => m[1].split(' ').filter((a) => !a.startsWith('-')));
+  // args may be quoted for the shell: "a 'b|c' d"
+  const filters = [...ci.matchAll(/args: (.+) \}/g)].flatMap((m) =>
+    m[1]
+      .replace(/["']/g, '')
+      .split(' ')
+      .filter((a) => !a.startsWith('-')),
+  );
   const specs = files.filter((f) => /^games\/[^/]+\/e2e\/.+\.spec\.ts$/.test(f));
   expect(specs.length).toBeGreaterThan(0);
   expect(specs.filter((f) => !filters.some((p) => new RegExp(p).test(f)))).toEqual([]);
