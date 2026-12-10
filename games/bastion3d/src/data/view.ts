@@ -131,14 +131,14 @@ export const FLAMES = {
   h: 0.94,
   /** Base sinks this far into its anchor per unit of size, m. */
   sink: 0.05,
-  lights: 8,
+  lights: 14,
   color: 0xff9842,
   /** Light intensity and range per unit of flame size, `lightY` above it, dimmed by up to 2 × `flicker` (noise, Hz),
    *  softened to `dayScale` by day so midday braziers don't glare while nighttime glows richly. */
-  intensity: 14,
+  intensity: 26,
   dayScale: 0.35,
-  range: 14,
-  lightY: 0.72,
+  range: 22,
+  lightY: 1.35,
   flicker: 0.11,
   flickerHz: 4.2,
 } as const satisfies Record<string, number>;
@@ -195,7 +195,7 @@ export const CAMERA = {
   /** distance / yaw easing rate, 1/s; menu orbit rad/s; edge pan margin px */
   ease: 10,
   orbit: 0.05,
-  edge: 6,
+  edge: 8,
   /** follow mode (Shift+focus key, or the focus key twice): look-at easing rate toward the selection, 1/s */
   followEase: 4,
   /** look-at height, m */

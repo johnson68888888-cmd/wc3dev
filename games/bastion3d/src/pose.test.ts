@@ -3,11 +3,23 @@ import { evalPosePoint, FIG_PIV, JOINT, PART, type PoseValues, WEAPON_ANCHOR, ze
 import { triCount } from '@wc3dev/procgeo';
 import { describe, expect, it } from 'vitest';
 import { ZGEO, ZVAR_COMMON } from './crowd-models.ts';
-import { HERO_DAWN_POSE, HERO_FLARE_POSE } from './data/hero-pose.ts';
+import {
+  FIRE_IDLE_POSE,
+  FIRE_THROW_POSE,
+  FIRE_THROW_TIMING,
+  FIRE_WIND_POSE,
+  FOOTMAN_SLASH_POSE,
+  FOOTMAN_WIND_POSE,
+} from './data/firebearer-pose.ts';
+import { GUARD_IDLE_POSE, HERO_DAWN_POSE, HERO_FLARE_POSE } from './data/hero-pose.ts';
 import { SOL_AIM_POSE, SOL_IDLE_POSE, type WeaponPose } from './data/pose.ts';
-import { guardGeo, guardLo } from './guard-model.ts';
+import { ZOMBIE_RAM_THRUST, ZOMBIE_RAM_WALK } from './data/zombie-pose.ts';
+import { firebearerGeo, firebearerLo } from './firebearer-model.ts';
+import { GUARD_GEAR, guardGeo, guardLo } from './guard-model.ts';
+import { guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
 import { heroGeo, heroLo } from './hero-model.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
+import { fireThrowPhase } from './soldier-pose.ts';
 
 const toPose = (w: WeaponPose): PoseValues => zeroPose({ ...w, legLz: w.legSplay, legRz: -w.legSplay });
 
@@ -60,6 +72,54 @@ describe('hero cast poses', () => {
   });
 });
 
+describe('role-distinct attack poses', () => {
+  it('firebearer cocks the burning pot overhead on wind-up and whips it forward on throw', () => {
+    const g = JOINT.hand(-1);
+    const potPt: readonly [number, number, number] = [g[0], g[1] - 0.25, g[2]];
+    const idle = evalPosePoint(toPose(FIRE_IDLE_POSE), FIG_PIV, PART.weapon, potPt);
+    const wind = evalPosePoint(toPose(FIRE_WIND_POSE), FIG_PIV, PART.weapon, potPt);
+    const rel = evalPosePoint(toPose(FIRE_THROW_POSE), FIG_PIV, PART.weapon, potPt);
+    expect(wind[1]).toBeGreaterThan(idle[1] + 0.35);
+    expect(rel[2]).toBeGreaterThan(wind[2] + 0.55);
+    const T = FIRE_THROW_TIMING;
+    expect(fireThrowPhase(9, 9)).toBe(0);
+    expect(fireThrowPhase(9, T.windT / 2)).toBeCloseTo(0.5);
+    expect(fireThrowPhase(T.throwT / 2, 1)).toBeCloseTo(1.5);
+  });
+
+  it('guardsman sweeps the broadsword across the front and thrusts the shield forward', () => {
+    const g = JOINT.hand(-1);
+    const tip: readonly [number, number, number] = [g[0], g[1] - 0.65, g[2]];
+    const wind = evalPosePoint(toPose(FOOTMAN_WIND_POSE), FIG_PIV, PART.weapon, tip);
+    const slash = evalPosePoint(toPose(FOOTMAN_SLASH_POSE), FIG_PIV, PART.weapon, tip);
+    const shIdle = evalPosePoint(toPose(GUARD_IDLE_POSE), FIG_PIV, PART.forearmL, GUARD_GEAR.shield);
+    const shSlash = evalPosePoint(toPose(FOOTMAN_SLASH_POSE), FIG_PIV, PART.forearmL, GUARD_GEAR.shield);
+    expect(slash[0] - wind[0]).toBeGreaterThan(0.55);
+    expect(shSlash[2]).toBeGreaterThan(shIdle[2] + 0.15);
+  });
+
+  it('ram aims the battering log straight ahead while marching and drives it forward on thrust', () => {
+    const g = JOINT.hand(-1);
+    const tip: readonly [number, number, number] = [g[0] + 0.06, g[1] - 0.95, g[2] + 0.08];
+    const march = evalPosePoint(zeroPose(ZOMBIE_RAM_WALK), FIG_PIV, PART.weapon, tip);
+    const T = ZOMBIE_RAM_THRUST;
+    const wind = evalPosePoint(
+      zeroPose({ armR: T.armRUp, elbowR: T.elbowRUp, wpnX: T.wpnXUp, wpnRecoil: T.recoilUp, lean: T.leanUp }),
+      FIG_PIV,
+      PART.weapon,
+      tip,
+    );
+    const hit = evalPosePoint(
+      zeroPose({ armR: T.armRHit, elbowR: T.elbowRHit, wpnX: T.wpnXHit, wpnRecoil: T.recoilHit, lean: T.leanHit }),
+      FIG_PIV,
+      PART.weapon,
+      tip,
+    );
+    expect(march[2]).toBeGreaterThan(0.8);
+    expect(hit[2] - wind[2]).toBeGreaterThan(0.75);
+  });
+});
+
 describe('LOD budgets', () => {
   it('keeps soldier LOD 1 shadow proxies and common zombie LOD 1 / 2 / 3 cheap (ranked: crowd-variants.test)', () => {
     for (const [hi, lo] of [
@@ -67,6 +127,8 @@ describe('LOD budgets', () => {
       [sniperGeo, sniperLo],
       [heroGeo, heroLo],
       [guardGeo, guardLo],
+      [guardsmanGeo, guardsmanLo],
+      [firebearerGeo, firebearerLo],
     ]) {
       expect(triCount(lo)).toBeLessThan(triCount(hi) * 0.35);
       expect(triCount(lo)).toBeLessThan(1800);

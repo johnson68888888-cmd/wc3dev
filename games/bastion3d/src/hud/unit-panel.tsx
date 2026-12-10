@@ -5,7 +5,7 @@ import type { BuildingDef } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
 import { ELITE } from '../data/night.ts';
 import { RANKS, type UnitDef } from '../data/units.ts';
-import { ZRANK, ZT } from '../data/zombies.ts';
+import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { G } from '../game-state.ts';
 import { activeKey, sel, selZombieRow, type ZombieRef } from '../selection.ts';
 import { rankOf } from '../soldier-rank.ts';
@@ -201,13 +201,26 @@ function zombieName(i: number): string {
   return `${t}${r === ZRANK.leader ? '首领' : ''}（${CAMPS.tiers[c.tier].name}）`;
 }
 
+/** Distinct monster portrait icon by zombie type and rank. */
+function zombiePortrait(type: number, rank: number): IconName {
+  if (type === ZTYPE.boss) return 'foe:boss';
+  if (rank === ZRANK.champion) return 'foe:champion';
+  if (rank === ZRANK.elite) return 'foe:elite';
+  if (rank === ZRANK.bloat) return 'foe:bloat';
+  if (rank === ZRANK.ram) return 'foe:ram';
+  if (rank === ZRANK.leader) return 'foe:leader';
+  if (type === ZTYPE.runner) return 'foe:runner';
+  if (type === ZTYPE.fat) return 'foe:fat';
+  return 'foe:walker';
+}
+
 /** A selected zombie: looked at only, it takes no orders. */
 function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const i = selZombieRow(r);
   if (i < 0) return null;
   const t = ZT[Z.type[i]];
   return (
-    <Portrait icon="zombie" frame="enemy" foe>
+    <Portrait icon={zombiePortrait(Z.type[i], Z.rank[i])} frame="enemy" foe>
       <h3 class="foe">{zombieName(i)}</h3>
       <HpLine hp={Z.hp[i]} mhp={Z.mhp[i]} />
       <StatusRow list={zombieStatus(i)} />

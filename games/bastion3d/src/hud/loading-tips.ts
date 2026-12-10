@@ -1,0 +1,67 @@
+// Warcraft III-style loading screen metadata: atmospheric map titles, lore subtitles and tactical tips.
+import type { MapSpec } from '../data/map.ts';
+import type { IconName } from './icons/icon.tsx';
+
+export interface LoadingTip {
+  icon: IconName;
+  title: string;
+  body: string;
+}
+
+/** Atmospheric Warcraft III-style battleground title derived from the selected terrain and biome. */
+export function loadingMapTitle(m: MapSpec): string {
+  if (m.biome === 'snow') {
+    if (m.relief === 'highland') return '冰冠断崖';
+    if (m.water === 'sea') return '霜岸孤堡';
+    if (m.water === 'lakes') return '冻湖哨所';
+    return '凛冬霜原';
+  }
+  if (m.relief === 'highland') return m.water === 'sea' ? '绝壁海砦' : '断崖要塞';
+  if (m.water === 'sea') return '海角孤城';
+  if (m.water === 'lakes') return '镜湖防线';
+  return m.trees === 'lush' || m.trees === 'dense' ? '幽林孤城' : '荒原孤垒';
+}
+
+/** Curated Warcraft III-style tactical hints rotated across loading screens. */
+const LOADING_TIPS: readonly LoadingTip[] = [
+  {
+    icon: 'firebearer',
+    title: '火炬手 · 范围清群',
+    body: '火炬手投掷的燃烧陶罐能点燃成片尸群并造成恐慌乱窜，但切忌在木屋与密林紧贴处引燃大火。',
+  },
+  {
+    icon: 'foe:bloat',
+    title: '警惕 · 剧毒爆囊尸',
+    body: '散发酸绿荧光的爆囊尸在临死时会炸裂酸液重创近战防线，优先用狙击手和弩炮在墙外点杀。',
+  },
+  {
+    icon: 'foe:ram',
+    title: '破城 · 撞城巨尸',
+    body: '扛着铁箍冲城木的撞城尸对城墙伤害极高，利用铸铁守卫震地眩晕或集火阻截能保住防线缺口。',
+  },
+  {
+    icon: 'tower',
+    title: '驻防与高地优势',
+    body: '箭塔、城门与指挥中心皆可进驻士兵安全输出；将远程部队部署在高地坡顶可获得额外射程与伤害。',
+  },
+  {
+    icon: 'altar',
+    title: '白昼清野 · 英雄成长',
+    body: '每波夜幕退去后，派遣英雄与小队清剿野外营地，既能获取金币经验，也能爆出紫橙套装与传奇遗物。',
+  },
+  {
+    icon: 'guardsman',
+    title: '盾卫驻守 · 兵种协同',
+    body: '重甲卫士手持盾剑抵挡前排撕咬，配合后排游侠、狙击手与火盆视野，可在黑夜尸潮中稳如磐石。',
+  },
+  {
+    icon: 'foe:boss',
+    title: '终局之战 · 尸王降临',
+    body: '最终波将唤醒全图所有沉睡亡灵并召唤尸王亲临，务必提前囤积石墙、弩炮并给英雄备齐消耗品。',
+  },
+];
+
+/** Deterministically picks a tip index for a launch seed / counter so each match shows a fresh hint. */
+export function pickLoadingTip(seed: number): LoadingTip {
+  return LOADING_TIPS[Math.abs(seed) % LOADING_TIPS.length];
+}

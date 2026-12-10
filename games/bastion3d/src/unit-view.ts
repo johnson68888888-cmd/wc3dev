@@ -9,6 +9,7 @@ import { blobPush, hpPush } from './bars.ts';
 import type { Building } from './buildings.ts';
 import { CAM } from './camera.ts';
 import { POSE_BLEND, SOL_FLINCH, SOL_STYLE } from './data/pose.ts';
+import { PERK_VAL } from './data/skills.ts';
 import type { UnitKey } from './data/units.ts';
 import { UNIT_VIEW } from './data/view.ts';
 import { ZT } from './data/zombies.ts';
@@ -18,9 +19,11 @@ import { G } from './game-state.ts';
 import { garrisonRender } from './garrison-view.ts';
 import { guardGeo, guardLo } from './guard-model.ts';
 import { guardPose, guardSwing } from './guard-pose.ts';
+import { guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
 import { groundY } from './heights.ts';
 import { heroGlowU, heroMat } from './hero-mat.ts';
 import { heroGeo, heroLo } from './hero-model.ts';
+import { hasPerk } from './hero-perks.ts';
 import { heroCastMode, heroCastStep, heroCastTime, heroGlow } from './hero-view.ts';
 import { inView } from './in-view.ts';
 import { nightLook } from './night-view.ts';
@@ -32,6 +35,7 @@ import { sel, selZombieRow } from './selection.ts';
 import { SIM_HZ } from './sim.ts';
 import { soldierMat } from './soldier-mat.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
+import { fireThrowPhase } from './soldier-pose.ts';
 import { torchFrame } from './soldier-torch.ts';
 import { SOL, type Soldier } from './units.ts';
 import { Z } from './zombies.ts';
@@ -44,7 +48,8 @@ const solCrowds: Record<UnitKey, Crowd> = {
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
   hero: new Crowd(heroGeo, heroMat(), 1, { shadow: heroLo }),
   iron: new Crowd(guardGeo, guardMat, 1, { shadow: guardLo }),
-  guardsman: new Crowd(guardGeo, guardMat, UNIT_VIEW.crowd, { shadow: guardLo }),
+  blademaster: new Crowd(guardGeo, guardMat, 1, { shadow: guardLo }),
+  guardsman: new Crowd(guardsmanGeo, guardMat, UNIT_VIEW.crowd, { shadow: guardsmanLo }),
   firebearer: new Crowd(firebearerGeo, solMat, UNIT_VIEW.crowd, { shadow: firebearerLo }),
 };
 const allSolCrowds = Object.values(solCrowds);
@@ -55,8 +60,9 @@ const STYLE_BY_KEY: Record<UnitKey, number> = {
   sniper: SOL_STYLE.rifle,
   hero: SOL_STYLE.hero,
   iron: SOL_STYLE.hero,
-  guardsman: SOL_STYLE.hero,
-  firebearer: SOL_STYLE.crossbow,
+  blademaster: SOL_STYLE.hero,
+  guardsman: SOL_STYLE.guardsman,
+  firebearer: SOL_STYLE.firebearer,
 };
 
 // Preallocated per-slot view blend state (zero per-frame heap allocation; sim state stays untouched)
@@ -172,6 +178,20 @@ export function uRender(dt: number, gdt: number, a: number): void {
   for (const c of allSolCrowds) c.end();
 }
 
+function applyHeroFx(m: Crowd['next']): void {
+  if (G.hero.st.bladestorm > 0) m.yaw = (G.time * 18) % (Math.PI * 2);
+  if (G.hero.st.unbowed > 0 && hasPerk('avatar')) m.s *= PERK_VAL.avatar.scale;
+  if (G.hero.st.windwalk > 0) {
+    m.r *= 0.65;
+    m.g *= 0.9;
+    m.b *= 1.45;
+  }
+  if (heroCastMode() >= 0) {
+    m.mode = heroCastMode();
+    m.mt = heroCastTime();
+  }
+}
+
 function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   const recoil = updateBlend(s, dt, lag);
   const x = lerp(s.px, s.x, a);
@@ -197,13 +217,11 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   m.b = t[2];
   m.b0 = bWalk[s.slot];
   m.b1 = bAtk[s.slot];
-  m.b2 = s.def.melee ? guardSwing(Math.max(0, s.shotT - lag), s.cd) : recoil;
+  const st = Math.max(0, s.shotT - lag);
+  m.b2 = s.def.melee ? guardSwing(st, s.cd) : s.def.key === 'firebearer' ? fireThrowPhase(st, s.cd) : recoil;
   const hit = s.alive ? Math.max(0, 1 - (G.time - lag - s.hitT) / SOL_FLINCH.time) : 0;
   m.b3 = STYLE_BY_KEY[s.def.key] + Math.min(hit, 0.999) * SOL_FLINCH.encode;
-  if (s.def.hero && s.alive && heroCastMode() >= 0) {
-    m.mode = heroCastMode();
-    m.mt = heroCastTime();
-  }
+  if (s.def.hero && s.alive) applyHeroFx(m);
   cr.add();
   if (!s.alive) return;
   footstep(s, x, z);

@@ -54,11 +54,12 @@ const walkerB = (F: Figure): void => {
   F.leg(1, { col: ZK.pants2, skin: sk, pants: 'long', boot: C.leather, bootH: 0.1, seed: 11 });
   F.leg(-1, { col: ZK.pants2, skin: sk, pants: 'torn', boot: C.leather, bootH: 0.0, seed: 12 });
 };
-// runner: lean, shirtless, ribs showing, bare feet
+// runner: lean crimson-streaked feral ghoul, exposed ribs, dark long claws, bare feet
 const runnerB = (F: Figure): void => {
-  const sk = FIG_COL.zskinPale;
-  const rib: Rgb = [0.1, 0.11, 0.08];
-  F.torso({ col: sk, skin: 1, w: 0.18, d: 0.115, chest: 0.05, lump: 0.09 });
+  const sk: Rgb = [0.27, 0.135, 0.12];
+  const rib: Rgb = [0.36, 0.3, 0.22];
+  const claw: Rgb = [0.06, 0.025, 0.02];
+  F.torso({ col: sk, skin: 1, w: 0.175, d: 0.115, chest: 0.06, hunch: 0.28, lump: 0.09 });
   F.fine(() => {
     for (let i = 0; i < 4; i++)
       for (const sx of [-1, 1])
@@ -75,14 +76,17 @@ const runnerB = (F: Figure): void => {
           { tub: 4, rad: 4, lump: 0 },
         );
   });
-  F.hips({ col: ZK.pants2, w: 0.17 });
-  F.neck({ col: sk, r: 0.05 });
-  F.head({ col: sk, zombie: true, jaw: 0.05 });
+  F.hips({ col: ZK.pants2, w: 0.165 });
+  F.neck({ col: sk, r: 0.048 });
+  F.head({ col: sk, zombie: true, jaw: 0.06 });
   F.hair({ col: ZK.hair, style: 'tufts', seed: 7 });
-  F.wound({ p: [-0.08, 1.15, 0.11], s: 1.2 });
-  F.wound({ p: [0.12, 1.35, -0.1], s: 0.9 });
-  F.arm(1, { col: sk, skin: sk, sleeve: 'none', claw: true, r: 0.9, seed: 13 });
-  F.arm(-1, { col: sk, skin: sk, sleeve: 'none', claw: true, r: 0.9, seed: 14 });
+  F.wound({ p: [-0.08, 1.15, 0.11], s: 1.25 });
+  F.wound({ p: [0.12, 1.35, -0.1], s: 1.0 });
+  for (const sx of [1, -1]) {
+    F.arm(sx, { col: sk, skin: sk, sleeve: 'none', claw: true, r: 0.9, seed: 13 + (sx < 0 ? 1 : 0) });
+    const h = F.J.hand(sx);
+    F.box(0.024, 0.16, 0.045, [h[0], h[1] - 0.11, h[2] + 0.04], sx > 0 ? 7 : 8, claw, [0.3, 0, 0]);
+  }
   F.leg(1, { col: ZK.pants2, skin: sk, pants: 'shorts', boot: null, r: 0.92, seed: 15 });
   F.leg(-1, { col: ZK.pants2, skin: sk, pants: 'torn', boot: null, r: 0.92, seed: 16 });
 };

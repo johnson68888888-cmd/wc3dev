@@ -49,7 +49,8 @@ function campIntruder(i: number, cx: number, cz: number): number {
   for (let q = 0; q < n; q++) {
     const k = hits[q];
     const s = SOL[k];
-    if (!s.alive || (s.x - cx) ** 2 + (s.z - cz) ** 2 >= CAMPS.leash ** 2) continue;
+    if (!s.alive || (s.def.hero && G.hero.st.windwalk > 0)) continue;
+    if ((s.x - cx) ** 2 + (s.z - cz) ** 2 >= CAMPS.leash ** 2) continue;
     const d = (s.x - Z.x[i]) ** 2 + (s.z - Z.z[i]) ** 2;
     if (d < bd || (d === bd && k < best)) {
       bd = d;
@@ -72,7 +73,7 @@ export function soldierNear(i: number): boolean {
   const hits = solHits();
   for (let q = 0; q < n; q++) {
     const s = SOL[hits[q]];
-    if (s.alive && (s.x - x) ** 2 + (s.z - z) ** 2 < rr) return true;
+    if (s.alive && !(s.def.hero && G.hero.st.windwalk > 0) && (s.x - x) ** 2 + (s.z - z) ** 2 < rr) return true;
   }
   return false;
 }
@@ -94,7 +95,7 @@ export function nearestSoldier(i: number): number {
   for (let q = 0; q < n; q++) {
     const k = hits[q];
     const s = SOL[k];
-    if (!s.alive) continue;
+    if (!s.alive || (s.def.hero && G.hero.st.windwalk > 0)) continue;
     let d = (s.x - x) ** 2 + (s.z - z) ** 2;
     // a taunter in reach ranks before every other soldier (its score drops below 0)
     const tr = s.def.taunt ?? 0;

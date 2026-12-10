@@ -35,7 +35,7 @@ const gaps: string[] = [];
 const gap = (what: string, ok: boolean): void => void (ok || gaps.push(what));
 const keysOf = (t: object): string[] => Object.keys(t);
 
-const talentMd = section('天赋') + section('铸铁守卫天赋');
+const talentMd = section('天赋') + section('铸铁守卫天赋') + section('烈刃剑圣天赋');
 const talents = HERO_KINDS.flatMap((k) =>
   HEROES[k].talents.flatMap((tier) => tier.picks.map((t) => ({ t, aura: HEROES[k].aura }))),
 );
@@ -52,8 +52,12 @@ function checkNames(): void {
   for (const [k, d] of Object.entries(IDEF)) named('item', k, d.name, '英雄与物品', `| ${d.name} |`);
   for (const [i, z] of ZT.entries()) named('zombie', String(i), z.name, '僵尸', `| ${z.name} |`);
   for (const k of SKILL_KEYS) {
-    const sec = k === 'stomp' || k === 'bulwark' || k === 'mend' || k === 'cleave' || k === 'unbowed';
-    named('skill', k, SKILL[k].name, sec ? '铸铁守卫技能' : '英雄技能', `| ${SKILL[k].name} |`);
+    const sec = HEROES.iron.skills.includes(k as never)
+      ? '铸铁守卫技能'
+      : HEROES.blademaster.skills.includes(k as never)
+        ? '烈刃剑圣技能'
+        : '英雄技能';
+    named('skill', k, SKILL[k].name, sec, `| ${SKILL[k].name} |`);
   }
   for (const { t } of talents) {
     gap(`talent ${t.name} not in DESIGN.md talent tables`, talentMd.includes(`${t.name}：`));

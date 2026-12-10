@@ -2,19 +2,24 @@
 
 import { healable } from './curses.ts';
 import { MORNINGSTAR } from './data/artifact.ts';
+import { BOON_VAL } from './data/boons.ts';
 import { type AtkType, SPELL_ATK } from './data/damage.ts';
 import { BLOODBLADE } from './data/growth.ts';
 import { HERO } from './data/hero.ts';
+import { IDEF } from './data/items.ts';
 import { LEGEND, type LegendKey } from './data/legend.ts';
+import { PERK_VAL, SKILL, SKILL_KEYS, type SkillKey } from './data/skills.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { awakened, growthDmg } from './gear.ts';
-import { heroRefresh } from './hero.ts';
+import { hasShopItem, heroRefresh } from './hero.ts';
+import { hasPerk } from './hero-perks.ts';
 import { questBoss } from './quests.ts';
 import { SRC, setSrc } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
-import { heroStatusStep } from './status.ts';
+import { heroStatusStep, zStatusAdd } from './status.ts';
+import { boonCount } from './tech-bonuses.ts';
 import { SOL, type Soldier } from './units.ts';
 import { Z, ZSTATE, zDamage, zDamageArea, zEach } from './zombies.ts';
 
@@ -38,13 +43,24 @@ export function artOn(): boolean {
   return false;
 }
 
-// corpse bursts wait for the end of the step: a kill may land inside a zombie scan (zEach is not re-entrant)
+// deferred AoE bursts (corpse ring, bladeWave / critBoom) run at end of step so zEach is never re-entrant
 const bursts: number[] = [];
+const waves: number[] = [];
 
-/** Zombie i fell to the hero: the kill counts for it, and a corpse ring may make it burst. */
+/** Zombie i fell to the hero: counts the kill, triggers kill perks (killHeal / killReset) and corpse ring. */
 export function heroKill(i: number): void {
   const s = G.hero.slot >= 0 ? SOL[G.hero.slot] : undefined;
-  if (s?.alive) s.kills++;
+  if (s?.alive) {
+    s.kills++;
+    if (hasPerk('killHeal') && healable(s)) s.hp = Math.min(s.def.hp, s.hp + PERK_VAL.killHeal);
+  }
+  if (hasPerk('killReset')) {
+    const cd = G.hero.cd;
+    for (let k = 0; k < SKILL_KEYS.length; k++) {
+      const sk = SKILL_KEYS[k] as SkillKey;
+      if (cd[sk] > 0) cd[sk] = Math.max(0, cd[sk] - PERK_VAL.killReset);
+    }
+  }
   growKill();
   if (Z.type[i] === ZTYPE.boss) questBoss();
   if (legendOn('corpse') && SR.hero() < LEGEND.corpse.chance) bursts.push(Z.x[i], Z.z[i]);
@@ -64,24 +80,31 @@ function growKill(): void {
   }
 }
 
-/** A hero shot of `dmg` landed: an awakened growth weapon heals the hero by its share. */
+/** A hero shot/blow of `dmg` landed: vampiric mask, bloodlust, cleaveLeech and awakened growth weapon heal the hero. */
 export function heroSteal(dmg: number): void {
   const items = G.hero.items;
   const s = G.hero.slot >= 0 ? SOL[G.hero.slot] : undefined;
   if (!s?.alive || !healable(s)) return;
+  let share = hasShopItem('vampMask') ? (IDEF.vampMask.lifesteal ?? 0) : 0;
+  const bLv = G.hero.skills.bloodlust;
+  if (bLv) share += SKILL.bloodlust.steal[bLv - 1];
+  if (hasPerk('cleaveLeech')) share += PERK_VAL.cleaveLeech.steal;
   for (let k = 0; k < HERO.slots; k++) {
     const g = items[k];
     if (typeof g === 'object' && g && awakened(g)) {
-      s.hp = Math.min(s.def.hp, s.hp + dmg * BLOODBLADE.steal);
-      return;
+      share += BLOODBLADE.steal;
+      break;
     }
   }
+  if (share > 0) s.hp = Math.min(s.def.hp, s.hp + dmg * share);
 }
 
 /** Damages zombie i for the hero by an atk hit (skills, lightning: no armor); a kill counts for it. */
 export function heroHit(i: number, dmg: number, atk: AtkType): void {
   setSrc(SRC.skill);
-  if (zDamage(i, dmg, atk, false, true)) heroKill(i);
+  const bp = boonCount('heroPower');
+  const scaled = bp > 0 ? dmg * (1 + BOON_VAL.heroPower.dmgMul * bp) : dmg;
+  if (zDamage(i, scaled, atk, false, true)) heroKill(i);
 }
 
 // chain lightning scan: module-level visitor and scratch, no closure or array per shot
@@ -95,9 +118,24 @@ function chainVisit(i: number, d2: number): void {
   chain.d2 = d2;
 }
 
-/** A hero shot landed on zombie i: a thunder bow may arc lightning from it. */
-export function heroShotLanded(i: number): void {
+let frostDur = 0;
+const frostVisit = (j: number): void => {
+  if (Z.state[j] !== ZSTATE.dying) zStatusAdd(j, 'slow', frostDur);
+};
+
+/** A hero shot/blow landed on zombie i: thunder bow, frost orb / frostTip chill, and crit AoE waves. */
+export function heroShotLanded(i: number, crit = false, dmg = 0): void {
   if (legendOn('thunder') && SR.hero() < T.chance) arc(i, T.jumps, T.r, T.dmg, SPELL_ATK);
+  if (hasShopItem('frostOrb')) {
+    frostDur = IDEF.frostOrb.frostDur ?? 3;
+    zEach(Z.x[i], Z.z[i], IDEF.frostOrb.frostR ?? 2.5, frostVisit);
+  } else if (hasPerk('frostTip')) {
+    frostDur = PERK_VAL.frostTip.dur;
+    zEach(Z.x[i], Z.z[i], PERK_VAL.frostTip.r, frostVisit);
+  }
+  if (!crit || dmg <= 0) return;
+  if (hasPerk('bladeWave')) waves.push(Z.x[i], Z.z[i], PERK_VAL.bladeWave.r, dmg * PERK_VAL.bladeWave.pct);
+  if (hasPerk('critBoom')) waves.push(Z.x[i], Z.z[i], PERK_VAL.critBoom.r, dmg * PERK_VAL.critBoom.pct);
 }
 
 /** Lightning from zombie i (already struck): `jumps` jumps, each to the nearest new zombie within r m, an atk hit of
@@ -135,5 +173,14 @@ export function legendStep(dt: number): void {
     EV.emit(E.corpseBurst, x, 0, z, C.r);
   }
   bursts.length = 0;
+  for (let k = 0; k < waves.length; k += 4) {
+    const x = waves[k] as number;
+    const z = waves[k + 1] as number;
+    const r = waves[k + 2] as number;
+    const d = waves[k + 3] as number;
+    zDamageArea(x, z, r, d, SPELL_ATK);
+    EV.emit(E.cleave, x, 0, z, r);
+  }
+  waves.length = 0;
   heroStatusStep('late', dt);
 }

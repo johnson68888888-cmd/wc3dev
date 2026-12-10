@@ -1,6 +1,7 @@
 // HUD change signature: a hash of what the polled HUD parts read from game objects, computed without allocating, so
 // the refresh timer re-renders only when it changed. Signals and refresh() after UI actions bypass it.
 
+import { BOSS } from '../boss-state.ts';
 import { BLD, type Building } from '../buildings.ts';
 import { MAT_KEYS } from '../data/forge.ts';
 import { HERO_STATUS, Z_STATUS } from '../data/status.ts';
@@ -12,7 +13,7 @@ import { place } from '../place.ts';
 import { groups, sel, selZombieRow } from '../selection.ts';
 import { Snd } from '../sound.ts';
 import { zStatusLeft } from '../status.ts';
-import { armySize, guarded, popUsed, type Soldier } from '../units.ts';
+import { guarded, popUsed, type Soldier } from '../units.ts';
 import { Z, ZS } from '../zombies.ts';
 import { resFlash } from './deny.ts';
 import { SESSION } from './state.ts';
@@ -80,6 +81,15 @@ function mixHero(): void {
   for (const k of o.talents) mix(k);
   for (const k of MAT_KEYS) mix(G.mats[k]);
   for (const k of STONE_KEYS) mix(G.stones[k]);
+  mix(tenths(G.buffs.haste));
+  mix(tenths(G.buffs.dmg2x));
+  mix(G.boonOffer.length);
+  mix(G.tech.weapon);
+  mix(G.tech.armor);
+  mix(G.tech.fort);
+  mix(G.streak);
+  mix(Math.ceil(G.streakT * 4));
+  mix(BOSS.phase);
 }
 
 function mixSel(): void {
@@ -117,7 +127,6 @@ export function hudSignature(): number {
   mix(Math.floor(G.gold));
   mix(Math.floor(G.wood));
   mix(G.incG);
-  mix(armySize());
   mix(G.incW);
   mix(resFlash.gold);
   mix(resFlash.wood);
@@ -130,7 +139,7 @@ export function hudSignature(): number {
   mix(Math.ceil(left));
   if (G.wave < G.rules.waves) mix(Math.floor((left / (G.wave === 0 ? G.rules.firstWave : G.rules.waveGap)) * 100));
   mix(G.waveLeft || 0);
-  mix((G.bossDead ? 1 : 0) | (G.night ? 2 : 0) | (G.over ? 4 : 0) | (Snd.on ? 8 : 0));
+  mix((G.bossDead ? 1 : 0) | (G.night ? 2 : 0) | (G.over ? 4 : 0) | (Snd.on ? 8 : 0) | (G.founded ? 16 : 0));
   mix(SESSION.speed);
   mix(innerWidth * 4096 + innerHeight);
   if (place.key) mixText(place.key);

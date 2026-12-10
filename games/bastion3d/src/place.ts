@@ -5,17 +5,18 @@ import { PlacementGhost } from '@wc3dev/rts';
 import * as THREE from 'three/webgpu';
 import { modelFor } from './building-models.ts';
 import { BLD, type Footprint, footprint, sawPreview, sawPreviewWood } from './buildings.ts';
-import { groundAt, input } from './camera.ts';
+import { camFocus, groundAt, input } from './camera.ts';
 import { command } from './commands.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
 import { BUILDING_FX, PLACE_VIEW } from './data/view.ts';
+import { findRecommendedBase } from './found-base.ts';
 import { G } from './game-state.ts';
 import { gBlock, HALF, LAYOUT, N, terrData } from './grid.ts';
 import { groundY } from './heights.ts';
 import { refuse } from './hud/deny.ts';
 import { showPlaceTip } from './hud/place-tip.tsx';
-import { buildMenu, refresh, SESSION } from './hud/state.ts';
+import { buildMenu, msg, refresh, SESSION } from './hud/state.ts';
 import { hideTip } from './hud/tooltip.tsx';
 import { hexRgb, pal } from './palette.ts';
 import { selectNone } from './picking.ts';
@@ -37,7 +38,7 @@ import {
 } from './place-logic.ts';
 import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
-import { mainBuilding, selPrune } from './selection.ts';
+import { mainBuilding, sel, selPrune } from './selection.ts';
 import { Snd } from './sound.ts';
 import { buildCheck, reqMissing } from './tech.ts';
 import { GU } from './uniforms.ts';
@@ -83,6 +84,10 @@ export const _gp = new V3();
 
 export function startPlace(key: BuildingKey): void {
   if (!SESSION.started || G.over) return;
+  if (!G.founded && key !== 'cc') {
+    refuse('needBase');
+    return;
+  }
   const req = reqMissing(BDEF[key]);
   if (req) {
     refuse(req);
@@ -142,7 +147,7 @@ const makeGhost = (): THREE.Object3D => ghostModel(current.key);
 function placeCells(def: BuildingDef, hit: boolean): void {
   place.fps.length = 0;
   current = def;
-  groundCentres(hit, def, _gp.x, _gp.z, place.drag, HALF, emitFootprint);
+  groundCentres(hit, def, _gp.x, _gp.z, def.key === 'cc' ? null : place.drag, HALF, emitFootprint);
 }
 /** Per frame: fades the ground's territory overlay in while placing a building, out otherwise. */
 export function territoryFade(dt: number): void {
@@ -234,6 +239,34 @@ function ghostAt(def: BuildingDef, key: BuildingKey, fp: PlaceFootprint, i: numb
     ghost.cell((c % N) - HALF + 0.5, Math.floor(c / N) - HALF + 0.5, 1, cellOk && fp.ok);
   }
 }
+/** Founds the starting command centre at (x, z), focuses camera, selects CC and begins the match. */
+function commitFoundBase(x: number, z: number): boolean {
+  const err = command({ t: 'foundBase', x, z });
+  if (err) {
+    refuse(err);
+    return false;
+  }
+  Snd.thump(PLACE_VIEW.thump);
+  cancelPlace();
+  const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
+  if (cc) {
+    sel.bs.clear();
+    sel.bs.add(cc);
+    camFocus(cc.x, cc.z);
+  }
+  refresh();
+  const mins = +(G.rules.firstWave / 60).toFixed(1);
+  msg(`基地落成！建造民居和伐木场发展经济，第一波尸潮 ${mins} 分钟后到来`, 'good');
+  return true;
+}
+
+/** One-click quick base founding at a strong recommended spot (prefers highland plateau). */
+export function quickFoundBase(): void {
+  if (G.founded || G.over) return;
+  const [x, z] = findRecommendedBase();
+  commitFoundBase(x, z);
+}
+
 /** Builds the current preview (all valid wall segments) and ends the wall drag. */
 export function commitPlace(): void {
   placeUpdate();
@@ -243,6 +276,11 @@ export function commitPlace(): void {
 function placeCommit(): void {
   if (!place.key) return;
   const key = place.key;
+  if (key === 'cc' && !G.founded) {
+    const fp = place.fps[0];
+    if (fp) commitFoundBase(fp.cx, fp.cz);
+    return;
+  }
   const def: BuildingDef = BDEF[key];
   const results = place.fps.map((fp) => command({ t: 'build', key, x: fp.cx, z: fp.cz }));
   const { built, why } = commitOutcome(results);

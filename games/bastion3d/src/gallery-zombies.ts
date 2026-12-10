@@ -29,6 +29,7 @@ const RANKED: readonly (readonly [ZType, number, number])[] = [
   [ZTYPE.fat, 0.3, ZRANK.leader],
   [ZTYPE.fat, 0.3, ZRANK.champion],
   [ZTYPE.walker, 0.5, ZRANK.bloat],
+  [ZTYPE.walker, 0.5, ZRANK.ram],
 ];
 /** Gait phase speed (rad/s) per zombie type while walking in place. */
 const PH_RATE = [4.2, 7.5, 3.2, 3];

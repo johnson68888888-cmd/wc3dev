@@ -28,7 +28,7 @@ function run(sec: number): void {
   for (let t = 0; t < sec; t += DT) oilStep(DT);
 }
 
-test('a lit barrel explodes after its fuse: zombies hurt and burning, a soldier hurt, the barrel gone', () => {
+test('a lit barrel explodes after its fuse: zombies hurt and burning, soldiers spared, the barrel gone', () => {
   const b = barrel(0);
   const zi = dummy(b.x + 1, b.z);
   const s = uSpawn('ranger', b.x - 1, b.z);
@@ -41,7 +41,7 @@ test('a lit barrel explodes after its fuse: zombies hurt and burning, a soldier 
   expect(b.alive).toBe(false);
   expect(Z.hp[zi]).toBeLessThan(zh);
   expect(zStatusLeft(zi, 'burn')).toBeGreaterThan(0);
-  expect(s.hp).toBeLessThan(sh);
+  expect(s.hp).toBe(sh);
   expect(gFire[cellIdx(b.x + 1, b.z + 1)]).toBeGreaterThan(0);
   let splash = 0;
   for (let i = 0; i < EV.n; i++) if (EV.kind[i] === E.splash) splash++;

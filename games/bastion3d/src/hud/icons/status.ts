@@ -1,4 +1,4 @@
-// Icon glyphs of status effects that have no skill or item glyph to reuse (data/status.ts names the rest).
+// Icon glyphs of status effects (distinct shapes for stun, slow, burn, haste and dmg2x).
 import { type Glyph, o } from './glyph.ts';
 
 const STAR = 'M13 2 L14.5 6 L18.5 6 L15.3 8.5 L16.5 12.5 L13 10 L9.5 12.5 L10.7 8.5 L7.5 6 L11.5 6 Z';
@@ -10,4 +10,6 @@ export const STATUS_ICON = {
     d: 'M13 3 Q18 9 17 13 Q20 12 19 17 Q18 22 13 22 Q8 22 7 17 Q6 12 10 8 Q10 11 12 12 Q13 8 13 3 Z',
     c: 'ember',
   },
+  haste: { d: 'M5 18 L13 6 L16 12 L21 8 L14 21 L11 15 Z', f: 'M5 18 L13 6 L16 12 L21 8 L14 21 L11 15 Z', c: 'gold' },
+  dmg2x: { d: 'M4 21 L18 7 M14 5 H21 V12 M7 5 L21 19 M5 14 V21 H12', c: 'ember' },
 } as const satisfies Record<string, Glyph>;

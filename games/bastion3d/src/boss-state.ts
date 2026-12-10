@@ -4,11 +4,33 @@ import { G } from './game-state.ts';
 
 export type BossAct = 'idle' | 'walk' | 'attack' | 'roar';
 
-/** act: 'idle' | 'walk' | 'attack' | 'roar'; t = seconds into it; seq bumps on every new act (the view replays it). */
-export const BOSS = { act: 'idle' as BossAct, t: 0, fired: false, seq: 0, atkCd: 0, roarT: 0 };
+/** act: 'idle' | 'walk' | 'attack' | 'roar'; phase: 1..3; chargeT/chargeCd/novaCd drive phase 2-3 abilities. */
+export const BOSS = {
+  act: 'idle' as BossAct,
+  t: 0,
+  fired: false,
+  seq: 0,
+  atkCd: 0,
+  roarT: 0,
+  phase: 1,
+  chargeT: 0,
+  chargeCd: 8,
+  novaCd: 6,
+};
 
 export function bossReset(): void {
-  Object.assign(BOSS, { act: 'idle', t: 0, fired: false, seq: 0, atkCd: 0, roarT: 0 });
+  Object.assign(BOSS, {
+    act: 'idle',
+    t: 0,
+    fired: false,
+    seq: 0,
+    atkCd: 0,
+    roarT: 0,
+    phase: 1,
+    chargeT: 0,
+    chargeCd: 8,
+    novaCd: 6,
+  });
 }
 export function bossPlay(act: BossAct): void {
   if (BOSS.act === act && (act === 'idle' || act === 'walk')) return;
@@ -17,9 +39,13 @@ export function bossPlay(act: BossAct): void {
   BOSS.fired = false;
   BOSS.seq++;
 }
-/** Boss spawned: it enters roaring. */
+/** Boss spawned: it enters roaring in phase 1. */
 export function bossSpawned(): void {
   BOSS.roarT = 0;
+  BOSS.phase = 1;
+  BOSS.chargeT = 0;
+  BOSS.chargeCd = 8;
+  BOSS.novaCd = 6;
   bossPlay('roar');
 }
 /** The boss zombie died at (x, z): the game can be won now. */

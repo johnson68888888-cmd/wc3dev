@@ -3,27 +3,26 @@
 import { FIG_COL, type Figure, figureGeo, PART, SKIN } from '@wc3dev/figure';
 import type { Rgb } from '@wc3dev/procgeo';
 
-/** Shared faction look: crimson scarf/cloak, burnished brass/gold, dark leather and real PBR steel. */
+/** Shared faction look: distinct palettes per role — cobalt/silver ranger vs tan/ochre wide-brim sniper. */
 const SK = {
-  navy: [0.05, 0.085, 0.18],
-  navyDark: [0.032, 0.052, 0.11],
-  trim: [0.46, 0.32, 0.09],
+  navy: [0.065, 0.145, 0.31],
+  navyDark: [0.04, 0.085, 0.18],
+  trim: [0.54, 0.38, 0.11],
   pants: [0.11, 0.1, 0.085],
-  scarf: [0.46, 0.045, 0.028],
-  coat: [0.15, 0.1, 0.056],
-  coatDark: [0.07, 0.048, 0.028],
-  hat: [0.058, 0.04, 0.026],
-  roll: [0.22, 0.19, 0.13],
+  scarf: [0.54, 0.055, 0.032],
+  coat: [0.22, 0.16, 0.085],
+  coatDark: [0.1, 0.072, 0.04],
+  hat: [0.08, 0.052, 0.032],
+  roll: [0.35, 0.3, 0.2],
   hair: [0.07, 0.045, 0.028],
-  hairFair: [0.2, 0.13, 0.06],
+  hairFair: [0.22, 0.15, 0.07],
   stubble: [0.36, 0.26, 0.2],
-  plate: [0.3, 0.32, 0.36],
-  steelDark: [0.18, 0.2, 0.23],
+  plate: [0.38, 0.41, 0.46],
+  steelDark: [0.22, 0.25, 0.29],
 } as const satisfies Record<string, Rgb>;
 
-/** 游侠 (Ranger) body: steel kettle helmet, crimson scarf, navy surcoat over steel breastplate, pauldrons; no gear
- *  (the firebearer wears it too). */
-export const rangerBody = (F: Figure): void => {
+/** 游侠 (Ranger) body: steel kettle helmet, crimson scarf, navy surcoat over steel breastplate, pauldrons. */
+const rangerBody = (F: Figure): void => {
   const C = FIG_COL;
   const sk = C.skin;
   F.torso({ col: SK.navy, w: 0.182, h: 0.26, d: 0.112 });

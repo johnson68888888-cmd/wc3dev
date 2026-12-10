@@ -118,11 +118,13 @@ describe('judging a row', () => {
 });
 
 describe('ghost, range and fade', () => {
-  it('a ghost cell is free on open ground inside the territory; the camp centre ignores territory', () => {
+  it('a ghost cell is free on open ground inside the territory; the camp centre clears trees anywhere flat', () => {
     expect(cellFree(CELL.free, 255, 'house')).toBe(true);
     expect(cellFree(CELL.free, 0, 'house')).toBe(false);
+    expect(cellFree(CELL.tree, 255, 'house')).toBe(false);
     expect(cellFree(CELL.free, 0, 'cc')).toBe(true);
-    expect(cellFree(CELL.tree, 255, 'cc')).toBe(false);
+    expect(cellFree(CELL.tree, 0, 'cc')).toBe(true);
+    expect(cellFree(CELL.water, 255, 'cc')).toBe(false);
   });
 
   it('row ghost keys are stable per building and position', () => {

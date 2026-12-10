@@ -21,11 +21,14 @@ function forestAt(r: () => number, p: Patch, x: number, z: number): boolean {
   const nx = x + p.ox;
   const nz = z + p.oz;
   const f = fbm3(nx * F.freq, 0, nz * F.freq, F.octaves) + F.detail * noise3(nx * F.detailFreq, 3, nz * F.detailFreq);
-  let th = F.threshold + D.thShift - F.denser * smooth(F.denseFrom, F.denseTo, d);
-  if (d < F.clearR) th = Number.POSITIVE_INFINITY;
+  const freePick = MAP.spawn === 'pick';
+  let th = F.threshold + D.thShift - F.denser * (freePick ? 0.35 : smooth(F.denseFrom, F.denseTo, d));
+  if (freePick) {
+    if (d < 4) th = Number.POSITIVE_INFINITY;
+  } else if (d < F.clearR) th = Number.POSITIVE_INFINITY;
   else if (d < F.edgeR) th += (F.edgeR - d) * F.edgeRamp;
   let tree = f > th;
-  if (!tree && d > F.loneFrom && r() < F.loneOdds * D.loneMul) tree = true;
+  if (!tree && d > (freePick ? 4 : F.loneFrom) && r() < F.loneOdds * D.loneMul) tree = true;
   return tree || e > HALF - F.border;
 }
 function addTree(r: () => number, c: number, x: number, z: number, pineOdds: number, sRange: number): void {

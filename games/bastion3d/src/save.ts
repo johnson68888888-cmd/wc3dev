@@ -10,6 +10,7 @@ import { fDist, flowGridEdited, fNext } from './flow.ts';
 import { useMap } from './game.ts';
 import { G, type Game } from './game-state.ts';
 import {
+  CAMP,
   CELL,
   dropTrees,
   FLOW,
@@ -55,8 +56,11 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // 44: tree regrow queue (regrow), the regrow rng stream; 45: hero 6-slot passive backpack (12 slots total);
 // 46: removed smoke clouds and stealth shade zombies;
 // 47: larger map sizes, dynamic camp spawn, forest density and customizable G.rules;
-// 48: fireSpread, startRangers, campMul and heroXpMul in G.rules
-export const SAVE_VERSION = 48;
+// 48: fireSpread, startRangers, campMul and heroXpMul in G.rules;
+// 49: WC3 fun overhaul — removed anti-fun debuffs, added Blademaster, WC3 shop items/buffs, boons, runes, tech,
+// streaks, boss phases
+// 50: player-chosen starting base (founded, campX, campZ), upgradable sawmills (Lv1–3) & coastal docks (Lv1–3)
+export const SAVE_VERSION = 50;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -110,6 +114,8 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   const s = owned ? save : structuredClone(save);
   useMap(s.g.map);
   Object.assign(G, s.g);
+  CAMP.x = G.campX;
+  CAMP.z = G.campZ;
   setRngStates(s.rng);
   CMD.restore(s.log);
   EV.clear();

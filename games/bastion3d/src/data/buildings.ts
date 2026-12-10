@@ -8,47 +8,33 @@ import type { UnitKey } from './units.ts';
 export type Cost = { gold: number; wood: number };
 export interface WeaponStats {
   range?: number;
-  /** targets nearer than this (to the body, m) can't be hit */
   minRange?: number;
   dmg?: number;
   rate?: number;
   splash?: number;
   multi?: number;
-  /** WC3 attack type of the weapon (armor: every building is BUILDING_ARMOR, data/damage.ts) */
   atkType?: AtkType;
 }
 export interface BuildingDef extends Cost, WeaponStats {
   key: BuildingKey;
-  /** BuildingKeys that must stand finished to build this (tech.ts; strings: BuildingKey derives from TABLE) */
   requires?: readonly string[];
   name: string;
-  /** vision radius, m (vision.ts; × night factor like range) */
   sight: number;
-  /** footprint size in cells */
   w: number;
   hp: number;
-  /** build time, seconds */
   bt: number;
   pop?: number;
-  /** income per economy tick */
   ig?: number;
   iw?: number;
-  /** territory radius in cells beyond the footprint */
   terr: number;
-  /** model height, m */
   h: number;
   wall?: boolean;
-  /** units it trains; the nth `train` key trains trains[n] */
   trains?: readonly UnitKey[];
-  /** sells items (data/items.ts) to a hero nearby */
   shop?: boolean;
-  /** how readily it catches fire from burning cells beside it, 0..1 (building-fire.ts); burn dmg × this; 0 = never */
   flammable?: number;
-  /** carries a lit brazier: lit once built (detect.ts `bLit`; a burning building is lit too) */
   light?: boolean;
-  /** soldiers it can hold (garrison.ts, GARRISON) */
   garrison?: number;
-  /** rule text beyond the numbers (hud/describe.ts adds those) */
+  water?: boolean;
   note?: string;
 }
 
@@ -95,7 +81,25 @@ const TABLE = {
     bt: 8,
     terr: 10,
     h: 3.5,
-    note: '树不能被两个伐木场共用，拆掉后空出的树归附近的伐木场。',
+    note: '可升至 3 级扩大采伐半径并大幅提速；树不能被两个伐木场共用，拆掉后空出的树归附近的伐木场。',
+  },
+  dock: {
+    name: '渔港码头',
+    flammable: 0.4,
+    sight: 20,
+    w: 3,
+    hp: 550,
+    gold: 60,
+    wood: 50,
+    bt: 8,
+    pop: 4,
+    ig: 14,
+    iw: 4,
+    terr: 12,
+    h: 4.2,
+    water: true,
+    light: true,
+    note: '需建在海岸或湖畔（距水域 3 米内）。高产金木与人口，升至 3 级要塞海港解锁岸防重炮。',
   },
   wall: {
     name: '木栅栏',
@@ -216,7 +220,7 @@ const TABLE = {
     bt: 2,
     terr: 0,
     h: 1.1,
-    note: `着火 ${OIL.fuse} 秒后爆炸：${OIL.r} 米内的僵尸受到 ${OIL.dmg} 点伤害并着火，士兵也会被波及；点燃周围的地面、树和建筑，附近的火油桶连环爆炸。`,
+    note: `着火 ${OIL.fuse} 秒后爆炸：${OIL.r} 米内的僵尸受到 ${OIL.dmg} 点伤害并着火（不伤友军）；点燃周围的地面、树和建筑，附近的火油桶连环爆炸。`,
   },
   barracks: {
     name: '兵营',
@@ -237,9 +241,9 @@ const TABLE = {
     sight: 12,
     w: 3,
     hp: 700,
-    gold: 150,
-    wood: 80,
-    bt: 12,
+    gold: 100,
+    wood: 40,
+    bt: 6,
     terr: 11,
     h: 4,
     trains: HERO_KINDS.map((k) => HEROES[k].unit),
@@ -262,7 +266,7 @@ const TABLE = {
   },
   brazier: {
     name: '火盆',
-    sight: 14,
+    sight: 20,
     w: 1,
     hp: 120,
     gold: 10,
@@ -271,7 +275,7 @@ const TABLE = {
     terr: 7,
     h: 1.6,
     light: true,
-    note: '火光照亮四周：视野夜里不缩小，提供温暖与夜间瞄准照明。',
+    note: '火光照亮四周：20 米视野夜里不缩小，提供温暖与夜间瞄准照明。',
   },
 } as const satisfies Record<string, Omit<BuildingDef, 'key'>>;
 export type BuildingKey = keyof typeof TABLE;
@@ -292,4 +296,5 @@ export const BUILD_ORDER = [
   'lookout',
   'well',
   'oil',
+  'dock',
 ] as const satisfies readonly BuildingKey[];

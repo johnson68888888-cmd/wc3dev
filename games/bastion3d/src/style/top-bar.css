@@ -121,6 +121,17 @@
   width: min(520px, 80vw);
   text-align: center;
 }
+#bossbar .boss-head {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 3px;
+  & .ic {
+    width: 36px;
+    height: 36px;
+  }
+}
 #bossbar .name {
   font-family: var(--f-display);
   font-size: 26px;

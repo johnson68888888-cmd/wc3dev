@@ -15,6 +15,7 @@ import { DEV, G } from './game-state.ts';
 import type { BuildingId, SoldierId, ZombieId } from './ids.ts';
 import { runTaken } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
+import { rankedDef } from './soldier-rank.ts';
 
 export interface Soldier {
   id: SoldierId;
@@ -58,9 +59,6 @@ export interface Soldier {
   task: number;
   /** zombies this soldier killed */
   kills: number;
-  /** fatigue 0..1 as of G.time = tiredAt; the current value is tiredNow (combat-stats.ts) */
-  tired: number;
-  tiredAt: number;
   /** building it walks to garrison (garrison.ts); -1: none */
   enter: BuildingId | -1;
   /** previous-step x / z / yaw / ph for render interpolation */
@@ -87,7 +85,8 @@ export function uClear(): void {
 /** Adds a soldier in the first free slot. */
 export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
   let k = SOL.findIndex((s) => !s.alive && !s.dying);
-  const def = UDEF[key];
+  const raw = UDEF[key];
+  const def = raw.hero ? raw : rankedDef(raw, 0);
   const cd = SR.units() * SOLDIER.firstShot; // draw order matters for determinism: cd, ph, vr
   const ph = SR.units() * TAU;
   const s: Soldier = {
@@ -121,8 +120,6 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
     postZ: z,
     task: TASK.post,
     kills: 0,
-    tired: 0,
-    tiredAt: 0,
     enter: -1,
     px: x,
     pz: z,
@@ -161,17 +158,6 @@ export function popUsed(): number {
   return n;
 }
 
-/** Soldiers that cost upkeep: living ones plus those in a garrison; the hero is free. */
-export function armySize(): number {
-  let n = 0;
-  for (let k = 0; k < SOL.length; k++) {
-    const s = SOL[k];
-    if (s.alive && !s.dying && !s.def.hero) n++;
-  }
-  for (let j = 0; j < BLD.length; j++) if (BLD[j].alive) n += BLD[j].garN;
-  return n;
-}
-
 /** Share of damage that armor lets through (WC3: 1 / (1 + armor × ARMOR_K)). */
 export const armorTake = (d: Pick<UnitDef, 'armor'>): number => 1 / (1 + (d.armor ?? 0) * ARMOR_K);
 
@@ -185,7 +171,7 @@ export function guarded(s: Soldier): boolean {
 export function uDamage(s: Soldier, dmg: number, atk: AtkType): void {
   if (!s.alive || DEV.god) return;
   const h = G.hero;
-  if (s.def.hero && h.st.unbowed > 0) return;
+  if (s.def.hero && (h.st.unbowed > 0 || h.st.bladestorm > 0)) return;
   const ward = s.def.hero && h.st.ward > 0 ? LEGEND.dawnplate.take : 1;
   const wall = s.def.hero && h.st.bulwark > 0 ? SKILL.bulwark.take[h.skills.bulwark - 1] : 1;
   const was = s.hp;

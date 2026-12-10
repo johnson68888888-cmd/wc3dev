@@ -3,6 +3,7 @@ import { beforeEach, expect, test } from 'vitest';
 import { FIRE } from './data/fire.ts';
 import { E, EV } from './events.ts';
 import { GROUND_TICKS } from './fire-spread.ts';
+import { G } from './game-state.ts';
 import { CELL, gBlock, gFire, N, trees } from './grid.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 
@@ -14,6 +15,7 @@ const at = (x: number, z: number): number => z * N + x;
 /** Burning ground column at X0, a tree column at X0+1, and column X0+2 of `side` cells (water or free). */
 function strip(side: number): number {
   freshGame(true);
+  G.rules = { ...G.rules, fireSpread: 'normal' };
   EV.clear();
   trees.length = 0;
   for (let z = Z0; z < Z0 + LEN; z++) {

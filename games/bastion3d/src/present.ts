@@ -21,9 +21,11 @@ import { E, EV } from './events.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { gearName } from './gear.ts';
+import { cellX, cellZ } from './grid.ts';
 import { ITEM_KEYS } from './hero.ts';
 import { heroCastReset, heroCastStart } from './hero-view.ts';
 import { hintsNewGame, hintsScan } from './hints.ts';
+import { hitstopReset, hitstopTrigger } from './hitstop.ts';
 import { bestRev, bossShown, endResult, endScore, msg, msgLogClear, SESSION } from './hud/state.ts';
 import { showBanner } from './hud/wave-banner.tsx';
 import { inView } from './in-view.ts';
@@ -55,6 +57,7 @@ import {
 } from './present-logic.ts';
 import { PLAY_ON } from './present-play.ts';
 import { RANK_ON } from './present-rank.ts';
+import { WC3_ON } from './present-wc3.ts';
 import { runScore } from './run-stats.ts';
 import { setPieces } from './sets.ts';
 import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
@@ -71,7 +74,7 @@ let wallDust = 0;
 
 /** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
 const ON: OnEvent[] = [];
-for (const [k, fn] of [...GEAR_ON, ...PLAY_ON, ...RANK_ON, ...HIT_ON]) ON[k] = fn;
+for (const [k, fn] of [...GEAR_ON, ...PLAY_ON, ...WC3_ON, ...RANK_ON, ...HIT_ON]) ON[k] = fn;
 ON[E.zombieWake] = (x, _y, z) => R() < EVENT_PICK.groan && groanAt(x, z);
 ON[E.zombieDie] = (x, _y, z, _v, type) => {
   const fat = type === ZTYPE.fat;
@@ -102,11 +105,11 @@ ON[E.trained] = (_x, _y, _z, _v, kind) => {
 };
 ON[E.heroLevel] = (x, y, z, lv) => {
   play(EVENT_FX.heroLevel, x, y, z);
-  msg(`${UDEF.hero.name}升到了 ${lv} 级`, 'good');
+  msg(`${UDEF[heroKindDef().unit].name}升到了 ${lv} 级`, 'good');
 };
 ON[E.heroFell] = (x, y, z) => {
   play(EVENT_FX.heroFell, x, y, z);
-  msg(`${UDEF.hero.name}阵亡了，可在英雄祭坛复活`, 'bad');
+  msg(`${UDEF[heroKindDef().unit].name}阵亡了，可在英雄祭坛复活`, 'bad');
 };
 ON[E.heroHeal] = (x, y, z) => play(EVENT_FX.heroHeal, x, y, z);
 ON[E.itemTrade] = (x, y, z, item, bought) => {
@@ -152,16 +155,24 @@ ON[E.heroCast] = (x, _y, z, lv, k) => {
       play(EVENT_FX.flareCast, x, 0, z, r);
       fxFlare(x, z, r);
     } else if (key === 'dawn') {
+      hitstopTrigger(0.045);
       play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
       fxDawn(x, z);
     } else ironCastFx(key, x, z, lv, art);
   });
 };
-/** The iron guard's casts at its feet (x, z), at level lv. */
 function ironCastFx(key: string, x: number, z: number, lv: number, art: boolean): void {
   if (key === 'stomp') play(EVENT_FX.stompCast, x, 0, z, SKILL.stomp.r[lv - 1] + (art ? FORGESHIELD.stompR : 0));
   else if (key === 'bulwark') play(EVENT_FX.bulwarkCast, x, 0, z);
-  else if (key === 'unbowed') play(EVENT_FX.unbowedCast, x, 0, z);
+  else if (key === 'unbowed') {
+    hitstopTrigger(0.045);
+    play(EVENT_FX.unbowedCast, x, 0, z);
+  } else if (key === 'windwalk') play(EVENT_FX.windwalkCast, x, 0, z);
+  else if (key === 'dash') play(EVENT_FX.dashCast, x, 0, z);
+  else if (key === 'bladestorm') {
+    hitstopTrigger(0.045);
+    play(EVENT_FX.bladestormCast, x, 0, z);
+  }
 }
 ON[E.treeFelled] = (_x, _y, _z, v, c) => treeFelled(c, v);
 ON[E.treeRegrow] = (_x, _y, _z, v, c) => treeRegrow(c, v);
@@ -218,17 +229,12 @@ ON[E.waveStart] = (total, _y, _z, k, sides) => {
   const banner = waveBanner(k, sides, waves);
   showBanner(banner.title, banner.sub, G.night || k >= waves);
   play(EVENT_FX.waveStart, 0, 0, 0);
+  for (let s = 0; s < 4; s++) {
+    const cells = sides & (1 << s) ? G.sideCells[s] : null;
+    if (cells?.length) alertHit(cellX(cells[cells.length >> 1]), cellZ(cells[cells.length >> 1]), G.time);
+  }
 };
 ON[E.waveWarn] = (_x, _y, _z, k) => msg(waveWarnMsg(k, G.rules.waves), 'warn');
-ON[E.bossSpawn] = () => {
-  bossShown.value = true;
-  msg('尸王出现了！', 'warn');
-};
-ON[E.bossDie] = () => {
-  bossShown.value = false;
-  Snd.roar();
-  msg('尸王倒下了！清剿剩余的尸潮！', 'good');
-};
 ON[E.gameOver] = (_x, _y, _z, won) => {
   const win = won === 1;
   // a replay's end stays on the replay bar and reaches none of the player's records
@@ -282,6 +288,7 @@ export function presentEvents(): void {
 export function presentReset(): void {
   EV.clear();
   heroCastReset();
+  hitstopReset();
   skillFxReset();
   lastRiseMsg = -99;
   alertsReset();

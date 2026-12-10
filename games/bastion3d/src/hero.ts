@@ -5,13 +5,14 @@ import { type Building, nearBuilding } from './buildings.ts';
 import { healable, purify, purifyGold } from './curses.ts';
 import { STAT_CAP } from './data/affixes.ts';
 import { HERO, HERO_KINDS, HERO_TOTAL_SLOTS, HEROES, type HeroKind } from './data/hero.ts';
-import { IDEF, ITEM_CD_GROUPS, type ItemCdGroup, type ItemDef, type ItemKey } from './data/items.ts';
+import { IDEF, ITEM_CD_GROUPS, type ItemCdGroup, type ItemDef, type ItemKey, isConsumable } from './data/items.ts';
 import { SETS } from './data/sets.ts';
 import type { DmgSkill, TalentDef } from './data/skills.ts';
 import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { type Gear, gearSell, gearStats } from './gear.ts';
+import { applyConsumable, buffStep, consumableCheck } from './item-use.ts';
 import { why } from './reason.ts';
 import { IN, runGain } from './run-stats.ts';
 import { setPieces } from './sets.ts';
@@ -238,30 +239,34 @@ export function sellApply(slot: number): void {
   EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(it), 0);
 }
 
-/** Why the hero can't use the item in `slot` now, or ''. Equipment works while carried; potions are drunk, one of
- *  the stack per use, then their group cools down. */
+/** True when the hero carries shop item k in an active slot (0..HERO.slots - 1). Zero allocation. */
+export function hasShopItem(k: ItemKey): boolean {
+  const items = G.hero.items;
+  for (let s = 0; s < HERO.slots; s++) if (items[s] === k) return true;
+  return false;
+}
+
+/** Why the hero can't use the item in `slot` now, or ''. Equipment works while carried; consumables activate and
+ *  cool their group down. */
 export function useCheck(slot: number): string {
   const key = itemAt(slot);
   if (!key) return why('emptySlot');
   const s = heroUnit();
   if (!s) return why('noHero');
-  if (typeof key === 'object' || !IDEF[key].heal) return why('gearEffect');
-  const group = IDEF[key].group;
-  if (group && G.hero.itemCd[group] > 0) return why('itemCd');
-  if (!healable(s)) return why('cursedHeal');
-  return s.hp >= s.def.hp ? why('hpFull') : '';
+  if (typeof key === 'object' || !isConsumable(IDEF[key])) return why('gearEffect');
+  const d = IDEF[key];
+  if (d.group && G.hero.itemCd[d.group] > 0) return why('itemCd');
+  return consumableCheck(s, d);
 }
 
 export function useApply(slot: number): void {
   const s = heroUnit();
   const key = itemAt(slot);
   if (!s || !key || typeof key === 'object') return;
-  const before = s.hp;
   const d = IDEF[key];
-  s.hp = Math.min(s.def.hp, s.hp + (d.heal ?? 0));
+  applyConsumable(s, d);
   takeOne(slot);
   if (d.group) G.hero.itemCd[d.group] = d.cd ?? 0;
-  EV.emit(E.heroHeal, s.x, 0, s.z, s.hp - before);
 }
 
 /** Moves the item in slot `from` to slot `to`: onto a stack of the same shop item with room as many as fit, else
@@ -283,12 +288,13 @@ export function moveItem(from: number, to: number): void {
   if (from < HERO.slots || to < HERO.slots) heroRefresh();
 }
 
-/** Per step: item use cooldowns run down, also while the hero is down. Allocates nothing. */
+/** Per step: item use cooldowns and army-wide timed buffs run down. Allocates nothing. */
 export function itemStep(dt: number): void {
   const cd = G.hero.itemCd;
   for (let i = 0; i < ITEM_CD_GROUPS.length; i++) {
     const g = ITEM_CD_GROUPS[i] as ItemCdGroup;
     if (cd[g] > 0) cd[g] = Math.max(0, cd[g] - dt);
   }
+  buffStep(dt);
 }
 export const slotOk = (n: number): boolean => Number.isInteger(n) && n >= 0 && n < HERO_TOTAL_SLOTS;

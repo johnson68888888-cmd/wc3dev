@@ -2,15 +2,17 @@
 // A building keeps b.lv, b.st (stats of its level: range / dmg / rate / splash / multi) and b.mhp (max hp).
 
 import { DIRS4 } from '@wc3dev/rts/sim';
-import { BLD, type Building, type Stats } from './buildings.ts';
+import { BLD, type Building, type Stats, sawClaim } from './buildings.ts';
 import { costText } from './cost-text.ts';
 import { BDEF, type BuildingKey, type WeaponStats } from './data/buildings.ts';
-import { UPG, WALL_UP } from './data/upgrades.ts';
+import { ECO_TICK } from './data/game.ts';
+import { type LevelDef, UPG, WALL_UP } from './data/upgrades.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { FLOW, gBld, inMap, LAYOUT, N } from './grid.ts';
 import { why } from './reason.ts';
 import { reqMissing } from './tech.ts';
+import { bldHpMul } from './tech-bonuses.ts';
 
 export function maxLevel(key: BuildingKey): number {
   return 1 + (UPG[key]?.length ?? 0);
@@ -40,6 +42,23 @@ export interface UpgradeInfo {
   run: Building[] | null;
 }
 
+function upgradeTip(key: BuildingKey, lv: number, nx: LevelDef): string {
+  const st = levelStats(key, lv);
+  const parts: string[] = [];
+  if (nx.sawReach) {
+    parts.push(`采集半径 ${nx.sawReach} 米，最多 ${nx.sawTrees} 棵树，每 ${ECO_TICK} 秒上限 +${nx.sawWood} 木`);
+  }
+  if (nx.ig || nx.iw || nx.pop) {
+    const eco = [nx.ig ? `+${nx.ig} 金` : '', nx.iw ? `+${nx.iw} 木` : '', nx.pop ? `+${nx.pop} 人口` : ''].filter(
+      Boolean,
+    );
+    parts.push(`每 ${ECO_TICK} 秒 ${eco.join(' ')}`);
+  }
+  if (st.range) parts.push(statLine(st));
+  parts.push(`血量 ${nx.hp}`);
+  return `${BDEF[key].name} ${lv} 级：${parts.join('，')}`;
+}
+
 export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
   if (!b?.alive || !b.done) return null;
   if (b.def.key === 'wall') {
@@ -64,7 +83,7 @@ export function upgradeInfo(b: Building | undefined): UpgradeInfo | null {
     wood: nx.wood,
     need: reqMissing(nx),
     label: `升到 ${b.lv + 1} 级`,
-    tip: `${b.def.name} ${b.lv + 1} 级：${statLine(levelStats(key, b.lv + 1))}，血量 ${nx.hp}`,
+    tip: upgradeTip(key, b.lv + 1, nx),
   };
 }
 
@@ -88,6 +107,13 @@ export function upgradeApply(b: Building): void {
   G.gold -= u.gold;
   G.wood -= u.wood;
   setLevel(b, b.lv + 1);
+  if (b.def.key === 'saw') {
+    sawClaim(b);
+    b.dry = b.woodRate === 0;
+    G.dirtyEco = true;
+  } else if (b.st.ig || b.st.iw || b.st.pop) {
+    G.dirtyEco = true;
+  }
   EV.emit(E.upgraded, b.x, 0, b.z, 0, b.id);
 }
 
@@ -100,7 +126,7 @@ function upgradeWalls(run: Building[], cost: UpgradeInfo): void {
     n++;
     w.def = BDEF.swall;
     w.st = w.def;
-    setMaxHp(w, w.def.hp);
+    setMaxHp(w, Math.round(w.def.hp * bldHpMul(true)));
     EV.emit(E.upgraded, w.x, 0, w.z, 0, w.id);
   }
   LAYOUT.wallVer++;
@@ -113,7 +139,7 @@ export function setLevel(b: Building, lv: number): void {
   const nx = levelStats(b.def.key, lv);
   b.lv = lv;
   b.st = nx;
-  setMaxHp(b, nx.hp);
+  setMaxHp(b, Math.round(nx.hp * bldHpMul(!!(b.def.wall || nx.range))));
 }
 
 /** Changes b's max hp keeping its damage fraction; a running repair still ends at full hp. */

@@ -5,6 +5,7 @@ import { command } from './commands.ts';
 import { BOT, BOT_PLAN } from './data/autoplay.ts';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
 import { HEROES, type HeroKind } from './data/hero.ts';
+import { TECH_KEYS } from './data/research.ts';
 import { SKILL, type SkillKey } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { UPG } from './data/upgrades.ts';
@@ -123,6 +124,7 @@ function heroStep(hero: HeroKind): void {
     if (G.hero.talents[tier] < 0) command({ t: 'talent', tier, pick: 0 });
   });
   if (hero === 'iron') ironCasts(s);
+  else if (hero === 'blademaster') bladeCasts(s);
   else castAll(s);
   const near = crowd(0, 0, BOT.guardR);
   const [x, z] = near.n ? [near.x, near.z] : [0, BOT.heroHome];
@@ -157,6 +159,16 @@ function ironCasts(s: Soldier): void {
     command({ t: 'cast', skill: 'unbowed', x: s.x, z: s.z });
 }
 
+function bladeCasts(s: Soldier): void {
+  const c = crowd(s.x, s.z, SKILL.dash.range);
+  if (c.n >= BOT.castMin) {
+    command({ t: 'cast', skill: 'windwalk', x: s.x, z: s.z });
+    command({ t: 'cast', skill: 'dash', x: c.x, z: c.z });
+  }
+  if (crowd(s.x, s.z, SKILL.bladestorm.r).n >= BOT.castMin || bossNear(s, SKILL.bladestorm.r))
+    command({ t: 'cast', skill: 'bladestorm', x: s.x, z: s.z });
+}
+
 function bossNear(s: Soldier, r: number): boolean {
   for (let i = 0; i < Z.n; i++) if (Z.type[i] === ZTYPE.boss && Math.hypot(Z.x[i] - s.x, Z.z[i] - s.z) < r) return true;
   return false;
@@ -175,8 +187,10 @@ function armyStep(): void {
 export function botThink(hero: HeroKind): void {
   if (G.step === 0) GOALS.hero[0] = GOALS.army[0] = 1e9;
   if (G.over) return;
+  if (G.boonOffer.length) command({ t: 'boon', index: 0 });
   repairStep();
   const wait = buildStep();
+  if (!wait) for (const k of TECH_KEYS) command({ t: 'research', key: k });
   trainStep(soldiers() < BOT.armyMin ? 0 : wait, hero);
   heroStep(hero);
   armyStep();

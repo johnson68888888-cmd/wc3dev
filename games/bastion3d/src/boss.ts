@@ -1,17 +1,18 @@
 // Boss sim: picks targets, times attacks and roars, walks the flow field. The view animates what it decides.
-import { angDiff, hypot, lerpAngle, rearm, smooth } from '@wc3dev/core';
+import { angDiff, hypot, lerpAngle, rearm, smooth, TAU } from '@wc3dev/core';
 import { BOSS, bossPlay } from './boss-state.ts';
 import { BLD, bDamage } from './buildings.ts';
-import { BOSS_DEF as D, ZT, ZTYPE } from './data/zombies.ts';
+import { ELITE } from './data/night.ts';
+import { BOSS_PHASE as BP, BOSS_DEF as D, ZRANK, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fNext } from './flow.ts';
 import { G } from './game-state.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, gBlock, HALF, inMap, N } from './grid.ts';
 import { SR } from './sim-rng.ts';
-import { mudSpeed } from './slope-speed.ts';
 import { trampleTrees } from './tree-crush.ts';
 import { SOL, uDamage } from './units.ts';
-import { distToCell, Z, ZSTATE, zEach, zRowOf } from './zombies.ts';
+import { zEmpower } from './zombie-power.ts';
+import { distToCell, Z, ZSTATE, zEach, zRowOf, zSpawn } from './zombies.ts';
 
 function impact(i: number): void {
   const x = Z.x[i] + Math.sin(Z.yaw[i]) * D.reach;
@@ -74,8 +75,86 @@ function findTarget(x: number, z: number): boolean {
   return false;
 }
 
+/** Checks HP thresholds for phase 2 (summon guards + unlock charge) and phase 3 (enrage + Death Nova). */
+function checkPhase(i: number): void {
+  const frac = Z.mhp[i] > 0 ? Z.hp[i] / Z.mhp[i] : 1;
+  if (BOSS.phase < 2 && frac <= BP.p2Hp) {
+    BOSS.phase = 2;
+    BOSS.chargeCd = 2;
+    spawnPhaseGuards(Z.x[i], Z.z[i]);
+    EV.emit(E.bossPhase, Z.x[i], 0, Z.z[i], 2);
+    bossPlay('roar');
+  } else if (BOSS.phase < 3 && frac <= BP.p3Hp) {
+    BOSS.phase = 3;
+    BOSS.novaCd = 2;
+    EV.emit(E.bossPhase, Z.x[i], 0, Z.z[i], 3);
+    bossPlay('roar');
+  }
+}
+
+function spawnPhaseGuards(bx: number, bz: number): void {
+  const el = ELITE[ZRANK.elite];
+  for (let k = 0; k < BP.p2Guards; k++) {
+    const a = (k / BP.p2Guards) * TAU;
+    const gx = bx + Math.cos(a) * BP.guardRing;
+    const gz = bz + Math.sin(a) * BP.guardRing;
+    if (blockedAt(gx, gz)) continue;
+    const j = zSpawn(el.type, gx, gz, true, G.wave);
+    if (j < 0) continue;
+    Z.rank[j] = ZRANK.elite;
+    zEmpower(j, el.hp, el.sc, true);
+  }
+}
+
+function deathNova(i: number): void {
+  const x = Z.x[i];
+  const z = Z.z[i];
+  const r2 = BP.novaR * BP.novaR;
+  for (const b of BLD) {
+    if (!b.alive) continue;
+    const h = b.def.w / 2;
+    const dx = Math.max(Math.abs(x - b.x) - h, 0);
+    const dz = Math.max(Math.abs(z - b.z) - h, 0);
+    if (dx * dx + dz * dz <= r2) bDamage(b, BP.novaBldDmg, ZT[ZTYPE.boss].atkType);
+  }
+  for (const s of SOL)
+    if (s.alive && hypot(s.x - x, s.z - z) <= BP.novaR) uDamage(s, BP.novaUnitDmg, ZT[ZTYPE.boss].atkType);
+  EV.emit(E.bossNova, x, 0, z, BP.novaR);
+}
+
+/** Finds a soldier 5..16 m away to charge toward during phase 2+. */
+function chargeTarget(x: number, z: number): boolean {
+  for (const s of SOL) {
+    if (!s.alive) continue;
+    const d = hypot(s.x - x, s.z - z);
+    if (d >= BP.chargeMin && d <= BP.chargeMax) return setTarget(s.x, s.z);
+  }
+  return false;
+}
+
+function tickCharge(i: number, dt: number): boolean {
+  if (BOSS.chargeT <= 0) return false;
+  BOSS.chargeT = Math.max(0, BOSS.chargeT - dt);
+  walk(i, dt, BP.chargeSpd);
+  if (BOSS.chargeT <= 0 || findTarget(Z.x[i], Z.z[i])) {
+    BOSS.chargeT = 0;
+    impact(i);
+  }
+  return true;
+}
+
+function tickNova(i: number, dt: number): void {
+  if (BOSS.phase < 3) return;
+  BOSS.novaCd -= dt;
+  if (BOSS.novaCd > 0) return;
+  BOSS.novaCd = BP.novaCd;
+  deathNova(i);
+}
+
 /** One sim step for the boss at zombie slot i (called from zUpdate). */
 export function bossStep(i: number, dt: number): void {
+  checkPhase(i);
+  tickNova(i, dt);
   if (busy()) {
     if (!actDone()) {
       advance(i, dt);
@@ -83,15 +162,26 @@ export function bossStep(i: number, dt: number): void {
     }
     bossPlay('walk');
   }
+  const atkCd = BOSS.phase >= 3 ? D.atkCd * BP.p3AtkMul : D.atkCd;
   BOSS.atkCd -= dt;
   BOSS.roarT += dt;
+  if (BOSS.phase >= 2) BOSS.chargeCd -= dt;
+  if (tickCharge(i, dt)) return;
   const x = Z.x[i];
   const z = Z.z[i];
   if (BOSS.atkCd <= 0 && findTarget(x, z)) {
     Z.yaw[i] = Math.atan2(target.x - x, target.z - z);
-    BOSS.atkCd = rearm(BOSS.atkCd, D.atkCd, dt);
+    BOSS.atkCd = rearm(BOSS.atkCd, atkCd, dt);
     bossPlay('attack');
     advance(i, dt);
+    return;
+  }
+  if (BOSS.phase >= 2 && BOSS.chargeCd <= 0 && chargeTarget(x, z)) {
+    Z.yaw[i] = Math.atan2(target.x - x, target.z - z);
+    BOSS.chargeCd = BP.chargeCd;
+    BOSS.chargeT = BP.chargeDur;
+    EV.emit(E.bossRoar);
+    bossPlay('walk');
     return;
   }
   if (BOSS.roarT > D.roarEvery) {
@@ -101,7 +191,7 @@ export function bossStep(i: number, dt: number): void {
     return;
   }
   bossPlay('walk');
-  walk(i, dt);
+  walk(i, dt, BOSS.phase >= 3 ? BP.p3Spd : 1);
 }
 
 const shove = { i: 0, x: 0, z: 0 };
@@ -121,8 +211,8 @@ function shoveVisit(j: number): void {
   Z.z[j] = nz;
 }
 
-/** Heads along the flow field (toward the camp without one), turning smoothly, shoving small zombies aside. */
-function walk(i: number, dt: number): void {
+/** Heads along the flow field (or straight forward while charging), shoving small zombies aside. */
+function walk(i: number, dt: number, spdMul = 1): void {
   const x = Z.x[i];
   const z = Z.z[i];
   let dx = -x;
@@ -134,11 +224,11 @@ function walk(i: number, dt: number): void {
     dx = cellX(nx) - x;
     dz = cellZ(nx) - z;
   }
-  const want = Math.atan2(dx, dz);
+  const want = BOSS.chargeT > 0 ? Z.yaw[i] : Math.atan2(dx, dz);
   Z.yaw[i] = lerpAngle(Z.yaw[i], want, Math.min(1, dt * D.turn));
   const fx = Math.sin(Z.yaw[i]);
   const fz = Math.cos(Z.yaw[i]);
-  const sp = ZT[ZTYPE.boss].spd * smooth(D.turnSlow, 1, Math.cos(angDiff(Z.yaw[i], want))) * mudSpeed();
+  const sp = ZT[ZTYPE.boss].spd * spdMul * smooth(D.turnSlow, 1, Math.cos(angDiff(Z.yaw[i], want)));
   let nx = x + fx * sp * dt;
   let nz = z + fz * sp * dt;
   if (blockedAt(nx + Math.sign(fx) * D.bodyR, z)) nx = x;

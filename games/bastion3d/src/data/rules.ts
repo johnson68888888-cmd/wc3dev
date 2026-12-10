@@ -1,6 +1,5 @@
 // Customizable ARK-style world & match rules: wave count/duration, resources, tree yield, territory expansion,
 // rubble rebuild policy, build speed, zombie health and loot rate. Plain serializable values (saved, replayed, hashed).
-import { BLD_RULES } from './building-rules.ts';
 import { FIRST_WAVE, START, START_RANGERS, WAVE_GAP, WAVES } from './game.ts';
 import { RUBBLE_LIFE } from './rubble.ts';
 
@@ -56,14 +55,14 @@ export const DEFAULT_RULES: Readonly<GameRules> = {
   firstWave: FIRST_WAVE,
   waveGap: WAVE_GAP,
   nightLen: 1,
-  woodPerTree: BLD_RULES.woodPerTree,
+  woodPerTree: 0,
   startGold: START.gold,
   startWood: START.wood,
   incomeMul: 1,
   terrMul: 1,
-  rubble: 'normal',
+  rubble: 'off',
   buildSpeed: 1,
-  fireSpread: 'normal',
+  fireSpread: 'low',
   startRangers: START_RANGERS,
   campMul: 1,
   heroXpMul: 1,
@@ -95,12 +94,12 @@ const opt = <V>(v: V, label: string): RuleOption<V> => ({ v, label });
 
 export const RULE_OPTIONS = {
   waves: [opt(5, '5 波'), opt(7, '7 波'), opt(9, '9 波'), opt(12, '12 波'), opt(15, '15 波')],
-  firstWave: [opt(120, '2 分'), opt(180, '3 分'), opt(240, '4 分'), opt(300, '5 分'), opt(480, '8 分')],
-  waveGap: [opt(90, '1.5 分'), opt(150, '2.5 分'), opt(210, '3.5 分'), opt(300, '5 分')],
+  firstWave: [opt(90, '1.5 分'), opt(120, '2 分'), opt(180, '3 分'), opt(240, '4 分'), opt(300, '5 分')],
+  waveGap: [opt(90, '1.5 分'), opt(110, '1.8 分'), opt(150, '2.5 分'), opt(210, '3.5 分')],
   nightLen: [opt(0.5, '0.5×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×')],
   woodPerTree: [opt(30, '30'), opt(60, '60'), opt(120, '120'), opt(240, '240'), opt(0, '无限')],
-  startGold: [opt(150, '150'), opt(250, '250'), opt(500, '500'), opt(1000, '1000'), opt(2500, '2500')],
-  startWood: [opt(100, '100'), opt(150, '150'), opt(300, '300'), opt(600, '600'), opt(1500, '1500')],
+  startGold: [opt(150, '150'), opt(300, '300'), opt(500, '500'), opt(1000, '1000'), opt(2500, '2500')],
+  startWood: [opt(100, '100'), opt(180, '180'), opt(300, '300'), opt(600, '600'), opt(1500, '1500')],
   incomeMul: [opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(3, '3×')],
   terrMul: [opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(0, '全图')],
   rubble: [
@@ -137,7 +136,7 @@ export const RULE_PRESETS: readonly RulePreset[] = [
   {
     key: 'standard',
     name: '标准孤城',
-    desc: '经典平衡配置 · 9 波 · 3 分备战 · 增强领土',
+    desc: '魔兽快节奏 · 9 波 · 2 分备战 · 无限木材 · 原地重建',
     trees: 'normal',
     rules: { ...DEFAULT_RULES },
   },
@@ -150,7 +149,7 @@ export const RULE_PRESETS: readonly RulePreset[] = [
       ...DEFAULT_RULES,
       firstWave: 300,
       waveGap: 210,
-      woodPerTree: 240,
+      woodPerTree: 0,
       startGold: 500,
       startWood: 300,
       incomeMul: 1.5,
@@ -168,7 +167,7 @@ export const RULE_PRESETS: readonly RulePreset[] = [
     trees: 'lush',
     rules: {
       ...DEFAULT_RULES,
-      firstWave: 240,
+      firstWave: 180,
       woodPerTree: 0,
       startGold: 1000,
       startWood: 600,
@@ -176,7 +175,7 @@ export const RULE_PRESETS: readonly RulePreset[] = [
       terrMul: 0,
       rubble: 'off',
       buildSpeed: 2,
-      fireSpread: 'low',
+      fireSpread: 'off',
       startRangers: 8,
       campMul: 2,
       heroXpMul: 2,
@@ -187,18 +186,19 @@ export const RULE_PRESETS: readonly RulePreset[] = [
   {
     key: 'hardcore',
     name: '极限求生',
-    desc: '12 波高压 · 2 兵开局 · 稀疏林地 · 永久废墟不可重建',
+    desc: '12 波高压 · 2 兵开局 · 有限林地 · 标准火势 · 永久废墟',
     trees: 'sparse',
     rules: {
       ...DEFAULT_RULES,
       waves: 12,
-      firstWave: 120,
+      firstWave: 90,
       waveGap: 90,
       woodPerTree: 30,
       startGold: 150,
       startWood: 100,
       incomeMul: 0.75,
       rubble: 'permanent',
+      fireSpread: 'normal',
       startRangers: 2,
       campMul: 1.5,
       zombieHp: 1.5,

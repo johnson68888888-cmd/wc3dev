@@ -11,7 +11,7 @@ import { type CursorHit, type CursorMode, type CursorState, cursorApply, cursorF
 import { BUILD_ORDER } from './data/buildings.ts';
 import { SKILL } from './data/skills.ts';
 import { CAMERA } from './data/view.ts';
-import { heroKindDef } from './game-state.ts';
+import { G, heroKindDef } from './game-state.ts';
 import { HALF } from './grid.ts';
 import { castCheck } from './hero-skills.ts';
 import * as act from './hud/actions.ts';
@@ -109,7 +109,7 @@ function boxSelect(g: Gesture): void {
 
 function order(g: Gesture): void {
   if (place.key) {
-    if (!isTouch(g)) cancelPlace();
+    if (!isTouch(g) && G.founded) cancelPlace();
     return;
   }
   if (act.takeAim()) return;
@@ -166,8 +166,13 @@ input.on({
     CAM.rotating = g.phase !== 'end';
   }),
   zoom: (g) => camWheel(g.wheel),
-  buildMenu: live(() => (buildMenu.value ? act.closeBuildMenu() : act.openBuildMenu())),
+  buildMenu: live(() => {
+    if (!G.founded) return;
+    if (buildMenu.value) act.closeBuildMenu();
+    else act.openBuildMenu();
+  }),
   build: live((g) => {
+    if (!G.founded) return;
     const n = keyIndex('build', g);
     const key = BUILD_ORDER[n];
     if (!g.shift && key && wantsBuildKey(n)) startPlace(key);

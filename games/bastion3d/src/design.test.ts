@@ -97,15 +97,25 @@ test('DESIGN.md tech requirements match the requires fields', () => {
   );
 });
 
+function checkUpgradeRow(
+  rows: string[][],
+  key: string,
+  lv: number,
+  l: (typeof UPG)['tower'] extends readonly (infer T)[] | undefined ? T : never,
+): void {
+  const [, cost, effect] = row(rows, `${BDEF[key as keyof typeof BDEF].name} → ${lv} 级`);
+  expect(cost).toBe(costText(l, true));
+  expect(effect.startsWith(`${l.hp} 血`)).toBe(true);
+  if (l.range) expect(effect).toContain(weapon(l));
+  if (l.sawReach) expect(effect).toContain(`${l.sawReach} 米`);
+  if (l.ig) expect(effect).toContain(`+${l.ig} 金`);
+  if (l.multi) expect(effect).toContain('同时射两个目标');
+}
+
 test('DESIGN.md upgrade table and repair rules match UPG / BLD_RULES', () => {
   const rows = table('升级与修理');
   for (const [key, levels] of Object.entries(UPG)) {
-    for (const [i, l] of levels.entries()) {
-      const [, cost, effect] = row(rows, `${BDEF[key as keyof typeof BDEF].name} → ${i + 2} 级`);
-      expect(cost).toBe(costText(l, true));
-      expect(effect.startsWith(`${l.hp} 血，${weapon(l)}`)).toBe(true);
-      if (l.multi) expect(effect).toContain('同时射两个目标');
-    }
+    for (const [i, l] of levels.entries()) checkUpgradeRow(rows, key, i + 2, l);
   }
   expect(row(rows, `${BDEF.wall.name} → ${BDEF.swall.name}`)[1]).toBe(`每段 ${costText(WALL_UP, true)}`);
   const R = BLD_RULES;
@@ -148,7 +158,7 @@ test('DESIGN.md attack × armor table and unit types match damage.ts and the uni
     expect(sec).toMatch(new RegExp(`${d.name}[^；\n]* ${ATK_NAME[d.atkType]} / ${ARMOR_NAME[d.armorType]}`));
   expect(sec).toContain(`全部${ARMOR_NAME[BUILDING_ARMOR]}`);
   for (const d of [BDEF.tower, BDEF.ballista]) expect(sec).toContain(`${d.name} ${ATK_NAME[d.atkType ?? 'normal']}`);
-  for (const k of ['pierce', 'flare', 'dawn', 'stomp', 'cleave'] as const)
+  for (const k of ['pierce', 'flare', 'dawn', 'stomp', 'cleave', 'windwalk', 'dash', 'bladestorm'] as const)
     expect(sec).toMatch(new RegExp(`${SKILL[k].name}[^；\n]* ${ATK_NAME[SKILL[k].atkType]}`));
 });
 
@@ -220,6 +230,7 @@ test('DESIGN.md map rules match the map tables', () => {
 const HERO_SECTIONS: Record<HeroKind, readonly [string, string]> = {
   watcher: ['英雄技能', '天赋'],
   iron: ['铸铁守卫技能', '铸铁守卫天赋'],
+  blademaster: ['烈刃剑圣技能', '烈刃剑圣天赋'],
 };
 
 test('DESIGN.md hero skill and talent tables match each kind in HEROES', () => {

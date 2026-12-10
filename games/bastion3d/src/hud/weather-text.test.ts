@@ -14,13 +14,13 @@ test('clear weather has no effects, rain / snow list their table numbers and wet
   expect(rain).toContain(`×${SLOPE.wet.rain.up}`);
   expect(rain).not.toContain('僵尸移速 ×1');
   const snow = weatherTipLines('snow').join('\n');
-  expect(snow).toContain(`士兵移速 ×${WEATHER_SIM.snow.sSpd}`);
+  expect(snow).toContain(`僵尸移速 ×${WEATHER_SIM.snow.zSpd}`);
   expect(weatherTipLines('fog').join('\n')).toContain(`×${WEATHER_SIM.fog.sight}`);
 });
 
-test('cold tip shows the speed and warm radius from COLD', () => {
+test('cold tip shows the zombie cold speed and warm radius from COLD', () => {
   const t = coldTipLines().join('\n');
-  expect(t).toContain(`×${COLD.spd}`);
+  expect(t).toContain(`×${COLD.zSpd}`);
   expect(t).toContain(`${COLD.warmR} 米`);
 });
 

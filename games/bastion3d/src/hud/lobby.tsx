@@ -5,7 +5,7 @@ import { DIFFICULTIES } from '../data/game.ts';
 import { LOBBY_DEFAULT_MAP, MAP_CHOICES, MAP_SIZES, type MapField, type MapSpec } from '../data/map.ts';
 import { LOBBY } from '../data/view.ts';
 import { Icon } from './icons/icon.tsx';
-import { previewMap } from './map-preview.ts';
+import { getCachedPreview, paintMapPreview, previewMap } from './map-preview.ts';
 import { PresetStrip } from './rules-panel.tsx';
 import { bestLabel } from './run-table.tsx';
 import { bestRev, difficulty, mapChoice, pressed, setDifficulty, setMapChoice } from './state.ts';
@@ -17,10 +17,10 @@ const SEED_MAX = 2 ** 31 - 1;
 
 const MAP_FIELD_TIPS: Record<MapField, string> = {
   size: '地图边长（米）；超大 / 巨型地图提供更开阔的防线空间与更多野怪营地',
-  spawn: '随机：避开中心与贴边；边角：靠角落背山面敌易守难攻；中央：经典四面受敌',
+  spawn: '开局自选：进图全视野亲自选址建基地（支持高地建城）；随机：避开中心与贴边；边角：易守难攻；中央：四面受敌',
   trees: '决定全图森林覆盖率与营地周边可开采林地数量（实时刷新左侧地图预览）',
-  water: '湖泊或海岸形成天然屏障，僵尸无法渡水；水域附近可压制火势蔓延',
-  relief: '高地生成两级悬崖与坡道，高处远程单位获得额外射程与伤害加成',
+  water: '海岸大幅收窄不再浪费空间；湖泊/海边阻挡僵尸，且水边 3 米内可建高产「渔港码头」（升 3 级解锁岸防重炮）',
+  relief: '高地生成两级悬崖与坡道，高处远程单位获得 +30% 射程与 +25% 伤害，悬崖阻挡敌军只能走坡道',
   biome: '雪原附带积雪减速与寒霜地貌；温带地形视野开阔、推进顺畅',
   weather: '雨雾缩小夜间视野并抑制火势；降雪减缓双方移动速度',
   fog: '开启后需士兵、瞭望塔或火盆照亮未知区域；关闭则全图常亮',
@@ -79,39 +79,19 @@ function Choice({ field }: { field: MapField }): JSX.Element {
   );
 }
 
-function paint(cv: HTMLCanvasElement | null, img: ImageData, campX: number, campZ: number): void {
-  if (!cv) return;
-  cv.width = cv.height = img.width;
-  const c = cv.getContext('2d') as CanvasRenderingContext2D;
-  c.putImageData(img, 0, 0);
-  const r = Math.max(3, LOBBY.campDot * img.width);
-  const cs = getComputedStyle(cv);
-  c.strokeStyle = 'rgba(0,0,0,0.85)';
-  c.lineWidth = Math.max(2, img.width * 0.012);
-  c.strokeRect(campX - r - 1, campZ - r - 1, (r + 1) * 2, (r + 1) * 2);
-  c.fillStyle = cs.getPropertyValue('--ember');
-  c.fillRect(campX - r, campZ - r, r * 2, r * 2);
-  cv.dataset.n = String(img.width);
-}
-
-let cached: { key: string; img: ImageData; cx: number; cz: number } | null = null;
-
 function Preview(): JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null);
   const m = mapChoice.value;
   useEffect(() => {
-    const key = JSON.stringify(m);
-    if (cached && cached.key === key) {
-      paint(ref.current, cached.img, cached.cx, cached.cz);
+    const freePick = m.spawn === 'pick';
+    const hit = getCachedPreview(m);
+    if (hit) {
+      paintMapPreview(ref.current, hit.img, freePick ? -1 : hit.cx, freePick ? -1 : hit.cz);
       return;
     }
     if (ref.current) delete ref.current.dataset.n;
     const t = setTimeout(
-      () =>
-        previewMap(m, (img, cx, cz) => {
-          cached = { key, img, cx, cz };
-          paint(ref.current, img, cx, cz);
-        }),
+      () => previewMap(m, (img, cx, cz) => paintMapPreview(ref.current, img, freePick ? -1 : cx, freePick ? -1 : cz)),
       LOBBY.previewWait,
     );
     return () => clearTimeout(t);
@@ -207,7 +187,9 @@ export function PlayPane({ onOpenRules }: { onOpenRules: () => void }): JSX.Elem
                 class="link-btn"
                 id="b-map-reset"
                 onClick={resetMap}
-                {...tipHandlers(tipOf('恢复默认地图配置', undefined, () => ['重置为默认大地图（256 米）与随机出生点']))}
+                {...tipHandlers(
+                  tipOf('恢复默认地图配置', undefined, () => ['重置为默认大地图（256 米）、高地悬崖与开局自选基地']),
+                )}
               >
                 重置
               </button>

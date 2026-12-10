@@ -1,6 +1,7 @@
 // Game state shared by every sim module: resources, wave clock, win / lose flags; no sim imports (a leaf).
 
 import { hypot } from '@wc3dev/core';
+import { BOON_VAL, type BoonKey } from './data/boons.ts';
 import { MAT_KEYS, type MatKey } from './data/forge.ts';
 import { ECO_TICK, START } from './data/game.ts';
 import { HERO, HERO_KINDS, HERO_TOTAL_SLOTS, HEROES, type HeroKind, type HeroKindDef } from './data/hero.ts';
@@ -8,7 +9,9 @@ import { ITEM_CD_GROUPS, type ItemCdGroup, type ItemKey } from './data/items.ts'
 import type { TreeLevels } from './data/legacy.ts';
 import { DEFAULT_MAP, type MapSpec } from './data/map.ts';
 import { NIGHT } from './data/night.ts';
+import type { TechKey } from './data/research.ts';
 import { DEFAULT_RULES, type GameRules } from './data/rules.ts';
+import type { RuneKey } from './data/runes.ts';
 import { SKILL_KEYS, type SkillKey } from './data/skills.ts';
 import { HERO_STATUS, type HeroStatusKey } from './data/status.ts';
 import { STONE_KEYS, type StoneKey } from './data/stones.ts';
@@ -38,12 +41,31 @@ interface FlareZone {
   next: number;
 }
 
+/** A delayed aftershock stomp echo (iron guard perk). */
+interface EchoStomp {
+  x: number;
+  z: number;
+  r: number;
+  dmg: number;
+  stun: number;
+  burn: number;
+  left: number;
+}
+
 /** A neutral camp (camps.ts): centre, tier index in CAMPS.tiers, guards still alive (0: cleared). */
 interface Camp {
   x: number;
   z: number;
   tier: number;
   left: number;
+}
+
+/** A glowing WC3 field rune on the map (runes.ts). */
+export interface Rune {
+  id: number;
+  kind: RuneKey;
+  x: number;
+  z: number;
 }
 
 /** An item on the ground (loot.ts): id, place, when it fell or last flew, the gear; `lock` while the hero that put
@@ -90,8 +112,12 @@ function freshHero() {
     zones: [] as FlareZone[],
     /** burning ground a flare patch leaves (legend ember), same shape: starts burning when `next` runs out */
     embers: [] as FlareZone[],
-    /** s left of each hero status (data/status.ts: dawn's ward, the iron guard's shield wall and unbowed), and the
-     *  time it was last set to (status.ts) */
+    /** delayed aftershock stomps (aftershock talent perk) */
+    echoes: [] as EchoStomp[],
+    /** s until next bladestorm spin tick / thorns pulse */
+    stormNext: 0,
+    thornsNext: 0,
+    /** s left of each hero status (data/status.ts), and the time it was last set to (status.ts) */
     st: heroStatus(),
     stFull: heroStatus(),
     /** soldiers near the hero have the wall guards' armor (set wall, three pieces; set-step.ts) */
@@ -101,6 +127,17 @@ function freshHero() {
 
 /** night.ts: night now; dawn at this time (0: not set); the wave whose night it is */
 const freshNight = () => ({ night: false, dawnAt: 0, nightWave: 0 });
+const freshBuffs = () => ({ haste: 0, hasteFull: 0, dmg2x: 0, dmg2xFull: 0 });
+const freshProgress = () => ({
+  boons: {} as Partial<Record<BoonKey, number>>,
+  boonOffer: [] as BoonKey[],
+  runes: [] as Rune[],
+  runeNext: 1,
+  tech: { weapon: 0, armor: 0, fort: 0 } as Record<TechKey, number>,
+  streak: 0,
+  streakT: 0,
+  streakTier: -1,
+});
 const freshLoot = () => ({ drops: [] as Drop[], next: 1, dry: 0, orange: false });
 const freshWave = () => ({
   spawnQ: [] as Spawn[],
@@ -118,6 +155,11 @@ export function freshState(diff: number, seed: number, map: MapSpec, rules: Game
   return {
     over: false,
     won: false,
+    /** true once the command centre has been placed (false during open-map base selection on spawn === 'pick') */
+    founded: map.spawn !== 'pick',
+    /** command centre / camp world coordinates (saved so player-chosen bases reload at the exact spot) */
+    campX: 0,
+    campZ: 0,
     time: 0,
     step: 0,
     seed,
@@ -156,6 +198,9 @@ export function freshState(diff: number, seed: number, map: MapSpec, rules: Game
     mats: Object.fromEntries(MAT_KEYS.map((k) => [k, 0])) as Record<MatKey, number>,
     /** soul stones in stock (stones.ts) */
     stones: Object.fromEntries(STONE_KEYS.map((k) => [k, 0])) as Record<StoneKey, number>,
+    /** army-wide timed buffs from scrolls and field runes (item-use.ts, runes.ts) */
+    buffs: freshBuffs(),
+    ...freshProgress(),
     ...freshNight(),
   };
 }
@@ -181,7 +226,8 @@ export const heroKindDef = (): HeroKindDef => HEROES[G.hero.kind];
 export function heroXp(x: number, z: number, hp: number): void {
   const h = G.hero;
   if (h.slot < 0 || h.level >= HERO.maxLevel || hypot(x - h.x, z - h.z) > HERO.xpRange) return;
-  h.xp += Math.round(hp * HERO.xpPerHp * G.rules.heroXpMul);
+  const rush = 1 + BOON_VAL.xpRush.xpMul * (G.boons.xpRush ?? 0);
+  h.xp += Math.round(hp * HERO.xpPerHp * G.rules.heroXpMul * rush);
 }
 
 /** Trial rule k holds in this game (data/trials.ts). */

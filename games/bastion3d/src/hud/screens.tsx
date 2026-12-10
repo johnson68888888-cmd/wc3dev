@@ -58,7 +58,7 @@ async function continueGame(): Promise<void> {
   if (starting.value) return;
   starting.value = true;
   try {
-    await launchLoadNewest();
+    await launchLoadNewest(newestMeta() ?? undefined);
   } finally {
     starting.value = false;
   }
@@ -222,7 +222,7 @@ export function Menu(): JSX.Element {
   const latest = newestMeta();
   const stageText = bootStage.value;
   return (
-    <dialog id="menu" class="ov" open={menuOpen.value}>
+    <dialog id="menu" class="ov" open={menuOpen.value} onContextMenu={(e) => e.preventDefault()}>
       <div class="sheet frame launcher">
         <Sidebar />
         <div class="lstage">

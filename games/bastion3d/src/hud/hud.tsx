@@ -3,13 +3,15 @@ import { type JSX, render } from 'preact';
 import { alertEdgeUpdate } from '../alert-edge.ts';
 import { HUD } from '../data/view.ts';
 import { minimapInit, minimapUpdate } from '../minimap.ts';
+import { BoonModal } from './boon-modal.tsx';
 import { CommandCard } from './command-card.tsx';
 import { FollowBadge } from './follow-badge.tsx';
 import { GameMenu } from './game-menu.tsx';
 import { HeroDock } from './hero-dock.tsx';
 import { Hint } from './hint.tsx';
+import { MapLoadingScreen } from './map-loading.tsx';
 import { MsgLog } from './msg-log.tsx';
-import { BossBar, LootBanner, SelBox, TouchConfirm } from './overlays.tsx';
+import { BossBar, FoundBaseBanner, LootBanner, SelBox, StreakBadge, TouchConfirm } from './overlays.tsx';
 import { ReplayBar } from './replay-bar.tsx';
 import { EndScreen, Menu } from './screens.tsx';
 import { SelPanel } from './sel-panel.tsx';
@@ -25,8 +27,11 @@ function Hud(): JSX.Element {
   return (
     <>
       <TopBar />
+      <FoundBaseBanner />
       <HeroDock />
       <BossBar />
+      <StreakBadge />
+      <BoonModal />
       <LootBanner />
       <Toasts />
       <MsgLog />
@@ -47,6 +52,7 @@ function Hud(): JSX.Element {
       <Menu />
       <EndScreen />
       <GameMenu />
+      <MapLoadingScreen />
     </>
   );
 }

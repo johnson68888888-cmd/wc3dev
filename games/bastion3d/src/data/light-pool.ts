@@ -6,16 +6,16 @@
  *  (1 - d²)³ / (1 + `peak` · d²) at d = distance / radius, breathing by ± `flicker`; dark by day, × `night` at night.
  */
 export const LIGHT_POOL = {
-  radius: 13,
-  maxR: 12,
-  maxStrength: 1.25,
+  radius: 17,
+  maxR: 20,
+  maxStrength: 1.5,
   y: 0.05,
   offset: -4,
   segs: 48,
   rings: 16,
-  peak: 7,
-  color: 0xffb35c,
-  edgeColor: 0xe65c1c,
-  night: 1.75,
+  peak: 2.2,
+  color: 0xffbe68,
+  edgeColor: 0xeb641e,
+  night: 2.15,
   flicker: 0.07,
 } as const satisfies Record<string, number>;

@@ -48,5 +48,5 @@ export const SET_KEYS = Object.keys(SET_TABLE) as SetKey[];
  *  the source is a set piece instead (one loot draw per item of these sources). */
 export const SET_DROP = {
   beam: [0.55, 1, 0.3],
-  chance: { chief: 0.2, midBoss: 0.3, king: 0.3 },
+  chance: { chief: 0.25, midBoss: 0.4, king: 0.4 },
 } as const;

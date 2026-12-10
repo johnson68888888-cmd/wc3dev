@@ -3,11 +3,13 @@
 import { type CommandTable, createCommands } from '@wc3dev/core';
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
 import { craftApply, craftCheck } from './artifact.ts';
+import { boonApply, boonCheck } from './boons.ts';
 import { BLD, type Building, bDestroy, footprint, placeBuilding } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { BDEF, type BuildingKey } from './data/buildings.ts';
 import type { ItemKey } from './data/items.ts';
 import type { TreeLevels } from './data/legacy.ts';
+import type { TechKey } from './data/research.ts';
 import type { SkillKey } from './data/skills.ts';
 import type { UnitKey } from './data/units.ts';
 import { type CheatCmd, cheatApply, cheatCheck } from './dev-cheats.ts';
@@ -23,6 +25,7 @@ import {
   upApply,
   upCheck,
 } from './forge.ts';
+import { foundBaseAt } from './found-base.ts';
 import { callWaveNow, G } from './game-state.ts';
 import { garrisonApply, garrisonCheck, garrisonRelease, unloadCheck } from './garrison.ts';
 import type { Gear } from './gear.ts';
@@ -47,8 +50,9 @@ import { legacyApply, legacyCheck } from './legacy-gear.ts';
 import { dropApply, dropCheck, moveCheck, pickupApply, pickupCheck } from './pickup.ts';
 import { why } from './reason.ts';
 import { investedCost, repairApply, repairCheck } from './repair.ts';
+import { techApply, techCheck } from './research.ts';
 import { IN, runGain, runSettle } from './run-stats.ts';
-import { buildCheck } from './tech.ts';
+import { buildCheck, foundBaseCheck } from './tech.ts';
 import { trainApply, trainCancel, trainCancelCheck, trainCheck } from './train.ts';
 import { uAttack, uHalt, uOrder } from './unit-orders.ts';
 import { SOL } from './units.ts';
@@ -56,6 +60,7 @@ import { upgradeApply, upgradeCheck } from './upgrade.ts';
 import { Z, ZSTATE, zRowOf } from './zombies.ts';
 
 export type Cmd =
+  | { t: 'foundBase'; x: number; z: number }
   | { t: 'build'; key: BuildingKey; x: number; z: number }
   | { t: 'demolish'; id: BuildingId }
   /** WC3 orders (packages/rts ORDER_RULES): to a point, stand, or attack one zombie; `queued` (Shift): after the
@@ -102,6 +107,10 @@ export type Cmd =
   | { t: 'cast'; skill: SkillKey; x: number; z: number }
   /** flips a skill's autocast (hero-autocast.ts) */
   | { t: 'autocast'; skill: SkillKey }
+  /** picks one of the dawn 3-choice wave boons (boons.ts) */
+  | { t: 'boon'; index: number }
+  /** researches one level of weapon / armor / fort tech (research.ts) */
+  | { t: 'research'; key: TechKey }
   /** dev console (dev-cheats.ts); recorded like any command */
   | CheatCmd;
 
@@ -129,6 +138,10 @@ const slotCmd = (
 });
 
 const TABLE: CommandTable<World, Cmd> = {
+  foundBase: {
+    validate: (_w, c) => foundBaseCheck(c.x, c.z) || null,
+    apply: (_w, c) => foundBaseAt(c.x, c.z, true),
+  },
   build: {
     validate: (_w, c) => buildCheck(BDEF[c.key], footprint(BDEF[c.key], c.x, c.z)) || null,
     apply: (w, c) => {
@@ -201,7 +214,7 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => upgradeApply(BLD[c.id]),
   },
   callWave: {
-    validate: (w) => (w.wave < w.rules.waves && !w.over ? null : why('noWaves')),
+    validate: (w) => (w.founded && w.wave < w.rules.waves && !w.over ? null : why(!w.founded ? 'needBase' : 'noWaves')),
     apply: () => callWaveNow(),
   },
   buy: { validate: (_w, c) => buyCheck(c.item) || null, apply: (_w, c) => buyApply(c.item) },
@@ -232,6 +245,8 @@ const TABLE: CommandTable<World, Cmd> = {
   talent: { validate: (_w, c) => talentCheck(c.tier, c.pick) || null, apply: (_w, c) => talentApply(c.tier, c.pick) },
   cast: { validate: (_w, c) => castCheck(c.skill, c.x, c.z) || null, apply: (_w, c) => castApply(c.skill, c.x, c.z) },
   autocast: { validate: (_w, c) => autocastCheck(c.skill) || null, apply: (_w, c) => autocastApply(c.skill) },
+  boon: { validate: (_w, c) => boonCheck(c.index) || null, apply: (_w, c) => boonApply(c.index) },
+  research: { validate: (_w, c) => techCheck(c.key) || null, apply: (_w, c) => techApply(c.key) },
   cheat: { validate: (_w, c) => cheatCheck(c.op) || null, apply: (_w, c) => cheatApply(c.op) },
 };
 

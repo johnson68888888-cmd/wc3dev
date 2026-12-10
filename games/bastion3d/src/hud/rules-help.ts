@@ -1,25 +1,26 @@
 // Settings 机制 tab: structured rule entries (grouped + icon + concise brief + full formula tooltip) read live from
 // the rule data tables, plus flat lines for rules-help.test.ts.
 import { BLOAT } from '../data/bloat.ts';
+import { BOON_CHOICES } from '../data/boons.ts';
 import { BDEF } from '../data/buildings.ts';
+import { HEAL } from '../data/camp-heal.ts';
 import { COLLAPSE } from '../data/collapse.ts';
 import { PILE } from '../data/corpse-pile.ts';
-import { FATIGUE } from '../data/fatigue.ts';
+import { HIGH_GROUND } from '../data/damage.ts';
 import { SLOPE } from '../data/game.ts';
-import { HEAT_HURT } from '../data/heat-hurt.ts';
+import { HIGH_RANGE } from '../data/high-range.ts';
 import { LIGHTNING, LIGHTNING_RODS } from '../data/lightning.ts';
 import type { MapSpec } from '../data/map.ts';
-import { MORALE } from '../data/morale.ts';
-import { MUD } from '../data/mud.ts';
 import { NIGHT } from '../data/night.ts';
-import { NIGHT_AIM } from '../data/night-aim.ts';
 import { NOISE_CARRY } from '../data/noise-carry.ts';
 import { OIL } from '../data/oil.ts';
 import { RAM } from '../data/ram.ts';
-import { UPKEEP } from '../data/upkeep.ts';
+import { TECH_MAX } from '../data/research.ts';
+import { RUNE_RULE } from '../data/runes.ts';
+import { STREAK_TIERS, STREAK_WINDOW } from '../data/streak.ts';
 import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
 import { WELL } from '../data/well.ts';
-import { WOUNDED } from '../data/wounded.ts';
+import { BOSS_PHASE } from '../data/zombies.ts';
 import type { IconName } from './icons/icon.tsx';
 import { WEATHER_NAME } from './weather-text.ts';
 
@@ -64,8 +65,8 @@ function envEntries(): RuleEntry[] {
       'env',
       'status:slow',
       '寒夜',
-      `雪夜兵速×${COLD.spd} · ${COLD.warmR}m 火光免疫`,
-      `雪地或下雪的夜里士兵移速 ×${COLD.spd}，靠近火焰或点亮的建筑（${COLD.warmR} 米内）不受影响`,
+      `雪夜尸速×${COLD.zSpd} · 我方免减速`,
+      `雪地或下雪的夜里未燃烧僵尸移速 ×${COLD.zSpd}，我方士兵与英雄不受寒冷减速`,
     ),
     entry(
       'env',
@@ -78,7 +79,7 @@ function envEntries(): RuleEntry[] {
       'env',
       'stat:speed',
       '天气·行动',
-      `雨尸×${WEATHER_SIM.rain.zSpd} · 雪尸×${WEATHER_SIM.snow.zSpd} / 兵×${WEATHER_SIM.snow.sSpd}`,
+      `雨尸×${WEATHER_SIM.rain.zSpd} · 雪尸×${WEATHER_SIM.snow.zSpd} · 我方全速`,
       `僵尸移速 ${per((w) => ` ×${WEATHER_SIM[w].zSpd}`)}；士兵移速 ${per((w) => ` ×${WEATHER_SIM[w].sSpd}`)}`,
     ),
     entry(
@@ -99,24 +100,26 @@ function fireEntries(): RuleEntry[] {
     entry(
       'fire',
       'move',
+      '高地悬崖',
+      `高打低射程 +${Math.round(HIGH_RANGE.bonus * 100)}% · 伤 +${Math.round(HIGH_GROUND.bonus * 100)}%`,
+      `高地地图生成两级悬崖与坡道，悬崖阻挡敌军只能沿坡道进攻；` +
+        `居高临下射程 +${Math.round(HIGH_RANGE.bonus * 100)}%、伤害 +${Math.round(HIGH_GROUND.bonus * 100)}%`,
+    ),
+    entry(
+      'fire',
+      'dock',
+      '渔港与伐木升级',
+      `水边建渔港·三阶重炮 · 伐木场可升三阶`,
+      `海岸与湖畔 3 米内可建渔港码头高产金木人口（满级解锁岸防重炮）；` +
+        `伐木场可升至 3 级扩大采伐半径至 17 米并大幅提速`,
+    ),
+    entry(
+      'fire',
+      'move',
       '坡度',
       `上坡减速 · 下坡加速 · 雨雪加倍`,
       `上坡每单位坡度减速 ${SLOPE.up}、下坡加速 ${SLOPE.down}，` +
         `速度倍率限 ${SLOPE.min}～${SLOPE.max}；雨天上坡减速 ×${wet.rain.up}，雪地 ×${wet.snow.up}`,
-    ),
-    entry(
-      'fire',
-      'stat:water',
-      '泥泞',
-      `湿透地面移速 −${MUD.slow * 100}%`,
-      `地面湿透时，雪地以外的行走单位移速 −${MUD.slow * 100}%`,
-    ),
-    entry(
-      'fire',
-      'status:burn',
-      '热辐射',
-      `紧贴燃烧物每秒 ${HEAT_HURT.dps} 伤`,
-      `站在燃烧的树或建筑旁的士兵每秒受 ${HEAT_HURT.dps} 点伤害`,
     ),
     entry(
       'fire',
@@ -129,49 +132,56 @@ function fireEntries(): RuleEntry[] {
       'fire',
       'oil',
       '火油桶',
-      `着火 ${OIL.fuse}s 爆 · ${OIL.r}m ${OIL.dmg} 魔伤`,
-      `着火后 ${OIL.fuse} 秒爆炸，${OIL.r} 米内僵尸受 ${OIL.dmg} 点魔法伤害并燃烧，士兵受友伤，空地起火、可燃建筑着火`,
+      `着火 ${OIL.fuse}s 爆 · ${OIL.r}m ${OIL.dmg} 魔伤（免友伤）`,
+      `着火后 ${OIL.fuse} 秒爆炸，${OIL.r} 米内僵尸受 ${OIL.dmg} 点魔法伤害并燃烧（不伤友军），空地起火、可燃建筑着火`,
     ),
   ];
 }
 
 function armyEntries(): RuleEntry[] {
-  const tiers = UPKEEP.tiers.map((t) => `超过 ${t.over} 人 ×${t.factor}`).join('，');
+  const topStreak = STREAK_TIERS[STREAK_TIERS.length - 1];
   return [
     entry(
       'army',
-      'stat:state',
-      '士气',
-      `${MORALE.ratio} 倍尸群围攻 · 伤×${MORALE.dmg}`,
-      `${MORALE.r} 米内醒着的僵尸多于 ${MORALE.minZombies} 只且超过友军的 ${MORALE.ratio} 倍时，士兵伤害 ×${MORALE.dmg}`,
-    ),
-    entry(
-      'army',
       'brazier',
-      '夜间瞄准',
-      `无火光伤×${NIGHT_AIM.dark} · 英雄自带火把`,
-      `夜里 ${COLD.warmR} 米内没有火光的士兵伤害 ×${NIGHT_AIM.dark}（英雄自带火把）`,
+      '营地休整',
+      `脱战靠近火光 ${HEAL.r}m 每秒回 ${HEAL.hps} 血`,
+      `脱战后靠近火盆、箭塔、祭坛或指挥中心 ${HEAL.r} 米内休息，士兵每秒恢复 ${HEAL.hps} 点生命`,
     ),
     entry(
       'army',
       'gold',
-      '军费',
-      `>${UPKEEP.tiers[0].over} 兵×${UPKEEP.tiers[0].factor} · >${UPKEEP.tiers[1].over} 兵×${UPKEEP.tiers[1].factor}`,
-      `${UPKEEP.free} 名士兵以内金币收入不变，${tiers}（木材不受影响）`,
+      '全额军饷',
+      `暴兵无维持费惩罚 · 建筑全额产出`,
+      `训练再多士兵也不扣金币收入，所有民居与伐木场按全额产出`,
     ),
     entry(
       'army',
-      'stat:rate',
-      '士兵疲劳',
-      `连射累疲劳 · 满额伤 −${FATIGUE.max * 100}%`,
-      `每开一枪疲劳 +${FATIGUE.perShot}，不开枪每秒 −${FATIGUE.rest}，满疲劳时射击伤害 −${FATIGUE.max * 100}%（英雄不受影响）`,
+      'dawn',
+      '战局敕令',
+      `每夜天亮三选一（${BOON_CHOICES} 选 1）`,
+      `每波天亮后随机弹出 ${BOON_CHOICES} 项魔兽式局内强力敕令（连锁闪电塔、极寒箭雨、嗜血吸血、瘟疫尸爆等），永久叠加强化本局战力`,
     ),
     entry(
       'army',
-      'hold',
-      '负伤减速',
-      `生命<${WOUNDED.below * 100}% 移速×${WOUNDED.spd}`,
-      `生命低于 ${WOUNDED.below * 100}% 的士兵移速 ×${WOUNDED.spd}（英雄不受影响）`,
+      'status:dmg2x',
+      '野外神符',
+      `开局 ${RUNE_RULE.startCount} 枚 · 清营 / 天亮刷新（上限 ${RUNE_RULE.max}）`,
+      `英雄走近 ${RUNE_RULE.pickR} 米自动拾取：双倍伤害、极速狂暴（${RUNE_RULE.buffDur} 秒）、全军满血重置技能冷却、藏宝资源魂石`,
+    ),
+    entry(
+      'army',
+      'sword',
+      '科技升级',
+      `兵营攻防 · 指挥中心城防（各 ${TECH_MAX} 级）`,
+      `在兵营升级精钢武器与精炼重甲、在指挥中心升级石工城防（各 ${TECH_MAX} 级），全面提高全军攻防与防御塔射程血量`,
+    ),
+    entry(
+      'army',
+      'kills',
+      '连杀狂热',
+      `${STREAK_TIERS[0].kills}～${topStreak.kills} 杀 · 最高全军伤 +${Math.round(topStreak.dmgMul * 100)}%`,
+      `在 ${STREAK_WINDOW} 秒内连续击杀叠高连杀，达到 ${STREAK_TIERS.map((t) => t.kills).join(' / ')} 杀逐级提升全军伤害`,
     ),
   ];
 }
@@ -196,8 +206,8 @@ function hordeEntries(): RuleEntry[] {
       'horde',
       'arm:fort',
       '坍塌',
-      `倒塌压伤 ${COLLAPSE.dmgPerHp * 100}% 血（${COLLAPSE.min}–${COLLAPSE.max}）`,
-      `非城墙建筑（指挥中心除外）被摧毁时压伤周围单位，` +
+      `倒塌压伤僵尸 ${COLLAPSE.dmgPerHp * 100}% 血（${COLLAPSE.min}–${COLLAPSE.max}）`,
+      `非城墙建筑（指挥中心除外）被摧毁时压伤周围僵尸（不伤友军），` +
         `伤害为建筑生命的 ${COLLAPSE.dmgPerHp * 100}%（最低 ${COLLAPSE.min}、最高 ${COLLAPSE.max}），` +
         `范围超出占地 ${COLLAPSE.perCell} 米`,
     ),
@@ -214,6 +224,14 @@ function hordeEntries(): RuleEntry[] {
       '胀尸',
       `第 ${BLOAT.from} 波起 · 死爆 ${BLOAT.r}m ${BLOAT.dmg} 魔伤`,
       `第 ${BLOAT.from} 波起 ${BLOAT.share * 100}% 的行尸是胀尸，死亡时爆裂，${BLOAT.r} 米内士兵受 ${BLOAT.dmg} 点魔法伤害`,
+    ),
+    entry(
+      'horde',
+      'foe:boss',
+      '尸王三阶段',
+      `${Math.round(BOSS_PHASE.p2Hp * 100)}% 召唤冲锋 · ${Math.round(BOSS_PHASE.p3Hp * 100)}% 狂暴新星`,
+      `尸王血量降至 ${Math.round(BOSS_PHASE.p2Hp * 100)}% 进入二阶段召唤 ${BOSS_PHASE.p2Guards} 只暗夜精锐并解锁裂地冲锋；` +
+        `降至 ${Math.round(BOSS_PHASE.p3Hp * 100)}% 进入三阶段移速 ×${BOSS_PHASE.p3Spd} 并周期释放 ${BOSS_PHASE.novaR} 米死亡新星`,
     ),
   ];
 }

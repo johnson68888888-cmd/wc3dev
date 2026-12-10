@@ -1,24 +1,23 @@
 // Vitest: every line of the 机制说明 page carries the values of its rule data table.
 import { expect, test } from 'vitest';
 import { BLOAT } from '../data/bloat.ts';
+import { BOON_CHOICES } from '../data/boons.ts';
 import { BDEF } from '../data/buildings.ts';
+import { HEAL } from '../data/camp-heal.ts';
 import { COLLAPSE } from '../data/collapse.ts';
 import { PILE } from '../data/corpse-pile.ts';
-import { FATIGUE } from '../data/fatigue.ts';
 import { SLOPE } from '../data/game.ts';
-import { HEAT_HURT } from '../data/heat-hurt.ts';
 import { LIGHTNING, LIGHTNING_RODS } from '../data/lightning.ts';
-import { MORALE } from '../data/morale.ts';
-import { MUD } from '../data/mud.ts';
 import { NIGHT } from '../data/night.ts';
-import { NIGHT_AIM } from '../data/night-aim.ts';
 import { NOISE_CARRY } from '../data/noise-carry.ts';
 import { OIL } from '../data/oil.ts';
 import { RAM } from '../data/ram.ts';
-import { UPKEEP } from '../data/upkeep.ts';
+import { TECH_MAX } from '../data/research.ts';
+import { RUNE_RULE } from '../data/runes.ts';
+import { STREAK_WINDOW } from '../data/streak.ts';
 import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
 import { WELL } from '../data/well.ts';
-import { WOUNDED } from '../data/wounded.ts';
+import { BOSS_PHASE } from '../data/zombies.ts';
 import { rulesHelpLines } from './rules-help.ts';
 
 const WEATHERS = ['rain', 'snow', 'fog'] as const;
@@ -33,19 +32,15 @@ const has = (head: string, vals: readonly (number | string)[]): void => {
 };
 
 test('one line per rule', () => {
-  expect(rulesHelpLines()).toHaveLength(20);
+  expect(rulesHelpLines()).toHaveLength(22);
 });
-test('night, cold, morale, night aim', () => {
+test('night, cold, camp heal', () => {
   has('夜晚', [NIGHT.dusk, NIGHT.len, NIGHT.spd, NIGHT.dmg, NIGHT.sight]);
-  has('寒夜', [COLD.spd, COLD.warmR]);
-  has('士气', [MORALE.r, MORALE.minZombies, MORALE.ratio, MORALE.dmg]);
-  has('夜间瞄准', [NIGHT_AIM.dark, COLD.warmR]);
+  has('寒夜', [COLD.zSpd]);
+  has('营地休整', [HEAL.r, HEAL.hps]);
 });
-test('upkeep, noise carry', () => {
-  has('军费', [UPKEEP.free, ...UPKEEP.tiers.flatMap((t) => [t.over, t.factor])]);
+test('noise carry, weather fire and speed', () => {
   has('噪音传播', [NOISE_CARRY.night, ...WEATHERS.map((w) => NOISE_CARRY[w])]);
-});
-test('weather fire and speed', () => {
   has(
     '天气·火势',
     WEATHERS.flatMap((w) => [WEATHER_SIM[w].fireSpread, WEATHER_SIM[w].fireBurn]),
@@ -55,16 +50,10 @@ test('weather fire and speed', () => {
     WEATHERS.flatMap((w) => [WEATHER_SIM[w].zSpd, WEATHER_SIM[w].sSpd]),
   );
 });
-test('collapse, heat hurt, slope', () => {
+test('collapse, slope, corpse pile', () => {
   has('坍塌', [COLLAPSE.dmgPerHp * 100, COLLAPSE.min, COLLAPSE.max, COLLAPSE.perCell]);
-  has('热辐射', [HEAT_HURT.dps]);
   has('坡度', [SLOPE.up, SLOPE.down, SLOPE.min, SLOPE.max, SLOPE.wet.rain.up, SLOPE.wet.snow.up]);
-});
-test('corpse pile, mud, fatigue, wounded', () => {
   has('尸堆', [PILE.cap, PILE.slow * 100, PILE.fuel]);
-  has('泥泞', [MUD.slow * 100]);
-  has('士兵疲劳', [FATIGUE.perShot, FATIGUE.rest, FATIGUE.max * 100]);
-  has('负伤减速', [WOUNDED.below * 100, WOUNDED.spd]);
 });
 test('lightning, well, oil, ram, bloat', () => {
   has('雷击', [LIGHTNING.period, LIGHTNING.odds * 100, LIGHTNING.rodOdds * 100, LIGHTNING.rodDmg, LIGHTNING.tries]);
@@ -76,4 +65,11 @@ test('lightning, well, oil, ram, bloat', () => {
   has('火油桶', [OIL.fuse, OIL.r, OIL.dmg]);
   has('攻城僵尸', [RAM.from, RAM.share * 100, RAM.hp, RAM.spd, RAM.woodMul]);
   has('胀尸', [BLOAT.from, BLOAT.share * 100, BLOAT.r, BLOAT.dmg]);
+  has('战局敕令', [BOON_CHOICES]);
+  has('野外神符', [RUNE_RULE.pickR, RUNE_RULE.buffDur]);
+  has('科技升级', [TECH_MAX]);
+  has('连杀狂热', [STREAK_WINDOW]);
+  has('尸王三阶段', [BOSS_PHASE.p2Guards, BOSS_PHASE.novaR]);
+  has('高地悬崖', ['+30%', '+25%']);
+  has('渔港与伐木升级', ['17 米']);
 });

@@ -79,25 +79,17 @@ export function camStart(): void {
 }
 
 const PAN = { x: 0, z: 0 };
-const edgeOnHud = (x: number, y: number): boolean => {
-  const hit = document.elementFromPoint(x, y);
-  return !!hit && hit !== canvas && hit.closest('button, a, input, label, #top') !== null;
-};
 
-/** Edge pan contribution into PAN, skipped over interactive HUD / top bar or while an overlay is open. */
+/** Edge pan contribution into PAN across the entire screen rim (even over #top / #console, skipped on open dialogs). */
 function edgePan(): void {
   const p = input.pointer;
   if (!p.inside || p.touch || CAM.rotating || CAM.orbit || overlayOpen()) return;
   const m = CAMERA.edge;
-  const dx = (p.x >= innerWidth - m ? 1 : 0) - (p.x <= m ? 1 : 0);
-  const dz = (p.y >= innerHeight - m ? 1 : 0) - (p.y <= m ? 1 : 0);
-  if ((dx || dz) && !edgeOnHud(p.x, p.y)) {
-    PAN.x += dx;
-    PAN.z += dz;
-  }
+  PAN.x += (p.x >= innerWidth - m ? 1 : 0) - (p.x <= m ? 1 : 0);
+  PAN.z += (p.y >= innerHeight - m ? 1 : 0) - (p.y <= m ? 1 : 0);
 }
 
-/** Pan direction from held keys and (mouse only, not while rotating, orbiting or over an overlay/top bar) edges. */
+/** Pan direction from held keys and (mouse only, not while rotating, orbiting or over an open dialog) screen edges. */
 function panInput(): void {
   PAN.x = (input.held('camRight') ? 1 : 0) - (input.held('camLeft') ? 1 : 0);
   PAN.z = (input.held('camDown') ? 1 : 0) - (input.held('camUp') ? 1 : 0);

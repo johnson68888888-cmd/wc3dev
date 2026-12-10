@@ -19,6 +19,7 @@ vi.mock('./heights.ts', () => ({ groundY: () => 0 }));
 
 const T = await import('three/webgpu');
 const { scene } = await import('./render.ts');
+const { G } = await import('./game-state.ts');
 const { fxRubble, rubbleViewReset } = await import('./rubble-view.ts');
 const { bloodReset, fxDecal } = await import('./blood-view.ts');
 const { footprintReset, stampPrint } = await import('./footprint-view.ts');
@@ -32,6 +33,7 @@ const born = (kind: 'blood' | 'footprint', n: number): number[] =>
   Array.from((DECALS.born.array as Float32Array).subarray(DECALS.base[kind], DECALS.base[kind] + n));
 
 test('rubbleViewReset drops every heap', () => {
+  G.rules = { ...G.rules, rubble: 'normal' };
   fxRubble(3, 4, 6);
   expect(rubble().count).toBeGreaterThan(0);
   expect(rubble().visible).toBe(true);

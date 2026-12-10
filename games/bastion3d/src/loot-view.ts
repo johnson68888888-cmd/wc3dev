@@ -3,9 +3,10 @@
 import { setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { QUALITY } from './data/quality.ts';
+import { RUNE_DEF } from './data/runes.ts';
 import { SET_DROP } from './data/sets.ts';
 import { LOOT_VIEW as V } from './data/view.ts';
-import { type Drop, G } from './game-state.ts';
+import { type Drop, G, type Rune } from './game-state.ts';
 import { groundY } from './heights.ts';
 import {
   lootBeamMat,
@@ -53,8 +54,31 @@ const cores = colored(coreGeo, lootCoreMat(coreMeta));
 const rings = colored(ringGeo, lootRingMat(ringMeta));
 const flares = colored(lootFlareGeo(S.flare), lootFlareMat(gemMeta));
 
-const SIG = { len: -1, last: 0, hover: 0, min: 0, x: 0, z: 0, palette: '' };
+const SIG = { len: -1, last: 0, hover: 0, min: 0, x: 0, z: 0, palette: '', rLen: -1, rLast: 0 };
 const counts = { ng: 0, nb: 0, nc: 0 };
+
+function writeRune(rn: Rune): void {
+  const c = RUNE_DEF[rn.kind].color;
+  const y = groundY(rn.x, rn.z);
+  const ng = counts.ng++;
+  const gScale = 1.45;
+  setInstance(gems, ng, rn.x, y + V.gemY + 0.35, rn.z, 0, gScale);
+  setInstance(flares, ng, rn.x, y + V.gemY + 0.35, rn.z, 0, 1.55);
+  gemMeta.setXYZ(ng, 90000 + rn.id, 0.92, gScale);
+  gems.instanceColor?.setXYZ(ng, c[0] * 1.4, c[1] * 1.4, c[2] * 1.4);
+  flares.instanceColor?.setXYZ(ng, c[0] * 1.4 + 0.3, c[1] * 1.4 + 0.3, c[2] * 1.4 + 0.3);
+  setInstance(rings, ng, rn.x, y + S.ringY, rn.z, 0, S.setRingR, 1, S.setRingR);
+  ringMeta.setXY(ng, 90000 + rn.id, 0.92);
+  rings.instanceColor?.setXYZ(ng, c[0], c[1], c[2]);
+  const nb = counts.nb++;
+  setInstance(beams, nb, rn.x, y, rn.z, 0, 1.25, S.setBeamH * 0.85, 1.25);
+  beamMeta.setXY(nb, 90000 + rn.id, 0.92);
+  beams.instanceColor?.setXYZ(nb, c[0], c[1], c[2]);
+  const nc = counts.nc++;
+  setInstance(cores, nc, rn.x, y, rn.z, 0, 1.25, S.setBeamH * 0.78, 1.25);
+  coreMeta.setXY(nc, 90000 + rn.id, 0.92);
+  cores.instanceColor?.setXYZ(nc, c[0] * 0.75 + 0.85, c[1] * 0.75 + 0.85, c[2] * 0.75 + 0.85);
+}
 
 function writeDrop(d: Drop): void {
   const q = QUALITY[d.gear.q];
@@ -94,6 +118,8 @@ function syncInstances(): void {
   counts.ng = counts.nb = counts.nc = 0;
   const drops = G.loot.drops;
   for (let i = 0; i < drops.length && counts.ng < V.max; i++) writeDrop(drops[i] as Drop);
+  const runes = G.runes;
+  for (let i = 0; i < runes.length && counts.ng < V.max; i++) writeRune(runes[i] as Rune);
   showInstances(gems, counts.ng);
   showInstances(flares, counts.ng);
   showInstances(rings, counts.ng);
@@ -136,9 +162,13 @@ export function lootView(): void {
     sz += (drops[i] as Drop).z;
   }
   const last = n > 0 ? (drops[n - 1] as Drop).id : 0;
+  const rLen = G.runes.length;
+  const rLast = rLen > 0 ? G.runes[rLen - 1].id : 0;
   if (
     SIG.len === drops.length &&
     SIG.last === last &&
+    SIG.rLen === rLen &&
+    SIG.rLast === rLast &&
     SIG.hover === LOOT_SHOW.hover &&
     SIG.min === PREFS.lootMin &&
     SIG.palette === PREFS.palette &&
@@ -149,6 +179,8 @@ export function lootView(): void {
   Object.assign(SIG, {
     len: drops.length,
     last,
+    rLen,
+    rLast,
     hover: LOOT_SHOW.hover,
     min: PREFS.lootMin,
     palette: PREFS.palette,

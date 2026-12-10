@@ -1,4 +1,4 @@
-// Every icon name built from the data tables renders an svg with drawn paths.
+// Every icon name built from the data tables renders an svg with painted WebP atlas artwork or drawn vector paths.
 import type { VNode } from 'preact';
 import { describe, expect, it } from 'vitest';
 import { GEAR_KEYS } from '../../data/affixes.ts';
@@ -13,17 +13,20 @@ import { SKILL_KEYS } from '../../data/skills.ts';
 import { STATUS, STATUS_KEYS } from '../../data/status.ts';
 import { STONE_KEYS } from '../../data/stones.ts';
 import { UDEF } from '../../data/units.ts';
+import { artOf } from './art.ts';
+import { FOE_ICON } from './foes.ts';
 import { Icon, type IconName, type IconProps } from './icon.tsx';
 import { STAT_ICON } from './stats.ts';
 import { WORLD_ICON } from './world.ts';
 
-/** Every icon name, built from the data keys (plus the orders and actions only the world table has). */
+/** Every icon name, built from the data keys (plus enemy portraits, orders and actions). */
 function allNames(): IconName[] {
   const heroes = Object.values(HEROES);
   const names: string[] = [
     ...Object.keys(BDEF),
     ...Object.keys(UDEF),
     ...Object.keys(WORLD_ICON),
+    ...Object.keys(FOE_ICON).map((k) => `foe:${k}`),
     ...SHOP_ORDER,
     ...SKILL_KEYS,
     ...GEAR_KEYS.map((k) => `gear:${k}`),
@@ -43,7 +46,7 @@ function allNames(): IconName[] {
   return [...new Set(names)] as IconName[];
 }
 
-/** Expands function components (Fragment, Paths, Mark) down to element vnodes. */
+/** Expands function components (Fragment, Paths, Mark, AtlasTile) down to element vnodes. */
 function expand(v: unknown, out: VNode[]): void {
   if (Array.isArray(v)) for (const c of v) expand(c, out);
   else if (v && typeof v === 'object' && 'type' in v) {
@@ -63,20 +66,47 @@ function render(p: IconProps): VNode[] {
 }
 
 describe('icons', () => {
-  it('every data key draws a non-empty svg', () => {
+  it('every data key draws a non-empty svg (painted atlas image or vector path)', () => {
     const names = allNames();
-    expect(names.length).toBeGreaterThan(90);
+    expect(names.length).toBeGreaterThan(100);
     const bad = names.filter((name) => {
       const els = render({ name });
       const paths = els.filter((e) => e.type === 'path').map((e) => (e.props as { d?: unknown }).d);
-      return els[0]?.type !== 'svg' || !paths.length || paths.some((d) => typeof d !== 'string' || !d);
+      const imgs = els.filter((e) => e.type === 'image').map((e) => (e.props as { href?: unknown }).href);
+      const hasPaths = paths.length > 0 && paths.every((d) => typeof d === 'string' && d.length > 0);
+      const hasImg = imgs.length > 0 && imgs.every((h) => typeof h === 'string' && h.length > 0);
+      return els[0]?.type !== 'svg' || (!hasPaths && !hasImg);
     });
     expect(bad).toEqual([]);
   });
 
+  it('portraits, items, stones, statuses, combat types and skills all ship painterly artwork', () => {
+    const painted: IconName[] = [
+      ...Object.keys(UDEF),
+      ...Object.keys(BDEF),
+      ...Object.keys(FOE_ICON).map((k) => `foe:${k}`),
+      ...SHOP_ORDER,
+      ...GEAR_KEYS.map((k) => `gear:${k}`),
+      ...LEGEND_KEYS.map((k) => `leg:${k}`),
+      ...SET_KEYS.flatMap((k) => [0, 1, 2].map((i) => `set:${k}:${i}`)),
+      ...STONE_KEYS.map((k) => `stone:${k}`),
+      ...CURSE_KEYS.map((k) => `curse:${k}`),
+      ...ATTACK_TYPES.map((k) => `atk:${k}`),
+      ...ARMOR_TYPES.map((k) => `arm:${k}`),
+      ...SKILL_KEYS,
+      ...STATUS_KEYS.map((k) => STATUS[k].icon),
+      'art:watcher',
+      'art:iron',
+      'art:blademaster',
+      'special:blade',
+      'special:box',
+    ] as IconName[];
+    expect(painted.filter((k) => !artOf(k))).toEqual([]);
+  });
+
   it('frames, marks and badge render', () => {
     const els = render({ name: 'gear:bow', frame: 4, tl: 'curse:thirst', tr: 'socket', badge: '+2' });
-    expect(els.filter((e) => e.type === 'svg')).toHaveLength(3);
+    expect(els.filter((e) => e.type === 'svg').length).toBeGreaterThanOrEqual(3);
     expect(els.some((e) => e.type === 'rect')).toBe(true);
     expect(els.some((e) => e.type === 'text')).toBe(true);
   });

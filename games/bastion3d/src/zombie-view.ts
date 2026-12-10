@@ -8,7 +8,8 @@ import { crowdMat } from './crowd-mat.ts';
 import { ZGEO, ZVAR_COMMON, ZVAR_RANK } from './crowd-models.ts';
 import { HORDE_DUST } from './data/horde-dust.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from './data/view.ts';
-import { ZT, ZTYPE } from './data/zombies.ts';
+import { ZSTATUS_POSE, ZSTYLE } from './data/zombie-pose.ts';
+import { ZRANK, ZT, ZTYPE } from './data/zombies.ts';
 import { FPIV } from './fatty-model.ts';
 import { G } from './game-state.ts';
 import { MAP } from './grid.ts';
@@ -151,6 +152,22 @@ function zVariant(type: number, i: number): number {
   return rv >= 0 ? rv : ZVAR_COMMON[type] > 1 && Z.vr[i] > 0.5 ? 1 : 0;
 }
 
+/** Motion style (ZSTYLE) packed into aBlend.y so each zombie archetype walks and attacks distinctly. */
+function zombieStyle(type: number, rank: number): number {
+  if (rank === ZRANK.ram) return ZSTYLE.ram;
+  if (rank === ZRANK.bloat) return ZSTYLE.bloat;
+  if (type === ZTYPE.fat) return ZSTYLE.heavy;
+  if (type === ZTYPE.runner) return ZSTYLE.runner;
+  return ZSTYLE.walker;
+}
+
+/** Status posture cue packed into aBlend.z: burning flail or stunned droop while alive. */
+function zombieStatusPose(i: number, dead: boolean): number {
+  if (dead) return ZSTATUS_POSE.none;
+  if (Z.burn[i] > 0) return ZSTATUS_POSE.burn;
+  return Z.stun[i] > 0 ? ZSTATUS_POSE.stun : ZSTATUS_POSE.none;
+}
+
 function zDraw(i: number): void {
   const a = fv.a;
   const type = Z.type[i];
@@ -180,6 +197,8 @@ function zDraw(i: number): void {
   m.g = Z.tint[k + 1];
   m.b = Z.tint[k + 2];
   m.b0 = dead ? 0 : Math.max(0, 1 - (G.time - fv.lag - Z.hitT[i]) / ZV.flashT);
+  m.b1 = zombieStyle(type, Z.rank[i]);
+  m.b2 = zombieStatusPose(i, dead);
   cr.add();
   if (!dead && barShown(i)) hpPush(x, g + barY[type] * Z.sc[i], z, barW[type], Z.hp[i] / Z.mhp[i]);
 }

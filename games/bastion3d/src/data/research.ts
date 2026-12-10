@@ -1,0 +1,56 @@
+// WC3 army & fortification tech upgrades (1-3 levels researched at Barracks and Command Centre).
+import type { BuildingKey, Cost } from './buildings.ts';
+
+export interface TechDef {
+  name: string;
+  building: BuildingKey;
+  icon: string;
+  cost: readonly [Cost, Cost, Cost];
+}
+
+export const TECH_MAX = 3;
+
+export const TECH_DEF = {
+  weapon: {
+    name: '精钢武器',
+    building: 'barracks',
+    icon: 'sword',
+    cost: [
+      { gold: 120, wood: 60 },
+      { gold: 220, wood: 110 },
+      { gold: 340, wood: 170 },
+    ],
+  },
+  armor: {
+    name: '精炼重甲',
+    building: 'barracks',
+    icon: 'armor',
+    cost: [
+      { gold: 120, wood: 60 },
+      { gold: 220, wood: 110 },
+      { gold: 340, wood: 170 },
+    ],
+  },
+  fort: {
+    name: '石工城防',
+    building: 'cc',
+    icon: 'swall',
+    cost: [
+      { gold: 100, wood: 80 },
+      { gold: 200, wood: 140 },
+      { gold: 320, wood: 200 },
+    ],
+  },
+} as const satisfies Record<string, TechDef>;
+
+export type TechKey = keyof typeof TECH_DEF;
+export const TECH_KEYS = Object.keys(TECH_DEF) as TechKey[];
+
+/** Per-level bonuses (index = level 0..3). */
+export const TECH_BONUS = {
+  weaponDmg: [0, 0.18, 0.36, 0.55] as const,
+  armorAdd: [0, 2, 4, 6] as const,
+  armorHp: [0, 0.15, 0.3, 0.5] as const,
+  fortHp: [0, 0.25, 0.5, 0.8] as const,
+  fortRange: [0, 2, 4, 6] as const,
+} as const;

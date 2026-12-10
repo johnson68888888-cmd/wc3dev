@@ -39,3 +39,21 @@ export const FORGESHIELD = {
   unbowedDur: 2,
   mend: 200,
 } as const;
+
+/** 炎魔战刃: crafted by a blademaster of level `heroLv` within ALTAR_REACH m of an altar for `essence` legend essence
+ *  and `gold`. Bladestorm lasts `stormDur` s longer and widens by `stormR` m; breaking windwalk triggers a flame nova
+ *  within `novaR` m that ignites zombies for `burn` s. */
+export const FLAMEBLADE = {
+  name: '炎魔战刃',
+  /** its codex entry (codex.ts) */
+  codexId: 'art:blademaster',
+  base: 'amulet',
+  q: Q.purple,
+  heroLv: 6,
+  essence: 1,
+  gold: 300,
+  stormDur: 2,
+  stormR: 1.5,
+  novaR: 5.5,
+  burn: 4,
+} as const;

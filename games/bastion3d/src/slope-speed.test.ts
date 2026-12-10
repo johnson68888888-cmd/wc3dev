@@ -11,7 +11,7 @@ import { G } from './game-state.ts';
 import { CELL, cellX, gBlock, gHeight, HALF, NN } from './grid.ts';
 import { cornerHeights } from './heights.ts';
 import { SIM_HZ, simStep } from './sim.ts';
-import { slopeSpeed, snowSpeed } from './slope-speed.ts';
+import { slopeSpeed } from './slope-speed.ts';
 import { stateHash } from './state-hash.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
@@ -118,9 +118,4 @@ test('rain and snow make climbs slower and descents less rewarding; flat stays 1
   }
   expect(at('fog', 0.1, 1)).toBe(at('clear', 0.1, 1));
   for (const w of ['clear', 'rain', 'snow', 'fog'] as const) expect(at(w, 0, 1)).toBe(1);
-});
-
-test('snowSpeed is 1 when no snow lies, on a cold fireless spot', () => {
-  G.snow = 0;
-  expect(snowSpeed(0, 0)).toBe(1);
 });

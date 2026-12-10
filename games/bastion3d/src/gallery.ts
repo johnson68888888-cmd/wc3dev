@@ -52,10 +52,13 @@ export function startShowcase(lock: 'cycle' | 'idle' | 'walk' | 'aim' = 'cycle',
     s.alive = false;
     s.dying = false;
   }
-  const spots: readonly ['ranger' | 'hero' | 'sniper', number, number][] = [
-    ['ranger', -1.55, 11.4],
-    ['hero', 0, 11.1],
-    ['sniper', 1.55, 11.4],
+  const spots: readonly ['ranger' | 'hero' | 'sniper' | 'iron' | 'guardsman' | 'firebearer', number, number][] = [
+    ['ranger', -3.6, 11.4],
+    ['sniper', -2.15, 11.4],
+    ['hero', -0.7, 11.1],
+    ['iron', 0.75, 11.1],
+    ['guardsman', 2.2, 11.4],
+    ['firebearer', 3.6, 11.4],
   ];
   SHOW.units = spots.map(([k, x, z]) => {
     const s = uSpawn(k, x, z);
@@ -90,8 +93,9 @@ function stepShowcaseUnit(s: Soldier, i: number, phase: 'idle' | 'walk' | 'aim',
   }
   if (phase === 'aim') {
     s.mode = ANIM.attack;
-    const firePeriod = s.def.key === 'sniper' ? 1.8 : 1.1;
+    const firePeriod = s.def.key === 'sniper' ? 1.8 : s.def.key === 'firebearer' ? 1.6 : 1.1;
     s.shotT = (SHOW.t + i * 0.35) % firePeriod;
+    s.cd = firePeriod - s.shotT;
     return;
   }
   s.mode = ANIM.idle;

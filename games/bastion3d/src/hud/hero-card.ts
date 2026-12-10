@@ -133,7 +133,7 @@ const FORGE = {
 } as const satisfies Record<ShopForge, { icon: IconName; name: string }>;
 const forgeTip = (): Record<ShopForge, string> => ({
   salvage: `把装备分解成材料：${SALVAGE.map((c, q) => `${QUALITY[q].grade} ${matCostText(c)}`).join('，')}`,
-  gearUp: `主词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}；+4、+5 可能失败（只扣材料）`,
+  gearUp: `主词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}（100% 成功）`,
   reroll: `花 ${matCostText(REROLL.cost)} 随机重掷一条非主词条`,
   socket: `点击有孔的装备轮换镶嵌的魂石（同类魂石不叠加）。魂石：${stonesText()}`,
 });

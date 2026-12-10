@@ -1,11 +1,14 @@
 // Day and night (data/night.ts): night falls before each wave and dawn breaks after it; elites join night waves.
+import { offerBoons } from './boons.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from './data/night.ts';
+import { RUNE_RULE } from './data/runes.ts';
 import { TRIAL_RULES } from './data/trials.ts';
 import { ZRANK } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G, ruleOn } from './game-state.ts';
 import { heirGrow } from './legacy-gear.ts';
 import { questDawn, questNight } from './quests.ts';
+import { spawnWildRunes } from './runes.ts';
 
 function fall(wave: number): void {
   if (G.night) return;
@@ -28,6 +31,8 @@ export function nightStep(): void {
     G.night = false;
     G.dawnAt = 0;
     questDawn();
+    offerBoons();
+    spawnWildRunes(RUNE_RULE.perDawn);
     EV.emit(E.dawn, 0, 0, 0);
   }
 }

@@ -98,6 +98,10 @@
     width: 78%;
     height: 78%;
     color: var(--gold);
+    &.painted {
+      width: 94%;
+      height: 94%;
+    }
   }
 }
 /* inventory slot key cap: a small chip in the corner, the icon inset so the chip never covers it */

@@ -12,6 +12,7 @@ import { freeNearFp, freshGame } from './test-fixtures.ts';
 
 function sawAtForest() {
   freshGame();
+  G.rules = { ...G.rules, woodPerTree: BLD_RULES.woodPerTree };
   const gx = Math.cos(0.6) * 25 * 0.68;
   const gz = Math.sin(0.6) * 25 * 0.68;
   return placeBuilding('saw', ...freeNearFp('saw', gx, gz), true);

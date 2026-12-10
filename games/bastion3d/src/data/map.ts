@@ -18,7 +18,7 @@ type Choices<K extends string> = { label: string; options: Record<K, string> };
  *  (look: data/weather.ts; speed and sight: data/weather-sim.ts). Fog of war: vision.ts (off: all in sight). */
 export const MAP_CHOICES = {
   size: { label: '大小', options: { small: '小', medium: '中', large: '大', huge: '超大', giant: '巨型' } },
-  spawn: { label: '出生', options: { random: '随机', edge: '边角', center: '中央' } },
+  spawn: { label: '出生', options: { pick: '开局自选', random: '随机', edge: '边角', center: '中央' } },
   trees: { label: '森林', options: { sparse: '稀疏', normal: '标准', dense: '茂密', lush: '密林' } },
   water: { label: '水域', options: { none: '无', lakes: '湖泊', sea: '海' } },
   relief: { label: '地势', options: { flat: '平原', highland: '高地' } },
@@ -43,8 +43,8 @@ export const DEFAULT_MAP: MapSpec = {
   weather: 'clear',
   fog: 'on',
 };
-/** Launcher default map: starts on a large 256×256 map with off-centre random spawn. */
-export const LOBBY_DEFAULT_MAP: MapSpec = { ...DEFAULT_MAP, size: 'large', spawn: 'random' };
+/** Launcher default map: large 256×256 highland terrain with player-chosen starting base location. */
+export const LOBBY_DEFAULT_MAP: MapSpec = { ...DEFAULT_MAP, size: 'large', spawn: 'pick', relief: 'highland' };
 /** Forest density multipliers applied by forest-gen.ts for each `MAP_CHOICES.trees` setting. */
 export const TREE_DENSITY = {
   sparse: { thShift: 0.14, loneMul: 0.45, groves: 3, r2Mul: 0.75 },
@@ -55,7 +55,7 @@ export const TREE_DENSITY = {
 /** Spawn margin from map edge & sea shore when placing the camp off-centre (map-gen.ts). */
 export const SPAWN_ZONE = {
   edgeMargin: 38,
-  seaMargin: 36,
+  seaMargin: 24,
   randomMin: 0.18,
   randomMax: 0.56,
   edgeMin: 0.52,
@@ -140,8 +140,8 @@ export const WATER_GEN = {
   lakeT: 0.26,
   lakeClear: 36,
   minLake: 30,
-  seaFrom: 0.2,
-  seaWobble: 7,
+  seaFrom: 0.11,
+  seaWobble: 5,
   seaFreq: 0.035,
   depthPer: 0.45,
   maxDepth: 1.8,

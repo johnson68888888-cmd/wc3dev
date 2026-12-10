@@ -9,7 +9,7 @@ import { hudUpdate, mountHud } from './hud.tsx';
 import { gameMenu } from './state.ts';
 
 vi.mock('../minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {}, minimapDirty: () => {} }));
-vi.mock('./map-preview.ts', () => ({ previewMap: () => {} }));
+vi.mock('./map-preview.ts', () => ({ previewMap: () => {}, getCachedPreview: () => null, paintMapPreview: () => {} }));
 vi.mock('../camera.ts', () => ({
   input: { pointer: { touch: false }, locked: false, unlock: () => {} },
   camFocus: () => {},

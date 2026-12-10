@@ -18,13 +18,14 @@ import { noiseAt } from './noise.ts';
 import { leaveRubble } from './rubble.ts';
 import { runBuilt, runLost } from './run-stats.ts';
 import { setLive } from './sets.ts';
+import { bldHpMul } from './tech-bonuses.ts';
 import { territoryUpdate } from './territory.ts';
 
 /** Stats of a building at its current level: the def merged with its upgrade row. */
-export type Stats = BuildingDef & Partial<Pick<LevelDef, 'model'>>;
+export type Stats = BuildingDef &
+  Partial<Pick<LevelDef, 'model' | 'sawReach' | 'sawTrees' | 'treesPerWood' | 'sawWood' | 'ig' | 'iw' | 'pop'>>;
 
 export interface Building {
-  /** index in BLD */
   id: BuildingId;
   def: BuildingDef;
   x: number;
@@ -34,37 +35,25 @@ export interface Building {
   mhp: number;
   lv: number;
   st: Stats;
-  /** repair seconds left (0 = not repairing) */
   rep: number;
   alive: boolean;
-  /** construction finished */
   done: boolean;
   prog: number;
-  /** weapon cooldown s */
   cd: number;
   hitT: number;
-  /** claimed tree cells (sawmill) */
   trees: number[];
   woodRate: number;
-  /** sawmill: its wood ran out and the player was told (once) */
   dry: boolean;
   queue: UnitKey[];
-  /** training progress s */
   qt: number;
   rally: [number, number] | null;
-  /** friendly soldier the rally follows (new units go to its live position; `rally` is the fallback once it dies) */
   rallyUnit: SoldierId | null;
   aimYaw: number;
   shotT: number;
-  /** hp fraction kept when construction finishes */
   hpAtDone: number;
-  /** s its rubble heap still blocks the cells after it was destroyed (rubble.ts) */
   rubble: number;
-  /** heat taken from burning cells next to it (building-fire.ts); it catches fire at BLD_RULES.igniteHeat */
   heat: number;
-  /** soldiers inside (garrison.ts); the first garN slots of the gar* columns (length def.garrison) are live */
   garN: number;
-  /** per slot: UNIT_KEYS index, hp, kills, shot cooldown s */
   garU: number[];
   garHp: number[];
   garKills: number[];
@@ -119,14 +108,15 @@ export function canAfford(def: BuildingDef, n = 1): boolean {
 export function placeBuilding(key: BuildingKey, x: number, z: number, instant = false): Building {
   const def: BuildingDef = BDEF[key];
   const fp = footprint(def, x, z);
+  const mhp = Math.round(def.hp * bldHpMul(!!(def.wall || def.range)));
   const b: Building = {
     id: BLD.length as BuildingId,
     def,
     x: fp.cx,
     z: fp.cz,
     cells: fp.cells,
-    hp: instant ? def.hp : Math.max(1, def.hp * BLD_RULES.siteHp),
-    mhp: def.hp,
+    hp: instant ? mhp : Math.max(1, mhp * BLD_RULES.siteHp),
+    mhp,
     lv: 1,
     st: def,
     rep: 0,
@@ -193,11 +183,20 @@ export function constructStep(b: Building, dt: number): void {
   onBuildingDone(b);
 }
 
-/** Calls fn(c) for every map cell within sawmill reach of world (x, z), row by row. */
-function eachSawCell(x: number, z: number, fn: (c: number) => void): void {
-  eachDiscCell(N, Math.floor(x + HALF), Math.floor(z + HALF), BLD_RULES.sawReach, fn);
+/** Sawmill reach, tree cap, trees per wood and wood/tick cap at `b`'s current upgrade level. */
+export function sawStats(b?: Pick<Building, 'st'>): { reach: number; trees: number; perWood: number; maxWood: number } {
+  const R = BLD_RULES;
+  const s = b?.st;
+  return {
+    reach: s?.sawReach ?? R.sawReach,
+    trees: s?.sawTrees ?? R.sawTrees,
+    perWood: s?.treesPerWood ?? R.treesPerWood,
+    maxWood: s?.sawWood ?? R.sawWood,
+  };
 }
-
+function eachSawCell(x: number, z: number, fn: (c: number) => void, reach: number = BLD_RULES.sawReach): void {
+  eachDiscCell(N, Math.floor(x + HALF), Math.floor(z + HALF), reach, fn);
+}
 /** Trees in sawmill range not claimed by another sawmill. */
 export function sawPreview(x: number, z: number, ignore = -1): number {
   let n = 0;
@@ -206,7 +205,6 @@ export function sawPreview(x: number, z: number, ignore = -1): number {
   });
   return n;
 }
-
 /** Wood left in the trees a sawmill at (x, z) would claim (-1 when trees hold infinite wood). */
 export function sawPreviewWood(x: number, z: number): number {
   const cap = G.rules.woodPerTree;
@@ -220,21 +218,25 @@ export function sawPreviewWood(x: number, z: number): number {
   });
   return wood;
 }
-
-/** Adds unclaimed trees in reach to sawmill b, up to sawTrees (again when a neighbour frees some). */
+/** Adds unclaimed trees in reach to sawmill b, up to its level cap. */
 export function sawClaim(b: Building): void {
-  eachSawCell(b.x, b.z, (c) => {
-    if (gBlock[c] !== CELL.tree || gClaim[c] >= 0 || b.trees.length >= BLD_RULES.sawTrees) return;
-    gClaim[c] = b.id;
-    b.trees.push(c);
-  });
-  b.woodRate = sawWoodRate(b.trees.length);
+  const st = sawStats(b);
+  eachSawCell(
+    b.x,
+    b.z,
+    (c) => {
+      if (gBlock[c] !== CELL.tree || gClaim[c] >= 0 || b.trees.length >= st.trees) return;
+      gClaim[c] = b.id;
+      b.trees.push(c);
+    },
+    st.reach,
+  );
+  b.woodRate = sawWoodRate(b.trees.length, b);
 }
-
-/** Wood per economy tick of a sawmill with `trees` trees in reach (it claims at most sawTrees of them). */
-export function sawWoodRate(trees: number): number {
-  const R = BLD_RULES;
-  return Math.min(R.sawWood, Math.floor(Math.min(R.sawTrees, trees) / R.treesPerWood));
+/** Wood per economy tick of a sawmill with `trees` trees in reach (respects upgrade level). */
+export function sawWoodRate(trees: number, b?: Pick<Building, 'st'>): number {
+  const st = sawStats(b);
+  return Math.min(st.maxWood, Math.floor(Math.min(st.trees, trees) / st.perWood));
 }
 
 // ---------------------------------------------------------------- damage / destruction

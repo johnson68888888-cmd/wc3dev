@@ -1,12 +1,15 @@
 // Hash of the whole simulation state: replay / determinism / save tests compare it.
 import { createHasher, type Hasher } from '@wc3dev/core';
 import type { UnitOrder } from '@wc3dev/rts/sim';
+import { BOSS } from './boss-state.ts';
 import { BLD, type Building } from './buildings.ts';
+import { BOON_KEYS } from './data/boons.ts';
 import { MAT_KEYS } from './data/forge.ts';
 import { WAVES } from './data/game.ts';
 import { HERO } from './data/hero.ts';
 import { ITEM_CD_GROUPS } from './data/items.ts';
 import { TREE_KEYS } from './data/legacy.ts';
+import { TECH_KEYS } from './data/research.ts';
 import { isDefaultRules } from './data/rules.ts';
 import { SKILL_KEYS } from './data/skills.ts';
 import { STONE_KEYS } from './data/stones.ts';
@@ -51,8 +54,6 @@ const SOL_NUMS = [
   'enter',
   'mt',
   'kills',
-  'tired',
-  'tiredAt',
   'stuck',
 ] as const;
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat', 'rubble', 'qt', 'woodRate'] as const;
@@ -87,12 +88,18 @@ function heroHash(h: Hasher): void {
   for (const t of g.talents) h.num(t);
   for (const zn of g.zones) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
   for (const zn of g.embers) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
-  h.num(g.st.ward)
+  for (const e of g.echoes) h.num(e.x).num(e.z).num(e.left);
+  h.num(g.stormNext)
+    .num(g.thornsNext)
+    .num(g.st.ward)
     .num(g.guard ? 1 : 0)
     .num(g.st.bulwark)
-    .num(g.st.unbowed);
+    .num(g.st.unbowed)
+    .num(g.st.windwalk)
+    .num(g.st.bladestorm);
   heroItemsHash(h);
   for (const k of ITEM_CD_GROUPS) h.num(g.itemCd[k]);
+  h.num(G.buffs.haste).num(G.buffs.dmg2x);
 }
 
 function slotHash(h: Hasher, it: Gear | string | null): void {
@@ -175,6 +182,18 @@ function metaHash(h: Hasher): void {
   for (const k of STONE_KEYS) h.num(G.stones[k]);
   h.num(G.legacy ? 1 : 0).num(G.trial);
   for (const k of TREE_KEYS) h.num(G.tree[k] ?? 0);
+  for (const k of BOON_KEYS) h.num(G.boons[k] ?? 0);
+  h.num(G.boonOffer.length);
+  for (const k of G.boonOffer) h.str(k);
+  h.num(G.runeNext).num(G.runes.length);
+  for (const rn of G.runes) h.num(rn.id).str(rn.kind).num(rn.x).num(rn.z);
+  for (const k of TECH_KEYS) h.num(G.tech[k]);
+  h.num(G.streak).num(G.streakT).num(G.streakTier);
+  h.num(BOSS.phase).num(BOSS.chargeT).num(BOSS.chargeCd).num(BOSS.novaCd);
+  if (!G.founded || G.campX !== 0 || G.campZ !== 0)
+    h.num(G.founded ? 1 : 0)
+      .num(G.campX)
+      .num(G.campZ);
 }
 
 const orderHash = (h: Hasher, o: UnitOrder): void => {

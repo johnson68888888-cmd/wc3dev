@@ -1,15 +1,83 @@
-// Small HUD pieces: boss bar, loot banner, box select rectangle, touch placement confirm bar.
+// Small HUD pieces: boss bar, streak frenzy badge, loot banner, box select rectangle, touch placement confirm bar.
 import type { JSX } from 'preact';
-import { cancelPlace, commitPlace, place } from '../place.ts';
+import { BOSS } from '../boss-state.ts';
+import { STREAK_SHOW, STREAK_TIERS, STREAK_WINDOW } from '../data/streak.ts';
+import { G } from '../game-state.ts';
+import { cancelPlace, commitPlace, place, quickFoundBase, startPlace } from '../place.ts';
 import { focusGame } from './actions.ts';
-import { bossHp, bossShown, lootBanner, refresh, selBox, touchConfirm } from './state.ts';
+import { Icon } from './icons/icon.tsx';
+import { bossHp, bossShown, lootBanner, refresh, SESSION, selBox, tick, touchConfirm } from './state.ts';
+
+const BOSS_PHASE_LABEL = ['', '一阶段', '二阶段 · 血怒冲锋', '三阶段 · 灭世狂暴'] as const;
 
 export function BossBar(): JSX.Element {
+  void tick.value;
+  const tag = BOSS.phase > 1 ? ` · ${BOSS_PHASE_LABEL[BOSS.phase] ?? ''}` : '';
   return (
     <div id="bossbar" class="hud" hidden={!bossShown.value}>
-      <div class="name">尸王</div>
+      <div class="boss-head">
+        <Icon name="foe:boss" frame="enemy" />
+        <div class="name">尸王{tag}</div>
+      </div>
       <div class="bar">
         <div class="fill" style={{ width: `${(100 * bossHp.value).toFixed(1)}%` }} />
+      </div>
+    </div>
+  );
+}
+
+/** Top prompt bar while the player scouts the map and picks their starting Command Centre location. */
+export function FoundBaseBanner(): JSX.Element | null {
+  void tick.value;
+  if (!SESSION.started || G.founded || G.over || SESSION.replay) return null;
+  return (
+    <section id="found-banner" class="hud frame" aria-label="选择基地位置">
+      <div class="fb-main">
+        <div class="fb-title">选择基地落点 · 建造指挥中心</div>
+        <div class="fb-sub">
+          全图已展开视野：左键点击任意平地或高地落址（自动清理周边树木）· 方向键 / 小地图浏览 · 水边可建渔港码头
+        </div>
+      </div>
+      <div class="fb-acts">
+        {place.key !== 'cc' && (
+          <button
+            type="button"
+            class="bev"
+            onClick={() => {
+              startPlace('cc');
+              focusGame();
+            }}
+          >
+            放置指挥中心
+          </button>
+        )}
+        <button
+          type="button"
+          class="bev fb-go"
+          onClick={() => {
+            quickFoundBase();
+            focusGame();
+          }}
+        >
+          推荐位置直接开局
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** Live kill-streak frenzy badge (top-right) when rapid kills reach STREAK_SHOW. */
+export function StreakBadge(): JSX.Element | null {
+  void tick.value;
+  if (G.over || G.streak < STREAK_SHOW || G.streakT <= 0) return null;
+  const tier = G.streakTier >= 0 ? STREAK_TIERS[G.streakTier] : null;
+  const pct = Math.min(100, (G.streakT / STREAK_WINDOW) * 100);
+  return (
+    <div id="streak-badge" class="hud" aria-live="polite">
+      <div class="st-num">{G.streak} 连杀</div>
+      <div class="st-tier">{tier ? `${tier.name} · 伤害 +${Math.round(tier.dmgMul * 100)}%` : '连杀蓄势中'}</div>
+      <div class="st-bar">
+        <i style={{ width: `${pct.toFixed(0)}%` }} />
       </div>
     </div>
   );

@@ -68,6 +68,6 @@ export function weatherTipLines(w: Weather): string[] {
 
 /** Tip lines of the cold mark. */
 export const coldTipLines = (): string[] => [
-  `寒夜：士兵移速 ${times(COLD.spd)}`,
-  `靠近火焰或点亮的建筑（${COLD.warmR} 米内）不受影响`,
+  `寒夜：未燃烧的僵尸移速 ${times(COLD.zSpd)}`,
+  `我方士兵不受寒冷减速，靠近火光（${COLD.warmR} 米内）持续回血`,
 ];

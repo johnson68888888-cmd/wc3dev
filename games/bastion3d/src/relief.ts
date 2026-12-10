@@ -13,10 +13,11 @@ export function genLevels(): void {
   const r = rng(MAP.seed + 0x4e11);
   const ox = r() * 512;
   const oz = r() * 512;
+  const freePick = MAP.spawn === 'pick';
   for (let c = 0; c < NN; c++) {
     const x = cellX(c);
     const z = cellZ(c);
-    const camp = 1 - smooth(R.campR - R.campFade, R.campR, hypot(x - CAMP.x, z - CAMP.z));
+    const camp = freePick ? 0 : 1 - smooth(R.campR - R.campFade, R.campR, hypot(x - CAMP.x, z - CAMP.z));
     const sea = 1 - smooth(0, R.campFade, inlandCell(c));
     const n = fbm3((x + ox) * R.freq, 2, (z + oz) * R.freq, R.octaves) - R.campDrop * Math.max(camp, sea);
     gLevel[c] = n > R.t2 ? 2 : n > R.t1 ? 1 : 0;

@@ -1,4 +1,5 @@
 // The cancel key (Esc): reads what is open or active, then does the one step esc.ts picks.
+import { G } from '../game-state.ts';
 import { selectNone } from '../picking.ts';
 import { cancelPlace, place } from '../place.ts';
 import { sel } from '../selection.ts';
@@ -35,7 +36,7 @@ export function escPress(): void {
     popover: openPopover() !== null,
     screen: menuOpen.value || endResult.value !== null,
     drag: dragging(),
-    place: !!place.key,
+    place: !!place.key && G.founded,
     aim: !!aim.value,
     msgLog: msgLogOpen.value,
     learn: learnMenu.value,

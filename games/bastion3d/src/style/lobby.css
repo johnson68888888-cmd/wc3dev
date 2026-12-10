@@ -1,6 +1,6 @@
 /* Game Launcher shell: left navigation sidebar + right stage header, body and persistent launch bar. */
-/* while the launcher is open, hide live gameplay HUD behind it (keep tooltip and settings dialog accessible) */
-#hud:has(#menu[open]) > :not(#menu):not(#tip):not(#game-menu) {
+/* while the launcher is open, hide live gameplay HUD behind it (keep tooltip, settings and WC3 map loading visible) */
+#hud:has(#menu[open]) > :not(#menu):not(#tip):not(#game-menu):not(#map-load) {
   visibility: hidden;
 }
 #menu.ov {

@@ -1,19 +1,22 @@
 // Projectiles (arrows, ballista bolts, catapult stones): flight toward a zombie, hit or splash on arrival. Sim only.
 import { createPacked, hypot, lerp, type Packed, type PackedSave, type PackedSchema } from '@wc3dev/core';
-import { ATTACK_TYPES, type AtkType, highGroundMul } from './data/damage.ts';
+import { BOON_VAL } from './data/boons.ts';
+import { ATTACK_TYPES, type AtkType, highGroundMul, SPELL_ATK } from './data/damage.ts';
 import { FLIGHT } from './data/game.ts';
 import { WIND_PROJ } from './data/proj-wind.ts';
 import { ZOMBIE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { firePotBurst } from './firebearer.ts';
-import { soldierArea } from './friendly-splash.ts';
 import { G } from './game-state.ts';
 import { CELL, cellIdx, gBlock } from './grid.ts';
 import { groundY } from './heights.ts';
-import { heroKill, heroShotLanded, heroSteal } from './legend.ts';
+import { arc, heroKill, heroShotLanded, heroSteal } from './legend.ts';
 import { noiseAt } from './noise.ts';
 import { SRC, setSrc } from './run-stats.ts';
+import { SR } from './sim-rng.ts';
 import { rankPromote } from './soldier-rank.ts';
+import { zStatusAdd } from './status.ts';
+import { boonCount } from './tech-bonuses.ts';
 import { SOL, type Soldier } from './units.ts';
 import { shotCellBlocked } from './vision.ts';
 import { windAt } from './wind-sim.ts';
@@ -196,12 +199,11 @@ function blockedInFlight(i: number): boolean {
   return false;
 }
 
-/** Projectile i's splash at (x, z): zombies in radius take it; a building's stone also hurts soldiers there; a
- *  firebearer's pot (its owner still in the slot, as land() checks) sets them and the ground alight. */
+/** Projectile i's splash at (x, z): zombies in radius take it; a firebearer's pot (its owner still in the slot, as
+ *  land() checks) sets them and the ground alight. */
 function explode(i: number, x: number, z: number, splash: number): void {
   const atk = ATTACK_TYPES[P.atk[i]] as AtkType;
   zDamageArea(x, z, splash, P.dmg[i], atk);
-  if (P.rock[i] === 1 && P.own[i] < 0) soldierArea(x, z, splash, P.dmg[i], atk);
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
   if (s?.id === P.oid[i] && s.def.key === 'firebearer') firePotBurst(x, z);
 }
@@ -232,12 +234,25 @@ function land(i: number): void {
   strike(P.zi[i], P.dmg[i], ATTACK_TYPES[P.atk[i]] as AtkType, P.crit[i] === 1, s?.id === P.oid[i] ? s : undefined);
 }
 
-/** Soldier s's atk shot or blow hits zombie zi: a kill counts for s; a hero's hit may set off legends. */
+function buildingHit(zi: number): void {
+  if (boonCount('towerBolt') > 0 && SR.boons() < BOON_VAL.towerBolt.chance) {
+    const B = BOON_VAL.towerBolt;
+    arc(zi, B.jumps, B.r, B.dmg, SPELL_ATK);
+  }
+}
+
+/** Soldier s's atk shot or blow hits zombie zi: a kill counts for s; applies boons and hero legend effects. */
 export function strike(zi: number, dmg: number, atk: AtkType, crit: boolean, s: Soldier | undefined): void {
   if (s) setSrc(s.def.hero ? SRC.hero : SRC.soldier);
   const kill = zDamage(zi, dmg, atk, crit);
-  if (!s) return;
+  if (!kill && boonCount('frostArrows') > 0) zStatusAdd(zi, 'slow', BOON_VAL.frostArrows.dur);
+  if (!s) {
+    buildingHit(zi);
+    return;
+  }
   if (!s.def.hero) {
+    const vamp = boonCount('vampArmy');
+    if (vamp > 0 && s.alive) s.hp = Math.min(s.def.hp, s.hp + dmg * BOON_VAL.vampArmy.steal * vamp);
     if (kill) {
       s.kills++;
       rankPromote(s);
@@ -246,5 +261,5 @@ export function strike(zi: number, dmg: number, atk: AtkType, crit: boolean, s: 
   }
   if (kill) heroKill(zi);
   heroSteal(dmg);
-  heroShotLanded(zi);
+  heroShotLanded(zi, crit, dmg);
 }

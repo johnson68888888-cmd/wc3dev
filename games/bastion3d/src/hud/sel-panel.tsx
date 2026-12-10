@@ -94,7 +94,7 @@ function IdlePanel(): JSX.Element {
     : '左键选控 · 框选编队 · 右键移动或攻击';
   return (
     <>
-      <Portrait icon="cc">
+      <Portrait icon="crest">
         <h3 class="title">尸潮孤城</h3>
         <div class="sub">{how}</div>
         {!input.pointer.touch && (

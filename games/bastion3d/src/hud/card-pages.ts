@@ -4,12 +4,14 @@
 import { type Building, canAfford } from '../buildings.ts';
 import { BDEF, BUILD_ORDER, type Cost } from '../data/buildings.ts';
 import { IDEF, SHOP_ORDER } from '../data/items.ts';
+import { TECH_BONUS, TECH_DEF, TECH_MAX, type TechKey } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
 import { G } from '../game-state.ts';
 import { buyCheck } from '../hero.ts';
-import { place, startPlace } from '../place.ts';
+import { place, quickFoundBase, startPlace } from '../place.ts';
 import { reasonText } from '../reason.ts';
 import { repairQuote } from '../repair.ts';
+import { techCheck, techCost } from '../research.ts';
 import { ccSelected, mainBuilding, sameKindBuildings, sel } from '../selection.ts';
 import { heroFallen, trainCost } from '../train.ts';
 import type { Soldier } from '../units.ts';
@@ -22,6 +24,7 @@ import {
   openBuildMenu,
   repairList,
   repairSelected,
+  researchTech,
   trainSelected,
   upgradeSelected,
 } from './actions.ts';
@@ -32,6 +35,7 @@ import { shopTip } from './gear-text.ts';
 import { selHero, toggleLearnMenu } from './hero-actions.ts';
 import { craftCmd, devourCmd, heroCmds, learnCmds } from './hero-card.ts';
 import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
+import type { IconName } from './icons/icon.tsx';
 import { aim, buildMenu, learnMenu } from './state.ts';
 
 const noop = (): void => {};
@@ -171,10 +175,40 @@ function repairCmd(b: Building, repair: Building[]): CardCmd | false {
   );
 }
 
+function techTip(key: TechKey): string {
+  const lv = G.tech[key];
+  const nx = Math.min(TECH_MAX, lv + 1);
+  if (key === 'weapon') return `全军士兵与防御塔伤害 +${Math.round(TECH_BONUS.weaponDmg[nx] * 100)}%`;
+  if (key === 'armor')
+    return `全军士兵护甲 +${TECH_BONUS.armorAdd[nx]}，生命上限 +${Math.round(TECH_BONUS.armorHp[nx] * 100)}%`;
+  return `所有建筑生命 +${Math.round(TECH_BONUS.fortHp[nx] * 100)}%，防御塔射程 +${TECH_BONUS.fortRange[nx]} 米`;
+}
+
+function techCmd(key: TechKey): CardCmd {
+  const d = TECH_DEF[key];
+  const lv = G.tech[key];
+  const cost = techCost(key);
+  const block = reasonText(techCheck(key));
+  const done = lv >= TECH_MAX;
+  return {
+    act: 'research',
+    icon: d.icon as IconName,
+    name: done ? `${d.name.slice(0, 2)} 满` : `${d.name.slice(0, 2)} ${lv}/${TECH_MAX}`,
+    key: '',
+    tip: `${d.name}（${lv}/${TECH_MAX} 级）：${techTip(key)}${block ? `。${block}` : ''}`,
+    run: () => researchTech(key),
+    cost: cost ?? undefined,
+    disabled: done || (!!cost && short(cost)),
+    data: { 'data-tech': key },
+  };
+}
+
 function buildingTop(b: Building, train: CardCmd[]): (CardCmd | null)[] {
   if (!b.done) return [];
   if (b.def.shop) return shopCmds();
   if (b.def.key === 'altar') return [...train, craftCmd(), devourCmd()];
+  if (b.def.key === 'barracks') return [...train, techCmd('weapon'), techCmd('armor')];
+  if (b.def.key === 'cc') return [techCmd('fort')];
   return [...train];
 }
 
@@ -212,8 +246,34 @@ function anyAlive(units: ReadonlySet<Soldier>): boolean {
   return false;
 }
 
+function foundBasePage(): CardPage {
+  return page(
+    [
+      {
+        act: 'place',
+        icon: 'cc',
+        name: '建指挥中心',
+        key: '',
+        tip: '左键在地图任意平地或高地建立指挥中心（自动清理周边树木）',
+        run: () => startPlace('cc'),
+        on: place.key === 'cc',
+      },
+      {
+        act: 'foundQuick',
+        icon: 'crest',
+        name: '推荐落址',
+        key: '',
+        tip: '自动选择一处优质高地/空地立即建立基地并开始战局',
+        run: quickFoundBase,
+      },
+    ],
+    null,
+  );
+}
+
 /** The card for the current selection; idle defaults directly to the building grid (global actions sit in IdleDock). */
 export function cardPage(): CardPage {
+  if (!G.founded) return foundBasePage();
   if (buildMenu.value || place.key) return buildPage(true);
   const b = mainBuilding();
   if (b) return buildingPage(b);

@@ -6,11 +6,20 @@ import { bBurning } from './building-fire.ts';
 import { BLD, type Building } from './buildings.ts';
 import { FIRE } from './data/fire.ts';
 import { WELL } from './data/well.ts';
-import { douseCell } from './fire-fight.ts';
+import { E, EV } from './events.ts';
 import { crossesFireTick } from './fire-spread.ts';
-import { cellIdx, gFire, N } from './grid.ts';
+import { CELL, cellIdx, cellX, cellZ, gBlock, gFire, N } from './grid.ts';
 
+const { tree: TREE, free: FREE } = CELL;
 const RR = WELL.r * WELL.r;
+
+function douseCell(c: number, cut: number): void {
+  if (gFire[c] === 0) return;
+  const b = gBlock[c];
+  if (b !== TREE && b !== FREE) return;
+  gFire[c] = Math.max(0, gFire[c] - cut);
+  if (gFire[c] === 0 && b === TREE) EV.emit(E.treeDoused, cellX(c), 0, cellZ(c), 0, c);
+}
 
 function douse(c: number): void {
   douseCell(c, WELL.cut);

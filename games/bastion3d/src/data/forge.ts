@@ -18,13 +18,12 @@ export const SALVAGE = [
 ] as const satisfies readonly MatCost[];
 export const SALVAGE_SHARD = { q: 3, odds: 0.2 } as const;
 
-/** Upgrades +1 to +max: each adds `step` × the main affix; cost and success odds per level (index = level − 1).
- *  A failure spends the materials and keeps the level. */
+/** Upgrades +1 to +max: each adds `step` × the main affix; guaranteed 100% success at every level. */
 export const UPGRADE = {
   max: 5,
   step: 0.08,
   cost: [{ scrap: 2 }, { scrap: 4 }, { scrap: 6 }, { scrap: 6, dust: 2 }, { scrap: 8, dust: 3 }],
-  odds: [1, 1, 1, 0.7, 0.5],
+  odds: [1, 1, 1, 1, 1],
 } as const satisfies { max: number; step: number; cost: readonly MatCost[]; odds: readonly number[] };
 
 /** Rerolling one random affix besides the main one (a new kind, never one the item has): its cost. */

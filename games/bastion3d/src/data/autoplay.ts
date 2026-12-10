@@ -59,6 +59,7 @@ export const BOT = {
   learn: {
     watcher: ['pierce', 'flare', 'aura', 'instinct'],
     iron: ['stomp', 'bulwark', 'cleave', 'mend'],
+    blademaster: ['dash', 'windwalk', 'critstrike', 'bloodlust'],
   } as Record<HeroKind, readonly SkillKey[]>,
   /** zombies near the hero before it casts pierce / flare or stomp / shield wall, and dawn / unbowed */
   castMin: 4,

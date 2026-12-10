@@ -25,6 +25,14 @@ export const SKILL_ICON = {
   mend: { d: 'M4 22 V12 L13 5 L22 12 V22 Z M13 11 V19 M9 15 H17', f: 'M4 22 V12 L13 5 L22 12 V22 Z' },
   cleave: { d: `M5 21 L17 9 ${CLEAVE} M7 6 Q12 4 15 6 M19 18 Q20 21 16 22`, f: CLEAVE },
   unbowed: { d: `${UNBOWED} M9 13 L12 16 L17 10`, f: UNBOWED },
+  windwalk: { d: 'M3 9 Q11 5 20 9 M5 14 Q13 10 22 14 M4 19 Q12 15 19 19 M18 6 L22 9 L18 12', c: 'q2' },
+  dash: { d: 'M3 21 L21 5 M14 5 H21 V12 M4 14 L11 7 M10 22 L19 13', c: 'ember' },
+  critstrike: { d: 'M13 2 L15 10 L23 7 L17 13 L23 19 L15 16 L13 24 L11 16 L3 19 L9 13 L3 7 L11 10 Z', c: 'blood' },
+  bloodlust: { d: `${HEART} M9 10 L17 18 M17 10 L9 18`, f: HEART, c: 'blood' },
+  bladestorm: {
+    d: `${o(13, 13, 8.5)} M13 2 Q22 7 18 13 Q22 19 13 24 Q4 19 8 13 Q4 7 13 2`,
+    c: 'ember',
+  },
 } as const satisfies Record<SkillKey, Glyph>;
 
 /** Every talent name of every hero kind. */
@@ -56,4 +64,12 @@ export const TALENT_ICON = {
   迅击: { d: 'M10 22 L18 14 M15 9 L19 5 L23 9 L19 13 Z M3 8 H9 M2 12 H8 M4 16 H10', f: 'M15 9 L19 5 L23 9 L19 13 Z' },
   坚守: { d: `${SHIELD} M10 8 H16 L10 17 H16 Z`, f: 'M10 8 H16 L10 17 H16 Z' },
   重锤: { d: `M6 23 L14 13 ${HAMMER} M11 10 L16 15`, f: HAMMER },
+  疾影: amp(SKILL_ICON.windwalk),
+  血战: { d: `${HEART} M8 14 H18`, f: HEART, c: 'blood' },
+  连斩: amp(SKILL_ICON.dash),
+  剑气: { d: 'M4 20 Q13 18 22 6 M7 22 Q15 20 23 11', c: 'ember' },
+  嗜血: { d: WIDE, dash: o(13, 13, 5), c: 'blood' },
+  无双: amp(SKILL_ICON.bladestorm),
+  残影: { d: HOURGLASS, f: 'M10 23 Q11 19 13 18 Q15 19 16 23 Z' },
+  剑神: { d: BURST, f: BURST, c: 'ember' },
 } as const satisfies Record<TalentName, Glyph>;

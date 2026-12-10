@@ -149,11 +149,11 @@ export function dropTrees(felled: ReadonlySet<number>): void {
 
 /** Fells the tree standing on cell c at run time, falling toward angle `yaw` (dx = cos, dz = sin): the cell turns
  *  free, the layout and flow field refresh, and a treeFelled event (v = yaw) lets the view play the fall. No tree on
- *  the cell (already felled): nothing happens. A living pine leaves a stump that regrows; `burnt` slows that. */
-export function fellTree(c: number, yaw = 0, burnt = false): void {
+ *  the cell (already felled): nothing happens. A living pine leaves a stump that regrows unless `regrow` is false. */
+export function fellTree(c: number, yaw = 0, burnt = false, regrow = true): void {
   if (c < 0 || c >= NN || gBlock[c] !== CELL.tree) return;
   const t = trees.find((o) => o.c === c);
-  if (t && !t.dead) TREE_FELLS.fresh.push({ c, at: 0, stage: 0, burnt, x: t.x, z: t.z, s: t.s, rot: t.rot });
+  if (regrow && t && !t.dead) TREE_FELLS.fresh.push({ c, at: 0, stage: 0, burnt, x: t.x, z: t.z, s: t.s, rot: t.rot });
   gBlock[c] = CELL.free;
   gFire[c] = 0;
   TREE_FELLS.felled++;

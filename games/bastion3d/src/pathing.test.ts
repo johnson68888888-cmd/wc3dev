@@ -8,6 +8,7 @@ import { BLD_RULES } from './data/building-rules.ts';
 import { RUBBLE_LIFE } from './data/rubble.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { astar, computeFlow, fDist, flowGridEdited, fNext } from './flow.ts';
+import { G } from './game-state.ts';
 import { CELL, cellIdx, fellTree, gBld, gBlock, HALF, N, NN } from './grid.ts';
 import { rubbleStep } from './rubble.ts';
 import { loadGame, saveGame } from './save.ts';
@@ -146,6 +147,7 @@ test('the flow field re-reading only changed buildings equals one re-read in ful
 
 test('a destroyed building leaves a rubble heap that blocks the flow and placing until it is cleared', () => {
   freshGame(true);
+  G.rules = { ...G.rules, rubble: 'normal' };
   const [hx, hz] = freeNearFp('house', 30, 0);
   const house = placeBuilding('house', hx, hz, true);
   const c = house.cells[0];
@@ -194,6 +196,7 @@ test('a fallen house frees its walkers and evicts units standing on the heap', (
 
 test('walls and quiet demolitions leave no rubble; a saved heap comes back and clears on time', () => {
   freshGame(true);
+  G.rules = { ...G.rules, rubble: 'normal' };
   const ring = wallRing('wall', 89, 89, 103, 103);
   bDestroy(ring[0]);
   expect(gBlock[ring[0].cells[0]]).toBe(CELL.free);

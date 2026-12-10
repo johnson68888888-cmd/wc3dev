@@ -113,7 +113,7 @@ function seek(i: number, dt: number, T: ZombieType): void {
   }
   if (Z.camp[i] > 0 && !G.finalSpawned && guardHome(i)) return;
   const tg = Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : null;
-  if (tg?.alive) chaseSoldier(i, dt, T, tg);
+  if (tg?.alive && !(tg.def.hero && G.hero.st.windwalk > 0)) chaseSoldier(i, dt, T, tg);
   else {
     Z.tgt[i] = -1;
     followFlow(i, T);

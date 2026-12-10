@@ -14,10 +14,10 @@ export interface LootSource {
 const SOURCE_TABLE = {
   walker: { chance: 0.003, n: 1, bonus: 0, odds: [70, 25, 5, 0, 0] },
   fat: { chance: 0.03, n: 1, bonus: 0, odds: [50, 35, 13, 2, 0] },
-  camp: { chance: 0.12, n: 1, bonus: 1, odds: [40, 40, 17, 3, 0] },
-  chief: { chance: 1, n: 1, bonus: 2, odds: [0, 55, 33, 10, 2], pity: true },
-  elite: { chance: 1, n: 1, bonus: 1, odds: [0, 0, 75, 22, 3], pity: true },
-  midBoss: { chance: 1, n: 2, bonus: 2, odds: [0, 0, 40, 50, 10], boss: true },
+  camp: { chance: 0.18, n: 1, bonus: 1, odds: [30, 42, 22, 6, 0] },
+  chief: { chance: 1, n: 1, bonus: 2, odds: [0, 25, 42, 25, 8], pity: true },
+  elite: { chance: 1, n: 1, bonus: 1, odds: [0, 0, 55, 35, 10], pity: true },
+  midBoss: { chance: 1, n: 2, bonus: 2, odds: [0, 0, 15, 55, 30], boss: true },
   king: { chance: 1, n: 3, bonus: 3, odds: [0, 0, 0, 60, 40], boss: true },
 } as const satisfies Record<string, LootSource>;
 export type LootSourceKey = keyof typeof SOURCE_TABLE;
@@ -40,11 +40,11 @@ export const LOOT = {
   lvMin: 1,
   lvMax: 10,
   /** orange drops only from this item level (bosses excepted); below it they drop purple */
-  orangeFrom: 6,
+  orangeFrom: 2,
   /** after pityAfter pity-source drops in a row below purple, the next one is purple at least */
-  pityAfter: 4,
+  pityAfter: 2,
   /** a mid boss from night orangeNight on, with no orange seen yet this game, has its orange odds × orangeBoost */
-  orangeNight: 6,
+  orangeNight: 3,
   orangeBoost: 2,
   /** the boss's last item is at least this quality */
   kingFloor: Q.orange,

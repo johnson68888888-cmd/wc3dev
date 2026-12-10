@@ -14,7 +14,7 @@ import {
 } from '../data/damage.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';
-import type { ItemDef } from '../data/items.ts';
+import { type ItemDef, isConsumable } from '../data/items.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
 import { reasonText } from '../reason.ts';
 import { type Gated, reqMissing } from '../tech.ts';
@@ -77,17 +77,19 @@ export const trainTip = (d: UnitDef): string =>
 
 const ITEM_STAT = { hp: '生命', dmg: '攻击', range: '射程', spd: '移速', armor: '护甲' } as const;
 export const pctOf = (f: number): string => `${Math.round(f * 100)}%`;
-/** How an item works: '携带即生效', or for a potion '用完即消失', its stack and use cooldown. */
+/** How an item works: '携带即生效', or for a consumable '用完即消失', its stack and use cooldown. */
 export function itemUse(it: ItemDef): string {
-  if (!it.heal) return '携带即生效';
+  if (!isConsumable(it)) return '携带即生效';
   const stack = it.stack ? `，每格最多 ${it.stack} 个` : '';
   return `用完即消失${stack}${it.cd ? `，冷却 ${it.cd} 秒` : ''}`;
 }
-/** What an item does, as '攻击 +8（携带即生效）' or '恢复 250 生命（用完即消失，…）'. */
+/** What an item does, as '攻击 +8（携带即生效）' or '恢复 320 生命（用完即消失，…）'. */
 export const itemTip = (it: ItemDef): string => `${itemStats(it).join('，')}（${itemUse(it)}）`;
-/** An item's effects one by one, e.g. ['生命 +150', '护甲 +3'] or ['恢复 250 生命']. */
+/** An item's effects one by one, e.g. ['生命 +180', '护甲 +4'] or ['恢复 320 生命']. */
 export function itemStats(it: ItemDef): string[] {
   if (it.heal) return [`恢复 ${it.heal} 生命`];
+  if (it.haste) return [`全军攻速提升、移速 +25%，持续 ${it.haste} 秒`];
+  if (it.tp) return [`将英雄与 ${it.tp} 米内友军传回指挥中心并恢复 ${it.tpHeal ?? 0} 生命`];
   const parts = Object.entries(ITEM_STAT).flatMap(([k, name]) => {
     const v = it[k as keyof typeof ITEM_STAT];
     return v ? [`${name} +${v}`] : [];
@@ -95,5 +97,7 @@ export function itemStats(it: ItemDef): string[] {
   if (it.rate) parts.push(`攻速 +${Math.round((1 / it.rate - 1) * 100)}%`);
   if (it.crit) parts.push(`暴击几率 +${pctOf(it.crit)}`);
   if (it.evade) parts.push(`闪避 +${pctOf(it.evade)}`);
+  if (it.frostR) parts.push(`普攻减速 ${it.frostR} 米内僵尸 ${it.frostDur ?? 3} 秒`);
+  if (it.lifesteal) parts.push(`普攻吸血 ${pctOf(it.lifesteal)}`);
   return parts;
 }

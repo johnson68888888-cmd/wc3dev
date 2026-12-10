@@ -3,6 +3,7 @@
 import { rearm } from '@wc3dev/core';
 import { buildingFireStep } from './building-fire.ts';
 import { BLD, type Building, constructStep } from './buildings.ts';
+import { BOON_VAL } from './data/boons.ts';
 import { SHOTS } from './data/shots.ts';
 import { GARRISON } from './data/units.ts';
 import { FLOW_DEF } from './data/zombies.ts';
@@ -12,6 +13,7 @@ import { oilStep } from './oil.ts';
 import { fireProj, type ProjOpts } from './projectiles.ts';
 import { repairStep } from './repair.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear } from './shot-los.ts';
+import { boonCount, techBldRange, techDmgMul } from './tech-bonuses.ts';
 import { wellStep } from './well.ts';
 import { Z } from './zombies.ts';
 
@@ -40,13 +42,28 @@ export function bUpdate(dt: number): void {
 const bolt: ProjOpts = { ...SHOTS.bolt, splash: 0 };
 const stone: ProjOpts = { ...SHOTS.stone, splash: 0 };
 
+function fireTower(b: Building, zi: number, dmg: number, atk: 'normal' | 'pierce' | 'siege' | 'magic' | 'chaos'): void {
+  fireProj(b.x, SHOTS.arrowY, b.z, zi, dmg, atk, SHOTS.arrow);
+  const extra = (b.st.multi ?? 1) - 1 + boonCount('multiTower') * BOON_VAL.multiTower;
+  let prev = zi;
+  SHOT[SHOT_MIN] = 0;
+  for (let k = 0; k < extra; k++) {
+    const z2 = zNearestClear(prev, b.id);
+    if (z2 < 0) break;
+    fireProj(b.x + SHOTS.arrow2 * (k + 1), SHOTS.arrowY, b.z - SHOTS.arrow2, z2, dmg, atk, SHOTS.arrow);
+    prev = z2;
+  }
+}
+
 /** Fires at the nearest zombie between the minimum range and the range (b.st = stats of the current upgrade level;
  *  soldiers inside add range and damage, GARRISON). */
 function weaponStep(b: Building, dt: number): void {
   const st = b.st;
-  const range = ((st.range ?? 0) + GARRISON.range * b.garN) * sight();
-  const dmg = (st.dmg ?? 0) + GARRISON.dmg * b.garN;
-  const atk = b.def.atkType ?? 'normal';
+  const range = ((st.range ?? 0) + GARRISON.range * b.garN + techBldRange()) * sight();
+  const siege =
+    b.def.key === 'ballista' || b.def.key === 'catapult' || b.def.key === 'dock' ? boonCount('siegeBlast') : 0;
+  const dmg = ((st.dmg ?? 0) + GARRISON.dmg * b.garN) * techDmgMul() * (1 + BOON_VAL.siegeBlast.dmg * siege);
+  const atk = st.atkType ?? b.def.atkType ?? 'normal';
   b.cd -= dt;
   if (b.cd > 0) return;
   SHOT[SHOT_X] = b.x;
@@ -60,21 +77,18 @@ function weaponStep(b: Building, dt: number): void {
   }
   b.cd = rearm(b.cd, st.rate ?? 1, dt);
   if (b.def.key === 'tower') {
-    fireProj(b.x, SHOTS.arrowY, b.z, zi, dmg, atk, SHOTS.arrow);
-    if ((st.multi ?? 1) <= 1) return;
-    SHOT[SHOT_MIN] = 0;
-    const z2 = zNearestClear(zi, b.id);
-    if (z2 >= 0) fireProj(b.x + SHOTS.arrow2, SHOTS.arrowY, b.z - SHOTS.arrow2, z2, dmg, atk, SHOTS.arrow);
+    fireTower(b, zi, dmg, atk);
     return;
   }
   b.shotT = G.time;
-  if (b.def.key === 'catapult') {
-    stone.splash = st.splash;
+  const splash = (st.splash ?? 0) + BOON_VAL.siegeBlast.splash * siege;
+  if (b.def.key === 'catapult' || b.def.key === 'dock') {
+    stone.splash = splash;
     fireProj(b.x, SHOTS.stoneY, b.z, zi, dmg, atk, stone);
     return;
   }
   b.aimYaw = Math.atan2(Z.x[zi] - b.x, Z.z[zi] - b.z);
   const out = SHOTS.boltOut;
-  bolt.splash = st.splash;
+  bolt.splash = splash;
   fireProj(b.x + Math.sin(b.aimYaw) * out, SHOTS.boltY, b.z + Math.cos(b.aimYaw) * out, zi, dmg, atk, bolt);
 }

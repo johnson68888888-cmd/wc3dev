@@ -1,49 +1,58 @@
 // WC3 combat stats of soldiers: crits on shots, evasion of zombie blows (armor: units.ts uDamage). Seeded, no DOM.
+import { BOON_VAL } from './data/boons.ts';
 import type { AtkType } from './data/damage.ts';
-import { FATIGUE } from './data/fatigue.ts';
-import { MORALE } from './data/morale.ts';
-import { NIGHT_AIM } from './data/night-aim.ts';
-import { SKILL } from './data/skills.ts';
+import { ARMY_BUFF } from './data/items.ts';
+import { PERK_VAL, SKILL } from './data/skills.ts';
 import { SOLDIER, type UnitDef } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
-import { shaken } from './morale.ts';
+import { hasPerk } from './hero-perks.ts';
+import { auraRate } from './hero-skills.ts';
 import { SR } from './sim-rng.ts';
+import { boonCount, streakMul, techDmgMul } from './tech-bonuses.ts';
 import { type Soldier, uDamage } from './units.ts';
-import { isWarm } from './warmth.ts';
 
-/** Crit odds of a soldier's shots: its own (base, items, talents), plus instinct for the hero. */
-export function critChance(d: UnitDef): number {
-  const lv = G.hero.skills.instinct;
-  const own = d.crit ?? 0;
-  return d.hero && lv ? own + SKILL.instinct.chance[lv - 1] : own;
+/** Crit odds of a soldier's shots: own (base, items, talents), hero passives, auraCrit perk and critFeast boon. */
+export function critChance(d: UnitDef, s?: Soldier): number {
+  let c = (d.crit ?? 0) + BOON_VAL.critFeast.crit * boonCount('critFeast');
+  if (d.hero) {
+    const iLv = G.hero.skills.instinct;
+    if (iLv) c += SKILL.instinct.chance[iLv - 1];
+    const cLv = G.hero.skills.critstrike;
+    if (cLv) c += SKILL.critstrike.chance[cLv - 1];
+  }
+  if (s && hasPerk('auraCrit') && auraRate(s) < 1) c += PERK_VAL.auraCrit;
+  return c;
 }
 
 /** One rolled shot; reused, read it before the next roll. */
 export const shot = { dmg: 0, crit: false };
 
-/** s's fatigue now: the stored value less rest since it was set. */
-export function tiredNow(s: Soldier): number {
-  return Math.max(0, s.tired - (G.time - s.tiredAt) * FATIGUE.rest);
+/** Crit multiplier for soldier s (adds hero critstrike and critFeast boon; defaults to 2 when s has crit odds). */
+function critMulOf(s: Soldier, c: number): number {
+  const base = (s.def.critMul ?? (c > 0 ? 2 : 1)) + BOON_VAL.critFeast.critMul * boonCount('critFeast');
+  const lv = s.def.hero ? G.hero.skills.critstrike : 0;
+  return lv ? base + SKILL.critstrike.mul[lv - 1] : base;
 }
 
-/** One shot fired by s: tires it (hero exempt). */
-export function tire(s: Soldier): void {
-  if (s.def.hero) return;
-  s.tired = Math.min(1, tiredNow(s) + FATIGUE.perShot);
-  s.tiredAt = G.time;
-}
-
-/** Rolls soldier s's next shot: damage (cut while shaken, tired, and at night outside every light) and crit; draws
- *  (hero: own stream) only if s can crit. */
+/** Rolls soldier s's next shot: damage and crit; draws (hero: own stream) only if s can crit. */
 export function rollShot(s: Soldier): typeof shot {
-  const c = critChance(s.def);
-  const roll = c > 0 ? (s.def.hero ? SR.hero() : SR.units()) : 1;
-  shot.crit = roll < c;
-  shot.dmg = shot.crit ? s.def.dmg * (s.def.critMul ?? 1) : s.def.dmg;
-  if (shaken(s)) shot.dmg *= MORALE.dmg;
-  if (!s.def.hero) shot.dmg *= 1 - FATIGUE.max * tiredNow(s);
-  if (G.night && !s.def.hero && !isWarm(s.x, s.z)) shot.dmg *= NIGHT_AIM.dark;
+  const h = G.hero;
+  if (s.def.hero && h.st.windwalk > 0) {
+    shot.crit = true;
+    shot.dmg = s.def.dmg * SKILL.windwalk.mul[Math.max(1, h.skills.windwalk) - 1];
+  } else {
+    const c = critChance(s.def, s);
+    shot.crit = c > 0 && (s.def.hero ? SR.hero() : SR.units()) < c;
+    shot.dmg = shot.crit ? s.def.dmg * critMulOf(s, c) : s.def.dmg;
+  }
+  shot.dmg *= techDmgMul() * streakMul();
+  if (s.def.hero) {
+    if (h.st.unbowed > 0 && hasPerk('avatar')) shot.dmg *= PERK_VAL.avatar.dmgMul;
+    const hpBoon = boonCount('heroPower');
+    if (hpBoon > 0) shot.dmg *= 1 + BOON_VAL.heroPower.dmgMul * hpBoon;
+  }
+  if (G.buffs.dmg2x > 0) shot.dmg *= ARMY_BUFF.dmg2xMul;
   return shot;
 }
 

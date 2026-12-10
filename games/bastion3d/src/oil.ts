@@ -1,6 +1,6 @@
 // Oil barrels: a finished barrel that catches fire (building-fire.ts) explodes OIL.fuse s later, hurting and burning
-// the zombies in OIL.r, hurting the soldiers there and setting the ground and flammable buildings around it alight,
-// so barrels and trees nearby chain. The fuse runs in Building.cd (0 = unlit; barrels have no weapon).
+// the zombies in OIL.r and setting the ground and flammable buildings around it alight, so barrels and trees nearby
+// chain. The fuse runs in Building.cd (0 = unlit; barrels have no weapon).
 import { bBurning, igniteBuilding } from './building-fire.ts';
 import { BLD, type Building, bDestroy } from './buildings.ts';
 import { OIL } from './data/oil.ts';
@@ -8,7 +8,6 @@ import { BURN } from './data/status.ts';
 import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { lightGround } from './fire-spread.ts';
-import { soldierArea } from './friendly-splash.ts';
 import { zStatusAdd } from './status.ts';
 import { MAX_RAD, Z, ZSTATE, zDamageArea, zEach } from './zombies.ts';
 
@@ -37,7 +36,6 @@ function explode(b: Building): void {
   bDestroy(b);
   zEach(x, z, OIL.r + MAX_RAD, burnVisit);
   zDamageArea(x, z, OIL.r, OIL.dmg, OIL.atk);
-  soldierArea(x, z, OIL.r, OIL.dmg, OIL.atk);
   lightGround(x, z, OIL.r);
   igniteAround(x, z);
   EV.emit(E.splash, x, 0, z, OIL.r);

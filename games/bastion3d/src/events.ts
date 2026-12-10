@@ -131,6 +131,20 @@ export const E = {
   /** x, z = the tree's cell centre, id = cell index, v = seconds until it is full-grown (> 0: a sapling sprouted),
    *  0 = full-grown, -1 = the sapling was lost: a felled tree regrows (tree-regrow.ts) */
   treeRegrow: 64,
+  /** v = number of boon choices offered at dawn (boons.ts) */
+  boonOffer: 65,
+  /** x, z = hero, v = new stack count, id = boon index in BOON_KEYS (boons.ts) */
+  boonPick: 66,
+  /** x, z = rune position, id = rune index in RUNE_KEYS (runes.ts) */
+  runePick: 67,
+  /** x, z = research building, v = new tech level, id = tech index in TECH_KEYS (research.ts) */
+  techUp: 68,
+  /** x, z = boss position, v = new phase (2 or 3) (boss.ts) */
+  bossPhase: 69,
+  /** x, z = boss position, v = nova radius (boss.ts) */
+  bossNova: 70,
+  /** v = kill streak count, id = tier index in STREAK_TIERS (tech-bonuses.ts) */
+  streakTier: 71,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

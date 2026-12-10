@@ -6,7 +6,7 @@ import { SNOW_RULE, WET_RATE, WET_RULE } from './data/wetness.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { loadGame, saveGame } from './save.ts';
-import { snowSpeed, soldierSpeed, zombieSlope } from './slope-speed.ts';
+import { soldierSpeed, zombieSlope } from './slope-speed.ts';
 import { findSpot, freshGame, runSim } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
 import { wetStep } from './wetness.ts';
@@ -113,7 +113,7 @@ test('a save round trip keeps G.snow', () => {
   expect(G.snow).toBe(snow);
 });
 
-test('snow depth slows soldiers and zombies by 1 - slow * snow, except near a fire or when burning', () => {
+test('snow depth slows unburnt zombies by 1 - slow * snow, while soldiers move at full speed', () => {
   setWeather('clear');
   G.wet = 0;
   const [x, z] = findSpot('house', 8);
@@ -131,12 +131,8 @@ test('snow depth slows soldiers and zombies by 1 - slow * snow, except near a fi
   const sol0 = soldierSpeed(s, 0, 0);
   const z0 = zSpd();
   G.snow = 1;
-  expect(snowSpeed(x, z)).toBeCloseTo(1 - SNOW_RULE.slow, 9);
-  expect(soldierSpeed(s, 0, 0)).toBeCloseTo(sol0 * (1 - SNOW_RULE.slow), 9);
+  expect(soldierSpeed(s, 0, 0)).toBeCloseTo(sol0, 9);
   expect(zSpd()).toBeCloseTo(z0 * (1 - SNOW_RULE.slow), 9);
   Z.burn[row] = 1;
   expect(zSpd()).toBeCloseTo(z0, 9);
-  placeBuilding('brazier', x, z, true);
-  expect(snowSpeed(x, z)).toBe(1);
-  expect(soldierSpeed(s, 0, 0)).toBeCloseTo(sol0, 9);
 });

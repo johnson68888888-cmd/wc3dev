@@ -34,10 +34,10 @@ describe('wave messages', () => {
   });
 
   it('an ordinary wave names its sides and size; the last wave comes from everywhere', () => {
-    expect(waveStartMsg(2, 40, 0b0010)).toBe('第 2 波尸潮从西面来袭（40 只）');
+    expect(waveStartMsg(2, 40, 0b0010)).toBe('第 2 波「疾尸突袭」从西面来袭（40 只）');
     expect(waveStartMsg(WAVES, 99, 0b0010)).toContain('四面八方 99 只');
-    expect(waveBanner(2, 0b0001)).toEqual({ title: '第 2 波尸潮', sub: '从东面来袭' });
-    expect(waveBanner(WAVES, 0b0001).title).toBe('最终尸潮');
+    expect(waveBanner(2, 0b0001)).toEqual({ title: '第 2 波 · 疾尸突袭', sub: '从东面来袭' });
+    expect(waveBanner(WAVES, 0b0001).title).toContain('最终尸潮');
   });
 
   it('warns warnBefore seconds ahead', () => {

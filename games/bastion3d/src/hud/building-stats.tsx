@@ -1,7 +1,7 @@
 // WC3-style iconic stats for a selected building: attack/armor badges, economy/special pills and garrison slots.
 import type { JSX } from 'preact';
 import { sawDryText } from '../alerts.ts';
-import type { Building } from '../buildings.ts';
+import { type Building, sawStats } from '../buildings.ts';
 import { BUILDING_ARMOR } from '../data/damage.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { OIL } from '../data/oil.ts';
@@ -41,25 +41,25 @@ function GarrisonPill({ b }: { b: Building }): JSX.Element | null {
 
 function economyPills(b: Building): JSX.Element[] {
   const d = b.def;
+  const ig = b.st.ig ?? d.ig ?? 0;
+  const iw = b.st.iw ?? d.iw ?? 0;
+  const pop = b.st.pop ?? d.pop ?? 0;
   const out: JSX.Element[] = [];
-  if (d.ig)
-    out.push(
-      <StatPill key="ig" icon="gold" text={`+${d.ig}`} tone="gold" tip={`每 ${ECO_TICK} 秒产出 +${d.ig} 金币`} />,
-    );
-  if (d.iw)
-    out.push(
-      <StatPill key="iw" icon="wood" text={`+${d.iw}`} tone="good" tip={`每 ${ECO_TICK} 秒产出 +${d.iw} 木材`} />,
-    );
-  if (d.pop) out.push(<StatPill key="pop" icon="pop" text={`+${d.pop}`} tip={`提供 +${d.pop} 人口上限`} />);
+  if (ig)
+    out.push(<StatPill key="ig" icon="gold" text={`+${ig}`} tone="gold" tip={`每 ${ECO_TICK} 秒产出 +${ig} 金币`} />);
+  if (iw)
+    out.push(<StatPill key="iw" icon="wood" text={`+${iw}`} tone="good" tip={`每 ${ECO_TICK} 秒产出 +${iw} 木材`} />);
+  if (pop) out.push(<StatPill key="pop" icon="pop" text={`+${pop}`} tip={`提供 +${pop} 人口上限`} />);
   if (d.key === 'saw') {
+    const st = sawStats(b);
     out.push(
       b.woodRate ? (
         <StatPill
           key="saw"
           icon="stat:tree"
-          text={`${b.trees.length}棵 → +${b.woodRate}`}
+          text={`${b.trees.length}/${st.trees}棵 → +${b.woodRate}`}
           tone="good"
-          tip={`范围内 ${b.trees.length} 棵树，每 ${ECO_TICK} 秒产 +${b.woodRate} 木`}
+          tip={`采集半径 ${st.reach} 米：${b.trees.length}/${st.trees} 棵，每 ${ECO_TICK} 秒 +${b.woodRate} 木（上限 +${st.maxWood}）`}
         />
       ) : (
         <StatPill
@@ -204,7 +204,12 @@ export function BuildingStats({ b }: { b: Building }): JSX.Element {
     <div class="stats">
       <div class="wc3-combat">
         {range > 0 && (
-          <AttackBadge dmg={dmg} bonus={garDmg || undefined} atkType={d.atkType ?? 'normal'} extra={atkExtra} />
+          <AttackBadge
+            dmg={dmg}
+            bonus={garDmg || undefined}
+            atkType={b.st.atkType ?? d.atkType ?? 'normal'}
+            extra={atkExtra}
+          />
         )}
         <ArmorBadge
           armorType={BUILDING_ARMOR}

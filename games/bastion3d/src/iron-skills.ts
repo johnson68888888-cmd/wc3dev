@@ -1,17 +1,19 @@
 // The iron guard's skills (data/skills.ts): stomp, shield wall and unbowed (both taunt), the mending aura, cleave.
 import { BLD } from './buildings.ts';
+import { healable } from './curses.ts';
 import { FORGESHIELD } from './data/artifact.ts';
-import { SKILL, type SkillKey } from './data/skills.ts';
+import { PERK_VAL, SKILL, type SkillKey } from './data/skills.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { wallHpChanged } from './grid.ts';
 import { heroUnit, talentAmp, talentSum } from './hero.ts';
 import { area, castEvent, heroArea } from './hero-area.ts';
+import { hasPerk } from './hero-perks.ts';
 import { artOn, heroHit } from './legend.ts';
 import { questStun } from './quests.ts';
 import { heroStatusAdd, heroStatusStep } from './status.ts';
-import type { Soldier } from './units.ts';
+import { SOL, type Soldier } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 
 /** Casts one of the iron guard's active skills at level lv (castApply has set the cooldown). */
@@ -20,14 +22,29 @@ export function ironCast(key: SkillKey, s: Soldier, lv: number): void {
     const S = SKILL.stomp;
     const art = artOn();
     const r = S.r[lv - 1] + (art ? FORGESHIELD.stompR : 0);
-    heroArea(s.x, s.z, r, S.dmg[lv - 1] * talentAmp('stomp'), S.stun[lv - 1], 0, S.atkType, art ? FORGESHIELD.burn : 0);
+    const dmg = S.dmg[lv - 1] * talentAmp('stomp');
+    const burn = art ? FORGESHIELD.burn : 0;
+    heroArea(s.x, s.z, r, dmg, S.stun[lv - 1], 0, S.atkType, burn);
     questStun(area.stunned);
+    if (hasPerk('aftershock')) {
+      G.hero.echoes.push({
+        x: s.x,
+        z: s.z,
+        r,
+        dmg: dmg * PERK_VAL.aftershock.pct,
+        stun: S.stun[lv - 1] * 0.5,
+        burn,
+        left: PERK_VAL.aftershock.delay,
+      });
+    }
   } else if (key === 'bulwark') {
     heroStatusAdd('bulwark', SKILL.bulwark.dur[lv - 1]);
+    G.hero.thornsNext = 0;
     taunt(s, SKILL.bulwark.r, G.hero.st.bulwark);
   } else if (key === 'unbowed') {
     const art = artOn();
     heroStatusAdd('unbowed', SKILL.unbowed.dur[lv - 1] + (art ? FORGESHIELD.unbowedDur : 0));
+    G.hero.thornsNext = 0;
     taunt(s, SKILL.unbowed.r, G.hero.st.unbowed);
     if (art) mendBuildings(s.x, s.z, SKILL.unbowed.r, FORGESHIELD.mend);
   } else return;
@@ -64,13 +81,24 @@ function mendBuildings(x: number, z: number, r: number, amt: number): void {
   }
 }
 
-/** Per step: early hero statuses run down; the mending aura heals buildings near the living hero. */
+/** Per step: early hero statuses run down; mending aura heals buildings (and allies with mendBoost). */
 export function ironStep(dt: number): void {
   const h = G.hero;
   heroStatusStep('early', dt);
   const lv = h.skills.mend;
   if (!lv || !heroUnit()) return;
-  mendBuildings(h.x, h.z, SKILL.mend.r + talentSum('auraR'), SKILL.mend.hps[lv - 1] * dt);
+  const r = SKILL.mend.r + talentSum('auraR');
+  mendBuildings(h.x, h.z, r, SKILL.mend.hps[lv - 1] * dt);
+  if (!hasPerk('mendBoost')) return;
+  const r2 = r * r;
+  const heal = PERK_VAL.mendBoost * dt;
+  for (let k = 0; k < SOL.length; k++) {
+    const o = SOL[k];
+    if (!o.alive || !healable(o) || o.hp >= o.def.hp) continue;
+    const dx = o.x - h.x;
+    const dz = o.z - h.z;
+    if (dx * dx + dz * dz <= r2) o.hp = Math.min(o.def.hp, o.hp + heal);
+  }
 }
 
 // cleave scan: a module-level visitor, no closure per hit
@@ -84,9 +112,10 @@ export function cleave(zi: number, dmg: number): void {
   const lv = G.hero.skills.cleave;
   if (!lv) return;
   const C = SKILL.cleave;
+  const r = C.r + (hasPerk('cleaveLeech') ? PERK_VAL.cleaveLeech.r : 0);
   cl.i = zi;
-  cl.r = C.r;
+  cl.r = r;
   cl.dmg = dmg * C.pct[lv - 1] * talentAmp('cleave');
-  zEach(Z.x[zi], Z.z[zi], C.r + MAX_RAD, cleaveVisit);
-  EV.emit(E.cleave, Z.x[zi], 0, Z.z[zi], C.r);
+  zEach(Z.x[zi], Z.z[zi], r + MAX_RAD, cleaveVisit);
+  EV.emit(E.cleave, Z.x[zi], 0, Z.z[zi], r);
 }

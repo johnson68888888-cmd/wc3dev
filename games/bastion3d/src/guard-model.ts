@@ -12,19 +12,33 @@ export const GUARD_GEAR = { headDrop: 0.62, shield: [0.33, 1.0, 0] } as const sa
   shield: Vec3;
 };
 
-/** Great helm: a flat-topped barrel over the head, a brow ridge, the glowing eye slit and a bronze crest. */
+/** Great helm: flat-topped barrel, swept forged-iron crown horns, blazing ember eye slit and bronze ridge crest. */
 function helm(F: Figure): void {
   const p: Vec3 = [0, 1.65, 0.02];
   const barrel = (v: THREE.Vector3): void => {
     const top = Math.min(1, v.y * 1.35);
-    v.set(v.x * 0.122, top * 0.135, v.z * 0.13 + Math.max(0, v.z) * 0.015);
+    v.set(v.x * 0.125, top * 0.138, v.z * 0.132 + Math.max(0, v.z) * 0.016);
   };
   F.D(barrel, p, PART.head, GCOL.iron, K.metal, [18, 12]);
-  F.box(0.2, 0.022, 0.03, [0, 1.675, 0.15], PART.head, GCOL.ironHi, [0, 0, 0], K.metal);
-  F.box(0.15, 0.012, 0.01, [0, 1.655, 0.152], PART.head, HCOL.ember, [0, 0, 0], K.eye);
+  F.box(0.21, 0.024, 0.032, [0, 1.678, 0.152], PART.head, GCOL.bronze, [0, 0, 0], K.metal);
+  F.box(0.17, 0.018, 0.014, [0, 1.654, 0.154], PART.head, HCOL.ember, [0, 0, 0], K.eye);
+  F.box(0.026, 0.068, 0.25, [0, 1.81, 0.0], PART.head, GCOL.bronze, [0, 0, 0], K.metal);
+  for (const sx of [-1, 1]) {
+    F.T(
+      [
+        [sx * 0.095, 1.72, 0.04],
+        [sx * 0.175, 1.81, 0.01],
+        [sx * 0.155, 1.91, -0.05],
+      ],
+      (t) => 0.026 * (1 - 0.72 * t),
+      PART.head,
+      GCOL.ironHi,
+      K.metal,
+      { tub: 5, rad: 6, lump: 0 },
+    );
+  }
   F.fine(() => {
     F.box(0.018, 0.13, 0.03, [0, 1.6, 0.152], PART.head, GCOL.ironHi, [0.05, 0, 0], K.metal);
-    F.box(0.022, 0.05, 0.24, [0, 1.8, 0.0], PART.head, GCOL.bronze, [0, 0, 0], K.metal);
     for (let i = 0; i < 4; i++)
       for (const sx of [-1, 1]) F.box(0.006, 0.006, 0.005, [sx * 0.04, 1.6 - i * 0.022, 0.15], PART.head, FIG_COL.dark);
   });
@@ -46,7 +60,9 @@ function limbs(F: Figure): void {
   for (const s of [1, -1]) {
     F.arm(s, { col: GCOL.mail, skin: FIG_COL.skin, glove: GCOL.iron, gloveSkin: K.metal, cuff: GCOL.bronze });
     F.bracer(s, { col: GCOL.iron, strap: GCOL.bronze, skin: K.metal });
-    F.pauldron(s, { col: GCOL.iron, trim: GCOL.bronze, skin: K.metal, lames: 4, s: 1.3 });
+    F.pauldron(s, { col: GCOL.iron, trim: GCOL.bronze, skin: K.metal, lames: 4, s: 1.35 });
+    const armP = s > 0 ? PART.armL : PART.armR;
+    F.box(0.06, 0.03, 0.11, [s * 0.29, 1.54, 0], armP, HCOL.ember, [0, 0, -s * 0.35], K.glow);
     F.leg(s, { col: GCOL.mail, skin: FIG_COL.skin, boot: GCOL.iron, bootH: 0.4, cuff: GCOL.bronze, bootSkin: K.metal });
     F.knee(s, { col: GCOL.ironHi, skin: K.metal });
   }
@@ -119,6 +135,7 @@ const guardB = (F: Figure): void => {
   F.neck({ col: FIG_COL.skin });
   helm(F);
   limbs(F);
+  F.cape({ col: HCOL.cloak, lining: GCOL.bronze, h: 1.15, r0: 0.23, r1: 0.42, open: 2.9, jag: 0.06, foldAmp: 0.04 });
   hammer(F);
   shield(F);
 };

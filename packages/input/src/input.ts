@@ -139,7 +139,7 @@ class DomInput<A extends string> implements Input<A> {
       },
       on,
     );
-    el.addEventListener('contextmenu', (e) => e.preventDefault(), on);
+    addEventListener('contextmenu', (e) => !isEditable(e.target) && e.preventDefault(), on);
     // middle-button autoscroll is a default action of the compatibility mousedown, not of pointerdown
     el.addEventListener('mousedown', (e) => e.button === 1 && e.preventDefault(), on);
     if (!this.byTrigger.has('wheel')) return;

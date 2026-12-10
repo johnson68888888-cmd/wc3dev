@@ -1,11 +1,12 @@
 // Building legality: placement cells / territory / zombies / cost (placeCheck), and tech requirements (a def may need
 // finished buildings of given keys).
-import { BLD, canAfford, type Footprint } from './buildings.ts';
+import { BLD, canAfford, type Footprint, footprint } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { BDEF, type BuildingDef } from './data/buildings.ts';
 import type { UnitDef } from './data/units.ts';
 import type { LevelDef } from './data/upgrades.ts';
-import { CELL, gBlock, terrData } from './grid.ts';
+import { G } from './game-state.ts';
+import { CELL, gBlock, inMap, N, terrData } from './grid.ts';
 import { flatCells } from './heights.ts';
 import { why } from './reason.ts';
 import { Z, ZSTATE, zEach } from './zombies.ts';
@@ -28,6 +29,22 @@ const BLOCKED_BY: Record<number, string> = {
   [CELL.cliff]: why('cliff'),
   [CELL.rubble]: why('rubble'),
 };
+const SHORE_REACH = 3;
+
+/** True when at least one map cell within SHORE_REACH cells of footprint `fp` is water (sea or lake). */
+function nearWater(fp: Footprint, w: number): boolean {
+  const x0 = Math.max(0, fp.ix0 - SHORE_REACH);
+  const z0 = Math.max(0, fp.iz0 - SHORE_REACH);
+  const x1 = Math.min(N - 1, fp.ix0 + w - 1 + SHORE_REACH);
+  const z1 = Math.min(N - 1, fp.iz0 + w - 1 + SHORE_REACH);
+  for (let iz = z0; iz <= z1; iz++) {
+    for (let ix = x0; ix <= x1; ix++) {
+      if (inMap(ix, iz) && gBlock[iz * N + ix] === CELL.water) return true;
+    }
+  }
+  return false;
+}
+
 /** Why `def` can't be placed at fp, or ''. */
 export function placeCheck(def: BuildingDef, fp: Footprint, ignoreCost = false): string {
   for (const c of fp.cells) {
@@ -36,6 +53,7 @@ export function placeCheck(def: BuildingDef, fp: Footprint, ignoreCost = false):
     if (def.key !== 'cc' && !terrData[c]) return why('outTerr');
   }
   if (!flatCells(fp.cells)) return why('notFlat');
+  if (def.water && !nearWater(fp, def.w)) return why('needWater');
   onSpot.blocked = false;
   onSpot.x = fp.cx;
   onSpot.z = fp.cz;
@@ -60,6 +78,26 @@ export function reqMissing(def: Gated): string {
   return '';
 }
 
-/** placeCheck plus the tech requirement. */
-export const buildCheck = (def: BuildingDef, fp: Footprint, ignoreCost = false): string =>
-  reqMissing(def) || placeCheck(def, fp, ignoreCost);
+const FOUND_EDGE = 8;
+
+/** Why the command centre cannot be founded at (x, z) during open-map base selection, or ''.
+ *  Allows flat lowland or highland plateau cells (trees are auto-cleared on founding). */
+export function foundBaseCheck(x: number, z: number): string {
+  if (G.founded) return why('alreadyFounded');
+  const fp = footprint(BDEF.cc, x, z);
+  for (const c of fp.cells) {
+    if (c < 0) return why('offMap');
+    const ix = c % N;
+    const iz = (c / N) | 0;
+    if (ix < FOUND_EDGE || iz < FOUND_EDGE || ix >= N - FOUND_EDGE || iz >= N - FOUND_EDGE) return why('nearEdge');
+    if (gBlock[c] !== CELL.free && gBlock[c] !== CELL.tree) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
+  }
+  if (!flatCells(fp.cells)) return why('notFlat');
+  return '';
+}
+
+/** placeCheck plus the tech requirement (handles pre-founding CC placement cleanly). */
+export const buildCheck = (def: BuildingDef, fp: Footprint, ignoreCost = false): string => {
+  if (!G.founded) return def.key === 'cc' ? foundBaseCheck(fp.cx, fp.cz) : why('needBase');
+  return reqMissing(def) || placeCheck(def, fp, ignoreCost);
+};

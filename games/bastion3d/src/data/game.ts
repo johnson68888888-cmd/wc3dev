@@ -1,7 +1,7 @@
 // Game-level numbers: starting resources, economy tick, wave schedule and mix, dormant clusters, projectile flight.
 // Balance changes go here.
 
-export const START = { gold: 250, wood: 150 } as const;
+export const START = { gold: 300, wood: 180 } as const;
 /** Rangers standing in a row `START_RANGER_Z` m in front of the command centre at the start. */
 export const START_RANGERS = 4;
 export const START_RANGER_Z = 4.2;
@@ -32,8 +32,8 @@ export const GRADES = [
   { grade: 'D', min: 0 },
 ] as const satisfies readonly { grade: string; min: number }[];
 /** Seconds until the first wave, then between waves. */
-export const FIRST_WAVE = 180;
-export const WAVE_GAP = 150;
+export const FIRST_WAVE = 120;
+export const WAVE_GAP = 110;
 
 /** Wave k: size = (base + perWave * k) * difficulty, final wave `final`; mixes grow from wave `from`. */
 export const WAVE_DEF = {
@@ -54,16 +54,20 @@ export const WAVE_DEF = {
    * ends; a side without free cells there uses any free cell within `far` m of the map edge (all measured from the
    * map edge, so every map size works) */
   edge: { inner: 20, outer: 3, side: 26, far: 26 },
+  /** on large / off-centre maps, waves stage `min`..`max` m of flow distance from player buildings (at least `minDist`
+   *  m from CAMP) so hordes reach the perimeter inside the night instead of marching across 300 m of fog */
+  stage: { min: 56, max: 88, minDist: 34 },
   /** a wave zombie appears within ± jitter / 2 m of its spawn cell's centre */
   jitter: 0.8,
 } as const;
 
 /** Sleeping zombie groups placed at game start, `near` m from the camp up to `edge` m in from the map edge;
- *  `groups` on a BASE_SIZE map, scaled by the ring's area on others. */
+ *  `groups` on a BASE_SIZE map, scaled by the ring's area on others; `cap` reserves horde slots for wave spawns. */
 export const DORMANT = {
   near: 38,
   edge: 4,
   groups: 45,
+  cap: 2000,
   tries: 600,
   /** minimum distance between group centres, m */
   spacing: 11,

@@ -36,6 +36,10 @@
   & .ic {
     width: 20px;
     height: 20px;
+    &.painted {
+      width: 25px;
+      height: 25px;
+    }
   }
   & .badge-txt {
     display: flex;
@@ -89,6 +93,10 @@
     width: 14px;
     height: 14px;
     flex: none;
+    &.painted {
+      width: 16px;
+      height: 16px;
+    }
   }
   & em {
     margin-left: 2px;

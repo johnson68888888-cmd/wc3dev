@@ -78,6 +78,12 @@ export const WORLD_ICON = {
     d: 'M13 2 Q17.5 6.5 13 10.5 Q8.5 6.5 13 2 M7 11 H19 L16.5 15 H9.5 Z M13 15 V21 M9 22 H17',
     f: 'M7 11 H19 L16.5 15 H9.5 Z',
   },
+  // coastal fishing & trade dock: anchor over waves
+  dock: {
+    d: `${o(13, 6, 2.2)} M13 8.2 V19 M8 11 H18 M6 15 Q8 20 13 20 Q18 20 20 15 M4 22.5 Q8.5 21 13 22.5 Q17.5 24 22 22.5`,
+    f: o(13, 6, 2.2),
+    c: 'q2',
+  },
   ranger: { d: 'M8 4 Q19 13 8 22 M8 4 V22 M4 13 H21 M18 10 L21 13 L18 16', f: 'M8 4 Q19 13 8 22 Z' },
   sniper: { d: `${o(13, 13, 6.5)} M13 3 V9 M13 17 V23 M3 13 H9 M17 13 H23` },
   // 守夜人: a hooded archer, bow on the back
@@ -87,6 +93,12 @@ export const WORLD_ICON = {
   },
   // 铸铁守卫: a visored helm
   iron: { d: `${HELM} M6 10 H20 M13 10 V23 M9 7 H11 M15 7 H17`, f: HELM },
+  // 烈刃剑圣: a horned war-helm with twin crossed katana
+  blademaster: {
+    d: 'M4 4 L9 10 M22 4 L17 10 M7 10 H19 V16 Q19 21 13 23 Q7 21 7 16 Z M4 22 L22 6 M22 22 L4 6',
+    f: 'M7 10 H19 V16 Q19 21 13 23 Q7 21 7 16 Z',
+    c: 'ember',
+  },
   // 盾卫: a heater shield with a cross band
   guardsman: {
     d: 'M5 4 H21 V13 Q21 20 13 23 Q5 20 5 13 Z M13 4 V23 M5 11 H21',
@@ -142,4 +154,8 @@ export const WORLD_ICON = {
   },
   pop: { d: 'M6 15 A7 7 0 0 1 20 15 V17 H6 Z M13 8 V5 M3 21 Q13 17 23 21', f: 'M6 15 A7 7 0 0 1 20 15 V17 H6 Z' },
   kills: { d: 'M5 5 L21 21 M21 5 L5 21 M3.5 9.5 L9.5 3.5 M16.5 3.5 L22.5 9.5' },
+  crest: {
+    d: `${HOLD} M9 10 V17 H17 V10 M9 10 H11 V12 H15 V10 H17`,
+    f: HOLD,
+  },
 } as const satisfies Record<BuildingKey | UnitKey, Glyph> & Record<string, Glyph>;

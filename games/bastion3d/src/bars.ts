@@ -3,6 +3,7 @@ import { instancedGeo, merge, xf } from '@wc3dev/procgeo';
 import { aimMatrix, setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import { attribute, length, mix, positionGeometry, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { ATTACK_TYPES } from './data/damage.ts';
 import type { PaletteDef } from './data/palette.ts';
 import { OVERLAYS } from './data/view.ts';
 import { hexRgb, pal } from './palette.ts';
@@ -26,6 +27,7 @@ arrowMesh.frustumCulled = false;
 showInstances(arrowMesh, 0);
 scene.add(arrowMesh);
 
+const MAGIC_ATK = ATTACK_TYPES.indexOf('magic');
 const ROCK_R = 0.1;
 const rockMesh = new THREE.InstancedMesh(
   new THREE.IcosahedronGeometry(ROCK_R, 1),
@@ -36,12 +38,30 @@ rockMesh.frustumCulled = false;
 showInstances(rockMesh, 0);
 scene.add(rockMesh);
 
-/** Draws every projectile along its last step (arrows) or as a tumbling rock (stones), extrapolated by `a` (loop
- *  alpha) so it lands on time. */
+const firePotGeo = merge([
+  new THREE.IcosahedronGeometry(ROCK_R * 1.15, 1),
+  xf(new THREE.ConeGeometry(ROCK_R * 0.75, ROCK_R * 1.6, 5), [0, ROCK_R * 1.25, 0]),
+]);
+const firePotMesh = new THREE.InstancedMesh(
+  firePotGeo,
+  new THREE.MeshStandardNodeMaterial({
+    color: new THREE.Color(0.65, 0.26, 0.08),
+    emissive: new THREE.Color(1.4, 0.55, 0.08),
+    roughness: 0.6,
+  }),
+  PROJ_MAX,
+);
+firePotMesh.frustumCulled = false;
+showInstances(firePotMesh, 0);
+scene.add(firePotMesh);
+
+/** Draws every projectile along its last step (arrows), as a tumbling boulder (catapult) or a burning pot (firebearer),
+ *  extrapolated by `a` (loop alpha) so it lands on time. */
 export function projView(a: number): void {
   const out = arrowMesh.instanceMatrix.array as Float32Array;
   let na = 0;
   let nr = 0;
+  let nf = 0;
   for (let i = 0; i < P.n; i++) {
     const dx = P.x[i] - P.ox[i];
     const dy = P.y[i] - P.oy[i];
@@ -49,11 +69,13 @@ export function projView(a: number): void {
     const x = P.x[i] + dx * a;
     const y = P.y[i] + dy * a;
     const z = P.z[i] + dz * a;
-    if (P.rock[i] === 1) setInstance(rockMesh, nr++, x, y, z, P.t[i] * 12, P.scale[i]);
+    if (P.rock[i] === 1 && P.atk[i] === MAGIC_ATK) setInstance(firePotMesh, nf++, x, y, z, P.t[i] * 14, P.scale[i]);
+    else if (P.rock[i] === 1) setInstance(rockMesh, nr++, x, y, z, P.t[i] * 12, P.scale[i]);
     else aimMatrix(out, na++ * 16, x, y, z, dx, dy, dz, P.scale[i]);
   }
   showInstances(arrowMesh, na);
   showInstances(rockMesh, nr);
+  showInstances(firePotMesh, nf);
 }
 
 const { bar: BAR, blob: BLOB } = OVERLAYS;

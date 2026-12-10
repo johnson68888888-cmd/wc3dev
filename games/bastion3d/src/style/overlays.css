@@ -220,6 +220,10 @@
     & .ic {
       width: 40px;
       height: 40px;
+      &.painted {
+        width: 54px;
+        height: 54px;
+      }
     }
   }
   #sel h3 {

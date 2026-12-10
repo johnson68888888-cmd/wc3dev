@@ -2,6 +2,7 @@
 // weather) when it changes.
 import { BLD } from './buildings.ts';
 import { cornerTexBuild } from './corner-tex.ts';
+import { loadTick } from './engine-bridge.ts';
 import { grassBuild } from './grass.ts';
 import { HALF, LAYOUT, MAP } from './grid.ts';
 import { groundBuild } from './ground.ts';
@@ -19,12 +20,15 @@ let building: Promise<void> | null = null;
 async function rebuild(): Promise<void> {
   built = LAYOUT.mapVer;
   GU.uMapHalf.value = HALF;
+  await loadTick(56, '正在构建 3D 地形、悬崖与水面网格…');
   groundBuild();
   cornerTexBuild();
   waterBuild();
+  await loadTick(70, '正在烘焙地表纹理与战争迷雾…');
   await splatBake(MAP.seed);
   siteMap();
   siteUpdate(BLD);
+  await loadTick(80, '正在种植林海植被与战场草地…');
   forestBuild();
   grassBuild(MAP.seed);
   minimapBase();

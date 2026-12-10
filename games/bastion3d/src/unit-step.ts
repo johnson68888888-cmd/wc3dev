@@ -3,16 +3,19 @@
 import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
 import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
+import { meleeHeroHit, multiShot } from './blade-skills.ts';
 import { campHealStep } from './camp-heal.ts';
-import { rollShot, tire } from './combat-stats.ts';
+import { rollShot } from './combat-stats.ts';
+import { BOON_VAL } from './data/boons.ts';
 import { FIRE_POT } from './data/firebearer.ts';
+import { ARMY_BUFF } from './data/items.ts';
 import { SETS } from './data/sets.ts';
 import { SOLDIER } from './data/units.ts';
 import { ZT } from './data/zombies.ts';
 import { targetable } from './detect.ts';
 import { E, EV } from './events.ts';
 import { nearestFree } from './flow.ts';
-import { sight } from './game-state.ts';
+import { G, sight } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from './grid.ts';
 import { heroStep } from './hero.ts';
 import { autocastStep } from './hero-autocast.ts';
@@ -26,6 +29,7 @@ import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zInReach, zNearestClear, zS
 import { soldierSpeed } from './slope-speed.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { dyingStep } from './soldier-infection.ts';
+import { boonCount } from './tech-bonuses.ts';
 import { trainStep } from './train.ts';
 import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
@@ -160,8 +164,6 @@ function pickTarget(s: Soldier): number {
   s.tzi = zi;
   return zi;
 }
-
-/** Stop, turn and shoot (attack-move). */
 function shoot(s: Soldier, dt: number, zi: number): void {
   const want = Math.atan2(Z.x[zi] - s.x, Z.z[zi] - s.z);
   s.yaw = lerpAngle(s.yaw, want, Math.min(1, dt * SOLDIER.turn));
@@ -171,7 +173,8 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= SOLDIER.aimTol) return;
   const sniper = s.def.key === 'sniper';
   const aura = auraRate(s);
-  s.cd = rearm(s.cd, s.def.rate * aura, dt);
+  const haste = (G.buffs.haste > 0 ? ARMY_BUFF.hasteRate : 1) * BOON_VAL.vampArmy.rate ** boonCount('vampArmy');
+  s.cd = rearm(s.cd, s.def.rate * aura * haste, dt);
   if (aura < 1) auraShot(s);
   s.shotT = 0;
   if (s.def.melee) {
@@ -180,34 +183,32 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   }
   const sx = Math.sin(s.yaw);
   const sz = Math.cos(s.yaw);
-  const y = SOLDIER.shotY;
-  const m = SOLDIER.muzzle;
-  const f = SOLDIER.flashAhead;
+  const mx = s.x + sx * SOLDIER.muzzle;
+  const mz = s.z + sz * SOLDIER.muzzle;
   const o = sniper ? SOLDIER.sniperShot : s.def.key === 'firebearer' ? FIRE_POT.shot : SOLDIER.arrow;
   const r = rollShot(s);
-  tire(s);
-  fireProj(s.x + sx * m, y, s.z + sz * m, zi, r.dmg, s.def.atkType, o, s.slot, r.crit);
-  if (r.crit && s.def.hero) huntShot(s, s.x + sx * m, y, s.z + sz * m, zi, r.dmg);
-  if (sniper) EV.emit(E.sniperShot, s.x + sx * f, y, s.z + sz * f);
+  fireProj(mx, SOLDIER.shotY, mz, zi, r.dmg, s.def.atkType, o, s.slot, r.crit);
+  if (s.def.hero) {
+    multiShot(s, mx, SOLDIER.shotY, mz, zi, r.dmg);
+    if (r.crit) huntShot(s, mx, SOLDIER.shotY, mz, zi, r.dmg);
+  }
+  if (sniper) EV.emit(E.sniperShot, s.x + sx * SOLDIER.flashAhead, SOLDIER.shotY, s.z + sz * SOLDIER.flashAhead);
 }
-
-/** A melee blow lands at once (no projectile); the hero's cleaves. */
 function blow(s: Soldier, zi: number): void {
   if (zDodges(zi)) return;
+  const ww = s.def.hero === true && G.hero.st.windwalk > 0;
   const r = rollShot(s);
-  tire(s);
   strike(zi, r.dmg, s.def.atkType, r.crit, s);
-  if (s.def.hero) cleave(zi, r.dmg);
+  if (!s.def.hero) return;
+  cleave(zi, r.dmg);
+  meleeHeroHit(zi, r.dmg, ww);
 }
-
-/** A hero crit with three hunter pieces: a homing arrow at the nearest other zombie near its target. */
 function huntShot(s: Soldier, x: number, y: number, z: number, zi: number, dmg: number): void {
   const H = SETS.hunter;
   if (setPieces('hunter') < 3) return;
   const j = zNearestExcept(Z.x[zi], Z.z[zi], H.homingR, zi);
   if (j >= 0) fireProj(x, y, z, j, dmg * H.homing, s.def.atkType, SOLDIER.arrow, s.slot, false);
 }
-
 function followPath(s: Soldier, dt: number): void {
   const path = s.path as NonNullable<Soldier['path']>;
   const [wx, wz] = path[s.pi];
@@ -275,10 +276,8 @@ function pushApart(s: Soldier, dt: number): void {
 
 /** Moves by (mx, mz) with sliding collision; never ends inside a blocked cell. */
 function slide(s: Soldier, mx: number, mz: number): void {
-  const ox = s.x;
-  const oz = s.z;
-  SLIDE[0] = ox;
-  SLIDE[1] = oz;
+  SLIDE[0] = s.x;
+  SLIDE[1] = s.z;
   SLIDE[2] = mx;
   SLIDE[3] = mz;
   SLIDE[4] = SOLDIER.rad;

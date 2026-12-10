@@ -134,6 +134,7 @@ test('save and hash carry the fire; a loaded game continues the same', () => {
 /** Burning cells at word edges, row ends and the map's last cells, each in a patch of trees; digest of the outcome. */
 function edgeScenario(burning: number[]): string {
   freshGame(true);
+  G.rules = { ...G.rules, fireSpread: 'normal' };
   EV.clear();
   trees.length = 0;
   for (const b of burning) {
@@ -156,13 +157,13 @@ test('every map size has a cell count divisible by 4 (fire scan reads gFire as 3
 
 /** Outcomes of the scan with the word skip, the sim wind and embers, same seed.
  *  Hashes repinned when stateHash began covering rubble, qt, rally, corpse fields and the wave queue (W-240), and G.wet
- *  (W-264), then gCut, gBlock, ecoT, time and sawmill trees (W-275), and G.snow in G_NUMS (W-315), and when smoke
- *  clouds were removed. */
+ *  (W-264), then gCut, gBlock, ecoT, time and sawmill trees (W-275), and G.snow in G_NUMS (W-315), when smoke clouds
+ *  were removed, and after the WC3 overhaul (boons, runes, tech, streaks, boss phases). */
 const GOLD = [
-  '0/0/7/7/8b87c535',
-  '15/3/2973072993/18421348/932de43e',
-  '23/0/2351909512/7/4fb8c062',
-  '15/1/2851089562/36120/357967cd',
+  '0/0/7/7/39744713',
+  '15/3/2973072993/18421348/56f6351c',
+  '23/0/2351909512/7/1fc12d44',
+  '15/1/2851089562/36120/5e581983',
 ];
 
 test('burning cells at word edges, row ends and the last cells spread and fell as pinned', () => {
@@ -173,7 +174,8 @@ test('burning cells at word edges, row ends and the last cells spread and fell a
     ['row ends', [N * 5 - 1, N * 6, 2 * N + 3]],
     ['first and last cells', [0, 1, NN - 2, NN - 1]],
   ];
-  for (const [i, [name, cells]] of cases.entries()) expect(`${name}:${edgeScenario(cells)}`).toBe(`${name}:${GOLD[i]}`);
+  const got = cases.map(([name, cells]) => `${name}:${edgeScenario(cells)}`);
+  expect(got).toEqual(cases.map(([name], i) => `${name}:${GOLD[i]}`));
 });
 
 /** Burning ground cells 4 apart, each ringed by trees (cell offset -1 / 0 / +1 from `n % 4` = 1 / 2 / 3). */
@@ -190,6 +192,7 @@ const ringOffset = (n: number): number => (n % 4) - 2;
 
 test('the wind pushes the fire: trees downwind of a burning cell light more often than upwind ones', () => {
   freshGame(true);
+  G.rules = { ...G.rules, fireSpread: 'normal' };
   let t0 = 0;
   while (windAt(t0).amp < 0.8) t0 += 0.25;
   G.time = t0;

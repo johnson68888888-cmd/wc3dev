@@ -1,8 +1,10 @@
-// HUD icon: a glyph (tinted fill + stroke) by name, optionally in a frame coloured by item quality or kind, with
-// corner marks (a curse, a socket) and a text badge.
+// HUD icon: renders painterly WebP sprite-atlas artwork when available, else vector glyph paths, with optional quality
+// or kind frame, corner marks (curse / soul stone) and text badge.
 import type { JSX } from 'preact';
 import { QUALITY } from '../../data/quality.ts';
 import type { SetKey } from '../../data/sets.ts';
+import { type ArtTile, artOf } from './art.ts';
+import { FOE_ICON } from './foes.ts';
 import type { Glyph } from './glyph.ts';
 import { CURSE_ICON, GEAR_ICON, ITEM_ICON, STONE_ICON } from './items.ts';
 import { ART_ICON, LEGEND_ICON, SET_ICON, SPECIAL_ICON } from './loot.ts';
@@ -25,6 +27,7 @@ const GROUP = {
   atk: ATK_ICON,
   arm: ARMOR_ICON,
   stat: STAT_ICON,
+  foe: FOE_ICON,
 } as const;
 type Group = keyof typeof GROUP;
 
@@ -35,7 +38,7 @@ export type IconName =
   | { [G in Group]: `${G}:${keyof (typeof GROUP)[G] & string}` }[Group]
   | { [S in SetKey]: `set:${S}:${0 | 1 | 2}` }[SetKey];
 
-/** The glyph of an icon name. */
+/** The fallback vector glyph of an icon name. */
 function glyphOf(name: IconName): Glyph {
   const [g, k, i] = name.split(':');
   if (k === undefined) return FLAT[name as keyof typeof FLAT];
@@ -76,6 +79,16 @@ export interface IconProps {
 
 const paint = (g: Glyph): { color: string } | undefined => (g.c ? { color: `var(--${g.c})` } : undefined);
 
+/** Clipped nested SVG drawing one square cell from a painterly WebP sprite atlas. */
+function AtlasTile({ t, inset = 0 }: { t: ArtTile; inset?: number }): JSX.Element {
+  const size = 26 - inset * 2;
+  return (
+    <svg class="art" aria-hidden="true" x={inset} y={inset} width={size} height={size} viewBox="0 0 26 26">
+      <image href={t.sheet} x={-t.col * 26} y={-t.row * 26} width={t.cols * 26} height={t.rows * 26} />
+    </svg>
+  );
+}
+
 function Paths({ g }: { g: Glyph }): JSX.Element {
   return (
     <>
@@ -86,23 +99,25 @@ function Paths({ g }: { g: Glyph }): JSX.Element {
   );
 }
 
-/** A small glyph on a dark disc in a corner of a framed icon. */
+/** A small glyph or artwork on a dark disc in a corner of a framed icon. */
 function Mark({ name, x }: { name: IconName; x: number }): JSX.Element {
   const g = glyphOf(name);
+  const art = artOf(name);
   return (
     <svg class="mark" aria-hidden="true" x={x} y={-3} width={12} height={12} viewBox="-3 -3 32 32" style={paint(g)}>
       <circle cx="13" cy="13" r="15" />
-      <Paths g={g} />
+      {art ? <AtlasTile t={art} inset={1} /> : <Paths g={g} />}
     </svg>
   );
 }
 
 export function Icon({ name, frame, tl, tr, badge }: IconProps): JSX.Element {
   const g = glyphOf(name);
+  const art = artOf(name);
   const framed = frame !== undefined;
   return (
     <svg
-      class="ic"
+      class={art ? 'ic painted' : 'ic'}
       viewBox={framed ? '-3 -3 32 32' : '0 0 26 26'}
       fill="none"
       stroke="currentColor"
@@ -113,7 +128,7 @@ export function Icon({ name, frame, tl, tr, badge }: IconProps): JSX.Element {
       style={paint(g)}
     >
       {framed && <rect class="fr" x="-2" y="-2" width="30" height="30" rx="3" style={{ stroke: frameVar(frame) }} />}
-      <Paths g={g} />
+      {art ? <AtlasTile t={art} inset={framed ? -0.5 : 0} /> : <Paths g={g} />}
       {tl && <Mark name={tl} x={-3} />}
       {tr && <Mark name={tr} x={17} />}
       {badge && (

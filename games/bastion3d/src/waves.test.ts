@@ -5,12 +5,13 @@ import { bossIndex } from './boss.ts';
 import { command } from './commands.ts';
 import { DIFFICULTIES, WAVE_DEF, WAVES } from './data/game.ts';
 import { DEFAULT_MAP } from './data/map.ts';
+import { DEFAULT_RULES } from './data/rules.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { newGame } from './game.ts';
 import { G } from './game-state.ts';
-import { cellIdx } from './grid.ts';
+import { CAMP, cellIdx } from './grid.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
@@ -177,11 +178,12 @@ test('a seeded game with waves called every 400 steps never has a non-finite zom
 // Repinned again when stateHash began covering G.wet (W-264: G_NUMS).
 // Repinned again when stateHash began covering soldier tired / tiredAt (W-267: SOL_NUMS).
 // Repinned again when stateHash began covering G.snow (W-315: G_NUMS) and when smoke clouds were removed.
+// Repinned again after the WC3 fun overhaul (boons, runes, tech, streaks, boss phases, blademaster).
 test('dormant spawn: pinned zombie count and state hash (default map, large map), large map within budget', () => {
   newGame(1);
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([655, 7, 'a4739c27']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([655, 7, '30612183']);
   newGame(1, 1, { ...DEFAULT_MAP, size: 'large' });
-  expect([Z.n, G.camps.length, stateHash()]).toEqual([1404, 17, '47c6af2b']);
+  expect([Z.n, G.camps.length, stateHash()]).toEqual([1404, 17, '09fcb0f3']);
   let best = Number.POSITIVE_INFINITY;
   for (let k = 0; k < 5; k++) {
     zClear();
@@ -214,7 +216,7 @@ test('a seeded night: queue draining keeps the state hash after 400 steps', () =
   newGame(0.6, 7);
   command({ t: 'callWave' });
   for (let s = 0; s < 400; s++) simStep(1 / SIM_HZ);
-  expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 554, '6ce58d2d']);
+  expect([G.spawnQ.length, Z.n, stateHash()]).toEqual([0, 554, '32e3e516']);
 });
 
 test('no sleeper starts on a cell the flow field cannot reach (it would never wake or move)', () => {
@@ -227,5 +229,28 @@ test('no sleeper starts on a cell the flow field cannot reach (it would never wa
     let stuck = 0;
     for (let i = 0; i < Z.n; i++) if (fDist[cellIdx(Z.x[i], Z.z[i])] === Number.POSITIVE_INFINITY) stuck++;
     expect(stuck, `${m.size} ${m.water} ${m.relief} seed ${m.seed}`).toBe(0);
+  }
+});
+
+test('huge & giant maps at nightmare difficulty never starve waves and wave 1 reaches camp before dawn', () => {
+  const cases = [
+    { size: 'huge' as const, spawn: 'random' as const, campMul: 2 },
+    { size: 'giant' as const, spawn: 'edge' as const, campMul: 1 },
+  ];
+  for (const c of cases) {
+    newGame(2.2, 42, { ...DEFAULT_MAP, size: c.size, spawn: c.spawn }, { ...DEFAULT_RULES, campMul: c.campMul });
+    expect(Z.n).toBeLessThan(MAXZ - 2600);
+    expect(command({ t: 'callWave' })).toBe('');
+    runSim(45, () => {
+      if (G.spawnQ.length > 0) return false;
+      for (let i = 0; i < Z.n; i++)
+        if (Z.wave[i] === 1 && Z.state[i] === ZSTATE.active && Math.hypot(Z.x[i] - CAMP.x, Z.z[i] - CAMP.z) < 18)
+          return true;
+      return false;
+    });
+    expect(G.spawnQ.length).toBe(0);
+    let reached = 0;
+    for (let i = 0; i < Z.n; i++) if (Z.wave[i] === 1 && Math.hypot(Z.x[i] - CAMP.x, Z.z[i] - CAMP.z) < 22) reached++;
+    expect(reached + G.kills, `${c.size} ${c.spawn}`).toBeGreaterThan(0);
   }
 });

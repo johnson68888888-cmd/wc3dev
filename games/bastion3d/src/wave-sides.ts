@@ -1,0 +1,57 @@
+// Wave spawn side cells: edge bands on small/medium centred maps, and flow-distance staging rings on large /
+// off-centre maps so waves arrive inside the night instead of marching across 300 m of fog.
+import { hypot } from '@wc3dev/core';
+import { DIRS4 } from '@wc3dev/rts/sim';
+import { WAVE_DEF as W } from './data/game.ts';
+import { BASE_SIZE } from './data/map.ts';
+import { fDist } from './flow.ts';
+import { G } from './game-state.ts';
+import { CAMP, CELL, cellX, cellZ, gBlock, gWide, HALF, NN } from './grid.ts';
+import { inSideBand } from './wide-paths.ts';
+
+/** A zombie may appear on cell c: free, on a wide passage to the camp, reached by the flow field. */
+export const spawnable = (c: number): boolean =>
+  gBlock[c] === CELL.free && gWide[c] === 1 && fDist[c] < Number.POSITIVE_INFINITY;
+
+/** Cell offset (dx, dz) from CAMP lies in compass quadrant k (DIRS4: east, west, south, north). */
+function inCampSide(k: number, dx: number, dz: number): boolean {
+  const [sx, sz] = DIRS4[k];
+  const along = dx * sx + dz * sz;
+  return along > 0 && Math.abs(dx * sz - dz * sx) <= along * 1.15;
+}
+
+/** Collects a single cell into its matching edge band, far fallback, and (on large / off-centre maps) staging ring. */
+function collectCell(
+  c: number,
+  stage: boolean,
+  edge: number[][],
+  staged: number[][],
+  far: number[],
+  stagedAny: number[],
+): void {
+  const cx = cellX(c);
+  const cz = cellZ(c);
+  const dx = cx - CAMP.x;
+  const dz = cz - CAMP.z;
+  const d = hypot(dx, dz);
+  if (d < 26) return;
+  for (let k = 0; k < 4; k++) if (inSideBand(k, c)) edge[k].push(c);
+  if (Math.max(Math.abs(cx), Math.abs(cz)) > HALF - W.edge.far) far.push(c);
+  if (!stage || d < W.stage.minDist) return;
+  const fd = fDist[c];
+  if (fd < W.stage.min || fd > W.stage.max) return;
+  stagedAny.push(c);
+  for (let k = 0; k < 4; k++) if (inCampSide(k, dx, dz)) staged[k].push(c);
+}
+
+/** Fixes G.sideCells when a wave starts: staged per-side ring on large/off-centre maps, else classic edge band. */
+export function computeSideCells(): void {
+  const stage = HALF > BASE_SIZE / 2 || CAMP.x !== 0 || CAMP.z !== 0;
+  const edge: number[][] = DIRS4.map(() => []);
+  const staged: number[][] = DIRS4.map(() => []);
+  const far: number[] = [];
+  const stagedAny: number[] = [];
+  for (let c = 0; c < NN; c++) if (spawnable(c)) collectCell(c, stage, edge, staged, far, stagedAny);
+  const fallback = stagedAny.length ? stagedAny : far;
+  G.sideCells = DIRS4.map((_, k) => (staged[k].length ? staged[k] : edge[k].length ? edge[k] : [...fallback]));
+}

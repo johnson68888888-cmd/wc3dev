@@ -22,12 +22,12 @@ import { G, heroXp, ruleOn } from './game-state.ts';
 import { blockedCell, cellX, cellZ, HALF, N } from './grid.ts';
 import type { ZombieId } from './ids.ts';
 import { lootRoll } from './loot.ts';
-import { eliteDied, guardDied } from './rewards.ts';
+import { eliteDied, guardDied, killExtras } from './rewards.ts';
 import { runDealt, runKill } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
 import { knockShove, SHOVE } from './zombie-knock.ts';
 
-export const MAXZ = 4200;
+export const MAXZ = 6400;
 /** Zombie type index into ZT (ZTYPE). */
 export type ZType = (typeof ZTYPE)[keyof typeof ZTYPE];
 /** Z.state values (Z.mode: ANIM). */
@@ -297,5 +297,6 @@ export function zKill(i: number): void {
   if (rank) eliteDied(rank, Z.x[i], Z.z[i]);
   if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
   if (rank === ZRANK.bloat) queueBurst(Z.x[i], Z.z[i], Z.burn[i] > 0);
+  killExtras(Z.x[i], Z.z[i]);
   lootRoll(RANK_LOOT[rank] ?? (camp ? 'camp' : ZOMBIE_LOOT[Z.type[i] as ZType]), Z.x[i], Z.z[i]);
 }

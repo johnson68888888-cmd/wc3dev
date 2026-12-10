@@ -56,6 +56,12 @@ export const ART_ICON = {
     f: 'M13 8 Q17 12 15.5 16.5 Q14.5 19.5 13 19.5 Q11.5 19.5 10.5 16.5 Q9 12 13 8 Z',
     c: 'ember',
   },
+  /** 炎魔战刃 */
+  blademaster: {
+    d: 'M4 22 L8 18 M6 16 L10 20 M9 17 L21 5 L23 3 L19 9 Z M14 14 Q18 11 19 16 Q15 18 14 14 Z',
+    f: 'M14 14 Q18 11 19 16 Q15 18 14 14 Z',
+    c: 'ember',
+  },
 } as const satisfies Record<ArtHero, Glyph>;
 
 const CHEST = 'M4 12 H22 V22 H4 Z';

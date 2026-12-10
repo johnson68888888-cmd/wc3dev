@@ -125,6 +125,7 @@ test('buildings with flammable 0 never catch fire', () => {
 /** Lights every cell around b's footprint, then returns how many fire ticks of heat b has taken (whole number). */
 function heatTicks(key: BuildingKey): number {
   freshGame(true);
+  G.rules = { ...G.rules, fireSpread: 'normal' };
   const [x, z] = findSpot(key, 8);
   const b = placeBuilding(key, x, z, true);
   const w = b.def.w;

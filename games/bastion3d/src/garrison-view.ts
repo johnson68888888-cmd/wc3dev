@@ -15,6 +15,7 @@ import { guardSwing } from './guard-pose.ts';
 import { groundY } from './heights.ts';
 import type { ZombieId } from './ids.ts';
 import { inView } from './in-view.ts';
+import { fireThrowPhase } from './soldier-pose.ts';
 import { UNIT_KEYS } from './units.ts';
 import { Z, ZSTATE, zRowOf } from './zombies.ts';
 
@@ -84,6 +85,7 @@ function pickTarget(idx: number, x: number, z: number, range: number): number {
 function recoilOf(key: UnitKey, age: number, rate: number): number {
   if (age > 1.2) return 0;
   if (UDEF[key].melee) return guardSwing(age, rate);
+  if (key === 'firebearer') return fireThrowPhase(age, rate);
   const rise = Math.min(1, age / POSE_BLEND.recoilRise);
   const decay = key === 'sniper' ? POSE_BLEND.recoilRifle : POSE_BLEND.recoilCrossbow;
   return rise * Math.exp(-Math.max(0, age - POSE_BLEND.recoilRise) * decay);

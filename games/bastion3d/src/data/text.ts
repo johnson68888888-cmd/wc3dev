@@ -56,6 +56,10 @@ export const REASON = {
   offMap: '超出地图',
   outTerr: '不在领地内',
   notFlat: '地面不平',
+  needWater: '需要建在海岸或湖畔（距水域 3 米内）',
+  nearEdge: '距离地图边缘太近',
+  alreadyFounded: '指挥中心已建立',
+  needBase: '请先选择基地位置建立指挥中心',
   zombieNear: '有僵尸',
   noSkill: '没有这个技能',
   ultHave: '已经自动领悟',
@@ -84,6 +88,10 @@ export const REASON = {
   noBox: '没有可以吞噬的{0}',
   noSoulBox: '没有{0}',
   needBld: '需要{0}',
+  noBoon: '当前没有可选敕令',
+  badBoon: '无效的敕令选项',
+  noTech: '没有这项科技',
+  techMax: '科技已满级',
 } as const satisfies Record<string, string>;
 
 export type ReasonKey = keyof typeof REASON;

@@ -1,6 +1,12 @@
 // Zombie skeletal animation tables: shamble / sprint gait curves, loose reaching arms, claw swipe, idle sway.
 import type { FallTable, GaitTable } from './pose.ts';
 
+/** Per-instance zombie motion style packed in CrowdMember.b1 (`aBlend.y`) so every zombie shares one shader. */
+export const ZSTYLE = { walker: 0, runner: 1, heavy: 2, bloat: 3, ram: 4 } as const;
+
+/** Per-instance zombie status posture cue packed in CrowdMember.b2 (`aBlend.z`): burning flail or stun wobble. */
+export const ZSTATUS_POSE = { none: 0, burn: 1, stun: 2 } as const;
+
 /** Walker / fatty shamble: short stride, soft knees; the bob keeps the stance foot planted (pose.test.ts). */
 export const ZOMBIE_WALK = {
   legAmp: -0.36,
@@ -113,6 +119,140 @@ export const ZOMBIE_FLINCH = {
   elbow: -0.25,
   twist: 0.12,
   knee: 0.1,
+} as const satisfies Record<string, number>;
+
+/** Heavy brute lumber (fatty / butcher / champion): deep wide roll, heavy low swinging club/fists, hunched neck. */
+export const ZOMBIE_HEAVY_WALK = {
+  armL: -0.58,
+  armR: -0.58,
+  armSwing: 0.42,
+  armSplay: 0.24,
+  elbow: -0.62,
+  lean: 0.22,
+  roll: 0.2,
+  twist: 0.22,
+  hipSway: 0.085,
+  headX: 0.16,
+} as const satisfies Record<string, number>;
+
+/** Bloater waddle: leans slightly back to balance the giant toxic belly, arms spread wide outward. */
+export const ZOMBIE_BLOAT_WALK = {
+  armL: -0.42,
+  armR: -0.42,
+  armSway: 0.18,
+  armSplay: 0.48,
+  elbow: -0.55,
+  lean: -0.14,
+  roll: 0.22,
+  twist: 0.14,
+  hipSway: 0.09,
+  headX: -0.12,
+} as const satisfies Record<string, number>;
+
+/** Ram siege march: deep forward brace carrying the iron-capped log horizontally forward along +z. */
+export const ZOMBIE_RAM_WALK = {
+  armR: -0.48,
+  elbowR: -0.92,
+  armL: -1.05,
+  armLy: -0.45,
+  elbowL: -0.82,
+  wpnX: -0.17,
+  lean: 0.28,
+  roll: 0.09,
+  twist: -0.2,
+  hipSway: 0.04,
+  headX: -0.14,
+} as const satisfies Record<string, number>;
+
+/** Runner / elite feral cross-slash flurry: fast alternating double-cycle claw slashes with wide torso twists. */
+export const ZOMBIE_RUNNER_ATK = {
+  lean: 0.46,
+  armBase: -1.45,
+  armAmp: 1.05,
+  armSplay: 0.32,
+  elbowBase: -0.75,
+  elbowAmp: 0.55,
+  twistAmp: 0.52,
+  rollAmp: 0.16,
+  headX: -0.22,
+  lunge: 0.34,
+  knee: 0.42,
+} as const satisfies Record<string, number>;
+
+/** Heavy brute two-handed overhead ground slam: slow towering rear-back, thunderous synchronized crush. */
+export const ZOMBIE_HEAVY_SLAM = {
+  windEnd: 0.52,
+  hitEnd: 0.66,
+  recStart: 0.78,
+  armRest: -0.65,
+  armUp: -2.85,
+  armHit: -0.25,
+  armSplay: 0.24,
+  elbowRest: -0.55,
+  elbowUp: -0.45,
+  elbowHit: -0.2,
+  leanUp: -0.34,
+  leanHit: 0.72,
+  headUp: -0.35,
+  headHit: 0.36,
+  lunge: 0.28,
+  kneeHit: 0.38,
+  knee: 0.26,
+} as const satisfies Record<string, number>;
+
+/** Bloater attack: inhales & swells backward with arms flung wide, then heaves its toxic belly forward. */
+export const ZOMBIE_BLOAT_HEAVE = {
+  windEnd: 0.5,
+  hitEnd: 0.65,
+  recStart: 0.78,
+  armUp: -0.75,
+  armHit: -1.35,
+  armSplayUp: 0.82,
+  armSplayHit: 0.26,
+  elbow: -0.55,
+  leanUp: -0.38,
+  leanHit: 0.58,
+  headUp: -0.32,
+  headHit: 0.3,
+  lunge: 0.24,
+  knee: 0.28,
+} as const satisfies Record<string, number>;
+
+/** Ram battering-log thrust: draws shoulder & log back (+wpnRecoil), then explodes forward (-wpnRecoil) into target. */
+export const ZOMBIE_RAM_THRUST = {
+  windEnd: 0.52,
+  hitEnd: 0.66,
+  recStart: 0.78,
+  armRUp: 0.12,
+  armRHit: -0.95,
+  elbowRUp: -1.35,
+  elbowRHit: -0.45,
+  wpnXUp: -0.34,
+  wpnXHit: -0.17,
+  recoilUp: 0.36,
+  recoilHit: -0.44,
+  armLUp: -0.68,
+  armLHit: -1.28,
+  armLy: -0.45,
+  elbowL: -0.82,
+  twistUp: -0.45,
+  twistHit: 0.42,
+  leanUp: -0.12,
+  leanHit: 0.48,
+  lunge: 0.36,
+  knee: 0.34,
+} as const satisfies Record<string, number>;
+
+/** Status posture overlays: burning panic arm-flail and stunned dazed droop. */
+export const ZOMBIE_STATUS_FX = {
+  burnHz: 14,
+  burnArm: 0.65,
+  burnSplay: 0.35,
+  burnHead: 0.35,
+  stunHz: 4.5,
+  stunLean: 0.32,
+  stunHead: 0.42,
+  stunRoll: 0.16,
 } as const satisfies Record<string, number>;
 
 /** Death: the knees buckle first, then the body tips over, backward or (about half the zombies) face down. */

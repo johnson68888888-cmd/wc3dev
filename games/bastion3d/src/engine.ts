@@ -19,7 +19,7 @@ import { BLD, placeBuilding } from './buildings.ts';
 import { CMD, command } from './commands.ts';
 import { controlsUiUpdate } from './controls.ts';
 import { devMode, runCheat } from './dev-cheats.ts';
-import { bootStage, type EngineApi, paintFrame, registerEngineHooks, setLoadedEngine } from './engine-bridge.ts';
+import { type EngineApi, loadTick, registerEngineHooks, setLoadedEngine } from './engine-bridge.ts';
 import { EV } from './events.ts';
 import { floatsUpdate } from './float-text.ts';
 import { initFocusPause } from './focus-pause.ts';
@@ -28,6 +28,7 @@ import { newGame } from './game.ts';
 import { G, gameOver } from './game-state.ts';
 import { heroSpawned, heroUnit } from './hero.ts';
 import { hintsStep } from './hints.ts';
+import { hitstopScale } from './hitstop.ts';
 import { announceSpeed, setSpeed } from './hud/actions.ts';
 import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { menuOpen, SESSION } from './hud/state.ts';
@@ -93,8 +94,7 @@ function stepAndPresent(dt: number): void {
 
 async function warmOnce(): Promise<void> {
   if (warmed || NO_DRAW) return;
-  bootStage.value = '预热渲染管线…';
-  await paintFrame();
+  await loadTick(90, '正在预热 GPU 着色器与光影管线…');
   warmUp(scene, () => post.renderAll());
   warmed = true;
 }
@@ -143,10 +143,11 @@ function frame(rdt: number): void {
   GU.uTime.value += rdt;
   const t0 = performance.now();
   if (SESSION.started) {
+    const hs = SESSION.replay ? 1 : hitstopScale(rdt);
     if (SESSION.replay) replayFrame(rdt);
-    else loop.advance(rdt * SESSION.speed, stepAndPresent);
+    else loop.advance(rdt * SESSION.speed * hs, stepAndPresent);
     presentEvents();
-    stepFx(rdt * SESSION.speed);
+    stepFx(rdt * SESSION.speed * hs);
   } else stepFx(rdt);
   const t1 = performance.now();
   renderFrame(rdt);
@@ -211,6 +212,7 @@ function firstCallback(opts: EngineBootOpts): (() => void) | undefined {
 /** Initializes the 3D WebGPU engine, mounts the full battlefield HUD, and starts the frame loop. */
 export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (booted) return booted;
+  if (!opts.eager) await loadTick(32, '正在初始化 WebGPU 设备与战场场景…');
   registerEngineHooks({ applyGfx: setGfx, rebindInput: () => input.rebind(BINDINGS) });
   mountHud(document.getElementById('hud') as HTMLElement);
   initFocusPause({

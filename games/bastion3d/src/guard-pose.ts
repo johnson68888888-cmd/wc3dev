@@ -1,9 +1,10 @@
 // Iron guard (铸铁守卫) gaits (TSL) for figure crowdPosition: shield-up idle, the march with shield and hammer held, the
 // melee swing (phase in aBlend.z, see guardSwing), the soldiers' death and flinch, and the casts 震地 / 盾墙 / 不屈.
 import type { CrowdAnim, PoseAngles } from '@wc3dev/figure';
-import { float, If, mix, sin, smoothstep } from 'three/tsl';
+import { abs, clamp, float, If, mix, sin, smoothstep, step } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
-import { HERO_ANIM } from './anim-mode.ts';
+import { ANIM, HERO_ANIM } from './anim-mode.ts';
+import { FOOTMAN_SLASH_POSE, FOOTMAN_WIND_POSE } from './data/firebearer-pose.ts';
 import {
   GUARD_BULWARK_POSE,
   GUARD_HIT_POSE,
@@ -59,19 +60,42 @@ function idle(vr: F): PoseRec {
   return I;
 }
 
-/** Melee swing by phase s (guardSwing): ready 0 → raised 1 → blow landed 2 → ready 3. */
-function swing(s: F): PoseRec {
-  const top = mixRec(rec(GUARD_READY_POSE), rec(GUARD_TOP_POSE), smoothstep(0, 1, s));
-  const hit = mixRec(top, rec(GUARD_HIT_POSE), smoothstep(1, 2, s));
-  return mixRec(hit, rec(GUARD_READY_POSE), smoothstep(2, 3, s));
+/** Melee swing by phase s: iron hero performs an overhead hammer slam; guardsman does a sword slash + shield thrust. */
+function swing(s: F, footman: F): PoseRec {
+  const ready = rec(GUARD_READY_POSE);
+  const top = mixRec(rec(GUARD_TOP_POSE), rec(FOOTMAN_WIND_POSE), footman);
+  const hit = mixRec(rec(GUARD_HIT_POSE), rec(FOOTMAN_SLASH_POSE), footman);
+  const up = mixRec(ready, top, smoothstep(0, 1, s));
+  const down = mixRec(up, hit, smoothstep(1, 2, s));
+  return mixRec(down, ready, smoothstep(2, 3, s));
 }
 
-/** Sim modes: idle / march (legs walk, shield and hammer stay up) / swing / death, blended like the soldiers. */
+/** Hero forge-cape motion for 铸铁守卫: slow rest sway, march billow, strike whip, slack on death. */
+function guardCape(A: PoseAngles, { ph, mode, mt, vr, b0, b1, b2 }: CrowdAnim): void {
+  const t = GU.uTime.add(vr.mul(20));
+  const walk = clamp(b0, 0, 1);
+  const atk = clamp(b1, 0, 1).mul(smoothstep(1, 2, b2));
+  const rest = sin(t.mul(0.9)).mul(0.035).add(0.06);
+  const march = abs(sin(ph)).mul(0.09).add(0.32);
+  const dead = step(ANIM.die - 0.5, mode).mul(step(mode, ANIM.die + 0.5));
+  const cape = mix(rest, march, walk).add(atk.mul(0.32));
+  A.cape.assign(mix(cape, clamp(mt.mul(2.2), 0, 1).mul(-0.6), dead));
+  A.capeWave.assign(mix(float(0.04), float(0.13), walk).add(atk.mul(0.14)));
+  A.capePh.assign(t.mul(1.8).add(ph.mul(walk)));
+}
+
+/** Sim modes: idle / athletic march (shield & weapon bob with stride) / distinct swing / death + hero cape. */
 function sim(A: PoseAngles, anim: CrowdAnim): void {
+  const footman = step(3.5, anim.b3);
   const I = idle(anim.vr);
   const W = soldierWalk(anim.ph);
+  const sway = sin(anim.ph);
   for (const k of CARRY) W[k] = I[k];
-  blendLive(A, anim, I, W, swing(anim.b2));
+  W.armL = I.armL.add(sway.mul(0.085));
+  W.armR = I.armR.sub(sway.mul(0.11));
+  W.twist = W.twist.mul(0.65);
+  blendLive(A, anim, I, W, swing(anim.b2, footman));
+  guardCape(A, anim);
 }
 
 /** 震地: heaves the hammer over the shoulder, slams it into the ground at the release, rises back to rest. */
@@ -83,6 +107,9 @@ function stomp(A: PoseAngles, mt: F): void {
   const P = mixRec(rec(GUARD_IDLE_POSE), mixRec(up, rec(GUARD_STOMP_POSE), smoothstep(k, D.release, mt)), back);
   P.lean = P.lean.add(hit.mul(GUARD_MOTION.shake));
   put(A, P);
+  A.cape.assign(hit.mul(0.75).add(0.15));
+  A.capeWave.assign(hit.mul(0.3).add(0.05));
+  A.capePh.assign(mt.mul(12));
 }
 
 /** 盾墙: braces behind the shield and punches it forward at the release. */
@@ -91,6 +118,9 @@ function bulwark(A: PoseAngles, mt: F): void {
   const P = mixRec(rec(GUARD_IDLE_POSE), rec(GUARD_BULWARK_POSE), c.mul(back));
   P.armL = P.armL.sub(hit.mul(GUARD_MOTION.shake * 2));
   put(A, P);
+  A.cape.assign(hit.mul(0.5).add(0.12));
+  A.capeWave.assign(hit.mul(0.22).add(0.04));
+  A.capePh.assign(mt.mul(10));
 }
 
 /** 不屈: thrusts the hammer to the sky, head up, the arm shaking with the release. */
@@ -100,6 +130,9 @@ function unbowed(A: PoseAngles, mt: F): void {
   P.armR = P.armR.add(hit.mul(GUARD_MOTION.shake));
   P.headX = P.headX.sub(hit.mul(GUARD_MOTION.shake));
   put(A, P);
+  A.cape.assign(hit.mul(0.85).add(0.25));
+  A.capeWave.assign(hit.mul(0.35).add(0.06));
+  A.capePh.assign(mt.mul(14));
 }
 
 /** The iron guard's `crowdPosition` pose: the sim modes, then its view-only casts (hero-view.ts). */

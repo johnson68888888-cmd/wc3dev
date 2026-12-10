@@ -179,9 +179,9 @@ export function rowKey(key: BuildingKey, i: number): string {
   return keys[i];
 }
 
-/** A footprint cell shows green: free ground inside the territory (the camp centre may go anywhere free). */
+/** A footprint cell shows green: free ground inside the territory (the camp centre may clear trees anywhere flat). */
 export function cellFree(block: number, territory: number, key: BuildingKey): boolean {
-  return block === CELL.free && (key === 'cc' || !!territory);
+  return key === 'cc' ? block === CELL.free || block === CELL.tree : block === CELL.free && !!territory;
 }
 
 /** Placement tip line of a sawmill spot: claimable trees, the wood they hold (negative = infinite) and tick yield. */
@@ -190,14 +190,21 @@ export function sawTipText(trees: number, wood: number, rate: number, tick: numb
   return `可用树木 ${trees} 棵，${stock} → 每 ${tick} 秒 +${rate} 木`;
 }
 
-/** Radius, m, of the range ring shown while placing: the building's range, a sawmill's reach, else 0 (no ring). */
-export function placeRange(def: Pick<BuildingDef, 'key' | 'range'>): number {
-  return def.range || (def.key === 'saw' ? BLD_RULES.sawReach : 0);
+/** Radius, m, of the range ring shown while placing: weapon range, sawmill reach, CC territory, else 0. */
+export function placeRange(def: Pick<BuildingDef, 'key' | 'range'> & { terr?: number }): number {
+  return def.range || (def.key === 'saw' ? BLD_RULES.sawReach : def.key === 'cc' ? (def.terr ?? 0) : 0);
 }
 
-/** Radius of the ring around a selected building: its current range once built, else 0. */
-export function selectedRange(b: { alive: boolean; done: boolean; st: { range?: number } } | null | undefined): number {
-  return b?.alive && b.done ? (b.st.range ?? 0) : 0;
+/** Radius of the ring around a selected building: weapon range or sawmill harvest reach once built, else 0. */
+export function selectedRange(
+  b:
+    | { alive: boolean; done: boolean; def?: { key: string }; st: { range?: number; sawReach?: number } }
+    | null
+    | undefined,
+): number {
+  if (!b?.alive || !b.done) return 0;
+  if (b.st.range) return b.st.range;
+  return b.def?.key === 'saw' ? (b.st.sawReach ?? BLD_RULES.sawReach) : 0;
 }
 
 /** Next value of the territory overlay fade: eases toward 1 while placing, 0 otherwise. */

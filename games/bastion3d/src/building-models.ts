@@ -6,6 +6,7 @@ import * as THREE from 'three/webgpu';
 import { ALTAR_BRAZIER } from './altar-model.ts';
 import { BRAZIER_FLAME, BRAZIER_POST, CC_BRAZIER, MODELS } from './building-recipes.ts';
 import { M, SURF_LAYER, SURF_MAT } from './materials.ts';
+import { DOCK_BRAZIER } from './saw-dock-models.ts';
 import { TOWER_BRAZIER } from './tower-model.ts';
 import { LAYER_ATTR } from './tri-mat.ts';
 
@@ -31,7 +32,8 @@ export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = {
   })),
   tower: [{ ...TOWER_BRAZIER, y: TOWER_BRAZIER.y + 0.15, s: 0.45, lit: true }],
   altar: [{ ...ALTAR_BRAZIER, s: 0.55, lit: true }],
-  brazier: [{ x: 0, y: BRAZIER_POST + BRAZIER_FLAME, z: 0, s: 0.7, lit: true }],
+  dock: [{ ...DOCK_BRAZIER, y: DOCK_BRAZIER.y + 0.15, s: 0.48, lit: true }],
+  brazier: [{ x: 0, y: BRAZIER_POST + BRAZIER_FLAME, z: 0, s: 1.15, lit: true }],
 };
 
 const MODEL_CACHE = new Map<string, ModelPart[]>();

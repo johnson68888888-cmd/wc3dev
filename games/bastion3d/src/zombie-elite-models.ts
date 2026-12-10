@@ -4,13 +4,13 @@ import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 
 /** Bone, hide and iron of the ranked zombies (linear RGB, lit like the rest of the crowd). */
 export const RANK_COL = {
-  bone: [0.4, 0.36, 0.27],
-  boneDark: [0.22, 0.19, 0.14],
+  bone: [0.58, 0.52, 0.38],
+  boneDark: [0.3, 0.25, 0.18],
   hide: [0.1, 0.075, 0.05],
   hideDark: [0.055, 0.04, 0.03],
-  iron: [0.09, 0.085, 0.08],
-  flayed: [0.24, 0.07, 0.055],
-  sinew: [0.14, 0.035, 0.03],
+  iron: [0.16, 0.17, 0.19],
+  flayed: [0.34, 0.07, 0.055],
+  sinew: [0.18, 0.035, 0.03],
 } as const satisfies Record<string, Rgb>;
 const K = RANK_COL;
 
@@ -160,28 +160,29 @@ function bladeArm(F: Figure, sx: number): void {
   });
 }
 
-/** Night elite runner: flayed red sinew, bone plates and a spiked spine, a crested skull, forearm blades. */
+/** Night elite runner: flayed crimson sinew, bold ivory skull & dorsal crest, long bone forearm scythes. */
 export const runnerElite = (F: Figure): void => {
   const sk = K.flayed;
   F.torso({ col: sk, skin: 1, w: 0.19, d: 0.125, chest: 0.09, hunch: 0.4, lump: 0.14 });
+  for (let k = 0; k < 3; k++) {
+    const y = 1.12 + k * 0.14;
+    const z = -0.14 - k * 0.015;
+    F.box(0.034, 0.08, 0.14, [0, y + 0.03, z - 0.05], 0, K.bone, [0.45, 0, 0]);
+  }
   F.fine(() => {
-    for (let k = 0; k < 6; k++) {
-      const y = 1.02 + k * 0.08;
-      const z = -0.1 - 0.06 * Math.sin((k / 5) * Math.PI) - k * 0.01;
+    for (let k = 0; k < 5; k++) {
+      const y = 1.04 + k * 0.09;
+      const z = -0.1 - 0.05 * Math.sin((k / 4) * Math.PI) - k * 0.01;
       F.B([0.07 - k * 0.004, 0.028, 0.045], [0, y, z], 0, K.bone, 0, 0.2, [8, 6]);
-      spike(F, [0, y, z - 0.02], [0, y + 0.07, z - 0.13 - k * 0.006], 0.02, 0, K.bone);
     }
   });
   for (const sx of [-1, 1])
-    F.B([0.07, 0.04, 0.075], [sx * 0.2, 1.46, -0.03], sx > 0 ? PART.armL : PART.armR, K.boneDark, 0, 0.3, [10, 7]);
+    F.B([0.08, 0.045, 0.08], [sx * 0.2, 1.46, -0.03], sx > 0 ? PART.armL : PART.armR, K.bone, 0, 0.25, [8, 6]);
   F.hips({ col: K.sinew, w: 0.16 });
   F.rag(0.16, 0.2, 0.2, [0, 1.0, 0], 0, K.hideDark, { jag: 0.14, seed: 31, open: 1.2 });
   F.neck({ col: sk, r: 0.05 });
   F.head({ col: K.bone, zombie: true, jaw: 0.08, ears: false });
-  F.fine(() => {
-    for (let k = 0; k < 3; k++)
-      spike(F, [0, 1.71 - k * 0.04, -0.02 - k * 0.04], [0, 1.78 - k * 0.07, -0.14 - k * 0.05], 0.022, 1, K.bone);
-  });
+  F.box(0.03, 0.08, 0.14, [0, 1.75, -0.04], 1, K.bone, [0.35, 0, 0]);
   for (const sx of [-1, 1]) {
     F.arm(sx, { col: sk, skin: sk, sleeve: 'none', claw: true, r: 1.02, seed: 33 + sx });
     bladeArm(F, sx);

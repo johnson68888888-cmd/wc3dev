@@ -190,6 +190,26 @@ export const BOSS_DEF = {
   crushW: 1.2,
   crushDmg: 120,
 } as const;
+
+/** Multi-phase boss fight rules (boss.ts): phase 2 at p2Hp summons elite guards & unlocks charge; phase 3 at p3Hp
+ *  enrages speed/attack cadence and unleashes periodic Death Novas. */
+export const BOSS_PHASE = {
+  p2Hp: 0.7,
+  p3Hp: 0.35,
+  p2Guards: 4,
+  guardRing: 3.5,
+  chargeCd: 14,
+  chargeDur: 1.15,
+  chargeSpd: 3.1,
+  chargeMin: 5,
+  chargeMax: 16,
+  p3Spd: 1.3,
+  p3AtkMul: 0.7,
+  novaCd: 12,
+  novaR: 10,
+  novaUnitDmg: 120,
+  novaBldDmg: 160,
+} as const;
 /** A felled tree's fall (view and the sim's crush timer, tree-crush.ts): `dur` s to tip over about its base
  * (accelerating, `ease` power), at most `max` at once,
  *  its top landing `reach` m (× tree scale) from the base. */

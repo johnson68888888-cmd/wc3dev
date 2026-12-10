@@ -1,9 +1,10 @@
 // Lays out a new map from its spec: grid, sea, camp spawn, cliff levels, water, cliffs, ramps, corner heights, forest,
 // trails and wide passages. No three / DOM.
 import { lerp, rng, TAU } from '@wc3dev/core';
+import { labelPatches, someAround } from '@wc3dev/rts/sim';
 import { type MapSpec, SPAWN_ZONE } from './data/map.ts';
 import { genForests, openPockets } from './forest-gen.ts';
-import { allocGrid, CAMP, HALF, LAYOUT, MAP } from './grid.ts';
+import { allocGrid, CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, LAYOUT, MAP, N, NN } from './grid.ts';
 import { cornerHeights } from './heights.ts';
 import { genRamps } from './ramps.ts';
 import { genCliffs, genLevels, lowerStranded } from './relief.ts';
@@ -44,6 +45,34 @@ function planCamp(): void {
   }
 }
 
+const openLow = (c: number): boolean =>
+  gBlock[c] === CELL.free && gLevel[c] === 0 && !someAround(N, c, (o) => gBlock[o] !== CELL.free || gLevel[o] !== 0);
+
+/** Anchors CAMP on the largest connected lowland patch (needed when MAP.spawn === 'pick' so every plateau links). */
+function snapCampToLowland(): void {
+  if (MAP.spawn !== 'pick') return;
+  const { id, size } = labelPatches(N, (c) => (gBlock[c] === CELL.free && gLevel[c] === 0 ? 0 : -1));
+  let bestP = -1;
+  for (let p = 0; p < size.length; p++) if (bestP < 0 || size[p] > size[bestP]) bestP = p;
+  if (bestP < 0) return;
+  const cur = cellIdx(CAMP.x, CAMP.z);
+  if (cur >= 0 && id[cur] === bestP && openLow(cur)) return;
+  let pick = -1;
+  let bestD = 1e9;
+  for (let c = 0; c < NN; c++) {
+    if (id[c] !== bestP || !openLow(c)) continue;
+    const d = Math.hypot(cellX(c), cellZ(c));
+    if (d < bestD) {
+      bestD = d;
+      pick = c;
+    }
+  }
+  if (pick >= 0) {
+    CAMP.x = Math.floor(cellX(pick));
+    CAMP.z = Math.floor(cellZ(pick));
+  }
+}
+
 /** Replaces the map on the grid with a fresh layout of `m` (same spec, same layout). */
 export function genMap(m: MapSpec): void {
   allocGrid(m);
@@ -52,9 +81,11 @@ export function genMap(m: MapSpec): void {
   genLevels();
   genWater();
   genCliffs();
+  snapCampToLowland();
   let keep = genRamps();
   for (let k = 0; k < STRANDED_PASSES && lowerStranded(); k++) {
     genCliffs();
+    snapCampToLowland();
     keep = genRamps();
   }
   cornerHeights();

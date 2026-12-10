@@ -79,16 +79,10 @@ export function incomeLines(
   b: Breakdown,
   res: 'gold' | 'wood',
   actual: { gold: number; wood: number; span: number },
-  upkeep?: { size: number; factor: number },
 ): string[] {
   const unit = res === 'gold' ? '金' : '木';
   const lines = b.rows.filter((r) => r[res] > 0).map((r) => `${r.name} ×${r.count}  ${signed(r[res])} ${unit}/分`);
   lines.push(`合计 ${signed(b[res])} ${unit}/分`);
-  if (res === 'gold' && upkeep && upkeep.factor < 1) {
-    lines.push(
-      `军队 ${upkeep.size} 人，维持费使金币收入 ×${upkeep.factor}（实得 ${signed(b.gold * upkeep.factor)} 金/分）`,
-    );
-  }
   const sec = Math.round(actual.span);
   lines.push(sec > 0 ? `近 ${sec} 秒实际 ${signed(actual[res])} ${unit}（含击杀、营地、出售）` : '实际收入统计中…');
   return lines;

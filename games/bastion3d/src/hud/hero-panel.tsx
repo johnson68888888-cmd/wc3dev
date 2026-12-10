@@ -4,7 +4,7 @@
 import type { JSX } from 'preact';
 import { critChance } from '../combat-stats.ts';
 import { HERO } from '../data/hero.ts';
-import { IDEF } from '../data/items.ts';
+import { IDEF, isConsumable } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
 import { G, heroKindDef } from '../game-state.ts';
 import { gearName } from '../gear.ts';
@@ -71,7 +71,7 @@ function slotHint(it: Carried, passive: boolean): string {
   const drag = '长按拖到地面丢弃 · 拖到商店出售';
   if (passive) return `背包存放（无携带属性）· 拖入上方装备栏生效 · ${drag}`;
   if (typeof it === 'string') {
-    return IDEF[it].heal ? `点击使用 · ${drag}` : drag;
+    return isConsumable(IDEF[it]) ? `点击使用 · ${drag}` : drag;
   }
   return it.curse ? 'Shift+点击 净化 · 诅咒物品不可丢弃' : `${drag} · Shift+点击 出售`;
 }

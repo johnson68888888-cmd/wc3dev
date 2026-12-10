@@ -5,6 +5,7 @@ import { camFocus } from '../camera.ts';
 import { command } from '../commands.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import type { ItemKey } from '../data/items.ts';
+import type { TechKey } from '../data/research.ts';
 import type { UnitDef, UnitKey } from '../data/units.ts';
 import { HUD } from '../data/view.ts';
 import { G } from '../game-state.ts';
@@ -86,6 +87,8 @@ export const forgeItem = (t: Exclude<ForgeAct, ''>, slot: number): void => repor
 export const purifyItem = (slot: number): void => report(command({ t: 'purify', slot }));
 export const sortHeroBag = (): void => report(command({ t: 'sortBag' }));
 export const moveItemTo = (from: number, to: number): void => report(command({ t: 'moveItem', from, to }));
+export const pickBoon = (index: number): void => report(command({ t: 'boon', index }));
+export const researchTech = (key: TechKey): void => report(command({ t: 'research', key }));
 
 /** One unit in each selected barracks or altar (WC3 multi-building training). */
 export function trainSelected(unit: UnitKey): void {

@@ -65,19 +65,17 @@ test('upgrades: costs, the main affix rises by step per level, up to max; failur
   expect(1000 - G.mats.scrap).toBeGreaterThanOrEqual(spent);
 });
 
-test('an upgrade past +3 may fail: the materials are spent, the level stays', () => {
+test('upgrades past +3 succeed reliably at 100% odds without wasting materials', () => {
   withHero();
   G.mats.scrap = 1000;
   G.mats.dust = 1000;
-  const ups = Array.from({ length: 30 }, () => {
-    const g = { ...sword(Q.blue), up: 3 };
-    give(g);
-    command({ t: 'gearUp', slot: 0 });
-    return g.up;
-  });
-  expect(ups.every((u) => u === 3 || u === 4)).toBe(true);
-  expect(ups.filter((u) => u === 3).length).toBeGreaterThan(0);
-  expect(1000 - G.mats.dust).toBe(30 * UPGRADE.cost[3].dust);
+  const g = { ...sword(Q.blue), up: 3 };
+  give(g);
+  expect(command({ t: 'gearUp', slot: 0 })).toBe('');
+  expect(g.up).toBe(4);
+  expect(command({ t: 'gearUp', slot: 0 })).toBe('');
+  expect(g.up).toBe(5);
+  expect(1000 - G.mats.dust).toBe(UPGRADE.cost[3].dust + UPGRADE.cost[4].dust);
 });
 
 test('reroll: one non-main affix becomes a kind the item lacks; costs dust', () => {

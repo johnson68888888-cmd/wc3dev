@@ -23,7 +23,7 @@ import { legacyCmd, runEnd } from './legacy.ts';
 import { minimapDirty } from './minimap.ts';
 import { nightSnap } from './night-view.ts';
 import { selectNone } from './picking.ts';
-import { cancelPlace } from './place.ts';
+import { cancelPlace, startPlace } from './place.ts';
 import { PREFS } from './prefs.ts';
 import { presentEvents, presentReset } from './present.ts';
 import { canvas } from './render.ts';
@@ -97,6 +97,12 @@ export function startGame(
   return afterEnter(() => {
     enter();
     camStart();
+    if (!G.founded) {
+      CAM.tdist = Math.max(CAM.tdist, 56);
+      startPlace('cc');
+      msg('自由浏览地形（含高地悬崖），左键在任意平地建造指挥中心开局', 'good');
+      return;
+    }
     const mins = +(G.rules.firstWave / 60).toFixed(1);
     msg(`建造民居和伐木场发展经济，第一波尸潮 ${mins} 分钟后到来`, 'good');
   });
@@ -119,7 +125,8 @@ export async function loadSlot(n: number): Promise<void> {
     enter();
     const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
     camFocus((cc?.x ?? CAMP.x) + CAMERA.startX, (cc?.z ?? CAMP.z) + CAMERA.startZ);
-    msg(`已读档：第 ${G.wave} 波`, 'good');
+    if (!G.founded) startPlace('cc');
+    msg(G.founded ? `已读档：第 ${G.wave} 波` : '已读档：请选择基地建造位置', 'good');
   });
 }
 export const quickLoad = (): Promise<void> => loadSlot(0);

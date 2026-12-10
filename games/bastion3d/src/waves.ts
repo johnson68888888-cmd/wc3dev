@@ -1,7 +1,6 @@
 // Waves: sleeping groups at start, the wave clock, queued wave spawns from the map edges, boss arrival.
 
 import { hypot, rng, TAU } from '@wc3dev/core';
-import { DIRS4 } from '@wc3dev/rts/sim';
 import { ANIM } from './anim-mode.ts';
 import { bossSpawned } from './boss-state.ts';
 import { BLOAT } from './data/bloat.ts';
@@ -11,14 +10,15 @@ import { BASE_SIZE } from './data/map.ts';
 import { ELITE } from './data/night.ts';
 import { RAM } from './data/ram.ts';
 import { TRIAL_RULES } from './data/trials.ts';
+import { waveTheme } from './data/wave-themes.ts';
 import { ZRANK, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { fDist } from './flow.ts';
 import { G, ruleOn } from './game-state.ts';
-import { blockedAt, CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gWide, HALF, MAP, N, NN } from './grid.ts';
+import { blockedAt, CAMP, cellIdx, cellX, cellZ, HALF, MAP, N, NN } from './grid.ts';
 import { queueElites } from './night.ts';
 import { SR } from './sim-rng.ts';
-import { inSideBand } from './wide-paths.ts';
+import { computeSideCells, spawnable } from './wave-sides.ts';
 import { zEmpower } from './zombie-power.ts';
 import { MAXZ, Z, ZSTATE, zId, zSpawn } from './zombies.ts';
 
@@ -31,10 +31,6 @@ export function waveSize(k: number): number {
 export function waveHp(k: number): number {
   return 1 + W.hpPerWave * (k - 1);
 }
-
-/** A zombie may appear on cell c: free, on a wide passage to the camp, reached by the flow field. */
-const spawnable = (c: number): boolean =>
-  gBlock[c] === CELL.free && gWide[c] === 1 && fDist[c] < Number.POSITIVE_INFINITY;
 
 let discMask = new Uint8Array(0);
 
@@ -100,7 +96,10 @@ export function spawnDormant(diff: number): number {
     centers.push([x, z]);
   }
   let n = 0;
-  for (const [x, z] of centers) n += spawnGroup(r, x, z);
+  for (const [x, z] of centers) {
+    if (Z.n >= DORMANT.cap) break;
+    n += spawnGroup(r, x, z);
+  }
   return n;
 }
 
@@ -109,7 +108,7 @@ function spawnGroup(r: () => number, x: number, z: number): number {
   const d = hypot(x - CAMP.x, z - CAMP.z);
   const cnt = Math.round((S.base + r() * S.rand + d * S.perMetre) * Math.sqrt(G.diff));
   let n = 0;
-  for (let i = 0; i < cnt; i++) {
+  for (let i = 0; i < cnt && Z.n < DORMANT.cap; i++) {
     const a = r() * TAU;
     const rr = Math.sqrt(r()) * DORMANT.radius;
     const px = x + Math.cos(a) * rr;
@@ -127,22 +126,6 @@ function spawnGroup(r: () => number, x: number, z: number): number {
   return n;
 }
 
-/** Spawn cells per map side, fixed when a wave starts (a band along each edge, else anywhere far out). */
-function computeSideCells(): void {
-  const sideCells: number[][] = DIRS4.map(() => []);
-  const far: number[] = [];
-  const minCamp = 26;
-  for (let c = 0; c < NN; c++) {
-    if (!spawnable(c)) continue;
-    const cx = cellX(c);
-    const cz = cellZ(c);
-    if (hypot(cx - CAMP.x, cz - CAMP.z) < minCamp) continue;
-    for (let k = 0; k < 4; k++) if (inSideBand(k, c)) sideCells[k].push(c);
-    if (Math.max(Math.abs(cx), Math.abs(cz)) > HALF - W.edge.far) far.push(c);
-  }
-  G.sideCells = sideCells.map((cells) => (cells.length ? cells : [...far]));
-}
-
 /** Warns before the next wave and starts it on time. */
 export function waveClock(): void {
   if (G.wave >= G.rules.waves) return;
@@ -158,16 +141,16 @@ export function waveClock(): void {
   G.nextWave = G.time + G.rules.waveGap * (ruleOn('rush') ? TRIAL_RULES.rush.mul : 1);
 }
 
-/** Runners' share of wave k: from their wave on, growing; a runner trial brings them from the first, more. */
+/** Runners' share of wave k: from their wave on, plus themed wave accent and runner trial. */
 export function runnerShare(k: number): number {
   const early = ruleOn('runners');
   if (k < W.runners.from && !early) return 0;
-  return W.runners.base + W.runners.perWave * k + (early ? TRIAL_RULES.runners.add : 0);
+  return W.runners.base + W.runners.perWave * k + waveTheme(k).runnerAdd + (early ? TRIAL_RULES.runners.add : 0);
 }
 
-/** Fat zombies' share of wave k. */
+/** Fat zombies' share of wave k (with themed wave accent). */
 export function fatShare(k: number): number {
-  return k >= W.fats.from ? W.fats.base + W.fats.perWave * k : 0;
+  return k >= W.fats.from ? W.fats.base + W.fats.perWave * k + waveTheme(k).fatAdd : 0;
 }
 
 function startWave(k: number): void {

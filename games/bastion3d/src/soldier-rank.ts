@@ -1,6 +1,8 @@
-// Soldier ranks: kills promote a soldier, whose def is then a cached copy of its kind's with the rank bonuses. No DOM.
+// Soldier ranks and armor tech: kills promote a soldier and Barracks armor tech boosts HP / armor via a cached def.
 import { RANK_CRIT_MUL, RANKS, UDEF, type UnitDef } from './data/units.ts';
 import { E, EV } from './events.ts';
+import { G } from './game-state.ts';
+import { techArmorAdd, techHpMul } from './tech-bonuses.ts';
 import type { Soldier } from './units.ts';
 
 /** Rank of a soldier with `kills` kills: 0 none, else the number of RANKS thresholds reached. */
@@ -12,15 +14,17 @@ export function rankOf(kills: number): number {
 
 const cache = new Map<UnitDef, UnitDef[]>();
 
-/** `base` with the bonuses of ranks 1..rank (the same object each call; rank 0 is `base`). */
+/** `base` with rank and armor tech bonuses (cached by rank and tech level; rank 0 + tech 0 is `base`). */
 export function rankedDef(base: UnitDef, rank: number): UnitDef {
-  if (rank === 0) return base;
+  const tech = G.tech.armor;
+  if (rank === 0 && tech === 0) return base;
+  const idx = (rank << 2) | tech;
   let row = cache.get(base);
   if (!row) {
-    row = [base];
+    row = [];
     cache.set(base, row);
   }
-  let d = row[rank];
+  let d = row[idx];
   if (d) return d;
   let dmg = 0;
   let hp = 0;
@@ -30,9 +34,15 @@ export function rankedDef(base: UnitDef, rank: number): UnitDef {
     hp += RANKS[k].hp;
     crit += RANKS[k].crit;
   }
-  d = { ...base, dmg: base.dmg * (1 + dmg), hp: base.hp * (1 + hp), crit: (base.crit ?? 0) + crit };
-  d.critMul = base.critMul ?? RANK_CRIT_MUL;
-  row[rank] = d;
+  d = {
+    ...base,
+    dmg: base.dmg * (1 + dmg),
+    hp: Math.round(base.hp * (1 + hp) * techHpMul()),
+    armor: (base.armor ?? 0) + techArmorAdd(),
+    crit: (base.crit ?? 0) + crit,
+  };
+  if (rank > 0) d.critMul = base.critMul ?? RANK_CRIT_MUL;
+  row[idx] = d;
   return d;
 }
 

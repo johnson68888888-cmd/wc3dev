@@ -31,7 +31,7 @@ let sig = new Float64Array(64 * 10);
 /** The ground pools need rewriting: a flame came, went or moved. */
 let poolDirty = true;
 const lights = Array.from({ length: FLAMES.lights }, () => {
-  const L = new THREE.PointLight(FLAMES.color, 0, FLAMES.range, 2);
+  const L = new THREE.PointLight(FLAMES.color, 0, FLAMES.range, 1.5);
   scene.add(L);
   return L;
 });

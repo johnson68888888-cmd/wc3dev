@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { CODEX_PAGES } from './codex.ts';
 import { GEAR } from './data/affixes.ts';
-import { FORGESHIELD, MORNINGSTAR } from './data/artifact.ts';
+import { FLAMEBLADE, FORGESHIELD, MORNINGSTAR } from './data/artifact.ts';
 import { CODEX } from './data/codex.ts';
 import { CURSE, CURSE_KEYS, CURSED } from './data/curses.ts';
 import { LOOT_CEREMONY } from './data/event-fx.ts';
@@ -136,15 +136,19 @@ test('DESIGN.md growth gear rules match BLOODBLADE / GROWTH', () => {
   expect(md).toContain(`最多同时携带 ${GROWTH.carry} 件成长装备`);
 });
 
-test('DESIGN.md artifact rules match MORNINGSTAR and FORGESHIELD', () => {
+test('DESIGN.md artifact rules match MORNINGSTAR, FORGESHIELD and FLAMEBLADE', () => {
   const M = MORNINGSTAR;
   const F = FORGESHIELD;
+  const B = FLAMEBLADE;
   expect(F.heroLv).toBe(M.heroLv);
+  expect(B.heroLv).toBe(M.heroLv);
   expect(md).toContain(`由对应英雄 ${M.heroLv} 级后站在英雄祭坛旁合成`);
   expect(md).toContain(`花 ${M.essence} 传奇精华 + ${M.gold} 金合成一把${QUALITY[M.q].grade}${GEAR[M.base].name}`);
   expect(md).toContain(`携带时${artText('watcher')}`);
   expect(md).toContain(`花 ${F.essence} 传奇精华 + ${F.gold} 金合成一面${QUALITY[F.q].grade}${GEAR[F.base].name}`);
   expect(md).toContain(`携带时${artText('iron')}`);
+  expect(md).toContain(`花 ${B.essence} 传奇精华 + ${B.gold} 金合成一件${QUALITY[B.q].grade}${GEAR[B.base].name}`);
+  expect(md).toContain(`携带时${artText('blademaster')}`);
 });
 
 test('DESIGN.md quest gear matches QUEST / QUESTS', () => {

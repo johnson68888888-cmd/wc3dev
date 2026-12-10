@@ -4,15 +4,15 @@ import { BLD } from '../buildings.ts';
 import { ECO_TICK, WAVE_DEF } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
 import { GAME_SPEEDS } from '../data/settings.ts';
-import { upkeepFactor, upkeepGold } from '../data/upkeep.ts';
 import { G } from '../game-state.ts';
 import { IN_COUNT, RS, RUN } from '../run-stats.ts';
 import { Snd } from '../sound.ts';
-import { armySize, popUsed } from '../units.ts';
+import { popUsed } from '../units.ts';
 import { ZS } from '../zombies.ts';
 import { focusGame, setSpeed, toggleSound } from './actions.ts';
 import { resFlash } from './deny.ts';
 import { mmss } from './format.ts';
+import { fullscreenOn, toggleFullscreen } from './fullscreen.ts';
 import { openGameMenu } from './game-menu.tsx';
 import { hotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
@@ -35,19 +35,19 @@ function incomeTip(res: 'gold' | 'wood'): string[] {
   const sources = BLD.filter((b) => b.alive && b.done).map((b) => ({
     key: b.def.key,
     name: b.def.name,
-    gold: b.def.ig || 0,
-    wood: (b.def.iw || 0) + (b.def.key === 'saw' ? b.woodRate : 0),
+    gold: b.st.ig ?? b.def.ig ?? 0,
+    wood: (b.st.iw ?? b.def.iw ?? 0) + (b.def.key === 'saw' ? b.woodRate : 0),
   }));
-  const army = armySize();
   const at = res === 'gold' ? RS.goldBy : RS.woodBy;
   return [
-    ...incomeLines(breakdown(sources, ECO_TICK), res, incomeLog.last(), { size: army, factor: upkeepFactor(army) }),
+    ...incomeLines(breakdown(sources, ECO_TICK), res, incomeLog.last()),
     ...earnedLines(res, RUN.subarray(at, at + IN_COUNT)),
   ];
 }
 
 /** Label, value and alarm state of the wave plaque. */
 function waveChip(): { label: string; value: string; alarm: boolean } {
+  if (!G.founded) return { label: '自由选址', value: '建基地', alarm: false };
   const waves = G.rules.waves;
   if (G.wave < waves) {
     const left = G.nextWave - G.time;
@@ -102,7 +102,7 @@ function Resources(): JSX.Element {
         icon="gold"
         label="金币（每轮收入）"
         value={Math.floor(G.gold)}
-        inc={upkeepGold(G.incG, armySize())}
+        inc={G.incG}
         flash={resFlash.gold}
         lines={() => incomeTip('gold')}
       />
@@ -175,6 +175,16 @@ function Controls(): JSX.Element {
       </fieldset>
       <button type="button" class="tbtn bev" aria-pressed={pressed(Snd.on)} onClick={then(toggleSound)}>
         声音：{Snd.on ? '开' : '关'}
+      </button>
+      <button
+        type="button"
+        class="tbtn bev"
+        id="b-fullscreen"
+        aria-pressed={pressed(fullscreenOn.value)}
+        {...tipHandlers(tipOf(fullscreenOn.value ? '退出全屏' : '全屏显示', 'F11 / Alt+Enter'))}
+        onClick={then(() => void toggleFullscreen())}
+      >
+        {fullscreenOn.value ? '退出全屏' : '全屏'}
       </button>
       <MsgLogButton />
       <button

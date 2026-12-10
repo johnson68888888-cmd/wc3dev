@@ -1,8 +1,9 @@
 // Soldier GPU pose (TSL): breathing idle, biomechanical walk (hero: two-handed carry), aiming + recoil, blending.
 import type { CrowdAnim, PoseAngles } from '@wc3dev/figure';
-import { clamp, cos, float, fract, max, mix, sin, step } from 'three/tsl';
+import { clamp, cos, float, fract, max, mix, sin, smoothstep, step } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 import { ANIM } from './anim-mode.ts';
+import { FIRE_IDLE_POSE, FIRE_THROW_POSE, FIRE_THROW_TIMING, FIRE_WIND_POSE } from './data/firebearer-pose.ts';
 import {
   SOL_AIM_POSE,
   SOL_FALL,
@@ -216,14 +217,61 @@ export const POSE_KEYS: readonly PoseKey[] = [
   'sink',
 ];
 
-/** Evaluates and smoothly blends idle / walk / aim(+recoil) / death on the GPU from per-instance aBlend weights. */
+/** Constant PoseRec from a static WeaponPose table. */
+function staticRec(t: WeaponPose): PoseRec {
+  const { legSplay, ...rest } = t;
+  const r = {
+    legLz: float(legSplay),
+    legRz: float(-legSplay),
+    wpnRecoil: Z,
+    hipX: Z,
+    fall: Z,
+    sink: Z,
+  } as unknown as PoseRec;
+  for (const [k, v] of Object.entries(rest)) r[k as keyof typeof rest] = float(v);
+  return r;
+}
+
+/** Linear blend of two PoseRec records by factor k. */
+function lerpRec(a: PoseRec, b: PoseRec, k: F): PoseRec {
+  const r = {} as PoseRec;
+  for (const key of POSE_KEYS) r[key] = mix(a[key], b[key], k);
+  return r;
+}
+
+/** Firebearer overhand throw phase (0..3) from the shot clock: wind-up 0->1, whip throw 1->2, recovery 2->3. */
+export function fireThrowPhase(st: number, cd: number): number {
+  const M = FIRE_THROW_TIMING;
+  if (st < M.throwT) return 1 + st / M.throwT;
+  if (cd < M.windT) return 1 - cd / M.windT;
+  if (st < M.throwT + M.recoverT) return 2 + (st - M.throwT) / M.recoverT;
+  return 0;
+}
+
+/** Firebearer idle (cradling glowing fire-pot) and overhand throw cycle driven by phase s in aBlend.z. */
+function firebearerAttack(s: F): PoseRec {
+  const rest = staticRec(FIRE_IDLE_POSE);
+  const wind = lerpRec(rest, staticRec(FIRE_WIND_POSE), smoothstep(0, 1, s));
+  const hit = lerpRec(wind, staticRec(FIRE_THROW_POSE), smoothstep(1, 2, s));
+  return lerpRec(hit, rest, smoothstep(2, 3, s));
+}
+
+/** Evaluates and smoothly blends idle / walk / aim(+recoil or throw) / death on the GPU from per-instance aBlend. */
 export function soldierPose(A: PoseAngles, anim: CrowdAnim): void {
   const rifle = step(0.5, anim.b3).mul(step(anim.b3, 1.5));
-  const hero = step(1.5, anim.b3);
-  const I = soldierIdle(anim.vr, rifle);
+  const hero = step(1.5, anim.b3).mul(step(anim.b3, 2.5));
+  const fire = step(2.5, anim.b3);
+  const I = lerpRec(soldierIdle(anim.vr, rifle), staticRec(FIRE_IDLE_POSE), fire);
   const W = soldierWalk(anim.ph);
+  const bob = sin(anim.ph).mul(0.06);
   for (const k of CARRY) W[k] = mix(W[k], I[k], hero);
-  blendLive(A, anim, I, W, soldierAim(rifle, hero, anim.b2));
+  W.armR = mix(W.armR, float(FIRE_IDLE_POSE.armR).add(bob), fire);
+  W.elbowR = mix(W.elbowR, float(FIRE_IDLE_POSE.elbowR).sub(bob), fire);
+  W.wpnX = mix(W.wpnX, float(FIRE_IDLE_POSE.wpnX), fire);
+  W.armL = W.armL.add(bob.mul(hero));
+  W.armR = W.armR.sub(bob.mul(hero));
+  const K = lerpRec(soldierAim(rifle, hero, anim.b2), firebearerAttack(anim.b2), fire);
+  blendLive(A, anim, I, W, K);
 }
 
 /** Blends idle I / walk W / attack K by the aBlend weights, the death fall over them, then the hit flinch. */

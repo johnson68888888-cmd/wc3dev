@@ -7,6 +7,7 @@ import { bBurning } from './building-fire.ts';
 import { BLD } from './buildings.ts';
 import { VISION } from './data/game.ts';
 import { MINIMAP_FIRE as FIRE_MM } from './data/minimap-fire.ts';
+import { RUNE_DEF } from './data/runes.ts';
 import { MINIMAP as MM } from './data/view.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
@@ -203,6 +204,12 @@ function drawCamps(ctx: Ctx, px: (w: number) => number): void {
   const loot = new Path2D();
   for (const l of G.loot.drops) dot(loot, px(l.x), px(l.z), MM.lootSize);
   fillPath(ctx, MM.loot, loot);
+  if (!G.runes.length) return;
+  for (const rn of G.runes) {
+    const p = new Path2D();
+    dot(p, px(rn.x), px(rn.z), MM.lootSize + 1);
+    fillPath(ctx, RUNE_DEF[rn.kind].mini, p);
+  }
 }
 
 /**

@@ -46,6 +46,7 @@ export const BINDING_DEFAULTS = {
     'key:BracketRight',
     'key:Backslash',
     'key:Semicolon',
+    'key:Quote',
   ],
   /** The nth key recalls control group n (Shift: the selection joins it; twice quickly: the camera jumps there). */
   group: digits(''),

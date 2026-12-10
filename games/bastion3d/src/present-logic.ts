@@ -2,6 +2,7 @@
 import { EVENT_FX, EVENT_PICK, PRESENT } from './data/event-fx.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
 import { Q } from './data/quality.ts';
+import { waveTheme } from './data/wave-themes.ts';
 import { ZTYPE } from './data/zombies.ts';
 
 /** Message tone (hud/state.ts `msg` class). */
@@ -24,14 +25,14 @@ const isFinal = (k: number, waves = WAVES): boolean => k >= waves;
 export function waveStartMsg(k: number, total: number, sides: number, waves = WAVES): string {
   return isFinal(k, waves)
     ? `最终尸潮！四面八方 ${total} 只僵尸，尸王亲临！`
-    : `第 ${k} 波尸潮从${sideNames(sides)}面来袭（${total} 只）`;
+    : `第 ${k} 波「${waveTheme(k).title}」从${sideNames(sides)}面来袭（${total} 只）`;
 }
 
 /** Banner title and subtitle of wave `k`. */
 export function waveBanner(k: number, sides: number, waves = WAVES): { title: string; sub: string } {
   return isFinal(k, waves)
-    ? { title: '最终尸潮', sub: '四面八方，尸王亲临' }
-    : { title: `第 ${k} 波尸潮`, sub: `从${sideNames(sides)}面来袭` };
+    ? { title: '最终尸潮 · 尸王降临', sub: '四面八方，尸王亲临' }
+    : { title: `第 ${k} 波 · ${waveTheme(k).title}`, sub: `从${sideNames(sides)}面来袭` };
 }
 
 /** Warning `WAVE_DEF.warnBefore` s ahead of wave `k`. */

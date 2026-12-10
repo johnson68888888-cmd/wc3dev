@@ -26,10 +26,14 @@ import './style/alert-edge.css';
 import './style/settings.css';
 import './style/settings-info.css';
 import './style/banner.css';
+import './style/boon.css';
 import './style/hint.css';
+import './style/map-loading.css';
+import './style/map-loading-brief.css';
 import { debugViewOn } from './debug-path-logic.ts';
 import { setEngineLoader } from './engine-bridge.ts';
 import { ALLOW_WEBGL, SHOWCASE, TEST } from './env.ts';
+import { initFullscreen } from './hud/fullscreen.ts';
 import { mountLauncherHud } from './hud/launcher-shell.tsx';
 import { menuOpen } from './hud/state.ts';
 import { loadLegacy } from './legacy.ts';
@@ -68,6 +72,7 @@ setEngineLoader(() =>
 
 const loading = document.getElementById('loading') as HTMLElement;
 const hud = document.getElementById('hud') as HTMLElement;
+initFullscreen();
 
 if (!ALLOW_WEBGL && !(await hasWebGPU())) {
   window.__noWebGPU = true;

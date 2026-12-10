@@ -7,10 +7,40 @@ export interface LevelDef extends Cost, WeaponStats {
   hp: number;
   /** model key of this level */
   model: string;
+  /** sawmill level stats (reach m, max claimed trees, trees per +1 wood, max wood/tick) */
+  sawReach?: number;
+  sawTrees?: number;
+  treesPerWood?: number;
+  sawWood?: number;
+  /** economy / population upgrade overrides */
+  ig?: number;
+  iw?: number;
+  pop?: number;
 }
 
 /** Levels 2.. of each upgradable building; the cost is what that step costs. */
 export const UPG: Partial<Record<BuildingKey, readonly LevelDef[]>> = {
+  saw: [
+    { gold: 80, wood: 40, hp: 550, sawReach: 13, sawTrees: 48, treesPerWood: 3, sawWood: 16, model: 'saw2' },
+    { gold: 150, wood: 80, hp: 750, sawReach: 17, sawTrees: 72, treesPerWood: 2.5, sawWood: 28, model: 'saw3' },
+  ],
+  dock: [
+    { gold: 110, wood: 70, hp: 850, ig: 26, iw: 8, pop: 8, model: 'dock2' },
+    {
+      gold: 200,
+      wood: 100,
+      hp: 1300,
+      ig: 42,
+      iw: 14,
+      pop: 12,
+      range: 19,
+      dmg: 38,
+      rate: 1.9,
+      splash: 2.8,
+      atkType: 'siege',
+      model: 'dock3',
+    },
+  ],
   tower: [
     { gold: 70, wood: 40, hp: 650, range: 17, dmg: 20, rate: 0.62, model: 'tower2' },
     { gold: 120, wood: 60, requires: ['barracks'], hp: 850, range: 19, dmg: 26, rate: 0.5, multi: 2, model: 'tower3' },

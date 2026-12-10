@@ -22,6 +22,13 @@ export const ITEM_ICON = {
   },
   cloak: { d: `${CLOAK} M8 7 Q13 10 18 7 M13 10 V22`, f: CLOAK },
   potion: { d: 'M10 3 H16 M11 3 V9 L6 17 Q5 22 10 22 H16 Q21 22 20 17 L15 9 V3 M8 15 H18', f: POTION, c: 'blood' },
+  frostOrb: { d: `${o(13, 13, 8)} M13 5 V21 M5 13 H21 M8 8 L18 18 M18 8 L8 18`, f: o(13, 13, 4), c: 'q2' },
+  vampMask: {
+    d: 'M5 8 Q13 3 21 8 V16 Q13 23 5 16 Z M9 11 H11 M15 11 H17 M9 17 L11 19 L13 17 L15 19 L17 17',
+    c: 'blood',
+  },
+  scrollHaste: { d: 'M6 5 H20 V21 H6 Z M4 7 H6 M20 19 H22 M9 15 L13 9 L15 13 L18 10', c: 'gold' },
+  scrollTp: { d: `M6 5 H20 V21 H6 Z ${o(13, 13, 4)}`, f: o(13, 13, 2), c: 'xp' },
 } as const satisfies Record<ItemKey, Glyph>;
 
 const MAIL = 'M7 4 L10 3 Q13 6 16 3 L19 4 L23 10 L20 12 L19 9 V23 H7 V9 L6 12 L3 10 Z';

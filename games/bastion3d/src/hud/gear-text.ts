@@ -2,12 +2,12 @@
 
 import { purifyGold } from '../curses.ts';
 import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR } from '../data/affixes.ts';
-import { FORGESHIELD, MORNINGSTAR } from '../data/artifact.ts';
+import { FLAMEBLADE, FORGESHIELD, MORNINGSTAR } from '../data/artifact.ts';
 import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
 import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import type { HeroKind } from '../data/hero.ts';
-import type { ItemDef } from '../data/items.ts';
+import { type ItemDef, isConsumable } from '../data/items.ts';
 import { TREE, type TreeKey } from '../data/legacy.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
 import { QUALITY } from '../data/quality.ts';
@@ -77,6 +77,10 @@ export function artText(kind: HeroKind = G.hero.kind): string {
   if (kind === 'iron') {
     const F = FORGESHIELD;
     return `震地范围 +${F.stompR} 米并点燃僵尸 ${F.burn} 秒；不屈持续 +${F.unbowedDur} 秒，施放时为 ${SKILL.unbowed.r} 米内己方建筑恢复 ${F.mend} 生命`;
+  }
+  if (kind === 'blademaster') {
+    const B = FLAMEBLADE;
+    return `剑刃风暴持续 +${B.stormDur} 秒、范围 +${B.stormR} 米；疾风步破隐触发 ${B.novaR} 米烈焰新星并点燃僵尸 ${B.burn} 秒`;
   }
   const M = MORNINGSTAR;
   const chain = `击中线上第一只僵尸后再跳 ${M.jumps} 次（${M.r} 米内），每次造成穿刺箭伤害`;
@@ -224,7 +228,7 @@ export function shopTip(it: ItemDef, price: string, hint: string): ItemTip {
     title: it.name,
     look: 'q0',
     icon: carriedIcon(it.key),
-    sub: it.heal ? '消耗品' : '商店物品',
+    sub: isConsumable(it) ? '消耗品' : '商店物品',
     lines,
     vs: null,
   };

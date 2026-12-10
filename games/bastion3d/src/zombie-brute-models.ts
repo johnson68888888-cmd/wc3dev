@@ -61,21 +61,21 @@ function apron(F: Figure): void {
   F.fine(() => F.T(ring(0, 1.36, 0.06, 0.47, 0.44, 18), 0.022, 0, FIG_COL.leather, 0, { tub: 18, rad: 5, lump: 0 }));
 }
 
-/** A heavy cleaver held in the +x hand (left forearm part, so it follows the elbow), blade down and forward. */
+/** Heavy cleaver on the +x hand (left forearm part), with a bright steel blade edge visible at every LOD. */
 function cleaver(F: Figure): void {
   F.T(
     [
       [0.57, 0.62, 0.1],
-      [0.57, 0.46, 0.18],
+      [0.57, 0.44, 0.2],
     ],
-    0.03,
+    0.032,
     PART.forearmL,
     FIG_COL.leather,
     0,
-    { tub: 3, rad: 6, lump: 0 },
+    { tub: 2, rad: 5, lump: 0 },
   );
-  F.box(0.04, 0.42, 0.24, [0.57, 0.26, 0.26], PART.forearmL, K.iron, [0.35, 0, 0]);
-  F.fine(() => F.box(0.046, 0.4, 0.03, [0.57, 0.27, 0.37], PART.forearmL, K.bone, [0.35, 0, 0]));
+  F.box(0.044, 0.52, 0.28, [0.57, 0.22, 0.28], PART.forearmL, K.iron, [0.35, 0, 0], 3);
+  F.box(0.05, 0.5, 0.048, [0.57, 0.23, 0.42], PART.forearmL, K.bone, [0.35, 0, 0], 3);
 }
 
 /** Camp brute: the fatty with an iron collar and chains, a butcher's apron, a crown of bone spurs and a cleaver. */
@@ -100,9 +100,10 @@ function backSpikes(F: Figure): void {
   }
 }
 
-/** Torn-open belly: dark cavity with exposed ribs. */
+/** Torn-open belly: dark cavity with a vivid toxic-green inner core visible at all LODs and exposed ribs. */
 function openBelly(F: Figure): void {
-  F.B([0.24, 0.2, 0.08], [0, 1.18, 0.47], 0, K.sinew, 1, 0.25, [12, 9]);
+  F.B([0.25, 0.21, 0.085], [0, 1.18, 0.47], 0, K.sinew, 1, 0.25, [10, 8]);
+  F.B([0.16, 0.13, 0.07], [0, 1.18, 0.51], 0, [0.44, 0.78, 0.14], 1, 0.12, [8, 6]);
   F.fine(() => {
     for (let i = 0; i < 4; i++)
       for (const sx of [-1, 1])

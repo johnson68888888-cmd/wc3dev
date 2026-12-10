@@ -114,95 +114,78 @@ export const SKILL = {
     r: 14,
     auto: { r: 14, n: 10, hurt: 0.3 },
   },
+  /** stealth + speed boost; next melee blow breaks stealth for a guaranteed super-crit and shockwave slash */
+  windwalk: {
+    name: '疾风步',
+    atkType: 'normal',
+    use: 'self',
+    learnAt: [1, 3, 5],
+    cd: [12, 10, 8],
+    dur: 6,
+    spd: 1.65,
+    mul: [2.8, 3.4, 4.0],
+    r: 4.5,
+    splash: 0.7,
+    auto: { r: 10, n: 1 },
+  },
+  /** blink-slash up to `range` m toward target point, damaging zombies along the line and refunding cd per kill */
+  dash: {
+    name: '烈刃突袭',
+    atkType: 'normal',
+    use: 'point',
+    learnAt: [1, 3, 5],
+    cd: [9, 8, 7],
+    range: 14,
+    width: 2.4,
+    dmg: [130, 200, 280],
+    refund: 1.2,
+    auto: { r: 13, n: 3 },
+  },
+  /** passive: adds `chance` to hero crit odds and `mul` to hero crit multiplier */
+  critstrike: {
+    name: '致命一击',
+    use: 'passive',
+    learnAt: [1, 3, 5],
+    chance: [0.12, 0.2, 0.28],
+    mul: [0.5, 1.0, 1.5],
+  },
+  /** passive aura: shortens attack interval within r m and gives the hero melee lifesteal */
+  bloodlust: {
+    name: '狂热战意',
+    use: 'passive',
+    learnAt: [1, 3, 5],
+    r: 12,
+    rate: [0.88, 0.8, 0.72],
+    steal: [0.06, 0.1, 0.14],
+  },
+  /** ultimate: invulnerable whirlwind that shreds every zombie within r m every tick s and moves faster */
+  bladestorm: {
+    name: '剑刃风暴',
+    atkType: 'chaos',
+    use: 'self',
+    ult: true,
+    learnAt: [6, 10],
+    cd: [55, 42],
+    dur: [5, 6],
+    r: 5.5,
+    tick: 0.25,
+    dmg: [75, 115],
+    spd: 1.35,
+    auto: { r: 6, n: 6, hurt: 0.35 },
+  },
 } as const satisfies Record<string, SkillDef & Record<string, unknown>>;
 export type SkillKey = keyof typeof SKILL;
 /** Skill order: card, panel, event payloads (the index). */
 export const SKILL_KEYS = Object.keys(SKILL) as SkillKey[];
 /** Skills with a damage number a talent can amplify. */
-export type DmgSkill = 'pierce' | 'flare' | 'dawn' | 'stomp' | 'cleave';
+export type DmgSkill = 'pierce' | 'flare' | 'dawn' | 'stomp' | 'cleave' | 'dash' | 'bladestorm';
 
-/** One talent: stat bonuses like an item's (rate multiplies seconds per shot), plus skill changes. */
-export interface TalentDef {
-  name: string;
-  hp?: number;
-  dmg?: number;
-  range?: number;
-  rate?: number;
-  armor?: number;
-  /** multiplies a skill's damage */
-  amp?: Partial<Record<DmgSkill, number>>;
-  /** adds m to the radius of the hero's aura (aura, mend) */
-  auraR?: number;
-  /** multiplies every skill cooldown */
-  cdMul?: number;
-  /** adds to the hero's crit odds, like an item */
-  crit?: number;
-}
-
-/** A talent tier: reaching level `at` lets the player pick one of two, for good. */
-export interface TalentTier {
-  at: number;
-  picks: readonly [TalentDef, TalentDef];
-}
-/** The watcher's talent tiers (data/hero.ts HEROES). */
-export const TALENTS = [
-  {
-    at: 3,
-    picks: [
-      { name: '坚韧', hp: 150 },
-      { name: '远射', range: 3 },
-    ],
-  },
-  {
-    at: 5,
-    picks: [
-      { name: '贯穿', amp: { pierce: 1.5 } },
-      { name: '余烬', amp: { flare: 1.5 } },
-    ],
-  },
-  {
-    at: 7,
-    picks: [
-      { name: '广域', auraR: 6 },
-      { name: '速射', rate: 0.8 },
-    ],
-  },
-  {
-    at: 9,
-    picks: [
-      { name: '沉着', cdMul: 0.75 },
-      { name: '致命', crit: 0.1 },
-    ],
-  },
-] as const satisfies readonly TalentTier[];
-/** The iron guard's talent tiers (data/hero.ts HEROES). */
-export const IRON_TALENTS = [
-  {
-    at: 3,
-    picks: [
-      { name: '铁壁', hp: 250 },
-      { name: '重铠', armor: 3 },
-    ],
-  },
-  {
-    at: 5,
-    picks: [
-      { name: '余震', amp: { stomp: 1.5 } },
-      { name: '裂甲', amp: { cleave: 1.5 } },
-    ],
-  },
-  {
-    at: 7,
-    picks: [
-      { name: '匠心', auraR: 6 },
-      { name: '迅击', rate: 0.8 },
-    ],
-  },
-  {
-    at: 9,
-    picks: [
-      { name: '坚守', cdMul: 0.75 },
-      { name: '重锤', dmg: 20 },
-    ],
-  },
-] as const satisfies readonly TalentTier[];
+export {
+  BLADE_TALENTS,
+  IRON_TALENTS,
+  PERK_VAL,
+  TALENTS,
+  type TalentDef,
+  type TalentPerk,
+  type TalentTier,
+} from './talents.ts';

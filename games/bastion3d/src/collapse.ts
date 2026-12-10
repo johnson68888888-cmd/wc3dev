@@ -1,11 +1,11 @@
-// Building collapse: a destroyed building (not walls, not the command centre) hurts what stands beside its heap.
+// Building collapse: a destroyed building (not walls, not the command centre) crushes zombies beside its heap.
 import type { Building } from './buildings.ts';
 import { COLLAPSE } from './data/collapse.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { nearestFree } from './flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBld, gBlock } from './grid.ts';
 import { SR } from './sim-rng.ts';
-import { SOL, uDamage } from './units.ts';
+import { SOL } from './units.ts';
 import { Z, zDamageArea, zSpawn } from './zombies.ts';
 
 /** Crush damage and radius of b's collapse; 0 for walls and the command centre. */
@@ -18,21 +18,10 @@ export function collapseRadius(b: Building): number {
   return b.def.w / 2 + COLLAPSE.perCell;
 }
 
-/** Hits every zombie and soldier within the collapse radius of b by its crush damage. */
+/** Hits every zombie within the collapse radius of b by its crush damage (soldiers are spared). */
 export function collapseAt(b: Building): void {
   const dmg = collapseDamage(b);
-  if (dmg > 0) {
-    const r = collapseRadius(b);
-    zDamageArea(b.x, b.z, r, dmg, COLLAPSE.atk);
-    const r2 = r * r;
-    for (let k = 0; k < SOL.length; k++) {
-      const s = SOL[k];
-      if (!s.alive) continue;
-      const dx = s.x - b.x;
-      const dz = s.z - b.z;
-      if (dx * dx + dz * dz <= r2) uDamage(s, dmg, COLLAPSE.atk);
-    }
-  }
+  if (dmg > 0) zDamageArea(b.x, b.z, collapseRadius(b), dmg, COLLAPSE.atk);
   evictRubble(b);
 }
 

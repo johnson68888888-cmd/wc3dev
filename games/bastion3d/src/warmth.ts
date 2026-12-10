@@ -1,5 +1,4 @@
-// Cold nights: on a snow biome map or in snow weather, soldiers slow down at night unless a fire is near (derived from
-// the buildings and the fire grid, so nothing is saved).
+// Cold nights: on a snow biome map or in snow weather, unburnt zombies slow down at night (derived, nothing saved).
 import { BLD } from './buildings.ts';
 import { COLD } from './data/weather-sim.ts';
 import { bLit } from './detect.ts';
@@ -14,9 +13,6 @@ const snowMap = (): boolean => G.map.biome === 'snow' || G.map.weather === 'snow
 
 /** Whether the map is cold now: night on a snow biome or in snow weather. */
 export const isCold = (): boolean => G.night && snowMap();
-
-/** Whether a soldier is cold now: the cold night, or a soaked soldier (G.wet >= COLD.wetAt) on snow by day. */
-export const soldierCold = (): boolean => isCold() || (snowMap() && G.wet >= COLD.wetAt);
 
 const nearLit = (x: number, z: number): boolean => {
   for (const b of BLD) {
@@ -41,11 +37,6 @@ const nearFire = (x: number, z: number): boolean => {
 /** Whether (x, z) is within COLD.warmR of a lit building (a brazier, the command centre, a burning one) or a burning
  *  cell. */
 export const isWarm = (x: number, z: number): boolean => nearLit(x, z) || nearFire(x, z);
-
-/** Walking speed factor of a soldier at (x, z): COLD.spd - COLD.wet * G.wet (at least COLD.min) when it is cold for
- *  soldiers and no fire is near, else 1. */
-export const coldSpeed = (x: number, z: number): number =>
-  soldierCold() && !isWarm(x, z) ? Math.max(COLD.min, COLD.spd - COLD.wet * G.wet) : 1;
 
 /** Walking speed factor of zombie row i: COLD.zSpd when it is cold and the zombie is not burning, else 1. (The boss
  *  walks in boss.ts and never asks.) */

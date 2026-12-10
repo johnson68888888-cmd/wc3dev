@@ -21,8 +21,8 @@ export let vVisible = new Uint8Array(0);
 /** Bumped whenever vExplored / vVisible change (refresh, reset, load); views redraw on a new value. */
 export let visionVer = 0;
 const { cell: CELL_M, step: STEP, fireLight: FIRE_LIGHT } = VISION;
-/** Fog of war is on for the map on the grid (off: everything counts as in sight). */
-export const fogOn = (): boolean => MAP.fog !== 'off';
+/** Fog of war is on for the map on the grid (off during pre-founding base selection or when MAP.fog === 'off'). */
+export const fogOn = (): boolean => MAP.fog !== 'off' && G.founded;
 let grew = false;
 
 const see = (c: number): void => {

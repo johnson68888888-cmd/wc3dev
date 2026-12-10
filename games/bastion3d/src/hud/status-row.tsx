@@ -1,16 +1,11 @@
 // Status effect icons (data/status.ts) of the selected zombie, soldier or hero: a sweep shades the time gone, the tip
 // names the effect and the seconds left.
 import type { JSX } from 'preact';
-import { tiredNow } from '../combat-stats.ts';
-import { FATIGUE } from '../data/fatigue.ts';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
 import { G } from '../game-state.ts';
 import { auraRate } from '../hero-skills.ts';
-import { shaken } from '../morale.ts';
-import { woundedSpeed } from '../slope-speed.ts';
 import { zStatusLeft, zStatusShare } from '../status.ts';
 import { guarded, type Soldier } from '../units.ts';
-import { coldSpeed } from '../warmth.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
@@ -37,15 +32,16 @@ export function zombieStatus(i: number): Shown[] {
   return shown;
 }
 
-/** Lasting statuses derived from where and how soldier s stands. */
+/** Lasting and army-wide statuses derived from where and how soldier s stands. */
 function derivedStatus(s: Soldier, out: Shown[]): void {
+  const b = G.buffs;
+  if (b.haste > 0)
+    out.push({ k: 'haste', left: b.haste, share: b.hasteFull > 0 ? Math.min(1, b.haste / b.hasteFull) : 1 });
+  if (b.dmg2x > 0)
+    out.push({ k: 'dmg2x', left: b.dmg2x, share: b.dmg2xFull > 0 ? Math.min(1, b.dmg2x / b.dmg2xFull) : 1 });
   const lasting: [StatusKey, boolean][] = [
     ['aura', auraRate(s) < 1],
     ['guard', guarded(s)],
-    ['shaken', shaken(s)],
-    ['cold', coldSpeed(s.x, s.z) < 1],
-    ['tired', tiredNow(s) > FATIGUE.show],
-    ['wounded', woundedSpeed(s) < 1],
   ];
   for (const [k, on] of lasting) if (on) out.push({ k, left: -1, share: 1 });
 }

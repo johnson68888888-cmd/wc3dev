@@ -41,6 +41,6 @@ test('every order kind has its own name', () => {
 
 test('item tips come from the item table', () => {
   expect(itemTip(IDEF.sword)).toBe(`攻击 +${IDEF.sword.dmg}（携带即生效）`);
-  expect(itemTip(IDEF.gloves)).toContain('攻速 +25%');
+  expect(itemTip(IDEF.gloves)).toContain(`攻速 +${Math.round((1 / (IDEF.gloves.rate ?? 1) - 1) * 100)}%`);
   expect(itemTip(IDEF.potion)).toContain(`恢复 ${IDEF.potion.heal} 生命`);
 });

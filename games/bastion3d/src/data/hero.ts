@@ -1,17 +1,17 @@
 // Hero rules: one at a time, levels from kills nearby, the inventory, shopping at the altar; the hero kinds the altar
 // summons. Balance changes go here.
 import type { GearKey } from './affixes.ts';
-import { FORGESHIELD, MORNINGSTAR } from './artifact.ts';
+import { FLAMEBLADE, FORGESHIELD, MORNINGSTAR } from './artifact.ts';
 import type { SkillKey, TalentTier } from './skills.ts';
-import { IRON_TALENTS, TALENTS } from './skills.ts';
+import { BLADE_TALENTS, IRON_TALENTS, TALENTS } from './skills.ts';
 import type { UnitKey } from './units.ts';
 
 export const HERO = {
   maxLevel: 10,
   /** total xp needed for level n + 2 (index n): level 2 at xpTo[0] */
-  xpTo: [80, 200, 360, 560, 800, 1080, 1400, 1760, 2160],
+  xpTo: [65, 165, 310, 500, 740, 1020, 1340, 1700, 2100],
   /** each level past the first adds these to the hero's base stats */
-  perLevel: { hp: 45, dmg: 3 },
+  perLevel: { hp: 85, dmg: 8 },
   /** a zombie killed within xpRange m of the hero (by anyone) gives xpPerHp × its full hp */
   xpRange: 18,
   xpPerHp: 0.2,
@@ -68,6 +68,14 @@ export const HEROES = {
     aura: 'mend',
     talents: IRON_TALENTS,
     artifact: FORGESHIELD,
+  },
+  blademaster: {
+    unit: 'blademaster',
+    skills: ['windwalk', 'dash', 'critstrike', 'bloodlust', 'bladestorm'],
+    ult: 'bladestorm',
+    aura: 'bloodlust',
+    talents: BLADE_TALENTS,
+    artifact: FLAMEBLADE,
   },
 } as const satisfies Record<string, HeroKindDef>;
 export type HeroKind = keyof typeof HEROES;

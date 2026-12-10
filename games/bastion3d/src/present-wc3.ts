@@ -1,0 +1,83 @@
+// Presentation handlers for WC3 overhaul events: boons, runes, tech, boss phases/spawn/death and kill streaks.
+import { BOON_KEYS, BOONS } from './data/boons.ts';
+import { EVENT_FX } from './data/event-fx.ts';
+import { TECH_DEF, TECH_KEYS } from './data/research.ts';
+import { RUNE_DEF, RUNE_KEYS } from './data/runes.ts';
+import { STREAK_TIERS } from './data/streak.ts';
+import { E } from './events.ts';
+import { type OnEvent, play } from './fx-play.ts';
+import { hitstopTrigger } from './hitstop.ts';
+import { bossShown, msg } from './hud/state.ts';
+import { showBanner } from './hud/wave-banner.tsx';
+import { Snd } from './sound.ts';
+
+export const WC3_ON: readonly [number, OnEvent][] = [
+  [
+    E.bossSpawn,
+    () => {
+      bossShown.value = true;
+      msg('尸王出现了！', 'warn');
+    },
+  ],
+  [
+    E.bossDie,
+    () => {
+      bossShown.value = false;
+      hitstopTrigger(0.09);
+      Snd.roar();
+      msg('尸王倒下了！清剿剩余的尸潮！', 'good');
+    },
+  ],
+  [
+    E.bossPhase,
+    (x, _y, z, phase) => {
+      hitstopTrigger(0.06);
+      play(EVENT_FX.bossRoar, x, 0, z);
+      play(EVENT_FX.dawnCast, x, 0, z, 8);
+      const sub = phase === 2 ? '召唤暗夜精锐 · 解锁裂地冲锋' : '移速攻速飙升 · 释放死亡新星';
+      showBanner(`尸王 · 第 ${phase} 阶段`, sub, true);
+      msg(`尸王进入第 ${phase} 阶段：${sub}！`, 'bad');
+    },
+  ],
+  [
+    E.bossNova,
+    (x, _y, z, r) => {
+      play(EVENT_FX.bossImpact, x, 0, z, r / 9);
+      msg('尸王释放了死亡新星！', 'warn');
+    },
+  ],
+  [
+    E.streakTier,
+    (x, _y, z, kills, tier) => {
+      const t = STREAK_TIERS[tier];
+      if (!t) return;
+      play(EVENT_FX.promoted, x, 0, z);
+      msg(`${t.name}（${kills} 连杀）！全军伤害 +${Math.round(t.dmgMul * 100)}%`, 'good');
+    },
+  ],
+  [E.boonOffer, () => msg('黎明战局敕令已抵达！请在屏幕上方三选一', 'good')],
+  [
+    E.boonPick,
+    (x, _y, z, stacks, id) => {
+      const k = BOON_KEYS[id];
+      play(EVENT_FX.heroLearn, x, 0, z);
+      if (k) msg(`战局敕令生效：${BOONS[k].name}${stacks > 1 ? ` ×${stacks}` : ''}`, 'good');
+    },
+  ],
+  [
+    E.runePick,
+    (x, _y, z, _v, id) => {
+      const k = RUNE_KEYS[id];
+      play(EVENT_FX.heroLevel, x, 0, z);
+      if (k) msg(`拾取神符：${RUNE_DEF[k].name} — ${RUNE_DEF[k].desc}`, 'good');
+    },
+  ],
+  [
+    E.techUp,
+    (x, _y, z, lv, id) => {
+      const k = TECH_KEYS[id];
+      play(EVENT_FX.upgraded, x, 2, z);
+      if (k) msg(`科技升级：${TECH_DEF[k].name} 达到 ${lv} 级`, 'good');
+    },
+  ],
+];

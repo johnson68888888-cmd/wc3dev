@@ -11,3 +11,6 @@ docs/CODEMAP.md
 # cards skill: runtime state and per-machine config stay local
 /cards/
 .claude/cards/local.json*
+games/bastion3d/src-tauri/target/
+games/bastion3d/src-tauri/web/
+games/bastion3d/src-tauri/gen/

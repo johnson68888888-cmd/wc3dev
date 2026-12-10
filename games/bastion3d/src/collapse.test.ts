@@ -31,7 +31,7 @@ function zombieHurt(i: number): number {
   return Z.mhp[i] - Z.hp[i];
 }
 
-test('a destroyed house crushes the zombie and soldier beside it, not the far ones', () => {
+test('a destroyed house crushes the zombie beside it, sparing far zombies and friendly soldiers', () => {
   const { b, near, far, sNear, sFar } = scene();
   const dmg = collapseDamage(b);
   const hp = sNear.hp;
@@ -39,7 +39,7 @@ test('a destroyed house crushes the zombie and soldier beside it, not the far on
   expect(dmg).toBeGreaterThanOrEqual(COLLAPSE.min);
   expect(zombieHurt(near)).toBeGreaterThan(0);
   expect(zombieHurt(far)).toBe(0);
-  expect(sNear.hp).toBeLessThan(hp);
+  expect(sNear.hp).toBe(hp);
   expect(sFar.hp).toBe(sFar.def.hp);
 });
 

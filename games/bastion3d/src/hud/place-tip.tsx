@@ -12,6 +12,11 @@ import { moveTip } from './tooltip.tsx';
 type PlaceTipProps = { def: BuildingDef; n: number; trees: number; wood: number; reason: string };
 
 function hint(def: BuildingDef): string {
+  if (def.key === 'cc') {
+    return input.pointer.touch
+      ? '拖动选择平地或高地，点「建造」确立基地（自动清理周边树木）'
+      : '左键在此建立基地（平地/高地均可，自动清理周边树木）· 蓝圈为初始领地';
+  }
   if (input.pointer.touch) return `单指拖动成${def.wall ? '线' : '排'}，点「建造」确认`;
   return '左键放置，拖动成排建造，右键取消';
 }

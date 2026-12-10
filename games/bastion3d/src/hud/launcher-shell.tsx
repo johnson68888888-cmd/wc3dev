@@ -2,6 +2,7 @@
 import { interceptKeys } from '@wc3dev/input';
 import { type JSX, render } from 'preact';
 import { useEffect } from 'preact/hooks';
+import { MapLoadingScreen } from './map-loading.tsx';
 import { Menu } from './screens.tsx';
 import { applyPalette, applyUiScale, SettingsPane } from './settings.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
@@ -56,6 +57,7 @@ function LauncherShell(): JSX.Element {
       <Tooltip />
       <Menu />
       <LauncherSettings />
+      <MapLoadingScreen />
     </>
   );
 }
