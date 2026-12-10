@@ -20,11 +20,14 @@ export async function open(page: Page, start: (sel: string) => Promise<void>): P
 }
 
 /** The launcher starts on DEFAULT_MAP (medium, camp at the centre) instead of its large random-spawn default: the
- *  specs place things around the origin. Kept prefs (a reload within a spec) are left alone. */
+ *  specs place things around the origin. Only on the tab's first load: a reload within a spec keeps its prefs (the
+ *  script can see an empty localStorage then, so a session flag, not the prefs, marks it done). */
 export async function classicMap(page: Page): Promise<void> {
   await page.addInitScript((map) => {
-    if (!localStorage.getItem('bastion3d.prefs'))
-      localStorage.setItem('bastion3d.prefs', JSON.stringify({ lobbyMap: map }));
+    if (sessionStorage.getItem('e2e.classicMap')) return;
+    sessionStorage.setItem('e2e.classicMap', '1');
+    const prefs = JSON.parse(localStorage.getItem('bastion3d.prefs') ?? '{}');
+    localStorage.setItem('bastion3d.prefs', JSON.stringify({ lobbyMap: map, ...prefs }));
   }, DEFAULT_MAP);
 }
 
