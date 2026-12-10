@@ -27,18 +27,32 @@ export function onDetail(fn: (d: (typeof DETAIL)[number]) => void): void {
   detailHooks.push(fn);
   fn(DETAIL[detail.level] ?? DETAIL[0]);
 }
+let lastShadowMap = STAGE.shadow.map as number;
+let lastRatio = -1;
+const ratioTarget = {
+  setPixelRatio(r: number): void {
+    if (r === lastRatio) return;
+    lastRatio = r;
+    renderer.setPixelRatio(r);
+  },
+};
 export function applyDetail(level: number): void {
   const d = DETAIL[level] ?? DETAIL[0];
   detail.level = level;
   detail.lod = d.lod;
-  moon.shadow.mapSize.setScalar(d.shadowMap);
+  if (d.shadowMap !== lastShadowMap) {
+    lastShadowMap = d.shadowMap;
+    moon.shadow.mapSize.setScalar(d.shadowMap);
+  }
   post.set(d);
   for (const fn of detailHooks) fn(d);
 }
-/** Render scale and detail follow measured frame time (see packages/render quality.ts). */
-export const scale = autoQuality(renderer, {
+/** Render scale and detail follow measured frame time (longer window & upAfter avoid mid-wave swapchain thrashing). */
+export const scale = autoQuality(ratioTarget, {
   details: DETAIL.length - 1,
   detail: applyDetail,
+  window: 60,
+  upAfter: 20,
   remember: 'bastion3d.quality',
 });
 

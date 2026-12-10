@@ -141,7 +141,7 @@ function stringPull(path: readonly number[], sx: number, sz: number, tx: number,
   if (out.length) out[out.length - 1] = [tx, tz];
   return out;
 }
-function losFree(x0: number, z0: number, x1: number, z1: number): boolean {
+export function losFree(x0: number, z0: number, x1: number, z1: number): boolean {
   const d = hypot(x1 - x0, z1 - z0);
   const n = Math.ceil(d / SOLDIER.pathProbe);
   const r = SOLDIER.pathClear;

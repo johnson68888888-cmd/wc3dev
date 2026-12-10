@@ -52,13 +52,18 @@ export function startShowcase(lock: 'cycle' | 'idle' | 'walk' | 'aim' = 'cycle',
     s.alive = false;
     s.dying = false;
   }
-  const spots: readonly ['ranger' | 'hero' | 'sniper' | 'iron' | 'guardsman' | 'firebearer', number, number][] = [
-    ['ranger', -3.6, 11.4],
-    ['sniper', -2.15, 11.4],
-    ['hero', -0.7, 11.1],
-    ['iron', 0.75, 11.1],
-    ['guardsman', 2.2, 11.4],
-    ['firebearer', 3.6, 11.4],
+  const spots: readonly [
+    'ranger' | 'hero' | 'sniper' | 'iron' | 'blademaster' | 'guardsman' | 'firebearer',
+    number,
+    number,
+  ][] = [
+    ['ranger', -4.2, 11.4],
+    ['sniper', -2.8, 11.4],
+    ['hero', -1.4, 11.1],
+    ['iron', 0.0, 11.1],
+    ['blademaster', 1.4, 11.1],
+    ['guardsman', 2.8, 11.4],
+    ['firebearer', 4.2, 11.4],
   ];
   SHOW.units = spots.map(([k, x, z]) => {
     const s = uSpawn(k, x, z);
@@ -93,7 +98,8 @@ function stepShowcaseUnit(s: Soldier, i: number, phase: 'idle' | 'walk' | 'aim',
   }
   if (phase === 'aim') {
     s.mode = ANIM.attack;
-    const firePeriod = s.def.key === 'sniper' ? 1.8 : s.def.key === 'firebearer' ? 1.6 : 1.1;
+    const firePeriod =
+      s.def.key === 'sniper' ? 1.8 : s.def.key === 'firebearer' ? 1.6 : s.def.key === 'blademaster' ? 0.82 : 1.1;
     s.shotT = (SHOW.t + i * 0.35) % firePeriod;
     s.cd = firePeriod - s.shotT;
     return;
@@ -145,7 +151,7 @@ window.__gallery = (): void => {
     placeBuilding('wall', -9 + i, 10, true);
     placeBuilding('swall', -5 + i, 10, true);
   }
-  (['ranger', 'sniper', 'hero', 'ranger', 'sniper'] as const).forEach((k, i) => {
+  (['ranger', 'sniper', 'hero', 'iron', 'blademaster'] as const).forEach((k, i) => {
     const s = uSpawn(k, -0.5 + i * 1.1, 11);
     s.yaw = 0.25;
   });

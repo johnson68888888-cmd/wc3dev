@@ -54,6 +54,10 @@ export function bossView(dt: number, a: number): void {
   }
   if (V.seq !== BOSS.seq) {
     V.seq = BOSS.seq;
+    boss.play(BOSS.chargeT > 0 ? 'charge' : BOSS.act);
+  } else if (alive && BOSS.chargeT > 0 && boss.act !== 'charge') {
+    boss.play('charge');
+  } else if (alive && BOSS.chargeT <= 0 && boss.act === 'charge') {
     boss.play(BOSS.act);
   }
   if (alive && zHiddenByFog(i)) boss.shown = false;
@@ -83,6 +87,8 @@ function follow(i: number, dt: number, a: number): void {
 }
 function fall(dt: number): void {
   if (!boss.shown) return;
+  if (boss.act !== 'die') boss.play('die');
+  boss.hurt = 0;
   boss.update(dt, 0);
   V.deadT += dt;
   const t = V.deadT;

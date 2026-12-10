@@ -2,7 +2,17 @@
 import { devSnap, perfHud } from '@wc3dev/devtools';
 import { runFrames, warmUp } from '@wc3dev/render';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
-import { CAM, camFocus, camUpdate, frustumUpdate, groundAt, input, lockUpdate } from './camera.ts';
+import {
+  CAM,
+  camFocus,
+  camUpdate,
+  frameDomBegin,
+  frameDomEnd,
+  frustumUpdate,
+  groundAt,
+  input,
+  lockUpdate,
+} from './camera.ts';
 import { following } from './camera-follow.ts';
 import { NO_DRAW, SHOWCASE, TEST } from './env.ts';
 import { stepFx } from './fx.ts';
@@ -100,6 +110,7 @@ async function warmOnce(): Promise<void> {
 }
 
 function renderFrame(rdt: number): void {
+  frameDomBegin();
   const a = SESSION.started ? loop.alpha : 1;
   const gdt = rdt * SESSION.speed;
   galleryMod?.showcaseStep(rdt);
@@ -128,11 +139,12 @@ function renderFrame(rdt: number): void {
   bossView(gdt, a);
   lootHoverUpdate();
   buildingHoverUpdate();
+  controlsUiUpdate();
   lootView();
   lootLabelsUpdate(rdt);
   hudUpdate(rdt);
   floatsUpdate(rdt);
-  controlsUiUpdate();
+  frameDomEnd();
   renderer.info.reset();
   if (!NO_DRAW) post.render();
 }

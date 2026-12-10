@@ -17,10 +17,12 @@
 .strip {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 5px 22px 6px;
+  gap: 15px;
+  padding: 6px 18px 7px;
   border-top: 0;
   border-radius: 0 0 10px 10px;
+  background: linear-gradient(180deg, rgb(28 24 20 / 0.88), rgb(11 10 9 / 0.92));
+  backdrop-filter: blur(10px);
 }
 .res {
   display: flex;
@@ -73,20 +75,22 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 190px;
-  padding: 4px 34px 10px;
+  min-width: 196px;
+  padding: 5px 34px 10px;
   border-top: 0;
-  border-radius: 0 0 40px 40px / 0 0 24px 24px;
+  border-radius: 0 0 36px 36px / 0 0 22px 22px;
+  background: linear-gradient(180deg, rgb(32 26 20 / 0.92), rgb(12 10 9 / 0.95));
+  backdrop-filter: blur(10px);
   & small {
     color: var(--trim);
-    font-size: 12px;
-    letter-spacing: 0.2em;
+    font-size: 11.5px;
+    letter-spacing: 0.18em;
   }
   & b {
     color: var(--ember);
-    font-size: 26px;
+    font-size: 25px;
     line-height: 1.1;
-    text-shadow: 0 0 12px rgb(from var(--glow) r g b / 0.7);
+    text-shadow: 0 0 14px rgb(from var(--glow) r g b / 0.65);
   }
   &.alarm {
     border-color: var(--blood);
@@ -102,11 +106,7 @@
 }
 .ctl {
   gap: 8px;
-  padding: 4px 18px 5px;
-}
-.speed {
-  display: flex;
-  gap: 2px;
+  padding: 5px 14px 6px;
 }
 .speed button,
 .tbtn {
@@ -114,11 +114,34 @@
   font-size: 12px;
   white-space: nowrap;
 }
+.speed {
+  display: flex;
+  gap: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid rgb(from var(--trim) r g b / 0.25);
+  & button {
+    border-radius: 0;
+    border-inline: 0;
+    box-shadow: inset 0 1px 0 rgb(255 215 160 / 0.16);
+    & + button {
+      border-left: 1px solid rgb(0 0 0 / 0.7);
+    }
+  }
+}
 #bossbar {
   left: 50%;
   transform: translateX(-50%);
-  top: calc(66px + env(safe-area-inset-top, 0px));
-  width: min(520px, 80vw);
+  top: calc(82px + env(safe-area-inset-top, 0px));
+  width: min(540px, 80vw);
+  padding: 6px 14px 10px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgb(20 10 9 / 0.82), rgb(10 7 7 / 0.9));
+  border: 1px solid rgb(from var(--blood) r g b / 0.45);
+  box-shadow:
+    0 6px 24px rgb(0 0 0 / 0.7),
+    inset 0 1px 0 rgb(255 180 160 / 0.14);
+  backdrop-filter: blur(8px);
   text-align: center;
 }
 #bossbar .boss-head {
@@ -126,28 +149,46 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin-bottom: 3px;
+  margin-bottom: 5px;
   & .ic {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
   }
 }
 #bossbar .name {
   font-family: var(--f-display);
-  font-size: 26px;
-  text-shadow: 0 2px 8px #000;
+  font-size: 25px;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+  text-shadow:
+    0 2px 8px #000,
+    0 0 14px rgb(from var(--blood) r g b / 0.55);
 }
 #bossbar .bar {
-  height: 10px;
-  background: #1b0c0a;
-  border: 1px solid #5a2418;
-  border-radius: 3px;
+  position: relative;
+  height: 12px;
+  background: rgb(22 8 6 / 0.95);
+  border: 1px solid rgb(from var(--trim) r g b / 0.45);
+  border-radius: 4px;
+  box-shadow: inset 0 2px 6px #000;
   overflow: hidden;
+  /* Phase 2 (60%) & Phase 3 (30%) threshold ticks */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, transparent calc(30% - 1px), rgb(0 0 0 / 0.85) 30%, transparent calc(30% + 1px)),
+      linear-gradient(90deg, transparent calc(60% - 1px), rgb(0 0 0 / 0.85) 60%, transparent calc(60% + 1px));
+    pointer-events: none;
+  }
 }
 #bossbar .fill {
   height: 100%;
-  background: linear-gradient(90deg, #7a1408, var(--hp-low));
+  background: linear-gradient(90deg, rgb(120 18 10), var(--hp-low) 75%, var(--ember));
+  box-shadow: 0 0 10px rgb(from var(--blood) r g b / 0.55);
   width: 100%;
+  transition: width 0.14s ease-out;
 }
 
 /* day / night line under the wave clock */
@@ -164,11 +205,14 @@
   top: max(28%, 250px);
   left: 50%;
   translate: -50% 0;
-  padding: 8px 28px;
+  padding: 10px 44px;
+  background: linear-gradient(90deg, transparent, rgb(10 9 8 / 0.88) 18% 82%, transparent);
+  border-block: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent 8%, rgb(from currentColor r g b / 0.7) 50%, transparent 92%) 1;
   font-size: 30px;
   font-weight: 700;
   text-align: center;
-  text-shadow: 0 2px 6px #000;
+  text-shadow: 0 2px 10px #000;
   pointer-events: none;
   animation: loot-banner 2.8s ease-out forwards;
   & small {

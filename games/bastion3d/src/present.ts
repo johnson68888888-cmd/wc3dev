@@ -22,7 +22,7 @@ import { type OnEvent, play } from './fx-play.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { gearName } from './gear.ts';
 import { cellX, cellZ } from './grid.ts';
-import { ITEM_KEYS } from './hero.ts';
+import { heroUnit, ITEM_KEYS } from './hero.ts';
 import { heroCastReset, heroCastStart } from './hero-view.ts';
 import { hintsNewGame, hintsScan } from './hints.ts';
 import { hitstopReset, hitstopTrigger } from './hitstop.ts';
@@ -60,7 +60,7 @@ import { RANK_ON } from './present-rank.ts';
 import { WC3_ON } from './present-wc3.ts';
 import { runScore } from './run-stats.ts';
 import { setPieces } from './sets.ts';
-import { fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
+import { fxDash, fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
 import { Snd } from './sound.ts';
 import { groanAt, twangAt } from './sound-at.ts';
 import { treeFelled } from './tree-fall.ts';
@@ -133,7 +133,6 @@ ON[E.itemPick] = (x, _y, z, _q, slot) => {
   msg(`拾取了${gearName(it)}${set}`, set ? 'good' : '');
   if (!SESSION.replay) for (const page of codexSeen()) msg(`图鉴「${page}」集齐！传承碎片 +${CODEX.reward}`, 'good');
 };
-ON[E.itemFly] = (x, _y, z) => play(EVENT_FX.lootFly, x, 0, z);
 ON[E.gearSold] = (x, y, z, gold) => {
   play(EVENT_FX.itemTrade, x, y, z);
   msg(`出售装备，获得 ${gold} 金`);
@@ -141,8 +140,9 @@ ON[E.gearSold] = (x, y, z, gold) => {
 // the effects wait for the shot to leave the hero's cast pose (hero-view.ts)
 ON[E.heroCast] = (x, _y, z, lv, k) => {
   const key = SKILL_KEYS[k];
-  const hx = G.hero.x;
-  const hz = G.hero.z;
+  const hu = heroUnit();
+  const hx = key === 'dash' && hu ? hu.px : G.hero.x;
+  const hz = key === 'dash' && hu ? hu.pz : G.hero.z;
   const r = G.hero.zones.at(-1)?.r ?? SKILL.flare.r[0];
   const split = legendOn('split');
   const art = artOn();
@@ -158,20 +158,19 @@ ON[E.heroCast] = (x, _y, z, lv, k) => {
       hitstopTrigger(0.045);
       play(EVENT_FX.dawnCast, x, 0, z, SKILL.dawn.r);
       fxDawn(x, z);
-    } else ironCastFx(key, x, z, lv, art);
+    } else ironCastFx(key, hx, hz, x, z, lv, art);
   });
 };
-function ironCastFx(key: string, x: number, z: number, lv: number, art: boolean): void {
+function ironCastFx(key: string, hx: number, hz: number, x: number, z: number, lv: number, art: boolean): void {
   if (key === 'stomp') play(EVENT_FX.stompCast, x, 0, z, SKILL.stomp.r[lv - 1] + (art ? FORGESHIELD.stompR : 0));
   else if (key === 'bulwark') play(EVENT_FX.bulwarkCast, x, 0, z);
-  else if (key === 'unbowed') {
+  else if (key === 'windwalk') play(EVENT_FX.windwalkCast, x, 0, z);
+  else if (key === 'dash') {
+    fxDash(hx, hz, x, z);
+    play(EVENT_FX.dashCast, x, 0, z);
+  } else if (key === 'unbowed' || key === 'bladestorm') {
     hitstopTrigger(0.045);
-    play(EVENT_FX.unbowedCast, x, 0, z);
-  } else if (key === 'windwalk') play(EVENT_FX.windwalkCast, x, 0, z);
-  else if (key === 'dash') play(EVENT_FX.dashCast, x, 0, z);
-  else if (key === 'bladestorm') {
-    hitstopTrigger(0.045);
-    play(EVENT_FX.bladestormCast, x, 0, z);
+    play(key === 'unbowed' ? EVENT_FX.unbowedCast : EVENT_FX.bladestormCast, x, 0, z);
   }
 }
 ON[E.treeFelled] = (_x, _y, _z, v, c) => treeFelled(c, v);

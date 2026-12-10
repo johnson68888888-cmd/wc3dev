@@ -50,9 +50,12 @@ export function drawTerritory(ctx: Ctx, c: TerritoryCache, size: number, newCanv
   if (!c.canvas) c.canvas = newCanvas();
   if (c.ver !== LAYOUT.terrVer || c.size !== size) {
     c.ver = LAYOUT.terrVer;
-    c.size = size;
-    c.canvas.width = c.canvas.height = size;
-    paintTerritory(c.canvas.getContext('2d') as Ctx, size / N);
+    const ctx2 = c.canvas.getContext('2d') as Ctx;
+    if (c.size !== size || c.canvas.width !== size || c.canvas.height !== size) {
+      c.size = size;
+      c.canvas.width = c.canvas.height = size;
+    } else ctx2.clearRect(0, 0, size, size);
+    paintTerritory(ctx2, size / N);
   }
   ctx.drawImage(c.canvas, 0, 0);
 }
@@ -236,10 +239,13 @@ export function drawFog(ctx: Ctx, c: FogCache, size: number, newCanvas: () => HT
   if (!c.canvas) c.canvas = newCanvas();
   if (c.ver !== visionVer || c.size !== size || !c.on) {
     c.ver = visionVer;
-    c.size = size;
     c.on = true;
-    c.canvas.width = c.canvas.height = size;
-    paintFog(c.canvas.getContext('2d') as Ctx, size / N);
+    const ctx2 = c.canvas.getContext('2d') as Ctx;
+    if (c.size !== size || c.canvas.width !== size || c.canvas.height !== size) {
+      c.size = size;
+      c.canvas.width = c.canvas.height = size;
+    } else ctx2.clearRect(0, 0, size, size);
+    paintFog(ctx2, size / N);
   }
   ctx.drawImage(c.canvas, 0, 0);
 }

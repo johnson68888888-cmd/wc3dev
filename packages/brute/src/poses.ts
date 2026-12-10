@@ -119,3 +119,49 @@ export function poseRoar(P: Pose, t: number): void {
   P.fLx = 0.72;
   P.fRx = -0.72;
 }
+
+/** Phase 2 bull-charge: deep forward hunch, lowered battering head, furious arm pump and blazing rage glow. */
+export function poseCharge(P: Pose, ph: number): void {
+  poseWalk(P, ph);
+  const c = Math.cos(TAU * ph);
+  P.hipsY = 2.02 + 0.14 * (0.5 - 0.5 * Math.cos(2 * TAU * ph));
+  P.spineX = 0.78 + 0.05 * Math.cos(2 * TAU * ph);
+  P.neckX = -0.58;
+  P.headX = -0.22;
+  P.shLX = -0.82 + 0.55 * c;
+  P.shRX = -0.82 - 0.55 * c;
+  P.shLZ = 0.32;
+  P.shRZ = -0.32;
+  P.elLX = -0.92;
+  P.elRX = -0.92;
+  P.jaw = 0.42;
+  P.gripL = P.gripR = 0.95;
+  P.rage = 0.9;
+}
+
+/** Death collapse: knees buckle, chest heaves then goes slack, arms drop limp and eyes/pustules dim out. */
+export function poseDie(P: Pose, t: number): void {
+  Object.assign(P, BASE);
+  const k = Math.min(1, t / 0.95);
+  const e = k * k * (3 - 2 * k);
+  const spasm = Math.sin(t * 14) * Math.max(0, 1 - t * 1.6) * 0.08;
+  P.hipsY = 2.2 - 0.95 * e;
+  P.hipsRx = -0.18 * e;
+  P.spineX = 0.28 + 0.38 * e + spasm;
+  P.neckX = -0.15 + 0.45 * e;
+  P.headX = 0.32 * e;
+  P.headZ = 0.22 * e;
+  P.jaw = 0.55 * e;
+  P.shLX = -0.32 + 0.65 * e;
+  P.shRX = -0.32 + 0.58 * e;
+  P.shLZ = 0.18 + 0.62 * e;
+  P.shRZ = -0.18 - 0.58 * e;
+  P.elLX = -0.55 * (1 - 0.65 * e);
+  P.elRX = -0.55 * (1 - 0.7 * e);
+  P.gripL = P.gripR = 0.25 * (1 - e);
+  P.rage = Math.max(0, 0.35 * (1 - t * 1.4));
+  P.fLx = 0.68 + 0.18 * e;
+  P.fRx = -0.68 - 0.18 * e;
+  P.fLz = 0.15 + 0.2 * e;
+  P.fRz = -0.1 - 0.15 * e;
+}

@@ -18,9 +18,21 @@ export function castEvent(key: SkillKey, x: number, z: number, lv: number): void
 }
 
 // area query scratch: a module-level visitor, no closure per cast; stunned counts the last call's stuns
-export const area = { x: 0, z: 0, r: 0, dmg: 0, stun: 0, slow: 0, burn: 0, stunned: 0, atk: 'normal' as AtkType };
+export const area = {
+  x: 0,
+  z: 0,
+  r: 0,
+  dmg: 0,
+  stun: 0,
+  slow: 0,
+  burn: 0,
+  stunned: 0,
+  skip: -1,
+  noBoon: false,
+  atk: 'normal' as AtkType,
+};
 function areaVisit(i: number, d2: number): void {
-  if (Z.state[i] === ZSTATE.dying) return;
+  if (i === area.skip || Z.state[i] === ZSTATE.dying) return;
   const dist = Math.sqrt(d2);
   const rad = ZT[Z.type[i]].rad;
   if (dist - rad > area.r) return;
@@ -30,7 +42,7 @@ function areaVisit(i: number, d2: number): void {
     zStatusAdd(i, 'stun', area.stun);
     area.stunned++;
   }
-  heroHit(i, area.dmg, area.atk);
+  heroHit(i, area.dmg, area.atk, area.noBoon);
   if (Z.state[i] === ZSTATE.dying || area.dmg <= 0 || area.slow > 0) return;
   const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, dist, area.r, rad);
   if (!len) return;
@@ -51,6 +63,8 @@ export function heroArea(
   slow: number,
   atk: AtkType,
   burn = 0,
+  skip = -1,
+  noBoon = false,
 ): void {
   area.x = x;
   area.z = z;
@@ -60,6 +74,8 @@ export function heroArea(
   area.stun = stun;
   area.slow = slow;
   area.burn = burn;
+  area.skip = skip;
+  area.noBoon = noBoon;
   area.stunned = 0;
   zEach(x, z, r + MAX_RAD, areaVisit);
 }

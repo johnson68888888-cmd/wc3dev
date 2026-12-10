@@ -2,8 +2,14 @@
 #follow-badge {
   left: 50%;
   transform: translateX(-50%);
-  top: calc(112px + env(safe-area-inset-top, 0px));
-  padding: 2px 10px;
+  top: calc(80px + env(safe-area-inset-top, 0px));
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgb(14 12 10 / 0.88);
+  border: 1px solid rgb(from var(--gold) r g b / 0.55);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(6px);
+  font-size: 12px;
   color: var(--gold);
   pointer-events: none;
 }

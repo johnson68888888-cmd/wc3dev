@@ -3,20 +3,20 @@
 #msgs {
   left: 50%;
   transform: translateX(-50%);
-  top: calc(116px + env(safe-area-inset-top, 0px));
+  top: calc(128px + env(safe-area-inset-top, 0px));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   pointer-events: none;
   width: min(640px, 90vw);
 }
 .msg {
-  padding: 5px 16px;
-  background: linear-gradient(90deg, transparent, rgb(10 9 7 / 0.85) 15% 85%, transparent);
-  font-size: 14px;
+  padding: 5px 24px;
+  background: linear-gradient(90deg, transparent, rgb(12 10 8 / 0.88) 14% 86%, transparent);
+  font-size: 13.5px;
   text-align: center;
-  text-shadow: 0 1px 2px #000;
+  text-shadow: 0 1px 3px #000;
   transition: opacity 0.6s;
 }
 .msg .xn {
@@ -25,21 +25,30 @@
 }
 .msg.warn,
 .ml.warn {
-  color: #ffb4a6;
+  color: rgb(255 186 150);
+}
+.msg.bad,
+.ml.bad {
+  color: var(--blood);
 }
 .msg.good,
 .ml.good {
   color: var(--wood);
 }
 #msglog {
-  right: max(8px, env(safe-area-inset-right, 0px));
-  top: calc(58px + env(safe-area-inset-top, 0px));
+  right: max(10px, env(safe-area-inset-right, 0px));
+  top: calc(64px + env(safe-area-inset-top, 0px));
   width: min(380px, 80vw);
   max-height: 40vh;
   overflow-y: auto;
-  padding: 8px 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  backdrop-filter: blur(10px);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.55;
+}
+#hud:has(#streak-badge) #msglog {
+  top: calc(144px + env(safe-area-inset-top, 0px));
 }
 .ml {
   color: var(--bone);
@@ -47,9 +56,6 @@
 .ml small {
   color: var(--bone-dim);
   margin-right: 6px;
-}
-.ml.bad {
-  color: var(--blood);
 }
 .ml.jump {
   display: block;
@@ -87,7 +93,7 @@
 /* no transform: the minimap frame is position: fixed on narrow screens. WC3-style fixed grid: the iron band spans the
    screen, minimap | selection | command card fill one row of --console-h whatever is selected (no height jumps). */
 #console {
-  --console-max: 1920px;
+  --console-max: 1440px;
   --console-h: 214px;
   --console-side: max(16px, (100% - var(--console-max)) / 2);
   left: 0;
@@ -99,15 +105,16 @@
   grid-template-rows: var(--console-h);
   align-items: stretch;
   gap: 12px;
-  padding: 14px max(var(--console-side), env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px))
+  padding: 12px max(var(--console-side), env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px))
     max(var(--console-side), env(safe-area-inset-left, 0px));
   border-inline: 0;
   border-bottom: 0;
   border-top-color: var(--trim);
   box-shadow:
     0 0 0 1px #000,
-    inset 0 2px 0 rgb(255 180 100 / 0.35),
-    0 -6px 28px rgb(from var(--glow) r g b / 0.18);
+    inset 0 1px 0 rgb(255 205 140 / 0.35),
+    0 -8px 32px rgb(0 0 0 / 0.72),
+    0 -4px 24px rgb(from var(--glow) r g b / 0.14);
   /* the crest plate riding on the band's top edge */
   &::before {
     content: "";
@@ -115,13 +122,13 @@
     left: 50%;
     top: -15px;
     transform: translateX(-50%);
-    width: 220px;
+    width: 210px;
     height: 12px;
-    background: linear-gradient(#3a3028, #15120f);
-    border: 3px solid var(--trim);
+    background: linear-gradient(180deg, var(--btn-a), rgb(18 15 12));
+    border: 2px solid var(--trim);
     border-bottom: 0;
     border-radius: 10px 10px 0 0;
-    box-shadow: inset 0 1px 0 rgb(255 200 140 / 0.3);
+    box-shadow: inset 0 1px 0 rgb(255 215 155 / 0.35);
   }
 }
 .mini-wrap {
@@ -130,7 +137,8 @@
   border: 2px solid var(--trim-dim);
   border-radius: 6px;
   box-shadow:
-    inset 0 0 12px #000,
+    inset 0 0 14px #000,
+    inset 0 0 0 1px rgb(from var(--trim) r g b / 0.25),
     0 0 0 1px #000;
 }
 #mini {
@@ -179,26 +187,44 @@ body:not(.touch) .keys-touch {
 }
 #tip {
   position: fixed;
-  /* above the menu and end screens: the vault shows item tips */
   z-index: 10;
-  max-width: 260px;
-  padding: 8px 10px;
-  background: linear-gradient(#1d1a15, #0d0c0a);
-  border: 1px solid var(--trim-dim);
-  border-radius: 4px;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.6);
+  min-width: 180px;
+  max-width: 300px;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, rgb(28 24 20 / 0.96), rgb(11 10 9 / 0.98));
+  border: 1px solid rgb(from var(--trim) r g b / 0.45);
+  border-radius: 6px;
+  box-shadow:
+    0 10px 28px rgb(0 0 0 / 0.8),
+    inset 0 1px 0 rgb(255 220 170 / 0.2);
+  backdrop-filter: blur(12px);
   font-size: 12px;
   line-height: 1.55;
   pointer-events: none;
+  &:has(.q2) {
+    border-top: 2px solid var(--q2);
+  }
+  &:has(.q3) {
+    border-top: 2px solid var(--q3);
+  }
+  &:has(.q4) {
+    border-top: 2px solid var(--q4);
+  }
+  &:has(.set) {
+    border-top: 2px solid var(--q-set);
+  }
 }
 #tip b {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--trim);
 }
-#tip .hk {
+#tip .hk,
+#tip .itip .socket {
   color: var(--gold);
 }
-#tip .need {
+#tip .need,
+#tip .itip .curse,
+#tip .itip .down {
   color: var(--blood);
 }
 #tip .cost {
@@ -209,9 +235,11 @@ body:not(.touch) .keys-touch {
 #tip .itip {
   header {
     display: flex;
-    gap: 8px;
+    gap: 9px;
     align-items: center;
-    margin-bottom: 4px;
+    margin-bottom: 7px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
   }
   .ic {
     flex: none;
@@ -228,29 +256,19 @@ body:not(.touch) .keys-touch {
   .q1 {
     color: var(--q1);
   }
-  .q2 {
+  .q2,
+  .affix {
     color: var(--q2);
   }
   .q3 {
     color: var(--q3);
   }
-  .q4 {
+  .q4,
+  .legend {
     color: var(--q4);
   }
   .set {
     color: var(--q-set);
-  }
-  .affix {
-    color: var(--q2);
-  }
-  .legend {
-    color: var(--q4);
-  }
-  .socket {
-    color: var(--gold);
-  }
-  .curse {
-    color: var(--blood);
   }
   .flavour {
     color: var(--bone-dim);
@@ -265,9 +283,6 @@ body:not(.touch) .keys-touch {
   }
   .up {
     color: var(--hp-high);
-  }
-  .down {
-    color: var(--blood);
   }
 }
 #box {

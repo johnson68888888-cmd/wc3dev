@@ -24,24 +24,24 @@ export type TalentPerk =
 
 /** Tuning values for every transformative talent perk. */
 export const PERK_VAL = {
-  killHeal: 12,
-  multishot: { n: 2, r: 8, pct: 0.7 },
-  pierceBoom: { hits: 4, r: 4, pct: 0.75 },
-  meteor: { dmg: 180, stun: 1.5 },
-  auraCrit: 0.15,
-  frostTip: { r: 2, dur: 2 },
-  killReset: 0.6,
-  critBoom: { r: 3.5, pct: 0.6 },
-  thorns: { r: 6, dmg: 45, tick: 1 },
-  aftershock: { delay: 1, pct: 0.7 },
-  cleaveLeech: { r: 1.5, steal: 0.1 },
-  mendBoost: 18,
-  stunBlow: { chance: 0.25, dur: 1 },
-  avatar: { dmgMul: 1.8, scale: 1.35 },
-  windNova: { r: 2, stun: 1.5 },
-  dashReset: 3,
-  bladeWave: { r: 4, pct: 0.7 },
-  stormPull: { r: 7.5, spd: 5.5 },
+  killHeal: 8,
+  multishot: { n: 1, r: 7, pct: 0.6 },
+  pierceBoom: { hits: 4, r: 3.2, pct: 0.45 },
+  meteor: { dmg: 85, stun: 1 },
+  auraCrit: 0.08,
+  frostTip: { r: 2, dur: 1.8 },
+  killReset: 0.25,
+  critBoom: { r: 2.8, pct: 0.35 },
+  thorns: { r: 5, dmg: 22, tick: 1 },
+  aftershock: { delay: 1, pct: 0.45 },
+  cleaveLeech: { r: 1, steal: 0.06 },
+  mendBoost: 8,
+  stunBlow: { chance: 0.18, dur: 0.8 },
+  avatar: { dmgMul: 1.35, scale: 1.3 },
+  windNova: { r: 1.5, stun: 1 },
+  dashReset: 4,
+  bladeWave: { r: 3.2, pct: 0.4 },
+  stormPull: { r: 5.5, spd: 3.5 },
 } as const;
 
 /** One talent: stat bonuses like an item's (rate multiplies seconds per shot), plus skill changes and perks. */
@@ -85,22 +85,22 @@ export const TALENTS = [
   {
     at: 5,
     picks: [
-      { name: '贯穿', amp: { pierce: 1.5 }, perk: 'pierceBoom' },
-      { name: '余烬', amp: { flare: 1.5 }, perk: 'meteor' },
+      { name: '贯穿', amp: { pierce: 1.25 }, perk: 'pierceBoom' },
+      { name: '余烬', amp: { flare: 1.25 }, perk: 'meteor' },
     ],
   },
   {
     at: 7,
     picks: [
-      { name: '广域', auraR: 6, perk: 'auraCrit' },
-      { name: '速射', rate: 0.8, perk: 'frostTip' },
+      { name: '广域', auraR: 5, perk: 'auraCrit' },
+      { name: '速射', rate: 0.85, perk: 'frostTip' },
     ],
   },
   {
     at: 9,
     picks: [
-      { name: '沉着', cdMul: 0.75, perk: 'killReset' },
-      { name: '致命', crit: 0.1, critMul: 0.5, perk: 'critBoom' },
+      { name: '沉着', cdMul: 0.85, perk: 'killReset' },
+      { name: '致命', crit: 0.08, critMul: 0.35, perk: 'critBoom' },
     ],
   },
 ] as const satisfies readonly TalentTier[];
@@ -117,22 +117,22 @@ export const IRON_TALENTS = [
   {
     at: 5,
     picks: [
-      { name: '余震', amp: { stomp: 1.5 }, perk: 'aftershock' },
-      { name: '裂甲', amp: { cleave: 1.5 }, perk: 'cleaveLeech' },
+      { name: '余震', amp: { stomp: 1.25 }, perk: 'aftershock' },
+      { name: '裂甲', amp: { cleave: 1.25 }, perk: 'cleaveLeech' },
     ],
   },
   {
     at: 7,
     picks: [
-      { name: '匠心', auraR: 6, perk: 'mendBoost' },
-      { name: '迅击', rate: 0.8, perk: 'stunBlow' },
+      { name: '匠心', auraR: 5, perk: 'mendBoost' },
+      { name: '迅击', rate: 0.85, perk: 'stunBlow' },
     ],
   },
   {
     at: 9,
     picks: [
-      { name: '坚守', cdMul: 0.75, perk: 'killReset' },
-      { name: '重锤', dmg: 20, perk: 'avatar' },
+      { name: '坚守', cdMul: 0.85, perk: 'killReset' },
+      { name: '重锤', dmg: 16, perk: 'avatar' },
     ],
   },
 ] as const satisfies readonly TalentTier[];
@@ -149,22 +149,22 @@ export const BLADE_TALENTS = [
   {
     at: 5,
     picks: [
-      { name: '连斩', amp: { dash: 1.5 }, perk: 'dashReset' },
-      { name: '剑气', crit: 0.1, perk: 'bladeWave' },
+      { name: '连斩', amp: { dash: 1.25 }, perk: 'dashReset' },
+      { name: '剑气', crit: 0.08, perk: 'bladeWave' },
     ],
   },
   {
     at: 7,
     picks: [
-      { name: '嗜血', auraR: 6, perk: 'auraCrit' },
-      { name: '无双', rate: 0.8, perk: 'stormPull' },
+      { name: '嗜血', auraR: 5, perk: 'auraCrit' },
+      { name: '无双', rate: 0.85, perk: 'stormPull' },
     ],
   },
   {
     at: 9,
     picks: [
-      { name: '残影', cdMul: 0.75, perk: 'killReset' },
-      { name: '剑神', dmg: 25, critMul: 0.8, perk: 'critBoom' },
+      { name: '残影', cdMul: 0.85, perk: 'killReset' },
+      { name: '剑神', dmg: 18, critMul: 0.45, perk: 'critBoom' },
     ],
   },
 ] as const satisfies readonly TalentTier[];

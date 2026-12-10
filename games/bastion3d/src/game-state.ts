@@ -101,6 +101,8 @@ function freshHero() {
     /** where it stands, for kill xp (zombies.ts) */
     x: 0,
     z: 0,
+    /** ground drop id the player explicitly ordered the hero to pick up (0 = none; pickup.ts) */
+    pickId: 0 as DropId | 0,
     /** skill levels and cooldowns s (hero-skills.ts) */
     skills: Object.fromEntries(SKILL_KEYS.map((k) => [k, 0])) as Record<SkillKey, number>,
     cd: Object.fromEntries(SKILL_KEYS.map((k) => [k, 0])) as Record<SkillKey, number>,

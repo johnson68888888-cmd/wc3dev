@@ -84,14 +84,16 @@ const BUILDS: Record<string, Build> = {
   crowd,
   hero: figures('hero-model.ts', ['heroGeo', 'heroLo']),
   guard: figures('guard-model.ts', ['guardGeo', 'guardLo']),
+  blade: figures('blade-model.ts', ['bladeGeo', 'bladeLo']),
   boss,
   buildings,
 };
 /** Output of the unoptimised build (vertex totals and checksums); an optimisation must keep them. */
 const EXPECT: Record<string, Built> = {
-  crowd: { verts: 53362, sum: 3207103863 },
+  crowd: { verts: 53830, sum: 1730701871 },
   hero: { verts: 9904, sum: 1018696155 },
   guard: { verts: 9230, sum: 1777726214 },
+  blade: { verts: 10143, sum: 271537185 },
   boss: { verts: 37622, sum: 2467578898 },
   buildings: { verts: 101617, sum: 397544098 },
 };

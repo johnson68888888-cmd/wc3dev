@@ -117,6 +117,7 @@ interface Stamped {
   def: BuildingDef;
 }
 const seen = new Map<BuildingId, Stamped>();
+const seenIds = new Set<BuildingId>();
 let fresh = true;
 
 const union = (a: Rect | null, r: Rect): Rect =>
@@ -126,9 +127,9 @@ const same = (o: Stamped, b: Building): boolean => o.alive === b.alive && o.x ==
 /** Bounding rect of the buildings that differ from `seen` (old and new rings), null when none; refreshes `seen`. */
 function dirtyRect(blds: readonly Building[]): Rect | null {
   let d: Rect | null = null;
-  const ids = new Set<BuildingId>();
+  seenIds.clear();
   for (const b of blds) {
-    ids.add(b.id);
+    seenIds.add(b.id);
     const o = seen.get(b.id);
     if (o && same(o, b)) continue;
     if (o?.alive) d = union(d, ringRect(o));
@@ -136,7 +137,7 @@ function dirtyRect(blds: readonly Building[]): Rect | null {
     seen.set(b.id, { x: b.x, z: b.z, alive: b.alive, def: b.def });
   }
   for (const [id, o] of seen) {
-    if (ids.has(id)) continue;
+    if (seenIds.has(id)) continue;
     if (o.alive) d = union(d, ringRect(o));
     seen.delete(id);
   }

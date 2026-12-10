@@ -22,19 +22,42 @@ function openDb(name: string): Promise<IDBDatabase> {
 }
 
 /**
- * Save slots in the IndexedDB database `name` (one per game); opened per call, so nothing stays open. Saves carry
- * their format `v`: one written before the game bumped `version` reads as absent, so no "continue" is offered for it.
+ * Save slots in the IndexedDB database `name` (one per game); caches the open handle to avoid repeated open/close
+ * stalls across slot reads and writes, and clears the cache if the connection closes or errors. Saves carry their
+ * format `v`: one written before the game bumped `version` reads as absent, so no "continue" is offered for it.
  */
 export function createSaveSlots<T extends { v: number }>(name: string, version: number): SaveSlots<T> {
+  let dbPromise: Promise<IDBDatabase> | null = null;
+  function getDb(): Promise<IDBDatabase> {
+    if (!dbPromise) {
+      dbPromise = openDb(name)
+        .then((db) => {
+          const drop = (): void => {
+            dbPromise = null;
+          };
+          db.onclose = drop;
+          db.onversionchange = () => {
+            db.close();
+            drop();
+          };
+          return db;
+        })
+        .catch((err) => {
+          dbPromise = null;
+          throw err;
+        });
+    }
+    return dbPromise;
+  }
   async function run<R>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest<R>): Promise<R> {
-    const db = await openDb(name);
+    const db = await getDb();
     const { promise, resolve, reject } = Promise.withResolvers<R>();
     const tx = db.transaction(STORE, mode);
     const req = op(tx.objectStore(STORE));
     // settle on the transaction, not the request: a write can still abort after its request succeeded (quota)
     tx.oncomplete = () => resolve(req.result);
     tx.onabort = () => reject(tx.error ?? req.error);
-    return promise.finally(() => db.close());
+    return promise;
   }
   return {
     put: (slot, save) =>

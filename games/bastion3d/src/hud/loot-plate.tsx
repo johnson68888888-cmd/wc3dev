@@ -1,8 +1,16 @@
-// Ground loot plate (ARPG / Legend-of-Mir style): equipment icon, quality crest, glowing title and rarity tag.
+// Ground loot plate (ARPG / Legend-of-Mir style): clickable equipment nameplate with icon, quality crest, rarity tag,
+// and hover comparison tooltip (no proximity auto-pickup).
 import type { JSX } from 'preact';
+import { G } from '../game-state.ts';
 import { type Gear, gearTitle } from '../gear.ts';
+import type { DropId } from '../ids.ts';
+import { carryCheck } from '../pickup.ts';
+import { reasonText } from '../reason.ts';
+import { compareTarget, gearTip } from './gear-text.ts';
+import { pickupDrop } from './hero-actions.ts';
 import { carriedIcon } from './icons/carried.ts';
 import { Icon } from './icons/icon.tsx';
+import { hideTip, tipHandlers } from './tooltip.tsx';
 
 function plateCrest(g: Gear): string {
   if (g.set) return '◆';
@@ -18,18 +26,38 @@ function plateTag(g: Gear): string {
   return '';
 }
 
-/** Contents of one floating ground loot nameplate (rendered only when a pooled slot switches to a new drop). */
-export function LootPlate({ gear }: { gear: Gear }): JSX.Element {
+/**
+ * Contents of one clickable floating ground loot nameplate (rendered only when a pooled slot switches to a new drop).
+ */
+export function LootPlate({ gear, dropId }: { gear: Gear; dropId: DropId }): JSX.Element {
   const crest = plateCrest(gear);
   const tag = plateTag(gear);
+  const tip = tipHandlers(() => {
+    const block = reasonText(carryCheck(gear));
+    return { item: gearTip(gear, compareTarget(gear, G.hero.items), block || '点击拾取') };
+  });
+  const onPick = (e: MouseEvent): void => {
+    e.stopPropagation();
+    hideTip();
+    pickupDrop(dropId);
+  };
   return (
-    <>
+    <button
+      type="button"
+      class="lp-hit"
+      onClick={onPick}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onPick(e);
+      }}
+      {...tip}
+    >
       <span class="lp-ic">
         <Icon {...carriedIcon(gear)} />
       </span>
       {crest && <span class="lp-crest">{crest}</span>}
       <span class="lp-name">{gearTitle(gear)}</span>
       {tag && <span class="lp-tag">{tag}</span>}
-    </>
+    </button>
   );
 }

@@ -105,7 +105,7 @@ export function ironStep(dt: number): void {
 const cl = { i: -1, r: 0, dmg: 0 };
 function cleaveVisit(i: number, d2: number): void {
   if (i === cl.i || Z.state[i] === ZSTATE.dying || Math.sqrt(d2) - ZT[Z.type[i]].rad > cl.r) return;
-  heroHit(i, cl.dmg, SKILL.cleave.atkType);
+  heroHit(i, cl.dmg, SKILL.cleave.atkType, true);
 }
 /** The hero's melee hit for dmg landed on zombie zi: cleave hurts the other zombies around it. */
 export function cleave(zi: number, dmg: number): void {

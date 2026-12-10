@@ -86,6 +86,7 @@ function stand(s: Soldier): void {
 
 /** Row of the zombie to fire at now (in range), or -1. Only orders that acquire pick targets on their own. */
 function aim(s: Soldier): number {
+  if (s.def.hero && G.hero.st.bladestorm > 0) return -1;
   if (s.order.kind === 'target') return chase(s);
   return ORDER_RULES[s.order.kind].acquire && !uHeading(s) ? pickTarget(s) : -1;
 }

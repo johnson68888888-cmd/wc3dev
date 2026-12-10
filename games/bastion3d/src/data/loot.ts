@@ -48,14 +48,11 @@ export const LOOT = {
   orangeBoost: 2,
   /** the boss's last item is at least this quality */
   kingFloor: Q.orange,
-  /** pickup: the living hero takes an item within pickR m when a slot is free */
-  pickR: 1.4,
+  /** manual pickup: hero takes an ordered drop once within pickR m (never auto-picked up by walking past) */
+  pickR: 2,
   /** most items on the ground (≤ LOOT_VIEW.max, so all are drawn); a new drop over it evicts the oldest lowest-quality
    *  one that is not a hero put-down (no event) */
   dropCap: 64,
-  /** an item left this many s flies to the living hero (lands flyR m from it) */
-  flyAfter: 60,
-  flyR: 0.8,
   /** drops of one kill scatter within scatter m */
   scatter: 1.2,
   /** selling gear: QUALITY sell × (lvBase + lvStep × item level) */

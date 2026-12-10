@@ -94,7 +94,7 @@ const PERK_TEXT: Record<TalentPerk, string> = {
   meteor: `火雨落下时砸下陨石造成 ${P.meteor.dmg} 伤害并晕 ${P.meteor.stun} 秒`,
   auraCrit: `光环内友军暴击率 +${pct(P.auraCrit)}`,
   frostTip: `普攻减速目标 ${P.frostTip.r} 米内僵尸 ${P.frostTip.dur} 秒`,
-  killReset: `英雄每击杀 1 只缩减全技能冷却 ${P.killReset} 秒`,
+  killReset: `英雄每击杀 1 只缩减非终极技能冷却 ${P.killReset} 秒`,
   critBoom: `英雄暴击引发 ${P.critBoom.r} 米冲击波（${pct(P.critBoom.pct)} 伤害）`,
   thorns: `盾墙/不屈期间每秒向 ${P.thorns.r} 米内反震 ${P.thorns.dmg} 伤害`,
   aftershock: `震地 ${P.aftershock.delay} 秒后触发 ${pct(P.aftershock.pct)} 伤害余震`,
@@ -103,7 +103,7 @@ const PERK_TEXT: Record<TalentPerk, string> = {
   stunBlow: `近战攻击 ${pct(P.stunBlow.chance)} 几率击晕目标 ${P.stunBlow.dur} 秒`,
   avatar: `不屈期间天神下凡：体型增大且攻击 +${pct(P.avatar.dmgMul - 1)}`,
   windNova: `疾风步破隐范围 +${P.windNova.r} 米并击晕 ${P.windNova.stun} 秒`,
-  dashReset: `烈刃突袭击杀 ≥${P.dashReset} 只立刻刷新冷却`,
+  dashReset: `烈刃突袭击杀 ≥${P.dashReset} 只冷却减半（最低 2.5 秒）`,
   bladeWave: `英雄暴击斩出 ${P.bladeWave.r} 米剑气（${pct(P.bladeWave.pct)} 伤害）`,
   stormPull: `剑刃风暴持续将 ${P.stormPull.r} 米内僵尸拉向中心`,
 };

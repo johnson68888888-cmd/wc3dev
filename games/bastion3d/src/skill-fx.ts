@@ -2,6 +2,7 @@
 import { hypot } from '@wc3dev/core';
 import { FxInstances, type FxShot, jet } from '@wc3dev/render';
 import { camShake } from './camera.ts';
+import { FLAMEBLADE } from './data/artifact.ts';
 import { DAWN_FX, FLARE_FX, PIERCE_FX } from './data/skill-fx.ts';
 import { SKILL } from './data/skills.ts';
 import { pushFlame } from './flames.ts';
@@ -9,6 +10,7 @@ import { fxFlash, fxShock, onFxStep } from './fx.ts';
 import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
 import { inView } from './in-view.ts';
+import { artOn } from './legend.ts';
 import { FX, fxDust, fxSparks, R } from './particles.ts';
 import { scene } from './render.ts';
 import {
@@ -201,17 +203,57 @@ export function fxDawn(x: number, z: number): void {
   }
 }
 
+/** Blademaster dash-slash streak along (ox, oz) -> (x, z) using pre-warmed bolt streak + ember sparks. */
+export function fxDash(ox: number, oz: number, x: number, z: number): void {
+  const len = hypot(x - ox, z - oz);
+  if (len < 0.2) return;
+  const y0 = groundY(ox, oz) + 1.05;
+  const dy = groundY(x, z) + 1.05 - y0;
+  bolts.fire({ x: ox, y: y0, z: oz, dx: x - ox, dy, dz: z - oz, sx: 0.28, sy: 0.28, sz: hypot(len, dy), life: 0.28 });
+  const steps = Math.max(2, Math.min(8, Math.ceil(len / 1.4)));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const px = ox + (x - ox) * t;
+    const pz = oz + (z - oz) * t;
+    fxSparks(px, groundY(px, pz) + 0.9, pz, 5, 3.6);
+  }
+}
+
+let stormAcc = 0;
+/** Continuous fiery whirlwind slash sparks & rim dust while Bladestorm is spinning. */
+function stepBladestorm(dt: number): void {
+  if (G.hero.st.bladestorm <= 0) {
+    stormAcc = 0;
+    return;
+  }
+  const hx = G.hero.x;
+  const hz = G.hero.z;
+  const r = SKILL.bladestorm.r + (artOn() && G.hero.kind === 'blademaster' ? FLAMEBLADE.stormR : 0);
+  stormAcc += dt * 48;
+  for (; stormAcc >= 1; stormAcc--) {
+    const a = (G.time * 22 + R() * 1.4) % (Math.PI * 2);
+    const d = r * (0.45 + R() * 0.55);
+    const px = hx + Math.cos(a) * d;
+    const pz = hz + Math.sin(a) * d;
+    const py = groundY(px, pz) + 0.65 + R() * 0.55;
+    fxSparks(px, py, pz, 2, 4.2);
+    if (R() < 0.35) jet(FX.embers, px, py, pz, -Math.sin(a), 0.35, Math.cos(a), 1, FLARE_FX.emberJet);
+  }
+}
+
 /** New game: no effect carries over. */
 export function skillFxReset(): void {
   for (const p of pools) p.clear();
   for (const b of flying) b.d = -1;
   landing.fill(-1);
   rainAcc = 0;
+  stormAcc = 0;
 }
 
 onFxStep((dt) => {
   dt60 = dt * 60;
   stepBolts(dt);
   stepRain(dt);
+  stepBladestorm(dt);
   for (const p of pools) p.step(dt);
 });

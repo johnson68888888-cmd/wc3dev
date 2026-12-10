@@ -11,13 +11,13 @@ import { POSE_BLEND } from './data/pose.ts';
 import { SHOTS } from './data/shots.ts';
 import { GARRISON, UDEF, type UnitKey } from './data/units.ts';
 import { GARRISON_VIEW as GV, UNIT_VIEW } from './data/view-units.ts';
+import { fireThrowPhase } from './firebearer-pose.ts';
 import { sight } from './game-state.ts';
 import { garrisonAim } from './garrison-aim.ts';
 import { guardSwing } from './guard-pose.ts';
 import { groundY } from './heights.ts';
 import type { ZombieId } from './ids.ts';
 import { inView } from './in-view.ts';
-import { fireThrowPhase } from './soldier-pose.ts';
 import { UNIT_KEYS } from './units.ts';
 import { Z, zRowOf } from './zombies.ts';
 

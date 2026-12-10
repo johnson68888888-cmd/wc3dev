@@ -97,8 +97,9 @@ function dashSlash(s: Soldier, x: number, z: number, lv: number): void {
   ds.kills = 0;
   zEach((ox + nx) * 0.5, (oz + nz) * 0.5, ds.len * 0.5 + D.width + MAX_RAD, dashVisit);
   if (ds.kills > 0) {
-    if (hasPerk('dashReset') && ds.kills >= PERK_VAL.dashReset) G.hero.cd.dash = 0;
-    else G.hero.cd.dash = Math.max(0, G.hero.cd.dash - ds.kills * D.refund);
+    const cur = G.hero.cd.dash;
+    if (hasPerk('dashReset') && ds.kills >= PERK_VAL.dashReset) G.hero.cd.dash = Math.max(2.5, cur * 0.5);
+    else G.hero.cd.dash = Math.max(cur * 0.6, cur - ds.kills * D.refund);
   }
   castEvent('dash', nx, nz, lv);
 }
@@ -113,7 +114,7 @@ function windwalkBreak(zi: number, strikeDmg: number): void {
   const r = Math.max(W.r + (hasPerk('windNova') ? PERK_VAL.windNova.r : 0), art ? FLAMEBLADE.novaR : 0);
   const stun = hasPerk('windNova') ? PERK_VAL.windNova.stun : 0;
   const burn = art ? FLAMEBLADE.burn : 0;
-  heroArea(Z.x[zi], Z.z[zi], r, strikeDmg * W.splash, stun, 0, W.atkType, burn);
+  heroArea(Z.x[zi], Z.z[zi], r, strikeDmg * W.splash, stun, 0, W.atkType, burn, zi, true);
   EV.emit(E.cleave, Z.x[zi], 0, Z.z[zi], r);
 }
 

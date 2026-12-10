@@ -285,7 +285,7 @@ test('DESIGN.md loot rules and tables match QUALITY / LOOT_SRC / LOOT', () => {
     expect(src).toContain(`| ${cells.join(' | ')} | ${s.odds.join(' / ')}`);
   }
   expect(md).toContain(`英雄走到装备 ${LOOT.pickR} 米内`);
-  expect(md).toContain(`地上 ${LOOT.flyAfter} 秒没捡`);
+  expect(md).toContain('不会自动拾取');
   expect(md).toContain(`限制在 ${LOOT.lvMin} 到 ${LOOT.lvMax}`);
   const r = AFFIX_ROLL;
   expect(md).toContain(`（${r.lvBase} + ${r.lvStep} × 物品等级）× 品质倍率，再上下浮动 ${pct(r.spread)}`);

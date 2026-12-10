@@ -65,7 +65,10 @@ export function lootHoverUpdate(): void {
     mine = null;
     if (d) {
       const block = reasonText(carryCheck(d.gear));
-      mine = { item: gearTip(d.gear, compareTarget(d.gear, G.hero.items), block || '右键拾取'), anchor: null };
+      mine = {
+        item: gearTip(d.gear, compareTarget(d.gear, G.hero.items), block || '点击名牌或右键拾取'),
+        anchor: null,
+      };
       tip.value = mine;
     }
   }

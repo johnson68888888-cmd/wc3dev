@@ -98,6 +98,8 @@ export function fattyArm(F: Figure, sx: number): void {
     1,
     { tub: 8, rad: 10 },
   );
+  // Elbow bridge sphere prevents joint gaps when flexing heavy arms.
+  F.fine(() => B([0.14, 0.14, 0.14], [sx * 0.56, 1.2, 0.02], part, sk, 1, 0.08, [8, 6]));
   F.fine(() =>
     T(
       [
@@ -143,6 +145,7 @@ export function fattyLeg(F: Figure, sx: number): void {
     0,
     { tub: 4, rad: 9 },
   );
+  F.fine(() => B([0.14, 0.14, 0.14], [sx * 0.22, 0.5, 0.02], lp, ov, 0, 0.08, [8, 6]));
   B([0.11, 0.065, 0.17], [sx * 0.21, 0.05, 0.06], sp, sx > 0 ? C.dark : sk, sx > 0 ? 0 : 1, 0.1, [8, 6]);
 }
 /** The fatty figure (rig pivots FPIV). */

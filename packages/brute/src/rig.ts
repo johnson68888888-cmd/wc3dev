@@ -7,9 +7,19 @@ import { RIG } from './data/anim.ts';
 import { withDetail } from './detail.ts';
 import { B_L1, B_L2, type BossArm, type BossLeg, buildArm, buildLeg } from './limbs.ts';
 import type { BruteMats } from './mats.ts';
-import { B_STRIDE, newPose, type Pose, poseAttack, poseIdle, poseRoar, poseWalk } from './poses.ts';
+import {
+  B_STRIDE,
+  newPose,
+  type Pose,
+  poseAttack,
+  poseCharge,
+  poseDie,
+  poseIdle,
+  poseRoar,
+  poseWalk,
+} from './poses.ts';
 
-export type BruteAct = 'idle' | 'walk' | 'attack' | 'roar';
+export type BruteAct = 'idle' | 'walk' | 'attack' | 'roar' | 'charge' | 'die';
 type Uniform = THREE.UniformNode<'float', number>;
 /** Shared inputs: `uTime` (seconds) drives idle sway and chains; the rig writes rage into `uRage`. */
 export interface BruteRigOpts {
@@ -102,13 +112,13 @@ export class BruteRig {
     if (!on) this.eyeLight.intensity = 0;
   }
 
-  /** Starts an action with a crossfade; repeating idle / walk keeps it running. */
+  /** Starts an action with a crossfade; repeating looping / terminal acts keeps them running. */
   play(name: BruteAct): void {
-    if (this.cur.name === name && (name === 'idle' || name === 'walk')) return;
+    if (this.cur.name === name && (name === 'idle' || name === 'walk' || name === 'charge' || name === 'die')) return;
     this.prev = this.cur;
     this.cur = { name, t: 0 };
     this.w = 0;
-    this.fade = name === 'attack' ? RIG.fade.attack : RIG.fade.other;
+    this.fade = name === 'attack' || name === 'die' ? RIG.fade.attack : RIG.fade.other;
   }
 
   /** Current act and its running time (s). */
@@ -137,7 +147,8 @@ export class BruteRig {
     if (prev) prev.t += dt;
     this.w = Math.min(1, this.w + dt / this.fade);
     const we = this.w * this.w * (3 - 2 * this.w);
-    const walkW = (cur.name === 'walk' ? we : 0) + (prev?.name === 'walk' ? 1 - we : 0);
+    const isStep = (n: BruteAct): boolean => n === 'walk' || n === 'charge';
+    const walkW = (isStep(cur.name) ? we : 0) + (prev && isStep(prev.name) ? 1 - we : 0);
     this.walkW = walkW;
     const prevPhase = this.phase;
     if (walkW > 0) this.phase += moved / (2 * B_STRIDE);
@@ -157,8 +168,10 @@ export class BruteRig {
 
   private evalPose(c: Clip, out: Pose): Pose {
     if (c.name === 'walk') poseWalk(out, this.phase % 1);
+    else if (c.name === 'charge') poseCharge(out, this.phase % 1);
     else if (c.name === 'attack') poseAttack(out, c.t);
     else if (c.name === 'roar') poseRoar(out, c.t);
+    else if (c.name === 'die') poseDie(out, c.t);
     else poseIdle(out, this.o.uTime.value);
     return out;
   }
@@ -180,7 +193,7 @@ export class BruteRig {
     this.o.uRage.value = P.rage + this.hurt;
     const { pus, eyeLight, eye } = RIG;
     M.pus.emissiveIntensity = pus.base + pus.rage * P.rage + pus.pulse * Math.sin(this.o.uTime.value * pus.freq);
-    this.eyeLight.intensity = this.shown ? eyeLight.base + eyeLight.rage * P.rage : 0;
+    this.eyeLight.intensity = this.shown && this.cur.name !== 'die' ? eyeLight.base + eyeLight.rage * P.rage : 0;
     const [r, g, b] = eye.base;
     const [rr, rg, rb] = eye.rage;
     M.eye.color.setRGB(r + rr * P.rage, g + rg * P.rage, b + rb * P.rage);

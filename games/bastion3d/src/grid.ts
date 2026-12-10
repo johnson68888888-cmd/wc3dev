@@ -122,6 +122,16 @@ export interface Tree {
 }
 /** Forest layout of the map (map-gen.ts); the view instances meshes from it. */
 export const trees: Tree[] = [];
+/** Cell -> index in `trees` (-1 if none), rebuilt lazily on mismatch so fellTree is O(1). */
+let treePos = new Int32Array(0);
+
+function treeIdxOf(c: number): number {
+  const k = treePos[c];
+  if (k >= 0 && k < trees.length && trees[k].c === c) return k;
+  treePos.fill(-1);
+  for (let i = 0; i < trees.length; i++) treePos[trees[i].c] = i;
+  return treePos[c];
+}
 
 /** A felled pine waiting to regrow (tree-regrow.ts): `stage` 0 stump, 1 sapling; due at game time `at`. */
 export interface Stump {
@@ -145,6 +155,7 @@ export function dropTrees(felled: ReadonlySet<number>): void {
   let n = 0;
   for (let i = 0; i < trees.length; i++) if (!felled.has(trees[i].c)) trees[n++] = trees[i];
   trees.length = n;
+  treePos.fill(-1);
 }
 
 /** Fells the tree standing on cell c at run time, falling toward angle `yaw` (dx = cos, dz = sin): the cell turns
@@ -152,13 +163,21 @@ export function dropTrees(felled: ReadonlySet<number>): void {
  *  the cell (already felled): nothing happens. A living pine leaves a stump that regrows unless `regrow` is false. */
 export function fellTree(c: number, yaw = 0, burnt = false, regrow = true): void {
   if (c < 0 || c >= NN || gBlock[c] !== CELL.tree) return;
-  const t = trees.find((o) => o.c === c);
+  const idx = treeIdxOf(c);
+  const t = idx >= 0 ? trees[idx] : undefined;
   if (regrow && t && !t.dead) TREE_FELLS.fresh.push({ c, at: 0, stage: 0, burnt, x: t.x, z: t.z, s: t.s, rot: t.rot });
   gBlock[c] = CELL.free;
   gFire[c] = 0;
   TREE_FELLS.felled++;
   TREE_FELLS.cells.push(c);
-  dropTrees(new Set([c]));
+  if (idx >= 0) {
+    const last = trees.pop() as Tree;
+    if (idx < trees.length) {
+      trees[idx] = last;
+      treePos[last.c] = idx;
+    }
+    treePos[c] = -1;
+  }
   LAYOUT.ver++;
   FLOW.dirty = true;
   EV.emit(E.treeFelled, cellX(c), 0, cellZ(c), yaw, c);
@@ -189,5 +208,6 @@ export function allocGrid(m: MapSpec): void {
   gLevel = new Uint8Array(NN);
   gWide = new Uint8Array(NN);
   gHeight = new Float32Array(NN);
+  treePos = new Int32Array(NN).fill(-1);
   trees.length = 0;
 }

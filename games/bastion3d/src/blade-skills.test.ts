@@ -44,19 +44,20 @@ test('windwalk stealths hero, guarantees super-crit on next melee hit and breaks
   expect(Z.hp[bi]).toBeLessThan(Z.mhp[bi]);
 });
 
-test('dash slashes along the line, moves hero, refunds cd per kill and resets on >= 3 kills with perk', () => {
+test('dash slashes along the line, moves hero, refunds cd per kill and halves cd on >= 4 kills with perk', () => {
   const hero = blade();
   toLevel(HERO.maxLevel);
   command({ t: 'learn', skill: 'dash' });
   command({ t: 'talent', tier: 1, pick: 0 }); // 连斩: dashReset
   const x0 = hero.x;
-  for (let k = 1; k <= 3; k++) {
+  for (let k = 1; k <= PERK_VAL.dashReset; k++) {
     const zi = dummy(x0 + k * 2, hero.z, ZTYPE.walker);
     Z.hp[zi] = 40;
   }
   expect(command({ t: 'cast', skill: 'dash', x: x0 + 10, z: hero.z })).toBe('');
   expect(hero.x).toBeGreaterThan(x0 + 5);
-  expect(G.hero.cd.dash).toBe(0);
+  expect(G.hero.cd.dash).toBeCloseTo(SKILL.dash.cd[0] * 0.5, 4);
+  expect(G.hero.cd.dash).toBeGreaterThanOrEqual(2.5);
 });
 
 test('bladestorm grants invulnerability and shreds zombies around the hero', () => {

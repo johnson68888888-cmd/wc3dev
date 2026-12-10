@@ -20,7 +20,7 @@ import {
 } from './grid.ts';
 import { SR } from './sim-rng.ts';
 import { SOL } from './units.ts';
-import { Z } from './zombies.ts';
+import { Z, zGather, zHits } from './zombies.ts';
 
 const { queue, fresh } = TREE_FELLS;
 
@@ -38,12 +38,26 @@ function enqueue(e: Stump): void {
   queue.splice(i, 0, e);
 }
 
-/** A unit stands on or beside cell c. */
+function zombieNear(x: number, z: number, r: number): boolean {
+  if (Z.n <= 64) {
+    for (let i = 0; i < Z.n; i++) if (Math.abs(Z.x[i] - x) <= r && Math.abs(Z.z[i] - z) <= r) return true;
+    return false;
+  }
+  const n = zGather(x, z, r * Math.SQRT2 + 0.5);
+  const hits = zHits();
+  for (let k = 0; k < n; k++) {
+    const i = hits[k] as number;
+    if (Math.abs(Z.x[i] - x) <= r && Math.abs(Z.z[i] - z) <= r) return true;
+  }
+  return false;
+}
+
+/** A unit stands on or beside cell c (uses spatial hash zGather when the horde is large). */
 function unitNear(c: number): boolean {
   const x = cellX(c);
   const z = cellZ(c);
   const r = 0.5 + REGROW.clear;
-  for (let i = 0; i < Z.n; i++) if (Math.abs(Z.x[i] - x) <= r && Math.abs(Z.z[i] - z) <= r) return true;
+  if (zombieNear(x, z, r)) return true;
   for (let k = 0; k < SOL.length; k++) {
     const s = SOL[k];
     if (s.alive && Math.abs(s.x - x) <= r && Math.abs(s.z - z) <= r) return true;

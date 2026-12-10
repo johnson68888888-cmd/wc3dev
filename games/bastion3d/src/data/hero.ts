@@ -9,12 +9,12 @@ import type { UnitKey } from './units.ts';
 export const HERO = {
   maxLevel: 10,
   /** total xp needed for level n + 2 (index n): level 2 at xpTo[0] */
-  xpTo: [65, 165, 310, 500, 740, 1020, 1340, 1700, 2100],
+  xpTo: [160, 380, 680, 1080, 1600, 2260, 3060, 4000, 5100],
   /** each level past the first adds these to the hero's base stats */
-  perLevel: { hp: 85, dmg: 8 },
+  perLevel: { hp: 75, dmg: 6 },
   /** a zombie killed within xpRange m of the hero (by anyone) gives xpPerHp × its full hp */
   xpRange: 18,
-  xpPerHp: 0.2,
+  xpPerHp: 0.08,
   /** reviving a fallen hero costs this fraction of the summon cost (level and items are kept) */
   revive: 0.6,
   /** active carried slots (grant stats, sets, legends, curses, item hotkeys) */

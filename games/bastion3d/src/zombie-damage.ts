@@ -84,7 +84,9 @@ export function zKill(i: number): void {
   runKill();
   const camp = Z.camp[i];
   const rank = Z.rank[i];
-  heroXp(Z.x[i], Z.z[i], camp || rank ? Z.mhp[i] : ZT[Z.type[i]].hp);
+  const baseHp = ZT[Z.type[i]].hp;
+  const xpHp = Z.type[i] === ZTYPE.boss ? baseHp : camp || rank ? Math.min(Z.mhp[i], baseHp * 4) : baseHp;
+  heroXp(Z.x[i], Z.z[i], xpHp);
   if (camp) guardDied(camp - 1);
   if (rank) eliteDied(rank, Z.x[i], Z.z[i]);
   if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);

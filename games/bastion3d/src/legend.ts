@@ -59,7 +59,7 @@ export function heroKill(i: number): void {
     const cd = G.hero.cd;
     for (let k = 0; k < SKILL_KEYS.length; k++) {
       const sk = SKILL_KEYS[k] as SkillKey;
-      if (cd[sk] > 0) cd[sk] = Math.max(0, cd[sk] - PERK_VAL.killReset);
+      if (!('ult' in SKILL[sk]) && cd[sk] > 0) cd[sk] = Math.max(0, cd[sk] - PERK_VAL.killReset);
     }
   }
   growKill();
@@ -101,9 +101,9 @@ export function heroSteal(dmg: number): void {
 }
 
 /** Damages zombie i for the hero by an atk hit (skills, lightning: no armor); a kill counts for it. */
-export function heroHit(i: number, dmg: number, atk: AtkType): void {
+export function heroHit(i: number, dmg: number, atk: AtkType, noBoon = false): void {
   setSrc(SRC.skill);
-  const bp = boonCount('heroPower');
+  const bp = noBoon ? 0 : boonCount('heroPower');
   const scaled = bp > 0 ? dmg * (1 + BOON_VAL.heroPower.dmgMul * bp) : dmg;
   if (zDamage(i, scaled, atk, false, true)) heroKill(i);
 }
@@ -139,9 +139,8 @@ export function heroShotLanded(i: number, crit = false, dmg = 0): void {
   if (hasPerk('critBoom')) waves.push(Z.x[i], Z.z[i], PERK_VAL.critBoom.r, dmg * PERK_VAL.critBoom.pct);
 }
 
-/** Lightning from zombie i (already struck): `jumps` jumps, each to the nearest new zombie within r m, an atk hit of
- *  dmg each. */
-export function arc(i: number, jumps: number, r: number, dmg: number, atk: AtkType): void {
+/** Lightning from zombie i (already struck): `jumps` jumps to nearest new zombies within r m; returns total hits. */
+export function arc(i: number, jumps: number, r: number, dmg: number, atk: AtkType): number {
   struck[0] = i;
   chain.n = 1;
   EV.emit(E.chain, Z.x[i], ZT[Z.type[i]].hitY * Z.sc[i], Z.z[i], 0);
@@ -151,11 +150,12 @@ export function arc(i: number, jumps: number, r: number, dmg: number, atk: AtkTy
     chain.d2 = r * r;
     zEach(Z.x[from], Z.z[from], r, chainVisit);
     const k = chain.best;
-    if (k < 0) return;
+    if (k < 0) return chain.n;
     struck[chain.n++] = k;
     EV.emit(E.chain, Z.x[k], ZT[Z.type[k]].hitY * Z.sc[k], Z.z[k], j);
     heroHit(k, dmg, atk);
   }
+  return chain.n;
 }
 
 /** Soldier s fired inside the hero's aura: a watchman's cloak heals it. */

@@ -17,8 +17,9 @@ import {
 } from './data/hero-pose.ts';
 import type { WeaponPose } from './data/pose.ts';
 import { HERO_VIEW } from './data/view-units.ts';
+import { POSE_KEYS, type PoseRec } from './firebearer-pose.ts';
 import { phases } from './hero-pose.ts';
-import { blendLive, CARRY, POSE_KEYS, type PoseRec, soldierWalk } from './soldier-pose.ts';
+import { blendLive, CARRY, soldierWalk } from './soldier-pose.ts';
 import { GU } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;

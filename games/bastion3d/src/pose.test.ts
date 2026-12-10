@@ -2,7 +2,10 @@
 import { evalPosePoint, FIG_PIV, JOINT, PART, type PoseValues, WEAPON_ANCHOR, zeroPose } from '@wc3dev/figure';
 import { triCount } from '@wc3dev/procgeo';
 import { describe, expect, it } from 'vitest';
+import { BLADE_GEAR, bladeGeo, bladeLo } from './blade-model.ts';
+import { bladeSwing } from './blade-pose.ts';
 import { ZGEO, ZVAR_COMMON } from './crowd-models.ts';
+import { BLADE_SLASH_POSE, BLADE_STORM_POSE, BLADE_WIND_POSE } from './data/blade-pose.ts';
 import {
   FIRE_IDLE_POSE,
   FIRE_THROW_POSE,
@@ -15,11 +18,11 @@ import { GUARD_IDLE_POSE, HERO_DAWN_POSE, HERO_FLARE_POSE } from './data/hero-po
 import { SOL_AIM_POSE, SOL_IDLE_POSE, type WeaponPose } from './data/pose.ts';
 import { ZOMBIE_RAM_THRUST, ZOMBIE_RAM_WALK } from './data/zombie-pose.ts';
 import { firebearerGeo, firebearerLo } from './firebearer-model.ts';
+import { fireThrowPhase } from './firebearer-pose.ts';
 import { GUARD_GEAR, guardGeo, guardLo } from './guard-model.ts';
 import { guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
 import { heroGeo, heroLo } from './hero-model.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
-import { fireThrowPhase } from './soldier-pose.ts';
 
 const toPose = (w: WeaponPose): PoseValues => zeroPose({ ...w, legLz: w.legSplay, legRz: -w.legSplay });
 
@@ -69,6 +72,24 @@ describe('hero cast poses', () => {
     const fore = evalPosePoint(p, FIG_PIV, PART.weapon, [g[0] + 0.01, g[1] + WEAPON_ANCHOR.crossbowFore, g[2] - 0.03]);
     const handL = evalPosePoint(p, FIG_PIV, PART.forearmL, JOINT.hand(1));
     expect(dist(handL, fore)).toBeLessThan(0.02);
+  });
+});
+
+describe('blademaster poses', () => {
+  it('blademaster sweeps the Odachi diagonally across the front and extends horizontally in bladestorm', () => {
+    const g = JOINT.hand(-1);
+    const tip: readonly [number, number, number] = [g[0], g[1] - BLADE_GEAR.tipDrop, g[2] + BLADE_GEAR.tipFwd];
+    const wind = evalPosePoint(toPose(BLADE_WIND_POSE), FIG_PIV, PART.weapon, tip);
+    const slash = evalPosePoint(toPose(BLADE_SLASH_POSE), FIG_PIV, PART.weapon, tip);
+    const storm = evalPosePoint(toPose(BLADE_STORM_POSE), FIG_PIV, PART.weapon, tip);
+    expect(wind[1]).toBeGreaterThan(1.7);
+    expect(slash[0] - wind[0]).toBeGreaterThan(0.95);
+    expect(Math.hypot(storm[0], storm[2])).toBeGreaterThan(1.3);
+    expect(storm[1]).toBeGreaterThan(0.65);
+    expect(storm[1]).toBeLessThan(1.45);
+    expect(bladeSwing(9, 9, 0.82)).toBe(0);
+    expect(bladeSwing(0.05, 0.3, 0.45)).toBeGreaterThan(1);
+    expect(bladeSwing(0.5, 0.05, 0.45)).toBeGreaterThan(0.5);
   });
 });
 
@@ -127,6 +148,7 @@ describe('LOD budgets', () => {
       [sniperGeo, sniperLo],
       [heroGeo, heroLo],
       [guardGeo, guardLo],
+      [bladeGeo, bladeLo],
       [guardsmanGeo, guardsmanLo],
       [firebearerGeo, firebearerLo],
     ]) {

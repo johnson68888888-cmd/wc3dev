@@ -82,8 +82,6 @@ export const E = {
   champion: 40,
   /** v = how many sleeping zombies woke: the final wave's all-out assault */
   finalAssault: 41,
-  /** x, z = where it landed beside the hero, v = quality, id = drop id: an item left too long flew to the hero */
-  itemFly: 42,
   /** v = gold received, id = quality: the hero sold gear */
   gearSold: 43,
   /** x, y = hit height, z, v = jump (0: the struck zombie it starts from): chain lightning reached a zombie */

@@ -13,9 +13,9 @@ import {
 import { BLD } from './buildings.ts';
 import { healable } from './curses.ts';
 import { SOLDIER } from './data/units.ts';
-import { nearestFree } from './flow.ts';
+import { losFree, nearestFree, type Path } from './flow.ts';
 import { formationSlots } from './formation-slots.ts';
-import { soldierSpd } from './game-state.ts';
+import { G, soldierSpd } from './game-state.ts';
 import { blockedAt, cellIdx, cellX, cellZ } from './grid.ts';
 import type { ZombieId } from './ids.ts';
 import { type Soldier, TASK, uGo, uPath } from './units.ts';
@@ -32,6 +32,7 @@ export function uHalt(units: Iterable<Soldier>, kind: HaltOrder): void {
     s.tid = -1;
     s.qn = 0;
     s.enter = -1;
+    if (s.def.hero) G.hero.pickId = 0;
     uSettle(s);
   }
 }
@@ -117,21 +118,62 @@ export function uArrived(s: Soldier): void {
   else uSettle(s);
 }
 
+const MAX_STUCK_REPATHS = 3;
+let stuckRepaths = 0;
+
+/** Resets the per-step stuck-repath budget at the start of every sim step (keeps save/replay 100% deterministic). */
+export function uStuckReset(): void {
+  stuckRepaths = 0;
+}
+
 /** Re-paths to the same goal (order point, post or refuge) after SOLDIER.stuckT s of barely moving. */
 export function uStuckCheck(s: Soldier, dt: number, moved: number): void {
   s.stuck = moved >= s.def.spd * soldierSpd() * dt * SOLDIER.stuckFrac ? 0 : s.stuck + dt;
-  if (s.stuck <= SOLDIER.stuckT) return;
+  if (s.stuck <= SOLDIER.stuckT || stuckRepaths >= MAX_STUCK_REPATHS) return;
+  stuckRepaths++;
   if (s.task === BACK) goBack(s);
   else if (s.task !== FLEE || !flee(s)) uGo(s);
 }
 
+type GroupPath = { sx: number; sz: number; path: Path };
+const GROUP_R2 = 12 * 12;
+
+/** Reuses a cluster leader's A* path (or direct LOS line) so 40-unit group orders run ~1 A* instead of 40. */
+function sharePath(s: Soldier, tx: number, tz: number, leaders: readonly GroupPath[]): boolean {
+  if (losFree(s.x, s.z, tx, tz)) {
+    s.path = [[tx, tz]];
+    s.pi = 0;
+    s.stuck = 0;
+    return true;
+  }
+  for (let i = 0; i < leaders.length; i++) {
+    const L = leaders[i] as GroupPath;
+    if ((s.x - L.sx) ** 2 + (s.z - L.sz) ** 2 > GROUP_R2) continue;
+    const p = L.path;
+    const w0 = p[0] as [number, number];
+    const prev = p[p.length - 2] as [number, number];
+    if (!losFree(s.x, s.z, w0[0], w0[1]) || !losFree(prev[0], prev[1], tx, tz)) continue;
+    const copy = p.slice();
+    copy[copy.length - 1] = [tx, tz];
+    s.path = copy;
+    s.pi = 0;
+    s.stuck = 0;
+    return true;
+  }
+  return false;
+}
+
 /** Soldier s walks to its own goal (tx, tz) on a point order; a patrol runs between there and where s stands. */
-function goTo(s: Soldier, kind: OrderKind, tx: number, tz: number): void {
+function goTo(s: Soldier, kind: OrderKind, tx: number, tz: number, leaders?: GroupPath[]): void {
   setOrder(s.order, kind, tx, tz, s.x, s.z);
-  uGo(s);
+  if (!leaders || !sharePath(s, tx, tz, leaders)) {
+    uGo(s);
+    if (leaders && s.path && s.path.length >= 2) leaders.push({ sx: s.x, sz: s.z, path: s.path });
+  }
   s.tid = -1;
   s.task = POST;
   s.enter = -1;
+  if (s.def.hero) G.hero.pickId = 0;
 }
 
 /** Soldier s attacks one zombie; no point yet: the first step paths toward it (later only once it moved away). */
@@ -141,6 +183,7 @@ function aimAt(s: Soldier, target: ZombieId): void {
   s.path = null;
   s.task = POST;
   s.enter = -1;
+  if (s.def.hero) G.hero.pickId = 0;
 }
 
 /** The order s carries out last: its newest queued one, else its current one if it ends (null: it never ends). */
@@ -217,12 +260,13 @@ export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: 
     n,
     list.map((s) => s.def.melee === true),
   );
+  const leaders: GroupPath[] | undefined = n > 1 ? [] : undefined;
   for (const [i, s] of list.entries()) {
     const ox = slots[i].col * sp;
     const oz = -slots[i].row * sp;
     const [tx, tz] = freeGoal(x + ox * ca + oz * sa, z - ox * sa + oz * ca, x, z);
     if (queued && enqueue(s, kind, tx, tz, -1)) continue;
-    goTo(s, kind, tx, tz);
+    goTo(s, kind, tx, tz, leaders);
     s.qn = 0;
   }
 }

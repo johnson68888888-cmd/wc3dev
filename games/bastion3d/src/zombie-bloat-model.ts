@@ -11,17 +11,17 @@ const BL = {
   rag: [0.06, 0.08, 0.045],
 } as const satisfies Record<string, Rgb>;
 
-/** Swollen luminous acid-green gut and shoulder boil sacs (built outside F.fine so LOD 1/2 keep the silhouette). */
+/** Swollen luminous acid-green gut and shoulder boil sacs (shaped forward so hanging arms clear the belly cleanly). */
 function acidSacs(F: Figure): void {
-  F.B([0.34, 0.34, 0.35], [0, 1.06, 0.17], PART.torso, BL.sac, 1, 0.12, [12, 9]);
-  F.B([0.2, 0.19, 0.2], [0.14, 1.18, 0.34], PART.torso, BL.sacBright, 1, 0.1, [8, 6]);
-  F.B([0.16, 0.17, 0.17], [-0.15, 1.0, 0.32], PART.torso, BL.sacBright, 1, 0.1, [8, 6]);
-  F.B([0.17, 0.16, 0.17], [0.18, 1.44, -0.14], PART.torso, BL.sac, 1, 0.12, [7, 5]);
-  F.B([0.16, 0.15, 0.16], [-0.16, 1.4, -0.16], PART.torso, BL.sacBright, 1, 0.12, [7, 5]);
+  F.B([0.27, 0.34, 0.37], [0, 1.06, 0.2], PART.torso, BL.sac, 1, 0.12, [12, 9]);
+  F.B([0.17, 0.19, 0.2], [0.11, 1.18, 0.36], PART.torso, BL.sacBright, 1, 0.1, [8, 6]);
+  F.B([0.14, 0.17, 0.17], [-0.12, 1.0, 0.34], PART.torso, BL.sacBright, 1, 0.1, [8, 6]);
+  F.B([0.15, 0.15, 0.16], [0.15, 1.44, -0.15], PART.torso, BL.sac, 1, 0.12, [7, 5]);
+  F.B([0.14, 0.14, 0.15], [-0.14, 1.4, -0.17], PART.torso, BL.sacBright, 1, 0.12, [7, 5]);
   F.fine(() => {
     for (let k = 0; k < 6; k++) {
-      const a = k * 0.5 - 1.25;
-      const p: Vec3 = [Math.sin(a) * 0.33, 1.04 + 0.13 * Math.cos(k * 1.9), 0.18 + Math.cos(a) * 0.32];
+      const a = k * 0.45 - 1.12;
+      const p: Vec3 = [Math.sin(a) * 0.27, 1.04 + 0.13 * Math.cos(k * 1.9), 0.2 + Math.cos(a) * 0.34];
       F.B([0.048, 0.048, 0.042], p, PART.torso, BL.pusGlow, 2, 0.1, [6, 4]);
     }
   });

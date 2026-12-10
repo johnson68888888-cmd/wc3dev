@@ -1,4 +1,5 @@
 // WC3 combat stats of soldiers: crits on shots, evasion of zombie blows (armor: units.ts uDamage). Seeded, no DOM.
+import { STAT_CAP } from './data/affixes.ts';
 import { BOON_VAL } from './data/boons.ts';
 import type { AtkType } from './data/damage.ts';
 import { ARMY_BUFF } from './data/items.ts';
@@ -22,7 +23,7 @@ export function critChance(d: UnitDef, s?: Soldier): number {
     if (cLv) c += SKILL.critstrike.chance[cLv - 1];
   }
   if (s && hasPerk('auraCrit') && auraRate(s) < 1) c += PERK_VAL.auraCrit;
-  return c;
+  return Math.min(Math.max(STAT_CAP.crit, d.crit ?? 0), c);
 }
 
 /** One rolled shot; reused, read it before the next roll. */

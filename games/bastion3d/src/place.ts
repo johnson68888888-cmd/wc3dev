@@ -66,6 +66,13 @@ const ghostModel = (key: BuildingKey): THREE.Object3D => {
   }
   return g;
 };
+// Pre-attach one model ghost and one instanced wall ghost before warmUp() so first placement never stalls on shader
+// compile.
+ghost.begin();
+ghost.model('cc', () => ghostModel('cc'), 0, 0, true);
+ghost.inst('wall', wallGeos.wall, WALL_MAT.wall, 0, 0, true);
+ghost.end();
+ghost.hide();
 // one-instance InstancedMesh: shares the unit selection rings' shader (no pipeline of its own)
 const rangeRing = new THREE.InstancedMesh(
   new THREE.RingGeometry(RANGE.inner, 1, 128).rotateX(-Math.PI / 2),

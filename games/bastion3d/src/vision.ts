@@ -284,7 +284,7 @@ export interface VisionSave {
   visible: Uint8Array;
 }
 
-export const visionSave = (): VisionSave => ({ explored: vExplored, visible: vVisible });
+export const visionSave = (): VisionSave => ({ explored: vExplored.slice(), visible: vVisible.slice() });
 
 /** Restores a saved grid; the map must be on the grid already (useMap). */
 export function visionLoad(s: VisionSave): void {

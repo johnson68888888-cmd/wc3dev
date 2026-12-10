@@ -6,7 +6,7 @@
 import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
 import { muteBuildingHover } from './building-hover.ts';
-import { CAM, camDrag, camWheel, camZoomTo, groundAt, input } from './camera.ts';
+import { CAM, camDrag, camWheel, camZoomTo, groundAt, input, pointerOnWorld } from './camera.ts';
 import { type CursorHit, type CursorMode, type CursorState, cursorApply, cursorFor } from './cursor.ts';
 import { BUILD_ORDER } from './data/buildings.ts';
 import { SKILL } from './data/skills.ts';
@@ -271,13 +271,7 @@ function cursorUpdate(): void {
   c.x = p.x;
   c.y = p.y;
   let s: CursorState = 'default';
-  if (
-    SESSION.started &&
-    !p.touch &&
-    p.inside &&
-    !dragging() &&
-    (!input.locked || document.elementFromPoint(p.x, p.y) === canvas)
-  ) {
+  if (SESSION.started && !p.touch && p.inside && !dragging() && (!input.locked || pointerOnWorld())) {
     const mode = cursorMode(p.x, p.y);
     s = cursorFor(mode === 'normal' ? cursorHit(p.x, p.y) : 'none', mode);
   }

@@ -61,7 +61,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // streaks, boss phases
 // 50: player-chosen starting base (founded, campX, campZ), upgradable sawmills (Lv1–3) & coastal docks (Lv1–3)
 // 51: structured RTS highland relief (ring/citadel/ridge), valley-facing 5 m ramps & 10 curated maps
-export const SAVE_VERSION = 51;
+// 52: manual click-to-pickup gear (G.hero.pickId), rebalanced hero XP & skills
+export const SAVE_VERSION = 52;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -87,7 +88,8 @@ export interface Save {
 
 /** Snapshot of the current game (between steps). */
 export function saveGame(): Save {
-  // Z.save() / P.save() already return fresh column copies: attach them after the clone instead of copying twice.
+  // Typed-array slices & Z/P/vision save() already return fresh copies: keep them out of structuredClone to avoid
+  // expensive double-copying of multi-megabyte map grids on every save.
   const regrow = regrowSave(); // schedules fresh stumps (draws the regrow stream), so before rngStates()
   const rest = structuredClone({
     v: SAVE_VERSION,
@@ -97,14 +99,27 @@ export function saveGame(): Save {
     sol: { next: SOL_IDS.next, list: SOL.map((s) => ({ ...s, def: s.def.key })) },
     bld: BLD.map(({ def, st: _st, ...b }) => ({ ...b, def: def.key })),
     boss: BOSS,
-    run: RUN,
-    flow: { state: FLOW, dist: fDist, next: fNext },
-    grid: { block: gBlock, bld: gBld, claim: gClaim, cut: gCut, fire: gFire, terr: terrData },
-    vis: visionSave(),
+    flowState: FLOW,
     crush: crushSave(),
     regrow,
   });
-  return { ...rest, z: { ...Z.save(), nextId: Z_IDS.next }, projs: P.save() };
+  const { flowState, ...base } = rest;
+  return {
+    ...base,
+    run: RUN.slice(),
+    flow: { state: flowState, dist: fDist.slice(), next: fNext.slice() },
+    grid: {
+      block: gBlock.slice(),
+      bld: gBld.slice(),
+      claim: gClaim.slice(),
+      cut: gCut.slice(),
+      fire: gFire.slice(),
+      terr: terrData.slice(),
+    },
+    vis: visionSave(),
+    z: { ...Z.save(), nextId: Z_IDS.next },
+    projs: P.save(),
+  };
 }
 
 /** Replaces the running game with `save`. Throws on a save from another version. The game takes over the save's

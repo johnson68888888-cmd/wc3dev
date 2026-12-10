@@ -29,3 +29,18 @@ export const GCOL = {
   leather: [0.1, 0.06, 0.035],
   wood: [0.17, 0.1, 0.05],
 } as const satisfies Record<string, Rgb>;
+
+/** Blademaster (烈刃剑圣) palette: bronzed warrior skin, obsidian hakama, vermilion lacquer, honed steel & molten gold. */
+export const BCOL = {
+  skin: [0.42, 0.27, 0.17],
+  hair: [0.03, 0.028, 0.034],
+  cloth: [0.048, 0.045, 0.055],
+  crimson: [0.46, 0.045, 0.032],
+  crimsonDk: [0.24, 0.022, 0.02],
+  lacquer: [0.085, 0.085, 0.1],
+  steel: [0.5, 0.52, 0.56],
+  spine: [0.16, 0.17, 0.2],
+  gold: [0.64, 0.43, 0.11],
+  bead: [0.28, 0.032, 0.024],
+  flame: [1.0, 0.44, 0.09],
+} as const satisfies Record<string, Rgb>;

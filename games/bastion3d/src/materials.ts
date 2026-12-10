@@ -43,9 +43,9 @@ const SURFS = Object.fromEntries(
   Object.entries(SURF_OF).map(([k, n]) => [k, triMat(SURF, ALL_LAYERS, SURF_NAMES.indexOf(n))]),
 ) as Record<SurfKey, THREE.MeshStandardNodeMaterial>;
 
-/** Named materials shared by models (Kit palette, boss, walls). */
+/** Named materials shared by models (Kit palette, boss, walls). Full PBR bruteMats for the single centerpiece Boss. */
 export const M = {
-  ...bruteMats(GU, true),
+  ...bruteMats(GU, false),
   ...SURFS,
   burlap: triMat(SURF, ALL_LAYERS, extraLayer('burlap')),
   window: new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(2.4, 1.1, 0.35) }),

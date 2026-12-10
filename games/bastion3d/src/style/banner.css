@@ -7,27 +7,39 @@
   display: grid;
   justify-items: center;
   gap: 4px;
-  padding: 14px 0 12px;
+  padding: 16px 0 14px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--panel) 25%, var(--panel) 75%, transparent);
-  border-block: 1px solid var(--trim-dim);
+  background: linear-gradient(90deg, transparent 4%, rgb(12 10 9 / 0.86) 24%, rgb(12 10 9 / 0.86) 76%, transparent 96%);
+  border-block: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent 6%, var(--trim) 34%, var(--trim) 66%, transparent 94%) 1;
+  backdrop-filter: blur(4px);
   animation: banner-in-out 3.4s ease-out both;
 
   & strong {
     font-family: var(--f-display);
     font-size: clamp(28px, 5vw, 54px);
     font-weight: normal;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.14em;
+    padding-inline-start: 0.14em;
     color: var(--gold);
-    text-shadow: 0 0 18px var(--ember);
+    text-shadow:
+      0 2px 10px #000,
+      0 0 22px rgb(from var(--ember) r g b / 0.75);
   }
   & small {
-    font-size: 15px;
+    font-size: 14.5px;
+    letter-spacing: 0.06em;
     color: var(--bone);
+    text-shadow: 0 1px 4px #000;
+  }
+  &.night {
+    border-image: linear-gradient(90deg, transparent 6%, var(--blood) 34%, var(--blood) 66%, transparent 94%) 1;
   }
   &.night strong {
     color: var(--blood);
-    text-shadow: 0 0 22px var(--blood);
+    text-shadow:
+      0 2px 10px #000,
+      0 0 24px rgb(from var(--blood) r g b / 0.8);
   }
 }
 

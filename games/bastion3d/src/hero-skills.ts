@@ -81,6 +81,7 @@ export function castCheck(key: string, x: number, z: number): string {
   const def = SKILL[key];
   if (def.use === 'passive') return why('passive');
   if (!G.hero.skills[key]) return why('notLearned');
+  if (G.hero.st.bladestorm > 0) return why('skillCd');
   if (G.hero.cd[key] > 0) return why('skillCd');
   if (key === 'flare' && hypot(x - s.x, z - s.z) > SKILL.flare.range) return why('tooFar');
   return Number.isFinite(x) && Number.isFinite(z) ? '' : why('badTarget');
@@ -153,10 +154,9 @@ function arrow(s: Soldier, a: number, dmg: number): void {
   if (line.best >= 0) {
     const M = MORNINGSTAR;
     const i = line.best;
-    line.hits = M.jumps + 1;
     line.lx = Z.x[i];
     line.lz = Z.z[i];
-    arc(i, M.jumps, M.r, dmg * M.dmg, SPELL_ATK);
+    line.hits = arc(i, M.jumps, M.r, dmg * M.dmg, SPELL_ATK);
     heroHit(i, dmg * M.dmg, SPELL_ATK);
   }
 }

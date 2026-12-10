@@ -92,7 +92,6 @@ export const EVENT_FX = {
   heroHeal: { sparks: [1, 14, 2], flash: [1, 10] },
   itemTrade: { thump: 0.12 },
   lootPick: { sparks: [0.6, 8, 2], thump: 0.1 },
-  lootFly: { sparks: [0.6, 10, 3] },
   /** played at `pierceDots` points along the arrow's line */
   pierceTrail: { sparks: [1.2, 4, 2.5] },
   pierceCast: { flash: [1.4, 20], thump: 0.2 },

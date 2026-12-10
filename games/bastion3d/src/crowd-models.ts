@@ -2,7 +2,7 @@
 
 import { FIG_COL, type Figure, figureGeo } from '@wc3dev/figure';
 import type { Rgb } from '@wc3dev/procgeo';
-import type * as THREE from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import { fattyB } from './fatty-model.ts';
 import { walkerBloat } from './zombie-bloat-model.ts';
 import { fattyChampion, fattyLeader } from './zombie-brute-models.ts';
@@ -85,7 +85,29 @@ const runnerB = (F: Figure): void => {
   for (const sx of [1, -1]) {
     F.arm(sx, { col: sk, skin: sk, sleeve: 'none', claw: true, r: 0.9, seed: 13 + (sx < 0 ? 1 : 0) });
     const h = F.J.hand(sx);
-    F.box(0.024, 0.16, 0.045, [h[0], h[1] - 0.11, h[2] + 0.04], sx > 0 ? 7 : 8, claw, [0.3, 0, 0]);
+    const fore = sx > 0 ? 7 : 8;
+    // Tapered predatory claw blades instead of boxy blocks (single spike at far LOD, twin curved talons at full LOD).
+    F.put(new THREE.ConeGeometry(0.022, 0.19, 4), [h[0], h[1] - 0.11, h[2] + 0.048], fore, claw, [
+      Math.PI - 0.42,
+      0,
+      0,
+    ]);
+    F.fine(() => {
+      for (const ox of [-0.016, 0.016]) {
+        F.T(
+          [
+            [h[0] + ox, h[1] - 0.02, h[2] + 0.015],
+            [h[0] + ox * 1.1, h[1] - 0.1, h[2] + 0.052],
+            [h[0] + ox * 0.9, h[1] - 0.175, h[2] + 0.095],
+          ],
+          (t) => 0.013 * (1 - 0.8 * t),
+          fore,
+          claw,
+          1,
+          { tub: 3, rad: 4, lump: 0 },
+        );
+      }
+    });
   }
   F.leg(1, { col: ZK.pants2, skin: sk, pants: 'shorts', boot: null, r: 0.92, seed: 15 });
   F.leg(-1, { col: ZK.pants2, skin: sk, pants: 'torn', boot: null, r: 0.92, seed: 16 });

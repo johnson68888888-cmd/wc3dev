@@ -18,7 +18,10 @@ test('gear: picked up at the hero feet, quality on its slot, put down with Ctrl+
     d.G.loot.drops.push({ id: 1, x: p.x, z: p.z, t: d.G.time, lock: false,
       gear: { base: 'ring', q: 3, lv: 5, aff: [{ k: 'dmg', v: 6 }, { k: 'crit', v: 0.04 }] } });`,
   );
-  await run(page, 0.5);
+  await run(page, 0.2);
+  expect(await ev(page, '__dbg.G.loot.drops.length')).toBe(1); // never auto-picked up
+  await ev(page, `__dbg.command({ t: 'pickup', drop: 1 });`);
+  await run(page, 0.2);
   await frames(page);
   expect(await ev(page, '__dbg.G.loot.drops.length')).toBe(0);
   const [h] = await project(page, '__dbg.SOL.filter((s) => s.def.hero).map((s) => [s.x, 1, s.z])');

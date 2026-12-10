@@ -37,7 +37,10 @@ interface BuildingView {
 const views = new Map<Building, BuildingView>();
 /** Every building model instanced per (model, material), its shadow cast by one merged proxy per model (on the
  *  moon's SHADOW_LAYER): a built-up base costs a few draw calls per model kind. */
-const models = new ModelInstances(new Map(MODEL_KEYS.map((k) => [k, modelParts(k)])), { shadowLayer: SHADOW_LAYER });
+const models = new ModelInstances(new Map(MODEL_KEYS.map((k) => [k, modelParts(k)])), {
+  capacity: 32,
+  shadowLayer: SHADOW_LAYER,
+});
 scene.add(models.group);
 const _m = new THREE.Matrix4();
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);

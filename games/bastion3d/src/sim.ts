@@ -30,6 +30,7 @@ import { solIndex } from './soldier-grid.ts';
 import { streakStep } from './tech-bonuses.ts';
 import { crushStep } from './tree-crush.ts';
 import { regrowStep } from './tree-regrow.ts';
+import { uStuckReset } from './unit-orders.ts';
 import { uUpdate } from './unit-step.ts';
 import { popUsed, uKeepPrev } from './units.ts';
 import { visionStep } from './vision.ts';
@@ -50,6 +51,7 @@ export function simStep(dt: number): void {
   runStepStart();
   zKeepPrev();
   uKeepPrev();
+  uStuckReset();
   zIndex();
   if (FLOW.dirty && G.time - FLOW.last >= FLOW_DEF.minGap) {
     computeFlow();

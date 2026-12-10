@@ -4,6 +4,7 @@ import { SKILL, type SkillKey } from '../data/skills.ts';
 import { type Drop, G } from '../game-state.ts';
 import { heroUnit } from '../hero.ts';
 import { castCheck } from '../hero-skills.ts';
+import type { DropId } from '../ids.ts';
 import { fxMarker } from '../order-marker.ts';
 import { inSubgroup, sel } from '../selection.ts';
 import type { Soldier } from '../units.ts';
@@ -22,6 +23,19 @@ export function selHeroAny(): Soldier | undefined {
 export function selHero(): Soldier | undefined {
   const h = selHeroAny();
   return h && inSubgroup(h.def) ? h : undefined;
+}
+
+/** Clicking a floating ground loot nameplate: walks the living hero straight to pick up drop `id`. */
+export function pickupDrop(id: DropId): boolean {
+  const d = G.loot.drops.find((o) => o.id === id);
+  if (!d) return false;
+  const why = command({ t: 'pickup', drop: id });
+  report(why);
+  if (!why) {
+    fxMarker(d.x, d.z);
+    resumeIfPaused();
+  }
+  return true;
 }
 
 /** Right click on item `k` on the ground: the selected hero goes to take it, other selected soldiers move there;

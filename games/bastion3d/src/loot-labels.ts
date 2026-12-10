@@ -44,6 +44,7 @@ const active = new Map<number, Label>();
 const free: Label[] = [];
 const picks: Drop[] = [];
 const pickedLabels: Label[] = [];
+const freshMeasure: Label[] = [];
 const xs = new Float32Array(V.max);
 const ys = new Float32Array(V.max);
 const baseY = new Float32Array(V.max);
@@ -73,9 +74,9 @@ function acquire(d: Drop): Label {
   l.y = Number.NaN;
   const look = gearLook(d.gear);
   l.el.className = `ln ${look}${d.gear.curse ? ' cursed' : ''}${l.hover ? ' hover' : ''}`;
-  render(LootPlate({ gear: d.gear }), l.el);
+  render(LootPlate({ gear: d.gear, dropId: d.id }), l.el);
   l.el.hidden = false;
-  l.w = Math.max(72, Math.ceil(l.el.getBoundingClientRect().width) + GAP_X) || FALLBACK_W;
+  freshMeasure.push(l);
   active.set(d.id, l);
   return l;
 }
@@ -147,34 +148,38 @@ function placeLabel(l: Label, d: Drop, x: number, targetY: number, anchorY: numb
   l.el.style.translate = `${rx}px ${ry}px`;
 }
 
+function measureFresh(): void {
+  for (let i = 0; i < freshMeasure.length; i++) {
+    const l = freshMeasure[i] as Label;
+    l.w = Math.max(72, Math.ceil(l.el.getBoundingClientRect().width) + GAP_X) || FALLBACK_W;
+  }
+}
+
+function layoutVisible(dt: number): void {
+  const n = collectVisible(input.held('names'));
+  pickedLabels.length = n;
+  freshMeasure.length = 0;
+  for (let i = 0; i < n; i++) {
+    const d = picks[i] as Drop;
+    const [sx, sy] = toScreen(d.x, V.labelY, d.z);
+    const l = acquire(d);
+    pickedLabels[i] = l;
+    xs[i] = sx;
+    ys[i] = sy;
+    baseY[i] = sy;
+    pads[i] = l.offY < -1 ? HYST_X : 0;
+  }
+  measureFresh();
+  for (let i = 0; i < n; i++) ws[i] = (pickedLabels[i] as Label).w;
+  if (n > 1) stackLootLabels(xs, ys, ws, pads, n, S.labelStackH);
+  const ease = dt > 0 ? 1 - Math.exp(-Math.min(0.1, dt) * EASE_RATE) : 1;
+  for (let i = 0; i < n; i++)
+    placeLabel(pickedLabels[i] as Label, picks[i] as Drop, xs[i] as number, ys[i] as number, baseY[i] as number, ease);
+}
+
 /** Per frame: projects visible ground loot plates, stacks overlapping plates stably and eases stack shifts. */
 export function lootLabelsUpdate(dt: number): void {
   frameGen++;
-  if (SESSION.started && !overlayOpen()) {
-    const n = collectVisible(input.held('names'));
-    pickedLabels.length = n;
-    for (let i = 0; i < n; i++) {
-      const d = picks[i] as Drop;
-      const [sx, sy] = toScreen(d.x, V.labelY, d.z);
-      const l = acquire(d);
-      pickedLabels[i] = l;
-      xs[i] = sx;
-      ys[i] = sy;
-      baseY[i] = sy;
-      ws[i] = l.w;
-      pads[i] = l.offY < -1 ? HYST_X : 0;
-    }
-    if (n > 1) stackLootLabels(xs, ys, ws, pads, n, S.labelStackH);
-    const ease = dt > 0 ? 1 - Math.exp(-Math.min(0.1, dt) * EASE_RATE) : 1;
-    for (let i = 0; i < n; i++)
-      placeLabel(
-        pickedLabels[i] as Label,
-        picks[i] as Drop,
-        xs[i] as number,
-        ys[i] as number,
-        baseY[i] as number,
-        ease,
-      );
-  }
+  if (SESSION.started && !overlayOpen()) layoutVisible(dt);
   releaseStale();
 }

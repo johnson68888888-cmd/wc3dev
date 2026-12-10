@@ -7,7 +7,7 @@
   box-sizing: border-box;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(4, 62px);
+  grid-template-columns: repeat(4, 66px);
   grid-auto-rows: minmax(0, 1fr);
   gap: 4px;
   padding: 4px;
@@ -42,10 +42,13 @@
   }
   & .k {
     position: absolute;
-    left: 4px;
+    left: 2px;
     top: 2px;
     z-index: 1;
-    font: 600 10px var(--f-mono);
+    padding: 0 3px;
+    border-radius: 2px;
+    background: rgb(0 0 0 / 0.68);
+    font: 700 9.5px / 1.2 var(--f-mono);
     color: var(--gold);
   }
   & .nm {
@@ -76,20 +79,26 @@
     cursor: default;
     filter: grayscale(1) brightness(0.55);
   }
-  /* WC3 autocast: a gold dashed ring that keeps showing over the cooldown sweep */
+  /* WC3 autocast: glowing solid gold bevel ring over the cooldown sweep */
   &[data-auto="true"]::after {
     content: "";
     position: absolute;
-    inset: 2px;
-    border: 2px dashed var(--gold);
+    inset: 1px;
+    border: 1.5px solid var(--gold);
     border-radius: 4px;
+    box-shadow:
+      inset 0 0 9px rgb(from var(--gold) r g b / 0.42),
+      0 0 6px rgb(from var(--gold) r g b / 0.35);
     pointer-events: none;
-    animation: auto-glow 1s ease-in-out infinite alternate;
+    animation: auto-glow 1.1s ease-in-out infinite alternate;
   }
 }
 @keyframes auto-glow {
   to {
     border-color: var(--ember);
+    box-shadow:
+      inset 0 0 12px rgb(from var(--ember) r g b / 0.55),
+      0 0 9px rgb(from var(--ember) r g b / 0.45);
   }
 }
 body.touch #card .k {

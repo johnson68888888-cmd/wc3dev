@@ -60,6 +60,9 @@ export const HERO_VIEW = {
     stomp: { release: 0.42, dur: 1.05 },
     bulwark: { release: 0.25, dur: 0.9 },
     unbowed: { release: 0.35, dur: 1.3 },
+    windwalk: { release: 0.14, dur: 0.55 },
+    dash: { release: 0.08, dur: 0.48 },
+    bladestorm: { release: 0.12, dur: 0.45 },
   },
   glow: { idle: 0.35, peak: 3, fade: 2.5 },
 } as const;

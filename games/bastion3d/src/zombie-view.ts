@@ -156,7 +156,7 @@ function zVariant(type: number, i: number): number {
 function zombieStyle(type: number, rank: number): number {
   if (rank === ZRANK.ram) return ZSTYLE.ram;
   if (rank === ZRANK.bloat) return ZSTYLE.bloat;
-  if (type === ZTYPE.fat) return ZSTYLE.heavy;
+  if (type === ZTYPE.fat || rank === ZRANK.leader) return ZSTYLE.heavy;
   if (type === ZTYPE.runner) return ZSTYLE.runner;
   return ZSTYLE.walker;
 }

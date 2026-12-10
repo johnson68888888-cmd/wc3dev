@@ -26,11 +26,41 @@ export const CAM = {
   /** Debug close-up pose overriding the camera (`__view`, `__dbg.CAM.fix`). */
   fix: null as { pos: [number, number, number]; at: [number, number, number] } | null,
 };
+// Per-frame DOM hit-test cache: avoids 5+ querySelector and 3+ elementFromPoint calls (and post-write reflows) per
+// frame.
+let domCacheOn = false;
+let cachedOverlay: boolean | null = null;
+let cachedWorld: boolean | null = null;
+let cachedPx = Number.NaN;
+let cachedPy = Number.NaN;
+/** Call once at the start of renderFrame (before DOM writes) to memoize overlay / world hit queries for the frame. */
+export function frameDomBegin(): void {
+  domCacheOn = true;
+  cachedOverlay = null;
+  cachedWorld = null;
+}
+/** Ends per-frame DOM memoization so event handlers between frames always read live state. */
+export function frameDomEnd(): void {
+  domCacheOn = false;
+}
 /** A menu, dialog or popover is up: its sliders and fields need the real mouse, so no pointer lock. */
-export const overlayOpen = (): boolean => document.querySelector('dialog[open], [popover]:popover-open') !== null;
+export function overlayOpen(): boolean {
+  if (!domCacheOn) return document.querySelector('dialog[open], [popover]:popover-open') !== null;
+  if (cachedOverlay === null) cachedOverlay = document.querySelector('dialog[open], [popover]:popover-open') !== null;
+  return cachedOverlay;
+}
 /** True only when the pointer rests directly over the 3D battlefield canvas (never through menus, popovers or HUD). */
-export const pointerOnWorld = (): boolean =>
-  !overlayOpen() && document.elementFromPoint(input.pointer.x, input.pointer.y) === canvas;
+export function pointerOnWorld(): boolean {
+  if (overlayOpen()) return false;
+  const { x, y } = input.pointer;
+  if (!domCacheOn) return document.elementFromPoint(x, y) === canvas;
+  if (cachedWorld === null || x !== cachedPx || y !== cachedPy) {
+    cachedPx = x;
+    cachedPy = y;
+    cachedWorld = document.elementFromPoint(x, y) === canvas;
+  }
+  return cachedWorld;
+}
 // handlers are attached in controls.ts; the camera reads held keys and the mouse position here. The pointer locks
 // on a press on the battlefield (setting 鼠标锁定), so edge panning works when the mouse would leave the window.
 export const input = createInput(canvas, BINDINGS, {
