@@ -45,26 +45,28 @@ export const BCOL = {
   flame: [1.0, 0.44, 0.09],
 } as const satisfies Record<string, Rgb>;
 
-/** Lich King (巫妖王) palette: blackened saronite plate, tarnished frost-silver, indigo cape & Frostmourne cyan. */
+/** Lich King (巫妖王) palette: blackened saronite plate, runed frost-silver, shaggy wolf-fur, pale locks & cyan glow. */
 export const LCOL = {
-  plate: [0.1, 0.115, 0.145],
-  dark: [0.032, 0.038, 0.052],
-  silver: [0.36, 0.42, 0.5],
-  steel: [0.5, 0.62, 0.76],
-  cloak: [0.04, 0.06, 0.11],
-  lining: [0.07, 0.14, 0.22],
-  fur: [0.14, 0.16, 0.2],
-  bone: [0.46, 0.5, 0.54],
-  leather: [0.06, 0.065, 0.08],
-  frost: [0.24, 0.85, 1.2],
+  plate: [0.068, 0.075, 0.092],
+  dark: [0.02, 0.023, 0.03],
+  silver: [0.42, 0.46, 0.52],
+  steel: [0.34, 0.4, 0.48],
+  cloak: [0.02, 0.026, 0.044],
+  lining: [0.035, 0.085, 0.145],
+  fur: [0.16, 0.18, 0.215],
+  hair: [0.44, 0.47, 0.5],
+  bone: [0.52, 0.5, 0.45],
+  leather: [0.045, 0.04, 0.038],
+  frost: [0.28, 0.9, 1.32],
 } as const satisfies Record<string, Rgb>;
 
-/** Allied Scourge Ghoul (食尸鬼) palette: pale frost-ash flesh, dark-ice bone spikes & luminous cyan necromantic eyes. */
+/** Allied Scourge Ghoul (食尸鬼) palette: grave-grey undead flesh, dark sinew, aged bone & cyan necromantic glow. */
 export const GHCOL = {
-  flesh: [0.22, 0.28, 0.34],
-  dark: [0.07, 0.095, 0.13],
-  bone: [0.44, 0.52, 0.58],
-  rags: [0.05, 0.075, 0.115],
-  claw: [0.32, 0.68, 0.88],
-  frost: [0.22, 0.88, 1.18],
+  flesh: [0.145, 0.165, 0.14],
+  dark: [0.045, 0.048, 0.045],
+  sinew: [0.15, 0.055, 0.052],
+  bone: [0.54, 0.51, 0.42],
+  rags: [0.04, 0.045, 0.058],
+  claw: [0.45, 0.44, 0.37],
+  frost: [0.26, 0.92, 1.25],
 } as const satisfies Record<string, Rgb>;

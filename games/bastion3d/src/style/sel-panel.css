@@ -268,27 +268,3 @@
   flex-wrap: wrap;
   gap: 0 10px;
 }
-/* Icecrown obsidian-frost theme when Lich King or Scourge Ghouls are selected */
-#sel[data-theme="frost"] {
-  box-shadow:
-    inset 0 3px 10px rgb(0 0 0 / 0.92),
-    inset 0 0 0 1px rgb(from var(--frost) r g b / 0.28),
-    inset 0 1px 18px rgb(from var(--frost) r g b / 0.08);
-  & .portrait {
-    border-color: var(--frost);
-    color: var(--frost);
-    background: radial-gradient(circle at 50% 30%, var(--frost-deep), var(--well) 72%);
-    box-shadow:
-      inset 0 0 18px #000,
-      inset 0 1px 0 rgb(from var(--frost) r g b / 0.36),
-      0 0 16px rgb(from var(--frost) r g b / 0.26);
-  }
-  & h3,
-  & h3 .lv {
-    color: var(--frost);
-    text-shadow: 0 0 10px rgb(from var(--frost) r g b / 0.42);
-  }
-  & .skills .sk {
-    border-color: rgb(from var(--frost) r g b / 0.42);
-  }
-}

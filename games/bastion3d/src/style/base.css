@@ -18,6 +18,8 @@
   --hp-low: #e2452a;
   --xp: #8a7cf0;
   --frost: #62d8ff;
+  --frost-ice: #b8eeff;
+  --frost-steel: #3d637d;
   --frost-deep: #142c40;
   /* item qualities (data/quality.ts order): green, blue, purple, orange; white uses the plain slot */
   --q1: #4fdc5a;

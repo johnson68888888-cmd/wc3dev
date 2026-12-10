@@ -12,7 +12,7 @@ import { type OnEvent, play } from './fx-play.ts';
 import { hitstopTrigger } from './hitstop.ts';
 import { bossShown, msg } from './hud/state.ts';
 import { showBanner } from './hud/wave-banner.tsx';
-import { fxFrostBite, fxFrostNova, fxSummonPoof, fxWyrmImpact } from './lich-fx.ts';
+import { fxFrostBite, fxFrostNova, fxSummonPoof, fxWyrmArrive, fxWyrmImpact } from './lich-fx.ts';
 import { Snd } from './sound.ts';
 
 /** Presentation of Lich King casts (Frost Nova, Raise Ghouls, Summon Frost Wyrm). */
@@ -25,7 +25,7 @@ export function lichCastFx(key: string, x: number, z: number, lv: number, art: b
     play(EVENT_FX.raiseghoulCast, x, 0, z);
   } else if (key === 'frostwyrm') {
     hitstopTrigger(0.055);
-    fxFrostNova(x, z, SKILL.frostwyrm.r + 1.5);
+    fxWyrmArrive(x, z, SKILL.frostwyrm.r + 1.8);
     play(EVENT_FX.frostwyrmCast, x, 0, z);
     msg('冰霜巨龙降临战场！', 'good');
   }

@@ -5,6 +5,7 @@ import './style/base.css';
 import './style/top-bar.css';
 import './style/bottom.css';
 import './style/sel-panel.css';
+import './style/frost-theme.css';
 import './style/stat-chips.css';
 import './style/inventory.css';
 import './style/garrison.css';

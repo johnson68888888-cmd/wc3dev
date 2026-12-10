@@ -33,7 +33,7 @@ function Rank({ kills }: { kills: number }): JSX.Element | null {
 
 function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
   return (
-    <Portrait icon={s.def.key} frame="unit">
+    <Portrait icon={s.def.key} frame={s.def.key === 'ghoul' ? undefined : 'unit'}>
       <h3>
         {s.def.name}
         <Rank kills={s.kills} />

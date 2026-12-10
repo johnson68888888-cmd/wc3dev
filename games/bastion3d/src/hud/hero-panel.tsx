@@ -200,7 +200,7 @@ function SkillRow(): JSX.Element {
             data-skill={k}
             {...tipHandlers(tipOf(`${d.name} ${lv} 级`, undefined, () => [skillTip(k)]))}
           >
-            <Icon name={k} frame="skill" />
+            <Icon name={k} frame={G.hero.kind === 'lichking' ? undefined : 'skill'} />
             <CooldownSweep left={cd} total={total} />
             {lv > 0 && <b>{lv}</b>}
           </span>
@@ -243,7 +243,7 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
   const [xp, need] = xpProgress();
   return (
     <>
-      <Portrait icon={s.def.key} frame="unit">
+      <Portrait icon={s.def.key} frame={s.def.key === 'lichking' ? undefined : 'unit'}>
         <div class="head">
           <h3>
             {s.def.name}

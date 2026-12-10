@@ -51,8 +51,10 @@ export function HeroDock(): JSX.Element | null {
   const pts = h ? skillPoints() : 0;
   const hpF = h ? Math.max(0, Math.min(1, h.hp / h.def.hp)) : 0;
   const cls = active ? 'hero-btn frame active' : h ? 'hero-btn frame' : 'hero-btn frame dead';
+  const frost = G.hero.kind === 'lichking';
+  const wyrm = frost && G.hero.wyrm.left > 0;
   return (
-    <div id="hero-dock" class="hud">
+    <div id="hero-dock" class="hud" data-theme={frost ? 'frost' : undefined} data-wyrm={wyrm ? '' : undefined}>
       <button
         type="button"
         class={cls}

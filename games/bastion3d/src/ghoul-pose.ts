@@ -1,4 +1,5 @@
-// Allied Scourge Ghoul (食尸鬼) gaits (TSL): feral hunched prowl idle, loping claw-first sprint, wild dual-claw rake.
+// Allied Scourge Ghoul (食尸鬼) gaits (TSL): feral hunched prowl idle, loping claw-first sprint, vicious dual-claw
+// downward slash. (In figure FK, negative armL/armR pitches forward/up and negative elbowL/elbowR bends forward.)
 import type { CrowdAnim, PoseAngles } from '@wc3dev/figure';
 import { abs, float, mix, sin, smoothstep } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
@@ -16,21 +17,21 @@ function basePose(lean: number, armL: number, armR: number, elbow: number, twist
     roll: Z,
     hipX: Z,
     hipY: float(hipY),
-    headX: float(-lean * 0.65),
+    headX: float(-lean * 0.72),
     headY: Z,
-    legL: float(0.24),
-    legR: float(-0.22),
-    kneeL: float(0.45),
-    kneeR: float(0.42),
-    legLz: float(0.14),
-    legRz: float(-0.14),
+    legL: float(-0.26),
+    legR: float(0.24),
+    kneeL: float(0.54),
+    kneeR: float(0.46),
+    legLz: float(0.16),
+    legRz: float(-0.16),
     armL: float(armL),
-    armLy: float(-0.18),
-    armLz: float(0.24),
+    armLy: float(-0.2),
+    armLz: float(0.14),
     elbowL: float(elbow),
     armR: float(armR),
-    armRy: float(0.18),
-    armRz: float(-0.24),
+    armRy: float(0.2),
+    armRz: float(-0.14),
     elbowR: float(elbow),
     wpnX: Z,
     wpnY: Z,
@@ -50,39 +51,40 @@ function mixRec(a: PoseRec, b: PoseRec, k: F): PoseRec {
 function idle(vr: F): PoseRec {
   const t = GU.uTime.add(vr.mul(19));
   const br = sin(t.mul(2.8));
-  const I = basePose(0.36, 0.72, 0.68, 0.78, 0.05, -0.08);
+  // Deep predatory crouch: arms reached forward & hooked ready to lunge
+  const I = basePose(0.46, -0.78, -0.68, -0.92, 0.08, -0.11);
   I.hipY = I.hipY.add(br.mul(0.018));
   I.armL = I.armL.add(br.mul(0.08));
   I.armR = I.armR.sub(br.mul(0.08));
-  I.headY = sin(t.mul(1.1)).mul(0.22);
+  I.headY = sin(t.mul(1.2)).mul(0.24);
   return I;
 }
 
 function lope(ph: F): PoseRec {
   const W = soldierWalk(ph);
   const sw = sin(ph);
-  W.lean = float(0.52).add(abs(sw).mul(0.08));
-  W.headX = float(-0.32);
-  W.hipY = W.hipY.sub(0.1);
-  W.armL = float(0.85).add(sw.mul(0.65));
-  W.armR = float(0.85).sub(sw.mul(0.65));
-  W.elbowL = float(0.68);
-  W.elbowR = float(0.68);
-  W.armLz = float(0.22);
-  W.armRz = float(-0.22);
+  W.lean = float(0.56).add(abs(sw).mul(0.08));
+  W.headX = float(-0.38);
+  W.hipY = W.hipY.sub(0.11);
+  W.armL = float(-0.88).add(sw.mul(0.62));
+  W.armR = float(-0.88).sub(sw.mul(0.62));
+  W.elbowL = float(-0.78);
+  W.elbowR = float(-0.78);
+  W.armLz = float(0.24);
+  W.armRz = float(-0.24);
   return W;
 }
 
 function claw(s: F): PoseRec {
-  const ready = basePose(0.4, 0.82, 0.78, 0.76, -0.1, -0.09);
-  const wind = basePose(0.22, 1.95, 1.75, 0.55, -0.45, -0.04);
-  const rake = basePose(0.58, 0.35, 0.48, 0.28, 0.52, -0.14);
+  const ready = basePose(0.48, -0.86, -0.78, -0.9, -0.12, -0.11);
+  const wind = basePose(0.24, -2.05, -1.78, -0.68, -0.46, -0.05);
+  const rake = basePose(0.64, -0.34, -0.42, -0.38, 0.56, -0.15);
   const up = mixRec(ready, wind, smoothstep(0, 1, s));
   const down = mixRec(up, rake, smoothstep(1, 2, s));
   return mixRec(down, ready, smoothstep(2, 3, s));
 }
 
-/** Allied Ghoul `crowdPosition` pose: hunched feral prowl, loping run and dual-claw rake. */
+/** Allied Ghoul `crowdPosition` pose: hunched feral prowl, loping run and vicious dual-claw slash. */
 export function ghoulPose(A: PoseAngles, anim: CrowdAnim): void {
   blendLive(A, anim, idle(anim.vr), lope(anim.ph), claw(anim.b2));
   A.cape.assign(0);
