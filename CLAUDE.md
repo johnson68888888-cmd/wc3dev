@@ -20,6 +20,9 @@ rules gets changed. Detail rules (spliced into card prompts by changed path):
 5. **Performance is a feature.** Each game has a budget; over budget is a bug.
 6. **Tests are the only safety net.** No human review: every rule has an automated test; no commit unless
    `npm run check` passes.
+7. **Always deliver end-to-end.** After finishing any task: pass `npm run check`, run `npm run build`, rebuild the
+   offline Tauri client (`games/bastion3d/src-tauri` with `--features tauri/custom-protocol` ->
+   `dist/尸潮孤城-Tauri.exe`) when `bastion3d` changed, commit, and push to `origin/main` (see `GEMINI.md`).
 
 ## 2. Stack (always latest; versions are a record)
 
