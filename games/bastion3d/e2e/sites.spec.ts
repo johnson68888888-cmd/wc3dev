@@ -1,6 +1,7 @@
 // Playwright: construction sites are instanced, so draw calls grow per model kind, not per site.
 import { expect, type Page, test } from '@playwright/test';
-import { expectPipelines, measureFrame, openGame, watchErrors } from '../../../e2e-utils.ts';
+import { expectPipelines, matchStarted, measureFrame, openGame, watchErrors } from '../../../e2e-utils.ts';
+import { classicMap } from './view.ts';
 
 /** Most draw calls one site kind may add: its solid parts, its shell and the shared scaffold poles (per-site copies
  * cost
@@ -29,9 +30,10 @@ test.describe('sites', () => {
   test.use({ viewport: { width: 640, height: 400 } });
   test('10 house and 10 tower sites add a few draw calls per kind and compile nothing', async ({ page }) => {
     const errors = await watchErrors(page);
+    await classicMap(page);
     await openGame(page, 'bastion3d', '#webgl#perf');
     await page.locator('#b-start').dispatchEvent('click');
-    await expect(page.locator('#menu')).toBeHidden();
+    await matchStarted(page);
     const start = await measureFrame(page);
     const noNewPipelines = await expectPipelines(page);
     await placeSites(page, 'house', 10, 11);

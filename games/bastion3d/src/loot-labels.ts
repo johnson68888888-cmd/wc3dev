@@ -112,14 +112,17 @@ function collectVisible(all: boolean): number {
   return picks.length;
 }
 
+function releaseIfStale(l: Label, id: number): void {
+  if (l.gen === frameGen) return;
+  l.el.hidden = true;
+  l.id = -1;
+  active.delete(id);
+  free.push(l);
+}
+
+/** Frees labels not placed this frame (Map.forEach: no entry arrays per frame; deleting the current key is allowed). */
 function releaseStale(): void {
-  for (const [id, l] of active) {
-    if (l.gen === frameGen) continue;
-    l.el.hidden = true;
-    l.id = -1;
-    active.delete(id);
-    free.push(l);
-  }
+  active.forEach(releaseIfStale);
 }
 
 function placeLabel(l: Label, d: Drop, x: number, targetY: number, anchorY: number, ease: number): void {

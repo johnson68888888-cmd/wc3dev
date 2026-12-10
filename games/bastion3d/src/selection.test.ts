@@ -20,7 +20,8 @@ import {
   subKeys,
 } from './selection.ts';
 import type { Soldier } from './units.ts';
-import { Z, zClear, zKill, zRemove, zSpawn } from './zombies.ts';
+import { zKill } from './zombie-damage.ts';
+import { Z, zClear, zRemove, zSpawn } from './zombies.ts';
 
 const soldier = (slot: number, x = 0, z = 0): Soldier => ({ slot, alive: true, x, z }) as Soldier;
 const BARRACKS = { key: 'barracks' };

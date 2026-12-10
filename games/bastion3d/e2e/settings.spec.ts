@@ -2,6 +2,7 @@
 // graphics presets, health bars, volumes, choices shown as selected at once, HUD scale and camera speed, mouse lock
 // with the drawn cursor.
 import { expect, type Page, test } from '@playwright/test';
+import { matchStarted } from '../../../e2e-utils.ts';
 import { ev, open, soldierPoints } from './view.ts';
 
 const tab = async (page: Page, name: string): Promise<void> => {
@@ -50,6 +51,7 @@ test('keys: rebinding swaps, relabels the card and orders with the new key; kept
   await page.reload();
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
   await page.click('#b-start');
+  await matchStarted(page);
   await tab(page, 'keys');
   await expect(page.locator('#game-menu [data-key="move.0"]')).toHaveText('A');
   await page.click('#game-menu .keys ~ button');
@@ -128,7 +130,9 @@ test('mouse lock: a battlefield press locks the pointer and shows the drawn curs
   await page.mouse.click(640, 300);
   await expect.poll(state).toEqual(['c', false]);
   await expect(page.locator('#vcursor')).toHaveAttribute('style', /translate\(640px, 300px\)/);
-  await page.click('#top [data-act="menu"]');
+  // locked, real presses land on the canvas and the game forwards them as DOM clicks (unit-tested in packages/input):
+  // send that click, as an actionability-checked page.click would wait forever on the canvas taking the press
+  await page.locator('#top [data-act="menu"]').dispatchEvent('click');
   await expect.poll(state).toEqual(['undefined', true]);
   expect(await stored(page)).toMatchObject({ lockMouse: true });
   expect(errors).toEqual([]);

@@ -5,8 +5,9 @@ import { ZT, ZTYPE } from './data/zombies.ts';
 import { newGame } from './game.ts';
 import { CELL, cellIdx, gBlock } from './grid.ts';
 import { freshGame } from './test-fixtures.ts';
+import { zDamageArea } from './zombie-damage.ts';
 import { knockShove, SHOVE } from './zombie-knock.ts';
-import { Z, zDamageArea, zIndex, zSpawn } from './zombies.ts';
+import { Z, zIndex, zSpawn } from './zombies.ts';
 
 const R = 3;
 const spawn = (type: (typeof ZTYPE)[keyof typeof ZTYPE], x: number, z: number): number => {

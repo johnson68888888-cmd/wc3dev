@@ -4,7 +4,7 @@ import { type FxIn, FxInstances, uploadFirst, uRgb } from '@wc3dev/render';
 import { ORDER_RULES, type UnitOrder } from '@wc3dev/rts/sim';
 import { abs, atan, clamp, exp, float, fract, mix, positionGeometry, pow, step, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { UNIT_VIEW } from './data/view.ts';
+import { UNIT_VIEW } from './data/view-units.ts';
 import { groundY } from './heights.ts';
 import { scene } from './render.ts';
 import type { Soldier } from './units.ts';

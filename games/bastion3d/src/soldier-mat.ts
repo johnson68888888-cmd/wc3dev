@@ -3,7 +3,7 @@ import { crowdPosition, FIG_PIV, SKIN } from '@wc3dev/figure';
 import { bumpNormal, opaque, uRgb } from '@wc3dev/render';
 import { abs, attribute, dot, mix, positionViewDirection, pow, uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { SOLDIER_LOOK } from './data/view.ts';
+import { SOLDIER_LOOK } from './data/view-units.ts';
 import { WET_UNIT } from './data/weather.ts';
 import { soldierPose } from './soldier-pose.ts';
 import { surfaces, surfHeight, surfRough, surfShade } from './surface-look.ts';

@@ -10,8 +10,8 @@
   z-index: 7;
 }
 #menu .sheet.launcher {
-  width: min(1160px, calc(100vw - 32px));
-  height: min(692px, calc(100vh - 32px));
+  width: min(1160px, calc(100vw / var(--ui-scale) - 32px));
+  height: min(692px, calc(100vh / var(--ui-scale) - 32px));
   padding: 0;
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
@@ -279,9 +279,11 @@
   }
 }
 @media (max-width: 960px) {
+  /* stacked: the stage takes the height left under the nav, so the launch bar stays on screen */
   #menu .sheet.launcher {
-    grid-template-columns: 1fr;
-    height: min(94vh, 860px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: min(94dvh / var(--ui-scale), 860px);
   }
   .lnav {
     border-right: 0;

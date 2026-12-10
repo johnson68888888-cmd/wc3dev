@@ -1,4 +1,5 @@
 // Soldier ranks and armor tech: kills promote a soldier and Barracks armor tech boosts HP / armor via a cached def.
+import { unitDef } from './data/def-shape.ts';
 import { RANK_CRIT_MUL, RANKS, UDEF, type UnitDef } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
@@ -34,13 +35,13 @@ export function rankedDef(base: UnitDef, rank: number): UnitDef {
     hp += RANKS[k].hp;
     crit += RANKS[k].crit;
   }
-  d = {
+  d = unitDef({
     ...base,
     dmg: base.dmg * (1 + dmg),
     hp: Math.round(base.hp * (1 + hp) * techHpMul()),
     armor: (base.armor ?? 0) + techArmorAdd(),
     crit: (base.crit ?? 0) + crit,
-  };
+  });
   if (rank > 0) d.critMul = base.critMul ?? RANK_CRIT_MUL;
   row[idx] = d;
   return d;

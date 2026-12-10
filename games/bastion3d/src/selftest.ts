@@ -23,7 +23,8 @@ import { SIM_HZ, simStep } from './sim.ts';
 import { freeNear, freeNearFp, freshGame, runSim as stepSim, wallRing } from './test-fixtures.ts';
 import { SOL, uDamage, uSpawn } from './units.ts';
 import { wallMeshes } from './wall-models.ts';
-import { Z, zDamage, zId, zSpawn } from './zombies.ts';
+import { zDamage } from './zombie-damage.ts';
+import { Z, zId, zSpawn } from './zombies.ts';
 
 interface TestResult {
   name: string;

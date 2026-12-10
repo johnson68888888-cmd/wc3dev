@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
-// Idle HUD ticks re-render nothing; a gold change re-renders the top bar within one tick; the settings pane exists
-// only while the game menu's settings page is open.
+// Idle HUD ticks re-render nothing; a gold change re-renders the top bar within one tick; a direct refresh never leaves
+// a stale screen; the settings pane exists only while the game menu's settings page is open.
 import { options, type VNode } from 'preact';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { HUD } from '../data/view.ts';
 import { G } from '../game-state.ts';
 import { hudUpdate, mountHud } from './hud.tsx';
-import { gameMenu } from './state.ts';
+import { gameMenu, refresh } from './state.ts';
 
 vi.mock('../minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {}, minimapDirty: () => {} }));
 vi.mock('./map-preview.ts', () => ({ previewMap: () => {}, getCachedPreview: () => null, paintMapPreview: () => {} }));
@@ -81,6 +81,17 @@ test('a gold change re-renders the top bar within one tick', async () => {
   G.gold += 50;
   await ticks(1);
   expect(renders.TopBar).toBeGreaterThanOrEqual(1);
+  expect(document.querySelector('#c-gold b')?.textContent).toBe(String(Math.floor(G.gold)));
+});
+
+test('a change shown by a direct refresh and undone before the next sample is re-rendered back', async () => {
+  await ticks(1);
+  G.gold += 7; // shown at once by an action's refresh(), not by a sample
+  refresh();
+  await settle();
+  expect(document.querySelector('#c-gold b')?.textContent).toBe(String(Math.floor(G.gold)));
+  G.gold -= 7; // back to the last sampled signature
+  await ticks(1);
   expect(document.querySelector('#c-gold b')?.textContent).toBe(String(Math.floor(G.gold)));
 });
 

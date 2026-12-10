@@ -27,6 +27,11 @@ function hits(re: RegExp, only: (f: string) => boolean = () => true): string[] {
 const pkgOf = (f: string): string | undefined => /^packages\/([^/]+)\//.exec(f)?.[1];
 const imports = (f: string): string[] => [...(text.get(f) ?? '').matchAll(/from '([^']+)'/g)].map((m) => m[1]);
 
+test('source files stay within 300 lines (docs/rules/ai-writing.md; Biome counts only code lines)', () => {
+  const long = files.filter((f) => (text.get(f) ?? '').split('\n').length - 1 > 300);
+  expect(long).toEqual([]);
+});
+
 test('core has no three, DOM or other package', () => {
   const core = (f: string): boolean => f.startsWith('packages/core/') && !f.endsWith('.test.ts');
   expect(hits(/from '(three|@wc3dev\/)|\b(document|window)\./, core)).toEqual([]);
@@ -73,7 +78,13 @@ test('raw input events are handled only in packages/input; no mouse / touch hand
 
 test('every e2e spec file runs in one of the CI e2e groups', () => {
   const ci = readFileSync('.github/workflows/e2e.yml', 'utf8');
-  const filters = [...ci.matchAll(/args: (.+) \}/g)].flatMap((m) => m[1].split(' ').filter((a) => !a.startsWith('-')));
+  // args may be quoted for the shell: "a 'b|c' d"
+  const filters = [...ci.matchAll(/args: (.+) \}/g)].flatMap((m) =>
+    m[1]
+      .replace(/["']/g, '')
+      .split(' ')
+      .filter((a) => !a.startsWith('-')),
+  );
   const specs = files.filter((f) => /^games\/[^/]+\/e2e\/.+\.spec\.ts$/.test(f));
   expect(specs.length).toBeGreaterThan(0);
   expect(specs.filter((f) => !filters.some((p) => new RegExp(p).test(f)))).toEqual([]);

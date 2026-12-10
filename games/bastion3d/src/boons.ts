@@ -11,7 +11,7 @@ import { IN, runGain } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
 import { BOON_POPS, bldHpMul, boonCount } from './tech-bonuses.ts';
 import { uSpawn } from './units.ts';
-import { zDamageArea } from './zombies.ts';
+import { zDamageArea } from './zombie-damage.ts';
 
 /** Offers 3 distinct non-maxed boons at dawn (seeded `boons` stream). */
 export function offerBoons(): void {

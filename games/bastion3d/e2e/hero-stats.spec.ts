@@ -1,6 +1,7 @@
 // Playwright: floating combat text: white hit numbers and big red crits over the battlefield, switched off from
 // 菜单 → 设置 → 画面, the switch kept across a reload.
 import { expect, type Page, test } from '@playwright/test';
+import { matchStarted } from '../../../e2e-utils.ts';
 import { ev, open } from './view.ts';
 
 const shown = (page: Page, kind: string) => page.locator(`#floats .ft.${kind}:not([hidden])`);
@@ -42,6 +43,7 @@ test('floating text: white hits, red crits; the 设置 switch hides them and is 
   await page.reload();
   await page.waitForFunction(() => (window as { __ready?: boolean }).__ready, null, { timeout: 120_000 });
   await page.click('#b-start');
+  await matchStarted(page);
   await page.click('#top [data-act="menu"]');
   await page.click('#game-menu [data-act="settings"]');
   await page.click('#game-menu [data-tab="gfx"]');

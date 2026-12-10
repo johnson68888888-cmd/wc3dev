@@ -1,6 +1,8 @@
 // Fog of war on the terrain: a small R8 texture of the vision grid (explored / in sight), bilinear-smoothed, that the
 // ground, grass and tree shaders multiply their colour by. Refilled only when the vision grid changes (visionVer).
-import { texture } from 'three/tsl';
+
+import { opaque } from '@wc3dev/render';
+import { positionWorld, texture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { VISION } from './data/game.ts';
 import { MAP_SIZES } from './data/map.ts';
@@ -69,4 +71,11 @@ export function fogUpdate(): void {
   seenOn = on;
   fogFill(data, FOG_N, VN, vExplored, vVisible, !on);
   fogTex.needsUpdate = true;
+}
+
+/** Fog-lit clone of a shared triplanar material (M.bark / M.rock stay plain for walls and debris). */
+export function foggedMat(src: THREE.MeshStandardNodeMaterial): THREE.MeshStandardNodeMaterial {
+  const m = src.clone();
+  m.colorNode = opaque((src.colorNode as THREE.Node<'vec4'>).rgb.mul(fogLight(positionWorld.xz)));
+  return m;
 }

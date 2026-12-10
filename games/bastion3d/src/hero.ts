@@ -4,6 +4,7 @@
 import { type Building, nearBuilding } from './buildings.ts';
 import { healable, purify, purifyGold } from './curses.ts';
 import { STAT_CAP } from './data/affixes.ts';
+import { unitDef } from './data/def-shape.ts';
 import { HERO, HERO_KINDS, HERO_TOTAL_SLOTS, HEROES, type HeroKind } from './data/hero.ts';
 import { IDEF, ITEM_CD_GROUPS, type ItemCdGroup, type ItemDef, type ItemKey, isConsumable } from './data/items.ts';
 import { SETS } from './data/sets.ts';
@@ -79,7 +80,7 @@ export function heroDef(): UnitDef {
   const base = UDEF[heroKindDef().unit];
   const lv = G.hero.level - 1;
   const hp = (base.hp + lv * HERO.perLevel.hp) * (1 + treeBonus('heroHp'));
-  const d: UnitDef = { ...base, hp, dmg: (base.dmg + lv * HERO.perLevel.dmg) * (1 + treeBonus('heroDmg')) };
+  const d = unitDef({ ...base, hp, dmg: (base.dmg + lv * HERO.perLevel.dmg) * (1 + treeBonus('heroDmg')) });
   for (let s = 0; s < HERO.slots; s++) {
     const it = G.hero.items[s];
     if (it) addStats(d, carriedStats(it));
@@ -269,8 +270,7 @@ export function useApply(slot: number): void {
   if (d.group) G.hero.itemCd[d.group] = d.cd ?? 0;
 }
 
-/** Moves the item in slot `from` to slot `to`: onto a stack of the same shop item with room as many as fit, else
- *  swapping with what is there. */
+/** Moves slot `from` to `to` (stacks matching shop items when room allows, else swaps). */
 export function moveItem(from: number, to: number): void {
   const { items: it, counts: n } = G.hero;
   const k = it[from];
@@ -287,7 +287,6 @@ export function moveItem(from: number, to: number): void {
   [n[from], n[to]] = [n[to], n[from]];
   if (from < HERO.slots || to < HERO.slots) heroRefresh();
 }
-
 /** Per step: item use cooldowns and army-wide timed buffs run down. Allocates nothing. */
 export function itemStep(dt: number): void {
   const cd = G.hero.itemCd;

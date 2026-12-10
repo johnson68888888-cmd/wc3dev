@@ -21,7 +21,8 @@ import { SR } from './sim-rng.ts';
 import { heroStatusStep, zStatusAdd } from './status.ts';
 import { boonCount } from './tech-bonuses.ts';
 import { SOL, type Soldier } from './units.ts';
-import { Z, ZSTATE, zDamage, zDamageArea, zEach } from './zombies.ts';
+import { zDamage, zDamageArea } from './zombie-damage.ts';
+import { Z, ZSTATE, zEach } from './zombies.ts';
 
 /** The hero carries an item with legend k. A plain loop: called per shot, allocates nothing. */
 export function legendOn(k: LegendKey): boolean {

@@ -16,7 +16,8 @@ import { SIM_HZ, simStep } from './sim.ts';
 import { stateHash } from './state-hash.ts';
 import { freshGame, runSim } from './test-fixtures.ts';
 import { spawnDormant, spawnFromQueue, waveClock, waveHp, waveSize } from './waves.ts';
-import { MAXZ, Z, ZSTATE, zClear, zDamage, zKill, zRemove, zSpawn } from './zombies.ts';
+import { zDamage, zKill } from './zombie-damage.ts';
+import { MAXZ, Z, ZSTATE, zClear, zRemove, zSpawn } from './zombies.ts';
 
 const DORMANT_BUDGET_MS = 50;
 

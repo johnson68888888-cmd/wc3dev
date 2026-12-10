@@ -34,7 +34,8 @@ import { trainStep } from './train.ts';
 import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
 import { zNearest, zNearestExcept } from './z-nearest.ts';
-import { MAX_RAD, Z, ZSTATE, zDodges, zGather, zHitD2, zHits, zId, zRowOf } from './zombies.ts';
+import { zDodges } from './zombie-damage.ts';
+import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits, zId, zRowOf } from './zombies.ts';
 
 // module constant for the per-zombie loops (docs/rules/performance.md)
 const { dying: DYING } = ZSTATE;

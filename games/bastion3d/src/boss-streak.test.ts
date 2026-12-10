@@ -12,7 +12,8 @@ import { stateHash } from './state-hash.ts';
 import { streakMul } from './tech-bonuses.ts';
 import { dummy, runSim, withHero } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
-import { Z, zDamage, zId, zIndex, zRowOf, zSpawn } from './zombies.ts';
+import { zDamage } from './zombie-damage.ts';
+import { Z, zId, zIndex, zRowOf, zSpawn } from './zombies.ts';
 
 test('boss transitions through phases 1 -> 2 (summons elite guards) -> 3 (fires Death Nova)', () => {
   const { hero } = withHero();

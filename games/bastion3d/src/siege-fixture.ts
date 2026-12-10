@@ -14,7 +14,7 @@ import { heroSpawned } from './hero.ts';
 import { SIM_HZ, simStep } from './sim.ts';
 import { freshGame, wallRing } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
-import { zSpawn } from './zombies.ts';
+import { Z, zSpawn } from './zombies.ts';
 
 const SIEGE_ZOMBIES = 3000;
 /** Bytes a siege step may allocate (docs/rules/performance.md: hot paths don't allocate; the seeded rng's boxed
@@ -60,6 +60,11 @@ const ARMY_GEAR: Gear[] = [
 /** The siege with ARMY_SOLDIERS rangers and snipers and a hero carrying ARMY_GEAR, its aura learnt, in the camp. */
 export function army(): void {
   siege();
+  // Keep live fire running through the 1500..1900 alloc-sample window after removing fatigue/morale debuffs.
+  for (let i = 0; i < Z.n; i++) {
+    Z.hp[i] *= 1.25;
+    Z.mhp[i] *= 1.25;
+  }
   for (let i = 0; i < ARMY_SOLDIERS; i++) uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 10) - 5, 2 + Math.floor(i / 10));
   heroSpawned(uSpawn('hero', 0, 0));
   for (let i = 0; i < ARMY_GEAR.length; i++) G.hero.items[i] = structuredClone(ARMY_GEAR[i] as Gear);

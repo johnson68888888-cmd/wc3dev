@@ -116,3 +116,7 @@ export const FIRE_BED = {
   fade: 0.4,
   step: 0.02,
 } as const;
+/** Master gain at full volume (headroom for the compressor). */
+export const MASTER = 0.7;
+/** Placed sounds quieter than this are not played at all (they would only use up voices). */
+export const MIN_SPOT_GAIN = 0.01;
