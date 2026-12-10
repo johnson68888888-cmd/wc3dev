@@ -31,6 +31,7 @@ import { showBanner } from './hud/wave-banner.tsx';
 import { inView } from './in-view.ts';
 import { settleRun } from './legacy.ts';
 import { artOn, legendOn } from './legend.ts';
+import { lichFxReset } from './lich-fx.ts';
 import { pingsReset } from './minimap-logic.ts';
 import { eliteCount } from './night.ts';
 import { R } from './particles.ts';
@@ -57,7 +58,7 @@ import {
 } from './present-logic.ts';
 import { PLAY_ON } from './present-play.ts';
 import { RANK_ON } from './present-rank.ts';
-import { WC3_ON } from './present-wc3.ts';
+import { lichCastFx, WC3_ON } from './present-wc3.ts';
 import { runScore } from './run-stats.ts';
 import { setPieces } from './sets.ts';
 import { fxDash, fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
@@ -171,7 +172,7 @@ function ironCastFx(key: string, hx: number, hz: number, x: number, z: number, l
   } else if (key === 'unbowed' || key === 'bladestorm') {
     hitstopTrigger(0.045);
     play(key === 'unbowed' ? EVENT_FX.unbowedCast : EVENT_FX.bladestormCast, x, 0, z);
-  }
+  } else lichCastFx(key, x, z, lv, art);
 }
 ON[E.treeFelled] = (_x, _y, _z, v, c) => treeFelled(c, v);
 ON[E.treeRegrow] = (_x, _y, _z, v, c) => treeRegrow(c, v);
@@ -289,6 +290,7 @@ export function presentReset(): void {
   heroCastReset();
   hitstopReset();
   skillFxReset();
+  lichFxReset();
   lastRiseMsg = -99;
   alertsReset();
   pingsReset();

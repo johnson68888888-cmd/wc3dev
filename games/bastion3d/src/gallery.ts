@@ -53,17 +53,19 @@ export function startShowcase(lock: 'cycle' | 'idle' | 'walk' | 'aim' = 'cycle',
     s.dying = false;
   }
   const spots: readonly [
-    'ranger' | 'hero' | 'sniper' | 'iron' | 'blademaster' | 'guardsman' | 'firebearer',
+    'ranger' | 'hero' | 'sniper' | 'iron' | 'blademaster' | 'lichking' | 'ghoul' | 'guardsman' | 'firebearer',
     number,
     number,
   ][] = [
-    ['ranger', -4.2, 11.4],
-    ['sniper', -2.8, 11.4],
-    ['hero', -1.4, 11.1],
-    ['iron', 0.0, 11.1],
-    ['blademaster', 1.4, 11.1],
-    ['guardsman', 2.8, 11.4],
-    ['firebearer', 4.2, 11.4],
+    ['ranger', -5.6, 11.4],
+    ['sniper', -4.2, 11.4],
+    ['hero', -2.8, 11.1],
+    ['iron', -1.4, 11.1],
+    ['blademaster', 0.0, 11.1],
+    ['lichking', 1.4, 11.1],
+    ['ghoul', 2.8, 11.4],
+    ['guardsman', 4.2, 11.4],
+    ['firebearer', 5.6, 11.4],
   ];
   SHOW.units = spots.map(([k, x, z]) => {
     const s = uSpawn(k, x, z);
@@ -151,7 +153,7 @@ window.__gallery = (): void => {
     placeBuilding('wall', -9 + i, 10, true);
     placeBuilding('swall', -5 + i, 10, true);
   }
-  (['ranger', 'sniper', 'hero', 'iron', 'blademaster'] as const).forEach((k, i) => {
+  (['ranger', 'sniper', 'hero', 'iron', 'blademaster', 'lichking'] as const).forEach((k, i) => {
     const s = uSpawn(k, -0.5 + i * 1.1, 11);
     s.yaw = 0.25;
   });

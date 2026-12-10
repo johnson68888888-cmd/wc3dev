@@ -168,6 +168,15 @@ function zombieStatusPose(i: number, dead: boolean): number {
   return Z.stun[i] > 0 ? ZSTATUS_POSE.stun : ZSTATUS_POSE.none;
 }
 
+function zTint(i: number, dead: boolean, m: Crowd['next']): void {
+  const k = i * 3;
+  const frozen = !dead && Z.stun[i] > 0 && Z.slow[i] > 0;
+  const chilled = !dead && !frozen && Z.slow[i] > 0;
+  m.r = Z.tint[k] * (frozen ? 0.55 : chilled ? 0.84 : 1);
+  m.g = Z.tint[k + 1] * (frozen ? 1.22 : chilled ? 0.98 : 1);
+  m.b = Z.tint[k + 2] * (frozen ? 1.95 : chilled ? 1.32 : 1);
+}
+
 function zDraw(i: number): void {
   const a = fv.a;
   const type = Z.type[i];
@@ -182,7 +191,6 @@ function zDraw(i: number): void {
   const d2 = (x - fv.cx) ** 2 + fv.cy2 + (z - fv.cz) ** 2;
   const cr = pickCrowd(type, zVariant(type, i), d2);
   if (!dead || mt < SINK_AFTER) blobPush(x, g, z, ZT[type].rad * BLOB * Z.sc[i]);
-  const k = i * 3;
   const m = cr.next;
   m.x = x;
   m.y = y;
@@ -193,9 +201,7 @@ function zDraw(i: number): void {
   m.mode = Z.mode[i];
   m.mt = mt;
   m.vr = Z.vr[i];
-  m.r = Z.tint[k];
-  m.g = Z.tint[k + 1];
-  m.b = Z.tint[k + 2];
+  zTint(i, dead, m);
   m.b0 = dead ? 0 : Math.max(0, 1 - (G.time - fv.lag - Z.hitT[i]) / ZV.flashT);
   m.b1 = zombieStyle(type, Z.rank[i]);
   m.b2 = zombieStatusPose(i, dead);

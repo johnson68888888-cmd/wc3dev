@@ -116,9 +116,12 @@ function freshHero() {
     embers: [] as FlareZone[],
     /** delayed aftershock stomps (aftershock talent perk) */
     echoes: [] as EchoStomp[],
-    /** s until next bladestorm spin tick / thorns pulse */
+    /** s until next bladestorm spin tick / thorns pulse / death-decay pulse */
     stormNext: 0,
     thornsNext: 0,
+    decayNext: 0,
+    /** active Frost Wyrm ultimate summon (lich-skills.ts; left <= 0: inactive) */
+    wyrm: { left: 0, full: 0, x: 0, z: 0, px: 0, pz: 0, yaw: 0, pyaw: 0, cd: 0, breathT: 9, tx: 0, tz: 0, lv: 0 },
     /** s left of each hero status (data/status.ts), and the time it was last set to (status.ts) */
     st: heroStatus(),
     stFull: heroStatus(),

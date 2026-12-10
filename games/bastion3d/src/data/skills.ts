@@ -173,16 +173,92 @@ export const SKILL = {
     spd: 1.25,
     auto: { r: 5, n: 6, hurt: 0.35 },
   },
+  /** point AoE ice blast: damages, freezes (stun) and chills (slow) every zombie within r m */
+  frostnova: {
+    name: '霜冻新星',
+    atkType: 'magic',
+    use: 'point',
+    learnAt: [1, 3, 5],
+    cd: [12, 11, 10],
+    range: 16,
+    r: [4, 4.75, 5.5],
+    dmg: [75, 120, 175],
+    stun: [1.25, 1.5, 1.75],
+    slow: 4,
+    auto: { r: 16, n: 3 },
+  },
+  /** summons allied frost Ghouls around the Lich King (up to `max` alive at once) for `dur` s */
+  raiseghoul: {
+    name: '召唤食尸鬼',
+    use: 'self',
+    learnAt: [1, 3, 5],
+    cd: [18, 16, 14],
+    count: [2, 3, 4],
+    max: 6,
+    dur: 24,
+    scale: [1, 1.25, 1.5],
+    auto: { r: 14, n: 3, hurt: 0.65 },
+  },
+  /** passive: melee attacks have `chance` to deal bonus magic damage, freeze the target and chill nearby zombies */
+  frostmourne: {
+    name: '霜之哀伤',
+    atkType: 'magic',
+    use: 'passive',
+    learnAt: [1, 3, 5],
+    chance: [0.2, 0.3, 0.4],
+    dmg: [22, 36, 54],
+    dur: [1, 1.25, 1.5],
+    slow: 3,
+    r: 2.2,
+  },
+  /** passive aura: boosts movement speed and regenerates hp/s for allies (and Ghouls) within r m */
+  deathaura: {
+    name: '死亡光环',
+    use: 'passive',
+    learnAt: [1, 3, 5],
+    r: 13,
+    spd: [1.1, 1.16, 1.22],
+    hps: [4, 7, 11],
+  },
+  /** ultimate: summons a flying Frost Wyrm for `dur` s that unleashes freezing splash breath every `rate` s */
+  frostwyrm: {
+    name: '召唤冰霜巨龙',
+    atkType: 'magic',
+    use: 'self',
+    ult: true,
+    learnAt: [6, 10],
+    cd: [75, 60],
+    dur: [16, 22],
+    dmg: [85, 140],
+    r: 4.5,
+    rate: 1.5,
+    range: 12,
+    leash: 24,
+    stun: 1,
+    slow: 4,
+    auto: { r: 16, n: 8, hurt: 0.45 },
+  },
 } as const satisfies Record<string, SkillDef & Record<string, unknown>>;
 export type SkillKey = keyof typeof SKILL;
 /** Skill order: card, panel, event payloads (the index). */
 export const SKILL_KEYS = Object.keys(SKILL) as SkillKey[];
 /** Skills with a damage number a talent can amplify. */
-export type DmgSkill = 'pierce' | 'flare' | 'dawn' | 'stomp' | 'cleave' | 'dash' | 'bladestorm';
+export type DmgSkill =
+  | 'pierce'
+  | 'flare'
+  | 'dawn'
+  | 'stomp'
+  | 'cleave'
+  | 'dash'
+  | 'bladestorm'
+  | 'frostnova'
+  | 'frostmourne'
+  | 'frostwyrm';
 
 export {
   BLADE_TALENTS,
   IRON_TALENTS,
+  LICH_TALENTS,
   PERK_VAL,
   TALENTS,
   type TalentDef,

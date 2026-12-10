@@ -9,6 +9,7 @@ import { SKILL } from '../data/skills.ts';
 import { G, heroKindDef } from '../game-state.ts';
 import { gearName } from '../gear.ts';
 import { type Carried, itemSell, pickedTalents } from '../hero.ts';
+import { activeGhouls } from '../lich-skills.ts';
 import { shopAt } from '../picking.ts';
 import type { Soldier } from '../units.ts';
 import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
@@ -20,7 +21,7 @@ import { Icon } from './icons/icon.tsx';
 import { cancelDrag, consumeDragClick, slotDown, slotMove, slotUp } from './inv-drag.ts';
 import { Act, HpLine, Portrait } from './parts.tsx';
 import { skillTip } from './skill-text.ts';
-import { HeroResourcePills, SoldierStats } from './stat-chips.tsx';
+import { HeroResourcePills, SoldierStats, StatPill } from './stat-chips.tsx';
 import { forgeMode, heldItem, type ItemTip } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
 import { hideTip, showTip, tipHandlers, tipOf } from './tooltip.tsx';
@@ -209,6 +210,35 @@ function SkillRow(): JSX.Element {
   );
 }
 
+function LichSummonPills(): JSX.Element | null {
+  if (G.hero.kind !== 'lichking') return null;
+  const ghouls = activeGhouls();
+  const wyrm = G.hero.wyrm.left;
+  if (!ghouls && wyrm <= 0) return null;
+  return (
+    <>
+      {ghouls > 0 && (
+        <StatPill
+          icon="ghoul"
+          text={`食尸鬼 ${ghouls}/${SKILL.raiseghoul.max}`}
+          tone="frost"
+          tip="当前在场食尸鬼数量"
+          lines={() => [`最多同时存在 ${SKILL.raiseghoul.max} 只食尸鬼，受死亡光环增益`]}
+        />
+      )}
+      {wyrm > 0 && (
+        <StatPill
+          icon="frostwyrm"
+          text={`冰霜巨龙 ${Math.ceil(wyrm)}s`}
+          tone="frost"
+          tip="冰霜巨龙正在战场翱翔"
+          lines={() => [`剩余 ${wyrm.toFixed(1)} 秒，每 ${SKILL.frostwyrm.rate} 秒喷吐寒冰吐息`]}
+        />
+      )}
+    </>
+  );
+}
+
 export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
   const [xp, need] = xpProgress();
   return (
@@ -233,7 +263,12 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
           kills={s.kills}
           order={s.order.kind}
           crit={critChance(s.def)}
-          extra={<HeroResourcePills />}
+          extra={
+            <>
+              <LichSummonPills />
+              <HeroResourcePills />
+            </>
+          }
         />
       </Portrait>
       <Inventory />

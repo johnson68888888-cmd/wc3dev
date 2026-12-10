@@ -61,6 +61,11 @@ export interface Soldier {
   kills: number;
   /** building it walks to garrison (garrison.ts); -1: none */
   enter: BuildingId | -1;
+  /** remaining / full lifetime s for temporary summoned units (0: permanent) */
+  ttl: number;
+  ttlMax: number;
+  /** skill level that summoned this unit (0: non-summon) */
+  summonLv: number;
   /** previous-step x / z / yaw / ph for render interpolation */
   px: number;
   pz: number;
@@ -121,6 +126,9 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
     task: TASK.post,
     kills: 0,
     enter: -1,
+    ttl: 0,
+    ttlMax: 0,
+    summonLv: 0,
     px: x,
     pz: z,
     pyaw: Math.PI,
@@ -189,7 +197,7 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType): void {
   s.dying = true;
   s.mt = 0;
   s.mode = ANIM.die;
-  G.deaths++;
+  if (!s.def.summon) G.deaths++;
 }
 
 /** Sends a soldier on a new path to its order point (also its goal when re-pathing after getting stuck). */

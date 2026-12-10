@@ -1,9 +1,9 @@
 // Hero rules: one at a time, levels from kills nearby, the inventory, shopping at the altar; the hero kinds the altar
 // summons. Balance changes go here.
 import type { GearKey } from './affixes.ts';
-import { FLAMEBLADE, FORGESHIELD, MORNINGSTAR } from './artifact.ts';
+import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from './artifact.ts';
 import type { SkillKey, TalentTier } from './skills.ts';
-import { BLADE_TALENTS, IRON_TALENTS, TALENTS } from './skills.ts';
+import { BLADE_TALENTS, IRON_TALENTS, LICH_TALENTS, TALENTS } from './skills.ts';
 import type { UnitKey } from './units.ts';
 
 export const HERO = {
@@ -76,6 +76,14 @@ export const HEROES = {
     aura: 'bloodlust',
     talents: BLADE_TALENTS,
     artifact: FLAMEBLADE,
+  },
+  lichking: {
+    unit: 'lichking',
+    skills: ['frostnova', 'raiseghoul', 'frostmourne', 'deathaura', 'frostwyrm'],
+    ult: 'frostwyrm',
+    aura: 'deathaura',
+    talents: LICH_TALENTS,
+    artifact: FROSTCROWN,
   },
 } as const satisfies Record<string, HeroKindDef>;
 export type HeroKind = keyof typeof HEROES;

@@ -72,7 +72,7 @@ export function StatPill(p: {
   icon: IconName;
   text: string;
   bonus?: string;
-  tone?: 'good' | 'warn' | 'gold';
+  tone?: 'good' | 'warn' | 'gold' | 'frost';
   tip: string;
   lines?: () => readonly string[];
   children?: ComponentChildren;

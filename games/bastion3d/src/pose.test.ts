@@ -15,13 +15,17 @@ import {
   FOOTMAN_WIND_POSE,
 } from './data/firebearer-pose.ts';
 import { GUARD_IDLE_POSE, HERO_DAWN_POSE, HERO_FLARE_POSE } from './data/hero-pose.ts';
+import { LICH_SLASH_POSE, LICH_WIND_POSE, LICH_WYRM_POSE } from './data/lich-pose.ts';
 import { SOL_AIM_POSE, SOL_IDLE_POSE, type WeaponPose } from './data/pose.ts';
 import { ZOMBIE_RAM_THRUST, ZOMBIE_RAM_WALK } from './data/zombie-pose.ts';
 import { firebearerGeo, firebearerLo } from './firebearer-model.ts';
 import { fireThrowPhase } from './firebearer-pose.ts';
+import { ghoulGeo, ghoulLo } from './ghoul-model.ts';
 import { GUARD_GEAR, guardGeo, guardLo } from './guard-model.ts';
 import { guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
 import { heroGeo, heroLo } from './hero-model.ts';
+import { LICH_GEAR, lichGeo, lichLo } from './lich-model.ts';
+import { lichSwing } from './lich-pose.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
 
 const toPose = (w: WeaponPose): PoseValues => zeroPose({ ...w, legLz: w.legSplay, legRz: -w.legSplay });
@@ -91,6 +95,20 @@ describe('blademaster poses', () => {
     expect(bladeSwing(0.05, 0.3, 0.45)).toBeGreaterThan(1);
     expect(bladeSwing(0.5, 0.05, 0.45)).toBeGreaterThan(0.5);
   });
+
+  it('lich king sweeps Frostmourne diagonally and thrusts it skyward when summoning the Frost Wyrm', () => {
+    const g = JOINT.hand(-1);
+    const tip: readonly [number, number, number] = [g[0], g[1] - LICH_GEAR.tipDrop, g[2] + LICH_GEAR.tipFwd];
+    const wind = evalPosePoint(toPose(LICH_WIND_POSE), FIG_PIV, PART.weapon, tip);
+    const slash = evalPosePoint(toPose(LICH_SLASH_POSE), FIG_PIV, PART.weapon, tip);
+    const wyrm = evalPosePoint(toPose(LICH_WYRM_POSE), FIG_PIV, PART.weapon, tip);
+    expect(wind[1]).toBeGreaterThan(1.7);
+    expect(slash[0] - wind[0]).toBeGreaterThan(0.85);
+    expect(wyrm[1]).toBeGreaterThan(2.5);
+    expect(lichSwing(9, 9, 1)).toBe(0);
+    expect(lichSwing(0.05, 0.4, 1)).toBeGreaterThan(1);
+    expect(lichSwing(0.6, 0.08, 1)).toBeGreaterThan(0.5);
+  });
 });
 
 describe('role-distinct attack poses', () => {
@@ -149,6 +167,8 @@ describe('LOD budgets', () => {
       [heroGeo, heroLo],
       [guardGeo, guardLo],
       [bladeGeo, bladeLo],
+      [lichGeo, lichLo],
+      [ghoulGeo, ghoulLo],
       [guardsmanGeo, guardsmanLo],
       [firebearerGeo, firebearerLo],
     ]) {

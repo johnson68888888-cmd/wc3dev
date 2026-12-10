@@ -99,6 +99,18 @@ export const WORLD_ICON = {
     f: 'M7 10 H19 V16 Q19 21 13 23 Q7 21 7 16 Z',
     c: 'ember',
   },
+  // 巫妖王: spiked Crown of Domination warhelm with icy diamond brow
+  lichking: {
+    d: 'M5 21 V11 L7 4 L10 9 L13 2 L16 9 L19 4 L21 11 V21 L16 23 V15 H10 V23 Z M9 12 H11 M15 12 H17',
+    f: 'M5 21 V11 L7 4 L10 9 L13 2 L16 9 L19 4 L21 11 V21 Z',
+    c: 'frost',
+  },
+  // 食尸鬼: frosted feral undead claw
+  ghoul: {
+    d: 'M6 22 Q5 14 9 9 L7 4 M11 10 L13 3 M15 10 L19 4 M17 12 L22 9 M6 22 H18 Q20 17 17 12',
+    f: 'M6 22 Q5 14 9 9 H17 Q20 17 18 22 Z',
+    c: 'frost',
+  },
   // 盾卫: a heater shield with a cross band
   guardsman: {
     d: 'M5 4 H21 V13 Q21 20 13 23 Q5 20 5 13 Z M13 4 V23 M5 11 H21',

@@ -15,6 +15,7 @@ import {
 import { ECO_TICK } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';
 import { type ItemDef, isConsumable } from '../data/items.ts';
+import { SKILL } from '../data/skills.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
 import { reasonText } from '../reason.ts';
 import { type Gated, reqMissing } from '../tech.ts';
@@ -73,7 +74,9 @@ export const ORDER_TIP = {
 export const trainTip = (d: UnitDef): string =>
   d.hero
     ? `英雄，只能有一位。${statLine(d)}。召唤 ${d.bt} 秒，占 ${d.pop} 人口。阵亡后可在祭坛复活（${HERO.revive * 100}% 价格），保留等级和物品。`
-    : `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
+    : d.summon
+      ? `召唤单位（存在 ${SKILL.raiseghoul.dur} 秒，不占人口）。${statLine(d)}。`
+      : `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
 
 const ITEM_STAT = { hp: '生命', dmg: '攻击', range: '射程', spd: '移速', armor: '护甲' } as const;
 export const pctOf = (f: number): string => `${Math.round(f * 100)}%`;

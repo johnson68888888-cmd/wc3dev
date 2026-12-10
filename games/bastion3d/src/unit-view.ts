@@ -20,16 +20,20 @@ import { fireThrowPhase } from './firebearer-pose.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';
 import { G } from './game-state.ts';
 import { garrisonRender } from './garrison-view.ts';
+import { ghoulGeo, ghoulLo } from './ghoul-model.ts';
+import { ghoulPose } from './ghoul-pose.ts';
 import { guardGeo, guardLo } from './guard-model.ts';
 import { guardPose, guardSwing } from './guard-pose.ts';
 import { guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
 import { groundY } from './heights.ts';
-import { BCOL } from './hero-look.ts';
+import { BCOL, GHCOL, LCOL } from './hero-look.ts';
 import { bladeWindU, heroGlowU, heroMat } from './hero-mat.ts';
 import { heroGeo, heroLo } from './hero-model.ts';
 import { hasPerk } from './hero-perks.ts';
 import { heroCastMode, heroCastStep, heroCastTime, heroGlow } from './hero-view.ts';
 import { inView } from './in-view.ts';
+import { lichGeo, lichLo } from './lich-model.ts';
+import { lichPose, lichSwing } from './lich-pose.ts';
 import { nightLook } from './night-view.ts';
 import { markerStep, queueLines } from './order-marker.ts';
 import { PREFS } from './prefs.ts';
@@ -41,6 +45,7 @@ import { soldierMat } from './soldier-mat.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
 import { torchFrame } from './soldier-torch.ts';
 import { SOL, type Soldier } from './units.ts';
+import { wyrmRender } from './wyrm-view.ts';
 import { Z } from './zombies.ts';
 
 const { ring: RING } = UNIT_VIEW;
@@ -51,12 +56,16 @@ const bladeMat = heroMat(bladePose, {
   rim: [0.11, 0.065, 0.045],
   stealthU: bladeWindU,
 });
+const lichMat = heroMat(lichPose, { glowCol: LCOL.frost, rim: [0.06, 0.16, 0.28] });
+const ghoulMat = heroMat(ghoulPose, { glowCol: GHCOL.frost, rim: [0.05, 0.14, 0.24] });
 const solCrowds: Record<UnitKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
   hero: new Crowd(heroGeo, heroMat(), 1, { shadow: heroLo }),
   iron: new Crowd(guardGeo, guardMat, 1, { shadow: guardLo }),
   blademaster: new Crowd(bladeGeo, bladeMat, 1, { shadow: bladeLo }),
+  lichking: new Crowd(lichGeo, lichMat, 1, { shadow: lichLo }),
+  ghoul: new Crowd(ghoulGeo, ghoulMat, 16, { shadow: ghoulLo }),
   guardsman: new Crowd(guardsmanGeo, guardMat, UNIT_VIEW.crowd, { shadow: guardsmanLo }),
   firebearer: new Crowd(firebearerGeo, solMat, UNIT_VIEW.crowd, { shadow: firebearerLo }),
 };
@@ -69,6 +78,8 @@ const STYLE_BY_KEY: Record<UnitKey, number> = {
   hero: SOL_STYLE.hero,
   iron: SOL_STYLE.hero,
   blademaster: SOL_STYLE.hero,
+  lichking: SOL_STYLE.hero,
+  ghoul: SOL_STYLE.guardsman,
   guardsman: SOL_STYLE.guardsman,
   firebearer: SOL_STYLE.firebearer,
 };
@@ -178,6 +189,7 @@ export function uRender(dt: number, gdt: number, a: number): void {
   ringN = 0;
   footstepsFrame();
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, dt, a, lag);
+  wyrmRender(dt, a);
   garrisonRender(solCrowds, STYLE_BY_KEY, gdt);
   if (sel.bs.size) sel.bs.forEach(buildingRing);
   showInstances(ringMesh, ringN);
@@ -209,6 +221,7 @@ function applyHeroFx(m: Crowd['next']): void {
 
 function attackBlend(s: Soldier, st: number, recoil: number): number {
   if (s.def.key === 'blademaster') return bladeSwing(st, s.cd, s.def.rate);
+  if (s.def.key === 'lichking') return lichSwing(st, s.cd, s.def.rate);
   if (s.def.melee) return guardSwing(st, s.cd);
   return s.def.key === 'firebearer' ? fireThrowPhase(st, s.cd) : recoil;
 }

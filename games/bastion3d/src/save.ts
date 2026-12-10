@@ -26,6 +26,7 @@ import {
   trees,
 } from './grid.ts';
 import { heroDef } from './hero.ts';
+import { ghoulDef } from './lich-skills.ts';
 import { noiseClear } from './noise.ts';
 import { P, type ProjSave } from './projectiles.ts';
 import { RUN, runReset } from './run-stats.ts';
@@ -62,7 +63,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // 50: player-chosen starting base (founded, campX, campZ), upgradable sawmills (Lv1–3) & coastal docks (Lv1–3)
 // 51: structured RTS highland relief (ring/citadel/ridge), valley-facing 5 m ramps & 10 curated maps
 // 52: manual click-to-pickup gear (G.hero.pickId), rebalanced hero XP & skills
-export const SAVE_VERSION = 52;
+// 53: Lich King hero (Frost Nova, Raise Ghouls, Frostmourne, Death Aura, Frost Wyrm) & timed summons
+export const SAVE_VERSION = 53;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -140,8 +142,11 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   Z_IDS.next = s.z.nextId;
   zReindexIds();
   SOL.length = 0;
-  for (const u of s.sol.list)
-    SOL.push({ ...u, def: UDEF[u.def].hero ? heroDef() : rankedDef(UDEF[u.def], rankOf(u.kills)) });
+  for (const u of s.sol.list) {
+    const raw = UDEF[u.def];
+    const def = raw.hero ? heroDef() : raw.summon ? ghoulDef(u.summonLv || 1) : rankedDef(raw, rankOf(u.kills));
+    SOL.push({ ...u, def });
+  }
   SOL_IDS.next = s.sol.next;
   BLD.length = 0;
   for (const b of s.bld) BLD.push({ ...b, def: BDEF[b.def], st: levelStats(b.def, b.lv) });

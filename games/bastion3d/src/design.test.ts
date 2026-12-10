@@ -158,8 +158,10 @@ test('DESIGN.md attack × armor table and unit types match damage.ts and the uni
     expect(sec).toMatch(new RegExp(`${d.name}[^；\n]* ${ATK_NAME[d.atkType]} / ${ARMOR_NAME[d.armorType]}`));
   expect(sec).toContain(`全部${ARMOR_NAME[BUILDING_ARMOR]}`);
   for (const d of [BDEF.tower, BDEF.ballista]) expect(sec).toContain(`${d.name} ${ATK_NAME[d.atkType ?? 'normal']}`);
-  for (const k of ['pierce', 'flare', 'dawn', 'stomp', 'cleave', 'windwalk', 'dash', 'bladestorm'] as const)
-    expect(sec).toMatch(new RegExp(`${SKILL[k].name}[^；\n]* ${ATK_NAME[SKILL[k].atkType]}`));
+  for (const k of SKILL_KEYS) {
+    const d = SKILL[k];
+    if ('atkType' in d) expect(sec).toMatch(new RegExp(`${d.name}[^；\n]* ${ATK_NAME[d.atkType]}`));
+  }
 });
 
 test('DESIGN.md hero rules and item table match HERO / IDEF', () => {
@@ -231,6 +233,7 @@ const HERO_SECTIONS: Record<HeroKind, readonly [string, string]> = {
   watcher: ['英雄技能', '天赋'],
   iron: ['铸铁守卫技能', '铸铁守卫天赋'],
   blademaster: ['烈刃剑圣技能', '烈刃剑圣天赋'],
+  lichking: ['巫妖王技能', '巫妖王天赋'],
 };
 
 test('DESIGN.md hero skill and talent tables match each kind in HEROES', () => {

@@ -4,6 +4,7 @@ import type { JSX } from 'preact';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
 import { G } from '../game-state.ts';
 import { auraRate } from '../hero-skills.ts';
+import { inDeathAura } from '../lich-skills.ts';
 import { zStatusLeft, zStatusShare } from '../status.ts';
 import { guarded, type Soldier } from '../units.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
@@ -41,6 +42,7 @@ function derivedStatus(s: Soldier, out: Shown[]): void {
     out.push({ k: 'dmg2x', left: b.dmg2x, share: b.dmg2xFull > 0 ? Math.min(1, b.dmg2x / b.dmg2xFull) : 1 });
   const lasting: [StatusKey, boolean][] = [
     ['aura', auraRate(s) < 1],
+    ['deathaura', inDeathAura(s)],
     ['guard', guarded(s)],
   ];
   for (const [k, on] of lasting) if (on) out.push({ k, left: -1, share: 1 });

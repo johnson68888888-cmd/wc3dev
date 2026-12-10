@@ -23,6 +23,7 @@ import { auraRate, skillStep } from './hero-skills.ts';
 import type { ZombieId } from './ids.ts';
 import { cleave } from './iron-skills.ts';
 import { auraShot } from './legend.ts';
+import { frostmourneProc } from './lich-skills.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { setPieces } from './sets.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zInReach, zNearestClear, zShotClear } from './shot-los.ts';
@@ -204,6 +205,7 @@ function blow(s: Soldier, zi: number): void {
   if (!s.def.hero) return;
   cleave(zi, r.dmg);
   meleeHeroHit(zi, r.dmg, ww);
+  frostmourneProc(s, zi);
 }
 function huntShot(s: Soldier, x: number, y: number, z: number, zi: number, dmg: number): void {
   const H = SETS.hunter;
@@ -289,10 +291,7 @@ function slide(s: Soldier, mx: number, mz: number): void {
   if (blockedAt(nx, nz)) {
     const c = cellIdx(nx, nz);
     const f = c >= 0 ? nearestFree(c) : -1;
-    if (f >= 0) {
-      nx = cellX(f);
-      nz = cellZ(f);
-    }
+    if (f >= 0) [nx, nz] = [cellX(f), cellZ(f)];
   }
   s.x = nx;
   s.z = nz;

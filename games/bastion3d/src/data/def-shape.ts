@@ -36,6 +36,7 @@ export function unitDef(d: UnitDef): UnitDef {
     tint: d.tint,
     sc: d.sc,
     hero: d.hero,
+    summon: d.summon,
     atkType: d.atkType,
     armorType: d.armorType,
     armor: d.armor,

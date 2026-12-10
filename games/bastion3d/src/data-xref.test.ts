@@ -35,7 +35,7 @@ const gaps: string[] = [];
 const gap = (what: string, ok: boolean): void => void (ok || gaps.push(what));
 const keysOf = (t: object): string[] => Object.keys(t);
 
-const talentMd = section('天赋') + section('铸铁守卫天赋') + section('烈刃剑圣天赋');
+const talentMd = section('天赋') + section('铸铁守卫天赋') + section('烈刃剑圣天赋') + section('巫妖王天赋');
 const talents = HERO_KINDS.flatMap((k) =>
   HEROES[k].talents.flatMap((tier) => tier.picks.map((t) => ({ t, aura: HEROES[k].aura }))),
 );
@@ -56,7 +56,9 @@ function checkNames(): void {
       ? '铸铁守卫技能'
       : HEROES.blademaster.skills.includes(k as never)
         ? '烈刃剑圣技能'
-        : '英雄技能';
+        : HEROES.lichking.skills.includes(k as never)
+          ? '巫妖王技能'
+          : '英雄技能';
     named('skill', k, SKILL[k].name, sec, `| ${SKILL[k].name} |`);
   }
   for (const { t } of talents) {
@@ -164,7 +166,9 @@ function checkHotkeys(): void {
     }
   }
   const trained = new Set(BLDS.flatMap((d) => d.trains ?? []));
-  for (const k of Object.keys(UDEF)) gap(`unit:${k} is trained by no building`, trained.has(k as keyof typeof UDEF));
+  for (const k of Object.keys(UDEF))
+    if (!UDEF[k as keyof typeof UDEF].summon)
+      gap(`unit:${k} is trained by no building`, trained.has(k as keyof typeof UDEF));
   const heroSkills = new Set<string>();
   for (const k of HERO_KINDS) {
     const h: HeroKindDef = HEROES[k];

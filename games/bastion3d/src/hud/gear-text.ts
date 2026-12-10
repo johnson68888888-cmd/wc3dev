@@ -2,7 +2,7 @@
 
 import { purifyGold } from '../curses.ts';
 import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR } from '../data/affixes.ts';
-import { FLAMEBLADE, FORGESHIELD, MORNINGSTAR } from '../data/artifact.ts';
+import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifact.ts';
 import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
 import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
@@ -81,6 +81,10 @@ export function artText(kind: HeroKind = G.hero.kind): string {
   if (kind === 'blademaster') {
     const B = FLAMEBLADE;
     return `剑刃风暴持续 +${B.stormDur} 秒、范围 +${B.stormR} 米；疾风步破隐触发 ${B.novaR} 米烈焰新星并点燃僵尸 ${B.burn} 秒`;
+  }
+  if (kind === 'lichking') {
+    const L = FROSTCROWN;
+    return `霜冻新星范围 +${L.novaR} 米、冰冻 +${L.freezeAdd} 秒；冰霜巨龙持续 +${L.wyrmDur} 秒，召唤食尸鬼额外 +${L.extraGhoul} 只`;
   }
   const M = MORNINGSTAR;
   const chain = `击中线上第一只僵尸后再跳 ${M.jumps} 次（${M.r} 米内），每次造成穿刺箭伤害`;

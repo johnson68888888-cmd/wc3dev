@@ -98,6 +98,7 @@ describe('icons', () => {
       'art:watcher',
       'art:iron',
       'art:blademaster',
+      'art:lichking',
       'special:blade',
       'special:box',
     ] as IconName[];

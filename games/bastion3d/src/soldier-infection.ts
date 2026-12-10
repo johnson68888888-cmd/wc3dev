@@ -11,8 +11,8 @@ import { zSpawn } from './zombies.ts';
 /** Advances a dying soldier's body by dt. */
 export function dyingStep(s: Soldier, dt: number): void {
   s.mt += dt;
-  if (s.def.hero) {
-    if (s.mt > HERO.bodyT) s.dying = false;
+  if (s.def.hero || s.def.summon) {
+    if (s.mt > (s.def.summon ? 1 : HERO.bodyT)) s.dying = false;
     return;
   }
   if (s.mt <= SOLDIER.riseT) return;

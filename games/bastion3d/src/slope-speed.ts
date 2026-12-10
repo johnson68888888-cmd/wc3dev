@@ -5,6 +5,7 @@ import { SKILL } from './data/skills.ts';
 import { SNOW_RULE } from './data/wetness.ts';
 import { G, soldierSpd } from './game-state.ts';
 import { groundY } from './heights.ts';
+import { deathAuraSpeed } from './lich-skills.ts';
 import type { Soldier } from './units.ts';
 import { zColdSpeed } from './warmth.ts';
 import { Z } from './zombies.ts';
@@ -55,7 +56,7 @@ export function zombieSlope(i: number, u: Float64Array): void {
 
 /** Walking speed of soldier s toward the unit vector (ux, uz): includes haste and hero skill speed boosts. */
 export const soldierSpeed = (s: Soldier, ux: number, uz: number): number => {
-  let mul = soldierSpd() * (G.buffs.haste > 0 ? ARMY_BUFF.hasteSpd : 1);
+  let mul = soldierSpd() * deathAuraSpeed(s) * (G.buffs.haste > 0 ? ARMY_BUFF.hasteSpd : 1);
   if (s.def.hero) {
     if (G.hero.st.windwalk > 0) mul *= SKILL.windwalk.spd;
     if (G.hero.st.bladestorm > 0) mul *= SKILL.bladestorm.spd;

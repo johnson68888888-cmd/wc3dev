@@ -23,6 +23,8 @@ export interface UnitDef {
   sc: number;
   /** the altar's hero: one at a time, levels, items (data/hero.ts) */
   hero?: boolean;
+  /** temporary summoned unit (e.g. Lich King's Ghoul): never trained at buildings, 0 pop, dissolves on death */
+  summon?: boolean;
   /** WC3 attack and armor types (data/damage.ts MATRIX) */
   atkType: AtkType;
   armorType: ArmorType;
@@ -150,6 +152,48 @@ const TABLE = {
     critMul: 2,
     evade: 0.12,
   },
+  lichking: {
+    name: '巫妖王',
+    atkType: 'normal',
+    armorType: 'hero',
+    gold: 140,
+    wood: 40,
+    pop: 3,
+    hp: 620,
+    range: 1.85,
+    sight: 16,
+    dmg: 32,
+    rate: 1,
+    spd: 4,
+    bt: 6,
+    tint: [1, 1, 1],
+    sc: 1.38,
+    hero: true,
+    melee: true,
+    armor: 4,
+    crit: 0.1,
+    critMul: 2,
+  },
+  ghoul: {
+    name: '食尸鬼',
+    atkType: 'normal',
+    armorType: 'medium',
+    gold: 0,
+    wood: 0,
+    pop: 0,
+    hp: 150,
+    range: 1.35,
+    sight: 12,
+    dmg: 14,
+    rate: 0.85,
+    spd: 4.5,
+    bt: 1,
+    tint: [1, 1, 1],
+    sc: 0.96,
+    summon: true,
+    melee: true,
+    armor: 1,
+  },
   guardsman: {
     name: '盾卫',
     atkType: 'normal',
@@ -193,81 +237,51 @@ export type UnitKey = keyof typeof TABLE;
 const KEYED: Record<UnitKey, UnitDef> = withKeys(TABLE);
 for (const k of Object.keys(KEYED) as UnitKey[]) KEYED[k] = unitDef(KEYED[k]);
 export const UDEF: Readonly<Record<UnitKey, UnitDef>> = KEYED;
-/** Behaviour every soldier shares. */
+/** Behaviour every soldier shares (body radius, path clearance, melee acquire, guard post, motion feel & shots). */
 export const SOLDIER = {
-  /** body radius (walls, zombie bodies), m */
   rad: 0.28,
-  /** a new soldier's first shot is ready within 0..firstShot s */
   firstShot: 0.5,
-  /** a soldier on a blocked cell, or ordered to a cell it cannot reach, takes the nearest free cell of its region
-   *  within this many rings */
   searchRings: 11,
-  /** a smoothed path keeps this clearance from blocked cells, checked every pathProbe m along each shortcut */
   pathClear: 0.3,
   pathProbe: 0.35,
-  /** a melee soldier on an order that walks, or on stop at its post, goes after zombies within this many m, not just
-   *  in reach */
   meleeAcquire: 7,
-  /** a soldier on stop drops a chase this many m from its post; a stop / hold soldier with no target walks back to
-   *  its post once it is over postTol m away */
   leash: 12,
   postTol: 1,
-  /** a fleeing soldier rests by the building, healing restHeal × its full hp per s, until restUntil × full hp */
   restHeal: 0.04,
   restUntil: 0.9,
-  /** soldiers push each other apart to this centre distance, m */
   spacing: 0.7,
-  /** m per walk cycle (animation) */
   stride: 1.6,
-  /** motion feel, per s: turn rate, velocity catch-up, and the most crowding can shove a soldier (m/s) */
   turn: 10,
   accel: 10,
   pushSpeed: 2.5,
-  /** crowding may always shove this far per step, m (so a packed crowd still untangles) */
   pushMin: 0.02,
-  /** an infected body rises as a walker after this many s */
   riseT: 2.2,
-  /** shots leave from this height, m; projectile speed m/s (sniper: flat arc, bigger tracer) */
   shotY: 1.35,
-  /** shots leave this far ahead of the soldier, the sniper's muzzle flash shows this far ahead, m */
   muzzle: 0.4,
   flashAhead: 0.7,
   arrow: { spd: 45, noise: 1 },
   sniperShot: { spd: 70, arc: 0.3, scale: 1.3, noise: 1.5 },
-  /** a path point counts as reached within waypoint m (the last one within arrive m); closing in, speed is capped
-   * at brake × distance + creep m/s */
   waypoint: 0.5,
   arrive: 0.15,
   brake: 4,
   creep: 0.5,
-  /** formation spacing of a move order, m */
   formation: 1.3,
-  /** most orders a soldier keeps queued (Shift) behind its current one; more are dropped */
   queueCap: 8,
-  /** re-path to the order goal after this many s of barely moving (under stuckFrac of full speed) */
   stuckT: 1.5,
   stuckFrac: 0.15,
-  /** share of velocity kept each step while standing idle / while aiming */
   idleBrake: 0.5,
   aimBrake: 0.6,
-  /** attacking one zombie, a soldier re-paths toward it once it moved this many m from the path's end */
   chaseRepath: 2,
-  /** fire only once facing the target within this many radians */
   aimTol: 0.35,
 } as const;
-/** Garrison (garrison.ts): soldiers ordered into a building with `garrison` slots leave the map, strengthen it and
- *  shoot from it; they come out on unload or when it falls. */
+/** Garrison (garrison.ts): reach m, per-soldier bonuses, roof shot height/range & exit spacing. */
 export const GARRISON = {
-  /** a soldier walking in enters once within reach m of the footprint's edge */
   reach: 1.5,
-  /** per soldier inside: the building's weapon range + range m and damage + dmg; damage it takes − armor share */
   range: 1,
   dmg: 3,
   armor: 0.1,
-  /** a soldier inside shoots its own weapon with range + shotRange m, from shotY m up */
   shotRange: 3,
   shotY: 5,
-  /** soldiers coming out stand out m in front of the footprint, spread m apart */
   out: 0.8,
   spread: 0.9,
 } as const satisfies Record<string, number>;

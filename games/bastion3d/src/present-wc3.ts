@@ -1,15 +1,35 @@
 // Presentation handlers for WC3 overhaul events: boons, runes, tech, boss phases/spawn/death and kill streaks.
+
+import { FROSTCROWN } from './data/artifact.ts';
 import { BOON_KEYS, BOONS } from './data/boons.ts';
 import { EVENT_FX } from './data/event-fx.ts';
 import { TECH_DEF, TECH_KEYS } from './data/research.ts';
 import { RUNE_DEF, RUNE_KEYS } from './data/runes.ts';
+import { SKILL } from './data/skills.ts';
 import { STREAK_TIERS } from './data/streak.ts';
 import { E } from './events.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { hitstopTrigger } from './hitstop.ts';
 import { bossShown, msg } from './hud/state.ts';
 import { showBanner } from './hud/wave-banner.tsx';
+import { fxFrostBite, fxFrostNova, fxSummonPoof, fxWyrmImpact } from './lich-fx.ts';
 import { Snd } from './sound.ts';
+
+/** Presentation of Lich King casts (Frost Nova, Raise Ghouls, Summon Frost Wyrm). */
+export function lichCastFx(key: string, x: number, z: number, lv: number, art: boolean): void {
+  if (key === 'frostnova') {
+    const r = SKILL.frostnova.r[lv - 1] + (art ? FROSTCROWN.novaR : 0);
+    fxFrostNova(x, z, r);
+    play(EVENT_FX.frostnovaCast, x, 0, z);
+  } else if (key === 'raiseghoul') {
+    play(EVENT_FX.raiseghoulCast, x, 0, z);
+  } else if (key === 'frostwyrm') {
+    hitstopTrigger(0.055);
+    fxFrostNova(x, z, SKILL.frostwyrm.r + 1.5);
+    play(EVENT_FX.frostwyrmCast, x, 0, z);
+    msg('冰霜巨龙降临战场！', 'good');
+  }
+}
 
 export const WC3_ON: readonly [number, OnEvent][] = [
   [
@@ -80,4 +100,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
       if (k) msg(`科技升级：${TECH_DEF[k].name} 达到 ${lv} 级`, 'good');
     },
   ],
+  [E.frostBite, (x, _y, z, r) => fxFrostBite(x, z, r)],
+  [E.wyrmBreath, (x, _y, z, r) => fxWyrmImpact(x, z, r)],
+  [E.summonPoof, (x, _y, z, v) => fxSummonPoof(x, z, v > 0)],
 ];

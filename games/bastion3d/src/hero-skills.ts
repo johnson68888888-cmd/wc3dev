@@ -17,6 +17,7 @@ import { area, castEvent, heroArea } from './hero-area.ts';
 import { hasPerk } from './hero-perks.ts';
 import { ironCast, ironStep } from './iron-skills.ts';
 import { arc, artOn, heroHit, legendOn } from './legend.ts';
+import { lichCast, lichStep } from './lich-skills.ts';
 import { questStun } from './quests.ts';
 import { why } from './reason.ts';
 import { heroStatusAdd } from './status.ts';
@@ -84,6 +85,7 @@ export function castCheck(key: string, x: number, z: number): string {
   if (G.hero.st.bladestorm > 0) return why('skillCd');
   if (G.hero.cd[key] > 0) return why('skillCd');
   if (key === 'flare' && hypot(x - s.x, z - s.z) > SKILL.flare.range) return why('tooFar');
+  if (key === 'frostnova' && hypot(x - s.x, z - s.z) > SKILL.frostnova.range) return why('tooFar');
   return Number.isFinite(x) && Number.isFinite(z) ? '' : why('badTarget');
 }
 
@@ -96,6 +98,7 @@ export function castApply(key: SkillKey, x: number, z: number): void {
   else if (key === 'flare') flare(x, z, lv);
   else if (key === 'dawn') dawn(s, lv);
   else if (key === 'windwalk' || key === 'dash' || key === 'bladestorm') bladeCast(key, s, x, z, lv);
+  else if (key === 'frostnova' || key === 'raiseghoul' || key === 'frostwyrm') lichCast(key, s, x, z, lv);
   else ironCast(key, s, lv);
 }
 
@@ -231,6 +234,7 @@ export function skillStep(dt: number): void {
   for (let k = h.embers.length - 1; k >= 0; k--) burn(h.embers, k, dt);
   ironStep(dt);
   bladeStep(dt);
+  lichStep(dt);
 }
 
 /** The ultimate's level a hero of level `level` has learnt (one per `learnAt` entry reached). */

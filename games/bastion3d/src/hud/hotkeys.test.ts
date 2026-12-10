@@ -43,7 +43,7 @@ test('one key per build-bar building and per trainable soldier', () => {
     "'",
   ]);
   expect(BDEF.barracks.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X', 'G', 'Y']);
-  expect(BDEF.altar.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X', 'G']);
+  expect(BDEF.altar.trains.map((_, i) => trainKey(i))).toEqual(['Z', 'X', 'G', 'Y']);
 });
 
 test('control groups take the digits, building goes through the build menu key', () => {

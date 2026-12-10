@@ -143,6 +143,12 @@ export const E = {
   bossNova: 70,
   /** v = kill streak count, id = tier index in STREAK_TIERS (tech-bonuses.ts) */
   streakTier: 71,
+  /** x, z = frozen zombie, v = frost splash radius: Frostmourne passive triggered (lich-skills.ts) */
+  frostBite: 72,
+  /** x, z = breath target, y = wyrm altitude, v = splash radius: Frost Wyrm breath hit (lich-skills.ts) */
+  wyrmBreath: 73,
+  /** x, z = ghoul pos, v = 1 summoned / 0 expired: allied undead summon materialised or dissolved */
+  summonPoof: 74,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

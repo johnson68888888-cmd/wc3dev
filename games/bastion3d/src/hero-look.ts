@@ -44,3 +44,27 @@ export const BCOL = {
   bead: [0.28, 0.032, 0.024],
   flame: [1.0, 0.44, 0.09],
 } as const satisfies Record<string, Rgb>;
+
+/** Lich King (巫妖王) palette: blackened saronite plate, tarnished frost-silver, indigo cape & Frostmourne cyan. */
+export const LCOL = {
+  plate: [0.1, 0.115, 0.145],
+  dark: [0.032, 0.038, 0.052],
+  silver: [0.36, 0.42, 0.5],
+  steel: [0.5, 0.62, 0.76],
+  cloak: [0.04, 0.06, 0.11],
+  lining: [0.07, 0.14, 0.22],
+  fur: [0.14, 0.16, 0.2],
+  bone: [0.46, 0.5, 0.54],
+  leather: [0.06, 0.065, 0.08],
+  frost: [0.24, 0.85, 1.2],
+} as const satisfies Record<string, Rgb>;
+
+/** Allied Scourge Ghoul (食尸鬼) palette: pale frost-ash flesh, dark-ice bone spikes & luminous cyan necromantic eyes. */
+export const GHCOL = {
+  flesh: [0.22, 0.28, 0.34],
+  dark: [0.07, 0.095, 0.13],
+  bone: [0.44, 0.52, 0.58],
+  rags: [0.05, 0.075, 0.115],
+  claw: [0.32, 0.68, 0.88],
+  frost: [0.22, 0.88, 1.18],
+} as const satisfies Record<string, Rgb>;

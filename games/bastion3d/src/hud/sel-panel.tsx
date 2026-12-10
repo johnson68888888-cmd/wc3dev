@@ -160,8 +160,9 @@ export function SelPanel(): JSX.Element {
   const units = aliveUnits;
   const bs = aliveBs;
   const body = bs.length ? <BuildingsPanel bs={bs} /> : units.length ? <UnitsPanel units={units} /> : null;
+  const frost = !bs.length && units.length > 0 && units.every((u) => u.def.key === 'lichking' || u.def.key === 'ghoul');
   return (
-    <div id="sel" class="well">
+    <div id="sel" class="well" data-theme={frost ? 'frost' : undefined}>
       <GroupBar />
       {body ?? selectedZombie() ?? <IdlePanel />}
     </div>

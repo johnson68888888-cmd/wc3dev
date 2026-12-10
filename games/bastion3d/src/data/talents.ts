@@ -20,7 +20,14 @@ export type TalentPerk =
   | 'windNova'
   | 'dashReset'
   | 'bladeWave'
-  | 'stormPull';
+  | 'stormPull'
+  | 'frostArmor'
+  | 'ghoulFrenzy'
+  | 'novaShatter'
+  | 'soulHarvest'
+  | 'deathDecay'
+  | 'runeBlade'
+  | 'wyrmStorm';
 
 /** Tuning values for every transformative talent perk. */
 export const PERK_VAL = {
@@ -42,6 +49,13 @@ export const PERK_VAL = {
   dashReset: 4,
   bladeWave: { r: 3.2, pct: 0.4 },
   stormPull: { r: 5.5, spd: 3.5 },
+  frostArmor: { dmg: 18, slow: 2.5 },
+  ghoulFrenzy: { hpMul: 1.4, rateMul: 0.75 },
+  novaShatter: 0.35,
+  soulHarvest: { heal: 28, r: 3, pct: 0.65 },
+  deathDecay: { dps: 10, tick: 0.5, slow: 1.5 },
+  runeBlade: 0.12,
+  wyrmStorm: { stunAdd: 0.5, targets: 2 },
 } as const;
 
 /** One talent: stat bonuses like an item's (rate multiplies seconds per shot), plus skill changes and perks. */
@@ -165,6 +179,38 @@ export const BLADE_TALENTS = [
     picks: [
       { name: '残影', cdMul: 0.85, perk: 'killReset' },
       { name: '剑神', dmg: 18, critMul: 0.45, perk: 'critBoom' },
+    ],
+  },
+] as const satisfies readonly TalentTier[];
+
+/** The Lich King's talent tiers (data/hero.ts HEROES). */
+export const LICH_TALENTS = [
+  {
+    at: 3,
+    picks: [
+      { name: '冰甲', hp: 160, armor: 3, perk: 'frostArmor' },
+      { name: '死灵潮', spd: 0.5, perk: 'ghoulFrenzy' },
+    ],
+  },
+  {
+    at: 5,
+    picks: [
+      { name: '极寒', amp: { frostnova: 1.25 }, perk: 'novaShatter' },
+      { name: '噬魂', amp: { frostmourne: 1.3 }, perk: 'soulHarvest' },
+    ],
+  },
+  {
+    at: 7,
+    picks: [
+      { name: '凋零', auraR: 5, perk: 'deathDecay' },
+      { name: '符文速', rate: 0.85, perk: 'runeBlade' },
+    ],
+  },
+  {
+    at: 9,
+    picks: [
+      { name: '永冬', cdMul: 0.85, perk: 'killReset' },
+      { name: '冰龙王', dmg: 18, amp: { frostwyrm: 1.3 }, perk: 'wyrmStorm' },
     ],
   },
 ] as const satisfies readonly TalentTier[];

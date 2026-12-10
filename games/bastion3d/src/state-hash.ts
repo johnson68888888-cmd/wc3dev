@@ -55,6 +55,7 @@ const SOL_NUMS = [
   'mt',
   'kills',
   'stuck',
+  'ttl',
 ] as const;
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat', 'rubble', 'qt', 'woodRate'] as const;
 const GAR_COLS = ['garU', 'garHp', 'garKills', 'garCd'] as const;
@@ -91,12 +92,18 @@ function heroHash(h: Hasher): void {
   for (const e of g.echoes) h.num(e.x).num(e.z).num(e.left);
   h.num(g.stormNext)
     .num(g.thornsNext)
+    .num(g.decayNext)
+    .num(g.wyrm.left)
+    .num(g.wyrm.x)
+    .num(g.wyrm.z)
+    .num(g.wyrm.cd)
     .num(g.st.ward)
     .num(g.guard ? 1 : 0)
     .num(g.st.bulwark)
     .num(g.st.unbowed)
     .num(g.st.windwalk)
-    .num(g.st.bladestorm);
+    .num(g.st.bladestorm)
+    .num(g.st.frostwyrm);
   heroItemsHash(h);
   for (const k of ITEM_CD_GROUPS) h.num(g.itemCd[k]);
   h.num(G.buffs.haste).num(G.buffs.dmg2x);

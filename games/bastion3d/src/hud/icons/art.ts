@@ -1,5 +1,6 @@
 // Painterly WebP sprite-atlas map for portraits (allies, monsters, buildings), items, stones, statuses, skills & stats.
 import iconsCombat from '../../assets/icons/icons-combat.webp';
+import iconsLich from '../../assets/icons/icons-lich.webp';
 import iconsSkillsExtra from '../../assets/icons/icons-skills-extra.webp';
 import iconsStonesStatus from '../../assets/icons/icons-stones-status.webp';
 import itemsBasic from '../../assets/icons/items-basic.webp';
@@ -152,6 +153,18 @@ const SKILLS_EXTRA = grid(iconsSkillsExtra, 4, 4, [
   'stat:garrison',
 ]);
 
+const LICH = grid(iconsLich, 3, 3, [
+  'lichking',
+  'ghoul',
+  'frostnova',
+  'raiseghoul',
+  'frostmourne',
+  'deathaura',
+  'frostwyrm',
+  'status:freeze',
+  'art:lichking',
+]);
+
 const ART: Readonly<Record<string, ArtTile>> = {
   ...ALLIES,
   ...MONSTERS,
@@ -162,6 +175,7 @@ const ART: Readonly<Record<string, ArtTile>> = {
   ...COMBAT,
   ...STONES_STATUS,
   ...SKILLS_EXTRA,
+  ...LICH,
   'stat:flame': STONES_STATUS['status:burn'],
   'status:haste': SKILLS_EXTRA.aura,
   'status:dmg2x': COMBAT['atk:chaos'],

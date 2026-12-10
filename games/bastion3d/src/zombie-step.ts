@@ -13,6 +13,7 @@ import { fDist, fNext } from './flow.ts';
 import { G, zombieSpd } from './game-state.ts';
 import { CELL, cellIdx, cellX, cellZ, gBld, gBlock } from './grid.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
+import { frostArmorHit } from './lich-skills.ts';
 import { zombieSlope } from './slope-speed.ts';
 import { SOL, type Soldier } from './units.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
@@ -200,8 +201,10 @@ function attack(i: number, dt: number, T: ZombieType): void {
   Z.mt[i] += dt;
   const u1 = (Z.mt[i] / T.atk + Z.vr[i]) % 1;
   if (u0 < ZOMBIE.hitAt && (u1 >= ZOMBIE.hitAt || u1 < u0)) {
-    if (steer.atkU) blowOn(steer.atkU, T.dmg * zPow(i), T.atkType);
-    else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key), T.atkType);
+    if (steer.atkU) {
+      blowOn(steer.atkU, T.dmg * zPow(i), T.atkType);
+      frostArmorHit(steer.atkU, i);
+    } else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key), T.atkType);
   }
   Z.vx[i] *= ZOMBIE.atkBrake;
   Z.vz[i] *= ZOMBIE.atkBrake;

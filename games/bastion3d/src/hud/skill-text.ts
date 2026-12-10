@@ -71,6 +71,33 @@ const SKILL_TIPS: Record<SkillKey, () => string> = {
     const spin = `无敌并加速 ${pct(B.spd - 1)} 旋转 ${per(B.dur)} 秒，每 ${B.tick} 秒对 ${B.r} 米内僵尸造成 ${per(B.dmg)} 伤害`;
     return `终极技能，${per(B.learnAt)} 级自动领悟 / 强化：${spin}。${cd(B.cd)}`;
   },
+  frostnova: () => {
+    const N = SKILL.frostnova;
+    const hit = `对 ${per(N.r)} 米内僵尸造成 ${per(N.dmg)} 魔法伤害、冰冻 ${per(N.stun)} 秒并减速 ${N.slow} 秒（尸王不会被冰冻）`;
+    return `在 ${N.range} 米内爆发寒冰新星，${hit}。${cd(N.cd)}`;
+  },
+  raiseghoul: () => {
+    const R = SKILL.raiseghoul;
+    return `在身旁召唤 ${per(R.count)} 只食尸鬼作战 ${R.dur} 秒（同时最多 ${R.max} 只，不占人口，随技能等级强化）。${cd(R.cd)}`;
+  },
+  frostmourne: () => {
+    const F = SKILL.frostmourne;
+    const eff = `额外造成 ${per(F.dmg)} 魔法伤害、冰冻目标 ${per(F.dur)} 秒并减速周围 ${F.r} 米僵尸 ${F.slow} 秒`;
+    return `被动：近战攻击有 ${pcts(F.chance)} 几率触发寒冰之力，${eff}`;
+  },
+  deathaura: () => {
+    const A = SKILL.deathaura;
+    const spd = per(
+      A.spd.map((v) => Math.round((v - 1) * 100)),
+      '%',
+    );
+    return `被动光环：${A.r} 米内友军与食尸鬼移速 +${spd}，每秒恢复 ${per(A.hps)} 生命`;
+  },
+  frostwyrm: () => {
+    const W = SKILL.frostwyrm;
+    const breath = `每 ${W.rate} 秒喷吐寒冰吐息，对 ${W.r} 米内僵尸造成 ${per(W.dmg)} 魔法伤害、冰冻 ${W.stun} 秒并减速 ${W.slow} 秒`;
+    return `终极技能，${per(W.learnAt)} 级自动领悟 / 强化：召唤飞行冰霜巨龙作战 ${per(W.dur)} 秒，${breath}。${cd(W.cd)}`;
+  },
 };
 
 /** What skill `key` does, every level's numbers as '80 / 140 / 200'. */
@@ -106,6 +133,13 @@ const PERK_TEXT: Record<TalentPerk, string> = {
   dashReset: `烈刃突袭击杀 ≥${P.dashReset} 只冷却减半（最低 2.5 秒）`,
   bladeWave: `英雄暴击斩出 ${P.bladeWave.r} 米剑气（${pct(P.bladeWave.pct)} 伤害）`,
   stormPull: `剑刃风暴持续将 ${P.stormPull.r} 米内僵尸拉向中心`,
+  frostArmor: `攻击巫妖王的僵尸被减速 ${P.frostArmor.slow} 秒并受 ${P.frostArmor.dmg} 寒冰伤害`,
+  ghoulFrenzy: `食尸鬼生命 +${pct(P.ghoulFrenzy.hpMul - 1)}、攻速 +${pct(1 - P.ghoulFrenzy.rateMul)}`,
+  novaShatter: `霜冻新星对减速或冰冻僵尸额外造成 ${pct(P.novaShatter)} 碎冰伤害`,
+  soulHarvest: `霜之哀伤冰冻时恢复 ${P.soulHarvest.heal} 生命并向 ${P.soulHarvest.r} 米内溅射 ${pct(P.soulHarvest.pct)} 寒冰伤害`,
+  deathDecay: `死亡光环同时每秒对范围内僵尸造成 ${P.deathDecay.dps} 魔法伤害并减速`,
+  runeBlade: `霜之哀伤触发冰冻几率 +${pct(P.runeBlade)}`,
+  wyrmStorm: `冰霜巨龙吐息冰冻时间 +${P.wyrmStorm.stunAdd} 秒，且每次同时吐息 ${P.wyrmStorm.targets} 个目标`,
 };
 
 /** What a talent does, including stats and transformative WC3 perk. */

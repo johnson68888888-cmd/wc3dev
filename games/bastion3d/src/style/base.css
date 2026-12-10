@@ -17,6 +17,8 @@
   --hp-mid: #e0a83a;
   --hp-low: #e2452a;
   --xp: #8a7cf0;
+  --frost: #62d8ff;
+  --frost-deep: #142c40;
   /* item qualities (data/quality.ts order): green, blue, purple, orange; white uses the plain slot */
   --q1: #4fdc5a;
   --q2: #4f8cff;

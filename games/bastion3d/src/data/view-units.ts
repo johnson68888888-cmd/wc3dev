@@ -63,6 +63,9 @@ export const HERO_VIEW = {
     windwalk: { release: 0.14, dur: 0.55 },
     dash: { release: 0.08, dur: 0.48 },
     bladestorm: { release: 0.12, dur: 0.45 },
+    frostnova: { release: 0.22, dur: 0.82 },
+    raiseghoul: { release: 0.28, dur: 0.95 },
+    frostwyrm: { release: 0.36, dur: 1.35 },
   },
   glow: { idle: 0.35, peak: 3, fade: 2.5 },
 } as const;

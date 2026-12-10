@@ -1,7 +1,19 @@
 // Icon glyph data: a 26×26 stroked path, an optional tinted fill under it and an optional palette colour.
 
 /** Palette variables (style/base.css) a glyph may be drawn in instead of its context's colour. */
-type Paint = 'gold' | 'ember' | 'blood' | 'hp-high' | 'bone' | 'q2' | 'wood' | 'k-unit' | 'xp' | 'q3' | 'trim';
+type Paint =
+  | 'gold'
+  | 'ember'
+  | 'blood'
+  | 'hp-high'
+  | 'bone'
+  | 'q2'
+  | 'wood'
+  | 'k-unit'
+  | 'xp'
+  | 'q3'
+  | 'trim'
+  | 'frost';
 
 /** d: stroked path; f: tinted fill drawn under it; dash: a dashed stroke; c: its own colour. */
 export interface Glyph {

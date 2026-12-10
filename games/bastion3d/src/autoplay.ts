@@ -125,6 +125,7 @@ function heroStep(hero: HeroKind): void {
   });
   if (hero === 'iron') ironCasts(s);
   else if (hero === 'blademaster') bladeCasts(s);
+  else if (hero === 'lichking') lichCasts(s);
   else castAll(s);
   const near = crowd(0, 0, BOT.guardR);
   const [x, z] = near.n ? [near.x, near.z] : [0, BOT.heroHome];
@@ -167,6 +168,16 @@ function bladeCasts(s: Soldier): void {
   }
   if (crowd(s.x, s.z, SKILL.bladestorm.r).n >= BOT.castMin || bossNear(s, SKILL.bladestorm.r))
     command({ t: 'cast', skill: 'bladestorm', x: s.x, z: s.z });
+}
+
+function lichCasts(s: Soldier): void {
+  const c = crowd(s.x, s.z, SKILL.frostnova.range);
+  if (c.n >= BOT.castMin) {
+    command({ t: 'cast', skill: 'frostnova', x: c.x, z: c.z });
+    command({ t: 'cast', skill: 'raiseghoul', x: s.x, z: s.z });
+  }
+  if (c.n >= BOT.dawnMin || bossNear(s, SKILL.frostwyrm.leash))
+    command({ t: 'cast', skill: 'frostwyrm', x: s.x, z: s.z });
 }
 
 function bossNear(s: Soldier, r: number): boolean {

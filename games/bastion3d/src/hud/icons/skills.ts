@@ -33,6 +33,29 @@ export const SKILL_ICON = {
     d: `${o(13, 13, 8.5)} M13 2 Q22 7 18 13 Q22 19 13 24 Q4 19 8 13 Q4 7 13 2`,
     c: 'ember',
   },
+  frostnova: {
+    d: 'M13 2 V24 M2 13 H24 M5 5 L21 21 M21 5 L5 21 M10 5 L13 8 L16 5 M10 21 L13 18 L16 21',
+    c: 'frost',
+  },
+  raiseghoul: {
+    d: 'M3 22 H23 M8 22 V13 L6 8 M11 13 V6 M14 13 V5 M17 14 L20 9 M8 17 H17',
+    c: 'frost',
+  },
+  frostmourne: {
+    d: 'M4 22 L9 17 M6 14 L12 20 M10 16 L22 4 L20 9 L12 18 Z M14 10 L17 13',
+    f: 'M10 16 L22 4 L20 9 L12 18 Z',
+    c: 'frost',
+  },
+  deathaura: {
+    d: `${o(13, 13, 9)} ${o(13, 13, 4.5)} M13 2 V5 M13 21 V24 M2 13 H5 M21 13 H24`,
+    dash: o(13, 13, 6.8),
+    c: 'frost',
+  },
+  frostwyrm: {
+    d: 'M3 15 Q7 6 13 11 Q19 6 23 15 Q18 13 13 18 Q8 13 3 15 Z M11 7 L13 3 L15 7 M13 18 V23',
+    f: 'M3 15 Q7 6 13 11 Q19 6 23 15 Q18 13 13 18 Q8 13 3 15 Z',
+    c: 'frost',
+  },
 } as const satisfies Record<SkillKey, Glyph>;
 
 /** Every talent name of every hero kind. */
@@ -72,4 +95,12 @@ export const TALENT_ICON = {
   无双: amp(SKILL_ICON.bladestorm),
   残影: { d: HOURGLASS, f: 'M10 23 Q11 19 13 18 Q15 19 16 23 Z' },
   剑神: { d: BURST, f: BURST, c: 'ember' },
+  冰甲: { d: `${SHIELD} M13 6 V18 M8 12 H18 M10 9 L16 15 M16 9 L10 15`, f: SHIELD, c: 'frost' },
+  死灵潮: amp(SKILL_ICON.raiseghoul),
+  极寒: amp(SKILL_ICON.frostnova),
+  噬魂: amp(SKILL_ICON.frostmourne),
+  凋零: { d: WIDE, dash: o(13, 13, 5), c: 'frost' },
+  符文速: { d: 'M4 18 L18 4 M12 4 H18 V10 M6 22 L20 8', c: 'frost' },
+  永冬: { d: HOURGLASS, f: 'M10 23 Q11 19 13 18 Q15 19 16 23 Z', c: 'frost' },
+  冰龙王: amp(SKILL_ICON.frostwyrm),
 } as const satisfies Record<TalentName, Glyph>;
