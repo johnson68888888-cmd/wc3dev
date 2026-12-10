@@ -6,14 +6,14 @@ import { BDEF, BUILD_ORDER, type Cost } from '../data/buildings.ts';
 import { IDEF, SHOP_ORDER } from '../data/items.ts';
 import { TECH_BONUS, TECH_DEF, TECH_MAX, type TechKey } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
-import { G } from '../game-state.ts';
+import { G, heroKindDef } from '../game-state.ts';
 import { buyCheck } from '../hero.ts';
 import { place, quickFoundBase, startPlace } from '../place.ts';
 import { reasonText } from '../reason.ts';
 import { repairQuote } from '../repair.ts';
 import { techCheck, techCost } from '../research.ts';
 import { ccSelected, mainBuilding, sameKindBuildings, sel } from '../selection.ts';
-import { heroFallen, trainCost } from '../train.ts';
+import { heroRevives, heroTaken, trainCost } from '../train.ts';
 import type { Soldier } from '../units.ts';
 import { upgradeInfo } from '../upgrade.ts';
 import {
@@ -115,17 +115,20 @@ const LEARN_BACK: CardCmd = {
 
 function trainCmds(b: Building, n: number): CardCmd[] {
   if (!b.def.trains || !b.done) return [];
-  return b.def.trains
+  // Once a hero has been summoned for the match, the altar only offers that hero (never unchosen kinds as "复活XXX").
+  const list = b.def.trains.filter((k) => !UDEF[k].hero || !G.hero.summoned || k === heroKindDef().unit);
+  return list
     .map((k, i): CardCmd => {
       const d = UDEF[k];
       const run = (): void => trainSelected(k);
       const data = { 'data-train': k };
       const many = n > 1 ? `选中的 ${n} 座${b.def.name}各训练一名。` : '';
       const cost = trainCost(d);
-      const name = d.hero && heroFallen() ? `复活${d.name}` : d.name;
+      const rev = heroRevives(d);
+      const name = rev ? `复活${d.name}` : d.name;
       // the head of the queue shows its training progress
       const sweep = b.queue[0] === k ? { left: d.bt - b.qt, total: d.bt } : undefined;
-      const need = needLine(d);
+      const need = needLine(d) || (d.hero && heroTaken(d) ? reasonText('heroOne') : '');
       return { act: 'train', icon: k, name, key: trainKey(i), tip: trainTip(d) + many, run, cost, data, sweep, need };
     })
     .map((c) => ({ ...c, disabled: !!c.need || (!!c.cost && short(c.cost)) }));

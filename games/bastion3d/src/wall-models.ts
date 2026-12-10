@@ -8,6 +8,7 @@ import { SHADOW_LAYER, setInstance, showInstances, uploadItem } from '@wc3dev/re
 import * as THREE from 'three/webgpu';
 import { BLD, type Building } from './buildings.ts';
 import { LAYOUT, WALL_TOUCHED } from './grid.ts';
+import { groundY } from './heights.ts';
 import { M } from './materials.ts';
 import { scene } from './render.ts';
 
@@ -95,14 +96,17 @@ for (const key of WALL_KEYS) {
  */
 let rowOf = new Int32Array(256);
 const rowBld: Record<WallKey, Int32Array> = { wall: new Int32Array(WALL_MAX), swall: new Int32Array(WALL_MAX) };
-const seen = { ver: -1, touched: 0 };
+const seen = { ver: -1, mapVer: -1, touched: 0 };
 const grow = new THREE.Sphere();
 
-/** Writes wall b's instance i: sinks an unfinished segment, darkens a damaged one. */
+/**
+ * Writes wall b's instance i on the ground height at (b.x, b.z): sinks an unfinished segment, darkens a damaged one.
+ */
 function wallSet(im: THREE.InstancedMesh, i: number, b: Building): void {
   const prog = b.done ? 1 : b.prog;
   const f = b.hp / b.mhp;
-  setInstance(im, i, b.x, -(1 - prog) * SINK, b.z, ((b.cells[0] % 4) * Math.PI) / 2);
+  const y = groundY(b.x, b.z) - (1 - prog) * SINK;
+  setInstance(im, i, b.x, y, b.z, ((b.cells[0] % 4) * Math.PI) / 2);
   const dk = (0.45 + 0.55 * f) * (b.def.key === 'wall' ? 1.7 : 1.1);
   im.instanceColor?.setXYZ(i, dk, dk * (0.9 + 0.1 * f), dk * (0.85 + 0.15 * f));
 }
@@ -134,12 +138,12 @@ function wallCount(key: WallKey, n: number): void {
   wallMeshes[key].count = wallProxies[key].count = n;
   wallMeshes[key].visible = wallProxies[key].visible = n > 0;
 }
-/** Widens the culling sphere of `m` to cover a segment at (x, z). */
+/** Widens the culling sphere of `m` to cover a segment at (x, z) on its ground elevation. */
 function wallGrow(m: THREE.InstancedMesh, x: number, z: number): void {
   const g = m.geometry;
   if (!g.boundingSphere) g.computeBoundingSphere();
   const gs = g.boundingSphere as THREE.Sphere;
-  grow.center.set(x + gs.center.x, gs.center.y, z + gs.center.z);
+  grow.center.set(x + gs.center.x, groundY(x, z) + gs.center.y, z + gs.center.z);
   grow.radius = gs.radius + SINK + Math.hypot(gs.center.x, gs.center.z);
   if (m.boundingSphere) m.boundingSphere.union(grow);
   else m.boundingSphere = grow.clone();
@@ -198,8 +202,9 @@ function wallSync(b: Building): void {
  *  walls one at a time. */
 export function wallsView(): void {
   const t = WALL_TOUCHED;
-  if (seen.ver !== LAYOUT.wallVer || t.n - seen.touched > t.ids.length) {
+  if (seen.ver !== LAYOUT.wallVer || seen.mapVer !== LAYOUT.mapVer || t.n - seen.touched > t.ids.length) {
     seen.ver = LAYOUT.wallVer;
+    seen.mapVer = LAYOUT.mapVer;
     seen.touched = t.n;
     wallsRebuild();
     return;

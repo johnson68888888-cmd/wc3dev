@@ -14,6 +14,7 @@ import { heroUnit, stackOf } from './hero.ts';
 import { loadGame, saveGame } from './save.ts';
 import { stateHash } from './state-hash.ts';
 import { findSpot, freshGame, runSim, withHero } from './test-fixtures.ts';
+import { heroRevives, trainCost } from './train.ts';
 import { SOL, uDamage } from './units.ts';
 import { zKill } from './zombie-damage.ts';
 import { zSpawn } from './zombies.ts';
@@ -49,6 +50,13 @@ test('a fallen hero leaves no walker; the altar revives it for less, keeping lev
   runSim(HERO.bodyT + 1);
   expect(G.infected).toBe(zombies);
   expect(SOL.some((s) => (s.dying || s.alive ? s.def.hero : false))).toBe(false);
+  // Only the summoned hero kind may revive at a discount; unchosen hero kinds never turn into "revive".
+  expect(heroRevives(UDEF.hero)).toBe(true);
+  expect(heroRevives(UDEF.iron)).toBe(false);
+  expect(heroRevives(UDEF.blademaster)).toBe(false);
+  expect(trainCost(UDEF.iron).gold).toBe(UDEF.iron.gold);
+  expect(trainCost(UDEF.blademaster).gold).toBe(UDEF.blademaster.gold);
+  expect(command({ t: 'train', id: altar.id, unit: 'blademaster' })).toBe('heroOne');
   const g0 = G.gold;
   expect(command({ t: 'train', id: altar.id, unit: 'hero' })).toBe('');
   expect(g0 - G.gold).toBe(Math.round(UDEF.hero.gold * HERO.revive));

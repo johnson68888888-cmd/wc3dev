@@ -41,6 +41,7 @@ const { BLD_RULES } = await import('./data/building-rules.ts');
 const { BUILDING_FX } = await import('./data/view.ts');
 const { G } = await import('./game-state.ts');
 const grid = await import('./grid.ts'); // live bindings: the map is allocated later
+const { cornerHeights } = await import('./heights.ts');
 const { freeNearFp, freshGame } = await import('./test-fixtures.ts');
 const { wallMeshes } = await import('./wall-models.ts');
 
@@ -190,4 +191,21 @@ test('a settled ballista recoils on a shot at a stationary target; an idle one i
   bView(1 / 60);
   expect(top.position.y).toBeLessThan(T.y);
   expect(modelSets.mock.calls.length).toBeGreaterThan(0);
+});
+
+test('walls built on an elevated highland plateau sit at groundY instead of buried at y = 0', () => {
+  const [wx, wz] = freeNearFp('wall', 10, -45);
+  const c = grid.cellIdx(wx, wz);
+  // Raise the cell and its 3x3 neighbourhood to a Level 2 plateau (4.8 m)
+  const ix0 = c % grid.N;
+  const iz0 = Math.floor(c / grid.N);
+  for (let dz = -1; dz <= 1; dz++)
+    for (let dx = -1; dx <= 1; dx++) grid.gHeight[(iz0 + dz) * grid.N + (ix0 + dx)] = 4.8;
+  cornerHeights();
+  const b = placeBuilding('wall', wx, wz, true);
+  bView(1 / 60);
+  const im = wallMeshes.wall;
+  const row = im.count - 1;
+  expect(im.instanceMatrix.array[row * 16 + 13]).toBeCloseTo(4.8, 3);
+  expect(im.boundingSphere?.containsPoint(new THREE.Vector3(b.x, 4.8, b.z))).toBe(true);
 });

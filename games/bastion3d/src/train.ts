@@ -17,16 +17,19 @@ import { reqMissing } from './tech.ts';
 import { popUsed, SOL, type Soldier, UNIT_KEYS, uGo, uSpawn } from './units.ts';
 
 /** The hero was summoned and is dead now: the altar revives it. */
-export const heroFallen = (): boolean => G.hero.summoned && !heroUnit();
+const heroFallen = (): boolean => G.hero.summoned && !heroUnit();
 
-/** What a unit costs now: a fallen hero's revival costs HERO.revive of its summon. */
+/** True only for the hero kind already summoned that is currently dead (never other unchosen hero kinds). */
+export const heroRevives = (def: UnitDef): boolean => !!def.hero && heroFallen() && def.key === heroKindDef().unit;
+
+/** What a unit costs now: a fallen hero's revival costs HERO.revive of its summon (only for the summoned kind). */
 export function trainCost(def: UnitDef): Cost {
-  if (!(def.hero && heroFallen())) return def;
+  if (!heroRevives(def)) return def;
   return { gold: Math.round(def.gold * HERO.revive), wood: Math.round(def.wood * HERO.revive) };
 }
 
 /** The hero is alive or on its way out of an altar, or `def` is another kind than the one summoned. */
-function heroTaken(def: UnitDef): boolean {
+export function heroTaken(def: UnitDef): boolean {
   if (G.hero.summoned && def.key !== heroKindDef().unit) return true;
   return !!heroUnit() || BLD.some((b) => b.alive && b.queue.some((k) => UDEF[k].hero));
 }
