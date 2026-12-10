@@ -23,8 +23,16 @@ import * as THREE from 'three/webgpu';
 import { LCOL } from './hero-look.ts';
 import { GU } from './uniforms.ts';
 
-export const boneMat = new THREE.MeshStandardNodeMaterial({ color: 0x7a90a6, roughness: 0.52, metalness: 0.22 });
-boneMat.emissiveNode = uRgb([0.05, 0.2, 0.35]).mul(pow(abs(normalView.z).oneMinus(), 2.2));
+function buildBoneMat(): THREE.MeshStandardNodeMaterial {
+  // Procedural weathered ancient glacial dragon-bone: fbm crevice darkening + icy cyan Fresnel edge sheen
+  const wear = fbm(positionGeometry.mul(2.8)).mul(0.5).add(0.5);
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.52, metalness: 0.18 });
+  m.colorNode = vec4(mix(uRgb([0.16, 0.22, 0.29]), uRgb([0.52, 0.62, 0.72]), wear), 1);
+  m.roughnessNode = mix(float(0.66), float(0.36), wear);
+  m.emissiveNode = uRgb([0.05, 0.22, 0.38]).mul(pow(abs(normalView.z).oneMinus(), 2.2));
+  return m;
+}
+export const boneMat = buildBoneMat();
 
 export const iceMat = new THREE.MeshStandardNodeMaterial({
   color: 0x5cc9f8,
@@ -49,15 +57,15 @@ function buildWingMat(): THREE.MeshStandardNodeMaterial {
   const tatter = smoothstep(0.14, 0.44, n.sub(smoothstep(0.62, 1, U.y).mul(0.32)));
   const rim = pow(abs(normalView.z).oneMinus(), 1.4).add(veins.mul(0.85));
   const m = new THREE.MeshStandardNodeMaterial({
-    color: 0x163d5e,
-    roughness: 0.34,
-    metalness: 0.08,
+    color: 0x0f2d4a,
+    roughness: 0.32,
+    metalness: 0.1,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  m.emissiveNode = mix(uRgb([0.06, 0.3, 0.56]), uRgb([0.38, 1.05, 1.65]), rim.saturate()).mul(0.72);
-  m.opacityNode = clamp(tatter.mul(float(0.9).sub(U.y.mul(0.18))), 0, 0.9);
+  m.emissiveNode = mix(uRgb([0.05, 0.26, 0.52]), uRgb([0.4, 1.12, 1.72]), rim.saturate()).mul(0.76);
+  m.opacityNode = clamp(tatter.mul(float(0.92).sub(U.y.mul(0.16))), 0, 0.92);
   return m;
 }
 export const wingMat = buildWingMat();

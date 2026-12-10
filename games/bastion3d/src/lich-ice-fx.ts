@@ -67,6 +67,15 @@ frozenCages.renderOrder = 2;
 showInstances(frozenCages, 0);
 scene.add(frozenCages);
 
+// Flat scratch arrays tracking active frozen zombie ids & positions so thawing/dying prisons burst into flying shards
+const prevId = new Int32Array(MAX_FROZEN_CAGES);
+const prevX = new Float32Array(MAX_FROZEN_CAGES);
+const prevZ = new Float32Array(MAX_FROZEN_CAGES);
+let prevCount = 0;
+const curId = new Int32Array(MAX_FROZEN_CAGES);
+const curX = new Float32Array(MAX_FROZEN_CAGES);
+const curZ = new Float32Array(MAX_FROZEN_CAGES);
+
 /** Explosive burst of sparkling faceted cyan-white ice shards (replaces fire sparks on Lich abilities). */
 export function fxIceShards(x: number, y: number, z: number, n: number, spd = 4.6, up = 2.8): void {
   for (let i = 0; i < n; i++) {
@@ -178,6 +187,28 @@ export function fxSummonPillar(x: number, z: number): void {
   summonPillars.fire({ x, y: groundY(x, z) + 0.04, z, dx: 0, dy: 0, dz: 1, sx: 1, sy: 1, sz: 1, life: 0.85 });
 }
 
+function emitShatters(curCount: number): void {
+  for (let p = 0; p < prevCount; p++) {
+    const id = prevId[p];
+    let still = false;
+    for (let c = 0; c < curCount; c++) {
+      if (curId[c] === id) {
+        still = true;
+        break;
+      }
+    }
+    if (!still) {
+      const x = prevX[p];
+      const z = prevZ[p];
+      fxIceShards(x, groundY(x, z) + 0.9, z, 8, 4.4, 2.8);
+    }
+  }
+  prevId.set(curId.subarray(0, curCount));
+  prevX.set(curX.subarray(0, curCount));
+  prevZ.set(curZ.subarray(0, curCount));
+  prevCount = curCount;
+}
+
 /** Syncs live 3D translucent Ice Crystal Prisons onto every currently frozen zombie in view. */
 function syncFrozenCages(): void {
   const arr = frozenCages.instanceMatrix.array as Float32Array;
@@ -188,10 +219,12 @@ function syncFrozenCages(): void {
     const x = Z.x[i];
     const z = Z.z[i];
     if (!inView(x, z, 6) || (fog && zHiddenByFogFast(i))) continue;
+    const id = Z.id[i];
     const rad = ZT[Z.type[i]].rad * Z.sc[i];
+    const vary = 0.92 + ((id * 37) % 19) * 0.012;
     const sx = Math.max(0.75, rad * 1.65);
-    const sy = Math.max(0.85, Z.sc[i] * 1.05);
-    const a = (Z.id[i] * 1.618) % (Math.PI * 2);
+    const sy = Math.max(0.85, Z.sc[i] * 1.05 * vary);
+    const a = (id * 1.618) % (Math.PI * 2);
     const c = Math.cos(a);
     const s = Math.sin(a);
     const o = k * 16;
@@ -211,8 +244,12 @@ function syncFrozenCages(): void {
     arr[o + 13] = groundY(x, z);
     arr[o + 14] = z;
     arr[o + 15] = 1;
+    curId[k] = id;
+    curX[k] = x;
+    curZ[k] = z;
     k++;
   }
+  emitShatters(k);
   showInstances(frozenCages, k);
 }
 
@@ -222,6 +259,7 @@ export function lichIceReset(): void {
   iceShards.clear();
   summonPillars.clear();
   frostSlashes.clear();
+  prevCount = 0;
   showInstances(frozenCages, 0);
 }
 

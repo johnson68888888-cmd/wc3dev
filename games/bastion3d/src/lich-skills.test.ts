@@ -4,9 +4,11 @@ import { command } from './commands.ts';
 import { HERO, HEROES } from './data/hero.ts';
 import { LICH_TALENTS, PERK_VAL, SKILL } from './data/skills.ts';
 import { ZTYPE } from './data/zombies.ts';
+import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { activeGhouls, deathAuraSpeed } from './lich-skills.ts';
 import { loadGame, saveGame } from './save.ts';
+import { rankPromote, rankSync } from './soldier-rank.ts';
 import { stateHash } from './state-hash.ts';
 import { dummy, runSim, toLevel, withHero } from './test-fixtures.ts';
 import { popUsed, SOL, type Soldier, uDamage, uSpawn } from './units.ts';
@@ -96,4 +98,24 @@ test('Summon Frost Wyrm ultimate swoops, breathes freezing AoE and round-trips t
   loadGame(snap);
   expect(stateHash()).toBe(h0);
   expect(G.hero.wyrm.left).toBeGreaterThan(0);
+});
+
+test('summoned Ghouls killing zombies keep scaled ghoulDef stats and never emit E.promoted', () => {
+  lich();
+  toLevel(5);
+  command({ t: 'learn', skill: 'raiseghoul' });
+  command({ t: 'learn', skill: 'raiseghoul' });
+  command({ t: 'learn', skill: 'raiseghoul' });
+  expect(command({ t: 'cast', skill: 'raiseghoul', x: 0, z: 0 })).toBe('');
+  const g = SOL.find((s) => s.alive && s.def.key === 'ghoul') as Soldier;
+  const scaledHp = g.def.hp;
+  EV.clear();
+  for (const kills of [1, 12, 35]) {
+    g.kills = kills;
+    rankPromote(g);
+    rankSync(g);
+  }
+  expect(g.def.hp).toBe(scaledHp);
+  const promoted = Array.from({ length: EV.n }, (_, i) => EV.kind[i]).filter((k) => k === E.promoted);
+  expect(promoted).toEqual([]);
 });

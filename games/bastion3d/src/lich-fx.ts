@@ -128,11 +128,34 @@ function frostNovaMat({ t, seed }: FxIn): THREE.MeshBasicNodeMaterial {
   return m;
 }
 
+/** Dark-obsidian contrast underlay under Death Aura so glowing cyan Icecrown runes pop vividly even on bright snow. */
+function deathAuraUnderlayMat(k: F): THREE.MeshBasicNodeMaterial {
+  const r = positionGeometry.xz.length();
+  const inner = sstep(0.28, 0.14, r).mul(0.36);
+  const outer = band(r, 0.975, 0.022).mul(0.34);
+  const m = new THREE.MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    side: THREE.FrontSide,
+  });
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -1;
+  m.colorNode = vec4(uRgb([0.02, 0.07, 0.15]), inner.add(outer).mul(k));
+  return m;
+}
+
 const auraK = uniform(0);
+const deathAuraBase = new THREE.Mesh(discGeo(), deathAuraUnderlayMat(auraK));
+deathAuraBase.visible = false;
+deathAuraBase.frustumCulled = false;
+deathAuraBase.renderOrder = 1;
+scene.add(deathAuraBase);
+
 const deathAura = new THREE.Mesh(discGeo(), deathAuraMat(auraK));
 deathAura.visible = false;
 deathAura.frustumCulled = false;
-deathAura.renderOrder = 1;
+deathAura.renderOrder = 2;
 scene.add(deathAura);
 
 const frostNovas = new FxInstances(discGeo(), frostNovaMat, 14);
@@ -197,25 +220,38 @@ export function lichFxReset(): void {
   frostNovas.clear();
   lichIceReset();
   auraK.value = 0;
+  deathAuraBase.visible = false;
   deathAura.visible = false;
 }
 
 let auraWisp = 0;
+let bladeMote = 0;
 onFxStep((dt) => {
   frostNovas.step(dt);
   lichIceStep(dt);
   const s = heroUnit();
-  const on = !!s && G.hero.kind === 'lichking' && G.hero.skills.deathaura > 0;
+  const isLich = !!s && G.hero.kind === 'lichking';
+  const on = isLich && G.hero.skills.deathaura > 0;
   auraK.value = Math.min(1, Math.max(0, auraK.value + (on ? dt : -dt) / 0.35));
-  deathAura.visible = auraK.value > 0;
+  deathAuraBase.visible = deathAura.visible = auraK.value > 0;
+  if (isLich && s) {
+    // Subtle ambient Frostmourne cold-motes even before Death Aura is learnt
+    bladeMote += dt * 2.6;
+    for (; bladeMote >= 1; bladeMote--) {
+      fxFrostWisps(s.x, groundY(s.x, s.z) + 0.75, s.z, 1, 0.55);
+    }
+  }
   if (!deathAura.visible || !s) return;
   const r = SKILL.deathaura.r + talentSum('auraR');
-  deathAura.position.set(s.x, groundY(s.x, s.z) + 0.1, s.z);
+  const y = groundY(s.x, s.z);
+  deathAuraBase.position.set(s.x, y + 0.08, s.z);
+  deathAuraBase.scale.setScalar(r);
+  deathAura.position.set(s.x, y + 0.1, s.z);
   deathAura.scale.setScalar(r);
   auraWisp += dt * 5.5;
   for (; auraWisp >= 1; auraWisp--) {
     const a = R() * Math.PI * 2;
     const d = 1.0 + R() * Math.min(3.2, r * 0.32);
-    fxFrostWisps(s.x + Math.cos(a) * d, groundY(s.x, s.z) + 0.2, s.z + Math.sin(a) * d, 1, 0.25);
+    fxFrostWisps(s.x + Math.cos(a) * d, y + 0.2, s.z + Math.sin(a) * d, 1, 0.25);
   }
 });

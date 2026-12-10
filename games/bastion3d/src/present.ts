@@ -244,13 +244,7 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
     endScore.value = { score, fresh: recordBest(G.map, G.diff, score) };
     bestRev.value++;
   }
-  if (!TEST && !SESSION.replay)
-    setTimeout(
-      () => {
-        endResult.value = win;
-      },
-      win ? PRESENT.endWonMs : PRESENT.endLostMs,
-    );
+  if (!TEST && !SESSION.replay) setTimeout(() => (endResult.value = win), win ? PRESENT.endWonMs : PRESENT.endLostMs);
   if (win) return;
   const cc = BLD.find((b) => b.def.key === 'cc');
   if (cc) play(EVENT_FX.ccFall, cc.x, 0, cc.z);
@@ -280,9 +274,12 @@ ON[E.dawn] = () => msg('天亮了，尸潮退去：趁白天去清剿野怪营�
 /** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */
 export function presentEvents(): void {
   wallDust = 0;
-  for (let i = 0; i < EV.n; i++) ON[EV.kind[i]]?.(EV.x[i], EV.y[i], EV.z[i], EV.v[i], EV.id[i]);
-  if (!TEST) hintsScan();
-  EV.clear();
+  try {
+    for (let i = 0; i < EV.n; i++) ON[EV.kind[i]]?.(EV.x[i], EV.y[i], EV.z[i], EV.v[i], EV.id[i]);
+    if (!TEST) hintsScan();
+  } finally {
+    EV.clear();
+  }
 }
 /** New game: forget presentation state of the previous one. */
 export function presentReset(): void {

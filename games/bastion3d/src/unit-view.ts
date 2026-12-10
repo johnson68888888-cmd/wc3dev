@@ -56,7 +56,7 @@ const bladeMat = heroMat(bladePose, {
   rim: [0.11, 0.065, 0.045],
   stealthU: bladeWindU,
 });
-const lichMat = heroMat(lichPose, { glowCol: LCOL.frost, rim: [0.035, 0.075, 0.12] });
+const lichMat = heroMat(lichPose, { glowCol: LCOL.frost, rim: [0.055, 0.135, 0.22] });
 const ghoulMat = heroMat(ghoulPose, { glowCol: GHCOL.frost, rim: [0.04, 0.06, 0.08] });
 const solCrowds: Record<UnitKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),

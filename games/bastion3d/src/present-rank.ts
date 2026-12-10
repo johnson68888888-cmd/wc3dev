@@ -10,8 +10,10 @@ export const RANK_ON: readonly [number, OnEvent][] = [
   [
     E.promoted,
     (x, y, z, rank) => {
+      const r = RANKS[rank - 1];
+      if (!r) return;
       play(EVENT_FX.promoted, x, y, z);
-      msg(`一名士兵晋升为${RANKS[rank - 1].name}`, 'good');
+      msg(`一名士兵晋升为${r.name}`, 'good');
     },
   ],
 ];
