@@ -1,0 +1,42 @@
+/* Launcher on phones (portrait): compact nav, wrapping header, a launch bar that fits the width. */
+@media (max-width: 560px) {
+  #menu .sheet.launcher {
+    width: calc(100vw / var(--ui-scale) - 28px);
+    height: calc(100dvh / var(--ui-scale) - 28px);
+  }
+  .lbrand {
+    padding-bottom: 6px;
+    & h1 {
+      font-size: 20px;
+    }
+  }
+  .ltabs {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  }
+  .ltab {
+    gap: 4px;
+    padding: 6px;
+    font-size: 12px;
+    justify-content: center;
+  }
+  .lhead {
+    flex-wrap: wrap;
+    padding: 10px 12px 8px;
+  }
+  .lpill {
+    white-space: normal;
+  }
+  .lbody {
+    padding: 10px 12px;
+  }
+  .lfoot {
+    flex-wrap: wrap;
+    padding: 8px 12px 10px;
+    & .go {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 11px 14px;
+      letter-spacing: 0.12em;
+    }
+  }
+}

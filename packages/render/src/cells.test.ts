@@ -11,7 +11,8 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { InstanceCells, instancesBox, SHADOW_LAYER } from './cells.ts';
+import { instancesBox } from './cell-instances.ts';
+import { InstanceCells, SHADOW_LAYER } from './cells.ts';
 
 const geo = new BoxGeometry();
 const mat = new MeshBasicMaterial();

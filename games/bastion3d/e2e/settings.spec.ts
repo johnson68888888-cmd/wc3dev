@@ -130,7 +130,9 @@ test('mouse lock: a battlefield press locks the pointer and shows the drawn curs
   await page.mouse.click(640, 300);
   await expect.poll(state).toEqual(['c', false]);
   await expect(page.locator('#vcursor')).toHaveAttribute('style', /translate\(640px, 300px\)/);
-  await page.click('#top [data-act="menu"]');
+  // locked, real presses land on the canvas and the game forwards them as DOM clicks (unit-tested in packages/input):
+  // send that click, as an actionability-checked page.click would wait forever on the canvas taking the press
+  await page.locator('#top [data-act="menu"]').dispatchEvent('click');
   await expect.poll(state).toEqual(['undefined', true]);
   expect(await stored(page)).toMatchObject({ lockMouse: true });
   expect(errors).toEqual([]);

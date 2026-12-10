@@ -73,8 +73,8 @@ body {
   outline: none;
 }
 /**
- * HUD scale pref (hud/settings.tsx applyUiScale); parts placed at viewport px divide by it (#tip, #hint) or undo it
- * (#box)
+ * HUD scale pref (hud/settings.tsx applyUiScale); parts placed at viewport px divide by it (#tip, #hint, sheets sized
+ * by vw / vh) or undo it (#box)
  */
 #hud {
   zoom: var(--ui-scale);
