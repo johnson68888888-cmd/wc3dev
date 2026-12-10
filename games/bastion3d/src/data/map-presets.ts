@@ -1,0 +1,103 @@
+// 10 curated Warcraft III-style battleground presets with structured highland/citadel/ridge layouts and verified seeds.
+import { DEFAULT_MAP, type MapSpec } from './map.ts';
+
+/** A named preset map shown in the launcher's quick map gallery. */
+export interface MapPreset {
+  readonly id: string;
+  readonly name: string;
+  readonly tag: string;
+  readonly desc: string;
+  readonly map: MapSpec;
+}
+
+const spec = (patch: Partial<MapSpec>): MapSpec => ({ ...DEFAULT_MAP, size: 'large', spawn: 'pick', ...patch });
+
+/** Ten curated default maps spanning all four terrain structures, coasts, lakes, biomes and tactical paces. */
+export const MAP_PRESETS: readonly MapPreset[] = [
+  {
+    id: 'ring_fortress',
+    name: '环谷要塞',
+    tag: '经典平衡',
+    desc: '四象限宽敞高地环绕中央十字谷地与湖泊，每座主台地配双坡道隘口，攻守与发育最均衡。',
+    map: spec({ seed: 2026, relief: 'highland', water: 'lakes' }),
+  },
+  {
+    id: 'citadel_throne',
+    name: '孤城王座',
+    tag: '中央天险',
+    desc: '地图正中矗立超大双层孤城台地，四面规整宽坡道衔接外围平原与四角炮台丘，体验铁桶死守。',
+    map: spec({ seed: 3108, relief: 'citadel', water: 'none' }),
+  },
+  {
+    id: 'iron_canyon',
+    name: '铁血峡谷',
+    tag: '峡谷卡口',
+    desc: '双翼四座阶梯山脊夹击中央大峡谷，高地箭塔与投石机居高临下覆盖整条尸潮通道。',
+    map: spec({ seed: 4219, relief: 'ridge', water: 'none' }),
+  },
+  {
+    id: 'harbor_bastion',
+    name: '海湾堡垒',
+    tag: '海防重炮',
+    desc: '一侧天然海岸零刷怪，可在海边兴建 3 级要塞渔港解锁岸防重炮，内陆背山高地纵深布防。',
+    map: spec({ seed: 5502, relief: 'highland', water: 'sea' }),
+  },
+  {
+    id: 'frost_citadel',
+    name: '霜脊雪堡',
+    tag: '雪原孤城',
+    desc: '大雪积雪拖慢尸潮冲锋节奏，中央双层雪堡配合茂密林海与冻湖，稳扎稳打决战尸王。',
+    map: spec({ seed: 6188, relief: 'citadel', water: 'lakes', trees: 'dense', biome: 'snow', weather: 'snow' }),
+  },
+  {
+    id: 'emerald_mesa',
+    name: '绿林台地',
+    tag: '林海暴木',
+    desc: '密林覆盖宽阔环谷台地，升级 3 级蒸汽锯木厂可轻松拉满木材产能，快速爆兵爆塔。',
+    map: spec({ seed: 7304, relief: 'highland', water: 'lakes', trees: 'lush' }),
+  },
+  {
+    id: 'crescent_strait',
+    name: '月牙海峡',
+    tag: '海峡双防',
+    desc: '双翼山脊直通海湾平原，雨夜中将山脊高地火力与海港重炮连成交叉火网。',
+    map: spec({ seed: 8041, relief: 'ridge', water: 'sea', weather: 'rain' }),
+  },
+  {
+    id: 'mist_highlands',
+    name: '迷雾高地',
+    tag: '紧凑快战',
+    desc: '192 米紧凑浓雾环谷图，交战节奏更快，善用火盆与高地俯射压制迷雾中逼近的尸潮。',
+    map: spec({ seed: 9127, size: 'medium', relief: 'highland', water: 'lakes', trees: 'dense', weather: 'fog' }),
+  },
+  {
+    id: 'winter_gorge',
+    name: '凛冬长峡',
+    tag: '史诗大图',
+    desc: '320 米超大雪原长峡战场，拥有更宽广的阶梯要塞与海量野怪营地，适合英雄远征与多线外扩。',
+    map: spec({ seed: 10452, size: 'huge', relief: 'ridge', water: 'none', trees: 'sparse', biome: 'snow' }),
+  },
+  {
+    id: 'endless_plains',
+    name: '无尽原野',
+    tag: '自由建城',
+    desc: '零悬崖阻隔的开阔湖畔大平原，随心圈地规划对称钢铁城邦，畅享纯粹大兵团火力对决。',
+    map: spec({ seed: 11808, relief: 'flat', water: 'lakes' }),
+  },
+];
+
+/** Returns the curated preset matching every field of `m`, or undefined when customised. */
+export function findMapPreset(m: MapSpec): MapPreset | undefined {
+  return MAP_PRESETS.find(
+    (p) =>
+      p.map.seed === m.seed &&
+      p.map.size === m.size &&
+      p.map.spawn === m.spawn &&
+      p.map.trees === m.trees &&
+      p.map.water === m.water &&
+      p.map.relief === m.relief &&
+      p.map.biome === m.biome &&
+      p.map.weather === m.weather &&
+      p.map.fog === m.fog,
+  );
+}

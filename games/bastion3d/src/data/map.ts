@@ -21,7 +21,7 @@ export const MAP_CHOICES = {
   spawn: { label: '出生', options: { pick: '开局自选', random: '随机', edge: '边角', center: '中央' } },
   trees: { label: '森林', options: { sparse: '稀疏', normal: '标准', dense: '茂密', lush: '密林' } },
   water: { label: '水域', options: { none: '无', lakes: '湖泊', sea: '海' } },
-  relief: { label: '地势', options: { flat: '平原', highland: '高地' } },
+  relief: { label: '地势', options: { flat: '平原', highland: '环谷高地', citadel: '中央孤城', ridge: '峡谷山脊' } },
   biome: { label: '环境', options: { temperate: '温带', snow: '雪原' } },
   weather: { label: '天气', options: { clear: '晴', rain: '雨', snow: '雪', fog: '雾' } },
   fog: { label: '战争迷雾', options: { on: '开', off: '关' } },
@@ -43,8 +43,14 @@ export const DEFAULT_MAP: MapSpec = {
   weather: 'clear',
   fog: 'on',
 };
-/** Launcher default map: large 256×256 highland terrain with player-chosen starting base location. */
-export const LOBBY_DEFAULT_MAP: MapSpec = { ...DEFAULT_MAP, size: 'large', spawn: 'pick', relief: 'highland' };
+/** Launcher default map: large 256×256 ring-valley highland with lakes and player-chosen starting base location. */
+export const LOBBY_DEFAULT_MAP: MapSpec = {
+  ...DEFAULT_MAP,
+  size: 'large',
+  spawn: 'pick',
+  water: 'lakes',
+  relief: 'highland',
+};
 /** Forest density multipliers applied by forest-gen.ts for each `MAP_CHOICES.trees` setting. */
 export const TREE_DENSITY = {
   sparse: { thShift: 0.14, loneMul: 0.45, groves: 3, r2Mul: 0.75 },
@@ -108,27 +114,27 @@ export const GROVES = {
   scaleRange: 0.45,
 } as const satisfies Record<string, number>;
 
-/** Highland relief; distances are metres. Levels: 1 where the layout noise exceeds `t1`, 2 above `t2`; the noise
- *  drops by `campDrop` from `campR` m out to `campR - campFade` (the camp stays low). Levels are smoothed by
- *  `smooth` 3×3 majority passes; patches under `minArea` cells take their surroundings' level. A cell above a lower
- *  neighbour is a cliff, `step` m high. Ramps cross straight cliffs: `rampHalf` cells each side of the centre line,
- *  `rampLen` cells up and down from the cliff cell; one per `rampPer` plateau cells (at least one), `rampGap` m
- *  apart. */
+/** Highland relief; distances are metres. Structured RTS mesas (highland ring, central citadel, or twin canyon
+ *  ridges) get gentle low-frequency contour warp (`warpFreq`, `warpAmp`), morphological cleaning (`openR` eliminates
+ *  skinny ridges, `closeR` seals narrow slits, `l2Inset` keeps Level-1 aprons wide around Level-2 keeps), and flat
+ *  border/sea corridors (`edgePad`, `seaPad`). A cell above a lower neighbour is a cliff, `step` m high. Valley-facing
+ *  ramps (`rampHalf` × 2 + 1 cells wide, `rampLen` cells up/down) link every plateau with `rampGap` m spacing. */
 export const RELIEF = {
   step: 2.4,
-  freq: 0.028,
-  octaves: 3,
-  t1: 0.1,
-  t2: 0.34,
+  warpFreq: 0.024,
+  warpAmp: 2.1,
   campR: 44,
   campFade: 16,
-  campDrop: 0.8,
-  smooth: 2,
+  openR: 4,
+  closeR: 3,
+  l2Inset: 9,
+  edgePad: 15,
+  seaPad: 15,
   minArea: 140,
-  rampHalf: 1,
+  rampHalf: 2,
   rampLen: 2,
   rampPer: 1200,
-  rampGap: 18,
+  rampGap: 20,
 } as const satisfies Record<string, number>;
 
 /** Water layout; distances are metres. Lakes: where the lake noise exceeds `lakeT`, beyond `lakeClear` m from the

@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { DIFFICULTIES } from '../data/game.ts';
 import { LOBBY_DEFAULT_MAP, MAP_CHOICES, MAP_SIZES, type MapField, type MapSpec } from '../data/map.ts';
+import { findMapPreset, MAP_PRESETS, type MapPreset } from '../data/map-presets.ts';
 import { LOBBY } from '../data/view.ts';
 import { Icon } from './icons/icon.tsx';
 import { getCachedPreview, paintMapPreview, previewMap } from './map-preview.ts';
@@ -20,7 +21,8 @@ const MAP_FIELD_TIPS: Record<MapField, string> = {
   spawn: '开局自选：进图全视野亲自选址建基地（支持高地建城）；随机：避开中心与贴边；边角：易守难攻；中央：四面受敌',
   trees: '决定全图森林覆盖率与营地周边可开采林地数量（实时刷新左侧地图预览）',
   water: '海岸大幅收窄不再浪费空间；湖泊/海边阻挡僵尸，且水边 3 米内可建高产「渔港码头」（升 3 级解锁岸防重炮）',
-  relief: '高地生成两级悬崖与坡道，高处远程单位获得 +30% 射程与 +25% 伤害，悬崖阻挡敌军只能走坡道',
+  relief:
+    '结构化 RTS 高地：环谷高地（四象限宽敞基地台地+中央谷地）、中央孤城（双层大主城+四向坡道）、峡谷山脊（双翼阶梯卡大关口）；高处远程 +30% 射程与 +25% 伤害',
   biome: '雪原附带积雪减速与寒霜地貌；温带地形视野开阔、推进顺畅',
   weather: '雨雾缩小夜间视野并抑制火势；降雪减缓双方移动速度',
   fog: '开启后需士兵、瞭望塔或火盆照亮未知区域；关闭则全图常亮',
@@ -137,9 +139,47 @@ function Difficulty(): JSX.Element {
   );
 }
 
+function presetTipLines(p: MapPreset): string[] {
+  const m = p.map;
+  const sz = MAP_SIZES[m.size];
+  const relief = MAP_CHOICES.relief.options[m.relief];
+  const water = MAP_CHOICES.water.options[m.water];
+  const trees = MAP_CHOICES.trees.options[m.trees];
+  return [p.desc, `${sz}×${sz} 米 · ${relief} · 水域：${water} · 森林：${trees}`];
+}
+
+function MapPresetGrid({ active }: { active: MapPreset | undefined }): JSX.Element {
+  return (
+    <section class="lcard well">
+      <header class="lcard-head">
+        <Icon name="tower" />
+        <h3>精选战役地图</h3>
+        <small class="lcard-sub">{active ? `已选：${active.name}` : '自定义地形参数'}</small>
+      </header>
+      <fieldset class="preset-grid" aria-label="精选默认地图">
+        {MAP_PRESETS.map((p) => (
+          <button
+            type="button"
+            class="bev mp-btn"
+            key={p.id}
+            data-preset={p.id}
+            aria-pressed={pressed(active?.id === p.id)}
+            {...tipHandlers(tipOf(`${p.name} · ${p.tag}`, undefined, () => presetTipLines(p)))}
+            onClick={() => setMapChoice({ ...p.map })}
+          >
+            <b>{p.name}</b>
+            <small>{p.tag}</small>
+          </button>
+        ))}
+      </fieldset>
+    </section>
+  );
+}
+
 export function PlayPane({ onOpenRules }: { onOpenRules: () => void }): JSX.Element {
   const m = mapChoice.value;
-  const resetMap = (): void => setMapChoice({ ...LOBBY_DEFAULT_MAP, seed: m.seed });
+  const activePreset = findMapPreset(m);
+  const resetMap = (): void => setMapChoice({ ...LOBBY_DEFAULT_MAP });
   return (
     <div class="play-pane">
       <div class="play-left">
@@ -174,10 +214,12 @@ export function PlayPane({ onOpenRules }: { onOpenRules: () => void }): JSX.Elem
           <TrialPanel />
         </section>
 
+        <MapPresetGrid active={activePreset} />
+
         <section class="lcard well">
           <header class="lcard-head">
             <Icon name="cc" />
-            <h3>地图与地形</h3>
+            <h3>自定义地形与气候</h3>
             <small class="lcard-sub">
               {MAP_SIZES[m.size]}×{MAP_SIZES[m.size]} 米
             </small>
@@ -188,7 +230,9 @@ export function PlayPane({ onOpenRules }: { onOpenRules: () => void }): JSX.Elem
                 id="b-map-reset"
                 onClick={resetMap}
                 {...tipHandlers(
-                  tipOf('恢复默认地图配置', undefined, () => ['重置为默认大地图（256 米）、高地悬崖与开局自选基地']),
+                  tipOf('恢复默认地图配置', undefined, () => [
+                    '重置为默认「环谷要塞」（256 米环谷高地、湖泊与开局自选）',
+                  ]),
                 )}
               >
                 重置

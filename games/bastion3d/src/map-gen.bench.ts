@@ -8,9 +8,9 @@ import { genMap } from './map-gen.ts';
 
 /** Layout checksums of the unoptimised build (highland and lakes, seed 2026); an optimisation must keep them. */
 const EXPECTED: Partial<Record<MapSize, { trees: number; sum: number }>> = {
-  small: { trees: 6642, sum: 1016669770 },
-  medium: { trees: 11825, sum: 554372066 },
-  large: { trees: 21852, sum: 3917059419 },
+  small: { trees: 6806, sum: 2406515995 },
+  medium: { trees: 12705, sum: 249256840 },
+  large: { trees: 23617, sum: 1977193841 },
 };
 
 const f32 = new Float32Array(1);

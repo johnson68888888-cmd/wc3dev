@@ -38,12 +38,13 @@ function MapPreviewPlaque({ map }: { map?: MapSpec }): JSX.Element {
   const cvRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!map) return;
+    const freePick = map.spawn === 'pick';
     const hit = getCachedPreview(map);
     if (hit) {
-      paintMapPreview(cvRef.current, hit.img, hit.cx, hit.cz);
+      paintMapPreview(cvRef.current, hit.img, freePick ? -1 : hit.cx, freePick ? -1 : hit.cz);
       return;
     }
-    previewMap(map, (img, cx, cz) => paintMapPreview(cvRef.current, img, cx, cz));
+    previewMap(map, (img, cx, cz) => paintMapPreview(cvRef.current, img, freePick ? -1 : cx, freePick ? -1 : cz));
   }, [map]);
 
   if (!map) {

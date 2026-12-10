@@ -60,7 +60,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // 49: WC3 fun overhaul — removed anti-fun debuffs, added Blademaster, WC3 shop items/buffs, boons, runes, tech,
 // streaks, boss phases
 // 50: player-chosen starting base (founded, campX, campZ), upgradable sawmills (Lv1–3) & coastal docks (Lv1–3)
-export const SAVE_VERSION = 50;
+// 51: structured RTS highland relief (ring/citadel/ridge), valley-facing 5 m ramps & 10 curated maps
+export const SAVE_VERSION = 51;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

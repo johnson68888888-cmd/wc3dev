@@ -94,18 +94,56 @@ function connectToWide(cx: number, cz: number): void {
   }
 }
 
-/** Picks a strong valid base location for the quick-found button (prefers a flat highland plateau when available). */
+/** Fraction of sampled cells within 12 m of (x, z) that are buildable ground at level `lv`. */
+function flatDiscRatio(x: number, z: number, lv: number): number {
+  let flat = 0;
+  let total = 0;
+  for (let dz = -12; dz <= 12; dz += 2) {
+    for (let dx = -12; dx <= 12; dx += 2) {
+      if (dx * dx + dz * dz > 144) continue;
+      total++;
+      const o = cellIdx(x + dx, z + dz);
+      if (o >= 0 && gLevel[o] === lv && (gBlock[o] === CELL.free || gBlock[o] === CELL.tree)) flat++;
+    }
+  }
+  return total > 0 ? flat / total : 0;
+}
+
+/** Sampled tree count in the 10..22 m lumber ring around (x, z). */
+function nearbyTreeCount(x: number, z: number): number {
+  let count = 0;
+  for (let dz = -21; dz <= 21; dz += 3) {
+    for (let dx = -21; dx <= 21; dx += 3) {
+      const d2 = dx * dx + dz * dz;
+      if (d2 < 100 || d2 > 484) continue;
+      const o = cellIdx(x + dx, z + dz);
+      if (o >= 0 && gBlock[o] === CELL.tree) count++;
+    }
+  }
+  return count;
+}
+
+/** Scores buildable flat area (same level, no cliffs/water) within 12 m + nearby lumber within 10..22 m. */
+function baseSpotScore(x: number, z: number, lv: number): number {
+  const flatRatio = flatDiscRatio(x, z, lv);
+  const highBonus = flatRatio >= 0.62 ? lv * 100 : lv * 20;
+  const woodBonus = Math.min(35, nearbyTreeCount(x, z) * 1.6);
+  const centerBias = Math.abs(Math.hypot(x, z) - HALF * 0.25) * 0.35;
+  return flatRatio * 180 + highBonus + woodBonus - centerBias;
+}
+
+/** Picks a spacious, strategic valid base location (prefers the flat centre of a roomy highland fortress plateau). */
 export function findRecommendedBase(): [number, number] {
   let best: [number, number] | null = null;
   let bestScore = -1e9;
-  const step = Math.max(4, Math.floor(N / 32));
+  const step = Math.max(3, Math.floor(N / 40));
   for (let iz = 14; iz < N - 14; iz += step) {
     for (let ix = 14; ix < N - 14; ix += step) {
       const c = iz * N + ix;
       const x = Math.round(cellX(c));
       const z = Math.round(cellZ(c));
       if (foundBaseCheck(x, z)) continue;
-      const score = gLevel[c] * 60 - Math.abs(Math.hypot(x, z) - HALF * 0.25);
+      const score = baseSpotScore(x, z, gLevel[c]);
       if (score > bestScore) {
         bestScore = score;
         best = [x, z];

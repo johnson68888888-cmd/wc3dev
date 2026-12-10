@@ -1,5 +1,6 @@
 // Warcraft III-style loading screen metadata: atmospheric map titles, lore subtitles and tactical tips.
 import type { MapSpec } from '../data/map.ts';
+import { findMapPreset } from '../data/map-presets.ts';
 import type { IconName } from './icons/icon.tsx';
 
 export interface LoadingTip {
@@ -8,18 +9,32 @@ export interface LoadingTip {
   body: string;
 }
 
-/** Atmospheric Warcraft III-style battleground title derived from the selected terrain and biome. */
-export function loadingMapTitle(m: MapSpec): string {
-  if (m.biome === 'snow') {
-    if (m.relief === 'highland') return '冰冠断崖';
-    if (m.water === 'sea') return '霜岸孤堡';
-    if (m.water === 'lakes') return '冻湖哨所';
-    return '凛冬霜原';
-  }
+const SNOW_RELIEF_TITLE: Partial<Record<MapSpec['relief'], string>> = {
+  citadel: '霜脊孤城',
+  ridge: '凛冬长峡',
+  highland: '冰冠断崖',
+};
+
+const SNOW_WATER_TITLE: Partial<Record<MapSpec['water'], string>> = {
+  sea: '霜岸孤堡',
+  lakes: '冻湖哨所',
+};
+
+function temperateTitle(m: MapSpec): string {
+  if (m.relief === 'citadel') return '孤城王座';
+  if (m.relief === 'ridge') return m.water === 'sea' ? '绝壁海峡' : '铁血峡谷';
   if (m.relief === 'highland') return m.water === 'sea' ? '绝壁海砦' : '断崖要塞';
   if (m.water === 'sea') return '海角孤城';
   if (m.water === 'lakes') return '镜湖防线';
   return m.trees === 'lush' || m.trees === 'dense' ? '幽林孤城' : '荒原孤垒';
+}
+
+/** Atmospheric Warcraft III-style battleground title derived from a curated preset or the terrain and biome. */
+export function loadingMapTitle(m: MapSpec): string {
+  const preset = findMapPreset(m);
+  if (preset) return preset.name;
+  if (m.biome === 'snow') return SNOW_RELIEF_TITLE[m.relief] ?? SNOW_WATER_TITLE[m.water] ?? '凛冬霜原';
+  return temperateTitle(m);
 }
 
 /** Curated Warcraft III-style tactical hints rotated across loading screens. */

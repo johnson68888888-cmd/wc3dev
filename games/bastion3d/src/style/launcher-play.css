@@ -171,8 +171,48 @@
     font-size: 13.5px;
   }
 }
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mp-btn {
+  display: grid;
+  gap: 1px;
+  padding: 5px 4px;
+  text-align: center;
+  & b {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--bone);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & small {
+    font-size: 10px;
+    color: var(--bone-dim);
+    white-space: nowrap;
+  }
+  &[aria-pressed="true"] {
+    border-color: var(--ember);
+    box-shadow: inset 0 0 10px rgb(from var(--ember) r g b / 0.25);
+    & b {
+      color: var(--gold);
+    }
+    & small {
+      color: var(--trim);
+    }
+  }
+}
 @media (max-width: 960px) {
   .play-pane {
     grid-template-columns: 1fr;
+  }
+  .preset-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
