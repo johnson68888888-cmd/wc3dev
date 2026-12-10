@@ -10,7 +10,7 @@ import { garrisonPerch } from './data/garrison-slots.ts';
 import { POSE_BLEND } from './data/pose.ts';
 import { SHOTS } from './data/shots.ts';
 import { GARRISON, UDEF, type UnitKey } from './data/units.ts';
-import { GARRISON_VIEW as GV, UNIT_VIEW } from './data/view.ts';
+import { GARRISON_VIEW as GV, UNIT_VIEW } from './data/view-units.ts';
 import { sight } from './game-state.ts';
 import { garrisonAim } from './garrison-aim.ts';
 import { guardSwing } from './guard-pose.ts';

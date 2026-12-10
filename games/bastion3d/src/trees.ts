@@ -1,16 +1,5 @@
-// Forest and rocks per map: instanced fir / dead trees with swaying alpha-card foliage, a distant pine ring, rocks.
-import { hypot, rng } from '@wc3dev/core';
-import { blobGeo, lumpy } from '@wc3dev/procgeo';
-import {
-  type Baked,
-  type CellLevel,
-  type CellPart,
-  InstanceCells,
-  opaque,
-  SHADOW_LAYER,
-  showInstances,
-  yawMatrix,
-} from '@wc3dev/render';
+// Forest per map: instanced fir / dead trees with swaying alpha-card foliage and a distant pine ring.
+import { type Baked, type CellLevel, type CellPart, InstanceCells, SHADOW_LAYER, yawMatrix } from '@wc3dev/render';
 import {
   clamp,
   fwidth,
@@ -29,19 +18,18 @@ import {
 import * as THREE from 'three/webgpu';
 import { TX } from './bake.ts';
 import { viewFrustum } from './camera.ts';
-import { FOREST_CELLS, ROCKS, WIND } from './data/terrain.ts';
+import { FOREST_CELLS, WIND } from './data/terrain.ts';
 import { SNOW_LOOK } from './data/weather.ts';
-import { fogLight } from './fog-tex.ts';
+import { foggedMat, fogLight } from './fog-tex.ts';
 import { footprintReset } from './footprint-view.ts';
 import { farRing, type TreeAt } from './forest-ring.ts';
-import { CAMP, CELL, cellIdx, gBlock, HALF, MAP, type Tree, trees } from './grid.ts';
+import { type Tree, trees } from './grid.ts';
 import { groundH } from './ground.ts';
-import { groundY } from './heights.ts';
 import { M } from './materials.ts';
 import { pineDrawn, pineStanding } from './pine-scale.ts';
 import { camera, detail, scene, stage } from './render.ts';
+import { rocksBuild } from './rocks-view.ts';
 import { rubbleViewReset } from './rubble-view.ts';
-import { splatAt } from './splat.ts';
 import { createFall, fallReset, fallStep, standing } from './tree-fall.ts';
 import { fireViewReset } from './tree-fire-view.ts';
 import { deadTreeGeo, pineGeos } from './tree-geo.ts';
@@ -96,16 +84,8 @@ function leanFoliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
-/** Fog-lit clone of a shared triplanar material (M.bark / M.rock stay plain for walls and debris). */
-function fogged(src: THREE.MeshStandardNodeMaterial): THREE.MeshStandardNodeMaterial {
-  const m = src.clone();
-  m.colorNode = opaque((src.colorNode as THREE.Node<'vec4'>).rgb.mul(fogLight(positionWorld.xz)));
-  return m;
-}
-const barkFog = fogged(M.bark);
-const rockFog = fogged(M.rock);
+const barkFog = foggedMat(M.bark);
 
-const _dummy = new THREE.Object3D();
 const matrixOf = (t: TreeAt): THREE.Matrix4 => {
   const m = new THREE.Matrix4();
   yawMatrix(m.elements, 0, t.x, groundH(t.x, t.z), t.z, t.rot, t.s);
@@ -242,40 +222,6 @@ function forest(): void {
   visibleCells(rm, { far: { geo: ringPine.fol, mat: folMat }, tint: ring.map(tintOf), size });
 }
 
-const rockShape = lumpy(1, 0.6, 0.9, 0.35, 1.3, 3);
-const rockMesh = new THREE.InstancedMesh(blobGeo(rockShape, 12, 8), rockFog, ROCKS.max);
-rockMesh.receiveShadow = true;
-scene.add(rockMesh);
-/** Shadow-only copy on SHADOW_LAYER: a coarser blob (the outline is what counts) sharing the matrices. */
-const rockProxy = new THREE.InstancedMesh(blobGeo(rockShape, 7, 5), M.rock, ROCKS.max);
-rockProxy.instanceMatrix = rockMesh.instanceMatrix;
-rockProxy.castShadow = true;
-rockProxy.layers.set(SHADOW_LAYER);
-scene.add(rockProxy);
-/** Decorative rocks off the roads. */
-function rocks(): void {
-  const r = rng(MAP.seed + 5);
-  const im = rockMesh;
-  const span = 2 * (HALF - ROCKS.edge);
-  let n = 0;
-  for (let i = 0; i < ROCKS.tries && n < ROCKS.max; i++) {
-    const x = (r() - 0.5) * span;
-    const z = (r() - 0.5) * span;
-    const near = hypot(x - CAMP.x, z - CAMP.z) < ROCKS.campR;
-    if (near || splatAt(x, z, 2) > ROCKS.road || gBlock[cellIdx(x, z)] !== CELL.free) continue;
-    const s = ROCKS.minSize + r() * r() * ROCKS.sizeRange;
-    _dummy.position.set(x, groundY(x, z) - s * ROCKS.sink, z);
-    _dummy.rotation.set(r(), r() * 6, r());
-    _dummy.scale.setScalar(s);
-    _dummy.updateMatrix();
-    im.setMatrixAt(n++, _dummy.matrix);
-  }
-  showInstances(im, n);
-  im.computeBoundingSphere();
-  showInstances(rockProxy, n);
-  rockProxy.computeBoundingSphere();
-}
-
 /** Plants the forest, the distant ring and the rocks of the map on the grid (after genMap and the splat bake). */
 export function forestBuild(): void {
   for (const c of [...mainCells, ...shadowOnly]) c.dispose();
@@ -287,7 +233,7 @@ export function forestBuild(): void {
   footprintReset();
   forest();
   regrowViewReset();
-  rocks();
+  rocksBuild();
 }
 
 /** Per frame, after the camera and the shadow box moved: each forest cell picks its LOD from the camera distance

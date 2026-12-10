@@ -5,7 +5,7 @@ import type * as THREE from 'three/webgpu';
 import { ANIM, HERO_ANIM } from './anim-mode.ts';
 import { HERO_CAST, HERO_DAWN_POSE, HERO_FLARE_POSE } from './data/hero-pose.ts';
 import { SOL_AIM_POSE, SOL_IDLE_POSE, SOL_RECOIL, type WeaponPose } from './data/pose.ts';
-import { HERO_VIEW } from './data/view.ts';
+import { HERO_VIEW } from './data/view-units.ts';
 import { soldierPose } from './soldier-pose.ts';
 import { GU } from './uniforms.ts';
 

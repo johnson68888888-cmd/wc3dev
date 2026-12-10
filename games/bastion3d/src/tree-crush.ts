@@ -3,7 +3,8 @@ import { type Hasher, hypot } from '@wc3dev/core';
 import { BOSS_DEF as D, FELL, ZT, ZTYPE } from './data/zombies.ts';
 import { CELL, cellX, cellZ, fellTree, gBlock, HALF, inMap, N, trees } from './grid.ts';
 import { SOL, uDamage } from './units.ts';
-import { MAX_RAD, Z, ZSTATE, zDamage, zEach } from './zombies.ts';
+import { zDamage } from './zombie-damage.ts';
+import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 
 export interface Fall {
   x: number;

@@ -10,7 +10,8 @@ import { E, EV } from './events.ts';
 import { lightGround } from './fire-spread.ts';
 import { soldierArea } from './friendly-splash.ts';
 import { zStatusAdd } from './status.ts';
-import { MAX_RAD, Z, ZSTATE, zDamageArea, zEach } from './zombies.ts';
+import { zDamageArea } from './zombie-damage.ts';
+import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 
 const RR = OIL.r * OIL.r;
 

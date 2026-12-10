@@ -13,7 +13,8 @@ import { gradeOf, IN, IN_COUNT, RS, RUN, runScore, SRC, setSrc } from './run-sta
 import { loadGame, saveGame } from './save.ts';
 import { stateHash } from './state-hash.ts';
 import { findSpot, freeNear, freshGame, runSim } from './test-fixtures.ts';
-import { Z, zDamage, zSpawn } from './zombies.ts';
+import { zDamage } from './zombie-damage.ts';
+import { Z, zSpawn } from './zombies.ts';
 
 const SRC_SLOTS: readonly number[] = Object.values(SRC);
 const kills = (): number => SRC_SLOTS.reduce((a, s) => a + RUN[s], 0);

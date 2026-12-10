@@ -13,7 +13,8 @@ import { loadGame, saveGame } from './save.ts';
 import { SR } from './sim-rng.ts';
 import { stateHash } from './state-hash.ts';
 import { freshGame } from './test-fixtures.ts';
-import { zKill, zSpawn } from './zombies.ts';
+import { zKill } from './zombie-damage.ts';
+import { zSpawn } from './zombies.ts';
 
 const N = 20000;
 function shares(src: LootSource, lv: number): number[] {

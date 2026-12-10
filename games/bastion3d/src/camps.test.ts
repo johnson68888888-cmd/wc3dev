@@ -18,8 +18,9 @@ import { cellIdx, HALF } from './grid.ts';
 import { heroUnit } from './hero.ts';
 import { findSpot, runSim } from './test-fixtures.ts';
 import type { Soldier } from './units.ts';
+import { zKill } from './zombie-damage.ts';
 import { zPow } from './zombie-power.ts';
-import { Z, ZSTATE, zKill, zRemove, zRowOf, zWake } from './zombies.ts';
+import { Z, ZSTATE, zRemove, zRowOf, zWake } from './zombies.ts';
 
 /** Rows of camp k's guards (living). */
 const guards = (k: number): number[] =>

@@ -6,7 +6,8 @@ import { SHOTS } from './data/shots.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { fireProj, P, stepProjs } from './projectiles.ts';
 import { freshGame } from './test-fixtures.ts';
-import { Z, zKill, zSpawn } from './zombies.ts';
+import { zKill } from './zombie-damage.ts';
+import { Z, zSpawn } from './zombies.ts';
 
 const wind = vi.hoisted(() => ({ dir: 0, amp: 0 }));
 vi.mock('./wind-sim.ts', () => ({ windAt: () => wind }));

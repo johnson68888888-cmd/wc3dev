@@ -17,7 +17,8 @@ import { rankPromote } from './soldier-rank.ts';
 import { SOL, type Soldier } from './units.ts';
 import { shotCellBlocked } from './vision.ts';
 import { windAt } from './wind-sim.ts';
-import { Z, ZSTATE, zDamage, zDamageArea, zDodges, zRowOf } from './zombies.ts';
+import { zDamage, zDamageArea, zDodges } from './zombie-damage.ts';
+import { Z, ZSTATE, zRowOf } from './zombies.ts';
 
 export const PROJ_MAX = 600;
 // module constant for the per-projectile flight (docs/rules/performance.md)

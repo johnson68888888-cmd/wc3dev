@@ -1,0 +1,93 @@
+// Zombie damage: single shots (evasion, armor, crits), area hits with knockback, and the kill (xp, loot, rewards).
+// No three / DOM.
+import { ANIM } from './anim-mode.ts';
+import { queueBurst } from './bloat-state.ts';
+import { bossDied } from './boss-state.ts';
+import { type AtkType, dmgMul } from './data/damage.ts';
+import { RANK_LOOT, ZOMBIE_LOOT } from './data/loot.ts';
+import { ARMOR_K } from './data/units.ts';
+import { type ZombieType, ZRANK, ZT, ZTYPE } from './data/zombies.ts';
+import { E, EV, hitId } from './events.ts';
+import { G, heroXp } from './game-state.ts';
+import { blockedCell, HALF } from './grid.ts';
+import { lootRoll } from './loot.ts';
+import { eliteDied, guardDied } from './rewards.ts';
+import { runDealt, runKill } from './run-stats.ts';
+import { SR } from './sim-rng.ts';
+import { knockShove, SHOVE } from './zombie-knock.ts';
+import { MAX_RAD, Z, ZSTATE, type ZType, zEach, zWake } from './zombies.ts';
+
+const Z_TAKE = ZT.map((t: ZombieType) => 1 / (1 + (t.armor ?? 0) * ARMOR_K));
+const Z_EVADE = ZT.map((t: ZombieType) => t.evade ?? 0);
+/** A single-target shot at zombie i misses by its evasion odds (the zombies stream); a miss shows as 闪避. */
+export function zDodges(i: number): boolean {
+  const ev = Z_EVADE[Z.type[i]];
+  if (ev <= 0 || SR.zombies() >= ev) return false;
+  EV.emit(E.evaded, Z.x[i], ZT[Z.type[i]].hitY * Z.sc[i], Z.z[i]);
+  return true;
+}
+/** Damages zombie i by an atk hit × its armor-type multiplier, cut by armor unless `spell`. Returns if it died. */
+export function zDamage(i: number, raw: number, atk: AtkType, crit = false, spell = false): boolean {
+  if (i < 0 || i >= Z.n || Z.state[i] === ZSTATE.dying) return false;
+  const type = Z.type[i];
+  const dmg = raw * dmgMul(atk, ZT[type].armorType) * (spell ? 1 : Z_TAKE[type]);
+  Z.hp[i] -= dmg;
+  runDealt(dmg);
+  Z.hitT[i] = G.time;
+  if (Z.state[i] === ZSTATE.dormant) zWake(i);
+  EV.emit(crit ? E.zombieCrit : E.zombieHit, Z.x[i], ZT[type].hitY * Z.sc[i], Z.z[i], dmg, hitId(Z.id[i], type));
+  if (Z.hp[i] > 0) return false;
+  zKill(i);
+  return true;
+}
+
+const KNOCK_STEP = 0.5;
+const area = { r: 0, dmg: 0, k: 0, x: 0, z: 0, atk: 'normal' as AtkType };
+function areaVisit(i: number, d2: number): void {
+  if (Z.state[i] === ZSTATE.dying) return;
+  if (Math.sqrt(d2) - ZT[Z.type[i]].rad > area.r) return;
+  zDamage(i, area.dmg, area.atk);
+  area.k++;
+  if (Z.state[i] === ZSTATE.dying) return;
+  const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, Math.sqrt(d2), area.r, ZT[Z.type[i]].rad);
+  if (!len) return;
+  // Walk the shove in <= KNOCK_STEP increments so a one-cell wall between start and end stops it.
+  const steps = Math.ceil(len / KNOCK_STEP);
+  const sx = SHOVE.x / steps;
+  const sz = SHOVE.z / steps;
+  let x = Z.x[i];
+  let z = Z.z[i];
+  for (let s = 0; s < steps; s++) {
+    if (blockedCell(Math.floor(x + sx + HALF), Math.floor(z + sz + HALF))) break;
+    x += sx;
+    z += sz;
+  }
+  Z.x[i] = x;
+  Z.z[i] = z;
+}
+/** Damages every living zombie whose body is within r of (x, z) by an atk hit; returns how many were hit. */
+export function zDamageArea(x: number, z: number, r: number, dmg: number, atk: AtkType): number {
+  area.x = x;
+  area.z = z;
+  area.r = r;
+  area.dmg = dmg;
+  area.atk = atk;
+  area.k = 0;
+  zEach(x, z, r + MAX_RAD, areaVisit);
+  return area.k;
+}
+export function zKill(i: number): void {
+  EV.emit(E.zombieDie, Z.x[i], 0, Z.z[i], 0, Z.type[i]);
+  Z.state[i] = ZSTATE.dying;
+  Z.mode[i] = ANIM.die;
+  Z.mt[i] = Z.hp[i] = 0;
+  runKill();
+  const camp = Z.camp[i];
+  const rank = Z.rank[i];
+  heroXp(Z.x[i], Z.z[i], camp || rank ? Z.mhp[i] : ZT[Z.type[i]].hp);
+  if (camp) guardDied(camp - 1);
+  if (rank) eliteDied(rank, Z.x[i], Z.z[i]);
+  if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
+  if (rank === ZRANK.bloat) queueBurst(Z.x[i], Z.z[i], Z.burn[i] > 0);
+  lootRoll(RANK_LOOT[rank] ?? (camp ? 'camp' : ZOMBIE_LOOT[Z.type[i] as ZType]), Z.x[i], Z.z[i]);
+}
