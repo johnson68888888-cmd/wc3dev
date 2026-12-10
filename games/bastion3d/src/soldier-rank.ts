@@ -1,4 +1,5 @@
 // Soldier ranks: kills promote a soldier, whose def is then a cached copy of its kind's with the rank bonuses. No DOM.
+import { unitDef } from './data/def-shape.ts';
 import { RANK_CRIT_MUL, RANKS, UDEF, type UnitDef } from './data/units.ts';
 import { E, EV } from './events.ts';
 import type { Soldier } from './units.ts';
@@ -30,7 +31,7 @@ export function rankedDef(base: UnitDef, rank: number): UnitDef {
     hp += RANKS[k].hp;
     crit += RANKS[k].crit;
   }
-  d = { ...base, dmg: base.dmg * (1 + dmg), hp: base.hp * (1 + hp), crit: (base.crit ?? 0) + crit };
+  d = unitDef({ ...base, dmg: base.dmg * (1 + dmg), hp: base.hp * (1 + hp), crit: (base.crit ?? 0) + crit });
   d.critMul = base.critMul ?? RANK_CRIT_MUL;
   row[rank] = d;
   return d;

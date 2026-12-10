@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { BLD, type Building, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { BLD_RULES } from './data/building-rules.ts';
-import { BDEF, type BuildingKey } from './data/buildings.ts';
+import { BDEF, type BuildingDef, type BuildingKey } from './data/buildings.ts';
 import { VISION } from './data/game.ts';
 import { DEFAULT_MAP } from './data/map.ts';
 import { NIGHT } from './data/night.ts';
@@ -47,7 +47,7 @@ function loneRanger(): number {
 test('every def sees at least as far as it shoots, upgrades included', () => {
   for (const u of Object.values(UDEF)) expect(u.sight, u.key).toBeGreaterThanOrEqual(u.range);
   for (const b of Object.values(BDEF)) {
-    const ranges = ['range' in b ? b.range : 0, ...(UPG[b.key] ?? []).map((l) => l.range ?? 0)];
+    const ranges = [(b as BuildingDef).range ?? 0, ...(UPG[b.key] ?? []).map((l) => l.range ?? 0)];
     expect(b.sight, b.key).toBeGreaterThanOrEqual(Math.max(...ranges));
   }
 });
