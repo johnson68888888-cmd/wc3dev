@@ -1,4 +1,4 @@
-// Looks of the frost knight's summons and aura (view only): rune circle, sky gate, rising ghouls, the cold around the
+// Looks of the frost knight's summons and aura (view only): rune circle, sky gate, rising ghouls, the blood round the
 // hero. Times in s, sizes in m, colours linear (may exceed 1: bloom).
 
 /** Cold light of the spells: deep, lit and hot colours, and the flash light's colour. */
@@ -51,34 +51,49 @@ export const GATE_FX = {
   turn: 0.9,
 } as const;
 
-/** Death Aura, shown on the knight only: frost patches left on the ground (one every `step` m walked or `every` s
- *  standing), cold mist off the feet, and `n` soul lights circling a point that trails the knight (`lag` 1/s). */
+/** Blood light of Death Aura: deep, lit and hot colours. */
+export const BLOOD_LIGHT = { deep: [0.1, 0, 0.003], lit: [0.46, 0.002, 0.008], hot: [1.25, 0.04, 0.04] } as const;
+
+/** Death Aura, shown on the knight only: a blood sigil `r` wide under the feet with flames standing in it, dark blood
+ *  left on the ground (one stain every `step` m walked), red mist, and `n` blood wisps circling the knight, whose
+ *  trails keep `carry` of the knight's speed. */
 export const AURA_FX = {
-  fade: 0.4,
-  patch: { step: 0.5, every: 0.55, r: [0.62, 0.98], off: 0.22, life: 2.6, y: 0.05 },
+  fade: 0.5,
+  r: 2,
+  y: 0.07,
+  /** flame rings [radius × r, height m] */
+  flames: [
+    [0.8, 1.2],
+    [0.36, 0.9],
+  ],
+  /** the runes show while the knight is slower than this, m/s */
+  still: 0.6,
+  stain: { step: 0.55, r: [0.5, 0.85], off: 0.3, life: 2.4, y: 0.05, slope: 0.4 },
   mist: {
-    rate: 16,
-    high: 0.3,
-    highY: [0.5, 1.4],
-    ring: [0.2, 0.55],
+    rate: 14,
+    high: 0.2,
+    highY: [0.4, 1.1],
+    ring: [0.4, 1.5],
     y: 0.12,
-    out: 0.32,
-    up: [0.12, 0.4],
-    life: [1.1, 1.9],
-    size: [0.5, 0.95],
+    out: 0.12,
+    up: [0.15, 0.5],
+    life: [0.9, 1.6],
+    size: [0.4, 0.8],
   },
-  souls: {
-    n: 3,
-    lag: 16,
-    r: 0.7,
-    rBob: 0.12,
+  wisps: {
+    n: 4,
+    carry: 0.88,
+    r: 0.95,
+    rBob: 0.1,
     lo: 0.2,
-    hi: 1.7,
-    turn: 2.4,
-    bob: 0.9,
+    hi: 1,
+    turn: 2.8,
+    bob: 1.1,
     rate: 110,
-    life: 0.5,
-    size: [0.07, 0.17],
+    life: 0.6,
+    size: [0.06, 0.13],
     wave: [9, 0.07],
   },
+  /** sparks of blood rising off the rim, per s */
+  sparks: 12,
 } as const;

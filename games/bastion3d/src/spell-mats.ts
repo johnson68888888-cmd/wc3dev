@@ -1,19 +1,16 @@
 // TSL of the frost knight's spells (spellFamily members: rgb adds light, alpha darkens what is behind it): rune circle,
-// climbing rune wall, sky gate, frost on the ground, light beam and lightning. Runes are strokes drawn in the shader.
+// climbing rune wall, sky gate, frost on the ground, light beam and lightning, with the blood aura's looks
+// (aura-mats.ts). Runes are strokes (spell-ink.ts).
 import { type FxIn, fbm, spellFamily, sstep, uRgb, voronoiEdge } from '@wc3dev/render';
 import {
   abs,
-  atan,
   clamp,
   cos,
-  dot,
   exp,
-  float,
   floor,
   fract,
   log,
   max,
-  min,
   mix,
   normalView,
   positionGeometry,
@@ -27,20 +24,16 @@ import {
   vec4,
 } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
+import { auraSpell, flameSpell, stainSpell } from './aura-mats.ts';
 import { FROST_LIGHT } from './data/summon-fx.ts';
+import { glowLine, hash, runeRing, star, turnOf } from './spell-ink.ts';
 import { GU } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;
-type V2 = THREE.Node<'vec2'>;
 type V3 = THREE.Node<'vec3'>;
 type V4 = THREE.Node<'vec4'>;
 const TURN = Math.PI * 2;
 
-const hash = (id: F, k: number): F => fract(sin(id.mul(12.9898).add(k * 7.31)).mul(43758.5453));
-/** A glowing line where `d` is 0, `w` wide. */
-const glowLine = (d: F, w: number): F => exp(abs(d).div(-w));
-/** Angle of a point in the XZ plane, 0..1 of a turn. */
-const turnOf = (p: V2): F => atan(p.y, p.x).div(TURN).add(0.5);
 /** Cold light by heat 0..1..: deep, lit, white-hot. */
 const cold = (k: F): V3 =>
   mix(
@@ -48,42 +41,6 @@ const cold = (k: F): V3 =>
     uRgb(FROST_LIGHT.hot),
     k.sub(0.5).saturate(),
   );
-
-function segment(p: V2, a: V2, b: V2): F {
-  const pa = p.sub(a);
-  const ba = b.sub(a);
-  return pa.sub(ba.mul(clamp(dot(pa, ba).div(dot(ba, ba)), 0, 1))).length();
-}
-
-/** Ink of rune `id` at q (y in -1..1): a stem and up to three strokes off it, some mirrored. */
-function rune(q: V2, id: F): F {
-  const p = vec2(q.x.mul(step(0.5, hash(id, 1)).mul(2).sub(1)), q.y);
-  const hi = hash(id, 2).mul(0.6).add(0.2);
-  const lo = hash(id, 3).mul(0.6).sub(0.7);
-  const stem = segment(p, vec2(-0.25, -0.85), vec2(-0.25, 0.85));
-  const a = segment(p, vec2(-0.25, hi), vec2(0.3, hi.sub(0.4)));
-  const b = segment(p, vec2(-0.25, lo), vec2(0.3, lo.add(hash(id, 4).sub(0.35))));
-  const c = segment(p, vec2(0.3, -0.85), vec2(0.3, 0.2)).add(step(hash(id, 5), 0.55).mul(9));
-  const d = min(min(stem, a), min(b, c));
-  return sstep(0.17, 0.07, d).add(exp(d.mul(-6)).mul(0.28));
-}
-
-/** A ring of `n` runes: `turn` round it, `y` -1..1 across it, each cell `w` half-heights wide. */
-function runeRing(turn: F, y: F, n: number, w: number): F {
-  const u = fract(turn).mul(n);
-  return rune(vec2(fract(u).sub(0.5).mul(w), y), floor(u)).mul(sstep(1.2, 1, abs(y)));
-}
-
-/** Distance to the lines of the star polygon {n / k} of radius `R`, at radius r and `turn`. */
-function star(r: F, turn: F, R: number, n: number, k: number): F {
-  const a = fract(turn.mul(n))
-    .sub(0.5)
-    .mul(TURN / n);
-  const off = R * Math.cos((Math.PI * k) / n);
-  let d: F = float(9);
-  for (let j = -2; j <= 2; j++) d = min(d, abs(r.mul(cos(a.add((j * TURN) / n))).sub(off)));
-  return d;
-}
 
 /** Summoning circle: rune rings turning against each other round an eight-pointed star, drawn by a sweep of light. */
 function circleSpell({ t, seed }: FxIn): V4 {
@@ -237,4 +194,7 @@ export const SPELL = spellFamily({
   frost: frostSpell,
   beam: beamSpell,
   bolt: boltSpell,
+  aura: auraSpell,
+  flame: flameSpell,
+  stain: stainSpell,
 });

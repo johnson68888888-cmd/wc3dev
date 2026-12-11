@@ -11,7 +11,7 @@ import { GLOW } from './glows.ts';
 import { groundY } from './heights.ts';
 import { heroUnit } from './hero.ts';
 import { inView } from './in-view.ts';
-import './lich-aura.ts';
+import { lichAuraReset } from './lich-aura.ts';
 import { fxFrostWisps, fxIceBurst, fxIceRing, fxIceShards, lichIceReset, lichIceStep } from './lich-ice-fx.ts';
 import { FX, fxDust } from './particles.ts';
 import { scene } from './render.ts';
@@ -79,6 +79,7 @@ export function lichFxReset(): void {
   frostNovas.clear();
   lichIceReset();
   summonFxReset();
+  lichAuraReset();
 }
 
 let bladeMote = 0;

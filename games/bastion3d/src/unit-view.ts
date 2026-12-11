@@ -234,10 +234,17 @@ function riseDepth(age: number): number {
   return RISE.depth * (1 - k) ** 2 * (1 + 0.6 * k);
 }
 
+/** Where the hero was last drawn (effects that stay on the hero). */
+export const HERO_AT = { x: 0, z: 0 };
+
 function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   const recoil = updateBlend(s, dt, lag);
   const x = lerp(s.px, s.x, a);
   const z = lerp(s.pz, s.z, a);
+  if (s.def.hero) {
+    HERO_AT.x = x;
+    HERO_AT.z = z;
+  }
   if (!inView(x, z, UNIT_VIEW.seen)) return;
   const t = s.def.tint;
   const mt = Math.max(0, s.mt - lag);

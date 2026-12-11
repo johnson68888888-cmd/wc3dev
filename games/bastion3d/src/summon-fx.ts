@@ -60,10 +60,10 @@ let footX = 0;
 let footZ = 0;
 
 /** A patch of frost on the ground, `r` wide, that melts after `life` s. */
-export function fxFrostPatch(x: number, z: number, r: number, life: number, y = 0.06): void {
+function fxFrostPatch(x: number, z: number, r: number, life: number): void {
   const a = R() * TURN;
   const dx = Math.sin(a);
-  frosts.fire({ x, y: groundY(x, z) + y, z, dx, dy: 0, dz: Math.cos(a), sx: r, sy: 1, sz: r, life });
+  frosts.fire({ x, y: groundY(x, z) + 0.06, z, dx, dy: 0, dz: Math.cos(a), sx: r, sy: 1, sz: r, life });
 }
 
 function circle(x: number, z: number, r: number, life: number): void {
