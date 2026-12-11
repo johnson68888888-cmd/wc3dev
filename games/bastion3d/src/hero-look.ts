@@ -1,4 +1,5 @@
 // Hero looks (守夜人, 铸铁守卫): surface classes (aSkin) shared by the model and its material, and the palette.
+import type { KitLook } from '@wc3dev/figure';
 import type { Rgb } from '@wc3dev/procgeo';
 
 /** aSkin surface classes read by the hero material (hero-mat.ts). */
@@ -45,7 +46,10 @@ export const BCOL = {
   flame: [1.0, 0.44, 0.09],
 } as const satisfies Record<string, Rgb>;
 
-/** Lich King (巫妖王) palette: gunmetal saronite plate, cold-silver trim, frost-wolf pelt, pale locks & cyan glow. */
+/**
+ * Frost knight (霜誓骑士) legacy palette (wyrm glow, hero rim): gunmetal saronite plate, cold-silver trim, frost-wolf pelt,
+ * pale locks & cyan glow.
+ */
 export const LCOL = {
   plate: [0.078, 0.088, 0.11],
   dark: [0.018, 0.022, 0.03],
@@ -70,3 +74,25 @@ export const GHCOL = {
   claw: [0.45, 0.44, 0.37],
   frost: [0.26, 0.92, 1.25],
 } as const satisfies Record<string, Rgb>;
+
+/**
+ * Frost-oath knight (霜誓骑士) kit look: blue-grey steel, worn lighter edges, navy cloth, brown leather, bone, ice glow.
+ */
+export const KNIGHT_LOOK = {
+  plate: [0.1, 0.13, 0.17],
+  edge: [0.3, 0.36, 0.43],
+  dark: [0.012, 0.015, 0.022],
+  cloth: [0.016, 0.022, 0.045],
+  leather: [0.075, 0.042, 0.024],
+  bone: [0.5, 0.46, 0.38],
+  horn: [0.3, 0.27, 0.22],
+  glow: [0.3, 0.92, 1.38],
+  ids: {
+    metal: HSKIN.metal,
+    cloth: HSKIN.cloth,
+    leather: HSKIN.leather,
+    bone: HSKIN.leather,
+    glow: HSKIN.glow,
+    eye: HSKIN.eye,
+  },
+} as const satisfies KitLook;

@@ -17,14 +17,14 @@ export const HERO_BUILDS = {
   },
   /** 烈刃剑圣: lean but broad-shouldered swordsman, long arms, oversized blade */
   blade: { torso: { breadth: 1.08 }, arms: { len: 1.05, girth: 1.06 }, hands: 1.18, pauldrons: 1.15, weapon: 1.1 },
-  /** 巫妖王: towering armoured chest, huge pauldrons and gauntlets, heavy crown, Frostmourne a size up */
+  /** 霜誓骑士: towering armoured chest, huge pauldrons and gauntlets, heavy crown, the runeblade a size up */
   lich: {
     torso: { len: 1.06, breadth: 1.14, depth: 1.1 },
     arms: { girth: 1.12 },
     legs: { len: 1.03, girth: 1.1 },
     hands: 1.28,
     feet: 1.12,
-    pauldrons: 1.35,
+    pauldrons: 1.12,
     head: 1.1,
     weapon: 1.14,
   },

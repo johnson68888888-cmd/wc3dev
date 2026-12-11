@@ -32,7 +32,6 @@ rules gets changed. Detail rules (spliced into card prompts by changed path):
 | Language | TypeScript 7 `strict`; data tables `as const satisfies` |
 | 3D | three 0.187 **WebGPURenderer + TSL** (no WebGLRenderer, no GLSL) |
 | UI | Preact 11 + @preact/signals (no innerHTML) |
-| Imported models | three GLTFLoader (+ meshopt decoder); meshoptimizer 1 (LOD simplify) |
 | Tests | Vitest 5 (logic + `bench`, in Node); Playwright (smoke, interaction, screenshots, perf) |
 | Lint | Biome 2; knip (dead code / unused deps, in `npm run check`) |
 | Deps / CI | npm workspaces (lockfile committed); GitHub Actions (jobs and `dist/` publishing: `CONTRIBUTING.md` §3–4) |

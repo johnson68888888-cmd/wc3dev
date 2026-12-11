@@ -1,5 +1,5 @@
 // 3D Glacial Ice & Necromantic VFX pools: erupting ice spires, tumbling crystal shards, rising frost wisps,
-// Frostmourne cryo cleave arcs, necromantic summon pillars, and live 3D Ice Crystal Prisons encasing frozen zombies.
+// the runeblade cryo cleave arcs, necromantic summon pillars, and live 3D Ice Crystal Prisons encasing frozen zombies.
 // All meshes join `scene` at module load so warmUp() compiles every shader once (0 late compiles).
 import { FxInstances, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
@@ -150,7 +150,7 @@ export function fxIceRing(x: number, z: number, r: number, count: number, scale 
   }
 }
 
-/** Localized 3D ice spike burst + Frostmourne cryo crescent slash at (x, z). */
+/** Localized 3D ice spike burst + the runeblade cryo crescent slash at (x, z). */
 export function fxIceBurst(x: number, z: number, scale = 0.88, slash = false): void {
   const y = groundY(x, z);
   const a = R() * Math.PI * 2;

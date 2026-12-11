@@ -1,4 +1,5 @@
-// Lich King skills (Frost Nova, Raise Ghouls, Frostmourne passive freeze, Death Aura, Summon Frost Wyrm) & save sync.
+// frost knight skills (Frost Nova, Raise Ghouls, the runeblade passive freeze, Death Aura, Summon Frost Wyrm) & save
+// sync.
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { HERO, HEROES } from './data/hero.ts';
@@ -16,7 +17,7 @@ import { Z, zRowOf } from './zombies.ts';
 
 const lich = (): Soldier => withHero(HEROES.lichking.unit).hero;
 
-test('altar summons Lich King with Death Aura speed boost & ally regen', () => {
+test('altar summons frost knight with Death Aura speed boost & ally regen', () => {
   const hero = lich();
   expect(G.hero.kind).toBe('lichking');
   expect(G.hero.talents).toHaveLength(LICH_TALENTS.length);
@@ -64,7 +65,7 @@ test('Raise Dead summons 0-pop capped Ghouls that dissolve cleanly without risin
   expect(g.dying).toBe(false);
 });
 
-test('Frostmourne passive triggers bonus magic freeze damage and chills neighbours', () => {
+test('the runeblade passive triggers bonus magic freeze damage and chills neighbours', () => {
   const hero = lich();
   toLevel(5);
   command({ t: 'learn', skill: 'frostmourne' });

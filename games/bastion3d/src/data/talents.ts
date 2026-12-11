@@ -183,7 +183,7 @@ export const BLADE_TALENTS = [
   },
 ] as const satisfies readonly TalentTier[];
 
-/** The Lich King's talent tiers (data/hero.ts HEROES). */
+/** The frost knight's talent tiers (data/hero.ts HEROES). */
 export const LICH_TALENTS = [
   {
     at: 3,

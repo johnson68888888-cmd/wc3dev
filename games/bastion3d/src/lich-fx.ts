@@ -1,6 +1,6 @@
-// Lich King visual effects (TSL WebGPU): regal rotating Icecrown runic Death Aura ring under the Lich King's feet,
-// crystalline Frost Nova fracture burst, Frostmourne cleave & shatter, Raise Dead summoning portals and Frost Wyrm
-// arrival / breath impacts — paired with 3D ice spires, shards & frozen zombie ice prisons (lich-ice-fx.ts).
+// frost knight visual effects (TSL WebGPU): regal rotating Icecrown runic Death Aura ring under the frost knight's
+// feet, crystalline Frost Nova fracture burst, the runeblade cleave & shatter, Raise Dead summoning portals and Frost
+// Wyrm arrival / breath impacts — paired with 3D ice spires, shards & frozen zombie ice prisons (lich-ice-fx.ts).
 // Meshes join `scene` at module load so warmUp() compiles every shader once (0 late compiles).
 import { type FxIn, FxInstances, fbm, sstep, uRgb } from '@wc3dev/render';
 import {
@@ -174,7 +174,7 @@ export function fxFrostNova(x: number, z: number, r: number): void {
   if (inView(x, z, 6)) camShake(0.18);
 }
 
-/** Frostmourne passive freeze impact at (x, z): icy cleave arc + erupting crystal spike + ice shatter. */
+/** the runeblade passive freeze impact at (x, z): icy cleave arc + erupting crystal spike + ice shatter. */
 export function fxFrostBite(x: number, z: number, r: number): void {
   const y = groundY(x, z);
   const sz = Math.max(1.9, r);
@@ -184,7 +184,7 @@ export function fxFrostBite(x: number, z: number, r: number): void {
   fxFlash(x, y + 1.0, z, 18);
 }
 
-/** Frost Wyrm dramatic glacial arrival burst around Lich King at (x, z). */
+/** Frost Wyrm dramatic glacial arrival burst around frost knight at (x, z). */
 export function fxWyrmArrive(x: number, z: number, r: number): void {
   const y = groundY(x, z);
   frostNovas.fire({ x, y: y + 0.15, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 1, sz: r, life: 1.35 });
@@ -235,7 +235,7 @@ onFxStep((dt) => {
   auraK.value = Math.min(1, Math.max(0, auraK.value + (on ? dt : -dt) / 0.35));
   deathAuraBase.visible = deathAura.visible = auraK.value > 0;
   if (isLich && s) {
-    // Subtle ambient Frostmourne cold-motes even before Death Aura is learnt
+    // Subtle ambient the runeblade cold-motes even before Death Aura is learnt
     bladeMote += dt * 2.6;
     for (; bladeMote >= 1; bladeMote--) {
       fxFrostWisps(s.x, groundY(s.x, s.z) + 0.75, s.z, 1, 0.55);

@@ -3,7 +3,7 @@
 /** Soldier.mode and Z.mode values; the crowd shader picks its pose by them. */
 export const ANIM = { move: 0, attack: 1, die: 2, idle: 3 } as const;
 
-/** View-only crowd modes of the heroes' casts (hero-view.ts; 守夜人 4-6, 铸铁守卫 7-9, 烈刃剑圣 10-12, 巫妖王 13-15). */
+/** View-only crowd modes of the heroes' casts (hero-view.ts; 守夜人 4-6, 铸铁守卫 7-9, 烈刃剑圣 10-12, 霜誓骑士 13-15). */
 export const HERO_ANIM = {
   pierce: 4,
   flare: 5,

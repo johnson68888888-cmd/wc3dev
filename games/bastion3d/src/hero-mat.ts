@@ -1,24 +1,9 @@
 // Hero materials (TSL): one program for every hero (pose picked by a per-material uniform, joints blended), shared
 // surface look (surface-look.ts) with rain wetness (GU.uWet), runes and eyes (`heroGlowU`), windwalk rim (`stealthU`).
-import { type CrowdAnim, crowdPosition, FIG_PIV, type HumanoidMaps, type PoseAngles } from '@wc3dev/figure';
+import { type CrowdAnim, crowdPosition, FIG_PIV, type PoseAngles } from '@wc3dev/figure';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 import { bumpNormal, opaque, uRgb } from '@wc3dev/render';
-import {
-  abs,
-  attribute,
-  dot,
-  If,
-  mix,
-  normalMap,
-  normalView,
-  positionGeometry,
-  positionViewDirection,
-  pow,
-  sin,
-  texture,
-  uniform,
-  vec3,
-} from 'three/tsl';
+import { abs, attribute, dot, If, mix, positionGeometry, positionViewDirection, pow, sin, uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { WET_UNIT } from './data/weather.ts';
 import { HCOL, HSKIN } from './hero-look.ts';
@@ -52,8 +37,6 @@ export interface HeroLook {
   glowCol?: Rgb;
   rim?: Rgb;
   stealthU?: THREE.UniformNode<'float'>;
-  /** PBR maps of an imported model (importFigure): replaces the procedural surface look, keeps pose and rim */
-  tex?: HumanoidMaps;
 }
 
 /** Runs `poses[kind]`: every hero material holds every pose, so they compile to one program (main and shadow). */
@@ -65,7 +48,7 @@ function dispatch(poses: readonly Pose[], kind: F): Pose {
   };
 }
 
-/** Crowd materials for heroes (守夜人, 铸铁守卫, 烈刃剑圣, 巫妖王, 食尸鬼 …), one per look, sharing one program. */
+/** Crowd materials for heroes (守夜人, 铸铁守卫, 烈刃剑圣, 霜誓骑士, 食尸鬼 …), one per look, sharing one program. */
 export function heroMats<K extends string>(looks: Record<K, HeroLook>): Record<K, THREE.MeshStandardNodeMaterial> {
   const keys = Object.keys(looks) as K[];
   const poses = keys.map((k) => looks[k].pose);
@@ -78,10 +61,6 @@ export function heroMats<K extends string>(looks: Record<K, HeroLook>): Record<K
 function heroMat(pose: Pose, look: HeroLook): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
   m.positionNode = crowdPosition(look.piv ?? FIG_PIV, pose, { blend: true });
-  if (look.tex) {
-    texturedLook(m, look.tex, look);
-    return m;
-  }
   const S = surfaces(HSKIN);
   const tint = attribute<'vec4'>('aTint', 'vec4').rgb;
   m.colorNode = opaque(tint.mul(surfShade(S)).mul(mix(1, WET_UNIT.dark, GU.uWet)));
@@ -91,24 +70,6 @@ function heroMat(pose: Pose, look: HeroLook): THREE.MeshStandardNodeMaterial {
   m.normalNode = normal;
   m.emissiveNode = emissive(S.glow, S.eye, S.metal, normal, look);
   return m;
-}
-
-/** An imported model's maps (base colour, normal, glTF roughness G / metalness B, emissive) with wetness and rim. */
-function texturedLook(m: THREE.MeshStandardNodeMaterial, t: HumanoidMaps, look: HeroLook): void {
-  const tint = attribute<'vec4'>('aTint', 'vec4').rgb;
-  const base: THREE.Node<'vec3'> = t.map ? texture(t.map).rgb : vec3(0.6, 0.6, 0.62);
-  m.colorNode = opaque(base.mul(tint).mul(mix(1, WET_UNIT.dark, GU.uWet)));
-  const orm = t.ormMap ? texture(t.ormMap) : null;
-  m.roughnessNode = (orm ? orm.g : uniform(0.7)).mul(mix(1, WET_UNIT.rough, GU.uWet));
-  m.metalnessNode = orm ? orm.b : uniform(0);
-  const normal = t.normalMap ? normalMap(texture(t.normalMap)) : normalView;
-  if (t.normalMap) m.normalNode = normal;
-  const fres = pow(abs(dot(normal, positionViewDirection)).oneMinus(), 3);
-  const glow = t.emissiveMap
-    ? texture(t.emissiveMap).rgb.mul(uRgb([t.emissive.r, t.emissive.g, t.emissive.b]))
-    : vec3(0, 0, 0);
-  // heroGlowU at its 0.35 rest keeps the map's own strength; skills brighten it
-  m.emissiveNode = glow.mul(heroGlowU.mul(2.85)).add(uRgb(look.rim ?? LOOK.rim).mul(fres));
 }
 
 /** Ember / flame glow along runes & eyes, cool rim for silhouette clarity, and optional spectral windwalk shimmer. */

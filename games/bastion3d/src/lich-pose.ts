@@ -1,5 +1,5 @@
-// Lich King (巫妖王) gaits (TSL) for figure crowdPosition: imperious dreadlord idle, heavy armored stride, Frostmourne
-// cleave, plus Frost Nova palm blast, Raise Dead necromancy and skyward Frost Wyrm summoning ritual.
+// frost knight (霜誓骑士) gaits (TSL) for figure crowdPosition: imperious dreadlord idle, heavy armored stride, the
+// runeblade cleave, plus Frost Nova palm blast, Raise Dead necromancy and skyward Frost Wyrm summoning ritual.
 import { clamp as numClamp } from '@wc3dev/core';
 import type { CrowdAnim, PoseAngles } from '@wc3dev/figure';
 import { abs, clamp, float, If, mix, sin, smoothstep, step } from 'three/tsl';
@@ -132,7 +132,7 @@ function frostwyrm(A: PoseAngles, mt: F): void {
   A.capePh.assign(mt.mul(18));
 }
 
-/** The Lich King's `crowdPosition` pose: dreadlord gaits plus Frost Nova, Raise Ghouls and Frost Wyrm ritual. */
+/** The frost knight's `crowdPosition` pose: dreadlord gaits plus Frost Nova, Raise Ghouls and Frost Wyrm ritual. */
 export function lichPose(A: PoseAngles, anim: CrowdAnim): void {
   If(anim.mode.lessThan(HERO_ANIM.frostnova - 0.5), () => sim(A, anim))
     .ElseIf(anim.mode.lessThan(HERO_ANIM.frostnova + 0.5), () => frostnova(A, anim.mt))
@@ -140,7 +140,7 @@ export function lichPose(A: PoseAngles, anim: CrowdAnim): void {
     .Else(() => frostwyrm(A, anim.mt));
 }
 
-/** Rate-scaled Frostmourne melee swing phase for aBlend.z (0..3). */
+/** Rate-scaled the runeblade melee swing phase for aBlend.z (0..3). */
 export function lichSwing(st: number, cd: number, rate = 1): number {
   const r = Math.max(0.35, rate);
   const strikeT = numClamp(r * 0.2, 0.08, 0.16);

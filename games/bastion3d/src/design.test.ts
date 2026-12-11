@@ -233,7 +233,7 @@ const HERO_SECTIONS: Record<HeroKind, readonly [string, string]> = {
   watcher: ['英雄技能', '天赋'],
   iron: ['铸铁守卫技能', '铸铁守卫天赋'],
   blademaster: ['烈刃剑圣技能', '烈刃剑圣天赋'],
-  lichking: ['巫妖王技能', '巫妖王天赋'],
+  lichking: ['霜誓骑士技能', '霜誓骑士天赋'],
 };
 
 test('DESIGN.md hero skill and talent tables match each kind in HEROES', () => {

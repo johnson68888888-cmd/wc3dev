@@ -62,7 +62,7 @@ export const ART_ICON = {
     f: 'M14 14 Q18 11 19 16 Q15 18 14 14 Z',
     c: 'ember',
   },
-  /** 统御之冠 */
+  /** 霜誓之冠 */
   lichking: {
     d: 'M5 20 V10 L8 4 L11 9 L13 2 L15 9 L18 4 L21 10 V20 Z M11 13 L13 10 L15 13 L13 16 Z',
     f: 'M5 20 V10 L8 4 L11 9 L13 2 L15 9 L18 4 L21 10 V20 Z',

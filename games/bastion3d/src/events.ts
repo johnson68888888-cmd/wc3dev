@@ -143,7 +143,7 @@ export const E = {
   bossNova: 70,
   /** v = kill streak count, id = tier index in STREAK_TIERS (tech-bonuses.ts) */
   streakTier: 71,
-  /** x, z = frozen zombie, v = frost splash radius: Frostmourne passive triggered (lich-skills.ts) */
+  /** x, z = frozen zombie, v = frost splash radius: the runeblade passive triggered (lich-skills.ts) */
   frostBite: 72,
   /** x, z = breath target, y = wyrm altitude, v = splash radius: Frost Wyrm breath hit (lich-skills.ts) */
   wyrmBreath: 73,

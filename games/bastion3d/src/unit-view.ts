@@ -26,9 +26,8 @@ import { GUARD_RIG, guardGeo, guardLo } from './guard-model.ts';
 import { guardPose, guardSwing } from './guard-pose.ts';
 import { guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
 import { groundY } from './heights.ts';
-import { heroGlbs, importHero } from './hero-import.ts';
 import { BCOL, GHCOL, LCOL } from './hero-look.ts';
-import { bladeWindU, type HeroLook, heroGlowU, heroMats } from './hero-mat.ts';
+import { bladeWindU, heroGlowU, heroMats } from './hero-mat.ts';
 import { HERO_RIG, heroGeo, heroLo } from './hero-model.ts';
 import { hasPerk } from './hero-perks.ts';
 import { heroPose } from './hero-pose.ts';
@@ -52,14 +51,13 @@ import { Z } from './zombies.ts';
 
 const { ring: RING } = UNIT_VIEW;
 const solMat = soldierMat();
-const LOOKS = {
+const HM = heroMats({
   hero: { pose: heroPose, piv: HERO_RIG.piv },
   guard: { pose: guardPose, piv: GUARD_RIG.piv },
   blade: { pose: bladePose, piv: BLADE_RIG.piv, glowCol: BCOL.flame, rim: [0.11, 0.065, 0.045], stealthU: bladeWindU },
   lich: { pose: lichPose, piv: LICH_RIG.piv, glowCol: LCOL.frost, rim: [0.055, 0.135, 0.22] },
   ghoul: { pose: ghoulPose, piv: GHOUL_RIG.piv, glowCol: GHCOL.frost, rim: [0.04, 0.06, 0.08] },
-} satisfies Record<string, HeroLook>;
-const HM = heroMats(LOOKS);
+});
 const solCrowds: Record<UnitKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
@@ -73,32 +71,6 @@ const solCrowds: Record<UnitKey, Crowd> = {
 };
 const allSolCrowds = Object.values(solCrowds);
 for (const c of allSolCrowds) scene.add(c.group);
-
-/** Hero look each imported model takes its pose and glow from. */
-const IMPORT_LOOK: Partial<Record<UnitKey, keyof typeof LOOKS>> = {
-  hero: 'hero',
-  iron: 'guard',
-  blademaster: 'blade',
-  lichking: 'lich',
-};
-// imported GLB heroes swap in when ready (same pose dispatch, textured surface); failures keep the procedural one
-for (const [key, url] of heroGlbs()) {
-  const look = IMPORT_LOOK[key];
-  if (!look) continue;
-  const old = solCrowds[key];
-  old.geo.computeBoundingBox();
-  const h = old.geo.boundingBox?.max.y ?? 1.8;
-  importHero(url, h)
-    .then((r) => {
-      const mat = heroMats({ ...LOOKS, [look]: { ...LOOKS[look], piv: r.piv, tex: r.maps } })[look];
-      const c = new Crowd(r.geo, mat, 1, { shadow: r.lo });
-      scene.remove(old.group);
-      scene.add(c.group);
-      solCrowds[key] = c;
-      allSolCrowds[allSolCrowds.indexOf(old)] = c;
-    })
-    .catch((e: unknown) => console.warn(`imported ${key} model failed, keeping the procedural one`, e));
-}
 
 const STYLE_BY_KEY: Record<UnitKey, number> = {
   ranger: SOL_STYLE.crossbow,

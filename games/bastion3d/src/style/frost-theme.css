@@ -1,4 +1,4 @@
-/* Icecrown obsidian-saronite HUD theme for Lich King & Scourge Ghouls: cohesive console frame, hero dock,
+/* Icecrown obsidian-saronite HUD theme for frost knight & Scourge Ghouls: cohesive console frame, hero dock,
    selection portrait, runed skill badges, icy XP bar and forged frost command card buttons. */
 
 /* Selection panel: obsidian-saronite portrait, sharper larger skill icons, glacial XP & inventory trim */
@@ -70,7 +70,7 @@
   }
 }
 
-/* Top-left F1 Hero Dock when Lich King is the active hero */
+/* Top-left F1 Hero Dock when frost knight is the active hero */
 #hero-dock[data-theme="frost"] {
   & .hero-btn {
     border-color: rgb(from var(--frost-steel) r g b / 0.85);
@@ -116,7 +116,7 @@
   }
 }
 
-/* Bottom console band & minimap frame shift smoothly to forged saronite when Lich King / Ghouls are selected */
+/* Bottom console band & minimap frame shift smoothly to forged saronite when frost knight / Ghouls are selected */
 #console {
   transition:
     border-color 0.22s ease-out,
@@ -194,7 +194,7 @@
   }
 }
 
-/* Altar Lich King summon button gets a subtle frosty saronite accent */
+/* Altar frost knight summon button gets a subtle frosty saronite accent */
 #card button[data-train="lichking"] {
   box-shadow:
     inset 0 0 0 1px rgb(from var(--frost-steel) r g b / 0.7),

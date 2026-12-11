@@ -1,4 +1,4 @@
-// Geometries and WebGPU TSL shaders for Lich King 3D ice crystals, shards, summon pillars, cryo slashes & prisons.
+// Geometries and WebGPU TSL shaders for frost knight 3D ice crystals, shards, summon pillars, cryo slashes & prisons.
 import { type FxIn, fbm, sstep, uRgb } from '@wc3dev/render';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { abs, atan, clamp, cos, mix, normalView, positionGeometry, pow, sin, smoothstep, vec3, vec4 } from 'three/tsl';
@@ -122,7 +122,7 @@ export function summonPillarMat({ t, seed }: FxIn): THREE.MeshBasicNodeMaterial 
   return m;
 }
 
-/** Razor icy crescent slash arc for Frostmourne freeze procs (E). */
+/** Razor icy crescent slash arc for the runeblade freeze procs (E). */
 export function slashMat({ t }: FxIn): THREE.MeshBasicNodeMaterial {
   const p = positionGeometry.xz;
   const r = p.length();

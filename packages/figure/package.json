@@ -9,7 +9,6 @@
     "@wc3dev/core": "*",
     "@wc3dev/procgeo": "*",
     "@wc3dev/render": "*",
-    "meshoptimizer": "^1.3.0",
     "three": "*"
   }
 }

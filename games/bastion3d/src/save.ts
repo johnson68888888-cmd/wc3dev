@@ -63,7 +63,7 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // 50: player-chosen starting base (founded, campX, campZ), upgradable sawmills (Lv1–3) & coastal docks (Lv1–3)
 // 51: structured RTS highland relief (ring/citadel/ridge), valley-facing 5 m ramps & 10 curated maps
 // 52: manual click-to-pickup gear (G.hero.pickId), rebalanced hero XP & skills
-// 53: Lich King hero (Frost Nova, Raise Ghouls, Frostmourne, Death Aura, Frost Wyrm) & timed summons
+// 53: frost knight hero (Frost Nova, Raise Ghouls, the runeblade, Death Aura, Frost Wyrm) & timed summons
 export const SAVE_VERSION = 53;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };

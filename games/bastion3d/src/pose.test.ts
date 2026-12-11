@@ -98,7 +98,7 @@ describe('blademaster poses', () => {
     expect(bladeSwing(0.5, 0.05, 0.45)).toBeGreaterThan(0.5);
   });
 
-  it('lich king sweeps Frostmourne diagonally and thrusts it skyward when summoning the Frost Wyrm', () => {
+  it('frost knight sweeps the runeblade diagonally and thrusts it skyward when summoning the Frost Wyrm', () => {
     const g = JOINT.hand(-1);
     const tip: readonly [number, number, number] = [g[0], g[1] - LICH_GEAR.tipDrop, g[2] + LICH_GEAR.tipFwd];
     const wind = evalPosePoint(toPose(LICH_WIND_POSE), LICH_RIG.piv, PART.weapon, LICH_RIG.map(PART.weapon, tip));
