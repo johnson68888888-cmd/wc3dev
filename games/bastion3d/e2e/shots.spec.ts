@@ -31,10 +31,10 @@ const CLOSE = [
 async function shoot(page: Page, name: string, view: string): Promise<void> {
   await page.evaluate(view);
   await nextFrames(page, 2);
-  await page
-    .locator('canvas')
-    .first()
-    .screenshot({ path: path.join(OUT, `${name}.png`) });
+  // page.screenshot clipped to the canvas: locator.screenshot first waits for the element to hold still over
+  // consecutive frames, which software frames of seconds each never satisfy
+  const clip = await page.locator('canvas').first().boundingBox();
+  await page.screenshot({ path: path.join(OUT, `${name}.png`), clip: clip ?? undefined });
 }
 
 /** Real GPU only (a software frame takes seconds): the frost knight's armour up close, front / 3/4 / back. */
