@@ -1,8 +1,8 @@
 // Vitest: soldier aim / idle and hero cast poses hold the weapon two-handed; LOD triangle budgets.
 import { evalPosePoint, FIG_PIV, JOINT, PART, type PoseValues, WEAPON_ANCHOR, zeroPose } from '@wc3dev/figure';
-import { triCount } from '@wc3dev/procgeo';
+import { triCount, type Vec3 } from '@wc3dev/procgeo';
 import { describe, expect, it } from 'vitest';
-import { BLADE_GEAR, bladeGeo, bladeLo } from './blade-model.ts';
+import { BLADE_GEAR, BLADE_RIG, bladeGeo, bladeLo } from './blade-model.ts';
 import { bladeSwing } from './blade-pose.ts';
 import { ZGEO, ZVAR_COMMON } from './crowd-models.ts';
 import { BLADE_SLASH_POSE, BLADE_STORM_POSE, BLADE_WIND_POSE } from './data/blade-pose.ts';
@@ -23,8 +23,8 @@ import { fireThrowPhase } from './firebearer-pose.ts';
 import { ghoulGeo, ghoulLo } from './ghoul-model.ts';
 import { GUARD_GEAR, guardGeo, guardLo } from './guard-model.ts';
 import { guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
-import { heroGeo, heroLo } from './hero-model.ts';
-import { LICH_GEAR, lichGeo, lichLo } from './lich-model.ts';
+import { HERO_RIG, heroGeo, heroLo } from './hero-model.ts';
+import { LICH_GEAR, LICH_RIG, lichGeo, lichLo } from './lich-model.ts';
 import { lichSwing } from './lich-pose.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
 
@@ -69,12 +69,14 @@ describe('hero cast poses', () => {
   ] as const)('hero %s cast raises the arbalest with the left hand still on the forend', (_, table, minUp) => {
     const p = toPose(table);
     const g = JOINT.hand(-1);
-    const grip = evalPosePoint(p, FIG_PIV, PART.weapon, g);
-    const fwdPt = evalPosePoint(p, FIG_PIV, PART.weapon, [g[0], g[1] - 1, g[2]]);
+    // the watchman's build (HERO_RIG): rest points map through its rig, posed about its pivots
+    const at = (part: number, q: Vec3): Vec3 => evalPosePoint(p, HERO_RIG.piv, part, HERO_RIG.map(part, q));
+    const grip = at(PART.weapon, g);
+    const fwdPt = at(PART.weapon, [g[0], g[1] - 1, g[2]]);
     expect(fwdPt[1] - grip[1]).toBeGreaterThan(minUp);
     expect(fwdPt[2] - grip[2]).toBeGreaterThan(0.6);
-    const fore = evalPosePoint(p, FIG_PIV, PART.weapon, [g[0] + 0.01, g[1] + WEAPON_ANCHOR.crossbowFore, g[2] - 0.03]);
-    const handL = evalPosePoint(p, FIG_PIV, PART.forearmL, JOINT.hand(1));
+    const fore = at(PART.weapon, [g[0] + 0.01, g[1] + WEAPON_ANCHOR.crossbowFore, g[2] - 0.03]);
+    const handL = at(PART.forearmL, JOINT.hand(1));
     expect(dist(handL, fore)).toBeLessThan(0.02);
   });
 });
@@ -83,9 +85,9 @@ describe('blademaster poses', () => {
   it('blademaster sweeps the Odachi diagonally across the front and extends horizontally in bladestorm', () => {
     const g = JOINT.hand(-1);
     const tip: readonly [number, number, number] = [g[0], g[1] - BLADE_GEAR.tipDrop, g[2] + BLADE_GEAR.tipFwd];
-    const wind = evalPosePoint(toPose(BLADE_WIND_POSE), FIG_PIV, PART.weapon, tip);
-    const slash = evalPosePoint(toPose(BLADE_SLASH_POSE), FIG_PIV, PART.weapon, tip);
-    const storm = evalPosePoint(toPose(BLADE_STORM_POSE), FIG_PIV, PART.weapon, tip);
+    const wind = evalPosePoint(toPose(BLADE_WIND_POSE), BLADE_RIG.piv, PART.weapon, BLADE_RIG.map(PART.weapon, tip));
+    const slash = evalPosePoint(toPose(BLADE_SLASH_POSE), BLADE_RIG.piv, PART.weapon, BLADE_RIG.map(PART.weapon, tip));
+    const storm = evalPosePoint(toPose(BLADE_STORM_POSE), BLADE_RIG.piv, PART.weapon, BLADE_RIG.map(PART.weapon, tip));
     expect(wind[1]).toBeGreaterThan(1.7);
     expect(slash[0] - wind[0]).toBeGreaterThan(0.95);
     expect(Math.hypot(storm[0], storm[2])).toBeGreaterThan(1.3);
@@ -99,9 +101,9 @@ describe('blademaster poses', () => {
   it('lich king sweeps Frostmourne diagonally and thrusts it skyward when summoning the Frost Wyrm', () => {
     const g = JOINT.hand(-1);
     const tip: readonly [number, number, number] = [g[0], g[1] - LICH_GEAR.tipDrop, g[2] + LICH_GEAR.tipFwd];
-    const wind = evalPosePoint(toPose(LICH_WIND_POSE), FIG_PIV, PART.weapon, tip);
-    const slash = evalPosePoint(toPose(LICH_SLASH_POSE), FIG_PIV, PART.weapon, tip);
-    const wyrm = evalPosePoint(toPose(LICH_WYRM_POSE), FIG_PIV, PART.weapon, tip);
+    const wind = evalPosePoint(toPose(LICH_WIND_POSE), LICH_RIG.piv, PART.weapon, LICH_RIG.map(PART.weapon, tip));
+    const slash = evalPosePoint(toPose(LICH_SLASH_POSE), LICH_RIG.piv, PART.weapon, LICH_RIG.map(PART.weapon, tip));
+    const wyrm = evalPosePoint(toPose(LICH_WYRM_POSE), LICH_RIG.piv, PART.weapon, LICH_RIG.map(PART.weapon, tip));
     expect(wind[1]).toBeGreaterThan(1.7);
     expect(slash[0] - wind[0]).toBeGreaterThan(0.85);
     expect(wyrm[1]).toBeGreaterThan(2.5);

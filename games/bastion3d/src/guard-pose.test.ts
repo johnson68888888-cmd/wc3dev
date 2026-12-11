@@ -1,5 +1,6 @@
 // Vitest: the iron guard's pose tables put the hammer head and kite shield where each gait / cast reads; swing phases.
-import { evalPosePoint, FIG_PIV, JOINT, PART, type PoseValues, zeroPose } from '@wc3dev/figure';
+import { evalPosePoint, JOINT, PART, type PoseValues, zeroPose } from '@wc3dev/figure';
+import type { Vec3 } from '@wc3dev/procgeo';
 import { describe, expect, it } from 'vitest';
 import {
   GUARD_BULWARK_POSE,
@@ -11,16 +12,18 @@ import {
   GUARD_UNBOWED_POSE,
 } from './data/hero-pose.ts';
 import type { WeaponPose } from './data/pose.ts';
-import { GUARD_GEAR } from './guard-model.ts';
+import { GUARD_GEAR, GUARD_RIG } from './guard-model.ts';
 import { guardSwing } from './guard-pose.ts';
 
 const toPose = (w: WeaponPose): PoseValues => zeroPose({ ...w, legLz: w.legSplay, legRz: -w.legSplay });
 const G = JOINT.hand(-1);
-const head = (w: WeaponPose) =>
-  evalPosePoint(toPose(w), FIG_PIV, PART.weapon, [G[0], G[1] - GUARD_GEAR.headDrop, G[2]]);
-const shield = (w: WeaponPose) => evalPosePoint(toPose(w), FIG_PIV, PART.forearmL, GUARD_GEAR.shield);
-const chestZ = (w: WeaponPose) => evalPosePoint(toPose(w), FIG_PIV, PART.torso, [0, 1.25, 0.17])[2];
-const helmY = (w: WeaponPose) => evalPosePoint(toPose(w), FIG_PIV, PART.head, [0, 1.68, 0])[1];
+/** A standard-rig rest point of `part`, mapped to the iron guard's build and posed by `w`. */
+const at = (w: WeaponPose, part: number, q: Vec3): Vec3 =>
+  evalPosePoint(toPose(w), GUARD_RIG.piv, part, GUARD_RIG.map(part, q));
+const head = (w: WeaponPose) => at(w, PART.weapon, [G[0], G[1] - GUARD_GEAR.headDrop, G[2]]);
+const shield = (w: WeaponPose) => at(w, PART.forearmL, GUARD_GEAR.shield);
+const chestZ = (w: WeaponPose) => at(w, PART.torso, [0, 1.25, 0.17])[2];
+const helmY = (w: WeaponPose) => at(w, PART.head, [0, 1.68, 0])[1];
 
 describe('iron guard pose tables', () => {
   it('idle holds the shield before the chest and the hammer low', () => {

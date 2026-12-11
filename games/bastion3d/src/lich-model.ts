@@ -1,8 +1,9 @@
 // Lich King (巫妖王) figure: sculpted gothic Crown of Domination with swept brow-wings, blazing cyan eye-slits &
 // flowing frost-silver locks, layered frost-wolf mantle, V-chevron gothic saronite dreadplate with horned skull
 // crests & front runed war-tabard, horned dreadlord pauldrons, spiked gauntlets & Frostmourne (frostmourne-model.ts).
-import { type Figure, figureGeo, JOINT, PART } from '@wc3dev/figure';
+import { type Figure, figureGeo, figureRig, JOINT, PART } from '@wc3dev/figure';
 import * as THREE from 'three/webgpu';
+import { HERO_BUILDS } from './data/hero-builds.ts';
 import { buildFrostmourne, LICH_GEAR } from './frostmourne-model.ts';
 import { HSKIN as K, LCOL } from './hero-look.ts';
 
@@ -241,5 +242,7 @@ const lichB = (F: Figure): void => {
   buildFrostmourne(F);
 };
 
-export const lichGeo = figureGeo(lichB, { blend: true });
-export const lichLo = figureGeo(lichB, { lod: 2, blend: true });
+/** lich proportions (data/hero-builds.ts): posing pivots `.piv`, rest map `.map` for gear anchors. */
+export const LICH_RIG = figureRig(HERO_BUILDS.lich);
+export const lichGeo = figureGeo(lichB, { blend: true, rig: LICH_RIG });
+export const lichLo = figureGeo(lichB, { lod: 2, blend: true, rig: LICH_RIG });

@@ -1,9 +1,10 @@
 // Blademaster (烈刃剑圣) figure: warrior topknot & crimson headband, giant prayer beads over a battle-hardened torso,
 // asymmetrical crimson-lacquered samurai pauldron, wide hakama skirt, iconic tall clan back battle-banner, flowing
 // back war-sash (PART.cape) and a sweeping curved molten-runic Odachi (PART.weapon).
-import { type Figure, figureGeo, JOINT, PART, WEAPON_PART as W } from '@wc3dev/figure';
+import { type Figure, figureGeo, figureRig, JOINT, PART, WEAPON_PART as W } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
+import { HERO_BUILDS } from './data/hero-builds.ts';
 import { BCOL, HSKIN as K } from './hero-look.ts';
 
 /** Rest-space blade tip offset below the right hand grip (m), measured by pose tests. */
@@ -226,5 +227,7 @@ const bladeB = (F: Figure): void => {
   odachi(F);
 };
 
-export const bladeGeo = figureGeo(bladeB, { blend: true });
-export const bladeLo = figureGeo(bladeB, { lod: 2, blend: true });
+/** blade proportions (data/hero-builds.ts): posing pivots `.piv`, rest map `.map` for gear anchors. */
+export const BLADE_RIG = figureRig(HERO_BUILDS.blade);
+export const bladeGeo = figureGeo(bladeB, { blend: true, rig: BLADE_RIG });
+export const bladeLo = figureGeo(bladeB, { lod: 2, blend: true, rig: BLADE_RIG });

@@ -2,7 +2,7 @@
 import { FIG_COL, type Figure, figureGeo, JOINT, PART, WEAPON_PART as W } from '@wc3dev/figure';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
-import { GUARD_GEAR } from './guard-model.ts';
+import { GUARD_GEAR, GUARD_RIG } from './guard-model.ts';
 import { HSKIN as K } from './hero-look.ts';
 
 /** Infantry palette: polished silver steel, royal cobalt tabard, bright heraldic white trim, oiled leather. */
@@ -113,6 +113,6 @@ const guardsmanB = (F: Figure): void => {
   heaterShield(F);
 };
 
-export const guardsmanGeo = figureGeo(guardsmanB, { blend: true });
+export const guardsmanGeo = figureGeo(guardsmanB, { blend: true, rig: GUARD_RIG });
 /** LOD 2 shadow proxy. */
-export const guardsmanLo = figureGeo(guardsmanB, { lod: 2, blend: true });
+export const guardsmanLo = figureGeo(guardsmanB, { lod: 2, blend: true, rig: GUARD_RIG });

@@ -62,7 +62,7 @@ function shade(geo: THREE.BufferGeometry, ia: number, ib: number, ic: number, n:
   const glow = GLOW_SKINS.has(skin.getX(ia));
   const lam = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
   const rim = (1 - Math.abs(n[2])) ** 3 * 0.25;
-  const k = glow ? 2.2 : 0.42 + lam * 1.5;
+  const k = glow ? 2.2 : 0.6 + lam * 1.9;
   for (let c = 0; c < 3; c++) {
     const avg = (col.getComponent(ia, c) + col.getComponent(ib, c) + col.getComponent(ic, c)) / 3;
     out[c] = avg * k + rim * 0.35;

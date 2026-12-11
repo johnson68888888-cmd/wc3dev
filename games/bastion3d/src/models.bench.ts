@@ -88,13 +88,13 @@ const BUILDS: Record<string, Build> = {
   boss,
   buildings,
 };
-/** Output of the unoptimised build (vertex totals and checksums, incl. heroes' joint blend weights); an optimisation
- * must keep them. */
+/** Output of the unoptimised build (vertex totals and checksums, incl. heroes' joint blends and builds); an
+ * optimisation must keep them. */
 const EXPECT: Record<string, Built> = {
   crowd: { verts: 53830, sum: 4052034687 },
-  hero: { verts: 9904, sum: 993714161 },
-  guard: { verts: 9230, sum: 893648871 },
-  blade: { verts: 10143, sum: 2116368742 },
+  hero: { verts: 9904, sum: 3285652124 },
+  guard: { verts: 9230, sum: 499760295 },
+  blade: { verts: 10143, sum: 3563075406 },
   boss: { verts: 37622, sum: 2467578898 },
   buildings: { verts: 101617, sum: 397544098 },
 };

@@ -1,7 +1,7 @@
 // Hero materials (TSL): one program for every hero (pose picked by a per-material uniform, joints blended), shared
 // surface look (surface-look.ts) with rain wetness (GU.uWet), runes and eyes (`heroGlowU`), windwalk rim (`stealthU`).
 import { type CrowdAnim, crowdPosition, FIG_PIV, type PoseAngles } from '@wc3dev/figure';
-import type { Rgb } from '@wc3dev/procgeo';
+import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 import { bumpNormal, opaque, uRgb } from '@wc3dev/render';
 import { abs, attribute, dot, If, mix, positionGeometry, positionViewDirection, pow, sin, uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
@@ -29,9 +29,11 @@ const LOOK = {
 
 type Pose = (A: PoseAngles, anim: CrowdAnim) => void;
 
-/** One hero's look: its pose function, rune / eye glow colour, moonlit rim and optional stealth shimmer uniform. */
+/** One hero's look: pose function and pivots, rune / eye glow colour, moonlit rim, optional stealth uniform. */
 export interface HeroLook {
   pose: Pose;
+  /** posing pivots of the hero's build (FigureRig.piv; default FIG_PIV) */
+  piv?: readonly Vec3[];
   glowCol?: Rgb;
   rim?: Rgb;
   stealthU?: THREE.UniformNode<'float'>;
@@ -58,7 +60,7 @@ export function heroMats<K extends string>(looks: Record<K, HeroLook>): Record<K
 
 function heroMat(pose: Pose, look: HeroLook): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
-  m.positionNode = crowdPosition(FIG_PIV, pose, { blend: true });
+  m.positionNode = crowdPosition(look.piv ?? FIG_PIV, pose, { blend: true });
   const S = surfaces(HSKIN);
   const tint = attribute<'vec4'>('aTint', 'vec4').rgb;
   m.colorNode = opaque(tint.mul(surfShade(S)).mul(mix(1, WET_UNIT.dark, GU.uWet)));
