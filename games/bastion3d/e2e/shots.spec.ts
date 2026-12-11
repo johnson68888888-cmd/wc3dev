@@ -1,5 +1,5 @@
-// Model shots: every unit and hero of the #units showcase rendered at a fixed camera in idle, walk and attack poses
-// (close-ups and the RTS distance) into shots/ (CI uploads it): model changes are compared by eye before merging.
+// Model shots on the GPU path: the #units showcase at the RTS distance, every unit and hero close up in idle and the
+// heroes in their attack, into shots/ (CI uploads it). `npm run shots` draws every pose from 4 sides on the CPU.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
@@ -19,7 +19,7 @@ const UNITS = [
   ['firebearer', 5.6, 11.4],
 ] as const;
 const HEROES = new Set(['hero', 'iron', 'blademaster', 'lichking', 'ghoul']);
-const POSES = ['idle', 'walk', 'aim'] as const;
+const POSES = ['idle', 'aim'] as const;
 
 async function shoot(page: Page, name: string, view: string): Promise<void> {
   await page.evaluate(view);
@@ -30,7 +30,8 @@ async function shoot(page: Page, name: string, view: string): Promise<void> {
     .screenshot({ path: path.join(OUT, `${name}.png`) });
 }
 
-test('model shots: every unit and hero renders in idle, walk and attack at close and RTS range', async ({ page }) => {
+test('model shots: every unit and hero renders in idle and attack at close and RTS range', async ({ page }) => {
+  test.setTimeout(1_200_000); // software GPU on CI: each frame of the full scene takes seconds
   mkdirSync(OUT, { recursive: true });
   const errors = await watchErrors(page);
   await page.setViewportSize({ width: 960, height: 720 });
@@ -38,12 +39,11 @@ test('model shots: every unit and hero renders in idle, walk and attack at close
   await openGame(page, 'bastion3d', '#webgl#units');
   for (const pose of POSES) {
     await page.evaluate(`__showcase('${pose}', 0, 5.2)`);
-    await shoot(page, `row-${pose}-rts`, '__view(0, 11.2, 26, 0.2, 0.95, 0.8)');
+    if (pose === 'idle') await shoot(page, 'row-idle-rts', '__view(0, 11.2, 26, 0.2, 0.95, 0.8)');
     for (const [key, x, z] of UNITS) {
       if (!HEROES.has(key) && pose !== 'idle') continue;
-      // three-quarter front view at head height and a straight side view
+      // three-quarter front view at head height
       await shoot(page, `${key}-${pose}-34`, `__view(${x}, ${z}, 3.4, 0.6, 0.12, 1.05)`);
-      if (HEROES.has(key)) await shoot(page, `${key}-${pose}-side`, `__view(${x}, ${z}, 3.4, 1.5708, 0.1, 1.05)`);
     }
   }
   expect(errors).toEqual([]);

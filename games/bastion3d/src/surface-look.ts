@@ -1,7 +1,7 @@
 // Shared figure surface look (TSL) for the hero and soldiers: per aSkin class woven cloth with a muddy hem, scratched
 // and worn plate, cracked leather and skin grain, as colour shade, roughness and bump height.
 import { fbm, snoise, sstep } from '@wc3dev/render';
-import { abs, attribute, clamp, float, mix, positionGeometry, sin, smoothstep, step, vec3 } from 'three/tsl';
+import { abs, attribute, clamp, float, fwidth, mix, positionGeometry, sin, smoothstep, step, vec3 } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 
 type F = THREE.Node<'float'>;
@@ -21,6 +21,20 @@ export interface SurfRough {
   readonly metal: number;
   readonly leather: number;
   readonly skin: number;
+}
+
+/**
+ * 1 while a pattern of `freq` rad/m resolves on screen, easing to 0 once a cycle spans fewer than ~4-8 px: fine
+ * weave and scratches would otherwise alias into shimmer and bump sparkle at RTS distance.
+ */
+function resolves(freq: number): F {
+  return sstep(
+    0.25,
+    0.12,
+    fwidth(positionGeometry)
+      .length()
+      .mul(freq / (2 * Math.PI)),
+  );
 }
 
 /** Surface class masks (0 / 1 per vertex) and the rest-pose noises shared by colour, roughness and bump. */
@@ -43,11 +57,12 @@ export function surfaces(ids: SurfIds) {
     cloth,
     wear: fbm(P.mul(7)),
     grain: snoise(P.mul(38)),
-    scratch: smoothstep(0.012, 0, abs(snoise(P.mul(vec3(60, 5, 60)).add(1.3)))),
+    // snoise cells of 1/60 m: hairline scratches fade with them once a cell spans under ~4 px
+    scratch: smoothstep(0.012, 0, abs(snoise(P.mul(vec3(60, 5, 60)).add(1.3)))).mul(resolves(60 * 2 * Math.PI)),
     crack: smoothstep(0.04, 0, abs(snoise(P.mul(24).add(5)))),
     weave: sin(P.x.add(P.z).mul(480))
       .mul(sin(P.y.mul(480)))
-      .mul(0.5)
+      .mul(resolves(480).mul(0.5))
       .add(0.5),
     hem: sstep(0.55, 0.08, P.y),
   };
