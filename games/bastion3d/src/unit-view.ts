@@ -55,7 +55,7 @@ const HM = heroMats({
   hero: { pose: heroPose, piv: HERO_RIG.piv },
   guard: { pose: guardPose, piv: GUARD_RIG.piv },
   blade: { pose: bladePose, piv: BLADE_RIG.piv, glowCol: BCOL.flame, rim: [0.11, 0.065, 0.045], stealthU: bladeWindU },
-  lich: { pose: lichPose, piv: LICH_RIG.piv, glowCol: LCOL.frost, rim: [0.055, 0.135, 0.22] },
+  lich: { pose: lichPose, piv: LICH_RIG.piv, glowCol: LCOL.frost, rim: [0.055, 0.135, 0.22], runes: 1 },
   ghoul: { pose: ghoulPose, piv: GHOUL_RIG.piv, glowCol: GHCOL.frost, rim: [0.04, 0.06, 0.08] },
 });
 const solCrowds: Record<UnitKey, Crowd> = {

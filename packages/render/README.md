@@ -8,13 +8,13 @@ runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same);
   // aimMatrix(array, offset, x, y, z, dx, dy, dz, s?): +z toward (dx, dy, dz) like Object3D.lookAt (arrows)
 showInstances(mesh, n) // draw + upload first n, hidden at 0; uploadFirst(attr, n), uploadItem(attr, i); release(root)
-snoise(p: vec3), fbm(p: vec3): float // TSL noise, about [-1, 1]; voronoiEdge(p: vec2); surfNoise(P) (surfMat's)
-tileNoise(p, per), tileFbm(p, per, oct), tileHash(p), tileVoronoi(p, per) → (F1, F2 - F1, id); varyByCell(c, id, amt)
+snoise(p), fbm(p): float // ±1, voronoiEdge(p: vec2); surfNoise; tileNoise, tileFbm, tileHash, tileVoronoi, varyByCell
 bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer, [[pattern, nstr]], size): Baked
   // { alb, nrm } tiling maps (bakeLayers: array texture); bakeTarget, bakePass(r, rt, node | bakeMaterial(node)): raw
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, imp): vec4 → crackGlow(vec4): vec3
 sstep(a, b, x): float // a > b ok (WGSL); uRgb([r, g, b]): colour uniform; opaque(rgb): colorNode, constant alpha 1
 surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise surface; bumpNormal(height, scale): vec3
+imageTexture(), loadImage(tex, url): image detail map; triplanar(tex, restPos, restNormal, scale): vec4 (no UVs)
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, fogLook, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, height fog (fogLook uniforms), env, hemi, shadowed moon, key light, sky dome; numbers: STAGE table
 gradedPipeline(renderer, scene, camera, { time, bloom?, variants?: {ao, bloom}[] }): { set(f), render(), renderAll() }

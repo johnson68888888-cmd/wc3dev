@@ -1,6 +1,6 @@
 // Lazily loaded 3D WebGPU engine: mounts full battlefield HUD, warms pipelines, runs sim + render loop, sets __dbg.
 import { devSnap, perfHud } from '@wc3dev/devtools';
-import { runFrames, warmUp } from '@wc3dev/render';
+import { loadImage, runFrames, warmUp } from '@wc3dev/render';
 import { blobBegin, blobEnd, hpBegin, hpEnd, projView } from './bars.ts';
 import {
   CAM,
@@ -22,6 +22,7 @@ import './ground.ts';
 import { grassView } from './grass.ts';
 import { treesView } from './trees.ts';
 import './grass.ts';
+import armorDetailUrl from './assets/textures/armor-detail.webp';
 import { boss, bossView } from './boss-view.ts';
 import { buildingHoverUpdate } from './building-hover.ts';
 import { bRenderBars, bView } from './building-view.ts';
@@ -37,6 +38,7 @@ import { fogUpdate } from './fog-tex.ts';
 import { newGame } from './game.ts';
 import { G, gameOver } from './game-state.ts';
 import { heroSpawned, heroUnit } from './hero.ts';
+import { ARMOR_DETAIL } from './hero-mat.ts';
 import { hintsStep } from './hints.ts';
 import { hitstopScale } from './hitstop.ts';
 import { announceSpeed, setSpeed } from './hud/actions.ts';
@@ -225,6 +227,7 @@ function firstCallback(opts: EngineBootOpts): (() => void) | undefined {
 export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (booted) return booted;
   if (!opts.eager) await loadTick(32, '正在初始化 WebGPU 设备与战场场景…');
+  void loadImage(ARMOR_DETAIL, armorDetailUrl);
   registerEngineHooks({ applyGfx: setGfx, rebindInput: () => input.rebind(BINDINGS) });
   mountHud(document.getElementById('hud') as HTMLElement);
   initFocusPause({

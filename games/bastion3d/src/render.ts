@@ -1,7 +1,7 @@
 // Renderer, night stage (scene, camera, lights, sky), adaptive detail levels and post (GTAO, bloom, grade, grain).
 import { autoQuality, fitWindow, gradedPipeline, nightStage, rendererOrStop, SHADOW_LAYER } from '@wc3dev/render';
 import { GFX, type GfxKey } from './data/settings.ts';
-import { DETAIL, STAGE } from './data/view.ts';
+import { BLOOM, DETAIL, STAGE } from './data/view.ts';
 import { ALLOW_WEBGL } from './env.ts';
 import { PREFS } from './prefs.ts';
 import { GU } from './uniforms.ts';
@@ -17,7 +17,7 @@ fitWindow(renderer, camera);
 moon.shadow.camera.layers.enable(SHADOW_LAYER);
 
 /** Scene -> [GTAO] -> [bloom] -> grade -> tone mapping / sRGB; one prebuilt pipeline per DETAIL post combination. */
-export const post = gradedPipeline(renderer, scene, camera, { time: GU.uTime, variants: DETAIL });
+export const post = gradedPipeline(renderer, scene, camera, { time: GU.uTime, bloom: BLOOM, variants: DETAIL });
 
 /** View settings of the current detail level; the forest and crowds read `lod` per frame. */
 export const detail = { level: 0, lod: 1 };

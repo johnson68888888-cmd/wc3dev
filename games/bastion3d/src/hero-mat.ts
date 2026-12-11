@@ -2,15 +2,32 @@
 // surface look (surface-look.ts) with rain wetness (GU.uWet), runes and eyes (`heroGlowU`), windwalk rim (`stealthU`).
 import { type CrowdAnim, crowdPosition, FIG_PIV, type PoseAngles } from '@wc3dev/figure';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
-import { bumpNormal, opaque, uRgb } from '@wc3dev/render';
-import { abs, attribute, dot, If, mix, positionGeometry, positionViewDirection, pow, sin, uniform } from 'three/tsl';
+import { bumpNormal, imageTexture, opaque, triplanar, uRgb } from '@wc3dev/render';
+import {
+  abs,
+  attribute,
+  dot,
+  If,
+  mix,
+  normalGeometry,
+  positionGeometry,
+  positionViewDirection,
+  pow,
+  sin,
+  uniform,
+} from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { WET_UNIT } from './data/weather.ts';
 import { HCOL, HSKIN } from './hero-look.ts';
-import { surfaces, surfHeight, surfRough, surfShade } from './surface-look.ts';
+import { type Surf, surfaces, surfHeight, surfRough, surfShade } from './surface-look.ts';
 import { GU } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;
+
+/** Packed detail map (R steel, G cloth, B leather, A rune glyphs) from the art set; engine.ts fills it at boot. */
+export const ARMOR_DETAIL = imageTexture();
+/** Triplanar tiles per metre of the surface detail and of the rune glyphs (glow class only). */
+const DETAIL = { scale: 3.2, runeScale: 4, shade: 0.9, rough: 0.3, bump: 0.7 } as const;
 
 /** Glow of the runes, lantern, bolt head and eyes (hero-view.ts eases it; unit-view.ts copies it per frame). */
 export const heroGlowU = uniform(0.35);
@@ -37,6 +54,8 @@ export interface HeroLook {
   glowCol?: Rgb;
   rim?: Rgb;
   stealthU?: THREE.UniformNode<'float'>;
+  /** 1: the glow class shows rune glyphs from ARMOR_DETAIL (alpha) instead of a flat glow */
+  runes?: number;
 }
 
 /** Runs `poses[kind]`: every hero material holds every pose, so they compile to one program (main and shadow). */
@@ -62,14 +81,39 @@ function heroMat(pose: Pose, look: HeroLook): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
   m.positionNode = crowdPosition(look.piv ?? FIG_PIV, pose, { blend: true });
   const S = surfaces(HSKIN);
+  const D = detailOf(S);
   const tint = attribute<'vec4'>('aTint', 'vec4').rgb;
-  m.colorNode = opaque(tint.mul(surfShade(S)).mul(mix(1, WET_UNIT.dark, GU.uWet)));
-  m.roughnessNode = surfRough(S, LOOK.rough).mul(mix(1, WET_UNIT.rough, GU.uWet));
+  m.colorNode = opaque(
+    tint
+      .mul(surfShade(S))
+      .mul(D.mul(DETAIL.shade).add(1))
+      .mul(mix(1, WET_UNIT.dark, GU.uWet)),
+  );
+  m.roughnessNode = surfRough(S, LOOK.rough)
+    .add(D.mul(DETAIL.rough))
+    .mul(mix(1, WET_UNIT.rough, GU.uWet));
   m.metalnessNode = S.metal.mul(LOOK.metal);
-  const normal = bumpNormal(surfHeight(S), uniform(LOOK.bump));
+  const normal = bumpNormal(surfHeight(S).add(D.mul(DETAIL.bump)), uniform(LOOK.bump));
   m.normalNode = normal;
-  m.emissiveNode = emissive(S.glow, S.eye, S.metal, normal, look);
+  const rune = triplanar(ARMOR_DETAIL, positionGeometry, normalGeometry, DETAIL.runeScale).a;
+  m.emissiveNode = emissive(
+    S.glow.mul(mix(1, rune.mul(1.8).add(0.12), uniform(look.runes ?? 0))),
+    S.eye,
+    S.metal,
+    normal,
+    look,
+  );
   return m;
+}
+
+/** Signed image detail (about ±0.5) of the class under the pixel: steel on plate, weave on cloth, grain on leather. */
+function detailOf(S: Surf): F {
+  const d = triplanar(ARMOR_DETAIL, positionGeometry, normalGeometry, DETAIL.scale);
+  return d.r
+    .mul(S.metal)
+    .add(d.g.mul(S.cloth))
+    .add(d.b.mul(S.leather))
+    .sub(S.metal.add(S.cloth).add(S.leather).mul(0.5));
 }
 
 /** Ember / flame glow along runes & eyes, cool rim for silhouette clarity, and optional spectral windwalk shimmer. */

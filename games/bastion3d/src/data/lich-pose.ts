@@ -208,4 +208,20 @@ export const LICH_MOTION = {
   breathHipY: 0.008,
   scanHz: 0.36,
   scanHead: 0.14,
+  /** idle weight shift: slow shoulder turn (rad) at swayHz */
+  swayHz: 0.23,
+  swayTwist: 0.05,
+  /** march: shoulders counter-turn against the stride (rad) */
+  strideTwist: 0.07,
+} as const;
+
+/** Swing timing feel: back-ease overshoot (0: none), coil back and twist on the wind-up, drive forward and unwind
+ *  through the strike (rad); headKeep: share of the lean the neck takes back so the eyes stay level. */
+export const LICH_SWING_FEEL = {
+  overshoot: 1.4,
+  coilLean: -0.07,
+  coilTwist: -0.24,
+  driveLean: 0.15,
+  driveTwist: 0.32,
+  headKeep: 0.6,
 } as const;

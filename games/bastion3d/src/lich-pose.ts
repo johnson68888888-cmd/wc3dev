@@ -13,6 +13,7 @@ import {
   LICH_READY_POSE,
   LICH_RUN_UPPER,
   LICH_SLASH_POSE,
+  LICH_SWING_FEEL,
   LICH_WIND_POSE,
   LICH_WYRM_POSE,
 } from './data/lich-pose.ts';
@@ -59,6 +60,7 @@ function idle(vr: F): PoseRec {
   I.armR = I.armR.add(br.mul(M.breathArm));
   I.hipY = I.hipY.add(br.mul(M.breathHipY));
   I.headY = I.headY.add(sin(t.mul(M.scanHz)).mul(M.scanHead));
+  I.twist = I.twist.add(sin(t.mul(M.swayHz)).mul(M.swayTwist));
   return I;
 }
 
@@ -80,14 +82,34 @@ function march(ph: F): PoseRec {
   W.wpnX = float(R.wpnX);
   W.wpnY = float(R.wpnY);
   W.wpnZ = float(R.wpnZ);
+  W.twist = W.twist.add(sw.mul(LICH_MOTION.strideTwist));
   return W;
 }
 
+/** Back-eased 0..1: runs past 1 by about `c` / 10 and settles (anticipation and follow-through). */
+function backOut(x: F, c: number): F {
+  const u = x.sub(1);
+  return u
+    .mul(u)
+    .mul(u.mul(c + 1).add(c))
+    .add(1);
+}
+
+/** Wind-up coils past the raised pose, the strike follows through past the cleave, then a settle back to guard; the
+ *  torso coils back and turns on the wind-up and drives forward through the strike (weight shift). */
 function swing(s: F): PoseRec {
+  const M = LICH_SWING_FEEL;
   const ready = rec(LICH_READY_POSE);
-  const up = mixRec(ready, rec(LICH_WIND_POSE), smoothstep(0, 1, s));
-  const down = mixRec(up, rec(LICH_SLASH_POSE), smoothstep(1, 2, s));
-  return mixRec(down, ready, smoothstep(2, 3, s));
+  const up = mixRec(ready, rec(LICH_WIND_POSE), backOut(clamp(s, 0, 1), M.overshoot));
+  const down = mixRec(up, rec(LICH_SLASH_POSE), backOut(clamp(s.sub(1), 0, 1), M.overshoot));
+  const r = mixRec(down, ready, smoothstep(2, 3, s));
+  const coil = smoothstep(0, 1, s).mul(smoothstep(1, 1.5, s).oneMinus());
+  const drive = smoothstep(1, 1.45, s).mul(smoothstep(2, 3, s).oneMinus());
+  const lean = coil.mul(M.coilLean).add(drive.mul(M.driveLean));
+  r.lean = r.lean.add(lean);
+  r.headX = r.headX.sub(lean.mul(M.headKeep));
+  r.twist = r.twist.add(coil.mul(M.coilTwist)).add(drive.mul(M.driveTwist));
+  return r;
 }
 
 function lichCape(A: PoseAngles, { ph, mode, mt, vr, b0, b1, b2 }: CrowdAnim): void {

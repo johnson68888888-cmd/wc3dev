@@ -7,6 +7,7 @@ export { type CutSide, cutMat, cutModel } from './cut-model.ts';
 export { EMBERS, SPARKS } from './data/fire.ts';
 export { DUST_RING, HOT_RING } from './data/rings.ts';
 export { Debris } from './debris.ts';
+export { imageTexture, loadImage, triplanar } from './detail-map.ts';
 export { Flames } from './flames.ts';
 export { FlashLights, type FlashPool } from './flash-lights.ts';
 export { type FrameOpts, runFrames } from './frames.ts';
