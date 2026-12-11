@@ -32,3 +32,20 @@
 | 每帧分配来源 | `PW_CHROMIUM=/opt/pw-browsers/chromium npm run alloc -- bastion3d --setup '<js>'` | 软件渲染约 3 帧 / 10 秒，结果是上限 |
 | draw call / 三角形 | `BUDGET_LOG=1 PW_CHROMIUM=... npx playwright test -g budgets --trace off` | 先 `npm run build` |
 | 测试覆盖 | 临时装 `@vitest/coverage-v8`（同 vitest 版本，不提交）后 `npx vitest run --coverage.enabled` | |
+
+## 4. 真机 GPU 遗留（PR #70，e40c22f，RX 9070 XT / Windows / WebGPU）
+
+暂缓修复，下一轮按卡片做。截图命令见 PR #70；云端 CPU 预览看不出 G1、G2。
+
+| 编号 | 问题 | 位置 |
+|---|---|---|
+| G1 | 骑士头盔：后斜方向背面仍过曝成白；钢甲噪点少了，但仍有成串黑白小点 | `games/bastion3d/src/hero-mat.ts` |
+| G2 | 头部 / 胸部特写都裁掉角尖 | `games/bastion3d/e2e/shots.spec.ts` `CLOSE` |
+| G3 | 举剑时持剑侧（右）肩刺朝后（不再朝下），肩甲穹顶与甲片间仍有小缝露背景 | `packages/figure/src/rig.ts` `PAD_FOLLOW` |
+| G4 | 食尸鬼举爪正面看，手和小臂仍断开、露出空心袖口；`ghoul-aim-34` 拍到的是手臂下垂，测不到 | `games/bastion3d/src/ghoul-model.ts` |
+| G5 | 骑士蓄力扭身时腰带骷髅和皮带被压扁，疑为本轮骨盆系数（`WAIST_BAND`）带出，未核实 | `packages/figure/src/crowd-pose.ts` |
+| G6 | budget 测试只在 `BUDGET_LOG=1` 时打印管线数；不带 `PERF` 的那次走软件 WebGL，不是显卡 | `games/bastion3d/e2e` budget |
+| G7 | 触屏造墙 e2e 失败，main 上同样失败 | `games/bastion3d/e2e` touch |
+
+已通过：肩甲顶部不再过曝；铁卫大腿留在裙甲内（4 个攻击时刻 × 3 个角度）；管线 WebGPU 77、WebGL 76；
+PR 的截图命令直接拿到 WebGPU。
