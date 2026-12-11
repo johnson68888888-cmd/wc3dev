@@ -5,8 +5,7 @@ Parametric humanoids for GPU-animated instanced crowds (one geometry, 11-part ri
 ```ts
 const geo = figureGeo(F => {
   F.torso({ col }); F.cuirass({ col: FIG_COL.steel, trim: FIG_COL.brass });
-  F.hips({ col }); F.belt({}); F.neck({ col: skin }); F.head({ col: skin });
-  F.hat('kettle', { col: FIG_COL.steel, col2: FIG_COL.brass });
+  F.hips({ col }); F.belt({}); F.neck({ col: skin }); F.head({ col: skin }); F.hat('kettle', { col: FIG_COL.steel });
   for (const s of [1, -1]) {
     F.pauldron(s, { col: FIG_COL.steel, trim: FIG_COL.brass });
     F.arm(s, { col, skin, glove: FIG_COL.leather, grip: true });
@@ -24,17 +23,18 @@ forearm), 7/8 forearm + hand L/R, 9/10 shin + boot L/R, 11 cape; 11 pivots `FIG_
   `leg(side, {pants, boot, bootH, bootSkin, kneePad, cuff})`, `hand`.
 - Clothing & armor: `cuirass`, `tassets`, `coat`, `pauldron(side, {trim, lames})`, `bracer` (forearm), `knee` (shin),
   `gorget`, `skirt`, `belt`, `strap`, `pouch`, `collar`, `scarf`, `hat('kettle'|'brim'|'hood'|'cap')`, `wound`.
-- `cape({lining, h, r0, r1, open, jag})`: own part, hinged at the shoulders, bent by the pose's `cape` / `capeWave`
-  / `capePh`.
+- `cape({lining, h, r0, r1, open, jag})`: own part, hinged at the shoulders, bent by `cape` / `capeWave` / `capePh`.
 - Gear: `quiver`, `pack`, `weapon('crossbow'|'rifle'|'club', {ornate, glow})` at `J.hand(-1)` (`WEAPON_ANCHOR`).
 - Primitives: `F.T`, `F.TC`, `F.B`, `F.D`, `F.box`, `F.beam`, `F.rag`, `F.put`, `F.fine(fn)` (skipped in LOD 1 / 2).
 - Joints: `figureGeo(fn, { blend: true })` gives vertices near the neck, shoulders, elbows, hips and knees a second
-  part (`aPart2`) so joints bend as one skin and skirts / tassets follow the thighs (`drape`; pose with
-  `crowdPosition(piv, pose, { blend: true })`); `rig:
-  figureRig(build)` rescales bones, chest, hunch, hands, pauldrons (`FigureBuild`) and gives the matching `piv`.
+  part (`aPart2`) so joints bend as one skin and skirts follow the thighs (`drape`; pose with `crowdPosition(piv,
+  pose, { blend: true })`); `figureRig(build)` rescales bones, chest, hands, pauldrons (`FigureBuild`) with its `piv`.
+- Import: `loadHumanoidGlb(bytes)` bakes a GLB (meshes merged, weapon by name, maps `HumanoidMaps`); `importFigure(geo,
+  { h, weapon })` auto-rigs it (any scale, +Z, A / T / rest pose): fits joints (`HumanoidFit`), labels parts, lowers
+  the arms, puts the weapon in the right hand, blends; `simplifyFigure(geo, ratio)`: shadow / far LOD (meshoptimizer).
 - FK for pose tests (matches `crowdPosition`): `evalPosePoint(zeroPose(angles), FIG_PIV, part, p)`, `evalBlendedPoint`,
   `armClash` (m an upper arm sinks into the chest); `previewFigure(geo, piv, pose, view)`: CPU RGBA (`npm run shots`).
 
 GPU crowds: `new Crowd(geo, mat, max, { shadow?: false | lowGeo })` (`.group` into the scene); per frame `begin()`,
-fill `next` (x, y, z, yaw, s, ph, mode, mt, vr, r, g, b, b0..b3) and `add()`, `end()`: one draw call.
-`positionNode = crowdPosition(pivots, (A, anim) => …)` computes elbows, knees, shoulders, hips, torso, weapon recoil.
+fill `next` (x, y, z, yaw, s, ph, mode, mt, vr, r, g, b, b0..b3), `add()`, `end()`: one draw call; `positionNode =
+crowdPosition(pivots, (A, anim) => …)` computes elbows, knees, shoulders, hips, torso, weapon recoil.

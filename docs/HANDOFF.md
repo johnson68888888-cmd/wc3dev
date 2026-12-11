@@ -85,6 +85,10 @@
   `aPart2`，着色器 `{ blend: true }` 混两个部件的姿态），各自体型 `data/hero-builds.ts` → `figureRig`，
   材质用 `heroMats` 共享一个程序（姿态按每个材质的 uniform 分支，枢轴也是 uniform）。姿态测试的锚点要先过
   `XX_RIG.map(part, p)`，枢轴用 `XX_RIG.piv`。士兵仍是刚性（最多 400 个，不翻倍顶点计算）。
+- 导入英雄模型：把 GLB 放到 `games/bastion3d/assets/heroes/<单位 key>.glb`（如 `lichking.glb`），构建时内联进
+  单文件。`hero-import.ts` 加载后用 `loadHumanoidGlb` 合并网格（名字含 sword / blade / weapon 的是武器）、
+  `importFigure` 自动绑定到 figure 骨骼（找关节、分部位、把 A / T 姿手臂放下、武器装进右手、关节混合），
+  `simplifyFigure` 出阴影代理；`unit-view.ts` 换上贴图版 `heroMats`（`tex`），失败或没有文件就用程序模型。
 - 看模型不用浏览器：`npm run shots` 用 `previewFigure` 在 CPU 上画 `shot-list.ts` 里每个模型的四面和各姿势。
 - 通道约定：士兵 b0 行走、b1 攻击、b2 后坐，b3 = 风格 id（弩 0、步枪 1、英雄 2）+ 受击 × 0.4（两个值打包在
   一个通道，比较脆弱，新增风格或通道前先改编码）；僵尸 b0 是受击闪白。实例顶点缓冲已用 6 个，上限 8。

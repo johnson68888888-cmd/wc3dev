@@ -1,8 +1,24 @@
-// Post pipeline: MSAA scene pass, optional half-res GTAO and bloom, colour grade (saturation, split tint, vignette,
-// grain), then tone mapping. Every on/off combination is its own prebuilt pipeline, so switching never compiles.
-import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+// Post pipeline: MSAA scene pass, optional half-res GTAO and bloom (one blur kernel), colour grade (saturation, split
+// tint, vignette, grain), then tone mapping. Every on/off combination is its own prebuilt pipeline, so switching never
+// compiles.
+import BloomNode from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
-import { dot, Fn, fract, length, max, mix, pass, screenUV, sin, smoothstep, vec2, vec3, vec4 } from 'three/tsl';
+import {
+  dot,
+  Fn,
+  fract,
+  length,
+  max,
+  mix,
+  nodeObject,
+  pass,
+  screenUV,
+  sin,
+  smoothstep,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl';
 import * as THREE from 'three/webgpu';
 
 export interface GradeOpts {
@@ -35,6 +51,22 @@ export interface GradedPost {
   /** Draws every variant once, for `warmUp`: all their pipelines compile behind the loading screen. */
   renderAll(): void;
 }
+
+/** Gaussian taps of every bloom mip (three uses 6..22, one shader each); one size shares a single blur pipeline. */
+const BLUR_RADIUS = 10;
+
+/** three's bloom with one blur kernel for all five mips: each mip is half the last, so the glow still widens. */
+class SharedBlurBloom extends BloomNode {
+  _getSeparableBlurMaterial(ctx: unknown, _radius: number): THREE.NodeMaterial {
+    const base = BloomNode.prototype as unknown as {
+      _getSeparableBlurMaterial(c: unknown, r: number): THREE.NodeMaterial;
+    };
+    return base._getSeparableBlurMaterial.call(this, ctx, BLUR_RADIUS);
+  }
+}
+
+const bloom = (c: THREE.Node<'vec4'>, s: number, r: number, t: number): BloomNode =>
+  new SharedBlurBloom(nodeObject(c), s, r, t);
 
 function withAo(color: THREE.Node<'vec4'>, depth: THREE.Node, camera: THREE.Camera): THREE.Node<'vec4'> {
   const g = ao(depth, null as unknown as THREE.Node, camera); // null normals: rebuilt from depth (types say non-null)

@@ -9,6 +9,10 @@ export { type CrowdAnim, type CrowdPoseOpts, crowdPosition, type PoseAngles } fr
 export { type Figure, figureGeo } from './figure.ts';
 export { armClash, evalBlendedPoint, evalPosePoint, type PoseValues, zeroPose } from './fk.ts';
 export { WEAPON_ANCHOR, type WeaponOpts, type WeaponType } from './gear.ts';
+export { type ImportedFigure, type ImportOpts, importFigure } from './import.ts';
+export type { HumanoidFit } from './import-fit.ts';
+export { type GlbHumanoid, type HumanoidMaps, loadHumanoidGlb } from './import-glb.ts';
+export { simplifyFigure } from './import-lod.ts';
 export type { LegOpts } from './legs.ts';
 export type { ArmOpts, HandOpts } from './limbs.ts';
 export { type PreviewView, previewFigure } from './preview.ts';
