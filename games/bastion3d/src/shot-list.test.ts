@@ -1,11 +1,11 @@
 // Shot list sanity (CPU preview): every model in every listed pose fills a plausible share of its frame, and the
-// hero-material models carry blended joints (aPart2: heroMat poses with { blend: true }).
+// hero-material models carry blended joints (aPart2: heroMats pose with { blend: true }).
 import { previewFigure } from '@wc3dev/figure';
 import { expect, test } from 'vitest';
 import { SHOT_MODELS } from './shot-list.ts';
 
 const W = 64;
-/** Models drawn with heroMat (soldiers stay rigid: up to 400 of them, so one pose evaluation per vertex). */
+/** Models drawn with heroMats (soldiers stay rigid: up to 400 of them, so one pose evaluation per vertex). */
 const BLENDED = new Set(['hero', 'iron', 'blademaster', 'lichking', 'ghoul', 'guardsman']);
 const BG = [34, 36, 42];
 

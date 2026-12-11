@@ -1,13 +1,12 @@
-// Hero material (TSL): posed per hero, shared surface look (surface-look.ts) with rain wetness (GU.uWet), ember /
-// flame runes and eyes (`heroGlowU`), plus optional spectral windwalk phantom rim (`stealthU`).
+// Hero materials (TSL): one program for every hero (pose picked by a per-material uniform, joints blended), shared
+// surface look (surface-look.ts) with rain wetness (GU.uWet), runes and eyes (`heroGlowU`), windwalk rim (`stealthU`).
 import { type CrowdAnim, crowdPosition, FIG_PIV, type PoseAngles } from '@wc3dev/figure';
 import type { Rgb } from '@wc3dev/procgeo';
 import { bumpNormal, opaque, uRgb } from '@wc3dev/render';
-import { abs, attribute, dot, mix, positionGeometry, positionViewDirection, pow, sin, uniform } from 'three/tsl';
+import { abs, attribute, dot, If, mix, positionGeometry, positionViewDirection, pow, sin, uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { WET_UNIT } from './data/weather.ts';
 import { HCOL, HSKIN } from './hero-look.ts';
-import { heroPose } from './hero-pose.ts';
 import { surfaces, surfHeight, surfRough, surfShade } from './surface-look.ts';
 import { GU } from './uniforms.ts';
 
@@ -28,17 +27,36 @@ const LOOK = {
   phantomRim: [0.16, 0.55, 0.95] as Rgb,
 } as const;
 
-export interface HeroMatOpts {
+type Pose = (A: PoseAngles, anim: CrowdAnim) => void;
+
+/** One hero's look: its pose function, rune / eye glow colour, moonlit rim and optional stealth shimmer uniform. */
+export interface HeroLook {
+  pose: Pose;
   glowCol?: Rgb;
   rim?: Rgb;
   stealthU?: THREE.UniformNode<'float'>;
 }
 
-/** A hero's crowd material, posed by `pose` (守夜人 heroPose, 铸铁守卫 guardPose, 烈刃剑圣 bladePose). */
-export function heroMat(
-  pose: (A: PoseAngles, anim: CrowdAnim) => void = heroPose,
-  opts: HeroMatOpts = {},
-): THREE.MeshStandardNodeMaterial {
+/** Runs `poses[kind]`: every hero material holds every pose, so they compile to one program (main and shadow). */
+function dispatch(poses: readonly Pose[], kind: F): Pose {
+  return (A, anim) => {
+    let chain = If(kind.lessThan(0.5), () => poses[0](A, anim));
+    for (let i = 1; i < poses.length - 1; i++) chain = chain.ElseIf(kind.lessThan(i + 0.5), () => poses[i](A, anim));
+    if (poses.length > 1) chain.Else(() => poses[poses.length - 1](A, anim));
+  };
+}
+
+/** Crowd materials for heroes (守夜人, 铸铁守卫, 烈刃剑圣, 巫妖王, 食尸鬼 …), one per look, sharing one program. */
+export function heroMats<K extends string>(looks: Record<K, HeroLook>): Record<K, THREE.MeshStandardNodeMaterial> {
+  const keys = Object.keys(looks) as K[];
+  const poses = keys.map((k) => looks[k].pose);
+  return Object.fromEntries(keys.map((k, i) => [k, heroMat(dispatch(poses, uniform(i)), looks[k])])) as Record<
+    K,
+    THREE.MeshStandardNodeMaterial
+  >;
+}
+
+function heroMat(pose: Pose, look: HeroLook): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
   m.positionNode = crowdPosition(FIG_PIV, pose, { blend: true });
   const S = surfaces(HSKIN);
@@ -48,28 +66,31 @@ export function heroMat(
   m.metalnessNode = S.metal.mul(LOOK.metal);
   const normal = bumpNormal(surfHeight(S), uniform(LOOK.bump));
   m.normalNode = normal;
-  m.emissiveNode = emissive(S.glow, S.eye, S.metal, normal, opts);
+  m.emissiveNode = emissive(S.glow, S.eye, S.metal, normal, look);
   return m;
 }
 
 /** Ember / flame glow along runes & eyes, cool rim for silhouette clarity, and optional spectral windwalk shimmer. */
-function emissive(glow: F, eye: F, metal: F, normal: THREE.Node<'vec3'>, opts: HeroMatOpts): THREE.Node<'vec3'> {
+function emissive(glow: F, eye: F, metal: F, normal: THREE.Node<'vec3'>, look: HeroLook): THREE.Node<'vec3'> {
   const flick = sin(GU.uTime.mul(5).add(positionGeometry.y.mul(20)))
     .mul(0.15)
     .add(0.85);
   const fres = pow(abs(dot(normal, positionViewDirection)).oneMinus(), 3);
-  const baseRim = uRgb(opts.rim ?? LOOK.rim)
+  const baseRim = uRgb(look.rim ?? LOOK.rim)
     .mul(fres)
     .mul(metal.add(1));
-  let out = uRgb(opts.glowCol ?? HCOL.ember)
+  const out = uRgb(look.glowCol ?? HCOL.ember)
     .mul(heroGlowU)
     .mul(glow.mul(flick).mul(1.6).add(eye.mul(0.75)))
     .add(baseRim);
-  if (opts.stealthU) {
-    const pulse = sin(GU.uTime.mul(9).sub(positionGeometry.y.mul(8)))
-      .mul(0.2)
-      .add(0.8);
-    out = out.add(uRgb(LOOK.phantomRim).mul(fres.mul(1.15).add(0.08)).mul(pulse).mul(opts.stealthU));
-  }
-  return out;
+  // every hero carries the stealth term (a 0 uniform when it has none) so the program stays shared
+  const pulse = sin(GU.uTime.mul(9).sub(positionGeometry.y.mul(8)))
+    .mul(0.2)
+    .add(0.8);
+  return out.add(
+    uRgb(LOOK.phantomRim)
+      .mul(fres.mul(1.15).add(0.08))
+      .mul(pulse)
+      .mul(look.stealthU ?? uniform(0)),
+  );
 }

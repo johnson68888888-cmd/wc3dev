@@ -27,9 +27,10 @@ import { guardPose, guardSwing } from './guard-pose.ts';
 import { guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
 import { groundY } from './heights.ts';
 import { BCOL, GHCOL, LCOL } from './hero-look.ts';
-import { bladeWindU, heroGlowU, heroMat } from './hero-mat.ts';
+import { bladeWindU, heroGlowU, heroMats } from './hero-mat.ts';
 import { heroGeo, heroLo } from './hero-model.ts';
 import { hasPerk } from './hero-perks.ts';
+import { heroPose } from './hero-pose.ts';
 import { heroCastMode, heroCastStep, heroCastTime, heroGlow } from './hero-view.ts';
 import { inView } from './in-view.ts';
 import { lichGeo, lichLo } from './lich-model.ts';
@@ -50,23 +51,22 @@ import { Z } from './zombies.ts';
 
 const { ring: RING } = UNIT_VIEW;
 const solMat = soldierMat();
-const guardMat = heroMat(guardPose);
-const bladeMat = heroMat(bladePose, {
-  glowCol: BCOL.flame,
-  rim: [0.11, 0.065, 0.045],
-  stealthU: bladeWindU,
+const HM = heroMats({
+  hero: { pose: heroPose },
+  guard: { pose: guardPose },
+  blade: { pose: bladePose, glowCol: BCOL.flame, rim: [0.11, 0.065, 0.045], stealthU: bladeWindU },
+  lich: { pose: lichPose, glowCol: LCOL.frost, rim: [0.055, 0.135, 0.22] },
+  ghoul: { pose: ghoulPose, glowCol: GHCOL.frost, rim: [0.04, 0.06, 0.08] },
 });
-const lichMat = heroMat(lichPose, { glowCol: LCOL.frost, rim: [0.055, 0.135, 0.22] });
-const ghoulMat = heroMat(ghoulPose, { glowCol: GHCOL.frost, rim: [0.04, 0.06, 0.08] });
 const solCrowds: Record<UnitKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
-  hero: new Crowd(heroGeo, heroMat(), 1, { shadow: heroLo }),
-  iron: new Crowd(guardGeo, guardMat, 1, { shadow: guardLo }),
-  blademaster: new Crowd(bladeGeo, bladeMat, 1, { shadow: bladeLo }),
-  lichking: new Crowd(lichGeo, lichMat, 1, { shadow: lichLo }),
-  ghoul: new Crowd(ghoulGeo, ghoulMat, 16, { shadow: ghoulLo }),
-  guardsman: new Crowd(guardsmanGeo, guardMat, UNIT_VIEW.crowd, { shadow: guardsmanLo }),
+  hero: new Crowd(heroGeo, HM.hero, 1, { shadow: heroLo }),
+  iron: new Crowd(guardGeo, HM.guard, 1, { shadow: guardLo }),
+  blademaster: new Crowd(bladeGeo, HM.blade, 1, { shadow: bladeLo }),
+  lichking: new Crowd(lichGeo, HM.lich, 1, { shadow: lichLo }),
+  ghoul: new Crowd(ghoulGeo, HM.ghoul, 16, { shadow: ghoulLo }),
+  guardsman: new Crowd(guardsmanGeo, HM.guard, UNIT_VIEW.crowd, { shadow: guardsmanLo }),
   firebearer: new Crowd(firebearerGeo, solMat, UNIT_VIEW.crowd, { shadow: firebearerLo }),
 };
 const allSolCrowds = Object.values(solCrowds);
