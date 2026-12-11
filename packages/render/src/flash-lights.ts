@@ -15,19 +15,22 @@ export class FlashLights {
   readonly group = new THREE.Group();
   private readonly lights: THREE.PointLight[];
   private readonly decay: number;
+  private readonly color: number;
   private next = 0;
 
   constructor(pool: FlashPool) {
     this.decay = pool.decay;
+    this.color = pool.color;
     this.lights = Array.from({ length: pool.n }, () => new THREE.PointLight(pool.color, 0, pool.range, 2));
     this.group.add(...this.lights);
   }
 
-  /** The oldest light jumps to (x, y, z) at intensity `power`. */
-  fire(x: number, y: number, z: number, power: number): void {
+  /** The oldest light jumps to (x, y, z) at intensity `power`, in the pool's colour unless `color` is given. */
+  fire(x: number, y: number, z: number, power: number, color = this.color): void {
     const L = this.lights[this.next];
     this.next = (this.next + 1) % this.lights.length;
     L.position.set(x, y, z);
+    L.color.setHex(color);
     L.intensity = power;
   }
 

@@ -1,12 +1,15 @@
 // glowFamily: many additive instanced effects drawn by one shader program, each effect a uniform-picked branch.
-import { Fn, If, uniform, vec3, vec4 } from 'three/tsl';
+import { Fn, If, uniform, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { FxIn } from './fx-instances.ts';
 
 type V3 = THREE.Node<'vec3'>;
 /** An effect's colour (added to the screen) from its instance's progress and seed. */
 export type GlowFn = (i: FxIn) => V3;
+/** An effect's light (rgb, added) and shade (alpha: how much of what is behind it goes dark). */
+export type SpellFn = (i: FxIn) => THREE.Node<'vec4'>;
 type GlowMat = (i: FxIn) => THREE.MeshBasicNodeMaterial;
+type Blend = (m: THREE.MeshBasicNodeMaterial) => void;
 
 /** Depth bias of the family, so effects lying on the ground draw over it. */
 const GROUND_BIAS = -3;
@@ -19,13 +22,33 @@ const GROUND_BIAS = -3;
  * another branch computed.
  */
 export function glowFamily<K extends string>(glows: Readonly<Record<K, GlowFn>>): Record<K, GlowMat> {
+  const lit =
+    (k: K): SpellFn =>
+    (i) =>
+      vec4(glows[k](i), 1);
+  const spells = Object.fromEntries((Object.keys(glows) as K[]).map((k) => [k, lit(k)]));
+  return family(spells as Record<K, SpellFn>, (m) => {
+    m.blending = THREE.AdditiveBlending;
+  });
+}
+
+/** As glowFamily (one program of its own), for effects that also darken what they cover: premultiplied blending. */
+export function spellFamily<K extends string>(spells: Readonly<Record<K, SpellFn>>): Record<K, GlowMat> {
+  return family(spells, (m) => {
+    m.blending = THREE.CustomBlending;
+    m.blendSrc = THREE.OneFactor;
+    m.blendDst = THREE.OneMinusSrcAlphaFactor;
+  });
+}
+
+function family<K extends string>(glows: Readonly<Record<K, SpellFn>>, blend: Blend): Record<K, GlowMat> {
   const keys = Object.keys(glows) as K[];
   const make =
     (k: K): GlowMat =>
     (i) => {
       const kind = uniform(keys.indexOf(k));
       const colour = Fn(() => {
-        const out = vec3(0).toVar();
+        const out = vec4(0).toVar();
         let chain = If(kind.equal(0), () => {
           out.assign(glows[keys[0] as K](i));
         });
@@ -38,12 +61,12 @@ export function glowFamily<K extends string>(glows: Readonly<Record<K, GlowFn>>)
       })();
       const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
       m.side = THREE.DoubleSide;
-      m.blending = THREE.AdditiveBlending;
-      // additive: face order does not matter, so double-sided ones draw in one pass (one pipeline, one draw call)
+      blend(m);
+      // face order does not matter, so double-sided ones draw in one pass (one pipeline, one draw call)
       m.forceSinglePass = true;
       m.polygonOffset = true;
       m.polygonOffsetFactor = GROUND_BIAS;
-      m.colorNode = vec4(colour, 1);
+      m.colorNode = colour;
       return m;
     };
   return Object.fromEntries(keys.map((k) => [k, make(k)])) as Record<K, GlowMat>;

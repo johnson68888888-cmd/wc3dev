@@ -1,5 +1,5 @@
 // 3D Glacial Ice & Necromantic VFX pools: erupting ice spires, tumbling crystal shards, rising frost wisps,
-// the runeblade cryo cleave arcs, necromantic summon pillars, and live 3D Ice Crystal Prisons encasing frozen zombies.
+// the runeblade cryo cleave arcs, and live 3D Ice Crystal Prisons encasing frozen zombies.
 // All meshes join `scene` at module load so warmUp() compiles every shader once (0 late compiles).
 import { FxInstances, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
@@ -36,14 +36,6 @@ shardGeo.scale(0.68, 1.5, 0.68);
 const iceShards = new FxInstances(shardGeo, GLOW.shard, 220, shardShape);
 iceShards.mesh.renderOrder = 3;
 scene.add(iceShards.mesh);
-
-const summonPillars = new FxInstances(
-  new THREE.CylinderGeometry(0.42, 0.72, 2.8, 16, 1, true).translate(0, 1.4, 0),
-  GLOW.summon,
-  16,
-);
-summonPillars.mesh.renderOrder = 3;
-scene.add(summonPillars.mesh);
 
 const frostSlashes = new FxInstances(
   new THREE.RingGeometry(0.65, 1.45, 20, 1, -Math.PI * 0.65, Math.PI * 1.3).rotateX(-Math.PI / 2),
@@ -175,11 +167,6 @@ export function fxIceBurst(x: number, z: number, scale = 0.88, slash = false): v
   }
 }
 
-/** Vertical swirling necromantic light pillar when raising a Scourge Ghoul. */
-export function fxSummonPillar(x: number, z: number): void {
-  summonPillars.fire({ x, y: groundY(x, z) + 0.04, z, dx: 0, dy: 0, dz: 1, sx: 1, sy: 1, sz: 1, life: 0.85 });
-}
-
 function emitShatters(curCount: number): void {
   for (let p = 0; p < prevCount; p++) {
     const id = prevId[p];
@@ -250,7 +237,6 @@ function syncFrozenCages(): void {
 export function lichIceReset(): void {
   iceSpires.clear();
   iceShards.clear();
-  summonPillars.clear();
   frostSlashes.clear();
   prevCount = 0;
   showInstances(frozenCages, 0);
@@ -260,7 +246,6 @@ export function lichIceReset(): void {
 export function lichIceStep(dt: number): void {
   iceSpires.step(dt);
   iceShards.step(dt);
-  summonPillars.step(dt);
   frostSlashes.step(dt);
   syncFrozenCages();
 }

@@ -23,7 +23,7 @@ import { auraRate, skillStep } from './hero-skills.ts';
 import type { ZombieId } from './ids.ts';
 import { cleave } from './iron-skills.ts';
 import { auraShot } from './legend.ts';
-import { frostmourneProc } from './lich-skills.ts';
+import { frostmourneProc, ghoulRising } from './lich-skills.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { setPieces } from './sets.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zInReach, zNearestClear, zShotClear } from './shot-los.ts';
@@ -46,7 +46,7 @@ export function uUpdate(dt: number): void {
   for (let k = 0; k < SOL.length; k++) {
     const s = SOL[k] as Soldier;
     if (s.dying) dyingStep(s, dt);
-    else if (s.alive) soldierStep(s, dt);
+    else if (s.alive && !ghoulRising(s)) soldierStep(s, dt);
   }
   campHealStep(dt);
   heroStep();

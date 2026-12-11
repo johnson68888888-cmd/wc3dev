@@ -56,6 +56,7 @@ import { place, placeUpdate, startPlace, territoryFade } from './place.ts';
 import { PREFS } from './prefs.ts';
 import { presentEvents } from './present.ts';
 import { lootAnnounce } from './present-gear.ts';
+import { lichChargeFx } from './present-wc3.ts';
 import { damagedBuildings } from './repair.ts';
 import { loadGame, saveGame } from './save.ts';
 import { offerContinue } from './save-store.ts';
@@ -203,6 +204,7 @@ function exposeDebug(): void {
     heroSpawned,
     heroUnit,
     guardFx,
+    lichChargeFx,
     placeBuilding,
     groundAt,
     boss,

@@ -4,7 +4,7 @@ import { type FxIn, glowFamily, uRgb } from '@wc3dev/render';
 import { abs, atan, clamp, exp, float, fract, mix, positionGeometry, pow, step } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 import { UNIT_VIEW } from './data/view-units.ts';
-import { frostNovaGlow, shardGlow, slashGlow, summonGlow } from './lich-ice-mats.ts';
+import { frostNovaGlow, shardGlow, slashGlow } from './lich-ice-mats.ts';
 import { burnGlow, meteorGlow, pierceGlow, pillarGlow, sunGlow } from './skill-mats.ts';
 
 const MARK = UNIT_VIEW.marker;
@@ -37,7 +37,6 @@ export const GLOW = glowFamily({
   sun: sunGlow,
   nova: frostNovaGlow,
   shard: shardGlow,
-  summon: summonGlow,
   slash: slashGlow,
   marker: markerGlow,
 });

@@ -22,8 +22,8 @@ export function fxShock(x: number, z: number, size: number, hot = true): void {
 
 const flashes = new FlashLights(FLASH);
 scene.add(flashes.group);
-export function fxFlash(x: number, y: number, z: number, power: number): void {
-  flashes.fire(x, y, z, power);
+export function fxFlash(x: number, y: number, z: number, power: number, color?: number): void {
+  flashes.fire(x, y, z, power, color);
 }
 
 /** Rocks and splinters thrown up from (x, z). */

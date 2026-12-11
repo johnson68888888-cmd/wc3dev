@@ -21,12 +21,27 @@ export const POOLS = {
   sparks: { ...SPARKS, n: 1200 },
   embers: { ...EMBERS, n: 700, motion: { ...EMBERS.motion, wind: 0.3 } },
   breath: BREATH_POOL,
+  /** cold mist and soul lights of the frost knight (lich-aura.ts, summon-fx.ts) */
+  mist: {
+    n: 320,
+    color: [0.36, 0.47, 0.58],
+    blending: normal,
+    motion: { drag: 1.2, grow: 1.8, floor: 0.08, fadeIn: 0.35, peak: 0.2, swirl: 0.5, wind: 0.25 },
+  },
+  souls: {
+    n: 900,
+    color: [0.22, 0.85, 1.55],
+    blending: THREE.AdditiveBlending,
+    motion: { drag: 1.4, grow: -0.75, fadeIn: 0.08, peak: 0.3, swirl: 0.8 },
+  },
 } as const satisfies Record<string, PoolDef>;
 /** Burst shapes at speed scale 1 (fxDust / fxBlood / fxSparks scale speed, dust also size and life). */
 export const BURSTS = {
   dust: { speed: [0.4, 1.4], up: [0.2, 0.7], life: [0.6, 1.4], size: [0.6, 1.4], spread: 0.5, rise: 0.3 },
   blood: { speed: [0.3, 1.3], up: [0.5, 1.5], life: [0.6, 1.2], size: [0.12, 0.27] },
   sparks: { speed: [0.3, 1.3], up: [0.33, 1.33], life: [0.4, 1.1], size: [0.05, 0.12] },
+  motes: { speed: [0.02, 0.15], up: [0.2, 0.6], life: [0.8, 1.6], size: [0.05, 0.11], spread: 0.6, rise: 0.8 },
+  souls: { speed: [0.3, 1.5], up: [0.7, 2.6], life: [0.7, 1.5], size: [0.1, 0.24], spread: 0.6, rise: 0.4 },
 } as const satisfies Record<string, BurstShape>;
 /** The roaring boss breathes a puff on `odds` of its breath frames, level along its heading. */
 export const BREATH = {

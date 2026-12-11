@@ -1,5 +1,5 @@
 // Geometries and TSL for the frost knight's ice: spire and prison materials, and the glows (glowFamily members) of
-// shards, summon pillars, cryo slashes and the frost nova.
+// shards, cryo slashes and the frost nova.
 import { type FxIn, fbm, sstep, uRgb } from '@wc3dev/render';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
@@ -105,22 +105,6 @@ export function shardGlow({ t, seed }: FxIn): V3 {
     .add(0.85);
   const col = mix(uRgb([0.32, 0.92, 1.75]), uRgb([0.92, 1.65, 2.2]), smoothstep(0.55, 1, glint));
   return col.mul(fade).mul(glint).mul(0.5);
-}
-
-/** Swirling vertical necromantic soul-pillar for Raise Ghouls (W). */
-export function summonGlow({ t, seed }: FxIn): V3 {
-  const p = positionGeometry;
-  const h = clamp(p.y.div(2.8), 0, 1);
-  const ang = atan(p.z, p.x);
-  const swirl = sin(ang.mul(6).add(h.mul(9)).sub(GU.uTime.mul(7)).add(seed.mul(12)))
-    .mul(0.5)
-    .add(0.5);
-  const env = smoothstep(0, 0.14, h)
-    .mul(sstep(1, 0.15, h))
-    .mul(smoothstep(0, 0.12, t))
-    .mul(sstep(1, 0.35, t));
-  const col = mix(uRgb([0.1, 0.72, 0.88]), uRgb([0.55, 1.55, 1.95]), pow(swirl, 2));
-  return col.mul(swirl.mul(0.95).add(0.25)).mul(env).mul(1.3);
 }
 
 /** Razor icy crescent slash arc for the runeblade freeze procs (E). */

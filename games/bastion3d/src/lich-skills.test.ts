@@ -65,6 +65,20 @@ test('Raise Dead summons 0-pop capped Ghouls that dissolve cleanly without risin
   expect(g.dying).toBe(false);
 });
 
+test('raised Ghouls climb out together: none acts until all have risen', () => {
+  const hero = lich();
+  command({ t: 'learn', skill: 'raiseghoul' });
+  command({ t: 'cast', skill: 'raiseghoul', x: 0, z: 0 });
+  dummy(hero.x + 6, hero.z, ZTYPE.fat);
+  const ghouls = SOL.filter((s) => s.alive && s.def.key === 'ghoul');
+  const at = ghouls.map((g) => [g.x, g.z]);
+  const { rise } = SKILL.raiseghoul;
+  runSim(rise - 0.1);
+  expect(ghouls.map((g) => [g.x, g.z])).toEqual(at);
+  runSim(0.6);
+  for (let i = 0; i < ghouls.length; i++) expect([ghouls[i].x, ghouls[i].z]).not.toEqual(at[i]);
+});
+
 test('the runeblade passive triggers bonus magic freeze damage and chills neighbours', () => {
   const hero = lich();
   toLevel(5);
@@ -90,7 +104,7 @@ test('Summon Frost Wyrm ultimate swoops, breathes freezing AoE and round-trips t
   expect(command({ t: 'cast', skill: 'frostwyrm', x: 0, z: 0 })).toBe('');
   expect(G.hero.wyrm.left).toBeCloseTo(SKILL.frostwyrm.dur[0]);
   expect(G.hero.st.frostwyrm).toBeCloseTo(SKILL.frostwyrm.dur[0]);
-  runSim(1.2);
+  runSim(SKILL.frostwyrm.arrive + 0.3);
   const row = zRowOf(z, 0);
   expect(Z.hp[row]).toBeLessThan(Z.mhp[row]);
   expect(Z.slow[row]).toBeGreaterThan(0);

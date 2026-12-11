@@ -84,6 +84,9 @@ export function activeGhouls(): number {
   return n;
 }
 
+/** A ghoul still climbing out of the ground: it cannot act yet. */
+export const ghoulRising = (s: Soldier): boolean => s.ttlMax > 0 && s.ttlMax - s.ttl < SKILL.raiseghoul.rise;
+
 function trimGhouls(makeRoom: number): void {
   const max = SKILL.raiseghoul.max;
   while (activeGhouls() + makeRoom > max) {
@@ -107,8 +110,8 @@ function castGhouls(s: Soldier, lv: number): void {
   const def = ghoulDef(lv);
   for (let k = 0; k < count; k++) {
     const a = s.yaw + (k / count) * TAU;
-    const gx = s.x + Math.sin(a) * 1.7;
-    const gz = s.z + Math.cos(a) * 1.7;
+    const gx = s.x + Math.sin(a) * R.ring;
+    const gz = s.z + Math.cos(a) * R.ring;
     const ok = !blockedAt(gx, gz);
     const g = uSpawn('ghoul', ok ? gx : s.x, ok ? gz : s.z);
     g.def = def;
@@ -134,7 +137,7 @@ function castWyrm(s: Soldier, lv: number): void {
   w.x = w.px = s.x;
   w.z = w.pz = s.z;
   w.yaw = w.pyaw = s.yaw;
-  w.cd = 0.45;
+  w.cd = W.arrive;
   w.breathT = 9;
   w.tx = s.x;
   w.tz = s.z;
@@ -255,8 +258,8 @@ function wyrmStep(dt: number): void {
   w.left = Math.max(0, w.left - dt);
   w.cd = Math.max(0, w.cd - dt);
   w.breathT += dt;
-  if (w.left <= 0) return;
   const W = SKILL.frostwyrm;
+  if (w.left <= 0 || w.full - w.left < W.arrive) return;
   const ax = G.hero.x;
   const az = G.hero.z;
   const zi = zNearest(ax, az, W.leash);

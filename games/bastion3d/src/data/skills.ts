@@ -195,6 +195,9 @@ export const SKILL = {
     cd: [18, 16, 14],
     count: [2, 3, 4],
     max: 6,
+    /** they climb out of the ground together, `ring` m round the knight: no acting for `rise` s */
+    ring: 2.2,
+    rise: 1,
     dur: 24,
     scale: [1, 1.25, 1.5],
     auto: { r: 14, n: 3, hurt: 0.65 },
@@ -234,6 +237,8 @@ export const SKILL = {
     rate: 1.5,
     range: 12,
     leash: 24,
+    /** s in which the dragon comes down from the sky, before it hunts */
+    arrive: 1.2,
     stun: 1,
     slow: 4,
     auto: { r: 16, n: 8, hurt: 0.45 },

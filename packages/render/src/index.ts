@@ -12,7 +12,7 @@ export { Flames } from './flames.ts';
 export { FlashLights, type FlashPool } from './flash-lights.ts';
 export { type FrameOpts, runFrames } from './frames.ts';
 export { type FxIn, FxInstances, type FxShape, type FxShot } from './fx-instances.ts';
-export { type GlowFn, glowFamily } from './glow-family.ts';
+export { type GlowFn, glowFamily, type SpellFn, spellFamily } from './glow-family.ts';
 export { fitWindow, type RendererOpts, rendererOrStop } from './gpu.ts';
 export { aimMatrix, setInstance, showInstances, uploadFirst, uploadItem, yawMatrix } from './instance.ts';
 export { opaque, sstep, uRgb } from './math.ts';

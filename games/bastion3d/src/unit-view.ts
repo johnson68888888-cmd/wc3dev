@@ -12,6 +12,7 @@ import type { Building } from './buildings.ts';
 import { CAM } from './camera.ts';
 import { POSE_BLEND, SOL_FLINCH, SOL_STYLE } from './data/pose.ts';
 import { PERK_VAL } from './data/skills.ts';
+import { SUMMON_FX } from './data/summon-fx.ts';
 import type { UnitKey } from './data/units.ts';
 import { UNIT_VIEW } from './data/view-units.ts';
 import { ZT } from './data/zombies.ts';
@@ -50,6 +51,7 @@ import { wyrmRender } from './wyrm-view.ts';
 import { Z } from './zombies.ts';
 
 const { ring: RING } = UNIT_VIEW;
+const { rise: RISE } = SUMMON_FX;
 const solMat = soldierMat();
 const HM = heroMats({
   hero: { pose: heroPose, piv: HERO_RIG.piv },
@@ -226,6 +228,12 @@ function attackBlend(s: Soldier, st: number, recoil: number): number {
   return s.def.key === 'firebearer' ? fireThrowPhase(st, s.cd) : recoil;
 }
 
+/** How deep in the ground a ghoul `age` s after its raising still stands (view only). */
+function riseDepth(age: number): number {
+  const k = Math.min(1, Math.max(0, (age - RISE.from) / RISE.time));
+  return RISE.depth * (1 - k) ** 2 * (1 + 0.6 * k);
+}
+
 function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   const recoil = updateBlend(s, dt, lag);
   const x = lerp(s.px, s.x, a);
@@ -234,11 +242,12 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   const t = s.def.tint;
   const mt = Math.max(0, s.mt - lag);
   const y = groundY(x, z);
-  blobPush(x, y, z, UNIT_VIEW.blob);
+  const sunk = s.ttlMax > 0 ? riseDepth(s.ttlMax - s.ttl - lag) : 0;
+  if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob);
   const cr = solCrowds[s.def.key];
   const m = cr.next;
   m.x = x;
-  m.y = y;
+  m.y = y - sunk;
   m.z = z;
   m.yaw = lerpAngle(s.pyaw, s.yaw, a);
   m.s = s.def.sc;
@@ -256,7 +265,7 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   m.b3 = STYLE_BY_KEY[s.def.key] + Math.min(hit, 0.999) * SOL_FLINCH.encode;
   if (s.def.hero && s.alive) applyHeroFx(m);
   cr.add();
-  if (!s.alive) return;
+  if (!s.alive || sunk) return;
   footstep(s, x, z);
   if (PREFS.hpBars === 'always' || (PREFS.hpBars === 'hero' ? s.def.hero : s.hp < s.def.hp))
     hpPush(x, y + UNIT_VIEW.barY, z, UNIT_VIEW.barW, s.hp / s.def.hp);

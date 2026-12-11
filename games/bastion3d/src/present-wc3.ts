@@ -14,6 +14,13 @@ import { bossShown, msg } from './hud/state.ts';
 import { showBanner } from './hud/wave-banner.tsx';
 import { fxFrostBite, fxFrostNova, fxSummonPoof, fxWyrmArrive, fxWyrmImpact } from './lich-fx.ts';
 import { Snd } from './sound.ts';
+import { fxGateCharge, fxSummonBurst, fxSummonCharge } from './summon-fx.ts';
+
+/** A frost knight cast begins: its circle opens while the hero winds up. */
+export function lichChargeFx(key: string, x: number, z: number): void {
+  if (key === 'raiseghoul') fxSummonCharge(x, z);
+  else if (key === 'frostwyrm') fxGateCharge(x, z);
+}
 
 /** Presentation of frost knight casts (Frost Nova, Raise Ghouls, Summon Frost Wyrm). */
 export function lichCastFx(key: string, x: number, z: number, lv: number, art: boolean): void {
@@ -22,6 +29,7 @@ export function lichCastFx(key: string, x: number, z: number, lv: number, art: b
     fxFrostNova(x, z, r);
     play(EVENT_FX.frostnovaCast, x, 0, z);
   } else if (key === 'raiseghoul') {
+    fxSummonBurst(x, z);
     play(EVENT_FX.raiseghoulCast, x, 0, z);
   } else if (key === 'frostwyrm') {
     hitstopTrigger(0.055);

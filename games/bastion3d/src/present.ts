@@ -58,7 +58,7 @@ import {
 } from './present-logic.ts';
 import { PLAY_ON } from './present-play.ts';
 import { RANK_ON } from './present-rank.ts';
-import { lichCastFx, WC3_ON } from './present-wc3.ts';
+import { lichCastFx, lichChargeFx, WC3_ON } from './present-wc3.ts';
 import { runScore } from './run-stats.ts';
 import { setPieces } from './sets.ts';
 import { fxDash, fxDawn, fxFlare, fxPierce, skillFxReset } from './skill-fx.ts';
@@ -147,6 +147,7 @@ ON[E.heroCast] = (x, _y, z, lv, k) => {
   const r = G.hero.zones.at(-1)?.r ?? SKILL.flare.r[0];
   const split = legendOn('split');
   const art = artOn();
+  lichChargeFx(key, x, z);
   heroCastStart(key, () => {
     if (key === 'pierce') {
       play(EVENT_FX.pierceCast, hx, 0, hz);
