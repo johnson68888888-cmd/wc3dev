@@ -2,28 +2,14 @@
 // feet, crystalline Frost Nova fracture burst, the runeblade cleave & shatter, Raise Dead summoning portals and Frost
 // Wyrm arrival / breath impacts — paired with 3D ice spires, shards & frozen zombie ice prisons (lich-ice-fx.ts).
 // Meshes join `scene` at module load so warmUp() compiles every shader once (0 late compiles).
-import { type FxIn, FxInstances, fbm, sstep, uRgb } from '@wc3dev/render';
-import {
-  abs,
-  atan,
-  clamp,
-  cos,
-  exp,
-  float,
-  mix,
-  positionGeometry,
-  pow,
-  sin,
-  smoothstep,
-  uniform,
-  vec3,
-  vec4,
-} from 'three/tsl';
+import { FxInstances, fbm, sstep, uRgb } from '@wc3dev/render';
+import { abs, atan, cos, exp, mix, positionGeometry, pow, sin, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { camShake } from './camera.ts';
 import { SKILL } from './data/skills.ts';
 import { fxFlash, fxShock, onFxStep } from './fx.ts';
 import { G } from './game-state.ts';
+import { GLOW } from './glows.ts';
 import { groundY } from './heights.ts';
 import { heroUnit, talentSum } from './hero.ts';
 import { inView } from './in-view.ts';
@@ -78,87 +64,28 @@ function deathAuraMat(k: F): THREE.MeshBasicNodeMaterial {
   const crisp = innerRing.mul(0.95).add(hex.mul(0.42)).add(nodes.mul(0.85)).add(outerRing.mul(0.65));
   const col = mix(uRgb([0.08, 0.44, 0.85]), uRgb([0.42, 1.05, 1.45]), crisp.saturate());
   const intensity = crisp.add(coldFill).mul(pulse).mul(k);
-  const m = new THREE.MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    side: THREE.FrontSide,
-    blending: THREE.AdditiveBlending,
-  });
-  m.forceSinglePass = true;
+  // one pass: the dark underlay (alpha) dims the ground, then the runes add on top (dst × (1 − a) + glow)
+  const under = sstep(0.28, 0.14, r)
+    .mul(0.36)
+    .add(band(r, 0.975, 0.022).mul(0.34));
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+  m.blending = THREE.CustomBlending;
+  m.blendSrc = THREE.OneFactor;
+  m.blendDst = THREE.OneMinusSrcAlphaFactor;
   m.polygonOffset = true;
   m.polygonOffsetFactor = -2;
-  m.colorNode = vec4(col.mul(intensity), 1);
-  return m;
-}
-
-/** Frost Nova / Frost Wyrm crystalline frost-star fracture disc (additive TSL). */
-function frostNovaMat({ t, seed }: FxIn): THREE.MeshBasicNodeMaterial {
-  const p = positionGeometry.xz;
-  const r = p.length();
-  const front = float(1).sub(pow(clamp(t.div(0.26), 0, 1).oneMinus(), 3));
-  const inside = sstep(0.02, -0.04, r.sub(front));
-  const fade = pow(t.oneMinus(), 1.3);
-  const ang = atan(p.y, p.x);
-  const warp = fbm(vec3(p.mul(4.5), seed.mul(10))).mul(0.16);
-  const star = pow(abs(cos(ang.mul(4).add(warp))), 10).mul(r.oneMinus().mul(0.85).add(0.15));
-  const subStar = pow(abs(cos(ang.mul(8).add(0.39).sub(warp))), 16)
-    .mul(smoothstep(0.1, 0.5, r))
-    .mul(sstep(0.95, 0.55, r));
-  const ring = exp(abs(r.sub(front)).mul(-24)).mul(1.9);
-  const runes = band(r, 0.64, 0.008).mul(smoothstep(0.3, 0.65, sin(ang.mul(36).add(t.mul(4)))));
-  const core = exp(r.mul(-6.5)).mul(1.25);
-  const col = mix(uRgb([0.14, 0.66, 1.38]), uRgb([0.75, 1.45, 1.95]), ring.add(core).add(star).saturate());
-  const glow = inside
-    .mul(star.mul(1.1).add(subStar.mul(0.8)).add(runes.mul(1.1)).add(0.1))
-    .add(ring)
-    .add(core)
-    .mul(fade);
-  const m = new THREE.MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    side: THREE.FrontSide,
-    blending: THREE.AdditiveBlending,
-  });
-  m.forceSinglePass = true;
-  m.polygonOffset = true;
-  m.polygonOffsetFactor = -3;
-  m.colorNode = vec4(col.mul(glow), 1);
-  return m;
-}
-
-/** Dark-obsidian contrast underlay under Death Aura so glowing cyan Icecrown runes pop vividly even on bright snow. */
-function deathAuraUnderlayMat(k: F): THREE.MeshBasicNodeMaterial {
-  const r = positionGeometry.xz.length();
-  const inner = sstep(0.28, 0.14, r).mul(0.36);
-  const outer = band(r, 0.975, 0.022).mul(0.34);
-  const m = new THREE.MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    side: THREE.FrontSide,
-  });
-  m.polygonOffset = true;
-  m.polygonOffsetFactor = -1;
-  m.colorNode = vec4(uRgb([0.02, 0.07, 0.15]), inner.add(outer).mul(k));
+  m.colorNode = vec4(col.mul(intensity), under.mul(k));
   return m;
 }
 
 const auraK = uniform(0);
-const deathAuraBase = new THREE.Mesh(discGeo(), deathAuraUnderlayMat(auraK));
-deathAuraBase.visible = false;
-deathAuraBase.frustumCulled = false;
-deathAuraBase.renderOrder = 1;
-scene.add(deathAuraBase);
-
 const deathAura = new THREE.Mesh(discGeo(), deathAuraMat(auraK));
 deathAura.visible = false;
 deathAura.frustumCulled = false;
 deathAura.renderOrder = 2;
 scene.add(deathAura);
 
-const frostNovas = new FxInstances(discGeo(), frostNovaMat, 14);
+const frostNovas = new FxInstances(discGeo(), GLOW.nova, 14);
 frostNovas.mesh.renderOrder = 2;
 scene.add(frostNovas.mesh);
 
@@ -220,7 +147,6 @@ export function lichFxReset(): void {
   frostNovas.clear();
   lichIceReset();
   auraK.value = 0;
-  deathAuraBase.visible = false;
   deathAura.visible = false;
 }
 
@@ -233,7 +159,7 @@ onFxStep((dt) => {
   const isLich = !!s && G.hero.kind === 'lichking';
   const on = isLich && G.hero.skills.deathaura > 0;
   auraK.value = Math.min(1, Math.max(0, auraK.value + (on ? dt : -dt) / 0.35));
-  deathAuraBase.visible = deathAura.visible = auraK.value > 0;
+  deathAura.visible = auraK.value > 0;
   if (isLich && s) {
     // Subtle ambient the runeblade cold-motes even before Death Aura is learnt
     bladeMote += dt * 2.6;
@@ -244,8 +170,6 @@ onFxStep((dt) => {
   if (!deathAura.visible || !s) return;
   const r = SKILL.deathaura.r + talentSum('auraR');
   const y = groundY(s.x, s.z);
-  deathAuraBase.position.set(s.x, y + 0.08, s.z);
-  deathAuraBase.scale.setScalar(r);
   deathAura.position.set(s.x, y + 0.1, s.z);
   deathAura.scale.setScalar(r);
   auraWisp += dt * 5.5;

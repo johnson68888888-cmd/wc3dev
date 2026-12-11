@@ -1,9 +1,27 @@
-// Geometries and WebGPU TSL shaders for frost knight 3D ice crystals, shards, summon pillars, cryo slashes & prisons.
+// Geometries and TSL for the frost knight's ice: spire and prison materials, and the glows (glowFamily members) of
+// shards, summon pillars, cryo slashes and the frost nova.
 import { type FxIn, fbm, sstep, uRgb } from '@wc3dev/render';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { abs, atan, clamp, cos, mix, normalView, positionGeometry, pow, sin, smoothstep, vec3, vec4 } from 'three/tsl';
+import {
+  abs,
+  atan,
+  clamp,
+  cos,
+  exp,
+  float,
+  mix,
+  normalView,
+  positionGeometry,
+  pow,
+  sin,
+  smoothstep,
+  vec3,
+} from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { GU } from './uniforms.ts';
+
+type F = THREE.Node<'float'>;
+type V3 = THREE.Node<'vec3'>;
 
 function shiftedCone(
   r: number,
@@ -79,26 +97,18 @@ export function spireMat({ t, seed }: FxIn): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
-/** Tumbling glowing crystalline ice shard & rising cold wisp material. */
-export function shardMat({ t, seed }: FxIn): THREE.MeshBasicNodeMaterial {
+/** Tumbling glowing crystalline ice shard & rising cold wisp (glowFamily member; half: both faces add). */
+export function shardGlow({ t, seed }: FxIn): V3 {
   const fade = smoothstep(0, 0.08, t).mul(pow(t.oneMinus(), 1.25));
   const glint = sin(GU.uTime.mul(14).add(seed.mul(40)))
     .mul(0.3)
     .add(0.85);
   const col = mix(uRgb([0.32, 0.92, 1.75]), uRgb([0.92, 1.65, 2.2]), smoothstep(0.55, 1, glint));
-  const m = new THREE.MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    blending: THREE.AdditiveBlending,
-  });
-  m.forceSinglePass = true;
-  m.colorNode = vec4(col.mul(fade).mul(glint), 1);
-  return m;
+  return col.mul(fade).mul(glint).mul(0.5);
 }
 
 /** Swirling vertical necromantic soul-pillar for Raise Ghouls (W). */
-export function summonPillarMat({ t, seed }: FxIn): THREE.MeshBasicNodeMaterial {
+export function summonGlow({ t, seed }: FxIn): V3 {
   const p = positionGeometry;
   const h = clamp(p.y.div(2.8), 0, 1);
   const ang = atan(p.z, p.x);
@@ -110,20 +120,11 @@ export function summonPillarMat({ t, seed }: FxIn): THREE.MeshBasicNodeMaterial 
     .mul(smoothstep(0, 0.12, t))
     .mul(sstep(1, 0.35, t));
   const col = mix(uRgb([0.1, 0.72, 0.88]), uRgb([0.55, 1.55, 1.95]), pow(swirl, 2));
-  const m = new THREE.MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-  });
-  m.forceSinglePass = true;
-  m.colorNode = vec4(col.mul(swirl.mul(0.95).add(0.25)).mul(env).mul(1.3), 1);
-  return m;
+  return col.mul(swirl.mul(0.95).add(0.25)).mul(env).mul(1.3);
 }
 
 /** Razor icy crescent slash arc for the runeblade freeze procs (E). */
-export function slashMat({ t }: FxIn): THREE.MeshBasicNodeMaterial {
+export function slashGlow({ t }: FxIn): V3 {
   const p = positionGeometry.xz;
   const r = p.length();
   const ang = atan(p.y, p.x);
@@ -131,16 +132,35 @@ export function slashMat({ t }: FxIn): THREE.MeshBasicNodeMaterial {
   const sweep = smoothstep(-2.1, 0.2, ang.add(t.mul(2.4))).mul(sstep(2.2, 0.9, ang));
   const fade = smoothstep(0, 0.1, t).mul(pow(t.oneMinus(), 1.6));
   const col = mix(uRgb([0.22, 0.88, 1.85]), uRgb([0.9, 1.75, 2.3]), pow(edge, 2));
-  const m = new THREE.MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-  });
-  m.forceSinglePass = true;
-  m.colorNode = vec4(col.mul(edge.mul(1.9).add(0.15)).mul(sweep).mul(fade), 1);
-  return m;
+  return col.mul(edge.mul(1.9).add(0.15)).mul(sweep).mul(fade);
+}
+
+const band = (r: F, c: number, w: number): F => sstep(w * 2, w * 0.4, abs(r.sub(c)));
+
+/** Frost Nova / Frost Wyrm crystalline frost-star fracture disc. */
+export function frostNovaGlow({ t, seed }: FxIn): V3 {
+  const p = positionGeometry.xz;
+  const r = p.length();
+  const front = float(1).sub(pow(clamp(t.div(0.26), 0, 1).oneMinus(), 3));
+  const inside = sstep(0.02, -0.04, r.sub(front));
+  const fade = pow(t.oneMinus(), 1.3);
+  const ang = atan(p.y, p.x);
+  const warp = fbm(vec3(p.mul(4.5), seed.mul(10))).mul(0.16);
+  const star = pow(abs(cos(ang.mul(4).add(warp))), 10).mul(r.oneMinus().mul(0.85).add(0.15));
+  const subStar = pow(abs(cos(ang.mul(8).add(0.39).sub(warp))), 16)
+    .mul(smoothstep(0.1, 0.5, r))
+    .mul(sstep(0.95, 0.55, r));
+  const ring = exp(abs(r.sub(front)).mul(-24)).mul(1.9);
+  const runes = band(r, 0.64, 0.008).mul(smoothstep(0.3, 0.65, sin(ang.mul(36).add(t.mul(4)))));
+  const core = exp(r.mul(-6.5)).mul(1.25);
+  const col = mix(uRgb([0.14, 0.66, 1.38]), uRgb([0.75, 1.45, 1.95]), ring.add(core).add(star).saturate());
+  return col.mul(
+    inside
+      .mul(star.mul(1.1).add(subStar.mul(0.8)).add(runes.mul(1.1)).add(0.1))
+      .add(ring)
+      .add(core)
+      .mul(fade),
+  );
 }
 
 /** Shimmering translucent 3D ice-prison shader for live frozen zombies. */
