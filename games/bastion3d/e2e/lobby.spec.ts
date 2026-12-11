@@ -60,7 +60,8 @@ function menuLayout(): { labels: number[]; wrapped: string[]; spill: string[] } 
       .map((e) => e.textContent ?? ''),
     spill: [...document.querySelectorAll('#menu .sheet *')]
       .filter((e) => box(e).width > 0 && (box(e).left < sheet.left - 1 || box(e).right > sheet.right + 1))
-      .map((e) => e.id || e.className || e.tagName),
+      // SVG className is an object: name an element by id, class attribute or tag, with its parent's
+      .map((e) => `${e.parentElement?.getAttribute('class') ?? ''} > ${e.id || e.getAttribute('class') || e.tagName}`),
   };
 }
 
