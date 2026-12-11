@@ -20,12 +20,15 @@ test('K saves, L loads; the menu offers to continue; no storage: K says so', asy
   expect(await page.evaluate('__dbg.G.step')).toBeLessThan(savedStep + 60);
   await page.reload();
   await expect(page.locator('#b-load')).toBeVisible({ timeout: 120_000 });
-  // without storage (sandboxed iframes, private windows) saving says so instead of throwing
-  await page.evaluate(() => {
+  // without storage (sandboxed iframes, private windows) saving says so instead of throwing; blocked from the start
+  // of the page, as there: the save store keeps the database it opened for the menu's continue check
+  await page.addInitScript(() => {
     indexedDB.open = () => {
       throw new DOMException('blocked', 'SecurityError');
     };
   });
+  await page.reload();
+  await expect(page.locator('#b-start')).toBeVisible({ timeout: 120_000 });
   await page.click('#b-start');
   await matchStarted(page);
   await page.keyboard.press('KeyK');

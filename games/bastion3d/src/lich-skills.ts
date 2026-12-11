@@ -1,4 +1,5 @@
-// Lich King skills (data/skills.ts): Frost Nova, Raise Ghouls, Frostmourne passive freeze, Death Aura and Frost Wyrm.
+// frost knight skills (data/skills.ts): Frost Nova, Raise Ghouls, the runeblade passive freeze, Death Aura and Frost
+// Wyrm.
 import { hypot, lerpAngle, TAU } from '@wc3dev/core';
 import { setOrder } from '@wc3dev/rts/sim';
 import { healable } from './curses.ts';
@@ -39,7 +40,7 @@ export function ghoulDef(lv: number): UnitDef {
   });
 }
 
-/** Casts one of the Lich King's active skills at level lv (castApply has set the cooldown). */
+/** Casts one of the frost knight's active skills at level lv (castApply has set the cooldown). */
 export function lichCast(key: SkillKey, s: Soldier, x: number, z: number, lv: number): void {
   if (key === 'frostnova') castNova(x, z, lv);
   else if (key === 'raiseghoul') castGhouls(s, lv);
@@ -150,7 +151,9 @@ function frostBiteVisit(i: number, d2: number): void {
   if (i !== fb.zi && fb.dmg > 0) heroHit(i, fb.dmg, SKILL.frostmourne.atkType, true);
 }
 
-/** Frostmourne passive on Lich King melee hit: chance to deal bonus magic damage, freeze target & chill neighbours. */
+/**
+ * the runeblade passive on frost knight melee hit: chance to deal bonus magic damage, freeze target & chill neighbours.
+ */
 export function frostmourneProc(s: Soldier, zi: number): void {
   const lv = G.hero.skills.frostmourne;
   if (!lv || Z.state[zi] === ZSTATE.dying) return;
@@ -175,14 +178,14 @@ export function frostmourneProc(s: Soldier, zi: number): void {
   EV.emit(E.frostBite, Z.x[zi], 0, Z.z[zi], r);
 }
 
-/** 冰甲 talent: a zombie striking the Lich King is chilled and takes cold magic damage. */
+/** 冰甲 talent: a zombie striking the frost knight is chilled and takes cold magic damage. */
 export function frostArmorHit(s: Soldier, zi: number): void {
   if (!s.def.hero || !hasPerk('frostArmor') || Z.state[zi] === ZSTATE.dying) return;
   zStatusAdd(zi, 'slow', PERK_VAL.frostArmor.slow);
   heroHit(zi, PERK_VAL.frostArmor.dmg, SPELL_ATK, true);
 }
 
-/** Death Aura movement speed multiplier for soldier s (1 outside the living Lich King's aura). */
+/** Death Aura movement speed multiplier for soldier s (1 outside the living frost knight's aura). */
 export function deathAuraSpeed(s: Soldier): number {
   if (G.hero.slot < 0) return 1;
   const lv = G.hero.skills.deathaura;
@@ -191,7 +194,7 @@ export function deathAuraSpeed(s: Soldier): number {
   return hypot(s.x - G.hero.x, s.z - G.hero.z) <= r ? SKILL.deathaura.spd[lv - 1] : 1;
 }
 
-/** True when soldier s stands inside the living Lich King's Death Aura. */
+/** True when soldier s stands inside the living frost knight's Death Aura. */
 export const inDeathAura = (s: Soldier): boolean => deathAuraSpeed(s) > 1;
 
 /** Per step: summon expiry, Death Aura regen (+ 凋零 enemy chill/damage) and Frost Wyrm flight & freezing breath. */

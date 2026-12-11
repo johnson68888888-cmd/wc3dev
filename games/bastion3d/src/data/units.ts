@@ -23,7 +23,7 @@ export interface UnitDef {
   sc: number;
   /** the altar's hero: one at a time, levels, items (data/hero.ts) */
   hero?: boolean;
-  /** temporary summoned unit (e.g. Lich King's Ghoul): never trained at buildings, 0 pop, dissolves on death */
+  /** temporary summoned unit (e.g. frost knight's Ghoul): never trained at buildings, 0 pop, dissolves on death */
   summon?: boolean;
   /** WC3 attack and armor types (data/damage.ts MATRIX) */
   atkType: AtkType;
@@ -153,7 +153,7 @@ const TABLE = {
     evade: 0.12,
   },
   lichking: {
-    name: '巫妖王',
+    name: '霜誓骑士',
     atkType: 'normal',
     armorType: 'hero',
     gold: 140,

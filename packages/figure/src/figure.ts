@@ -2,6 +2,7 @@
 
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type * as THREE from 'three/webgpu';
+import { bakeAO } from './ao.ts';
 import * as armor from './armor.ts';
 import * as body from './body.ts';
 import * as plate from './body-armor.ts';
@@ -10,6 +11,7 @@ import * as gear from './gear.ts';
 import * as legs from './legs.ts';
 import * as limbs from './limbs.ts';
 import { type FigureOpts, Prims } from './prims.ts';
+import { blendJoints, buildFigure } from './skin.ts';
 
 /** Humanoid builder passed to figureGeo; facing +z, feet at y = 0, about 1.78 m tall. */
 export class Figure extends Prims {
@@ -97,11 +99,15 @@ export class Figure extends Prims {
 }
 
 /**
- * One merged indexed geometry with position, normal, color, aPart (rig part) and aSkin; a vertex shader poses it
- * per instance by part.
+ * One merged indexed geometry with position, normal, color, aPart (rig part) and aSkin (+ aPart2 when blended); a
+ * vertex shader poses it per instance by part. With `opt.rig` the rest pose takes that build's proportions.
  */
 export function figureGeo(build: (F: Figure) => void, opt: FigureOpts = {}): THREE.BufferGeometry {
   const F = new Figure(opt);
   build(F);
-  return mergeGeometries(F.parts);
+  const geo = mergeGeometries(F.parts);
+  if (opt.ao) bakeAO(geo, opt.ao === true ? {} : opt.ao);
+  if (!opt.blend && !opt.rig) return geo;
+  blendJoints(geo, typeof opt.blend === 'object' ? opt.blend : {});
+  return opt.rig ? buildFigure(geo, opt.rig) : geo;
 }

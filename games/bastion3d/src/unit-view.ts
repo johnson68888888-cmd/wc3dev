@@ -6,7 +6,7 @@ import { setInstance, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { ANIM, HERO_ANIM } from './anim-mode.ts';
 import { blobPush, hpPush } from './bars.ts';
-import { bladeGeo, bladeLo } from './blade-model.ts';
+import { BLADE_RIG, bladeGeo, bladeLo } from './blade-model.ts';
 import { bladePose, bladeSwing } from './blade-pose.ts';
 import type { Building } from './buildings.ts';
 import { CAM } from './camera.ts';
@@ -20,19 +20,20 @@ import { fireThrowPhase } from './firebearer-pose.ts';
 import { footstep, footstepsFrame } from './footstep-view.ts';
 import { G } from './game-state.ts';
 import { garrisonRender } from './garrison-view.ts';
-import { ghoulGeo, ghoulLo } from './ghoul-model.ts';
+import { GHOUL_RIG, ghoulGeo, ghoulLo } from './ghoul-model.ts';
 import { ghoulPose } from './ghoul-pose.ts';
-import { guardGeo, guardLo } from './guard-model.ts';
+import { GUARD_RIG, guardGeo, guardLo } from './guard-model.ts';
 import { guardPose, guardSwing } from './guard-pose.ts';
 import { guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
 import { groundY } from './heights.ts';
 import { BCOL, GHCOL, LCOL } from './hero-look.ts';
-import { bladeWindU, heroGlowU, heroMat } from './hero-mat.ts';
-import { heroGeo, heroLo } from './hero-model.ts';
+import { bladeWindU, heroGlowU, heroMats } from './hero-mat.ts';
+import { HERO_RIG, heroGeo, heroLo } from './hero-model.ts';
 import { hasPerk } from './hero-perks.ts';
+import { heroPose } from './hero-pose.ts';
 import { heroCastMode, heroCastStep, heroCastTime, heroGlow } from './hero-view.ts';
 import { inView } from './in-view.ts';
-import { lichGeo, lichLo } from './lich-model.ts';
+import { LICH_RIG, lichGeo, lichLo } from './lich-model.ts';
 import { lichPose, lichSwing } from './lich-pose.ts';
 import { nightLook } from './night-view.ts';
 import { markerStep, queueLines } from './order-marker.ts';
@@ -50,23 +51,22 @@ import { Z } from './zombies.ts';
 
 const { ring: RING } = UNIT_VIEW;
 const solMat = soldierMat();
-const guardMat = heroMat(guardPose);
-const bladeMat = heroMat(bladePose, {
-  glowCol: BCOL.flame,
-  rim: [0.11, 0.065, 0.045],
-  stealthU: bladeWindU,
+const HM = heroMats({
+  hero: { pose: heroPose, piv: HERO_RIG.piv },
+  guard: { pose: guardPose, piv: GUARD_RIG.piv },
+  blade: { pose: bladePose, piv: BLADE_RIG.piv, glowCol: BCOL.flame, rim: [0.11, 0.065, 0.045], stealthU: bladeWindU },
+  lich: { pose: lichPose, piv: LICH_RIG.piv, glowCol: LCOL.frost, rim: [0.055, 0.135, 0.22], runes: 1 },
+  ghoul: { pose: ghoulPose, piv: GHOUL_RIG.piv, glowCol: GHCOL.frost, rim: [0.04, 0.06, 0.08] },
 });
-const lichMat = heroMat(lichPose, { glowCol: LCOL.frost, rim: [0.055, 0.135, 0.22] });
-const ghoulMat = heroMat(ghoulPose, { glowCol: GHCOL.frost, rim: [0.04, 0.06, 0.08] });
 const solCrowds: Record<UnitKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
-  hero: new Crowd(heroGeo, heroMat(), 1, { shadow: heroLo }),
-  iron: new Crowd(guardGeo, guardMat, 1, { shadow: guardLo }),
-  blademaster: new Crowd(bladeGeo, bladeMat, 1, { shadow: bladeLo }),
-  lichking: new Crowd(lichGeo, lichMat, 1, { shadow: lichLo }),
-  ghoul: new Crowd(ghoulGeo, ghoulMat, 16, { shadow: ghoulLo }),
-  guardsman: new Crowd(guardsmanGeo, guardMat, UNIT_VIEW.crowd, { shadow: guardsmanLo }),
+  hero: new Crowd(heroGeo, HM.hero, 1, { shadow: heroLo }),
+  iron: new Crowd(guardGeo, HM.guard, 1, { shadow: guardLo }),
+  blademaster: new Crowd(bladeGeo, HM.blade, 1, { shadow: bladeLo }),
+  lichking: new Crowd(lichGeo, HM.lich, 1, { shadow: lichLo }),
+  ghoul: new Crowd(ghoulGeo, HM.ghoul, 16, { shadow: ghoulLo }),
+  guardsman: new Crowd(guardsmanGeo, HM.guard, UNIT_VIEW.crowd, { shadow: guardsmanLo }),
   firebearer: new Crowd(firebearerGeo, solMat, UNIT_VIEW.crowd, { shadow: firebearerLo }),
 };
 const allSolCrowds = Object.values(solCrowds);

@@ -1,20 +1,13 @@
 // 3D Glacial Ice & Necromantic VFX pools: erupting ice spires, tumbling crystal shards, rising frost wisps,
-// Frostmourne cryo cleave arcs, necromantic summon pillars, and live 3D Ice Crystal Prisons encasing frozen zombies.
+// the runeblade cryo cleave arcs, necromantic summon pillars, and live 3D Ice Crystal Prisons encasing frozen zombies.
 // All meshes join `scene` at module load so warmUp() compiles every shader once (0 late compiles).
 import { FxInstances, showInstances } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { ZT } from './data/zombies.ts';
+import { GLOW } from './glows.ts';
 import { groundY } from './heights.ts';
 import { inView } from './in-view.ts';
-import {
-  icePrisonGeo,
-  prisonMat,
-  shardMat,
-  slashMat,
-  spireClusterGeo,
-  spireMat,
-  summonPillarMat,
-} from './lich-ice-mats.ts';
+import { icePrisonGeo, prisonMat, spireClusterGeo, spireMat } from './lich-ice-mats.ts';
 import { R } from './particles.ts';
 import { scene } from './render.ts';
 import { zFogFrame, zHiddenByFogFast } from './vision.ts';
@@ -40,13 +33,13 @@ scene.add(iceSpires.mesh);
 
 const shardGeo = new THREE.OctahedronGeometry(0.11, 0);
 shardGeo.scale(0.68, 1.5, 0.68);
-const iceShards = new FxInstances(shardGeo, shardMat, 220, shardShape);
+const iceShards = new FxInstances(shardGeo, GLOW.shard, 220, shardShape);
 iceShards.mesh.renderOrder = 3;
 scene.add(iceShards.mesh);
 
 const summonPillars = new FxInstances(
   new THREE.CylinderGeometry(0.42, 0.72, 2.8, 16, 1, true).translate(0, 1.4, 0),
-  summonPillarMat,
+  GLOW.summon,
   16,
 );
 summonPillars.mesh.renderOrder = 3;
@@ -54,7 +47,7 @@ scene.add(summonPillars.mesh);
 
 const frostSlashes = new FxInstances(
   new THREE.RingGeometry(0.65, 1.45, 20, 1, -Math.PI * 0.65, Math.PI * 1.3).rotateX(-Math.PI / 2),
-  slashMat,
+  GLOW.slash,
   12,
 );
 frostSlashes.mesh.renderOrder = 3;
@@ -150,7 +143,7 @@ export function fxIceRing(x: number, z: number, r: number, count: number, scale 
   }
 }
 
-/** Localized 3D ice spike burst + Frostmourne cryo crescent slash at (x, z). */
+/** Localized 3D ice spike burst + the runeblade cryo crescent slash at (x, z). */
 export function fxIceBurst(x: number, z: number, scale = 0.88, slash = false): void {
   const y = groundY(x, z);
   const a = R() * Math.PI * 2;

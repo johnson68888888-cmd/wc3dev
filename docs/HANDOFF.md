@@ -81,6 +81,16 @@
 - 11 个部件编号：躯干 0、头 1、上臂 L/R 2/3、大腿 L/R 4/5、武器 6（挂在右前臂下）、前臂 + 手 L/R 7/8、
   小腿 + 靴 L/R 9/10、披风 11。枢轴 `FIG_PIV`，关节 `JOINT`。姿态全在 TSL 顶点着色器里算
   （`crowdPosition(FIG_PIV, poseFn)`），逐实例数据 `CrowdAnim`：ph、mode、mt、vr、b0..b3。
+- 英雄（守夜人、铸铁守卫及守卫兵、剑圣、霜誓骑士、食尸鬼）：关节平滑蒙皮（`figureGeo(…, { blend: true })` 加
+  `aPart2`，着色器 `{ blend: true }` 混两个部件的姿态），各自体型 `data/hero-builds.ts` → `figureRig`，
+  材质用 `heroMats` 共享一个程序（姿态按每个材质的 uniform 分支，枢轴也是 uniform）。姿态测试的锚点要先过
+  `XX_RIG.map(part, p)`，枢轴用 `XX_RIG.piv`。士兵仍是刚性（最多 400 个，不翻倍顶点计算）。
+- 板甲用 `armorKit`（`packages/figure/src/kit*.ts`）：带倒角和厚度的分层壳 `shellGeo`，肩甲、头盔、胸甲、
+  护腿、大剑等按参数复用；颜色和类别来自 `KitLook`。霜誓骑士（`lich-model.ts`，内部键仍是 `lichking`）就是用它拼的，
+  表面细节是 `ARMOR_DETAIL` 三平面贴图（钢 / 布 / 皮 + 符文遮罩，`assets/textures/armor-detail.webp`）。
+- 管线：加性实例特效统一走 `glowFamily`（`glows.ts`，一个程序，按 uniform 选分支），`surfMat` 的种类和参数
+  都是 uniform（首领全身一个程序）。新加特效先放进 `GLOW`，不要再单独建材质。
+- 看模型不用浏览器：`npm run shots` 用 `previewFigure` 在 CPU 上画 `shot-list.ts` 里每个模型的四面和各姿势。
 - 通道约定：士兵 b0 行走、b1 攻击、b2 后坐，b3 = 风格 id（弩 0、步枪 1、英雄 2）+ 受击 × 0.4（两个值打包在
   一个通道，比较脆弱，新增风格或通道前先改编码）；僵尸 b0 是受击闪白。实例顶点缓冲已用 6 个，上限 8。
 - 姿态测试走 CPU：`packages/figure/src/fk.ts` 的 `evalPosePoint` / `zeroPose` 复刻 GPU 的 FK，用来断言握持、

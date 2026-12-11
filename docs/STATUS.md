@@ -39,7 +39,7 @@ Work now is optimisation and new content.
 - Crowds: 11-part hierarchical GPU skeletal FK with one interleaved instance buffer (6 vertex buffers ≤ 8);
   zombies use three LODs (`CROWD_LOD`), soldiers cast shadows via LOD 2 proxies.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play. Pipelines after load
-  (software WebGL): bastion3d 69, boss viewer 32; per-material numbers are uniforms, so materials of one kind share a
+  (software WebGL): bastion3d 76, boss viewer 32; per-material numbers are uniforms, so materials of one kind share a
   program, and load time is shader compile, JS is under 0.5 s of it.
 
 ## Numbers

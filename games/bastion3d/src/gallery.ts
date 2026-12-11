@@ -1,4 +1,4 @@
-// Dev gallery & #units close-up showcase: __gallery(), __showcase(), __view(), __shot('name').
+// Dev gallery & #units close-up showcase: __gallery(), __showcase(), __hold(), __view(), __shot('name').
 import { devSnap } from '@wc3dev/devtools';
 import { ANIM } from './anim-mode.ts';
 import { placeBuilding } from './buildings.ts';
@@ -17,6 +17,7 @@ declare global {
     __view: (x: number, z: number, d?: number, yaw?: number, pitch?: number, y?: number) => void;
     __gallery: () => void;
     __showcase: (lock?: 'cycle' | 'idle' | 'walk' | 'aim', yaw?: number, dist?: number) => void;
+    __hold: (t: number | null, solo?: string) => void;
     __shot: (name: string) => Promise<string>;
     __heroCast: (key: string, t?: number, hold?: boolean) => void;
   }
@@ -30,6 +31,8 @@ const SHOW = {
   dist: 5.2,
   manualCam: false,
   units: [] as Soldier[],
+  /** attack phase held still (s since the last hit; null: running) */
+  hold: null as number | null,
 };
 
 /** Fixes the camera `d` m from (x, y, z) at the given yaw and pitch. */
@@ -81,6 +84,7 @@ export function startShowcase(lock: 'cycle' | 'idle' | 'walk' | 'aim' = 'cycle',
   SHOW.yaw = yaw ?? null;
   SHOW.dist = dist;
   SHOW.manualCam = false;
+  SHOW.hold = null;
   showcaseStep(0);
 }
 
@@ -102,7 +106,7 @@ function stepShowcaseUnit(s: Soldier, i: number, phase: 'idle' | 'walk' | 'aim',
     s.mode = ANIM.attack;
     const firePeriod =
       s.def.key === 'sniper' ? 1.8 : s.def.key === 'firebearer' ? 1.6 : s.def.key === 'blademaster' ? 0.82 : 1.1;
-    s.shotT = (SHOW.t + i * 0.35) % firePeriod;
+    s.shotT = SHOW.hold ?? (SHOW.t + i * 0.35) % firePeriod;
     s.cd = firePeriod - s.shotT;
     return;
   }
@@ -130,6 +134,13 @@ export function showcaseStep(dt: number): void {
 }
 
 window.__showcase = (lock = 'cycle', yaw, dist = 5.2): void => startShowcase(lock, yaw, dist);
+
+/** Holds the showcase's attack at phase t (s after the hit; high t = the next wind-up), and with `solo` shows only
+ *  that unit: step-by-step swing shots. */
+window.__hold = (t, solo): void => {
+  SHOW.hold = t;
+  for (const s of SHOW.units) s.alive = solo === undefined || s.def.key === solo;
+};
 
 /** Pauses the game, lays every building, soldier and zombie variant out near the camp and frames them. */
 window.__gallery = (): void => {

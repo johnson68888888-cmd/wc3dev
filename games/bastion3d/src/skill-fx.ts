@@ -8,30 +8,21 @@ import { SKILL } from './data/skills.ts';
 import { pushFlame } from './flames.ts';
 import { fxFlash, fxShock, onFxStep } from './fx.ts';
 import { G } from './game-state.ts';
+import { GLOW } from './glows.ts';
 import { groundY } from './heights.ts';
 import { inView } from './in-view.ts';
 import { artOn } from './legend.ts';
 import { FX, fxDust, fxSparks, R } from './particles.ts';
 import { scene } from './render.ts';
-import {
-  burnMat,
-  discGeo,
-  meteorMat,
-  pierceMat,
-  pillarGeo,
-  pillarMat,
-  pillarShape,
-  streakGeo,
-  sunMat,
-} from './skill-mats.ts';
+import { discGeo, pillarGeo, pillarShape, streakGeo } from './skill-mats.ts';
 
 const streak = streakGeo();
-const bolts = new FxInstances(streak, pierceMat, PIERCE_FX.pool);
-const meteors = new FxInstances(streak.clone().translate(0, 0, -1), meteorMat, FLARE_FX.pool);
+const bolts = new FxInstances(streak, GLOW.pierce, PIERCE_FX.pool);
+const meteors = new FxInstances(streak.clone().translate(0, 0, -1), GLOW.meteor, FLARE_FX.pool);
 const disc = discGeo();
-const burns = new FxInstances(disc, burnMat, FLARE_FX.ground.pool);
-const pillars = new FxInstances(pillarGeo(), pillarMat, 4, pillarShape);
-const suns = new FxInstances(disc, sunMat, 2);
+const burns = new FxInstances(disc, GLOW.burn, FLARE_FX.ground.pool);
+const pillars = new FxInstances(pillarGeo(), GLOW.pillar, 4, pillarShape);
+const suns = new FxInstances(disc, GLOW.sun, 2);
 const pools = [bolts, meteors, burns, pillars, suns];
 for (const p of pools) scene.add(p.mesh);
 burns.mesh.renderOrder = 1;

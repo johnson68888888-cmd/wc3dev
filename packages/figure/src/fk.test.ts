@@ -1,6 +1,6 @@
 // Vitest: hierarchical skeletal FK (elbows, knees, shoulders, hips, weapon recoil) matches exact joint pivots.
 import { describe, expect, it } from 'vitest';
-import { evalPosePoint, FIG_PIV, JOINT, PART, zeroPose } from './index.ts';
+import { armClash, evalPosePoint, FIG_PIV, JOINT, PART, zeroPose } from './index.ts';
 
 const dist = (a: readonly [number, number, number], b: readonly [number, number, number]): number =>
   Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -45,5 +45,11 @@ describe('skeletal forward kinematics', () => {
     const b = evalPosePoint(pRec, FIG_PIV, PART.weapon, g);
     // +y local recoil kicks backward along -z when forearm points forward (+z)
     expect(a[2] - b[2]).toBeCloseTo(0.1, 5);
+  });
+
+  it('armClash: hanging arms are clear, an arm swung across the chest sinks in', () => {
+    expect(armClash(zeroPose(), FIG_PIV, 1)).toBe(0);
+    expect(armClash(zeroPose({ armRz: 0.9, armR: -0.6 }), FIG_PIV, -1)).toBeGreaterThan(0.02);
+    expect(armClash(zeroPose({ armRz: -0.2, armR: -1.2 }), FIG_PIV, -1)).toBe(0);
   });
 });

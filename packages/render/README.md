@@ -8,20 +8,20 @@ runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }
 setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same);
   // aimMatrix(array, offset, x, y, z, dx, dy, dz, s?): +z toward (dx, dy, dz) like Object3D.lookAt (arrows)
 showInstances(mesh, n) // draw + upload first n, hidden at 0; uploadFirst(attr, n), uploadItem(attr, i); release(root)
-snoise(p: vec3), fbm(p: vec3): float // TSL noise, about [-1, 1]; voronoiEdge(p: vec2); surfNoise(P) (surfMat's)
-tileNoise(p, per), tileFbm(p, per, oct), tileHash(p), tileVoronoi(p, per) → (F1, F2 - F1, id); varyByCell(c, id, amt)
+snoise(p), fbm(p): float // ±1, voronoiEdge(p: vec2); surfNoise; tileNoise, tileFbm, tileHash, tileVoronoi, varyByCell
 bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer, [[pattern, nstr]], size): Baked
   // { alb, nrm } tiling maps (bakeLayers: array texture); bakeTarget, bakePass(r, rt, node | bakeMaterial(node)): raw
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, imp): vec4 → crackGlow(vec4): vec3
 sstep(a, b, x): float // a > b ok (WGSL); uRgb([r, g, b]): colour uniform; opaque(rgb): colorNode, constant alpha 1
-surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise surface; bumpNormal(height, scale): vec3
+surfMat(o, { uTime, uRage }): MeshPhysicalNodeMaterial; bumpNormal(h, scale): vec3; normalVariance(n): roughness AA
+imageTexture(), loadImage(tex, url): image detail map; triplanar(tex, restPos, restNormal, scale): vec4 (no UVs)
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, fogLook, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, height fog (fogLook uniforms), env, hemi, shadowed moon, key light, sky dome; numbers: STAGE table
 gradedPipeline(renderer, scene, camera, { time, bloom?, variants?: {ao, bloom}[] }): { set(f), render(), renderAll() }
 new ShockRings(n, HOT_RING | DUST_RING, segs?).mesh, new FlashLights({ n, color, range, decay }).group: fire, step(dt)
 new Debris(geo, mat, n, rng, grav?, ground?) // .mesh; burst(x, y, z, n, spd, s0, s1, life), step(dt): tumbling chunks
 new Flames(time, max, w, h) // .mesh; push(x, y, z, s, seed, eye) per flame, end(): 1 draw; SPARKS / EMBERS pool defs
-  // new FxInstances(geo, ({ t, seed }) => mat, n, shape?: FxShape).mesh; fire(FxShot), step(dt), clear()
+  // new FxInstances(geo, mat({ t, seed }), n, shape?).mesh; fire(FxShot), step, clear; glowFamily({ k: GlowFn }) mats
 weatherFall(time): { sprite, centre, show(FallLook | null, 0..1) } // rain / snow (one pipeline) around `centre`
 new ModelInstances(Map<key, ModelPart[]>, { capacity?, castShadow?, shadowLayer?, floats? }) // .group; add(key)
   // → slot, set(slot, m4), setFloat(slot, float, v), remove(slot), update(); cut*: below / above an instance float

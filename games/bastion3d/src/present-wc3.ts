@@ -15,7 +15,7 @@ import { showBanner } from './hud/wave-banner.tsx';
 import { fxFrostBite, fxFrostNova, fxSummonPoof, fxWyrmArrive, fxWyrmImpact } from './lich-fx.ts';
 import { Snd } from './sound.ts';
 
-/** Presentation of Lich King casts (Frost Nova, Raise Ghouls, Summon Frost Wyrm). */
+/** Presentation of frost knight casts (Frost Nova, Raise Ghouls, Summon Frost Wyrm). */
 export function lichCastFx(key: string, x: number, z: number, lv: number, art: boolean): void {
   if (key === 'frostnova') {
     const r = SKILL.frostnova.r[lv - 1] + (art ? FROSTCROWN.novaR : 0);

@@ -1,8 +1,9 @@
 // Iron guard (铸铁守卫) figure: heavy cast-iron plate over mail, closed great helm with an ember slit, a war hammer
 // (rig part 6, head hanging down the right arm) and a kite shield strapped to the left forearm (rig part 7).
-import { FIG_COL, type Figure, figureGeo, JOINT, PART, WEAPON_PART as W } from '@wc3dev/figure';
+import { FIG_COL, type Figure, figureGeo, figureRig, JOINT, PART, WEAPON_PART as W } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
+import { HERO_BUILDS } from './data/hero-builds.ts';
 import { GCOL, HCOL, HSKIN as K } from './hero-look.ts';
 
 /** Rest-space gear points the pose tests measure: hammer head drop below the grip (m), shield centre and its
@@ -139,5 +140,7 @@ const guardB = (F: Figure): void => {
   hammer(F);
   shield(F);
 };
-export const guardGeo = figureGeo(guardB);
-export const guardLo = figureGeo(guardB, { lod: 2 });
+/** iron proportions (data/hero-builds.ts): posing pivots `.piv`, rest map `.map` for gear anchors. */
+export const GUARD_RIG = figureRig(HERO_BUILDS.iron);
+export const guardGeo = figureGeo(guardB, { blend: true, ao: true, rig: GUARD_RIG });
+export const guardLo = figureGeo(guardB, { lod: 2, blend: true, rig: GUARD_RIG });

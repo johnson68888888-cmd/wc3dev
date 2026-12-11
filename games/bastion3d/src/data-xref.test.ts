@@ -35,7 +35,7 @@ const gaps: string[] = [];
 const gap = (what: string, ok: boolean): void => void (ok || gaps.push(what));
 const keysOf = (t: object): string[] => Object.keys(t);
 
-const talentMd = section('天赋') + section('铸铁守卫天赋') + section('烈刃剑圣天赋') + section('巫妖王天赋');
+const talentMd = section('天赋') + section('铸铁守卫天赋') + section('烈刃剑圣天赋') + section('霜誓骑士天赋');
 const talents = HERO_KINDS.flatMap((k) =>
   HEROES[k].talents.flatMap((tier) => tier.picks.map((t) => ({ t, aura: HEROES[k].aura }))),
 );
@@ -57,7 +57,7 @@ function checkNames(): void {
       : HEROES.blademaster.skills.includes(k as never)
         ? '烈刃剑圣技能'
         : HEROES.lichking.skills.includes(k as never)
-          ? '巫妖王技能'
+          ? '霜誓骑士技能'
           : '英雄技能';
     named('skill', k, SKILL[k].name, sec, `| ${SKILL[k].name} |`);
   }

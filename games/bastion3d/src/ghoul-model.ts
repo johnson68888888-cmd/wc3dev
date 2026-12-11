@@ -1,8 +1,9 @@
 // Allied Scourge Ghoul (食尸鬼) figure: gnarled hunched undead predator with gaunt skull brow, gaping fanged maw,
 // hollowed dark ribcage over a blazing cyan necromantic core, gnarled clavicles & shoulder bone-spurs, arched jagged
 // dorsal spine, frayed grave-cloth wraps and wicked curved bone scythe-claws.
-import { type Figure, figureGeo, JOINT, PART } from '@wc3dev/figure';
+import { type Figure, figureGeo, figureRig, JOINT, PART } from '@wc3dev/figure';
 import * as THREE from 'three/webgpu';
+import { HERO_BUILDS } from './data/hero-builds.ts';
 import { GHCOL, HSKIN as K } from './hero-look.ts';
 
 function ghoulHead(F: Figure): void {
@@ -134,7 +135,8 @@ function ghoulBody(F: Figure): void {
 
 function ghoulLimbs(F: Figure): void {
   for (const s of [1, -1]) {
-    F.arm(s, { col: GHCOL.flesh, skin: GHCOL.flesh, glove: GHCOL.dark, gloveSkin: K.leather, cuff: GHCOL.rags });
+    // bare flesh hands: a near-black glove read as a gap between the forearm and the claws
+    F.arm(s, { col: GHCOL.flesh, skin: GHCOL.flesh, cuff: GHCOL.rags });
     const armP = s > 0 ? PART.armL : PART.armR;
     const handP = s > 0 ? PART.forearmL : PART.forearmR;
     const [hx, hy, hz] = JOINT.hand(s);
@@ -167,5 +169,7 @@ const ghoulB = (F: Figure): void => {
   ghoulLimbs(F);
 };
 
-export const ghoulGeo = figureGeo(ghoulB);
-export const ghoulLo = figureGeo(ghoulB, { lod: 2 });
+/** ghoul proportions (data/hero-builds.ts): posing pivots `.piv`, rest map `.map` for gear anchors. */
+export const GHOUL_RIG = figureRig(HERO_BUILDS.ghoul);
+export const ghoulGeo = figureGeo(ghoulB, { blend: true, ao: true, rig: GHOUL_RIG });
+export const ghoulLo = figureGeo(ghoulB, { lod: 2, blend: true, rig: GHOUL_RIG });

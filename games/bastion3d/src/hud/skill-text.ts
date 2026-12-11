@@ -133,12 +133,12 @@ const PERK_TEXT: Record<TalentPerk, string> = {
   dashReset: `烈刃突袭击杀 ≥${P.dashReset} 只冷却减半（最低 2.5 秒）`,
   bladeWave: `英雄暴击斩出 ${P.bladeWave.r} 米剑气（${pct(P.bladeWave.pct)} 伤害）`,
   stormPull: `剑刃风暴持续将 ${P.stormPull.r} 米内僵尸拉向中心`,
-  frostArmor: `攻击巫妖王的僵尸被减速 ${P.frostArmor.slow} 秒并受 ${P.frostArmor.dmg} 寒冰伤害`,
+  frostArmor: `攻击霜誓骑士的僵尸被减速 ${P.frostArmor.slow} 秒并受 ${P.frostArmor.dmg} 寒冰伤害`,
   ghoulFrenzy: `食尸鬼生命 +${pct(P.ghoulFrenzy.hpMul - 1)}、攻速 +${pct(1 - P.ghoulFrenzy.rateMul)}`,
   novaShatter: `霜冻新星对减速或冰冻僵尸额外造成 ${pct(P.novaShatter)} 碎冰伤害`,
-  soulHarvest: `霜之哀伤冰冻时恢复 ${P.soulHarvest.heal} 生命并向 ${P.soulHarvest.r} 米内溅射 ${pct(P.soulHarvest.pct)} 寒冰伤害`,
+  soulHarvest: `霜誓符剑冰冻时恢复 ${P.soulHarvest.heal} 生命并向 ${P.soulHarvest.r} 米内溅射 ${pct(P.soulHarvest.pct)} 寒冰伤害`,
   deathDecay: `死亡光环同时每秒对范围内僵尸造成 ${P.deathDecay.dps} 魔法伤害并减速`,
-  runeBlade: `霜之哀伤触发冰冻几率 +${pct(P.runeBlade)}`,
+  runeBlade: `霜誓符剑触发冰冻几率 +${pct(P.runeBlade)}`,
   wyrmStorm: `冰霜巨龙吐息冰冻时间 +${P.wyrmStorm.stunAdd} 秒，且每次同时吐息 ${P.wyrmStorm.targets} 个目标`,
 };
 

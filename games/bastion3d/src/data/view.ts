@@ -31,6 +31,9 @@ export const CORPSE_SINK = { after: 2.4, crowd: 0.6, fat: 0.3 } as const;
 /** Boss model segment detail (`BruteRig` detail): seen from RTS distance, a quarter of the boss viewer's triangles. */
 export const BOSS_DETAIL = 0.5;
 
+/** Bloom strength, radius, threshold: softer than the render default so rune glyphs and eyes glow without haze. */
+export const BLOOM = [0.34, 0.42, 1.0] as const satisfies readonly [number, number, number];
+
 /** Adaptive detail levels (packages/render autoQuality), full detail first: shadow map edge, px; forest and crowd
  *  LOD distance factor; share of the grass tufts drawn; post effects on (half-res GTAO, bloom). The governor
  *  interleaves them with render-scale steps. */

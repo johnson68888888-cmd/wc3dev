@@ -187,7 +187,7 @@ export const SKILL = {
     slow: 4,
     auto: { r: 16, n: 3 },
   },
-  /** summons allied frost Ghouls around the Lich King (up to `max` alive at once) for `dur` s */
+  /** summons allied frost Ghouls around the frost knight (up to `max` alive at once) for `dur` s */
   raiseghoul: {
     name: '召唤食尸鬼',
     use: 'self',
@@ -201,7 +201,7 @@ export const SKILL = {
   },
   /** passive: melee attacks have `chance` to deal bonus magic damage, freeze the target and chill nearby zombies */
   frostmourne: {
-    name: '霜之哀伤',
+    name: '霜誓符剑',
     atkType: 'magic',
     use: 'passive',
     learnAt: [1, 3, 5],

@@ -58,11 +58,11 @@ export const FLAMEBLADE = {
   burn: 4,
 } as const;
 
-/** 统御之冠: crafted by a Lich King of level `heroLv` within ALTAR_REACH m of an altar for `essence` legend essence and
+/** 霜誓之冠: crafted by a frost knight of level `heroLv` within ALTAR_REACH m of an altar for `essence` legend essence and
  *  `gold`. Frost Nova widens by `novaR` m and freezes `freezeAdd` s longer; Summon Frost Wyrm lasts `wyrmDur` s longer,
  *  and Raise Dead summons `extraGhoul` extra Ghoul. */
 export const FROSTCROWN = {
-  name: '统御之冠',
+  name: '霜誓之冠',
   /** its codex entry (codex.ts) */
   codexId: 'art:lichking',
   base: 'helm',

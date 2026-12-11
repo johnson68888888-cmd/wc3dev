@@ -88,12 +88,13 @@ const BUILDS: Record<string, Build> = {
   boss,
   buildings,
 };
-/** Output of the unoptimised build (vertex totals and checksums); an optimisation must keep them. */
+/** Output of the unoptimised build (vertex totals and checksums, incl. heroes' joint blends and builds); an
+ * optimisation must keep them. Sums are CI's (Node latest): Node 22's Math gives another crowd sum. */
 const EXPECT: Record<string, Built> = {
   crowd: { verts: 53830, sum: 1730701871 },
-  hero: { verts: 9904, sum: 1018696155 },
-  guard: { verts: 9230, sum: 1777726214 },
-  blade: { verts: 10143, sum: 271537185 },
+  hero: { verts: 9904, sum: 2777740596 },
+  guard: { verts: 9230, sum: 3686190329 },
+  blade: { verts: 10143, sum: 1505105291 },
   boss: { verts: 37622, sum: 2467578898 },
   buildings: { verts: 101617, sum: 397544098 },
 };

@@ -90,6 +90,25 @@ type PipelineDbg = {
   __pipelinesMade?: number;
 };
 
+/** One line per pipeline: material name or the attributes its vertex stage reads (to see which materials cost). */
+function pipelineList(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    type Stage = { name?: string; code?: string };
+    type Pipe = { vertexProgram?: Stage; computeProgram?: Stage };
+    const w = window as unknown as PipelineDbg;
+    const pipes = [...(w.__dbg.renderer._pipelines.caches.values() as Iterable<Pipe>)];
+    const attrs = (code = ''): string =>
+      [...code.matchAll(/\bin\s+\w+\s+(\w+);|@location\(\d+\)\s+(\w+)\s*:/g)].map((m) => m[1] ?? m[2]).join(',');
+    return pipes
+      .map((p, i) => {
+        const st = p.vertexProgram ?? p.computeProgram;
+        const kind = p.computeProgram ? 'compute' : 'render';
+        return `${i} ${kind} ${st?.name || '-'} [${attrs(st?.code)}] ${st?.code?.length}`;
+      })
+      .join('\n');
+  });
+}
+
 /**
  * Expects the pipelines compiled at load to fit PIPELINE_BUDGET, then counts every pipeline compiled from now on
  * (three internals, read by tests only). The returned check fails if play compiled any: warmUp missed a variant, or
@@ -108,7 +127,7 @@ export async function expectPipelines(page: Page): Promise<() => Promise<void>> 
     };
     return w.__dbg.renderer._pipelines.caches.size;
   });
-  if (process.env.BUDGET_LOG) console.log(`pipelines after load: ${atLoad}`);
+  if (process.env.BUDGET_LOG) console.log(`pipelines after load: ${atLoad}\n${await pipelineList(page)}`);
   expect(atLoad, 'pipelines after load').toBeLessThanOrEqual(PIPELINE_BUDGET);
   const made = (): Promise<number | undefined> =>
     page.evaluate(() => (window as unknown as PipelineDbg).__pipelinesMade);

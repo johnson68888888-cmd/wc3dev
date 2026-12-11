@@ -101,7 +101,7 @@ export const STATUS = {
   aura: { name: '光环', tip: '攻击间隔缩短（英雄光环内）', icon: 'aura', on: 'soldier' },
   deathaura: {
     name: '死亡光环',
-    tip: '移动速度提升并持续恢复生命（巫妖王死亡光环内）',
+    tip: '移动速度提升并持续恢复生命（霜誓骑士死亡光环内）',
     icon: 'deathaura',
     on: 'soldier',
   },

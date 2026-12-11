@@ -1,7 +1,8 @@
 // Hero (守夜人) figure: plate over a dark gambeson, layered crimson cloak and mantle, deep hood, ember-lit gear.
-import { FIG_COL, type Figure, figureGeo } from '@wc3dev/figure';
+import { FIG_COL, type Figure, figureGeo, figureRig } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
 import type * as THREE from 'three/webgpu';
+import { HERO_BUILDS } from './data/hero-builds.ts';
 import { arbalest, boltCase, lantern } from './hero-gear.ts';
 import { HCOL, HSKIN } from './hero-look.ts';
 
@@ -123,5 +124,7 @@ const heroB = (F: Figure): void => {
   boltCase(F);
   arbalest(F);
 };
-export const heroGeo = figureGeo(heroB);
-export const heroLo = figureGeo(heroB, { lod: 2 });
+/** watchman proportions (data/hero-builds.ts): posing pivots `.piv`, rest map `.map` for gear anchors. */
+export const HERO_RIG = figureRig(HERO_BUILDS.watchman);
+export const heroGeo = figureGeo(heroB, { blend: true, ao: true, rig: HERO_RIG });
+export const heroLo = figureGeo(heroB, { lod: 2, blend: true, rig: HERO_RIG });

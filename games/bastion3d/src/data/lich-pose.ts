@@ -1,8 +1,8 @@
-// Lich King (巫妖王) pose key tables: imperious dreadlord stance, commanding Frostmourne cleave, Frost Nova palm blast,
-// Raise Dead downward necromancy and the iconic Frostmourne-skyward Frost Wyrm summoning ritual.
+// frost knight (霜誓骑士) pose key tables: imperious dreadlord stance, commanding the runeblade cleave, Frost Nova palm
+// blast, Raise Dead downward necromancy and the iconic the runeblade-skyward Frost Wyrm summoning ritual.
 import type { WeaponPose } from './pose.ts';
 
-/** Imperious dreadlord idle: Frostmourne poised diagonally at right side, broad shoulders squared. */
+/** Imperious dreadlord idle: the runeblade poised diagonally at right side, broad shoulders squared. */
 export const LICH_IDLE_POSE = {
   twist: -0.14,
   lean: 0.05,
@@ -28,7 +28,7 @@ export const LICH_IDLE_POSE = {
   wpnZ: -0.18,
 } as const satisfies WeaponPose;
 
-/** Heavy armored dreadlord march: torso upright with menace, Frostmourne angled forward-down. */
+/** Heavy armored dreadlord march: torso upright with menace, the runeblade angled forward-down. */
 export const LICH_RUN_UPPER = {
   lean: 0.18,
   headX: -0.1,
@@ -45,7 +45,7 @@ export const LICH_RUN_UPPER = {
   wpnZ: -0.16,
 } as const;
 
-/** Combat guard stance between swings: Frostmourne held ready across the front. */
+/** Combat guard stance between swings: the runeblade held ready across the front. */
 export const LICH_READY_POSE = {
   twist: -0.24,
   lean: 0.12,
@@ -71,7 +71,7 @@ export const LICH_READY_POSE = {
   wpnZ: -0.22,
 } as const satisfies WeaponPose;
 
-/** Overhead Frostmourne wind-up: coiled right, runeblade lifted high behind right pauldron. */
+/** Overhead the runeblade wind-up: coiled right, runeblade lifted high behind right pauldron. */
 export const LICH_WIND_POSE = {
   twist: -0.56,
   lean: -0.08,
@@ -97,7 +97,7 @@ export const LICH_WIND_POSE = {
   wpnZ: -0.3,
 } as const satisfies WeaponPose;
 
-/** Crushing Frostmourne cleave follow-through: heavy diagonal sweep across front arc. */
+/** Crushing the runeblade cleave follow-through: heavy diagonal sweep across front arc. */
 export const LICH_SLASH_POSE = {
   twist: 0.62,
   lean: 0.3,
@@ -110,9 +110,9 @@ export const LICH_SLASH_POSE = {
   kneeR: 0.24,
   legSplay: 0.15,
   hipY: -0.075,
-  armR: -0.94,
+  armR: -1.18,
   armRy: 0.9,
-  armRz: 0.4,
+  armRz: -0.2,
   elbowR: -0.16,
   armL: 0.26,
   armLy: -0.22,
@@ -123,7 +123,7 @@ export const LICH_SLASH_POSE = {
   wpnZ: 0.68,
 } as const satisfies WeaponPose;
 
-/** 霜冻新星: left frost-gauntlet thrust sharply forward while Frostmourne pulls back in counterbalance. */
+/** 霜冻新星: left frost-gauntlet thrust sharply forward while the runeblade pulls back in counterbalance. */
 export const LICH_NOVA_POSE = {
   twist: -0.34,
   lean: 0.18,
@@ -149,7 +149,7 @@ export const LICH_NOVA_POSE = {
   wpnZ: -0.18,
 } as const satisfies WeaponPose;
 
-/** 召唤食尸鬼: Frostmourne plunged toward the frozen ground while left claw beckons the dead upward. */
+/** 召唤食尸鬼: the runeblade plunged toward the frozen ground while left claw beckons the dead upward. */
 export const LICH_RAISE_POSE = {
   twist: 0.12,
   lean: 0.24,
@@ -175,7 +175,7 @@ export const LICH_RAISE_POSE = {
   wpnZ: 0,
 } as const satisfies WeaponPose;
 
-/** 召唤冰霜巨龙: iconic Arthas cinematic ritual — Frostmourne thrust straight into the frozen sky. */
+/** 召唤冰霜巨龙: iconic cinematic ritual — the runeblade thrust straight into the frozen sky. */
 export const LICH_WYRM_POSE = {
   twist: -0.12,
   lean: -0.14,
@@ -201,11 +201,27 @@ export const LICH_WYRM_POSE = {
   wpnZ: -0.04,
 } as const satisfies WeaponPose;
 
-/** Subtle living idle motion for the Lich King. */
+/** Subtle living idle motion for the frost knight. */
 export const LICH_MOTION = {
   breathHz: 1.5,
   breathArm: 0.028,
   breathHipY: 0.008,
   scanHz: 0.36,
   scanHead: 0.14,
+  /** idle weight shift: slow shoulder turn (rad) at swayHz */
+  swayHz: 0.23,
+  swayTwist: 0.05,
+  /** march: shoulders counter-turn against the stride (rad) */
+  strideTwist: 0.07,
+} as const;
+
+/** Swing timing feel: back-ease overshoot (0: none), coil back and twist on the wind-up, drive forward and unwind
+ *  through the strike (rad); headKeep: share of the lean the neck takes back so the eyes stay level. */
+export const LICH_SWING_FEEL = {
+  overshoot: 1.4,
+  coilLean: -0.07,
+  coilTwist: -0.24,
+  driveLean: 0.15,
+  driveTwist: 0.32,
+  headKeep: 0.6,
 } as const;

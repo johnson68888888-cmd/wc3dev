@@ -1,5 +1,5 @@
-// Hero skill fx geometry and additive TSL materials: pierce streak, meteor, burning ground, dawn pillar, sun disc,
-// the iron guard's ward dome and golden aura.
+// Hero skill fx geometry, glows (glowFamily members: pierce streak, meteor, burning ground, dawn pillar, sun disc) and
+// additive materials for the iron guard's ward dome and golden aura.
 import { type FxIn, fbm, snoise, sstep, uRgb, voronoiEdge } from '@wc3dev/render';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
@@ -50,7 +50,7 @@ function additive(color: V3, side: THREE.Side = THREE.DoubleSide): THREE.MeshBas
 const across = (): F => max(abs(positionGeometry.x), abs(positionGeometry.y)).mul(2);
 
 /** Pierce: a bright bolt racing along the streak (z: 0 hero, 1 end) with a fading trail, then the line fades. */
-export function pierceMat({ t, seed }: FxIn): THREE.MeshBasicNodeMaterial {
+export function pierceGlow({ t, seed }: FxIn): V3 {
   const P = PIERCE_FX;
   const len = SKILL.pierce.len;
   const age = t.mul(P.flight + P.fade);
@@ -70,11 +70,11 @@ export function pierceMat({ t, seed }: FxIn): THREE.MeshBasicNodeMaterial {
     .mul(pow(x.oneMinus(), 3))
     .mul(3);
   const glow = trail.mul(pow(x.oneMinus(), 2)).mul(streak).add(bolt).mul(fade);
-  return additive(mix(uRgb(P.edge), uRgb(P.core), pow(x.oneMinus(), 6)).mul(glow));
+  return mix(uRgb(P.edge), uRgb(P.core), pow(x.oneMinus(), 6)).mul(glow);
 }
 
 /** A falling meteor streak: head at z = 0 (geometry shifted back by 1), red tail, flickering. */
-export function meteorMat({ t, seed }: FxIn): THREE.MeshBasicNodeMaterial {
+export function meteorGlow({ t, seed }: FxIn): V3 {
   const M = FLARE_FX;
   const a = positionGeometry.z.add(1);
   const x = across();
@@ -86,11 +86,11 @@ export function meteorMat({ t, seed }: FxIn): THREE.MeshBasicNodeMaterial {
     .mul(pow(x.oneMinus(), 3))
     .mul(2.5);
   const col = mix(uRgb(M.tail), uRgb(M.head), pow(a, 3));
-  return additive(col.mul(body.add(head)).mul(smoothstep(0, 0.08, t)));
+  return col.mul(body.add(head)).mul(smoothstep(0, 0.08, t));
 }
 
 /** Burning ground of a fire rain patch: ember glow under drifting noise, molten cracks, fade in and out. */
-export function burnMat({ t, seed }: FxIn): THREE.MeshBasicNodeMaterial {
+export function burnGlow({ t, seed }: FxIn): V3 {
   const B = FLARE_FX.ground;
   const p = positionGeometry.xz;
   const r = p.length();
@@ -104,14 +104,11 @@ export function burnMat({ t, seed }: FxIn): THREE.MeshBasicNodeMaterial {
     .mul(0.15)
     .add(0.85);
   const life = smoothstep(0, B.fadeIn, t).mul(sstep(1, B.fadeOut, t));
-  const m = additive(mix(uRgb(B.deep), uRgb(B.hot), heat.mul(heat)).mul(heat.mul(pulse).mul(life)), THREE.FrontSide);
-  m.polygonOffset = true;
-  m.polygonOffsetFactor = -2;
-  return m;
+  return mix(uRgb(B.deep), uRgb(B.hot), heat.mul(heat)).mul(heat.mul(pulse).mul(life));
 }
 
 /** Dawn light pillar (grown by pillarShape): rays streaming upward, brighter at its silhouette, fading from the top. */
-export function pillarMat({ t }: FxIn): THREE.MeshBasicNodeMaterial {
+export function pillarGlow({ t }: FxIn): V3 {
   const D = DAWN_FX.pillar;
   const p = positionGeometry;
   const rays = snoise(vec3(p.x.mul(3), p.z.mul(3), p.y.mul(7).sub(GU.uTime.mul(3))))
@@ -124,7 +121,7 @@ export function pillarMat({ t }: FxIn): THREE.MeshBasicNodeMaterial {
     .mul(rays)
     .mul(rim)
     .mul(flash);
-  return additive(uRgb(D.color).mul(i));
+  return uRgb(D.color).mul(i);
 }
 /** The pillar rises in `rise` of its life and widens from r0 to r1 (ease out). */
 export function pillarShape(t: number, k: Float32Array): void {
@@ -136,7 +133,7 @@ export function pillarShape(t: number, k: Float32Array): void {
 }
 
 /** Dawn sun disc: a bright front racing out to the radius, rays and a rune ring behind it, all fading. */
-export function sunMat({ t }: FxIn): THREE.MeshBasicNodeMaterial {
+export function sunGlow({ t }: FxIn): V3 {
   const D = DAWN_FX.disc;
   const p = positionGeometry.xz;
   const r = p.length();
@@ -157,10 +154,7 @@ export function sunMat({ t }: FxIn): THREE.MeshBasicNodeMaterial {
     .add(band(r, 0.46, 0.004));
   const ring = exp(abs(r.sub(front)).mul(-22)).mul(sstep(0.6, 0.2, t).add(0.15));
   const fill = inside.mul(rays.mul(0.9).add(rune.mul(1.6)).add(0.12)).add(exp(r.mul(-7)).mul(1.4));
-  const m = additive(uRgb(D.color).mul(fill.add(ring.mul(2.2)).mul(fade)), THREE.FrontSide);
-  m.polygonOffset = true;
-  m.polygonOffsetFactor = -3;
-  return m;
+  return uRgb(D.color).mul(fill.add(ring.mul(2.2)).mul(fade));
 }
 /** 1 within ±w of radius c, soft edges. */
 const band = (r: F, c: number, w: number): F => sstep(w * 2, w, abs(r.sub(c)));
