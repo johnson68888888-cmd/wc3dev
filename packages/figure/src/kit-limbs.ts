@@ -4,7 +4,7 @@ import type { Vec3 } from '@wc3dev/procgeo';
 import { boneSpike, type KitLook, plate } from './kit-core.ts';
 import { arc, taper } from './plate.ts';
 import type { Prims } from './prims.ts';
-import { armPart, forearmPart, JOINT, legPart, shinPart } from './rig.ts';
+import { armPart, forearmPart, JOINT, legPart, padPart, shinPart } from './rig.ts';
 
 /** Pauldron: dome radius, lames under it, bone spikes along the crest, tilt of the dome axis off vertical (rad). */
 export interface PauldronKit {
@@ -27,10 +27,11 @@ const notch =
   (u: number): number =>
     k * Math.max(0, Math.cos(u * Math.PI * 2 * n)) ** 6;
 
-/** Domed shoulder plate with a notched rim, stacked lames and bone spikes along the top (on the upper arm part). */
+/** Domed shoulder plate with a notched rim, stacked lames and bone spikes along the top (shoulder-plate part: it
+ *  takes part of the arm's swing, so a raised arm tilts it up rather than flipping it). */
 export function spikedPauldron(F: Prims, L: KitLook, sx: number, o: PauldronKit = {}): void {
   const { r = 0.13, lames = 3, spikes = 3, spikeLen = 0.16, tilt = 0.32 } = o;
-  const part = armPart(sx);
+  const part = padPart(sx);
   const [x, y] = JOINT.sh(sx);
   const at: Vec3 = [x + sx * 0.02, y + 0.03, 0];
   const rot: Vec3 = [0, 0, -sx * tilt];

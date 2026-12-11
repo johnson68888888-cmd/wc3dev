@@ -12,11 +12,12 @@ import {
   positionGeometry,
   select,
   sin,
+  smoothstep,
   uniform,
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { CAPE_PIV } from './rig.ts';
+import { CAPE_PIV, PAD_FOLLOW, WAIST_BAND } from './rig.ts';
 
 type F = THREE.Node<'float'>;
 type V = THREE.Node<'vec3'>;
@@ -102,9 +103,11 @@ interface Masks {
   legR: B;
   upper: B;
   cape: B;
+  padL: B;
+  padR: B;
 }
 
-/** Per-vertex part membership masks for the 11-part hierarchy. */
+/** Per-vertex part membership masks for the 14-part hierarchy. */
 function partMasks(part: F): Masks {
   const head = part.greaterThan(0.5).and(part.lessThan(1.5));
   const wpn = part.greaterThan(5.5).and(part.lessThan(6.5));
@@ -112,7 +115,9 @@ function partMasks(part: F): Masks {
   const foreR = part.greaterThan(7.5).and(part.lessThan(8.5)).or(wpn);
   const shinL = part.greaterThan(8.5).and(part.lessThan(9.5));
   const shinR = part.greaterThan(9.5).and(part.lessThan(10.5));
-  const cape = part.greaterThan(10.5);
+  const cape = part.greaterThan(10.5).and(part.lessThan(11.5));
+  const padL = part.greaterThan(11.5).and(part.lessThan(12.5));
+  const padR = part.greaterThan(12.5);
   const armL = part.greaterThan(1.5).and(part.lessThan(2.5)).or(foreL);
   const armR = part.greaterThan(2.5).and(part.lessThan(3.5)).or(foreR);
   const legL = part.greaterThan(3.5).and(part.lessThan(4.5)).or(shinL);
@@ -120,8 +125,8 @@ function partMasks(part: F): Masks {
   const upper = part
     .lessThan(3.5)
     .or(part.greaterThan(5.5).and(part.lessThan(8.5)))
-    .or(cape);
-  return { head, wpn, foreL, foreR, shinL, shinR, armL, armR, legL, legR, upper, cape };
+    .or(part.greaterThan(10.5));
+  return { head, wpn, foreL, foreR, shinL, shinR, armL, armR, legL, legR, upper, cape, padL, padR };
 }
 
 const CAPE_LEN = 1.3;
@@ -157,19 +162,19 @@ function applyDistal(A: PoseAngles, m: Masks, pv: (i: number) => V, p0: V, n0: V
   return [rotX(p0.sub(dp), da).add(dp), rotX(n0, da)];
 }
 
+/** Upper-arm angle for arm / shoulder-plate vertices (the plate takes PAD_FOLLOW of it), else `rest`. */
+const armAngle = (m: Masks, l: F, r: F, rest: F | number): F =>
+  select(m.armL, l, select(m.armR, r, select(m.padL, l.mul(PAD_FOLLOW), select(m.padR, r.mul(PAD_FOLLOW), rest)))) as F;
+
 /** Stage 3: shoulder / hip / neck rotations (applied to both upper and distal segments). */
 function applyProximal(A: PoseAngles, m: Masks, pv: (i: number) => V, p0: V, n0: V): [V, V] {
-  const ax = select(
-    m.armL,
-    A.armL,
-    select(m.armR, A.armR, select(m.legL, A.legL, select(m.legR, A.legR, select(m.head, A.headX, 0)))),
-  );
-  const ay = select(m.armL, A.armLy, select(m.armR, A.armRy, select(m.head, A.headY, 0)));
-  const az = select(m.armL, A.armLz, select(m.armR, A.armRz, select(m.legL, A.legLz, select(m.legR, A.legRz, 0))));
+  const ax = armAngle(m, A.armL, A.armR, select(m.legL, A.legL, select(m.legR, A.legR, select(m.head, A.headX, 0))));
+  const ay = armAngle(m, A.armLy, A.armRy, select(m.head, A.headY, 0));
+  const az = armAngle(m, A.armLz, A.armRz, select(m.legL, A.legLz, select(m.legR, A.legRz, 0)));
   const piv = select(
-    m.armL,
+    m.armL.or(m.padL),
     pv(2),
-    select(m.armR, pv(3), select(m.legL, pv(4), select(m.legR, pv(5), select(m.head, pv(1), vec3(0))))),
+    select(m.armR.or(m.padR), pv(3), select(m.legL, pv(4), select(m.legR, pv(5), select(m.head, pv(1), vec3(0))))),
   );
   return [rotY(rotX(rotZ(p0.sub(piv), az), ax), ay).add(piv), rotY(rotX(rotZ(n0, az), ax), ay)];
 }
@@ -181,9 +186,13 @@ function applyPose(A: PoseAngles, pv: (i: number) => V, part: F, p0: V, n0: V): 
   [p, n] = applyDistal(A, m, pv, p, n);
   [p, n] = applyProximal(A, m, pv, p, n);
   [p, n] = capeBend(A, m, pv(11), p, n);
-  const lean = select(m.upper, A.lean, 0);
-  const roll = select(m.upper, A.roll, 0);
-  const twist = select(m.upper, A.twist, 0);
+  // the torso below the waist pivot is the pelvis: skirts and tassets hang from it instead of swinging back into
+  // the thighs when the chest leans or turns
+  const pelvis = part.lessThan(0.5);
+  const k = select(pelvis, smoothstep(pv(0).y.sub(WAIST_BAND[0]), pv(0).y.add(WAIST_BAND[1]), p0.y), 1);
+  const lean = select(m.upper, A.lean.mul(k), 0);
+  const roll = select(m.upper, A.roll.mul(k), 0);
+  const twist = select(m.upper, A.twist.mul(k), 0);
   p = rotY(rotZ(rotX(p.sub(pv(0)), lean), roll), twist).add(pv(0));
   n = rotY(rotZ(rotX(n, lean), roll), twist);
   p = vec3(p.x.add(A.hipX), p.y.add(A.hipY), p.z);

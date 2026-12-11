@@ -135,7 +135,8 @@ function ghoulBody(F: Figure): void {
 
 function ghoulLimbs(F: Figure): void {
   for (const s of [1, -1]) {
-    F.arm(s, { col: GHCOL.flesh, skin: GHCOL.flesh, glove: GHCOL.dark, gloveSkin: K.leather, cuff: GHCOL.rags });
+    // bare flesh hands: a near-black glove read as a gap between the forearm and the claws
+    F.arm(s, { col: GHCOL.flesh, skin: GHCOL.flesh, cuff: GHCOL.rags });
     const armP = s > 0 ? PART.armL : PART.armR;
     const handP = s > 0 ? PART.forearmL : PART.forearmR;
     const [hx, hy, hz] = JOINT.hand(s);

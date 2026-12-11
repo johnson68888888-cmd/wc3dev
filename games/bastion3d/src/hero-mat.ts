@@ -2,7 +2,7 @@
 // surface look (surface-look.ts) with rain wetness (GU.uWet), runes and eyes (`heroGlowU`), windwalk rim (`stealthU`).
 import { type CrowdAnim, crowdPosition, FIG_PIV, type PoseAngles } from '@wc3dev/figure';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
-import { bumpNormal, imageTexture, opaque, triplanar, uRgb } from '@wc3dev/render';
+import { bumpNormal, imageTexture, normalVariance, opaque, triplanar, uRgb } from '@wc3dev/render';
 import {
   abs,
   attribute,
@@ -10,6 +10,7 @@ import {
   If,
   mix,
   normalGeometry,
+  normalViewGeometry,
   positionGeometry,
   positionViewDirection,
   pow,
@@ -26,8 +27,10 @@ type F = THREE.Node<'float'>;
 
 /** Packed detail map (R steel, G cloth, B leather, A rune glyphs) from the art set; engine.ts fills it at boot. */
 export const ARMOR_DETAIL = imageTexture();
-/** Triplanar tiles per metre of the surface detail and of the rune glyphs (glow class only). */
-const DETAIL = { scale: 3.2, runeScale: 4, shade: 0.9, rough: 0.3, bump: 0.7 } as const;
+/** Triplanar tiles per metre of the surface detail and of the rune glyphs (glow class only); how strongly the
+ *  detail shades the colour and varies the roughness. The image stays out of the bump: its derivatives flicker from
+ *  pixel to pixel up close and its smooth spots sparkled white under the moon. */
+const DETAIL = { scale: 3.2, runeScale: 4, shade: 0.9, rough: 0.1 } as const;
 
 /** Glow of the runes, lantern, bolt head and eyes (hero-view.ts eases it; unit-view.ts copies it per frame). */
 export const heroGlowU = uniform(0.35);
@@ -37,7 +40,8 @@ export const bladeWindU = uniform(0);
 
 /** Surface numbers: roughness per class, metalness of plate, bump strength, moonlit rim & windwalk spectral rim. */
 const LOOK = {
-  rough: { cloth: 0.92, metal: 0.28, leather: 0.56, skin: 0.58 },
+  // plate at 0.4: smoother plate blew the moon's highlight out to white on helmets and pauldrons
+  rough: { cloth: 0.92, metal: 0.4, leather: 0.56, skin: 0.58 },
   metal: 0.68,
   bump: 0.003,
   rim: [0.055, 0.07, 0.115] as Rgb,
@@ -89,18 +93,18 @@ function heroMat(pose: Pose, look: HeroLook): THREE.MeshStandardNodeMaterial {
       .mul(D.mul(DETAIL.shade).add(1))
       .mul(mix(1, WET_UNIT.dark, GU.uWet)),
   );
+  const normal = bumpNormal(surfHeight(S), uniform(LOOK.bump));
+  m.normalNode = normal;
   m.roughnessNode = surfRough(S, LOOK.rough)
     .add(D.mul(DETAIL.rough))
-    .mul(mix(1, WET_UNIT.rough, GU.uWet));
+    .mul(mix(1, WET_UNIT.rough, GU.uWet))
+    .add(normalVariance(normal));
   m.metalnessNode = S.metal.mul(LOOK.metal);
-  const normal = bumpNormal(surfHeight(S).add(D.mul(DETAIL.bump)), uniform(LOOK.bump));
-  m.normalNode = normal;
   const rune = triplanar(ARMOR_DETAIL, positionGeometry, normalGeometry, DETAIL.runeScale).a;
   m.emissiveNode = emissive(
     S.glow.mul(mix(1, rune.mul(1.8).add(0.12), uniform(look.runes ?? 0))),
     S.eye,
     S.metal,
-    normal,
     look,
   );
   return m;
@@ -117,11 +121,12 @@ function detailOf(S: Surf): F {
 }
 
 /** Ember / flame glow along runes & eyes, cool rim for silhouette clarity, and optional spectral windwalk shimmer. */
-function emissive(glow: F, eye: F, metal: F, normal: THREE.Node<'vec3'>, look: HeroLook): THREE.Node<'vec3'> {
+function emissive(glow: F, eye: F, metal: F, look: HeroLook): THREE.Node<'vec3'> {
   const flick = sin(GU.uTime.mul(5).add(positionGeometry.y.mul(20)))
     .mul(0.15)
     .add(0.85);
-  const fres = pow(abs(dot(normal, positionViewDirection)).oneMinus(), 3);
+  // rim from the smooth normal: on the bumped one it speckled pixel by pixel
+  const fres = pow(abs(dot(normalViewGeometry, positionViewDirection)).oneMinus(), 3);
   const baseRim = uRgb(look.rim ?? LOOK.rim)
     .mul(fres)
     .mul(metal.add(1));

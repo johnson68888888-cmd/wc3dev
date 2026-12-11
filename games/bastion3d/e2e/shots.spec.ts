@@ -22,11 +22,17 @@ const HEROES = new Set(['hero', 'iron', 'blademaster', 'lichking', 'ghoul']);
 const POSES = ['idle', 'aim'] as const;
 /** Small frames for the software GPU in CI, sharp ones on a real GPU (PERF=1). */
 const SIZE = process.env.PERF ? { width: 1600, height: 1200 } : { width: 640, height: 480 };
+/** Knight close-ups (real GPU): name, distance, yaw, pitch, look-at height. The knight stands about 2.3 m tall. */
 const CLOSE = [
-  ['front', 0],
-  ['34', 0.6],
-  ['back', Math.PI],
+  ['close-front', 3, 0.12, 0.06, 1.75],
+  ['close-34', 3, 0.7, 0.06, 1.75],
+  ['close-back', 3, Math.PI + 0.5, 0.08, 1.75],
+  ['head-front', 1.6, 0.12, 0.04, 2.1],
+  ['head-34', 1.6, 0.75, 0.04, 2.1],
+  ['head-back', 1.7, Math.PI + 0.5, 0.06, 2.1],
 ] as const;
+/** Swing phases to hold (s after the hit; 0.75+ is the next wind-up), shot whole from the front 3/4 and the side. */
+const SWING = [0.75, 0.9, 1.05, 0.04, 0.1, 0.18, 0.32, 0.5] as const;
 
 async function shoot(page: Page, name: string, view: string): Promise<void> {
   await page.evaluate(view);
@@ -37,10 +43,21 @@ async function shoot(page: Page, name: string, view: string): Promise<void> {
   await page.screenshot({ path: path.join(OUT, `${name}.png`), clip: clip ?? undefined });
 }
 
-/** Real GPU only (a software frame takes seconds): the frost knight's armour up close, front / 3/4 / back. */
-async function closeUps(page: Page, name: string, x: number, z: number): Promise<void> {
-  for (const [side, yaw] of CLOSE)
-    await shoot(page, `${name}-close-${side}`, `__view(${x}, ${z}, 1.9, ${yaw}, 0.1, 1.45)`);
+/** Real GPU only (a software frame takes seconds): the frost knight alone, chest and head up close in idle, then
+ *  its swing held step by step. */
+async function knightShots(page: Page, x: number, z: number): Promise<void> {
+  await page.evaluate(`__showcase('idle', 0, 5.2); __hold(null, 'lichking')`);
+  for (const [name, d, yaw, pitch, y] of CLOSE)
+    await shoot(page, `lichking-${name}`, `__view(${x}, ${z}, ${d}, ${yaw}, ${pitch}, ${y})`);
+  await page.evaluate(`__showcase('aim', 0, 5.2)`);
+  for (const [side, yaw] of [
+    ['34', 0.7],
+    ['side', -1.45],
+  ] as const)
+    for (const t of SWING) {
+      await page.evaluate(`__hold(${t}, 'lichking')`);
+      await shoot(page, `lichking-swing-${side}-${t}`, `__view(${x}, ${z}, 6.2, ${yaw}, 0.12, 1.4)`);
+    }
 }
 
 test('model shots: every unit and hero renders in idle and attack at close and RTS range', async ({ page }) => {
@@ -57,8 +74,8 @@ test('model shots: every unit and hero renders in idle and attack at close and R
       if (!HEROES.has(key) && pose !== 'idle') continue;
       // three-quarter front view at head height
       await shoot(page, `${key}-${pose}-34`, `__view(${x}, ${z}, 3.4, 0.6, 0.12, 1.05)`);
-      if (process.env.PERF && key === 'lichking') await closeUps(page, `${key}-${pose}`, x, z);
     }
   }
+  if (process.env.PERF) await knightShots(page, 1.4, 11.1);
   expect(errors).toEqual([]);
 });

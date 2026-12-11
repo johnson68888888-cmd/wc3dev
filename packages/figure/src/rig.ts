@@ -1,4 +1,4 @@
-// Figure rig: part / surface ids (12 parts), 11 skeletal pivots, skeleton joints, shared colours, side helpers.
+// Figure rig: part / surface ids (14 parts), 11 skeletal pivots, skeleton joints, shared colours, side helpers.
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 
 /** Rig part ids stored in vertex attribute `aPart` (upper/lower limb split for GPU elbow and knee bending). */
@@ -15,7 +15,18 @@ export const PART = {
   shinL: 9,
   shinR: 10,
   cape: 11,
+  /** shoulder plates: turn about the shoulder with a share (PAD_FOLLOW) of the upper arm's rotation */
+  padL: 12,
+  padR: 13,
 } as const;
+
+/** Share of the upper arm's rotation a shoulder plate (PART.padL / padR) follows: raised overhead it tilts up
+ *  instead of flipping over with the arm. */
+export const PAD_FOLLOW = 0.45;
+
+/** Torso vertices fade from the pelvis (no lean / roll / twist) to the chest (all of it) over this band below and
+ *  above the waist pivot FIG_PIV[0] (m). */
+export const WAIST_BAND = [0.14, 0.03] as const;
 
 /** Surface material flags stored in vertex attribute `aSkin` for crowd shaders. */
 export const SKIN = {
@@ -69,6 +80,8 @@ export const JOINT = {
 
 /** Rig part ids on side sx (+1 left, -1 right). */
 export const armPart = (sx: number): number => (sx > 0 ? PART.armL : PART.armR);
+/** Shoulder-plate part on side sx (half follows the arm, see PAD_FOLLOW). */
+export const padPart = (sx: number): number => (sx > 0 ? PART.padL : PART.padR);
 export const forearmPart = (sx: number): number => (sx > 0 ? PART.forearmL : PART.forearmR);
 export const legPart = (sx: number): number => (sx > 0 ? PART.legL : PART.legR);
 export const shinPart = (sx: number): number => (sx > 0 ? PART.shinL : PART.shinR);

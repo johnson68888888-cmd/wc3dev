@@ -13,7 +13,7 @@ bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer
   // { alb, nrm } tiling maps (bakeLayers: array texture); bakeTarget, bakePass(r, rt, node | bakeMaterial(node)): raw
 new Impacts(n): { add(x, z, t, strength?), node }; impactCracks(col, xz, uTime, imp): vec4 → crackGlow(vec4): vec3
 sstep(a, b, x): float // a > b ok (WGSL); uRgb([r, g, b]): colour uniform; opaque(rgb): colorNode, constant alpha 1
-surfMat(o: SurfOpts, { uTime, uRage }): MeshPhysicalNodeMaterial // noise surface; bumpNormal(height, scale): vec3
+surfMat(o, { uTime, uRage }): MeshPhysicalNodeMaterial; bumpNormal(h, scale): vec3; normalVariance(n): roughness AA
 imageTexture(), loadImage(tex, url): image detail map; triplanar(tex, restPos, restNormal, scale): vec4 (no UVs)
 nightStage(renderer, time, STAGE): { scene, camera, moon, key, fog, fogLook, moonDir, follow(x, y, z), shadowFrustum() }
   // tone mapping, height fog (fogLook uniforms), env, hemi, shadowed moon, key light, sky dome; numbers: STAGE table

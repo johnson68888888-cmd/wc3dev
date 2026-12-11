@@ -64,7 +64,8 @@ function bone(piv: Vec3, end: Vec3): Bone {
   return { piv, dir: scl(d, 1 / len), len };
 }
 
-/** Standard bone per part (cape and weapon: a short dummy bone, they only scale uniformly). */
+/** Standard bone per part (cape and weapon: a short dummy bone, they only scale uniformly; shoulder plates: the
+ *  upper arm's). */
 export const BONES: readonly Bone[] = [
   bone(FIG_PIV[0], FIG_PIV[1]),
   bone(FIG_PIV[1], [0, 1.8, 0.02]),
@@ -78,6 +79,8 @@ export const BONES: readonly Bone[] = [
   bone(FIG_PIV[8], JOINT.an(1)),
   bone(FIG_PIV[9], JOINT.an(-1)),
   bone(CAPE_PIV, [CAPE_PIV[0], CAPE_PIV[1] - 1, CAPE_PIV[2]]),
+  bone(FIG_PIV[2], JOINT.el(1)),
+  bone(FIG_PIV[3], JOINT.el(-1)),
 ];
 
 const isArm = (p: number): boolean => p === PART.armL || p === PART.armR;
@@ -122,8 +125,8 @@ function boneStretch(part: number, l: Vec3, [len, gx, gz]: Vec3): Vec3 {
   return add(scl(b.dir, a2), [across[0] * gx, across[1] * (gx + gz) * 0.5, across[2] * gz]);
 }
 
-/** FIG_PIV index of each part's pivot (11: the cape hinge). */
-const PIV_OF = [0, 1, 2, 3, 4, 5, 10, 6, 7, 8, 9, 11] as const;
+/** FIG_PIV index of each part's pivot (11: the cape hinge; shoulder plates: the shoulders). */
+const PIV_OF = [0, 1, 2, 3, 4, 5, 10, 6, 7, 8, 9, 11, 2, 3] as const;
 /** Standard pivots plus the cape hinge, indexed like PIV_OF. */
 const STD_PIV: readonly Vec3[] = [...FIG_PIV, CAPE_PIV];
 
@@ -139,8 +142,9 @@ export function figureRig(build: FigureBuild = {}): FigureRig {
   const rise = ((build.legs?.len ?? 1) - 1) * (FIG_PIV[4][1] - JOINT.an(1)[1]);
   const piv: Vec3[] = STD_PIV.map((p) => [...p] as Vec3);
   const place = (part: number, p: Vec3): Vec3 => {
-    const k = part === PART.cape ? PART.torso : part;
-    const l = endScale(build, part, sub(p, STD_PIV[PIV_OF[k]]));
+    // the cape maps with the torso, shoulder plates with their upper arm
+    const k = part === PART.cape ? PART.torso : part >= PART.padL ? part - PART.padL + PART.armL : part;
+    const l = endScale(build, k, sub(p, STD_PIV[PIV_OF[k]]));
     return add(piv[PIV_OF[k]], rotX(boneStretch(k, l, boneScale(build, k)), restPitch(build, k)));
   };
   piv[0] = add(FIG_PIV[0], [0, rise, 0]);

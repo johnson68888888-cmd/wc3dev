@@ -15,9 +15,9 @@ const geo = figureGeo(F => {
 }, { lod: 0, lump: 0.04, ao: true }); // lod 1 / 2: distant crowds & shadow proxies; ao: baked occlusion (AoOpts)
 ```
 
-Rig parts (`PART`): 0 torso, 1 head, 2/3 upper arm L/R, 4/5 thigh L/R, 6 weapon (`WEAPON_PART`, child of the right
-forearm), 7/8 forearm + hand L/R, 9/10 shin + boot L/R, 11 cape; 11 pivots `FIG_PIV`, joint positions `JOINT`
-(`F.J`), colours `FIG_COL` (`F.C`). `SKIN`: 0 cloth, 1 skin (veins), 2 emissive glow, 3 PBR metal, 4 leather / wood.
+Rig parts (`PART`): 0 torso (pelvis below the waist pivot leans less), 1 head, 2/3 upper arm L/R, 4/5 thigh L/R,
+6 weapon (`WEAPON_PART`), 7/8 forearm + hand, 9/10 shin + boot, 11 cape, 12/13 shoulder plate (half the arm's swing);
+11 pivots `FIG_PIV`, joints `JOINT` (`F.J`), colours `FIG_COL` (`F.C`). `SKIN` 0-4: cloth, skin, glow, metal, leather.
 - Body: `torso`, `hips`, `neck`, `head({zombie, jaw, s, nose, ears, brow, beard, stubble, moustache})`, `hair`.
 - Primitives `F.T` `F.TC` `F.B` `F.D` `F.box` `F.beam` `F.rag` `F.put`, `F.fine(fn)` (skipped in LOD 1 / 2). Limbs:
   `arm(side, {sleeve, glove, bracer, elbowPad, cuff, grip, claw})`,
