@@ -12,7 +12,7 @@ const geo = figureGeo(F => {
     F.leg(s, { col, skin, boot: FIG_COL.leather, bootH: 0.29 });
   }
   F.weapon('crossbow');
-}, { lod: 0, lump: 0.04 }); // lod 1 / 2: cheap distant crowds & shadow proxies
+}, { lod: 0, lump: 0.04, ao: true }); // lod 1 / 2: distant crowds & shadow proxies; ao: baked occlusion (AoOpts)
 ```
 
 Rig parts (`PART`): 0 torso, 1 head, 2/3 upper arm L/R, 4/5 thigh L/R, 6 weapon (`WEAPON_PART`, child of the right

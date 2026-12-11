@@ -142,5 +142,5 @@ const guardB = (F: Figure): void => {
 };
 /** iron proportions (data/hero-builds.ts): posing pivots `.piv`, rest map `.map` for gear anchors. */
 export const GUARD_RIG = figureRig(HERO_BUILDS.iron);
-export const guardGeo = figureGeo(guardB, { blend: true, rig: GUARD_RIG });
+export const guardGeo = figureGeo(guardB, { blend: true, ao: true, rig: GUARD_RIG });
 export const guardLo = figureGeo(guardB, { lod: 2, blend: true, rig: GUARD_RIG });

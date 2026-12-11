@@ -244,5 +244,5 @@ const lichB = (F: Figure): void => {
 
 /** lich proportions (data/hero-builds.ts): posing pivots `.piv`, rest map `.map` for gear anchors. */
 export const LICH_RIG = figureRig(HERO_BUILDS.lich);
-export const lichGeo = figureGeo(lichB, { blend: true, rig: LICH_RIG });
+export const lichGeo = figureGeo(lichB, { blend: true, ao: true, rig: LICH_RIG });
 export const lichLo = figureGeo(lichB, { lod: 2, blend: true, rig: LICH_RIG });

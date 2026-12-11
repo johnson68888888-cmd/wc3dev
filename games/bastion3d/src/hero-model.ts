@@ -126,5 +126,5 @@ const heroB = (F: Figure): void => {
 };
 /** watchman proportions (data/hero-builds.ts): posing pivots `.piv`, rest map `.map` for gear anchors. */
 export const HERO_RIG = figureRig(HERO_BUILDS.watchman);
-export const heroGeo = figureGeo(heroB, { blend: true, rig: HERO_RIG });
+export const heroGeo = figureGeo(heroB, { blend: true, ao: true, rig: HERO_RIG });
 export const heroLo = figureGeo(heroB, { lod: 2, blend: true, rig: HERO_RIG });

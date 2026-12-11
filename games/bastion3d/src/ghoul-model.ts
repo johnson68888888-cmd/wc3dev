@@ -170,5 +170,5 @@ const ghoulB = (F: Figure): void => {
 
 /** ghoul proportions (data/hero-builds.ts): posing pivots `.piv`, rest map `.map` for gear anchors. */
 export const GHOUL_RIG = figureRig(HERO_BUILDS.ghoul);
-export const ghoulGeo = figureGeo(ghoulB, { blend: true, rig: GHOUL_RIG });
+export const ghoulGeo = figureGeo(ghoulB, { blend: true, ao: true, rig: GHOUL_RIG });
 export const ghoulLo = figureGeo(ghoulB, { lod: 2, blend: true, rig: GHOUL_RIG });

@@ -2,6 +2,7 @@
 
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type * as THREE from 'three/webgpu';
+import { bakeAO } from './ao.ts';
 import * as armor from './armor.ts';
 import * as body from './body.ts';
 import * as plate from './body-armor.ts';
@@ -105,6 +106,7 @@ export function figureGeo(build: (F: Figure) => void, opt: FigureOpts = {}): THR
   const F = new Figure(opt);
   build(F);
   const geo = mergeGeometries(F.parts);
+  if (opt.ao) bakeAO(geo, opt.ao === true ? {} : opt.ao);
   if (!opt.blend && !opt.rig) return geo;
   blendJoints(geo, typeof opt.blend === 'object' ? opt.blend : {});
   return opt.rig ? buildFigure(geo, opt.rig) : geo;

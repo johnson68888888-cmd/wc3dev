@@ -229,5 +229,5 @@ const bladeB = (F: Figure): void => {
 
 /** blade proportions (data/hero-builds.ts): posing pivots `.piv`, rest map `.map` for gear anchors. */
 export const BLADE_RIG = figureRig(HERO_BUILDS.blade);
-export const bladeGeo = figureGeo(bladeB, { blend: true, rig: BLADE_RIG });
+export const bladeGeo = figureGeo(bladeB, { blend: true, ao: true, rig: BLADE_RIG });
 export const bladeLo = figureGeo(bladeB, { lod: 2, blend: true, rig: BLADE_RIG });

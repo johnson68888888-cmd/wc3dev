@@ -1,4 +1,5 @@
 // Figure primitives: tagged tubes, blobs, boxes, beams and rags collected into one part list, with a low-LOD mode.
+
 import {
   beamGeo,
   blobGeo,
@@ -16,6 +17,7 @@ import {
   xf,
 } from '@wc3dev/procgeo';
 import type * as THREE from 'three/webgpu';
+import type { AoOpts } from './ao.ts';
 import type { FigureRig } from './build.ts';
 import { FIG_COL, JOINT } from './rig.ts';
 import type { BlendOpts } from './skin.ts';
@@ -34,6 +36,8 @@ export type FigureOpts = {
   blend?: boolean | BlendOpts;
   /** proportions to map the rest pose to (implies blend; pose with `rig.piv`) */
   rig?: FigureRig;
+  /** bake self-occlusion into the vertex colours (`bakeAO`; ~30 ms per 10k vertices, no shader cost) */
+  ao?: boolean | AoOpts;
 };
 /** Segment counts of LOD levels 1 to 3: tube length / radial, painted limb length, blob and ball resolution, rags. */
 interface LowSeg {

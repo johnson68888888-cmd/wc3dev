@@ -1,4 +1,5 @@
 // Public API of @wc3dev/figure: parametric humanoids for GPU-animated instanced crowds.
+export type { AoOpts } from './ao.ts';
 export type { BracerOpts, CapeOpts, PauldronOpts } from './armor.ts';
 export type { HairOpts, HeadOpts, TorsoOpts } from './body.ts';
 export type { CoatOpts, CuirassOpts, TassetsOpts } from './body-armor.ts';
