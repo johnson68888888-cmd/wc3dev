@@ -24,7 +24,10 @@ const POSES = ['idle', 'walk', 'aim'] as const;
 async function shoot(page: Page, name: string, view: string): Promise<void> {
   await page.evaluate(view);
   await nextFrames(page, 3);
-  await page.locator('canvas').first().screenshot({ path: path.join(OUT, `${name}.png`) });
+  await page
+    .locator('canvas')
+    .first()
+    .screenshot({ path: path.join(OUT, `${name}.png`) });
 }
 
 test('model shots: every unit and hero renders in idle, walk and attack at close and RTS range', async ({ page }) => {
