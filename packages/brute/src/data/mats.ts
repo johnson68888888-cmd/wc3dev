@@ -1,4 +1,4 @@
-// Surface settings of the boss materials (colours, noise scale, bump, roughness, glow).
+// Surface settings of the boss materials (colours, noise scale, bump, roughness, glow) and flat emissive colours.
 import type { SurfOpts } from '@wc3dev/render';
 
 export const BRUTE_SURF = {
@@ -79,4 +79,22 @@ export const BRUTE_SURF = {
     bump: 0.004,
     rough: 0.7,
   },
+  pus: {
+    a: [0.06, 0.12, 0.03],
+    b: [0.04, 0.09, 0.02],
+    c: [0.08, 0.16, 0.04],
+    d: [0.02, 0.04, 0.01],
+    ns: 6,
+    bump: 0.004,
+    rough: 0.12,
+    cc: 1,
+    ccr: 0.1,
+  },
 } as const satisfies Record<string, SurfOpts>;
+
+/** Flat emissive colours on top of a surface (rgb; HDR above 1 blooms). */
+export const BRUTE_GLOW = {
+  eye: [7.0, 2.4, 0.4],
+  gem: [0.7, 4.0, 0.5],
+  pus: [0.35, 1.0, 0.2],
+} as const satisfies Record<string, readonly [number, number, number]>;

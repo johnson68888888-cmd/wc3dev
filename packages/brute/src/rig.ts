@@ -196,7 +196,7 @@ export class BruteRig {
     this.eyeLight.intensity = this.shown && this.cur.name !== 'die' ? eyeLight.base + eyeLight.rage * P.rage : 0;
     const [r, g, b] = eye.base;
     const [rr, rg, rb] = eye.rage;
-    M.eye.color.setRGB(r + rr * P.rage, g + rg * P.rage, b + rb * P.rage);
+    M.eye.emissive.setRGB(r + rr * P.rage, g + rg * P.rage, b + rb * P.rage);
   }
 
   /** Two-bone IK: foot target (root space) -> thigh, knee and ankle angles; the ankle keeps the foot level. */

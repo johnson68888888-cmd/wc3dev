@@ -1,5 +1,18 @@
 // Procedural surface material (TSL): layered noise colour, crevices, veins / cracks / rust, bump and rage glow.
-import { abs, clamp, float, mix, positionGeometry, positionWorld, sin, smoothstep, uniform, vec3 } from 'three/tsl';
+import {
+  abs,
+  clamp,
+  float,
+  materialEmissive,
+  materialReference,
+  mix,
+  positionGeometry,
+  positionWorld,
+  sin,
+  smoothstep,
+  uniform,
+  vec3,
+} from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { bumpNormal } from './bump.ts';
 import { opaque, sstep, uRgb } from './math.ts';
@@ -116,6 +129,7 @@ function glow(o: SurfOpts, L: ReturnType<typeof layers>, U: SurfUniforms): THREE
 /**
  * Physical material whose colour, roughness, normal and glow come from 3D noise (no textures, no UVs). Every kind and
  * setting is a uniform, so all surface materials with the same `lite` / `world` / `side` share one shader program.
+ * `emissive` / `emissiveIntensity` of the returned material still apply: a flat glow, and a gain on the noise glow.
  */
 export function surfMat(o: SurfOpts, U: SurfUniforms): THREE.MeshPhysicalNodeMaterial {
   const m = physical(o);
@@ -131,6 +145,8 @@ export function surfMat(o: SurfOpts, U: SurfUniforms): THREE.MeshPhysicalNodeMat
   m.roughnessNode = mix(rough, 0.85, L.rust);
   m.metalnessNode = mix(v1(o.metal ?? 0), 0.1, L.rust);
   if (!o.lite) m.normalNode = bumpNormal(L.h, v1(o.bump ?? 0.01));
-  m.emissiveNode = glow(o, L, U);
+  const gain = materialReference('emissiveIntensity', 'float') as unknown as F;
+  // the material's own emissive × emissiveIntensity adds a flat glow (eyes, gems): set per frame without a recompile
+  m.emissiveNode = glow(o, L, U).mul(gain).add(materialEmissive);
   return m;
 }

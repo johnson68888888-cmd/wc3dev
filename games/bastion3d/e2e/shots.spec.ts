@@ -23,7 +23,7 @@ const POSES = ['idle', 'aim'] as const;
 
 async function shoot(page: Page, name: string, view: string): Promise<void> {
   await page.evaluate(view);
-  await nextFrames(page, 3);
+  await nextFrames(page, 2);
   await page
     .locator('canvas')
     .first()
@@ -34,7 +34,7 @@ test('model shots: every unit and hero renders in idle and attack at close and R
   test.setTimeout(1_200_000); // software GPU on CI: each frame of the full scene takes seconds
   mkdirSync(OUT, { recursive: true });
   const errors = await watchErrors(page);
-  await page.setViewportSize({ width: 960, height: 720 });
+  await page.setViewportSize({ width: 640, height: 480 });
   // cloud browsers have no WebGPU adapter: the WebGPU renderer on its WebGL 2 backend
   await openGame(page, 'bastion3d', '#webgl#units');
   for (const pose of POSES) {

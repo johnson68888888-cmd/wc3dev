@@ -1,9 +1,19 @@
-// Materials of the boss model (procedural flesh, bone, horn, metal, mouth) plus glowing eye, gem and pus.
+// Materials of the boss model (procedural flesh, bone, horn, metal, mouth) plus glowing eye, gem and pus, all surfMat.
 import { type SurfOpts, type SurfUniforms, surfMat } from '@wc3dev/render';
-import * as THREE from 'three/webgpu';
-import { BRUTE_SURF } from './data/mats.ts';
+import type * as THREE from 'three/webgpu';
+import { BRUTE_GLOW, BRUTE_SURF } from './data/mats.ts';
 
-/** Builds the boss materials; the rig mutates eye / pus each frame, so each rig needs its own set.
+/** A surface material with a flat emissive colour on top (the rig changes emissive / emissiveIntensity per frame). */
+function glowing(
+  m: THREE.MeshPhysicalNodeMaterial,
+  c: readonly [number, number, number],
+): THREE.MeshPhysicalNodeMaterial {
+  m.emissive.setRGB(...c);
+  return m;
+}
+
+/** Builds the boss materials (all one shader program: surfMat settings are uniforms); the rig mutates eye / pus each
+ * frame, so each rig needs its own set.
  *  `lite` (boss seen from far away): no clearcoat or sheen lobe (each costs per light and pixel), fewer noise
  *  octaves, no bump. */
 export function bruteMats(U: SurfUniforms, lite = false) {
@@ -16,16 +26,9 @@ export function bruteMats(U: SurfUniforms, lite = false) {
     metalL: S(BRUTE_SURF.metalL),
     mouth: S(BRUTE_SURF.mouth),
     dark: S(BRUTE_SURF.dark),
-    eye: new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(7.0, 2.4, 0.4) }),
-    gem: new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(0.7, 4.0, 0.5) }),
-    pus: new THREE.MeshPhysicalNodeMaterial({
-      color: new THREE.Color(0.06, 0.12, 0.03),
-      emissive: new THREE.Color(0.35, 1.0, 0.2),
-      emissiveIntensity: 1,
-      roughness: 0.12,
-      clearcoat: 1,
-      clearcoatRoughness: 0.1,
-    }),
+    eye: glowing(S(BRUTE_SURF.dark), BRUTE_GLOW.eye),
+    gem: glowing(S(BRUTE_SURF.dark), BRUTE_GLOW.gem),
+    pus: glowing(S(BRUTE_SURF.pus), BRUTE_GLOW.pus),
   } as const;
 }
 export type BruteMats = ReturnType<typeof bruteMats>;
