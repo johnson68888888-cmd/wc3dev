@@ -16,7 +16,9 @@ import {
   xf,
 } from '@wc3dev/procgeo';
 import type * as THREE from 'three/webgpu';
+import type { FigureRig } from './build.ts';
 import { FIG_COL, JOINT } from './rig.ts';
+import type { BlendOpts } from './skin.ts';
 
 const ZERO: Vec3 = [0, 0, 0];
 /** Longest bounding-box side (m) a part needs to survive LOD 3. */
@@ -28,6 +30,10 @@ export type FigureOpts = {
   lod?: 0 | 1 | 2 | 3;
   /** default lumpiness of tubes */
   lump?: number;
+  /** blend vertices across joints (`blendJoints`; the material needs `crowdPosition(…, { blend: true })`) */
+  blend?: boolean | BlendOpts;
+  /** proportions to map the rest pose to (implies blend; pose with `rig.piv`) */
+  rig?: FigureRig;
 };
 /** Segment counts of LOD levels 1 to 3: tube length / radial, painted limb length, blob and ball resolution, rags. */
 interface LowSeg {

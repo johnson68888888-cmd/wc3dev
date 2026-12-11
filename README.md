@@ -127,6 +127,7 @@ npm run new-game <名字>   # 从 games/_template 生成新游戏
 npm run alloc -- bastion3d   # 每帧 JS 内存分配
 npm run alloc:sim -- <模块.ts> <准备> <单步>   # 每个模拟步的内存分配（Node）
 npm run loadtime -- dist/bastion3d.html   # 加载耗时（每次新开浏览器）
+npm run shots -- --only lichking   # 不用浏览器和 GPU 出英雄/士兵模型多角度、多姿势图到 shots/cpu
 npm run gpu-perf   # 真 GPU（Vulkan）逐档位测 3000 僵尸围城帧耗时；PERF=1 的 @perf 测试用同一启动预设
 npm run playtest -- --seeds 1-8          # 脚本玩家整局对战，各难度各波统计（平衡）
 ```

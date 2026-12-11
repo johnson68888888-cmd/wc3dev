@@ -167,5 +167,5 @@ const ghoulB = (F: Figure): void => {
   ghoulLimbs(F);
 };
 
-export const ghoulGeo = figureGeo(ghoulB);
-export const ghoulLo = figureGeo(ghoulB, { lod: 2 });
+export const ghoulGeo = figureGeo(ghoulB, { blend: true });
+export const ghoulLo = figureGeo(ghoulB, { lod: 2, blend: true });

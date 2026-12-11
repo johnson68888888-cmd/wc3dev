@@ -123,5 +123,5 @@ const heroB = (F: Figure): void => {
   boltCase(F);
   arbalest(F);
 };
-export const heroGeo = figureGeo(heroB);
-export const heroLo = figureGeo(heroB, { lod: 2 });
+export const heroGeo = figureGeo(heroB, { blend: true });
+export const heroLo = figureGeo(heroB, { lod: 2, blend: true });

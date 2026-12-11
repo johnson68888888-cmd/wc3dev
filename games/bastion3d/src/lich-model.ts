@@ -241,5 +241,5 @@ const lichB = (F: Figure): void => {
   buildFrostmourne(F);
 };
 
-export const lichGeo = figureGeo(lichB);
-export const lichLo = figureGeo(lichB, { lod: 2 });
+export const lichGeo = figureGeo(lichB, { blend: true });
+export const lichLo = figureGeo(lichB, { lod: 2, blend: true });

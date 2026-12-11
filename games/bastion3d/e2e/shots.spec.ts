@@ -34,7 +34,8 @@ test('model shots: every unit and hero renders in idle, walk and attack at close
   mkdirSync(OUT, { recursive: true });
   const errors = await watchErrors(page);
   await page.setViewportSize({ width: 960, height: 720 });
-  await openGame(page, 'bastion3d', '#units');
+  // cloud browsers have no WebGPU adapter: the WebGPU renderer on its WebGL 2 backend
+  await openGame(page, 'bastion3d', '#webgl#units');
   for (const pose of POSES) {
     await page.evaluate(`__showcase('${pose}', 0, 5.2)`);
     await shoot(page, `row-${pose}-rts`, '__view(0, 11.2, 26, 0.2, 0.95, 0.8)');

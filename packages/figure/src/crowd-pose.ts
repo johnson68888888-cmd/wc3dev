@@ -1,6 +1,20 @@
 // Crowd pose (TSL): hierarchical GPU skeletal FK (weapon -> elbows/knees -> shoulders/hips/neck -> torso -> root).
 import type { Vec3 } from '@wc3dev/procgeo';
-import { attribute, clamp, cos, Fn, float, normalLocal, positionGeometry, select, sin, uniform, vec3 } from 'three/tsl';
+import {
+  attribute,
+  clamp,
+  cos,
+  Fn,
+  float,
+  mix,
+  normalize,
+  normalLocal,
+  positionGeometry,
+  select,
+  sin,
+  uniform,
+  vec3,
+} from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { CAPE_PIV } from './rig.ts';
 
@@ -112,8 +126,7 @@ function partMasks(part: F): Masks {
 
 const CAPE_LEN = 1.3;
 /** Cape vertices turn about the hinge by an angle growing with their drop below it: the cloth curves. */
-function capeBend(A: PoseAngles, m: Masks, p: V, n: V): [V, V] {
-  const piv = uniform(new THREE.Vector3(...CAPE_PIV));
+function capeBend(A: PoseAngles, m: Masks, piv: V, p: V, n: V): [V, V] {
   const drop = clamp(piv.y.sub(p.y), 0, CAPE_LEN);
   const k = drop.div(CAPE_LEN);
   const wave = sin(A.capePh.sub(drop.mul(5)).add(p.x.mul(4)));
@@ -162,15 +175,12 @@ function applyProximal(A: PoseAngles, m: Masks, pv: (i: number) => V, p0: V, n0:
 }
 
 /** Full hierarchical pose: weapon -> elbows/knees -> shoulders/hips/neck -> torso lean/roll/twist -> root. */
-function applyPose(A: PoseAngles, piv: readonly Vec3[], p0: V, n0: V): [V, V] {
-  const m = partMasks(attribute<'float'>('aPart', 'float'));
-  // pivots as uniforms: figures that differ only in proportions share one program
-  const pvs = piv.map((v) => uniform(new THREE.Vector3(...v)));
-  const pv = (i: number): V => pvs[i];
+function applyPose(A: PoseAngles, pv: (i: number) => V, part: F, p0: V, n0: V): [V, V] {
+  const m = partMasks(part);
   let [p, n] = applyWeapon(A, m, pv(10), p0, n0);
   [p, n] = applyDistal(A, m, pv, p, n);
   [p, n] = applyProximal(A, m, pv, p, n);
-  [p, n] = capeBend(A, m, p, n);
+  [p, n] = capeBend(A, m, pv(11), p, n);
   const lean = select(m.upper, A.lean, 0);
   const roll = select(m.upper, A.roll, 0);
   const twist = select(m.upper, A.twist, 0);
@@ -182,11 +192,34 @@ function applyPose(A: PoseAngles, piv: readonly Vec3[], p0: V, n0: V): [V, V] {
   return [vec3(p.x, p.y.sub(A.sink), p.z), n];
 }
 
+export interface CrowdPoseOpts {
+  /** blend each vertex with its second part (`aPart2`, from `blendJoints`): smooth joints, twice the vertex work */
+  blend?: boolean;
+}
+
+/** The pose of the geometry's vertex: by its part, or blended with its second part across a joint. */
+function posed(A: PoseAngles, piv: readonly Vec3[], blend: boolean): [V, V] {
+  // pivots as uniforms: figures that differ only in proportions share one program (12th: the cape hinge)
+  const pvs = [...piv.slice(0, 11), piv[11] ?? CAPE_PIV].map((v) => uniform(new THREE.Vector3(...v)));
+  const pv = (i: number): V => pvs[i];
+  const n0 = attribute<'vec3'>('normal', 'vec3');
+  const [p, n] = applyPose(A, pv, attribute<'float'>('aPart', 'float'), positionGeometry, n0);
+  if (!blend) return [p, n];
+  const b = attribute<'vec2'>('aPart2', 'vec2');
+  const [p2, n2] = applyPose(A, pv, b.x, positionGeometry, n0);
+  return [mix(p, p2, b.y), normalize(mix(n, n2, b.y))];
+}
+
 /**
  * `positionNode` for a Crowd material: `pose` sets joint angles from the instance's anim / blend inputs, the figure's
- * 11-part skeleton transforms about `piv`, then the instance's yaw, scale and position apply.
+ * 11-part skeleton transforms about `piv` (a build's `FigureRig.piv`, or FIG_PIV), then the instance's yaw, scale and
+ * position apply.
  */
-export function crowdPosition(piv: readonly Vec3[], pose: (A: PoseAngles, anim: CrowdAnim) => void): V {
+export function crowdPosition(
+  piv: readonly Vec3[],
+  pose: (A: PoseAngles, anim: CrowdAnim) => void,
+  o: CrowdPoseOpts = {},
+): V {
   return Fn(() => {
     const anim = attribute<'vec4'>('aAnim', 'vec4');
     const blend = attribute<'vec4'>('aBlend', 'vec4');
@@ -203,7 +236,7 @@ export function crowdPosition(piv: readonly Vec3[], pose: (A: PoseAngles, anim: 
       b2: blend.z,
       b3: blend.w,
     });
-    const [p, n] = applyPose(A, piv, positionGeometry, attribute<'vec3'>('normal', 'vec3'));
+    const [p, n] = posed(A, piv, o.blend === true);
     const yawed = (v: V): V => rotY(v, xf.w);
     normalLocal.assign(yawed(n));
     return yawed(p).mul(sc).add(xf.xyz);

@@ -226,5 +226,5 @@ const bladeB = (F: Figure): void => {
   odachi(F);
 };
 
-export const bladeGeo = figureGeo(bladeB);
-export const bladeLo = figureGeo(bladeB, { lod: 2 });
+export const bladeGeo = figureGeo(bladeB, { blend: true });
+export const bladeLo = figureGeo(bladeB, { lod: 2, blend: true });

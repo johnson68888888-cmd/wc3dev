@@ -121,3 +121,18 @@ export function evalPosePoint(A: PoseValues, piv: readonly Vec3[], part: number,
   p = rX(p, A.fall);
   return [p[0], p[1] - A.sink, p[2]];
 }
+
+/** A `blendJoints` vertex (part, second part, its weight) posed as the blended crowd shader does. */
+export function evalBlendedPoint(
+  A: PoseValues,
+  piv: readonly Vec3[],
+  part: number,
+  part2: number,
+  w: number,
+  p0: Vec3,
+): Vec3 {
+  const a = evalPosePoint(A, piv, part, p0);
+  if (w <= 0) return a;
+  const b = evalPosePoint(A, piv, part2, p0);
+  return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
+}

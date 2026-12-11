@@ -40,7 +40,7 @@ export function heroMat(
   opts: HeroMatOpts = {},
 ): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
-  m.positionNode = crowdPosition(FIG_PIV, pose);
+  m.positionNode = crowdPosition(FIG_PIV, pose, { blend: true });
   const S = surfaces(HSKIN);
   const tint = attribute<'vec4'>('aTint', 'vec4').rgb;
   m.colorNode = opaque(tint.mul(surfShade(S)).mul(mix(1, WET_UNIT.dark, GU.uWet)));

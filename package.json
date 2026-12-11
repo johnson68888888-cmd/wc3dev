@@ -20,6 +20,7 @@
     "gpu-perf": "node scripts/gpu-perf.ts",
     "alloc:sim": "node scripts/sim-alloc.ts",
     "loadtime": "node scripts/loadtime.ts",
+    "shots": "node scripts/model-shots.ts",
     "playtest": "node scripts/playtest.ts"
   },
   "devDependencies": {

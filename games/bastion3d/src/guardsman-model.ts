@@ -113,6 +113,6 @@ const guardsmanB = (F: Figure): void => {
   heaterShield(F);
 };
 
-export const guardsmanGeo = figureGeo(guardsmanB);
+export const guardsmanGeo = figureGeo(guardsmanB, { blend: true });
 /** LOD 2 shadow proxy. */
-export const guardsmanLo = figureGeo(guardsmanB, { lod: 2 });
+export const guardsmanLo = figureGeo(guardsmanB, { lod: 2, blend: true });

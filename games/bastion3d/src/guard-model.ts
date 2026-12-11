@@ -139,5 +139,5 @@ const guardB = (F: Figure): void => {
   hammer(F);
   shield(F);
 };
-export const guardGeo = figureGeo(guardB);
-export const guardLo = figureGeo(guardB, { lod: 2 });
+export const guardGeo = figureGeo(guardB, { blend: true });
+export const guardLo = figureGeo(guardB, { lod: 2, blend: true });
