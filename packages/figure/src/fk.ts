@@ -136,3 +136,22 @@ export function evalBlendedPoint(
   const b = evalPosePoint(A, piv, part2, p0);
   return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
 }
+
+/** Torso half extents for `armClash` (m): width as a share of the shoulder pivot's distance from the middle, depth. */
+const CLASH_HALF = [0.55, 0.11] as const;
+
+/** How deep (m) the lower upper arm of side sx (+1 left) sinks into the torso in pose A (0: clear of the chest). */
+export function armClash(A: PoseValues, piv: readonly Vec3[], sx: number): number {
+  const sh = piv[sx > 0 ? 2 : 3];
+  const el = piv[sx > 0 ? 6 : 7];
+  const hx = Math.abs(sh[0] - piv[0][0]) * CLASH_HALF[0];
+  let worst = 0;
+  for (const t of [0.6, 0.8, 1]) {
+    const q: Vec3 = [sh[0] + (el[0] - sh[0]) * t, sh[1] + (el[1] - sh[1]) * t, sh[2] + (el[2] - sh[2]) * t];
+    const p = proximalOf(A, piv, sx > 0 ? PART.armL : PART.armR, q);
+    const dx = hx - Math.abs(p[0] - piv[0][0]);
+    const dz = CLASH_HALF[1] - Math.abs(p[2] - piv[0][2]);
+    if (dx > 0 && dz > 0 && p[1] > piv[4][1] && p[1] < sh[1]) worst = Math.max(worst, Math.min(dx, dz));
+  }
+  return worst;
+}

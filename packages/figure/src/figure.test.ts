@@ -1,6 +1,6 @@
-// Vitest: figure geometry attributes, rig parts, LOD reduction and dropped eye glow in the low LOD.
+// Vitest: figure geometry attributes, rig parts, LOD reduction, dropped eye glow in the low LOD, skirt drape.
 import { describe, expect, it } from 'vitest';
-import { FIG_COL, type Figure, figureGeo } from './index.ts';
+import { FIG_COL, type Figure, figureGeo, PART } from './index.ts';
 
 const zombie = (F: Figure): void => {
   F.torso({ col: FIG_COL.zskin });
@@ -39,5 +39,27 @@ describe('figureGeo', () => {
     g.computeBoundingBox();
     expect(g.boundingBox?.min.y).toBeGreaterThan(-0.05);
     expect(g.boundingBox?.max.y).toBeCloseTo(1.75, 1);
+  });
+
+  it('a blended skirt hem follows the thigh on its side (drape)', () => {
+    const g = figureGeo(
+      (F) => {
+        zombie(F);
+        F.skirt({ col: FIG_COL.leather, y0: 0.98, h: 0.42, r0: 0.22, r1: 0.28 });
+      },
+      { blend: true },
+    );
+    const pos = g.getAttribute('position');
+    const part = g.getAttribute('aPart');
+    const p2 = g.getAttribute('aPart2');
+    let hem = 0;
+    for (let i = 0; i < pos.count; i++) {
+      if (part.getX(i) !== PART.torso || pos.getZ(i) < 0.05) continue;
+      if (pos.getY(i) > 0.7 || Math.abs(pos.getX(i)) < 0.15) continue;
+      expect(p2.getX(i)).toBe(pos.getX(i) > 0 ? PART.legL : PART.legR);
+      expect(p2.getY(i)).toBeGreaterThan(0.5);
+      hem++;
+    }
+    expect(hem).toBeGreaterThan(5);
   });
 });

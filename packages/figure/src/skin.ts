@@ -42,6 +42,23 @@ const smooth = (a: number, b: number, x: number): number => {
 export interface BlendOpts {
   /** weight factor of plate (SKIN.metal): armour stays mostly rigid while the cloth and skin under it bend */
   plate?: number;
+  /** how far skirts, coats and tassets (torso part, below the hips) follow the thigh on their side at the hem */
+  drape?: number;
+}
+
+const HIP = FIG_PIV[4];
+/** Drape: depth below the hip pivot (m) where a hanging torso vertex follows its thigh fully (times `drape`). */
+const DRAPE_DEPTH = 0.3;
+
+/** Share of the drape kept behind the hips: a thigh swinging back would push the skirt through the cape. */
+const DRAPE_BACK = 0.35;
+
+/** Skirt / coat / tasset vertex of the torso below the hips: [thigh on its side, weight] (weight 0: none). */
+function drapeOf(x: number, y: number, z: number, k: number, out: [number, number]): void {
+  out[0] = x > 0 ? PART.legL : PART.legR;
+  const side = smooth(0, Math.abs(HIP[0]) * 1.5, Math.abs(x));
+  const back = DRAPE_BACK + (1 - DRAPE_BACK) * smooth(-0.08, 0.02, z);
+  out[1] = k * smooth(0, DRAPE_DEPTH, HIP[1] - y) * side * back;
 }
 
 /** Weight with which a vertex at (x, y, z) of `part` follows the other side of joint `j` (0 when not near it). */
@@ -76,11 +93,17 @@ export function blendJoints(geo: THREE.BufferGeometry, o: BlendOpts = {}): THREE
   const skin = geo.getAttribute('aSkin');
   const out = new Float32Array(pos.count * 2);
   const plate = o.plate ?? 0.25;
+  const drape = o.drape ?? 0.8;
   const b: [number, number] = [0, 0];
+  const d: [number, number] = [0, 0];
   for (let i = 0; i < pos.count; i++) {
-    strongest(part.getX(i), pos.getX(i), pos.getY(i), pos.getZ(i), b);
-    out[i * 2] = b[0];
-    out[i * 2 + 1] = skin.getX(i) === SKIN.metal ? b[1] * plate : b[1];
+    const p = part.getX(i);
+    strongest(p, pos.getX(i), pos.getY(i), pos.getZ(i), b);
+    if (skin.getX(i) === SKIN.metal) b[1] *= plate;
+    if (p === PART.torso) drapeOf(pos.getX(i), pos.getY(i), pos.getZ(i), drape, d);
+    const hang = p === PART.torso && d[1] > b[1];
+    out[i * 2] = hang ? d[0] : b[0];
+    out[i * 2 + 1] = hang ? d[1] : b[1];
   }
   geo.setAttribute('aPart2', new THREE.BufferAttribute(out, 2));
   return geo;

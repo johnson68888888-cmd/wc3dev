@@ -1,7 +1,6 @@
 # @wc3dev/figure
 
-Parametric humanoids for GPU-animated instanced crowds (one merged geometry, 11-part rig with elbows and knees,
-surface flags in `aSkin`; every part's option bag has an exported type).
+Parametric humanoids for GPU-animated instanced crowds (one geometry, 11-part rig, `aSkin` surface flags; typed opts).
 
 ```ts
 const geo = figureGeo(F => {
@@ -30,10 +29,11 @@ forearm), 7/8 forearm + hand L/R, 9/10 shin + boot L/R, 11 cape; 11 pivots `FIG_
 - Gear: `quiver`, `pack`, `weapon('crossbow'|'rifle'|'club', {ornate, glow})` at `J.hand(-1)` (`WEAPON_ANCHOR`).
 - Primitives: `F.T`, `F.TC`, `F.B`, `F.D`, `F.box`, `F.beam`, `F.rag`, `F.put`, `F.fine(fn)` (skipped in LOD 1 / 2).
 - Joints: `figureGeo(fn, { blend: true })` gives vertices near the neck, shoulders, elbows, hips and knees a second
-  part (`aPart2`) so joints bend as one skin (pose with `crowdPosition(piv, pose, { blend: true })`); `rig:
+  part (`aPart2`) so joints bend as one skin and skirts / tassets follow the thighs (`drape`; pose with
+  `crowdPosition(piv, pose, { blend: true })`); `rig:
   figureRig(build)` rescales bones, chest, hunch, hands, pauldrons (`FigureBuild`) and gives the matching `piv`.
-- FK for pose tests (matches `crowdPosition`): `evalPosePoint(zeroPose(angles), FIG_PIV, part, p)`,
-  `evalBlendedPoint`; `previewFigure(geo, piv, pose, view)` draws RGBA pixels on the CPU (`npm run shots`).
+- FK for pose tests (matches `crowdPosition`): `evalPosePoint(zeroPose(angles), FIG_PIV, part, p)`, `evalBlendedPoint`,
+  `armClash` (m an upper arm sinks into the chest); `previewFigure(geo, piv, pose, view)`: CPU RGBA (`npm run shots`).
 
 GPU crowds: `new Crowd(geo, mat, max, { shadow?: false | lowGeo })` (`.group` into the scene); per frame `begin()`,
 fill `next` (x, y, z, yaw, s, ph, mode, mt, vr, r, g, b, b0..b3) and `add()`, `end()`: one draw call.

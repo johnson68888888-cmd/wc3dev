@@ -1,6 +1,6 @@
-// Shot list sanity (CPU preview): every model in every listed pose fills a plausible share of its frame, and the
-// hero-material models carry blended joints (aPart2: heroMats pose with { blend: true }).
-import { previewFigure } from '@wc3dev/figure';
+// Shot list sanity (CPU preview): every model in every listed pose fills a plausible share of its frame, keeps its
+// upper arms out of its chest, and the hero-material models carry blended joints (aPart2: heroMats { blend: true }).
+import { armClash, previewFigure } from '@wc3dev/figure';
 import { expect, test } from 'vitest';
 import { SHOT_MODELS } from './shot-list.ts';
 
@@ -8,6 +8,8 @@ const W = 64;
 /** Models drawn with heroMats (soldiers stay rigid: up to 400 of them, so one pose evaluation per vertex). */
 const BLENDED = new Set(['hero', 'iron', 'blademaster', 'lichking', 'ghoul', 'guardsman']);
 const BG = [34, 36, 42];
+/** Deepest an upper arm may sink into the chest (m): a shield arm hugging the cuirass is ~1 cm. */
+const CLASH = 0.02;
 
 /** Share of the frame's pixels the figure covers. */
 function share(px: Uint8ClampedArray): number {
@@ -25,5 +27,7 @@ test.each(SHOT_MODELS.map((m) => [m.name, m] as const))('%s: joints and frame sh
     );
     expect(c, `${pose} share`).toBeGreaterThan(0.06);
     expect(c, `${pose} share`).toBeLessThan(0.5);
+    expect(armClash(p, m.piv, 1), `${pose} left arm in chest`).toBeLessThan(CLASH);
+    expect(armClash(p, m.piv, -1), `${pose} right arm in chest`).toBeLessThan(CLASH);
   }
 });

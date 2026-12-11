@@ -7,7 +7,7 @@ export type { BeltOpts, HatOpts, HatType, SkirtOpts } from './clothing.ts';
 export { Crowd, type CrowdMember, type CrowdOpts } from './crowd.ts';
 export { type CrowdAnim, type CrowdPoseOpts, crowdPosition, type PoseAngles } from './crowd-pose.ts';
 export { type Figure, figureGeo } from './figure.ts';
-export { evalBlendedPoint, evalPosePoint, type PoseValues, zeroPose } from './fk.ts';
+export { armClash, evalBlendedPoint, evalPosePoint, type PoseValues, zeroPose } from './fk.ts';
 export { WEAPON_ANCHOR, type WeaponOpts, type WeaponType } from './gear.ts';
 export type { LegOpts } from './legs.ts';
 export type { ArmOpts, HandOpts } from './limbs.ts';
