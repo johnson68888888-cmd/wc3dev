@@ -45,7 +45,7 @@ const K = new Float32Array(3);
 export class FxInstances {
   readonly mesh: THREE.InstancedMesh;
   private readonly s: Float32Array;
-  private readonly ts: THREE.InstancedBufferAttribute;
+  readonly ts: THREE.InstancedBufferAttribute;
   private next = 0;
   private live = 0;
   private readonly shape: FxShape | undefined;
@@ -108,7 +108,7 @@ export class FxInstances {
     }
     this.live = k;
     showInstances(this.mesh, k);
-    uploadFirst(this.ts, k);
+    uploadFirst(this.ts, k * this.ts.itemSize);
   }
 }
 

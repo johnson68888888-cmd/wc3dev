@@ -22,6 +22,12 @@ describe('FxInstances', () => {
     p.step(1);
     expect(p.mesh.visible).toBe(false);
   });
+  it('uploads the progress and seed of every live instance', () => {
+    const p = pool(8);
+    for (let i = 0; i < 5; i++) p.fire(shot());
+    p.step(0.1);
+    expect(p.ts.updateRanges).toEqual([{ start: 0, count: 5 * 2 }]);
+  });
   it('scales each axis and reuses the oldest slot when full', () => {
     const p = pool(2);
     p.fire(shot({ sx: 2, sy: 3, sz: 4 }));

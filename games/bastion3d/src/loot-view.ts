@@ -123,12 +123,12 @@ function syncInstances(): void {
   showInstances(gems, counts.ng);
   showInstances(flares, counts.ng);
   showInstances(rings, counts.ng);
-  uploadFirst(gemMeta, counts.ng);
-  uploadFirst(ringMeta, counts.ng);
+  uploadFirst(gemMeta, counts.ng * gemMeta.itemSize);
+  uploadFirst(ringMeta, counts.ng * ringMeta.itemSize);
   showInstances(beams, counts.nb);
-  uploadFirst(beamMeta, counts.nb);
+  uploadFirst(beamMeta, counts.nb * beamMeta.itemSize);
   showInstances(cores, counts.nc);
-  uploadFirst(coreMeta, counts.nc);
+  uploadFirst(coreMeta, counts.nc * coreMeta.itemSize);
 }
 
 let nextSpark = 0;
