@@ -21,18 +21,21 @@ disagree, this file wins; when code disagrees with either, the code changes.
 | Faint text (growth, units) | `#7f7668` |
 | Frame and divider line | `#b8955a` (dividers at 20–25 % alpha) |
 | Accent (warm highlight) | `#e8a85a`; light accent `#f0cf92`; glow rgb `232,170,90` |
-| Metal title gradient | `#fbf1d8 0%, #e8cf96 30%, #a88148 50%, #6c4c1e 53%, #c19a5c 74%, #f6e6c0 100%` |
+| Title text (solid) | `#e3cfa3`; logo `#dcc596`; epic item title `#c69cf0`; shadow `0 2px 0 #000, 0 3px 8px #000c` |
 | Main-attribute mark | `#9c8258` (diamond and label); main value `#e9d3a4` |
 | HP / mana / XP bars | `#2b7d36→#6cc25a` / `#1f4a98→#5b97ea` / `#6a48a8→#b894f0` |
 | Positive delta | `#8fd47a` |
 | Buff / debuff / aura frame | `#5f9c4a` / `#b0473a` / `#b8955a` (+ soft gold glow) |
 | Attribute colour bars | strength `#b9573f`, agility `#69a64c`, intellect `#4f7fc4` |
 | Selected state | edge `#b8955a` at 55 % alpha, text `#e9d3a4`, fill gold at 13 %→3 % alpha; unselected text `#8c8475` |
-| Wave warning | title `#f4d6c4→#d9654a→#8e1a0c→#3e0502→#a8301c→#e89a7c`; elite tag `#ff9a7e` on `#460602`, edge `#be321e` |
+| Wave warning | title solid `#a3150b`, cut shadow `#120100`; elite tag `#ff9a7e` on `#460602`, edge `#be321e` |
 
 ## Type
 
-- Titles and panel names: Noto Serif SC 900 with the metal gradient (`.metal`); unit name 22 px.
+- No metal-effect type anywhere: no gradient fill, sheen, bevel or glow on letters. Text is one solid colour with a
+  hard dark drop shadow; the metal look lives in frames, never in letters.
+- Titles and panel names: Noto Serif SC 900, solid title colour; unit name 22 px.
+- Display moments (logo, wave warning) use the brush face Ma Shan Zheng (the game's `--f-display`), solid colour.
 - Body and labels: Noto Sans SC 400/500; labels 11–12 px dim, body 13–14 px ink.
 - Numbers: Cinzel 700, lining figures. Big stat 20–28 px; table value 13 px; badge 9–11 px.
 - Fonts ship inside the build (offline client): no font CDN.
@@ -59,8 +62,9 @@ disagree, this file wins; when code disagrees with either, the code changes.
 - Red is for danger only and appears in full only for the wave warning; the rest of the HUD stays dark gold.
 - Layers: a screen-edge dark red vignette that breathes slowly (about 2.4 s, opacity 1→0.72), centre untouched; a
   soft-edged dark blood haze behind the text (no hard band, no frame).
-- Text: small dim-red kicker (夜幕降临), title Noto Serif SC 900 at 78 px in the dark blood gradient with a black
-  outline, then each elite named in its own small dark red tag with a red diamond; the filler words are dim.
+- Text: small dim-red kicker (夜幕降临), title in Ma Shan Zheng at about 104 px, solid near-black blood red with a
+  hard black cut shadow and a dim red bloom behind, then each elite named in its own small dark red tag with a red
+  diamond; the filler words are dim.
 - No particles, shake or flashing by default; keep it to these layers.
 
 ## Selection panel (one component for heroes, units and buildings)
@@ -105,7 +109,7 @@ progress; do not fill it with text.
 
 ## Tooltips and hover notes
 
-- One frame, title in metal serif, optional key cap at the right, a rule with a small diamond, then body.
+- One frame, title in solid serif, optional key cap at the right, a rule with a small diamond, then body.
 - Body: effect in numbers first; comparison rows as a two-column grid (label dim, value ink); positive changes green.
 - Footer only for one fact the player acts on (sell price, upgrade time), dim 11–12 px.
 - Anchor the tooltip above the hovered element, inside the screen, never covering that element.
