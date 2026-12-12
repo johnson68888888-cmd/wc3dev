@@ -5,7 +5,7 @@ import { CODEX_PAGES } from '../codex.ts';
 import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { DIFFICULTIES } from '../data/game.ts';
 import { MAP_CHOICES, MAP_SIZES } from '../data/map.ts';
-import { customRuleCount, estMatchMinutes, RULE_OPTIONS } from '../data/rules.ts';
+import { customRuleCount, estMatchMinutes } from '../data/rules.ts';
 import { bootStage, launchLoadNewest, launchSaveReplay, launchStartGame } from '../engine-bridge.ts';
 import { G } from '../game-state.ts';
 import { legacy } from '../legacy.ts';
@@ -36,11 +36,11 @@ type LauncherTab = 'play' | 'rules' | 'legacy' | 'archive' | 'guide';
 const tab = signal<LauncherTab>('play');
 
 const TABS: readonly { key: LauncherTab; label: string; sub: string; icon: IconName }[] = [
-  { key: 'play', label: '战役出征', sub: '地图尺寸、地形气候、难度与出生位置配置', icon: 'cc' },
-  { key: 'rules', label: '世界规则', sub: '自定义波次时长、资源林木、领土废墟与战斗掉落', icon: 'saw' },
-  { key: 'legacy', label: '传承宝库', sub: '带入传承装备与升级永久天赋加成', icon: 'altar' },
-  { key: 'archive', label: '档案图鉴', sub: '传奇装备图鉴收集与战局成就记录', icon: 'kills' },
-  { key: 'guide', label: '战备指南', sub: '核心玩法机制卡片与动态快捷键速查', icon: 'ranger' },
+  { key: 'play', label: '战役出征', sub: '地图与难度', icon: 'cc' },
+  { key: 'rules', label: '世界规则', sub: '波次、资源与战斗', icon: 'saw' },
+  { key: 'legacy', label: '传承宝库', sub: '传承装备与天赋', icon: 'altar' },
+  { key: 'archive', label: '档案图鉴', sub: '图鉴与成就', icon: 'kills' },
+  { key: 'guide', label: '战备指南', sub: '玩法与按键', icon: 'ranger' },
 ];
 
 /** Starts a game on the launcher's map & custom rules (booting the 3D engine lazily if needed). */
@@ -69,10 +69,6 @@ const otherMap = (): void => {
   endResult.value = null;
   menuOpen.value = true;
 };
-
-function labelOf<K extends keyof typeof RULE_OPTIONS>(k: K, v: unknown): string {
-  return RULE_OPTIONS[k].find((o) => o.v === v)?.label ?? String(v);
-}
 
 function navBadge(key: LauncherTab): string | null {
   if (key === 'rules') {
@@ -112,7 +108,7 @@ function Sidebar(): JSX.Element {
         </span>
         <div>
           <h1>尸潮孤城</h1>
-          <div class="lsub">BASTION 3D · 登录器</div>
+          <div class="lsub">BASTION 3D</div>
         </div>
       </div>
 
@@ -139,7 +135,7 @@ function Sidebar(): JSX.Element {
       </nav>
 
       <div class="lsum well">
-        <div class="lsum-title">当前对局配置</div>
+        <div class="lsum-title">本局</div>
         <div class="lsum-row">
           <span>地图</span>
           <b>
@@ -153,22 +149,8 @@ function Sidebar(): JSX.Element {
           </b>
         </div>
         <div class="lsum-row">
-          <span>资源</span>
-          <b>
-            {MAP_CHOICES.trees.options[m.trees]}林 · 树{labelOf('woodPerTree', r.woodPerTree)}
-          </b>
-        </div>
-        <div class="lsum-row">
-          <span>建造</span>
-          <b>
-            领土{labelOf('terrMul', r.terrMul)} · {labelOf('rubble', r.rubble)}
-          </b>
-        </div>
-        <div class="lsum-row">
-          <span>战局</span>
-          <b>
-            {r.startRangers}兵 · 营地{r.campMul}× · 经验{r.heroXpMul}×
-          </b>
+          <span>规则</span>
+          <b>{customRuleCount(r, m.trees) ? `自定义 ${customRuleCount(r, m.trees)} 项` : '标准'}</b>
         </div>
       </div>
 
@@ -216,9 +198,6 @@ function StageBody(): JSX.Element {
 
 export function Menu(): JSX.Element {
   const cur = TABS.find((t) => t.key === tab.value) ?? TABS[0];
-  const m = mapChoice.value;
-  const r = rulesChoice.value;
-  const diffName = DIFFICULTIES.find((d) => d.v === difficulty.value)?.name ?? '普通';
   const latest = newestMeta();
   const stageText = bootStage.value;
   return (
@@ -231,10 +210,6 @@ export function Menu(): JSX.Element {
               <h2>{cur.label}</h2>
               <small>{cur.sub}</small>
             </div>
-            <span class="lpill num">
-              {diffName} · {MAP_CHOICES.size.options[m.size]}({MAP_SIZES[m.size]}) ·{' '}
-              {MAP_CHOICES.spawn.options[m.spawn]}出生 · {r.waves}波
-            </span>
           </header>
 
           <div class="lbody">

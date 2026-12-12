@@ -194,9 +194,9 @@ export function PlayPane({ onOpenRules }: { onOpenRules: () => void }): JSX.Elem
         <BestRun />
         <div class="quick-presets well">
           <div class="qp-head">
-            <span>快速规则预设</span>
+            <span>规则预设</span>
             <button type="button" class="link-btn" onClick={onOpenRules}>
-              自定义全部规则 →
+              自定义 →
             </button>
           </div>
           <PresetStrip compact />
@@ -208,7 +208,6 @@ export function PlayPane({ onOpenRules }: { onOpenRules: () => void }): JSX.Elem
           <header class="lcard-head">
             <Icon name="zombie" />
             <h3>难度与试炼</h3>
-            <small class="lcard-sub">悬停查看倍率说明</small>
           </header>
           <Difficulty />
           <TrialPanel />
@@ -219,7 +218,7 @@ export function PlayPane({ onOpenRules }: { onOpenRules: () => void }): JSX.Elem
         <section class="lcard well">
           <header class="lcard-head">
             <Icon name="cc" />
-            <h3>自定义地形与气候</h3>
+            <h3>地形与气候</h3>
             <small class="lcard-sub">
               {MAP_SIZES[m.size]}×{MAP_SIZES[m.size]} 米
             </small>

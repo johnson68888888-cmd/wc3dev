@@ -107,7 +107,7 @@ function stepAndPresent(dt: number): void {
 
 async function warmOnce(): Promise<void> {
   if (warmed || NO_DRAW) return;
-  await loadTick(90, '正在预热 GPU 着色器与光影管线…');
+  await loadTick(90, '编译着色器…');
   warmUp(scene, () => post.renderAll());
   warmed = true;
 }
@@ -228,7 +228,7 @@ function firstCallback(opts: EngineBootOpts): (() => void) | undefined {
 /** Initializes the 3D WebGPU engine, mounts the full battlefield HUD, and starts the frame loop. */
 export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (booted) return booted;
-  if (!opts.eager) await loadTick(32, '正在初始化 WebGPU 设备与战场场景…');
+  if (!opts.eager) await loadTick(32, '初始化显卡…');
   void loadImage(ARMOR_DETAIL, armorDetailUrl);
   registerEngineHooks({ applyGfx: setGfx, rebindInput: () => input.rebind(BINDINGS) });
   mountHud(document.getElementById('hud') as HTMLElement);
