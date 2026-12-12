@@ -1,5 +1,5 @@
-// Entry: mounts the instant-boot launcher shell (~150 ms) and loads the 3D WebGPU engine lazily on match start
-// (or eagerly in #test, #units, and #webgl smoke-test modes).
+// Entry: mounts the instant-boot launcher shell (~150 ms), then evaluates the 3D WebGPU engine module while idle in
+// the launcher and boots it on match start (eagerly in #test, #units, and #webgl smoke-test modes).
 import './errors.ts';
 import './style/base.css';
 import './style/top-bar.css';
@@ -7,6 +7,7 @@ import './style/bottom.css';
 import './style/sel-panel.css';
 import './style/frost-theme.css';
 import './style/stat-chips.css';
+import './style/attrs.css';
 import './style/inventory.css';
 import './style/garrison.css';
 import './style/idle-dock.css';
@@ -32,14 +33,21 @@ import './style/boon.css';
 import './style/hint.css';
 import './style/map-loading.css';
 import './style/map-loading-brief.css';
+import { LOAD } from './data/load.ts';
 import { debugViewOn } from './debug-path-logic.ts';
-import { setEngineLoader } from './engine-bridge.ts';
-import { ALLOW_WEBGL, SHOWCASE, TEST } from './env.ts';
+import { type LoadScreenState, loadScreen, setEngineLoader } from './engine-bridge.ts';
+import { ALLOW_WEBGL, NO_DRAW, SHOWCASE, TEST } from './env.ts';
 import { initFullscreen } from './hud/fullscreen.ts';
 import { mountLauncherHud } from './hud/launcher-shell.tsx';
 import { menuOpen } from './hud/state.ts';
 import { loadLegacy } from './legacy.ts';
 import { offerContinue } from './save-store.ts';
+
+declare global {
+  interface Window {
+    __showLoad?: (s: LoadScreenState | null) => void;
+  }
+}
 
 type GpuNav = Navigator & { gpu?: { requestAdapter(): Promise<unknown> } };
 
@@ -66,10 +74,14 @@ const loadPathDebug = async () =>
   debugViewOn(location.hash, 'path') ? new (await import('./debug-path-view.ts')).PathDebug() : null;
 const loadGallery = () => import('./gallery.ts');
 
+let engineModule: Promise<typeof import('./engine.ts')> | null = null;
+/** engine.ts evaluated once: its module graph creates the WebGPU device and the render pipelines. */
+const importEngine = (): Promise<typeof import('./engine.ts')> => {
+  engineModule ??= import('./engine.ts');
+  return engineModule;
+};
 setEngineLoader(() =>
-  import('./engine.ts').then((m) =>
-    m.bootEngine({ eager: false, loadPathDebug, loadGallery, onTestStart: startTests }),
-  ),
+  importEngine().then((m) => m.bootEngine({ eager: false, loadPathDebug, loadGallery, onTestStart: startTests })),
 );
 
 const loading = document.getElementById('loading') as HTMLElement;
@@ -85,8 +97,15 @@ if (!ALLOW_WEBGL && !(await hasWebGPU())) {
   );
 } else {
   mountLauncherHud(hud);
+  // ui-shots.spec: shows the loading screen without a GPU (#nodraw skips it on real loads)
+  if (NO_DRAW)
+    window.__showLoad = (s) => {
+      loadScreen.value = s;
+    };
   void offerContinue();
   void loadLegacy();
   window.__ready = true;
   hideLoading(loading);
+  // while the player reads the launcher: device and pipelines ready before 开始 (LOAD.preloadMs after first paint)
+  setTimeout(() => requestIdleCallback(() => void importEngine(), { timeout: LOAD.preloadIdleMs }), LOAD.preloadMs);
 }

@@ -1,6 +1,7 @@
 // Async bridge between the instant-boot launcher UI and the lazily loaded 3D WebGPU engine (engine.ts),
 // including Warcraft III-style map loading screen progress state.
 import { signal } from '@preact/signals';
+import { LOAD } from './data/load.ts';
 import type { MapSpec } from './data/map.ts';
 import type { GameRules } from './data/rules.ts';
 import type { GfxKey } from './data/settings.ts';
@@ -42,7 +43,12 @@ let hooks: EngineHooks | null = null;
 let tipSeq = 0;
 let loadOpenedAt = 0;
 
-const MIN_LOAD_SHOW_MS = 950;
+declare global {
+  interface Window {
+    /** Stages of the last load, ms after it opened (e2e and `PERF=1` read it). */
+    __loadLog?: [stage: string, ms: number][];
+  }
+}
 const fastMode = (): boolean => TEST || NO_DRAW || ALLOW_WEBGL;
 
 /** Registered by main.ts so main.ts owns the dynamic import of engine.ts. */
@@ -73,6 +79,7 @@ export function rebindInputLive(): void {
 /** Updates both the WC3 loading screen progress bar (monotonic) and the launcher status text. */
 function setLoadProgress(progress: number, stage: string): void {
   bootStage.value = stage;
+  window.__loadLog?.push([stage, Math.round(performance.now() - loadOpenedAt)]);
   const cur = loadScreen.value;
   if (cur) loadScreen.value = { ...cur, progress: Math.max(cur.progress, Math.min(100, progress)), stage };
 }
@@ -90,8 +97,9 @@ const pauseMs = (ms: number): Promise<void> => new Promise((resolve) => setTimeo
 
 function openLoad(init: Omit<LoadScreenState, 'tipSeed'>): void {
   bootStage.value = init.stage;
-  if (fastMode()) return;
   loadOpenedAt = performance.now();
+  window.__loadLog = [[init.stage, 0]];
+  if (fastMode()) return;
   loadScreen.value = { ...init, tipSeed: (init.map?.seed ?? 0) + ++tipSeq };
 }
 
@@ -99,9 +107,8 @@ async function finishLoad(doneStage: string): Promise<void> {
   if (loadScreen.value) {
     setLoadProgress(100, doneStage);
     await paintFrame();
-    const remain = Math.max(360, MIN_LOAD_SHOW_MS - (performance.now() - loadOpenedAt));
-    await pauseMs(remain);
-  }
+    await pauseMs(LOAD.doneHoldMs);
+  } else window.__loadLog?.push([doneStage, Math.round(performance.now() - loadOpenedAt)]);
   loadScreen.value = null;
   bootStage.value = '';
 }

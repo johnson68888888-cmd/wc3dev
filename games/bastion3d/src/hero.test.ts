@@ -8,6 +8,7 @@ import { BDEF } from './data/buildings.ts';
 import { HERO, HERO_KINDS, HERO_TOTAL_SLOTS, HEROES } from './data/hero.ts';
 import { IDEF } from './data/items.ts';
 import { UDEF } from './data/units.ts';
+import { HERO_ATTRS, PER_POINT } from './data/vitals.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { heroUnit, stackOf } from './hero.ts';
@@ -63,7 +64,8 @@ test('a fallen hero leaves no walker; the altar revives it for less, keeping lev
   runSim(UDEF.hero.bt + 0.5);
   const back = heroUnit();
   expect(G.hero.level).toBe(lv);
-  expect(back?.def.hp).toBe(UDEF.hero.hp + HERO.perLevel.hp + (IDEF.armor.hp ?? 0));
+  const W = HERO_ATTRS.watcher;
+  expect(back?.def.hp).toBeCloseTo(UDEF.hero.hp + W.gain.str * PER_POINT.hp + (IDEF.armor.hp ?? 0), 6);
   expect(back?.hp).toBe(back?.def.hp);
 });
 
@@ -78,7 +80,7 @@ test('kills within xpRange of the hero give xp by zombie health; enough xp level
   G.hero.xp = HERO.xpTo[2];
   runSim(0.1);
   expect(G.hero.level).toBe(4);
-  expect(hero.def.dmg).toBe(UDEF.hero.dmg + 3 * HERO.perLevel.dmg);
+  expect(hero.def.dmg).toBeCloseTo(UDEF.hero.dmg + 3 * HERO_ATTRS.watcher.gain.agi * PER_POINT.dmg, 6);
   expect(hero.hp).toBe(hero.def.hp);
 });
 

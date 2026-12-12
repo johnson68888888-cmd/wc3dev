@@ -90,6 +90,8 @@ function freshHero() {
     kind,
     level: 1,
     xp: 0,
+    /** mana now (max: the hero's def.mana; regen.ts, hero-skills.ts) */
+    mp: 0,
     items: Array<ItemKey | Gear | null>(HERO_TOTAL_SLOTS).fill(null),
     /** how many of the shop item in each slot (0 for gear and empty slots) */
     counts: Array<number>(HERO_TOTAL_SLOTS).fill(0),

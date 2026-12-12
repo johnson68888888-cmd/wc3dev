@@ -13,6 +13,7 @@ import { UDEF, type UnitDef, type UnitKey } from './data/units.ts';
 import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { type Gear, gearSell, gearStats } from './gear.ts';
+import { levelled } from './hero-attrs.ts';
 import { applyConsumable, buffStep, consumableCheck } from './item-use.ts';
 import { why } from './reason.ts';
 import { IN, runGain } from './run-stats.ts';
@@ -75,12 +76,10 @@ export function talentSum(f: 'auraR'): number {
   return n;
 }
 
-/** The hero's stats now: its kind's base, plus its levels, plus what it carries, plus its talents. */
+/** The hero's stats now: base grown by its attributes (hero-attrs.ts), plus what it carries and its talents. */
 export function heroDef(): UnitDef {
   const base = UDEF[heroKindDef().unit];
-  const lv = G.hero.level - 1;
-  const hp = (base.hp + lv * HERO.perLevel.hp) * (1 + treeBonus('heroHp'));
-  const d = unitDef({ ...base, hp, dmg: (base.dmg + lv * HERO.perLevel.dmg) * (1 + treeBonus('heroDmg')) });
+  const d = unitDef(levelled(base, 1 + treeBonus('heroHp'), 1 + treeBonus('heroDmg')));
   for (let s = 0; s < HERO.slots; s++) {
     const it = G.hero.items[s];
     if (it) addStats(d, carriedStats(it));
@@ -105,6 +104,7 @@ export function heroRefresh(): void {
   if (!s) return;
   const d = heroDef();
   s.hp = Math.max(1, Math.min(d.hp, s.hp + d.hp - s.def.hp));
+  G.hero.mp = Math.max(0, Math.min(d.mana, G.hero.mp + d.mana - s.def.mana));
   s.def = d;
 }
 
@@ -125,6 +125,7 @@ export function heroSpawned(s: Soldier): void {
   h.z = s.z;
   s.def = heroDef();
   s.hp = s.def.hp;
+  h.mp = s.def.mana;
 }
 
 /** Per step: notices a fallen hero, follows where it stands (kill xp), applies level-ups. */

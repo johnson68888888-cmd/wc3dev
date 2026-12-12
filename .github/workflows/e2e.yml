@@ -27,8 +27,8 @@ jobs:
           - { part: leak + smoke, args: --grep-invert=budget bastion3d/e2e/leak bastion3d/e2e/smoke _template/e2e }
           - { part: controls + save + sites, args: "e2e/controls e2e/panels e2e/save 'e2e/(settings|hint)' e2e/sites" }
           - { part: replay + lobby + hero + boss, args: e2e/determinism e2e/lobby e2e/hero e2e/game-menu boss/e2e }
-          # model shots: every unit / hero at fixed cameras, uploaded for review (scripts / PRs compare them)
-          - { part: shots, args: e2e/shots }
+          # model shots (key units / heroes at fixed cameras) and interface shots, uploaded for review
+          - { part: shots, args: e2e/shots e2e/ui-shots }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

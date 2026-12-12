@@ -38,14 +38,33 @@ function HpBar({ f, colored }: { f: number; colored: boolean }): JSX.Element {
   );
 }
 
-/** Hit points as numbers over a bar. */
-export function HpLine({ hp, mhp }: { hp: number; mhp: number }): JSX.Element {
+/** Regeneration per s as a signed figure, '' when none. */
+const perSec = (r: number | undefined): string => (r ? `+${r >= 10 ? Math.round(r) : r.toFixed(1)}/秒` : '');
+
+/** Hit points as numbers over a bar, and the hp regained per s when given. */
+export function HpLine({ hp, mhp, regen }: { hp: number; mhp: number; regen?: number }): JSX.Element {
   return (
     <div class="hpline">
       <HpBar f={hp / mhp} colored />
       <span class="num">
-        {Math.ceil(hp)} / {mhp}
+        {Math.ceil(hp)} / {Math.round(mhp)}
       </span>
+      {!!regen && <span class="regen">{perSec(regen)}</span>}
+    </div>
+  );
+}
+
+/** Mana as numbers over a blue bar, and its regen per s. */
+export function ManaLine({ mp, max, regen }: { mp: number; max: number; regen: number }): JSX.Element {
+  return (
+    <div class="hpline mpline">
+      <div class="hp mp">
+        <i style={{ width: `${((max > 0 ? mp / max : 0) * 100).toFixed(0)}%` }} />
+      </div>
+      <span class="num">
+        {Math.floor(mp)} / {Math.round(max)}
+      </span>
+      <span class="regen">{perSec(regen)}</span>
     </div>
   );
 }

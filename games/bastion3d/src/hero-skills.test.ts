@@ -8,6 +8,7 @@ import { HERO, HERO_KINDS, HEROES } from './data/hero.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from './data/skills.ts';
 import { BURN } from './data/status.ts';
 import { UDEF } from './data/units.ts';
+import { HERO_ATTRS, PER_POINT } from './data/vitals.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { heroUnit } from './hero.ts';
@@ -130,7 +131,8 @@ test('talents: one pick per tier from its level; stats and skill changes apply',
   expect(command({ t: 'talent', tier: 0, pick: 0 })).toBe(`needLv:${t0.at}`);
   toLevel(HERO.maxLevel);
   expect(command({ t: 'talent', tier: 0, pick: 0 })).toBe('');
-  expect(hero.def.hp).toBe(UDEF.hero.hp + (HERO.maxLevel - 1) * HERO.perLevel.hp + (t0.picks[0].hp ?? 0));
+  const perLv = HERO_ATTRS.watcher.gain.str * PER_POINT.hp;
+  expect(hero.def.hp).toBeCloseTo(UDEF.hero.hp + (HERO.maxLevel - 1) * perLv + (t0.picks[0].hp ?? 0), 6);
   expect(command({ t: 'talent', tier: 0, pick: 1 })).toBe('talentDone');
   expect(command({ t: 'talent', tier: 9, pick: 0 })).toBe('noTalent');
   command({ t: 'learn', skill: 'aura' });

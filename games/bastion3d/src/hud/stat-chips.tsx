@@ -132,6 +132,7 @@ export function SoldierStats(p: {
         <StatPill icon="stat:range" text={String(d.range)} tip={`射程 ${d.range} 米`} />
         <StatPill icon="stat:rate" text={`${+d.rate.toFixed(2)}s`} tip={`攻击间隔 ${+d.rate.toFixed(2)} 秒`} />
         <StatPill icon="stat:speed" text={String(+d.spd.toFixed(2))} tip={`移动速度 ${+d.spd.toFixed(2)}`} />
+        <StatPill icon="stat:sight" text={String(d.sight)} tip={`视野 ${d.sight} 米（夜里缩小）`} />
         {crit > 0 && (
           <StatPill
             icon="stat:crit"
