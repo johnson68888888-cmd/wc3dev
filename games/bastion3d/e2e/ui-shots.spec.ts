@@ -51,5 +51,8 @@ test('ui shots: soldier and hero selection panels', async ({ page }) => {
   await shot(page, 'desk-panel-soldier');
   await pick(page, 'hero');
   await expect(page.locator('#sel .xp')).toHaveCount(1);
+  // the hero panel fits at 1280 x 800: its last stat row is not cut off (#sel scrolls when it overflows)
+  const cut = `(() => { const e = document.getElementById('sel'); return e.scrollHeight - e.clientHeight; })()`;
+  expect(await ev<number>(page, cut)).toBeLessThanOrEqual(1);
   await shot(page, 'desk-panel-hero');
 });

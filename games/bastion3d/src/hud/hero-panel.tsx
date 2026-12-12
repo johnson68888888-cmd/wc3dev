@@ -256,8 +256,10 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
             <StatusRow list={soldierStatus(s)} />
           </div>
         </div>
-        <HpLine hp={s.hp} mhp={s.def.hp} regen={healable(s) ? s.def.regen : 0} />
-        <ManaLine mp={G.hero.mp} max={s.def.mana} regen={s.def.manaRegen} />
+        <div class="bars">
+          <HpLine hp={s.hp} mhp={s.def.hp} regen={healable(s) ? s.def.regen : 0} />
+          <ManaLine mp={G.hero.mp} max={s.def.mana} regen={s.def.manaRegen} />
+        </div>
         <div class="xp" {...tipHandlers(tipOf(`经验 ${G.hero.xp}`))}>
           <i style={{ width: `${((xp / need) * 100).toFixed(0)}%` }} />
         </div>
