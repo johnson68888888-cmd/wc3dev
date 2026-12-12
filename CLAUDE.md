@@ -6,6 +6,7 @@ rules gets changed. Detail rules (spliced into card prompts by changed path):
 - Rendering / hot paths / performance: `docs/rules/performance.md`
 - Any code or docs edit (size, naming, types, verifying, coding, doc upkeep): `docs/rules/ai-writing.md`
 - Tests, commits, build output: `docs/rules/testing.md`
+- UI look and layout (HUD, panels, launcher, loading, tooltips; read before any UI change): `docs/rules/ui-style.md`
 - Flow / CI: `CONTRIBUTING.md`; systems: `docs/HANDOFF.md`; audits: `docs/AUDIT.md`; state: `docs/STATUS.md`
   (update it only when a change makes it wrong)
 
