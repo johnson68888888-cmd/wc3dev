@@ -51,7 +51,11 @@ disagree, this file wins; when code disagrees with either, the code changes.
 
 ## Selected state
 
-- Gold metal fill is reserved for the one primary action on a screen (开始战役). Nothing else is filled gold.
+- Nothing is filled with bright gold, the primary action included.
+- The one primary action on a screen (开始战役) is a heavy dark iron plate (`#2b1712`→`#0e0605`) with a matte
+  blood-dark core rising from the bottom (`#96180a` at about 50 %), a double thin old-gold edge and a faint dark red
+  halo. Label in Ma Shan Zheng, about 42 px, solid bone `#e6d3ab` with a hard black shadow. Hover deepens the red
+  core and widens the halo; no shine, bevel or gold fill.
 - Every chooser (segmented options, chips, difficulty cards, speed buttons, sub-tabs, side nav) marks the chosen
   item the same way: dark ground, a 1 px old-gold edge, warm gold text at weight 600. Unchosen items: dim text.
 - Side nav adds a 3 px gold bar on the left and a small shift right; no fill.
