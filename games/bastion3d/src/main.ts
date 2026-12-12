@@ -87,6 +87,11 @@ setEngineLoader(() =>
 const loading = document.getElementById('loading') as HTMLElement;
 const hud = document.getElementById('hud') as HTMLElement;
 initFullscreen();
+// ui-shots.spec: shows the loading screen without a GPU (#nodraw skips it on real loads)
+if (NO_DRAW)
+  window.__showLoad = (s) => {
+    loadScreen.value = s;
+  };
 
 if (!ALLOW_WEBGL && !(await hasWebGPU())) {
   window.__noWebGPU = true;
@@ -97,11 +102,6 @@ if (!ALLOW_WEBGL && !(await hasWebGPU())) {
   );
 } else {
   mountLauncherHud(hud);
-  // ui-shots.spec: shows the loading screen without a GPU (#nodraw skips it on real loads)
-  if (NO_DRAW)
-    window.__showLoad = (s) => {
-      loadScreen.value = s;
-    };
   void offerContinue();
   void loadLegacy();
   window.__ready = true;
