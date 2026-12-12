@@ -28,7 +28,7 @@ disagree, this file wins; when code disagrees with either, the code changes.
 | Buff / debuff / aura frame | `#5f9c4a` / `#b0473a` / `#b8955a` (+ soft gold glow) |
 | Attribute colour bars | strength `#b9573f`, agility `#69a64c`, intellect `#4f7fc4` |
 | Selected state | edge `#b8955a` at 55 % alpha, text `#e9d3a4`, fill gold at 13 %→3 % alpha; unselected text `#8c8475` |
-| Wave warning | title solid `#a3150b`, cut shadow `#120100`; elite tag `#ff9a7e` on `#460602`, edge `#be321e` |
+| Wave warning | title solid `#a3150b`, cut shadow `#120100`; elite names `#d4c4a6`; separator `#8e1a0c`; filler `#8f7f76` |
 
 ## Type
 
@@ -63,8 +63,9 @@ disagree, this file wins; when code disagrees with either, the code changes.
 - Layers: a screen-edge dark red vignette that breathes slowly (about 2.4 s, opacity 1→0.72), centre untouched; a
   soft-edged dark blood haze behind the text (no hard band, no frame).
 - Text: small dim-red kicker (夜幕降临), title in Ma Shan Zheng at about 104 px, solid near-black blood red with a
-  hard black cut shadow and a dim red bloom behind, then each elite named in its own small dark red tag with a red
-  diamond; the filler words are dim.
+  hard black cut shadow and a dim red bloom behind. Under it the elites, in the same brush face at about 32 px, solid
+  bone white `#d4c4a6` with a hard black shadow, split by a small dark red diamond; no tags, boxes or frames. The
+  filler words (混在尸群中) are small dim serif `#8f7f76`.
 - No particles, shake or flashing by default; keep it to these layers.
 
 ## Selection panel (one component for heroes, units and buildings)
