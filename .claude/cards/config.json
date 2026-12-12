@@ -317,8 +317,8 @@
         "games/bastion3d/src/data/camps.ts",
         "games/bastion3d/src/data/corpse-pile.ts",
         "games/bastion3d/src/data/curses.ts",
-         "games/bastion3d/src/data/damage.ts",
-         "games/bastion3d/src/data/def-shape.ts",
+        "games/bastion3d/src/data/damage.ts",
+        "games/bastion3d/src/data/def-shape.ts",
         "games/bastion3d/src/data/fire.ts",
         "games/bastion3d/src/data/forge.ts",
         "games/bastion3d/src/data/game.ts",
@@ -502,6 +502,14 @@
         "games/*/vite.config.ts"
       ],
       "file": "../../docs/rules/testing.md"
+    },
+    {
+      "paths": [
+        "games/*/src/hud/**",
+        "games/*/src/style/**",
+        "games/*/src/**/*.tsx"
+      ],
+      "file": "../../docs/rules/ui-style.md"
     }
   ],
   "rules_why": "Repo docs/rules/*.md spliced by changed path, so CLAUDE.md stays at always-needed rules (fixed-read budget). Sim files are listed one by one (bastion3d sim is flat, no sim/ dir): every file of a tsconfig.sim.json graph gets architecture.md and performance.md, enforced by scripts/rules.test.ts.",

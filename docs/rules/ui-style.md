@@ -1,0 +1,99 @@
+# UI style: 金雕王城 · 克制版 (restrained carved gold)
+
+Read before changing any HUD, panel, launcher, loading screen or tooltip. The final mock-ups are the reference:
+`docs/ui-style/*.webp` (launcher, loading, ops, hero, items, building, buffs; 1600×900). When this file and a mock-up
+disagree, this file wins; when code disagrees with either, the code changes.
+
+## Look
+
+- Heavy, carved, worn metal like a big-budget 3D RTS, but restrained: decoration only on outer frames, the central
+  wave dial and the console orb. No scrollwork, rivets or gems inside panels; no glossy or flat "plastic" fills.
+- Antique gold, not bright gold. Gold is for frames, titles and the one value that matters, never for large fills.
+- Dark, slightly warm wells (near-black) hold content; text sits on wells, not on textured metal.
+- Original style: no copied layouts, art or logos from existing games.
+
+## Palette (CSS variables in the game's `:root`; one variable per colour, no repeated literals)
+
+| Role | Value |
+|---|---|
+| Body text (ink) | `#ece3d0` |
+| Secondary text / labels (dim) | `#9d9384` |
+| Faint text (growth, units) | `#7f7668` |
+| Frame and divider line | `#b8955a` (dividers at 20–25 % alpha) |
+| Accent (warm highlight) | `#e8a85a`; light accent `#f0cf92`; glow rgb `232,170,90` |
+| Metal title gradient | `#fbf1d8 0%, #e8cf96 30%, #a88148 50%, #6c4c1e 53%, #c19a5c 74%, #f6e6c0 100%` |
+| Main-attribute mark | `#9c8258` (diamond and label); main value `#e9d3a4` |
+| HP / mana / XP bars | `#2b7d36→#6cc25a` / `#1f4a98→#5b97ea` / `#6a48a8→#b894f0` |
+| Positive delta | `#8fd47a` |
+| Buff / debuff / aura frame | `#5f9c4a` / `#b0473a` / `#b8955a` (+ soft gold glow) |
+| Attribute colour bars | strength `#b9573f`, agility `#69a64c`, intellect `#4f7fc4` |
+| Danger title (wave warning) | `#ff4a2a` |
+
+## Type
+
+- Titles and panel names: Noto Serif SC 900 with the metal gradient (`.metal`); unit name 22 px.
+- Body and labels: Noto Sans SC 400/500; labels 11–12 px dim, body 13–14 px ink.
+- Numbers: Cinzel 700, lining figures. Big stat 20–28 px; table value 13 px; badge 9–11 px.
+- Fonts ship inside the build (offline client): no font CDN.
+
+## Frames and decoration budget
+
+- One carved frame per surface (console, top bar, dialog, tooltip). Inner groups are split by 1 px dividers, never
+  by nested frames.
+- Sockets (portrait, slots, command buttons) use the same inset gold socket; selected = slightly brighter rim, not
+  a new colour.
+- At most one ornament per surface (the console orb, the wave dial, the launcher crest). Tooltips: one small
+  diamond on the rule under the title.
+
+## Selection panel (one component for heroes, units and buildings)
+
+Columns, left to right, inside the console's selection well:
+
+1. **Portrait** with level badge (the badge is the only place the level appears).
+2. **Main column**: name (+ short type for buildings), HP bar, mana bar and XP bar when the unit has them, the three
+   attributes for heroes, then the status row pinned to the bottom.
+3. **Combat column**: two big rows, 攻击 and 护甲 (type icon + label + number + green delta), then a two-column
+   table of secondary stats (射程, 攻速, 移速, 视野, 暴击, 闪避, 击杀, …). Buildings use the same rows and
+   table.
+4. **Slots column**: inventory for heroes, garrison for buildings.
+
+Heroes and buildings differ only in data. Empty space in a building's main column is kept for build / upgrade
+progress; do not fill it with text.
+
+## Information once
+
+- Each fact appears in one place. Before adding text, check the panel, the command card and the icon it describes.
+- Level: portrait badge only. Main attribute: the attribute mark only. Repairable: the 修理 command only.
+  Garrisoned: the garrison column only. Flammable / burning: the burn status icon only. Damage and armour type: the
+  icon of 攻击 / 护甲 and its hover note, never a table row.
+- No explanatory or hint text on panels ("每次射击间隔", "Tab 切换", "拖到地面丢弃", "已选：…", slogans).
+  Hotkeys show as key caps on buttons; explanations live in tooltips.
+- A summary shows only what the screen does not show elsewhere (launcher 本局: waves, length, best grade).
+- Growth per level sits next to the number (`27 +2.2/级`), not on its own line.
+
+## Main attribute
+
+- A 4 px gold diamond and dim gold 10 px 「主属性」 after the attribute name; the value is a slightly warmer ink.
+- No filled badge, no glow, no bright gold block.
+
+## Status row (buffs, debuffs, auras)
+
+- Bottom of the main column, one row, left to right: auras, buffs, a thin separator, debuffs.
+- 28 px icon in a 2 px frame: green buff, red debuff, gold aura with a soft glow.
+- Remaining time: a dark conic sweep over the icon plus seconds in a small strip at the icon's bottom.
+- Stacks: a small red badge at the top-right; omitted at 1 stack. Permanent effects (auras) show no time.
+- Hover: tooltip with name, kind · remaining time · stacks (kind coloured), effect in numbers, source and how to
+  remove it.
+
+## Tooltips and hover notes
+
+- One frame, title in metal serif, optional key cap at the right, a rule with a small diamond, then body.
+- Body: effect in numbers first; comparison rows as a two-column grid (label dim, value ink); positive changes green.
+- Footer only for one fact the player acts on (sell price, upgrade time), dim 11–12 px.
+- Anchor the tooltip above the hovered element, inside the screen, never covering that element.
+
+## Reuse
+
+- One selection-panel component, one status-row component, one tooltip component, one stat-table component; screens
+  pass data, never restyle them.
+- Colours, sizes and spacing come from `:root` variables; a new colour is a new variable used everywhere it applies.
