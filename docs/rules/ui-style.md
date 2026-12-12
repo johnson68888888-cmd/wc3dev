@@ -27,7 +27,8 @@ disagree, this file wins; when code disagrees with either, the code changes.
 | Positive delta | `#8fd47a` |
 | Buff / debuff / aura frame | `#5f9c4a` / `#b0473a` / `#b8955a` (+ soft gold glow) |
 | Attribute colour bars | strength `#b9573f`, agility `#69a64c`, intellect `#4f7fc4` |
-| Danger title (wave warning) | `#ff4a2a` |
+| Selected state | edge `#b8955a` at 55 % alpha, text `#e9d3a4`, fill gold at 13 %→3 % alpha; unselected text `#8c8475` |
+| Wave warning | title `#f4d6c4→#d9654a→#8e1a0c→#3e0502→#a8301c→#e89a7c`; elite tag `#ff9a7e` on `#460602`, edge `#be321e` |
 
 ## Type
 
@@ -44,6 +45,23 @@ disagree, this file wins; when code disagrees with either, the code changes.
   a new colour.
 - At most one ornament per surface (the console orb, the wave dial, the launcher crest). Tooltips: one small
   diamond on the rule under the title.
+
+## Selected state
+
+- Gold metal fill is reserved for the one primary action on a screen (开始战役). Nothing else is filled gold.
+- Every chooser (segmented options, chips, difficulty cards, speed buttons, sub-tabs, side nav) marks the chosen
+  item the same way: dark ground, a 1 px old-gold edge, warm gold text at weight 600. Unchosen items: dim text.
+- Side nav adds a 3 px gold bar on the left and a small shift right; no fill.
+- One shared selected-state class; screens never restyle it.
+
+## Wave warning (the one red moment)
+
+- Red is for danger only and appears in full only for the wave warning; the rest of the HUD stays dark gold.
+- Layers: a screen-edge dark red vignette that breathes slowly (about 2.4 s, opacity 1→0.72), centre untouched; a
+  soft-edged dark blood haze behind the text (no hard band, no frame).
+- Text: small dim-red kicker (夜幕降临), title Noto Serif SC 900 at 78 px in the dark blood gradient with a black
+  outline, then each elite named in its own small dark red tag with a red diamond; the filler words are dim.
+- No particles, shake or flashing by default; keep it to these layers.
 
 ## Selection panel (one component for heroes, units and buildings)
 
