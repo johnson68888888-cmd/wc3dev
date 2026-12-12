@@ -1,8 +1,8 @@
 # @wc3dev/kernels
 
 Hot-path kernels written in Rust (`rust/`), compiled to WebAssembly and inlined as base64 (`src/wasm-bytes.ts`,
-generated). The module is instantiated once per thread at import (top-level await), so workers that import it must be
-ES-module workers. No game rules: callers pass rule numbers and grids.
+generated). The module is instantiated synchronously once per thread at import (no top-level await, so classic
+workers and file:// pages work). No game rules: callers pass rule numbers and grids.
 
 ```ts
 import { createFlowKernel, widePaths } from '@wc3dev/kernels';

@@ -1,4 +1,6 @@
-// Rust kernels (packages/kernels/rust) compiled to WebAssembly: one instance per thread, instantiated at import.
+// Rust kernels (packages/kernels/rust) compiled to WebAssembly: one instance per thread, instantiated synchronously at
+// import (no top-level await: classic workers and file:// pages need it; the module is far below Chrome's 8 MB
+// main-thread compile limit).
 // Typed arrays view the module's memory in place; a growing memory replaces its buffer, so views are re-made then.
 import { WASM_BASE64 } from './wasm-bytes.ts';
 
@@ -38,7 +40,7 @@ function decode(b64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-const { instance } = await WebAssembly.instantiate(decode(WASM_BASE64));
+const instance = new WebAssembly.Instance(new WebAssembly.Module(decode(WASM_BASE64)));
 const K = instance.exports as unknown as Exports;
 
 /** Flow field rules and results in wasm memory (packages/rts createFlowField). */

@@ -1,7 +1,7 @@
 // Lobby & loading-screen map preview: caches worker-rendered terrain previews and paints them with the camp beacon.
 import type { MapSpec } from '../data/map.ts';
 import { LOBBY } from '../data/view.ts';
-import type { PreviewAsk, PreviewMap, PreviewReady } from '../preview-worker.ts';
+import type { PreviewAsk, PreviewMap } from '../preview-worker.ts';
 import PreviewWorker from '../preview-worker.ts?worker&inline';
 import { terrainImage } from '../terrain-image.ts';
 
@@ -13,8 +13,6 @@ export interface CachedPreview {
 }
 
 let worker: Worker | null = null;
-let ready = false;
-let pending: PreviewAsk | null = null;
 let asked = 0;
 let cached: CachedPreview | null = null;
 
@@ -49,22 +47,14 @@ export function previewMap(map: MapSpec, draw: (img: ImageData, campX: number, c
     return;
   }
   worker ??= new PreviewWorker();
-  const w = worker;
   const id = ++asked;
-  w.onmessage = (e: MessageEvent<PreviewMap | PreviewReady>) => {
+  worker.onmessage = (e: MessageEvent<PreviewMap>) => {
     const p = e.data;
-    if (p === 'ready') {
-      ready = true;
-      if (pending) w.postMessage(pending);
-      pending = null;
-      return;
-    }
     if (p.id !== asked) return;
     const img = terrainImage(p.block, p.level, p.n, map.biome === 'snow');
     cached = { key, img, cx: p.campX, cz: p.campZ };
     draw(img, p.campX, p.campZ);
   };
   const ask: PreviewAsk = { id, map };
-  if (ready) w.postMessage(ask);
-  else pending = ask;
+  worker.postMessage(ask);
 }

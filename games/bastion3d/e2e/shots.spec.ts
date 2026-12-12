@@ -22,10 +22,10 @@ const UNITS = [
 const HEROES = new Set(['hero', 'iron', 'blademaster', 'lichking', 'ghoul']);
 const POSES = ['idle', 'aim'] as const;
 /** The shots CI takes (name: key-pose); the full set exceeded its 20-minute limit. */
-const KEY = new Set(['row-idle-rts', 'hero-idle', 'lichking-idle', 'lichking-aim']);
+const KEY = new Set(['row-idle-rts', 'hero-idle', 'lichking-aim']);
 const wanted = (name: string): boolean => !!process.env.PERF || KEY.has(name);
 /** Small frames for the software GPU in CI, sharp ones on a real GPU (PERF=1). */
-const SIZE = process.env.PERF ? { width: 1600, height: 1200 } : { width: 640, height: 480 };
+const SIZE = process.env.PERF ? { width: 1600, height: 1200 } : { width: 512, height: 384 };
 /** Knight close-ups (real GPU): name, distance, yaw, pitch, look-at height. The knight stands about 2.3 m tall. */
 const CLOSE = [
   ['close-front', 3, 0.12, 0.06, 1.75],
