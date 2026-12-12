@@ -20,8 +20,9 @@ Work now is optimisation and new content.
   no import cycles, no parameter reassignment, no floating promises, sorted imports. The other CLAUDE.md rules are
   text scans in `scripts/docs.test.ts` (docs match the code) and `scripts/rules.test.ts` (code rules); each file's
   header lists what it checks.
-- **Packages**: `core`, `input`, `procgeo`, `kit`, `figure`, `brute`, `sfx`, `rts`, `render`, `devtools` (API in each
-  README). No `ui` package yet (CLAUDE.md §3): extract one when a second game shares a HUD component.
+- **Packages**: `core`, `input`, `procgeo`, `kit`, `figure`, `brute`, `sfx`, `rts`, `render`, `devtools`, `kernels`
+  (Rust → WebAssembly flow field and wide-path search; API in each README). No `ui` package yet (CLAUDE.md §3): extract
+  one when a second game shares a HUD component.
 - **bastion3d**: sim is strict TS without DOM / three (`tsconfig.sim.json`, checked); every change goes through
   `command()`, the sim emits events that `present.ts` turns into fx / sound / UI (`data/event-fx.ts`); numbers in
   `data/*.ts`; seeded rng streams, fixed 20 Hz step, `stateHash()`, replay from seed + commands; save / load
@@ -59,18 +60,18 @@ The siege rows vary by up to ± 8 calls between runs (zombies move between softw
 compiled; sites are instanced per model kind and part with a per-instance cut height (`cutModel`).
 
 Sim (`npm run bench`, Node): siege with 3000 active zombies ≈ 0.75 ms per 20 Hz step (zombie separation ≈ 45 %);
-flow rebuild ≈ 1.6 ms; the same siege fought by 60 soldiers and a geared hero ≈ 1.1 ms (soldier scans go through
-`soldier-grid.ts` above 16 soldiers). Budget ≤ 4 ms per step, flow rebuild included (`docs/rules/performance.md`;
-the bench fails above it, medians, × the runner's `machineScale()`).
+flow rebuild ≈ 1.5 ms (Rust kernel; ≈ 2.8 ms in TS); the same siege fought by 60 soldiers and a geared hero ≈ 1.1 ms
+(soldier scans go through `soldier-grid.ts` above 16 soldiers). Budget ≤ 4 ms per step, flow rebuild included
+(`docs/rules/performance.md`; the bench fails above it, medians, × the runner's `machineScale()`).
 Allocation: a siege step with 3000 zombies allocates ≈ 1 KB (`npm run alloc:sim`); with 60 soldiers and a hero with
 three legends ≈ 8 KB, shots in flight (Node 22); the bench fails over 12 KB. Per frame (`npm run alloc -- <game>`,
 software GL, 3000-zombie horde) ≈ 0.3 MB, mostly three's render. Software GL draws about one frame a second, so these
 are upper bounds; steady state needs a real GPU.
-Balance (`npm run playtest`, ≈ 40 s for 32 games on 4 cores): over 16 seeds the bot wins 简单 / 普通 / 困难 every time
-(普通 loses ≈ 5 buildings in the final wave, 困难 ≈ 25) and 噩梦 5 of 16; the champion waves (3, 6) are the mid-game
-spikes. `--variant iron` plays the 铸铁守卫 instead (seeds 1-8: 简单 / 普通 / 困难 8/8, 噩梦 3/8; the 守夜人 on the
-same seeds 8/8, 8/8, 8/8, 2/8). Melee soldiers on a walking order acquire zombies within `SOLDIER.meleeAcquire`
-and close in.
+Balance (`npm run playtest`, 32 games): seeds 1-8 with regen, mana and hero attributes, the
+bot wins 简单 / 普通 / 困难 / 噩梦 8 / 7 / 7 / 6 of 8 (main before them: 8 / 6 / 8 / 5); losses come in the final wave
+(9); the champion waves (3, 6) are the mid-game spikes. `--variant iron` plays the 铸铁守卫 instead (seeds 1-8: 简单 / 普通 / 困难
+8/8, 噩梦 3/8; the 守夜人 on the same seeds 8/8, 8/8, 8/8, 2/8). Melee soldiers on a walking order acquire zombies within
+`SOLDIER.meleeAcquire` and close in.
 Re-run it after any change to waves, zombies, towers, heroes or the economy.
 
 ## Tests

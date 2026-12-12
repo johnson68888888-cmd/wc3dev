@@ -12,6 +12,7 @@ docs/CODEMAP.md
 /cards/
 .claude/cards/local.json*
 games/bastion3d/src-tauri/target/
+packages/kernels/rust/target/
 games/bastion3d/src-tauri/web/
 games/bastion3d/src-tauri/gen/
 /shots/

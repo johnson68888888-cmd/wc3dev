@@ -1,20 +1,20 @@
-// Warcraft III-style full-screen map loading screen shown while booting the 3D engine, generating the map,
-// baking terrain splats/foliage and warming GPU shaders.
+// Full-screen map loading screen shown while booting the 3D engine, generating the map, baking terrain and warming
+// shaders: title, map preview, the match in a few facts, one tip, the progress bar.
 import type { JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import loadingBgUrl from '../assets/loading-bg.webp';
 import { DIFFICULTIES } from '../data/game.ts';
 import { MAP_CHOICES, MAP_SIZES, type MapSpec } from '../data/map.ts';
-import { customRuleCount, estMatchMinutes, type GameRules, RULE_OPTIONS } from '../data/rules.ts';
+import { customRuleCount, estMatchMinutes, type GameRules } from '../data/rules.ts';
 import { type LoadScreenState, loadScreen } from '../engine-bridge.ts';
 import { Icon } from './icons/icon.tsx';
 import { loadingMapTitle, pickLoadingTip } from './loading-tips.ts';
 import { getCachedPreview, paintMapPreview, previewMap } from './map-preview.ts';
 
 const MODE_EYEBROW: Record<LoadScreenState['mode'], string> = {
-  new: 'BASTION 3D · 战役地图载入',
-  load: 'BASTION 3D · 战局存档载入',
-  replay: 'BASTION 3D · 战场回放载入',
+  new: '载入地图',
+  load: '载入存档',
+  replay: '载入回放',
 };
 
 let bgPreloaded = false;
@@ -24,10 +24,6 @@ function preloadBackdrop(): void {
   bgPreloaded = true;
   const img = new Image();
   img.src = loadingBgUrl;
-}
-
-function ruleLabel<K extends keyof typeof RULE_OPTIONS>(k: K, v: unknown): string {
-  return RULE_OPTIONS[k].find((o) => o.v === v)?.label ?? String(v);
 }
 
 function diffNameOf(diff: number): string {
@@ -80,63 +76,33 @@ function MapPreviewPlaque({ map }: { map?: MapSpec }): JSX.Element {
         <span>
           出生 <b>{MAP_CHOICES.spawn.options[map.spawn]}</b>
         </span>
-        <span>
-          森林 <b>{MAP_CHOICES.trees.options[map.trees]}</b>
-        </span>
       </div>
     </div>
   );
 }
 
-function ForcesPanel({ map, diff, rules }: { map?: MapSpec; diff?: number; rules?: GameRules }): JSX.Element | null {
+/** The match in a few facts: difficulty, waves, first wave, start, setting and custom rules. */
+function BriefFacts({ map, diff, rules }: { map?: MapSpec; diff?: number; rules?: GameRules }): JSX.Element | null {
   if (!map || !rules) return null;
   const d = diff ?? 1;
-  const firstMin = +(rules.firstWave / 60).toFixed(1);
   const customN = customRuleCount(rules, map.trees);
+  const facts: [string, string, string?][] = [
+    ['难度', `${diffNameOf(d)} ×${d}`, 'hot'],
+    ['尸潮', `${rules.waves} 波 · 约 ${estMatchMinutes(rules)} 分钟`, 'hot'],
+    ['首波', `${+(rules.firstWave / 60).toFixed(1)} 分钟后`],
+    ['开局', `${rules.startRangers} 游侠 · ${rules.startGold} 金`],
+    ['环境', `${MAP_CHOICES.biome.options[map.biome]} · ${MAP_CHOICES.weather.options[map.weather]}`],
+    ['规则', customN > 0 ? `自定义 ${customN} 项` : '标准', customN > 0 ? 'custom' : undefined],
+  ];
   return (
-    <>
-      <div class="wload-forces">
-        <div class="wload-force ally well">
-          <span class="wload-portrait">
-            <Icon name="iron" />
-          </span>
-          <div class="wload-force-body">
-            <div class="wload-force-head">
-              <b>孤城守军</b>
-              <small>己方阵营</small>
-            </div>
-            <p>
-              初始 {rules.startRangers} 游侠 · {rules.startGold} 金 / {rules.startWood} 木 · 领土
-              {ruleLabel('terrMul', rules.terrMul)}
-            </p>
-          </div>
+    <dl class="wload-facts">
+      {facts.map(([k, v, c]) => (
+        <div key={k} class={c}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
         </div>
-        <div class="wload-force foe well">
-          <span class="wload-portrait">
-            <Icon name="foe:boss" />
-          </span>
-          <div class="wload-force-body">
-            <div class="wload-force-head">
-              <b>亡灵尸潮</b>
-              <small>
-                {diffNameOf(d)} ×{d}
-              </small>
-            </div>
-            <p>
-              共 {rules.waves} 波 · 首波 {firstMin} 分钟后 · 预计 ~{estMatchMinutes(rules)} 分钟 · 终局尸王降临
-            </p>
-          </div>
-        </div>
-      </div>
-      <div class="wload-tags">
-        <span>{MAP_CHOICES.biome.options[map.biome]}</span>
-        <span>{MAP_CHOICES.relief.options[map.relief]}</span>
-        <span>水域：{MAP_CHOICES.water.options[map.water]}</span>
-        <span>天气：{MAP_CHOICES.weather.options[map.weather]}</span>
-        <span>战争迷雾：{MAP_CHOICES.fog.options[map.fog]}</span>
-        {customN > 0 && <span class="custom">自定义规则 ×{customN}</span>}
-      </div>
-    </>
+      ))}
+    </dl>
   );
 }
 
@@ -145,16 +111,17 @@ function LoadingHeader({ state }: { state: LoadScreenState }): JSX.Element {
   const r = state.rules;
   const title = state.title ?? (m ? loadingMapTitle(m) : '尸潮孤城');
   const sz = m ? MAP_SIZES[m.size] : 0;
+  const o = MAP_CHOICES;
   const sub =
     state.sub ??
     (m && r
-      ? `${MAP_CHOICES.size.options[m.size]}地图 ${sz}×${sz} · ${diffNameOf(state.diff ?? 1)}难度 · ${r.waves} 波尸潮`
-      : '黑暗降临前，筑起最后的孤城防线');
+      ? `${o.size.options[m.size]} ${sz}×${sz} 米 · ${o.relief.options[m.relief]} · 水域${o.water.options[m.water]}`
+      : '');
   return (
     <header class="wload-head">
       <div class="wload-eyebrow">{MODE_EYEBROW[state.mode]}</div>
       <h1>{title}</h1>
-      <div class="wload-sub">{sub}</div>
+      {sub && <div class="wload-sub">{sub}</div>}
     </header>
   );
 }
@@ -164,7 +131,7 @@ function LoadingBar({ progress, stage }: { progress: number; stage: string }): J
   return (
     <footer class="wload-foot">
       <div class="wload-bar-head">
-        <span class="wload-stage">{stage || '正在载入战场…'}</span>
+        <span class="wload-stage">{stage || '载入中…'}</span>
         <b class="wload-pct num">{pct}%</b>
       </div>
       <div
@@ -184,7 +151,7 @@ function LoadingBar({ progress, stage }: { progress: number; stage: string }): J
   );
 }
 
-/** Warcraft III-style full-screen map loading overlay (mounted in both LauncherShell and full Hud). */
+/** Full-screen map loading overlay (mounted in both LauncherShell and full Hud). */
 export function MapLoadingScreen(): JSX.Element | null {
   preloadBackdrop();
   const state = loadScreen.value;
@@ -203,7 +170,7 @@ export function MapLoadingScreen(): JSX.Element | null {
               <Icon name="cc" />
               <h2>战前简报</h2>
             </div>
-            <ForcesPanel map={state.map} diff={state.diff} rules={state.rules} />
+            <BriefFacts map={state.map} diff={state.diff} rules={state.rules} />
             <div class="wload-tip well">
               <span class="wload-tip-ic">
                 <Icon name={tip.icon} />

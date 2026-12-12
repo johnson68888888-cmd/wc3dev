@@ -10,8 +10,6 @@ export const HERO = {
   maxLevel: 10,
   /** total xp needed for level n + 2 (index n): level 2 at xpTo[0] */
   xpTo: [160, 380, 680, 1080, 1600, 2260, 3060, 4000, 5100],
-  /** each level past the first adds these to the hero's base stats */
-  perLevel: { hp: 75, dmg: 6 },
   /** a zombie killed within xpRange m of the hero (by anyone) gives xpPerHp × its full hp */
   xpRange: 18,
   xpPerHp: 0.08,

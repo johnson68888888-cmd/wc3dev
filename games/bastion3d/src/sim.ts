@@ -22,6 +22,7 @@ import { lightningStep } from './lightning-strike.ts';
 import { noiseWake } from './noise.ts';
 import { lootStep } from './pickup.ts';
 import { stepProjs } from './projectiles.ts';
+import { regenStep } from './regen.ts';
 import { rubbleStep } from './rubble.ts';
 import { RUN_PERIOD, runPop, runSettle, runStepStart } from './run-stats.ts';
 import { runeStep } from './runes.ts';
@@ -63,6 +64,7 @@ export function simStep(dt: number): void {
   runSettle();
   solIndex(); // soldiers moved by commands / spawned in bUpdate
   uUpdate(dt);
+  regenStep(dt);
   garrisonStep(dt);
   runSettle();
   solIndex(); // soldiers moved and trained in uUpdate, garrisoned or let out

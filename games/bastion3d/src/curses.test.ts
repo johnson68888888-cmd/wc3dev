@@ -60,7 +60,8 @@ test('thirst blocks the hero heals; bleed drains it down to the floor', () => {
   heroRefresh();
   hero.hp = hero.def.hp;
   runSim(1);
-  expect(hero.def.hp - hero.hp).toBeCloseTo(hero.def.hp * (CURSE.bleed.drain ?? 0), 0);
+  // regen (data/vitals.ts) keeps running against the drain
+  expect(hero.def.hp - hero.hp).toBeCloseTo(hero.def.hp * (CURSE.bleed.drain ?? 0) - hero.def.regen, 0);
   runSim(200);
   expect(hero.hp).toBeCloseTo(hero.def.hp * (CURSE.bleed.floor ?? 0), 0);
   expect(hero.alive).toBe(true);

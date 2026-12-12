@@ -3,6 +3,7 @@
 import { type AutoRule, SKILL, type SkillDef, type SkillKey } from './data/skills.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { heroUnit } from './hero.ts';
+import { manaCost } from './hero-attrs.ts';
 import { castApply, ownSkill } from './hero-skills.ts';
 import { why } from './reason.ts';
 import { SOL, type Soldier } from './units.ts';
@@ -67,7 +68,8 @@ export function autocastStep(): void {
   for (let k = 0; k < skills.length; k++) {
     const key = skills[k] as SkillKey;
     const d: SkillDef = SKILL[key];
-    if (!h.auto[key] || !h.skills[key] || h.cd[key] > 0 || !d.auto || !ruleFires(s, d.auto)) continue;
+    if (!h.auto[key] || !h.skills[key] || h.cd[key] > 0 || h.mp < manaCost(key) || !d.auto || !ruleFires(s, d.auto))
+      continue;
     if (d.use !== 'point') castApply(key, s.x, s.z);
     else if (near >= 0) castApply(key, Z.x[near] as number, Z.z[near] as number);
   }

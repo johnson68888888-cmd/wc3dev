@@ -70,6 +70,7 @@ export const REASON = {
   passive: '被动技能，无需施放',
   notLearned: '尚未学会',
   skillCd: '技能冷却中',
+  noMana: '魔法值不足',
   tooFar: '距离太远',
   badTarget: '目标无效',
   onlyGear: '只能吞噬装备',

@@ -172,7 +172,6 @@ test('DESIGN.md hero rules and item table match HERO / IDEF', () => {
   expect(md).toContain(`召唤费用的 ${pct(H.revive)} 复活`);
   expect(md).toContain(`英雄 ${H.xpRange} 米内有僵尸死亡`);
   expect(md).toContain(`经验 = ${H.xpPerHp} × 该僵尸满血；最高 ${H.maxLevel} 级`);
-  expect(md).toContain(`每升一级 +${H.perLevel.hp} 血、+${H.perLevel.dmg} 攻击`);
   expect(md).toContain(`背包 ${H.slots} 格：英雄在商店 ${H.shopR} 米内`);
   expect(H.sell).toBe(0.5); // DESIGN.md: 出售返还一半价格
   const u = UDEF.hero;

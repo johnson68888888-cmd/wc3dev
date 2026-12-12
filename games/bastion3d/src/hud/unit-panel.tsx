@@ -39,7 +39,7 @@ function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
         <Rank kills={s.kills} />
         {s.ttl > 0 && <small class="lv">剩余 {Math.ceil(s.ttl)} 秒</small>}
       </h3>
-      <HpLine hp={s.hp} mhp={s.def.hp} />
+      <HpLine hp={s.hp} mhp={s.def.hp} regen={s.def.regen} />
       {s.ttl > 0 && s.ttlMax > 0 && (
         <div class="ttl" {...tipHandlers(tipOf(`召唤存续 ${s.ttl.toFixed(1)} / ${s.ttlMax} 秒`))}>
           <i style={{ width: `${Math.min(100, (s.ttl / s.ttlMax) * 100).toFixed(0)}%` }} />

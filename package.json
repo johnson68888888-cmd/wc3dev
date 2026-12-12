@@ -21,7 +21,8 @@
     "alloc:sim": "node scripts/sim-alloc.ts",
     "loadtime": "node scripts/loadtime.ts",
     "shots": "node scripts/model-shots.ts",
-    "playtest": "node scripts/playtest.ts"
+    "playtest": "node scripts/playtest.ts",
+    "wasm": "node scripts/wasm.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

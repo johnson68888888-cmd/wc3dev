@@ -1,0 +1,26 @@
+# @wc3dev/kernels
+
+Hot-path kernels written in Rust (`rust/`), compiled to WebAssembly and inlined as base64 (`src/wasm-bytes.ts`,
+generated). The module is instantiated synchronously once per thread at import (no top-level await, so classic
+workers and file:// pages work). No game rules: callers pass rule numbers and grids.
+
+```ts
+import { createFlowKernel, widePaths } from '@wc3dev/kernels';
+
+const k = createFlowKernel(n);   // n × n multi-source Dijkstra (packages/rts flow-field.ts wraps it)
+k.enter[c] = 1;                  // cost factor per cell (Infinity: never entered)
+k.flags[padded(c)] = 2;          // (n + 2)² padded: 1 solid, 2 open
+k.reset(); k.source(c0); k.spread();
+k.dist; k.next;                  // getters: re-read after anything that may grow wasm memory
+k.free();
+
+const felled = widePaths(n, block, wide, { camp, half, band: [inner, outer, side], treeCost, pocket });
+// block: 0 free, 1 tree, 3 water, 4 cliff (trees felled in place); wide: 1 = roomy cell joined to the camp
+```
+
+Editing the Rust: `npm run wasm` (needs cargo and `rustup target add wasm32-unknown-unknown`) rebuilds
+`src/wasm-bytes.ts`; `scripts/wasm.test.ts` fails while the committed module is older than the sources.
+`cargo test` in `rust/` runs the native unit tests.
+
+Measured (cloud CPU, node): flow field over the bastion3d siege map 2.8 → 1.5 ms per rebuild; map generation 20–26%
+faster per size, layouts bit-identical. A Rust port of value noise was only ~10% faster per call and was not kept.

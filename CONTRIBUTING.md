@@ -70,6 +70,13 @@ e2e 分片：`bash scripts/gate/e2e-shards.sh [playwright 参数…]` 用 `remot
 - `dist/` 在 `.gitignore` 里，由 `pages.yml` 在 main 上现场构建发布。本地 `npm run build` 只用于自测。
 - 老分支如果还带着 dist 改动，合 main 时冲突用 `git rm -r --cached dist` 解决。
 
+### 离线桌面客户端（Tauri，Windows）
+
+`games/bastion3d` 改动后在用户的 Windows 机器上重建 `dist/尸潮孤城-Tauri.exe`（云端没有 Windows 工具链，只编译测试
+Rust）：`npm run build`，把 `dist/bastion3d.html` 复制成 `games/bastion3d/src-tauri/web/index.html`，在
+`games/bastion3d/src-tauri` 运行 `cargo build --release --features tauri/custom-protocol`（必须带这个 feature，exe 才会内嵌
+离线页面而不是连 `localhost:5173`），再把 `target/release/bastion3d-desktop.exe` 复制成 `dist/尸潮孤城-Tauri.exe`。
+
 ## 5. 平衡验证
 
 - 改了**波次、僵尸、塔、士兵、经济**的数值或规则，必须跑：`npm run playtest -- --seeds 1-8`

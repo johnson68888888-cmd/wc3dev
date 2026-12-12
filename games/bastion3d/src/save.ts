@@ -64,7 +64,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from './zombies.ts';
 // 51: structured RTS highland relief (ring/citadel/ridge), valley-facing 5 m ramps & 10 curated maps
 // 52: manual click-to-pickup gear (G.hero.pickId), rebalanced hero XP & skills
 // 53: frost knight hero (Frost Nova, Raise Ghouls, the runeblade, Death Aura, Frost Wyrm) & timed summons
-export const SAVE_VERSION = 53;
+// 54: regen and mana (unit defs' regen / mana / manaRegen, G.hero.mp), hero attributes
+export const SAVE_VERSION = 54;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

@@ -2,8 +2,10 @@
 import { withKeys } from '@wc3dev/core';
 import type { ArmorType, AtkType } from './damage.ts';
 import { unitDef } from './def-shape.ts';
+import { VITALS, type Vitals } from './vitals.ts';
 
-export interface UnitDef {
+/** Regen and mana come from data/vitals.ts VITALS. */
+export interface UnitDef extends Vitals {
   key: UnitKey;
   name: string;
   gold: number;
@@ -232,10 +234,11 @@ const TABLE = {
     sc: 1,
     flee: 0.3,
   },
-} as const satisfies Record<string, Omit<UnitDef, 'key'>>;
+} as const satisfies Record<string, Omit<UnitDef, 'key' | keyof Vitals>>;
 export type UnitKey = keyof typeof TABLE;
-const KEYED: Record<UnitKey, UnitDef> = withKeys(TABLE);
-for (const k of Object.keys(KEYED) as UnitKey[]) KEYED[k] = unitDef(KEYED[k]);
+const V: Record<UnitKey, Vitals> = VITALS;
+const KEYED = withKeys(TABLE) as Record<UnitKey, Omit<UnitDef, keyof Vitals>> as Record<UnitKey, UnitDef>;
+for (const k of Object.keys(KEYED) as UnitKey[]) KEYED[k] = unitDef({ ...KEYED[k], ...V[k] });
 export const UDEF: Readonly<Record<UnitKey, UnitDef>> = KEYED;
 /** Behaviour every soldier shares (body radius, path clearance, melee acquire, guard post, motion feel & shots). */
 export const SOLDIER = {

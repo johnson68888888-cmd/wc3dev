@@ -14,6 +14,7 @@ import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { heroRefresh, heroUnit, talentAmp, talentCdMul, talentSum } from './hero.ts';
 import { area, castEvent, heroArea } from './hero-area.ts';
+import { manaCost } from './hero-attrs.ts';
 import { hasPerk } from './hero-perks.ts';
 import { ironCast, ironStep } from './iron-skills.ts';
 import { arc, artOn, heroHit, legendOn } from './legend.ts';
@@ -84,6 +85,7 @@ export function castCheck(key: string, x: number, z: number): string {
   if (!G.hero.skills[key]) return why('notLearned');
   if (G.hero.st.bladestorm > 0) return why('skillCd');
   if (G.hero.cd[key] > 0) return why('skillCd');
+  if (G.hero.mp < manaCost(key)) return why('noMana');
   if (key === 'flare' && hypot(x - s.x, z - s.z) > SKILL.flare.range) return why('tooFar');
   if (key === 'frostnova' && hypot(x - s.x, z - s.z) > SKILL.frostnova.range) return why('tooFar');
   return Number.isFinite(x) && Number.isFinite(z) ? '' : why('badTarget');
@@ -94,6 +96,7 @@ export function castApply(key: SkillKey, x: number, z: number): void {
   if (!s) return;
   const lv = G.hero.skills[key];
   G.hero.cd[key] = cdOf(key, lv);
+  G.hero.mp = Math.max(0, G.hero.mp - manaCost(key));
   if (key === 'pierce') pierce(s, x, z, lv);
   else if (key === 'flare') flare(x, z, lv);
   else if (key === 'dawn') dawn(s, lv);

@@ -3,6 +3,7 @@
 // and the next click on a slot puts it there. Dragging a slot moves, drops or sells it (inv-drag.ts).
 import type { JSX } from 'preact';
 import { critChance } from '../combat-stats.ts';
+import { healable } from '../curses.ts';
 import { HERO } from '../data/hero.ts';
 import { IDEF, isConsumable } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
@@ -13,13 +14,14 @@ import { activeGhouls } from '../lich-skills.ts';
 import { shopAt } from '../picking.ts';
 import type { Soldier } from '../units.ts';
 import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
+import { AttrBlock } from './attr-block.tsx';
 import { CooldownSweep } from './cooldown.tsx';
 import { compareTarget, gearTip, shopTip } from './gear-text.ts';
 import { itemKey } from './hotkeys.ts';
 import { carriedIcon } from './icons/carried.ts';
 import { Icon } from './icons/icon.tsx';
 import { cancelDrag, consumeDragClick, slotDown, slotMove, slotUp } from './inv-drag.ts';
-import { Act, HpLine, Portrait } from './parts.tsx';
+import { Act, HpLine, ManaLine, Portrait } from './parts.tsx';
 import { skillTip } from './skill-text.ts';
 import { HeroResourcePills, SoldierStats, StatPill } from './stat-chips.tsx';
 import { forgeMode, heldItem, type ItemTip } from './state.ts';
@@ -254,10 +256,14 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
             <StatusRow list={soldierStatus(s)} />
           </div>
         </div>
-        <HpLine hp={s.hp} mhp={s.def.hp} />
+        <div class="bars">
+          <HpLine hp={s.hp} mhp={s.def.hp} regen={healable(s) ? s.def.regen : 0} />
+          <ManaLine mp={G.hero.mp} max={s.def.mana} regen={s.def.manaRegen} />
+        </div>
         <div class="xp" {...tipHandlers(tipOf(`经验 ${G.hero.xp}`))}>
           <i style={{ width: `${((xp / need) * 100).toFixed(0)}%` }} />
         </div>
+        <AttrBlock />
         <SoldierStats
           d={s.def}
           kills={s.kills}

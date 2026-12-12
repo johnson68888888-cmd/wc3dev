@@ -22,7 +22,7 @@ rules gets changed. Detail rules (spliced into card prompts by changed path):
    `npm run check` passes.
 7. **Always deliver end-to-end.** After finishing any task: pass `npm run check`, run `npm run build`, rebuild the
    offline Tauri client (`games/bastion3d/src-tauri` with `--features tauri/custom-protocol` ->
-   `dist/尸潮孤城-Tauri.exe`) when `bastion3d` changed, commit, and push to `origin/main` (see `GEMINI.md`).
+   `dist/尸潮孤城-Tauri.exe`) when `bastion3d` changed, commit, and push to `origin/main` (`CONTRIBUTING.md` §4).
 
 ## 2. Stack (always latest; versions are a record)
 
@@ -34,6 +34,7 @@ rules gets changed. Detail rules (spliced into card prompts by changed path):
 | UI | Preact 11 + @preact/signals (no innerHTML) |
 | Tests | Vitest 5 (logic + `bench`, in Node); Playwright (smoke, interaction, screenshots, perf) |
 | Lint | Biome 2; knip (dead code / unused deps, in `npm run check`) |
+| Native | Rust (stable) for `packages/kernels` (wasm32) and the Tauri client; generated wasm is committed |
 | Deps / CI | npm workspaces (lockfile committed); GitHub Actions (jobs and `dist/` publishing: `CONTRIBUTING.md` §3–4) |
 
 ## 3. Layout
@@ -41,6 +42,7 @@ rules gets changed. Detail rules (spliced into card prompts by changed path):
 ```
 packages/  core (no three / DOM: math, seeded random, loop, commands / events, SoA / packed storage, spatial hash, save)
            render  procgeo  kit  figure  brute (lich model)  sfx (synth sfx)  input  rts (sim / view entries)  devtools
+           kernels (Rust -> WebAssembly hot loops: flow field, wide paths; `npm run wasm` after editing the Rust)
            (`ui`: create when a 2nd game shares HUD components)
 games/     bastion3d  boss  _template (new-game template)
 docs/      STATUS.md  rules/  notes/  CODEMAP.md (generated: `npm run codemap`, untracked)

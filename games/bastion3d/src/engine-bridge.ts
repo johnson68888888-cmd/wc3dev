@@ -1,6 +1,7 @@
 // Async bridge between the instant-boot launcher UI and the lazily loaded 3D WebGPU engine (engine.ts),
-// including Warcraft III-style map loading screen progress state.
+// including the full-screen map loading screen's progress state.
 import { signal } from '@preact/signals';
+import { LOAD } from './data/load.ts';
 import type { MapSpec } from './data/map.ts';
 import type { GameRules } from './data/rules.ts';
 import type { GfxKey } from './data/settings.ts';
@@ -32,7 +33,7 @@ export interface LoadScreenState {
 
 /** Live status text displayed on the launcher bar while booting the 3D engine / building the first map. */
 export const bootStage = signal('');
-/** Live Warcraft III-style full-screen map loading state (non-null while entering a match / save / replay). */
+/** Live full-screen map loading state (non-null while entering a match / save / replay). */
 export const loadScreen = signal<LoadScreenState | null>(null);
 
 let loader: (() => Promise<EngineApi>) | null = null;
@@ -42,7 +43,12 @@ let hooks: EngineHooks | null = null;
 let tipSeq = 0;
 let loadOpenedAt = 0;
 
-const MIN_LOAD_SHOW_MS = 950;
+declare global {
+  interface Window {
+    /** Stages of the last load, ms after it opened (e2e and `PERF=1` read it). */
+    __loadLog?: [stage: string, ms: number][];
+  }
+}
 const fastMode = (): boolean => TEST || NO_DRAW || ALLOW_WEBGL;
 
 /** Registered by main.ts so main.ts owns the dynamic import of engine.ts. */
@@ -70,9 +76,10 @@ export function rebindInputLive(): void {
   hooks?.rebindInput();
 }
 
-/** Updates both the WC3 loading screen progress bar (monotonic) and the launcher status text. */
+/** Updates both the loading screen progress bar (monotonic) and the launcher status text. */
 function setLoadProgress(progress: number, stage: string): void {
   bootStage.value = stage;
+  window.__loadLog?.push([stage, Math.round(performance.now() - loadOpenedAt)]);
   const cur = loadScreen.value;
   if (cur) loadScreen.value = { ...cur, progress: Math.max(cur.progress, Math.min(100, progress)), stage };
 }
@@ -80,7 +87,7 @@ function setLoadProgress(progress: number, stage: string): void {
 /** Yields one animation frame so Preact paints the latest progress stage before heavy sync work runs. */
 const paintFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
-/** Yields a paint frame during interactive map loading so the WC3 progress bar steps smoothly. */
+/** Yields a paint frame during interactive map loading so the progress bar steps smoothly. */
 export async function loadTick(progress: number, stage: string): Promise<void> {
   setLoadProgress(progress, stage);
   if (!fastMode() && loadScreen.value) await paintFrame();
@@ -90,8 +97,9 @@ const pauseMs = (ms: number): Promise<void> => new Promise((resolve) => setTimeo
 
 function openLoad(init: Omit<LoadScreenState, 'tipSeed'>): void {
   bootStage.value = init.stage;
-  if (fastMode()) return;
   loadOpenedAt = performance.now();
+  window.__loadLog = [[init.stage, 0]];
+  if (fastMode()) return;
   loadScreen.value = { ...init, tipSeed: (init.map?.seed ?? 0) + ++tipSeq };
 }
 
@@ -99,9 +107,8 @@ async function finishLoad(doneStage: string): Promise<void> {
   if (loadScreen.value) {
     setLoadProgress(100, doneStage);
     await paintFrame();
-    const remain = Math.max(360, MIN_LOAD_SHOW_MS - (performance.now() - loadOpenedAt));
-    await pauseMs(remain);
-  }
+    await pauseMs(LOAD.doneHoldMs);
+  } else window.__loadLog?.push([doneStage, Math.round(performance.now() - loadOpenedAt)]);
   loadScreen.value = null;
   bootStage.value = '';
 }
@@ -128,18 +135,18 @@ export async function launchStartGame(diff: number, map: MapSpec, rules: GameRul
   openLoad({
     mode: 'new',
     progress: 10,
-    stage: loaded ? '正在准备战场地图…' : '正在唤起 3D WebGPU 引擎…',
+    stage: loaded ? '准备地图…' : '启动引擎…',
     map,
     diff,
     rules,
   });
   if (!fastMode()) await paintFrame();
   try {
-    if (!loaded) await loadTick(20, '正在加载 3D 渲染与着色器模块…');
+    if (!loaded) await loadTick(20, '载入渲染模块…');
     const api = await ensureEngine();
-    await loadTick(44, '正在生成地形地貌、森林与行军路径…');
+    await loadTick(44, '生成地形与森林…');
     await api.startGame(diff, map, rules);
-    await finishLoad('守军集结完毕，进入孤城！');
+    await finishLoad('就绪');
   } catch (err) {
     loadScreen.value = null;
     bootStage.value = '';
@@ -150,21 +157,21 @@ export async function launchStartGame(diff: number, map: MapSpec, rules: GameRul
 /** Loads the newest save slot from the launcher (booting the 3D engine first if needed). */
 export async function launchLoadNewest(meta?: { wave: number; map: string; difficulty: string }): Promise<void> {
   const title = meta ? `继续战役 · 第 ${meta.wave} 波` : '载入战局存档';
-  const sub = meta ? `${meta.map} · ${meta.difficulty}难度` : '恢复上次保存的孤城防线与守军状态';
+  const sub = meta ? `${meta.map} · ${meta.difficulty}难度` : '';
   openLoad({
     mode: 'load',
     progress: 12,
-    stage: loaded ? '正在读取本地存档…' : '正在唤起 3D WebGPU 引擎…',
+    stage: loaded ? '读取存档…' : '启动引擎…',
     title,
     sub,
   });
   if (!fastMode()) await paintFrame();
   try {
-    if (!loaded) await loadTick(24, '正在加载 3D 渲染与着色器模块…');
+    if (!loaded) await loadTick(24, '载入渲染模块…');
     const api = await ensureEngine();
-    await loadTick(48, '正在还原地图布局与建筑防线…');
+    await loadTick(48, '还原地图与建筑…');
     await api.loadNewest();
-    await finishLoad('存档载入完成，重返战场！');
+    await finishLoad('就绪');
   } catch (err) {
     loadScreen.value = null;
     bootStage.value = '';
@@ -177,22 +184,21 @@ export async function launchPlayReplay(text: string): Promise<string> {
   openLoad({
     mode: 'replay',
     progress: 12,
-    stage: loaded ? '正在解析战场回放…' : '正在唤起 3D WebGPU 引擎…',
+    stage: loaded ? '解析回放…' : '启动引擎…',
     title: '载入战场回放',
-    sub: '按原始随机种子与指令流逐帧重演战局',
   });
   if (!fastMode()) await paintFrame();
   try {
-    if (!loaded) await loadTick(24, '正在加载 3D 渲染与着色器模块…');
+    if (!loaded) await loadTick(24, '载入渲染模块…');
     const api = await ensureEngine();
-    await loadTick(48, '正在重建回放地形与初始部队…');
+    await loadTick(48, '重建回放地图…');
     const err = await api.playReplay(text);
     if (err) {
       loadScreen.value = null;
       bootStage.value = '';
       return err;
     }
-    await finishLoad('回放战场已就绪！');
+    await finishLoad('就绪');
     return '';
   } catch (e) {
     loadScreen.value = null;

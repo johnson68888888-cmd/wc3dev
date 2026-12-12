@@ -38,15 +38,18 @@ const seen = { ver: -1, map: -1 };
 
 /** Sizes the flow field, A* and regions for the map on the grid (after genMap). */
 export function flowInit(): void {
-  if (grid.n === N) return;
-  grid = { n: N, solid };
-  field = createFlowField({ ...grid, enter: flowEnter, open });
-  search = createGridAStar(grid);
-  regions = createGridRegions(grid);
+  if (grid.n !== N) {
+    grid = { n: N, solid };
+    field.free();
+    field = createFlowField({ ...grid, enter: flowEnter, open });
+    search = createGridAStar(grid);
+    regions = createGridRegions(grid);
+    seen.ver = -1;
+    seen.map = -1;
+  }
+  // map generation's kernels may have grown the wasm memory, which replaces the field's arrays
   fDist = field.dist;
   fNext = field.next;
-  seen.ver = -1;
-  seen.map = -1;
 }
 flowInit();
 
@@ -93,6 +96,9 @@ export function computeFlow(): void {
   field.reset();
   for (const b of BLD) if (b?.alive && !b.def.wall) for (const c of b.cells) field.source(c);
   field.spread();
+  // the kernel's memory may have grown during the search, which replaces its arrays
+  fDist = field.dist;
+  fNext = field.next;
   FLOW.dirty = false;
 }
 

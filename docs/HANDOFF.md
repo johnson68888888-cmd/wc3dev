@@ -10,8 +10,7 @@
   不开 PR（见 `CONTRIBUTING.md` §2）。AI 自动加载 `CLAUDE.md`，规则按改动路径注入，本文和 `CONTRIBUTING.md` 是给人读的，AI 不必先读。
 - **代码质量和性能审计**：Claude 云端会话，只读 main、不开 PR；规则、发现台账和报告在分支 `claude/audit-cloud`，
   发现由 Mac 调度建成卡走流水线。流程和自查清单见 [`AUDIT.md`](AUDIT.md)。
-- 截至本文，所有功能线程都已收尾（最后合并的是 PR 58 士兵受击后仰），没有进行中的分支和未合并的 PR。
-- 卡片调度 12-08 晚起交给 gocdn 总调度，当时的状态、机制和用户偏好见 [`notes/scheduler-handoff.md`](notes/scheduler-handoff.md)。
+- 卡片调度由 gocdn 总调度负责（配置在 `.claude/cards/`）。
 
 ## 1. 项目是什么
 
