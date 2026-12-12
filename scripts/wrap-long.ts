@@ -179,12 +179,14 @@ export function overlong(text: string): number[] {
   return text.split('\n').flatMap((l, i) => (l.length > WIDTH && !l.startsWith('|') ? [i + 1] : []));
 }
 
-/** Tracked and new source / Markdown files; the generated CODEMAP has one line per file. */
+/** Tracked and new source / Markdown files; the generated CODEMAP has one line per file, the generated wasm module
+ *  one base64 line. */
 export function lintedFiles(): string[] {
   const all = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' });
   return all
     .split('\n')
     .filter((f) => (SOURCE.test(f) || f.endsWith('.md')) && !f.startsWith('dist/') && f !== 'docs/CODEMAP.md')
+    .filter((f) => f !== 'packages/kernels/src/wasm-bytes.ts')
     .filter((f) => existsSync(f));
 }
 

@@ -12,7 +12,7 @@
 | `games/bastion3d/` | 尸潮孤城 3D：殖民地生存 + 尸潮塔防，3000 只僵尸同屏。设计文档见 `games/bastion3d/DESIGN.md` |
 | `games/boss/` | 程序化 boss 模型展示 |
 | `games/_template/` | 新游戏模板（`npm run new-game <名字>` 从它生成） |
-| `packages/` | 共享包：core、input、render、procgeo、kit、figure、brute、sfx、rts、devtools，各自有 README |
+| `packages/` | 共享包：core、input、render、procgeo、kit、figure、brute、sfx、rts、kernels（Rust→WebAssembly 热点内核）、devtools，各自有 README |
 | `dist/` | `npm run build` 打包出的单文件游戏（不提交，GitHub Pages 发布时现场构建），可直接用浏览器打开 |
 
 ## 游戏特性（尸潮孤城 3D）
@@ -122,6 +122,7 @@ npm run fix      # Biome 自动修复和格式化,并把超 120 字的注释和 
 npm run test     # 只跑 Vitest（可加文件名）
 npm run e2e      # Playwright 冒烟测试（先 build）
 npm run bench    # 模拟性能基准（Node）
+npm run wasm     # 改了 packages/kernels 的 Rust 后重新编译成 WebAssembly（要 cargo 和 wasm32 目标）
 npm run codemap  # 生成 docs/CODEMAP.md（文件索引，不入库，首行用途注释汇总）
 npm run new-game <名字>   # 从 games/_template 生成新游戏
 npm run alloc -- bastion3d   # 每帧 JS 内存分配

@@ -1,0 +1,17 @@
+[package]
+name = "wc3dev-kernels"
+version = "0.1.0"
+edition = "2024"
+description = "Hot grid kernels compiled to WebAssembly for @wc3dev/kernels"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

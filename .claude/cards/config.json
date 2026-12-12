@@ -49,6 +49,7 @@
         "games/*/src/**",
         "packages/core/**",
         "packages/rts/**",
+        "packages/kernels/**",
         "vitest.bench.config.ts"
       ],
       "cmd": "bash scripts/gate/remote.sh npm run bench",
@@ -79,6 +80,7 @@
         "games/*/src/order-input*",
         "packages/core/**",
         "packages/rts/**",
+        "packages/kernels/**",
         "games/_template/src/commands.ts",
         "games/_template/src/data/game.ts",
         "games/_template/src/events.ts",
@@ -265,7 +267,10 @@
         "games/bastion3d/src/bloat-state.ts",
         "games/bastion3d/src/data/ram.ts",
         "games/bastion3d/src/data/regrow.ts",
-        "games/bastion3d/src/tree-regrow.ts"
+        "games/bastion3d/src/tree-regrow.ts",
+        "games/bastion3d/src/data/vitals.ts",
+        "games/bastion3d/src/hero-attrs.ts",
+        "games/bastion3d/src/regen.ts"
       ],
       "file": "../../docs/rules/performance.md"
     },
@@ -279,6 +284,7 @@
         "games/bastion3d/src/territory.ts",
         "packages/core/**",
         "packages/rts/**",
+        "packages/kernels/**",
         "games/*/src/**/*save*",
         "games/_template/src/commands.ts",
         "games/_template/src/data/game.ts",
@@ -466,7 +472,10 @@
         "games/bastion3d/src/bloat-state.ts",
         "games/bastion3d/src/data/ram.ts",
         "games/bastion3d/src/data/regrow.ts",
-        "games/bastion3d/src/tree-regrow.ts"
+        "games/bastion3d/src/tree-regrow.ts",
+        "games/bastion3d/src/data/vitals.ts",
+        "games/bastion3d/src/hero-attrs.ts",
+        "games/bastion3d/src/regen.ts"
       ],
       "file": "../../docs/rules/architecture.md"
     },

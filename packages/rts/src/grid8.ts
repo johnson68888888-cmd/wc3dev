@@ -25,8 +25,8 @@ const DIRS8: readonly (readonly [number, number, number])[] = [
 ];
 
 /** DIRS8 as columns for hot loops. */
-export const DX8 = Int8Array.from(DIRS8, (d) => d[0]);
-export const DZ8 = Int8Array.from(DIRS8, (d) => d[1]);
+const DX8 = Int8Array.from(DIRS8, (d) => d[0]);
+const DZ8 = Int8Array.from(DIRS8, (d) => d[1]);
 export const LEN8 = Float64Array.from(DIRS8, (d) => d[2]);
 
 /**

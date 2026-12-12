@@ -22,3 +22,12 @@ jobs:
       - run: npm run bench
       # dist/ is not committed (pages.yml builds it for the site): the build only has to succeed
       - run: npm run build
+  # packages/kernels: the Rust sources are formatted and their unit tests pass (scripts/wasm.test.ts in `check`
+  # already fails when the committed WebAssembly is older than them)
+  kernels:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: packages/kernels/rust } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo fmt --check
+      - run: cargo test

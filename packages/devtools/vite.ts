@@ -61,6 +61,8 @@ export function gameConfig(dir: string): UserConfig {
     root: dir,
     plugins: [viteSingleFile({ removeViteModuleLoader: true }), rename(name), snapEndpoint()],
     build: { outDir: path.join(ROOT, 'dist'), emptyOutDir: false, target: 'esnext', reportCompressedSize: false },
+    // module workers: @wc3dev/kernels instantiates its WebAssembly with top-level await
+    worker: { format: 'es' },
     define: { __BUILD_ID__: JSON.stringify(buildId()) },
     server: { port: 5173 },
   };

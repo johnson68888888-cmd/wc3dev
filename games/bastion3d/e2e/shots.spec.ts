@@ -1,5 +1,6 @@
 // Model shots on the GPU path: the #units showcase at the RTS distance, every unit and hero close up in idle and the
-// heroes in their attack, into shots/ (CI uploads it). `npm run shots` draws every pose from 4 sides on the CPU.
+// heroes in their attack, into shots/ (CI uploads it). The software GPU in CI takes about a minute a frame, so it
+// shoots only KEY; PERF=1 (real GPU) shoots them all. `npm run shots` draws every pose from 4 sides on the CPU.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
@@ -20,6 +21,9 @@ const UNITS = [
 ] as const;
 const HEROES = new Set(['hero', 'iron', 'blademaster', 'lichking', 'ghoul']);
 const POSES = ['idle', 'aim'] as const;
+/** The shots CI takes (name: key-pose); the full set exceeded its 20-minute limit. */
+const KEY = new Set(['row-idle-rts', 'hero-idle', 'lichking-idle', 'lichking-aim']);
+const wanted = (name: string): boolean => !!process.env.PERF || KEY.has(name);
 /** Small frames for the software GPU in CI, sharp ones on a real GPU (PERF=1). */
 const SIZE = process.env.PERF ? { width: 1600, height: 1200 } : { width: 640, height: 480 };
 /** Knight close-ups (real GPU): name, distance, yaw, pitch, look-at height. The knight stands about 2.3 m tall. */
@@ -69,9 +73,10 @@ test('model shots: every unit and hero renders in idle and attack at close and R
   await openGame(page, 'bastion3d', process.env.PERF ? '#units' : '#webgl#units');
   for (const pose of POSES) {
     await page.evaluate(`__showcase('${pose}', 0, 5.2)`);
-    if (pose === 'idle') await shoot(page, 'row-idle-rts', '__view(0, 11.2, 26, 0.2, 0.95, 0.8)');
+    if (pose === 'idle' && wanted('row-idle-rts'))
+      await shoot(page, 'row-idle-rts', '__view(0, 11.2, 26, 0.2, 0.95, 0.8)');
     for (const [key, x, z] of UNITS) {
-      if (!HEROES.has(key) && pose !== 'idle') continue;
+      if ((!HEROES.has(key) && pose !== 'idle') || !wanted(`${key}-${pose}`)) continue;
       // three-quarter front view at head height
       await shoot(page, `${key}-${pose}-34`, `__view(${x}, ${z}, 3.4, 0.6, 0.12, 1.05)`);
     }
