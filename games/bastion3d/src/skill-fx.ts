@@ -1,8 +1,8 @@
 // Hero skill effects: the pierce bolt and its trail, fire rain (meteors, impacts, burning ground, flames), dawn burst.
 import { hypot } from '@wc3dev/core';
 import { FxInstances, type FxShot, jet } from '@wc3dev/render';
+import { stormRadius } from './blade-skills.ts';
 import { camShake } from './camera.ts';
-import { FLAMEBLADE } from './data/artifact.ts';
 import { DAWN_FX, FLARE_FX, PIERCE_FX } from './data/skill-fx.ts';
 import { SKILL } from './data/skills.ts';
 import { pushFlame } from './flames.ts';
@@ -11,7 +11,6 @@ import { G } from './game-state.ts';
 import { GLOW } from './glows.ts';
 import { groundY } from './heights.ts';
 import { inView } from './in-view.ts';
-import { artOn } from './legend.ts';
 import { FX, fxDust, fxSparks, R } from './particles.ts';
 import { scene } from './render.ts';
 import { discGeo, pillarGeo, pillarShape, streakGeo } from './skill-mats.ts';
@@ -219,7 +218,7 @@ function stepBladestorm(dt: number): void {
   }
   const hx = G.hero.x;
   const hz = G.hero.z;
-  const r = SKILL.bladestorm.r + (artOn() && G.hero.kind === 'blademaster' ? FLAMEBLADE.stormR : 0);
+  const r = stormRadius();
   stormAcc += dt * 48;
   for (; stormAcc >= 1; stormAcc--) {
     const a = (G.time * 22 + R() * 1.4) % (Math.PI * 2);

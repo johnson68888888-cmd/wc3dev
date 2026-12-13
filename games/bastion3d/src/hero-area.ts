@@ -1,13 +1,18 @@
-// Shared hero-skill helpers: the cast event and area damage / stun / knockback around a point.
+// Shared hero-skill tools: the cast event, area damage / stun / knockback around a point, the line a skill sweeps,
+// the aim, aura radius and aura heal.
 
+import { hypot } from '@wc3dev/core';
+import { healable } from './curses.ts';
 import type { AtkType } from './data/damage.ts';
 import { SKILL_KEYS, type SkillKey } from './data/skills.ts';
 import { ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { blockedCell, HALF } from './grid.ts';
+import { talentSum } from './hero.ts';
 import { heroHit } from './legend.ts';
 import { noiseAt } from './noise.ts';
 import { zStatusAdd } from './status.ts';
+import { SOL, type Soldier } from './units.ts';
 import { knockShove, SHOVE } from './zombie-knock.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 
@@ -78,4 +83,36 @@ export function heroArea(
   area.noBoon = noBoon;
   area.stunned = 0;
   zEach(x, z, r + MAX_RAD, areaVisit);
+}
+
+/** The line a skill sweeps: from (x, z) along the unit direction (dx, dz) for len m, w m either side. */
+export const sweep = { x: 0, z: 0, dx: 0, dz: 0, len: 0, w: 0 };
+/** How far along `sweep` zombie i lies when its body touches the line (it may start up to its radius behind), else
+ *  NaN. */
+export function sweepT(i: number): number {
+  const rx = Z.x[i] - sweep.x;
+  const rz = Z.z[i] - sweep.z;
+  const t = rx * sweep.dx + rz * sweep.dz;
+  const off = Math.abs(rx * sweep.dz - rz * sweep.dx);
+  const rad = ZT[Z.type[i]].rad;
+  return t < -rad || t > sweep.len + rad || off > sweep.w + rad ? Number.NaN : t;
+}
+
+/** Yaw from soldier s toward (x, z); its own yaw when the point is where it stands. */
+export const aimYaw = (s: Soldier, x: number, z: number): number =>
+  hypot(x - s.x, z - s.z) > 1e-6 ? Math.atan2(x - s.x, z - s.z) : s.yaw;
+
+/** Radius of a hero aura of base radius `base`, with the aura-radius talents. */
+export const auraRadius = (base: number): number => base + talentSum('auraR');
+
+/** Heals every living, healable, hurt soldier within r m of (x, z) by amt hp (up to full). */
+export function healSoldiers(x: number, z: number, r: number, amt: number): void {
+  const r2 = r * r;
+  for (let k = 0; k < SOL.length; k++) {
+    const o = SOL[k];
+    if (!o.alive || !healable(o) || o.hp >= o.def.hp) continue;
+    const dx = o.x - x;
+    const dz = o.z - z;
+    if (dx * dx + dz * dz <= r2) o.hp = Math.min(o.def.hp, o.hp + amt);
+  }
 }

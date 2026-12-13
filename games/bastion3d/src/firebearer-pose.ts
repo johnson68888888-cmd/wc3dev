@@ -1,3 +1,4 @@
+// firebearer (持火者) gaits (TSL): the overhand torch-throw phase clock, the idle breath and the throw swing.
 import { sin } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 import { FIRE_IDLE_POSE, FIRE_THROW_POSE, FIRE_THROW_TIMING, FIRE_WIND_POSE } from './data/firebearer-pose.ts';

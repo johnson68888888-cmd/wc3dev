@@ -5,7 +5,7 @@ import { MORNINGSTAR } from './data/artifact.ts';
 import { BOON_VAL } from './data/boons.ts';
 import { type AtkType, SPELL_ATK } from './data/damage.ts';
 import { BLOODBLADE } from './data/growth.ts';
-import { HERO } from './data/hero.ts';
+import { HERO, type HeroKind } from './data/hero.ts';
 import { IDEF } from './data/items.ts';
 import { LEGEND, type LegendKey } from './data/legend.ts';
 import { PERK_VAL, SKILL, SKILL_KEYS, type SkillKey } from './data/skills.ts';
@@ -43,6 +43,9 @@ export function artOn(): boolean {
   }
   return false;
 }
+
+/** The hero is of kind `kind` and carries its artifact. */
+export const kindArt = (kind: HeroKind): boolean => artOn() && G.hero.kind === kind;
 
 // deferred AoE bursts (corpse ring, bladeWave / critBoom) run at end of step so zEach is never re-entrant
 const bursts: number[] = [];
