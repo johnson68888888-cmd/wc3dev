@@ -250,3 +250,23 @@ it('a window resize (fullscreen) keeps the drawn cursor shown inside it, and re-
   win.dispatchEvent(new Event('resize'));
   expect(held).toEqual([true, true, false]);
 });
+
+it('follow: unlocked, the drawn cursor tracks the real one while follow() holds; a resize or leaving hides it', () => {
+  let full = true;
+  input.destroy();
+  input = createInput(canvas as unknown as HTMLElement, BINDINGS, {
+    lock: { cursor: cursor as unknown as HTMLElement, auto: () => allow, follow: () => full },
+  });
+  const at = (x: number, y: number): boolean =>
+    win.dispatchEvent(ev('pointermove', { button: -1, movementX: 0, movementY: 0, clientX: x, clientY: y }));
+  at(300, 200);
+  expect([cursor.hidden, cursor.style.transform]).toEqual([false, 'translate(300px, 200px)']);
+  win.dispatchEvent(Object.assign(new Event('pointerout'), { relatedTarget: null }));
+  expect(cursor.hidden).toBe(true);
+  at(310, 210);
+  full = false;
+  win.dispatchEvent(new Event('resize'));
+  expect(cursor.hidden).toBe(true);
+  at(320, 220);
+  expect([cursor.hidden, cursor.style.transform]).toEqual([true, 'translate(310px, 210px)']);
+});

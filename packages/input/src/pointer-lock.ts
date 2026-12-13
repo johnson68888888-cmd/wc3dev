@@ -11,6 +11,9 @@ export interface LockOptions {
   /** A desktop shell confines the real cursor to the window instead (true: hold, false: let go): no pointer lock
    *  and no drawn cursor, so the cursor stays where it is when the hold ends (an unlock shows it where it locked). */
   confine?: (on: boolean) => void;
+  /** While unlocked and this is true the drawn cursor follows the real one (whose image the page hides: a desktop
+   *  fullscreen, where the OS cursor image can freeze while the cursor moves). Read on each mouse move and resize. */
+  follow?: () => boolean;
 }
 
 /** Copies of locked mouse events sent to page elements; inputs other than the lock owner read only these. */
@@ -56,6 +59,9 @@ export class VirtualPointer {
     o.cursor.hidden = true;
     document.addEventListener('pointerlockchange', () => this.changed(), { signal });
     addEventListener('resize', () => this.resized(), { signal });
+    addEventListener('pointermove', (e) => this.followTo(e), { signal });
+    // the real cursor left the window (another screen): the follower goes with it
+    addEventListener('pointerout', (e) => !e.relatedTarget && !this.locked && this.show(false), { signal });
   }
 
   get locked(): boolean {
@@ -157,11 +163,29 @@ export class VirtualPointer {
     if (type === 'change' || f.value !== before) f.dispatchEvent(new Event(type, { bubbles: true }));
   }
 
+  /** Unlocked: the drawn cursor is shown at the real one while follow() is true. */
+  private followTo(e: PointerEvent): void {
+    if (this.locked || isForwarded(e) || e.pointerType !== 'mouse') return;
+    const on = this.o.follow?.() ?? false;
+    this.show(on);
+    if (!on) return;
+    this.x = e.clientX;
+    this.y = e.clientY;
+    this.draw();
+  }
+
+  private show(on: boolean): void {
+    if (this.o.cursor.hidden === on) this.o.cursor.hidden = !on;
+  }
+
   /** The window changed size (fullscreen on or off): the shell's hold is set again for the new client area, and the
-   *  drawn cursor is kept inside the window. */
+   *  drawn cursor is kept inside the window (a follower that should not follow any more is hidden). */
   private resized(): void {
     if (this.confined) this.o.confine?.(true);
-    if (!this.locked) return;
+    if (!this.locked) {
+      if (!this.o.follow?.()) this.show(false);
+      return;
+    }
     this.x = Math.min(this.x, innerWidth - 1);
     this.y = Math.min(this.y, innerHeight - 1);
     this.o.cursor.hidden = false;

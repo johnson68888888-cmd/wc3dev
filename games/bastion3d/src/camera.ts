@@ -4,7 +4,7 @@ import { createInput } from '@wc3dev/input';
 import { groundPicker } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { followEnd, followStep, panBy } from './camera-follow.ts';
-import { NATIVE_GRAB, setGrab } from './cursor-grab.ts';
+import { drawnCursor, NATIVE_GRAB, setGrab } from './cursor-grab.ts';
 import { CAMERA, SHADOW_BOX, SHAKE } from './data/view.ts';
 import { REDUCED } from './env.ts';
 import { CAMP } from './grid.ts';
@@ -68,15 +68,22 @@ export function pointerOnWorld(): boolean {
 const lockAllowed = (): boolean => PREFS.lockMouse && !(NATIVE_GRAB && overlayOpen());
 // handlers are attached in controls.ts; the camera reads held keys and the mouse position here. A press on the
 // battlefield (setting 鼠标锁定) keeps the mouse in the window, so edge panning works where it would leave: a browser
-// locks the pointer and draws the cursor, the desktop shell confines the real cursor (cursor-grab.ts).
+// locks the pointer and draws the cursor, the desktop shell confines the real cursor (cursor-grab.ts), whose image a
+// desktop fullscreen hides behind the drawn cursor following it.
 export const input = createInput(canvas, BINDINGS, {
   lock: {
     cursor: document.getElementById('vcursor') as HTMLElement,
     auto: lockAllowed,
     sensitivity: () => PREFS.mouseSens,
     confine: NATIVE_GRAB ? setGrab : undefined,
+    follow: drawnCursor,
   },
 });
+const hideOsCursor = (): void => {
+  document.documentElement.classList.toggle('drawn-cursor', drawnCursor());
+};
+addEventListener('resize', hideOsCursor);
+hideOsCursor();
 /** Lets the mouse go when the setting is off, or while a menu is up in the desktop shell (call per frame; cheap). */
 export function lockUpdate(): void {
   if (!lockAllowed()) input.unlock();

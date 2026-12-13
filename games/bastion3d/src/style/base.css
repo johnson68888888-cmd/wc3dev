@@ -134,6 +134,12 @@ body {
   position: fixed;
   z-index: 2;
 }
+/* desktop fullscreen (cursor-grab.ts): the OS cursor image is hidden and #vcursor follows the real cursor */
+.drawn-cursor,
+.drawn-cursor * {
+  /* biome-ignore lint/complexity/noImportantStyles: must beat every element cursor (the canvas sets it inline) */
+  cursor: none !important;
+}
 /* drawn cursor while the pointer is locked (packages/input pointer-lock.ts moves it); never hit by clicks */
 #vcursor {
   position: fixed;
