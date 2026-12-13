@@ -241,17 +241,3 @@
     font-size: 13px;
   }
 }
-@media (max-width: 900px) {
-  .archive-pane,
-  .guide-pillars,
-  .guide-keys-grid {
-    grid-template-columns: 1fr;
-  }
-  .guide-foot {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .tree .nodes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}

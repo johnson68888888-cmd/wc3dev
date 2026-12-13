@@ -161,8 +161,3 @@
     }
   }
 }
-@media (max-width: 600px) {
-  .prefs .keys-wrap .key-grid {
-    grid-template-columns: 1fr;
-  }
-}

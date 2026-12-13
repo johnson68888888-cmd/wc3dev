@@ -18,7 +18,7 @@ vi.mock('./icons/icon.tsx', () => ({
 vi.mock('./actions.ts', () => ({ selectKind: () => {}, selectUnit: () => {}, focusGame: () => {} }));
 vi.mock('./garrison-actions.ts', () => ({ unloadOne: () => {}, unloadAll: () => {} }));
 vi.mock('./hero-panel.tsx', () => ({ HeroPanel: () => null }));
-vi.mock('../camera.ts', () => ({ input: { pointer: { touch: false } } }));
+vi.mock('../camera.ts', () => ({ input: { pointer: {} } }));
 vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {} }));
 vi.stubGlobal('location', { hash: '', search: '' });
 const { UnitsPanel } = await import('./unit-panel.tsx');

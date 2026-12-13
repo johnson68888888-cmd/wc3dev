@@ -21,7 +21,6 @@ import './style/overlays.css';
 import './style/legacy.css';
 import './style/launcher-nav.css';
 import './style/lobby.css';
-import './style/launcher-phone.css';
 import './style/launcher-play.css';
 import './style/launcher-rules.css';
 import './style/save-slots.css';

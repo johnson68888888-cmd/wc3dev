@@ -35,7 +35,7 @@ function aim(): void {
   inViewUpdate(frustum);
 }
 
-/** A pose the RTS camera can take (camera.ts camUpdate), on a phone-portrait to ultrawide screen. */
+/** A pose the RTS camera can take (camera.ts camUpdate), on a tall narrow to ultrawide window. */
 function gamePose(): void {
   const dist = span(CAMERA.minDist, CAMERA.maxDist);
   const t = Math.min(1, Math.max(0, (dist - CAMERA.zoomNear) / (CAMERA.zoomFar - CAMERA.zoomNear)));

@@ -27,12 +27,11 @@ function clear(): void {
 }
 
 /** Per frame: the building under the mouse (looked up when the pointer moved, else every few frames: its heat
- *  changes); none while touching, placing, aiming, dragging or while another tip shows. */
+ *  changes); none while placing, aiming, dragging or while another tip shows. */
 export function buildingHoverUpdate(): void {
   const p = input.pointer;
   const blocked =
     !SESSION.started ||
-    p.touch ||
     !p.inside ||
     input.locked ||
     !pointerOnWorld() ||

@@ -72,33 +72,11 @@
     pointer-events: none;
   }
 }
-@media (max-width: 900px) {
-  #idle-dock {
-    flex: 0 0 148px;
-    padding-left: 8px;
-    & .dock-btn {
-      grid-template-columns: 24px 1fr;
-      gap: 6px;
-      padding: 3px 6px;
-    }
-    & .dock-ic {
-      width: 24px;
-      height: 24px;
-      & .ic {
-        width: 16px;
-        height: 16px;
-      }
-    }
-    & .dock-copy b {
-      font-size: 12px;
-    }
-  }
-}
 /* Warcraft III–style top-left F1 hero portrait dock */
 #hero-dock {
   position: fixed;
-  left: max(12px, env(safe-area-inset-left, 0px));
-  top: calc(60px + env(safe-area-inset-top, 0px));
+  left: 12px;
+  top: 60px;
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -223,27 +201,5 @@
         background: var(--xp);
       }
     }
-  }
-}
-@media (max-width: 600px) {
-  /* phones (HUD zoomed to 1.25): the idle title gives way so the dock fills #sel beside the build card */
-  #sel:has(> #idle-dock) > .info {
-    display: none;
-  }
-  #idle-dock {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding-left: 0;
-    border-left: 0;
-    & .dock-btn {
-      grid-template-columns: 1fr;
-      padding: 3px 6px;
-    }
-    & .dock-ic {
-      display: none;
-    }
-  }
-  #hero-dock {
-    top: calc(114px + env(safe-area-inset-top, 0px));
   }
 }

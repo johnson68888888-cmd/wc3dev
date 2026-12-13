@@ -4,7 +4,7 @@ import { type Bindings, indexBindings, keyCodes, keyLabel, keyName } from './bin
 
 const B = {
   cancel: ['key:Escape', 'mouse:right:press'],
-  order: ['mouse:right:press', 'touch:longpress'],
+  order: ['mouse:right:press', 'mouse:middle:tap'],
   up: ['key:KeyW', 'key:ArrowUp'],
   store: ['key:Ctrl+Digit1'],
 } as const satisfies Bindings;
@@ -12,7 +12,7 @@ const B = {
 it('one trigger can drive several actions, in table order', () => {
   const idx = indexBindings(B);
   expect(idx.get('mouse:right:press')).toEqual(['cancel', 'order']);
-  expect(idx.get('touch:longpress')).toEqual(['order']);
+  expect(idx.get('mouse:middle:tap')).toEqual(['order']);
   expect(idx.has('wheel')).toBe(false);
 });
 

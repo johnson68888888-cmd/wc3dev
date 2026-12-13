@@ -1,7 +1,7 @@
 /* Dawn wave-boon 3-choice decree bar and kill-streak frenzy badge (uses base.css palette vars only). */
 #boon-bar {
   position: fixed;
-  top: calc(82px + env(safe-area-inset-top, 0px));
+  top: 82px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 4;
@@ -83,8 +83,8 @@
 }
 #streak-badge {
   position: fixed;
-  top: calc(64px + env(safe-area-inset-top, 0px));
-  right: max(14px, env(safe-area-inset-right, 0px));
+  top: 64px;
+  right: 14px;
   z-index: 3;
   min-width: 96px;
   padding: 7px 13px;
@@ -124,7 +124,7 @@
 }
 #found-banner {
   position: fixed;
-  top: calc(78px + env(safe-area-inset-top, 0px));
+  top: 78px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 4;
@@ -159,13 +159,4 @@
 .fb-go {
   border-color: var(--gold);
   color: var(--gold);
-}
-@media (max-width: 640px) {
-  .boon-grid {
-    grid-template-columns: 1fr;
-  }
-  #found-banner {
-    flex-direction: column;
-    align-items: stretch;
-  }
 }

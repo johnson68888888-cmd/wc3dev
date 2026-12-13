@@ -149,7 +149,7 @@ function UiTab(): JSX.Element {
         <Pick
           name="camSpeed"
           label="镜头速度"
-          tip="影响按键、屏幕边缘平移和滚轮缩放速度；触屏拖动与缩放始终跟手"
+          tip="影响按键、屏幕边缘平移和滚轮缩放速度"
           rows={CAM_SPEEDS}
           now={PREFS.camSpeed}
           set={(v) => setPref('camSpeed', v)}

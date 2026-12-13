@@ -101,9 +101,6 @@
       0 0 9px rgb(from var(--ember) r g b / 0.45);
   }
 }
-body.touch #card .k {
-  display: none;
-}
 .aim-hint {
   position: absolute;
   right: 0;

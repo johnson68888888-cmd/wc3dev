@@ -1,7 +1,8 @@
 # 交接：bastion3d 界面改成最终稿（未完成，分支 `ui-final-wip`）
 
 任务原话要点：按 `docs/rules/ui-style.md`（以规范为准）和 `docs/ui-style/*.webp` 最终稿，把登录器、加载界面、对局操作面板
-（含波次预警）、人物面板、建筑面板（含驻军栏）、物品与商店改成最终稿；只做电脑尺寸，手机端代码保留且要能用。
+（含波次预警）、人物面板、建筑面板（含驻军栏）、物品与商店改成最终稿；只做电脑尺寸。
+（2026-12-13 用户改了规矩：不做手机端，手机和触屏代码已全部删除。）
 验收：全部测试 + 类型检查；真显卡在本机尺寸和 1280×800 / 1920×1080 / 2560×1440 / 3840×2160 各截一套放
 `shots\ui-final\<分辨率>\`；帧率和加载时间不能变差；提 PR，检查通过后合进 main，重新打包 Tauri exe 并确认能进游戏。
 中途遇到合并冲突或检查失败就停下来告诉用户，不要推送到 main。
@@ -25,7 +26,6 @@
 - 登录器：`screens.tsx` Sidebar + `style/launcher-nav.css`；加载界面：`map-loading.tsx`。
 - 数据：`data/status.ts` 增加 kind / from / cure 字段，新增建筑状态 fire、repair；箭塔护甲等用游戏真实数据。
 - 截图用例：`e2e/ui-final.spec.ts`（`@perf`，场景搭建在 `e2e/ui-scenes.ts`），已加进 `.github/workflows/e2e.yml`。
-- 手机竖屏登录器被新导航撑乱的问题已在 `style/launcher-phone.css` 修复（「开始战役」回到屏幕内）。
 
 ## 检查现状
 
@@ -33,10 +33,8 @@
   （`scripts/wasm-hash.ts` 用 `path.join` 拼出反斜杠路径），CI 在 Linux 上应能通过。
 - e2e（软件渲染，`npx playwright test games/bastion3d/e2e`）：34 个跑过一轮有 3 个失败。
   - settings 缩放用例、hero 技能用例：已按新界面更新，单独重跑通过。
-  - **`controls.spec.ts` 的 “touch: pan, pinch, …” 仍失败**：在 `touchOrders` 里点 `#idle-dock [data-act="allsol"]`
-    后 `sel.units.size` 为 0。已确认点击坐标正好落在按钮上（elementFromPoint 命中 `.dock-btn`），原因未查明。
-    下一步先在改动前的 main 上跑同一个用例，确认它原本是否能过。注意 worktree 里 vite 输出到仓库根的
-    `dist/`，不是 worktree 自己的 `dist/`。
+  - `controls.spec.ts` 的触屏用例随手机端代码一起删掉了。注意 worktree 里 vite 输出到仓库根的 `dist/`，
+    不是 worktree 自己的 `dist/`。
 - 修完后要把 e2e 全部重跑一遍。
 
 ## 性能（真显卡，2048×1080@2，各 3 次；对照是改动前 main 的构建）
@@ -58,7 +56,7 @@
 
 ## 剩下的步骤
 
-1. 修好 touch 用例，全部 e2e 重跑。
+1. 全部 e2e 重跑（触屏用例已删除）。
 2. `npm run build`，然后 `PERF=1 npx playwright test games/bastion3d/e2e/ui-final` 重截 5 套图（约 3.5 分钟），
    和最终稿逐张对比。最后一轮 2048×1080@2 截图已看过，各面板正常。
 3. 开 PR → CI 通过 → squash 合并进 main（冲突或失败就停下告诉用户）。

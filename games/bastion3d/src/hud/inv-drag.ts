@@ -1,4 +1,4 @@
-// Inventory drag and drop (mouse and touch): hold or drag a slot → another slot moves/equips, onto the 3D ground
+// Inventory drag and drop: hold or drag a slot → another slot moves/equips, onto the 3D ground
 // drops directly, onto a 3D shop building or the command card sells; Escape or right click cancels.
 import { isForwarded } from '@wc3dev/input';
 /** What the pointer is over when released. */
@@ -174,7 +174,7 @@ export function slotUp(e: PointerEvent): void {
 /** Pointerdown on an item slot: captures pointer; moving past DRAG_PX or holding HOLD_MS lifts the item. */
 export function slotDown(e: PointerEvent, i: number, h: DragHandlers): void {
   if (e.button !== 0 || e.shiftKey || e.ctrlKey) return;
-  if (e.pointerType === 'mouse') e.preventDefault?.();
+  e.preventDefault?.();
   stop();
   const src = e.currentTarget as HTMLElement;
   // Pointer-lock forwarded events already stay captured on VirtualPointer's pressed element and cannot call

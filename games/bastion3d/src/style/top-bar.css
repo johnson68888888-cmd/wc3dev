@@ -7,8 +7,7 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 8px;
-  padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0
-    max(8px, env(safe-area-inset-left, 0px));
+  padding: 0 8px;
   pointer-events: none;
 }
 #top > * {
@@ -59,7 +58,7 @@
 .plaque {
   position: absolute;
   left: 50%;
-  top: env(safe-area-inset-top, 0px);
+  top: 0;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -131,7 +130,7 @@
 #bossbar {
   left: 50%;
   transform: translateX(-50%);
-  top: calc(82px + env(safe-area-inset-top, 0px));
+  top: 82px;
   width: min(540px, 80vw);
   padding: 6px 14px 10px;
   border-radius: 8px;

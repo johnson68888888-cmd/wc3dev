@@ -97,8 +97,8 @@ test('the budgets in performance.md are the ones the tests enforce', () => {
     const v = new RegExp(`${name} = \\{[^}]*${key}: ([\\d_]+)`).exec(utils)?.[1] ?? '';
     return String(Number(v.replaceAll('_', '')) / (key === 'triangles' ? 1e6 : 1));
   };
-  expect(row('Draw calls')).toEqual([budget('BUDGET', 'drawCalls'), budget('PHONE_BUDGET', 'drawCalls')]);
-  expect(row('Triangles')).toEqual([budget('BUDGET', 'triangles'), budget('PHONE_BUDGET', 'triangles')]);
+  expect(row('Draw calls')).toEqual([budget('BUDGET', 'drawCalls'), budget('LOW_BUDGET', 'drawCalls')]);
+  expect(row('Triangles')).toEqual([budget('BUDGET', 'triangles'), budget('LOW_BUDGET', 'triangles')]);
   const desktopStep = row('Sim per step')[0];
   for (const bench of files.filter((f) => f.endsWith('sim.bench.ts'))) {
     expect(/STEP_BUDGET_MS = ([\d.]+)/.exec(readFileSync(bench, 'utf8'))?.[1], bench).toBe(desktopStep);

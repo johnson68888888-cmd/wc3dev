@@ -4,15 +4,18 @@ Read before working on rendering, hot paths or anything performance-related.
 
 ## Budgets
 
-| | Desktop (integrated GPU) | Mid-range phone |
+PC only (no phone or tablet target). The second column is the cheapest quality step, so a weak integrated GPU can
+still play.
+
+| | Desktop (integrated GPU) | Cheapest quality step |
 |---|---|---|
-| Frame rate | 60 fps | 30 fps |
-| Main-thread JS per frame | ≤ 6 ms | ≤ 12 ms |
-| Sim per step (20 Hz) | ≤ 4 ms | ≤ 8 ms |
+| Frame rate | 60 fps | — |
+| Main-thread JS per frame | ≤ 6 ms | — |
+| Sim per step (20 Hz) | ≤ 4 ms | — |
 | Draw calls | ≤ 300 | ≤ 150 |
 | Triangles per frame (all passes) | ≤ 10 M | ≤ 3 M |
 | JS allocation per frame | ≈ 0 (no periodic GC in the profile) | same |
-| Open to playable | ≤ 3 s | ≤ 5 s |
+| Open to playable | ≤ 3 s | — |
 
 A game with a scale target states it in `DESIGN.md` and has a matching `@perf` test (bastion3d: 3000 zombies
 sieging the camp within budget; `smoke.spec.ts`).
@@ -80,7 +83,7 @@ sieging the camp within budget; `smoke.spec.ts`).
   triangles, pixel ratio. `sim` is scaled to a 60 fps frame: a GPU-bound frame catches up several steps.
 - Every game's smoke test opens it with `#perf` and checks the desktop draw-call / triangle budget
   (`expectInBudget` in `e2e-utils.ts`; runs in the cloud too, counts don't need a GPU). Games with detail levels
-  also pin the cheapest quality step (`scale.pin(scale.quality.count - 1)`) and check `PHONE_BUDGET`.
+  also pin the cheapest quality step (`scale.pin(scale.quality.count - 1)`) and check `LOW_BUDGET`.
 - JS allocation per frame: `npm run alloc -- <game> [--setup '<js>']` (heap sampling on an unminified build;
   `IDLE_EXTERNAL` is GPU buffer uploads, the rest is JS; collected garbage included); `--cpu` lists self time per
   function instead (software GL draws a frame in seconds, so in the cloud only the JS rows mean anything).

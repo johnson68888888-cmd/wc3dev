@@ -18,7 +18,7 @@
 2. 只在点击、命令、施法、升级时跑的代码随便写（`heroDef`、`amp`、商店检查等），注释里写明「per cast, may allocate」。
 3. 新的单位 / 英雄 / 装备机制如果每步都跑，确认 `npm run bench` 的两个分配测试仍在 12 KB 以内（见第 3 节）。
 4. 新的可见物体优先进已有的实例池（`ModelInstances`、`FxInstances`、`InstanceCells`）；每个独立 `Mesh` 至少一个
-   draw call，有阴影再加一个。手机预算 150。
+   draw call，有阴影再加一个。最低画质档预算 150。
 5. 事件载荷（`events.ts`）直接带表现层要用的实体 / 格号，别让表现层去「猜」是哪个（拾取提示曾因此显示错物品）。
 6. 表现层（`present` / `place` / `minimap` / `picking` / `float-text`）：「显示什么、放哪、选谁」的判断写成不依赖 DOM / three /
    camera 的纯函数放进 `*-logic.ts` 并加 Vitest，绘制文件只调用它们。
@@ -45,7 +45,6 @@
 | G4 | 食尸鬼举爪正面看，手和小臂仍断开、露出空心袖口；`ghoul-aim-34` 拍到的是手臂下垂，测不到 | `games/bastion3d/src/ghoul-model.ts` |
 | G5 | 骑士蓄力扭身时腰带骷髅和皮带被压扁，疑为本轮骨盆系数（`WAIST_BAND`）带出，未核实 | `packages/figure/src/crowd-pose.ts` |
 | G6 | budget 测试只在 `BUDGET_LOG=1` 时打印管线数；不带 `PERF` 的那次走软件 WebGL，不是显卡 | `games/bastion3d/e2e` budget |
-| G7 | 触屏造墙 e2e 失败，main 上同样失败 | `games/bastion3d/e2e` touch |
 
 已通过：肩甲顶部不再过曝；铁卫大腿留在裙甲内（4 个攻击时刻 × 3 个角度）；管线 WebGPU 77、WebGL 76；
 PR 的截图命令直接拿到 WebGPU。

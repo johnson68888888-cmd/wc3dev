@@ -18,7 +18,7 @@
   殖民地生存 + 尸潮塔防，3000 只僵尸同屏。另有 `games/boss`（尸王模型展示）和 `games/_template`（新游戏模板）。
 - **全部程序生成**：没有贴图文件、没有外部模型、没有音频文件。模型由代码拼装，贴图在启动时 GPU 烘焙，
   音乐和音效由 Web Audio 实时合成。
-- 只支持最新版桌面 / 移动浏览器，渲染用 three 0.187 **WebGPURenderer + TSL**（不写 GLSL）；没有 WebGPU 的
+- 只支持电脑上的最新版浏览器（不做手机和触屏），渲染用 three 0.187 **WebGPURenderer + TSL**（不写 GLSL）；没有 WebGPU 的
   浏览器显示「需要最新版浏览器」，`#webgl` 用 WebGL 2 后端（云端测试都走它）。
 - 发布：main 上的提交由 `pages.yml` 构建 `dist/` 并发布到 GitHub Pages，`dist/` 不进仓库。
 
@@ -124,8 +124,8 @@
 - 「挤过树」机制会让卡住的胖尸短时间和树模型重叠。
 - `leak.spec.ts` 切换地图的超时偶发过一次，重跑通过。
 - 真实 GPU 上的性能还没测：云端只有软件渲染（SwiftShader），目前判断是 GPU 瓶颈、每帧 JS 只占几毫秒。
-  需要在真机上开 `#perf` 截图确认，并在真手机上调 `DETAIL` 画质档位。
-- 其余底层注意点（V8 隐藏类、热路径装箱、触屏测试的延时等）见 `docs/STATUS.md` 的 Known issues 一节。
+  需要在真机上开 `#perf` 截图确认，并在低配电脑上调 `DETAIL` 画质档位。
+- 其余底层注意点（V8 隐藏类、热路径装箱等）见 `docs/STATUS.md` 的 Known issues 一节。
 
 ## 6. 设计稿里还没做的
 

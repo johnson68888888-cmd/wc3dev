@@ -124,34 +124,3 @@
     font-size: 42px;
   }
 }
-@media (max-width: 960px) {
-  /* stacked: the stage takes the height left under the nav, so the launch bar stays on screen */
-  #menu .sheet.launcher {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    height: min(94dvh / var(--ui-scale), 860px);
-    gap: 0;
-  }
-  .lemblem,
-  .ltab small {
-    display: none;
-  }
-  .lbrand h1 {
-    font-size: 30px;
-  }
-  .ltab {
-    height: auto;
-    padding: 6px 8px;
-  }
-  .lnav {
-    border-right: 0;
-    border-bottom: 1px solid var(--trim-dim);
-    padding: 10px 14px;
-  }
-  .ltabs {
-    grid-template-columns: repeat(5, 1fr);
-  }
-  .lsum {
-    display: none;
-  }
-}

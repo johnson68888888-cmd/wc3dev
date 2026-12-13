@@ -275,16 +275,3 @@
     }
   }
 }
-@media (max-width: 600px) {
-  .prefs {
-    & .tabs {
-      grid-template-columns: repeat(3, 1fr);
-    }
-    & .vol {
-      grid-template-columns: 1fr 2.6em;
-      & .vol-head {
-        grid-column: 1 / -1;
-      }
-    }
-  }
-}

@@ -1,12 +1,12 @@
-// Small HUD pieces: boss bar, streak frenzy badge, loot banner, box select rectangle, touch placement confirm bar.
+// Small HUD pieces: boss bar, streak frenzy badge, loot banner, box select rectangle.
 import type { JSX } from 'preact';
 import { BOSS } from '../boss-state.ts';
 import { STREAK_SHOW, STREAK_TIERS, STREAK_WINDOW } from '../data/streak.ts';
 import { G } from '../game-state.ts';
-import { cancelPlace, commitPlace, place, quickFoundBase, startPlace } from '../place.ts';
+import { place, quickFoundBase, startPlace } from '../place.ts';
 import { focusGame } from './actions.ts';
 import { Icon } from './icons/icon.tsx';
-import { bossHp, bossShown, lootBanner, refresh, SESSION, selBox, tick, touchConfirm } from './state.ts';
+import { bossHp, bossShown, lootBanner, SESSION, selBox, tick } from './state.ts';
 
 const BOSS_PHASE_LABEL = ['', '一阶段', '二阶段 · 血怒冲锋', '三阶段 · 灭世狂暴'] as const;
 
@@ -102,28 +102,4 @@ export function SelBox(): JSX.Element | null {
   const b = selBox.value;
   // Preact 11 adds no 'px' to numbers
   return b && <div id="box" style={{ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` }} />;
-}
-
-export function TouchConfirm(): JSX.Element {
-  const c = touchConfirm.value;
-  const ok = (): void => {
-    if (place.key) commitPlace();
-    refresh();
-    focusGame();
-  };
-  const no = (): void => {
-    cancelPlace();
-    refresh();
-    focusGame();
-  };
-  return (
-    <div id="tconf" class="hud" hidden={!c}>
-      <button type="button" class="bev" id="t-no" onClick={no}>
-        取消
-      </button>
-      <button type="button" class="bev" id="t-ok" disabled={!c?.ok} onClick={ok}>
-        {c && c.n >= 0 ? `建造 ×${c.n}` : '建造'}
-      </button>
-    </div>
-  );
 }

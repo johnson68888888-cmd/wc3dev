@@ -1,5 +1,5 @@
 // Shared tooltip: the single instance (Tooltip, in hud.tsx) drawing the tip signal as a rich tip or an item card,
-// shown after a hover delay or a touch long-press, placed inside the viewport (tooltip-place.ts).
+// shown after a hover delay, placed inside the viewport (tooltip-place.ts).
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { costText } from '../cost-text.ts';
@@ -10,8 +10,8 @@ import { uiZoom } from './ui-zoom.ts';
 
 export type TipContent = Omit<TipState, 'anchor'>;
 
-/** timer: pending show; hidAt: when the last tip hid (ms); held: element whose tip a long-press opened. */
-const pend = { timer: 0, hidAt: Number.NEGATIVE_INFINITY, held: null as Element | null };
+/** timer: pending show; hidAt: when the last tip hid (ms). */
+const pend = { timer: 0, hidAt: Number.NEGATIVE_INFINITY };
 /** The tip element, its measured size and the last pointer position given to moveTip. */
 const box = { el: null as HTMLElement | null, w: 0, h: 0, x: Number.NaN, y: Number.NaN };
 const view: Size = { w: 0, h: 0 };
@@ -50,39 +50,17 @@ export const tipOf =
 export interface TipHandlers {
   onPointerEnter: (e: PointerEvent) => void;
   onPointerLeave: () => void;
-  onPointerDown: (e: PointerEvent) => void;
   onPointerUp: () => void;
   onPointerCancel: () => void;
-  onClickCapture: (e: MouseEvent) => void;
 }
 
-/** Hover (mouse) and long-press (touch, pen) handlers showing get() for an element; the click ending a long-press
- *  is swallowed so holding a button to read it doesn't press it. */
+/** Mouse hover handlers showing get() for an element; a click before the delay drops the pending tip. */
 export function tipHandlers(get: () => TipContent): TipHandlers {
   return {
     onPointerEnter: (e) => showTip(get(), e),
     onPointerLeave: hideTip,
-    onPointerDown: (e) => {
-      pend.held = null;
-      if (e.pointerType === 'mouse') return;
-      const el = e.currentTarget as Element;
-      cancel();
-      pend.timer = window.setTimeout(() => {
-        pend.held = el;
-        open(get(), el);
-      }, HUD.tipHoldMs);
-    },
-    onPointerUp: () => {
-      if (pend.held) hideTip();
-      else cancel();
-    },
+    onPointerUp: cancel,
     onPointerCancel: hideTip,
-    onClickCapture: (e) => {
-      if (pend.held !== e.currentTarget) return;
-      pend.held = null;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    },
   };
 }
 

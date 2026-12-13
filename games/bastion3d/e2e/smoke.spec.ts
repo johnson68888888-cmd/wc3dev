@@ -7,9 +7,9 @@ import {
   expectPipelines,
   expectRealGPU,
   expectSampledTextures,
+  LOW_BUDGET,
   matchStarted,
   openGame,
-  PHONE_BUDGET,
   watchErrors,
 } from '../../../e2e-utils.ts';
 import { classicMap } from './view.ts';
@@ -30,14 +30,14 @@ test.describe('budget', () => {
     await matchStarted(page);
     await expectInBudget(page);
     const noNewPipelines = await expectPipelines(page);
-    // the cheapest quality step (lowest detail, smallest render scale) must fit a mid-range phone
+    // the cheapest quality step (lowest detail, smallest render scale) must fit a weak integrated GPU
     await page.evaluate('__dbg.scale.pin(__dbg.scale.quality.count - 1)');
-    await expectInBudget(page, PHONE_BUDGET);
+    await expectInBudget(page, LOW_BUDGET);
     expect(await buildSiege(page)).toBeGreaterThan(50);
     await expectGuardFx(page);
-    await expectInBudget(page, PHONE_BUDGET);
+    await expectInBudget(page, LOW_BUDGET);
     expect(await addHorde(page, 3200)).toBeGreaterThan(3400);
-    await expectInBudget(page, PHONE_BUDGET);
+    await expectInBudget(page, LOW_BUDGET);
     // warmUp compiled everything the siege shows: nothing compiles (stutters) during play
     await noNewPipelines();
     await expectSampledTextures(page);

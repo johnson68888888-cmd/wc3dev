@@ -11,7 +11,7 @@ import { HeroDock } from './hero-dock.tsx';
 import { Hint } from './hint.tsx';
 import { MapLoadingScreen } from './map-loading.tsx';
 import { MsgLog } from './msg-log.tsx';
-import { BossBar, FoundBaseBanner, LootBanner, SelBox, StreakBadge, TouchConfirm } from './overlays.tsx';
+import { BossBar, FoundBaseBanner, LootBanner, SelBox, StreakBadge } from './overlays.tsx';
 import { ReplayBar } from './replay-bar.tsx';
 import { EndScreen, Menu } from './screens.tsx';
 import { SelPanel } from './sel-panel.tsx';
@@ -48,7 +48,6 @@ function Hud(): JSX.Element {
         <CommandCard />
       </div>
       <SelBox />
-      <TouchConfirm />
       <Tooltip />
       <Menu />
       <EndScreen />

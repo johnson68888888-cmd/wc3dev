@@ -192,30 +192,19 @@ describe('quality memory', () => {
 describe('quality first guess', () => {
   afterEach(() => vi.unstubAllGlobals());
   const ladder = qualityLadder(2, 2);
-  const at = (h: Parameters<typeof firstGuess>[2], d = 2) => ladder[firstGuess(ladder, d, h)];
 
   it('starts at the top when the device says nothing or is strong', () => {
-    expect(firstGuess(ladder, 2, {})).toBe(0);
-    expect(firstGuess(ladder, 2, { coarse: false, cores: 8 })).toBe(0);
+    expect(firstGuess(ladder, {})).toBe(0);
+    expect(firstGuess(ladder, { cores: 8 })).toBe(0);
   });
 
-  it('starts a touch-first device at ratio 1', () => {
-    expect(at({ coarse: true, cores: 8 })).toEqual({ ratio: 1, detail: 0 });
-  });
-
-  it('starts a weak touch device one detail level down', () => {
-    expect(at({ coarse: true, cores: 4 })).toEqual({ ratio: 1, detail: 1 });
-    expect(at({ coarse: true, cores: 4 }, 0)).toEqual({ ratio: 1, detail: 0 });
-  });
-
-  it('starts a 2-core desktop at ratio 1', () => {
-    expect(at({ coarse: false, cores: 2 })).toEqual({ ratio: 1, detail: 0 });
+  it('starts a 2-core machine at ratio 1', () => {
+    expect(ladder[firstGuess(ladder, { cores: 2 })]).toEqual({ ratio: 1, detail: 0 });
   });
 
   it('autoQuality uses the hints only when nothing is remembered or given', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    vi.stubGlobal('navigator', { hardwareConcurrency: 8 });
-    expect(deviceHints()).toEqual({ coarse: true, cores: 8 });
+    vi.stubGlobal('navigator', { hardwareConcurrency: 2 });
+    expect(deviceHints()).toEqual({ cores: 2 });
     const levels = qualityLadder(2, 2);
     const noop = { setPixelRatio: (): void => {} };
     expect(autoQuality(noop, { levels, details: 2 }).quality.value).toEqual({ ratio: 1, detail: 0 });

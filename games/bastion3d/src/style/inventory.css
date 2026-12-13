@@ -92,7 +92,6 @@
   width: 60px;
   height: 60px;
   padding: 0;
-  touch-action: none;
   background: var(--well);
   border: 1px solid rgb(from var(--trim) r g b / 0.42);
   border-radius: 2px;

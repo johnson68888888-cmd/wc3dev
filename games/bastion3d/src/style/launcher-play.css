@@ -210,11 +210,3 @@
     color: var(--warm-ink);
   }
 }
-@media (max-width: 960px) {
-  .play-pane {
-    grid-template-columns: 1fr;
-  }
-  .preset-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}

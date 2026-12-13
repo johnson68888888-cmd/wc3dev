@@ -9,7 +9,7 @@ import { DEFAULT_RULES } from '../src/data/rules.ts';
 import { classicMap, ev, frames, open, project } from './view.ts';
 
 const OUT = path.join(import.meta.dirname, '..', '..', '..', 'shots', 'ui');
-const SIZES = { desk: { width: 1280, height: 800 }, phone: { width: 844, height: 390 } } as const;
+const SIZES = { desk: { width: 1280, height: 800 } } as const;
 const TABS = ['play', 'rules', 'legacy', 'archive', 'guide'] as const;
 
 const shot = (page: Page, name: string): Promise<Buffer> =>

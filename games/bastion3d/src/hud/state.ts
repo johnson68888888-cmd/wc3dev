@@ -92,8 +92,6 @@ export type ForgeAct = '' | 'salvage' | 'gearUp' | 'reroll' | 'socket' | 'devour
 export const forgeMode = signal<ForgeAct>('');
 /** box select rectangle in screen px while dragging, else null */
 export const selBox = signal<{ x: number; y: number; w: number; h: number } | null>(null);
-/** touch placement confirm bar: null hidden; n = buildable footprints of a dragged line or row, -1 for one building */
-export const touchConfirm = signal<{ ok: boolean; n: number } | null>(null);
 
 /** A message: cls '' | 'good' | 'warn' | 'bad'; x, z: where it happened (an attack alert), t: game time it was said. */
 export type Msg = { id: number; text: string; cls: string; t: number; x?: number; z?: number };

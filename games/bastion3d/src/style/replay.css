@@ -2,7 +2,7 @@
 #replay-bar {
   left: 50%;
   transform: translateX(-50%);
-  top: calc(66px + env(safe-area-inset-top, 0px));
+  top: 66px;
   display: flex;
   align-items: center;
   gap: 6px;
