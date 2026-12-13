@@ -1,4 +1,4 @@
-// Forest per map: instanced fir / dead trees with swaying alpha-card foliage and a distant pine ring.
+// Forest per map: instanced Hunyuan firs (fir-glb.ts) / dead trees, alpha-card pines far away and in the distant ring.
 import { type Baked, type CellLevel, type CellPart, InstanceCells, SHADOW_LAYER, yawMatrix } from '@wc3dev/render';
 import {
   clamp,
@@ -20,13 +20,13 @@ import { TX } from './bake.ts';
 import { viewFrustum } from './camera.ts';
 import { FOREST_CELLS, WIND } from './data/terrain.ts';
 import { SNOW_LOOK } from './data/weather.ts';
+import { firFar, firMat, firNear } from './fir-glb.ts';
 import { foggedMat, fogLight } from './fog-tex.ts';
 import { footprintReset } from './footprint-view.ts';
 import { farRing, type TreeAt } from './forest-ring.ts';
 import { type Tree, trees } from './grid.ts';
 import { groundH } from './ground.ts';
 import { M } from './materials.ts';
-import { pineDrawn, pineStanding } from './pine-scale.ts';
 import { camera, detail, scene, stage } from './render.ts';
 import { rocksBuild } from './rocks-view.ts';
 import { rubbleViewReset } from './rubble-view.ts';
@@ -70,17 +70,6 @@ function foliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
   m.colorNode = vec4(rgb, clamp(A, 0, 1));
   m.emissiveNode = leafEmissive(rgb, u);
   m.positionNode = sway();
-  return m;
-}
-
-/** Foliage beyond FOREST_CELLS.farthestAt: plain alpha test, no sway or sharpening (a few pixels per card). */
-function leanFoliageMat(T: Baked): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.82, alphaTest: 0.5 });
-  const tc = texture(T.alb, uv());
-  const u = uv().x;
-  const rgb = leafColor(tc.rgb, u);
-  m.colorNode = vec4(rgb, tc.a);
-  m.emissiveNode = leafEmissive(rgb, u);
   return m;
 }
 
@@ -137,60 +126,37 @@ function shadowCells(m: THREE.Matrix4[], parts: CellPart[], distant: CellPart[],
   return add(new InstanceCells(levels, m, null, { size, layer: SHADOW_LAYER }), shadowOnly);
 }
 
-/** Pine variants near the eye, each drawn for every other pine; the last one's coarse geometry draws every pine
- *  far away and casts every pine's shadow (one set of cells each), scaled to the height of the variant it stands
- *  in for. */
-const PINE_VARIANTS = [
-  { seed: 11, whorls: 9 },
-  { seed: 23, whorls: 8 },
-] as const;
+/** The procedural pine drawn beyond FOREST_CELLS.farthestAt and as every pine's shadow; the Hunyuan fir (fir-glb.ts)
+ *  is baked to its height and drawn nearer. */
+const PINE = { seed: 23, whorls: 8 } as const;
 /** The distant ring's pine: a shape of its own so the horizon does not repeat the map's pines. */
 const RING_PINE = { seed: 37, whorls: 7 } as const;
 
 // shapes and materials shared by every map's forest (built once)
-const LAST = PINE_VARIANTS[PINE_VARIANTS.length - 1];
-const far = pineGeos(LAST.seed, LAST.whorls, 1);
-const distant = pineGeos(LAST.seed, LAST.whorls, 2);
-const detailed = PINE_VARIANTS.map((v) => pineGeos(v.seed, v.whorls));
-/** Each detailed variant's height over the coarse one's: instances are scaled for the coarse geometry. */
-const pineK = detailed.map((g) => g.H / far.H);
-for (const g of detailed) for (const geo of [g.fol, g.trunk]) geo.scale(far.H / g.H, far.H / g.H, far.H / g.H);
+const far = pineGeos(PINE.seed, PINE.whorls, 1);
+const distant = pineGeos(PINE.seed, PINE.whorls, 2);
 const DEAD = [deadTreeGeo(), deadTreeGeo(1), deadTreeGeo(2)];
 const ringPine = pineGeos(RING_PINE.seed, RING_PINE.whorls, 1);
 const folMat = foliageMat(TX.needles);
-const leanMat = leanFoliageMat(TX.needles);
-createFall([
-  ...detailed.map((g) => [
-    { geo: g.fol, mat: folMat, tinted: true },
-    { geo: g.trunk, mat: barkFog, tinted: false },
-  ]),
-  [{ geo: DEAD[0], mat: barkFog, tinted: false }],
-]);
+/** Pine height: the fir GLB is baked to it (fir-glb.ts loadFir) so one instance matrix fits both. */
+export const PINE_H = far.H;
+const firM = firMat(sway());
+createFall([[{ geo: firNear, mat: firM, tinted: true }], [{ geo: DEAD[0], mat: barkFog, tinted: false }]]);
 
 function pineForest(list: readonly Tree[], fol: THREE.Material): void {
-  const d = pineDrawn(list, pineK);
-  const { variants } = d;
-  const m = list.map((t, j) => matrixOf({ ...t, s: pineStanding(d, j).s }));
-  const near = (part: 'fol' | 'trunk', mat: THREE.Material): CellPart[] =>
-    detailed.map((g, variant) => ({ geo: g[part], mat, variant }));
-  const opts = { size: FOREST_CELLS.cell, receiveShadow: true, variants };
+  const m = list.map(matrixOf);
+  const opts = { size: FOREST_CELLS.cell, receiveShadow: true };
   const fols = [
-    { parts: near('fol', fol), until: FOREST_CELLS.farAt },
-    { parts: [{ geo: far.fol, mat: fol }], until: FOREST_CELLS.farthestAt },
-    { parts: [{ geo: distant.fol, mat: leanMat }], until: Number.POSITIVE_INFINITY },
+    { parts: [{ geo: firNear, mat: firM }], until: FOREST_CELLS.farAt },
+    { parts: [{ geo: firFar, mat: firM }], until: FOREST_CELLS.farthestAt },
+    { parts: [{ geo: distant.fol, mat: fol }], until: Number.POSITIVE_INFINITY },
   ];
   const tints = list.map(tintOf);
   const cells = [add(new InstanceCells(fols, m, tints, opts))];
-  // trunks are hidden under the canopy beyond FOREST_CELLS.farAt
-  const trunks = [
-    { parts: near('trunk', barkFog), until: FOREST_CELLS.farAt },
-    { parts: [], until: Number.POSITIVE_INFINITY },
-  ];
-  cells.push(add(new InstanceCells(trunks, m, null, opts)));
   cells.push(shadowCells(m, [{ geo: far.fol, mat: fol }], [{ geo: distant.fol, mat: fol }], FOREST_CELLS.shadowCell));
   for (let id = 0; id < list.length; id++) {
     const t = list[id];
-    standing.set(t.c, { cells, id, x: t.x, z: t.z, ...pineStanding(d, id), rot: t.rot, tint: tints[id] });
+    standing.set(t.c, { cells, id, x: t.x, z: t.z, kind: 0, s: t.s, rot: t.rot, tint: tints[id] });
   }
 }
 
@@ -210,7 +176,7 @@ function forest(): void {
   deadCells.push(
     shadowCells(dead, [{ geo: DEAD[1], mat: M.bark }], [{ geo: DEAD[2], mat: M.bark }], FOREST_CELLS.deadShadowCell),
   );
-  const deadKind = PINE_VARIANTS.length;
+  const deadKind = 1;
   for (let id = 0; id < deadList.length; id++) {
     const t = deadList[id];
     standing.set(t.c, { cells: deadCells, id, x: t.x, z: t.z, kind: deadKind, s: t.s, rot: t.rot, tint: null });

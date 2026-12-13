@@ -47,10 +47,10 @@ Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backen
 
 | Scenario | Draw calls | Triangles | Budget |
 |---|---|---|---|
-| Opening view, full detail | 87 | 3.42 M | desktop |
-| Opening view, cheapest step | 73 | 1.64 M | cheapest 150 / 3 M |
-| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 119 | 2.53 M | cheapest 150 / 3 M |
-| + 3200 more zombies (≈ 3500), cheapest | 123 | 2.61 M | cheapest 150 / 3 M |
+| Opening view, full detail | 62 | 5.45 M | desktop 300 / 10 M |
+| Opening view, cheapest step | 47 | 1.53 M | cheapest 150 / 3 M |
+| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 102 | 2.41 M | cheapest 150 / 3 M |
+| + 3200 more zombies (≈ 3500), cheapest | 103 | 2.45 M | cheapest 150 / 3 M |
 
 The siege rows vary by up to ± 8 calls between runs (zombies move between software frames). Construction sites
 (`sites › …`, same setup, own page): opening 87 → + 10 house sites 96 → + 10 tower sites 100 calls, nothing

@@ -3,13 +3,14 @@
 import { BLD } from './buildings.ts';
 import { cornerTexBuild } from './corner-tex.ts';
 import { loadTick } from './engine-bridge.ts';
+import { loadFir } from './fir-glb.ts';
 import { grassBuild } from './grass.ts';
 import { HALF, LAYOUT, MAP } from './grid.ts';
 import { groundBuild } from './ground.ts';
 import { minimapBase } from './minimap.ts';
 import { siteMap, siteUpdate } from './site.ts';
 import { splatBake } from './splat.ts';
-import { forestBuild } from './trees.ts';
+import { forestBuild, PINE_H } from './trees.ts';
 import { GU } from './uniforms.ts';
 import { waterBuild } from './water-view.ts';
 import { weatherBuild } from './weather-view.ts';
@@ -29,6 +30,7 @@ async function rebuild(): Promise<void> {
   siteMap();
   siteUpdate(BLD);
   await loadTick(80, '种植树木与草地…');
+  await loadFir(PINE_H);
   forestBuild();
   grassBuild(MAP.seed);
   minimapBase();

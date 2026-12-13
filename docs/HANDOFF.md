@@ -90,6 +90,10 @@
   前载完（`engine.ts`）。选哪段动作、时间和淡入淡出在纯逻辑 `knight-anim.ts`（`knight-anim.test.ts`），两层：上半身层
   （`KNIGHT.upper` 骨骼）放施法，下半身层边走边拖剑；数值全在 `data/knight.ts`。动作源文件和烘焙工具在仓库外
   `D:\hunyuan_knight`。同时只画一个骑士。
+- 森林的活松树是 Hunyuan3D 冷杉 GLB（`assets/models/fir.glb`，节点 `lod0` 1200 面 / `lod1` 300 面，512² webp）：
+  `fir-glb.ts` 载入后烘焙到程序化松树的高度（`PINE_H`，同一实例矩阵），在 `world.ts` 种树前 await；45 m 内 lod0，
+  80 m 内 lod1，再远、阴影和地图外一圈仍是 `tree-geo.ts` 的程序化松树。颜色经 `GRADE` 压暗，积雪按法线朝上程度
+  （`SNOW_UP`）。源图、`tools/build.mjs`（减面、LOD、压缩）和 `tools/view.mjs`（多角度预览）在仓库外 `D:\hunyuan_tree`。
 - 管线：加性实例特效统一走 `glowFamily`（`glows.ts`，一个程序，按 uniform 选分支），`surfMat` 的种类和参数
   都是 uniform（首领全身一个程序）。新加特效先放进 `GLOW`，不要再单独建材质。
 - 看模型不用浏览器：`npm run shots` 用 `previewFigure` 在 CPU 上画 `shot-list.ts` 里每个模型的四面和各姿势。
