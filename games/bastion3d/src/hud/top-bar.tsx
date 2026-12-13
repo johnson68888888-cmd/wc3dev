@@ -148,6 +148,9 @@ function WavePlaque(): JSX.Element {
 }
 
 function Controls(): JSX.Element {
+  // reading a signal (fullscreenOn) makes @preact/signals skip this component when only its parent re-renders; the
+  // speed and sound marks read plain state, so it follows the HUD refresh itself
+  tick.value;
   return (
     <div class="strip frame ctl">
       <fieldset class="speed" aria-label="速度">

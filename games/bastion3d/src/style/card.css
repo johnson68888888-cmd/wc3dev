@@ -31,7 +31,7 @@
   font-size: 12.5px;
   line-height: 1;
   & .ic {
-    flex: 0 1 30px;
+    flex: 0 1 28px;
     min-height: 18px;
     width: auto;
     aspect-ratio: 1;
@@ -47,11 +47,11 @@
     left: 2px;
     top: 2px;
     z-index: 1;
-    padding: 1px 4px;
+    padding: 1px 3px;
     border: 1px solid rgb(from var(--trim) r g b / 0.35);
     border-radius: 2px;
     background: rgb(0 0 0 / 0.72);
-    font: 700 10px / 1.1 var(--f-num);
+    font: 700 9px / 1 var(--f-num);
     color: var(--bone);
   }
   & .nm {

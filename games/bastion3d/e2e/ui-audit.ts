@@ -125,18 +125,26 @@ export async function hovers(page: Page, screen: string, cs: readonly Ctl[]): Pr
   for (const [i, c] of cs.entries()) {
     const el = page.locator(`[data-audit="${i}"]`);
     // fields and sliders show the system's own hover; a disabled control has none on purpose
+    // a chosen option keeps its chosen look under the mouse on purpose (style/chooser.css)
     const skip = await el.evaluate(
       (e) =>
         (e as HTMLButtonElement).disabled ||
         e.getAttribute('aria-disabled') === 'true' ||
+        e.matches('[aria-pressed="true"], [aria-selected="true"], .chosen') ||
         e.tagName === 'SELECT' ||
         (e.tagName === 'INPUT' && (e as HTMLInputElement).type !== 'button'),
     );
     if (skip) continue;
     await page.mouse.move(park.x, park.y);
     const before = await look(page, i);
-    await page.mouse.move((c.box.l + c.box.r) / 2, (c.box.t + c.box.b) / 2);
-    if ((await look(page, i)) === before) add(screen, 'no-hover', c.name);
+    const at = { x: (c.box.l + c.box.r) / 2, y: (c.box.t + c.box.b) / 2 };
+    await page.mouse.move(at.x, at.y);
+    if ((await look(page, i)) !== before) continue;
+    const over = await el.evaluate((e, p) => {
+      const top = document.elementFromPoint(p.x, p.y);
+      return !top || e.contains(top) ? '' : `${top.tagName.toLowerCase()}#${top.id}.${top.className}`;
+    }, at);
+    add(screen, 'no-hover', over ? `${c.name} (covered by ${over})` : c.name);
   }
   await page.mouse.move(park.x, park.y);
 }
