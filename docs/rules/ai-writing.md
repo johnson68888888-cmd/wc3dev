@@ -26,7 +26,6 @@
 - `npm run check` prints only failures (file:line + expected / actual), else a one-line summary.
 - Run the changed part first (`npx vitest run <file>`, `npx playwright test -g <name>`), everything before commit.
 - Assert on state (game state JSON) first; screenshots only for visual changes, small.
-- New games: `npm run new-game <name>` from `games/_template`.
 
 ## Coding
 

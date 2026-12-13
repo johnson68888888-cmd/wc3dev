@@ -1,6 +1,6 @@
 # Status
 
-Current state only — history is in `git log`. Card (AI pipeline) sessions do not touch this file per card (it is a
+Current state only — history is in `git log`. Do not touch this file per change (it is a
 merge-conflict hotspot): update it only when a change alters what it states (stack, budgets, numbers, known issues).
 Systems and rules live elsewhere: package READMEs (API), `games/bastion3d/DESIGN.md` (gameplay, numbers),
 `docs/HANDOFF.md` §3 (system map), `npm run codemap` (generated file index `docs/CODEMAP.md`, untracked).
@@ -12,7 +12,7 @@ Work now is optimisation and new content.
 - **Stack**: npm workspaces, Vite 8 single-file builds (`dist/<game>.html`), TypeScript 7 (native tsc), Biome 2,
   Vitest 5, Playwright, knip, CI (PRs: check + bench, ≈ 1 min; `e2e.yml`: 4 e2e jobs on main after merges, daily
   and on demand, a failure opens an `e2e-failure` issue, so run the e2e specs a change touches locally before
-  merging); main builds `dist/` and deploys it to GitHub Pages (`pages.yml`); `dist/` is not committed.
+  merging); `dist/` is not committed (players use the Tauri exe built from `dist/bastion3d.html`).
   three 0.187 WebGPURenderer + TSL only, no GLSL (`docs/notes/three.md`). Without a WebGPU adapter pages show
   「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
 - **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass.
@@ -28,9 +28,6 @@ Work now is optimisation and new content.
   `data/*.ts`; seeded rng streams, fixed 20 Hz step, `stateHash()`, replay from seed + commands; save / load
   (structured clone, IndexedDB); every model is procedural (figure / kit / procgeo) and shaded in TSL. Systems:
   `docs/HANDOFF.md` §3, rules and numbers: `DESIGN.md`. `#nodraw` runs the game without rendering.
-- **boss**: TS modules on the shared packages (`brute`, `sfx`, `render`), Preact controls.
-- **_template**: small coin game on the target stack; `npm run new-game <name>` copies it and wires
-  CLAUDE.md and CI, so `npm run check` passes at once.
 
 ## Rendering facts (bastion3d unless noted)
 
@@ -40,7 +37,7 @@ Work now is optimisation and new content.
 - Crowds: 11-part hierarchical GPU skeletal FK with one interleaved instance buffer (6 vertex buffers ≤ 8);
   zombies use three LODs (`CROWD_LOD`), soldiers cast shadows via LOD 2 proxies.
 - Every game warms up its pipelines before the loop (`warmUp`): no compiles during play. Pipelines after load
-  (software WebGL): bastion3d 76, boss viewer 32; per-material numbers are uniforms, so materials of one kind share a
+  (software WebGL): bastion3d 76; per-material numbers are uniforms, so materials of one kind share a
   program, and load time is shader compile, JS is under 0.5 s of it.
 
 ## Numbers
@@ -76,11 +73,11 @@ Re-run it after any change to waves, zombies, towers, heroes or the economy.
 
 ## Tests
 
-- `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest. `npm run bench` (bastion3d, template) fails over a sim
+- `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest. `npm run bench` (bastion3d) fails over a sim
   step time or allocation budget. CI also runs `npm run build`. `playtest.test.ts` plays one whole 简单 game.
 - Playwright (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d smoke,
   siege and horde budget (≤ 80 pipelines at load, none compiled during play), input, determinism, replay, save / load,
-  GPU leak; boss and template smoke.
+  GPU leak.
 
 ## Next
 

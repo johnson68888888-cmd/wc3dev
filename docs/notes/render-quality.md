@@ -33,7 +33,6 @@ runs ≈ 3–8 catch-up steps per frame (≈ 0.7 ms each), so the raw span said 
 Before the scaling the step-0 total read 5.7–7.1 ms; after: sim 0.3–1.0 + cpu render 2.7–4 ms (spikes of 6–10 ms only
 under machine load ≥ 5). The cpu render rest is flat three per-draw cost (≈ 35 µs × ≈ 70 main + 38 shadow objects,
 mostly forest cells), no single hot spot.
-Raw logs: `cards/logs/W-023/gpu-*.log`, `extra/all.log`.
 **Machine load at run time: load average 0.4–1.1 (idle) for the table; a first pass under load average 25–33 gave
 the same frame times within ±15 %, so the GPU is the limit, not CPU contention.**
 
@@ -89,7 +88,6 @@ on the renderer; `resolveTimestampsAsync('render')` works on this iGPU without a
 `#zstatic` (zombie material flat / unlit / no pose). Pass order = timestamp uid: moon shadow, scene (MSAA 4×), grade
 (bloom and AO are off at detail 2). `gpu-perf` now waits until no other process holds the render node: other cards'
 Chromium on the same iGPU gave 200–700 ms hitches, so the tables above (taken without that gate) may be inflated.
-Logs: `cards/logs/W-029/*.log`.
 
 | View (step 5) | shadow | scene | grade | total |
 |---|---|---|---|---|
@@ -114,8 +112,8 @@ Logs: `cards/logs/W-029/*.log`.
   Live scene pass (GPU timestamps): before t5=38.4 / t25=66.5 ms, after t5=39.1 / t25=50.1 ms (growth 1.73x → 1.28x).
   What still grows: zombies walking closer (770/778-tri LOD classes 0 → ~300 each), point lights over more covered
   pixels (+3 ms late), ground +2 ms. Tightening `CROWD_LOD` 34/70/120 → 30/40/60 m gave live 39.7 → 46.1 (1.16), but
-  it is a visible quality change and was not kept (follow-up card).
-  Before/after live scene-pass series: `cards/logs/W-040/live2-*.log`. MSAA is the largest remaining single switch
+  it is a visible quality change and was not kept (follow-up).
+  MSAA is the largest remaining single switch
   but samples are fixed at pass creation (WebGPU: 1 or 4), so a per-step switch needs a second pass variant; not done.
 
 ### Where frame time goes (static, file:line)
