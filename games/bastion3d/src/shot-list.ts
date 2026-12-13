@@ -7,14 +7,12 @@ import { BLADE_RIG, bladeGeo } from './blade-model.ts';
 import { BLADE_IDLE_POSE, BLADE_SLASH_POSE, BLADE_WIND_POSE } from './data/blade-pose.ts';
 import { FIRE_IDLE_POSE, FIRE_THROW_POSE } from './data/firebearer-pose.ts';
 import { GUARD_HIT_POSE, GUARD_IDLE_POSE, GUARD_TOP_POSE } from './data/hero-pose.ts';
-import { LICH_IDLE_POSE, LICH_SLASH_POSE, LICH_WYRM_POSE } from './data/lich-pose.ts';
 import { SOL_AIM_POSE, SOL_IDLE_POSE, type WeaponPose } from './data/pose.ts';
 import { firebearerGeo } from './firebearer-model.ts';
 import { GHOUL_RIG, ghoulGeo } from './ghoul-model.ts';
 import { GUARD_RIG, guardGeo } from './guard-model.ts';
 import { guardsmanGeo } from './guardsman-model.ts';
 import { HERO_RIG, heroGeo } from './hero-model.ts';
-import { LICH_RIG, lichGeo } from './lich-model.ts';
 import { rangerGeo } from './soldier-models.ts';
 
 /** One model of the shot list: geometry, posing pivots, named poses (the first is the rest / idle pose). */
@@ -69,13 +67,6 @@ export const SHOT_MODELS: readonly ShotModel[] = [
     geo: bladeGeo,
     piv: BLADE_RIG.piv,
     poses: { idle: toPose(BLADE_IDLE_POSE), wind: toPose(BLADE_WIND_POSE), slash: toPose(BLADE_SLASH_POSE) },
-  },
-  {
-    name: 'lichking',
-    geo: lichGeo,
-    piv: LICH_RIG.piv,
-    poses: { idle: toPose(LICH_IDLE_POSE), slash: toPose(LICH_SLASH_POSE), wyrm: toPose(LICH_WYRM_POSE) },
-    span: 2.9,
   },
   {
     name: 'ghoul',

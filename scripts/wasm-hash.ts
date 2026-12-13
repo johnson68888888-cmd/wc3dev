@@ -14,7 +14,7 @@ export function rustSourceHash(): string {
     'rustfmt.toml',
     ...readdirSync(path.join(DIR, 'src'))
       .sort()
-      .map((f) => path.join('src', f)),
+      .map((f) => `src/${f}`), // posix, so the hash matches on Windows
   ];
   for (const f of files) h.update(f).update(readFileSync(path.join(DIR, f)));
   return h.digest('hex').slice(0, 16);

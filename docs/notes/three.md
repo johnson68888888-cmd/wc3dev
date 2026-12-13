@@ -66,3 +66,14 @@ Run in headless Chromium + SwiftShader with `new WebGPURenderer({ forceWebGL: tr
 - So GPU-driven culling that writes draw args is WebGPU-only. A path e2e can test: compute writes per-instance data,
   CPU sets `instanceCount` (read the count back with `getArrayBufferAsync`, or keep it from the CPU side), and cull in
   the vertex shader by collapsing culled instances to a degenerate position.
+
+## Skinned GLB models (frost knight, knight-view.ts)
+
+- `GLTFLoader` and `MeshoptDecoder` import from `three/addons/...` and work with `WebGPURenderer`; the GLB uses
+  EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization and KHR_materials_emissive_strength. Re-compress
+  with `gltf-transform meshopt`.
+- Load before `warmUp` and add to the scene hidden: warmUp shows it for one frame, so its skinning pipelines compile
+  at load (e2e `expectPipelines`).
+- A two-layer mixer: per clip, one paused action of the upper-body tracks and one of the rest; set `action.time` and
+  `setEffectiveWeight` each frame, then `mixer.update(0)`. Skinned meshes need `frustumCulled = false`
+  (the bind-pose bounds miss the posed body).

@@ -46,6 +46,7 @@ import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { menuOpen, SESSION } from './hud/state.ts';
 import { toast } from './hud/toast.ts';
 import { BINDINGS } from './keymap.ts';
+import { knightState, loadKnight } from './knight-view.ts';
 import { loadLegacy } from './legacy.ts';
 import { lootHoverUpdate } from './loot-hover.ts';
 import { lootLabelsUpdate } from './loot-labels.ts';
@@ -81,7 +82,7 @@ declare global {
 }
 
 interface GalleryMod {
-  showcaseStep(dt: number): void;
+  showcaseStep(dt: number): boolean;
   startShowcase(): void;
 }
 
@@ -98,6 +99,8 @@ let warmed = false;
 let galleryMod: GalleryMod | null = null;
 let pathDebug: { frame(): void } | null = null;
 let perf: ReturnType<typeof perfHud> = null;
+/** The frost knight model; its pipelines compile in warmUp, so it is awaited first. */
+let knight: Promise<void> = Promise.resolve();
 
 function stepAndPresent(dt: number): void {
   simStep(dt);
@@ -108,6 +111,7 @@ function stepAndPresent(dt: number): void {
 async function warmOnce(): Promise<void> {
   if (warmed || NO_DRAW) return;
   await loadTick(90, '编译着色器…');
+  await knight;
   warmUp(scene, () => post.renderAll());
   warmed = true;
 }
@@ -116,7 +120,7 @@ function renderFrame(rdt: number): void {
   frameDomBegin();
   const a = SESSION.started ? loop.alpha : 1;
   const gdt = rdt * SESSION.speed;
-  galleryMod?.showcaseStep(rdt);
+  const showing = galleryMod?.showcaseStep(rdt) ?? false;
   camUpdate(rdt, following.value ? selCenter() : null);
   lockUpdate();
   weatherStep(rdt);
@@ -133,7 +137,7 @@ function renderFrame(rdt: number): void {
   hpBegin();
   blobBegin();
   zRender(a);
-  uRender(rdt, gdt, a);
+  uRender(rdt, showing ? rdt : gdt, a);
   bRenderBars();
   bView(gdt);
   projView(a);
@@ -205,6 +209,7 @@ function exposeDebug(): void {
     heroUnit,
     guardFx,
     lichChargeFx,
+    knightState,
     placeBuilding,
     groundAt,
     boss,
@@ -229,6 +234,7 @@ function firstCallback(opts: EngineBootOpts): (() => void) | undefined {
 export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (booted) return booted;
   if (!opts.eager) await loadTick(32, '初始化显卡…');
+  knight = loadKnight();
   void loadImage(ARMOR_DETAIL, armorDetailUrl);
   registerEngineHooks({ applyGfx: setGfx, rebindInput: () => input.rebind(BINDINGS) });
   mountHud(document.getElementById('hud') as HTMLElement);
@@ -248,6 +254,7 @@ export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (opts.loadPathDebug) pathDebug = await opts.loadPathDebug();
   if ((SHOWCASE || TEST || import.meta.env.DEV) && opts.loadGallery) galleryMod = await opts.loadGallery();
   renderer.info.autoReset = false;
+  await knight;
   if (opts.eager && !NO_DRAW) {
     warmUp(scene, () => post.renderAll());
     warmed = true;

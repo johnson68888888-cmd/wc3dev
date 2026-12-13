@@ -7,6 +7,7 @@ import { ANIM } from './anim-mode.ts';
 import { BLD, type Building } from './buildings.ts';
 import { BDEF, type BuildingDef } from './data/buildings.ts';
 import { garrisonPerch } from './data/garrison-slots.ts';
+import type { CrowdKey } from './data/knight.ts';
 import { POSE_BLEND } from './data/pose.ts';
 import { SHOTS } from './data/shots.ts';
 import { GARRISON, UDEF, type UnitKey } from './data/units.ts';
@@ -109,12 +110,13 @@ function drawSlot(
   b: Building,
   i: number,
   by: number,
-  crowds: Record<UnitKey, Crowd>,
+  crowds: Record<CrowdKey, Crowd>,
   styles: Record<UnitKey, number>,
   dt: number,
   sh: number,
 ): void {
-  const k = UNIT_KEYS[b.garU[i] as number] as UnitKey;
+  // heroes never garrison (garrison.ts), so every garrisoned unit is a crowd figure
+  const k = UNIT_KEYS[b.garU[i] as number] as CrowdKey;
   const def = UDEF[k];
   const p = garrisonPerch(b.def.key, i);
   const wx = b.x + p.x;
@@ -145,7 +147,7 @@ function drawSlot(
 }
 
 /** Pushes all visible garrisoned soldiers into unit-view's active Crowd buffers. */
-export function garrisonRender(crowds: Record<UnitKey, Crowd>, styles: Record<UnitKey, number>, dt: number): void {
+export function garrisonRender(crowds: Record<CrowdKey, Crowd>, styles: Record<UnitKey, number>, dt: number): void {
   const sh = sight();
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k] as Building;

@@ -33,6 +33,7 @@ rules gets changed. Detail rules (read the ones the change touches):
 | Build | Vite 8 + vite-plugin-singlefile (single-file HTML, deps inlined; workers `?worker&inline`) |
 | Language | TypeScript 7 `strict`; data tables `as const satisfies` |
 | 3D | three 0.187 **WebGPURenderer + TSL** (no WebGLRenderer, no GLSL) |
+| Imported models | three GLTFLoader + meshopt decoder (`.glb` via `?url`, inlined by the single-file build) |
 | UI | Preact 11 + @preact/signals (no innerHTML) |
 | Tests | Vitest 5 (logic + `bench`, in Node); Playwright (smoke, interaction, screenshots, perf) |
 | Lint | Biome 2; knip (dead code / unused deps, in `npm run check`) |

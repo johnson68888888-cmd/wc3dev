@@ -114,14 +114,15 @@ function stepShowcaseUnit(s: Soldier, i: number, phase: 'idle' | 'walk' | 'aim',
   s.shotT = 9;
 }
 
-/** Advances the #units showcase poses (idle -> walk -> aim + recoil) and inspection orbit. */
-export function showcaseStep(dt: number): void {
+/** Advances the #units showcase poses (idle -> walk -> aim + recoil) and inspection orbit; true while it runs (the
+ *  game is paused, so its figures animate on real time). */
+export function showcaseStep(dt: number): boolean {
   zShowStep(dt);
-  if (!SHOW.on) return;
+  if (!SHOW.on) return false;
   SHOW.t += dt;
   const phase = showcasePhase();
   for (let i = 0; i < SHOW.units.length; i++) stepShowcaseUnit(SHOW.units[i], i, phase, dt);
-  if (SHOW.manualCam) return;
+  if (SHOW.manualCam) return true;
   const orbitYaw = SHOW.yaw ?? Math.sin(SHOW.t * 0.28) * 0.65 + 0.18;
   CAM.fix = {
     pos: [
@@ -131,6 +132,7 @@ export function showcaseStep(dt: number): void {
     ],
     at: [0, 1.05, 11.2],
   };
+  return true;
 }
 
 window.__showcase = (lock = 'cycle', yaw, dist = 5.2): void => startShowcase(lock, yaw, dist);
