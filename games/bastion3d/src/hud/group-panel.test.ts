@@ -28,7 +28,11 @@ const { BuildingsPanel } = await import('./sel-panel.tsx');
 class FakeNode {
   childNodes: FakeNode[] = [];
   parentNode: FakeNode | null = null;
-  style: Record<string, string> = {};
+  style: Record<string, unknown> = {
+    setProperty(this: Record<string, unknown>, k: string, v: string) {
+      this[k] = v;
+    },
+  };
   data = '';
   nodeType: number;
   nodeName: string;

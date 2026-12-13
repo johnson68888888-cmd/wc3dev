@@ -42,7 +42,7 @@ function Inside({ b, i }: { b: Building; i: number }): JSX.Element {
     >
       <Icon name={k} />
       {rk > 0 && <b class="stars">{'★'.repeat(rk)}</b>}
-      <i class={`hpb ${hpTone(f)}`} style={{ width: `${(f * 100).toFixed(0)}%` }} />
+      <i class={`hpb ${hpTone(f)}`} style={{ '--f': Math.min(1, Math.max(0, f)) }} />
     </button>
   );
 }

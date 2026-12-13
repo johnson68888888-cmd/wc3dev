@@ -101,7 +101,7 @@ class CellButton extends Component<CellProps> {
         <Icon name={c.icon} />
         {badge ? <b class="badge num">{badge}</b> : null}
         {stars ? <b class="stars">{'★'.repeat(stars)}</b> : null}
-        <i class={`hpb ${hpTone(q / F_STEPS)}`} style={{ width: `${q * (100 / F_STEPS)}%` }} />
+        <i class={`hpb ${hpTone(q / F_STEPS)}`} style={{ '--f': q / F_STEPS }} />
       </Act>
     );
   }

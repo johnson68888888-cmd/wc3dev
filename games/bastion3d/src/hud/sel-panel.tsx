@@ -45,7 +45,7 @@ function Queue({ b }: { b: Building }): JSX.Element | null {
           }}
         >
           <Icon name={k} />
-          {i === 0 && <i class="bar" style={{ width: `${(f * 100).toFixed(0)}%` }} />}
+          {i === 0 && <i class="bar" style={{ '--f': Math.min(1, Math.max(0, f)) }} />}
         </button>
       ))}
     </div>
@@ -54,12 +54,15 @@ function Queue({ b }: { b: Building }): JSX.Element | null {
 
 /** Construction progress, or the training queue: the building's main column between its bars and status row. */
 function Progress({ b }: { b: Building }): JSX.Element | null {
-  if (!b.done)
+  if (!b.done) {
+    // one number for the tip and the fill, so the bar never reads ahead of (or behind) the percentage
+    const pct = Math.floor(Math.min(1, Math.max(0, b.prog)) * 100);
     return (
-      <div class="prog" {...tipHandlers(tipOf(`建造中 ${Math.floor(b.prog * 100)}%`))}>
-        <i style={{ width: `${(b.prog * 100).toFixed(0)}%` }} />
+      <div class="prog" {...tipHandlers(tipOf(`建造中 ${pct}%`))}>
+        <i style={{ width: `${pct}%` }} />
       </div>
     );
+  }
   return <Queue b={b} />;
 }
 

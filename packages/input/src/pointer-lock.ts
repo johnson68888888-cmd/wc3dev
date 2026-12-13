@@ -45,6 +45,8 @@ export class VirtualPointer {
   private fresh = false;
   /** The shell holds the cursor in the window (`confine`). */
   private confined = false;
+  /** A range input being dragged with the drawn cursor (a forwarded press cannot drag one natively). */
+  private slider: HTMLInputElement | null = null;
   private readonly el: HTMLElement;
   private readonly o: LockOptions;
 
@@ -53,6 +55,7 @@ export class VirtualPointer {
     this.o = o;
     o.cursor.hidden = true;
     document.addEventListener('pointerlockchange', () => this.changed(), { signal });
+    addEventListener('resize', () => this.resized(), { signal });
   }
 
   get locked(): boolean {
@@ -107,6 +110,7 @@ export class VirtualPointer {
     this.over = t;
     const to = this.press?.isConnected ? this.press : t;
     if (to) this.send(to, MOUSE_TYPES.move, e);
+    if (this.slider) this.slide(this.slider, 'input');
   }
 
   /** A press on a page element: forwarded, true. A press on the game: false (the input handles it). */
@@ -115,6 +119,7 @@ export class VirtualPointer {
     if (!t) return false;
     this.press = ('closest' in t ? t.closest('button, a') : null) ?? t;
     this.send(t, MOUSE_TYPES.down, e);
+    this.grabField(t);
     return true;
   }
 
@@ -125,10 +130,42 @@ export class VirtualPointer {
     const p = this.press;
     if (!p) return false;
     this.press = null;
+    if (this.slider) this.slide(this.slider, 'change');
+    this.slider = null;
     const t = this.hud() ?? this.el;
     this.send(p.isConnected ? p : t, MOUSE_TYPES.up, e);
     if (p === t || p.contains(t)) this.send(p, [e.button === 2 ? 'contextmenu' : 'click'], e);
     return true;
+  }
+
+  /** A forwarded press on a field: text fields take focus, a range input follows the cursor until release. */
+  private grabField(t: Element): void {
+    const f = ('closest' in t ? t.closest('input, textarea, select') : null) as HTMLInputElement | null;
+    if (!f || f.disabled) return;
+    if (f.type !== 'range') return void f.focus();
+    this.slider = f;
+    this.slide(f, 'input');
+  }
+
+  /** Sets a range input from the cursor's x (the browser snaps it to step) and tells its listeners. */
+  private slide(f: HTMLInputElement, type: 'input' | 'change'): void {
+    const r = f.getBoundingClientRect();
+    const k = r.width > 0 ? Math.min(Math.max((this.x - r.left) / r.width, 0), 1) : 0;
+    const lo = Number(f.min || 0);
+    const before = f.value;
+    f.value = String(lo + k * (Number(f.max || 100) - lo));
+    if (type === 'change' || f.value !== before) f.dispatchEvent(new Event(type, { bubbles: true }));
+  }
+
+  /** The window changed size (fullscreen on or off): the shell's hold is set again for the new client area, and the
+   *  drawn cursor is kept inside the window. */
+  private resized(): void {
+    if (this.confined) this.o.confine?.(true);
+    if (!this.locked) return;
+    this.x = Math.min(this.x, innerWidth - 1);
+    this.y = Math.min(this.y, innerHeight - 1);
+    this.o.cursor.hidden = false;
+    this.draw();
   }
 
   private hover(from: Element | null, to: Element | null, e: PointerEvent): void {
@@ -175,7 +212,7 @@ export class VirtualPointer {
     else {
       const prev = this.over;
       const pressed = this.press;
-      this.over = this.press = null;
+      this.over = this.press = this.slider = null;
       if (pressed?.isConnected) this.send(pressed, ['pointercancel'], LEAVE_EVT);
       if (prev) this.hover(prev, null, LEAVE_EVT);
     }
