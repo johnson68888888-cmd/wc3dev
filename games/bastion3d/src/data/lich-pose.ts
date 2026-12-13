@@ -1,6 +1,6 @@
 // frost knight (霜誓骑士) pose key tables: imperious dreadlord stance, commanding the runeblade cleave, Frost Nova palm
 // blast, Raise Dead downward necromancy and the iconic the runeblade-skyward Frost Wyrm summoning ritual.
-import type { WeaponPose } from './pose.ts';
+import type { CapeLook, WeaponPose } from './pose.ts';
 
 /** Imperious dreadlord idle: the runeblade poised diagonally at right side, broad shoulders squared. */
 export const LICH_IDLE_POSE = {
@@ -225,3 +225,13 @@ export const LICH_SWING_FEEL = {
   driveTwist: 0.32,
   headKeep: 0.6,
 } as const;
+
+export const LICH_CAPE = {
+  vary: 18,
+  rest: [1.2, 0.05, 0.11],
+  walk: [0.11, 0.42],
+  hit: 0.35,
+  dead: [2, 0.55],
+  wave: [0.06, 0.17, 0.18],
+  phase: 2.2,
+} as const satisfies CapeLook;

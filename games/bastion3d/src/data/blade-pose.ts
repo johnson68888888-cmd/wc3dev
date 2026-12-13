@@ -1,6 +1,6 @@
 // Blademaster (烈刃剑圣) pose tables: kenjutsu guard, diagonal kesagiri cleave, forward-leaning blade-trailed sprint,
 // windwalk vanish crouch, iaijutsu dash-lunge, and low horizontal whirlwind bladestorm.
-import type { WeaponPose } from './pose.ts';
+import type { CapeLook, WeaponPose } from './pose.ts';
 
 /** Rest stance: poised kendo chudan-side guard, Odachi angled diagonally across front-right, feet rooted. */
 export const BLADE_IDLE_POSE = {
@@ -211,3 +211,13 @@ export const BLADE_MOTION = {
   scanHead: 0.14,
   shake: 0.1,
 } as const;
+
+export const BLADE_SASH = {
+  vary: 20,
+  rest: [1.1, 0.045, 0.08],
+  walk: [0.12, 0.48],
+  hit: 0.42,
+  dead: [2.2, 0.55],
+  wave: [0.05, 0.18, 0.2],
+  phase: 2.4,
+} as const satisfies CapeLook;

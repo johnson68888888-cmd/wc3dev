@@ -1,5 +1,5 @@
 // Hero pose tables solved with packages/figure fk.ts: 守夜人 arbalest casts, 铸铁守卫 hammer and shield, motion amounts.
-import { SOL_AIM_POSE, type WeaponPose } from './pose.ts';
+import { type CapeLook, SOL_AIM_POSE, type WeaponPose } from './pose.ts';
 
 const AIM = SOL_AIM_POSE.crossbow;
 
@@ -255,3 +255,23 @@ export const GUARD_MOTION = {
   breathHipY: 0.006,
   shake: 0.12,
 } as const satisfies Record<string, number>;
+
+export const HERO_CAPE = {
+  vary: 20,
+  rest: [0.8, 0.03, 0.05],
+  walk: [0.08, 0.3],
+  hit: 0.18,
+  dead: [2.2, 0.6],
+  wave: [0.04, 0.12, 0.12],
+  phase: 1.8,
+} as const satisfies CapeLook;
+
+export const GUARD_CAPE = {
+  vary: 20,
+  rest: [0.9, 0.035, 0.06],
+  walk: [0.09, 0.32],
+  hit: 0.32,
+  dead: [2.2, 0.6],
+  wave: [0.04, 0.13, 0.14],
+  phase: 1.8,
+} as const satisfies CapeLook;

@@ -2,7 +2,6 @@
 import type { CrowdAnim, PoseAngles } from '@wc3dev/figure';
 import { clamp, cos, float, fract, max, mix, sin, step } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
-import { ANIM } from './anim-mode.ts';
 import { FIRE_IDLE_POSE } from './data/firebearer-pose.ts';
 import {
   SOL_AIM_POSE,
@@ -15,8 +14,9 @@ import {
   type WeaponPose,
 } from './data/pose.ts';
 import { deathFall } from './death-fall.ts';
-import { firebearerAttack, fireIdle, lerpRec, POSE_KEYS, type PoseKey, type PoseRec } from './firebearer-pose.ts';
+import { firebearerAttack, fireIdle } from './firebearer-pose.ts';
 import { gaitBob, gaitKnee, gaitLeg } from './gait.ts';
+import { dieWeight, lerpRec, POSE_KEYS, type PoseKey, type PoseRec } from './pose-kit.ts';
 import { GU } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;
@@ -208,7 +208,7 @@ export function soldierPose(A: PoseAngles, anim: CrowdAnim): void {
 export function blendLive(A: PoseAngles, anim: CrowdAnim, I: PoseRec, W: PoseRec, K: PoseRec): void {
   const walkW = clamp(anim.b0, 0, 1);
   const atkW = clamp(anim.b1, 0, 1);
-  const dieW = step(ANIM.die - 0.5, anim.mode).mul(step(anim.mode, ANIM.die + 0.5));
+  const dieW = dieWeight(anim.mode);
   const D = soldierDie(anim.mt);
   for (const k of POSE_KEYS) {
     const live = mix(mix(I[k], W[k], walkW), K[k], atkW);
