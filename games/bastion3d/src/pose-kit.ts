@@ -123,7 +123,7 @@ export function runUpper(
 export const dieWeight = (mode: F): F => step(ANIM.die - 0.5, mode).mul(step(mode, ANIM.die + 0.5));
 
 /** The blow's strength 0..1: swinging (b1) and past the wind-up (b2 > 1). */
-export const blowOf = ({ b1, b2 }: CrowdAnim): F => clamp(b1, 0, 1).mul(smoothstep(1, 2, b2));
+const blowOf = ({ b1, b2 }: CrowdAnim): F => clamp(b1, 0, 1).mul(smoothstep(1, 2, b2));
 
 /** Cloak motion for the sim modes: sways at rest, flaps with the stride, whips with `blow`, falls slack on death. */
 export function simCape(A: PoseAngles, anim: CrowdAnim, L: CapeLook, blow: F = blowOf(anim)): void {
