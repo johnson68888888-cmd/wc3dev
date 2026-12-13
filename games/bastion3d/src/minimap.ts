@@ -25,7 +25,7 @@ import {
   territoryCache,
   territoryForget,
 } from './minimap-draw.ts';
-import { cornerX, cornerY, miniToWorld, pingPlace, viewCorner, worldToMini } from './minimap-logic.ts';
+import { cornerX, cornerY, miniToWorld, pingPlace, viewBox, viewCorner, worldToMini } from './minimap-logic.ts';
 import { fxMarker } from './order-marker.ts';
 import { Snd } from './sound.ts';
 import { terrainImage } from './terrain-image.ts';
@@ -141,23 +141,22 @@ function castCorners(): boolean {
   }
   return cornersOk;
 }
-/** Outline of the ground the camera sees, bone over a dark line (skipped when a screen corner looks above the
- *  horizon). */
+const xs = [0, 0, 0, 0];
+const ys = [0, 0, 0, 0];
+const box = { x: 0, y: 0, w: 0, h: 0 };
+/** The camera box: a square-cornered box around the ground the camera sees, bone over a dark line, inside the map
+ *  (skipped when a screen corner looks above the horizon). */
 function drawView(): void {
   if (!castCorners()) return;
-  ctx.beginPath();
   for (let k = 0; k < 4; k++) {
-    const X = px(viewCorner(corners[k].x));
-    const Y = px(viewCorner(corners[k].z));
-    if (k) ctx.lineTo(X, Y);
-    else ctx.moveTo(X, Y);
+    xs[k] = px(viewCorner(corners[k].x));
+    ys[k] = px(viewCorner(corners[k].z));
   }
-  ctx.closePath();
-  ctx.lineJoin = 'round';
+  const { x, y, w, h } = viewBox(xs, ys, HUD.miniPx, MM.viewShadeW / 2, box);
   ctx.strokeStyle = MM.viewShade;
   ctx.lineWidth = MM.viewShadeW;
-  ctx.stroke();
+  ctx.strokeRect(x, y, w, h);
   ctx.strokeStyle = MM.view;
   ctx.lineWidth = 1;
-  ctx.stroke();
+  ctx.strokeRect(x, y, w, h);
 }

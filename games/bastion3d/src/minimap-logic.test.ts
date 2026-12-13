@@ -31,6 +31,7 @@ import {
   pingPlace,
   pingsReset,
   TERR_STEP,
+  viewBox,
   viewCorner,
   worldToMini,
 } from './minimap-logic.ts';
@@ -70,6 +71,14 @@ describe('minimap mapping', () => {
     expect(viewCorner(1e6)).toBe(MM.viewClamp);
     expect(viewCorner(-1e6)).toBe(-MM.viewClamp);
     expect(viewCorner(3)).toBe(3);
+  });
+
+  it('frames the camera view in a square-cornered box kept inside the map', () => {
+    const out = { x: 0, y: 0, w: 0, h: 0 };
+    // a trapezoid (wide far edge, narrow near edge) gives the box around it
+    expect(viewBox([40, 160, 130, 70], [50, 50, 120, 120], 300, 1, out)).toEqual({ x: 40, y: 50, w: 120, h: 70 });
+    // past the left and bottom edges: clipped to the map, `inset` px in
+    expect(viewBox([-30, 60, 50, -10], [250, 250, 340, 340], 300, 1, out)).toEqual({ x: 1, y: 250, w: 59, h: 49 });
   });
 
   it('walks the screen corners clockwise from the top-left', () => {

@@ -1,0 +1,22 @@
+name: ui-shots-tmp
+# temporary (removed before merging): the interface audit and shots of a claude/ branch, pushed to ui-shots/<branch>
+on: { push: { branches: ["claude/**"] } }
+permissions: { contents: write }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: latest, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test games/bastion3d/e2e/ui-audit games/bastion3d/e2e/ui-shots
+        continue-on-error: true
+        env: { CI: "1" }
+      - run: |
+          cd shots
+          git init -q -b out && git add -A
+          git -c user.name=ci -c user.email=ci@example.invalid commit -qm "shots ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "out:refs/heads/ui-shots/${GITHUB_REF_NAME//\//-}"
