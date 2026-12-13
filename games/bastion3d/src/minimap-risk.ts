@@ -1,6 +1,7 @@
 // Minimap danger layer: standing trees downwind of burning trees in sight (embers start from and land on trees only).
 // Derived from the fire words and the wind bucket, nothing saved; the list is rebuilt only when either changes.
 
+import { TAU } from '@wc3dev/core';
 import { FIRE_EMBER } from './data/fire.ts';
 import { MINIMAP_FIRE } from './data/minimap-fire.ts';
 import { G } from './game-state.ts';
@@ -9,7 +10,6 @@ import { inSight, visionVer } from './vision.ts';
 import { windAt } from './wind-sim.ts';
 
 const R = MINIMAP_FIRE.risk;
-const TAU = Math.PI * 2;
 
 /** Packed result: the first `n` entries of `cells` are cell indices. */
 export interface RiskList {

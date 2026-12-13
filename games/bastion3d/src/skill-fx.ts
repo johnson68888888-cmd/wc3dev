@@ -11,7 +11,7 @@ import { G } from './game-state.ts';
 import { GLOW } from './glows.ts';
 import { groundY } from './heights.ts';
 import { inView } from './in-view.ts';
-import { FX, fxDust, fxSparks, R } from './particles.ts';
+import { FX, fxDust, fxSparks, R, randDisc, randIn } from './particles.ts';
 import { scene } from './render.ts';
 import { discGeo, pillarGeo, pillarShape, streakGeo } from './skill-mats.ts';
 
@@ -93,12 +93,9 @@ function size(): { sx: number; sy: number; sz: number } {
 /** One meteor falling onto a random point of the patch at (x, z), radius r. */
 function meteor(x: number, z: number, r: number): void {
   const M = FLARE_FX;
-  const a = R() * Math.PI * 2;
-  const d = Math.sqrt(R()) * r;
-  const tx = x + Math.cos(a) * d;
-  const tz = z + Math.sin(a) * d;
+  const { x: tx, z: tz } = randDisc(x, z, r);
   const ty = groundY(tx, tz);
-  const h = M.height[0] + R() * (M.height[1] - M.height[0]);
+  const h = randIn(M.height);
   const w = (R() - 0.5) * 0.6;
   // falling direction: down, slanted by `slant` along a shared wind direction ± a little
   const sx = M.slant * Math.cos(0.7 + w);
@@ -185,10 +182,7 @@ export function fxDawn(x: number, z: number): void {
   suns.fire({ x, y: y + D.disc.y, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 1, sz: r, life: D.disc.life });
   fxFlash(x, y + D.flash[0], z, D.flash[1]);
   for (let k = 0; k < D.motes; k++) {
-    const a = R() * Math.PI * 2;
-    const d = Math.sqrt(R()) * r;
-    const mx = x + Math.cos(a) * d;
-    const mz = z + Math.sin(a) * d;
+    const { x: mx, z: mz } = randDisc(x, z, r);
     jet(FX.embers, mx, groundY(mx, mz) + 0.2, mz, 0, 1, 0, 1, D.moteJet);
   }
 }

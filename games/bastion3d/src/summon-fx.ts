@@ -1,5 +1,6 @@
 // The frost knight's summoning effects: the rune circle turning under the knight's feet and round every rising ghoul,
 // and the sky gate the Frost Wyrm comes out of, with lightning. Meshes join `scene` at load so warmUp() compiles them.
+import { TAU } from '@wc3dev/core';
 import { burst, FxInstances } from '@wc3dev/render';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
@@ -8,12 +9,11 @@ import { FROST_LIGHT, GATE_FX, SUMMON_FX } from './data/summon-fx.ts';
 import { fxFlash, onFxStep } from './fx.ts';
 import { groundY } from './heights.ts';
 import { fxIceShards } from './lich-ice-fx.ts';
-import { FX, fxDust, R } from './particles.ts';
+import { FX, fxDust, R, randIn } from './particles.ts';
 import { camera, scene } from './render.ts';
 import { discGeo, pillarGeo } from './skill-mats.ts';
 import { SPELL } from './spell-mats.ts';
 
-const TURN = Math.PI * 2;
 const easeOut = (k: number): number => 1 - (1 - Math.min(1, k)) ** 3;
 
 const spread = (t: number, k: Float32Array): void => {
@@ -61,7 +61,7 @@ let footZ = 0;
 
 /** A patch of frost on the ground, `r` wide, that melts after `life` s. */
 function fxFrostPatch(x: number, z: number, r: number, life: number): void {
-  const a = R() * TURN;
+  const a = R() * TAU;
   const dx = Math.sin(a);
   frosts.fire({ x, y: groundY(x, z) + 0.06, z, dx, dy: 0, dz: Math.cos(a), sx: r, sy: 1, sz: r, life });
 }
@@ -142,8 +142,8 @@ export function fxGateBurst(x: number, z: number): void {
 /** One bolt from the gate to the ground somewhere round the knight, leaving frost. */
 function strikeGround(): void {
   const B = GATE_FX.bolts;
-  const a = R() * TURN;
-  const d = B.ring[0] + R() * (B.ring[1] - B.ring[0]);
+  const a = R() * TAU;
+  const d = randIn(B.ring);
   const x = footX + Math.sin(a) * d;
   const z = footZ + Math.cos(a) * d;
   const y = groundY(x, z);

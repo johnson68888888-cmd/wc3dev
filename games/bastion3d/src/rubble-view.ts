@@ -10,7 +10,7 @@ import { onFxStep } from './fx.ts';
 import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
 import { M } from './materials.ts';
-import { R } from './particles.ts';
+import { DISC, R, randDisc } from './particles.ts';
 import { scene } from './render.ts';
 
 const { max: MAX, life: LIFE, sink: SINK, fade: FADE } = RUBBLE;
@@ -48,10 +48,9 @@ export function fxRubble(x: number, z: number, heapSize: number): void {
     const i = next;
     next = (next + 1) % MAX;
     used = Math.max(used, next || MAX);
-    const a = R() * TAU;
-    const d = Math.sqrt(R()) * heapSize * RUBBLE.spread;
-    px[i] = x + Math.cos(a) * d;
-    pz[i] = z + Math.sin(a) * d;
+    randDisc(x, z, heapSize * RUBBLE.spread);
+    px[i] = DISC.x;
+    pz[i] = DISC.z;
     size[i] = heapSize * (RUBBLE.s0 + R() * (RUBBLE.s1 - RUBBLE.s0));
     py[i] = groundY(px[i], pz[i]) + size[i] * 0.2;
     yaw[i] = R() * TAU;

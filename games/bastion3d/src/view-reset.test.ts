@@ -6,7 +6,10 @@ vi.mock('./render.ts', async () => {
   return { camera: { position: new T.Vector3(0, 30, 0) }, scene: new T.Scene() };
 });
 vi.mock('./fx.ts', () => ({ onFxStep: () => {} }));
-vi.mock('./particles.ts', () => ({ R: () => 0.5 }));
+vi.mock('./particles.ts', () => {
+  const DISC = { x: 0, z: 0 };
+  return { R: () => 0.5, DISC, randDisc: (x: number, z: number) => Object.assign(DISC, { x, z }) };
+});
 vi.mock('./materials.ts', async () => {
   const T = await import('three/webgpu');
   return { M: { rock: new T.MeshBasicMaterial() } };

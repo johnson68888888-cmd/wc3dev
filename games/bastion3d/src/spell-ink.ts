@@ -1,17 +1,22 @@
 // Strokes the spell shaders draw with (TSL): glowing lines, runes and rings of them, star polygons.
-import { sstep } from '@wc3dev/render';
-import { abs, atan, clamp, cos, dot, exp, float, floor, fract, min, sin, step, vec2 } from 'three/tsl';
+import { TAU } from '@wc3dev/core';
+import { sstep, uRgb } from '@wc3dev/render';
+import { abs, atan, clamp, cos, dot, exp, float, floor, fract, min, mix, sin, step, vec2 } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 
 type F = THREE.Node<'float'>;
 type V2 = THREE.Node<'vec2'>;
-const TURN = Math.PI * 2;
+type Rgb = readonly [number, number, number];
+
+/** Light of a spell by its heat k (0..1): deep -> lit over the first half, then towards hot. */
+export const heatRamp = (L: { deep: Rgb; lit: Rgb; hot: Rgb }, k: F): THREE.Node<'vec3'> =>
+  mix(mix(uRgb(L.deep), uRgb(L.lit), k.mul(2).saturate()), uRgb(L.hot), k.sub(0.5).saturate());
 
 export const hash = (id: F, k: number): F => fract(sin(id.mul(12.9898).add(k * 7.31)).mul(43758.5453));
 /** A glowing line where `d` is 0, `w` wide. */
 export const glowLine = (d: F, w: number): F => exp(abs(d).div(-w));
 /** Angle of a point in the XZ plane, 0..1 of a turn. */
-export const turnOf = (p: V2): F => atan(p.y, p.x).div(TURN).add(0.5);
+export const turnOf = (p: V2): F => atan(p.y, p.x).div(TAU).add(0.5);
 function segment(p: V2, a: V2, b: V2): F {
   const pa = p.sub(a);
   const ba = b.sub(a);
@@ -41,9 +46,9 @@ export function runeRing(turn: F, y: F, n: number, w: number): F {
 export function star(r: F, turn: F, R: number, n: number, k: number): F {
   const a = fract(turn.mul(n))
     .sub(0.5)
-    .mul(TURN / n);
+    .mul(TAU / n);
   const off = R * Math.cos((Math.PI * k) / n);
   let d: F = float(9);
-  for (let j = -2; j <= 2; j++) d = min(d, abs(r.mul(cos(a.add((j * TURN) / n))).sub(off)));
+  for (let j = -2; j <= 2; j++) d = min(d, abs(r.mul(cos(a.add((j * TAU) / n))).sub(off)));
   return d;
 }

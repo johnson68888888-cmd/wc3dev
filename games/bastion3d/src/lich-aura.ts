@@ -1,5 +1,6 @@
 // Death Aura on the frost knight (view only): a blood sigil burning under the feet, with stains, red mist and wisps
 // shed into the world behind the knight.
+import { TAU } from '@wc3dev/core';
 import { emit, FxInstances } from '@wc3dev/render';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
@@ -9,15 +10,13 @@ import { onFxStep } from './fx.ts';
 import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
 import { heroUnit } from './hero.ts';
-import { FX, R } from './particles.ts';
+import { FX, R, randIn } from './particles.ts';
 import { scene } from './render.ts';
 import { discGeo, pillarGeo } from './skill-mats.ts';
 import { SPELL } from './spell-mats.ts';
 import { HERO_AT } from './unit-view.ts';
 
-const TURN = Math.PI * 2;
 const { stain: STAIN, mist: MIST, wisps: WISPS } = AURA_FX;
-const between = (r: readonly [number, number]): number => r[0] + R() * (r[1] - r[0]);
 
 const stains = new FxInstances(discGeo(), SPELL.stain, 24);
 const floor = new Drape(new THREE.RingGeometry(0.02, 1, 48, 10).rotateX(-Math.PI / 2));
@@ -51,10 +50,10 @@ function bleed(): void {
   if (Math.hypot(A.x - A.px, A.z - A.pz) < STAIN.step) return;
   A.px = A.x;
   A.pz = A.z;
-  const a = R() * TURN;
+  const a = R() * TAU;
   const x = A.x + Math.sin(a) * R() * STAIN.off;
   const z = A.z + Math.cos(a) * R() * STAIN.off;
-  const r = between(STAIN.r);
+  const r = randIn(STAIN.r);
   const y = groundY(x, z) + STAIN.y;
   // it lies on a ramp's slope, +z straight uphill
   const d = STAIN.slope;
@@ -68,19 +67,19 @@ function bleed(): void {
 function breatheMist(dt: number): void {
   A.mist += dt * MIST.rate * A.k;
   for (; A.mist >= 1; A.mist--) {
-    const a = R() * TURN;
+    const a = R() * TAU;
     const s = Math.sin(a);
     const c = Math.cos(a);
-    const d = between(MIST.ring);
+    const d = randIn(MIST.ring);
     const x = A.x + s * d;
     const z = A.z + c * d;
     const out = MIST.out * (0.5 + R());
-    const y = groundY(x, z) + (R() < MIST.high ? between(MIST.highY) : MIST.y);
-    emit(FX.mist, x, y, z, s * out, between(MIST.up), c * out, between(MIST.life), between(MIST.size));
+    const y = groundY(x, z) + (R() < MIST.high ? randIn(MIST.highY) : MIST.y);
+    emit(FX.mist, x, y, z, s * out, randIn(MIST.up), c * out, randIn(MIST.life), randIn(MIST.size));
   }
   A.spark += dt * AURA_FX.sparks * A.k;
   for (; A.spark >= 1; A.spark--) {
-    const a = R() * TURN;
+    const a = R() * TAU;
     const x = A.x + Math.sin(a) * AURA_FX.r * AURA_FX.flames[0][0];
     const z = A.z + Math.cos(a) * AURA_FX.r * AURA_FX.flames[0][0];
     emit(FX.wisps, x, groundY(x, z) + 0.15, z, 0, 0.7 + R() * 0.9, 0, 0.6 + R() * 0.7, 0.05 + R() * 0.06);
@@ -99,13 +98,13 @@ function circleWisps(dt: number): void {
     const late = dt * (1 - i / n);
     const t = A.time - late;
     for (let k = 0; k < WISPS.n; k++) {
-      const turn = t * WISPS.turn + (k / WISPS.n) * TURN;
+      const turn = t * WISPS.turn + (k / WISPS.n) * TAU;
       const wave = WISPS.wave[1] * Math.sin(t * WISPS.wave[0] + k * 1.3);
       const r = WISPS.r + wave + WISPS.rBob * Math.sin(t * 1.7 + k * 2);
       const h = WISPS.lo + (WISPS.hi - WISPS.lo) * (0.5 + 0.5 * Math.sin(t * WISPS.bob + k * 2.2)) + wave;
       const x = A.x - A.vx * late + Math.sin(turn) * r;
       const z = A.z - A.vz * late + Math.cos(turn) * r;
-      emit(FX.wisps, x, y + h, z, vx, 0.12, vz, WISPS.life * (0.6 + R() * 0.6), between(WISPS.size));
+      emit(FX.wisps, x, y + h, z, vx, 0.12, vz, WISPS.life * (0.6 + R() * 0.6), randIn(WISPS.size));
     }
   }
 }

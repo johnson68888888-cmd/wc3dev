@@ -1,6 +1,6 @@
 // Sim wind: a pure function of the map seed, weather and time (no stored state, nothing in a save); fire spread reads
 // it and the view's wind-state.ts takes its direction from it, so smoke and fire agree.
-import { rngStream } from '@wc3dev/core';
+import { rngStream, TAU } from '@wc3dev/core';
 import { WIND_SIM } from './data/fire.ts';
 import type { MapSpec } from './data/map.ts';
 import { G } from './game-state.ts';
@@ -12,7 +12,6 @@ export interface SimWind {
   amp: number;
 }
 
-const TAU = Math.PI * 2;
 /** Phases of the sines (start direction, 2 turns, 2 gusts) for one seed. */
 const phase = new Float64Array(5);
 let phaseSeed = Number.NaN;
