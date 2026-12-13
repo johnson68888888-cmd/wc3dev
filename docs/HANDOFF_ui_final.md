@@ -1,10 +1,10 @@
-# 交接：bastion3d 界面改成最终稿（未完成，分支 `ui-final-wip`）
+# 交接：bastion3d 界面改成最终稿（已随 PR #77 合进 main，剩真显卡截图和打包 exe）
 
 任务原话要点：按 `docs/rules/ui-style.md`（以规范为准）和 `docs/ui-style/*.webp` 最终稿，把登录器、加载界面、对局操作面板
 （含波次预警）、人物面板、建筑面板（含驻军栏）、物品与商店改成最终稿；只做电脑尺寸。
 （2026-12-13 用户改了规矩：不做手机端，手机和触屏代码已全部删除。）
 验收：全部测试 + 类型检查；真显卡在本机尺寸和 1280×800 / 1920×1080 / 2560×1440 / 3840×2160 各截一套放
-`shots\ui-final\<分辨率>\`；帧率和加载时间不能变差；提 PR，检查通过后合进 main，重新打包 Tauri exe 并确认能进游戏。
+`shots\ui\<分辨率>\`；帧率和加载时间不能变差；提 PR，检查通过后合进 main，重新打包 Tauri exe 并确认能进游戏。
 中途遇到合并冲突或检查失败就停下来告诉用户，不要推送到 main。
 
 ## 本机（第一标准）
@@ -25,7 +25,7 @@
   名、暗红暗角 2.4 秒只改 opacity 呼吸，reduced-motion 下关掉）。「开始战役」按钮在 `style/go.css`。
 - 登录器：`screens.tsx` Sidebar + `style/launcher-nav.css`；加载界面：`map-loading.tsx`。
 - 数据：`data/status.ts` 增加 kind / from / cure 字段，新增建筑状态 fire、repair；箭塔护甲等用游戏真实数据。
-- 截图用例：`e2e/ui-final.spec.ts`（`@perf`，场景搭建在 `e2e/ui-scenes.ts`），已加进 `.github/workflows/e2e.yml`。
+- 截图用例：`e2e/ui-shots.spec.ts`（场景搭建在 `e2e/ui-scenes.ts`）。CI 用 `#nodraw` 截 1280×800 一套；`PERF=1` 用真显卡截 5 种尺寸。
 
 ## 检查现状
 
@@ -56,10 +56,10 @@
 
 ## 剩下的步骤
 
-1. 全部 e2e 重跑（触屏用例已删除）。
-2. `npm run build`，然后 `PERF=1 npx playwright test games/bastion3d/e2e/ui-final` 重截 5 套图（约 3.5 分钟），
+1. （已完成）全部 e2e 通过，PR #77 已 squash 合并进 main（6aec5a7）。
+2. `npm run build`，然后 `PERF=1 npx playwright test games/bastion3d/e2e/ui-shots` 重截 5 套图（约 3.5 分钟），
    和最终稿逐张对比。最后一轮 2048×1080@2 截图已看过，各面板正常。
-3. 开 PR → CI 通过 → squash 合并进 main（冲突或失败就停下告诉用户）。
+3. （已完成）合并进 main。
 4. 重新打包 exe：`dist/bastion3d.html` → `games/bastion3d/src-tauri/web/index.html`，在 src-tauri 下运行
    `cargo build --release --features tauri/custom-protocol`，产物复制为 `dist/尸潮孤城-Tauri.exe`。
    验证时不要点用户的真实桌面：用 PrintWindow 截窗口，用 PostMessage 往 `Chrome_RenderWidgetHostHWND` 发点击。
