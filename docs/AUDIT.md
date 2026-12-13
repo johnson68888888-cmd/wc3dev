@@ -7,7 +7,7 @@
 - 云端审计（Claude 会话）只读：读 main 上的新代码，不推 main、不开 PR、不改代码。
 - 审计规则、发现台账和报告都在 GitHub 分支 `claude/audit-cloud`（`RULES.md`、`REPORT-STANDARD.md`、`ledger.md`、
   `reports/`）；待办发现看那里的 `ledger.md`（编号 `A<n>`）。
-- 发现只以卡片进 main：Mac 调度把新的 `A<n>` 建成卡，走卡片流水线（`CONTRIBUTING.md` §2），卡号回写在该分支。
+- 发现走 PR 修复进 main（`CONTRIBUTING.md` §2），PR 号回写在该分支。
 - 性能结论带数字；云端没有 GPU，帧时间和每帧分配只是上限，不据此改渲染代码（见 `docs/rules/performance.md` Measuring）。
 
 ## 2. 给功能开发的自查清单（提 PR 前）
@@ -35,7 +35,7 @@
 
 ## 4. 真机 GPU 遗留（PR #70，e40c22f，RX 9070 XT / Windows / WebGPU）
 
-暂缓修复，下一轮按卡片做。截图命令见 PR #70；云端 CPU 预览看不出 G1、G2。
+暂缓修复，下一轮再做。截图命令见 PR #70；云端 CPU 预览看不出 G1、G2。
 
 | 编号 | 问题 | 位置 |
 |---|---|---|

@@ -26,8 +26,7 @@ export async function matchStarted(page: Page): Promise<void> {
   );
 }
 
-/** Fails loudly unless the page has a real (non-fallback) WebGPU adapter, and the PERF_ADAPTER one ("vendor arch")
- *  when that is set: PERF=1 runs must not measure SwiftShader. */
+/** Fails loudly unless the page has a real (non-fallback) WebGPU adapter: PERF=1 runs must not measure SwiftShader. */
 export async function expectRealGPU(page: Page): Promise<string> {
   const a = await page.evaluate(async () => {
     const ad = await navigator.gpu?.requestAdapter();
@@ -39,9 +38,6 @@ export async function expectRealGPU(page: Page): Promise<string> {
   ).not.toBeNull();
   expect(a?.fallback, `fallback (software) WebGPU adapter: ${JSON.stringify(a)}`).toBe(false);
   const name = `${a?.vendor} ${a?.arch}`;
-  // set by scripts/gate/remote.sh on GPU executors: a container that lost the device must not measure another adapter
-  const want = process.env.PERF_ADAPTER;
-  if (want) expect(name, `WebGPU adapter is not the executor's ${want}: ${JSON.stringify(a)}`).toBe(want);
   return name;
 }
 

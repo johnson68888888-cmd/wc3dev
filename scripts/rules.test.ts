@@ -151,29 +151,6 @@ test('sim code reads no clock and no Math.random: time is the step count, random
 });
 
 /** cardsctl's path glob (fnmatch): `*` also crosses `/`. */
-const globRe = (g: string): RegExp =>
-  new RegExp(
-    `^${g
-      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*+/g, '.*')
-      .replace(/\?/g, '.')}$`,
-  );
-
-test('card prompts splice architecture.md and performance.md into every sim file (.claude/cards/config.json)', () => {
-  const cfg = JSON.parse(readFileSync('.claude/cards/config.json', 'utf8')) as {
-    rules: { paths: string[]; file: string }[];
-  };
-  const sim = [...new Set(simGames.flatMap((g) => [...simGraph(g)]))];
-  expect(sim.length).toBeGreaterThan(20);
-  for (const doc of ['architecture.md', 'performance.md']) {
-    const globs = cfg.rules.filter((r) => r.file.endsWith(`/${doc}`)).flatMap((r) => r.paths.map(globRe));
-    expect(
-      sim.filter((f) => !globs.some((re) => re.test(f))),
-      `${doc}: sim files without a rule glob`,
-    ).toEqual([]);
-  }
-});
-
 /** Writes in `f` to names it imports from sim files: assignments, ++ / --, mutating calls. */
 function simWrites(f: string, sim: Set<string>): string[] {
   const src = text.get(f) ?? '';

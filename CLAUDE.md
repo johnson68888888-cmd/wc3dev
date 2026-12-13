@@ -1,7 +1,7 @@
 # Development rules
 
 AI writes all code here; sessions should read little, edit precisely, verify fast. Code conflicting with these
-rules gets changed. Detail rules (spliced into card prompts by changed path):
+rules gets changed. Detail rules (read the ones the change touches):
 - Sim / state / commands / save / workers: `docs/rules/architecture.md`
 - Rendering / hot paths / performance: `docs/rules/performance.md`
 - Any code or docs edit (size, naming, types, verifying, coding, doc upkeep): `docs/rules/ai-writing.md`
@@ -37,16 +37,16 @@ rules gets changed. Detail rules (spliced into card prompts by changed path):
 | Tests | Vitest 5 (logic + `bench`, in Node); Playwright (smoke, interaction, screenshots, perf) |
 | Lint | Biome 2; knip (dead code / unused deps, in `npm run check`) |
 | Native | Rust (stable) for `packages/kernels` (wasm32) and the Tauri client; generated wasm is committed |
-| Deps / CI | npm workspaces (lockfile committed); GitHub Actions (jobs and `dist/` publishing: `CONTRIBUTING.md` §3–4) |
+| Deps / CI | npm workspaces (lockfile committed); GitHub Actions (jobs: `CONTRIBUTING.md` §3–4) |
 
 ## 3. Layout
 
 ```
 packages/  core (no three / DOM: math, seeded random, loop, commands / events, SoA / packed storage, spatial hash, save)
-           render  procgeo  kit  figure  brute (lich model)  sfx (synth sfx)  input  rts (sim / view entries)  devtools
+           render  procgeo  kit  figure  brute (lich boss)  sfx (synth sfx)  input  rts (sim / view entries)  devtools
            kernels (Rust -> WebAssembly hot loops: flow field, wide paths; `npm run wasm` after editing the Rust)
            (`ui`: create when a 2nd game shares HUD components)
-games/     bastion3d  boss  _template (new-game template)
+games/     bastion3d
 docs/      STATUS.md  rules/  notes/  CODEMAP.md (generated: `npm run codemap`, untracked)
 ```
 

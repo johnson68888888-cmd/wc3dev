@@ -22,32 +22,8 @@ npm run check    # 提交前必跑：Biome + tsc + knip + Vitest，全部通过�
 - PR 描述写清改了什么、为什么、怎么验证的（跑了哪些测试、playtest 结果、截图）。
 - **CI 绿了就可以合并**，不需要人工批准（仓库没有分支保护，规则靠自觉 + CI）。合并后删分支。
 - 合并前先 rebase 到最新 main；DESIGN.md、STATUS.md 是高频冲突文件，冲突时两边内容都保留。
-- 代码质量 / 性能审计（Claude 云端会话）只读，不开 PR；规则和发现在分支 `claude/audit-cloud`，发现以卡片进 main。
+- 代码质量 / 性能审计（Claude 云端会话）只读，不开 PR；规则和发现在分支 `claude/audit-cloud`，发现走 PR 修复。
   流程和提 PR 前的自查清单见 [`docs/AUDIT.md`](docs/AUDIT.md)。
-
-### AI 卡片流程（与上面的 PR 流程并行）
-
-AI 会话走卡片流水线，不开 PR：每张卡一个分支 `card/<卡号>`，卡内自检门槛是 `npm run check`；通过后由流水线本地合并
-（`Merge card/<卡号>`）到 main，再由部署卡推送 main，不经 PR。上面的分支 / PR / squash 规则面向人工贡献者。
-两条流程共用 main 和同一个 CI。
-
-### 远端门禁（执行机）
-
-`bash scripts/gate/remote.sh <命令>`：设了 `GATE_REMOTE=<名>=<ssh>[,…]` 时，把检出同步到最闲的执行机，在
-`scripts/gate/linux.Dockerfile` 建的镜像里跑命令（`npm run check` / `bench` / `build`），输出实时回传，退出码即命令的；
-没设或为空就原样在本机跑。执行机连不上 / 全忙时打 `REMOTE_FALLBACK` 回落本机（`GATE_REMOTE_FALLBACK=fail` 改为 rc 75）。
-执行机不装任何东西，只用 docker；依赖全走局域网缓存。其余变量见脚本文件头；改脚本后跑 `bash scripts/gate/remote-sched-selftest.sh`（末行 `REMOTE_SCHED_OK`）。
-
-执行机有核显（`/dev/dri/renderD128`）时，只把设备交给容器：`--device /dev/dri --group-add <宿主机 render 组 gid>`，
-宿主机不加组、不装浏览器。容器里自动设 `PERF=1`（Playwright 走 `scripts/browser.ts` 的 realGPU 预设、跑 `@perf` 用例）
-和 `PERF_ADAPTER`（默认 `intel gen-12lp`，`GATE_REMOTE_GPU_ADAPTER` 可改）；适配器不符或是 fallback 时 `@perf` 用例直接失败。
-例：`GATE_REMOTE=… bash scripts/gate/remote.sh npx playwright test @perf`
-（先 `npm run build`，或设 `GATE_REMOTE_PRE='npm run build'`）。
-
-e2e 分片：`bash scripts/gate/e2e-shards.sh [playwright 参数…]` 用 `remote.sh --idle` 取空闲执行机，每台一个
-`--shard=i/N`（各自先 `npm run build`，不含 `@perf`），blob 报告取回本机合并：终端出一份 line 报告，HTML 在
-`playwright-report/`，各分片日志在 `test-results/shards/`；退出码只有一个，任一分片失败或没跑成即非 0
-（无空闲机 / 分片没能远端跑 rc 75，不回落本机）。`GATE_E2E_SHARDS` 限制分片数。
 
 ## 3. CI 结构
 
@@ -55,7 +31,6 @@ e2e 分片：`bash scripts/gate/e2e-shards.sh [playwright 参数…]` 用 `remot
 |---|---|---|---|
 | `.github/workflows/ci.yml` | 每个 PR、main 推送 | `npm run check` + `npm run bench` + `npm run build` | ≈ 1 分钟，**合并门槛** |
 | `.github/workflows/e2e.yml` | 合并到 main 后、每天、手动 | Playwright 浏览器测试，按 spec 分 4 组并行 | ≈ 6–7 分钟 |
-| `.github/workflows/pages.yml` | main 推送 | 构建 `dist/` 并发布 GitHub Pages | ≈ 1 分钟 |
 
 - **PR 上看不到 e2e 结果**。e2e 在 main 上失败会自动开一个 `e2e-failure` issue，下次通过自动关闭。
   看到这个 issue 优先修。改动碰到界面、操作、存档、加载、渲染时，合并前在本地先跑相关的 spec：
@@ -67,7 +42,7 @@ e2e 分片：`bash scripts/gate/e2e-shards.sh [playwright 参数…]` 用 `remot
 
 ## 4. dist 不提交
 
-- `dist/` 在 `.gitignore` 里，由 `pages.yml` 在 main 上现场构建发布。本地 `npm run build` 只用于自测。
+- `dist/` 在 `.gitignore` 里。本地 `npm run build` 出的 `dist/bastion3d.html` 用来自测和打包 exe。
 - 老分支如果还带着 dist 改动，合 main 时冲突用 `git rm -r --cached dist` 解决。
 
 ### 离线桌面客户端（Tauri，Windows）

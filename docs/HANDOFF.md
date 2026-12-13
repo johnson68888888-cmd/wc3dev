@@ -6,21 +6,20 @@
 ## 0. 分工
 
 - **主导开发**：新同学（人工，走 PR 流程）。决定做什么功能、怎么做。
-- **AI 卡片流水线**：AI 会话按卡开发，卡分支通过 `npm run check` 后由流水线本地合并并推送 main，
-  不开 PR（见 `CONTRIBUTING.md` §2）。AI 自动加载 `CLAUDE.md`，规则按改动路径注入，本文和 `CONTRIBUTING.md` 是给人读的，AI 不必先读。
+- **AI 会话**：和人工一样走 PR 流程（见 `CONTRIBUTING.md` §2），检查通过后合并进 main。AI 自动加载 `CLAUDE.md`，
+  本文和 `CONTRIBUTING.md` 是给人读的，AI 不必先读。
 - **代码质量和性能审计**：Claude 云端会话，只读 main、不开 PR；规则、发现台账和报告在分支 `claude/audit-cloud`，
-  发现由 Mac 调度建成卡走流水线。流程和自查清单见 [`AUDIT.md`](AUDIT.md)。
-- 卡片调度由 gocdn 总调度负责（配置在 `.claude/cards/`）。
+  发现走 PR 修复。流程和自查清单见 [`AUDIT.md`](AUDIT.md)。
 
 ## 1. 项目是什么
 
 - 浏览器 3D 游戏合集（单仓库，npm workspaces）。主力是 `games/bastion3d`：**尸潮孤城 3D**，魔兽争霸 3 风格的
-  殖民地生存 + 尸潮塔防，3000 只僵尸同屏。另有 `games/boss`（尸王模型展示）和 `games/_template`（新游戏模板）。
+  殖民地生存 + 尸潮塔防，3000 只僵尸同屏。
 - **全部程序生成**：没有贴图文件、没有外部模型、没有音频文件。模型由代码拼装，贴图在启动时 GPU 烘焙，
   音乐和音效由 Web Audio 实时合成。
 - 只支持电脑上的最新版浏览器（不做手机和触屏），渲染用 three 0.187 **WebGPURenderer + TSL**（不写 GLSL）；没有 WebGPU 的
   浏览器显示「需要最新版浏览器」，`#webgl` 用 WebGL 2 后端（云端测试都走它）。
-- 发布：main 上的提交由 `pages.yml` 构建 `dist/` 并发布到 GitHub Pages，`dist/` 不进仓库。
+- 发布：玩家用 Tauri 离线客户端（exe），在用户的 Windows 电脑上从 `dist/bastion3d.html` 打包；`dist/` 不进仓库。
 
 ## 2. 架构（一页版）
 

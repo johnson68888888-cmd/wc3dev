@@ -1,8 +1,8 @@
 # @wc3dev/brute
 
 The procedural 尸王 boss: model built from code (no assets), its materials, keyframed poses
-(idle / walk / attack / roar), crossfades, two-bone leg IK and swinging wrist chains. Used by bastion3d and the
-boss demo. Depends on core, procgeo, render, three.
+(idle / walk / attack / roar), crossfades, two-bone leg IK and swinging wrist chains. Used by bastion3d.
+Depends on core, procgeo, render, three.
 
 ```ts
 bruteMats(U: { uTime, uRage }): BruteMats            // one set per rig (the rig animates eye / pus)
