@@ -1,58 +1,118 @@
-// Interface shots into shots/ui/ (CI uploads shots/): the launcher's tabs, the loading screen, a soldier's and a
-// hero's selection panel. #nodraw: the DOM is the subject, the canvas stays blank.
+// Interface shots into shots/ui/<w>x<h>@<dpr>/ (CI uploads shots/): launcher tabs, loading screen, ops console with
+// the wave warning, soldier / hero / building / item / shop panels and a status tip. CI: one 1280 × 800 set with
+// #nodraw (the DOM is the subject, the canvas stays blank). PERF=1: the real GPU at this machine's screen and four
+// common sizes (UI_SIZES="2048x1080@2,1280x800@1" picks them), to compare with docs/ui-style/*.webp.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { expect, type Page, test } from '@playwright/test';
-import { openGame } from '../../../e2e-utils.ts';
+import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { expectRealGPU, matchStarted, nextFrames, openGame, watchErrors } from '../../../e2e-utils.ts';
 import { DEFAULT_MAP } from '../src/data/map.ts';
 import { DEFAULT_RULES } from '../src/data/rules.ts';
-import { classicMap, ev, frames, open, project } from './view.ts';
+import { select, stage, waveWarning } from './ui-scenes.ts';
+import { classicMap, ev } from './view.ts';
 
-const OUT = path.join(import.meta.dirname, '..', '..', '..', 'shots', 'ui');
-const SIZES = { desk: { width: 1280, height: 800 } } as const;
+const GPU = Boolean(process.env.PERF);
+const ROOT = path.join(import.meta.dirname, '..', '..', '..', 'shots', 'ui');
+const ALL = '2048x1080@2,1280x800@1,1920x1080@1,2560x1440@1,3840x2160@1';
+const SIZES = (process.env.UI_SIZES ?? (GPU ? ALL : '1280x800@1')).split(',');
 const TABS = ['play', 'rules', 'legacy', 'archive', 'guide'] as const;
 
-const shot = (page: Page, name: string): Promise<Buffer> =>
-  page.screenshot({ path: path.join(OUT, `${name}.png`), animations: 'disabled' });
+type Shot = (name: string) => Promise<Buffer>;
+interface Opened {
+  ctx: BrowserContext;
+  page: Page;
+  shot: Shot;
+  errors: string[];
+}
 
-for (const [size, view] of Object.entries(SIZES))
-  test(`ui shots (${size}): launcher tabs and the loading screen`, async ({ page }) => {
-    mkdirSync(OUT, { recursive: true });
-    await page.setViewportSize(view);
-    await classicMap(page);
-    await openGame(page, 'bastion3d', '#nodraw');
+const parse = (s: string): { width: number; height: number; dpr: number } => {
+  const [w, h, d] = s.split(/[x@]/).map(Number);
+  return { width: w, height: h, dpr: d || 1 };
+};
+
+/** A fresh page at `size` on the launcher, and its shot function into that size's folder. */
+async function openAt(browser: Browser, size: string): Promise<Opened> {
+  const { width, height, dpr } = parse(size);
+  const out = path.join(ROOT, size);
+  mkdirSync(out, { recursive: true });
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr });
+  const page = await ctx.newPage();
+  const errors = await watchErrors(page);
+  await classicMap(page);
+  await openGame(page, 'bastion3d', GPU ? '' : '#nodraw');
+  if (GPU) await expectRealGPU(page);
+  const shot: Shot = (name) =>
+    page.screenshot({ path: path.join(out, `${name}.png`), animations: GPU ? 'allow' : 'disabled' });
+  return { ctx, page, shot, errors };
+}
+
+async function hover(page: Page, sel: string): Promise<void> {
+  const v = page.viewportSize() ?? { width: 0, height: 0 };
+  await page.mouse.move(v.width / 2, v.height * 0.8);
+  await page.locator(sel).first().hover();
+  await page.waitForTimeout(700);
+  await nextFrames(page, 4);
+}
+
+/** The hero panel fits: its last stat row is not cut off (#sel scrolls when it overflows). */
+async function heroPanelFits(page: Page): Promise<void> {
+  const cut = `(() => { const e = document.getElementById('sel'); return e.scrollHeight - e.clientHeight; })()`;
+  expect(await ev<number>(page, cut)).toBeLessThanOrEqual(1);
+}
+
+async function panels(page: Page, shot: Shot): Promise<void> {
+  await select(page, '__dbg.SOL.filter((s) => s.alive && !s.def.hero && !s.inside).slice(-12)');
+  await waveWarning(page);
+  await shot('3-ops-wave');
+  await page.locator('#wave-banner').waitFor({ state: 'detached', timeout: 10_000 });
+  await select(page, "__dbg.SOL.filter((s) => s.alive && s.def.key === 'sniper').slice(0, 1)");
+  await shot('4-soldier');
+  await select(page, '[__dbg.heroUnit()]');
+  await expect(page.locator('#sel .xp')).toHaveCount(1);
+  await heroPanelFits(page);
+  await hover(page, '#sel .attr.main');
+  await shot('4-hero');
+  await select(page, "__dbg.BLD.filter((b) => b.alive && b.def.key === 'tower')", true);
+  await hover(page, '#card [data-act="upgrade"], #card button');
+  await shot('5-building');
+  await select(page, '[__dbg.heroUnit()]');
+  await hover(page, '#inv [data-slot="0"]');
+  await shot('6-items');
+  await select(page, "__dbg.BLD.filter((b) => b.alive && b.def.key === 'shop')", true);
+  await hover(page, '#card button:has(.cost)');
+  await shot('6-shop');
+  await select(page, '[__dbg.heroUnit()]');
+  await hover(page, '#sel .st');
+  await shot('7-buffs');
+}
+
+for (const size of SIZES) {
+  test(`ui shots ${size}: launcher tabs and the loading screen`, async ({ browser }) => {
+    const { ctx, page, shot, errors } = await openAt(browser, size);
+    await page.waitForTimeout(600);
     for (const tab of TABS) {
       await page.click(`#menu [data-tab="${tab}"]`);
-      await shot(page, `${size}-launcher-${tab}`);
+      await shot(`1-launcher-${tab}`);
     }
     const state = { mode: 'new' as const, progress: 56, stage: '正在构建地形', tipSeed: 3, map: DEFAULT_MAP, diff: 1 };
     await page.evaluate((s) => window.__showLoad?.(s), { ...state, rules: DEFAULT_RULES });
     await expect(page.locator('#map-load')).toBeVisible();
-    await shot(page, `${size}-loading`);
+    await page.waitForTimeout(700);
+    await shot('2-loading');
+    await ctx.close();
+    expect(errors).toEqual([]);
   });
 
-/** Selects the first soldier of `key` by clicking it. */
-async function pick(page: Page, key: string): Promise<void> {
-  const [p] = await project(page, `__dbg.SOL.filter((s) => s.def.key === '${key}').map((s) => [s.x, 1, s.z])`);
-  await page.mouse.click(...p);
-  await frames(page);
+  test(`ui shots ${size}: ops console and panels`, async ({ browser }) => {
+    test.setTimeout(600_000);
+    const { ctx, page, shot, errors } = await openAt(browser, size);
+    await page.click('#b-start');
+    await matchStarted(page);
+    // the load's stages, ms after 开始, in the CI log
+    console.log('load stages', JSON.stringify(await ev(page, 'window.__loadLog')));
+    await stage(page);
+    await panels(page, shot);
+    await ctx.close();
+    expect(errors).toEqual([]);
+  });
 }
-
-test('ui shots: soldier and hero selection panels', async ({ page }) => {
-  mkdirSync(OUT, { recursive: true });
-  await page.setViewportSize(SIZES.desk);
-  await open(page, (s) => page.click(s));
-  // the load's stages, ms after 开始 (no GPU: map, world and HUD work only), in the CI log
-  console.log('load stages', JSON.stringify(await ev(page, 'window.__loadLog')));
-  await ev(page, `{ const d = __dbg; d.heroSpawned(d.uSpawn('hero', 3, 6)); d.uSpawn('sniper', -3, 6); }`);
-  await frames(page);
-  await pick(page, 'sniper');
-  await expect(page.locator('#sel')).toBeVisible();
-  await shot(page, 'desk-panel-soldier');
-  await pick(page, 'hero');
-  await expect(page.locator('#sel .xp')).toHaveCount(1);
-  // the hero panel fits at 1280 x 800: its last stat row is not cut off (#sel scrolls when it overflows)
-  const cut = `(() => { const e = document.getElementById('sel'); return e.scrollHeight - e.clientHeight; })()`;
-  expect(await ev<number>(page, cut)).toBeLessThanOrEqual(1);
-  await shot(page, 'desk-panel-hero');
-});

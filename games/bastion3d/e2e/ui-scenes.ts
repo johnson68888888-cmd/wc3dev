@@ -1,4 +1,4 @@
-// Scenes of the interface review shots (ui-final.spec.ts): a group, the hero with gear and statuses, a manned tower,
+// Scenes of the interface review shots (ui-shots.spec.ts): a group, the hero with gear and statuses, a manned tower,
 // the shop and the wave warning, staged through __dbg on a running match.
 import type { Page } from '@playwright/test';
 import { nextFrames } from '../../../e2e-utils.ts';
