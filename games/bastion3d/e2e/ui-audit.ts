@@ -50,10 +50,13 @@ function readControls(page: Page, root: string): Promise<Ctl[]> {
       const name = (e: HTMLElement): string => {
         const id = [e.id, e.dataset.act, e.dataset.tab, e.dataset.key].find(Boolean) ?? '';
         const t = (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 20);
-        return `${e.tagName.toLowerCase()} ${id} 「${t}」`;
+        return `${e.tagName.toLowerCase()} ${id || e.getAttribute('class') || ''} 「${t}」`;
       };
       const textCut = (e: HTMLElement): boolean =>
-        e.tagName === 'BUTTON' && getComputedStyle(e).overflow !== 'visible' && e.scrollWidth > e.clientWidth + 1;
+        e.tagName === 'BUTTON' &&
+        !!e.textContent?.trim() &&
+        getComputedStyle(e).overflow !== 'visible' &&
+        e.scrollWidth > e.clientWidth + 1;
       for (const e of document.querySelectorAll('[data-audit]')) e.removeAttribute('data-audit');
       const scope = document.querySelector(root) ?? document.body;
       const shown = (e: HTMLElement): boolean =>
