@@ -103,12 +103,11 @@ export const FLAMES = {
 export const DAMAGE_FX = { douse: 0.45 } as const satisfies Record<string, number>;
 /** Building view feel; rates are per second. */
 export const BUILDING_FX = {
-  /** a site: the model shows below a cut rising to top × height with progress, a faint neutral outline (rgb;
+  /** a site: the model shows below a cut rising to its top with progress, a faint neutral outline (rgb;
    *  brightness rim × fresnel + scan × scan lines of freq per m moving speed m/s; alpha × brightness) above it, and
    *  wooden scaffolding: corner posts (pole m thick) on a square of span × width reaching above m over the cut, with
    *  beams ringing the cut; dust rises meanwhile */
   site: {
-    top: 1.3,
     rgb: [0.8, 0.78, 0.7],
     rim: 0.55,
     scan: 0.12,

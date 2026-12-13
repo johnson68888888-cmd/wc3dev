@@ -9,9 +9,10 @@ export const SITE_KEYS: readonly BuildingKey[] = (Object.values(BDEF) as Buildin
   .filter((d) => !d.wall)
   .map((d) => d.key);
 
-/** World height of the cut of a `key` site on ground `y` at progress `prog` (0..1): ground up to top × height. */
-export function siteCut(key: BuildingKey, y: number, prog: number): number {
-  return y + BDEF[key].h * LOOK.top * prog;
+/** World height of the cut of a site whose model is `h` m tall, on ground `y` at progress `prog` (0..1): ground up
+ *  to the model's top. */
+export function siteCut(h: number, y: number, prog: number): number {
+  return y + h * prog;
 }
 
 /** Poles per site: 4 corner posts, then 4 beams ringing the cut (two along x, two along z). */

@@ -19,19 +19,17 @@ describe('site view logic', () => {
   });
 
   it('raises the cut from the ground to the top of the model with progress', () => {
-    for (const k of SITE_KEYS) {
-      const y = 2.5;
-      expect(siteCut(k, y, 0)).toBe(y);
-      expect(siteCut(k, y, 0.5)).toBeCloseTo(y + (BDEF[k].h * LOOK.top) / 2);
-      expect(siteCut(k, y, 1) - y).toBeGreaterThanOrEqual(BDEF[k].h);
-    }
+    const y = 2.5;
+    expect(siteCut(3, y, 0)).toBe(y);
+    expect(siteCut(3, y, 0.5)).toBeCloseTo(y + 1.5);
+    expect(siteCut(3, y, 1)).toBeCloseTo(y + 3);
   });
 
   it('stands posts at the corners outside the footprint, from the ground to above the cut', () => {
     const out = new Float32Array(6);
     for (const k of SITE_KEYS) {
       const y = 1.5;
-      const cut = siteCut(k, y, 0.4);
+      const cut = siteCut(BDEF[k].h, y, 0.4);
       const xs = new Set<number>();
       for (let i = 0; i < 4; i++) {
         const [dx, cy, dz, sx, sy, sz] = poleBox(k, i, y, cut, out);

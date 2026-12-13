@@ -2,7 +2,7 @@
 import { cutModel, ModelInstances, type ModelSlot } from '@wc3dev/render';
 import { abs, dot, normalView, positionViewDirection, positionWorld, sin, smoothstep, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { modelParts } from './building-models.ts';
+import { modelParts, modelTop } from './building-models.ts';
 import type { BuildingKey } from './data/buildings.ts';
 import { BUILDING_FX } from './data/view.ts';
 import { M } from './materials.ts';
@@ -61,7 +61,7 @@ export function siteGive(v: SiteView): void {
 }
 /** Puts the site at (x, ground y, z) with the cut at `prog` (0..1) of the model's height. */
 export function siteSet(v: SiteView, x: number, y: number, z: number, prog: number): void {
-  const cut = siteCut(v.key, y, prog);
+  const cut = siteCut(modelTop(v.key), y, prog);
   sites.set(v.slot, _m.makeTranslation(x, y, z));
   sites.setFloat(v.slot, CUT, cut);
   for (let i = 0; i < POLES; i++) {

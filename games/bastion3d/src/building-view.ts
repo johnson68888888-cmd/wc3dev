@@ -3,7 +3,7 @@ import { angDiff, lerpAngle } from '@wc3dev/core';
 import { ModelInstances, type ModelSlot, release, SHADOW_LAYER } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { hpPush } from './bars.ts';
-import { FLAME_MOUNTS, MODEL_KEYS, modelParts } from './building-models.ts';
+import { FLAME_MOUNTS, MODEL_KEYS, modelParts, modelTop } from './building-models.ts';
 import { BLD, type Building } from './buildings.ts';
 import { BLD_RULES } from './data/building-rules.ts';
 import { BUILDING_FX, DAMAGE_FX } from './data/view.ts';
@@ -17,6 +17,7 @@ import { PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { sel } from './selection.ts';
 import { siteUpdate, terrUpdate } from './site.ts';
+import { siteCut } from './site-logic.ts';
 import { type SiteView, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
 import { wallsView } from './wall-models.ts';
 
@@ -205,18 +206,22 @@ function barShown(b: Building): boolean {
   if (sel.bs.has(b) || PREFS.hpBars === 'always') return true;
   return PREFS.hpBars === 'hurt' && b.hp < b.mhp && (G.time - b.hitT < BUILDING_FX.bar.hitT || !b.done || b.rep > 0);
 }
+/** Top of what a building shows: its scaffold while a site, else its model (and the ballista's turret); walls (no
+ *  model of their own) their height. */
+function barBase(b: Building): number {
+  const v = views.get(b);
+  const g = v?.y ?? groundY(b.x, b.z);
+  if (b.def.wall) return g + b.def.h;
+  if (!b.done) return siteCut(modelTop(b.def.key), g, b.prog) + BUILDING_FX.site.above;
+  const top = modelTop(modelKey(b));
+  return g + (b.def.key === 'ballista' ? Math.max(top, TURRET.y + modelTop('ballistaTop')) : top);
+}
 export function bRenderBars(): void {
   const bar = BUILDING_FX.bar;
   for (const b of BLD) {
     if (!b.alive) continue;
     if (barShown(b))
-      hpPush(
-        b.x,
-        (views.get(b)?.y ?? groundY(b.x, b.z)) + b.def.h + bar.y,
-        b.z,
-        Math.min(bar.max, bar.size + b.def.w * bar.perW),
-        b.hp / b.mhp,
-      );
+      hpPush(b.x, barBase(b) + bar.y, b.z, Math.min(bar.max, bar.size + b.def.w * bar.perW), b.hp / b.mhp);
   }
 }
 /** View of a building (tests): model group, turret and fire, or undefined. */

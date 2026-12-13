@@ -52,6 +52,20 @@ export function modelParts(key: string): ModelPart[] {
   }
   return parts;
 }
+const TOP_CACHE = new Map<string, number>();
+/** Height of model `key` over its base, m (top of its bounds): sites rise to it, health bars float over it. */
+export function modelTop(key: string): number {
+  let top = TOP_CACHE.get(key);
+  if (top === undefined) {
+    top = 0;
+    for (const { geo } of modelParts(key)) {
+      geo.computeBoundingBox();
+      top = Math.max(top, (geo.boundingBox as THREE.Box3).max.y);
+    }
+    TOP_CACHE.set(key, top);
+  }
+  return top;
+}
 /** A new group sharing the cached merged geometry of model `key` (placement ghost, geometry fingerprint). */
 export function modelFor(key: string): THREE.Group {
   const g = new THREE.Group();
