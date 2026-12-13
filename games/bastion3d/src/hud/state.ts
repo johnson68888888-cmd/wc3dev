@@ -117,12 +117,6 @@ export function msgLogClear(): void {
   msgLogVersion.value++;
 }
 
-/** m:ss elapsed game time */
-export function logTime(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
 function logMsg(m: Msg): void {
   if (ring.length < HUD.msgLogMax) ring.push(m);
   else {

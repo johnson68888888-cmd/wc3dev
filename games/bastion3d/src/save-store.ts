@@ -6,17 +6,7 @@ import { canContinue, slotList } from './hud/state.ts';
 import { SAVE_VERSION, type Save } from './save.ts';
 import { metaKey, migrateLegacy, newestSlot, type SaveMeta } from './save-meta.ts';
 import { packBinary, unpackBinary } from './save-pack.ts';
-
-type TauriInvoke = <T>(
-  cmd: string,
-  args?: Record<string, unknown> | Uint8Array | ArrayBuffer,
-  opts?: { headers?: Record<string, string> },
-) => Promise<T>;
-type TauriWindow = Window & { __TAURI_INTERNALS__?: { invoke?: TauriInvoke } };
-
-function tauriInvoke(): TauriInvoke | null {
-  return (globalThis.window as TauriWindow | undefined)?.__TAURI_INTERNALS__?.invoke ?? null;
-}
+import { tauriInvoke } from './tauri.ts';
 
 function createTauriSlots<T extends { v: number }>(version: number): SaveSlots<T> {
   return {

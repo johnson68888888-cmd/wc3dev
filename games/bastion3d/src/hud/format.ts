@@ -1,6 +1,9 @@
-// Shared HUD number and time formatters: compact counts (1.2k), m:ss clocks, explicitly signed amounts.
+// Shared HUD number and time formatters: compact counts (1.2k), percents, m:ss clocks, explicitly signed amounts.
 
 const UNITS = ['', 'k', 'M', 'B'] as const;
+
+/** Whole percent of a fraction: 0.25 -> 25%. */
+export const pctOf = (f: number): string => `${Math.round(f * 100)}%`;
 
 /**
  * Rounded count; from 1000 up one decimal with a unit suffix (1.2k, 3.4M), no trailing ".0". Unit chosen after

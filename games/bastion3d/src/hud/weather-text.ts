@@ -4,6 +4,7 @@
 import { SLOPE } from '../data/game.ts';
 import type { MapSpec } from '../data/map.ts';
 import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
+import { pctOf } from './format.ts';
 
 type Weather = MapSpec['weather'];
 
@@ -40,12 +41,11 @@ export const windBandName = (band: number): string => BANDS[band].name;
 
 export const windName = (amp: number): string => BANDS[windBand(amp)].name;
 
-const pct = (x: number): string => `${Math.round(x * 100)}%`;
 const times = (x: number): string => `×${x}`;
 
 /** Tip lines of the wind: strength and what it does to fire. */
 export function windTipLines(amp: number): string[] {
-  return [`${windName(amp)}（强度 ${pct(amp)}）`, '箭头指向风吹去的方向：火顺风蔓延更快，逆风更慢'];
+  return [`${windName(amp)}（强度 ${pctOf(amp)}）`, '箭头指向风吹去的方向：火顺风蔓延更快，逆风更慢'];
 }
 
 /** Tip lines of the weather: every non-neutral rule from WEATHER_SIM / SLOPE. */

@@ -5,6 +5,7 @@ import { boneSpike, type KitLook, plate } from './kit-core.ts';
 import { arc, taper } from './plate.ts';
 import type { Prims } from './prims.ts';
 import { armPart, forearmPart, JOINT, legPart, padPart, shinPart } from './rig.ts';
+import { vAdd, vRotZ } from './vec3.ts';
 
 /** Pauldron: dome radius, lames under it, bone spikes along the crest, tilt of the dome axis off vertical (rad). */
 export interface PauldronKit {
@@ -15,12 +16,6 @@ export interface PauldronKit {
   tilt?: number;
 }
 
-const rotZ = (p: Vec3, a: number): Vec3 => [
-  p[0] * Math.cos(a) - p[1] * Math.sin(a),
-  p[0] * Math.sin(a) + p[1] * Math.cos(a),
-  p[2],
-];
-const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 /** scalloped lower rim: `n` notches across the plate */
 const notch =
   (n: number, k: number) =>
@@ -48,7 +43,7 @@ export function spikedPauldron(F: Prims, L: KitLook, sx: number, o: PauldronKit 
     for (let i = 0; i < spikes; i++) {
       const t = spikes === 1 ? 0.5 : i / (spikes - 1);
       const z = (t - 0.5) * r * 1.3;
-      const base = add(at, rotZ([sx * r * 0.42, r * 0.66, z], -sx * tilt));
+      const base = vAdd(at, vRotZ([sx * r * 0.42, r * 0.66, z], -sx * tilt));
       const len = spikeLen * (1 - 0.35 * Math.abs(2 * t - 1));
       boneSpike(F, L, base, [sx * 0.55, 1, (t - 0.5) * 0.7], len, 0.024, part);
     }

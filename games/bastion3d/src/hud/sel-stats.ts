@@ -7,7 +7,8 @@ import { ECO_TICK } from '../data/game.ts';
 import { GARRISON, type UnitDef } from '../data/units.ts';
 import type { ZombieType } from '../data/zombies.ts';
 import { armorTake } from '../units.ts';
-import { atkMatrixLines, buildingInfo, ORDER_NAME, pctOf } from './describe.ts';
+import { atkMatrixLines, buildingInfo, ORDER_NAME } from './describe.ts';
+import { pctOf } from './format.ts';
 import type { BigStat, StatRow } from './sel-card.tsx';
 
 /** A combat column's content: either big row may be missing (a building without a weapon). */

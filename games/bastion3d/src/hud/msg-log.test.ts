@@ -7,7 +7,8 @@ import { G } from '../game-state.ts';
 // env.ts reads location.hash and matchMedia (Node has neither)
 vi.stubGlobal('location', { hash: '' });
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
-const { logAt, logTime, msg, msgLogClear, msgLogSize } = await import('./state.ts');
+const { mmss } = await import('./format.ts');
+const { logAt, msg, msgLogClear, msgLogSize } = await import('./state.ts');
 const { toastClear, toasts } = await import('./toast.ts');
 
 beforeEach(() => {
@@ -32,7 +33,7 @@ test('an entry keeps its class, game time and position', () => {
   msg('基地遇袭', 'warn', { x: 3, z: -8 });
   const e = logAt(0);
   expect(e).toMatchObject({ text: '基地遇袭', cls: 'warn', t: 125, x: 3, z: -8 });
-  expect(logTime(e.t)).toBe('2:05');
+  expect(mmss(e.t)).toBe('2:05');
 });
 
 test('messages survive fading from the live line', () => {

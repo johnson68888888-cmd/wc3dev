@@ -1,6 +1,7 @@
 // Pure-TS forward kinematics matching crowd-pose.ts (for pose verification tests and two-handed grip alignment).
 import type { Vec3 } from '@wc3dev/procgeo';
 import { PAD_FOLLOW, PART, WAIST_BAND } from './rig.ts';
+import { vAdd, vRotX, vRotY, vRotZ, vSub } from './vec3.ts';
 
 /** Numeric equivalent of PoseAngles (rad, offsets in m); every field defaults to 0 (rest pose). */
 export interface PoseValues {
@@ -67,29 +68,11 @@ export function zeroPose(over: Partial<PoseValues> = {}): PoseValues {
   };
 }
 
-const rX = (v: Vec3, a: number): Vec3 => {
-  const c = Math.cos(a);
-  const s = Math.sin(a);
-  return [v[0], c * v[1] - s * v[2], s * v[1] + c * v[2]];
-};
-const rY = (v: Vec3, a: number): Vec3 => {
-  const c = Math.cos(a);
-  const s = Math.sin(a);
-  return [c * v[0] + s * v[2], v[1], -s * v[0] + c * v[2]];
-};
-const rZ = (v: Vec3, a: number): Vec3 => {
-  const c = Math.cos(a);
-  const s = Math.sin(a);
-  return [c * v[0] - s * v[1], s * v[0] + c * v[1], v[2]];
-};
-const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-
 function distalOf(A: PoseValues, piv: readonly Vec3[], part: number, p: Vec3): Vec3 {
-  if (part === PART.forearmL) return add(rX(sub(p, piv[6]), A.elbowL), piv[6]);
-  if (part === PART.forearmR || part === PART.weapon) return add(rX(sub(p, piv[7]), A.elbowR), piv[7]);
-  if (part === PART.shinL) return add(rX(sub(p, piv[8]), A.kneeL), piv[8]);
-  if (part === PART.shinR) return add(rX(sub(p, piv[9]), A.kneeR), piv[9]);
+  if (part === PART.forearmL) return vAdd(vRotX(vSub(p, piv[6]), A.elbowL), piv[6]);
+  if (part === PART.forearmR || part === PART.weapon) return vAdd(vRotX(vSub(p, piv[7]), A.elbowR), piv[7]);
+  if (part === PART.shinL) return vAdd(vRotX(vSub(p, piv[8]), A.kneeL), piv[8]);
+  if (part === PART.shinR) return vAdd(vRotX(vSub(p, piv[9]), A.kneeR), piv[9]);
   return p;
 }
 
@@ -98,19 +81,21 @@ function proximalOf(A: PoseValues, piv: readonly Vec3[], part: number, p: Vec3):
   const isArmR = part === PART.armR || part === PART.forearmR || part === PART.weapon;
   const isLegL = part === PART.legL || part === PART.shinL;
   const isLegR = part === PART.legR || part === PART.shinR;
-  if (isArmL) return add(rY(rX(rZ(sub(p, piv[2]), A.armLz), A.armL), A.armLy), piv[2]);
-  if (isArmR) return add(rY(rX(rZ(sub(p, piv[3]), A.armRz), A.armR), A.armRy), piv[3]);
-  if (isLegL) return add(rX(rZ(sub(p, piv[4]), A.legLz), A.legL), piv[4]);
-  if (isLegR) return add(rX(rZ(sub(p, piv[5]), A.legRz), A.legR), piv[5]);
-  if (part === PART.head) return add(rY(rX(sub(p, piv[1]), A.headX), A.headY), piv[1]);
+  if (isArmL) return vAdd(vRotY(vRotX(vRotZ(vSub(p, piv[2]), A.armLz), A.armL), A.armLy), piv[2]);
+  if (isArmR) return vAdd(vRotY(vRotX(vRotZ(vSub(p, piv[3]), A.armRz), A.armR), A.armRy), piv[3]);
+  if (isLegL) return vAdd(vRotX(vRotZ(vSub(p, piv[4]), A.legLz), A.legL), piv[4]);
+  if (isLegR) return vAdd(vRotX(vRotZ(vSub(p, piv[5]), A.legRz), A.legR), piv[5]);
+  if (part === PART.head) return vAdd(vRotY(vRotX(vSub(p, piv[1]), A.headX), A.headY), piv[1]);
   return padOf(A, piv, part, p);
 }
 
 /** Shoulder plates turn about the shoulder by PAD_FOLLOW of the upper arm's angles. */
 function padOf(A: PoseValues, piv: readonly Vec3[], part: number, p: Vec3): Vec3 {
   const k = PAD_FOLLOW;
-  if (part === PART.padL) return add(rY(rX(rZ(sub(p, piv[2]), A.armLz * k), A.armL * k), A.armLy * k), piv[2]);
-  if (part === PART.padR) return add(rY(rX(rZ(sub(p, piv[3]), A.armRz * k), A.armR * k), A.armRy * k), piv[3]);
+  if (part === PART.padL)
+    return vAdd(vRotY(vRotX(vRotZ(vSub(p, piv[2]), A.armLz * k), A.armL * k), A.armLy * k), piv[2]);
+  if (part === PART.padR)
+    return vAdd(vRotY(vRotX(vRotZ(vSub(p, piv[3]), A.armRz * k), A.armR * k), A.armRy * k), piv[3]);
   return p;
 }
 
@@ -125,15 +110,15 @@ export function evalPosePoint(A: PoseValues, piv: readonly Vec3[], part: number,
   let p = p0;
   if (part === PART.weapon) {
     const shifted: Vec3 = [p[0], p[1] + A.wpnRecoil, p[2]];
-    p = add(rY(rZ(rX(sub(shifted, piv[10]), A.wpnX), A.wpnZ), A.wpnY), piv[10]);
+    p = vAdd(vRotY(vRotZ(vRotX(vSub(shifted, piv[10]), A.wpnX), A.wpnZ), A.wpnY), piv[10]);
   }
   p = distalOf(A, piv, part, p);
   p = proximalOf(A, piv, part, p);
   const upper = part <= PART.armR || (part >= PART.weapon && part <= PART.forearmR) || part >= PART.padL;
   const k = part === PART.torso ? waistShare(piv[0][1], p0[1]) : 1;
-  if (upper) p = add(rY(rZ(rX(sub(p, piv[0]), A.lean * k), A.roll * k), A.twist * k), piv[0]);
+  if (upper) p = vAdd(vRotY(vRotZ(vRotX(vSub(p, piv[0]), A.lean * k), A.roll * k), A.twist * k), piv[0]);
   p = [p[0] + A.hipX, p[1] + A.hipY, p[2]];
-  p = rX(p, A.fall);
+  p = vRotX(p, A.fall);
   return [p[0], p[1] - A.sink, p[2]];
 }
 

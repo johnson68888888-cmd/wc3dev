@@ -30,7 +30,8 @@ import {
 } from '../gear.ts';
 import type { Carried } from '../hero.ts';
 import { setMask, setPieces } from '../sets.ts';
-import { itemStats, itemUse, pctOf } from './describe.ts';
+import { itemStats, itemUse } from './describe.ts';
+import { pctOf } from './format.ts';
 import { carriedIcon } from './icons/carried.ts';
 import type { ItemTip, TipDelta, TipLine, TipLineKind } from './state.ts';
 

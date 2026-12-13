@@ -3,8 +3,9 @@ import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { camFocus } from '../camera.ts';
 import { focusGame } from './actions.ts';
+import { mmss } from './format.ts';
 import { hotkey } from './hotkeys.ts';
-import { logAt, logTime, type Msg, msgLogOpen, msgLogSize, msgLogVersion, pressed } from './state.ts';
+import { logAt, type Msg, msgLogOpen, msgLogSize, msgLogVersion, pressed } from './state.ts';
 import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
 export function toggleMsgLog(): void {
@@ -14,7 +15,7 @@ export function toggleMsgLog(): void {
 function Line({ m }: { m: Msg }): JSX.Element {
   const body = (
     <>
-      <small class="num">{logTime(m.t)}</small> {m.text}
+      <small class="num">{mmss(m.t)}</small> {m.text}
     </>
   );
   const { x, z } = m;

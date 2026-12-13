@@ -1,5 +1,6 @@
 // Joint blending for figures: each vertex near a joint also follows the neighbouring part (attribute aPart2 = part,
 // weight), so elbows, knees, shoulders, hips and the neck bend as one surface; then the rest pose maps to a build.
+import { smooth } from '@wc3dev/core';
 import { smoothNormals } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 import { BONES, type FigureRig } from './build.ts';
@@ -33,11 +34,6 @@ const JOINTS: readonly Joint[] = [
   J(PART.shinL, PART.legL, 8, 0.05, 0.13),
   J(PART.shinR, PART.legR, 9, 0.05, 0.13),
 ];
-
-const smooth = (a: number, b: number, x: number): number => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 export interface BlendOpts {
   /** weight factor of plate (SKIN.metal): armour stays mostly rigid while the cloth and skin under it bend */

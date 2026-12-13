@@ -5,7 +5,7 @@ import { HERO } from '../data/hero.ts';
 import { ATTR_NAME, ATTRS, type Attr, HERO_ATTRS, PER_POINT } from '../data/vitals.ts';
 import { G } from '../game-state.ts';
 import { heroAttrs, heroPrimary } from '../hero-attrs.ts';
-import { pctOf } from './describe.ts';
+import { pctOf } from './format.ts';
 import { fmt } from './sel-stats.ts';
 import type { TipContent } from './tooltip.tsx';
 import { tipHandlers } from './tooltip.tsx';

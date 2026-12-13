@@ -1,7 +1,9 @@
 // Figure builds: per-character proportions (bone length / girth, chest, hunch, head, hands, feet, pauldrons, weapon)
 // mapped from the standard rig, the posing pivots that go with them, and the rest-space map for gear anchors.
+import { smooth } from '@wc3dev/core';
 import type { Vec3 } from '@wc3dev/procgeo';
 import { CAPE_PIV, FIG_PIV, JOINT, PART } from './rig.ts';
+import { vAdd, vDot, vRotX, vScale, vSub } from './vec3.ts';
 
 /** Length (along the bone) and girth (across it) scales of a limb pair. */
 export interface BoneScale {
@@ -44,24 +46,10 @@ interface Bone {
   len: number;
 }
 
-const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const scl = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
-const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const rotX = (v: Vec3, a: number): Vec3 => {
-  const c = Math.cos(a);
-  const s = Math.sin(a);
-  return [v[0], c * v[1] - s * v[2], s * v[1] + c * v[2]];
-};
-const smooth = (a: number, b: number, x: number): number => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
 function bone(piv: Vec3, end: Vec3): Bone {
-  const d = sub(end, piv);
+  const d = vSub(end, piv);
   const len = Math.hypot(...d);
-  return { piv, dir: scl(d, 1 / len), len };
+  return { piv, dir: vScale(d, 1 / len), len };
 }
 
 /** Standard bone per part (cape and weapon: a short dummy bone, they only scale uniformly; shoulder plates: the
@@ -89,21 +77,21 @@ const isLeg = (p: number): boolean => p === PART.legL || p === PART.legR;
 const isShin = (p: number): boolean => p === PART.shinL || p === PART.shinR;
 
 /** Grows `l` (local to the pivot) about local point `c` by k, weighted by w. */
-const grow = (l: Vec3, c: Vec3, k: number, w: number): Vec3 => add(c, scl(sub(l, c), 1 + (k - 1) * w));
+const grow = (l: Vec3, c: Vec3, k: number, w: number): Vec3 => vAdd(c, vScale(vSub(l, c), 1 + (k - 1) * w));
 
 /** End-part scales in the part's local frame: hands, feet, pauldrons, head and weapon. */
 function endScale(B: FigureBuild, part: number, l: Vec3): Vec3 {
   const b = BONES[part];
-  const s = dot(l, b.dir);
+  const s = vDot(l, b.dir);
   if (isFore(part) && B.hands)
-    return grow(l, sub(JOINT.hand(Math.sign(b.piv[0])), b.piv), B.hands, smooth(0.85 * b.len, 1.1 * b.len, s));
+    return grow(l, vSub(JOINT.hand(Math.sign(b.piv[0])), b.piv), B.hands, smooth(0.85 * b.len, 1.1 * b.len, s));
   if (isShin(part) && B.feet) {
     const sole: Vec3 = [0, -b.piv[1], 0.035];
     return grow(l, sole, B.feet, smooth(0.85 * b.len, 1.05 * b.len, s));
   }
   if (isArm(part) && B.pauldrons) return grow(l, [0, 0.01, 0], B.pauldrons, 1 - smooth(0.03, 0.15, s));
-  if (part === PART.head && B.head) return scl(l, B.head);
-  if (part === PART.weapon && B.weapon) return scl(l, B.weapon);
+  if (part === PART.head && B.head) return vScale(l, B.head);
+  if (part === PART.weapon && B.weapon) return vScale(l, B.weapon);
   return l;
 }
 
@@ -119,10 +107,10 @@ function boneScale(B: FigureBuild, part: number): Vec3 {
 /** Stretches `l` along the part's bone between its pivot and its end (beyond: moved, not stretched), girth across. */
 function boneStretch(part: number, l: Vec3, [len, gx, gz]: Vec3): Vec3 {
   const b = BONES[part];
-  const a = dot(l, b.dir);
-  const across = sub(l, scl(b.dir, a));
+  const a = vDot(l, b.dir);
+  const across = vSub(l, vScale(b.dir, a));
   const a2 = a < 0 ? a : a < b.len ? a * len : a + b.len * (len - 1);
-  return add(scl(b.dir, a2), [across[0] * gx, across[1] * (gx + gz) * 0.5, across[2] * gz]);
+  return vAdd(vScale(b.dir, a2), [across[0] * gx, across[1] * (gx + gz) * 0.5, across[2] * gz]);
 }
 
 /** FIG_PIV index of each part's pivot (11: the cape hinge; shoulder plates: the shoulders). */
@@ -144,12 +132,12 @@ export function figureRig(build: FigureBuild = {}): FigureRig {
   const place = (part: number, p: Vec3): Vec3 => {
     // the cape maps with the torso, shoulder plates with their upper arm
     const k = part === PART.cape ? PART.torso : part >= PART.padL ? part - PART.padL + PART.armL : part;
-    const l = endScale(build, k, sub(p, STD_PIV[PIV_OF[k]]));
-    return add(piv[PIV_OF[k]], rotX(boneStretch(k, l, boneScale(build, k)), restPitch(build, k)));
+    const l = endScale(build, k, vSub(p, STD_PIV[PIV_OF[k]]));
+    return vAdd(piv[PIV_OF[k]], vRotX(boneStretch(k, l, boneScale(build, k)), restPitch(build, k)));
   };
-  piv[0] = add(FIG_PIV[0], [0, rise, 0]);
-  piv[4] = add(FIG_PIV[4], [0, rise, 0]);
-  piv[5] = add(FIG_PIV[5], [0, rise, 0]);
+  piv[0] = vAdd(FIG_PIV[0], [0, rise, 0]);
+  piv[4] = vAdd(FIG_PIV[4], [0, rise, 0]);
+  piv[5] = vAdd(FIG_PIV[5], [0, rise, 0]);
   for (const [child, parent] of [
     [1, PART.torso],
     [2, PART.torso],

@@ -10,8 +10,11 @@ import type { Gear } from './gear.ts';
 
 const MAX_LV = 99;
 const MAX_AFFIX = 12;
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const int = (v: unknown, lo: number, hi: number): v is number =>
+/** A plain object (not null, not an array). */
+export const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+/** An integer within lo..hi. */
+export const intIn = (v: unknown, lo: number, hi: number): v is number =>
   Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
 const key = <T extends string>(keys: readonly T[], v: unknown): v is T => keys.includes(v as T);
 const AFFIX_KEYS = Object.keys(AFFIX) as AffixKey[];
@@ -31,16 +34,16 @@ function affixes(v: unknown): Gear['aff'] | null {
 const OPTIONAL: Record<string, (v: unknown) => boolean> = {
   leg: (v) => key<LegendKey>(LEGEND_KEYS, v),
   set: (v) => key<SetKey>(SET_KEYS, v),
-  piece: (v) => int(v, 0, 2),
-  up: (v) => int(v, 1, 20),
-  heir: (v) => int(v, 1, MAX_LV),
+  piece: (v) => intIn(v, 0, 2),
+  up: (v) => intIn(v, 1, 20),
+  heir: (v) => intIn(v, 1, MAX_LV),
   sock: (v) => v === null || key<StoneKey>(STONE_KEYS, v),
   curse: (v) => key<CurseKey>(CURSE_KEYS, v),
   ate: (v) => affixes(v) !== null,
-  grow: (v) => int(v, 0, 1e6),
-  lock: (v) => int(v, 0, MAX_AFFIX),
+  grow: (v) => intIn(v, 0, 1e6),
+  lock: (v) => intIn(v, 0, MAX_AFFIX),
   quest: (v) => key<QuestKey>(QUEST_KEYS, v),
-  qn: (v) => int(v, 0, 1e6),
+  qn: (v) => intIn(v, 0, 1e6),
   woke: (v) => typeof v === 'boolean',
 };
 
@@ -59,7 +62,7 @@ function copyOptional(v: Record<string, unknown>, g: Gear): boolean {
 export function parseGear(v: unknown): Gear | null {
   if (!isObj(v)) return null;
   const aff = affixes(v.aff);
-  if (!aff || !key<GearKey>(GEAR_KEYS, v.base) || !int(v.q, 0, QUALITY.length - 1) || !int(v.lv, 1, MAX_LV))
+  if (!aff || !key<GearKey>(GEAR_KEYS, v.base) || !intIn(v.q, 0, QUALITY.length - 1) || !intIn(v.lv, 1, MAX_LV))
     return null;
   const g: Gear = { base: v.base, q: v.q, lv: v.lv, aff };
   return copyOptional(v, g) ? g : null;
