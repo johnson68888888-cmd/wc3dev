@@ -27,7 +27,7 @@ disagree, this file wins; when code disagrees with either, the code changes.
 | Positive delta | `#8fd47a` |
 | Buff / debuff / aura frame | `#5f9c4a` / `#b0473a` / `#b8955a` (+ soft gold glow) |
 | Attribute colour bars | strength `#b9573f`, agility `#69a64c`, intellect `#4f7fc4` |
-| Selected state | edge `#b8955a` at 55 % alpha, text `#e9d3a4`, fill gold at 13 %→3 % alpha; unselected text `#8c8475` |
+| Selected state | edge `#b8955a` full strength + 2 px bar, text `#f0cf92`, sunk ground: warm glow 17 %→4 % over `#070605`; unselected text `#8c8475` |
 | Wave warning | title solid `#a3150b`, cut shadow `#120100`; elite names `#d4c4a6`; separator `#8e1a0c`; filler `#8f7f76` |
 
 ## Type
@@ -57,9 +57,15 @@ disagree, this file wins; when code disagrees with either, the code changes.
   halo. Label in Ma Shan Zheng, about 42 px, solid bone `#e6d3ab` with a hard black shadow. Hover deepens the red
   core and widens the halo; no shine, bevel or gold fill.
 - Every chooser (segmented options, chips, difficulty cards, speed buttons, sub-tabs, side nav) marks the chosen
-  item the same way: dark ground, a 1 px old-gold edge, warm gold text at weight 600. Unchosen items: dim text.
-- Side nav adds a 3 px gold bar on the left and a small shift right; no fill.
-- One shared selected-state class; screens never restyle it.
+  item the same way, readable at a glance: a sunk ground darker than an unchosen button with a faint warm glow, a
+  1 px old-gold edge at full strength plus a 2 px old-gold bar along the bottom, light warm-gold text at weight 600.
+  Unchosen items: dim text. No gold fill.
+- Hover lifts an unchosen item's rim (old gold at 45 %) and its text to ink, always below the chosen edge, so a
+  hovered option never reads as the chosen one; a chosen item keeps its look under the mouse.
+- Side nav puts the bar on the left (3 px) instead of the bottom and shifts the chosen item 4 px right.
+- On / off toggles standing alone (声音, 全屏, 消息) use the chosen look when on and keep ink text when off.
+- One shared selected-state rule (`style/chooser.css`: `.bev` with `aria-pressed` / `aria-selected` inside a
+  fieldset, nav, tab list or group, `.chosen` for a lone one); screens never restyle it.
 
 ## Wave warning (the one red moment)
 

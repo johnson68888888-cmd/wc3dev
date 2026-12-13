@@ -23,20 +23,22 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 0;
+  gap: 2px;
+  /* the top gap keeps the icon off the button's edge and its hotkey corner; a button with a cost line shrinks the
+     icon to fit the row (it never spills over the edges) */
+  padding: 5px 2px 3px;
   overflow: hidden;
   font-size: 12.5px;
   line-height: 1;
   & .ic {
-    flex: none;
-    width: 30px;
-    height: 30px;
+    flex: 0 1 28px;
+    min-height: 18px;
+    width: auto;
+    aspect-ratio: 1;
     color: var(--accent);
     filter: drop-shadow(0 1px 2px #000);
     &.painted {
-      width: 36px;
-      height: 36px;
+      flex-basis: 36px;
       filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.8));
     }
   }
@@ -45,19 +47,19 @@
     left: 2px;
     top: 2px;
     z-index: 1;
-    padding: 1px 4px;
+    padding: 1px 3px;
     border: 1px solid rgb(from var(--trim) r g b / 0.35);
     border-radius: 2px;
     background: rgb(0 0 0 / 0.72);
-    font: 700 10px / 1.1 var(--f-num);
+    font: 700 9px / 1 var(--f-num);
     color: var(--bone);
   }
   & .nm {
     white-space: nowrap;
   }
-  /* two-resource costs ("140金 120木") fit comfortably inside the 62px desktop button */
+  /* two-resource costs ("140金 120木") fit inside the 84px button */
   & .cost {
-    font: 700 11px var(--f-num);
+    font: 700 11px / 1 var(--f-num);
     color: var(--bone-dim);
     white-space: nowrap;
   }

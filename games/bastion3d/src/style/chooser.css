@@ -1,0 +1,48 @@
+/* Choosers (segmented options, chips, difficulty cards, speed buttons, tabs, side nav): the one chosen-state look
+   (docs/rules/ui-style.md "Selected state"); screens never restyle it. Markup: a .bev with aria-pressed or
+   aria-selected inside a fieldset, nav, tab list or group (.chosen for a lone one). */
+/* the chosen option: a sunk dark warm ground, a full-strength old-gold edge with a 2 px
+   bar along the bottom, light warm-gold text; hover keeps it */
+.bev:is([aria-pressed="true"], [aria-selected="true"]),
+.chosen {
+  &,
+  &:hover,
+  &:active {
+    color: var(--chosen-ink);
+    font-weight: 600;
+    text-shadow: 0 1px 0 #000;
+    background:
+      linear-gradient(180deg, rgb(from var(--glow) r g b / 0.17), rgb(from var(--glow) r g b / 0.04)), var(--well);
+    box-shadow:
+      inset 0 0 0 1px var(--trim),
+      inset 0 -2px 0 var(--trim),
+      inset 0 2px 7px rgb(0 0 0 / 0.75),
+      inset 0 0 12px rgb(from var(--glow) r g b / 0.14),
+      0 0 6px rgb(from var(--glow) r g b / 0.18);
+  }
+  & b {
+    color: var(--chosen-ink);
+  }
+}
+/* side nav: the bar sits on the left and the chosen item steps right */
+nav .bev[aria-pressed="true"] {
+  &,
+  &:hover,
+  &:active {
+    transform: translateX(4px);
+    box-shadow:
+      inset 0 0 0 1px var(--trim),
+      inset 3px 0 0 var(--trim),
+      inset 0 2px 7px rgb(0 0 0 / 0.75),
+      inset 0 0 12px rgb(from var(--glow) r g b / 0.14),
+      0 0 6px rgb(from var(--glow) r g b / 0.18);
+  }
+}
+/* the unchosen options of a chooser (a fieldset, nav, tab list or group of option buttons; a lone on / off toggle
+   keeps its ink): dim text, ink under the mouse */
+:is(fieldset, nav, [role="tablist"], [role="group"]) .bev:is([aria-pressed="false"], [aria-selected="false"]) {
+  color: var(--unchosen);
+  &:hover {
+    color: var(--bone);
+  }
+}

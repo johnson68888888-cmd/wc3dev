@@ -92,15 +92,11 @@
   }
   & b {
     font: 900 20px var(--f-title);
-    color: var(--bone);
     letter-spacing: 0.04em;
   }
   & small {
     font-size: 12px;
     color: var(--faint);
-  }
-  &[aria-pressed="true"] b {
-    color: var(--warm-ink);
   }
 }
 .lbadge {

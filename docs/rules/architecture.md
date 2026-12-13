@@ -31,6 +31,10 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
   its data. New gameplay = new system; do not edit unrelated systems.
 - **Event**: things that happen (hit, death, built, fired) go into the per-step event queue. Effects, sounds and UI
   messages are produced by the presentation layer from events. Simulation code never calls fx, audio or UI.
+- **HUD re-render**: HUD components follow plain state (game state, `SESSION`, prefs) through the `tick` signal that
+  `refresh()` bumps (bastion3d `hud/state.ts`). @preact/signals skips a component that reads any signal when only its
+  parent re-renders, so such a component that also shows plain state reads `tick.value` itself (else its marks go
+  stale: the top bar's speed buttons once did).
 - **Entities**: large homogeneous sets use `core` stores: `createPacked` (rows 0..n-1 all live, swap-remove: fastest
   to scan; bastion3d zombies) or `createSoA` (stable slots + free list, growable). Few complex entities (buildings,
   soldiers) are plain objects. Entities reference each other by integer id only, typed as a core `Id<'kind'>`

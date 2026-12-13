@@ -196,7 +196,6 @@
   text-align: left;
   & b {
     font: 900 15px var(--f-title);
-    color: var(--bone);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -205,8 +204,5 @@
     font-size: 11.5px;
     color: var(--faint);
     white-space: nowrap;
-  }
-  &[aria-pressed="true"] b {
-    color: var(--warm-ink);
   }
 }

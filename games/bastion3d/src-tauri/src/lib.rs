@@ -21,6 +21,12 @@ fn toggle_fullscreen(window: Window) -> Result<bool, String> {
     Ok(next)
 }
 
+/// 鼠标锁定: confines the OS cursor to the window (true) or frees it; the cursor never moves.
+#[tauri::command]
+fn set_cursor_grab(window: Window, grab: bool) -> Result<(), String> {
+    window.set_cursor_grab(grab).map_err(|e| e.to_string())
+}
+
 fn valid_slot(slot: &str) -> bool {
     !slot.is_empty()
         && slot.len() <= 64
@@ -118,6 +124,7 @@ pub fn run() {
             is_fullscreen,
             set_fullscreen,
             toggle_fullscreen,
+            set_cursor_grab,
             save_slot,
             load_slot,
             delete_slot
