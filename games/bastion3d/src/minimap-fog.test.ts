@@ -1,5 +1,5 @@
-// Vitest: the minimap fog layer is cached per visionVer, size and fog on/off; a redraw at the same key is one
-// drawImage.
+// Vitest: the minimap fog layer (one pixel per vision cell) is cached per visionVer and fog on/off; a redraw at the
+// same key, at any minimap size, is one drawImage.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_MAP } from './data/map.ts';
 import { newGame } from './game.ts';
@@ -46,7 +46,7 @@ describe('minimap fog cache', () => {
     expect(images).toBe(2);
   });
 
-  it('repaints on a new visionVer, a new size or after a forget', () => {
+  it('repaints on a new visionVer or after a forget, and only rescales for a new size', () => {
     const c = fogCache();
     drawFog(ctx(), c, SIZE, newCanvas);
     const once = rects;
@@ -56,11 +56,10 @@ describe('minimap fog cache', () => {
     expect(rects).toBeGreaterThan(once);
     const twice = rects;
     drawFog(ctx(), c, SIZE * 2, newCanvas);
-    expect(rects).toBeGreaterThan(twice);
-    const thrice = rects;
+    expect(rects).toBe(twice);
     fogForget(c);
     drawFog(ctx(), c, SIZE * 2, newCanvas);
-    expect(rects).toBeGreaterThan(thrice);
+    expect(rects).toBeGreaterThan(twice);
   });
 
   it('draws nothing while fog of war is off', () => {

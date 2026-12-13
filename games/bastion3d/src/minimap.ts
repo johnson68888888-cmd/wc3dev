@@ -1,16 +1,18 @@
 // Minimap: terrain base image, territory, buildings, zombies, soldiers, fog of war and the camera view; click to look /
-// order.
+// order. Drawn at one canvas pixel per device pixel (HUD zoom × pixel density), so markers and lines stay sharp; the
+// terrain and the fog are scaled up smoothly.
 
 import { createInput, type Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
 import { CAM, camFocus, groundAt } from './camera.ts';
 import { MINIMAP_BINDINGS } from './data/bindings.ts';
-import { MINIMAP as MM } from './data/view.ts';
+import { HUD, MINIMAP as MM } from './data/view.ts';
 import { G } from './game-state.ts';
 import { gBlock, gLevel, MAP, N } from './grid.ts';
 import { orderSelected, resumeIfPaused, takeAim } from './hud/actions.ts';
 import { aimedAt } from './hud/hero-actions.ts';
 import { menuOpen, msg } from './hud/state.ts';
+import { uiZoom } from './hud/ui-zoom.ts';
 import {
   drawAlerts,
   drawBuildings,
@@ -34,10 +36,10 @@ const territory = territoryCache();
 const fog = fogCache();
 let mini: HTMLCanvasElement;
 let ctx: CanvasRenderingContext2D;
-/** minimap pixels per world unit */
+/** minimap HUD px per world unit (marker sizes and line widths are in HUD px; the canvas transform maps them) */
 let scale = 1;
 let wait = 0;
-/** World x or z to minimap pixels. */
+/** World x or z to minimap HUD px. */
 const px = (w: number): number => worldToMini(w, N, scale);
 
 /** Hooks the minimap canvas (rendered by the HUD) to drawing and input. */
@@ -89,16 +91,30 @@ export function minimapUpdate(dt: number): void {
   wait -= dt;
   if (wait > 0) return;
   wait = MM.redraw;
-  scale = mini.width / N;
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(base, 0, 0, mini.width, mini.height);
+  const side = HUD.miniPx;
+  const k = backingScale(side);
+  scale = side / N;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(base, 0, 0, side, side);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   drawTerritory(ctx, territory, mini.width, newCanvas);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
   drawBuildings(ctx, scale);
   drawFire(ctx, scale);
   drawUnits(ctx, scale);
-  drawFog(ctx, fog, mini.width, newCanvas);
+  drawFog(ctx, fog, side, newCanvas);
   drawAlerts(ctx, scale);
   drawView();
+}
+
+/** Sizes the canvas to one pixel per device pixel of its `side` HUD px (HUD zoom × pixel density); returns canvas
+ *  pixels per HUD px. Resizing clears the canvas, so it happens only when the zoom or the screen changed. */
+function backingScale(side: number): number {
+  const px = Math.max(side, Math.round(side * uiZoom() * devicePixelRatio));
+  if (mini.width !== px) mini.width = mini.height = px;
+  return px / side;
 }
 
 const corners = [new V3(), new V3(), new V3(), new V3()];
@@ -125,11 +141,10 @@ function castCorners(): boolean {
   }
   return cornersOk;
 }
-/** Outline of the ground the camera sees (skipped when a screen corner looks above the horizon). */
+/** Outline of the ground the camera sees, bone over a dark line (skipped when a screen corner looks above the
+ *  horizon). */
 function drawView(): void {
   if (!castCorners()) return;
-  ctx.strokeStyle = MM.view;
-  ctx.lineWidth = 1;
   ctx.beginPath();
   for (let k = 0; k < 4; k++) {
     const X = px(viewCorner(corners[k].x));
@@ -138,5 +153,11 @@ function drawView(): void {
     else ctx.moveTo(X, Y);
   }
   ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = MM.viewShade;
+  ctx.lineWidth = MM.viewShadeW;
+  ctx.stroke();
+  ctx.strokeStyle = MM.view;
+  ctx.lineWidth = 1;
   ctx.stroke();
 }
