@@ -39,7 +39,8 @@ function HpBar({ f, colored, children }: { f: number; colored: boolean; children
 }
 
 /** Regeneration per s as a signed figure, '' when none. */
-const perSec = (r: number | undefined): string => (r ? `+${r >= 10 ? Math.round(r) : r.toFixed(1)}/秒` : '');
+const perSec = (r: number | undefined): string =>
+  r ? `${r > 0 ? '+' : '−'}${Math.abs(r) >= 10 ? Math.round(Math.abs(r)) : Math.abs(r).toFixed(1)}/秒` : '';
 
 /** Hit points as numbers over a bar, and the hp regained per s when given. */
 export function HpLine({ hp, mhp, regen }: { hp: number; mhp: number; regen?: number }): JSX.Element {

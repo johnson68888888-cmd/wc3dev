@@ -7,14 +7,20 @@ import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
 import { rollArtifact } from './gear.ts';
 import { heroRefresh, heroUnit } from './hero.ts';
-import { artOn } from './legend.ts';
 import { lootLevel } from './loot.ts';
+import { carryCheck, pickupSlot } from './pickup.ts';
 import { why } from './reason.ts';
 import { SR } from './sim-rng.ts';
 
 /** A finished altar within reach of (x, z). */
 export function nearAltar(x: number, z: number): Building | undefined {
   return nearBuilding(x, z, ALTAR_REACH, (b) => b.def.key === 'altar');
+}
+
+/** The hero has its artifact anywhere: equipped, in the backpack or put down on the ground (one at a time). */
+function artOwned(): boolean {
+  for (const it of G.hero.items) if (typeof it === 'object' && it?.art) return true;
+  return G.loot.drops.some((d) => d.gear.art);
 }
 
 /** Why the hero can't craft its artifact now, or ''. */
@@ -25,20 +31,22 @@ export function craftCheck(): string {
   if (!s) return why('noHero');
   if (G.hero.level < M.heroLv) return why('craftLv', M.heroLv);
   if (!nearAltar(s.x, s.z)) return why('nearAltar');
-  if (artOn()) return why('artHeld', M.name);
-  if (!G.hero.items.includes(null)) return why('bagFull');
+  if (artOwned()) return why('artHeld', M.name);
+  if (carryCheck({ base: M.base, q: M.q, lv: 1, aff: [], art: true })) return why('bagFull');
   if (G.mats.essence < M.essence) return why('noEssence');
   return G.gold < M.gold ? why('noGold') : '';
 }
 
-/** Pays and puts the artifact, at the boss drop's item level, in the first free slot. */
+/** Pays and puts the artifact, at the boss drop's item level, where a pickup would land it (active slots only within
+ *  the equip limits: a second weapon goes to the backpack). */
 export function craftApply(): void {
   const M = heroKindDef().artifact;
   if (!M) return;
   G.mats.essence -= M.essence;
   G.gold -= M.gold;
-  const slot = G.hero.items.indexOf(null);
-  G.hero.items[slot] = rollArtifact(M, lootLevel(LOOT_SRC.midBoss), SR.loot);
+  const g = rollArtifact(M, lootLevel(LOOT_SRC.midBoss), SR.loot);
+  const slot = pickupSlot(g);
+  G.hero.items[slot] = g;
   heroRefresh();
   EV.emit(E.artMade, G.hero.x, 0, G.hero.z, 0, slot);
 }

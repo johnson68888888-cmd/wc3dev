@@ -68,8 +68,8 @@ export interface Rune {
   z: number;
 }
 
-/** An item on the ground (loot.ts): id, place, when it fell or last flew, the gear; `lock` while the hero that put
- *  it down still stands on it. */
+/** An item on the ground (loot.ts): id, place, when it fell or last flew, the gear; `lock` when the hero put it
+ *  down (safe from eviction for LOOT.lockT s after `t`). */
 export interface Drop {
   id: DropId;
   x: number;

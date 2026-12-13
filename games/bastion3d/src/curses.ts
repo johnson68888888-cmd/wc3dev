@@ -29,6 +29,13 @@ export function curseStep(dt: number): void {
   if (s.hp > floor) s.hp = Math.max(floor, s.hp - s.def.hp * (C.drain ?? 0) * dt);
 }
 
+/** Net hp per s of soldier s from regen and the hero's bleeding curse (what HpLine shows; negative while it drains). */
+export function hpRate(s: { hp: number; def: { hero?: boolean; hp: number; regen: number } }): number {
+  const regen = healable(s) ? s.def.regen : 0;
+  if (!s.def.hero || !cursed('drain') || s.hp <= s.def.hp * (CURSE.bleed.floor ?? 0)) return regen;
+  return regen - s.def.hp * (CURSE.bleed.drain ?? 0);
+}
+
 /** Gold to purify g. */
 export const purifyGold = (g: Gear): number => CURSED.gold + CURSED.perLv * g.lv;
 

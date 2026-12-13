@@ -6,7 +6,7 @@ import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifa
 import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
 import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
-import type { HeroKind } from '../data/hero.ts';
+import { HERO, type HeroKind } from '../data/hero.ts';
 import { type ItemDef, isConsumable } from '../data/items.ts';
 import { TREE, type TreeKey } from '../data/legacy.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
@@ -218,9 +218,12 @@ export function gearDeltas(g: Gear, vs: Gear): TipDelta[] {
   });
 }
 
-/** The carried gear g is weighed against: another of its base, else of its kind (weapon, armour, trinket). */
+/** The equipped gear g is weighed against (active slots 0..HERO.slots − 1 only: the bag gives nothing): another of
+ *  its base, else of its kind (weapon, armour, trinket). */
 export function compareTarget(g: Gear, items: readonly (Carried | null)[], self = -1): Gear | null {
-  const others = items.filter((it, i): it is Gear => i !== self && typeof it === 'object' && it !== null && it !== g);
+  const others = items.filter(
+    (it, i): it is Gear => i < HERO.slots && i !== self && typeof it === 'object' && it !== null && it !== g,
+  );
   const kind = GEAR[g.base].kind;
   return others.find((o) => o.base === g.base) ?? others.find((o) => GEAR[o.base].kind === kind) ?? null;
 }

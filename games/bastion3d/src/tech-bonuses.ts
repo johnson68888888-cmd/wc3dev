@@ -59,15 +59,17 @@ export function boonOnKill(x: number, z: number): void {
   if (gb > 0) {
     const g = BOON_VAL.goldBounty * gb;
     G.gold += g;
-    runGain(IN.camp, g, 0);
+    runGain(IN.boon, g, 0);
   }
   const cp = boonCount('corpsePop');
   if (cp > 0 && SR.boons() < BOON_VAL.corpsePop.chance * cp) BOON_POPS.push(x, z);
 }
 
-/** Spawns a random field rune at (x, z) if under the active cap. */
-export function spawnRuneAt(x: number, z: number): void {
-  if (G.runes.length >= RUNE_RULE.max) return;
+/** Spawns a random field rune at (x, z) if under the active cap; a `sure` one (a camp's reward) replaces the oldest
+ *  rune instead. */
+export function spawnRuneAt(x: number, z: number, sure = false): void {
+  if (G.runes.length >= RUNE_RULE.max && !sure) return;
+  if (G.runes.length >= RUNE_RULE.max) G.runes.shift();
   const kind: RuneKey = RUNE_KEYS[Math.floor(SR.boons() * RUNE_KEYS.length)];
   G.runes.push({ id: G.runeNext++, kind, x, z });
 }

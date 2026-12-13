@@ -46,16 +46,23 @@ function armStat(armor: number, type: ArmorType, bonus = 0): BigStat {
   };
 }
 
-/** A soldier's or the hero's columns; `base` is the same unit without gear, talents and upgrades (the white part
- *  of each number; the rest shows green). */
-export function soldierCombat(d: UnitDef, base: UnitDef, kills: number, order: OrderKind, crit: number): Combat {
+/** A soldier's or the hero's columns (`crit` odds and `critMul` as combat-stats.ts rolls them); `base` is the same
+ *  unit without gear, talents and upgrades (the white part of each number; the rest shows green). */
+export function soldierCombat(
+  d: UnitDef,
+  base: UnitDef,
+  kills: number,
+  order: OrderKind,
+  crit: number,
+  critMul: number,
+): Combat {
   const rows: StatRow[] = [
     { label: '射程', value: fmt(base.range), delta: plus(d.range - base.range) },
     { label: '攻速', value: `${fmt(d.rate, 2)}s`, tip: () => [`每 ${fmt(d.rate, 2)} 秒攻击一次`] },
     { label: '移速', value: fmt(d.spd, 2) },
     { label: '视野', value: fmt(d.sight), tip: () => ['夜里缩小'] },
   ];
-  if (crit > 0) rows.push({ label: '暴击', value: pctOf(crit), tip: () => [`暴击造成 ${d.critMul ?? 1} 倍伤害`] });
+  if (crit > 0) rows.push({ label: '暴击', value: pctOf(crit), tip: () => [`暴击造成 ${fmt(critMul, 2)} 倍伤害`] });
   if (d.evade) rows.push({ label: '闪避', value: pctOf(d.evade) });
   rows.push({ label: '击杀', value: String(kills) }, { label: '状态', value: ORDER_NAME[order] });
   return {
@@ -127,4 +134,16 @@ export function buildingCombat(b: Building): Combat {
     lines: () => [buildingInfo(d), ...(garArm ? [`驻军让受到的伤害减少 ${garArm}%`] : [])],
   };
   return { atk, arm, rows: [...rows, ...buildingRows(b)] };
+}
+
+/** The garrison tip: range and damage only for a building with its own weapon (b.st.range), the cut taken always. */
+export function garrisonLines(b: Building): string[] {
+  const n = Math.max(1, b.garN);
+  const cut = `受到伤害 -${Math.round(n * GARRISON.armor * 100)}%`;
+  const each = b.st.range ? `射程 +${n * GARRISON.range}、攻击 +${n * GARRISON.dmg}、${cut}` : cut;
+  return [
+    b.garN ? `当前加成：${each}` : `每名驻军：${each}`,
+    `驻军用自己的武器射击，射程 +${GARRISON.shotRange}`,
+    '着火时自动撤出',
+  ];
 }

@@ -13,7 +13,7 @@ function bonusXp(xp: number): void {
   const h = G.hero;
   if (h.slot < 0 || h.level >= HERO.maxLevel) return;
   const rush = 1 + BOON_VAL.xpRush.xpMul * boonCount('xpRush');
-  h.xp += Math.round(xp * rush);
+  h.xp += Math.round(xp * G.rules.heroXpMul * rush);
 }
 
 /** Called on every zombie kill: awards goldBounty and rolls corpsePop bursts. */
@@ -32,7 +32,7 @@ export function guardDied(k: number): void {
   G.gold += gold;
   runGain(IN.camp, gold, 0);
   bonusXp(T.xp);
-  spawnRuneAt(c.x, c.z);
+  spawnRuneAt(c.x, c.z, true);
   EV.emit(E.campCleared, c.x, 0, c.z, gold, k);
 }
 

@@ -30,7 +30,7 @@ export function critChance(d: UnitDef, s?: Soldier): number {
 export const shot = { dmg: 0, crit: false };
 
 /** Crit multiplier for soldier s (adds hero critstrike and critFeast boon; defaults to 2 when s has crit odds). */
-function critMulOf(s: Soldier, c: number): number {
+export function critMulOf(s: Soldier, c: number): number {
   const base = (s.def.critMul ?? (c > 0 ? 2 : 1)) + BOON_VAL.critFeast.critMul * boonCount('critFeast');
   const lv = s.def.hero ? G.hero.skills.critstrike : 0;
   return lv ? base + SKILL.critstrike.mul[lv - 1] : base;

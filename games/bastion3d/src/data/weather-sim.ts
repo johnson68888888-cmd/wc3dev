@@ -21,5 +21,5 @@ export const WEATHER_SIM = {
   fog: { zSpd: 1, sSpd: 1, sight: 0.6, zSee: 0.6, fireSpread: 1, fireBurn: 1, fireHeat: 1 },
 } as const satisfies Record<MapSpec['weather'], WeatherSim>;
 
-/** Snow biome or snow weather at night: zombies walk `zSpd` × unless burning; `warmR` is the warmth/hearth radius. */
-export const COLD = { warmR: 6, zSpd: 0.85 } as const;
+/** Snow biome or snow weather at night: zombies walk `zSpd` × unless burning. */
+export const COLD = { zSpd: 0.85 } as const;

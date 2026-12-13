@@ -12,7 +12,7 @@ import { freshGame, runSim } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
 import { waveClock, waveHp } from './waves.ts';
 import { zKill } from './zombie-damage.ts';
-import { zPow } from './zombie-power.ts';
+import { zPow, zShownPow } from './zombie-power.ts';
 import { Z, zSpawn } from './zombies.ts';
 
 const STEP = 0.05;
@@ -104,4 +104,13 @@ test('elites join waves from NIGHT_WAVE.from; a champion leads every champEvery-
   zKill(c);
   expect(G.gold - gold).toBe(ELITE[2].gold);
   expect(G.loot.drops.length).toBe(LOOT_SRC.midBoss.n);
+});
+
+test('a zombie panel shows the night blow multiplier, the boss its plain slam (it never takes zPow)', () => {
+  freshGame();
+  G.night = true;
+  const w = zSpawn(ZTYPE.walker, 30, 30);
+  const b = zSpawn(ZTYPE.boss, 40, 40);
+  expect(zShownPow(w)).toBe(NIGHT.dmg);
+  expect(zShownPow(b)).toBe(1);
 });

@@ -2,19 +2,14 @@
 // soldier inside (click lets it out) and 全部撤出 while anyone is inside.
 import type { JSX } from 'preact';
 import type { Building } from '../buildings.ts';
-import { GARRISON, RANKS, UDEF, type UnitKey } from '../data/units.ts';
+import { RANKS, UDEF, type UnitKey } from '../data/units.ts';
 import { rankedDef, rankOf } from '../soldier-rank.ts';
 import { UNIT_KEYS } from '../units.ts';
 import { unloadAll, unloadOne } from './garrison-actions.ts';
 import { Icon } from './icons/icon.tsx';
 import { hpTone } from './parts.tsx';
+import { garrisonLines } from './sel-stats.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
-
-function bonusLines(b: Building): string[] {
-  const n = Math.max(1, b.garN);
-  const each = `射程 +${n * GARRISON.range}、攻击 +${n * GARRISON.dmg}、受到伤害 -${Math.round(n * GARRISON.armor * 100)}%`;
-  return [b.garN ? `当前加成：${each}` : `每名驻军：${each}`, '着火时自动撤出'];
-}
 
 function Inside({ b, i }: { b: Building; i: number }): JSX.Element {
   const k = UNIT_KEYS[b.garU[i] as number] as UnitKey;
@@ -54,7 +49,7 @@ export function GarrisonRoster({ b }: { b: Building }): JSX.Element {
     cells.push(i < b.garN ? <Inside key={i} b={b} i={i} /> : <span key={i} class="slot empty" />);
   return (
     <div class="gar">
-      <div class="inv-head" {...tipHandlers(tipOf('驻军', undefined, () => bonusLines(b)))}>
+      <div class="inv-head" {...tipHandlers(tipOf('驻军', undefined, () => garrisonLines(b)))}>
         <span>驻军</span>
         <b class="num">
           {b.garN} / {max}

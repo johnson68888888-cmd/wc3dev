@@ -3,6 +3,7 @@
 import { rngStream } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
+import { hpRate } from './curses.ts';
 import { CURSE, CURSED } from './data/curses.ts';
 import { Q } from './data/quality.ts';
 import { G } from './game-state.ts';
@@ -62,7 +63,10 @@ test('thirst blocks the hero heals; bleed drains it down to the floor', () => {
   runSim(1);
   // regen (data/vitals.ts) keeps running against the drain
   expect(hero.def.hp - hero.hp).toBeCloseTo(hero.def.hp * (CURSE.bleed.drain ?? 0) - hero.def.regen, 0);
+  // the panel's hp rate is the same net loss, not the bare regen
+  expect(hpRate(hero)).toBeCloseTo(hero.def.regen - hero.def.hp * (CURSE.bleed.drain ?? 0), 6);
   runSim(200);
   expect(hero.hp).toBeCloseTo(hero.def.hp * (CURSE.bleed.floor ?? 0), 0);
+  expect(hpRate(hero)).toBe(hero.def.regen); // at the floor the drain stops
   expect(hero.alive).toBe(true);
 });

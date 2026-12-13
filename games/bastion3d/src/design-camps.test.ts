@@ -35,7 +35,7 @@ test('DESIGN.md camp table and rules match CAMPS', () => {
   for (const [k, T] of CAMPS.tiers.entries())
     expect(rows[k]).toEqual([
       T.name,
-      Number.isFinite(T.upTo) ? `${T.upTo} 米内` : '更远',
+      Number.isFinite(T.upTo) ? `营地带内 ${Math.round(T.upTo * 100)}%` : '更远',
       guardText(T.guards),
       ZT[T.leader].name,
       `×${T.hpMul}（首领再 ×${T.leaderHp}）`,
@@ -46,6 +46,7 @@ test('DESIGN.md camp table and rules match CAMPS', () => {
   const C = CAMPS;
   expect(md).toContain(`中等地图 ${C.count} 个，离基地 ${C.near} 米起，彼此相隔 ${C.spacing} 米以上`);
   expect(md).toContain(`营地 ${C.leash} 米内的士兵`);
+  expect(md).toContain(`挨打后 ${C.alert.t} 秒内追击范围扩大到 ${C.alert.r} 米`);
 });
 
 test('DESIGN.md night rules and elite table match NIGHT / ELITE / NIGHT_WAVE', () => {

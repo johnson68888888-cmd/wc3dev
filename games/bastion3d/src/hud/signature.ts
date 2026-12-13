@@ -84,6 +84,7 @@ function mixHero(): void {
   mix(tenths(G.buffs.haste));
   mix(tenths(G.buffs.dmg2x));
   mix(G.boonOffer.length);
+  for (const k in G.boons) mix(G.boons[k as keyof typeof G.boons] ?? 0); // boon stacks change stats the panels show
   mix(G.tech.weapon);
   mix(G.tech.armor);
   mix(G.tech.fort);

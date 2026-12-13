@@ -1,7 +1,7 @@
 // Selection panel for soldiers (one: the shared panel; many: kind tabs, a unit grid and a stat table) and for a
 // looked-at zombie.
 import { Component, type JSX } from 'preact';
-import { critChance } from '../combat-stats.ts';
+import { critChance, critMulOf } from '../combat-stats.ts';
 import { BLOAT } from '../data/bloat.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
@@ -13,7 +13,7 @@ import { G } from '../game-state.ts';
 import { activeKey, sel, selGroup, selZombieRow, type ZombieRef } from '../selection.ts';
 import { rankOf } from '../soldier-rank.ts';
 import type { Soldier } from '../units.ts';
-import { zPow } from '../zombie-power.ts';
+import { zShownPow } from '../zombie-power.ts';
 import { Z, ZSTATE } from '../zombies.ts';
 import { selectKind, selectUnit } from './actions.ts';
 import { HeroPanel } from './hero-panel.tsx';
@@ -32,7 +32,8 @@ function rankName(kills: number): string {
 }
 
 function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
-  const c = soldierCombat(s.def, UDEF[s.def.key], s.kills, s.order.kind, critChance(s.def));
+  const crit = critChance(s.def, s);
+  const c = soldierCombat(s.def, UDEF[s.def.key], s.kills, s.order.kind, crit, critMulOf(s, crit));
   return (
     <SelCard
       icon={s.def.key}
@@ -257,7 +258,7 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
         </div>
       }
       status={<StatusRow list={zombieStatus(i)} />}
-      combat={<CombatCol {...zombieCombat(t, Z.state[i] === ZSTATE.dormant, zPow(i))} />}
+      combat={<CombatCol {...zombieCombat(t, Z.state[i] === ZSTATE.dormant, zShownPow(i))} />}
     />
   );
 }

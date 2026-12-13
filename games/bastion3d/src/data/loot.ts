@@ -51,8 +51,9 @@ export const LOOT = {
   /** manual pickup: hero takes an ordered drop once within pickR m (never auto-picked up by walking past) */
   pickR: 2,
   /** most items on the ground (≤ LOOT_VIEW.max, so all are drawn); a new drop over it evicts the oldest lowest-quality
-   *  one that is not a hero put-down (no event) */
+   *  one that is not a hero put-down of the last lockT s (no event) */
   dropCap: 64,
+  lockT: 60,
   /** drops of one kill scatter within scatter m */
   scatter: 1.2,
   /** selling gear: QUALITY sell × (lvBase + lvStep × item level) */

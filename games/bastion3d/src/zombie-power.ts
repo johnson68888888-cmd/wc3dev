@@ -4,7 +4,7 @@ import { CAMPS } from './data/camps.ts';
 import { BLD_MATERIAL } from './data/material.ts';
 import { ELITE, ELITE_TINT, NIGHT } from './data/night.ts';
 import { RAM } from './data/ram.ts';
-import { ZRANK } from './data/zombies.ts';
+import { ZRANK, ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
 import { Z } from './zombies.ts';
 
@@ -25,6 +25,9 @@ export function zPow(i: number): number {
   const p = e ? e.pow : c ? CAMPS.tiers[c.tier].pow : 1;
   return G.night ? p * NIGHT.dmg : p;
 }
+
+/** The multiplier zombie i's panel shows: the boss slams for its plain damage day and night (boss.ts, not zPow). */
+export const zShownPow = (i: number): number => (Z.type[i] === ZTYPE.boss ? 1 : zPow(i));
 
 /** Hit multiplier of zombie i on a building of this key: a ram hits wood RAM.woodMul times harder (data/ram.ts). */
 export function zBldPow(i: number, key: BuildingKey): number {

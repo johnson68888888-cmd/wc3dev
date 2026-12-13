@@ -45,13 +45,13 @@ function nextQuality(key: LootSourceKey, lv: number, last: boolean): number {
   return q;
 }
 
-/** Index of the drop to evict: the oldest of the lowest quality, put-downs (lock) last. */
+/** Index of the drop to evict: the oldest of the lowest quality, recent put-downs (lock, LOOT.lockT) last. */
 function evictIndex(drops: readonly Drop[]): number {
   let at = -1;
   let low = Number.POSITIVE_INFINITY;
   for (let k = 0; k < drops.length; k++) {
     const d = drops[k] as Drop;
-    const q = d.lock ? Number.POSITIVE_INFINITY : d.gear.q;
+    const q = d.lock && G.time - d.t < LOOT.lockT ? Number.POSITIVE_INFINITY : d.gear.q;
     if (q < low) {
       low = q;
       at = k;

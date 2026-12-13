@@ -80,11 +80,12 @@ function growKill(): void {
     g.grow++;
     if (growthDmg(g) === before) continue;
     heroRefresh();
-    if (awakened(g)) EV.emit(E.awakened, G.hero.x, 0, G.hero.z, k);
+    if (awakened(g)) EV.emit(E.awakened, G.hero.x, 0, G.hero.z, 0, k);
   }
 }
 
-/** A hero shot/blow of `dmg` landed: vampiric mask, bloodlust, cleaveLeech and awakened growth weapon heal the hero. */
+/** A hero shot/blow of `dmg` landed: vampiric mask, bloodlust, cleaveLeech and an awakened blood blade (not the soul
+ *  box: its awakening boosts its strongest affix) heal the hero. */
 export function heroSteal(dmg: number): void {
   const items = G.hero.items;
   const s = G.hero.slot >= 0 ? SOL[G.hero.slot] : undefined;
@@ -95,7 +96,7 @@ export function heroSteal(dmg: number): void {
   if (hasPerk('cleaveLeech')) share += PERK_VAL.cleaveLeech.steal;
   for (let k = 0; k < HERO.slots; k++) {
     const g = items[k];
-    if (typeof g === 'object' && g && awakened(g)) {
+    if (typeof g === 'object' && g?.grow !== undefined && awakened(g)) {
       share += BLOODBLADE.steal;
       break;
     }
@@ -142,8 +143,9 @@ export function heroShotLanded(i: number, crit = false, dmg = 0): void {
   if (hasPerk('critBoom')) waves.push(Z.x[i], Z.z[i], PERK_VAL.critBoom.r, dmg * PERK_VAL.critBoom.pct);
 }
 
-/** Lightning from zombie i (already struck): `jumps` jumps to nearest new zombies within r m; returns total hits. */
-export function arc(i: number, jumps: number, r: number, dmg: number, atk: AtkType): number {
+/** Lightning from zombie i (already struck): `jumps` jumps to nearest new zombies within r m; returns total hits.
+ *  A hero's arc hits as the hero (heroPower, hero kills); a tower's (`hero` false) as plain spell damage. */
+export function arc(i: number, jumps: number, r: number, dmg: number, atk: AtkType, hero = true): number {
   struck[0] = i;
   chain.n = 1;
   EV.emit(E.chain, Z.x[i], ZT[Z.type[i]].hitY * Z.sc[i], Z.z[i], 0);
@@ -156,7 +158,8 @@ export function arc(i: number, jumps: number, r: number, dmg: number, atk: AtkTy
     if (k < 0) return chain.n;
     struck[chain.n++] = k;
     EV.emit(E.chain, Z.x[k], ZT[Z.type[k]].hitY * Z.sc[k], Z.z[k], j);
-    heroHit(k, dmg, atk);
+    if (hero) heroHit(k, dmg, atk);
+    else zDamage(k, dmg, atk, false, true);
   }
   return chain.n;
 }

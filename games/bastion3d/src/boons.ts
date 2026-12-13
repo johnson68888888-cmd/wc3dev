@@ -50,7 +50,7 @@ export function boonApply(index: number): void {
   else if (k === 'xpRush') {
     G.gold += BOON_VAL.xpRush.gold;
     G.wood += BOON_VAL.xpRush.wood;
-    runGain(IN.camp, BOON_VAL.xpRush.gold, BOON_VAL.xpRush.wood);
+    runGain(IN.boon, BOON_VAL.xpRush.gold, BOON_VAL.xpRush.wood);
   } else if (k === 'heroPower' || k === 'critFeast') heroRefresh();
   EV.emit(E.boonPick, G.hero.x, 0, G.hero.z, G.boons[k] ?? 1, BOON_KEYS.indexOf(k));
 }

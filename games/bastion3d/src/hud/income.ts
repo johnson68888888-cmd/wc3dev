@@ -95,6 +95,7 @@ const IN_NAMES: Record<(typeof IN)[keyof typeof IN], string> = {
   [IN.elite]: '精英',
   [IN.sale]: '出售',
   [IN.refund]: '退还',
+  [IN.boon]: '敕令',
   [IN.other]: '其他',
 };
 

@@ -170,7 +170,7 @@ function startWave(k: number): void {
   queueElites(k, sides, spread);
   G.spawnQ.sort((a, b) => a.t - b.t);
   if (final) {
-    finalAssault();
+    finalAssault(k);
     G.finalSpawned = true;
     G.bossSpawnT = G.time + W.bossDelay;
     G.bossSide = sides[Math.floor(SR.waves() * 4)];
@@ -210,11 +210,12 @@ function makeElite(i: number, e: number): void {
 
 /** The final wave: every sleeping zombie on the map wakes at once, camp guards included (they leave their leash,
  *  zombie-step.ts), and all head for the camp. */
-function finalAssault(): void {
+function finalAssault(k: number): void {
   let n = 0;
   for (let i = 0; i < Z.n; i++) {
     if (Z.state[i] !== ZSTATE.dormant) continue;
     Z.state[i] = ZSTATE.active;
+    Z.wave[i] = k; // joins the final wave: the game is won only once these are dead too
     Z.mode[i] = ANIM.move;
     Z.think[i] = 0;
     Z.wakeT[i] = 0;

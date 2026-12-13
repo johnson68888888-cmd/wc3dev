@@ -1,5 +1,6 @@
 // Weather badge text: numbers come from the rule tables, the arrow follows the camera, cold shows with night snow.
 import { expect, test } from 'vitest';
+import { HEAL } from '../data/camp-heal.ts';
 import { SLOPE } from '../data/game.ts';
 import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
 import { G } from '../game-state.ts';
@@ -21,7 +22,7 @@ test('clear weather has no effects, rain / snow list their table numbers and wet
 test('cold tip shows the zombie cold speed and warm radius from COLD', () => {
   const t = coldTipLines().join('\n');
   expect(t).toContain(`×${COLD.zSpd}`);
-  expect(t).toContain(`${COLD.warmR} 米`);
+  expect(t).toContain(`${HEAL.r} 米`);
 });
 
 test('wind arrow: east wind seen from yaw 0 points right, yaw turns it with the camera', () => {

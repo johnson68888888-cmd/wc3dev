@@ -7,24 +7,27 @@ import { CAMPS } from './data/camps.ts';
 import { ZOMBIE } from './data/zombies.ts';
 import { G, zombieSee } from './game-state.ts';
 import { SQ, solGather, solHits } from './soldier-grid.ts';
-import { SOL } from './units.ts';
+import { SOL, type Soldier } from './units.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
 /** guardLeash results, and the unit direction home it writes (module scratch: no allocation). */
 export const GUARD = { chase: 0, slept: 1, home: 2, dx: 0, dz: 0 };
 
 /** Camp guard i keeps or picks a target among the soldiers within CAMPS.leash of its camp (any of them, so shooters
- *  from afar get chased); with none it heads home (GUARD.home, direction in GUARD.dx / dz) or, there, falls asleep
- *  at full health (GUARD.slept). */
+ *  from afar get chased; CAMPS.alert.r while hit in the last CAMPS.alert.t s, so out-ranging the leash does not reset
+ *  the camp); with none it heads home (GUARD.home, direction in GUARD.dx / dz) or, there and unhurt, falls asleep at
+ *  full health (GUARD.slept). */
 export function guardLeash(i: number): number {
   const c = G.camps[Z.camp[i] - 1];
+  const hurt = G.time - Z.hitT[i] < CAMPS.alert.t;
+  const r = hurt ? CAMPS.alert.r : CAMPS.leash;
   const tg = Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : null;
-  if (!tg?.alive || (tg.x - c.x) ** 2 + (tg.z - c.z) ** 2 >= CAMPS.leash ** 2) Z.tgt[i] = campIntruder(i, c.x, c.z);
+  if (!tg?.alive || unseen(tg) || (tg.x - c.x) ** 2 + (tg.z - c.z) ** 2 >= r * r) Z.tgt[i] = campIntruder(i, c, r);
   if (Z.tgt[i] >= 0) return GUARD.chase;
   const dx = c.x - Z.x[i];
   const dz = c.z - Z.z[i];
   const d = hypot(dx, dz);
-  if (d < CAMPS.home) {
+  if (d < CAMPS.home && !hurt) {
     Z.state[i] = ZSTATE.dormant;
     Z.mode[i] = ANIM.idle;
     Z.hp[i] = Z.mhp[i];
@@ -37,11 +40,16 @@ export function guardLeash(i: number): number {
   return GUARD.home;
 }
 
-/** Index in SOL of the living soldier nearest to zombie i among those within CAMPS.leash of (cx, cz), or -1. */
-function campIntruder(i: number, cx: number, cz: number): number {
+/** The hero, hidden by windwalk: guards neither pick nor keep it. */
+const unseen = (s: Soldier): boolean => s.def.hero === true && G.hero.st.windwalk > 0;
+
+/** Index in SOL of the living soldier nearest to zombie i among those within r m of camp c, or -1. */
+function campIntruder(i: number, c: { readonly x: number; readonly z: number }, r: number): number {
+  const cx = c.x;
+  const cz = c.z;
   SQ[0] = cx;
   SQ[1] = cz;
-  SQ[2] = CAMPS.leash;
+  SQ[2] = r;
   const n = solGather();
   const hits = solHits();
   let best = -1;
@@ -49,8 +57,8 @@ function campIntruder(i: number, cx: number, cz: number): number {
   for (let q = 0; q < n; q++) {
     const k = hits[q];
     const s = SOL[k];
-    if (!s.alive || (s.def.hero && G.hero.st.windwalk > 0)) continue;
-    if ((s.x - cx) ** 2 + (s.z - cz) ** 2 >= CAMPS.leash ** 2) continue;
+    if (!s.alive || unseen(s)) continue;
+    if ((s.x - cx) ** 2 + (s.z - cz) ** 2 >= r * r) continue;
     const d = (s.x - Z.x[i]) ** 2 + (s.z - Z.z[i]) ** 2;
     if (d < bd || (d === bd && k < best)) {
       bd = d;

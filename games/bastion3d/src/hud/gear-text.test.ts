@@ -2,6 +2,7 @@
 // carried gear of the same kind, shop items on the same model.
 import { beforeEach, expect, test } from 'vitest';
 import { FORGESHIELD } from '../data/artifact.ts';
+import { HERO } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { Q } from '../data/quality.ts';
 import { SETS } from '../data/sets.ts';
@@ -64,6 +65,9 @@ test('the compare target is carried gear of the same base, else of the same kind
   expect(compareTarget(r1, [bow, amulet, r1, null, 'potion'], 2)).toBe(amulet);
   expect(compareTarget(r1, [bow, amulet, r1, r2], 2)).toBe(r2);
   expect(compareTarget(r1, [bow, r1], 1)).toBe(null);
+  // a ground or bag item is weighed only against the active slots, never against the bag
+  const bag: (Gear | null)[] = Array.from({ length: HERO.slots }, () => null);
+  expect(compareTarget(r1, [...bag, r2])).toBe(null);
 });
 
 test('a legendary tip: orange title, base stat, affixes, legend effect, socket, price', () => {

@@ -2,8 +2,8 @@
 // an item, Shift+click sells it at a shop nearby (purifies cursed gear), Ctrl+click puts gear down, right click picks
 // it up and the next click on a slot puts it there. Dragging a slot moves, drops or sells it (inv-drag.ts).
 import type { JSX } from 'preact';
-import { critChance } from '../combat-stats.ts';
-import { healable } from '../curses.ts';
+import { critChance, critMulOf } from '../combat-stats.ts';
+import { hpRate } from '../curses.ts';
 import { MAT_KEYS } from '../data/forge.ts';
 import { HERO } from '../data/hero.ts';
 import { IDEF, isConsumable } from '../data/items.ts';
@@ -87,8 +87,7 @@ function slotTip(i: number): ItemTip | null {
   if (!it) return null;
   const passive = i >= HERO.slots;
   if (typeof it === 'string') return shopTip(IDEF[it], `出售 ${itemSell(it)} 金`, slotHint(it, passive));
-  const active = G.hero.items.slice(0, HERO.slots);
-  return gearTip(it, compareTarget(it, active, passive ? -1 : i), slotHint(it, passive));
+  return gearTip(it, compareTarget(it, G.hero.items, passive ? -1 : i), slotHint(it, passive));
 }
 function slotHover(i: number, e: PointerEvent): void {
   const item = slotTip(i);
@@ -210,7 +209,8 @@ function XpLine(): JSX.Element {
 }
 
 export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
-  const c = soldierCombat(s.def, heroBaseDef(), s.kills, s.order.kind, critChance(s.def));
+  const crit = critChance(s.def, s);
+  const c = soldierCombat(s.def, heroBaseDef(), s.kills, s.order.kind, crit, critMulOf(s, crit));
   c.rows.splice(c.rows.length - 1, 0, ...heroRows());
   return (
     <SelCard
@@ -220,7 +220,7 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
       main={
         <>
           <div class="bars">
-            <HpLine hp={s.hp} mhp={s.def.hp} regen={healable(s) ? s.def.regen : 0} />
+            <HpLine hp={s.hp} mhp={s.def.hp} regen={hpRate(s)} />
             <ManaLine mp={G.hero.mp} max={s.def.mana} regen={s.def.manaRegen} />
             <XpLine />
           </div>

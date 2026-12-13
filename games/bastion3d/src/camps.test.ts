@@ -2,13 +2,14 @@
 import { hypot } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { placeBuilding } from './buildings.ts';
-import { campCount, campTier } from './camps.ts';
+import { campCount, campFar, campTier } from './camps.ts';
 import { command } from './commands.ts';
 import { CAMPS } from './data/camps.ts';
 import { WAVES } from './data/game.ts';
 import { HERO } from './data/hero.ts';
 import { LOOT_SRC } from './data/loot.ts';
 import { NIGHT } from './data/night.ts';
+import { RUNE_RULE } from './data/runes.ts';
 import { UDEF } from './data/units.ts';
 import { ZRANK, ZT } from './data/zombies.ts';
 import { fDist } from './flow.ts';
@@ -18,6 +19,7 @@ import { cellIdx, HALF } from './grid.ts';
 import { heroUnit } from './hero.ts';
 import { findSpot, runSim } from './test-fixtures.ts';
 import type { Soldier } from './units.ts';
+import { freeCellsInRing } from './waves.ts';
 import { zKill } from './zombie-damage.ts';
 import { zPow } from './zombie-power.ts';
 import { Z, ZSTATE, zRemove, zRowOf, zWake } from './zombies.ts';
@@ -53,9 +55,12 @@ test('a new map has its camps: tier by distance, sleeping guards that are toughe
   newGame(1);
   expect(G.camps.length).toBe(campCount(HALF));
   expect(G.camps.length).toBeGreaterThan(2);
+  // a medium map with the base in the middle still has every tier (the band is split by share, not by metres)
+  expect(new Set(G.camps.map((c) => c.tier)).size).toBe(CAMPS.tiers.length);
+  const far = campFar(freeCellsInRing(CAMPS.near, HALF - CAMPS.edge));
   G.camps.forEach((c, k) => {
     const T = CAMPS.tiers[c.tier];
-    expect(c.tier).toBe(campTier(hypot(c.x, c.z)));
+    expect(c.tier).toBe(campTier(hypot(c.x, c.z), far));
     const rows = guards(k);
     expect(rows.length).toBe(c.left);
     expect(rows.every((i) => Z.state[i] === ZSTATE.dormant)).toBe(true);
@@ -98,6 +103,29 @@ test('guards chase a soldier within the leash, then walk home and fall asleep at
   expect(Z.hp[rows[0]]).toBe(Z.mhp[rows[0]]);
 });
 
+test('guards hit from beyond the leash chase farther and stay awake: no reset to full health while shot', () => {
+  const hero = campGame();
+  const c = G.camps[0];
+  put(hero, c.x + CAMPS.alert.r + 30, c.z);
+  runSim(0.2);
+  const rows = guards(0);
+  for (const i of rows) zWake(i);
+  Z.hp[rows[0]] = 1;
+  const shot = (): void => {
+    for (const i of rows) Z.hitT[i] = G.time;
+  };
+  shot();
+  runSim(3, undefined, shot); // shot at from out of reach: they gather at home awake, still hurt
+  expect(rows.some((i) => Z.state[i] === ZSTATE.dormant)).toBe(false);
+  expect(Z.hp[rows[0]]).toBe(1);
+  put(hero, c.x + CAMPS.leash + 6, c.z); // past the leash, inside the alert range
+  runSim(1.5, undefined, shot);
+  expect(rows.some((i) => Z.tgt[i] === hero.slot)).toBe(true);
+  put(hero, c.x + CAMPS.alert.r + 30, c.z);
+  expect(runSim(CAMPS.alert.t + 30, () => rows.every((i) => Z.state[i] === ZSTATE.dormant))).toBe(true);
+  expect(Z.hp[rows[0]]).toBe(Z.mhp[rows[0]]);
+});
+
 test('clearing a camp pays gold and hero xp; the leader drops gear', () => {
   campGame();
   const c = G.camps[0];
@@ -106,6 +134,15 @@ test('clearing a camp pays gold and hero xp; the leader drops gear', () => {
   const xp = G.hero.xp;
   for (const i of guards(0)) zKill(i);
   expect([c.left, G.gold - gold, G.hero.xp - xp]).toEqual([0, T.gold, Math.min(T.xp, HERO.xpTo.at(-1) ?? 0)]);
+  G.runes = Array.from({ length: RUNE_RULE.max }, (_, k) => ({ id: 900 + k, kind: 'gold' as const, x: 0, z: 0 }));
+  G.rules = { ...G.rules, heroXpMul: 2 };
+  const xp2 = G.hero.xp;
+  for (const i of guards(1)) zKill(i);
+  expect(G.hero.xp - xp2).toBe(CAMPS.tiers[G.camps[1].tier].xp * 2);
+  // a full map of runes still gets the camp's reward: the oldest rune makes way
+  expect(G.runes.length).toBe(RUNE_RULE.max);
+  expect(G.runes.map((r) => r.id)).not.toContain(900);
+  expect(G.runes.at(-1)).toMatchObject({ x: G.camps[1].x, z: G.camps[1].z });
   expect(G.loot.drops.length).toBeGreaterThanOrEqual(LOOT_SRC.chief.n);
 });
 
@@ -121,6 +158,7 @@ test('the final wave wakes every sleeping zombie on the map; camp guards leave t
   runSim(0.1);
   expect(G.finalSpawned).toBe(true);
   for (let i = 0; i < Z.n; i++) expect(Z.state[i]).not.toBe(ZSTATE.dormant);
+  expect(Z.wave[g]).toBeGreaterThan(0); // the woken count toward the win (winCheck)
   runSim(20);
   const i = zRowOf(id, g);
   expect(left(i)).toBeLessThan(d0 - 10);

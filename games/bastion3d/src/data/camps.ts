@@ -6,7 +6,8 @@ type ZT = (typeof ZTYPE)[keyof typeof ZTYPE];
 
 export interface CampTier {
   name: string;
-  /** a camp whose centre lies within `upTo` m of the command centre gets this tier (the first that fits) */
+  /** a camp whose centre lies within share `upTo` of the camp band (CAMPS.near m from the command centre out to the
+   *  farthest camp spot) gets this tier (the first that fits) */
   upTo: number;
   guards: readonly ZT[];
   leader: ZT;
@@ -37,10 +38,13 @@ export const CAMPS = {
    *  fall asleep again at full health */
   leash: 16,
   home: 3,
+  /** a guard hit in the last `t` s chases soldiers up to `r` m from the centre and stays awake at home: shooting
+   *  from beyond the leash (sniper 20 m, ballista 21 m, catapult 27 m) never puts the camp back to full health */
+  alert: { r: 30, t: 5 },
   tiers: [
     {
       name: '游荡者营地',
-      upTo: 85,
+      upTo: 0.35,
       guards: [W, W, W, R],
       leader: W,
       hpMul: 2,
@@ -52,7 +56,7 @@ export const CAMPS = {
     },
     {
       name: '腐尸巢穴',
-      upTo: 120,
+      upTo: 0.7,
       guards: [W, W, W, R, R],
       leader: F,
       hpMul: 2.5,

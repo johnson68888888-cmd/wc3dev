@@ -65,3 +65,14 @@ test('an unchanged frame writes no rows and no upload; a change writes them agai
   expect(frames(1)).toBeGreaterThan(0);
   PREFS.lootMin = min;
 });
+
+test('a floor full of drops still shows every rune (runes have their own rows)', () => {
+  G.loot.drops = Array.from({ length: DROPS }, (_, i) => drop(i + 1));
+  G.runes = [
+    { id: 1, kind: 'haste', x: 1, z: 1 },
+    { id: 2, kind: 'haste', x: 3, z: 3 },
+  ] as typeof G.runes;
+  frames(1);
+  expect(gemMesh().count).toBe(LOOT_VIEW.max + 2);
+  G.runes = [];
+});

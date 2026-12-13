@@ -1,6 +1,6 @@
 // Cold nights: on snow ground (biome or weather) unburnt zombies walk COLD.zSpd × at night while soldiers move freely.
 import { beforeEach, expect, test } from 'vitest';
-import { BLD, placeBuilding } from './buildings.ts';
+import { BLD } from './buildings.ts';
 import { COLD } from './data/weather-sim.ts';
 import { ZTYPE } from './data/zombies.ts';
 import { G } from './game-state.ts';
@@ -8,7 +8,7 @@ import { cellIdx, gFire } from './grid.ts';
 import { soldierSpeed } from './slope-speed.ts';
 import { freshGame } from './test-fixtures.ts';
 import { uSpawn } from './units.ts';
-import { isCold, isWarm, zColdSpeed } from './warmth.ts';
+import { isCold, zColdSpeed } from './warmth.ts';
 import { Z, zSpawn } from './zombies.ts';
 
 const AT = 30;
@@ -32,22 +32,6 @@ test('night on snow slows unburnt zombies by COLD.zSpd and leaves burning zombie
   G.night = false;
   expect(isCold()).toBe(false);
   expect(zColdSpeed(i)).toBe(1);
-});
-
-test('a lit brazier or burning cell warms within warmR and not beyond', () => {
-  placeBuilding('brazier', AT, AT, true);
-  expect(isWarm(AT + COLD.warmR - 1, AT)).toBe(true);
-  expect(isWarm(AT + COLD.warmR + 2, AT)).toBe(false);
-  gFire[cellIdx(AT + COLD.warmR + 2, AT)] = 100;
-  expect(isWarm(AT + COLD.warmR + 2, AT)).toBe(true);
-});
-
-test('a building under construction does not warm; a finished command centre does', () => {
-  const site = placeBuilding('cc', AT, AT);
-  expect(isWarm(AT, AT)).toBe(false);
-  site.done = true;
-  site.hp = site.mhp;
-  expect(isWarm(AT, AT)).toBe(true);
 });
 
 test('soldiers are never slowed by cold nights', () => {

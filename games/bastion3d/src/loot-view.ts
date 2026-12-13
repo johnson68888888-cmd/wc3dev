@@ -3,7 +3,7 @@
 import { setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { QUALITY } from './data/quality.ts';
-import { RUNE_DEF } from './data/runes.ts';
+import { RUNE_DEF, RUNE_RULE } from './data/runes.ts';
 import { SET_DROP } from './data/sets.ts';
 import { LOOT_VIEW as V } from './data/view.ts';
 import { type Drop, G, type Rune } from './game-state.ts';
@@ -24,9 +24,12 @@ import { lootBeamShown, PREFS } from './prefs.ts';
 import { scene } from './render.ts';
 import { GU } from './uniforms.ts';
 
+/** Instance rows: every shown drop plus every rune (runes get their own rows, so a full floor never hides them). */
+const ROWS = V.max + RUNE_RULE.max;
+
 function colored(geo: THREE.BufferGeometry, mat: THREE.Material): THREE.InstancedMesh {
-  const im = new THREE.InstancedMesh(geo, mat, V.max);
-  im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(V.max * 3).fill(1), 3);
+  const im = new THREE.InstancedMesh(geo, mat, ROWS);
+  im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ROWS * 3).fill(1), 3);
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   im.frustumCulled = false;
   showInstances(im, 0);
@@ -34,8 +37,8 @@ function colored(geo: THREE.BufferGeometry, mat: THREE.Material): THREE.Instance
   return im;
 }
 
-const attr2 = (): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(new Float32Array(V.max * 2), 2);
-const attr3 = (): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(new Float32Array(V.max * 3), 3);
+const attr2 = (): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(new Float32Array(ROWS * 2), 2);
+const attr3 = (): THREE.InstancedBufferAttribute => new THREE.InstancedBufferAttribute(new Float32Array(ROWS * 3), 3);
 const TIER = [0, 0.3, 0.55, 0.85, 1] as const;
 
 /** The drop id under the mouse (loot-hover.ts), -1 when none. */
@@ -119,7 +122,7 @@ function syncInstances(): void {
   const drops = G.loot.drops;
   for (let i = 0; i < drops.length && counts.ng < V.max; i++) writeDrop(drops[i] as Drop);
   const runes = G.runes;
-  for (let i = 0; i < runes.length && counts.ng < V.max; i++) writeRune(runes[i] as Rune);
+  for (let i = 0; i < runes.length && counts.ng < ROWS; i++) writeRune(runes[i] as Rune);
   showInstances(gems, counts.ng);
   showInstances(flares, counts.ng);
   showInstances(rings, counts.ng);

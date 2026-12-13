@@ -127,6 +127,9 @@ test('the ground holds at most dropCap items: the oldest lowest-quality non-lock
   expect(ids).toContain(newerLow);
   expect(ids).toContain(fresh);
   expect(EV.n).toBe(1);
+  G.time += LOOT.lockT; // a put-down long left behind is fair game again
+  at(Q.orange);
+  expect(G.loot.drops.map((d) => d.id)).not.toContain(lockedLow);
   for (let i = 0; i < 500; i++) at(Q.purple);
   expect(G.loot.drops.length).toBe(LOOT.dropCap);
 });

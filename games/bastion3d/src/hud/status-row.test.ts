@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 // Soldier status row: positive hero and aura statuses render cleanly without deleted debuffs.
 import { beforeEach, expect, test } from 'vitest';
+import { SKILL } from '../data/skills.ts';
+import { STATUS } from '../data/status.ts';
 import { G } from '../game-state.ts';
 import { freshGame, withHero } from '../test-fixtures.ts';
 import { uSpawn } from '../units.ts';
@@ -16,4 +18,9 @@ test('a fresh soldier has no negative debuffs and gains the hero aura when nearb
   expect(keys(r)).toEqual([]);
   G.hero.skills.aura = 1;
   expect(keys(r)).toEqual(['aura']);
+});
+
+test('a status names every source that applies it (slows share one factor; either aura skill speeds attacks)', () => {
+  expect(STATUS.slow.from).toContain(SKILL.frostnova.name);
+  expect(STATUS.aura.from).toContain(SKILL.bloodlust.name);
 });

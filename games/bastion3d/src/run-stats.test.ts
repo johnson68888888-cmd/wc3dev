@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest';
 import { BLD, bDestroy, placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
+import { BOON_VAL } from './data/boons.ts';
 import { BDEF } from './data/buildings.ts';
 import { GRADES, WAVES } from './data/game.ts';
 import { QUALITY } from './data/quality.ts';
@@ -130,4 +131,9 @@ test('income by source sums to goldIn / woodIn over a real sim with eco ticks, d
   expect([by(RS.goldBy), by(RS.woodBy)]).toEqual([RUN[RS.goldIn], RUN[RS.woodIn]]);
   expect(RUN[RS.goldBy + IN.eco]).toBeGreaterThan(0);
   expect(RUN[RS.goldBy + IN.refund] + RUN[RS.woodBy + IN.refund]).toBeGreaterThan(0);
+  G.boonOffer = ['xpRush'];
+  expect(command({ t: 'boon', index: 0 })).toBe('');
+  runSim(1);
+  expect([RUN[RS.goldBy + IN.boon], RUN[RS.woodBy + IN.boon]]).toEqual([BOON_VAL.xpRush.gold, BOON_VAL.xpRush.wood]);
+  expect([by(RS.goldBy), by(RS.woodBy)]).toEqual([RUN[RS.goldIn], RUN[RS.woodIn]]);
 });

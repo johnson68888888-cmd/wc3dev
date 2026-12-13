@@ -1,6 +1,7 @@
 // Top-bar weather badge text: weather name / glyph, wind arrow angle and strength words, tip lines from the rule
 // tables.
 
+import { HEAL } from '../data/camp-heal.ts';
 import { SLOPE } from '../data/game.ts';
 import type { MapSpec } from '../data/map.ts';
 import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
@@ -69,5 +70,5 @@ export function weatherTipLines(w: Weather): string[] {
 /** Tip lines of the cold mark. */
 export const coldTipLines = (): string[] => [
   `寒夜：未燃烧的僵尸移速 ${times(COLD.zSpd)}`,
-  `我方士兵不受寒冷减速，靠近火光（${COLD.warmR} 米内）持续回血`,
+  `我方士兵不受寒冷减速，靠近火光（${HEAL.r} 米内）持续回血`,
 ];

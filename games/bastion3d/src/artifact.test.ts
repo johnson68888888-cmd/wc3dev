@@ -5,7 +5,8 @@ import { expect, test } from 'vitest';
 import { placeBuilding } from './buildings.ts';
 import { command } from './commands.ts';
 import { FORGESHIELD as F, MORNINGSTAR as M } from './data/artifact.ts';
-import { HEROES } from './data/hero.ts';
+import { HERO, HEROES } from './data/hero.ts';
+import { Q } from './data/quality.ts';
 import { SKILL } from './data/skills.ts';
 import type { UnitKey } from './data/units.ts';
 import { ZTYPE } from './data/zombies.ts';
@@ -52,6 +53,20 @@ test('crafting needs the hero level, the altar, the price and a free slot; it pa
   G.mats.essence = M.essence;
   G.gold = M.gold;
   expect(command({ t: 'craft' })).toBe(`artHeld:${M.name}`);
+  // stashed in the backpack it is still held: no second copy
+  const at = G.hero.items.indexOf(g);
+  const bag = G.hero.items.indexOf(null, HERO.slots);
+  expect(command({ t: 'moveItem', from: at, to: bag })).toBe('');
+  expect(command({ t: 'craft' })).toBe(`artHeld:${M.name}`);
+});
+
+test('a crafted weapon artifact beside an equipped weapon lands in the backpack (one weapon equipped)', () => {
+  ready();
+  const bow: Gear = { base: 'crossbow', q: Q.white, lv: 1, aff: [] };
+  G.hero.items[0] = bow;
+  expect(command({ t: 'craft' })).toBe('');
+  const at = G.hero.items.findIndex((it) => typeof it === 'object' && it?.art);
+  expect(at).toBeGreaterThanOrEqual(HERO.slots);
 });
 
 test('away from an altar the hero cannot craft', () => {

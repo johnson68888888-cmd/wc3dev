@@ -55,7 +55,7 @@ function equipLimit(g: Gear, skip = -1): 'oneWeapon' | 'growthMax' | 'legendDup'
 }
 
 /** First slot `g` can land in on pickup: active 0..5 if equippable with room, else passive backpack 6..11, else -1. */
-function pickupSlot(g: Gear): number {
+export function pickupSlot(g: Gear): number {
   if (equipLimit(g) === '') {
     const active = freeSlot(0, HERO.slots);
     if (active >= 0) return active;

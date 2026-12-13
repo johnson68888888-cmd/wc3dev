@@ -204,7 +204,9 @@ function blockedInFlight(i: number): boolean {
  *  land() checks) sets them and the ground alight. */
 function explode(i: number, x: number, z: number, splash: number): void {
   const atk = ATTACK_TYPES[P.atk[i]] as AtkType;
+  const bolt = P.own[i] < 0 && P.rock[i] === 0 ? target(i) : -1; // a ballista bolt's zombie (stones never chain)
   zDamageArea(x, z, splash, P.dmg[i], atk);
+  if (bolt >= 0) buildingHit(bolt);
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
   if (s?.id === P.oid[i] && s.def.key === 'firebearer') firePotBurst(x, z);
 }
@@ -235,10 +237,11 @@ function land(i: number): void {
   strike(P.zi[i], P.dmg[i], ATTACK_TYPES[P.atk[i]] as AtkType, P.crit[i] === 1, s?.id === P.oid[i] ? s : undefined);
 }
 
+/** A tower arrow or ballista bolt hit zombie zi: the towerBolt boon may chain lightning from it. */
 function buildingHit(zi: number): void {
   if (boonCount('towerBolt') > 0 && SR.boons() < BOON_VAL.towerBolt.chance) {
     const B = BOON_VAL.towerBolt;
-    arc(zi, B.jumps, B.r, B.dmg, SPELL_ATK);
+    arc(zi, B.jumps, B.r, B.dmg, SPELL_ATK, false);
   }
 }
 
