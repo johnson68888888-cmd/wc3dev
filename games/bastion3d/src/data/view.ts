@@ -178,7 +178,7 @@ export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
  *  `miniPx` must agree with the stylesheet (hud/layout.test.ts). */
 export const HUD = {
   refreshS: 0.15,
-  miniPx: 200,
+  miniPx: 300,
   toastMax: 3,
   msgLogMax: 50,
   toastTtlMs: { info: 3500, good: 3500, warn: 4500, bad: 6000 },
@@ -267,3 +267,8 @@ export const LOOT_VIEW = {
 /** Replay playback: the bar's speeds, a keyframe (a whole-sim snapshot) every `keyEvery` steps so a seek re-simulates
  *  at most that many, and the ms per frame a seek may spend re-simulating. */
 export const REPLAY = { speeds: [0.5, 1, 2, 4, 8], keyEvery: 1200, seekMs: 20 } as const;
+/** HUD zoom on desktop windows (hud/ui-zoom.ts): the HUD is laid out on a canvas `baseH` CSS px tall and scaled to
+ *  the window's height (CSS px already carry the OS display scale, so it is never applied twice), never below `min`;
+ *  windows `phoneW` px wide or narrower keep the phone layout at the 界面缩放 pref alone. Above `hiDpi` device px per
+ *  layout px the icons and pictures use their 2× art. */
+export const UI_ZOOM = { baseH: 1080, min: 0.55, phoneW: 900, hiDpi: 1.25 } as const;

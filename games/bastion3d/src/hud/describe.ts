@@ -38,6 +38,15 @@ export function buildingInfo(d: BuildingDef): string {
   return `${s}护甲：${ARMOR_NAME[BUILDING_ARMOR]}。`;
 }
 
+/** A building's short type under its name: wall, defence, army, economy or support. */
+export function buildingKind(d: BuildingDef): string {
+  if (d.wall) return '城墙';
+  if (d.range) return '防御建筑';
+  if (d.trains) return '军事建筑';
+  if (d.ig || d.iw || d.pop || d.key === 'saw') return '经济建筑';
+  return '辅助建筑';
+}
+
 /** The red 'requires' line of a building, unit or upgrade level: '需要<建筑名>' while a requirement is missing, else ''. */
 export const needLine = (d: Gated): string => reasonText(reqMissing(d));
 

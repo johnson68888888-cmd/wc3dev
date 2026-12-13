@@ -33,7 +33,7 @@ import { settleRun } from './legacy.ts';
 import { artOn, legendOn } from './legend.ts';
 import { lichFxReset } from './lich-fx.ts';
 import { pingsReset } from './minimap-logic.ts';
-import { eliteCount } from './night.ts';
+import { eliteCount, hasChampion } from './night.ts';
 import { R } from './particles.ts';
 import { recordBest } from './prefs.ts';
 import { GEAR_ON, lootAnnounce, turned } from './present-gear.ts';
@@ -46,13 +46,13 @@ import {
   learnMsg,
   lootMsg,
   nightFallMsg,
+  nightWarning,
   riseMsgDue,
   ruinPlan,
   shortfallMsg,
   tradeMsg,
   trainedMsg,
   wallDustDue,
-  waveBanner,
   waveStartMsg,
   waveWarnMsg,
 } from './present-logic.ts';
@@ -227,8 +227,6 @@ ON[E.repairsStarted] = (_x, _y, _z, n, asked) => {
 ON[E.waveStart] = (total, _y, _z, k, sides) => {
   const waves = G.rules.waves;
   msg(waveStartMsg(k, total, sides, waves), 'warn');
-  const banner = waveBanner(k, sides, waves);
-  showBanner(banner.title, banner.sub, G.night || k >= waves);
   play(EVENT_FX.waveStart, 0, 0, 0);
   for (let s = 0; s < 4; s++) {
     const cells = sides & (1 << s) ? G.sideCells[s] : null;
@@ -265,7 +263,10 @@ ON[E.champion] = (x, _y, z) => {
   play(EVENT_FX.champion, x, 0, z);
   msg(`${ELITE[2].name}领着尸潮来了！`, 'warn');
 };
-ON[E.nightFall] = (_x, _y, _z, k) => msg(nightFallMsg(k, eliteCount(k), G.rules.waves), 'warn');
+ON[E.nightFall] = (_x, _y, _z, k) => {
+  msg(nightFallMsg(k, eliteCount(k), G.rules.waves), 'warn');
+  showBanner(nightWarning(k, eliteCount(k), hasChampion(k), G.rules.waves));
+};
 ON[E.finalAssault] = (_x, _y, _z, n) => {
   const say = finalAssaultMsg(n);
   if (say) msg(say, 'warn');

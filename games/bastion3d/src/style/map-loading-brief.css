@@ -1,109 +1,132 @@
-/* Warcraft III map loading screen briefing panel: forces roster, terrain chips, emblem box and tactical tip card. */
-.wload-emblem-box {
-  flex: 1;
-  min-height: 220px;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 12px;
-  color: var(--gold);
-  & .ic {
-    width: 84px;
-    height: 84px;
-  }
-  & span {
-    font-size: 14px;
-    letter-spacing: 0.16em;
-    color: var(--trim);
-  }
-}
+/* The loading screen's brief frame: title and seed, the map preview (north marked), six facts in two columns, the
+   horde's portraits. */
 .wload-brief {
-  padding: 14px 18px;
-  border-radius: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  align-self: start;
+  display: grid;
+  gap: 18px;
+  padding: 30px 34px 32px;
 }
 .wload-brief-head {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--line);
-  & .ic {
-    width: 22px;
-    height: 22px;
-    color: var(--gold);
-  }
+  justify-content: space-between;
+  align-items: baseline;
   & h2 {
     margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    color: var(--gold);
+    font: 900 32px var(--f-title);
+    letter-spacing: 0.08em;
+    color: var(--title);
+    text-shadow: var(--shadow-title);
+  }
+  & small {
+    font-size: 13px;
+    color: var(--faint);
+  }
+}
+.wload-map-frame {
+  position: relative;
+  border: 1px solid rgb(from var(--trim) r g b / 0.65);
+  box-shadow: 0 0 0 1px #000;
+  & .wload-dir {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    font: 900 14px var(--f-title);
+    font-style: normal;
+    color: var(--bone);
+    background: rgb(0 0 0 / 0.65);
+    border: 1px solid rgb(from var(--trim) r g b / 0.7);
+    border-radius: 50%;
+  }
+}
+.wload-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.75;
+  object-fit: cover;
+  image-rendering: pixelated;
+  filter: brightness(1.25) saturate(1.1);
+}
+.wload-emblem-box {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  padding: 40px 0;
+  color: var(--bone-dim);
+  & .ic {
+    width: 64px;
+    height: 64px;
+    color: var(--trim);
   }
 }
 .wload-facts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 22px;
   margin: 0;
   & div {
-    padding: 7px 10px;
-    border-left: 3px solid rgb(from var(--trim) r g b / 0.55);
-    background: rgb(0 0 0 / 0.32);
-    border-radius: 3px;
-  }
-  & dt {
-    font-size: 11px;
-    color: var(--bone-dim);
-    letter-spacing: 0.08em;
-  }
-  & dd {
-    margin: 2px 0 0;
-    font-size: 14px;
-    color: var(--bone);
+    padding: 2px 0 8px;
+    border-bottom: 1px solid rgb(from var(--trim) r g b / 0.18);
   }
   & .hot {
-    border-left-color: var(--blood);
+    border-left: 2px solid rgb(from var(--debuff) r g b / 0.8);
+    padding-left: 10px;
+  }
+  & dt {
+    font-size: 12.5px;
+    color: var(--faint);
+  }
+  & dd {
+    margin: 3px 0 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--bone);
   }
   & .custom dd {
-    color: var(--gold);
+    color: var(--accent-lt);
   }
 }
-.wload-tip-ic {
-  flex: none;
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  border-radius: 4px;
-  border: 1px solid var(--trim);
-  background: var(--well);
-  box-shadow: inset 0 0 8px #000;
-  & .ic {
-    width: 42px;
-    height: 42px;
-  }
-}
-.wload-tip {
-  margin-top: auto;
+.wload-horde {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-color: rgb(from var(--trim) r g b / 0.4);
-  & b {
-    display: block;
-    font-size: 12.5px;
-    color: var(--gold);
-    margin-bottom: 2px;
-    letter-spacing: 0.05em;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(from var(--trim) r g b / 0.25);
+  font-size: 13px;
+  color: var(--faint);
+  & span:first-child {
+    margin-right: 6px;
   }
-  & p {
-    margin: 0;
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: var(--bone);
+}
+.wload-foe {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  box-sizing: border-box;
+  border: 1px solid rgb(from var(--trim) r g b / 0.55);
+  background: var(--well);
+  box-shadow: 0 0 0 1px #000;
+  & .ic {
+    width: 100%;
+    height: 100%;
+  }
+}
+/* phone: the brief and the tip stack under the title */
+@media (max-width: 900px) {
+  .wload-inner {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    padding: 20px;
+    row-gap: 14px;
+    overflow: auto;
+  }
+  .wload-head h1 {
+    font-size: 44px;
+  }
+  .wload-map-frame {
+    display: none;
   }
 }

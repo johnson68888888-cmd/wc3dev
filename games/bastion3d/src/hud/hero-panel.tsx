@@ -1,29 +1,31 @@
-// Hero selection panel (WC3): level and xp bar, skill levels, stats, and the six-slot inventory. Click uses an item,
-// Shift+click sells it at a shop nearby (purifies cursed gear), Ctrl+click puts gear down, right click picks it up
-// and the next click on a slot puts it there. Dragging a slot moves, drops or sells it (inv-drag.ts).
+// Hero selection panel (sel-card.tsx): bars, xp and attributes, combat column, and the inventory column. Click uses
+// an item, Shift+click sells it at a shop nearby (purifies cursed gear), Ctrl+click puts gear down, right click picks
+// it up and the next click on a slot puts it there. Dragging a slot moves, drops or sells it (inv-drag.ts).
 import type { JSX } from 'preact';
 import { critChance } from '../combat-stats.ts';
 import { healable } from '../curses.ts';
+import { MAT_KEYS } from '../data/forge.ts';
 import { HERO } from '../data/hero.ts';
 import { IDEF, isConsumable } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
-import { G, heroKindDef } from '../game-state.ts';
+import { STONE_KEYS } from '../data/stones.ts';
+import { G } from '../game-state.ts';
 import { gearName } from '../gear.ts';
-import { type Carried, itemSell, pickedTalents } from '../hero.ts';
+import { type Carried, heroBaseDef, itemSell } from '../hero.ts';
 import { activeGhouls } from '../lich-skills.ts';
 import { shopAt } from '../picking.ts';
 import type { Soldier } from '../units.ts';
 import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
 import { AttrBlock } from './attr-block.tsx';
 import { CooldownSweep } from './cooldown.tsx';
-import { compareTarget, gearTip, shopTip } from './gear-text.ts';
+import { compareTarget, gearTip, matsText, shopTip, stonesText } from './gear-text.ts';
 import { itemKey } from './hotkeys.ts';
 import { carriedIcon } from './icons/carried.ts';
 import { Icon } from './icons/icon.tsx';
 import { cancelDrag, consumeDragClick, slotDown, slotMove, slotUp } from './inv-drag.ts';
-import { Act, HpLine, ManaLine, Portrait } from './parts.tsx';
-import { skillTip } from './skill-text.ts';
-import { HeroResourcePills, SoldierStats, StatPill } from './stat-chips.tsx';
+import { Act, HpLine, ManaLine } from './parts.tsx';
+import { CombatCol, SelCard, type StatRow } from './sel-card.tsx';
+import { soldierCombat } from './sel-stats.ts';
 import { forgeMode, heldItem, type ItemTip } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
 import { hideTip, showTip, tipHandlers, tipOf } from './tooltip.tsx';
@@ -161,123 +163,73 @@ function renderSlots(from: number, to: number): JSX.Element[] {
 function Inventory(): JSX.Element {
   return (
     <div id="inv" class="inv">
-      {renderSlots(0, HERO.slots)}
-      <button type="button" class="bev sort" onClick={sortHeroBag}>
-        整理
-      </button>
+      <div class="inv-head">
+        <span>装备</span>
+        <button type="button" class="sort" onClick={sortHeroBag}>
+          整理
+        </button>
+      </div>
+      <div class="inv-act">{renderSlots(0, HERO.slots)}</div>
       <div
-        class="bag-head"
-        {...tipHandlers(
-          tipOf('扩展背包（6格）', undefined, () => [
-            '仅用于存放物品，不提供携带属性与套装效果',
-            '拖入上方 6 格装备生效；拖到地面丢弃；拖到商店出售',
-          ]),
-        )}
+        class="inv-head bag-head"
+        {...tipHandlers(tipOf('背包', undefined, () => ['只存放物品，不提供属性和套装效果']))}
       >
         <span>背包</span>
         <small>无属性</small>
       </div>
-      {renderSlots(HERO.slots, G.hero.items.length)}
+      <div class="inv-bag">{renderSlots(HERO.slots, G.hero.items.length)}</div>
     </div>
   );
 }
 
-/** Learnt skills: icon, level pips, cooldown shade; the tip names the talents picked. */
-function SkillRow(): JSX.Element {
-  const talents = pickedTalents().map((t) => t.name);
-  return (
-    <div
-      class="skills"
-      {...tipHandlers(tipOf('天赋', undefined, () => [talents.length ? talents.join('、') : '尚未选择天赋']))}
-    >
-      {heroKindDef().skills.map((k) => {
-        const lv = G.hero.skills[k];
-        const d = SKILL[k];
-        const cd = G.hero.cd[k];
-        const total = 'cd' in d ? d.cd[lv - 1] : 0;
-        return (
-          <span
-            key={k}
-            class={lv ? 'sk' : 'sk off'}
-            data-skill={k}
-            {...tipHandlers(tipOf(`${d.name} ${lv} 级`, undefined, () => [skillTip(k)]))}
-          >
-            <Icon name={k} frame={G.hero.kind === 'lichking' ? undefined : 'skill'} />
-            <CooldownSweep left={cd} total={total} />
-            {lv > 0 && <b>{lv}</b>}
-          </span>
-        );
-      })}
-    </div>
-  );
+/** Soul stones, forge materials and (frost knight) living ghouls: the hero's extra table rows. */
+function heroRows(): StatRow[] {
+  const stones = STONE_KEYS.reduce((n, k) => n + G.stones[k], 0);
+  const mats = MAT_KEYS.reduce((n, k) => n + G.mats[k], 0);
+  const rows: StatRow[] = [
+    { label: '魂石', value: String(stones), tip: () => [stonesText()] },
+    { label: '材料', value: String(mats), tip: () => [matsText()] },
+  ];
+  const ghouls = G.hero.kind === 'lichking' ? activeGhouls() : 0;
+  if (ghouls) rows.push({ label: '食尸鬼', value: `${ghouls}/${SKILL.raiseghoul.max}` });
+  return rows;
 }
 
-function LichSummonPills(): JSX.Element | null {
-  if (G.hero.kind !== 'lichking') return null;
-  const ghouls = activeGhouls();
-  const wyrm = G.hero.wyrm.left;
-  if (!ghouls && wyrm <= 0) return null;
+/** XP into the level as a thin bar with its numbers; full at the top level. */
+function XpLine(): JSX.Element {
+  const [xp, need] = xpProgress();
   return (
-    <>
-      {ghouls > 0 && (
-        <StatPill
-          icon="ghoul"
-          text={`食尸鬼 ${ghouls}/${SKILL.raiseghoul.max}`}
-          tone="frost"
-          tip="当前在场食尸鬼数量"
-          lines={() => [`最多同时存在 ${SKILL.raiseghoul.max} 只食尸鬼，受死亡光环增益`]}
-        />
-      )}
-      {wyrm > 0 && (
-        <StatPill
-          icon="frostwyrm"
-          text={`冰霜巨龙 ${Math.ceil(wyrm)}s`}
-          tone="frost"
-          tip="冰霜巨龙正在战场翱翔"
-          lines={() => [`剩余 ${wyrm.toFixed(1)} 秒，每 ${SKILL.frostwyrm.rate} 秒喷吐寒冰吐息`]}
-        />
-      )}
-    </>
+    <div class="xpline">
+      <span>经验</span>
+      <div class="xp">
+        <i style={{ width: `${(Math.min(1, Math.max(0, xp / need)) * 100).toFixed(0)}%` }} />
+      </div>
+      <span class="num">{G.hero.level >= HERO.maxLevel ? '满级' : `${xp} / ${need}`}</span>
+    </div>
   );
 }
 
 export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
-  const [xp, need] = xpProgress();
+  const c = soldierCombat(s.def, heroBaseDef(), s.kills, s.order.kind, critChance(s.def));
+  c.rows.splice(c.rows.length - 1, 0, ...heroRows());
   return (
-    <>
-      <Portrait icon={s.def.key} frame={s.def.key === 'lichking' ? undefined : 'unit'}>
-        <div class="head">
-          <h3>
-            {s.def.name}
-            <small class="lv">{G.hero.level} 级</small>
-          </h3>
-          <div class="icon-row">
-            <SkillRow />
-            <StatusRow list={soldierStatus(s)} />
+    <SelCard
+      icon={s.def.key}
+      level={G.hero.level}
+      name={s.def.name}
+      main={
+        <>
+          <div class="bars">
+            <HpLine hp={s.hp} mhp={s.def.hp} regen={healable(s) ? s.def.regen : 0} />
+            <ManaLine mp={G.hero.mp} max={s.def.mana} regen={s.def.manaRegen} />
+            <XpLine />
           </div>
-        </div>
-        <div class="bars">
-          <HpLine hp={s.hp} mhp={s.def.hp} regen={healable(s) ? s.def.regen : 0} />
-          <ManaLine mp={G.hero.mp} max={s.def.mana} regen={s.def.manaRegen} />
-        </div>
-        <div class="xp" {...tipHandlers(tipOf(`经验 ${G.hero.xp}`))}>
-          <i style={{ width: `${((xp / need) * 100).toFixed(0)}%` }} />
-        </div>
-        <AttrBlock />
-        <SoldierStats
-          d={s.def}
-          kills={s.kills}
-          order={s.order.kind}
-          crit={critChance(s.def)}
-          extra={
-            <>
-              <LichSummonPills />
-              <HeroResourcePills />
-            </>
-          }
-        />
-      </Portrait>
-      <Inventory />
-    </>
+          <AttrBlock />
+        </>
+      }
+      status={<StatusRow list={soldierStatus(s)} />}
+      combat={<CombatCol {...c} />}
+      slots={<Inventory />}
+    />
   );
 }

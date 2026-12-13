@@ -1,15 +1,20 @@
 // Full-screen map loading screen shown while booting the 3D engine, generating the map, baking terrain and warming
-// shaders: title, map preview, the match in a few facts, one tip, the progress bar.
+// shaders: the castle painting, map title and one tip at the left, the brief (map, facts, horde) at the right,
+// progress.
 import type { JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import loadingBgUrl from '../assets/loading-bg.webp';
+import { BLOAT } from '../data/bloat.ts';
 import { DIFFICULTIES } from '../data/game.ts';
 import { MAP_CHOICES, MAP_SIZES, type MapSpec } from '../data/map.ts';
+import { RAM } from '../data/ram.ts';
 import { customRuleCount, estMatchMinutes, type GameRules } from '../data/rules.ts';
+import { ZT, ZTYPE } from '../data/zombies.ts';
 import { type LoadScreenState, loadScreen } from '../engine-bridge.ts';
-import { Icon } from './icons/icon.tsx';
+import { CastleBg, preloadCastle } from './castle-bg.tsx';
+import { Icon, type IconName } from './icons/icon.tsx';
 import { loadingMapTitle, pickLoadingTip } from './loading-tips.ts';
 import { getCachedPreview, paintMapPreview, previewMap } from './map-preview.ts';
+import { tipHandlers, tipOf } from './tooltip.tsx';
 
 const MODE_EYEBROW: Record<LoadScreenState['mode'], string> = {
   new: '载入地图',
@@ -17,19 +22,11 @@ const MODE_EYEBROW: Record<LoadScreenState['mode'], string> = {
   replay: '载入回放',
 };
 
-let bgPreloaded = false;
-/** Warms the browser image cache for the backdrop art while the launcher is open so frame 0 has no blank flash. */
-function preloadBackdrop(): void {
-  if (bgPreloaded || typeof Image === 'undefined') return;
-  bgPreloaded = true;
-  const img = new Image();
-  img.src = loadingBgUrl;
-}
-
 function diffNameOf(diff: number): string {
   return DIFFICULTIES.find((d) => d.v === diff)?.name ?? '普通';
 }
 
+/** The map preview in the brief, its north marked; the emblem when loading a save (no map spec). */
 function MapPreviewPlaque({ map }: { map?: MapSpec }): JSX.Element {
   const cvRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -42,41 +39,44 @@ function MapPreviewPlaque({ map }: { map?: MapSpec }): JSX.Element {
     }
     previewMap(map, (img, cx, cz) => paintMapPreview(cvRef.current, img, freePick ? -1 : cx, freePick ? -1 : cz));
   }, [map]);
-
-  if (!map) {
+  if (!map)
     return (
-      <div class="wload-map-col frame">
-        <div class="wload-emblem-box well">
-          <Icon name="cc" />
-          <span>重返孤城防线</span>
-        </div>
+      <div class="wload-emblem-box well">
+        <Icon name="cc" />
+        <span>重返孤城防线</span>
       </div>
     );
-  }
-  const sz = MAP_SIZES[map.size];
   return (
-    <div class="wload-map-col frame">
-      <div class="wload-map-head">
-        <span>战术地图</span>
-        <b class="num">
-          {sz}×{sz} m
-        </b>
-      </div>
-      <div class="wload-map-frame well">
-        <i class="wload-dir n">北</i>
-        <i class="wload-dir s">南</i>
-        <i class="wload-dir w">西</i>
-        <i class="wload-dir e">东</i>
-        <canvas ref={cvRef} class="wload-preview" aria-label="载入地图预览" />
-      </div>
-      <div class="wload-map-meta">
-        <span>
-          种子 <b class="num">#{map.seed}</b>
+    <div class="wload-map-frame">
+      <i class="wload-dir">北</i>
+      <canvas ref={cvRef} class="wload-preview" aria-label="载入地图预览" />
+    </div>
+  );
+}
+
+/** The zombie kinds a match of `waves` waves meets, in the order they show up. */
+function hordeOf(waves: number): { icon: IconName; name: string }[] {
+  const out: { icon: IconName; name: string }[] = [
+    { icon: 'foe:walker', name: ZT[ZTYPE.walker].name },
+    { icon: 'foe:runner', name: ZT[ZTYPE.runner].name },
+    { icon: 'foe:fat', name: ZT[ZTYPE.fat].name },
+  ];
+  if (waves >= BLOAT.from) out.push({ icon: 'foe:bloat', name: BLOAT.name });
+  if (waves >= RAM.from) out.push({ icon: 'foe:ram', name: RAM.name });
+  out.push({ icon: 'foe:boss', name: ZT[ZTYPE.boss].name });
+  return out;
+}
+
+function Horde({ rules }: { rules?: GameRules }): JSX.Element | null {
+  if (!rules) return null;
+  return (
+    <div class="wload-horde">
+      <span>本图尸群</span>
+      {hordeOf(rules.waves).map((h) => (
+        <span key={h.icon} class="wload-foe" {...tipHandlers(tipOf(h.name))}>
+          <Icon name={h.icon} />
         </span>
-        <span>
-          出生 <b>{MAP_CHOICES.spawn.options[map.spawn]}</b>
-        </span>
-      </div>
+      ))}
     </div>
   );
 }
@@ -143,9 +143,6 @@ function LoadingBar({ progress, stage }: { progress: number; stage: string }): J
         aria-valuenow={pct}
       >
         <div class="wload-bar-fill" style={{ width: `${pct}%` }} />
-        <i class="wload-tick t1" />
-        <i class="wload-tick t2" />
-        <i class="wload-tick t3" />
       </div>
     </footer>
   );
@@ -153,35 +150,36 @@ function LoadingBar({ progress, stage }: { progress: number; stage: string }): J
 
 /** Full-screen map loading overlay (mounted in both LauncherShell and full Hud). */
 export function MapLoadingScreen(): JSX.Element | null {
-  preloadBackdrop();
+  preloadCastle();
   const state = loadScreen.value;
   if (!state) return null;
   const tip = pickLoadingTip(state.tipSeed);
   return (
     <div id="map-load" class="wload" role="status" aria-live="polite">
-      <img class="wload-bg" src={loadingBgUrl} alt="" aria-hidden="true" />
+      <CastleBg cls="wload-bg" />
       <div class="wload-vignette" aria-hidden="true" />
       <div class="wload-inner">
-        <LoadingHeader state={state} />
-        <section class="wload-main">
-          <MapPreviewPlaque map={state.map} />
-          <div class="wload-brief frame">
-            <div class="wload-brief-head">
-              <Icon name="cc" />
-              <h2>战前简报</h2>
-            </div>
-            <BriefFacts map={state.map} diff={state.diff} rules={state.rules} />
-            <div class="wload-tip well">
-              <span class="wload-tip-ic">
-                <Icon name={tip.icon} />
-              </span>
-              <div class="wload-tip-body">
-                <b>{tip.title}</b>
-                <p>{tip.body}</p>
-              </div>
+        <div class="wload-left">
+          <LoadingHeader state={state} />
+          <div class="wload-tip">
+            <span class="wload-tip-ic">
+              <Icon name={tip.icon} />
+            </span>
+            <div class="wload-tip-body">
+              <b>{tip.title}</b>
+              <p>{tip.body}</p>
             </div>
           </div>
-        </section>
+        </div>
+        <aside class="wload-brief frame">
+          <header class="wload-brief-head">
+            <h2>战前简报</h2>
+            {state.map && <small class="num">种子 #{state.map.seed}</small>}
+          </header>
+          <MapPreviewPlaque map={state.map} />
+          <BriefFacts map={state.map} diff={state.diff} rules={state.rules} />
+          <Horde rules={state.rules} />
+        </aside>
         <LoadingBar progress={state.progress} stage={state.stage} />
       </div>
     </div>

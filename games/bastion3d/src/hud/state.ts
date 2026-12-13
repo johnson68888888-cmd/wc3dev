@@ -166,13 +166,17 @@ export interface ItemTip {
   vs: { name: string; rows: readonly TipDelta[] } | null;
 }
 
-/** A plain tip: title with its hotkey, cost row, missing requirement (red), then description lines. */
+/** A plain tip: title with its key cap, a kind line (coloured by `tone`), cost row, missing requirement (red),
+ *  description lines, label / value rows (`good`: green value) and one footer fact. */
 export interface RichTip {
   title: string;
   hotkey?: string;
+  sub?: { text: string; tone?: 'buff' | 'debuff' | 'aura' };
   cost?: Cost;
   need?: string;
   lines?: readonly string[];
+  rows?: readonly { k: string; v: string; good?: boolean }[];
+  foot?: string;
 }
 /** rich or item: what it shows; anchor: show by this rect; null: the caller moves it with moveTip every frame.
  *  Shown and placed by hud/tooltip.tsx. */

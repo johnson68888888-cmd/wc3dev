@@ -1,7 +1,6 @@
-// Small pieces of the selection panel: buttons that give focus back to the game, health bars, stat rows, portrait.
+// Small pieces of the selection panel: buttons that give focus back to the game, health and mana bars.
 import type { ButtonHTMLAttributes, ComponentChildren, JSX } from 'preact';
 import { focusGame } from './actions.ts';
-import { type Frame, Icon, type IconName } from './icons/icon.tsx';
 
 type ActProps = {
   act: string;
@@ -25,15 +24,16 @@ export function Act({ act, onClick, children, class: cls, ...rest }: ActProps): 
 /** Health fractions above which a coloured bar is high (green) or mid (amber); below both it is low (red). */
 const HP_COLOR = { high: 0.5, mid: 0.25 } as const;
 
-export function hpColor(f: number): string {
-  return f > HP_COLOR.high ? 'var(--hp-high)' : f > HP_COLOR.mid ? 'var(--hp-mid)' : 'var(--hp-low)';
-}
+/** The health bar's tone class: high (green), mid (amber) or low (red). */
+export const hpTone = (f: number): 'high' | 'mid' | 'low' =>
+  f > HP_COLOR.high ? 'high' : f > HP_COLOR.mid ? 'mid' : 'low';
 
-function HpBar({ f, colored }: { f: number; colored: boolean }): JSX.Element {
-  const backgroundColor = colored ? hpColor(f) : undefined;
+/** A health bar (green, amber when hurt, red when low) with its numbers inside. */
+function HpBar({ f, colored, children }: { f: number; colored: boolean; children?: ComponentChildren }): JSX.Element {
   return (
-    <div class="hp">
-      <i style={{ width: `${(f * 100).toFixed(0)}%`, backgroundColor }} />
+    <div class={colored ? `hp ${hpTone(f)}` : 'hp'}>
+      <i style={{ width: `${(f * 100).toFixed(0)}%` }} />
+      {children}
     </div>
   );
 }
@@ -45,11 +45,12 @@ const perSec = (r: number | undefined): string => (r ? `+${r >= 10 ? Math.round(
 export function HpLine({ hp, mhp, regen }: { hp: number; mhp: number; regen?: number }): JSX.Element {
   return (
     <div class="hpline">
-      <HpBar f={hp / mhp} colored />
-      <span class="num">
-        {Math.ceil(hp)} / {Math.round(mhp)}
-      </span>
-      {!!regen && <span class="regen">{perSec(regen)}</span>}
+      <HpBar f={hp / mhp} colored>
+        <span class="num">
+          {Math.ceil(hp)} / {Math.round(mhp)}
+        </span>
+      </HpBar>
+      <span class="regen">{perSec(regen)}</span>
     </div>
   );
 }
@@ -60,33 +61,11 @@ export function ManaLine({ mp, max, regen }: { mp: number; max: number; regen: n
     <div class="hpline mpline">
       <div class="hp mp">
         <i style={{ width: `${((max > 0 ? mp / max : 0) * 100).toFixed(0)}%` }} />
+        <span class="num">
+          {Math.floor(mp)} / {Math.round(max)}
+        </span>
       </div>
-      <span class="num">
-        {Math.floor(mp)} / {Math.round(max)}
-      </span>
       <span class="regen">{perSec(regen)}</span>
     </div>
-  );
-}
-
-/** The framed portrait (an icon; red for enemies) next to the panel body. */
-export function Portrait({
-  icon,
-  frame,
-  foe,
-  children,
-}: {
-  icon: IconName;
-  frame?: Frame;
-  foe?: boolean;
-  children: ComponentChildren;
-}): JSX.Element {
-  return (
-    <>
-      <div class={foe ? 'portrait well foe' : 'portrait well'}>
-        <Icon name={icon} frame={frame} />
-      </div>
-      <div class="info">{children}</div>
-    </>
   );
 }

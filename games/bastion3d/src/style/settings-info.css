@@ -146,8 +146,7 @@
         font-size: 11px;
       }
       & .key[aria-pressed="true"] {
-        color: var(--on-ember);
-        background: var(--ember);
+        outline: 1px solid var(--accent-lt);
       }
     }
     & .key-card[data-group="sys"] .key-grid {

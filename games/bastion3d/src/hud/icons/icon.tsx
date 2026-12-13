@@ -3,6 +3,7 @@
 import type { JSX } from 'preact';
 import { QUALITY } from '../../data/quality.ts';
 import type { SetKey } from '../../data/sets.ts';
+import { hiDpi } from '../ui-zoom.ts';
 import { type ArtTile, artOf } from './art.ts';
 import { FOE_ICON } from './foes.ts';
 import type { Glyph } from './glyph.ts';
@@ -62,7 +63,7 @@ const KIND_FRAME = {
   enemy: 'blood',
 } as const;
 /** A frame: an item quality (QUALITY index) or a kind. */
-export type Frame = number | keyof typeof KIND_FRAME;
+type Frame = number | keyof typeof KIND_FRAME;
 const frameVar = (f: Frame): string =>
   `var(--${typeof f === 'number' ? QUALITY_FRAME[QUALITY[f].key] : KIND_FRAME[f]})`;
 
@@ -84,7 +85,13 @@ function AtlasTile({ t, inset = 0 }: { t: ArtTile; inset?: number }): JSX.Elemen
   const size = 26 - inset * 2;
   return (
     <svg class="art" aria-hidden="true" x={inset} y={inset} width={size} height={size} viewBox="0 0 26 26">
-      <image href={t.sheet} x={-t.col * 26} y={-t.row * 26} width={t.cols * 26} height={t.rows * 26} />
+      <image
+        href={hiDpi.value ? t.hd : t.sheet}
+        x={-t.col * 26}
+        y={-t.row * 26}
+        width={t.cols * 26}
+        height={t.rows * 26}
+      />
     </svg>
   );
 }

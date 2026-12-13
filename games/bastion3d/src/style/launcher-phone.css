@@ -13,15 +13,29 @@
   .ltabs {
     grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
   }
+  .lbrand .lsub,
+  .ltab .lsock {
+    display: none;
+  }
   .ltab {
     gap: 4px;
     padding: 6px;
     font-size: 12px;
     justify-content: center;
+    & b {
+      font-size: 14px;
+      white-space: nowrap;
+    }
+  }
+  .lutil {
+    margin-top: 0;
   }
   .lhead {
     flex-wrap: wrap;
     padding: 10px 12px 8px;
+    & h2 {
+      font-size: 22px;
+    }
   }
   .lbody {
     padding: 10px 12px;
@@ -32,7 +46,9 @@
     & .go {
       flex: 1 1 auto;
       min-width: 0;
-      padding: 11px 14px;
+      height: 48px;
+      padding: 0 14px;
+      font-size: 24px;
       letter-spacing: 0.12em;
     }
   }

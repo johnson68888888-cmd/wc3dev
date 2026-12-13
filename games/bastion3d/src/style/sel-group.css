@@ -1,0 +1,110 @@
+/* A group in the selection panel (hud/unit-panel.tsx GroupPanel): title, count and kind tabs over the unit grid,
+   the active kind's table at the right; cell rank stars and health; a building's training queue. */
+#sel .grp {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(220px, 300px);
+  column-gap: 18px;
+  & header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 10px;
+    & small {
+      margin-right: 8px;
+      font-size: 12px;
+      color: var(--bone-dim);
+    }
+  }
+  & .stats {
+    padding-top: 44px;
+  }
+  & .stab {
+    border-top: 0;
+    margin: 0;
+    row-gap: 10px;
+  }
+}
+.tab {
+  padding: 3px 10px;
+  font-size: 12px;
+  color: var(--unchosen);
+}
+.ugrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 68px);
+  grid-auto-rows: 68px;
+  gap: 8px;
+  max-height: 222px;
+  overflow-y: auto;
+}
+.ugrid .u {
+  position: relative;
+  padding: 3px 3px 8px;
+  border: 1px solid rgb(from var(--trim) r g b / 0.35);
+  background: var(--well);
+  & .ic {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  &.on {
+    box-shadow:
+      inset 0 0 0 1px rgb(from var(--trim) r g b / 0.8),
+      0 1px 2px rgb(0 0 0 / 0.5);
+  }
+  & .badge {
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    font-size: 11px;
+    color: var(--bone);
+    text-shadow: 0 1px 2px #000;
+  }
+}
+.stars {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--accent-lt);
+  text-shadow: 0 1px 2px #000;
+}
+.hpb {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  height: 3px;
+  background: var(--hp-high);
+  &.mid {
+    background: var(--hp-mid);
+  }
+  &.low {
+    background: var(--hp-low);
+  }
+}
+/* the training queue (barracks, altar) in a building's main column */
+#sel .queue {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  & button {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    padding: 2px;
+    & .ic {
+      width: 100%;
+      height: 100%;
+    }
+    & .bar {
+      position: absolute;
+      left: 2px;
+      bottom: 2px;
+      height: 3px;
+      background: var(--trim);
+    }
+  }
+}

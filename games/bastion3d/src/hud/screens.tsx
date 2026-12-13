@@ -3,13 +3,12 @@ import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { CODEX_PAGES } from '../codex.ts';
 import { ACHIEVEMENTS } from '../data/achievements.ts';
-import { DIFFICULTIES } from '../data/game.ts';
-import { MAP_CHOICES, MAP_SIZES } from '../data/map.ts';
 import { customRuleCount, estMatchMinutes } from '../data/rules.ts';
 import { bootStage, launchLoadNewest, launchSaveReplay, launchStartGame } from '../engine-bridge.ts';
 import { G } from '../game-state.ts';
 import { legacy } from '../legacy.ts';
 import { newestSlot, type SaveMeta } from '../save-meta.ts';
+import { CastleBg } from './castle-bg.tsx';
 import { CodexPanel } from './codex-panel.tsx';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { LauncherGuide } from './launcher-guide.tsx';
@@ -17,8 +16,9 @@ import { AchievementPanel, EndLegacy, TreePanel, VaultPanel } from './legacy-pan
 import { PlayPane } from './lobby.tsx';
 import { ReplayLoad } from './replay-load.tsx';
 import { RulesPane } from './rules-panel.tsx';
-import { RunTable } from './run-table.tsx';
+import { bestLabel, RunTable } from './run-table.tsx';
 import {
+  bestRev,
   canContinue,
   difficulty,
   endResult,
@@ -96,20 +96,41 @@ function saveTipLines(meta: SaveMeta): string[] {
   return [`${meta.map} · ${meta.difficulty}难度 · 英雄 Lv${meta.heroLevel}`, `保存于 ${when}`];
 }
 
-function Sidebar(): JSX.Element {
-  const m = mapChoice.value;
+/** The left column's summary of the match the settings make: waves, expected length, the best result here. */
+function Summary(): JSX.Element {
   const r = rulesChoice.value;
-  const diffName = DIFFICULTIES.find((d) => d.v === difficulty.value)?.name ?? '普通';
+  const best = bestRev.value >= 0 ? bestLabel(mapChoice.value, difficulty.value) : null;
+  return (
+    <div class="lsum">
+      <div class="lsum-title">本局</div>
+      <div class="lsum-row">
+        <span>尸潮</span>
+        <b>{r.waves} 波</b>
+      </div>
+      <div class="lsum-row">
+        <span>预计时长</span>
+        <b>约 {estMatchMinutes(r)} 分钟</b>
+      </div>
+      {best && (
+        <div class="lsum-row" id="map-best">
+          <span>最佳</span>
+          <b>{best}</b>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Sidebar(): JSX.Element {
+  const latest = newestMeta();
   return (
     <aside class="lnav">
       <div class="lbrand">
-        <span class="lemblem well">
-          <Icon name="cc" />
+        <span class="lemblem">
+          <Icon name="crest" />
         </span>
-        <div>
-          <h1>尸潮孤城</h1>
-          <div class="lsub">BASTION 3D</div>
-        </div>
+        <h1>尸潮孤城</h1>
+        <div class="lsub">BASTION 3D</div>
       </div>
 
       <nav class="ltabs" aria-label="登录器导航">
@@ -119,52 +140,52 @@ function Sidebar(): JSX.Element {
             <button
               type="button"
               key={t.key}
-              class="ltab"
+              class="ltab bev"
               data-tab={t.key}
               aria-pressed={pressed(tab.value === t.key)}
               onClick={() => {
                 tab.value = t.key;
               }}
             >
-              <Icon name={t.icon} />
-              <span>{t.label}</span>
-              {badge && <em class="lbadge">{badge}</em>}
+              <span class="lsock">
+                <Icon name={t.icon} />
+              </span>
+              <span class="ltxt">
+                <b>{t.label}</b>
+                <small>{t.sub}</small>
+              </span>
+              {badge && <em class="lbadge num">{badge}</em>}
             </button>
           );
         })}
       </nav>
 
-      <div class="lsum well">
-        <div class="lsum-title">本局</div>
-        <div class="lsum-row">
-          <span>地图</span>
-          <b>
-            {MAP_CHOICES.size.options[m.size]} {MAP_SIZES[m.size]} · {MAP_CHOICES.spawn.options[m.spawn]}
-          </b>
-        </div>
-        <div class="lsum-row">
-          <span>节奏</span>
-          <b>
-            {diffName} · {r.waves}波 · ~{estMatchMinutes(r)}分
-          </b>
-        </div>
-        <div class="lsum-row">
-          <span>规则</span>
-          <b>{customRuleCount(r, m.trees) ? `自定义 ${customRuleCount(r, m.trees)} 项` : '标准'}</b>
-        </div>
-      </div>
+      <Summary />
 
       <div class="lutil">
-        <ReplayLoad />
         <button
           type="button"
           class="bev"
+          id="b-load"
+          hidden={!canContinue.value}
+          disabled={starting.value}
+          {...(latest ? tipHandlers(tipOf('继续存档', undefined, () => saveTipLines(latest))) : {})}
+          onClick={continueGame}
+        >
+          {latest ? `继续存档 · 第 ${latest.wave} 波` : '继续存档'}
+        </button>
+        <ReplayLoad />
+        <button
+          type="button"
+          class="bev gear"
           id="b-launcher-settings"
+          aria-label="设置"
+          {...tipHandlers(tipOf('设置'))}
           onClick={() => {
             gameMenu.value = 'settings';
           }}
         >
-          设置
+          ⚙
         </button>
       </div>
     </aside>
@@ -198,18 +219,15 @@ function StageBody(): JSX.Element {
 
 export function Menu(): JSX.Element {
   const cur = TABS.find((t) => t.key === tab.value) ?? TABS[0];
-  const latest = newestMeta();
   const stageText = bootStage.value;
   return (
     <dialog id="menu" class="ov" open={menuOpen.value} onContextMenu={(e) => e.preventDefault()}>
-      <div class="sheet frame launcher">
+      <CastleBg cls="lbg" />
+      <div class="sheet launcher">
         <Sidebar />
-        <div class="lstage">
+        <div class="lstage frame">
           <header class="lhead">
-            <div>
-              <h2>{cur.label}</h2>
-              <small>{cur.sub}</small>
-            </div>
+            <h2>{cur.label}</h2>
           </header>
 
           <div class="lbody">
@@ -217,19 +235,6 @@ export function Menu(): JSX.Element {
           </div>
 
           <footer class="lfoot">
-            <button
-              type="button"
-              class="bev"
-              id="b-load"
-              hidden={!canContinue.value}
-              disabled={starting.value}
-              {...(latest
-                ? tipHandlers(tipOf(`继续存档 · 第 ${latest.wave} 波`, undefined, () => saveTipLines(latest)))
-                : {})}
-              onClick={continueGame}
-            >
-              {latest ? `继续存档 · 第 ${latest.wave} 波` : '继续存档'}
-            </button>
             <div class="lfoot-spacer" />
             {stageText && <span class="boot-pill">{stageText}</span>}
             <button type="button" class="go" id="b-start" disabled={starting.value} onClick={start}>

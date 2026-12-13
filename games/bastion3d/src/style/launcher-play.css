@@ -1,29 +1,32 @@
 /* Launcher Play pane: live map preview, 5-swatch terrain legend, seed bar, quick presets, map grid & difficulty. */
 .play-pane {
   display: grid;
-  grid-template-columns: 266px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 420px minmax(0, 1fr);
+  gap: 36px;
   align-items: start;
 }
 .play-left,
 .play-right {
   display: grid;
-  gap: 10px;
+  gap: 18px;
   min-width: 0;
 }
 .preview-wrap {
-  padding: 8px;
+  padding: 0;
   display: grid;
-  gap: 7px;
+  gap: 10px;
   justify-items: center;
+  background: none;
+  border: 0;
+  box-shadow: none;
 }
 .preview {
   width: 100%;
-  max-width: 244px;
+  max-width: 420px;
   aspect-ratio: 1;
   image-rendering: pixelated;
-  border: 1px solid rgb(from var(--trim) r g b / 0.45);
-  border-radius: 4px;
+  border: 1px solid rgb(from var(--trim) r g b / 0.7);
+  border-radius: 0;
   box-shadow:
     0 4px 16px rgb(0 0 0 / 0.72),
     inset 0 0 0 1px rgb(0 0 0 / 0.8);
@@ -37,8 +40,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 9px;
-  font-size: 11px;
+  gap: 4px 16px;
+  font-size: 12.5px;
   color: var(--bone-dim);
 }
 .pleg {
@@ -68,16 +71,11 @@
     background: #928878;
   }
 }
-#map-best {
-  text-align: center;
-  color: var(--gold);
-  font-size: 12px;
-}
 .seed {
   display: flex;
-  gap: 5px;
+  gap: 10px;
   align-items: center;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--bone-dim);
   & span {
     flex: none;
@@ -86,12 +84,12 @@
   & input {
     flex: 1;
     min-width: 0;
-    padding: 5px 8px;
+    padding: 4px 12px;
     background: var(--well);
     color: var(--bone);
-    border: 1px solid var(--trim-dim);
-    border-radius: 4px;
-    font: 12.5px var(--f-mono);
+    border: 1px solid rgb(from var(--trim) r g b / 0.5);
+    border-radius: 0;
+    font: 700 22px var(--f-num);
     appearance: textfield;
     &::-webkit-inner-spin-button,
     &::-webkit-outer-spin-button {
@@ -99,26 +97,29 @@
     }
   }
   & button {
-    padding: 5px 11px;
-    font-size: 12.5px;
+    padding: 8px 16px;
+    font-size: 13.5px;
   }
 }
 .quick-presets {
-  padding: 9px 10px;
+  padding: 0;
   display: grid;
-  gap: 7px;
+  gap: 10px;
+  background: none;
+  border: 0;
+  box-shadow: none;
 }
 .qp-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
-  color: var(--trim);
+  font: 900 18px var(--f-title);
+  color: var(--title);
 }
 .link-btn {
   padding: 0;
-  font-size: 11.5px;
-  color: var(--ember);
+  font: 400 13px var(--f-body);
+  color: var(--bone-dim);
   &:hover {
     text-decoration: underline;
   }
@@ -126,7 +127,7 @@
 .picks {
   --label: 4.3em;
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 .pick {
   display: flex;
@@ -141,14 +142,12 @@
     width: var(--label);
     padding: 0;
     white-space: nowrap;
-    font-size: 12.5px;
+    font-size: 13.5px;
     color: var(--bone-dim);
     &.has-tip {
       cursor: help;
-      text-decoration: underline dotted rgb(from var(--trim) r g b / 0.45);
-      text-underline-offset: 3px;
       &:hover {
-        color: var(--gold);
+        color: var(--warm-ink);
       }
     }
   }
@@ -161,68 +160,54 @@
   & button {
     flex: 1;
     min-width: 0;
-    padding: 5px 4px;
-    font-size: 12.5px;
+    padding: 7px 4px;
+    font-size: 13.5px;
     white-space: nowrap;
-    background: rgb(14 12 10 / 0.8);
-    border-color: rgb(from var(--trim-dim) r g b / 0.75);
-    box-shadow: inset 0 1px 0 rgb(255 215 160 / 0.08);
   }
   & small {
-    margin-left: 3px;
-    color: var(--bone-dim);
-    font-size: 10px;
+    margin-left: 4px;
+    color: var(--faint);
+    font-size: 11px;
   }
 }
 .play-right .diff {
   margin: 0;
-  gap: 7px;
+  gap: 10px;
   & button {
-    padding: 7px 6px;
-    font-size: 13.5px;
+    padding: 10px 6px;
+    & b {
+      font: 900 19px var(--f-title);
+      letter-spacing: 0.1em;
+    }
   }
 }
 .preset-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.mp-btn {
+.lbody .preset-grid .mp-btn {
   display: grid;
-  gap: 2px;
-  padding: 6px 5px;
-  text-align: center;
-  background: linear-gradient(180deg, rgb(28 24 19 / 0.9), rgb(13 11 9 / 0.95));
-  border-color: rgb(from var(--trim-dim) r g b / 0.85);
-  box-shadow: inset 0 1px 0 rgb(255 215 160 / 0.14);
+  gap: 3px;
+  padding: 9px 14px;
+  text-align: left;
   & b {
-    font-size: 12px;
-    font-weight: 600;
+    font: 900 15px var(--f-title);
     color: var(--bone);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   & small {
-    font-size: 10px;
-    color: var(--bone-dim);
+    font-size: 11.5px;
+    color: var(--faint);
     white-space: nowrap;
   }
-  &[aria-pressed="true"] {
-    background: linear-gradient(180deg, rgb(from var(--ember) r g b / 0.25), rgb(from var(--iron-lo) r g b / 0.96));
-    border-color: var(--ember);
-    box-shadow:
-      inset 0 0 0 1px rgb(from var(--gold) r g b / 0.45),
-      0 0 12px rgb(from var(--ember) r g b / 0.32);
-    & b {
-      color: var(--gold);
-    }
-    & small {
-      color: var(--trim);
-    }
+  &[aria-pressed="true"] b {
+    color: var(--warm-ink);
   }
 }
 @media (max-width: 960px) {

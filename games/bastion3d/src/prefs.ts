@@ -40,7 +40,7 @@ export interface Prefs {
   weatherDensity: WeatherDensity;
   /** Colour-vision palette (data/palette.ts), applied live: hud/settings.tsx applyPalette and palette.ts pal(). */
   palette: PaletteKey;
-  /** HUD scale (data/settings.ts UI_SCALES), applied live by hud/settings.tsx applyUiScale. */
+  /** HUD scale (data/settings.ts UI_SCALES), applied live by hud/ui-zoom.ts applyZoom. */
   uiScale: UiScale;
   /** Camera pan / wheel zoom sensitivity (data/settings.ts CAM_SPEEDS), read by camera.ts. */
   camSpeed: CamSpeed;

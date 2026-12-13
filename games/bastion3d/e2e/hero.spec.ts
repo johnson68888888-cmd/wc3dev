@@ -110,7 +110,8 @@ test('hero skills: learn from the learn page, aim and cast from the card, the ul
   await frames(page);
   await page.keyboard.press('KeyR');
   expect(await ev(page, '__dbg.G.hero.cd.dawn')).toBeGreaterThan(0);
-  await expect(page.locator('#sel .skills .sk')).toHaveCount(5);
+  // learned skills live on the command card (the selection panel shows no skill row)
+  await expect(page.locator('#card [data-act="cast"][data-skill="dawn"]')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
@@ -139,7 +140,8 @@ test('forge: near a shop the learn page salvages and upgrades the gear clicked n
   await page.locator('#card [data-forge="gearUp"]').click();
   await slots.nth(1).click();
   expect(await ev(page, '__dbg.G.hero.items[1].up')).toBe(1);
-  await expect(page.locator('#sel')).toContainText('铁屑 1');
+  expect(await ev(page, '__dbg.G.mats.scrap')).toBe(1);
+  await expect(page.locator('#sel .stab')).toContainText('材料');
   // a great drop is announced across the screen
   await ev(page, `__dbg.lootAnnounce({ base: 'bow', q: 4, lv: 8, aff: [], leg: 'thunder' })`);
   await expect(page.locator('#loot-banner')).toContainText('雷鸣长弓');
