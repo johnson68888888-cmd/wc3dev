@@ -26,8 +26,3 @@ export function craterSlot(n: number, max: number = CRATER.max): number {
 export function craterRadius(radius: number, size: number): number {
   return radius * size;
 }
-
-/** Slots drawn after `n` craters were stamped into a pool of `max`. */
-export function craterCount(n: number, max: number = CRATER.max): number {
-  return Math.min(n, max);
-}

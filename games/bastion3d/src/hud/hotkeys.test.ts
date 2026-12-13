@@ -6,9 +6,7 @@ import { HERO } from '../data/hero.ts';
 import { BINDINGS } from '../keymap.ts';
 import {
   buildKey,
-  cameraHelp,
   cameraHelpLines,
-  commandHelp,
   commandHelpLines,
   groupKey,
   hotkey,
@@ -17,6 +15,9 @@ import {
   skillHotkey,
   trainKey,
 } from './hotkeys.ts';
+
+const cameraHelp = (): string => cameraHelpLines().join(' · ');
+const commandHelp = (): string => commandHelpLines().join(' · ');
 
 test('every carried item slot has a key cap', () => {
   expect(BINDINGS.item).toHaveLength(HERO.slots);
@@ -86,8 +87,6 @@ test('hero skills default to QWER (Q W E D R) and symbol keys render cleanly', (
   expect([hotkey('selectIdle'), hotkey('speedUp'), hotkey('speedDown')]).toEqual(['.', '+', '-']);
 });
 
-test('help line lists join into the help strings, no empty line', () => {
-  expect(cameraHelpLines().join(' · ')).toBe(cameraHelp());
-  expect(commandHelpLines().join(' · ')).toBe(commandHelp());
+test('help line lists have no empty line', () => {
   for (const l of [...cameraHelpLines(), ...commandHelpLines()]) expect(l).not.toBe('');
 });

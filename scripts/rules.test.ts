@@ -2,8 +2,7 @@
 // (three as three/webgpu), input in one place, every e2e spec in a CI group, no commented-out code, no bare state
 // codes, a sim bench per game, window written only for `__` debug handles, no clock or Math.random in sim code, view
 // code writes no sim state, exported functions declare their return type, exported names are unique per game and
-// across packages, card prompts get the architecture and performance rules for every sim file, a game's repeated
-// colours are palette variables.
+// across packages, a game's repeated colours are palette variables.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -150,7 +149,6 @@ test('sim code reads no clock and no Math.random: time is the step count, random
   expect(hits(/Math\.random|Date\.now|performance\.now|new Date\(/, (f) => sim.has(f))).toEqual([]);
 });
 
-/** cardsctl's path glob (fnmatch): `*` also crosses `/`. */
 /** Writes in `f` to names it imports from sim files: assignments, ++ / --, mutating calls. */
 function simWrites(f: string, sim: Set<string>): string[] {
   const src = text.get(f) ?? '';

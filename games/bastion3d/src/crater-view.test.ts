@@ -1,6 +1,6 @@
-// Crater pool maths: ring-buffer slots, drawn count and radius from the impact size; recipe wiring.
+// Crater pool maths: ring-buffer slots and radius from the impact size; recipe wiring.
 import { describe, expect, it } from 'vitest';
-import { CRATER, craterCount, craterRadius, craterSlot } from './data/crater.ts';
+import { CRATER, craterRadius, craterSlot } from './data/crater.ts';
 import { EVENT_FX } from './data/event-fx.ts';
 
 describe('crater pool', () => {
@@ -9,11 +9,6 @@ describe('crater pool', () => {
     expect(craterSlot(CRATER.max - 1)).toBe(CRATER.max - 1);
     expect(craterSlot(CRATER.max)).toBe(0);
     expect(craterSlot(CRATER.max + 3)).toBe(3);
-  });
-
-  it('draws only the slots used so far, at most max', () => {
-    expect(craterCount(1)).toBe(1);
-    expect(craterCount(CRATER.max + 50)).toBe(CRATER.max);
   });
 
   it('scales the radius with the impact size', () => {

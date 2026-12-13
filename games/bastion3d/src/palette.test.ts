@@ -11,7 +11,7 @@ import {
   type PaletteRole,
 } from './data/palette.ts';
 import { QUALITY } from './data/quality.ts';
-import { channelDistance, gradeColour, hexRgb, pal, paletteOf, SET_GRADE } from './palette.ts';
+import { channelDistance, gradeColour, hexRgb, pal, SET_GRADE } from './palette.ts';
 import { PREFS, setPref } from './prefs.ts';
 
 const HEX = /^#[0-9a-f]{6}$/;
@@ -95,7 +95,6 @@ test('the default palette is the one style/base.css declares', () => {
 });
 
 test('the selectors follow the mode and the pref, live', () => {
-  expect(paletteOf('redgreen')).toBe(PALETTES.redgreen);
   const was = PREFS.palette;
   for (const m of PALETTE_MODES) {
     setPref('palette', m.key);

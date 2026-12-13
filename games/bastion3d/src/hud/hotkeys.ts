@@ -71,7 +71,6 @@ export const cameraHelpLines = (): string[] => [
   `${hotkey('focusSelection')} 镜头对准选中的单位（Shift+${hotkey('focusSelection')} 或连按两下：持续跟随，手动平移结束）`,
   `${keyLabel(BINDINGS, 'camRecall', 0)}–${keyLabel(BINDINGS, 'camRecall', 3)} 镜头书签（Shift+ 存储）`,
 ];
-export const cameraHelp = (): string => cameraHelpLines().join(' · ');
 
 /** Menu key help for commands: build, cancel, groups, repair … load. */
 export const commandHelpLines = (): string[] => [
@@ -87,4 +86,3 @@ export const commandHelpLines = (): string[] => [
     .join(' ')}（Shift+ 或右键按钮：自动施放）· ${hotkey('learnMenu')} 学习技能 / 天赋`,
   list(GAME_KEYS),
 ];
-export const commandHelp = (): string => commandHelpLines().join(' · ');
