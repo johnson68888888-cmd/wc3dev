@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { nextFrames } from '../../../e2e-utils.ts';
-import { cardSpacing, choosers, findings, hovers, layout } from './ui-audit.ts';
+import { add, cardSpacing, choosers, findings, hovers, layout } from './ui-audit.ts';
 import { select, stage } from './ui-scenes.ts';
 import { ev, open } from './view.ts';
 
@@ -52,7 +52,10 @@ async function topBar(page: Page): Promise<void> {
   const speed = (s: string) => page.locator('#top .speed button', { hasText: s });
   for (const s of ['暂停', '0.5×', '1×', '2×', '3×']) {
     await speed(s).click();
-    await expect(page.locator('#top .speed [aria-pressed="true"]')).toHaveText(s);
+    await nextFrames(page, 2);
+    const on = await page.locator('#top .speed [aria-pressed="true"]').allTextContents();
+    if (on.join() !== s)
+      add('top-bar', 'speed', `clicked ${s}: chosen ${on.join()}, speed ${await ev(page, '__dbg.SESSION.speed')}`);
   }
   await speed('1×').click();
   await speed('2×').hover();

@@ -39,8 +39,10 @@ nav .bev[aria-pressed="true"] {
   }
 }
 /* the unchosen options of a chooser (a fieldset, nav, tab list or group of option buttons; a lone on / off toggle
-   keeps its ink): dim text */
-:is(fieldset, nav, [role="tablist"], [role="group"])
-  .bev:is([aria-pressed="false"], [aria-selected="false"]):not(:hover) {
+   keeps its ink): dim text, ink under the mouse */
+:is(fieldset, nav, [role="tablist"], [role="group"]) .bev:is([aria-pressed="false"], [aria-selected="false"]) {
   color: var(--unchosen);
+  &:hover {
+    color: var(--bone);
+  }
 }

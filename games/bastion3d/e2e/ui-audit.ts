@@ -16,7 +16,7 @@ export interface Finding {
   what: string;
 }
 export const findings: Finding[] = [];
-const add = (screen: string, kind: string, what: string): number => findings.push({ screen, kind, what });
+export const add = (screen: string, kind: string, what: string): number => findings.push({ screen, kind, what });
 
 interface Ctl {
   name: string;

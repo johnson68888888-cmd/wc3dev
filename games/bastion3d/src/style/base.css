@@ -224,7 +224,6 @@ button:focus-visible {
     transform 0.12s;
   /* hover stays below the chosen edge, so a hovered option never reads as the chosen one */
   &:hover {
-    color: var(--bone);
     background: linear-gradient(180deg, var(--btn-hover), var(--btn-b));
     box-shadow:
       inset 0 0 0 1px rgb(from var(--trim) r g b / 0.45),
