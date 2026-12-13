@@ -71,6 +71,7 @@ import { SOL, uSpawn } from './units.ts';
 import { setLevel } from './upgrade.ts';
 import { weatherStep } from './weather-view.ts';
 import { worldBuilding, worldView } from './world.ts';
+import { loadWyrm } from './wyrm-glb.ts';
 import { zRender } from './zombie-view.ts';
 import { Z, ZS, zSpawn } from './zombies.ts';
 
@@ -99,8 +100,8 @@ let warmed = false;
 let galleryMod: GalleryMod | null = null;
 let pathDebug: { frame(): void } | null = null;
 let perf: ReturnType<typeof perfHud> = null;
-/** The frost knight model; its pipelines compile in warmUp, so it is awaited first. */
-let knight: Promise<void> = Promise.resolve();
+/** The frost knight and frost wyrm models; their pipelines compile in warmUp, so they are awaited first. */
+let models: Promise<void> = Promise.resolve();
 
 function stepAndPresent(dt: number): void {
   simStep(dt);
@@ -111,7 +112,7 @@ function stepAndPresent(dt: number): void {
 async function warmOnce(): Promise<void> {
   if (warmed || NO_DRAW) return;
   await loadTick(90, '编译着色器…');
-  await knight;
+  await models;
   warmUp(scene, () => post.renderAll());
   warmed = true;
 }
@@ -234,7 +235,7 @@ function firstCallback(opts: EngineBootOpts): (() => void) | undefined {
 export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (booted) return booted;
   if (!opts.eager) await loadTick(32, '初始化显卡…');
-  knight = loadKnight();
+  models = Promise.all([loadKnight(), loadWyrm()]).then(() => undefined);
   void loadImage(ARMOR_DETAIL, armorDetailUrl);
   registerEngineHooks({ applyGfx: setGfx, rebindInput: () => input.rebind(BINDINGS) });
   mountHud(document.getElementById('hud') as HTMLElement);
@@ -254,7 +255,7 @@ export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (opts.loadPathDebug) pathDebug = await opts.loadPathDebug();
   if ((SHOWCASE || TEST || import.meta.env.DEV) && opts.loadGallery) galleryMod = await opts.loadGallery();
   renderer.info.autoReset = false;
-  await knight;
+  await models;
   if (opts.eager && !NO_DRAW) {
     warmUp(scene, () => post.renderAll());
     warmed = true;

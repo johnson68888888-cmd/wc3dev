@@ -1,6 +1,6 @@
-// Flying Frost Wyrm (冰霜巨龙 / Sindragosa) view & flight animation: drives the sculpted rig (wyrm-model.ts) with
-// banked turns, majestic wingbeats, spinning draconic soul-core, articulated breath jaw, dual-layer cryo beam & wisps.
-// Joins `scene` at module load so warmUp() compiles every shader once (0 late compiles).
+// Flying Frost Wyrm (冰霜巨龙) view & flight: the Hunyuan GLB body (wyrm-glb.ts) with banked turns and wingbeats posed
+// through uniforms, a spinning soul-core in the ribcage, the dual-layer cryo beam & wisps.
+// Joins `scene` at module load (the body geometry fills in on load, before warmUp) so every shader compiles once.
 import { lerp, lerpAngle, TAU } from '@wc3dev/core';
 import * as THREE from 'three/webgpu';
 import { blobPush } from './bars.ts';
@@ -12,17 +12,30 @@ import { fxFrostWisps, fxIceShards } from './lich-ice-fx.ts';
 import { R } from './particles.ts';
 import { scene } from './render.ts';
 import { GATE } from './summon-fx.ts';
-import { buildWyrmRig } from './wyrm-model.ts';
+import { WYRM_BODY, WYRM_POSE, wyrmGeo, wyrmMat } from './wyrm-glb.ts';
+import { buildBreath, coreMat } from './wyrm-mats.ts';
 
 const CRUISE_H = 4.6;
 const BREATH_DUR = 0.78;
 
-const rig = buildWyrmRig();
-// heading first, then pitch and bank in the dragon's own frame
-rig.root.rotation.order = 'YXZ';
+function buildRig() {
+  const root = new THREE.Group();
+  root.visible = false;
+  const body = new THREE.Mesh(wyrmGeo, wyrmMat());
+  body.frustumCulled = false;
+  const c = WYRM_BODY.core;
+  const coreOrb = new THREE.Mesh(new THREE.IcosahedronGeometry(c.r, 1), coreMat);
+  coreOrb.position.set(...c.at);
+  root.add(body, coreOrb);
+  // heading first, then pitch and bank in the dragon's own frame
+  root.rotation.order = 'YXZ';
+  return { root, coreOrb, ...buildBreath() };
+}
+const rig = buildRig();
 scene.add(rig.root, rig.breathOuter, rig.breathInner);
 
 const lookTmp = new THREE.Vector3();
+const mawTmp = new THREE.Vector3();
 let mistAcc = 0;
 
 /** Updates the Frost Wyrm rig, wingbeats, soul-core & dual-layer Frost Breath every display frame. */
@@ -64,7 +77,7 @@ export function wyrmRender(dt: number, a: number): void {
   rig.root.visible = out > 0;
   blobPush(x, gy, z, 2.2 * env);
   animateDragon(flapPh, w.breathT);
-  updateBreath(x, y, z, yaw, w.tx, w.tz, w.breathT);
+  updateBreath(w.tx, w.tz, w.breathT);
   mistAcc += dt * 12;
   for (; mistAcc >= 1; mistAcc--) {
     if (arrive === 1 && R() < 0.75) fxFrostWisps(x, y - 0.35, z, 1, 2.4);
@@ -72,28 +85,15 @@ export function wyrmRender(dt: number, a: number): void {
 }
 
 function animateDragon(ph: number, bt: number): void {
-  const beat = Math.sin(ph);
-  const lag = Math.sin(ph - 0.9);
-  rig.wingL.inner.rotation.z = beat * 0.62 + 0.14;
-  rig.wingR.inner.rotation.z = -beat * 0.62 - 0.14;
-  rig.wingL.outer.rotation.z = lag * 0.56 - 0.18;
-  rig.wingR.outer.rotation.z = -lag * 0.56 + 0.18;
-  rig.wingL.outer.rotation.y = Math.cos(ph - 0.5) * 0.12;
-  rig.wingR.outer.rotation.y = -Math.cos(ph - 0.5) * 0.12;
-  const open = bt < BREATH_DUR ? Math.sin((bt / BREATH_DUR) * Math.PI) : 0;
-  rig.neckBase.rotation.x = 0.06 + open * 0.24;
-  rig.neckTop.rotation.x = 0.04 + open * 0.18;
-  rig.jaw.rotation.x = 0.1 + open * 0.72;
+  WYRM_POSE.beat.value = Math.sin(ph);
+  WYRM_POSE.lag.value = Math.sin(ph - 0.9);
+  WYRM_POSE.tail.value = ph * 0.75;
+  WYRM_POSE.open.value = bt < BREATH_DUR ? Math.sin((bt / BREATH_DUR) * Math.PI) : 0;
   rig.coreOrb.rotation.y = ph * 0.55;
   rig.coreOrb.rotation.x = ph * 0.35;
-  rig.coreRing.rotation.z = -ph * 0.9;
-  for (let i = 0; i < rig.tailSegs.length; i++) {
-    rig.tailSegs[i].rotation.y = Math.sin(ph * 0.75 - i * 0.65) * (0.14 + i * 0.025);
-    rig.tailSegs[i].rotation.x = Math.cos(ph * 0.75 - i * 0.65) * 0.06;
-  }
 }
 
-function updateBreath(x: number, y: number, z: number, yaw: number, tx: number, tz: number, bt: number): void {
+function updateBreath(tx: number, tz: number, bt: number): void {
   if (bt >= BREATH_DUR) {
     rig.breathOuter.visible = false;
     rig.breathInner.visible = false;
@@ -102,9 +102,16 @@ function updateBreath(x: number, y: number, z: number, yaw: number, tx: number, 
   }
   const f = bt / BREATH_DUR;
   rig.breathK.value = Math.sin(f * Math.PI) * 1.35;
-  const mx = x + Math.sin(yaw) * 2.55;
-  const my = y + 0.25;
-  const mz = z + Math.cos(yaw) * 2.55;
+  // the maw, dipped with the neck as wyrm-glb.ts bends it
+  const [, my0, mz0] = WYRM_BODY.mouth;
+  const dip = -0.3 * WYRM_POSE.open.value;
+  const dz = mz0 - WYRM_BODY.neck;
+  mawTmp.set(0, dz * Math.sin(dip) + my0 * Math.cos(dip), WYRM_BODY.neck + dz * Math.cos(dip) - my0 * Math.sin(dip));
+  rig.root.updateMatrixWorld();
+  rig.root.localToWorld(mawTmp);
+  const mx = mawTmp.x;
+  const my = mawTmp.y;
+  const mz = mawTmp.z;
   const ty = groundY(tx, tz) + 0.45;
   const len = Math.max(1, Math.hypot(tx - mx, tz - mz, ty - my));
   lookTmp.set(tx, ty, tz);

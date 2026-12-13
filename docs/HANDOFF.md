@@ -94,6 +94,10 @@
   `fir-glb.ts` 载入后烘焙到程序化松树的高度（`PINE_H`，同一实例矩阵），在 `world.ts` 种树前 await；45 m 内 lod0，
   80 m 内 lod1，再远、阴影和地图外一圈仍是 `tree-geo.ts` 的程序化松树。颜色经 `GRADE` 压暗，积雪按法线朝上程度
   （`SNOW_UP`）。源图、`tools/build.mjs`（减面、LOD、压缩）和 `tools/view.mjs`（多角度预览）在仓库外 `D:\hunyuan_tree`。
+- 冰霜巨龙（`frostwyrm` 召唤）是 Hunyuan3D 静态 GLB（`assets/models/frost-wyrm.glb`，1 万面，1024² webp），`wyrm-glb.ts`
+  载入后烘焙到龙的坐标系（头朝 +z，`WYRM_BODY` 记录肩、腕、尾、颈、嘴的位置）。没有骨骼：扇翅、甩尾、吐息低头都在
+  顶点着色器里按 `WYRM_POSE` uniform 弯折；吐息起点按同样的低头算嘴的位置。和骑士一起在 `warmUp` 前 await。源文件在
+  仓库外 `D:\hunyuan_wyrm`。
 - 管线：加性实例特效统一走 `glowFamily`（`glows.ts`，一个程序，按 uniform 选分支），`surfMat` 的种类和参数
   都是 uniform（首领全身一个程序）。新加特效先放进 `GLOW`，不要再单独建材质。
 - 看模型不用浏览器：`npm run shots` 用 `previewFigure` 在 CPU 上画 `shot-list.ts` 里每个模型的四面和各姿势。
