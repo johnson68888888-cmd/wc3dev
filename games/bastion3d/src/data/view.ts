@@ -169,7 +169,8 @@ export const CAMERA = {
 export const SHADOW_BOX = { perDist: 0.95, min: 22, max: 80, step: 2 } as const;
 /** Camera shake (core createShake): decay 1/s, noise speed 1/s, offset m per unit amplitude. */
 export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
-/** HUD: live parts re-render every `refreshS` s; the minimap canvas is `miniPx` square; at most `toastMax` toasts,
+/** HUD: live parts re-render every `refreshS` s; the minimap canvas is `miniPx` HUD px square (its backing store has
+ * one pixel per device pixel); at most `toastMax` toasts,
  *  each shown `toastTtlMs[severity]` then fading for `toastFadeMs`, the deny sound of one refusal reason not
  *  repeating within `errSoundMs`, and the last `msgLogMax` kept in the message log; tooltips sit `tipGap` px from
  *  their element and the screen edges or `tipCursor` px from the pointer, show after hovering `tipDelayMs` (at
@@ -240,10 +241,15 @@ export const MINIMAP = {
   alertR: 9,
   /** player ping ring colour */
   ping: '#5ee0ff',
-  view: 'rgba(255,255,255,0.7)',
+  /** camera outline: bone over a dark line of `viewShadeW` px, so it reads on snow and on the dark alike */
+  view: 'rgba(236,227,208,0.88)',
+  viewShade: 'rgba(0,0,0,0.6)',
+  viewShadeW: 2.5,
   viewClamp: 220,
-  /** fog of war: never-seen ground, and explored ground out of sight */
-  fogDark: '#030405',
+  /** dark edge around buildings, soldiers and the boss, so a marker reads on any ground */
+  outline: 'rgba(0,0,0,0.7)',
+  /** fog of war: never-seen ground (the console well's warm near-black), and explored ground out of sight */
+  fogDark: '#070605',
   fogDim: 'rgba(0,0,0,0.5)',
 } as const;
 /** Gear on the ground (loot-view.ts, loot-labels.ts): up to `max` shown; sky pillars, rune circles, relics, plates. */

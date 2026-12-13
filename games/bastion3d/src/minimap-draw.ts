@@ -1,5 +1,6 @@
 // Minimap layers (territory, buildings, units, camps, fog of war, alerts) drawn with few canvas calls: squares of one
-// colour go into one Path2D and are filled once; the territory and fog layers are cached (LAYOUT.terrVer / visionVer).
+// colour go into one Path2D and are filled once (buildings, soldiers and the boss over a dark edge); the territory and
+// fog layers are cached (LAYOUT.terrVer / visionVer), the fog at one pixel per vision cell, scaled up soft.
 import { TAU } from '@wc3dev/core';
 import { type AlertPing, alertPings, pingPhase } from './alerts.ts';
 import { bossIndex } from './boss.ts';
@@ -77,6 +78,14 @@ function fillPath(ctx: Ctx, colour: string, p: Path2D): void {
   ctx.fill(p);
 }
 
+/** Fills `p` over a 1 px dark edge, so a marker stands off the ground under it. */
+function markPath(ctx: Ctx, colour: string, p: Path2D): void {
+  ctx.strokeStyle = MM.outline;
+  ctx.lineWidth = 1;
+  ctx.stroke(p);
+  fillPath(ctx, colour, p);
+}
+
 const byColour = new Map<string, Path2D>();
 
 export function drawBuildings(ctx: Ctx, scale: number): void {
@@ -89,7 +98,7 @@ export function drawBuildings(ctx: Ctx, scale: number): void {
     const s = buildingMarkerSize(b.def.w, scale);
     p.rect(markerStart(b.x, s, N, scale), markerStart(b.z, s, N, scale), s, s);
   }
-  for (const [colour, p] of byColour) fillPath(ctx, colour, p);
+  for (const [colour, p] of byColour) markPath(ctx, colour, p);
 }
 
 /** Burning cells (trees, ground) in sight as small dots, burning buildings in sight as rings, flammable cells downwind
@@ -184,13 +193,13 @@ export function drawUnits(ctx: Ctx, scale: number): void {
   fillPath(ctx, pal().dormant, pixelPath(PX_DORMANT, MM.zombieSize));
   const soldiers = new Path2D();
   for (const u of SOL) if (u.alive) dot(soldiers, px(u.x), px(u.z), MM.soldierSize);
-  fillPath(ctx, pal().friend, soldiers);
+  markPath(ctx, pal().friend, soldiers);
   drawCamps(ctx, px);
   const b = bossIndex();
   if (b < 0 || Z.state[b] === ZSTATE.dying || !zInSight(b)) return;
   const boss = new Path2D();
   dot(boss, px(Z.x[b]), px(Z.z[b]), MM.bossSize);
-  fillPath(ctx, pal().boss, boss);
+  markPath(ctx, pal().boss, boss);
 }
 
 /** Uncleared neutral camps as rings (one stroke), items on the ground as dots. */
@@ -215,44 +224,42 @@ function drawCamps(ctx: Ctx, px: (w: number) => number): void {
   }
 }
 
-/**
- * Fog layer: one canvas holding the shades, rebuilt only when the vision grid, the canvas size or fog on/off changes.
- */
+/** Fog layer: one canvas of one pixel per vision cell, rebuilt only when the vision grid or fog on/off changes. */
 export interface FogCache {
   canvas: HTMLCanvasElement | null;
   ver: number;
-  size: number;
   on: boolean;
 }
 
-export const fogCache = (): FogCache => ({ canvas: null, ver: -1, size: 0, on: false });
+export const fogCache = (): FogCache => ({ canvas: null, ver: -1, on: false });
 
-/** Forgets the cached layer (new map: visionVer may repeat). */
+/** Forgets the cached layer (new map: visionVer may repeat, VN may change). */
 export function fogForget(c: FogCache): void {
   c.ver = -1;
 }
 
-/** Fog of war over the layers below: never-seen ground dark, explored ground out of sight dimmed (1 drawImage;
- *  rebuilt first when the vision grid changed). */
+/** Fog of war over the layers below, across a minimap `size` px square: never-seen ground dark, explored ground out
+ *  of sight dimmed. One smoothed drawImage, so the fog's edge is a soft fade instead of steps (rebuilt first when the
+ *  vision grid changed). */
 export function drawFog(ctx: Ctx, c: FogCache, size: number, newCanvas: () => HTMLCanvasElement): void {
   if (!fogOn()) return;
   if (!c.canvas) c.canvas = newCanvas();
-  if (c.ver !== visionVer || c.size !== size || !c.on) {
+  if (c.ver !== visionVer || !c.on) {
     c.ver = visionVer;
     c.on = true;
     const ctx2 = c.canvas.getContext('2d') as Ctx;
-    if (c.size !== size || c.canvas.width !== size || c.canvas.height !== size) {
-      c.size = size;
-      c.canvas.width = c.canvas.height = size;
-    } else ctx2.clearRect(0, 0, size, size);
-    paintFog(ctx2, size / N);
+    if (c.canvas.width !== VN || c.canvas.height !== VN) c.canvas.width = c.canvas.height = VN;
+    else ctx2.clearRect(0, 0, VN, VN);
+    paintFog(ctx2);
   }
-  ctx.drawImage(c.canvas, 0, 0);
+  const side = (VN * VISION.cell * size) / N;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(c.canvas, 0, 0, side, side);
 }
 
-/** One rect per run of equal shade along a row. */
-function paintFog(ctx: Ctx, scale: number): void {
-  const s = VISION.cell * scale;
+/** One rect per run of equal shade along a row, one pixel per vision cell. */
+function paintFog(ctx: Ctx): void {
   const dim = new Path2D();
   const dark = new Path2D();
   for (let iz = 0; iz < VN; iz++) {
@@ -262,7 +269,7 @@ function paintFog(ctx: Ctx, scale: number): void {
       const shade = fogShade(vExplored[row + ix], vVisible[row + ix]);
       let end = ix + 1;
       while (end < VN && fogShade(vExplored[row + end], vVisible[row + end]) === shade) end++;
-      if (shade !== FOG_SHADE.none) (shade === FOG_SHADE.dim ? dim : dark).rect(ix * s, iz * s, (end - ix) * s, s);
+      if (shade !== FOG_SHADE.none) (shade === FOG_SHADE.dim ? dim : dark).rect(ix, iz, end - ix, 1);
       ix = end;
     }
   }

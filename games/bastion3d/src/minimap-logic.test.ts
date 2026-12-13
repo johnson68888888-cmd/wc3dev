@@ -2,7 +2,6 @@
 // canvas call count and squares per colour; fog of war shades and zombies hidden out of sight.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BLD, placeBuilding } from './buildings.ts';
-import { VISION } from './data/game.ts';
 import { DEFAULT_MAP } from './data/map.ts';
 import { PALETTES } from './data/palette.ts';
 import { MINIMAP as MM } from './data/view.ts';
@@ -270,7 +269,7 @@ describe('fog of war on the minimap', () => {
     vVisible.fill(0, 0, VN); // first row: explored, out of sight
     vExplored.fill(1, 0, VN);
     drawFog(fakeCtx(), fogCache(), SIZE, newCanvas);
-    const s = (VISION.cell * SIZE) / N;
+    const s = 1; // one fog pixel per vision cell
     const area = (colour: string): number =>
       (painted.get(colour) ?? []).reduce((a, r) => a + Number(r.split(',')[2]) / s, 0);
     let dim = 0;
