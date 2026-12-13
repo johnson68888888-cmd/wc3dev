@@ -9,8 +9,8 @@ import { offerContinue } from '../save-store.ts';
 import { saveReplay, startGame } from '../session.ts';
 import { focusGame, setSpeed } from './actions.ts';
 import { SaveSlotList } from './save-slots.tsx';
-import { SettingsPane } from './settings.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
+import { SettingsSheet, SheetFoot, SheetHead } from './sheet.tsx';
 import { gameMenu, menuOpen, msg, SESSION } from './state.ts';
 import { hideTip } from './tooltip.tsx';
 
@@ -93,45 +93,17 @@ function MainPage(): JSX.Element {
 }
 
 function SettingsPage(): JSX.Element {
-  return (
-    <>
-      <div class="sheet-head">
-        <h2>设置</h2>
-        <span class="sheet-sub">画面 · 界面 · 声音 · 按键 · 操作与机制</span>
-      </div>
-      <div class="prefs">
-        <SettingsPane />
-      </div>
-      <div class="sheet-foot">
-        <span class="foot-hint">
-          <kbd>Esc</kbd> {menuOpen.value ? '返回登录器' : '返回菜单'}
-        </span>
-        <button type="button" class="bev" data-act="back" onClick={() => escGameMenu()}>
-          返回
-        </button>
-      </div>
-    </>
-  );
+  return <SettingsSheet hint={menuOpen.value ? '返回登录器' : '返回菜单'} onBack={() => escGameMenu()} />;
 }
 
 function SlotsPage(): JSX.Element {
   return (
     <>
-      <div class="sheet-head">
-        <h2>存档 / 读档</h2>
-        <span class="sheet-sub">快速存档与 6 个手动存档位</span>
-      </div>
+      <SheetHead title="存档 / 读档" sub="快速存档与 6 个手动存档位" />
       <div class="sheet-body">
         <SaveSlotList onLoad={loaded} />
       </div>
-      <div class="sheet-foot">
-        <span class="foot-hint">
-          <kbd>Esc</kbd> {menuOpen.value ? '返回登录器' : '返回菜单'}
-        </span>
-        <button type="button" class="bev" data-act="back" onClick={() => escGameMenu()}>
-          返回
-        </button>
-      </div>
+      <SheetFoot hint={menuOpen.value ? '返回登录器' : '返回菜单'} onBack={() => escGameMenu()} />
     </>
   );
 }

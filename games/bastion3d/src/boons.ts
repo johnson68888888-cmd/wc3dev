@@ -7,6 +7,7 @@ import { G } from './game-state.ts';
 import { wallHpChanged } from './grid.ts';
 import { heroRefresh } from './hero.ts';
 import { why } from './reason.ts';
+import { raiseMaxHp } from './research.ts';
 import { IN, runGain } from './run-stats.ts';
 import { SR } from './sim-rng.ts';
 import { BOON_POPS, bldHpMul, boonCount } from './tech-bonuses.ts';
@@ -66,12 +67,7 @@ function refreshFortHp(): void {
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k];
     if (!b.alive || !(b.def.wall || b.st.range)) continue;
-    const target = Math.round(b.st.hp * bldHpMul(true));
-    if (target <= b.mhp) continue;
-    const ratio = b.hp / b.mhp;
-    b.mhp = target;
-    b.hp = Math.min(target, Math.max(b.hp, ratio * target));
-    if (b.def.wall) wallHpChanged(b.id);
+    raiseMaxHp(b, Math.round(b.st.hp * bldHpMul(true)));
   }
 }
 

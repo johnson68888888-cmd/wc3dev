@@ -1,5 +1,5 @@
 // WC3 army and fortification research (data/research.ts): weapon, armor and fort upgrades (levels 1-3).
-import { BLD } from './buildings.ts';
+import { BLD, type Building } from './buildings.ts';
 import type { Cost } from './data/buildings.ts';
 import { TECH_DEF, TECH_KEYS, TECH_MAX, type TechKey } from './data/research.ts';
 import { E, EV } from './events.ts';
@@ -56,11 +56,15 @@ function syncBuildingsFort(): void {
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k];
     if (!b.alive) continue;
-    const target = Math.round(b.st.hp * bldHpMul(!!(b.def.wall || b.st.range)));
-    if (target <= b.mhp) continue;
-    const ratio = b.hp / b.mhp;
-    b.mhp = target;
-    b.hp = Math.min(target, Math.max(b.hp, ratio * target));
-    if (b.def.wall) wallHpChanged(b.id);
+    raiseMaxHp(b, Math.round(b.st.hp * bldHpMul(!!(b.def.wall || b.st.range))));
   }
+}
+
+/** Raises b's max hp to `target` (never lowers it), keeping its hp share and at least the hp it has now. */
+export function raiseMaxHp(b: Building, target: number): void {
+  if (target <= b.mhp) return;
+  const ratio = b.hp / b.mhp;
+  b.mhp = target;
+  b.hp = Math.min(target, Math.max(b.hp, ratio * target));
+  if (b.def.wall) wallHpChanged(b.id);
 }
