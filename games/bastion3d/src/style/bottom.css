@@ -104,8 +104,8 @@
   }
 }
 /* the minimap socket: the portrait's old-gold rim around a black line, sized to the console row (300 + 2 × 3 + 2 =
-   --console-h) so its foot is level with the selection and command wells; over the map, a black inner line, a faint
-   gold hairline and a soft dark edge give it depth (no hit, so clicks reach the canvas) */
+   --console-h) so its foot is level with the selection and command wells; over the map, a black inner line and a
+   soft dark edge give it depth (no hit, so clicks reach the canvas) */
 .mini-wrap {
   position: relative;
   box-sizing: border-box;
@@ -123,7 +123,6 @@
     pointer-events: none;
     box-shadow:
       inset 0 0 0 1px rgb(0 0 0 / 0.9),
-      inset 0 0 0 2px rgb(from var(--trim) r g b / 0.14),
       inset 0 0 22px rgb(0 0 0 / 0.75);
   }
 }
