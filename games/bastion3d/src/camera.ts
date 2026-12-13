@@ -44,7 +44,7 @@ export function frameDomBegin(): void {
 export function frameDomEnd(): void {
   domCacheOn = false;
 }
-/** A menu, dialog or popover is up: its sliders and fields need the real mouse, so no pointer lock. */
+/** A menu, dialog or popover is up (no edge panning, no world hover). */
 export function overlayOpen(): boolean {
   if (!domCacheOn) return document.querySelector('dialog[open], [popover]:popover-open') !== null;
   if (cachedOverlay === null) cachedOverlay = document.querySelector('dialog[open], [popover]:popover-open') !== null;
@@ -62,8 +62,10 @@ export function pointerOnWorld(): boolean {
   }
   return cachedWorld;
 }
-/** 鼠标锁定 is on and no menu is up. */
-const lockAllowed = (): boolean => PREFS.lockMouse && !overlayOpen();
+/** 鼠标锁定 is on. The desktop shell lets the cursor go while a menu is up (the real cursor stays where it is); a
+ *  browser keeps its pointer lock there (the drawn cursor works menus, sliders included), because an unlock shows the
+ *  real cursor back where the lock began, a jump to mid-window. */
+const lockAllowed = (): boolean => PREFS.lockMouse && !(NATIVE_GRAB && overlayOpen());
 // handlers are attached in controls.ts; the camera reads held keys and the mouse position here. A press on the
 // battlefield (setting 鼠标锁定) keeps the mouse in the window, so edge panning works where it would leave: a browser
 // locks the pointer and draws the cursor, the desktop shell confines the real cursor (cursor-grab.ts).
@@ -75,7 +77,7 @@ export const input = createInput(canvas, BINDINGS, {
     confine: NATIVE_GRAB ? setGrab : undefined,
   },
 });
-/** Lets the mouse go while an overlay is up or the setting is off (call per frame; cheap). */
+/** Lets the mouse go when the setting is off, or while a menu is up in the desktop shell (call per frame; cheap). */
 export function lockUpdate(): void {
   if (!lockAllowed()) input.unlock();
 }

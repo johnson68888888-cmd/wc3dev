@@ -202,3 +202,51 @@ it('locked: dragging from a page element to the canvas keeps pointermove/up on t
   expect(button.got).not.toContain('click');
   expect(taps).toEqual([]);
 });
+
+it('locked: a range input under the cursor follows it while pressed (input events), change on release', () => {
+  const slider = Object.assign(new FakeElement(), {
+    type: 'range',
+    min: '0',
+    max: '1',
+    value: '0.5',
+    disabled: false,
+    closest(this: unknown) {
+      return this;
+    },
+    getBoundingClientRect: () => ({ left: 100, width: 200 }),
+  });
+  lock();
+  move(0, 0);
+  under = slider;
+  move(150, 0); // cursor at 150: a quarter along the slider
+  canvas.dispatchEvent(ev('pointerdown', { clientX: 5, clientY: 5, buttons: 1 }));
+  expect(slider.value).toBe('0.25');
+  under = canvas;
+  move(1000, 0); // past its right end: full
+  expect(slider.value).toBe('1');
+  win.dispatchEvent(ev('pointerup', { clientX: 5, clientY: 5 }));
+  move(-700, 0);
+  expect(slider.value).toBe('1');
+  expect(slider.got.filter((t) => t === 'input' || t === 'change')).toEqual(['input', 'input', 'change']);
+});
+
+it('a window resize (fullscreen) keeps the drawn cursor shown inside it, and re-sends the shell hold', () => {
+  lock();
+  move(0, 0);
+  move(700, 500);
+  vi.stubGlobal('innerWidth', 400);
+  vi.stubGlobal('innerHeight', 300);
+  cursor.hidden = true;
+  win.dispatchEvent(new Event('resize'));
+  expect([cursor.hidden, cursor.style.transform]).toEqual([false, 'translate(399px, 299px)']);
+  input.destroy();
+  const held: boolean[] = [];
+  input = createInput(canvas as unknown as HTMLElement, BINDINGS, {
+    lock: { cursor: cursor as unknown as HTMLElement, auto: () => allow, confine: (on) => held.push(on) },
+  });
+  canvas.dispatchEvent(ev('pointerdown', { clientX: 100, clientY: 50 }));
+  win.dispatchEvent(new Event('resize'));
+  input.unlock();
+  win.dispatchEvent(new Event('resize'));
+  expect(held).toEqual([true, true, false]);
+});

@@ -142,9 +142,10 @@
   box-sizing: border-box;
   background: rgb(8 7 6 / 0.9);
 }
+/* no width transition: loading blocks the main thread between steps, so an eased fill lags the percentage and
+   reads short of 100% when the text already says 100% */
 .wload-bar-fill {
   height: 100%;
   background: linear-gradient(90deg, var(--blood-core), var(--accent) 70%, var(--accent-lt));
   box-shadow: 4px 0 10px rgb(from var(--accent-lt) r g b / 0.5);
-  transition: width 0.25s ease-out;
 }

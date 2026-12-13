@@ -1,24 +1,31 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::ipc::{InvokeBody, Request, Response};
-use tauri::{AppHandle, Manager, Window};
+use tauri::{AppHandle, CursorIcon, Manager, Window};
 
 #[tauri::command]
 fn is_fullscreen(window: Window) -> Result<bool, String> {
     window.is_fullscreen().map_err(|e| e.to_string())
 }
 
+/// Switches native fullscreen, then shows the arrow at once: the window class has no cursor of its own (tao), so
+/// while the webview is being resized to the new size the pointer could be left with none until it moved.
+fn apply_fullscreen(window: &Window, on: bool) -> Result<bool, String> {
+    window.set_fullscreen(on).map_err(|e| e.to_string())?;
+    let _ = window.set_cursor_visible(true);
+    let _ = window.set_cursor_icon(CursorIcon::Default);
+    Ok(on)
+}
+
 #[tauri::command]
 fn set_fullscreen(window: Window, fullscreen: bool) -> Result<bool, String> {
-    window.set_fullscreen(fullscreen).map_err(|e| e.to_string())?;
-    Ok(fullscreen)
+    apply_fullscreen(&window, fullscreen)
 }
 
 #[tauri::command]
 fn toggle_fullscreen(window: Window) -> Result<bool, String> {
     let next = !window.is_fullscreen().map_err(|e| e.to_string())?;
-    window.set_fullscreen(next).map_err(|e| e.to_string())?;
-    Ok(next)
+    apply_fullscreen(&window, next)
 }
 
 /// 鼠标锁定: confines the OS cursor to the window (true) or frees it; the cursor never moves.

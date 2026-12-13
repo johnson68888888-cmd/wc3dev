@@ -248,3 +248,18 @@ export async function cardSpacing(page: Page, screen: string): Promise<void> {
     if (c.cap) add(screen, 'card-cap', `${c.name} icon under the hotkey cap`);
   }
 }
+
+/** Inset bars (unit health strips, the training queue's progress) end inside their box at full: as far from the
+ *  right edge as they start from the left. */
+export async function bars(page: Page, screen: string): Promise<void> {
+  const over = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('#console .hpb, #console .queue .bar')].flatMap((b) => {
+      const box = b.parentElement?.getBoundingClientRect();
+      const r = b.getBoundingClientRect();
+      if (!box || r.width === 0) return [];
+      const gap = box.right - r.right - (r.left - box.left);
+      return gap < -0.5 ? [`${b.className} overshoots by ${(-gap).toFixed(1)} px`] : [];
+    }),
+  );
+  for (const w of over) add(screen, 'bar', w);
+}

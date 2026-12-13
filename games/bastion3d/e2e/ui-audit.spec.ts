@@ -2,13 +2,14 @@
 // nothing / soldiers / hero / tower / shop selected, game menu, its settings tabs, message log) every visible control
 // is checked for overlap with another, being cut off, text cut off and hover feedback; every chooser (a fieldset,
 // nav, tab list or group of aria-pressed / aria-selected buttons) is clicked to see the chosen mark move and look
-// chosen; the command card's icons keep clear of the button's top edge and hotkey cap. Findings go to
-// shots/ui-audit/report.json (CI uploads shots/) with a shot per screen; the checks below fail on any of them.
+// chosen; the command card's icons keep clear of the button's top edge and hotkey cap; inset bars end inside their
+// box. Findings go to shots/ui-audit/report.json (CI uploads shots/) with a shot per screen; the checks below fail on
+// any of them.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { nextFrames } from '../../../e2e-utils.ts';
-import { add, cardSpacing, choosers, findings, hovers, layout } from './ui-audit.ts';
+import { add, bars, cardSpacing, choosers, findings, hovers, layout } from './ui-audit.ts';
 import { select, stage } from './ui-scenes.ts';
 import { ev, open } from './view.ts';
 
@@ -20,6 +21,7 @@ async function audit(page: Page, screen: string, root: string, clicks = true): P
   if (clicks) await choosers(page, screen, root);
   await hovers(page, screen, await layout(page, screen, root));
   if (await page.locator('#card button').first().isVisible()) await cardSpacing(page, screen);
+  await bars(page, screen);
 }
 
 const noMotion = (page: Page): Promise<unknown> =>
