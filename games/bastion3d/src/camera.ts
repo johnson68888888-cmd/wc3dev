@@ -3,7 +3,7 @@ import { clamp, createShake, lerp, smooth } from '@wc3dev/core';
 import { createInput } from '@wc3dev/input';
 import { groundPicker } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
-import { dragPanBy, followEnd, followStep, panBy } from './camera-follow.ts';
+import { followEnd, followStep, panBy } from './camera-follow.ts';
 import { CAMERA, SHADOW_BOX, SHAKE } from './data/view.ts';
 import { REDUCED } from './env.ts';
 import { CAMP } from './grid.ts';
@@ -89,12 +89,8 @@ export function camFocus(x: number, z: number): void {
 function camPan(dx: number, dz: number): void {
   panBy(CAM, dx, dz);
 }
-/** Mouse / touch drag and pinch pan: ends follow mode. */
-export function camDrag(dx: number, dz: number): void {
-  dragPanBy(CAM, dx, dz);
-}
 /** Sets the zoom target, kept within the zoom range. */
-export function camZoomTo(dist: number): void {
+function camZoomTo(dist: number): void {
   CAM.tdist = clamp(dist, CAMERA.minDist, CAMERA.maxDist);
 }
 /** Wheel zoom by `delta` (wheel units, 100 = one notch), scaled by the 镜头速度 pref. */
@@ -113,7 +109,7 @@ const PAN = { x: 0, z: 0 };
 /** Edge pan contribution into PAN across the entire screen rim (even over #top / #console, skipped on open dialogs). */
 function edgePan(): void {
   const p = input.pointer;
-  if (!p.inside || p.touch || CAM.rotating || CAM.orbit || overlayOpen()) return;
+  if (!p.inside || CAM.rotating || CAM.orbit || overlayOpen()) return;
   const m = CAMERA.edge;
   PAN.x += (p.x >= innerWidth - m ? 1 : 0) - (p.x <= m ? 1 : 0);
   PAN.z += (p.y >= innerHeight - m ? 1 : 0) - (p.y <= m ? 1 : 0);

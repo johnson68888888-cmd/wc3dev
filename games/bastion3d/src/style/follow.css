@@ -2,7 +2,7 @@
 #follow-badge {
   left: 50%;
   transform: translateX(-50%);
-  top: calc(80px + env(safe-area-inset-top, 0px));
+  top: 80px;
   padding: 3px 12px;
   border-radius: 999px;
   background: rgb(14 12 10 / 0.88);

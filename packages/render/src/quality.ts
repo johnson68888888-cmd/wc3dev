@@ -143,32 +143,26 @@ export interface AutoQualityOptions extends Partial<QualityOptions<Step>> {
   details?: number;
   /** Applies a detail level (shadow map size, LOD distances, ...); called at start and on every change. */
   detail?: (level: number) => void;
-  /** localStorage key: start at the level the last visit settled on, not at the top (a phone would stutter through
-   *  every step again). Saved when adapting changes the level; pins are not saved. */
+  /** localStorage key: start at the level the last visit settled on, not at the top (a weak machine would stutter
+   *  through every step again). Saved when adapting changes the level; pins are not saved. */
   remember?: string;
 }
 
 /** What the browser says about the device's muscle; absent fields count as strong. */
 export interface DeviceHints {
-  /** Touch-first device (phone, tablet): thermally limited, drives a dense screen. */
-  coarse?: boolean;
   /** Logical cores. */
   cores?: number;
 }
 
 export function deviceHints(): DeviceHints {
-  return {
-    coarse: globalThis.matchMedia?.('(pointer: coarse)').matches,
-    cores: globalThis.navigator?.hardwareConcurrency,
-  };
+  return { cores: globalThis.navigator?.hardwareConcurrency };
 }
 
-/** First visit, nothing remembered: start at the step a device like this usually holds, so a phone does not stutter
- *  down from the top. Touch-first → ratio 1; few cores (≤4) → one detail level less; ≤2 cores on desktop → ratio 1. */
-export function firstGuess(levels: readonly Step[], details: number, h: DeviceHints): number {
-  const weak = h.cores !== undefined && h.cores <= 4;
-  if (!h.coarse && !(h.cores !== undefined && h.cores <= 2)) return 0;
-  return cheapAs(levels, { ratio: 1, detail: h.coarse && weak ? Math.min(1, details) : 0 });
+/** First visit, nothing remembered: start at the step a device like this usually holds, so a weak machine does not
+ *  stutter down from the top: ≤2 cores → ratio 1, else the top. */
+export function firstGuess(levels: readonly Step[], h: DeviceHints): number {
+  if (!(h.cores !== undefined && h.cores <= 2)) return 0;
+  return cheapAs(levels, { ratio: 1, detail: 0 });
 }
 
 /** The remembered level for a ladder of `count` steps; a ladder of another length (other screen) starts afresh. */
@@ -198,7 +192,7 @@ export function autoQuality(
   pinStep(want: Step): void;
 } {
   const levels = o.levels ?? qualityLadder(globalThis.devicePixelRatio || 1, o.details, o.maxRatio);
-  const start = o.start ?? recall(o.remember, levels.length) ?? firstGuess(levels, o.details ?? 0, deviceHints());
+  const start = o.start ?? recall(o.remember, levels.length) ?? firstGuess(levels, deviceHints());
   const quality = createQuality({ targetMs: 1000 / 60, ...o, levels, start });
   let detail = quality.value.detail;
   renderer.setPixelRatio(quality.value.ratio);

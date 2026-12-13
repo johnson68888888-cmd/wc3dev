@@ -35,7 +35,7 @@ test('HUD scale and camera speed keep only listed choices; anything else falls b
   });
   for (const bad of [0.9, '1.25', null, -1, 99])
     expect(parsePrefs(JSON.stringify({ uiScale: bad, camSpeed: bad }))).toEqual(PREF_DEFAULTS);
-  expect(PREF_DEFAULTS.uiScale).toBe(1); // Node has no matchMedia: not a phone
+  expect(PREF_DEFAULTS.uiScale).toBe(1);
   setPref('camSpeed', cam);
   expect(PREFS.camSpeed).toBe(cam);
   setPref('camSpeed', PREF_DEFAULTS.camSpeed);

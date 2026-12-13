@@ -1,0 +1,42 @@
+/* the launch button (开始战役, 再来一局): dark iron with a blood core rising from the bottom, a double thin old-gold
+   edge and a faint red halo; bone brush letters. Hover deepens the core and widens the halo. */
+.go {
+  position: relative;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 16px 8px calc(16px + 0.3em);
+  border: 1px solid rgb(from var(--trim) r g b / 0.8);
+  border-radius: 2px;
+  background:
+    radial-gradient(ellipse 80% 90% at 50% 115%, rgb(from var(--blood-core) r g b / 0.5), transparent 70%),
+    linear-gradient(180deg, var(--iron-a), var(--iron-b));
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 0 4px rgb(12 8 6),
+    0 0 0 5px rgb(from var(--trim) r g b / 0.4),
+    0 0 18px 4px rgb(from var(--blood-core) r g b / 0.25),
+    inset 0 0 14px rgb(0 0 0 / 0.7);
+  color: var(--bone-label);
+  font: 400 26px / 1.2 var(--f-display);
+  letter-spacing: 0.3em;
+  text-shadow: 0 2px 0 #000;
+  transition: box-shadow 0.15s;
+  &:hover {
+    background:
+      radial-gradient(ellipse 85% 100% at 50% 110%, rgb(from var(--blood-core) r g b / 0.72), transparent 72%),
+      linear-gradient(180deg, var(--iron-a), var(--iron-b));
+    box-shadow:
+      0 0 0 1px #000,
+      0 0 0 4px rgb(12 8 6),
+      0 0 0 5px rgb(from var(--trim) r g b / 0.55),
+      0 0 30px 8px rgb(from var(--blood-core) r g b / 0.35),
+      inset 0 0 14px rgb(0 0 0 / 0.6);
+  }
+  &:active {
+    transform: translateY(1px);
+  }
+  &:disabled {
+    font: 400 16px / 2.4 var(--f-body);
+    letter-spacing: 0.1em;
+  }
+}

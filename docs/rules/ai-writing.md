@@ -34,7 +34,7 @@
   handles excepted).
 - Sim and rendering are separate; players, AI, UI and tests change state only via commands; the view turns events
   into effects and sounds (`docs/rules/architecture.md`).
-- Input only via Pointer Events and the `packages/input` action map; one action's keyboard / mouse / touch forms in
+- Input only via Pointer Events and the `packages/input` action map; one action's keyboard / mouse forms in
   one place.
 - Shaders only in TSL; hot paths (per frame / step) do not allocate (`docs/rules/performance.md`).
 - Prefer: WebGPU / TSL compute, Worker + OffscreenCanvas, `<dialog>`, popover, View Transitions, CSS nesting,

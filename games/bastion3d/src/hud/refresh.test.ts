@@ -11,7 +11,7 @@ import { gameMenu, refresh } from './state.ts';
 vi.mock('../minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {}, minimapDirty: () => {} }));
 vi.mock('./map-preview.ts', () => ({ previewMap: () => {}, getCachedPreview: () => null, paintMapPreview: () => {} }));
 vi.mock('../camera.ts', () => ({
-  input: { pointer: { touch: false }, locked: false, unlock: () => {} },
+  input: { pointer: {}, locked: false, unlock: () => {} },
   camFocus: () => {},
   CAM: { yaw: 0 },
 }));

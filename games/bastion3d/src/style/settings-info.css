@@ -146,8 +146,7 @@
         font-size: 11px;
       }
       & .key[aria-pressed="true"] {
-        color: var(--on-ember);
-        background: var(--ember);
+        outline: 1px solid var(--accent-lt);
       }
     }
     & .key-card[data-group="sys"] .key-grid {
@@ -160,10 +159,5 @@
       padding: 4px 14px;
       font-size: 12.5px;
     }
-  }
-}
-@media (max-width: 600px) {
-  .prefs .keys-wrap .key-grid {
-    grid-template-columns: 1fr;
   }
 }

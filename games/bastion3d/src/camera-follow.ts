@@ -37,8 +37,3 @@ export function panBy(cam: { tx: number; tz: number }, dx: number, dz: number): 
   cam.tx = clamp(cam.tx + dx, -HALF, HALF);
   cam.tz = clamp(cam.tz + dz, -HALF, HALF);
 }
-/** Manual drag / pinch pan: ends follow, then moves the look-at point. */
-export function dragPanBy(cam: { tx: number; tz: number }, dx: number, dz: number): void {
-  followEnd();
-  panBy(cam, dx, dz);
-}

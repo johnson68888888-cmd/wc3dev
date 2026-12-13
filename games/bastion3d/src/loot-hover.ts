@@ -46,10 +46,10 @@ function search(x: number, y: number): number {
   return cached;
 }
 
-/** The drop under the mouse, or -1: none while touching, placing, aiming or while another tip shows. */
+/** The drop under the mouse, or -1: none while placing, aiming or while another tip shows. */
 function hovered(): number {
   const p = input.pointer;
-  if (!SESSION.started || p.touch || !p.inside || !pointerOnWorld() || place.key || aim.value) return -1;
+  if (!SESSION.started || !p.inside || !pointerOnWorld() || place.key || aim.value) return -1;
   if (tip.value && tip.value !== mine) return -1;
   return search(p.x, p.y);
 }

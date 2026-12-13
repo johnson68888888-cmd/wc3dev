@@ -1,9 +1,8 @@
-/* Messages, the bottom console (minimap | selection | command card), tooltip, box select, touch confirm bar,
-   touch help, aiming cursor. */
+/* Messages, the bottom console (minimap | selection | command card), box select, aiming cursor. */
 #msgs {
   left: 50%;
   transform: translateX(-50%);
-  top: calc(128px + env(safe-area-inset-top, 0px));
+  top: 128px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -36,8 +35,8 @@
   color: var(--wood);
 }
 #msglog {
-  right: max(10px, env(safe-area-inset-right, 0px));
-  top: calc(64px + env(safe-area-inset-top, 0px));
+  right: 10px;
+  top: 64px;
   width: min(380px, 80vw);
   max-height: 40vh;
   overflow-y: auto;
@@ -48,7 +47,7 @@
   line-height: 1.55;
 }
 #hud:has(#streak-badge) #msglog {
-  top: calc(144px + env(safe-area-inset-top, 0px));
+  top: 144px;
 }
 .ml {
   color: var(--bone);
@@ -69,32 +68,11 @@
 .ml.jump:hover {
   text-decoration: underline;
 }
-#tconf {
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(252px + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  gap: 10px;
-}
-#tconf button {
-  min-width: 110px;
-  padding: 12px 18px;
-  font-size: 16px;
-}
-#tconf #t-ok {
-  background: linear-gradient(#ffa15c, #c75f1c);
-  color: var(--on-ember);
-  font-weight: 600;
-}
-#tconf #t-ok:disabled {
-  background: #4a3226;
-  color: #9a7a66;
-}
-/* no transform: the minimap frame is position: fixed on narrow screens. WC3-style fixed grid: the iron band spans the
+/* WC3-style fixed grid: the iron band spans the
    screen, minimap | selection | command card fill one row of --console-h whatever is selected (no height jumps). */
 #console {
-  --console-max: 1440px;
-  --console-h: 214px;
+  --console-max: 1780px;
+  --console-h: 308px;
   --console-side: max(16px, (100% - var(--console-max)) / 2);
   left: 0;
   right: 0;
@@ -104,46 +82,39 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: var(--console-h);
   align-items: stretch;
-  gap: 12px;
-  padding: 12px max(var(--console-side), env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px))
-    max(var(--console-side), env(safe-area-inset-left, 0px));
+  gap: 14px;
+  padding: 14px var(--console-side) 10px;
   border-inline: 0;
   border-bottom: 0;
-  border-top-color: var(--trim);
+  border-top-color: rgb(from var(--trim) r g b / 0.7);
   box-shadow:
     0 0 0 1px #000,
-    inset 0 1px 0 rgb(255 205 140 / 0.35),
-    0 -8px 32px rgb(0 0 0 / 0.72),
-    0 -4px 24px rgb(from var(--glow) r g b / 0.14);
-  /* the crest plate riding on the band's top edge */
+    0 -8px 32px rgb(0 0 0 / 0.72);
+  /* the one ornament: a small diamond on the band's top edge, over the selection well */
   &::before {
     content: "";
     position: absolute;
     left: 50%;
-    top: -15px;
-    transform: translateX(-50%);
-    width: 210px;
-    height: 12px;
-    background: linear-gradient(180deg, var(--btn-a), rgb(18 15 12));
-    border: 2px solid var(--trim);
-    border-bottom: 0;
-    border-radius: 10px 10px 0 0;
-    box-shadow: inset 0 1px 0 rgb(255 215 155 / 0.35);
+    top: -6px;
+    width: 10px;
+    height: 10px;
+    background: var(--well);
+    border: 1px solid var(--trim);
+    transform: translateX(-50%) rotate(45deg);
   }
 }
 .mini-wrap {
   box-sizing: border-box;
-  padding: 5px;
-  border: 2px solid var(--trim-dim);
-  border-radius: 6px;
+  align-self: start;
+  padding: 4px;
+  border: 1px solid rgb(from var(--trim) r g b / 0.6);
   box-shadow:
     inset 0 0 14px #000,
-    inset 0 0 0 1px rgb(from var(--trim) r g b / 0.25),
     0 0 0 1px #000;
 }
 #mini {
-  width: 200px;
-  height: 200px;
+  width: 300px;
+  height: 300px;
   display: block;
   background: #000;
   cursor: crosshair;
@@ -178,113 +149,6 @@
   margin-right: 4px;
   color: var(--gold);
 }
-body.touch .keys-mouse,
-body.touch .hk {
-  display: none;
-}
-body:not(.touch) .keys-touch {
-  display: none;
-}
-#tip {
-  position: fixed;
-  z-index: 10;
-  min-width: 180px;
-  max-width: 300px;
-  padding: 10px 12px;
-  background: linear-gradient(180deg, rgb(28 24 20 / 0.96), rgb(11 10 9 / 0.98));
-  border: 1px solid rgb(from var(--trim) r g b / 0.45);
-  border-radius: 6px;
-  box-shadow:
-    0 10px 28px rgb(0 0 0 / 0.8),
-    inset 0 1px 0 rgb(255 220 170 / 0.2);
-  backdrop-filter: blur(12px);
-  font-size: 12px;
-  line-height: 1.55;
-  pointer-events: none;
-  &:has(.q2) {
-    border-top: 2px solid var(--q2);
-  }
-  &:has(.q3) {
-    border-top: 2px solid var(--q3);
-  }
-  &:has(.q4) {
-    border-top: 2px solid var(--q4);
-  }
-  &:has(.set) {
-    border-top: 2px solid var(--q-set);
-  }
-}
-#tip b {
-  font-size: 13.5px;
-  color: var(--trim);
-}
-#tip .hk,
-#tip .itip .socket {
-  color: var(--gold);
-}
-#tip .need,
-#tip .itip .curse,
-#tip .itip .down {
-  color: var(--blood);
-}
-#tip .cost {
-  font-family: var(--f-mono);
-  color: var(--bone-dim);
-}
-/* item tip (hud/state.ts ItemTip): title by quality, lines by kind, compare deltas */
-#tip .itip {
-  header {
-    display: flex;
-    gap: 9px;
-    align-items: center;
-    margin-bottom: 7px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--line);
-  }
-  .ic {
-    flex: none;
-    width: 34px;
-    height: 34px;
-  }
-  small {
-    display: block;
-    color: var(--bone-dim);
-  }
-  .q0 {
-    color: var(--bone);
-  }
-  .q1 {
-    color: var(--q1);
-  }
-  .q2,
-  .affix {
-    color: var(--q2);
-  }
-  .q3 {
-    color: var(--q3);
-  }
-  .q4,
-  .legend {
-    color: var(--q4);
-  }
-  .set {
-    color: var(--q-set);
-  }
-  .flavour {
-    color: var(--bone-dim);
-  }
-  .off {
-    opacity: 0.45;
-  }
-  .vs {
-    margin-top: 6px;
-    padding-top: 4px;
-    border-top: 1px solid var(--line);
-  }
-  .up {
-    color: var(--hp-high);
-  }
-}
 #box {
   zoom: calc(1 / var(--ui-scale));
   position: fixed;
@@ -292,9 +156,6 @@ body:not(.touch) .keys-touch {
   border: 1px solid var(--wood);
   background: rgb(from var(--wood) r g b / 0.08);
   pointer-events: none;
-}
-#c {
-  touch-action: none;
 }
 body.aim #c {
   cursor: crosshair;

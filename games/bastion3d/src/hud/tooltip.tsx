@@ -1,18 +1,17 @@
 // Shared tooltip: the single instance (Tooltip, in hud.tsx) drawing the tip signal as a rich tip or an item card,
-// shown after a hover delay or a touch long-press, placed inside the viewport (tooltip-place.ts).
+// shown after a hover delay, placed inside the viewport (tooltip-place.ts).
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { costText } from '../cost-text.ts';
 import { HUD } from '../data/view.ts';
-import { PREFS } from '../prefs.ts';
-import { Icon } from './icons/icon.tsx';
-import { type ItemTip, type RichTip, type TipState, tip } from './state.ts';
+import { type ItemTip, type RichTip, type TipLine, type TipState, tip } from './state.ts';
 import { placeAtBox, placeAtPoint, type Size, type TipPos } from './tooltip-place.ts';
+import { uiZoom } from './ui-zoom.ts';
 
 export type TipContent = Omit<TipState, 'anchor'>;
 
-/** timer: pending show; hidAt: when the last tip hid (ms); held: element whose tip a long-press opened. */
-const pend = { timer: 0, hidAt: Number.NEGATIVE_INFINITY, held: null as Element | null };
+/** timer: pending show; hidAt: when the last tip hid (ms). */
+const pend = { timer: 0, hidAt: Number.NEGATIVE_INFINITY };
 /** The tip element, its measured size and the last pointer position given to moveTip. */
 const box = { el: null as HTMLElement | null, w: 0, h: 0, x: Number.NaN, y: Number.NaN };
 const view: Size = { w: 0, h: 0 };
@@ -51,46 +50,24 @@ export const tipOf =
 export interface TipHandlers {
   onPointerEnter: (e: PointerEvent) => void;
   onPointerLeave: () => void;
-  onPointerDown: (e: PointerEvent) => void;
   onPointerUp: () => void;
   onPointerCancel: () => void;
-  onClickCapture: (e: MouseEvent) => void;
 }
 
-/** Hover (mouse) and long-press (touch, pen) handlers showing get() for an element; the click ending a long-press
- *  is swallowed so holding a button to read it doesn't press it. */
+/** Mouse hover handlers showing get() for an element; a click before the delay drops the pending tip. */
 export function tipHandlers(get: () => TipContent): TipHandlers {
   return {
     onPointerEnter: (e) => showTip(get(), e),
     onPointerLeave: hideTip,
-    onPointerDown: (e) => {
-      pend.held = null;
-      if (e.pointerType === 'mouse') return;
-      const el = e.currentTarget as Element;
-      cancel();
-      pend.timer = window.setTimeout(() => {
-        pend.held = el;
-        open(get(), el);
-      }, HUD.tipHoldMs);
-    },
-    onPointerUp: () => {
-      if (pend.held) hideTip();
-      else cancel();
-    },
+    onPointerUp: cancel,
     onPointerCancel: hideTip,
-    onClickCapture: (e) => {
-      if (pend.held !== e.currentTarget) return;
-      pend.held = null;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    },
   };
 }
 
 /** `p` is in viewport px; #hud's zoom (界面缩放) scales the tip's own insets, so divide by it. */
 function put(el: HTMLElement, p: TipPos): void {
-  el.style.left = `${p.x / PREFS.uiScale}px`;
-  el.style.top = `${p.y / PREFS.uiScale}px`;
+  el.style.left = `${p.x / uiZoom()}px`;
+  el.style.top = `${p.y / uiZoom()}px`;
 }
 
 function measureView(): Size {
@@ -108,20 +85,20 @@ export function moveTip(px: number, py: number): void {
   put(el, placeAtPoint(px, py, box, measureView(), HUD.tipCursor, HUD.tipGap, at));
 }
 
-/** An item tip: icon and title in its quality colour, subtitle, coloured lines, then the compare block. */
+const lineCls = (l: TipLine): string => (l.on === false ? `tl ${l.kind} off` : `tl ${l.kind}`);
+
+/** An item tip: title in its quality colour over the rule, subtitle, stat and effect lines, the compare block, then
+ *  how it works and sells (flavour lines) in the footer. */
 function ItemCard({ m }: { m: ItemTip }): JSX.Element {
+  const body = m.lines.filter((l) => l.kind !== 'flavour');
+  const foot = m.lines.filter((l) => l.kind === 'flavour');
   return (
     <div class="itip">
-      <header>
-        <Icon {...m.icon} />
-        <div>
-          <b class={m.look}>{m.title}</b>
-          <small>{m.sub}</small>
-        </div>
-      </header>
-      {m.lines.map((l, i) => (
+      <TipHead title={m.title} look={m.look} />
+      <div class="sub">{m.sub}</div>
+      {body.map((l, i) => (
         // lines never reorder while shown
-        <div key={i} class={l.on === false ? `tl ${l.kind} off` : `tl ${l.kind}`}>
+        <div key={i} class={lineCls(l)}>
           {l.text}
         </div>
       ))}
@@ -136,21 +113,52 @@ function ItemCard({ m }: { m: ItemTip }): JSX.Element {
           ))}
         </div>
       )}
+      {foot.length > 0 && (
+        <footer>
+          {foot.map((l, i) => (
+            <div key={i}>{l.text}</div>
+          ))}
+        </footer>
+      )}
     </div>
+  );
+}
+
+/** Title and key cap over the rule with its diamond. */
+function TipHead({ title, cap, look }: { title: string; cap?: string; look?: string }): JSX.Element {
+  return (
+    <>
+      <header class="th">
+        <b class={look}>{title}</b>
+        {cap && <kbd class="cap">{cap}</kbd>}
+      </header>
+      <i class="rule" />
+    </>
   );
 }
 
 function RichCard({ r }: { r: RichTip }): JSX.Element {
   return (
     <>
-      <b>{r.title}</b>
-      {r.hotkey && <span class="hk">（{r.hotkey}）</span>}
+      <TipHead title={r.title} cap={r.hotkey} />
+      {r.sub && <div class={r.sub.tone ? `sub ${r.sub.tone}` : 'sub'}>{r.sub.text}</div>}
       {r.cost && <div class="cost">{costText(r.cost, true)}</div>}
       {r.need && <div class="need">{r.need}</div>}
       {r.lines?.map((l, i) => (
         // lines never reorder while shown
         <div key={i}>{l}</div>
       ))}
+      {r.rows && (
+        <dl class="tgrid">
+          {r.rows.map((x) => (
+            <div key={x.k}>
+              <dt>{x.k}</dt>
+              <dd class={x.good ? 'up' : undefined}>{x.v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {r.foot && <footer>{r.foot}</footer>}
     </>
   );
 }

@@ -80,8 +80,8 @@ export async function expectNoWebGPUMessage(page: Page, name: string): Promise<v
 
 /** Desktop budgets from docs/rules/performance.md, checked by every game's smoke test on its opening view. */
 export const BUDGET = { drawCalls: 300, triangles: 10_000_000 } as const;
-/** Mid-range phone budgets, checked at the cheapest quality step (counts need no GPU). */
-export const PHONE_BUDGET = { drawCalls: 150, triangles: 3_000_000 } as const;
+/** Cheapest-quality-step budgets (weak integrated GPUs; counts need no GPU). */
+export const LOW_BUDGET = { drawCalls: 150, triangles: 3_000_000 } as const;
 /** Most render pipelines a game may compile (each is a shader compile at load, on every device). */
 const PIPELINE_BUDGET = 80;
 
@@ -210,7 +210,7 @@ export async function measureFrame(page: Page): Promise<{ calls: number; tris: n
 }
 
 /** Asserts that a frame drawn after this call is within `budget` and draws something. */
-export async function expectInBudget(page: Page, budget: typeof BUDGET | typeof PHONE_BUDGET = BUDGET): Promise<void> {
+export async function expectInBudget(page: Page, budget: typeof BUDGET | typeof LOW_BUDGET = BUDGET): Promise<void> {
   const s = await measureFrame(page);
   // the numbers for docs/STATUS.md's table
   if (process.env.BUDGET_LOG) console.log(`budget: ${s.calls} calls, ${(s.tris / 1e6).toFixed(2)} M triangles`);

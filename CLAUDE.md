@@ -12,8 +12,9 @@ rules gets changed. Detail rules (spliced into card prompts by changed path):
 
 ## 1. Principles
 
-1. **No compatibility.** Latest desktop and mobile Chrome / Edge / Safari / Firefox only: no polyfills, fallbacks,
-   feature detection. A missing required feature (e.g. WebGPU) shows 「需要最新版浏览器」.
+1. **No compatibility, PC only.** Latest desktop Chrome / Edge / Safari / Firefox only; no phone or touch code
+   (不做手机端); no polyfills, fallbacks, feature detection. A missing required feature (e.g. WebGPU) shows
+   「需要最新版浏览器」.
 2. **Latest deps.** Start with `npm outdated`, upgrade all (majors too), fix breakage, then new work. API changes
    from a major upgrade go to `docs/notes/<lib>.md` for later sessions.
 3. **Reuse first.** Shared capability in `packages/`; games hold only rules, data, content. Extract on the 2nd copy.

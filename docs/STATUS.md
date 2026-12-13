@@ -51,9 +51,9 @@ Tested by the bastion3d smoke test (`budget › …`, 640 × 400, WebGL 2 backen
 | Scenario | Draw calls | Triangles | Budget |
 |---|---|---|---|
 | Opening view, full detail | 87 | 3.42 M | desktop |
-| Opening view, cheapest step | 73 | 1.64 M | phone 150 / 3 M |
-| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 119 | 2.53 M | phone 150 / 3 M |
-| + 3200 more zombies (≈ 3500), cheapest | 123 | 2.61 M | phone 150 / 3 M |
+| Opening view, cheapest step | 73 | 1.64 M | cheapest 150 / 3 M |
+| + 60 buildings, 30 soldiers, 300 zombies, the boss, cheapest | 119 | 2.53 M | cheapest 150 / 3 M |
+| + 3200 more zombies (≈ 3500), cheapest | 123 | 2.61 M | cheapest 150 / 3 M |
 
 The siege rows vary by up to ± 8 calls between runs (zombies move between software frames). Construction sites
 (`sites › …`, same setup, own page): opening 87 → + 10 house sites 96 → + 10 tower sites 100 calls, nothing
@@ -85,7 +85,7 @@ Re-run it after any change to waves, zombies, towers, heroes or the economy.
 ## Next
 
 1. Sim in a Worker: deferred until a step goes over budget (`docs/rules/architecture.md`, Workers).
-2. Tune `DETAIL` levels on real phones; check the WebGPU backend on a real GPU (`#test`, `@perf`) — the cloud only
+2. Tune `DETAIL` levels on weak PCs; check the WebGPU backend on a real GPU (`#test`, `@perf`) — the cloud only
    runs the WebGL 2 backend.
 3. Zombie crowd via TSL compute: deferred like the Worker (CPU profile of the horde scenario: sim ≈ 3.8 ms, three's
    render ≈ 4.7 ms).
@@ -100,9 +100,8 @@ Re-run it after any change to waves, zombies, towers, heroes or the economy.
 - Behaviour-preserving sim refactors: before changing, add a temporary test that dumps `stateHash()` every 100
   steps of a long scripted game (both difficulties, waves called early) to a file; diff it after the change. Keep it
   out of git (`.git/info/exclude`) and behind `test.skipIf(!process.env.GOLD)`, so `npm run check` stays fast.
-- Playwright touch input via CDP: the test helpers pause 500 ms after a drag; tests run serially (parallel
-  SwiftShader browsers time out in CI).
+- Playwright tests run serially (parallel SwiftShader browsers time out in CI).
 - Cloud sessions: no GPU (SwiftShader, slow); `requestAdapter()` is null, so open games with `#webgl`. Run Playwright
-  with `PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test games/bastion3d --trace off` (`-g touch`).
+  with `PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test games/bastion3d --trace off`.
 - A budget e2e that stalls on a frame prints the page's JS stack (`expectInBudget`). The usual cause is pipelines
   rebuilt for objects hidden since load, e.g. warmUp run with a light set the game never uses.

@@ -117,15 +117,3 @@
     }
   }
 }
-@media (max-width: 600px) {
-  #game-menu {
-    & .sheet.fixed-sheet {
-      height: calc(100vh / var(--ui-scale) - 24px);
-      padding: 14px 14px 12px;
-    }
-    & .menu-grid,
-    & .slots {
-      grid-template-columns: 1fr;
-    }
-  }
-}

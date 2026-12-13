@@ -11,16 +11,17 @@ import { HeroDock } from './hero-dock.tsx';
 import { Hint } from './hint.tsx';
 import { MapLoadingScreen } from './map-loading.tsx';
 import { MsgLog } from './msg-log.tsx';
-import { BossBar, FoundBaseBanner, LootBanner, SelBox, StreakBadge, TouchConfirm } from './overlays.tsx';
+import { BossBar, FoundBaseBanner, LootBanner, SelBox, StreakBadge } from './overlays.tsx';
 import { ReplayBar } from './replay-bar.tsx';
 import { EndScreen, Menu } from './screens.tsx';
 import { SelPanel } from './sel-panel.tsx';
-import { applyPalette, applyUiScale } from './settings.tsx';
+import { applyPalette } from './settings.tsx';
 import { hudSignature } from './signature.ts';
 import { refresh, tick } from './state.ts';
 import { Toasts } from './toast.tsx';
 import { Tooltip } from './tooltip.tsx';
 import { sampleIncome, TopBar } from './top-bar.tsx';
+import { watchZoom } from './ui-zoom.ts';
 import { WaveBanner } from './wave-banner.tsx';
 
 function Hud(): JSX.Element {
@@ -47,7 +48,6 @@ function Hud(): JSX.Element {
         <CommandCard />
       </div>
       <SelBox />
-      <TouchConfirm />
       <Tooltip />
       <Menu />
       <EndScreen />
@@ -58,7 +58,7 @@ function Hud(): JSX.Element {
 }
 
 export function mountHud(root: HTMLElement): void {
-  applyUiScale();
+  watchZoom();
   applyPalette();
   render(<Hud />, root);
   minimapInit(root.querySelector('#mini') as HTMLCanvasElement);

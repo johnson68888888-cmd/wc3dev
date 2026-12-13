@@ -9,7 +9,7 @@ vi.mock('./picking.ts', () => ({
   },
 }));
 vi.mock('./camera.ts', () => ({
-  input: { pointer: { x: 0, y: 0, inside: true, touch: false } },
+  input: { pointer: { x: 0, y: 0, inside: true } },
   pointerOnWorld: (): boolean => true,
 }));
 vi.mock('./hud/state.ts', () => ({ aim: { value: null }, SESSION: { started: true }, tip: { value: null } }));

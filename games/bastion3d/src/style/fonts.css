@@ -1,0 +1,20 @@
+/* Fonts shipped inside the build (offline client, no font CDN): subsets of the brush face (logo, wave warning,
+   开始战役), Noto Serif SC 900 (titles, every Han character the game's text uses) and Cinzel 700 (numbers). OFL
+   licences beside the files; how to regenerate the subsets: docs/notes/fonts.md. */
+@font-face {
+  font-family: "Ma Shan Zheng";
+  src: url("../assets/fonts/ma-shan-zheng.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  font-weight: 900;
+  src: url("../assets/fonts/noto-serif-sc-900.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cinzel";
+  font-weight: 700;
+  src: url("../assets/fonts/cinzel-700.woff2") format("woff2");
+  font-display: swap;
+}

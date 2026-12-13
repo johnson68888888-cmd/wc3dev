@@ -1,6 +1,5 @@
 // Hero (data/hero.ts): stats from level and carried items, level-ups, the six-slot inventory (shop item stacks,
 // use cooldowns), shopping.
-
 import { type Building, nearBuilding } from './buildings.ts';
 import { healable, purify, purifyGold } from './curses.ts';
 import { STAT_CAP } from './data/affixes.ts';
@@ -48,7 +47,7 @@ function addStats(d: UnitDef, b: StatBonus): void {
 const carriedStats = (it: Carried): StatBonus => (typeof it === 'string' ? IDEF[it] : gearStats(it));
 
 /** The talents picked so far. */
-export function pickedTalents(): TalentDef[] {
+function pickedTalents(): TalentDef[] {
   const tiers = heroKindDef().talents;
   return G.hero.talents.flatMap((p, t): TalentDef[] => (p >= 0 ? [tiers[t].picks[p]] : []));
 }
@@ -76,10 +75,12 @@ export function talentSum(f: 'auraR'): number {
   return n;
 }
 
+/** The hero's own stats (kind, attributes, legacy tree) before gear, talents and sockets (shown green in the panel). */
+export const heroBaseDef = (): UnitDef =>
+  unitDef(levelled(UDEF[heroKindDef().unit], 1 + treeBonus('heroHp'), 1 + treeBonus('heroDmg')));
 /** The hero's stats now: base grown by its attributes (hero-attrs.ts), plus what it carries and its talents. */
 export function heroDef(): UnitDef {
-  const base = UDEF[heroKindDef().unit];
-  const d = unitDef(levelled(base, 1 + treeBonus('heroHp'), 1 + treeBonus('heroDmg')));
+  const d = heroBaseDef();
   for (let s = 0; s < HERO.slots; s++) {
     const it = G.hero.items[s];
     if (it) addStats(d, carriedStats(it));
@@ -248,8 +249,7 @@ export function hasShopItem(k: ItemKey): boolean {
   return false;
 }
 
-/** Why the hero can't use the item in `slot` now, or ''. Equipment works while carried; consumables activate and
- *  cool their group down. */
+/** Why the hero can't use the item in `slot` now, or ''. Gear works while carried; consumables cool their group. */
 export function useCheck(slot: number): string {
   const key = itemAt(slot);
   if (!key) return why('emptySlot');

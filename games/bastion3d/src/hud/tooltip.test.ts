@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Tooltip timing: a mouse hover shows the tip only after the delay; a touch long-press shows it and swallows the click.
+// Tooltip timing: a mouse hover shows the tip only after the delay; touch and pen never show it.
 import { h, render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { HUD } from '../data/view.ts';
@@ -37,16 +37,10 @@ test('a mouse hover shows the tip after the delay, not before', () => {
   expect(tip.value).toBeNull();
 });
 
-test('a touch held past the hold time shows the tip and its click does not press the button', () => {
+test('touch shows no tip and its click presses the button', () => {
   ptr('pointerenter', 'touch');
-  ptr('pointerdown', 'touch');
-  vi.advanceTimersByTime(HUD.tipHoldMs);
-  expect(tip.value?.rich?.title).toBe('暂停');
-  ptr('pointerup', 'touch');
-  btn.click();
-  expect(clicks).not.toHaveBeenCalled();
-  ptr('pointerdown', 'touch');
-  ptr('pointerup', 'touch');
+  vi.advanceTimersByTime(HUD.tipDelayMs);
+  expect(tip.value).toBeNull();
   btn.click();
   expect(clicks).toHaveBeenCalledTimes(1);
 });

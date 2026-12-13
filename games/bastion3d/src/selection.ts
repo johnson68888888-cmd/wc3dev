@@ -69,6 +69,13 @@ export function groupStore(n: number, add: boolean): boolean {
 }
 
 /** Whether control group n currently holds any live soldiers or buildings. */
+/** The stored group that holds exactly the selection, -1 when none does. */
+const holdsAll = <T>(g: ReadonlySet<T>, s: ReadonlySet<T>): boolean =>
+  g.size === s.size && [...s].every((x) => g.has(x));
+
+export const selGroup = (): number =>
+  groups.findIndex((g) => (g.units.size || g.bs.size) && holdsAll(g.units, sel.units) && holdsAll(g.bs, sel.bs));
+
 export function hasGroup(n: number): boolean {
   const g = groups[n];
   return !!g && !isEmpty(g);

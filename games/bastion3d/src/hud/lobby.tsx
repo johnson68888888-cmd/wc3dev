@@ -8,8 +8,7 @@ import { LOBBY } from '../data/view.ts';
 import { Icon } from './icons/icon.tsx';
 import { getCachedPreview, paintMapPreview, previewMap } from './map-preview.ts';
 import { PresetStrip } from './rules-panel.tsx';
-import { bestLabel } from './run-table.tsx';
-import { bestRev, difficulty, mapChoice, pressed, setDifficulty, setMapChoice } from './state.ts';
+import { difficulty, mapChoice, pressed, setDifficulty, setMapChoice } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 import { TrialPanel } from './trial-panel.tsx';
 
@@ -113,11 +112,6 @@ function Preview(): JSX.Element {
   );
 }
 
-function BestRun(): JSX.Element | null {
-  const label = bestRev.value >= 0 ? bestLabel(mapChoice.value, difficulty.value) : null;
-  return label ? <div id="map-best">{label}</div> : null;
-}
-
 function Difficulty(): JSX.Element {
   return (
     <fieldset class="diff" aria-label="难度">
@@ -191,7 +185,6 @@ export function PlayPane({ onOpenRules }: { onOpenRules: () => void }): JSX.Elem
             随机
           </button>
         </label>
-        <BestRun />
         <div class="quick-presets well">
           <div class="qp-head">
             <span>规则预设</span>

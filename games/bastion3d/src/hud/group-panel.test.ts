@@ -18,7 +18,7 @@ vi.mock('./icons/icon.tsx', () => ({
 vi.mock('./actions.ts', () => ({ selectKind: () => {}, selectUnit: () => {}, focusGame: () => {} }));
 vi.mock('./garrison-actions.ts', () => ({ unloadOne: () => {}, unloadAll: () => {} }));
 vi.mock('./hero-panel.tsx', () => ({ HeroPanel: () => null }));
-vi.mock('../camera.ts', () => ({ input: { pointer: { touch: false } } }));
+vi.mock('../camera.ts', () => ({ input: { pointer: {} } }));
 vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {} }));
 vi.stubGlobal('location', { hash: '', search: '' });
 const { UnitsPanel } = await import('./unit-panel.tsx');
@@ -125,30 +125,34 @@ describe('group frames', () => {
     return iconRenders.frames.map(String);
   };
 
-  it('frames building cells as buildings and soldier cells as units', () => {
-    const bs = [1, 2].map((id) => ({ id, def: BDEF.wall, hp: 10, mhp: 10, queue: [] }) as unknown as Building);
-    expect(mount(h(BuildingsPanel, { bs }))).toEqual(['building', 'building']);
+  it('cells are plain portraits: the stylesheet draws one frame for every kind', () => {
+    const bs = [1, 2].map(
+      (id) => ({ id, def: BDEF.wall, hp: 10, mhp: 10, queue: [], st: {}, garN: 0 }) as unknown as Building,
+    );
+    expect(mount(h(BuildingsPanel, { bs }))).toEqual(['undefined', 'undefined']);
     const us = [soldier(1, 10), soldier(2, 10)];
     for (const u of us) u.hp = u.def.hp;
-    expect(mount(h(UnitsPanel, { units: us }))).toEqual(['unit', 'unit']);
+    expect(mount(h(UnitsPanel, { units: us }))).toEqual(['undefined', 'undefined']);
   });
 });
 
 describe('BuildingsPanel cells', () => {
-  const walls = [1, 2].map((id) => ({ id, def: BDEF.wall, hp: 10, mhp: 10, queue: [] }) as unknown as Building);
+  const walls = [1, 2].map(
+    (id) => ({ id, def: BDEF.wall, hp: 10, mhp: 10, queue: [], st: {}, garN: 0 }) as unknown as Building,
+  );
   const root = new FakeNode(1, 'DIV');
   const show = (): void => render(h(BuildingsPanel, { bs: walls }), root as unknown as HTMLElement);
   const text = (n: FakeNode): string => n.data + n.childNodes.map(text).join('');
 
   it('shows the upgraded wall after def changes in place', () => {
     show();
-    expect(text(root)).toContain(`${BDEF.wall.name} ×2`);
+    expect(text(root)).toContain(`${BDEF.wall.name} 2`);
     iconRenders.n = 0;
     for (const w of walls) w.def = BDEF.swall;
     show();
     expect(iconRenders.n).toBe(2);
-    expect(text(root)).toContain(`${BDEF.swall.name} ×2`);
-    expect(text(root)).not.toContain(`${BDEF.wall.name} ×2`);
+    expect(text(root)).toContain(`${BDEF.swall.name} 2`);
+    expect(text(root)).not.toContain(`${BDEF.wall.name} 2`);
     iconRenders.n = 0;
     show();
     expect(iconRenders.n).toBe(0);

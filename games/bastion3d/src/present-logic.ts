@@ -1,9 +1,13 @@
 // Decisions of event presentation without DOM / three / sim state: which effect, which message, where.
+import { BLOAT } from './data/bloat.ts';
 import { EVENT_FX, EVENT_PICK, PRESENT } from './data/event-fx.ts';
 import { WAVE_DEF, WAVES } from './data/game.ts';
+import { ELITE } from './data/night.ts';
 import { Q } from './data/quality.ts';
+import { RAM } from './data/ram.ts';
 import { waveTheme } from './data/wave-themes.ts';
-import { ZTYPE } from './data/zombies.ts';
+import { ZRANK, ZT, ZTYPE } from './data/zombies.ts';
+import type { BannerText } from './hud/wave-banner.tsx';
 
 /** Message tone (hud/state.ts `msg` class). */
 type Tone = '' | 'good' | 'warn' | 'bad';
@@ -28,11 +32,22 @@ export function waveStartMsg(k: number, total: number, sides: number, waves = WA
     : `第 ${k} 波「${waveTheme(k).title}」从${sideNames(sides)}面来袭（${total} 只）`;
 }
 
-/** Banner title and subtitle of wave `k`. */
-export function waveBanner(k: number, sides: number, waves = WAVES): { title: string; sub: string } {
-  return isFinal(k, waves)
-    ? { title: '最终尸潮 · 尸王降临', sub: '四面八方，尸王亲临' }
-    : { title: `第 ${k} 波 · ${waveTheme(k).title}`, sub: `从${sideNames(sides)}面来袭` };
+/** The night warning before wave `k`: the title and up to `PRESENT.warnKinds` special kinds in it (the boss, the
+ *  champion, elites when `elites` > 0, then rams and bloaters once their wave is reached). */
+export function nightWarning(k: number, elites: number, champion: boolean, waves = WAVES): BannerText {
+  const kinds: string[] = [];
+  if (isFinal(k, waves)) kinds.push(ZT[ZTYPE.boss].name);
+  if (champion) kinds.push(ELITE[ZRANK.champion].name);
+  if (elites > 0) kinds.push(`${ELITE[ZRANK.elite].name}${ZT[ELITE[ZRANK.elite].type].name}`);
+  if (k >= RAM.from) kinds.push(RAM.name);
+  if (k >= BLOAT.from) kinds.push(BLOAT.name);
+  const shown = kinds.slice(0, PRESENT.warnKinds);
+  return {
+    kicker: '夜幕降临',
+    title: isFinal(k, waves) ? '最终尸潮将至' : `第 ${k} 波尸潮将至`,
+    elites: shown,
+    filler: shown.length ? '混在尸群中' : '',
+  };
 }
 
 /** Warning `WAVE_DEF.warnBefore` s ahead of wave `k`. */

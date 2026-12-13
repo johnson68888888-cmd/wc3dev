@@ -207,6 +207,8 @@ export const PRESENT = {
   alertSeenR: 2,
   /** event particles, debris, rings, flashes and cracks are skipped farther than this from the screen */
   fxSeenR: 6,
+  /** the night warning names at most this many special zombie kinds */
+  warnKinds: 3,
 } as const;
 
 /** Under-attack alerts (alerts.ts): one per `gap` s per `cell` m square (cells `stride` apart in the key), at most

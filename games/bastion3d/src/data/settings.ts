@@ -33,8 +33,7 @@ export const WEATHER_DENSITY = [
 ] as const satisfies readonly { key: number; name: string }[];
 export type WeatherDensity = (typeof WEATHER_DENSITY)[number]['key'];
 
-/** HUD scale (CSS `zoom` on #hud via `--ui-scale`); phone-sized touch screens (`UI_SCALE_PHONE.query`) start at
- *  `UI_SCALE_PHONE.scale` for bigger touch targets, others at 1. */
+/** HUD scale (CSS `zoom` on #hud via `--ui-scale`), 1 by default. */
 export const UI_SCALES = [
   { key: 0.8, name: '80%' },
   { key: 1, name: '100%' },
@@ -42,13 +41,8 @@ export const UI_SCALES = [
   { key: 1.5, name: '150%' },
 ] as const satisfies readonly { key: number; name: string }[];
 export type UiScale = (typeof UI_SCALES)[number]['key'];
-export const UI_SCALE_PHONE = {
-  query: '(pointer: coarse) and (max-width: 900px), (pointer: coarse) and (max-height: 500px)',
-  scale: 1.25,
-} as const satisfies { query: string; scale: UiScale };
 
-/** Camera sensitivity: multiplies key / edge pan speed and the wheel zoom step (data/view.ts CAMERA.pan, .wheel);
- *  touch drag and pinch follow the fingers and are not scaled. */
+/** Camera sensitivity: multiplies key / edge pan speed and the wheel zoom step (data/view.ts CAMERA.pan, .wheel). */
 export const CAM_SPEEDS = [
   { key: 0.5, name: '0.5×' },
   { key: 0.75, name: '0.75×' },

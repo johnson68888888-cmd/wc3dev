@@ -109,11 +109,6 @@ export function startPlace(key: BuildingKey): void {
   place.drag = null;
   lastKey.key = null;
   selectNone();
-  if (input.pointer.touch) {
-    // touch: preview starts mid-screen
-    input.pointer.x = innerWidth / 2;
-    input.pointer.y = innerHeight * PLACE_VIEW.touchY;
-  }
   refresh();
 }
 export function cancelPlace(): void {
@@ -161,8 +156,6 @@ export function territoryFade(dt: number): void {
   const show = GU.uShowTerr;
   show.value = territoryFadeStep(show.value, !!place.key, dt);
 }
-/** Buildable footprints of a dragged line or row, or -1 for a single footprint. */
-export const buildableCount = (): number => countBuildable(place.fps);
 
 let prunedStep = -1;
 let paletteSeen: typeof PREFS.palette | null = null;

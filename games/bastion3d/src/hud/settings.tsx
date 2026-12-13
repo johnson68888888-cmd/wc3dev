@@ -17,6 +17,7 @@ import { KeyList, stopKeyWait } from './settings-keys.tsx';
 import { SoundTab } from './settings-sound.tsx';
 import { Pick, type SwitchItem, SwitchList } from './settings-widgets.tsx';
 import { pressed, refresh, tick } from './state.ts';
+import { applyZoom } from './ui-zoom.ts';
 
 const TABS: readonly [Tab, string, IconName][] = [
   ['gfx', '画面', 'brazier'],
@@ -49,11 +50,6 @@ const LOOT = QUALITY.map((q, i) => ({
   name: i === 0 ? '全部' : `${q.name[0]}${i < QUALITY.length - 1 ? '+' : ''}`,
 }));
 
-/** Applies the HUD scale pref: `--ui-scale` on :root zooms #hud (style/base.css). */
-export function applyUiScale(): void {
-  document.documentElement.style.setProperty('--ui-scale', String(PREFS.uiScale));
-}
-
 /** Applies the colour-vision palette pref to the HUD's palette variables on :root (the canvas views read pal()). */
 export function applyPalette(): void {
   const p = pal();
@@ -63,7 +59,7 @@ export function applyPalette(): void {
 }
 
 function applyImported(): void {
-  applyUiScale();
+  applyZoom();
   applyPalette();
   applyGfxLive(PREFS.gfx);
   for (const v of VOLUMES) Snd.setVolume(v.bus, PREFS[v.pref]);
@@ -80,7 +76,7 @@ const setPalettePref = (v: Prefs['palette']): void => {
 };
 const setScalePref = (v: Prefs['uiScale']): void => {
   setPref('uiScale', v);
-  applyUiScale();
+  applyZoom();
 };
 
 function GfxTab(): JSX.Element {
@@ -153,7 +149,7 @@ function UiTab(): JSX.Element {
         <Pick
           name="camSpeed"
           label="镜头速度"
-          tip="影响按键、屏幕边缘平移和滚轮缩放速度；触屏拖动与缩放始终跟手"
+          tip="影响按键、屏幕边缘平移和滚轮缩放速度"
           rows={CAM_SPEEDS}
           now={PREFS.camSpeed}
           set={(v) => setPref('camSpeed', v)}

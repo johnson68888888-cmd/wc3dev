@@ -92,8 +92,6 @@ export type ForgeAct = '' | 'salvage' | 'gearUp' | 'reroll' | 'socket' | 'devour
 export const forgeMode = signal<ForgeAct>('');
 /** box select rectangle in screen px while dragging, else null */
 export const selBox = signal<{ x: number; y: number; w: number; h: number } | null>(null);
-/** touch placement confirm bar: null hidden; n = buildable footprints of a dragged line or row, -1 for one building */
-export const touchConfirm = signal<{ ok: boolean; n: number } | null>(null);
 
 /** A message: cls '' | 'good' | 'warn' | 'bad'; x, z: where it happened (an attack alert), t: game time it was said. */
 export type Msg = { id: number; text: string; cls: string; t: number; x?: number; z?: number };
@@ -166,13 +164,17 @@ export interface ItemTip {
   vs: { name: string; rows: readonly TipDelta[] } | null;
 }
 
-/** A plain tip: title with its hotkey, cost row, missing requirement (red), then description lines. */
+/** A plain tip: title with its key cap, a kind line (coloured by `tone`), cost row, missing requirement (red),
+ *  description lines, label / value rows (`good`: green value) and one footer fact. */
 export interface RichTip {
   title: string;
   hotkey?: string;
+  sub?: { text: string; tone?: 'buff' | 'debuff' | 'aura' };
   cost?: Cost;
   need?: string;
   lines?: readonly string[];
+  rows?: readonly { k: string; v: string; good?: boolean }[];
+  foot?: string;
 }
 /** rich or item: what it shows; anchor: show by this rect; null: the caller moves it with moveTip every frame.
  *  Shown and placed by hud/tooltip.tsx. */

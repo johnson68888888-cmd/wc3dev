@@ -1,19 +1,28 @@
 // Status effects: timed effects the sim puts on zombies or the hero (store: status.ts), and the lasting auras
 // soldiers stand in (derived each frame, never stored). The HUD shows them as an icon row.
+import { IDEF } from './items.ts';
 import { LEGEND } from './legend.ts';
+import { RUNE_DEF } from './runes.ts';
 import { SKILL } from './skills.ts';
 
-/** zombie: a packed column pair on Z; hero: G.hero.st; soldier: derived from where the soldier stands. */
-type On = 'zombie' | 'hero' | 'soldier';
+/** zombie: a packed column pair on Z; hero: G.hero.st; soldier / building: derived from its state each frame. */
+type On = 'zombie' | 'hero' | 'soldier' | 'building';
 /** max: the longer of the running and the new time wins (and sets the sweep's full time); set: the new one wins. */
 type Stack = 'max' | 'set';
 /** When it runs down within a step: awake (as an awake zombie steps; not while `hold` runs), early (with the hero's
  *  skills, before zombies step) or late (at the end of the step). */
 type Tick = 'awake' | 'early' | 'late';
 
+/** How the HUD frames it: green buff, red debuff, gold aura (lasting, no timer). */
+type Kind = 'buff' | 'debuff' | 'aura';
+
 interface StatusDef {
   name: string;
   tip: string;
+  kind: Kind;
+  /** where it comes from, and how it ends early when it can (status tips) */
+  from: string;
+  cure?: string;
   /** a hud IconName (hud/status-row.tsx checks it) */
   icon: string;
   on: On;
@@ -46,10 +55,21 @@ const pct = (k: number): string => `${Math.round((1 - k) * 100)}%`;
 
 /** Zombie rows first, in Z column order; a `hold` names an earlier row. */
 export const STATUS = {
-  stun: { name: '眩晕', tip: '无法移动和攻击', icon: 'status:stun', on: 'zombie', stack: 'max', tick: 'awake' },
+  stun: {
+    name: '眩晕',
+    tip: '无法移动和攻击',
+    kind: 'debuff',
+    from: `${SKILL.stomp.name}、${SKILL.frostnova.name}等技能`,
+    icon: 'status:stun',
+    on: 'zombie',
+    stack: 'max',
+    tick: 'awake',
+  },
   slow: {
     name: '减速',
     tip: `移动速度降低 ${pct(SKILL.flare.slow)}（眩晕时不计时）`,
+    kind: 'debuff',
+    from: SKILL.flare.name,
     icon: 'status:slow',
     on: 'zombie',
     stack: 'max',
@@ -58,7 +78,10 @@ export const STATUS = {
   },
   burn: {
     name: '燃烧',
-    tip: `每秒受到 ${BURN.dps} 点魔法伤害，并点燃身边 ${BURN.radius} 米内的僵尸（踏入积水熄灭）`,
+    tip: `每秒受到 ${BURN.dps} 点魔法伤害，并点燃身边 ${BURN.radius} 米内的僵尸`,
+    kind: 'debuff',
+    from: `${SKILL.flare.name}、燃烧的地面与同伴`,
+    cure: '踏入积水',
     icon: 'status:burn',
     on: 'zombie',
     stack: 'max',
@@ -67,16 +90,38 @@ export const STATUS = {
   ward: {
     name: '黎明庇护',
     tip: `受到的伤害降低 ${pct(LEGEND.dawnplate.take)}`,
+    kind: 'buff',
+    from: LEGEND.dawnplate.name,
     icon: 'leg:dawnplate',
     on: 'hero',
     stack: 'set',
     tick: 'late',
   },
-  bulwark: { name: '盾墙', tip: '受到的伤害降低', icon: 'bulwark', on: 'hero', stack: 'set', tick: 'early' },
-  unbowed: { name: '不屈', tip: '不受伤害', icon: 'unbowed', on: 'hero', stack: 'set', tick: 'early' },
+  bulwark: {
+    name: '盾墙',
+    tip: '受到的伤害降低',
+    kind: 'buff',
+    from: '英雄技能',
+    icon: 'bulwark',
+    on: 'hero',
+    stack: 'set',
+    tick: 'early',
+  },
+  unbowed: {
+    name: '不屈',
+    tip: '不受伤害',
+    kind: 'buff',
+    from: '英雄技能',
+    icon: 'unbowed',
+    on: 'hero',
+    stack: 'set',
+    tick: 'early',
+  },
   windwalk: {
     name: '疾风步',
     tip: '隐身且大幅加速，下一次近战攻击必出重击并斩出气浪',
+    kind: 'buff',
+    from: '英雄技能',
     icon: 'windwalk',
     on: 'hero',
     stack: 'set',
@@ -85,6 +130,8 @@ export const STATUS = {
   bladestorm: {
     name: '剑刃风暴',
     tip: '无敌且高速旋转，持续绞杀周围僵尸',
+    kind: 'buff',
+    from: '英雄技能',
     icon: 'bladestorm',
     on: 'hero',
     stack: 'set',
@@ -93,21 +140,49 @@ export const STATUS = {
   frostwyrm: {
     name: '冰霜巨龙',
     tip: '冰霜巨龙翱翔战场，持续喷吐寒冰吐息冻结僵尸',
+    kind: 'buff',
+    from: '英雄技能',
     icon: 'frostwyrm',
     on: 'hero',
     stack: 'set',
     tick: 'early',
   },
-  aura: { name: '光环', tip: '攻击间隔缩短（英雄光环内）', icon: 'aura', on: 'soldier' },
+  aura: { name: '光环', tip: '攻击间隔缩短', kind: 'aura', from: SKILL.aura.name, icon: 'aura', on: 'soldier' },
   deathaura: {
     name: '死亡光环',
-    tip: '移动速度提升并持续恢复生命（霜誓骑士死亡光环内）',
+    tip: '移动速度提升并持续恢复生命',
+    kind: 'aura',
+    from: SKILL.deathaura.name,
     icon: 'deathaura',
     on: 'soldier',
   },
-  guard: { name: '坚壁', tip: '护甲提高（坚壁套装，英雄附近）', icon: 'set:wall:2', on: 'soldier' },
-  haste: { name: '嗜血极速', tip: '全军攻速提升，移速提升 25%', icon: 'status:haste', on: 'soldier' },
-  dmg2x: { name: '双倍伤害', tip: '全军攻击伤害翻倍（×2）', icon: 'status:dmg2x', on: 'soldier' },
+  guard: { name: '坚壁', tip: '护甲提高', kind: 'aura', from: '英雄的坚壁套装', icon: 'set:wall:2', on: 'soldier' },
+  haste: {
+    name: '嗜血极速',
+    tip: '全军攻速提升，移速提升 25%',
+    kind: 'buff',
+    from: `${IDEF.scrollHaste.name}、${RUNE_DEF.haste.name}`,
+    icon: 'status:haste',
+    on: 'soldier',
+  },
+  dmg2x: {
+    name: '双倍伤害',
+    tip: '全军攻击伤害翻倍（×2）',
+    kind: 'buff',
+    from: RUNE_DEF.dmg2x.name,
+    icon: 'status:dmg2x',
+    on: 'soldier',
+  },
+  fire: {
+    name: '着火',
+    tip: '持续损失生命',
+    kind: 'debuff',
+    from: '燃烧的僵尸与火焰',
+    cure: '水井',
+    icon: 'status:burn',
+    on: 'building',
+  },
+  repair: { name: '修理中', tip: '正在恢复生命', kind: 'buff', from: '修理指令', icon: 'set:wall:2', on: 'building' },
 } as const satisfies Record<string, StatusDef>;
 
 export type StatusKey = keyof typeof STATUS;

@@ -70,7 +70,6 @@ beforeEach(() => {
   vi.stubGlobal('window', globalThis);
   vi.stubGlobal('innerWidth', 800);
   vi.stubGlobal('innerHeight', 600);
-  vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal('HTMLElement', FakeElement);
   vi.stubGlobal('PointerEvent', FakeMouse);
   vi.stubGlobal('MouseEvent', FakeMouse);

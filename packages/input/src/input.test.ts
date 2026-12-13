@@ -7,13 +7,12 @@ import type { Gesture } from './triggers.ts';
 class FakeElement extends EventTarget {
   tagName = 'CANVAS';
   isContentEditable = false;
-  style = {};
   setPointerCapture(): void {}
 }
 const BINDINGS = {
-  select: ['mouse:left:tap', 'touch:tap'],
+  select: ['mouse:left:tap'],
   ping: ['mouse:left:Alt+tap'],
-  pan: ['mouse:middle:drag', 'touch:drag'],
+  pan: ['mouse:middle:drag'],
   cancel: ['key:Escape', 'mouse:right:press'],
   zoom: ['wheel'],
   up: ['key:KeyW'],
@@ -25,7 +24,6 @@ let win: EventTarget;
 let el: FakeElement;
 let input: Input<Action>;
 let log: string[];
-const onDevice = vi.fn();
 
 /** An event of `type` carrying `props` (PointerEvent / KeyboardEvent / WheelEvent fields are plain values here). */
 function ev(type: string, props: Record<string, unknown> = {}): Event {
@@ -62,12 +60,10 @@ beforeEach(() => {
   vi.stubGlobal('window', globalThis);
   vi.stubGlobal('innerWidth', 800);
   vi.stubGlobal('innerHeight', 600);
-  vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal('HTMLElement', FakeElement);
   el = new FakeElement();
   log = [];
-  onDevice.mockClear();
-  input = createInput(el as unknown as HTMLElement, BINDINGS, { onDevice });
+  input = createInput(el as unknown as HTMLElement, BINDINGS);
   input.on({
     select: record('select'),
     pan: record('pan'),
@@ -82,9 +78,8 @@ afterEach(() => {
 });
 
 describe('createInput pointer', () => {
-  it('starts at the window centre and turns off browser touch gestures on the element', () => {
-    expect(input.pointer).toMatchObject({ x: 400, y: 300, inside: false, touch: false });
-    expect(el.style).toEqual({ touchAction: 'none' });
+  it('starts at the window centre', () => {
+    expect(input.pointer).toEqual({ x: 400, y: 300, inside: false });
   });
 
   it('a mouse click is a tap at the release point; a middle-button drag runs start → move → end', () => {
@@ -115,16 +110,11 @@ describe('createInput pointer', () => {
     expect(log).toEqual(['cancel:once@10']);
   });
 
-  it('touch taps report the device switch once; mouse movement switches back', () => {
+  it('touch and pen are ignored: only the mouse drives the map', () => {
     el.dispatchEvent(finger('pointerdown', 5));
     win.dispatchEvent(finger('pointerup', 5));
-    el.dispatchEvent(finger('pointerdown', 5));
-    win.dispatchEvent(finger('pointerup', 6));
-    expect(log).toEqual(['select:once@5', 'select:once@6']);
-    expect(onDevice.mock.calls).toEqual([[true]]);
-    win.dispatchEvent(mouse('pointermove', 5, -1));
-    expect(input.pointer.touch).toBe(false);
-    expect(onDevice.mock.calls).toEqual([[true], [false]]);
+    expect(log).toEqual([]);
+    expect(input.pointer.x).toBe(400);
   });
 });
 

@@ -63,7 +63,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
       play(EVENT_FX.bossRoar, x, 0, z);
       play(EVENT_FX.dawnCast, x, 0, z, 8);
       const sub = phase === 2 ? '召唤暗夜精锐 · 解锁裂地冲锋' : '移速攻速飙升 · 释放死亡新星';
-      showBanner(`尸王 · 第 ${phase} 阶段`, sub, true);
+      showBanner({ kicker: '尸王狂怒', title: `尸王第 ${phase} 阶段`, elites: [], filler: sub });
       msg(`尸王进入第 ${phase} 阶段：${sub}！`, 'bad');
     },
   ],

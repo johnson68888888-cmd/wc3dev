@@ -4,8 +4,8 @@ import {
   expectInBudget,
   expectNoWebGPUMessage,
   expectPipelines,
+  LOW_BUDGET,
   openGame,
-  PHONE_BUDGET,
   watchErrors,
 } from '../../../e2e-utils.ts';
 
@@ -24,8 +24,8 @@ test('boss viewer loads and the act buttons drive the boss', async ({ page }) =>
   await page.click('#b-snd');
   await expect(page.locator('#b-snd')).toHaveText('声音：开');
   await expect(page.locator('#stats')).toContainText('FPS');
-  // fits the phone budget at full detail (rigid-skinned boss: 61 calls, 1.1 M triangles)
-  await expectInBudget(page, PHONE_BUDGET);
+  // fits the cheapest-step budget even at full detail (rigid-skinned boss: 61 calls, 1.1 M triangles)
+  await expectInBudget(page, LOW_BUDGET);
   await noNewPipelines();
   expect(errors).toEqual([]);
 });

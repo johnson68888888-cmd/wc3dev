@@ -40,79 +40,100 @@
   }
 }
 
-#sel .inv {
-  flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: repeat(3, 34px);
-  grid-template-rows: 32px 32px 20px 14px 32px 32px;
-  gap: 3px;
-  align-content: start;
+/* the slots column: 装备 (3 × 2 large, key caps) with 整理, then 背包 (6 small, no stats) */
+.slots {
+  min-width: 0;
+}
+.inv-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font: 900 13px var(--f-title);
+  color: var(--title);
+  & small {
+    font: 400 10.5px var(--f-body);
+    color: var(--faint);
+  }
   & .sort {
-    grid-column: 1 / -1;
-    height: 20px;
     padding: 0;
-    font-size: 11px;
-    line-height: 1;
-  }
-  & .bag-head {
-    grid-column: 1 / -1;
-    height: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 2px;
-    font-size: 10px;
-    color: var(--trim);
-    cursor: help;
-    & small {
-      font-size: 9.5px;
-      color: var(--bone-dim);
+    font: 400 11.5px var(--f-body);
+    color: var(--bone-dim);
+    &:hover {
+      color: var(--warm-ink);
     }
   }
-  & .slot {
-    position: relative;
-    overflow: hidden;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    touch-action: none;
-    &.bag {
-      border: 1px solid rgb(from var(--trim-dim) r g b / 0.72);
-      background: linear-gradient(180deg, rgb(8 7 6 / 0.85), rgb(16 14 12 / 0.72));
-      box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.78);
-    }
-    &.dragging {
-      opacity: 0.4;
-    }
-    &.held {
-      outline: 2px solid var(--ember);
-    }
-    &.forge {
-      outline: 1px dashed var(--ember);
-    }
-    &[data-cursed] {
-      background: radial-gradient(circle, transparent 55%, rgb(150 0 20 / 0.55));
-    }
-  }
-  & .ic {
-    width: 78%;
-    height: 78%;
-    color: var(--gold);
-    &.painted {
-      width: 94%;
-      height: 94%;
-    }
+  & b.num {
+    font-size: 14px;
+    color: var(--bone);
   }
 }
-/* inventory slot key cap: top-left corner so it never collides with bottom-right +1..+5 upgrade badge (.bd) */
-#sel .slot .hk {
-  position: absolute;
-  left: 1px;
-  top: 1px;
-  padding: 1px 3px;
-  font: 700 8.5px / 1 var(--f-mono);
-  color: var(--gold);
-  background: rgb(0 0 0 / 0.78);
+.bag-head {
+  margin-top: 10px;
+  cursor: help;
+}
+.inv-act,
+.gar-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 60px);
+  gap: 8px;
+}
+.inv-bag {
+  display: grid;
+  grid-template-columns: repeat(6, 30px);
+  gap: 4px;
+}
+.slots .slot {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  background: var(--well);
+  border: 1px solid rgb(from var(--trim) r g b / 0.42);
   border-radius: 2px;
-  pointer-events: none;
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 0 10px #000;
+  &:hover {
+    border-color: rgb(from var(--trim) r g b / 0.85);
+  }
+  &.bag {
+    width: 30px;
+    height: 30px;
+    border-color: rgb(from var(--trim) r g b / 0.25);
+  }
+  &.dragging {
+    opacity: 0.4;
+  }
+  &.held,
+  &.forge {
+    border-color: var(--accent-lt);
+  }
+  &[data-cursed] {
+    background: radial-gradient(circle, transparent 55%, rgb(from var(--debuff) r g b / 0.55));
+  }
+  & .ic {
+    width: 88%;
+    height: 88%;
+    color: var(--gold);
+    &.painted {
+      width: 100%;
+      height: 100%;
+    }
+  }
+  & .hk {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    padding: 1px 3px;
+    font: 700 9.5px / 1 var(--f-num);
+    color: var(--bone);
+    background: rgb(0 0 0 / 0.78);
+    border-radius: 2px;
+    pointer-events: none;
+  }
 }

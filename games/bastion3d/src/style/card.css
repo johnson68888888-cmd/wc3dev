@@ -7,9 +7,9 @@
   box-sizing: border-box;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(4, 66px);
+  grid-template-columns: repeat(4, 84px);
   grid-auto-rows: minmax(0, 1fr);
-  gap: 4px;
+  gap: 6px;
   padding: 4px;
 }
 #card .slot {
@@ -23,20 +23,20 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 3px;
   padding: 0;
   overflow: hidden;
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1;
   & .ic {
     flex: none;
-    width: 20px;
-    height: 20px;
-    color: #e8b070;
-    filter: drop-shadow(0 0 3px rgb(from var(--glow) r g b / 0.45));
+    width: 30px;
+    height: 30px;
+    color: var(--accent);
+    filter: drop-shadow(0 1px 2px #000);
     &.painted {
-      width: 22px;
-      height: 22px;
+      width: 36px;
+      height: 36px;
       filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.8));
     }
   }
@@ -45,19 +45,19 @@
     left: 2px;
     top: 2px;
     z-index: 1;
-    padding: 0 3px;
+    padding: 1px 4px;
+    border: 1px solid rgb(from var(--trim) r g b / 0.35);
     border-radius: 2px;
-    background: rgb(0 0 0 / 0.68);
-    font: 700 9.5px / 1.2 var(--f-mono);
-    color: var(--gold);
+    background: rgb(0 0 0 / 0.72);
+    font: 700 10px / 1.1 var(--f-num);
+    color: var(--bone);
   }
   & .nm {
     white-space: nowrap;
   }
   /* two-resource costs ("140金 120木") fit comfortably inside the 62px desktop button */
   & .cost {
-    font: 9.5px var(--f-mono);
-    letter-spacing: -0.02em;
+    font: 700 11px var(--f-num);
     color: var(--bone-dim);
     white-space: nowrap;
   }
@@ -100,9 +100,6 @@
       inset 0 0 12px rgb(from var(--ember) r g b / 0.55),
       0 0 9px rgb(from var(--ember) r g b / 0.45);
   }
-}
-body.touch #card .k {
-  display: none;
 }
 .aim-hint {
   position: absolute;

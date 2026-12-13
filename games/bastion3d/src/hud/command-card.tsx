@@ -1,7 +1,6 @@
 // WC3 command card: 4 × 4+ icon buttons for the current page (orders, building actions, build menu) with hotkey,
 // name and cost; hover shows the description. A point order being aimed shows a hint above the card.
 import type { JSX } from 'preact';
-import { input } from '../camera.ts';
 import { costText } from '../cost-text.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { focusGame } from './actions.ts';
@@ -63,7 +62,7 @@ function AimHint(): JSX.Element | null {
   if (!kind) return null;
   const what = kind in SKILL ? `施放「${SKILL[kind as SkillKey].name}」` : '下令';
   const where = kind === 'attack' ? '地面或僵尸' : '地面';
-  const cancel = input.pointer.touch ? '' : `，右键 / ${hotkey('cancel')} 取消`;
+  const cancel = `，右键 / ${hotkey('cancel')} 取消`;
   return (
     <div class="aim-hint">
       点击{where}

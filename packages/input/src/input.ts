@@ -1,9 +1,8 @@
-// DOM side: Pointer Events, keyboard and wheel on one element, routed through the action map to handlers.
+// DOM side: mouse Pointer Events, keyboard and wheel on one element, routed through the action map to handlers.
 import { type Bindings, indexBindings, type KeySlots, keyCodes, keySlots } from './bindings.ts';
 import { createRecognizer } from './gestures.ts';
 import { isForwarded, type LockOptions, lockActive, VirtualPointer } from './pointer-lock.ts';
 import {
-  type Device,
   GESTURE_DEFAULTS,
   type Gesture,
   type GestureOptions,
@@ -13,20 +12,16 @@ import {
 } from './triggers.ts';
 
 export interface InputOptions extends Partial<GestureOptions> {
-  /** Called when the user switches between mouse and touch / pen (for UI hints). */
-  onDevice?: (touch: boolean) => void;
   /** Keep the mouse in the window with pointer lock and a drawn cursor (pointer-lock.ts). */
   lock?: LockOptions;
 }
 
 export interface PointerState {
-  /** Last mouse position in CSS px; games may also write it (e.g. a touch-placed cursor). */
+  /** Last mouse position in CSS px. */
   x: number;
   y: number;
   /** Mouse is inside the window (edge panning). */
   inside: boolean;
-  /** Last input came from touch or pen. */
-  touch: boolean;
 }
 
 export type Handlers<A extends string> = Partial<Record<A, (g: Gesture) => void>>;
@@ -58,43 +53,36 @@ const isEditable = (t: EventTarget | null): boolean =>
 /** `mouse:left:press` -> `mouse:left:Alt+press` (a trigger without a third part stays as it is). */
 const altTrigger = (t: Trigger): Trigger => t.replace(/^(mouse:\w+:)/, '$1Alt+') as Trigger;
 
-const device = (e: PointerEvent): Device => (e.pointerType === 'mouse' ? 'mouse' : 'touch');
-const pointerKey = (e: PointerEvent): number => (e.pointerType === 'mouse' ? MOUSE_ID(e.button) : e.pointerId);
-
 class DomInput<A extends string> implements Input<A> {
   readonly pointer: PointerState = {
     x: innerWidth / 2,
     y: innerHeight / 2,
     inside: false,
-    touch: matchMedia('(pointer: coarse)').matches,
   };
-  private readonly gopts: GestureOptions;
   private byTrigger: ReturnType<typeof indexBindings>;
   private keys: KeySlots;
   private readonly hs: Record<string, ((g: Gesture) => void) | undefined> = {};
   private readonly rec: Recognizer;
   private readonly kg = newGesture();
   private readonly ac = new AbortController();
-  private lpTimer = 0;
   private readonly vp: VirtualPointer | null;
   /** Point of the event being handled (the virtual cursor while locked). */
   private ex = 0;
   private ey = 0;
 
   private readonly el: HTMLElement;
-  private readonly opts: InputOptions;
 
   constructor(el: HTMLElement, bindings: Bindings, opts: InputOptions) {
     this.el = el;
-    this.opts = opts;
-    this.gopts = { ...GESTURE_DEFAULTS, ...opts };
     this.byTrigger = indexBindings(bindings);
     this.keys = keySlots(keyCodes(bindings));
-    this.rec = createRecognizer((g) => {
-      const alt = g.alt ? this.byTrigger.get(altTrigger(g.trigger)) : undefined;
-      for (const a of alt ?? this.byTrigger.get(g.trigger) ?? []) this.hs[a]?.(g);
-    }, this.gopts);
-    el.style.touchAction = 'none';
+    this.rec = createRecognizer(
+      (g) => {
+        const alt = g.alt ? this.byTrigger.get(altTrigger(g.trigger)) : undefined;
+        for (const a of alt ?? this.byTrigger.get(g.trigger) ?? []) this.hs[a]?.(g);
+      },
+      { ...GESTURE_DEFAULTS, ...opts },
+    );
     this.vp = opts.lock ? new VirtualPointer(el, opts.lock, this.ac.signal) : null;
     this.bindPointer();
     this.bindKeys();
@@ -121,7 +109,6 @@ class DomInput<A extends string> implements Input<A> {
   }
   destroy(): void {
     this.vp?.release();
-    clearTimeout(this.lpTimer);
     this.ac.abort();
   }
 
@@ -131,7 +118,7 @@ class DomInput<A extends string> implements Input<A> {
     el.addEventListener('pointerdown', (e) => this.down(e), on);
     addEventListener('pointermove', (e) => this.move(e), on);
     addEventListener('pointerup', (e) => this.up(e), on);
-    addEventListener('pointercancel', (e) => rec.cancel(pointerKey(e)), on);
+    addEventListener('pointercancel', (e) => e.pointerType === 'mouse' && rec.cancel(MOUSE_ID(e.button)), on);
     addEventListener(
       'pointerout',
       (e) => {
@@ -152,32 +139,28 @@ class DomInput<A extends string> implements Input<A> {
     el.addEventListener('wheel', wheel, { passive: false, signal: this.ac.signal });
   }
 
-  /** Sets the event point (ex, ey); false: ignore the event. While the pointer is locked the owner follows the
-   *  virtual cursor and skips forwarded copies, and every other input reads only the forwarded copies. */
+  /** Sets the event point (ex, ey); false: ignore the event (touch and pen are ignored). While the pointer is
+   *  locked the owner follows the virtual cursor and skips forwarded copies, and every other input reads only the
+   *  forwarded copies. */
   private at(e: PointerEvent): boolean {
+    if (e.pointerType !== 'mouse') return false;
     const own = this.vp?.locked ?? false;
-    if (e.pointerType === 'mouse' && lockActive() && own === isForwarded(e)) return false;
-    const virtual = own && e.pointerType === 'mouse';
-    this.ex = virtual ? (this.vp as VirtualPointer).x : e.clientX;
-    this.ey = virtual ? (this.vp as VirtualPointer).y : e.clientY;
+    if (lockActive() && own === isForwarded(e)) return false;
+    this.ex = own ? (this.vp as VirtualPointer).x : e.clientX;
+    this.ey = own ? (this.vp as VirtualPointer).y : e.clientY;
     return true;
   }
 
   private down(e: PointerEvent): void {
     if (!this.at(e) || (this.locked && this.vp?.forwardDown(e))) return;
-    const d = device(e);
-    this.setTouch(d === 'touch');
     // a locked pointer cannot be captured (and needs no capture: every event goes to the locked element)
-    if (!lockActive()) this.el.setPointerCapture(e.pointerId);
-    if (d === 'mouse' && !lockActive()) this.vp?.request(e.clientX, e.clientY);
-    if (d === 'mouse') {
-      this.pointer.x = this.ex;
-      this.pointer.y = this.ey;
-    } else {
-      clearTimeout(this.lpTimer);
-      this.lpTimer = window.setTimeout(() => this.rec.tick(performance.now()), this.gopts.longPressMs + 1);
+    if (!lockActive()) {
+      this.el.setPointerCapture(e.pointerId);
+      this.vp?.request(e.clientX, e.clientY);
     }
-    this.rec.down(pointerKey(e), d, e.button, this.ex, this.ey, e.timeStamp, e.shiftKey, e.altKey);
+    this.pointer.x = this.ex;
+    this.pointer.y = this.ey;
+    this.rec.down(MOUSE_ID(e.button), e.button, this.ex, this.ey, e.timeStamp, e.shiftKey, e.altKey);
   }
 
   private move(e: PointerEvent): void {
@@ -187,35 +170,24 @@ class DomInput<A extends string> implements Input<A> {
       this.vp?.forwardMove(e);
     }
     if (!this.at(e)) return;
-    if (e.pointerType !== 'mouse') {
-      rec.move(e.pointerId, this.ex, this.ey, e.shiftKey, e.altKey);
-      return;
-    }
     this.pointer.x = this.ex;
     this.pointer.y = this.ey;
     this.pointer.inside = true;
-    if (e.movementX ** 2 + e.movementY ** 2 > 4) this.setTouch(false);
     if (e.button >= 0 && rec.active) this.chord(e);
     for (let b = 0; b < 3; b++) rec.move(MOUSE_ID(b), this.ex, this.ey, e.shiftKey, e.altKey);
   }
 
   private up(e: PointerEvent): void {
     if (!this.at(e) || (this.locked && !isForwarded(e) && this.vp?.forwardUp(e))) return;
-    this.rec.up(pointerKey(e), this.ex, this.ey, e.shiftKey, e.altKey);
+    this.rec.up(MOUSE_ID(e.button), this.ex, this.ey, e.shiftKey, e.altKey);
   }
 
   /** A second mouse button pressed or released while another is held arrives as pointermove. */
   private chord(e: PointerEvent): void {
     const pressed = (e.buttons & (BUTTON_BIT[e.button] ?? 0)) !== 0;
     const id = MOUSE_ID(e.button);
-    if (pressed) this.rec.down(id, 'mouse', e.button, this.ex, this.ey, e.timeStamp, e.shiftKey, e.altKey);
+    if (pressed) this.rec.down(id, e.button, this.ex, this.ey, e.timeStamp, e.shiftKey, e.altKey);
     else this.rec.up(id, this.ex, this.ey, e.shiftKey, e.altKey);
-  }
-
-  private setTouch(touch: boolean): void {
-    if (this.pointer.touch === touch) return;
-    this.pointer.touch = touch;
-    this.opts.onDevice?.(touch);
   }
 
   private bindKeys(): void {
@@ -250,7 +222,7 @@ class DomInput<A extends string> implements Input<A> {
     const actions = this.byTrigger.get(trigger);
     if (!actions) return false;
     const kg = this.kg;
-    Object.assign(kg, { trigger, phase: 'once', wheel, shift, alt: false, afterPinch: false });
+    Object.assign(kg, { trigger, phase: 'once', wheel, shift, alt: false });
     kg.x = kg.px = kg.x0 = this.pointer.x;
     kg.y = kg.py = kg.y0 = this.pointer.y;
     let handled = false;

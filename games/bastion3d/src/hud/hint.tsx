@@ -1,8 +1,8 @@
 // Hint callout: a dismissible note with an arrow beside the HUD element it explains; never blocks the game.
 import type { JSX } from 'preact';
 import { hintDismiss, hintShown } from '../hints.ts';
-import { PREFS } from '../prefs.ts';
 import { tick } from './state.ts';
+import { uiZoom } from './ui-zoom.ts';
 
 const GAP = 12;
 const MARGIN = 150;
@@ -16,7 +16,7 @@ export function Hint(): JSX.Element | null {
   const r = (document.querySelector(h.target) ?? document.querySelector('#console'))?.getBoundingClientRect();
   if (!r) return null;
   // r is in viewport px; #hud's zoom (界面缩放) scales this element's insets, so they are divided by it
-  const s = PREFS.uiScale;
+  const s = uiZoom();
   // a bubble above a target inside the console must clear the console band (and its crest), not just the target
   const top = Math.min(r.top, (document.querySelector('#console')?.getBoundingClientRect().top ?? r.top) - CREST);
   const x = Math.min(Math.max(r.left + r.width / 2, MARGIN * s), innerWidth - MARGIN * s);

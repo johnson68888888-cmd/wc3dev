@@ -146,9 +146,7 @@ export function LauncherGuide(): JSX.Element {
       </div>
 
       <div class="guide-foot">
-        <span class="guide-note">
-          触屏设备：单指平移 · 双指缩放旋转 · 点选单位或建筑 · 长按地面下令；悬停上方卡片可查看进阶说明。
-        </span>
+        <span class="guide-note">悬停上方卡片可查看进阶说明。</span>
         <button
           type="button"
           class="link-btn"

@@ -14,6 +14,7 @@ import {
   learnMsg,
   lootMsg,
   nightFallMsg,
+  nightWarning,
   riseMsgDue,
   ruinPlan,
   shortfallMsg,
@@ -21,7 +22,6 @@ import {
   tradeMsg,
   trainedMsg,
   wallDustDue,
-  waveBanner,
   waveStartMsg,
   waveWarnMsg,
 } from './present-logic.ts';
@@ -36,8 +36,13 @@ describe('wave messages', () => {
   it('an ordinary wave names its sides and size; the last wave comes from everywhere', () => {
     expect(waveStartMsg(2, 40, 0b0010)).toBe('第 2 波「疾尸突袭」从西面来袭（40 只）');
     expect(waveStartMsg(WAVES, 99, 0b0010)).toContain('四面八方 99 只');
-    expect(waveBanner(2, 0b0001)).toEqual({ title: '第 2 波 · 疾尸突袭', sub: '从东面来袭' });
-    expect(waveBanner(WAVES, 0b0001).title).toContain('最终尸潮');
+    expect(nightWarning(2, 0, false)).toMatchObject({ title: '第 2 波尸潮将至', elites: [], filler: '' });
+    expect(nightWarning(7, 3, false).elites).toEqual(['精英疾尸', '撞城巨尸', '剧毒爆囊尸']);
+    expect(nightWarning(5, 0, true).elites).toEqual(['腐化巨尸', '撞城巨尸', '剧毒爆囊尸']);
+    expect(nightWarning(WAVES, 3, false)).toMatchObject({
+      title: '最终尸潮将至',
+      elites: ['尸王', '精英疾尸', '撞城巨尸'],
+    });
   });
 
   it('warns warnBefore seconds ahead', () => {

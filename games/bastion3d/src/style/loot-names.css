@@ -1,4 +1,4 @@
-/* ARPG / Legend-of-Mir ground loot plates (loot-labels.ts): iconic equipment frames, tiered glows & mythic shimmer. */
+/* Ground loot plates (loot-labels.ts): equipment frames, tiered glows and shimmer; the great-drop banner and flash. */
 #loot-names {
   inset: 0;
   pointer-events: none;
@@ -153,5 +153,102 @@
   }
   100% {
     translate: 140% 0;
+  }
+}
+/* great drops: the name across the screen, a flash in the quality's colour (hud/overlays.tsx LootBanner) */
+#loot-banner {
+  position: fixed;
+  top: max(28%, 250px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 10px 44px;
+  background: linear-gradient(90deg, transparent, rgb(10 9 8 / 0.88) 18% 82%, transparent);
+  border-block: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent 8%, rgb(from currentColor r g b / 0.7) 50%, transparent 92%) 1;
+  font-size: 30px;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 2px 10px #000;
+  pointer-events: none;
+  animation: loot-banner 2.8s ease-out forwards;
+  & small {
+    display: block;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    color: var(--bone-dim);
+  }
+  &.q3 {
+    color: var(--q3);
+  }
+  &.q4 {
+    color: var(--q4);
+    font-size: 38px;
+  }
+  &.set {
+    color: var(--q-set);
+  }
+}
+@keyframes loot-banner {
+  0% {
+    opacity: 0;
+    scale: 1.6;
+  }
+  12% {
+    opacity: 1;
+    scale: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+#loot-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  animation: loot-flash 0.9s ease-out forwards;
+  &.q3 {
+    box-shadow: inset 0 0 120px 30px var(--q3);
+  }
+  &.q4 {
+    background: radial-gradient(circle, rgb(255 200 90 / 0.35), rgb(255 160 40 / 0.1) 60%, transparent);
+    box-shadow: inset 0 0 160px 40px var(--q4);
+  }
+  &.set {
+    box-shadow: inset 0 0 120px 30px var(--q-set);
+  }
+}
+@keyframes loot-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* weather, wind and cold marks at the end of the resource strip (hud/weather-badge.tsx) */
+.weather {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 12px;
+  border-left: 1px solid var(--bone-dim);
+  font-size: 14px;
+  white-space: nowrap;
+  & .wx {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  & .wind-arrow {
+    display: inline-block;
+    font-style: normal;
+    color: var(--bone-dim);
+  }
+  & .cold {
+    color: var(--xp);
   }
 }

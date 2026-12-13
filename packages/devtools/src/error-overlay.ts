@@ -1,4 +1,4 @@
-// On-page error report (phones have no devtools): uncaught errors, rejections and a load timeout into one element.
+// On-page error report (the exe has no devtools): uncaught errors, rejections and a load timeout into one element.
 declare global {
   interface Window {
     __ready?: boolean;
@@ -27,7 +27,7 @@ const STYLE =
   'border:1px solid #803020;border-radius:8px;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;' +
   'overflow-wrap:anywhere;max-height:60vh;overflow:auto';
 
-/** Shown when the load runs long; removed again if the first frame comes after all (slow phones, software GL). */
+/** Shown when the load runs long; removed again if the first frame comes after all (slow machines, software GL). */
 export const SLOW_LOAD_NOTE = '加载较慢，仍在继续；长时间无响应请刷新页面。';
 
 /**

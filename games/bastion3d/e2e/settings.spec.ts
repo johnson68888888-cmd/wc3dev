@@ -93,7 +93,7 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
   expect(errors).toEqual([]);
 });
 
-test('HUD scale zooms the HUD at once; camera speed scales the wheel zoom step', async ({ page }) => {
+test('HUD scale multiplies the height zoom; camera speed scales the wheel zoom step', async ({ page }) => {
   const errors = await open(page, (s) => page.click(s));
   const zoom = (): Promise<string> => ev(page, "getComputedStyle(document.getElementById('hud')).zoom");
   /** Zoom ratio of one wheel notch over the battlefield, once the camera eased to it. */
@@ -104,11 +104,13 @@ test('HUD scale zooms the HUD at once; camera speed scales the wheel zoom step',
     await expect.poll(() => ev<number>(page, '__dbg.CAM.tdist')).not.toBe(d0);
     return (await ev<number>(page, '__dbg.CAM.tdist')) / d0;
   };
-  expect(await zoom()).toBe('1');
+  // desktop windows scale the HUD to their height (hud/ui-zoom.ts); the pref multiplies that
+  const z1 = Number(await zoom());
+  expect(z1).toBeCloseTo(Math.max(0.55, (await ev<number>(page, 'innerHeight')) / 1080), 3);
   const r1 = await notch();
   await tab(page, 'ui');
   await page.click('#game-menu [data-pref="uiScale:1.25"]');
-  expect(await zoom()).toBe('1.25');
+  expect(Number(await zoom())).toBeCloseTo(z1 * 1.25, 3);
   await page.click('#game-menu [data-pref="camSpeed:2"]');
   await page.click('#game-menu [data-pref="mouseSens:1.5"]');
   await expect.poll(() => picked(page)).toEqual(['125%', '2×', '1.5×']);

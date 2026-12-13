@@ -1,4 +1,14 @@
 // Painterly WebP sprite-atlas map for portraits (allies, monsters, buildings), items, stones, statuses, skills & stats.
+
+import iconsCombatHd from '../../assets/icons/2x/icons-combat.webp';
+import iconsLichHd from '../../assets/icons/2x/icons-lich.webp';
+import iconsSkillsExtraHd from '../../assets/icons/2x/icons-skills-extra.webp';
+import iconsStonesStatusHd from '../../assets/icons/2x/icons-stones-status.webp';
+import itemsBasicHd from '../../assets/icons/2x/items-basic.webp';
+import itemsRareHd from '../../assets/icons/2x/items-rare.webp';
+import portraitsAlliesHd from '../../assets/icons/2x/portraits-allies.webp';
+import portraitsBuildingsHd from '../../assets/icons/2x/portraits-buildings.webp';
+import portraitsMonstersHd from '../../assets/icons/2x/portraits-monsters.webp';
 import iconsCombat from '../../assets/icons/icons-combat.webp';
 import iconsLich from '../../assets/icons/icons-lich.webp';
 import iconsSkillsExtra from '../../assets/icons/icons-skills-extra.webp';
@@ -9,25 +19,39 @@ import portraitsAllies from '../../assets/icons/portraits-allies.webp';
 import portraitsBuildings from '../../assets/icons/portraits-buildings.webp';
 import portraitsMonsters from '../../assets/icons/portraits-monsters.webp';
 
+/** sheet: the atlas; hd: the same atlas at twice the pixels, drawn when the screen is dense (ui-zoom.ts hiDpi). */
 export interface ArtTile {
   readonly sheet: string;
+  readonly hd: string;
   readonly cols: number;
   readonly rows: number;
   readonly col: number;
   readonly row: number;
 }
 
-const grid = (sheet: string, cols: number, rows: number, names: readonly string[]): Record<string, ArtTile> => {
+const grid = (
+  [sheet, hd]: readonly [string, string],
+  cols: number,
+  rows: number,
+  names: readonly string[],
+): Record<string, ArtTile> => {
   const out: Record<string, ArtTile> = {};
   for (let i = 0; i < names.length; i++) {
-    out[names[i]] = { sheet, cols, rows, col: i % cols, row: Math.floor(i / cols) };
+    out[names[i]] = { sheet, hd, cols, rows, col: i % cols, row: Math.floor(i / cols) };
   }
   return out;
 };
 
-const ALLIES = grid(portraitsAllies, 3, 2, ['hero', 'iron', 'ranger', 'sniper', 'guardsman', 'firebearer']);
+const ALLIES = grid([portraitsAllies, portraitsAlliesHd], 3, 2, [
+  'hero',
+  'iron',
+  'ranger',
+  'sniper',
+  'guardsman',
+  'firebearer',
+]);
 
-const MONSTERS = grid(portraitsMonsters, 3, 3, [
+const MONSTERS = grid([portraitsMonsters, portraitsMonstersHd], 3, 3, [
   'foe:walker',
   'foe:runner',
   'foe:fat',
@@ -39,7 +63,7 @@ const MONSTERS = grid(portraitsMonsters, 3, 3, [
   'foe:leader',
 ]);
 
-const BUILDINGS = grid(portraitsBuildings, 4, 4, [
+const BUILDINGS = grid([portraitsBuildings, portraitsBuildingsHd], 4, 4, [
   'cc',
   'house',
   'saw',
@@ -58,7 +82,7 @@ const BUILDINGS = grid(portraitsBuildings, 4, 4, [
   'crest',
 ]);
 
-const ITEMS_BASIC = grid(itemsBasic, 4, 4, [
+const ITEMS_BASIC = grid([itemsBasic, itemsBasicHd], 4, 4, [
   'sword',
   'armor',
   'boots',
@@ -77,7 +101,7 @@ const ITEMS_BASIC = grid(itemsBasic, 4, 4, [
   'gear:boots',
 ]);
 
-const ITEMS_RARE = grid(itemsRare, 4, 4, [
+const ITEMS_RARE = grid([itemsRare, itemsRareHd], 4, 4, [
   'leg:thunder',
   'leg:split',
   'leg:ember',
@@ -96,7 +120,7 @@ const ITEMS_RARE = grid(itemsRare, 4, 4, [
   'special:box',
 ]);
 
-const COMBAT = grid(iconsCombat, 4, 4, [
+const COMBAT = grid([iconsCombat, iconsCombatHd], 4, 4, [
   'atk:normal',
   'atk:pierce',
   'atk:siege',
@@ -115,7 +139,7 @@ const COMBAT = grid(iconsCombat, 4, 4, [
   'stat:crit',
 ]);
 
-const STONES_STATUS = grid(iconsStonesStatus, 4, 4, [
+const STONES_STATUS = grid([iconsStonesStatus, iconsStonesStatusHd], 4, 4, [
   'stone:fire',
   'stone:life',
   'stone:iron',
@@ -134,7 +158,7 @@ const STONES_STATUS = grid(iconsStonesStatus, 4, 4, [
   'kills',
 ]);
 
-const SKILLS_EXTRA = grid(iconsSkillsExtra, 4, 4, [
+const SKILLS_EXTRA = grid([iconsSkillsExtra, iconsSkillsExtraHd], 4, 4, [
   'pierce',
   'flare',
   'aura',
@@ -153,7 +177,7 @@ const SKILLS_EXTRA = grid(iconsSkillsExtra, 4, 4, [
   'stat:garrison',
 ]);
 
-const LICH = grid(iconsLich, 3, 3, [
+const LICH = grid([iconsLich, iconsLichHd], 3, 3, [
   'lichking',
   'ghoul',
   'frostnova',

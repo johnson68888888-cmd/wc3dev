@@ -1,4 +1,4 @@
-// Default action map: each action's keyboard, mouse and touch triggers (handlers: controls.ts, rebinding: keymap.ts).
+// Default action map: each action's keyboard and mouse triggers (handlers: controls.ts, rebinding: keymap.ts).
 import type { Bindings, KeyTrigger } from '@wc3dev/input';
 
 const SHIFT = ['key:ShiftLeft', 'key:ShiftRight'] as const satisfies KeyTrigger[];
@@ -7,12 +7,10 @@ const digits = (mod: '' | 'Ctrl+'): KeyTrigger[] =>
 
 export const BINDING_DEFAULTS = {
   // map pointer
-  point: ['mouse:left:press', 'touch:press'],
-  select: ['mouse:left:tap', 'touch:tap'],
+  point: ['mouse:left:press'],
+  select: ['mouse:left:tap'],
   boxSelect: ['mouse:left:drag'],
-  order: ['mouse:right:press', 'touch:longpress'],
-  pan: ['touch:drag'],
-  pinch: ['touch:pinch'],
+  order: ['mouse:right:press'],
   rotate: ['mouse:middle:drag'],
   zoom: ['wheel'],
   // camera, held
@@ -90,8 +88,8 @@ export const BINDING_DEFAULTS = {
 } as const satisfies Bindings;
 
 export const MINIMAP_BINDINGS = {
-  look: ['mouse:left:press', 'mouse:left:drag', 'touch:press', 'touch:drag'],
-  order: ['mouse:right:press', 'touch:longpress'],
-  /** player signal: Alt+click / double long press; replaces look and order for that gesture */
-  ping: ['mouse:left:Alt+press', 'touch:doublelongpress'],
+  look: ['mouse:left:press', 'mouse:left:drag'],
+  order: ['mouse:right:press'],
+  /** player signal: Alt+click; replaces look and order for that gesture */
+  ping: ['mouse:left:Alt+press'],
 } as const satisfies Bindings;

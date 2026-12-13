@@ -4,11 +4,12 @@ import { type JSX, render } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { MapLoadingScreen } from './map-loading.tsx';
 import { Menu } from './screens.tsx';
-import { applyPalette, applyUiScale, SettingsPane } from './settings.tsx';
+import { applyPalette, SettingsPane } from './settings.tsx';
 import { stopKeyWait } from './settings-keys.tsx';
 import { gameMenu } from './state.ts';
 import { Toasts } from './toast.tsx';
 import { hideTip, Tooltip } from './tooltip.tsx';
+import { watchZoom } from './ui-zoom.ts';
 
 function closeLauncherSettings(): void {
   stopKeyWait();
@@ -64,7 +65,7 @@ function LauncherShell(): JSX.Element {
 
 /** Mounts the interactive launcher shell immediately on page open (upgraded to full Hud when engine.ts boots). */
 export function mountLauncherHud(root: HTMLElement): void {
-  applyUiScale();
+  watchZoom();
   applyPalette();
   render(<LauncherShell />, root);
 }

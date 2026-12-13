@@ -139,12 +139,3 @@
   color: var(--bone-dim);
   text-align: center;
 }
-@media (max-width: 900px) {
-  .rules-top {
-    flex-direction: column;
-  }
-  .presets,
-  .rules-grid {
-    grid-template-columns: 1fr;
-  }
-}

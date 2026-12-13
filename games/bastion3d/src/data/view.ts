@@ -173,12 +173,12 @@ export const SHAKE = { decay: 5, freq: 20, scale: 0.6 } as const;
  *  each shown `toastTtlMs[severity]` then fading for `toastFadeMs`, the deny sound of one refusal reason not
  *  repeating within `errSoundMs`, and the last `msgLogMax` kept in the message log; tooltips sit `tipGap` px from
  *  their element and the screen edges or `tipCursor` px from the pointer, show after hovering `tipDelayMs` (at
- *  once within `tipWarmMs` of the last one hiding) or a touch held `tipHoldMs`; a group key pressed twice within
+ *  once within `tipWarmMs` of the last one hiding); a group key pressed twice within
  *  `groupJumpMs` moves the camera to the group.
  *  `miniPx` must agree with the stylesheet (hud/layout.test.ts). */
 export const HUD = {
   refreshS: 0.15,
-  miniPx: 200,
+  miniPx: 300,
   toastMax: 3,
   msgLogMax: 50,
   toastTtlMs: { info: 3500, good: 3500, warn: 4500, bad: 6000 },
@@ -188,7 +188,6 @@ export const HUD = {
   tipCursor: 18,
   tipDelayMs: 300,
   tipWarmMs: 400,
-  tipHoldMs: 450,
   groupJumpMs: 400,
 } as const;
 /** Lobby: the preview is laid out once the settings rest for `previewWait` ms; the camp dot is `campDot` × the
@@ -196,16 +195,15 @@ export const HUD = {
 export const LOBBY = { previewWait: 120, campDot: 0.02 } as const;
 /** Without a first frame by then, the error overlay asks to reload, ms. */
 export const LOAD_TIMEOUT_MS = 25_000;
-/** Building placement: the range ring (a band from `inner` × radius to the radius, colour, opacity, y m), on touch
- *  the preview's start height as a fraction of the screen, the thump volume when something was built, how near
- *  (px) a click must land to pick a soldier, the territory overlay's fade rate (1/s) while placing, and the longest
+/** Building placement: the range ring (a band from `inner` × radius to the radius, colour, opacity, y m), the thump
+ *  volume when something was built, how near (px) a click must land to pick a soldier, the territory overlay's fade
+ *  rate (1/s) while placing, and the longest
  *  dragged row of non-wall buildings. */
 export const PLACE_VIEW = {
   range: { inner: 0.985, color: [1.6, 0.9, 0.3], opacity: 0.7, y: 0.07 },
   /** glow gain applied to the palette's placeOk / placeBad colours (additive overlay is brighter than 1) */
   okGain: 1.5,
   badGain: 1.8,
-  touchY: 0.45,
   thump: 0.2,
   pickPx: 26,
   /** a zombie is picked around this share of its hit height (its chest) */
@@ -267,3 +265,7 @@ export const LOOT_VIEW = {
 /** Replay playback: the bar's speeds, a keyframe (a whole-sim snapshot) every `keyEvery` steps so a seek re-simulates
  *  at most that many, and the ms per frame a seek may spend re-simulating. */
 export const REPLAY = { speeds: [0.5, 1, 2, 4, 8], keyEvery: 1200, seekMs: 20 } as const;
+/** HUD zoom (hud/ui-zoom.ts): the HUD is laid out on a canvas `baseH` CSS px tall and scaled to the window's height
+ *  (CSS px already carry the OS display scale, so it is never applied twice), never below `min`. Above `hiDpi` device
+ *  px per layout px the icons and pictures use their 2× art. */
+export const UI_ZOOM = { baseH: 1080, min: 0.55, hiDpi: 1.25 } as const;

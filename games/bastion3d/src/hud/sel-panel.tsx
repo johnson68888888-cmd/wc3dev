@@ -1,24 +1,24 @@
-// Selection panel (the console's middle): portrait and WC3-style iconic stats of the selected buildings, soldiers or
-// zombie, else the game title and compact shortcut key-caps. Actions live on the command card.
-import { keyLabel } from '@wc3dev/input';
+// Selection panel (the console's middle): the shared panel of the selected building, soldier, hero or zombie, a
+// group's grid, else the idle quick actions. Actions live on the command card.
 import type { JSX } from 'preact';
 import type { Building } from '../buildings.ts';
-import { input } from '../camera.ts';
 import { costText } from '../cost-text.ts';
 import { UDEF } from '../data/units.ts';
-import { BINDINGS } from '../keymap.ts';
-import { sel } from '../selection.ts';
+import { activeKey, sel } from '../selection.ts';
 import { trainCost } from '../train.ts';
 import type { Soldier } from '../units.ts';
 import { maxLevel } from '../upgrade.ts';
 import { cancelTrainAt, selectBuilding } from './actions.ts';
-import { BuildingStats, GarrisonRoster } from './building-stats.tsx';
+import { buildingKind } from './describe.ts';
+import { GarrisonRoster } from './garrison-col.tsx';
 import { GroupBar } from './group-bar.tsx';
-import { buildHelp, hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { IdleDock } from './idle-dock.tsx';
-import { HpLine, Portrait } from './parts.tsx';
+import { HpLine } from './parts.tsx';
+import { CombatCol, SelCard } from './sel-card.tsx';
+import { buildingCombat } from './sel-stats.ts';
 import { tick } from './state.ts';
+import { buildingStatus, StatusRow } from './status-row.tsx';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 import { type Cell, GroupPanel, selectedZombie, UnitsPanel } from './unit-panel.tsx';
 
@@ -44,7 +44,7 @@ function Queue({ b }: { b: Building }): JSX.Element | null {
             cancelTrainAt(b, i);
           }}
         >
-          <Icon name={k} frame="unit" />
+          <Icon name={k} />
           {i === 0 && <i class="bar" style={{ width: `${(f * 100).toFixed(0)}%` }} />}
         </button>
       ))}
@@ -52,65 +52,42 @@ function Queue({ b }: { b: Building }): JSX.Element | null {
   );
 }
 
+/** Construction progress, or the training queue: the building's main column between its bars and status row. */
+function Progress({ b }: { b: Building }): JSX.Element | null {
+  if (!b.done)
+    return (
+      <div class="prog" {...tipHandlers(tipOf(`建造中 ${Math.floor(b.prog * 100)}%`))}>
+        <i style={{ width: `${(b.prog * 100).toFixed(0)}%` }} />
+      </div>
+    );
+  return <Queue b={b} />;
+}
+
 function BuildingPanel({ b }: { b: Building }): JSX.Element {
   const top = maxLevel(b.def.key);
   return (
-    <Portrait icon={b.def.key} frame="building">
-      <h3>
-        {b.def.name}
-        {top > 1 && (
-          <small class="lv">
-            {b.lv} / {top} 级
-          </small>
-        )}
-      </h3>
-      <HpLine hp={b.hp} mhp={b.mhp} />
-      <BuildingStats b={b} />
-      <GarrisonRoster b={b} />
-      <Queue b={b} />
-    </Portrait>
+    <SelCard
+      icon={b.def.key}
+      level={top > 1 ? b.lv : undefined}
+      name={b.def.name}
+      kind={buildingKind(b.def)}
+      main={
+        <>
+          <div class="bars">
+            <HpLine hp={b.hp} mhp={b.mhp} />
+          </div>
+          <Progress b={b} />
+        </>
+      }
+      status={<StatusRow list={buildingStatus(b)} />}
+      combat={<CombatCol {...buildingCombat(b)} />}
+      slots={b.def.garrison ? <GarrisonRoster b={b} /> : undefined}
+    />
   );
-}
-
-/** Compact shortcut badges for the idle panel: short key-cap + label, hover reveals the full tip. */
-function idleKeyChips(): readonly [string, string, string][] {
-  const rot = `${hotkey('camRotLeft')}/${hotkey('camRotRight')}`;
-  const foc = hotkey('focusSelection');
-  const marks = `${keyLabel(BINDINGS, 'camRecall', 0)}–${keyLabel(BINDINGS, 'camRecall', 3)}`;
-  return [
-    ['↑←↓→', '平移', '方向键或鼠标移至屏幕边缘平移镜头'],
-    [rot, '旋转', '按键或按住鼠标中键拖动旋转视角'],
-    ['滚轮', '缩放', '滚动鼠标滚轮缩放镜头远近'],
-    [hotkey('home'), '警报 / 基地', '跳到最近受攻击警报；无警报时回到指挥中心'],
-    [foc, '聚焦选中', `镜头对准选中的单位；Shift+${foc} 或连按两下持续跟随`],
-    [marks, '镜头书签', `Shift+${marks} 存储视角，按对应键快速跳回`],
-    [hotkey('buildMenu'), '建造', `未选中时直接按 1–0、[、]、\\、; 快速建造；任意状态按 ${buildHelp()}`],
-  ];
 }
 
 function IdlePanel(): JSX.Element {
-  const how = input.pointer.touch
-    ? '点选单位或建筑 · 单指拖动平移 · 双指缩放旋转 · 长按下令'
-    : '左键选控 · 框选编队 · 右键移动或攻击';
-  return (
-    <>
-      <Portrait icon="crest">
-        <h3 class="title">尸潮孤城</h3>
-        <div class="sub">{how}</div>
-        {!input.pointer.touch && (
-          <div class="key-chips">
-            {idleKeyChips().map(([k, name, detail]) => (
-              <span key={name} class="key-chip" {...tipHandlers(tipOf(name, k, () => [detail]))}>
-                <kbd>{k}</kbd>
-                <span>{name}</span>
-              </span>
-            ))}
-          </div>
-        )}
-      </Portrait>
-      <IdleDock />
-    </>
-  );
+  return <IdleDock />;
 }
 
 const buildingCells = new WeakMap<Building, Cell>();
@@ -127,7 +104,6 @@ function buildingCell(b: Building): Cell {
       id: b.id,
       def: b.def,
       icon: b.def.key,
-      frame: 'building',
       name: b.def.name,
       f: 1,
       pick: (drop) => selectBuilding(b, drop),
@@ -148,7 +124,9 @@ export function BuildingsPanel({ bs }: { bs: readonly Building[] }): JSX.Element
   if (bs.length === 1) return <BuildingPanel b={bs[0]} />;
   cellList.length = 0;
   for (const b of bs) cellList.push(buildingCell(b));
-  return <GroupPanel noun="座建筑" cells={cellList} />;
+  const key = activeKey();
+  const first = bs.find((b) => b.def.key === key) ?? bs[0];
+  return <GroupPanel noun="座建筑" cells={cellList} rows={buildingCombat(first).rows} />;
 }
 
 export function SelPanel(): JSX.Element {
@@ -160,9 +138,8 @@ export function SelPanel(): JSX.Element {
   const units = aliveUnits;
   const bs = aliveBs;
   const body = bs.length ? <BuildingsPanel bs={bs} /> : units.length ? <UnitsPanel units={units} /> : null;
-  const frost = !bs.length && units.length > 0 && units.every((u) => u.def.key === 'lichking' || u.def.key === 'ghoul');
   return (
-    <div id="sel" class="well" data-theme={frost ? 'frost' : undefined}>
+    <div id="sel" class="well">
       <GroupBar />
       {body ?? selectedZombie() ?? <IdlePanel />}
     </div>

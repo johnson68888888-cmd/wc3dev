@@ -26,7 +26,7 @@ const buildKeys = [
 /** Range of the group keys, as '1–9'. */
 const groupKeys = `${groupKey(0)}–${groupKey(BINDINGS.group.length - 1)}`;
 /** How to build from the keyboard, as 'B 然后 1–7 建造'. */
-export const buildHelp = (): string => `${hotkey('buildMenu')} 然后 ${buildKeys} 建造`;
+const buildHelp = (): string => `${hotkey('buildMenu')} 然后 ${buildKeys} 建造`;
 /** Control group keys: store, add, recall, jump. */
 const groupHelp = [
   `Shift+${groupKeys} 加入编队`,
