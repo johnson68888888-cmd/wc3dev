@@ -4,14 +4,14 @@ import { FLAMEBLADE } from './data/artifact.ts';
 import { SPELL_ATK } from './data/damage.ts';
 import { PERK_VAL, SKILL, type SkillKey } from './data/skills.ts';
 import { SOLDIER } from './data/units.ts';
-import { ZT, ZTYPE } from './data/zombies.ts';
+import { ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { blockedAt, blockedCell, HALF } from './grid.ts';
 import { heroUnit, talentAmp } from './hero.ts';
-import { castEvent, heroArea } from './hero-area.ts';
+import { aimYaw, castEvent, heroArea, sweep, sweepT } from './hero-area.ts';
 import { hasPerk } from './hero-perks.ts';
-import { artOn, heroHit } from './legend.ts';
+import { artOn, heroHit, kindArt } from './legend.ts';
 import { fireProj } from './projectiles.ts';
 import { SR } from './sim-rng.ts';
 import { solMoved } from './soldier-grid.ts';
@@ -40,15 +40,9 @@ function dropAggro(slot: number): void {
   for (let i = 0; i < Z.n; i++) if (Z.tgt[i] === slot) Z.tgt[i] = -1;
 }
 
-const ds = { x: 0, z: 0, dx: 0, dz: 0, len: 0, w: 0, dmg: 0, kills: 0 };
+const ds = { dmg: 0, kills: 0 };
 function dashVisit(i: number): void {
-  if (Z.state[i] === ZSTATE.dying) return;
-  const rx = Z.x[i] - ds.x;
-  const rz = Z.z[i] - ds.z;
-  const t = rx * ds.dx + rz * ds.dz;
-  const off = Math.abs(rx * ds.dz - rz * ds.dx);
-  const rad = ZT[Z.type[i]].rad;
-  if (t < -rad || t > ds.len + rad || off > ds.w + rad) return;
+  if (Z.state[i] === ZSTATE.dying || Number.isNaN(sweepT(i))) return;
   const was = Z.state[i];
   heroHit(i, ds.dmg, SKILL.dash.atkType);
   if (was !== ZSTATE.dying && Z.state[i] === ZSTATE.dying) ds.kills++;
@@ -60,7 +54,7 @@ function dashSlash(s: Soldier, x: number, z: number, lv: number): void {
   const dx = x - s.x;
   const dz = z - s.z;
   const d = hypot(dx, dz);
-  const a = d > 1e-6 ? Math.atan2(dx, dz) : s.yaw;
+  const a = aimYaw(s, x, z);
   const ux = Math.sin(a);
   const uz = Math.cos(a);
   const want = Math.min(D.range, d > 1e-6 ? d : D.range);
@@ -87,15 +81,15 @@ function dashSlash(s: Soldier, x: number, z: number, lv: number): void {
   G.hero.x = nx;
   G.hero.z = nz;
   solMoved(s.slot);
-  ds.x = ox;
-  ds.z = oz;
-  ds.dx = ux;
-  ds.dz = uz;
-  ds.len = Math.max(len, 1.5);
-  ds.w = D.width / 2;
+  sweep.x = ox;
+  sweep.z = oz;
+  sweep.dx = ux;
+  sweep.dz = uz;
+  sweep.len = Math.max(len, 1.5);
+  sweep.w = D.width / 2;
   ds.dmg = D.dmg[lv - 1] * talentAmp('dash');
   ds.kills = 0;
-  zEach((ox + nx) * 0.5, (oz + nz) * 0.5, ds.len * 0.5 + D.width + MAX_RAD, dashVisit);
+  zEach((ox + nx) * 0.5, (oz + nz) * 0.5, sweep.len * 0.5 + D.width + MAX_RAD, dashVisit);
   if (ds.kills > 0) {
     const cur = G.hero.cd.dash;
     if (hasPerk('dashReset') && ds.kills >= PERK_VAL.dashReset) G.hero.cd.dash = Math.max(2.5, cur * 0.5);
@@ -110,7 +104,7 @@ function windwalkBreak(zi: number, strikeDmg: number): void {
   h.st.windwalk = 0;
   h.stFull.windwalk = 0;
   const W = SKILL.windwalk;
-  const art = artOn() && h.kind === 'blademaster';
+  const art = kindArt('blademaster');
   const r = Math.max(W.r + (hasPerk('windNova') ? PERK_VAL.windNova.r : 0), art ? FLAMEBLADE.novaR : 0);
   const stun = hasPerk('windNova') ? PERK_VAL.windNova.stun : 0;
   const burn = art ? FLAMEBLADE.burn : 0;
@@ -130,6 +124,9 @@ function pullVisit(i: number, d2: number): void {
     Z.z[i] = nz;
   }
 }
+
+/** Bladestorm's radius (wider with the blademaster's artifact). */
+export const stormRadius = (): number => SKILL.bladestorm.r + (kindArt('blademaster') ? FLAMEBLADE.stormR : 0);
 
 /** Per step: bladestorm whirlwind ticks & vortex pull, thorns aura pulses, and delayed aftershock stomps. */
 export function bladeStep(dt: number): void {
@@ -161,7 +158,7 @@ function stormTick(s: Soldier, dt: number): void {
   h.stormNext -= dt;
   if (h.stormNext > 0) return;
   h.stormNext += B.tick;
-  const r = B.r + (artOn() && h.kind === 'blademaster' ? FLAMEBLADE.stormR : 0);
+  const r = stormRadius();
   heroArea(s.x, s.z, r, B.dmg[lv - 1] * talentAmp('bladestorm'), 0, 0, B.atkType);
   EV.emit(E.cleave, s.x, 0, s.z, r);
 }

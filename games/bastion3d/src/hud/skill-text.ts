@@ -1,4 +1,5 @@
 // Hero skill and talent descriptions built from data/skills.ts (card tooltips, panel, DESIGN.md test).
+
 import {
   type AutoRule,
   PERK_VAL,
@@ -9,9 +10,9 @@ import {
   type TalentPerk,
 } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
+import { pctOf } from './format.ts';
 
 const per = (a: readonly number[], unit = ''): string => a.map((v) => `${v}${unit}`).join(' / ');
-const pct = (f: number): string => `${Math.round(f * 100)}%`;
 const cut = (a: readonly number[]): string =>
   per(
     a.map((r) => Math.round((1 - r) * 100)),
@@ -30,7 +31,7 @@ const SKILL_TIPS: Record<SkillKey, () => string> = {
     `射出一支贯穿箭，前方 ${SKILL.pierce.len} 米直线上的僵尸各受 ${per(SKILL.pierce.dmg)} 伤害。${cd(SKILL.pierce.cd)}`,
   flare: () => {
     const F = SKILL.flare;
-    const burn = `每秒灼烧半径 ${per(F.r)} 米内的僵尸 ${per(F.dps)} 点，并减速 ${pct(1 - F.slow)}`;
+    const burn = `每秒灼烧半径 ${per(F.r)} 米内的僵尸 ${per(F.dps)} 点，并减速 ${pctOf(1 - F.slow)}`;
     return `在 ${F.range} 米内一处降下火雨，${F.dur} 秒内${burn}。${cd(F.cd)}`;
   },
   aura: () => `被动：${SKILL.aura.r} 米内的友军（含英雄）射击间隔缩短 ${cut(SKILL.aura.rate)}`,
@@ -56,7 +57,7 @@ const SKILL_TIPS: Record<SkillKey, () => string> = {
   },
   windwalk: () => {
     const W = SKILL.windwalk;
-    return `隐身 ${W.dur} 秒并加速 ${pct(W.spd - 1)}，下次近战攻击必出 ${per(W.mul, '倍')}重击并斩出 ${W.r} 米气浪。${cd(W.cd)}`;
+    return `隐身 ${W.dur} 秒并加速 ${pctOf(W.spd - 1)}，下次近战攻击必出 ${per(W.mul, '倍')}重击并斩出 ${W.r} 米气浪。${cd(W.cd)}`;
   },
   dash: () => {
     const D = SKILL.dash;
@@ -68,7 +69,7 @@ const SKILL_TIPS: Record<SkillKey, () => string> = {
     `被动：${SKILL.bloodlust.r} 米内友军攻击间隔缩短 ${cut(SKILL.bloodlust.rate)}，英雄近战吸血 ${pcts(SKILL.bloodlust.steal)}`,
   bladestorm: () => {
     const B = SKILL.bladestorm;
-    const spin = `无敌并加速 ${pct(B.spd - 1)} 旋转 ${per(B.dur)} 秒，每 ${B.tick} 秒对 ${B.r} 米内僵尸造成 ${per(B.dmg)} 伤害`;
+    const spin = `无敌并加速 ${pctOf(B.spd - 1)} 旋转 ${per(B.dur)} 秒，每 ${B.tick} 秒对 ${B.r} 米内僵尸造成 ${per(B.dmg)} 伤害`;
     return `终极技能，${per(B.learnAt)} 级自动领悟 / 强化：${spin}。${cd(B.cd)}`;
   },
   frostnova: () => {
@@ -108,7 +109,7 @@ export function autoTip(key: SkillKey): string {
   const d: SkillDef = SKILL[key];
   const a: AutoRule | undefined = d.auto;
   if (!a) return '';
-  const hurt = a.hurt === undefined ? '' : `，或英雄 / ${a.r} 米内的士兵生命低于 ${pct(a.hurt)}`;
+  const hurt = a.hurt === undefined ? '' : `，或英雄 / ${a.r} 米内的士兵生命低于 ${pctOf(a.hurt)}`;
   const aim = d.use === 'point' ? '，对准最近的僵尸' : '';
   return `冷却好后，${a.r} 米内醒着的僵尸至少 ${a.n} 个${hurt}时施放${aim}`;
 }
@@ -116,29 +117,29 @@ export function autoTip(key: SkillKey): string {
 const P = PERK_VAL;
 const PERK_TEXT: Record<TalentPerk, string> = {
   killHeal: `英雄击杀僵尸恢复 ${P.killHeal} 生命`,
-  multishot: `普攻额外分裂 ${P.multishot.n} 箭（${pct(P.multishot.pct)} 伤害）`,
+  multishot: `普攻额外分裂 ${P.multishot.n} 箭（${pctOf(P.multishot.pct)} 伤害）`,
   pierceBoom: `穿刺箭命中 ≥${P.pierceBoom.hits} 只冷却减半并在落点爆破`,
   meteor: `火雨落下时砸下陨石造成 ${P.meteor.dmg} 伤害并晕 ${P.meteor.stun} 秒`,
-  auraCrit: `光环内友军暴击率 +${pct(P.auraCrit)}`,
+  auraCrit: `光环内友军暴击率 +${pctOf(P.auraCrit)}`,
   frostTip: `普攻减速目标 ${P.frostTip.r} 米内僵尸 ${P.frostTip.dur} 秒`,
   killReset: `英雄每击杀 1 只缩减非终极技能冷却 ${P.killReset} 秒`,
-  critBoom: `英雄暴击引发 ${P.critBoom.r} 米冲击波（${pct(P.critBoom.pct)} 伤害）`,
+  critBoom: `英雄暴击引发 ${P.critBoom.r} 米冲击波（${pctOf(P.critBoom.pct)} 伤害）`,
   thorns: `盾墙/不屈期间每秒向 ${P.thorns.r} 米内反震 ${P.thorns.dmg} 伤害`,
-  aftershock: `震地 ${P.aftershock.delay} 秒后触发 ${pct(P.aftershock.pct)} 伤害余震`,
-  cleaveLeech: `顺劈范围 +${P.cleaveLeech.r} 米，英雄攻击吸血 ${pct(P.cleaveLeech.steal)}`,
+  aftershock: `震地 ${P.aftershock.delay} 秒后触发 ${pctOf(P.aftershock.pct)} 伤害余震`,
+  cleaveLeech: `顺劈范围 +${P.cleaveLeech.r} 米，英雄攻击吸血 ${pctOf(P.cleaveLeech.steal)}`,
   mendBoost: `修补光环同时每秒治疗友军士兵 ${P.mendBoost} 生命`,
-  stunBlow: `近战攻击 ${pct(P.stunBlow.chance)} 几率击晕目标 ${P.stunBlow.dur} 秒`,
-  avatar: `不屈期间天神下凡：体型增大且攻击 +${pct(P.avatar.dmgMul - 1)}`,
+  stunBlow: `近战攻击 ${pctOf(P.stunBlow.chance)} 几率击晕目标 ${P.stunBlow.dur} 秒`,
+  avatar: `不屈期间天神下凡：体型增大且攻击 +${pctOf(P.avatar.dmgMul - 1)}`,
   windNova: `疾风步破隐范围 +${P.windNova.r} 米并击晕 ${P.windNova.stun} 秒`,
   dashReset: `烈刃突袭击杀 ≥${P.dashReset} 只冷却减半（最低 2.5 秒）`,
-  bladeWave: `英雄暴击斩出 ${P.bladeWave.r} 米剑气（${pct(P.bladeWave.pct)} 伤害）`,
+  bladeWave: `英雄暴击斩出 ${P.bladeWave.r} 米剑气（${pctOf(P.bladeWave.pct)} 伤害）`,
   stormPull: `剑刃风暴持续将 ${P.stormPull.r} 米内僵尸拉向中心`,
   frostArmor: `攻击霜誓骑士的僵尸被减速 ${P.frostArmor.slow} 秒并受 ${P.frostArmor.dmg} 寒冰伤害`,
-  ghoulFrenzy: `食尸鬼生命 +${pct(P.ghoulFrenzy.hpMul - 1)}、攻速 +${pct(1 - P.ghoulFrenzy.rateMul)}`,
-  novaShatter: `霜冻新星对减速或冰冻僵尸额外造成 ${pct(P.novaShatter)} 碎冰伤害`,
-  soulHarvest: `霜誓符剑冰冻时恢复 ${P.soulHarvest.heal} 生命并向 ${P.soulHarvest.r} 米内溅射 ${pct(P.soulHarvest.pct)} 寒冰伤害`,
+  ghoulFrenzy: `食尸鬼生命 +${pctOf(P.ghoulFrenzy.hpMul - 1)}、攻速 +${pctOf(1 - P.ghoulFrenzy.rateMul)}`,
+  novaShatter: `霜冻新星对减速或冰冻僵尸额外造成 ${pctOf(P.novaShatter)} 碎冰伤害`,
+  soulHarvest: `霜誓符剑冰冻时恢复 ${P.soulHarvest.heal} 生命并向 ${P.soulHarvest.r} 米内溅射 ${pctOf(P.soulHarvest.pct)} 寒冰伤害`,
   deathDecay: `死亡光环同时每秒对范围内僵尸造成 ${P.deathDecay.dps} 魔法伤害并减速`,
-  runeBlade: `霜誓符剑触发冰冻几率 +${pct(P.runeBlade)}`,
+  runeBlade: `霜誓符剑触发冰冻几率 +${pctOf(P.runeBlade)}`,
   wyrmStorm: `冰霜巨龙吐息冰冻时间 +${P.wyrmStorm.stunAdd} 秒，且每次同时吐息 ${P.wyrmStorm.targets} 个目标`,
 };
 
@@ -150,12 +151,12 @@ export function talentTip(t: TalentDef, aura: SkillKey = 'aura'): string {
   if (t.range) parts.push(`射程 +${t.range}`);
   if (t.spd) parts.push(`移速 +${t.spd}`);
   if (t.armor) parts.push(`护甲 +${t.armor}`);
-  if (t.rate) parts.push(`攻击间隔缩短 ${pct(1 - t.rate)}`);
-  for (const [k, m] of Object.entries(t.amp ?? {})) parts.push(`${SKILL[k as SkillKey].name}伤害 +${pct(m - 1)}`);
+  if (t.rate) parts.push(`攻击间隔缩短 ${pctOf(1 - t.rate)}`);
+  for (const [k, m] of Object.entries(t.amp ?? {})) parts.push(`${SKILL[k as SkillKey].name}伤害 +${pctOf(m - 1)}`);
   if (t.auraR) parts.push(`${SKILL[aura].name}范围 +${t.auraR} 米`);
-  if (t.cdMul) parts.push(`所有技能冷却缩短 ${pct(1 - t.cdMul)}`);
-  if (t.crit) parts.push(`暴击几率 +${pct(t.crit)}`);
-  if (t.critMul) parts.push(`暴击伤害 +${pct(t.critMul)}`);
+  if (t.cdMul) parts.push(`所有技能冷却缩短 ${pctOf(1 - t.cdMul)}`);
+  if (t.crit) parts.push(`暴击几率 +${pctOf(t.crit)}`);
+  if (t.critMul) parts.push(`暴击伤害 +${pctOf(t.critMul)}`);
   if (t.perk) parts.push(PERK_TEXT[t.perk]);
   return parts.join('，');
 }

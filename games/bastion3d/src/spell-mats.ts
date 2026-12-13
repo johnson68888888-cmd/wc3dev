@@ -1,6 +1,7 @@
 // TSL of the frost knight's spells (spellFamily members: rgb adds light, alpha darkens what is behind it): rune circle,
 // climbing rune wall, sky gate, frost on the ground, light beam and lightning, with the blood aura's looks
 // (aura-mats.ts). Runes are strokes (spell-ink.ts).
+import { TAU } from '@wc3dev/core';
 import { type FxIn, fbm, spellFamily, sstep, uRgb, voronoiEdge } from '@wc3dev/render';
 import {
   abs,
@@ -11,7 +12,6 @@ import {
   fract,
   log,
   max,
-  mix,
   normalView,
   positionGeometry,
   pow,
@@ -26,21 +26,15 @@ import {
 import type * as THREE from 'three/webgpu';
 import { auraSpell, flameSpell, stainSpell } from './aura-mats.ts';
 import { FROST_LIGHT } from './data/summon-fx.ts';
-import { glowLine, hash, runeRing, star, turnOf } from './spell-ink.ts';
+import { glowLine, hash, heatRamp, runeRing, star, turnOf } from './spell-ink.ts';
 import { GU } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;
 type V3 = THREE.Node<'vec3'>;
 type V4 = THREE.Node<'vec4'>;
-const TURN = Math.PI * 2;
 
 /** Cold light by heat 0..1..: deep, lit, white-hot. */
-const cold = (k: F): V3 =>
-  mix(
-    mix(uRgb(FROST_LIGHT.deep), uRgb(FROST_LIGHT.lit), k.mul(2).saturate()),
-    uRgb(FROST_LIGHT.hot),
-    k.sub(0.5).saturate(),
-  );
+const cold = (k: F): V3 => heatRamp(FROST_LIGHT, k);
 
 /** Summoning circle: rune rings turning against each other round an eight-pointed star, drawn by a sweep of light. */
 function circleSpell({ t, seed }: FxIn): V4 {
@@ -67,7 +61,7 @@ function circleSpell({ t, seed }: FxIn): V4 {
         .mul(3)
         .add(log(r.add(0.05)).mul(0.7))
         .sub(GU.uTime.mul(0.8))
-        .mul(TURN),
+        .mul(TAU),
     )
       .mul(0.5)
       .add(0.5),
@@ -104,7 +98,7 @@ function wallSpell({ t, seed }: FxIn): V4 {
   const ink = runeRing(spun, p.y.sub(0.55).div(0.3), 24, 1.5);
   const rails = glowLine(p.y.sub(0.17), 0.025).add(glowLine(p.y.sub(0.93), 0.025));
   const curtain = pow(p.y.oneMinus(), 2).mul(
-    sin(turn.mul(14 * TURN).add(GU.uTime.mul(5)))
+    sin(turn.mul(14 * TAU).add(GU.uTime.mul(5)))
       .mul(0.3)
       .add(0.7),
   );
@@ -119,7 +113,7 @@ function gateSpell({ t, seed }: FxIn): V4 {
   const r = p.length();
   const turn = turnOf(p);
   const a = turn
-    .mul(TURN)
+    .mul(TAU)
     .add(log(r.add(0.06)).mul(2.6))
     .add(GU.uTime.mul(1.5));
   const n = fbm(vec3(cos(a).mul(r).mul(2.4), sin(a).mul(r).mul(2.4), GU.uTime.mul(0.35).add(seed.mul(9))));
@@ -166,7 +160,7 @@ function frostSpell({ t, seed }: FxIn): V4 {
 function beamSpell({ t, seed }: FxIn): V4 {
   const p = positionGeometry;
   const face = pow(abs(normalView.z), 2.5);
-  const a = turnOf(p.xz).mul(TURN);
+  const a = turnOf(p.xz).mul(TAU);
   const n = fbm(vec3(cos(a).mul(1.3), p.y.mul(1.6).sub(GU.uTime.mul(1.8)), sin(a).mul(1.3).add(seed.mul(9))));
   const env = smoothstep(0, 0.08, t).mul(pow(t.oneMinus(), 1.5)).mul(pow(p.y.oneMinus(), 1.6));
   const k = face.mul(n.mul(0.5).add(0.6)).mul(env);

@@ -1,13 +1,13 @@
 // TSL of the frost knight's blood aura (spellFamily members, spell-mats.ts): the sigil under the feet, the flames on
 // its rim and the stains it leaves. The sigil moves with the knight but its noise and veins lie in the world, so the
 // ground seems to bleed as the knight passes. For `aura` and `flame`, t is the aura's strength 0..1.
-import { type FxIn, fbm, sstep, uRgb, voronoiEdge } from '@wc3dev/render';
+import { TAU } from '@wc3dev/core';
+import { type FxIn, fbm, sstep, voronoiEdge } from '@wc3dev/render';
 import {
   abs,
   exp,
   fract,
   log,
-  mix,
   normalView,
   positionGeometry,
   positionWorld,
@@ -21,21 +21,15 @@ import {
 } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 import { BLOOD_LIGHT } from './data/summon-fx.ts';
-import { glowLine, runeRing, turnOf } from './spell-ink.ts';
+import { glowLine, heatRamp, runeRing, turnOf } from './spell-ink.ts';
 import { GU } from './uniforms.ts';
 
 type F = THREE.Node<'float'>;
 type V3 = THREE.Node<'vec3'>;
 type V4 = THREE.Node<'vec4'>;
-const TURN = Math.PI * 2;
 
 /** Blood light by heat 0..1..: deep, lit, hot. */
-const blood = (k: F): V3 =>
-  mix(
-    mix(uRgb(BLOOD_LIGHT.deep), uRgb(BLOOD_LIGHT.lit), k.mul(2).saturate()),
-    uRgb(BLOOD_LIGHT.hot),
-    k.sub(0.5).saturate(),
-  );
+const blood = (k: F): V3 => heatRamp(BLOOD_LIGHT, k);
 
 /** The sigil: a pool of dark blood with a torn burning rim, blood whirling inward and heartbeats running outward.
  *  Runes turn in it and flare up while the knight stands (seed: 1 still, 0 walking). */
@@ -56,7 +50,7 @@ export function auraSpell({ t, seed }: FxIn): V4 {
         .mul(3)
         .add(log(r.abs().add(0.1)))
         .add(GU.uTime.mul(0.3))
-        .mul(TURN)
+        .mul(TAU)
         .add(n.mul(3)),
     )
       .mul(0.5)

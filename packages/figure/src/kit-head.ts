@@ -1,5 +1,6 @@
 // Plate-armour kit, head: closed great helm (pointed front, crest ridge, raised brow band, T-visor slit with glowing
 // eyes, cheek plates) and ridged curling horns. Rest-pose figure space, head part.
+import { lerp } from '@wc3dev/core';
 import type { Vec3 } from '@wc3dev/procgeo';
 import { horn, type KitLook, plate } from './kit-core.ts';
 import { taper } from './plate.ts';
@@ -16,8 +17,6 @@ export interface HelmKit {
 }
 
 const H = PART.head;
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
-
 /** Cylinder rising into a dome: v 0..0.55 the wall, then the crown. */
 const helmProf =
   (y0: number, ym: number, y1: number) =>

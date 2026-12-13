@@ -1,7 +1,7 @@
 // Flying Frost Wyrm (冰霜巨龙 / Sindragosa) view & flight animation: drives the sculpted rig (wyrm-model.ts) with
 // banked turns, majestic wingbeats, spinning draconic soul-core, articulated breath jaw, dual-layer cryo beam & wisps.
 // Joins `scene` at module load so warmUp() compiles every shader once (0 late compiles).
-import { lerp, lerpAngle } from '@wc3dev/core';
+import { lerp, lerpAngle, TAU } from '@wc3dev/core';
 import * as THREE from 'three/webgpu';
 import { blobPush } from './bars.ts';
 import { SKILL } from './data/skills.ts';
@@ -14,7 +14,6 @@ import { scene } from './render.ts';
 import { GATE } from './summon-fx.ts';
 import { buildWyrmRig } from './wyrm-model.ts';
 
-const TURN = Math.PI * 2;
 const CRUISE_H = 4.6;
 const BREATH_DUR = 0.78;
 
@@ -59,7 +58,7 @@ export function wyrmRender(dt: number, a: number): void {
   rig.root.rotation.set(
     0.09 * Math.sin(flapPh - 0.5) + 0.75 * Math.sin(arrive * Math.PI),
     facing,
-    bank + 0.6 * Math.sin(arrive * TURN),
+    bank + 0.6 * Math.sin(arrive * TAU),
   );
   rig.root.scale.setScalar(Math.max(0.01, (0.86 + 0.28 * depart) * (0.05 + 0.95 * arrive)));
   rig.root.visible = out > 0;

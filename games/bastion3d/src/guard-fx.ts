@@ -9,7 +9,8 @@ import { SKILL } from './data/skills.ts';
 import { onFxStep } from './fx.ts';
 import { G } from './game-state.ts';
 import { groundY } from './heights.ts';
-import { heroUnit, talentSum } from './hero.ts';
+import { heroUnit } from './hero.ts';
+import { auraRadius } from './hero-area.ts';
 import { fxSparks } from './particles.ts';
 import { scene } from './render.ts';
 import { auraMat, discGeo, domeGeo, wardMat } from './skill-mats.ts';
@@ -48,7 +49,7 @@ function ease(
 
 function mendSparkle(x: number, z: number): void {
   const M = GUARD_FX.mend;
-  const r = SKILL.mend.r + talentSum('auraR');
+  const r = auraRadius(SKILL.mend.r);
   for (const b of BLD) {
     if (!b?.alive || !b.done || b.hp >= b.mhp || hypot(b.x - x, b.z - z) > r) continue;
     fxSparks(b.x, groundY(b.x, b.z) + M.y, b.z, M.n, M.spd);

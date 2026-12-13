@@ -1,9 +1,9 @@
 // Allied Scourge Ghoul (食尸鬼) gaits (TSL): feral hunched prowl idle, loping claw-first sprint, vicious dual-claw
 // downward slash. (In figure FK, negative armL/armR pitches forward/up and negative elbowL/elbowR bends forward.)
 import type { CrowdAnim, PoseAngles } from '@wc3dev/figure';
-import { abs, float, mix, sin, smoothstep } from 'three/tsl';
+import { abs, float, sin } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
-import { POSE_KEYS, type PoseRec } from './firebearer-pose.ts';
+import { type PoseRec, swingRec } from './pose-kit.ts';
 import { blendLive, soldierWalk } from './soldier-pose.ts';
 import { GU } from './uniforms.ts';
 
@@ -42,12 +42,6 @@ function basePose(lean: number, armL: number, armR: number, elbow: number, twist
   };
 }
 
-function mixRec(a: PoseRec, b: PoseRec, k: F): PoseRec {
-  const r = {} as PoseRec;
-  for (const key of POSE_KEYS) r[key] = mix(a[key], b[key], k);
-  return r;
-}
-
 function idle(vr: F): PoseRec {
   const t = GU.uTime.add(vr.mul(19));
   const br = sin(t.mul(2.8));
@@ -79,9 +73,7 @@ function claw(s: F): PoseRec {
   const ready = basePose(0.48, -0.86, -0.78, -0.9, -0.12, -0.11);
   const wind = basePose(0.24, -2.05, -1.78, -0.68, -0.46, -0.05);
   const rake = basePose(0.64, -0.34, -0.42, -0.38, 0.56, -0.15);
-  const up = mixRec(ready, wind, smoothstep(0, 1, s));
-  const down = mixRec(up, rake, smoothstep(1, 2, s));
-  return mixRec(down, ready, smoothstep(2, 3, s));
+  return swingRec(ready, wind, rake, s);
 }
 
 /** Allied Ghoul `crowdPosition` pose: hunched feral prowl, loping run and vicious dual-claw slash. */

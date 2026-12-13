@@ -9,11 +9,10 @@ import { SPELL_ATK } from './data/damage.ts';
 import { LEGEND } from './data/legend.ts';
 import { PERK_VAL, SKILL, SKILL_KEYS, type SkillDef, type SkillKey } from './data/skills.ts';
 import { BURN } from './data/status.ts';
-import { ZT } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G, heroKindDef } from './game-state.ts';
-import { heroRefresh, heroUnit, talentAmp, talentCdMul, talentSum } from './hero.ts';
-import { area, castEvent, heroArea } from './hero-area.ts';
+import { heroRefresh, heroUnit, talentAmp, talentCdMul } from './hero.ts';
+import { aimYaw, area, auraRadius, castEvent, heroArea, sweep, sweepT } from './hero-area.ts';
 import { manaCost } from './hero-attrs.ts';
 import { hasPerk } from './hero-perks.ts';
 import { ironCast, ironStep } from './iron-skills.ts';
@@ -108,12 +107,6 @@ export function castApply(key: SkillKey, x: number, z: number): void {
 // line / area query scratch: module-level visitors, no closure per cast
 // first: only note the nearest zombie on the line (best, bestT) instead of hitting each
 const line = {
-  x: 0,
-  z: 0,
-  dx: 0,
-  dz: 0,
-  len: 0,
-  w: 0,
   dmg: 0,
   first: false,
   best: -1,
@@ -124,12 +117,8 @@ const line = {
 };
 function lineVisit(i: number): void {
   if (Z.state[i] === ZSTATE.dying) return;
-  const rx = Z.x[i] - line.x;
-  const rz = Z.z[i] - line.z;
-  const t = rx * line.dx + rz * line.dz;
-  const off = Math.abs(rx * line.dz - rz * line.dx);
-  const rad = ZT[Z.type[i]].rad;
-  if (t < -rad || t > line.len + rad || off > line.w + rad) return;
+  const t = sweepT(i);
+  if (Number.isNaN(t)) return;
   if (!line.first) {
     line.hits++;
     line.lx = Z.x[i];
@@ -148,15 +137,15 @@ function arrow(s: Soldier, a: number, dmg: number): void {
   line.first = artOn();
   line.best = -1;
   line.hits = 0;
-  line.dx = Math.sin(a);
-  line.dz = Math.cos(a);
-  line.x = s.x;
-  line.z = s.z;
-  line.len = P.len;
-  line.w = P.width / 2;
+  sweep.dx = Math.sin(a);
+  sweep.dz = Math.cos(a);
+  sweep.x = s.x;
+  sweep.z = s.z;
+  sweep.len = P.len;
+  sweep.w = P.width / 2;
   line.dmg = dmg;
   const h = P.len / 2;
-  zEach(s.x + line.dx * h, s.z + line.dz * h, h + P.width + MAX_RAD, lineVisit);
+  zEach(s.x + sweep.dx * h, s.z + sweep.dz * h, h + P.width + MAX_RAD, lineVisit);
   if (line.best >= 0) {
     const M = MORNINGSTAR;
     const i = line.best;
@@ -170,7 +159,7 @@ function arrow(s: Soldier, a: number, dmg: number): void {
 /** Pierce: an arrow from the hero toward (x, z); a split quiver adds one to each side, weaker. */
 function pierce(s: Soldier, x: number, z: number, lv: number): void {
   const P = SKILL.pierce;
-  const a = hypot(x - s.x, z - s.z) > 1e-6 ? Math.atan2(x - s.x, z - s.z) : s.yaw;
+  const a = aimYaw(s, x, z);
   const dmg = P.dmg[lv - 1] * talentAmp('pierce');
   s.yaw = a;
   arrow(s, a, dmg);
@@ -269,8 +258,7 @@ export function auraRate(s: Soldier): number {
   const aLv = G.hero.skills.aura;
   const bLv = G.hero.skills.bloodlust;
   if (!aLv && !bLv) return 1;
-  const baseR = aLv ? SKILL.aura.r : SKILL.bloodlust.r;
-  const r = baseR + talentSum('auraR');
+  const r = auraRadius(aLv ? SKILL.aura.r : SKILL.bloodlust.r);
   if (hypot(s.x - G.hero.x, s.z - G.hero.z) > r) return 1;
   return aLv ? SKILL.aura.rate[aLv - 1] : SKILL.bloodlust.rate[bLv - 1];
 }

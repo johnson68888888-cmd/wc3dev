@@ -2,7 +2,7 @@
 import type { JSX } from 'preact';
 import { TRIAL_RULE_KEYS, TRIAL_RULES, TRIALS } from '../data/trials.ts';
 import { legacy, trialPick } from '../legacy.ts';
-import { pctOf } from './describe.ts';
+import { pctOf } from './format.ts';
 import { pressed } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 

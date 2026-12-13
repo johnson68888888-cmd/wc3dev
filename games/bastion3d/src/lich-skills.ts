@@ -12,10 +12,10 @@ import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { blockedAt } from './grid.ts';
-import { heroUnit, talentAmp, talentSum } from './hero.ts';
-import { area, castEvent, heroArea } from './hero-area.ts';
+import { heroUnit, talentAmp } from './hero.ts';
+import { area, auraRadius, castEvent, healSoldiers, heroArea } from './hero-area.ts';
 import { hasPerk } from './hero-perks.ts';
-import { artOn, heroHit } from './legend.ts';
+import { heroHit, kindArt } from './legend.ts';
 import { questStun } from './quests.ts';
 import { SR } from './sim-rng.ts';
 import { heroStatusAdd, zStatusAdd } from './status.ts';
@@ -63,7 +63,7 @@ function novaVisit(i: number, d2: number): void {
 
 function castNova(x: number, z: number, lv: number): void {
   const N = SKILL.frostnova;
-  const art = artOn() && G.hero.kind === 'lichking';
+  const art = kindArt('lichking');
   nv.x = x;
   nv.z = z;
   nv.r = N.r[lv - 1] + (art ? FROSTCROWN.novaR : 0);
@@ -104,7 +104,7 @@ function trimGhouls(makeRoom: number): void {
 
 function castGhouls(s: Soldier, lv: number): void {
   const R = SKILL.raiseghoul;
-  const art = artOn() && G.hero.kind === 'lichking';
+  const art = kindArt('lichking');
   const count = R.count[lv - 1] + (art ? FROSTCROWN.extraGhoul : 0);
   trimGhouls(count);
   const def = ghoulDef(lv);
@@ -129,7 +129,7 @@ function castGhouls(s: Soldier, lv: number): void {
 
 function castWyrm(s: Soldier, lv: number): void {
   const W = SKILL.frostwyrm;
-  const art = artOn() && G.hero.kind === 'lichking';
+  const art = kindArt('lichking');
   const dur = W.dur[lv - 1] + (art ? FROSTCROWN.wyrmDur : 0);
   const w = G.hero.wyrm;
   w.left = dur;
@@ -193,7 +193,7 @@ export function deathAuraSpeed(s: Soldier): number {
   if (G.hero.slot < 0) return 1;
   const lv = G.hero.skills.deathaura;
   if (!lv) return 1;
-  const r = SKILL.deathaura.r + talentSum('auraR');
+  const r = auraRadius(SKILL.deathaura.r);
   return hypot(s.x - G.hero.x, s.z - G.hero.z) <= r ? SKILL.deathaura.spd[lv - 1] : 1;
 }
 
@@ -218,16 +218,8 @@ function deathAuraStep(dt: number): void {
   const h = G.hero;
   const lv = h.skills.deathaura;
   if (!lv || !heroUnit()) return;
-  const r = SKILL.deathaura.r + talentSum('auraR');
-  const r2 = r * r;
-  const heal = SKILL.deathaura.hps[lv - 1] * dt;
-  for (let k = 0; k < SOL.length; k++) {
-    const o = SOL[k];
-    if (!o.alive || !healable(o) || o.hp >= o.def.hp) continue;
-    const dx = o.x - h.x;
-    const dz = o.z - h.z;
-    if (dx * dx + dz * dz <= r2) o.hp = Math.min(o.def.hp, o.hp + heal);
-  }
+  const r = auraRadius(SKILL.deathaura.r);
+  healSoldiers(h.x, h.z, r, SKILL.deathaura.hps[lv - 1] * dt);
   if (!hasPerk('deathDecay')) return;
   const D = PERK_VAL.deathDecay;
   h.decayNext -= dt;

@@ -1,7 +1,7 @@
 // Settings backup: the prefs (best scores included) and the legacy record as one versioned JSON file, exported to disk
 // and imported back with strict validation (a bad file changes nothing).
 
-import { parseGear } from './backup-gear.ts';
+import { intIn, isObj, parseGear } from './backup-gear.ts';
 import { CODEX_PAGES } from './codex.ts';
 import { ACHIEVEMENTS } from './data/achievements.ts';
 import { LEGACY, TREE, TREE_KEYS } from './data/legacy.ts';
@@ -20,10 +20,6 @@ export interface Backup {
   prefs: Prefs;
   legacy: LegacyRec;
 }
-
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const intIn = (v: unknown, lo: number, hi: number): v is number =>
-  Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
 
 /** `v` as a list of distinct ids from `allowed`, or null. */
 function idList(v: unknown, allowed: ReadonlySet<string>): string[] | null {

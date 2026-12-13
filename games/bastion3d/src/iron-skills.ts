@@ -1,19 +1,18 @@
 // The iron guard's skills (data/skills.ts): stomp, shield wall and unbowed (both taunt), the mending aura, cleave.
 import { BLD } from './buildings.ts';
-import { healable } from './curses.ts';
 import { FORGESHIELD } from './data/artifact.ts';
 import { PERK_VAL, SKILL, type SkillKey } from './data/skills.ts';
 import { ZT, ZTYPE } from './data/zombies.ts';
 import { E, EV } from './events.ts';
 import { G } from './game-state.ts';
 import { wallHpChanged } from './grid.ts';
-import { heroUnit, talentAmp, talentSum } from './hero.ts';
-import { area, castEvent, heroArea } from './hero-area.ts';
+import { heroUnit, talentAmp } from './hero.ts';
+import { area, auraRadius, castEvent, healSoldiers, heroArea } from './hero-area.ts';
 import { hasPerk } from './hero-perks.ts';
 import { artOn, heroHit } from './legend.ts';
 import { questStun } from './quests.ts';
 import { heroStatusAdd, heroStatusStep } from './status.ts';
-import { SOL, type Soldier } from './units.ts';
+import type { Soldier } from './units.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from './zombies.ts';
 
 /** Casts one of the iron guard's active skills at level lv (castApply has set the cooldown). */
@@ -87,18 +86,9 @@ export function ironStep(dt: number): void {
   heroStatusStep('early', dt);
   const lv = h.skills.mend;
   if (!lv || !heroUnit()) return;
-  const r = SKILL.mend.r + talentSum('auraR');
+  const r = auraRadius(SKILL.mend.r);
   mendBuildings(h.x, h.z, r, SKILL.mend.hps[lv - 1] * dt);
-  if (!hasPerk('mendBoost')) return;
-  const r2 = r * r;
-  const heal = PERK_VAL.mendBoost * dt;
-  for (let k = 0; k < SOL.length; k++) {
-    const o = SOL[k];
-    if (!o.alive || !healable(o) || o.hp >= o.def.hp) continue;
-    const dx = o.x - h.x;
-    const dz = o.z - h.z;
-    if (dx * dx + dz * dz <= r2) o.hp = Math.min(o.def.hp, o.hp + heal);
-  }
+  if (hasPerk('mendBoost')) healSoldiers(h.x, h.z, r, PERK_VAL.mendBoost * dt);
 }
 
 // cleave scan: a module-level visitor, no closure per hit

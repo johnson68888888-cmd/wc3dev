@@ -10,7 +10,7 @@ import { heroUnit, tradeCheck } from '../hero.ts';
 import { castCheck, learnCheck, skillPoints, talentCheck } from '../hero-skills.ts';
 import { reasonText, why } from '../reason.ts';
 import type { CardCmd } from './card-cmd.ts';
-import { pctOf } from './describe.ts';
+import { pctOf } from './format.ts';
 import { artText, devourRule, matCostText, matsText, stonesText } from './gear-text.ts';
 import {
   castSkill,

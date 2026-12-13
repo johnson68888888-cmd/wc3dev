@@ -20,6 +20,7 @@ import { UDEF, type UnitDef } from '../data/units.ts';
 import { reasonText } from '../reason.ts';
 import { type Gated, reqMissing } from '../tech.ts';
 import { statLine } from '../upgrade.ts';
+import { pctOf } from './format.ts';
 import { trainKey } from './hotkeys.ts';
 
 /** Build-bar text for a building type: its note, then weapon, population, income and special rules. */
@@ -88,7 +89,6 @@ export const trainTip = (d: UnitDef): string =>
       : `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
 
 const ITEM_STAT = { hp: '生命', dmg: '攻击', range: '射程', spd: '移速', armor: '护甲' } as const;
-export const pctOf = (f: number): string => `${Math.round(f * 100)}%`;
 /** How an item works: '携带即生效', or for a consumable '用完即消失', its stack and use cooldown. */
 export function itemUse(it: ItemDef): string {
   if (!isConsumable(it)) return '携带即生效';

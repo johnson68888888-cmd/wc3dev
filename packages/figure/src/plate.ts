@@ -1,6 +1,7 @@
 // Armour plate primitive: a thick shell over a surface of revolution (profile × azimuth) with a bevelled rim, so plates
 // read as forged metal with real edges instead of bare cylinders and spheres. Face and bevel come back separately: the
 // bevel takes a lighter colour (worn edges).
+import { lerp } from '@wc3dev/core';
 import type { Vec3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
 
@@ -35,8 +36,6 @@ export interface Shell {
   face: THREE.BufferGeometry;
   edge: THREE.BufferGeometry;
 }
-
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 class Surface {
   private readonly o: ShellOpts;

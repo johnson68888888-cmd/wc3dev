@@ -18,7 +18,7 @@ import { QUEST, QUEST_KEYS, QUESTS } from './data/quests.ts';
 import { SET_DROP, SET_KEYS, SETS } from './data/sets.ts';
 import { STONE, STONE_KEYS, STONES } from './data/stones.ts';
 import { TRIAL_RULE_KEYS, TRIAL_RULES, TRIALS } from './data/trials.ts';
-import { pctOf } from './hud/describe.ts';
+import { pctOf } from './hud/format.ts';
 import {
   artText,
   curseText,

@@ -5,9 +5,6 @@ import { PREFS } from './prefs.ts';
 /** `gradeColour` grade of a set drop. */
 export const SET_GRADE = 5;
 
-/** The palette of a mode. */
-export const paletteOf = (mode: PaletteKey): PaletteDef => PALETTES[mode];
-
 /** The palette of the pref in force (changes without a reload when the pref does). */
 export const pal = (): PaletteDef => PALETTES[PREFS.palette];
 
