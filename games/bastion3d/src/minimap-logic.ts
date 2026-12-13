@@ -48,6 +48,26 @@ export function viewCorner(w: number): number {
   return clamp(w, -MM.viewClamp, MM.viewClamp);
 }
 
+/** The camera box on the minimap: the square-cornered box around the four ground corners `xs` / `ys` (minimap px),
+ *  kept `inset` px inside a `side` px map so its line is never cut by the edge. Written into `out`. */
+export function viewBox(
+  xs: readonly number[],
+  ys: readonly number[],
+  side: number,
+  inset: number,
+  out: { x: number; y: number; w: number; h: number },
+): typeof out {
+  const lo = inset;
+  const hi = side - inset;
+  const x0 = clamp(Math.min(...xs), lo, hi);
+  const y0 = clamp(Math.min(...ys), lo, hi);
+  out.x = x0;
+  out.y = y0;
+  out.w = clamp(Math.max(...xs), lo, hi) - x0;
+  out.h = clamp(Math.max(...ys), lo, hi) - y0;
+  return out;
+}
+
 /** Screen x of outline corner k (0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left) of a `width` wide screen. */
 export function cornerX(k: number, width: number): number {
   return k === 1 || k === 2 ? width : 0;
