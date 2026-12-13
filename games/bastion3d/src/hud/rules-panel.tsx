@@ -44,7 +44,7 @@ function RuleRow<K extends RuleKey>({ k, label, tip }: { k: K; label: string; ti
       <span class="rlbl has-tip" {...tipHandlers(tipOf(label, undefined, () => [tip]))}>
         {label}
       </span>
-      <div class="rseg">
+      <fieldset class="rseg">
         {opts.map((o) => (
           <button
             type="button"
@@ -57,7 +57,7 @@ function RuleRow<K extends RuleKey>({ k, label, tip }: { k: K; label: string; ti
             {o.label}
           </button>
         ))}
-      </div>
+      </fieldset>
     </div>
   );
 }
@@ -74,7 +74,7 @@ function ForestRow(): JSX.Element {
       >
         树木密度
       </span>
-      <div class="rseg">
+      <fieldset class="rseg">
         {Object.entries(MAP_CHOICES.trees.options).map(([v, name]) => (
           <button
             type="button"
@@ -87,7 +87,7 @@ function ForestRow(): JSX.Element {
             {name}
           </button>
         ))}
-      </div>
+      </fieldset>
     </div>
   );
 }

@@ -106,6 +106,24 @@ it('a press asks for the lock when allowed and still clicks where it is; the cur
   expect([input.locked, cursor.hidden]).toEqual([false, true]);
 });
 
+it('confine: a press has the shell hold the real cursor (no pointer lock, no drawn cursor); unlock lets it go', () => {
+  const held: boolean[] = [];
+  input.destroy();
+  input = createInput(canvas as unknown as HTMLElement, BINDINGS, {
+    lock: { cursor: cursor as unknown as HTMLElement, auto: () => allow, confine: (on) => held.push(on) },
+  });
+  input.on({ select: (g) => taps.push(`${g.x},${g.y}`) });
+  canvas.dispatchEvent(ev('pointerdown', { clientX: 100, clientY: 50 }));
+  win.dispatchEvent(ev('pointerup', { clientX: 100, clientY: 50 }));
+  canvas.dispatchEvent(ev('pointerdown', { clientX: 120, clientY: 60 }));
+  win.dispatchEvent(ev('pointerup', { clientX: 120, clientY: 60 }));
+  expect(canvas.requestPointerLock).not.toHaveBeenCalled();
+  expect([held, input.locked, cursor.hidden, taps]).toEqual([[true], false, true, ['100,50', '120,60']]);
+  input.unlock();
+  input.unlock();
+  expect(held).toEqual([true, false]);
+});
+
 it('locked: movement drives a cursor kept inside the window, and taps land at the cursor', () => {
   canvas.dispatchEvent(ev('pointerdown', { clientX: 100, clientY: 50 }));
   win.dispatchEvent(ev('pointerup', { clientX: 100, clientY: 50 }));

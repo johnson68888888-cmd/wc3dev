@@ -1,0 +1,112 @@
+// Click-and-look audit of the interface: on each screen (launcher tabs, launcher settings, top bar, console with
+// nothing / soldiers / hero / tower / shop selected, game menu, its settings tabs, message log) every visible control
+// is checked for overlap with another, being cut off, text cut off and hover feedback; every chooser (a fieldset,
+// nav, tab list or group of aria-pressed / aria-selected buttons) is clicked to see the chosen mark move and look
+// chosen; the command card's icons keep clear of the button's top edge and hotkey cap. Findings go to
+// shots/ui-audit/report.json (CI uploads shots/) with a shot per screen; the checks below fail on any of them.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, type Page, test } from '@playwright/test';
+import { nextFrames } from '../../../e2e-utils.ts';
+import { cardSpacing, choosers, findings, hovers, layout } from './ui-audit.ts';
+import { select, stage } from './ui-scenes.ts';
+import { ev, open } from './view.ts';
+
+const OUT = path.join(import.meta.dirname, '..', '..', '..', 'shots', 'ui-audit');
+
+async function audit(page: Page, screen: string, root: string, clicks = true): Promise<void> {
+  await nextFrames(page, 3);
+  await page.screenshot({ path: path.join(OUT, `${screen}.png`) });
+  if (clicks) await choosers(page, screen, root);
+  await hovers(page, screen, await layout(page, screen, root));
+  if (await page.locator('#card button').first().isVisible()) await cardSpacing(page, screen);
+}
+
+const noMotion = (page: Page): Promise<unknown> =>
+  page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important }' });
+
+const SETTINGS_TABS = ['gfx', 'ui', 'sound', 'keys', 'help', 'rules'];
+
+/** The settings sheet open in #game-menu: each tab (the keys tab's buttons start a rebind: look only). */
+async function settingsTabs(page: Page, prefix: string): Promise<void> {
+  for (const t of SETTINGS_TABS) {
+    await page.click(`#game-menu [data-tab="${t}"]`);
+    await audit(page, `${prefix}-${t}`, '#game-menu', t !== 'keys');
+  }
+}
+
+/** The launcher's tabs and its settings. */
+async function launcher(page: Page): Promise<void> {
+  for (const t of ['play', 'rules', 'legacy', 'archive', 'guide']) {
+    await page.click(`#menu [data-tab="${t}"]`);
+    await audit(page, `launcher-${t}`, '#menu');
+  }
+  await page.click('#b-launcher-settings');
+  await settingsTabs(page, 'launcher-settings');
+  await page.keyboard.press('Escape');
+  await page.click('#menu [data-tab="play"]');
+}
+
+/** The top bar: each speed chosen in turn, a hovered speed beside the chosen one, then the bar's controls. */
+async function topBar(page: Page): Promise<void> {
+  const speed = (s: string) => page.locator('#top .speed button', { hasText: s });
+  for (const s of ['暂停', '0.5×', '1×', '2×', '3×']) {
+    await speed(s).click();
+    await expect(page.locator('#top .speed [aria-pressed="true"]')).toHaveText(s);
+  }
+  await speed('1×').click();
+  await speed('2×').hover();
+  await page.locator('#top .ctl').screenshot({ path: path.join(OUT, 'top-speed-hover.png') });
+  await page.mouse.move(2, 400);
+  await page.locator('#top .ctl').screenshot({ path: path.join(OUT, 'top-speed.png') });
+  await ev(page, '__dbg.setSpeed(0)');
+  await audit(page, 'top-bar', '#top', false);
+}
+
+const PICKS: readonly [string, string, boolean][] = [
+  ['none', '[]', false],
+  ['group', '__dbg.SOL.filter((s) => s.alive && !s.def.hero && !s.inside).slice(-12)', false],
+  ['soldier', "__dbg.SOL.filter((s) => s.alive && s.def.key === 'sniper').slice(0, 1)", false],
+  ['hero', '[__dbg.heroUnit()]', false],
+  ['tower', "__dbg.BLD.filter((b) => b.alive && b.def.key === 'tower')", true],
+  ['shop', "__dbg.BLD.filter((b) => b.alive && b.def.key === 'shop')", true],
+  ['buildings', "__dbg.BLD.filter((b) => b.alive && (b.def.key === 'tower' || b.def.key === 'shop'))", true],
+];
+
+/** The console with each kind of selection, the game menu and its settings, the message log. */
+async function inGame(page: Page): Promise<void> {
+  for (const [name, pick, bs] of PICKS) {
+    await select(page, pick, bs);
+    await audit(page, `console-${name}`, '#console', false);
+    await page.locator('#card').screenshot({ path: path.join(OUT, `card-${name}.png`) });
+  }
+  await page.click('#top [data-act="menu"]');
+  await audit(page, 'menu', '#game-menu', false);
+  await page.click('#game-menu [data-act="settings"]');
+  await settingsTabs(page, 'settings');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#game-menu[open]')).toHaveCount(0);
+  await page.locator('#top button', { hasText: '消息' }).click();
+  await audit(page, 'msg-log', '#top', false);
+}
+
+test('ui audit: every screen, every control', async ({ page }) => {
+  test.setTimeout(600_000);
+  mkdirSync(OUT, { recursive: true });
+  await page.setViewportSize({ width: 1600, height: 900 });
+  const errors = await open(page, async (startButton) => {
+    await noMotion(page);
+    await launcher(page);
+    await page.click(startButton);
+  });
+  await noMotion(page);
+  await stage(page);
+  await topBar(page);
+  await inGame(page);
+  writeFileSync(path.join(OUT, 'report.json'), `${JSON.stringify(findings, null, 1)}\n`);
+  const lines = findings.map((f) => `${f.screen} ${f.kind}: ${f.what}`);
+  console.log(`ui audit: ${findings.length} findings\n${lines.join('\n')}`);
+  expect(lines).toEqual([]);
+  expect(errors).toEqual([]);
+});

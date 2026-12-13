@@ -8,6 +8,9 @@ export interface LockOptions {
   auto(): boolean;
   /** Multiplier applied to locked pointer movementX / movementY (default 1). */
   sensitivity?: () => number;
+  /** A desktop shell confines the real cursor to the window instead (true: hold, false: let go): no pointer lock
+   *  and no drawn cursor, so the cursor stays where it is when the hold ends (an unlock shows it where it locked). */
+  confine?: (on: boolean) => void;
 }
 
 /** Copies of locked mouse events sent to page elements; inputs other than the lock owner read only these. */
@@ -40,6 +43,8 @@ export class VirtualPointer {
   /** The first move after a lock request can carry a jump to where the OS cursor was parked (it can arrive before
    *  pointerlockchange); it is skipped. */
   private fresh = false;
+  /** The shell holds the cursor in the window (`confine`). */
+  private confined = false;
   private readonly el: HTMLElement;
   private readonly o: LockOptions;
 
@@ -54,9 +59,15 @@ export class VirtualPointer {
     return globalThis.document?.pointerLockElement === this.el;
   }
 
-  /** Locks at (x, y) if `auto()` allows; call from a mouse press on the element. */
+  /** Locks at (x, y) if `auto()` allows (or has the shell confine the cursor); call from a mouse press on the
+   *  element. */
   request(x: number, y: number): void {
-    if (this.locked || !this.o.auto()) return;
+    if (this.locked || this.confined || !this.o.auto()) return;
+    if (this.o.confine) {
+      this.confined = true;
+      this.o.confine(true);
+      return;
+    }
     this.x = x;
     this.y = y;
     this.fresh = true;
@@ -64,6 +75,10 @@ export class VirtualPointer {
   }
 
   release(): void {
+    if (this.confined) {
+      this.confined = false;
+      this.o.confine?.(false);
+    }
     if (this.locked) document.exitPointerLock();
   }
 

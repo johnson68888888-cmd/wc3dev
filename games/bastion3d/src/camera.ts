@@ -4,6 +4,7 @@ import { createInput } from '@wc3dev/input';
 import { groundPicker } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
 import { followEnd, followStep, panBy } from './camera-follow.ts';
+import { NATIVE_GRAB, setGrab } from './cursor-grab.ts';
 import { CAMERA, SHADOW_BOX, SHAKE } from './data/view.ts';
 import { REDUCED } from './env.ts';
 import { CAMP } from './grid.ts';
@@ -61,18 +62,22 @@ export function pointerOnWorld(): boolean {
   }
   return cachedWorld;
 }
-// handlers are attached in controls.ts; the camera reads held keys and the mouse position here. The pointer locks
-// on a press on the battlefield (setting 鼠标锁定), so edge panning works when the mouse would leave the window.
+/** 鼠标锁定 is on and no menu is up. */
+const lockAllowed = (): boolean => PREFS.lockMouse && !overlayOpen();
+// handlers are attached in controls.ts; the camera reads held keys and the mouse position here. A press on the
+// battlefield (setting 鼠标锁定) keeps the mouse in the window, so edge panning works where it would leave: a browser
+// locks the pointer and draws the cursor, the desktop shell confines the real cursor (cursor-grab.ts).
 export const input = createInput(canvas, BINDINGS, {
   lock: {
     cursor: document.getElementById('vcursor') as HTMLElement,
-    auto: () => PREFS.lockMouse && !overlayOpen(),
+    auto: lockAllowed,
     sensitivity: () => PREFS.mouseSens,
+    confine: NATIVE_GRAB ? setGrab : undefined,
   },
 });
-/** Lets the mouse go while an overlay is up (call per frame; cheap unless locked). */
+/** Lets the mouse go while an overlay is up or the setting is off (call per frame; cheap). */
 export function lockUpdate(): void {
-  if (input.locked && overlayOpen()) input.unlock();
+  if (!lockAllowed()) input.unlock();
 }
 const _off = new THREE.Vector3();
 const shake = createShake(SHAKE.decay, SHAKE.freq, SHAKE.scale);
