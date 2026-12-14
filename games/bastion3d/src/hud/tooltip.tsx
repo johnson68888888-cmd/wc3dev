@@ -2,8 +2,8 @@
 // shown after a hover delay, placed inside the viewport (tooltip-place.ts).
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { costText } from '../cost-text.ts';
 import { HUD } from '../data/view.ts';
+import { costText } from '../sim/cost-text.ts';
 import { type ItemTip, type RichTip, type TipLine, type TipState, tip } from './state.ts';
 import { placeAtBox, placeAtPoint, type Size, type TipPos } from './tooltip-place.ts';
 import { uiZoom } from './ui-zoom.ts';

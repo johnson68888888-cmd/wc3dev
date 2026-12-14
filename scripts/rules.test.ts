@@ -108,7 +108,7 @@ test('every game with a sim has a sim bench with time and allocation budgets (do
     (g) => g && existsSync(`${g}tsconfig.sim.json`),
   );
   expect(sims.length).toBeGreaterThan(0);
-  const bad = sims.filter((g) => !/simAllocBytes\(/.test(text.get(`${g}src/sim.bench.ts`) ?? ''));
+  const bad = sims.filter((g) => !/simAllocBytes\(/.test(text.get(`${g}src/sim/sim.bench.ts`) ?? ''));
   expect(bad).toEqual([]);
 });
 

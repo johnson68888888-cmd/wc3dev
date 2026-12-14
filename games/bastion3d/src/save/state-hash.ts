@@ -1,0 +1,268 @@
+// Hash of the whole simulation state: replay / determinism / save tests compare it.
+import { createHasher, type Hasher } from '@wc3dev/core';
+import type { UnitOrder } from '@wc3dev/rts/sim';
+import { BOSS } from '../boss/boss-state.ts';
+import { crushHash } from '../boss/tree-crush.ts';
+import { BLD, type Building } from '../buildings/buildings.ts';
+import { BOON_KEYS } from '../data/boons.ts';
+import { MAT_KEYS } from '../data/forge.ts';
+import { WAVES } from '../data/game.ts';
+import { HERO } from '../data/hero.ts';
+import { ITEM_CD_GROUPS } from '../data/items.ts';
+import { TREE_KEYS } from '../data/legacy.ts';
+import { TECH_KEYS } from '../data/research.ts';
+import { isDefaultRules } from '../data/rules.ts';
+import { SKILL_KEYS } from '../data/skills.ts';
+import { STONE_KEYS } from '../data/stones.ts';
+import type { Gear } from '../gear/gear.ts';
+import { RS, RUN } from '../meta/run-stats.ts';
+import { G } from '../sim/game-state.ts';
+import { rngStates } from '../sim/sim-rng.ts';
+import { regrowHash } from '../trees/tree-regrow.ts';
+import { SOL } from '../units/units.ts';
+import { gBlock, gCut, gFire } from '../world/grid.ts';
+import { Z } from '../zombies/zombies.ts';
+
+const Z_COLS = [
+  'x',
+  'z',
+  'hp',
+  'type',
+  'state',
+  'mode',
+  'id',
+  'tgt',
+  'think',
+  'wakeT',
+  'stun',
+  'slow',
+  'burn',
+  'jam',
+  'camp',
+  'rank',
+] as const;
+const SOL_NUMS = [
+  'id',
+  'x',
+  'z',
+  'hp',
+  'tid',
+  'cd',
+  'postX',
+  'postZ',
+  'task',
+  'enter',
+  'mt',
+  'kills',
+  'stuck',
+  'ttl',
+] as const;
+const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat', 'rubble', 'qt', 'woodRate'] as const;
+const GAR_COLS = ['garU', 'garHp', 'garKills', 'garCd'] as const;
+const G_NUMS = [
+  'step',
+  'gold',
+  'wood',
+  'wave',
+  'nextWave',
+  'kills',
+  'deaths',
+  'infected',
+  'wet',
+  'snow',
+  'bossId',
+  'bossSpawnT',
+  'waveLeft',
+  'ecoT',
+  'time',
+] as const;
+
+/** The hero's progress: level, xp, skills, cooldowns, autocast toggles, talents, flare patches, embers, ward, iron
+ *  timers, items with their counts and use cooldowns. */
+function heroHash(h: Hasher): void {
+  const g = G.hero;
+  h.num(g.level).num(g.xp);
+  for (const k of SKILL_KEYS)
+    h.num(g.skills[k])
+      .num(g.cd[k])
+      .num(g.auto[k] ? 1 : 0);
+  for (const t of g.talents) h.num(t);
+  for (const zn of g.zones) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
+  for (const zn of g.embers) h.num(zn.x).num(zn.z).num(zn.left).num(zn.next);
+  for (const e of g.echoes) h.num(e.x).num(e.z).num(e.left);
+  h.num(g.stormNext)
+    .num(g.thornsNext)
+    .num(g.decayNext)
+    .num(g.wyrm.left)
+    .num(g.wyrm.x)
+    .num(g.wyrm.z)
+    .num(g.wyrm.cd)
+    .num(g.st.ward)
+    .num(g.guard ? 1 : 0)
+    .num(g.st.bulwark)
+    .num(g.st.unbowed)
+    .num(g.st.windwalk)
+    .num(g.st.bladestorm)
+    .num(g.st.frostwyrm);
+  heroItemsHash(h);
+  for (const k of ITEM_CD_GROUPS) h.num(g.itemCd[k]);
+  h.num(G.buffs.haste).num(G.buffs.dmg2x);
+}
+
+function slotHash(h: Hasher, it: Gear | string | null): void {
+  if (typeof it === 'object' && it) gearHash(h, it);
+  else h.str(it ?? '');
+}
+
+function heroItemsHash(h: Hasher): void {
+  const g = G.hero;
+  for (let s = 0; s < HERO.slots; s++) slotHash(h, g.items[s]);
+  for (let s = 0; s < HERO.slots; s++) h.num(g.counts[s]);
+  for (let s = HERO.slots; s < g.items.length; s++) {
+    if (g.items[s] === null && g.counts[s] === 0) continue;
+    h.num(s).num(g.counts[s]);
+    slotHash(h, g.items[s]);
+  }
+}
+
+function gearHash(h: Hasher, g: Gear): void {
+  h.str(g.base)
+    .num(g.q)
+    .num(g.lv)
+    .str(g.leg ?? '')
+    .str(g.set ?? '')
+    .num(g.piece ?? -1)
+    .num(g.up ?? 0)
+    .num(g.heir ?? 0)
+    .str(g.sock === undefined ? '-' : (g.sock ?? ''))
+    .str(g.curse ?? '')
+    .num(g.grow ?? -1)
+    .str(JSON.stringify([g.art, g.ate, g.lock, g.quest, g.qn, g.woke])); // the rarer growth / quest fields
+  for (const a of g.aff) h.str(a.k).num(a.v);
+}
+
+/** Items on the ground. */
+function lootHash(h: Hasher): void {
+  h.num(G.loot.next)
+    .num(G.loot.dry)
+    .num(G.loot.orange ? 1 : 0)
+    .num(G.loot.drops.length);
+  for (const d of G.loot.drops) {
+    h.num(d.id)
+      .num(d.x)
+      .num(d.z)
+      .num(d.t)
+      .num(d.lock ? 1 : 0);
+    gearHash(h, d.gear);
+  }
+}
+
+/** Night, camps left, items on the ground. */
+function campHash(h: Hasher): void {
+  h.num(G.night ? 1 : 0).num(G.dawnAt);
+  for (const c of G.camps) h.num(c.left);
+}
+
+/** Forge materials, custom rules (only when non-default) and what the legacy start command brought. */
+function metaHash(h: Hasher): void {
+  const r = G.rules;
+  if (!isDefaultRules(r)) {
+    h.num(r.waves)
+      .num(r.firstWave)
+      .num(r.waveGap)
+      .num(r.nightLen)
+      .num(r.woodPerTree)
+      .num(r.startGold)
+      .num(r.startWood)
+      .num(r.incomeMul)
+      .num(r.terrMul)
+      .str(r.rubble)
+      .num(r.buildSpeed)
+      .str(r.fireSpread)
+      .num(r.startRangers)
+      .num(r.campMul)
+      .num(r.heroXpMul)
+      .num(r.zombieHp)
+      .num(r.lootRate);
+  }
+  for (const k of MAT_KEYS) h.num(G.mats[k]);
+  for (const k of STONE_KEYS) h.num(G.stones[k]);
+  h.num(G.legacy ? 1 : 0).num(G.trial);
+  for (const k of TREE_KEYS) h.num(G.tree[k] ?? 0);
+  for (const k of BOON_KEYS) h.num(G.boons[k] ?? 0);
+  h.num(G.boonOffer.length);
+  for (const k of G.boonOffer) h.str(k);
+  h.num(G.runeNext).num(G.runes.length);
+  for (const rn of G.runes) h.num(rn.id).str(rn.kind).num(rn.x).num(rn.z);
+  for (const k of TECH_KEYS) h.num(G.tech[k]);
+  h.num(G.streak).num(G.streakT).num(G.streakTier);
+  h.num(BOSS.phase).num(BOSS.chargeT).num(BOSS.chargeCd).num(BOSS.novaCd);
+  if (!G.founded || G.campX !== 0 || G.campZ !== 0)
+    h.num(G.founded ? 1 : 0)
+      .num(G.campX)
+      .num(G.campZ);
+}
+
+const orderHash = (h: Hasher, o: UnitOrder): void => {
+  h.str(o.kind).num(o.x).num(o.z).num(o.x2).num(o.z2).num(o.target);
+};
+
+/** Wave flags and the pending spawn queue. */
+function waveHash(h: Hasher): void {
+  h.num(G.warned ? 1 : 0)
+    .num(G.bossDead ? 1 : 0)
+    .num(G.finalSpawned ? 1 : 0)
+    .num(G.spawnQ.length);
+  for (const q of G.spawnQ) h.num(q.side).num(q.type).num(q.t).num(q.elite).num(q.wave);
+}
+
+export function stateHash(): string {
+  const h = createHasher();
+  for (const k of G_NUMS) h.num(G[k]);
+  waveHash(h);
+  metaHash(h);
+  h.arr(RUN, RS.extraLeak);
+  if (G.rules.waves > WAVES) h.arr(RUN.subarray(RS.extraLeak));
+  for (const s of rngStates()) h.num(s);
+  heroHash(h);
+  campHash(h);
+  lootHash(h);
+  h.arr(gFire);
+  h.arr(gCut);
+  h.arr(gBlock);
+  crushHash(h);
+  regrowHash(h);
+  h.num(Z.n);
+  for (const c of Z_COLS) h.arr(Z[c], Z.n);
+  soldiersHash(h);
+  buildingsHash(h);
+  return h.hex();
+}
+
+/** Soldiers with their orders and queues. */
+function soldiersHash(h: Hasher): void {
+  for (const s of SOL) {
+    h.num(s.alive ? 1 : 0).num(s.dying ? 1 : 0);
+    for (const k of SOL_NUMS) h.num(s[k]);
+    orderHash(h, s.order);
+    h.num(s.qn);
+    for (let i = 0; i < s.qn; i++) orderHash(h, s.queue[i] as UnitOrder);
+  }
+}
+
+/** Buildings with their garrison slots. */
+function buildingsHash(h: Hasher): void {
+  for (const b of BLD) {
+    h.num(b.alive ? 1 : 0).num(b.queue.length);
+    for (const k of BLD_NUMS) h.num(b[k]);
+    treesHash(h, b);
+    h.num(b.rally ? b.rally[0] : -1).num(b.rally ? b.rally[1] : -1);
+    for (const k of GAR_COLS) for (let i = 0; i < b.garN; i++) h.num(b[k][i] as number);
+  }
+}
+
+/** The tree cells a sawmill has claimed. */
+function treesHash(h: Hasher, b: Building): void {
+  h.num(b.trees.length);
+  for (const c of b.trees) h.num(c);
+}

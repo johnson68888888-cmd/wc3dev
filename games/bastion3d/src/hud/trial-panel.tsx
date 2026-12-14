@@ -1,7 +1,7 @@
 // Menu trial picker: the trial levels unlocked so far (data/trials.ts) and what each one changes.
 import type { JSX } from 'preact';
 import { TRIAL_RULE_KEYS, TRIAL_RULES, TRIALS } from '../data/trials.ts';
-import { legacy, trialPick } from '../legacy.ts';
+import { legacy, trialPick } from '../meta/legacy.ts';
 import { pctOf } from './format.ts';
 import { pressed } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';

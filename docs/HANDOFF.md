@@ -38,6 +38,8 @@
   `tsconfig.sim.json` 和 `scripts/rules.test.ts` 会强制检查。
 - **事件驱动表现**：模拟只发事件，`present.ts` / `present-gear.ts` 把事件变成特效（配方表 `data/event-fx.ts`，
   播放 `fx-play.ts`）、声音和 UI 提示。
+- **源码按系统分目录**（2026-12-14 起）：`games/bastion3d/src/` 下 `sim/`、`world/`、`buildings/`、`units/`、`zombies/`、
+  `heroes/`、`gear/` 等 20 个目录，每个放什么见 [`src/README.md`](../games/bastion3d/src/README.md)。下文只写文件名。
 - **数据和逻辑分离**：所有数值在 `games/bastion3d/src/data/*.ts`；`design.test.ts` 等测试核对设计文档（DESIGN.md 和
   `design/*.md`）里的数字与数据表一致，所以改数值要同时改设计文档。
 - 大量实体用 `core` 的 packed / SoA 存储（僵尸 `zombies.ts`），实体之间只用 branded 整数 id（`ids.ts`）。

@@ -1,7 +1,7 @@
 // Launcher 载入回放 button (decoupled from session.ts so the launcher loads without Three.js).
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
-import { launchPlayReplay } from '../engine-bridge.ts';
+import { launchPlayReplay } from '../app/engine-bridge.ts';
 import { starting } from './state.ts';
 
 const loadErr = signal('');

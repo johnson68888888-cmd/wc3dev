@@ -1,20 +1,20 @@
 // HUD change signature: a hash of what the polled HUD parts read from game objects, computed without allocating, so
 // the refresh timer re-renders only when it changed. Signals and refresh() after UI actions bypass it.
 
-import { BOSS } from '../boss-state.ts';
-import { BLD, type Building } from '../buildings.ts';
+import { Snd } from '../audio/sound.ts';
+import { BOSS } from '../boss/boss-state.ts';
+import { BLD, type Building } from '../buildings/buildings.ts';
+import { place } from '../buildings/place.ts';
 import { MAT_KEYS } from '../data/forge.ts';
 import { HERO_STATUS, Z_STATUS } from '../data/status.ts';
 import { STONE_KEYS } from '../data/stones.ts';
-import { G } from '../game-state.ts';
-import { heroUnit } from '../hero.ts';
-import { auraRate } from '../hero-skills.ts';
-import { place } from '../place.ts';
-import { groups, sel, selZombieRow } from '../selection.ts';
-import { Snd } from '../sound.ts';
-import { zStatusLeft } from '../status.ts';
-import { guarded, popUsed, type Soldier } from '../units.ts';
-import { Z, ZS } from '../zombies.ts';
+import { heroUnit } from '../heroes/hero.ts';
+import { auraRate } from '../heroes/hero-skills.ts';
+import { groups, sel, selZombieRow } from '../input/selection.ts';
+import { G } from '../sim/game-state.ts';
+import { guarded, popUsed, type Soldier } from '../units/units.ts';
+import { zStatusLeft } from '../zombies/status.ts';
+import { Z, ZS } from '../zombies/zombies.ts';
 import { resFlash } from './deny.ts';
 import { SESSION } from './state.ts';
 

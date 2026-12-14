@@ -3,8 +3,8 @@ import { keyLabel } from '@wc3dev/input';
 import { BDEF, BUILD_ORDER, type BuildingKey } from '../data/buildings.ts';
 import { SKILL } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
-import { heroKindDef } from '../game-state.ts';
-import { BINDINGS } from '../keymap.ts';
+import { BINDINGS } from '../input/keymap.ts';
+import { heroKindDef } from '../sim/game-state.ts';
 
 /** Key-cap name of an action's first key ('' when it has none). */
 export const hotkey = (action: keyof typeof BINDINGS): string => keyLabel(BINDINGS, action);

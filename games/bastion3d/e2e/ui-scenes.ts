@@ -48,7 +48,7 @@ export async function stage(page: Page): Promise<void> {
   await ev(page, '__dbg.setSpeed(0)');
 }
 
-/** E.nightFall in src/events.ts */
+/** E.nightFall in src/sim/events.ts */
 const NIGHT_FALL = 38;
 
 /** Night falls before wave 7: the game's warning, caught at full strength. */

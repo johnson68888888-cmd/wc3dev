@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { BINDING_DEFAULTS } from '../data/bindings.ts';
 import { HUD } from '../data/view.ts';
-import { G } from '../game-state.ts';
+import { G } from '../sim/game-state.ts';
 
 // env.ts reads location.hash and matchMedia (Node has neither)
 vi.stubGlobal('location', { hash: '' });

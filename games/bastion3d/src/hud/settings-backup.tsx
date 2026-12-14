@@ -1,7 +1,7 @@
 // 备份 buttons of the settings pane: export the prefs and the legacy record to a file, import one back.
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
-import { exportBackup, importBackup } from '../backup.ts';
+import { exportBackup, importBackup } from '../save/backup.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 
 const note = signal('');

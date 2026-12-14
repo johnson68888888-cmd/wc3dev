@@ -1,5 +1,5 @@
 // Control group health: living soldiers and buildings of a Selection as one hp fraction.
-import type { Selection } from '../selection.ts';
+import type { Selection } from '../input/selection.ts';
 
 /** Below this fraction a group counts as low (the bar turns red). */
 export const GROUP_LOW = 0.4;

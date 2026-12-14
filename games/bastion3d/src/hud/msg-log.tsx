@@ -1,7 +1,7 @@
 // Message log panel: the last HUD.msgLogMax messages with game time; a line with a position jumps the camera.
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { camFocus } from '../camera.ts';
+import { camFocus } from '../render/camera.ts';
 import { focusGame } from './actions.ts';
 import { mmss } from './format.ts';
 import { hotkey } from './hotkeys.ts';

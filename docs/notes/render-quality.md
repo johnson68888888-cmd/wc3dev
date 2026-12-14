@@ -190,7 +190,7 @@ Availability checked in `node_modules/three` (0.187.0). "In use" = found in the 
 | 1 | Shadow texel snapping | no shimmer when panning | 0 | low | `packages/render/src/stage.ts`, `packages/render/src/math.ts` |
 | 2 | Night-sky IBL instead of RoomEnvironment | correct speculars, metal, wet looks | load-time bake, 0 per frame | low | `stage.ts`, `sky.ts`, game data `envIntensity` |
 | 4 | Height fog | depth, mood, horizon blend | ALU only | low | `stage.ts`, `games/bastion3d/src/data/weather.ts` |
-| 5 | GTAO on DETAIL 0, post toggles per DETAIL | contact depth everywhere | 1–2 ms iGPU, 0 draws | medium | `post.ts`, `games/bastion3d/src/render.ts`, `data/view.ts` |
+| 5 | GTAO on DETAIL 0, post toggles per DETAIL | contact depth everywhere | 1–2 ms iGPU, 0 draws | medium | `post.ts`, `games/bastion3d/src/render/render.ts`, `data/view.ts` |
 | 6 | 4th crowd LOD | none (phone tris headroom) | −0.5..1 M tris horde | medium | figure `prims.ts`, `crowd-models.ts`, `zombie-view.ts` |
 | 7 | Shadow-caster trim (debris, rocks, walls) | none | −shadow draws / tris | low | `debris.ts`, `trees.ts`, `wall-models.ts` |
 | 8 | One `groundY` per zombie | none | −CPU per zombie | low | `zombie-view.ts`, `bars.ts` |

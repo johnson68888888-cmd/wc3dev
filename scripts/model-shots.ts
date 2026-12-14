@@ -9,7 +9,7 @@ import { deflateSync } from 'node:zlib';
 import { type PreviewView, previewFigure } from '@wc3dev/figure';
 import type { Vec3 } from '@wc3dev/procgeo';
 
-/** A shot list's model (games/<game>/src/shot-list.ts ShotModel). */
+/** A shot list's model (games/<game>/src/dev/shot-list.ts ShotModel). */
 interface ShotModel {
   name: string;
   geo: Parameters<typeof previewFigure>[0];
@@ -25,7 +25,7 @@ const { values: o } = parseArgs({
     only: { type: 'string' },
   },
 });
-const list = pathToFileURL(path.resolve(`games/${o.game}/src/shot-list.ts`)).href;
+const list = pathToFileURL(path.resolve(`games/${o.game}/src/dev/shot-list.ts`)).href;
 const { SHOT_MODELS } = (await import(list)) as { SHOT_MODELS: readonly ShotModel[] };
 const only = o.only?.split(',');
 

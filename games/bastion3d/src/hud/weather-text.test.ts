@@ -3,9 +3,9 @@ import { expect, test } from 'vitest';
 import { HEAL } from '../data/camp-heal.ts';
 import { SLOPE } from '../data/game.ts';
 import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
-import { G } from '../game-state.ts';
-import { freshGame } from '../test-fixtures.ts';
-import { isCold } from '../warmth.ts';
+import { freshGame } from '../dev/test-fixtures.ts';
+import { G } from '../sim/game-state.ts';
+import { isCold } from '../weather/warmth.ts';
 import { coldTipLines, weatherTipLines, windArrowDeg, windName, windTipLines } from './weather-text.ts';
 
 test('clear weather has no effects, rain / snow list their table numbers and wet slopes', () => {

@@ -1,0 +1,79 @@
+// Procedural building models (Kit), merged once per model key (instanced by the building view).
+
+import { Kit } from '@wc3dev/kit';
+import { type ModelPart, mergeLayers } from '@wc3dev/render';
+import * as THREE from 'three/webgpu';
+import { M, SURF_LAYER, SURF_MAT } from '../render/materials.ts';
+import { LAYER_ATTR } from '../render/tri-mat.ts';
+import { ALTAR_BRAZIER } from './altar-model.ts';
+import { BRAZIER_FLAME, BRAZIER_POST, CC_BRAZIER, MODELS } from './building-recipes.ts';
+import { DOCK_BRAZIER } from './saw-dock-models.ts';
+import { TOWER_BRAZIER } from './tower-model.ts';
+
+/** Kit palette: every material of M under its own name, plus the names the models use for a few of them (Kit's
+ *  `metal` is the boss's light metal). */
+const PAL = { ...M, roof: M.tiles, glow: M.window, metal: M.metalL };
+/** A flame on a building (any level), model space m: size `s`, `lit` casts light. */
+export interface FlameMount {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly s: number;
+  readonly lit: boolean;
+}
+/** Flames per building key, on the braziers its models carry. */
+export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = {
+  cc: [-1, 1].map((s) => ({
+    x: s * CC_BRAZIER.x,
+    y: CC_BRAZIER.post + BRAZIER_FLAME,
+    z: CC_BRAZIER.z,
+    s: 0.7,
+    lit: true,
+  })),
+  tower: [{ ...TOWER_BRAZIER, y: TOWER_BRAZIER.y + 0.15, s: 0.45, lit: true }],
+  altar: [{ ...ALTAR_BRAZIER, s: 0.55, lit: true }],
+  dock: [{ ...DOCK_BRAZIER, y: DOCK_BRAZIER.y + 0.15, s: 0.48, lit: true }],
+  brazier: [{ x: 0, y: BRAZIER_POST + BRAZIER_FLAME, z: 0, s: 1.15, lit: true }],
+};
+
+const MODEL_CACHE = new Map<string, ModelPart[]>();
+/** Every model key: building keys, level models and the ballista turret. */
+export const MODEL_KEYS: readonly string[] = Object.keys(MODELS);
+/** Merged parts of model `key`, built once (shared geometry); every triplanar surface is one part (`SURF_MAT`). */
+export function modelParts(key: string): ModelPart[] {
+  let parts = MODEL_CACHE.get(key);
+  if (!parts) {
+    const build = MODELS[key];
+    if (!build) throw new Error(`no building model '${key}'`);
+    const k = new Kit(PAL);
+    build(k);
+    parts = mergeLayers(k.merged(), SURF_LAYER, SURF_MAT, LAYER_ATTR);
+    MODEL_CACHE.set(key, parts);
+  }
+  return parts;
+}
+const TOP_CACHE = new Map<string, number>();
+/** Height of model `key` over its base, m (top of its bounds): sites rise to it, health bars float over it. */
+export function modelTop(key: string): number {
+  let top = TOP_CACHE.get(key);
+  if (top === undefined) {
+    top = 0;
+    for (const { geo } of modelParts(key)) {
+      geo.computeBoundingBox();
+      top = Math.max(top, (geo.boundingBox as THREE.Box3).max.y);
+    }
+    TOP_CACHE.set(key, top);
+  }
+  return top;
+}
+/** A new group sharing the cached merged geometry of model `key` (placement ghost, geometry fingerprint). */
+export function modelFor(key: string): THREE.Group {
+  const g = new THREE.Group();
+  for (const { mat, geo } of modelParts(key)) {
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    g.add(m);
+  }
+  return g;
+}

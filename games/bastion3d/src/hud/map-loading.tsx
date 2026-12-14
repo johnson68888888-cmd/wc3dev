@@ -3,13 +3,13 @@
 // progress.
 import type { JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import { type LoadScreenState, loadScreen } from '../app/engine-bridge.ts';
 import { BLOAT } from '../data/bloat.ts';
 import { DIFFICULTIES } from '../data/game.ts';
 import { MAP_CHOICES, MAP_SIZES, type MapSpec } from '../data/map.ts';
 import { RAM } from '../data/ram.ts';
 import { customRuleCount, estMatchMinutes, type GameRules } from '../data/rules.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
-import { type LoadScreenState, loadScreen } from '../engine-bridge.ts';
 import { CastleBg, preloadCastle } from './castle-bg.tsx';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { loadingMapTitle, pickLoadingTip } from './loading-tips.ts';

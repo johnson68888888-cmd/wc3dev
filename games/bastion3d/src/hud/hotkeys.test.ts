@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { BDEF, BUILD_ORDER } from '../data/buildings.ts';
 import { HERO } from '../data/hero.ts';
-import { BINDINGS } from '../keymap.ts';
+import { BINDINGS } from '../input/keymap.ts';
 import {
   buildKey,
   cameraHelpLines,

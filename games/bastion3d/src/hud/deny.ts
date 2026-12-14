@@ -1,9 +1,10 @@
 // Feedback for a refused command: the message line, a deny sound throttled per reason key, and a flash on the gold /
 // wood counters when the money is short.
+
+import { hintFire } from '../app/hints.ts';
+import { Snd } from '../audio/sound.ts';
 import { HUD } from '../data/view.ts';
-import { hintFire } from '../hints.ts';
-import { reasonKey, reasonText } from '../reason.ts';
-import { Snd } from '../sound.ts';
+import { reasonKey, reasonText } from '../sim/reason.ts';
 import { msg } from './state.ts';
 
 /** Bumped to replay a counter's flash (top-bar.tsx keys the counter on it; hudSignature folds it in). */

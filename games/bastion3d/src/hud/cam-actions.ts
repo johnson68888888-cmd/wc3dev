@@ -1,13 +1,14 @@
 // Camera hotkey actions: bookmarks (Shift+F5–F8 / F5–F8), home / alert jump (Space), selection focus & follow (F).
-import { newestAlert } from '../alerts.ts';
-import { BLD } from '../buildings.ts';
-import { CAM, camFocus } from '../camera.ts';
-import { camMarkRecall, camMarkSave } from '../camera-bookmarks.ts';
-import { following, followToggle } from '../camera-follow.ts';
+
+import { BLD } from '../buildings/buildings.ts';
 import { HUD } from '../data/view.ts';
-import { G } from '../game-state.ts';
-import { selCenter } from '../selection.ts';
-import { doubleTap } from '../selection-quick.ts';
+import { selCenter } from '../input/selection.ts';
+import { doubleTap } from '../input/selection-quick.ts';
+import { newestAlert } from '../minimap/alerts.ts';
+import { CAM, camFocus } from '../render/camera.ts';
+import { camMarkRecall, camMarkSave } from '../render/camera-bookmarks.ts';
+import { following, followToggle } from '../render/camera-follow.ts';
+import { G } from '../sim/game-state.ts';
 import { msg } from './state.ts';
 
 /** Shift+F5–F8 stores the camera, F5–F8 goes back to it (a stored view, not a selection). */

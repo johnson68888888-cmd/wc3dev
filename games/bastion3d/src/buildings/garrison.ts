@@ -1,0 +1,131 @@
+// Garrison: soldiers ordered into a friendly building with `garrison` slots walk there and leave the map; each one
+// inside adds range / damage / armor to the building (building-step.ts, buildings.ts bDamage) and shoots its own
+// weapon from it. They come out on unload, when the building falls or when it catches fire. Zero allocation per step.
+import { rearm } from '@wc3dev/core';
+import { garrisonPerch } from '../data/garrison-slots.ts';
+import { SHOTS } from '../data/shots.ts';
+import { GARRISON, UDEF, type UnitKey } from '../data/units.ts';
+import { bBurning } from '../fire/building-fire.ts';
+import { sight } from '../sim/game-state.ts';
+import { why } from '../sim/reason.ts';
+import { fireProj } from '../units/projectiles.ts';
+import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear } from '../units/shot-los.ts';
+import { rankedDef, rankOf, rankSync } from '../units/soldier-rank.ts';
+import { uOrder } from '../units/unit-orders.ts';
+import { SOL, type Soldier, UNIT_KEYS, uSpawn } from '../units/units.ts';
+import { nearestFree } from '../world/flow.ts';
+import { blockedAt, cellIdx, cellX, cellZ } from '../world/grid.ts';
+import { BLD, type Building } from './buildings.ts';
+
+/** Room left in b (0 when it can't hold soldiers now: unfinished, fallen or burning). */
+const room = (b: Building): number => (b.alive && b.done && !bBurning(b) ? (b.def.garrison ?? 0) - b.garN : 0);
+
+/** Why `list` (live soldiers named by the command) can't garrison b, or ''. Heroes don't garrison. */
+export function garrisonCheck(list: readonly Soldier[], b: Building | undefined): string {
+  if (!list.some((s) => !s.def.hero)) return why('noSoldier');
+  if (!b?.alive || !b.done || !b.def.garrison) return why('cantGarrison');
+  if (bBurning(b)) return why('garrisonBurning');
+  return room(b) > 0 ? '' : why('garrisonFull');
+}
+
+/** The soldiers of `list` walk to b and enter it once close (garrisonStep). */
+export function garrisonApply(list: readonly Soldier[], b: Building): void {
+  const go = list.filter((s) => !s.def.hero);
+  uOrder(go, 'move', b.x, b.z);
+  for (const s of go) s.enter = b.id;
+}
+
+export const unloadCheck = (b: Building | undefined, slot?: number): string => {
+  if (!b?.alive || b.garN <= 0) return why('garrisonEmpty');
+  if (slot !== undefined && (!Number.isInteger(slot) || slot < 0 || slot >= b.garN)) return why('garrisonEmpty');
+  return '';
+};
+
+/** Spawns the soldier held in garrison slot `i` at `(x, zz)` (or the nearest free cell if blocked). */
+function spawnSlot(b: Building, i: number, x: number, zz: number): void {
+  let sx = x;
+  let sz = zz;
+  if (blockedAt(sx, sz)) {
+    const f = nearestFree(cellIdx(sx, sz));
+    if (f >= 0) {
+      sx = cellX(f);
+      sz = cellZ(f);
+    }
+  }
+  const s = uSpawn(UNIT_KEYS[b.garU[i] as number] as UnitKey, sx, sz);
+  s.hp = b.garHp[i] as number;
+  s.kills = b.garKills[i] as number;
+  rankSync(s);
+}
+
+/** Releases one garrisoned slot (when `slot` is set) or everyone inside b in a row in front of it (+z). */
+export function garrisonRelease(b: Building, slot?: number): void {
+  const z = b.z + b.def.w / 2 + GARRISON.out;
+  if (slot !== undefined) {
+    spawnSlot(b, slot, b.x, z);
+    for (let i = slot + 1; i < b.garN; i++) {
+      b.garU[i - 1] = b.garU[i] as number;
+      b.garHp[i - 1] = b.garHp[i] as number;
+      b.garKills[i - 1] = b.garKills[i] as number;
+      b.garCd[i - 1] = b.garCd[i] as number;
+    }
+    b.garN--;
+    return;
+  }
+  const n = b.garN;
+  for (let i = 0; i < n; i++) spawnSlot(b, i, b.x + (i - (n - 1) / 2) * GARRISON.spread, z);
+  b.garN = 0;
+}
+
+/** s steps into b: off the map, its kind / hp / kills kept in b's next slot. */
+function enter(s: Soldier, b: Building): void {
+  const i = b.garN++;
+  b.garU[i] = UNIT_KEYS.indexOf(s.def.key);
+  b.garHp[i] = s.hp;
+  b.garKills[i] = s.kills;
+  b.garCd[i] = 0;
+  s.alive = false;
+  s.dying = false;
+  s.path = null;
+  s.enter = -1;
+}
+
+/** Soldiers walking in enter once in reach; fallen or burning buildings let theirs out; everyone inside shoots. */
+export function garrisonStep(dt: number): void {
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k] as Soldier;
+    if (!s.alive || s.enter < 0) continue;
+    const b = BLD[s.enter] as Building;
+    if (room(b) <= 0) s.enter = -1;
+    else if (Math.max(Math.abs(s.x - b.x), Math.abs(s.z - b.z)) - b.def.w / 2 <= GARRISON.reach) enter(s, b);
+  }
+  for (let k = 0; k < BLD.length; k++) {
+    const b = BLD[k] as Building;
+    if (!b.garN) continue;
+    if (!b.alive || bBurning(b)) garrisonRelease(b);
+    else garrisonFire(b, dt);
+  }
+}
+
+/** Each soldier inside b fires its own weapon (+ shotRange m) at the nearest zombie, from shotY m up. */
+function garrisonFire(b: Building, dt: number): void {
+  const sh = sight();
+  for (let i = 0; i < b.garN; i++) {
+    const cd = (b.garCd[i] as number) - dt;
+    b.garCd[i] = cd;
+    if (cd > 0) continue;
+    const d = rankedDef(UDEF[UNIT_KEYS[b.garU[i] as number] as UnitKey], rankOf(b.garKills[i] as number));
+    SHOT[SHOT_X] = b.x;
+    SHOT[SHOT_Z] = b.z;
+    SHOT[SHOT_RANGE] = (d.range + GARRISON.shotRange) * sh;
+    SHOT[SHOT_MIN] = 0;
+    const zi = zNearestClear(-1, b.id);
+    if (zi < 0) {
+      b.garCd[i] = SHOTS.idleScan;
+      continue;
+    }
+    b.garCd[i] = rearm(cd, d.rate, dt);
+    const p = garrisonPerch(b.def.key, i);
+    fireProj(b.x + p.x, p.y + 1.15, b.z + p.z, zi, d.dmg, d.atkType, SHOTS.arrow);
+  }
+}

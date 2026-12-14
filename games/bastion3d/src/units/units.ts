@@ -1,0 +1,211 @@
+// Soldier store: spawning, damage, path to the order point. No three / DOM.
+
+import { hypot, TAU } from '@wc3dev/core';
+import { newOrder, type UnitOrder } from '@wc3dev/rts/sim';
+import { BLD } from '../buildings/buildings.ts';
+import { type AtkType, dmgMul } from '../data/damage.ts';
+import { LEGEND } from '../data/legend.ts';
+import { SETS } from '../data/sets.ts';
+import { SKILL } from '../data/skills.ts';
+import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
+import { runTaken } from '../meta/run-stats.ts';
+import { ANIM } from '../sim/anim-mode.ts';
+import { E, EV } from '../sim/events.ts';
+import { DEV, G } from '../sim/game-state.ts';
+import type { BuildingId, SoldierId, ZombieId } from '../sim/ids.ts';
+import { SR } from '../sim/sim-rng.ts';
+import { astar, type Path } from '../world/flow.ts';
+import { rankedDef } from './soldier-rank.ts';
+
+export interface Soldier {
+  id: SoldierId;
+  /** index in SOL; zombies keep it as their target */
+  slot: number;
+  def: UnitDef;
+  x: number;
+  z: number;
+  yaw: number;
+  hp: number;
+  alive: boolean;
+  /** dead, body on the ground until it rises as a zombie */
+  dying: boolean;
+  path: Path | null;
+  /** next waypoint in path */
+  pi: number;
+  /** shot cooldown s */
+  cd: number;
+  /** animation (ANIM) */
+  mode: number;
+  mt: number;
+  ph: number;
+  vr: number;
+  shotT: number;
+  hitT: number;
+  vx: number;
+  vz: number;
+  /** target zombie id and its last known index */
+  tid: ZombieId | -1;
+  tzi: number;
+  stuck: number;
+  /** current order; its point is this soldier's own goal (a group order spreads them in formation) */
+  order: UnitOrder;
+  /** orders queued (Shift) after the current one, SOLDIER.queueCap rows; the first qn are live, oldest first */
+  queue: UnitOrder[];
+  qn: number;
+  /** guard post: where a stop / hold soldier stands; it walks back here after a chase or a rest */
+  postX: number;
+  postZ: number;
+  /** what a stop / hold soldier does about its post (TASK) */
+  task: number;
+  /** zombies this soldier killed */
+  kills: number;
+  /** building it walks to garrison (garrison.ts); -1: none */
+  enter: BuildingId | -1;
+  /** remaining / full lifetime s for temporary summoned units (0: permanent) */
+  ttl: number;
+  ttlMax: number;
+  /** skill level that summoned this unit (0: non-summon) */
+  summonLv: number;
+  /** previous-step x / z / yaw / ph for render interpolation */
+  px: number;
+  pz: number;
+  pyaw: number;
+  pph: number;
+}
+
+/** Soldier.task: at its post, fighting off it, walking back to it, fleeing to a building, resting there. */
+export const TASK = { post: 0, fight: 1, back: 2, flee: 3, rest: 4 } as const;
+
+/** Unit kinds in UDEF order (event payloads carry the index). */
+export const UNIT_KEYS = Object.keys(UDEF) as UnitKey[];
+export const SOL: Soldier[] = []; // slots are reused; zombies keep slot indices as targets
+export const SOL_IDS = { next: 1 }; // next soldier id
+
+/** Removes every soldier and restarts ids (new game). */
+export function uClear(): void {
+  SOL.length = 0;
+  SOL_IDS.next = 1;
+}
+
+/** Adds a soldier in the first free slot. */
+export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
+  let k = SOL.findIndex((s) => !s.alive && !s.dying);
+  const raw = UDEF[key];
+  const def = raw.hero ? raw : rankedDef(raw, 0);
+  const cd = SR.units() * SOLDIER.firstShot; // draw order matters for determinism: cd, ph, vr
+  const ph = SR.units() * TAU;
+  const s: Soldier = {
+    id: SOL_IDS.next++ as SoldierId,
+    slot: 0,
+    def,
+    x,
+    z,
+    yaw: Math.PI,
+    hp: def.hp,
+    alive: true,
+    dying: false,
+    path: null,
+    pi: 0,
+    cd,
+    mode: ANIM.idle,
+    mt: 0,
+    ph,
+    vr: SR.units(),
+    shotT: 9,
+    hitT: -99,
+    vx: 0,
+    vz: 0,
+    tid: -1,
+    tzi: -1,
+    stuck: 0,
+    order: newOrder(x, z),
+    queue: Array.from({ length: SOLDIER.queueCap }, () => newOrder(x, z)),
+    qn: 0,
+    postX: x,
+    postZ: z,
+    task: TASK.post,
+    kills: 0,
+    enter: -1,
+    ttl: 0,
+    ttlMax: 0,
+    summonLv: 0,
+    px: x,
+    pz: z,
+    pyaw: Math.PI,
+    pph: ph,
+  };
+  if (k < 0) {
+    k = SOL.length;
+    SOL.push(s);
+  } else SOL[k] = s;
+  s.slot = k;
+  return s;
+}
+
+/** Remembers this step's pose for render interpolation; call at the start of every step. */
+export function uKeepPrev(): void {
+  for (let k = 0; k < SOL.length; k++) {
+    const s = SOL[k] as Soldier;
+    s.px = s.x;
+    s.pz = s.z;
+    s.pyaw = s.yaw;
+    s.pph = s.ph;
+  }
+}
+
+/** Population used by living soldiers, soldiers in a garrison and training queues. */
+export function popUsed(): number {
+  let n = 0;
+  for (let k = 0; k < SOL.length; k++) if (SOL[k].alive) n += SOL[k].def.pop;
+  for (let j = 0; j < BLD.length; j++) {
+    const b = BLD[j];
+    if (!b.alive) continue;
+    for (let q = 0; q < b.queue.length; q++) n += UDEF[b.queue[q]].pop;
+    for (let i = 0; i < b.garN; i++) n += UDEF[UNIT_KEYS[b.garU[i] as number] as UnitKey].pop;
+  }
+  return n;
+}
+
+/** Share of damage that armor lets through (WC3: 1 / (1 + armor × ARMOR_K)). */
+export const armorTake = (d: Pick<UnitDef, 'armor'>): number => 1 / (1 + (d.armor ?? 0) * ARMOR_K);
+
+/** Soldier s stands within the wall guards' reach of the hero while their third piece holds (G.hero.guard). */
+export function guarded(s: Soldier): boolean {
+  const h = G.hero;
+  return h.guard && hypot(s.x - h.x, s.z - h.z) <= SETS.wall.armorR;
+}
+
+/** Damages soldier s by an atk hit of dmg, scaled by its armor type and cut by its armor. */
+export function uDamage(s: Soldier, dmg: number, atk: AtkType): void {
+  if (!s.alive || DEV.god) return;
+  const h = G.hero;
+  if (s.def.hero && (h.st.unbowed > 0 || h.st.bladestorm > 0)) return;
+  const ward = s.def.hero && h.st.ward > 0 ? LEGEND.dawnplate.take : 1;
+  const wall = s.def.hero && h.st.bulwark > 0 ? SKILL.bulwark.take[h.skills.bulwark - 1] : 1;
+  const was = s.hp;
+  s.hp -=
+    dmg *
+    dmgMul(atk, s.def.armorType) *
+    armorTake(guarded(s) ? { armor: (s.def.armor ?? 0) + SETS.wall.armor } : s.def) *
+    ward *
+    wall;
+  s.hitT = G.time;
+  if (s.def.hero) runTaken(was - Math.max(0, s.hp));
+  EV.emit(E.soldierHit, s.x, 0, s.z);
+  if (s.hp > 0) return;
+  s.alive = false;
+  s.dying = true;
+  s.mt = 0;
+  s.mode = ANIM.die;
+  if (!s.def.summon) G.deaths++;
+}
+
+/** Sends a soldier on a new path to its order point (also its goal when re-pathing after getting stuck). */
+export const uGo = (s: Soldier): void => uPath(s, s.order.x, s.order.z);
+
+/** Sends a soldier on a new path to (x, z). */
+export function uPath(s: Soldier, x: number, z: number): void {
+  s.path = astar(s.x, s.z, x, z);
+  s.pi = 0;
+  s.stuck = 0;
+}

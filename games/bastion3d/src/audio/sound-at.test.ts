@@ -1,0 +1,167 @@
+// Vitest: world sound triggers hand Snd.at one module-level callback (no closure per event) and play the right sound.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { EVENT_PICK } from '../data/event-fx.ts';
+import { delayFor, SOUND_DELAY } from '../data/sound-delay.ts';
+import { SOUND_SPATIAL } from '../data/view.ts';
+
+// camera.ts pulls in the renderer (needs a DOM): the sounds only read where it looks
+vi.mock('../render/camera.ts', () => ({ CAM: { tx: 0, tz: 0, yaw: 0 } }));
+
+import { G } from '../sim/game-state.ts';
+import { Snd } from './sound.ts';
+import { crashAt, groanAt, slamAt, stale, stepAt, thumpAt, twangAt } from './sound-at.ts';
+
+type Play = () => void;
+const N = 1000;
+
+function capture(fire: (i: number) => void): Play[] {
+  const plays: Play[] = [];
+  vi.spyOn(Snd, 'at').mockImplementation((_spot, play) => {
+    plays.push(play);
+    play();
+  });
+  for (let i = 0; i < N; i++) fire(i);
+  return plays;
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('sound-at triggers', () => {
+  it('zombie groan: same callback every call, plays groan', () => {
+    const groan = vi.spyOn(Snd, 'groan').mockImplementation(() => {});
+    const plays = capture((i) => groanAt(i % SOUND_DELAY.minDist, 2));
+    expect(plays).toHaveLength(N);
+    expect(plays[0]).toBe(plays[N - 1]);
+    expect(groan).toHaveBeenCalledTimes(N);
+  });
+
+  it('projectile twang: same callback, volume by bolt scale', () => {
+    const twang = vi.spyOn(Snd, 'twang').mockImplementation(() => {});
+    const big = EVENT_PICK.twang.bigScale + 1;
+    const small = EVENT_PICK.twang.bigScale - 1;
+    const plays = capture((i) => twangAt(0, 0, i % 2 ? big : small));
+    expect(plays[0]).toBe(plays[N - 1]);
+    expect(twang).toHaveBeenCalledTimes(N);
+    expect(twang.mock.calls[0]).toEqual([EVENT_PICK.twang.small]);
+    expect(twang.mock.calls[N - 1]).toEqual([EVENT_PICK.twang.big]);
+  });
+
+  it('footstep: same callback, surface and volume of each call', () => {
+    const step = vi.spyOn(Snd, 'step').mockImplementation(() => {});
+    const plays = capture((i) => stepAt(0, 0, i % 2 ? 'stone' : 'snow', i / N));
+    expect(plays[0]).toBe(plays[N - 1]);
+    expect(step).toHaveBeenCalledTimes(N);
+    expect(step.mock.calls[0]).toEqual(['snow', 0]);
+    expect(step.mock.calls[N - 1]).toEqual(['stone', (N - 1) / N]);
+  });
+});
+
+describe('sound-at triggers: thump, crash, slam, range', () => {
+  it('thump: same callback, volume of each call', () => {
+    const thump = vi.spyOn(Snd, 'thump').mockImplementation(() => {});
+    const plays = capture((i) => thumpAt(0, 0, i / N));
+    expect(plays[0]).toBe(plays[N - 1]);
+    expect(thump).toHaveBeenCalledTimes(N);
+    expect(thump.mock.calls[0]).toEqual([0]);
+    expect(thump.mock.calls[N - 1]).toEqual([(N - 1) / N]);
+  });
+
+  it('crash and slam: one callback each, right Snd function', () => {
+    const crash = vi.spyOn(Snd, 'crash').mockImplementation(() => {});
+    const slam = vi.spyOn(Snd, 'slam').mockImplementation(() => {});
+    const crashes = capture(() => crashAt(0, 0));
+    const slams = capture(() => slamAt(0, 0));
+    expect(crashes[0]).toBe(crashes[N - 1]);
+    expect(slams[0]).toBe(slams[N - 1]);
+    expect(crashes[0]).not.toBe(slams[0]);
+    expect(crash).toHaveBeenCalledTimes(N);
+    expect(slam).toHaveBeenCalledTimes(N);
+  });
+
+  it('out of range: no Snd.at call for any trigger', () => {
+    const at = vi.spyOn(Snd, 'at').mockImplementation(() => {});
+    const far = SOUND_SPATIAL.range;
+    groanAt(far, 0);
+    twangAt(0, far, 1);
+    stepAt(far, far, 'dirt', 1);
+    thumpAt(-far, 0, 1);
+    crashAt(0, -far);
+    slamAt(far * 2, 0);
+    expect(at).not.toHaveBeenCalled();
+    groanAt(SOUND_DELAY.minDist - 1, 0);
+    expect(at).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('sound travel delay', () => {
+  it('delayFor: instant under minDist, dist / speed after, capped at maxDelay', () => {
+    expect(delayFor(0)).toBe(0);
+    expect(delayFor(SOUND_DELAY.minDist - 0.01)).toBe(0);
+    const mid = SOUND_DELAY.minDist * 2;
+    expect(delayFor(mid)).toBeCloseTo(mid / SOUND_DELAY.speed);
+    expect(delayFor(SOUND_DELAY.maxDelay * SOUND_DELAY.speed * 10)).toBe(SOUND_DELAY.maxDelay);
+  });
+
+  it('far sound plays after its delay with its own arguments, near one at once', () => {
+    vi.useFakeTimers();
+    try {
+      const thump = vi.spyOn(Snd, 'thump').mockImplementation(() => {});
+      vi.spyOn(Snd, 'at').mockImplementation((_spot, play) => play());
+      const far = SOUND_DELAY.minDist * 2;
+      thumpAt(far, 0, 0.25);
+      thumpAt(0, 0, 0.5);
+      expect(thump.mock.calls).toEqual([[0.5]]);
+      vi.advanceTimersByTime(delayFor(far) * 1000 - 1);
+      expect(thump).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(2);
+      expect(thump.mock.calls).toEqual([[0.5], [0.25]]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('delayed sound state', () => {
+  const far = SOUND_DELAY.minDist * 2;
+
+  it('stale: only a sound emitted after the current step', () => {
+    expect(stale(5, 5)).toBe(false);
+    expect(stale(4, 5)).toBe(false);
+    expect(stale(6, 5)).toBe(true);
+  });
+
+  it('spot (gain / pan) uses the camera at emit, not at fire', async () => {
+    const { CAM } = await import('../render/camera.ts');
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(Snd, 'thump').mockImplementation(() => {});
+      const at = vi.spyOn(Snd, 'at').mockImplementation(() => {});
+      thumpAt(far, 0, 0.25);
+      CAM.tx = far;
+      vi.advanceTimersByTime(delayFor(far) * 1000 + 1);
+      const spot = at.mock.calls[0]?.[0];
+      // listener moved onto the source meanwhile (would be pan 0, gain 1): the spot is the emit-time one
+      expect(spot?.pan).toBeGreaterThan(0);
+      expect(spot?.gain).toBeLessThan(1);
+    } finally {
+      CAM.tx = 0;
+      vi.useRealTimers();
+    }
+  });
+
+  it('a rewound G.step drops the delayed sound', () => {
+    vi.useFakeTimers();
+    const step = G.step;
+    try {
+      const at = vi.spyOn(Snd, 'at').mockImplementation(() => {});
+      G.step = 100;
+      thumpAt(far, 0, 0.25);
+      G.step = 0;
+      vi.advanceTimersByTime(delayFor(far) * 1000 + 1);
+      expect(at).not.toHaveBeenCalled();
+    } finally {
+      G.step = step;
+      vi.useRealTimers();
+    }
+  });
+});

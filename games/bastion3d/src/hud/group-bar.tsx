@@ -1,6 +1,6 @@
 // Control group bar: one button per non-empty group (key, size or building); a click recalls it, twice jumps there.
 import type { JSX } from 'preact';
-import { groups, type Selection } from '../selection.ts';
+import { groups, type Selection } from '../input/selection.ts';
 import { focusGame, recallGroup } from './actions.ts';
 import { groupHp } from './group-hp.ts';
 import { groupKey } from './hotkeys.ts';

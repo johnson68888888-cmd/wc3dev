@@ -1,9 +1,9 @@
 // Lobby & loading-screen map preview: caches worker-rendered terrain previews and paints them with the camp beacon.
 import type { MapSpec } from '../data/map.ts';
 import { LOBBY } from '../data/view.ts';
-import type { PreviewAsk, PreviewMap } from '../preview-worker.ts';
-import PreviewWorker from '../preview-worker.ts?worker&inline';
-import { terrainImage } from '../terrain-image.ts';
+import type { PreviewAsk, PreviewMap } from '../world/preview-worker.ts';
+import PreviewWorker from '../world/preview-worker.ts?worker&inline';
+import { terrainImage } from '../world/terrain-image.ts';
 
 export interface CachedPreview {
   key: string;

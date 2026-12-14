@@ -1,9 +1,9 @@
 // Save slot list (game menu): each slot's meta with save / load / delete; overwriting or deleting asks first.
 import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
+import { deleteSlot, loadSlot, saveSlot } from '../app/session.ts';
 import { SAVE_SLOTS } from '../data/view.ts';
-import type { SaveMeta } from '../save-meta.ts';
-import { deleteSlot, loadSlot, saveSlot } from '../session.ts';
+import type { SaveMeta } from '../save/save-meta.ts';
 import { slotList } from './state.ts';
 
 const slotName = (n: number): string => (n ? `存档位 ${n}` : '快速存档');

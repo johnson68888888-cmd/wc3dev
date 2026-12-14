@@ -64,5 +64,5 @@ Shift+F5–F8 把当前镜头存进去（只在本局有效）；Enter 打开消
 训练、升级、集结点对选中的同类建筑都生效，修理、拆除对选中的全部建筑生效。
 小地图：点击或拖动移动视角（瞄准指令时点小地图下令）；右键让选中的士兵移动，选中兵营时设集结点；Alt+点击在小地图上标记一个信号。
 小地图上的镜头框是包住当前画面的方框；火情的下风处会被点燃的树标出风险提示。
-所有按键、鼠标操作的默认值在 `src/data/bindings.ts` 一张表里定义（改过的按键由 `src/keymap.ts` 套上），
-处理函数在 `src/controls.ts`（基于 `packages/input`，鼠标 Pointer Events）。只做电脑端：触屏和手机布局不支持。
+所有按键、鼠标操作的默认值在 `src/data/bindings.ts` 一张表里定义（改过的按键由 `src/input/keymap.ts` 套上），
+处理函数在 `src/input/controls.ts`（基于 `packages/input`，鼠标 Pointer Events）。只做电脑端：触屏和手机布局不支持。

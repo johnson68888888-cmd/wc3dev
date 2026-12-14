@@ -4,19 +4,19 @@
 import { options, type VNode } from 'preact';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { HUD } from '../data/view.ts';
-import { G } from '../game-state.ts';
+import { G } from '../sim/game-state.ts';
 import { hudUpdate, mountHud } from './hud.tsx';
 import { gameMenu, refresh } from './state.ts';
 
-vi.mock('../minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {}, minimapDirty: () => {} }));
+vi.mock('../minimap/minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {}, minimapDirty: () => {} }));
 vi.mock('./map-preview.ts', () => ({ previewMap: () => {}, getCachedPreview: () => null, paintMapPreview: () => {} }));
-vi.mock('../camera.ts', () => ({
+vi.mock('../render/camera.ts', () => ({
   input: { pointer: {}, locked: false, unlock: () => {} },
   camFocus: () => {},
   CAM: { yaw: 0 },
 }));
 // render.ts awaits a WebGPU renderer at import: stand in no-op objects for everything it exports
-vi.mock('../render.ts', () => {
+vi.mock('../render/render.ts', () => {
   const noop: object = new Proxy(() => noop, {
     get: (_, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => 0 : noop),
   });

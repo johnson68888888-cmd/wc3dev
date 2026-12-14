@@ -1,14 +1,15 @@
 // HUD and hotkey actions on the hero's skills: learn, pick a talent, cast; aimed skills and orders get their target.
-import { command } from '../commands.ts';
+
 import { SKILL, type SkillKey } from '../data/skills.ts';
-import { type Drop, G } from '../game-state.ts';
-import { heroUnit } from '../hero.ts';
-import { castCheck } from '../hero-skills.ts';
-import type { DropId } from '../ids.ts';
-import { fxMarker } from '../order-marker.ts';
-import { selectNone } from '../picking.ts';
-import { inSubgroup, sel } from '../selection.ts';
-import type { Soldier } from '../units.ts';
+import { fxMarker } from '../fx/order-marker.ts';
+import { heroUnit } from '../heroes/hero.ts';
+import { castCheck } from '../heroes/hero-skills.ts';
+import { selectNone } from '../input/picking.ts';
+import { inSubgroup, sel } from '../input/selection.ts';
+import { command } from '../sim/commands.ts';
+import { type Drop, G } from '../sim/game-state.ts';
+import type { DropId } from '../sim/ids.ts';
+import type { Soldier } from '../units/units.ts';
 import { orderSelected, report, resumeIfPaused } from './actions.ts';
 import { type Aim, aim, type ForgeAct, forgeMode, learnMenu, refresh } from './state.ts';
 

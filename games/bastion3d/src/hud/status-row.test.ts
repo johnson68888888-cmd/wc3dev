@@ -3,9 +3,9 @@
 import { beforeEach, expect, test } from 'vitest';
 import { SKILL } from '../data/skills.ts';
 import { STATUS } from '../data/status.ts';
-import { G } from '../game-state.ts';
-import { freshGame, withHero } from '../test-fixtures.ts';
-import { uSpawn } from '../units.ts';
+import { freshGame, withHero } from '../dev/test-fixtures.ts';
+import { G } from '../sim/game-state.ts';
+import { uSpawn } from '../units/units.ts';
 import { soldierStatus } from './status-row.tsx';
 
 beforeEach(() => freshGame(true));

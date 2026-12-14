@@ -1,6 +1,6 @@
 // Launcher Guide tab: 4 visual gameplay pillar cards + 4 Warcraft keycap quick-reference cards (live keybinds).
 import type { JSX } from 'preact';
-import { heroKindDef } from '../game-state.ts';
+import { heroKindDef } from '../sim/game-state.ts';
 import { hotkey, skillHotkey } from './hotkeys.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { gameMenu } from './state.ts';
