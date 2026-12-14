@@ -220,8 +220,13 @@ export function bRenderBars(): void {
   const bar = BUILDING_FX.bar;
   for (const b of BLD) {
     if (!b.alive) continue;
-    if (barShown(b))
-      hpPush(b.x, barBase(b) + bar.y, b.z, Math.min(bar.max, bar.size + b.def.w * bar.perW), b.hp / b.mhp);
+    const hp = barShown(b);
+    if (!hp && b.done) continue;
+    const y = barBase(b) + bar.y;
+    const w = Math.min(bar.max, bar.size + b.def.w * bar.perW);
+    if (hp) hpPush(b.x, y, b.z, w, b.hp / b.mhp);
+    // a site always shows its own construction bar under the hp bar (hp grows with it, so one bar can't say both)
+    if (!b.done) hpPush(b.x, y - bar.buildGap, b.z, w, b.prog, true);
   }
 }
 /** View of a building (tests): model group, turret and fire, or undefined. */

@@ -38,6 +38,7 @@ const GFX_SWITCHES: readonly SwitchItem[] = [
 const UI_SWITCHES: readonly SwitchItem[] = [
   { key: 'lockMouse', label: '鼠标锁定在窗口内', sub: '点战场锁光标，适合全屏滚屏（Esc 解锁）' },
   { key: 'pauseOnBlur', label: '切走窗口自动暂停', sub: '离开页面时自动冻结战局进度' },
+  { key: 'pauseOnBoon', label: '敕令三选一时暂停', sub: '黎明敕令弹出后战局停住，选完继续' },
   { key: 'hints', label: '新手事件提示', sub: '首次触发新机制时在右下角简短提示' },
 ];
 const BACKUP_TAGS: readonly [IconName, string][] = [

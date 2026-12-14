@@ -1,7 +1,7 @@
 // Neutral camp rules: placement and tiers, tougher sleeping guards, the leash home, clearing rewards and item pickup.
 import { hypot } from '@wc3dev/core';
 import { expect, test } from 'vitest';
-import { placeBuilding } from './buildings.ts';
+import { BLD, placeBuilding } from './buildings.ts';
 import { campCount, campFar, campTier } from './camps.ts';
 import { command } from './commands.ts';
 import { CAMPS } from './data/camps.ts';
@@ -18,7 +18,7 @@ import { G } from './game-state.ts';
 import { cellIdx, HALF } from './grid.ts';
 import { heroUnit } from './hero.ts';
 import { findSpot, runSim } from './test-fixtures.ts';
-import type { Soldier } from './units.ts';
+import { type Soldier, uDamage } from './units.ts';
 import { freeCellsInRing } from './waves.ts';
 import { zKill } from './zombie-damage.ts';
 import { zPow } from './zombie-power.ts';
@@ -144,6 +144,27 @@ test('clearing a camp pays gold and hero xp; the leader drops gear', () => {
   expect(G.runes.map((r) => r.id)).not.toContain(900);
   expect(G.runes.at(-1)).toMatchObject({ x: G.camps[1].x, z: G.camps[1].z });
   expect(G.loot.drops.length).toBeGreaterThanOrEqual(LOOT_SRC.chief.n);
+});
+
+test('a camp cleared while the hero is down or not yet summoned banks its xp; the levels come when it stands', () => {
+  const hero = campGame();
+  uDamage(hero, 1e6, 'chaos');
+  runSim(0.1);
+  expect(G.hero.slot).toBe(-1);
+  const lv = G.hero.level;
+  const xp = G.hero.xp;
+  G.hero.xp = HERO.xpTo[lv - 1] - 1;
+  for (const i of guards(0)) zKill(i);
+  expect(G.hero.xp - (HERO.xpTo[lv - 1] - 1)).toBe(CAMPS.tiers[G.camps[0].tier].xp);
+  expect(G.hero.level).toBe(lv);
+  expect(xp).toBeLessThan(G.hero.xp);
+  const altar = [...BLD].find((b) => b.alive && b.def.key === 'altar');
+  if (!altar) throw new Error('no altar');
+  command({ t: 'train', id: altar.id, unit: 'hero' });
+  expect(runSim(UDEF.hero.bt * 2, () => G.hero.level > lv)).toBe(true);
+  newGame(1);
+  for (const i of guards(0)) zKill(i);
+  expect([G.hero.summoned, G.hero.xp]).toEqual([false, CAMPS.tiers[G.camps[0].tier].xp]);
 });
 
 test('the final wave wakes every sleeping zombie on the map; camp guards leave their camps for the base', () => {

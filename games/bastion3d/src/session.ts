@@ -18,6 +18,7 @@ import { G } from './game-state.ts';
 import { CAMP } from './grid.ts';
 import { setSpeed } from './hud/actions.ts';
 import { hotkey } from './hud/hotkeys.ts';
+import { saveFaultText } from './hud/save-fault.ts';
 import { buildMenu, endResult, endScore, menuOpen, msg, refresh, replayBar, SESSION } from './hud/state.ts';
 import { legacyCmd, runEnd } from './legacy.ts';
 import { minimapDirty } from './minimap.ts';
@@ -107,20 +108,19 @@ export function startGame(
     msg(`建造民居和伐木场发展经济，第一波尸潮 ${mins} 分钟后到来`, 'good');
   });
 }
-/** Writes slot `n` (0: quick save). `quiet`: no message (autosave). */
+/** Writes slot `n` (0: quick save). `quiet`: no message when it worked (autosave); a failure always says why. */
 export async function saveSlot(n: number, quiet = false): Promise<void> {
   if (!SESSION.started || G.over) return;
-  const ok = await writeSlot(saves, metas, n, saveGame(), Date.now());
+  const fault = await writeSlot(saves, metas, n, saveGame(), Date.now());
   await refreshSlots();
-  if (quiet) return;
-  if (ok) msg(n ? `已存入存档位 ${n}` : `已存档（${hotkey('quickLoad')} 读档）`, 'good');
-  else msg('存档失败：浏览器不允许本地存储');
+  if (fault) msg(quiet ? `自动${saveFaultText(fault, false)}` : saveFaultText(fault, false), 'bad');
+  else if (!quiet) msg(n ? `已存入存档位 ${n}` : `已存档（${hotkey('quickLoad')} 读档）`, 'good');
 }
 export const quickSave = (quiet = false): Promise<void> => saveSlot(0, quiet);
 export async function loadSlot(n: number): Promise<void> {
-  const s = await saves.get(slotKey(n));
-  if (!s) return msg('没有存档');
-  loadGame(s, { owned: true });
+  const r = await saves.read(slotKey(n));
+  if (!('save' in r)) return msg(saveFaultText(r, true), r.problem === 'none' ? '' : 'bad');
+  loadGame(r.save, { owned: true });
   await afterEnter(() => {
     enter();
     const cc = BLD.find((b) => b.alive && b.def.key === 'cc');

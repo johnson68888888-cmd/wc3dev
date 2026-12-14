@@ -35,6 +35,7 @@
   gap: 10px;
 }
 .boon-card {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -55,6 +56,17 @@
       0 4px 16px rgb(from var(--glow) r g b / 0.25);
     transform: translateY(-2px);
   }
+}
+.boon-hk {
+  position: absolute;
+  right: 6px;
+  top: 5px;
+  padding: 1px 4px;
+  font: 700 10px / 1 var(--f-num);
+  color: var(--bone-dim);
+  border: 1px solid var(--trim-dim);
+  border-radius: 2px;
+  pointer-events: none;
 }
 .boon-ic {
   flex: none;

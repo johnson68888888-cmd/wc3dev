@@ -63,6 +63,11 @@
       color: var(--warm-ink);
     }
   }
+  /* forge mode on: the header names it, in the chosen ink (ui-style: no bright gold block) */
+  & .forge-on {
+    color: var(--chosen-ink);
+    cursor: help;
+  }
   & b.num {
     font-size: 14px;
     color: var(--bone);

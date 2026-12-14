@@ -110,8 +110,16 @@ test('a new game after playing equals a new game in a fresh process (no leaks ac
 });
 
 function fakeSlots<T>(db: Map<string, T>): SaveSlots<T> {
+  const read = async (k: string) => {
+    const save = db.get(k);
+    return save === undefined ? { problem: 'none' as const, detail: '' } : { save };
+  };
   return {
-    put: async (k, v) => !!db.set(k, v),
+    put: async (k, v) => {
+      db.set(k, v);
+      return null;
+    },
+    read,
     get: async (k) => db.get(k),
     remove: async (k) => void db.delete(k),
   };
@@ -133,8 +141,8 @@ test('slot meta records what the list shows; the newest slot wins; clearing empt
   const a = new Map<string, Save>();
   const m = new Map<string, SaveMeta>();
   const [saves, metas] = [fakeSlots(a), fakeSlots(m)];
-  expect(await writeSlot(saves, metas, 2, s, 1000)).toBe(true);
-  expect(await writeSlot(saves, metas, 0, s, 5000)).toBe(true);
+  expect(await writeSlot(saves, metas, 2, s, 1000)).toBeNull();
+  expect(await writeSlot(saves, metas, 0, s, 5000)).toBeNull();
   expect(m.get(metaKey(2))).toEqual(meta);
   expect(newestSlot([m.get(metaKey(0)), undefined, m.get(metaKey(2))])).toBe(0);
   expect(newestSlot([undefined, undefined])).toBe(-1);

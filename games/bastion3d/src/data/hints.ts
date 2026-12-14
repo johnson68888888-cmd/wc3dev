@@ -9,7 +9,7 @@ export const HINTS = [
     on: 'placed',
     side: 'above',
     target: '#sel',
-    text: '建筑施工中：工人干完才算数。选中建筑可升级、训练或拆除。',
+    text: '建筑施工中：金色进度条走满才完工，悬停可看剩余秒数。选中建筑可升级、训练或拆除。',
   },
   {
     id: 'waveWarn',

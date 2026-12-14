@@ -1,5 +1,5 @@
 // Save slot bookkeeping: per-slot meta records (what the slot list shows), slot keys, newest slot, legacy key move.
-import type { SaveSlots } from '@wc3dev/core';
+import type { SaveFault, SaveSlots } from '@wc3dev/core';
 import { DIFFICULTIES } from './data/game.ts';
 import { MAP_CHOICES, type MapSpec } from './data/map.ts';
 import type { Save } from './save.ts';
@@ -49,16 +49,15 @@ export function newestSlot(metas: readonly (SaveMeta | undefined)[]): number {
   return best;
 }
 
-/** Writes `save` and its meta into slot `n`; false when storage refused. */
+/** Writes `save` and its meta into slot `n`; null when stored, else why not. */
 export async function writeSlot(
   saves: SaveSlots<Save>,
   metas: SaveSlots<SaveMeta>,
   n: number,
   save: Save,
   time: number,
-): Promise<boolean> {
-  if (!(await saves.put(slotKey(n), save))) return false;
-  return metas.put(metaKey(n), slotMeta(save, time));
+): Promise<SaveFault | null> {
+  return (await saves.put(slotKey(n), save)) ?? metas.put(metaKey(n), slotMeta(save, time));
 }
 export async function clearSlot(saves: SaveSlots<Save>, metas: SaveSlots<SaveMeta>, n: number): Promise<void> {
   await metas.remove(metaKey(n));
@@ -68,7 +67,7 @@ export async function clearSlot(saves: SaveSlots<Save>, metas: SaveSlots<SaveMet
 export async function migrateLegacy(saves: SaveSlots<Save>, metas: SaveSlots<SaveMeta>): Promise<void> {
   const old = await saves.get(LEGACY_KEY);
   if (old && !(await saves.get(slotKey(0)))) {
-    if (!(await writeSlot(saves, metas, 0, old, 0))) return;
+    if (await writeSlot(saves, metas, 0, old, 0)) return;
   }
   await saves.remove(LEGACY_KEY);
 }

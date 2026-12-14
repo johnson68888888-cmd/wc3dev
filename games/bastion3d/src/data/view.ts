@@ -74,6 +74,8 @@ export const OVERLAYS = {
     lowAt: 0.25,
     highAt: 0.6,
     empty: [0.06, 0.03, 0.03],
+    /** construction progress fill (old gold), kept apart from the hp colours */
+    build: [0.78, 0.6, 0.3],
     alpha: 0.92,
   },
   blob: { max: 5000, y: 0.04, core: 0.15, dark: 0.55 },
@@ -128,7 +130,8 @@ export const BUILDING_FX = {
   fire: { area: 0.4, y: 0.45, size: 0.9, perW: 0.15 },
   /** the hp bar shows for hitT s after a hit (always while building, repairing or selected), y m above the roof,
    * size + perW × width long, at most max */
-  bar: { hitT: 5, y: 0.6, size: 0.8, perW: 0.45, max: 3 },
+  /** `buildGap`: the construction bar sits this far (m) under the hp bar */
+  bar: { hitT: 5, y: 0.6, size: 0.8, perW: 0.45, max: 3, buildGap: 0.22 },
 } as const;
 /** Manual save slots 1..SAVE_SLOTS; slot 0 is the quick save / autosave (K, L, page hidden). */
 export const SAVE_SLOTS = 6;
@@ -189,6 +192,8 @@ export const HUD = {
   tipDelayMs: 300,
   tipWarmMs: 400,
   groupJumpMs: 400,
+  /** a decree card ignores clicks and keys this long after the 3-choice appears (no pick by a stray click) */
+  boonArmMs: 400,
 } as const;
 /** Lobby: the preview is laid out once the settings rest for `previewWait` ms; the camp dot is `campDot` × the
  *  preview's width on each side of the centre. */

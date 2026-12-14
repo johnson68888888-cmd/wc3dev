@@ -4,10 +4,10 @@ import type { Building } from '../buildings.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF } from '../data/buildings.ts';
 import { BLD_MATERIAL } from '../data/material.ts';
-import { buildingHoverText, MATERIAL_NAME } from './building-hover-text.ts';
+import { buildingHoverText, buildText, MATERIAL_NAME } from './building-hover-text.ts';
 
 const bld = (key: keyof typeof BDEF, hp: number, heat = 0): Building =>
-  ({ def: BDEF[key], hp, mhp: 500, heat }) as unknown as Building;
+  ({ def: BDEF[key], hp, mhp: 500, heat, done: true, prog: 1 }) as unknown as Building;
 const lines = (b: Building, burning = false): string[] => [...(buildingHoverText(b, burning).lines ?? [])];
 
 describe('buildingHoverText', () => {
@@ -30,5 +30,13 @@ describe('buildingHoverText', () => {
     expect((BDEF.swall as { flammable?: number }).flammable ?? 0).toBe(0);
     expect(l).toContain('不可燃');
     expect(l.some((x) => x.startsWith('火情'))).toBe(false);
+  });
+  it('a site leads with its construction share and the seconds left (rounded up) at the build speed', () => {
+    const half = { ...bld('house', 100), done: false, prog: 0.5 } as Building;
+    expect(lines(half)[0]).toBe(`建造中 50%（剩余 ${(BDEF.house.bt / 2).toFixed(1)} 秒）`);
+    expect(buildText(half, 2)).toBe(`建造中 50%（剩余 ${(BDEF.house.bt / 4).toFixed(1)} 秒）`);
+    const late = buildText({ ...half, prog: 0.999 }, 1);
+    expect(late).toBe('建造中 99%（剩余 0.1 秒）');
+    expect(lines(bld('house', 100))[0]).toBe('生命 100 / 500');
   });
 });
