@@ -1,19 +1,18 @@
 // Kill rewards besides gear (loot.ts): clearing a neutral camp (gold, hero xp, rune), elite bounties and kill boons.
-import { BOON_VAL } from '../data/boons.ts';
 import { CAMPS } from '../data/camps.ts';
 import { HERO } from '../data/hero.ts';
 import { ELITE } from '../data/night.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { IN, runGain } from './run-stats.ts';
-import { boonCount, boonOnKill, spawnRuneAt } from './tech-bonuses.ts';
+import { boonOnKill, campGoldMul, spawnRuneAt, xpRushMul } from './tech-bonuses.ts';
 
 /** The hero earns `xp` (camp bonus, wherever it stands). A fallen or not yet summoned hero banks it in G.hero.xp:
  *  heroStep turns it into levels once the hero stands again. */
 function bonusXp(xp: number): void {
   const h = G.hero;
   if (h.level >= HERO.maxLevel) return;
-  const rush = 1 + BOON_VAL.xpRush.xpMul * boonCount('xpRush');
+  const rush = xpRushMul();
   h.xp += Math.round(xp * G.rules.heroXpMul * rush);
 }
 
@@ -29,7 +28,7 @@ export function guardDied(k: number): void {
   c.left--;
   if (c.left > 0) return;
   const T = CAMPS.tiers[c.tier];
-  const gold = T.gold * (1 + boonCount('xpRush'));
+  const gold = T.gold * campGoldMul();
   G.gold += gold;
   runGain(IN.camp, gold, 0);
   bonusXp(T.xp);

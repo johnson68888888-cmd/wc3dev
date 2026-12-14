@@ -10,6 +10,7 @@ import { G } from '../sim/game-state.ts';
 import { popUsed } from '../units/units.ts';
 import { ZS } from '../zombies/zombies.ts';
 import { focusGame, setSpeed, toggleSound } from './actions.ts';
+import { DecreeBar } from './decree-bar.tsx';
 import { resFlash } from './deny.ts';
 import { mmss } from './format.ts';
 import { fullscreenOn, toggleFullscreen } from './fullscreen.ts';
@@ -207,7 +208,10 @@ export function TopBar(): JSX.Element {
   tick.value;
   return (
     <div id="top" class="hud">
-      <Resources />
+      <div class="top-left">
+        <Resources />
+        <DecreeBar />
+      </div>
       <WavePlaque />
       <Controls />
     </div>

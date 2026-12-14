@@ -146,7 +146,7 @@ function weaponRows(b: Building): StatRow[] {
   const splash = bldSplashBreakdown(b);
   if (splash.final > 0) rows.push(row('溅射', splash, F_ONE));
   const arrows = bldArrowsBreakdown(b);
-  if (arrows.final > 1) rows.push(row('箭数', arrows, F_INT, () => ['每次射出的箭']));
+  if (b.def.key === 'tower' && arrows.final > 1) rows.push(row('箭数', arrows, F_INT, () => ['每次射出的箭']));
   return rows;
 }
 
