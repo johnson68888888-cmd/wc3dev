@@ -1,8 +1,9 @@
-// Ground loot view: rows are written and uploaded only when the drops, the hover or the beam filter change.
+// Ground loot view: rows are written and uploaded only when the drops, the hover, the loot filter or Alt
+// change.
 import { expect, test, vi } from 'vitest';
 import type { Drop } from '../sim/game-state.ts';
 
-const calls = vi.hoisted(() => ({ setInstance: 0 }));
+const calls = vi.hoisted(() => ({ setInstance: 0, alt: false }));
 vi.mock('@wc3dev/render', async (orig) => {
   const m = await orig<typeof import('@wc3dev/render')>();
   return {
@@ -16,6 +17,7 @@ vi.mock('@wc3dev/render', async (orig) => {
 vi.mock('../render/render.ts', async () => ({ scene: new (await import('three/webgpu')).Scene() }));
 vi.mock('../world/heights.ts', () => ({ groundY: () => 0 }));
 vi.mock('../fx/particles.ts', () => ({ fxEmbers: () => {} }));
+vi.mock('../render/camera.ts', () => ({ input: { held: () => calls.alt } }));
 
 const { QUALITY } = await import('../data/quality.ts');
 const { LOOT_VIEW } = await import('../data/view.ts');
@@ -63,6 +65,10 @@ test('an unchanged frame writes no rows and no upload; a change writes them agai
   const min = PREFS.lootMin;
   PREFS.lootMin = QUALITY.length - 1;
   expect(frames(1)).toBeGreaterThan(0);
+  calls.alt = true; // holding Alt shows what the filter hides
+  expect(frames(1)).toBeGreaterThan(0);
+  expect(frames(1)).toBe(0);
+  calls.alt = false;
   PREFS.lootMin = min;
 });
 

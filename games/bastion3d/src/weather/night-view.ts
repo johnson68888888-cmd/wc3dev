@@ -2,6 +2,7 @@
 // night; items on the ground (G.loot) glint so the hero can find them. View only.
 import { lerp } from '@wc3dev/core';
 import * as THREE from 'three/webgpu';
+import { lootShown } from '../app/prefs.ts';
 import { NIGHT } from '../data/night.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { FAR_LIGHT, STAGE } from '../data/view.ts';
@@ -41,7 +42,7 @@ export function nightView(dt: number): void {
   glint -= dt;
   if (glint > 0 || !G.loot.drops.length) return;
   glint = L.glint.every;
-  glintDrops(G.loot.drops, L.glint.seenR, sparkAt, L.glint.cap);
+  glintDrops(G.loot.drops, L.glint.seenR, sparkAt, L.glint.cap, lootShown);
 }
 
 const sun: [number, number, number] = [0, 0, 0];
@@ -69,6 +70,8 @@ function sunStep(): void {
   const z = lerp(sun[2], nightDir.z, k);
   stage.setMoonDir(x, y, z);
 }
+
+/** Drops the loot filter shows (Alt shows all) glint; hidden ones stay dark. */
 
 function sparkAt(x: number, z: number): void {
   fxSparks(x, groundY(x, z) + L.glint.y, z, L.glint.n, L.glint.spd);

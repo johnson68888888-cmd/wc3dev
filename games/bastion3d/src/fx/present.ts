@@ -45,7 +45,7 @@ import { fxDecal } from './blood-view.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { hitstopReset, hitstopTrigger } from './hitstop.ts';
 import { R } from './particles.ts';
-import { GEAR_ON, lootAnnounce, turned } from './present-gear.ts';
+import { GEAR_ON, lootAnnounce, meltFlush, meltReset, turned } from './present-gear.ts';
 import { HIT_ON } from './present-hit.ts';
 import {
   campClearedMsg,
@@ -264,6 +264,7 @@ ON[E.champion] = (x, _y, z) => {
   msg(`${ELITE[2].name}领着尸潮来了！`, 'warn');
 };
 ON[E.nightFall] = (_x, _y, _z, k) => {
+  meltFlush();
   msg(nightFallMsg(k, eliteCount(k), G.rules.waves), 'warn');
   showBanner(nightWarning(k, eliteCount(k), hasChampion(k), G.rules.waves));
 };
@@ -272,7 +273,6 @@ ON[E.finalAssault] = (_x, _y, _z, n) => {
   if (say) msg(say, 'warn');
 };
 ON[E.noiseWake] = (x, _y, z, _n, k) => alertAt(x, z, `枪声惊醒了${CAMPS.tiers[G.camps[k]?.tier ?? 0].name}的守卫！`);
-ON[E.dawn] = () => msg('天亮了，尸潮退去：趁白天去清剿野怪营地', 'good');
 /** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */
 export function presentEvents(): void {
   wallDust = 0;
@@ -290,6 +290,7 @@ export function presentReset(): void {
   hitstopReset();
   skillFxReset();
   lichFxReset();
+  meltReset();
   lastRiseMsg = -99;
   alertsReset();
   pingsReset();

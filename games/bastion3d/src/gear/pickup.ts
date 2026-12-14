@@ -164,3 +164,30 @@ export function pickupApply(id: DropId): void {
     G.hero.pickId = id;
   }
 }
+
+/** Squared distance from the hero (x, z) to drop d. */
+const dist2 = (d: Drop, x: number, z: number): number => (d.x - x) ** 2 + (d.z - z) ** 2;
+
+/** Drops within LOOT.areaR of (x, z) of quality ≥ min: the best first, then the nearest. */
+function areaDrops(min: number, x: number, z: number): Drop[] {
+  const r2 = LOOT.areaR * LOOT.areaR;
+  const near = G.loot.drops.filter((d) => d.gear.q >= min && dist2(d, x, z) <= r2);
+  return near.sort((a, b) => b.gear.q - a.gear.q || dist2(a, x, z) - dist2(b, x, z) || a.id - b.id);
+}
+
+/** Why the hero can't take the drops around it of quality ≥ min now, or '' (at least one must fit). */
+export function pickAreaCheck(min: number): string {
+  if (!Number.isInteger(min) || min < 0) return why('noChoice');
+  const s = heroUnit();
+  if (!s) return why('noHero');
+  const near = areaDrops(min, s.x, s.z);
+  if (!near.length) return why('noLootNear');
+  return near.some((d) => pickupSlot(d.gear) >= 0) ? '' : why('bagFull');
+}
+
+/** The hero takes every drop within LOOT.areaR of quality ≥ min that fits, the best first, where it stands. */
+export function pickAreaApply(min: number): void {
+  const s = heroUnit();
+  if (!s) return;
+  for (const d of areaDrops(min, s.x, s.z)) if (pickupSlot(d.gear) >= 0) take(dropIndex(d.id));
+}

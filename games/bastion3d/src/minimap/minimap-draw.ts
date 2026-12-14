@@ -2,6 +2,7 @@
 // colour go into one Path2D and are filled once (buildings, soldiers and the boss over a dark edge); the territory and
 // fog layers are cached (LAYOUT.terrVer / visionVer), the fog at one pixel per vision cell, scaled up soft.
 import { TAU } from '@wc3dev/core';
+import { lootShown } from '../app/prefs.ts';
 import { bossIndex } from '../boss/boss.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { VISION } from '../data/game.ts';
@@ -214,7 +215,7 @@ function drawCamps(ctx: Ctx, px: (w: number) => number): void {
   ctx.lineWidth = 1;
   ctx.stroke(rings);
   const loot = new Path2D();
-  for (const l of G.loot.drops) dot(loot, px(l.x), px(l.z), MM.lootSize);
+  for (const l of G.loot.drops) if (lootShown(l.gear.q)) dot(loot, px(l.x), px(l.z), MM.lootSize);
   fillPath(ctx, MM.loot, loot);
   if (!G.runes.length) return;
   for (const rn of G.runes) {

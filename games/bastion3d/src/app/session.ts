@@ -95,6 +95,7 @@ export function startGame(
   runEnd.value = null;
   const start = legacyCmd();
   if (start) command(start);
+  if (PREFS.lootAuto !== G.loot.auto) command({ t: 'lootAuto', q: PREFS.lootAuto });
   return afterEnter(() => {
     enter();
     camStart();

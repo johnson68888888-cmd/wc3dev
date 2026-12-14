@@ -35,7 +35,7 @@ export const LOOT_STYLE = {
   setRingR: 3.25,
   flare: 0.95,
   autoLabelMin: 2,
-  autoLabelMax: 24,
+  autoLabelMax: 10,
   labelStackH: 32,
 } as const;
 

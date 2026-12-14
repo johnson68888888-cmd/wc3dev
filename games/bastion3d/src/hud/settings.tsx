@@ -5,10 +5,13 @@ import { applyGfxLive } from '../app/engine-bridge.ts';
 import { hintsReset } from '../app/hints.ts';
 import { PREFS, type Prefs, setPref } from '../app/prefs.ts';
 import { Snd } from '../audio/sound.ts';
+import { LOOT as LOOT_RULES } from '../data/loot.ts';
 import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
 import { CAM_SPEEDS, GFX, HP_BARS, MOUSE_SENS, UI_SCALES, VOLUMES, WEATHER_DENSITY } from '../data/settings.ts';
 import { pal } from '../render/palette.ts';
+import { command } from '../sim/commands.ts';
+import { G } from '../sim/game-state.ts';
 import { fullscreenOn, toggleFullscreen } from './fullscreen.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { BackupButtons } from './settings-backup.tsx';
@@ -16,7 +19,7 @@ import { HelpTab, RulesTab } from './settings-info.tsx';
 import { KeyList, stopKeyWait } from './settings-keys.tsx';
 import { SoundTab } from './settings-sound.tsx';
 import { Pick, type SwitchItem, SwitchList } from './settings-widgets.tsx';
-import { pressed, refresh, tick } from './state.ts';
+import { pressed, refresh, SESSION, tick } from './state.ts';
 import { applyZoom } from './ui-zoom.ts';
 
 const TABS: readonly [Tab, string, IconName][] = [
@@ -51,6 +54,11 @@ const LOOT = QUALITY.map((q, i) => ({
   name: i === 0 ? '全部' : `${q.name[0]}${i < QUALITY.length - 1 ? '+' : ''}`,
 }));
 
+const AUTO = [
+  { key: -1, name: '关闭' },
+  ...QUALITY.slice(0, LOOT_RULES.autoMax + 1).map((q, i) => ({ key: i, name: i ? `${q.name[0]}及以下` : '白装' })),
+];
+
 /** Applies the colour-vision palette pref to the HUD's palette variables on :root (the canvas views read pal()). */
 export function applyPalette(): void {
   const p = pal();
@@ -74,6 +82,11 @@ const setGfxPref = (v: Prefs['gfx']): void => {
 const setPalettePref = (v: Prefs['palette']): void => {
   setPref('palette', v);
   applyPalette();
+};
+/** The auto-salvage choice: kept for new games, and set in the game running now (refused during a replay). */
+const setAutoPref = (v: number): void => {
+  setPref('lootAuto', v);
+  if (SESSION.started && !G.over) command({ t: 'lootAuto', q: v });
 };
 const setScalePref = (v: Prefs['uiScale']): void => {
   setPref('uiScale', v);
@@ -116,11 +129,19 @@ function GfxTab(): JSX.Element {
         />
         <Pick
           name="lootMin"
-          label="掉落光柱"
-          tip="低于所选品质的掉落不显示光柱（白、绿、蓝、紫、橙从低到高）"
+          label="掉落显示"
+          tip="低于所选品质的掉落完全隐藏：光柱、宝石、名字和小地图点都不显示，也点不到；按住 Alt 临时全部显示"
           rows={LOOT}
           now={PREFS.lootMin}
           set={(v) => setPref('lootMin', v)}
+        />
+        <Pick
+          name="lootAuto"
+          label="自动分解"
+          tip="所选品质及以下的新掉落不落地，直接按分解规则折成材料（成长、套装、传奇、诅咒、任务装备照常掉落）。本局立即生效，新开局沿用"
+          rows={AUTO}
+          now={SESSION.started ? G.loot.auto : PREFS.lootAuto}
+          set={setAutoPref}
         />
         <p class="note">悬停选项可查看说明，所有画面调整实时生效。</p>
       </section>

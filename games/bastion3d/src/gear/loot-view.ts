@@ -2,12 +2,13 @@
 // blazing HDR cores, mythic relic crystals, starburst glints and periodic rising embers on Epic / Set / Legendary.
 import { setInstance, showInstances, uploadFirst } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
-import { lootBeamShown, PREFS } from '../app/prefs.ts';
+import { LOOT_PEEK, lootShown, PREFS } from '../app/prefs.ts';
 import { QUALITY } from '../data/quality.ts';
 import { RUNE_DEF, RUNE_RULE } from '../data/runes.ts';
 import { SET_DROP } from '../data/sets.ts';
 import { LOOT_VIEW as V } from '../data/view.ts';
 import { fxEmbers } from '../fx/particles.ts';
+import { input } from '../render/camera.ts';
 import { gradeColour, SET_GRADE } from '../render/palette.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
@@ -57,7 +58,7 @@ const cores = colored(coreGeo, lootCoreMat(coreMeta));
 const rings = colored(ringGeo, lootRingMat(ringMeta));
 const flares = colored(lootFlareGeo(S.flare), lootFlareMat(gemMeta));
 
-const SIG = { len: -1, last: 0, hover: 0, min: 0, x: 0, z: 0, palette: '', rLen: -1, rLast: 0 };
+const SIG = { len: -1, last: 0, hover: 0, min: 0, all: false, x: 0, z: 0, palette: '', rLen: -1, rLast: 0 };
 const counts = { ng: 0, nb: 0, nc: 0 };
 
 function writeRune(rn: Rune): void {
@@ -104,7 +105,7 @@ function writeDrop(d: Drop): void {
   ringMeta.setXY(ng, d.id, tier);
   rings.instanceColor?.setXYZ(ng, c[0], c[1], c[2]);
   const beamH = isSet ? S.setBeamH : q.beamH * S.beamHScale;
-  if (beamH <= 0 || !lootBeamShown(d.gear.q)) return;
+  if (beamH <= 0) return;
   const bw = 0.85 + tier * 0.65;
   const nb = counts.nb++;
   setInstance(beams, nb, d.x, y, d.z, 0, bw, beamH, bw);
@@ -120,7 +121,10 @@ function writeDrop(d: Drop): void {
 function syncInstances(): void {
   counts.ng = counts.nb = counts.nc = 0;
   const drops = G.loot.drops;
-  for (let i = 0; i < drops.length && counts.ng < V.max; i++) writeDrop(drops[i] as Drop);
+  for (let i = 0; i < drops.length && counts.ng < V.max; i++) {
+    const d = drops[i] as Drop;
+    if (lootShown(d.gear.q)) writeDrop(d);
+  }
   const runes = G.runes;
   for (let i = 0; i < runes.length && counts.ng < ROWS; i++) writeRune(runes[i] as Rune);
   showInstances(gems, counts.ng);
@@ -155,6 +159,7 @@ function lootAmbientSparks(): void {
 
 /** Per frame: updates all instanced ground loot layers only when drops, hover, filter or palette changed. */
 export function lootView(): void {
+  LOOT_PEEK.all = input.held('names');
   lootAmbientSparks();
   const drops = G.loot.drops;
   const n = Math.min(drops.length, V.max);
@@ -174,6 +179,7 @@ export function lootView(): void {
     SIG.rLast === rLast &&
     SIG.hover === LOOT_SHOW.hover &&
     SIG.min === PREFS.lootMin &&
+    SIG.all === LOOT_PEEK.all &&
     SIG.palette === PREFS.palette &&
     SIG.x === sx &&
     SIG.z === sz
@@ -186,6 +192,7 @@ export function lootView(): void {
     rLast,
     hover: LOOT_SHOW.hover,
     min: PREFS.lootMin,
+    all: LOOT_PEEK.all,
     palette: PREFS.palette,
     x: sx,
     z: sz,
