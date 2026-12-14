@@ -89,7 +89,8 @@ Re-run it after any change to waves, zombies, towers, heroes or the economy.
    runs the WebGL 2 backend.
 3. Zombie crowd via TSL compute: deferred like the Worker (CPU profile of the horde scenario: sim ≈ 3.8 ms, three's
    render ≈ 4.7 ms).
-4. bastion3d gameplay / UI / AI-builder backlog, prioritised: `docs/bastion3d_review_and_roadmap.md`.
+4. bastion3d backlog, prioritised (gameplay, UI, AI builder, engine, real-GPU model fixes G1–G6):
+   `docs/bastion3d_review_and_roadmap.md`.
 
 ## Known issues / notes
 

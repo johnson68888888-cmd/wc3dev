@@ -8,7 +8,8 @@
 - **主导开发**：新同学（人工，走 PR 流程）。决定做什么功能、怎么做。
 - **AI 会话**：和人工一样走 PR 流程（见 `CONTRIBUTING.md` §2），检查通过后合并进 main。AI 自动加载 `CLAUDE.md`，
   本文和 `CONTRIBUTING.md` 是给人读的，AI 不必先读。
-- **代码质量和性能**：云端审计已停用（2026-12-13）；提 PR 前的自查清单和待修问题见 [`AUDIT.md`](AUDIT.md)。
+- **代码质量和性能**：云端审计已停用（2026-12-13）；提 PR 前的自查清单见 [`AUDIT.md`](AUDIT.md)，待修问题和排期见
+  [`bastion3d_review_and_roadmap.md`](bastion3d_review_and_roadmap.md)。
 
 ## 1. 项目是什么
 

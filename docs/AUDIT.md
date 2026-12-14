@@ -1,11 +1,11 @@
-# 代码质量与性能（自查清单 + 待修问题）
+# 代码质量与性能（自查清单 + 测量方法）
 
-主导开发的同学拉代码时读一遍「给功能开发的自查清单」即可；第 3 节是怎么测，第 4 节是还没修的问题。
+主导开发的同学拉代码时读一遍「给功能开发的自查清单」即可；第 3 节是怎么测，待修问题在路线图里（第 4 节）。
 
 ## 1. 审计流程（已停用）
 
-云端审计会话从 2026-12-13 起停用，`claude/audit-cloud` 分支不再更新。本文留下提 PR 前的自查清单（第 2 节）、
-测量方法（第 3 节）和还没修的问题清单（第 4 节）。
+云端审计会话从 2026-12-13 起停用，`claude/audit-cloud` 分支不再更新。本文留下提 PR 前的自查清单（第 2 节）和
+测量方法（第 3 节）。
 
 ## 2. 给功能开发的自查清单（提 PR 前）
 
@@ -30,18 +30,6 @@
 | draw call / 三角形 | `BUDGET_LOG=1 PW_CHROMIUM=... npx playwright test -g budgets --trace off` | 先 `npm run build` |
 | 测试覆盖 | 临时装 `@vitest/coverage-v8`（同 vitest 版本，不提交）后 `npx vitest run --coverage.enabled` | |
 
-## 4. 真机 GPU 遗留（PR #70，e40c22f，RX 9070 XT / Windows / WebGPU）
+## 4. 待修问题
 
-暂缓修复，下一轮再做。截图命令见 PR #70；云端 CPU 预览看不出 G1、G2。
-
-| 编号 | 问题 | 位置 |
-|---|---|---|
-| G1 | 骑士头盔：后斜方向背面仍过曝成白；钢甲噪点少了，但仍有成串黑白小点 | `games/bastion3d/src/hero-mat.ts` |
-| G2 | 头部 / 胸部特写都裁掉角尖 | `games/bastion3d/e2e/shots.spec.ts` `CLOSE` |
-| G3 | 举剑时持剑侧（右）肩刺朝后（不再朝下），肩甲穹顶与甲片间仍有小缝露背景 | `packages/figure/src/rig.ts` `PAD_FOLLOW` |
-| G4 | 食尸鬼举爪正面看，手和小臂仍断开、露出空心袖口；`ghoul-aim-34` 拍到的是手臂下垂，测不到 | `games/bastion3d/src/ghoul-model.ts` |
-| G5 | 骑士蓄力扭身时腰带骷髅和皮带被压扁，疑为本轮骨盆系数（`WAIST_BAND`）带出，未核实 | `packages/figure/src/crowd-pose.ts` |
-| G6 | budget 测试只在 `BUDGET_LOG=1` 时打印管线数；不带 `PERF` 的那次走软件 WebGL，不是显卡 | `games/bastion3d/e2e` budget |
-
-已通过：肩甲顶部不再过曝；铁卫大腿留在裙甲内（4 个攻击时刻 × 3 个角度）；管线 WebGPU 77、WebGL 76；
-PR 的截图命令直接拿到 WebGPU。
+不在这里记。bastion3d 的待办（含真机模型遗留 G1–G6）统一写在 `docs/bastion3d_review_and_roadmap.md`。
