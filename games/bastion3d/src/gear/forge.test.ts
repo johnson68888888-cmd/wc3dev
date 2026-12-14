@@ -1,7 +1,9 @@
 // Forge rules: salvage gives each quality's materials, upgrades raise the main affix with their odds and costs,
-// rerolls swap one non-main affix for a new kind; all only near a shop; saves keep materials and upgrades.
+// rerolls swap one non-main affix for a new kind; the backpack salvages its plain gear at once; all only near a shop;
+// saves keep materials and upgrades.
 import { expect, test } from 'vitest';
 import { REROLL, SALVAGE, UPGRADE } from '../data/forge.ts';
+import { HERO } from '../data/hero.ts';
 import { Q } from '../data/quality.ts';
 import { withHero } from '../dev/test-fixtures.ts';
 import { heroRefresh } from '../heroes/hero.ts';
@@ -102,4 +104,31 @@ test('saves keep materials and upgrades', () => {
   loadGame(structuredClone(saveGame()));
   expect(stateHash()).toBe(h);
   expect(G.mats.shard).toBe(2);
+});
+
+test('one-click salvage: backpack gear up to blue breaks; worn, purple, cursed, upgraded and soul gear stay', () => {
+  withHero();
+  const bag = HERO.slots;
+  const keep = {
+    worn: sword(Q.white),
+    purple: sword(Q.purple),
+    cursed: { ...sword(Q.green), curse: 'bleed' } as Gear,
+    upgraded: { ...sword(Q.blue), up: 1 },
+    box: { ...sword(Q.blue), ate: [] },
+  };
+  G.hero.items[0] = keep.worn;
+  G.hero.items[bag] = sword(Q.white);
+  G.hero.items[bag + 1] = sword(Q.blue);
+  G.hero.items[bag + 2] = keep.purple;
+  G.hero.items[bag + 3] = keep.cursed;
+  G.hero.items[bag + 4] = keep.upgraded;
+  G.hero.items[bag + 5] = keep.box;
+  heroRefresh();
+  const before = { ...G.mats };
+  expect(command({ t: 'salvageBag' })).toBe('');
+  expect(G.hero.items.slice(bag, bag + 6)).toEqual([null, null, keep.purple, keep.cursed, keep.upgraded, keep.box]);
+  expect(G.hero.items[0]).toBe(keep.worn);
+  expect(G.mats.scrap - before.scrap).toBe(SALVAGE[Q.white].scrap + SALVAGE[Q.blue].scrap);
+  expect(G.mats.dust - before.dust).toBe(SALVAGE[Q.blue].dust);
+  expect(command({ t: 'salvageBag' })).toBe('noBagSalvage');
 });

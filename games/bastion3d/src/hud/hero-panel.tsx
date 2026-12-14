@@ -19,6 +19,7 @@ import type { Soldier } from '../units/units.ts';
 import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
 import { AttrBlock } from './attr-block.tsx';
 import { CooldownSweep } from './cooldown.tsx';
+import { FORGE_NAME, renderBagSalvage, renderForgeBar } from './forge-bar.tsx';
 import { compareTarget, gearTip, matsText, shopTip, stonesText } from './gear-text.ts';
 import { takeForge } from './hero-actions.ts';
 import { itemKey } from './hotkeys.ts';
@@ -28,17 +29,10 @@ import { cancelDrag, consumeDragClick, slotDown, slotMove, slotUp } from './inv-
 import { Act, HpLine, ManaLine } from './parts.tsx';
 import { CombatCol, SelCard, type StatRow } from './sel-card.tsx';
 import { soldierCombat } from './sel-stats.ts';
-import { type ForgeAct, forgeMode, heldItem, type ItemTip } from './state.ts';
+import { forgeMode, heldItem, type ItemTip } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
 import { hideTip, showTip, tipHandlers, tipOf } from './tooltip.tsx';
 
-const FORGE_NAME = {
-  salvage: '分解',
-  gearUp: '强化',
-  reroll: '重铸',
-  socket: '镶嵌',
-  devour: '吞噬',
-} as const satisfies Record<Exclude<ForgeAct, ''>, string>;
 const FORGE_HINT = '逐件点击装备执行；右键或 Esc 退出';
 
 const carriedName = (it: Carried): string => (typeof it === 'string' ? IDEF[it].name : gearName(it));
@@ -200,13 +194,13 @@ function Inventory(): JSX.Element {
           整理
         </button>
       </div>
+      {renderForgeBar()}
       <div class="inv-act">{renderSlots(0, HERO.slots)}</div>
-      <div
-        class="inv-head bag-head"
-        {...tipHandlers(tipOf('背包', undefined, () => ['只存放物品，不提供属性和套装效果']))}
-      >
-        <span>背包</span>
-        <small>无属性</small>
+      <div class="inv-head bag-head">
+        <span class="bag-name" {...tipHandlers(tipOf('背包', undefined, () => ['只存放物品，不提供属性和套装效果']))}>
+          背包 <small>无属性</small>
+        </span>
+        {renderBagSalvage()}
       </div>
       <div class="inv-bag">{renderSlots(HERO.slots, G.hero.items.length)}</div>
     </div>

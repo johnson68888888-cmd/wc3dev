@@ -15,16 +15,22 @@ function hungryBox(): number {
   return G.hero.items.findIndex((it) => typeof it === 'object' && it?.ate !== undefined && !awakened(it));
 }
 
-/** Why the gear in `slot` can't be fed to the soul box now, or ''. */
-export function devourCheck(slot: number): string {
+/** Why the soul box can't devour anything now (no hero, no hungry box, no altar nearby), or ''. */
+export function devourGate(): string {
   const s = heroUnit();
   if (!s) return why('noHero');
+  if (hungryBox() < 0) return why('noBox', SOULBOX.name);
+  return nearAltar(s.x, s.z) ? '' : why('nearAltar');
+}
+
+/** Why the gear in `slot` can't be fed to the soul box now, or ''. */
+export function devourCheck(slot: number): string {
+  if (!heroUnit()) return why('noHero');
   const g = G.hero.items[slot];
   if (typeof g !== 'object' || !g) return why('onlyGear');
   if (g.ate || g.grow !== undefined || g.art) return why('noEat');
   if (g.curse) return why('cursedEat');
-  if (hungryBox() < 0) return why('noBox', SOULBOX.name);
-  return nearAltar(s.x, s.z) ? '' : why('nearAltar');
+  return devourGate();
 }
 
 /** The box takes one random affix of the gear in `slot` at its quality's share (a stone in it goes to the stock);

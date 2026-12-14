@@ -2,7 +2,8 @@
 // a shop. No DOM.
 
 import { type AffixKey, GEAR, KIND_POOL } from '../data/affixes.ts';
-import { MAT_KEYS, type MatCost, REROLL, SALVAGE, SALVAGE_SHARD, UPGRADE } from '../data/forge.ts';
+import { MAT_KEYS, type MatCost, REROLL, SALVAGE, SALVAGE_BAG, SALVAGE_SHARD, UPGRADE } from '../data/forge.ts';
+import { HERO } from '../data/hero.ts';
 import { STONE_KEYS } from '../data/stones.ts';
 import { heroRefresh, tradeCheck } from '../heroes/hero.ts';
 import { E, EV } from '../sim/events.ts';
@@ -43,6 +44,30 @@ export function salvageApply(slot: number): void {
   if (g.sock) G.stones[g.sock]++;
   fuseShards();
   EV.emit(E.salvaged, G.hero.x, 0, G.hero.z, g.q);
+}
+
+/** Backpack slots the one-click salvage breaks (SALVAGE_BAG), in slot order. */
+export function bagSalvageSlots(): number[] {
+  const out: number[] = [];
+  for (let i = HERO.slots; i < G.hero.items.length; i++) {
+    const g = gearAt(i);
+    if (!g || g.q > SALVAGE_BAG.maxQ || g.curse || g.up || g.grow !== undefined || g.ate !== undefined || g.art)
+      continue;
+    out.push(i);
+  }
+  return out;
+}
+
+/** Why the one-click backpack salvage can't run now, or ''. */
+export function bagSalvageCheck(): string {
+  const block = tradeCheck();
+  if (block) return block;
+  return bagSalvageSlots().length ? '' : why('noBagSalvage');
+}
+
+/** Salvages every backpack gear bagSalvageSlots picks, each as a single salvage would. */
+export function bagSalvageApply(): void {
+  for (const slot of bagSalvageSlots()) salvageApply(slot);
 }
 
 /** Why the gear in `slot` can't be upgraded now, or ''. */
