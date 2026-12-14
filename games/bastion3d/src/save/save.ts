@@ -66,7 +66,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 // 53: frost knight hero (Frost Nova, Raise Ghouls, the runeblade, Death Aura, Frost Wyrm) & timed summons
 // 54: regen and mana (unit defs' regen / mana / manaRegen, G.hero.mp), hero attributes
 // 55: boon income (IN.boon) in RUN, put-down drops lose their lock (Drop.t), woken stragglers in winCheck
-export const SAVE_VERSION = 55;
+// 56: the auto-salvage choice (G.loot.auto)
+export const SAVE_VERSION = 56;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

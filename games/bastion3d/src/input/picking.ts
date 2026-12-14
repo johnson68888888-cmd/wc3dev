@@ -1,6 +1,7 @@
 // Click, double-click and box selection: which soldier, zombie, building or item on the ground is under a screen point
 // or in a rectangle.
 import { V3 } from '@wc3dev/procgeo';
+import { lootShown } from '../app/prefs.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { LOOT_VIEW } from '../data/view.ts';
 import { ZT } from '../data/zombies.ts';
@@ -109,6 +110,7 @@ export function dropAt(x: number, y: number): number {
   let bd = 1;
   for (let k = 0; k < drops.length && k < LOOT_VIEW.max; k++) {
     const d = drops[k];
+    if (!lootShown(d.gear.q)) continue;
     const [sx, sy, sz] = toScreen(d.x, LOOT_VIEW.gemY, d.z);
     const r = dropPickRatio(sx, sy, sz, x, y);
     if (r < bd) {

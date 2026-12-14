@@ -26,6 +26,7 @@ import '../style/launcher-play.css';
 import '../style/launcher-rules.css';
 import '../style/save-slots.css';
 import '../style/follow.css';
+import '../style/reclaim.css';
 import '../style/replay.css';
 import '../style/float-text.css';
 import '../style/loot-names.css';

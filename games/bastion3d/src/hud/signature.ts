@@ -136,6 +136,7 @@ export function hudSignature(): number {
   mix(ZS.live);
   mix(G.kills);
   mix(G.wave);
+  mix(G.loot.drops.length);
   const left = G.nextWave - G.time;
   mix(Math.ceil(left));
   if (G.wave < G.rules.waves) mix(Math.floor((left / (G.wave === 0 ? G.rules.firstWave : G.rules.waveGap)) * 100));

@@ -145,7 +145,8 @@ const freshProgress = () => ({
   streakT: 0,
   streakTier: -1,
 });
-const freshLoot = () => ({ drops: [] as Drop[], next: 1, dry: 0, orange: false });
+/** loot.ts: drops on the ground, next id, purple pity, orange seen; `auto`: the auto-salvage choice (reclaim.ts) */
+const freshLoot = () => ({ drops: [] as Drop[], next: 1, dry: 0, orange: false, auto: -1 });
 const freshWave = () => ({
   spawnQ: [] as Spawn[],
   sideCells: [] as number[][],
