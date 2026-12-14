@@ -51,14 +51,3 @@ export const LCOL = {
   leather: [0.045, 0.04, 0.038],
   frost: [0.3, 0.92, 1.38],
 } as const satisfies Record<string, Rgb>;
-
-/** Allied Scourge Ghoul (食尸鬼) palette: grave-grey undead flesh, dark sinew, aged bone & cyan necromantic glow. */
-export const GHCOL = {
-  flesh: [0.145, 0.165, 0.14],
-  dark: [0.045, 0.048, 0.045],
-  sinew: [0.15, 0.055, 0.052],
-  bone: [0.54, 0.51, 0.42],
-  rags: [0.04, 0.045, 0.058],
-  claw: [0.45, 0.44, 0.37],
-  frost: [0.26, 0.92, 1.25],
-} as const satisfies Record<string, Rgb>;

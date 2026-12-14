@@ -293,7 +293,7 @@ L3 提供 3 种风格：铁壁塔防（Turtle）、均衡守望（Balanced，默
 | 问题 | 代码定位 | 方向 |
 |---|---|---|
 | **`src` 平铺 506 个文件**（已完成，2026-12-14） | `games/bastion3d/src` | 已按系统分成 20 个目录，只搬文件和改导入路径，玩法不变；目录说明见 `games/bastion3d/src/README.md`，新文件放进所属系统的目录。 |
-| **其余英雄单独渲染** | `hero-glb-view.ts` | 霜誓骑士与铸铁守卫已换成 glb 模型并单独绘制（每种每帧只画一个）；其余英雄仍是人群模型。要换就按现有做法（glb + 每帧摆姿势）逐个换，多阵营同时出场多名同款英雄时还要把「只画一个」改成按英雄数画。 |
+| **其余英雄单独渲染** | `hero-glb-view.ts` | 霜誓骑士、铸铁守卫与食尸鬼已换成 glb 模型并支持按池多实例绘制（共享几何体与材质）；其余英雄仍是人群模型，要换就按现有做法逐个换。 |
 | **冰霜巨龙合批**（复核：基本不成立） | `wyrm-view.ts`、`wyrm-mats.ts` | 原问题是约 30 个独立部件。提交 `55ea5eb` 已换成一个 glb 网格，现在只剩身体、核心球和两层冰息 4 个网格。不再单列，若预算测试超标再看。 |
 
 ### 8.2 真机 GPU 模型遗留（PR #70，`e40c22f`，RX 9070 XT / Windows / WebGPU）
@@ -305,7 +305,7 @@ L3 提供 3 种风格：铁壁塔防（Turtle）、均衡守望（Balanced，默
 | G1 | 骑士头盔：后斜方向背面仍过曝成白；钢甲噪点少了，但仍有成串黑白小点 | `games/bastion3d/src/heroes/hero-mat.ts` |
 | G2 | 头部 / 胸部特写都裁掉角尖 | `games/bastion3d/e2e/shots.spec.ts` `CLOSE` |
 | G3 | 举剑时持剑侧（右）肩刺朝后（不再朝下），肩甲穹顶与甲片间仍有小缝露背景 | `packages/figure/src/rig.ts` `PAD_FOLLOW` |
-| G4 | 食尸鬼举爪正面看，手和小臂仍断开、露出空心袖口；`ghoul-aim-34` 拍到的是手臂下垂，测不到 | `games/bastion3d/src/heroes/ghoul-model.ts` |
+| G4 | 食尸鬼举爪正面看，手和小臂仍断开、露出空心袖口（已改用蒙皮 glb `ghoul.glb` 彻底解决） | `games/bastion3d/src/heroes/hero-glb-view.ts` |
 | G5 | 骑士蓄力扭身时腰带骷髅和皮带被压扁，疑为本轮骨盆系数（`WAIST_BAND`）带出，未核实 | `packages/figure/src/crowd-pose.ts` |
 | G6 | budget 测试只在 `BUDGET_LOG=1` 时打印管线数；不带 `PERF` 的那次走软件 WebGL，不是显卡 | `games/bastion3d/e2e` budget |
 

@@ -1,4 +1,4 @@
-// Skinned GLB hero clip choice (frost knight + iron guard): death, casts, attack sync, walk rate, flinch, upper casts.
+// Skinned GLB clip choice (frost knight, iron guard, ghoul): death, casts, attack sync, walk rate, flinch.
 import { describe, expect, it } from 'vitest';
 import { GLB_HEROES, type GlbHeroKey } from '../data/hero-glb.ts';
 import { ANIM, HERO_ANIM } from '../sim/anim-mode.ts';
@@ -7,6 +7,7 @@ import { createHeroGlbAnim, type HeroGlbAnim, type HeroGlbIn } from './hero-glb-
 const DURS: Record<GlbHeroKey, Record<string, number>> = {
   lichking: { Idle: 4, Walk: 1, WalkFast: 1, Attack: 1, Hit: 1, Slam: 2, Die: 2, Snap: 2 },
   iron: { Idle: 2.5, Walk: 1.1, Attack: 1.67, Slam: 1.3, Cast: 2.37, Hit: 0.97, Die: 2.3 },
+  ghoul: { Idle: 6.1, Walk: 0.8, Attack: 2.33, Hit: 2.0, Die: 2.97 },
 };
 let nextId = 100;
 
@@ -171,5 +172,31 @@ describe('iron guard clip choice', () => {
     h.run(1);
     expect(h.a.cur).toBe(h.a.idx.Die);
     expect(h.a.t[h.a.idx.Die]).toBeCloseTo(0.8);
+  });
+});
+
+describe('ghoul summon clip choice', () => {
+  it('pools multiple instances, sprints with clamped walk rate, syncs claw slash and dies cleanly', () => {
+    expect(GLB_HEROES.ghoul.pool).toBeGreaterThanOrEqual(6);
+    const h = makeHarness('ghoul', { mode: ANIM.attack, rate: 0.85, shotT: 0, cd: 0.85 });
+    for (let i = 0; i < 120; i++) {
+      h.k.shotT = (h.k.shotT + 1 / 60) % h.k.rate;
+      h.k.cd = h.k.rate - h.k.shotT;
+      h.run(1);
+    }
+    const per = h.dur.Attack / h.k.rate;
+    expect(h.a.t[h.a.idx.Attack]).toBeCloseTo((h.spec.attack.hit + h.k.shotT * per) % h.dur.Attack, 1);
+
+    h.k.mode = ANIM.move;
+    h.k.speed = 4.5;
+    h.run(20);
+    expect(h.a.cur).toBe(h.a.idx.Walk);
+
+    h.k.alive = false;
+    h.k.mode = ANIM.die;
+    h.k.mt = 1.2;
+    h.run(1);
+    expect(h.a.cur).toBe(h.a.idx.Die);
+    expect(h.a.t[h.a.idx.Die]).toBeCloseTo(1.2);
   });
 });

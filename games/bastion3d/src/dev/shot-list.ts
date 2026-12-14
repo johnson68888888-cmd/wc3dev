@@ -8,7 +8,6 @@ import { FIRE_IDLE_POSE, FIRE_THROW_POSE } from '../data/firebearer-pose.ts';
 import { GUARD_IDLE_POSE } from '../data/hero-pose.ts';
 import { SOL_AIM_POSE, SOL_IDLE_POSE, type WeaponPose } from '../data/pose.ts';
 import { BLADE_RIG, bladeGeo } from '../heroes/blade-model.ts';
-import { GHOUL_RIG, ghoulGeo } from '../heroes/ghoul-model.ts';
 import { HERO_RIG, heroGeo } from '../heroes/hero-model.ts';
 import { firebearerGeo } from '../units/firebearer-model.ts';
 import { GUARD_RIG, guardsmanGeo } from '../units/guardsman-model.ts';
@@ -25,28 +24,6 @@ export interface ShotModel {
 }
 
 const toPose = (w: WeaponPose): PoseValues => zeroPose({ ...w, legLz: w.legSplay, legRz: -w.legSplay });
-/** ghoul-pose.ts basePose(lean, armL, armR, elbow, twist, hipY) as plain numbers */
-const ghoul = (lean: number, arm: number, elbow: number, twist: number, hipY: number): PoseValues =>
-  zeroPose({
-    lean,
-    twist,
-    hipY,
-    headX: -lean * 0.72,
-    legL: -0.26,
-    legR: 0.24,
-    kneeL: 0.54,
-    kneeR: 0.46,
-    legLz: 0.16,
-    legRz: -0.16,
-    armL: arm,
-    armLy: -0.2,
-    armLz: 0.14,
-    elbowL: elbow,
-    armR: arm + 0.1,
-    armRy: 0.2,
-    armRz: -0.14,
-    elbowR: elbow,
-  });
 
 export const SHOT_MODELS: readonly ShotModel[] = [
   {
@@ -60,12 +37,6 @@ export const SHOT_MODELS: readonly ShotModel[] = [
     geo: bladeGeo,
     piv: BLADE_RIG.piv,
     poses: { idle: toPose(BLADE_IDLE_POSE), wind: toPose(BLADE_WIND_POSE), slash: toPose(BLADE_SLASH_POSE) },
-  },
-  {
-    name: 'ghoul',
-    geo: ghoulGeo,
-    piv: GHOUL_RIG.piv,
-    poses: { idle: ghoul(0.46, -0.78, -0.92, 0.08, -0.11), wind: ghoul(0.24, -2.05, -0.68, -0.46, -0.05) },
   },
   { name: 'guardsman', geo: guardsmanGeo, piv: GUARD_RIG.piv, poses: { idle: toPose(GUARD_IDLE_POSE) } },
   {

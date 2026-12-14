@@ -17,14 +17,4 @@ export const HERO_BUILDS = {
   },
   /** 烈刃剑圣: lean but broad-shouldered swordsman, long arms, oversized blade */
   blade: { torso: { breadth: 1.08 }, arms: { len: 1.05, girth: 1.06 }, hands: 1.18, pauldrons: 1.15, weapon: 1.1 },
-  /** 食尸鬼: hunched, narrow chest, long ape arms with big claws, short bowed legs, head pushed forward */
-  ghoul: {
-    torso: { breadth: 0.9, depth: 0.95, hunch: 0.16 },
-    lift: 0.2,
-    arms: { len: 1.2, girth: 0.92 },
-    legs: { len: 0.9, girth: 0.95 },
-    hands: 1.4,
-    feet: 1.15,
-    head: 1.06,
-  },
 } as const satisfies Record<string, FigureBuild>;
