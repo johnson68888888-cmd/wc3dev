@@ -2,6 +2,7 @@
 // an item, Shift+click sells it at a shop nearby (purifies cursed gear), Ctrl+click puts gear down, right click picks
 // it up and the next click on a slot puts it there. Dragging a slot moves, drops or sells it (inv-drag.ts).
 import type { JSX } from 'preact';
+import { useEffect } from 'preact/hooks';
 import { critChance, critMulOf } from '../combat-stats.ts';
 import { hpRate } from '../curses.ts';
 import { MAT_KEYS } from '../data/forge.ts';
@@ -19,6 +20,7 @@ import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, sortHeroBag, use
 import { AttrBlock } from './attr-block.tsx';
 import { CooldownSweep } from './cooldown.tsx';
 import { compareTarget, gearTip, matsText, shopTip, stonesText } from './gear-text.ts';
+import { takeForge } from './hero-actions.ts';
 import { itemKey } from './hotkeys.ts';
 import { carriedIcon } from './icons/carried.ts';
 import { Icon } from './icons/icon.tsx';
@@ -26,9 +28,18 @@ import { cancelDrag, consumeDragClick, slotDown, slotMove, slotUp } from './inv-
 import { Act, HpLine, ManaLine } from './parts.tsx';
 import { CombatCol, SelCard, type StatRow } from './sel-card.tsx';
 import { soldierCombat } from './sel-stats.ts';
-import { forgeMode, heldItem, type ItemTip } from './state.ts';
+import { type ForgeAct, forgeMode, heldItem, type ItemTip } from './state.ts';
 import { StatusRow, soldierStatus } from './status-row.tsx';
 import { hideTip, showTip, tipHandlers, tipOf } from './tooltip.tsx';
+
+const FORGE_NAME = {
+  salvage: '分解',
+  gearUp: '强化',
+  reroll: '重铸',
+  socket: '镶嵌',
+  devour: '吞噬',
+} as const satisfies Record<Exclude<ForgeAct, ''>, string>;
+const FORGE_HINT = '逐件点击装备执行；右键或 Esc 退出';
 
 const carriedName = (it: Carried): string => (typeof it === 'string' ? IDEF[it].name : gearName(it));
 
@@ -45,7 +56,6 @@ function slotClick(i: number, e: MouseEvent): void {
   const from = heldItem.value;
   const forge = forgeMode.value;
   heldItem.value = -1;
-  forgeMode.value = '';
   if (forge) forgeItem(forge, i);
   else if (from >= 0) {
     if (from !== i) moveItemTo(from, i);
@@ -94,8 +104,10 @@ function slotHover(i: number, e: PointerEvent): void {
   if (item) showTip({ item }, e);
 }
 
+/** Right click: leaves forge mode, else picks the item up (the next slot click puts it there). */
 function slotPick(e: MouseEvent, i: number): void {
   e.preventDefault();
+  if (takeForge()) return;
   heldItem.value = heldItem.value === i || !G.hero.items[i] ? -1 : i;
 }
 
@@ -159,11 +171,25 @@ function renderSlots(from: number, to: number): JSX.Element[] {
   return out;
 }
 
+/** Forge mode stays on across clicks; it ends when the inventory leaves the panel (the hero is deselected). */
 function Inventory(): JSX.Element {
+  useEffect(
+    () => () => {
+      forgeMode.value = '';
+    },
+    [],
+  );
+  const forge = forgeMode.value;
   return (
     <div id="inv" class="inv">
       <div class="inv-head">
-        <span>装备</span>
+        {forge ? (
+          <span class="forge-on" {...tipHandlers(tipOf(`${FORGE_NAME[forge]}模式`, undefined, () => [FORGE_HINT]))}>
+            {FORGE_NAME[forge]}中
+          </span>
+        ) : (
+          <span>装备</span>
+        )}
         <button type="button" class="sort" onClick={sortHeroBag}>
           整理
         </button>

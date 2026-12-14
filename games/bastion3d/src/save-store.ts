@@ -5,40 +5,8 @@ import { SAVE_SLOTS } from './data/view.ts';
 import { canContinue, slotList } from './hud/state.ts';
 import { SAVE_VERSION, type Save } from './save.ts';
 import { metaKey, migrateLegacy, newestSlot, type SaveMeta } from './save-meta.ts';
-import { packBinary, unpackBinary } from './save-pack.ts';
 import { tauriInvoke } from './tauri.ts';
-
-function createTauriSlots<T extends { v: number }>(version: number): SaveSlots<T> {
-  return {
-    put: async (slot, save) => {
-      const inv = tauriInvoke();
-      if (!inv) return false;
-      try {
-        const bytes = packBinary(save);
-        return await inv<boolean>('save_slot', bytes, { headers: { 'x-slot': slot } });
-      } catch {
-        return false;
-      }
-    },
-    get: async (slot) => {
-      const inv = tauriInvoke();
-      if (!inv) return undefined;
-      try {
-        const buf = await inv<ArrayBuffer>('load_slot', { slot });
-        if (!buf || buf.byteLength === 0) return undefined;
-        const parsed = unpackBinary<T>(new Uint8Array(buf));
-        return parsed?.v === version ? parsed : undefined;
-      } catch {
-        return undefined;
-      }
-    },
-    remove: async (slot) => {
-      const inv = tauriInvoke();
-      if (!inv) return;
-      await inv<void>('delete_slot', { slot }).catch(() => {});
-    },
-  };
-}
+import { createTauriSlots } from './tauri-slots.ts';
 
 function pickSlots<T extends { v: number }>(name: string, version: number): SaveSlots<T> {
   return tauriInvoke() ? createTauriSlots<T>(version) : createSaveSlots<T>(name, version);

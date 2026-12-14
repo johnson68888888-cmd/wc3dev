@@ -23,6 +23,7 @@ import { grassView } from './grass.ts';
 import { treesView } from './trees.ts';
 import './grass.ts';
 import armorDetailUrl from './assets/textures/armor-detail.webp';
+import { simSpeed } from './boon-hold.ts';
 import { boss, bossView } from './boss-view.ts';
 import { buildingHoverUpdate } from './building-hover.ts';
 import { bRenderBars, bView } from './building-view.ts';
@@ -117,10 +118,19 @@ async function warmOnce(): Promise<void> {
   warmed = true;
 }
 
+/** The session speed, or 0 while the decree 3-choice holds the game (boon-hold.ts). */
+const liveSpeed = (): number =>
+  simSpeed(SESSION.speed, {
+    pref: PREFS.pauseOnBoon,
+    offered: G.boonOffer.length > 0,
+    over: G.over,
+    replay: SESSION.replay,
+  });
+
 function renderFrame(rdt: number): void {
   frameDomBegin();
   const a = SESSION.started ? loop.alpha : 1;
-  const gdt = rdt * SESSION.speed;
+  const gdt = rdt * liveSpeed();
   const showing = galleryMod?.showcaseStep(rdt) ?? false;
   camUpdate(rdt, following.value ? selCenter() : null);
   lockUpdate();
@@ -165,9 +175,9 @@ function frame(rdt: number): void {
   if (SESSION.started) {
     const hs = SESSION.replay ? 1 : hitstopScale(rdt);
     if (SESSION.replay) replayFrame(rdt);
-    else loop.advance(rdt * SESSION.speed * hs, stepAndPresent);
+    else loop.advance(rdt * liveSpeed() * hs, stepAndPresent);
     presentEvents();
-    stepFx(rdt * SESSION.speed * hs);
+    stepFx(rdt * liveSpeed() * hs);
   } else stepFx(rdt);
   const t1 = performance.now();
   renderFrame(rdt);

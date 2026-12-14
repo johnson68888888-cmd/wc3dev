@@ -8,10 +8,11 @@ import { G } from './game-state.ts';
 import { IN, runGain } from './run-stats.ts';
 import { boonCount, boonOnKill, spawnRuneAt } from './tech-bonuses.ts';
 
-/** The living hero earns `xp` (camp bonus, wherever it stands). */
+/** The hero earns `xp` (camp bonus, wherever it stands). A fallen or not yet summoned hero banks it in G.hero.xp:
+ *  heroStep turns it into levels once the hero stands again. */
 function bonusXp(xp: number): void {
   const h = G.hero;
-  if (h.slot < 0 || h.level >= HERO.maxLevel) return;
+  if (h.level >= HERO.maxLevel) return;
   const rush = 1 + BOON_VAL.xpRush.xpMul * boonCount('xpRush');
   h.xp += Math.round(xp * G.rules.heroXpMul * rush);
 }

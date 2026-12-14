@@ -16,7 +16,7 @@ import * as act from './hud/actions.ts';
 import { camBookmark, camHome, focusKey } from './hud/cam-actions.ts';
 import { hotkeysBlocked } from './hud/esc.ts';
 import { escPress } from './hud/esc-press.ts';
-import { selHeroAny, skillKey, toggleLearnMenu } from './hud/hero-actions.ts';
+import { selHeroAny, skillKey, takeForge, toggleLearnMenu } from './hud/hero-actions.ts';
 import { dragging } from './hud/inv-drag.ts';
 import { toggleMsgLog } from './hud/msg-log.tsx';
 import { aim, buildMenu, gameMenu, menuOpen, refresh, SESSION, selBox } from './hud/state.ts';
@@ -94,6 +94,7 @@ function order(g: Gesture): void {
     if (G.founded) cancelPlace();
     return;
   }
+  if (takeForge()) return;
   if (!act.takeAim()) smartOrder(g.x0, g.y0);
 }
 

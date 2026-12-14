@@ -115,7 +115,9 @@ test('hero skills: learn from the learn page, aim and cast from the card, the ul
   expect(errors).toEqual([]);
 });
 
-test('forge: near a shop the learn page salvages and upgrades the gear clicked next', async ({ page }) => {
+test('forge: near a shop the learn page salvages and upgrades every gear clicked until right click or Esc', async ({
+  page,
+}) => {
   const errors = await open(page, (s) => page.click(s));
   await ev(
     page,
@@ -127,20 +129,31 @@ test('forge: near a shop the learn page salvages and upgrades the gear clicked n
   );
   await run(page, 20);
   const bow = (q: number) => `{ base: 'bow', q: ${q}, lv: 5, aff: [{ k: 'dmg', v: 8 }] }`;
-  await ev(page, `__dbg.G.hero.items[0] = ${bow(2)}; __dbg.G.hero.items[1] = ${bow(1)};`);
+  await ev(
+    page,
+    `__dbg.G.hero.items[0] = ${bow(2)}; __dbg.G.hero.items[1] = ${bow(1)}; __dbg.G.hero.items[2] = ${bow(2)};`,
+  );
   await frames(page);
   const [h] = await project(page, '__dbg.SOL.filter((s) => s.def.hero).map((s) => [s.x, 1, s.z])');
   await page.mouse.click(...h);
   await page.locator('#card [data-act="learnMenu"]').click();
   const slots = page.locator('#inv [data-slot]');
   await page.locator('#card [data-forge="salvage"]').click();
+  // the mode stays on: two gears salvaged with one pick of the button
   await slots.nth(0).click();
-  expect(await ev(page, '__dbg.G.hero.items[0]')).toBe(null);
-  expect(await ev(page, '__dbg.G.mats')).toMatchObject({ scrap: 3, dust: 1 });
+  await slots.nth(2).click();
+  expect(await ev(page, '[__dbg.G.hero.items[0], __dbg.G.hero.items[2]]')).toEqual([null, null]);
+  expect(await ev(page, '__dbg.G.mats')).toMatchObject({ scrap: 6, dust: 2 });
+  await expect(page.locator('#inv .forge-on')).toHaveText('分解中');
+  await slots.nth(1).click({ button: 'right' });
+  await expect(page.locator('#inv .forge-on')).toHaveCount(0);
   await page.locator('#card [data-forge="gearUp"]').click();
   await slots.nth(1).click();
   expect(await ev(page, '__dbg.G.hero.items[1].up')).toBe(1);
-  expect(await ev(page, '__dbg.G.mats.scrap')).toBe(1);
+  expect(await ev(page, '__dbg.G.mats.scrap')).toBe(4);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#inv .forge-on')).toHaveCount(0);
+  expect(await ev(page, '__dbg.G.hero.items[1].up')).toBe(1);
   await expect(page.locator('#sel .stab')).toContainText('材料');
   // a great drop is announced across the screen
   await ev(page, `__dbg.lootAnnounce({ base: 'bow', q: 4, lv: 8, aff: [], leg: 'thunder' })`);

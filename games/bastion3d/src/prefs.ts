@@ -32,6 +32,8 @@ export interface Prefs {
   shake: boolean;
   /** Pause the game when the tab is hidden or the window loses focus (focus-pause.ts). */
   pauseOnBlur: boolean;
+  /** Hold the game while the dawn decree 3-choice is up (boon-hold.ts). */
+  pauseOnBoon: boolean;
   /** Graphics preset (data/settings.ts GFX). */
   gfx: GfxKey;
   hpBars: HpBarKey;
@@ -74,6 +76,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   lockMouse: false,
   shake: true,
   pauseOnBlur: true,
+  pauseOnBoon: true,
   gfx: 'auto',
   hpBars: 'hurt',
   weatherDensity: 1,
@@ -148,6 +151,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   lockMouse: isBool,
   shake: isBool,
   pauseOnBlur: isBool,
+  pauseOnBoon: isBool,
   gfx: oneOf(GFX),
   hpBars: oneOf(HP_BARS),
   weatherDensity: oneOf(WEATHER_DENSITY),

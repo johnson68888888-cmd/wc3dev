@@ -1,4 +1,4 @@
-// Esc precedence: placement > aim > selection > game menu, and Esc inside the menu closes it.
+// Esc precedence: placement > aim > forge mode > selection > game menu, and Esc inside the menu closes it.
 import { expect, test } from 'vitest';
 import { type EscState, escStep, hotkeysBlocked } from './esc.ts';
 
@@ -9,6 +9,7 @@ const idle: EscState = {
   drag: false,
   place: false,
   aim: false,
+  forge: false,
   msgLog: false,
   learn: false,
   buildMenu: false,
@@ -19,6 +20,7 @@ const idle: EscState = {
 test('Esc cancels placement, then aim, then the selection, and opens the game menu only when nothing is left', () => {
   expect(escStep({ ...idle, place: true, aim: true, selected: true })).toBe('place');
   expect(escStep({ ...idle, aim: true, selected: true })).toBe('aim');
+  expect(escStep({ ...idle, forge: true, learn: true, selected: true })).toBe('forge');
   expect(escStep({ ...idle, selected: true })).toBe('select');
   expect(escStep(idle)).toBe('openMenu');
 });

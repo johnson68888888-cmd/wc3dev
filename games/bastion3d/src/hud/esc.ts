@@ -9,6 +9,8 @@ export interface EscState {
   drag: boolean;
   place: boolean;
   aim: boolean;
+  /** a forge mode is on (hero inventory clicks forge) */
+  forge: boolean;
   msgLog: boolean;
   learn: boolean;
   buildMenu: boolean;
@@ -22,6 +24,7 @@ export type EscStep =
   | 'drag'
   | 'place'
   | 'aim'
+  | 'forge'
   | 'msgLog'
   | 'learn'
   | 'buildMenu'
@@ -38,6 +41,7 @@ export function escStep(s: EscState): EscStep {
   if (s.drag) return 'drag';
   if (s.place) return 'place';
   if (s.aim) return 'aim';
+  if (s.forge) return 'forge';
   if (s.msgLog) return 'msgLog';
   if (s.learn) return 'learn';
   if (s.buildMenu) return 'buildMenu';

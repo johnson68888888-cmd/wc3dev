@@ -1,14 +1,39 @@
 // Named, versioned save slots in one IndexedDB object store; structured clone keeps typed arrays, so no encoding.
 
-/** Never rejects: storage can be unavailable (sandboxed iframes such as published artifacts, private windows), and a
- *  game then plays on without saves. */
+/** Why a slot read or write failed: no storage at all (sandboxed iframes such as published artifacts, private
+ *  windows), storage full, nothing in the slot, a save of another format version, a save that does not parse, or
+ *  another error (`detail` says what the storage reported). */
+export type SaveProblem = 'unavailable' | 'full' | 'none' | 'version' | 'broken' | 'error';
+export interface SaveFault {
+  problem: SaveProblem;
+  detail: string;
+}
+
+/** Never rejects: a game plays on without saves, and the faults say why to the player. */
 export interface SaveSlots<T> {
-  /** false when the save could not be stored */
-  put(slot: string, save: T): Promise<boolean>;
-  /** The save in `slot`; undefined when there is none, it is from another save version, or storage is unavailable. */
+  /** null when stored, else why not */
+  put(slot: string, save: T): Promise<SaveFault | null>;
+  /** The save in `slot`, or why there is none. */
+  read(slot: string): Promise<{ save: T } | SaveFault>;
+  /** The save in `slot`; undefined for any fault (`read` says which). */
   get(slot: string): Promise<T | undefined>;
   remove(slot: string): Promise<void>;
 }
+
+/** The fault for an error a storage call threw or rejected with (a DOMException, or a desktop shell's message). */
+export function saveFault(err: unknown): SaveFault {
+  const name = err instanceof DOMException ? err.name : '';
+  if (name === 'QuotaExceededError') return { problem: 'full', detail: err instanceof Error ? err.message : '' };
+  if (name === 'SecurityError' || name === 'InvalidStateError') return { problem: 'unavailable', detail: name };
+  const detail = err instanceof Error ? err.message : typeof err === 'string' ? err : String(err);
+  return { problem: 'error', detail };
+}
+
+/** `read` in terms of `get`'s answer: the save, or the fault. */
+export const savedOr = async <T>(r: Promise<{ save: T } | SaveFault>): Promise<T | undefined> => {
+  const got = await r;
+  return 'save' in got ? got.save : undefined;
+};
 
 const STORE = 'saves';
 
@@ -59,17 +84,20 @@ export function createSaveSlots<T extends { v: number }>(name: string, version: 
     tx.onabort = () => reject(tx.error ?? req.error);
     return promise;
   }
+  const read = (slot: string): Promise<{ save: T } | SaveFault> =>
+    run('readonly', (s) => s.get(slot) as IDBRequest<T | undefined>).then((save) => {
+      if (save === undefined) return { problem: 'none', detail: '' };
+      return save.v === version ? { save } : { problem: 'version', detail: `v${save.v}` };
+    }, saveFault);
   return {
     put: (slot, save) =>
       run('readwrite', (s) => s.put(save, slot)).then(
-        () => true,
-        () => false,
+        () => null,
+        // an aborted transaction without an error is the browser refusing the write (quota)
+        (err: unknown) => (err ? saveFault(err) : { problem: 'full', detail: '' }),
       ),
-    get: (slot) =>
-      run('readonly', (s) => s.get(slot) as IDBRequest<T | undefined>).then(
-        (save) => (save?.v === version ? save : undefined),
-        () => undefined,
-      ),
+    read,
+    get: (slot) => savedOr(read(slot)),
     remove: (slot) => run('readwrite', (s) => s.delete(slot)).catch(() => {}),
   };
 }

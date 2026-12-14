@@ -4,11 +4,13 @@ import type { JSX } from 'preact';
 import type { Building } from '../buildings.ts';
 import { costText } from '../cost-text.ts';
 import { UDEF } from '../data/units.ts';
+import { G } from '../game-state.ts';
 import { activeKey, sel } from '../selection.ts';
 import { trainCost } from '../train.ts';
 import type { Soldier } from '../units.ts';
 import { maxLevel } from '../upgrade.ts';
 import { cancelTrainAt, selectBuilding } from './actions.ts';
+import { buildText } from './building-hover-text.ts';
 import { buildingKind } from './describe.ts';
 import { GarrisonRoster } from './garrison-col.tsx';
 import { GroupBar } from './group-bar.tsx';
@@ -58,7 +60,7 @@ function Progress({ b }: { b: Building }): JSX.Element | null {
     // one number for the tip and the fill, so the bar never reads ahead of (or behind) the percentage
     const pct = Math.floor(Math.min(1, Math.max(0, b.prog)) * 100);
     return (
-      <div class="prog" {...tipHandlers(tipOf(`建造中 ${pct}%`))}>
+      <div class="prog" {...tipHandlers(tipOf(buildText(b, G.rules.buildSpeed)))}>
         <i style={{ width: `${pct}%` }} />
       </div>
     );

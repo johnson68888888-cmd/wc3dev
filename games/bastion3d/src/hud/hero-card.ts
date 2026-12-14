@@ -15,7 +15,9 @@ import { artText, devourRule, matCostText, matsText, stonesText } from './gear-t
 import {
   castSkill,
   craftArtifact,
+  devourAtAltar,
   learnSkill,
+  pickForge,
   pickTalent,
   selHero,
   toggleAutocast,
@@ -147,10 +149,8 @@ function forgeCmds(): Record<ShopForge, CardCmd> {
     icon: FORGE[k].icon,
     name: FORGE[k].name,
     key: '',
-    tip: `${tips[k]}。选好后点击物品栏里的装备。${block ? reasonText(block) : `材料：${matsText()}`}`,
-    run: () => {
-      forgeMode.value = forgeMode.value === k ? '' : k;
-    },
+    tip: `${tips[k]}。选好后逐件点击物品栏里的装备，右键或 Esc 退出。${block ? reasonText(block) : `材料：${matsText()}`}`,
+    run: () => pickForge(k),
     on: forgeMode.value === k,
     disabled: !!block,
     data: { 'data-forge': k },
@@ -187,10 +187,8 @@ export function devourCmd(): CardCmd {
     icon: 'special:box',
     name: '吞噬',
     key: '',
-    tip: `${devourRule()}。选好后点击物品栏里的装备${block ? `。${reasonText(block)}` : ''}`,
-    run: () => {
-      forgeMode.value = forgeMode.value === 'devour' ? '' : 'devour';
-    },
+    tip: `${devourRule()}。点它会选中英雄，再点击物品栏里的装备，右键或 Esc 退出${block ? `。${reasonText(block)}` : ''}`,
+    run: devourAtAltar,
     on: forgeMode.value === 'devour',
     disabled: !!block,
     data: { 'data-forge': 'devour' },

@@ -80,6 +80,8 @@ export function projView(a: number): void {
 
 const { bar: BAR, blob: BLOB } = OVERLAYS;
 const HPB_MAX = BAR.max;
+/** Added to a construction bar's fill (fills are 0..1, so anything past 1.5 marks it). */
+const BUILD_FILL = 2;
 const BAR_H = BAR.h;
 const hpAt = new THREE.InstancedBufferAttribute(new Float32Array(HPB_MAX * 4), 4).setUsage(THREE.DynamicDrawUsage);
 const hpFill = new THREE.InstancedBufferAttribute(new Float32Array(HPB_MAX), 1).setUsage(THREE.DynamicDrawUsage);
@@ -89,11 +91,14 @@ const uLow = uniform(new THREE.Vector3());
 const uHigh = uniform(new THREE.Vector3());
 let barPalette: PaletteDef | null = null;
 
-/** Bar (x, y, z, width) facing the camera; black border, palette low-to-high fill, dark remainder. */
+/** Bar (x, y, z, width) facing the camera; black border, palette low-to-high fill, dark remainder. A fill pushed as
+ *  BUILD_FILL + f is a construction bar: the same bar in the build colour. */
 function hpMat(): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false });
   const at = attribute<'vec4'>('aBar', 'vec4');
-  const f = attribute<'float'>('aFill', 'float');
+  const raw = attribute<'float'>('aFill', 'float');
+  const build = step(BUILD_FILL - 0.5, raw);
+  const f = raw.sub(build.mul(BUILD_FILL));
   const p = positionGeometry;
   m.positionNode = at.xyz.add(uRight.mul(p.x.mul(at.w))).add(uUp.mul(p.y.mul(BAR_H)));
   const px = uv().mul(vec2(at.w, BAR_H));
@@ -102,7 +107,7 @@ function hpMat(): THREE.MeshBasicNodeMaterial {
     .add(step(at.w.sub(b), px.x))
     .add(step(px.y, b))
     .add(step(BAR_H - b, px.y));
-  const full = mix(uLow, uHigh, smoothstep(BAR.lowAt, BAR.highAt, f));
+  const full = mix(mix(uLow, uHigh, smoothstep(BAR.lowAt, BAR.highAt, f)), vec3(...BAR.build), build);
   const col = mix(vec3(...BAR.empty), full, step(uv().x, f));
   m.colorNode = vec4(col.mul(step(edge, 0)), BAR.alpha);
   return m;
@@ -126,7 +131,8 @@ export function hpBegin(): void {
     uHigh.value.fromArray(hexRgb(p.barHigh));
   }
 }
-export function hpPush(x: number, y: number, z: number, w: number, f: number): void {
+/** One camera-facing bar filled to f (0..1); `build`: a construction bar (build colour, not hp colours). */
+export function hpPush(x: number, y: number, z: number, w: number, f: number, build = false): void {
   if (hpN >= HPB_MAX) return;
   const a = hpAt.array as Float32Array;
   const o = hpN * 4;
@@ -134,7 +140,7 @@ export function hpPush(x: number, y: number, z: number, w: number, f: number): v
   a[o + 1] = y;
   a[o + 2] = z;
   a[o + 3] = w;
-  (hpFill.array as Float32Array)[hpN++] = f;
+  (hpFill.array as Float32Array)[hpN++] = build ? BUILD_FILL + f : f;
 }
 export function hpEnd(): void {
   hpGeo.instanceCount = hpN;

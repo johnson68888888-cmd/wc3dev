@@ -6,10 +6,11 @@ import { heroUnit } from '../hero.ts';
 import { castCheck } from '../hero-skills.ts';
 import type { DropId } from '../ids.ts';
 import { fxMarker } from '../order-marker.ts';
+import { selectNone } from '../picking.ts';
 import { inSubgroup, sel } from '../selection.ts';
 import type { Soldier } from '../units.ts';
 import { orderSelected, report, resumeIfPaused } from './actions.ts';
-import { type Aim, aim, learnMenu, refresh } from './state.ts';
+import { type Aim, aim, type ForgeAct, forgeMode, learnMenu, refresh } from './state.ts';
 
 const isSkill = (a: Aim): a is SkillKey => a in SKILL;
 
@@ -94,4 +95,31 @@ export function aimedAt(kind: Aim, x: number, z: number, queued = false): boolea
   report(err);
   if (!err) resumeIfPaused();
   return true;
+}
+
+/** A forge button: enters that forge mode (every gear slot clicked gets it until right click or Esc), or leaves it. */
+export function pickForge(k: Exclude<ForgeAct, ''>): void {
+  forgeMode.value = forgeMode.value === k ? '' : k;
+  refresh();
+}
+
+/** Leaves forge mode (right click, Esc); false when none was on. */
+export function takeForge(): boolean {
+  const on = forgeMode.value !== '';
+  forgeMode.value = '';
+  if (on) refresh();
+  return on;
+}
+
+/** The altar's devour button: enters devour mode and selects the hero, so its inventory shows the gear to feed. */
+export function devourAtAltar(): void {
+  const h = heroUnit();
+  if (forgeMode.value === 'devour' || !h) {
+    takeForge();
+    return;
+  }
+  forgeMode.value = 'devour';
+  selectNone();
+  sel.units.add(h);
+  refresh();
 }
