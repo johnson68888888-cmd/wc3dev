@@ -1,4 +1,5 @@
-// Fullscreen control for both Tauri desktop (native borderless fullscreen where Esc never exits) and browsers.
+// Window control: fullscreen for both Tauri desktop (native borderless fullscreen where Esc never exits) and browsers,
+// and quitting the desktop client.
 import { signal } from '@preact/signals';
 import { interceptKeys } from '@wc3dev/input';
 import { tauriInvoke } from '../tauri.ts';
@@ -9,6 +10,14 @@ type KeyLockNav = Navigator & { keyboard?: { lock?(keys: string[]): Promise<void
 export const fullscreenOn = signal(false);
 
 let initialized = false;
+
+/** The desktop client can close itself (a browser tab cannot be closed by the page). */
+export const CAN_QUIT = tauriInvoke() !== null;
+
+/** Closes the desktop client (no-op in a browser). */
+export function quitGame(): void {
+  void tauriInvoke()?.('quit_app').catch(() => {});
+}
 
 /** Toggles fullscreen: uses Tauri native borderless fullscreen (Esc stays in-game) or browser Fullscreen API. */
 export async function toggleFullscreen(): Promise<void> {
