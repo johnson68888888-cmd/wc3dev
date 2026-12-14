@@ -12,6 +12,7 @@ import { Hint } from './hint.tsx';
 import { MapLoadingScreen } from './map-loading.tsx';
 import { MsgLog } from './msg-log.tsx';
 import { BossBar, FoundBaseBanner, LootBanner, SelBox, StreakBadge } from './overlays.tsx';
+import { ReclaimButton } from './reclaim-button.tsx';
 import { ReplayBar } from './replay-bar.tsx';
 import { EndScreen, Menu } from './screens.tsx';
 import { SelPanel } from './sel-panel.tsx';
@@ -40,6 +41,7 @@ function Hud(): JSX.Element {
       <Hint />
       <ReplayBar />
       <FollowBadge />
+      <ReclaimButton />
       <div id="console" class="hud frame">
         <div class="mini-wrap well">
           <canvas id="mini" width={HUD.miniPx} height={HUD.miniPx} aria-label="小地图，点击移动视角，右键下令" />

@@ -16,7 +16,7 @@ import * as act from '../hud/actions.ts';
 import { camBookmark, camHome, focusKey } from '../hud/cam-actions.ts';
 import { hotkeysBlocked } from '../hud/esc.ts';
 import { escPress } from '../hud/esc-press.ts';
-import { selHeroAny, skillKey, takeForge, toggleLearnMenu } from '../hud/hero-actions.ts';
+import { pickAround, selHeroAny, skillKey, takeForge, toggleLearnMenu } from '../hud/hero-actions.ts';
 import { dragging } from '../hud/inv-drag.ts';
 import { toggleMsgLog } from '../hud/msg-log.tsx';
 import { aim, buildMenu, gameMenu, menuOpen, refresh, SESSION, selBox } from '../hud/state.ts';
@@ -155,6 +155,7 @@ input.on({
   }),
   item: live((g) => act.useItem(keyIndex('item', g))),
   learnMenu: live(toggleLearnMenu),
+  pickArea: live(pickAround),
   repair: live(act.repairSelected),
   upgrade: live(act.upgradeSelected),
   callWave: live(act.callWave),

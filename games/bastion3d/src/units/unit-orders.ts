@@ -105,9 +105,12 @@ function flee(s: Soldier): boolean {
   return true;
 }
 
+/** Hp per s soldier s regains resting at a refuge (0 when it is not resting or cannot be healed). */
+export const restHps = (s: Soldier): number => (s.task === REST && healable(s) ? s.def.hp * SOLDIER.restHeal : 0);
+
 function rest(s: Soldier, dt: number): void {
   const full = s.def.hp;
-  if (healable(s)) s.hp = Math.min(full, s.hp + full * SOLDIER.restHeal * dt);
+  if (healable(s)) s.hp = Math.min(full, s.hp + restHps(s) * dt);
   if (s.hp >= full * SOLDIER.restUntil) goBack(s);
 }
 

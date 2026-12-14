@@ -35,3 +35,21 @@ export function stackLootLabels(
 ): void {
   for (let k = 1; k < n; k++) liftOne(xs, ys, ws, pads, k, h);
 }
+
+/** Moves the `cap` items of highest `rank` (same index as the item) to the front of `items`, ranks along, in no
+ *  particular order, and cuts `items` to them. Allocation-free; ties keep the earlier item. */
+export function keepTop<T>(items: T[], rank: Float64Array, cap: number): void {
+  const n = items.length;
+  for (let i = 0; i < cap && i < n; i++) {
+    let best = i;
+    for (let j = i + 1; j < n; j++) if ((rank[j] as number) > (rank[best] as number)) best = j;
+    if (best === i) continue;
+    const it = items[i] as T;
+    items[i] = items[best] as T;
+    items[best] = it;
+    const r = rank[i] as number;
+    rank[i] = rank[best] as number;
+    rank[best] = r;
+  }
+  if (n > cap) items.length = cap;
+}

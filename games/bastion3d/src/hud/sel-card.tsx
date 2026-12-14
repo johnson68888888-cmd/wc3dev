@@ -2,7 +2,8 @@
 // level badge | name, bars, attributes and the status row | 攻击 and 护甲 over a small stat table | slots.
 import type { ComponentChildren, JSX } from 'preact';
 import { Icon, type IconName } from './icons/icon.tsx';
-import { tipHandlers, tipOf } from './tooltip.tsx';
+import type { TipRow } from './stat-tip.ts';
+import { type TipContent, tipHandlers } from './tooltip.tsx';
 
 /** One big combat row (攻击 / 护甲): the type icon, its hover note, the number (or a short word) and a green delta. */
 export interface BigStat {
@@ -10,8 +11,12 @@ export interface BigStat {
   label: string;
   value: string;
   delta?: string;
+  /** the delta hurts (red) */
+  bad?: boolean;
   tip: string;
   lines: () => readonly string[];
+  /** where the number comes from (hover rows) */
+  rows?: () => readonly TipRow[];
 }
 
 /** One cell of the stat table: label, value, an optional green delta and an optional hover note. */
@@ -19,18 +24,25 @@ export interface StatRow {
   label: string;
   value: string;
   delta?: string;
+  bad?: boolean;
   tip?: () => readonly string[];
+  rows?: () => readonly TipRow[];
 }
+
+/** The hover tip of a stat: its note lines, then where the number comes from. */
+const statTip = (title: string, lines?: () => readonly string[], rows?: () => readonly TipRow[]) => (): TipContent => ({
+  rich: { title, lines: lines?.() ?? [], rows: rows?.() },
+});
 
 function Big({ s }: { s: BigStat }): JSX.Element {
   return (
-    <div class="big" {...tipHandlers(tipOf(s.tip, undefined, s.lines))}>
+    <div class="big" {...tipHandlers(statTip(s.tip, s.lines, s.rows))}>
       <span class="sock">
         <Icon name={s.icon} />
       </span>
       <span class="lab">{s.label}</span>
       <b class={/\d/.test(s.value) ? 'num' : 'word'}>{s.value}</b>
-      {s.delta && <em class="num">{s.delta}</em>}
+      {s.delta && <em class={s.bad ? 'num bad' : 'num'}>{s.delta}</em>}
     </div>
   );
 }
@@ -40,11 +52,11 @@ export function StatTable({ rows }: { rows: readonly StatRow[] }): JSX.Element {
   return (
     <dl class="stab">
       {rows.map((r) => (
-        <div key={r.label} class="sr" {...(r.tip ? tipHandlers(tipOf(r.label, undefined, r.tip)) : {})}>
+        <div key={r.label} class="sr" {...(r.tip || r.rows ? tipHandlers(statTip(r.label, r.tip, r.rows)) : {})}>
           <dt>{r.label}</dt>
           <dd class="num">
             {r.value}
-            {r.delta && <em>{r.delta}</em>}
+            {r.delta && <em class={r.bad ? 'bad' : undefined}>{r.delta}</em>}
           </dd>
         </div>
       ))}

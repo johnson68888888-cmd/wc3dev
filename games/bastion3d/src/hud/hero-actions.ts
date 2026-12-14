@@ -1,5 +1,6 @@
 // HUD and hotkey actions on the hero's skills: learn, pick a talent, cast; aimed skills and orders get their target.
 
+import { PREFS } from '../app/prefs.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { fxMarker } from '../fx/order-marker.ts';
 import { heroUnit } from '../heroes/hero.ts';
@@ -51,6 +52,9 @@ export function pickupOrder(k: number): boolean {
   if (!why && !others) fxMarker(d.x, d.z);
   return true;
 }
+
+/** Hotkey: the hero takes the drops around it that the loot filter shows (掉落显示), the best first. */
+export const pickAround = (): void => report(command({ t: 'pickArea', min: PREFS.lootMin }));
 
 export const learnSkill = (skill: SkillKey): void => report(command({ t: 'learn', skill }));
 export const craftArtifact = (): void => report(command({ t: 'craft' }));

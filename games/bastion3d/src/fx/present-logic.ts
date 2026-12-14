@@ -144,3 +144,11 @@ export function wallDustDue(drawn: number, near: boolean): boolean {
 export function campClearedMsg(tierName: string, gold: number, xp: number): string {
   return `清剿了${tierName}：+${gold} 金币，英雄 +${xp} 经验`;
 }
+
+/** The message log line for gear melted off the ground since the last one: `auto` auto-salvaged as it fell, `evict`
+ *  pushed out by the ground cap; `mats` what they paid ('铁屑 6、奥术尘 2'). '' when there were none. */
+export function meltMsg(auto: number, evict: number, mats: string): string {
+  if (auto && evict) return `自动分解 ${auto} 件、地上装备满出 ${evict} 件，折成材料：${mats}`;
+  if (auto) return `自动分解了 ${auto} 件装备：${mats}`;
+  return evict ? `地上装备已满，最早的 ${evict} 件低级装备已分解：${mats}` : '';
+}

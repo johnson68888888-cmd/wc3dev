@@ -107,7 +107,7 @@ test('a late mid boss with no orange seen yet has boosted orange odds', () => {
   expect(share(1)).toBeCloseTo(o / total, 1);
 });
 
-test('the ground holds at most dropCap items: the oldest lowest-quality non-lock one goes, silently', () => {
+test('the ground holds at most dropCap items: the oldest lowest-quality non-lock one is salvaged', () => {
   freshGame();
   const at = (q: number, lock = false): number => {
     dropGear(rollGear(q, 1, SR.loot), 0, 0, lock);
@@ -126,7 +126,7 @@ test('the ground holds at most dropCap items: the oldest lowest-quality non-lock
   expect(ids).toContain(lockedLow);
   expect(ids).toContain(newerLow);
   expect(ids).toContain(fresh);
-  expect(EV.n).toBe(1);
+  expect(EV.n).toBe(2); // its salvage and the new drop
   G.time += LOOT.lockT; // a put-down long left behind is fair game again
   at(Q.orange);
   expect(G.loot.drops.map((d) => d.id)).not.toContain(lockedLow);

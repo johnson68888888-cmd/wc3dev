@@ -106,11 +106,16 @@ export function repairApply(list: readonly Building[]): void {
   EV.emit(E.repairsStarted, 0, 0, 0, n, list.length);
 }
 
-/** Each step while b.rep > 0: full repair takes max(repairMinT, build time) s; half speed while under attack. */
+/** b was hit within the last repairHitT s: repairs run slower. */
+export const repairSlowed = (b: Building): boolean => G.time - b.hitT < BLD_RULES.repairHitT;
+
+/** Hp per s building b's repair restores now: full repair takes max(repairMinT, build time) s; slower when hit. */
+export const repairRate = (b: Building): number =>
+  (b.mhp / Math.max(BLD_RULES.repairMinT, b.def.bt)) * (repairSlowed(b) ? BLD_RULES.repairHitSpeed : 1);
+
+/** Each step while b.rep > 0: heals at repairRate up to what is left of the repair. */
 export function repairStep(b: Building, dt: number): void {
-  const slow = G.time - b.hitT < BLD_RULES.repairHitT ? BLD_RULES.repairHitSpeed : 1;
-  const rate = (b.mhp / Math.max(BLD_RULES.repairMinT, b.def.bt)) * slow;
-  const amt = Math.min(b.rep, rate * dt);
+  const amt = Math.min(b.rep, repairRate(b) * dt);
   b.hp = Math.min(b.mhp, b.hp + amt);
   b.rep -= amt;
   if (b.hp >= b.mhp - 1e-3 || b.rep <= 1e-3) {

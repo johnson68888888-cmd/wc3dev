@@ -3,12 +3,11 @@
 import { hypot, lerpAngle } from '@wc3dev/core';
 import { bossStep } from '../boss/boss.ts';
 import { BLD, type Building, bDamage } from '../buildings/buildings.ts';
-import { NIGHT } from '../data/night.ts';
 import { SKILL } from '../data/skills.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
 import { ANIM } from '../sim/anim-mode.ts';
-import { G, zombieSpd } from '../sim/game-state.ts';
+import { G } from '../sim/game-state.ts';
 import { blowOn } from '../units/combat-stats.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { fDist, fNext } from '../world/flow.ts';
@@ -18,7 +17,7 @@ import { pileBegin, pileSpeed } from './corpse-pile.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
 import { zombieMove } from './zombie-move.ts';
-import { ZRANK_SPD, zBldPow, zPow } from './zombie-power.ts';
+import { ZRANK_SPD, zBldPow, zPow, zWalkK } from './zombie-power.ts';
 import { distToCell, Z, ZS, ZSTATE, zWake } from './zombies.ts';
 
 // module constants for the per-zombie loops (docs/rules/performance.md: property loads cost ~3 % of a step)
@@ -63,7 +62,7 @@ function stepStart(dt: number): void {
   ZS.active = 0;
   ZS.dormant = 0;
   ZS.byType.fill(0);
-  spdK = (G.night ? NIGHT.spd : 1) * zombieSpd();
+  spdK = zWalkK();
 }
 
 /** Next think of zombie i in base × [1, 2), base by state, hashed from (i, step) rather than drawn from a stream.

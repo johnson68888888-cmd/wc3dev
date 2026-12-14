@@ -7,7 +7,7 @@ vi.mock('../render/in-view.ts', () => ({ inView: (x: number, _z: number, r: numb
 
 const R = NIGHT_LOOK.glint.seenR;
 const CAP = NIGHT_LOOK.glint.cap;
-const drops = Array.from({ length: 200 }, (_, i) => ({ x: i < 10 ? 50 : 1000 + i, z: 0 }));
+const drops = Array.from({ length: 200 }, (_, i) => ({ x: i < 10 ? 50 : 1000 + i, z: 0, gear: { q: i % 2 } }));
 let calls = 0;
 const emit = (): void => {
   calls++;
@@ -18,6 +18,12 @@ describe('glintDrops', () => {
     calls = 0;
     expect(glintDrops(drops, R, emit, 100)).toBe(10);
     expect(calls).toBe(10);
+  });
+
+  it('skips drops the loot filter hides', () => {
+    calls = 0;
+    expect(glintDrops(drops, R, emit, 100, (q) => q >= 1)).toBe(5);
+    expect(calls).toBe(5);
   });
 
   it('respects the cap', () => {

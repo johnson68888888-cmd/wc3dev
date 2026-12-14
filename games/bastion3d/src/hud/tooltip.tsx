@@ -153,7 +153,7 @@ function RichCard({ r }: { r: RichTip }): JSX.Element {
           {r.rows.map((x) => (
             <div key={x.k}>
               <dt>{x.k}</dt>
-              <dd class={x.good ? 'up' : undefined}>{x.v}</dd>
+              <dd class={x.good ? 'up' : x.bad ? 'down' : undefined}>{x.v}</dd>
             </div>
           ))}
         </dl>

@@ -3,7 +3,7 @@
 import { type CommandTable, createCommands } from '@wc3dev/core';
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
 import { type DeputyCmd, deputyApply, deputyCheck } from '../ai/deputy-cmd.ts';
-import { touchMark } from '../ai/touch.ts';
+import { markTouched } from '../ai/touch-cmd.ts';
 import { BLD, type Building, bDestroy, footprint, placeBuilding } from '../buildings/buildings.ts';
 import { garrisonApply, garrisonCheck, garrisonRelease, unloadCheck } from '../buildings/garrison.ts';
 import { investedCost, repairApply, repairCheck } from '../buildings/repair.ts';
@@ -33,7 +33,16 @@ import {
   upCheck,
 } from '../gear/forge.ts';
 import type { Gear } from '../gear/gear.ts';
-import { dropApply, dropCheck, moveCheck, pickupApply, pickupCheck } from '../gear/pickup.ts';
+import {
+  dropApply,
+  dropCheck,
+  moveCheck,
+  pickAreaApply,
+  pickAreaCheck,
+  pickupApply,
+  pickupCheck,
+} from '../gear/pickup.ts';
+import { lootAutoApply, lootAutoCheck, reclaimApply, reclaimCheck } from '../gear/reclaim.ts';
 import {
   buyApply,
   buyCheck,
@@ -91,6 +100,10 @@ type CmdBody =
   | { t: 'dropItem'; slot: number }
   /** the hero walks to an item on the ground and takes it */
   | { t: 'pickup'; drop: DropId }
+  /** ground loot (reclaim.ts): the hero takes the drops around it of quality ≥ min; the dawn reclaim; auto-salvage */
+  | { t: 'pickArea'; min: number }
+  | { t: 'reclaim' }
+  | { t: 'lootAuto'; q: number }
   /** the forge at a shop nearby: salvage, upgrade or reroll the gear in a slot */
   | { t: 'salvage'; slot: number }
   | { t: 'gearUp'; slot: number }
@@ -237,6 +250,9 @@ const TABLE: CommandTable<World, Cmd> = {
   },
   dropItem: slotCmd(dropCheck, dropApply),
   pickup: { validate: (_w, c) => pickupCheck(c.drop) || null, apply: (_w, c) => pickupApply(c.drop) },
+  pickArea: { validate: (_w, c) => pickAreaCheck(c.min) || null, apply: (_w, c) => pickAreaApply(c.min) },
+  reclaim: { validate: () => reclaimCheck() || null, apply: reclaimApply },
+  lootAuto: { validate: (_w, c) => lootAutoCheck(c.q) || null, apply: (_w, c) => lootAutoApply(c.q) },
   salvage: slotCmd(salvageCheck, salvageApply),
   gearUp: slotCmd(upCheck, upApply),
   reroll: slotCmd(rerollCheck, rerollApply),
@@ -258,18 +274,8 @@ const TABLE: CommandTable<World, Cmd> = {
   cheat: { validate: (_w, c) => cheatCheck(c.op) || null, apply: (_w, c) => cheatApply(c.op) },
 };
 
-/** Player priority (ai/touch.ts): the buildings and cells a command acts on. */
-function markTouched(c: Cmd): void {
-  const f = c.f ?? FACTION.player;
-  if (c.t === 'build') touchMark(f, -1, footprint(BDEF[c.key], c.x, c.z).cells);
-  else if (c.t === 'demolish') touchMark(f, c.id, BLD[c.id].cells);
-  else if (c.t === 'repair') for (const id of c.ids) touchMark(f, id);
-  else if ('id' in c) touchMark(f, c.id);
-}
-
 type Entry = { validate?: (w: World, c: Cmd) => string | null; apply: (w: World, c: Cmd) => void };
-// every command: issued by the faction that owns what it acts on, marks what it touched, books the gold and wood it
-// moved (run-stats.ts)
+// every command: only the player's faction, marks what it touched (ai/), books gold and wood moved (run-stats.ts)
 for (const e of Object.values(TABLE) as unknown as Entry[]) {
   const { apply, validate } = e;
   e.validate = (w, c) => ((c.f ?? FACTION.player) !== FACTION.player ? why('notYours') : (validate?.(w, c) ?? null));

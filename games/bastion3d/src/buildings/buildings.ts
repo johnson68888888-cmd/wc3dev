@@ -6,11 +6,8 @@ import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from '../data/damage.ts';
 import { materialMul } from '../data/material.ts';
 import { BUILD_NOISE } from '../data/noise-carry.ts';
-import { SETS } from '../data/sets.ts';
 import type { UnitKey } from '../data/units.ts';
-import { GARRISON } from '../data/units.ts';
 import type { LevelDef } from '../data/upgrades.ts';
-import { setLive } from '../gear/sets.ts';
 import { runBuilt, runLost } from '../meta/run-stats.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
@@ -18,6 +15,7 @@ import { DEV, G, gameOver } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId } from '../sim/ids.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, gCut, HALF, inMap, LAYOUT, N, wallTouched } from '../world/grid.ts';
 import { noiseAt } from '../zombies/noise.ts';
+import { garrisonTake, wallSetTake } from './bld-mods.ts';
 import { leaveRubble } from './rubble.ts';
 import { territoryUpdate } from './territory.ts';
 
@@ -243,8 +241,7 @@ export function sawWoodRate(trees: number, b?: Pick<Building, 'st'>): number {
 /** Damages building b by an atk hit of dmg, scaled by the building armor type and material. */
 export function bDamage(b: Building, dmg: number, atk: AtkType): void {
   if (!b.alive || DEV.god) return;
-  const typed = dmg * dmgMul(atk, BUILDING_ARMOR) * materialMul(b.def.key, atk) * (1 - GARRISON.armor * b.garN);
-  b.hp -= setLive('wall') >= 2 ? typed * SETS.wall.bldTake : typed;
+  b.hp -= dmg * dmgMul(atk, BUILDING_ARMOR) * materialMul(b.def.key, atk) * garrisonTake(b) * wallSetTake();
   b.hitT = G.time;
   if (b.def.wall) wallTouched(b.id);
   EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);

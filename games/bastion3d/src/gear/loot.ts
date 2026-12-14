@@ -11,6 +11,7 @@ import { type Drop, G } from '../sim/game-state.ts';
 import type { DropId } from '../sim/ids.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { type Gear, rollGear, rollGrowth, rollSetPiece, rollSoulbox } from './gear.ts';
+import { autoMelts, kept, MELT, melt } from './reclaim.ts';
 import { stoneRoll } from './stones.ts';
 
 /** Item level of a source's drop now: the night plus its bonus and the trial level (a trial lifts the cap). */
@@ -51,7 +52,7 @@ function evictIndex(drops: readonly Drop[]): number {
   let low = Number.POSITIVE_INFINITY;
   for (let k = 0; k < drops.length; k++) {
     const d = drops[k] as Drop;
-    const q = d.lock && G.time - d.t < LOOT.lockT ? Number.POSITIVE_INFINITY : d.gear.q;
+    const q = kept(d) ? Number.POSITIVE_INFINITY : d.gear.q;
     if (q < low) {
       low = q;
       at = k;
@@ -60,9 +61,12 @@ function evictIndex(drops: readonly Drop[]): number {
   return Math.max(at, 0);
 }
 
-/** Puts gear g on the ground at (x, z); over LOOT.dropCap the oldest lowest-quality drop goes (silently). */
+/** Puts gear g on the ground at (x, z); over LOOT.dropCap the oldest lowest-quality drop is salvaged to make room. */
 export function dropGear(g: Gear, x: number, z: number, lock = false): void {
-  if (G.loot.drops.length >= LOOT.dropCap) G.loot.drops.splice(evictIndex(G.loot.drops), 1);
+  if (G.loot.drops.length >= LOOT.dropCap) {
+    const [d] = G.loot.drops.splice(evictIndex(G.loot.drops), 1) as [Drop];
+    melt(d.gear, d.x, d.z, MELT.evict);
+  }
   const id = G.loot.next++ as DropId;
   G.loot.drops.push({ id, x, z, t: G.time, gear: g, lock });
   EV.emit(E.itemDrop, x, 0, z, g.q, id);
@@ -99,7 +103,8 @@ export function lootRoll(key: LootSourceKey, x: number, z: number): void {
   for (let i = 0; i < count; i++) {
     const g = rollItem(key, nextQuality(key, lv, i === count - 1), lv);
     const [dx, dz] = scatterAt(x, z, i, count);
-    dropGear(g, dx, dz);
+    if (autoMelts(g)) melt(g, dx, dz, MELT.auto);
+    else dropGear(g, dx, dz);
     runItem(g.q);
   }
 }

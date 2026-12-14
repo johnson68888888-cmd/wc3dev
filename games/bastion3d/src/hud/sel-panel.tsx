@@ -1,6 +1,7 @@
 // Selection panel (the console's middle): the shared panel of the selected building, soldier, hero or zombie, a
 // group's grid, else the idle quick actions. Actions live on the command card.
 import type { JSX } from 'preact';
+import { bldRegenBreakdown } from '../buildings/bld-breakdown.ts';
 import type { Building } from '../buildings/buildings.ts';
 import { trainCost } from '../buildings/train.ts';
 import { maxLevel } from '../buildings/upgrade.ts';
@@ -79,7 +80,7 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
       main={
         <>
           <div class="bars">
-            <HpLine hp={b.hp} mhp={b.mhp} />
+            <HpLine hp={b.hp} mhp={b.mhp} regen={bldRegenBreakdown(b)} />
           </div>
           <Progress b={b} />
         </>

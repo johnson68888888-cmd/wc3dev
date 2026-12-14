@@ -2,15 +2,15 @@
 import { STAT_CAP } from '../data/affixes.ts';
 import { BOON_VAL } from '../data/boons.ts';
 import type { AtkType } from '../data/damage.ts';
-import { ARMY_BUFF } from '../data/items.ts';
 import { PERK_VAL, SKILL } from '../data/skills.ts';
 import { SOLDIER, type UnitDef } from '../data/units.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
-import { boonCount, streakMul, techDmgMul } from '../meta/tech-bonuses.ts';
+import { boonCount } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
+import { shotDmg } from './stat-mods.ts';
 import { type Soldier, uDamage } from './units.ts';
 
 /** Crit odds of a soldier's shots: own (base, items, talents), hero passives, auraCrit perk and critFeast boon. */
@@ -47,13 +47,7 @@ export function rollShot(s: Soldier): typeof shot {
     shot.crit = c > 0 && (s.def.hero ? SR.hero() : SR.units()) < c;
     shot.dmg = shot.crit ? s.def.dmg * critMulOf(s, c) : s.def.dmg;
   }
-  shot.dmg *= techDmgMul() * streakMul();
-  if (s.def.hero) {
-    if (h.st.unbowed > 0 && hasPerk('avatar')) shot.dmg *= PERK_VAL.avatar.dmgMul;
-    const hpBoon = boonCount('heroPower');
-    if (hpBoon > 0) shot.dmg *= 1 + BOON_VAL.heroPower.dmgMul * hpBoon;
-  }
-  if (G.buffs.dmg2x > 0) shot.dmg *= ARMY_BUFF.dmg2xMul;
+  shot.dmg = shotDmg(s, shot.dmg);
   return shot;
 }
 

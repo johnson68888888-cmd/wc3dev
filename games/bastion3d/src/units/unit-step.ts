@@ -4,9 +4,7 @@ import { angDiff, hypot, lerpAngle, rearm, TAU } from '@wc3dev/core';
 import { ORDER_RULES, orderLostTarget } from '@wc3dev/rts/sim';
 import { targetable } from '../buildings/detect.ts';
 import { trainStep } from '../buildings/train.ts';
-import { BOON_VAL } from '../data/boons.ts';
 import { FIRE_POT } from '../data/firebearer.ts';
-import { ARMY_BUFF } from '../data/items.ts';
 import { SETS } from '../data/sets.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZT } from '../data/zombies.ts';
@@ -18,10 +16,9 @@ import { autocastStep } from '../heroes/hero-autocast.ts';
 import { auraRate, skillStep } from '../heroes/hero-skills.ts';
 import { cleave } from '../heroes/iron-skills.ts';
 import { frostmourneProc, ghoulRising } from '../heroes/lich-skills.ts';
-import { boonCount } from '../meta/tech-bonuses.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
-import { G, sight } from '../sim/game-state.ts';
+import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { nearestFree } from '../world/flow.ts';
 import { blockedAt, cellIdx, cellX, cellZ, SLIDE, slideBody } from '../world/grid.ts';
@@ -34,6 +31,7 @@ import { fireProj, strike } from './projectiles.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zInReach, zNearestClear, zShotClear } from './shot-los.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { dyingStep } from './soldier-infection.ts';
+import { soldierRange, soldierRate } from './stat-mods.ts';
 import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
 import { zNearest, zNearestExcept } from './z-nearest.ts';
@@ -92,7 +90,7 @@ function aim(s: Soldier): number {
   return ORDER_RULES[s.order.kind].acquire && !uHeading(s) ? pickTarget(s) : -1;
 }
 
-const inRange = (s: Soldier, i: number): boolean => reaches(s, i, s.def.range * sight());
+const inRange = (s: Soldier, i: number): boolean => reaches(s, i, soldierRange(s));
 
 /** Zombie row i is within `r` of s: ranged soldiers' reach follows the height difference, melee's doesn't. */
 const reaches = (s: Soldier, i: number, r: number): boolean =>
@@ -101,7 +99,7 @@ const reaches = (s: Soldier, i: number, r: number): boolean =>
 /** Distance within which `s` picks a target: its range, or for a melee unit that can walk or guards its post on
  *  stop, the wider acquire radius. */
 function acquireR(s: Soldier): number {
-  const r = s.def.range * sight();
+  const r = soldierRange(s);
   const k = s.order.kind;
   const roam = ORDER_RULES[k].walk || (k === 'stop' && uOnPost(s));
   return s.def.melee && roam ? Math.max(r, SOLDIER.meleeAcquire) : r;
@@ -175,10 +173,8 @@ function shoot(s: Soldier, dt: number, zi: number): void {
   s.mode = ANIM.attack;
   if (s.cd > 0 || Math.abs(angDiff(s.yaw, want)) >= SOLDIER.aimTol) return;
   const sniper = s.def.key === 'sniper';
-  const aura = auraRate(s);
-  const haste = (G.buffs.haste > 0 ? ARMY_BUFF.hasteRate : 1) * BOON_VAL.vampArmy.rate ** boonCount('vampArmy');
-  s.cd = rearm(s.cd, s.def.rate * aura * haste, dt);
-  if (aura < 1) auraShot(s);
+  s.cd = rearm(s.cd, soldierRate(s), dt);
+  if (auraRate(s) < 1) auraShot(s);
   s.shotT = 0;
   if (s.def.melee) {
     blow(s, zi);

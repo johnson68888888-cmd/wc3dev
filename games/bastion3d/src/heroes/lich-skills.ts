@@ -214,12 +214,18 @@ export function lichStep(dt: number): void {
   wyrmStep(dt);
 }
 
+/** Hp per s the Death Aura gives soldiers inside it; 0 without the skill or a living hero. */
+export function deathAuraHps(): number {
+  const lv = G.hero.skills.deathaura;
+  return lv && heroUnit() ? SKILL.deathaura.hps[lv - 1] : 0;
+}
+
 function deathAuraStep(dt: number): void {
   const h = G.hero;
-  const lv = h.skills.deathaura;
-  if (!lv || !heroUnit()) return;
+  const hps = deathAuraHps();
+  if (!hps) return;
   const r = auraRadius(SKILL.deathaura.r);
-  healSoldiers(h.x, h.z, r, SKILL.deathaura.hps[lv - 1] * dt);
+  healSoldiers(h.x, h.z, r, hps * dt);
   if (!hasPerk('deathDecay')) return;
   const D = PERK_VAL.deathDecay;
   h.decayNext -= dt;

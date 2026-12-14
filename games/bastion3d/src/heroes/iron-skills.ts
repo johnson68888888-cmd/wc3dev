@@ -80,15 +80,34 @@ function mendBuildings(x: number, z: number, r: number, amt: number): void {
   }
 }
 
+/** Hp per s the mending aura gives finished buildings inside it; 0 without the skill or a living hero. */
+export function mendHps(): number {
+  const lv = G.hero.skills.mend;
+  return lv && heroUnit() ? SKILL.mend.hps[lv - 1] : 0;
+}
+
+/** Hp per s the mending aura gives soldiers inside it (mendBoost talent). */
+export const mendBoostHps = (): number => (mendHps() && hasPerk('mendBoost') ? PERK_VAL.mendBoost : 0);
+
+/** (x, z) lies inside the living iron guard's mending aura. */
+export function inMendAura(x: number, z: number): boolean {
+  if (!mendHps()) return false;
+  const r = auraRadius(SKILL.mend.r);
+  const dx = x - G.hero.x;
+  const dz = z - G.hero.z;
+  return dx * dx + dz * dz <= r * r;
+}
+
 /** Per step: early hero statuses run down; mending aura heals buildings (and allies with mendBoost). */
 export function ironStep(dt: number): void {
   const h = G.hero;
   heroStatusStep('early', dt);
-  const lv = h.skills.mend;
-  if (!lv || !heroUnit()) return;
+  const hps = mendHps();
+  if (!hps) return;
   const r = auraRadius(SKILL.mend.r);
-  mendBuildings(h.x, h.z, r, SKILL.mend.hps[lv - 1] * dt);
-  if (hasPerk('mendBoost')) healSoldiers(h.x, h.z, r, PERK_VAL.mendBoost * dt);
+  mendBuildings(h.x, h.z, r, hps * dt);
+  const boost = mendBoostHps();
+  if (boost) healSoldiers(h.x, h.z, r, boost * dt);
 }
 
 // cleave scan: a module-level visitor, no closure per hit
