@@ -1,4 +1,5 @@
 // Boss act state (what the boss is doing; the view replays it) and its death; no sim imports beyond the state.
+import { BOSS_PHASE } from '../data/zombies.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 
@@ -54,3 +55,6 @@ export function bossDied(x: number, z: number): void {
   bossPlay('idle');
   EV.emit(E.bossDie, x, 0, z);
 }
+
+/** The boss's walking pace factor outside a charge: enraged in phase 3. */
+export const bossPace = (): number => (BOSS.phase >= 3 ? BOSS_PHASE.p3Spd : 1);

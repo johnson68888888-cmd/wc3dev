@@ -239,12 +239,14 @@ L3 提供 3 种风格：铁壁塔防（Turtle）、均衡守望（Balanced，默
 
 **原则**：UI 不手写第二套战斗公式。抽出纯计算模块（新建一个 StatBreakdown 模块，或扩展 `combat-stats.ts` /
 `tech-bonuses.ts`），模拟和 HUD 读同一套修正因子，输出 `{ base, final, parts: [{ label, delta }] }`。
+（已完成，2026-12-14：修正因子集中在 `units/stat-mods.ts`、`buildings/bld-mods.ts` 等，拆解在
+`units/stat-breakdown.ts`、`buildings/bld-breakdown.ts`、`zombies/zombie-breakdown.ts`；6.1 表里的面板漏算都已补上。）
 
 1. **顶部敕令条**：拿到第一个 3选一后出现，每个敕令一枚小徽章，可叠加的标 `×2` / `×3`，悬停显示总数值和作用范围。
 2. **实体状态栏**（扩展 `StatusRow`）：只显示对选中实体真实生效的词条，金色边框 = 敕令、绿 = 增益 / 光环 / 套装、
    红 = 诅咒 / 着火 / 减速。同步把 `inDeathAura`、`bBurning` 和铁卫回血光环的判定（目前没有单独函数，需新写）加进 `signature.ts`。
-3. **属性悬停拆解**：面板仍是「基础 + 绿字」，悬停攻击 / 攻速 / 射程 / 暴击 / 护甲 / 回血时列出来源清单。技能栏同步
-   显示实时冷却与伤害。
+3. **属性悬停拆解**：面板仍是「基础 + 绿字」，悬停攻击 / 攻速 / 射程 / 暴击 / 护甲 / 回血时列出来源清单（已完成，
+   2026-12-14）。技能栏同步显示实时冷却与伤害。
 
 ---
 

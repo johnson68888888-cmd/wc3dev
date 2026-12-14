@@ -1,15 +1,39 @@
 // Combat columns of the selection panel (sel-card.tsx): 攻击 / 护甲 and the stat table of a soldier or hero, a
-// zombie and a building, read from their live stats. Damage and armour types live only in the two rows' hover notes.
+// zombie and a building. Every number comes from a stat breakdown (the sim's own modifier functions), so the white
+// value, the green or red change and the hover's source rows never need a second formula here.
 import type { OrderKind } from '@wc3dev/rts/sim';
+import {
+  bldArrowsBreakdown,
+  bldAtkBreakdown,
+  bldRangeBreakdown,
+  bldSplashBreakdown,
+  bldTakeBreakdown,
+} from '../buildings/bld-breakdown.ts';
 import type { Building } from '../buildings/buildings.ts';
 import { ARMOR_NAME, type ArmorType, ATK_NAME, type AtkType, BUILDING_ARMOR } from '../data/damage.ts';
 import { ECO_TICK } from '../data/game.ts';
-import { GARRISON, type UnitDef } from '../data/units.ts';
-import type { ZombieType } from '../data/zombies.ts';
-import { armorTake } from '../units/units.ts';
+import { GARRISON, RANKS } from '../data/units.ts';
+import { type ZombieType, ZT } from '../data/zombies.ts';
+import { critMulOf } from '../units/combat-stats.ts';
+import { rankOf } from '../units/soldier-rank.ts';
+import {
+  armorBreakdown,
+  atkBreakdown,
+  critBreakdown,
+  rangeBreakdown,
+  rateBreakdown,
+  type StatBreakdown,
+  sightBreakdown,
+  spdBreakdown,
+} from '../units/stat-breakdown.ts';
+import { armorCut, type Soldier } from '../units/units.ts';
+import { zAtkBreakdown, zSpdBreakdown } from '../zombies/zombie-breakdown.ts';
+import { zShownPow } from '../zombies/zombie-power.ts';
+import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { atkMatrixLines, buildingInfo, ORDER_NAME } from './describe.ts';
 import { pctOf } from './format.ts';
 import type { BigStat, StatRow } from './sel-card.tsx';
+import { type StatFmt, shownStat } from './stat-tip.ts';
 
 /** A combat column's content: either big row may be missing (a building without a weapon). */
 export interface Combat {
@@ -20,73 +44,85 @@ export interface Combat {
 
 /** A number as the panel writes it: at most `dp` decimals, no trailing zeros. */
 export const fmt = (v: number, dp = 1): string => String(+v.toFixed(dp));
-/** A green delta ('+3') when `v` is above zero, else nothing. */
-const plus = (v: number, dp = 1): string | undefined => (v > 0.0001 ? `+${fmt(v, dp)}` : undefined);
 
-function atkStat(dmg: number, atk: AtkType, bonus = 0, extra: readonly string[] = []): BigStat {
+const F_INT: StatFmt = { dp: 0 };
+const F_ONE: StatFmt = { dp: 1 };
+const F_SPD: StatFmt = { dp: 2 };
+const F_RATE: StatFmt = { dp: 2, unit: 's', lowerBetter: true };
+const F_PCT: StatFmt = { pct: true };
+
+/** A table row from breakdown b, with an optional note above its source rows. */
+function row(label: string, b: StatBreakdown, f: StatFmt, tip?: () => readonly string[]): StatRow {
+  const s = shownStat(b, f);
+  return { label, value: s.value, delta: s.delta, bad: s.bad, tip, rows: s.rows };
+}
+
+function atkStat(b: StatBreakdown, atk: AtkType, extra: readonly string[] = []): BigStat {
+  const s = shownStat(b, F_INT);
   return {
     icon: `atk:${atk}`,
     label: '攻击',
-    value: fmt(dmg - bonus, 0),
-    delta: plus(bonus, 0),
+    ...s,
     tip: `攻击 · ${ATK_NAME[atk]}`,
     lines: () => [...atkMatrixLines(atk), ...extra],
   };
 }
 
-function armStat(armor: number, type: ArmorType, bonus = 0): BigStat {
-  const cut = pctOf(1 - armorTake({ armor }));
+function armStat(b: StatBreakdown, type: ArmorType): BigStat {
+  const s = shownStat(b, F_ONE);
   return {
     icon: `arm:${type}`,
     label: '护甲',
-    value: fmt(armor - bonus),
-    delta: plus(bonus),
+    ...s,
     tip: `护甲 · ${ARMOR_NAME[type]}`,
-    lines: () => [armor ? `普通与溅射伤害减免 ${cut}` : '没有数值护甲'],
+    lines: () => [b.final ? `普通与溅射伤害减免 ${pctOf(1 - armorCut(b.final))}` : '没有数值护甲'],
   };
 }
 
-/** A soldier's or the hero's columns (`crit` odds and `critMul` as combat-stats.ts rolls them); `base` is the same
- *  unit without gear, talents and upgrades (the white part of each number; the rest shows green). */
-export function soldierCombat(
-  d: UnitDef,
-  base: UnitDef,
-  kills: number,
-  order: OrderKind,
-  crit: number,
-  critMul: number,
-): Combat {
+/** The 击杀 row: a soldier's tip names its rank and the kills to the next one. */
+function killsRow(s: Soldier): StatRow {
+  if (s.def.hero || s.def.summon) return { label: '击杀', value: String(s.kills) };
+  const r = rankOf(s.kills);
+  const next = RANKS[r] as (typeof RANKS)[number] | undefined;
+  const now = r ? `军衔 ${RANKS[r - 1].name}` : '还没有军衔';
+  const lines = [now, next ? `再击杀 ${next.kills - s.kills} 名升为${next.name}` : '已是最高军衔'];
+  return { label: '击杀', value: String(s.kills), tip: () => lines };
+}
+
+/** A soldier's or the hero's columns: plain values in white, every bonus or penalty beside them. */
+export function soldierCombat(s: Soldier, order: OrderKind): Combat {
+  const d = s.def;
+  const rate = rateBreakdown(s);
   const rows: StatRow[] = [
-    { label: '射程', value: fmt(base.range), delta: plus(d.range - base.range) },
-    { label: '攻速', value: `${fmt(d.rate, 2)}s`, tip: () => [`每 ${fmt(d.rate, 2)} 秒攻击一次`] },
-    { label: '移速', value: fmt(d.spd, 2) },
-    { label: '视野', value: fmt(d.sight), tip: () => ['夜里缩小'] },
+    row('射程', rangeBreakdown(s), F_ONE),
+    row('攻速', rate, F_RATE, () => [`每 ${fmt(rate.final, 2)} 秒攻击一次`]),
+    row('移速', spdBreakdown(s), F_SPD, () => ['上坡更慢']),
+    row('视野', sightBreakdown(s), F_ONE),
   ];
-  if (crit > 0) rows.push({ label: '暴击', value: pctOf(crit), tip: () => [`暴击造成 ${fmt(critMul, 2)} 倍伤害`] });
+  const crit = critBreakdown(s);
+  if (crit.final > 0) {
+    const mul = critMulOf(s, crit.final);
+    rows.push(row('暴击', crit, F_PCT, () => [`暴击造成 ${fmt(mul, 2)} 倍伤害`]));
+  }
   if (d.evade) rows.push({ label: '闪避', value: pctOf(d.evade) });
-  rows.push({ label: '击杀', value: String(kills) }, { label: '状态', value: ORDER_NAME[order] });
-  return {
-    atk: atkStat(d.dmg, d.atkType, d.dmg - base.dmg),
-    arm: armStat(d.armor ?? 0, d.armorType, (d.armor ?? 0) - (base.armor ?? 0)),
-    rows,
-  };
+  rows.push(killsRow(s), { label: '状态', value: ORDER_NAME[order] });
+  return { atk: atkStat(atkBreakdown(s), d.atkType), arm: armStat(armorBreakdown(s), d.armorType), rows };
 }
 
-/** A zombie's columns: its hits scaled by its power `pow`. */
-export function zombieCombat(t: ZombieType, asleep: boolean, pow: number): Combat {
-  const dmg = Math.round(t.dmg * pow);
-  const extra = t.dmg !== t.bdmg ? [`对建筑攻击 ${Math.round(t.bdmg * pow)}`] : [];
-  const rows: StatRow[] = [
-    { label: '攻速', value: `${t.atk}s` },
-    { label: '移速', value: fmt(t.spd, 2) },
-  ];
+/** Zombie i's columns: its hit and pace as night, rank and slows change them. */
+export function zombieCombat(i: number): Combat {
+  const t: ZombieType = ZT[Z.type[i]];
+  const asleep = Z.state[i] === ZSTATE.dormant;
+  const extra = t.dmg !== t.bdmg ? [`对建筑攻击 ${Math.round(t.bdmg * zShownPow(i))}`] : [];
+  const rows: StatRow[] = [{ label: '攻速', value: `${t.atk}s` }, row('移速', zSpdBreakdown(i), F_SPD)];
   if (t.evade) rows.push({ label: '闪避', value: pctOf(t.evade) });
   rows.push({
     label: '状态',
     value: asleep ? '沉睡' : '进攻',
     tip: () => [asleep ? '听到枪声、火声或有人靠近会惊醒' : '正在进攻'],
   });
-  return { atk: atkStat(dmg, t.atkType, 0, extra), arm: armStat(t.armor ?? 0, t.armorType), rows };
+  const arm = { base: t.armor ?? 0, final: t.armor ?? 0, parts: [] };
+  return { atk: atkStat(zAtkBreakdown(i), t.atkType, extra), arm: armStat(arm, t.armorType), rows };
 }
 
 /** Income, population and the special rule of a building, as table rows. */
@@ -104,36 +140,42 @@ function buildingRows(b: Building): StatRow[] {
   return out;
 }
 
-/** A building's columns: its weapon with the garrison's bonus in green, its fortified armour, then its rows. */
-export function buildingCombat(b: Building): Combat {
-  const d = b.def;
-  const range = b.st.range ?? 0;
-  const garDmg = b.garN * GARRISON.dmg;
-  const garRng = b.garN * GARRISON.range;
-  const garArm = Math.round(b.garN * GARRISON.armor * 100);
-  const rows: StatRow[] = [];
-  let atk: BigStat | undefined;
-  if (range > 0) {
-    const extra = [
-      ...(b.st.splash ? [`溅射半径 ${b.st.splash} 米`] : []),
-      ...(b.st.minRange ? [`近处盲区 ${b.st.minRange} 米`] : []),
-    ];
-    atk = atkStat((b.st.dmg ?? 0) + garDmg, b.st.atkType ?? d.atkType ?? 'normal', garDmg, extra);
-    rows.push(
-      { label: '射程', value: fmt(range), delta: plus(garRng) },
-      { label: '攻速', value: `${fmt(b.st.rate ?? 0, 2)}s` },
-    );
-    if (b.st.splash) rows.push({ label: '溅射', value: fmt(b.st.splash) });
-  }
-  const arm: BigStat = {
+/** A building's weapon rows (range, rate, splash, arrows). */
+function weaponRows(b: Building): StatRow[] {
+  const rows = [row('射程', bldRangeBreakdown(b), F_ONE), { label: '攻速', value: `${fmt(b.st.rate ?? 0, 2)}s` }];
+  const splash = bldSplashBreakdown(b);
+  if (splash.final > 0) rows.push(row('溅射', splash, F_ONE));
+  const arrows = bldArrowsBreakdown(b);
+  if (arrows.final > 1) rows.push(row('箭数', arrows, F_INT, () => ['每次射出的箭']));
+  return rows;
+}
+
+/** A building's fortified armour: the word, and the cut its garrison and the wall set give. */
+function bldArmStat(b: Building): BigStat {
+  const take = bldTakeBreakdown(b);
+  const s = shownStat(take, { pct: true, lowerBetter: true });
+  return {
     icon: `arm:${BUILDING_ARMOR}`,
     label: '护甲',
     value: ARMOR_NAME[BUILDING_ARMOR],
-    delta: garArm ? `-${garArm}%` : undefined,
+    delta: s.delta,
+    bad: s.bad,
     tip: `护甲 · ${ARMOR_NAME[BUILDING_ARMOR]}`,
-    lines: () => [buildingInfo(d), ...(garArm ? [`驻军让受到的伤害减少 ${garArm}%`] : [])],
+    lines: () => [buildingInfo(b.def), ...(s.delta ? [`受到的伤害 ${s.delta}`] : [])],
+    rows: s.rows,
   };
-  return { atk, arm, rows: [...rows, ...buildingRows(b)] };
+}
+
+/** A building's columns: its weapon with every bonus beside it, its fortified armour, then its rows. */
+export function buildingCombat(b: Building): Combat {
+  let atk: BigStat | undefined;
+  const rows: StatRow[] = [];
+  if ((b.st.range ?? 0) > 0) {
+    const extra = b.st.minRange ? [`近处盲区 ${b.st.minRange} 米`] : [];
+    atk = atkStat(bldAtkBreakdown(b), b.st.atkType ?? b.def.atkType ?? 'normal', extra);
+    rows.push(...weaponRows(b));
+  }
+  return { atk, arm: bldArmStat(b), rows: [...rows, ...buildingRows(b)] };
 }
 
 /** The garrison tip: range and damage only for a building with its own weapon (b.st.range), the cut taken always. */
