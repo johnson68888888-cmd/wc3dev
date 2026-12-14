@@ -1,11 +1,11 @@
 // DESIGN.md's camp and night sections match data/camps.ts and data/night.ts.
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { CAMPS } from './data/camps.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from './data/night.ts';
 import { ZT } from './data/zombies.ts';
+import { DESIGN_MD } from './design-doc.ts';
 
-const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
+const md = DESIGN_MD;
 
 /** Body rows of the first table under the heading that starts with `## heading`. */
 function table(heading: string): string[][] {

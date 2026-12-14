@@ -38,7 +38,8 @@
 - Shaders only in TSL; hot paths (per frame / step) do not allocate (`docs/rules/performance.md`).
 - Prefer: WebGPU / TSL compute, Worker + OffscreenCanvas, `<dialog>`, popover, View Transitions, CSS nesting,
   container queries, `:has()`, ES2025+.
-- Language: UI text and `DESIGN.md` Chinese; code, comments, README, notes, commits English.
+- Language: UI text and the design docs (`DESIGN.md`, `design/*.md`) Chinese; code, comments, README, notes, commits
+  English.
 
 ## Docs
 
@@ -47,4 +48,4 @@
 - Present state only (history is `git log`); delete outdated, duplicate or finished text; always-loaded files stay
   short.
 - Rules in checkable form; automatable checks go into `npm run check` (`scripts/docs.test.ts`,
-  `scripts/rules.test.ts`, each game's `design.test.ts` checks `DESIGN.md` numbers).
+  `scripts/rules.test.ts`, each game's `design.test.ts` checks the design doc numbers).

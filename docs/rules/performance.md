@@ -17,7 +17,7 @@ still play.
 | JS allocation per frame | ≈ 0 (no periodic GC in the profile) | same |
 | Open to playable | ≤ 3 s | — |
 
-A game with a scale target states it in `DESIGN.md` and has a matching `@perf` test (bastion3d: 3000 zombies
+A game with a scale target states it in its design doc and has a matching `@perf` test (bastion3d: 3000 zombies
 sieging the camp within budget; `smoke.spec.ts`).
 
 ## Hot paths (per frame / per step)

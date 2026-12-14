@@ -1,12 +1,12 @@
 // data/vitals.ts: every unit kind regenerates; a hero's level-1 regen and mana follow from its attributes; levelling
 // grows the stats by the points gained; casting spends mana and an empty pool refuses the cast.
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { command } from './commands.ts';
 import { HERO_KINDS, HEROES } from './data/hero.ts';
 import { SKILL } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { HERO_ATTRS, PER_POINT, SKILL_MANA, VITAL_BASE, VITALS } from './data/vitals.ts';
+import { DESIGN_MD } from './design-doc.ts';
 import { G } from './game-state.ts';
 import { heroUnit } from './hero.ts';
 import { runSim, toLevel, withHero } from './test-fixtures.ts';
@@ -74,7 +74,7 @@ test('levels grow hp, armor, attack speed and mana by the attribute points gaine
 });
 
 test('DESIGN.md states the attribute numbers', () => {
-  const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
+  const md = DESIGN_MD;
   const P = PER_POINT;
   expect(md).toContain(
     `每点力量 +${P.hp} 血、+${P.regen} 生命恢复/秒，每点敏捷 +${P.armor} 护甲、+${P.aspd * 100}% 攻速`,

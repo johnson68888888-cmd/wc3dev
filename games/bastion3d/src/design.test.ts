@@ -1,5 +1,4 @@
 // DESIGN.md's tables and rule numbers match the data tables, so the design doc cannot drift from the game.
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { costText } from './cost-text.ts';
 import { AFFIX_ROLL, STAT_CAP } from './data/affixes.ts';
@@ -20,10 +19,11 @@ import { ARMOR_K, GARRISON, SOLDIER, UDEF } from './data/units.ts';
 import { REPAIR_BASE, UPG, WALL_UP } from './data/upgrades.ts';
 import { DAMAGE_FX } from './data/view.ts';
 import { BOSS_DEF, FLOW_DEF, ZOMBIE, ZT, ZTYPE } from './data/zombies.ts';
+import { DESIGN_MD } from './design-doc.ts';
 import { itemTip } from './hud/describe.ts';
 import { autoTip, skillTip, talentTip } from './hud/skill-text.ts';
 
-const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
+const md = DESIGN_MD;
 
 /** Body rows of the first table under `## heading`, as trimmed cells. */
 function table(heading: string): string[][] {

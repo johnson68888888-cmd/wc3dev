@@ -1,5 +1,4 @@
 // DESIGN.md's hero attribute, weather, world rule and achievement sections match their data tables.
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { ACHIEVEMENTS } from './data/achievements.ts';
 import { HERO_KINDS, HEROES } from './data/hero.ts';
@@ -8,8 +7,9 @@ import { SKILL } from './data/skills.ts';
 import { UDEF } from './data/units.ts';
 import { ATTR_NAME, HERO_ATTRS, SKILL_MANA, VITALS } from './data/vitals.ts';
 import { COLD, WEATHER_SIM } from './data/weather-sim.ts';
+import { DESIGN_MD } from './design-doc.ts';
 
-const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
+const md = DESIGN_MD;
 
 /** Body rows of the first table under the heading that starts with `## heading`. */
 function table(heading: string): string[][] {

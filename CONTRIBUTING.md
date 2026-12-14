@@ -21,7 +21,7 @@ npm run check    # 提交前必跑：Biome + tsc + knip + Vitest，全部通过�
   标题格式：`<范围>: <改了什么>`，如 `bastion3d: zombies flinch when hit`、`CI: …`、`figure: …`；英文。
 - PR 描述写清改了什么、为什么、怎么验证的（跑了哪些测试、playtest 结果、截图）。
 - **CI 绿了就可以合并**，不需要人工批准（仓库没有分支保护，规则靠自觉 + CI）。合并后删分支。
-- 合并前先 rebase 到最新 main；DESIGN.md、STATUS.md 是高频冲突文件，冲突时两边内容都保留。
+- 合并前先 rebase 到最新 main；设计文档（`games/bastion3d/design/`）、STATUS.md 是高频冲突文件，冲突时两边内容都保留。
 - 提 PR 前的代码质量 / 性能自查清单和待修问题见 [`docs/AUDIT.md`](docs/AUDIT.md)（云端审计已停用）。
 
 ## 3. CI 结构
@@ -60,7 +60,7 @@ Rust）：`npm run build`，把 `dist/bastion3d.html` 复制成 `games/bastion3d
 
 ## 6. 代码约定（摘要，全文见 CLAUDE.md 和 `docs/rules/`）
 
-- **数值只放 `data/*.ts`**；改了数值同步改 `games/bastion3d/DESIGN.md`（`design.test.ts` 会核对）。
+- **数值只放 `data/*.ts`**；改了数值同步改设计文档（`games/bastion3d/DESIGN.md` 是目录，正文在 `design/`；`design.test.ts` 等会核对）。
 - **改状态只通过命令**（`commands.ts`）；模拟代码不碰 DOM / three，不用 `Math.random` / `Date.now`，随机数用种子流。
 - **特效、音效、UI 由表现层消费事件产生**，模拟里不调用它们。
 - 每条玩法规则一个 Vitest 测试，放在代码旁（`*.test.ts`），期望值从数据表读。
@@ -68,7 +68,7 @@ Rust）：`npm run build`，把 `dist/bastion3d.html` 复制成 `games/bastion3d
 - 文件索引 `docs/CODEMAP.md` 由 `npm run codemap` 生成，不入库、不手改；每个源文件第一行的用途注释就是索引内容（测试检查）。
 - 着色器只用 TSL；热路径（每帧 / 每步）不分配内存；不新增渲染管线前先看能否复用材质。
 - 改存档结构升 `SAVE_VERSION`；改传承记录结构考虑升传承版本。
-- 语言：界面文字、DESIGN.md、本文和交接文档用中文；代码、注释、提交信息、README（包）、`docs/notes` 用英文。
+- 语言：界面文字、设计文档（DESIGN.md 和 `design/`）、本文和交接文档用中文；代码、注释、提交信息、README（根目录和包）、`docs/notes` 用英文。
 - 文档和代码同一个 PR 更新；`docs/STATUS.md` 只写现状，只在改动让它写的内容变了时更新。
 - 开工先 `npm outdated`，依赖保持最新（大版本升级的 API 变化记进 `docs/notes/<库>.md`）。
 
