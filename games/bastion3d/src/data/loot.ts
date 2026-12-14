@@ -51,9 +51,18 @@ export const LOOT = {
   /** manual pickup: hero takes an ordered drop once within pickR m (never auto-picked up by walking past) */
   pickR: 2,
   /** most items on the ground (≤ LOOT_VIEW.max, so all are drawn); a new drop over it evicts the oldest lowest-quality
-   *  one that is not a hero put-down of the last lockT s (no event) */
+   *  one that is not a hero put-down of the last lockT s, salvaged at the forge's full yield (reclaim.ts) */
   dropCap: 64,
   lockT: 60,
+  /** auto-salvage (G.loot.auto, a match setting): -1 off, else drops of that quality or lower melt into materials as
+   *  they fall (growth, set, legendary, cursed and quest gear always drop); the highest choice is autoMax */
+  autoMax: Q.blue,
+  /** dawn reclaim: by day, with at least reclaimMin drops of quality ≤ reclaimQ on the ground (put-downs of the last
+   *  lockT s and the gear auto-salvage spares left out), one button salvages them all */
+  reclaimQ: Q.blue,
+  reclaimMin: 8,
+  /** area pickup: the hero takes every drop within areaR m of at least the shown quality, best first, while it fits */
+  areaR: 6,
   /** drops of one kill scatter within scatter m */
   scatter: 1.2,
   /** selling gear: QUALITY sell × (lvBase + lvStep × item level) */

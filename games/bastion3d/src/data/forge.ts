@@ -18,7 +18,8 @@ export const SALVAGE = [
 ] as const satisfies readonly MatCost[];
 export const SALVAGE_SHARD = { q: 3, odds: 0.2 } as const;
 /** One-click salvage of the backpack (the slots past HERO.slots): gear up to quality `maxQ` (QUALITY order: blue),
- *  never cursed, upgraded, growing, soul box or artifact gear. */
+ *  never what auto-salvage spares (gear/reclaim.ts spared: growth, set, legendary, cursed, quest), upgraded,
+ *  soul box or artifact gear. */
 export const SALVAGE_BAG = { maxQ: 2 } as const;
 
 /** Upgrades +1 to +max: each adds `step` × the main affix; guaranteed 100% success at every level. */

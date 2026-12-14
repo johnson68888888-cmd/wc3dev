@@ -1,0 +1,21 @@
+/* 回收地面低级装: the dawn reclaim button, top centre under the top bar (non-blocking). */
+#reclaim {
+  left: 50%;
+  top: 112px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px 5px 10px;
+  & .ic {
+    width: 22px;
+    height: 22px;
+  }
+  & b {
+    font-weight: 600;
+  }
+  & small {
+    font: 600 11px / 1 var(--f-num);
+    color: var(--bone-dim);
+  }
+}

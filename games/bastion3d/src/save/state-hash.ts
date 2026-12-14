@@ -146,6 +146,7 @@ function lootHash(h: Hasher): void {
   h.num(G.loot.next)
     .num(G.loot.dry)
     .num(G.loot.orange ? 1 : 0)
+    .num(G.loot.auto)
     .num(G.loot.drops.length);
   for (const d of G.loot.drops) {
     h.num(d.id)

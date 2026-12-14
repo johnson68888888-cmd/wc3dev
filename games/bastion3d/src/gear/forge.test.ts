@@ -5,6 +5,7 @@ import { expect, test } from 'vitest';
 import { REROLL, SALVAGE, UPGRADE } from '../data/forge.ts';
 import { HERO } from '../data/hero.ts';
 import { Q } from '../data/quality.ts';
+import { QUEST_KEYS } from '../data/quests.ts';
 import { withHero } from '../dev/test-fixtures.ts';
 import { heroRefresh } from '../heroes/hero.ts';
 import { loadGame, saveGame } from '../save/save.ts';
@@ -106,12 +107,13 @@ test('saves keep materials and upgrades', () => {
   expect(G.mats.shard).toBe(2);
 });
 
-test('one-click salvage: backpack gear up to blue breaks; worn, purple, cursed, upgraded and soul gear stay', () => {
+test('one-click salvage: backpack gear up to blue breaks; worn, purple, cursed, quest, upgraded, soul stay', () => {
   withHero();
   const bag = HERO.slots;
   const keep = {
     worn: sword(Q.white),
     purple: sword(Q.purple),
+    quest: { ...sword(Q.green), quest: QUEST_KEYS[0] },
     cursed: { ...sword(Q.green), curse: 'bleed' } as Gear,
     upgraded: { ...sword(Q.blue), up: 1 },
     box: { ...sword(Q.blue), ate: [] },
@@ -119,16 +121,17 @@ test('one-click salvage: backpack gear up to blue breaks; worn, purple, cursed, 
   G.hero.items[0] = keep.worn;
   G.hero.items[bag] = sword(Q.white);
   G.hero.items[bag + 1] = sword(Q.blue);
-  G.hero.items[bag + 2] = keep.purple;
+  G.hero.items[bag + 2] = keep.quest;
   G.hero.items[bag + 3] = keep.cursed;
   G.hero.items[bag + 4] = keep.upgraded;
   G.hero.items[bag + 5] = keep.box;
   heroRefresh();
   const before = { ...G.mats };
   expect(command({ t: 'salvageBag' })).toBe('');
-  expect(G.hero.items.slice(bag, bag + 6)).toEqual([null, null, keep.purple, keep.cursed, keep.upgraded, keep.box]);
+  expect(G.hero.items.slice(bag, bag + 6)).toEqual([null, null, keep.quest, keep.cursed, keep.upgraded, keep.box]);
   expect(G.hero.items[0]).toBe(keep.worn);
   expect(G.mats.scrap - before.scrap).toBe(SALVAGE[Q.white].scrap + SALVAGE[Q.blue].scrap);
   expect(G.mats.dust - before.dust).toBe(SALVAGE[Q.blue].dust);
+  G.hero.items[bag] = keep.purple;
   expect(command({ t: 'salvageBag' })).toBe('noBagSalvage');
 });

@@ -32,7 +32,16 @@ import {
   upCheck,
 } from '../gear/forge.ts';
 import type { Gear } from '../gear/gear.ts';
-import { dropApply, dropCheck, moveCheck, pickupApply, pickupCheck } from '../gear/pickup.ts';
+import {
+  dropApply,
+  dropCheck,
+  moveCheck,
+  pickAreaApply,
+  pickAreaCheck,
+  pickupApply,
+  pickupCheck,
+} from '../gear/pickup.ts';
+import { lootAutoApply, lootAutoCheck, reclaimApply, reclaimCheck } from '../gear/reclaim.ts';
 import {
   buyApply,
   buyCheck,
@@ -90,6 +99,10 @@ export type Cmd =
   | { t: 'dropItem'; slot: number }
   /** the hero walks to an item on the ground and takes it */
   | { t: 'pickup'; drop: DropId }
+  /** ground loot (reclaim.ts): the hero takes the drops around it of quality ≥ min; the dawn reclaim; auto-salvage */
+  | { t: 'pickArea'; min: number }
+  | { t: 'reclaim' }
+  | { t: 'lootAuto'; q: number }
   /** the forge at a shop nearby: salvage, upgrade or reroll the gear in a slot */
   | { t: 'salvage'; slot: number }
   /** salvages the backpack's plain gear at once (SALVAGE_BAG) */
@@ -234,6 +247,9 @@ const TABLE: CommandTable<World, Cmd> = {
   },
   dropItem: slotCmd(dropCheck, dropApply),
   pickup: { validate: (_w, c) => pickupCheck(c.drop) || null, apply: (_w, c) => pickupApply(c.drop) },
+  pickArea: { validate: (_w, c) => pickAreaCheck(c.min) || null, apply: (_w, c) => pickAreaApply(c.min) },
+  reclaim: { validate: () => reclaimCheck() || null, apply: reclaimApply },
+  lootAuto: { validate: (_w, c) => lootAutoCheck(c.q) || null, apply: (_w, c) => lootAutoApply(c.q) },
   salvage: slotCmd(salvageCheck, salvageApply),
   salvageBag: { validate: () => bagSalvageCheck() || null, apply: bagSalvageApply },
   gearUp: slotCmd(upCheck, upApply),

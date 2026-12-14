@@ -82,7 +82,8 @@ export function renderBagSalvage(): JSX.Element {
   const block = bagSalvageCheck();
   const n = bagSalvageSlots().length;
   const lines = (): string[] => [
-    `分解背包里${QUALITY[SALVAGE_BAG.maxQ].name}及以下的装备（不含诅咒、强化过、成长装备和${SOULBOX.name}），共 ${n} 件`,
+    `分解背包里${QUALITY[SALVAGE_BAG.maxQ].name}及以下的装备，共 ${n} 件`,
+    `不含诅咒、强化过、成长装备、任务物品和${SOULBOX.name}`,
     block ? reasonText(block) : `材料：${matsText()}`,
   ];
   return (

@@ -2,7 +2,7 @@
 // a shop. No DOM.
 
 import { type AffixKey, GEAR, KIND_POOL } from '../data/affixes.ts';
-import { MAT_KEYS, type MatCost, REROLL, SALVAGE, SALVAGE_BAG, SALVAGE_SHARD, UPGRADE } from '../data/forge.ts';
+import { MAT_KEYS, type MatCost, REROLL, SALVAGE_BAG, UPGRADE } from '../data/forge.ts';
 import { HERO } from '../data/hero.ts';
 import { STONE_KEYS } from '../data/stones.ts';
 import { heroRefresh, tradeCheck } from '../heroes/hero.ts';
@@ -11,7 +11,8 @@ import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { affixValue, type Gear } from './gear.ts';
-import { fuseShards, nextStone, socketTurn } from './stones.ts';
+import { meltGear, spared } from './reclaim.ts';
+import { nextStone, socketTurn } from './stones.ts';
 
 /** The gear in `slot`, if it holds gear. */
 function gearAt(slot: number): Gear | undefined {
@@ -39,20 +40,17 @@ export function salvageApply(slot: number): void {
   if (!g) return;
   G.hero.items[slot] = null;
   heroRefresh();
-  pay(SALVAGE[g.q] ?? {}, 1);
-  if (g.q === SALVAGE_SHARD.q && SR.loot() < SALVAGE_SHARD.odds) G.mats.shard++;
-  if (g.sock) G.stones[g.sock]++;
-  fuseShards();
+  meltGear(g);
   EV.emit(E.salvaged, G.hero.x, 0, G.hero.z, g.q);
 }
 
-/** Backpack slots the one-click salvage breaks (SALVAGE_BAG), in slot order. */
+/** Backpack slots the one-click salvage breaks (SALVAGE_BAG), in slot order: never what auto-salvage spares
+ *  (reclaim.ts spared), upgraded, soul box or artifact gear. */
 export function bagSalvageSlots(): number[] {
   const out: number[] = [];
   for (let i = HERO.slots; i < G.hero.items.length; i++) {
     const g = gearAt(i);
-    if (!g || g.q > SALVAGE_BAG.maxQ || g.curse || g.up || g.grow !== undefined || g.ate !== undefined || g.art)
-      continue;
+    if (!g || g.q > SALVAGE_BAG.maxQ || spared(g) || g.up || g.ate !== undefined || g.art) continue;
     out.push(i);
   }
   return out;

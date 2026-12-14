@@ -1,17 +1,19 @@
 // Presentation of gear events: great drops announced, chain lightning, corpse bursts, forge results.
 
 import { EVENT_FX, EVENT_PICK, LOOT_CEREMONY } from '../data/event-fx.ts';
-import { UPGRADE } from '../data/forge.ts';
+import { type MatCost, UPGRADE } from '../data/forge.ts';
 import { SOULBOX } from '../data/growth.ts';
 import { QUALITY } from '../data/quality.ts';
 import { STONE, STONE_KEYS, type StoneKey } from '../data/stones.ts';
 import { type Gear, gearLook, gearName } from '../gear/gear.ts';
-import { matsText } from '../hud/gear-text.ts';
+import { addYield, MELT } from '../gear/reclaim.ts';
+import { matCostText, matsText } from '../hud/gear-text.ts';
 import { lootBanner, msg, SESSION } from '../hud/state.ts';
 import { codexSeen } from '../meta/codex.ts';
 import { E } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { type OnEvent, play } from './fx-play.ts';
+import { meltMsg } from './present-logic.ts';
 
 /** (x, z) turned `deg` degrees around (hx, hz). */
 export function turned(hx: number, hz: number, x: number, z: number, deg: number): [number, number] {
@@ -52,6 +54,24 @@ const reroll: OnEvent = (x, y, z) => {
   msg('重铸完成');
 };
 
+/** Gear melted off the ground since the last summary (reclaim.ts MELT.auto / evict) and what it paid. The reclaim
+ *  button says its own result (hud/reclaim-button.tsx). */
+const melted = { auto: 0, evict: 0, mats: {} as MatCost };
+const meltOne: OnEvent = (_x, _y, _z, q, how) => {
+  if (how === MELT.reclaim) return;
+  if (how === MELT.auto) melted.auto++;
+  else melted.evict++;
+  addYield(melted.mats, q);
+};
+/** New game: forgets the tally. */
+export const meltReset = (): void => void Object.assign(melted, { auto: 0, evict: 0, mats: {} });
+/** Dawn and nightfall: one message log line for the gear melted since the last one. */
+export function meltFlush(): void {
+  const say = meltMsg(melted.auto, melted.evict, matCostText(melted.mats));
+  if (say) msg(say);
+  meltReset();
+}
+
 let lastFlash = -1e9;
 let bannerId = 0;
 /** A purple, orange or set drop: its name across the screen; the screen flashes unless it flashed `flashGap` s ago. */
@@ -89,6 +109,14 @@ export const GEAR_ON: readonly [number, OnEvent][] = [
   [E.chain, chain],
   [E.corpseBurst, (x, _y, z, r) => play(EVENT_FX.corpseBurst, x, 0, z, r)],
   [E.salvaged, salvaged],
+  [E.lootMelt, meltOne],
+  [
+    E.dawn,
+    () => {
+      meltFlush();
+      msg('天亮了，尸潮退去：趁白天去清剿野怪营地', 'good');
+    },
+  ],
   [E.gearUp, gearUp],
   [E.gearReroll, reroll],
   [E.stoneGot, stoneGot],

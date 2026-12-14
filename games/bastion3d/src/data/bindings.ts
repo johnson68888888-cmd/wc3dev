@@ -83,6 +83,8 @@ export const BINDING_DEFAULTS = {
    *  click), or learn while the learn page is open; Q / W / E / D for normal skills and R for the ultimate */
   skill: ['key:KeyQ', 'key:KeyW', 'key:KeyE', 'key:KeyD', 'key:KeyR'],
   learnMenu: ['key:KeyO'],
+  /** the hero takes the drops around it (LOOT.areaR) that the loot filter shows */
+  pickArea: ['key:KeyI'],
   /** carried item slots 0–5 (data/hero.ts slots), WC3's numpad layout: 7 8 / 4 5 / 1 2; each uses its item */
   item: ['key:Numpad7', 'key:Numpad8', 'key:Numpad4', 'key:Numpad5', 'key:Numpad1', 'key:Numpad2'],
 } as const satisfies Bindings;
