@@ -1,5 +1,6 @@
 // The forge toolbar over the hero inventory (分解 / 强化 / 重铸 / 镶嵌 near a shop, 吞噬 near an altar) and the
-// backpack's one-click salvage. Plain render helpers called from Inventory (no hooks, so it re-renders with the panel).
+// backpack's one-click salvage. Plain render helpers called from Inventory: no hooks and no signal reads (a signal
+// read would make Inventory signal-driven, and @preact/signals would then skip its re-renders with the panel).
 import type { JSX } from 'preact';
 import { REROLL, SALVAGE, SALVAGE_BAG, UPGRADE } from '../data/forge.ts';
 import { SOULBOX } from '../data/growth.ts';
@@ -48,7 +49,7 @@ const forgeBlock = (k: Forge): string => (k === 'devour' ? devourGate() : tradeC
 /** The toolbar: pick an action, then click gear slots until right click or Esc; greyed with the reason when out of
  *  reach. The picked one wears the chosen look (style/chooser.css). */
 export function renderForgeBar(): JSX.Element {
-  const on = forgeMode.value;
+  const on = forgeMode.peek(); // every forgeMode writer calls refresh() (hero-actions.ts)
   return (
     <fieldset class="forge-bar" aria-label="锻造">
       {FORGES.map((k) => {
