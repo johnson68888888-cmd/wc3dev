@@ -1,12 +1,11 @@
 // frost knight skills (data/skills.ts): Frost Nova, Raise Ghouls, the runeblade passive freeze, Death Aura and Frost
 // Wyrm.
-import { hypot, lerpAngle, TAU } from '@wc3dev/core';
-import { setOrder } from '@wc3dev/rts/sim';
+import { hypot, lerpAngle } from '@wc3dev/core';
+import { STAT_CAP } from '../data/affixes.ts';
 import { FROSTCROWN } from '../data/artifact.ts';
 import { SPELL_ATK } from '../data/damage.ts';
-import { unitDef } from '../data/def-shape.ts';
 import { PERK_VAL, SKILL, type SkillKey } from '../data/skills.ts';
-import { UDEF, type UnitDef } from '../data/units.ts';
+import { SUMMON_GROWTH } from '../data/summon-growth.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { healable } from '../gear/curses.ts';
 import { heroHit, kindArt } from '../gear/legend.ts';
@@ -14,31 +13,19 @@ import { questStun } from '../gear/quests.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
-import { SOL, type Soldier, uGo, uSpawn } from '../units/units.ts';
+import type { Soldier } from '../units/units.ts';
 import { zNearest, zNearestExcept } from '../units/z-nearest.ts';
-import { blockedAt } from '../world/grid.ts';
 import { heroStatusAdd, zStatusAdd } from '../zombies/status.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from '../zombies/zombies.ts';
-import { heroUnit, talentAmp } from './hero.ts';
+import { castGhouls, ghoulStep, summonPow } from './ghouls.ts';
+import { heroDef, heroUnit, talentAmp } from './hero.ts';
 import { area, auraRadius, castEvent, healSoldiers, heroArea } from './hero-area.ts';
 import { hasPerk } from './hero-perks.ts';
+import { soulGain } from './summon-souls.ts';
 
 const WYRM_SPD = 8.5;
 const WYRM_TURN = 5;
 const WYRM_H = 4.6;
-
-/** Derives a summoned Ghoul's stats at Raise Dead level `lv` (plus the 死灵潮 talent). */
-export function ghoulDef(lv: number): UnitDef {
-  const base = UDEF.ghoul;
-  const k = SKILL.raiseghoul.scale[Math.max(0, Math.min(2, lv - 1))];
-  const frenzy = hasPerk('ghoulFrenzy');
-  return unitDef({
-    ...base,
-    hp: Math.round(base.hp * k * (frenzy ? PERK_VAL.ghoulFrenzy.hpMul : 1)),
-    dmg: Math.round(base.dmg * k),
-    rate: base.rate * (frenzy ? PERK_VAL.ghoulFrenzy.rateMul : 1),
-  });
-}
 
 /** Casts one of the frost knight's active skills at level lv (castApply has set the cooldown). */
 export function lichCast(key: SkillKey, s: Soldier, x: number, z: number, lv: number): void {
@@ -75,56 +62,6 @@ function castNova(x: number, z: number, lv: number): void {
   zEach(x, z, nv.r + MAX_RAD, novaVisit);
   questStun(nv.stunned);
   castEvent('frostnova', x, z, lv);
-}
-
-/** Counts living allied summoned Ghouls. */
-export function activeGhouls(): number {
-  let n = 0;
-  for (let i = 0; i < SOL.length; i++) if (SOL[i].alive && SOL[i].def.key === 'ghoul') n++;
-  return n;
-}
-
-/** A ghoul still climbing out of the ground: it cannot act yet. */
-export const ghoulRising = (s: Soldier): boolean => s.ttlMax > 0 && s.ttlMax - s.ttl < SKILL.raiseghoul.rise;
-
-function trimGhouls(makeRoom: number): void {
-  const max = SKILL.raiseghoul.max;
-  while (activeGhouls() + makeRoom > max) {
-    let oldest: Soldier | null = null;
-    for (let i = 0; i < SOL.length; i++) {
-      const o = SOL[i];
-      if (!o.alive || o.def.key !== 'ghoul') continue;
-      if (!oldest || o.ttl < oldest.ttl) oldest = o;
-    }
-    if (!oldest) break;
-    oldest.alive = false;
-    EV.emit(E.summonPoof, oldest.x, 0, oldest.z, 0);
-  }
-}
-
-function castGhouls(s: Soldier, lv: number): void {
-  const R = SKILL.raiseghoul;
-  const art = kindArt('lichking');
-  const count = R.count[lv - 1] + (art ? FROSTCROWN.extraGhoul : 0);
-  trimGhouls(count);
-  const def = ghoulDef(lv);
-  for (let k = 0; k < count; k++) {
-    const a = s.yaw + (k / count) * TAU;
-    const gx = s.x + Math.sin(a) * R.ring;
-    const gz = s.z + Math.cos(a) * R.ring;
-    const ok = !blockedAt(gx, gz);
-    const g = uSpawn('ghoul', ok ? gx : s.x, ok ? gz : s.z);
-    g.def = def;
-    g.hp = def.hp;
-    g.ttl = R.dur;
-    g.ttlMax = R.dur;
-    g.summonLv = lv;
-    g.yaw = g.pyaw = a;
-    setOrder(g.order, 'attack', g.x + Math.sin(a) * 2, g.z + Math.cos(a) * 2, g.x, g.z);
-    uGo(g);
-    EV.emit(E.summonPoof, g.x, 0, g.z, 1);
-  }
-  castEvent('raiseghoul', s.x, s.z, lv);
 }
 
 function castWyrm(s: Soldier, lv: number): void {
@@ -200,16 +137,18 @@ export function deathAuraSpeed(s: Soldier): number {
 /** True when soldier s stands inside the living frost knight's Death Aura. */
 export const inDeathAura = (s: Soldier): boolean => deathAuraSpeed(s) > 1;
 
-/** Per step: summon expiry, Death Aura regen (+ 凋零 enemy chill/damage) and Frost Wyrm flight & freezing breath. */
+/** Death Aura attack interval factor of soldier s: Ghouls inside it attack faster; 1 for anyone else. */
+export function deathAuraRate(s: Soldier): number {
+  const lv = G.hero.skills.deathaura;
+  return lv && s.def.summon && inDeathAura(s) ? SKILL.deathaura.ghoulRate[lv - 1] : 1;
+}
+
+/**
+ * Per step: Ghoul expiry and bursts, Death Aura regen (+ 凋零 enemy chill/damage) and Frost Wyrm flight & freezing
+ * breath.
+ */
 export function lichStep(dt: number): void {
-  for (let k = 0; k < SOL.length; k++) {
-    const s = SOL[k];
-    if (!s.alive || s.ttl <= 0) continue;
-    s.ttl -= dt;
-    if (s.ttl > 0) continue;
-    s.alive = false;
-    EV.emit(E.summonPoof, s.x, 0, s.z, 0);
-  }
+  ghoulStep(dt);
   deathAuraStep(dt);
   wyrmStep(dt);
 }
@@ -234,17 +173,31 @@ function deathAuraStep(dt: number): void {
   heroArea(h.x, h.z, r, D.dps * D.tick, 0, D.slow, SPELL_ATK);
 }
 
+/** One breath's damage before a crit: the skill's, plus the knight's attack share, × summonPow(). */
+export const wyrmBreathBase = (lv: number): number =>
+  (SKILL.frostwyrm.dmg[lv - 1] * talentAmp('frostwyrm') + heroDef().dmg * SUMMON_GROWTH.wyrmHeroDmg) * summonPow();
+
+/** One breath's damage, critting with the knight's odds and multiplier. */
+function breathDmg(lv: number): { dmg: number; crit: boolean } {
+  const d = heroDef();
+  const raw = wyrmBreathBase(lv);
+  const c = Math.min(STAT_CAP.crit, d.crit ?? 0);
+  const crit = c > 0 && SR.hero() < c;
+  return { dmg: crit ? raw * (d.critMul ?? 2) : raw, crit };
+}
+
 function wyrmBreathAt(zi: number, lv: number): void {
   const W = SKILL.frostwyrm;
   const tx = Z.x[zi];
   const tz = Z.z[zi];
-  const dmg = W.dmg[lv - 1] * talentAmp('frostwyrm');
+  const b = breathDmg(lv);
   const stun = W.stun + (hasPerk('wyrmStorm') ? PERK_VAL.wyrmStorm.stunAdd : 0);
-  heroArea(tx, tz, W.r, dmg, stun, W.slow, W.atkType);
+  heroArea(tx, tz, W.r, b.dmg, stun, W.slow, W.atkType);
   questStun(area.stunned);
+  soulGain(area.killed);
   G.hero.wyrm.tx = tx;
   G.hero.wyrm.tz = tz;
-  EV.emit(E.wyrmBreath, tx, WYRM_H, tz, W.r);
+  EV.emit(E.wyrmBreath, tx, WYRM_H, tz, W.r, b.crit ? 1 : 0);
 }
 
 function wyrmStep(dt: number): void {

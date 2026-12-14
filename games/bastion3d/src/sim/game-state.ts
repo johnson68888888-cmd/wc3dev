@@ -125,6 +125,8 @@ function freshHero() {
     decayNext: 0,
     /** active Frost Wyrm ultimate summon (lich-skills.ts; left <= 0: inactive) */
     wyrm: { left: 0, full: 0, x: 0, z: 0, px: 0, pz: 0, yaw: 0, pyaw: 0, cd: 0, breathT: 9, tx: 0, tz: 0, lv: 0 },
+    /** souls the frost knight's Ghouls and Wyrm reaped this game (summon-souls.ts) */
+    souls: 0,
     /** s left of each hero status (data/status.ts), and the time it was last set to (status.ts) */
     st: heroStatus(),
     stFull: heroStatus(),

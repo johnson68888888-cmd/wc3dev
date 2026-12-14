@@ -44,8 +44,9 @@ export const WYRM_BODY = {
   core: { at: [0, -0.45, 0.25], r: 0.24 },
 } as const;
 
-/** Per-frame pose: wing beat and lagging outer wing (sin of the flap phase), tail phase (rad), breath opening 0–1. */
-export const WYRM_POSE = { beat: uniform(0), lag: uniform(0), tail: uniform(0), open: uniform(0) };
+/** Per-frame pose: wing beat and lagging outer wing (sin of the flap phase), tail phase (rad), breath opening 0–1,
+ *  and the frost glow factor (魂火 stacks). */
+export const WYRM_POSE = { beat: uniform(0), lag: uniform(0), tail: uniform(0), open: uniform(0), glow: uniform(1) };
 
 const map = new THREE.Texture();
 
@@ -95,7 +96,9 @@ export function wyrmMat(): THREE.MeshStandardNodeMaterial {
   const ice = smoothstep(0.04, 0.2, tex.b.sub(tex.r));
   const rim = pow(abs(normalView.z).oneMinus(), 2.2);
   m.colorNode = tex;
-  m.emissiveNode = uRgb([0.1, 0.42, 0.8]).mul(ice.mul(0.55).add(rim.mul(0.5)));
+  m.emissiveNode = uRgb([0.1, 0.42, 0.8])
+    .mul(ice.mul(0.55).add(rim.mul(0.5)))
+    .mul(WYRM_POSE.glow);
   m.positionNode = bend();
   return m;
 }

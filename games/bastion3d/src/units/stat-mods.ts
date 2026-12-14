@@ -5,6 +5,7 @@ import { ARMY_BUFF } from '../data/items.ts';
 import { PERK_VAL } from '../data/skills.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
+import { deathAuraRate } from '../heroes/lich-skills.ts';
 import { boonCount, streakMul, techDmgMul } from '../meta/tech-bonuses.ts';
 import { G, sight } from '../sim/game-state.ts';
 import type { Soldier } from './units.ts';
@@ -22,9 +23,9 @@ export const vampRateMul = (): number => BOON_VAL.vampArmy.rate ** boonCount('va
 export const avatarMul = (s: Soldier): number =>
   s.def.hero && G.hero.st.unbowed > 0 && hasPerk('avatar') ? PERK_VAL.avatar.dmgMul : 1;
 
-/** The hero's damage factor of the heroPower decree's stacks; 1 for anyone else. */
+/** The hero's (and its summons') damage factor of the heroPower decree's stacks; 1 for anyone else. */
 export function heroPowerMul(s: Soldier): number {
-  const n = s.def.hero ? boonCount('heroPower') : 0;
+  const n = s.def.hero || s.def.summon ? boonCount('heroPower') : 0;
   return n > 0 ? 1 + BOON_VAL.heroPower.dmgMul * n : 1;
 }
 
@@ -37,8 +38,10 @@ export function shotDmg(s: Soldier, raw: number): number {
   return d * runeDmgMul();
 }
 
-/** Seconds between soldier s's attacks now: its own interval × the hero's aura × the rune and the vampArmy decree. */
-export const soldierRate = (s: Soldier): number => s.def.rate * auraRate(s) * (runeRateMul() * vampRateMul());
+/** Seconds between soldier s's attacks now: its own interval × the hero's aura (a Ghoul: also the Death Aura) × the
+ *  rune and the vampArmy decree. */
+export const soldierRate = (s: Soldier): number =>
+  s.def.rate * auraRate(s) * deathAuraRate(s) * (runeRateMul() * vampRateMul());
 
 /** Soldier s's reach now: its own range × the sight factor (night, weather, the dark trial). */
 export const soldierRange = (s: Soldier): number => s.def.range * sight();

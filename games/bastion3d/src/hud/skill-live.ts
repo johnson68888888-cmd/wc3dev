@@ -2,8 +2,10 @@
 
 import { type DmgSkill, SKILL, type SkillKey } from '../data/skills.ts';
 import { heroSkillMul } from '../gear/legend.ts';
+import { ghoulDef, summonPow } from '../heroes/ghouls.ts';
 import { talentAmp } from '../heroes/hero.ts';
 import { cdOf } from '../heroes/hero-skills.ts';
+import { wyrmBreathBase } from '../heroes/lich-skills.ts';
 import { G } from '../sim/game-state.ts';
 import { pctOf } from './format.ts';
 
@@ -26,6 +28,7 @@ const num = (v: number): string => String(Math.round(v * 10) / 10);
 
 /** Skill k's damage now at level lv: cleave is a share of the hit (no decree), the rest go through heroHit. */
 export function skillDmgNow(k: DmgSkill, lv: number): number {
+  if (k === 'frostwyrm') return wyrmBreathBase(lv) * heroSkillMul();
   const base = DMG[k].per[lv - 1] * talentAmp(k);
   return k === 'cleave' ? base : base * heroSkillMul();
 }
@@ -40,6 +43,11 @@ export function skillLive(k: SkillKey): string {
   if (isDmg(k)) {
     const v = skillDmgNow(k, lv);
     parts.push(`${DMG[k].label} ${k === 'cleave' ? pctOf(v) : num(v)}`);
+  }
+  if (k === 'raiseghoul') {
+    const d = ghoulDef(lv);
+    const burst = SKILL.raiseghoul.burst[lv - 1] * summonPow();
+    parts.push(`食尸鬼生命 ${d.hp}，攻击 ${d.dmg}，霜爆 ${num(burst)}`);
   }
   return parts.length ? `当前：${parts.join('，')}` : '';
 }

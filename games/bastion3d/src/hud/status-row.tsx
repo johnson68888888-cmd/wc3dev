@@ -10,6 +10,7 @@ import { cursed } from '../gear/curses.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
 import { inMendAura, mendBoostHps } from '../heroes/iron-skills.ts';
 import { inDeathAura } from '../heroes/lich-skills.ts';
+import { soulStacks } from '../heroes/summon-souls.ts';
 import { G } from '../sim/game-state.ts';
 import { campHps } from '../units/camp-heal.ts';
 import { restHps } from '../units/unit-orders.ts';
@@ -74,6 +75,14 @@ function derivedStatus(s: Soldier, out: Shown[]): void {
     ['bleed', hero && cursed('drain')],
   ];
   for (const [k, on] of lasting) if (on) out.push({ k, left: -1, share: 1, n: 1 });
+  soulStatus(s, out);
+}
+
+/** 魂火 stacks on the frost knight and its Ghouls. */
+function soulStatus(s: Soldier, out: Shown[]): void {
+  const n = soulStacks();
+  if (n > 0 && (s.def.summon || (s.def.hero && G.hero.kind === 'lichking')))
+    out.push({ k: 'soulfire', left: -1, share: 1, n });
 }
 
 /** Statuses of building b: the mending aura and the wall set, burning, being repaired. */

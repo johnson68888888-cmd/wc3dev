@@ -8,6 +8,7 @@ import { RUNE_DEF } from './runes.ts';
 import { SETS } from './sets.ts';
 import { SKILL } from './skills.ts';
 import { STREAK_WINDOW } from './streak.ts';
+import { SUMMON_GROWTH } from './summon-growth.ts';
 import { SOLDIER } from './units.ts';
 
 /** zombie: a packed column pair on Z; hero: G.hero.st; soldier / building: derived from its state each frame. */
@@ -56,6 +57,7 @@ export const BURN = {
   rainDouse: -0.15,
 } as const;
 
+const SOULS = SUMMON_GROWTH.souls;
 const pct = (k: number): string => `${Math.round((1 - k) * 100)}%`;
 
 /** Zombie rows first, in Z column order; a `hold` names an earlier row. */
@@ -162,10 +164,18 @@ export const STATUS = {
   },
   deathaura: {
     name: '死亡光环',
-    tip: '移动速度提升并持续恢复生命',
+    tip: '移动速度提升并持续恢复生命；食尸鬼攻击更快',
     kind: 'aura',
     from: SKILL.deathaura.name,
     icon: 'deathaura',
+    on: 'soldier',
+  },
+  soulfire: {
+    name: '魂火',
+    tip: `食尸鬼与冰霜巨龙每杀 ${SOULS.per} 只积 1 层，每层攻击与生命 +${Math.round(SOULS.step * 100)}%（最多 ${SOULS.max} 层）`,
+    kind: 'aura',
+    from: SKILL.raiseghoul.name,
+    icon: 'raiseghoul',
     on: 'soldier',
   },
   guard: {

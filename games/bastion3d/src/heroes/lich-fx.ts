@@ -52,9 +52,15 @@ export function fxWyrmArrive(x: number, z: number, r: number): void {
   if (inView(x, z, 8)) camShake(0.24);
 }
 
-/** Frost Wyrm breath ground impact at (x, z) with radius `r`: cryo crater + erupting ice spires + shards. */
-export function fxWyrmImpact(x: number, z: number, r: number): void {
+/** Frost Wyrm breath ground impact at (x, z) with radius `r`: cryo crater + erupting ice spires + shards; a crit adds
+ *  an ice burst and a harder shake. */
+export function fxWyrmImpact(x: number, z: number, r: number, crit = false): void {
   const y = groundY(x, z);
+  if (crit) {
+    fxIceBurst(x, z, 1.1, false);
+    fxFlash(x, y + 1.6, z, 44, FROST_LIGHT.flash);
+    if (inView(x, z, 6)) camShake(0.2);
+  }
   frostNovas.fire({ x, y: y + 0.14, z, dx: 0, dy: 0, dz: 1, sx: r, sy: 1, sz: r, life: 0.95 });
   fxIceRing(x, z, r * 0.72, 5, 0.82, 1.05);
   fxIceShards(x, y + 0.7, z, 24, 5.2, 3.0);

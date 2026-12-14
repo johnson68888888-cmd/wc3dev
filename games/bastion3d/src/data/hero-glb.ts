@@ -30,6 +30,7 @@ interface GlbHeroCast {
  * Full view spec for a skinned mocap hero:
  * - `perSc`: drawn height (m, bind pose) per unit of the unit's `sc`.
  * - `bodyGlow` / `glowGain`: emissive strength of the body mesh and how much a cast's rune glow brightens it.
+ * - `souls`: the frost knight's 魂火 stacks brighten and grow it (data/summon-growth.ts SOUL_LOOK).
  * - `upper`: bone-track regex for the upper-body layer, so `upperOnly` casts play over walking legs.
  * - `walk`: clip name, ground speed (m/s) it was keyed at, and playback rate bounds.
  * - `attack`: clip time of the blow (`hit`, synced to the sim's shot), lead-in, fresh start, catch-up rate, min rate.
@@ -44,6 +45,7 @@ export interface GlbHeroSpec {
   perSc: number;
   bodyGlow: number;
   glowGain: number;
+  souls?: boolean;
   props: readonly PropSocket[];
   upper: RegExp;
   upperOnly: readonly string[];
@@ -133,6 +135,7 @@ export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
     perSc: 1.92,
     bodyGlow: 3.4,
     glowGain: 0,
+    souls: true,
     props: [],
     upper: /^(mixamorig:)?(Spine|spine|chest|neck|head|(Left|Right)(Shoulder|Hand)|(upperarm|forearm|hand)_[lr])/,
     upperOnly: [],

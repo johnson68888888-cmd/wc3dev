@@ -97,6 +97,7 @@ function heroHash(h: Hasher): void {
     .num(g.wyrm.x)
     .num(g.wyrm.z)
     .num(g.wyrm.cd)
+    .num(g.souls)
     .num(g.st.ward)
     .num(g.guard ? 1 : 0)
     .num(g.st.bulwark)

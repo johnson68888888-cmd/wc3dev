@@ -17,7 +17,7 @@ import { heroBaseDef } from '../heroes/hero.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
 import { inMendAura, mendBoostHps } from '../heroes/iron-skills.ts';
-import { deathAuraHps, deathAuraSpeed, inDeathAura } from '../heroes/lich-skills.ts';
+import { deathAuraHps, deathAuraRate, deathAuraSpeed, inDeathAura } from '../heroes/lich-skills.ts';
 import { boonCount, streakMul, techArmorAdd, techDmgMul } from '../meta/tech-bonuses.ts';
 import { G, heroKindDef, ruleOn, sight, soldierSpd } from '../sim/game-state.ts';
 import { runeSpdMul, soldierSpeedMul } from '../world/slope-speed.ts';
@@ -136,6 +136,7 @@ export function rateBreakdown(s: Soldier): StatBreakdown {
   const a = new StatAcc(base.rate).add(ownLabel(s), s.def.rate - base.rate);
   const aura = auraRate(s);
   if (aura < 1) a.mul(G.hero.skills.aura ? SKILL.aura.name : SKILL.bloodlust.name, aura);
+  a.mul(SKILL.deathaura.name, deathAuraRate(s));
   a.mul(STATUS.haste.name, runeRateMul());
   a.mul(boonLabel('vampArmy'), vampRateMul());
   return a.done(soldierRate(s));

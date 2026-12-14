@@ -16,6 +16,7 @@ import { legendStep } from '../gear/legend.ts';
 import { lootStep } from '../gear/pickup.ts';
 import { runeStep } from '../gear/runes.ts';
 import { setStep } from '../gear/set-step.ts';
+import { ghoulRefresh } from '../heroes/ghouls.ts';
 import { itemStep } from '../heroes/hero.ts';
 import { boonStep } from '../meta/boons.ts';
 import { RUN_PERIOD, runPop, runSettle, runStepStart } from '../meta/run-stats.ts';
@@ -94,6 +95,7 @@ export function simStep(dt: number): void {
   setStep();
   runSettle();
   visionStep();
+  ghoulRefresh(); // last: Ghoul stats follow this step's knight, as a save taken now would rebuild them
   if (G.step % RUN_PERIOD === 0) runPop(popUsed());
 }
 

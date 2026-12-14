@@ -151,6 +151,12 @@ export const E = {
   summonPoof: 74,
   /** x, z = where it lay or fell, v = the gear's quality, id = how (reclaim.ts MELT): gear salvaged off the ground */
   lootMelt: 75,
+  /** x, z = struck zombie: a Ghoul's chilling claw landed (lich-skills.ts) */
+  ghoulClaw: 76,
+  /** x, z = where a Ghoul fell or ran out, v = burst radius: its frost burst (lich-skills.ts) */
+  ghoulBurst: 77,
+  /** x, z = the frost knight, v = soul stacks now: a new 魂火 stack (summon-souls.ts) */
+  soulStack: 78,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

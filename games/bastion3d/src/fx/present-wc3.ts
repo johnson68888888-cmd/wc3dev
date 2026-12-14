@@ -8,6 +8,7 @@ import { TECH_DEF, TECH_KEYS } from '../data/research.ts';
 import { RUNE_DEF, RUNE_KEYS } from '../data/runes.ts';
 import { SKILL } from '../data/skills.ts';
 import { STREAK_TIERS } from '../data/streak.ts';
+import { fxGhoulBurst, fxGhoulClaw, fxSoulStack } from '../heroes/ghoul-fx.ts';
 import { fxFrostBite, fxFrostNova, fxSummonPoof, fxWyrmArrive, fxWyrmImpact } from '../heroes/lich-fx.ts';
 import { fxGateCharge, fxSummonBurst, fxSummonCharge } from '../heroes/summon-fx.ts';
 import { bossShown, msg } from '../hud/state.ts';
@@ -109,6 +110,9 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     },
   ],
   [E.frostBite, (x, _y, z, r) => fxFrostBite(x, z, r)],
-  [E.wyrmBreath, (x, _y, z, r) => fxWyrmImpact(x, z, r)],
+  [E.wyrmBreath, (x, _y, z, r, crit) => fxWyrmImpact(x, z, r, crit > 0)],
+  [E.ghoulClaw, (x, _y, z) => fxGhoulClaw(x, z)],
+  [E.ghoulBurst, (x, _y, z, r) => fxGhoulBurst(x, z, r)],
+  [E.soulStack, (x, _y, z, n) => fxSoulStack(x, z, n)],
   [E.summonPoof, (x, _y, z, v) => fxSummonPoof(x, z, v > 0)],
 ];

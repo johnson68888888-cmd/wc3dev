@@ -187,7 +187,9 @@ export const SKILL = {
     slow: 4,
     auto: { r: 16, n: 3 },
   },
-  /** summons allied frost Ghouls around the frost knight (up to `max` alive at once) for `dur` s */
+  /** summons allied frost Ghouls around the frost knight (up to `max` alive at once) for `dur` s. A Ghoul's blow chills
+   *  its zombie `claw` s; dying or running out it bursts: `burst` magic damage and `burstSlow` s chill within `burstR`
+   *  m. What they take from the knight: data/summon-growth.ts */
   raiseghoul: {
     name: '召唤食尸鬼',
     use: 'self',
@@ -198,8 +200,12 @@ export const SKILL = {
     /** they climb out of the ground together, `ring` m round the knight: no acting for `rise` s */
     ring: 2.2,
     rise: 1,
-    dur: 24,
-    scale: [1, 1.25, 1.5],
+    dur: 30,
+    scale: [1, 1.3, 1.6],
+    claw: 1.5,
+    burstR: 2.5,
+    burst: [30, 45, 60],
+    burstSlow: 2,
     auto: { r: 14, n: 3, hurt: 0.65 },
   },
   /** passive: melee attacks have `chance` to deal bonus magic damage, freeze the target and chill nearby zombies */
@@ -214,7 +220,8 @@ export const SKILL = {
     slow: 3,
     r: 2.2,
   },
-  /** passive aura: boosts movement speed and regenerates hp/s for allies (and Ghouls) within r m */
+  /** passive aura: boosts movement speed and regenerates hp/s for allies (and Ghouls) within r m; Ghouls in it attack
+   *  with `ghoulRate` × their seconds per blow */
   deathaura: {
     name: '死亡光环',
     use: 'passive',
@@ -222,6 +229,7 @@ export const SKILL = {
     r: 13,
     spd: [1.1, 1.16, 1.22],
     hps: [4, 7, 11],
+    ghoulRate: [0.87, 0.8, 0.74],
   },
   /** ultimate: summons a flying Frost Wyrm for `dur` s that unleashes freezing splash breath every `rate` s */
   frostwyrm: {

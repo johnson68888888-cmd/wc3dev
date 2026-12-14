@@ -6,8 +6,8 @@ import { BLD, type Building } from '../buildings/buildings.ts';
 import { levelStats } from '../buildings/upgrade.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
+import { ghoulDef } from '../heroes/ghouls.ts';
 import { heroDef } from '../heroes/hero.ts';
-import { ghoulDef } from '../heroes/lich-skills.ts';
 import { RUN, runReset } from '../meta/run-stats.ts';
 import { CMD, type Cmd } from '../sim/commands.ts';
 import { EV } from '../sim/events.ts';
@@ -68,7 +68,7 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 // 55: boon income (IN.boon) in RUN, put-down drops lose their lock (Drop.t), woken stragglers in winCheck
 // 56: the auto-salvage choice (G.loot.auto)
 // 57: AI state per faction (g.factions: brain memory, touches, the build deputy), the ai rng stream
-export const SAVE_VERSION = 57;
+export const SAVE_VERSION = 58;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

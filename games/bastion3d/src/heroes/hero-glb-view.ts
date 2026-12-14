@@ -11,6 +11,7 @@ import ironHammerUrl from '../assets/models/iron-hammer.glb?url';
 import ironShieldUrl from '../assets/models/iron-shield.glb?url';
 import { GLB_HERO_KEYS, GLB_HEROES, type GlbHeroKey, type GlbHeroSpec, type PropSocket } from '../data/hero-glb.ts';
 import { PERK_VAL } from '../data/skills.ts';
+import { SOUL_LOOK } from '../data/summon-growth.ts';
 import { HERO_VIEW } from '../data/view-units.ts';
 import { scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
@@ -18,6 +19,7 @@ import type { Soldier } from '../units/units.ts';
 import { createHeroGlbAnim, type HeroGlbAnim, type HeroGlbIn } from './hero-glb-anim.ts';
 import { hasPerk } from './hero-perks.ts';
 import { heroCastMode, heroCastTime, heroGlow } from './hero-view.ts';
+import { soulStacks } from './summon-souls.ts';
 
 interface LoadedSlot {
   anim: HeroGlbAnim;
@@ -215,7 +217,8 @@ export function glbHeroDraw(key: GlbHeroKey, s: Soldier, x: number, y: number, z
   const avatarMul = key === 'iron' && s.alive && G.hero.st.unbowed > 0 && hasPerk('avatar') ? PERK_VAL.avatar.scale : 1;
   h.root.position.set(x, y, z);
   h.root.rotation.y = yaw;
-  h.root.scale.setScalar((p.spec.perSc * s.def.sc * avatarMul) / p.restH);
+  const soulMul = p.spec.souls ? 1 + soulStacks() * SOUL_LOOK.size : 1;
+  h.root.scale.setScalar((p.spec.perSc * s.def.sc * avatarMul * soulMul) / p.restH);
   fillInput(s, h.at.speed);
   h.anim.step(inp, gdt);
   for (let l = 0; l < h.acts.length; l++) {
@@ -234,8 +237,9 @@ function endPool(p: LoadedPool, glowDelta: number): void {
     slot.root.visible = slot.drawn;
     if (slot.drawn) any = true;
   }
-  if (!any || !p.spec.glowGain) return;
-  const lift = 1 + glowDelta * p.spec.glowGain;
+  if (!any || !(p.spec.glowGain || p.spec.souls)) return;
+  const soul = p.spec.souls ? 1 + soulStacks() * SOUL_LOOK.glow : 1;
+  const lift = (1 + glowDelta * p.spec.glowGain) * soul;
   for (const m of p.body) m.emissiveIntensity = p.spec.bodyGlow * lift;
   for (const pr of p.props) for (const m of pr.mats) m.emissiveIntensity = pr.glow * lift;
 }

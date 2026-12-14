@@ -22,7 +22,7 @@ export function castEvent(key: SkillKey, x: number, z: number, lv: number): void
   noiseAt(x, z, ZOMBIE.noiseSkill);
 }
 
-// area query scratch: a module-level visitor, no closure per cast; stunned counts the last call's stuns
+// area query scratch: a module-level visitor, no closure per cast; stunned / killed count the last call's stuns / kills
 export const area = {
   x: 0,
   z: 0,
@@ -32,6 +32,7 @@ export const area = {
   slow: 0,
   burn: 0,
   stunned: 0,
+  killed: 0,
   skip: -1,
   noBoon: false,
   atk: 'normal' as AtkType,
@@ -48,6 +49,7 @@ function areaVisit(i: number, d2: number): void {
     area.stunned++;
   }
   heroHit(i, area.dmg, area.atk, area.noBoon);
+  if (Z.state[i] === ZSTATE.dying) area.killed++;
   if (Z.state[i] === ZSTATE.dying || area.dmg <= 0 || area.slow > 0) return;
   const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, dist, area.r, rad);
   if (!len) return;
@@ -82,6 +84,7 @@ export function heroArea(
   area.skip = skip;
   area.noBoon = noBoon;
   area.stunned = 0;
+  area.killed = 0;
   zEach(x, z, r + MAX_RAD, areaVisit);
 }
 

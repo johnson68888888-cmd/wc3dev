@@ -9,6 +9,7 @@ import {
   type TalentDef,
   type TalentPerk,
 } from '../data/skills.ts';
+import { SUMMON_GROWTH } from '../data/summon-growth.ts';
 import { UDEF } from '../data/units.ts';
 import { pctOf } from './format.ts';
 
@@ -79,7 +80,10 @@ const SKILL_TIPS: Record<SkillKey, () => string> = {
   },
   raiseghoul: () => {
     const R = SKILL.raiseghoul;
-    return `在身旁召唤 ${per(R.count)} 只食尸鬼作战 ${R.dur} 秒（同时最多 ${R.max} 只，不占人口，随技能等级强化）。${cd(R.cd)}`;
+    const claw = `攻击减速目标 ${R.claw} 秒`;
+    const burst = `倒下或消散时霜爆，对 ${R.burstR} 米内僵尸造成 ${per(R.burst)} 魔法伤害并减速 ${R.burstSlow} 秒`;
+    const grow = '继承骑士的部分生命、攻击、护甲与暴击，随智力与魂火成长';
+    return `在身旁召唤 ${per(R.count)} 只食尸鬼作战 ${R.dur} 秒（同时最多 ${R.max} 只，不占人口）。${claw}；${burst}。${grow}。${cd(R.cd)}`;
   },
   frostmourne: () => {
     const F = SKILL.frostmourne;
@@ -92,11 +96,17 @@ const SKILL_TIPS: Record<SkillKey, () => string> = {
       A.spd.map((v) => Math.round((v - 1) * 100)),
       '%',
     );
-    return `被动光环：${A.r} 米内友军与食尸鬼移速 +${spd}，每秒恢复 ${per(A.hps)} 生命`;
+    const rate = per(
+      A.ghoulRate.map((v) => Math.round((1 / v - 1) * 100)),
+      '%',
+    );
+    return `被动光环：${A.r} 米内友军与食尸鬼移速 +${spd}，每秒恢复 ${per(A.hps)} 生命；食尸鬼攻速 +${rate}`;
   },
   frostwyrm: () => {
     const W = SKILL.frostwyrm;
-    const breath = `每 ${W.rate} 秒喷吐寒冰吐息，对 ${W.r} 米内僵尸造成 ${per(W.dmg)} 魔法伤害、冰冻 ${W.stun} 秒并减速 ${W.slow} 秒`;
+    const hero = Math.round(SUMMON_GROWTH.wyrmHeroDmg * 100);
+    const dmg = `${per(W.dmg)} + 骑士攻击 ${hero}% 魔法伤害（可暴击）`;
+    const breath = `每 ${W.rate} 秒喷吐寒冰吐息，对 ${W.r} 米内僵尸造成 ${dmg}、冰冻 ${W.stun} 秒并减速 ${W.slow} 秒`;
     return `终极技能，${per(W.learnAt)} 级自动领悟 / 强化：召唤飞行冰霜巨龙作战 ${per(W.dur)} 秒，${breath}。${cd(W.cd)}`;
   },
 };

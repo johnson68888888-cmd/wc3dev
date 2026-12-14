@@ -5,10 +5,12 @@ import { lerp, lerpAngle, TAU } from '@wc3dev/core';
 import * as THREE from 'three/webgpu';
 import { SKILL } from '../data/skills.ts';
 import { GATE_FX } from '../data/summon-fx.ts';
+import { SOUL_LOOK } from '../data/summon-growth.ts';
 import { blobPush } from '../fx/bars.ts';
 import { R } from '../fx/particles.ts';
 import { fxFrostWisps, fxIceShards } from '../heroes/lich-ice-fx.ts';
 import { GATE } from '../heroes/summon-fx.ts';
+import { soulStacks } from '../heroes/summon-souls.ts';
 import { scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
 import { groundY } from '../world/heights.ts';
@@ -73,7 +75,10 @@ export function wyrmRender(dt: number, a: number): void {
     facing,
     bank + 0.6 * Math.sin(arrive * TAU),
   );
-  rig.root.scale.setScalar(Math.max(0.01, (0.86 + 0.28 * depart) * (0.05 + 0.95 * arrive)));
+  const st = soulStacks();
+  WYRM_POSE.glow.value = 1 + st * SOUL_LOOK.glow;
+  const grown = 1 + st * SOUL_LOOK.size;
+  rig.root.scale.setScalar(Math.max(0.01, (0.86 + 0.28 * depart) * (0.05 + 0.95 * arrive) * grown));
   rig.root.visible = out > 0;
   blobPush(x, gy, z, 2.2 * env);
   animateDragon(flapPh, w.breathT);

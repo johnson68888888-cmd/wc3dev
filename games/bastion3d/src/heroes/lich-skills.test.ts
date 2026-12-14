@@ -13,7 +13,8 @@ import { G } from '../sim/game-state.ts';
 import { rankPromote, rankSync } from '../units/soldier-rank.ts';
 import { popUsed, SOL, type Soldier, uDamage, uSpawn } from '../units/units.ts';
 import { Z, zRowOf } from '../zombies/zombies.ts';
-import { activeGhouls, deathAuraSpeed } from './lich-skills.ts';
+import { activeGhouls } from './ghouls.ts';
+import { deathAuraSpeed } from './lich-skills.ts';
 
 const lich = (): Soldier => withHero(HEROES.lichking.unit).hero;
 
