@@ -1,5 +1,7 @@
 // Fixed-step simulation entry points: one step, and replaying a recorded command log from a seed.
 import { type Recorded, replayer } from '@wc3dev/core';
+import { aiStep } from '../ai/ai-step.ts';
+import { deputyFell } from '../ai/deputy.ts';
 import { crushStep } from '../boss/tree-crush.ts';
 import { bUpdate } from '../buildings/building-step.ts';
 import { BLD, BLD_HOOK } from '../buildings/buildings.ts';
@@ -41,6 +43,7 @@ import { G } from './game-state.ts';
 
 BLD_HOOK.collapse = collapseAt;
 BLD_HOOK.release = releaseHouse;
+BLD_HOOK.fell = deputyFell;
 
 /** Fixed simulation rate; views interpolate between the previous and the current step (loop.alpha). */
 export const SIM_HZ = 20;
@@ -61,6 +64,7 @@ export function simStep(dt: number): void {
   gameUpdate(dt);
   runSettle();
   bUpdate(dt);
+  aiStep(dt); // after buildings: repairs and rebuilds see this step's damage
   runSettle();
   solIndex(); // soldiers moved by commands / spawned in bUpdate
   uUpdate(dt);

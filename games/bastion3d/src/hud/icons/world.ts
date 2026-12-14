@@ -153,6 +153,13 @@ export const WORLD_ICON = {
   socket: { d: `${o(13, 13, 9.5)} M13 7 L18 12 L13 19 L8 12 Z M8 12 H18`, f: 'M13 7 L18 12 L13 19 L8 12 Z' },
   /** forge: reroll an affix */
   reroll: { d: 'M5 11 A8 8 0 0 1 20 8 M20 3 V8 H15 M21 15 A8 8 0 0 1 6 18 M6 23 V18 H11' },
+  /** build deputy: a work helm over a crossed hammer and chisel */
+  deputy: {
+    d: 'M8 3 H18 V9 Q18 12.5 13 13.5 Q8 12.5 8 9 Z M8 7 H18 M5 23 L12 16 M9.5 13.5 L14.5 18.5 M21 23 L13.5 15.5',
+    f: 'M8 3 H18 V9 Q18 12.5 13 13.5 Q8 12.5 8 9 Z',
+  },
+  /** deputy reserve: coins kept under a line */
+  keep: { d: `${o(13, 17, 6, 2.5)} M7 17 V20 Q13 25 19 20 V17 M4 9 H22 M13 3 V9 M10 6 L13 9 L16 6`, c: 'gold' },
   // resources (top bar)
   gold: {
     d:
