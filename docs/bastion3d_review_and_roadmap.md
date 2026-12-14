@@ -233,7 +233,7 @@ L3 提供 3 种风格：铁壁塔防（Turtle）、均衡守望（Balanced，默
 
 ### 6.2 统一方案：单一真值源 + 三层展示
 
-**原则**：UI 不手写第二套战斗公式。抽出纯计算模块（新建 `stat-breakdown.ts` 或扩展 `combat-stats.ts` /
+**原则**：UI 不手写第二套战斗公式。抽出纯计算模块（新建一个 StatBreakdown 模块，或扩展 `combat-stats.ts` /
 `tech-bonuses.ts`），模拟和 HUD 读同一套修正因子，输出 `{ base, final, parts: [{ label, delta }] }`。
 
 1. **顶部敕令条**：拿到第一个 3选一后出现，每个敕令一枚小徽章，可叠加的标 `×2` / `×3`，悬停显示总数值和作用范围。
