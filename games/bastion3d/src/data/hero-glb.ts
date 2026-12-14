@@ -1,0 +1,127 @@
+// Skinned mocap GLB heroes (霜誓骑士 `lichking`, 铸铁守卫 `iron`): clips, prop sockets, size, glow (view only).
+import { HERO_ANIM } from '../anim-mode.ts';
+import type { UnitKey } from './units.ts';
+
+/** Heroes drawn as skinned Hunyuan + Mixamo GLBs instead of instanced crowd figures (hero-glb-view.ts). */
+export const GLB_HERO_KEYS = ['lichking', 'iron'] as const;
+export type GlbHeroKey = (typeof GLB_HERO_KEYS)[number];
+
+/** Units drawn as instanced crowd figures: all but the skinned GLB heroes. */
+export type CrowdKey = Exclude<UnitKey, GlbHeroKey>;
+
+/** One prop mounted on a rig bone: local +Y (`up`) and +Z (`front`) axes in bone space, offset (m), scale, glow. */
+export interface PropSocket {
+  bone: string;
+  up: readonly [number, number, number];
+  front: readonly [number, number, number];
+  pos: readonly [number, number, number];
+  scale: number;
+  glow: number;
+}
+
+/** A cast pose: `clip` plays from `start` s at `speed` x so impact / apex aligns with HERO_VIEW.cast release. */
+interface GlbHeroCast {
+  clip: string;
+  start: number;
+  speed: number;
+}
+
+/**
+ * Full view spec for a skinned mocap hero:
+ * - `perSc`: drawn height (m, bind pose) per unit of the unit's `sc`.
+ * - `bodyGlow` / `glowGain`: emissive strength of the body mesh and how much a cast's rune glow brightens it.
+ * - `upper`: bone-track regex for the upper-body layer, so `upperOnly` casts play over walking legs.
+ * - `walk`: clip name, ground speed (m/s) it was keyed at, and playback rate bounds.
+ * - `attack`: clip time of the blow (`hit`, synced to the sim's shot), lead-in, fresh start, catch-up rate, min rate.
+ * - `hit`: flinch trigger window (s), hold time (s), and cooldown gap (s).
+ * - `fade`: cross-fade durations (s) for strikes (`strike`), casts/death (`cast`), and other transitions (`other`).
+ */
+export interface GlbHeroSpec {
+  name: string;
+  clips: readonly string[];
+  perSc: number;
+  bodyGlow: number;
+  glowGain: number;
+  props: readonly PropSocket[];
+  upper: RegExp;
+  upperOnly: readonly string[];
+  walk: { clip: string; natural: number; min: number; max: number };
+  moving: number;
+  speedEase: number;
+  attack: { hit: number; lead: number; fresh: number; catchUp: number; minRate: number };
+  hit: { window: number; hold: number; gap: number };
+  fade: { strike: number; cast: number; other: number };
+  casts: Readonly<Record<number, GlbHeroCast>>;
+}
+
+export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
+  lichking: {
+    name: 'frost-knight',
+    clips: ['Idle', 'Walk', 'WalkFast', 'Attack', 'Hit', 'Slam', 'Die', 'Snap'],
+    perSc: 2.04,
+    bodyGlow: 3.2,
+    glowGain: 0.25,
+    props: [
+      {
+        bone: 'hand_r',
+        up: [-0.5, 0.52, -0.69],
+        front: [-0.85, -0.25, 0.45],
+        pos: [0.01, 0.085, -0.025],
+        scale: 1.06,
+        glow: 3.5,
+      },
+    ],
+    upper:
+      /^(mixamorig)?(Spine|spine|chest|neck|head|HeadTop_End|Left(Shoulder|HandIndex\d)|upperarm_l|forearm_l|hand_l)\./,
+    upperOnly: ['Snap'],
+    walk: { clip: 'WalkFast', natural: 3.71, min: 0.6, max: 1.5 },
+    moving: 0.8,
+    speedEase: 8,
+    attack: { hit: 0.56, lead: 0.08, fresh: 0.2, catchUp: 12, minRate: 0.3 },
+    hit: { window: 0.15, hold: 0.7, gap: 1.2 },
+    fade: { strike: 0.09, cast: 0.1, other: 0.16 },
+    casts: {
+      [HERO_ANIM.frostnova]: { clip: 'Slam', start: 0.38, speed: 2 },
+      [HERO_ANIM.raiseghoul]: { clip: 'Snap', start: 0.32, speed: 1 },
+      [HERO_ANIM.frostwyrm]: { clip: 'Snap', start: 0.24, speed: 1 },
+    },
+  },
+  iron: {
+    name: 'iron-guard',
+    clips: ['Idle', 'Walk', 'Attack', 'Slam', 'Cast', 'Hit', 'Die'],
+    perSc: 2.02,
+    bodyGlow: 2.8,
+    glowGain: 0.25,
+    props: [
+      {
+        bone: 'hand_r',
+        up: [0.74, 0.67, 0.05],
+        front: [-0.25, 0.25, 0.94],
+        pos: [-0.01, 0.085, 0.015],
+        scale: 1.0,
+        glow: 3.0,
+      },
+      {
+        bone: 'forearm_l',
+        up: [-0.66, 0.25, 0.71],
+        front: [-0.52, 0.56, -0.65],
+        pos: [-0.045, 0.16, -0.12],
+        scale: 0.95,
+        glow: 3.0,
+      },
+    ],
+    upper: /^(mixamorig:)?(Spine|spine|chest|neck|head|(Left|Right)(Shoulder|Hand)|(upperarm|forearm|hand)_[lr])/,
+    upperOnly: ['Cast'],
+    walk: { clip: 'Walk', natural: 2.54, min: 0.65, max: 1.8 },
+    moving: 0.8,
+    speedEase: 8,
+    attack: { hit: 0.75, lead: 0.1, fresh: 0.25, catchUp: 12, minRate: 0.35 },
+    hit: { window: 0.15, hold: 0.65, gap: 1.2 },
+    fade: { strike: 0.09, cast: 0.1, other: 0.16 },
+    casts: {
+      [HERO_ANIM.stomp]: { clip: 'Slam', start: 0.1, speed: 1.32 },
+      [HERO_ANIM.bulwark]: { clip: 'Cast', start: 0.25, speed: 2.0 },
+      [HERO_ANIM.unbowed]: { clip: 'Cast', start: 0.18, speed: 1.65 },
+    },
+  },
+};

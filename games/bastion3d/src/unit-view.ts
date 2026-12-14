@@ -10,9 +10,8 @@ import { BLADE_RIG, bladeGeo, bladeLo } from './blade-model.ts';
 import { bladePose, bladeSwing } from './blade-pose.ts';
 import type { Building } from './buildings.ts';
 import { CAM } from './camera.ts';
-import type { CrowdKey } from './data/knight.ts';
+import type { CrowdKey } from './data/hero-glb.ts';
 import { POSE_BLEND, SOL_FLINCH, SOL_STYLE } from './data/pose.ts';
-import { PERK_VAL } from './data/skills.ts';
 import { SUMMON_FX } from './data/summon-fx.ts';
 import type { UnitKey } from './data/units.ts';
 import { UNIT_VIEW } from './data/view-units.ts';
@@ -24,18 +23,16 @@ import { G } from './game-state.ts';
 import { garrisonRender } from './garrison-view.ts';
 import { GHOUL_RIG, ghoulGeo, ghoulLo } from './ghoul-model.ts';
 import { ghoulPose } from './ghoul-pose.ts';
-import { GUARD_RIG, guardGeo, guardLo } from './guard-model.ts';
 import { guardPose, guardSwing } from './guard-pose.ts';
-import { guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
+import { GUARD_RIG, guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
 import { groundY } from './heights.ts';
+import { glbHeroDraw, glbHeroesBegin, glbHeroesEnd } from './hero-glb-view.ts';
 import { BCOL, GHCOL } from './hero-look.ts';
 import { bladeWindU, heroGlowU, heroMats } from './hero-mat.ts';
 import { HERO_RIG, heroGeo, heroLo } from './hero-model.ts';
-import { hasPerk } from './hero-perks.ts';
 import { heroPose } from './hero-pose.ts';
 import { heroCastMode, heroCastStep, heroCastTime, heroGlow } from './hero-view.ts';
 import { inView } from './in-view.ts';
-import { knightBegin, knightDraw, knightEnd } from './knight-view.ts';
 import { nightLook } from './night-view.ts';
 import { markerStep, queueLines } from './order-marker.ts';
 import { PREFS } from './prefs.ts';
@@ -63,7 +60,6 @@ const solCrowds: Record<CrowdKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
   hero: new Crowd(heroGeo, HM.hero, 1, { shadow: heroLo }),
-  iron: new Crowd(guardGeo, HM.guard, 1, { shadow: guardLo }),
   blademaster: new Crowd(bladeGeo, HM.blade, 1, { shadow: bladeLo }),
   ghoul: new Crowd(ghoulGeo, HM.ghoul, 16, { shadow: ghoulLo }),
   guardsman: new Crowd(guardsmanGeo, HM.guard, UNIT_VIEW.crowd, { shadow: guardsmanLo }),
@@ -186,7 +182,7 @@ export function uRender(dt: number, gdt: number, a: number): void {
   const wantWind = G.hero.st.windwalk > 0 ? 1 : 0;
   bladeWindU.value += (wantWind - bladeWindU.value) * (dt > 0 ? Math.min(1, dt * 10) : 1);
   for (const c of allSolCrowds) c.begin();
-  knightBegin(gdt);
+  glbHeroesBegin(gdt);
   ringN = 0;
   footstepsFrame();
   for (const s of SOL) if (s.alive || s.dying) uDraw(s, dt, a, lag);
@@ -199,11 +195,10 @@ export function uRender(dt: number, gdt: number, a: number): void {
   queueLines(sel.units);
   rallyFlags(sel.bs);
   for (const c of allSolCrowds) c.end();
-  knightEnd();
+  glbHeroesEnd();
 }
 
 function applyHeroFx(m: Crowd['next']): void {
-  if (G.hero.st.unbowed > 0 && hasPerk('avatar')) m.s *= PERK_VAL.avatar.scale;
   if (G.hero.st.windwalk > 0) {
     m.r *= 0.62;
     m.g *= 0.88;
@@ -283,7 +278,7 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   const sunk = s.ttlMax > 0 ? riseDepth(s.ttlMax - s.ttl - lag) : 0;
   if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob);
   const key = s.def.key;
-  if (key === 'lichking') knightDraw(s, x, y, z, lerpAngle(s.pyaw, s.yaw, a));
+  if (key === 'lichking' || key === 'iron') glbHeroDraw(key, s, x, y, z, lerpAngle(s.pyaw, s.yaw, a));
   else crowdDraw(s, solCrowds[key], x, y - sunk, z, a, lag, recoil);
   if (!s.alive || sunk) return;
   footstep(s, x, z);

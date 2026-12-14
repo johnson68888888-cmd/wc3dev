@@ -70,13 +70,15 @@ function buildSiege(page: Page): Promise<number> {
   });
 }
 
-/** The siege's iron guard is the live hero and its ward dome and aura show (they ease in over a few frames); the
- *  frost knight model is drawn. */
+/** The siege's iron guard is the live hero and its ward dome and aura show (they ease in over a few frames); both
+ *  skinned GLB heroes (iron guard + frost knight) are drawn. */
 async function expectGuardFx(page: Page): Promise<void> {
   const D = 'window.__dbg';
   expect(await page.evaluate(`${D}.heroUnit()?.def.key`)).toBe('iron');
   await page.waitForFunction(`${D}.guardFx.ward.visible && ${D}.guardFx.aura.visible`, null, { timeout: 120_000 });
-  await page.waitForFunction(`${D}.knightState()?.shown`, null, { timeout: 120_000 });
+  await page.waitForFunction(`${D}.glbHeroState('iron')?.shown && ${D}.glbHeroState('lichking')?.shown`, null, {
+    timeout: 120_000,
+  });
 }
 
 /** n more zombies in a 30–80 m ring around the camp, all in front of the camera at some distance (all four LODs). */
@@ -99,7 +101,7 @@ interface SiegeDbg {
   heroSpawned(s: unknown): void;
   heroUnit(): { def: { key: string } } | undefined;
   guardFx: { ward: { visible: boolean }; aura: { visible: boolean } };
-  knightState(): { shown: boolean } | null;
+  glbHeroState(key: string): { shown: boolean } | null;
   zSpawn(type: number, x: number, z: number, active: boolean): number;
   BLD: unknown[];
   G: { bossId: number; hero: { st: { bulwark: number; unbowed: number } } };

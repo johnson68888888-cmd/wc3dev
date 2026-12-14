@@ -1,9 +1,14 @@
 // Guardsman (盾卫) figure: cobalt-blue infantry surcoat, silver sallet helm, forged broadsword and steel heater shield.
-import { FIG_COL, type Figure, figureGeo, JOINT, PART, WEAPON_PART as W } from '@wc3dev/figure';
+import { FIG_COL, type Figure, figureGeo, figureRig, JOINT, PART, WEAPON_PART as W } from '@wc3dev/figure';
 import type { Rgb, Vec3 } from '@wc3dev/procgeo';
 import * as THREE from 'three/webgpu';
-import { GUARD_GEAR, GUARD_RIG } from './guard-model.ts';
+import { HERO_BUILDS } from './data/hero-builds.ts';
 import { HSKIN as K } from './hero-look.ts';
+
+/** Rest-space shield centre on the left forearm (shared with pose.test.ts). */
+export const GUARDSMAN_SHIELD: Vec3 = [0.33, 1.0, 0];
+/** Heavy infantry rig shared by guardsman geometry and its pose material. */
+export const GUARD_RIG = figureRig(HERO_BUILDS.iron);
 
 /** Infantry palette: polished silver steel, royal cobalt tabard, bright heraldic white trim, oiled leather. */
 const GM = {
@@ -81,7 +86,7 @@ function sword(F: Figure): void {
 
 /** Royal-cobalt & silver heater shield strapped to the left forearm with a bold white heraldic cross. */
 function heaterShield(F: Figure): void {
-  const [cx, cy, cz] = GUARD_GEAR.shield;
+  const [cx, cy, cz] = GUARDSMAN_SHIELD;
   const P = PART.forearmL;
   const kite = (v: THREE.Vector3): void => {
     const y = v.y < 0 ? v.y * 0.32 : v.y * 0.22;

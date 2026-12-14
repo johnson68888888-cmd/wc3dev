@@ -1,4 +1,4 @@
-// Hero pose tables solved with packages/figure fk.ts: 守夜人 arbalest casts, 铸铁守卫 hammer and shield, motion amounts.
+// Hero & guardsman pose tables solved with packages/figure fk.ts: 守夜人 arbalest casts, 盾卫 shield stance, motion.
 import { type CapeLook, SOL_AIM_POSE, type WeaponPose } from './pose.ts';
 
 const AIM = SOL_AIM_POSE.crossbow;
@@ -67,8 +67,8 @@ export const HERO_CAST = {
   thrust: 0.12,
 } as const satisfies Record<string, number>;
 
-// Iron guard (铸铁守卫) one-handed hammer + shield poses (guard-pose.ts), solved with fk against GUARD_GEAR.
-/** 铸铁守卫 at rest: kite shield across the chest, hammer hanging low and forward, feet planted wide. */
+// Guardsman (盾卫) sword + shield poses (guard-pose.ts).
+/** 盾卫 at rest: shield across the chest, blade held low and forward, feet planted wide. */
 export const GUARD_IDLE_POSE = {
   twist: -0.1,
   lean: 0.05,
@@ -93,7 +93,8 @@ export const GUARD_IDLE_POSE = {
   wpnY: 0,
   wpnZ: 0,
 } as const satisfies WeaponPose;
-/** Melee stance between blows: knees bent, shield up, hammer cocked upright in front. */
+
+/** Melee stance between blows: knees bent, shield up, blade cocked upright in front. */
 export const GUARD_READY_POSE = {
   twist: -0.15,
   lean: 0.12,
@@ -118,142 +119,15 @@ export const GUARD_READY_POSE = {
   wpnY: 0,
   wpnZ: 0,
 } as const satisfies WeaponPose;
-/** Top of the swing: hammer raised over the right shoulder, head above the helm, torso wound back. */
-export const GUARD_TOP_POSE = {
-  twist: -0.35,
-  lean: -0.1,
-  roll: 0,
-  headX: 0.05,
-  headY: 0.2,
-  legL: -0.3,
-  kneeL: 0.35,
-  legR: 0.2,
-  kneeR: 0.3,
-  legSplay: 0.12,
-  hipY: -0.04,
-  armR: -2.7,
-  armRy: 0,
-  armRz: -0.1,
-  elbowR: -0.8,
-  armL: -0.85,
-  armLy: -1.0,
-  armLz: 0,
-  elbowL: -1.2,
-  wpnX: 0,
-  wpnY: 0,
-  wpnZ: 0,
-} as const satisfies WeaponPose;
-/** Blow landed: hammer head low in front, torso turned into it and leaning over the front knee. */
-export const GUARD_HIT_POSE = {
-  twist: 0.3,
-  lean: 0.35,
-  roll: 0,
-  headX: 0.15,
-  headY: -0.1,
-  legL: -0.45,
-  kneeL: 0.5,
-  legR: 0.25,
-  kneeR: 0.3,
-  legSplay: 0.12,
-  hipY: -0.07,
-  armR: -0.75,
-  armRy: 0,
-  armRz: -0.05,
-  elbowR: -0.1,
-  armL: -0.6,
-  armLy: -1.0,
-  armLz: 0,
-  elbowL: -1.3,
-  wpnX: -0.2,
-  wpnY: 0,
-  wpnZ: 0,
-} as const satisfies WeaponPose;
-/** 震地 release: hammer slammed into the ground ahead in a deep crouch. */
-export const GUARD_STOMP_POSE = {
-  twist: 0.1,
-  lean: 0.5,
-  roll: 0,
-  headX: 0.1,
-  headY: 0,
-  legL: -0.6,
-  kneeL: 1.0,
-  legR: -0.1,
-  kneeR: 0.9,
-  legSplay: 0.14,
-  hipY: -0.15,
-  armR: -0.7,
-  armRy: 0,
-  armRz: 0,
-  elbowR: 0,
-  armL: -0.5,
-  armLy: -1.0,
-  armLz: 0,
-  elbowL: -1.3,
-  wpnX: -0.3,
-  wpnY: 0,
-  wpnZ: 0,
-} as const satisfies WeaponPose;
-/** 盾墙: shield thrust out and braced in a wide stance, hammer cocked behind it. */
-export const GUARD_BULWARK_POSE = {
-  twist: -0.1,
-  lean: 0.15,
-  roll: 0,
-  headX: 0.1,
-  headY: 0.05,
-  legL: -0.4,
-  kneeL: 0.5,
-  legR: 0.3,
-  kneeR: 0.3,
-  legSplay: 0.16,
-  hipY: -0.08,
-  armR: -0.3,
-  armRy: 0,
-  armRz: -0.1,
-  elbowR: -0.9,
-  armL: -1.1,
-  armLy: -1.05,
-  armLz: 0,
-  elbowL: -1.0,
-  wpnX: -1.3,
-  wpnY: 0,
-  wpnZ: 0,
-} as const satisfies WeaponPose;
-/** 不屈: hammer raised high overhead, head up, shield arm flung wide. */
-export const GUARD_UNBOWED_POSE = {
-  twist: 0,
-  lean: -0.1,
-  roll: 0,
-  headX: -0.3,
-  headY: 0,
-  legL: -0.15,
-  kneeL: 0.1,
-  legR: 0.15,
-  kneeR: 0.1,
-  legSplay: 0.12,
-  hipY: -0.01,
-  armR: -2.9,
-  armRy: 0,
-  armRz: 0,
-  elbowR: -0.1,
-  armL: -0.3,
-  armLy: 0,
-  armLz: 0.6,
-  elbowL: -0.6,
-  wpnX: 0,
-  wpnY: 0,
-  wpnZ: 0,
-} as const satisfies WeaponPose;
-/** Guard motion: melee swing timing (s; wind-up before the blow lands, strike, recovery), stomp raise share of its
- *  release time, idle breathing, release shake. */
+
+/** Guardsman motion: melee swing timing (s; wind-up before the blow lands, strike, recovery) and idle breathing. */
 export const GUARD_MOTION = {
   windT: 0.45,
   strikeT: 0.12,
   recoverT: 0.4,
-  stompRaise: 0.7,
   breathHz: 1.4,
   breathArm: 0.025,
   breathHipY: 0.006,
-  shake: 0.12,
 } as const satisfies Record<string, number>;
 
 export const HERO_CAPE = {
@@ -263,15 +137,5 @@ export const HERO_CAPE = {
   hit: 0.18,
   dead: [2.2, 0.6],
   wave: [0.04, 0.12, 0.12],
-  phase: 1.8,
-} as const satisfies CapeLook;
-
-export const GUARD_CAPE = {
-  vary: 20,
-  rest: [0.9, 0.035, 0.06],
-  walk: [0.09, 0.32],
-  hit: 0.32,
-  dead: [2.2, 0.6],
-  wave: [0.04, 0.13, 0.14],
   phase: 1.8,
 } as const satisfies CapeLook;

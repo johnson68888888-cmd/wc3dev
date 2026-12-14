@@ -14,14 +14,14 @@ import {
   FOOTMAN_SLASH_POSE,
   FOOTMAN_WIND_POSE,
 } from './data/firebearer-pose.ts';
-import { GUARD_IDLE_POSE, HERO_DAWN_POSE, HERO_FLARE_POSE } from './data/hero-pose.ts';
+import { GUARD_IDLE_POSE, GUARD_MOTION, HERO_DAWN_POSE, HERO_FLARE_POSE } from './data/hero-pose.ts';
 import { SOL_AIM_POSE, SOL_IDLE_POSE, type WeaponPose } from './data/pose.ts';
 import { ZOMBIE_RAM_THRUST, ZOMBIE_RAM_WALK } from './data/zombie-pose.ts';
 import { firebearerGeo, firebearerLo } from './firebearer-model.ts';
 import { fireThrowPhase } from './firebearer-pose.ts';
 import { ghoulGeo, ghoulLo } from './ghoul-model.ts';
-import { GUARD_GEAR, guardGeo, guardLo } from './guard-model.ts';
-import { guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
+import { guardSwing } from './guard-pose.ts';
+import { GUARDSMAN_SHIELD, guardsmanGeo, guardsmanLo } from './guardsman-model.ts';
 import { HERO_RIG, heroGeo, heroLo } from './hero-model.ts';
 import { rangerGeo, rangerLo, sniperGeo, sniperLo } from './soldier-models.ts';
 
@@ -116,10 +116,17 @@ describe('role-distinct attack poses', () => {
     const tip: readonly [number, number, number] = [g[0], g[1] - 0.65, g[2]];
     const wind = evalPosePoint(toPose(FOOTMAN_WIND_POSE), FIG_PIV, PART.weapon, tip);
     const slash = evalPosePoint(toPose(FOOTMAN_SLASH_POSE), FIG_PIV, PART.weapon, tip);
-    const shIdle = evalPosePoint(toPose(GUARD_IDLE_POSE), FIG_PIV, PART.forearmL, GUARD_GEAR.shield);
-    const shSlash = evalPosePoint(toPose(FOOTMAN_SLASH_POSE), FIG_PIV, PART.forearmL, GUARD_GEAR.shield);
+    const shIdle = evalPosePoint(toPose(GUARD_IDLE_POSE), FIG_PIV, PART.forearmL, GUARDSMAN_SHIELD);
+    const shSlash = evalPosePoint(toPose(FOOTMAN_SLASH_POSE), FIG_PIV, PART.forearmL, GUARDSMAN_SHIELD);
     expect(slash[0] - wind[0]).toBeGreaterThan(0.55);
     expect(shSlash[2]).toBeGreaterThan(shIdle[2] + 0.15);
+    const M = GUARD_MOTION;
+    expect(guardSwing(9, 9)).toBe(0);
+    expect(guardSwing(9, M.windT / 2)).toBeCloseTo(0.5);
+    expect(guardSwing(0, 1)).toBe(1);
+    expect(guardSwing(M.strikeT / 2, 1)).toBeCloseTo(1.5);
+    expect(guardSwing(M.strikeT + M.recoverT / 2, 1)).toBeCloseTo(2.5);
+    expect(guardSwing(M.strikeT + M.recoverT + 0.01, 1)).toBe(0);
   });
 
   it('ram aims the battering log straight ahead while marching and drives it forward on thrust', () => {
@@ -150,7 +157,6 @@ describe('LOD budgets', () => {
       [rangerGeo, rangerLo],
       [sniperGeo, sniperLo],
       [heroGeo, heroLo],
-      [guardGeo, guardLo],
       [bladeGeo, bladeLo],
       [ghoulGeo, ghoulLo],
       [guardsmanGeo, guardsmanLo],

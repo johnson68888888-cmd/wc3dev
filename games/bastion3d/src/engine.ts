@@ -38,6 +38,7 @@ import { fogUpdate } from './fog-tex.ts';
 import { newGame } from './game.ts';
 import { G, gameOver } from './game-state.ts';
 import { heroSpawned, heroUnit } from './hero.ts';
+import { glbHeroState, loadGlbHeroes } from './hero-glb-view.ts';
 import { ARMOR_DETAIL } from './hero-mat.ts';
 import { hintsStep } from './hints.ts';
 import { hitstopScale } from './hitstop.ts';
@@ -46,7 +47,6 @@ import { hudUpdate, mountHud } from './hud/hud.tsx';
 import { menuOpen, SESSION } from './hud/state.ts';
 import { toast } from './hud/toast.ts';
 import { BINDINGS } from './keymap.ts';
-import { knightState, loadKnight } from './knight-view.ts';
 import { loadLegacy } from './legacy.ts';
 import { lootHoverUpdate } from './loot-hover.ts';
 import { lootLabelsUpdate } from './loot-labels.ts';
@@ -100,7 +100,7 @@ let warmed = false;
 let galleryMod: GalleryMod | null = null;
 let pathDebug: { frame(): void } | null = null;
 let perf: ReturnType<typeof perfHud> = null;
-/** The frost knight and frost wyrm models; their pipelines compile in warmUp, so they are awaited first. */
+/** Skinned GLB heroes and frost wyrm; awaited before warmUp so pipelines compile up front. */
 let models: Promise<void> = Promise.resolve();
 
 function stepAndPresent(dt: number): void {
@@ -210,7 +210,7 @@ function exposeDebug(): void {
     heroUnit,
     guardFx,
     lichChargeFx,
-    knightState,
+    glbHeroState,
     placeBuilding,
     groundAt,
     boss,
@@ -235,7 +235,7 @@ function firstCallback(opts: EngineBootOpts): (() => void) | undefined {
 export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (booted) return booted;
   if (!opts.eager) await loadTick(32, '初始化显卡…');
-  models = Promise.all([loadKnight(), loadWyrm()]).then(() => undefined);
+  models = Promise.all([loadGlbHeroes(), loadWyrm()]).then(() => undefined);
   void loadImage(ARMOR_DETAIL, armorDetailUrl);
   registerEngineHooks({ applyGfx: setGfx, rebindInput: () => input.rebind(BINDINGS) });
   mountHud(document.getElementById('hud') as HTMLElement);

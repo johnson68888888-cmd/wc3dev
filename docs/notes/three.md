@@ -67,7 +67,7 @@ Run in headless Chromium + SwiftShader with `new WebGPURenderer({ forceWebGL: tr
   CPU sets `instanceCount` (read the count back with `getArrayBufferAsync`, or keep it from the CPU side), and cull in
   the vertex shader by collapsing culled instances to a degenerate position.
 
-## Skinned GLB models (frost knight, knight-view.ts)
+## Skinned GLB models (frost knight & iron guard, hero-glb-view.ts)
 
 - `GLTFLoader` and `MeshoptDecoder` import from `three/addons/...` and work with `WebGPURenderer`; the GLB uses
   EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization and KHR_materials_emissive_strength. Re-compress

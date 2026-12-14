@@ -7,7 +7,7 @@ import { ANIM } from './anim-mode.ts';
 import { BLD, type Building } from './buildings.ts';
 import { BDEF, type BuildingDef } from './data/buildings.ts';
 import { garrisonPerch } from './data/garrison-slots.ts';
-import type { CrowdKey } from './data/knight.ts';
+import type { CrowdKey } from './data/hero-glb.ts';
 import { POSE_BLEND } from './data/pose.ts';
 import { SHOTS } from './data/shots.ts';
 import { GARRISON, UDEF, type UnitKey } from './data/units.ts';

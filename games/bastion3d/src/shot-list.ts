@@ -6,12 +6,11 @@ import type * as THREE from 'three/webgpu';
 import { BLADE_RIG, bladeGeo } from './blade-model.ts';
 import { BLADE_IDLE_POSE, BLADE_SLASH_POSE, BLADE_WIND_POSE } from './data/blade-pose.ts';
 import { FIRE_IDLE_POSE, FIRE_THROW_POSE } from './data/firebearer-pose.ts';
-import { GUARD_HIT_POSE, GUARD_IDLE_POSE, GUARD_TOP_POSE } from './data/hero-pose.ts';
+import { GUARD_IDLE_POSE } from './data/hero-pose.ts';
 import { SOL_AIM_POSE, SOL_IDLE_POSE, type WeaponPose } from './data/pose.ts';
 import { firebearerGeo } from './firebearer-model.ts';
 import { GHOUL_RIG, ghoulGeo } from './ghoul-model.ts';
-import { GUARD_RIG, guardGeo } from './guard-model.ts';
-import { guardsmanGeo } from './guardsman-model.ts';
+import { GUARD_RIG, guardsmanGeo } from './guardsman-model.ts';
 import { HERO_RIG, heroGeo } from './hero-model.ts';
 import { rangerGeo } from './soldier-models.ts';
 
@@ -55,12 +54,6 @@ export const SHOT_MODELS: readonly ShotModel[] = [
     geo: heroGeo,
     piv: HERO_RIG.piv,
     poses: { idle: toPose(SOL_IDLE_POSE.crossbow), aim: toPose(SOL_AIM_POSE.crossbow) },
-  },
-  {
-    name: 'iron',
-    geo: guardGeo,
-    piv: GUARD_RIG.piv,
-    poses: { idle: toPose(GUARD_IDLE_POSE), top: toPose(GUARD_TOP_POSE), hit: toPose(GUARD_HIT_POSE) },
   },
   {
     name: 'blademaster',
