@@ -20,6 +20,8 @@ import { type CheatCmd, cheatApply, cheatCheck } from '../dev/dev-cheats.ts';
 import { craftApply, craftCheck } from '../gear/artifact.ts';
 import { devourApply, devourCheck } from '../gear/devour.ts';
 import {
+  bagSalvageApply,
+  bagSalvageCheck,
   rerollApply,
   rerollCheck,
   salvageApply,
@@ -103,6 +105,8 @@ export type Cmd =
   | { t: 'lootAuto'; q: number }
   /** the forge at a shop nearby: salvage, upgrade or reroll the gear in a slot */
   | { t: 'salvage'; slot: number }
+  /** salvages the backpack's plain gear at once (SALVAGE_BAG) */
+  | { t: 'salvageBag' }
   | { t: 'gearUp'; slot: number }
   | { t: 'reroll'; slot: number }
   | { t: 'socket'; slot: number }
@@ -247,6 +251,7 @@ const TABLE: CommandTable<World, Cmd> = {
   reclaim: { validate: () => reclaimCheck() || null, apply: reclaimApply },
   lootAuto: { validate: (_w, c) => lootAutoCheck(c.q) || null, apply: (_w, c) => lootAutoApply(c.q) },
   salvage: slotCmd(salvageCheck, salvageApply),
+  salvageBag: { validate: () => bagSalvageCheck() || null, apply: bagSalvageApply },
   gearUp: slotCmd(upCheck, upApply),
   reroll: slotCmd(rerollCheck, rerollApply),
   purify: slotCmd(purifyCheck, purifyApply),

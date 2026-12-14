@@ -75,7 +75,9 @@
 }
 .bag-head {
   margin-top: 10px;
-  cursor: help;
+  & .bag-name {
+    cursor: help;
+  }
 }
 .inv-act,
 .gar-slots {
@@ -144,4 +146,24 @@
     border-radius: 2px;
     pointer-events: none;
   }
+}
+/* the forge toolbar over the worn slots (forge-bar.tsx): five small plain buttons, the picked one in the chosen look
+   (style/chooser.css), greyed with the reason in the tip when out of reach */
+.forge-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  min-width: 0;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+  & .bev {
+    min-width: 0;
+    padding: 2px 0;
+    font: 400 11.5px var(--f-body);
+  }
+}
+.bag-head .sort:disabled {
+  opacity: 0.42;
+  cursor: default;
 }

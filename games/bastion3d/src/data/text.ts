@@ -34,6 +34,7 @@ export const REASON = {
   hpFull: '生命已满',
   shopNoForge: '商店物品不能锻造',
   cursedSalvage: '诅咒装备不能分解，需要净化',
+  noBagSalvage: '背包里没有可一键分解的装备',
   maxUp: '已经强化到最高级',
   noAffix: '没有可以重铸的词条',
   noOtherAffix: '没有别的词条可换',
