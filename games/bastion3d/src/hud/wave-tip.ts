@@ -1,8 +1,8 @@
 // Tooltip lines for the wave plaque: a preview of wave k (size, hp, runner / fat shares, sides, boss).
 
 import { WAVE_DEF as W } from '../data/game.ts';
-import { G } from '../game-state.ts';
-import { fatShare, runnerShare, waveHp, waveSize } from '../waves.ts';
+import { G } from '../sim/game-state.ts';
+import { fatShare, runnerShare, waveHp, waveSize } from '../zombies/waves.ts';
 import { pctOf } from './format.ts';
 
 /** Preview lines of wave k; once the final wave has started there is nothing left to preview. */

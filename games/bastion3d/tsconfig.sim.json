@@ -8,12 +8,12 @@
   },
   "include": [],
   "files": [
-    "src/sim.ts",
-    "src/save.ts",
-    "src/preview-worker.ts",
-    "src/commands.ts",
-    "src/state-hash.ts",
-    "src/replay-play.ts",
+    "src/sim/sim.ts",
+    "src/save/save.ts",
+    "src/world/preview-worker.ts",
+    "src/sim/commands.ts",
+    "src/save/state-hash.ts",
+    "src/save/replay-play.ts",
     "../../packages/core/src/index.ts"
   ]
 }

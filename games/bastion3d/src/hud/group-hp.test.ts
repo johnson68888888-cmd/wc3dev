@@ -1,8 +1,8 @@
 // groupHp: hp fraction of a control group, weighted by max hp, low below 40%.
 import { describe, expect, it } from 'vitest';
-import type { Building } from '../buildings.ts';
-import type { Selection } from '../selection.ts';
-import type { Soldier } from '../units.ts';
+import type { Building } from '../buildings/buildings.ts';
+import type { Selection } from '../input/selection.ts';
+import type { Soldier } from '../units/units.ts';
 import { GROUP_LOW, groupHp } from './group-hp.ts';
 
 const MAX = 100;

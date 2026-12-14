@@ -1,0 +1,115 @@
+// Fixed-step simulation entry points: one step, and replaying a recorded command log from a seed.
+import { type Recorded, replayer } from '@wc3dev/core';
+import { crushStep } from '../boss/tree-crush.ts';
+import { bUpdate } from '../buildings/building-step.ts';
+import { BLD, BLD_HOOK } from '../buildings/buildings.ts';
+import { collapseAt, releaseHouse } from '../buildings/collapse.ts';
+import { garrisonStep } from '../buildings/garrison.ts';
+import { rubbleStep } from '../buildings/rubble.ts';
+import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
+import { FLOW_DEF } from '../data/zombies.ts';
+import { fireStep } from '../fire/fire-spread.ts';
+import { curseStep } from '../gear/curses.ts';
+import { legendStep } from '../gear/legend.ts';
+import { lootStep } from '../gear/pickup.ts';
+import { runeStep } from '../gear/runes.ts';
+import { setStep } from '../gear/set-step.ts';
+import { itemStep } from '../heroes/hero.ts';
+import { boonStep } from '../meta/boons.ts';
+import { RUN_PERIOD, runPop, runSettle, runStepStart } from '../meta/run-stats.ts';
+import { streakStep } from '../meta/tech-bonuses.ts';
+import { regrowStep } from '../trees/tree-regrow.ts';
+import { stepProjs } from '../units/projectiles.ts';
+import { regenStep } from '../units/regen.ts';
+import { solIndex } from '../units/soldier-grid.ts';
+import { uStuckReset } from '../units/unit-orders.ts';
+import { uUpdate } from '../units/unit-step.ts';
+import { popUsed, uKeepPrev } from '../units/units.ts';
+import { lightningStep } from '../weather/lightning-strike.ts';
+import { wetStep } from '../weather/wetness.ts';
+import { computeFlow } from '../world/flow.ts';
+import { FLOW } from '../world/grid.ts';
+import { visionStep } from '../world/vision.ts';
+import { bloatStep } from '../zombies/bloat.ts';
+import { noiseWake } from '../zombies/noise.ts';
+import { zUpdate } from '../zombies/zombie-step.ts';
+import { zIndex, zKeepPrev } from '../zombies/zombies.ts';
+import { CMD, type Cmd } from './commands.ts';
+import { EV } from './events.ts';
+import { gameUpdate, newGame } from './game.ts';
+import { G } from './game-state.ts';
+
+BLD_HOOK.collapse = collapseAt;
+BLD_HOOK.release = releaseHouse;
+
+/** Fixed simulation rate; views interpolate between the previous and the current step (loop.alpha). */
+export const SIM_HZ = 20;
+
+/** One fixed simulation step. Emits events into EV; the caller presents or clears them. */
+export function simStep(dt: number): void {
+  G.step++;
+  G.time += dt;
+  runStepStart();
+  zKeepPrev();
+  uKeepPrev();
+  uStuckReset();
+  zIndex();
+  if (FLOW.dirty && G.time - FLOW.last >= FLOW_DEF.minGap) {
+    computeFlow();
+    FLOW.last = G.time;
+  }
+  gameUpdate(dt);
+  runSettle();
+  bUpdate(dt);
+  runSettle();
+  solIndex(); // soldiers moved by commands / spawned in bUpdate
+  uUpdate(dt);
+  regenStep(dt);
+  garrisonStep(dt);
+  runSettle();
+  solIndex(); // soldiers moved and trained in uUpdate, garrisoned or let out
+  noiseWake(); // shots and casts since the last step reach sleepers before they think
+  zUpdate(dt);
+  crushStep(dt);
+  wetStep(dt);
+  fireStep(dt);
+  regrowStep();
+  rubbleStep(BLD, dt);
+  lightningStep(dt);
+  runSettle();
+  stepProjs(dt);
+  noiseWake(); // shots and impacts from the projectile step wake sleepers now: no noise is pending between steps
+  lootStep();
+  runeStep();
+  itemStep(dt);
+  legendStep(dt);
+  boonStep(dt);
+  streakStep(dt);
+  curseStep(dt);
+  bloatStep();
+  setStep();
+  runSettle();
+  visionStep();
+  if (G.step % RUN_PERIOD === 0) runPop(popUsed());
+}
+
+/** Starts a new game on `map` and re-applies `log` (from CMD.log) for `steps` steps. Events are dropped. */
+export function replayGame(
+  diff: number,
+  seed: number,
+  log: readonly Recorded<Cmd>[],
+  steps: number,
+  map: MapSpec = DEFAULT_MAP,
+): void {
+  newGame(diff, seed, map);
+  const feed = replayer(log);
+  const push = (c: Cmd) => CMD.push(c);
+  for (let i = 0; i < steps; i++) {
+    feed(G.step, push);
+    CMD.flush(G, G.step);
+    simStep(1 / SIM_HZ);
+    EV.clear();
+  }
+  feed(G.step, push);
+  CMD.flush(G, G.step);
+}

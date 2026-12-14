@@ -1,13 +1,13 @@
 // Selection stat columns: the crit row shows the multiplier the shot roll uses (boons and hero skills included); the
 // garrison tip promises range and attack only where the building has a weapon of its own.
 import { expect, test } from 'vitest';
-import { placeBuilding } from '../buildings.ts';
-import { critChance, critMulOf } from '../combat-stats.ts';
+import { placeBuilding } from '../buildings/buildings.ts';
 import { BOON_VAL } from '../data/boons.ts';
 import { GARRISON, UDEF } from '../data/units.ts';
-import { G } from '../game-state.ts';
-import { findSpot, freshGame } from '../test-fixtures.ts';
-import { uSpawn } from '../units.ts';
+import { findSpot, freshGame } from '../dev/test-fixtures.ts';
+import { G } from '../sim/game-state.ts';
+import { critChance, critMulOf } from '../units/combat-stats.ts';
+import { uSpawn } from '../units/units.ts';
 import { garrisonLines, soldierCombat } from './sel-stats.ts';
 
 const critTip = (key: 'sniper'): string => {

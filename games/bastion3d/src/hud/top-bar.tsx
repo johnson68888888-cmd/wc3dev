@@ -1,14 +1,14 @@
 // Top bar: resource strip (gold, wood, population, zombies, kills), hanging wave plaque, speed and sound.
 import type { JSX } from 'preact';
-import { BLD } from '../buildings.ts';
+import { Snd } from '../audio/sound.ts';
+import { BLD } from '../buildings/buildings.ts';
 import { ECO_TICK, WAVE_DEF } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
 import { GAME_SPEEDS } from '../data/settings.ts';
-import { G } from '../game-state.ts';
-import { IN_COUNT, RS, RUN } from '../run-stats.ts';
-import { Snd } from '../sound.ts';
-import { popUsed } from '../units.ts';
-import { ZS } from '../zombies.ts';
+import { IN_COUNT, RS, RUN } from '../meta/run-stats.ts';
+import { G } from '../sim/game-state.ts';
+import { popUsed } from '../units/units.ts';
+import { ZS } from '../zombies/zombies.ts';
 import { focusGame, setSpeed, toggleSound } from './actions.ts';
 import { resFlash } from './deny.ts';
 import { mmss } from './format.ts';

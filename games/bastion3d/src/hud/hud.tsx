@@ -1,8 +1,8 @@
 // HUD root: top bar, bottom console (minimap | selection | command card), overlays; refreshes the live parts.
 import { type JSX, render } from 'preact';
-import { alertEdgeUpdate } from '../alert-edge.ts';
 import { HUD } from '../data/view.ts';
-import { minimapInit, minimapUpdate } from '../minimap.ts';
+import { alertEdgeUpdate } from '../minimap/alert-edge.ts';
+import { minimapInit, minimapUpdate } from '../minimap/minimap.ts';
 import { BoonModal } from './boon-modal.tsx';
 import { CommandCard } from './command-card.tsx';
 import { FollowBadge } from './follow-badge.tsx';

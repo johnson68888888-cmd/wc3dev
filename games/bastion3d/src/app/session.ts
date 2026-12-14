@@ -1,0 +1,242 @@
+// Session flow: start a new game, save slots (IndexedDB; slot 0 = quick save), autosave + pause when the page is
+// hidden, replay files (download, open, play read-only).
+import { createStepLoop } from '@wc3dev/core';
+import { craterReset } from '../boss/crater-view.ts';
+import { BLD } from '../buildings/buildings.ts';
+import { cancelPlace, startPlace } from '../buildings/place.ts';
+import { rubbleViewReset } from '../buildings/rubble-view.ts';
+import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
+import { DEFAULT_RULES, type GameRules } from '../data/rules.ts';
+import { MAX_FRAME_STEPS } from '../data/settings.ts';
+import { CAMERA, REPLAY } from '../data/view.ts';
+import { fireViewReset } from '../fire/tree-fire-view.ts';
+import { bloodReset } from '../fx/blood-view.ts';
+import { presentEvents, presentReset } from '../fx/present.ts';
+import { setSpeed } from '../hud/actions.ts';
+import { hotkey } from '../hud/hotkeys.ts';
+import { saveFaultText } from '../hud/save-fault.ts';
+import { buildMenu, endResult, endScore, menuOpen, msg, refresh, replayBar, SESSION } from '../hud/state.ts';
+import { selectNone } from '../input/picking.ts';
+import { groupsClear } from '../input/selection.ts';
+import { legacyCmd, runEnd } from '../meta/legacy.ts';
+import { minimapDirty } from '../minimap/minimap.ts';
+import { CAM, camFocus, camStart } from '../render/camera.ts';
+import { camMarksClear } from '../render/camera-bookmarks.ts';
+import { canvas } from '../render/render.ts';
+import { createReplayPlayer, parseReplay, type ReplayPlayer, replayFile } from '../save/replay-play.ts';
+import { loadGame, saveGame } from '../save/save.ts';
+import { clearSlot, newestSlot, slotKey, writeSlot } from '../save/save-meta.ts';
+import { metas, readMetas, refreshSlots, saves } from '../save/save-store.ts';
+import { command, lockCommands } from '../sim/commands.ts';
+import { newGame } from '../sim/game.ts';
+import { G } from '../sim/game-state.ts';
+import { SIM_HZ } from '../sim/sim.ts';
+import { footprintReset } from '../units/footprint-view.ts';
+import { nightSnap } from '../weather/night-view.ts';
+import { CAMP } from '../world/grid.ts';
+import { worldView } from '../world/world.ts';
+import { focusBack, focusLost } from './focus-pause.ts';
+import { PREFS } from './prefs.ts';
+
+export const loop = createStepLoop(SIM_HZ, MAX_FRAME_STEPS);
+
+let beforeEnter: { needs: () => boolean; run: () => Promise<void> | void } | null = null;
+/** Registered by engine.ts to warm GPU pipelines once after the first map view finishes building. */
+export function setBeforeEnter(needs: () => boolean, run: () => Promise<void> | void): void {
+  beforeEnter = { needs, run };
+}
+
+function afterEnter(then: () => void): Promise<void> | undefined {
+  const p = worldView();
+  if (!p && !beforeEnter?.needs()) {
+    then();
+    return undefined;
+  }
+  return (p ?? Promise.resolve()).then(() => beforeEnter?.run()).then(then);
+}
+
+/** Drops every ground decal / heap; useMap() skips forestBuild (their other caller) on a same-map restart. */
+function groundViewReset(): void {
+  craterReset();
+  bloodReset();
+  footprintReset();
+  rubbleViewReset();
+  fireViewReset();
+}
+
+function enter(): void {
+  endReplay();
+  presentReset();
+  groundViewReset();
+  nightSnap();
+  loop.reset();
+  cancelPlace();
+  buildMenu.value = false;
+  groupsClear();
+  camMarksClear();
+  selectNone();
+  SESSION.started = true;
+  CAM.orbit = false;
+  menuOpen.value = false;
+  endResult.value = null;
+  endScore.value = null;
+  setSpeed(PREFS.speed);
+  minimapDirty();
+  refresh();
+  canvas.focus();
+}
+/** New game on `map` with `rules`; begins at once when the view already shows that map, else once built. */
+export function startGame(
+  diff: number,
+  map: MapSpec = DEFAULT_MAP,
+  rules: GameRules = DEFAULT_RULES,
+): Promise<void> | undefined {
+  newGame(diff, (Math.random() * 2 ** 31) | 0, map, rules);
+  runEnd.value = null;
+  const start = legacyCmd();
+  if (start) command(start);
+  return afterEnter(() => {
+    enter();
+    camStart();
+    if (!G.founded) {
+      CAM.tdist = Math.max(CAM.tdist, 56);
+      startPlace('cc');
+      msg('自由浏览地形（含高地悬崖），左键在任意平地建造指挥中心开局', 'good');
+      return;
+    }
+    const mins = +(G.rules.firstWave / 60).toFixed(1);
+    msg(`建造民居和伐木场发展经济，第一波尸潮 ${mins} 分钟后到来`, 'good');
+  });
+}
+/** Writes slot `n` (0: quick save). `quiet`: no message when it worked (autosave); a failure always says why. */
+export async function saveSlot(n: number, quiet = false): Promise<void> {
+  if (!SESSION.started || G.over) return;
+  const fault = await writeSlot(saves, metas, n, saveGame(), Date.now());
+  await refreshSlots();
+  if (fault) msg(quiet ? `自动${saveFaultText(fault, false)}` : saveFaultText(fault, false), 'bad');
+  else if (!quiet) msg(n ? `已存入存档位 ${n}` : `已存档（${hotkey('quickLoad')} 读档）`, 'good');
+}
+export const quickSave = (quiet = false): Promise<void> => saveSlot(0, quiet);
+export async function loadSlot(n: number): Promise<void> {
+  const r = await saves.read(slotKey(n));
+  if (!('save' in r)) return msg(saveFaultText(r, true), r.problem === 'none' ? '' : 'bad');
+  loadGame(r.save, { owned: true });
+  await afterEnter(() => {
+    enter();
+    const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
+    camFocus((cc?.x ?? CAMP.x) + CAMERA.startX, (cc?.z ?? CAMP.z) + CAMERA.startZ);
+    if (!G.founded) startPlace('cc');
+    msg(G.founded ? `已读档：第 ${G.wave} 波` : '已读档：请选择基地建造位置', 'good');
+  });
+}
+export const quickLoad = (): Promise<void> => loadSlot(0);
+/** The lobby's continue button: the newest slot. */
+export async function loadNewest(): Promise<void> {
+  const n = newestSlot(await readMetas());
+  if (n >= 0) await loadSlot(n);
+}
+export async function deleteSlot(n: number): Promise<void> {
+  await clearSlot(saves, metas, n);
+  await refreshSlots();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden') return focusBack();
+  void quickSave(true);
+  focusLost();
+});
+
+let player: ReplayPlayer | null = null;
+function endReplay(): void {
+  player = null;
+  SESSION.replay = false;
+  lockCommands('');
+  replayBar.value = null;
+}
+/** Downloads the game as a replay file: the replay playing, else the live game from its start. */
+export function saveReplay(): void {
+  const f = player?.file ?? replayFile();
+  const url = URL.createObjectURL(new Blob([JSON.stringify(f)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `bastion3d-${f.seed}-${f.steps}.replay.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url));
+}
+/** Plays a replay file's text read-only from its start: '' once it plays, else why it can't. */
+export async function playReplay(text: string): Promise<string> {
+  const f = parseReplay(text);
+  if (typeof f === 'string') return f;
+  let p: ReplayPlayer;
+  try {
+    p = createReplayPlayer(f, REPLAY.keyEvery);
+  } catch {
+    return '回放文件已损坏';
+  }
+  runEnd.value = null;
+  await afterEnter(() => {
+    enter();
+    player = p;
+    SESSION.replay = true;
+    SESSION.speed = 1;
+    lockCommands('回放中只能观看');
+    camStart();
+    replaySync();
+    msg('回放开始：只能观看，镜头可自由移动', 'good');
+  });
+  return '';
+}
+/** Leaves the replay for the start menu. */
+export function quitReplay(): void {
+  endReplay();
+  SESSION.started = false;
+  menuOpen.value = true;
+}
+/** The bar's seek to step `to`. */
+export function replaySeek(to: number): void {
+  player?.seek(to);
+  replaySync();
+}
+/** The bar's speed (0 pauses); playing on from the end starts over. */
+export function replaySpeed(s: number): void {
+  if (!player) return;
+  if (s > 0 && G.step >= player.file.steps && player.target() < 0) player.seek(0);
+  SESSION.speed = s;
+  replaySync();
+}
+const replayStep = (): void => {
+  if (!player?.step()) SESSION.speed = 0;
+  presentEvents();
+};
+/** Per frame while a replay plays: a seek re-simulates for up to REPLAY.seekMs, else the replay runs at the bar's
+ *  speed and pauses at its end. */
+export function replayFrame(rdt: number): void {
+  const p = player;
+  if (!p) return;
+  if (p.target() >= 0) {
+    const end = performance.now() + REPLAY.seekMs;
+    while (p.seekStep() && performance.now() < end);
+    if (p.target() < 0) {
+      presentReset();
+      groundViewReset();
+      nightSnap();
+      loop.reset();
+    }
+  } else loop.advance(rdt * SESSION.speed, replayStep);
+  replaySync();
+}
+/** Updates the bar when what it shows changed (to the second). */
+function replaySync(): void {
+  const p = player;
+  if (!p) return;
+  const b = replayBar.value;
+  const seeking = p.target() >= 0;
+  const step = seeking ? p.target() : G.step;
+  const desync = p.desync();
+  const same =
+    b &&
+    Math.floor(b.step / SIM_HZ) === Math.floor(step / SIM_HZ) &&
+    b.seeking === seeking &&
+    b.speed === SESSION.speed &&
+    b.desync === desync;
+  if (!same) replayBar.value = { step, steps: p.file.steps, speed: SESSION.speed, seeking, desync };
+}

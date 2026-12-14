@@ -1,10 +1,10 @@
 // A 60-soldier selection re-renders no cell while health is unchanged; the HUD tick builds no per-soldier closures.
 import { h, render } from 'preact';
 import { describe, expect, it, vi } from 'vitest';
-import type { Building } from '../buildings.ts';
+import type { Building } from '../buildings/buildings.ts';
 import { BDEF } from '../data/buildings.ts';
 import { UDEF } from '../data/units.ts';
-import type { Soldier } from '../units.ts';
+import type { Soldier } from '../units/units.ts';
 
 const iconRenders = vi.hoisted(() => ({ n: 0, frames: [] as unknown[] }));
 vi.mock('./icons/icon.tsx', () => ({
@@ -18,7 +18,7 @@ vi.mock('./icons/icon.tsx', () => ({
 vi.mock('./actions.ts', () => ({ selectKind: () => {}, selectUnit: () => {}, focusGame: () => {} }));
 vi.mock('./garrison-actions.ts', () => ({ unloadOne: () => {}, unloadAll: () => {} }));
 vi.mock('./hero-panel.tsx', () => ({ HeroPanel: () => null }));
-vi.mock('../camera.ts', () => ({ input: { pointer: {} } }));
+vi.mock('../render/camera.ts', () => ({ input: { pointer: {} } }));
 vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {} }));
 vi.stubGlobal('location', { hash: '', search: '' });
 const { UnitsPanel } = await import('./unit-panel.tsx');

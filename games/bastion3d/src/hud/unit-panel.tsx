@@ -1,7 +1,6 @@
 // Selection panel for soldiers (one: the shared panel; many: kind tabs, a unit grid and a stat table) and for a
 // looked-at zombie.
 import { Component, type JSX } from 'preact';
-import { critChance, critMulOf } from '../combat-stats.ts';
 import { BLOAT } from '../data/bloat.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
@@ -9,12 +8,13 @@ import { ELITE } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { RANKS, UDEF, type UnitDef } from '../data/units.ts';
 import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
-import { G } from '../game-state.ts';
-import { activeKey, sel, selGroup, selZombieRow, type ZombieRef } from '../selection.ts';
-import { rankOf } from '../soldier-rank.ts';
-import type { Soldier } from '../units.ts';
-import { zShownPow } from '../zombie-power.ts';
-import { Z, ZSTATE } from '../zombies.ts';
+import { activeKey, sel, selGroup, selZombieRow, type ZombieRef } from '../input/selection.ts';
+import { G } from '../sim/game-state.ts';
+import { critChance, critMulOf } from '../units/combat-stats.ts';
+import { rankOf } from '../units/soldier-rank.ts';
+import type { Soldier } from '../units/units.ts';
+import { zShownPow } from '../zombies/zombie-power.ts';
+import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { selectKind, selectUnit } from './actions.ts';
 import { HeroPanel } from './hero-panel.tsx';
 import { groupKey } from './hotkeys.ts';

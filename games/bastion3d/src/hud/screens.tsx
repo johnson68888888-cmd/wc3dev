@@ -1,13 +1,13 @@
 // Game Launcher start screen (left sidebar nav + right stage + persistent launch bar) and the end screen.
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
-import { CODEX_PAGES } from '../codex.ts';
+import { bootStage, launchLoadNewest, launchSaveReplay, launchStartGame } from '../app/engine-bridge.ts';
 import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { customRuleCount, estMatchMinutes } from '../data/rules.ts';
-import { bootStage, launchLoadNewest, launchSaveReplay, launchStartGame } from '../engine-bridge.ts';
-import { G } from '../game-state.ts';
-import { legacy } from '../legacy.ts';
-import { newestSlot, type SaveMeta } from '../save-meta.ts';
+import { CODEX_PAGES } from '../meta/codex.ts';
+import { legacy } from '../meta/legacy.ts';
+import { newestSlot, type SaveMeta } from '../save/save-meta.ts';
+import { G } from '../sim/game-state.ts';
 import { CastleBg } from './castle-bg.tsx';
 import { CodexPanel } from './codex-panel.tsx';
 import { CAN_QUIT, fullscreenOn, quitGame, toggleFullscreen } from './fullscreen.ts';

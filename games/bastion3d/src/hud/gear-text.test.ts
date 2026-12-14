@@ -6,9 +6,9 @@ import { HERO } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { Q } from '../data/quality.ts';
 import { SETS } from '../data/sets.ts';
-import { G } from '../game-state.ts';
-import type { Gear } from '../gear.ts';
-import { freshGame } from '../test-fixtures.ts';
+import { freshGame } from '../dev/test-fixtures.ts';
+import type { Gear } from '../gear/gear.ts';
+import { G } from '../sim/game-state.ts';
 import { artText, compareTarget, gearDeltas, gearTip, shopTip } from './gear-text.ts';
 import type { TipLine } from './state.ts';
 

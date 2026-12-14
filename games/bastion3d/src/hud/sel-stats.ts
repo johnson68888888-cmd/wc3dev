@@ -1,12 +1,12 @@
 // Combat columns of the selection panel (sel-card.tsx): 攻击 / 护甲 and the stat table of a soldier or hero, a
 // zombie and a building, read from their live stats. Damage and armour types live only in the two rows' hover notes.
 import type { OrderKind } from '@wc3dev/rts/sim';
-import type { Building } from '../buildings.ts';
+import type { Building } from '../buildings/buildings.ts';
 import { ARMOR_NAME, type ArmorType, ATK_NAME, type AtkType, BUILDING_ARMOR } from '../data/damage.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { GARRISON, type UnitDef } from '../data/units.ts';
 import type { ZombieType } from '../data/zombies.ts';
-import { armorTake } from '../units.ts';
+import { armorTake } from '../units/units.ts';
 import { atkMatrixLines, buildingInfo, ORDER_NAME } from './describe.ts';
 import { pctOf } from './format.ts';
 import type { BigStat, StatRow } from './sel-card.tsx';

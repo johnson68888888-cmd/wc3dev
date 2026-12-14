@@ -1,6 +1,6 @@
 // Replay keyboard: Space play / pause, Left / Right seek ∓10 s, digits pick the nth REPLAY speed.
 import { REPLAY } from '../data/view.ts';
-import { SIM_HZ } from '../sim.ts';
+import { SIM_HZ } from '../sim/sim.ts';
 
 const SEEK_SECONDS = 10;
 

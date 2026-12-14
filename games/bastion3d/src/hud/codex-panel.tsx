@@ -1,8 +1,8 @@
 // Launcher codex card: every legend, set piece and special item, lit once the hero has carried it (codex.ts).
 import type { JSX } from 'preact';
-import { CODEX_PAGES } from '../codex.ts';
 import { CODEX } from '../data/codex.ts';
-import { legacy } from '../legacy.ts';
+import { CODEX_PAGES } from '../meta/codex.ts';
+import { legacy } from '../meta/legacy.ts';
 import { Icon } from './icons/icon.tsx';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 

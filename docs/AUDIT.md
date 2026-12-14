@@ -24,8 +24,8 @@
 
 | 要看什么 | 命令 | 说明 |
 |---|---|---|
-| 每步耗时 / 分配 | `npm run bench` | 场景在 `games/bastion3d/src/siege-fixture.ts`：`siege`（塔防 3000 僵尸）和 `army`（同一场围城 + 30 名士兵 + 带 3 件传奇的英雄），分配预算 12 KB / 步 |
-| 每步分配来源 | `npm run alloc:sim -- games/bastion3d/src/siege-fixture.ts army siegeStep` | 按函数列出 B/step |
+| 每步耗时 / 分配 | `npm run bench` | 场景在 `games/bastion3d/src/dev/siege-fixture.ts`：`siege`（塔防 3000 僵尸）和 `army`（同一场围城 + 30 名士兵 + 带 3 件传奇的英雄），分配预算 12 KB / 步 |
+| 每步分配来源 | `npm run alloc:sim -- games/bastion3d/src/dev/siege-fixture.ts army siegeStep` | 按函数列出 B/step |
 | 每帧分配来源 | `PW_CHROMIUM=/opt/pw-browsers/chromium npm run alloc -- bastion3d --setup '<js>'` | 软件渲染约 3 帧 / 10 秒，结果是上限 |
 | draw call / 三角形 | `BUDGET_LOG=1 PW_CHROMIUM=... npx playwright test -g budgets --trace off` | 先 `npm run build` |
 | 测试覆盖 | 临时装 `@vitest/coverage-v8`（同 vitest 版本，不提交）后 `npx vitest run --coverage.enabled` | |

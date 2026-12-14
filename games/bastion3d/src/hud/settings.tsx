@@ -1,14 +1,14 @@
 // Unified settings pane (inside the fixed-size game menu): six icon-headed tabs with WC3 toggle switches & cards.
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
+import { applyGfxLive } from '../app/engine-bridge.ts';
+import { hintsReset } from '../app/hints.ts';
+import { PREFS, type Prefs, setPref } from '../app/prefs.ts';
+import { Snd } from '../audio/sound.ts';
 import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
 import { CAM_SPEEDS, GFX, HP_BARS, MOUSE_SENS, UI_SCALES, VOLUMES, WEATHER_DENSITY } from '../data/settings.ts';
-import { applyGfxLive } from '../engine-bridge.ts';
-import { hintsReset } from '../hints.ts';
-import { pal } from '../palette.ts';
-import { PREFS, type Prefs, setPref } from '../prefs.ts';
-import { Snd } from '../sound.ts';
+import { pal } from '../render/palette.ts';
 import { fullscreenOn, toggleFullscreen } from './fullscreen.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { BackupButtons } from './settings-backup.tsx';

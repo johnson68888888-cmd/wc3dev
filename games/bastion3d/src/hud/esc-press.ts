@@ -1,8 +1,9 @@
 // The cancel key (Esc): reads what is open or active, then does the one step esc.ts picks.
-import { G } from '../game-state.ts';
-import { selectNone } from '../picking.ts';
-import { cancelPlace, place } from '../place.ts';
-import { sel } from '../selection.ts';
+
+import { cancelPlace, place } from '../buildings/place.ts';
+import { selectNone } from '../input/picking.ts';
+import { sel } from '../input/selection.ts';
+import { G } from '../sim/game-state.ts';
 import { cancelLastQueued, hasQueued, takeAim } from './actions.ts';
 import { type EscStep, escStep } from './esc.ts';
 import { escGameMenu, openGameMenu } from './game-menu.tsx';

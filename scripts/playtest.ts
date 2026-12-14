@@ -59,7 +59,7 @@ async function main(): Promise<void> {
       json: { type: 'string' },
     },
   });
-  const file = await bundle(`games/${o.game}/src/playtest.ts`, 'playtest');
+  const file = await bundle(`games/${o.game}/src/dev/playtest.ts`, 'playtest');
   const diffs = o.diffs.split(',').map(Number);
   const jobs = diffs.flatMap((diff) => range(o.seeds).map((seed) => ({ file, seed, diff, variant: o.variant })));
   const reports = await runAll(jobs, availableParallelism());

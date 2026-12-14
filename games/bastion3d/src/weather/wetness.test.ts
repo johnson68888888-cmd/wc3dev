@@ -1,0 +1,138 @@
+// Wetness (wetness.ts): rain raises G.wet, clear weather dries it, wet buildings ignite slower, G.wet is saved.
+import { expect, test } from 'vitest';
+import { type Building, placeBuilding } from '../buildings/buildings.ts';
+import { SNOW_RULE, WET_RATE, WET_RULE } from '../data/wetness.ts';
+import { ZTYPE } from '../data/zombies.ts';
+import { findSpot, freshGame, runSim } from '../dev/test-fixtures.ts';
+import { bBurning } from '../fire/building-fire.ts';
+import { loadGame, saveGame } from '../save/save.ts';
+import { G } from '../sim/game-state.ts';
+import { uSpawn } from '../units/units.ts';
+import { soldierSpeed, zombieSlope } from '../world/slope-speed.ts';
+import { Z, zSpawn } from '../zombies/zombies.ts';
+import { wetStep } from './wetness.ts';
+
+type Weather = keyof typeof WET_RATE;
+
+function setWeather(weather: Weather): void {
+  freshGame(true);
+  G.map = { ...G.map, weather };
+}
+
+/** Seconds until a house beside a burning flare patch burns, starting at wetness `wet`. */
+function igniteTime(wet: number): number {
+  setWeather('clear');
+  G.wet = wet;
+  const [x, z] = findSpot('house', 8);
+  const b: Building = placeBuilding('house', x, z, true);
+  G.hero.zones.push({ x: b.x + b.def.w / 2 + 1, z: b.z, r: 1, dmg: 0, left: 1e6, next: 1e6 });
+  let t = 0;
+  runSim(120, () => {
+    t = G.time;
+    return bBurning(b);
+  });
+  return bBurning(b) ? t : Number.POSITIVE_INFINITY;
+}
+
+test('rain and snow raise G.wet toward 1 at their rate, and it stays within 0..1', () => {
+  for (const w of ['rain', 'snow'] as const) {
+    setWeather(w);
+    expect(G.wet).toBe(0);
+    wetStep(10);
+    expect(G.wet).toBeCloseTo(WET_RATE[w] * 10, 9);
+    wetStep(1e6);
+    expect(G.wet).toBe(1);
+  }
+});
+
+test('clear and fog dry G.wet down to 0', () => {
+  for (const w of ['clear', 'fog'] as const) {
+    setWeather(w);
+    G.wet = 0.5;
+    wetStep(10);
+    expect(G.wet).toBeCloseTo(0.5 + WET_RATE[w] * 10, 9);
+    wetStep(1e6);
+    expect(G.wet).toBe(0);
+  }
+});
+
+test('G.wet rises across sim steps in rain, then dries after the weather turns clear', () => {
+  setWeather('rain');
+  runSim(20);
+  const wet = G.wet;
+  expect(wet).toBeGreaterThan(0);
+  G.map = { ...G.map, weather: 'clear' };
+  runSim(20);
+  expect(G.wet).toBeLessThan(wet);
+});
+
+test('a wet building takes longer to ignite than a dry one', () => {
+  expect(WET_RULE.heat).toBeGreaterThan(0);
+  const dry = igniteTime(0);
+  const wet = igniteTime(1);
+  expect(dry).toBeLessThan(120);
+  expect(wet).toBeGreaterThan(dry);
+});
+
+test('a save round trip keeps G.wet', () => {
+  setWeather('rain');
+  runSim(10);
+  const wet = G.wet;
+  expect(wet).toBeGreaterThan(0);
+  const s = saveGame();
+  G.wet = 0;
+  loadGame(s);
+  expect(G.wet).toBe(wet);
+});
+
+test('G.snow rises in snow weather at SNOW_RULE.rise, melts otherwise at SNOW_RULE.melt, within 0..1', () => {
+  setWeather('snow');
+  expect(G.snow).toBe(0);
+  wetStep(10);
+  expect(G.snow).toBeCloseTo(SNOW_RULE.rise * 10, 9);
+  wetStep(1e6);
+  expect(G.snow).toBe(1);
+  for (const w of ['clear', 'rain', 'fog'] as const) {
+    G.map = { ...G.map, weather: w };
+    G.snow = 0.5;
+    wetStep(10);
+    expect(G.snow).toBeCloseTo(0.5 - SNOW_RULE.melt * 10, 9);
+    wetStep(1e6);
+    expect(G.snow).toBe(0);
+  }
+});
+
+test('a save round trip keeps G.snow', () => {
+  setWeather('snow');
+  runSim(10);
+  const snow = G.snow;
+  expect(snow).toBeGreaterThan(0);
+  const s = saveGame();
+  G.snow = 0;
+  loadGame(s);
+  expect(G.snow).toBe(snow);
+});
+
+test('snow depth slows unburnt zombies by 1 - slow * snow, while soldiers move at full speed', () => {
+  setWeather('clear');
+  G.wet = 0;
+  const [x, z] = findSpot('house', 8);
+  const s = uSpawn('ranger', x, z);
+  zSpawn(ZTYPE.walker, x, z);
+  const row = Z.n - 1;
+  const u = new Float64Array(3);
+  const zSpd = (): number => {
+    u[0] = 1;
+    u[1] = 0;
+    zombieSlope(row, u);
+    return u[2];
+  };
+  G.snow = 0;
+  const sol0 = soldierSpeed(s, 0, 0);
+  const z0 = zSpd();
+  G.snow = 1;
+  expect(soldierSpeed(s, 0, 0)).toBeCloseTo(sol0, 9);
+  expect(zSpd()).toBeCloseTo(z0 * (1 - SNOW_RULE.slow), 9);
+  Z.burn[row] = 1;
+  expect(zSpd()).toBeCloseTo(z0, 9);
+});

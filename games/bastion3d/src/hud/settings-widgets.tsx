@@ -1,6 +1,6 @@
 // Settings pane widgets: a pref's choice buttons and a list of toggle switches.
 import type { JSX } from 'preact';
-import { PREFS, type Prefs, setPref } from '../prefs.ts';
+import { PREFS, type Prefs, setPref } from '../app/prefs.ts';
 import { pressed, refresh } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 

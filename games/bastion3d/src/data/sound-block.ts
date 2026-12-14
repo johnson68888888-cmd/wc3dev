@@ -1,5 +1,5 @@
 // World sound damping on the way to the listener (sound-block.ts): what the ground between blocks, weather factors.
-import { CELL } from '../grid.ts';
+import { CELL } from '../world/grid.ts';
 import type { MapSpec } from './map.ts';
 
 /** `samples` points along the segment source -> look-at (ends excluded); each one in a tree / building / cliff cell

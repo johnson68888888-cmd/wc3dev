@@ -3,10 +3,10 @@ import { signal } from '@preact/signals';
 import { captureKey, keyLabel } from '@wc3dev/input';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
+import { rebindInputLive } from '../app/engine-bridge.ts';
+import { slotId } from '../app/prefs.ts';
 import { KEY_GROUPS, KEY_SLOTS, type KeyGroup, type KeySlot } from '../data/settings.ts';
-import { rebindInputLive } from '../engine-bridge.ts';
-import { BINDINGS, rebindKey, resetKeys } from '../keymap.ts';
-import { slotId } from '../prefs.ts';
+import { BINDINGS, rebindKey, resetKeys } from '../input/keymap.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { refresh, tick } from './state.ts';
 

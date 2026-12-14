@@ -2,7 +2,7 @@
 // and quitting the desktop client.
 import { signal } from '@preact/signals';
 import { interceptKeys } from '@wc3dev/input';
-import { tauriInvoke } from '../tauri.ts';
+import { tauriInvoke } from '../app/tauri.ts';
 
 type KeyLockNav = Navigator & { keyboard?: { lock?(keys: string[]): Promise<void>; unlock?(): void } };
 

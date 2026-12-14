@@ -3,19 +3,19 @@
 // it up and the next click on a slot puts it there. Dragging a slot moves, drops or sells it (inv-drag.ts).
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
-import { critChance, critMulOf } from '../combat-stats.ts';
-import { hpRate } from '../curses.ts';
 import { MAT_KEYS } from '../data/forge.ts';
 import { HERO } from '../data/hero.ts';
 import { IDEF, isConsumable } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
 import { STONE_KEYS } from '../data/stones.ts';
-import { G } from '../game-state.ts';
-import { gearName } from '../gear.ts';
-import { type Carried, heroBaseDef, itemSell } from '../hero.ts';
-import { activeGhouls } from '../lich-skills.ts';
-import { shopAt } from '../picking.ts';
-import type { Soldier } from '../units.ts';
+import { hpRate } from '../gear/curses.ts';
+import { gearName } from '../gear/gear.ts';
+import { type Carried, heroBaseDef, itemSell } from '../heroes/hero.ts';
+import { activeGhouls } from '../heroes/lich-skills.ts';
+import { shopAt } from '../input/picking.ts';
+import { G } from '../sim/game-state.ts';
+import { critChance, critMulOf } from '../units/combat-stats.ts';
+import type { Soldier } from '../units/units.ts';
 import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
 import { AttrBlock } from './attr-block.tsx';
 import { CooldownSweep } from './cooldown.tsx';

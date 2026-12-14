@@ -1,6 +1,6 @@
 // Wind forecast: scan of the pure sim wind on a fixed seed agrees with brute-force sampling.
 import { expect, it } from 'vitest';
-import { windOf } from '../wind-sim.ts';
+import { windOf } from '../weather/wind-sim.ts';
 import { windBand, windBandName } from './weather-text.ts';
 import { FORECAST, forecastMark, forecastTipLine, windForecast } from './wind-forecast.ts';
 

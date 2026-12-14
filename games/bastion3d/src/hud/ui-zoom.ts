@@ -1,8 +1,8 @@
 // HUD zoom: the HUD is laid out 1080 CSS px tall and scaled to the window height, times the 界面缩放 pref. Also picks
 // 1× or 2× art from the real pixel density.
 import { signal } from '@preact/signals';
+import { PREFS } from '../app/prefs.ts';
 import { UI_ZOOM } from '../data/view.ts';
-import { PREFS } from '../prefs.ts';
 
 /** Device px per HUD layout px is above UI_ZOOM.hiDpi: icons and pictures use their 2× art. */
 export const hiDpi = signal(false);

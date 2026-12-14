@@ -1,6 +1,6 @@
 // Hint callout: a dismissible note with an arrow beside the HUD element it explains; never blocks the game.
 import type { JSX } from 'preact';
-import { hintDismiss, hintShown } from '../hints.ts';
+import { hintDismiss, hintShown } from '../app/hints.ts';
 import { tick } from './state.ts';
 import { uiZoom } from './ui-zoom.ts';
 

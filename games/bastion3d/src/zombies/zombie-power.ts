@@ -1,0 +1,39 @@
+// Elites and camp guards made tougher than their type: more hp, bigger, tinted red, harder hits (at night too).
+import type { BuildingKey } from '../data/buildings.ts';
+import { CAMPS } from '../data/camps.ts';
+import { BLD_MATERIAL } from '../data/material.ts';
+import { ELITE, ELITE_TINT, NIGHT } from '../data/night.ts';
+import { RAM } from '../data/ram.ts';
+import { ZRANK, ZTYPE } from '../data/zombies.ts';
+import { G } from '../sim/game-state.ts';
+import { Z } from './zombies.ts';
+
+/** Makes zombie i tougher: hp × hpMul (full health), drawn × sc; elites are tinted toward red. */
+export function zEmpower(i: number, hpMul: number, sc: number, red: boolean): void {
+  Z.mhp[i] = Z.hp[i] = Z.mhp[i] * hpMul;
+  Z.sc[i] *= sc;
+  if (!red) return;
+  Z.tint[i * 3] *= ELITE_TINT[0];
+  Z.tint[i * 3 + 1] *= ELITE_TINT[1];
+  Z.tint[i * 3 + 2] *= ELITE_TINT[2];
+}
+
+/** Hit multiplier of zombie i: its elite kind (rank) or camp tier, then night. */
+export function zPow(i: number): number {
+  const e = ELITE[Z.rank[i]];
+  const c = Z.camp[i] > 0 ? G.camps[Z.camp[i] - 1] : undefined;
+  const p = e ? e.pow : c ? CAMPS.tiers[c.tier].pow : 1;
+  return G.night ? p * NIGHT.dmg : p;
+}
+
+/** The multiplier zombie i's panel shows: the boss slams for its plain damage day and night (boss.ts, not zPow). */
+export const zShownPow = (i: number): number => (Z.type[i] === ZTYPE.boss ? 1 : zPow(i));
+
+/** Hit multiplier of zombie i on a building of this key: a ram hits wood RAM.woodMul times harder (data/ram.ts). */
+export function zBldPow(i: number, key: BuildingKey): number {
+  const p = zPow(i);
+  return Z.rank[i] === ZRANK.ram && BLD_MATERIAL[key] === 'wood' ? p * RAM.woodMul : p;
+}
+
+/** Walk speed factor by Z.rank: rams are slower (data/ram.ts). */
+export const ZRANK_SPD = Float64Array.from(Object.values(ZRANK), (r) => (r === ZRANK.ram ? RAM.spd : 1));

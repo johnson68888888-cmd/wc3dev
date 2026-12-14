@@ -1,14 +1,14 @@
 // Status effect icons (data/status.ts) of the selected zombie, soldier or hero: a sweep shades the time gone, the tip
 // names the effect and the seconds left.
 import { Fragment, type JSX } from 'preact';
-import { bBurning } from '../building-fire.ts';
-import type { Building } from '../buildings.ts';
+import type { Building } from '../buildings/buildings.ts';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
-import { G } from '../game-state.ts';
-import { auraRate } from '../hero-skills.ts';
-import { inDeathAura } from '../lich-skills.ts';
-import { zStatusLeft, zStatusShare } from '../status.ts';
-import { guarded, type Soldier } from '../units.ts';
+import { bBurning } from '../fire/building-fire.ts';
+import { auraRate } from '../heroes/hero-skills.ts';
+import { inDeathAura } from '../heroes/lich-skills.ts';
+import { G } from '../sim/game-state.ts';
+import { guarded, type Soldier } from '../units/units.ts';
+import { zStatusLeft, zStatusShare } from '../zombies/status.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { fmt } from './sel-stats.ts';
 import { type TipContent, tipHandlers } from './tooltip.tsx';

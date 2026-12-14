@@ -1,9 +1,9 @@
 // End-screen run statistics (run-stats.ts RUN): kills by source, hero damage, economy, buildings, drops, leaks, grade.
 import type { JSX } from 'preact';
+import { bestScore } from '../app/prefs.ts';
 import { QUALITY } from '../data/quality.ts';
 import { MAX_WAVES } from '../data/rules.ts';
-import { bestScore } from '../prefs.ts';
-import { gradeOf, leakSlot, RS, RUN, SRC } from '../run-stats.ts';
+import { gradeOf, leakSlot, RS, RUN, SRC } from '../meta/run-stats.ts';
 import { compact } from './format.ts';
 import { endScore } from './state.ts';
 

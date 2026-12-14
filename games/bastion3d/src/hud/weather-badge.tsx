@@ -1,9 +1,9 @@
 // Top-bar weather badge: weather glyph and name, wind arrow with strength, 寒冷 mark while cold.
 import type { JSX } from 'preact';
-import { CAM } from '../camera.ts';
-import { G } from '../game-state.ts';
-import { isCold } from '../warmth.ts';
-import { windAt } from '../wind-sim.ts';
+import { CAM } from '../render/camera.ts';
+import { G } from '../sim/game-state.ts';
+import { isCold } from '../weather/warmth.ts';
+import { windAt } from '../weather/wind-sim.ts';
 import { tick } from './state.ts';
 import { tipHandlers, tipOf } from './tooltip.tsx';
 import {

@@ -1,15 +1,15 @@
 // HUD state: signals the game writes and the Preact HUD reads, plus messages and the tooltip.
 import { signal } from '@preact/signals';
 import type { PointOrder } from '@wc3dev/rts/sim';
+import { TEST } from '../app/env.ts';
+import { PREFS, setPref } from '../app/prefs.ts';
 import type { Cost } from '../data/buildings.ts';
 import type { MapSpec } from '../data/map.ts';
 import type { GameRules } from '../data/rules.ts';
 import type { SkillKey } from '../data/skills.ts';
 import { HUD } from '../data/view.ts';
-import { TEST } from '../env.ts';
-import { G } from '../game-state.ts';
-import { PREFS, setPref } from '../prefs.ts';
-import type { SaveMeta } from '../save-meta.ts';
+import type { SaveMeta } from '../save/save-meta.ts';
+import { G } from '../sim/game-state.ts';
 import type { IconProps } from './icons/icon.tsx';
 import { toast } from './toast.ts';
 

@@ -1,21 +1,21 @@
 // Command card pages (WC3: 4 × 4 slots, more rows when needed): what the card offers for soldiers, a building,
 // nothing, or the build menu.
 
-import { type Building, canAfford } from '../buildings.ts';
+import { type Building, canAfford } from '../buildings/buildings.ts';
+import { place, quickFoundBase, startPlace } from '../buildings/place.ts';
+import { repairQuote } from '../buildings/repair.ts';
+import { techCheck, techCost } from '../buildings/research.ts';
+import { heroRevives, heroTaken, trainCost } from '../buildings/train.ts';
+import { upgradeInfo } from '../buildings/upgrade.ts';
 import { BDEF, BUILD_ORDER, type Cost } from '../data/buildings.ts';
 import { IDEF, SHOP_ORDER } from '../data/items.ts';
 import { TECH_BONUS, TECH_DEF, TECH_MAX, type TechKey } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
-import { G, heroKindDef } from '../game-state.ts';
-import { buyCheck } from '../hero.ts';
-import { place, quickFoundBase, startPlace } from '../place.ts';
-import { reasonText } from '../reason.ts';
-import { repairQuote } from '../repair.ts';
-import { techCheck, techCost } from '../research.ts';
-import { ccSelected, mainBuilding, sameKindBuildings, sel } from '../selection.ts';
-import { heroRevives, heroTaken, trainCost } from '../train.ts';
-import type { Soldier } from '../units.ts';
-import { upgradeInfo } from '../upgrade.ts';
+import { buyCheck } from '../heroes/hero.ts';
+import { ccSelected, mainBuilding, sameKindBuildings, sel } from '../input/selection.ts';
+import { G, heroKindDef } from '../sim/game-state.ts';
+import { reasonText } from '../sim/reason.ts';
+import type { Soldier } from '../units/units.ts';
 import {
   buyItem,
   closeBuildMenu,

@@ -48,7 +48,7 @@ packages/  core (no three / DOM: math, seeded random, loop, commands / events, S
            render  procgeo  kit  figure  brute (lich boss)  sfx (synth sfx)  input  rts (sim / view entries)  devtools
            kernels (Rust -> WebAssembly hot loops: flow field, wide paths; `npm run wasm` after editing the Rust)
            (`ui`: create when a 2nd game shares HUD components)
-games/     bastion3d
+games/     bastion3d (src split by system, one folder per system: games/bastion3d/src/README.md)
 docs/      STATUS.md  rules/  notes/  CODEMAP.md (generated: `npm run codemap`, untracked)
 ```
 

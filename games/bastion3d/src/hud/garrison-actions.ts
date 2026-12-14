@@ -1,10 +1,10 @@
 // Garrison orders from the HUD: right click on a building with slots sends the selected soldiers in; unloading works
 // from the building's selection roster (one soldier or all) and from the building's command card.
-import type { Building } from '../buildings.ts';
-import { command } from '../commands.ts';
-import { fxMarker } from '../order-marker.ts';
-import { sel } from '../selection.ts';
-import { ackSelected } from '../unit-ack.ts';
+import type { Building } from '../buildings/buildings.ts';
+import { fxMarker } from '../fx/order-marker.ts';
+import { sel } from '../input/selection.ts';
+import { command } from '../sim/commands.ts';
+import { ackSelected } from '../units/unit-ack.ts';
 import { focusGame, report } from './actions.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { refresh } from './state.ts';

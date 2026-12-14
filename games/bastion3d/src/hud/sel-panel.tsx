@@ -1,14 +1,14 @@
 // Selection panel (the console's middle): the shared panel of the selected building, soldier, hero or zombie, a
 // group's grid, else the idle quick actions. Actions live on the command card.
 import type { JSX } from 'preact';
-import type { Building } from '../buildings.ts';
-import { costText } from '../cost-text.ts';
+import type { Building } from '../buildings/buildings.ts';
+import { trainCost } from '../buildings/train.ts';
+import { maxLevel } from '../buildings/upgrade.ts';
 import { UDEF } from '../data/units.ts';
-import { G } from '../game-state.ts';
-import { activeKey, sel } from '../selection.ts';
-import { trainCost } from '../train.ts';
-import type { Soldier } from '../units.ts';
-import { maxLevel } from '../upgrade.ts';
+import { activeKey, sel } from '../input/selection.ts';
+import { costText } from '../sim/cost-text.ts';
+import { G } from '../sim/game-state.ts';
+import type { Soldier } from '../units/units.ts';
 import { cancelTrainAt, selectBuilding } from './actions.ts';
 import { buildText } from './building-hover-text.ts';
 import { buildingKind } from './describe.ts';

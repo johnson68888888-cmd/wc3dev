@@ -3,10 +3,10 @@
 import type { JSX } from 'preact';
 import { HERO } from '../data/hero.ts';
 import { UDEF } from '../data/units.ts';
-import { G, heroKindDef } from '../game-state.ts';
-import { heroUnit } from '../hero.ts';
-import { skillPoints } from '../hero-skills.ts';
-import { sel } from '../selection.ts';
+import { heroUnit } from '../heroes/hero.ts';
+import { skillPoints } from '../heroes/hero-skills.ts';
+import { sel } from '../input/selection.ts';
+import { G, heroKindDef } from '../sim/game-state.ts';
 import { focusGame, selectHero } from './actions.ts';
 import { hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';

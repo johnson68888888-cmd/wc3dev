@@ -2,7 +2,7 @@
 // peak. View only; reads no state, allocates nothing per call (shared result, read it before the next call).
 
 import type { MapSpec } from '../data/map.ts';
-import { windOf } from '../wind-sim.ts';
+import { windOf } from '../weather/wind-sim.ts';
 import { windBand, windBandName } from './weather-text.ts';
 
 export const FORECAST = { step: 1, horizon: 60, flat: 0.02 } as const;
