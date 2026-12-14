@@ -1,6 +1,6 @@
 // Income breakdown behind the gold / wood chip tip: per-source rates per minute from the finished buildings, and the
 // gold / wood actually gained over the last minute from a sampler of the run counters.
-import { IN, IN_COUNT, type In } from '../run-stats.ts';
+import { IN, IN_COUNT, type In } from '../meta/run-stats.ts';
 import { compact, signed } from './format.ts';
 
 /** What a building contributes per economy tick (the fields of ecoRecalc's sum). */

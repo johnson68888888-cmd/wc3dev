@@ -1,6 +1,5 @@
 // Gear texts built from the data tables: affixes, legendary effects, set bonuses, the item tooltip, forge materials.
 
-import { purifyGold } from '../curses.ts';
 import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR } from '../data/affixes.ts';
 import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifact.ts';
 import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
@@ -15,7 +14,7 @@ import { QUEST, QUESTS, type QuestKey } from '../data/quests.ts';
 import { SETS, type SetKey } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
 import { STONE, STONE_KEYS, type StoneDef, type StoneKey } from '../data/stones.ts';
-import { G } from '../game-state.ts';
+import { purifyGold } from '../gear/curses.ts';
 import {
   affixMul,
   awakened,
@@ -27,9 +26,10 @@ import {
   gearStats,
   gearTitle,
   growthDmg,
-} from '../gear.ts';
-import type { Carried } from '../hero.ts';
-import { setMask, setPieces } from '../sets.ts';
+} from '../gear/gear.ts';
+import { setMask, setPieces } from '../gear/sets.ts';
+import type { Carried } from '../heroes/hero.ts';
+import { G } from '../sim/game-state.ts';
 import { itemStats, itemUse } from './describe.ts';
 import { pctOf } from './format.ts';
 import { carriedIcon } from './icons/carried.ts';

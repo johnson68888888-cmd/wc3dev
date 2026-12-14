@@ -1,8 +1,8 @@
 // WC3 command card: 4 × 4+ icon buttons for the current page (orders, building actions, build menu) with hotkey,
 // name and cost; hover shows the description. A point order being aimed shows a hint above the card.
 import type { JSX } from 'preact';
-import { costText } from '../cost-text.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
+import { costText } from '../sim/cost-text.ts';
 import { focusGame } from './actions.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { cardPage } from './card-pages.ts';

@@ -1,11 +1,11 @@
 // Dedicated idle quick-action dock on the right edge of #sel (beside the default building grid):
 // 全选士兵 (select all), 提前来袭 (call wave), and 全部修理 (repair all damaged buildings).
 import type { JSX } from 'preact';
-import { BLD } from '../buildings.ts';
-import { costText } from '../cost-text.ts';
-import { G } from '../game-state.ts';
-import { repairQuote } from '../repair.ts';
-import { armySoldiers } from '../selection-quick.ts';
+import { BLD } from '../buildings/buildings.ts';
+import { repairQuote } from '../buildings/repair.ts';
+import { armySoldiers } from '../input/selection-quick.ts';
+import { costText } from '../sim/cost-text.ts';
+import { G } from '../sim/game-state.ts';
 import { callWave, focusGame, repairList, repairSelected, selectAllSoldiers } from './actions.ts';
 import { mmss } from './format.ts';
 import { hotkey } from './hotkeys.ts';

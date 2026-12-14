@@ -1,10 +1,11 @@
 // What a carried item's icon shows: the glyph of what it is, the quality (or set) frame, curse and socket marks and
 // the upgrade badge, a shop item stack's count; the hero kind's artifact icon.
-import { codexId } from '../../codex.ts';
+
 import type { HeroKind } from '../../data/hero.ts';
-import { G } from '../../game-state.ts';
-import type { Gear } from '../../gear.ts';
-import { type Carried, stackOf } from '../../hero.ts';
+import type { Gear } from '../../gear/gear.ts';
+import { type Carried, stackOf } from '../../heroes/hero.ts';
+import { codexId } from '../../meta/codex.ts';
+import { G } from '../../sim/game-state.ts';
 import type { IconName, IconProps } from './icon.tsx';
 import { ART_ICON, type ArtHero } from './loot.ts';
 

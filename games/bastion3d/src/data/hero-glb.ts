@@ -1,5 +1,5 @@
 // Skinned mocap GLB heroes (霜誓骑士 `lichking`, 铸铁守卫 `iron`): clips, prop sockets, size, glow (view only).
-import { HERO_ANIM } from '../anim-mode.ts';
+import { HERO_ANIM } from '../sim/anim-mode.ts';
 import type { UnitKey } from './units.ts';
 
 /** Heroes drawn as skinned Hunyuan + Mixamo GLBs instead of instanced crowd figures (hero-glb-view.ts). */

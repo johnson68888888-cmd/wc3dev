@@ -1,12 +1,12 @@
 // Unified in-game menu (top-bar 菜单 / Esc): pauses the sim; concise main page (continue, save/load, settings, replay,
 // screenshot, restart, main menu) + fixed-size settings (including 操作/机制 tabs) and save-slot sheets.
 import type { JSX } from 'preact';
-import { input } from '../camera.ts';
-import { screenshot, screenshotName } from '../capture.ts';
-import { G } from '../game-state.ts';
-import { canvas, post } from '../render.ts';
-import { offerContinue } from '../save-store.ts';
-import { saveReplay, startGame } from '../session.ts';
+import { screenshot, screenshotName } from '../app/capture.ts';
+import { saveReplay, startGame } from '../app/session.ts';
+import { input } from '../render/camera.ts';
+import { canvas, post } from '../render/render.ts';
+import { offerContinue } from '../save/save-store.ts';
+import { G } from '../sim/game-state.ts';
 import { focusGame, setSpeed } from './actions.ts';
 import { SaveSlotList } from './save-slots.tsx';
 import { stopKeyWait } from './settings-keys.tsx';

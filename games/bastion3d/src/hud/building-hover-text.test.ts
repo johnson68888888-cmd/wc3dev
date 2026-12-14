@@ -1,6 +1,6 @@
 // buildingHoverText: hp, material, fire state and flammability, all from the data tables.
 import { describe, expect, it } from 'vitest';
-import type { Building } from '../buildings.ts';
+import type { Building } from '../buildings/buildings.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF } from '../data/buildings.ts';
 import { BLD_MATERIAL } from '../data/material.ts';

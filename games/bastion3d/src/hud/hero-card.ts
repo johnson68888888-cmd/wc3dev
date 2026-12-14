@@ -1,14 +1,14 @@
 // The hero's command card buttons: cast buttons and the learn-page opener, and the learn page (skills, talents, forge).
 
-import { craftCheck } from '../artifact.ts';
 import { REROLL, SALVAGE, UPGRADE } from '../data/forge.ts';
 import { SOULBOX } from '../data/growth.ts';
 import { QUALITY } from '../data/quality.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
-import { G, heroKindDef } from '../game-state.ts';
-import { heroUnit, tradeCheck } from '../hero.ts';
-import { castCheck, learnCheck, skillPoints, talentCheck } from '../hero-skills.ts';
-import { reasonText, why } from '../reason.ts';
+import { craftCheck } from '../gear/artifact.ts';
+import { heroUnit, tradeCheck } from '../heroes/hero.ts';
+import { castCheck, learnCheck, skillPoints, talentCheck } from '../heroes/hero-skills.ts';
+import { G, heroKindDef } from '../sim/game-state.ts';
+import { reasonText, why } from '../sim/reason.ts';
 import type { CardCmd } from './card-cmd.ts';
 import { pctOf } from './format.ts';
 import { artText, devourRule, matCostText, matsText, stonesText } from './gear-text.ts';

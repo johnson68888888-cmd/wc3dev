@@ -1,11 +1,11 @@
 // Ground loot plate (ARPG / Legend-of-Mir style): clickable equipment nameplate with icon, quality crest, rarity tag,
 // and hover comparison tooltip (no proximity auto-pickup).
 import type { JSX } from 'preact';
-import { G } from '../game-state.ts';
-import { type Gear, gearTitle } from '../gear.ts';
-import type { DropId } from '../ids.ts';
-import { carryCheck } from '../pickup.ts';
-import { reasonText } from '../reason.ts';
+import { type Gear, gearTitle } from '../gear/gear.ts';
+import { carryCheck } from '../gear/pickup.ts';
+import { G } from '../sim/game-state.ts';
+import type { DropId } from '../sim/ids.ts';
+import { reasonText } from '../sim/reason.ts';
 import { compareTarget, gearTip } from './gear-text.ts';
 import { pickupDrop } from './hero-actions.ts';
 import { carriedIcon } from './icons/carried.ts';

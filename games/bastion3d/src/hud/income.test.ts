@@ -1,12 +1,12 @@
 // Income breakdown: rows sum to the displayed per-minute income (G.incG / G.incW), last-minute actual window.
 import { expect, test } from 'vitest';
-import { BLD, placeBuilding } from '../buildings.ts';
+import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { BDEF } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
-import { ecoRecalc } from '../game.ts';
-import { G } from '../game-state.ts';
-import { IN, IN_COUNT, RS, RUN, runGain, runReset, runSettle } from '../run-stats.ts';
-import { findSpot, freshGame } from '../test-fixtures.ts';
+import { findSpot, freshGame } from '../dev/test-fixtures.ts';
+import { IN, IN_COUNT, RS, RUN, runGain, runReset, runSettle } from '../meta/run-stats.ts';
+import { ecoRecalc } from '../sim/game.ts';
+import { G } from '../sim/game-state.ts';
 import { ACTUAL_SPAN, breakdown, earnedLines, IncomeLog, type IncomeSource, incomeLines } from './income.ts';
 
 function liveSources(): IncomeSource[] {

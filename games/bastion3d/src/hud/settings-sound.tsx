@@ -1,8 +1,8 @@
 // Settings 声音 tab: master switch + volume bar and three per-bus track sliders (preserves .vol DOM order).
 import type { JSX } from 'preact';
+import { PREFS, setPref } from '../app/prefs.ts';
+import { Snd } from '../audio/sound.ts';
 import { VOLUME_STEP, VOLUMES } from '../data/settings.ts';
-import { PREFS, setPref } from '../prefs.ts';
-import { Snd } from '../sound.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { pressed, refresh } from './state.ts';
 

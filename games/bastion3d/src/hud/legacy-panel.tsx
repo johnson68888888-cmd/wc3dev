@@ -2,8 +2,7 @@
 import type { JSX } from 'preact';
 import { ACHIEVEMENTS } from '../data/achievements.ts';
 import { LEGACY, TREE, TREE_KEYS, type TreeKey } from '../data/legacy.ts';
-import { G } from '../game-state.ts';
-import { gearName } from '../gear.ts';
+import { gearName } from '../gear/gear.ts';
 import {
   carryPick,
   dropVault,
@@ -14,7 +13,8 @@ import {
   storeGear,
   treeBuy,
   treeBuyCheck,
-} from '../legacy.ts';
+} from '../meta/legacy.ts';
+import { G } from '../sim/game-state.ts';
 import { gearTip, treeStep } from './gear-text.ts';
 import { Icon } from './icons/icon.tsx';
 import { pressed } from './state.ts';

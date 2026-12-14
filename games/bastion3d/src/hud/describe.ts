@@ -1,6 +1,8 @@
 // Building, soldier and zombie descriptions built from the data tables, so the numbers in them never go stale.
 
 import type { HaltOrder, OrderKind, PointOrder } from '@wc3dev/rts/sim';
+import { type Gated, reqMissing } from '../buildings/tech.ts';
+import { statLine } from '../buildings/upgrade.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import {
@@ -17,9 +19,7 @@ import { HERO } from '../data/hero.ts';
 import { type ItemDef, isConsumable } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
-import { reasonText } from '../reason.ts';
-import { type Gated, reqMissing } from '../tech.ts';
-import { statLine } from '../upgrade.ts';
+import { reasonText } from '../sim/reason.ts';
 import { pctOf } from './format.ts';
 import { trainKey } from './hotkeys.ts';
 

@@ -3,8 +3,8 @@
 import type { JSX } from 'preact';
 import { HERO } from '../data/hero.ts';
 import { ATTR_NAME, ATTRS, type Attr, HERO_ATTRS, PER_POINT } from '../data/vitals.ts';
-import { G } from '../game-state.ts';
-import { heroAttrs, heroPrimary } from '../hero-attrs.ts';
+import { heroAttrs, heroPrimary } from '../heroes/hero-attrs.ts';
+import { G } from '../sim/game-state.ts';
 import { pctOf } from './format.ts';
 import { fmt } from './sel-stats.ts';
 import type { TipContent } from './tooltip.tsx';

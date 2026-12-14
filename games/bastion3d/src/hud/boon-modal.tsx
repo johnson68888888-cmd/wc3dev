@@ -3,11 +3,11 @@
 import { interceptKeys } from '@wc3dev/input';
 import type { JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import { boonKeyIndex } from '../boon-hold.ts';
+import { boonKeyIndex } from '../app/boon-hold.ts';
+import { PREFS } from '../app/prefs.ts';
 import { BOONS } from '../data/boons.ts';
 import { HUD } from '../data/view.ts';
-import { G } from '../game-state.ts';
-import { PREFS } from '../prefs.ts';
+import { G } from '../sim/game-state.ts';
 import { focusGame, pickBoon } from './actions.ts';
 import { hotkeysBlocked } from './esc.ts';
 import { Icon, type IconName } from './icons/icon.tsx';

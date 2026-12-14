@@ -1,7 +1,7 @@
 // replayKey: Space toggles, seek clamps at both ends, digits map to REPLAY.speeds, unknown keys do nothing.
 import { describe, expect, it } from 'vitest';
 import { REPLAY } from '../data/view.ts';
-import { SIM_HZ } from '../sim.ts';
+import { SIM_HZ } from '../sim/sim.ts';
 import { replayKey } from './replay-keys.ts';
 
 const bar = (o: Partial<{ step: number; steps: number; speed: number }> = {}) => ({

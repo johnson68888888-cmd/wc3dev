@@ -2,9 +2,9 @@
 import { interceptKeys } from '@wc3dev/input';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
+import { quitReplay, replaySeek, replaySpeed } from '../app/session.ts';
 import { REPLAY } from '../data/view.ts';
-import { quitReplay, replaySeek, replaySpeed } from '../session.ts';
-import { SIM_HZ } from '../sim.ts';
+import { SIM_HZ } from '../sim/sim.ts';
 import { mmss } from './format.ts';
 import { replayKey } from './replay-keys.ts';
 import { pressed, replayBar } from './state.ts';

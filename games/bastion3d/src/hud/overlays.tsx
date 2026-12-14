@@ -1,9 +1,9 @@
 // Small HUD pieces: boss bar, streak frenzy badge, loot banner, box select rectangle.
 import type { JSX } from 'preact';
-import { BOSS } from '../boss-state.ts';
+import { BOSS } from '../boss/boss-state.ts';
+import { place, quickFoundBase, startPlace } from '../buildings/place.ts';
 import { STREAK_SHOW, STREAK_TIERS, STREAK_WINDOW } from '../data/streak.ts';
-import { G } from '../game-state.ts';
-import { place, quickFoundBase, startPlace } from '../place.ts';
+import { G } from '../sim/game-state.ts';
 import { focusGame } from './actions.ts';
 import { Icon } from './icons/icon.tsx';
 import { bossHp, bossShown, lootBanner, SESSION, selBox, tick } from './state.ts';

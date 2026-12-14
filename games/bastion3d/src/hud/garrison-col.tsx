@@ -1,10 +1,10 @@
 // The garrison column of a building's panel: 驻军 n / max (the tip gives the bonus), one socket per slot holding the
 // soldier inside (click lets it out) and 全部撤出 while anyone is inside.
 import type { JSX } from 'preact';
-import type { Building } from '../buildings.ts';
+import type { Building } from '../buildings/buildings.ts';
 import { RANKS, UDEF, type UnitKey } from '../data/units.ts';
-import { rankedDef, rankOf } from '../soldier-rank.ts';
-import { UNIT_KEYS } from '../units.ts';
+import { rankedDef, rankOf } from '../units/soldier-rank.ts';
+import { UNIT_KEYS } from '../units/units.ts';
 import { unloadAll, unloadOne } from './garrison-actions.ts';
 import { Icon } from './icons/icon.tsx';
 import { hpTone } from './parts.tsx';
