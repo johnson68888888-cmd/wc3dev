@@ -6,14 +6,11 @@ import { BOON_VAL } from '../data/boons.ts';
 import { GARRISON, UDEF } from '../data/units.ts';
 import { findSpot, freshGame } from '../dev/test-fixtures.ts';
 import { G } from '../sim/game-state.ts';
-import { critChance, critMulOf } from '../units/combat-stats.ts';
 import { uSpawn } from '../units/units.ts';
 import { garrisonLines, soldierCombat } from './sel-stats.ts';
 
 const critTip = (key: 'sniper'): string => {
-  const s = uSpawn(key, 30, 30);
-  const crit = critChance(s.def, s);
-  const row = soldierCombat(s.def, UDEF[key], 0, 'stop', crit, critMulOf(s, crit)).rows.find((r) => r.label === '暴击');
+  const row = soldierCombat(uSpawn(key, 30, 30), 'stop').rows.find((r) => r.label === '暴击');
   return row?.tip?.().join('') ?? '';
 };
 

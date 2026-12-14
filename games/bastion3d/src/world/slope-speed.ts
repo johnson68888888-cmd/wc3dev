@@ -54,12 +54,19 @@ export function zombieSlope(i: number, u: Float64Array): void {
   u[2] = (k < MIN ? MIN : Math.min(k, MAX)) * zColdSpeed(i) * zSnow(i);
 }
 
-/** Walking speed of soldier s toward the unit vector (ux, uz): includes haste and hero skill speed boosts. */
-export const soldierSpeed = (s: Soldier, ux: number, uz: number): number => {
-  let mul = soldierSpd() * deathAuraSpeed(s) * (G.buffs.haste > 0 ? ARMY_BUFF.hasteSpd : 1);
+/** Haste rune or scroll walking factor while it runs. */
+export const runeSpdMul = (): number => (G.buffs.haste > 0 ? ARMY_BUFF.hasteSpd : 1);
+
+/** Soldier s's walking factor on flat ground: weather, the death aura, haste, the hero's skills. */
+export function soldierSpeedMul(s: Soldier): number {
+  let mul = soldierSpd() * deathAuraSpeed(s) * runeSpdMul();
   if (s.def.hero) {
     if (G.hero.st.windwalk > 0) mul *= SKILL.windwalk.spd;
     if (G.hero.st.bladestorm > 0) mul *= SKILL.bladestorm.spd;
   }
-  return s.def.spd * mul * slopeSpeed(s.x, s.z, ux * PROBE, uz * PROBE);
-};
+  return mul;
+}
+
+/** Walking speed of soldier s toward the unit vector (ux, uz): its flat-ground factor and the slope. */
+export const soldierSpeed = (s: Soldier, ux: number, uz: number): number =>
+  s.def.spd * soldierSpeedMul(s) * slopeSpeed(s.x, s.z, ux * PROBE, uz * PROBE);

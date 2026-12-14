@@ -1,6 +1,9 @@
 // Small pieces of the selection panel: buttons that give focus back to the game, health and mana bars.
 import type { ButtonHTMLAttributes, ComponentChildren, JSX } from 'preact';
+import type { StatBreakdown } from '../units/stat-breakdown.ts';
 import { focusGame } from './actions.ts';
+import { breakdownRows, type StatFmt } from './stat-tip.ts';
+import { type TipContent, tipHandlers } from './tooltip.tsx';
 
 type ActProps = {
   act: string;
@@ -42,8 +45,13 @@ function HpBar({ f, colored, children }: { f: number; colored: boolean; children
 const perSec = (r: number | undefined): string =>
   r ? `${r > 0 ? '+' : '−'}${Math.abs(r) >= 10 ? Math.round(Math.abs(r)) : Math.abs(r).toFixed(1)}/秒` : '';
 
-/** Hit points as numbers over a bar, and the hp regained per s when given. */
-export function HpLine({ hp, mhp, regen }: { hp: number; mhp: number; regen?: number }): JSX.Element {
+const REGEN: StatFmt = { dp: 1, unit: '/秒' };
+
+/** Hit points as numbers over a bar, and the hp regained per s when given (hover: where it comes from). */
+export function HpLine({ hp, mhp, regen }: { hp: number; mhp: number; regen?: StatBreakdown }): JSX.Element {
+  const tip = regen?.parts.length
+    ? (): TipContent => ({ rich: { title: '生命恢复', lines: [], rows: breakdownRows(regen, REGEN) } })
+    : undefined;
   return (
     <div class="hpline">
       <HpBar f={hp / mhp} colored>
@@ -51,7 +59,9 @@ export function HpLine({ hp, mhp, regen }: { hp: number; mhp: number; regen?: nu
           {Math.ceil(hp)} / {Math.round(mhp)}
         </span>
       </HpBar>
-      <span class="regen">{perSec(regen)}</span>
+      <span class={regen && regen.final < 0 ? 'regen down' : 'regen'} {...(tip ? tipHandlers(tip) : {})}>
+        {perSec(regen?.final)}
+      </span>
     </div>
   );
 }
