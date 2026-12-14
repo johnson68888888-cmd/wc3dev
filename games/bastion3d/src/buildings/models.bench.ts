@@ -46,10 +46,10 @@ function checksum(geos: readonly THREE.BufferGeometry[]): Built {
 let rep = 0;
 /** Each run re-evaluates the model module (`?r=`), so its top-level geometry build is timed; deps stay cached. */
 const fresh = (file: string): Promise<Record<string, THREE.BufferGeometry & Record<string, never>>> =>
-  import(`./${file}?r=${rep}`);
+  import(`../${file}?r=${rep}`);
 
 const crowd: Build = async () => {
-  const m = (await import(`./crowd-models.ts?r=${rep}`)) as { ZGEO: Record<string, THREE.BufferGeometry>[][] };
+  const m = (await import(`../zombies/crowd-models.ts?r=${rep}`)) as { ZGEO: Record<string, THREE.BufferGeometry>[][] };
   return m.ZGEO.flatMap((vs) => vs.flatMap((v) => Object.values(v)));
 };
 const figures =
@@ -82,8 +82,8 @@ const buildings: Build = async () =>
 
 const BUILDS: Record<string, Build> = {
   crowd,
-  hero: figures('hero-model.ts', ['heroGeo', 'heroLo']),
-  blade: figures('blade-model.ts', ['bladeGeo', 'bladeLo']),
+  hero: figures('heroes/hero-model.ts', ['heroGeo', 'heroLo']),
+  blade: figures('heroes/blade-model.ts', ['bladeGeo', 'bladeLo']),
   boss,
   buildings,
 };
