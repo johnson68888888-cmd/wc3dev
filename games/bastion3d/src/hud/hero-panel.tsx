@@ -171,8 +171,10 @@ function renderSlots(from: number, to: number): JSX.Element[] {
   return out;
 }
 
-/** Forge mode stays on across clicks; it ends when the inventory leaves the panel (the hero is deselected). */
-function Inventory(): JSX.Element {
+/** The inventory's title, or the forge mode while one is on. Forge mode stays on across clicks; it ends when the
+ *  inventory leaves the panel (the hero is deselected). Its own component: hooks and the forgeMode read stay out of
+ *  Inventory, which must re-render with every panel refresh. */
+function InvTitle(): JSX.Element {
   useEffect(
     () => () => {
       forgeMode.value = '';
@@ -180,16 +182,20 @@ function Inventory(): JSX.Element {
     [],
   );
   const forge = forgeMode.value;
+  return forge ? (
+    <span class="forge-on" {...tipHandlers(tipOf(`${FORGE_NAME[forge]}模式`, undefined, () => [FORGE_HINT]))}>
+      {FORGE_NAME[forge]}中
+    </span>
+  ) : (
+    <span>装备</span>
+  );
+}
+
+function Inventory(): JSX.Element {
   return (
     <div id="inv" class="inv">
       <div class="inv-head">
-        {forge ? (
-          <span class="forge-on" {...tipHandlers(tipOf(`${FORGE_NAME[forge]}模式`, undefined, () => [FORGE_HINT]))}>
-            {FORGE_NAME[forge]}中
-          </span>
-        ) : (
-          <span>装备</span>
-        )}
+        <InvTitle />
         <button type="button" class="sort" onClick={sortHeroBag}>
           整理
         </button>
