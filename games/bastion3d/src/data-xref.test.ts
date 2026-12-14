@@ -17,6 +17,7 @@ import { STONE, STONE_KEYS } from './data/stones.ts';
 import { UDEF } from './data/units.ts';
 import { UPG } from './data/upgrades.ts';
 import { ZRANK, ZT } from './data/zombies.ts';
+import { DESIGN_MD } from './design-doc.ts';
 import { buildingInfo, itemTip, trainTip } from './hud/describe.ts';
 import { curseText, legendText, setText, stoneText } from './hud/gear-text.ts';
 import { buildKey, skillHotkey, trainKey } from './hud/hotkeys.ts';
@@ -27,7 +28,7 @@ import { STATUS_ICON } from './hud/icons/status.ts';
 import { WORLD_ICON } from './hud/icons/world.ts';
 import { skillTip, talentTip } from './hud/skill-text.ts';
 
-const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
+const md = DESIGN_MD;
 const section = (h: string): string => md.split(`\n## ${h}`)[1]?.split('\n## ')[0] ?? '';
 const BLDS: BuildingDef[] = Object.values(BDEF);
 const HAN = /\p{Script=Han}/u;

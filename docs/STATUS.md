@@ -2,8 +2,9 @@
 
 Current state only — history is in `git log`. Do not touch this file per change (it is a
 merge-conflict hotspot): update it only when a change alters what it states (stack, budgets, numbers, known issues).
-Systems and rules live elsewhere: package READMEs (API), `games/bastion3d/DESIGN.md` (gameplay, numbers),
-`docs/HANDOFF.md` §3 (system map), `npm run codemap` (generated file index `docs/CODEMAP.md`, untracked).
+Systems and rules live elsewhere: package READMEs (API), `games/bastion3d/DESIGN.md` (index of `design/*.md`:
+gameplay, numbers), `docs/HANDOFF.md` §3 (system map), `npm run codemap` (generated file index `docs/CODEMAP.md`,
+untracked).
 
 ## Now
 
@@ -28,7 +29,8 @@ Work now is optimisation and new content.
   `data/*.ts`; seeded rng streams, fixed 20 Hz step, `stateHash()`, replay from seed + commands; save / load
   (IndexedDB in the browser, Rust-written files in the Tauri exe, `save-store.ts`); models are procedural (figure /
   kit / procgeo) except the glb frost knight, frost wyrm and near firs (`src/assets/models/`), all shaded in TSL.
-  Systems: `docs/HANDOFF.md` §3, rules and numbers: `DESIGN.md`. `#nodraw` runs the game without rendering.
+  Systems: `docs/HANDOFF.md` §3, rules and numbers: `DESIGN.md` and `design/`. `#nodraw` runs the game without
+  rendering.
 
 ## Rendering facts (bastion3d unless noted)
 

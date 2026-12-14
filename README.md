@@ -1,129 +1,49 @@
-# 浏览器 3D 游戏 demo（Three.js WebGPU）
+# wc3dev: 尸潮孤城 3D (Three.js WebGPU)
 
-电脑端 3D 尸潮生存游戏：平时玩 Tauri 打包的离线 exe，最新版桌面浏览器也能直接打开单文件 HTML。
-大部分模型和地面由代码生成；霜誓骑士、冰霜巨龙和近处的松树是 glb 模型，另有少量图标、贴图和字体。
+An original Warcraft III–style 3D colony survival game for PC: build a camp by day, hold it against zombie waves by
+night, and defeat the 尸王 in the last wave. Players use the offline Tauri exe; the single-file HTML build also runs in
+the latest desktop browsers. Most models and terrain are generated in code; the frost knight, frost wyrm and near firs
+are glb models, plus a few icons, textures and fonts.
 
-> **新接手开发先读**：[`docs/HANDOFF.md`](docs/HANDOFF.md)（交接：架构、各系统、已知问题、未完成设计）和
-> [`CONTRIBUTING.md`](CONTRIBUTING.md)（分支 / PR 流程、CI、平衡验证、代码约定）。
+> **New to the code? Read first**: [`docs/HANDOFF.md`](docs/HANDOFF.md) (handoff: architecture, systems, known
+> issues) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (branch / PR flow, CI, balance checks, code conventions).
 
-开发规则见 [`CLAUDE.md`](CLAUDE.md)，当前进度见 [`docs/STATUS.md`](docs/STATUS.md)，文件索引见 `npm run codemap`（生成 `docs/CODEMAP.md`）。
+Development rules: [`CLAUDE.md`](CLAUDE.md). Current state: [`docs/STATUS.md`](docs/STATUS.md). File index:
+`npm run codemap` (writes `docs/CODEMAP.md`).
 
-| 目录 | 内容 |
+| Folder | Contents |
 |---|---|
-| `games/bastion3d/` | 尸潮孤城 3D：殖民地生存 + 尸潮塔防，3000 只僵尸同屏。设计文档见 `games/bastion3d/DESIGN.md` |
-| `packages/` | 共享包：core、input、render、procgeo、kit、figure、brute、sfx、rts、kernels（Rust→WebAssembly 热点内核）、devtools，各自有 README |
-| `dist/` | `npm run build` 打包出的单文件游戏（不提交），可直接用浏览器打开，也用来打包离线 exe |
+| `games/bastion3d/` | 尸潮孤城 3D: colony survival + zombie tower defence, 3000 zombies on screen |
+| `packages/` | Shared packages, each with a README: core / input / render / procgeo / kit / figure / brute / sfx / rts / kernels (Rust → WebAssembly hot loops) / devtools |
+| `dist/` | `npm run build` output: single-file games (untracked) that open in a browser and are packed into the offline exe |
 
-## 游戏特性（尸潮孤城 3D）
+## Game features
 
-殖民地生存 + 尸潮塔防：白天采集建设，夜里守住基地，撑到最后一波打倒尸王。具体数值以 `games/bastion3d/DESIGN.md` 为准。
+The full feature list, rules and numbers are in the design docs (Chinese):
+[`games/bastion3d/DESIGN.md`](games/bastion3d/DESIGN.md) is the index, with one file per system under
+`games/bastion3d/design/`. Each batch of changes is in [`CHANGELOG.md`](CHANGELOG.md).
 
-### 核心玩法
-- 四档难度：简单 / 普通 / 困难 / 噩梦；默认第 1 波 2 分钟后到，之后每 110 秒一波，来袭前 30 秒预警，可按 N 提前召唤。
-- 经济每 5 秒结算：指挥中心、民居、渔港码头出金币，伐木场按附近树木出木材，人口由指挥中心、民居和码头提供；没有军队维持费。
-- 最终波四面同时来袭，约 1200×难度 只僵尸加尸王，地图上所有沉睡的僵尸一起苏醒总攻。
-- 野怪营地：中等地图 7 个，分游荡者、腐尸巢穴、尸巫祭坛三档，清光得金币、经验和装备。
-- 夜晚：每波前 25 秒入夜，僵尸更快更狠，我方视野缩小；夜里出现精英和每 3 波一只的腐化巨尸。
-- 随机地图：登录器里选战役地图或种子、大小、出生点、森林、水域、地势、环境和天气；速度 0.5×–3×，可暂停，多个存档位，可保存回放。
-- 世界规则：波数、备战时间、资源、领土、火势、废墟、营地、经验、掉率等 17 项可改，带 4 个一键预设。
-- 成就、最佳成绩、局外传承（碎片、仓库、天赋）和试炼难度（最高 10 级），都存在本机。
-
-### 建筑与防御
-- 基础：指挥中心、民居、伐木场、渔港码头（建在水边，可升到 3 级要塞海港）、木栅栏、石墙、箭塔、弩炮、兵营、英雄祭坛、商店、火盆。
-- 投石机：射程 8–27 米、大范围溅射，近处有射击盲区，需要兵营；风会吹偏它的石块。
-- 火油桶：热键 ;，着火数秒后爆炸，伤僵尸也伤士兵，点燃周围地面和木建筑，油桶间会连锁爆炸；浇灭后引线重置。
-- 瞭望塔：没有武器，视野很远，可驻守 2 人。
-- 水井：自动扑灭附近的地火、燃烧的树和着火的建筑，并给周围建筑降温。
-- 驻守：士兵进指挥中心、箭塔或瞭望塔，让建筑射程 +1、伤害 +3、受伤 −10%，士兵自己也能从里面射击；建筑着火时驻守的士兵会撤出。
-- 箭塔可升 3 级，弩炮可升 2 级，木栅栏可成段升级为石墙；可修理，拆除返还一半。
-- 木建筑怕火、怕攻城，石建筑耐烧；受伤的建筑冒烟、起火，鼠标悬停可看血量、材质和是否在燃烧。
-- 只能在领地内的平地上建造，可拖动成排建墙；弩炮、投石机等需要先有兵营。
-
-### 兵种与英雄
-- 游侠（便宜的远程）、狙击手（远程高伤，会爆头）、盾卫（近战前排，嘲讽附近僵尸）、纵火兵（热键 Y，投掷燃烧罐点燃僵尸和地面）。
-- 士兵击杀僵尸晋升老兵、精锐、英雄之师，伤害、生命、暴击提高，面板显示军衔。
-- 英雄四选一：守夜人（远程）、铸铁守卫（近战重甲）、烈刃剑圣（近战疾风）、霜誓骑士（近战冰霜），一局只一位，阵亡可在祭坛复活。
-- 英雄有力量、敏捷、智力三属性和魔法，最高 10 级，背包 6 格，在商店买卖物品，药水可叠放。
-- 守夜人：穿刺箭、火雨、守夜光环、猎手本能，6 级自动领悟终极技能「破晓」。
-- 铸铁守卫：震地、盾墙、修补光环、顺劈，终极技能「不屈」。
-- 烈刃剑圣：疾风步、烈刃突袭等，终极技能「剑刃风暴」；霜誓骑士：霜冻新星、召唤食尸鬼等，终极技能「召唤冰霜巨龙」。
-- 3、5、7、9 级各有一层二选一天赋；技能可开自动施放。
-- 魔兽式指令：移动、攻击移动、停止、保持、巡逻，Shift 排队，编队，站岗和伤兵自动撤退休息。
-- 攻击类型与护甲类型相互克制（穿刺克轻甲，攻城克城墙等），选中单位可查看倍率。
-
-### 装备与成长
-- 击杀僵尸掉装备，五档品质：白、绿、蓝、紫、橙，地上有品质颜色的光柱，可按品质过滤。
-- 物品等级随夜数增长，装备带随机词条；营地首领、夜晚精英、腐化巨尸和尸王掉得更好，有保底。
-- 传奇装备：雷鸣长弓、裂空箭袋、余烬之心、尸爆指环、黎明圣铠、守夜人披风，各带独特特效。
-- 套装：猎魔者、城墙守卫，每套 3 件，2 件和 3 件各有加成。
-- 锻造：分解成材料、强化到 +5（必定成功）、重铸一条词条。
-- 魂石镶嵌：火、生、铁、迅、鹰五种魂石，传奇装备自带孔。
-- 诅咒装备：词条 ×1.6 但带代价（无法被治疗或持续失血），可花金币净化。
-- 成长装备：嗜血之刃越杀越强，噬魂匣可在祭坛吞噬其他装备继承词条，满级觉醒。
-- 任务觉醒：部分史诗带封印条件，达成后全部词条 ×1.3。
-- 英雄神器：英雄 6 级后在祭坛合成，每位英雄一件（晨星之弓、熔火壁垒、炎魔战刃、霜誓之冠），强化各自的技能。
-- 图鉴：记录见过的传奇、套装和特殊装备，集齐一页奖励传承碎片。
-- 局外传承：每局按战绩结算碎片，可存一件装备带入下一局，并购买永久天赋。
-- 试炼：取胜后解锁更高试炼，僵尸更强、奖励更多，每隔两级多一条规则变化。
-
-### 僵尸
-- 行尸、疾尸（快、会闪避）、胖尸（血厚护甲高）、尸王（重砸范围伤害，最终波登场）。
-- 精英（疾尸强化版）、腐化巨尸（胖尸强化版），各有独立的外观。
-- 剧毒爆囊尸：第 4 波起出现，死后爆开伤害周围士兵；着火时还会点燃附近的树。
-- 撞城巨尸：第 5 波起出现，扛着圆木，砸木建筑伤害 ×3，但走得慢。
-- 沉睡的尸群听到枪声、施工声、火烧的噼啪声和雷声会惊醒；被僵尸杀死的士兵会变成行尸。
-- 尸堆：没烧掉的新鲜尸体会拖慢后来的僵尸，火能把尸体烧掉。
-- 寒夜：雪原或下雪的夜里僵尸走得更慢，着火的除外。
-- 燃烧的僵尸会乱跑，能点燃旁边的建筑；走过着火的地面会被点着，淌过积水才熄灭。
-
-### 环境与物理
-- 火势蔓延：火随风向扩散，烧树、烧木建筑，火星会飞到下风处的树上，烧过的地面留下焦痕；世界规则里可减缓或关闭。
-- 风：有风向和风力，顶栏天气牌显示；风吹偏投石机的石块和目标消失后的箭，水面波纹也随风。
-- 雨雪：下雨、下雪让地面变湿，建筑更难点燃；雷雨时闪电劈中最高的箭塔或弩炮，或点燃地势最高的树。
-- 积雪：下雪会越积越厚，雪越厚大家走得越慢，靠近火不受影响。
-- 树木再生：砍倒或烧倒的松树留下树桩，过几分钟重新长成大树。
-- 热浪与湿光：火焰上方有热浪扭曲；下雨时士兵和人群的装备泛湿光。
-- 战争迷雾：只能看到己方视野内的地方，树、建筑和悬崖会挡住视线；小地图同步显示，开局可关。
-- 光与火把：夜里火光照亮地面，士兵身边有火把光。
-- 营地回血：靠近亮着的建筑休息、周围没有僵尸时，士兵每秒恢复 1 点生命。
-- 声音与噪音：声音按距离延迟传到，被建筑挡住会变小，也会惊醒营地，噪音还会被风吹向下风处；火焰噼啪声随距离变化。
-- 建筑倒塌：建筑被摧毁会砸伤旁边的僵尸，可设成留下废墟堆；尸王重击留下弹坑，战场有血迹。
-- 脚印：雪地和湿地留下脚印，旱地扬起行军尘土。
-- 地势：站在高处射程 +30%、伤害 +25%，往上打射程 −20%、伤害 −25%；上坡走得慢，雨雪天更慢。
-
-### 界面与操作
-- 登录器：战役出征、世界规则、传承宝库、档案图鉴、战备指南五页；魔兽重制版风格的克制金色界面（`docs/rules/ui-style.md`）。
-- 魔兽式界面：顶栏资源和波次牌，底部小地图、选中面板和 4×4 指令卡，悬停有说明。
-- 屏幕外的建筑遇袭时，屏幕边缘会出现指向它的警报箭头。
-- 小地图显示营地、警报和火情；火的下风处易燃区域有风险提示。
-- 键鼠：方向键或屏边平移，滚轮缩放，C/V 旋转，Q/W/E/D/R 英雄技能，空格跳到警报，Shift+F 跟随，所有按键都可自行修改。
-- 只支持电脑（键盘加鼠标），不做手机和触屏。
-- 设置：画质、界面缩放、镜头速度、鼠标锁定、血条、光柱过滤、伤害飘字、雨雪密度、音量和备份。
-- 机制说明：菜单里有一页「机制说明」，一条规则一行。
-- 战斗表现：僵尸和士兵受击会退缩，死亡会倒地，镜头在重击和倒塌时震动，音乐随威胁变紧张。
-
-更多细节见 `games/bastion3d/DESIGN.md`，每批改动见 [`CHANGELOG.md`](CHANGELOG.md)。
-
-## 命令
+## Commands
 
 ```
 npm install
-npm run dev      # bastion3d 开发服务器（热更新），打开终端里显示的地址
-npm run build    # 每个游戏输出 dist/<游戏>.html 单文件
-npm run check    # Biome + TypeScript + knip + Vitest 并行；全部通过只输出一行
-npm run fix      # Biome 自动修复和格式化,并把超 120 字的注释和 Markdown 折行
-npm run test     # 只跑 Vitest（可加文件名）
-npm run e2e      # Playwright 冒烟测试（先 build）
-npm run bench    # 模拟性能基准（Node）
-npm run wasm     # 改了 packages/kernels 的 Rust 后重新编译成 WebAssembly（要 cargo 和 wasm32 目标）
-npm run codemap  # 生成 docs/CODEMAP.md（文件索引，不入库，首行用途注释汇总）
-npm run alloc -- bastion3d   # 每帧 JS 内存分配
-npm run alloc:sim -- <模块.ts> <准备> <单步>   # 每个模拟步的内存分配（Node）
-npm run loadtime -- dist/bastion3d.html   # 加载耗时（每次新开浏览器）
-npm run shots -- --only lichking   # 不用浏览器和 GPU 出英雄/士兵模型多角度、多姿势图到 shots/cpu
-npm run gpu-perf   # 真 GPU（Vulkan）逐档位测 3000 僵尸围城帧耗时；PERF=1 的 @perf 测试用同一启动预设
-npm run playtest -- --seeds 1-8          # 脚本玩家整局对战，各难度各波统计（平衡）
+npm run dev      # bastion3d dev server (hot reload); open the address the terminal prints
+npm run build    # each game builds to a single file, dist/<game>.html
+npm run check    # Biome + TypeScript + knip + Vitest in parallel; one line when everything passes
+npm run fix      # Biome fixes and formatting, then re-flows comments and Markdown over 120 characters
+npm run test     # Vitest only (file names optional)
+npm run e2e      # Playwright smoke tests (build first)
+npm run bench    # sim performance benchmarks (Node)
+npm run wasm     # recompile packages/kernels to WebAssembly after editing its Rust (needs cargo and wasm32)
+npm run codemap  # writes docs/CODEMAP.md (file index of first-line purpose comments, untracked)
+npm run alloc -- bastion3d   # JS allocation per frame
+npm run alloc:sim -- <module.ts> <setup> <step>   # allocation per sim step (Node)
+npm run loadtime -- dist/bastion3d.html   # load time (fresh browser each run)
+npm run shots -- --only lichking   # hero / soldier model shots (angles, poses) to shots/cpu, no browser or GPU
+npm run gpu-perf   # real GPU (Vulkan) frame time of a 3000-zombie siege per quality tier; PERF=1 @perf tests share it
+npm run playtest -- --seeds 1-8          # scripted player plays whole games: per-difficulty, per-wave stats (balance)
 ```
 
-页面地址的 hash 开关（bastion3d）：`#perf` 性能面板，`#webgl` 用 WebGL 2 后端（没有 WebGPU 的环境），`#nodraw` 只跑逻辑不绘制，`#debug=path` 寻路调试层，
-`#test`（浏览器内自测，含性能，需要 GPU）/ `#test-quick`。
+Page hash switches (bastion3d): `#perf` performance panel, `#webgl` WebGL 2 backend (machines without WebGPU),
+`#nodraw` runs the game without drawing, `#debug=path` pathfinding overlay, `#test` (in-browser self-test with
+performance, needs a GPU) / `#test-quick`.

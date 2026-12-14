@@ -1,7 +1,7 @@
 # 交接文档（2026-12-08）
 
 给接手主导开发的同学（人工）：先读本文和 [`CONTRIBUTING.md`](../CONTRIBUTING.md)，再按需读下面链接的细则。
-本文是「地图」，细节以代码、`docs/STATUS.md`（英文，当前状态）和 `games/bastion3d/DESIGN.md`（中文，玩法和数值）为准。
+本文是「地图」，细节以代码、`docs/STATUS.md`（英文，当前状态）和 `games/bastion3d/DESIGN.md`（中文，玩法和数值的目录，正文按系统分在 `design/` 下）为准。
 
 ## 0. 分工
 
@@ -37,8 +37,8 @@
   `tsconfig.sim.json` 和 `scripts/rules.test.ts` 会强制检查。
 - **事件驱动表现**：模拟只发事件，`present.ts` / `present-gear.ts` 把事件变成特效（配方表 `data/event-fx.ts`，
   播放 `fx-play.ts`）、声音和 UI 提示。
-- **数据和逻辑分离**：所有数值在 `games/bastion3d/src/data/*.ts`；`design.test.ts` 等测试核对 DESIGN.md 里的
-  数字与数据表一致，所以改数值要同时改 DESIGN.md。
+- **数据和逻辑分离**：所有数值在 `games/bastion3d/src/data/*.ts`；`design.test.ts` 等测试核对设计文档（DESIGN.md 和
+  `design/*.md`）里的数字与数据表一致，所以改数值要同时改设计文档。
 - 大量实体用 `core` 的 packed / SoA 存储（僵尸 `zombies.ts`），实体之间只用 branded 整数 id（`ids.ts`）。
 - 共享包在 `packages/`（core、input、render、procgeo、kit、figure、brute、sfx、rts、devtools），
   每个包的 README ≤ 40 行写导出 API；游戏只写规则、数据、内容。文件索引：`npm run codemap` 生成 `docs/CODEMAP.md`。

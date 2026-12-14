@@ -1,5 +1,4 @@
 // DESIGN.md's legend, set and forge sections match data/legend.ts, data/sets.ts, data/forge.ts and the game's texts.
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { CODEX_PAGES } from './codex.ts';
 import { GEAR } from './data/affixes.ts';
@@ -18,6 +17,7 @@ import { QUEST, QUEST_KEYS, QUESTS } from './data/quests.ts';
 import { SET_DROP, SET_KEYS, SETS } from './data/sets.ts';
 import { STONE, STONE_KEYS, STONES } from './data/stones.ts';
 import { TRIAL_RULE_KEYS, TRIAL_RULES, TRIALS } from './data/trials.ts';
+import { DESIGN_MD } from './design-doc.ts';
 import { pctOf } from './hud/format.ts';
 import {
   artText,
@@ -31,7 +31,7 @@ import {
   treeStep,
 } from './hud/gear-text.ts';
 
-const md = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
+const md = DESIGN_MD;
 
 /** Body rows of the first table under the heading that starts with `## heading`. */
 function table(heading: string): string[][] {
