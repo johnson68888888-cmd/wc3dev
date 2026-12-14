@@ -11,7 +11,7 @@ import { fNext } from '../world/flow.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, gBlock, HALF, inMap, N } from '../world/grid.ts';
 import { zEmpower } from '../zombies/zombie-power.ts';
 import { distToCell, Z, ZSTATE, zEach, zRowOf, zSpawn } from '../zombies/zombies.ts';
-import { BOSS, bossPlay } from './boss-state.ts';
+import { BOSS, bossPace, bossPlay } from './boss-state.ts';
 import { trampleTrees } from './tree-crush.ts';
 
 function impact(i: number): void {
@@ -191,7 +191,7 @@ export function bossStep(i: number, dt: number): void {
     return;
   }
   bossPlay('walk');
-  walk(i, dt, BOSS.phase >= 3 ? BP.p3Spd : 1);
+  walk(i, dt, bossPace());
 }
 
 const shove = { i: 0, x: 0, z: 0 };

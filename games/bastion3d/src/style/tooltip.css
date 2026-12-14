@@ -92,6 +92,9 @@
     &.up {
       color: var(--pos);
     }
+    &.down {
+      color: var(--blood);
+    }
   }
 }
 #tip footer {

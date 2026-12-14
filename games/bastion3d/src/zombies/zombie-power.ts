@@ -5,7 +5,7 @@ import { BLD_MATERIAL } from '../data/material.ts';
 import { ELITE, ELITE_TINT, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
-import { G } from '../sim/game-state.ts';
+import { G, zombieSpd } from '../sim/game-state.ts';
 import { Z } from './zombies.ts';
 
 /** Makes zombie i tougher: hp × hpMul (full health), drawn × sc; elites are tinted toward red. */
@@ -25,6 +25,9 @@ export function zPow(i: number): number {
   const p = e ? e.pow : c ? CAMPS.tiers[c.tier].pow : 1;
   return G.night ? p * NIGHT.dmg : p;
 }
+
+/** Zombies' walking factor this step: night and the weather's. */
+export const zWalkK = (): number => (G.night ? NIGHT.spd : 1) * zombieSpd();
 
 /** The multiplier zombie i's panel shows: the boss slams for its plain damage day and night (boss.ts, not zPow). */
 export const zShownPow = (i: number): number => (Z.type[i] === ZTYPE.boss ? 1 : zPow(i));

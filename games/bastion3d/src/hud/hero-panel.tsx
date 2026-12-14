@@ -8,13 +8,12 @@ import { HERO } from '../data/hero.ts';
 import { IDEF, isConsumable } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
 import { STONE_KEYS } from '../data/stones.ts';
-import { hpRate } from '../gear/curses.ts';
 import { gearName } from '../gear/gear.ts';
-import { type Carried, heroBaseDef, itemSell } from '../heroes/hero.ts';
+import { type Carried, itemSell } from '../heroes/hero.ts';
 import { activeGhouls } from '../heroes/lich-skills.ts';
 import { shopAt } from '../input/picking.ts';
 import { G } from '../sim/game-state.ts';
-import { critChance, critMulOf } from '../units/combat-stats.ts';
+import { regenBreakdown } from '../units/stat-breakdown.ts';
 import type { Soldier } from '../units/units.ts';
 import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
 import { AttrBlock } from './attr-block.tsx';
@@ -235,8 +234,7 @@ function XpLine(): JSX.Element {
 }
 
 export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
-  const crit = critChance(s.def, s);
-  const c = soldierCombat(s.def, heroBaseDef(), s.kills, s.order.kind, crit, critMulOf(s, crit));
+  const c = soldierCombat(s, s.order.kind);
   c.rows.splice(c.rows.length - 1, 0, ...heroRows());
   return (
     <SelCard
@@ -246,7 +244,7 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
       main={
         <>
           <div class="bars">
-            <HpLine hp={s.hp} mhp={s.def.hp} regen={hpRate(s)} />
+            <HpLine hp={s.hp} mhp={s.def.hp} regen={regenBreakdown(s)} />
             <ManaLine mp={G.hero.mp} max={s.def.mana} regen={s.def.manaRegen} />
             <XpLine />
           </div>
