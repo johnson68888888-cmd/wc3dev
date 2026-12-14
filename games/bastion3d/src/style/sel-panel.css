@@ -44,8 +44,16 @@
   margin-block: 4px;
   background: linear-gradient(180deg, transparent, rgb(from var(--trim) r g b / 0.24) 20% 80%, transparent);
 }
+/* the portrait column: the portrait (a button when it moves the camera) over the power line */
+.pcol {
+  align-self: start;
+  display: grid;
+  gap: 22px;
+}
 #sel .portrait {
   position: relative;
+  display: block;
+  font: inherit;
   align-self: start;
   box-sizing: border-box;
   width: 168px;
@@ -63,6 +71,23 @@
   }
   &.foe {
     border-color: rgb(from var(--debuff) r g b / 0.7);
+  }
+  &.go {
+    cursor: pointer;
+    &:hover {
+      border-color: var(--accent-lt);
+    }
+  }
+}
+#sel .power {
+  text-align: center;
+  font: 400 12px var(--f-body);
+  color: var(--bone-dim);
+  cursor: help;
+  & b.num {
+    margin-left: 4px;
+    font-size: 18px;
+    color: var(--warm-ink);
   }
 }
 /* the level badge: the only place the level shows */

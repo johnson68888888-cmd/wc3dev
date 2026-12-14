@@ -1,15 +1,14 @@
 // Item tips (gear-text.ts): set pieces carried and live bonuses, legend and socket lines, compare deltas against
-// carried gear of the same kind, shop items on the same model.
+// the gear worn in the same slot, power, shop items on the same model.
 import { beforeEach, expect, test } from 'vitest';
 import { FORGESHIELD } from '../data/artifact.ts';
-import { HERO } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { Q } from '../data/quality.ts';
 import { SETS } from '../data/sets.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import type { Gear } from '../gear/gear.ts';
 import { G } from '../sim/game-state.ts';
-import { artText, compareTarget, gearDeltas, gearTip, shopTip } from './gear-text.ts';
+import { artText, gearDeltas, gearTip, shopTip } from './gear-text.ts';
 import type { TipLine } from './state.ts';
 
 const H = SETS.hunter;
@@ -52,22 +51,25 @@ test('a compare against carried gear gives signed deltas per stat, better ones g
     { text: '暴击率 +4%', good: true },
   ]);
   expect(gearDeltas(g, g)).toEqual([]);
-  const t = gearTip(g, vs);
+  G.hero.items[5] = vs;
+  const t = gearTip(g, '', true);
   expect(t.vs?.rows).toHaveLength(4);
-  expect(t.vs?.name).toBe('精良戒指（5 级）');
+  expect(t.vs?.name).toBe('身上的饰品：精良戒指（5 级）');
+  expect(t.vs?.gain).toBeTypeOf('number');
+  expect(t.power).toBeGreaterThan(0);
 });
 
-test('the compare target is carried gear of the same base, else of the same kind, never the item itself', () => {
-  const amulet: Gear = { base: 'amulet', q: Q.white, lv: 1, aff: [{ k: 'hp', v: 100 }] };
-  const bow: Gear = { base: 'bow', q: Q.white, lv: 1, aff: [{ k: 'dmg', v: 5 }] };
+test('in play a tip weighs gear against what its slot wears: nothing (an empty slot), another piece, or itself', () => {
   const r1 = ring([{ k: 'dmg', v: 1 }]);
   const r2 = ring([{ k: 'dmg', v: 2 }]);
-  expect(compareTarget(r1, [bow, amulet, r1, null, 'potion'], 2)).toBe(amulet);
-  expect(compareTarget(r1, [bow, amulet, r1, r2], 2)).toBe(r2);
-  expect(compareTarget(r1, [bow, r1], 1)).toBe(null);
-  // a ground or bag item is weighed only against the active slots, never against the bag
-  const bag: (Gear | null)[] = Array.from({ length: HERO.slots }, () => null);
-  expect(compareTarget(r1, [...bag, r2])).toBe(null);
+  const empty = gearTip(r1, '', true);
+  expect(empty.vs?.name).toBe('空的饰品栏');
+  expect(empty.vs?.gain).toBe(empty.power);
+  G.hero.items[5] = r2;
+  expect(gearTip(r1, '', true).vs?.rows).toEqual([{ text: '攻击 -1', good: false }]);
+  G.hero.items[5] = r1;
+  expect(gearTip(r1, '', true).vs).toBe(null);
+  expect(gearTip(r1).power).toBeUndefined();
 });
 
 test('a legendary tip: orange title, base stat, affixes, legend effect, socket, price', () => {
@@ -82,9 +84,9 @@ test('a legendary tip: orange title, base stat, affixes, legend effect, socket, 
     leg: 'thunder',
     sock: 'fire',
   };
-  const t = gearTip(g, null, 'hint');
+  const t = gearTip(g, 'hint');
   expect(t.look).toBe('q4');
-  expect(t.sub).toBe('传奇长弓 · 物品等级 12');
+  expect(t.sub).toBe('传奇长弓 · 武器 · 物品等级 12');
   expect(of(t.lines, 'stat')).toEqual(['攻击 +20']);
   expect(of(t.lines, 'affix')).toEqual(['暴击率 +5%']);
   expect(of(t.lines, 'legend')).toEqual([expect.stringMatching(/^传奇：/)]);

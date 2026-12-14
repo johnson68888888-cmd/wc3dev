@@ -5,7 +5,7 @@ import { AFFIX, AFFIX_ROLL, GEAR } from '../data/affixes.ts';
 import { START_RANGER_Z } from '../data/game.ts';
 import { LEGACY, TREE, TREE_KEYS, type TreeKey, type TreeLevels } from '../data/legacy.ts';
 import { TRIALS } from '../data/trials.ts';
-import type { Gear } from '../gear/gear.ts';
+import { type Gear, gearSlot } from '../gear/gear.ts';
 import { heroRefresh } from '../heroes/hero.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
@@ -61,12 +61,12 @@ export function legacyCheck(g: Gear | null, tree: TreeLevels, trial: number): st
   return TREE_KEYS.every((k) => levelOk(k, tree[k])) ? '' : why('badTree');
 }
 
-/** The game starts with the vault item g (or none) in the first inventory slot, the legacy talents applied, at the
+/** The game starts with the vault item g (or none) worn in its own gear slot, the legacy talents applied, at the
  *  trial level. */
 export function legacyApply(g: Gear | null, tree: TreeLevels, trial: number): void {
   G.legacy = true;
   G.trial = trial;
-  if (g) G.hero.items[0] = structuredClone(g);
+  if (g) G.hero.items[gearSlot(g)] = structuredClone(g);
   G.tree = { ...tree };
   G.gold += treeBonus('gold');
   G.wood += treeBonus('wood');

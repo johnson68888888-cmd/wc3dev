@@ -1,25 +1,31 @@
-// Hero selection panel (sel-card.tsx): bars, xp and attributes, combat column, and the inventory column. Click uses
-// an item, Shift+click sells it at a shop nearby (purifies cursed gear), Ctrl+click puts gear down, right click picks
-// it up and the next click on a slot puts it there. Dragging a slot moves, drops or sells it (inv-drag.ts).
+// Hero selection panel (sel-card.tsx): bars, xp and attributes, combat column, and the inventory column: six worn
+// slots (one per gear slot), the backpack and the consumable bar. Click wears backpack gear (takes worn gear off) or
+// uses a consumable, Shift+click sells at a shop nearby (purifies cursed gear), Ctrl+click puts it down, right click
+// picks it up and the next click on a slot puts it there. Dragging a slot moves, drops or sells it (inv-drag.ts).
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
+import { GEAR_SLOTS, SLOT_NAME } from '../data/affixes.ts';
 import { MAT_KEYS } from '../data/forge.ts';
-import { HERO } from '../data/hero.ts';
-import { IDEF, isConsumable } from '../data/items.ts';
+import { BAG0, HERO, POT0 } from '../data/hero.ts';
+import { IDEF } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
 import { STONE_KEYS } from '../data/stones.ts';
 import { gearName } from '../gear/gear.ts';
+import { equipTarget } from '../gear/pickup.ts';
 import { activeGhouls } from '../heroes/ghouls.ts';
-import { type Carried, itemSell } from '../heroes/hero.ts';
+import type { Carried } from '../heroes/hero.ts';
+import { itemSell } from '../heroes/hero-shop.ts';
 import { shopAt } from '../input/picking.ts';
+import { camFocus } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
+import { heroPower } from '../units/power.ts';
 import { regenBreakdown } from '../units/stat-breakdown.ts';
 import type { Soldier } from '../units/units.ts';
 import { dropItem, forgeItem, moveItemTo, purifyItem, sellItem, sortHeroBag, useItem } from './actions.ts';
 import { AttrBlock } from './attr-block.tsx';
 import { CooldownSweep } from './cooldown.tsx';
 import { FORGE_NAME, renderBagSalvage, renderForgeBar } from './forge-bar.tsx';
-import { compareTarget, gearTip, matsText, shopTip, stonesText } from './gear-text.ts';
+import { gearTip, matsText, shopTip, stonesText } from './gear-text.ts';
 import { takeForge } from './hero-actions.ts';
 import { itemKey } from './hotkeys.ts';
 import { carriedIcon } from './icons/carried.ts';
@@ -57,7 +63,11 @@ function slotClick(i: number, e: MouseEvent): void {
     if (typeof it === 'object' && it?.curse) purifyItem(i);
     else sellItem(i);
   } else if (e.ctrlKey) dropItem(i);
-  else useItem(i);
+  else if (i >= POT0) useItem(i);
+  else {
+    const to = equipTarget(i);
+    if (to >= 0) moveItemTo(i, to);
+  }
 }
 
 const DRAG = {
@@ -71,26 +81,23 @@ const DRAG = {
   shopAt,
 };
 
-/** Slot key cap: active slots 0..5 sit in numpad order; passive backpack slots 6..11 have no hotkey. */
-const slotKeyCap = (i: number): string => (i < HERO.slots ? itemKey(i).replace(/^Num(?=\d$)/, '') : '');
+/** Slot key cap: the consumable bar's slots only. */
+const slotKeyCap = (i: number): string => (i >= POT0 ? itemKey(i - POT0).replace(/^Num(?=\d$)/, '') : '');
 
-/** Control hint tailored to what `it` can actually do and whether it sits in the passive backpack. */
-function slotHint(it: Carried, passive: boolean): string {
-  const drag = '长按拖到地面丢弃 · 拖到商店出售';
-  if (passive) return `背包存放（无携带属性）· 拖入上方装备栏生效 · ${drag}`;
-  if (typeof it === 'string') {
-    return isConsumable(IDEF[it]) ? `点击使用 · ${drag}` : drag;
-  }
-  return it.curse ? 'Shift+点击 净化 · 诅咒物品不可丢弃' : `${drag} · Shift+点击 出售`;
+/** Control hint tailored to what `it` can do where it sits (worn, backpack or consumable bar). */
+function slotHint(it: Carried, i: number): string {
+  const drag = '拖到地面丢弃 · 拖到商店出售';
+  if (typeof it === 'string') return `点击使用 · ${drag}`;
+  if (it.curse) return 'Shift+点击 净化 · 诅咒物品不可卸下';
+  return `${i < BAG0 ? '点击卸下' : '点击穿上'} · ${drag} · Shift+点击 出售`;
 }
 
-/** Slot i's item tip, compared against active equipped gear (0..5); null when empty. */
+/** Slot i's item tip (gear with its power, against the gear its slot wears); null when empty. */
 function slotTip(i: number): ItemTip | null {
   const it = G.hero.items[i];
   if (!it) return null;
-  const passive = i >= HERO.slots;
-  if (typeof it === 'string') return shopTip(IDEF[it], `出售 ${itemSell(it)} 金`, slotHint(it, passive));
-  return gearTip(it, compareTarget(it, G.hero.items, passive ? -1 : i), slotHint(it, passive));
+  if (typeof it === 'string') return shopTip(IDEF[it], `出售 ${itemSell(it)} 金`, slotHint(it, i));
+  return gearTip(it, slotHint(it, i), true);
 }
 function slotHover(i: number, e: PointerEvent): void {
   const item = slotTip(i);
@@ -110,6 +117,16 @@ function itemCd(k: Carried | null): [number, number] {
   return d?.group && d.cd ? [G.hero.itemCd[d.group], d.cd] : [0, 0];
 }
 
+/** What an empty slot i is: its gear slot's name, the backpack or the consumable bar. */
+const emptyName = (i: number): string =>
+  i < BAG0 ? `${SLOT_NAME[GEAR_SLOTS[i]]}栏` : i < POT0 ? '背包空位' : '消耗品空位';
+
+/** Slot i's classes: its block's size, then held (picked up) or forge-marked. */
+function slotCls(i: number, k: Carried | null): string {
+  const base = i < BAG0 ? 'slot' : i < POT0 ? 'slot bag' : 'slot pot';
+  return heldItem.value === i ? `${base} held` : forgeMode.value && k ? `${base} forge` : base;
+}
+
 // n and left are props, not read inside: Slot reads signals, so @preact/signals skips it when its props are unchanged
 function Slot({
   k,
@@ -124,10 +141,9 @@ function Slot({
   left: number;
   total: number;
 }): JSX.Element {
-  const bag = i >= HERO.slots;
-  const base = bag ? 'slot bag' : 'slot';
-  const cls = heldItem.value === i ? `${base} held` : forgeMode.value && k ? `${base} forge` : base;
+  const cls = slotCls(i, k);
   const gear = typeof k === 'object' ? k : null;
+  const bag = i >= BAG0 && i < POT0;
   const hk = slotKeyCap(i);
   return (
     <Act
@@ -137,7 +153,7 @@ function Slot({
       data-item={k ? carriedIcon(k).name : ''}
       data-q={gear?.q}
       data-cursed={gear?.curse ? '' : undefined}
-      aria-label={k ? carriedName(k) : bag ? '背包空位' : '空'}
+      aria-label={k ? carriedName(k) : emptyName(i)}
       onClick={(e) => slotClick(i, e)}
       onPointerDown={(e: PointerEvent) => k && slotDown(e, i, DRAG)}
       onPointerMove={slotMove}
@@ -147,7 +163,8 @@ function Slot({
       onPointerLeave={hideTip}
       onContextMenu={(e) => slotPick(e, i)}
     >
-      {k && <Icon {...carriedIcon(k, n)} />}
+      {k ? <Icon {...carriedIcon(k, n)} /> : i < BAG0 && <span class="ph">{SLOT_NAME[GEAR_SLOTS[i]]}</span>}
+      {gear && !bag && <span class="ilv num">{gear.lv}</span>}
       {hk && <kbd class="hk">{hk}</kbd>}
       <CooldownSweep left={left} total={total} />
     </Act>
@@ -194,14 +211,15 @@ function Inventory(): JSX.Element {
         </button>
       </div>
       {renderForgeBar()}
-      <div class="inv-act">{renderSlots(0, HERO.slots)}</div>
+      <div class="inv-act">{renderSlots(0, BAG0)}</div>
       <div class="inv-head bag-head">
-        <span class="bag-name" {...tipHandlers(tipOf('背包', undefined, () => ['只存放物品，不提供属性和套装效果']))}>
+        <span class="bag-name" {...tipHandlers(tipOf('背包', undefined, () => ['只存放装备，不提供属性和套装效果']))}>
           背包 <small>无属性</small>
         </span>
         {renderBagSalvage()}
       </div>
-      <div class="inv-bag">{renderSlots(HERO.slots, G.hero.items.length)}</div>
+      <div class="inv-bag">{renderSlots(BAG0, POT0)}</div>
+      <div class="inv-pot">{renderSlots(POT0, G.hero.items.length)}</div>
     </div>
   );
 }
@@ -241,6 +259,8 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
       icon={s.def.key}
       level={G.hero.level}
       name={s.def.name}
+      power={heroPower()}
+      onPortrait={() => camFocus(s.x, s.z)}
       main={
         <>
           <div class="bars">

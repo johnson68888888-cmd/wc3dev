@@ -5,7 +5,7 @@
 import { rng, TAU } from '@wc3dev/core';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { ZTYPE } from '../data/zombies.ts';
-import type { Gear } from '../gear/gear.ts';
+import { type Gear, gearSlot } from '../gear/gear.ts';
 import { heroSpawned } from '../heroes/hero.ts';
 import { command } from '../sim/commands.ts';
 import { EV } from '../sim/events.ts';
@@ -68,7 +68,7 @@ export function army(): void {
   }
   for (let i = 0; i < ARMY_SOLDIERS; i++) uSpawn(i % 2 ? 'ranger' : 'sniper', (i % 10) - 5, 2 + Math.floor(i / 10));
   heroSpawned(uSpawn('hero', 0, 0));
-  for (let i = 0; i < ARMY_GEAR.length; i++) G.hero.items[i] = structuredClone(ARMY_GEAR[i] as Gear);
+  for (const g of ARMY_GEAR) G.hero.items[gearSlot(g)] = structuredClone(g);
   G.hero.skills.aura = 3;
 }
 

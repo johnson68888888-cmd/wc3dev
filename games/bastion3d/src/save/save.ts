@@ -68,7 +68,9 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 // 55: boon income (IN.boon) in RUN, put-down drops lose their lock (Drop.t), woken stragglers in winCheck
 // 56: the auto-salvage choice (G.loot.auto)
 // 57: AI state per faction (g.factions: brain memory, touches, the build deputy), the ai rng stream
-export const SAVE_VERSION = 58;
+// 58: frost knight summon growth (soul stacks)
+// 59: fixed gear slots (weapon, offhand, helm, armour, legs, trinket), the consumable bar, shop gear as Gear.shop
+export const SAVE_VERSION = 59;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

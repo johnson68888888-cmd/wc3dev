@@ -26,13 +26,13 @@ test('gear: picked up at the hero feet, quality on its slot, put down with Ctrl+
   expect(await ev(page, '__dbg.G.loot.drops.length')).toBe(0);
   const [h] = await project(page, '__dbg.SOL.filter((s) => s.def.hero).map((s) => [s.x, 1, s.z])');
   await page.mouse.click(...h);
-  const slot = page.locator('#inv [data-slot="0"]');
+  const slot = page.locator('#inv [data-slot="5"]');
   await expect(slot).toHaveAttribute('data-q', '3');
   await slot.hover();
   await expect(page.locator('#tip .itip')).toContainText(/史诗戒指.*攻击 \+6.*暴击率 \+4%/);
   await slot.click({ modifiers: ['Control'] });
   await run(page, 0.5);
   expect(await ev(page, '__dbg.G.loot.drops.length')).toBe(1);
-  expect(await ev(page, '__dbg.G.hero.items[0]')).toBe(null);
+  expect(await ev(page, '__dbg.G.hero.items[5]')).toBe(null);
   expect(errors).toEqual([]);
 });

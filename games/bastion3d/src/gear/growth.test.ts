@@ -1,19 +1,16 @@
 // Growth gear: the blood blade drops from chiefs / mid bosses, grows an attack point per `per` hero kills while
-// carried, awakens at the cap (lifesteal on hero shots), and at most GROWTH.carry are carried.
+// worn, awakens at the cap (lifesteal on hero shots).
 import { rngStream } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { BLOODBLADE, GROWTH, SOULBOX } from '../data/growth.ts';
-import { HERO, HERO_TOTAL_SLOTS } from '../data/hero.ts';
 import { freshGame, withHero } from '../dev/test-fixtures.ts';
 import { heroRefresh } from '../heroes/hero.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
-import { why } from '../sim/reason.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { awakened, type Gear, gearName, gearStats, rollGrowth, rollSoulbox } from './gear.ts';
 import { heroKill, heroSteal } from './legend.ts';
 import { lootRoll } from './loot.ts';
-import { carryCheck } from './pickup.ts';
 
 test('chiefs drop the blood blade now and then, plain at first', () => {
   freshGame();
@@ -58,16 +55,6 @@ test('hero kills grow it a point per `per`, up to the cap; it then awakens and s
   expect(hero.hp).toBe(10 + 100 * BLOODBLADE.steal);
   expect(gearName(g).startsWith('觉醒·')).toBe(true);
   expect(Z.n).toBeGreaterThan(0);
-});
-
-test('at most GROWTH.carry growth items are actively equipped; overflow spills to passive backpack', () => {
-  withHero();
-  const r = rngStream(2, 't');
-  for (let k = 0; k < GROWTH.carry; k++) G.hero.items[k] = { ...rollGrowth(3, r), base: 'amulet' };
-  const extra = { ...rollGrowth(3, r), base: 'ring' as const };
-  expect(carryCheck(extra)).toBe(''); // spills into passive backpack 6..11
-  for (let s = HERO.slots; s < HERO_TOTAL_SLOTS; s++) G.hero.items[s] = 'potion';
-  expect(carryCheck(extra)).toBe(why('growthMax', GROWTH.carry));
 });
 
 test('an awakened soul box steals no life (its awakening boosts its strongest affix instead)', () => {

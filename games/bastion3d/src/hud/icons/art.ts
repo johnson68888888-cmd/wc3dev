@@ -203,6 +203,8 @@ const ART: Readonly<Record<string, ArtTile>> = {
   'stat:flame': STONES_STATUS['status:burn'],
   'status:haste': SKILLS_EXTRA.aura,
   'status:dmg2x': COMBAT['atk:chaos'],
+  'gear:quiver': SKILLS_EXTRA.pierce,
+  'gear:greaves': ITEMS_BASIC['gear:boots'],
   frostOrb: STONES_STATUS['status:slow'],
   vampMask: COMBAT['curse:bleed'],
   scrollHaste: SKILLS_EXTRA.aura,

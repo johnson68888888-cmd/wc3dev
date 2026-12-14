@@ -85,8 +85,8 @@ export const BINDING_DEFAULTS = {
   learnMenu: ['key:KeyO'],
   /** the hero takes the drops around it (LOOT.areaR) that the loot filter shows */
   pickArea: ['key:KeyI'],
-  /** carried item slots 0–5 (data/hero.ts slots), WC3's numpad layout: 7 8 / 4 5 / 1 2; each uses its item */
-  item: ['key:Numpad7', 'key:Numpad8', 'key:Numpad4', 'key:Numpad5', 'key:Numpad1', 'key:Numpad2'],
+  /** the consumable bar's slots (data/hero.ts potSlots), the numpad's top row; each uses its item */
+  item: ['key:Numpad7', 'key:Numpad8', 'key:Numpad9'],
 } as const satisfies Bindings;
 
 export const MINIMAP_BINDINGS = {

@@ -7,7 +7,7 @@ import { SOULBOX } from '../data/growth.ts';
 import { QUALITY } from '../data/quality.ts';
 import { devourGate } from '../gear/devour.ts';
 import { bagSalvageCheck, bagSalvageSlots } from '../gear/forge.ts';
-import { tradeCheck } from '../heroes/hero.ts';
+import { tradeCheck } from '../heroes/hero-shop.ts';
 import { reasonText } from '../sim/reason.ts';
 import { salvageBag } from './actions.ts';
 import { pctOf } from './format.ts';

@@ -9,6 +9,7 @@ import { stepSpeed } from '../app/speed.ts';
 import { muteBuildingHover } from '../buildings/building-hover.ts';
 import { _gp, cancelPlace, commitPlace, place, startPlace } from '../buildings/place.ts';
 import { BUILD_ORDER } from '../data/buildings.ts';
+import { POT0 } from '../data/hero.ts';
 import { SKILL } from '../data/skills.ts';
 import { CAMERA } from '../data/view.ts';
 import { castCheck } from '../heroes/hero-skills.ts';
@@ -153,7 +154,7 @@ input.on({
     const k = heroKindDef().skills[keyIndex('skill', g)];
     if (k) skillKey(k, g.shift);
   }),
-  item: live((g) => act.useItem(keyIndex('item', g))),
+  item: live((g) => act.useItem(POT0 + keyIndex('item', g))),
   learnMenu: live(toggleLearnMenu),
   pickArea: live(pickAround),
   repair: live(act.repairSelected),

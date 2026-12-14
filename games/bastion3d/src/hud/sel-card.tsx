@@ -1,9 +1,10 @@
 // The one selection panel for heroes, soldiers, zombies and buildings (docs/rules/ui-style.md): portrait with the
-// level badge | name, bars, attributes and the status row | 攻击 and 护甲 over a small stat table | slots.
+// level badge (a click moves the camera to the unit) and its power under it | name, bars, attributes and the status row
+// | 攻击 and 护甲 over a small stat table | slots.
 import type { ComponentChildren, JSX } from 'preact';
 import { Icon, type IconName } from './icons/icon.tsx';
 import type { TipRow } from './stat-tip.ts';
-import { type TipContent, tipHandlers } from './tooltip.tsx';
+import { type TipContent, tipHandlers, tipOf } from './tooltip.tsx';
 
 /** One big combat row (攻击 / 护甲): the type icon, its hover note, the number (or a short word) and a green delta. */
 export interface BigStat {
@@ -90,15 +91,48 @@ export interface SelCardProps {
   combat: ComponentChildren;
   /** inventory for heroes, garrison for buildings */
   slots?: ComponentChildren;
+  /** 战力 (units/power.ts), shown under the portrait */
+  power?: number;
+  /** portrait click: moves the camera to the unit */
+  onPortrait?: () => void;
+}
+
+const POWER_TIP = tipOf('战力', undefined, () => [
+  '持续输出（含暴击、射程）、有效生命（含护甲、闪避）与移速的综合评分',
+  '英雄另计已学技能等级与装备特效',
+]);
+
+/** The portrait with the level badge, clickable when onPortrait is set, and the power line under it. */
+function Portrait(p: SelCardProps): JSX.Element {
+  const cls = `${p.foe ? 'portrait well foe' : 'portrait well'}${p.onPortrait ? ' go' : ''}`;
+  const inner = (
+    <>
+      <Icon name={p.icon} />
+      {p.level !== undefined && <b class="lvb num">{p.level}</b>}
+    </>
+  );
+  return (
+    <div class="pcol">
+      {p.onPortrait ? (
+        <button type="button" class={cls} aria-label={`镜头移到${p.name}`} onClick={p.onPortrait}>
+          {inner}
+        </button>
+      ) : (
+        <div class={cls}>{inner}</div>
+      )}
+      {p.power !== undefined && (
+        <div class="power" {...tipHandlers(POWER_TIP)}>
+          战力 <b class="num">{p.power}</b>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function SelCard(p: SelCardProps): JSX.Element {
   return (
     <div class={p.slots ? 'selc with-slots' : 'selc'}>
-      <div class={p.foe ? 'portrait well foe' : 'portrait well'}>
-        <Icon name={p.icon} />
-        {p.level !== undefined && <b class="lvb num">{p.level}</b>}
-      </div>
+      <Portrait {...p} />
       <div class="main">
         <h3 class={p.foe ? 'foe' : undefined}>
           {p.name}

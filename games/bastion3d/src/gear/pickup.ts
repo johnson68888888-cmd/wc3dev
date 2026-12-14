@@ -1,38 +1,17 @@
-// Gear on the ground and the hero: explicit manual click/order pickup into active slots (0..HERO.slots-1) or passive
-// backpack (HERO.slots..HERO_TOTAL_SLOTS-1), putting gear down, active equip checks. Never auto-picks up. No DOM.
+// Gear on the ground and the hero: explicit manual click/order pickup into the gear's own equipment slot (0..5, one per
+// GEAR_SLOTS entry) or the passive backpack (BAG0..POT0-1), putting gear down, which slot holds what. Never
+// auto-picks up. No DOM.
 
-import { GROWTH } from '../data/growth.ts';
-import { HERO, HERO_TOTAL_SLOTS } from '../data/hero.ts';
+import { BAG0, HERO, POT0 } from '../data/hero.ts';
 import { LOOT } from '../data/loot.ts';
-import { heroRefresh, heroUnit, slotOk } from '../heroes/hero.ts';
+import { type Carried, heroRefresh, heroUnit, slotOk } from '../heroes/hero.ts';
 import { E, EV } from '../sim/events.ts';
 import { type Drop, G } from '../sim/game-state.ts';
 import type { DropId } from '../sim/ids.ts';
 import { why } from '../sim/reason.ts';
 import { uOrder } from '../units/unit-orders.ts';
-import { type Gear, isGrowth, isWeapon } from './gear.ts';
+import { type Gear, gearSlot } from './gear.ts';
 import { dropGear } from './loot.ts';
-
-/** How many active carried gear items (slots 0..HERO.slots-1, skipping `skip`) pass f. Allocates nothing. */
-function activeCarried(f: (it: Gear) => boolean, skip = -1): number {
-  const items = G.hero.items;
-  let n = 0;
-  for (let s = 0; s < HERO.slots; s++) {
-    if (s === skip) continue;
-    const it = items[s];
-    if (typeof it === 'object' && it && f(it)) n++;
-  }
-  return n;
-}
-function activeLegend(leg: string, skip = -1): boolean {
-  const items = G.hero.items;
-  for (let s = 0; s < HERO.slots; s++) {
-    if (s === skip) continue;
-    const it = items[s];
-    if (typeof it === 'object' && it?.leg === leg) return true;
-  }
-  return false;
-}
 
 function freeSlot(from: number, to: number): number {
   const items = G.hero.items;
@@ -40,53 +19,41 @@ function freeSlot(from: number, to: number): number {
   return -1;
 }
 
-/** Why `g` cannot occupy an active equipped slot (skipping `skip` when swapping into that slot), or ''. */
-function equipCheck(g: Gear, skip = -1): string {
-  const k = equipLimit(g, skip);
-  return k === 'growthMax' ? why(k, GROWTH.carry) : k === '' ? '' : why(k);
+/** Whether `it` may sit in slot s: an equipment slot takes only gear of its own slot, the backpack only gear, the
+ *  consumable bar only shop consumables. Empty fits anywhere. */
+export function slotFits(it: Carried | null, s: number): boolean {
+  if (it === null) return true;
+  if (s >= POT0) return typeof it === 'string';
+  if (typeof it === 'string') return false;
+  return s >= BAG0 || gearSlot(it) === s;
 }
 
-/** The equip limit `g` breaks in an active slot, or '': equipCheck without building the code (lootStep asks per
- *  step). */
-function equipLimit(g: Gear, skip = -1): 'oneWeapon' | 'growthMax' | 'legendDup' | '' {
-  if (isWeapon(g) && activeCarried(isWeapon, skip) > 0) return 'oneWeapon';
-  if (isGrowth(g) && activeCarried(isGrowth, skip) >= GROWTH.carry) return 'growthMax';
-  return g.leg && activeLegend(g.leg, skip) ? 'legendDup' : '';
-}
-
-/** First slot `g` can land in on pickup: active 0..5 if equippable with room, else passive backpack 6..11, else -1. */
+/** First slot `g` can land in: its own equipment slot when empty, else the first free backpack slot, else -1. */
 export function pickupSlot(g: Gear): number {
-  if (equipLimit(g) === '') {
-    const active = freeSlot(0, HERO.slots);
-    if (active >= 0) return active;
-  }
-  return freeSlot(HERO.slots, HERO_TOTAL_SLOTS);
+  const own = gearSlot(g);
+  return G.hero.items[own] === null ? own : freeSlot(BAG0, POT0);
 }
 
-/** Why the hero can't carry g now, or ''. Extra weapons / overflow gear land in the passive 6-slot backpack. */
-export function carryCheck(g: Gear): string {
-  if (pickupSlot(g) >= 0) return '';
-  return freeSlot(0, HERO.slots) >= 0 ? equipCheck(g) : why('bagFull');
+/** Why the hero can't carry g now, or ''. */
+export const carryCheck = (g: Gear): string => (pickupSlot(g) >= 0 ? '' : why('bagFull'));
+
+/** Where a click on slot i moves its gear: backpack gear to its equipment slot, equipped gear to a free backpack
+ *  slot (-1: nowhere). */
+export function equipTarget(i: number): number {
+  const it = G.hero.items[i];
+  if (typeof it !== 'object' || it === null) return -1;
+  return i >= BAG0 ? gearSlot(it) : freeSlot(BAG0, POT0);
 }
 
-/** Why moving / swapping `from` and `to` is refused (active equip limits and curse lock), or ''. */
+/** Why moving / swapping `from` and `to` is refused (slot kinds and curse lock), or ''. */
 export function moveCheck(from: number, to: number): string {
   if (!slotOk(from) || !slotOk(to) || from === to) return why('noSlot');
   const a = G.hero.items[from];
   const b = G.hero.items[to];
-  const aActive = from < HERO.slots;
-  const bActive = to < HERO.slots;
-  if (aActive && !bActive && typeof a === 'object' && a?.curse) return why('cursedDrop');
-  if (bActive && !aActive && typeof b === 'object' && b?.curse) return why('cursedDrop');
-  if (!aActive && bActive && typeof a === 'object' && a) {
-    const r = equipCheck(a, to);
-    if (r) return r;
-  }
-  if (!bActive && aActive && typeof b === 'object' && b) {
-    const r = equipCheck(b, from);
-    if (r) return r;
-  }
-  return '';
+  if (!slotFits(a, to) || !slotFits(b, from)) return why('wrongSlot');
+  const out = (it: Carried | null, at: number, dst: number): boolean =>
+    at < HERO.slots && dst >= HERO.slots && typeof it === 'object' && !!it?.curse;
+  return out(a, from, to) || out(b, to, from) ? why('cursedDrop') : '';
 }
 
 function take(k: number): void {

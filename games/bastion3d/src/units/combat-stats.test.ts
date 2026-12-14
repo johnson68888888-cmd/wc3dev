@@ -3,6 +3,7 @@
 import { expect, test } from 'vitest';
 import { bDamage, placeBuilding } from '../buildings/buildings.ts';
 import { ARMOR_TYPES, ATTACK_TYPES, type AtkType, BUILDING_ARMOR, dmgMul, MATRIX } from '../data/damage.ts';
+import { BAG0 } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { materialMul } from '../data/material.ts';
 import { ARMOR_K, SOLDIER, UDEF } from '../data/units.ts';
@@ -30,6 +31,8 @@ test('items add crit, evasion and armor to the hero', () => {
   for (const k of ['blade', 'cloak', 'armor'] as const) expect(command({ t: 'buy', item: k })).toBe('');
   expect(hero.def.crit).toBeCloseTo((before.crit ?? 0) + (IDEF.blade.crit ?? 0));
   expect(hero.def.evade).toBeCloseTo((before.evade ?? 0) + (IDEF.cloak.evade ?? 0));
+  expect(hero.def.armor).toBe(before.armor); // the mail waits in the backpack: the cloak holds the armor slot
+  expect(command({ t: 'moveItem', from: BAG0, to: 3 })).toBe('');
   expect(hero.def.armor).toBe((before.armor ?? 0) + (IDEF.armor.armor ?? 0));
 });
 

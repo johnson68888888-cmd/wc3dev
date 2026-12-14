@@ -24,7 +24,7 @@ function gearGlyph(g: Gear): IconName {
 export function carriedIcon(it: Carried, n = 0): IconProps {
   if (typeof it === 'string') return { name: it, badge: n > 0 && stackOf(it) > 1 ? `${n}` : undefined };
   return {
-    name: gearGlyph(it),
+    name: it.shop ?? gearGlyph(it),
     frame: it.set ? 'set' : it.q,
     tl: it.curse && `curse:${it.curse}`,
     tr: it.sock === undefined ? undefined : it.sock ? `stone:${it.sock}` : 'socket',

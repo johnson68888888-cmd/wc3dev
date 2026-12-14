@@ -2,7 +2,7 @@
 // carried gear adds its stats to the hero, crit and evasion stay under their caps.
 import { rng } from '@wc3dev/core';
 import { expect, test } from 'vitest';
-import { AFFIX, AFFIX_KEYS, AFFIX_ROLL, GEAR, KIND_POOL, STAT_CAP } from '../data/affixes.ts';
+import { AFFIX, AFFIX_KEYS, AFFIX_ROLL, GEAR, SLOT_POOL, STAT_CAP } from '../data/affixes.ts';
 import { QUALITY } from '../data/quality.ts';
 import { UDEF } from '../data/units.ts';
 import { heroDef } from '../heroes/hero.ts';
@@ -30,13 +30,13 @@ test('affix value: base × item-level factor × quality mult, within the spread,
   );
 });
 
-test('rolled gear: main affix from its base, then distinct affixes from its kind, as many as the quality gives', () => {
+test('rolled gear: main affix from its base, then distinct affixes from its slot, as many as the quality gives', () => {
   const r = rng(7);
   for (let i = 0; i < 400; i++) {
     const q = i % QUALITY.length;
     const g = rollGear(q, 1 + (i % 10), r);
     const base = GEAR[g.base];
-    const pool: readonly string[] = KIND_POOL[base.kind];
+    const pool: readonly string[] = SLOT_POOL[base.slot];
     expect(base.main).toContain(g.aff[0]?.k);
     const extra = g.aff.slice(1).map((a) => a.k);
     expect(extra.every((k) => pool.includes(k))).toBe(true);

@@ -1,9 +1,9 @@
-// Legendary effects: orange rolls carry a legend on its base, one of a name at a time, and each effect does what
+// Legendary effects: orange rolls carry a legend on its base, worn in its base's slot, and each effect does what
 // data/legend.ts says (split pierce, ember ground, dawn plate, cloak heal, chain lightning, corpse bursts).
 import { rngStream } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { dmgMul } from '../data/damage.ts';
-import { HERO, HERO_TOTAL_SLOTS } from '../data/hero.ts';
+import { BAG0, HERO } from '../data/hero.ts';
 import { LEGEND, LEGEND_KEYS, type LegendKey } from '../data/legend.ts';
 import { Q } from '../data/quality.ts';
 import { SKILL } from '../data/skills.ts';
@@ -15,13 +15,15 @@ import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL, uDamage, uSpawn } from '../units/units.ts';
 import { Z, zIndex, zRowOf, zSpawn } from '../zombies/zombies.ts';
-import { type Gear, gearName, rollGear } from './gear.ts';
+import { type Gear, gearName, gearSlot, rollGear } from './gear.ts';
 import { auraShot, heroHit, heroShotLanded } from './legend.ts';
 import { carryCheck } from './pickup.ts';
 
+const TRINKET_SLOT = 5;
 const legendary = (k: LegendKey): Gear => ({ base: LEGEND[k].base, q: Q.orange, lv: 10, aff: [], leg: k });
-function carry(k: LegendKey, slot = 0): void {
-  G.hero.items[slot] = legendary(k);
+function carry(k: LegendKey): void {
+  const g = legendary(k);
+  G.hero.items[gearSlot(g)] = g;
   heroRefresh();
 }
 /** An awake, stunned walker at (x, z) with hp health, indexed for queries; its row. */
@@ -49,16 +51,13 @@ test('orange items roll a legend on its base and take its name; other qualities 
   expect(seen.size).toBe(LEGEND_KEYS.length);
 });
 
-test('the hero actively equips one item of a legend at a time; duplicates spill to passive backpack', () => {
+test('two legends of one slot cannot both be worn: the second waits in the backpack', () => {
   withHero();
   carry('corpse');
-  const dup = legendary('corpse');
-  expect(carryCheck(dup)).toBe(''); // spills into passive backpack 6..11
-  G.hero.items[HERO.slots] = dup;
-  expect(command({ t: 'moveItem', from: HERO.slots, to: 1 })).toBe('legendDup');
-  for (let s = HERO.slots; s < HERO_TOTAL_SLOTS; s++) G.hero.items[s] = 'potion';
-  expect(carryCheck(dup)).toBe('legendDup');
-  expect(carryCheck(legendary('ember'))).toBe('');
+  expect(carryCheck(legendary('ember'))).toBe(''); // the same trinket slot: into the backpack
+  G.hero.items[BAG0] = legendary('ember');
+  expect(command({ t: 'moveItem', from: BAG0, to: TRINKET_SLOT })).toBe('');
+  expect(G.hero.items[BAG0]).toEqual(legendary('corpse'));
 });
 
 test('split quiver: pierce also hits both side lines for its share of the damage', () => {

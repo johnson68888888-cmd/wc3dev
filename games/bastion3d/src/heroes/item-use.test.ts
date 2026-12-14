@@ -2,6 +2,7 @@
 // town portal recalls the hero and nearby allies to the command centre.
 import { expect, test } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
+import { POT0 } from '../data/hero.ts';
 import { ARMY_BUFF, IDEF } from '../data/items.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { runSim, withHero } from '../dev/test-fixtures.ts';
@@ -35,7 +36,7 @@ test('scroll of haste activates army haste buff and cools down', () => {
   const r = uSpawn('ranger', hero.x + 3, hero.z);
   const baseSpd = soldierSpeed(r, 1, 0);
   expect(command({ t: 'buy', item: 'scrollHaste' })).toBe('');
-  expect(command({ t: 'use', slot: 0 })).toBe('');
+  expect(command({ t: 'use', slot: POT0 })).toBe('');
   expect(G.buffs.haste).toBe(IDEF.scrollHaste.haste);
   expect(soldierSpeed(r, 1, 0)).toBeCloseTo(baseSpd * ARMY_BUFF.hasteSpd, 4);
   expect(G.hero.itemCd.haste).toBe(IDEF.scrollHaste.cd);
@@ -54,7 +55,7 @@ test('scroll of town portal recalls hero and nearby allies to the command centre
   hero.hp = 50;
   const ally = uSpawn('ranger', hero.x + 2, hero.z);
   ally.hp = 20;
-  expect(command({ t: 'use', slot: 0 })).toBe('');
+  expect(command({ t: 'use', slot: POT0 })).toBe('');
   expect(Math.hypot(hero.x - (cc?.x ?? 0), hero.z - (cc?.z ?? 0))).toBeLessThan(12);
   expect(Math.hypot(ally.x - (cc?.x ?? 0), ally.z - (cc?.z ?? 0))).toBeLessThan(12);
   expect(hero.hp).toBe(50 + (IDEF.scrollTp.tpHeal ?? 0));

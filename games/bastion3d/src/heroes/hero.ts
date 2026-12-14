@@ -1,6 +1,5 @@
-// Hero (data/hero.ts): stats from level and carried items, level-ups, the six-slot inventory (shop item stacks,
-// use cooldowns), shopping.
-import { type Building, nearBuilding } from '../buildings/buildings.ts';
+// Hero (data/hero.ts): stats from level and worn gear, level-ups, the inventory (equipment, backpack, consumable bar
+// stacks and use cooldowns). Shopping: hero-shop.ts.
 import { STAT_CAP } from '../data/affixes.ts';
 import { unitDef } from '../data/def-shape.ts';
 import { HERO, HERO_KINDS, HERO_TOTAL_SLOTS, HEROES, type HeroKind } from '../data/hero.ts';
@@ -8,11 +7,10 @@ import { IDEF, ITEM_CD_GROUPS, type ItemCdGroup, type ItemDef, type ItemKey, isC
 import { SETS } from '../data/sets.ts';
 import type { DmgSkill, TalentDef } from '../data/skills.ts';
 import { UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
-import { healable, purify, purifyGold } from '../gear/curses.ts';
-import { type Gear, gearSell, gearStats } from '../gear/gear.ts';
+import { healable } from '../gear/curses.ts';
+import { type Gear, gearStats } from '../gear/gear.ts';
 import { setPieces } from '../gear/sets.ts';
 import { socketedBonus } from '../gear/stones.ts';
-import { IN, runGain } from '../meta/run-stats.ts';
 import { treeBonus } from '../meta/tree.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
@@ -149,103 +147,26 @@ export function heroStep(): void {
   EV.emit(E.heroLevel, s.x, 0, s.z, h.level);
 }
 
-/** A shop the hero stands near: within shopR m of its footprint. */
-const nearShop = (s: Soldier): Building | undefined => nearBuilding(s.x, s.z, HERO.shopR, (b) => b.def.shop === true);
-
-/** Why the hero can't trade (or forge) now, or ''. */
-export function tradeCheck(): string {
-  const s = heroUnit();
-  if (!s) return why('noHero');
-  return nearShop(s) ? '' : why('nearShop');
-}
-
 /** Most of shop item k one slot holds. */
 export const stackOf = (k: ItemKey): number => IDEF[k].stack ?? 1;
 
-/** The slot buying k fills: a stack of k with room, else the first free slot (-1: none). */
-function buySlot(k: ItemKey): number {
-  const { items, counts } = G.hero;
-  for (let s = 0; s < items.length; s++) if (items[s] === k && counts[s] < stackOf(k)) return s;
-  return items.indexOf(null);
-}
-
 /** Removes one of the shop item in `slot`; the last one empties the slot. */
-function takeOne(slot: number): void {
+export function takeOne(slot: number): void {
   const h = G.hero;
   if (--h.counts[slot] > 0) return;
   h.items[slot] = null;
   h.counts[slot] = 0;
 }
 
-/** Why the hero can't buy item `key` now, or ''. */
-export function buyCheck(key: string): string {
-  const it: ItemDef | undefined = IDEF[key as ItemKey];
-  if (!it) return why('noItem');
-  const block = tradeCheck();
-  if (block) return block;
-  if (buySlot(it.key) < 0) return why('bagFull');
-  return G.gold < it.gold ? why('noGold') : '';
-}
+export const itemAt = (slot: number): Carried | null => G.hero.items[slot] ?? null;
 
-export function buyApply(key: ItemKey): void {
-  G.gold -= IDEF[key].gold;
-  const slot = buySlot(key);
-  G.hero.items[slot] = key;
-  G.hero.counts[slot]++;
-  heroRefresh();
-  EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(key), 1);
-}
-
-const itemAt = (slot: number): Carried | null => G.hero.items[slot] ?? null;
-
-/** Why the hero can't sell the item in `slot` now, or ''. */
-export function sellCheck(slot: number): string {
-  const it = itemAt(slot);
-  if (!it) return why('emptySlot');
-  return typeof it === 'object' && it.curse ? why('cursedSell') : tradeCheck();
-}
-
-/** Why the cursed gear in `slot` can't be purified now, or ''. */
-export function purifyCheck(slot: number): string {
-  const it = itemAt(slot);
-  if (typeof it !== 'object' || !it?.curse) return why('noCurse');
-  const block = tradeCheck();
-  if (block) return block;
-  return G.gold < purifyGold(it) ? why('noGold') : '';
-}
-
-export function purifyApply(slot: number): void {
-  const it = itemAt(slot);
-  if (typeof it !== 'object' || !it?.curse) return;
-  purify(it);
-  heroRefresh();
-}
-
-/** Gold for selling shop item k back. */
-export const itemSell = (k: ItemKey): number => Math.floor(IDEF[k].gold * HERO.sell);
-
-export function sellApply(slot: number): void {
-  const it = itemAt(slot);
-  if (!it) return;
-  if (typeof it === 'object') {
-    G.hero.items[slot] = null;
-    heroRefresh();
-    G.gold += gearSell(it);
-    runGain(IN.sale, gearSell(it), 0);
-    EV.emit(E.gearSold, G.hero.x, 0, G.hero.z, gearSell(it), it.q);
-    return;
-  }
-  takeOne(slot);
-  heroRefresh();
-  G.gold += itemSell(it);
-  runGain(IN.sale, itemSell(it), 0);
-  EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(it), 0);
-}
-
-/** True when the hero carries shop item k in an active slot (0..HERO.slots - 1). Zero allocation. */
+/** True when the hero wears shop gear k in an equipment slot (0..HERO.slots - 1). Zero allocation. */
 export function hasShopItem(k: ItemKey): boolean {
   const items = G.hero.items;
-  for (let s = 0; s < HERO.slots; s++) if (items[s] === k) return true;
+  for (let s = 0; s < HERO.slots; s++) {
+    const it = items[s];
+    if (typeof it === 'object' && it?.shop === k) return true;
+  }
   return false;
 }
 

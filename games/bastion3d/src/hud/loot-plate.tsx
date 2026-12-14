@@ -3,10 +3,9 @@
 import type { JSX } from 'preact';
 import { type Gear, gearTitle } from '../gear/gear.ts';
 import { carryCheck } from '../gear/pickup.ts';
-import { G } from '../sim/game-state.ts';
 import type { DropId } from '../sim/ids.ts';
 import { reasonText } from '../sim/reason.ts';
-import { compareTarget, gearTip } from './gear-text.ts';
+import { gearTip } from './gear-text.ts';
 import { pickupDrop } from './hero-actions.ts';
 import { carriedIcon } from './icons/carried.ts';
 import { Icon } from './icons/icon.tsx';
@@ -34,7 +33,7 @@ export function LootPlate({ gear, dropId }: { gear: Gear; dropId: DropId }): JSX
   const tag = plateTag(gear);
   const tip = tipHandlers(() => {
     const block = reasonText(carryCheck(gear));
-    return { item: gearTip(gear, compareTarget(gear, G.hero.items), block || '点击拾取') };
+    return { item: gearTip(gear, block || '点击拾取', true) };
   });
   const onPick = (e: MouseEvent): void => {
     e.stopPropagation();

@@ -8,7 +8,7 @@ import { IDEF, ITEM_CD_GROUPS, SHOP_ORDER } from '../data/items.ts';
 import { SKILL, SKILL_KEYS, TALENTS } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
 import { findSpot } from '../dev/test-fixtures.ts';
-import { isWeapon } from '../gear/gear.ts';
+import { slotFits } from '../gear/pickup.ts';
 import { stackOf } from '../heroes/hero.ts';
 import { skillPoints } from '../heroes/hero-skills.ts';
 import { SOL, UNIT_KEYS } from '../units/units.ts';
@@ -142,9 +142,8 @@ function checkHero(bad: string[]): void {
   if (h.level < 1 || h.level > HERO.maxLevel) bad.push(`hero level ${h.level}`);
   if (skillPoints() < 0) bad.push(`skill points ${skillPoints()}`);
   for (const k of SKILL_KEYS) if (h.skills[k] > SKILL[k].learnAt.length) bad.push(`${k} level ${h.skills[k]}`);
-  const weapons = h.items.slice(0, HERO.slots).filter((it) => typeof it === 'object' && it && isWeapon(it)).length;
-  if (weapons > 1) bad.push(`${weapons} weapons carried`);
   h.items.forEach((it, s) => {
+    if (!slotFits(it, s)) bad.push(`slot ${s} holds what does not belong there`);
     const n = h.counts[s];
     const ok = typeof it === 'string' ? Number.isInteger(n) && n >= 1 && n <= stackOf(it) : n === 0;
     if (!ok) bad.push(`slot ${s} holds ${n} of ${typeof it === 'string' ? it : 'gear / nothing'}`);

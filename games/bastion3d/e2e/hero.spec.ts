@@ -1,11 +1,19 @@
-// Playwright: the altar summons one hero; the shop beside it sells items; the inventory uses, sells and moves them;
+// Playwright: the altar summons one hero; the shop beside it sells gear (worn in its slot) and potions (the consumable
+// bar); the inventory uses, sells and moves them;
 // the forge toolbar over the inventory salvages and upgrades gear, 一键分解 breaks the backpack's plain gear; great
 // drops are announced.
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { HERO_TOTAL_SLOTS, POT0 } from '../src/data/hero.ts';
 import { IDEF } from '../src/data/items.ts';
 import { ev, frames, open, type Pt, project } from './view.ts';
 
-const items = (page: Page): Promise<(string | null)[]> => ev(page, '__dbg.G.hero.items.slice(0, 6)');
+/** The hero's filled slots as [slot, item key] (shop gear by its shop key, other gear by its base). */
+const items = (page: Page): Promise<Array<[number, string]>> =>
+  ev(
+    page,
+    `__dbg.G.hero.items.flatMap((it, i) =>
+      it === null ? [] : [[i, typeof it === 'string' ? it : (it.shop ?? it.base)]])`,
+  );
 const buildingPoint = async (page: Page, key: string): Promise<Pt> =>
   (await project(page, `__dbg.BLD.filter((b) => b.def.key === '${key}').map((b) => [b.x, 0, b.z])`))[0];
 
@@ -38,31 +46,45 @@ test('hero: the altar summons one hero, the shop sells items; the inventory uses
   await page.locator('#card [data-item="sword"]').click();
   await page.locator('#card [data-item="potion"]').click();
   await page.locator('#card [data-item="potion"]').click(); // stacks in the same slot
-  expect(await items(page)).toEqual(['sword', 'potion', null, null, null, null]);
+  expect(await items(page)).toEqual([
+    [0, 'sword'],
+    [POT0, 'potion'],
+  ]);
   expect(await ev(page, '__dbg.G.gold')).toBe(gold - IDEF.sword.gold - 2 * IDEF.potion.gold);
 
   const [h] = await project(page, '__dbg.SOL.filter((s) => s.def.hero).map((s) => [s.x, 1, s.z])');
   await m.click(...h);
   await expect(page.locator('#sel .xp')).toHaveCount(1);
   const slots = page.locator('#inv [data-slot]');
-  await expect(slots).toHaveCount(12);
-  await ev(page, '{ const s = __dbg.SOL.find((s) => s.def.hero); s.hp = 100; }');
-  await expect(slots.nth(1).locator('.bd')).toHaveText('2');
-  await slots.nth(1).click(); // drink one potion: the other stays, shaded while the heal group cools down
-  await frames(page);
-  await expect(slots.nth(1).locator('.bd')).toHaveText('1');
-  await expect(slots.nth(1).locator('.cd')).toHaveCount(1);
-  expect(await ev(page, '__dbg.SOL.find((s) => s.def.hero).hp')).toBeGreaterThan(100);
-  await slots.nth(1).click({ modifiers: ['Shift'] }); // sell the last one
-  expect(await items(page)).toEqual(['sword', null, null, null, null, null]);
-
-  await slots.nth(0).click({ button: 'right' }); // pick the sword up, drop it in the last slot
-  await slots.nth(5).click();
-  expect(await items(page)).toEqual([null, null, null, null, null, 'sword']);
-  await slots.nth(5).click({ modifiers: ['Shift'] }); // sell
-  expect(await items(page)).toEqual([null, null, null, null, null, null]);
+  await expect(slots).toHaveCount(HERO_TOTAL_SLOTS);
+  await expect(page.locator('#sel .power')).toContainText(/战力 \d+/);
+  await page.locator('#sel .portrait.go').click(); // the camera moves onto the hero; the selection stays
+  await expect(page.locator('#sel .xp')).toHaveCount(1);
+  await useSellMove(page, slots);
   expect(errors).toEqual([]);
 });
+
+/** On the selected hero's inventory: drink and sell potions on the bar, move the sword to the backpack and back. */
+async function useSellMove(page: Page, slots: Locator): Promise<void> {
+  await ev(page, '{ const s = __dbg.SOL.find((s) => s.def.hero); s.hp = 100; }');
+  const pot = slots.nth(POT0);
+  await expect(pot.locator('.bd')).toHaveText('2');
+  await pot.click(); // drink one potion: the other stays, shaded while the heal group cools down
+  await frames(page);
+  await expect(pot.locator('.bd')).toHaveText('1');
+  await expect(pot.locator('.cd')).toHaveCount(1);
+  expect(await ev(page, '__dbg.SOL.find((s) => s.def.hero).hp')).toBeGreaterThan(100);
+  await pot.click({ modifiers: ['Shift'] }); // sell the last one
+  expect(await items(page)).toEqual([[0, 'sword']]);
+
+  await slots.nth(0).click({ button: 'right' }); // pick the sword up, drop it in the last backpack slot
+  await slots.nth(POT0 - 1).click();
+  expect(await items(page)).toEqual([[POT0 - 1, 'sword']]);
+  await slots.nth(POT0 - 1).click(); // a click wears it again
+  expect(await items(page)).toEqual([[0, 'sword']]);
+  await slots.nth(0).click({ modifiers: ['Shift'] }); // sell
+  expect(await items(page)).toEqual([]);
+}
 
 test('hero skills: learn from the learn page, aim and cast from the card, the ultimate by hotkey', async ({ page }) => {
   const errors = await open(page, (s) => page.click(s));
@@ -132,7 +154,7 @@ test('forge: near a shop the inventory toolbar salvages and upgrades gear clicke
   const bow = (q: number) => `{ base: 'bow', q: ${q}, lv: 5, aff: [{ k: 'dmg', v: 8 }] }`;
   await ev(
     page,
-    `__dbg.G.hero.items[0] = ${bow(2)}; __dbg.G.hero.items[1] = ${bow(1)}; __dbg.G.hero.items[2] = ${bow(2)};`,
+    `__dbg.G.hero.items[6] = ${bow(2)}; __dbg.G.hero.items[7] = ${bow(1)}; __dbg.G.hero.items[8] = ${bow(2)};`,
   );
   await frames(page);
   const [h] = await project(page, '__dbg.SOL.filter((s) => s.def.hero).map((s) => [s.x, 1, s.z])');
@@ -141,25 +163,25 @@ test('forge: near a shop the inventory toolbar salvages and upgrades gear clicke
   await page.locator('#inv [data-forge="salvage"]').click();
   await expect(page.locator('#inv [data-forge="salvage"]')).toHaveAttribute('aria-pressed', 'true');
   // the mode stays on: two gears salvaged with one pick of the button
-  await slots.nth(0).click();
-  await slots.nth(2).click();
-  expect(await ev(page, '[__dbg.G.hero.items[0], __dbg.G.hero.items[2]]')).toEqual([null, null]);
+  await slots.nth(6).click();
+  await slots.nth(8).click();
+  expect(await ev(page, '[__dbg.G.hero.items[6], __dbg.G.hero.items[8]]')).toEqual([null, null]);
   expect(await ev(page, '__dbg.G.mats')).toMatchObject({ scrap: 6, dust: 2 });
   await expect(page.locator('#inv .forge-on')).toHaveText('分解中');
-  await slots.nth(1).click({ button: 'right' });
+  await slots.nth(7).click({ button: 'right' });
   await expect(page.locator('#inv .forge-on')).toHaveCount(0);
   await page.locator('#inv [data-forge="gearUp"]').click();
-  await slots.nth(1).click();
-  expect(await ev(page, '__dbg.G.hero.items[1].up')).toBe(1);
+  await slots.nth(7).click();
+  expect(await ev(page, '__dbg.G.hero.items[7].up')).toBe(1);
   expect(await ev(page, '__dbg.G.mats.scrap')).toBe(4);
   await page.keyboard.press('Escape');
   await expect(page.locator('#inv .forge-on')).toHaveCount(0);
-  expect(await ev(page, '__dbg.G.hero.items[1].up')).toBe(1);
+  expect(await ev(page, '__dbg.G.hero.items[7].up')).toBe(1);
   // 一键分解: the backpack's gear up to blue breaks, the purple piece stays
-  await ev(page, `__dbg.G.hero.items[6] = ${bow(0)}; __dbg.G.hero.items[7] = ${bow(3)};`);
+  await ev(page, `__dbg.G.hero.items[9] = ${bow(0)}; __dbg.G.hero.items[10] = ${bow(3)};`);
   await frames(page);
   await page.locator('#inv [data-salvage-bag]').click();
-  expect(await ev(page, '[__dbg.G.hero.items[6], __dbg.G.hero.items[7].q]')).toEqual([null, 3]);
+  expect(await ev(page, '[__dbg.G.hero.items[9], __dbg.G.hero.items[10].q]')).toEqual([null, 3]);
   await expect(page.locator('#inv [data-salvage-bag]')).toBeDisabled();
   await expect(page.locator('#sel .stab')).toContainText('材料');
   // a great drop is announced across the screen

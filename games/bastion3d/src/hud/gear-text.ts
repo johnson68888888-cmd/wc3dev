@@ -1,11 +1,11 @@
 // Gear texts built from the data tables: affixes, legendary effects, set bonuses, the item tooltip, forge materials.
 
-import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR } from '../data/affixes.ts';
+import { AFFIX, AFFIX_KEYS, type AffixKey, GEAR, SLOT_NAME } from '../data/affixes.ts';
 import { FLAMEBLADE, FORGESHIELD, FROSTCROWN, MORNINGSTAR } from '../data/artifact.ts';
 import { CURSE, type CurseDef, type CurseKey } from '../data/curses.ts';
 import { MAT_KEYS, MATS, type MatCost } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
-import { HERO, type HeroKind } from '../data/hero.ts';
+import type { HeroKind } from '../data/hero.ts';
 import { type ItemDef, isConsumable } from '../data/items.ts';
 import { TREE, type TreeKey } from '../data/legacy.ts';
 import { LEGEND, type LegendKey } from '../data/legend.ts';
@@ -23,13 +23,14 @@ import {
   gearLook,
   gearName,
   gearSell,
+  gearSlot,
   gearStats,
   gearTitle,
   growthDmg,
 } from '../gear/gear.ts';
 import { setMask, setPieces } from '../gear/sets.ts';
-import type { Carried } from '../heroes/hero.ts';
 import { G } from '../sim/game-state.ts';
+import { gearGain, gearPower } from '../units/power.ts';
 import { itemStats, itemUse } from './describe.ts';
 import { pctOf } from './format.ts';
 import { carriedIcon } from './icons/carried.ts';
@@ -114,7 +115,7 @@ function growthText(g: Gear): string {
 /** The growth rule in words (DESIGN.md). */
 export const growthRule = (): string => {
   const B = BLOODBLADE;
-  return `携带时英雄每击杀 ${B.per} 只僵尸攻击 +1，最多 +${B.cap}；满 ${B.per * B.cap} 杀觉醒，英雄射击按伤害的 ${pctOf(B.steal)} 回血`;
+  return `穿着时英雄每击杀 ${B.per} 只僵尸攻击 +1，最多 +${B.cap}；满 ${B.per * B.cap} 杀觉醒，英雄射击按伤害的 ${pctOf(B.steal)} 回血`;
 };
 
 /** A soul box's meals so far, e.g. '吞噬 2 / 4：攻击 +4，生命 +60'. */
@@ -191,18 +192,27 @@ function specialLines(g: Gear): TipLine[] {
   return out;
 }
 
-/** g's tip: title, quality, base and level, affixes at their effective value (the main one as the base stat),
- *  special lines, price, `hint` (controls) and a compare block against `vs`. */
-export function gearTip(g: Gear, vs: Gear | null = null, hint = ''): ItemTip {
+/** g's tip: title, quality, base, slot and item level, affixes at their effective value (the main one as the base
+ *  stat), special lines, price and `hint` (controls). In play (`play`): its power, and against the gear its slot
+ *  holds now unless g is that gear. */
+export function gearTip(g: Gear, hint = '', play = false): ItemTip {
   const lines = [
     ...g.aff.map((a, i) => line(i ? 'affix' : 'stat', affixText(a.k, a.v * affixMul(g, i)))),
     ...specialLines(g),
-    line('flavour', g.curse ? '携带即生效' : `携带即生效 · 出售 ${gearSell(g)} 金`),
+    line('flavour', g.curse ? '穿上即生效' : `穿上即生效 · 出售 ${gearSell(g)} 金`),
   ];
   if (hint) lines.push(line('flavour', hint));
-  const sub = `${g.set ? '套装' : QUALITY[g.q].grade}${GEAR[g.base].name} · 物品等级 ${g.lv}`;
-  const compare = vs && { name: gearName(vs), rows: gearDeltas(g, vs) };
-  return { title: gearTitle(g), look: gearLook(g), icon: carriedIcon(g), sub, lines, vs: compare };
+  const base = GEAR[g.base];
+  const sub = `${g.set ? '套装' : QUALITY[g.q].grade}${base.name} · ${SLOT_NAME[base.slot]} · 物品等级 ${g.lv}`;
+  const tip: ItemTip = { title: gearTitle(g), look: gearLook(g), icon: carriedIcon(g), sub, lines, vs: null };
+  if (!play) return tip;
+  tip.power = gearPower(g);
+  const worn = G.hero.items[gearSlot(g)];
+  if (worn === g) return tip;
+  const vs = typeof worn === 'object' ? worn : null;
+  const name = vs ? `身上的${SLOT_NAME[base.slot]}：${gearName(vs)}` : `空的${SLOT_NAME[base.slot]}栏`;
+  tip.vs = { name, rows: vs ? gearDeltas(g, vs) : [], gain: gearGain(g) };
+  return tip;
 }
 
 /** Stat k as its affix counts it: attack speed as the fraction off seconds per shot. */
@@ -216,16 +226,6 @@ export function gearDeltas(g: Gear, vs: Gear): TipDelta[] {
     const n = affixNum(k, d);
     return n ? [{ text: `${AFFIX[k].name} ${n}`, good: d > 0 }] : [];
   });
-}
-
-/** The equipped gear g is weighed against (active slots 0..HERO.slots − 1 only: the bag gives nothing): another of
- *  its base, else of its kind (weapon, armour, trinket). */
-export function compareTarget(g: Gear, items: readonly (Carried | null)[], self = -1): Gear | null {
-  const others = items.filter(
-    (it, i): it is Gear => i < HERO.slots && i !== self && typeof it === 'object' && it !== null && it !== g,
-  );
-  const kind = GEAR[g.base].kind;
-  return others.find((o) => o.base === g.base) ?? others.find((o) => GEAR[o.base].kind === kind) ?? null;
 }
 
 /** A shop item's tip: its effects, how it works, `price` and `hint` (why it can't be bought now, or controls). */

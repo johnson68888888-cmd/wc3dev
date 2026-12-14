@@ -34,9 +34,9 @@ export async function stage(page: Page): Promise<void> {
       d.G.gold = 1286; d.G.wood = 412;
       const it = d.G.hero.items;
       it[0] = { base: 'bow', q: 3, lv: 7, aff: [{ k: 'crit', v: 0.065 }, { k: 'rate', v: 0.11 }] };
-      it[1] = { base: 'ring', q: 2, lv: 5, aff: [{ k: 'dmg', v: 6 }] };
-      it[2] = 'potion'; d.G.hero.counts[2] = 3;
-      it[6] = 'potion';
+      it[5] = { base: 'ring', q: 2, lv: 5, aff: [{ k: 'dmg', v: 6 }] };
+      it[6] = { base: 'helm', q: 1, lv: 4, aff: [{ k: 'hp', v: 30 }] };
+      it[12] = 'potion'; d.G.hero.counts[12] = 3;
       const st = d.G.hero.st, full = d.G.hero.stFull;
       for (const k of Object.keys(st)) { if (k === 'ward' || k === 'bulwark') { st[k] = 8; full[k] = 12; } }
       d.G.buffs.haste = 21; d.G.buffs.hasteFull = 30;

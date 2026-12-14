@@ -1,4 +1,5 @@
-// Gear sets: three pieces each, bonuses at two and three distinct pieces carried. Balance changes go here.
+// Gear sets: three pieces each, bonuses at two and three distinct pieces worn (each piece in its own gear slot).
+// Balance changes go here.
 import type { GearKey } from './affixes.ts';
 
 /** A set piece: its item name and gear base. */
@@ -31,8 +32,8 @@ const SET_TABLE = {
     name: '城墙守卫',
     pieces: [
       { name: '守卫重盔', base: 'helm' },
-      { name: '守卫徽章', base: 'amulet' },
-      { name: '守卫战旗', base: 'ring' },
+      { name: '守卫塔盾', base: 'shield' },
+      { name: '守卫胸甲', base: 'mail' },
     ],
     bldTake: 0.85,
     wallR: 10,

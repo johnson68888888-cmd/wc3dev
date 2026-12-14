@@ -109,7 +109,7 @@ export const KEY_SLOTS: readonly KeySlot[] = [
     action: 'item' as const,
     n,
     group: 'hero' as const,
-    name: `物品栏 ${n + 1}`,
+    name: `消耗品 ${n + 1}`,
   })),
   { action: 'buildMenu', n: 0, group: 'build', name: '建造菜单' },
   { action: 'repair', n: 0, group: 'build', name: '修理' },

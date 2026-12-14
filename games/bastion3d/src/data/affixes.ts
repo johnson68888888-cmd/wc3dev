@@ -26,30 +26,48 @@ export const AFFIX_ROLL = { lvBase: 0.6, lvStep: 0.1, spread: 0.15 } as const;
 /** The hero's totals of these never pass the cap, whatever it carries. */
 export const STAT_CAP = { crit: 0.6, evade: 0.4 } as const;
 
-/** Random affixes each gear kind may roll beside its main one (never the same affix twice on one item). */
-export const KIND_POOL = {
-  weapon: ['dmg', 'rate', 'crit', 'critMul', 'range'],
-  armor: ['hp', 'armor', 'evade', 'spd'],
-  trinket: ['dmg', 'hp', 'armor', 'rate', 'crit', 'evade', 'spd'],
-} as const satisfies Record<string, readonly AffixKey[]>;
-type GearKind = keyof typeof KIND_POOL;
+/** The hero's six equipment slots, in panel order (G.hero.items 0..5): each holds only gear of its own slot. */
+export const GEAR_SLOTS = ['weapon', 'offhand', 'helm', 'armor', 'legs', 'trinket'] as const;
+export type GearSlot = (typeof GEAR_SLOTS)[number];
+export const SLOT_NAME: Readonly<Record<GearSlot, string>> = {
+  weapon: '武器',
+  offhand: '副手',
+  helm: '头盔',
+  armor: '护甲',
+  legs: '护腿',
+  trinket: '饰品',
+};
 
-/** A gear base: its kind and the affixes its main one is picked from. The hero carries one weapon at most. */
+/** Random affixes each slot's gear may roll beside its main one (never the same affix twice on one item). */
+export const SLOT_POOL = {
+  weapon: ['dmg', 'rate', 'crit', 'critMul', 'range'],
+  offhand: ['dmg', 'hp', 'armor', 'rate', 'crit', 'evade'],
+  helm: ['hp', 'armor', 'crit', 'critMul', 'range'],
+  armor: ['hp', 'armor', 'evade', 'dmg'],
+  legs: ['hp', 'armor', 'evade', 'spd'],
+  trinket: ['dmg', 'hp', 'armor', 'rate', 'crit', 'critMul', 'evade', 'spd'],
+} as const satisfies Record<GearSlot, readonly AffixKey[]>;
+
+/** A gear base: the slot it is worn in and the affixes its main one is picked from. */
 export interface GearBase {
   name: string;
-  kind: GearKind;
+  slot: GearSlot;
   main: readonly AffixKey[];
 }
 const GEAR_TABLE = {
-  bow: { name: '长弓', kind: 'weapon', main: ['dmg'] },
-  crossbow: { name: '劲弩', kind: 'weapon', main: ['dmg'] },
-  mail: { name: '战甲', kind: 'armor', main: ['hp'] },
-  shield: { name: '圆盾', kind: 'armor', main: ['armor'] },
-  helm: { name: '头盔', kind: 'armor', main: ['hp', 'armor'] },
-  amulet: { name: '护符', kind: 'trinket', main: ['dmg', 'hp', 'crit', 'evade'] },
-  ring: { name: '戒指', kind: 'trinket', main: ['dmg', 'armor', 'rate', 'crit'] },
-  boots: { name: '靴子', kind: 'trinket', main: ['spd'] },
+  bow: { name: '长弓', slot: 'weapon', main: ['dmg'] },
+  crossbow: { name: '劲弩', slot: 'weapon', main: ['dmg'] },
+  shield: { name: '圆盾', slot: 'offhand', main: ['armor'] },
+  quiver: { name: '箭袋', slot: 'offhand', main: ['dmg', 'rate'] },
+  helm: { name: '头盔', slot: 'helm', main: ['hp', 'armor'] },
+  mail: { name: '战甲', slot: 'armor', main: ['hp'] },
+  greaves: { name: '护腿', slot: 'legs', main: ['hp', 'armor'] },
+  boots: { name: '靴子', slot: 'legs', main: ['spd'] },
+  amulet: { name: '护符', slot: 'trinket', main: ['dmg', 'hp', 'crit', 'evade'] },
+  ring: { name: '戒指', slot: 'trinket', main: ['dmg', 'armor', 'rate', 'crit'] },
 } as const satisfies Record<string, GearBase>;
 export type GearKey = keyof typeof GEAR_TABLE;
 export const GEAR: Readonly<Record<GearKey, GearBase>> = GEAR_TABLE;
 export const GEAR_KEYS = Object.keys(GEAR_TABLE) as GearKey[];
+/** The equipment slot index (0..5) gear on base k is worn in. */
+export const slotOf = (k: GearKey): number => GEAR_SLOTS.indexOf(GEAR[k].slot);

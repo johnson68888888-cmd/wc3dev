@@ -1,11 +1,12 @@
 // The forge (data/forge.ts): salvage gear into materials, upgrade its main affix, reroll an affix, turn a socket; near
 // a shop. No DOM.
 
-import { type AffixKey, GEAR, KIND_POOL } from '../data/affixes.ts';
+import { type AffixKey, GEAR, SLOT_POOL } from '../data/affixes.ts';
 import { MAT_KEYS, type MatCost, REROLL, SALVAGE_BAG, UPGRADE } from '../data/forge.ts';
-import { HERO } from '../data/hero.ts';
+import { BAG0, POT0 } from '../data/hero.ts';
 import { STONE_KEYS } from '../data/stones.ts';
-import { heroRefresh, tradeCheck } from '../heroes/hero.ts';
+import { heroRefresh } from '../heroes/hero.ts';
+import { tradeCheck } from '../heroes/hero-shop.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
@@ -22,7 +23,7 @@ function gearAt(slot: number): Gear | undefined {
 /** Why the hero can't work the gear in `slot` at a forge now, or ''. */
 function forgeCheck(slot: number): string {
   if (!G.hero.items[slot]) return why('emptySlot');
-  if (!gearAt(slot)) return why('shopNoForge');
+  if (!gearAt(slot) || gearAt(slot)?.shop) return why('shopNoForge');
   return tradeCheck();
 }
 
@@ -48,9 +49,9 @@ export function salvageApply(slot: number): void {
  *  (reclaim.ts spared), upgraded, soul box or artifact gear. */
 export function bagSalvageSlots(): number[] {
   const out: number[] = [];
-  for (let i = HERO.slots; i < G.hero.items.length; i++) {
+  for (let i = BAG0; i < POT0; i++) {
     const g = gearAt(i);
-    if (!g || g.q > SALVAGE_BAG.maxQ || spared(g) || g.up || g.ate !== undefined || g.art) continue;
+    if (!g || g.shop || g.q > SALVAGE_BAG.maxQ || spared(g) || g.up || g.ate !== undefined || g.art) continue;
     out.push(i);
   }
   return out;
@@ -89,8 +90,8 @@ export function upApply(slot: number): void {
   EV.emit(E.gearUp, G.hero.x, 0, G.hero.z, g.up ?? 0, ok ? 1 : 0);
 }
 
-/** Affix kinds the gear could reroll into: its kind's pool less what it has. */
-const fresh = (g: Gear): AffixKey[] => KIND_POOL[GEAR[g.base].kind].filter((k) => !g.aff.some((a) => a.k === k));
+/** Affix kinds the gear could reroll into: its slot's pool less what it has. */
+const fresh = (g: Gear): AffixKey[] => SLOT_POOL[GEAR[g.base].slot].filter((k) => !g.aff.some((a) => a.k === k));
 
 /** Why the gear in `slot` can't be rerolled now, or ''. */
 export function rerollCheck(slot: number): string {

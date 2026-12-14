@@ -3,6 +3,7 @@
 import type { HaltOrder, OrderKind, PointOrder } from '@wc3dev/rts/sim';
 import { type Gated, reqMissing } from '../buildings/tech.ts';
 import { statLine } from '../buildings/upgrade.ts';
+import { SLOT_NAME } from '../data/affixes.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import {
@@ -16,7 +17,7 @@ import {
 } from '../data/damage.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { HERO } from '../data/hero.ts';
-import { type ItemDef, isConsumable } from '../data/items.ts';
+import type { ItemDef } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
 import { UDEF, type UnitDef } from '../data/units.ts';
 import { reasonText } from '../sim/reason.ts';
@@ -89,13 +90,13 @@ export const trainTip = (d: UnitDef): string =>
       : `${statLine(d)}。训练 ${d.bt} 秒，占 ${d.pop} 人口。`;
 
 const ITEM_STAT = { hp: '生命', dmg: '攻击', range: '射程', spd: '移速', armor: '护甲' } as const;
-/** How an item works: '携带即生效', or for a consumable '用完即消失', its stack and use cooldown. */
+/** How an item works: shop gear '穿在护甲栏'（its slot）, a consumable '用完即消失', its stack and use cooldown. */
 export function itemUse(it: ItemDef): string {
-  if (!isConsumable(it)) return '携带即生效';
+  if (it.slot) return `穿在${SLOT_NAME[it.slot]}栏`;
   const stack = it.stack ? `，每格最多 ${it.stack} 个` : '';
   return `用完即消失${stack}${it.cd ? `，冷却 ${it.cd} 秒` : ''}`;
 }
-/** What an item does, as '攻击 +8（携带即生效）' or '恢复 320 生命（用完即消失，…）'. */
+/** What an item does, as '攻击 +8（穿在武器栏）' or '恢复 320 生命（用完即消失，…）'. */
 export const itemTip = (it: ItemDef): string => `${itemStats(it).join('，')}（${itemUse(it)}）`;
 /** An item's effects one by one, e.g. ['生命 +180', '护甲 +4'] or ['恢复 320 生命']. */
 export function itemStats(it: ItemDef): string[] {

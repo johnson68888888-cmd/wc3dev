@@ -10,7 +10,7 @@ const LEGEND_TABLE = {
   /** a landed hero shot may arc lightning: `jumps` times to the nearest new zombie within r m, dmg each */
   thunder: { name: '雷鸣长弓', base: 'bow', chance: 0.15, jumps: 4, r: 6, dmg: 60 },
   /** pierce also fires an arrow `angle` degrees to each side, dealing `dmg` × the pierce damage */
-  split: { name: '裂空箭袋', base: 'amulet', angle: 15, dmg: 0.7 },
+  split: { name: '裂空箭袋', base: 'quiver', angle: 15, dmg: 0.7 },
   /** a flare patch leaves burning ground when it ends: dps for dur s, same radius */
   ember: { name: '余烬之心', base: 'amulet', dur: 6, dps: 15 },
   /** a zombie the hero kills may burst: dmg to every zombie within r m */

@@ -155,7 +155,10 @@ export interface ItemTip {
   icon: IconProps;
   sub: string;
   lines: readonly TipLine[];
-  vs: { name: string; rows: readonly TipDelta[] } | null;
+  /** gear in play: the power it adds to the hero */
+  power?: number;
+  /** what it is weighed against: that item's name, stat changes and the hero's power change */
+  vs: { name: string; rows: readonly TipDelta[]; gain?: number } | null;
 }
 
 /** A plain tip: title with its key cap, a kind line (coloured by `tone`), cost row, missing requirement (red),

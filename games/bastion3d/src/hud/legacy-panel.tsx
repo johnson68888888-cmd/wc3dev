@@ -44,7 +44,7 @@ export function VaultPanel(): JSX.Element {
               class="bev"
               data-vault={i}
               aria-pressed={pressed(carryPick.value === i)}
-              onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, null, '点击选择带入下一局') }, e)}
+              onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, '点击选择带入下一局') }, e)}
               onPointerLeave={hideTip}
               onClick={() => {
                 carryPick.value = carryPick.value === i ? -1 : i;
@@ -178,7 +178,7 @@ export function EndLegacy(): JSX.Element | null {
                   key={slot}
                   data-store={slot}
                   disabled={!!why}
-                  onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, null, why) }, e)}
+                  onPointerEnter={(e: PointerEvent) => showTip({ item: gearTip(g, why) }, e)}
                   onPointerLeave={hideTip}
                   onClick={() => storeGear(slot)}
                 >

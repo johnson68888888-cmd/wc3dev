@@ -11,7 +11,7 @@ import { BDEF, BUILD_ORDER, type Cost } from '../data/buildings.ts';
 import { IDEF, SHOP_ORDER } from '../data/items.ts';
 import { TECH_BONUS, TECH_DEF, TECH_MAX, type TechKey } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
-import { buyCheck } from '../heroes/hero.ts';
+import { buyCheck } from '../heroes/hero-shop.ts';
 import { ccSelected, mainBuilding, sameKindBuildings, sel } from '../input/selection.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { reasonText } from '../sim/reason.ts';

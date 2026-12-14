@@ -2,7 +2,7 @@
 // one and a DESIGN.md mention; requires / loot / hint references resolve; no icon key is orphaned. One report.
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { AFFIX, AFFIX_KEYS, GEAR, GEAR_KEYS, KIND_POOL } from '../data/affixes.ts';
+import { AFFIX, AFFIX_KEYS, GEAR, GEAR_KEYS, SLOT_POOL } from '../data/affixes.ts';
 import { BDEF, BUILD_ORDER, type BuildingDef } from '../data/buildings.ts';
 import { CURSE, CURSE_KEYS } from '../data/curses.ts';
 import { HERO_KINDS, HEROES, type HeroKindDef } from '../data/hero.ts';
@@ -220,9 +220,9 @@ function checkGearRefs(): void {
     if (a) base(`artifact:${k}`, a.base);
   }
   for (const k of GEAR_KEYS) for (const a of GEAR[k].main) gap(`gear:${k} main affix ${a} unknown`, a in AFFIX);
-  for (const [kind, pool] of Object.entries(KIND_POOL))
-    for (const a of pool) gap(`pool ${kind}: affix ${a} unknown`, a in AFFIX);
-  for (const k of GEAR_KEYS) gap(`gear:${k} kind ${GEAR[k].kind} has no affix pool`, GEAR[k].kind in KIND_POOL);
+  for (const [slot, pool] of Object.entries(SLOT_POOL))
+    for (const a of pool) gap(`pool ${slot}: affix ${a} unknown`, a in AFFIX);
+  for (const k of GEAR_KEYS) gap(`gear:${k} slot ${GEAR[k].slot} has no affix pool`, GEAR[k].slot in SLOT_POOL);
 }
 
 function checkHints(): void {

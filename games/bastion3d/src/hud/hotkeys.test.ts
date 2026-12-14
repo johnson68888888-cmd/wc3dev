@@ -19,10 +19,10 @@ import {
 const cameraHelp = (): string => cameraHelpLines().join(' · ');
 const commandHelp = (): string => commandHelpLines().join(' · ');
 
-test('every carried item slot has a key cap', () => {
-  expect(BINDINGS.item).toHaveLength(HERO.slots);
+test('every consumable bar slot has a key cap', () => {
+  expect(BINDINGS.item).toHaveLength(HERO.potSlots);
   expect(BINDINGS.item.map((_, i) => itemKey(i)).every((k) => k !== '')).toBe(true);
-  expect(new Set(BINDINGS.item).size).toBe(HERO.slots);
+  expect(new Set(BINDINGS.item).size).toBe(HERO.potSlots);
 });
 
 test('one key per build-bar building and per trainable soldier', () => {

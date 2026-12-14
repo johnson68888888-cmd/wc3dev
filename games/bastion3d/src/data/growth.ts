@@ -20,6 +20,4 @@ export const GROWTH = {
   /** odds that a drop below purple of these sources is a growth item instead, the blade or the box alike (one draw
    *  for them, a second picks which) */
   drop: { chief: 0.1, midBoss: 0.15 },
-  /** growth items the hero can carry at once */
-  carry: 2,
 } as const;

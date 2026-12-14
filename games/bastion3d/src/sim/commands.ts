@@ -44,20 +44,9 @@ import {
   pickupCheck,
 } from '../gear/pickup.ts';
 import { lootAutoApply, lootAutoCheck, reclaimApply, reclaimCheck } from '../gear/reclaim.ts';
-import {
-  buyApply,
-  buyCheck,
-  heroUnit,
-  moveItem,
-  purifyApply,
-  purifyCheck,
-  sellApply,
-  sellCheck,
-  slotOk,
-  useApply,
-  useCheck,
-} from '../heroes/hero.ts';
+import { heroUnit, moveItem, slotOk, useApply, useCheck } from '../heroes/hero.ts';
 import { autocastApply, autocastCheck } from '../heroes/hero-autocast.ts';
+import { buyApply, buyCheck, purifyApply, purifyCheck, sellApply, sellCheck } from '../heroes/hero-shop.ts';
 import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck } from '../heroes/hero-skills.ts';
 import { sortBag } from '../heroes/hero-sort.ts';
 import { boonApply, boonCheck } from '../meta/boons.ts';

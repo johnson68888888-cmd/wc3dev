@@ -1,10 +1,11 @@
 // Gear instances (data/affixes.ts, data/quality.ts): rolling a dropped item, its stats, its name and price. No DOM.
 import type { Rng } from '@wc3dev/core';
-import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, GEAR_KEYS, type GearKey, KIND_POOL } from '../data/affixes.ts';
+import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, GEAR_KEYS, type GearKey, SLOT_POOL, slotOf } from '../data/affixes.ts';
 import type { CurseKey } from '../data/curses.ts';
 import { UPGRADE } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
-import type { ArtifactDef } from '../data/hero.ts';
+import { type ArtifactDef, HERO } from '../data/hero.ts';
+import { IDEF, type ItemKey, SHOP_BASE, SHOP_LV_GOLD } from '../data/items.ts';
 import { LEGEND, LEGEND_KEYS, type LegendKey } from '../data/legend.ts';
 import { LOOT } from '../data/loot.ts';
 import { Q, QUALITY } from '../data/quality.ts';
@@ -49,6 +50,18 @@ export interface Gear {
   woke?: boolean;
   /** the hero's artifact (data/artifact.ts), crafted at an altar */
   art?: boolean;
+  /** bought at a shop: the shop item (data/items.ts) whose stats and effect it carries */
+  shop?: ItemKey;
+}
+
+/** The equipment slot (0..5, data/affixes.ts GEAR_SLOTS) g is worn in. */
+export const gearSlot = (g: Gear): number => slotOf(g.base);
+
+/** Shop item k as white gear of its slot (k must have one). */
+export function shopGear(k: ItemKey): Gear {
+  const d = IDEF[k];
+  const base = SHOP_BASE[d.slot ?? 'trinket'];
+  return { base, q: Q.white, lv: Math.max(1, Math.round(d.gold / SHOP_LV_GOLD)), aff: [], shop: k };
 }
 
 /** The rolled value of affix k on an item of level lv and quality q; `roll` in [0, 1) picks within the spread. */
@@ -107,7 +120,7 @@ export function rollSoulbox(lv: number, r: Rng): Gear {
   return g;
 }
 
-/** Growth gear: the blood blade or a soul box (GROWTH.carry of them at most). */
+/** Growth gear: the blood blade (a weapon) or a soul box (a trinket). */
 export const isGrowth = (g: Gear): boolean => g.grow !== undefined || g.ate !== undefined;
 
 /** Attack a growth item adds now. */
@@ -126,7 +139,7 @@ function rollOn(base: GearKey, q: number, lv: number, r: Rng): Gear {
   const g = GEAR[base];
   const main = pick(g.main, r);
   const aff: Affix[] = [{ k: main, v: affixValue(main, lv, q, r()) }];
-  const pool: AffixKey[] = KIND_POOL[g.kind].filter((k) => k !== main);
+  const pool: AffixKey[] = SLOT_POOL[g.slot].filter((k) => k !== main);
   for (let n = QUALITY[q].affixes; n > 0 && pool.length > 0; n--) {
     const k = pool.splice(Math.floor(r() * pool.length), 1)[0] as AffixKey;
     aff.push({ k, v: affixValue(k, lv, q, r()) });
@@ -159,9 +172,23 @@ export function affixMul(g: Gear, i: number): number {
 }
 
 /** g's affixes (affixMul applied) and devoured ones as one stat bonus. */
+/** Adds shop item k's stats to b. */
+function addShop(b: GearStats, k: ItemKey): void {
+  const d = IDEF[k];
+  b.hp += d.hp ?? 0;
+  b.dmg += d.dmg ?? 0;
+  b.range += d.range ?? 0;
+  b.spd += d.spd ?? 0;
+  b.rate *= d.rate ?? 1;
+  b.armor += d.armor ?? 0;
+  b.crit += d.crit ?? 0;
+  b.evade += d.evade ?? 0;
+}
+
 export function gearStats(g: Gear): GearStats {
   const b: GearStats = { hp: 0, dmg: 0, range: 0, spd: 0, rate: 1, armor: 0, crit: 0, critMul: 0, evade: 0 };
   b.dmg += growthDmg(g);
+  if (g.shop) addShop(b, g.shop);
   g.aff.forEach((a, i) => {
     addAffix(b, a.k, a.v * affixMul(g, i));
   });
@@ -171,15 +198,15 @@ export function gearStats(g: Gear): GearStats {
   return b;
 }
 
-export const isWeapon = (g: Gear): boolean => GEAR[g.base].kind === 'weapon';
-
 /** Gold for selling g at a shop. */
 export function gearSell(g: Gear): number {
+  if (g.shop) return Math.floor(IDEF[g.shop].gold * HERO.sell);
   return Math.round(QUALITY[g.q].sell * (LOOT.sellLvBase + LOOT.sellLvStep * g.lv));
 }
 
 /** A legend, set piece, growth item or artifact: its own name; else quality and base. */
 function ownName(g: Gear): string {
+  if (g.shop) return IDEF[g.shop].name;
   if (g.art) return heroKindDef().artifact?.name ?? '神器';
   if (g.grow !== undefined) return `${awakened(g) ? '觉醒·' : ''}${BLOODBLADE.name}`;
   if (g.ate) return `${awakened(g) ? '觉醒·' : ''}${SOULBOX.name}`;

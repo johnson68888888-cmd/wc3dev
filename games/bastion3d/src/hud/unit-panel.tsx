@@ -9,7 +9,9 @@ import { RAM } from '../data/ram.ts';
 import { RANKS, type UnitDef } from '../data/units.ts';
 import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { activeKey, sel, selGroup, selZombieRow, type ZombieRef } from '../input/selection.ts';
+import { camFocus } from '../render/camera.ts';
 import { G } from '../sim/game-state.ts';
+import { soldierPower } from '../units/power.ts';
 import { rankOf } from '../units/soldier-rank.ts';
 import { regenBreakdown } from '../units/stat-breakdown.ts';
 import type { Soldier } from '../units/units.ts';
@@ -37,6 +39,8 @@ function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
       icon={s.def.key}
       name={s.def.name}
       kind={rankName(s.kills) || undefined}
+      power={soldierPower(s)}
+      onPortrait={() => camFocus(s.x, s.z)}
       main={
         <div class="bars">
           <HpLine hp={s.hp} mhp={s.def.hp} regen={regenBreakdown(s)} />

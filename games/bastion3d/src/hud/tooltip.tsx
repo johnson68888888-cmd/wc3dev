@@ -89,6 +89,9 @@ const lineCls = (l: TipLine): string => (l.on === false ? `tl ${l.kind} off` : `
 
 /** An item tip: title in its quality colour over the rule, subtitle, stat and effect lines, the compare block, then
  *  how it works and sells (flavour lines) in the footer. */
+/** n with its sign, e.g. '+12' or '-3'. */
+const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
+
 function ItemCard({ m }: { m: ItemTip }): JSX.Element {
   const body = m.lines.filter((l) => l.kind !== 'flavour');
   const foot = m.lines.filter((l) => l.kind === 'flavour');
@@ -96,6 +99,11 @@ function ItemCard({ m }: { m: ItemTip }): JSX.Element {
     <div class="itip">
       <TipHead title={m.title} look={m.look} />
       <div class="sub">{m.sub}</div>
+      {m.power !== undefined && (
+        <div class="tl pow">
+          战力 <b class="num">{m.power}</b>
+        </div>
+      )}
       {body.map((l, i) => (
         // lines never reorder while shown
         <div key={i} class={lineCls(l)}>
@@ -105,7 +113,8 @@ function ItemCard({ m }: { m: ItemTip }): JSX.Element {
       {m.vs && (
         <div class="vs">
           <small>对比 {m.vs.name}</small>
-          {m.vs.rows.length === 0 && <div class="tl flavour">属性相同</div>}
+          {m.vs.gain !== undefined && <div class={m.vs.gain >= 0 ? 'up' : 'down'}>战力 {signed(m.vs.gain)}</div>}
+          {m.vs.rows.length === 0 && m.vs.gain === undefined && <div class="tl flavour">属性相同</div>}
           {m.vs.rows.map((r) => (
             <div key={r.text} class={r.good ? 'up' : 'down'}>
               {r.text}

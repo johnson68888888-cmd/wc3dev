@@ -133,7 +133,6 @@ test('DESIGN.md growth gear rules match BLOODBLADE / GROWTH', () => {
   expect(md).toContain(`一把${QUALITY[BLOODBLADE.q].grade}${GEAR[BLOODBLADE.base].name}`);
   expect(md).toContain(growthRule());
   expect(md).toContain(`${SOULBOX.name}：一个${QUALITY[SOULBOX.q].grade}${GEAR[SOULBOX.base].name}，${devourRule()}`);
-  expect(md).toContain(`最多同时携带 ${GROWTH.carry} 件成长装备`);
 });
 
 test('DESIGN.md artifact rules match MORNINGSTAR, FORGESHIELD, FLAMEBLADE and FROSTCROWN', () => {

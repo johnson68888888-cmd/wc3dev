@@ -33,6 +33,8 @@ export const ITEM_ICON = {
 
 const MAIL = 'M7 4 L10 3 Q13 6 16 3 L19 4 L23 10 L20 12 L19 9 V23 H7 V9 L6 12 L3 10 Z';
 const HELM = 'M5 20 V13 Q5 4 13 4 Q21 4 21 13 V20 L17 22 V14 H9 V22 Z';
+const QUIVER = 'M9 9 H17 L16 23 H10 Z';
+const GREAVES = 'M5 3 H11 V19 L12 23 H4 L5 19 Z M15 3 H21 V19 L22 23 H14 L15 19 Z';
 
 /** Dropped gear by base (a set piece, a legend or special gear draws its own, loot.ts). */
 export const GEAR_ICON = {
@@ -47,6 +49,8 @@ export const GEAR_ICON = {
   amulet: { d: `M6 3 Q13 13 20 3 ${o(13, 17, 5)} M13 14 L15.5 17 L13 20 L10.5 17 Z`, f: o(13, 17, 5) },
   ring: { d: `${o(13, 16, 7)} ${o(13, 16, 4.5)} M10 9 L13 4 L16 9 Z`, f: 'M10 9 L13 4 L16 9 Z' },
   boots: ITEM_ICON.boots,
+  quiver: { d: `${QUIVER} M11 9 L9 3 M13 9 V2 M15 9 L17 3 M10 14 H16`, f: QUIVER },
+  greaves: { d: `${GREAVES} M5 9 H11 M15 9 H21`, f: GREAVES },
 } as const satisfies Record<GearKey, Glyph>;
 
 const GEM = 'M8 5 H18 L22 10 L13 23 L4 10 Z';

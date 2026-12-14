@@ -152,4 +152,12 @@
   .up {
     color: var(--hp-high);
   }
+  /* the piece's 战力: what it adds to the hero worn in its slot */
+  .pow {
+    margin-bottom: 4px;
+    color: var(--bone-dim);
+    & b {
+      color: var(--warm-ink);
+    }
+  }
 }
