@@ -22,7 +22,8 @@ npm run check    # 提交前必跑：Biome + tsc + knip + Vitest，全部通过�
 - PR 描述写清改了什么、为什么、怎么验证的（跑了哪些测试、playtest 结果、截图）。
 - **CI 绿了就可以合并**，不需要人工批准（仓库没有分支保护，规则靠自觉 + CI）。合并后删分支。
 - 合并前先 rebase 到最新 main；设计文档（`games/bastion3d/design/`）、STATUS.md 是高频冲突文件，冲突时两边内容都保留。
-- 提 PR 前的代码质量 / 性能自查清单和待修问题见 [`docs/AUDIT.md`](docs/AUDIT.md)（云端审计已停用）。
+- 提 PR 前的代码质量 / 性能自查清单见 [`docs/AUDIT.md`](docs/AUDIT.md)（云端审计已停用），待修问题和排期见
+  [`docs/bastion3d_review_and_roadmap.md`](docs/bastion3d_review_and_roadmap.md)。
 
 ## 3. CI 结构
 
