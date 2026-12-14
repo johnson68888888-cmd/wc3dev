@@ -2,7 +2,6 @@
 
 import { hypot } from '@wc3dev/core';
 import { MORNINGSTAR } from '../data/artifact.ts';
-import { BOON_VAL } from '../data/boons.ts';
 import { SPELL_ATK } from '../data/damage.ts';
 import { LEGEND } from '../data/legend.ts';
 import { PERK_VAL, SKILL, SKILL_KEYS, type SkillDef, type SkillKey } from '../data/skills.ts';
@@ -10,7 +9,7 @@ import { BURN } from '../data/status.ts';
 import { healable } from '../gear/curses.ts';
 import { arc, artOn, heroHit, legendOn } from '../gear/legend.ts';
 import { questStun } from '../gear/quests.ts';
-import { boonCount } from '../meta/tech-bonuses.ts';
+import { heroPowerCdMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
@@ -66,11 +65,11 @@ export function talentApply(tier: number, pick: number): void {
   EV.emit(E.talentPick, G.hero.x, 0, G.hero.z, pick, tier);
 }
 
-/** Cooldown s of skill `key` at level lv (passives: 0). */
-const cdOf = (key: SkillKey, lv: number): number => {
+/** Cooldown s of skill `key` at level lv (passives: 0): talents, the heroPower decree, the dawn plate. */
+export const cdOf = (key: SkillKey, lv: number): number => {
   const d: SkillDef = SKILL[key];
   const cut = key === 'dawn' && legendOn('dawnplate') ? LEGEND.dawnplate.cd : 0;
-  const boon = BOON_VAL.heroPower.cdMul ** boonCount('heroPower');
+  const boon = heroPowerCdMul();
   return Math.max(0, (d.cd?.[lv - 1] ?? 0) * talentCdMul() * boon - cut);
 };
 

@@ -1,9 +1,14 @@
 // Status effects: timed effects the sim puts on zombies or the hero (store: status.ts), and the lasting auras
 // soldiers stand in (derived each frame, never stored). The HUD shows them as an icon row.
+import { HEAL } from './camp-heal.ts';
+import { CURSE } from './curses.ts';
 import { IDEF } from './items.ts';
 import { LEGEND } from './legend.ts';
 import { RUNE_DEF } from './runes.ts';
+import { SETS } from './sets.ts';
 import { SKILL } from './skills.ts';
+import { STREAK_WINDOW } from './streak.ts';
+import { SOLDIER } from './units.ts';
 
 /** zombie: a packed column pair on Z; hero: G.hero.st; soldier / building: derived from its state each frame. */
 type On = 'zombie' | 'hero' | 'soldier' | 'building';
@@ -163,7 +168,14 @@ export const STATUS = {
     icon: 'deathaura',
     on: 'soldier',
   },
-  guard: { name: '坚壁', tip: '护甲提高', kind: 'aura', from: '英雄的坚壁套装', icon: 'set:wall:2', on: 'soldier' },
+  guard: {
+    name: '坚壁',
+    tip: `护甲 +${SETS.wall.armor}`,
+    kind: 'aura',
+    from: `英雄的${SETS.wall.name}套装 3 件`,
+    icon: 'set:wall:2',
+    on: 'soldier',
+  },
   haste: {
     name: '嗜血极速',
     tip: '全军攻速提升，移速提升 25%',
@@ -190,6 +202,67 @@ export const STATUS = {
     on: 'building',
   },
   repair: { name: '修理中', tip: '正在恢复生命', kind: 'buff', from: '修理指令', icon: 'set:wall:2', on: 'building' },
+  mend: {
+    name: SKILL.mend.name,
+    tip: '持续恢复生命',
+    kind: 'aura',
+    from: `英雄技能${SKILL.mend.name}（士兵要有天赋）`,
+    icon: 'mend',
+    on: 'building',
+  },
+  wallset: {
+    name: SETS.wall.name,
+    tip: `受到的伤害降低 ${pct(SETS.wall.bldTake)}`,
+    kind: 'aura',
+    from: `英雄的${SETS.wall.name}套装 2 件`,
+    icon: 'set:wall:1',
+    on: 'building',
+  },
+  camp: {
+    name: '火盆旁休整',
+    tip: `每秒恢复 ${HEAL.hps} 生命`,
+    kind: 'buff',
+    from: '带火盆的建筑或起火的建筑旁',
+    cure: `${HEAL.calm} 米内出现僵尸`,
+    icon: 'stat:flame',
+    on: 'soldier',
+  },
+  rest: {
+    name: '撤退休整',
+    tip: `每秒恢复 ${Math.round(SOLDIER.restHeal * 100)}% 最大生命`,
+    kind: 'buff',
+    from: '重伤撤回建筑',
+    cure: `生命回到 ${Math.round(SOLDIER.restUntil * 100)}% 后返回岗位`,
+    icon: 'stone:life',
+    on: 'soldier',
+  },
+  streak: {
+    name: '连杀狂热',
+    tip: '全军攻击伤害提高，连杀越多越高',
+    kind: 'buff',
+    from: '连续击杀僵尸',
+    cure: `${STREAK_WINDOW} 秒内没有新的击杀`,
+    icon: 'kills',
+    on: 'soldier',
+  },
+  thirst: {
+    name: CURSE.thirst.name,
+    tip: '无法被治疗，也不会自己回血',
+    kind: 'debuff',
+    from: '受诅咒的装备',
+    cure: '在商店净化装备',
+    icon: 'curse:thirst',
+    on: 'soldier',
+  },
+  bleed: {
+    name: CURSE.bleed.name,
+    tip: `每秒损失 ${Math.round((CURSE.bleed.drain ?? 0) * 100)}% 最大生命，最低留 ${Math.round((CURSE.bleed.floor ?? 0) * 100)}%`,
+    kind: 'debuff',
+    from: '受诅咒的装备',
+    cure: '在商店净化装备',
+    icon: 'curse:bleed',
+    on: 'soldier',
+  },
 } as const satisfies Record<string, StatusDef>;
 
 export type StatusKey = keyof typeof STATUS;

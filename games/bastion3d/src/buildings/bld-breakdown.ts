@@ -34,7 +34,7 @@ export function bldSplashBreakdown(b: Building): StatBreakdown {
   return a.done(bldSplash(b));
 }
 
-/** Arrows a tower looses per shot. */
+/** Arrows a tower looses per shot (only towers fire extra arrows: building-step.ts fireTower). */
 export function bldArrowsBreakdown(b: Building): StatBreakdown {
   const a = new StatAcc(b.st.multi ?? 1).add(boonLabel('multiTower'), boonCount('multiTower') * BOON_VAL.multiTower);
   return a.done(1 + towerExtra(b));

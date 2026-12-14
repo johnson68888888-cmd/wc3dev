@@ -27,6 +27,7 @@ import { hotkey, skillHotkey } from './hotkeys.ts';
 import { artIcon } from './icons/carried.ts';
 import type { IconName } from './icons/icon.tsx';
 import type { TalentName } from './icons/skills.ts';
+import { skillLive } from './skill-live.ts';
 import { autoTip, skillTip, talentTip } from './skill-text.ts';
 import { aim, type ForgeAct, forgeMode } from './state.ts';
 
@@ -41,7 +42,9 @@ function castCmd(k: SkillKey): CardCmd {
   const key = skillHotkey(heroKindDef().skills.indexOf(k));
   const auto = G.hero.auto[k];
   const autoLine = `自动施放（右键 / Shift+${key || '技能键'}）：${auto ? '开' : '关'}，${autoTip(k)}`;
-  const tip = `${SKILL[k].name} ${lv} 级：${skillTip(k)}。${autoLine}${block ? `。${reasonText(block)}` : ''}`;
+  const live = skillLive(k);
+  const blockLine = block ? `。${reasonText(block)}` : '';
+  const tip = `${SKILL[k].name} ${lv} 级：${skillTip(k)}。${live ? `${live}。` : ''}${autoLine}${blockLine}`;
   const run = (): void => castSkill(k);
   return {
     act: 'cast',

@@ -12,7 +12,7 @@ import { uSpawn } from '../units/units.ts';
 import { wallHpChanged } from '../world/grid.ts';
 import { zDamageArea } from '../zombies/zombie-damage.ts';
 import { IN, runGain } from './run-stats.ts';
-import { BOON_POPS, bldHpMul, boonCount } from './tech-bonuses.ts';
+import { BOON_POPS, bldHpMul, boonCount, corpsePopDmg } from './tech-bonuses.ts';
 
 /** Offers 3 distinct non-maxed boons at dawn (seeded `boons` stream). */
 export function offerBoons(): void {
@@ -78,7 +78,7 @@ export const fortressHps = (): number => BOON_VAL.fortress.regen * boonCount('fo
 export function boonStep(dt: number): void {
   if (BOON_POPS.length > 0) {
     const C = BOON_VAL.corpsePop;
-    const dmg = C.dmg * boonCount('corpsePop');
+    const dmg = corpsePopDmg();
     for (let k = 0; k < BOON_POPS.length; k += 2) {
       const x = BOON_POPS[k];
       const z = BOON_POPS[k + 1];

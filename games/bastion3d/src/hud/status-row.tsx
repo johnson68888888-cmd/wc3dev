@@ -1,12 +1,18 @@
 // Status effect icons (data/status.ts) of the selected zombie, soldier or hero: a sweep shades the time gone, the tip
 // names the effect and the seconds left.
 import { Fragment, type JSX } from 'preact';
+import { wallSetTake } from '../buildings/bld-mods.ts';
 import type { Building } from '../buildings/buildings.ts';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
+import { STREAK_WINDOW } from '../data/streak.ts';
 import { bBurning } from '../fire/building-fire.ts';
+import { cursed } from '../gear/curses.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
+import { inMendAura, mendBoostHps } from '../heroes/iron-skills.ts';
 import { inDeathAura } from '../heroes/lich-skills.ts';
 import { G } from '../sim/game-state.ts';
+import { campHps } from '../units/camp-heal.ts';
+import { restHps } from '../units/unit-orders.ts';
 import { guarded, type Soldier } from '../units/units.ts';
 import { zStatusLeft, zStatusShare } from '../zombies/status.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
@@ -54,17 +60,27 @@ function derivedStatus(s: Soldier, out: Shown[]): void {
     out.push({ k: 'haste', left: b.haste, share: b.hasteFull > 0 ? Math.min(1, b.haste / b.hasteFull) : 1, n: 1 });
   if (b.dmg2x > 0)
     out.push({ k: 'dmg2x', left: b.dmg2x, share: b.dmg2xFull > 0 ? Math.min(1, b.dmg2x / b.dmg2xFull) : 1, n: 1 });
+  if (G.streakTier >= 0)
+    out.push({ k: 'streak', left: G.streakT, share: Math.min(1, G.streakT / STREAK_WINDOW), n: 1 });
+  const hero = !!s.def.hero;
   const lasting: [StatusKey, boolean][] = [
     ['aura', auraRate(s) < 1],
     ['deathaura', inDeathAura(s)],
+    ['mend', mendBoostHps() > 0 && inMendAura(s.x, s.z)],
     ['guard', guarded(s)],
+    ['camp', campHps(s) > 0 && s.hp < s.def.hp],
+    ['rest', restHps(s) > 0 && s.hp < s.def.hp],
+    ['thirst', hero && cursed('noHeal')],
+    ['bleed', hero && cursed('drain')],
   ];
   for (const [k, on] of lasting) if (on) out.push({ k, left: -1, share: 1, n: 1 });
 }
 
-/** Statuses of building b: burning, being repaired. */
+/** Statuses of building b: the mending aura and the wall set, burning, being repaired. */
 export function buildingStatus(b: Building): Shown[] {
   shown.length = 0;
+  if (b.done && inMendAura(b.x, b.z)) shown.push({ k: 'mend', left: -1, share: 1, n: 1 });
+  if (wallSetTake() < 1) shown.push({ k: 'wallset', left: -1, share: 1, n: 1 });
   if (bBurning(b)) shown.push({ k: 'fire', left: -1, share: 1, n: 1 });
   if (b.rep > 0) shown.push({ k: 'repair', left: -1, share: 1, n: 1 });
   return shown;
