@@ -2,7 +2,7 @@
 // rerolls swap one non-main affix for a new kind; the backpack salvages its plain gear at once; all only near a shop;
 // saves keep materials and upgrades.
 import { expect, test } from 'vitest';
-import { REROLL, SALVAGE, UPGRADE } from '../data/forge.ts';
+import { REROLL, SALVAGE, SALVAGE_BAG, UPGRADE } from '../data/forge.ts';
 import { HERO } from '../data/hero.ts';
 import { Q } from '../data/quality.ts';
 import { QUEST_KEYS } from '../data/quests.ts';
@@ -50,18 +50,19 @@ test('the forge works away from any shop', () => {
   expect(command({ t: 'salvage', slot: 0 })).toBe('');
 });
 
-test('upgrades: costs, the main affix rises by step per level, up to max; failures keep the level', () => {
+test('upgrades: costs, every affix rises by step per level, up to max; failures keep the level', () => {
   withHero();
   const g = sword(Q.blue);
   give(g);
   expect(command({ t: 'gearUp', slot: 0 })).toBe('noMats');
   G.mats.scrap = 1000;
   G.mats.dust = 1000;
+  G.mats.shard = 1000;
   let tries = 0;
   while ((g.up ?? 0) < UPGRADE.max && tries++ < 100) expect(command({ t: 'gearUp', slot: 0 })).toBe('');
   expect(g.up).toBe(UPGRADE.max);
   expect(gearStats(g).dmg).toBeCloseTo(10 * (1 + UPGRADE.step * UPGRADE.max));
-  expect(gearStats(g).crit).toBe(0.03);
+  expect(gearStats(g).crit).toBeCloseTo(0.03 * (1 + UPGRADE.step * UPGRADE.max));
   expect(gearName(g)).toContain(`+${UPGRADE.max}`);
   expect(command({ t: 'gearUp', slot: 0 })).toBe('maxUp');
   const spent = UPGRADE.cost.reduce((n, c) => n + c.scrap, 0);
@@ -127,11 +128,14 @@ test('one-click salvage: backpack gear up to blue breaks; worn, purple, cursed, 
   G.hero.items[bag + 5] = keep.box;
   heroRefresh();
   const before = { ...G.mats };
-  expect(command({ t: 'salvageBag' })).toBe('');
+  expect(command({ t: 'salvageBag', q: SALVAGE_BAG.maxQ })).toBe('');
   expect(G.hero.items.slice(bag, bag + 6)).toEqual([null, null, keep.quest, keep.cursed, keep.upgraded, keep.box]);
   expect(G.hero.items[0]).toBe(keep.worn);
   expect(G.mats.scrap - before.scrap).toBe(SALVAGE[Q.white].scrap + SALVAGE[Q.blue].scrap);
   expect(G.mats.dust - before.dust).toBe(SALVAGE[Q.blue].dust);
   G.hero.items[bag] = keep.purple;
-  expect(command({ t: 'salvageBag' })).toBe('noBagSalvage');
+  expect(command({ t: 'salvageBag', q: SALVAGE_BAG.maxQ })).toBe('noBagSalvage');
+  expect(command({ t: 'salvageBag', q: SALVAGE_BAG.topQ + 1 })).toBe('noChoice');
+  expect(command({ t: 'salvageBag', q: SALVAGE_BAG.topQ })).toBe('');
+  expect(G.hero.items[bag]).toBeNull();
 });

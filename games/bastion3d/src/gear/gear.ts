@@ -165,10 +165,12 @@ function addAffix(b: GearStats, k: AffixKey, v: number): void {
   else b[k] += v;
 }
 
-/** What scales g's affix i: forge upgrades the main one (i = 0), an awakened quest item all of them. */
-export function affixMul(g: Gear, i: number): number {
-  const woke = g.woke ? QUESTS.mult : 1;
-  return i === 0 ? (1 + UPGRADE.step * (g.up ?? 0)) * woke : woke;
+/** The upgrade tier of level lv (UPGRADE.tiers): -1 unupgraded, 0 from the first tier, tiers.length - 1 at the top. */
+export const upTier = (lv: number): number => UPGRADE.tiers.filter((t) => lv >= t).length - 1;
+
+/** What scales g's affixes: forge upgrades and an awakened quest item, all of them alike. */
+export function affixMul(g: Gear): number {
+  return (1 + UPGRADE.step * (g.up ?? 0)) * (g.woke ? QUESTS.mult : 1);
 }
 
 /** g's affixes (affixMul applied) and devoured ones as one stat bonus. */
@@ -189,9 +191,8 @@ export function gearStats(g: Gear): GearStats {
   const b: GearStats = { hp: 0, dmg: 0, range: 0, spd: 0, rate: 1, armor: 0, crit: 0, critMul: 0, evade: 0 };
   b.dmg += growthDmg(g);
   if (g.shop) addShop(b, g.shop);
-  g.aff.forEach((a, i) => {
-    addAffix(b, a.k, a.v * affixMul(g, i));
-  });
+  const mul = affixMul(g);
+  for (const a of g.aff) addAffix(b, a.k, a.v * mul);
   g.ate?.forEach((a, i) => {
     addAffix(b, a.k, i === g.lock ? a.v * SOULBOX.lockMul : a.v);
   });

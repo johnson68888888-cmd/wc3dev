@@ -118,6 +118,18 @@ export const EVENT_FX = {
   /** shock ring × the burst radius */
   forge: { sparks: [0.8, 14, 3], thump: 0.15 },
   forgeUp: { sparks: [1, 30, 5], flash: [1.2, 25], thump: 0.25 },
+  /** a forge upgrade reaching UPGRADE.tiers[1..3] (+4, +7, +10): ever bigger */
+  forgeUp2: { sparks: [1, 50, 6], shock: [1.2, false], flash: [1.4, 40], thump: 0.35 },
+  forgeUp3: { sparks: [1.2, 80, 7], shock: [1.8, true], flash: [1.6, 60], thump: 0.45, shake: 0.12, seenR: 8 },
+  forgeUp4: {
+    sparks: [1.4, 140, 9],
+    shock: [3, true],
+    flash: [2, 110],
+    thump: 0.6,
+    sound: 'horn',
+    shake: 0.3,
+    seenR: 8,
+  },
   /** iron guard: shock ring × the stomp radius; cleave's × the cleave radius */
   stompCast: {
     shock: [1, true],

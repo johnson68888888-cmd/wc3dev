@@ -9,7 +9,8 @@ import { FX, R } from '../fx/particles.ts';
 import { camera, scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { nightLook } from '../weather/night-view.ts';
-import { poolBegin, poolEnd, poolPush } from './light-pool.ts';
+import { crowdShares } from './flame-crowd.ts';
+import { poolBegin, poolEnd, poolPush, poolRadius } from './light-pool.ts';
 
 const batch = new Flames(GU.uTime, FLAMES.max, FLAMES.w, FLAMES.h);
 scene.add(batch.mesh);
@@ -106,10 +107,11 @@ function refresh(i: number, f: Flame): void {
   wpos[i * 3 + 2] = _v.z;
 }
 
-const pick = new Int32Array(FLAMES.lights);
-const pickD = new Float64Array(FLAMES.lights);
+/** Candidates for the pool lights: the nearest lit flames, a few per light (placeLights spaces them out). */
+const pick = new Int32Array(FLAMES.lights * FLAMES.candidates);
+const pickD = new Float64Array(FLAMES.lights * FLAMES.candidates);
 let picked = 0;
-/** Keeps the `lights` nearest lit flames sorted by distance; ties keep insertion order. */
+/** Keeps the nearest lit flames sorted by distance; ties keep insertion order. */
 function consider(i: number, d: number): void {
   if (picked === pick.length && d >= pickD[picked - 1]) return;
   let k = picked < pick.length ? picked++ : picked - 1;
@@ -122,16 +124,36 @@ function consider(i: number, d: number): void {
   pickD[k] = d;
 }
 
-/** Gives each pool light to one of the nearest lit flames, nearest first (single pass over the cached positions). */
+/** Candidates (indices into pick) that got a light, nearest first. */
+const lit = new Int32Array(FLAMES.lights);
+/** Picks the nearest candidates at least FLAMES.gap m apart, so a cluster of fires holds one light, not all of them;
+ *  returns how many. */
+function spaced(): number {
+  let n = 0;
+  const g2 = FLAMES.gap * FLAMES.gap;
+  for (let k = 0; k < picked && n < lit.length; k++) {
+    const i = pick[k];
+    let near = false;
+    for (let m = 0; m < n && !near; m++) {
+      const j = pick[lit[m]];
+      near = (wpos[i * 3] - wpos[j * 3]) ** 2 + (wpos[i * 3 + 2] - wpos[j * 3 + 2]) ** 2 < g2;
+    }
+    if (!near) lit[n++] = k;
+  }
+  return n;
+}
+
+/** Gives each pool light to one of the nearest spaced-out lit flames (single pass over the cached positions). */
 function placeLights(t: number): void {
   const tod = FLAMES.dayScale + (1 - FLAMES.dayScale) * nightLook();
+  const n = spaced();
   for (let k = 0; k < lights.length; k++) {
     const L = lights[k];
-    if (k >= picked) {
+    if (k >= n) {
       L.intensity = 0;
       continue;
     }
-    const i = pick[k];
+    const i = pick[lit[k]];
     const f = flames[i];
     L.position.set(wpos[i * 3], wpos[i * 3 + 1] + FLAMES.lightY * f.s, wpos[i * 3 + 2]);
     L.distance = FLAMES.range * f.s;
@@ -184,10 +206,20 @@ export function stepFlames(): void {
   if (poolDirty) pools();
 }
 
-/** Rewrites the ground pools: one per lit flame. */
+/** Rewrites the ground pools: one per lit flame, crowded ones sharing their light (flame-crowd.ts). */
 function pools(): void {
   poolDirty = false;
   poolBegin();
-  for (let i = 0; i < flames.length; i++) if (flames[i].lit) poolPush(wpos[i * 3], wpos[i * 3 + 2], flames[i].s);
+  const on: number[] = [];
+  for (let i = 0; i < flames.length; i++) if (flames[i].lit) on.push(i);
+  const xz = new Float64Array(on.length * 3);
+  on.forEach((i, k) => {
+    xz[k * 3] = wpos[i * 3];
+    xz[k * 3 + 2] = wpos[i * 3 + 2];
+  });
+  const share = crowdShares(xz, 3, on.length, (k) => poolRadius(flames[on[k]].s));
+  on.forEach((i, k) => {
+    poolPush(wpos[i * 3], wpos[i * 3 + 2], flames[i].s, share[k]);
+  });
   poolEnd();
 }

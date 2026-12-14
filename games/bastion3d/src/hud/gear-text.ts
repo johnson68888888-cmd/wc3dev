@@ -197,7 +197,7 @@ function specialLines(g: Gear): TipLine[] {
  *  holds now unless g is that gear. */
 export function gearTip(g: Gear, hint = '', play = false): ItemTip {
   const lines = [
-    ...g.aff.map((a, i) => line(i ? 'affix' : 'stat', affixText(a.k, a.v * affixMul(g, i)))),
+    ...g.aff.map((a, i) => line(i ? 'affix' : 'stat', affixText(a.k, a.v * affixMul(g)))),
     ...specialLines(g),
     line('flavour', g.curse ? '穿上即生效' : `穿上即生效 · 出售 ${gearSell(g)} 金`),
   ];

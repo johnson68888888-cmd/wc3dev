@@ -9,6 +9,9 @@ export const FLOAT_TEXT = {
   rise: 1.4,
   life: 0.8,
   critLife: 1.2,
+  /** a forge upgrade's label over the hero */
+  upLife: 2,
+  upY: 2.4,
   y: 0.4,
   seenR: 2,
   merge: 0.6,

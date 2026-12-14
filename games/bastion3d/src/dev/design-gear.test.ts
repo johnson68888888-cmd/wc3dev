@@ -89,7 +89,7 @@ test('DESIGN.md forge rules and tables match SALVAGE / UPGRADE / REROLL', () => 
   );
   expect(md).toContain(`史诗装备另有 ${pctOf(SALVAGE_SHARD.odds)} 几率`);
   expect(QUALITY[SALVAGE_SHARD.q].grade).toBe('史诗');
-  expect(md).toContain(`可强化到 +${UPGRADE.max}，每级主词条 +${pctOf(UPGRADE.step)}`);
+  expect(md).toContain(`可强化到 +${UPGRADE.max}，每级所有词条 +${pctOf(UPGRADE.step)}`);
   expect(md).toContain(`花 ${matCostText(REROLL.cost)} 随机重掷`);
 });
 

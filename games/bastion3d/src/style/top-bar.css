@@ -20,8 +20,9 @@
   align-items: flex-start;
   gap: 7px;
 }
+/* clear of the hero portraits (style/idle-dock.css #hero-dock: left 12px, 64px wide plus padding) */
 #decrees {
-  padding-left: 14px;
+  padding-left: 96px;
 }
 .strip {
   display: flex;

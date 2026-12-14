@@ -10,6 +10,7 @@ import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
+import { heroPower } from '../units/power.ts';
 import { affixValue, type Gear } from './gear.ts';
 import { meltGear, spared } from './reclaim.ts';
 import { nextStone, socketTurn } from './stones.ts';
@@ -47,28 +48,29 @@ export function salvageApply(slot: number): void {
   EV.emit(E.salvaged, G.hero.x, 0, G.hero.z, g.q);
 }
 
-/** Backpack slots the one-click salvage breaks (SALVAGE_BAG), in slot order: never what auto-salvage spares
- *  (reclaim.ts spared), upgraded, soul box or artifact gear. */
-export function bagSalvageSlots(): number[] {
+/** Backpack slots the one-click salvage breaks, quality q at most (SALVAGE_BAG), in slot order: never what
+ *  auto-salvage spares (reclaim.ts spared), upgraded, soul box or artifact gear. */
+export function bagSalvageSlots(q: number): number[] {
   const out: number[] = [];
   for (let i = BAG0; i < POT0; i++) {
     const g = gearAt(i);
-    if (!g || g.shop || g.q > SALVAGE_BAG.maxQ || spared(g) || g.up || g.ate !== undefined || g.art) continue;
+    if (!g || g.shop || g.q > q || spared(g) || g.up || g.ate !== undefined || g.art) continue;
     out.push(i);
   }
   return out;
 }
 
 /** Why the one-click backpack salvage can't run now, or ''. */
-export function bagSalvageCheck(): string {
+export function bagSalvageCheck(q: number): string {
+  if (!Number.isInteger(q) || q < 0 || q > SALVAGE_BAG.topQ) return why('noChoice');
   const block = forgeHere();
   if (block) return block;
-  return bagSalvageSlots().length ? '' : why('noBagSalvage');
+  return bagSalvageSlots(q).length ? '' : why('noBagSalvage');
 }
 
 /** Salvages every backpack gear bagSalvageSlots picks, each as a single salvage would. */
-export function bagSalvageApply(): void {
-  for (const slot of bagSalvageSlots()) salvageApply(slot);
+export function bagSalvageApply(q: number): void {
+  for (const slot of bagSalvageSlots(q)) salvageApply(slot);
 }
 
 /** Why the gear in `slot` can't be upgraded now, or ''. */
@@ -85,11 +87,12 @@ export function upApply(slot: number): void {
   const g = gearAt(slot);
   if (!g) return;
   const up = g.up ?? 0;
+  const was = heroPower();
   pay(UPGRADE.cost[up], -1);
   const ok = SR.loot() < UPGRADE.odds[up];
   if (ok) g.up = up + 1;
   heroRefresh();
-  EV.emit(E.gearUp, G.hero.x, 0, G.hero.z, g.up ?? 0, ok ? 1 : 0);
+  EV.emit(E.gearUp, G.hero.x, 0, G.hero.z, g.up ?? 0, ok ? 1 + Math.max(0, heroPower() - was) : 0);
 }
 
 /** Affix kinds the gear could reroll into: its slot's pool less what it has. */

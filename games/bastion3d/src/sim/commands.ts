@@ -98,7 +98,7 @@ type CmdBody =
   /** the forge at a shop nearby: salvage, upgrade or reroll the gear in a slot */
   | { t: 'salvage'; slot: number }
   /** salvages the backpack's plain gear at once (SALVAGE_BAG) */
-  | { t: 'salvageBag' }
+  | { t: 'salvageBag'; q: number }
   | { t: 'gearUp'; slot: number }
   | { t: 'reroll'; slot: number }
   | { t: 'socket'; slot: number }
@@ -247,7 +247,7 @@ const TABLE: CommandTable<World, Cmd> = {
   reclaim: { validate: () => reclaimCheck() || null, apply: reclaimApply },
   lootAuto: { validate: (_w, c) => lootAutoCheck(c.q) || null, apply: (_w, c) => lootAutoApply(c.q) },
   salvage: slotCmd(salvageCheck, salvageApply),
-  salvageBag: { validate: () => bagSalvageCheck() || null, apply: bagSalvageApply },
+  salvageBag: { validate: (_w, c) => bagSalvageCheck(c.q) || null, apply: (_w, c) => bagSalvageApply(c.q) },
   gearUp: slotCmd(upCheck, upApply),
   reroll: slotCmd(rerollCheck, rerollApply),
   purify: slotCmd(purifyCheck, purifyApply),

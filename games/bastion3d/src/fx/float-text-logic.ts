@@ -2,8 +2,8 @@
 import { FLOAT_TEXT } from '../data/float-text.ts';
 import { ZT } from '../data/zombies.ts';
 
-/** Label looks (style/float-text.css): an ordinary hit, a crit, a dodge. */
-export type FloatKind = 'hit' | 'crit' | 'miss';
+/** Label looks (style/float-text.css): an ordinary hit, a crit, a dodge, a forge upgrade over the hero. */
+export type FloatKind = 'hit' | 'crit' | 'miss' | 'up';
 
 /** Sideways nudge, px, of spread slot `n`: 0, +1, -1, +2, -2 … × fanPx, `fan` slots per row. */
 export function fanOffset(n: number): number {
@@ -59,6 +59,7 @@ const SLOTS = 30;
 
 /** Seconds a label of this kind stays up. */
 export function floatLife(kind: FloatKind): number {
+  if (kind === 'up') return FLOAT_TEXT.upLife;
   return kind === 'crit' ? FLOAT_TEXT.critLife : FLOAT_TEXT.life;
 }
 

@@ -163,6 +163,39 @@
       0 0 2px #000;
     pointer-events: none;
   }
+  /* a forge upgrade: colour and glow by tier (gear.ts upTier), a pop when it rises (keyed on the level) */
+  & .upl {
+    position: absolute;
+    left: 2px;
+    bottom: 1px;
+    font: 800 11px / 1 var(--f-num);
+    color: var(--q1);
+    text-shadow:
+      0 0 2px #000,
+      0 0 2px #000;
+    pointer-events: none;
+    animation: upl-pop 0.4s ease-out;
+    &[data-t="1"] {
+      color: var(--q2);
+    }
+    &[data-t="2"] {
+      color: var(--q3);
+    }
+    &[data-t="3"] {
+      color: var(--q4);
+      font-size: 12px;
+    }
+  }
+  &:has(.upl[data-t="2"]) {
+    box-shadow:
+      0 0 0 1px #000,
+      inset 0 0 12px color-mix(in srgb, var(--q3) 60%, transparent);
+  }
+  &:has(.upl[data-t="3"]) {
+    box-shadow:
+      0 0 0 1px #000,
+      inset 0 0 16px color-mix(in srgb, var(--q4) 75%, transparent);
+  }
   & .hk {
     position: absolute;
     left: 2px;
@@ -191,7 +224,29 @@
     font: 400 11.5px var(--f-body);
   }
 }
+.bag-head .salvq {
+  margin-left: auto;
+  margin-right: 8px;
+  font-weight: 700;
+  &[data-q="1"] {
+    color: var(--q1);
+  }
+  &[data-q="2"] {
+    color: var(--q2);
+  }
+  &[data-q="3"] {
+    color: var(--q3);
+  }
+  &:hover {
+    filter: brightness(1.35);
+  }
+}
 .bag-head .sort:disabled {
   opacity: 0.42;
   cursor: default;
+}
+@keyframes upl-pop {
+  from {
+    scale: 2;
+  }
 }

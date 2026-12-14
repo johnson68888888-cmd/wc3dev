@@ -70,13 +70,15 @@ let nt = 0;
 export function poolBegin(): void {
   n = 0;
 }
-/** Adds a pool under a flame of size s at (x, z). */
-export function poolPush(x: number, z: number, s: number): void {
+/** Radius of the pool under a flame of size s, m. */
+export const poolRadius = (s: number): number => Math.min(P.maxR, P.radius * s);
+/** Adds a pool under a flame of size s at (x, z), at `share` of its strength (flame-crowd.ts). */
+export function poolPush(x: number, z: number, s: number, share = 1): void {
   if (n >= FLAMES.max) return;
-  row(n++, x, z, s);
+  row(n++, x, z, s, share);
 }
-function row(i: number, x: number, z: number, s: number): void {
-  aPool.setXYZW(i, x, z, Math.min(P.maxR, P.radius * s), Math.min(P.maxStrength, s));
+function row(i: number, x: number, z: number, s: number, share = 1): void {
+  aPool.setXYZW(i, x, z, poolRadius(s), Math.min(P.maxStrength, s) * share);
 }
 /** Draws and uploads the rows pushed since poolBegin; the torch rows move behind them. */
 export function poolEnd(): void {

@@ -20,7 +20,8 @@ function gearGlyph(g: Gear): IconName {
   return (id && artIcon(G.hero.kind)) || `gear:${g.base}`;
 }
 
-/** n: how many of a shop item the slot holds (stackable items show it). */
+/** n: how many of a shop item the slot holds (stackable items show it). A gear's upgrade shows on its slot
+ *  (hero-panel.tsx .upl), clear of the item level. */
 export function carriedIcon(it: Carried, n = 0): IconProps {
   if (typeof it === 'string') return { name: it, badge: n > 0 && stackOf(it) > 1 ? `${n}` : undefined };
   return {
@@ -28,6 +29,5 @@ export function carriedIcon(it: Carried, n = 0): IconProps {
     frame: it.set ? 'set' : it.q,
     tl: it.curse && `curse:${it.curse}`,
     tr: it.sock === undefined ? undefined : it.sock ? `stone:${it.sock}` : 'socket',
-    badge: it.up ? `+${it.up}` : undefined,
   };
 }

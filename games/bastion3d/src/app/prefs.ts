@@ -1,4 +1,5 @@
 // Player preferences kept in localStorage across visits (view only: never saved with a game, hashed or replayed).
+import { SALVAGE_BAG } from '../data/forge.ts';
 import { DIFFICULTIES } from '../data/game.ts';
 import { HINTS } from '../data/hints.ts';
 import { LOOT } from '../data/loot.ts';
@@ -52,6 +53,8 @@ export interface Prefs {
   lootMin: number;
   /** Auto-salvage choice a new game starts with (G.loot.auto: -1 off, else the highest quality melted). */
   lootAuto: number;
+  /** Highest quality the backpack's one-click salvage breaks (data/forge.ts SALVAGE_BAG). */
+  salvageQ: number;
   volMaster: number;
   volFx: number;
   volAmbient: number;
@@ -89,6 +92,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   mouseSens: 1,
   lootMin: 0,
   lootAuto: 0,
+  salvageQ: SALVAGE_BAG.maxQ,
   volMaster: 1,
   volFx: 1,
   volAmbient: 1,
@@ -165,6 +169,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   mouseSens: oneOf(MOUSE_SENS),
   lootMin: intIn(0, QUALITY.length - 1),
   lootAuto: intIn(-1, LOOT.autoMax),
+  salvageQ: intIn(0, SALVAGE_BAG.topQ),
   volMaster: isUnit,
   volFx: isUnit,
   volAmbient: isUnit,

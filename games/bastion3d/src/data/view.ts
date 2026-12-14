@@ -91,6 +91,9 @@ export const FLAMES = {
   /** Base sinks this far into its anchor per unit of size, m. */
   sink: 0.05,
   lights: 14,
+  /** nearest lit flames considered per light, and the least gap between two lit ones (m): a cluster gets one */
+  candidates: 4,
+  gap: 6,
   color: 0xff9842,
   /** Light intensity and range per unit of flame size, `lightY` above it, dimmed by up to 2 × `flicker` (noise, Hz),
    *  softened to `dayScale` by day so midday braziers don't glare while nighttime glows richly. */

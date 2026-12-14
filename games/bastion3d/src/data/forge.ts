@@ -17,18 +17,37 @@ export const SALVAGE = [
   { essence: 1 },
 ] as const satisfies readonly MatCost[];
 export const SALVAGE_SHARD = { q: 3, odds: 0.2 } as const;
-/** One-click salvage of the backpack (the slots past HERO.slots): gear up to quality `maxQ` (QUALITY order: blue),
- *  never what auto-salvage spares (gear/reclaim.ts spared: growth, set, legendary, cursed, quest), upgraded,
- *  soul box or artifact gear. */
-export const SALVAGE_BAG = { maxQ: 2 } as const;
+/** One-click salvage of the backpack (the slots past HERO.slots): gear up to a quality the player picks (QUALITY
+ *  order, `maxQ` by default: blue; at most `topQ`: purple), never what auto-salvage spares (gear/reclaim.ts spared:
+ *  growth, set, legendary, cursed, quest), upgraded, soul box or artifact gear. */
+export const SALVAGE_BAG = { maxQ: 2, topQ: 3 } as const;
 
-/** Upgrades +1 to +max: each adds `step` × the main affix; guaranteed 100% success at every level. */
+/** Upgrades +1 to +max: each adds `step` × every affix; guaranteed 100% success at every level. The label and
+ *  glow of an upgraded slot step up at each of `tiers` (style/inventory.css .upl). */
 export const UPGRADE = {
-  max: 5,
+  max: 10,
   step: 0.08,
-  cost: [{ scrap: 2 }, { scrap: 4 }, { scrap: 6 }, { scrap: 6, dust: 2 }, { scrap: 8, dust: 3 }],
-  odds: [1, 1, 1, 1, 1],
-} as const satisfies { max: number; step: number; cost: readonly MatCost[]; odds: readonly number[] };
+  cost: [
+    { scrap: 2 },
+    { scrap: 4 },
+    { scrap: 6 },
+    { scrap: 6, dust: 2 },
+    { scrap: 8, dust: 3 },
+    { scrap: 10, dust: 4 },
+    { scrap: 12, dust: 5 },
+    { scrap: 14, dust: 6 },
+    { scrap: 16, dust: 8, shard: 1 },
+    { scrap: 20, dust: 10, shard: 2 },
+  ],
+  odds: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  tiers: [1, 4, 7, 10],
+} as const satisfies {
+  max: number;
+  step: number;
+  cost: readonly MatCost[];
+  odds: readonly number[];
+  tiers: readonly number[];
+};
 
 /** Rerolling one random affix besides the main one (a new kind, never one the item has): its cost. */
 export const REROLL = { cost: { dust: 2 } } as const satisfies { cost: MatCost };

@@ -1,11 +1,12 @@
 // HUD and hotkey actions on the selection and the session (speed, sound, waves); results go to messages.
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
-import { setPref } from '../app/prefs.ts';
+import { PREFS, setPref } from '../app/prefs.ts';
 import { Snd } from '../audio/sound.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { cancelPlace, place } from '../buildings/place.ts';
 import { damagedBuildings, repairTargets } from '../buildings/repair.ts';
 import type { BuildingDef } from '../data/buildings.ts';
+import { SALVAGE_BAG } from '../data/forge.ts';
 import type { ItemKey } from '../data/items.ts';
 import type { TechKey } from '../data/research.ts';
 import type { UnitDef, UnitKey } from '../data/units.ts';
@@ -86,7 +87,12 @@ export const dropItem = (slot: number): void => report(command({ t: 'dropItem', 
 export const forgeItem = (t: Exclude<ForgeAct, ''>, slot: number): void => report(command({ t, slot }));
 export const purifyItem = (slot: number): void => report(command({ t: 'purify', slot }));
 export const sortHeroBag = (): void => report(command({ t: 'sortBag' }));
-export const salvageBag = (): void => report(command({ t: 'salvageBag' }));
+export const salvageBag = (): void => report(command({ t: 'salvageBag', q: PREFS.salvageQ }));
+/** Steps the one-click salvage's top quality by `by`, round SALVAGE_BAG's range. */
+export function stepSalvageQ(by: number): void {
+  const n = SALVAGE_BAG.topQ + 1;
+  setPref('salvageQ', (((PREFS.salvageQ + by) % n) + n) % n);
+}
 export const moveItemTo = (from: number, to: number): void => report(command({ t: 'moveItem', from, to }));
 export const pickBoon = (index: number): void => report(command({ t: 'boon', index }));
 export const researchTech = (key: TechKey): void => report(command({ t: 'research', key }));

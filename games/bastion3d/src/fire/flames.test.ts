@@ -50,11 +50,20 @@ interface Ref {
   s: number;
   lit: boolean;
 }
-/** Original algorithm on known world positions: per light, the first minimum among lit flames not taken yet. */
+/** Original algorithm on known world positions: the nearest lit flames (FLAMES.candidates per light, first minimum
+ *  among those not taken yet), then nearest first those at least FLAMES.gap m from every one already lit. */
 function reference(all: Ref[]): Ref[] {
+  const out: Ref[] = [];
+  for (const r of nearest(all)) {
+    if (out.length < FLAMES.lights && out.every((o) => (o.x - r.x) ** 2 + (o.z - r.z) ** 2 >= FLAMES.gap ** 2))
+      out.push(r);
+  }
+  return out;
+}
+function nearest(all: Ref[]): Ref[] {
   const taken = new Set<Ref>();
   const out: Ref[] = [];
-  for (let k = 0; k < FLAMES.lights; k++) {
+  for (let k = 0; k < FLAMES.lights * FLAMES.candidates; k++) {
     let best: Ref | null = null;
     let bd = Number.POSITIVE_INFINITY;
     for (const r of all) {
@@ -133,7 +142,8 @@ describe('flames', () => {
     stepFlames();
     const want = reference(refs);
     const lights = lightsInScene();
-    expect(want.length).toBe(FLAMES.lights);
+    expect(want.length).toBeGreaterThanOrEqual(FLAMES.lights / 2);
+    for (const L of lights.slice(want.length)) expect(L.intensity).toBe(0);
     want.forEach((r, k) => {
       const L = lights[k];
       expect(L.position.x).toBeCloseTo(r.x, 9);

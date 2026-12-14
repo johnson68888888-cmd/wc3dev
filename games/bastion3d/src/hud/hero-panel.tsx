@@ -10,7 +10,7 @@ import { BAG0, HERO, POT0 } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
 import { STONE_KEYS } from '../data/stones.ts';
-import { gearName } from '../gear/gear.ts';
+import { gearName, upTier } from '../gear/gear.ts';
 import { equipTarget } from '../gear/pickup.ts';
 import { activeGhouls } from '../heroes/ghouls.ts';
 import type { Carried } from '../heroes/hero.ts';
@@ -165,9 +165,19 @@ function Slot({
     >
       {k ? <Icon {...carriedIcon(k, n)} /> : i < BAG0 && <span class="ph">{SLOT_NAME[GEAR_SLOTS[i]]}</span>}
       {gear && !bag && <span class="ilv num">{gear.lv}</span>}
+      {gear?.up ? <UpLabel up={gear.up} /> : null}
       {hk && <kbd class="hk">{hk}</kbd>}
       <CooldownSweep left={left} total={total} />
     </Act>
+  );
+}
+
+/** A gear's forge upgrade, bottom left of its slot, coloured and glowing by upTier; it pops when the level rises. */
+function UpLabel({ up }: { up: number }): JSX.Element {
+  return (
+    <span key={up} class="upl num" data-t={upTier(up)}>
+      +{up}
+    </span>
   );
 }
 

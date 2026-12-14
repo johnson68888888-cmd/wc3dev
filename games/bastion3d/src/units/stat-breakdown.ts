@@ -122,12 +122,28 @@ function perkLabel(perk: TalentPerk): string {
 export function atkBreakdown(s: Soldier): StatBreakdown {
   const base = plainDef(s);
   const a = new StatAcc(base.dmg).add(ownLabel(s), s.def.dmg - base.dmg);
-  a.mul(techLabel('weapon'), techDmgMul());
-  if (G.streakTier >= 0) a.mul(`连杀 ${STREAK_TIERS[G.streakTier].name}`, streakMul());
-  a.mul(perkLabel('avatar'), avatarMul(s));
-  a.mul(boonLabel('heroPower'), heroPowerMul(s));
-  a.mul(STATUS.dmg2x.name, runeDmgMul());
+  for (const [label, k] of dmgFactors(s)) a.mul(label, k);
   return a.done(shotDmg(s, s.def.dmg));
+}
+
+/** The damage factors shotDmg applies to soldier s, with their labels (factors of 1 included). */
+function dmgFactors(s: Soldier): [string, number][] {
+  const out: [string, number][] = [[techLabel('weapon'), techDmgMul()]];
+  if (G.streakTier >= 0) out.push([`连杀 ${STREAK_TIERS[G.streakTier].name}`, streakMul()]);
+  out.push([perkLabel('avatar'), avatarMul(s)], [boonLabel('heroPower'), heroPowerMul(s)]);
+  out.push([STATUS.dmg2x.name, runeDmgMul()]);
+  return out;
+}
+
+/** 增伤: how much the damage factors raise every hit of soldier s (0: none), each source as its own share. */
+export function ampBreakdown(s: Soldier): StatBreakdown {
+  const a = new StatAcc(0);
+  let k = 1;
+  for (const [label, f] of dmgFactors(s)) {
+    a.add(label, k * f - k);
+    k *= f;
+  }
+  return a.done(k - 1);
 }
 
 /** Seconds between attacks. */

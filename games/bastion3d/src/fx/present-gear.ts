@@ -1,17 +1,19 @@
 // Presentation of gear events: great drops announced, chain lightning, corpse bursts, forge results.
 
 import { EVENT_FX, EVENT_PICK, LOOT_CEREMONY } from '../data/event-fx.ts';
+import { FLOAT_TEXT } from '../data/float-text.ts';
 import { type MatCost, UPGRADE } from '../data/forge.ts';
 import { SOULBOX } from '../data/growth.ts';
 import { QUALITY } from '../data/quality.ts';
 import { STONE, STONE_KEYS, type StoneKey } from '../data/stones.ts';
-import { type Gear, gearLook, gearName } from '../gear/gear.ts';
+import { type Gear, gearLook, gearName, upTier } from '../gear/gear.ts';
 import { addYield, MELT } from '../gear/reclaim.ts';
 import { matCostText, matsText } from '../hud/gear-text.ts';
 import { lootBanner, msg, SESSION } from '../hud/state.ts';
 import { codexSeen } from '../meta/codex.ts';
 import { E } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
+import { floatText } from './float-text.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { meltMsg } from './present-logic.ts';
 
@@ -42,10 +44,17 @@ const salvaged: OnEvent = (x, y, z, q) => {
   play(EVENT_FX.forge, x, y, z);
   msg(`分解了一件${QUALITY[q]?.grade ?? ''}装备。材料：${matsText()}`);
 };
-const gearUp: OnEvent = (x, y, z, lv, ok) => {
-  play(ok ? EVENT_FX.forgeUp : EVENT_FX.forge, x, y, z);
+/** Upgrade fx per upTier. */
+const UP_FX = [EVENT_FX.forgeUp, EVENT_FX.forgeUp2, EVENT_FX.forgeUp3, EVENT_FX.forgeUp4];
+const gearUp: OnEvent = (x, y, z, lv, got) => {
+  const ok = got > 0;
+  const t = upTier(lv);
+  play(ok ? UP_FX[Math.max(0, t)] : EVENT_FX.forge, x, y, z);
+  if (ok) floatText(x, FLOAT_TEXT.upY, z, `+${lv}  战力 +${got - 1}`, 'up');
   msg(
-    ok ? `强化成功：+${lv}` : `强化失败（+${lv + 1} 成功率 ${Math.round(UPGRADE.odds[lv] * 100)}%），材料已消耗`,
+    ok
+      ? `强化成功：+${lv}，战力 +${got - 1}`
+      : `强化失败（+${lv + 1} 成功率 ${Math.round(UPGRADE.odds[lv] * 100)}%），材料已消耗`,
     ok ? 'good' : '',
   );
 };

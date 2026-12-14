@@ -2,13 +2,14 @@
 // backpack's one-click salvage. Plain render helpers called from Inventory: no hooks and no signal reads (a signal
 // read would make Inventory signal-driven, and @preact/signals would then skip its re-renders with the panel).
 import type { JSX } from 'preact';
-import { REROLL, SALVAGE, SALVAGE_BAG, UPGRADE } from '../data/forge.ts';
+import { PREFS } from '../app/prefs.ts';
+import { REROLL, SALVAGE, UPGRADE } from '../data/forge.ts';
 import { SOULBOX } from '../data/growth.ts';
 import { QUALITY } from '../data/quality.ts';
 import { devourGate } from '../gear/devour.ts';
 import { bagSalvageCheck, bagSalvageSlots, forgeHere } from '../gear/forge.ts';
 import { reasonText } from '../sim/reason.ts';
-import { salvageBag } from './actions.ts';
+import { salvageBag, stepSalvageQ } from './actions.ts';
 import { pctOf } from './format.ts';
 import { devourRule, matCostText, matsText, stonesText } from './gear-text.ts';
 import { pickForge } from './hero-actions.ts';
@@ -32,7 +33,7 @@ const forgeTip = (k: Forge): string => {
     case 'salvage':
       return `把装备分解成材料：${SALVAGE.map((c, q) => `${QUALITY[q].grade} ${matCostText(c)}`).join('，')}`;
     case 'gearUp':
-      return `主词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}（100% 成功）`;
+      return `所有词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}（100% 成功）`;
     case 'reroll':
       return `花 ${matCostText(REROLL.cost)} 随机重掷一条非主词条`;
     case 'socket':
@@ -79,25 +80,55 @@ export function renderForgeBar(): JSX.Element {
   );
 }
 
-/** 一键分解 on the backpack header: breaks its gear up to blue (SALVAGE_BAG), shown with how many it takes. */
+/** 一键分解 on the backpack header: breaks its gear up to the quality the button beside it picks (PREFS.salvageQ,
+ *  SALVAGE_BAG), shown with how many it takes. */
 export function renderBagSalvage(): JSX.Element {
-  const block = bagSalvageCheck();
-  const n = bagSalvageSlots().length;
+  const q = PREFS.salvageQ;
+  const block = bagSalvageCheck(q);
+  const n = bagSalvageSlots(q).length;
   const lines = (): string[] => [
-    `分解背包里${QUALITY[SALVAGE_BAG.maxQ].name}及以下的装备，共 ${n} 件`,
+    `分解背包里${QUALITY[q].name}及以下的装备，共 ${n} 件`,
     `不含诅咒、强化过、成长装备、任务物品和${SOULBOX.name}`,
     block ? reasonText(block) : `材料：${matsText()}`,
   ];
   return (
+    <>
+      {renderSalvageQ(q)}
+      <button
+        type="button"
+        class="sort"
+        data-salvage-bag=""
+        disabled={!!block}
+        onClick={salvageBag}
+        {...tipHandlers(tipOf('一键分解', undefined, lines))}
+      >
+        一键分解
+      </button>
+    </>
+  );
+}
+
+/** The one-click salvage's top quality: click for the next, right-click for the one before. */
+function renderSalvageQ(q: number): JSX.Element {
+  const lines = (): string[] => [
+    `一键分解只分解${QUALITY[q].name}及以下的装备`,
+    '左键提高一档，右键降低一档（白、绿、蓝、紫）',
+    '传奇、套装、诅咒、强化过的装备始终不会被分解',
+  ];
+  const step = (by: number) => (e: MouseEvent) => {
+    e.preventDefault();
+    stepSalvageQ(by);
+  };
+  return (
     <button
       type="button"
-      class="sort"
-      data-salvage-bag=""
-      disabled={!!block}
-      onClick={salvageBag}
-      {...tipHandlers(tipOf('一键分解', undefined, lines))}
+      class="sort salvq"
+      data-q={q}
+      onClick={step(1)}
+      onContextMenu={step(-1)}
+      {...tipHandlers(tipOf('分解品质', undefined, lines))}
     >
-      一键分解
+      ≤{QUALITY[q].name.slice(0, 1)}
     </button>
   );
 }

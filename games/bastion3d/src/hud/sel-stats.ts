@@ -17,6 +17,7 @@ import { type ZombieType, ZT } from '../data/zombies.ts';
 import { critMulOf } from '../units/combat-stats.ts';
 import { rankOf } from '../units/soldier-rank.ts';
 import {
+  ampBreakdown,
   armorBreakdown,
   atkBreakdown,
   critBreakdown,
@@ -105,6 +106,17 @@ export function soldierCombat(s: Soldier, order: OrderKind): Combat {
     rows.push(row('暴击', crit, F_PCT, () => [`暴击造成 ${fmt(mul, 2)} 倍伤害`]));
   }
   if (d.evade) rows.push({ label: '闪避', value: pctOf(d.evade) });
+  const amp = ampBreakdown(s);
+  if (Math.abs(amp.final) > 1e-6) {
+    const tip = () => ['普攻伤害的总加成，已计入上方的攻击'];
+    rows.push({
+      label: '增伤',
+      value: `${amp.final > 0 ? '+' : ''}${pctOf(amp.final)}`,
+      bad: amp.final < 0,
+      tip,
+      rows: shownStat(amp, F_PCT).rows,
+    });
+  }
   rows.push(killsRow(s), { label: '状态', value: ORDER_NAME[order] });
   return { atk: atkStat(atkBreakdown(s), d.atkType), arm: armStat(armorBreakdown(s), d.armorType), rows };
 }
