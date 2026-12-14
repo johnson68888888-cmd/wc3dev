@@ -266,14 +266,13 @@ function vacate(b: Building): void {
   for (const o of BLD) if (o.alive && o.done && o.def.key === 'saw') sawClaim(o);
 }
 
-/**
- * Set by sim.ts to collapse.ts's `collapseAt` / `releaseHouse` (collapse.ts needs units.ts, which imports this module).
- */
-export const BLD_HOOK: { collapse: (b: Building) => void; release: (b: Building, n: number, spread: number) => void } =
-  {
-    collapse: () => {},
-    release: () => {},
-  };
+/** Set by sim.ts: collapse.ts's `collapseAt` / `releaseHouse` (collapse.ts needs units.ts, which imports this
+ *  module) and the build deputy's `deputyFell` (a building fell to damage). */
+export const BLD_HOOK: {
+  collapse: (b: Building) => void;
+  release: (b: Building, n: number, spread: number) => void;
+  fell: (b: Building) => void;
+} = { collapse: () => {}, release: () => {}, fell: () => {} };
 
 /** Removes b from the map; `quiet` (new game, demolish) skips events and consequences (house zombies, defeat). */
 export function bDestroy(b: Building, quiet = false): void {
@@ -290,6 +289,7 @@ export function bDestroy(b: Building, quiet = false): void {
   G.dirtyEco = true;
   if (quiet) return;
   EV.emit(E.bldDestroyed, b.x, 0, b.z, 0, b.id);
+  BLD_HOOK.fell(b);
   runLost(!!b.def.wall);
   if (b.def.key === 'house') {
     const n = BLD_RULES.houseZombies;

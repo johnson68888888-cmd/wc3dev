@@ -7,8 +7,9 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
   `noise3(x, y, z)`, `fbm3(x, y, z, octaves = 4)`.
 - `rng(seed): Rng` mulberry32, `r()` in [0, 1), `r.state` read/write for save; `rngStream(seed, name)` per subsystem.
 - `createStepLoop(hz = 20, maxSteps = 8)` → `{ step, dt, alpha, advance(sec, run(dt, step)) → n, reset(step = 0) }`.
-- `createCommands(table, onReject?)` → `{ push, check(world, cmd), flush(world, step), run, log, clear, restore(log) }`;
-  table entry `{ validate?(w, c) → string | null, apply(w, c) }`; `replayer(log)(step, push)` re-feeds a log.
+- `createCommands(table, onReject?)` → `{ push, check(world, cmd), flush(world, step), run, exec, log, clear,
+  restore(log) }`; `exec(world, cmd)` validates and applies unlogged (in-step AI deciders a replay recomputes); table
+  entry `{ validate?(w, c) → string | null, apply(w, c) }`; `replayer(log)(step, push)` re-feeds a log.
 - `createEvents(cap)` → `{ kind, x, y, z, v, id, n, emit(kind, x, y, z, v, id), clear() }` numeric columns.
 - `createSoA(schema, cap)` → `{ cols, alive, end, count, alloc(), free(i), clear(), save(), load(s) }` (schema: column →
   TypedArray ctor); `save()` → `SoASave` plain copy of the used slots + free list, `load` keeps the alloc order.

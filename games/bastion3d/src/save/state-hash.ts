@@ -207,6 +207,23 @@ const orderHash = (h: Hasher, o: UnitOrder): void => {
   h.str(o.kind).num(o.x).num(o.z).num(o.x2).num(o.z2).num(o.target);
 };
 
+/** AI state per faction: brain memory, the touch record, the build deputy and its ruins. */
+function factionsHash(h: Hasher): void {
+  for (const f of G.factions) {
+    h.num(f.mem.thinks).num(f.mem.lastAct).num(f.mem.lastTarget);
+    h.num(f.touch.step).num(f.touch.ids.length).num(f.touch.cells.length);
+    for (const id of f.touch.ids) h.num(id);
+    for (const c of f.touch.cells) h.num(c);
+    const d = f.deputy;
+    if (!d) continue;
+    h.num(d.on ? 1 : 0)
+      .str(d.style)
+      .num(d.keep)
+      .num(d.ruins.length);
+    for (const r of d.ruins) h.num(r.id).num(r.t);
+  }
+}
+
 /** Wave flags and the pending spawn queue. */
 function waveHash(h: Hasher): void {
   h.num(G.warned ? 1 : 0)
@@ -225,6 +242,7 @@ export function stateHash(): string {
   if (G.rules.waves > WAVES) h.arr(RUN.subarray(RS.extraLeak));
   for (const s of rngStates()) h.num(s);
   heroHash(h);
+  factionsHash(h);
   campHash(h);
   lootHash(h);
   h.arr(gFire);

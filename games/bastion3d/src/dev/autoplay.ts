@@ -1,5 +1,6 @@
 // A scripted player for balance runs: builds by a fixed plan, trains, repairs, levels and casts with the hero.
 import { TAU } from '@wc3dev/core';
+import { OWN, senseHome } from '../ai/own-view.ts';
 import { BLD, type Building, footprint, sawPreview } from '../buildings/buildings.ts';
 import { buildCheck } from '../buildings/tech.ts';
 import { BOT, BOT_PLAN } from '../data/autoplay.ts';
@@ -16,13 +17,15 @@ import { command } from '../sim/commands.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import type { SoldierId } from '../sim/ids.ts';
 import { popUsed, SOL, type Soldier } from '../units/units.ts';
+import { findRecommendedBase } from '../world/found-base.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
 
 const has = (key: BuildingKey): Building[] => BLD.filter((b) => b.alive && b.def.key === key);
 const soldiers = (): number => SOL.filter((s) => s.alive && !s.def.hero).length;
 const fund = (gold: number, wood: number): boolean => G.gold >= gold && G.wood >= wood;
 
-/** The best legal spot for `key` on rings rMin..rMax m around the camp: sawmills by trees in reach, towers spread by
+/** The best legal spot for `key` on rings rMin..rMax m around home (the command centre): sawmills by trees in reach,
+ * towers spread by
  *  angle away from the other towers, the rest nearest first. */
 function spot(key: BuildingKey, rMin: number, rMax: number): [number, number] | null {
   const def = BDEF[key];
@@ -31,7 +34,7 @@ function spot(key: BuildingKey, rMin: number, rMax: number): [number, number] | 
   let bestV = Number.NEGATIVE_INFINITY;
   for (let r = rMin; r <= rMax; r += 1)
     for (let a = 0; a < TAU; a += 0.2) {
-      const fp = footprint(def, Math.cos(a) * r, Math.sin(a) * r);
+      const fp = footprint(def, OWN.homeX + Math.cos(a) * r, OWN.homeZ + Math.sin(a) * r);
       if (buildCheck(def, fp)) continue;
       const v = spotValue(key, fp.cx, fp.cz, r, towers);
       if (v > bestV) [best, bestV] = [[fp.cx, fp.cz], v];
@@ -127,8 +130,8 @@ function heroStep(hero: HeroKind): void {
   else if (hero === 'blademaster') bladeCasts(s);
   else if (hero === 'lichking') lichCasts(s);
   else castAll(s);
-  const near = crowd(0, 0, BOT.guardR);
-  const [x, z] = near.n ? [near.x, near.z] : [0, BOT.heroHome];
+  const near = crowd(OWN.homeX, OWN.homeZ, BOT.guardR);
+  const [x, z] = near.n ? [near.x, near.z] : [OWN.homeX, OWN.homeZ + BOT.heroHome];
   orderIf(GOALS.hero, [s.id], x, z);
 }
 
@@ -189,8 +192,10 @@ function bossNear(s: Soldier, r: number): boolean {
 function armyStep(): void {
   const ids = SOL.filter((s) => s.alive && !s.def.hero).map((s) => s.id as SoldierId);
   if (!ids.length) return;
-  const near = crowd(0, 0, BOT.guardR);
-  const [x, z] = near.n ? [near.x * BOT.armyLean, near.z * BOT.armyLean] : [0, BOT.armyHome];
+  const { homeX: hx, homeZ: hz } = OWN;
+  const near = crowd(hx, hz, BOT.guardR);
+  const lean = (h: number, n: number): number => h + (n - h) * BOT.armyLean;
+  const [x, z] = near.n ? [lean(hx, near.x), lean(hz, near.z)] : [hx, hz + BOT.armyHome];
   orderIf(GOALS.army, ids, x, z);
 }
 
@@ -198,6 +203,11 @@ function armyStep(): void {
 export function botThink(hero: HeroKind): void {
   if (G.step === 0) GOALS.hero[0] = GOALS.army[0] = 1e9;
   if (G.over) return;
+  if (!G.founded) {
+    const [x, z] = findRecommendedBase();
+    command({ t: 'foundBase', x, z });
+  }
+  senseHome();
   if (G.boonOffer.length) command({ t: 'boon', index: 0 });
   repairStep();
   const wait = buildStep();

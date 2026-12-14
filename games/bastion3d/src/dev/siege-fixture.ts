@@ -1,12 +1,13 @@
 // Benchmark scenarios: the DESIGN.md scale target, 3000 active zombies closing in on a walled, defended camp, the
-// same siege fought by soldiers and a geared hero (the per-step paths of units, skills and legends), and by full
-// garrisons.
+// same siege fought by soldiers and a geared hero (the per-step paths of units, skills and legends), by full
+// garrisons, and with the build deputy repairing.
 
 import { rng, TAU } from '@wc3dev/core';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import type { Gear } from '../gear/gear.ts';
 import { heroSpawned } from '../heroes/hero.ts';
+import { command } from '../sim/commands.ts';
 import { EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
@@ -78,6 +79,16 @@ export function garrisoned(): void {
     const n = b.def.garrison ?? 0;
     for (let i = 0; i < n; i++) uSpawn('ranger', b.x + i - n / 2, b.z + b.def.w / 2 + 0.5).enter = b.id;
   }
+}
+
+/**
+ * The siege with the build deputy on, no reserve and gold to spare: it repairs walls and rebuilds them as they fall.
+ */
+export function deputySiege(): void {
+  siege();
+  command({ t: 'deputy', on: true, keep: 0 });
+  G.gold = 1e6;
+  G.wood = 1e6;
 }
 
 /** One sim step with events drained, as the game loop does. */

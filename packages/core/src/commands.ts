@@ -30,6 +30,11 @@ export interface Commands<W, U extends Command> {
    * last completed step, so a replay applies it before step + 1 like a queued command. Returns the reason or null.
    */
   run(world: W, step: number, cmd: U): string | null;
+  /**
+   * Validate and apply now without logging: for deciders that run inside the step (AI brains), whose decisions a
+   * replay recomputes, so a logged copy would apply twice. Returns the reason or null.
+   */
+  exec(world: W, cmd: U): string | null;
   /** Applied commands in order, for replays and bug reports. */
   readonly log: readonly Recorded<U>[];
   clear(): void;
@@ -49,12 +54,16 @@ export function createCommands<W, U extends Command>(
     if (!d) return `unknown command ${cmd.t}`;
     return d.validate?.(world, cmd) ?? null;
   };
-  const run = (world: W, step: number, cmd: U): string | null => {
+  const exec = (world: W, cmd: U): string | null => {
     const why = check(world, cmd);
     if (why) return why;
     def(cmd)?.apply(world, cmd);
-    log.push({ step, cmd });
     return null;
+  };
+  const run = (world: W, step: number, cmd: U): string | null => {
+    const why = exec(world, cmd);
+    if (!why) log.push({ step, cmd });
+    return why;
   };
   return {
     push(cmd) {
@@ -70,6 +79,7 @@ export function createCommands<W, U extends Command>(
       queue.length = 0;
     },
     run,
+    exec,
     log,
     clear() {
       queue.length = 0;

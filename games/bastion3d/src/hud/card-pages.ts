@@ -29,6 +29,7 @@ import {
   upgradeSelected,
 } from './actions.ts';
 import { type CardCmd, type CardPage, cardSlots, packCard } from './card-cmd.ts';
+import { deputyCmds } from './deputy-card.ts';
 import { buildingInfo, needLine, ORDER_TIP, trainTip } from './describe.ts';
 import { unloadCmd } from './garrison-actions.ts';
 import { shopTip } from './gear-text.ts';
@@ -211,7 +212,7 @@ function buildingTop(b: Building, train: CardCmd[]): (CardCmd | null)[] {
   if (b.def.shop) return shopCmds();
   if (b.def.key === 'altar') return [...train, craftCmd(), devourCmd()];
   if (b.def.key === 'barracks') return [...train, techCmd('weapon'), techCmd('armor')];
-  if (b.def.key === 'cc') return [techCmd('fort')];
+  if (b.def.key === 'cc') return [techCmd('fort'), ...deputyCmds()];
   return [...train];
 }
 

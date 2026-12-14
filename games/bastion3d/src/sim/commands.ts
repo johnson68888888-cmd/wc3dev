@@ -2,6 +2,8 @@
 
 import { type CommandTable, createCommands } from '@wc3dev/core';
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
+import { type DeputyCmd, deputyApply, deputyCheck } from '../ai/deputy-cmd.ts';
+import { touchMark } from '../ai/touch.ts';
 import { BLD, type Building, bDestroy, footprint, placeBuilding } from '../buildings/buildings.ts';
 import { garrisonApply, garrisonCheck, garrisonRelease, unloadCheck } from '../buildings/garrison.ts';
 import { investedCost, repairApply, repairCheck } from '../buildings/repair.ts';
@@ -11,6 +13,7 @@ import { trainApply, trainCancel, trainCancelCheck, trainCheck } from '../buildi
 import { upgradeApply, upgradeCheck } from '../buildings/upgrade.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
+import { FACTION, type FactionId } from '../data/factions.ts';
 import type { ItemKey } from '../data/items.ts';
 import type { TreeLevels } from '../data/legacy.ts';
 import type { TechKey } from '../data/research.ts';
@@ -59,7 +62,7 @@ import { callWaveNow, G } from './game-state.ts';
 import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
 import { why } from './reason.ts';
 
-export type Cmd =
+type CmdBody =
   | { t: 'foundBase'; x: number; z: number }
   | { t: 'build'; key: BuildingKey; x: number; z: number }
   | { t: 'demolish'; id: BuildingId }
@@ -111,8 +114,12 @@ export type Cmd =
   | { t: 'boon'; index: number }
   /** researches one level of weapon / armor / fort tech (research.ts) */
   | { t: 'research'; key: TechKey }
+  /** the build deputy's switch, reserve and style (ai/deputy-cmd.ts) */
+  | DeputyCmd
   /** dev console (dev-cheats.ts); recorded like any command */
   | CheatCmd;
+/** A command, issued by faction `f` (absent: the player). Everything a command acts on belongs to the player. */
+export type Cmd = CmdBody & { f?: FactionId };
 
 type World = typeof G;
 const bld = (id: BuildingId): Building | undefined => BLD[id];
@@ -247,14 +254,28 @@ const TABLE: CommandTable<World, Cmd> = {
   autocast: { validate: (_w, c) => autocastCheck(c.skill) || null, apply: (_w, c) => autocastApply(c.skill) },
   boon: { validate: (_w, c) => boonCheck(c.index) || null, apply: (_w, c) => boonApply(c.index) },
   research: { validate: (_w, c) => techCheck(c.key) || null, apply: (_w, c) => techApply(c.key) },
+  deputy: { validate: (_w, c) => deputyCheck(c) || null, apply: (_w, c) => deputyApply(c) },
   cheat: { validate: (_w, c) => cheatCheck(c.op) || null, apply: (_w, c) => cheatApply(c.op) },
 };
 
-// every command books the gold and wood it moved (run-stats.ts)
-for (const e of Object.values(TABLE) as unknown as { apply: (w: World, c: Cmd) => void }[]) {
-  const apply = e.apply;
+/** Player priority (ai/touch.ts): the buildings and cells a command acts on. */
+function markTouched(c: Cmd): void {
+  const f = c.f ?? FACTION.player;
+  if (c.t === 'build') touchMark(f, -1, footprint(BDEF[c.key], c.x, c.z).cells);
+  else if (c.t === 'demolish') touchMark(f, c.id, BLD[c.id].cells);
+  else if (c.t === 'repair') for (const id of c.ids) touchMark(f, id);
+  else if ('id' in c) touchMark(f, c.id);
+}
+
+type Entry = { validate?: (w: World, c: Cmd) => string | null; apply: (w: World, c: Cmd) => void };
+// every command: issued by the faction that owns what it acts on, marks what it touched, books the gold and wood it
+// moved (run-stats.ts)
+for (const e of Object.values(TABLE) as unknown as Entry[]) {
+  const { apply, validate } = e;
+  e.validate = (w, c) => ((c.f ?? FACTION.player) !== FACTION.player ? why('notYours') : (validate?.(w, c) ?? null));
   e.apply = (w, c) => {
     runSettle();
+    markTouched(c);
     apply(w, c);
     runSettle();
   };
