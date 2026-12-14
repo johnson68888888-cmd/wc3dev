@@ -149,8 +149,7 @@
         outline: 1px solid var(--accent-lt);
       }
     }
-    /* the right column (hero, sys) is the wider one: three keys a row there keeps the page free of scrolling */
-    & .key-card:is([data-group="hero"], [data-group="sys"]) .key-grid {
+    & .key-card[data-group="sys"] .key-grid {
       @container (width > 740px) {
         grid-template-columns: repeat(3, 1fr);
         gap: 2px 9px;

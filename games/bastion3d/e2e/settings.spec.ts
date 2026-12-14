@@ -79,7 +79,7 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
     );
   await page.click('#game-menu [data-pref="hpBars:always"]');
   await page.click('#game-menu [data-pref="lootMin:2"]');
-  await expect.poll(() => picked(page)).toEqual(['极致', '多', '总是显示', '关闭', '蓝+']);
+  await expect.poll(() => picked(page)).toEqual(['极致', '多', '总是显示', '关闭', '蓝+', '白装']);
   await ev(page, '__dbg.setSpeed(1)');
   await expect.poll(bars).toBeGreaterThan(0);
   await page.click('#game-menu [data-pref="hpBars:hero"]');
