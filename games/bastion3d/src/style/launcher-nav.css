@@ -158,3 +158,16 @@
     color: var(--blood);
   }
 }
+/* window row under the tools: fullscreen and (desktop) quit, an equal pair */
+.lsys {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  & .bev {
+    flex: 1;
+    padding: 7px 10px;
+    font-size: 13px;
+    text-align: center;
+    white-space: nowrap;
+  }
+}

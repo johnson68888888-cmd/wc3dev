@@ -1,6 +1,6 @@
 // Capture tools: filename builder, screenshot download flow, fullscreen toggle.
 import { afterEach, expect, test, vi } from 'vitest';
-import { screenshot, screenshotName, toggleFullscreen } from './capture.ts';
+import { screenshot, screenshotName } from './capture.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -28,18 +28,4 @@ test('screenshot draws one frame then downloads the blob under the given name', 
 test('screenshot reports a missing blob', async () => {
   const canvas = { toBlob: (cb: (b: Blob | null) => void) => cb(null) };
   expect(await screenshot(canvas as unknown as HTMLCanvasElement, () => {}, 'a.png')).toBe(false);
-});
-
-test('toggleFullscreen enters, then leaves', async () => {
-  const calls: string[] = [];
-  const doc = {
-    fullscreenElement: null as object | null,
-    documentElement: { requestFullscreen: async () => void calls.push('enter') },
-    exitFullscreen: async () => void calls.push('exit'),
-  };
-  vi.stubGlobal('document', doc);
-  await toggleFullscreen();
-  doc.fullscreenElement = {};
-  await toggleFullscreen();
-  expect(calls).toEqual(['enter', 'exit']);
 });

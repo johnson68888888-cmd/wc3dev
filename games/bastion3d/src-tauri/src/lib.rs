@@ -28,6 +28,12 @@ fn toggle_fullscreen(window: Window) -> Result<bool, String> {
     apply_fullscreen(&window, next)
 }
 
+/// The launcher's 退出游戏: closes the desktop client.
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    app.exit(0);
+}
+
 /// 鼠标锁定: confines the OS cursor to the window (true) or frees it; the cursor never moves.
 #[tauri::command]
 fn set_cursor_grab(window: Window, grab: bool) -> Result<(), String> {
@@ -131,6 +137,7 @@ pub fn run() {
             is_fullscreen,
             set_fullscreen,
             toggle_fullscreen,
+            quit_app,
             set_cursor_grab,
             save_slot,
             load_slot,
