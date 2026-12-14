@@ -86,6 +86,7 @@ export const dropItem = (slot: number): void => report(command({ t: 'dropItem', 
 export const forgeItem = (t: Exclude<ForgeAct, ''>, slot: number): void => report(command({ t, slot }));
 export const purifyItem = (slot: number): void => report(command({ t: 'purify', slot }));
 export const sortHeroBag = (): void => report(command({ t: 'sortBag' }));
+export const salvageBag = (): void => report(command({ t: 'salvageBag' }));
 export const moveItemTo = (from: number, to: number): void => report(command({ t: 'moveItem', from, to }));
 export const pickBoon = (index: number): void => report(command({ t: 'boon', index }));
 export const researchTech = (key: TechKey): void => report(command({ t: 'research', key }));

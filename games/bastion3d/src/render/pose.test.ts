@@ -16,7 +16,6 @@ import { SOL_AIM_POSE, SOL_IDLE_POSE, type WeaponPose } from '../data/pose.ts';
 import { ZOMBIE_RAM_THRUST, ZOMBIE_RAM_WALK } from '../data/zombie-pose.ts';
 import { BLADE_GEAR, BLADE_RIG, bladeGeo, bladeLo } from '../heroes/blade-model.ts';
 import { bladeSwing } from '../heroes/blade-pose.ts';
-import { ghoulGeo, ghoulLo } from '../heroes/ghoul-model.ts';
 import { HERO_RIG, heroGeo, heroLo } from '../heroes/hero-model.ts';
 import { firebearerGeo, firebearerLo } from '../units/firebearer-model.ts';
 import { fireThrowPhase } from '../units/firebearer-pose.ts';
@@ -158,7 +157,6 @@ describe('LOD budgets', () => {
       [sniperGeo, sniperLo],
       [heroGeo, heroLo],
       [bladeGeo, bladeLo],
-      [ghoulGeo, ghoulLo],
       [guardsmanGeo, guardsmanLo],
       [firebearerGeo, firebearerLo],
     ]) {

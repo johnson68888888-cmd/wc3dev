@@ -23,6 +23,7 @@ import { buildKey, skillHotkey, trainKey } from '../hud/hotkeys.ts';
 import { CURSE_ICON, GEAR_ICON, ITEM_ICON, STONE_ICON } from '../hud/icons/items.ts';
 import { ART_ICON, LEGEND_ICON, SET_ICON } from '../hud/icons/loot.ts';
 import { SKILL_ICON, TALENT_ICON } from '../hud/icons/skills.ts';
+import { STAT_ICON } from '../hud/icons/stats.ts';
 import { STATUS_ICON } from '../hud/icons/status.ts';
 import { WORLD_ICON } from '../hud/icons/world.ts';
 import { skillTip, talentTip } from '../hud/skill-text.ts';
@@ -112,13 +113,19 @@ const src = (dir: string): string[] =>
     .map((f) => readFileSync(`${f.parentPath}/${f.name}`, 'utf8'));
 const code = src('..').join('\n');
 
-/** Whether an icon name (`key`, `leg:key`, `set:key:i`, `status:key`) names a glyph in the icon tables. */
+/**
+ * Whether an icon name (`key`, `leg:key`, `set:key:i`, `status:key`, `stone:` / `curse:` / `stat:key`) names a glyph in
+ * the icon tables.
+ */
 function iconExists(name: string): boolean {
   const [g, k = '', i = ''] = name.split(':');
   const flat: object = { ...WORLD_ICON, ...ITEM_ICON, ...SKILL_ICON };
   if (!name.includes(':')) return g in flat;
   if (g === 'leg') return k in LEGEND_ICON;
   if (g === 'status') return k in STATUS_ICON;
+  if (g === 'stone') return k in STONE_ICON;
+  if (g === 'curse') return k in CURSE_ICON;
+  if (g === 'stat') return k in STAT_ICON;
   return g === 'set' && k in SET_ICON && Number(i) < SET_ICON[k as keyof typeof SET_ICON].length;
 }
 

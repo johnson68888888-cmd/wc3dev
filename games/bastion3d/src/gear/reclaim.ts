@@ -34,16 +34,16 @@ export function melt(g: Gear, x: number, z: number, how: MeltHow): void {
 }
 
 /** Gear auto-salvage and the reclaim never take: growth, set, legendary, cursed and quest gear. */
-const special = (g: Gear): boolean => isGrowth(g) || !!g.set || !!g.leg || !!g.curse || !!g.quest;
+export const spared = (g: Gear): boolean => isGrowth(g) || !!g.set || !!g.leg || !!g.curse || !!g.quest;
 
 /** Whether a fresh drop of g melts at once under the match's auto-salvage choice. */
-export const autoMelts = (g: Gear): boolean => g.q <= G.loot.auto && !special(g);
+export const autoMelts = (g: Gear): boolean => g.q <= G.loot.auto && !spared(g);
 
 /** A hero put-down of the last LOOT.lockT s: safe from eviction and the reclaim. */
 export const kept = (d: Drop): boolean => d.lock && G.time - d.t < LOOT.lockT;
 
 /** Whether the dawn reclaim takes drop d. */
-export const reclaimable = (d: Drop): boolean => d.gear.q <= LOOT.reclaimQ && !special(d.gear) && !kept(d);
+export const reclaimable = (d: Drop): boolean => d.gear.q <= LOOT.reclaimQ && !spared(d.gear) && !kept(d);
 
 /** How many drops the reclaim would take now. Allocates nothing. */
 export function reclaimCount(): number {

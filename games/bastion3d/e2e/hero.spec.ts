@@ -1,5 +1,6 @@
 // Playwright: the altar summons one hero; the shop beside it sells items; the inventory uses, sells and moves them;
-// the forge on the learn page salvages and upgrades gear; great drops are announced.
+// the forge toolbar over the inventory salvages and upgrades gear, 一键分解 breaks the backpack's plain gear; great
+// drops are announced.
 import { expect, type Page, test } from '@playwright/test';
 import { IDEF } from '../src/data/items.ts';
 import { ev, frames, open, type Pt, project } from './view.ts';
@@ -115,7 +116,7 @@ test('hero skills: learn from the learn page, aim and cast from the card, the ul
   expect(errors).toEqual([]);
 });
 
-test('forge: near a shop the learn page salvages and upgrades every gear clicked until right click or Esc', async ({
+test('forge: near a shop the inventory toolbar salvages and upgrades gear clicked until right click or Esc', async ({
   page,
 }) => {
   const errors = await open(page, (s) => page.click(s));
@@ -136,9 +137,9 @@ test('forge: near a shop the learn page salvages and upgrades every gear clicked
   await frames(page);
   const [h] = await project(page, '__dbg.SOL.filter((s) => s.def.hero).map((s) => [s.x, 1, s.z])');
   await page.mouse.click(...h);
-  await page.locator('#card [data-act="learnMenu"]').click();
   const slots = page.locator('#inv [data-slot]');
-  await page.locator('#card [data-forge="salvage"]').click();
+  await page.locator('#inv [data-forge="salvage"]').click();
+  await expect(page.locator('#inv [data-forge="salvage"]')).toHaveAttribute('aria-pressed', 'true');
   // the mode stays on: two gears salvaged with one pick of the button
   await slots.nth(0).click();
   await slots.nth(2).click();
@@ -147,13 +148,19 @@ test('forge: near a shop the learn page salvages and upgrades every gear clicked
   await expect(page.locator('#inv .forge-on')).toHaveText('分解中');
   await slots.nth(1).click({ button: 'right' });
   await expect(page.locator('#inv .forge-on')).toHaveCount(0);
-  await page.locator('#card [data-forge="gearUp"]').click();
+  await page.locator('#inv [data-forge="gearUp"]').click();
   await slots.nth(1).click();
   expect(await ev(page, '__dbg.G.hero.items[1].up')).toBe(1);
   expect(await ev(page, '__dbg.G.mats.scrap')).toBe(4);
   await page.keyboard.press('Escape');
   await expect(page.locator('#inv .forge-on')).toHaveCount(0);
   expect(await ev(page, '__dbg.G.hero.items[1].up')).toBe(1);
+  // 一键分解: the backpack's gear up to blue breaks, the purple piece stays
+  await ev(page, `__dbg.G.hero.items[6] = ${bow(0)}; __dbg.G.hero.items[7] = ${bow(3)};`);
+  await frames(page);
+  await page.locator('#inv [data-salvage-bag]').click();
+  expect(await ev(page, '[__dbg.G.hero.items[6], __dbg.G.hero.items[7].q]')).toEqual([null, 3]);
+  await expect(page.locator('#inv [data-salvage-bag]')).toBeDisabled();
   await expect(page.locator('#sel .stab')).toContainText('材料');
   // a great drop is announced across the screen
   await ev(page, `__dbg.lootAnnounce({ base: 'bow', q: 4, lv: 8, aff: [], leg: 'thunder' })`);

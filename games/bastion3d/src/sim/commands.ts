@@ -3,7 +3,6 @@
 import { type CommandTable, createCommands } from '@wc3dev/core';
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
 import { type DeputyCmd, deputyApply, deputyCheck } from '../ai/deputy-cmd.ts';
-import { markTouched } from '../ai/touch-cmd.ts';
 import { BLD, type Building, bDestroy, footprint, placeBuilding } from '../buildings/buildings.ts';
 import { garrisonApply, garrisonCheck, garrisonRelease, unloadCheck } from '../buildings/garrison.ts';
 import { investedCost, repairApply, repairCheck } from '../buildings/repair.ts';
@@ -13,7 +12,7 @@ import { trainApply, trainCancel, trainCancelCheck, trainCheck } from '../buildi
 import { upgradeApply, upgradeCheck } from '../buildings/upgrade.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
-import { FACTION, type FactionId } from '../data/factions.ts';
+import type { FactionId } from '../data/factions.ts';
 import type { ItemKey } from '../data/items.ts';
 import type { TreeLevels } from '../data/legacy.ts';
 import type { TechKey } from '../data/research.ts';
@@ -23,6 +22,8 @@ import { type CheatCmd, cheatApply, cheatCheck } from '../dev/dev-cheats.ts';
 import { craftApply, craftCheck } from '../gear/artifact.ts';
 import { devourApply, devourCheck } from '../gear/devour.ts';
 import {
+  bagSalvageApply,
+  bagSalvageCheck,
   rerollApply,
   rerollCheck,
   salvageApply,
@@ -61,11 +62,12 @@ import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck 
 import { sortBag } from '../heroes/hero-sort.ts';
 import { boonApply, boonCheck } from '../meta/boons.ts';
 import { legacyApply, legacyCheck } from '../meta/legacy-gear.ts';
-import { IN, runGain, runSettle } from '../meta/run-stats.ts';
+import { IN, runGain } from '../meta/run-stats.ts';
 import { uAttack, uHalt, uOrder } from '../units/unit-orders.ts';
 import { SOL } from '../units/units.ts';
 import { foundBaseAt } from '../world/found-base.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
+import { guardCommands } from './command-guard.ts';
 import { E, EV } from './events.ts';
 import { callWaveNow, G } from './game-state.ts';
 import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
@@ -106,6 +108,8 @@ type CmdBody =
   | { t: 'lootAuto'; q: number }
   /** the forge at a shop nearby: salvage, upgrade or reroll the gear in a slot */
   | { t: 'salvage'; slot: number }
+  /** salvages the backpack's plain gear at once (SALVAGE_BAG) */
+  | { t: 'salvageBag' }
   | { t: 'gearUp'; slot: number }
   | { t: 'reroll'; slot: number }
   | { t: 'socket'; slot: number }
@@ -254,6 +258,7 @@ const TABLE: CommandTable<World, Cmd> = {
   reclaim: { validate: () => reclaimCheck() || null, apply: reclaimApply },
   lootAuto: { validate: (_w, c) => lootAutoCheck(c.q) || null, apply: (_w, c) => lootAutoApply(c.q) },
   salvage: slotCmd(salvageCheck, salvageApply),
+  salvageBag: { validate: () => bagSalvageCheck() || null, apply: bagSalvageApply },
   gearUp: slotCmd(upCheck, upApply),
   reroll: slotCmd(rerollCheck, rerollApply),
   purify: slotCmd(purifyCheck, purifyApply),
@@ -274,18 +279,7 @@ const TABLE: CommandTable<World, Cmd> = {
   cheat: { validate: (_w, c) => cheatCheck(c.op) || null, apply: (_w, c) => cheatApply(c.op) },
 };
 
-type Entry = { validate?: (w: World, c: Cmd) => string | null; apply: (w: World, c: Cmd) => void };
-// every command: only the player's faction, marks what it touched (ai/), books gold and wood moved (run-stats.ts)
-for (const e of Object.values(TABLE) as unknown as Entry[]) {
-  const { apply, validate } = e;
-  e.validate = (w, c) => ((c.f ?? FACTION.player) !== FACTION.player ? why('notYours') : (validate?.(w, c) ?? null));
-  e.apply = (w, c) => {
-    runSettle();
-    markTouched(c);
-    apply(w, c);
-    runSettle();
-  };
-}
+guardCommands(TABLE);
 export const CMD = createCommands<World, Cmd>(TABLE);
 
 let locked = '';

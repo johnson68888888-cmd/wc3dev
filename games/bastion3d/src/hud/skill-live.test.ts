@@ -1,0 +1,26 @@
+// Skill bar tooltips: the live cooldown and damage follow talents and the heroPower decree as the sim casts them.
+import { beforeEach, expect, test } from 'vitest';
+import { BOON_VAL } from '../data/boons.ts';
+import { SKILL } from '../data/skills.ts';
+import { freshGame, withHero } from '../dev/test-fixtures.ts';
+import { cdOf } from '../heroes/hero-skills.ts';
+import { G } from '../sim/game-state.ts';
+import { skillDmgNow, skillLive } from './skill-live.ts';
+
+beforeEach(() => freshGame(true));
+
+test('an unlearned skill has no live line; a learned one shows its base numbers', () => {
+  withHero();
+  expect(skillLive('pierce')).toBe('');
+  G.hero.skills.pierce = 2;
+  expect(skillLive('pierce')).toBe(`当前：冷却 ${SKILL.pierce.cd[1]} 秒，每只伤害 ${SKILL.pierce.dmg[1]}`);
+});
+
+test('the heroPower decree cuts the cooldown and raises the damage; cleave keeps its share', () => {
+  withHero();
+  G.hero.skills.pierce = 1;
+  G.boons.heroPower = 1;
+  expect(cdOf('pierce', 1)).toBeCloseTo(SKILL.pierce.cd[0] * BOON_VAL.heroPower.cdMul);
+  expect(skillDmgNow('pierce', 1)).toBeCloseTo(SKILL.pierce.dmg[0] * (1 + BOON_VAL.heroPower.dmgMul));
+  expect(skillDmgNow('cleave', 1)).toBe(SKILL.cleave.pct[0]);
+});

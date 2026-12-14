@@ -13,6 +13,16 @@
 #top > * {
   pointer-events: auto;
 }
+/* resource strip with the picked decrees (hud/decree-bar.tsx) hanging under it */
+.top-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+#decrees {
+  padding-left: 14px;
+}
 .strip {
   display: flex;
   align-items: center;

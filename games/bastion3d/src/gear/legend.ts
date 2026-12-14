@@ -104,11 +104,16 @@ export function heroSteal(dmg: number): void {
   if (share > 0) s.hp = Math.min(s.def.hp, s.hp + dmg * share);
 }
 
+/** The heroPower decree's factor on the hero's skill hits (1 without it). */
+export function heroSkillMul(): number {
+  const bp = boonCount('heroPower');
+  return bp > 0 ? 1 + BOON_VAL.heroPower.dmgMul * bp : 1;
+}
+
 /** Damages zombie i for the hero by an atk hit (skills, lightning: no armor); a kill counts for it. */
 export function heroHit(i: number, dmg: number, atk: AtkType, noBoon = false): void {
   setSrc(SRC.skill);
-  const bp = noBoon ? 0 : boonCount('heroPower');
-  const scaled = bp > 0 ? dmg * (1 + BOON_VAL.heroPower.dmgMul * bp) : dmg;
+  const scaled = noBoon ? dmg : dmg * heroSkillMul();
   if (zDamage(i, scaled, atk, false, true)) heroKill(i);
 }
 

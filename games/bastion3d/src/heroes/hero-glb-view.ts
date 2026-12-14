@@ -1,9 +1,11 @@
-// Skinned mocap GLB heroes in the world (霜誓骑士 `lichking`, 铸铁守卫 `iron`), posed per frame by hero-glb-anim.ts.
+// Skinned mocap GLB units (霜誓骑士 `lichking`, 铸铁守卫 `iron`, 食尸鬼 `ghoul`), pooled & posed by hero-glb-anim.ts.
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
 import frostKnightUrl from '../assets/models/frost-knight.glb?url';
 import frostSwordUrl from '../assets/models/frost-sword.glb?url';
+import ghoulUrl from '../assets/models/ghoul.glb?url';
 import ironGuardUrl from '../assets/models/iron-guard.glb?url';
 import ironHammerUrl from '../assets/models/iron-hammer.glb?url';
 import ironShieldUrl from '../assets/models/iron-shield.glb?url';
@@ -17,27 +19,33 @@ import { createHeroGlbAnim, type HeroGlbAnim, type HeroGlbIn } from './hero-glb-
 import { hasPerk } from './hero-perks.ts';
 import { heroCastMode, heroCastTime, heroGlow } from './hero-view.ts';
 
-interface LoadedHero {
-  spec: GlbHeroSpec;
+interface LoadedSlot {
   anim: HeroGlbAnim;
   root: THREE.Group;
   mixer: THREE.AnimationMixer;
   /** [layer][clip] actions, paused: their times and weights are set per frame */
   acts: THREE.AnimationAction[][];
+  drawn: boolean;
+  wasDrawn: boolean;
+  at: { x: number; z: number; speed: number; id: number };
+}
+
+interface LoadedPool {
+  spec: GlbHeroSpec;
   body: THREE.MeshStandardMaterial[];
   props: { mats: THREE.MeshStandardMaterial[]; glow: number }[];
   /** bind-pose height of the model, m */
   restH: number;
-  drawn: boolean;
-  at: { x: number; z: number; speed: number; id: number };
+  slots: LoadedSlot[];
 }
 
 const URLS: Readonly<Record<GlbHeroKey, { body: string; props: readonly string[] }>> = {
   lichking: { body: frostKnightUrl, props: [frostSwordUrl] },
   iron: { body: ironGuardUrl, props: [ironHammerUrl, ironShieldUrl] },
+  ghoul: { body: ghoulUrl, props: [] },
 };
 
-const H: Partial<Record<GlbHeroKey, LoadedHero>> = {};
+const H: Partial<Record<GlbHeroKey, LoadedPool>> = {};
 let gdt = 0;
 const inp: HeroGlbIn = {
   id: -1,
@@ -102,6 +110,19 @@ function layerActions(
   );
 }
 
+function makeSlot(model: THREE.Object3D, clips: THREE.AnimationClip[], spec: GlbHeroSpec, slotIdx: number): LoadedSlot {
+  const root = new THREE.Group();
+  root.name = slotIdx ? `${spec.name}#${slotIdx}` : spec.name;
+  root.add(model);
+  root.visible = false;
+  scene.add(root);
+  const mixer = new THREE.AnimationMixer(model);
+  const acts = layerActions(mixer, clips, spec);
+  const anim = createHeroGlbAnim(spec);
+  anim.init(acts[0].map((a) => a.getClip().duration));
+  return { anim, root, mixer, acts, drawn: false, wasDrawn: false, at: { x: 0, z: 0, speed: 0, id: -1 } };
+}
+
 async function loadOne(loader: GLTFLoader, key: GlbHeroKey): Promise<void> {
   if (H[key]) return;
   const spec = GLB_HEROES[key];
@@ -110,57 +131,54 @@ async function loadOne(loader: GLTFLoader, key: GlbHeroKey): Promise<void> {
     loader.loadAsync(u.body),
     ...u.props.map((p) => loader.loadAsync(p)),
   ]);
-  const model = bodyGltf.scene;
+  const base = bodyGltf.scene;
   const body: THREE.MeshStandardMaterial[] = [];
-  dress(model, spec.bodyGlow, body);
-  const props: LoadedHero['props'] = [];
+  dress(base, spec.bodyGlow, body);
+  const props: LoadedPool['props'] = [];
   for (let i = 0; i < spec.props.length; i++) {
     const pSpec = spec.props[i];
     const mats: THREE.MeshStandardMaterial[] = [];
     dress(propGltfs[i].scene, pSpec.glow, mats);
-    const bone = model.getObjectByName(pSpec.bone);
+    const bone = base.getObjectByName(pSpec.bone);
     if (!bone) throw new Error(`${spec.name} GLB has no ${pSpec.bone} bone`);
     bone.add(mountProp(propGltfs[i].scene, pSpec));
     props.push({ mats, glow: pSpec.glow });
   }
-  const root = new THREE.Group();
-  root.name = spec.name;
-  root.add(model);
-  model.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(model);
-  root.visible = false;
-  scene.add(root);
-  const mixer = new THREE.AnimationMixer(model);
-  const acts = layerActions(mixer, bodyGltf.animations, spec);
-  const anim = createHeroGlbAnim(spec);
-  anim.init(acts[0].map((a) => a.getClip().duration));
-  H[key] = {
-    spec,
-    anim,
-    root,
-    mixer,
-    acts,
-    body,
-    props,
-    restH: box.max.y - box.min.y,
-    drawn: false,
-    at: { x: 0, z: 0, speed: 0, id: -1 },
-  };
+  base.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(base);
+  const n = spec.pool ?? 1;
+  const slots: LoadedSlot[] = [];
+  for (let i = 0; i < n; i++) {
+    const model = i === 0 ? base : cloneSkinned(base);
+    slots.push(makeSlot(model, bodyGltf.animations, spec, i));
+  }
+  H[key] = { spec, body, props, restH: box.max.y - box.min.y, slots };
 }
 
-/** Loads all skinned GLB heroes and their weapons/shields before warmUp so pipelines compile up front. */
+/** Loads all skinned GLB heroes/summons and their props before warmUp so pipelines compile up front. */
 export async function loadGlbHeroes(): Promise<void> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   await Promise.all(GLB_HERO_KEYS.map((k) => loadOne(loader, k)));
 }
 
-/** Frame start (dt game s): clears drawn flags across all GLB heroes. */
+/** Frame start (dt game s): snapshots previous visibility and clears drawn flags across all GLB pools. */
 export function glbHeroesBegin(dt: number): void {
   gdt = dt;
   for (const k of GLB_HERO_KEYS) {
-    const h = H[k];
-    if (h) h.drawn = false;
+    const p = H[k];
+    if (!p) continue;
+    for (const slot of p.slots) {
+      slot.wasDrawn = slot.drawn;
+      slot.drawn = false;
+    }
   }
+}
+
+function pickSlot(p: LoadedPool, id: number): LoadedSlot | null {
+  for (const s of p.slots) if (s.at.id === id && !s.drawn) return s;
+  for (const s of p.slots) if (!s.drawn && !s.wasDrawn) return s;
+  for (const s of p.slots) if (!s.drawn) return s;
+  return null;
 }
 
 function fillInput(s: Soldier, speed: number): void {
@@ -178,24 +196,26 @@ function fillInput(s: Soldier, speed: number): void {
   inp.castT = heroCastTime();
 }
 
-/** Draws soldier `s` using its skinned GLB hero model at (x, y, z) facing `yaw`. */
+/** Draws soldier `s` using a pooled skinned GLB slot at (x, y, z) facing `yaw`. */
 export function glbHeroDraw(key: GlbHeroKey, s: Soldier, x: number, y: number, z: number, yaw: number): void {
-  const h = H[key];
-  if (!h || h.drawn) return;
+  const p = H[key];
+  if (!p) return;
+  const h = pickSlot(p, s.id);
+  if (!h) return;
   h.drawn = true;
   if (h.at.id !== s.id) {
     h.at.id = s.id;
     h.at.speed = 0;
   } else if (gdt > 0) {
     const v = Math.hypot(x - h.at.x, z - h.at.z) / gdt;
-    h.at.speed += (v - h.at.speed) * Math.min(1, gdt * h.spec.speedEase);
+    h.at.speed += (v - h.at.speed) * Math.min(1, gdt * p.spec.speedEase);
   }
   h.at.x = x;
   h.at.z = z;
   const avatarMul = key === 'iron' && s.alive && G.hero.st.unbowed > 0 && hasPerk('avatar') ? PERK_VAL.avatar.scale : 1;
   h.root.position.set(x, y, z);
   h.root.rotation.y = yaw;
-  h.root.scale.setScalar((h.spec.perSc * s.def.sc * avatarMul) / h.restH);
+  h.root.scale.setScalar((p.spec.perSc * s.def.sc * avatarMul) / p.restH);
   fillInput(s, h.at.speed);
   h.anim.step(inp, gdt);
   for (let l = 0; l < h.acts.length; l++) {
@@ -206,27 +226,48 @@ export function glbHeroDraw(key: GlbHeroKey, s: Soldier, x: number, y: number, z
     }
   }
   h.mixer.update(0);
-  const lift = 1 + (heroGlow() - HERO_VIEW.glow.idle) * h.spec.glowGain;
-  for (const m of h.body) m.emissiveIntensity = h.spec.bodyGlow * lift;
-  for (const p of h.props) for (const m of p.mats) m.emissiveIntensity = p.glow * lift;
 }
 
-/** Frame end: each GLB hero shows only if drawn this frame. */
+function endPool(p: LoadedPool, glowDelta: number): void {
+  let any = false;
+  for (const slot of p.slots) {
+    slot.root.visible = slot.drawn;
+    if (slot.drawn) any = true;
+  }
+  if (!any || !p.spec.glowGain) return;
+  const lift = 1 + glowDelta * p.spec.glowGain;
+  for (const m of p.body) m.emissiveIntensity = p.spec.bodyGlow * lift;
+  for (const pr of p.props) for (const m of pr.mats) m.emissiveIntensity = pr.glow * lift;
+}
+
+/** Frame end: shows drawn slots, hides unused ones, and updates shared emissive glow. */
 export function glbHeroesEnd(): void {
+  const glowDelta = heroGlow() - HERO_VIEW.glow.idle;
   for (const k of GLB_HERO_KEYS) {
-    const h = H[k];
-    if (h) h.root.visible = h.drawn;
+    const p = H[k];
+    if (p) endPool(p, glowDelta);
   }
 }
 
-/** Dev / tests: current clip state of GLB hero `key`, or null before it loads. */
-export function glbHeroState(key: GlbHeroKey): { shown: boolean; clip: string; legs: string; t: number } | null {
-  const h = H[key];
-  if (!h) return null;
+/** Dev / tests: current clip state and drawn count of GLB unit `key`, or null before it loads. */
+export function glbHeroState(
+  key: GlbHeroKey,
+): { shown: boolean; count: number; clip: string; legs: string; t: number } | null {
+  const p = H[key];
+  if (!p) return null;
+  let count = 0;
+  let first: LoadedSlot | null = null;
+  for (const s of p.slots) {
+    if (!s.root.visible) continue;
+    if (!first) first = s;
+    count++;
+  }
+  const h = first ?? p.slots[0];
   return {
-    shown: h.root.visible,
-    clip: h.spec.clips[h.anim.cur],
-    legs: h.spec.clips[h.anim.legs],
+    shown: count > 0,
+    count,
+    clip: p.spec.clips[h.anim.cur],
+    legs: p.spec.clips[h.anim.legs],
     t: h.anim.t[h.anim.cur],
   };
 }

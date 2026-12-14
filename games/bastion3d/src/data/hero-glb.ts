@@ -1,9 +1,9 @@
-// Skinned mocap GLB heroes (霜誓骑士 `lichking`, 铸铁守卫 `iron`): clips, prop sockets, size, glow (view only).
+// Skinned mocap GLB units (霜誓骑士 `lichking`, 铸铁守卫 `iron`, 食尸鬼 `ghoul`): clips, sockets, size, glow.
 import { HERO_ANIM } from '../sim/anim-mode.ts';
 import type { UnitKey } from './units.ts';
 
-/** Heroes drawn as skinned Hunyuan + Mixamo GLBs instead of instanced crowd figures (hero-glb-view.ts). */
-export const GLB_HERO_KEYS = ['lichking', 'iron'] as const;
+/** Units drawn as skinned Hunyuan + Mixamo GLBs instead of instanced crowds (hero-glb-view.ts). */
+export const GLB_HERO_KEYS = ['lichking', 'iron', 'ghoul'] as const;
 export type GlbHeroKey = (typeof GLB_HERO_KEYS)[number];
 
 /** Units drawn as instanced crowd figures: all but the skinned GLB heroes. */
@@ -39,6 +39,8 @@ interface GlbHeroCast {
 export interface GlbHeroSpec {
   name: string;
   clips: readonly string[];
+  /** Max concurrent instances pooled from one shared mesh/material (default 1). */
+  pool?: number;
   perSc: number;
   bodyGlow: number;
   glowGain: number;
@@ -123,5 +125,23 @@ export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
       [HERO_ANIM.bulwark]: { clip: 'Cast', start: 0.25, speed: 2.0 },
       [HERO_ANIM.unbowed]: { clip: 'Cast', start: 0.18, speed: 1.65 },
     },
+  },
+  ghoul: {
+    name: 'ghoul',
+    clips: ['Idle', 'Walk', 'Attack', 'Hit', 'Die'],
+    pool: 8,
+    perSc: 1.92,
+    bodyGlow: 3.4,
+    glowGain: 0,
+    props: [],
+    upper: /^(mixamorig:)?(Spine|spine|chest|neck|head|(Left|Right)(Shoulder|Hand)|(upperarm|forearm|hand)_[lr])/,
+    upperOnly: [],
+    walk: { clip: 'Walk', natural: 2.22, min: 0.75, max: 2.4 },
+    moving: 0.6,
+    speedEase: 10,
+    attack: { hit: 1.18, lead: 0.14, fresh: 0.25, catchUp: 12, minRate: 0.35 },
+    hit: { window: 0.15, hold: 0.55, gap: 1.1 },
+    fade: { strike: 0.08, cast: 0.1, other: 0.14 },
+    casts: {},
   },
 };

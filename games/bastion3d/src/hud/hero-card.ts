@@ -1,23 +1,19 @@
-// The hero's command card buttons: cast buttons and the learn-page opener, and the learn page (skills, talents, forge).
+// The hero's command card buttons: cast buttons and the learn-page opener, and the learn page (skills, talents).
 
-import { REROLL, SALVAGE, UPGRADE } from '../data/forge.ts';
 import { SOULBOX } from '../data/growth.ts';
-import { QUALITY } from '../data/quality.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { craftCheck } from '../gear/artifact.ts';
-import { heroUnit, tradeCheck } from '../heroes/hero.ts';
+import { heroUnit } from '../heroes/hero.ts';
 import { castCheck, learnCheck, skillPoints, talentCheck } from '../heroes/hero-skills.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { reasonText, why } from '../sim/reason.ts';
 import type { CardCmd } from './card-cmd.ts';
-import { pctOf } from './format.ts';
-import { artText, devourRule, matCostText, matsText, stonesText } from './gear-text.ts';
+import { artText, devourRule } from './gear-text.ts';
 import {
   castSkill,
   craftArtifact,
   devourAtAltar,
   learnSkill,
-  pickForge,
   pickTalent,
   selHero,
   toggleAutocast,
@@ -25,10 +21,10 @@ import {
 } from './hero-actions.ts';
 import { hotkey, skillHotkey } from './hotkeys.ts';
 import { artIcon } from './icons/carried.ts';
-import type { IconName } from './icons/icon.tsx';
 import type { TalentName } from './icons/skills.ts';
+import { skillLive } from './skill-live.ts';
 import { autoTip, skillTip, talentTip } from './skill-text.ts';
-import { aim, type ForgeAct, forgeMode } from './state.ts';
+import { aim, forgeMode } from './state.ts';
 
 /** Cast button of active skill k: lit while aimed, ringed while autocast is on, greyed while it can't be cast (the tip
  *  says why); right click flips autocast. */
@@ -41,7 +37,9 @@ function castCmd(k: SkillKey): CardCmd {
   const key = skillHotkey(heroKindDef().skills.indexOf(k));
   const auto = G.hero.auto[k];
   const autoLine = `自动施放（右键 / Shift+${key || '技能键'}）：${auto ? '开' : '关'}，${autoTip(k)}`;
-  const tip = `${SKILL[k].name} ${lv} 级：${skillTip(k)}。${autoLine}${block ? `。${reasonText(block)}` : ''}`;
+  const live = skillLive(k);
+  const blockLine = block ? `。${reasonText(block)}` : '';
+  const tip = `${SKILL[k].name} ${lv} 级：${skillTip(k)}。${live ? `${live}。` : ''}${autoLine}${blockLine}`;
   const run = (): void => castSkill(k);
   return {
     act: 'cast',
@@ -118,44 +116,10 @@ function talentCmds(): (CardCmd | null)[] {
   });
 }
 
-/** The learn page: the five skills and the socket button, the current talent pair, then the forge row. */
+/** The learn page: the five skills, the current talent pair (the forge is the toolbar over the inventory,
+ *  forge-bar.tsx). */
 export function learnCmds(): (CardCmd | null)[] {
-  const f = forgeCmds();
-  return [...heroKindDef().skills.map(learnCmd), f.socket, ...talentCmds(), f.salvage, f.gearUp, f.reroll];
-}
-
-/** Forge actions at a shop (the learn page); the soul box's devour is at the altar. */
-type ShopForge = Exclude<ForgeAct, '' | 'devour'>;
-
-const FORGE = {
-  salvage: { icon: 'demolish', name: '分解' },
-  gearUp: { icon: 'upgrade', name: '强化' },
-  reroll: { icon: 'reroll', name: '重铸' },
-  socket: { icon: 'socket', name: '镶嵌' },
-} as const satisfies Record<ShopForge, { icon: IconName; name: string }>;
-const forgeTip = (): Record<ShopForge, string> => ({
-  salvage: `把装备分解成材料：${SALVAGE.map((c, q) => `${QUALITY[q].grade} ${matCostText(c)}`).join('，')}`,
-  gearUp: `主词条每级 +${pctOf(UPGRADE.step)}，最高 +${UPGRADE.max}（100% 成功）`,
-  reroll: `花 ${matCostText(REROLL.cost)} 随机重掷一条非主词条`,
-  socket: `点击有孔的装备轮换镶嵌的魂石（同类魂石不叠加）。魂石：${stonesText()}`,
-});
-
-/** Forge buttons of the learn page: pick an action, then click a gear slot (near a shop). */
-function forgeCmds(): Record<ShopForge, CardCmd> {
-  const block = selHero() ? tradeCheck() : why('noHero');
-  const tips = forgeTip();
-  const cmd = (k: ShopForge): CardCmd => ({
-    act: 'forge',
-    icon: FORGE[k].icon,
-    name: FORGE[k].name,
-    key: '',
-    tip: `${tips[k]}。选好后逐件点击物品栏里的装备，右键或 Esc 退出。${block ? reasonText(block) : `材料：${matsText()}`}`,
-    run: () => pickForge(k),
-    on: forgeMode.value === k,
-    disabled: !!block,
-    data: { 'data-forge': k },
-  });
-  return { salvage: cmd('salvage'), gearUp: cmd('gearUp'), reroll: cmd('reroll'), socket: cmd('socket') };
+  return [...heroKindDef().skills.map(learnCmd), null, ...talentCmds()];
 }
 
 /** The altar's craft button: the hero's artifact, greyed while it can't be made (the tip says why); null for a hero

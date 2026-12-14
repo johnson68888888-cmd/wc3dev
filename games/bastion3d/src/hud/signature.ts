@@ -5,13 +5,19 @@ import { Snd } from '../audio/sound.ts';
 import { BOSS } from '../boss/boss-state.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { place } from '../buildings/place.ts';
+import { repairSlowed } from '../buildings/repair.ts';
 import { MAT_KEYS } from '../data/forge.ts';
 import { HERO_STATUS, Z_STATUS } from '../data/status.ts';
 import { STONE_KEYS } from '../data/stones.ts';
+import { bBurning } from '../fire/building-fire.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
+import { inMendAura } from '../heroes/iron-skills.ts';
+import { inDeathAura } from '../heroes/lich-skills.ts';
 import { groups, sel, selZombieRow } from '../input/selection.ts';
 import { G } from '../sim/game-state.ts';
+import { campHps } from '../units/camp-heal.ts';
+import { restHps } from '../units/unit-orders.ts';
 import { guarded, popUsed, type Soldier } from '../units/units.ts';
 import { zStatusLeft } from '../zombies/status.ts';
 import { Z, ZS } from '../zombies/zombies.ts';
@@ -38,6 +44,8 @@ function mixSoldier(s: Soldier): void {
   mixText(s.order.kind);
   mix(auraRate(s) < 1 ? 1 : 0);
   mix(guarded(s) ? 1 : 0);
+  // healing sources the panel's regen shows
+  mix((inDeathAura(s) ? 1 : 0) | (inMendAura(s.x, s.z) ? 2 : 0) | (campHps(s) > 0 ? 4 : 0) | (restHps(s) > 0 ? 8 : 0));
 }
 
 function mixBuilding(b: Building): void {
@@ -47,7 +55,7 @@ function mixBuilding(b: Building): void {
   mix(b.lv);
   mix(b.done ? 1 : 0);
   mix(Math.floor(b.prog * 100));
-  mix(b.rep > 0 ? 1 : 0);
+  mix((b.rep > 0 ? 1 : 0) | (bBurning(b) ? 2 : 0) | (inMendAura(b.x, b.z) ? 4 : 0) | (repairSlowed(b) ? 8 : 0));
   mix(b.trees.length);
   mix(b.garN);
   for (let i = 0; i < b.garN; i++) {

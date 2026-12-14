@@ -19,10 +19,8 @@ import { blobPush, hpPush } from '../fx/bars.ts';
 import { markerStep, queueLines } from '../fx/order-marker.ts';
 import { BLADE_RIG, bladeGeo, bladeLo } from '../heroes/blade-model.ts';
 import { bladePose, bladeSwing } from '../heroes/blade-pose.ts';
-import { GHOUL_RIG, ghoulGeo, ghoulLo } from '../heroes/ghoul-model.ts';
-import { ghoulPose } from '../heroes/ghoul-pose.ts';
 import { glbHeroDraw, glbHeroesBegin, glbHeroesEnd } from '../heroes/hero-glb-view.ts';
-import { BCOL, GHCOL } from '../heroes/hero-look.ts';
+import { BCOL } from '../heroes/hero-look.ts';
 import { bladeWindU, heroGlowU, heroMats } from '../heroes/hero-mat.ts';
 import { HERO_RIG, heroGeo, heroLo } from '../heroes/hero-model.ts';
 import { heroPose } from '../heroes/hero-pose.ts';
@@ -54,14 +52,12 @@ const HM = heroMats({
   hero: { pose: heroPose, piv: HERO_RIG.piv },
   guard: { pose: guardPose, piv: GUARD_RIG.piv },
   blade: { pose: bladePose, piv: BLADE_RIG.piv, glowCol: BCOL.flame, rim: [0.11, 0.065, 0.045], stealthU: bladeWindU },
-  ghoul: { pose: ghoulPose, piv: GHOUL_RIG.piv, glowCol: GHCOL.frost, rim: [0.04, 0.06, 0.08] },
 });
 const solCrowds: Record<CrowdKey, Crowd> = {
   ranger: new Crowd(rangerGeo, solMat, UNIT_VIEW.crowd, { shadow: rangerLo }),
   sniper: new Crowd(sniperGeo, solMat, UNIT_VIEW.crowd, { shadow: sniperLo }),
   hero: new Crowd(heroGeo, HM.hero, 1, { shadow: heroLo }),
   blademaster: new Crowd(bladeGeo, HM.blade, 1, { shadow: bladeLo }),
-  ghoul: new Crowd(ghoulGeo, HM.ghoul, 16, { shadow: ghoulLo }),
   guardsman: new Crowd(guardsmanGeo, HM.guard, UNIT_VIEW.crowd, { shadow: guardsmanLo }),
   firebearer: new Crowd(firebearerGeo, solMat, UNIT_VIEW.crowd, { shadow: firebearerLo }),
 };
@@ -278,7 +274,8 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number): void {
   const sunk = s.ttlMax > 0 ? riseDepth(s.ttlMax - s.ttl - lag) : 0;
   if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob);
   const key = s.def.key;
-  if (key === 'lichking' || key === 'iron') glbHeroDraw(key, s, x, y, z, lerpAngle(s.pyaw, s.yaw, a));
+  if (key === 'lichking' || key === 'iron' || key === 'ghoul')
+    glbHeroDraw(key, s, x, y - sunk, z, lerpAngle(s.pyaw, s.yaw, a));
   else crowdDraw(s, solCrowds[key], x, y - sunk, z, a, lag, recoil);
   if (!s.alive || sunk) return;
   footstep(s, x, z);

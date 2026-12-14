@@ -11,6 +11,19 @@ import { IN, runGain } from './run-stats.ts';
 /** How many stacks of boon `k` the player has picked this run. */
 export const boonCount = (k: BoonKey): number => G.boons[k] ?? 0;
 
+/** Gold the goldBounty decree pays per zombie killed. */
+export const goldBountyGold = (): number => BOON_VAL.goldBounty * boonCount('goldBounty');
+/** Odds a dying zombie bursts under the corpsePop decree, and the burst's damage. */
+export const corpsePopChance = (): number => BOON_VAL.corpsePop.chance * boonCount('corpsePop');
+export const corpsePopDmg = (): number => BOON_VAL.corpsePop.dmg * boonCount('corpsePop');
+/** Max HP factor the fortress decree gives walls and towers. */
+export const fortressHpMul = (): number => 1 + BOON_VAL.fortress.hp * boonCount('fortress');
+/** Hero skill cooldown factor of the heroPower decree. */
+export const heroPowerCdMul = (): number => BOON_VAL.heroPower.cdMul ** boonCount('heroPower');
+/** Camp hero xp factor and camp gold factor of the xpRush decree. */
+export const xpRushMul = (): number => 1 + BOON_VAL.xpRush.xpMul * boonCount('xpRush');
+export const campGoldMul = (): number => 1 + boonCount('xpRush');
+
 /** Damage multiplier from Barracks weapon tech (soldiers and weapon buildings). */
 export const techDmgMul = (): number => 1 + (TECH_BONUS.weaponDmg[G.tech.weapon] ?? 0);
 
@@ -23,7 +36,7 @@ export const techHpMul = (): number => 1 + (TECH_BONUS.armorHp[G.tech.armor] ?? 
 /** Max HP multiplier for a building (all buildings get fort tech; walls/towers also get fortress boon). */
 export function bldHpMul(isFort: boolean): number {
   const fort = 1 + (TECH_BONUS.fortHp[G.tech.fort] ?? 0);
-  const fBoon = isFort ? 1 + BOON_VAL.fortress.hp * boonCount('fortress') : 1;
+  const fBoon = isFort ? fortressHpMul() : 1;
   return fort * fBoon;
 }
 
@@ -55,14 +68,13 @@ export function boonOnKill(x: number, z: number): void {
     G.streakTier = next;
     EV.emit(E.streakTier, x, 0, z, G.streak, next);
   }
-  const gb = boonCount('goldBounty');
-  if (gb > 0) {
-    const g = BOON_VAL.goldBounty * gb;
+  const g = goldBountyGold();
+  if (g > 0) {
     G.gold += g;
     runGain(IN.boon, g, 0);
   }
-  const cp = boonCount('corpsePop');
-  if (cp > 0 && SR.boons() < BOON_VAL.corpsePop.chance * cp) BOON_POPS.push(x, z);
+  const cp = corpsePopChance();
+  if (cp > 0 && SR.boons() < cp) BOON_POPS.push(x, z);
 }
 
 /** Spawns a random field rune at (x, z) if under the active cap; a `sure` one (a camp's reward) replaces the oldest
