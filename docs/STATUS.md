@@ -26,8 +26,9 @@ Work now is optimisation and new content.
 - **bastion3d**: sim is strict TS without DOM / three (`tsconfig.sim.json`, checked); every change goes through
   `command()`, the sim emits events that `present.ts` turns into fx / sound / UI (`data/event-fx.ts`); numbers in
   `data/*.ts`; seeded rng streams, fixed 20 Hz step, `stateHash()`, replay from seed + commands; save / load
-  (structured clone, IndexedDB); every model is procedural (figure / kit / procgeo) and shaded in TSL. Systems:
-  `docs/HANDOFF.md` §3, rules and numbers: `DESIGN.md`. `#nodraw` runs the game without rendering.
+  (IndexedDB in the browser, Rust-written files in the Tauri exe, `save-store.ts`); models are procedural (figure /
+  kit / procgeo) except the glb frost knight, frost wyrm and near firs (`src/assets/models/`), all shaded in TSL.
+  Systems: `docs/HANDOFF.md` §3, rules and numbers: `DESIGN.md`. `#nodraw` runs the game without rendering.
 
 ## Rendering facts (bastion3d unless noted)
 
