@@ -48,23 +48,34 @@ export function viewCorner(w: number): number {
   return clamp(w, -MM.viewClamp, MM.viewClamp);
 }
 
-/** The camera box on the minimap: the square-cornered box around the four ground corners `xs` / `ys` (minimap px),
- *  kept `inset` px inside a `side` px map so its line is never cut by the edge. Written into `out`. */
-export function viewBox(
-  xs: readonly number[],
-  ys: readonly number[],
-  side: number,
-  inset: number,
-  out: { x: number; y: number; w: number; h: number },
-): typeof out {
-  const lo = inset;
-  const hi = side - inset;
-  const x0 = clamp(Math.min(...xs), lo, hi);
-  const y0 = clamp(Math.min(...ys), lo, hi);
-  out.x = x0;
-  out.y = y0;
-  out.w = clamp(Math.max(...xs), lo, hi) - x0;
-  out.h = clamp(Math.max(...ys), lo, hi) - y0;
+/** The camera outline on the minimap: the ground the camera sees (corners `xs` / `ys`, minimap px, in order) clipped
+ *  to the square `inset` px inside a `side` px map, so near an edge it runs along the edge instead of being cut off.
+ *  Returns the outline's corners as x, y pairs (empty when the view is off the map). */
+export function viewOutline(xs: readonly number[], ys: readonly number[], side: number, inset: number): number[] {
+  let pts: number[] = [];
+  for (let k = 0; k < xs.length; k++) pts.push(xs[k], ys[k]);
+  for (const axis of [0, 1] as const) {
+    pts = clipEdge(pts, axis, inset, 1);
+    pts = clipEdge(pts, axis, side - inset, -1);
+  }
+  return pts;
+}
+
+/** One Sutherland-Hodgman step: the polygon `pts` (x, y pairs) cut to the side of the line `axis` (0 x, 1 y) =
+ *  `edge` where (v - edge) * dir >= 0. */
+function clipEdge(pts: readonly number[], axis: 0 | 1, edge: number, dir: number): number[] {
+  const out: number[] = [];
+  const n = pts.length / 2;
+  for (let i = 0; i < n; i++) {
+    const j = ((i + 1) % n) * 2;
+    const da = (pts[i * 2 + axis] - edge) * dir;
+    const db = (pts[j + axis] - edge) * dir;
+    if (da >= 0) out.push(pts[i * 2], pts[i * 2 + 1]);
+    if (da >= 0 !== db >= 0) {
+      const t = da / (da - db);
+      out.push(pts[i * 2] + (pts[j] - pts[i * 2]) * t, pts[i * 2 + 1] + (pts[j + 1] - pts[i * 2 + 1]) * t);
+    }
+  }
   return out;
 }
 
