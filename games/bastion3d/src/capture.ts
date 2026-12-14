@@ -1,4 +1,4 @@
-// Player capture tools: PNG screenshot of the game canvas and fullscreen toggle (no fallbacks).
+// Player capture tools: PNG screenshot of the game canvas (no fallbacks).
 
 /** Download name of a screenshot: seed and wave identify the game moment. */
 export function screenshotName(seed: number, wave: number): string {
@@ -18,10 +18,4 @@ export async function screenshot(canvas: HTMLCanvasElement, draw: () => void, na
   a.click();
   setTimeout(() => URL.revokeObjectURL(url));
   return true;
-}
-
-/** Enters fullscreen, or leaves it when already in. */
-export async function toggleFullscreen(): Promise<void> {
-  if (document.fullscreenElement) await document.exitFullscreen();
-  else await document.documentElement.requestFullscreen();
 }

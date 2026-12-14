@@ -1,7 +1,6 @@
 // Unified settings pane (inside the fixed-size game menu): six icon-headed tabs with WC3 toggle switches & cards.
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
-import { toggleFullscreen } from '../capture.ts';
 import { PALETTE_MODES, PALETTE_VARS } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
 import { CAM_SPEEDS, GFX, HP_BARS, MOUSE_SENS, UI_SCALES, VOLUMES, WEATHER_DENSITY } from '../data/settings.ts';
@@ -10,6 +9,7 @@ import { hintsReset } from '../hints.ts';
 import { pal } from '../palette.ts';
 import { PREFS, type Prefs, setPref } from '../prefs.ts';
 import { Snd } from '../sound.ts';
+import { fullscreenOn, toggleFullscreen } from './fullscreen.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { BackupButtons } from './settings-backup.tsx';
 import { HelpTab, RulesTab } from './settings-info.tsx';
@@ -81,6 +81,8 @@ const setScalePref = (v: Prefs['uiScale']): void => {
 };
 
 function GfxTab(): JSX.Element {
+  // reading fullscreenOn (a signal) makes @preact/signals skip this tab when only its parent re-renders: read tick too
+  void tick.value;
   return (
     <div class="set-cols">
       <section class="set-card">
@@ -130,7 +132,7 @@ function GfxTab(): JSX.Element {
         <SwitchList rows={GFX_SWITCHES} />
         <div class="action-row">
           <button type="button" class="bev" data-act="fullscreen" onClick={() => void toggleFullscreen()}>
-            全屏 / 退出全屏
+            {fullscreenOn.value ? '退出全屏' : '全屏'}
           </button>
         </div>
       </section>

@@ -10,6 +10,7 @@ import { legacy } from '../legacy.ts';
 import { newestSlot, type SaveMeta } from '../save-meta.ts';
 import { CastleBg } from './castle-bg.tsx';
 import { CodexPanel } from './codex-panel.tsx';
+import { CAN_QUIT, fullscreenOn, quitGame, toggleFullscreen } from './fullscreen.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { LauncherGuide } from './launcher-guide.tsx';
 import { AchievementPanel, EndLegacy, TreePanel, VaultPanel } from './legacy-panel.tsx';
@@ -187,6 +188,22 @@ function Sidebar(): JSX.Element {
         >
           ⚙
         </button>
+      </div>
+      <div class="lsys">
+        <button
+          type="button"
+          class="bev"
+          id="b-launcher-fullscreen"
+          {...tipHandlers(tipOf(fullscreenOn.value ? '退出全屏' : '全屏显示', 'F11 / Alt+Enter'))}
+          onClick={() => void toggleFullscreen()}
+        >
+          {fullscreenOn.value ? '退出全屏' : '全屏'}
+        </button>
+        {CAN_QUIT && (
+          <button type="button" class="bev" id="b-quit" onClick={quitGame}>
+            退出游戏
+          </button>
+        )}
       </div>
     </aside>
   );
