@@ -48,24 +48,41 @@ export function viewCorner(w: number): number {
   return clamp(w, -MM.viewClamp, MM.viewClamp);
 }
 
-/** The camera box on the minimap: the square-cornered box around the four ground corners `xs` / `ys` (minimap px),
- *  kept `inset` px inside a `side` px map so its line is never cut by the edge. Written into `out`. */
-export function viewBox(
-  xs: readonly number[],
-  ys: readonly number[],
-  side: number,
-  inset: number,
-  out: { x: number; y: number; w: number; h: number },
-): typeof out {
+/** The camera outline on the minimap: the ground the camera sees (corners `xs` / `ys`, minimap px, in order) clipped
+ *  to the square `inset` px inside a `side` px map, so near an edge it runs along the edge instead of being cut off.
+ *  Returns the outline's corners as x, y pairs (empty when the view is off the map). */
+export function viewOutline(xs: readonly number[], ys: readonly number[], side: number, inset: number): number[] {
+  let pts: number[] = [];
+  for (let k = 0; k < xs.length; k++) pts.push(xs[k], ys[k]);
   const lo = inset;
   const hi = side - inset;
-  const x0 = clamp(Math.min(...xs), lo, hi);
-  const y0 = clamp(Math.min(...ys), lo, hi);
-  out.x = x0;
-  out.y = y0;
-  out.w = clamp(Math.max(...xs), lo, hi) - x0;
-  out.h = clamp(Math.max(...ys), lo, hi) - y0;
-  return out;
+  // Sutherland-Hodgman against each edge: axis 0 = x, 1 = y; keep the side where (v - edge) * dir >= 0
+  for (const [axis, edge, dir] of [
+    [0, lo, 1],
+    [0, hi, -1],
+    [1, lo, 1],
+    [1, hi, -1],
+  ] as const) {
+    const out: number[] = [];
+    const n = pts.length / 2;
+    for (let i = 0; i < n; i++) {
+      const ax = pts[i * 2];
+      const ay = pts[i * 2 + 1];
+      const j = (i + 1) % n;
+      const bx = pts[j * 2];
+      const by = pts[j * 2 + 1];
+      const da = ((axis ? ay : ax) - edge) * dir;
+      const db = ((axis ? by : bx) - edge) * dir;
+      if (da >= 0) out.push(ax, ay);
+      if (da >= 0 !== db >= 0) {
+        const t = da / (da - db);
+        out.push(ax + (bx - ax) * t, ay + (by - ay) * t);
+      }
+    }
+    pts = out;
+    if (!pts.length) break;
+  }
+  return pts;
 }
 
 /** Screen x of outline corner k (0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left) of a `width` wide screen. */
