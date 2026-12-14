@@ -149,6 +149,8 @@ export const E = {
   wyrmBreath: 73,
   /** x, z = ghoul pos, v = 1 summoned / 0 expired: allied undead summon materialised or dissolved */
   summonPoof: 74,
+  /** x, z = where it lay or fell, v = the gear's quality, id = how (reclaim.ts MELT): gear salvaged off the ground */
+  lootMelt: 75,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

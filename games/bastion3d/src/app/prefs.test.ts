@@ -4,7 +4,7 @@ import { DEFAULT_MAP } from '../data/map.ts';
 import { PALETTE_MODES } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
 import { CAM_SPEEDS, UI_SCALES, WEATHER_DENSITY } from '../data/settings.ts';
-import { bestKey, bestScore, lootBeamShown, PREF_DEFAULTS, PREFS, parsePrefs, recordBest, setPref } from './prefs.ts';
+import { bestKey, bestScore, lootShown, PREF_DEFAULTS, PREFS, parsePrefs, recordBest, setPref } from './prefs.ts';
 
 test('prefs parse over the defaults and survive broken storage', () => {
   expect(parsePrefs(null)).toEqual(PREF_DEFAULTS);
@@ -21,7 +21,8 @@ test('prefs keep only valid choices; the loot beam filter compares grades', () =
   expect(parsePrefs('{"keys":{"move.0":"KeyJ"}}').keys).toEqual({ 'move.0': 'KeyJ' });
   expect(parsePrefs('{"keys":{"nope.0":"KeyJ"}}').keys).toEqual({});
   setPref('lootMin', 2);
-  expect([0, 1, 2, 4].map(lootBeamShown)).toEqual([false, false, true, true]);
+  expect([0, 1, 2, 4].map((q) => lootShown(q))).toEqual([false, false, true, true]);
+  expect(lootShown(0, true)).toBe(true);
   setPref('lootMin', 0);
 });
 

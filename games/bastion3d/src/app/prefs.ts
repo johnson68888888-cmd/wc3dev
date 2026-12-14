@@ -1,6 +1,7 @@
 // Player preferences kept in localStorage across visits (view only: never saved with a game, hashed or replayed).
 import { DIFFICULTIES } from '../data/game.ts';
 import { HINTS } from '../data/hints.ts';
+import { LOOT } from '../data/loot.ts';
 import { LOBBY_DEFAULT_MAP, MAP_CHOICES, type MapField, type MapSpec } from '../data/map.ts';
 import { PALETTE_MODES, type PaletteKey } from '../data/palette.ts';
 import { QUALITY } from '../data/quality.ts';
@@ -47,8 +48,10 @@ export interface Prefs {
   camSpeed: CamSpeed;
   /** Pointer-lock virtual cursor & drag-rotation sensitivity (data/settings.ts MOUSE_SENS), read by camera/controls. */
   mouseSens: MouseSens;
-  /** Lowest loot grade (data/quality.ts) whose drops get a light beam. */
+  /** Lowest loot grade (data/quality.ts) whose drops show at all (lootShown). */
   lootMin: number;
+  /** Auto-salvage choice a new game starts with (G.loot.auto: -1 off, else the highest quality melted). */
+  lootAuto: number;
   volMaster: number;
   volFx: number;
   volAmbient: number;
@@ -85,6 +88,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   camSpeed: 1,
   mouseSens: 1,
   lootMin: 0,
+  lootAuto: 0,
   volMaster: 1,
   volFx: 1,
   volAmbient: 1,
@@ -160,6 +164,7 @@ const VALID: { [K in keyof Prefs]: (v: unknown) => v is Prefs[K] } = {
   camSpeed: oneOf(CAM_SPEEDS),
   mouseSens: oneOf(MOUSE_SENS),
   lootMin: intIn(0, QUALITY.length - 1),
+  lootAuto: intIn(-1, LOOT.autoMax),
   volMaster: isUnit,
   volFx: isUnit,
   volAmbient: isUnit,
@@ -213,8 +218,12 @@ export function setPref<K extends keyof Prefs>(k: K, v: Prefs[K]): void {
   storage()?.setItem(KEY, JSON.stringify(PREFS));
 }
 
-/** Whether a drop of loot grade `quality` (data/quality.ts index) gets its light beam (掉落品质过滤). */
-export const lootBeamShown = (quality: number): boolean => quality >= PREFS.lootMin;
+/** View state: Alt held this frame, so the loot filter shows every drop (set by gear/loot-view.ts lootView). */
+export const LOOT_PEEK = { all: false };
+
+/** Whether a drop of loot grade `quality` (data/quality.ts index) shows at all (掉落显示: beam, gem, ring, name,
+ *  minimap dot, click) under the filter; `all` (Alt held) shows every one. */
+export const lootShown = (quality: number, all = LOOT_PEEK.all): boolean => all || quality >= PREFS.lootMin;
 
 /** Key of a map + difficulty in `Prefs.best` (weather only dresses the map, so it is left out). */
 export const bestKey = (m: MapSpec, diff: number): string =>

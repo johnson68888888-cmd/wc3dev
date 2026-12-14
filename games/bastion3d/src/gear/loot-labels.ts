@@ -3,15 +3,15 @@
 // Stability: DOM nodes stay bound by drop.id, on-screen drops are stacked in invariant (tier DESC, id ASC) order using
 // real cached widths + horizontal hysteresis, and vertical stack offsets ease smoothly while pillar anchors stay 0-lag.
 import { render } from 'preact';
-import { lootBeamShown } from '../app/prefs.ts';
+import { LOOT_PEEK, lootShown } from '../app/prefs.ts';
 import { LOOT_VIEW as V } from '../data/view.ts';
 import { LootPlate } from '../hud/loot-plate.tsx';
 import { SESSION } from '../hud/state.ts';
-import { input, overlayOpen, toScreen } from '../render/camera.ts';
+import { overlayOpen, toScreen } from '../render/camera.ts';
 import { type Drop, G } from '../sim/game-state.ts';
 import { gearLook } from './gear.ts';
 import { LOOT_STYLE as S } from './loot-geo.ts';
-import { stackLootLabels } from './loot-label-layout.ts';
+import { keepTop, stackLootLabels } from './loot-label-layout.ts';
 import { LOOT_SHOW } from './loot-view.ts';
 
 interface Label {
@@ -50,6 +50,8 @@ const ys = new Float32Array(V.max);
 const baseY = new Float32Array(V.max);
 const ws = new Float32Array(V.max);
 const pads = new Float32Array(V.max);
+/** per picks index: the plate's claim to a place when more want one than fit (quality, then near the centre) */
+const rank = new Float64Array(V.max);
 let frameGen = 0;
 
 /** Strictly invariant stack priority (never depends on hover, screen coords or camera movement). */
@@ -87,29 +89,31 @@ function createLabel(): Label {
   return { el, id: -1, hover: false, w: FALLBACK_W, offY: 0, fresh: true, gen: 0, x: Number.NaN, y: Number.NaN };
 }
 
-function onScreen(d: Drop, maxY: number): boolean {
-  const [sx, sy, sz] = toScreen(d.x, V.labelY, d.z);
-  return sz <= 1 && sx >= -EDGE_X && sx <= innerWidth + EDGE_X && sy >= EDGE_TOP && sy <= maxY;
+/** Screen distance² of (sx, sy) from the centre of the battlefield view, capped below NEAR_SPAN. */
+const NEAR_SPAN = 1e8;
+function nearness(sx: number, sy: number): number {
+  const dx = sx - innerWidth / 2;
+  const dy = sy - (innerHeight - CONSOLE_H) / 2;
+  return Math.min(dx * dx + dy * dy, NEAR_SPAN - 1);
 }
 
+/** Collects the plates to draw: the filter's drops on screen (Alt: all of them); auto-shown ones are capped at
+ *  autoLabelMax, the best quality first, then the nearest to the view centre, the hovered one always kept. */
 function collectVisible(all: boolean): number {
   picks.length = 0;
   const drops = G.loot.drops;
   const maxY = innerHeight - CONSOLE_H + EDGE_BOT_PAD;
-  let hoveredDrop: Drop | null = null;
-  for (let k = 0; k < drops.length; k++) {
+  for (let k = 0; k < drops.length && picks.length < V.max; k++) {
     const d = drops[k] as Drop;
     const isHov = d.id === LOOT_SHOW.hover;
-    if ((!lootBeamShown(d.gear.q) && !isHov) || (!all && !autoShown(d)) || !onScreen(d, maxY)) continue;
-    if (isHov) hoveredDrop = d;
+    if ((!lootShown(d.gear.q, all) && !isHov) || (!all && !autoShown(d))) continue;
+    const [sx, sy, sz] = toScreen(d.x, V.labelY, d.z);
+    if (sz > 1 || sx < -EDGE_X || sx > innerWidth + EDGE_X || sy < EDGE_TOP || sy > maxY) continue;
+    rank[picks.length] = isHov ? Number.POSITIVE_INFINITY : plateTier(d) * NEAR_SPAN - nearness(sx, sy);
     picks.push(d);
   }
+  if (!all) keepTop(picks, rank, S.autoLabelMax);
   picks.sort(byStableOrder);
-  const cap = all ? V.max : S.autoLabelMax;
-  if (picks.length > cap) {
-    picks.length = cap;
-    if (hoveredDrop && !picks.includes(hoveredDrop)) picks[cap - 1] = hoveredDrop;
-  }
   return picks.length;
 }
 
@@ -156,7 +160,7 @@ function measureFresh(): void {
 }
 
 function layoutVisible(dt: number): void {
-  const n = collectVisible(input.held('names'));
+  const n = collectVisible(LOOT_PEEK.all);
   pickedLabels.length = n;
   freshMeasure.length = 0;
   for (let i = 0; i < n; i++) {
