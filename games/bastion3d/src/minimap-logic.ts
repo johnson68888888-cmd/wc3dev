@@ -54,35 +54,29 @@ export function viewCorner(w: number): number {
 export function viewOutline(xs: readonly number[], ys: readonly number[], side: number, inset: number): number[] {
   let pts: number[] = [];
   for (let k = 0; k < xs.length; k++) pts.push(xs[k], ys[k]);
-  const lo = inset;
-  const hi = side - inset;
-  // Sutherland-Hodgman against each edge: axis 0 = x, 1 = y; keep the side where (v - edge) * dir >= 0
-  for (const [axis, edge, dir] of [
-    [0, lo, 1],
-    [0, hi, -1],
-    [1, lo, 1],
-    [1, hi, -1],
-  ] as const) {
-    const out: number[] = [];
-    const n = pts.length / 2;
-    for (let i = 0; i < n; i++) {
-      const ax = pts[i * 2];
-      const ay = pts[i * 2 + 1];
-      const j = (i + 1) % n;
-      const bx = pts[j * 2];
-      const by = pts[j * 2 + 1];
-      const da = ((axis ? ay : ax) - edge) * dir;
-      const db = ((axis ? by : bx) - edge) * dir;
-      if (da >= 0) out.push(ax, ay);
-      if (da >= 0 !== db >= 0) {
-        const t = da / (da - db);
-        out.push(ax + (bx - ax) * t, ay + (by - ay) * t);
-      }
-    }
-    pts = out;
-    if (!pts.length) break;
+  for (const axis of [0, 1] as const) {
+    pts = clipEdge(pts, axis, inset, 1);
+    pts = clipEdge(pts, axis, side - inset, -1);
   }
   return pts;
+}
+
+/** One Sutherland-Hodgman step: the polygon `pts` (x, y pairs) cut to the side of the line `axis` (0 x, 1 y) =
+ *  `edge` where (v - edge) * dir >= 0. */
+function clipEdge(pts: readonly number[], axis: 0 | 1, edge: number, dir: number): number[] {
+  const out: number[] = [];
+  const n = pts.length / 2;
+  for (let i = 0; i < n; i++) {
+    const j = ((i + 1) % n) * 2;
+    const da = (pts[i * 2 + axis] - edge) * dir;
+    const db = (pts[j + axis] - edge) * dir;
+    if (da >= 0) out.push(pts[i * 2], pts[i * 2 + 1]);
+    if (da >= 0 !== db >= 0) {
+      const t = da / (da - db);
+      out.push(pts[i * 2] + (pts[j] - pts[i * 2]) * t, pts[i * 2 + 1] + (pts[j + 1] - pts[i * 2 + 1]) * t);
+    }
+  }
+  return out;
 }
 
 /** Screen x of outline corner k (0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left) of a `width` wide screen. */
