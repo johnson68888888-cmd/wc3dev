@@ -139,6 +139,9 @@
   color: var(--pos);
   text-align: right;
   white-space: nowrap;
+  &.down {
+    color: var(--blood);
+  }
 }
 .mpline .regen {
   color: var(--mp-b);
@@ -228,6 +231,9 @@
     font-size: 13px;
     font-style: normal;
     color: var(--pos);
+    &.bad {
+      color: var(--blood);
+    }
   }
 }
 #sel .stab {
@@ -260,6 +266,9 @@
       font-size: 10.5px;
       font-style: normal;
       color: var(--pos);
+      &.bad {
+        color: var(--blood);
+      }
     }
   }
 }

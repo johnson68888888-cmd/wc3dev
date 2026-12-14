@@ -1,0 +1,206 @@
+// Where a soldier's or the hero's live stats come from: base, final and each source's share, built from the same
+// modifier functions the sim uses (stat-mods.ts, combat-stats.ts, units.ts). Panels show these, never own formulas.
+import { BOON_VAL, BOONS, type BoonKey } from '../data/boons.ts';
+import { CURSE } from '../data/curses.ts';
+import { NIGHT } from '../data/night.ts';
+import { TECH_DEF } from '../data/research.ts';
+import { SETS } from '../data/sets.ts';
+import { PERK_VAL, SKILL } from '../data/skills.ts';
+import { STATUS } from '../data/status.ts';
+import { STREAK_TIERS } from '../data/streak.ts';
+import type { TalentDef, TalentPerk } from '../data/talents.ts';
+import { TRIAL_RULES } from '../data/trials.ts';
+import { RANKS, UDEF, type UnitDef } from '../data/units.ts';
+import { WEATHER_SIM } from '../data/weather-sim.ts';
+import { healable, hpRate } from '../gear/curses.ts';
+import { heroBaseDef } from '../heroes/hero.ts';
+import { hasPerk } from '../heroes/hero-perks.ts';
+import { auraRate } from '../heroes/hero-skills.ts';
+import { inMendAura, mendBoostHps } from '../heroes/iron-skills.ts';
+import { deathAuraHps, deathAuraSpeed, inDeathAura } from '../heroes/lich-skills.ts';
+import { boonCount, streakMul, techArmorAdd, techDmgMul } from '../meta/tech-bonuses.ts';
+import { G, heroKindDef, ruleOn, sight, soldierSpd } from '../sim/game-state.ts';
+import { runeSpdMul, soldierSpeedMul } from '../world/slope-speed.ts';
+import { campHps } from './camp-heal.ts';
+import { critChance } from './combat-stats.ts';
+import { rankOf } from './soldier-rank.ts';
+import {
+  avatarMul,
+  heroPowerMul,
+  runeDmgMul,
+  runeRateMul,
+  shotDmg,
+  soldierRange,
+  soldierRate,
+  vampRateMul,
+} from './stat-mods.ts';
+import { restHps } from './unit-orders.ts';
+import { guarded, type Soldier, soldierArmor } from './units.ts';
+
+/** One source's share of a stat: what it adds (or takes, below zero) to the running value. */
+export interface StatPart {
+  label: string;
+  delta: number;
+}
+
+/** A stat as the sim uses it now: `base` (the plain unit), `final` and the sources in between. */
+export interface StatBreakdown {
+  base: number;
+  final: number;
+  parts: StatPart[];
+}
+
+/** Collects parts while it walks from the base value to the final one. */
+export class StatAcc {
+  readonly base: number;
+  v: number;
+  readonly parts: StatPart[] = [];
+  constructor(base: number) {
+    this.base = base;
+    this.v = base;
+  }
+  /** Adds `d` under `label` (nothing when it is zero). */
+  add(label: string, d: number): this {
+    if (Math.abs(d) > 1e-9) this.parts.push({ label, delta: d });
+    this.v += d;
+    return this;
+  }
+  /** Multiplies the running value by `f` under `label`. */
+  mul(label: string, f: number): this {
+    return this.add(label, this.v * f - this.v);
+  }
+  /** The breakdown, ending at the value the sim uses (`final`). */
+  done(final: number): StatBreakdown {
+    return { base: this.base, final, parts: this.parts };
+  }
+}
+
+/** A decree's label with its stacks. */
+export const boonLabel = (k: BoonKey): string => {
+  const n = boonCount(k);
+  return `敕令 ${BOONS[k].name}${n > 1 ? ` ×${n}` : ''}`;
+};
+
+/** The weapon tech's label at its level. */
+export const techLabel = (k: keyof typeof TECH_DEF): string => `${TECH_DEF[k].name} ${G.tech[k]} 级`;
+
+const WEATHER_LABEL = { clear: '晴天', rain: '雨天', snow: '雪天', fog: '雾天' } as const;
+
+/** The map's weather as a part label. */
+export const weatherLabel = (): string => WEATHER_LABEL[G.map.weather];
+
+/** Sight factors (weather, night, the dark trial) on a range: what sight() multiplies by. */
+export function sightParts(a: StatAcc): StatAcc {
+  a.mul(weatherLabel(), WEATHER_SIM[G.map.weather].sight);
+  if (!G.night) return a;
+  a.mul('夜晚', NIGHT.sight);
+  return ruleOn('dark') ? a.mul('试炼 更暗的夜', TRIAL_RULES.dark.mul) : a;
+}
+
+/** The plain def soldier s grows from: the hero's levelled base, else its kind's table row. */
+const plainDef = (s: Soldier): UnitDef => (s.def.hero ? heroBaseDef() : UDEF[s.def.key]);
+
+/** Label of what lifts s's own def above its plain one: gear and talents, a summon's skill level or a rank. */
+function ownLabel(s: Soldier): string {
+  if (s.def.hero) return '装备、天赋与镶嵌';
+  if (s.def.summon) return '技能等级';
+  const r = rankOf(s.kills);
+  return r ? `军衔 ${RANKS[r - 1].name}` : '强化';
+}
+
+/** Label of the picked talent granting `perk`. */
+function perkLabel(perk: TalentPerk): string {
+  const tiers = heroKindDef().talents;
+  for (let t = 0; t < tiers.length; t++) {
+    const p = tiers[t].picks[G.hero.talents[t]] as TalentDef | undefined;
+    if (p?.perk === perk) return `天赋 ${p.name}`;
+  }
+  return '天赋';
+}
+
+/** Damage of one plain hit (no crit). */
+export function atkBreakdown(s: Soldier): StatBreakdown {
+  const base = plainDef(s);
+  const a = new StatAcc(base.dmg).add(ownLabel(s), s.def.dmg - base.dmg);
+  a.mul(techLabel('weapon'), techDmgMul());
+  if (G.streakTier >= 0) a.mul(`连杀 ${STREAK_TIERS[G.streakTier].name}`, streakMul());
+  a.mul(perkLabel('avatar'), avatarMul(s));
+  a.mul(boonLabel('heroPower'), heroPowerMul(s));
+  a.mul(STATUS.dmg2x.name, runeDmgMul());
+  return a.done(shotDmg(s, s.def.dmg));
+}
+
+/** Seconds between attacks. */
+export function rateBreakdown(s: Soldier): StatBreakdown {
+  const base = plainDef(s);
+  const a = new StatAcc(base.rate).add(ownLabel(s), s.def.rate - base.rate);
+  const aura = auraRate(s);
+  if (aura < 1) a.mul(G.hero.skills.aura ? SKILL.aura.name : SKILL.bloodlust.name, aura);
+  a.mul(STATUS.haste.name, runeRateMul());
+  a.mul(boonLabel('vampArmy'), vampRateMul());
+  return a.done(soldierRate(s));
+}
+
+/** Reach of its attacks. */
+export function rangeBreakdown(s: Soldier): StatBreakdown {
+  const base = plainDef(s);
+  const a = sightParts(new StatAcc(base.range).add(ownLabel(s), s.def.range - base.range));
+  return a.done(soldierRange(s));
+}
+
+/** Odds that a hit crits (capped like combat-stats.ts critChance). */
+export function critBreakdown(s: Soldier): StatBreakdown {
+  const base = plainDef(s).crit ?? 0;
+  const a = new StatAcc(base).add(ownLabel(s), (s.def.crit ?? 0) - base);
+  a.add(boonLabel('critFeast'), BOON_VAL.critFeast.crit * boonCount('critFeast'));
+  if (s.def.hero) {
+    const iLv = G.hero.skills.instinct;
+    if (iLv) a.add(SKILL.instinct.name, SKILL.instinct.chance[iLv - 1]);
+    const cLv = G.hero.skills.critstrike;
+    if (cLv) a.add(SKILL.critstrike.name, SKILL.critstrike.chance[cLv - 1]);
+  }
+  if (hasPerk('auraCrit') && auraRate(s) < 1) a.add(perkLabel('auraCrit'), PERK_VAL.auraCrit);
+  const final = critChance(s.def, s);
+  return a.add('上限', final - a.v).done(final);
+}
+
+/** Armor against hits: own (gear, armor tech), plus the wall guards' set while guarded. */
+export function armorBreakdown(s: Soldier): StatBreakdown {
+  const base = plainDef(s).armor ?? 0;
+  const own = (s.def.armor ?? 0) - base;
+  const tech = s.def.hero || s.def.summon ? 0 : techArmorAdd();
+  const a = new StatAcc(base).add(techLabel('armor'), tech).add(ownLabel(s), own - tech);
+  if (guarded(s)) a.add(`${SETS.wall.name}套装 3 件`, SETS.wall.armor);
+  return a.done(soldierArmor(s));
+}
+
+/** Walking speed on flat ground (slopes slow it further as it walks). */
+export function spdBreakdown(s: Soldier): StatBreakdown {
+  const base = plainDef(s);
+  const a = new StatAcc(base.spd).add(ownLabel(s), s.def.spd - base.spd);
+  a.mul(weatherLabel(), soldierSpd());
+  a.mul(SKILL.deathaura.name, deathAuraSpeed(s));
+  a.mul(STATUS.haste.name, runeSpdMul());
+  if (s.def.hero && G.hero.st.windwalk > 0) a.mul(SKILL.windwalk.name, SKILL.windwalk.spd);
+  if (s.def.hero && G.hero.st.bladestorm > 0) a.mul(SKILL.bladestorm.name, SKILL.bladestorm.spd);
+  return a.done(s.def.spd * soldierSpeedMul(s));
+}
+
+/** Health per second while hurt: own regen, the hero's healing auras, and the hero's curses. */
+export function regenBreakdown(s: Soldier): StatBreakdown {
+  const base = plainDef(s).regen;
+  const a = new StatAcc(base).add(ownLabel(s), s.def.regen - base);
+  if (inDeathAura(s)) a.add(SKILL.deathaura.name, deathAuraHps());
+  if (inMendAura(s.x, s.z)) a.add(perkLabel('mendBoost'), mendBoostHps());
+  a.add('火盆旁休整', campHps(s)).add('撤退休整', restHps(s));
+  if (!healable(s)) a.add(`诅咒 ${CURSE.thirst.name}`, -a.v);
+  a.add(`诅咒 ${CURSE.bleed.name}`, hpRate(s) - (healable(s) ? s.def.regen : 0));
+  return a.done(a.v);
+}
+
+/** How far it sees (the fog of war): own sight × the sight factor, as vision.ts stamps it. */
+export function sightBreakdown(s: Soldier): StatBreakdown {
+  const base = plainDef(s);
+  const a = sightParts(new StatAcc(base.sight).add(ownLabel(s), s.def.sight - base.sight));
+  return a.done(s.def.sight * sight());
+}

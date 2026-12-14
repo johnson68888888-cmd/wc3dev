@@ -71,6 +71,9 @@ function refreshFortHp(): void {
   }
 }
 
+/** Hp per s the fortress decree's stacks give finished walls and towers. */
+export const fortressHps = (): number => BOON_VAL.fortress.regen * boonCount('fortress');
+
 /** Per step: flushes queued corpsePop blasts and regenerates walls/towers under fortress boon. */
 export function boonStep(dt: number): void {
   if (BOON_POPS.length > 0) {
@@ -84,9 +87,9 @@ export function boonStep(dt: number): void {
     }
     BOON_POPS.length = 0;
   }
-  const f = boonCount('fortress');
-  if (!f) return;
-  const heal = BOON_VAL.fortress.regen * f * dt;
+  const hps = fortressHps();
+  if (!hps) return;
+  const heal = hps * dt;
   for (let k = 0; k < BLD.length; k++) {
     const b = BLD[k];
     if (!b.alive || !b.done || b.hp >= b.mhp || !(b.def.wall || b.st.range)) continue;

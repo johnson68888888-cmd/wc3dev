@@ -6,15 +6,14 @@ import type { BuildingDef } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
 import { ELITE } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
-import { RANKS, UDEF, type UnitDef } from '../data/units.ts';
+import { RANKS, type UnitDef } from '../data/units.ts';
 import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { activeKey, sel, selGroup, selZombieRow, type ZombieRef } from '../input/selection.ts';
 import { G } from '../sim/game-state.ts';
-import { critChance, critMulOf } from '../units/combat-stats.ts';
 import { rankOf } from '../units/soldier-rank.ts';
+import { regenBreakdown } from '../units/stat-breakdown.ts';
 import type { Soldier } from '../units/units.ts';
-import { zShownPow } from '../zombies/zombie-power.ts';
-import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { Z } from '../zombies/zombies.ts';
 import { selectKind, selectUnit } from './actions.ts';
 import { HeroPanel } from './hero-panel.tsx';
 import { groupKey } from './hotkeys.ts';
@@ -32,8 +31,7 @@ function rankName(kills: number): string {
 }
 
 function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
-  const crit = critChance(s.def, s);
-  const c = soldierCombat(s.def, UDEF[s.def.key], s.kills, s.order.kind, crit, critMulOf(s, crit));
+  const c = soldierCombat(s, s.order.kind);
   return (
     <SelCard
       icon={s.def.key}
@@ -41,7 +39,7 @@ function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
       kind={rankName(s.kills) || undefined}
       main={
         <div class="bars">
-          <HpLine hp={s.hp} mhp={s.def.hp} regen={s.def.regen} />
+          <HpLine hp={s.hp} mhp={s.def.hp} regen={regenBreakdown(s)} />
           {s.ttl > 0 && s.ttlMax > 0 && (
             <div class="ttl" {...tipHandlers(tipOf(`召唤存续 ${s.ttl.toFixed(1)} / ${s.ttlMax} 秒`))}>
               <i style={{ width: `${Math.min(100, (s.ttl / s.ttlMax) * 100).toFixed(0)}%` }} />
@@ -246,7 +244,6 @@ function zombiePortrait(type: number, rank: number): IconName {
 function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
   const i = selZombieRow(r);
   if (i < 0) return null;
-  const t = ZT[Z.type[i]];
   return (
     <SelCard
       icon={zombiePortrait(Z.type[i], Z.rank[i])}
@@ -258,7 +255,7 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
         </div>
       }
       status={<StatusRow list={zombieStatus(i)} />}
-      combat={<CombatCol {...zombieCombat(t, Z.state[i] === ZSTATE.dormant, zShownPow(i))} />}
+      combat={<CombatCol {...zombieCombat(i)} />}
     />
   );
 }
