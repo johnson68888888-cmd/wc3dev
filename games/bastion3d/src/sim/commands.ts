@@ -2,6 +2,7 @@
 
 import { type CommandTable, createCommands } from '@wc3dev/core';
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
+import { type DeputyCmd, deputyApply, deputyCheck } from '../ai/deputy-cmd.ts';
 import { BLD, type Building, bDestroy, footprint, placeBuilding } from '../buildings/buildings.ts';
 import { garrisonApply, garrisonCheck, garrisonRelease, unloadCheck } from '../buildings/garrison.ts';
 import { investedCost, repairApply, repairCheck } from '../buildings/repair.ts';
@@ -11,6 +12,7 @@ import { trainApply, trainCancel, trainCancelCheck, trainCheck } from '../buildi
 import { upgradeApply, upgradeCheck } from '../buildings/upgrade.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
+import type { FactionId } from '../data/factions.ts';
 import type { ItemKey } from '../data/items.ts';
 import type { TreeLevels } from '../data/legacy.ts';
 import type { TechKey } from '../data/research.ts';
@@ -60,17 +62,18 @@ import { castApply, castCheck, learnApply, learnCheck, talentApply, talentCheck 
 import { sortBag } from '../heroes/hero-sort.ts';
 import { boonApply, boonCheck } from '../meta/boons.ts';
 import { legacyApply, legacyCheck } from '../meta/legacy-gear.ts';
-import { IN, runGain, runSettle } from '../meta/run-stats.ts';
+import { IN, runGain } from '../meta/run-stats.ts';
 import { uAttack, uHalt, uOrder } from '../units/unit-orders.ts';
 import { SOL } from '../units/units.ts';
 import { foundBaseAt } from '../world/found-base.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
+import { guardCommands } from './command-guard.ts';
 import { E, EV } from './events.ts';
 import { callWaveNow, G } from './game-state.ts';
 import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
 import { why } from './reason.ts';
 
-export type Cmd =
+type CmdBody =
   | { t: 'foundBase'; x: number; z: number }
   | { t: 'build'; key: BuildingKey; x: number; z: number }
   | { t: 'demolish'; id: BuildingId }
@@ -128,8 +131,12 @@ export type Cmd =
   | { t: 'boon'; index: number }
   /** researches one level of weapon / armor / fort tech (research.ts) */
   | { t: 'research'; key: TechKey }
+  /** the build deputy's switch, reserve and style (ai/deputy-cmd.ts) */
+  | DeputyCmd
   /** dev console (dev-cheats.ts); recorded like any command */
   | CheatCmd;
+/** A command, issued by faction `f` (absent: the player). Everything a command acts on belongs to the player. */
+export type Cmd = CmdBody & { f?: FactionId };
 
 type World = typeof G;
 const bld = (id: BuildingId): Building | undefined => BLD[id];
@@ -268,18 +275,11 @@ const TABLE: CommandTable<World, Cmd> = {
   autocast: { validate: (_w, c) => autocastCheck(c.skill) || null, apply: (_w, c) => autocastApply(c.skill) },
   boon: { validate: (_w, c) => boonCheck(c.index) || null, apply: (_w, c) => boonApply(c.index) },
   research: { validate: (_w, c) => techCheck(c.key) || null, apply: (_w, c) => techApply(c.key) },
+  deputy: { validate: (_w, c) => deputyCheck(c) || null, apply: (_w, c) => deputyApply(c) },
   cheat: { validate: (_w, c) => cheatCheck(c.op) || null, apply: (_w, c) => cheatApply(c.op) },
 };
 
-// every command books the gold and wood it moved (run-stats.ts)
-for (const e of Object.values(TABLE) as unknown as { apply: (w: World, c: Cmd) => void }[]) {
-  const apply = e.apply;
-  e.apply = (w, c) => {
-    runSettle();
-    apply(w, c);
-    runSettle();
-  };
-}
+guardCommands(TABLE);
 export const CMD = createCommands<World, Cmd>(TABLE);
 
 let locked = '';

@@ -61,6 +61,15 @@ it('run applies immediately, returns the reason and logs like flush', () => {
   expect(cmds.log).toEqual([{ step: 3, cmd: { t: 'build', key: 'wall', cost: 5 } }]);
 });
 
+it('exec applies immediately and returns the reason, without logging', () => {
+  const cmds = createCommands(TABLE);
+  const w: W = { gold: 5, built: [] };
+  expect(cmds.exec(w, { t: 'build', key: 'tower', cost: 8 })).toBe('not enough gold');
+  expect(cmds.exec(w, { t: 'build', key: 'wall', cost: 5 })).toBe(null);
+  expect(w).toEqual({ gold: 0, built: ['wall'] });
+  expect(cmds.log).toEqual([]);
+});
+
 it('restore replaces the log and drops queued commands', () => {
   const cmds = createCommands(TABLE);
   const w: W = { gold: 0, built: [] };

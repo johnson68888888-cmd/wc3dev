@@ -41,6 +41,12 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
   brand (bastion3d `ids.ts`), so ids of different kinds and row indices don't mix. A packed row moves when another
   is removed: a reference held across steps keeps the id and its last row, and checks the row before use (bastion3d
   `zRowOf`: if it moved, an id -> row index kept by spawn / remove answers, no scan).
+- **AI factions** (bastion3d `ai/`): a brain senses, scores candidates (`ai/utility.ts`) and acts only through the
+  command table, with `CMD.exec` (validate + apply, not logged): it runs inside `simStep` and a replay recomputes
+  it, so logging it would apply it twice. Commands carry their faction (`f`); the player's commands are the only
+  ones logged. Player priority: each player command marks the buildings and cells it touched for that step
+  (`ai/touch.ts`); a brain leaves them alone next step and drops its own intents there. AI state lives in
+  `G.factions` (saved, hashed); `ai/brain.ts` and `ai/utility.ts` know no faction or game rule.
 - State, kind and mode codes stored as numbers (typed-array columns, grid cells, event payloads) are named in one
   `as const` object next to their store (bastion3d `ZSTATE`, `ZTYPE`, `CELL`, `ANIM`), never written as bare digits.
 

@@ -1,6 +1,7 @@
 // Game state shared by every sim module: resources, wave clock, win / lose flags; no sim imports (a leaf).
 
 import { hypot } from '@wc3dev/core';
+import { freshFactions } from '../ai/faction-state.ts';
 import { BOON_VAL, type BoonKey } from '../data/boons.ts';
 import { MAT_KEYS, type MatKey } from '../data/forge.ts';
 import { ECO_TICK, START } from '../data/game.ts';
@@ -144,6 +145,8 @@ const freshProgress = () => ({
   streak: 0,
   streakT: 0,
   streakTier: -1,
+  /** AI state per faction: brain memory, the player's build deputy (ai/faction-state.ts) */
+  factions: freshFactions(),
 });
 /** loot.ts: drops on the ground, next id, purple pity, orange seen; `auto`: the auto-salvage choice (reclaim.ts) */
 const freshLoot = () => ({ drops: [] as Drop[], next: 1, dry: 0, orange: false, auto: -1 });
