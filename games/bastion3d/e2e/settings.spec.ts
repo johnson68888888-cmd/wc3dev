@@ -64,9 +64,9 @@ test('graphics presets pin the quality step; health bars for every unit; volumes
   const errors = await open(page, (s) => page.click(s));
   const level = (): Promise<number[]> => ev(page, '[__dbg.scale.quality.level, __dbg.scale.quality.count]');
   await tab(page, 'gfx');
-  await expect.poll(() => picked(page)).toEqual(['自动', '多', '受伤才显示', '关闭', '全部']);
+  await expect.poll(() => picked(page)).toEqual(['自动', '多', '受伤才显示', '关闭', '全部', '白装']);
   await page.click('#game-menu [data-pref="gfx:low"]');
-  await expect.poll(() => picked(page)).toEqual(['低', '多', '受伤才显示', '关闭', '全部']);
+  await expect.poll(() => picked(page)).toEqual(['低', '多', '受伤才显示', '关闭', '全部', '白装']);
   const [low, n] = await level();
   expect(low).toBe(n - 1);
   await page.click('#game-menu [data-pref="gfx:ultra"]');
