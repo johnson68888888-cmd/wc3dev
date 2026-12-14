@@ -6,8 +6,7 @@ import { REROLL, SALVAGE, SALVAGE_BAG, UPGRADE } from '../data/forge.ts';
 import { SOULBOX } from '../data/growth.ts';
 import { QUALITY } from '../data/quality.ts';
 import { devourGate } from '../gear/devour.ts';
-import { bagSalvageCheck, bagSalvageSlots } from '../gear/forge.ts';
-import { tradeCheck } from '../heroes/hero-shop.ts';
+import { bagSalvageCheck, bagSalvageSlots, forgeHere } from '../gear/forge.ts';
 import { reasonText } from '../sim/reason.ts';
 import { salvageBag } from './actions.ts';
 import { pctOf } from './format.ts';
@@ -43,8 +42,10 @@ const forgeTip = (k: Forge): string => {
   }
 };
 
-/** Why forge action k can't be picked now (the shop four need a shop nearby, devour a hungry soul box at an altar). */
-const forgeBlock = (k: Forge): string => (k === 'devour' ? devourGate() : tradeCheck());
+/**
+ * Why forge action k can't be picked now (the first four work anywhere, devour needs a hungry soul box at an altar).
+ */
+const forgeBlock = (k: Forge): string => (k === 'devour' ? devourGate() : forgeHere());
 
 /** The toolbar: pick an action, then click gear slots until right click or Esc; greyed with the reason when out of
  *  reach. The picked one wears the chosen look (style/chooser.css). */

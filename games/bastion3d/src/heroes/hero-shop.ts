@@ -16,8 +16,8 @@ import { heroRefresh, heroUnit, ITEM_KEYS, itemAt, stackOf, takeOne } from './he
 /** A shop the hero stands near: within shopR m of its footprint. */
 const nearShop = (s: Soldier): Building | undefined => nearBuilding(s.x, s.z, HERO.shopR, (b) => b.def.shop === true);
 
-/** Why the hero can't trade (or forge) now, or ''. */
-export function tradeCheck(): string {
+/** Why the hero can't trade now, or ''. */
+function tradeCheck(): string {
   const s = heroUnit();
   if (!s) return why('noHero');
   return nearShop(s) ? '' : why('nearShop');

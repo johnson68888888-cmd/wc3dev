@@ -56,7 +56,23 @@ function castCmd(k: SkillKey): CardCmd {
   };
 }
 
-/** The hero's extra buttons for the order page: [learn page opener, pierce, flare, dawn]. */
+/** Learned passive skill k: shown for its level and live numbers, it does nothing when clicked. */
+function passiveCmd(k: SkillKey): CardCmd {
+  const lv = G.hero.skills[k];
+  const live = skillLive(k);
+  return {
+    act: 'passive',
+    icon: k,
+    name: `${SKILL[k].name} ${lv}`,
+    key: '',
+    tip: `被动 · ${lv} 级：${skillTip(k)}${live ? `。${live}` : ''}`,
+    run: () => {},
+    data: { 'data-skill': k },
+  };
+}
+
+/** The hero's extra buttons for the order page: the learn page opener, the learned actives, then the learned
+ *  passives. */
 export function heroCmds(): [CardCmd, ...CardCmd[]] {
   const n = skillPoints();
   const learn: CardCmd = {
@@ -68,8 +84,10 @@ export function heroCmds(): [CardCmd, ...CardCmd[]] {
     run: toggleLearnMenu,
     on: n > 0,
   };
-  const active = heroKindDef().skills.filter((k) => SKILL[k].use !== 'passive' && G.hero.skills[k] > 0);
-  return [learn, ...active.map(castCmd)];
+  const learned = heroKindDef().skills.filter((k) => G.hero.skills[k] > 0);
+  const active = learned.filter((k) => SKILL[k].use !== 'passive');
+  const passive = learned.filter((k) => SKILL[k].use === 'passive');
+  return [learn, ...active.map(castCmd), ...passive.map(passiveCmd)];
 }
 
 function learnCmd(k: SkillKey): CardCmd {

@@ -1,13 +1,15 @@
 // Where a zombie's live hit and walking speed come from (elite or camp, night, weather, slow, ram): base, final and
-// each source's share, built from the factors the sim uses (zombie-power.ts). The selection panel shows these.
+// each source's share, built from the factors the sim uses (zombie-power.ts), and its 战力 from them. The selection
+// panel shows these.
 import { bossPace } from '../boss/boss-state.ts';
 import { CAMPS } from '../data/camps.ts';
 import { ELITE, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { SKILL } from '../data/skills.ts';
 import { STATUS } from '../data/status.ts';
-import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
+import { type ZombieType, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { G, zombieSpd } from '../sim/game-state.ts';
+import { defPower } from '../units/power.ts';
 import { StatAcc, type StatBreakdown, weatherLabel } from '../units/stat-breakdown.ts';
 import { ZRANK_SPD, zShownPow, zWalkK } from './zombie-power.ts';
 import { Z } from './zombies.ts';
@@ -42,4 +44,11 @@ export function zSpdBreakdown(i: number): StatBreakdown {
   a.mul(weatherLabel(), zombieSpd());
   if (Z.rank[i] === ZRANK.ram) a.mul(RAM.name, RAM.spd);
   return a.done((Z.slow[i] > 0 ? t.spd * SKILL.flare.slow : t.spd) * zWalkK() * ZRANK_SPD[Z.rank[i]]);
+}
+
+/** Zombie i's 战力 (units/power.ts) from its live hit, full health, armour, evasion and pace; melee. */
+export function zombiePower(i: number): number {
+  const t: ZombieType = ZT[Z.type[i]];
+  const d = { dmg: zAtkBreakdown(i).final, rate: t.atk, range: 0, hp: Z.mhp[i], spd: zSpdBreakdown(i).final };
+  return Math.round(defPower({ ...d, armor: t.armor, evade: t.evade }));
 }

@@ -84,7 +84,8 @@ function buildPage(withBack: boolean): CardPage {
   return page(cmds, withBack ? BACK : null);
 }
 
-/** Unit orders; with the hero selected also its learn button and cast buttons (row 2 end, row 3). */
+/** Unit orders; with the hero selected also its learn button (row 2 end), cast buttons and learned passives (row 3,
+ *  row 4). */
 function orderPage(): CardPage {
   const cmds = ORDER_KEYS.map(([kind, name]): CardCmd => {
     const run = (): void => giveOrder(kind);

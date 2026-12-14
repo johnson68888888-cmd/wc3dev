@@ -36,6 +36,7 @@ npm run check    # 提交前必跑：Biome + tsc + knip + Vitest，全部通过�
   看到这个 issue 优先修。改动碰到界面、操作、存档、加载、渲染时，合并前在本地先跑相关的 spec：
   `npm run build && npx playwright test games/bastion3d/e2e/<文件>`（云端：
   `PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test ... --trace off`）。
+- 本地有显卡的机器用真显卡、6 个浏览器并行跑 e2e（全量约 2 分钟）；`SOFT_GL=1` 改回 CI 的软件渲染、单浏览器（约 11 分钟）。
 - 新增 e2e spec 文件要加进 `e2e.yml` 的某个分组，否则 `scripts/rules.test.ts` 会失败。
 - `npm run bench` 有时间和内存分配预算，超了 CI 失败：说明热路径变慢或开始分配内存，按 bug 处理
   （见 `docs/rules/performance.md`），不要放宽预算了事。

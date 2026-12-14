@@ -1,14 +1,18 @@
 // 战力 (power.ts): stats weigh in by data/power.ts, a soldier's comes from its own stats, the hero's grows with gear
-// and skills, a gear piece's power is what it adds in its own slot and a swap's gain the hero's change.
+// and skills, a gear piece's power is what it adds in its own slot and a swap's gain the hero's change; a zombie's
+// comes from its live stats.
 // design/heroes.md states the weights.
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { POWER } from '../data/power.ts';
 import { UDEF } from '../data/units.ts';
-import { withHero } from '../dev/test-fixtures.ts';
+import { ZTYPE } from '../data/zombies.ts';
+import { freshGame, withHero } from '../dev/test-fixtures.ts';
 import type { Gear } from '../gear/gear.ts';
 import { heroRefresh } from '../heroes/hero.ts';
 import { G } from '../sim/game-state.ts';
+import { zombiePower } from '../zombies/zombie-breakdown.ts';
+import { Z, zSpawn } from '../zombies/zombies.ts';
 import { defPower, gearGain, gearPower, heroPower } from './power.ts';
 
 const bow = (dmg: number): Gear => ({ base: 'bow', q: 0, lv: 1, aff: [{ k: 'dmg', v: dmg }] });
@@ -49,4 +53,15 @@ test('design/heroes.md states the power weights', () => {
   expect(md).toContain(
     `每级已学技能 ${P.skill}、身上每件传奇或神器 ${P.legend}、每件套装件或带特效的商店装备 ${P.effect}`,
   );
+});
+
+test('a zombie has power from its live stats: a fat one outweighs a walker, more health means more power', () => {
+  freshGame();
+  const walker = zSpawn(ZTYPE.walker, 10, 10);
+  const fat = zSpawn(ZTYPE.fat, 12, 10);
+  const p = zombiePower(walker);
+  expect(p).toBeGreaterThan(0);
+  expect(zombiePower(fat)).toBeGreaterThan(p);
+  Z.mhp[walker] *= 3;
+  expect(zombiePower(walker)).toBeGreaterThan(p);
 });

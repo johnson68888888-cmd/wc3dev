@@ -15,6 +15,7 @@ import { soldierPower } from '../units/power.ts';
 import { rankOf } from '../units/soldier-rank.ts';
 import { regenBreakdown } from '../units/stat-breakdown.ts';
 import type { Soldier } from '../units/units.ts';
+import { zombiePower } from '../zombies/zombie-breakdown.ts';
 import { Z } from '../zombies/zombies.ts';
 import { selectKind, selectUnit } from './actions.ts';
 import { HeroPanel } from './hero-panel.tsx';
@@ -258,6 +259,7 @@ function ZombiePanel({ r }: { r: ZombieRef }): JSX.Element | null {
           <HpLine hp={Z.hp[i]} mhp={Z.mhp[i]} />
         </div>
       }
+      power={zombiePower(i)}
       status={<StatusRow list={zombieStatus(i)} />}
       combat={<CombatCol {...zombieCombat(i)} />}
     />

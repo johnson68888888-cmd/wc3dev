@@ -21,7 +21,6 @@ import { type AlertPing, alertPings, pingPhase } from './alerts.ts';
 import {
   buildingColor,
   buildingMarkerSize,
-  campVisible,
   FOG_SHADE,
   fogShade,
   markerStart,
@@ -186,7 +185,7 @@ function pixelPath(bit: number, size: number): Path2D {
   return p;
 }
 
-/** Zombies in sight (awake, dormant), soldiers, camps with loot, then the boss, in this paint order. */
+/** Zombies in sight (awake, dormant), soldiers, loot and runes, then the boss, in this paint order. */
 export function drawUnits(ctx: Ctx, scale: number): void {
   const px = (w: number): number => worldToMini(w, N, scale);
   markZombies(Math.ceil(N * scale), scale);
@@ -195,7 +194,7 @@ export function drawUnits(ctx: Ctx, scale: number): void {
   const soldiers = new Path2D();
   for (const u of SOL) if (u.alive) dot(soldiers, px(u.x), px(u.z), MM.soldierSize);
   markPath(ctx, pal().friend, soldiers);
-  drawCamps(ctx, px);
+  drawLoot(ctx, px);
   const b = bossIndex();
   if (b < 0 || Z.state[b] === ZSTATE.dying || !zInSight(b)) return;
   const boss = new Path2D();
@@ -203,17 +202,8 @@ export function drawUnits(ctx: Ctx, scale: number): void {
   markPath(ctx, pal().boss, boss);
 }
 
-/** Uncleared neutral camps as rings (one stroke), items on the ground as dots. */
-function drawCamps(ctx: Ctx, px: (w: number) => number): void {
-  const rings = new Path2D();
-  for (const c of G.camps) {
-    if (!campVisible(c.left)) continue;
-    rings.moveTo(px(c.x) + MM.campR, px(c.z));
-    rings.arc(px(c.x), px(c.z), MM.campR, 0, TAU);
-  }
-  ctx.strokeStyle = MM.camp;
-  ctx.lineWidth = 1;
-  ctx.stroke(rings);
+/** Items on the ground and field runes as dots. */
+function drawLoot(ctx: Ctx, px: (w: number) => number): void {
   const loot = new Path2D();
   for (const l of G.loot.drops) if (lootShown(l.gear.q)) dot(loot, px(l.x), px(l.z), MM.lootSize);
   fillPath(ctx, MM.loot, loot);

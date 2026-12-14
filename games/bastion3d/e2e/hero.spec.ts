@@ -138,9 +138,7 @@ test('hero skills: learn from the learn page, aim and cast from the card, the ul
   expect(errors).toEqual([]);
 });
 
-test('forge: near a shop the inventory toolbar salvages and upgrades gear clicked until right click or Esc', async ({
-  page,
-}) => {
+test('forge: the inventory toolbar salvages and upgrades gear clicked until right click or Esc', async ({ page }) => {
   const errors = await open(page, (s) => page.click(s));
   await ev(
     page,

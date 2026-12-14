@@ -1,8 +1,10 @@
-// Vitest: minimap zombie dots are deduplicated per minimap pixel: a crowd costs one rect per pixel, same pixel set.
+// Vitest: minimap zombie dots are deduplicated per minimap pixel: a crowd costs one rect per pixel, same pixel set;
+// camps are ringed per tier.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
 import { DEFAULT_MAP } from '../data/map.ts';
 import { MINIMAP_FIRE } from '../data/minimap-fire.ts';
+import { MINIMAP as MM } from '../data/view.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { pal } from '../render/palette.ts';
 import { newGame } from '../sim/game.ts';
@@ -10,6 +12,7 @@ import { G } from '../sim/game-state.ts';
 import { windAt } from '../weather/wind-sim.ts';
 import { CELL, gBlock, gFire, MAP, N } from '../world/grid.ts';
 import { zClear, zSpawn } from '../zombies/zombies.ts';
+import { drawCamps } from './minimap-camps.ts';
 import { drawFire, drawUnits } from './minimap-draw.ts';
 import { worldToMini } from './minimap-logic.ts';
 import { coneOffsets, windBucket } from './minimap-risk.ts';
@@ -167,5 +170,29 @@ describe('minimap fire risk layer', () => {
     const g = fill();
     drawFire(g.ctx, scale);
     expect(g.fills.size).toBe(0);
+  });
+});
+
+describe('minimap camps', () => {
+  beforeEach(() => vi.stubGlobal('Path2D', RectPath));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('strokes uncleared camps once per tier in the tier colour; cleared camps are left out', () => {
+    newGame(1, 1, DEFAULT_MAP);
+    G.camps = [
+      { x: 10, z: 10, tier: 0, left: 3 },
+      { x: 30, z: 10, tier: 2, left: 1 },
+      { x: 50, z: 10, tier: 1, left: 0 },
+    ];
+    const strokes: string[] = [];
+    const ctx = {
+      strokeStyle: '',
+      lineWidth: 0,
+      stroke(this: { strokeStyle: string }) {
+        strokes.push(this.strokeStyle);
+      },
+    };
+    drawCamps(ctx as unknown as CanvasRenderingContext2D, SIDE / N);
+    expect(strokes).toEqual([MM.camp[0], MM.camp[2]]);
   });
 });

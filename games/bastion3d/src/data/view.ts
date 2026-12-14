@@ -235,8 +235,8 @@ export const MINIMAP = {
   buildingMin: 1.5,
   zombieSize: 1.6,
   bossSize: 5,
-  /** neutral camps (rings, px radius) and items on the ground */
-  camp: '#ffd27a',
+  /** neutral camps by tier, easy to hard (rings, px radius; shown through the fog), and items on the ground */
+  camp: ['#9bdc6e', '#ffd27a', '#f0704f'],
   campR: 4,
   loot: '#7fe7ff',
   lootSize: 2.6,

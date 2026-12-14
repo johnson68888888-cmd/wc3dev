@@ -9,6 +9,8 @@ Read before writing tests or changing what a game builds.
 - Playwright: smoke (load, start a game, no console errors), mouse and keyboard interaction, key screenshots;
   performance tests carry the `@perf` tag and run only on machines with a GPU.
 - Cloud environments have no GPU: run only logic tests and smoke tests.
+- Local runs with a GPU drive the real GPU, 6 browsers in parallel; `SOFT_GL=1` runs as CI does (SwiftShader, one
+  browser).
 - `npm run build` outputs one single-file `dist/<game>.html` per game, which opens directly or publishes as a Claude
   Artifact.
 - One commit does one thing; its message says what changed and why (later sessions learn the history from `git log`).

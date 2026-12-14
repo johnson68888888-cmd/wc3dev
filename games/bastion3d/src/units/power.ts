@@ -1,5 +1,6 @@
-// 战力 (data/power.ts): a soldier's, the hero's and a piece of gear's power from their stats. The hero's counts its
-// worn gear's effects and its learnt skills; a piece of gear's is what it adds to the hero in its own slot. No DOM.
+// 战力 (data/power.ts): a soldier's, the hero's, a zombie's (zombie-breakdown.ts) and a piece of gear's power from their
+// stats. The hero's counts its worn gear's effects and its learnt skills; a piece of gear's is what it adds to the hero
+// in its own slot. No DOM.
 import { HERO } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { POWER as P } from '../data/power.ts';
@@ -9,8 +10,12 @@ import { type Carried, heroDef } from '../heroes/hero.ts';
 import { G } from '../sim/game-state.ts';
 import { armorCut, type Soldier } from './units.ts';
 
+/** The stats power reads: a unit's, or a zombie's live ones. */
+export type PowerStats = Pick<UnitDef, 'dmg' | 'rate' | 'range' | 'hp' | 'spd'> &
+  Partial<Pick<UnitDef, 'crit' | 'critMul' | 'armor' | 'evade'>>;
+
 /** Power of stats d: sustained damage (crit averaged, range-weighted), effective health and speed. */
-export function defPower(d: UnitDef): number {
+export function defPower(d: PowerStats): number {
   const crit = Math.min(d.crit ?? 0, 1);
   const critMul = d.critMul ?? (crit > 0 ? 2 : 1);
   const dps = (d.dmg / d.rate) * (1 + crit * (critMul - 1)) * (1 + d.range * P.rangeAmp);

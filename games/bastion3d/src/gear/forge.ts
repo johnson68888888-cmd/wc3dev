@@ -5,8 +5,7 @@ import { type AffixKey, GEAR, SLOT_POOL } from '../data/affixes.ts';
 import { MAT_KEYS, type MatCost, REROLL, SALVAGE_BAG, UPGRADE } from '../data/forge.ts';
 import { BAG0, POT0 } from '../data/hero.ts';
 import { STONE_KEYS } from '../data/stones.ts';
-import { heroRefresh } from '../heroes/hero.ts';
-import { tradeCheck } from '../heroes/hero-shop.ts';
+import { heroRefresh, heroUnit } from '../heroes/hero.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
@@ -20,11 +19,14 @@ function gearAt(slot: number): Gear | undefined {
   const it = G.hero.items[slot];
   return typeof it === 'object' && it ? it : undefined;
 }
-/** Why the hero can't work the gear in `slot` at a forge now, or ''. */
+/** Why the hero can't forge now, or '': it works anywhere, it only has to be on the field. */
+export const forgeHere = (): string => (heroUnit() ? '' : why('noHero'));
+
+/** Why the hero can't work the gear in `slot` now, or ''. */
 function forgeCheck(slot: number): string {
   if (!G.hero.items[slot]) return why('emptySlot');
   if (!gearAt(slot) || gearAt(slot)?.shop) return why('shopNoForge');
-  return tradeCheck();
+  return forgeHere();
 }
 
 const afford = (c: MatCost): boolean => MAT_KEYS.every((k) => G.mats[k] >= (c[k] ?? 0));
@@ -59,7 +61,7 @@ export function bagSalvageSlots(): number[] {
 
 /** Why the one-click backpack salvage can't run now, or ''. */
 export function bagSalvageCheck(): string {
-  const block = tradeCheck();
+  const block = forgeHere();
   if (block) return block;
   return bagSalvageSlots().length ? '' : why('noBagSalvage');
 }

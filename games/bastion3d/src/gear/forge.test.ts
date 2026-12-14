@@ -43,11 +43,11 @@ test('salvage: each quality yields its materials; shop items and empty slots are
   expect(command({ t: 'salvage', slot: 1 })).toBe('shopNoForge');
 });
 
-test('the forge works only near a shop', () => {
+test('the forge works away from any shop', () => {
   const { hero } = withHero();
   give(sword(Q.blue));
   hero.x += 60;
-  expect(command({ t: 'salvage', slot: 0 })).toBe('nearShop');
+  expect(command({ t: 'salvage', slot: 0 })).toBe('');
 });
 
 test('upgrades: costs, the main affix rises by step per level, up to max; failures keep the level', () => {
