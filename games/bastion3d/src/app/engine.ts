@@ -56,6 +56,7 @@ import { GU } from '../render/uniforms.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { offerContinue } from '../save/save-store.ts';
 import { stateHash } from '../save/state-hash.ts';
+import { mapView } from '../scenario/site-view.ts';
 import { CMD, command } from '../sim/commands.ts';
 import { EV } from '../sim/events.ts';
 import { newGame } from '../sim/game.ts';
@@ -159,6 +160,7 @@ function renderFrame(rdt: number): void {
   buildingHoverUpdate();
   controlsUiUpdate();
   lootView();
+  mapView();
   lootLabelsUpdate(rdt);
   hudUpdate(rdt);
   floatsUpdate(rdt);

@@ -6,6 +6,7 @@ import { bLit } from '../buildings/detect.ts';
 import { HIGH_GROUND } from '../data/damage.ts';
 import { VISION } from '../data/game.ts';
 import { eachBurningPatch } from '../fire/fire-spread.ts';
+import { eachSiteSight } from '../scenario/layer-gen.ts';
 import { G, sight } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { Z } from '../zombies/zombies.ts';
@@ -217,6 +218,7 @@ export function visionUpdate(): void {
     if (s.alive) stamp(s.x, s.z, s.def.sight * f, NO_OWN);
   }
   eachBurningPatch(stampFire);
+  eachSiteSight((x, z, r) => stamp(x, z, r, NO_OWN));
   let diff = grew;
   for (let c = 0; c < VNN && !diff; c++) diff = vVisible[c] !== prevVis[c];
   if (diff) visionVer++;

@@ -1,8 +1,9 @@
 // Lays out a new map from its spec: grid, sea, camp spawn, cliff levels, water, cliffs, ramps, corner heights, forest,
-// trails and wide passages. No three / DOM.
+// trails, wide passages and the hand-made layer's landmarks. No three / DOM.
 import { lerp, rng, TAU } from '@wc3dev/core';
 import { labelPatches, someAround } from '@wc3dev/rts/sim';
 import { type MapSpec, SPAWN_ZONE } from '../data/map.ts';
+import { layerGen } from '../scenario/layer-gen.ts';
 import { genForests, openPockets } from '../trees/forest-gen.ts';
 import { allocGrid, CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, LAYOUT, MAP, N, NN } from './grid.ts';
 import { cornerHeights } from './heights.ts';
@@ -92,5 +93,6 @@ export function genMap(m: MapSpec): void {
   genForests(keep);
   openPockets();
   openWidePaths();
+  layerGen();
   LAYOUT.mapVer++;
 }

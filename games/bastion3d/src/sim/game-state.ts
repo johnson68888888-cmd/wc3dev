@@ -9,6 +9,7 @@ import { HERO, HERO_KINDS, HERO_TOTAL_SLOTS, HEROES, type HeroKind, type HeroKin
 import { ITEM_CD_GROUPS, type ItemCdGroup, type ItemKey } from '../data/items.ts';
 import type { TreeLevels } from '../data/legacy.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
+import { LAYER_RULE } from '../data/map-layer.ts';
 import { NIGHT } from '../data/night.ts';
 import type { TechKey } from '../data/research.ts';
 import { DEFAULT_RULES, type GameRules } from '../data/rules.ts';
@@ -19,6 +20,7 @@ import { STONE_KEYS, type StoneKey } from '../data/stones.ts';
 import { TRIAL_RULES, type TrialRule } from '../data/trials.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
 import type { Gear } from '../gear/gear.ts';
+import { freshScn, WX } from '../scenario/scn-state.ts';
 import type { ZType } from '../zombies/zombies.ts';
 import { E, EV } from './events.ts';
 import type { DropId, ZombieId } from './ids.ts';
@@ -163,6 +165,12 @@ const freshWave = () => ({
   waveLeft: 0,
 });
 
+/** Neutral camps, and the hand-made map's layer state: landmarks, events, the night's blood moon and weather
+ *  (scenario/). */
+function freshWild() {
+  return { camps: [] as Camp[], scn: freshScn() };
+}
+
 /** Everything a new game resets. */
 export function freshState(diff: number, seed: number, map: MapSpec, rules: GameRules = DEFAULT_RULES) {
   return {
@@ -200,7 +208,7 @@ export function freshState(diff: number, seed: number, map: MapSpec, rules: Game
     lastInfMsg: -99,
     ...freshWave(),
     hero: freshHero(),
-    camps: [] as Camp[],
+    ...freshWild(),
     loot: freshLoot(),
     /** the legacy start command ran (legacy-gear.ts); the legacy talent levels it brought */
     legacy: false,
@@ -248,12 +256,13 @@ export const ruleOn = (k: TrialRule): boolean => G.trial >= TRIAL_RULES[k].at;
 
 /** Soldiers' and towers' target range factor: sight shrinks in rain and fog and at night, more on a dark trial. */
 export function sight(): number {
-  const w = WEATHER_SIM[G.map.weather].sight;
+  const w = WEATHER_SIM[G.map.weather].sight * (G.scn.wx === WX.blizzard ? LAYER_RULE.blizSight : 1);
   return G.night ? w * NIGHT.sight * (ruleOn('dark') ? TRIAL_RULES.dark.mul : 1) : w;
 }
 
-/** Zombies' walking speed factor (rain, snow). */
-export const zombieSpd = (): number => WEATHER_SIM[G.map.weather].zSpd;
+/** Zombies' walking speed factor (rain, snow, a map's blood moon and blizzard). */
+export const zombieSpd = (): number =>
+  WEATHER_SIM[G.map.weather].zSpd * (1 + G.scn.surge) * (G.scn.wx === WX.blizzard ? LAYER_RULE.blizZSpd : 1);
 
 /** Zombies' sight factor: the radius within which they wake to or chase a soldier. */
 export const zombieSee = (): number => WEATHER_SIM[G.map.weather].zSee;

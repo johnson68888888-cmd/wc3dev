@@ -9,9 +9,9 @@ import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { freshGame, runSim } from '../dev/test-fixtures.ts';
 import { G } from '../sim/game-state.ts';
 import { uSpawn } from '../units/units.ts';
-import { waveClock, waveHp } from '../zombies/waves.ts';
+import { waveClock } from '../zombies/waves.ts';
 import { zKill } from '../zombies/zombie-damage.ts';
-import { zPow, zShownPow } from '../zombies/zombie-power.ts';
+import { waveHp, zPow, zShownPow } from '../zombies/zombie-power.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { eliteCount, hasChampion } from './night.ts';
 

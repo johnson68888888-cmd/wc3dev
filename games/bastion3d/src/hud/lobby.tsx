@@ -139,7 +139,11 @@ function presetTipLines(p: MapPreset): string[] {
   const relief = MAP_CHOICES.relief.options[m.relief];
   const water = MAP_CHOICES.water.options[m.water];
   const trees = MAP_CHOICES.trees.options[m.trees];
-  return [p.desc, `${sz}×${sz} 米 · ${relief} · 水域：${water} · 森林：${trees}`];
+  return [
+    p.desc,
+    `${sz}×${sz} 米 · ${relief} · 水域：${water} · 森林：${trees}`,
+    ...p.layer.features.map((f) => `· ${f}`),
+  ];
 }
 
 function MapPresetGrid({ active }: { active: MapPreset | undefined }): JSX.Element {

@@ -1,10 +1,13 @@
-// Elites and camp guards made tougher than their type: more hp, bigger, tinted red, harder hits (at night too).
+// Elites and camp guards made tougher than their type: more hp, bigger, tinted red, harder hits (at night too); a
+// wave's hp factor and the elite ranks.
 import type { BuildingKey } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
+import { WAVE_DEF } from '../data/game.ts';
 import { BLD_MATERIAL } from '../data/material.ts';
 import { ELITE, ELITE_TINT, NIGHT } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
+import { E, EV } from '../sim/events.ts';
 import { G, zombieSpd } from '../sim/game-state.ts';
 import { Z } from './zombies.ts';
 
@@ -40,3 +43,17 @@ export function zBldPow(i: number, key: BuildingKey): number {
 
 /** Walk speed factor by Z.rank: rams are slower (data/ram.ts). */
 export const ZRANK_SPD = Float64Array.from(Object.values(ZRANK), (r) => (r === ZRANK.ram ? RAM.spd : 1));
+
+/** Hp factor of wave k's zombies. */
+export function waveHp(k: number): number {
+  return 1 + WAVE_DEF.hpPerWave * (k - 1);
+}
+
+/** Zombie i becomes an elite of kind e (data/night.ts ELITE). */
+export function makeElite(i: number, e: number): void {
+  const d = ELITE[e];
+  if (!d) return;
+  Z.rank[i] = e;
+  zEmpower(i, d.hp, d.sc, true);
+  if (e === ZRANK.champion) EV.emit(E.champion, Z.x[i], 0, Z.z[i]);
+}

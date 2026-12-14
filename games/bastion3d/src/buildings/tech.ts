@@ -5,6 +5,7 @@ import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef } from '../data/buildings.ts';
 import type { UnitDef } from '../data/units.ts';
 import type { LevelDef } from '../data/upgrades.ts';
+import { gSite } from '../scenario/layer-gen.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { CELL, gBlock, inMap, N, terrData } from '../world/grid.ts';
@@ -46,12 +47,20 @@ function nearWater(fp: Footprint, w: number): boolean {
   return false;
 }
 
+/** Why cell c can't hold part of `def`, or ''. */
+function cellWhy(def: BuildingDef, c: number): string {
+  if (c < 0) return why('offMap');
+  if (gBlock[c] !== CELL.free) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
+  if (gSite[c]) return why('siteHere');
+  if (def.key !== 'cc' && !terrData[c]) return why('outTerr');
+  return '';
+}
+
 /** Why `def` can't be placed at fp, or ''. */
 export function placeCheck(def: BuildingDef, fp: Footprint, ignoreCost = false): string {
   for (const c of fp.cells) {
-    if (c < 0) return why('offMap');
-    if (gBlock[c] !== CELL.free) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
-    if (def.key !== 'cc' && !terrData[c]) return why('outTerr');
+    const w = cellWhy(def, c);
+    if (w) return w;
   }
   if (!flatCells(fp.cells)) return why('notFlat');
   if (def.water && !nearWater(fp, def.w)) return why('needWater');
@@ -92,6 +101,7 @@ export function foundBaseCheck(x: number, z: number): string {
     const iz = (c / N) | 0;
     if (ix < FOUND_EDGE || iz < FOUND_EDGE || ix >= N - FOUND_EDGE || iz >= N - FOUND_EDGE) return why('nearEdge');
     if (gBlock[c] !== CELL.free && gBlock[c] !== CELL.tree) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
+    if (gSite[c]) return why('siteHere');
   }
   if (!flatCells(fp.cells)) return why('notFlat');
   return '';

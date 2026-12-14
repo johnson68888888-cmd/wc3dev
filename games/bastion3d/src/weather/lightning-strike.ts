@@ -6,6 +6,7 @@ import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF } from '../data/buildings.ts';
 import { LIGHTNING, LIGHTNING_RODS } from '../data/lightning.ts';
 import { burnTicks, lightTree } from '../fire/fire-spread.ts';
+import { WX } from '../scenario/scn-state.ts';
 import { E, EV } from '../sim/events.ts';
 import { DEV, G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -79,9 +80,10 @@ function strikeTree(): void {
   lightTree(best, burnTicks());
 }
 
-/** Per step: each time the clock crosses a multiple of LIGHTNING.period (rain only), maybe strike a rod or a tree. */
+/** Per step: each time the clock crosses a multiple of LIGHTNING.period (rain, or a map's storm), maybe strike a
+ *  rod or a tree. */
 export function lightningStep(dt: number): void {
-  if (G.map.weather !== 'rain') return;
+  if (G.map.weather !== 'rain' && G.scn.wx !== WX.storm) return;
   if (!crossed(G.time, dt, LIGHTNING.period)) return;
   if (SR.fire() >= LIGHTNING.odds) return;
   const rod = tallestRod();

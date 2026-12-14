@@ -1,9 +1,11 @@
-// Walking speed factor from the ground's slope along the heading: slower uphill, faster downhill; snow chills zombies.
+// Walking speed factor from the ground's slope along the heading: slower uphill, faster downhill; snow chills zombies;
+// a hand-made map's swamp and flood zones slow everyone wading through.
 import { SLOPE } from '../data/game.ts';
 import { ARMY_BUFF } from '../data/items.ts';
 import { SKILL } from '../data/skills.ts';
 import { SNOW_RULE } from '../data/wetness.ts';
 import { deathAuraSpeed } from '../heroes/lich-skills.ts';
+import { zoneSpeed } from '../scenario/layer-gen.ts';
 import { G, soldierSpd } from '../sim/game-state.ts';
 import type { Soldier } from '../units/units.ts';
 import { zColdSpeed } from '../weather/warmth.ts';
@@ -40,18 +42,19 @@ export function zombieSlope(i: number, u: Float64Array): void {
   const dx = u[0] * PROBE;
   const dz = u[1] * PROBE;
   const run = Math.sqrt(dx * dx + dz * dz);
-  if (run < 1e-6) {
-    u[2] = zColdSpeed(i) * zSnow(i);
-    return;
-  }
   const x = Z.x[i];
   const z = Z.z[i];
+  const zone = G.scn.zones ? zoneSpeed(x, z, G.scn.zones, true) : 1;
+  if (run < 1e-6) {
+    u[2] = zColdSpeed(i) * zSnow(i) * zone;
+    return;
+  }
   const g = (groundY(x + dx, z + dz) - groundY(x, z)) / run;
   const w = G.map.weather;
   const up = w === 'rain' ? UP * RAIN.up : w === 'snow' ? UP * SNOW.up : UP;
   const down = w === 'rain' ? DOWN * RAIN.down : w === 'snow' ? DOWN * SNOW.down : DOWN;
   const k = 1 - g * (g > 0 ? up : down);
-  u[2] = (k < MIN ? MIN : Math.min(k, MAX)) * zColdSpeed(i) * zSnow(i);
+  u[2] = (k < MIN ? MIN : Math.min(k, MAX)) * zColdSpeed(i) * zSnow(i) * zone;
 }
 
 /** Haste rune or scroll walking factor while it runs. */
@@ -60,6 +63,7 @@ export const runeSpdMul = (): number => (G.buffs.haste > 0 ? ARMY_BUFF.hasteSpd 
 /** Soldier s's walking factor on flat ground: weather, the death aura, haste, the hero's skills. */
 export function soldierSpeedMul(s: Soldier): number {
   let mul = soldierSpd() * deathAuraSpeed(s) * runeSpdMul();
+  if (G.scn.zones) mul *= zoneSpeed(s.x, s.z, G.scn.zones, false);
   if (s.def.hero) {
     if (G.hero.st.windwalk > 0) mul *= SKILL.windwalk.spd;
     if (G.hero.st.bladestorm > 0) mul *= SKILL.bladestorm.spd;

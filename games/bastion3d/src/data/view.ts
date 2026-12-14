@@ -238,6 +238,10 @@ export const MINIMAP = {
   /** neutral camps by tier, easy to hard (rings, px radius; shown through the fog), and items on the ground */
   camp: ['#9bdc6e', '#ffd27a', '#f0704f'],
   campR: 4,
+  /** Landmarks of a hand-made map (minimap-camps.ts drawSites): diamond half-size (px); held, free, unopened
+   *  treasure. */
+  siteR: 4.5,
+  site: { ours: '#6cc8ff', free: '#e8e2d0', cache: '#ffcf4a' },
   loot: '#7fe7ff',
   lootSize: 2.6,
   soldierSize: 2.4,

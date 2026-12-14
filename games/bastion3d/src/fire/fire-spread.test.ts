@@ -161,10 +161,10 @@ test('every map size has a cell count divisible by 4 (fire scan reads gFire as 3
  *  were removed, after the WC3 overhaul (boons, runes, tech, streaks, boss phases), and when camp tiers spread over the
  *  camp band. */
 const GOLD = [
-  '0/0/7/7/88fe1c29',
-  '15/3/2973072993/18421348/4cc2eca2',
-  '23/0/2351909512/7/5a293a1e',
-  '15/1/2851089562/36120/e7cc7009',
+  '0/0/7/7/b15088b2',
+  '15/3/2973072993/18421348/b9543a65',
+  '23/0/2351909512/7/3994cb85',
+  '15/1/2851089562/36120/ea1a4a9a',
 ];
 
 test('burning cells at word edges, row ends and the last cells spread and fell as pinned', () => {

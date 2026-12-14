@@ -2,6 +2,7 @@
 // reason.ts), the HUD turns them into text (`reasonText`). `{0}` marks an argument. One table, one place to localize.
 export const REASON = {
   noRes: '资源不足',
+  siteHere: '地标上不能建造',
   noGold: '金币不足',
   noMats: '材料不足',
   queueFull: '队列已满',

@@ -65,17 +65,17 @@ import {
   waveStartMsg,
   waveWarnMsg,
 } from './present-logic.ts';
+import { MAP_ON } from './present-map.ts';
 import { PLAY_ON } from './present-play.ts';
 import { RANK_ON } from './present-rank.ts';
 import { lichCastFx, lichChargeFx, WC3_ON } from './present-wc3.ts';
 
-// presentation-only state
 let lastRiseMsg = -99;
 let wallDust = 0;
 
 /** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
 const ON: OnEvent[] = [];
-for (const [k, fn] of [...GEAR_ON, ...PLAY_ON, ...WC3_ON, ...RANK_ON, ...HIT_ON]) ON[k] = fn;
+for (const [k, fn] of [...GEAR_ON, ...PLAY_ON, ...WC3_ON, ...RANK_ON, ...HIT_ON, ...MAP_ON]) ON[k] = fn;
 ON[E.zombieWake] = (x, _y, z) => R() < EVENT_PICK.groan && groanAt(x, z);
 ON[E.zombieDie] = (x, _y, z, _v, type) => {
   const fat = type === ZTYPE.fat;

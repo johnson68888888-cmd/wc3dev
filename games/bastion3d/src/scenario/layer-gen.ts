@@ -1,0 +1,152 @@
+// Map generation step for a hand-made map's layer (data/map-layer.ts): finds its doc, snaps every landmark and fixed
+// camp anchor to the nearest open flat ground, clears trees around them, and fills the zone and landmark cell masks.
+// No three / DOM; no randomness (a map always resolves the same).
+import type { Anchor, MapLayer } from '../data/map-layer.ts';
+import { LAYER_RULE, MAP_SITE, ZONE } from '../data/map-layer.ts';
+import { findMapPreset } from '../data/map-presets.ts';
+import { G } from '../sim/game-state.ts';
+import { CELL, cellIdx, cellX, cellZ, dropTrees, gBlock, gLevel, HALF, MAP, N, NN } from '../world/grid.ts';
+
+export interface Spot {
+  x: number;
+  z: number;
+}
+
+/** The current map's layer (null: a custom map) and its resolved positions, indexed like the doc's lists. */
+export const LAYER = {
+  doc: null as MapLayer | null,
+  sites: [] as Spot[],
+  camps: [] as Spot[],
+  zones: [] as Spot[],
+  /** Walking factor of zombies / soldiers inside zone k (1: no slow). */
+  zSpd: [] as number[],
+  sSpd: [] as number[],
+};
+
+/** Bit k set: zone k of the layer covers the cell (zones beyond 8 are not supported). */
+export let gZone = new Uint8Array(0);
+/** Landmark k + 1 stands on the cell (nothing may be built there); 0: none. */
+export let gSite = new Uint8Array(0);
+
+/** Landmark footprint radius, m: cells this close to its centre are reserved. */
+const SITE_FOOT = 2.5;
+/** Ground around a snapped spot that must be open, flat and on one level, cells each way. */
+const PAD = 2;
+/** Landmarks keep this far apart when snapping, m. */
+const APART = 8;
+
+const open = (c: number): boolean => gBlock[c] === CELL.free || gBlock[c] === CELL.tree;
+
+/** Whether the square of PAD cells around (ix, iz) is open ground on one level. */
+function flatOpen(ix: number, iz: number): boolean {
+  if (ix < PAD || iz < PAD || ix >= N - PAD || iz >= N - PAD) return false;
+  const lv = gLevel[iz * N + ix];
+  for (let dz = -PAD; dz <= PAD; dz++)
+    for (let dx = -PAD; dx <= PAD; dx++) {
+      const c = (iz + dz) * N + ix + dx;
+      if (!open(c) || gLevel[c] !== lv) return false;
+    }
+  return true;
+}
+
+/** The open flat cell nearest the anchor within LAYER_RULE.snapR, away from `taken` spots (the anchor's own cell
+ *  when none qualifies, so a broken anchor still shows where it was meant to be). */
+function snap(at: Anchor, taken: readonly Spot[]): Spot {
+  const ax = at[0] * HALF;
+  const az = at[1] * HALF;
+  const r = LAYER_RULE.snapR;
+  let best = -1;
+  let bestD = r * r;
+  for (let dz = -r; dz <= r; dz++)
+    for (let dx = -r; dx <= r; dx++) {
+      const c = cellIdx(ax + dx, az + dz);
+      if (c < 0) continue;
+      const x = cellX(c);
+      const z = cellZ(c);
+      const d = (x - ax) ** 2 + (z - az) ** 2;
+      if (d >= bestD || !flatOpen(c % N, (c / N) | 0)) continue;
+      if (taken.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < APART * APART)) continue;
+      best = c;
+      bestD = d;
+    }
+  if (best < 0) return { x: ax, z: az };
+  return { x: cellX(best), z: cellZ(best) };
+}
+
+/** Calls fn for every cell whose centre lies within r m of (x, z). */
+function disc(x: number, z: number, r: number, fn: (c: number) => void): void {
+  const r2 = r * r;
+  for (let dz = -Math.ceil(r); dz <= Math.ceil(r); dz++)
+    for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
+      const c = cellIdx(x + dx, z + dz);
+      if (c >= 0 && (cellX(c) - x) ** 2 + (cellZ(c) - z) ** 2 <= r2) fn(c);
+    }
+}
+
+/** Resolves the current map's layer onto the freshly generated grid (map-gen.ts, after the forests and paths). */
+export function layerGen(): void {
+  const doc = findMapPreset(MAP)?.layer ?? null;
+  LAYER.doc = doc;
+  LAYER.sites = [];
+  LAYER.camps = [];
+  LAYER.zones = [];
+  LAYER.zSpd = [];
+  LAYER.sSpd = [];
+  gZone = new Uint8Array(NN);
+  gSite = new Uint8Array(NN);
+  if (!doc) return;
+  const felled = new Set<number>();
+  const clear = (c: number): void => {
+    if (gBlock[c] !== CELL.tree) return;
+    gBlock[c] = CELL.free;
+    felled.add(c);
+  };
+  for (const s of doc.sites) LAYER.sites.push(snap(s.at, LAYER.sites));
+  for (const c of doc.camps) LAYER.camps.push(snap(c.at, LAYER.sites));
+  LAYER.sites.forEach((p, k) => {
+    disc(p.x, p.z, LAYER_RULE.clearR, clear);
+    disc(p.x, p.z, SITE_FOOT, (c) => {
+      gSite[c] = k + 1;
+    });
+  });
+  for (const p of LAYER.camps) disc(p.x, p.z, LAYER_RULE.clearR, clear);
+  doc.zones.forEach((zn, k) => {
+    const p = { x: zn.at[0] * HALF, z: zn.at[1] * HALF };
+    LAYER.zones.push(p);
+    const def = ZONE[zn.kind];
+    LAYER.zSpd.push('zSpd' in def ? def.zSpd : 1);
+    LAYER.sSpd.push('sSpd' in def ? def.sSpd : 1);
+    disc(p.x, p.z, zn.r, (c) => {
+      gZone[c] |= 1 << k;
+    });
+    if (zn.kind !== 'flood') disc(p.x, p.z, zn.r * LAYER_RULE.zoneClear, clear);
+  });
+  if (felled.size) dropTrees(felled);
+}
+
+/** Index of the doc entry with this id in a layer list, or -1. */
+export const layerIdx = (list: readonly { readonly id?: string }[], id: string): number =>
+  list.findIndex((e) => e.id === id);
+
+/** Walking factor at (x, z) from the zones that are on there (G.scn.zones as `on`); slowest wins. */
+export function zoneSpeed(x: number, z: number, on: number, zombie: boolean): number {
+  const c = cellIdx(x, z);
+  const m = c < 0 ? 0 : gZone[c] & on;
+  if (!m) return 1;
+  const spd = zombie ? LAYER.zSpd : LAYER.sSpd;
+  let k = 1;
+  for (let b = 0; b < spd.length; b++) if (m & (1 << b) && spd[b] < k) k = spd[b];
+  return k;
+}
+
+/** Calls fn with each held landmark's sight circle (beacons and towers see farthest). */
+export function eachSiteSight(fn: (x: number, z: number, r: number) => void): void {
+  const doc = LAYER.doc;
+  if (!doc) return;
+  for (let k = 0; k < doc.sites.length; k++) {
+    if (!G.scn.own[k]) continue;
+    const kind = doc.sites[k].kind;
+    const r = kind === 'beacon' ? MAP_SITE.beacon.vision : kind === 'tower' ? MAP_SITE.tower.vision : MAP_SITE.vision;
+    fn(LAYER.sites[k].x, LAYER.sites[k].z, r);
+  }
+}

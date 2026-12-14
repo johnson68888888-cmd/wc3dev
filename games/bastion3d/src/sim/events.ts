@@ -157,6 +157,22 @@ export const E = {
   ghoulBurst: 77,
   /** x, z = the frost knight, v = soul stacks now: a new 魂火 stack (summon-souls.ts) */
   soulStack: 78,
+  /** x, z = the landmark, id = its index in the map layer: we captured it (scenario/sites.ts) */
+  siteTaken: 79,
+  /** x, z = the landmark, id = its index: the horde took it back (scenario/sites.ts) */
+  siteLost: 80,
+  /** x, y, z = the struck zombie, v = the tower's landmark index: a held tower's bolt (scenario/sites.ts) */
+  siteShot: 81,
+  /** x, z = the trap, id = its landmark index: a held trap dropped its rocks (scenario/sites.ts) */
+  rockfall: 82,
+  /** x, z = the cache, v = gold found, id = its landmark index: a treasure opened (scenario/sites.ts) */
+  cacheOpen: 83,
+  /** v = 1 good / 0 warning, id = trigger * 16 + action: a map message (scenario/triggers.ts) */
+  mapSay: 84,
+  /** x, z = the zone's centre, v = 1 on / 0 off, id = zone index: a map zone switched (scenario/triggers.ts) */
+  zoneSwitch: 85,
+  /** v = 0 blood moon, 1 storm, 2 blizzard, -1 cleared at dawn: the map's sky changed (scenario/triggers.ts) */
+  mapSky: 86,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

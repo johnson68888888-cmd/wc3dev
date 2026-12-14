@@ -13,6 +13,7 @@ const NAMES = [
   'regrow',
   'boons',
   'ai',
+  'map',
 ] as const;
 export type StreamName = (typeof NAMES)[number];
 

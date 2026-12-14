@@ -27,6 +27,7 @@ import { SNOW_LOOK, WET } from '../data/weather.ts';
 import { type GroundName, groundLayer, SURF, SURF_NAMES } from '../render/bake.ts';
 import { scene } from '../render/render.ts';
 import { GU, IMPACTS } from '../render/uniforms.ts';
+import { zoneTint } from '../scenario/zone-tex.ts';
 import { fogLight } from './fog-tex.ts';
 import { HALF } from './grid.ts';
 import { groundY } from './heights.ts';
@@ -116,7 +117,7 @@ function groundMat(): THREE.MeshStandardNodeMaterial {
   col = col.mul(mix(1, GROUND_LOOK.wet, smoothstep(GROUND_LOOK.wetFrom, GROUND_LOOK.wetTo, positionWorld.y)));
   const snow = snowCover().toVar();
   col = mix(col.mul(mix(1, WET.dark, GU.uWet)), vec3(...SNOW_LOOK.ground), snow);
-  const hit = impactCracks(col, xz, GU.uTime, IMPACTS).toVar();
+  const hit = impactCracks(zoneTint(col, xz), xz, GU.uTime, IMPACTS).toVar();
   const terr = texture(terrTex, mapUV(xz)).r;
   const show = GU.uShowTerr;
   col = mix(

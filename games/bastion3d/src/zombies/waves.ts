@@ -6,11 +6,11 @@ import { BLOAT } from '../data/bloat.ts';
 import { CAMPS } from '../data/camps.ts';
 import { DORMANT, WAVE_DEF as W } from '../data/game.ts';
 import { BASE_SIZE } from '../data/map.ts';
-import { ELITE } from '../data/night.ts';
 import { RAM } from '../data/ram.ts';
 import { TRIAL_RULES } from '../data/trials.ts';
 import { waveTheme } from '../data/wave-themes.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
+import { LAYER } from '../scenario/layer-gen.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, ruleOn } from '../sim/game-state.ts';
@@ -19,17 +19,12 @@ import { queueElites } from '../weather/night.ts';
 import { fDist } from '../world/flow.ts';
 import { blockedAt, CAMP, cellIdx, cellX, cellZ, HALF, MAP, N, NN } from '../world/grid.ts';
 import { computeSideCells, spawnable } from './wave-sides.ts';
-import { zEmpower } from './zombie-power.ts';
+import { makeElite, waveHp, zEmpower } from './zombie-power.ts';
 import { MAXZ, Z, ZSTATE, zId, zSpawn } from './zombies.ts';
 
 /** Zombies in wave k (difficulty applied). */
 export function waveSize(k: number): number {
   return Math.round((k >= G.rules.waves ? W.size.final : W.size.base + W.size.perWave * k) * G.diff);
-}
-
-/** Hp factor of wave k's zombies. */
-export function waveHp(k: number): number {
-  return 1 + W.hpPerWave * (k - 1);
 }
 
 let discMask = new Uint8Array(0);
@@ -157,7 +152,8 @@ function startWave(k: number): void {
   computeSideCells();
   const final = k >= G.rules.waves;
   const total = waveSize(k);
-  const sides = final ? [0, 1, 2, 3] : k >= W.twoSidesFrom ? pickSides(2) : pickSides(1);
+  const open = LAYER.doc?.waveSides ?? [0, 1, 2, 3];
+  const sides = final ? [...open] : k >= W.twoSidesFrom ? pickSides(2, open) : pickSides(1, open);
   const runnerF = runnerShare(k);
   const fatF = fatShare(k);
   const spread = final ? W.spread.final : W.spread.base + k * W.spread.perWave;
@@ -173,7 +169,7 @@ function startWave(k: number): void {
     finalAssault(k);
     G.finalSpawned = true;
     G.bossSpawnT = G.time + W.bossDelay;
-    G.bossSide = sides[Math.floor(SR.waves() * 4)];
+    G.bossSide = sides[Math.floor(SR.waves() * sides.length)];
   }
   EV.emit(
     E.waveStart,
@@ -199,15 +195,6 @@ export function ramRoll(type: number, wave: number, id: number): boolean {
   );
 }
 
-/** Zombie i becomes an elite of kind e (data/night.ts ELITE). */
-function makeElite(i: number, e: number): void {
-  const d = ELITE[e];
-  if (!d) return;
-  Z.rank[i] = e;
-  zEmpower(i, d.hp, d.sc, true);
-  if (e === ZRANK.champion) EV.emit(E.champion, Z.x[i], 0, Z.z[i]);
-}
-
 /** The final wave: every sleeping zombie on the map wakes at once, camp guards included (they leave their leash,
  *  zombie-step.ts), and all head for the camp. */
 function finalAssault(k: number): void {
@@ -224,10 +211,10 @@ function finalAssault(k: number): void {
   EV.emit(E.finalAssault, 0, 0, 0, n);
 }
 
-/** n distinct random sides. */
-function pickSides(n: number): number[] {
-  const a = [0, 1, 2, 3];
-  for (let i = 3; i > 0; i--) {
+/** n distinct random sides out of `open` (a hand-made map may close some). */
+function pickSides(n: number, open: readonly number[]): number[] {
+  const a = [...open];
+  for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(SR.waves() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }

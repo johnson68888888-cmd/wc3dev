@@ -6,6 +6,8 @@ import { ECO_TICK } from '../data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { DEFAULT_RULES, type GameRules } from '../data/rules.ts';
 import { IN, runGain, runReset } from '../meta/run-stats.ts';
+import { siteIncome } from '../scenario/sites.ts';
+import { mapReset } from '../scenario/triggers.ts';
 import { P } from '../units/projectiles.ts';
 import { uClear } from '../units/units.ts';
 import { nightStep } from '../weather/night.ts';
@@ -47,6 +49,9 @@ export function ecoRecalc(): void {
     pop += b.st.pop ?? b.def.pop ?? 0;
     if (b.def.key === 'saw') w += b.woodRate;
   }
+  const site = siteIncome();
+  g += site.gold;
+  w += site.wood;
   const mul = G.rules.incomeMul;
   G.incG = mul === 1 ? g : Math.round(g * mul);
   G.incW = mul === 1 ? w : Math.round(w * mul);
@@ -144,6 +149,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP, rule
   P.clear();
   noiseClear();
   Object.assign(G, freshState(diff, seed, map, rules));
+  mapReset();
   G.campX = CAMP.x;
   G.campZ = CAMP.z;
   DEV.god = false;

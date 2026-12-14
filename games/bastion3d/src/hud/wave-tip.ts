@@ -2,7 +2,8 @@
 
 import { WAVE_DEF as W } from '../data/game.ts';
 import { G } from '../sim/game-state.ts';
-import { fatShare, runnerShare, waveHp, waveSize } from '../zombies/waves.ts';
+import { fatShare, runnerShare, waveSize } from '../zombies/waves.ts';
+import { waveHp } from '../zombies/zombie-power.ts';
 import { pctOf } from './format.ts';
 
 /** Preview lines of wave k; once the final wave has started there is nothing left to preview. */

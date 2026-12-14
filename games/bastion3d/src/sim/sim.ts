@@ -21,6 +21,7 @@ import { itemStep } from '../heroes/hero.ts';
 import { boonStep } from '../meta/boons.ts';
 import { RUN_PERIOD, runPop, runSettle, runStepStart } from '../meta/run-stats.ts';
 import { streakStep } from '../meta/tech-bonuses.ts';
+import { mapStep } from '../scenario/triggers.ts';
 import { regrowStep } from '../trees/tree-regrow.ts';
 import { stepProjs } from '../units/projectiles.ts';
 import { regenStep } from '../units/regen.ts';
@@ -81,6 +82,7 @@ export function simStep(dt: number): void {
   regrowStep();
   rubbleStep(BLD, dt);
   lightningStep(dt);
+  mapStep(dt);
   runSettle();
   stepProjs(dt);
   noiseWake(); // shots and impacts from the projectile step wake sleepers now: no noise is pending between steps

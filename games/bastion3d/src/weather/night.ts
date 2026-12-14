@@ -8,6 +8,7 @@ import { questDawn, questNight } from '../gear/quests.ts';
 import { spawnWildRunes } from '../gear/runes.ts';
 import { offerBoons } from '../meta/boons.ts';
 import { heirGrow } from '../meta/legacy-gear.ts';
+import { mapDawn, mapNight } from '../scenario/triggers.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, ruleOn } from '../sim/game-state.ts';
 
@@ -17,6 +18,7 @@ function fall(wave: number): void {
   heirGrow();
   questNight();
   EV.emit(E.nightFall, 0, 0, 0, wave);
+  mapNight(wave);
 }
 
 /** Per step after the wave clock: dusk `NIGHT.dusk` s before a wave, dawn `NIGHT.len` s after it started (none after
@@ -35,6 +37,7 @@ export function nightStep(): void {
     offerBoons();
     spawnWildRunes(RUNE_RULE.perDawn);
     EV.emit(E.dawn, 0, 0, 0);
+    mapDawn(G.wave);
   }
 }
 

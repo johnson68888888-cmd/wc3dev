@@ -1,6 +1,8 @@
-// Minimap neutral camps: uncleared camps ringed by tier colour, painted over the fog of war (minimap.ts).
+// Minimap neutral camps and map landmarks: uncleared camps ringed by tier colour, landmarks as diamonds (held,
+// free, unopened treasure), painted over the fog of war (minimap.ts).
 import { TAU } from '@wc3dev/core';
 import { MINIMAP as MM } from '../data/view.ts';
+import { LAYER } from '../scenario/layer-gen.ts';
 import { G } from '../sim/game-state.ts';
 import { N } from '../world/grid.ts';
 import { campVisible, worldToMini } from './minimap-logic.ts';
@@ -24,4 +26,29 @@ export function drawCamps(ctx: Ctx, scale: number): void {
     ctx.lineWidth = 1.5;
     ctx.stroke(rings);
   }
+}
+
+/** Landmarks as diamonds over the fog: ours, free, or an unopened treasure (opened ones vanish). */
+export function drawSites(ctx: Ctx, scale: number): void {
+  const doc = LAYER.doc;
+  if (!doc) return;
+  const px = (w: number): number => worldToMini(w, N, scale);
+  const r = MM.siteR;
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#000a';
+  doc.sites.forEach((d, k) => {
+    const own = G.scn.own[k];
+    if (d.kind === 'cache' && own) return;
+    const x = px(LAYER.sites[k].x);
+    const z = px(LAYER.sites[k].z);
+    ctx.fillStyle = d.kind === 'cache' ? MM.site.cache : own ? MM.site.ours : MM.site.free;
+    ctx.beginPath();
+    ctx.moveTo(x, z - r);
+    ctx.lineTo(x + r, z);
+    ctx.lineTo(x, z + r);
+    ctx.lineTo(x - r, z);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
 }

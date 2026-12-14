@@ -70,7 +70,7 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 // 57: AI state per faction (g.factions: brain memory, touches, the build deputy), the ai rng stream
 // 58: frost knight summon growth (soul stacks)
 // 59: fixed gear slots (weapon, offhand, helm, armour, legs, trinket), the consumable bar, shop gear as Gear.shop
-export const SAVE_VERSION = 59;
+export const SAVE_VERSION = 60;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

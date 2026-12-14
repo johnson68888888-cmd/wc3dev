@@ -1,12 +1,13 @@
 // Full-screen map loading screen shown while booting the 3D engine, generating the map, baking terrain and warming
-// shaders: the castle painting, map title and one tip at the left, the brief (map, facts, horde) at the right,
-// progress.
+// shaders: the castle painting, map title and one tip (a featured map's features instead) at the left, the brief
+// (map, facts, horde) at the right, progress.
 import type { JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { type LoadScreenState, loadScreen } from '../app/engine-bridge.ts';
 import { BLOAT } from '../data/bloat.ts';
 import { DIFFICULTIES } from '../data/game.ts';
 import { MAP_CHOICES, MAP_SIZES, type MapSpec } from '../data/map.ts';
+import { findMapPreset } from '../data/map-presets.ts';
 import { RAM } from '../data/ram.ts';
 import { customRuleCount, estMatchMinutes, type GameRules } from '../data/rules.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
@@ -154,6 +155,7 @@ export function MapLoadingScreen(): JSX.Element | null {
   const state = loadScreen.value;
   if (!state) return null;
   const tip = pickLoadingTip(state.tipSeed);
+  const feats = state.map ? findMapPreset(state.map)?.layer.features : undefined;
   return (
     <div id="map-load" class="wload" role="status" aria-live="polite">
       <CastleBg cls="wload-bg" />
@@ -166,8 +168,8 @@ export function MapLoadingScreen(): JSX.Element | null {
               <Icon name={tip.icon} />
             </span>
             <div class="wload-tip-body">
-              <b>{tip.title}</b>
-              <p>{tip.body}</p>
+              <b>{feats ? '本图特色' : tip.title}</b>
+              {feats ? feats.map((f) => <p key={f}>{f}</p>) : <p>{tip.body}</p>}
             </div>
           </div>
         </div>

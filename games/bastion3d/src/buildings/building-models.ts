@@ -39,11 +39,11 @@ export const FLAME_MOUNTS: Readonly<Record<string, readonly FlameMount[]>> = {
 const MODEL_CACHE = new Map<string, ModelPart[]>();
 /** Every model key: building keys, level models and the ballista turret. */
 export const MODEL_KEYS: readonly string[] = Object.keys(MODELS);
-/** Merged parts of model `key`, built once (shared geometry); every triplanar surface is one part (`SURF_MAT`). */
-export function modelParts(key: string): ModelPart[] {
+/** Merged parts of model `key`, built once (shared geometry); every triplanar surface is one part (`SURF_MAT`).
+ *  `build`: a recipe from outside MODELS (map landmarks), cached under its own key. */
+export function modelParts(key: string, build = MODELS[key]): ModelPart[] {
   let parts = MODEL_CACHE.get(key);
   if (!parts) {
-    const build = MODELS[key];
     if (!build) throw new Error(`no building model '${key}'`);
     const k = new Kit(PAL);
     build(k);
@@ -66,10 +66,10 @@ export function modelTop(key: string): number {
   }
   return top;
 }
-/** A new group sharing the cached merged geometry of model `key` (placement ghost, geometry fingerprint). */
-export function modelFor(key: string): THREE.Group {
+/** A new group sharing the cached merged geometry of model `key` (placement ghost, geometry fingerprint, landmarks). */
+export function modelFor(key: string, build?: (k: Kit) => void): THREE.Group {
   const g = new THREE.Group();
-  for (const { mat, geo } of modelParts(key)) {
+  for (const { mat, geo } of modelParts(key, build)) {
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = true;
     m.receiveShadow = true;
