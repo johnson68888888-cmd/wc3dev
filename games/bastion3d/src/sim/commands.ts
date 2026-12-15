@@ -3,6 +3,7 @@
 import { type CommandTable, createCommands } from '@wc3dev/core';
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
 import { type DeputyCmd, deputyApply, deputyCheck } from '../ai/deputy-cmd.ts';
+import { type HordeCmd, hordeApply, hordeCheck } from '../ai/horde-cmd.ts';
 import { BLD, type Building, bDestroy, footprint, placeBuilding } from '../buildings/buildings.ts';
 import { garrisonApply, garrisonCheck, garrisonRelease, unloadCheck } from '../buildings/garrison.ts';
 import { investedCost, repairApply, repairCheck } from '../buildings/repair.ts';
@@ -12,7 +13,7 @@ import { trainApply, trainCancel, trainCancelCheck, trainCheck } from '../buildi
 import { upgradeApply, upgradeCheck } from '../buildings/upgrade.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
-import type { FactionId } from '../data/factions.ts';
+import { FACTION, type FactionId } from '../data/factions.ts';
 import type { ItemKey } from '../data/items.ts';
 import type { TreeLevels } from '../data/legacy.ts';
 import type { TechKey } from '../data/research.ts';
@@ -122,6 +123,8 @@ type CmdBody =
   | { t: 'research'; key: TechKey }
   /** the build deputy's switch, reserve and style (ai/deputy-cmd.ts) */
   | DeputyCmd
+  /** the horde commander's side picks and charges (ai/horde-cmd.ts): horde faction only */
+  | HordeCmd
   /** dev console (dev-cheats.ts); recorded like any command */
   | CheatCmd;
 /** A command, issued by faction `f` (absent: the player). Everything a command acts on belongs to the player. */
@@ -265,10 +268,11 @@ const TABLE: CommandTable<World, Cmd> = {
   boon: { validate: (_w, c) => boonCheck(c.index) || null, apply: (_w, c) => boonApply(c.index) },
   research: { validate: (_w, c) => techCheck(c.key) || null, apply: (_w, c) => techApply(c.key) },
   deputy: { validate: (_w, c) => deputyCheck(c) || null, apply: (_w, c) => deputyApply(c) },
+  horde: { validate: (_w, c) => hordeCheck(c) || null, apply: (_w, c) => hordeApply(c) },
   cheat: { validate: (_w, c) => cheatCheck(c.op) || null, apply: (_w, c) => cheatApply(c.op) },
 };
 
-guardCommands(TABLE);
+guardCommands(TABLE, { horde: FACTION.horde });
 export const CMD = createCommands<World, Cmd>(TABLE);
 
 let locked = '';

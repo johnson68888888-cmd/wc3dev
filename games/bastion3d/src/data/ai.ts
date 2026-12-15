@@ -1,4 +1,5 @@
-// AI brains (design/faction-ai.md 4, 6.1): think period and the build deputy's thresholds, reserves and scoring.
+// AI brains (design/faction-ai.md 4, 6.1, 6.3): the build deputy's thresholds, reserves and scoring; the horde
+// commander's sight, rally, feint and split numbers and its rows per difficulty.
 
 import type { Consideration } from '../ai/utility.ts';
 
@@ -69,3 +70,63 @@ export const DEPUTY_STYLE = {
   },
 } as const satisfies Record<string, Record<'repair' | 'rebuild' | 'house', ActionWeights>>;
 export type DeputyStyle = keyof typeof DEPUTY_STYLE;
+
+/** The horde commander's inputs per side candidate, each 0..1. */
+export const HORDE_IN = { weak: 0, value: 1, fresh: 2 } as const;
+
+/** The horde commander (design/faction-ai.md 6.3): numbers that hold on every difficulty. */
+export const HORDE = {
+  /** rules.horde 'auto' turns the commander on from this difficulty (data/game.ts DIFFICULTIES v) up */
+  autoFrom: 1.5,
+  /** m a horde zombie (not a camp guard) spots a player building from; it then stays known ('fair' sight) */
+  see: 18,
+  /** the main side's share when a wave comes from two sides (the second side gets the rest) */
+  mainShare: 0.65,
+  /** a feint's share of the wave, from this wave on; feint zombies all arrive in the first `feintSpread` of it */
+  feintShare: 0.15,
+  feintFrom: 2,
+  feintSpread: 0.4,
+  /** the final wave: each open side gets at least `finalFloor` of it, the rest by side score */
+  finalFloor: 0.15,
+  /** rally: `margin` m outside the reach of the known guns on the way in, never nearer than `near` m of flow
+   *  distance to a building; flow cells walked at most */
+  rallyMargin: 4,
+  rallyNear: 22,
+  rallyWalk: 600,
+  /** a holding squad charges when `ready` of its zombies wait at the rally, or `wait` s after its last spawn */
+  ready: 0.75,
+  wait: 25,
+  /** squad slots cycle over this many waves (zombies/squads.ts) */
+  waveSlots: 4,
+} as const;
+
+/** How the commander weighs a side: the weakest known defence first, then what stands there, then a change. */
+export const HORDE_SIDE: ActionWeights = {
+  base: 1,
+  cons: [
+    { in: HORDE_IN.weak, curve: 'linear', w: 0.8 },
+    { in: HORDE_IN.value, curve: 'linear', w: 0.4 },
+    { in: HORDE_IN.fresh, curve: 'linear', w: 0.3 },
+  ],
+};
+/** Charging is always worth it once a squad is ready. */
+export const HORDE_CHARGE: ActionWeights = { base: 1, cons: [] };
+
+/** What the commander knows of the player's buildings: those its zombies saw, or all of them. */
+type HordeSight = 'fair' | 'buildings';
+
+/** One row per difficulty (design/faction-ai.md 4.6): think period s, score noise, feint chance, sight. */
+interface HordeRow {
+  readonly think: number;
+  readonly jitter: number;
+  readonly feint: number;
+  readonly sight: HordeSight;
+}
+
+/** Rows in data/game.ts DIFFICULTIES order (简单, 普通, 困难, 噩梦); the world rule can turn it on below 困难. */
+export const HORDE_DIFF: readonly HordeRow[] = [
+  { think: 3, jitter: 0.4, feint: 0.2, sight: 'fair' },
+  { think: 2.5, jitter: 0.3, feint: 0.35, sight: 'fair' },
+  { think: 2, jitter: 0.15, feint: 0.5, sight: 'fair' },
+  { think: 2, jitter: 0.1, feint: 0.6, sight: 'buildings' },
+];

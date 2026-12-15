@@ -15,6 +15,8 @@ export const REASON = {
   notYours: '不是你的',
   badKeep: '没有这条保留线',
   badStyle: '没有这种风格',
+  badSide: '这一面不能来尸潮',
+  badSquad: '没有这支尸群',
   cantRally: '无法设置集结点',
   cantGarrison: '无法驻守',
   garrisonFull: '驻守已满',

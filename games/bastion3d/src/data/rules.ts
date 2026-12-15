@@ -9,6 +9,8 @@ import { RUBBLE_LIFE } from './rubble.ts';
 export type RubbleMode = 'off' | 'short' | 'normal' | 'permanent';
 /** Forest and building fire spread policy: off (no spread), low (slowed), or normal. */
 export type FireSpreadMode = 'off' | 'low' | 'normal';
+/** Who sends the horde: by difficulty (commander from 困难 up), always fixed waves, or always the commander. */
+export type HordeMode = 'auto' | 'off' | 'commander';
 
 export interface GameRules {
   /** Total waves including the final boss assault (5..15). */
@@ -44,6 +46,8 @@ export interface GameRules {
   readonly zombieHp: number;
   /** Multiplier on gear drop chance. */
   readonly lootRate: number;
+  /** Who sends the horde (design/faction-ai.md 6.3). */
+  readonly horde: HordeMode;
 }
 
 /** Maximum waves supported by RUN leak statistics slots. */
@@ -68,6 +72,7 @@ export const DEFAULT_RULES: Readonly<GameRules> = {
   heroXpMul: 1,
   zombieHp: 1,
   lootRate: 1,
+  horde: 'auto',
 };
 
 /** Fire spread & building heat multiplier for each fireSpread policy. */
@@ -119,6 +124,7 @@ export const RULE_OPTIONS = {
   heroXpMul: [opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(3, '3×')],
   zombieHp: [opt(0.5, '0.5×'), opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×')],
   lootRate: [opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(3, '3×')],
+  horde: [opt<HordeMode>('auto', '随难度'), opt<HordeMode>('off', '固定波次'), opt<HordeMode>('commander', '指挥官')],
 } as const satisfies { [K in keyof GameRules]: readonly RuleOption<GameRules[K]>[] };
 
 export type RuleKey = keyof GameRules;

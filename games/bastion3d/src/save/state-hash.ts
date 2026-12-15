@@ -22,6 +22,7 @@ import { regrowHash } from '../trees/tree-regrow.ts';
 import { SOL } from '../units/units.ts';
 import { gBlock, gCut, gFire } from '../world/grid.ts';
 import { Z } from '../zombies/zombies.ts';
+import { factionsHash } from './faction-hash.ts';
 
 const Z_COLS = [
   'x',
@@ -189,7 +190,8 @@ function metaHash(h: Hasher): void {
       .num(r.campMul)
       .num(r.heroXpMul)
       .num(r.zombieHp)
-      .num(r.lootRate);
+      .num(r.lootRate)
+      .str(r.horde);
   }
   for (const k of MAT_KEYS) h.num(G.mats[k]);
   for (const k of STONE_KEYS) h.num(G.stones[k]);
@@ -213,30 +215,16 @@ const orderHash = (h: Hasher, o: UnitOrder): void => {
   h.str(o.kind).num(o.x).num(o.z).num(o.x2).num(o.z2).num(o.target);
 };
 
-/** AI state per faction: brain memory, the touch record, the build deputy and its ruins. */
-function factionsHash(h: Hasher): void {
-  for (const f of G.factions) {
-    h.num(f.mem.thinks).num(f.mem.lastAct).num(f.mem.lastTarget);
-    h.num(f.touch.step).num(f.touch.ids.length).num(f.touch.cells.length);
-    for (const id of f.touch.ids) h.num(id);
-    for (const c of f.touch.cells) h.num(c);
-    const d = f.deputy;
-    if (!d) continue;
-    h.num(d.on ? 1 : 0)
-      .str(d.style)
-      .num(d.keep)
-      .num(d.ruins.length);
-    for (const r of d.ruins) h.num(r.id).num(r.t);
-  }
-}
-
 /** Wave flags and the pending spawn queue. */
 function waveHash(h: Hasher): void {
   h.num(G.warned ? 1 : 0)
     .num(G.bossDead ? 1 : 0)
     .num(G.finalSpawned ? 1 : 0)
     .num(G.spawnQ.length);
-  for (const q of G.spawnQ) h.num(q.side).num(q.type).num(q.t).num(q.elite).num(q.wave);
+  for (const q of G.spawnQ) {
+    h.num(q.side).num(q.type).num(q.t).num(q.elite).num(q.wave);
+    if (q.sq) h.num(q.sq);
+  }
 }
 
 export function stateHash(): string {

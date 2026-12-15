@@ -1,6 +1,7 @@
 // Waves: sleeping groups at start, the wave clock, queued wave spawns from the map edges, boss arrival.
 
 import { hypot, rng, TAU } from '@wc3dev/core';
+import { horde } from '../ai/horde-state.ts';
 import { bossSpawned } from '../boss/boss-state.ts';
 import { BLOAT } from '../data/bloat.ts';
 import { CAMPS } from '../data/camps.ts';
@@ -18,6 +19,7 @@ import { SR } from '../sim/sim-rng.ts';
 import { queueElites } from '../weather/night.ts';
 import { fDist } from '../world/flow.ts';
 import { blockedAt, CAMP, cellIdx, cellX, cellZ, HALF, MAP, N, NN } from '../world/grid.ts';
+import { WAVE_HOOK } from './squads.ts';
 import { computeSideCells, spawnable } from './wave-sides.ts';
 import { makeElite, waveHp, zEmpower } from './zombie-power.ts';
 import { MAXZ, Z, ZSTATE, zId, zSpawn } from './zombies.ts';
@@ -152,25 +154,15 @@ function startWave(k: number): void {
   computeSideCells();
   const final = k >= G.rules.waves;
   const total = waveSize(k);
-  const open = LAYER.doc?.waveSides ?? [0, 1, 2, 3];
-  const sides = final ? [...open] : k >= W.twoSidesFrom ? pickSides(2, open) : pickSides(1, open);
-  const runnerF = runnerShare(k);
-  const fatF = fatShare(k);
+  const plan = WAVE_HOOK.plan(k, final);
+  const sides = plan ?? fixedSides(k, final);
   const spread = final ? W.spread.final : W.spread.base + k * W.spread.perWave;
-  for (let i = 0; i < total; i++) {
-    const side = sides[i % sides.length];
-    const u = SR.waves();
-    const type = u < fatF ? 2 : u < fatF + runnerF ? 1 : 0;
-    G.spawnQ.push({ side, type, t: G.time + (i / total) * spread, elite: 0, wave: k });
-  }
-  queueElites(k, sides, spread);
+  queueWave(k, total, plan ? null : sides, spread);
+  const from = G.spawnQ.length;
+  queueElites(k, plan ? WAVE_HOOK.mains() : sides, spread);
+  if (plan) WAVE_HOOK.seal(from);
   G.spawnQ.sort((a, b) => a.t - b.t);
-  if (final) {
-    finalAssault(k);
-    G.finalSpawned = true;
-    G.bossSpawnT = G.time + W.bossDelay;
-    G.bossSide = sides[Math.floor(SR.waves() * sides.length)];
-  }
+  if (final) finalWave(k, plan ? (WAVE_HOOK.mains()[0] ?? -1) : -1, sides);
   EV.emit(
     E.waveStart,
     total,
@@ -179,6 +171,32 @@ function startWave(k: number): void {
     k,
     sides.reduce((m, s) => m | (1 << s), 0),
   );
+}
+
+/** Fixed waves: every open side on the final wave, two random ones from W.twoSidesFrom, else one. */
+function fixedSides(k: number, final: boolean): number[] {
+  const open = LAYER.doc?.waveSides ?? [0, 1, 2, 3];
+  return final ? [...open] : k >= W.twoSidesFrom ? pickSides(2, open) : pickSides(1, open);
+}
+
+/** Queues wave k's zombies over `spread` s, round the fixed `sides`, or through the commander when null. */
+function queueWave(k: number, total: number, sides: readonly number[] | null, spread: number): void {
+  const runnerF = runnerShare(k);
+  const fatF = fatShare(k);
+  for (let i = 0; i < total; i++) {
+    const u = SR.waves();
+    const type = u < fatF ? 2 : u < fatF + runnerF ? 1 : 0;
+    if (!sides) WAVE_HOOK.queue(i, total, type, spread, k);
+    else G.spawnQ.push({ side: sides[i % sides.length], type, t: G.time + (i / total) * spread, elite: 0, wave: k });
+  }
+}
+
+/** The final wave wakes every sleeper and brings the boss from `bossSide` (-1: a random side of the wave). */
+function finalWave(k: number, bossSide: number, sides: readonly number[]): void {
+  finalAssault(k);
+  G.finalSpawned = true;
+  G.bossSpawnT = G.time + W.bossDelay;
+  G.bossSide = bossSide >= 0 ? bossSide : sides[Math.floor(SR.waves() * sides.length)];
 }
 
 /** A wave walker of this id is a bloater (data/bloat.ts): an id hash decides, so no RNG stream shifts. */
@@ -234,6 +252,7 @@ export function spawnFromQueue(): void {
     const j = W.jitter;
     const i = zSpawn(q.type, cellX(c) + (SR.waves() - 0.5) * j, cellZ(c) + (SR.waves() - 0.5) * j, true, q.wave);
     if (i < 0) continue;
+    if (q.sq) joinSquad(i, q.sq);
     zEmpower(i, waveHp(q.wave), 1, false);
     if (q.elite) makeElite(i, q.elite);
     else if (bloatRoll(q.type, q.wave, Z.id[i])) Z.rank[i] = ZRANK.bloat;
@@ -244,6 +263,14 @@ export function spawnFromQueue(): void {
   }
   if (used) queue.splice(0, used);
   spawnBoss();
+}
+
+/** A queued zombie of a commander's squad joins it; the squad's wait counts from its last spawn. */
+function joinSquad(i: number, sq: number): void {
+  const h = horde();
+  if (!h) return;
+  Z.sq[i] = sq;
+  h.sq[sq - 1].t = G.time;
 }
 
 function spawnBoss(): void {

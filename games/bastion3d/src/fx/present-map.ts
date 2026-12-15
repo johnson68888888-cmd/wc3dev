@@ -1,10 +1,13 @@
 // Presentation of a hand-made map's events (scenario/): landmarks taken and lost, tower bolts, rockfalls, caches,
-// map messages, zones and the sky.
+// map messages, zones and the sky; and the horde commander's charges.
 import { MAP_FX, MAP_SITE, ZONE_SAY } from '../data/map-layer.ts';
 import { msg } from '../hud/state.ts';
+import { alertHit } from '../minimap/alerts.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { E } from '../sim/events.ts';
+import { G } from '../sim/game-state.ts';
 import { type OnEvent, play } from './fx-play.ts';
+import { hordeChargeMsg } from './present-logic.ts';
 
 /** The landmark's own name, or its kind's. */
 function siteName(k: number): string {
@@ -14,6 +17,13 @@ function siteName(k: number): string {
 
 /** Merged into present.ts's table. */
 export const MAP_ON: readonly [number, OnEvent][] = [
+  [
+    E.hordeCharge,
+    (x, _y, z, side, n) => {
+      msg(hordeChargeMsg(side, n), 'warn', { x, z });
+      alertHit(x, z, G.time);
+    },
+  ],
   [
     E.siteTaken,
     (x, y, z, _v, k) => {
