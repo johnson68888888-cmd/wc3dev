@@ -138,7 +138,7 @@ export function mapStep(dt: number): void {
       stormBolt();
     }
   }
-  if (G.step % 10 !== 0) return;
+  if (!doc.triggers.length || G.step % 10 !== 0) return;
   doc.triggers.forEach((tr, t) => {
     if (sc.fired[t] || !due(tr.when)) return;
     sc.fired[t] = true;

@@ -54,17 +54,31 @@ function resetSlot(slot: number, side: number, hold: boolean): void {
   s.t = -1;
 }
 
-/** Picks the sides of wave k and its squads; returns the sides the wave comes from (feint included), or null when
- *  the commander is off. */
-export function hordePlan(k: number, final: boolean): readonly number[] | null {
+/** Full factions plan at warning time, so the nests can gather for the same main side. */
+export function hordePrepare(k: number): void {
+  if (horde()?.full) pickSidesForWave(k);
+}
+
+function pickSidesForWave(k: number): void {
   const h = horde();
-  if (!h) return null;
+  if (!h) return;
   senseSeen(h);
   h.picks.length = 0;
   PLANNING.wave = k;
   think(HORDE_BRAIN);
   PLANNING.wave = 0;
+  if (!h.full) return;
+  h.prepared = k;
   nestTroops(k);
+  G.spawnQ.sort((a, b) => a.t - b.t);
+}
+
+/** Picks the sides of wave k and its squads; returns the sides the wave comes from (feint included), or null when
+ *  the commander is off. */
+export function hordePlan(k: number, final: boolean): readonly number[] | null {
+  const h = horde();
+  if (!h) return null;
+  if (h.prepared !== k) pickSidesForWave(k);
   const ranked = h.picks.length ? [...h.picks] : [...openSides()];
   const nMain = final ? ranked.length : k >= W.twoSidesFrom && ranked.length > 1 ? 2 : 1;
   P.mains = ranked.slice(0, nMain);

@@ -6,6 +6,8 @@ import { BLD } from '../buildings/buildings.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
+import { fDist, nearestFree } from '../world/flow.ts';
+import { cellIdx, cellX, cellZ } from '../world/grid.ts';
 import { MAXZ, Z, zId, zSpawn } from '../zombies/zombies.ts';
 import { bossEnrage, bossSpawned } from './boss-state.ts';
 
@@ -22,10 +24,15 @@ export function lairDoor(): { x: number; z: number } | null {
   return b ? door(b) : null;
 }
 
+const reached = (c: number): boolean => Number.isFinite(fDist[c]);
+
 /** The door of standing building `id` (a nest its troops come out of), or null once it fell. */
 export function nestDoor(id: number): { x: number; z: number } | null {
   const b = BLD[id];
-  return b?.alive ? door(b) : null;
+  if (!b?.alive) return null;
+  const p = door(b);
+  const c = nearestFree(cellIdx(p.x, p.z), reached);
+  return c < 0 ? null : { x: cellX(c), z: cellZ(c) };
 }
 
 /** The boss comes out at (x, z), enraged or not. */

@@ -130,6 +130,7 @@ export function waveClock(): void {
   const left = G.nextWave - G.time;
   if (left <= W.warnBefore && !G.warned) {
     G.warned = true;
+    WAVE_HOOK.prepare(G.wave + 1);
     EV.emit(E.waveWarn, 0, 0, 0, G.wave + 1);
   }
   if (left > 0) return;
@@ -265,7 +266,10 @@ function spawnSpot(q: (typeof G.spawnQ)[number]): { x: number; z: number } | nul
   if (q.at !== undefined) return nestDoor(q.at);
   const cells = G.sideCells[q.side];
   if (!cells.length) return null;
-  const c = cells[Math.floor(SR.waves() * cells.length)];
+  const k = Math.floor(SR.waves() * cells.length);
+  let c = cells[k];
+  // A growing pool can occupy a wave cell between planning and spawn.
+  if (horde()?.full) for (let j = 1; j < cells.length && !spawnable(c); j++) c = cells[(k + j) % cells.length];
   SPOT.x = cellX(c);
   SPOT.z = cellZ(c);
   return SPOT;
@@ -276,7 +280,8 @@ function joinSquad(i: number, sq: number): void {
   const h = horde();
   if (!h) return;
   Z.sq[i] = sq;
-  h.sq[sq - 1].t = G.time;
+  const s = h.sq[sq - 1];
+  if (s.nest === undefined || s.t < 0) s.t = G.time;
 }
 
 /** The boss comes out of its lair when one stands (boss-lair.ts), else from a cell of its side. */

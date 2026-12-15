@@ -114,6 +114,19 @@ export const DEPUTY_STYLE = {
 } as const;
 export type DeputyStyle = keyof typeof DEPUTY_STYLE;
 
+/** King tactics. Nearby walls and soldiers in one heading contribute to the same impact. */
+export const KING = {
+  headings: 16,
+  wallHp: 300,
+  building: 1,
+  soldier: 2,
+  slam: 3,
+  charge: 1,
+  summon: 5,
+  nova: 3,
+  wake: 2,
+} as const;
+
 /** The horde commander's inputs per side candidate, each 0..1. */
 export const HORDE_IN = { weak: 0, value: 1, fresh: 2 } as const;
 

@@ -1,10 +1,13 @@
-// Saved state of the hand-made map's layer (data/map-layer.ts), part of G: landmark owners and capture progress,
+// Saved state of the map layer (data/map-layer.ts), part of G: landmark owners and capture progress,
 // cooldowns, fired triggers, fixed camps' rows in G.camps, live zones, and the night's blood moon and weather.
+
+import type { SiteKind } from '../data/map-layer.ts';
 
 /** The night's weather override (until dawn). */
 export const WX = { none: 0, storm: 1, blizzard: 2 } as const;
 
 export interface Scn {
+  rim: { cell: number; kind: SiteKind }[];
   /** per landmark: 1 held by us (a cache: opened) */
   own: number[];
   /** per landmark: capture progress 0..1 */
@@ -26,6 +29,7 @@ export interface Scn {
 }
 
 export const freshScn = (): Scn => ({
+  rim: [],
   own: [],
   prog: [],
   cd: [],

@@ -49,7 +49,7 @@ export function guardLeash(i: number): number {
 const unseen = (s: Soldier): boolean => s.def.hero === true && G.hero.st.windwalk > 0;
 
 /** Index in SOL of the living soldier nearest to zombie i among those within r m of camp c, or -1. */
-function campIntruder(i: number, c: { readonly x: number; readonly z: number }, r: number): number {
+export function campIntruder(i: number, c: { readonly x: number; readonly z: number }, r: number): number {
   const cx = c.x;
   const cz = c.z;
   SQ[0] = cx;

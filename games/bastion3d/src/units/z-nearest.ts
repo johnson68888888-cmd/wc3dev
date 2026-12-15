@@ -37,8 +37,8 @@ export function zNearestExcept(
   return zNearestScan(skip, ok);
 }
 /**
- * zNearestExcept for the point and range in NQ and the faction set by zAskFor. `reach` runs for every candidate in
- * range (keep it cheap); `ok` only for one that beats the best so far (rays). Neither may gather or search zombies. The
+ * zNearestExcept for the point and range in NQ and the faction set by zAskFor. `reach` and `ok` run only for
+ * candidates beating the best so far. Neither may gather or search zombies. The
  * hits come from zGather and the loop is inline: a visitor callback gets its squared distance as a boxed double on
  * every call.
  */
@@ -57,10 +57,10 @@ export function zNearestScan(
     const i = hits[k] as number;
     if (Z.state[i] === ZSTATE.dying || i === skip || CAN_HIT[askRow + Z.f[i]] === 0) continue;
     const d = Math.sqrt(hd2[k] as number) - ZT[Z.type[i]].rad;
-    if (d > range || (reach !== null && !reach(i))) continue;
+    if (d > range) continue;
     const s = Z.state[i] === ZSTATE.dormant ? d * ZOMBIE.dormantFar + ZOMBIE.dormantAdd : d;
     // the filter runs only for a candidate that beats the best so far: at most one ray per zombie per scan
-    if (s < bd && (ok === null || ok(i))) {
+    if (s < bd && (reach === null || reach(i)) && (ok === null || ok(i))) {
       bd = s;
       best = i;
     }

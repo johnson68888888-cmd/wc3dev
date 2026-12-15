@@ -30,7 +30,7 @@ function taTag(v: unknown): number {
   return -1;
 }
 
-const align = (n: number, a: number): number => (n + a - 1) & ~(a - 1);
+const align = (n: number, a: number): number => Math.ceil(n / a) * a;
 
 /** Packs any JSON + TypedArray object into `[MAGIC, jsonLen, jsonBytes, pad8, ...alignedBlobs]`. */
 export function packBinary(value: unknown): Uint8Array {
@@ -62,16 +62,23 @@ export function packBinary(value: unknown): Uint8Array {
   return out;
 }
 
+const natural = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+
 function reviveSpecial(rec: Record<string, unknown>, bytes: Uint8Array, blobBase: number): unknown {
   if ('__nf' in rec) {
     const f = rec.__nf;
     return f === 1 ? Number.POSITIVE_INFINITY : f === -1 ? Number.NEGATIVE_INFINITY : Number.NaN;
   }
   if ('__ta' in rec) {
-    const Ctor = CTORS[rec.__ta as number];
-    if (!Ctor) return rec;
-    const start = bytes.byteOffset + blobBase + (rec.o as number);
-    return new Ctor(bytes.buffer as ArrayBuffer, start, rec.n as number).slice();
+    const { __ta: tag, o, n } = rec;
+    if (!natural(tag) || !natural(o) || !natural(n)) throw new RangeError();
+    const Ctor = CTORS[tag];
+    if (!Ctor || o % Ctor.BYTES_PER_ELEMENT || n * Ctor.BYTES_PER_ELEMENT > bytes.byteLength - blobBase - o)
+      throw new RangeError();
+    const start = blobBase + o;
+    const data = new Uint8Array(bytes.buffer, bytes.byteOffset + start, n * Ctor.BYTES_PER_ELEMENT).slice();
+    return new Ctor(data.buffer);
   }
   return rec;
 }
@@ -85,7 +92,11 @@ export function unpackBinary<T>(bytes: Uint8Array): T | undefined {
   const blobBase = align(8 + jsonLen, 8);
   if (blobBase > bytes.byteLength) return undefined;
   const json = decoder.decode(bytes.subarray(8, 8 + jsonLen));
-  return JSON.parse(json, (_k, v: unknown) =>
-    typeof v === 'object' && v !== null ? reviveSpecial(v as Record<string, unknown>, bytes, blobBase) : v,
-  ) as T;
+  try {
+    return JSON.parse(json, (_k, v: unknown) =>
+      typeof v === 'object' && v !== null ? reviveSpecial(v as Record<string, unknown>, bytes, blobBase) : v,
+    ) as T;
+  } catch {
+    return undefined;
+  }
 }

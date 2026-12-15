@@ -9,6 +9,7 @@ const { dying: DYING } = ZSTATE;
 const { boss: BOSS } = ZTYPE;
 const CELL2 = 2;
 
+let empty = true;
 let side = 0;
 let pile = new Uint8Array(0);
 
@@ -31,6 +32,9 @@ function gone(i: number): boolean {
 /** Start of a zombie step: corpses age (removed after corpseT), burn up on burning ground, the rest (not the boss's)
  *  are counted per 2 m cell. */
 export function pileBegin(dt: number): void {
+  const first = Z.state.indexOf(DYING);
+  empty = first < 0 || first >= Z.n;
+  if (empty) return;
   const s = Math.ceil(N / CELL2);
   if (s !== side) {
     side = s;
@@ -51,7 +55,7 @@ function pileAdd(i: number): void {
 
 /** Walking speed factor of zombie i from the corpses on its cell: 1 down to 1 - PILE.slow. */
 export function pileSpeed(i: number): number {
-  if (Z.burn[i] > 0) return 1;
+  if (empty || Z.burn[i] > 0) return 1;
   const p = pileCell(Z.x[i], Z.z[i]);
   return p < 0 ? 1 : 1 - (PILE.slow * pile[p]) / PILE.cap;
 }

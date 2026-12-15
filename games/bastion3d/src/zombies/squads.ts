@@ -15,8 +15,9 @@ export const HOLD = new Float32Array(SQUADS + 1).fill(-1);
 /** Set by sim.ts to ai/horde-wave.ts: `plan` picks wave k's sides (null: fixed waves), `queue` queues zombie i of the
  *  wave, `seal` puts elites queued from index `from` into squads, `mains` the main sides best first. */
 export const WAVE_HOOK: {
+  prepare: (k: number) => void;
   plan: (k: number, final: boolean) => readonly number[] | null;
   queue: (i: number, total: number, type: number, spread: number, k: number) => void;
   seal: (from: number) => void;
   mains: () => readonly number[];
-} = { plan: () => null, queue: () => {}, seal: () => {}, mains: () => [] };
+} = { prepare: () => {}, plan: () => null, queue: () => {}, seal: () => {}, mains: () => [] };

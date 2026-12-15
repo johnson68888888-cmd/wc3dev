@@ -48,6 +48,8 @@ interface Touch {
 /** A commander's squad (design/faction-ai.md 6.3): its side, whether it still holds at its rally line (flow
  *  distance to the player's buildings) and when its last zombie spawned (-1: none yet). */
 interface Squad {
+  /** Nest squads: rally is a cell, t is the first spawn time. */
+  nest?: BuildingId;
   side: number;
   hold: boolean;
   rally: number;
@@ -62,6 +64,8 @@ export interface Horde {
   last: number;
   /** the sides picked for the wave being planned, best first */
   picks: number[];
+  summon: boolean;
+  prepared: number;
   /** slot k: zombies with Z.sq = k + 1 */
   sq: Squad[];
   /** the whole faction: it also raises nests, towers and pools (design/horde-buildings.md) */
@@ -119,6 +123,8 @@ export const freshHorde = (full = false): Horde => ({
   seen: [],
   last: -1,
   picks: [],
+  summon: false,
+  prepared: 0,
   sq: Array.from({ length: SQUADS }, () => ({ side: 0, hold: false, rally: -1, t: -1 })),
   full,
   lane: null,

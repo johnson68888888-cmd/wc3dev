@@ -120,6 +120,19 @@ export const MAP_SITE = {
   cache: { name: '宝藏', r: 3.5 },
 } as const;
 
+/** Random maps choose from existing objectives, once the actual base and camps are known. */
+export const RIM = {
+  kinds: ['mine', 'lumber', 'tower', 'beacon', 'shrine', 'trap', 'cache'] as const satisfies readonly SiteKind[],
+  cache: { gold: 150, loot: 'chief' },
+  count: { small: 1, medium: 1, large: 2, huge: 2, giant: 2 },
+  outer: 0.7,
+  walk: 45,
+  campGap: 14,
+  apart: 40,
+  edge: 5,
+  pad: 2,
+} as const;
+
 /** Zone numbers: walking factors of zombies and of our soldiers inside, sanctum healing hp per s. */
 export const ZONE = {
   swamp: { name: '沼泽', zSpd: 0.55, sSpd: 0.7 },

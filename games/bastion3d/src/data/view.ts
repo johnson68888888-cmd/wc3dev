@@ -18,6 +18,8 @@ export const CAMP_LOOK = { capacity: 16, radius: 4, flame: { tier: 0, y: 0.3, z:
 export const ZOMBIE_VIEW = {
   near: [1000, 800, 400],
   far: [2000, 800],
+  // Ranked variants after the common ones in ZGEO. Extra instances spill to the next available LOD.
+  ranked: [[128, 640, 640], [640], [128, 64]],
   camY: 0.25,
   seen: 2.5,
   blob: 1.5,

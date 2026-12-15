@@ -21,7 +21,8 @@ test('packBinary / unpackBinary round-trips a full Save including TypedArrays an
   expect(bytes.byteLength).toBeGreaterThan(1000);
   const restored = unpackBinary<typeof save>(bytes);
   expect(restored).toBeDefined();
-  expect(restored?.flow.dist).toBeInstanceOf(Float32Array);
+  expect(restored?.flow).not.toHaveProperty('dist');
+  expect(restored?.grid.rot).toBeInstanceOf(Float32Array);
   expect(restored?.grid.block).toBeInstanceOf(Uint8Array);
   expect(restored?.grid.cut).toBeInstanceOf(Uint16Array);
   expect(restored?.run).toBeInstanceOf(Float64Array);
@@ -34,4 +35,27 @@ test('packBinary / unpackBinary round-trips a full Save including TypedArrays an
 test('unpackBinary rejects empty or corrupt buffers cleanly', () => {
   expect(unpackBinary(new Uint8Array(0))).toBeUndefined();
   expect(unpackBinary(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]))).toBeUndefined();
+});
+
+test('binary views respect slice bounds, alignment and valid metadata', () => {
+  const packed = packBinary({ v: new Int32Array([1, 2]) });
+  const storage = new Uint8Array(packed.length + 10);
+  storage.set(packed, 1);
+  const exact = storage.subarray(1, 1 + packed.length);
+  expect(unpackBinary(exact)).toEqual({ v: new Int32Array([1, 2]) });
+  expect(unpackBinary(exact.subarray(0, -1))).toBeUndefined();
+  for (const [a, b] of [
+    ['"o":0', '"o":1'],
+    ['"n":2', '"n":9'],
+    ['"__ta":4', '"__ta":9'],
+    ['{', '!'],
+  ]) {
+    const copy = packed.slice();
+    const json = new TextDecoder().decode(copy.subarray(8, -8));
+    expect(json).toContain(a);
+    copy.set(new TextEncoder().encode(json.replace(a, b)), 8);
+    expect(unpackBinary(copy)).toBeUndefined();
+  }
+  new DataView(packed.buffer).setUint32(4, 0xffffffff, true);
+  expect(unpackBinary(packed)).toBeUndefined();
 });

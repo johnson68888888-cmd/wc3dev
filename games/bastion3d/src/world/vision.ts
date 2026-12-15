@@ -143,7 +143,7 @@ export function shotCellBlocked(c: number, c0: number, high: boolean): boolean {
 }
 
 const seeLos = (c: number): void => {
-  if (clearTo(c)) see(c);
+  if (!vVisible[c] && clearTo(c)) see(c);
 };
 
 /** Marks the vision cells within `r` m of (x, z) that the source at (x, z) has a clear line to. Called a few hundred
