@@ -93,11 +93,12 @@ export function zKill(i: number): void {
   const rank = Z.rank[i];
   const baseHp = ZT[Z.type[i]].hp;
   const xpHp = Z.type[i] === ZTYPE.boss ? baseHp : camp || rank ? Math.min(Z.mhp[i], baseHp * 4) : baseHp;
-  heroXp(Z.x[i], Z.z[i], xpHp);
+  const repeat = camp && G.camps[camp - 1]?.refilledAt;
+  if (!repeat) heroXp(Z.x[i], Z.z[i], xpHp);
   if (camp) guardDied(camp - 1);
   if (rank) eliteDied(rank, Z.x[i], Z.z[i]);
   if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
   if (rank === ZRANK.bloat) queueBurst(Z.x[i], Z.z[i], Z.burn[i] > 0, Z.f[i]);
   killExtras(Z.x[i], Z.z[i]);
-  lootRoll(RANK_LOOT[rank] ?? (camp ? 'camp' : ZOMBIE_LOOT[Z.type[i] as ZType]), Z.x[i], Z.z[i]);
+  if (!repeat) lootRoll(RANK_LOOT[rank] ?? (camp ? 'camp' : ZOMBIE_LOOT[Z.type[i] as ZType]), Z.x[i], Z.z[i]);
 }

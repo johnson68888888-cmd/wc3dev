@@ -38,6 +38,7 @@ import {
   trees,
 } from '../world/grid.ts';
 import { type VisionSave, visionLoad, visionSave } from '../world/vision.ts';
+import { prepareGuardRoutes } from '../zombies/guard-flow.ts';
 import { noiseClear } from '../zombies/noise.ts';
 import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 
@@ -79,7 +80,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 // research and permanent horde mutations
 // 68: deputy levels, private gold, blueprints, site cursor and wave directions
 // 69: hero delegation, choice preference and hero brain memory
-export const SAVE_VERSION = 69;
+// 70: last refill time of each camp
+export const SAVE_VERSION = 70;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -195,6 +197,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   crushLoad(s.crush);
   regrowLoad(s.regrow);
   visionLoad(s.vis);
+  prepareGuardRoutes();
   LAYOUT.ver++;
   LAYOUT.terrVer++;
   LAYOUT.wallVer++;

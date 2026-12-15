@@ -243,7 +243,7 @@ ON[E.gameOver] = (_x, _y, _z, won) => {
 ON[E.campCleared] = (x, _y, z, gold, k) => {
   play(EVENT_FX.campCleared, x, 0, z);
   const T = CAMPS.tiers[G.camps[k]?.tier ?? 0];
-  msg(campClearedMsg(T.name, gold, T.xp), 'good');
+  msg(campClearedMsg(T.name, gold, G.camps[k]?.refilledAt ? 0 : T.xp), 'good');
 };
 ON[E.eliteDie] = (x, _y, z, gold, e) => {
   if (e !== 2) return;

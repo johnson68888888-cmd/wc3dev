@@ -230,10 +230,10 @@ export const STATUS = {
     on: 'building',
   },
   camp: {
-    name: '火盆旁休整',
-    tip: `每秒恢复 ${HEAL.hps} 生命`,
+    name: '营地休整',
+    tip: `每秒恢复最大生命的 ${HEAL.share * 100}%，指挥中心或水井旁为 ${HEAL.core * 100}%`,
     kind: 'buff',
-    from: '带火盆的建筑或起火的建筑旁',
+    from: `己方火光建筑或水井 ${HEAL.r} 米内`,
     cure: `${HEAL.calm} 米内出现僵尸`,
     icon: 'stat:flame',
     on: 'soldier',

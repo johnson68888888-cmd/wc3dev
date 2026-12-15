@@ -139,5 +139,6 @@ describe('messages and gating', () => {
     expect(learnMsg('H', '闪光', 3, false)).toBe('学会了「闪光」（3 级）');
     expect(learnMsg('H', '黎明', 6, true)).toBe('H领悟了终极技能「黎明」（6 级）');
     expect(campClearedMsg('营地', 50, 20)).toBe('清剿了营地：+50 金币，英雄 +20 经验');
+    expect(campClearedMsg('营地', 25, 0)).toBe('清剿了营地：+25 金币');
   });
 });

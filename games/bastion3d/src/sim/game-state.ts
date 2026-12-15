@@ -58,6 +58,8 @@ interface Camp {
   z: number;
   tier: number;
   left: number;
+  /** Sim time of the last refill (0 until the original guards are replaced). */
+  refilledAt: number;
 }
 
 /** A glowing WC3 field rune on the map (runes.ts). */

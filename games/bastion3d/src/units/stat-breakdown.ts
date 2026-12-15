@@ -209,7 +209,7 @@ export function regenBreakdown(s: Soldier): StatBreakdown {
   const a = new StatAcc(base).add(ownLabel(s), s.def.regen - base);
   if (inDeathAura(s)) a.add(SKILL.deathaura.name, deathAuraHps());
   if (inMendAura(s.x, s.z)) a.add(perkLabel('mendBoost'), mendBoostHps());
-  a.add('火盆旁休整', campHps(s)).add('撤退休整', restHps(s));
+  a.add('营地休整', campHps(s)).add('撤退休整', restHps(s));
   if (!healable(s)) a.add(`诅咒 ${CURSE.thirst.name}`, -a.v);
   a.add(`诅咒 ${CURSE.bleed.name}`, hpRate(s) - (healable(s) ? s.def.regen : 0));
   return a.done(a.v);

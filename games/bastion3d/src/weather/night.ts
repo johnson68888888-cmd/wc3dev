@@ -11,6 +11,7 @@ import { heirGrow } from '../meta/legacy-gear.ts';
 import { mapDawn, mapNight } from '../scenario/triggers.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, ruleOn } from '../sim/game-state.ts';
+import { campDawn } from '../zombies/camp-guards.ts';
 
 function fall(wave: number): void {
   if (G.night) return;
@@ -38,6 +39,7 @@ export function nightStep(): void {
     spawnWildRunes(RUNE_RULE.perDawn);
     EV.emit(E.dawn, 0, 0, 0);
     mapDawn(G.wave);
+    campDawn();
   }
 }
 

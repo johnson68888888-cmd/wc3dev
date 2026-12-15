@@ -38,6 +38,10 @@ export const CAMPS = {
    *  fall asleep again at full health */
   leash: 16,
   home: 3,
+  /** Local return field extends beyond the longest chase to leave room for detours. */
+  detour: 12,
+  /** Random camps regroup at dawn. Repeat clears only pay this share of tier gold. */
+  refill: { nights: 2, gold: 0.5 },
   /** a guard hit in the last `t` s chases soldiers up to `r` m from the centre and stays awake at home: shooting
    *  from beyond the leash (sniper 20 m, ballista 21 m, catapult 27 m) never puts the camp back to full health */
   alert: { r: 30, t: 5 },

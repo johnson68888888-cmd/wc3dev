@@ -117,7 +117,7 @@ function fireEntries(): RuleEntry[] {
       'fire',
       'move',
       '坡度',
-      `上坡减速 · 下坡加速 · 雨雪加倍`,
+      '上坡减速 · 下坡加速 · 雨雪路滑',
       `上坡每单位坡度减速 ${SLOPE.up}、下坡加速 ${SLOPE.down}，` +
         `速度倍率限 ${SLOPE.min}～${SLOPE.max}；雨天上坡减速 ×${wet.rain.up}，雪地 ×${wet.snow.up}`,
     ),
@@ -145,8 +145,9 @@ function armyEntries(): RuleEntry[] {
       'army',
       'brazier',
       '营地休整',
-      `脱战靠近火光 ${HEAL.r}m 每秒回 ${HEAL.hps} 血`,
-      `脱战后靠近火盆、箭塔、祭坛或指挥中心 ${HEAL.r} 米内休息，士兵每秒恢复 ${HEAL.hps} 点生命`,
+      `火光旁每秒回 ${HEAL.share * 100}% · 主城或井旁 ${HEAL.core * 100}%`,
+      `${HEAL.calm} 米内无僵尸时，士兵在己方火光建筑 ${HEAL.r} 米内每秒恢复最大生命的 ${HEAL.share * 100}%，` +
+        `指挥中心或水井旁为 ${HEAL.core * 100}%，取最高值。英雄除外`,
     ),
     entry(
       'army',

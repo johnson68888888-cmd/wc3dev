@@ -152,7 +152,7 @@ export function wallDustDue(drawn: number, near: boolean): boolean {
 
 /** Camp cleared message. */
 export function campClearedMsg(tierName: string, gold: number, xp: number): string {
-  return `清剿了${tierName}：+${gold} 金币，英雄 +${xp} 经验`;
+  return `清剿了${tierName}：+${gold} 金币${xp ? `，英雄 +${xp} 经验` : ''}`;
 }
 
 /** The message log line for gear melted off the ground since the last one: `auto` auto-salvaged as it fell, `evict`

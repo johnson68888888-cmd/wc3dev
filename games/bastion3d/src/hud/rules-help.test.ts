@@ -37,7 +37,7 @@ test('one line per rule', () => {
 test('night, cold, camp heal', () => {
   has('夜晚', [NIGHT.dusk, NIGHT.len, NIGHT.spd, NIGHT.dmg, NIGHT.sight]);
   has('寒夜', [COLD.zSpd]);
-  has('营地休整', [HEAL.r, HEAL.hps]);
+  has('营地休整', [HEAL.r, HEAL.calm, HEAL.share * 100, HEAL.core * 100]);
 });
 test('noise carry, weather fire and speed', () => {
   has('噪音传播', [NOISE_CARRY.night, ...WEATHERS.map((w) => NOISE_CARRY[w])]);
