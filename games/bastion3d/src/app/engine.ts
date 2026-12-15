@@ -24,7 +24,7 @@ import { grassView } from '../world/grass.ts';
 import '../world/grass.ts';
 import armorDetailUrl from '../assets/textures/armor-detail.webp';
 import { musicView } from '../audio/music-view.ts';
-import { boss, bossView } from '../boss/boss-view.ts';
+import { boss, bossView, loadBossGlb } from '../boss/boss-view.ts';
 import { loadWyrm } from '../boss/wyrm-glb.ts';
 import { buildingHoverUpdate } from '../buildings/building-hover.ts';
 import { bRenderBars, bView } from '../buildings/building-view.ts';
@@ -247,7 +247,7 @@ function firstCallback(opts: EngineBootOpts): (() => void) | undefined {
 export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (booted) return booted;
   if (!opts.eager) await loadTick(32, '初始化显卡…');
-  models = Promise.all([loadGlbHeroes(), loadWyrm()]).then(() => undefined);
+  models = Promise.all([loadGlbHeroes(), loadWyrm(), loadBossGlb()]).then(() => undefined);
   void loadImage(ARMOR_DETAIL, armorDetailUrl);
   registerEngineHooks({ applyGfx: setGfx, rebindInput: () => input.rebind(gameBindings()) });
   mountHud(document.getElementById('hud') as HTMLElement);
