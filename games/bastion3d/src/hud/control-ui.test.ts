@@ -18,7 +18,7 @@ import { deputyCmds } from './deputy-card.ts';
 import { HeroDock } from './hero-dock.tsx';
 import { SelPanel } from './sel-panel.tsx';
 import { KeyList } from './settings-keys.tsx';
-import { logAt, msgLogClear, msgLogSize, refresh, tip } from './state.ts';
+import { logAt, msgLogClear, msgLogSize, refresh, SESSION, tip } from './state.ts';
 import { hideTip } from './tooltip.tsx';
 
 vi.mock('../fx/fx-play.ts', () => ({ play: vi.fn() }));
@@ -40,6 +40,21 @@ afterEach(() => {
   hideTip();
   vi.useRealTimers();
   selClear();
+});
+
+test('hero delegation is available and logged before summoning', () => {
+  freshGame();
+  SESSION.started = true;
+  render(h(HeroDock, null), root);
+  const toggle = root.querySelector<HTMLButtonElement>('[data-act="heroPilot"]');
+  expect(toggle?.getAttribute('aria-pressed')).toBe('false');
+  toggle?.click();
+  expect(CMD.log.at(-1)?.cmd).toEqual({ t: 'heroPilot', on: true });
+  expect(deputyCmds().some((c) => c.act === 'deputyDelay')).toBe(true);
+  refresh();
+  render(h(HeroDock, null), root);
+  expect(toggle?.getAttribute('aria-pressed')).toBe('true');
+  SESSION.started = false;
 });
 
 test('only the first automatic takeover writes the unit name and count to the message log', () => {

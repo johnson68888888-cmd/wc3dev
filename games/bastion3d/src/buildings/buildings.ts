@@ -123,7 +123,7 @@ export function placeBuilding(
   const mhp = Math.round(def.hp * (isAlly(HUMAN, f) ? bldHpMul(!!(def.wall || def.range)) : 1));
   const b: Building = {
     id: BLD.length as BuildingId,
-    ai: inControlScope(f, true),
+    ai: inControlScope(f, def),
     f,
     def,
     x: fp.cx,

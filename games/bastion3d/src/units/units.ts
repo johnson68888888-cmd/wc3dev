@@ -104,7 +104,7 @@ export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielde
   const ph = SR.units() * TAU;
   const s: Soldier = {
     id: SOL_IDS.next++ as SoldierId,
-    ai: inControlScope(f, false),
+    ai: inControlScope(f, def),
     slot: k < 0 ? SOL.length : k,
     f,
     def,

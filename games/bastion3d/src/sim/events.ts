@@ -58,7 +58,7 @@ export const E = {
   heroCast: 28,
   /** x, z = the hero, v = the skill's new level, id = skill index in SKILL_KEYS */
   heroLearn: 29,
-  /** x, z = the hero, v = pick (0 / 1), id = talent tier */
+  /** x, z = the hero, v = pick (0 / 1), id = talent tier, y = 1 for the AI */
   talentPick: 30,
   /** x, z, v = radius: a flare patch burns (once per tick) */
   flareBurn: 31,
@@ -131,7 +131,7 @@ export const E = {
   treeRegrow: 64,
   /** v = number of boon choices offered at dawn (boons.ts) */
   boonOffer: 65,
-  /** x, z = hero, v = new stack count, id = boon index in BOON_KEYS (boons.ts) */
+  /** x, z = hero, v = new stack count, id = boon index in BOON_KEYS, y = 1 for the AI */
   boonPick: 66,
   /** x, z = rune position, id = rune index in RUNE_KEYS (runes.ts) */
   runePick: 67,
@@ -185,6 +185,8 @@ export const E = {
   hordeFed: 90,
   /** id = completed mutation (MUTATION_KEYS index). */
   mutated: 91,
+  /** id = hero kind the AI chose at the altar. */
+  heroChoice: 92,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

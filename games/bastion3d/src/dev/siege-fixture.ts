@@ -9,7 +9,7 @@ import { placeNests } from '../buildings/nests.ts';
 import { FACTION } from '../data/factions.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { type Gear, gearSlot } from '../gear/gear.ts';
-import { heroSpawned } from '../heroes/hero.ts';
+import { heroRefresh, heroSpawned } from '../heroes/hero.ts';
 import { command } from '../sim/commands.ts';
 import { EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -75,6 +75,15 @@ export function army(): void {
   heroSpawned(uSpawn('hero', 0, 0));
   for (const g of ARMY_GEAR) G.hero.items[gearSlot(g)] = structuredClone(g);
   G.hero.skills.aura = 3;
+}
+
+/** The same army siege, with the hero choosing spells and a defensive post at night. */
+export function heroSiege(): void {
+  army();
+  G.night = true;
+  G.hero.level = 5;
+  heroRefresh();
+  if (command({ t: 'heroPilot', on: true })) throw new Error('hero delegation refused');
 }
 
 /** The siege with every tower and the command center garrisoned to capacity by rangers walking in. */

@@ -2,7 +2,7 @@
 
 import { type CommandTable, createCommands } from '@wc3dev/core';
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
-import { type ControlCmd, controlApply, controlCheck } from '../ai/control.ts';
+import { type ControlCmd, controlApply, controlCheck, type PilotCmd, pilotApply, pilotCheck } from '../ai/control.ts';
 import { type DeputyCmd, deputyApply, deputyCheck } from '../ai/deputy-cmd.ts';
 import { type HordeCmd, hordeApply, hordeCheck } from '../ai/horde-cmd.ts';
 import { HORDE_F } from '../ai/horde-state.ts';
@@ -85,6 +85,7 @@ type CmdBody =
   | { t: 'cancelTrain'; id: BuildingId; index: number }
   | { t: 'repair'; ids: BuildingId[]; all?: true }
   | ControlCmd
+  | PilotCmd
   | { t: 'upgrade'; id: BuildingId }
   | { t: 'callWave' }
   /** the hero's inventory: buy / sell at a shop nearby, use (drink) or move an item between slots */
@@ -273,6 +274,7 @@ const TABLE: CommandTable<World, Cmd> = {
   autocast: { validate: (_w, c) => autocastCheck(c.skill) || null, apply: (_w, c) => autocastApply(c.skill) },
   boon: { validate: (_w, c) => boonCheck(c.index) || null, apply: (_w, c) => boonApply(c.index) },
   research: { validate: (_w, c) => techCheck(c.key) || null, apply: (_w, c) => techApply(c.key) },
+  heroPilot: { validate: (_w, c) => pilotCheck(c) || null, apply: (_w, c) => pilotApply(c) },
   ctl: { validate: (_w, c) => controlCheck(c) || null, apply: (_w, c) => controlApply(c) },
   deputy: { validate: (_w, c) => deputyCheck(c) || null, apply: (_w, c) => deputyApply(c) },
   horde: { validate: (_w, c) => hordeCheck(c) || null, apply: (_w, c) => hordeApply(c) },

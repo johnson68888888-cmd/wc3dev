@@ -1,5 +1,6 @@
 // The hero's command card buttons: cast buttons and the learn-page opener, and the learn page (skills, talents).
 
+import { heroPilot } from '../ai/control-state.ts';
 import { SOULBOX } from '../data/growth.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { craftCheck } from '../gear/artifact.ts';
@@ -35,8 +36,9 @@ function castCmd(k: SkillKey): CardCmd {
   const cd = G.hero.cd[k];
   const name = cd > 0 ? `${SKILL[k].name} ${Math.ceil(cd)}秒` : SKILL[k].name;
   const key = skillHotkey(heroKindDef().skills.indexOf(k));
-  const auto = G.hero.auto[k];
-  const autoLine = `自动施放（右键 / Shift+${key || '技能键'}）：${auto ? '开' : '关'}，${autoTip(k)}`;
+  const pilot = h?.ai && heroPilot().on;
+  const auto = pilot || G.hero.auto[k];
+  const autoLine = `自动施放（右键 / Shift+${key || '技能键'}）：${pilot ? '托管中' : auto ? '开' : '关'}，${autoTip(k)}`;
   const live = skillLive(k);
   const blockLine = block ? `。${reasonText(block)}` : '';
   const tip = `${SKILL[k].name} ${lv} 级：${skillTip(k)}。${live ? `${live}。` : ''}${autoLine}${blockLine}`;

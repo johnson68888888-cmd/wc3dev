@@ -1,6 +1,7 @@
 // Hero skills (data/skills.ts): skill points, learning, talents, casting, cooldowns, flare patches and the aura.
 
 import { hypot } from '@wc3dev/core';
+import { ISSUE } from '../ai/touch.ts';
 import { MORNINGSTAR } from '../data/artifact.ts';
 import { SPELL_ATK } from '../data/damage.ts';
 import { LEGEND } from '../data/legend.ts';
@@ -30,7 +31,12 @@ export const ownSkill = (k: string): k is SkillKey => isSkill(k) && heroKindDef(
 
 /** Skill points left: one per hero level, less the levels learnt (the ultimate costs none). */
 export function skillPoints(): number {
-  const spent = heroKindDef().skills.reduce((n, k) => n + (isUlt(k) ? 0 : G.hero.skills[k]), 0);
+  let spent = 0;
+  const skills = heroKindDef().skills;
+  for (let i = 0; i < skills.length; i++) {
+    const key = skills[i] as SkillKey;
+    if (!isUlt(key)) spent += G.hero.skills[key];
+  }
   return G.hero.level - spent;
 }
 const isUlt = (k: SkillKey): boolean => 'ult' in SKILL[k];
@@ -62,7 +68,7 @@ export function talentCheck(tier: number, pick: number): string {
 export function talentApply(tier: number, pick: number): void {
   G.hero.talents[tier] = pick;
   heroRefresh();
-  EV.emit(E.talentPick, G.hero.x, 0, G.hero.z, pick, tier);
+  EV.emit(E.talentPick, G.hero.x, +ISSUE.ai, G.hero.z, pick, tier);
 }
 
 /** Cooldown s of skill `key` at level lv (passives: 0): talents, the heroPower decree, the dawn plate. */

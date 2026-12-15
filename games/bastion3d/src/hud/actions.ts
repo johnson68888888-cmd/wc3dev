@@ -1,6 +1,6 @@
 // HUD and hotkey actions on the selection and the session (speed, sound, waves); results go to messages.
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
-import { playerDeputy } from '../ai/control-state.ts';
+import { controlOn } from '../ai/control-state.ts';
 import { PREFS, setPref } from '../app/prefs.ts';
 import { Snd } from '../audio/sound.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
@@ -129,7 +129,7 @@ export function repairList(): Building[] {
 
 export function repairSelected(): void {
   const ids = repairList().map((x) => x.id);
-  const all = !sel.bs.size && playerDeputy().on;
+  const all = !sel.bs.size && controlOn();
   report(command(all ? { t: 'repair', ids, all } : { t: 'repair', ids }));
 }
 

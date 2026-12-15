@@ -1,4 +1,5 @@
 // Wave boon system: dawn 3-choice offers, picking and stacking boons, fortress regen, deferred corpse explosions.
+import { ISSUE } from '../ai/touch.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { raiseMaxHp } from '../buildings/research.ts';
 import { BOON_CHOICES, BOON_KEYS, BOON_VAL, BOONS, type BoonKey } from '../data/boons.ts';
@@ -53,7 +54,7 @@ export function boonApply(index: number): void {
     wallet(HUMAN).wood += BOON_VAL.xpRush.wood;
     runGain(IN.boon, BOON_VAL.xpRush.gold, BOON_VAL.xpRush.wood);
   } else if (k === 'heroPower' || k === 'critFeast') heroRefresh();
-  EV.emit(E.boonPick, G.hero.x, 0, G.hero.z, G.boons[k] ?? 1, BOON_KEYS.indexOf(k));
+  EV.emit(E.boonPick, G.hero.x, +ISSUE.ai, G.hero.z, G.boons[k] ?? 1, BOON_KEYS.indexOf(k));
 }
 
 function spawnReinforcements(): void {

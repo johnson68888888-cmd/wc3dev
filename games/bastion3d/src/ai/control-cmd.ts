@@ -7,7 +7,7 @@ import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import type { SoldierId } from '../sim/ids.ts';
 import { SOL, type Soldier, UNIT_KEYS } from '../units/units.ts';
-import { inControlScope, playerDeputy, takeControl } from './control-state.ts';
+import { heroPilot, playerDeputy, takeControl } from './control-state.ts';
 import { ISSUE } from './touch.ts';
 
 const HERO_ORDERS = new Set<Cmd['t']>([
@@ -42,7 +42,7 @@ function accept(o: Soldier | Building | undefined): boolean {
 }
 
 function acceptOrder(ids: readonly SoldierId[], garrison = false): boolean {
-  if (!ISSUE.ai && !inControlScope(HUMAN, false)) return true;
+  if (!ISSUE.ai && !heroPilot().on && playerDeputy().scope !== 'all') return true;
   for (const s of SOL) {
     if (!s.alive || (garrison && s.def.hero)) continue;
     if (ids.includes(s.id) && !accept(s)) return false;
@@ -60,6 +60,7 @@ function acceptUpgrade(b: Building | undefined): boolean {
 export function controlTargets(c: Cmd): boolean {
   switch (c.t) {
     case 'ctl':
+    case 'heroPilot':
     case 'deputy':
       return !ISSUE.ai;
     case 'order':

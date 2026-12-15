@@ -4,6 +4,7 @@
 import { HERO } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { POWER as P } from '../data/power.ts';
+import { SKILL_KEYS } from '../data/skills.ts';
 import type { UnitDef } from '../data/units.ts';
 import { type Gear, gearSlot } from '../gear/gear.ts';
 import { type Carried, heroDef } from '../heroes/hero.ts';
@@ -31,18 +32,18 @@ function effectPower(g: Gear): number {
 }
 
 /** The hero's power, unrounded: its stats, its worn gear's effects and its learnt skill levels. */
-function heroRaw(): number {
-  let p = defPower(heroDef());
+function heroRaw(def = heroDef()): number {
+  let p = defPower(def);
   for (let s = 0; s < HERO.slots; s++) {
     const it = G.hero.items[s];
     if (typeof it === 'object' && it) p += effectPower(it);
   }
-  for (const n of Object.values(G.hero.skills)) p += P.skill * n;
+  for (let i = 0; i < SKILL_KEYS.length; i++) p += P.skill * G.hero.skills[SKILL_KEYS[i]];
   return p;
 }
 
 /** The hero's power. */
-export const heroPower = (): number => Math.round(heroRaw());
+export const heroPower = (def?: UnitDef): number => Math.round(heroRaw(def));
 
 /** A soldier's power (the hero's counts its gear and skills). */
 export const soldierPower = (s: Soldier): number => (s.def.hero ? heroPower() : Math.round(defPower(s.def)));

@@ -6,7 +6,15 @@ import type { BuildingId, SoldierId } from '../sim/ids.ts';
 import { why } from '../sim/reason.ts';
 import { uHalt } from '../units/unit-orders.ts';
 import { SOL, type Soldier } from '../units/units.ts';
-import { controlBusy, inControlScope, playerDeputy, returnSeconds, takeControl } from './control-state.ts';
+import {
+  controlBusy,
+  controlOn,
+  heroPilot,
+  inControlScope,
+  playerDeputy,
+  returnSeconds,
+  takeControl,
+} from './control-state.ts';
 
 export interface ControlCmd {
   t: 'ctl';
@@ -14,21 +22,46 @@ export interface ControlCmd {
   ai: boolean;
 }
 
-/** The switch changes owners without cancelling any orders. */
-export function syncControl(): void {
-  playerDeputy().held.length = 0;
-  for (const b of BLD) b.ai = b.alive && inControlScope(b.f, true);
-  for (const s of SOL) s.ai = s.alive && inControlScope(s.f, false);
+export interface PilotCmd {
+  t: 'heroPilot';
+  on?: boolean;
+  choose?: boolean;
+}
+
+export function pilotCheck({ on, choose }: PilotCmd): string {
+  if (on !== undefined && typeof on !== 'boolean') return why('noChoice');
+  if (choose !== undefined && typeof choose !== 'boolean') return why('noChoice');
+  return on === undefined && choose === undefined ? why('noChoice') : '';
+}
+
+export function pilotApply(c: PilotCmd): void {
+  const p = heroPilot();
+  if (c.choose !== undefined) p.choose = c.choose;
+  if (c.on === undefined || p.on === c.on) return;
+  p.on = c.on;
+  p.camp = -1;
+  p.retreat = false;
+  syncControl();
+}
+
+/** Changing one switch preserves takeovers still in scope under the other. */
+export function syncControl(all = false): void {
+  const held = playerDeputy().held;
+  if (all) held.length = 0;
+  else pruneReturned();
+  for (const b of BLD) b.ai = b.alive && inControlScope(b.f, b.def);
+  for (const s of SOL) s.ai = s.alive && inControlScope(s.f, s.def);
+  for (const row of held) (row.slot < 0 ? BLD[row.id] : SOL[row.slot]).ai = false;
 }
 
 export function controlCheck({ ids, ai }: ControlCmd): string {
-  if (!playerDeputy().on || (ids === 'all' && !ai)) return why('noControl');
+  if (!controlOn() || (ids === 'all' && !ai)) return why('noControl');
   if (ids === 'all') return '';
   if (!ids.buildings?.length && !ids.units?.length) return why('noControl');
-  if (ids.buildings?.some((id) => !BLD[id]?.alive || !inControlScope(BLD[id].f, true))) return why('noControl');
+  if (ids.buildings?.some((id) => !BLD[id]?.alive || !inControlScope(BLD[id].f, BLD[id].def))) return why('noControl');
   for (const id of ids.units ?? []) {
     const s = SOL.find((u) => u.id === id);
-    if (!s?.alive || !inControlScope(s.f, false)) return why('noControl');
+    if (!s?.alive || !inControlScope(s.f, s.def)) return why('noControl');
   }
   return '';
 }
@@ -40,7 +73,7 @@ function setOwner(o: Building | Soldier, ai: boolean): void {
 
 export function controlApply({ ids, ai }: ControlCmd): void {
   if (ids === 'all') {
-    syncControl();
+    syncControl(true);
     return;
   }
   for (const id of ids.buildings ?? []) setOwner(BLD[id], ai);
@@ -56,7 +89,7 @@ type Timer = ReturnType<typeof playerDeputy>['held'][number];
 
 function target(row: Timer): Building | Soldier | undefined {
   const o = row.slot < 0 ? BLD[row.id] : SOL[row.slot];
-  return o?.alive && o.id === row.id && !o.ai && o.f === HUMAN ? o : undefined;
+  return o?.alive && o.id === row.id && !o.ai && o.f === HUMAN && inControlScope(o.f, o.def) ? o : undefined;
 }
 
 function pruneReturned(): void {

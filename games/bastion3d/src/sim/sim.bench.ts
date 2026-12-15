@@ -5,11 +5,13 @@ import { expect, test } from 'vitest';
 import { think } from '../ai/brain.ts';
 import { controlStep } from '../ai/control.ts';
 import { DEPUTY_BRAIN } from '../ai/deputy.ts';
+import { HERO_BRAIN } from '../ai/hero-brain.ts';
 import { HORDE_BRAIN } from '../ai/horde.ts';
 import { BLD } from '../buildings/buildings.ts';
 import {
   army,
   deputySiege,
+  heroSiege,
   hordeBaseSiege,
   hordeSiege,
   STEP_ALLOC_BUDGET,
@@ -100,6 +102,31 @@ test('idle checks with every building in the siege taken over', async ({ bench }
   const ms = (await bench('idle return', () => controlStep(SIM_HZ)).run({ time: 1000 })).latency.p50;
   expect(ms).toBeLessThan(budget);
 }, 60_000);
+
+test('hero brain over a 3000-zombie siege', async ({ bench }) => {
+  heroSiege();
+  for (let i = 0; i < 40; i++) siegeStep();
+  expect(HERO_BRAIN.sense()).toBe(true);
+  const scale = machineScale();
+  const steps = Math.round(SIM_HZ * HERO_BRAIN.period);
+  const heroThink = (): void => void (HERO_BRAIN.sense() && think(HERO_BRAIN));
+  const latency = (await bench('hero think', heroThink).run({ time: 2000 })).latency;
+  const ms = latency.p50;
+  const mean = latency.mean / steps;
+  console.log(`hero: ${ms.toFixed(4)} ms median/think, ${mean.toFixed(5)} ms mean/step, scale ${scale.toFixed(2)}`);
+  expect(ms / steps).toBeLessThanOrEqual(0.1 * scale);
+  expect(mean).toBeLessThanOrEqual(0.1 * scale);
+}, 60000);
+
+test('hero brain siege stays inside the step allocation budget', () => {
+  const a = simAllocBytes({
+    module: 'games/bastion3d/src/dev/siege-fixture.ts',
+    setup: heroSiege.name,
+    step: siegeStep.name,
+  });
+  console.log(`hero siege: ${a.bytes} B/step`);
+  expect(a.bytes, a.top).toBeLessThan(STEP_ALLOC_BUDGET);
+}, 60000);
 
 test('build deputy thinking over the siege base, walls breaking', async ({ bench }) => {
   deputySiege();

@@ -4,15 +4,19 @@
 import { options, type VNode } from 'preact';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
+import { BOON_KEYS, BOONS } from '../data/boons.ts';
+import { HERO_KINDS, HEROES } from '../data/hero.ts';
+import { UDEF } from '../data/units.ts';
 import { HUD } from '../data/view.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { sel, selClear } from '../input/selection.ts';
-import { command } from '../sim/commands.ts';
+import { CMD, command } from '../sim/commands.ts';
+import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { G, wallet } from '../sim/game-state.ts';
+import { G, heroKindDef, wallet } from '../sim/game-state.ts';
 import { hudUpdate, mountHud } from './hud.tsx';
 import { hudSignature } from './signature.ts';
-import { gameMenu, refresh } from './state.ts';
+import { gameMenu, logAt, msgLogClear, msgLogSize, refresh, SESSION } from './state.ts';
 
 vi.mock('../minimap/minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {}, minimapDirty: () => {} }));
 vi.mock('./map-preview.ts', () => ({ previewMap: () => {}, getCachedPreview: () => null, paintMapPreview: () => {} }));
@@ -146,4 +150,46 @@ test('deputy settings alone refresh a player-controlled command center during re
   command({ t: 'deputy', on: false });
   expect(hudSignature()).not.toBe(changed);
   selClear();
+});
+
+test('in-game choice setting defaults on and sends a logged command', async () => {
+  freshGame();
+  SESSION.started = true;
+  gameMenu.value = 'settings';
+  await settle();
+  document.querySelector<HTMLButtonElement>('#game-menu [data-tab="ui"]')?.click();
+  await settle();
+  const toggle = document.querySelector<HTMLInputElement>('[data-act="pilotChoose"]');
+  expect(toggle?.checked).toBe(true);
+  toggle?.click();
+  await settle();
+  expect(CMD.log.at(-1)?.cmd).toEqual({ t: 'heroPilot', choose: false });
+  expect(toggle?.checked).toBe(false);
+  gameMenu.value = '';
+  SESSION.started = false;
+});
+
+test('delegated choices name the hero, talent and decree without asking for an already resolved offer', async () => {
+  vi.doMock('../fx/fx-play.ts', () => ({ play: vi.fn() }));
+  const { presentEvents } = await import('../fx/present.ts');
+  freshGame();
+  msgLogClear();
+  EV.clear();
+  EV.emit(E.heroChoice, 0, 0, 0, 0, 0);
+  EV.emit(E.talentPick, 0, 1, 0, 1, 0);
+  EV.emit(E.boonOffer, 0, 0, 0, 3);
+  EV.emit(E.boonPick, 0, 1, 0, 1, 0);
+  presentEvents();
+  expect(msgLogSize()).toBe(3);
+  const names = [
+    UDEF[HEROES[HERO_KINDS[0]].unit].name,
+    heroKindDef().talents[0].picks[1].name,
+    BOONS[BOON_KEYS[0]].name,
+  ];
+  for (const [i, name] of names.entries()) {
+    expect(logAt(i).text).toContain('托管');
+    expect(logAt(i).text).toContain(name);
+  }
+  msgLogClear();
+  vi.doUnmock('../fx/fx-play.ts');
 });
