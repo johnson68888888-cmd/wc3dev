@@ -94,7 +94,7 @@ function viewChecks(): void {
   check('尸王：出现时显示模型', boss.shown && boss.root.position.x === Z.x[i]);
   zDamage(i, 1e6, 'chaos');
   runSim(4);
-  check('尸王：死亡后倒下', G.bossDead && boss.root.rotation.x !== 0, boss.root.rotation.x.toFixed(2));
+  check('尸王：死亡后倒下', G.bossDead && boss.act === 'die', boss.act);
 }
 /** Meshes in the scene graph (instanced models count once, however many copies they draw). */
 function meshCount(): number {
