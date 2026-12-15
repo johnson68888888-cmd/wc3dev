@@ -151,6 +151,11 @@ function opening(): boolean {
   if (upgrade('saw')) return true;
   if (counts.tower < row.openingTowers && build('tower')) return true;
   if (heroHouse('altar')) return true;
+  return settle();
+}
+
+function settle(): boolean {
+  const row = style();
   if (counts.tower < Math.min(row.openingTowers, CITY.firstTowers) && !city.prepare) return false;
   if (!counts.barracks && build('barracks')) return true;
   if (!counts.house && build('house')) return true;
