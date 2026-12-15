@@ -4,6 +4,9 @@ import type { Page } from '@playwright/test';
 import { nextFrames } from '../../../e2e-utils.ts';
 import { ev } from './view.ts';
 
+/** Longer than the HUD's redraw interval (HUD.refreshS): a fast GPU draws many frames between two redraws. */
+const HUD_REDRAW_MS = 400;
+
 /** Selects what `pick` (a JS expression of soldiers or buildings, run in the page) returns, and redraws the HUD. */
 export async function select(page: Page, pick: string, buildings = false): Promise<void> {
   await ev(
@@ -16,6 +19,7 @@ export async function select(page: Page, pick: string, buildings = false): Promi
   // rest the pointer on the minimap: no hover tip, no edge scroll
   const mini = await page.locator('#mini').boundingBox();
   if (mini) await page.mouse.move(mini.x + mini.width / 2, mini.y + mini.height / 2);
+  await page.waitForTimeout(HUD_REDRAW_MS);
   await nextFrames(page, 6);
 }
 
