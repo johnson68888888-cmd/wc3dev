@@ -1,21 +1,25 @@
 // The horde commander's commands (ai/horde.ts issues them unlogged, as the horde faction): pick a side for the wave
-// being planned, send a holding squad in, or start (src >= 0) or end (src -1) the rot lane to a new nest's spot.
-// Only the horde faction may issue them (sim/command-guard.ts).
+// being planned, release a squad, research a mutation, or start (src >= 0) or end (src -1) the rot lane to a new nest's
+// spot. Only the horde faction may issue them (sim/command-guard.ts).
 
 import { hypot } from '@wc3dev/core';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { dropLane } from '../buildings/rot.ts';
+import type { MutationKey } from '../data/mutations.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { E, EV } from '../sim/events.ts';
+import type { BuildingId } from '../sim/ids.ts';
 import { why } from '../sim/reason.ts';
 import { CAMP } from '../world/grid.ts';
 import { HOLD } from '../zombies/squads.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { mutationApply, mutationCheck } from './horde-research.ts';
 import { HORDE_F, horde } from './horde-state.ts';
 
 export type HordeCmd =
   | { t: 'horde'; op: 'pick'; side: number }
   | { t: 'horde'; op: 'charge'; sq: number }
+  | { t: 'horde'; op: 'mutate'; pool: BuildingId; key: MutationKey }
   | { t: 'horde'; op: 'lane'; src: number; x: number; z: number };
 
 /** Sides waves may come from on this map (a hand-made map may close some). */
@@ -25,6 +29,7 @@ export function hordeCheck(c: HordeCmd): string {
   const h = horde();
   if (!h) return why('notYours');
   if (c.op === 'pick') return openSides().includes(c.side) && !h.picks.includes(c.side) ? '' : why('badSide');
+  if (c.op === 'mutate') return mutationCheck(c.pool, c.key);
   if (c.op === 'lane') return laneCheck(c.src, c.x, c.z);
   return Number.isInteger(c.sq) && h.sq[c.sq]?.hold ? '' : why('badSquad');
 }
@@ -34,6 +39,10 @@ export function hordeApply(c: HordeCmd): void {
   if (!h) return;
   if (c.op === 'pick') {
     h.picks.push(c.side);
+    return;
+  }
+  if (c.op === 'mutate') {
+    mutationApply(c.pool, c.key);
     return;
   }
   if (c.op === 'lane') {

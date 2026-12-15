@@ -3,10 +3,15 @@
 // a stale screen; the settings pane exists only while the game menu's settings page is open.
 import { options, type VNode } from 'preact';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { BLD } from '../buildings/buildings.ts';
 import { HUD } from '../data/view.ts';
+import { freshGame } from '../dev/test-fixtures.ts';
+import { sel, selClear } from '../input/selection.ts';
+import { command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { hudUpdate, mountHud } from './hud.tsx';
+import { hudSignature } from './signature.ts';
 import { gameMenu, refresh } from './state.ts';
 
 vi.mock('../minimap/minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {}, minimapDirty: () => {} }));
@@ -127,4 +132,18 @@ test('the settings pane renders only while the settings page is open', async () 
   wallet(HUMAN).gold += 1;
   await ticks(3);
   expect(renders.SettingsPane ?? 0).toBe(0);
+});
+
+test('deputy settings alone refresh a player-controlled command center during replay', () => {
+  freshGame();
+  sel.bs.add(BLD[0]);
+  command({ t: 'deputy', on: true });
+  command({ t: 'ctl', ids: { buildings: [BLD[0].id] }, ai: false });
+  const initial = hudSignature();
+  command({ t: 'deputy', delay: 60 });
+  const changed = hudSignature();
+  expect(changed).not.toBe(initial);
+  command({ t: 'deputy', on: false });
+  expect(hudSignature()).not.toBe(changed);
+  selClear();
 });

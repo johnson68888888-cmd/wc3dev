@@ -1,5 +1,6 @@
 // Repairs: cost from what was invested and the missing hp, wall runs repaired together, repair over time.
 
+import { takeControl } from '../ai/control-state.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import type { Cost } from '../data/buildings.ts';
 import { REPAIR_BASE, UPG } from '../data/upgrades.ts';
@@ -93,7 +94,7 @@ export function repairCheck(list: readonly Building[]): string {
 }
 
 /** Repair command (after repairCheck): pays and starts repairs, most damaged first, as far as the money goes. */
-export function repairApply(list: readonly Building[]): void {
+export function repairApply(list: readonly Building[], all = false): void {
   const sorted = [...list].sort((a, b) => a.hp / a.mhp - b.hp / b.mhp);
   let n = 0;
   for (const b of sorted) {
@@ -101,6 +102,7 @@ export function repairApply(list: readonly Building[]): void {
     if (!c || !canPay(b.f, c)) continue;
     pay(b.f, c);
     b.rep = b.mhp - b.hp;
+    takeControl(b, all);
     n++;
   }
   EV.emit(E.repairsStarted, 0, 0, 0, n, list.length);

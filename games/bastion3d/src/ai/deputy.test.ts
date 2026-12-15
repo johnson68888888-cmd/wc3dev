@@ -11,7 +11,7 @@ import { CMD, command } from '../sim/commands.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { popUsed } from '../units/units.ts';
-import { playerDeputy } from './deputy-cmd.ts';
+import { playerDeputy } from './control-state.ts';
 
 const P = FACTION.player;
 const think = (): void => {
@@ -97,7 +97,7 @@ test('drops a ruin when the player builds on its spot', () => {
   expect(playerDeputy().ruins).toEqual([]);
 });
 
-test('skips a building the player touched before the step it thinks in', () => {
+test('skips the rally building on this and subsequent thinks until returned', () => {
   command({ t: 'deputy', on: true, keep: 0 });
   const b = placeBuilding('barracks', ...findSpot('barracks'), true);
   hurt(b, 0.3);
@@ -107,6 +107,9 @@ test('skips a building the player touched before the step it thinks in', () => {
   runSim(0.01);
   expect(G.factions[P].mem.thinks).toBe(1);
   expect(b.rep).toBe(0);
+  think();
+  expect(b.rep).toBe(0);
+  expect(command({ t: 'ctl', ids: { buildings: [b.id] }, ai: true })).toBe('');
   think();
   expect(b.rep).toBeGreaterThan(0);
 });

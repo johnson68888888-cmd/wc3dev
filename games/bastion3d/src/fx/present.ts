@@ -4,10 +4,9 @@ import { TEST } from '../app/env.ts';
 import { hintsNewGame, hintsScan } from '../app/hints.ts';
 import { recordBest } from '../app/prefs.ts';
 import { Snd } from '../audio/sound.ts';
-import { groanAt, twangAt } from '../audio/sound-at.ts';
+import { groanAt } from '../audio/sound-at.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { FORGESHIELD } from '../data/artifact.ts';
-import { BLD_RULES } from '../data/building-rules.ts';
 import { CAMPS } from '../data/camps.ts';
 import { CODEX } from '../data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from '../data/event-fx.ts';
@@ -45,6 +44,7 @@ import { fxDecal } from './blood-view.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { hitstopReset, hitstopTrigger } from './hitstop.ts';
 import { R } from './particles.ts';
+import { BUILDING_ON, buildingHit } from './present-building.ts';
 import { GEAR_ON, lootAnnounce, meltFlush, meltReset, turned } from './present-gear.ts';
 import { HIT_ON } from './present-hit.ts';
 import {
@@ -57,7 +57,6 @@ import {
   nightFallMsg,
   nightWarning,
   riseMsgDue,
-  ruinPlan,
   shortfallMsg,
   tradeMsg,
   trainedMsg,
@@ -75,7 +74,7 @@ let wallDust = 0;
 
 /** Handler per event kind; the meaning of x, y, z, v, id depends on the kind (see events.ts). */
 const ON: OnEvent[] = [];
-for (const [k, fn] of [...GEAR_ON, ...PLAY_ON, ...WC3_ON, ...RANK_ON, ...HIT_ON, ...MAP_ON]) ON[k] = fn;
+for (const [k, fn] of [...GEAR_ON, ...PLAY_ON, ...WC3_ON, ...RANK_ON, ...HIT_ON, ...MAP_ON, ...BUILDING_ON]) ON[k] = fn;
 ON[E.zombieWake] = (x, _y, z) => R() < EVENT_PICK.groan && groanAt(x, z);
 ON[E.zombieDie] = (x, _y, z, _v, type) => {
   const fat = type === ZTYPE.fat;
@@ -193,20 +192,10 @@ ON[E.talentPick] = (x, y, z, pick, tier) => {
   play(EVENT_FX.heroLearn, x, y, z);
   msg(`获得天赋「${heroKindDef().talents[tier]?.picks[pick]?.name}」`, 'good');
 };
-ON[E.projFired] = (x, _y, z, scale) => twangAt(x, z, scale);
 ON[E.splash] = (x, _y, z, r) => play(EVENT_FX.splash, x, 0, z, r);
-ON[E.placed] = (x, _y, z, _v, id) => play(BLD[id].def.wall ? EVENT_FX.wallPlaced : EVENT_FX.placed, x, 0, z);
 ON[E.bldHit] = (x, _y, z, dmg, id) => {
-  const w = BLD[id].def.w;
-  if (R() < EVENT_PICK.bldDust) play(EVENT_FX.bldHitDust, x + (R() - 0.5) * w, 0, z + (R() - 0.5) * w);
-  if (dmg >= EVENT_PICK.bldHardHit) play(EVENT_FX.bldHitHard, x, 0, z);
+  buildingHit(x, z, dmg, id);
   alertAt(x, z, `${BLD[id].def.name}正在遭到攻击`);
-};
-ON[E.bldDestroyed] = (x, _y, z, _v, id) => {
-  const def = BLD[id].def;
-  const { big, say } = ruinPlan(def, BLD_RULES.houseZombies);
-  play(big ? EVENT_FX.bigRuin : EVENT_FX.ruin, x, 0, z, def.w);
-  if (say) msg(say.text, say.tone);
 };
 ON[E.demolished] = (x, _y, z) => play(EVENT_FX.demolished, x, 0, z);
 ON[E.upgraded] = (x, _y, z, _v, id) => {

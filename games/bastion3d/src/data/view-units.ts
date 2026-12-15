@@ -21,7 +21,7 @@ export const UNIT_VIEW = {
   shotHold: 0.85,
   ringPerW: 0.95,
   ringPad: 0.4,
-  ring: { max: 400, inner: 0.42, outer: 0.52, color: [0.5, 2.0, 0.45], opacity: 0.85, y: 0.06 },
+  ring: { max: 400, segments: 32, inner: 0.42, outer: 0.52, color: [0.5, 2.0, 0.45], opacity: 0.85, y: 0.06 },
   /** ring under a selected zombie: red, its radius per m of body radius */
   enemyRing: { color: [2.2, 0.35, 0.25], perRad: 2.6 },
   /** order marker: a ring of radius `size` m closing to `end` × size over `life` s; move / attack colours */

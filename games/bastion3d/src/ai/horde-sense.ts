@@ -34,19 +34,24 @@ export function senseSeen(h: Horde): void {
   if (hordeRow().sight === 'buildings') return;
   for (const b of BLD) {
     if (!b?.alive || h.seen[b.id] === 1 || !isEnemy(H, b.f)) continue;
-    const n = zGather(b.x, b.z, HORDE.see);
-    const hits = zHits();
-    for (let k = 0; k < n; k++) {
-      const i = hits[k] as number;
-      if (Z.f[i] !== H || Z.state[i] === ZSTATE.dying) continue;
-      while (h.seen.length <= b.id) h.seen.push(0);
-      h.seen[b.id] = 1;
-      break;
-    }
+    if (!hordeSees(b.x, b.z)) continue;
+    while (h.seen.length <= b.id) h.seen.push(0);
+    h.seen[b.id] = 1;
   }
 }
 
-const knows = (h: Horde, b: Building): boolean => hordeRow().sight === 'buildings' || h.seen[b.id] === 1;
+/** Live sight, also for soldiers on difficulties that reveal all buildings. */
+export function hordeSees(x: number, z: number): boolean {
+  const n = zGather(x, z, HORDE.see);
+  const hits = zHits();
+  for (let k = 0; k < n; k++) {
+    const i = hits[k] as number;
+    if (Z.f[i] === H && Z.state[i] !== DYING) return true;
+  }
+  return false;
+}
+
+export const hordeKnows = (h: Horde, b: Building): boolean => hordeRow().sight === 'buildings' || h.seen[b.id] === 1;
 
 /** The side (DIRS4: east, west, south, north) of a point around the command centre. */
 function sideOf(x: number, z: number): number {
@@ -61,7 +66,7 @@ export function senseSides(h: Horde): void {
   WORTH.fill(0);
   guns = 0;
   for (const b of BLD) {
-    if (!b?.alive || !isEnemy(H, b.f) || !knows(h, b)) continue;
+    if (!b?.alive || !isEnemy(H, b.f) || !hordeKnows(h, b)) continue;
     const s = sideOf(b.x, b.z);
     WORTH[s] += b.def.gold + b.def.wood;
     const st = b.st;

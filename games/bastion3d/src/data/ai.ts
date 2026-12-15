@@ -12,6 +12,11 @@ export interface ActionWeights {
   readonly cons: readonly Consideration[];
 }
 
+/** Idle seconds. 'default' uses the unit's own delay, 'never' requires a manual return. */
+export const RETURN_TIMES = ['default', 0, 15, 30, 60, 'never'] as const;
+export type ReturnTime = (typeof RETURN_TIMES)[number];
+export const IDLE_SECONDS = { soldier: 15, hero: 30, building: 15 } as const;
+
 export const DEPUTY = {
   /** s of sim time between thinks */
   think: 1,
@@ -124,6 +129,18 @@ export const HORDE_RAISE = {
   lane: { base: 0.5, cons: [{ in: RAISE_IN.rich, curve: 'linear', w: 0.5 }] },
   root: { base: 1, cons: [] },
 } as const satisfies Record<'spike' | 'pool' | 'lane' | 'root', ActionWeights>;
+
+/** Mutation utility: a lane gets first claim on a new nest. A small sample dilutes the pierce share.
+ *  Walls, sources of fire and soldiers saturate at the counts below. */
+export const HORDE_MUTATE = {
+  base: 0.3,
+  cons: [{ in: RAISE_IN.need, curve: 'linear', w: 1 }],
+  sample: 4,
+  defenses: 12,
+  fire: 4,
+  army: 24,
+  armyWeight: 0.75,
+} as const;
 
 /** What the commander knows of the player's buildings: those its zombies saw, or all of them. */
 type HordeSight = 'fair' | 'buildings';

@@ -112,5 +112,17 @@ test('buildings: Shift adds, double click takes every barracks on screen, one ke
   await m.move(Math.max(b0[0], b1[0]) + pad, Math.max(b0[1], b1[1]) + pad, { steps: 6 });
   await m.up();
   expect(await ev(page, '[__dbg.sel.units.size, __dbg.sel.bs.size]')).toEqual([0, 2]);
+  await expect(page.locator('#card [data-act="demolish"]')).toBeVisible();
+  // a seen enemy building can be inspected, with no commands
+  await ev(
+    page,
+    `const p = __dbg.groundAt(640, 200, new (__dbg.camera.position.constructor)());
+    const b = __dbg.placeBuilding('pool', p.x, p.z, true);
+    b.seen = true;
+    __dbg.sel.bs.clear();
+    __dbg.sel.bs.add(b);`,
+  );
+  await expect(page.locator('#sel')).toContainText('孵化池');
+  await expect(page.locator('#card [data-act="demolish"]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

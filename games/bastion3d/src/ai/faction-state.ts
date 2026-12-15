@@ -2,10 +2,11 @@
 // (an AI of that faction leaves it alone), the build deputy's settings and intents (player faction only) and the
 // horde commander's knowledge and squads (horde faction, when on).
 
-import { DEPUTY, type DeputyStyle, HORDE } from '../data/ai.ts';
+import { DEPUTY, type DeputyStyle, HORDE, type ReturnTime } from '../data/ai.ts';
 import { FACTION, FACTION_COUNT } from '../data/factions.ts';
+import type { MutationKey } from '../data/mutations.ts';
 import type { GameRules } from '../data/rules.ts';
-import type { BuildingId } from '../sim/ids.ts';
+import type { BuildingId, SoldierId } from '../sim/ids.ts';
 import { SQUADS } from '../zombies/squads.ts';
 import { type BrainMemory, freshMemory } from './brain.ts';
 
@@ -22,6 +23,11 @@ export interface Deputy {
   /** index into DEPUTY.keeps: the reserve it never spends below */
   keep: number;
   ruins: Ruin[];
+  scope: 'buildings' | 'all';
+  delay: ReturnTime;
+  announced: boolean;
+  /** Only player takeovers. A negative slot denotes a building, a negative since means still busy. */
+  held: { id: BuildingId | SoldierId; slot: number; since: number; repairOnly: boolean }[];
 }
 
 /** Buildings and cells a faction's own (non-AI) commands touched before step `step` + 1. */
@@ -54,6 +60,8 @@ export interface Horde {
   full: boolean;
   /** the rot lane out to a new nest's spot, or null */
   lane: Lane | null;
+  mutations: MutationKey[];
+  research: { pool: BuildingId; key: MutationKey; end: number }[];
 }
 
 /** A rot lane (design/horde-buildings.md 5): from nest `src` toward (x, z), `len` of its `d` m grown. */
@@ -72,7 +80,16 @@ export interface FactionState {
   horde: Horde | null;
 }
 
-const freshDeputy = (): Deputy => ({ on: false, style: 'balanced', keep: DEPUTY.keepDefault, ruins: [] });
+const freshDeputy = (): Deputy => ({
+  on: false,
+  style: 'balanced',
+  keep: DEPUTY.keepDefault,
+  ruins: [],
+  scope: 'buildings',
+  delay: 'default',
+  announced: false,
+  held: [],
+});
 
 /** A commander that has seen nothing yet, its squads all walking. */
 export const freshHorde = (full = false): Horde => ({
@@ -82,6 +99,8 @@ export const freshHorde = (full = false): Horde => ({
   sq: Array.from({ length: SQUADS }, () => ({ side: 0, hold: false, rally: -1, t: -1 })),
   full,
   lane: null,
+  mutations: [],
+  research: [],
 });
 
 /** Whether the commander sends the horde in a game with these rules and difficulty (else fixed waves). */

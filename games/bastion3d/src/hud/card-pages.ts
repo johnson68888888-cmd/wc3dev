@@ -283,7 +283,7 @@ export function cardPage(): CardPage {
   if (!G.founded) return foundBasePage();
   if (buildMenu.value || place.key) return buildPage(true);
   const b = mainBuilding();
-  if (b) return buildingPage(b);
+  if (b) return b.f === HUMAN ? buildingPage(b) : page([], null);
   if (learnMenu.value && selHero()) return page(learnCmds(), LEARN_BACK);
   if (anyAlive(sel.units)) return orderPage();
   if (sel.z) return page([], BUILD);

@@ -7,7 +7,7 @@ import { REDUCED } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
 import { CAMERA, SHADOW_BOX, SHAKE } from '../data/view.ts';
 import { drawnCursor, NATIVE_GRAB, setGrab } from '../input/cursor-grab.ts';
-import { BINDINGS } from '../input/keymap.ts';
+import { gameBindings } from '../input/keymap.ts';
 import { CAMP } from '../world/grid.ts';
 import { groundY, RELIEF_SPAN } from '../world/heights.ts';
 import { followEnd, followStep, panBy } from './camera-follow.ts';
@@ -70,7 +70,7 @@ const lockAllowed = (): boolean => PREFS.lockMouse && !(NATIVE_GRAB && overlayOp
 // battlefield (setting 鼠标锁定) keeps the mouse in the window, so edge panning works where it would leave: a browser
 // locks the pointer and draws the cursor, the desktop shell confines the real cursor (cursor-grab.ts), whose image a
 // desktop fullscreen hides behind the drawn cursor following it.
-export const input = createInput(canvas, BINDINGS, {
+export const input = createInput(canvas, gameBindings(), {
   lock: {
     cursor: document.getElementById('vcursor') as HTMLElement,
     auto: lockAllowed,

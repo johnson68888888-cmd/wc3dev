@@ -2,6 +2,7 @@
 // memory, touches, the build deputy and, when on, the horde commander with each zombie's squad.
 
 import type { Hasher } from '@wc3dev/core';
+import type { Deputy } from '../ai/faction-state.ts';
 import { horde } from '../ai/horde-state.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { RES_KEYS } from '../data/factions.ts';
@@ -18,6 +19,8 @@ export function sidesHash(h: Hasher): void {
   for (let f = 0; f < G.wallet.length; f++) walletHash(h, f);
   if (!G.over)
     for (let f = 0; f < G.out.length; f++) if (G.out[f] || G.fellAll[f]) h.str('out').num(f).num(+G.fellAll[f]);
+  for (const b of BLD) if (b.ai) h.str('ba').num(b.id);
+  for (const s of SOL) if (s.ai) h.str('sa').num(s.id);
   tagsHash(h);
   nestsHash(h);
 }
@@ -42,6 +45,13 @@ function nestsHash(h: Hasher): void {
   for (const b of BLD) if (b.claim || !b.seen) h.str('bc').num(b.id).num(b.claim).num(+b.seen);
 }
 
+/** Preserve the deputy-off hash when every control field is at its default. */
+function controlHash(h: Hasher, d: Deputy): void {
+  if (d.scope === 'buildings' && d.delay === 'default' && !d.announced && !d.held.length) return;
+  h.str(d.scope).str(String(d.delay)).num(+d.announced).num(d.held.length);
+  for (const r of d.held) h.num(r.id).num(r.slot).num(r.since).num(+r.repairOnly);
+}
+
 /** AI state per faction: brain memory, the touch record, the build deputy and its ruins, the horde commander. */
 export function factionsHash(h: Hasher): void {
   for (const f of G.factions) {
@@ -56,6 +66,7 @@ export function factionsHash(h: Hasher): void {
       .num(d.keep)
       .num(d.ruins.length);
     for (const r of d.ruins) h.num(r.id).num(r.t);
+    controlHash(h, d);
   }
   hordeHash(h);
 }
@@ -74,6 +85,11 @@ function hordeHash(h: Hasher): void {
       .num(q.t);
   h.arr(Z.sq, Z.n);
   if (!c.full) return;
+  if (c.lane) h.str('lane').num(c.lane.src).num(c.lane.x).num(c.lane.z).num(c.lane.len).num(c.lane.d);
+  h.num(c.mutations.length);
+  for (const key of c.mutations) h.str(key);
+  h.num(c.research.length);
+  for (const r of c.research) h.num(r.pool).str(r.key).num(r.end);
   h.arr(terrData); // the rot ground
   h.arr(gRotBlock);
 }

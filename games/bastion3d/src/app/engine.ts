@@ -49,7 +49,7 @@ import { hudUpdate, mountHud } from '../hud/hud.tsx';
 import { menuOpen, SESSION } from '../hud/state.ts';
 import { toast } from '../hud/toast.ts';
 import { controlsUiUpdate } from '../input/controls.ts';
-import { BINDINGS } from '../input/keymap.ts';
+import { gameBindings } from '../input/keymap.ts';
 import { sel, selCenter } from '../input/selection.ts';
 import { loadLegacy } from '../meta/legacy.ts';
 import { GU } from '../render/uniforms.ts';
@@ -249,7 +249,7 @@ export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (!opts.eager) await loadTick(32, '初始化显卡…');
   models = Promise.all([loadGlbHeroes(), loadWyrm()]).then(() => undefined);
   void loadImage(ARMOR_DETAIL, armorDetailUrl);
-  registerEngineHooks({ applyGfx: setGfx, rebindInput: () => input.rebind(BINDINGS) });
+  registerEngineHooks({ applyGfx: setGfx, rebindInput: () => input.rebind(gameBindings()) });
   mountHud(document.getElementById('hud') as HTMLElement);
   initFocusPause({
     state: () => ({ pref: PREFS.pauseOnBlur, started: SESSION.started, replay: SESSION.replay, speed: SESSION.speed }),

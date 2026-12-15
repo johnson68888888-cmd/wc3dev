@@ -8,6 +8,7 @@ import { skillPoints } from '../heroes/hero-skills.ts';
 import { sel } from '../input/selection.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { focusGame, selectHero } from './actions.ts';
+import { ControlBadge } from './control-ui.tsx';
 import { hotkey } from './hotkeys.ts';
 import { Icon } from './icons/icon.tsx';
 import { tick } from './state.ts';
@@ -65,6 +66,7 @@ export function HeroDock(): JSX.Element | null {
       >
         <div class="hd-art">
           <Icon name={def.key} />
+          {h?.ai && <ControlBadge kind="hero" />}
           <kbd class="hd-key">{hk}</kbd>
           {pts > 0 && <span class="hd-pts">+{pts}</span>}
           <span class="hd-lv">{G.hero.level}</span>

@@ -1,6 +1,7 @@
 // Presentation of a hand-made map's events (scenario/): landmarks taken and lost, tower bolts, rockfalls, caches,
 // map messages, zones and the sky; the horde commander's charges and its rot spreading toward a new nest.
 import { MAP_FX, MAP_SITE, ZONE_SAY } from '../data/map-layer.ts';
+import { MUTATION_KEYS, MUTATIONS } from '../data/mutations.ts';
 import { msg } from '../hud/state.ts';
 import { alertHit } from '../minimap/alerts.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
@@ -26,6 +27,13 @@ export const MAP_ON: readonly [number, OnEvent][] = [
     (x, _y, z, side, n) => {
       msg(hordeChargeMsg(side, n), 'warn', { x, z });
       alertHit(x, z, G.time);
+    },
+  ],
+  [
+    E.mutated,
+    (_x, _y, _z, _v, id) => {
+      const d = MUTATIONS[MUTATION_KEYS[id]];
+      msg(`尸潮变异：${d.name}，${d.tip}`, 'warn');
     },
   ],
   [

@@ -2,6 +2,7 @@
 
 import { type CommandTable, createCommands } from '@wc3dev/core';
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
+import { type ControlCmd, controlApply, controlCheck } from '../ai/control.ts';
 import { type DeputyCmd, deputyApply, deputyCheck } from '../ai/deputy-cmd.ts';
 import { type HordeCmd, hordeApply, hordeCheck } from '../ai/horde-cmd.ts';
 import { HORDE_F } from '../ai/horde-state.ts';
@@ -82,7 +83,8 @@ type CmdBody =
   | { t: 'train'; id: BuildingId; unit: UnitKey }
   /** removes entry `index` of a building's training queue and refunds it */
   | { t: 'cancelTrain'; id: BuildingId; index: number }
-  | { t: 'repair'; ids: BuildingId[] }
+  | { t: 'repair'; ids: BuildingId[]; all?: true }
+  | ControlCmd
   | { t: 'upgrade'; id: BuildingId }
   | { t: 'callWave' }
   /** the hero's inventory: buy / sell at a shop nearby, use (drink) or move an item between slots */
@@ -124,7 +126,7 @@ type CmdBody =
   | { t: 'boon'; index: number }
   /** researches one level of weapon / armor / fort tech (research.ts) */
   | { t: 'research'; key: TechKey }
-  /** the build deputy's switch, reserve and style (ai/deputy-cmd.ts) */
+  /** the build deputy's switch, reserve, style and return delay (ai/deputy-cmd.ts) */
   | DeputyCmd
   /** the horde commander's side picks and charges (ai/horde-cmd.ts): horde faction only */
   | HordeCmd
@@ -227,7 +229,7 @@ const TABLE: CommandTable<World, Cmd> = {
   },
   repair: {
     validate: (_w, c) => repairCheck(buildings(c.ids)) || null,
-    apply: (_w, c) => repairApply(buildings(c.ids)),
+    apply: (_w, c) => repairApply(buildings(c.ids), c.all),
   },
   upgrade: {
     validate: (_w, c) => upgradeCheck(bld(c.id)) || null,
@@ -271,6 +273,7 @@ const TABLE: CommandTable<World, Cmd> = {
   autocast: { validate: (_w, c) => autocastCheck(c.skill) || null, apply: (_w, c) => autocastApply(c.skill) },
   boon: { validate: (_w, c) => boonCheck(c.index) || null, apply: (_w, c) => boonApply(c.index) },
   research: { validate: (_w, c) => techCheck(c.key) || null, apply: (_w, c) => techApply(c.key) },
+  ctl: { validate: (_w, c) => controlCheck(c) || null, apply: (_w, c) => controlApply(c) },
   deputy: { validate: (_w, c) => deputyCheck(c) || null, apply: (_w, c) => deputyApply(c) },
   horde: { validate: (_w, c) => hordeCheck(c) || null, apply: (_w, c) => hordeApply(c) },
   cheat: { validate: (_w, c) => cheatCheck(c.op) || null, apply: (_w, c) => cheatApply(c.op) },

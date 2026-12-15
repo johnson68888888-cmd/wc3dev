@@ -2,10 +2,13 @@
 
 import { hypot, TAU } from '@wc3dev/core';
 import { newOrder, type UnitOrder } from '@wc3dev/rts/sim';
+import { inControlScope } from '../ai/control-state.ts';
+import { feedHorde } from '../ai/horde-economy.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { type AtkType, dmgMul } from '../data/damage.ts';
 import type { FactionId } from '../data/factions.ts';
 import { LEGEND } from '../data/legend.ts';
+import { FEED } from '../data/mutations.ts';
 import { SETS } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
 import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
@@ -23,6 +26,7 @@ export interface Soldier {
   id: SoldierId;
   /** its faction (data/factions.ts) */
   f: FactionId;
+  ai: boolean;
   /** index in SOL; zombies keep it as their target */
   slot: number;
   def: UnitDef;
@@ -93,14 +97,15 @@ export function uClear(): void {
 
 /** Adds a soldier of faction f (default: the faction that fields `key`) in the first free slot. */
 export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielderOf(key)): Soldier {
-  let k = SOL.findIndex((s) => !s.alive && !s.dying);
+  const k = SOL.findIndex((s) => !s.alive && !s.dying);
   const raw = UDEF[key];
   const def = raw.hero ? raw : rankedDef(raw, 0);
   const cd = SR.units() * SOLDIER.firstShot; // draw order matters for determinism: cd, ph, vr
   const ph = SR.units() * TAU;
   const s: Soldier = {
     id: SOL_IDS.next++ as SoldierId,
-    slot: 0,
+    ai: inControlScope(f, false),
+    slot: k < 0 ? SOL.length : k,
     f,
     def,
     x,
@@ -139,11 +144,7 @@ export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielde
     pyaw: Math.PI,
     pph: ph,
   };
-  if (k < 0) {
-    k = SOL.length;
-    SOL.push(s);
-  } else SOL[k] = s;
-  s.slot = k;
+  SOL[s.slot] = s;
   return s;
 }
 
@@ -196,7 +197,7 @@ function bulwarkTake(s: Soldier): number {
 }
 
 /** Damages soldier s by an atk hit of dmg, scaled by its armor type and cut by its armor. */
-export function uDamage(s: Soldier, dmg: number, atk: AtkType): void {
+export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1): void {
   if (!s.alive || DEV.god) return;
   const h = G.hero;
   if (s.def.hero && (h.st.unbowed > 0 || h.st.bladestorm > 0)) return;
@@ -211,6 +212,7 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType): void {
   s.mt = 0;
   s.mode = ANIM.die;
   if (!s.def.summon) G.deaths++;
+  if (!s.def.hero) feedHorde(source, s.f, s.def.pop * FEED.perPop, s.x, s.z);
 }
 
 /** Sends a soldier on a new path to its order point (also its goal when re-pathing after getting stuck). */

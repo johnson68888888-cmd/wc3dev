@@ -123,11 +123,12 @@ function blockedInFlight(i: number): boolean {
 function explode(i: number, x: number, z: number, splash: number): void {
   const atk = ATTACK_TYPES[P.atk[i]] as AtkType;
   const bolt = P.own[i] < 0 && P.rock[i] === 0 ? target(i) : -1; // a ballista bolt's zombie (stones never chain)
-  zDamageArea(x, z, splash, P.dmg[i], atk, P.f[i]);
+  const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
+  const pot = s?.id === P.oid[i] && s.def.key === 'firebearer';
+  zDamageArea(x, z, splash, P.dmg[i], atk, P.f[i], pot);
   if (P.tk[i] !== TK.zombie) foeLand(i);
   if (bolt >= 0) buildingHit(bolt);
-  const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
-  if (s?.id === P.oid[i] && s.def.key === 'firebearer') firePotBurst(x, z);
+  if (pot) firePotBurst(x, z);
 }
 
 /** Moves every projectile; arrivals deal damage and are removed (swap with the last, order is still seeded). A

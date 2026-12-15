@@ -3,16 +3,33 @@
 import { Kit } from '@wc3dev/kit';
 import { type ModelPart, mergeLayers } from '@wc3dev/render';
 import * as THREE from 'three/webgpu';
-import { M, SURF_LAYER, SURF_MAT } from '../render/materials.ts';
+import { type TISSUE, TISSUE_NAMES } from '../data/horde-art.ts';
+import { HORDE_MAT, M, SURF_LAYER, SURF_MAT } from '../render/materials.ts';
 import { LAYER_ATTR } from '../render/tri-mat.ts';
 import { ALTAR_BRAZIER } from './altar-model.ts';
 import { BRAZIER_FLAME, BRAZIER_POST, CC_BRAZIER, MODELS } from './building-recipes.ts';
+import { cocoon } from './horde-models.ts';
 import { DOCK_BRAZIER } from './saw-dock-models.ts';
+import { isHordeModel } from './site-logic.ts';
 import { TOWER_BRAZIER } from './tower-model.ts';
 
 /** Kit palette: every material of M under its own name, plus the names the models use for a few of them (Kit's
  *  `metal` is the boss's light metal). */
 const PAL = { ...M, roof: M.tiles, glow: M.window, metal: M.metalL };
+// Kit groups by material identity. The horde's tokens become layers of one animated material before rendering.
+const ORGANIC = {
+  flesh: M.flesh,
+  sinew: M.horn,
+  rot: M.dark,
+  maw: M.mouth,
+  ivory: M.bone,
+  egg: M.pus,
+  blood: M.gem,
+  bubble: M.eye,
+  membrane: M.cloth,
+  cord: M.burlap,
+} satisfies Record<keyof typeof TISSUE, THREE.Material>;
+const TISSUE_LAYER = new Map(TISSUE_NAMES.map((k, i) => [ORGANIC[k], i]));
 /** A flame on a building (any level), model space m: size `s`, `lit` casts light. */
 export interface FlameMount {
   readonly x: number;
@@ -45,9 +62,13 @@ export function modelParts(key: string, build = MODELS[key]): ModelPart[] {
   let parts = MODEL_CACHE.get(key);
   if (!parts) {
     if (!build) throw new Error(`no building model '${key}'`);
-    const k = new Kit(PAL);
+    const living = isHordeModel(key);
+    const k = new Kit(living ? ORGANIC : PAL);
     build(k);
-    parts = mergeLayers(k.merged(), SURF_LAYER, SURF_MAT, LAYER_ATTR);
+    if (living) cocoon(k, key);
+    parts = living
+      ? mergeLayers(k.merged(), TISSUE_LAYER, HORDE_MAT, LAYER_ATTR)
+      : mergeLayers(k.merged(), SURF_LAYER, SURF_MAT, LAYER_ATTR);
     MODEL_CACHE.set(key, parts);
   }
   return parts;

@@ -93,6 +93,8 @@ export const KEY_SLOTS: readonly KeySlot[] = [
   { action: 'stop', n: 0, group: 'unit', name: '停止' },
   { action: 'hold', n: 0, group: 'unit', name: '保持' },
   { action: 'patrol', n: 0, group: 'unit', name: '巡逻' },
+  { action: 'ctl', n: 0, group: 'unit', name: '接管 / 交还' },
+  { action: 'ctlAll', n: 0, group: 'unit', name: '全部交还' },
   { action: 'subgroup', n: 0, group: 'unit', name: '切换子组' },
   { action: 'selectHero', n: 0, group: 'unit', name: '选中英雄' },
   { action: 'selectArmy', n: 0, group: 'unit', name: '全部士兵' },

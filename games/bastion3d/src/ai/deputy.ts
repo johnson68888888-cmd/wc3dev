@@ -13,7 +13,7 @@ import type { BuildingId } from '../sim/ids.ts';
 import { reasonKey } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
 import type { Brain, BrainAction } from './brain.ts';
-import { playerDeputy } from './deputy-cmd.ts';
+import { playerDeputy } from './control-state.ts';
 import { issue } from './issue.ts';
 import { OWN, ownAffords, senseOwn } from './own-view.ts';
 import { touchedCells, touchedId } from './touch.ts';
@@ -37,7 +37,7 @@ const repair: BrainAction = {
   gather(c, act) {
     for (let i = 0; i < BLD.length; i++) {
       const b = BLD[i] as Building;
-      if (!b.alive || b.hp >= b.mhp * DEPUTY.repairBelow || !needsRepair(b) || touchedId(P, b.id)) continue;
+      if (!b.ai || !b.alive || b.hp >= b.mhp * DEPUTY.repairBelow || !needsRepair(b) || touchedId(P, b.id)) continue;
       const cost = repairCost(b);
       if (!cost || !ownAffords(cost.gold, cost.wood)) continue;
       const row = addCandidate(c, act, b.id);
@@ -160,8 +160,8 @@ export const DEPUTY_BRAIN: Brain = {
   cands: CANDS,
 };
 
-/** A building fell (not demolished): with the deputy on, it is remembered to rebuild in place. */
+/** Remember buildings under the deputy's control that fell to damage. */
 export function deputyFell(b: Building): void {
   const d = playerDeputy();
-  if (d.on && b.def.key !== 'cc') d.ruins.push({ id: b.id, t: G.time });
+  if (b.ai && d.on && b.def.key !== 'cc') d.ruins.push({ id: b.id, t: G.time });
 }

@@ -266,6 +266,7 @@ export function HeroPanel({ s }: { s: Soldier }): JSX.Element {
   c.rows.splice(c.rows.length - 1, 0, ...heroRows());
   return (
     <SelCard
+      managed={s.ai ? 'hero' : undefined}
       icon={s.def.key}
       level={G.hero.level}
       name={s.def.name}

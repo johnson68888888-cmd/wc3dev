@@ -4,6 +4,7 @@ import { HEAL } from './camp-heal.ts';
 import { CURSE } from './curses.ts';
 import { IDEF } from './items.ts';
 import { LEGEND } from './legend.ts';
+import { MUTATIONS } from './mutations.ts';
 import { RUNE_DEF } from './runes.ts';
 import { SETS } from './sets.ts';
 import { SKILL } from './skills.ts';
@@ -12,7 +13,7 @@ import { SUMMON_GROWTH } from './summon-growth.ts';
 import { SOLDIER } from './units.ts';
 
 /** zombie: a packed column pair on Z; hero: G.hero.st; soldier / building: derived from its state each frame. */
-type On = 'zombie' | 'hero' | 'soldier' | 'building';
+type On = 'zombie' | 'hero' | 'soldier' | 'building' | 'mutation';
 /** max: the longer of the running and the new time wins (and sets the sweep's full time); set: the new one wins. */
 type Stack = 'max' | 'set';
 /** When it runs down within a step: awake (as an awake zombie steps; not while `hold` runs), early (with the hero's
@@ -255,6 +256,7 @@ export const STATUS = {
     icon: 'kills',
     on: 'soldier',
   },
+  ...MUTATIONS,
   thirst: {
     name: CURSE.thirst.name,
     tip: '无法被治疗，也不会自己回血',

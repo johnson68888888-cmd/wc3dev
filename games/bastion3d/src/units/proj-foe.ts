@@ -64,9 +64,9 @@ export function foeLand(i: number): void {
   const atk = ATTACK_TYPES[P.atk[i]] as AtkType;
   if (P.tk[i] === TK.bld) {
     const b = BLD[P.ti[i]];
-    if (b) bDamage(b, P.dmg[i], atk);
+    if (b) bDamage(b, P.dmg[i], atk, P.f[i]);
     return;
   }
   const s = P.tk[i] === TK.sol ? SOL[P.ti[i]] : undefined;
-  if (s && s.id === P.tid[i]) uDamage(s, P.dmg[i], atk);
+  if (s && s.id === P.tid[i]) uDamage(s, P.dmg[i], atk, P.f[i]);
 }

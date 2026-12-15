@@ -1,11 +1,15 @@
 // HUD change signature: a hash of what the polled HUD parts read from game objects, computed without allocating, so
 // the refresh timer re-renders only when it changed. Signals and refresh() after UI actions bypass it.
 
+import { playerDeputy } from '../ai/control-state.ts';
+import { poolJob } from '../ai/horde-research.ts';
+import { horde } from '../ai/horde-state.ts';
 import { Snd } from '../audio/sound.ts';
 import { BOSS } from '../boss/boss-state.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { place } from '../buildings/place.ts';
 import { repairSlowed } from '../buildings/repair.ts';
+import { RETURN_TIMES } from '../data/ai.ts';
 import { MAT_KEYS } from '../data/forge.ts';
 import { HERO_STATUS, Z_STATUS } from '../data/status.ts';
 import { STONE_KEYS } from '../data/stones.ts';
@@ -39,6 +43,7 @@ function mixText(s: string): void {
 
 function mixSoldier(s: Soldier): void {
   mix(s.id);
+  mix(+s.ai);
   mix(Math.ceil(s.hp));
   mix(s.kills);
   mix(s.cd > 0 ? 1 : 0);
@@ -51,12 +56,20 @@ function mixSoldier(s: Soldier): void {
 
 function mixBuilding(b: Building): void {
   mix(b.id);
+  mix(+b.ai);
   mix(Math.ceil(b.hp));
   mix(Math.ceil(b.mhp));
   mix(b.lv);
   mix(b.done ? 1 : 0);
   mix(Math.floor(b.prog * 100));
   mix((b.rep > 0 ? 1 : 0) | (bBurning(b) ? 2 : 0) | (inMendAura(b.x, b.z) ? 4 : 0) | (repairSlowed(b) ? 8 : 0));
+  if (b.def.key === 'pool' && b.seen) {
+    const job = poolJob(b.id);
+    if (job) {
+      mixText(job.key);
+      mix(tenths(job.end - G.time));
+    }
+  }
   mix(b.trees.length);
   mix(b.garN);
   for (let i = 0; i < b.garN; i++) {
@@ -73,6 +86,7 @@ function mixHero(): void {
   const hu = heroUnit();
   mix(o.summoned ? 1 : 0);
   mix(hu ? Math.ceil(hu.hp) : -1);
+  mix(hu?.ai ? 1 : 0);
   mix(o.level);
   mix(o.xp);
   mix(o.slot);
@@ -103,6 +117,12 @@ function mixHero(): void {
 }
 
 function mixSel(): void {
+  if (sel.bs.size) {
+    const d = playerDeputy();
+    mix(+d.on);
+    mix(d.keep);
+    mix(RETURN_TIMES.indexOf(d.delay));
+  }
   mix(sel.units.size);
   mix(sel.bs.size);
   sel.units.forEach(mixSoldier);
@@ -113,6 +133,7 @@ function mixSel(): void {
   mix(i);
   if (i < 0) return;
   mix(z.id);
+  mix(horde()?.mutations.length ?? 0);
   mix(Math.ceil(Z.hp[i]));
   mix(Z.state[i]);
   for (const k of Z_STATUS) mix(tenths(zStatusLeft(i, k)));

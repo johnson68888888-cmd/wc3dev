@@ -2,6 +2,7 @@
 // A building keeps b.lv, b.st (stats of its level: range / dmg / rate / splash / multi) and b.mhp (max hp).
 
 import { DIRS4 } from '@wc3dev/rts/sim';
+import { takeControl } from '../ai/control-state.ts';
 import { BDEF, type BuildingKey, type WeaponStats } from '../data/buildings.ts';
 import { ECO_TICK } from '../data/game.ts';
 import { type LevelDef, UPG, WALL_UP } from '../data/upgrades.ts';
@@ -107,6 +108,7 @@ export function upgradeApply(b: Building): void {
     return;
   }
   pay(b.f, u);
+  takeControl(b);
   setLevel(b, b.lv + 1);
   if (b.def.key === 'saw') {
     sawClaim(b);
@@ -124,6 +126,7 @@ function upgradeWalls(run: Building[], cost: UpgradeInfo): void {
     if (!canPay(w.f, cost)) break;
     pay(w.f, cost);
     n++;
+    takeControl(w);
     w.def = BDEF.swall;
     w.st = w.def;
     setMaxHp(w, Math.round(w.def.hp * bldHpMul(true)));

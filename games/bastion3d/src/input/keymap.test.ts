@@ -3,10 +3,32 @@ import { afterEach, expect, test } from 'vitest';
 import { PREFS } from '../app/prefs.ts';
 import { KEY_SLOTS, type KeySlot } from '../data/settings.ts';
 import { hotkey } from '../hud/hotkeys.ts';
-import { applyKeys, BINDINGS, keyOwner, rebindKey, resetKeys, slotCode } from './keymap.ts';
+import { applyKeys, BINDINGS, gameBindings, keyOwner, rebindKey, resetKeys, slotCode } from './keymap.ts';
 
 const slot = (action: string, n = 0): KeySlot => KEY_SLOTS.find((s) => s.action === action && s.n === n) as KeySlot;
 afterEach(resetKeys);
+
+test('control and Shift return-all rebind independently, persist and cannot double-fire another action', () => {
+  const a = slot('ctl');
+  const b = slot('ctlAll');
+  expect([a.group, b.group, hotkey('ctl'), hotkey('ctlAll')]).toEqual(['unit', 'unit', 'J', 'Shift+J']);
+  expect(gameBindings().ctlAll).toEqual(gameBindings().ctl);
+  expect(rebindKey(b, 'KeyM')).toBe('fixed');
+  expect(rebindKey(b, 'Slash')).toBe(null);
+  expect(rebindKey(a, 'Comma')).toBe(null);
+  expect(rebindKey(slot('stop'), 'Slash')).toBe('fixed');
+  const saved = PREFS.keys;
+  resetKeys();
+  applyKeys(saved);
+  expect([hotkey('ctl'), hotkey('ctlAll')]).toEqual([',', 'Shift+/']);
+  expect(gameBindings().ctlAll).toEqual(['key:Slash']);
+});
+
+test('a previous J binding survives the addition of deputy keys without resetting the other bindings', () => {
+  applyKeys({ 'move.0': 'KeyJ', 'stop.0': 'Comma' });
+  expect([hotkey('move'), hotkey('stop')]).toEqual(['J', ',']);
+  expect([hotkey('ctl'), hotkey('ctlAll')]).toEqual(['M', 'Shift+M']);
+});
 
 test('item slot keys rebind with conflict checks', () => {
   const [a, b] = [slot('item', 0), slot('item', 1)];
@@ -18,10 +40,10 @@ test('item slot keys rebind with conflict checks', () => {
 });
 
 test('a free key moves the slot, and hotkey hints follow', () => {
-  expect(keyOwner('KeyJ')).toBe(null);
-  expect(rebindKey(slot('move'), 'KeyJ')).toBe(null);
-  expect([hotkey('move'), PREFS.keys]).toEqual(['J', { 'move.0': 'KeyJ' }]);
-  expect(BINDINGS.move).toEqual(['key:KeyJ']);
+  expect(keyOwner('Comma')).toBe(null);
+  expect(rebindKey(slot('move'), 'Comma')).toBe(null);
+  expect([hotkey('move'), PREFS.keys]).toEqual([',', { 'move.0': 'Comma' }]);
+  expect(BINDINGS.move).toEqual(['key:Comma']);
 });
 
 test('a key another slot holds swaps the two; the nth key of a multi-key action is its own slot', () => {
@@ -46,8 +68,8 @@ test('Tab is the subgroup key and can be rebound; another action may take it by 
 });
 
 test('every key stays bound once after rebinding and reset', () => {
-  rebindKey(slot('stop'), 'KeyJ');
-  rebindKey(slot('hold'), 'KeyJ');
+  rebindKey(slot('stop'), 'Comma');
+  rebindKey(slot('hold'), 'Comma');
   const codes = KEY_SLOTS.map(slotCode);
   expect(new Set(codes).size).toBe(codes.length);
   resetKeys();
@@ -69,17 +91,17 @@ test('msgLog is a rebindable slot: Enter by default, any free key after, other s
   expect(slotCode(log)).toBe('Enter');
   expect(rebindKey(slot('move'), 'Enter')).toBe('fixed');
   expect(rebindKey(log, slotCode(slot('move')))).toBe('fixed');
-  expect(rebindKey(log, 'KeyJ')).toBe(null);
-  expect(BINDINGS.msgLog).toEqual(['key:KeyJ']);
+  expect(rebindKey(log, 'Comma')).toBe(null);
+  expect(BINDINGS.msgLog).toEqual(['key:Comma']);
   expect(rebindKey(slot('move'), 'Enter')).toBe('fixed');
   expect(rebindKey(log, 'Enter')).toBe(null);
   expect(slotCode(log)).toBe('Enter');
 });
 
 test('default Enter on msgLog is no clash in applyKeys; a stored msgLog key applies', () => {
-  applyKeys({ 'move.0': 'KeyJ' });
-  expect([hotkey('move'), slotCode(slot('msgLog'))]).toEqual(['J', 'Enter']);
+  applyKeys({ 'move.0': 'Comma' });
+  expect([hotkey('move'), slotCode(slot('msgLog'))]).toEqual([',', 'Enter']);
   resetKeys();
-  applyKeys({ 'msgLog.0': 'KeyJ' });
-  expect(BINDINGS.msgLog).toEqual(['key:KeyJ']);
+  applyKeys({ 'msgLog.0': 'Comma' });
+  expect(BINDINGS.msgLog).toEqual(['key:Comma']);
 });

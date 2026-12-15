@@ -1,6 +1,7 @@
 // Skinned GLB clip choice (ranger, iron, blademaster, frost knight, ghoul): death, casts, attack, walk, flinch.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { GLB_HEROES, type GlbHeroKey } from '../data/hero-glb.ts';
+import { GLB_HEROES, type GlbHeroKey, RIG_JOINTS } from '../data/hero-glb.ts';
 import { ANIM, HERO_ANIM } from '../sim/anim-mode.ts';
 import { createHeroGlbAnim, type HeroGlbAnim, type HeroGlbIn } from './hero-glb-anim.ts';
 
@@ -253,4 +254,13 @@ describe('blademaster hero clip choice', () => {
     const per = h.dur.Attack / h.k.rate;
     expect(h.a.t[h.a.idx.Attack]).toBeCloseTo((h.spec.attack.hit + h.k.shotT * per) % h.dur.Attack, 1);
   });
+});
+
+it('RIG_JOINTS is the joint count of the largest shipped rig', () => {
+  const joints = ['ranger', 'iron-guard', 'blademaster', 'frost-knight', 'ghoul'].map((name) => {
+    const b = readFileSync(new URL(`../assets/models/${name}.glb`, import.meta.url));
+    const gltf = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { skins: { joints: number[] }[] };
+    return gltf.skins[0].joints.length;
+  });
+  expect(Math.max(...joints)).toBe(RIG_JOINTS);
 });
