@@ -10,6 +10,7 @@ import { FORGESHIELD } from '../data/artifact.ts';
 import { CAMPS } from '../data/camps.ts';
 import { CODEX } from '../data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from '../data/event-fx.ts';
+import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { IDEF } from '../data/items.ts';
 import { LEGEND } from '../data/legend.ts';
 import { ELITE } from '../data/night.ts';
@@ -188,9 +189,10 @@ ON[E.heroLearn] = (x, y, z, lv, k) => {
   play(EVENT_FX.heroLearn, x, y, z);
   msg(learnMsg(UDEF[heroKindDef().unit].name, d.name, lv, 'ult' in d), 'good');
 };
-ON[E.talentPick] = (x, y, z, pick, tier) => {
-  play(EVENT_FX.heroLearn, x, y, z);
-  msg(`获得天赋「${heroKindDef().talents[tier]?.picks[pick]?.name}」`, 'good');
+ON[E.heroChoice] = (_x, _y, _z, _v, id) => msg(`托管选择了${UDEF[HEROES[HERO_KINDS[id]].unit].name}`, 'good');
+ON[E.talentPick] = (x, ai, z, pick, tier) => {
+  play(EVENT_FX.heroLearn, x, 0, z);
+  msg(`${ai ? '托管选择' : '获得'}天赋「${heroKindDef().talents[tier]?.picks[pick]?.name}」`, 'good');
 };
 ON[E.splash] = (x, _y, z, r) => play(EVENT_FX.splash, x, 0, z, r);
 ON[E.bldHit] = (x, _y, z, dmg, id) => {

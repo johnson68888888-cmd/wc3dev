@@ -78,7 +78,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 // 66: player / AI control, deputy scope, return setting and idle timers; 67: spawning pool
 // research and permanent horde mutations
 // 68: deputy levels, private gold, blueprints, site cursor and wave directions
-export const SAVE_VERSION = 68;
+// 69: hero delegation, choice preference and hero brain memory
+export const SAVE_VERSION = 69;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

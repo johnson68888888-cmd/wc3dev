@@ -54,7 +54,7 @@ export function hordeSees(x: number, z: number): boolean {
 export const hordeKnows = (h: Horde, b: Building): boolean => hordeRow().sight === 'buildings' || h.seen[b.id] === 1;
 
 /** The side (DIRS4: east, west, south, north) of a point around the command centre. */
-function sideOf(x: number, z: number): number {
+export function sideOf(x: number, z: number): number {
   const dx = x - CAMP.x;
   const dz = z - CAMP.z;
   return Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? 0 : 1) : dz >= 0 ? 2 : 3;

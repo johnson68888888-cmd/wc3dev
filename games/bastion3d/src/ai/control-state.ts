@@ -6,14 +6,20 @@ import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { soldierIdle } from '../units/idle.ts';
 import type { Soldier } from '../units/units.ts';
-import type { Deputy } from './faction-state.ts';
+import type { Deputy, HeroPilot } from './faction-state.ts';
 import { ISSUE } from './touch.ts';
 
 export const playerDeputy = (): Deputy => G.factions[HUMAN].deputy as Deputy;
 
-export function inControlScope(f: FactionId, building: boolean): boolean {
+export const heroPilot = (): HeroPilot => G.factions[HUMAN].pilot as HeroPilot;
+export const controlOn = (): boolean => playerDeputy().on || heroPilot().on;
+
+export function inControlScope(f: FactionId, def: Building['def'] | Soldier['def']): boolean {
+  if (f !== HUMAN) return false;
   const d = playerDeputy();
-  return f === HUMAN && d.on && (building || d.scope === 'all');
+  // Summoning is a train command. Only the altar joins the hero when city control is off.
+  if ('w' in def) return d.on || (def.key === 'altar' && heroPilot().on);
+  return (d.on && d.scope === 'all') || (!!def.hero && heroPilot().on);
 }
 
 export function returnSeconds(kind: keyof typeof IDLE_SECONDS): number {
@@ -31,7 +37,7 @@ export function controlBusy(o: Building | Soldier): boolean {
 /** A second order restarts the clock. Repair-all borrows only buildings previously managed by the AI. */
 export function takeControl(o: Building | Soldier, repairOnly = false): void {
   const slot = 'slot' in o ? o.slot : -1;
-  if (ISSUE.ai || !o.alive || !inControlScope(o.f, slot < 0)) return;
+  if (ISSUE.ai || !o.alive || !inControlScope(o.f, o.def)) return;
   const held = playerDeputy().held;
   const since = controlBusy(o) ? -1 : G.step;
   if (o.ai) {

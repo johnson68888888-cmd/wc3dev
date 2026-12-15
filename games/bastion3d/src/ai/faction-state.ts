@@ -81,7 +81,16 @@ export interface Lane {
   d: number;
 }
 
+export interface HeroPilot extends BrainMemory {
+  on: boolean;
+  choose: boolean;
+  retreat: boolean;
+  /** Index of the camp being attacked, -1 at home. */
+  camp: number;
+}
+
 export interface FactionState {
+  pilot: HeroPilot | null;
   mem: BrainMemory;
   touch: Touch;
   deputy: Deputy | null;
@@ -126,6 +135,7 @@ const hordeFullOn = (r: GameRules, diff: number): boolean =>
 
 export function freshFactions(rules: GameRules, diff: number): FactionState[] {
   return Array.from({ length: FACTION_COUNT }, (_, f) => ({
+    pilot: f === FACTION.player ? { ...freshMemory(), on: false, choose: true, retreat: false, camp: -1 } : null,
     mem: freshMemory(),
     touch: { step: -1, ids: [], cells: [] },
     deputy: f === FACTION.player ? freshDeputy() : null,

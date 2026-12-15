@@ -1,6 +1,6 @@
 // Deputy handover button, keyboard actions and the small ownership plate shared by portraits and group cells.
 import type { JSX } from 'preact';
-import { inControlScope, playerDeputy, returnSeconds } from '../ai/control-state.ts';
+import { controlOn, inControlScope, returnSeconds } from '../ai/control-state.ts';
 import { sel } from '../input/selection.ts';
 import { command } from '../sim/commands.ts';
 import { report } from './actions.ts';
@@ -11,10 +11,10 @@ import { hideTip, tipHandlers, tipOf } from './tooltip.tsx';
 
 /** null outside the deputy's scope. One player-controlled member makes the whole selection a return. */
 function returnSelection(): boolean | null {
-  if (!playerDeputy().on) return null;
+  if (!controlOn()) return null;
   let enabled = false;
   for (const o of sel.bs.size ? sel.bs : sel.units) {
-    if (!o.alive || !inControlScope(o.f, !('slot' in o))) continue;
+    if (!o.alive || !inControlScope(o.f, o.def)) continue;
     if (!o.ai) return true;
     enabled = true;
   }
@@ -25,15 +25,15 @@ function toggleControl(): void {
   const ai = returnSelection();
   if (ai === null) return;
   const ids = {
-    buildings: [...sel.bs].filter((b) => b.alive && inControlScope(b.f, true)).map((b) => b.id),
-    units: [...sel.units].filter((s) => s.alive && inControlScope(s.f, false)).map((s) => s.id),
+    buildings: [...sel.bs].filter((b) => b.alive && inControlScope(b.f, b.def)).map((b) => b.id),
+    units: [...sel.units].filter((s) => s.alive && inControlScope(s.f, s.def)).map((s) => s.id),
   };
   hideTip();
   report(command({ t: 'ctl', ids, ai }));
 }
 
 export function controlKey(all: boolean, shift: boolean): void {
-  if (shift !== all || !playerDeputy().on) return;
+  if (shift !== all || !controlOn()) return;
   if (all) report(command({ t: 'ctl', ids: 'all', ai: true }));
   else toggleControl();
 }

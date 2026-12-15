@@ -1,7 +1,7 @@
 // HUD change signature: a hash of what the polled HUD parts read from game objects, computed without allocating, so
 // the refresh timer re-renders only when it changed. Signals and refresh() after UI actions bypass it.
 
-import { playerDeputy } from '../ai/control-state.ts';
+import { heroPilot, playerDeputy } from '../ai/control-state.ts';
 import { poolJob } from '../ai/horde-research.ts';
 import { horde } from '../ai/horde-state.ts';
 import { Snd } from '../audio/sound.ts';
@@ -82,6 +82,8 @@ function mixBuilding(b: Building): void {
 }
 
 function mixHero(): void {
+  mix(+heroPilot().on);
+  mix(+heroPilot().choose);
   const o = G.hero;
   const hu = heroUnit();
   mix(o.summoned ? 1 : 0);

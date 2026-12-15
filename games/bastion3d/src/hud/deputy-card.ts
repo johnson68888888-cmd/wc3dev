@@ -1,6 +1,6 @@
 // The build deputy's buttons on the command center's card: switch, reserve and return delay.
 
-import { playerDeputy, returnSeconds } from '../ai/control-state.ts';
+import { controlOn, playerDeputy, returnSeconds } from '../ai/control-state.ts';
 import { siteBlock } from '../ai/deputy-sites.ts';
 import { footprint } from '../buildings/buildings.ts';
 import { DEPUTY, DEPUTY_LEVELS, DEPUTY_STYLE, type DeputyStyle, PRIVATE_GOLD, RETURN_TIMES } from '../data/ai.ts';
@@ -45,7 +45,7 @@ function delayButton(): CardCmd {
     icon: 'returnTime',
     name: label,
     key: '',
-    tip: `自动交还（点击切换） · ${returnHint(returnSeconds('building'))}`,
+    tip: `自动交还（点击切换） · 建筑${returnHint(returnSeconds('building'))} · 英雄${returnHint(returnSeconds('hero'))}`,
     run: nextDelay,
   };
 }
@@ -157,7 +157,7 @@ export function deputyCmds(): CardCmd[] {
       run: nextKeep,
     },
   ];
-  if (d.on) cmds.push(delayButton());
+  if (controlOn()) cmds.push(delayButton());
   if (d.level >= 2) cmds.push(...planButtons());
   if (d.level === 3) cmds.push(...cityButtons());
   return cmds;

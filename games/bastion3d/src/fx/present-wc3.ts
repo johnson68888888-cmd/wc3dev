@@ -14,6 +14,7 @@ import { fxGateCharge, fxSummonBurst, fxSummonCharge } from '../heroes/summon-fx
 import { bossShown, msg } from '../hud/state.ts';
 import { showBanner } from '../hud/wave-banner.tsx';
 import { E } from '../sim/events.ts';
+import { G } from '../sim/game-state.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { hitstopTrigger } from './hitstop.ts';
 
@@ -84,13 +85,18 @@ export const WC3_ON: readonly [number, OnEvent][] = [
       msg(`${t.name}（${kills} 连杀）！全军伤害 +${Math.round(t.dmgMul * 100)}%`, 'good');
     },
   ],
-  [E.boonOffer, () => msg('黎明战局敕令已抵达！请在屏幕上方三选一', 'good')],
+  [
+    E.boonOffer,
+    () => {
+      if (G.boonOffer.length) msg('黎明战局敕令已抵达！请在屏幕上方三选一', 'good');
+    },
+  ],
   [
     E.boonPick,
-    (x, _y, z, stacks, id) => {
+    (x, ai, z, stacks, id) => {
       const k = BOON_KEYS[id];
       play(EVENT_FX.heroLearn, x, 0, z);
-      if (k) msg(`战局敕令生效：${BOONS[k].name}${stacks > 1 ? ` ×${stacks}` : ''}`, 'good');
+      if (k) msg(`${ai ? '托管选择敕令' : '战局敕令生效'}：${BOONS[k].name}${stacks > 1 ? ` ×${stacks}` : ''}`, 'good');
     },
   ],
   [

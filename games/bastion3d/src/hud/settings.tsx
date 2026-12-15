@@ -1,6 +1,7 @@
 // Unified settings pane (inside the fixed-size game menu): six icon-headed tabs with WC3 toggle switches & cards.
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
+import { heroPilot } from '../ai/control-state.ts';
 import { applyGfxLive } from '../app/engine-bridge.ts';
 import { hintsReset } from '../app/hints.ts';
 import { PREFS, type Prefs, setPref } from '../app/prefs.ts';
@@ -191,8 +192,26 @@ function UiTab(): JSX.Element {
       <section class="set-card">
         <h4>
           <Icon name="stat:mats" />
-          <span>提示与数据备份</span>
+          <span>战局与数据备份</span>
         </h4>
+        {SESSION.started && !SESSION.replay && !G.over && (
+          <label class="toggle-row">
+            <span class="toggle-copy">
+              <b>托管时替我选</b>
+              <small>本局代选英雄、天赋与黎明敕令</small>
+            </span>
+            <input
+              type="checkbox"
+              class="toggle"
+              data-act="pilotChoose"
+              checked={heroPilot().choose}
+              onChange={(e) => {
+                command({ t: 'heroPilot', choose: e.currentTarget.checked });
+                refresh();
+              }}
+            />
+          </label>
+        )}
         <div class="backup-tags">
           {BACKUP_TAGS.map(([icon, name]) => (
             <span key={name} class="btag">

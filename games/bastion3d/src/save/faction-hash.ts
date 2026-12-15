@@ -67,6 +67,11 @@ export function factionsHash(h: Hasher): void {
     h.num(f.touch.step).num(f.touch.ids.length).num(f.touch.cells.length);
     for (const id of f.touch.ids) h.num(id);
     for (const c of f.touch.cells) h.num(c);
+    const p = f.pilot;
+    if (p && (p.on || !p.choose || p.thinks || p.retreat || p.camp !== -1)) {
+      h.str('heroPilot').num(+p.on).num(+p.choose).num(+p.retreat).num(p.camp);
+      h.num(p.thinks).num(p.lastAct).num(p.lastTarget);
+    }
     const d = f.deputy;
     if (!d) continue;
     h.num(d.on ? 1 : 0)

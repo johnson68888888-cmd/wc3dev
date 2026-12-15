@@ -3,7 +3,7 @@
 // for player priority (ai/touch-cmd.ts) and books the gold and wood it moved (run-stats.ts).
 
 import { announceTakeover, controlTargets } from '../ai/control-cmd.ts';
-import { playerDeputy } from '../ai/control-state.ts';
+import { controlOn, playerDeputy } from '../ai/control-state.ts';
 import { ISSUE } from '../ai/touch.ts';
 import { markTouched } from '../ai/touch-cmd.ts';
 import type { FactionId } from '../data/factions.ts';
@@ -28,7 +28,7 @@ export function guardCommands(table: object, owners: Readonly<Record<string, Fac
       runSettle();
       markTouched(c);
       const d = playerDeputy();
-      const automatic = !ISSUE.ai && d.on && c.t !== 'ctl';
+      const automatic = !ISSUE.ai && controlOn() && c.t !== 'ctl';
       const start = d.held.length;
       // Read the new order when starting the idle clock. Demolition needs the building while still alive.
       if (automatic && c.t === 'demolish') controlTargets(c);
