@@ -10,7 +10,7 @@ test('same seed and inputs give the same state hash', async ({ page }) => {
     const run = (seed) => {
       d.newGame(1, seed);
       d.SESSION.speed = 0;
-      d.G.gold = d.G.wood = 5000;
+      d.G.wallet[0].gold = d.G.wallet[0].wood = 5000;
       d.G.nextWave = 20;
       d.placeBuilding('tower', 7, 7, true);
       d.placeBuilding('house', -8, 6);

@@ -42,7 +42,7 @@ test('hero: the altar summons one hero, the shop sells items; the inventory uses
   await run(page, 20);
   await frames(page);
   await m.click(...(await buildingPoint(page, 'shop')));
-  const gold = await ev<number>(page, '__dbg.G.gold');
+  const gold = await ev<number>(page, '__dbg.G.wallet[0].gold');
   await page.locator('#card [data-item="sword"]').click();
   await page.locator('#card [data-item="potion"]').click();
   await page.locator('#card [data-item="potion"]').click(); // stacks in the same slot
@@ -50,7 +50,7 @@ test('hero: the altar summons one hero, the shop sells items; the inventory uses
     [0, 'sword'],
     [POT0, 'potion'],
   ]);
-  expect(await ev(page, '__dbg.G.gold')).toBe(gold - IDEF.sword.gold - 2 * IDEF.potion.gold);
+  expect(await ev(page, '__dbg.G.wallet[0].gold')).toBe(gold - IDEF.sword.gold - 2 * IDEF.potion.gold);
 
   const [h] = await project(page, '__dbg.SOL.filter((s) => s.def.hero).map((s) => [s.x, 1, s.z])');
   await m.click(...h);
@@ -145,7 +145,7 @@ test('forge: the inventory toolbar salvages and upgrades gear clicked until righ
     `const p = __dbg.groundAt(640, 230, new (__dbg.camera.position.constructor)());
     const a = __dbg.placeBuilding('altar', p.x, p.z, true);
     __dbg.placeBuilding('shop', p.x + 3, p.z, true);
-    __dbg.G.gold = 5000;
+    __dbg.G.wallet[0].gold = 5000;
     __dbg.command({ t: 'train', id: a.id, unit: 'hero' });`,
   );
   await run(page, 20);

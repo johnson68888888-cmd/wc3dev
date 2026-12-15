@@ -134,7 +134,7 @@ async function mouseBuild(page: Page): Promise<void> {
   await expect.poll(() => buildings(page)).toBe(b0 + 1);
   expect(await ev(page, '__dbg.place.key')).toBe(null);
   await dragBuild(page, 'Digit3', 'b.def.wall', 90);
-  await ev(page, '__dbg.G.gold = 9999, __dbg.G.wood = 9999');
+  await ev(page, '__dbg.G.wallet[0].gold = 9999, __dbg.G.wallet[0].wood = 9999');
   await dragBuild(page, 'Digit1', "b.def.key === 'house'", 200);
 }
 

@@ -31,7 +31,7 @@ export async function stage(page: Page): Promise<void> {
       const h = d.uSpawn('hero', 2, 4); d.heroSpawned(h); d.cheat('levelup 5');
       const tower = d.placeBuilding('tower', 7, 7, true);
       d.placeBuilding('shop', -4, 3, true);
-      d.G.gold = 1286; d.G.wood = 412;
+      d.G.wallet[0].gold = 1286; d.G.wallet[0].wood = 412;
       const it = d.G.hero.items;
       it[0] = { base: 'bow', q: 3, lv: 7, aff: [{ k: 'crit', v: 0.065 }, { k: 'rate', v: 0.11 }] };
       it[5] = { base: 'ring', q: 2, lv: 5, aff: [{ k: 'dmg', v: 6 }] };

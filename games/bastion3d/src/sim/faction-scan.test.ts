@@ -2,9 +2,10 @@
 // own brain (ai/deputy*, ai/horde*, ai/faction-state.ts), no source reads a FACTION id; rules ask sim/faction.ts.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 
-const SRC = new URL('..', import.meta.url).pathname;
+const SRC = fileURLToPath(new URL('..', import.meta.url));
 const ALLOWED = [/^data\//, /^dev\//, /^ai\/deputy/, /^ai\/horde/, /^ai\/faction-state\.ts$/, /\.test\.tsx?$/];
 
 function sources(dir: string, out: string[] = []): string[] {

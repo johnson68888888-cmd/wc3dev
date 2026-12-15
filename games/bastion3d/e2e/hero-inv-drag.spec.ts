@@ -68,10 +68,10 @@ test('inventory drag: move between slots, drop on the ground, sell on the card, 
   expect(await used(page)).toEqual([null, null, null, 'potion']);
   expect(await ev(page, '__dbg.G.loot.drops.length')).toBe(1);
 
-  const gold = await ev<number>(page, '__dbg.G.gold');
+  const gold = await ev<number>(page, '__dbg.G.wallet[0].gold');
   await dragTo(page, slot(P3), await centre(page.locator('#card')));
   await page.mouse.up();
   expect(await used(page)).toEqual([null, null, null, null]);
-  expect(await ev<number>(page, '__dbg.G.gold')).toBeGreaterThan(gold);
+  expect(await ev<number>(page, '__dbg.G.wallet[0].gold')).toBeGreaterThan(gold);
   expect(errors).toEqual([]);
 });
