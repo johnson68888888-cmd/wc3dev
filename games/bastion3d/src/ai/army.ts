@@ -1,0 +1,154 @@
+// Five staggered squads. Every order goes through player validation, even reinforcements and garrisons.
+import { DIRS4 } from '@wc3dev/rts/sim';
+import { BLD, type Building } from '../buildings/buildings.ts';
+import { ARMY as A, PHASE } from '../data/army.ts';
+import { BDEF } from '../data/buildings.ts';
+import { HERO_AI } from '../data/hero-ai.ts';
+import { SOLDIER } from '../data/units.ts';
+import { bBurning } from '../fire/building-fire.ts';
+import { G } from '../sim/game-state.ts';
+import type { BuildingId, SoldierId } from '../sim/ids.ts';
+import { SOL, type Soldier } from '../units/units.ts';
+import { CAMP } from '../world/grid.ts';
+import type { ArmyState } from './army-state.ts';
+import { sideOf } from './horde-sense.ts';
+import { issue } from './issue.ts';
+import { go } from './march.ts';
+import { sortiePlan } from './sortie.ts';
+import { searchRemnants } from './sweep.ts';
+import { addCandidate, createCandidates } from './utility.ts';
+
+const sizes = new Int32Array(A.sortie + 1);
+function emptiest(a: ArmyState): number {
+  let best = a.front;
+  for (let q = 0; q < A.sortie; q++) {
+    if (sizes[q] < sizes[best] || (sizes[q] === sizes[best] && a.sides[q].threat > a.sides[best].threat)) best = q;
+  }
+  return sizes[A.sortie] < A.full && sizes[A.sortie] <= sizes[best] ? A.sortie : best;
+}
+function soldier(s: Soldier): boolean {
+  return s.alive && s.ai && !s.def.hero && !s.def.summon;
+}
+function muster(a: ArmyState): void {
+  sizes.fill(0);
+  for (let i = 0; i < SOL.length; i++) {
+    const s = SOL[i];
+    if (soldier(s) && a.ids[i] === s.id) sizes[a.squad[i]]++;
+  }
+  for (let i = 0; i < SOL.length; i++) {
+    const s = SOL[i];
+    if (!soldier(s) || a.ids[i] === s.id) continue;
+    while (a.ids.length <= i) {
+      a.ids.push(-1);
+      a.squad.push(-1);
+    }
+    a.ids[i] = s.id;
+    a.squad[i] = emptiest(a);
+    sizes[a.squad[i]]++;
+  }
+}
+
+const enter = { t: 'garrison' as const, ids: [] as SoldierId[], id: -1 as BuildingId };
+// Debug rows mirror the last garrison comparison. The display limit never limits eligible buildings.
+export const perches = createCandidates(64, 0);
+function perch(a: ArmyState, side: number): Building | undefined {
+  perches.n = 0;
+  let best: Building | undefined;
+  let score = -1;
+  for (let i = 0; i < BLD.length; i++) {
+    const b = BLD[i];
+    if (!b.ai || !b.alive || !b.done || !b.def.garrison || b.def.key === 'cc') continue;
+    if (b.garN >= b.def.garrison || bBurning(b)) continue;
+    const q = sideOf(b.x, b.z);
+    if (q !== side && q !== a.front) continue;
+    const value = a.sides[q].threat / (1 + b.garN);
+    const row = addCandidate(perches, side, b.id);
+    if (row >= 0) perches.score[row] = value;
+    if (value > score) {
+      best = b;
+      score = value;
+    }
+  }
+  return best;
+}
+
+function defend(a: ArmyState, s: Soldier, side: number, hurt: boolean, offset: number): void {
+  const sector = a.sides[side];
+  const tower = BLD[sector.tower];
+  const dir = DIRS4[side];
+  const dx = tower?.alive ? tower.x - CAMP.x : dir[0] * HERO_AI.post;
+  const dz = tower?.alive ? tower.z - CAMP.z : dir[1] * HERO_AI.post;
+  const length = Math.hypot(dx, dz) || 1;
+  if (!hurt && a.phase !== PHASE.recall && sector.pressure && sector.distance <= (length + HERO_AI.post) ** 2) {
+    if (s.tid !== -1) return;
+    const reach = Math.min(length + A.meet, Math.sqrt(sector.distance));
+    const scale = reach / Math.sqrt(sector.distance || 1);
+    go(s, CAMP.x + (sector.x - CAMP.x) * scale, CAMP.z + (sector.z - CAMP.z) * scale, true);
+    return;
+  }
+  const dist = length - A.behind * (hurt ? 2 : 1);
+  go(s, CAMP.x + (dx * dist - dz * offset) / length, CAMP.z + (dz * dist + dx * offset) / length, false, true);
+}
+
+function marchOut(a: ArmyState, s: Soldier, q: number): boolean {
+  if (q !== A.sortie || a.phase !== PHASE.grow || G.night) return false;
+  const target = G.camps[a.camp] ?? BLD[a.nest];
+  if (!target) return false;
+  go(s, target.x, target.z, true);
+  return true;
+}
+
+function engaged(a: ArmyState, s: Soldier, q: number): boolean {
+  return sizes[q] > A.garrison && s.tid !== -1 && a.phase === PHASE.defend;
+}
+
+function direct(a: ArmyState, s: Soldier, q: number, b: Building | undefined, offset: number): boolean {
+  const hurt = s.hp < s.def.hp * A.wound;
+  const side = q === A.sortie ? a.front : q;
+  if (hurt) {
+    defend(a, s, side, true, offset);
+    return false;
+  }
+  if (s.enter >= 0 || marchOut(a, s, q) || searchRemnants(s)) return false;
+  if (!b && engaged(a, s, q)) return false;
+  if (b && (s.def.key === 'ranger' || s.def.key === 'sniper')) {
+    enter.id = b.id;
+    enter.ids[0] = s.id;
+    if (!issue(enter)) return true;
+  }
+  const reinforce = a.breach >= 0 || (a.sides[a.front].pressure && !a.sides[side].pressure);
+  defend(a, s, reinforce ? a.front : side, false, offset);
+  return false;
+}
+
+function countTrips(a: ArmyState): void {
+  let far = 0;
+  for (let i = 0; i < SOL.length; i++) {
+    const s = SOL[i];
+    if (!soldier(s) || a.squad[i] !== A.sortie) continue;
+    far = Math.max(far, (s.x - CAMP.x) ** 2 + (s.z - CAMP.z) ** 2);
+  }
+  if (far <= HERO_AI.post ** 2 * 2) a.away = false;
+  if (!a.away && (a.camp >= 0 || a.nest >= 0) && far > BDEF.cc.terr ** 2) {
+    a.sorties++;
+    a.away = true;
+  }
+}
+
+export function squadThink(a: ArmyState, q: number): void {
+  muster(a);
+  if (q === A.sortie) {
+    sortiePlan(a);
+    countTrips(a);
+  }
+  if (!sizes[q]) return;
+  let rank = 0;
+  let b =
+    q !== A.sortie && a.phase === PHASE.defend && a.breach < 0 && sizes[q] >= A.garrison ? perch(a, q) : undefined;
+  for (let i = 0; i < SOL.length; i++) {
+    const s = SOL[i];
+    if (!soldier(s) || a.squad[i] !== q) continue;
+    const offset = sizes[q] > A.line ? (rank++ - (sizes[q] - 1) / 2) * SOLDIER.spacing : 0;
+    if (direct(a, s, q, b, offset)) b = undefined;
+  }
+}

@@ -1,0 +1,31 @@
+// The commander view, unspent quotas and squad membership, present only during full delegation.
+
+import { PHASE } from '../data/army.ts';
+import type { Cost } from '../data/buildings.ts';
+
+const purse = (): Cost => ({ gold: 0, wood: 0 });
+const sector = () => ({ pressure: 0, fire: 0, threat: 0, tower: -1, distance: 0, x: 0, z: 0 });
+export type Sector = ReturnType<typeof sector>;
+
+export function freshArmy(previous: boolean) {
+  return {
+    previous,
+    phase: PHASE.grow as number,
+    thinks: 0,
+    front: 0,
+    breach: -1,
+    sides: Array.from({ length: 4 }, sector),
+    city: purse(),
+    recruit: purse(),
+    hero: purse(),
+    // Slot identity protects against soldier slot reuse, including after garrison release.
+    ids: [] as number[],
+    squad: [] as number[],
+    camp: -1,
+    nest: -1,
+    away: false,
+    sorties: 0,
+    orders: 0,
+  };
+}
+export type ArmyState = ReturnType<typeof freshArmy>;

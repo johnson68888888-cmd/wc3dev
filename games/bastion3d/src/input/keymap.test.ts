@@ -8,6 +8,20 @@ import { applyKeys, BINDINGS, gameBindings, keyOwner, rebindKey, resetKeys, slot
 const slot = (action: string, n = 0): KeySlot => KEY_SLOTS.find((s) => s.action === action && s.n === n) as KeySlot;
 afterEach(resetKeys);
 
+test('spectator rebinds independently of Space and keeps Shift after restoring preferences', () => {
+  const key = slot('spectate');
+  expect(slotCode(key)).toBe('Shift+Space');
+  expect(gameBindings().spectate).toEqual(['key:Space']);
+  expect(rebindKey(key, 'KeyM')).toBe('fixed');
+  expect(rebindKey(key, 'Slash')).toBe(null);
+  const saved = PREFS.keys;
+  resetKeys();
+  applyKeys(saved);
+  expect(gameBindings().spectate).toEqual(['key:Slash']);
+  expect(slotCode(slot('home'))).toBe('Space');
+  expect(rebindKey(slot('move'), 'Slash')).toBe('fixed');
+});
+
 test('control and Shift return-all rebind independently, persist and cannot double-fire another action', () => {
   const a = slot('ctl');
   const b = slot('ctlAll');

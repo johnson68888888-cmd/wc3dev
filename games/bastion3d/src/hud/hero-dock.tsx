@@ -1,7 +1,7 @@
 // Warcraft III–style top-left F1 hero portrait dock: shows the hero's icon, F1 keycap, level, skill-point alert,
 // live HP & XP bars; click selects the hero, double-click jumps the camera to it (fallen: jumps to the altar).
 import type { JSX } from 'preact';
-import { heroPilot } from '../ai/control-state.ts';
+import { heroPilot, playerDeputy } from '../ai/control-state.ts';
 import { HERO } from '../data/hero.ts';
 import { UDEF } from '../data/units.ts';
 import { heroUnit } from '../heroes/hero.ts';
@@ -75,6 +75,7 @@ function pilotSwitch(): JSX.Element {
       type="button"
       class="bev"
       data-act="heroPilot"
+      disabled={!!playerDeputy().army}
       aria-pressed={pressed(pilot.on)}
       onClick={togglePilot}
       {...tipHandlers(tip)}

@@ -12,8 +12,9 @@ import {
   type ReturnTime,
 } from '../data/ai.ts';
 import { why } from '../sim/reason.ts';
-import { syncControl } from './control.ts';
-import { playerDeputy } from './control-state.ts';
+import { freshArmy } from './army-state.ts';
+import { pilotApply, syncControl } from './control.ts';
+import { heroPilot, playerDeputy } from './control-state.ts';
 
 export interface DeputyCmd {
   t: 'deputy';
@@ -38,11 +39,21 @@ export function deputyCheck(c: DeputyCmd): string {
 /** Applies the fields given; switching off forgets the ruins it meant to rebuild. */
 export function deputyApply(c: DeputyCmd): void {
   const d = playerDeputy();
-  if (c.on !== undefined && d.on !== c.on) {
-    d.on = c.on;
-    syncControl();
-  }
+  const wasOn = d.on;
+  const old = d.army;
+  if (c.on !== undefined) d.on = c.on;
+  else if (c.level === 4) d.on = true;
   if (c.level !== undefined) d.level = c.level;
+  if (d.on && d.level === 4 && !old) {
+    d.army = freshArmy(heroPilot().on);
+    d.scope = 'all';
+    pilotApply({ t: 'heroPilot', on: true });
+  } else if (old && (!d.on || d.level !== 4)) {
+    d.army = null;
+    d.scope = 'buildings';
+    pilotApply({ t: 'heroPilot', on: old.previous });
+  }
+  if (wasOn !== d.on || old !== d.army) syncControl();
   if (c.reserve !== undefined) d.reserve = c.reserve;
   if (c.delay !== undefined) d.delay = c.delay;
   if (c.keep !== undefined) d.keep = c.keep;

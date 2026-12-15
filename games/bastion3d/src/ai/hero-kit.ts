@@ -11,6 +11,7 @@ import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { gearGain, gearPower } from '../units/power.ts';
 import type { Soldier } from '../units/units.ts';
+import { playerDeputy } from './control-state.ts';
 import { issue } from './issue.ts';
 
 // The tooltip comparison rebuilds stats. Reuse a negative result until a slot changes or heroRefresh replaces def.
@@ -106,7 +107,8 @@ export function tendPotions(target: number): boolean {
   if (target > 0) return !issue({ t: 'use', slot: target });
   let done = false;
   for (let i = 0; i < -target; i++) {
-    if (issue(buy)) break;
+    const budget = playerDeputy().army?.hero;
+    if ((budget && budget.gold < IDEF.potion.gold) || issue(buy, budget)) break;
     done = true;
   }
   return done;

@@ -1,6 +1,7 @@
 // HUD root: top bar, bottom console (minimap | selection | command card), overlays; refreshes the live parts.
 import { type JSX, render } from 'preact';
 import { HUD } from '../data/view.ts';
+import { AiPanel } from '../dev/ai-panel.tsx';
 import { alertEdgeUpdate } from '../minimap/alert-edge.ts';
 import { minimapInit, minimapUpdate } from '../minimap/minimap.ts';
 import { BoonModal } from './boon-modal.tsx';
@@ -29,6 +30,7 @@ function Hud(): JSX.Element {
   return (
     <>
       <TopBar />
+      {import.meta.env.DEV && location.hash === '#ai' && <AiPanel />}
       <FoundBaseBanner />
       <HeroDock />
       <BossBar />

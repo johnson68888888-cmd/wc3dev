@@ -26,7 +26,7 @@ test('the level, style and independent reserve change the hash and are player co
   }
   expect(hashes.size).toBe(5);
   expect(command({ t: 'deputy', reserve: 0 })).toBe('badKeep');
-  expect(command({ t: 'deputy', level: 4 as 1 })).toBe('badLevel');
+  expect(command({ t: 'deputy', level: 5 as 1 })).toBe('badLevel');
 });
 
 test.each([1, 2] as const)('L%i neither develops, recruits, upgrades nor researches', (level) => {

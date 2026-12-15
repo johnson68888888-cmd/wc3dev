@@ -6,10 +6,12 @@ import { playerDeputy } from '../ai/control-state.ts';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { IDLE_SECONDS, RETURN_TIMES } from '../data/ai.ts';
 import { HUD } from '../data/view.ts';
-import { findSpot, freshGame, withHero } from '../dev/test-fixtures.ts';
+import { AiPanel } from '../dev/ai-panel.tsx';
+import { findSpot, freshGame, runSim, withHero } from '../dev/test-fixtures.ts';
 import { RANK_ON } from '../fx/present-rank.ts';
 import { gameBindings, resetKeys } from '../input/keymap.ts';
 import { sel, selClear } from '../input/selection.ts';
+import { stateHash } from '../save/state-hash.ts';
 import { CMD, command } from '../sim/commands.ts';
 import { E, EV } from '../sim/events.ts';
 import { SOL } from '../units/units.ts';
@@ -40,6 +42,32 @@ afterEach(() => {
   hideTip();
   vi.useRealTimers();
   selClear();
+});
+
+test('switching from L3 to L4 hands soldiers to the deputy and marks the portrait', () => {
+  freshGame();
+  command({ t: 'deputy', level: 3 });
+  deputyCmds()
+    .find((c) => c.act === 'deputyLevel')
+    ?.run();
+  expect(deputyCmds().find((c) => c.act === 'deputyLevel')?.name).toBe('全托管');
+  sel.units.add(SOL[0]);
+  show();
+  expect(badges()).toHaveLength(1);
+  expect(button()?.textContent).toContain('接管');
+  controlKey(false, false);
+  show();
+  expect(badges()).toHaveLength(0);
+});
+
+test('developer panel reads the last scores without advancing the brains', () => {
+  freshGame();
+  command({ t: 'deputy', level: 4 });
+  runSim(2);
+  const hash = stateHash();
+  render(h(AiPanel, null), root);
+  for (const label of ['白天发展', '驻防', '城建', '英雄', '发展']) expect(root.textContent).toContain(label);
+  expect(stateHash()).toBe(hash);
 });
 
 test('hero delegation is available and logged before summoning', () => {

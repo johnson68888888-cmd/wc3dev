@@ -159,7 +159,11 @@ export const DEPUTY_BRAIN: Brain = {
     if (!d.on || !G.founded || G.over) return false;
     pruneRuins();
     const keep = DEPUTY.keeps[d.keep];
-    senseOwn(d.level === 3 ? Math.max(keep.gold, d.reserve) : keep.gold, keep.wood);
+    senseOwn(d.level >= 3 ? Math.max(keep.gold, d.reserve) : keep.gold, keep.wood);
+    if (d.army) {
+      OWN.gold = Math.min(OWN.gold, d.army.city.gold);
+      OWN.wood = Math.min(OWN.wood, d.army.city.wood);
+    }
     senseCity();
     if (d.level > 1 && !city.wave) beginSites();
     return true;

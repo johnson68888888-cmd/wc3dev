@@ -73,7 +73,7 @@ export const MAINTENANCE = {
   },
 } as const satisfies Record<'repair' | 'rebuild' | 'house', ActionWeights>;
 
-export const DEPUTY_LEVELS = [1, 2, 3] as const;
+export const DEPUTY_LEVELS = [1, 2, 3, 4] as const;
 export type DeputyLevel = (typeof DEPUTY_LEVELS)[number];
 export const PRIVATE_GOLD = [150, 200, 250, 300] as const;
 /** L2 / L3 siting and development numbers; rings and offsets are m from the command centre. */

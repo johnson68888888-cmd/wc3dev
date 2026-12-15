@@ -1,24 +1,28 @@
 // Hero movement: a safe daytime camp from public minimap rings, visible drops, defence and retreat.
 import { DIRS4 } from '@wc3dev/rts/sim';
 import { BLD } from '../buildings/buildings.ts';
+import { PHASE } from '../data/army.ts';
 import { CAMPS } from '../data/camps.ts';
 import { HERO_AI as A } from '../data/hero-ai.ts';
 import { type ZombieType, ZT } from '../data/zombies.ts';
 import { pickupSlot } from '../gear/pickup.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { G } from '../sim/game-state.ts';
-import type { SoldierId } from '../sim/ids.ts';
 import { defPower, heroPower } from '../units/power.ts';
 import type { Soldier } from '../units/units.ts';
-import { nearestFree } from '../world/flow.ts';
-import { blockedAt, CAMP, cellIdx, cellX, cellZ } from '../world/grid.ts';
+import { CAMP } from '../world/grid.ts';
 import { inSight, zInSight } from '../world/vision.ts';
 import { Z, ZSTATE, zGather, zHits } from '../zombies/zombies.ts';
+import { freshArmy } from './army-state.ts';
 import type { BrainAction } from './brain.ts';
-import { heroPilot } from './control-state.ts';
+import { survey, travel } from './commander.ts';
+import { heroPilot, playerDeputy } from './control-state.ts';
 import { supplyShop } from './hero-kit.ts';
-import { sideOf } from './horde-sense.ts';
 import { issue } from './issue.ts';
+import { go } from './march.ts';
+import { escortPower } from './sortie.ts';
+import { searchRemnants } from './sweep.ts';
+import type { Candidates } from './utility.ts';
 import { addCandidate, setInput } from './utility.ts';
 
 // Only tier and clearing are public over fog. Estimate a full garrison without inspecting unseen guards.
@@ -38,34 +42,9 @@ const power = CAMPS.tiers.map((t) => {
   for (const k of t.guards) sum += guardPower(ZT[k], t.hpMul, t.pow);
   return sum;
 });
-const threats = new Float64Array(DIRS4.length);
-const fire = new Float64Array(DIRS4.length);
-
+const solo = freshArmy(false).sides;
 function frontSide(s: Soldier): number {
-  threats.fill(0);
-  fire.fill(0);
-  const n = zGather(CAMP.x, CAMP.z, A.threatR);
-  const hits = zHits();
-  for (let k = 0; k < n; k++) {
-    const i = hits[k];
-    if (Z.state[i] !== ZSTATE.active || !zInSight(i)) continue;
-    threats[sideOf(Z.x[i], Z.z[i])] += ZT[Z.type[i]].dmg;
-  }
-  for (let i = 0; i < BLD.length; i++) {
-    const b = BLD[i];
-    if (b.f !== s.f || !b.alive || !b.done || !b.st.range || !b.st.dmg || !b.st.rate) continue;
-    fire[sideOf(b.x, b.z)] += (b.st.dmg * (b.st.multi ?? 1)) / b.st.rate;
-  }
-  let side = 0;
-  let best = -1;
-  for (let i = 0; i < threats.length; i++) {
-    const score = (1 + threats[i]) / (A.gunDps + fire[i]);
-    if (score > best) {
-      side = i;
-      best = score;
-    }
-  }
-  return side;
+  return playerDeputy().army?.front ?? survey(s.f, solo, 0);
 }
 
 function surrounded(s: Soldier): boolean {
@@ -93,38 +72,6 @@ function loot(s: Soldier): number {
   return index;
 }
 
-const ids: SoldierId[] = [];
-const order = { t: 'order' as const, ids, kind: 'move' as 'attack' | 'move', x: 0, z: 0 };
-const hold = { t: 'halt', ids, kind: 'hold' } as const;
-const stop = { t: 'halt', ids, kind: 'stop' } as const;
-
-function go(s: Soldier, x: number, z: number, attack = false, rest = false): boolean {
-  if (!blockedAt(x, z)) return walk(s, x, z, attack, rest);
-  const at = cellIdx(x, z);
-  const c = at >= 0 ? nearestFree(at) : -1;
-  return c >= 0 && walk(s, cellX(c), cellZ(c), attack, rest);
-}
-
-function walk(s: Soldier, x: number, z: number, attack: boolean, rest: boolean): boolean {
-  ids[0] = s.id;
-  const kind = attack ? 'attack' : 'move';
-  if ((s.x - x) ** 2 + (s.z - z) ** 2 <= A.arrived ** 2) {
-    if (rest) return s.order.kind === 'hold' || !issue(hold);
-    if (!attack && s.order.kind !== 'stop') return !issue(stop);
-    if (!attack || s.tid !== -1 || s.order.kind === 'stop') return true;
-  }
-  if (
-    s.order.kind === kind &&
-    (s.order.x - x) ** 2 + (s.order.z - z) ** 2 <= A.arrived ** 2 &&
-    (s.path || s.tid !== -1)
-  )
-    return true;
-  order.kind = kind;
-  order.x = x;
-  order.z = z;
-  return !issue(order);
-}
-
 function home(s: Soldier, rest: boolean): boolean {
   const shop = rest ? undefined : supplyShop(s);
   let x = shop?.x ?? CAMP.x;
@@ -150,21 +97,25 @@ let directed = false;
 export const heroMove: BrainAction = {
   base: () => P.move,
   cons: () => none,
-  gather(c, a) {
+  gather(c, act) {
     directed = false;
     const s = heroUnit();
     if (!s?.ai) return;
     const p = heroPilot();
     p.retreat = s.hp < s.def.hp * (p.retreat ? A.resume : A.retreat) || surrounded(s);
-    if (p.retreat || G.night || spare(s, s.x, s.z) <= 0) {
+    if (p.retreat || !day(s)) {
       p.camp = -1;
-      addCandidate(c, a, p.retreat ? -1 : frontSide(s));
+      addCandidate(c, act, p.retreat ? -1 : frontSide(s));
     }
   },
   run(side) {
     const s = heroUnit();
     if (!s?.ai) return false;
     if (side < 0) return home(s, true);
+    if (searchRemnants(s)) return true;
+    const a = playerDeputy().army;
+    if (a?.sides[side].pressure && s.tid !== -1 && (s.x - CAMP.x) ** 2 + (s.z - CAMP.z) ** 2 < A.threatR ** 2)
+      return true;
     const d = DIRS4[side];
     return go(s, CAMP.x + d[0] * A.post, CAMP.z + d[1] * A.post);
   },
@@ -177,16 +128,18 @@ function spare(s: Soldier, x: number, z: number): number {
 }
 
 function day(s: Soldier): boolean {
+  const a = playerDeputy().army;
+  if (a && (a.phase === PHASE.recall || a.phase === PHASE.defend)) return false;
   return !heroPilot().retreat && !G.night && spare(s, s.x, s.z) > 0;
 }
 export const heroLoot: BrainAction = {
   base: () => P.loot,
   cons: () => none,
-  gather(c, a) {
+  gather(c, act) {
     const s = heroUnit();
     if (!s?.ai || !day(s) || s.tid !== -1) return;
     const index = loot(s);
-    if (index >= 0) addCandidate(c, a, index);
+    if (index >= 0) addCandidate(c, act, index);
   },
   run(k) {
     const d = G.loot.drops[k];
@@ -199,22 +152,14 @@ export const heroLoot: BrainAction = {
 export const heroFarm: BrainAction = {
   base: () => P.farm,
   cons: () => A.farmWeights,
-  gather(c, a) {
+  gather(c, act) {
     const s = heroUnit();
     if (!s?.ai || !day(s)) return;
     const target = heroPilot().camp;
     if (target >= 0 && !G.camps[target]?.left) return;
-    const strength = heroPower(s.def);
-    for (let i = 0; i < G.camps.length; i++) {
-      const camp = G.camps[i];
-      if (!camp.left || (target >= 0 && target !== i)) continue;
-      const ratio = power[camp.tier] / strength;
-      if (ratio > A.maxRatio || (target < 0 && spare(s, camp.x, camp.z) < A.fight)) continue;
-      const row = addCandidate(c, a, i);
-      if (row < 0) break;
-      setInput(c, row, 0, ratio / A.maxRatio);
-      setInput(c, row, 1, Math.hypot(s.x - camp.x, s.z - camp.z) / A.distance);
-    }
+    const a = playerDeputy().army;
+    if (a && (a.nest >= 0 || a.phase !== PHASE.grow)) return;
+    rankCamps(c, act, s, target);
   },
   run(i) {
     const s = heroUnit();
@@ -226,16 +171,34 @@ export const heroFarm: BrainAction = {
   },
 };
 
+function rankCamps(c: Candidates, act: number, s: Soldier, target: number): void {
+  const a = playerDeputy().army;
+  const strength = heroPower(s.def) + (a ? escortPower(a) : 0);
+  for (let i = 0; i < G.camps.length; i++) {
+    const camp = G.camps[i];
+    if (!camp.left || (target >= 0 && target !== i)) continue;
+    if (a && target < 0 && travel(s, camp.x, camp.z) + A.fight > G.nextWave - G.time) continue;
+    const ratio = power[camp.tier] / strength;
+    if (ratio > A.maxRatio || (target < 0 && spare(s, camp.x, camp.z) < A.fight)) continue;
+    const row = addCandidate(c, act, i);
+    if (row < 0) break;
+    setInput(c, row, 0, ratio / A.maxRatio);
+    setInput(c, row, 1, Math.hypot(s.x - camp.x, s.z - camp.z) / A.distance);
+  }
+}
+
 export const heroHome: BrainAction = {
   base: () => P.home,
   cons: () => none,
-  gather(c, a) {
+  gather(c, act) {
     const s = heroUnit();
-    if (s?.ai && day(s)) addCandidate(c, a, -1);
+    if (s?.ai && day(s)) addCandidate(c, act, -1);
   },
   run() {
     const s = heroUnit();
     if (directed || !s?.ai) return false;
+    const nest = playerDeputy().army?.nest ?? -1;
+    if (nest >= 0 && BLD[nest]?.alive) return go(s, BLD[nest].x, BLD[nest].z, true);
     return home(s, false);
   },
 };

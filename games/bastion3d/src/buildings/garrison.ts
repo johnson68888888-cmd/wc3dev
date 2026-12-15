@@ -30,7 +30,7 @@ export function garrisonCheck(list: readonly Soldier[], b: Building | undefined)
 
 /** The soldiers of `list` walk to b and enter it once close (garrisonStep). */
 export function garrisonApply(list: readonly Soldier[], b: Building): void {
-  const go = list.filter((s) => !s.def.hero);
+  const go = list.length === 1 && !list[0].def.hero ? list : list.filter((s) => !s.def.hero);
   uOrder(go, 'move', b.x, b.z);
   for (const s of go) s.enter = b.id;
 }

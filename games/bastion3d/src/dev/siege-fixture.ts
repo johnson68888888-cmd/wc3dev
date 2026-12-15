@@ -86,6 +86,20 @@ export function heroSiege(): void {
   if (command({ t: 'heroPilot', on: true })) throw new Error('hero delegation refused');
 }
 
+/** Fully delegated siege, including the human army, hero and city. */
+export function fullSiege(): void {
+  heroSiege();
+  G.dawnAt = G.time + G.rules.waveGap;
+  if (command({ t: 'deputy', level: 4, on: true })) throw new Error('full delegation refused');
+}
+
+/** Warm the order and combat paths before sampling the same live-fire window as army(). */
+export function warmFullSiege(): void {
+  fullSiege();
+  for (let i = 0; i < 2000; i++) siegeStep();
+  fullSiege();
+}
+
 /** The siege with every tower and the command center garrisoned to capacity by rangers walking in. */
 export function garrisoned(): void {
   siege();

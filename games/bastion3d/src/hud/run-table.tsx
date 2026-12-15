@@ -1,5 +1,6 @@
 // End-screen run statistics (run-stats.ts RUN): kills by source, hero damage, economy, buildings, drops, leaks, grade.
 import type { JSX } from 'preact';
+import { delegatedRun } from '../ai/control-state.ts';
 import { bestScore } from '../app/prefs.ts';
 import { QUALITY } from '../data/quality.ts';
 import { MAX_WAVES } from '../data/rules.ts';
@@ -41,6 +42,7 @@ export function RunTable(): JSX.Element | null {
       <div class="grade" id="run-grade">
         <b>{gradeOf(sc.score)}</b>
         <span>评分 {sc.score}</span>
+        {delegatedRun() && <em>托管</em>}
         {sc.fresh && <em>新纪录</em>}
       </div>
       <table id="run-table">

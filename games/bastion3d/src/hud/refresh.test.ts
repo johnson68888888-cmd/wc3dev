@@ -177,6 +177,8 @@ test('the CC card cycles levels, changes L3 settings and opens the free blueprin
   button('privateGold')?.run();
   expect(playerDeputy()).toMatchObject({ style: 'turtle', reserve: PRIVATE_GOLD[1] });
   button('deputyLevel')?.run();
+  expect(playerDeputy()).toMatchObject({ level: 4, on: true });
+  button('deputyLevel')?.run();
   expect(playerDeputy().level).toBe(1);
   selClear();
 });
@@ -245,6 +247,25 @@ test('in-game choice setting defaults on and sends a logged command', async () =
   SESSION.started = false;
 });
 
+test('the top bar offers spectator mode and reserves 5x for full delegation', async () => {
+  freshGame();
+  SESSION.started = true;
+  refresh();
+  await settle();
+  const speeds = () => document.querySelector('.speed')?.textContent;
+  expect(document.querySelector('[data-act="spectate"]')).toBeTruthy();
+  expect(speeds()?.endsWith('3×')).toBe(true);
+  command({ t: 'deputy', level: 4 });
+  refresh();
+  await settle();
+  expect(speeds()?.endsWith('5×')).toBe(true);
+  command({ t: 'deputy', on: false });
+  refresh();
+  await settle();
+  expect(speeds()?.endsWith('3×')).toBe(true);
+  SESSION.started = false;
+});
+
 test('delegated choices name the hero, talent and decree without asking for an already resolved offer', async () => {
   vi.doMock('../fx/fx-play.ts', () => ({ play: vi.fn() }));
   const { presentEvents } = await import('../fx/present.ts');
@@ -257,6 +278,11 @@ test('delegated choices name the hero, talent and decree without asking for an a
   EV.emit(E.boonPick, 0, 1, 0, 1, 0);
   presentEvents();
   expect(msgLogSize()).toBe(3);
+  EV.clear();
+  EV.emit(E.situation, 0, 0, 0, 1, 0);
+  presentEvents();
+  expect(msgLogSize()).toBe(4);
+  expect(logAt(3).text).toContain('入夜前回防');
   const names = [
     UDEF[HEROES[HERO_KINDS[0]].unit].name,
     heroKindDef().talents[0].picks[1].name,

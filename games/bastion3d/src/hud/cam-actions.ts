@@ -8,6 +8,7 @@ import { newestAlert } from '../minimap/alerts.ts';
 import { CAM, camFocus } from '../render/camera.ts';
 import { camMarkRecall, camMarkSave } from '../render/camera-bookmarks.ts';
 import { following, followToggle } from '../render/camera-follow.ts';
+import { spectating } from '../render/spectator.ts';
 import { G } from '../sim/game-state.ts';
 import { msg } from './state.ts';
 
@@ -16,7 +17,8 @@ export function camBookmark(n: number, save: boolean): void {
   if (save) {
     camMarkSave(n, CAM);
     msg(`镜头位置 ${n + 1} 已记录`);
-  } else if (!camMarkRecall(n, CAM)) msg(`镜头位置 ${n + 1} 为空`, 'warn');
+  } else if (camMarkRecall(n, CAM)) spectating.value = false;
+  else msg(`镜头位置 ${n + 1} 为空`, 'warn');
 }
 
 /** Camera to the newest alert, else to the command center. */
@@ -36,6 +38,7 @@ const focusTap = { id: -1, t: 0 };
 /** The focus key: Shift+key, or a second tap of it, makes the camera follow the selection; Shift+key while following
  *  ends it, and so does any plain jump (`camFocus`) or manual pan. */
 export function focusKey(shift: boolean): void {
+  spectating.value = false;
   const was = following.value;
   const twice = doubleTap(focusTap, 0, performance.now(), HUD.groupJumpMs);
   focusSelection();

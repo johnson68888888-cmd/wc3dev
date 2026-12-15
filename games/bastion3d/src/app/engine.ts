@@ -22,6 +22,7 @@ import '../world/ground.ts';
 import { treesView } from '../trees/trees.ts';
 import { grassView } from '../world/grass.ts';
 import '../world/grass.ts';
+import { playerDeputy } from '../ai/control-state.ts';
 import armorDetailUrl from '../assets/textures/armor-detail.webp';
 import { musicView } from '../audio/music-view.ts';
 import { boss, bossView, loadBossGlb } from '../boss/boss-view.ts';
@@ -76,6 +77,7 @@ import { initFocusPause } from './focus-pause.ts';
 import { hintsStep } from './hints.ts';
 import { PREFS } from './prefs.ts';
 import { loadNewest, loop, playReplay, replayFrame, saveReplay, setBeforeEnter, startGame } from './session.ts';
+import { limitSpeed } from './speed.ts';
 
 declare global {
   interface Window {
@@ -177,7 +179,12 @@ function frame(rdt: number): void {
   if (SESSION.started) {
     const hs = SESSION.replay ? 1 : hitstopScale(rdt);
     if (SESSION.replay) replayFrame(rdt);
-    else loop.advance(rdt * liveSpeed() * hs, stepAndPresent);
+    else {
+      const full = !!playerDeputy().army;
+      SESSION.speed = limitSpeed(SESSION.speed, full);
+      loop.advance(rdt * liveSpeed() * hs, stepAndPresent);
+      SESSION.speed = limitSpeed(SESSION.speed, full, performance.now() - t0);
+    }
     presentEvents();
     stepFx(rdt * liveSpeed() * hs);
   } else stepFx(rdt);

@@ -4,6 +4,7 @@ import { techCost } from '../buildings/research.ts';
 import { reqMissing } from '../buildings/tech.ts';
 import { wallRun } from '../buildings/upgrade.ts';
 import { CITY, DEPUTY, DEPUTY_STYLE } from '../data/ai.ts';
+import { ARMY, PHASE } from '../data/army.ts';
 import { BDEF, BUILD_ORDER, type BuildingKey } from '../data/buildings.ts';
 import { MAP_SIZES } from '../data/map.ts';
 import { TECH_DEF, TECH_KEYS } from '../data/research.ts';
@@ -35,14 +36,22 @@ function countBuildings(): void {
   }
 }
 
-export function senseCity(): void {
+function waveMode(): void {
   const d = playerDeputy();
   city.wave = d.level === 3 && (G.dawnAt > 0 || G.finalSpawned);
   city.prepare = d.level === 3 && G.nextWave - G.time <= CITY.prepare;
+  if (d.army) {
+    city.wave = d.army.phase === PHASE.defend || G.dawnAt > 0 || G.finalSpawned;
+    city.prepare = d.army.phase === PHASE.recall;
+  }
+}
+export function senseCity(): void {
+  const d = playerDeputy();
+  waveMode();
   city.saving = false;
   if (d.level === 1 || city.wave) return;
   if (d.level === 2 && OWN.trains && OWN.popFree < DEPUTY.popSlack) d.cursor++;
-  if (d.level === 3) {
+  if (d.level >= 3) {
     countBuildings();
     if (counts.wall) quoted.fill(0);
   }
@@ -106,7 +115,8 @@ function upgrade(key: BuildingKey): boolean {
 }
 
 function research(): boolean {
-  for (const key of TECH_KEYS) {
+  const keys = playerDeputy().army ? ARMY.tech : TECH_KEYS;
+  for (const key of keys) {
     const cost = techCost(key);
     if (!cost || !ownAffords(cost.gold, cost.wood)) continue;
     for (let i = 0; i < BLD.length; i++) {
@@ -124,10 +134,13 @@ function recruit(): boolean {
   const u = UDEF[unit];
   // Leave room for the hero the pilot is about to summon or revive.
   const room = heroPilot().on && !heroUnit() ? UDEF.hero.pop : 0;
-  if (OWN.popFree < u.pop + room || !ownAffords(u.gold, u.wood)) return false;
+  const budget = playerDeputy().army?.recruit;
+  const funds = budget ?? OWN;
+  if (OWN.popFree < u.pop + room || funds.gold < u.gold || funds.wood < u.wood) return false;
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (b.def.key === 'barracks' && available(b) && !issue({ t: 'train', id: b.id, unit, f: HUMAN })) return true;
+    if (b.def.key === 'barracks' && available(b) && !issue({ t: 'train', id: b.id, unit, f: HUMAN }, budget))
+      return true;
   }
   return false;
 }
@@ -185,14 +198,45 @@ function reinforce(): boolean {
   return upgrade('ballista') || fortify();
 }
 
+// L4 has a second demand on the treasury. Grow income early and put late surplus into overlapping fire.
+function campaign(): boolean {
+  if (!counts.saw && build('saw', CITY.sector * 2)) return true;
+
+  if (!counts.house && build('house')) return true;
+  if (!counts.altar) return heroHouse('altar');
+  if (!counts.tower) return build('tower');
+  if (upgrade('saw')) return true;
+  if (counts.saw && G.income[HUMAN].wood < ARMY.wood && counts.saw < CITY.saws && build('saw')) return true;
+  return campaignBase();
+}
+function campaignBase(): boolean {
+  if (counts.tower < CITY.firstTowers && build('tower')) return true;
+  if (recruit()) return true;
+  if (counts.house < CITY.houses && build('house')) return true;
+  if (!G.tech.fort && research()) return true;
+  if (!counts.barracks) return build('barracks');
+  if (upgrade('tower')) return true;
+  return campaignGuns();
+}
+function campaignGuns(): boolean {
+  if (G.tech.fort < TECH_DEF.fort.cost.length && research()) return true;
+  if (counts.tower < style().openingTowers && build('tower')) return true;
+  if (counts.house < ARMY.houses && build('house')) return true;
+  if (counts.tower < style().towers && build('tower')) return true;
+  if (research()) return true;
+  if (counts.catapult < ARMY.artillery && build('catapult')) return true;
+  if (counts.tower < ARMY.towers && build('tower')) return true;
+  return counts.tower >= style().towers && counts.house >= CITY.houses && expand();
+}
+
 export const cityAction: BrainAction = {
   base: () => CITY.priority.city,
   cons: none,
   gather(c, act) {
     const d = playerDeputy();
-    if (d.level !== 3 || city.wave || city.saving || d.reviewing) return;
+    if (d.level < 3 || city.wave || city.saving || d.reviewing) return;
     d.cursor++;
     addCandidate(c, act, 0);
   },
-  run: () => (city.prepare && fortify()) || opening(),
+  run: () => (playerDeputy().army ? campaign() : (city.prepare && fortify()) || opening()),
 };

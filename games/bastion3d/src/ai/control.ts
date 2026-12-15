@@ -29,6 +29,7 @@ export interface PilotCmd {
 }
 
 export function pilotCheck({ on, choose }: PilotCmd): string {
+  if (on === false && playerDeputy().army) return why('noControl');
   if (on !== undefined && typeof on !== 'boolean') return why('noChoice');
   if (choose !== undefined && typeof choose !== 'boolean') return why('noChoice');
   return on === undefined && choose === undefined ? why('noChoice') : '';
