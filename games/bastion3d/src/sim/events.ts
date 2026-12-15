@@ -176,6 +176,9 @@ export const E = {
   /** x, z = where the squad stood, v = its side (DIRS4), id = zombies in it: a commander's squad charges
    *  (ai/horde-cmd.ts) */
   hordeCharge: 87,
+  /** x, z = a new nest's spot, v = its bearing from the command center (atan2(dz, dx) * 1000), id = the nest the rot
+   *  lane grows from: the horde's rot starts spreading toward a new nest (ai/horde-cmd.ts) */
+  rotSpread: 88,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

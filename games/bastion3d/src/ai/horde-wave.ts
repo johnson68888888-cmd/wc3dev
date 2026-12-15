@@ -14,6 +14,7 @@ import { HORDE_BRAIN, PLANNING } from './horde.ts';
 import { openSides } from './horde-cmd.ts';
 import { rallyFor, senseSeen, senseSides } from './horde-sense.ts';
 import { horde, hordeRow } from './horde-state.ts';
+import { nestTroops } from './horde-troops.ts';
 
 /** The wave being queued (module scratch, refilled by hordePlan; nothing here outlives startWave). */
 const P = {
@@ -63,6 +64,7 @@ export function hordePlan(k: number, final: boolean): readonly number[] | null {
   PLANNING.wave = k;
   think(HORDE_BRAIN);
   PLANNING.wave = 0;
+  nestTroops(k);
   const ranked = h.picks.length ? [...h.picks] : [...openSides()];
   const nMain = final ? ranked.length : k >= W.twoSidesFrom && ranked.length > 1 ? 2 : 1;
   P.mains = ranked.slice(0, nMain);

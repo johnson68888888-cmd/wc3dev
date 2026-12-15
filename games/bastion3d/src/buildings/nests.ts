@@ -28,7 +28,7 @@ function nestSpots(r: () => number): { x: number; z: number }[] {
     const z = cellZ(c);
     if (G.camps.some(near(x, z)) || LAYER.sites.some(near(x, z))) continue;
     if (out.some((o) => hypot(o.x - x, o.z - z) < NESTS.spacing)) continue;
-    if (buildCheck(builderOf('nest'), BDEF.nest, footprint(BDEF.hive, x, z), true)) continue;
+    if (buildCheck(builderOf('nest'), BDEF.nest, footprint(BDEF.hive, x, z), true, true)) continue;
     out.push({ x, z });
   }
   return out.sort((a, b) => hypot(b.x - CAMP.x, b.z - CAMP.z) - hypot(a.x - CAMP.x, a.z - CAMP.z));

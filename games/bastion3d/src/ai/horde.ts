@@ -1,6 +1,7 @@
 // The horde commander (design/faction-ai.md 6.3): a Brain of the horde faction. When a wave starts it ranks the open
 // sides by the weakest known defence, what stands there and a change from last time (horde-wave.ts queues the wave
-// from the picks); between waves it sends each holding squad in once it has gathered outside the known guns' reach.
+// from the picks); between waves it sends each holding squad in once it has gathered outside the known guns' reach,
+// and, as the whole faction, raises its buildings (horde-raise.ts).
 
 import { HORDE_CHARGE, HORDE_IN, HORDE_SIDE } from '../data/ai.ts';
 import { FACTION } from '../data/factions.ts';
@@ -9,6 +10,7 @@ import { SR } from '../sim/sim-rng.ts';
 import { HOLD, SQUADS } from '../zombies/squads.ts';
 import type { Brain, BrainAction } from './brain.ts';
 import { openSides } from './horde-cmd.ts';
+import { RAISE_ACTS } from './horde-raise.ts';
 import { rallyFor, SIDE_FIRE, senseSeen, senseSides, senseSquads, squadReady, WORTH } from './horde-sense.ts';
 import { horde, hordeRow } from './horde-state.ts';
 import { issue } from './issue.ts';
@@ -64,7 +66,15 @@ function moveLines(): void {
   for (const s of h.sq) if (s.hold) s.rally = Math.max(s.rally, rallyFor(s.side));
 }
 
-const CANDS: Candidates = createCandidates(16, 3);
+/** A building action, quiet while a wave is being planned (only side picks are candidates then). */
+const between = (a: BrainAction): BrainAction => ({
+  ...a,
+  gather(c, act) {
+    if (!PLANNING.wave) a.gather(c, act);
+  },
+});
+
+const CANDS: Candidates = createCandidates(32, 3);
 
 export const HORDE_BRAIN: Brain = {
   get period() {
@@ -86,7 +96,7 @@ export const HORDE_BRAIN: Brain = {
       HOLD[q + 1] = s?.hold ? s.rally : -1;
     }
   },
-  actions: [pick, charge],
+  actions: [pick, charge, ...RAISE_ACTS.map(between)],
   memory: () => G.factions[H].mem,
   get jitter() {
     return hordeRow().jitter;

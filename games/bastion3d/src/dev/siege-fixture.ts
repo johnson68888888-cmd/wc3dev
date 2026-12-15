@@ -5,6 +5,7 @@
 import { rng, TAU } from '@wc3dev/core';
 import { freshHorde } from '../ai/faction-state.ts';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
+import { placeNests } from '../buildings/nests.ts';
 import { FACTION } from '../data/factions.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { type Gear, gearSlot } from '../gear/gear.ts';
@@ -105,6 +106,25 @@ export function hordeSiege(): void {
   G.factions[FACTION.horde].horde = h;
   for (let i = 0; i < Z.n; i++) Z.sq[i] = (i % 4) + 1;
   if (SQUADS < 4) throw new Error('too few squad slots');
+}
+
+/** The horde siege with the whole horde faction: its start nests plus towers and pools round them up to `n` horde
+ *  buildings (design/horde-buildings.md 10: at most 20), and a rot lane out from the first nest. */
+export function hordeBaseSiege(n = 20): void {
+  hordeSiege();
+  const h = G.factions[FACTION.horde].horde;
+  if (h) h.full = true;
+  placeNests();
+  const nests = BLD.filter((b) => b.f === FACTION.horde);
+  for (let k = 0; BLD.filter((b) => b.f === FACTION.horde).length < n && k < 200; k++) {
+    const nest = nests[k % nests.length];
+    if (!nest) break;
+    const a = (k * 2.399) % TAU;
+    const d = nest.def.w / 2 + 4 + (k % 3) * 3;
+    placeBuilding(k % 3 ? 'spike' : 'pool', nest.x + Math.cos(a) * d, nest.z + Math.sin(a) * d, true, FACTION.horde);
+  }
+  const src = nests[0];
+  if (h && src) h.lane = { src: src.id, x: src.x * 0.6, z: src.z * 0.6, len: 0, d: Math.hypot(src.x, src.z) * 0.4 };
 }
 
 /** One sim step with events drained, as the game loop does. */

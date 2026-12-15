@@ -1,13 +1,17 @@
 // Presentation of a hand-made map's events (scenario/): landmarks taken and lost, tower bolts, rockfalls, caches,
-// map messages, zones and the sky; and the horde commander's charges.
+// map messages, zones and the sky; the horde commander's charges and its rot spreading toward a new nest.
 import { MAP_FX, MAP_SITE, ZONE_SAY } from '../data/map-layer.ts';
 import { msg } from '../hud/state.ts';
 import { alertHit } from '../minimap/alerts.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
 import { E } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
+import { CAMP } from '../world/grid.ts';
 import { type OnEvent, play } from './fx-play.ts';
-import { hordeChargeMsg } from './present-logic.ts';
+import { hordeChargeMsg, rotSpreadMsg } from './present-logic.ts';
+
+/** m from the command center the rot warning points at, toward the new nest. */
+const ROT_WARN_R = 40;
 
 /** The landmark's own name, or its kind's. */
 function siteName(k: number): string {
@@ -21,6 +25,16 @@ export const MAP_ON: readonly [number, OnEvent][] = [
     E.hordeCharge,
     (x, _y, z, side, n) => {
       msg(hordeChargeMsg(side, n), 'warn', { x, z });
+      alertHit(x, z, G.time);
+    },
+  ],
+  [
+    E.rotSpread,
+    (_x, _y, _z, mrad) => {
+      // only the bearing: the spot itself shows once scouted
+      const x = CAMP.x + Math.cos(mrad / 1000) * ROT_WARN_R;
+      const z = CAMP.z + Math.sin(mrad / 1000) * ROT_WARN_R;
+      msg(rotSpreadMsg(mrad), 'warn', { x, z });
       alertHit(x, z, G.time);
     },
   ],

@@ -1,10 +1,14 @@
 // Spreading ground (腐土, design/horde-buildings.md 4): the claim of each building of a 'spread' faction grows out to
 // its terr radius while it stands and shrinks to nothing once it fell; fire burns cells of it back for a while. On its
-// own ground the faction's crowd heals; its buildings with no claim of their own decay off it. Redrawn every ROT.tick.
+// own ground the faction's crowd heals; its buildings with no claim of their own decay off it. A rot lane grows from a
+// nest toward a new nest's spot (ai/horde-raise.ts). Redrawn every ROT.tick.
 
 import { eachDiscCell } from '@wc3dev/rts/sim';
+import type { Lane } from '../ai/faction-state.ts';
+import { horde } from '../ai/horde-state.ts';
+import { BDEF } from '../data/buildings.ts';
 import { FACTION_COUNT, FACTIONS } from '../data/factions.ts';
-import { ROT } from '../data/horde-buildings.ts';
+import { RAISE, ROT } from '../data/horde-buildings.ts';
 import { holds, TERR_SPREAD, terrBit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { cellIdx, gFire, gFireWords, gRotBlock, HALF, LAYOUT, N, terrData } from '../world/grid.ts';
@@ -32,20 +36,69 @@ const stampCell = (c: number): void => {
   if (gRotBlock[c] <= G.time) terrData[c] |= stampBit;
 };
 
-/** Clears spread bits in each moving claim's square, then stamps every claim (claims overlap). */
-function redraw(): void {
+/** Calls fn on the cells of lane l as far as grown: a strip RAISE.lane m wide from its nest, and once it reached the
+ *  spot a disc that holds a nest's footprint. */
+function laneCells(l: Lane, fn: (c: number) => void): void {
+  const src = BLD[l.src];
+  if (!src) return;
+  const dx = (l.x - src.x) / l.d;
+  const dz = (l.z - src.z) / l.d;
+  for (let t = 0; t <= l.len; t++) {
+    const x = Math.floor(src.x + dx * t + HALF);
+    eachDiscCell(N, x, Math.floor(src.z + dz * t + HALF), RAISE.lane, fn);
+  }
+  if (l.len >= l.d) eachDiscCell(N, Math.floor(l.x + HALF), Math.floor(l.z + HALF), BDEF.nest.w * 0.75 + 1, fn);
+}
+
+const laneF = (l: Lane): number => BLD[l.src]?.f ?? 0;
+
+/** Clears spread bits in each moving claim's square and the lane (and `gone`, a lane just dropped), then stamps every
+ *  claim (claims overlap) and the lane. */
+function redraw(gone: Lane | null = null): void {
+  const l = horde()?.lane ?? null;
   for (const b of BLD) {
     if (!spreads(b) || (b.claim <= 0 && !b.alive)) continue;
     clearMask = ~terrBit(b.f);
     const r = b.def.terr + b.def.w / 2 + 1;
     eachDiscCell(N, Math.floor(b.x + HALF), Math.floor(b.z + HALF), r * Math.SQRT2, clearCell);
   }
+  for (const k of [gone, l]) {
+    if (!k) continue;
+    clearMask = ~terrBit(laneF(k));
+    laneCells(k, clearCell);
+  }
   for (const b of BLD) {
     if (!spreads(b) || b.claim <= 0) continue;
     stampBit = terrBit(b.f);
     eachDiscCell(N, Math.floor(b.x + HALF), Math.floor(b.z + HALF), b.claim + b.def.w / 2, stampCell);
   }
+  if (l) {
+    stampBit = terrBit(laneF(l));
+    laneCells(l, stampCell);
+  }
   LAYOUT.terrVer++;
+}
+
+/** Ends the horde's lane (rooted, or its nest fell) and takes its rot back. */
+export function dropLane(): void {
+  const h = horde();
+  const l = h?.lane;
+  if (!h || !l) return;
+  h.lane = null;
+  redraw(l);
+}
+
+/** Grows the lane by `t` s; drops it once its nest fell. True when it moved. */
+function growLane(t: number): boolean {
+  const l = horde()?.lane;
+  if (!l) return false;
+  if (!BLD[l.src]?.alive) {
+    dropLane();
+    return false;
+  }
+  if (l.len >= l.d) return false;
+  l.len = Math.min(l.d, l.len + ROT.grow * t);
+  return true;
 }
 
 /** Fire on spreading ground keeps it off the cell for ROT.burnBlock s; true when any cell burned. */
@@ -88,6 +141,7 @@ export function rotStep(dt: number): void {
   const t = every * dt;
   let moved = false;
   for (const b of BLD) if (spreads(b) && grow(b, t)) moved = true;
+  if (growLane(t)) moved = true;
   if (burnBack()) moved = true;
   if (!moved) return;
   redraw();

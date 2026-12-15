@@ -52,6 +52,17 @@ export interface Horde {
   sq: Squad[];
   /** the whole faction: it also raises nests, towers and pools (design/horde-buildings.md) */
   full: boolean;
+  /** the rot lane out to a new nest's spot, or null */
+  lane: Lane | null;
+}
+
+/** A rot lane (design/horde-buildings.md 5): from nest `src` toward (x, z), `len` of its `d` m grown. */
+export interface Lane {
+  src: number;
+  x: number;
+  z: number;
+  len: number;
+  d: number;
 }
 
 export interface FactionState {
@@ -70,6 +81,7 @@ export const freshHorde = (full = false): Horde => ({
   picks: [],
   sq: Array.from({ length: SQUADS }, () => ({ side: 0, hold: false, rally: -1, t: -1 })),
   full,
+  lane: null,
 });
 
 /** Whether the commander sends the horde in a game with these rules and difficulty (else fixed waves). */

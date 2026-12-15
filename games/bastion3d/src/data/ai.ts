@@ -114,6 +114,17 @@ export const HORDE_SIDE: ActionWeights = {
 /** Charging is always worth it once a squad is ready. */
 export const HORDE_CHARGE: ActionWeights = { base: 1, cons: [] };
 
+/** Inputs of the horde's building actions (ai/horde-raise.ts): essence on hand over the cost, and how pressed. */
+export const RAISE_IN = { rich: 0, need: 1 } as const;
+/** The horde's building actions (design/horde-buildings.md 5): towers when a nest is pressed, a pool, a new nest's
+ *  lane when essence piles up, and rooting the nest once the lane reached its spot. */
+export const HORDE_RAISE = {
+  spike: { base: 0.9, cons: [{ in: RAISE_IN.need, curve: 'linear', w: 0.6 }] },
+  pool: { base: 0.6, cons: [{ in: RAISE_IN.rich, curve: 'linear', w: 0.3 }] },
+  lane: { base: 0.5, cons: [{ in: RAISE_IN.rich, curve: 'linear', w: 0.5 }] },
+  root: { base: 1, cons: [] },
+} as const satisfies Record<'spike' | 'pool' | 'lane' | 'root', ActionWeights>;
+
 /** What the commander knows of the player's buildings: those its zombies saw, or all of them. */
 type HordeSight = 'fair' | 'buildings';
 
