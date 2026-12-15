@@ -11,6 +11,7 @@ import { eliteDied, guardDied, killExtras } from '../meta/rewards.ts';
 import { runDealt, runKill } from '../meta/run-stats.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV, hitId } from '../sim/events.ts';
+import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G, heroXp } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { blockedCell, HALF } from '../world/grid.ts';
@@ -43,9 +44,9 @@ export function zDamage(i: number, raw: number, atk: AtkType, crit = false, spel
 }
 
 const KNOCK_STEP = 0.5;
-const area = { r: 0, dmg: 0, k: 0, x: 0, z: 0, atk: 'normal' as AtkType };
+const area = { r: 0, dmg: 0, k: 0, x: 0, z: 0, atk: 'normal' as AtkType, row: -1 };
 function areaVisit(i: number, d2: number): void {
-  if (Z.state[i] === ZSTATE.dying) return;
+  if (Z.state[i] === ZSTATE.dying || (area.row >= 0 && CAN_HIT[area.row + Z.f[i]] === 0)) return;
   if (Math.sqrt(d2) - ZT[Z.type[i]].rad > area.r) return;
   zDamage(i, area.dmg, area.atk);
   area.k++;
@@ -66,8 +67,10 @@ function areaVisit(i: number, d2: number): void {
   Z.x[i] = x;
   Z.z[i] = z;
 }
-/** Damages every living zombie whose body is within r of (x, z) by an atk hit; returns how many were hit. */
-export function zDamageArea(x: number, z: number, r: number, dmg: number, atk: AtkType): number {
+/** Damages every living zombie whose body is within r of (x, z) by an atk hit (only those faction f may attack; -1:
+ *  all); returns how many were hit. */
+export function zDamageArea(x: number, z: number, r: number, dmg: number, atk: AtkType, f = -1): number {
+  area.row = f < 0 ? -1 : hitRow(f);
   area.x = x;
   area.z = z;
   area.r = r;

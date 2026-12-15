@@ -119,13 +119,13 @@ function garrisonFire(b: Building, dt: number): void {
     SHOT[SHOT_Z] = b.z;
     SHOT[SHOT_RANGE] = (d.range + GARRISON.shotRange) * sh;
     SHOT[SHOT_MIN] = 0;
-    const zi = zNearestClear(-1, b.id);
+    const zi = zNearestClear(-1, b.id, b.f);
     if (zi < 0) {
       b.garCd[i] = SHOTS.idleScan;
       continue;
     }
     b.garCd[i] = rearm(cd, d.rate, dt);
     const p = garrisonPerch(b.def.key, i);
-    fireProj(b.x + p.x, p.y + 1.15, b.z + p.z, zi, d.dmg, d.atkType, SHOTS.arrow);
+    fireProj(b.x + p.x, p.y + 1.15, b.z + p.z, zi, d.dmg, d.atkType, SHOTS.arrow, -1, false, b.f);
   }
 }

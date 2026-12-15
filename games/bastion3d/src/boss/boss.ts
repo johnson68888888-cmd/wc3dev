@@ -4,6 +4,7 @@ import { BLD, bDamage } from '../buildings/buildings.ts';
 import { ELITE } from '../data/night.ts';
 import { BOSS_PHASE as BP, BOSS_DEF as D, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { E, EV } from '../sim/events.ts';
+import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { SOL, uDamage } from '../units/units.ts';
@@ -21,14 +22,15 @@ function impact(i: number): void {
   trampleTrees(x, z);
   const r2 = D.impactR * D.impactR;
   for (const b of BLD) {
-    if (!b.alive) continue;
+    if (!b.alive || !canHit(Z.f[i], b.f)) continue;
     const h = b.def.w / 2;
     const dx = Math.max(Math.abs(x - b.x) - h, 0);
     const dz = Math.max(Math.abs(z - b.z) - h, 0);
     if (dx * dx + dz * dz <= r2) bDamage(b, ZT[ZTYPE.boss].bdmg, ZT[ZTYPE.boss].atkType);
   }
   for (const s of SOL)
-    if (s.alive && hypot(s.x - x, s.z - z) < D.impactR) uDamage(s, ZT[ZTYPE.boss].dmg, ZT[ZTYPE.boss].atkType);
+    if (s.alive && canHit(Z.f[i], s.f) && hypot(s.x - x, s.z - z) < D.impactR)
+      uDamage(s, ZT[ZTYPE.boss].dmg, ZT[ZTYPE.boss].atkType);
 }
 const alarm = (j: number): void => {
   if (Z.state[j] === ZSTATE.dormant) Z.wakeT[j] = D.wakeMin + SR.zombies();
@@ -111,14 +113,15 @@ function deathNova(i: number): void {
   const z = Z.z[i];
   const r2 = BP.novaR * BP.novaR;
   for (const b of BLD) {
-    if (!b.alive) continue;
+    if (!b.alive || !canHit(Z.f[i], b.f)) continue;
     const h = b.def.w / 2;
     const dx = Math.max(Math.abs(x - b.x) - h, 0);
     const dz = Math.max(Math.abs(z - b.z) - h, 0);
     if (dx * dx + dz * dz <= r2) bDamage(b, BP.novaBldDmg, ZT[ZTYPE.boss].atkType);
   }
   for (const s of SOL)
-    if (s.alive && hypot(s.x - x, s.z - z) <= BP.novaR) uDamage(s, BP.novaUnitDmg, ZT[ZTYPE.boss].atkType);
+    if (s.alive && canHit(Z.f[i], s.f) && hypot(s.x - x, s.z - z) <= BP.novaR)
+      uDamage(s, BP.novaUnitDmg, ZT[ZTYPE.boss].atkType);
   EV.emit(E.bossNova, x, 0, z, BP.novaR);
 }
 

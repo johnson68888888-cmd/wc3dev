@@ -5,6 +5,7 @@ import { hypot } from '@wc3dev/core';
 import { CAMPS } from '../data/camps.ts';
 import { ZOMBIE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G, zombieSee } from '../sim/game-state.ts';
 import { SQ, solGather, solHits } from '../units/soldier-grid.ts';
 import { SOL, type Soldier } from '../units/units.ts';
@@ -54,10 +55,11 @@ function campIntruder(i: number, c: { readonly x: number; readonly z: number }, 
   const hits = solHits();
   let best = -1;
   let bd = Number.POSITIVE_INFINITY;
+  const row = hitRow(Z.f[i]);
   for (let q = 0; q < n; q++) {
     const k = hits[q];
     const s = SOL[k];
-    if (!s.alive || unseen(s)) continue;
+    if (!s.alive || unseen(s) || CAN_HIT[row + s.f] === 0) continue;
     if ((s.x - cx) ** 2 + (s.z - cz) ** 2 >= r * r) continue;
     const d = (s.x - Z.x[i]) ** 2 + (s.z - Z.z[i]) ** 2;
     if (d < bd || (d === bd && k < best)) {
@@ -79,9 +81,11 @@ export function soldierNear(i: number): boolean {
   SQ[2] = r;
   const n = solGather();
   const hits = solHits();
+  const row = hitRow(Z.f[i]);
   for (let q = 0; q < n; q++) {
     const s = SOL[hits[q]];
-    if (s.alive && !(s.def.hero && G.hero.st.windwalk > 0) && (s.x - x) ** 2 + (s.z - z) ** 2 < rr) return true;
+    if (!s.alive || CAN_HIT[row + s.f] === 0 || (s.def.hero && G.hero.st.windwalk > 0)) continue;
+    if ((s.x - x) ** 2 + (s.z - z) ** 2 < rr) return true;
   }
   return false;
 }
@@ -100,10 +104,11 @@ export function nearestSoldier(i: number): number {
   let best = -1;
   const rr = r * r;
   let bd = rr;
+  const row = hitRow(Z.f[i]);
   for (let q = 0; q < n; q++) {
     const k = hits[q];
     const s = SOL[k];
-    if (!s.alive || (s.def.hero && G.hero.st.windwalk > 0)) continue;
+    if (!s.alive || CAN_HIT[row + s.f] === 0 || (s.def.hero && G.hero.st.windwalk > 0)) continue;
     let d = (s.x - x) ** 2 + (s.z - z) ** 2;
     // a taunter in reach ranks before every other soldier (its score drops below 0)
     const tr = s.def.taunt ?? 0;

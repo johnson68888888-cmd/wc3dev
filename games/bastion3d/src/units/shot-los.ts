@@ -5,11 +5,12 @@ import { hypot } from '@wc3dev/core';
 import { HIGH_GROUND } from '../data/damage.ts';
 import { HIGH_RANGE } from '../data/high-range.ts';
 import { ZT } from '../data/zombies.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { GY, groundY, groundYIdx } from '../world/heights.ts';
 import { clearLine, clearLineIdx } from '../world/vision.ts';
 import { Z } from '../zombies/zombies.ts';
 import { MAX_RANGE_MUL, rangeMul } from './high-range.ts';
-import { NQ, NQ_RANGE, NQ_X, NQ_Z, zNearestScan } from './z-nearest.ts';
+import { NQ, NQ_RANGE, NQ_X, NQ_Z, zAskFor, zNearestScan } from './z-nearest.ts';
 
 // scratch for the filter below: one module-level function instead of a closure per scan (hot path)
 // (doubles in a typed array: a module-level double written per call is a heap number each time)
@@ -42,10 +43,11 @@ export const zInReach = (x: number, z: number, range: number, i: number): boolea
 
 /**
  * The nearest zombie (zNearestExcept) the shooter in SHOT can hit within its range (scaled by height) and not nearer
- * than its min (catapult); `own`: id of the shooter's building (-2: none). Sets and reads SHOT only: no double crosses
- * the call.
+ * than its min (catapult); `own`: id of the shooter's building (-2: none); `f`: the shooter's faction. Sets and reads
+ * SHOT only: no double crosses the call.
  */
-export function zNearestClear(skip: number, own = -2): number {
+export function zNearestClear(skip: number, own = -2, f: number = HUMAN): number {
+  zAskFor(f);
   SHOT[SHOT_Y] = groundY(SHOT[SHOT_X], SHOT[SHOT_Z]);
   oOwn = own;
   NQ[NQ_X] = SHOT[SHOT_X];

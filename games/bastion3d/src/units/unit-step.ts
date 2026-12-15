@@ -154,13 +154,13 @@ function pickTarget(s: Soldier): number {
   }
   if (s.cd > 0 && s.path && !s.def.melee) return -1;
   let zi: number;
-  if (s.def.melee) zi = zNearest(s.x, s.z, acquireR(s));
+  if (s.def.melee) zi = zNearest(s.x, s.z, acquireR(s), s.f);
   else {
     SHOT[SHOT_X] = s.x;
     SHOT[SHOT_Z] = s.z;
     SHOT[SHOT_RANGE] = acquireR(s);
     SHOT[SHOT_MIN] = 0;
-    zi = zNearestClear(-1);
+    zi = zNearestClear(-1, -2, s.f);
   }
   s.tid = zi >= 0 ? zId(zi) : -1;
   s.tzi = zi;
@@ -208,7 +208,7 @@ function blow(s: Soldier, zi: number): void {
 function huntShot(s: Soldier, x: number, y: number, z: number, zi: number, dmg: number): void {
   const H = SETS.hunter;
   if (setPieces('hunter') < 3) return;
-  const j = zNearestExcept(Z.x[zi], Z.z[zi], H.homingR, zi);
+  const j = zNearestExcept(Z.x[zi], Z.z[zi], H.homingR, zi, null, s.f);
   if (j >= 0) fireProj(x, y, z, j, dmg * H.homing, s.def.atkType, SOLDIER.arrow, s.slot, false);
 }
 function followPath(s: Soldier, dt: number): void {

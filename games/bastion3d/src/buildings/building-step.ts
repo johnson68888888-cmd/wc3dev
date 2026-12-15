@@ -41,14 +41,14 @@ const bolt: ProjOpts = { ...SHOTS.bolt, splash: 0 };
 const stone: ProjOpts = { ...SHOTS.stone, splash: 0 };
 
 function fireTower(b: Building, zi: number, dmg: number, atk: 'normal' | 'pierce' | 'siege' | 'magic' | 'chaos'): void {
-  fireProj(b.x, SHOTS.arrowY, b.z, zi, dmg, atk, SHOTS.arrow);
+  fireProj(b.x, SHOTS.arrowY, b.z, zi, dmg, atk, SHOTS.arrow, -1, false, b.f);
   const extra = towerExtra(b);
   let prev = zi;
   SHOT[SHOT_MIN] = 0;
   for (let k = 0; k < extra; k++) {
-    const z2 = zNearestClear(prev, b.id);
+    const z2 = zNearestClear(prev, b.id, b.f);
     if (z2 < 0) break;
-    fireProj(b.x + SHOTS.arrow2 * (k + 1), SHOTS.arrowY, b.z - SHOTS.arrow2, z2, dmg, atk, SHOTS.arrow);
+    fireProj(b.x + SHOTS.arrow2 * (k + 1), SHOTS.arrowY, b.z - SHOTS.arrow2, z2, dmg, atk, SHOTS.arrow, -1, false, b.f);
     prev = z2;
   }
 }
@@ -66,7 +66,7 @@ function weaponStep(b: Building, dt: number): void {
   SHOT[SHOT_Z] = b.z;
   SHOT[SHOT_RANGE] = range;
   SHOT[SHOT_MIN] = st.minRange ?? 0;
-  const zi = zNearestClear(-1, b.id);
+  const zi = zNearestClear(-1, b.id, b.f);
   if (zi < 0) {
     b.cd = SHOTS.idleScan;
     return;
@@ -80,11 +80,22 @@ function weaponStep(b: Building, dt: number): void {
   const splash = bldSplash(b);
   if (b.def.key === 'catapult' || b.def.key === 'dock') {
     stone.splash = splash;
-    fireProj(b.x, SHOTS.stoneY, b.z, zi, dmg, atk, stone);
+    fireProj(b.x, SHOTS.stoneY, b.z, zi, dmg, atk, stone, -1, false, b.f);
     return;
   }
   b.aimYaw = Math.atan2(Z.x[zi] - b.x, Z.z[zi] - b.z);
   const out = SHOTS.boltOut;
   bolt.splash = splash;
-  fireProj(b.x + Math.sin(b.aimYaw) * out, SHOTS.boltY, b.z + Math.cos(b.aimYaw) * out, zi, dmg, atk, bolt);
+  fireProj(
+    b.x + Math.sin(b.aimYaw) * out,
+    SHOTS.boltY,
+    b.z + Math.cos(b.aimYaw) * out,
+    zi,
+    dmg,
+    atk,
+    bolt,
+    -1,
+    false,
+    b.f,
+  );
 }
