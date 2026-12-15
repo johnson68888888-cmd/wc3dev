@@ -29,6 +29,7 @@ import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits, zId, zRowOf } from '../zomb
 import { bldAttackStep } from './bld-attack.ts';
 import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
+import { closeIn, meleeNearest, meleeOpen } from './melee.ts';
 import { fireProj, strike } from './projectiles.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zInReach, zNearestClear, zShotClear } from './shot-los.ts';
 import { solMoved, solNear, solNearSlots } from './soldier-grid.ts';
@@ -36,7 +37,7 @@ import { dyingStep } from './soldier-infection.ts';
 import { soldierRange, soldierRate } from './stat-mods.ts';
 import { uArrived, uGuard, uHeading, uNext, uOnPost, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
-import { zNearest, zNearestExcept } from './z-nearest.ts';
+import { zNearestExcept } from './z-nearest.ts';
 
 // module constant for the per-zombie loops (docs/rules/performance.md)
 const { dying: DYING } = ZSTATE;
@@ -108,18 +109,6 @@ function acquireR(s: Soldier): number {
   return s.def.melee && roam ? Math.max(r, SOLDIER.meleeAcquire) : r;
 }
 
-/** Melee: walks straight at an acquired zombie not yet in reach. */
-function closeIn(s: Soldier, zi: number): void {
-  const dx = Z.x[zi] - s.x;
-  const dz = Z.z[zi] - s.z;
-  const d = hypot(dx, dz);
-  s.mode = ANIM.move;
-  const sp = soldierSpeed(s, dx / d, dz / d);
-  s.vx += ((dx / d) * sp - s.vx) * Math.min(1, SOLDIER.accel / 20);
-  s.vz += ((dz / d) * sp - s.vz) * Math.min(1, SOLDIER.accel / 20);
-  s.yaw = lerpAngle(s.yaw, Math.atan2(dx / d, dz / d), Math.min(1, SOLDIER.turn / 20));
-}
-
 /** Attacking one zombie: its row once in range with a clear line; until then walks toward it, re-pathing when it
  *  moved away. */
 function chase(s: Soldier): number {
@@ -151,12 +140,16 @@ function pickTarget(s: Soldier): number {
     const i = zRowOf(s.tid, s.tzi);
     s.tzi = i;
     if (i < 0) s.tid = -1;
-    else if (targetable(i) && reaches(s, i, acquireR(s)) && (s.cd > 0 || s.def.melee || zShotClear(s.x, s.z, i)))
+    else if (
+      targetable(i) &&
+      reaches(s, i, acquireR(s)) &&
+      (s.def.melee ? meleeOpen(s, i) : s.cd > 0 || zShotClear(s.x, s.z, i))
+    )
       return i;
   }
   if (s.cd > 0 && s.path && !s.def.melee) return -1;
   let zi: number;
-  if (s.def.melee) zi = zNearest(s.x, s.z, acquireR(s), s.f);
+  if (s.def.melee) zi = meleeNearest(s, acquireR(s));
   else {
     SHOT[SHOT_X] = s.x;
     SHOT[SHOT_Z] = s.z;

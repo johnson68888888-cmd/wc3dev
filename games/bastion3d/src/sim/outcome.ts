@@ -3,6 +3,8 @@
 
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { FACTION_COUNT, FACTIONS } from '../data/factions.ts';
+import { fDist } from '../world/flow.ts';
+import { cellIdx } from '../world/grid.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { HUMAN, isAlly, isEnemy } from './faction.ts';
 import { G, gameOver } from './game-state.ts';
@@ -39,12 +41,18 @@ export function buildingLost(b: Building): void {
   }
 }
 
-/** The waves are spent: the final wave is out, the boss is dead and no wave zombie is left (G.waveLeft counts them
- *  once the rest holds). */
+/** Zombie i stands where no way leads to the city (a pocket closed by trees, cliffs or water). */
+function cutOff(i: number): boolean {
+  const c = cellIdx(Z.x[i], Z.z[i]);
+  return c >= 0 && fDist[c] === Number.POSITIVE_INFINITY;
+}
+
+/** The waves are spent: the final wave is out, the boss is dead and no wave zombie that can reach the city is left
+ *  (G.waveLeft counts them once the rest holds). */
 function wavesSpent(): boolean {
   if (!G.finalSpawned || !G.bossDead || G.spawnQ.length) return false;
   let left = 0;
-  for (let i = 0; i < Z.n; i++) if (Z.wave[i] > 0 && Z.state[i] !== ZSTATE.dying) left++;
+  for (let i = 0; i < Z.n; i++) if (Z.wave[i] > 0 && Z.state[i] !== ZSTATE.dying && !cutOff(i)) left++;
   G.waveLeft = left;
   return left === 0;
 }

@@ -3,7 +3,11 @@
 import { beforeEach, expect, test } from 'vitest';
 import { BLD, type Building, bDestroy, placeBuilding } from '../buildings/buildings.ts';
 import { FACTION } from '../data/factions.ts';
+import { ZTYPE } from '../data/zombies.ts';
 import { freeNearFp, freshGame } from '../dev/test-fixtures.ts';
+import { fDist } from '../world/flow.ts';
+import { cellIdx } from '../world/grid.ts';
+import { Z, zSpawn } from '../zombies/zombies.ts';
 import { HUMAN } from './faction.ts';
 import { G } from './game-state.ts';
 import { outcomeStep } from './outcome.ts';
@@ -39,5 +43,19 @@ test('spent waves put the horde out and win the game', () => {
   outcomeStep();
   expect(G.out[FACTION.horde]).toBe(true);
   expect(G.over).toBe(true);
+  expect(G.won).toBe(true);
+});
+
+test('a wave zombie in a pocket no way leads out of does not hold the win up', () => {
+  const [x, z] = freeNearFp('cc', G.campX + 20, G.campZ);
+  const i = zSpawn(ZTYPE.walker, x, z, true);
+  Z.wave[i] = 1;
+  G.finalSpawned = true;
+  G.bossDead = true;
+  outcomeStep();
+  expect(G.over).toBe(false);
+  expect(G.waveLeft).toBe(1);
+  fDist[cellIdx(x, z)] = Number.POSITIVE_INFINITY;
+  outcomeStep();
   expect(G.won).toBe(true);
 });

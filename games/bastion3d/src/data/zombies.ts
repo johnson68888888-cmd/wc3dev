@@ -136,6 +136,8 @@ export const ZOMBIE = {
   /** melee: a soldier within body radius + reachSoldier m, a building cell within body radius + reachBuilding m */
   reachSoldier: 0.75,
   reachBuilding: 0.3,
+  /** chasing a soldier past an obstacle: with less than this many m left to slide sideways, the zombie is stuck */
+  slideMin: 0.5,
   /** a blow lands at this fraction of each attack cycle (the animation's impact frame); share of velocity kept each
    * step while attacking */
   hitAt: 0.55,

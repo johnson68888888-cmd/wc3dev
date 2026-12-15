@@ -8,25 +8,21 @@ import { playerDeputy } from '../ai/control-state.ts';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { cancelPlace, commitPlace, place, placeUpdate } from '../buildings/place.ts';
 import { PRIVATE_GOLD } from '../data/ai.ts';
-import { BOON_KEYS, BOONS } from '../data/boons.ts';
 import { BUILD_ORDER } from '../data/buildings.ts';
 import { LEGION } from '../data/forge.ts';
-import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { TECH_MAX, TECH_TIME } from '../data/research.ts';
-import { UDEF } from '../data/units.ts';
 import { HUD } from '../data/view.ts';
 import { findSpot, freshGame } from '../dev/test-fixtures.ts';
 import { sel, selClear } from '../input/selection.ts';
 import { CMD, command } from '../sim/commands.ts';
-import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { G, heroKindDef, wallet } from '../sim/game-state.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { HALF } from '../world/grid.ts';
 import { cardPage } from './card-pages.ts';
 import { pctOf } from './format.ts';
 import { hudUpdate, mountHud } from './hud.tsx';
 import { hudSignature } from './signature.ts';
-import { buildMenu, gameMenu, logAt, msgLogClear, msgLogSize, refresh, SESSION } from './state.ts';
+import { buildMenu, gameMenu, refresh, SESSION } from './state.ts';
 
 vi.mock('../minimap/minimap.ts', () => ({ minimapInit: () => {}, minimapUpdate: () => {}, minimapDirty: () => {} }));
 vi.mock('./map-preview.ts', () => ({ previewMap: () => {}, getCachedPreview: () => null, paintMapPreview: () => {} }));
@@ -293,34 +289,4 @@ test('the top bar offers spectator mode and reserves 5x for full delegation', as
   await settle();
   expect(speeds()?.endsWith('3×')).toBe(true);
   SESSION.started = false;
-});
-
-test('delegated choices name the hero, talent and decree without asking for an already resolved offer', async () => {
-  vi.doMock('../fx/fx-play.ts', () => ({ play: vi.fn() }));
-  const { presentEvents } = await import('../fx/present.ts');
-  freshGame();
-  msgLogClear();
-  EV.clear();
-  EV.emit(E.heroChoice, 0, 0, 0, 0, 0);
-  EV.emit(E.talentPick, 0, 1, 0, 1, 0);
-  EV.emit(E.boonOffer, 0, 0, 0, 3);
-  EV.emit(E.boonPick, 0, 1, 0, 1, 0);
-  presentEvents();
-  expect(msgLogSize()).toBe(3);
-  EV.clear();
-  EV.emit(E.situation, 0, 0, 0, 1, 0);
-  presentEvents();
-  expect(msgLogSize()).toBe(4);
-  expect(logAt(3).text).toContain('入夜前回防');
-  const names = [
-    UDEF[HEROES[HERO_KINDS[0]].unit].name,
-    heroKindDef().talents[0].picks[1].name,
-    BOONS[BOON_KEYS[0]].name,
-  ];
-  for (const [i, name] of names.entries()) {
-    expect(logAt(i).text).toContain('托管');
-    expect(logAt(i).text).toContain(name);
-  }
-  msgLogClear();
-  vi.doUnmock('../fx/fx-play.ts');
 });

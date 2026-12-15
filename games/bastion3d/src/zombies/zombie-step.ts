@@ -12,7 +12,7 @@ import { G } from '../sim/game-state.ts';
 import { blowOn } from '../units/combat-stats.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { fDist, fNext } from '../world/flow.ts';
-import { CELL, cellIdx, cellX, cellZ, gBld, gBlock } from '../world/grid.ts';
+import { CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../world/grid.ts';
 import { zombieSlope } from '../world/slope-speed.ts';
 import { pileBegin, pileSpeed } from './corpse-pile.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
@@ -122,8 +122,7 @@ function seek(i: number, dt: number, T: ZombieType): void {
   }
   if (Z.camp[i] > 0 && !G.finalSpawned && guardHome(i)) return;
   const tg = Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : null;
-  if (tg?.alive && !(tg.def.hero && G.hero.st.windwalk > 0)) chaseSoldier(i, dt, T, tg);
-  else {
+  if (!tg?.alive || (tg.def.hero && G.hero.st.windwalk > 0) || !chaseSoldier(i, dt, T, tg)) {
     Z.tgt[i] = -1;
     followFlow(i, T);
     if (steer.atkB) turnTo(i, dt, steer.atkB.x - Z.x[i], steer.atkB.z - Z.z[i], ZOMBIE.aimTurn);
@@ -147,16 +146,44 @@ function turnTo(i: number, dt: number, dx: number, dz: number, rate: number): vo
   Z.yaw[i] = lerpAngle(Z.yaw[i], Math.atan2(dx, dz), Math.min(1, dt * rate));
 }
 
-function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): void {
+/** Walks straight at soldier tg, sliding along what stands between, and hits it in reach. Where no slide is left, an
+ *  enemy building is hit; false for trees, a cliff, water or the horde's own building: the flow field leads around. */
+function chaseSoldier(i: number, dt: number, T: ZombieType, tg: Soldier): boolean {
   const ex = tg.x - Z.x[i];
   const ez = tg.z - Z.z[i];
   const d = hypot(ex, ez) + 1e-6;
   if (d < T.rad + ZOMBIE.reachSoldier) steer.atkU = tg;
   else {
+    const c = stuckAt(i, T, tg);
+    if (c >= 0) {
+      const b = gBlock[c] === BUILDING ? BLD[gBld[c]] : null;
+      if (!b || CAN_HIT[hitRow(Z.f[i]) + b.f] !== 1) return false;
+      steer.atkB = b;
+    }
     ST[0] = ex / d;
     ST[1] = ez / d;
   }
   turnTo(i, dt, ex, ez, ZOMBIE.aimTurn);
+  return true;
+}
+
+/** The blocked cell zombie i faces on its way to tg, or -1 while it can walk on or slide past. */
+function stuckAt(i: number, T: ZombieType, tg: Soldier): number {
+  const ex = tg.x - Z.x[i];
+  const ez = tg.z - Z.z[i];
+  const alongX = Math.abs(ex) > Math.abs(ez);
+  const c = faced(i, T, alongX ? Math.sign(ex) : 0, alongX ? 0 : Math.sign(ez));
+  if (gBlock[c] === FREE) return -1;
+  if (Math.abs(alongX ? ez : ex) < ZOMBIE.slideMin) return c;
+  return gBlock[faced(i, T, alongX ? 0 : Math.sign(ex), alongX ? Math.sign(ez) : 0)] === FREE ? -1 : c;
+}
+
+/** The cell at zombie i's building reach in direction (sx, sz); its own cell at the map edge. */
+function faced(i: number, T: ZombieType, sx: number, sz: number): number {
+  const r = T.rad + ZOMBIE.reachBuilding;
+  const ix = Math.floor(Z.x[i] + HALF + sx * r);
+  const iz = Math.floor(Z.z[i] + HALF + sz * r);
+  return inMap(ix, iz) ? iz * N + ix : cellIdx(Z.x[i], Z.z[i]);
 }
 
 /** Steers along the flow field toward the camp; a building in the way (or under the zombie) becomes the target. A
