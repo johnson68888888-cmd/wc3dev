@@ -7,6 +7,9 @@ export const CROWD_LOD = { zombieNear: 34, zombieFar: 50, zombieFarthest: 80 } a
 /** Light on the unlit farthest zombies: ambient = (hemisphere side-on + moon × `moon`) × `diffuse` (≈ 1/π, the Lambert
  *  albedo factor); a flat stand-in for what the lit LODs get from the lights. */
 export const FAR_LIGHT = { moon: 0.5, diffuse: 0.16 } as const;
+/** Initial instance capacity per neutral landmark variant and culling radius in m. */
+export const CAMP_LOOK = { capacity: 16, radius: 4 } as const;
+
 /** Zombie drawing, per type (walker, runner, fat). Crowd capacity of the near and far LODs (far walkers: every
  * zombie); distance to the camera weighs its height by `camY`. Drawn when within `seen` m of the view; a blob shadow
  * of `blob` × body radius (gone once the corpse sinks). The health bar shows `barT` s after a hit, `barY` m up
@@ -245,6 +248,7 @@ export const MINIMAP = {
   /** neutral camps by tier, easy to hard (rings, px radius; shown through the fog), and items on the ground */
   camp: ['#9bdc6e', '#ffd27a', '#f0704f'],
   campR: 4,
+  campPulse: { seconds: 6, period: 1.5, grow: 5 },
   /** Landmarks of a hand-made map (minimap-camps.ts drawSites): diamond half-size (px); held, free, unopened
    *  treasure. */
   siteR: 4.5,

@@ -105,6 +105,13 @@ export function computeFlow(): void {
 }
 
 const cells: number[] = [];
+
+/** First hop only, reusing the search buffer for rare detours beyond a local guard field. */
+export function pathHop(s: number, goal: number): number {
+  const t = reachableGoal(s, goal);
+  if (t < 0 || t === s || !search.search(s, t, N * N)) return -1;
+  return search.cells(s, t, cells)[0];
+}
 /**
  * Soldier path from (sx, sz) to (tx, tz), or null. A target that is blocked or cut off from the start moves to the
  * nearest cell the start can reach: no search ever runs to maxIter looking for an unreachable cell.
@@ -163,4 +170,6 @@ export function losFree(x0: number, z0: number, x1: number, z1: number): boolean
   return true;
 }
 /** Nearest free cell to c within `SOLDIER.searchRings` rings, or -1. */
-export const nearestFree = (c: number): number => nearestOpen(grid, c, SOLDIER.searchRings);
+export function nearestFree(c: number, ok?: (cell: number) => boolean): number {
+  return nearestOpen(grid, c, SOLDIER.searchRings, ok);
+}

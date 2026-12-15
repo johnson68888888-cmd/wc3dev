@@ -216,11 +216,13 @@ const wakeVisit = (j: number): void => {
   if (Z.state[j] === ZSTATE.dormant && Z.wakeT[j] <= 0) Z.wakeT[j] = ZOMBIE.alarmMin + SR.zombies() * ZOMBIE.alarmRand;
 };
 /** Wakes a dormant zombie and alarms its group (staggered). */
-export function zWake(i: number): void {
+export function zWake(i: number, relay = true): void {
   if (Z.state[i] !== ZSTATE.dormant) return;
   Z.state[i] = ZSTATE.active;
   Z.mode[i] = ANIM.move;
   Z.think[i] = 0;
-  zEach(Z.x[i], Z.z[i], ZOMBIE.alarmR, wakeVisit);
+  Z.wakeT[i] = 0;
+  // A delayed camp alarm must not reawaken the guard that raised it and has already gone back to sleep.
+  if (relay) zEach(Z.x[i], Z.z[i], ZOMBIE.alarmR, wakeVisit);
   EV.emit(E.zombieWake, Z.x[i], 0, Z.z[i]);
 }

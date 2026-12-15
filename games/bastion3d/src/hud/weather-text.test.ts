@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { HEAL } from '../data/camp-heal.ts';
 import { SLOPE } from '../data/game.ts';
 import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
+import { SNOW_RULE, WET_RULE } from '../data/wetness.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { G } from '../sim/game-state.ts';
 import { isCold } from '../weather/warmth.ts';
@@ -23,6 +24,18 @@ test('cold tip shows the zombie cold speed and warm radius from COLD', () => {
   const t = coldTipLines().join('\n');
   expect(t).toContain(`×${COLD.zSpd}`);
   expect(t).toContain(`${HEAL.r} 米`);
+  expect(t).toContain(`${HEAL.calm} 米`);
+  expect(t).toContain('不受寒冷和积雪减速');
+});
+
+test('snow depth slows unburnt zombies only, wet heat stacks and detection follows weather', () => {
+  for (const w of ['rain', 'snow', 'fog'] as const) {
+    const text = weatherTipLines(w).join('\n');
+    expect(text).toContain(`僵尸发现士兵范围 ×${WEATHER_SIM[w].zSee}`);
+    expect(text).not.toContain('士兵移速');
+    if (w !== 'fog') expect(text).toContain(`湿透时再减少 ${WET_RULE.heat * 100}%`);
+    if (w === 'snow') expect(text).toContain(`未燃烧的僵尸越慢，最多再减速 ${SNOW_RULE.slow * 100}%`);
+  }
 });
 
 test('wind arrow: east wind seen from yaw 0 points right, yaw turns it with the camera', () => {

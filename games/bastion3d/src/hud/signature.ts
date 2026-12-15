@@ -51,7 +51,8 @@ function mixSoldier(s: Soldier): void {
   mix(auraRate(s) < 1 ? 1 : 0);
   mix(guarded(s) ? 1 : 0);
   // healing sources the panel's regen shows
-  mix((inDeathAura(s) ? 1 : 0) | (inMendAura(s.x, s.z) ? 2 : 0) | (campHps(s) > 0 ? 4 : 0) | (restHps(s) > 0 ? 8 : 0));
+  mix((inDeathAura(s) ? 1 : 0) | (inMendAura(s.x, s.z) ? 2 : 0) | (restHps(s) > 0 ? 8 : 0));
+  mix(Math.round(campHps(s) * 100));
 }
 
 function mixBuilding(b: Building): void {

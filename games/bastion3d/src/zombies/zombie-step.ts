@@ -80,14 +80,15 @@ function dormantStep(i: number, dt: number): void {
   Z.mt[i] += dt;
   if (Z.wakeT[i] > 0) {
     Z.wakeT[i] -= dt;
-    if (Z.wakeT[i] <= 0) zWake(i);
+    if (Z.wakeT[i] <= 0) zWake(i, !Z.camp[i]);
     return;
   }
   Z.think[i] -= dt;
   if (Z.think[i] > 0) return;
   rethink(i, true);
   const c = cellIdx(Z.x[i], Z.z[i]);
-  if ((c >= 0 && fDist[c] < ZOMBIE.wakeFlow) || soldierNear(i)) zWake(i);
+  // Only the horde marches on buildings. A neutral guard has no reason to wake for one.
+  if ((!Z.camp[i] && c >= 0 && fDist[c] < ZOMBIE.wakeFlow) || soldierNear(i)) zWake(i);
 }
 
 // one call site of move (a stunned zombie goes through walk / move too): a second makes V8 less likely to inline it

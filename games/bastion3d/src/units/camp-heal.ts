@@ -1,29 +1,47 @@
-// Camp healing: wounded non-hero soldiers resting near a lit building (brazier, command centre, burning one) regain hp
-// slowly, unless a zombie is close. Stateless: derived from the buildings and the zombies each step.
-import { BLD } from '../buildings/buildings.ts';
+// Camp healing: wounded soldiers get the best nearby shelter's rate when the area is calm.
+import { BLD, type Building } from '../buildings/buildings.ts';
 import { bLit } from '../buildings/detect.ts';
 import { HEAL } from '../data/camp-heal.ts';
+import { isAlly } from '../sim/faction.ts';
+import { gBld, HALF, N } from '../world/grid.ts';
 import { SOL, type Soldier } from './units.ts';
 import { zNearest } from './z-nearest.ts';
 
 const R2 = HEAL.r * HEAL.r;
 
-const nearLit = (x: number, z: number): boolean => {
-  for (let i = 0; i < BLD.length; i++) {
-    const b = BLD[i];
-    if (!b?.alive) continue;
-    const dx = b.x - x;
-    const dz = b.z - z;
-    if (dx * dx + dz * dz <= R2 && bLit(b)) return true;
+/** Hp per second while hurt. A completed well or command centre overrides ordinary firelight. */
+export function campHps(s: Soldier): number {
+  if (s.def.hero) return 0;
+  const share = shelter(s);
+  return share && zNearest(s.x, s.z, HEAL.calm, s.f) < 0 ? s.def.hp * share : 0;
+}
+
+function shelterShare(s: Soldier, b: Building): number {
+  if (!b.alive || !b.done || !isAlly(s.f, b.f)) return 0;
+  if ((b.x - s.x) ** 2 + (b.z - s.z) ** 2 > R2) return 0;
+  if (b.def.key === 'cc' || b.def.key === 'well') return HEAL.core;
+  return bLit(b) ? HEAL.share : 0;
+}
+
+// Only inspect nearby occupancy cells. Multi-cell footprints still use centre distance and cannot stack.
+function shelter(s: Soldier): number {
+  const x = s.x + HALF;
+  const z = s.z + HALF;
+  const x0 = Math.max(0, Math.floor(x - HEAL.r));
+  const x1 = Math.min(N - 1, Math.floor(x + HEAL.r));
+  const z1 = Math.min(N - 1, Math.floor(z + HEAL.r));
+  let share = 0;
+  for (let iz = Math.max(0, Math.floor(z - HEAL.r)); iz <= z1; iz++) {
+    for (let i = iz * N + x0; i <= iz * N + x1; i++) {
+      const id = gBld[i];
+      if (id < 0) continue;
+      share = Math.max(share, shelterShare(s, BLD[id]));
+      if (share === HEAL.core) return share;
+    }
   }
-  return false;
-};
+  return share;
+}
 
-/** Hp per s soldier s regains by the camp now while wounded: HEAL.hps near a lit building out of combat, else 0. */
-export const campHps = (s: Soldier): number =>
-  !s.def.hero && nearLit(s.x, s.z) && zNearest(s.x, s.z, HEAL.calm, s.f) < 0 ? HEAL.hps : 0;
-
-/** Heals every living wounded non-hero soldier by HEAL.hps × dt (up to max) near a lit building and out of combat. */
 export function campHealStep(dt: number): void {
   for (let k = 0; k < SOL.length; k++) {
     const s = SOL[k] as Soldier;

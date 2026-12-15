@@ -22,18 +22,20 @@ export function killExtras(x: number, z: number): void {
   boonOnKill(x, z);
 }
 
-/** A guard of camp `k` died: the last one clears the camp and drops a glowing WC3 field rune. */
+/** The last guard clears camp k. Only its first company pays xp and drops a field rune. */
 export function guardDied(k: number): void {
   const c = G.camps[k];
   if (!c || c.left <= 0) return;
   c.left--;
   if (c.left > 0) return;
   const T = CAMPS.tiers[c.tier];
-  const gold = T.gold * campGoldMul();
+  const gold = Math.round(T.gold * campGoldMul() * (c.refilledAt ? CAMPS.refill.gold : 1));
   wallet(HUMAN).gold += gold;
   runGain(IN.camp, gold, 0);
-  bonusXp(T.xp);
-  spawnRuneAt(c.x, c.z, true);
+  if (!c.refilledAt) {
+    bonusXp(T.xp);
+    spawnRuneAt(c.x, c.z, true);
+  }
   EV.emit(E.campCleared, c.x, 0, c.z, gold, k);
 }
 

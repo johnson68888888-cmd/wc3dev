@@ -17,8 +17,13 @@ export function drawCamps(ctx: Ctx, scale: number): void {
     let any = false;
     for (const c of G.camps) {
       if (!campVisible(c.left) || Math.min(c.tier, MM.camp.length - 1) !== t) continue;
-      rings.moveTo(px(c.x) + MM.campR, px(c.z));
-      rings.arc(px(c.x), px(c.z), MM.campR, 0, TAU);
+      const age = G.time - c.refilledAt;
+      const pulse = MM.campPulse;
+      const extra =
+        c.refilledAt && age < pulse.seconds ? (pulse.grow * (1 - Math.cos((TAU * age) / pulse.period))) / 2 : 0;
+      const r = MM.campR + extra;
+      rings.moveTo(px(c.x) + r, px(c.z));
+      rings.arc(px(c.x), px(c.z), r, 0, TAU);
       any = true;
     }
     if (!any) continue;

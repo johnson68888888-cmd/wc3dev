@@ -5,6 +5,7 @@ import { HEAL } from '../data/camp-heal.ts';
 import { SLOPE } from '../data/game.ts';
 import type { MapSpec } from '../data/map.ts';
 import { COLD, WEATHER_SIM } from '../data/weather-sim.ts';
+import { SNOW_RULE, WET_RULE } from '../data/wetness.ts';
 import { pctOf } from './format.ts';
 
 type Weather = MapSpec['weather'];
@@ -55,11 +56,14 @@ export function weatherTipLines(w: Weather): string[] {
   const out: string[] = [];
   if (s.zSpd !== 1) out.push(`僵尸移速 ${times(s.zSpd)}`);
   if (s.sSpd !== 1) out.push(`士兵移速 ${times(s.sSpd)}`);
-  if (s.sight !== 1) out.push(`索敌范围 ${times(s.sight)}`);
+  if (s.sight !== 1) out.push(`我方索敌范围 ${times(s.sight)}`);
+  if (s.zSee !== 1) out.push(`僵尸发现士兵范围 ${times(s.zSee)}`);
+  if (w === 'snow') out.push(`积雪越深，未燃烧的僵尸越慢，最多再减速 ${pctOf(SNOW_RULE.slow)}`);
   if (s.fireSpread !== 1) out.push(`火势蔓延概率 ${times(s.fireSpread)}`);
   if (s.fireBurn !== 1) out.push(`树木燃烧时间 ${times(s.fireBurn)}`);
   if (s.fireHeat !== 1) out.push(`建筑受热 ${times(s.fireHeat)}`);
   if (w === 'rain' || w === 'snow') {
+    out.push(`潮湿降低建筑受热，湿透时再减少 ${pctOf(WET_RULE.heat)}`);
     const k = SLOPE.wet[w];
     out.push(`地面湿滑：上坡减速 ${times(k.up)}，下坡加速 ${times(k.down)}`);
   }
@@ -70,5 +74,6 @@ export function weatherTipLines(w: Weather): string[] {
 /** Tip lines of the cold mark. */
 export const coldTipLines = (): string[] => [
   `寒夜：未燃烧的僵尸移速 ${times(COLD.zSpd)}`,
-  `我方士兵不受寒冷减速，靠近火光（${HEAL.r} 米内）持续回血`,
+  '我方不受寒冷和积雪减速',
+  `${HEAL.calm} 米内无僵尸时，士兵在己方火光建筑或水井 ${HEAL.r} 米内回血`,
 ];

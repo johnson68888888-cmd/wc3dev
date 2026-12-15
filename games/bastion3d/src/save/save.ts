@@ -38,6 +38,7 @@ import {
   trees,
 } from '../world/grid.ts';
 import { type VisionSave, visionLoad, visionSave } from '../world/vision.ts';
+import { prepareGuardRoutes } from '../zombies/guard-flow.ts';
 import { noiseClear } from '../zombies/noise.ts';
 import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 
@@ -77,7 +78,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 // bits per faction; 63: the shooter's faction on projectiles (P.f); 65: no rubble (cells, G.rules, buildings)
 // 66: player / AI control, deputy scope, return setting and idle timers; 67: spawning pool
 // research and permanent horde mutations
-export const SAVE_VERSION = 67;
+// 68: last refill time of each camp
+export const SAVE_VERSION = 68;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -193,6 +195,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   crushLoad(s.crush);
   regrowLoad(s.regrow);
   visionLoad(s.vis);
+  prepareGuardRoutes();
   LAYOUT.ver++;
   LAYOUT.terrVer++;
   LAYOUT.wallVer++;

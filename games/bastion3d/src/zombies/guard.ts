@@ -9,6 +9,8 @@ import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G, zombieSee } from '../sim/game-state.ts';
 import { SQ, solGather, solHits } from '../units/soldier-grid.ts';
 import { SOL, type Soldier } from '../units/units.ts';
+import { cellX, cellZ } from '../world/grid.ts';
+import { guardNext } from './guard-flow.ts';
 import { Z, ZSTATE } from './zombies.ts';
 
 /** guardLeash results, and the unit direction home it writes (module scratch: no allocation). */
@@ -25,10 +27,8 @@ export function guardLeash(i: number): number {
   const tg = Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : null;
   if (!tg?.alive || unseen(tg) || (tg.x - c.x) ** 2 + (tg.z - c.z) ** 2 >= r * r) Z.tgt[i] = campIntruder(i, c, r);
   if (Z.tgt[i] >= 0) return GUARD.chase;
-  const dx = c.x - Z.x[i];
-  const dz = c.z - Z.z[i];
-  const d = hypot(dx, dz);
-  if (d < CAMPS.home && !hurt) {
+  const home = hypot(c.x - Z.x[i], c.z - Z.z[i]) < CAMPS.home;
+  if (home && !hurt) {
     Z.state[i] = ZSTATE.dormant;
     Z.mode[i] = ANIM.idle;
     Z.hp[i] = Z.mhp[i];
@@ -36,8 +36,12 @@ export function guardLeash(i: number): number {
     Z.vz[i] = 0;
     return GUARD.slept;
   }
-  GUARD.dx = dx / d;
-  GUARD.dz = dz / d;
+  const next = home ? -1 : guardNext(i);
+  const dx = next < 0 ? 0 : cellX(next) - Z.x[i];
+  const dz = next < 0 ? 0 : cellZ(next) - Z.z[i];
+  const d = hypot(dx, dz);
+  GUARD.dx = d > 0 ? dx / d : 0;
+  GUARD.dz = d > 0 ? dz / d : 0;
   return GUARD.home;
 }
 

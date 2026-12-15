@@ -7,6 +7,7 @@ import { scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
 import { LAYOUT } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
+import { campView } from '../zombies/camp-view.ts';
 import { LAYER } from './layer-gen.ts';
 import { SITE_MODELS } from './site-models.ts';
 import { zoneTexUpdate } from './zone-tex.ts';
@@ -70,5 +71,6 @@ function paint(s: Shown, k: number): void {
 export function mapView(): void {
   if (builtVer !== LAYOUT.mapVer) rebuild();
   for (let k = 0; k < shown.length; k++) paint(shown[k], k);
+  campView();
   zoneTexUpdate();
 }

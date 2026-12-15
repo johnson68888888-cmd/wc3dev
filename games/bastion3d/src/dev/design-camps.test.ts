@@ -1,5 +1,6 @@
 // DESIGN.md's camp and night sections match data/camps.ts and data/night.ts.
 import { expect, test } from 'vitest';
+import { HEAL } from '../data/camp-heal.ts';
 import { CAMPS } from '../data/camps.ts';
 import { ELITE, NIGHT, NIGHT_WAVE } from '../data/night.ts';
 import { ZT } from '../data/zombies.ts';
@@ -46,7 +47,16 @@ test('DESIGN.md camp table and rules match CAMPS', () => {
   const C = CAMPS;
   expect(md).toContain(`中等地图 ${C.count} 个，离基地 ${C.near} 米起，彼此相隔 ${C.spacing} 米以上`);
   expect(md).toContain(`营地 ${C.leash} 米内的士兵`);
+  expect(md).toContain(`回到中心 ${C.home} 米内沉睡`);
+  expect(md).toContain(`每过 ${C.refill.nights} 夜`);
+  expect(md).toContain(`当前档位 ${C.refill.gold * 100}% 的金币`);
   expect(md).toContain(`挨打后 ${C.alert.t} 秒内追击范围扩大到 ${C.alert.r} 米`);
+});
+
+test('DESIGN.md shelter range and health fractions match HEAL', () => {
+  expect(md).toContain(`${HEAL.calm} 米内没有僵尸时`);
+  expect(md).toContain(`火光建筑 ${HEAL.r} 米内每秒恢复最大生命的 ${HEAL.share * 100}%`);
+  expect(md).toContain(`指挥中心或水井 ${HEAL.r} 米内提高到 ${HEAL.core * 100}%`);
 });
 
 test('DESIGN.md night rules and elite table match NIGHT / ELITE / NIGHT_WAVE', () => {

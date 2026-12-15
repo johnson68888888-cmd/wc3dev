@@ -180,9 +180,9 @@ describe('minimap camps', () => {
   it('strokes uncleared camps once per tier in the tier colour; cleared camps are left out', () => {
     newGame(1, 1, DEFAULT_MAP);
     G.camps = [
-      { x: 10, z: 10, tier: 0, left: 3 },
-      { x: 30, z: 10, tier: 2, left: 1 },
-      { x: 50, z: 10, tier: 1, left: 0 },
+      { x: 10, z: 10, tier: 0, left: 3, refilledAt: 0 },
+      { x: 30, z: 10, tier: 2, left: 1, refilledAt: 0 },
+      { x: 50, z: 10, tier: 1, left: 0, refilledAt: 0 },
     ];
     const strokes: string[] = [];
     const ctx = {
@@ -194,5 +194,22 @@ describe('minimap camps', () => {
     };
     drawCamps(ctx as unknown as CanvasRenderingContext2D, SIDE / N);
     expect(strokes).toEqual([MM.camp[0], MM.camp[2]]);
+  });
+
+  it('pulses a refilled camp for a bounded time and stops immediately on clear', () => {
+    newGame(1);
+    const arc = vi.spyOn(RectPath.prototype, 'arc');
+    const c = { x: 10, z: 10, tier: 1, left: 1, refilledAt: 10 };
+    G.camps = [c];
+    const draw = (age: number): void => {
+      G.time = c.refilledAt + age;
+      drawCamps({ stroke: () => {} } as CanvasRenderingContext2D, 1);
+    };
+    draw(MM.campPulse.period / 2);
+    draw(MM.campPulse.seconds + MM.campPulse.period / 2);
+    c.left = 0;
+    draw(MM.campPulse.period / 2);
+    expect(arc.mock.calls.map((args: number[]) => args[2])).toEqual([MM.campR + MM.campPulse.grow, MM.campR]);
+    arc.mockRestore();
   });
 });

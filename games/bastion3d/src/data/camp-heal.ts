@@ -1,4 +1,2 @@
-// Camp healing numbers: soldiers resting by a lit building regain hp.
-
-/** Within `r` m of a lit building and with no zombie within `calm` m, a non-hero soldier regains `hps` hp per s. */
-export const HEAL = { r: 6, calm: 25, hps: 1 } as const;
+// Camp healing: share of a soldier's max hp per second within r metres, with no zombie inside calm.
+export const HEAL = { r: 6, calm: 25, share: 0.02, core: 0.04 } as const;

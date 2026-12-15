@@ -1,16 +1,15 @@
 // Neutral camps (data/camps.ts): placed on a new map with their sleeping guards (gear: loot.ts, pickup.ts).
-import { hypot, rng, TAU } from '@wc3dev/core';
+import { hypot, rng } from '@wc3dev/core';
 import { CAMPS } from '../data/camps.ts';
 import { BASE_SIZE } from '../data/map.ts';
 import { LAYER_RULE } from '../data/map-layer.ts';
-import { ZRANK } from '../data/zombies.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
-import { CAMP_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
-import { blockedAt, CAMP, cellX, cellZ, HALF, MAP } from '../world/grid.ts';
+import { CAMP, cellX, cellZ, HALF, MAP } from '../world/grid.ts';
+import { fillCamp } from './camp-guards.ts';
+import { prepareGuardRoutes } from './guard-flow.ts';
 import { freeCellsInRing } from './waves.ts';
 import { zEmpower } from './zombie-power.ts';
-import { Z, type ZType, zSpawn } from './zombies.ts';
 
 /** Camps on a map of half-size `half`: CAMPS.count scaled by the ring's area. */
 export function campCount(half: number): number {
@@ -51,6 +50,7 @@ export function placeCamps(): void {
     if (G.camps.some(near) || LAYER.sites.some(near)) continue;
     spawnCamp(r, x, z, campTier(hypot(x - CAMP.x, z - CAMP.z), far));
   }
+  prepareGuardRoutes();
 }
 
 /** The hand-made map's fixed camps (G.scn.camp: their G.camps rows, -1 for one too close to the command centre);
@@ -70,27 +70,7 @@ function fixedCamps(r: () => number): void {
 /** One camp of `tier` at (x, z): the leader in the middle, the guards around it, all asleep. Returns the leader's
  *  zombie row (-1 when the horde store is full). */
 function spawnCamp(r: () => number, x: number, z: number, tier: number): number {
-  const T = CAMPS.tiers[tier];
   const k = G.camps.length;
-  const camp = { x, z, tier, left: 0 };
-  G.camps.push(camp);
-  const guard = (type: ZType, px: number, pz: number, lead: boolean): number => {
-    const i = zSpawn(type, px, pz, false);
-    if (i < 0) return i;
-    Z.camp[i] = k + 1;
-    Z.f[i] = CAMP_F;
-    if (lead) Z.rank[i] = ZRANK.leader;
-    zEmpower(i, lead ? T.leaderHp * T.hpMul : T.hpMul, lead ? T.leaderSc : 1, lead);
-    camp.left++;
-    return i;
-  };
-  const leader = guard(T.leader, x, z, true);
-  for (const type of T.guards) {
-    const a = r() * TAU;
-    const rr = (0.5 + 0.5 * r()) * CAMPS.radius;
-    const px = x + Math.cos(a) * rr;
-    const pz = z + Math.sin(a) * rr;
-    if (!blockedAt(px, pz)) guard(type, px, pz, false);
-  }
-  return leader;
+  G.camps.push({ x, z, tier, left: 0, refilledAt: 0 });
+  return fillCamp(k, tier, r, false);
 }
