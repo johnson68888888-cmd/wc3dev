@@ -187,6 +187,8 @@ export const E = {
   mutated: 91,
   /** id = hero kind the AI chose at the altar. */
   heroChoice: 92,
+  /** v = situation, id = most threatened side */
+  situation: 93,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

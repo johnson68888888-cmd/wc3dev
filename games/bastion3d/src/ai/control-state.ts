@@ -13,6 +13,7 @@ import { ISSUE } from './touch.ts';
 export const playerDeputy = (): Deputy => G.factions[HUMAN].deputy as Deputy;
 
 export const heroPilot = (): HeroPilot => G.factions[HUMAN].pilot as HeroPilot;
+export const delegatedRun = (): boolean => playerDeputy().fullSteps * 2 > G.step;
 export const controlOn = (): boolean => playerDeputy().on || heroPilot().on;
 
 export function inControlScope(f: FactionId, def: Building['def'] | Soldier['def']): boolean {
@@ -43,6 +44,8 @@ export function takeControl(o: Building | Soldier, repairOnly = false): void {
   const since = controlBusy(o) ? -1 : G.step;
   if (o.ai) {
     o.ai = false;
+    const army = playerDeputy().army;
+    if (army && slot >= 0 && slot < army.ids.length) army.ids[slot] = -1;
     held.push({ id: o.id, slot, since, repairOnly });
   } else if (!repairOnly) {
     for (const row of held) {

@@ -9,6 +9,7 @@ import type { MutationKey } from '../data/mutations.ts';
 import type { GameRules } from '../data/rules.ts';
 import type { BuildingId, SoldierId } from '../sim/ids.ts';
 import { SQUADS } from '../zombies/squads.ts';
+import type { ArmyState } from './army-state.ts';
 import { type BrainMemory, freshMemory } from './brain.ts';
 
 /** A building that fell (not demolished) while the deputy was on, to rebuild in place; `t`: when it fell. */
@@ -19,6 +20,8 @@ interface Ruin {
 
 /** The build deputy (design/faction-ai.md 6.1): switched by the player's `deputy` command. */
 export interface Deputy {
+  army: ArmyState | null;
+  fullSteps: number;
   on: boolean;
   style: DeputyStyle;
   level: DeputyLevel;
@@ -102,6 +105,8 @@ export interface FactionState {
 }
 
 const freshDeputy = (): Deputy => ({
+  army: null,
+  fullSteps: 0,
   on: false,
   style: 'balanced',
   level: 1,

@@ -159,6 +159,18 @@ export function uKeepPrev(): void {
   }
 }
 
+// Order validation and execution consume this list synchronously. Avoid an array and predicate per squad order.
+const ordered: Soldier[] = [];
+export function orderedSoldiers(ids: readonly SoldierId[]): Soldier[] {
+  let n = 0;
+  for (let i = 0; i < SOL.length; i++) {
+    const s = SOL[i];
+    if (s.alive && ids.includes(s.id)) ordered[n++] = s;
+  }
+  ordered.length = n;
+  return ordered;
+}
+
 /** Population faction f uses: its living soldiers, soldiers in its garrisons and its training queues. */
 export function popUsed(f: number): number {
   let n = 0;

@@ -1,7 +1,8 @@
 // HUD and hotkey actions on the selection and the session (speed, sound, waves); results go to messages.
 import type { HaltOrder, PointOrder } from '@wc3dev/rts/sim';
-import { controlOn } from '../ai/control-state.ts';
+import { controlOn, playerDeputy } from '../ai/control-state.ts';
 import { PREFS, setPref } from '../app/prefs.ts';
+import { limitSpeed } from '../app/speed.ts';
 import { Snd } from '../audio/sound.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { cancelPlace, place } from '../buildings/place.ts';
@@ -42,8 +43,8 @@ export function report(reason: string): void {
 
 /** Sets the sim speed (0 = pause); a real speed is also remembered in the prefs. */
 export function setSpeed(s: number): void {
-  SESSION.speed = s;
-  if (s > 0 && !SESSION.replay) setPref('speed', s);
+  SESSION.speed = limitSpeed(s, !!playerDeputy().army);
+  if (s > 0 && !SESSION.replay) setPref('speed', limitSpeed(s, false));
   refresh();
 }
 /** Resumes paused gameplay to 1× when the player issues a direct unit movement/combat/skill order. */

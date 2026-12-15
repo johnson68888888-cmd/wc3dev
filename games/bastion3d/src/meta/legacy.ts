@@ -2,6 +2,7 @@
 // bring in. Settles a game's shards at its end; a stored item becomes a vault heirloom (legacy-gear.ts).
 import { signal } from '@preact/signals';
 import { createSaveSlots } from '@wc3dev/core';
+import { delegatedRun } from '../ai/control-state.ts';
 import { LEGACY, TREE, TREE_KEYS, type TreeKey, type TreeLevels } from '../data/legacy.ts';
 import { TRIALS } from '../data/trials.ts';
 import type { Gear } from '../gear/gear.ts';
@@ -69,7 +70,7 @@ export function settleRun(win: boolean): void {
   const up = win && G.diff >= TRIALS.fromDiff && G.trial === rec.trial && rec.trial < TRIALS.max;
   const trial = up ? rec.trial + 1 : rec.trial;
   runEnd.value = { shards, stored: false, unlocked: up ? trial : 0 };
-  const ach = check(runFacts(win), rec.ach);
+  const ach = delegatedRun() ? [] : check(runFacts(win), rec.ach);
   saveLegacy({ ...rec, shards: rec.shards + shards, trial, ach: [...rec.ach, ...ach] });
   for (const id of ach) toast(`成就解锁：${achName(id)}`, 'good');
 }

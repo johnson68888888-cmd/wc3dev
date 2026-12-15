@@ -1,11 +1,14 @@
 // Top bar: resource strip (gold, wood, population, zombies, kills), hanging wave plaque, speed and sound.
 import type { JSX } from 'preact';
+import { playerDeputy } from '../ai/control-state.ts';
+import { speedFlash } from '../app/speed.ts';
 import { Snd } from '../audio/sound.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { ECO_TICK, WAVE_DEF } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
-import { GAME_SPEEDS } from '../data/settings.ts';
+import { FULL_SPEEDS, GAME_SPEEDS, WATCH } from '../data/settings.ts';
 import { IN_COUNT, RS, RUN } from '../meta/run-stats.ts';
+import { spectating, watchToggle } from '../render/spectator.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { popUsed } from '../units/units.ts';
@@ -165,11 +168,14 @@ function Controls(): JSX.Element {
         >
           暂停
         </button>
-        {GAME_SPEEDS.map((s) => (
+        {(playerDeputy().army ? FULL_SPEEDS : GAME_SPEEDS).map((s) => (
           <button
             type="button"
-            class="bev"
+            class={speedFlash.value && SESSION.speed === s && s === WATCH.normal ? 'bev speed-flash' : 'bev'}
             key={s}
+            onAnimationEnd={() => {
+              if (s === WATCH.normal) speedFlash.value = 0;
+            }}
             {...tipHandlers(tipOf('调速', `${hotkey('speedDown')} / ${hotkey('speedUp')}`))}
             aria-pressed={pressed(SESSION.speed === s)}
             onClick={then(() => setSpeed(s))}
@@ -178,6 +184,16 @@ function Controls(): JSX.Element {
           </button>
         ))}
       </fieldset>
+      <button
+        type="button"
+        class="tbtn bev"
+        data-act="spectate"
+        aria-pressed={pressed(spectating.value)}
+        {...tipHandlers(tipOf('观战镜头', hotkey('spectate'), () => ['自动转向战况激烈处，移动镜头退出']))}
+        onClick={then(watchToggle)}
+      >
+        观战
+      </button>
       <button type="button" class="tbtn bev" aria-pressed={pressed(Snd.on)} onClick={then(toggleSound)}>
         声音：{Snd.on ? '开' : '关'}
       </button>

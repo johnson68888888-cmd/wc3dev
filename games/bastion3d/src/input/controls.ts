@@ -3,6 +3,7 @@
 // wheel zooms.
 import type { Gesture } from '@wc3dev/input';
 import { V3 } from '@wc3dev/procgeo';
+import { playerDeputy } from '../ai/control-state.ts';
 import { planAt } from '../ai/deputy-sites.ts';
 import { PREFS } from '../app/prefs.ts';
 import { quickLoad, quickSave } from '../app/session.ts';
@@ -25,6 +26,7 @@ import { toggleMsgLog } from '../hud/msg-log.tsx';
 import { aim, buildMenu, gameMenu, menuOpen, refresh, SESSION, selBox } from '../hud/state.ts';
 import { CAM, camWheel, groundAt, input, pointerOnWorld } from '../render/camera.ts';
 import { canvas } from '../render/render.ts';
+import { watchToggle } from '../render/spectator.ts';
 import { command } from '../sim/commands.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { HALF } from '../world/grid.ts';
@@ -170,11 +172,16 @@ input.on({
   upgrade: live(act.upgradeSelected),
   callWave: live(act.callWave),
   pause: live(togglePause),
-  speedUp: live(() => act.announceSpeed(stepSpeed(PREFS.speed, 1))),
-  speedDown: live(() => act.announceSpeed(stepSpeed(PREFS.speed, -1))),
+  speedUp: live(() => act.announceSpeed(stepSpeed(SESSION.speed || PREFS.speed, 1, !!playerDeputy().army))),
+  speedDown: live(() => act.announceSpeed(stepSpeed(SESSION.speed || PREFS.speed, -1, !!playerDeputy().army))),
   quickSave: live(() => void quickSave()),
   quickLoad: () => void quickLoad(),
-  home: live(camHome),
+  home: live((g) => {
+    if (!g.shift) camHome();
+  }),
+  spectate: live((g) => {
+    if (g.shift) watchToggle();
+  }),
   msgLog: live(toggleMsgLog),
   focusSelection: live((g) => focusKey(g.shift)),
   subgroup: live((g) => act.cycleSubgroup(g.shift)),

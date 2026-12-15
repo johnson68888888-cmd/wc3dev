@@ -42,7 +42,7 @@ export const stopKeyWait = (): void => wait(null);
 
 function bind(s: KeySlot, code: string): void {
   cancel = null;
-  if (s.action === 'ctlAll' && (code === 'ShiftLeft' || code === 'ShiftRight')) {
+  if ((s.action === 'ctlAll' || s.action === 'spectate') && (code === 'ShiftLeft' || code === 'ShiftRight')) {
     wait(s);
     return;
   }
@@ -80,7 +80,11 @@ export function KeyList(): JSX.Element {
                     aria-pressed={waiting.value === s ? 'true' : 'false'}
                     onClick={() => wait(waiting.value === s ? null : s)}
                   >
-                    {waiting.value !== s ? label(s) : s.action === 'ctlAll' ? 'Shift + …' : '按下新按键…'}
+                    {waiting.value !== s
+                      ? label(s)
+                      : s.action === 'ctlAll' || s.action === 'spectate'
+                        ? 'Shift + …'
+                        : '按下新按键…'}
                   </button>
                 </label>
               ))}

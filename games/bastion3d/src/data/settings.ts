@@ -64,6 +64,14 @@ export type MouseSens = (typeof MOUSE_SENS)[number]['key'];
 /** Game speeds the player picks (sim steps per real step interval; the sim itself is unchanged), and the cap on
  *  steps run in one frame: a slow device at 3× falls behind in game time instead of spiralling. */
 export const GAME_SPEEDS = [0.5, 1, 2, 3] as const;
+export const FULL_SPEEDS = [...GAME_SPEEDS, 5] as const;
+export const WATCH = {
+  shot: 6,
+  frameMs: 4,
+  fast: FULL_SPEEDS[4],
+  normal: GAME_SPEEDS[3],
+  priority: { wave: 1, camp: 2, alert: 3, ultimate: 4 },
+} as const;
 export const MAX_FRAME_STEPS = 8;
 
 /** Volume sliders: sfx bus, the pref that keeps it, label; 0–100 % in `VOLUME_STEP` steps. */
@@ -127,6 +135,7 @@ export const KEY_SLOTS: readonly KeySlot[] = [
   { action: 'camRight', n: 0, group: 'sys', name: '镜头右移' },
   { action: 'camRotLeft', n: 0, group: 'sys', name: '镜头左转' },
   { action: 'camRotRight', n: 0, group: 'sys', name: '镜头右转' },
+  { action: 'spectate', n: 0, group: 'sys', name: '观战镜头' },
   { action: 'home', n: 0, group: 'sys', name: '警报 / 回基地' },
   { action: 'focusSelection', n: 0, group: 'sys', name: '镜头聚焦选中' },
   { action: 'callWave', n: 0, group: 'sys', name: '提前来袭' },

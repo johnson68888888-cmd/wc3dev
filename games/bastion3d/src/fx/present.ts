@@ -2,10 +2,10 @@
 
 import { TEST } from '../app/env.ts';
 import { hintsNewGame, hintsScan } from '../app/hints.ts';
-import { recordBest } from '../app/prefs.ts';
 import { Snd } from '../audio/sound.ts';
 import { groanAt } from '../audio/sound-at.ts';
 import { BLD } from '../buildings/buildings.ts';
+import { PHASE, PHASE_NAMES } from '../data/army.ts';
 import { FORGESHIELD } from '../data/artifact.ts';
 import { CAMPS } from '../data/camps.ts';
 import { CODEX } from '../data/codex.ts';
@@ -26,14 +26,14 @@ import { heroUnit, ITEM_KEYS } from '../heroes/hero.ts';
 import { heroCastReset, heroCastStart } from '../heroes/hero-view.ts';
 import { lichFxReset } from '../heroes/lich-fx.ts';
 import { fxDash, fxDawn, fxFlare, fxPierce, skillFxReset } from '../heroes/skill-fx.ts';
-import { bestRev, bossShown, endResult, endScore, msg, msgLogClear, SESSION } from '../hud/state.ts';
+import { bossShown, endResult, msg, msgLogClear, SESSION } from '../hud/state.ts';
 import { showBanner } from '../hud/wave-banner.tsx';
 import { codexSeen } from '../meta/codex.ts';
-import { settleRun } from '../meta/legacy.ts';
-import { runScore } from '../meta/run-stats.ts';
+import { finishRun } from '../meta/finish-run.ts';
 import { alertHit, alertsReset, sawDryText } from '../minimap/alerts.ts';
 import { pingsReset } from '../minimap/minimap-logic.ts';
 import { inView } from '../render/in-view.ts';
+import { watchAt, watchWave } from '../render/spectator.ts';
 import { E, EV } from '../sim/events.ts';
 import { G, heroKindDef } from '../sim/game-state.ts';
 import { treeFelled } from '../trees/tree-fall.ts';
@@ -59,6 +59,7 @@ import {
   nightWarning,
   riseMsgDue,
   shortfallMsg,
+  sideNames,
   tradeMsg,
   trainedMsg,
   wallDustDue,
@@ -85,6 +86,7 @@ ON[E.zombieDie] = (x, _y, z, _v, type) => {
 /** A hit off screen raises an alert (per area, throttled): minimap ping, sound and a message. */
 function alertAt(x: number, z: number, text: string, always = false): void {
   if ((!always && inView(x, z, PRESENT.alertSeenR)) || !alertHit(x, z, G.time)) return;
+  if (!always) watchAt('alert', x, z);
   Snd.alert();
   msg(text, 'warn', { x, z });
 }
@@ -141,6 +143,7 @@ ON[E.gearSold] = (x, y, z, gold) => {
 // the effects wait for the shot to leave the hero's cast pose (hero-view.ts)
 ON[E.heroCast] = (x, _y, z, lv, k) => {
   const key = SKILL_KEYS[k];
+  if ('ult' in SKILL[key]) watchAt('ultimate', x, z);
   const hu = heroUnit();
   const hx = key === 'dash' && hu ? hu.px : G.hero.x;
   const hz = key === 'dash' && hu ? hu.pz : G.hero.z;
@@ -189,6 +192,8 @@ ON[E.heroLearn] = (x, y, z, lv, k) => {
   play(EVENT_FX.heroLearn, x, y, z);
   msg(learnMsg(UDEF[heroKindDef().unit].name, d.name, lv, 'ult' in d), 'good');
 };
+ON[E.situation] = (_x, _y, _z, v, id) =>
+  msg(`统帅 · ${PHASE_NAMES[v]}${v === PHASE.defend ? ` · ${sideNames(1 << id)}面` : ''}`);
 ON[E.heroChoice] = (_x, _y, _z, _v, id) => msg(`托管选择了${UDEF[HEROES[HERO_KINDS[id]].unit].name}`, 'good');
 ON[E.talentPick] = (x, ai, z, pick, tier) => {
   play(EVENT_FX.heroLearn, x, 0, z);
@@ -217,6 +222,7 @@ ON[E.repairsStarted] = (_x, _y, _z, n, asked) => {
 };
 ON[E.waveStart] = (total, _y, _z, k, sides) => {
   const waves = G.rules.waves;
+  watchWave(sides);
   msg(waveStartMsg(k, total, sides, waves), 'warn');
   play(EVENT_FX.waveStart, 0, 0, 0);
   for (let s = 0; s < 4; s++) {
@@ -228,12 +234,7 @@ ON[E.waveWarn] = (_x, _y, _z, k) => msg(waveWarnMsg(k, G.rules.waves), 'warn');
 ON[E.gameOver] = (_x, _y, _z, won) => {
   const win = won === 1;
   // a replay's end stays on the replay bar and reaches none of the player's records
-  if (SESSION.started && !SESSION.replay) {
-    settleRun(win);
-    const score = runScore(win);
-    endScore.value = { score, fresh: recordBest(G.map, G.diff, score) };
-    bestRev.value++;
-  }
+  if (SESSION.started && !SESSION.replay) finishRun(win);
   if (!TEST && !SESSION.replay) setTimeout(() => (endResult.value = win), win ? PRESENT.endWonMs : PRESENT.endLostMs);
   if (win) return;
   const cc = BLD.find((b) => b.def.key === 'cc');
@@ -263,7 +264,10 @@ ON[E.finalAssault] = (_x, _y, _z, n) => {
   const say = finalAssaultMsg(n);
   if (say) msg(say, 'warn');
 };
-ON[E.noiseWake] = (x, _y, z, _n, k) => alertAt(x, z, `枪声惊醒了${CAMPS.tiers[G.camps[k]?.tier ?? 0].name}的守卫！`);
+ON[E.noiseWake] = (x, _y, z, _n, k) => {
+  watchAt('camp', x, z);
+  alertAt(x, z, `枪声惊醒了${CAMPS.tiers[G.camps[k]?.tier ?? 0].name}的守卫！`);
+};
 /** Plays and clears every queued event. Call after each sim step and once per frame (UI actions emit too). */
 export function presentEvents(): void {
   wallDust = 0;

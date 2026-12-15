@@ -43,7 +43,8 @@ function accept(o: Soldier | Building | undefined): boolean {
 
 function acceptOrder(ids: readonly SoldierId[], garrison = false): boolean {
   if (!ISSUE.ai && !heroPilot().on && playerDeputy().scope !== 'all') return true;
-  for (const s of SOL) {
+  for (let i = 0; i < SOL.length; i++) {
+    const s = SOL[i];
     if (!s.alive || (garrison && s.def.hero)) continue;
     if (ids.includes(s.id) && !accept(s)) return false;
   }

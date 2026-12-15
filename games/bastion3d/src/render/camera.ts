@@ -13,6 +13,7 @@ import { groundY, RELIEF_SPAN } from '../world/heights.ts';
 import { followEnd, followStep, panBy } from './camera-follow.ts';
 import { inViewUpdate } from './in-view.ts';
 import { camera, canvas, moon, stage } from './render.ts';
+import { spectating, watchFrame } from './spectator.ts';
 
 export const CAM = {
   tx: 0,
@@ -95,6 +96,7 @@ export function camShake(a: number): void {
 }
 /** Jumps the look-at point; ends follow mode. */
 export function camFocus(x: number, z: number): void {
+  spectating.value = false;
   followEnd();
   CAM.tx = x;
   CAM.tz = z;
@@ -109,6 +111,7 @@ function camZoomTo(dist: number): void {
 }
 /** Wheel zoom by `delta` (wheel units, 100 = one notch), scaled by the 镜头速度 pref. */
 export function camWheel(delta: number): void {
+  spectating.value = false;
   camZoomTo(CAM.tdist * CAMERA.wheel ** ((delta / 100) * PREFS.camSpeed));
 }
 /** The pose a new game starts from (centred on the map's camp spawn). */
@@ -140,6 +143,7 @@ function panInput(): void {
 export function camUpdate(dt: number, target: { x: number; z: number } | null): void {
   if (CAM.orbit) CAM.tyaw += dt * CAMERA.orbit;
   panInput();
+  watchFrame(CAM, dt, !!(PAN.x || PAN.z || CAM.rotating || input.held('camRotLeft') || input.held('camRotRight')));
   const fx = PAN.x;
   const fz = PAN.z;
   if (input.held('camRotLeft')) CAM.tyaw += dt * CAMERA.rotKeys;

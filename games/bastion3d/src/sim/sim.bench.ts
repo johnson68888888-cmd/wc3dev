@@ -2,6 +2,7 @@
 // Run: npm run bench.
 import { machineScale, simAllocBytes } from '@wc3dev/devtools/bench';
 import { expect, test } from 'vitest';
+import { aiStep } from '../ai/ai-step.ts';
 import { think } from '../ai/brain.ts';
 import { controlStep } from '../ai/control.ts';
 import { DEPUTY_BRAIN } from '../ai/deputy.ts';
@@ -9,20 +10,24 @@ import { HERO_BRAIN } from '../ai/hero-brain.ts';
 import { HORDE_BRAIN } from '../ai/horde.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { CITY, DEPUTY } from '../data/ai.ts';
+import { ARMY } from '../data/army.ts';
 import {
   army,
   deputySiege,
+  fullSiege,
   heroSiege,
   hordeBaseSiege,
   hordeSiege,
   STEP_ALLOC_BUDGET,
   siege,
   siegeStep,
+  warmFullSiege,
 } from '../dev/siege-fixture.ts';
 import { computeFlow } from '../world/flow.ts';
 import { Z } from '../zombies/zombies.ts';
 import { command } from './commands.ts';
 import { CAN_HIT, FLOW_F, HUMAN, hitRow, isEnemy } from './faction.ts';
+import { G } from './game-state.ts';
 import { SIM_HZ } from './sim.ts';
 
 /** Desktop sim budget per 20 Hz step, ms (docs/rules/performance.md); a step that rebuilds the flow field included. */
@@ -103,6 +108,54 @@ test('idle checks with every building in the siege taken over', async ({ bench }
   const ms = (await bench('idle return', () => controlStep(SIM_HZ)).run({ time: 1000 })).latency.p50;
   expect(ms).toBeLessThan(budget);
 }, 60_000);
+
+// Measure every slot of the same siege. Compare medians across repeated windows to suppress scheduling noise.
+test('L4 brains over a 3000-zombie siege', () => {
+  const scale = machineScale();
+  const means: number[] = [];
+  const peaks: number[] = [];
+  const steps = Math.round(ARMY.command * SIM_HZ);
+  for (let run = 0; run < 15; run++) {
+    fullSiege();
+    for (let i = 0; i < steps; i++) siegeStep();
+    let total = 0;
+    let peak = 0;
+    for (let i = 0; i < steps; i++) {
+      G.step++;
+      const start = performance.now();
+      aiStep(1 / SIM_HZ);
+      controlStep(SIM_HZ);
+      const ms = performance.now() - start;
+      total += ms;
+      peak = Math.max(peak, ms);
+    }
+    means.push(total / steps);
+    peaks.push(peak);
+  }
+  const median = (list: number[]) => list.sort((a, b) => a - b)[list.length >> 1];
+  console.log('L4 ms/step, medians', { mean: median(means), peak: median(peaks), scale });
+  expect(median(means)).toBeLessThanOrEqual(ARMY.average * scale);
+  expect(median(peaks)).toBeLessThanOrEqual(ARMY.peak * scale);
+}, 60000);
+
+test('L4 siege stays inside the step allocation budget', () => {
+  // V8 can deoptimize zombie movement during a sample. Compare identical windows across fresh processes.
+  const samples = Array.from({ length: 5 }, () =>
+    simAllocBytes({
+      module: 'games/bastion3d/src/dev/siege-fixture.ts',
+      setup: warmFullSiege.name,
+      step: siegeStep.name,
+    }),
+  ).sort((a, b) => a.bytes - b.bytes);
+  const median = samples[samples.length >> 1];
+  console.log(
+    'L4 siege B/step',
+    samples.map((a) => a.bytes),
+    'median',
+    median.bytes,
+  );
+  expect(median.bytes, median.top).toBeLessThan(STEP_ALLOC_BUDGET);
+}, 60000);
 
 test('hero brain over a 3000-zombie siege', async ({ bench }) => {
   heroSiege();

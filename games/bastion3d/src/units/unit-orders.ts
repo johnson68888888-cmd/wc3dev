@@ -241,6 +241,15 @@ export function uAttack(units: Iterable<Soldier>, target: ZombieId, queued = fal
 /** Orders a group to (x, z) in a loose grid formation facing it: move, attack-move or patrol. `queued`: each soldier
  *  appends it to its queue, the formation laid out from where the group stands once the queue has run. */
 export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: number, queued = false): void {
+  // The brains send point orders one soldier at a time. A single slot has no formation offset.
+  if (Array.isArray(units) && units.length === 1 && !queued && !blockedAt(x, z)) {
+    const s: Soldier = units[0];
+    if (s.alive) {
+      goTo(s, kind, x, z);
+      s.qn = 0;
+    }
+    return;
+  }
   const list = [...units].filter((s) => s.alive);
   if (!list.length) return;
   const n = list.length;

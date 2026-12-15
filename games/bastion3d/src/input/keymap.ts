@@ -8,16 +8,22 @@ type Action = keyof typeof BINDING_DEFAULTS;
 /** The action map in force (camera.ts input, hotkey hints); rebinding changes it in place. */
 export const BINDINGS: { [A in Action]: Trigger[] } = copyDefaults();
 
+const pairs = { ctlAll: 'ctl', spectate: 'home' } as const;
+type ShiftAction = keyof typeof pairs;
+const shifted = (a: Action): a is ShiftAction => Object.hasOwn(pairs, a);
+const baseCode = (a: ShiftAction): string => BINDINGS[a][0].slice('key:Shift+'.length);
+const modifiers = Object.keys(pairs) as ShiftAction[];
+
 /** The input package supplies Shift on the gesture. Keep the two chords distinct in settings. */
 export function gameBindings(): typeof BINDINGS {
-  return { ...BINDINGS, ctlAll: [`key:${BINDINGS.ctlAll[0].slice('key:Shift+'.length)}`] };
+  return { ...BINDINGS, ctlAll: [`key:${baseCode('ctlAll')}`], spectate: [`key:${baseCode('spectate')}`] };
 }
 
 export function bindingLabel(action: Action, n = 0): string {
-  return action === 'ctlAll' ? `Shift+${keyLabel(gameBindings(), action)}` : keyLabel(BINDINGS, action, n);
+  return shifted(action) ? `Shift+${keyLabel(gameBindings(), action)}` : keyLabel(BINDINGS, action, n);
 }
 
-const chord = (s: KeySlot, code: string): string => (s.action === 'ctlAll' ? `Shift+${code}` : code);
+const chord = (s: KeySlot, code: string): string => (shifted(s.action) ? `Shift+${code}` : code);
 
 function copyDefaults(): { [A in Action]: Trigger[] } {
   const out = {} as { [A in Action]: Trigger[] };
@@ -59,15 +65,15 @@ function keyFixed(code: string, s?: KeySlot): boolean {
 /** Binds `code` to slot `s`. A slot already holding it takes s's old key (swap) and is returned; a fixed key is
  *  refused ('fixed'). Stores the changed keys in prefs. */
 export function rebindKey(s: KeySlot, code: string): KeySlot | 'fixed' | null {
-  if (s.action === 'ctlAll') {
+  if (shifted(s.action)) {
     const plain = keyOwner(code);
-    if (plain && (plain === 'fixed' || plain.action !== 'ctl')) return 'fixed';
-  } else if (s.action !== 'ctl' && BINDINGS.ctlAll[0] === `key:Shift+${code}`) return 'fixed';
+    if (plain && (plain === 'fixed' || plain.action !== pairs[s.action])) return 'fixed';
+  } else if (modifiers.some((m) => baseCode(m) === code && pairs[m] !== s.action)) return 'fixed';
   const key = chord(s, code);
   const owner = keyOwner(key, s);
   if (owner === 'fixed') return 'fixed';
   if (owner === s) return null;
-  if (owner && s.action === 'ctl' && BINDINGS.ctlAll[0] === `key:Shift+${slotCode(s)}`) return 'fixed';
+  if (owner && modifiers.some((m) => baseCode(m) === slotCode(s) && pairs[m] === s.action)) return 'fixed';
   if (owner && keyFixed(slotCode(s), owner)) return 'fixed';
   if (owner) setSlot(owner, slotCode(s));
   setSlot(s, key);
@@ -109,8 +115,11 @@ export function applyKeys(keys: Readonly<Record<string, string>>): void {
   const codes = KEY_SLOTS.map((s) => (keys[slotId(s)] ? chord(s, keys[slotId(s)]) : defaultCode(s)));
   keepPreviousKey(codes, keys);
   const clash = new Set(codes).size < codes.length || codes.some((c, i) => keyFixed(c, KEY_SLOTS[i]));
-  const base = codes[KEY_SLOTS.findIndex((s) => s.action === 'ctlAll')].slice('Shift+'.length);
-  if (clash || keyFixed(base) || codes.some((c, i) => c === base && KEY_SLOTS[i].action !== 'ctl')) return;
+  if (clash) return;
+  for (const m of modifiers) {
+    const base = codes[KEY_SLOTS.findIndex((s) => s.action === m)].slice('Shift+'.length);
+    if (keyFixed(base) || codes.some((c, i) => c === base && KEY_SLOTS[i].action !== pairs[m])) return;
+  }
   for (const [i, s] of KEY_SLOTS.entries()) setSlot(s, codes[i]);
 }
 applyKeys(PREFS.keys);

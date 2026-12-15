@@ -1,8 +1,19 @@
-// Game speed steps: the next / previous entry of GAME_SPEEDS, clamped at both ends.
-import { GAME_SPEEDS } from '../data/settings.ts';
+// The extra speed is session-only. The simulation clock and replay log never see a speed choice.
+import { signal } from '@preact/signals';
+import { FULL_SPEEDS, GAME_SPEEDS, WATCH } from '../data/settings.ts';
 
-/** The speed one step up (`dir` 1) or down (-1) from `speed`. */
-export function stepSpeed(speed: number, dir: 1 | -1): number {
-  const i = (GAME_SPEEDS as readonly number[]).indexOf(speed);
-  return GAME_SPEEDS[Math.min(GAME_SPEEDS.length - 1, Math.max(0, i + dir))] ?? 1;
+export const speedFlash = signal(0);
+
+export function stepSpeed(speed: number, dir: 1 | -1, full = false): number {
+  const list: readonly number[] = full ? FULL_SPEEDS : GAME_SPEEDS;
+  const i = (FULL_SPEEDS as readonly number[]).indexOf(speed);
+  return list[Math.min(list.length - 1, Math.max(0, i + dir))] ?? 1;
+}
+
+export function limitSpeed(speed: number, full: boolean, ms = 0): number {
+  if (speed !== WATCH.fast) return speed;
+  if (!full) return WATCH.normal;
+  if (ms <= WATCH.frameMs) return speed;
+  speedFlash.value++;
+  return WATCH.normal;
 }

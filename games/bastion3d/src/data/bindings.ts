@@ -70,6 +70,7 @@ export const BINDING_DEFAULTS = {
   quickSave: ['key:KeyK'],
   quickLoad: ['key:KeyL'],
   home: ['key:Space'],
+  spectate: ['key:Shift+Space'],
   /** Message log panel (the last HUD.msgLogMax messages). */
   msgLog: ['key:Enter'],
   focusSelection: ['key:KeyF'],

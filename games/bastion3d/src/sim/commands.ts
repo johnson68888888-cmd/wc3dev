@@ -57,7 +57,7 @@ import { boonApply, boonCheck } from '../meta/boons.ts';
 import { legacyApply, legacyCheck } from '../meta/legacy-gear.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
 import { uAttack, uHalt, uOrder } from '../units/unit-orders.ts';
-import { SOL } from '../units/units.ts';
+import { orderedSoldiers as soldiers } from '../units/units.ts';
 import { foundBaseAt } from '../world/found-base.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { guardCommands } from './command-guard.ts';
@@ -142,7 +142,6 @@ type World = typeof G;
 /** Building `id` when it is the player's (the commands other than `build` act on the player's things only). */
 const bld = (id: BuildingId): Building | undefined => (BLD[id]?.f === HUMAN ? BLD[id] : undefined);
 const alive = (id: BuildingId): Building | undefined => (bld(id)?.alive ? bld(id) : undefined);
-const soldiers = (ids: readonly SoldierId[]) => SOL.filter((s) => s.alive && ids.includes(s.id));
 const buildings = (ids: readonly BuildingId[]): Building[] => ids.map(bld).filter((b) => b !== undefined);
 /** Why zombie `id` can't be ordered attacked: gone or dying; '' when it can. */
 const zombieCheck = (id: ZombieId): string => {

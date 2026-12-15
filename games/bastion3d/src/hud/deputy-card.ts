@@ -45,20 +45,20 @@ function delayButton(): CardCmd {
     icon: 'returnTime',
     name: label,
     key: '',
-    tip: `自动交还（点击切换） · 建筑${returnHint(returnSeconds('building'))} · 英雄${returnHint(returnSeconds('hero'))}`,
+    tip: `自动交还（点击切换） · 士兵和建筑${returnHint(returnSeconds('building'))} · 英雄${returnHint(returnSeconds('hero'))}`,
     run: nextDelay,
   };
 }
 
 const styles = Object.keys(DEPUTY_STYLE) as DeputyStyle[];
-const levels = ['勤务官', '蓝图规划师', '城建副官'];
+const levels = ['勤务官', '蓝图规划师', '城建副官', '全托管'];
 function levelButton(): CardCmd {
   const d = playerDeputy();
   const level = DEPUTY_LEVELS[d.level % DEPUTY_LEVELS.length];
   return {
     act: 'deputyLevel',
     icon: 'upgrade',
-    name: `L${d.level}`,
+    name: d.level === 4 ? '全托管' : `L${d.level}`,
     key: '',
     tip: `${levels[d.level - 1]} · 点击切换至 ${levels[level - 1]}`,
     run: () => report(command({ t: 'deputy', level })),
@@ -138,12 +138,14 @@ export function deputyCmds(): CardCmd[] {
       name: d.on ? '副官 开' : '副官 关',
       key: '',
       tip:
-        d.level === 3
-          ? '蓝图优先，自动发展、布防、研究和募兵，波次中只修理'
-          : d.level === 2
-            ? '勤务之外，按蓝图顺序施工'
-            : `城建副官（${d.on ? '开' : '关'}）：修理耐久低于 ${DEPUTY.repairBelow * 100}% 的建筑，` +
-              `建筑倒下 ${DEPUTY.rebuildDelay} 秒后原地重建，人口将满时补造民居；只花保留线以上的钱，你下的命令优先`,
+        d.level === 4
+          ? '城建、英雄和军队全托管。超过半局不计成就和最佳成绩'
+          : d.level === 3
+            ? '蓝图优先，自动发展、布防、研究和募兵，波次中只修理'
+            : d.level === 2
+              ? '勤务之外，按蓝图顺序施工'
+              : `城建副官（${d.on ? '开' : '关'}）：修理耐久低于 ${DEPUTY.repairBelow * 100}% 的建筑，` +
+                `建筑倒下 ${DEPUTY.rebuildDelay} 秒后原地重建，人口将满时补造民居；只花保留线以上的钱，你下的命令优先`,
       run: toggleDeputy,
       on: d.on,
     },
@@ -159,6 +161,6 @@ export function deputyCmds(): CardCmd[] {
   ];
   if (controlOn()) cmds.push(delayButton());
   if (d.level >= 2) cmds.push(...planButtons());
-  if (d.level === 3) cmds.push(...cityButtons());
+  if (d.level >= 3) cmds.push(...cityButtons());
   return cmds;
 }
