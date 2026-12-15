@@ -16,7 +16,6 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { rubbleViewReset } from '../buildings/rubble-view.ts';
 import { FOREST_CELLS, WIND } from '../data/terrain.ts';
 import { SNOW_LOOK } from '../data/weather.ts';
 import { fireViewReset } from '../fire/tree-fire-view.ts';
@@ -195,7 +194,6 @@ export function forestBuild(): void {
   shadowOnly.length = 0;
   fallReset();
   fireViewReset();
-  rubbleViewReset();
   footprintReset();
   forest();
   regrowViewReset();

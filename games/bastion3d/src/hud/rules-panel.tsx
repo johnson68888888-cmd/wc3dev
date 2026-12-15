@@ -139,8 +139,7 @@ export function PresetStrip({ compact = false }: { compact?: boolean }): JSX.Ele
 
 function terrSummary(r: GameRules): string {
   const terr = r.terrMul === 0 ? '全图建造' : `基地领土 ${Math.round(BDEF.cc.terr * r.terrMul)} 格`;
-  const rub = RULE_OPTIONS.rubble.find((o) => o.v === r.rubble)?.label ?? '';
-  return `${terr} · ${rub}`;
+  return `${terr} · 建造 ${r.buildSpeed}×`;
 }
 
 export function RulesPane(): JSX.Element {
@@ -185,11 +184,6 @@ export function RulesPane(): JSX.Element {
 
         <Card icon="tower" title="建造与领土" summary={terrSummary(r)}>
           <RuleRow k="terrMul" label="领土扩充" tip="各建筑提供的可建造领土半径倍率；选「全图」可随时随地自由建造" />
-          <RuleRow
-            k="rubble"
-            label="倒塌废墟"
-            tip="建筑摧毁后原地是否残留阻挡废墟：「原地重建」立即可补建，「永久废墟」永远占格"
-          />
           <RuleRow k="buildSpeed" label="建造速度" tip="建筑施工进度与兵营 / 祭坛训练速度倍率" />
           <RuleRow
             k="fireSpread"

@@ -18,7 +18,6 @@ import type { BuildingId, SoldierId } from '../sim/ids.ts';
 import { CELL, FLOW, gBld, gBlock, gClaim, HALF, inMap, LAYOUT, N, wallTouched } from '../world/grid.ts';
 import { noiseAt } from '../zombies/noise.ts';
 import { garrisonTake, wallSetTake } from './bld-mods.ts';
-import { leaveRubble } from './rubble.ts';
 import { sawClaim } from './sawmill.ts';
 import { territoryUpdate } from './territory.ts';
 
@@ -54,7 +53,6 @@ export interface Building {
   aimYaw: number;
   shotT: number;
   hpAtDone: number;
-  rubble: number;
   heat: number;
   garN: number;
   garU: number[];
@@ -146,7 +144,6 @@ export function placeBuilding(
     aimYaw: 0,
     shotT: -99,
     hpAtDone: 1,
-    rubble: 0,
     heat: 0,
     garN: 0,
     garU: garCol(def),
@@ -244,10 +241,7 @@ export function bDestroy(b: Building, quiet = false): void {
   b.alive = false;
   b.hp = 0;
   vacate(b);
-  if (!quiet) {
-    leaveRubble(b);
-    BLD_HOOK.collapse(b);
-  }
+  if (!quiet) BLD_HOOK.collapse(b);
   FLOW.dirty = true;
   if (b.done && b.def.terr) territoryUpdate(BLD);
   G.dirtyEco = true;
