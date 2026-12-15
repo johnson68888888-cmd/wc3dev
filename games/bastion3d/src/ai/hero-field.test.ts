@@ -18,7 +18,7 @@ import { heroPilot } from './control-state.ts';
 import { HERO_BRAIN as brain } from './hero-brain.ts';
 
 const bow = (v: number): Gear => ({ base: 'bow', lv: 1, q: 0, aff: [{ k: 'dmg', v }] });
-const camp = (x: number, tier = 0) => ({ x, z: 0, tier, left: 1 });
+const camp = (x: number, tier = 0) => ({ x, z: 0, tier, left: 1, refilledAt: 0 });
 function setup() {
   const { hero } = withHero();
   command({ t: 'heroPilot', on: true });

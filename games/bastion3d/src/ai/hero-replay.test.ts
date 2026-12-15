@@ -12,7 +12,7 @@ import { heroPilot } from './control-state.ts';
 
 test('ordinary game keeps the pre-hero-brain state hash', () => {
   replayGame(1, 5, [], 500);
-  expect(stateHash()).toBe('e213b7ef');
+  expect(stateHash()).toBe('a10ee426');
 });
 
 function until(step: number): void {
