@@ -164,17 +164,17 @@ export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
     props: [
       {
         bone: 'hand_r',
-        up: [0.74, 0.67, 0.05],
-        front: [-0.25, 0.25, 0.94],
+        up: [0.95, 0.22, 0.22],
+        front: [-0.24, 0.04, 0.97],
         pos: [-0.01, 0.085, 0.015],
         scale: 1.0,
         glow: 3.0,
       },
       {
         bone: 'forearm_l',
-        up: [-0.66, 0.25, 0.71],
-        front: [-0.52, 0.56, -0.65],
-        pos: [-0.045, 0.16, -0.12],
+        up: [-0.99, -0.05, 0.06],
+        front: [-0.08, 0.52, -0.85],
+        pos: [-0.01, 0.18, -0.11],
         scale: 0.95,
         glow: 3.0,
       },
