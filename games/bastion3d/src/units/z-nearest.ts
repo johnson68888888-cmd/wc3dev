@@ -1,6 +1,8 @@
-// Nearest-zombie search for shooters and units (optional per-candidate filter). No three / DOM.
+// Nearest-zombie search for shooters and units (optional per-candidate filter): only zombies the asking faction may
+// attack (sim/faction.ts canHit). No three / DOM.
 
 import { ZOMBIE, ZT } from '../data/zombies.ts';
+import { CAN_HIT, HUMAN, hitRow } from '../sim/faction.ts';
 import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
 
 /** Query point and range for zNearestScan, written by hot callers (a double passed to a call is a heap number). */
@@ -8,8 +10,15 @@ export const NQ = new Float64Array(3);
 export const NQ_X = 0;
 export const NQ_Z = 1;
 export const NQ_RANGE = 2;
-/** Nearest living zombie in range of its body, dormant ones ranked farther; -1 if none. */
-export const zNearest = (x: number, z: number, range: number): number => zNearestExcept(x, z, range, -1);
+/** CAN_HIT row of the faction asking (an integer, so a plain module variable stays unboxed). */
+let askRow = hitRow(HUMAN);
+/** Sets the faction the next zNearestScan asks for. */
+export function zAskFor(f: number): void {
+  askRow = hitRow(f);
+}
+/** Nearest living zombie faction f may attack, in range of its body, dormant ones ranked farther; -1 if none. */
+export const zNearest = (x: number, z: number, range: number, f: number = HUMAN): number =>
+  zNearestExcept(x, z, range, -1, null, f);
 /**
  * Nearest zombie as zNearest, skipping `skip` and any `ok` rejects (null: all); `ok` must not search zombies itself.
  */
@@ -19,16 +28,19 @@ export function zNearestExcept(
   range: number,
   skip: number,
   ok: ((i: number) => boolean) | null = null,
+  f: number = HUMAN,
 ): number {
+  zAskFor(f);
   NQ[NQ_X] = x;
   NQ[NQ_Z] = z;
   NQ[NQ_RANGE] = range;
   return zNearestScan(skip, ok);
 }
 /**
- * zNearestExcept for the point and range in NQ. `reach` runs for every candidate in range (keep it cheap); `ok` only
- * for one that beats the best so far (rays). Neither may gather or search zombies. The hits come from zGather and the
- * loop is inline: a visitor callback gets its squared distance as a boxed double on every call.
+ * zNearestExcept for the point and range in NQ and the faction set by zAskFor. `reach` runs for every candidate in
+ * range (keep it cheap); `ok` only for one that beats the best so far (rays). Neither may gather or search zombies. The
+ * hits come from zGather and the loop is inline: a visitor callback gets its squared distance as a boxed double on
+ * every call.
  */
 export function zNearestScan(
   skip: number,
@@ -43,7 +55,7 @@ export function zNearestScan(
   let bd = Number.POSITIVE_INFINITY;
   for (let k = 0; k < n; k++) {
     const i = hits[k] as number;
-    if (Z.state[i] === ZSTATE.dying || i === skip) continue;
+    if (Z.state[i] === ZSTATE.dying || i === skip || CAN_HIT[askRow + Z.f[i]] === 0) continue;
     const d = Math.sqrt(hd2[k] as number) - ZT[Z.type[i]].rad;
     if (d > range || (reach !== null && !reach(i))) continue;
     const s = Z.state[i] === ZSTATE.dormant ? d * ZOMBIE.dormantFar + ZOMBIE.dormantAdd : d;

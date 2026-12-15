@@ -6,16 +6,23 @@ import { FACTION_COUNT, FACTIONS, type FactionDef, type FactionId, RELATION, REL
 import type { UnitKey } from '../data/units.ts';
 
 const FC = FACTION_COUNT;
-/** [a * FACTION_COUNT + b]: 1 when they are enemies, when allied. */
+/** [a * FACTION_COUNT + b]: 1 when a may attack b (enemy or neutral; hot loops read hitRow(a) + b), when they are
+ *  enemies, when allied. */
+export const CAN_HIT = new Uint8Array(FC * FC);
 const ENEMY = new Uint8Array(FC * FC);
 const ALLY = new Uint8Array(FC * FC);
 for (let a = 0; a < FC; a++)
   for (let b = 0; b < FC; b++) {
     const r = RELATIONS[a][b];
+    CAN_HIT[a * FC + b] = r === RELATION.ally ? 0 : 1;
     ENEMY[a * FC + b] = r === RELATION.enemy ? 1 : 0;
     ALLY[a * FC + b] = r === RELATION.ally ? 1 : 0;
   }
 
+/** a may attack b: its units target b's units and buildings (neutral ones too: they fight back). */
+export const canHit = (a: number, b: number): boolean => CAN_HIT[a * FC + b] === 1;
+/** Faction a's row in CAN_HIT. */
+export const hitRow = (a: number): number => a * FC;
 /** a and b are enemies: a's crowds march on b's buildings, b's fall wins the game for a. */
 export const isEnemy = (a: number, b: number): boolean => ENEMY[a * FC + b] === 1;
 /** a and b are on one side (a faction is its own ally): they win and lose together. */

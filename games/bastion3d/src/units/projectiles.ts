@@ -9,6 +9,7 @@ import { arc, heroKill, heroShotLanded, heroSteal } from '../gear/legend.ts';
 import { SRC, setSrc } from '../meta/run-stats.ts';
 import { boonCount } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { windAt } from '../weather/wind-sim.ts';
@@ -61,6 +62,8 @@ const P_COLS = {
   /** shooter's SOL slot (-1: a building) and id: a kill counts for that soldier if the slot still holds it */
   own: Int32Array,
   oid: Int32Array,
+  /** the shooter's faction: its splash hits only zombies that faction may attack (sim/faction.ts) */
+  f: Uint8Array,
 } as const satisfies PackedSchema;
 export type ProjSave = PackedSave<typeof P_COLS>;
 /** Projectiles in flight: packed rows 0..P.n-1. */
@@ -96,7 +99,7 @@ function drift(i: number, k: number): void {
 
 /**
  * Fires an atk-type shot of dmg (scaled by the height gap to the target) at zombie row zi; `own`: shooter's SOL slot
- * (-1: a building); `crit`: a crit.
+ * (-1: a building); `crit`: a crit; `f`: the shooter's faction (default: the soldier's, else the player's).
  */
 export function fireProj(
   sx: number,
@@ -108,9 +111,11 @@ export function fireProj(
   o: ProjOpts,
   own = -1,
   crit = false,
+  f: number = own >= 0 ? SOL[own].f : HUMAN,
 ): void {
   const i = P.add();
   if (i < 0) return;
+  P.f[i] = f;
   const tx = Z.x[zi];
   const tz = Z.z[zi];
   const dist = hypot(tx - sx, tz - sz) + 0.01;
@@ -205,7 +210,7 @@ function blockedInFlight(i: number): boolean {
 function explode(i: number, x: number, z: number, splash: number): void {
   const atk = ATTACK_TYPES[P.atk[i]] as AtkType;
   const bolt = P.own[i] < 0 && P.rock[i] === 0 ? target(i) : -1; // a ballista bolt's zombie (stones never chain)
-  zDamageArea(x, z, splash, P.dmg[i], atk);
+  zDamageArea(x, z, splash, P.dmg[i], atk, P.f[i]);
   if (bolt >= 0) buildingHit(bolt);
   const s = P.own[i] >= 0 ? SOL[P.own[i]] : undefined;
   if (s?.id === P.oid[i] && s.def.key === 'firebearer') firePotBurst(x, z);

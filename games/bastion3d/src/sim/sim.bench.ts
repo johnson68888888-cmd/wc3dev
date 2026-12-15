@@ -5,8 +5,11 @@ import { expect, test } from 'vitest';
 import { think } from '../ai/brain.ts';
 import { DEPUTY_BRAIN } from '../ai/deputy.ts';
 import { HORDE_BRAIN } from '../ai/horde.ts';
+import { BLD } from '../buildings/buildings.ts';
 import { army, deputySiege, hordeSiege, STEP_ALLOC_BUDGET, siege, siegeStep } from '../dev/siege-fixture.ts';
 import { computeFlow } from '../world/flow.ts';
+import { Z } from '../zombies/zombies.ts';
+import { CAN_HIT, FLOW_F, HUMAN, hitRow, isEnemy } from './faction.ts';
 
 /** Desktop sim budget per 20 Hz step, ms (docs/rules/performance.md); a step that rebuilds the flow field included. */
 const STEP_BUDGET_MS = 4;
@@ -50,6 +53,25 @@ test('flow field over the siege base', async ({ bench }) => {
   const flowMs = (await bench('computeFlow', computeFlow).run({ time: 2000 })).latency.p50;
   console.log(`step + flow: ${stepMs.toFixed(2)} + ${flowMs.toFixed(2)} ms (medians)`);
   expect(stepMs + flowMs).toBeLessThan(budget);
+}, 60_000);
+
+/** Most the faction lookups may add to a step, ms (design/horde-buildings.md 2.4): one relation check per zombie
+ *  (a full target scan) and one per building (the flow field's sources) is more than any step does. */
+const RELATION_BUDGET_MS = 0.05;
+let relSeen = 0;
+function relationPass(): void {
+  const row = hitRow(HUMAN);
+  for (let i = 0; i < Z.n; i++) relSeen += CAN_HIT[row + Z.f[i]];
+  for (const b of BLD) if (b && isEnemy(FLOW_F, b.f)) relSeen++;
+}
+
+test('faction relation checks over the whole siege crowd', async ({ bench }) => {
+  siege();
+  for (let i = 0; i < 40; i++) siegeStep();
+  const budget = RELATION_BUDGET_MS * machineScale();
+  const ms = (await bench('relation pass', relationPass).run({ time: 1000 })).latency.p50;
+  console.log(`relation pass: ${ms.toFixed(4)} ms (median), budget ${budget.toFixed(3)} ms, ${relSeen > 0}`);
+  expect(ms).toBeLessThan(budget);
 }, 60_000);
 
 /** Most one build-deputy think may take, ms (design/faction-ai.md 4.5: an AI step's peak). */

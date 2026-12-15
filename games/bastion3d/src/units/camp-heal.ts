@@ -21,7 +21,7 @@ const nearLit = (x: number, z: number): boolean => {
 
 /** Hp per s soldier s regains by the camp now while wounded: HEAL.hps near a lit building out of combat, else 0. */
 export const campHps = (s: Soldier): number =>
-  !s.def.hero && nearLit(s.x, s.z) && zNearest(s.x, s.z, HEAL.calm) < 0 ? HEAL.hps : 0;
+  !s.def.hero && nearLit(s.x, s.z) && zNearest(s.x, s.z, HEAL.calm, s.f) < 0 ? HEAL.hps : 0;
 
 /** Heals every living wounded non-hero soldier by HEAL.hps × dt (up to max) near a lit building and out of combat. */
 export function campHealStep(dt: number): void {

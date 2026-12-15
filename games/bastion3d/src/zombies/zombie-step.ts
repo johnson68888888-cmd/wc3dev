@@ -7,6 +7,7 @@ import { SKILL } from '../data/skills.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { CAN_HIT, hitRow } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { blowOn } from '../units/combat-stats.ts';
 import { SOL, type Soldier } from '../units/units.ts';
@@ -166,7 +167,7 @@ function followFlow(i: number, T: ZombieType): void {
     return;
   }
   if (gBlock[c] === BUILDING) {
-    steer.atkB = BLD[gBld[c]]; // standing on a building cell (placed on top of it)
+    hitBuilding(i, gBld[c]); // standing on a building cell (placed on top of it)
     return;
   }
   const q = Z.sq[i];
@@ -176,8 +177,15 @@ function followFlow(i: number, T: ZombieType): void {
   }
   const nx = fNext[c];
   if (nx < 0) steer.idle = true;
-  else if (gBlock[nx] === BUILDING && distToCell(x, z, nx) < T.rad + ZOMBIE.reachBuilding) steer.atkB = BLD[gBld[nx]];
+  else if (gBlock[nx] === BUILDING && distToCell(x, z, nx) < T.rad + ZOMBIE.reachBuilding) hitBuilding(i, gBld[nx]);
   else aimAt(x, z, nx);
+}
+
+/** Zombie i goes for building id in its way, or stands when its faction may not attack it (sim/faction.ts). */
+function hitBuilding(i: number, id: number): void {
+  const b = BLD[id];
+  if (CAN_HIT[hitRow(Z.f[i]) + b.f] === 1) steer.atkB = b;
+  else steer.idle = true;
 }
 
 /** Unit steer direction from (x, z) to flow cell nx, or halfway to the cell after it across open ground. */

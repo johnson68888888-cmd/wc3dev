@@ -4,6 +4,7 @@ import { createFlowField, createGridAStar, createGridRegions, nearestOpen } from
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { SOLDIER } from '../data/units.ts';
 import { FLOW_DEF } from '../data/zombies.ts';
+import { FLOW_F, isEnemy } from '../sim/faction.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, FLOW, gBld, gBlock, gWide, LAYOUT, N, TREE_FELLS } from './grid.ts';
 
 // module constants for the per-cell rules (docs/rules/performance.md)
@@ -94,7 +95,8 @@ function readChanged(): void {
 export function computeFlow(): void {
   readChanged();
   field.reset();
-  for (const b of BLD) if (b?.alive && !b.def.wall) for (const c of b.cells) field.source(c);
+  // the horde walks toward every building of a faction it is at war with (sim/faction.ts)
+  for (const b of BLD) if (b?.alive && !b.def.wall && isEnemy(FLOW_F, b.f)) for (const c of b.cells) field.source(c);
   field.spread();
   // the kernel's memory may have grown during the search, which replaces its arrays
   fDist = field.dist;
