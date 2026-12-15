@@ -1,8 +1,10 @@
 // Full delegation is driven by one logged command. Keep both a checkpoint and a whole-match regression.
 import { expect, test } from 'vitest';
 import { BLD } from '../buildings/buildings.ts';
+import { DEPUTY_STYLE } from '../data/ai.ts';
 import { ARMY } from '../data/army.ts';
 import { BDEF } from '../data/buildings.ts';
+import { TECH_MAX } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
 import { runSim } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
@@ -56,15 +58,26 @@ test('command replay and loading mid-wave reproduce squad orders, quotas and own
   expect(stateHash()).toBe(end);
 }, 90000);
 
-type Counts = { camps: number; casts: number; trained: number; placed: number; garrison: number; late: number };
+type Counts = {
+  camps: number;
+  casts: number;
+  trained: number;
+  placed: number;
+  garrison: number;
+  late: number;
+  field: number;
+};
 function wave(counts: Counts): void {
   const a = playerDeputy().army;
   if (!a) return;
   for (const b of BLD) counts.garrison += b.garN;
+  let field = 0;
   for (const s of SOL) {
+    if (s.alive && !s.def.hero && !s.def.summon) field++;
     if (!s.alive || a.squad[s.slot] !== ARMY.sortie || a.ids[s.slot] !== s.id) continue;
     if (Math.hypot(s.x - CAMP.x, s.z - CAMP.z) > BDEF.cc.terr) counts.late++;
   }
+  counts.field = Math.max(counts.field, field);
 }
 function record(counts: Counts): void {
   for (let k = 0; k < EV.n; k++) {
@@ -79,7 +92,7 @@ function record(counts: Counts): void {
 
 test('normal seed 5 wins unattended with an active city, hero and army', () => {
   const a = start();
-  const counts = { camps: 0, trained: 0, casts: 0, placed: 0, garrison: 0, late: 0 };
+  const counts = { camps: 0, trained: 0, casts: 0, placed: 0, garrison: 0, late: 0, field: 0 };
   runSim(
     1500,
     () => G.over,
@@ -87,6 +100,8 @@ test('normal seed 5 wins unattended with an active city, hero and army', () => {
   );
   expect(G.won).toBe(true);
   expect(counts.late).toBe(0);
+  expect(counts.field).toBeGreaterThan(DEPUTY_STYLE.balanced.soldiers);
+  for (const key of ARMY.tech) expect(G.tech[key]).toBe(TECH_MAX);
   expect(playerDeputy().fullSteps).toBe(G.step);
   expect(Math.abs(a.thinks - G.step / (ARMY.command * SIM_HZ))).toBeLessThan(2);
   const { camps, trained, casts, placed, garrison } = counts;

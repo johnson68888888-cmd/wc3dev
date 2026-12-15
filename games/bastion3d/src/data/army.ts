@@ -21,6 +21,8 @@ export const ARMY = {
   garrison: 2,
   line: 4,
   tech: ['fort', 'weapon', 'armor'],
+  population: { balanced: 64, army: 80, turtle: 48 },
+  barracks: 2,
   wood: 16,
   houses: 10,
   towers: 16,
@@ -41,25 +43,25 @@ export const CAMPAIGN_BOON: Partial<Record<BoonKey, number>> = {
   fortress: 6,
 };
 
-// Rows by situation. Shares of each resource for recruitment and the hero, remainder goes to construction.
+// Rows by situation. Keep the daytime recruitment share during attacks so replacements can still train.
 type Split = readonly [number, number];
 export const QUOTAS = {
   balanced: [
     [0.22, 0.12],
     [0.16, 0.08],
-    [0.1, 0.1],
+    [0.22, 0.1],
     [0.18, 0.1],
   ],
   army: [
     [0.35, 0.12],
     [0.26, 0.1],
-    [0.18, 0.1],
+    [0.35, 0.1],
     [0.3, 0.1],
   ],
   turtle: [
     [0.15, 0.1],
     [0.12, 0.08],
-    [0.08, 0.08],
+    [0.15, 0.08],
     [0.14, 0.1],
   ],
 } as const satisfies Record<DeputyStyle, readonly [Split, Split, Split, Split]>;

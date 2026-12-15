@@ -28,13 +28,19 @@ const style = () => DEPUTY_STYLE[playerDeputy().style];
 const available = (b: Building): boolean =>
   b.ai && b.alive && b.done && !b.queue.length && !researchAt(b.id) && !touchedId(HUMAN, b.id);
 
-export const city = { wave: false, prepare: false, saving: false };
+export const city = { wave: false, prepare: false, saving: false, recover: false, training: false };
 
-function countBuildings(): void {
+function countBuildings(full: boolean): void {
+  city.training = false;
   for (let i = 0; i < BUILD_ORDER.length; i++) counts[BUILD_ORDER[i]] = 0;
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
-    if (b.alive && b.f === HUMAN && b.def.key !== 'cc' && !b.dry) counts[b.def.key]++;
+    if (!b.alive || b.f !== HUMAN || b.def.key === 'cc' || b.dry) continue;
+    if (full && b.def.key === 'barracks') {
+      if (!b.ai) continue;
+      if (b.queue.length) city.training = true;
+    }
+    counts[b.def.key]++;
   }
 }
 
@@ -51,14 +57,16 @@ export function senseCity(): void {
   const d = playerDeputy();
   waveMode();
   city.saving = false;
-  if (d.level === 1 || city.wave) return;
+  city.recover = false;
+  if (d.level === 1 || (city.wave && !d.army)) return;
   if (d.level === 2 && OWN.trains && OWN.popFree < DEPUTY.popSlack) d.cursor++;
   if (d.level >= 3) {
-    countBuildings();
+    countBuildings(!!d.army);
+    city.recover = !!d.army && (!counts.saw || !counts.barracks || G.income[HUMAN].wood < ARMY.wood);
     if (counts.wall) quoted.fill(0);
   }
   const p = d.plans[0];
-  if (!p || d.reviewing) return;
+  if (!p || d.reviewing || city.wave) return;
   const def = BDEF[p.key];
   // Accumulate a shortfall without starving construction of missing prerequisites.
   if (!ownAffords(def.gold, def.wood) && !reqMissing(HUMAN, def)) city.saving = true;
@@ -131,12 +139,15 @@ function research(): boolean {
 }
 
 function recruit(): boolean {
-  if (G.popCap[HUMAN] - OWN.popFree >= style().soldiers) return false;
-  const unit = style().recruit;
+  const d = playerDeputy();
+  const budget = d.army?.recruit;
+  const preferred = style().recruit;
+  const unit = budget && budget.wood < UDEF[preferred].wood ? 'ranger' : preferred;
   const u = UDEF[unit];
+  const used = G.popCap[HUMAN] - OWN.popFree;
+  if (budget ? used + u.pop > ARMY.population[d.style] : used >= style().soldiers) return false;
   // Leave room for the hero the pilot is about to summon or revive.
   const room = heroPilot().on && !heroUnit() ? UDEF.hero.pop : 0;
-  const budget = playerDeputy().army?.recruit;
   const funds = budget ?? OWN;
   if (OWN.popFree < u.pop + room || funds.gold < u.gold || funds.wood < u.wood) return false;
   for (let i = 0; i < BLD.length; i++) {
@@ -210,24 +221,34 @@ function reinforce(): boolean {
   return upgrade('ballista') || fortify();
 }
 
-// L4 has a second demand on the treasury. Grow income early and put late surplus into overlapping fire.
+// L4 can keep production and existing defenses running even when a wave closes ordinary construction.
 function campaign(): boolean {
-  if (!counts.saw && build('saw', CITY.sector * 2)) return true;
-
-  if (!counts.house && build('house')) return true;
-  if (!counts.altar) return heroHouse('altar');
-  if (!counts.tower) return build('tower');
-  if (upgrade('saw')) return true;
-  if (counts.saw && G.income[HUMAN].wood < ARMY.wood && counts.saw < CITY.saws && build('saw')) return true;
-  return campaignBase();
-}
-function campaignBase(): boolean {
-  if (counts.tower < CITY.firstTowers && build('tower')) return true;
+  // A second training queue must not indefinitely lock both labs out of research.
+  if (city.training && counts.barracks >= ARMY.barracks && !city.recover && research()) return true;
   if (recruit()) return true;
+  if (!counts.saw && build('saw', CITY.sector * 2)) return true;
+  const scarce = G.income[HUMAN].wood < ARMY.wood;
+  if (scarce && upgrade('saw')) return true;
+  if (!counts.barracks && (counts.altar || G.hero.summoned)) return build('barracks', CITY.sector * 2);
+  if (scarce && counts.barracks && counts.saw && counts.saw < CITY.saws && build('saw')) return true;
+  return city.wave ? upgrade('tower') || research() : campaignBase();
+}
+
+function campaignBase(): boolean {
+  // Houses pay for the altar and its first summon through their gold income.
+  if (!counts.house && build('house')) return true;
+  if (!counts.tower && build('tower')) return true;
   if (counts.house < CITY.houses && build('house')) return true;
+  if (!counts.altar) return heroHouse('altar');
+  if (!counts.tower) return false;
+  return upgrade('saw') || campaignDefense();
+}
+
+function campaignDefense(): boolean {
+  if (counts.tower < CITY.firstTowers && build('tower')) return true;
   if (!G.tech.fort && research()) return true;
-  if (!counts.barracks) return build('barracks');
   if (upgrade('tower')) return true;
+  if (counts.barracks < ARMY.barracks && build('barracks')) return true;
   return campaignGuns();
 }
 function campaignGuns(): boolean {
@@ -246,8 +267,8 @@ export const cityAction: BrainAction = {
   cons: none,
   gather(c, act) {
     const d = playerDeputy();
-    if (d.level < 3 || city.wave || city.saving || d.reviewing) return;
-    d.cursor++;
+    if (d.level < 3 || (city.wave && !d.army) || city.saving || d.reviewing) return;
+    if (!city.wave || city.recover) d.cursor++;
     addCandidate(c, act, 0);
   },
   run: () => (playerDeputy().army ? campaign() : (city.prepare && fortify()) || opening()),

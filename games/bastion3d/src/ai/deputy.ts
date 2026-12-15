@@ -68,7 +68,7 @@ const rebuild: BrainAction = {
   base: () => (playerDeputy().level === 1 ? MAINTENANCE.rebuild.base : CITY.priority.rebuild),
   cons: () => MAINTENANCE.rebuild.cons,
   gather(c, act) {
-    if (city.wave || city.saving) return;
+    if (city.wave || city.saving || city.recover) return;
     for (const r of playerDeputy().ruins) {
       const def = BLD[r.id].def;
       if (G.time - r.t < DEPUTY.rebuildDelay || !ownAffords(def.gold, def.wood)) continue;
@@ -120,7 +120,7 @@ const house: BrainAction = {
   base: () => (playerDeputy().level === 1 ? MAINTENANCE.house.base : CITY.priority.pop),
   cons: () => MAINTENANCE.house.cons,
   gather(c, act) {
-    if (city.wave || city.saving || city.prepare) return;
+    if (city.wave || city.saving || city.prepare || city.recover) return;
     const def = BDEF.house;
     if (OWN.popFree >= DEPUTY.popSlack || !OWN.trains || OWN.houseSites > 0 || !ownAffords(def.gold, def.wood)) return;
     const row = addCandidate(c, act, 0);
@@ -165,7 +165,7 @@ export const DEPUTY_BRAIN: Brain = {
       OWN.wood = Math.min(OWN.wood, d.army.city.wood);
     }
     senseCity();
-    if (d.level > 1 && !city.wave) beginSites();
+    if (d.level > 1 && (!city.wave || city.recover)) beginSites();
     return true;
   },
   yieldStep: yieldRuins,
@@ -179,5 +179,7 @@ export const DEPUTY_BRAIN: Brain = {
 /** Remember buildings under the deputy's control that fell to damage. */
 export function deputyFell(b: Building): void {
   const d = playerDeputy();
+  // The campaign replaces production by current demand, without also rebuilding on the old spot.
+  if (d.army && (b.def.key === 'barracks' || b.def.key === 'saw')) return;
   if (b.ai && d.on && b.def.key !== 'cc') d.ruins.push({ id: b.id, t: G.time });
 }
