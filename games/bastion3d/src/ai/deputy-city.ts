@@ -69,7 +69,8 @@ export function senseCity(): void {
   if (!p || d.reviewing || city.wave) return;
   const def = BDEF[p.key];
   // Accumulate a shortfall without starving construction of missing prerequisites.
-  if (!ownAffords(def.gold, def.wood) && !reqMissing(HUMAN, def)) city.saving = true;
+  if (d.army && !counts.saw && OWN.wood < def.wood) return;
+  city.saving = !ownAffords(def.gold, def.wood) && !reqMissing(HUMAN, def);
 }
 
 const EMPTY = [] as const;
@@ -79,14 +80,23 @@ export const planAction: BrainAction = {
   cons: none,
   gather(c, act) {
     const d = playerDeputy();
-    if (d.level > 1 && !city.wave && !d.reviewing && !city.saving && d.plans.length) addCandidate(c, act, 0);
+    if (d.level > 1 && !city.wave && !d.reviewing && (!city.saving || d.army) && d.plans.length)
+      addCandidate(c, act, 0);
   },
   run() {
-    const p = playerDeputy().plans[0];
-    if (!fixedSite(BDEF[p.key], p.x, p.z, true) || issue({ t: 'build', key: p.key, x: p.x, z: p.z, f: HUMAN }))
-      return false;
-    dropPlan(0);
-    return true;
+    const d = playerDeputy();
+    // L4 rotates the last slot to reach past long blocked prefixes.
+    const count = d.army ? Math.min(CITY.sector, d.plans.length) : 1;
+    for (let i = 0; i < count; i++) {
+      const j = i + 1 === count && count < d.plans.length ? i + ((d.army?.thinks ?? 0) % (d.plans.length - i)) : i;
+      const p = d.plans[j];
+      const def = BDEF[p.key];
+      if (!ownAffords(def.gold, def.wood) || !fixedSite(def, p.x, p.z, true)) continue;
+      if (issue({ t: 'build', key: p.key, x: p.x, z: p.z, f: HUMAN })) continue;
+      dropPlan(j);
+      return true;
+    }
+    return false;
   },
 };
 

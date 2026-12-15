@@ -1,0 +1,110 @@
+// Blueprint command card, repeated clicks, manual edits, budget recovery and full delegation.
+import { expect, type Page, test } from '@playwright/test';
+import { ev, frames, open, project } from './view.ts';
+
+const deputy = '__dbg.G.factions.find(f => f.deputy).deputy';
+const plans = (page: Page) => ev<number>(page, `${deputy}.plans.length`);
+const button = (page: Page, act: string) => page.locator(`#card [data-act="${act}"]`);
+
+async function burst(page: Page, act: string, times: number) {
+  const b = button(page, act);
+  await expect(b).toBeVisible();
+  const box = await b.boundingBox();
+  if (!box) throw Error(act);
+  for (let i = 0; i < times; i++) {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await frames(page);
+  }
+}
+
+async function setup(page: Page) {
+  const errors = await open(page, (s) => page.click(s));
+  await ev(page, '__dbg.sel.units.clear(); __dbg.sel.bs.add(__dbg.BLD[0]); void 0');
+  await frames(page);
+  await button(page, 'back').click();
+  await burst(page, 'deputyLevel', 1);
+  return errors;
+}
+test('repeat recommendations then hand the preview to full control', async ({ page }) => {
+  const errors = await setup(page);
+  await burst(page, 'recommend', 1);
+  const n = await plans(page);
+  expect(n).toBeGreaterThan(0);
+  await burst(page, 'recommend', 6);
+  expect(await plans(page)).toBe(n);
+  await burst(page, 'deputyLevel', 2);
+  expect(await ev(page, `${deputy}.level`)).toBe(4);
+  expect(await plans(page)).toBe(n);
+  expect(await ev(page, `${deputy}.reviewing`)).toBe(false);
+  await ev(page, 'Object.assign(__dbg.G.wallet.find(w=>w.gold),{gold:243, wood:469}); __dbg.setSpeed(3)');
+  await button(page, 'plan').hover();
+  await expect.poll(() => plans(page), { timeout: 12000 }).toBeLessThan(n);
+  await ev(page, '__dbg.setSpeed(0)');
+  await expect(page.locator('#tip')).toContainText(`待建 ${await plans(page)} 项`);
+  expect(errors).toEqual([]);
+});
+
+test('edit a preview, click confirm repeatedly and cycle deputy settings without shifting the buttons', async ({
+  page,
+}) => {
+  const errors = await setup(page);
+  await burst(page, 'recommend', 1);
+  const n = await plans(page);
+  await burst(page, 'plan', 1);
+  const [tower] = await project(page, `[${deputy}.plans[0]].map(p=>[p.x,0,p.z])`);
+  await page.mouse.click(...tower, { button: 'right' });
+  await frames(page);
+  expect(await plans(page)).toBe(n - 1);
+  await button(page, 'back').click();
+  await burst(page, 'planAccept', 6);
+  expect(await ev(page, `${deputy}.on`)).toBe(true);
+  expect(await ev(page, `${deputy}.reviewing`)).toBe(false);
+  expect(await plans(page)).toBe(n - 1);
+  await burst(page, 'deputy', 4);
+  expect(await ev(page, `${deputy}.on`)).toBe(true);
+  await burst(page, 'deputyLevel', 1);
+  for (const [act, name] of [
+    ['deputyKeep', 'keep'],
+    ['deputyStyle', 'style'],
+    ['privateGold', 'reserve'],
+    ['deputyDelay', 'delay'],
+  ]) {
+    const key = `${deputy}.${name}`;
+    const before = await ev(page, key);
+    await burst(page, act, 1);
+    expect(await ev(page, key)).not.toEqual(before);
+    await burst(page, act, 2);
+  }
+  await burst(page, 'deputyLevel', 4);
+  expect(await ev(page, `${deputy}.level`)).toBe(3);
+  expect(await plans(page)).toBe(n - 1);
+  expect(errors).toEqual([]);
+});
+
+test('rapid clicks without waiting for a render do not stack, spend or lose a paused queue', async ({ page }) => {
+  const errors = await setup(page);
+  const rapid = async (act: string, n: number) => {
+    const box = await button(page, act).boundingBox();
+    if (!box) throw Error(act);
+    for (let i = 0; i < n; i++) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await frames(page);
+  };
+  await rapid('recommend', 12);
+  const n = await plans(page);
+  expect(n).toBeGreaterThan(0);
+  expect(await ev(page, `${deputy}.reviewing`)).toBe(true);
+  await rapid('planAccept', 12);
+  expect(await plans(page)).toBe(n);
+  expect(await ev(page, `${deputy}.reviewing`)).toBe(false);
+  await rapid('deputyLevel', 2);
+  expect(await ev(page, `${deputy}.level`)).toBe(4);
+  await ev(page, 'Object.assign(__dbg.G.wallet.find(w=>w.gold),{gold:0,wood:0}); __dbg.setSpeed(3)');
+  await expect.poll(() => ev<number>(page, '__dbg.G.time')).toBeGreaterThan(5);
+  expect(await plans(page)).toBe(n);
+  await ev(
+    page,
+    'Object.assign(__dbg.G.wallet[__dbg.G.factions.findIndex(f=>f.deputy)],{gold:1000,wood:1000}); void 0',
+  );
+  await expect.poll(() => plans(page)).toBeLessThan(n);
+  expect(errors).toEqual([]);
+});

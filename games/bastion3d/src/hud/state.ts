@@ -175,5 +175,5 @@ export interface RichTip {
 }
 /** rich or item: what it shows; anchor: show by this rect; null: the caller moves it with moveTip every frame.
  *  Shown and placed by hud/tooltip.tsx. */
-export type TipState = { rich?: RichTip; item?: ItemTip; anchor: DOMRect | null };
+export type TipState = { live?: () => RichTip; rich?: RichTip; item?: ItemTip; anchor: DOMRect | null };
 export const tip = signal<TipState | null>(null);

@@ -4,7 +4,7 @@ import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { HUD } from '../data/view.ts';
 import { costText } from '../sim/cost-text.ts';
-import { type ItemTip, type RichTip, type TipLine, type TipState, tip } from './state.ts';
+import { type ItemTip, type RichTip, type TipLine, type TipState, tick, tip } from './state.ts';
 import { placeAtBox, placeAtPoint, type Size, type TipPos } from './tooltip-place.ts';
 import { uiZoom } from './ui-zoom.ts';
 
@@ -175,6 +175,8 @@ function RichCard({ r }: { r: RichTip }): JSX.Element {
 /** Anchored tips sit above their element (below when there is no room); free tips follow moveTip. */
 export function Tooltip(): JSX.Element {
   const t = tip.value;
+  if (t?.live) tick.value;
+  const rich = t?.live?.() ?? t?.rich;
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -190,10 +192,10 @@ export function Tooltip(): JSX.Element {
       box.x = Number.NaN;
       moveTip(x, y);
     }
-  }, [t]);
+  }, [t, rich]);
   return (
     <div id="tip" ref={ref} hidden={!t}>
-      {t?.item ? <ItemCard m={t.item} /> : t?.rich && <RichCard r={t.rich} />}
+      {t?.item ? <ItemCard m={t.item} /> : rich && <RichCard r={rich} />}
     </div>
   );
 }

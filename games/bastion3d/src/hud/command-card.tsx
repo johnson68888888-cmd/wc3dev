@@ -17,6 +17,7 @@ import { hideTip, type TipContent, tipHandlers } from './tooltip.tsx';
 const CMD_FRAME: Readonly<Record<string, 'building' | 'unit' | undefined>> = { place: 'building', train: 'unit' };
 
 function cmdTip(c: CardCmd): TipContent {
+  if (c.liveTip) return { live: c.liveTip };
   if (c.item) return { item: c.item };
   return { rich: { title: c.name, hotkey: c.key, cost: c.cost, need: c.need, lines: c.tip ? [c.tip] : [] } };
 }

@@ -144,6 +144,11 @@ function mixSel(): void {
     mix(d.reserve);
     mixText(d.style);
     mix(+d.reviewing);
+    if (d.plans.length) {
+      mix(+(G.dawnAt > 0 || G.finalSpawned));
+      mix(d.army?.city.gold ?? 0);
+      mix(d.army?.city.wood ?? 0);
+    }
     mix(d.plans.length);
     mix(RETURN_TIMES.indexOf(d.delay));
   }

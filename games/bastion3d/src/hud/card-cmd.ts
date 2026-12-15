@@ -1,7 +1,7 @@
 // Command card button shape, shared by the page builders (card-pages.ts, hero-card.ts) and the card view.
 import type { Cost } from '../data/buildings.ts';
 import type { IconName } from './icons/icon.tsx';
-import type { ItemTip } from './state.ts';
+import type { ItemTip, RichTip } from './state.ts';
 
 /** One command card button. */
 export type CardCmd = {
@@ -12,6 +12,7 @@ export type CardCmd = {
   /** hotkey label ('' when none) */
   key: string;
   tip: string;
+  liveTip?: () => RichTip;
   /** an item's structured tip, shown instead of name and tip */
   item?: ItemTip;
   run: () => void;

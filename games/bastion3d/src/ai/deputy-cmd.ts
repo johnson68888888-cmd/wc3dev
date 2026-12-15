@@ -45,6 +45,7 @@ export function deputyApply(c: DeputyCmd): void {
   else if (c.level === 4) d.on = true;
   if (c.level !== undefined) d.level = c.level;
   if (d.on && d.level === 4 && !old) {
+    d.reviewing = false;
     d.army = freshArmy(heroPilot().on);
     d.scope = 'all';
     pilotApply({ t: 'heroPilot', on: true });

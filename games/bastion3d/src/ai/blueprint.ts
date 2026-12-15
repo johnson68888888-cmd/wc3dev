@@ -35,6 +35,7 @@ export function blueprintCheck(c: BlueprintCmd): string {
   if (c.op === 'remove') return planAt(c.x, c.z) < 0 ? why('noPlan') : '';
   if (!G.founded || d.level === 1) return why('badLevel');
   if (c.op === 'accept') return d.reviewing ? '' : why('noPlan');
+  if (c.op === 'recommend' && d.reviewing) return why('planReview');
   if (c.op === 'recommend') return d.plans.length >= CITY.maxPlans ? why('planFull') : '';
   if (!keys.has(c.key)) return why('notBuilder');
   return planCheck(c.key, footprint(BDEF[c.key], c.x, c.z));

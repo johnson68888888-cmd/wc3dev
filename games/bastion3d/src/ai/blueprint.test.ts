@@ -120,3 +120,46 @@ test('recommended wings wait for review, survive loading and allow deleting a se
   expect(BLD.length).toBe(n + 1);
   expect(gBlock[cellIdx(end.x, end.z)]).toBe(CELL.free);
 });
+
+test('a recommendation cannot stack during review and L4 adopts it even when the deputy was off', () => {
+  command({ t: 'deputy', on: false });
+  expect(command({ t: 'blueprint', op: 'recommend' })).toBe('');
+  const d = playerDeputy();
+  const n = d.plans.length;
+  expect(n).toBeGreaterThan(0);
+  for (let i = 0; i < 6; i++) expect(command({ t: 'blueprint', op: 'recommend' })).toBe('planReview');
+  expect(d.plans).toHaveLength(n);
+  command({ t: 'deputy', level: 3 });
+  expect(d.reviewing).toBe(true);
+  command({ t: 'deputy', level: 4 });
+  expect(d.reviewing).toBe(false);
+  expect(command({ t: 'blueprint', op: 'accept' })).toBe('noPlan');
+  runSim(DEPUTY.think * 5);
+  expect(d.plans.length).toBeLessThan(n);
+});
+
+test('L4 preserves a blocked first site and starts an affordable later wall', () => {
+  expect(add('ballista')).toBe('');
+  expect(add('wall', -7.5)).toBe('');
+  command({ t: 'deputy', level: 4 });
+  runSim(DEPUTY.think * 2);
+  expect(playerDeputy().plans.map((p) => p.key)).toEqual(['ballista']);
+  expect(BLD.some((b) => b.def.key === 'wall' && b.x === -7.5)).toBe(true);
+});
+
+test('L4 waits during a wave, respects the reserve and resumes with the original tower', () => {
+  expect(add('tower', 8, 8)).toBe('');
+  command({ t: 'deputy', level: 4 });
+  const d = playerDeputy();
+  G.dawnAt = G.time + 100;
+  runSim(DEPUTY.think * 3);
+  expect(d.plans).toHaveLength(1);
+  G.dawnAt = 0;
+  G.ecoT = 1e9;
+  wallet(HUMAN).gold = d.reserve;
+  runSim(DEPUTY.think * 3);
+  expect(d.plans).toHaveLength(1);
+  Object.assign(wallet(HUMAN), { gold: 1000, wood: 1000 });
+  runSim(DEPUTY.think * 3);
+  expect(d.plans).toHaveLength(0);
+});

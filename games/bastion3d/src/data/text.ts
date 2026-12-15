@@ -17,6 +17,7 @@ export const REASON = {
   noControl: '不在托管范围内',
   badDelay: '交还时间无效',
   badLevel: '副官等级无效',
+  planReview: '请先确认当前防线',
   planFull: '蓝图已满',
   noPlan: '这里没有蓝图',
   noRoute: '需留出通道',

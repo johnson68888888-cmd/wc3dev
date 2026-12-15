@@ -160,9 +160,10 @@ test('the CC card cycles levels, changes L3 settings and opens the free blueprin
   expect(button('deputyLevel')?.name).toBe('L2');
   expect(button('privateGold')).toBeUndefined();
   button('recommend')?.run();
-  expect(button('recommend')?.name).toBe('确认施工');
+  expect(button('recommend')?.disabled).toBe(true);
+  expect(button('planAccept')?.name).toBe('确认施工');
   expect(button('plan')?.tip).toContain('首项箭塔');
-  button('recommend')?.run();
+  button('planAccept')?.run();
   expect(playerDeputy().reviewing).toBe(false);
   button('plan')?.run();
   expect(buildMenu.value).toBe('blueprint');
