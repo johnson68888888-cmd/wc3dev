@@ -27,6 +27,7 @@ export const ARMY = {
   houses: 10,
   towers: 16,
   artillery: 6,
+  surplus: { gold: 600, wood: 240 },
   average: 0.5,
   peak: 1,
   searchLeft: 6,

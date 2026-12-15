@@ -8,7 +8,7 @@ import { BOSS } from '../boss/boss-state.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { CITY } from '../data/ai.ts';
 import { RES_KEYS } from '../data/factions.ts';
-import { builderOf, CAMP_F, FLOW_F, fielderOf, HUMAN } from '../sim/faction.ts';
+import { builderOf, CAMP_F, FLOW_F, fielderOf, HUMAN, SUPPORT_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { gRotBlock, terrData } from '../world/grid.ts';
@@ -17,10 +17,12 @@ import { Z } from '../zombies/zombies.ts';
 /** What faction tags add to the state: wallets beyond the player's gold and wood (those sit in state-hash's numbers),
  *  who is out before the end, and every building, soldier or zombie whose faction is not its default one. All of it is
  *  empty in a game where only the player builds, so such games keep their hash. */
+const inactive = (f: number) => f === SUPPORT_F && !G.rules.allies;
 export function sidesHash(h: Hasher): void {
   for (let f = 0; f < G.wallet.length; f++) walletHash(h, f);
   if (!G.over)
-    for (let f = 0; f < G.out.length; f++) if (G.out[f] || G.fellAll[f]) h.str('out').num(f).num(+G.fellAll[f]);
+    for (let f = 0; f < G.out.length; f++)
+      if (!inactive(f) && (G.out[f] || G.fellAll[f])) h.str('out').num(f).num(+G.fellAll[f]);
   for (const b of BLD) if (b.ai) h.str('ba').num(b.id);
   for (const s of SOL) if (s.ai) h.str('sa').num(s.id);
   tagsHash(h);
@@ -62,29 +64,34 @@ function cityHash(h: Hasher, d: Deputy): void {
 }
 
 /** AI state per faction: brain memory, the touch record, the build deputy and its ruins, the horde commander. */
+function pilotChanged(p: NonNullable<(typeof G.factions)[number]['pilot']>) {
+  return p.on || !p.choose || p.thinks || p.retreat || p.camp !== -1;
+}
 export function factionsHash(h: Hasher): void {
-  for (const f of G.factions) {
-    h.num(f.mem.thinks).num(f.mem.lastAct).num(f.mem.lastTarget);
-    h.num(f.touch.step).num(f.touch.ids.length).num(f.touch.cells.length);
-    for (const id of f.touch.ids) h.num(id);
-    for (const c of f.touch.cells) h.num(c);
-    const p = f.pilot;
-    if (p && (p.on || !p.choose || p.thinks || p.retreat || p.camp !== -1)) {
-      h.str('heroPilot').num(+p.on).num(+p.choose).num(+p.retreat).num(p.camp);
-      h.num(p.thinks).num(p.lastAct).num(p.lastTarget);
-    }
-    const d = f.deputy;
-    if (!d) continue;
-    h.num(d.on ? 1 : 0)
-      .str(d.style)
-      .num(d.keep)
-      .num(d.ruins.length);
-    for (const r of d.ruins) h.num(r.id).num(r.t);
-    controlHash(h, d);
-    cityHash(h, d);
-    armyHash(h, d);
-  }
+  if (G.rules.allies) h.str('allies');
+  for (let i = 0; i < G.factions.length; i++) if (!inactive(i)) factionHash(h, G.factions[i]);
   hordeHash(h);
+}
+function factionHash(h: Hasher, f: (typeof G.factions)[number]) {
+  h.num(f.mem.thinks).num(f.mem.lastAct).num(f.mem.lastTarget);
+  h.num(f.touch.step).num(f.touch.ids.length).num(f.touch.cells.length);
+  for (const id of f.touch.ids) h.num(id);
+  for (const c of f.touch.cells) h.num(c);
+  const p = f.pilot;
+  if (p && pilotChanged(p)) {
+    h.str('heroPilot').num(+p.on).num(+p.choose).num(+p.retreat).num(p.camp);
+    h.num(p.thinks).num(p.lastAct).num(p.lastTarget);
+  }
+  const d = f.deputy;
+  if (!d) return;
+  h.num(d.on ? 1 : 0)
+    .str(d.style)
+    .num(d.keep)
+    .num(d.ruins.length);
+  for (const r of d.ruins) h.num(r.id).num(r.t);
+  controlHash(h, d);
+  cityHash(h, d);
+  armyHash(h, d);
 }
 
 /** The current act and any charge's locked heading affect the next decision. */

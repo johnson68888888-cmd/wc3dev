@@ -1,15 +1,16 @@
 // WC3 quick-select helpers over SOL / heroUnit (no DOM, not part of the sim).
+import { HUMAN } from '../sim/faction.ts';
 import { soldierIdle } from '../units/idle.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 
 /** Every living soldier on the field, hero included (WC3 Ctrl+A / F2). */
 export function armySoldiers(): Soldier[] {
-  return SOL.filter((s) => s.alive && !s.dying);
+  return SOL.filter((s) => s.f === HUMAN && s.alive && !s.dying);
 }
 
 /** Soldiers standing around: order 'stop' with no target, no path to walk and nothing queued (never the hero). */
 export function idleSoldiers(): Soldier[] {
-  return SOL.filter((s) => soldierIdle(s) && !s.def.hero);
+  return SOL.filter((s) => s.f === HUMAN && soldierIdle(s) && !s.def.hero);
 }
 
 /** The next idle soldier after `after` in slot order (wrapping), or undefined when none is idle. */

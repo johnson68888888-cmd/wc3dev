@@ -1,5 +1,6 @@
 // Selection panel (the console's middle): the shared panel of the selected building, soldier, hero or zombie, a
 // group's grid, else the idle quick actions. Actions live on the command card.
+
 import type { JSX } from 'preact';
 import { bldRegenBreakdown } from '../buildings/bld-breakdown.ts';
 import type { Building } from '../buildings/buildings.ts';
@@ -10,6 +11,7 @@ import { TECH_DEF } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
 import { activeKey, sel } from '../input/selection.ts';
 import { costText } from '../sim/cost-text.ts';
+import { SUPPORT_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { Soldier } from '../units/units.ts';
 import { cancelTrainAt, selectBuilding } from './actions.ts';
@@ -87,7 +89,7 @@ function BuildingPanel({ b }: { b: Building }): JSX.Element {
       managed={b.ai ? 'building' : undefined}
       icon={b.def.key}
       level={top > 1 ? b.lv : undefined}
-      name={b.def.name}
+      name={b.f === SUPPORT_F ? `盟军 · ${b.def.name}` : b.def.name}
       kind={buildingKind(b.def)}
       main={
         <>

@@ -24,7 +24,7 @@ import type { Gear } from '../gear/gear.ts';
 import { freshScn, WX } from '../scenario/scn-state.ts';
 import type { ZType } from '../zombies/zombies.ts';
 import { E, EV } from './events.ts';
-import { HUMAN } from './faction.ts';
+import { HUMAN, SUPPORT_F } from './faction.ts';
 import type { BuildingId, DropId, ZombieId } from './ids.ts';
 
 /** A queued wave zombie: map side 0..3, type, spawn time, rank (ELITE or a purchased ram, 0: none), its wave; `sq`
@@ -183,8 +183,9 @@ function freshSides(rules: GameRules) {
   const wallet = FACTIONS.map(emptyWallet);
   wallet[HUMAN].gold = rules.startGold ?? START.gold;
   wallet[HUMAN].wood = rules.startWood ?? START.wood;
+  if (rules.allies) Object.assign(wallet[SUPPORT_F], wallet[HUMAN]);
   return {
-    out: FACTIONS.map(() => false),
+    out: FACTIONS.map((_, f) => f === SUPPORT_F && !rules.allies),
     fellAll: FACTIONS.map(() => false),
     wallet,
     income: FACTIONS.map(emptyWallet),

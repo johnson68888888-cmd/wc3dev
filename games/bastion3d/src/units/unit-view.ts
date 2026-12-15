@@ -25,7 +25,7 @@ import { CAM } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { scene } from '../render/render.ts';
 import { ANIM } from '../sim/anim-mode.ts';
-import { HUMAN } from '../sim/faction.ts';
+import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { nightLook } from '../weather/night-view.ts';
@@ -156,7 +156,8 @@ function zombieRing(a: number): void {
   ring(x, z, ZT[Z.type[i]].rad * Z.sc[i] * UNIT_VIEW.enemyRing.perRad, 'enemy');
 }
 const RINGS = { own: ringMesh, ai: dashedRing, enemy: enemyRing };
-const ringKind = (o: Building | Soldier): keyof typeof RINGS => (o.f !== HUMAN ? 'enemy' : o.ai ? 'ai' : 'own');
+const ringKind = (o: Building | Soldier): keyof typeof RINGS =>
+  !isAlly(HUMAN, o.f) ? 'enemy' : o.f !== HUMAN || o.ai ? 'ai' : 'own';
 const ringN = { own: 0, ai: 0, enemy: 0 };
 /** Selection ring of radius scale `r` at (x, z), while its pool has room. */
 function ring(x: number, z: number, r: number, kind: keyof typeof RINGS): void {

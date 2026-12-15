@@ -135,14 +135,15 @@ type CmdBody =
   /** dev console (dev-cheats.ts); recorded like any command */
   | CheatCmd;
 /** A command, issued by faction `f` (absent: the player). `build` places for any faction that builds (its own wallet,
- *  list and ground); the others act on the player's things. */
+ *  list and ground); orders, training, repair and upgrades check the issuing faction. */
 export type Cmd = CmdBody & { f?: FactionId };
 
 type World = typeof G;
-/** Building `id` when it is the player's (the commands other than `build` act on the player's things only). */
-const bld = (id: BuildingId): Building | undefined => (BLD[id]?.f === HUMAN ? BLD[id] : undefined);
+/** Only return buildings belonging to the issuer. */
+const bld = (id: BuildingId, f: FactionId = HUMAN): Building | undefined => (BLD[id]?.f === f ? BLD[id] : undefined);
 const alive = (id: BuildingId): Building | undefined => (bld(id)?.alive ? bld(id) : undefined);
-const buildings = (ids: readonly BuildingId[]): Building[] => ids.map(bld).filter((b) => b !== undefined);
+const buildings = (ids: readonly BuildingId[], f: FactionId = HUMAN): Building[] =>
+  ids.map((id) => bld(id, f)).filter((b) => b !== undefined);
 /** Why zombie `id` can't be ordered attacked: gone or dying; '' when it can. */
 const zombieCheck = (id: ZombieId): string => {
   const i = zRowOf(id, -1);
@@ -191,8 +192,8 @@ const TABLE: CommandTable<World, Cmd> = {
     },
   },
   order: {
-    validate: (_w, c) => (soldiers(c.ids).length ? null : why('noSoldier')),
-    apply: (_w, c) => uOrder(soldiers(c.ids), c.kind, c.x, c.z, c.queued),
+    validate: (_w, c) => (soldiers(c.ids, c.f).length ? null : why('noSoldier')),
+    apply: (_w, c) => uOrder(soldiers(c.ids, c.f), c.kind, c.x, c.z, c.queued),
   },
   halt: {
     validate: (_w, c) => (soldiers(c.ids).length ? null : why('noSoldier')),
@@ -221,7 +222,7 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => garrisonRelease(BLD[c.id], c.slot),
   },
   train: {
-    validate: (_w, c) => trainCheck(bld(c.id), c.unit) || null,
+    validate: (_w, c) => trainCheck(bld(c.id, c.f), c.unit) || null,
     apply: (_w, c) => trainApply(BLD[c.id], c.unit),
   },
   cancelTrain: {
@@ -229,11 +230,11 @@ const TABLE: CommandTable<World, Cmd> = {
     apply: (_w, c) => trainCancel(BLD[c.id], c.index),
   },
   repair: {
-    validate: (_w, c) => repairCheck(buildings(c.ids)) || null,
-    apply: (_w, c) => repairApply(buildings(c.ids), c.all),
+    validate: (_w, c) => repairCheck(buildings(c.ids, c.f)) || null,
+    apply: (_w, c) => repairApply(buildings(c.ids, c.f), c.all),
   },
   upgrade: {
-    validate: (_w, c) => upgradeCheck(bld(c.id)) || null,
+    validate: (_w, c) => upgradeCheck(bld(c.id, c.f)) || null,
     apply: (_w, c) => upgradeApply(BLD[c.id]),
   },
   callWave: {

@@ -11,6 +11,7 @@ export type PaletteKey = (typeof PALETTE_MODES)[number]['key'];
  *  ends; placeOk / placeBad: placement preview glow (times PLACE_VIEW gains); bad: HUD danger text (--blood);
  *  q1..q4 + qSet: item grade names (data/quality.ts order, set drops). */
 export interface PaletteDef {
+  ally: string;
   friend: string;
   enemy: string;
   boss: string;
@@ -35,6 +36,7 @@ export type PaletteRole = keyof PaletteDef;
 export const PALETTES = {
   off: {
     friend: '#7dff6a',
+    ally: '#69ceff',
     enemy: '#ff4a3a',
     boss: '#ff2a10',
     dormant: 'rgba(160,40,30,0.8)',
@@ -55,6 +57,7 @@ export const PALETTES = {
   },
   redgreen: {
     friend: '#4da3ff',
+    ally: '#90ffe4',
     enemy: '#ffc20a',
     boss: '#ff8c00',
     dormant: 'rgba(170,125,0,0.8)',
@@ -75,6 +78,7 @@ export const PALETTES = {
   },
   blueyellow: {
     friend: '#56e2d4',
+    ally: '#bab6ff',
     enemy: '#ff3b6b',
     boss: '#ff0044',
     dormant: 'rgba(170,30,70,0.8)',

@@ -20,7 +20,7 @@ import { heroPilot, playerDeputy } from './control-state.ts';
 import { supplyShop } from './hero-kit.ts';
 import { issue } from './issue.ts';
 import { go } from './march.ts';
-import { escortPower } from './sortie.ts';
+import { escortCanReturn, escortPower } from './sortie.ts';
 import { searchRemnants } from './sweep.ts';
 import type { Candidates } from './utility.ts';
 import { addCandidate, setInput } from './utility.ts';
@@ -171,14 +171,23 @@ export const heroFarm: BrainAction = {
   },
 };
 
+function support(s: Soldier, i: number, escort: number): number {
+  if (!escort) return 0;
+  const a = playerDeputy().army;
+  const camp = G.camps[i];
+  return a && (a.camp === i || escortCanReturn(a, s, camp.x, camp.z)) ? escort : 0;
+}
+
 function rankCamps(c: Candidates, act: number, s: Soldier, target: number): void {
   const a = playerDeputy().army;
-  const strength = heroPower(s.def) + (a ? escortPower(a) : 0);
+  const soloPower = heroPower(s.def);
+  const escort = a ? escortPower(a) : 0;
   for (let i = 0; i < G.camps.length; i++) {
     const camp = G.camps[i];
     if (!camp.left || (target >= 0 && target !== i)) continue;
     if (a && target < 0 && travel(s, camp.x, camp.z) + A.fight > G.nextWave - G.time) continue;
-    const ratio = power[camp.tier] / strength;
+    // An escort that cannot make the round trip must not inflate the hero's odds.
+    const ratio = power[camp.tier] / (soloPower + support(s, i, escort));
     if (ratio > A.maxRatio || (target < 0 && spare(s, camp.x, camp.z) < A.fight)) continue;
     const row = addCandidate(c, act, i);
     if (row < 0) break;

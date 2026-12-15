@@ -10,7 +10,7 @@ import { ISSUE } from './touch.ts';
 
 /** Validates and applies `c` now; '' on success, else the reason code. */
 export function issue(c: Cmd, purse?: Cost): string {
-  const a = playerDeputy().army;
+  const a = (c.f ?? HUMAN) === HUMAN ? playerDeputy().army : null;
   const money = wallet(HUMAN);
   const budget = purse ?? a?.city;
   const gold = money.gold;

@@ -14,6 +14,7 @@ import { researchStep } from '../buildings/research.ts';
 import { rotStep } from '../buildings/rot.ts';
 import { scoutStep } from '../buildings/scout.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
+import { DEFAULT_RULES, type GameRules } from '../data/rules.ts';
 import { FLOW_DEF } from '../data/zombies.ts';
 import { fireStep } from '../fire/fire-spread.ts';
 import { curseStep } from '../gear/curses.ts';
@@ -124,8 +125,9 @@ export function replayGame(
   log: readonly Recorded<Cmd>[],
   steps: number,
   map: MapSpec = DEFAULT_MAP,
+  rules: GameRules = DEFAULT_RULES,
 ): void {
-  newGame(diff, seed, map);
+  newGame(diff, seed, map, rules);
   const feed = replayer(log);
   const push = (c: Cmd) => CMD.push(c);
   for (let i = 0; i < steps; i++) {

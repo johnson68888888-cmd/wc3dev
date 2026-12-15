@@ -13,7 +13,7 @@ import { SR } from '../sim/sim-rng.ts';
 import { uSpawn } from '../units/units.ts';
 import { wallHpChanged } from '../world/grid.ts';
 import { zDamageArea } from '../zombies/zombie-damage.ts';
-import { IN, runGain } from './run-stats.ts';
+import { IN, runGain, SRC, setSrc } from './run-stats.ts';
 import { BOON_POPS, bldHpMul, boonCount, corpsePopDmg } from './tech-bonuses.ts';
 
 /** Offers 3 distinct non-maxed boons at dawn (seeded `boons` stream). */
@@ -79,6 +79,7 @@ export const fortressHps = (): number => BOON_VAL.fortress.regen * boonCount('fo
 /** Per step: flushes queued corpsePop blasts and regenerates walls/towers under fortress boon. */
 export function boonStep(dt: number): void {
   if (BOON_POPS.length > 0) {
+    setSrc(SRC.other);
     const C = BOON_VAL.corpsePop;
     const dmg = corpsePopDmg();
     for (let k = 0; k < BOON_POPS.length; k += 2) {

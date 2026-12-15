@@ -258,6 +258,20 @@ test('even a rich army waits for the player blueprint and respects its own purse
   expect(first.queue).toEqual([]);
 });
 
+test('a mature city invests surplus in ballistas without taking the army or hero budgets', () => {
+  const a = start();
+  G.tech.weapon = G.tech.armor = G.tech.fort = TECH_MAX;
+  const fund = () => {
+    wallet(HUMAN).gold = ARMY.surplus.gold * 10;
+    wallet(HUMAN).wood = ARMY.surplus.wood * 10;
+  };
+  fund();
+  const built = () => BLD.some((b) => b.alive && b.def.key === 'ballista' && b.lv > 1);
+  expect(runSim(G.rules.firstWave * 2, built, fund)).toBe(true);
+  expect(a.hero.gold).toBeGreaterThan(0);
+  expect(a.recruit.gold).toBeGreaterThan(0);
+});
+
 test('the opening grows gold income before the altar, then pairs barracks for research and training', () => {
   start();
   expect(

@@ -28,7 +28,7 @@ export function escortPower(a: ArmyState): number {
   return n >= A.full ? power : 0;
 }
 
-function reachable(a: ArmyState, h: Soldier, x: number, z: number): boolean {
+export function escortCanReturn(a: ArmyState, h: Soldier, x: number, z: number): boolean {
   const time = G.nextWave - G.time - HERO_AI.fight;
   if (travel(h, x, z) > time) return false;
   for (let i = 0; i < SOL.length; i++) {
@@ -44,7 +44,7 @@ function nestTarget(a: ArmyState, h: Soldier, power: number): number {
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
     if (!b.alive || !b.seen || !isEnemy(h.f, b.f) || b.def.key !== 'nest') continue;
-    if (reachable(a, h, b.x, b.z)) return i;
+    if (escortCanReturn(a, h, b.x, b.z)) return i;
   }
   return -1;
 }
@@ -58,7 +58,7 @@ export function sortiePlan(a: ArmyState): void {
   if (a.phase === PHASE.grow && !G.night && h?.ai && !p.retreat && power) {
     nest = nestTarget(a, h, power + heroPower(h.def));
     const t = G.camps[p.camp];
-    if (nest < 0 && t?.left && (a.camp === p.camp || reachable(a, h, t.x, t.z))) camp = p.camp;
+    if (nest < 0 && t?.left && (a.camp === p.camp || escortCanReturn(a, h, t.x, t.z))) camp = p.camp;
   }
   a.camp = camp;
   a.nest = nest;

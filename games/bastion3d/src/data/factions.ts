@@ -6,7 +6,7 @@ import type { UnitKey } from './units.ts';
 import { ZTYPE } from './zombies.ts';
 
 /** Faction ids: index into FACTIONS, G.factions, the wallets and the relation table. */
-export const FACTION = { player: 0, horde: 1, neutral: 2 } as const;
+export const FACTION = { player: 0, horde: 1, neutral: 2, ally: 3 } as const;
 export type FactionId = (typeof FACTION)[keyof typeof FACTION];
 
 /** Resources a faction can keep: gold and wood (the defenders), essence (尸能, the horde's, design/faction-ai.md
@@ -115,6 +115,21 @@ export const FACTIONS: readonly FactionDef[] = [
     camps: true,
     lose: [],
   },
+  {
+    key: 'ally',
+    name: '盟军',
+    color: '--k-unit',
+    res: ['gold', 'wood'],
+    builds: ['cc', 'barracks', 'house', 'tower', 'saw'],
+    units: ['ranger'],
+    crowd: [],
+    build: 'site',
+    terr: 'ring',
+    lead: 'brain',
+    flow: false,
+    camps: false,
+    lose: [{ kind: 'fallen', keys: ['cc'] }],
+  },
 ];
 export const FACTION_COUNT = FACTIONS.length;
 
@@ -125,7 +140,8 @@ const { ally: A, enemy: E, neutral: N } = RELATION;
 /** Row: one faction, column: the other; symmetric, fixed for a game (a map or world rule may swap the table).
  *  Neutral may still be fought (it fights back, design/faction-ai.md 4.7); allies never. */
 export const RELATIONS: readonly (readonly Relation[])[] = [
-  [A, E, N],
-  [E, A, N],
-  [N, N, A],
+  [A, E, N, A],
+  [E, A, N, E],
+  [N, N, A, N],
+  [A, E, N, A],
 ];

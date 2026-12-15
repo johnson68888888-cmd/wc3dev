@@ -1,5 +1,5 @@
 // The faction registry (design/horde-buildings.md 2.1): rows match FACTION ids, every building and soldier kind has
-// one owner, colours are palette variables, relations are symmetric, territory bits fit a byte.
+// one default owner, colours are palette variables, relations are symmetric, territory bits fit a byte.
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { CAMP_F, FLOW_F, HUMAN, TERR_RING, terrBit } from '../sim/faction.ts';
@@ -15,17 +15,20 @@ test('each row sits at its FACTION id', () => {
   for (const [k, f] of Object.entries(FACTION)) expect(FACTIONS[f].key).toBe(k);
 });
 
-test('every building and soldier kind belongs to exactly one faction; zombie kinds are known', () => {
+test('every building and soldier kind has exactly one default owner; zombie kinds are known', () => {
   const once = (lists: readonly (readonly string[])[], all: readonly string[]): void => {
     const flat = lists.flat();
     expect([...flat].sort()).toEqual([...all].sort());
   };
+  const primary = FACTIONS.filter((d) => d.key !== 'ally');
+  for (const key of FACTIONS[FACTION.ally].builds) expect(FACTIONS[HUMAN].builds).toContain(key);
+  expect(FACTIONS[FACTION.ally].units).toEqual(['ranger']);
   once(
-    FACTIONS.map((d) => d.builds),
+    primary.map((d) => d.builds),
     Object.keys(BDEF),
   );
   once(
-    FACTIONS.map((d) => d.units),
+    primary.map((d) => d.units),
     Object.keys(UDEF),
   );
   // zombie kinds are shared: the flow faction's crowd has them all, camp guards are some of them

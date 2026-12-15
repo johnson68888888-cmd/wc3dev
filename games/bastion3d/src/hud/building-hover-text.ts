@@ -1,8 +1,10 @@
 // Hover tip of a building in the world: construction, hp, material, fire state (burning or heat) and flammability.
 // Pure text.
+
 import type { Building } from '../buildings/buildings.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BLD_MATERIAL, type Material } from '../data/material.ts';
+import { SUPPORT_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { RichTip } from './state.ts';
 
@@ -28,5 +30,5 @@ export function buildingHoverText(b: Building, burning: boolean): RichTip {
     lines.push(burning ? '火情 燃烧中' : `火情 受热 ${pct(Math.min(1, b.heat / BLD_RULES.igniteHeat))}%`);
     lines.push(`易燃度 ${pct(flam)}%`);
   }
-  return { title: b.def.name, lines };
+  return { title: b.f === SUPPORT_F ? `盟军 · ${b.def.name}` : b.def.name, lines };
 }

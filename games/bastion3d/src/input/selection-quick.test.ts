@@ -5,11 +5,17 @@ import { BINDING_DEFAULTS } from '../data/bindings.ts';
 import { HUD } from '../data/view.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { freshGame, withHero } from '../dev/test-fixtures.ts';
+import { SUPPORT_F } from '../sim/faction.ts';
 import { uHalt, uOrder } from '../units/unit-orders.ts';
 import { SOL, uSpawn } from '../units/units.ts';
 import { zSpawn } from '../zombies/zombies.ts';
 import { armySoldiers, doubleTap, idleSoldiers, nextIdle } from './selection-quick.ts';
 
+test('army and idle selections exclude allied troops', () => {
+  const ally = uSpawn('ranger', 5, 5, SUPPORT_F);
+  expect(armySoldiers()).not.toContain(ally);
+  expect(idleSoldiers()).not.toContain(ally);
+});
 beforeEach(() => {
   freshGame(true);
 });

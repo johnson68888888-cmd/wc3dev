@@ -20,11 +20,12 @@ import { vVisible } from '../world/vision.ts';
 import { squadThink } from './army.ts';
 import type { ArmyState } from './army-state.ts';
 import { think } from './brain.ts';
-import { commandArmy } from './commander.ts';
+import { commandArmy, travel } from './commander.ts';
 import { heroPilot, playerDeputy } from './control-state.ts';
 import { DEPUTY_BRAIN } from './deputy.ts';
 import { HERO_BRAIN } from './hero-brain.ts';
 import { issue } from './issue.ts';
+import { escortCanReturn, escortPower } from './sortie.ts';
 import { searchRemnants } from './sweep.ts';
 
 function enable(): ArmyState {
@@ -204,6 +205,19 @@ test('a full escort leaves with the hero, then returns inside the base before th
   expect(a.phase).toBe(PHASE.recall);
   for (const s of SOL)
     if (s.alive && a.squad[s.slot] === ARMY.sortie) expect(Math.hypot(s.x, s.z)).toBeLessThan(BDEF.cc.terr);
+});
+
+test('a full escort too far away cannot lend its power to a solo trip', () => {
+  const { hero } = withHero();
+  const a = enable();
+  for (let i = 0; i < ARMY.full; i++) uSpawn('ranger', -35, 0);
+  squadThink(a, ARMY.sortie);
+  expect(escortPower(a)).toBeGreaterThan(0);
+  const x = 40;
+  G.nextWave = G.time + travel(hero, x, 0) + HERO_AI.fight + 1;
+  expect(escortCanReturn(a, hero, x, 0)).toBe(false);
+  G.nextWave = G.time + G.rules.firstWave;
+  expect(escortCanReturn(a, hero, x, 0)).toBe(true);
 });
 
 test('nightmare assaults only scouted nests with enough power and time', () => {

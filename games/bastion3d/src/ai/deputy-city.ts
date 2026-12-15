@@ -96,7 +96,7 @@ function build(key: BuildingKey, n: number = CITY.sector): boolean {
   const d = playerDeputy();
   let fp = bestSite(key, n, d.cursor);
   // A narrow plateau can miss every standard ring. Spend only the remaining site budget.
-  if (!fp && d.army && key === 'barracks' && !counts.barracks && G.wave > 0)
+  if (!fp && d.army && G.wave > 0 && ((key === 'barracks' && !counts.barracks) || (key === 'ballista' && surplus())))
     fp = bestSite(key, CITY.slice, d.cursor, true);
   return !!fp && !issue({ t: 'build', key, x: fp.cx, z: fp.cz, f: HUMAN });
 }
@@ -255,12 +255,22 @@ function campaignDefense(): boolean {
   if (counts.barracks < ARMY.barracks && build('barracks')) return true;
   return campaignGuns();
 }
+function surplus(): boolean {
+  const cityFunds = playerDeputy().army?.city;
+  return !!cityFunds && cityFunds.gold >= ARMY.surplus.gold && cityFunds.wood >= ARMY.surplus.wood;
+}
+
+function spendSurplus(): boolean {
+  return surplus() && (upgrade('ballista') || (counts.ballista < CITY.engines && build('ballista')));
+}
+
 function campaignGuns(): boolean {
   if (G.tech.fort < TECH_DEF.fort.cost.length && research()) return true;
   if (counts.tower < style().openingTowers && build('tower')) return true;
   if (counts.house < ARMY.houses && build('house')) return true;
   if (counts.tower < style().towers && build('tower')) return true;
   if (research()) return true;
+  if (spendSurplus()) return true;
   if (counts.catapult < ARMY.artillery && build('catapult')) return true;
   if (counts.tower < ARMY.towers && build('tower')) return true;
   return counts.tower >= style().towers && counts.house >= CITY.houses && expand();

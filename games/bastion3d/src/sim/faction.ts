@@ -38,6 +38,7 @@ const only = (pick: (d: FactionDef) => boolean, what: string): FactionId => {
 
 /** The faction the person at this computer plays: their commands, wallet, HUD and hero. */
 export const HUMAN: FactionId = only((d) => d.lead === 'player', "led by the player (lead: 'player')");
+export const SUPPORT_F = only((d) => d.lead === 'brain' && isAlly(HUMAN, FACTIONS.indexOf(d)), 'an allied settlement');
 /** The faction whose crowds walk the flow field (world/flow.ts) and fill the waves. */
 export const FLOW_F: FactionId = only((d) => d.flow, 'flow');
 /** The faction that holds the map's camps (zombies/camps.ts). */

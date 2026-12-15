@@ -197,6 +197,7 @@ export function RulesPane(): JSX.Element {
           title="战斗与掉落"
           summary={`${r.startRangers}兵 · 营地${r.campMul}× · 经验${r.heroXpMul}×`}
         >
+          <RuleRow k="allies" label="联防" tip="盟友独立建城、募兵并驰援，共享视野。双方指挥中心都失守才会战败。" />
           <RuleRow k="startRangers" label="开局士兵" tip="开局指挥中心旁自带的游侠守军人数（2～8 名）" />
           <RuleRow k="campMul" label="野怪营地" tip="全图野外精英营地数量倍率；刷装与探索党推荐 1.5×～2×" />
           <RuleRow k="heroXpMul" label="英雄经验" tip="英雄击杀僵尸获取经验值的倍率，更快解锁高级技能与天赋" />

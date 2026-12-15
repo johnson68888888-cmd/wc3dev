@@ -8,20 +8,31 @@ import { ISSUE } from '../ai/touch.ts';
 import { markTouched } from '../ai/touch-cmd.ts';
 import type { FactionId } from '../data/factions.ts';
 import { runSettle } from '../meta/run-stats.ts';
+import { SUPPORT_F } from '../sim/faction.ts';
 import type { Cmd } from './commands.ts';
 import { HUMAN } from './faction.ts';
+import { G } from './game-state.ts';
 import { why } from './reason.ts';
 
 type Entry = { validate?: (w: unknown, c: Cmd) => string | null; apply: (w: unknown, c: Cmd) => void };
 
+function allowedAlly(c: Cmd): boolean {
+  return (
+    ISSUE.ai &&
+    G.rules.allies &&
+    !G.out[SUPPORT_F] &&
+    (c.t === 'order' || c.t === 'train' || c.t === 'build' || c.t === 'upgrade' || c.t === 'repair')
+  );
+}
 export function guardCommands(table: object, owners: Readonly<Record<string, FactionId | 'any'>> = {}): void {
   for (const [key, e] of Object.entries(table) as [string, Entry][]) {
     const { apply, validate } = e;
     const owner = owners[key] ?? HUMAN;
-    const mine = (c: Cmd): boolean => owner === 'any' || (c.f ?? HUMAN) === owner;
+    const mine = (c: Cmd): boolean =>
+      c.f === SUPPORT_F ? allowedAlly(c) : owner === 'any' || (c.f ?? HUMAN) === owner;
     e.validate = (w, c) => {
       if (!mine(c)) return why('notYours');
-      if (ISSUE.ai && !controlTargets(c)) return why('playerControl');
+      if (ISSUE.ai && c.f !== SUPPORT_F && !controlTargets(c)) return why('playerControl');
       return validate?.(w, c) ?? null;
     };
     e.apply = (w, c) => {

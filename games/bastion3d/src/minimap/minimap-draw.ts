@@ -1,6 +1,4 @@
-// Minimap layers (territory, buildings, units, camps, fog of war, alerts) drawn with few canvas calls: squares of one
-// colour go into one Path2D and are filled once (buildings, soldiers and the boss over a dark edge); the territory and
-// fog layers are cached (LAYOUT.terrVer / visionVer), the fog at one pixel per vision cell, scaled up soft.
+// Minimap layers batch markers by colour and cache territory and fog.
 import { TAU } from '@wc3dev/core';
 import { lootShown } from '../app/prefs.ts';
 import { bossIndex } from '../boss/boss.ts';
@@ -12,7 +10,7 @@ import { MINIMAP as MM } from '../data/view.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { pal } from '../render/palette.ts';
-import { FOE_TERR, HUMAN, holds, isAlly } from '../sim/faction.ts';
+import { FOE_TERR, HUMAN, holds, isAlly, SUPPORT_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { cellX, cellZ, gFire, gFireWords, LAYOUT, N, terrData } from '../world/grid.ts';
@@ -102,7 +100,7 @@ export function drawBuildings(ctx: Ctx, scale: number): void {
   byColour.clear();
   for (const b of BLD) {
     if (!b.alive || !b.seen) continue;
-    const colour = buildingColor(b.def.key, !!b.def.wall, !isAlly(HUMAN, b.f));
+    const colour = b.f === SUPPORT_F ? pal().ally : buildingColor(b.def.key, !!b.def.wall, !isAlly(HUMAN, b.f));
     const p = byColour.get(colour) ?? new Path2D();
     byColour.set(colour, p);
     const s = buildingMarkerSize(b.def.w, scale);
@@ -111,8 +109,7 @@ export function drawBuildings(ctx: Ctx, scale: number): void {
   for (const [colour, p] of byColour) markPath(ctx, colour, p);
 }
 
-/** Burning cells (trees, ground) in sight as small dots, burning buildings in sight as rings, flammable cells downwind
- * of them as amber squares beneath; nothing when no fire. */
+/** Burning cells, building fires and downwind warnings. */
 export function drawFire(ctx: Ctx, scale: number): void {
   riskSquares(ctx, scale);
   fireCells(ctx, scale);
@@ -202,7 +199,10 @@ export function drawUnits(ctx: Ctx, scale: number): void {
   fillPath(ctx, pal().enemy, pixelPath(PX_AWAKE, MM.zombieSize));
   fillPath(ctx, pal().dormant, pixelPath(PX_DORMANT, MM.zombieSize));
   const soldiers = new Path2D();
-  for (const u of SOL) if (u.alive) dot(soldiers, px(u.x), px(u.z), MM.soldierSize);
+  const allies = G.rules.allies ? new Path2D() : null;
+  for (const u of SOL)
+    if (u.alive) dot(allies && u.f === SUPPORT_F ? allies : soldiers, px(u.x), px(u.z), MM.soldierSize);
+  if (allies) markPath(ctx, pal().ally, allies);
   markPath(ctx, pal().friend, soldiers);
   drawLoot(ctx, px);
   const b = bossIndex();
@@ -212,7 +212,6 @@ export function drawUnits(ctx: Ctx, scale: number): void {
   markPath(ctx, pal().boss, boss);
 }
 
-/** Items on the ground and field runes as dots. */
 function drawLoot(ctx: Ctx, px: (w: number) => number): void {
   const loot = new Path2D();
   for (const l of G.loot.drops) if (lootShown(l.gear.q)) dot(loot, px(l.x), px(l.z), MM.lootSize);

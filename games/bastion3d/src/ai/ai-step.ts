@@ -2,6 +2,7 @@
 
 import { ARMY } from '../data/army.ts';
 import { G } from '../sim/game-state.ts';
+import { ALLY_BRAIN } from './ally.ts';
 import { squadThink } from './army.ts';
 import { type Brain, due, think } from './brain.ts';
 import { commandArmy } from './commander.ts';
@@ -11,7 +12,7 @@ import { HERO_BRAIN } from './hero-brain.ts';
 import { HORDE_BRAIN } from './horde.ts';
 
 /** The city and hero can also operate independently of full control. */
-const BRAINS: readonly Brain[] = [DEPUTY_BRAIN, HORDE_BRAIN, HERO_BRAIN];
+const BRAINS: readonly Brain[] = [DEPUTY_BRAIN, HORDE_BRAIN, HERO_BRAIN, ALLY_BRAIN];
 
 /** Per step: each brain yields to its faction's commands; one whose slot comes up senses and, when it has something to
  *  do, thinks. */

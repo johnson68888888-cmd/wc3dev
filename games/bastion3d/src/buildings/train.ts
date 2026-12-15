@@ -101,7 +101,7 @@ export function trainStep(dt: number): void {
     b.queue.shift();
     b.qt = b.queue.length ? b.qt - def.bt : 0; // the next unit keeps the step overshoot
     const front = b.z + b.def.w / 2;
-    const s = uSpawn(def.key, b.x, front + BLD_RULES.doorOut);
+    const s = uSpawn(def.key, b.x, front + BLD_RULES.doorOut, b.f);
     if (def.hero) heroSpawned(s);
     const t = rallyTarget(b);
     const rx = t ? t[0] : b.x + (SR.units() - 0.5) * BLD_RULES.rallySpread;

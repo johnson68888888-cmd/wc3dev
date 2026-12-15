@@ -85,3 +85,18 @@ test('launcher layout: one-line aligned labels, one primary button, nothing spil
   }
   expect(errors).toEqual([]);
 });
+
+test('world rules opt into independent allied defence', async ({ page }) => {
+  const errors = await watchErrors(page);
+  await openGame(page, 'bastion3d', '#nodraw');
+  await page.click('#menu [data-tab="rules"]');
+  await expect(page.locator('[data-rule="allies:false"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('[data-rule="allies:true"]');
+  await page.click('#menu [data-tab="play"]');
+  await page.click('[data-map="spawn:center"]');
+  await page.click('#b-start');
+  await expect(page.locator('#menu')).not.toHaveAttribute('open', '', { timeout: 120000 });
+  expect(await page.evaluate('__dbg.G.rules.allies')).toBe(true);
+  expect(await page.evaluate('__dbg.BLD.filter(b=>b.alive&&b.def.key==="cc").length')).toBe(2);
+  expect(errors).toEqual([]);
+});

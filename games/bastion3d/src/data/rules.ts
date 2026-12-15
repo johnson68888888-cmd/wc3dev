@@ -42,6 +42,7 @@ export interface GameRules {
   readonly lootRate: number;
   /** Who sends the horde (design/faction-ai.md 6.3). */
   readonly horde: HordeMode;
+  readonly allies: boolean;
 }
 
 /** Maximum waves supported by RUN leak statistics slots. */
@@ -66,6 +67,7 @@ export const DEFAULT_RULES: Readonly<GameRules> = {
   zombieHp: 1,
   lootRate: 1,
   horde: 'auto',
+  allies: false,
 };
 
 /** Fire spread & building heat multiplier for each fireSpread policy. */
@@ -103,6 +105,7 @@ export const RULE_OPTIONS = {
   heroXpMul: [opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(3, '3×')],
   zombieHp: [opt(0.5, '0.5×'), opt(0.75, '0.75×'), opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×')],
   lootRate: [opt(1, '1×'), opt(1.5, '1.5×'), opt(2, '2×'), opt(3, '3×')],
+  allies: [opt(false, '单独坚守'), opt(true, '盟友协防')],
   horde: [
     opt<HordeMode>('auto', '随难度'),
     opt<HordeMode>('off', '固定波次'),

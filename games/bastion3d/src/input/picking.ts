@@ -43,7 +43,7 @@ export function soldierAt(x: number, y: number): Soldier | null {
   let best: Soldier | null = null;
   let bd = soldierPickD2();
   for (const s of SOL) {
-    if (!s.alive) continue;
+    if (!s.alive || s.f !== HUMAN) continue;
     const [sx, sy, sz] = toScreen(s.x, 1, s.z);
     const d = (sx - x) ** 2 + (sy - y) ** 2;
     if (sz <= 1 && d < bd) {
@@ -163,9 +163,11 @@ function onScreen(x: number, z: number, r: Rect): boolean {
 }
 
 const soldiersIn = (r: Rect, like: Soldier | null): Soldier[] =>
-  SOL.filter((s) => s.alive && (!like || s.def === like.def) && onScreen(s.x, s.z, r));
+  SOL.filter((s) => s.alive && s.f === HUMAN && (!like || s.def === like.def) && onScreen(s.x, s.z, r));
 const buildingsIn = (r: Rect, like: Building | null): Building[] =>
-  BLD.filter((b) => b.alive && (like ? b.def === like.def && b.seen : b.f === HUMAN) && onScreen(b.x, b.z, r));
+  BLD.filter(
+    (b) => b.alive && (like ? b.f === like.f && b.def === like.def && b.seen : b.f === HUMAN) && onScreen(b.x, b.z, r),
+  );
 
 /** Selects the soldier nearest to screen point (x, y), else the zombie there, else the building; `add` toggles the
  *  soldier or building into the selection. A double click (`taps` 2) selects every one of that kind on screen. */

@@ -16,6 +16,7 @@ import { placeCamps } from '../zombies/camps.ts';
 import { prepareMarch } from '../zombies/nest-march.ts';
 import { spawnDormant } from '../zombies/waves.ts';
 import { computeFlow, fDist, flowGridEdited } from './flow.ts';
+import { foundAlly } from './found-ally.ts';
 import {
   blockedAt,
   CAMP,
@@ -187,6 +188,10 @@ export function foundBaseAt(x: number, z: number, clearTrees = true): void {
   if (clearTrees) flowGridEdited();
   computeFlow();
   if (clearTrees) connectToWide(CAMP.x, CAMP.z);
+  if (G.rules.allies && foundAlly()) {
+    territoryUpdate(BLD);
+    computeFlow();
+  }
   FLOW.last = 0;
   FLOW.soft = false;
   FLOW.softT = 0;
@@ -202,7 +207,7 @@ export function foundBaseAt(x: number, z: number, clearTrees = true): void {
   G.income[HUMAN].gold = mul === 1 ? g0 : Math.round(g0 * mul);
   G.income[HUMAN].wood = mul === 1 ? w0 : Math.round(w0 * mul);
   G.popCap[HUMAN] = BDEF.cc.pop ?? 0;
-  G.dirtyEco = false;
+  G.dirtyEco = G.rules.allies;
   visionReset();
   visionUpdate();
 }

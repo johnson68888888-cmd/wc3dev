@@ -15,7 +15,7 @@ import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from '../data/unit
 import { runTaken } from '../meta/run-stats.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
-import { fielderOf } from '../sim/faction.ts';
+import { fielderOf, HUMAN } from '../sim/faction.ts';
 import { DEV, G } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId, ZombieId } from '../sim/ids.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -161,11 +161,11 @@ export function uKeepPrev(): void {
 
 // Order validation and execution consume this list synchronously. Avoid an array and predicate per squad order.
 const ordered: Soldier[] = [];
-export function orderedSoldiers(ids: readonly SoldierId[]): Soldier[] {
+export function orderedSoldiers(ids: readonly SoldierId[], f: FactionId = HUMAN): Soldier[] {
   let n = 0;
   for (let i = 0; i < SOL.length; i++) {
     const s = SOL[i];
-    if (s.alive && ids.includes(s.id)) ordered[n++] = s;
+    if (s.alive && s.f === f && ids.includes(s.id)) ordered[n++] = s;
   }
   ordered.length = n;
   return ordered;
