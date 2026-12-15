@@ -6,7 +6,8 @@ import { HERO } from '../data/hero.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { CMD, command } from '../sim/commands.ts';
-import { DEV, G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { DEV, G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { SOL, uDamage } from '../units/units.ts';
 import { Z } from '../zombies/zombies.ts';
@@ -51,10 +52,10 @@ test('parse: unknown or malformed lines return an error string, never throw', ()
 
 test('disabled outside dev mode; dev mode is ?dev or webdriver', () => {
   freshGame();
-  const gold = G.gold;
+  const gold = wallet(HUMAN).gold;
   const n = CMD.log.length;
   expect(runCheat('gold 500', false, command)).not.toBe('');
-  expect([G.gold, CMD.log.length]).toEqual([gold, n]);
+  expect([wallet(HUMAN).gold, CMD.log.length]).toEqual([gold, n]);
   expect(devMode('', false)).toBe(false);
   expect(devMode('?x=1', false)).toBe(false);
   expect(devMode('?dev', false)).toBe(true);
@@ -63,10 +64,10 @@ test('disabled outside dev mode; dev mode is ?dev or webdriver', () => {
 
 test('gold, wood, spawn, heal, god, levelup, wave change the game and are logged', () => {
   freshGame();
-  const [gold, wood, logged] = [G.gold, G.wood, CMD.log.length];
+  const [gold, wood, logged] = [wallet(HUMAN).gold, wallet(HUMAN).wood, CMD.log.length];
   expect(cheat('gold 500')).toBe('');
   expect(cheat('wood 70')).toBe('');
-  expect([G.gold, G.wood]).toEqual([gold + 500, wood + 70]);
+  expect([wallet(HUMAN).gold, wallet(HUMAN).wood]).toEqual([gold + 500, wood + 70]);
 
   const z = Z.n;
   expect(cheat('spawn zombie runner 7')).toBe('');

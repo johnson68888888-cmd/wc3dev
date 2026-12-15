@@ -3,7 +3,8 @@
 
 import { BLD } from '../buildings/buildings.ts';
 import { UDEF, type UnitKey } from '../data/units.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { popUsed } from '../units/units.ts';
 import { CAMP } from '../world/grid.ts';
 
@@ -42,9 +43,9 @@ function trainsSoldiers(keys: readonly UnitKey[] | undefined): boolean {
 /** Fills OWN, keeping `keepGold` / `keepWood` out of the money. */
 export function senseOwn(keepGold: number, keepWood: number): void {
   senseHome();
-  OWN.gold = Math.max(0, G.gold - keepGold);
-  OWN.wood = Math.max(0, G.wood - keepWood);
-  OWN.popFree = G.popCap - popUsed();
+  OWN.gold = Math.max(0, wallet(HUMAN).gold - keepGold);
+  OWN.wood = Math.max(0, wallet(HUMAN).wood - keepWood);
+  OWN.popFree = G.popCap[HUMAN] - popUsed(HUMAN);
   OWN.trains = false;
   OWN.houseSites = 0;
   for (let i = 0; i < BLD.length; i++) {

@@ -179,9 +179,10 @@ export function rowKey(key: BuildingKey, i: number): string {
   return keys[i];
 }
 
-/** A footprint cell shows green: free ground inside the territory (the camp centre may clear trees anywhere flat). */
-export function cellFree(block: number, territory: number, key: BuildingKey): boolean {
-  return key === 'cc' ? block === CELL.free || block === CELL.tree : block === CELL.free && !!territory;
+/** A footprint cell shows green: free ground inside the builder's territory (`held`; the camp centre may clear trees
+ *  anywhere flat). */
+export function cellFree(block: number, held: boolean, key: BuildingKey): boolean {
+  return key === 'cc' ? block === CELL.free || block === CELL.tree : block === CELL.free && held;
 }
 
 /** Placement tip line of a sawmill spot: claimable trees, the wood they hold (negative = infinite) and tick yield. */

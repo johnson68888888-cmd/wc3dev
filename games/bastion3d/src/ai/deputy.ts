@@ -93,7 +93,7 @@ function ringSpot(ax: number, az: number): boolean {
     for (let k = 0; k < DIRS.length; k += 2) {
       if (tries++ >= DEPUTY.houseTries) return false;
       footprint(BDEF.house, ax + d * DIRS[k], az + d * DIRS[k + 1], FP);
-      if (!buildCheck(BDEF.house, FP)) return true;
+      if (!buildCheck(P, BDEF.house, FP)) return true;
     }
   return false;
 }

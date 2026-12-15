@@ -7,7 +7,8 @@ import { Q } from '../data/quality.ts';
 import { runSim, withHero } from '../dev/test-fixtures.ts';
 import { heroRefresh } from '../heroes/hero.ts';
 import { command } from '../sim/commands.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { hpRate } from './curses.ts';
 import { type Gear, gearName, rollGear } from './gear.ts';
 
@@ -42,9 +43,9 @@ test('cursed gear sticks: no sale, drop or salvage; purify at a shop for gold', 
   expect(command({ t: 'sell', slot: 0 })).toBe('cursedSell');
   expect(command({ t: 'dropItem', slot: 0 })).toBe('cursedDrop');
   expect(command({ t: 'salvage', slot: 0 })).toBe('cursedSalvage');
-  const gold = G.gold;
+  const gold = wallet(HUMAN).gold;
   expect(command({ t: 'purify', slot: 0 })).toBe('');
-  expect(G.gold).toBe(gold - CURSED.gold - CURSED.perLv * g.lv);
+  expect(wallet(HUMAN).gold).toBe(gold - CURSED.gold - CURSED.perLv * g.lv);
   expect(g.curse).toBeUndefined();
   expect(g.aff[0].v).toBe(10 * CURSED.keep);
   expect(command({ t: 'purify', slot: 0 })).toBe('noCurse');

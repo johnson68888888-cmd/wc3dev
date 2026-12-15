@@ -1,6 +1,7 @@
 // Economy and building rules: income tick, houses, placement limits, sawmill trees, wall lines, footprints.
 import { expect, test } from 'vitest';
-import { bDestroy, footprint, placeBuilding, sawPreview, sawWoodRate } from '../buildings/buildings.ts';
+import { bDestroy, footprint, placeBuilding } from '../buildings/buildings.ts';
+import { sawPreview, sawWoodRate } from '../buildings/sawmill.ts';
 import { placeCheck } from '../buildings/tech.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF } from '../data/buildings.ts';
@@ -8,43 +9,44 @@ import { ECO_TICK } from '../data/game.ts';
 import { findSpot, freeNearFp, freshGame, runSim } from '../dev/test-fixtures.ts';
 import { gClaim } from '../world/grid.ts';
 import { command } from './commands.ts';
+import { HUMAN } from './faction.ts';
 import { ecoRecalc } from './game.ts';
-import { G } from './game-state.ts';
+import { G, wallet } from './game-state.ts';
 
 test('income: every economy tick the camp pays its income', () => {
   freshGame();
-  G.gold = 100;
-  G.wood = 100;
+  wallet(HUMAN).gold = 100;
+  wallet(HUMAN).wood = 100;
   G.ecoT = ECO_TICK;
   runSim(ECO_TICK + 0.02);
-  expect([G.gold, G.wood]).toEqual([100 + BDEF.cc.ig, 100 + BDEF.cc.iw]);
+  expect([wallet(HUMAN).gold, wallet(HUMAN).wood]).toEqual([100 + BDEF.cc.ig, 100 + BDEF.cc.iw]);
 });
 
 test('house: build command pays, adds pop and income only when done', () => {
   freshGame();
   const [x, z] = findSpot('house');
-  const w0 = G.wood;
+  const w0 = wallet(HUMAN).wood;
   expect(command({ t: 'build', key: 'house', x, z })).toBe('');
-  expect(G.wood).toBe(w0 - BDEF.house.wood);
+  expect(wallet(HUMAN).wood).toBe(w0 - BDEF.house.wood);
   ecoRecalc();
-  expect(G.popCap).toBe(BDEF.cc.pop);
+  expect(G.popCap[HUMAN]).toBe(BDEF.cc.pop);
   runSim(BDEF.house.bt + 0.2);
   ecoRecalc();
-  expect([G.popCap, G.incG]).toEqual([BDEF.cc.pop + BDEF.house.pop, BDEF.cc.ig + BDEF.house.ig]);
+  expect([G.popCap[HUMAN], G.income[HUMAN].gold]).toEqual([BDEF.cc.pop + BDEF.house.pop, BDEF.cc.ig + BDEF.house.ig]);
 });
 
 test('placement: not outside territory, not on a building, not without money', () => {
   freshGame();
   const [ox, oz] = freeNearFp('house', 50, 0);
-  expect(placeCheck(BDEF.house, footprint(BDEF.house, ox, oz))).toBe('outTerr');
+  expect(placeCheck(HUMAN, BDEF.house, footprint(BDEF.house, ox, oz))).toBe('outTerr');
   const [x, z] = findSpot('house');
   placeBuilding('house', x, z, true);
-  expect(placeCheck(BDEF.house, footprint(BDEF.house, x, z))).toBe('occupied');
+  expect(placeCheck(HUMAN, BDEF.house, footprint(BDEF.house, x, z))).toBe('occupied');
   const [tx, tz] = findSpot('tower');
-  G.gold = 0;
-  G.wood = 0;
+  wallet(HUMAN).gold = 0;
+  wallet(HUMAN).wood = 0;
   expect(command({ t: 'build', key: 'tower', x: tx, z: tz })).not.toBe('');
-  expect([G.gold, G.wood]).toEqual([0, 0]);
+  expect([wallet(HUMAN).gold, wallet(HUMAN).wood]).toEqual([0, 0]);
 });
 
 test('sawmill: produces wood near trees, two mills share no tree, demolish frees trees for the neighbour', () => {
@@ -87,16 +89,16 @@ test('demolish: a site under construction refunds everything, a finished buildin
   const [x, z] = findSpot('house');
   const site = placeBuilding('house', x, z);
   expect(site.done).toBe(false);
-  const [g0, w0] = [G.gold, G.wood];
+  const [g0, w0] = [wallet(HUMAN).gold, wallet(HUMAN).wood];
   expect(command({ t: 'demolish', id: site.id })).toBe('');
-  expect([G.gold - g0, G.wood - w0]).toEqual([
+  expect([wallet(HUMAN).gold - g0, wallet(HUMAN).wood - w0]).toEqual([
     Math.floor(BDEF.house.gold * BLD_RULES.cancelRefund),
     Math.floor(BDEF.house.wood * BLD_RULES.cancelRefund),
   ]);
   const done = placeBuilding('house', x, z, true);
-  const [g1, w1] = [G.gold, G.wood];
+  const [g1, w1] = [wallet(HUMAN).gold, wallet(HUMAN).wood];
   expect(command({ t: 'demolish', id: done.id })).toBe('');
-  expect([G.gold - g1, G.wood - w1]).toEqual([
+  expect([wallet(HUMAN).gold - g1, wallet(HUMAN).wood - w1]).toEqual([
     Math.floor(BDEF.house.gold * BLD_RULES.refund),
     Math.floor(BDEF.house.wood * BLD_RULES.refund),
   ]);

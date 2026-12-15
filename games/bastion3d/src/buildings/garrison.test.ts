@@ -9,6 +9,7 @@ import { dummy, freeNear, freeNearFp, freshGame, openGround, runSim, withHero } 
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { command } from '../sim/commands.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { P } from '../units/projectiles.ts';
@@ -55,11 +56,11 @@ test('heroes do not garrison', () => {
 test('soldiers walk in, leave the map, keep their population and come out on unload', () => {
   const { b, list } = towerWith(2);
   (list[0] as Soldier).hp = 50;
-  const pop = popUsed();
+  const pop = popUsed(HUMAN);
   walkIn(b, list);
   const held = list.map((s) => s.hp).sort();
   expect(list.every((s) => !s.alive && !s.dying)).toBe(true);
-  expect(popUsed()).toBe(pop);
+  expect(popUsed(HUMAN)).toBe(pop);
   expect(command({ t: 'unload', id: b.id })).toBe('');
   expect(b.garN).toBe(0);
   const out = SOL.filter((s) => s.alive && s.def.key === 'ranger');

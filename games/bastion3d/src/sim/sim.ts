@@ -42,6 +42,7 @@ import { zUpdate } from '../zombies/zombie-step.ts';
 import { zIndex, zKeepPrev } from '../zombies/zombies.ts';
 import { CMD, type Cmd } from './commands.ts';
 import { EV } from './events.ts';
+import { HUMAN } from './faction.ts';
 import { gameUpdate, newGame } from './game.ts';
 import { G } from './game-state.ts';
 
@@ -104,7 +105,7 @@ export function simStep(dt: number): void {
   runSettle();
   visionStep();
   ghoulRefresh(); // last: Ghoul stats follow this step's knight, as a save taken now would rebuild them
-  if (G.step % RUN_PERIOD === 0) runPop(popUsed());
+  if (G.step % RUN_PERIOD === 0) runPop(popUsed(HUMAN));
 }
 
 /** Starts a new game on `map` and re-applies `log` (from CMD.log) for `steps` steps. Events are dropped. */

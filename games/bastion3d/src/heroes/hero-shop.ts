@@ -8,7 +8,8 @@ import { purify, purifyGold } from '../gear/curses.ts';
 import { gearSell, shopGear } from '../gear/gear.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
 import { E, EV } from '../sim/events.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import type { Soldier } from '../units/units.ts';
 import { heroRefresh, heroUnit, ITEM_KEYS, itemAt, stackOf, takeOne } from './hero.ts';
@@ -47,11 +48,11 @@ export function buyCheck(key: string): string {
   const block = tradeCheck();
   if (block) return block;
   if (buySlot(it.key) < 0) return why('bagFull');
-  return G.gold < it.gold ? why('noGold') : '';
+  return wallet(HUMAN).gold < it.gold ? why('noGold') : '';
 }
 
 export function buyApply(key: ItemKey): void {
-  G.gold -= IDEF[key].gold;
+  wallet(HUMAN).gold -= IDEF[key].gold;
   const slot = buySlot(key);
   if (IDEF[key].slot) G.hero.items[slot] = shopGear(key);
   else {
@@ -75,7 +76,7 @@ export function purifyCheck(slot: number): string {
   if (typeof it !== 'object' || !it?.curse) return why('noCurse');
   const block = tradeCheck();
   if (block) return block;
-  return G.gold < purifyGold(it) ? why('noGold') : '';
+  return wallet(HUMAN).gold < purifyGold(it) ? why('noGold') : '';
 }
 
 export function purifyApply(slot: number): void {
@@ -94,14 +95,14 @@ export function sellApply(slot: number): void {
   if (typeof it === 'object') {
     G.hero.items[slot] = null;
     heroRefresh();
-    G.gold += gearSell(it);
+    wallet(HUMAN).gold += gearSell(it);
     runGain(IN.sale, gearSell(it), 0);
     EV.emit(E.gearSold, G.hero.x, 0, G.hero.z, gearSell(it), it.q);
     return;
   }
   takeOne(slot);
   heroRefresh();
-  G.gold += itemSell(it);
+  wallet(HUMAN).gold += itemSell(it);
   runGain(IN.sale, itemSell(it), 0);
   EV.emit(E.itemTrade, G.hero.x, 0, G.hero.z, ITEM_KEYS.indexOf(it), 0);
 }

@@ -5,8 +5,9 @@ import { BOT, PLAYTEST } from '../data/autoplay.ts';
 import { HERO_KINDS, type HeroKind } from '../data/hero.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
-import { G } from '../sim/game-state.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
 import { SOL } from '../units/units.ts';
 import { Z, ZS, ZSTATE } from '../zombies/zombies.ts';
@@ -72,8 +73,8 @@ function close(r: WaveReport, kills0: number, deaths0: number): void {
   r.soldiers = SOL.filter((s) => s.alive).length;
   r.buildings = BLD.length - destroyed();
   r.heroLv = G.hero.level;
-  r.gold = G.gold;
-  r.wood = G.wood;
+  r.gold = wallet(HUMAN).gold;
+  r.wood = wallet(HUMAN).wood;
 }
 
 /** Plays one game with the scripted player and hero kind `hero` until it ends or PLAYTEST.maxTime s pass. */

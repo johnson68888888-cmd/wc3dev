@@ -19,13 +19,15 @@ import { hexRgb, pal } from '../render/palette.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
 import { command } from '../sim/commands.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN, holds } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
+import { playerFunds } from '../sim/wallet.ts';
 import { SOL } from '../units/units.ts';
 import { findRecommendedBase } from '../world/found-base.ts';
 import { gBlock, HALF, LAYOUT, N, terrData } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { modelFor } from './building-models.ts';
-import { BLD, type Footprint, footprint, sawPreview, sawPreviewWood } from './buildings.ts';
+import { BLD, type Footprint, footprint } from './buildings.ts';
 import {
   cellFree,
   commitOutcome,
@@ -42,6 +44,7 @@ import {
   selectedRange,
   territoryFadeStep,
 } from './place-logic.ts';
+import { sawPreview, sawPreviewWood } from './sawmill.ts';
 import { buildCheck, reqMissing } from './tech.ts';
 import { WALL_MAT, wallGeos } from './wall-models.ts';
 /** A footprint of the preview with its verdict (walls: one per segment of the dragged line). */
@@ -95,7 +98,7 @@ export function startPlace(key: BuildingKey): void {
     refuse('needBase');
     return;
   }
-  const req = reqMissing(BDEF[key]);
+  const req = reqMissing(HUMAN, BDEF[key]);
   if (req) {
     refuse(req);
     return;
@@ -139,7 +142,7 @@ function addFootprint(def: BuildingDef, x: number, z: number): void {
 // the building being previewed, for the per-footprint callbacks below (module-level so the frame allocates no closures)
 let current: BuildingDef = BDEF.house;
 const emitFootprint = (x: number, z: number): void => addFootprint(current, x, z);
-const checkFootprint = (fp: PlaceFootprint): string => buildCheck(current, fp, true);
+const checkFootprint = (fp: PlaceFootprint): string => buildCheck(HUMAN, current, fp, true);
 const ghostFootprint = (fp: PlaceFootprint, i: number): void => ghostAt(current, current.key, fp, i);
 const makeGhost = (): THREE.Object3D => ghostModel(current.key);
 /**
@@ -186,7 +189,9 @@ export function placeUpdate(): void {
   }
   const def: BuildingDef = BDEF[place.key];
   const hit = groundAt(input.pointer.x, input.pointer.y, _gp);
-  previewKey(curKey, place.key, hit ? _gp.x : GROUND_MISS, hit ? _gp.z : GROUND_MISS, place.drag, LAYOUT, G);
+  const gx = hit ? _gp.x : GROUND_MISS;
+  const gz = hit ? _gp.z : GROUND_MISS;
+  previewKey(curKey, place.key, gx, gz, place.drag, LAYOUT, playerFunds());
   if (!samePreview(curKey, lastKey)) {
     const t = lastKey;
     lastKey = curKey;
@@ -221,7 +226,7 @@ function showSelectedRange(): void {
 function judge(def: BuildingDef): void {
   current = def;
   ghost.begin();
-  place.reason = judgeFootprints(place.fps, def, G, checkFootprint, ghostFootprint);
+  place.reason = judgeFootprints(place.fps, def, wallet(HUMAN), checkFootprint, ghostFootprint);
   place.ok = !place.reason;
   ghost.end();
 }
@@ -235,7 +240,7 @@ function ghostAt(def: BuildingDef, key: BuildingKey, fp: PlaceFootprint, i: numb
   // per-cell footprint: red where this cell itself is blocked, else the verdict of the whole placement
   for (const c of fp.cells) {
     if (c < 0) continue;
-    const cellOk = cellFree(gBlock[c], terrData[c], key);
+    const cellOk = cellFree(gBlock[c], holds(terrData, c, HUMAN), key);
     ghost.cell((c % N) - HALF + 0.5, Math.floor(c / N) - HALF + 0.5, 1, cellOk && fp.ok);
   }
 }

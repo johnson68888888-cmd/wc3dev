@@ -7,7 +7,8 @@ import { type LevelDef, UPG, WALL_UP } from '../data/upgrades.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { freeNear, freeNearFp, freshGame, runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { type Building, bDamage, placeBuilding } from './buildings.ts';
 import { upgradeInfo } from './upgrade.ts';
@@ -17,9 +18,9 @@ const [L2, L3] = UPG.tower as readonly LevelDef[];
 test('tower: level 2 costs its upgrade price and takes its stats', () => {
   freshGame();
   const tw = placeBuilding('tower', ...freeNearFp('tower', 6, -6), true);
-  const [g0, w0] = [G.gold, G.wood];
+  const [g0, w0] = [wallet(HUMAN).gold, wallet(HUMAN).wood];
   expect(command({ t: 'upgrade', id: tw.id })).toBe('');
-  expect([tw.lv, g0 - G.gold, w0 - G.wood]).toEqual([2, L2.gold, L2.wood]);
+  expect([tw.lv, g0 - wallet(HUMAN).gold, w0 - wallet(HUMAN).wood]).toEqual([2, L2.gold, L2.wood]);
   expect([tw.st.dmg, tw.st.range, tw.mhp, tw.hp, tw.st.model]).toEqual([L2.dmg, L2.range, L2.hp, L2.hp, L2.model]);
 });
 
@@ -53,11 +54,11 @@ test('demolish: refunds a share of build plus upgrade cost', () => {
   placeBuilding('barracks', ...freeNearFp('barracks', -8, 6), true);
   command({ t: 'upgrade', id: tw.id });
   command({ t: 'upgrade', id: tw.id });
-  G.gold = 5000;
-  G.wood = 5000;
+  wallet(HUMAN).gold = 5000;
+  wallet(HUMAN).wood = 5000;
   expect(command({ t: 'demolish', id: tw.id })).toBe('');
   const paid = (k: 'gold' | 'wood'): number => Math.floor((BDEF.tower[k] + L2[k] + L3[k]) * BLD_RULES.refund);
-  expect([G.gold - 5000, G.wood - 5000]).toEqual([paid('gold'), paid('wood')]);
+  expect([wallet(HUMAN).gold - 5000, wallet(HUMAN).wood - 5000]).toEqual([paid('gold'), paid('wood')]);
   expect(tw.alive).toBe(false);
 });
 
@@ -68,11 +69,11 @@ test('walls: a connected palisade run becomes stone, keeping the damage fraction
   placeBuilding('swall', 12.5, -12.5, true);
   const lone = placeBuilding('wall', 14.5, -12.5, true); // the stone segment ends the run
   bDamage(run[2], BDEF.wall.hp / 2, 'chaos');
-  const [g0, w0] = [G.gold, G.wood];
+  const [g0, w0] = [wallet(HUMAN).gold, wallet(HUMAN).wood];
   expect(command({ t: 'upgrade', id: run[0].id })).toBe('');
   expect(run.map((w) => w.def.key)).toEqual(Array(6).fill('swall'));
   expect(lone.def.key).toBe('wall');
-  expect([g0 - G.gold, w0 - G.wood]).toEqual([6 * WALL_UP.gold, 6 * WALL_UP.wood]);
+  expect([g0 - wallet(HUMAN).gold, w0 - wallet(HUMAN).wood]).toEqual([6 * WALL_UP.gold, 6 * WALL_UP.wood]);
   expect(run[2].mhp).toBe(BDEF.swall.hp);
   expect(run[2].hp).toBeCloseTo(BDEF.swall.hp / 2, 6);
 });
@@ -81,11 +82,11 @@ test('walls: short of money, the run upgrades as many segments as it can pay for
   freshGame();
   const run: Building[] = [];
   for (let k = 0; k < 5; k++) run.push(placeBuilding('wall', 6.5 + k, -12.5, true));
-  G.gold = WALL_UP.gold * 3;
-  G.wood = 5000;
+  wallet(HUMAN).gold = WALL_UP.gold * 3;
+  wallet(HUMAN).wood = 5000;
   expect(command({ t: 'upgrade', id: run[0].id })).toBe('');
   expect(run.filter((w) => w.def.key === 'swall').length).toBe(3);
-  expect(G.gold).toBe(0);
+  expect(wallet(HUMAN).gold).toBe(0);
 });
 
 test('walls: a segment under repair still ends at full stone hp after the upgrade', () => {

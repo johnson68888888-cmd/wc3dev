@@ -15,7 +15,8 @@ import { auraRate } from '../heroes/hero-skills.ts';
 import { inMendAura } from '../heroes/iron-skills.ts';
 import { inDeathAura } from '../heroes/lich-skills.ts';
 import { groups, sel, selZombieRow } from '../input/selection.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { campHps } from '../units/camp-heal.ts';
 import { restHps } from '../units/unit-orders.ts';
 import { guarded, popUsed, type Soldier } from '../units/units.ts';
@@ -133,14 +134,14 @@ function mixWorldCounts(): void {
 /** The hash of everything the timer-refreshed HUD shows; equal hashes mean nothing visible changed. */
 export function hudSignature(): number {
   h = 2166136261;
-  mix(Math.floor(G.gold));
-  mix(Math.floor(G.wood));
-  mix(G.incG);
-  mix(G.incW);
+  mix(Math.floor(wallet(HUMAN).gold));
+  mix(Math.floor(wallet(HUMAN).wood));
+  mix(G.income[HUMAN].gold);
+  mix(G.income[HUMAN].wood);
   mix(resFlash.gold);
   mix(resFlash.wood);
-  mix(popUsed());
-  mix(G.popCap);
+  mix(popUsed(HUMAN));
+  mix(G.popCap[HUMAN]);
   mix(ZS.live);
   mix(G.kills);
   mix(G.wave);

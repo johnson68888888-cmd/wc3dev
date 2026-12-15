@@ -6,7 +6,8 @@ import { UPG } from '../data/upgrades.ts';
 import { findSpot, freshGame, runSim } from '../dev/test-fixtures.ts';
 import { needLine } from '../hud/describe.ts';
 import { command } from '../sim/commands.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { wallet } from '../sim/game-state.ts';
 import { bDestroy, placeBuilding } from './buildings.ts';
 import { type Gated, reqMissing } from './tech.ts';
 
@@ -14,9 +15,9 @@ const need = (k: keyof typeof BDEF): string => `needBld:${BDEF[k].name}`;
 
 test('reqMissing: empty without requires, names the first missing building otherwise', () => {
   freshGame();
-  expect(reqMissing(BDEF.house)).toBe('');
-  expect(reqMissing(BDEF.ballista)).toBe(need('barracks'));
-  expect(reqMissing({ ...BDEF.house, requires: ['barracks', 'altar'] })).toBe(need('barracks'));
+  expect(reqMissing(HUMAN, BDEF.house)).toBe('');
+  expect(reqMissing(HUMAN, BDEF.ballista)).toBe(need('barracks'));
+  expect(reqMissing(HUMAN, { ...BDEF.house, requires: ['barracks', 'altar'] })).toBe(need('barracks'));
 });
 
 test('every requires entry names a building', () => {
@@ -26,7 +27,7 @@ test('every requires entry names a building', () => {
 
 test('build: a missing requirement blocks the command until the building is finished', () => {
   freshGame();
-  G.gold = G.wood = 9999;
+  wallet(HUMAN).gold = wallet(HUMAN).wood = 9999;
   const at = findSpot('ballista');
   expect(command({ t: 'build', key: 'ballista', x: at[0], z: at[1] })).toBe(need('barracks'));
   const br = placeBuilding('barracks', ...findSpot('barracks'));
@@ -35,12 +36,12 @@ test('build: a missing requirement blocks the command until the building is fini
   const at2 = findSpot('ballista');
   expect(command({ t: 'build', key: 'ballista', x: at2[0], z: at2[1] })).toBe('');
   bDestroy(br);
-  expect(reqMissing(BDEF.ballista)).toBe(need('barracks'));
+  expect(reqMissing(HUMAN, BDEF.ballista)).toBe(need('barracks'));
 });
 
 test('train: a unit whose requirement is missing is refused, then trains', () => {
   freshGame();
-  G.gold = G.wood = 9999;
+  wallet(HUMAN).gold = wallet(HUMAN).wood = 9999;
   const br = placeBuilding('barracks', ...findSpot('barracks'), true);
   expect(UDEF.sniper.requires).toEqual(['tower']);
   expect(command({ t: 'train', id: br.id, unit: 'sniper' })).toBe(need('tower'));
@@ -52,7 +53,7 @@ test('train: a unit whose requirement is missing is refused, then trains', () =>
 
 test('upgrade: a level whose requirement is missing is refused, then upgrades', () => {
   freshGame();
-  G.gold = G.wood = 9999;
+  wallet(HUMAN).gold = wallet(HUMAN).wood = 9999;
   const tw = placeBuilding('tower', ...findSpot('tower'), true);
   expect(command({ t: 'upgrade', id: tw.id })).toBe('');
   expect(UPG.tower?.[1].requires).toEqual(['barracks']);

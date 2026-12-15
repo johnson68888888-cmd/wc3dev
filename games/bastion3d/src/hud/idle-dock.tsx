@@ -5,7 +5,8 @@ import { BLD } from '../buildings/buildings.ts';
 import { repairQuote } from '../buildings/repair.ts';
 import { armySoldiers } from '../input/selection-quick.ts';
 import { costText } from '../sim/cost-text.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { callWave, focusGame, repairList, repairSelected, selectAllSoldiers } from './actions.ts';
 import { mmss } from './format.ts';
 import { hotkey } from './hotkeys.ts';
@@ -34,7 +35,7 @@ export function IdleDock(): JSX.Element {
   const armyN = armySoldiers().length;
   const garN = garrisonTotal();
   const q = repairQuote(repairList());
-  const poor = q.n > 0 && (G.gold < q.gold || G.wood < q.wood);
+  const poor = q.n > 0 && (wallet(HUMAN).gold < q.gold || wallet(HUMAN).wood < q.wood);
   const waveLeft = Math.max(0, G.nextWave - G.time);
   const waveTotal = G.wave === 0 ? G.rules.firstWave : G.rules.waveGap;
   const waveDone = G.wave >= G.rules.waves;

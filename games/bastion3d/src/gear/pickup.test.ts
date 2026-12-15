@@ -6,7 +6,8 @@ import { LOOT } from '../data/loot.ts';
 import { freeNear, runSim, withHero } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
 import { E, EV } from '../sim/events.ts';
-import { type Drop, G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { type Drop, G, wallet } from '../sim/game-state.ts';
 import type { DropId } from '../sim/ids.ts';
 import { type Gear, gearSell } from './gear.ts';
 import { dropGear } from './loot.ts';
@@ -96,9 +97,9 @@ test('dropped gear stays on the ground permanently even if the hero walks away a
 test('selling gear at a shop pays its price', () => {
   withHero();
   G.hero.items[0] = structuredClone(ring);
-  const g0 = G.gold;
+  const g0 = wallet(HUMAN).gold;
   expect(command({ t: 'sell', slot: 0 })).toBe('');
-  expect(G.gold).toBe(g0 + gearSell(ring));
+  expect(wallet(HUMAN).gold).toBe(g0 + gearSell(ring));
   expect(G.hero.items[0]).toBe(null);
 });
 

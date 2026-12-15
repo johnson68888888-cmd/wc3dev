@@ -4,6 +4,7 @@ import { hypot, TAU } from '@wc3dev/core';
 import { newOrder, type UnitOrder } from '@wc3dev/rts/sim';
 import { BLD } from '../buildings/buildings.ts';
 import { type AtkType, dmgMul } from '../data/damage.ts';
+import type { FactionId } from '../data/factions.ts';
 import { LEGEND } from '../data/legend.ts';
 import { SETS } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
@@ -11,6 +12,7 @@ import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from '../data/unit
 import { runTaken } from '../meta/run-stats.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
+import { fielderOf } from '../sim/faction.ts';
 import { DEV, G } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId, ZombieId } from '../sim/ids.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -19,6 +21,8 @@ import { rankedDef } from './soldier-rank.ts';
 
 export interface Soldier {
   id: SoldierId;
+  /** its faction (data/factions.ts) */
+  f: FactionId;
   /** index in SOL; zombies keep it as their target */
   slot: number;
   def: UnitDef;
@@ -87,8 +91,8 @@ export function uClear(): void {
   SOL_IDS.next = 1;
 }
 
-/** Adds a soldier in the first free slot. */
-export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
+/** Adds a soldier of faction f (default: the faction that fields `key`) in the first free slot. */
+export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielderOf(key)): Soldier {
   let k = SOL.findIndex((s) => !s.alive && !s.dying);
   const raw = UDEF[key];
   const def = raw.hero ? raw : rankedDef(raw, 0);
@@ -97,6 +101,7 @@ export function uSpawn(key: UnitKey, x: number, z: number): Soldier {
   const s: Soldier = {
     id: SOL_IDS.next++ as SoldierId,
     slot: 0,
+    f,
     def,
     x,
     z,
@@ -153,13 +158,13 @@ export function uKeepPrev(): void {
   }
 }
 
-/** Population used by living soldiers, soldiers in a garrison and training queues. */
-export function popUsed(): number {
+/** Population faction f uses: its living soldiers, soldiers in its garrisons and its training queues. */
+export function popUsed(f: number): number {
   let n = 0;
-  for (let k = 0; k < SOL.length; k++) if (SOL[k].alive) n += SOL[k].def.pop;
+  for (let k = 0; k < SOL.length; k++) if (SOL[k].alive && SOL[k].f === f) n += SOL[k].def.pop;
   for (let j = 0; j < BLD.length; j++) {
     const b = BLD[j];
-    if (!b.alive) continue;
+    if (!b.alive || b.f !== f) continue;
     for (let q = 0; q < b.queue.length; q++) n += UDEF[b.queue[q]].pop;
     for (let i = 0; i < b.garN; i++) n += UDEF[UNIT_KEYS[b.garU[i] as number] as UnitKey].pop;
   }

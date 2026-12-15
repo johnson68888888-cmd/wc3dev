@@ -4,7 +4,8 @@ import { HINT_TUNE, HINTS } from '../data/hints.ts';
 import { freshGame, toLevel, withHero } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
 import { E, EV } from '../sim/events.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { wallet } from '../sim/game-state.ts';
 import { hintDismiss, hintFire, hintShown, hintsNewGame, hintsReset, hintsScan, hintsStep } from './hints.ts';
 import { PREF_DEFAULTS, PREFS, parsePrefs, setPref } from './prefs.ts';
 
@@ -68,12 +69,12 @@ test('hero level-up hints only while skill points are unspent', () => {
 });
 
 test('low gold hints after it stays low long enough, not when it recovers', () => {
-  G.gold = HINT_TUNE.lowGold - 1;
+  wallet(HUMAN).gold = HINT_TUNE.lowGold - 1;
   hintsStep(HINT_TUNE.lowGoldS / 2);
-  G.gold = HINT_TUNE.lowGold;
+  wallet(HUMAN).gold = HINT_TUNE.lowGold;
   hintsStep(HINT_TUNE.lowGoldS);
   expect(hintShown.value).toBeNull();
-  G.gold = HINT_TUNE.lowGold - 1;
+  wallet(HUMAN).gold = HINT_TUNE.lowGold - 1;
   hintsStep(HINT_TUNE.lowGoldS);
   expect(hintShown.value?.id).toBe('lowGold');
 });

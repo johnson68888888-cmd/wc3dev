@@ -257,16 +257,7 @@ export type SkillKey = keyof typeof SKILL;
 export const SKILL_KEYS = Object.keys(SKILL) as SkillKey[];
 /** Skills with a damage number a talent can amplify. */
 export type DmgSkill =
-  | 'pierce'
-  | 'flare'
-  | 'dawn'
-  | 'stomp'
-  | 'cleave'
-  | 'dash'
-  | 'bladestorm'
-  | 'frostnova'
-  | 'frostmourne'
-  | 'frostwyrm';
+  'pierce' | 'flare' | 'dawn' | 'stomp' | 'cleave' | 'dash' | 'bladestorm' | 'frostnova' | 'frostmourne' | 'frostwyrm';
 
 export {
   BLADE_TALENTS,

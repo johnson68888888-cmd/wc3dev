@@ -4,8 +4,9 @@ import { expect, test } from 'vitest';
 import { MAP_SITE } from '../data/map-layer.ts';
 import { MAP_PRESETS } from '../data/map-presets.ts';
 import { ZTYPE } from '../data/zombies.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { ecoRecalc, newGame } from '../sim/game.ts';
-import { G, zombieSpd } from '../sim/game-state.ts';
+import { G, wallet, zombieSpd } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { foundBaseAt } from '../world/found-base.ts';
 import { CAMP } from '../world/grid.ts';
@@ -56,12 +57,12 @@ test('a mine is taken by soldiers alone, pays every economy tick, and falls back
   const k = LAYER.doc?.sites.findIndex((s) => s.kind === 'mine') ?? -1;
   expect(k).toBeGreaterThanOrEqual(0);
   ecoRecalc();
-  const base = G.incG;
+  const base = G.income[HUMAN].gold;
   garrison(k, 2);
   run(MAP_SITE.takeT + 1);
   expect(G.scn.own[k]).toBe(1);
   ecoRecalc();
-  expect(G.incG).toBeGreaterThan(base);
+  expect(G.income[HUMAN].gold).toBeGreaterThan(base);
   garrison(k, 0);
   horde(k, 3);
   run(MAP_SITE.loseT + 1);
@@ -84,13 +85,13 @@ test('an unguarded cache opens for a soldier: gold once', () => {
   start('harbor_bastion');
   const doc = LAYER.doc;
   const k = doc ? layerIdx(doc.sites, 'wreck_n') : -1;
-  const gold = G.gold;
+  const gold = wallet(HUMAN).gold;
   garrison(k, 1);
   run(0.5);
   expect(G.scn.own[k]).toBe(1);
-  expect(G.gold).toBe(gold + (doc?.sites[k].gold ?? 0));
+  expect(wallet(HUMAN).gold).toBe(gold + (doc?.sites[k].gold ?? 0));
   run(0.5);
-  expect(G.gold).toBe(gold + (doc?.sites[k].gold ?? 0));
+  expect(wallet(HUMAN).gold).toBe(gold + (doc?.sites[k].gold ?? 0));
 });
 
 test('harbor tide: the flood zones rise at night and ebb at dawn', () => {

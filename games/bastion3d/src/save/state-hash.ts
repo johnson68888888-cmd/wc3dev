@@ -16,13 +16,14 @@ import { SKILL_KEYS } from '../data/skills.ts';
 import { STONE_KEYS } from '../data/stones.ts';
 import type { Gear } from '../gear/gear.ts';
 import { RS, RUN } from '../meta/run-stats.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { rngStates } from '../sim/sim-rng.ts';
 import { regrowHash } from '../trees/tree-regrow.ts';
 import { SOL } from '../units/units.ts';
 import { gBlock, gCut, gFire } from '../world/grid.ts';
 import { Z } from '../zombies/zombies.ts';
-import { factionsHash } from './faction-hash.ts';
+import { factionsHash, sidesHash } from './faction-hash.ts';
 
 const Z_COLS = [
   'x',
@@ -61,9 +62,6 @@ const SOL_NUMS = [
 const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat', 'rubble', 'qt', 'woodRate'] as const;
 const GAR_COLS = ['garU', 'garHp', 'garKills', 'garCd'] as const;
 const G_NUMS = [
-  'step',
-  'gold',
-  'wood',
   'wave',
   'nextWave',
   'kills',
@@ -229,6 +227,7 @@ function waveHash(h: Hasher): void {
 
 export function stateHash(): string {
   const h = createHasher();
+  h.num(G.step).num(wallet(HUMAN).gold).num(wallet(HUMAN).wood);
   for (const k of G_NUMS) h.num(G[k]);
   waveHash(h);
   metaHash(h);
@@ -237,6 +236,7 @@ export function stateHash(): string {
   for (const s of rngStates()) h.num(s);
   heroHash(h);
   factionsHash(h);
+  sidesHash(h);
   campHash(h);
   lootHash(h);
   h.arr(gFire);

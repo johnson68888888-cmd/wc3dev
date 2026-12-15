@@ -1,7 +1,7 @@
 // Command card pages (WC3: 4 × 4 slots, more rows when needed): what the card offers for soldiers, a building,
 // nothing, or the build menu.
 
-import { type Building, canAfford } from '../buildings/buildings.ts';
+import type { Building } from '../buildings/buildings.ts';
 import { place, quickFoundBase, startPlace } from '../buildings/place.ts';
 import { repairQuote } from '../buildings/repair.ts';
 import { techCheck, techCost } from '../buildings/research.ts';
@@ -13,8 +13,10 @@ import { TECH_BONUS, TECH_DEF, TECH_MAX, type TechKey } from '../data/research.t
 import { UDEF } from '../data/units.ts';
 import { buyCheck } from '../heroes/hero-shop.ts';
 import { ccSelected, mainBuilding, sameKindBuildings, sel } from '../input/selection.ts';
-import { G, heroKindDef } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, heroKindDef, wallet } from '../sim/game-state.ts';
 import { reasonText } from '../sim/reason.ts';
+import { canPay } from '../sim/wallet.ts';
 import type { Soldier } from '../units/units.ts';
 import {
   buyItem,
@@ -40,7 +42,7 @@ import type { IconName } from './icons/icon.tsx';
 import { aim, buildMenu, learnMenu } from './state.ts';
 
 const noop = (): void => {};
-const short = (c: Cost): boolean => G.gold < c.gold || G.wood < c.wood;
+const short = (c: Cost): boolean => wallet(HUMAN).gold < c.gold || wallet(HUMAN).wood < c.wood;
 
 const BUILD: CardCmd = {
   act: 'build',
@@ -75,7 +77,7 @@ function buildPage(withBack: boolean): CardPage {
       tip,
       run,
       cost: d,
-      poor: !canAfford(d),
+      poor: !canPay(HUMAN, d),
       need,
       disabled: !!need,
     };

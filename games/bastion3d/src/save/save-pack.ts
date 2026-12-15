@@ -2,14 +2,7 @@
 // (Infinity / -Infinity / NaN) with 8-byte alignment and zero base64 / JSON-array bloat.
 
 type TypedArray =
-  | Int8Array
-  | Uint8Array
-  | Int16Array
-  | Uint16Array
-  | Int32Array
-  | Uint32Array
-  | Float32Array
-  | Float64Array;
+  Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Float32Array | Float64Array;
 
 const CTORS = [
   Int8Array,

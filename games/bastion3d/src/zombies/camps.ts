@@ -5,6 +5,7 @@ import { BASE_SIZE } from '../data/map.ts';
 import { LAYER_RULE } from '../data/map-layer.ts';
 import { ZRANK } from '../data/zombies.ts';
 import { LAYER } from '../scenario/layer-gen.ts';
+import { CAMP_F } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { blockedAt, CAMP, cellX, cellZ, HALF, MAP } from '../world/grid.ts';
 import { freeCellsInRing } from './waves.ts';
@@ -77,6 +78,7 @@ function spawnCamp(r: () => number, x: number, z: number, tier: number): number 
     const i = zSpawn(type, px, pz, false);
     if (i < 0) return i;
     Z.camp[i] = k + 1;
+    Z.f[i] = CAMP_F;
     if (lead) Z.rank[i] = ZRANK.leader;
     zEmpower(i, lead ? T.leaderHp * T.hpMul : T.hpMul, lead ? T.leaderSc : 1, lead);
     camp.left++;

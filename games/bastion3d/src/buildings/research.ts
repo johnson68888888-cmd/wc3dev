@@ -4,8 +4,10 @@ import type { Cost } from '../data/buildings.ts';
 import { TECH_DEF, TECH_KEYS, TECH_MAX, type TechKey } from '../data/research.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
+import { canPay, pay } from '../sim/wallet.ts';
 import { rankSync } from '../units/soldier-rank.ts';
 import { SOL } from '../units/units.ts';
 import { wallHpChanged } from '../world/grid.ts';
@@ -27,15 +29,14 @@ export function techCheck(key: string): string {
   const hasBld = BLD.some((b) => b.alive && b.done && b.def.key === d.building);
   if (!hasBld) return why('needBld', d.building === 'barracks' ? '兵营' : '指挥中心');
   const c = d.cost[lv];
-  return G.gold < c.gold || G.wood < c.wood ? why('noRes') : '';
+  return canPay(HUMAN, c) ? '' : why('noRes');
 }
 
 /** Pays for and advances tech `key` by one level, updating existing soldiers or buildings immediately. */
 export function techApply(key: TechKey): void {
   const lv = G.tech[key];
   const c = TECH_DEF[key].cost[lv];
-  G.gold -= c.gold;
-  G.wood -= c.wood;
+  pay(HUMAN, c);
   G.tech[key] = lv + 1;
   if (key === 'armor') syncSoldiersArmor();
   else if (key === 'fort') syncBuildingsFort();

@@ -6,7 +6,8 @@ import { ECO_TICK, WAVE_DEF } from '../data/game.ts';
 import { NIGHT } from '../data/night.ts';
 import { GAME_SPEEDS } from '../data/settings.ts';
 import { IN_COUNT, RS, RUN } from '../meta/run-stats.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { popUsed } from '../units/units.ts';
 import { ZS } from '../zombies/zombies.ts';
 import { focusGame, setSpeed, toggleSound } from './actions.ts';
@@ -102,8 +103,8 @@ function Resources(): JSX.Element {
         id="c-gold"
         icon="gold"
         label="金币（每轮收入）"
-        value={Math.floor(G.gold)}
-        inc={G.incG}
+        value={Math.floor(wallet(HUMAN).gold)}
+        inc={G.income[HUMAN].gold}
         flash={resFlash.gold}
         lines={() => incomeTip('gold')}
       />
@@ -111,12 +112,12 @@ function Resources(): JSX.Element {
         id="c-wood"
         icon="wood"
         label="木材（每轮收入）"
-        value={Math.floor(G.wood)}
-        inc={G.incW}
+        value={Math.floor(wallet(HUMAN).wood)}
+        inc={G.income[HUMAN].wood}
         flash={resFlash.wood}
         lines={() => incomeTip('wood')}
       />
-      <Res id="c-pop" icon="pop" label="人口 / 上限" value={`${popUsed()}/${G.popCap}`} />
+      <Res id="c-pop" icon="pop" label="人口 / 上限" value={`${popUsed(HUMAN)}/${G.popCap[HUMAN]}`} />
       <Res icon="zombie" label="存活僵尸" value={ZS.live} />
       <Res icon="kills" label="击杀" value={G.kills} />
       <WeatherBadge />

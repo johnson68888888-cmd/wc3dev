@@ -9,6 +9,7 @@ import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { command } from '../sim/commands.ts';
 import { E, EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { rankPromote, rankSync } from '../units/soldier-rank.ts';
 import { popUsed, SOL, type Soldier, uDamage, uSpawn } from '../units/units.ts';
@@ -50,11 +51,11 @@ test('Frost Nova damages, freezes & chills zombies and benefits from novaShatter
 
 test('Raise Dead summons 0-pop capped Ghouls that dissolve cleanly without rising as zombies', () => {
   lich();
-  const pop0 = popUsed();
+  const pop0 = popUsed(HUMAN);
   command({ t: 'learn', skill: 'raiseghoul' });
   expect(command({ t: 'cast', skill: 'raiseghoul', x: 0, z: 0 })).toBe('');
   expect(activeGhouls()).toBe(SKILL.raiseghoul.count[0]);
-  expect(popUsed()).toBe(pop0);
+  expect(popUsed(HUMAN)).toBe(pop0);
   // killing a summoned Ghoul never increments G.deaths or spawns an infected walker
   const g = SOL.find((s) => s.alive && s.def.key === 'ghoul') as Soldier;
   const zBefore = Z.n;

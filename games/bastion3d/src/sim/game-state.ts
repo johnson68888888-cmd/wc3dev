@@ -3,6 +3,7 @@
 import { hypot } from '@wc3dev/core';
 import { freshFactions } from '../ai/faction-state.ts';
 import { BOON_VAL, type BoonKey } from '../data/boons.ts';
+import { FACTIONS, RES_KEYS, type ResKey } from '../data/factions.ts';
 import { MAT_KEYS, type MatKey } from '../data/forge.ts';
 import { ECO_TICK, START } from '../data/game.ts';
 import { HERO, HERO_KINDS, HERO_TOTAL_SLOTS, HEROES, type HeroKind, type HeroKindDef } from '../data/hero.ts';
@@ -23,6 +24,7 @@ import type { Gear } from '../gear/gear.ts';
 import { freshScn, WX } from '../scenario/scn-state.ts';
 import type { ZType } from '../zombies/zombies.ts';
 import { E, EV } from './events.ts';
+import { HUMAN } from './faction.ts';
 import type { DropId, ZombieId } from './ids.ts';
 
 /** A queued wave zombie: map side 0..3, type, spawn time, elite kind (data/night.ts ELITE, 0: none), its wave. */
@@ -173,6 +175,18 @@ function freshWild() {
   return { camps: [] as Camp[], scn: freshScn() };
 }
 
+/** A faction's resources (every key; its registry row says which it uses). */
+export type Wallet = Record<ResKey, number>;
+const emptyWallet = (): Wallet => Object.fromEntries(RES_KEYS.map((k) => [k, 0])) as Wallet;
+/** Per faction (data/factions.ts): out of the game (sim/outcome.ts), resources in hand (the human's start with the
+ *  starting gold and wood), income per economy tick, population room. */
+function freshSides(rules: GameRules) {
+  const wallet = FACTIONS.map(emptyWallet);
+  wallet[HUMAN].gold = rules.startGold ?? START.gold;
+  wallet[HUMAN].wood = rules.startWood ?? START.wood;
+  return { out: FACTIONS.map(() => false), wallet, income: FACTIONS.map(emptyWallet), popCap: FACTIONS.map(() => 0) };
+}
+
 /** Everything a new game resets. */
 export function freshState(diff: number, seed: number, map: MapSpec, rules: GameRules = DEFAULT_RULES) {
   return {
@@ -191,11 +205,7 @@ export function freshState(diff: number, seed: number, map: MapSpec, rules: Game
     map: { ...map } as MapSpec,
     /** customizable ARK-style match rules (data/rules.ts) */
     rules: { ...rules } as GameRules,
-    gold: (rules.startGold ?? START.gold) as number,
-    wood: (rules.startWood ?? START.wood) as number,
-    popCap: 0,
-    incG: 0,
-    incW: 0,
+    ...freshSides(rules),
     ecoT: ECO_TICK as number,
     dirtyEco: true,
     wave: 0,
@@ -231,6 +241,9 @@ export function freshState(diff: number, seed: number, map: MapSpec, rules: Game
 /** The game's own state (saved, hashed, reset by newGame); freshState's literal is the type. */
 export type Game = ReturnType<typeof freshState>;
 export const G: Game = freshState(1, 1, DEFAULT_MAP);
+
+/** Faction f's wallet. */
+export const wallet = (f: number): Wallet => G.wallet[f];
 
 /** Dev cheat `god` (dev-cheats.ts): soldiers and buildings take no damage. Not saved; newGame clears it. */
 export const DEV = { god: false };

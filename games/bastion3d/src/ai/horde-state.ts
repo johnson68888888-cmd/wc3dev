@@ -6,8 +6,10 @@ import { DIFFICULTIES } from '../data/game.ts';
 import { G } from '../sim/game-state.ts';
 import type { Horde } from './faction-state.ts';
 
+/** The faction the horde commander leads (its commands and squads). */
+export const HORDE_F = FACTION.horde;
 /** The commander, or null when fixed waves are on. */
-export const horde = (): Horde | null => G.factions[FACTION.horde].horde;
+export const horde = (): Horde | null => G.factions[HORDE_F].horde;
 
 /** The commander's row for the game's difficulty (the hardest at or below G.diff). */
 export function hordeRow(): (typeof HORDE_DIFF)[number] {

@@ -65,6 +65,7 @@ export const REASON = {
   rubble: '有残骸',
   offMap: '超出地图',
   outTerr: '不在领地内',
+  notBuilder: '本阵营不能建造这个',
   notFlat: '地面不平',
   needWater: '需要建在海岸或湖畔（距水域 3 米内）',
   nearEdge: '距离地图边缘太近',

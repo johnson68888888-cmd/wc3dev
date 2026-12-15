@@ -13,6 +13,7 @@ import { TRIAL_RULES, TRIALS } from '../data/trials.ts';
 import { ZOMBIE, type ZombieType, ZT, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
+import { FLOW_F } from '../sim/faction.ts';
 import { G, ruleOn } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -58,6 +59,8 @@ const Z_COLS = {
   burnFull: F,
   /** s this zombie has been walking into blocked ground on an axis; past ZOMBIE.squeezeAfter it squeezes through */
   jam: F,
+  /** its faction (data/factions.ts): the flow faction's crowd unless a camp's (zombies/camps.ts) */
+  f: U8,
   /** neutral camp guard: camp index + 1 (0: none); rank: data/zombies.ts ZRANK (also indexes data/night.ts ELITE) */
   camp: U8,
   rank: U8,
@@ -117,6 +120,7 @@ export function zSpawn(type: ZType, x: number, z: number, active = true, wave = 
   Z.hitT[i] = -99;
   Z.wave[i] = wave;
   Z.stun[i] = Z.slow[i] = Z.burn[i] = 0;
+  Z.f[i] = FLOW_F;
   Z.camp[i] = 0;
   Z.rank[i] = 0;
   Z.sq[i] = 0;

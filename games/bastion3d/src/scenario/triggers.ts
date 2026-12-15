@@ -6,7 +6,8 @@ import { LAYER_RULE } from '../data/map-layer.ts';
 import { spawnWildRunes } from '../gear/runes.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
 import { E, EV } from '../sim/events.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { zDamageArea } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
@@ -83,8 +84,8 @@ function act(a: MapAct, t: number, k: number, wave: number): void {
   else if ('surge' in a || 'weather' in a) sky(a);
   else if ('runes' in a) spawnWildRunes(a.runes);
   else {
-    G.gold += a.gold;
-    G.wood += a.wood ?? 0;
+    wallet(HUMAN).gold += a.gold;
+    wallet(HUMAN).wood += a.wood ?? 0;
     runGain(IN.other, a.gold, a.wood ?? 0);
   }
 }

@@ -7,7 +7,8 @@ import { ELITE, NIGHT, NIGHT_WAVE } from '../data/night.ts';
 import { UDEF } from '../data/units.ts';
 import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { freshGame, runSim } from '../dev/test-fixtures.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { uSpawn } from '../units/units.ts';
 import { waveClock } from '../zombies/waves.ts';
 import { zKill } from '../zombies/zombie-damage.ts';
@@ -100,9 +101,9 @@ test('elites join waves from NIGHT_WAVE.from; a champion leads every champEvery-
   runSim(0.1);
   const c = [...Array(Z.n).keys()].find((i) => Z.rank[i] === ZRANK.champion) ?? -1;
   expect(Z.mhp[c]).toBe(ZT[ELITE[2].type].hp * waveHp(NIGHT_WAVE.champEvery) * ELITE[2].hp);
-  const gold = G.gold;
+  const gold = wallet(HUMAN).gold;
   zKill(c);
-  expect(G.gold - gold).toBe(ELITE[2].gold);
+  expect(wallet(HUMAN).gold - gold).toBe(ELITE[2].gold);
   expect(G.loot.drops.length).toBe(LOOT_SRC.midBoss.n);
 });
 

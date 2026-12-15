@@ -3,7 +3,8 @@ import { signal } from '@preact/signals';
 import { HINT_TUNE, HINTS, type HintDef, type HintTrigger } from '../data/hints.ts';
 import { skillPoints } from '../heroes/hero-skills.ts';
 import { E, EV } from '../sim/events.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { wallet } from '../sim/game-state.ts';
 import { PREFS, setPref } from './prefs.ts';
 
 /** The callout on screen (null: none). */
@@ -83,6 +84,6 @@ export function hintsStep(dt: number): void {
     shownT += dt;
     if (shownT >= HINT_TUNE.showS) hintDismiss();
   }
-  lowT = G.gold < HINT_TUNE.lowGold ? lowT + dt : 0;
+  lowT = wallet(HUMAN).gold < HINT_TUNE.lowGold ? lowT + dt : 0;
   if (lowT >= HINT_TUNE.lowGoldS) hintFire('lowGold');
 }

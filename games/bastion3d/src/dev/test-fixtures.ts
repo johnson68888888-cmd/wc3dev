@@ -9,8 +9,9 @@ import { ZTYPE } from '../data/zombies.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { command } from '../sim/commands.ts';
 import { EV } from '../sim/events.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
-import { G } from '../sim/game-state.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { computeFlow, nearestFree } from '../world/flow.ts';
@@ -24,8 +25,8 @@ export function freshGame(noSoldiers = false): void {
   newGame(1);
   Z.n = 0;
   G.nextWave = 1e9;
-  G.gold = 5000;
-  G.wood = 5000;
+  wallet(HUMAN).gold = 5000;
+  wallet(HUMAN).wood = 5000;
   if (noSoldiers) for (const s of SOL) s.alive = false;
   computeFlow();
 }
@@ -66,7 +67,7 @@ export function findSpot(key: BuildingKey, r0 = 6): [number, number] {
   for (let r = r0; r < 22; r += 1)
     for (let a = 0; a < TAU; a += 0.25) {
       const fp = footprint(def, Math.cos(a) * r, Math.sin(a) * r);
-      if (!placeCheck(def, fp)) return [fp.cx, fp.cz];
+      if (!placeCheck(HUMAN, def, fp)) return [fp.cx, fp.cz];
     }
   throw new Error(`no spot for ${key}`);
 }
@@ -106,7 +107,7 @@ function spotBeside(key: BuildingKey, b: Building): [number, number] {
     [-d, -d],
   ]) {
     const fp = footprint(def, b.x + dx, b.z + dz);
-    if (!placeCheck(def, fp)) return [fp.cx, fp.cz];
+    if (!placeCheck(HUMAN, def, fp)) return [fp.cx, fp.cz];
   }
   throw new Error(`no spot for ${key} beside ${b.def.key}`);
 }

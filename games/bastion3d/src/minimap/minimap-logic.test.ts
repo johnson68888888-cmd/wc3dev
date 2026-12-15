@@ -7,8 +7,9 @@ import { PALETTES } from '../data/palette.ts';
 import { MINIMAP as MM } from '../data/view.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { findSpot } from '../dev/test-fixtures.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
-import { G } from '../sim/game-state.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { SOL, uSpawn } from '../units/units.ts';
 import { LAYOUT, N, terrData } from '../world/grid.ts';
 import { VN, vExplored, vVisible, zInSight } from '../world/vision.ts';
@@ -193,8 +194,8 @@ function perItemZombies(ctx: CanvasRenderingContext2D, px: (w: number) => number
 /** 3000 zombies over the camp and beyond, with fog of war off (all drawn), unless `fog`. */
 function fillCrowd(fog = false): void {
   newGame(1, 1, { ...DEFAULT_MAP, fog: fog ? 'on' : 'off' });
-  G.gold = 1e6;
-  G.wood = 1e6;
+  wallet(HUMAN).gold = 1e6;
+  wallet(HUMAN).wood = 1e6;
   for (let i = 0; i < 3000; i++) zSpawn(0, (i % 100) - 50, Math.floor(i / 100) - 15, i % 5 !== 0);
   for (let i = 0; i < 60; i++) placeBuilding(i % 2 ? 'wall' : 'house', ...findSpot(i % 2 ? 'wall' : 'house'), true);
   for (let i = 0; i < 30; i++) uSpawn('ranger', i - 15, 10);

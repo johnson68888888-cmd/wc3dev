@@ -11,7 +11,8 @@ import type { UnitKey } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
 import { freeNearFp, runSim, withHero } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { Z, zIndex, zSpawn } from '../zombies/zombies.ts';
 import { type Gear, gearName } from './gear.ts';
@@ -22,7 +23,7 @@ function ready(unit: UnitKey = HEROES.watcher.unit): ReturnType<typeof withHero>
   const A = unit === HEROES.iron.unit ? F : M;
   G.hero.level = A.heroLv;
   G.mats.essence = A.essence;
-  G.gold = A.gold;
+  wallet(HUMAN).gold = A.gold;
   return w;
 }
 /** An awake, stunned walker at (x, z) too tough to die, indexed for queries; its row. */
@@ -40,18 +41,18 @@ test('crafting needs the hero level, the altar, the price and a free slot; it pa
   G.hero.level = M.heroLv - 1;
   expect(command({ t: 'craft' })).toBe(`craftLv:${M.heroLv}`);
   G.hero.level = M.heroLv;
-  G.gold = M.gold - 1;
+  wallet(HUMAN).gold = M.gold - 1;
   expect(command({ t: 'craft' })).toBe('noGold');
-  G.gold = M.gold;
+  wallet(HUMAN).gold = M.gold;
   expect(command({ t: 'craft' })).toBe('');
   const g = G.hero.items.find((it) => typeof it === 'object' && it?.art) as Gear;
   expect(g.base).toBe(M.base);
   expect(g.q).toBe(M.q);
   expect(gearName(g).startsWith(M.name)).toBe(true);
   expect(G.mats.essence).toBe(0);
-  expect(G.gold).toBe(0);
+  expect(wallet(HUMAN).gold).toBe(0);
   G.mats.essence = M.essence;
-  G.gold = M.gold;
+  wallet(HUMAN).gold = M.gold;
   expect(command({ t: 'craft' })).toBe(`artHeld:${M.name}`);
   // stashed in the backpack it is still held: no second copy
   const at = G.hero.items.indexOf(g);

@@ -3,7 +3,8 @@
 import { CURSE, CURSED } from '../data/curses.ts';
 import { HERO } from '../data/hero.ts';
 import { E, EV } from '../sim/events.ts';
-import { G } from '../sim/game-state.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { curseScale } from './curse-roll.ts';
 import type { Gear } from './gear.ts';
@@ -41,7 +42,7 @@ export const purifyGold = (g: Gear): number => CURSED.gold + CURSED.perLv * g.lv
 
 /** Lifts g's curse: its affixes keep CURSED.keep of their values. */
 export function purify(g: Gear): void {
-  G.gold -= purifyGold(g);
+  wallet(HUMAN).gold -= purifyGold(g);
   delete g.curse;
   curseScale(g, CURSED.keep);
   EV.emit(E.purified, G.hero.x, 0, G.hero.z, g.q);

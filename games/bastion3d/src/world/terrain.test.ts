@@ -7,6 +7,7 @@ import { BDEF } from '../data/buildings.ts';
 import { DEFAULT_MAP, type MapSpec, RELIEF } from '../data/map.ts';
 import { runSim } from '../dev/test-fixtures.ts';
 import { command } from '../sim/commands.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
 import { Z } from '../zombies/zombies.ts';
@@ -61,7 +62,7 @@ test('water, cliffs and slopes refuse buildings, each with its reason', () => {
   newGame(1, 1, HIGH);
   terrData.fill(255);
   const wall = BDEF.wall;
-  const at = (c: number): string => placeCheck(wall, footprint(wall, cellX(c), cellZ(c)), true);
+  const at = (c: number): string => placeCheck(HUMAN, wall, footprint(wall, cellX(c), cellZ(c)), true);
   const first = (pred: (c: number) => boolean): number => cellsOf(pred)[0] ?? -1;
   expect(at(first((c) => gBlock[c] === CELL.water))).toBe('water');
   expect(at(first((c) => gBlock[c] === CELL.cliff))).toBe('cliff');

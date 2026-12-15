@@ -3,15 +3,18 @@
 
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef } from '../data/buildings.ts';
+import { FACTIONS } from '../data/factions.ts';
 import type { UnitDef } from '../data/units.ts';
 import type { LevelDef } from '../data/upgrades.ts';
 import { gSite } from '../scenario/layer-gen.ts';
+import { holds } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
+import { canPay } from '../sim/wallet.ts';
 import { CELL, gBlock, inMap, N, terrData } from '../world/grid.ts';
 import { flatCells } from '../world/heights.ts';
 import { Z, ZSTATE, zEach } from '../zombies/zombies.ts';
-import { BLD, canAfford, type Footprint, footprint } from './buildings.ts';
+import { BLD, type Footprint, footprint } from './buildings.ts';
 
 const onSpot = { blocked: false, x: 0, z: 0, half: 0 };
 function zombieOnSpot(i: number): void {
@@ -47,19 +50,19 @@ function nearWater(fp: Footprint, w: number): boolean {
   return false;
 }
 
-/** Why cell c can't hold part of `def`, or ''. */
-function cellWhy(def: BuildingDef, c: number): string {
+/** Why cell c can't hold part of faction f's `def`, or ''. Factions without territory build anywhere. */
+function cellWhy(f: number, def: BuildingDef, c: number): string {
   if (c < 0) return why('offMap');
   if (gBlock[c] !== CELL.free) return BLOCKED_BY[gBlock[c]] ?? why('occupied');
   if (gSite[c]) return why('siteHere');
-  if (def.key !== 'cc' && !terrData[c]) return why('outTerr');
+  if (def.key !== 'cc' && FACTIONS[f].terr === 'ring' && !holds(terrData, c, f)) return why('outTerr');
   return '';
 }
 
-/** Why `def` can't be placed at fp, or ''. */
-export function placeCheck(def: BuildingDef, fp: Footprint, ignoreCost = false): string {
+/** Why faction f can't place `def` at fp, or ''. */
+export function placeCheck(f: number, def: BuildingDef, fp: Footprint, ignoreCost = false): string {
   for (const c of fp.cells) {
-    const w = cellWhy(def, c);
+    const w = cellWhy(f, def, c);
     if (w) return w;
   }
   if (!flatCells(fp.cells)) return why('notFlat');
@@ -71,7 +74,7 @@ export function placeCheck(def: BuildingDef, fp: Footprint, ignoreCost = false):
   // the circle around the square's corners
   zEach(fp.cx, fp.cz, onSpot.half * Math.SQRT2, zombieOnSpot);
   if (onSpot.blocked) return why('zombieNear');
-  if (!ignoreCost && !canAfford(def)) return why('noRes');
+  if (!ignoreCost && !canPay(f, def)) return why('noRes');
   return '';
 }
 
@@ -80,11 +83,13 @@ export type Gated = BuildingDef | UnitDef | LevelDef;
 
 const NAME = Object.fromEntries(Object.values(BDEF).map((d) => [d.key, d.name])) as Record<string, string>;
 
-/** Why `def` is locked (needBld for the first missing building), or '' when every requirement stands. */
-export function reqMissing(def: Gated): string {
+/** Why `def` is locked for faction f (needBld for the first missing building), or '' when every requirement of f
+ *  stands. */
+export function reqMissing(f: number, def: Gated): string {
   const need = def.requires;
   if (!need) return '';
-  for (const k of need) if (!BLD.some((b) => b.alive && b.done && b.def.key === k)) return why('needBld', NAME[k]);
+  for (const k of need)
+    if (!BLD.some((b) => b.alive && b.done && b.f === f && b.def.key === k)) return why('needBld', NAME[k]);
   return '';
 }
 
@@ -107,8 +112,9 @@ export function foundBaseCheck(x: number, z: number): string {
   return '';
 }
 
-/** placeCheck plus the tech requirement (handles pre-founding CC placement cleanly). */
-export const buildCheck = (def: BuildingDef, fp: Footprint, ignoreCost = false): string => {
+/** placeCheck plus the faction's build list and tech requirement (handles pre-founding CC placement cleanly). */
+export const buildCheck = (f: number, def: BuildingDef, fp: Footprint, ignoreCost = false): string => {
+  if (!FACTIONS[f].builds.includes(def.key)) return why('notBuilder');
   if (!G.founded) return def.key === 'cc' ? foundBaseCheck(fp.cx, fp.cz) : why('needBase');
-  return reqMissing(def) || placeCheck(def, fp, ignoreCost);
+  return reqMissing(f, def) || placeCheck(f, def, fp, ignoreCost);
 };

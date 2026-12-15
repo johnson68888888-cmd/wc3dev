@@ -8,15 +8,17 @@ import { freeNear, freeNearFp, freshGame, runSim } from '../dev/test-fixtures.ts
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { command } from '../sim/commands.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { ecoRecalc, newGame } from '../sim/game.ts';
-import { G } from '../sim/game-state.ts';
+import { G, wallet } from '../sim/game-state.ts';
 import { reasonKey } from '../sim/reason.ts';
 import { SOL } from '../units/units.ts';
 import { findRecommendedBase } from '../world/found-base.ts';
 import { CAMP, CELL, cellX, cellZ, gBlock, gLevel, N, NN, terrData } from '../world/grid.ts';
 import { fogOn } from '../world/vision.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
-import { BLD, placeBuilding, sawStats } from './buildings.ts';
+import { BLD, placeBuilding } from './buildings.ts';
+import { sawStats } from './sawmill.ts';
 import { upgradeInfo } from './upgrade.ts';
 
 test('sawmill upgrades to level 2 and 3, expanding reach, tree cap and wood income immediately', () => {
@@ -29,8 +31,8 @@ test('sawmill upgrades to level 2 and 3, expanding reach, tree cap and wood inco
   expect(sawStats(saw).reach).toBe(9);
   expect(upgradeInfo(saw)?.tip).toContain('采集半径 13 米');
 
-  G.gold = 1000;
-  G.wood = 1000;
+  wallet(HUMAN).gold = 1000;
+  wallet(HUMAN).wood = 1000;
   expect(command({ t: 'upgrade', id: saw.id })).toBe('');
   expect(saw.lv).toBe(2);
   expect(saw.st.model).toBe('saw2');
@@ -38,7 +40,7 @@ test('sawmill upgrades to level 2 and 3, expanding reach, tree cap and wood inco
   expect(saw.trees.length).toBeGreaterThanOrEqual(t1);
   expect(saw.woodRate).toBeGreaterThan(r1);
   ecoRecalc();
-  const inc2 = G.incW;
+  const inc2 = G.income[HUMAN].wood;
 
   expect(command({ t: 'upgrade', id: saw.id })).toBe('');
   expect(saw.lv).toBe(3);
@@ -51,8 +53,8 @@ test('sawmill upgrades to level 2 and 3, expanding reach, tree cap and wood inco
 test('coastal dock requires nearby water, scales economy across Lv1–3 and fires siege cannon at Lv3', () => {
   const seaMap: MapSpec = { ...DEFAULT_MAP, seed: 21, size: 'small', water: 'sea', relief: 'flat' };
   newGame(1, 5, seaMap);
-  G.gold = 3000;
-  G.wood = 3000;
+  wallet(HUMAN).gold = 3000;
+  wallet(HUMAN).wood = 3000;
   terrData.fill(255); // allow building anywhere to test shore validation cleanly
 
   // inland spot far from sea must fail with needWater
@@ -75,15 +77,15 @@ test('coastal dock requires nearby water, scales economy across Lv1–3 and fire
   dock.prog = 1;
   dock.hp = dock.mhp;
   ecoRecalc();
-  const g1 = G.incG;
-  const p1 = G.popCap;
+  const g1 = G.income[HUMAN].gold;
+  const p1 = G.popCap[HUMAN];
 
   expect(command({ t: 'upgrade', id: dock.id })).toBe('');
   ecoRecalc();
   expect(dock.lv).toBe(2);
   expect(dock.st.model).toBe('dock2');
-  expect(G.incG).toBeGreaterThan(g1);
-  expect(G.popCap).toBeGreaterThan(p1);
+  expect(G.income[HUMAN].gold).toBeGreaterThan(g1);
+  expect(G.popCap[HUMAN]).toBeGreaterThan(p1);
 
   expect(command({ t: 'upgrade', id: dock.id })).toBe('');
   ecoRecalc();
