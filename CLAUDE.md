@@ -23,9 +23,12 @@ rules gets changed. Detail rules (read the ones the change touches):
 5. **Performance is a feature.** Each game has a budget; over budget is a bug.
 6. **Tests are the only safety net.** No human review: every rule has an automated test; no commit unless
    `npm run check` passes.
-7. **Always deliver end-to-end.** After finishing any task: pass `npm run check`, run `npm run build`, rebuild the
-   offline Tauri client (`games/bastion3d/src-tauri` with `--features tauri/custom-protocol` ->
-   `dist/尸潮孤城-Tauri.exe`) when `bastion3d` changed, commit, and push to `origin/main` (`CONTRIBUTING.md` §4).
+7. **Always deliver end-to-end.** Pass `npm run check` and `npm run build` on every task. When `bastion3d` changes,
+   rebuild the offline Tauri client from `games/bastion3d/src-tauri` with `--features tauri/custom-protocol`
+   to produce `dist/尸潮孤城-Tauri.exe` (`CONTRIBUTING.md` §4). Commit and push to `origin/main`.
+8. **Local GPU workflow.** When the local machine has a real GPU, run the relevant tests locally before pushing.
+   Use the real GPU for rendering and performance tests. Once local checks, tests and builds pass, a successful
+   push to `origin/main` completes the task. GitHub Actions runs automatically in the background. Do not wait for it.
 
 ## 2. Stack (always latest; versions are a record)
 
