@@ -1,19 +1,20 @@
 // Gear instances (data/affixes.ts, data/quality.ts): rolling a dropped item, its stats, its name and price. No DOM.
 import type { Rng } from '@wc3dev/core';
-import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, GEAR_KEYS, type GearKey, SLOT_POOL, slotOf } from '../data/affixes.ts';
+import { AFFIX, AFFIX_ROLL, type AffixKey, GEAR, type GearKey, slotOf } from '../data/affixes.ts';
 import type { CurseKey } from '../data/curses.ts';
 import { UPGRADE } from '../data/forge.ts';
 import { BLOODBLADE, SOULBOX } from '../data/growth.ts';
 import { type ArtifactDef, HERO } from '../data/hero.ts';
 import { IDEF, type ItemKey, SHOP_BASE, SHOP_LV_GOLD } from '../data/items.ts';
-import { LEGEND, LEGEND_KEYS, type LegendKey } from '../data/legend.ts';
+import { LEGEND, LEGEND_POOL, type LegendKey } from '../data/legend.ts';
 import { LOOT } from '../data/loot.ts';
 import { Q, QUALITY } from '../data/quality.ts';
 import { QUEST_KEYS, QUESTS, type QuestKey } from '../data/quests.ts';
 import { SET_KEYS, SETS, type SetKey } from '../data/sets.ts';
 import { STONES, type StoneKey } from '../data/stones.ts';
-import { heroKindDef } from '../sim/game-state.ts';
+import { G, heroKindDef } from '../sim/game-state.ts';
 import { curseRoll } from './curse-roll.ts';
+import { affixPool, dropBases, heroBase, shopDef } from './pools.ts';
 
 /** A rolled affix: its key and value (rate: fraction off the seconds per shot). */
 interface Affix {
@@ -60,7 +61,7 @@ export const gearSlot = (g: Gear): number => slotOf(g.base);
 /** Shop item k as white gear of its slot (k must have one). */
 export function shopGear(k: ItemKey): Gear {
   const d = IDEF[k];
-  const base = SHOP_BASE[d.slot ?? 'trinket'];
+  const base = heroBase(SHOP_BASE[d.slot ?? 'trinket']);
   return { base, q: Q.white, lv: Math.max(1, Math.round(d.gold / SHOP_LV_GOLD)), aff: [], shop: k };
 }
 
@@ -79,8 +80,8 @@ function pick<T>(list: readonly T[], r: Rng): T {
 /** Rolls an item of quality q and level lv from stream r: a base (an orange item: a legend and its base), its main
  *  affix, then distinct random ones. */
 export function rollGear(q: number, lv: number, r: Rng): Gear {
-  const leg = q === Q.orange ? pick(LEGEND_KEYS, r) : undefined;
-  const g = rollOn(leg ? LEGEND[leg].base : pick(GEAR_KEYS, r), q, lv, r);
+  const leg = q === Q.orange ? pick<LegendKey>(G.hero.summoned ? LEGEND_POOL[G.hero.kind] : ['corpse'], r) : undefined;
+  const g = rollOn(leg ? LEGEND[leg].base : pick(dropBases(), r), q, lv, r);
   if (leg) g.leg = leg;
   socketRoll(g, r);
   curseRoll(g, r);
@@ -135,11 +136,12 @@ function socketRoll(g: Gear, r: Rng): void {
 }
 
 /** An item on `base`: its main affix, then distinct random ones. */
-function rollOn(base: GearKey, q: number, lv: number, r: Rng): Gear {
+function rollOn(key: GearKey, q: number, lv: number, r: Rng): Gear {
+  const base = heroBase(key);
   const g = GEAR[base];
   const main = pick(g.main, r);
   const aff: Affix[] = [{ k: main, v: affixValue(main, lv, q, r()) }];
-  const pool: AffixKey[] = SLOT_POOL[g.slot].filter((k) => k !== main);
+  const pool: AffixKey[] = affixPool(g.slot).filter((k) => k !== main);
   for (let n = QUALITY[q].affixes; n > 0 && pool.length > 0; n--) {
     const k = pool.splice(Math.floor(r() * pool.length), 1)[0] as AffixKey;
     aff.push({ k, v: affixValue(k, lv, q, r()) });
@@ -149,6 +151,8 @@ function rollOn(base: GearKey, q: number, lv: number, r: Rng): Gear {
 
 /** Stat bonus of a carried item, in data/items.ts terms (rate multiplies seconds per shot). */
 export interface GearStats {
+  splash: number;
+  recovery: number;
   hp: number;
   dmg: number;
   range: number;
@@ -176,7 +180,8 @@ export function affixMul(g: Gear): number {
 /** g's affixes (affixMul applied) and devoured ones as one stat bonus. */
 /** Adds shop item k's stats to b. */
 function addShop(b: GearStats, k: ItemKey): void {
-  const d = IDEF[k];
+  const d = shopDef(k);
+  b.recovery += d.recovery ?? 0;
   b.hp += d.hp ?? 0;
   b.dmg += d.dmg ?? 0;
   b.range += d.range ?? 0;
@@ -188,7 +193,19 @@ function addShop(b: GearStats, k: ItemKey): void {
 }
 
 export function gearStats(g: Gear): GearStats {
-  const b: GearStats = { hp: 0, dmg: 0, range: 0, spd: 0, rate: 1, armor: 0, crit: 0, critMul: 0, evade: 0 };
+  const b: GearStats = {
+    splash: 0,
+    recovery: 0,
+    hp: 0,
+    dmg: 0,
+    range: 0,
+    spd: 0,
+    rate: 1,
+    armor: 0,
+    crit: 0,
+    critMul: 0,
+    evade: 0,
+  };
   b.dmg += growthDmg(g);
   if (g.shop) addShop(b, g.shop);
   const mul = affixMul(g);
@@ -207,7 +224,7 @@ export function gearSell(g: Gear): number {
 
 /** A legend, set piece, growth item or artifact: its own name; else quality and base. */
 function ownName(g: Gear): string {
-  if (g.shop) return IDEF[g.shop].name;
+  if (g.shop) return shopDef(g.shop).name;
   if (g.art) return heroKindDef().artifact?.name ?? '神器';
   if (g.grow !== undefined) return `${awakened(g) ? '觉醒·' : ''}${BLOODBLADE.name}`;
   if (g.ate) return `${awakened(g) ? '觉醒·' : ''}${SOULBOX.name}`;

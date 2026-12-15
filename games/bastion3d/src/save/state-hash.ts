@@ -200,12 +200,25 @@ function metaHash(h: Hasher): void {
   h.num(G.runeNext).num(G.runes.length);
   for (const rn of G.runes) h.num(rn.id).str(rn.kind).num(rn.x).num(rn.z);
   for (const k of TECH_KEYS) h.num(G.tech[k]);
+  progressHash(h);
   h.num(G.streak).num(G.streakT).num(G.streakTier);
   h.num(BOSS.phase).num(BOSS.chargeT).num(BOSS.chargeCd).num(BOSS.novaCd);
   if (!G.founded || G.campX !== 0 || G.campZ !== 0)
     h.num(G.founded ? 1 : 0)
       .num(G.campX)
       .num(G.campZ);
+}
+
+function progressHash(h: Hasher): void {
+  for (const k of TECH_KEYS) if (G.spec[k] !== undefined) h.str(k).num(G.spec[k]);
+  for (const j of G.research)
+    h.str('research')
+      .num(j.id)
+      .str(j.key)
+      .num(j.pick ?? -1)
+      .num(j.end);
+  const { points, dmg, speed } = G.legion;
+  if (points || dmg || speed) h.str('legion').num(points).num(dmg).num(speed);
 }
 
 const orderHash = (h: Hasher, o: UnitOrder): void => {

@@ -12,7 +12,7 @@ import type { TreeLevels } from '../data/legacy.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { LAYER_RULE } from '../data/map-layer.ts';
 import { NIGHT } from '../data/night.ts';
-import type { TechKey } from '../data/research.ts';
+import type { Branch, TechKey } from '../data/research.ts';
 import { DEFAULT_RULES, type GameRules } from '../data/rules.ts';
 import type { RuneKey } from '../data/runes.ts';
 import { SKILL_KEYS, type SkillKey } from '../data/skills.ts';
@@ -25,7 +25,7 @@ import { freshScn, WX } from '../scenario/scn-state.ts';
 import type { ZType } from '../zombies/zombies.ts';
 import { E, EV } from './events.ts';
 import { HUMAN } from './faction.ts';
-import type { DropId, ZombieId } from './ids.ts';
+import type { BuildingId, DropId, ZombieId } from './ids.ts';
 
 /** A queued wave zombie: map side 0..3, type, spawn time, rank (ELITE or a purchased ram, 0: none), its wave; `sq`
  *  the horde commander's squad slot + 1, `at` the nest (building id) it comes out of instead of a side. */
@@ -145,6 +145,9 @@ const freshProgress = (rules: GameRules, diff: number) => ({
   runes: [] as Rune[],
   runeNext: 1,
   tech: { weapon: 0, armor: 0, fort: 0 } as Record<TechKey, number>,
+  spec: {} as Partial<Record<TechKey, Branch>>,
+  research: [] as { id: BuildingId; key: TechKey; pick?: Branch; end: number }[],
+  legion: { points: 0, dmg: 0, speed: 0 },
   streak: 0,
   streakT: 0,
   streakTier: -1,

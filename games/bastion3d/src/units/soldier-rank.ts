@@ -19,7 +19,7 @@ const cache = new Map<UnitDef, UnitDef[]>();
 export function rankedDef(base: UnitDef, rank: number): UnitDef {
   const tech = G.tech.armor;
   if (rank === 0 && tech === 0) return base;
-  const idx = (rank << 2) | tech;
+  const idx = (rank << 4) | (((G.spec.armor ?? -1) + 1) << 2) | tech;
   let row = cache.get(base);
   if (!row) {
     row = [];

@@ -39,6 +39,7 @@ export const BOT_PLAN: readonly (readonly [BuildingKey | 'upgrade', number])[] =
 export const BOT = {
   /** s of sim time between decisions */
   think: 1,
+  style: { watcher: 'balanced', iron: 'turtle', blademaster: 'army', lichking: 'army' },
   /** rings (m from the camp centre) per building kind */
   ring: {
     default: [6, 16],

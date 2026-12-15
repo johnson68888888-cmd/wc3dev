@@ -1,6 +1,7 @@
 // Zero-allocation getters and leaf hooks for wave boons, field runes, kill streaks and WC3 tech levels.
 import { BOON_VAL, type BoonKey } from '../data/boons.ts';
-import { TECH_BONUS } from '../data/research.ts';
+import { LEGION } from '../data/forge.ts';
+import { branchLevel, TECH_BONUS } from '../data/research.ts';
 import { RUNE_KEYS, RUNE_RULE, type RuneKey } from '../data/runes.ts';
 import { STREAK_TIERS, STREAK_WINDOW } from '../data/streak.ts';
 import { E, EV } from '../sim/events.ts';
@@ -26,23 +27,28 @@ export const xpRushMul = (): number => 1 + BOON_VAL.xpRush.xpMul * boonCount('xp
 export const campGoldMul = (): number => 1 + boonCount('xpRush');
 
 /** Damage multiplier from Barracks weapon tech (soldiers and weapon buildings). */
-export const techDmgMul = (): number => 1 + (TECH_BONUS.weaponDmg[G.tech.weapon] ?? 0);
+export const techDmgMul = (): number => 1 + (TECH_BONUS.weaponDmg[branchLevel(G.tech.weapon, G.spec.weapon, 0)] ?? 0);
+
+export const techRateMul = (): number => (G.spec.weapon === 1 ? 1 / (1 + TECH_BONUS.speed) : 1);
+
+export const legionDmg = (level = G.legion.dmg): number => 1 + level * LEGION.dmg;
+export const legionRate = (level = G.legion.speed): number => 1 / (1 + level * LEGION.speed);
 
 /** Bonus soldier armor from Barracks armor tech. */
-export const techArmorAdd = (): number => TECH_BONUS.armorAdd[G.tech.armor] ?? 0;
+export const techArmorAdd = (): number => TECH_BONUS.armorAdd[branchLevel(G.tech.armor, G.spec.armor, 0)] ?? 0;
 
 /** Max HP multiplier for non-hero soldiers from Barracks armor tech. */
-export const techHpMul = (): number => 1 + (TECH_BONUS.armorHp[G.tech.armor] ?? 0);
+export const techHpMul = (): number => 1 + (TECH_BONUS.armorHp[branchLevel(G.tech.armor, G.spec.armor, 1)] ?? 0);
 
 /** Max HP multiplier for a building (all buildings get fort tech; walls/towers also get fortress boon). */
 export function bldHpMul(isFort: boolean): number {
-  const fort = 1 + (TECH_BONUS.fortHp[G.tech.fort] ?? 0);
+  const fort = 1 + (TECH_BONUS.fortHp[branchLevel(G.tech.fort, G.spec.fort, 0)] ?? 0);
   const fBoon = isFort ? fortressHpMul() : 1;
   return fort * fBoon;
 }
 
 /** Bonus weapon range (m) for towers, ballistas and catapults from CC fort tech. */
-export const techBldRange = (): number => TECH_BONUS.fortRange[G.tech.fort] ?? 0;
+export const techBldRange = (): number => TECH_BONUS.fortRange[branchLevel(G.tech.fort, G.spec.fort, 1)] ?? 0;
 
 /** Current global army damage multiplier from active kill streak tier. */
 export const streakMul = (): number => (G.streakTier >= 0 ? 1 + STREAK_TIERS[G.streakTier].dmgMul : 1);

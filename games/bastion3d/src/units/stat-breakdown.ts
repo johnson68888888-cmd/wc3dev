@@ -2,8 +2,9 @@
 // modifier functions the sim uses (stat-mods.ts, combat-stats.ts, units.ts). Panels show these, never own formulas.
 import { BOON_VAL, BOONS, type BoonKey } from '../data/boons.ts';
 import { CURSE } from '../data/curses.ts';
+import { HERO } from '../data/hero.ts';
 import { NIGHT } from '../data/night.ts';
-import { TECH_DEF } from '../data/research.ts';
+import { SPECIALTY, TECH_DEF } from '../data/research.ts';
 import { SETS } from '../data/sets.ts';
 import { PERK_VAL, SKILL } from '../data/skills.ts';
 import { STATUS } from '../data/status.ts';
@@ -13,12 +14,13 @@ import { TRIAL_RULES } from '../data/trials.ts';
 import { RANKS, UDEF, type UnitDef } from '../data/units.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
 import { healable, hpRate } from '../gear/curses.ts';
+import { gearStats, gearTitle } from '../gear/gear.ts';
 import { heroBaseDef } from '../heroes/hero.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
 import { inMendAura, mendBoostHps } from '../heroes/iron-skills.ts';
 import { deathAuraHps, deathAuraRate, deathAuraSpeed, inDeathAura } from '../heroes/lich-skills.ts';
-import { boonCount, streakMul, techArmorAdd, techDmgMul } from '../meta/tech-bonuses.ts';
+import { boonCount, streakMul, techArmorAdd, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { G, heroKindDef, ruleOn, sight, soldierSpd } from '../sim/game-state.ts';
 import { runeSpdMul, soldierSpeedMul } from '../world/slope-speed.ts';
 import { campHps } from './camp-heal.ts';
@@ -26,6 +28,8 @@ import { critChance } from './combat-stats.ts';
 import { rankOf } from './soldier-rank.ts';
 import {
   avatarMul,
+  forgedDmg,
+  forgedRate,
   heroPowerMul,
   runeDmgMul,
   runeRateMul,
@@ -82,7 +86,8 @@ export const boonLabel = (k: BoonKey): string => {
 };
 
 /** The weapon tech's label at its level. */
-export const techLabel = (k: keyof typeof TECH_DEF): string => `${TECH_DEF[k].name} ${G.tech[k]} 级`;
+export const techLabel = (k: keyof typeof TECH_DEF): string =>
+  `${TECH_DEF[k].name} ${G.tech[k]} 级${G.spec[k] === undefined ? '' : ` · ${SPECIALTY[k][G.spec[k]]}`}`;
 
 const WEATHER_LABEL = { clear: '晴天', rain: '雨天', snow: '雪天', fog: '雾天' } as const;
 
@@ -118,6 +123,16 @@ function perkLabel(perk: TalentPerk): string {
   return '天赋';
 }
 
+/** Secondary effects shown alongside the hero's attack, separate from single-target damage. */
+export function onHitBreakdown(s: Soldier, key: 'splash' | 'recovery'): StatBreakdown {
+  const a = new StatAcc(0);
+  for (let i = 0; i < HERO.slots; i++) {
+    const g = G.hero.items[i];
+    if (g && typeof g === 'object') a.add(gearTitle(g), gearStats(g)[key]);
+  }
+  return a.done(s.def[key] ?? 0);
+}
+
 /** Damage of one plain hit (no crit). */
 export function atkBreakdown(s: Soldier): StatBreakdown {
   const base = plainDef(s);
@@ -131,7 +146,7 @@ function dmgFactors(s: Soldier): [string, number][] {
   const out: [string, number][] = [[techLabel('weapon'), techDmgMul()]];
   if (G.streakTier >= 0) out.push([`连杀 ${STREAK_TIERS[G.streakTier].name}`, streakMul()]);
   out.push([perkLabel('avatar'), avatarMul(s)], [boonLabel('heroPower'), heroPowerMul(s)]);
-  out.push([STATUS.dmg2x.name, runeDmgMul()]);
+  out.push([STATUS.dmg2x.name, runeDmgMul()], ['军团锻造', forgedDmg(s)]);
   return out;
 }
 
@@ -155,6 +170,7 @@ export function rateBreakdown(s: Soldier): StatBreakdown {
   a.mul(SKILL.deathaura.name, deathAuraRate(s));
   a.mul(STATUS.haste.name, runeRateMul());
   a.mul(boonLabel('vampArmy'), vampRateMul());
+  a.mul(techLabel('weapon'), techRateMul()).mul('军团锻造', forgedRate(s));
   return a.done(soldierRate(s));
 }
 

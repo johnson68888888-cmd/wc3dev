@@ -3,7 +3,7 @@
 import { rngStream } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { dmgMul } from '../data/damage.ts';
-import { BAG0, HERO } from '../data/hero.ts';
+import { BAG0, HERO, HERO_KINDS } from '../data/hero.ts';
 import { LEGEND, LEGEND_KEYS, type LegendKey } from '../data/legend.ts';
 import { Q } from '../data/quality.ts';
 import { SKILL } from '../data/skills.ts';
@@ -39,14 +39,18 @@ const lost = (i: number): number => Z.mhp[i] - Z.hp[i];
 test('orange items roll a legend on its base and take its name; other qualities have none', () => {
   const r = rngStream(5, 'test');
   const seen = new Set<string>();
-  for (let n = 0; n < 200; n++) {
-    const g = rollGear(Q.orange, 8, r);
-    expect(g.leg).toBeDefined();
-    const k = g.leg as LegendKey;
-    seen.add(k);
-    expect(g.base).toBe(LEGEND[k].base);
-    expect(gearName(g)).toBe(`${g.curse ? '诅咒·' : ''}${LEGEND[k].name}（8 级）`);
-    expect(rollGear(Q.purple, 8, r).leg).toBeUndefined();
+  for (const kind of HERO_KINDS) {
+    G.hero.kind = kind;
+    G.hero.summoned = true;
+    for (let n = 0; n < 200; n++) {
+      const g = rollGear(Q.orange, 8, r);
+      expect(g.leg).toBeDefined();
+      const k = g.leg as LegendKey;
+      seen.add(k);
+      expect(g.base).toBe(LEGEND[k].base);
+      expect(gearName(g)).toBe(`${g.curse ? '诅咒·' : ''}${LEGEND[k].name}（8 级）`);
+      expect(rollGear(Q.purple, 8, r).leg).toBeUndefined();
+    }
   }
   expect(seen.size).toBe(LEGEND_KEYS.length);
 });

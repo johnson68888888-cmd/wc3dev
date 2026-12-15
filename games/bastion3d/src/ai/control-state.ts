@@ -1,5 +1,6 @@
 // Player ownership inside the human faction. Only actual takeovers need a timer in G.
 import type { Building } from '../buildings/buildings.ts';
+import { researchAt } from '../buildings/research-state.ts';
 import { IDLE_SECONDS } from '../data/ai.ts';
 import type { FactionId } from '../data/factions.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -31,7 +32,7 @@ export function returnSeconds(kind: keyof typeof IDLE_SECONDS): number {
 export function controlBusy(o: Building | Soldier): boolean {
   if ('slot' in o) return !soldierIdle(o) || o.enter >= 0 || (!!o.def.hero && !!G.hero.pickId);
   // Upgrades finish synchronously in upgradeApply.
-  return !o.done || o.rep > 0 || o.queue.length > 0;
+  return !o.done || o.rep > 0 || o.queue.length > 0 || !!researchAt(o.id);
 }
 
 /** A second order restarts the clock. Repair-all borrows only buildings previously managed by the AI. */

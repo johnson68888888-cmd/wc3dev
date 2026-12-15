@@ -8,6 +8,12 @@ const PLATE = 'M7 6 L13 9 L19 6 L22 10 L19 13 V23 H7 V13 L4 10 Z';
 const STAR = 'M13 12 L14 14.5 L16.5 15 L14 15.5 L13 18 L12 15.5 L9.5 15 L12 14.5 Z';
 
 export const LEGEND_ICON = {
+  quake: { d: 'M4 4 H22 V11 H4 Z M13 11 V20 M3 15 L7 18 L4 21 M23 15 L19 18 L22 21' },
+  bastion: { d: `${SHIELD} M9 12 H17 M13 8 V16`, f: SHIELD },
+  tempest: { d: 'M3 23 L20 6 M5 14 L12 21 M18 2 L12 9 H17 L9 18' },
+  gale: { d: `${BOOT} M2 7 H9 M4 11 H11 M2 15 H8`, f: BOOT },
+  rime: { d: 'M13 23 V16 M5 15 L13 17 L21 15 M9 16 V8 L13 2 L17 8 V16 M11 10 H15', c: 'frost' },
+  glacier: { d: `${o(13, 15, 8)} M6 3 L10 8 M20 3 L16 8 M13 9 V21 M8 12 L18 18 M8 18 L18 12`, c: 'frost' },
   thunder: { d: `${BOW} M18 3 L13 13 H18 L13 23`, f: BOW_FILL },
   split: {
     d: 'M13 23 V5 M10 8 L13 5 L16 8 M13 23 L5 8 M4.5 11.5 L5 8 L8 9 M13 23 L21 8 M18 9 L21 8 L21.5 11.5',

@@ -5,8 +5,8 @@ export interface QuestDef {
   hint: string;
 }
 const QUEST_TABLE = {
-  /** dawn stuns `need` zombies within one night */
-  dawn: { hint: '一夜之内，用破晓击晕 100 只僵尸', need: 100 },
+  /** night credit: stuns (including freeze) and hits from Bladestorm */
+  dawn: { hint: '一夜内击晕、冰冻或用剑刃风暴命中僵尸 100 次', need: 100 },
   /** the hero lives through a whole night without being hit */
   unhurt: { hint: '一整夜英雄不受任何伤害' },
   /** the hero kills a boss while below `hp` of its health */

@@ -6,9 +6,19 @@ import { SKILL } from '../data/skills.ts';
 import { GARRISON } from '../data/units.ts';
 import { inMendAura, mendHps } from '../heroes/iron-skills.ts';
 import { fortressHps } from '../meta/boons.ts';
-import { boonCount, techBldRange, techDmgMul } from '../meta/tech-bonuses.ts';
+import { boonCount, legionDmg, legionRate, techBldRange, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { boonLabel, StatAcc, type StatBreakdown, sightParts, techLabel } from '../units/stat-breakdown.ts';
-import { bldDmg, bldRange, bldSplash, garrisonTake, siegeStacks, towerExtra, wallSetTake } from './bld-mods.ts';
+import {
+  bldDmg,
+  bldRange,
+  bldRate,
+  bldSplash,
+  garrisonTake,
+  siegeStacks,
+  towerExtra,
+  wallSetTake,
+} from './bld-mods.ts';
 import type { Building } from './buildings.ts';
 import { repairRate, repairSlowed } from './repair.ts';
 
@@ -17,14 +27,22 @@ const GAR = '驻军';
 /** Damage of one shot. */
 export function bldAtkBreakdown(b: Building): StatBreakdown {
   const a = new StatAcc(b.st.dmg ?? 0).add(GAR, GARRISON.dmg * b.garN);
-  a.mul(techLabel('weapon'), techDmgMul());
+  if (b.f === HUMAN) a.mul(techLabel('weapon'), techDmgMul()).mul('军团锻造', legionDmg());
   a.mul(boonLabel('siegeBlast'), 1 + BOON_VAL.siegeBlast.dmg * siegeStacks(b));
   return a.done(bldDmg(b));
 }
 
+export function bldRateBreakdown(b: Building): StatBreakdown {
+  const a = new StatAcc(b.st.rate ?? 1);
+  if (b.f === HUMAN) a.mul(techLabel('weapon'), techRateMul()).mul('军团锻造', legionRate());
+  return a.done(bldRate(b));
+}
+
 /** Weapon reach. */
 export function bldRangeBreakdown(b: Building): StatBreakdown {
-  const a = new StatAcc(b.st.range ?? 0).add(GAR, GARRISON.range * b.garN).add(techLabel('fort'), techBldRange());
+  const a = new StatAcc(b.st.range ?? 0)
+    .add(GAR, GARRISON.range * b.garN)
+    .add(techLabel('fort'), b.f === HUMAN ? techBldRange() : 0);
   return sightParts(a).done(bldRange(b));
 }
 

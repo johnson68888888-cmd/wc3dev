@@ -38,6 +38,9 @@ const GREAVES = 'M5 3 H11 V19 L12 23 H4 L5 19 Z M15 3 H21 V19 L22 23 H14 L15 19 
 
 /** Dropped gear by base (a set piece, a legend or special gear draws its own, loot.ts). */
 export const GEAR_ICON = {
+  hammer: { d: 'M4 4 H22 V11 H4 Z M12 11 V23 H14 V11' },
+  longsword: { d: 'M4 22 L9 17 M5 13 L13 21 M7 15 L20 3 H23 V6 L11 19' },
+  greatsword: { d: 'M13 23 V16 M5 15 L13 17 L21 15 M9 16 V8 L13 2 L17 8 V16' },
   bow: { d: `${BOW} M10 11 V15`, f: BOW_FILL },
   crossbow: { d: 'M4 9 Q13 3 22 9 M13 6 V23 M4 9 L13 15 L22 9 M11 19 H15', f: 'M4 9 Q13 3 22 9 L13 15 Z' },
   mail: { d: `${MAIL} M9 13 H17 M9 17 H17 M9 21 H17`, f: MAIL },

@@ -6,6 +6,7 @@ import { garrisonPerch } from '../data/garrison-slots.ts';
 import { SHOTS } from '../data/shots.ts';
 import { GARRISON, UDEF, type UnitKey } from '../data/units.ts';
 import { bBurning } from '../fire/building-fire.ts';
+import { legionDmg, legionRate, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { sight } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { fireProj } from '../units/projectiles.ts';
@@ -124,8 +125,19 @@ function garrisonFire(b: Building, dt: number): void {
       b.garCd[i] = SHOTS.idleScan;
       continue;
     }
-    b.garCd[i] = rearm(cd, d.rate, dt);
+    b.garCd[i] = rearm(cd, d.rate * legionRate() * techRateMul(), dt);
     const p = garrisonPerch(b.def.key, i);
-    fireProj(b.x + p.x, p.y + 1.15, b.z + p.z, zi, d.dmg, d.atkType, SHOTS.arrow, -1, false, b.f);
+    fireProj(
+      b.x + p.x,
+      p.y + 1.15,
+      b.z + p.z,
+      zi,
+      d.dmg * legionDmg() * techDmgMul(),
+      d.atkType,
+      SHOTS.arrow,
+      -1,
+      false,
+      b.f,
+    );
   }
 }

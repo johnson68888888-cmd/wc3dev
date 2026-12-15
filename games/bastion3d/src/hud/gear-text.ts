@@ -28,6 +28,7 @@ import {
   gearTitle,
   growthDmg,
 } from '../gear/gear.ts';
+import { shopDef } from '../gear/pools.ts';
 import { setMask, setPieces } from '../gear/sets.ts';
 import { G } from '../sim/game-state.ts';
 import { gearGain, gearPower } from '../units/power.ts';
@@ -44,11 +45,18 @@ function affixNum(k: AffixKey, v: number): string {
   return n === 0 ? '' : `${n > 0 ? '+' : ''}${n}${pct ? '%' : ''}`;
 }
 /** One rolled affix as text, e.g. '攻击 +9' or '暴击率 +4.5%'. */
-const affixText = (k: AffixKey, v: number): string => `${AFFIX[k].name} ${affixNum(k, v)}`;
+const affixText = (k: AffixKey, v: number): string =>
+  `${AFFIX[k].name} ${affixNum(k, v)}${k === 'splash' ? `（${SKILL.cleave.r} 米）` : ''}`;
 
 const L = LEGEND;
 /** What each legendary effect does, in words. */
 const LEGEND_TEXT: Record<LegendKey, string> = {
+  quake: `普攻对目标周围 ${SKILL.cleave.r} 米内其他僵尸额外造成 ${L.quake.dmg} 伤害`,
+  bastion: `施放盾墙时恢复 ${L.bastion.heal} 生命`,
+  tempest: `普攻暴击时闪电跳向 ${L.tempest.r} 米内的 ${L.tempest.jumps} 个僵尸，每跳 ${L.tempest.dmg} 伤害`,
+  gale: `烈刃突袭落地时对 ${L.gale.r} 米内僵尸造成 ${L.gale.dmg} 伤害`,
+  rime: `普攻减速目标及周围 ${SKILL.cleave.r} 米内僵尸 ${L.rime.slow} 秒，对周围僵尸额外造成 ${L.rime.dmg} 伤害`,
+  glacier: `霜冻新星中心 ${L.glacier.r} 米内额外造成 ${L.glacier.dmg} 伤害`,
   thunder:
     `英雄的攻击命中时 ${pctOf(L.thunder.chance)} 几率放出连锁闪电，` +
     `依次跳向 ${L.thunder.r} 米内最近的 ${L.thunder.jumps} 个僵尸，每跳 ${L.thunder.dmg} 伤害`,
@@ -109,13 +117,13 @@ export function stoneText(k: StoneKey): string {
 /** Growth gear: what it gained and what is next. */
 function growthText(g: Gear): string {
   const B = BLOODBLADE;
-  if (awakened(g)) return `已觉醒：攻击 +${B.cap}，英雄射击按伤害的 ${pctOf(B.steal)} 回血`;
+  if (awakened(g)) return `已觉醒：攻击 +${B.cap}，英雄普攻按伤害的 ${pctOf(B.steal)} 回血`;
   return `成长：英雄击杀 ${g.grow} / ${B.per * B.cap}，攻击 +${growthDmg(g)}（每 ${B.per} 杀 +1，满 ${B.cap} 觉醒）`;
 }
 /** The growth rule in words (DESIGN.md). */
 export const growthRule = (): string => {
   const B = BLOODBLADE;
-  return `穿着时英雄每击杀 ${B.per} 只僵尸攻击 +1，最多 +${B.cap}；满 ${B.per * B.cap} 杀觉醒，英雄射击按伤害的 ${pctOf(B.steal)} 回血`;
+  return `穿着时英雄每击杀 ${B.per} 只僵尸攻击 +1，最多 +${B.cap}；满 ${B.per * B.cap} 杀觉醒，英雄普攻按伤害的 ${pctOf(B.steal)} 回血`;
 };
 
 /** A soul box's meals so far, e.g. '吞噬 2 / 4：攻击 +4，生命 +60'. */
@@ -176,6 +184,7 @@ function setLines(k: SetKey): TipLine[] {
 /** What makes g special: legend, set, artifact or seal, growth, socket, curse, heirloom. */
 function specialLines(g: Gear): TipLine[] {
   const out: TipLine[] = [];
+  if (g.shop) for (const text of itemStats(shopDef(g.shop))) out.push(line('stat', text));
   if (g.leg) out.push(line('legend', `传奇：${legendText(g.leg)}`));
   if (g.set) out.push(...setLines(g.set));
   if (g.art) out.push(line('legend', `神器：${artText()}`));

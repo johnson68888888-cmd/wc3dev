@@ -6,6 +6,7 @@ import {
   bldArrowsBreakdown,
   bldAtkBreakdown,
   bldRangeBreakdown,
+  bldRateBreakdown,
   bldSplashBreakdown,
   bldTakeBreakdown,
 } from '../buildings/bld-breakdown.ts';
@@ -21,6 +22,7 @@ import {
   armorBreakdown,
   atkBreakdown,
   critBreakdown,
+  onHitBreakdown,
   rangeBreakdown,
   rateBreakdown,
   type StatBreakdown,
@@ -59,7 +61,7 @@ function row(label: string, b: StatBreakdown, f: StatFmt, tip?: () => readonly s
 }
 
 function atkStat(b: StatBreakdown, atk: AtkType, extra: readonly string[] = []): BigStat {
-  const s = shownStat(b, F_INT);
+  const s = shownStat(b, b.parts.some((p) => p.label === '军团锻造') ? F_ONE : F_INT);
   return {
     icon: `atk:${atk}`,
     label: '攻击',
@@ -90,6 +92,17 @@ function killsRow(s: Soldier): StatRow {
   return { label: '击杀', value: String(s.kills), tip: () => lines };
 }
 
+function onHitLines(s: Soldier): string[] {
+  const lines: string[] = [];
+  for (const key of ['splash', 'recovery'] as const) {
+    if (!s.def[key]) continue;
+    const b = onHitBreakdown(s, key);
+    lines.push(`${key === 'splash' ? '近战溅射' : '命中回血'} +${fmt(b.final, 2)}`);
+    for (const p of b.parts) lines.push(`${p.label} +${fmt(p.delta, 2)}`);
+  }
+  return lines;
+}
+
 /** A soldier's or the hero's columns: plain values in white, every bonus or penalty beside them. */
 export function soldierCombat(s: Soldier, order: OrderKind): Combat {
   const d = s.def;
@@ -118,7 +131,11 @@ export function soldierCombat(s: Soldier, order: OrderKind): Combat {
     });
   }
   rows.push(killsRow(s), { label: '状态', value: ORDER_NAME[order] });
-  return { atk: atkStat(atkBreakdown(s), d.atkType), arm: armStat(armorBreakdown(s), d.armorType), rows };
+  return {
+    atk: atkStat(atkBreakdown(s), d.atkType, onHitLines(s)),
+    arm: armStat(armorBreakdown(s), d.armorType),
+    rows,
+  };
 }
 
 /** Zombie i's columns: its hit and pace as night, rank and slows change them. */
@@ -156,7 +173,7 @@ function buildingRows(b: Building): StatRow[] {
 
 /** A building's weapon rows (range, rate, splash, arrows). */
 function weaponRows(b: Building): StatRow[] {
-  const rows = [row('射程', bldRangeBreakdown(b), F_ONE), { label: '攻速', value: `${fmt(b.st.rate ?? 0, 2)}s` }];
+  const rows = [row('射程', bldRangeBreakdown(b), F_ONE), row('攻速', bldRateBreakdown(b), F_RATE)];
   const splash = bldSplashBreakdown(b);
   if (splash.final > 0) rows.push(row('溅射', splash, F_ONE));
   const arrows = bldArrowsBreakdown(b);

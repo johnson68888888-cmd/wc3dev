@@ -111,12 +111,28 @@ function mixHero(): void {
   mix(tenths(G.buffs.dmg2x));
   mix(G.boonOffer.length);
   for (const k in G.boons) mix(G.boons[k as keyof typeof G.boons] ?? 0); // boon stacks change stats the panels show
+  mixProgress();
   mix(G.tech.weapon);
   mix(G.tech.armor);
   mix(G.tech.fort);
   mix(G.streak);
   mix(Math.ceil(G.streakT * 4));
   mix(BOSS.phase);
+}
+
+function mixProgress(): void {
+  mix(G.legion.points);
+  mix(G.legion.dmg);
+  mix(G.legion.speed);
+  mix(G.spec.weapon ?? -1);
+  mix(G.spec.armor ?? -1);
+  mix(G.spec.fort ?? -1);
+  for (const j of G.research) {
+    mix(j.id);
+    mixText(j.key);
+    mix(j.pick ?? -1);
+    mix(tenths(j.end - G.time));
+  }
 }
 
 function mixSel(): void {

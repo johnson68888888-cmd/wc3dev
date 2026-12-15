@@ -6,7 +6,7 @@ import { PERK_VAL } from '../data/skills.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
 import { deathAuraRate } from '../heroes/lich-skills.ts';
-import { boonCount, streakMul, techDmgMul } from '../meta/tech-bonuses.ts';
+import { boonCount, legionDmg, legionRate, streakMul, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { G, sight } from '../sim/game-state.ts';
 import type { Soldier } from './units.ts';
 
@@ -29,19 +29,22 @@ export function heroPowerMul(s: Soldier): number {
   return n > 0 ? 1 + BOON_VAL.heroPower.dmgMul * n : 1;
 }
 
+export const forgedDmg = (s: Soldier): number => (s.def.hero || s.def.summon ? 1 : legionDmg());
+export const forgedRate = (s: Soldier): number => (s.def.hero || s.def.summon ? 1 : legionRate());
+
 /** Damage soldier s deals with a rolled hit of `raw` (its def damage, × crit): weapon tech and the kill streak, the
  *  hero's own factors, then the rune. A factor of 1 leaves the number exactly as it was. */
 export function shotDmg(s: Soldier, raw: number): number {
   let d = raw * (techDmgMul() * streakMul());
   d *= avatarMul(s);
   d *= heroPowerMul(s);
-  return d * runeDmgMul();
+  return d * runeDmgMul() * forgedDmg(s);
 }
 
 /** Seconds between soldier s's attacks now: its own interval × the hero's aura (a Ghoul: also the Death Aura) × the
  *  rune and the vampArmy decree. */
 export const soldierRate = (s: Soldier): number =>
-  s.def.rate * auraRate(s) * deathAuraRate(s) * (runeRateMul() * vampRateMul());
+  s.def.rate * auraRate(s) * deathAuraRate(s) * (runeRateMul() * vampRateMul()) * techRateMul() * forgedRate(s);
 
 /** Soldier s's reach now: its own range × the sight factor (night, weather, the dark trial). */
 export const soldierRange = (s: Soldier): number => s.def.range * sight();

@@ -6,10 +6,10 @@ import { Snd } from '../audio/sound.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { cancelPlace, place } from '../buildings/place.ts';
 import { damagedBuildings, repairTargets } from '../buildings/repair.ts';
+import { researchAt } from '../buildings/research-state.ts';
 import type { BuildingDef } from '../data/buildings.ts';
 import { SALVAGE_BAG } from '../data/forge.ts';
 import type { ItemKey } from '../data/items.ts';
-import type { TechKey } from '../data/research.ts';
 import type { UnitDef, UnitKey } from '../data/units.ts';
 import { HUD } from '../data/view.ts';
 import { fxMarker } from '../fx/order-marker.ts';
@@ -96,7 +96,6 @@ export function stepSalvageQ(by: number): void {
 }
 export const moveItemTo = (from: number, to: number): void => report(command({ t: 'moveItem', from, to }));
 export const pickBoon = (index: number): void => report(command({ t: 'boon', index }));
-export const researchTech = (key: TechKey): void => report(command({ t: 'research', key }));
 
 /** One unit in each selected barracks or altar (WC3 multi-building training). */
 export function trainSelected(unit: UnitKey): void {
@@ -109,13 +108,17 @@ export function cancelTrainAt(b: Building, index: number): void {
   focusGame();
 }
 
-const queuedSelected = (): Building[] => [...sel.bs].filter((b) => b.alive && b.queue.length > 0);
+const queuedSelected = (): Building[] =>
+  [...sel.bs].filter((b) => b.alive && (b.queue.length > 0 || !!researchAt(b.id)));
 /** A selected building is training something: Esc trims its queue. */
 export const hasQueued = (): boolean => queuedSelected().length > 0;
 /** Esc / Backspace: cancels the last queue entry of each selected training building; false when none has one. */
 export function cancelLastQueued(): boolean {
   const qs = queuedSelected();
-  for (const b of qs) report(command({ t: 'cancelTrain', id: b.id, index: b.queue.length - 1 }));
+  for (const b of qs) {
+    if (b.queue.length) report(command({ t: 'cancelTrain', id: b.id, index: b.queue.length - 1 }));
+    else report(command({ t: 'cancelResearch', id: b.id }));
+  }
   return qs.length > 0;
 }
 

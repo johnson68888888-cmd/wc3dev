@@ -31,6 +31,7 @@ export const area = {
   stun: 0,
   slow: 0,
   burn: 0,
+  hits: 0,
   stunned: 0,
   killed: 0,
   skip: -1,
@@ -42,6 +43,7 @@ function areaVisit(i: number, d2: number): void {
   const dist = Math.sqrt(d2);
   const rad = ZT[Z.type[i]].rad;
   if (dist - rad > area.r) return;
+  area.hits++;
   if (area.slow > 0) zStatusAdd(i, 'slow', area.slow);
   if (area.burn > 0) zStatusAdd(i, 'burn', area.burn);
   if (area.stun > 0 && Z.type[i] !== ZTYPE.boss) {
@@ -83,6 +85,7 @@ export function heroArea(
   area.burn = burn;
   area.skip = skip;
   area.noBoon = noBoon;
+  area.hits = 0;
   area.stunned = 0;
   area.killed = 0;
   zEach(x, z, r + MAX_RAD, areaVisit);

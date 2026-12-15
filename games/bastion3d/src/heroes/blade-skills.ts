@@ -2,10 +2,12 @@
 import { hypot } from '@wc3dev/core';
 import { FLAMEBLADE } from '../data/artifact.ts';
 import { SPELL_ATK } from '../data/damage.ts';
+import { LEGEND } from '../data/legend.ts';
 import { PERK_VAL, SKILL, type SkillKey } from '../data/skills.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZTYPE } from '../data/zombies.ts';
-import { artOn, heroHit, kindArt } from '../gear/legend.ts';
+import { artOn, heroHit, kindArt, legendOn } from '../gear/legend.ts';
+import { questStun } from '../gear/quests.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -16,7 +18,7 @@ import { blockedAt, blockedCell, HALF } from '../world/grid.ts';
 import { heroStatusAdd, zStatusAdd } from '../zombies/status.ts';
 import { MAX_RAD, Z, ZSTATE, zEach, zGather, zHits } from '../zombies/zombies.ts';
 import { heroUnit, talentAmp } from './hero.ts';
-import { aimYaw, castEvent, heroArea, sweep, sweepT } from './hero-area.ts';
+import { aimYaw, area, castEvent, heroArea, sweep, sweepT } from './hero-area.ts';
 import { hasPerk } from './hero-perks.ts';
 
 /** Casts one of the blademaster's active skills at level lv (castApply has set the cooldown). */
@@ -95,6 +97,11 @@ function dashSlash(s: Soldier, x: number, z: number, lv: number): void {
     if (hasPerk('dashReset') && ds.kills >= PERK_VAL.dashReset) G.hero.cd.dash = Math.max(2.5, cur * 0.5);
     else G.hero.cd.dash = Math.max(cur * 0.6, cur - ds.kills * D.refund);
   }
+  if (legendOn('gale')) {
+    const { r, dmg } = LEGEND.gale;
+    heroArea(nx, nz, r, dmg, 0, 0, SPELL_ATK);
+    EV.emit(E.cleave, nx, 0, nz, r);
+  }
   castEvent('dash', nx, nz, lv);
 }
 
@@ -109,6 +116,7 @@ function windwalkBreak(zi: number, strikeDmg: number): void {
   const stun = hasPerk('windNova') ? PERK_VAL.windNova.stun : 0;
   const burn = art ? FLAMEBLADE.burn : 0;
   heroArea(Z.x[zi], Z.z[zi], r, strikeDmg * W.splash, stun, 0, W.atkType, burn, zi, true);
+  questStun(area.stunned);
   EV.emit(E.cleave, Z.x[zi], 0, Z.z[zi], r);
 }
 
@@ -139,6 +147,7 @@ export function bladeStep(dt: number): void {
     e.left -= dt;
     if (e.left > 0) continue;
     heroArea(e.x, e.z, e.r, e.dmg, e.stun, 0, SKILL.stomp.atkType, e.burn);
+    questStun(area.stunned);
     EV.emit(E.cleave, e.x, 0, e.z, e.r);
     h.echoes.splice(k, 1);
   }
@@ -160,6 +169,7 @@ function stormTick(s: Soldier, dt: number): void {
   h.stormNext += B.tick;
   const r = stormRadius();
   heroArea(s.x, s.z, r, B.dmg[lv - 1] * talentAmp('bladestorm'), 0, 0, B.atkType);
+  questStun(area.hits);
   EV.emit(E.cleave, s.x, 0, s.z, r);
 }
 
@@ -193,6 +203,9 @@ export function multiShot(s: Soldier, x: number, y: number, z: number, zi: numbe
 export function meleeHeroHit(zi: number, dmg: number, ww: boolean): void {
   if (ww) windwalkBreak(zi, dmg);
   if (hasPerk('stunBlow') && Z.state[zi] !== ZSTATE.dying && Z.type[zi] !== ZTYPE.boss) {
-    if (SR.hero() < PERK_VAL.stunBlow.chance) zStatusAdd(zi, 'stun', PERK_VAL.stunBlow.dur);
+    if (SR.hero() < PERK_VAL.stunBlow.chance) {
+      zStatusAdd(zi, 'stun', PERK_VAL.stunBlow.dur);
+      questStun(1);
+    }
   }
 }

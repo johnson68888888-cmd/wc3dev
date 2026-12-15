@@ -88,6 +88,8 @@ export function unitDef(d: UnitDef): UnitDef {
     critMul: d.critMul,
     evade: d.evade,
     melee: d.melee,
+    splash: d.splash,
+    recovery: d.recovery,
     taunt: d.taunt,
     flee: d.flee,
   };

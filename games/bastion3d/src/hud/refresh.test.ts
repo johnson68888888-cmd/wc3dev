@@ -5,15 +5,17 @@ import { PlacementGhost } from '@wc3dev/rts';
 import { options, type VNode } from 'preact';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { playerDeputy } from '../ai/control-state.ts';
-import { BLD } from '../buildings/buildings.ts';
+import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { cancelPlace, commitPlace, place, placeUpdate } from '../buildings/place.ts';
 import { PRIVATE_GOLD } from '../data/ai.ts';
 import { BOON_KEYS, BOONS } from '../data/boons.ts';
 import { BUILD_ORDER } from '../data/buildings.ts';
+import { LEGION } from '../data/forge.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
+import { TECH_MAX, TECH_TIME } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
 import { HUD } from '../data/view.ts';
-import { freshGame } from '../dev/test-fixtures.ts';
+import { findSpot, freshGame } from '../dev/test-fixtures.ts';
 import { sel, selClear } from '../input/selection.ts';
 import { CMD, command } from '../sim/commands.ts';
 import { E, EV } from '../sim/events.ts';
@@ -21,6 +23,7 @@ import { HUMAN } from '../sim/faction.ts';
 import { G, heroKindDef, wallet } from '../sim/game-state.ts';
 import { HALF } from '../world/grid.ts';
 import { cardPage } from './card-pages.ts';
+import { pctOf } from './format.ts';
 import { hudUpdate, mountHud } from './hud.tsx';
 import { hudSignature } from './signature.ts';
 import { buildMenu, gameMenu, logAt, msgLogClear, msgLogSize, refresh, SESSION } from './state.ts';
@@ -243,6 +246,32 @@ test('in-game choice setting defaults on and sends a logged command', async () =
   expect(toggle?.checked).toBe(false);
   gameMenu.value = '';
   SESSION.started = false;
+});
+
+test('armoury previews each increment and the two final choices become a cancellable countdown', () => {
+  freshGame();
+  selClear();
+  const lab = placeBuilding('barracks', ...findSpot('barracks'), true);
+  sel.bs.add(lab);
+  G.tech.weapon = TECH_MAX - 1;
+  const buttons = cardPage();
+  const picks = buttons.filter((c) => c?.data?.['data-tech'] === 'weapon');
+  expect(picks).toHaveLength(2);
+  const forge = buttons.filter((c) => c?.act === 'legion');
+  for (const [i, track] of (['dmg', 'speed'] as const).entries())
+    expect(forge[i]?.tip).toContain(`+0% → +${pctOf(LEGION[track])}`);
+  expect(buttons.filter((c) => c?.act === 'smelt')).toHaveLength(2);
+  expect(buttons.find((c) => c?.act === 'smelt')?.tip).not.toContain('→');
+  G.mats.scrap = LEGION.batch.scrap;
+  expect(cardPage().find((c) => c?.act === 'smelt')?.tip).toContain('军团锻造值 0 → 1');
+  const sig = hudSignature();
+  picks[1]?.run();
+  expect(hudSignature()).not.toBe(sig);
+  const cancel = cardPage().find((c) => c?.act === 'cancelResearch');
+  expect(cancel?.sweep?.total).toBe(TECH_TIME);
+  cancel?.run();
+  expect(G.research).toHaveLength(0);
+  selClear();
 });
 
 test('delegated choices name the hero, talent and decree without asking for an already resolved offer', async () => {

@@ -7,10 +7,10 @@ import { type ControlCmd, controlApply, controlCheck, type PilotCmd, pilotApply,
 import { type DeputyCmd, deputyApply, deputyCheck } from '../ai/deputy-cmd.ts';
 import { type HordeCmd, hordeApply, hordeCheck } from '../ai/horde-cmd.ts';
 import { HORDE_F } from '../ai/horde-state.ts';
+import { ARMOURY_COMMANDS, type ArmouryCmd } from '../buildings/armoury.ts';
 import { BLD, type Building, bDestroy, footprint, placeBuilding } from '../buildings/buildings.ts';
 import { garrisonApply, garrisonCheck, garrisonRelease, unloadCheck } from '../buildings/garrison.ts';
 import { investedCost, repairApply, repairCheck } from '../buildings/repair.ts';
-import { techApply, techCheck } from '../buildings/research.ts';
 import { buildCheck, foundBaseCheck } from '../buildings/tech.ts';
 import { trainApply, trainCancel, trainCancelCheck, trainCheck } from '../buildings/train.ts';
 import { upgradeApply, upgradeCheck } from '../buildings/upgrade.ts';
@@ -19,7 +19,7 @@ import { BDEF, type BuildingKey } from '../data/buildings.ts';
 import type { FactionId } from '../data/factions.ts';
 import type { ItemKey } from '../data/items.ts';
 import type { TreeLevels } from '../data/legacy.ts';
-import type { TechKey } from '../data/research.ts';
+
 import type { SkillKey } from '../data/skills.ts';
 import type { UnitKey } from '../data/units.ts';
 import { type CheatCmd, cheatApply, cheatCheck } from '../dev/dev-cheats.ts';
@@ -126,8 +126,7 @@ type CmdBody =
   | { t: 'autocast'; skill: SkillKey }
   /** picks one of the dawn 3-choice wave boons (boons.ts) */
   | { t: 'boon'; index: number }
-  /** researches one level of weapon / armor / fort tech (research.ts) */
-  | { t: 'research'; key: TechKey }
+  | ArmouryCmd
   /** the build deputy's switch, reserve, style and return delay (ai/deputy-cmd.ts) */
   | DeputyCmd
   | BlueprintCmd
@@ -275,7 +274,7 @@ const TABLE: CommandTable<World, Cmd> = {
   cast: { validate: (_w, c) => castCheck(c.skill, c.x, c.z) || null, apply: (_w, c) => castApply(c.skill, c.x, c.z) },
   autocast: { validate: (_w, c) => autocastCheck(c.skill) || null, apply: (_w, c) => autocastApply(c.skill) },
   boon: { validate: (_w, c) => boonCheck(c.index) || null, apply: (_w, c) => boonApply(c.index) },
-  research: { validate: (_w, c) => techCheck(c.key) || null, apply: (_w, c) => techApply(c.key) },
+  ...ARMOURY_COMMANDS,
   heroPilot: { validate: (_w, c) => pilotCheck(c) || null, apply: (_w, c) => pilotApply(c) },
   ctl: { validate: (_w, c) => controlCheck(c) || null, apply: (_w, c) => controlApply(c) },
   blueprint: { validate: (_w, c) => blueprintCheck(c) || null, apply: (_w, c) => blueprintApply(c) },

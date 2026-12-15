@@ -2,11 +2,12 @@
 // affixes grow × mult.
 import { rngStream } from '@wc3dev/core';
 import { expect, test } from 'vitest';
+import { HERO_KINDS, HEROES } from '../data/hero.ts';
 import { Q } from '../data/quality.ts';
 import { QUEST, QUESTS } from '../data/quests.ts';
 import { SKILL } from '../data/skills.ts';
 import { ZTYPE } from '../data/zombies.ts';
-import { withHero } from '../dev/test-fixtures.ts';
+import { runSim, withHero } from '../dev/test-fixtures.ts';
 import { heroRefresh } from '../heroes/hero.ts';
 import { command } from '../sim/commands.ts';
 import { G } from '../sim/game-state.ts';
@@ -38,8 +39,8 @@ test('some purple drops carry a quest; other qualities and cursed ones never', (
   expect(n).toBeLessThan(400 * QUESTS.chance * 1.5);
 });
 
-test('a night without a hit awakens unhurt; a hit spoils it', () => {
-  const { hero } = withHero();
+test.each(HERO_KINDS)('%s: a night without a hit awakens unhurt; a hit spoils it', (kind) => {
+  const { hero } = withHero(HEROES[kind].unit);
   const g = carry('unhurt');
   G.time = 100;
   questNight();
@@ -52,6 +53,20 @@ test('a night without a hit awakens unhurt; a hit spoils it', () => {
   expect(g.woke).toBe(true);
   expect(gearStats(g).dmg).toBeCloseTo(10 * QUESTS.mult);
   expect(gearName(g).startsWith('觉醒·')).toBe(true);
+});
+
+test.each(['iron', 'blademaster', 'lichking'] as const)('%s can awaken dawn without talents', (kind) => {
+  const { hero } = withHero(HEROES[kind].unit);
+  const g = carry('dawn');
+  const skill = { iron: 'stomp', blademaster: 'bladestorm', lichking: 'frostnova' } as const;
+  G.hero.skills[skill[kind]] = 1;
+  G.night = true;
+  questNight();
+  for (let n = 0; n < QUEST.dawn.need; n++) zSpawn(ZTYPE.walker, hero.x + 1, hero.z, true);
+  zIndex();
+  expect(command({ t: 'cast', skill: skill[kind], x: hero.x, z: hero.z })).toBe('');
+  if (kind === 'blademaster') runSim(0.1);
+  expect(g.woke).toBe(true);
 });
 
 test('dawn stunning `need` zombies in one night awakens dawn', () => {
@@ -70,8 +85,8 @@ test('dawn stunning `need` zombies in one night awakens dawn', () => {
   expect(SKILL.dawn.r).toBeGreaterThan(12);
 });
 
-test('a boss killed below the hp mark awakens brink', () => {
-  const { hero } = withHero();
+test.each(HERO_KINDS)('%s: a boss killed below the hp mark awakens brink', (kind) => {
+  const { hero } = withHero(HEROES[kind].unit);
   const g = carry('brink');
   const i = zSpawn(ZTYPE.boss, hero.x + 20, hero.z, true);
   heroKill(i);

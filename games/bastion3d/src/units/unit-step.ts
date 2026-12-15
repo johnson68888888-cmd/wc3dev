@@ -203,6 +203,7 @@ function blow(s: Soldier, zi: number): void {
   strike(zi, r.dmg, s.def.atkType, r.crit, s);
   if (s.def.summon) ghoulClaw(zi);
   if (!s.def.hero) return;
+  if (r.crit) huntShot(s, s.x, SOLDIER.shotY, s.z, zi, r.dmg);
   cleave(zi, r.dmg);
   meleeHeroHit(zi, r.dmg, ww);
   frostmourneProc(s, zi);

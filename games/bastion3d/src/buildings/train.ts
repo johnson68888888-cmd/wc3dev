@@ -15,6 +15,7 @@ import { SR } from '../sim/sim-rng.ts';
 import { canPay, pay } from '../sim/wallet.ts';
 import { popUsed, SOL, type Soldier, UNIT_KEYS, uGo, uSpawn } from '../units/units.ts';
 import { BLD, type Building } from './buildings.ts';
+import { researchAt } from './research-state.ts';
 import { reqMissing } from './tech.ts';
 
 /** The hero was summoned and is dead now: the altar revives it. */
@@ -39,6 +40,7 @@ export function heroTaken(def: UnitDef): boolean {
 export function trainCheck(b: Building | undefined, key: string): string {
   const def: UnitDef | undefined = UDEF[key as UnitKey];
   if (!def || !b?.alive || !b.done || !b.def.trains?.includes(def.key)) return why('cantTrain');
+  if (researchAt(b.id)) return why('techBusy');
   const need = reqMissing(b.f, def);
   if (need) return need;
   if (b.queue.length >= BLD_RULES.queue) return why('queueFull');

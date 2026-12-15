@@ -18,6 +18,7 @@ export interface ItemDef {
   hp?: number;
   dmg?: number;
   range?: number;
+  recovery?: number;
   spd?: number;
   rate?: number;
   armor?: number;
@@ -47,12 +48,12 @@ export const ARMY_BUFF = {
 } as const;
 
 const TABLE = {
-  sword: { name: '精钢箭头', gold: 100, slot: 'weapon', dmg: 12 },
+  sword: { name: '精钢锋刃', gold: 100, slot: 'weapon', dmg: 12 },
   armor: { name: '锁子甲', gold: 120, slot: 'armor', hp: 180, armor: 4 },
   boots: { name: '疾风靴', gold: 80, slot: 'legs', spd: 1.0 },
   scope: { name: '鹰眼护符', gold: 110, slot: 'trinket', range: 3 },
   gloves: { name: '迅捷手套', gold: 130, slot: 'offhand', rate: 0.78 },
-  blade: { name: '致命弩机', gold: 150, slot: 'weapon', crit: 0.18 },
+  blade: { name: '致命锋刃', gold: 150, slot: 'weapon', crit: 0.18 },
   cloak: { name: '幻影斗篷', gold: 140, slot: 'armor', evade: 0.18 },
   potion: { name: '治疗药水', gold: 40, heal: 320, stack: 5, cd: 8, group: 'heal' },
   frostOrb: { name: '冰霜之球', gold: 160, slot: 'offhand', dmg: 12, frostR: 2.5, frostDur: 3 },
@@ -62,6 +63,8 @@ const TABLE = {
 } as const satisfies Record<string, Omit<ItemDef, 'key'>>;
 export type ItemKey = keyof typeof TABLE;
 export const IDEF: Readonly<Record<ItemKey, ItemDef>> = withKeys(TABLE);
+export const MELEE_WEAPON = { iron: 'hammer', blademaster: 'longsword', lichking: 'greatsword' } as const;
+export const MELEE_CHARM = { name: '回春护符', recovery: 9 } as const;
 /** Shop gear's item level: one per this much gold of its price (at least 1). */
 export const SHOP_LV_GOLD = 15;
 /** The gear base a bought item of each slot is made on (its slot and look). */

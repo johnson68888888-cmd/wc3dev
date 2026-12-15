@@ -4,13 +4,13 @@
 import type { Building } from '../buildings/buildings.ts';
 import { place, quickFoundBase, startPlace } from '../buildings/place.ts';
 import { repairQuote } from '../buildings/repair.ts';
-import { techCheck, techCost } from '../buildings/research.ts';
+import { researchAt } from '../buildings/research-state.ts';
 import { heroRevives, heroTaken, trainCost } from '../buildings/train.ts';
 import { upgradeInfo } from '../buildings/upgrade.ts';
 import { BDEF, BUILD_ORDER, type Cost } from '../data/buildings.ts';
-import { IDEF, SHOP_ORDER } from '../data/items.ts';
-import { TECH_BONUS, TECH_DEF, TECH_MAX, type TechKey } from '../data/research.ts';
+import { SHOP_ORDER } from '../data/items.ts';
 import { UDEF } from '../data/units.ts';
+import { shopDef } from '../gear/pools.ts';
 import { buyCheck } from '../heroes/hero-shop.ts';
 import { ccSelected, mainBuilding, sameKindBuildings, sel } from '../input/selection.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -26,10 +26,10 @@ import {
   openBuildMenu,
   repairList,
   repairSelected,
-  researchTech,
   trainSelected,
   upgradeSelected,
 } from './actions.ts';
+import { legionCard, studies } from './armoury-card.ts';
 import { type CardCmd, type CardPage, cardSlots, packCard } from './card-cmd.ts';
 import { deputyCmds } from './deputy-card.ts';
 import { buildingInfo, needLine, ORDER_TIP, trainTip } from './describe.ts';
@@ -38,7 +38,6 @@ import { shopTip } from './gear-text.ts';
 import { selHero, toggleLearnMenu } from './hero-actions.ts';
 import { craftCmd, devourCmd, heroCmds, learnCmds } from './hero-card.ts';
 import { buildKey, hotkey, ORDER_KEYS, trainKey } from './hotkeys.ts';
-import type { IconName } from './icons/icon.tsx';
 import { aim, buildMenu, learnMenu } from './state.ts';
 
 const noop = (): void => {};
@@ -133,7 +132,10 @@ function trainCmds(b: Building, n: number): CardCmd[] {
       const name = rev ? `复活${d.name}` : d.name;
       // the head of the queue shows its training progress
       const sweep = b.queue[0] === k ? { left: d.bt - b.qt, total: d.bt } : undefined;
-      const need = needLine(d) || (d.hero && heroTaken(d) ? reasonText('heroOne') : '');
+      const need =
+        (n === 1 && researchAt(b.id) ? reasonText('techBusy') : '') ||
+        needLine(d) ||
+        (d.hero && heroTaken(d) ? reasonText('heroOne') : '');
       return { act: 'train', icon: k, name, key: trainKey(i), tip: trainTip(d) + many, run, cost, data, sweep, need };
     })
     .map((c) => ({ ...c, disabled: !!c.need || (!!c.cost && short(c.cost)) }));
@@ -142,7 +144,7 @@ function trainCmds(b: Building, n: number): CardCmd[] {
 /** The shop's card: one button per item; it says why the hero can't buy it now. */
 function shopCmds(): CardCmd[] {
   return SHOP_ORDER.map((k): CardCmd => {
-    const it = IDEF[k];
+    const it = shopDef(k);
     const block = reasonText(buyCheck(k));
     const item = shopTip(it, `售价 ${it.gold} 金`, block || '卖给英雄');
     const cost = { gold: it.gold, wood: 0 };
@@ -183,40 +185,12 @@ function repairCmd(b: Building, repair: Building[]): CardCmd | false {
   );
 }
 
-function techTip(key: TechKey): string {
-  const lv = G.tech[key];
-  const nx = Math.min(TECH_MAX, lv + 1);
-  if (key === 'weapon') return `全军士兵与防御塔伤害 +${Math.round(TECH_BONUS.weaponDmg[nx] * 100)}%`;
-  if (key === 'armor')
-    return `全军士兵护甲 +${TECH_BONUS.armorAdd[nx]}，生命上限 +${Math.round(TECH_BONUS.armorHp[nx] * 100)}%`;
-  return `所有建筑生命 +${Math.round(TECH_BONUS.fortHp[nx] * 100)}%，防御塔射程 +${TECH_BONUS.fortRange[nx]} 米`;
-}
-
-function techCmd(key: TechKey): CardCmd {
-  const d = TECH_DEF[key];
-  const lv = G.tech[key];
-  const cost = techCost(key);
-  const block = reasonText(techCheck(key));
-  const done = lv >= TECH_MAX;
-  return {
-    act: 'research',
-    icon: d.icon as IconName,
-    name: done ? `${d.name.slice(0, 2)} 满` : `${d.name.slice(0, 2)} ${lv}/${TECH_MAX}`,
-    key: '',
-    tip: `${d.name}（${lv}/${TECH_MAX} 级）：${techTip(key)}${block ? `。${block}` : ''}`,
-    run: () => researchTech(key),
-    cost: cost ?? undefined,
-    disabled: done || (!!cost && short(cost)),
-    data: { 'data-tech': key },
-  };
-}
-
 function buildingTop(b: Building, train: CardCmd[]): (CardCmd | null)[] {
   if (!b.done) return [];
   if (b.def.shop) return shopCmds();
   if (b.def.key === 'altar') return [...train, craftCmd(), devourCmd()];
-  if (b.def.key === 'barracks') return [...train, techCmd('weapon'), techCmd('armor')];
-  if (b.def.key === 'cc') return [techCmd('fort'), ...deputyCmds()];
+  if (b.def.key === 'barracks') return [...train, ...studies(b, 'weapon'), ...studies(b, 'armor'), ...legionCard(b)];
+  if (b.def.key === 'cc') return [...studies(b, 'fort'), ...deputyCmds()];
   return [...train];
 }
 

@@ -6,6 +6,7 @@ import { BAG0, HERO, POT0 } from '../data/hero.ts';
 import { IDEF, type ItemDef, type ItemKey } from '../data/items.ts';
 import { purify, purifyGold } from '../gear/curses.ts';
 import { gearSell, shopGear } from '../gear/gear.ts';
+import { shopDef } from '../gear/pools.ts';
 import { IN, runGain } from '../meta/run-stats.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
@@ -28,7 +29,7 @@ function tradeCheck(): string {
  *  consumable a stack of k with room on the consumable bar, else a free bar slot. */
 function buySlot(k: ItemKey): number {
   const { items, counts } = G.hero;
-  const slot = IDEF[k].slot;
+  const slot = shopDef(k).slot;
   if (slot) {
     const own = GEAR_SLOTS.indexOf(slot);
     return items[own] === null ? own : firstFree(BAG0, POT0);

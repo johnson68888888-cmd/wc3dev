@@ -3,6 +3,7 @@
 import { rngStream } from '@wc3dev/core';
 import { expect, test } from 'vitest';
 import { bDamage, placeBuilding } from '../buildings/buildings.ts';
+import { MELEE_WEAPON } from '../data/items.ts';
 import { Q } from '../data/quality.ts';
 import { SET_KEYS, SETS, type SetKey } from '../data/sets.ts';
 import { ZTYPE } from '../data/zombies.ts';
@@ -110,4 +111,18 @@ test('hunter: three pieces send a homing arrow at another zombie on a hero crit'
   expect(P.n).toBe(2);
   expect(new Set([P.zi[0], P.zi[1]]).size).toBe(2);
   expect(P.dmg[1]).toBeCloseTo(P.dmg[0] * SETS.hunter.homing);
+});
+
+test('hunter: a melee critical hit also shoots the second target', () => {
+  const { hero } = withHero('iron');
+  for (const u of SOL) if (u !== hero) u.alive = false;
+  carry({ ...piece('hunter', 0), base: MELEE_WEAPON.iron }, piece('hunter', 1), piece('hunter', 2));
+  hero.def = { ...hero.def, crit: 1 };
+  const a = zSpawn(ZTYPE.walker, hero.x + 1, hero.z, true);
+  const b = zSpawn(ZTYPE.walker, hero.x + SETS.hunter.homingR, hero.z, true);
+  Z.stun[a] = Z.stun[b] = 100;
+  zIndex();
+  expect(runSim(5, () => P.n > 0)).toBe(true);
+  expect(P.n).toBe(1);
+  expect(P.zi[0]).toBe(b);
 });

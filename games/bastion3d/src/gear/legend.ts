@@ -101,7 +101,8 @@ export function heroSteal(dmg: number): void {
       break;
     }
   }
-  if (share > 0) s.hp = Math.min(s.def.hp, s.hp + dmg * share);
+  const flat = s.def.recovery ?? 0;
+  if (share > 0 || flat) s.hp = Math.min(s.def.hp, s.hp + dmg * share + flat);
 }
 
 /** The heroPower decree's factor on the hero's skill hits (1 without it). */
@@ -144,6 +145,8 @@ export function heroShotLanded(i: number, crit = false, dmg = 0): void {
     zEach(Z.x[i], Z.z[i], PERK_VAL.frostTip.r, frostVisit);
   }
   if (!crit || dmg <= 0) return;
+  const t = LEGEND.tempest;
+  if (legendOn('tempest')) arc(i, t.jumps, t.r, t.dmg, SPELL_ATK);
   if (hasPerk('bladeWave')) waves.push(Z.x[i], Z.z[i], PERK_VAL.bladeWave.r, dmg * PERK_VAL.bladeWave.pct);
   if (hasPerk('critBoom')) waves.push(Z.x[i], Z.z[i], PERK_VAL.critBoom.r, dmg * PERK_VAL.critBoom.pct);
 }

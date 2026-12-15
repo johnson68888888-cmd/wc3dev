@@ -4,7 +4,6 @@ import type { ArmorType, AtkType } from './damage.ts';
 import { unitDef } from './def-shape.ts';
 import { VITALS, type Vitals } from './vitals.ts';
 
-/** Regen and mana come from data/vitals.ts VITALS. */
 export interface UnitDef extends Vitals {
   key: UnitKey;
   name: string;
@@ -39,6 +38,8 @@ export interface UnitDef extends Vitals {
   evade?: number;
   /** strikes the zombie in reach at once instead of firing a projectile */
   melee?: boolean;
+  splash?: number;
+  recovery?: number;
   /** awake zombies within this many m (≤ ZOMBIE.solRange) that pick a soldier to chase take this one first */
   taunt?: number;
   /** WC3 flee: below this share of hp, a soldier on stop walks to the nearest building and rests there */

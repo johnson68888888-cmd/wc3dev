@@ -108,6 +108,7 @@ export function itemStats(it: ItemDef): string[] {
     const v = it[k as keyof typeof ITEM_STAT];
     return v ? [`${name} +${v}`] : [];
   });
+  if (it.recovery) parts.push(`命中回血 +${it.recovery}`);
   if (it.rate) parts.push(`攻速 +${Math.round((1 / it.rate - 1) * 100)}%`);
   if (it.crit) parts.push(`暴击几率 +${pctOf(it.crit)}`);
   if (it.evade) parts.push(`闪避 +${pctOf(it.evade)}`);

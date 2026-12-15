@@ -22,6 +22,15 @@ export const SALVAGE_SHARD = { q: 3, odds: 0.2 } as const;
  *  growth, set, legendary, cursed, quest), upgraded, soul box or artifact gear. */
 export const SALVAGE_BAG = { maxQ: 2, topQ: 3 } as const;
 
+/** Each smelt spends a batch. Both legion tracks use the same ascending point prices. */
+export const LEGION = {
+  batch: { scrap: 4, dust: 2 },
+  costs: [1, 2, 3],
+  dmg: 0.03,
+  speed: 0.02,
+} as const;
+export type ForgeTrack = 'dmg' | 'speed';
+
 /** Upgrades +1 to +max: each adds `step` × every affix; guaranteed 100% success at every level. The label and
  *  glow of an upgraded slot step up at each of `tiers` (style/inventory.css .upl). */
 export const UPGRADE = {

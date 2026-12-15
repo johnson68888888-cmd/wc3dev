@@ -1,6 +1,7 @@
 // L2 construction orders and L3 development. A refusal falls through to the next legal candidate.
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { techCost } from '../buildings/research.ts';
+import { researchAt, researching, studyPick } from '../buildings/research-state.ts';
 import { reqMissing } from '../buildings/tech.ts';
 import { wallRun } from '../buildings/upgrade.ts';
 import { CITY, DEPUTY, DEPUTY_STYLE } from '../data/ai.ts';
@@ -23,7 +24,8 @@ import { addCandidate } from './utility.ts';
 
 const counts = Object.fromEntries(BUILD_ORDER.map((k) => [k, 0])) as Record<BuildingKey, number>;
 const style = () => DEPUTY_STYLE[playerDeputy().style];
-const available = (b: Building): boolean => b.ai && b.alive && b.done && !b.queue.length && !touchedId(HUMAN, b.id);
+const available = (b: Building): boolean =>
+  b.ai && b.alive && b.done && !b.queue.length && !researchAt(b.id) && !touchedId(HUMAN, b.id);
 
 export const city = { wave: false, prepare: false, saving: false };
 
@@ -108,11 +110,11 @@ function upgrade(key: BuildingKey): boolean {
 function research(): boolean {
   for (const key of TECH_KEYS) {
     const cost = techCost(key);
-    if (!cost || !ownAffords(cost.gold, cost.wood)) continue;
+    if (!cost || researching(key) || !ownAffords(cost.gold, cost.wood)) continue;
     for (let i = 0; i < BLD.length; i++) {
       const b = BLD[i];
       if (b.def.key !== TECH_DEF[key].building || !available(b)) continue;
-      if (!issue({ t: 'research', key, f: HUMAN })) return true;
+      if (!issue({ t: 'research', id: b.id, key, pick: studyPick(key, playerDeputy().style), f: HUMAN })) return true;
     }
   }
   return false;
@@ -159,9 +161,12 @@ function settle(): boolean {
   if (counts.tower < Math.min(row.openingTowers, CITY.firstTowers) && !city.prepare) return false;
   if (!counts.barracks && build('barracks')) return true;
   if (!counts.house && build('house')) return true;
-  if (!counts.barracks && !city.prepare) return upgrade('tower');
+  // Keep the next income for an absent lab, without blocking dusk defenses or a missing altar.
+  if (!counts.barracks && !city.prepare) return false;
   return expand();
 }
+
+const readyBarracks = (b: Building): boolean => b.def.key === 'barracks' && available(b);
 
 function expand(): boolean {
   const row = style();
@@ -169,8 +174,15 @@ function expand(): boolean {
   if (upgrade('dock')) return true;
   if (counts.saw < CITY.saws && build('saw')) return true;
   if (counts.barracks < row.barracks && build('barracks')) return true;
+  if (research()) return true;
+  if (!city.prepare && !G.tech.weapon && !researching('weapon') && BLD.some(readyBarracks)) {
+    // A wood shortage need not leave the barracks idle. Rangers cost only gold.
+    const cost = TECH_DEF.weapon.cost[0];
+    const unit = UDEF[row.recruit];
+    return OWN.wood < cost.wood && !unit.wood && recruit();
+  }
   if (row.barracks > 1 && recruit()) return true;
-  if (upgrade('tower') || research() || recruit()) return true;
+  if (upgrade('tower') || recruit()) return true;
   return reinforce();
 }
 

@@ -40,13 +40,15 @@ export function questDawn(): void {
   });
 }
 
-/** Dawn stunned n zombies at night. */
+/** Night quest credit for stuns, freezes and Bladestorm hits. */
 export function questStun(n: number): void {
   if (!G.night || n <= 0) return;
-  each('dawn', (g, slot) => {
+  for (let slot = 0; slot < HERO.slots; slot++) {
+    const g = G.hero.items[slot];
+    if (typeof g !== 'object' || g?.quest !== 'dawn' || g.woke) continue;
     g.qn = (g.qn ?? 0) + n;
     if (g.qn >= QUEST.dawn.need) wake(g, slot);
-  });
+  }
 }
 
 /** The hero killed a boss. */

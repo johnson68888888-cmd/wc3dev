@@ -81,7 +81,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 // 68: deputy levels, private gold, blueprints, site cursor and wave directions
 // 69: hero delegation, choice preference and hero brain memory
 // 70: last refill time of each camp
-export const SAVE_VERSION = 70;
+// 71: timed research, specializations, legion forge and melee gear
+export const SAVE_VERSION = 71;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

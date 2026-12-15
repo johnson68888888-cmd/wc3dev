@@ -2,12 +2,14 @@
 import { TAU } from '@wc3dev/core';
 import { OWN, senseHome } from '../ai/own-view.ts';
 import { BLD, type Building, footprint } from '../buildings/buildings.ts';
+import { techCost } from '../buildings/research.ts';
+import { researchAt, researching, studyPick } from '../buildings/research-state.ts';
 import { sawPreview } from '../buildings/sawmill.ts';
 import { buildCheck } from '../buildings/tech.ts';
 import { BOT, BOT_PLAN } from '../data/autoplay.ts';
 import { BDEF, type BuildingKey } from '../data/buildings.ts';
 import { HEROES, type HeroKind } from '../data/hero.ts';
-import { TECH_KEYS } from '../data/research.ts';
+import { TECH_DEF, TECH_KEYS } from '../data/research.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { UDEF } from '../data/units.ts';
 import { UPG } from '../data/upgrades.ts';
@@ -92,7 +94,7 @@ function trainStep(keep: number, hero: HeroKind): void {
     return;
   }
   for (const b of has('barracks')) {
-    if (!b.done || b.queue.length >= BOT.queue) continue;
+    if (!b.done || researchAt(b.id) || b.queue.length >= BOT.queue) continue;
     const sniper = SOL.filter((s) => s.alive && s.def.key === 'ranger').length >= BOT.snipersAfter;
     const unit = sniper && wallet(HUMAN).wood >= UDEF.sniper.wood + BOT.woodKeep ? 'sniper' : 'ranger';
     if (popUsed(HUMAN) + UDEF[unit].pop > G.popCap[HUMAN]) return;
@@ -201,6 +203,14 @@ function armyStep(): void {
   orderIf(GOALS.army, ids, x, z);
 }
 
+function researchStep(hero: HeroKind): void {
+  for (const key of TECH_KEYS) {
+    if (!techCost(key) || researching(key)) continue;
+    const b = has(TECH_DEF[key].building).find((b) => b.done && !b.queue.length && !researchAt(b.id));
+    if (b) command({ t: 'research', id: b.id, key, pick: studyPick(key, BOT.style[hero]) });
+  }
+}
+
 /** One decision round of the bot playing hero kind `hero`; call every BOT.think s of sim time. */
 export function botThink(hero: HeroKind): void {
   if (G.step === 0) GOALS.hero[0] = GOALS.army[0] = 1e9;
@@ -213,7 +223,7 @@ export function botThink(hero: HeroKind): void {
   if (G.boonOffer.length) command({ t: 'boon', index: 0 });
   repairStep();
   const wait = buildStep();
-  if (!wait) for (const k of TECH_KEYS) command({ t: 'research', key: k });
+  if (!wait || has('barracks').some((b) => b.done)) researchStep(hero);
   trainStep(soldiers() < BOT.armyMin ? 0 : wait, hero);
   heroStep(hero);
   armyStep();

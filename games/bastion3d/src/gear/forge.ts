@@ -1,7 +1,7 @@
 // The forge (data/forge.ts): salvage gear into materials, upgrade its main affix, reroll an affix, turn a socket; near
 // a shop. No DOM.
 
-import { type AffixKey, GEAR, SLOT_POOL } from '../data/affixes.ts';
+import { type AffixKey, GEAR } from '../data/affixes.ts';
 import { MAT_KEYS, type MatCost, REROLL, SALVAGE_BAG, UPGRADE } from '../data/forge.ts';
 import { BAG0, POT0 } from '../data/hero.ts';
 import { STONE_KEYS } from '../data/stones.ts';
@@ -12,6 +12,7 @@ import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { heroPower } from '../units/power.ts';
 import { affixValue, type Gear } from './gear.ts';
+import { affixPool } from './pools.ts';
 import { meltGear, spared } from './reclaim.ts';
 import { nextStone, socketTurn } from './stones.ts';
 
@@ -96,7 +97,7 @@ export function upApply(slot: number): void {
 }
 
 /** Affix kinds the gear could reroll into: its slot's pool less what it has. */
-const fresh = (g: Gear): AffixKey[] => SLOT_POOL[GEAR[g.base].slot].filter((k) => !g.aff.some((a) => a.k === k));
+const fresh = (g: Gear): AffixKey[] => affixPool(GEAR[g.base].slot).filter((k) => !g.aff.some((a) => a.k === k));
 
 /** Why the gear in `slot` can't be rerolled now, or ''. */
 export function rerollCheck(slot: number): string {

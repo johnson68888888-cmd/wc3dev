@@ -14,7 +14,7 @@ import { fireProj, type ProjOpts } from '../units/projectiles.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear } from '../units/shot-los.ts';
 import { FLOW } from '../world/grid.ts';
 import { Z } from '../zombies/zombies.ts';
-import { bldDmg, bldRange, bldSplash, towerExtra } from './bld-mods.ts';
+import { bldDmg, bldRange, bldRate, bldSplash, towerExtra } from './bld-mods.ts';
 import { BLD, type Building, constructStep } from './buildings.ts';
 import { repairStep } from './repair.ts';
 
@@ -72,10 +72,10 @@ function weaponStep(b: Building, dt: number): void {
   SHOT[SHOT_MIN] = st.minRange ?? 0;
   const zi = zNearestClear(-1, b.id, b.f);
   if (zi < 0) {
-    b.cd = foeShot(b, range, dmg, atk) ? rearm(b.cd, st.rate ?? 1, dt) : SHOTS.idleScan;
+    b.cd = foeShot(b, range, dmg, atk) ? rearm(b.cd, bldRate(b), dt) : SHOTS.idleScan;
     return;
   }
-  b.cd = rearm(b.cd, st.rate ?? 1, dt);
+  b.cd = rearm(b.cd, bldRate(b), dt);
   if (b.def.key === 'tower') {
     fireTower(b, zi, dmg, atk);
     return;

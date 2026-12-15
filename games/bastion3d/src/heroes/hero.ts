@@ -9,6 +9,7 @@ import type { DmgSkill, TalentDef } from '../data/skills.ts';
 import { UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
 import { healable } from '../gear/curses.ts';
 import { type Gear, gearStats } from '../gear/gear.ts';
+import { fitEarlyGear } from '../gear/pools.ts';
 import { setPieces } from '../gear/sets.ts';
 import { socketedBonus } from '../gear/stones.ts';
 import { treeBonus } from '../meta/tree.ts';
@@ -21,6 +22,8 @@ import { applyConsumable, buffStep, consumableCheck } from './item-use.ts';
 
 type StatBonus = Pick<ItemDef, 'hp' | 'dmg' | 'range' | 'spd' | 'rate' | 'armor' | 'crit' | 'evade'> & {
   critMul?: number;
+  splash?: number;
+  recovery?: number;
 };
 /** What an inventory slot holds: a shop item (by key) or dropped gear. */
 export type Carried = ItemKey | Gear;
@@ -28,8 +31,14 @@ export type Carried = ItemKey | Gear;
 /** Item kinds in IDEF order (event payloads carry the index). */
 export const ITEM_KEYS = Object.keys(IDEF) as ItemKey[];
 
+function addOnHit(d: UnitDef, b: StatBonus): void {
+  if (b.splash) d.splash = (d.splash ?? 0) + b.splash;
+  if (b.recovery) d.recovery = (d.recovery ?? 0) + b.recovery;
+}
+
 /** Adds a stat bonus (an item's or a talent's) to d; rate multiplies seconds per shot. */
 function addStats(d: UnitDef, b: StatBonus): void {
+  addOnHit(d, b);
   d.hp += b.hp ?? 0;
   d.dmg += b.dmg ?? 0;
   d.range += b.range ?? 0;
@@ -116,6 +125,7 @@ export function heroSpawned(s: Soldier): void {
   const kind = heroKindOf(s.def.key);
   if (!h.summoned && kind) {
     h.kind = kind;
+    fitEarlyGear();
     h.talents = HEROES[kind].talents.map(() => -1);
   }
   h.summoned = true;

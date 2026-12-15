@@ -112,6 +112,10 @@ export const REASON = {
   needBld: '需要{0}',
   noBoon: '当前没有可选敕令',
   badBoon: '无效的敕令选项',
+  techBusy: '正在研发',
+  training: '正在训练',
+  noForgePoints: '军团锻造值不足',
+  forgeFull: '军团锻造已满',
   noTech: '没有这项科技',
   techMax: '科技已满级',
 } as const satisfies Record<string, string>;

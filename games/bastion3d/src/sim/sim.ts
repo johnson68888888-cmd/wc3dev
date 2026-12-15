@@ -10,6 +10,7 @@ import { bUpdate } from '../buildings/building-step.ts';
 import { BLD_HOOK } from '../buildings/buildings.ts';
 import { collapseAt, releaseHouse } from '../buildings/collapse.ts';
 import { garrisonStep } from '../buildings/garrison.ts';
+import { researchStep } from '../buildings/research.ts';
 import { rotStep } from '../buildings/rot.ts';
 import { scoutStep } from '../buildings/scout.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
@@ -77,6 +78,7 @@ export function simStep(dt: number): void {
   runSettle();
   bUpdate(dt);
   mutationStep(dt);
+  researchStep(dt);
   aiStep(dt); // after buildings: repairs and rebuilds see this step's damage
   runSettle();
   solIndex(); // soldiers moved by commands / spawned in bUpdate

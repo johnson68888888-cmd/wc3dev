@@ -1,17 +1,21 @@
 // WC3 army and fortification research (data/research.ts): weapon, armor and fort upgrades (levels 1-3).
 
 import type { Cost } from '../data/buildings.ts';
-import { TECH_DEF, TECH_KEYS, TECH_MAX, type TechKey } from '../data/research.ts';
+import { TECH_DEF, TECH_KEYS, TECH_MAX, TECH_TIME, type TechKey } from '../data/research.ts';
+import { IN, runGain } from '../meta/run-stats.ts';
 import { bldHpMul } from '../meta/tech-bonuses.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import type { BuildingId } from '../sim/ids.ts';
 import { why } from '../sim/reason.ts';
 import { canPay, pay } from '../sim/wallet.ts';
 import { rankSync } from '../units/soldier-rank.ts';
 import { SOL } from '../units/units.ts';
 import { wallHpChanged } from '../world/grid.ts';
+import type { StudyCmd } from './armoury.ts';
 import { BLD, type Building } from './buildings.ts';
+import { finalStudy, researchAt, researching } from './research-state.ts';
 
 /** Next level cost of tech `key`, or null when maxed. */
 export function techCost(key: TechKey): Cost | null {
@@ -19,29 +23,55 @@ export function techCost(key: TechKey): Cost | null {
   return lv < TECH_MAX ? TECH_DEF[key].cost[lv] : null;
 }
 
-/** Why tech `key` cannot be researched now, or ''. */
-export function techCheck(key: string): string {
-  if (!(key in TECH_DEF)) return why('noTech');
-  const k = key as TechKey;
-  const d = TECH_DEF[k];
-  const lv = G.tech[k];
-  if (lv >= TECH_MAX) return why('techMax');
-  const hasBld = BLD.some((b) => b.alive && b.done && b.def.key === d.building);
-  if (!hasBld) return why('needBld', d.building === 'barracks' ? '兵营' : '指挥中心');
-  const c = d.cost[lv];
+/** A single job per building and per technology. Only the final level accepts a choice. */
+export function techCheck({ id, key, pick }: StudyCmd): string {
+  if (!TECH_KEYS.includes(key)) return why('noTech');
+  const d = TECH_DEF[key];
+  const b = BLD[id];
+  if (!Number.isInteger(id) || !b?.alive || !b.done || b.f !== HUMAN || b.def.key !== d.building)
+    return why('needBld', d.building === 'barracks' ? '兵营' : '指挥中心');
+  const c = techCost(key);
+  if (!c) return why('techMax');
+  if (b.queue.length) return why('training');
+  if (researchAt(id) || researching(key)) return why('techBusy');
+  if (finalStudy(key) ? pick !== 0 && pick !== 1 : pick !== undefined) return why('noChoice');
   return canPay(HUMAN, c) ? '' : why('noRes');
 }
 
-/** Pays for and advances tech `key` by one level, updating existing soldiers or buildings immediately. */
-export function techApply(key: TechKey): void {
-  const lv = G.tech[key];
-  const c = TECH_DEF[key].cost[lv];
-  pay(HUMAN, c);
-  G.tech[key] = lv + 1;
-  if (key === 'armor') syncSoldiersArmor();
-  else if (key === 'fort') syncBuildingsFort();
-  const b = BLD.find((x) => x.alive && x.done && x.def.key === TECH_DEF[key].building);
-  EV.emit(E.techUp, b?.x ?? 0, 0, b?.z ?? 0, lv + 1, TECH_KEYS.indexOf(key));
+export function techApply({ id, key, pick }: StudyCmd): void {
+  pay(HUMAN, TECH_DEF[key].cost[G.tech[key]]);
+  G.research.push({ id, key, pick, end: G.time + TECH_TIME });
+}
+
+export function cancelStudy(id: BuildingId): void {
+  const index = G.research.findIndex((j) => j.id === id);
+  const key = G.research[index].key;
+  const c = TECH_DEF[key].cost[G.tech[key]];
+  pay(HUMAN, c, -1);
+  runGain(IN.refund, c.gold, c.wood);
+  G.research.splice(index, 1);
+}
+
+/** A ruined building loses its job. Player cancellation alone refunds the price. */
+export function researchStep(dt: number): void {
+  const jobs = G.research;
+  if (!jobs.length) return;
+  let n = 0;
+  for (let i = 0; i < jobs.length; i++) {
+    const j = jobs[i];
+    const b = BLD[j.id];
+    if (!b?.alive) continue;
+    if (j.end - G.time > dt / 2) {
+      jobs[n++] = j;
+      continue;
+    }
+    if (j.pick !== undefined) G.spec[j.key] = j.pick;
+    G.tech[j.key]++;
+    if (j.key === 'armor') syncSoldiersArmor();
+    else if (j.key === 'fort') syncBuildingsFort();
+    EV.emit(E.techUp, b.x, 0, b.z, G.tech[j.key], TECH_KEYS.indexOf(j.key));
+  }
+  jobs.length = n;
 }
 
 function syncSoldiersArmor(): void {

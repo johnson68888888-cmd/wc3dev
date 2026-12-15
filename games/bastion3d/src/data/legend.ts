@@ -7,6 +7,12 @@ export interface LegendDef {
   base: GearKey;
 }
 const LEGEND_TABLE = {
+  quake: { name: '震山锤', base: 'hammer', dmg: 16 },
+  bastion: { name: '回春壁垒', base: 'shield', heal: 180 },
+  tempest: { name: '引雷剑', base: 'longsword', jumps: 3, r: 5, dmg: 45 },
+  gale: { name: '追风靴', base: 'boots', r: 3, dmg: 75 },
+  rime: { name: '寒潮巨剑', base: 'greatsword', slow: 2, dmg: 12 },
+  glacier: { name: '冰裂护符', base: 'amulet', r: 4, dmg: 65 },
   /** a landed hero shot may arc lightning: `jumps` times to the nearest new zombie within r m, dmg each */
   thunder: { name: '雷鸣长弓', base: 'bow', chance: 0.15, jumps: 4, r: 6, dmg: 60 },
   /** pierce also fires an arrow `angle` degrees to each side, dealing `dmg` × the pierce damage */
@@ -22,4 +28,11 @@ const LEGEND_TABLE = {
 } as const satisfies Record<string, LegendDef & Record<string, number | string>>;
 export type LegendKey = keyof typeof LEGEND_TABLE;
 export const LEGEND: typeof LEGEND_TABLE = LEGEND_TABLE;
+export const LEGEND_POOL = {
+  watcher: ['thunder', 'split', 'ember', 'corpse', 'dawnplate', 'cloak'],
+  iron: ['quake', 'bastion', 'corpse'],
+  blademaster: ['tempest', 'gale', 'corpse'],
+  lichking: ['rime', 'glacier', 'corpse'],
+} as const satisfies Record<string, readonly LegendKey[]>;
+
 export const LEGEND_KEYS = Object.keys(LEGEND_TABLE) as LegendKey[];

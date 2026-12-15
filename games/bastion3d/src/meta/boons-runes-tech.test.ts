@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { BOON_CHOICES, BOON_VAL } from '../data/boons.ts';
-import { TECH_BONUS, TECH_DEF, TECH_MAX } from '../data/research.ts';
+import { TECH_BONUS, TECH_DEF, TECH_MAX, TECH_TIME } from '../data/research.ts';
 import { RUNE_RULE } from '../data/runes.ts';
 import { UDEF } from '../data/units.ts';
 import { findSpot, runSim, withHero } from '../dev/test-fixtures.ts';
@@ -56,20 +56,26 @@ test('WC3 research upgrades weapon dmg, soldier armor/hp and building fort hp ac
   withHero();
   wallet(HUMAN).gold = 5000;
   wallet(HUMAN).wood = 5000;
-  expect(command({ t: 'research', key: 'weapon' })).toBe('needBld:兵营');
-  placeBuilding('barracks', ...findSpot('barracks'), true);
+  expect(command({ t: 'research', id: BLD[0].id, key: 'weapon' })).toBe('needBld:兵营');
+  const { id } = placeBuilding('barracks', ...findSpot('barracks'), true);
   const r = uSpawn('ranger', 0, 8);
   const baseDmg = rollShot(r).dmg;
-  expect(command({ t: 'research', key: 'weapon' })).toBe('');
+  expect(command({ t: 'research', id, key: 'weapon' })).toBe('');
+  runSim(TECH_TIME);
   expect(G.tech.weapon).toBe(1);
   expect(rollShot(r).dmg).toBeCloseTo(baseDmg * (1 + TECH_BONUS.weaponDmg[1]), 4);
-  expect(command({ t: 'research', key: 'armor' })).toBe('');
+  expect(command({ t: 'research', id, key: 'armor' })).toBe('');
+  runSim(TECH_TIME);
   expect(r.def.armor).toBe((UDEF.ranger.armor ?? 0) + TECH_BONUS.armorAdd[1]);
   expect(r.def.hp).toBe(Math.round(UDEF.ranger.hp * (1 + TECH_BONUS.armorHp[1])));
   const cc = BLD.find((b) => b.alive && b.def.key === 'cc');
   const ccHp0 = cc?.mhp ?? 0;
-  for (let lv = 0; lv < TECH_MAX; lv++) expect(command({ t: 'research', key: 'fort' })).toBe('');
-  expect(command({ t: 'research', key: 'fort' })).toBe('techMax');
+  if (!cc) throw Error('no command centre');
+  for (let lv = 0; lv < TECH_MAX; lv++) {
+    expect(command({ t: 'research', id: cc.id, key: 'fort', pick: lv === TECH_MAX - 1 ? 0 : undefined })).toBe('');
+    runSim(TECH_TIME);
+  }
+  expect(command({ t: 'research', id: cc.id, key: 'fort' })).toBe('techMax');
   expect(cc?.mhp).toBe(Math.round(ccHp0 * (1 + TECH_BONUS.fortHp[TECH_MAX])));
   expect(wallet(HUMAN).gold).toBeLessThan(5000 - TECH_DEF.fort.cost[0].gold);
 });

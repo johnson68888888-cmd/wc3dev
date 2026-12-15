@@ -18,6 +18,7 @@ import { groundY } from '../world/heights.ts';
 import { siteUpdate, terrUpdate } from '../world/site.ts';
 import { FLAME_MOUNTS, MODEL_KEYS, modelParts, modelTop } from './building-models.ts';
 import { BLD, type Building } from './buildings.ts';
+import { researchAt, researchProgress } from './research-state.ts';
 import { cocoonScale, isHordeModel, siteCut } from './site-logic.ts';
 import { type SiteView, siteFrame, siteGive, siteSet, siteTake } from './site-view.ts';
 import { wallsView } from './wall-models.ts';
@@ -284,11 +285,12 @@ export function bRenderBars(): void {
   for (const b of BLD) {
     if (!b.alive) continue;
     const hp = barShown(b);
-    if (!hp && b.done) continue;
+    const job = G.research.length ? researchAt(b.id) : undefined;
+    if (!hp && b.done && !job) continue;
     const y = barBase(b) + bar.y;
     const w = Math.min(bar.max, bar.size + b.def.w * bar.perW);
     if (hp) hpPush(b.x, y, b.z, w, b.hp / b.mhp);
-    // a site always shows its own construction bar under the hp bar (hp grows with it, so one bar can't say both)
+    if (job) hpPush(b.x, y - bar.buildGap, b.z, w, researchProgress(job), true);
     if (!b.done) hpPush(b.x, y - bar.buildGap, b.z, w, b.prog, true);
   }
 }

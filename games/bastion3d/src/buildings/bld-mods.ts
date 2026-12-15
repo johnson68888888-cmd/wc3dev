@@ -4,7 +4,8 @@ import { BOON_VAL } from '../data/boons.ts';
 import { SETS } from '../data/sets.ts';
 import { GARRISON } from '../data/units.ts';
 import { setLive } from '../gear/sets.ts';
-import { boonCount, techBldRange, techDmgMul } from '../meta/tech-bonuses.ts';
+import { boonCount, legionDmg, legionRate, techBldRange, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
+import { HUMAN } from '../sim/faction.ts';
 import { sight } from '../sim/game-state.ts';
 import type { Building } from './buildings.ts';
 
@@ -14,11 +15,15 @@ export const siegeStacks = (b: Building): number =>
 
 /** Building b's weapon reach now: own range, its garrison and fort tech, × the sight factor. */
 export const bldRange = (b: Building): number =>
-  ((b.st.range ?? 0) + GARRISON.range * b.garN + techBldRange()) * sight();
+  ((b.st.range ?? 0) + GARRISON.range * b.garN + (b.f === HUMAN ? techBldRange() : 0)) * sight();
 
 /** Building b's shot damage now: own damage and its garrison's, × weapon tech × the siegeBlast decree. */
 export const bldDmg = (b: Building): number =>
-  ((b.st.dmg ?? 0) + GARRISON.dmg * b.garN) * techDmgMul() * (1 + BOON_VAL.siegeBlast.dmg * siegeStacks(b));
+  ((b.st.dmg ?? 0) + GARRISON.dmg * b.garN) *
+  (b.f === HUMAN ? techDmgMul() * legionDmg() : 1) *
+  (1 + BOON_VAL.siegeBlast.dmg * siegeStacks(b));
+
+export const bldRate = (b: Building): number => (b.st.rate ?? 1) * (b.f === HUMAN ? techRateMul() * legionRate() : 1);
 
 /** Building b's splash radius now: own, plus the siegeBlast decree's. */
 export const bldSplash = (b: Building): number => (b.st.splash ?? 0) + BOON_VAL.siegeBlast.splash * siegeStacks(b);

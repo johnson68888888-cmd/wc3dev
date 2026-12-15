@@ -13,7 +13,7 @@ import { armorCut, type Soldier } from './units.ts';
 
 /** The stats power reads: a unit's, or a zombie's live ones. */
 export type PowerStats = Pick<UnitDef, 'dmg' | 'rate' | 'range' | 'hp' | 'spd'> &
-  Partial<Pick<UnitDef, 'crit' | 'critMul' | 'armor' | 'evade'>>;
+  Partial<Pick<UnitDef, 'crit' | 'critMul' | 'armor' | 'evade' | 'splash' | 'recovery'>>;
 
 /** Power of stats d: sustained damage (crit averaged, range-weighted), effective health and speed. */
 export function defPower(d: PowerStats): number {
@@ -21,7 +21,11 @@ export function defPower(d: PowerStats): number {
   const critMul = d.critMul ?? (crit > 0 ? 2 : 1);
   const dps = (d.dmg / d.rate) * (1 + crit * (critMul - 1)) * (1 + d.range * P.rangeAmp);
   const ehp = d.hp / armorCut(d.armor ?? 0) / (1 - Math.min(d.evade ?? 0, 0.9));
-  return P.dps * dps + P.ehp * ehp + P.spd * d.spd;
+  const splash = d.splash ?? 0;
+  const recovery = d.recovery ?? 0;
+  return (
+    P.dps * (dps + (splash * P.splashTargets) / d.rate) + P.ehp * (ehp + recovery * P.recoveryHits) + P.spd * d.spd
+  );
 }
 
 /** What gear g's effects (not its stats) are worth. */

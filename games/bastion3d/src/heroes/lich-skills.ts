@@ -4,11 +4,12 @@ import { hypot, lerpAngle } from '@wc3dev/core';
 import { STAT_CAP } from '../data/affixes.ts';
 import { FROSTCROWN } from '../data/artifact.ts';
 import { SPELL_ATK } from '../data/damage.ts';
+import { LEGEND } from '../data/legend.ts';
 import { PERK_VAL, SKILL, type SkillKey } from '../data/skills.ts';
 import { SUMMON_GROWTH } from '../data/summon-growth.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { healable } from '../gear/curses.ts';
-import { heroHit, kindArt } from '../gear/legend.ts';
+import { heroHit, kindArt, legendOn } from '../gear/legend.ts';
 import { questStun } from '../gear/quests.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
@@ -61,6 +62,11 @@ function castNova(x: number, z: number, lv: number): void {
   nv.stunned = 0;
   zEach(x, z, nv.r + MAX_RAD, novaVisit);
   questStun(nv.stunned);
+  if (legendOn('glacier')) {
+    const { r, dmg } = LEGEND.glacier;
+    heroArea(x, z, r, dmg, 0, N.slow, SPELL_ATK);
+    EV.emit(E.frostBite, x, 0, z, r);
+  }
   castEvent('frostnova', x, z, lv);
 }
 

@@ -3,6 +3,8 @@
 import { simAllocBytes } from '@wc3dev/devtools/bench';
 import { expect, test } from 'vitest';
 import { BDEF } from '../data/buildings.ts';
+import { LEGION } from '../data/forge.ts';
+import { TECH_BONUS, TECH_MAX } from '../data/research.ts';
 import { GARRISON, RANKS, UDEF } from '../data/units.ts';
 import { garrisoned, STEP_ALLOC_BUDGET, siegeStep } from '../dev/siege-fixture.ts';
 import { dummy, freeNear, freeNearFp, freshGame, openGround, runSim, withHero } from '../dev/test-fixtures.ts';
@@ -116,6 +118,21 @@ test('soldiers inside fire their own weapon from the building', () => {
   runSim(0.05);
   expect(P.n).toBe(2);
   for (let i = 0; i < P.n; i++) expect(P.dmg[i]).toBe(UDEF.ranger.dmg);
+});
+
+test('garrisoned soldiers keep their forged damage, speed and weapon choice', () => {
+  const { b, list } = towerWith(1);
+  walkIn(b, list);
+  G.tech.weapon = TECH_MAX;
+  G.spec.weapon = 1;
+  G.legion.dmg = G.legion.speed = 1;
+  dummy(b.x + UDEF.ranger.range, b.z);
+  P.n = 0;
+  b.cd = 1;
+  b.garCd.fill(0);
+  runSim(0.05);
+  expect(P.dmg[0]).toBeCloseTo(UDEF.ranger.dmg * (1 + LEGION.dmg) * (1 + TECH_BONUS.weaponDmg[TECH_MAX - 1]));
+  expect(b.garCd[0]).toBeCloseTo(UDEF.ranger.rate / (1 + LEGION.speed) / (1 + TECH_BONUS.speed) - 0.05);
 });
 
 test('a ranked soldier inside fires with its rank bonuses', () => {

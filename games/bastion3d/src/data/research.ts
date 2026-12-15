@@ -1,4 +1,5 @@
 // WC3 army & fortification tech upgrades (1-3 levels researched at Barracks and Command Centre).
+import type { DeputyStyle } from './ai.ts';
 import type { BuildingKey, Cost } from './buildings.ts';
 
 export interface TechDef {
@@ -46,11 +47,29 @@ export const TECH_DEF = {
 export type TechKey = keyof typeof TECH_DEF;
 export const TECH_KEYS = Object.keys(TECH_DEF) as TechKey[];
 
+export type Branch = 0 | 1;
+export const TECH_TIME = 10;
+export const SPECIALTY = {
+  weapon: ['重击', '连射'],
+  armor: ['厚甲', '强健'],
+  fort: ['坚垒', '远望'],
+} as const;
+export const TECH_PLAN = {
+  balanced: { weapon: 0, armor: 1, fort: 1 },
+  army: { weapon: 1, armor: 0, fort: 1 },
+  turtle: { weapon: 0, armor: 1, fort: 0 },
+} as const satisfies Record<DeputyStyle, Record<TechKey, Branch>>;
+
+/** Only the chosen side advances to its final bonus. */
+export const branchLevel = (level: number, pick: Branch | undefined, side: Branch): number =>
+  level === TECH_MAX && pick !== undefined && pick !== side ? level - 1 : level;
+
 /** Per-level bonuses (index = level 0..3). */
 export const TECH_BONUS = {
+  speed: 0.14,
   weaponDmg: [0, 0.18, 0.36, 0.55] as const,
   armorAdd: [0, 2, 4, 6] as const,
   armorHp: [0, 0.15, 0.3, 0.5] as const,
   fortHp: [0, 0.25, 0.5, 0.8] as const,
-  fortRange: [0, 2, 4, 6] as const,
+  fortRange: [0, 2, 4, 8] as const,
 } as const;

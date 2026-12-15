@@ -7,6 +7,8 @@ export interface AffixDef {
   step: number;
 }
 const AFFIX_TABLE = {
+  splash: { name: '近战溅射', base: 5, step: 1 },
+  recovery: { name: '命中回血', base: 6, step: 1 },
   dmg: { name: '攻击', base: 10, step: 1 },
   hp: { name: '生命', base: 200, step: 5 },
   armor: { name: '护甲', base: 4, step: 0.5 },
@@ -48,6 +50,11 @@ export const SLOT_POOL = {
   trinket: ['dmg', 'hp', 'armor', 'rate', 'crit', 'critMul', 'evade', 'spd'],
 } as const satisfies Record<GearSlot, readonly AffixKey[]>;
 
+export const MELEE_POOL = {
+  weapon: ['dmg', 'rate', 'crit', 'critMul', 'splash', 'recovery'],
+  helm: ['hp', 'armor', 'crit', 'critMul', 'recovery'],
+} as const satisfies Partial<Record<GearSlot, readonly AffixKey[]>>;
+
 /** A gear base: the slot it is worn in and the affixes its main one is picked from. */
 export interface GearBase {
   name: string;
@@ -55,6 +62,9 @@ export interface GearBase {
   main: readonly AffixKey[];
 }
 const GEAR_TABLE = {
+  hammer: { name: '战锤', slot: 'weapon', main: ['dmg'] },
+  longsword: { name: '长剑', slot: 'weapon', main: ['dmg'] },
+  greatsword: { name: '巨剑', slot: 'weapon', main: ['dmg'] },
   bow: { name: '长弓', slot: 'weapon', main: ['dmg'] },
   crossbow: { name: '劲弩', slot: 'weapon', main: ['dmg'] },
   shield: { name: '圆盾', slot: 'offhand', main: ['armor'] },

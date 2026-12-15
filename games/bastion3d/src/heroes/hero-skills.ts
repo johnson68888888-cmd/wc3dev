@@ -194,6 +194,7 @@ function flare(x: number, z: number, lv: number): void {
   const r = F.r[lv - 1];
   if (hasPerk('meteor')) {
     heroArea(x, z, r, PERK_VAL.meteor.dmg, PERK_VAL.meteor.stun, 0, F.atkType, BURN.dur);
+    questStun(area.stunned);
     EV.emit(E.splash, x, 0, z, r);
   }
   G.hero.zones.push({ x, z, r, dmg, left: F.dur, next: 0 });

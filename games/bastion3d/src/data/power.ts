@@ -3,6 +3,9 @@
 export const POWER = {
   /** per point of sustained damage a second (crit odds averaged in), × (1 + range × rangeAmp) */
   dps: 8,
+  /** Expected collateral targets and successful hits while hurt. */
+  splashTargets: 1.5,
+  recoveryHits: 12,
   rangeAmp: 0.02,
   /** per point of effective health: health through armour and evasion */
   ehp: 0.5,

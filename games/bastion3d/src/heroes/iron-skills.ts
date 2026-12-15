@@ -2,20 +2,29 @@
 
 import { BLD } from '../buildings/buildings.ts';
 import { FORGESHIELD } from '../data/artifact.ts';
+import { LEGEND } from '../data/legend.ts';
 import { PERK_VAL, SKILL, type SkillKey } from '../data/skills.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
-import { artOn, heroHit } from '../gear/legend.ts';
+import { healable } from '../gear/curses.ts';
+import { artOn, heroHit, legendOn } from '../gear/legend.ts';
 import { questStun } from '../gear/quests.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { Soldier } from '../units/units.ts';
 import { wallHpChanged } from '../world/grid.ts';
-import { heroStatusAdd, heroStatusStep } from '../zombies/status.ts';
+import { heroStatusAdd, heroStatusStep, zStatusAdd } from '../zombies/status.ts';
 import { MAX_RAD, Z, ZSTATE, zEach } from '../zombies/zombies.ts';
 import { heroUnit, talentAmp } from './hero.ts';
 import { area, auraRadius, castEvent, healSoldiers, heroArea } from './hero-area.ts';
 import { hasPerk } from './hero-perks.ts';
+
+function bastionHeal(s: Soldier): void {
+  if (!legendOn('bastion') || !healable(s)) return;
+  const heal = Math.min(s.def.hp - s.hp, LEGEND.bastion.heal);
+  s.hp += heal;
+  EV.emit(E.heroHeal, s.x, 0, s.z, heal);
+}
 
 /** Casts one of the iron guard's active skills at level lv (castApply has set the cooldown). */
 export function ironCast(key: SkillKey, s: Soldier, lv: number): void {
@@ -41,6 +50,7 @@ export function ironCast(key: SkillKey, s: Soldier, lv: number): void {
   } else if (key === 'bulwark') {
     heroStatusAdd('bulwark', SKILL.bulwark.dur[lv - 1]);
     G.hero.thornsNext = 0;
+    bastionHeal(s);
     taunt(s, SKILL.bulwark.r, G.hero.st.bulwark);
   } else if (key === 'unbowed') {
     const art = artOn();
@@ -113,20 +123,26 @@ export function ironStep(dt: number): void {
 }
 
 // cleave scan: a module-level visitor, no closure per hit
-const cl = { i: -1, r: 0, dmg: 0 };
+const cl = { slow: 0, i: -1, r: 0, dmg: 0 };
 function cleaveVisit(i: number, d2: number): void {
   if (i === cl.i || Z.state[i] === ZSTATE.dying || Math.sqrt(d2) - ZT[Z.type[i]].rad > cl.r) return;
+  if (cl.slow) zStatusAdd(i, 'slow', cl.slow);
   heroHit(i, cl.dmg, SKILL.cleave.atkType, true);
 }
 /** The hero's melee hit for dmg landed on zombie zi: cleave hurts the other zombies around it. */
 export function cleave(zi: number, dmg: number): void {
   const lv = G.hero.skills.cleave;
-  if (!lv) return;
+  const frost = legendOn('rime');
+  const bonus =
+    (heroUnit()?.def.splash ?? 0) + (legendOn('quake') ? LEGEND.quake.dmg : 0) + (frost ? LEGEND.rime.dmg : 0);
+  if (!lv && !bonus) return;
+  cl.slow = frost ? LEGEND.rime.slow : 0;
+  if (frost && Z.state[zi] !== ZSTATE.dying) zStatusAdd(zi, 'slow', cl.slow);
   const C = SKILL.cleave;
   const r = C.r + (hasPerk('cleaveLeech') ? PERK_VAL.cleaveLeech.r : 0);
   cl.i = zi;
   cl.r = r;
-  cl.dmg = dmg * C.pct[lv - 1] * talentAmp('cleave');
+  cl.dmg = bonus + (lv ? dmg * C.pct[lv - 1] * talentAmp('cleave') : 0);
   zEach(Z.x[zi], Z.z[zi], r + MAX_RAD, cleaveVisit);
-  EV.emit(E.cleave, Z.x[zi], 0, Z.z[zi], r);
+  EV.emit(frost ? E.frostBite : E.cleave, Z.x[zi], 0, Z.z[zi], r);
 }

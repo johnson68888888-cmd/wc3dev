@@ -3,8 +3,10 @@
 import type { JSX } from 'preact';
 import { bldRegenBreakdown } from '../buildings/bld-breakdown.ts';
 import type { Building } from '../buildings/buildings.ts';
+import { researchAt, researchProgress } from '../buildings/research-state.ts';
 import { trainCost } from '../buildings/train.ts';
 import { maxLevel } from '../buildings/upgrade.ts';
+import { TECH_DEF } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
 import { activeKey, sel } from '../input/selection.ts';
 import { costText } from '../sim/cost-text.ts';
@@ -62,6 +64,15 @@ function Progress({ b }: { b: Building }): JSX.Element | null {
     const pct = Math.floor(Math.min(1, Math.max(0, b.prog)) * 100);
     return (
       <div class="prog" {...tipHandlers(tipOf(buildText(b, G.rules.buildSpeed)))}>
+        <i style={{ width: `${pct}%` }} />
+      </div>
+    );
+  }
+  const job = researchAt(b.id);
+  if (job) {
+    const pct = Math.floor(researchProgress(job) * 100);
+    return (
+      <div class="prog" {...tipHandlers(tipOf(`${TECH_DEF[job.key].name} · ${pct}%`))}>
         <i style={{ width: `${pct}%` }} />
       </div>
     );
