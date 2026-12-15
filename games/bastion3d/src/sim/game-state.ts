@@ -27,7 +27,7 @@ import { E, EV } from './events.ts';
 import { HUMAN } from './faction.ts';
 import type { DropId, ZombieId } from './ids.ts';
 
-/** A queued wave zombie: map side 0..3, type, spawn time, elite kind (data/night.ts ELITE, 0: none), its wave; `sq`
+/** A queued wave zombie: map side 0..3, type, spawn time, rank (ELITE or a purchased ram, 0: none), its wave; `sq`
  *  the horde commander's squad slot + 1, `at` the nest (building id) it comes out of instead of a side. */
 type Spawn = { side: number; type: ZType; t: number; elite: number; wave: number; sq?: number; at?: number };
 

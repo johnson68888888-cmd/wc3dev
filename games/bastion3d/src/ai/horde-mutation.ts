@@ -1,0 +1,77 @@
+// The horde weighs one counter per known threat and assigns the best ones to free pools in building id order.
+import { BLD } from '../buildings/buildings.ts';
+import { HORDE_MUTATE as M, RAISE_IN } from '../data/ai.ts';
+import { MUTATION_KEYS, MUTATIONS, type MutationKey } from '../data/mutations.ts';
+import { HUMAN } from '../sim/faction.ts';
+import { G, wallet } from '../sim/game-state.ts';
+import { SOL } from '../units/units.ts';
+import type { BrainAction } from './brain.ts';
+import type { Horde } from './faction-state.ts';
+import { hordeReserve } from './horde-economy.ts';
+import { idlePool, newMutation } from './horde-research.ts';
+import { hordeKnows, hordeSees } from './horde-sense.ts';
+import { HORDE_F, horde } from './horde-state.ts';
+import { issue } from './issue.ts';
+import { addCandidate, setInput } from './utility.ts';
+
+const need: Record<MutationKey, number> = { hide: 0, siege: 0, fireproof: 0, infection: 0 };
+
+const defenses = { guns: 0, walls: 0, pierce: 0, fire: 0 };
+
+function knownDefenses(h: Horde): void {
+  defenses.guns = defenses.walls = defenses.pierce = defenses.fire = 0;
+  for (const b of BLD) {
+    if (!b.alive || !b.done || b.f !== HUMAN || !hordeKnows(h, b)) continue;
+    if (b.def.wall) defenses.walls++;
+    if (b.st.range && b.st.dmg) {
+      defenses.guns++;
+      defenses.pierce += +(b.st.atkType === 'pierce');
+    }
+    if (b.def.key === 'brazier' || b.def.key === 'oil') defenses.fire++;
+  }
+}
+
+/** Buildings use the commander's memory. Troops must be in sight now, even on nightmare. */
+function senseCounters(h: Horde): void {
+  knownDefenses(h);
+  let army = 0;
+  let pierce = defenses.pierce;
+  let fire = defenses.fire;
+  for (const s of SOL) {
+    if (!s.alive || s.f !== HUMAN || !hordeSees(s.x, s.z)) continue;
+    army++;
+    if (s.def.atkType === 'pierce') pierce++;
+    if (s.def.key === 'firebearer' || (s.def.hero && G.hero.skills.flare > 0)) fire++;
+  }
+  // A handful of archers behind a long wall shouldn't look like a massed archer army.
+  // Guns favor siege too, but arrow towers alone should favor hide.
+  need.hide = pierce / Math.max(M.sample, army + defenses.guns, defenses.walls);
+  need.siege = (defenses.walls + defenses.guns) / (M.defenses + defenses.guns);
+  need.fireproof = fire / M.fire;
+  need.infection = Math.min(1, army / M.army) * M.armyWeight;
+}
+
+const affordable = (key: MutationKey): boolean => wallet(HORDE_F).essence - MUTATIONS[key].essence >= hordeReserve();
+
+export const MUTATE: BrainAction = {
+  base: () => M.base,
+  cons: () => M.cons,
+  gather(c, act) {
+    const h = horde();
+    if (!h?.full || h.mutations.length + h.research.length === MUTATION_KEYS.length || !BLD.some(idlePool)) return;
+    senseCounters(h);
+    for (let i = 0; i < MUTATION_KEYS.length; i++) {
+      const key = MUTATION_KEYS[i];
+      if (!need[key] || !newMutation(h, key) || !affordable(key)) continue;
+      const row = addCandidate(c, act, i);
+      if (row < 0) return;
+      setInput(c, row, RAISE_IN.need, need[key]);
+    }
+  },
+  run(i) {
+    // Earlier actions this think may have opened a lane, spent essence or filled a pool.
+    const key = MUTATION_KEYS[i];
+    const pool = BLD.find(idlePool);
+    return !!pool && affordable(key) && issue({ t: 'horde', op: 'mutate', pool: pool.id, key, f: HORDE_F }) === '';
+  },
+};

@@ -10,6 +10,7 @@ import { SR } from '../sim/sim-rng.ts';
 import { HOLD, SQUADS } from '../zombies/squads.ts';
 import type { Brain, BrainAction } from './brain.ts';
 import { openSides } from './horde-cmd.ts';
+import { MUTATE } from './horde-mutation.ts';
 import { RAISE_ACTS } from './horde-raise.ts';
 import { rallyFor, SIDE_FIRE, senseSeen, senseSides, senseSquads, squadReady, WORTH } from './horde-sense.ts';
 import { horde, hordeRow } from './horde-state.ts';
@@ -74,7 +75,7 @@ const between = (a: BrainAction): BrainAction => ({
   },
 });
 
-const CANDS: Candidates = createCandidates(32, 3);
+const CANDS: Candidates = createCandidates(40, 3);
 
 export const HORDE_BRAIN: Brain = {
   get period() {
@@ -96,7 +97,7 @@ export const HORDE_BRAIN: Brain = {
       HOLD[q + 1] = s?.hold ? s.rally : -1;
     }
   },
-  actions: [pick, charge, ...RAISE_ACTS.map(between)],
+  actions: [pick, charge, ...RAISE_ACTS.map(between), between(MUTATE)],
   memory: () => G.factions[H].mem,
   get jitter() {
     return hordeRow().jitter;

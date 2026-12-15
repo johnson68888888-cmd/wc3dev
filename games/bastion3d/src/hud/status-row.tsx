@@ -1,8 +1,11 @@
 // Status effect icons (data/status.ts) of the selected zombie, soldier or hero: a sweep shades the time gone, the tip
 // names the effect and the seconds left.
 import { Fragment, type JSX } from 'preact';
+import { poolJob } from '../ai/horde-research.ts';
+import { HORDE_F, horde } from '../ai/horde-state.ts';
 import { wallSetTake } from '../buildings/bld-mods.ts';
 import type { Building } from '../buildings/buildings.ts';
+import { MUTATIONS } from '../data/mutations.ts';
 import { HERO_STATUS, STATUS, type StatusKey, Z_STATUS } from '../data/status.ts';
 import { STREAK_WINDOW } from '../data/streak.ts';
 import { bBurning } from '../fire/building-fire.ts';
@@ -16,6 +19,7 @@ import { campHps } from '../units/camp-heal.ts';
 import { restHps } from '../units/unit-orders.ts';
 import { guarded, type Soldier } from '../units/units.ts';
 import { zStatusLeft, zStatusShare } from '../zombies/status.ts';
+import { Z } from '../zombies/zombies.ts';
 import { Icon, type IconName } from './icons/icon.tsx';
 import { fmt } from './sel-stats.ts';
 import { type TipContent, tipHandlers } from './tooltip.tsx';
@@ -30,7 +34,8 @@ const KIND_NAME = { buff: '增益', debuff: '减益', aura: '光环' } as const;
 /** The tip of a shown status: kind · time left · stacks, the effect, where it comes from and how it ends early. */
 function statusTip({ k, left, n }: Shown): TipContent {
   const d: { name: string; tip: string; kind: keyof typeof KIND_NAME; from: string; cure?: string } = STATUS[k];
-  const sub = [KIND_NAME[d.kind], ...(left >= 0 ? [`剩余 ${fmt(left)} 秒`] : []), ...(n > 1 ? [`${n} 层`] : [])];
+  const label = STATUS[k].on === 'mutation' ? (left >= 0 ? '变异中' : '永久变异') : KIND_NAME[d.kind];
+  const sub = [label, ...(left >= 0 ? [`剩余 ${fmt(left)} 秒`] : []), ...(n > 1 ? [`${n} 层`] : [])];
   return {
     rich: {
       title: d.name,
@@ -47,6 +52,8 @@ const shown: Shown[] = [];
 /** Statuses on zombie row i. */
 export function zombieStatus(i: number): Shown[] {
   shown.length = 0;
+  const done = horde()?.mutations;
+  if (done && Z.f[i] === HORDE_F) for (const k of done) shown.push({ k, left: -1, share: 1, n: 1 });
   for (const k of Z_STATUS) {
     const left = zStatusLeft(i, k);
     if (left > 0) shown.push({ k, left, share: zStatusShare(i, k), n: 1 });
@@ -88,6 +95,11 @@ function soulStatus(s: Soldier, out: Shown[]): void {
 /** Statuses of building b: the mending aura and the wall set, burning, being repaired. */
 export function buildingStatus(b: Building): Shown[] {
   shown.length = 0;
+  const job = b.seen && b.def.key === 'pool' && poolJob(b.id);
+  if (job) {
+    const left = Math.max(0, job.end - G.time);
+    shown.push({ k: job.key, left, share: left / MUTATIONS[job.key].time, n: 1 });
+  }
   if (b.done && inMendAura(b.x, b.z)) shown.push({ k: 'mend', left: -1, share: 1, n: 1 });
   if (wallSetTake() < 1) shown.push({ k: 'wallset', left: -1, share: 1, n: 1 });
   if (bBurning(b)) shown.push({ k: 'fire', left: -1, share: 1, n: 1 });
@@ -134,6 +146,11 @@ export function StatusRow({ list }: { list: readonly Shown[] }): JSX.Element | n
         <Fragment key={x.k}>
           {i === firstBad && i > 0 && <i class="st-sep" />}
           <Status x={x} />
+          {STATUS[x.k].on === 'mutation' && x.left >= 0 && (
+            <span>
+              {STATUS[x.k].name} {Math.floor((1 - x.share) * 100)}%
+            </span>
+          )}
         </Fragment>
       ))}
     </div>

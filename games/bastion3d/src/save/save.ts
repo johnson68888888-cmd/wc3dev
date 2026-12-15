@@ -1,5 +1,6 @@
 // Save / load: a structured-clone snapshot of the whole sim; a loaded game continues exactly like the original.
 import type { Recorded } from '@wc3dev/core';
+import { refreshMutations } from '../ai/horde-economy.ts';
 import { BOSS } from '../boss/boss-state.ts';
 import { crushLoad, crushSave, type Fall } from '../boss/tree-crush.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
@@ -74,8 +75,9 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 // 61: the horde commander (g.factions[horde].horde, Z.sq, Spawn.sq) and the horde world rule; 62: factions
 // (design/horde-buildings.md 2): per-faction g.wallet / income / popCap / out, building and soldier f, Z.f, territory
 // bits per faction; 63: the shooter's faction on projectiles (P.f); 65: no rubble (cells, G.rules, buildings)
-// 66: player / AI control, deputy scope, return setting and idle timers
-export const SAVE_VERSION = 66;
+// 66: player / AI control, deputy scope, return setting and idle timers; 67: spawning pool
+// research and permanent horde mutations
+export const SAVE_VERSION = 67;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -152,6 +154,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   const s = owned ? save : structuredClone(save);
   useMap(s.g.map);
   Object.assign(G, s.g);
+  refreshMutations();
   CAMP.x = G.campX;
   CAMP.z = G.campZ;
   setRngStates(s.rng);

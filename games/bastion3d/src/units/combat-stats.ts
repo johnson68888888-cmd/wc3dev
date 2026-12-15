@@ -52,11 +52,11 @@ export function rollShot(s: Soldier): typeof shot {
 }
 
 /** A zombie's atk blow on soldier s: it may evade (its own odds); uDamage applies armor. */
-export function blowOn(s: Soldier, dmg: number, atk: AtkType): void {
+export function blowOn(s: Soldier, dmg: number, atk: AtkType, source = -1): void {
   const ev = s.def.evade ?? 0;
   if (ev > 0 && (s.def.hero ? SR.hero() : SR.units()) < ev) {
     EV.emit(E.evaded, s.x, SOLDIER.shotY, s.z);
     return;
   }
-  uDamage(s, dmg, atk);
+  uDamage(s, dmg, atk, source);
 }

@@ -130,6 +130,18 @@ export const HORDE_RAISE = {
   root: { base: 1, cons: [] },
 } as const satisfies Record<'spike' | 'pool' | 'lane' | 'root', ActionWeights>;
 
+/** Mutation utility: a lane gets first claim on a new nest. A small sample dilutes the pierce share.
+ *  Walls, sources of fire and soldiers saturate at the counts below. */
+export const HORDE_MUTATE = {
+  base: 0.3,
+  cons: [{ in: RAISE_IN.need, curve: 'linear', w: 1 }],
+  sample: 4,
+  defenses: 12,
+  fire: 4,
+  army: 24,
+  armyWeight: 0.75,
+} as const;
+
 /** What the commander knows of the player's buildings: those its zombies saw, or all of them. */
 type HordeSight = 'fair' | 'buildings';
 

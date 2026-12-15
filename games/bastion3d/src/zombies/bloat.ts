@@ -27,13 +27,13 @@ function igniteZombie(i: number): void {
 }
 
 /** Every living soldier within BLOAT.r of (x, z) takes the burst; `burning` also lights the trees and zombies there. */
-function burst(x: number, z: number, burning: boolean): void {
+function burst(x: number, z: number, burning: boolean, f: number): void {
   EV.emit(E.bloatBurst, x, 0, z, R, +burning);
   for (let k = 0; k < SOL.length; k++) {
     const s = SOL[k];
     const dx = s.x - x;
     const dz = s.z - z;
-    if (s.alive && dx * dx + dz * dz <= RR) uDamage(s, DMG, ATK);
+    if (s.alive && dx * dx + dz * dz <= RR) uDamage(s, DMG, ATK, f);
   }
   if (!burning) return;
   const c = cellIdx(x, z);
@@ -46,6 +46,6 @@ function burst(x: number, z: number, burning: boolean): void {
 
 /** Bursts every bloater queued since the last call (zKill queues them). */
 export function bloatStep(): void {
-  for (let k = 0; k < BURST.n; k++) burst(BURST.x[k], BURST.z[k], BURST.burn[k] === 1);
+  for (let k = 0; k < BURST.n; k++) burst(BURST.x[k], BURST.z[k], BURST.burn[k] === 1, BURST.f[k]);
   BURST.n = 0;
 }

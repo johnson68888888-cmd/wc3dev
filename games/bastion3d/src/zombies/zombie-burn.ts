@@ -135,7 +135,7 @@ function burnStep(i: number, dt: number): void {
   zEach(lit.x, lit.z, RADIUS, spreadVisit);
   lightNearTree(lit.x, lit.z);
   heatNearBuildings(lit.x, lit.z);
-  heroHit(i, HIT, ATK);
+  heroHit(i, HIT, ATK, false, true);
 }
 
 /** Turns a burning zombie's steer (st[0], st[1]) by a jitter hashed from (id, time slot) and scales it by spdMul:

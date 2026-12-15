@@ -3,12 +3,12 @@
 // the wave. A nest with a grown spawning pool sends more fat ones.
 
 import { BLD, type Building } from '../buildings/buildings.ts';
-import { BDEF } from '../data/buildings.ts';
 import { NESTS, TROOPS } from '../data/horde-buildings.ts';
-import { ZTYPE } from '../data/zombies.ts';
+import { MUTATIONS } from '../data/mutations.ts';
+import { ZRANK, ZTYPE } from '../data/zombies.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
-import type { ZType } from '../zombies/zombies.ts';
+import { hordeReserve, sendsRams } from './horde-economy.ts';
 import { HORDE_F, horde } from './horde-state.ts';
 
 const H = HORDE_F;
@@ -18,11 +18,18 @@ const hasPool = (n: Building): boolean =>
     (b) => b.alive && b.done && b.f === H && b.def.key === 'pool' && Math.hypot(b.x - n.x, b.z - n.z) <= n.def.terr + 3,
   );
 
-/** A troop's type by the shares (fats times TROOPS.poolMul from a nest with a pool). */
-function troopType(pool: boolean): ZType {
+/** One roll, with rams taking a share of the walkers only. */
+function buy(nest: Building, pool: boolean, wave: number, t: number, keep: number): boolean {
   const u = SR.ai();
   const fat = TROOPS.fat * (pool ? TROOPS.poolMul : 1);
-  return u < fat ? ZTYPE.fat : u < fat + TROOPS.runner ? ZTYPE.runner : ZTYPE.walker;
+  const type = u < fat ? ZTYPE.fat : u < fat + TROOPS.runner ? ZTYPE.runner : ZTYPE.walker;
+  const ram = type === ZTYPE.walker && sendsRams() && u < fat + TROOPS.runner + MUTATIONS.siege.ramShare;
+  const cost = ram ? MUTATIONS.siege.ramCost : TROOPS.cost[type];
+  const w = wallet(H);
+  if (w.essence - cost < keep) return false;
+  w.essence -= cost;
+  G.spawnQ.push({ side: 0, type, t, elite: ram ? ZRANK.ram : ZRANK.none, wave, at: nest.id });
+  return true;
 }
 
 /** Wave k starts: each grown nest in turn buys a troop while essence lasts above the kept amount, up to TROOPS.max a
@@ -32,16 +39,9 @@ export function nestTroops(k: number): void {
   if (!h?.full) return;
   const nests = BLD.filter(grownNest).slice(0, NESTS.max);
   const pools = nests.map(hasPool);
-  const w = wallet(H);
-  const keep = TROOPS.keep + (h.lane ? (BDEF.nest.essence ?? 0) : 0);
+  const keep = hordeReserve();
   for (let round = 0; round < TROOPS.max; round++) {
-    for (let n = 0; n < nests.length; n++) {
-      const type = troopType(pools[n] as boolean);
-      const cost = (TROOPS.cost as readonly number[])[type] ?? 0;
-      if (w.essence - cost < keep) return;
-      w.essence -= cost;
-      const t = G.time + (round / TROOPS.max) * TROOPS.spread;
-      G.spawnQ.push({ side: 0, type, t, elite: 0, wave: k, at: (nests[n] as Building).id });
-    }
+    const t = G.time + (round / TROOPS.max) * TROOPS.spread;
+    for (let n = 0; n < nests.length; n++) if (!buy(nests[n], pools[n], k, t, keep)) return;
   }
 }

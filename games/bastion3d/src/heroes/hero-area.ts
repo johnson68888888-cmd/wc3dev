@@ -48,7 +48,7 @@ function areaVisit(i: number, d2: number): void {
     zStatusAdd(i, 'stun', area.stun);
     area.stunned++;
   }
-  heroHit(i, area.dmg, area.atk, area.noBoon);
+  heroHit(i, area.dmg, area.atk, area.noBoon, area.burn > 0);
   if (Z.state[i] === ZSTATE.dying) area.killed++;
   if (Z.state[i] === ZSTATE.dying || area.dmg <= 0 || area.slow > 0) return;
   const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, dist, area.r, rad);

@@ -181,6 +181,10 @@ export const E = {
   rotSpread: 88,
   /** v = count, id = building id or -(unit kind + 1), mixed groups use y = 1 */
   takeover: 89,
+  /** v = essence from a kill at x, z. */
+  hordeFed: 90,
+  /** id = completed mutation (MUTATION_KEYS index). */
+  mutated: 91,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */
