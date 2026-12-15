@@ -59,7 +59,7 @@ const SOL_NUMS = [
   'stuck',
   'ttl',
 ] as const;
-const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat', 'rubble', 'qt', 'woodRate'] as const;
+const BLD_NUMS = ['hp', 'prog', 'lv', 'cd', 'rep', 'garN', 'heat', 'qt', 'woodRate'] as const;
 const GAR_COLS = ['garU', 'garHp', 'garKills', 'garCd'] as const;
 const G_NUMS = [
   'wave',
@@ -181,7 +181,6 @@ function metaHash(h: Hasher): void {
       .num(r.startWood)
       .num(r.incomeMul)
       .num(r.terrMul)
-      .str(r.rubble)
       .num(r.buildSpeed)
       .str(r.fireSpread)
       .num(r.startRangers)

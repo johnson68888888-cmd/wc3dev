@@ -3,7 +3,6 @@
 import { Snd } from '../audio/sound.ts';
 import { crashAt, slamAt, thumpAt } from '../audio/sound-at.ts';
 import { stampCrater } from '../boss/crater-view.ts';
-import { fxRubble } from '../buildings/rubble-view.ts';
 import { craterRadius } from '../data/crater.ts';
 import { type FxRecipe, PRESENT } from '../data/event-fx.ts';
 import { camShake } from '../render/camera.ts';
@@ -31,10 +30,9 @@ function playParticles(r: FxRecipe, x: number, y: number, z: number, size: numbe
   if (r.embers) fxEmbers(x, z, Math.round(r.embers[0] * size), r.embers[1] * size);
 }
 
-/** Debris, rubble heap, shock ring, flash and crack of a recipe. */
+/** Debris, shock ring, flash and crack of a recipe. */
 function playShapes(r: FxRecipe, x: number, y: number, z: number, size: number): void {
   if (r.debris) fxDebris(x, z, r.debris[0], r.debris[1], r.debris[2]);
-  if (r.rubble) fxRubble(x, z, r.rubble * size);
   if (r.shock) fxShock(x, z, r.shock[0] * size, r.shock[1]);
   if (r.flash) fxFlash(x, y + r.flash[0], z, r.flash[1]);
   if (r.crack) fxCrack(x, z, r.crack);

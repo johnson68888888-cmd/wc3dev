@@ -34,16 +34,8 @@ const changes = (mutate: () => void, undo: () => void): void => {
   expect(stateHash()).toBe(before);
 };
 
-test('building rubble, training, queue and rally change the hash', () => {
+test('building training, queue and rally change the hash', () => {
   const b = placeBuilding('barracks', ...freeNearFp('barracks', 0, 0), true);
-  changes(
-    () => {
-      b.rubble = 5;
-    },
-    () => {
-      b.rubble = 0;
-    },
-  );
   changes(
     () => {
       b.qt = 3;
@@ -138,7 +130,6 @@ test('wave spawn queue and boss / wave fields change the hash', () => {
 
 test('a save / load round trip keeps the hash with the new fields set', () => {
   const b = placeBuilding('barracks', ...freeNearFp('barracks', 0, 0), true);
-  b.rubble = 5;
   b.qt = 2;
   b.queue.push('guardsman');
   b.rally = [4, 5];

@@ -1,9 +1,7 @@
-// Custom ARK-style rules, expanded territory, off-centre spawns, forest density, rubble policies & save/replay.
+// Custom ARK-style rules, expanded territory, off-centre spawns, forest density, save/replay.
 import { expect, test } from 'vitest';
-import { BLD, bDestroy, footprint, placeBuilding } from '../buildings/buildings.ts';
-import { rubbleStep } from '../buildings/rubble.ts';
+import { BLD, placeBuilding } from '../buildings/buildings.ts';
 import { sawPreviewWood } from '../buildings/sawmill.ts';
-import { placeCheck } from '../buildings/tech.ts';
 import { BDEF } from '../data/buildings.ts';
 import { FIRE } from '../data/fire.ts';
 import { DEFAULT_MAP, FOREST, MAP_SIZES, type MapSpec } from '../data/map.ts';
@@ -39,7 +37,7 @@ const stepFor = (sec: number): void => {
 
 test('rules normalization and presets stay valid', () => {
   expect(isDefaultRules(DEFAULT_RULES)).toBe(true);
-  expect(normalizeRules({ waves: 999, rubble: 'bogus', startGold: 1000 })).toEqual({
+  expect(normalizeRules({ waves: 999, fireSpread: 'bogus', startGold: 1000 })).toEqual({
     ...DEFAULT_RULES,
     startGold: 1000,
   });
@@ -89,26 +87,6 @@ test('territory multiplier scales coverage and terrMul=0 allows full-map buildin
   const tFull = countTerr(0);
   expect(t2).toBeGreaterThan(t1 * 2);
   expect(tFull).toBe(MAP_SIZES.small * MAP_SIZES.small);
-});
-
-test('rubble policy controls whether collapsed buildings allow instant rebuild, short delay or stay blocked', () => {
-  const runRubble = (
-    rubble: 'off' | 'short' | 'permanent',
-  ): { afterDestroy: string; after20s: string; after999s: string } => {
-    newGame(1, 1, { ...DEFAULT_MAP, size: 'small' }, { ...DEFAULT_RULES, rubble });
-    const h = placeBuilding('house', 8, 0, true);
-    bDestroy(h, false);
-    const fp = footprint(BDEF.house, h.x, h.z);
-    const afterDestroy = placeCheck(HUMAN, BDEF.house, fp, true);
-    rubbleStep(BLD, 20);
-    const after20s = placeCheck(HUMAN, BDEF.house, fp, true);
-    rubbleStep(BLD, 999);
-    const after999s = placeCheck(HUMAN, BDEF.house, fp, true);
-    return { afterDestroy, after20s, after999s };
-  };
-  expect(runRubble('off')).toEqual({ afterDestroy: '', after20s: '', after999s: '' });
-  expect(runRubble('short')).toEqual({ afterDestroy: 'rubble', after20s: '', after999s: '' });
-  expect(runRubble('permanent')).toEqual({ afterDestroy: 'rubble', after20s: 'rubble', after999s: 'rubble' });
 });
 
 test('custom resources, infinite trees, build speed, wave count and zombie HP apply cleanly', () => {
@@ -198,7 +176,6 @@ test('huge map + off-centre spawn + custom rules round-trip through save/load an
     waves: 12,
     startGold: 500,
     terrMul: 2,
-    rubble: 'off' as const,
     buildSpeed: 2,
     fireSpread: 'low' as const,
     startRangers: 6,

@@ -73,9 +73,9 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 // 59: fixed gear slots (weapon, offhand, helm, armour, legs, trinket), the consumable bar, shop gear as Gear.shop
 // 61: the horde commander (g.factions[horde].horde, Z.sq, Spawn.sq) and the horde world rule; 62: factions
 // (design/horde-buildings.md 2): per-faction g.wallet / income / popCap / out, building and soldier f, Z.f, territory
-// bits per faction; 63: the shooter's faction on projectiles (P.f)
-// 65: player / AI control, deputy scope, return setting and idle timers
-export const SAVE_VERSION = 65;
+// bits per faction; 63: the shooter's faction on projectiles (P.f); 65: no rubble (cells, G.rules, buildings)
+// 66: player / AI control, deputy scope, return setting and idle timers
+export const SAVE_VERSION = 66;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };

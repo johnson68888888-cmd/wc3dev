@@ -1,4 +1,4 @@
-// View leftovers (rubble heaps, footprints) are dropped by their reset, which forestBuild calls on a new map / load.
+// View leftovers (footprints, blood) are dropped by their reset, which forestBuild calls on a new map / load.
 import { expect, test, vi } from 'vitest';
 
 vi.mock('../render/render.ts', async () => {
@@ -20,32 +20,13 @@ vi.mock('../render/bake.ts', async () => {
 });
 vi.mock('../world/heights.ts', () => ({ groundY: () => 0 }));
 
-const T = await import('three/webgpu');
-const { scene } = await import('../render/render.ts');
-const { G } = await import('../sim/game-state.ts');
-const { fxRubble, rubbleViewReset } = await import('../buildings/rubble-view.ts');
 const { bloodReset, fxDecal } = await import('../fx/blood-view.ts');
 const { footprintReset, stampPrint } = await import('../units/footprint-view.ts');
 
-const meshes = (): InstanceType<typeof T.InstancedMesh>[] =>
-  scene.children.filter((o): o is InstanceType<typeof T.InstancedMesh> => o instanceof T.InstancedMesh);
-const rubble = (): InstanceType<typeof T.InstancedMesh> => meshes().find((m) => m.castShadow) as never;
 const { DECALS } = await import('../fx/decal-ring.ts');
 /** Birth times of the first `n` slots of a decal kind (-999 = empty). */
 const born = (kind: 'blood' | 'footprint', n: number): number[] =>
   Array.from((DECALS.born.array as Float32Array).subarray(DECALS.base[kind], DECALS.base[kind] + n));
-
-test('rubbleViewReset drops every heap', () => {
-  G.rules = { ...G.rules, rubble: 'normal' };
-  fxRubble(3, 4, 6);
-  expect(rubble().count).toBeGreaterThan(0);
-  expect(rubble().visible).toBe(true);
-  rubbleViewReset();
-  expect(rubble().count).toBe(0);
-  expect(rubble().visible).toBe(false);
-  fxRubble(1, 1, 2);
-  expect(rubble().count).toBeGreaterThan(0);
-});
 
 test('footprintReset hides the prints and restarts the ring', () => {
   stampPrint(1, 2, 0, false);
