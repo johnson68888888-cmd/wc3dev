@@ -173,7 +173,7 @@ export const heroMove: BrainAction = {
 /** Seconds left before the wave once hero s has gone to (x, z) and home from there. */
 function spare(s: Soldier, x: number, z: number): number {
   const way = Math.hypot(x - s.x, z - s.z) + Math.hypot(x - CAMP.x, z - CAMP.z);
-  return G.nextWave - G.time - A.defendBefore - (way * A.detour) / s.def.spd;
+  return G.nextWave - G.time + A.late - (way * A.detour) / s.def.spd;
 }
 
 function day(s: Soldier): boolean {

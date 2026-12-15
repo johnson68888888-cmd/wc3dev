@@ -76,6 +76,7 @@ export const MAINTENANCE = {
 export const DEPUTY_LEVELS = [1, 2, 3] as const;
 export type DeputyLevel = (typeof DEPUTY_LEVELS)[number];
 export const PRIVATE_GOLD = [150, 200, 250, 300] as const;
+/** L2 / L3 siting and development numbers; rings and offsets are m from the command centre. */
 export const CITY = {
   reserve: PRIVATE_GOLD[0],
   prepare: 40,
@@ -105,6 +106,7 @@ export const CITY = {
   priority: { plan: 10, repair: 8, city: 2, rebuild: 3, pop: 4 },
   budget: 0.2,
 } as const;
+/** Standing targets per style. */
 export const DEPUTY_STYLE = {
   balanced: { name: '均衡守望', towers: 8, walls: 24, soldiers: 16, openingTowers: 3, barracks: 1, recruit: 'ranger' },
   turtle: { name: '铁壁塔防', towers: 12, walls: 48, soldiers: 8, openingTowers: 5, barracks: 1, recruit: 'sniper' },

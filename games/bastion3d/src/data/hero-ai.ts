@@ -1,4 +1,4 @@
-// Hero brain tuning and preferences. Styles share the city deputy's style when available.
+// Hero brain tuning and preferences. Styles are the city deputy's.
 import type { BoonKey } from './boons.ts';
 import type { HeroKind } from './hero.ts';
 import type { SkillKey } from './skills.ts';
@@ -12,9 +12,10 @@ export const HERO_AI = {
   drink: 0.65,
   bottles: 2,
   /**
-   * Back at the gate this many s before the wave, over `detour` × the straight way; a camp takes `fight` s to clear.
+   * Back at the gate at most this many s into the wave (it needs longer to walk in), over `detour` × the straight
+   * way; a camp takes `fight` s to clear.
    */
-  defendBefore: 5,
+  late: 5,
   detour: 1.1,
   fight: 10,
   post: 9,

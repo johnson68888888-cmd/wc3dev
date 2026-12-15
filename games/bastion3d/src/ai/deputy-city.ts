@@ -9,11 +9,12 @@ import { MAP_SIZES } from '../data/map.ts';
 import { TECH_DEF, TECH_KEYS } from '../data/research.ts';
 import { UDEF } from '../data/units.ts';
 import { UPG, WALL_UP } from '../data/upgrades.ts';
+import { heroUnit } from '../heroes/hero.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { dropPlan } from './blueprint.ts';
 import type { BrainAction } from './brain.ts';
-import { playerDeputy } from './control-state.ts';
+import { heroPilot, playerDeputy } from './control-state.ts';
 import { bestSite, fixedSite } from './deputy-sites.ts';
 import { issue } from './issue.ts';
 import { OWN, ownAffords } from './own-view.ts';
@@ -121,7 +122,9 @@ function recruit(): boolean {
   if (G.popCap[HUMAN] - OWN.popFree >= style().soldiers) return false;
   const unit = style().recruit;
   const u = UDEF[unit];
-  if (OWN.popFree < u.pop || !ownAffords(u.gold, u.wood)) return false;
+  // Leave room for the hero the pilot is about to summon or revive.
+  const room = heroPilot().on && !heroUnit() ? UDEF.hero.pop : 0;
+  if (OWN.popFree < u.pop + room || !ownAffords(u.gold, u.wood)) return false;
   for (let i = 0; i < BLD.length; i++) {
     const b = BLD[i];
     if (b.def.key === 'barracks' && available(b) && !issue({ t: 'train', id: b.id, unit, f: HUMAN })) return true;
@@ -138,12 +141,16 @@ function fortify(): boolean {
   return upgrade('tower') || wall() || upgrade('wall');
 }
 
+/** The altar and the shop are built only for a delegated hero. */
+const heroHouse = (key: 'altar' | 'shop'): boolean => heroPilot().on && !counts[key] && build(key);
+
 function opening(): boolean {
   const row = style();
   if (!counts.tower && build('tower')) return true;
   if (!counts.saw && build('saw', CITY.sector * 3)) return true;
   if (upgrade('saw')) return true;
   if (counts.tower < row.openingTowers && build('tower')) return true;
+  if (heroHouse('altar')) return true;
   if (counts.tower < Math.min(row.openingTowers, CITY.firstTowers) && !city.prepare) return false;
   if (!counts.barracks && build('barracks')) return true;
   if (!counts.house && build('house')) return true;
@@ -166,6 +173,7 @@ function reinforce(): boolean {
   if (counts.house < CITY.houses && build('house')) return true;
   if (counts.ballista < CITY.engines && build('ballista')) return true;
   if (!counts.catapult && build('catapult')) return true;
+  if (heroHouse('shop')) return true;
   if (!counts.well && build('well')) return true;
   if (!counts.brazier && build('brazier')) return true;
   if (!counts.lookout && build('lookout')) return true;

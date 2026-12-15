@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 // Idle HUD ticks re-render nothing; a gold change re-renders the top bar within one tick; a direct refresh never leaves
 // a stale screen; the settings pane exists only while the game menu's settings page is open.
-
 import { PlacementGhost } from '@wc3dev/rts';
 import { options, type VNode } from 'preact';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';

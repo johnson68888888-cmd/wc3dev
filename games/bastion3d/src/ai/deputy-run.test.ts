@@ -1,4 +1,4 @@
-// Baseline hashes from before levels, deterministic restart, and no-input survival at normal difficulty.
+// Baseline hashes of the undelegated game, deterministic restart, and no-input survival at normal difficulty.
 import { expect, test } from 'vitest';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
@@ -16,7 +16,7 @@ function until(step: number): void {
   }
 }
 
-test('off and L1 keep their pre-level state hashes', () => {
+test('off and L1 keep their state hashes', () => {
   for (const on of [false, true]) {
     newGame(1, 5);
     if (on) command({ t: 'deputy', on });
@@ -46,6 +46,19 @@ test('recommendations, construction and L3 site sampling replay and resume mid-s
   expect(stateHash()).toBe(end);
 });
 
+test.each([5, 17])(
+  'normal seed %i, city and hero both delegated outlive the fifth wave',
+  (seed) => {
+    newGame(1, seed);
+    command({ t: 'deputy', level: 3, on: true });
+    command({ t: 'heroPilot', on: true, choose: true });
+    until(24000);
+    expect(G.wave).toBeGreaterThan(5);
+    expect(G.hero.level).toBeGreaterThan(5);
+  },
+  90000,
+);
+
 test.each([5, 17, 42])(
   'normal seed %i, L3 at least doubles unattended survival',
   (seed) => {
@@ -54,7 +67,6 @@ test.each([5, 17, 42])(
       newGame(1, seed);
       if (on) expect(command({ t: 'deputy', level: 3, on })).toBe('');
       until(24000);
-      console.log(`seed ${seed} ${on ? 'L3' : 'off'}: ${G.time.toFixed(2)} s, wave ${G.wave}`);
       if (on) expect(G.time).toBeGreaterThan(2 * baseline);
       else {
         expect(G.over).toBe(true);

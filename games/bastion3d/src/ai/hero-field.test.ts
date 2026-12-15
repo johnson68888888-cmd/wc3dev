@@ -49,7 +49,7 @@ test('camp ranking rejects overwhelming strength and prefers the nearer weak cam
 test('recall when the way home takes the time left, and all night, favours visible attackers', () => {
   const s = setup();
   s.x = 50;
-  const way = (x: number): number => (2 * Math.abs(x - s.x) + 50) * (A.detour / s.def.spd) + A.defendBefore;
+  const way = (x: number): number => (2 * Math.abs(x - s.x) + 50) * (A.detour / s.def.spd) - A.late;
   G.nextWave = G.time + way(G.camps[0].x) + A.fight + 5;
   act();
   expect(heroPilot().camp).toBe(0);

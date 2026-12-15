@@ -10,7 +10,7 @@ import { G } from '../sim/game-state.ts';
 import { replayGame, SIM_HZ, simStep } from '../sim/sim.ts';
 import { heroPilot } from './control-state.ts';
 
-test('ordinary game keeps the pre-hero-brain state hash', () => {
+test('ordinary game keeps its state hash', () => {
   replayGame(1, 5, [], 500);
   expect(stateHash()).toBe('a10ee426');
 });

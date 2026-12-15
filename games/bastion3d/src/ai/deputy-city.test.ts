@@ -60,6 +60,12 @@ test('L3 produces income, invests in saws and defenses, researches and recruits 
   expect(CMD.log).toHaveLength(1);
 });
 
+test('with the hero delegated too, L3 raises the altar and the hero brain summons', () => {
+  enable();
+  expect(command({ t: 'heroPilot', on: true, choose: true })).toBe('');
+  expect(runSim(120, () => G.hero.summoned)).toBe(true);
+});
+
 test('L3 puts the player plan first, repairs before dusk, then builds defenses', () => {
   enable();
   G.nextWave = CITY.prepare;
