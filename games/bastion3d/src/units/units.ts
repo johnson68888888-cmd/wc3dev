@@ -2,10 +2,12 @@
 
 import { hypot, TAU } from '@wc3dev/core';
 import { newOrder, type UnitOrder } from '@wc3dev/rts/sim';
+import { feedHorde } from '../ai/horde-economy.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { type AtkType, dmgMul } from '../data/damage.ts';
 import type { FactionId } from '../data/factions.ts';
 import { LEGEND } from '../data/legend.ts';
+import { FEED } from '../data/mutations.ts';
 import { SETS } from '../data/sets.ts';
 import { SKILL } from '../data/skills.ts';
 import { ARMOR_K, SOLDIER, UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
@@ -196,7 +198,7 @@ function bulwarkTake(s: Soldier): number {
 }
 
 /** Damages soldier s by an atk hit of dmg, scaled by its armor type and cut by its armor. */
-export function uDamage(s: Soldier, dmg: number, atk: AtkType): void {
+export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1): void {
   if (!s.alive || DEV.god) return;
   const h = G.hero;
   if (s.def.hero && (h.st.unbowed > 0 || h.st.bladestorm > 0)) return;
@@ -211,6 +213,7 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType): void {
   s.mt = 0;
   s.mode = ANIM.die;
   if (!s.def.summon) G.deaths++;
+  if (!s.def.hero) feedHorde(source, s.f, s.def.pop * FEED.perPop, s.x, s.z);
 }
 
 /** Sends a soldier on a new path to its order point (also its goal when re-pathing after getting stuck). */

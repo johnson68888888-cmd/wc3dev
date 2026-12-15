@@ -85,7 +85,7 @@ export const HORDE_TABLE = {
     armor: 3,
     flammable: 0.6,
     burnPct: 0.01,
-    note: '研究变异：它所在尸巢出的怪里，对应特殊僵尸更多。',
+    note: '研究变异，附近尸巢派出的胖尸比例翻倍。',
   },
 } as const;
 

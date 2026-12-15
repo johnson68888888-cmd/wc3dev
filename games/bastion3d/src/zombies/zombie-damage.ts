@@ -1,6 +1,7 @@
 // Zombie damage: single shots (evasion, armor, crits), area hits with knockback, and the kill (xp, loot, rewards).
 // No three / DOM.
 
+import { mutationTake } from '../ai/horde-economy.ts';
 import { bossDied } from '../boss/boss-state.ts';
 import { type AtkType, dmgMul } from '../data/damage.ts';
 import { RANK_LOOT, ZOMBIE_LOOT } from '../data/loot.ts';
@@ -29,10 +30,11 @@ export function zDodges(i: number): boolean {
   return true;
 }
 /** Damages zombie i by an atk hit × its armor-type multiplier, cut by armor unless `spell`. Returns if it died. */
-export function zDamage(i: number, raw: number, atk: AtkType, crit = false, spell = false): boolean {
+export function zDamage(i: number, raw: number, atk: AtkType, crit = false, spell = false, fire = false): boolean {
   if (i < 0 || i >= Z.n || Z.state[i] === ZSTATE.dying) return false;
   const type = Z.type[i];
-  const dmg = raw * dmgMul(atk, ZT[type].armorType) * (spell ? 1 : Z_TAKE[type]);
+  const dmg =
+    raw * dmgMul(atk, ZT[type].armorType) * (spell ? 1 : Z_TAKE[type]) * mutationTake(Z.f[i], atk === 'pierce', fire);
   Z.hp[i] -= dmg;
   runDealt(dmg);
   Z.hitT[i] = G.time;
@@ -44,11 +46,11 @@ export function zDamage(i: number, raw: number, atk: AtkType, crit = false, spel
 }
 
 const KNOCK_STEP = 0.5;
-const area = { r: 0, dmg: 0, k: 0, x: 0, z: 0, atk: 'normal' as AtkType, row: -1 };
+const area = { r: 0, dmg: 0, k: 0, x: 0, z: 0, atk: 'normal' as AtkType, row: -1, fire: false };
 function areaVisit(i: number, d2: number): void {
   if (Z.state[i] === ZSTATE.dying || (area.row >= 0 && CAN_HIT[area.row + Z.f[i]] === 0)) return;
   if (Math.sqrt(d2) - ZT[Z.type[i]].rad > area.r) return;
-  zDamage(i, area.dmg, area.atk);
+  zDamage(i, area.dmg, area.atk, false, false, area.fire);
   area.k++;
   if (Z.state[i] === ZSTATE.dying) return;
   const len = knockShove(Z.x[i] - area.x, Z.z[i] - area.z, Math.sqrt(d2), area.r, ZT[Z.type[i]].rad);
@@ -69,7 +71,8 @@ function areaVisit(i: number, d2: number): void {
 }
 /** Damages every living zombie whose body is within r of (x, z) by an atk hit (only those faction f may attack; -1:
  *  all); returns how many were hit. */
-export function zDamageArea(x: number, z: number, r: number, dmg: number, atk: AtkType, f = -1): number {
+export function zDamageArea(x: number, z: number, r: number, dmg: number, atk: AtkType, f = -1, fire = false): number {
+  area.fire = fire;
   area.row = f < 0 ? -1 : hitRow(f);
   area.x = x;
   area.z = z;
@@ -94,7 +97,7 @@ export function zKill(i: number): void {
   if (camp) guardDied(camp - 1);
   if (rank) eliteDied(rank, Z.x[i], Z.z[i]);
   if (Z.type[i] === ZTYPE.boss) bossDied(Z.x[i], Z.z[i]);
-  if (rank === ZRANK.bloat) queueBurst(Z.x[i], Z.z[i], Z.burn[i] > 0);
+  if (rank === ZRANK.bloat) queueBurst(Z.x[i], Z.z[i], Z.burn[i] > 0, Z.f[i]);
   killExtras(Z.x[i], Z.z[i]);
   lootRoll(RANK_LOOT[rank] ?? (camp ? 'camp' : ZOMBIE_LOOT[Z.type[i] as ZType]), Z.x[i], Z.z[i]);
 }

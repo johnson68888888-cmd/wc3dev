@@ -1,6 +1,8 @@
 // HUD change signature: a hash of what the polled HUD parts read from game objects, computed without allocating, so
 // the refresh timer re-renders only when it changed. Signals and refresh() after UI actions bypass it.
 
+import { poolJob } from '../ai/horde-research.ts';
+import { horde } from '../ai/horde-state.ts';
 import { Snd } from '../audio/sound.ts';
 import { BOSS } from '../boss/boss-state.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
@@ -57,6 +59,13 @@ function mixBuilding(b: Building): void {
   mix(b.done ? 1 : 0);
   mix(Math.floor(b.prog * 100));
   mix((b.rep > 0 ? 1 : 0) | (bBurning(b) ? 2 : 0) | (inMendAura(b.x, b.z) ? 4 : 0) | (repairSlowed(b) ? 8 : 0));
+  if (b.def.key === 'pool' && b.seen) {
+    const job = poolJob(b.id);
+    if (job) {
+      mixText(job.key);
+      mix(tenths(job.end - G.time));
+    }
+  }
   mix(b.trees.length);
   mix(b.garN);
   for (let i = 0; i < b.garN; i++) {
@@ -113,6 +122,7 @@ function mixSel(): void {
   mix(i);
   if (i < 0) return;
   mix(z.id);
+  mix(horde()?.mutations.length ?? 0);
   mix(Math.ceil(Z.hp[i]));
   mix(Z.state[i]);
   for (const k of Z_STATUS) mix(tenths(zStatusLeft(i, k)));

@@ -1,4 +1,6 @@
 // Game flow: economy ticks, win check, new game (the state itself is game-state.ts).
+
+import { refreshMutations } from '../ai/horde-economy.ts';
 import { lairFell } from '../boss/boss-lair.ts';
 import { bossReset } from '../boss/boss-state.ts';
 import { crushReset } from '../boss/tree-crush.ts';
@@ -169,6 +171,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP, rule
   P.clear();
   noiseClear();
   Object.assign(G, freshState(diff, seed, map, rules));
+  refreshMutations();
   mapReset();
   G.campX = CAMP.x;
   G.campZ = CAMP.z;

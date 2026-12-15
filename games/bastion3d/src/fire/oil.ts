@@ -37,7 +37,7 @@ function explode(b: Building): void {
   const z = b.z;
   bDestroy(b);
   zEach(x, z, OIL.r + MAX_RAD, burnVisit);
-  zDamageArea(x, z, OIL.r, OIL.dmg, OIL.atk);
+  zDamageArea(x, z, OIL.r, OIL.dmg, OIL.atk, -1, true);
   lightGround(x, z, OIL.r);
   igniteAround(x, z);
   EV.emit(E.splash, x, 0, z, OIL.r);

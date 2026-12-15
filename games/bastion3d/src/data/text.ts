@@ -17,6 +17,7 @@ export const REASON = {
   badStyle: '没有这种风格',
   badSide: '这一面不能来尸潮',
   badSquad: '没有这支尸群',
+  badMutation: '无法研究这项变异',
   badLane: '没有能铺腐土的尸巢',
   cantRally: '无法设置集结点',
   cantGarrison: '无法驻守',

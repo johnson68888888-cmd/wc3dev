@@ -29,7 +29,7 @@ import {
 } from '../units/stat-breakdown.ts';
 import { armorCut, type Soldier } from '../units/units.ts';
 import { zAtkBreakdown, zSpdBreakdown } from '../zombies/zombie-breakdown.ts';
-import { zShownPow } from '../zombies/zombie-power.ts';
+import { zBldPow } from '../zombies/zombie-power.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { atkMatrixLines, buildingInfo, ORDER_NAME } from './describe.ts';
 import { pctOf } from './format.ts';
@@ -125,7 +125,9 @@ export function soldierCombat(s: Soldier, order: OrderKind): Combat {
 export function zombieCombat(i: number): Combat {
   const t: ZombieType = ZT[Z.type[i]];
   const asleep = Z.state[i] === ZSTATE.dormant;
-  const extra = t.dmg !== t.bdmg ? [`对建筑攻击 ${Math.round(t.bdmg * zShownPow(i))}`] : [];
+  const attack = zAtkBreakdown(i);
+  const building = t.bdmg * zBldPow(i);
+  const extra = building !== attack.final ? [`对建筑攻击 ${Math.round(building)}`] : [];
   const rows: StatRow[] = [{ label: '攻速', value: `${t.atk}s` }, row('移速', zSpdBreakdown(i), F_SPD)];
   if (t.evade) rows.push({ label: '闪避', value: pctOf(t.evade) });
   rows.push({
@@ -134,7 +136,7 @@ export function zombieCombat(i: number): Combat {
     tip: () => [asleep ? '听到枪声、火声或有人靠近会惊醒' : '正在进攻'],
   });
   const arm = { base: t.armor ?? 0, final: t.armor ?? 0, parts: [] };
-  return { atk: atkStat(zAtkBreakdown(i), t.atkType, extra), arm: armStat(arm, t.armorType), rows };
+  return { atk: atkStat(attack, t.atkType, extra), arm: armStat(arm, t.armorType), rows };
 }
 
 /** Income, population and the special rule of a building, as table rows. */

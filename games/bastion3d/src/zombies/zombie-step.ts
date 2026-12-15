@@ -216,9 +216,9 @@ function attack(i: number, dt: number, T: ZombieType): void {
   const u1 = (Z.mt[i] / T.atk + Z.vr[i]) % 1;
   if (u0 < ZOMBIE.hitAt && (u1 >= ZOMBIE.hitAt || u1 < u0)) {
     if (steer.atkU) {
-      blowOn(steer.atkU, T.dmg * zPow(i), T.atkType);
+      blowOn(steer.atkU, T.dmg * zPow(i), T.atkType, Z.f[i]);
       frostArmorHit(steer.atkU, i);
-    } else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key), T.atkType);
+    } else if (steer.atkB?.alive) bDamage(steer.atkB, T.bdmg * zBldPow(i, steer.atkB.def.key), T.atkType, Z.f[i]);
   }
   Z.vx[i] *= ZOMBIE.atkBrake;
   Z.vz[i] *= ZOMBIE.atkBrake;

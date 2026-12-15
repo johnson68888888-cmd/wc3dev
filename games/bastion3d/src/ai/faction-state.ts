@@ -4,6 +4,7 @@
 
 import { DEPUTY, type DeputyStyle, HORDE } from '../data/ai.ts';
 import { FACTION, FACTION_COUNT } from '../data/factions.ts';
+import type { MutationKey } from '../data/mutations.ts';
 import type { GameRules } from '../data/rules.ts';
 import type { BuildingId } from '../sim/ids.ts';
 import { SQUADS } from '../zombies/squads.ts';
@@ -54,6 +55,8 @@ export interface Horde {
   full: boolean;
   /** the rot lane out to a new nest's spot, or null */
   lane: Lane | null;
+  mutations: MutationKey[];
+  research: { pool: BuildingId; key: MutationKey; end: number }[];
 }
 
 /** A rot lane (design/horde-buildings.md 5): from nest `src` toward (x, z), `len` of its `d` m grown. */
@@ -82,6 +85,8 @@ export const freshHorde = (full = false): Horde => ({
   sq: Array.from({ length: SQUADS }, () => ({ side: 0, hold: false, rally: -1, t: -1 })),
   full,
   lane: null,
+  mutations: [],
+  research: [],
 });
 
 /** Whether the commander sends the horde in a game with these rules and difficulty (else fixed waves). */

@@ -74,6 +74,11 @@ function hordeHash(h: Hasher): void {
       .num(q.t);
   h.arr(Z.sq, Z.n);
   if (!c.full) return;
+  if (c.lane) h.str('lane').num(c.lane.src).num(c.lane.x).num(c.lane.z).num(c.lane.len).num(c.lane.d);
+  h.num(c.mutations.length);
+  for (const key of c.mutations) h.str(key);
+  h.num(c.research.length);
+  for (const r of c.research) h.num(r.pool).str(r.key).num(r.end);
   h.arr(terrData); // the rot ground
   h.arr(gRotBlock);
 }

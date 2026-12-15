@@ -179,6 +179,10 @@ export const E = {
   /** x, z = a new nest's spot, v = its bearing from the command center (atan2(dz, dx) * 1000), id = the nest the rot
    *  lane grows from: the horde's rot starts spreading toward a new nest (ai/horde-cmd.ts) */
   rotSpread: 88,
+  /** v = essence from a kill at x, z. */
+  hordeFed: 89,
+  /** id = completed mutation (MUTATION_KEYS index). */
+  mutated: 90,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

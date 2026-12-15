@@ -1,10 +1,12 @@
 // Building sim: placement, construction, territory, damage, destruction (sawmill reach: sawmill.ts). No three / DOM.
 
+import { feedHorde, losePool } from '../ai/horde-economy.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BDEF, type BuildingDef, type BuildingKey } from '../data/buildings.ts';
 import { type AtkType, BUILDING_ARMOR, dmgMul } from '../data/damage.ts';
 import type { FactionId } from '../data/factions.ts';
 import { materialMul } from '../data/material.ts';
+import { FEED } from '../data/mutations.ts';
 import { BUILD_NOISE } from '../data/noise-carry.ts';
 import { ARMOR_K, type UnitKey } from '../data/units.ts';
 import type { LevelDef } from '../data/upgrades.ts';
@@ -203,7 +205,7 @@ const bTakeMul = (b: Building, atk: AtkType): number =>
   (dmgMul(atk, b.def.armorType ?? BUILDING_ARMOR) * materialMul(b.def.key, atk)) / (1 + (b.def.armor ?? 0) * ARMOR_K);
 
 /** Damages building b by an atk hit of dmg, scaled by its armor and material. */
-export function bDamage(b: Building, dmg: number, atk: AtkType): void {
+export function bDamage(b: Building, dmg: number, atk: AtkType, source = -1): void {
   if (!b.alive || (DEV.god && isAlly(HUMAN, b.f))) return;
   b.hp -= dmg * bTakeMul(b, atk) * garrisonTake(b) * (isAlly(HUMAN, b.f) ? wallSetTake() : 1);
   if (b.def.alarm && G.time - b.hitT >= 1) noiseAt(b.x, b.z, b.def.alarm / ZOMBIE.noiseR);
@@ -211,7 +213,10 @@ export function bDamage(b: Building, dmg: number, atk: AtkType): void {
   if (b.def.wall) wallTouched(b.id);
   EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);
   if (b.def.wall && b.mhp - b.hp > 0) FLOW.soft = true; // wall cost depends on hp
-  if (b.hp <= 0) bDestroy(b);
+  if (b.hp <= 0) {
+    if (b.def.key === 'house') feedHorde(source, b.f, FEED.house, b.x, b.z);
+    bDestroy(b);
+  }
 }
 
 /** Frees b's cells and its claimed trees; neighbouring sawmills take over the trees in their reach. */
@@ -242,6 +247,7 @@ export const BLD_HOOK: {
 export function bDestroy(b: Building, quiet = false): void {
   if (!b.alive) return;
   b.alive = false;
+  if (b.def.key === 'pool') losePool(b.id);
   b.hp = 0;
   vacate(b);
   if (!quiet) {

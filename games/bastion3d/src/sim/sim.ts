@@ -2,6 +2,7 @@
 import { type Recorded, replayer } from '@wc3dev/core';
 import { aiStep } from '../ai/ai-step.ts';
 import { deputyFell } from '../ai/deputy.ts';
+import { mutationStep } from '../ai/horde-research.ts';
 import { hordePlan, hordeQueue, hordeSeal, planMains } from '../ai/horde-wave.ts';
 import { crushStep } from '../boss/tree-crush.ts';
 import { bUpdate } from '../buildings/building-step.ts';
@@ -75,6 +76,7 @@ export function simStep(dt: number): void {
   gameUpdate(dt);
   runSettle();
   bUpdate(dt);
+  mutationStep(dt);
   aiStep(dt); // after buildings: repairs and rebuilds see this step's damage
   runSettle();
   solIndex(); // soldiers moved by commands / spawned in bUpdate

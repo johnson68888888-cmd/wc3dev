@@ -10,7 +10,7 @@ import { SR } from '../sim/sim-rng.ts';
 import { SOL, uDamage } from '../units/units.ts';
 import { fNext } from '../world/flow.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, gBlock, HALF, inMap, N } from '../world/grid.ts';
-import { zEmpower } from '../zombies/zombie-power.ts';
+import { zBldPow, zEmpower } from '../zombies/zombie-power.ts';
 import { distToCell, Z, ZSTATE, zEach, zRowOf, zSpawn } from '../zombies/zombies.ts';
 import { BOSS, bossPace, bossPlay } from './boss-state.ts';
 import { trampleTrees } from './tree-crush.ts';
@@ -19,18 +19,18 @@ function impact(i: number): void {
   const x = Z.x[i] + Math.sin(Z.yaw[i]) * D.reach;
   const z = Z.z[i] + Math.cos(Z.yaw[i]) * D.reach;
   EV.emit(E.bossImpact, x, 0, z);
-  trampleTrees(x, z);
+  trampleTrees(x, z, Z.f[i]);
   const r2 = D.impactR * D.impactR;
   for (const b of BLD) {
     if (!b.alive || !canHit(Z.f[i], b.f)) continue;
     const h = b.def.w / 2;
     const dx = Math.max(Math.abs(x - b.x) - h, 0);
     const dz = Math.max(Math.abs(z - b.z) - h, 0);
-    if (dx * dx + dz * dz <= r2) bDamage(b, ZT[ZTYPE.boss].bdmg, ZT[ZTYPE.boss].atkType);
+    if (dx * dx + dz * dz <= r2) bDamage(b, ZT[ZTYPE.boss].bdmg * zBldPow(i), ZT[ZTYPE.boss].atkType, Z.f[i]);
   }
   for (const s of SOL)
     if (s.alive && canHit(Z.f[i], s.f) && hypot(s.x - x, s.z - z) < D.impactR)
-      uDamage(s, ZT[ZTYPE.boss].dmg, ZT[ZTYPE.boss].atkType);
+      uDamage(s, ZT[ZTYPE.boss].dmg, ZT[ZTYPE.boss].atkType, Z.f[i]);
 }
 const alarm = (j: number): void => {
   if (Z.state[j] === ZSTATE.dormant) Z.wakeT[j] = D.wakeMin + SR.zombies();
@@ -117,11 +117,11 @@ function deathNova(i: number): void {
     const h = b.def.w / 2;
     const dx = Math.max(Math.abs(x - b.x) - h, 0);
     const dz = Math.max(Math.abs(z - b.z) - h, 0);
-    if (dx * dx + dz * dz <= r2) bDamage(b, BP.novaBldDmg, ZT[ZTYPE.boss].atkType);
+    if (dx * dx + dz * dz <= r2) bDamage(b, BP.novaBldDmg * zBldPow(i), ZT[ZTYPE.boss].atkType, Z.f[i]);
   }
   for (const s of SOL)
     if (s.alive && canHit(Z.f[i], s.f) && hypot(s.x - x, s.z - z) <= BP.novaR)
-      uDamage(s, BP.novaUnitDmg, ZT[ZTYPE.boss].atkType);
+      uDamage(s, BP.novaUnitDmg, ZT[ZTYPE.boss].atkType, Z.f[i]);
   EV.emit(E.bossNova, x, 0, z, BP.novaR);
 }
 
@@ -242,7 +242,7 @@ function walk(i: number, dt: number, spdMul = 1): void {
   zEach(nx, nz, D.shoveR, shoveVisit);
   Z.x[i] = nx;
   Z.z[i] = nz;
-  trampleTrees(nx, nz);
+  trampleTrees(nx, nz, Z.f[i]);
 }
 let bossRow = -1;
 /** Row of the boss (alive or a corpse), or -1; the last row is checked first, so the per-frame call does not scan. */

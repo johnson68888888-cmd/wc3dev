@@ -32,5 +32,6 @@ export const HIT_ON: readonly [number, OnEvent][] = [
         floatText(x, y, z, floatDamageText(v, 'crit'), 'crit', v, type, hitTarget(id));
     },
   ],
+  [E.hordeFed, (x, y, z, v) => PREFS.dmgText && textSeen(x, z) && floatText(x, y, z, `尸能 +${v}`, 'miss')],
   [E.evaded, (x, y, z) => PREFS.dmgText && textSeen(x, z) && floatText(x, y, z, '闪避', 'miss')],
 ];

@@ -1,5 +1,6 @@
 // Elites and camp guards made tougher than their type: more hp, bigger, tinted red, harder hits (at night too); a
 // wave's hp factor and the elite ranks.
+import { mutationBuilding } from '../ai/horde-economy.ts';
 import type { BuildingKey } from '../data/buildings.ts';
 import { CAMPS } from '../data/camps.ts';
 import { WAVE_DEF } from '../data/game.ts';
@@ -36,9 +37,9 @@ export const zWalkK = (): number => (G.night ? NIGHT.spd : 1) * zombieSpd();
 export const zShownPow = (i: number): number => (Z.type[i] === ZTYPE.boss ? 1 : zPow(i));
 
 /** Hit multiplier of zombie i on a building of this key: a ram hits wood RAM.woodMul times harder (data/ram.ts). */
-export function zBldPow(i: number, key: BuildingKey): number {
-  const p = zPow(i);
-  return Z.rank[i] === ZRANK.ram && BLD_MATERIAL[key] === 'wood' ? p * RAM.woodMul : p;
+export function zBldPow(i: number, key?: BuildingKey): number {
+  const p = zShownPow(i) * mutationBuilding(Z.f[i]);
+  return Z.rank[i] === ZRANK.ram && key && BLD_MATERIAL[key] === 'wood' ? p * RAM.woodMul : p;
 }
 
 /** Walk speed factor by Z.rank: rams are slower (data/ram.ts). */
@@ -51,6 +52,11 @@ export function waveHp(k: number): number {
 
 /** Zombie i becomes an elite of kind e (data/night.ts ELITE). */
 export function makeElite(i: number, e: number): void {
+  if (e === ZRANK.ram) {
+    Z.rank[i] = e;
+    zEmpower(i, RAM.hp, RAM.sc, false);
+    return;
+  }
   const d = ELITE[e];
   if (!d) return;
   Z.rank[i] = e;
