@@ -8,10 +8,12 @@ import { BDEF } from '../data/buildings.ts';
 import { START_RANGER_Z } from '../data/game.ts';
 import { RUNE_RULE } from '../data/runes.ts';
 import { spawnWildRunes } from '../gear/runes.ts';
+import { placeRim } from '../scenario/rim.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { uSpawn } from '../units/units.ts';
 import { placeCamps } from '../zombies/camps.ts';
+import { prepareMarch } from '../zombies/nest-march.ts';
 import { spawnDormant } from '../zombies/waves.ts';
 import { computeFlow, fDist, flowGridEdited } from './flow.ts';
 import {
@@ -190,8 +192,10 @@ export function foundBaseAt(x: number, z: number, clearTrees = true): void {
   FLOW.softT = 0;
   placeCamps();
   placeNests();
+  prepareMarch();
   spawnWildRunes(RUNE_RULE.startCount);
   spawnDormant(G.diff);
+  placeRim();
   const mul = G.rules.incomeMul;
   const g0 = BDEF.cc.ig ?? 0;
   const w0 = BDEF.cc.iw ?? 0;

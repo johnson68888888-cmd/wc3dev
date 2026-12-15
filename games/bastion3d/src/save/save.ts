@@ -10,6 +10,7 @@ import { UDEF, type UnitKey } from '../data/units.ts';
 import { ghoulDef } from '../heroes/ghouls.ts';
 import { heroDef } from '../heroes/hero.ts';
 import { RUN, runReset } from '../meta/run-stats.ts';
+import { restoreRim } from '../scenario/rim.ts';
 import { CMD, type Cmd } from '../sim/commands.ts';
 import { EV } from '../sim/events.ts';
 import { useMap } from '../sim/game.ts';
@@ -19,15 +20,11 @@ import { regrowLoad, regrowSave } from '../trees/tree-regrow.ts';
 import { P, type ProjSave } from '../units/projectiles.ts';
 import { rankedDef, rankOf } from '../units/soldier-rank.ts';
 import { SOL, SOL_IDS, type Soldier } from '../units/units.ts';
-import { fDist, flowGridEdited, fNext } from '../world/flow.ts';
 import {
   CAMP,
   CELL,
   dropTrees,
-  FLOW,
-  gBld,
   gBlock,
-  gClaim,
   gCut,
   gFire,
   gRotBlock,
@@ -39,8 +36,10 @@ import {
 } from '../world/grid.ts';
 import { type VisionSave, visionLoad, visionSave } from '../world/vision.ts';
 import { prepareGuardRoutes } from '../zombies/guard-flow.ts';
+import { prepareMarch } from '../zombies/nest-march.ts';
 import { noiseClear } from '../zombies/noise.ts';
 import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
+import { restoreGrids, saveGridInputs } from './save-grid.ts';
 
 // 2: buildings carry hpAtDone; 3: 20 Hz steps, previous-step poses; 4: packed projectiles; 5: no session fields in g;
 // 6: soldier orders and kills, projectile owners; 7: the map spec in g, grids sized by it; 8: water and relief;
@@ -81,7 +80,8 @@ import { Z, Z_IDS, type ZSave, zReindexIds } from '../zombies/zombies.ts';
 // 68: deputy levels, private gold, blueprints, site cursor and wave directions
 // 69: hero delegation, choice preference and hero brain memory
 // 70: last refill time of each camp
-// 71: timed research, specializations, legion forge and melee gear
+// 71: timed research, specializations, legion forge and melee gear; derived grids, random landmarks and horde tactics;
+// commander, squads and delegated step count
 export const SAVE_VERSION = 71;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
@@ -99,11 +99,9 @@ export interface Save {
   projs: ProjSave;
   boss: typeof BOSS;
   run: Float64Array;
-  flow: { state: typeof FLOW; dist: Float32Array; next: Int32Array };
+  flow: ReturnType<typeof saveGridInputs>;
   grid: {
     block: Uint8Array;
-    bld: Int32Array;
-    claim: Int32Array;
     cut: Uint16Array;
     fire: Uint8Array;
     terr: Uint8Array;
@@ -127,19 +125,15 @@ export function saveGame(): Save {
     sol: { next: SOL_IDS.next, list: SOL.map((s) => ({ ...s, def: s.def.key })) },
     bld: BLD.map(({ def, st: _st, ...b }) => ({ ...b, def: def.key })),
     boss: BOSS,
-    flowState: FLOW,
     crush: crushSave(),
     regrow,
   });
-  const { flowState, ...base } = rest;
   return {
-    ...base,
+    ...rest,
     run: RUN.slice(),
-    flow: { state: flowState, dist: fDist.slice(), next: fNext.slice() },
+    flow: saveGridInputs(),
     grid: {
       block: gBlock.slice(),
-      bld: gBld.slice(),
-      claim: gClaim.slice(),
       cut: gCut.slice(),
       fire: gFire.slice(),
       terr: terrData.slice(),
@@ -159,6 +153,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   const s = owned ? save : structuredClone(save);
   useMap(s.g.map);
   Object.assign(G, s.g);
+  restoreRim();
   refreshMutations();
   CAMP.x = G.campX;
   CAMP.z = G.campZ;
@@ -181,24 +176,19 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   P.load(s.projs);
   Object.assign(BOSS, s.boss);
   runReset(s.run);
-  Object.assign(FLOW, s.flow.state);
-  fDist.set(s.flow.dist);
-  fNext.set(s.flow.next);
-  gBlock.set(s.grid.block);
-  gBld.set(s.grid.bld);
-  gClaim.set(s.grid.claim);
+  restoreGrids(s.flow, s.grid.block);
   gCut.set(s.grid.cut);
   gFire.set(s.grid.fire);
   const felled = new Set(trees.filter((t) => gBlock[t.c] !== CELL.tree).map((t) => t.c));
   TREE_FELLS.felled += felled.size; // layout now differs from generated: a new game must regenerate
   dropTrees(felled);
-  flowGridEdited(); // the saved trees differ from the field's cached cells
   terrData.set(s.grid.terr);
   gRotBlock.set(s.grid.rot);
   crushLoad(s.crush);
   regrowLoad(s.regrow);
   visionLoad(s.vis);
   prepareGuardRoutes();
+  prepareMarch();
   LAYOUT.ver++;
   LAYOUT.terrVer++;
   LAYOUT.wallVer++;

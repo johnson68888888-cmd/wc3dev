@@ -135,7 +135,7 @@ export const RAISE = {
   rings: 3,
 } as const;
 
-/** Troops the horde buys with essence at each wave start (design/horde-buildings.md 6): each nest sends up to `max`,
+/** Troops the horde buys with essence at each warning (design/horde-buildings.md 6): each nest sends up to `max`,
  *  each costing `cost` essence by type (walker, runner, fat); `keep` essence stays for building (a whole nest while a
  *  lane is out). Runner and fat shares as given; a nest with a grown pool sends `poolMul` times the fats. They come out
  *  over `spread` s. */
@@ -147,4 +147,12 @@ export const TROOPS = {
   fat: 0.12,
   poolMul: 2,
   spread: 20,
+  group: 4,
+  wait: 12,
+  rallyR: 3,
+  defendT: 8,
+  defendR: 18,
+  flank: 30,
+  approach: 5,
+  avoid: 19,
 } as const;

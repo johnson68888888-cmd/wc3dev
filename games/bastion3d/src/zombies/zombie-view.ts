@@ -20,9 +20,10 @@ import { groundY } from '../world/heights.ts';
 import { zFogFrame, zHiddenByFogFast } from '../world/vision.ts';
 import { crowdMat } from './crowd-mat.ts';
 import { ZGEO, ZVAR_COMMON, ZVAR_RANK } from './crowd-models.ts';
+import { farCapacity, spareCrowd } from './crowd-size.ts';
 import { FPIV } from './fatty-model.ts';
 import { dustChance, dustSize, dustWeather } from './horde-dust.ts';
-import { MAXZ, Z, ZSTATE } from './zombies.ts';
+import { Z, ZSTATE } from './zombies.ts';
 
 const ZV = ZOMBIE_VIEW;
 const { camY: CAM_Y, seen: SEEN, blob: BLOB, barT: BAR_T, barY, barW } = ZV;
@@ -80,7 +81,7 @@ const zCrowds = ZGEO.map((vs, t) => vs.map((v) => crowd(v.hi, t, ZV.near[t], { s
 // far, distant and farthest LODs: low-poly, no shadow casting
 const lo = (key: 'lo' | 'lo2' | 'lo3'): Crowd[][] =>
   ZGEO.map((vs, t) =>
-    vs.map((v) => crowd(v[key], t, [MAXZ, ...ZV.far][t], { shadow: false }, key === 'lo3' ? 'unlit' : 'flat')),
+    vs.map((v, i) => crowd(v[key], t, farCapacity(t, i), { shadow: false }, key === 'lo3' ? 'unlit' : 'flat')),
   );
 const zCrowdsLo = lo('lo');
 const zCrowdsLo2 = lo('lo2');
@@ -142,10 +143,13 @@ function hordeDust(): void {
 
 /** Near crowd while it has room, then far, distant and farthest, by (height-weighted) distance to the camera. */
 function pickCrowd(type: number, v: number, d2: number): Crowd {
-  if (d2 > fv.far3) return zCrowdsLo3[type][v];
-  if (d2 > fv.far2) return zCrowdsLo2[type][v];
   const near = zCrowds[type][v];
-  return d2 > fv.near2 || near.n >= near.max ? zCrowdsLo[type][v] : near;
+  if (d2 <= fv.near2 && near.n < near.max) return near;
+  const lo = zCrowdsLo[type][v];
+  const mid = zCrowdsLo2[type][v];
+  const far = zCrowdsLo3[type][v];
+  const pick = d2 > fv.far3 ? far : d2 > fv.far2 ? mid : lo;
+  return spareCrowd(pick, lo, mid, far, zCrowdsLo3[type][0]);
 }
 
 /** Model variant of row i: its rank's own look, else one of the common two by its random draw. */

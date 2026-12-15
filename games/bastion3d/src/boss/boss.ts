@@ -1,5 +1,7 @@
 // Boss sim: picks targets, times attacks and roars, walks the flow field. The view animates what it decides.
 import { angDiff, hypot, lerpAngle, rearm, smooth, TAU } from '@wc3dev/core';
+import { kingChoice } from '../ai/horde-king.ts';
+import { horde } from '../ai/horde-state.ts';
 import { BLD, bDamage } from '../buildings/buildings.ts';
 import { ELITE } from '../data/night.ts';
 import { BOSS_PHASE as BP, BOSS_DEF as D, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
@@ -9,7 +11,7 @@ import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { SOL, uDamage } from '../units/units.ts';
 import { fNext } from '../world/flow.ts';
-import { blockedAt, CELL, cellIdx, cellX, cellZ, gBlock, HALF, inMap, N } from '../world/grid.ts';
+import { blockedAt, CELL, cellIdx, cellX, cellZ, gBld, gBlock, HALF, inMap, N } from '../world/grid.ts';
 import { zBldPow, zEmpower } from '../zombies/zombie-power.ts';
 import { distToCell, Z, ZSTATE, zEach, zRowOf, zSpawn } from '../zombies/zombies.ts';
 import { BOSS, bossPace, bossPlay } from './boss-state.ts';
@@ -62,8 +64,14 @@ function setTarget(x: number, z: number): boolean {
   return true;
 }
 /** Soldier in reach, else a building cell next to the body, into `target`; false if none. */
-function findTarget(x: number, z: number): boolean {
-  for (const s of SOL) if (s.alive && hypot(s.x - x, s.z - z) < D.solReach) return setTarget(s.x, s.z);
+function findTarget(x: number, z: number, f = -1): boolean {
+  for (const s of SOL) {
+    if (f >= 0 && (!canHit(f, s.f) || s.dying || (s.def.hero && G.hero.st.windwalk > 0))) continue;
+    if (s.alive && hypot(s.x - x, s.z - z) < D.solReach) return setTarget(s.x, s.z);
+  }
+  return findBuilding(x, z, f);
+}
+function findBuilding(x: number, z: number, f: number): boolean {
   const ix = Math.floor(x + HALF);
   const iz = Math.floor(z + HALF);
   const r = Math.ceil(D.bldReach);
@@ -71,7 +79,8 @@ function findTarget(x: number, z: number): boolean {
     for (let dx = -r; dx <= r; dx++) {
       if (!inMap(ix + dx, iz + dz)) continue;
       const c = (iz + dz) * N + ix + dx;
-      if (gBlock[c] === CELL.building && distToCell(x, z, c) < D.bldReach) return setTarget(cellX(c), cellZ(c));
+      if (gBlock[c] !== CELL.building || distToCell(x, z, c) >= D.bldReach) continue;
+      if (f < 0 || canHit(f, BLD[gBld[c]].f)) return setTarget(cellX(c), cellZ(c));
     }
   }
   return false;
@@ -83,14 +92,16 @@ function checkPhase(i: number): void {
   if (BOSS.phase < 2 && frac <= BP.p2Hp) {
     BOSS.phase = 2;
     BOSS.chargeCd = 2;
-    spawnPhaseGuards(Z.x[i], Z.z[i]);
+    const h = horde();
+    if (h) h.summon = true;
+    else spawnPhaseGuards(Z.x[i], Z.z[i]);
     EV.emit(E.bossPhase, Z.x[i], 0, Z.z[i], 2);
-    bossPlay('roar');
+    if (!h) bossPlay('roar');
   } else if (BOSS.phase < 3 && frac <= BP.p3Hp) {
     BOSS.phase = 3;
     BOSS.novaCd = 2;
     EV.emit(E.bossPhase, Z.x[i], 0, Z.z[i], 3);
-    bossPlay('roar');
+    if (!horde()) bossPlay('roar');
   }
 }
 
@@ -139,7 +150,7 @@ function tickCharge(i: number, dt: number): boolean {
   if (BOSS.chargeT <= 0) return false;
   BOSS.chargeT = Math.max(0, BOSS.chargeT - dt);
   walk(i, dt, BP.chargeSpd);
-  if (BOSS.chargeT <= 0 || findTarget(Z.x[i], Z.z[i])) {
+  if (BOSS.chargeT <= 0 || findTarget(Z.x[i], Z.z[i], horde() ? Z.f[i] : -1)) {
     BOSS.chargeT = 0;
     impact(i);
   }
@@ -149,7 +160,7 @@ function tickCharge(i: number, dt: number): boolean {
 function tickNova(i: number, dt: number): void {
   if (BOSS.phase < 3) return;
   BOSS.novaCd -= dt;
-  if (BOSS.novaCd > 0) return;
+  if (BOSS.novaCd > 0 || horde()) return;
   BOSS.novaCd = BP.novaCd;
   deathNova(i);
 }
@@ -169,17 +180,42 @@ export function bossStep(i: number, dt: number): void {
   BOSS.atkCd -= dt;
   BOSS.roarT += dt;
   if (BOSS.phase >= 2) BOSS.chargeCd -= dt;
-  if (tickCharge(i, dt)) return;
+  if (!tickCharge(i, dt)) chooseAct(i, dt, atkCd);
+}
+
+function fixedAct(x: number, z: number): string {
+  if (BOSS.atkCd <= 0 && findTarget(x, z)) return 'attack';
+  if (BOSS.phase >= 2 && BOSS.chargeCd <= 0 && chargeTarget(x, z)) return 'charge';
+  return BOSS.roarT > D.roarEvery ? 'roar' : 'walk';
+}
+
+function chooseAct(i: number, dt: number, atkCd: number): void {
   const x = Z.x[i];
   const z = Z.z[i];
-  if (BOSS.atkCd <= 0 && findTarget(x, z)) {
+  const h = horde();
+  const choice = h ? kingChoice(i, h) : null;
+  const skill = choice?.skill ?? fixedAct(x, z);
+  if (skill === 'nova') {
+    BOSS.novaCd = BP.novaCd;
+    deathNova(i);
+    return;
+  }
+  if (skill === 'summon' && h) {
+    h.summon = false;
+    spawnPhaseGuards(x, z);
+    bossPlay('roar');
+    advance(i, dt);
+    return;
+  }
+  if (choice) setTarget(choice.x, choice.z);
+  if (skill === 'attack') {
     Z.yaw[i] = Math.atan2(target.x - x, target.z - z);
     BOSS.atkCd = rearm(BOSS.atkCd, atkCd, dt);
     bossPlay('attack');
     advance(i, dt);
     return;
   }
-  if (BOSS.phase >= 2 && BOSS.chargeCd <= 0 && chargeTarget(x, z)) {
+  if (skill === 'charge') {
     Z.yaw[i] = Math.atan2(target.x - x, target.z - z);
     BOSS.chargeCd = BP.chargeCd;
     BOSS.chargeT = BP.chargeDur;
@@ -187,8 +223,8 @@ export function bossStep(i: number, dt: number): void {
     bossPlay('walk');
     return;
   }
-  if (BOSS.roarT > D.roarEvery) {
-    BOSS.roarT -= D.roarEvery;
+  if (skill === 'roar') {
+    BOSS.roarT = choice ? 0 : BOSS.roarT - D.roarEvery;
     bossPlay('roar');
     advance(i, dt);
     return;

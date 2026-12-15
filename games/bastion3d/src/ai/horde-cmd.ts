@@ -51,7 +51,7 @@ export function hordeApply(c: HordeCmd): void {
   }
   const s = h.sq[c.sq];
   s.hold = false;
-  HOLD[c.sq + 1] = -1;
+  if (s.nest === undefined) HOLD[c.sq + 1] = -1;
   let n = 0;
   let x = 0;
   let z = 0;

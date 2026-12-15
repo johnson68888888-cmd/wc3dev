@@ -12,7 +12,10 @@ export interface Spot {
   z: number;
 }
 
-/** The current map's layer (null: a custom map) and its resolved positions, indexed like the doc's lists. */
+/**
+ * The current map's layer (null before placing random landmarks) and its resolved positions, indexed like the doc's
+ * lists.
+ */
 export const LAYER = {
   doc: null as MapLayer | null,
   sites: [] as Spot[],
@@ -83,6 +86,13 @@ function disc(x: number, z: number, r: number, fn: (c: number) => void): void {
     }
 }
 
+/** Reserve the same footprint for a curated or generated landmark. */
+export function reserveSite(p: Spot, k: number): void {
+  disc(p.x, p.z, SITE_FOOT, (c) => {
+    gSite[c] = k + 1;
+  });
+}
+
 /** Resolves the current map's layer onto the freshly generated grid (map-gen.ts, after the forests and paths). */
 export function layerGen(): void {
   const doc = findMapPreset(MAP)?.layer ?? null;
@@ -105,9 +115,7 @@ export function layerGen(): void {
   for (const c of doc.camps) LAYER.camps.push(snap(c.at, LAYER.sites));
   LAYER.sites.forEach((p, k) => {
     disc(p.x, p.z, LAYER_RULE.clearR, clear);
-    disc(p.x, p.z, SITE_FOOT, (c) => {
-      gSite[c] = k + 1;
-    });
+    reserveSite(p, k);
   });
   for (const p of LAYER.camps) disc(p.x, p.z, LAYER_RULE.clearR, clear);
   doc.zones.forEach((zn, k) => {

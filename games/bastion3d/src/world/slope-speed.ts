@@ -10,7 +10,7 @@ import { G, soldierSpd } from '../sim/game-state.ts';
 import type { Soldier } from '../units/units.ts';
 import { zColdSpeed } from '../weather/warmth.ts';
 import { Z } from '../zombies/zombies.ts';
-import { groundY } from './heights.ts';
+import { groundY, RELIEF_SPAN } from './heights.ts';
 
 const { probe: PROBE, up: UP, down: DOWN, min: MIN, max: MAX, wet: WET } = SLOPE;
 const { rain: RAIN, snow: SNOW } = WET;
@@ -20,6 +20,7 @@ const { rain: RAIN, snow: SNOW } = WET;
  * rain / snow make climbs slower and descents barely faster (SLOPE.wet).
  */
 export function slopeSpeed(x: number, z: number, dx: number, dz: number): number {
+  if (RELIEF_SPAN.hi === RELIEF_SPAN.lo) return 1;
   const run = Math.sqrt(dx * dx + dz * dz);
   if (run < 1e-6) return 1;
   const g = (groundY(x + dx, z + dz) - groundY(x, z)) / run;
@@ -45,7 +46,7 @@ export function zombieSlope(i: number, u: Float64Array): void {
   const x = Z.x[i];
   const z = Z.z[i];
   const zone = G.scn.zones ? zoneSpeed(x, z, G.scn.zones, true) : 1;
-  if (run < 1e-6) {
+  if (RELIEF_SPAN.hi === RELIEF_SPAN.lo || run < 1e-6) {
     u[2] = zColdSpeed(i) * zSnow(i) * zone;
     return;
   }

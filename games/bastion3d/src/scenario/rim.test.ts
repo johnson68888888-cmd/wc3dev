@@ -1,0 +1,98 @@
+// Ground reachability, spacing, reproducibility and ownership on seeded random maps.
+import { expect, test } from 'vitest';
+import { DEFAULT_MAP, MAP_SIZES, type MapSize, type MapSpec } from '../data/map.ts';
+import { MAP_SITE, RIM as R } from '../data/map-layer.ts';
+import { runSim } from '../dev/test-fixtures.ts';
+import { loadGame, saveGame } from '../save/save.ts';
+import { stateHash } from '../save/state-hash.ts';
+import { command } from '../sim/commands.ts';
+import { newGame } from '../sim/game.ts';
+import { G } from '../sim/game-state.ts';
+import { rngStates } from '../sim/sim-rng.ts';
+import { SOL, uSpawn } from '../units/units.ts';
+import { astar } from '../world/flow.ts';
+import { findRecommendedBase } from '../world/found-base.ts';
+import { CELL, cellIdx, gBlock, HALF, N } from '../world/grid.ts';
+import { Z } from '../zombies/zombies.ts';
+import { gSite, LAYER } from './layer-gen.ts';
+import { placeRim, restoreRim } from './rim.ts';
+import { freshScn } from './scn-state.ts';
+
+test('placing landmarks consumes no simulation draws and changes no terrain or occupied cells', () => {
+  newGame(1, 7);
+  const before = G.scn.rim;
+  const cells = gBlock.slice();
+  const streams = rngStates();
+  G.scn = freshScn();
+  restoreRim();
+  placeRim();
+  expect(G.scn.rim).toEqual(before);
+  expect(rngStates()).toEqual(streams);
+  expect(gBlock).toEqual(cells);
+});
+
+function found(map: MapSpec): void {
+  newGame(1, 3, map);
+  if (G.founded) return;
+  expect(LAYER.doc).toBeNull();
+  const [x, z] = findRecommendedBase();
+  expect(command({ t: 'foundBase', x, z })).toBe('');
+}
+function check(map: MapSpec): void {
+  const why = JSON.stringify(map);
+  expect(LAYER.sites, why).toHaveLength(R.count[map.size]);
+  const s = SOL[0];
+  for (const [k, p] of LAYER.sites.entries()) {
+    const { x, z } = p;
+    expect(Math.max(Math.abs(x), Math.abs(z)), why).toBeGreaterThanOrEqual(HALF * R.outer);
+    expect(Math.hypot(x - G.campX, z - G.campZ), why).toBeGreaterThanOrEqual(R.walk);
+    for (const c of G.camps) expect(Math.hypot(x - c.x, z - c.z), why).toBeGreaterThanOrEqual(R.campGap);
+    if (k) expect(Math.hypot(x - LAYER.sites[0].x, z - LAYER.sites[0].z), why).toBeGreaterThanOrEqual(R.apart);
+    expect(gBlock[cellIdx(x, z)], why).toBe(CELL.free);
+    expect(gSite[cellIdx(x, z)]).toBe(k + 1);
+    expect(astar(s.x, s.z, x, z, N * N)?.at(-1), why).toEqual([x, z]);
+  }
+}
+
+test.each(Object.keys(MAP_SIZES) as MapSize[])(
+  'seeded outer objectives on %s',
+  (size) => {
+    for (let i = 0; i < 16; i++) {
+      const map: MapSpec = {
+        ...DEFAULT_MAP,
+        size,
+        seed: 123 + i,
+        trees: i % 2 ? 'lush' : 'normal',
+        water: (['none', 'lakes', 'sea'] as const)[i % 3],
+        relief: (['flat', 'ridge', 'highland', 'citadel'] as const)[(i + (i >> 2)) % 4],
+        spawn: (['pick', 'random', 'center', 'edge'] as const)[i % 4],
+      };
+      found(map);
+      check(map);
+    }
+  },
+  30000,
+);
+
+test('restart and load restore the same markers and capture state', () => {
+  const map = { ...DEFAULT_MAP, spawn: 'pick', size: 'large' } as const;
+  found(map);
+  const sites = structuredClone(LAYER.sites);
+  const doc = LAYER.doc;
+  found(map);
+  expect(LAYER.sites).toEqual(sites);
+  expect(LAYER.doc).toEqual(doc);
+  Z.n = 0;
+  const k = doc?.sites.findIndex((s) => s.kind !== 'cache') ?? -1;
+  uSpawn('ranger', sites[k].x, sites[k].z);
+  runSim(MAP_SITE.takeT + 1);
+  expect(G.scn.own[k]).toBe(1);
+  const save = saveGame();
+  const hash = stateHash();
+  newGame(1);
+  loadGame(save);
+  expect(stateHash()).toBe(hash);
+  expect(LAYER.sites).toEqual(sites);
+  expect(LAYER.doc).toEqual(doc);
+  expect(gSite[G.scn.rim[k].cell]).toBe(k + 1);
+});

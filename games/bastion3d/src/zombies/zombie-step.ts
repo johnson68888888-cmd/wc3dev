@@ -16,7 +16,8 @@ import { CELL, cellIdx, cellX, cellZ, gBld, gBlock } from '../world/grid.ts';
 import { zombieSlope } from '../world/slope-speed.ts';
 import { pileBegin, pileSpeed } from './corpse-pile.ts';
 import { GUARD, guardLeash, nearestSoldier, soldierNear } from './guard.ts';
-import { HOLD } from './squads.ts';
+import { marchNest } from './nest-march.ts';
+import { HOLD, SQUADS } from './squads.ts';
 import { zPanic, zStatusRun } from './zombie-burn.ts';
 import { zombieMove } from './zombie-move.ts';
 import { ZRANK_SPD, zBldPow, zPow, zWalkK } from './zombie-power.ts';
@@ -114,6 +115,10 @@ function seek(i: number, dt: number, T: ZombieType): void {
   if (Z.think[i] <= 0) {
     rethink(i, false);
     Z.tgt[i] = nearestSoldier(i);
+  }
+  if (Z.sq[i] > SQUADS && marchNest(i, ST)) {
+    steer.idle = ST[0] === 0 && ST[1] === 0;
+    return;
   }
   if (Z.camp[i] > 0 && !G.finalSpawned && guardHome(i)) return;
   const tg = Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : null;

@@ -4,6 +4,7 @@
 import type { Hasher } from '@wc3dev/core';
 import type { Deputy } from '../ai/faction-state.ts';
 import { horde } from '../ai/horde-state.ts';
+import { BOSS } from '../boss/boss-state.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { CITY } from '../data/ai.ts';
 import { RES_KEYS } from '../data/factions.ts';
@@ -85,18 +86,30 @@ export function factionsHash(h: Hasher): void {
   hordeHash(h);
 }
 
+/** The current act and any charge's locked heading affect the next decision. */
+function kingHash(h: Hasher): void {
+  if (BOSS.seq) h.str(BOSS.act).num(BOSS.t).num(BOSS.seq).num(+BOSS.fired).num(BOSS.atkCd).num(BOSS.roarT);
+  if (BOSS.chargeT <= 0) return;
+  for (let i = 0; i < Z.n; i++) if (Z.id[i] === G.bossId) h.num(Z.yaw[i]);
+}
+
 /** The horde commander, when on: what it saw, its picks and squads, and each zombie's squad. */
 function hordeHash(h: Hasher): void {
   const c = horde();
   if (!c) return;
+  kingHash(h);
+  if (c.summon) h.str('summon');
   h.num(c.last).num(c.seen.length).num(c.picks.length);
   for (const v of c.seen) h.num(v);
   for (const s of c.picks) h.num(s);
-  for (const q of c.sq)
+  if (c.prepared) h.num(c.prepared);
+  for (const q of c.sq) {
+    if (q.nest !== undefined) h.num(q.nest);
     h.num(q.side)
       .num(q.hold ? 1 : 0)
       .num(q.rally)
       .num(q.t);
+  }
   h.arr(Z.sq, Z.n);
   if (!c.full) return;
   if (c.lane) h.str('lane').num(c.lane.src).num(c.lane.x).num(c.lane.z).num(c.lane.len).num(c.lane.d);

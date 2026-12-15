@@ -119,13 +119,13 @@ export function senseSquads(): void {
   const fd = fDist;
   for (let i = 0, n = Z.n; i < n; i++) {
     const q = sq[i] as number;
-    if (q === 0 || state[i] === DYING) continue;
+    if (q === 0 || q > SQUADS || state[i] === DYING) continue;
     LIVE[q - 1]++;
     const ix = Math.floor((x[i] as number) + HALF);
     const iz = Math.floor((z[i] as number) + HALF);
     if (ix >= 0 && iz >= 0 && ix < N && iz < N && (fd[iz * N + ix] as number) <= (HOLD[q] as number) + 1) AT[q - 1]++;
   }
-  for (const s of G.spawnQ) if (s.sq) QUEUED[s.sq - 1]++;
+  for (const s of G.spawnQ) if (s.sq && s.sq <= SQUADS) QUEUED[s.sq - 1]++;
 }
 
 /** True when holding squad q should charge: enough of it waits at the line, or its last zombie spawned

@@ -1,4 +1,4 @@
-// Landmarks of a hand-made map (data/map-layer.ts MAP_SITE): capture and loss, mine / lumber income, tower bolts,
+// Landmarks of a map (data/map-layer.ts MAP_SITE): capture and loss, mine / lumber income, tower bolts,
 // shrine and sanctum healing, trap rockfalls, treasure caches. No three / DOM.
 import { MAP_SITE, type SiteKind, ZONE } from '../data/map-layer.ts';
 import { lootRoll } from '../gear/loot.ts';
@@ -146,7 +146,7 @@ export function siteStep(dt: number): void {
     if (kind === 'tower' && sc.own[k] && sc.cd[k] <= 0) towerShot(k);
     if (check) siteCheck(k, kind, span);
   }
-  if (check) sanctums(span);
+  if (check && sc.zones) sanctums(span);
 }
 
 /** Landmark k's periodic check: a treasure opens, the rest are captured or lost, then a held trap or shrine acts. */

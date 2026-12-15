@@ -63,6 +63,8 @@ export function flowGridEdited(): void {
 // change cells (placed, vacated, wall hp); a new game or a load replaces the objects, so their old cells are re-read.
 const seenBld: Building[] = [];
 const seenSig: number[] = [];
+/** Last spread's inputs may predate a placement, death or wall repair. IDs are append-only. */
+export const flowSignatures = (): number[] => seenSig.slice(0, BLD.length);
 /** What a building's cells cost in the field depends on: gone, standing, or a wall's hp. */
 const sig = (b: Building): number => (!b.alive ? -2 : b.def.wall ? b.hp : -1);
 function readCells(cells: readonly number[]): void {
@@ -125,16 +127,21 @@ export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 
   const path = search.cells(s, t, cells);
   return t === t0 ? stringPull(path, sx, sz, tx, tz) : stringPull(path, sx, sz, cellX(t), cellZ(t));
 }
-/** t, or the nearest free cell within 11 rings that s can reach, or -1. */
-function reachableGoal(s: number, t: number): number {
+/** Ground component of an open cell, shared by pathfinding and objective placement. */
+export function groundRegion(c: number): number {
   if (seen.ver !== LAYOUT.ver) {
     regions.update();
     seen.ver = LAYOUT.ver;
   }
+  return regions.id[c];
+}
+
+/** t, or the nearest free cell within 11 rings that s can reach, or -1. */
+function reachableGoal(s: number, t: number): number {
   // a soldier on a blocked cell gets pushed out to the nearest free one: plan from that one's region
   const from = gBlock[s] === FREE ? s : nearestFree(s);
   if (from < 0) return -1;
-  const home = regions.id[from];
+  const home = groundRegion(from);
   if (regions.id[t] === home) return t;
   return nearestOpen(grid, t, SOLDIER.searchRings, (c) => regions.id[c] === home);
 }

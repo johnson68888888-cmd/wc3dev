@@ -2,7 +2,7 @@
 // landmark that fills toward our colour as it is captured (gold for an unopened treasure); zone tints follow.
 import * as THREE from 'three/webgpu';
 import { modelFor } from '../buildings/building-models.ts';
-import { MAP_LOOK } from '../data/map-layer.ts';
+import { MAP_LOOK, type MapLayer } from '../data/map-layer.ts';
 import { scene } from '../render/render.ts';
 import { G } from '../sim/game-state.ts';
 import { LAYOUT } from '../world/grid.ts';
@@ -23,10 +23,12 @@ interface Shown {
 }
 let shown: Shown[] = [];
 let builtVer = -1;
+let builtDoc: MapLayer | null = null;
 
 /** Drops the old landmarks and places the current map's. */
 function rebuild(): void {
   builtVer = LAYOUT.mapVer;
+  builtDoc = LAYER.doc;
   for (const s of shown) s.ring.material.dispose();
   root.clear();
   shown = [];
@@ -69,7 +71,7 @@ function paint(s: Shown, k: number): void {
 
 /** Per frame: rebuilds with the map, repaints the rings, refreshes the zone tint. */
 export function mapView(): void {
-  if (builtVer !== LAYOUT.mapVer) rebuild();
+  if (builtVer !== LAYOUT.mapVer || builtDoc !== LAYER.doc) rebuild();
   for (let k = 0; k < shown.length; k++) paint(shown[k], k);
   campView();
   zoneTexUpdate();

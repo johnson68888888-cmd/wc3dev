@@ -10,6 +10,7 @@ import { SR } from '../sim/sim-rng.ts';
 import { HOLD, SQUADS } from '../zombies/squads.ts';
 import type { Brain, BrainAction } from './brain.ts';
 import { openSides } from './horde-cmd.ts';
+import { musterStep } from './horde-muster.ts';
 import { MUTATE } from './horde-mutation.ts';
 import { RAISE_ACTS } from './horde-raise.ts';
 import { rallyFor, SIDE_FIRE, senseSeen, senseSides, senseSquads, squadReady, WORTH } from './horde-sense.ts';
@@ -64,7 +65,7 @@ function moveLines(): void {
   const h = horde();
   if (!h) return;
   senseSides(h);
-  for (const s of h.sq) if (s.hold) s.rally = Math.max(s.rally, rallyFor(s.side));
+  for (const s of h.sq) if (s.hold && s.nest === undefined) s.rally = Math.max(s.rally, rallyFor(s.side));
 }
 
 /** A building action, quiet while a wave is being planned (only side picks are candidates then). */
@@ -92,6 +93,7 @@ export const HORDE_BRAIN: Brain = {
   },
   yieldStep() {
     const h = horde();
+    if (h?.full) musterStep(h);
     for (let q = 0; q < SQUADS; q++) {
       const s = h?.sq[q];
       HOLD[q + 1] = s?.hold ? s.rally : -1;

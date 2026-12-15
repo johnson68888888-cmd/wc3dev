@@ -163,7 +163,12 @@ function campHash(h: Hasher): void {
   h.num(G.night ? 1 : 0).num(G.dawnAt);
   for (const c of G.camps) h.num(c.left).num(c.tier).num(c.refilledAt);
   const sc = G.scn;
-  for (let k = 0; k < sc.own.length; k++) h.num(sc.own[k]).num(sc.prog[k]).num(sc.cd[k]);
+  for (let k = 0; k < sc.own.length; k++) {
+    // Like terrain, untouched seeded sites need no hash contribution on fixed waves.
+    if (sc.rim.length && !sc.own[k] && !sc.prog[k] && !sc.cd[k]) continue;
+    if (sc.rim.length) h.num(sc.rim[k].cell).str(sc.rim[k].kind);
+    h.num(sc.own[k]).num(sc.prog[k]).num(sc.cd[k]);
+  }
   for (const f of sc.fired) h.num(f ? 1 : 0);
   h.num(sc.zones).num(sc.surge).num(sc.wx).num(sc.stormT);
 }

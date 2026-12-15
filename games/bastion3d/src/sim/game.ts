@@ -11,6 +11,7 @@ import { ECO_TICK } from '../data/game.ts';
 import { DEFAULT_MAP, type MapSpec } from '../data/map.ts';
 import { DEFAULT_RULES, type GameRules } from '../data/rules.ts';
 import { IN, runGain, runReset } from '../meta/run-stats.ts';
+import { restoreRim } from '../scenario/rim.ts';
 import { siteIncome } from '../scenario/sites.ts';
 import { mapReset } from '../scenario/triggers.ts';
 import { P } from '../units/projectiles.ts';
@@ -172,6 +173,7 @@ export function newGame(diff: number, seed = 1, map: MapSpec = DEFAULT_MAP, rule
   noiseClear();
   Object.assign(G, freshState(diff, seed, map, rules));
   refreshMutations();
+  restoreRim();
   mapReset();
   G.campX = CAMP.x;
   G.campZ = CAMP.z;
