@@ -15,7 +15,7 @@
 
 - 浏览器 3D 游戏合集（单仓库，npm workspaces）。主力是 `games/bastion3d`：**尸潮孤城 3D**，魔兽争霸 3 风格的
   殖民地生存 + 尸潮塔防，3000 只僵尸同屏。
-- **全部程序生成**：没有贴图文件、没有外部模型、没有音频文件。模型由代码拼装，贴图在启动时 GPU 烘焙，
+- 模型既有代码拼装的几何体，也有随游戏打包的 GLB。贴图可以随模型加载，也可以在启动时由 GPU 烘焙。
   音乐和音效由 Web Audio 实时合成。
 - 只支持电脑上的最新版浏览器（不做手机和触屏），渲染用 three 0.187 **WebGPURenderer + TSL**（不写 GLSL）；没有 WebGPU 的
   浏览器显示「需要最新版浏览器」，`#webgl` 用 WebGL 2 后端（云端测试都走它）。
@@ -76,6 +76,8 @@
   `data/zombie-pose.ts`；死亡倒地共用 `death-fall.ts`；`gait.test.ts` 检查走路时脚不打滑。
 - 盾卫兵（`guardsman-model.ts`）使用 `hero-mat.ts` + `hero-look.ts`（材质分区）与 `guard-pose.ts` +
   `data/hero-pose.ts`（姿态表，`pose.test.ts` 测）。施法动作只在表现层，由 `hero-view.ts` 计时，技能特效等到出手那一帧才播放。
+- 普通胖尸近景使用 Tripo 的 fatty.glb（5580 个三角形，768 像素方形贴图）。fatty-glb.ts 把 _PART 和
+  _BLEND 映射到 aPart 和 aPart2，沿用 FPIV 动画。远景和阴影沿用程序模型。原始文件和转换工具在 D:/tripo_fatty。
 - 僵尸精英 / 首领有各自模型（`zombie-elite-models.ts`、`zombie-brute-models.ts`），共用材质，不新增管线。
 - 建筑用 `packages/kit` 部件拼装（`building-models.ts`、`tower-model.ts`、`wall-models.ts`、`altar-model.ts`）。
 - 11 个部件编号：躯干 0、头 1、上臂 L/R 2/3、大腿 L/R 4/5、武器 6（挂在右前臂下）、前臂 + 手 L/R 7/8、

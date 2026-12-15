@@ -69,7 +69,7 @@ import { nightView } from '../weather/night-view.ts';
 import { weatherStep } from '../weather/weather-view.ts';
 import { fogUpdate } from '../world/fog-tex.ts';
 import { worldBuilding, worldView } from '../world/world.ts';
-import { zRender } from '../zombies/zombie-view.ts';
+import { loadFatty, zRender } from '../zombies/zombie-view.ts';
 import { Z, ZS, zSpawn } from '../zombies/zombies.ts';
 import { simSpeed } from './boon-hold.ts';
 import { type EngineApi, loadTick, registerEngineHooks, setLoadedEngine } from './engine-bridge.ts';
@@ -254,7 +254,7 @@ function firstCallback(opts: EngineBootOpts): (() => void) | undefined {
 export async function bootEngine(opts: EngineBootOpts): Promise<EngineApi> {
   if (booted) return booted;
   if (!opts.eager) await loadTick(32, '初始化显卡…');
-  models = Promise.all([loadGlbHeroes(), loadWyrm(), loadBossGlb()]).then(() => undefined);
+  models = Promise.all([loadGlbHeroes(), loadWyrm(), loadBossGlb(), loadFatty()]).then(() => undefined);
   void loadImage(ARMOR_DETAIL, armorDetailUrl);
   registerEngineHooks({ applyGfx: setGfx, rebindInput: () => input.rebind(gameBindings()) });
   mountHud(document.getElementById('hud') as HTMLElement);
